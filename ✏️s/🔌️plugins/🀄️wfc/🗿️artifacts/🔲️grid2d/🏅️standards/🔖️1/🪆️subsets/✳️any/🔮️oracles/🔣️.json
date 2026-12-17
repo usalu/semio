@@ -78,8 +78,7 @@
         "mask-cell",
         "unmask-cell",
         "change-tile-label",
-        "change-rule",
-        "change-solver"
+        "change-rule"
       ],
       "vectors": [
         {
@@ -255,17 +254,6 @@
             {
               "id": "forbids-the-straight-chain",
               "directoryName": "🔀️forbids"
-            }
-          ]
-        },
-        {
-          "mutationId": "change-solver",
-          "sourceMutationDirectoryName": "🎛️change-solver",
-          "mutationDirectoryName": "🎛️change-solver",
-          "scenarios": [
-            {
-              "id": "retunes-the-solve-to-mrv-with-geometric-restarts",
-              "directoryName": "🎛️retunes-the-solve"
             }
           ]
         }
@@ -601,27 +589,6 @@
             "operation": "change-rule",
             "bridgeVersion": 1,
             "variant": "ChangeRule"
-          },
-          "oracleRequirements": [
-            {
-              "capability": "wfc-grid2d-1-mutate",
-              "qualifyingKind": "verified-native-second-implementation"
-            }
-          ]
-        },
-        {
-          "id": "change-solver",
-          "capability": "wfc-grid2d-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
-          "outcomes": [
-            "applied",
-            "no-op",
-            "rejected"
-          ],
-          "productionDispatch": {
-            "operation": "change-solver",
-            "bridgeVersion": 1,
-            "variant": "ChangeSolver"
           },
           "oracleRequirements": [
             {

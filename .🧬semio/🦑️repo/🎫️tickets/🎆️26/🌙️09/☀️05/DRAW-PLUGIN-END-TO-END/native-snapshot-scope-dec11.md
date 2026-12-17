@@ -1,0 +1,41 @@
+# Native Snapshot Raster Scope
+
+The proposed native per-actor scope is in [native-snapshot-scope.rs](native-snapshot-scope.rs). It implements the same root, complete and close packets as the browser host, bounds the root catalogue and rejects a takeover until the old scope closes. The page request holds the exact operation, monotonic request, original reference and chain position. A reply is accepted only after SPB1 framing and BLAKE3 verification. The previous page can be retried without advancing the chain.
+
+The language-neutral law produced the same 24 outcomes through the production browser scope and the linked Rust scope. Noble BLAKE3 produced an independent two-page, 80,000-byte fixture. A second native test held an original request, closed its scope, opened a replacement for the same root and verified that the stale completion and corrupt reply could not advance it. The valid retry and second page succeeded. Both Rust tests passed against repository-owned hash artifacts. The draft is still outside the production renderer.
+
+```sh
+repo tools exec --light bun -- './.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/test-native-snapshot-scope-browser.ts'
+repo tools exec --light python -- './.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/test-native-snapshot-scope.py' '.cache/b/r/m/u/l/d/b/debug/build'
+```
+
+The native bridge has to enroll one scope for the exact kernel actor lifetime and associate every effect with the issuing actor before routing. The renderer's generic pending-extension queue currently captures the active document when it drains. That is insufficient for a snapshot read interrupted by an actor switch. A durable media write or verified archive admission must seed the root catalogue. A bounded worker can then return a page against the exact tracked request. The current native folder lookup scans the log for every page, including its current-record recheck. The existing native closure snapshot indexes the verified log once and is the starting point for the native page cursor.
+
+## Indexed native folder reader
+
+The staged `native-indexed-blob-reader.DRAFT.patch` builds the existing verified, bounded folder index once and returns a reader for that exact original file after releasing the writer mutex and advisory lock. Each page is read in bounded windows and authenticated again before return. The real native Store crate linked with the overlay. Its test indexed two independently generated pages, appended a third page while the original reader stayed alive, verified both original page bodies, cancelled and retried a read, and confirmed the appended record only appeared in a fresh prefix. The test passed. The reader is staged as a dependency for the future native actor router.
+
+The native route now converts the exact snapshot-plan framework extension and scoped BlobLoad into the original kernel RequestId. The worker reply owns that ID so a completion caller cannot replace it. A current-scope fault and a superseded worker both answer their original request, and unrelated extension effects pass back to the existing host path. Three tests pass with the real linked Kernel and Folder Store types. The normal kernel actor still has to enroll and retire this route, supply its exact storage, and seed only roots produced by durable write or verified archive admission.
+
+### Portable file and kept Folder extension
+
+The staged archive worker holds the exact original native actor and archive operation, rejects cross-actor and cross-epoch responses, and streams bytes through the bounded IO worker pool. A portable import accepts the complete original guest plan, checks the selected container's exact extent, stages the authenticated native pages, then verifies each requested page in guest order. The raw canonical branch accepts vector documents and rejects a compact root without its selected closure. The durable Folder branch uses the held journal source and the actual Folder operation, with browser-safe operations encoded as JSON numbers and the Folder interval encoded as decimal strings.
+
+The source and semantic tests now use the same schema-checked input through the real browser wire codec and Rust OS channel decoder. The portable Rust writer matches the browser output byte for byte. Corruption and cancellation during a durable append both leave no readable partial closure. The exact native drive passes ten tests with the original protocol types and real WorkerPool and Store. Its controlled kernel transport observed exact archive Ready, acknowledgements, original BlobLoad request IDs, actor retirement and shared-actor snapshot/archive exclusion. That transport stands in for the WGPU scheduling graph.
+
+The native archive claim excludes a snapshot scope already holding a page frontier. While an archive claim is held, the snapshot host refuses new snapshot plan admissions and leaves BlobLoad for the held original archive exchange. The check and claim execute under the same native actor route lock. The focused test covers both admission orders, the exact request IDs, nonconsumption of the archive page by the snapshot router, and snapshot retry after the archive closes. Full WGPU actor and guest attachment verification remains outstanding.
+
+Both document import and export use the existing localized native Shell action paths and the atomically staged save sink. Plain vectors retain their canonical wire file. Export checks the exact document identity and revision around the paired archive response and writes raster pages in the detached IO worker. A combined virtual source census for the native draft before the last exclusivity additions passed shell-doc-open, ProgramBridge, shell-actions, KernelPool, and shell-window-actions. The live mounted desktop route awaits a coherent native crate build.
+
+### Folder reader timing on this Mac
+
+The exact native Store benchmark used an independent Noble BLAKE3 corpus of 157 SPB1 pages representing 10,240,000 RGBA bytes at 1,600 × 1,600. Every returned page matched the same expected digest. Opening a verified journal source for each page took 9.18 seconds. One exact folder index and bounded page windows took 76.4 milliseconds, including index construction, or about 120 times less elapsed time in this single debug workload. This measures Store readers on a populated local journal, independent of WGPU, Wasm, file selection, PNG/JPEG decoding and UI work. The native ten-test ownership and rollback suite remains separate from the timing benchmark.
+
+Combined virtual source census after adding archive/snapshot exclusivity: shell-doc-open 204,099 bytes, ProgramBridge 261,458, shell-actions 261,392, KernelPool 226,176, shell-window-actions 204,679. KernelPool contains 3,971 active lines against the 4,000 cap. All five crate scans pass. The native case corpus still needs a coherent mounted WGPU graph; signature/type audits and standalone test transport are not a substitute.
+
+The corpus now passes 13 focused tests, with the separate timing test ignored by default. The staged Folder restore itself was extracted from the combined overlay and linked with the real Store and wire types. Its first compile exposed a lending-closure Send inference problem. The restored interface now passes an explicit mutable transfer state into the existing bounded boxed exchange, and the fixture asserts Send, reads the exact durable journal record, verifies it, and submits it under the same high Folder operation. A fake transport supplies the correlated guest responses. The complete production WGPU actor chain remains to be built and mounted.
+
+
+### Concurrent native Folder export
+
+The new regression reproduced a writer refusal on the first emitted SPB1 page because the export held the Folder writer guard for the entire transfer. The staged Store now verifies and indexes the original prefix under the guard, releases both locks, and retains the exact original file descriptor. It reauthenticates every page as it streams. The two-page test appends an unrelated durable page between export pages and compares the output to the independently generated browser closure. The focused suite passes 14 tests with the timing benchmark excluded. The changes remain in the 44-path native overlay. All five renderer source budget checks still pass.

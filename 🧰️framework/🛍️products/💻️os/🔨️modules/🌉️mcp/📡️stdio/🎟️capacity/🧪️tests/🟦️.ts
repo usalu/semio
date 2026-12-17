@@ -19,8 +19,8 @@ test("a launcher build holds a retained grant, carries it in the environment and
  expect(environment.SEMIO_HOST_GRANT).toBeUndefined();
  const launcher=process.pid,rows=[row(1,0,"/sbin/launchd"),row(launcher,1,"bun repo dev mcp stdio os"),row(launcher+1,launcher,"bun preparation script.ts"),row(launcher+2,launcher+1,"cargo fetch")];
  const subjects=[{pid:launcher+2,admission:300,parent:launcher+1}] as never;
- expect(unadmittedWardenRootsV1(rows as never,subjects,[]).map(s=>s.pid)).toEqual([launcher+2]);
- expect(unadmittedWardenRootsV1(rows as never,subjects,[{pid:launcher}]).map(s=>s.pid)).toEqual([]);
+ expect(unadmittedWardenRootsV1(rows as never,subjects,[],[],[]).map(s=>s.pid)).toEqual([launcher+2]);
+ expect(unadmittedWardenRootsV1(rows as never,subjects,[{pid:launcher}],[],[]).map(s=>s.pid)).toEqual([]);
 });
 
 test("a cancelled wait never starts the build and builds run one at a time",async()=>{

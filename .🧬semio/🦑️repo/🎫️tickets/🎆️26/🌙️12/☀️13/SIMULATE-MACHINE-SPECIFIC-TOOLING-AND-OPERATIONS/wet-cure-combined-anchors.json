@@ -1,0 +1,221 @@
+{
+  "patchSha256": "b0f9cd708b34205dbaa25c5a0267d7f7f094892b2dcf8b42d896adb96b6c4eaa",
+  "sources": [
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs",
+      "sha256": "72fa0a9b2418cced19f378f6c0f7a930a1212444d89a1c3e5c8dd2fd074ef6dd"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs",
+      "sha256": "6fba61bf9e2cc0e6b84f7837a883088fdaabe0063b2eede63f3038d771e4ef88"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs",
+      "sha256": "cc2885351386d29cf2e10239eaa880becd9028438983cdcd1c0e964a24608b34"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs",
+      "sha256": "19b1f288d2dabeca70bbdfb18623cd880b8c59aac0fe6577a91972aab1099aca"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs",
+      "sha256": "c3cfca3aebf3a2ce0102132b7def40931e3313e864e8a029dff7e9051771ac02"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🦀️.rs",
+      "sha256": "d95b7f162fde9d91a75f97b03ebeeeeddbfb16f32c8a664dc99f09a420aabbee"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs",
+      "sha256": "8dc320bd45843edba495b21e1b79759de7b7d2945efc83c6144aaa75c0ea1fb7"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs",
+      "sha256": "fcc1c11402b5f8225bd3db9892eea37d4ecf0b28c46795ec04628e6da31d249e"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🦀️.rs",
+      "sha256": "3a0f216e04c62ca529d5d38e4ad5683589a5070f1f2b620eb35f9bfd9aa813b8"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs",
+      "sha256": "b40cd78c4fde190e909ebd80f1f904f8b9ef932e757343725562002afa642c09"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🦀️.rs",
+      "sha256": "eb383161056358a3cb88ad156dbbe50df125cc979779e651ef1ffa5f36d3dbe5"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs",
+      "sha256": "ca891078cae9d9b01396e48cd4f0c5d045686eaeb4e6c6163ea822abe499fabc"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs",
+      "sha256": "f8272ce2b6d66ff86a85d4f0f04b80aed792083618b77f9eb2a8333bda619bad"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+      "sha256": "900d21ae4dc2afb3618fcd66578f36347fc5ad5d1b27d3ad3e7cfadf0ac97e36"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🧪️tests/🔬️unit/🦀️.rs",
+      "sha256": "7e101cd7d735faa7f4615ec966d4c0fb27544a23ed22e40d31570f82998e7f4a"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs",
+      "sha256": "8d68baf7209f5acd0c574ac138ec5347ea4da79259db0d39546fedb84ba18ce4"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+      "sha256": "f6d8ea9b9e06c25659261b5811cd849d8483ac8ffbc9947c32c1da669a2fa9a7"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧪️tests/🔬️unit/🦀️.rs",
+      "sha256": "30926d72b02a015745224bb5421ba1fdf93f039693ec862f179624ae5ef27473"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧪️tests/🔬️unit/🦀️.rs",
+      "sha256": "0eed23c018e329e36da25c6aebec194505edddbc2bbf8dfdfcba7e4c92012c91"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧪️tests/🔬️unit/🦀️.rs",
+      "sha256": "4466f9b811071d0b30171a853967498f90e67a1bee6b98c172aaed10dc89ad97"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧪️tests/🔬️unit/🦀️.rs",
+      "sha256": "062421494988321aaf035ec53114ec713a4da025c988a227bbaaab54943da90a"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql",
+      "sha256": "e0a9d8a03b7186925d2b895e5193c02376d305c8e0f0a52e89ee4e451a88bdab"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+      "sha256": "2daccbc7dff0f99c6084b54c528dd1b993e26b5b60635f3621c2c49ddadf9c5e"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts",
+      "sha256": "aa9f0ac8a4e686d4eb87b1079f7475eb39e8acdc6e52a9fa7ee3ad6ec0a42383"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧮️semantic/🦀️.rs",
+      "sha256": "c675df536753ee573628af4bd3d6c1a306b474a45e83e1be8f1d00153473b95b"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🧪️tests/🔬️unit/🦀️.rs",
+      "sha256": "ea16bde82f10b024a244db33c072ab199f7c2e9c824a2b031cba63f8411c1536"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🦀️.rs",
+      "sha256": "747320970699faeed9789e11c3fefdb2a25156e32ac9b6493f12f9abcd42a6c1"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs",
+      "sha256": "acdcd066b0fb2ac7a330318407bc6b2627266b6d6e62784a5f7dd9b937faa19d"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs",
+      "sha256": "7e95bfd0eebb9b969dc984a03c295ca4c2855a506c2fcea67e9bc9205746bdfe"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/📦️prefix-memo/🦀️.rs",
+      "sha256": "a8fae2caa450b33ce3001e1e6389e1d5207feb2109e6be0aee62e62a00dee341"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs",
+      "sha256": "399041255652e6ce6ee3e8d353f214ef55229d5afd3ad4cca5498174fc7ad25c"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/🦀️.rs",
+      "sha256": "81c5a6c23435748c27c4ce78d26cb4e52a2615bdcabe9669283b955e8217c254"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪵️stock/🦀️.rs",
+      "sha256": "cb2e6f73f492ac6507055eecb9b02aa6d80811c1c94c3b51bd4a996a56b2f1af"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️catalogue/🧪️tests/🔬️unit/🦀️.rs",
+      "sha256": "2e419bb250d2aedc29ab92b196e806e54c4bf78490bc3fe788dd73e584c2a01b"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+      "sha256": "fef0a347e835cc02e6de522608ee3297d4e387c263d33e6cc477e49711660986"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json",
+      "sha256": "71ca6d181ad7ea34dab060498ed474f68979c70f3b8d4903719d101b6dbf3190"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
+      "sha256": "0171eb2d3415eaa2f5f0e8a10f700e9604efbcd308734b918bf63be87aa3a8a5"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🦀️.rs",
+      "sha256": "307fdc02c07743b1212a59b77977f8ffe54298c5616e056380f47fa7abf12426"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌲️concrete-forest/🗣️.dsl.semio",
+      "sha256": "bb3e6a30aa11ed259be3a619a41e0fbcd74fdb08e49fcf2e1721cca6a2afc6e4"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs",
+      "sha256": "cb4ba7cdd67eb4ec726ce144fc9ef11bb9cfa2cc5f2adbf75cd4409d0719dd22"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱create-step/🧬️schema/🔣️.json",
+      "sha256": "10da5c36f6ad3513a9dc779f08984b6bca1d0c3476c42fb78562da9f240354c3"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📐replace-step-measure/🧬️schema/🔣️.json",
+      "sha256": "b1bdccfaee0ad28a24cb09b401c0fe921377f76f48c454c302dc8ab62e11edc7"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏭create-machine/🧬️schema/🔣️.json",
+      "sha256": "c15d66e34e45b2de0d09c4eb32761cc871890577fad20a5db234cbaf8e50da8f"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁replace-machine/🧬️schema/🔣️.json",
+      "sha256": "e3a241bcea8c62ae5a30be0c59a26abe86139e52d1e43db873acd97851c0a20e"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs",
+      "sha256": "af01cfcbdc9a5fe3c2e6ae3ae18d1ae4d3c7332a3c55b343e6633d4861261b47"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+      "sha256": "d3442eff240802239582eea9e946811832c418110af6dee8a4ad479e60e28f0a"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎮️interaction-behavior/🦀️.rs",
+      "sha256": "00ac1ca3cd28be28bc8aa9102881d594e66e63ee1dc29e69c7275c3a00493d49"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧵️command-surface/🦀️.rs",
+      "sha256": "d9e4476c59cbe896059a18310c8df17939171c1bb7830bd9e94fe2843e19173f"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧪️tests/🔬️retained-mounted-laws/🦀️.rs",
+      "sha256": "6c29fc5863086835c2e8e5a5cae028ad1942394efa8c5f1d75272680eec0fbe6"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs",
+      "sha256": "93ced6d21fb314a1fb93e9b86d76fbd6551fdb977c3c69215853f98be2d98b7f"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔧️capability-recipes/🧩️law/🦀️.rs",
+      "sha256": "fdd00920692b37735df804ab6d169c1fc5684aba3752ecf6d49fa139c11324e7"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛠️workshop/🧪️tests/🔬️unit/🧩️contributions/🦀️.rs",
+      "sha256": "e79272f8b9e6ecce5ae35efbc82847a109eab4552ef74d9c7325761738b51528"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs",
+      "sha256": "3ddb04d1a445a80c5cee9fccac75fb5e51a36460ae5a55c29259486047e84d5c"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️curing/🦀️.rs",
+      "sha256": "df2e8c952666704144ebf5d9a7d8a73d4d91bc7d3e72000c34b4de8c253f8a51"
+    }
+  ]
+}

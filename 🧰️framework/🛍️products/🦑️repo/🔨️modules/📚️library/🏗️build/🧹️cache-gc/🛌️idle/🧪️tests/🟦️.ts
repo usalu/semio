@@ -10,6 +10,7 @@ import {cacheImageRetirementModeV1,compactOnIdleV1,planIdleCompactionV1,retireOv
 
 import idleCollectionCases from "./🔣️idle-run.json" with {type:"json"};
 import retirementModes from "./🔣️retirement-mode.json" with {type:"json"};
+import scopedIdleCases from "./🔣️scoped-idle.json" with {type:"json"};
 
 test("background selected collections do not queue image retirement",async()=>{
  const oracle=spawnSync("python3",["-I","-c","import json,sqlite3,sys; db=sqlite3.connect(':memory:'); print(json.dumps([db.execute(\"select case when ? or ?='1' then 'idle' else 'foreground' end\",(r['idle'],r['background'])).fetchone()[0] for r in json.load(sys.stdin)]))"],{input:JSON.stringify(retirementModes),encoding:"utf8"});
@@ -131,4 +132,11 @@ test("idle dry-run preserves dependency generations, worker homes and image cont
   });
   expect(actions).toEqual(row.actions);
  }
+});
+
+test("scoped idle collection stays inside selected images and preserves a held rust image",async()=>{
+ const rows=scopedIdleCases;
+ const oracle=spawnSync("python3",["-I","-c","import json,sqlite3,sys; db=sqlite3.connect(':memory:'); rows=json.load(sys.stdin); print(json.dumps([[v for (v,) in db.execute(\"select 'dependencies:collect' where ? is null or exists(select 1 from json_each(?) where value='dependencies') union all select 'retire' where ? is null union all select case when ? then 'plan:' when ? and value='rust' then 'busy:' else 'reclaim:' end || value from json_each(coalesce(?, '[\\\"rust\\\",\\\"dependencies\\\"]'))\",(json.dumps(r['selected']) if r['selected'] is not None else None, json.dumps(r['selected']),json.dumps(r['selected']) if r['selected'] is not None else None,r['dryRun'],r['held'],json.dumps(r['selected']) if r['selected'] is not None else None))] for r in rows]))"],{input:JSON.stringify(rows),encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);expect(JSON.parse(oracle.stdout)).toEqual(rows.map(row=>row.expected));
+ for(const row of rows){const actions:string[]=[];await runIdleCacheCollectionV1(row.dryRun,{collectDependencies:async()=>{actions.push("dependencies:collect")},retire:async()=>{actions.push("retire")},reclaimImages:async(plan,selected)=>{const images=selected??["rust","dependencies"];if(plan){for(const image of images)actions.push("plan:"+image);return;}const result=await compactOnIdleV1({partitions:images,minimumIntervalMilliseconds:0,maximumMilliseconds:1000,ports:{now:()=>1,due:()=>true,lastAt:()=>undefined,stamp:()=>{},reclaim:async image=>row.held&&image==="rust"?{outcome:"skipped",reason:"lease-timeout"}:{outcome:"reclaimed",beforeBytes:2,afterBytes:1}}});for(const image of result)actions.push((image.result==="busy"?"busy:":"reclaim:")+image.partition)}},row.selected??undefined);expect(actions).toEqual(row.expected);}
 });

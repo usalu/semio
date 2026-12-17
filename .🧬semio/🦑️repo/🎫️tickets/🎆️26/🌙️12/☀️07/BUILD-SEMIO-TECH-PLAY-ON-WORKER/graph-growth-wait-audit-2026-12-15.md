@@ -1,0 +1,7 @@
+# Graph Growth Wait Audit
+
+Play run `20261216T014208058Z-29081-rzagzb` waited for a 1,660 MB growth request while the reported host sample had 6,878 MB available, a 3,276 MB floor and 326 MB effective spare. That sample alone does not establish a deadlock or identify every deduction. Admission computes spare after the floor, the light-lane reserve, any compression or swap pressure charge and unrealized reservations, or uses the managed-budget limit if tighter. The displayed count of other running grants need not include the waiter's own held reservation. The aggregate figures leave 3,276 MB of deductions or tighter budget beyond the floor, whose precise composition is not established by this audit.
+
+The graph growth decision is bounded by the physically paid evaluation; bypassing it would undo the over-grant protection. Concurrent toolchain compiles may consume host memory and their completion can improve capacity, but their individual contribution was not measured here. No serial switch was found that can safely make an unfunded growth payable.
+
+The observed wait ended through the existing graph cut path: the worker used 4,099 MB against a 3,464 MB grant and proceeded at cut step 2 of 6, with saved results reused subject to validation. This is progress, not proof the graph or build completed. No policy, process, cache or graph was changed, and no new build or test was started.

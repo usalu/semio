@@ -1,0 +1,404 @@
+[
+  {
+    "name": "in phase",
+    "basis": "harmonic",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.2,
+    "thickness": 0.005,
+    "axial": 0.0006,
+    "bending": 0.0008,
+    "phase": 0,
+    "elastic_limit": 0.002,
+    "global": 0.8,
+    "global_source": "S-12 stability check G-2",
+    "peak": 0.0014,
+    "expected": [
+      "Pass",
+      "Pass",
+      "Pass"
+    ]
+  },
+  {
+    "name": "opposite phase",
+    "basis": "harmonic",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.2,
+    "thickness": 0.005,
+    "axial": 0.0006,
+    "bending": 0.0008,
+    "phase": 180,
+    "elastic_limit": 0.002,
+    "global": 0.8,
+    "global_source": "S-12 stability check G-2",
+    "peak": 0.0014,
+    "expected": [
+      "Pass",
+      "Pass",
+      "Pass"
+    ]
+  },
+  {
+    "name": "quadrature",
+    "basis": "harmonic",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.2,
+    "thickness": 0.005,
+    "axial": 0.0006,
+    "bending": 0.0008,
+    "phase": 90,
+    "elastic_limit": 0.002,
+    "global": 0.8,
+    "global_source": "S-12 stability check G-2",
+    "peak": 0.001,
+    "expected": [
+      "Pass",
+      "Pass",
+      "Pass"
+    ]
+  },
+  {
+    "name": "reverse quadrature",
+    "basis": "harmonic",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.2,
+    "thickness": 0.005,
+    "axial": 0.0006,
+    "bending": 0.0008,
+    "phase": 270,
+    "elastic_limit": 0.002,
+    "global": 0.8,
+    "global_source": "S-12 stability check G-2",
+    "peak": 0.001,
+    "expected": [
+      "Pass",
+      "Pass",
+      "Pass"
+    ]
+  },
+  {
+    "name": "full turn",
+    "basis": "harmonic",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.2,
+    "thickness": 0.005,
+    "axial": 0.0006,
+    "bending": 0.0008,
+    "phase": 360,
+    "elastic_limit": 0.002,
+    "global": 0.8,
+    "global_source": "S-12 stability check G-2",
+    "peak": 0.0014,
+    "expected": [
+      "Pass",
+      "Pass",
+      "Pass"
+    ]
+  },
+  {
+    "name": "oblique",
+    "basis": "harmonic",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.2,
+    "thickness": 0.005,
+    "axial": 0.0006,
+    "bending": 0.0008,
+    "phase": 30,
+    "elastic_limit": 0.002,
+    "global": 0.8,
+    "global_source": "S-12 stability check G-2",
+    "peak": 0.0013532865135044616,
+    "expected": [
+      "Pass",
+      "Pass",
+      "Pass"
+    ]
+  },
+  {
+    "name": "bending only",
+    "basis": "harmonic",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.2,
+    "thickness": 0.005,
+    "axial": 0,
+    "bending": 0.0008,
+    "phase": 90,
+    "elastic_limit": 0.002,
+    "global": 0.8,
+    "global_source": "S-12 stability check G-2",
+    "peak": 0.0008,
+    "expected": [
+      "Pass",
+      "Pass",
+      "Pass"
+    ]
+  },
+  {
+    "name": "axial only",
+    "basis": "harmonic",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.2,
+    "thickness": 0.005,
+    "axial": 0.0006,
+    "bending": 0,
+    "phase": 90,
+    "elastic_limit": 0.002,
+    "global": 0.8,
+    "global_source": "S-12 stability check G-2",
+    "peak": 0.0006,
+    "expected": [
+      "Pass",
+      "Pass",
+      "Pass"
+    ]
+  },
+  {
+    "name": "zero amplitudes",
+    "basis": "harmonic",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.2,
+    "thickness": 0.005,
+    "axial": 0,
+    "bending": 0,
+    "phase": 90,
+    "elastic_limit": 0,
+    "global": 0.8,
+    "global_source": "S-12 stability check G-2",
+    "peak": 0,
+    "expected": [
+      "Pass",
+      "Pass",
+      "Pass"
+    ]
+  },
+  {
+    "name": "local buckling failure",
+    "basis": "harmonic",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.2,
+    "thickness": 0.0005,
+    "axial": 0.0006,
+    "bending": 0.0008,
+    "phase": 90,
+    "elastic_limit": 0.002,
+    "global": 0.8,
+    "global_source": "S-12 stability check G-2",
+    "peak": 0.001,
+    "expected": [
+      "Pass",
+      "Fail",
+      "Pass"
+    ]
+  },
+  {
+    "name": "global buckling failure",
+    "basis": "harmonic",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.2,
+    "thickness": 0.005,
+    "axial": 0.0006,
+    "bending": 0.0008,
+    "phase": 90,
+    "elastic_limit": 0.002,
+    "global": 1.02,
+    "global_source": "S-12 stability check G-2",
+    "peak": 0.001,
+    "expected": [
+      "Pass",
+      "Pass",
+      "Fail"
+    ]
+  },
+  {
+    "name": "global data missing",
+    "basis": "harmonic",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.2,
+    "thickness": 0.005,
+    "axial": 0.0006,
+    "bending": 0.0008,
+    "phase": 90,
+    "elastic_limit": 0.002,
+    "global": null,
+    "global_source": "S-12 stability check G-2",
+    "peak": 0.001,
+    "expected": [
+      "Pass",
+      "Pass",
+      "UnverifiedBasis"
+    ]
+  },
+  {
+    "name": "global source missing",
+    "basis": "harmonic",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.2,
+    "thickness": 0.005,
+    "axial": 0.0006,
+    "bending": 0.0008,
+    "phase": 90,
+    "elastic_limit": 0.002,
+    "global": 0.8,
+    "global_source": " ",
+    "peak": 0.001,
+    "expected": [
+      "Pass",
+      "Pass",
+      "UnverifiedBasis"
+    ]
+  },
+  {
+    "name": "tension and compression failure",
+    "basis": "harmonic",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.2,
+    "thickness": 0.005,
+    "axial": 0.04,
+    "bending": 0,
+    "phase": 90,
+    "elastic_limit": 0.05,
+    "global": 0.8,
+    "global_source": "S-12 stability check G-2",
+    "peak": 0.04,
+    "expected": [
+      "Fail",
+      "Fail",
+      "Pass"
+    ]
+  },
+  {
+    "name": "unconfirmed phase",
+    "basis": "harmonic",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.2,
+    "thickness": 0.005,
+    "axial": 0.0006,
+    "bending": 0.0008,
+    "phase": null,
+    "elastic_limit": 0.002,
+    "global": 0.8,
+    "global_source": "S-12 stability check G-2",
+    "peak": null,
+    "expected": [
+      "UnverifiedBasis"
+    ]
+  },
+  {
+    "name": "angle outside interval",
+    "basis": "harmonic",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.2,
+    "thickness": 0.005,
+    "axial": 0.0006,
+    "bending": 0.0008,
+    "phase": 361,
+    "elastic_limit": 0.002,
+    "global": 0.8,
+    "global_source": "S-12 stability check G-2",
+    "peak": null,
+    "expected": [
+      "UnverifiedBasis"
+    ]
+  },
+  {
+    "name": "incompatible model",
+    "basis": "outside",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.2,
+    "thickness": 0.005,
+    "axial": 0.0006,
+    "bending": 0.0008,
+    "phase": 90,
+    "elastic_limit": 0.002,
+    "global": 0.8,
+    "global_source": "S-12 stability check G-2",
+    "peak": null,
+    "expected": [
+      "NotApplicable"
+    ]
+  },
+  {
+    "name": "model reference missing",
+    "basis": "harmonic",
+    "reference": " ",
+    "radius": 0.2,
+    "thickness": 0.005,
+    "axial": 0.0006,
+    "bending": 0.0008,
+    "phase": 90,
+    "elastic_limit": 0.002,
+    "global": 0.8,
+    "global_source": "S-12 stability check G-2",
+    "peak": null,
+    "expected": [
+      "UnverifiedBasis"
+    ]
+  },
+  {
+    "name": "unknown elastic range",
+    "basis": "harmonic",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.2,
+    "thickness": 0.005,
+    "axial": 0.0006,
+    "bending": 0.0008,
+    "phase": 90,
+    "elastic_limit": null,
+    "global": 0.8,
+    "global_source": "S-12 stability check G-2",
+    "peak": null,
+    "expected": [
+      "UnverifiedBasis"
+    ]
+  },
+  {
+    "name": "elastic limit exceeded",
+    "basis": "harmonic",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.2,
+    "thickness": 0.005,
+    "axial": 0.0006,
+    "bending": 0.0008,
+    "phase": 90,
+    "elastic_limit": 0.0009,
+    "global": 0.8,
+    "global_source": "S-12 stability check G-2",
+    "peak": 0.001,
+    "expected": [
+      "UnverifiedBasis"
+    ]
+  },
+  {
+    "name": "invalid geometry",
+    "basis": "harmonic",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.01,
+    "thickness": 0.02,
+    "axial": 0.0006,
+    "bending": 0.0008,
+    "phase": 90,
+    "elastic_limit": 0.002,
+    "global": 0.8,
+    "global_source": "S-12 stability check G-2",
+    "peak": null,
+    "expected": [
+      "UnverifiedBasis"
+    ]
+  },
+  {
+    "name": "negative amplitude",
+    "basis": "harmonic",
+    "reference": "S-12 wave report W-8",
+    "radius": 0.2,
+    "thickness": 0.005,
+    "axial": -0.0006,
+    "bending": 0.0008,
+    "phase": 90,
+    "elastic_limit": 0.002,
+    "global": 0.8,
+    "global_source": "S-12 stability check G-2",
+    "peak": null,
+    "expected": [
+      "UnverifiedBasis"
+    ]
+  }
+]

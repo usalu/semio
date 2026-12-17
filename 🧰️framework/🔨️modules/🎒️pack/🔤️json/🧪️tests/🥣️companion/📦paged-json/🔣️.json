@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "prefix": "x",
+  "prefixRepeat": 4094,
+  "suffix": "雪😀\n\"\\",
+  "suffixRepeat": 8,
+  "cancelCuts": [
+    0,
+    1,
+    2,
+    10,
+    511,
+    8192
+  ]
+}

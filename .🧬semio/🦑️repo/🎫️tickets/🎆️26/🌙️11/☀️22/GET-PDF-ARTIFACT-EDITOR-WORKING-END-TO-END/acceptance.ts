@@ -1,4 +1,7 @@
+import { acceptanceProductsRootV1, verifyAcceptanceCut } from "./acceptance-cut.ts";
 import { python } from "./command-python.ts";
+import touch from "./acceptance-touch.json";
+import { acceptanceSuiteEnvironmentV1 } from "./acceptance-suite.mjs";
 import { officialHost, officialReceiptsComplete, waitForOfficialHost } from "./acceptance-host.mjs";
 import { nativeGatePassed } from "./acceptance-native.mjs";
 import { productFingerprint } from "./browser-fingerprint.ts";
@@ -24,15 +27,17 @@ const outputRoot = join(here, "🗑️generated");
 await mkdir(outputRoot, { recursive: true });
 const generated = await mkdtemp(join(outputRoot, "a-"));
 const fixtures = join(generated, "f");
-const hostState = join(root, ".cache/b/p/m", `pdf-${basename(generated)}`);
-const browserModules = join(root, ".cache/b/p/m/browser/prototype/modules/📘️stdio-pdf");
+const productsRoot = acceptanceProductsRootV1(root);
+const hostState = join(productsRoot, `pdf-${basename(generated)}`);
+let browserModules = join(productsRoot, "browser/prototype/modules/📘️stdio-pdf");
 const pdfCargo = ["repo", "cargo", "--store=shared", "--configuration=prototype", "--parallelism=1", "--", "test", "--manifest-path", "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.toml"];
 const committed = join(root, "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️component/🔣️.json");
 /** 🛡️ Every suite runs under a machine-wide capacity grant: the host warden SIGKILLs a headless-browser tree that holds no grant (the cause of every "Target page, context or browser has been closed"). */
 const suiteGrant = ["repo", "capacity", "run", "--memory=2048", "--"];
 const locales = ["en", "de"];
 const localized = (...steps: string[]) => locales.flatMap(locale => steps.map(step => `${step}-${locale}`));
-const suites = [
+const suites: { id: string; source: string; steps: string[]; device?: string }[] = [
+  { id: touch.id, source: touch.source, steps: touch.steps, device: touch.device },
   { id: "journey", source: "pdf-pane-journey.ts", steps: [] },
   { id: "content", source: "sweep-content.ts", steps: [] },
   { id: "document", source: "sweep-document.ts", steps: localized("docA", "invalid", "inline", "transfer", "fixtures", "encrypt", "large") },
@@ -83,8 +88,7 @@ async function run(stage: string, name: string, command: string[], env: Record<s
   const log = join(generated, `${name.replace(/[^\w.-]+/gu, "_")}.log`);
   const started = Date.now();
   console.log(`RUN  ${stage} ${name}`);
-  const childEnv: NodeJS.ProcessEnv = { ...process.env, SEMIO_LANGUAGE: "en", ...env };
-  if (stage === "e2e") for (const key of ["ONLY", "HISTORY_WIRE", "ACT_WAIT_MS", "INSERT_WAIT_MS", "CLICK_MODE", "PDF_OPEN_BOUND_MS", "PDF_SAVE_BOUND_MS", "PDF_PROTECTED_FIXTURE", "PDF_PROTECTED_PASSWORD", "PDF_PROTECTED_VERIFY_SAVE"]) delete childEnv[key];
+  const childEnv: NodeJS.ProcessEnv = stage === "e2e" ? acceptanceSuiteEnvironmentV1(process.env, { SEMIO_LANGUAGE: "en", ...env }) : { ...process.env, SEMIO_LANGUAGE: "en", ...env };
   const active = Bun.spawn(command, { cwd: root, env: childEnv, stdout: Bun.file(log), stderr: Bun.file(`${log}.err`) });
   children.add(active);
   const exit = await active.exited.finally(() => children.delete(active));
@@ -118,7 +122,10 @@ let stagedInventory: typeof inventory | undefined;
 let componentReceipt: unknown;
 try {
   if (stages.includes("gates")) {
+    await run("gates", "cut-contract", ["repo", "tools", "exec", "--light", "bun", "--", "test", join(here, "acceptance-cut.test.ts")]);
+    await run("gates", "touch-contract", ["repo", "tools", "exec", "--light", "bun", "--", "test", join(here, "acceptance-touch.test.ts")]);
     await run("gates", "acceptance-matrix-contract", ["repo", "tools", "exec", "--light", "node", "--", "--test", join(here, "acceptance-coverage.test.mjs")]);
+    await run("gates", "pdf-xref-oracle", [...python, join(here, "test-xref-oracle.py")]);
     const proofTests = ["worker-core-network.test.ts", "worker-cdp.test.ts", "proof-receipt.test.ts", "retirement-proof.test.ts", "acceptance-native.test.ts", "connected-runtime-path.test.ts", "pdf-custody.test.ts", "native-pdf-custody.test.ts", "connected-pdf-fresh.test.ts", "connected-pdf-catalog.test.ts"];
     await run("gates", "browser-proof-contract", ["repo", "tools", "exec", "--light", "bun", "--", "test", ...proofTests.map(file => join(here, file))]);
     for (const target of ["check", "build", "test"]) await run("gates", `repo-stdio-pdf-${target}`, ["repo", "--tool=semio", "--workers=off", "run", `@semio-tech/stdio-pdf:${target}`, "--language=en", "--parallel=1"]);
@@ -158,6 +165,7 @@ try {
     if (stagedProof) {
       if (wasm || described) throw new Error("Choose a verified staged product or component build inputs");
       const verified = JSON.parse(await readFile(stagedProof, "utf8"));
+      if (official) browserModules = await verifyAcceptanceCut(productsRoot, official.cut.module, official.cut.sourceRoot, verified, official.instance, root, cancellation.signal);
       if (!isDeepStrictEqual(verified.files, await productFingerprint(browserModules))) throw new Error("Served PDF product differs from the verified staging receipt");
       if (official && !isDeepStrictEqual(verified.files, await productFingerprint(join(official.instance, "modules", "📘️stdio-pdf")))) throw new Error("Official PDF instance differs from the verified staging receipt");
     } else if (await run("setup", "build-browser-plugin", build, { SEMIO_BUILD_MODE: "prototype", SEMIO_PLUGIN: "stdio-pdf-1-7", SEMIO_RENDERER: "react", SEMIO_PLUGIN_CATALOG: join(root, "✏️s", "🧑‍💻dev", "🧩️catalog", "🤖️generated") }) !== 0) throw new Error("PDF browser plugin build or descriptor verification failed");
@@ -173,9 +181,10 @@ try {
       const address = official?.url ?? await loadHost(slot);
       if (official) await waitForOfficialHost(address, cancellation.signal);
       for (let suite = pending.shift(); suite; suite = pending.shift()) {
-        const { id, source, steps } = suite;
+        const { id, source, steps, device } = suite;
         const folder = join(generated, id);
         await run("e2e", `suite-${id}`, [...suiteGrant, process.execPath, join(here, source), ...steps], {
+          ...(device ? { PDF_JOURNEY_DEVICE: device } : {}),
           PDF_PANE_URL: address, PDF_JOURNEY_OUT: join(basename(generated), id), PDF_JOURNEY_FIXTURES: fixtures, REBUILT: "1",
           ...(official ? { PDF_OFFICIAL_COMPONENT_PROOF: official.proof, PDF_OFFICIAL_INSTANCE: official.instance } : {}),
         });
@@ -199,6 +208,7 @@ try {
     if (official) {
       const receipts = verdicts.filter(verdict => verdict.suite === "journey" && verdict.step === "the official browser received fresh PDF 1.7 editor WASM");
       verdicts.push({ suite: "journey", step: "both official locale journeys verify delivered editor cores", pass: officialReceiptsComplete(verdicts), evidence: { receipts: receipts.length } });
+      verdicts.push({ suite: touch.id, step: "both official touch locales verify delivered editor cores", pass: officialReceiptsComplete(verdicts, touch.id) });
     }
     const connectedProof = process.env.PDF_ACCEPTANCE_CONNECTED_REPORT;
     if (connectedProof) {

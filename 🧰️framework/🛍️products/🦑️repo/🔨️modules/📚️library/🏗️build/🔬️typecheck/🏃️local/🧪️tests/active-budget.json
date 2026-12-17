@@ -1,0 +1,8 @@
+[
+  {"name":"waiting on the host is reported, not counted","wall":900000,"service":0,"cpu":40000,"limit":600000,"expired":false,"activeSeconds":40,"waitingSeconds":860},
+  {"name":"service time is neither active nor waiting","wall":900000,"service":700000,"cpu":50000,"limit":600000,"expired":false,"activeSeconds":50,"waitingSeconds":150},
+  {"name":"cpu at the limit expires","wall":700000,"service":0,"cpu":600000,"limit":600000,"expired":true,"activeSeconds":600,"waitingSeconds":100},
+  {"name":"cpu above the wall is clamped to no waiting","wall":1000,"service":0,"cpu":2000,"limit":600000,"expired":false,"activeSeconds":2,"waitingSeconds":0},
+  {"name":"without a cpu clock the wall minus service is active","wall":700000,"service":100000,"cpu":null,"limit":600000,"expired":true,"activeSeconds":600,"waitingSeconds":0},
+  {"name":"without a cpu clock below the limit","wall":300000,"service":100000,"cpu":null,"limit":600000,"expired":false,"activeSeconds":200,"waitingSeconds":0}
+]

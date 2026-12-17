@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "utility": "paintBrush",
+      "action": "paintStroke",
+      "tool": "brush"
+    },
+    {
+      "utility": "paintEraser",
+      "action": "paintStroke",
+      "tool": "eraser"
+    },
+    {
+      "utility": "paintBucket",
+      "action": "fillRegion"
+    }
+  ],
+  "operationId": "42",
+  "generation": "7",
+  "instanceId": 4,
+  "windowId": "composite",
+  "actor": "user:a",
+  "operationHex": "000000000000002a",
+  "generationHex": "0000000000000007"
+}

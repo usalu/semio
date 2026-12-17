@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "chunkBytes": 7,
+  "maximumBytes": 4096,
+  "maximumLineBytes": 512,
+  "maximumRows": 16,
+  "base": "f\t.storybook/drop.ts\td90ee9ccf6bea1d2942a7b21319338198dec2a746f8a0d0771621f00da2e0864\t-\nf\tCargo.lock\t6cd8fd9a162e8d8bbfccb605f6ce02378118e52a19fcf2924d4e1beaf9f57f58\t-\nf\tdraw/keep.rs\t6ca7ea2feefc88ecb5ed6356ed963f47dc9137f82526fdd25d618ea626d0803f\t-\nf\tdraw/main.rs\tcba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4\t-\n",
+  "candidate": "f\tCargo.lock\te40d49698d4387e0b41f4245d9574ee13d4c5e9b611c0335529d00e7285de2c6\t-\nf\tdraw/add.rs\tc8dee78f8c7b466c881847accc196998bad00e2b96c5ef913dfbe454d3807c96\t-\nf\tdraw/keep.rs\t6ca7ea2feefc88ecb5ed6356ed963f47dc9137f82526fdd25d618ea626d0803f\t-\nf\tdraw/main.rs\t11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437\t-\n",
+  "baseDigest": "c5f428f3c90d3476a90657a6a0a9ed5f1de923cd74f9e294d188bfa40593d6d8",
+  "candidateDigest": "da22507c6cd6f02aef8b52a88c5267497d71f494db4e2ae3d38a9c5e67507cc1",
+  "entries": [
+    {
+      "path": ".storybook/drop.ts",
+      "op": "delete",
+      "base": "d90ee9ccf6bea1d2942a7b21319338198dec2a746f8a0d0771621f00da2e0864",
+      "after": null
+    },
+    {
+      "path": "Cargo.lock",
+      "op": "write",
+      "base": "6cd8fd9a162e8d8bbfccb605f6ce02378118e52a19fcf2924d4e1beaf9f57f58",
+      "after": "e40d49698d4387e0b41f4245d9574ee13d4c5e9b611c0335529d00e7285de2c6"
+    },
+    {
+      "path": "draw/add.rs",
+      "op": "write",
+      "base": null,
+      "after": "c8dee78f8c7b466c881847accc196998bad00e2b96c5ef913dfbe454d3807c96"
+    },
+    {
+      "path": "draw/main.rs",
+      "op": "write",
+      "base": "cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4",
+      "after": "11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437"
+    }
+  ],
+  "cases": [
+    {
+      "id": "composed",
+      "mutation": "none",
+      "expected": "accept"
+    },
+    {
+      "id": "wrong-lock",
+      "mutation": "wrong-lock",
+      "expected": "refuse"
+    },
+    {
+      "id": "extra-row",
+      "mutation": "extra-row",
+      "expected": "refuse"
+    },
+    {
+      "id": "wrong-digest",
+      "mutation": "wrong-digest",
+      "expected": "refuse"
+    },
+    {
+      "id": "over-budget",
+      "mutation": "over-budget",
+      "expected": "refuse-before-read"
+    },
+    {
+      "id": "early-eof",
+      "mutation": "early-eof",
+      "expected": "refuse"
+    },
+    {
+      "id": "mutated-identity",
+      "mutation": "mutated-identity",
+      "expected": "refuse"
+    },
+    {
+      "id": "cancel-between-chunks",
+      "mutation": "cancel-between-chunks",
+      "expected": "cancel"
+    },
+    {
+      "id": "unterminated",
+      "mutation": "unterminated",
+      "expected": "refuse"
+    },
+    {
+      "id": "invalid-utf8",
+      "mutation": "invalid-utf8",
+      "expected": "refuse"
+    }
+  ]
+}

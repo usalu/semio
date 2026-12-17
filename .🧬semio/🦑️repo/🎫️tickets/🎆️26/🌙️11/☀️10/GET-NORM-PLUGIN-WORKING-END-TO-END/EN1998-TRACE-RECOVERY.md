@@ -1,0 +1,7 @@
+# EN 1998 Trace Recovery
+
+The post-replay verifier reported 67 missing selectors and design-case entries. Six files were stale relative to the physically verified producer: catalogue, evaluators, inputs, catalogue unit tests, retrofit evaluators and compliance tests. Their current bytes, mtimes and producer hashes were saved and verified in `/Users/ueli/.cache/semio-norms-custody/en1998-trace-pre-recovery-20261213T1942Z.tar.gz`; replacements were guarded by SHA-256 and nanosecond mtime immediately before writing. The recent root import and diff row ownership changes remain intact.
+
+The targeted verifier now reports 30 findings and no missing design cases; the trace twin is identical. The producer snapshot produces exactly the same 30 findings. Every remaining selector has a corresponding source Rust format literal when wildcard selectors are compared with formatting placeholders; for example `en1998.3.*.analysisMethod` corresponds to `en1998.3.{}.analysisMethod`. The shared verifier currently treats wildcard characters as literal text. The coordinator is restoring the shared verifier from the producer and will rerun the full trace; no product selectors were changed here. A matching source literal is evidence of a candidate emitter, not by itself proof of runtime execution.
+
+The independent SQLite suite passed 36 tests / 5,242 assertions after restoration. Full native Cargo compilation was not run.

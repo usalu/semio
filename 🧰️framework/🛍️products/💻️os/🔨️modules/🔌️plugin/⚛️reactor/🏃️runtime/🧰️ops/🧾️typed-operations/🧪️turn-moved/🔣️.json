@@ -1,0 +1,11 @@
+{"cases":[
+{"name": "nothing spent and no stock moved", "spent": 10, "quiet": 0, "start": 10, "stockMoved": false, "moved": false},
+{"name": "only quiet lifecycle charges spent", "spent": 74, "quiet": 64, "start": 10, "stockMoved": false, "moved": false},
+{"name": "real work beyond the quiet charges", "spent": 75, "quiet": 64, "start": 10, "stockMoved": false, "moved": true},
+{"name": "real work without quiet units", "spent": 11, "quiet": 0, "start": 10, "stockMoved": false, "moved": true},
+{"name": "stock moved with only quiet charges", "spent": 74, "quiet": 64, "start": 10, "stockMoved": true, "moved": true},
+{"name": "stock moved without work", "spent": 10, "quiet": 0, "start": 10, "stockMoved": true, "moved": true},
+{"name": "quiet charges larger than the turn's own spend", "spent": 12, "quiet": 64, "start": 10, "stockMoved": false, "moved": false},
+{"name": "admission and ingress spend before the drive is the entry work, not movement", "spent": 75, "quiet": 64, "start": 11, "stockMoved": false, "moved": false},
+{"name": "the same turn counted from zero would wake its own parked operation", "spent": 75, "quiet": 64, "start": 0, "stockMoved": false, "moved": true}
+]}

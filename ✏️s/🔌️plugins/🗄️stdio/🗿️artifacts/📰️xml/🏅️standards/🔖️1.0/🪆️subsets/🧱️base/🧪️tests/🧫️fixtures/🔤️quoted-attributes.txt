@@ -1,0 +1,12 @@
+"a,b c"
+a,b c
+'füße ☀ 𐐷'
+füße ☀ 𐐷
+  ""
+
+	'a " b'
+a " b
+"unterminated
+unclosed attribute value
+  not-quoted
+attribute value must be quoted

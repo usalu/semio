@@ -18,7 +18,7 @@ type Row=(typeof fixture.cases)[number];
 const world=(row:Row)=>{
  const ledger:HostGrantV1[]=[{id:"parent",operation:"cargo",jobs:1,cpu:1,reservedMegabytes:row.parent.reserved,observedMegabytes:row.parent.observed,admittedAtMs:now-1_900_000,priority:"interactive",pid:10,bootAtMs:0,...row.parent.lowSeconds===null?{}:{lowSinceMs:now-row.parent.lowSeconds*1000},startMs:1},...row.holders.map((holder,at)=>({id:`holder${at}xxxx`,operation:"cargo",jobs:1,cpu:1,reservedMegabytes:holder.reserved,observedMegabytes:holder.observed,unitPeakMegabytes:holder.unitPeak,admittedAtMs:now-1_900_000,pid:20+at,bootAtMs:0,...holder.lowSeconds===null?{}:{lowSinceMs:now-holder.lowSeconds*1000}}) as HostGrantV1)];
  const waiters:HostWaiterV1[]=[{pid:99,arrivedAtMs:now-row.waitedSeconds*1000,request:{id:"growthxx",operation:"cargo",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:(row as {growthMegabytes?:number}).growthMegabytes??fixture.growthMegabytes,perJobMegabytes:0,cpuPerJob:1,...row.growth?{label:hostGrowthLabelV1("parent")}:{}},startMs:1}];
- const host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:0,openFilesMaximum:1,attachedImages:0};
+ const host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:0,openFilesMaximum:1};
  return {ledger,waiters,host:withUnmanagedHostV1(host,ledger)};
 };
 

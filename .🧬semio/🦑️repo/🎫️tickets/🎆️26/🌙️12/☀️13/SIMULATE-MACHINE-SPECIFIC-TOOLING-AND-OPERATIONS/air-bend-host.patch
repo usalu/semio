@@ -1,0 +1,48 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs	
+@@ -78,7 +78,7 @@
+     match measure {
+         ProcessMeasure::Cut { tool, .. } => process3d_solid_bytes(tool),
+         ProcessMeasure::Attach { component, .. } => process3d_solid_bytes(component),
+-        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } => Ok(0),
++        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } => Ok(0),
+     }
+ }
+ 
+@@ -105,20 +105,21 @@
+ }
+ 
+ fn process3d_recipe_bytes(recipe: &MeasureRecipe) -> Result<usize, semio_framework_value::ValueError> {
+-    let parts: [&str; 5] = match recipe {
+-        MeasureRecipe::SlotCut { width, length, depth } => [width, length, depth, "", ""],
+-        MeasureRecipe::SphereCut { radius } | MeasureRecipe::SphereAttach { radius } => [radius, "", "", "", ""],
+-        MeasureRecipe::WetCure { duration, width, depth } => [duration, width, depth, "", ""],
+-        MeasureRecipe::DiscCut { diameter, kerf, orientation } => [diameter, kerf, match orientation { semio_s_artifact_process_process3d_model::snapshot::DiscOrientation::Bevel { angle } | semio_s_artifact_process_process3d_model::snapshot::DiscOrientation::Miter { angle } => angle, _ => "" }, "", ""],
+-        MeasureRecipe::BladeCut { kerf, length, depth } => [kerf, length, depth, "", ""],
+-        MeasureRecipe::PocketCut { diameter, depth } | MeasureRecipe::RoutedPass { diameter, depth } => [diameter, depth, "", "", ""],
+-        MeasureRecipe::CountersinkCut { bore, cutter, depth, angle } => [bore, cutter, depth, angle, ""],
+-        MeasureRecipe::BoreDrill { radius, depth } => [radius, depth, "", "", ""],
+-        MeasureRecipe::CylinderAttach { radius, length } => [radius, length, "", "", ""],
+-        MeasureRecipe::BoxAttach { width, depth, height } => [width, depth, height, "", ""],
+-        MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => [tool_index, probe_radius, flange_offset, change_time, reach],
+-        MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => [needle_radius, needle_length, immersion_depth, action_radius, duration],
+-        MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => [gap, length, max_thickness, rake, ""],
++    let parts: [&str; 7] = match recipe {
++        MeasureRecipe::SlotCut { width, length, depth } => [width, length, depth, "", "", "", ""],
++        MeasureRecipe::SphereCut { radius } | MeasureRecipe::SphereAttach { radius } => [radius, "", "", "", "", "", ""],
++        MeasureRecipe::WetCure { duration, width, depth } => [duration, width, depth, "", "", "", ""],
++        MeasureRecipe::DiscCut { diameter, kerf, orientation } => [diameter, kerf, match orientation { semio_s_artifact_process_process3d_model::snapshot::DiscOrientation::Bevel { angle } | semio_s_artifact_process_process3d_model::snapshot::DiscOrientation::Miter { angle } => angle, _ => "" }, "", "", "", ""],
++        MeasureRecipe::BladeCut { kerf, length, depth } => [kerf, length, depth, "", "", "", ""],
++        MeasureRecipe::PocketCut { diameter, depth } | MeasureRecipe::RoutedPass { diameter, depth } => [diameter, depth, "", "", "", "", ""],
++        MeasureRecipe::CountersinkCut { bore, cutter, depth, angle } => [bore, cutter, depth, angle, "", "", ""],
++        MeasureRecipe::BoreDrill { radius, depth } => [radius, depth, "", "", "", "", ""],
++        MeasureRecipe::CylinderAttach { radius, length } => [radius, length, "", "", "", "", ""],
++        MeasureRecipe::BoxAttach { width, depth, height } => [width, depth, height, "", "", "", ""],
++        MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => [tool_index, probe_radius, flange_offset, change_time, reach, "", ""],
++        MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => [needle_radius, needle_length, immersion_depth, action_radius, duration, "", ""],
++        MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => [gap, length, max_thickness, rake, "", "", ""],
++        MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => [die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length],
+     };
+     parts.iter().try_fold(0usize, |bytes, part| -> Result<usize, semio_framework_value::ValueError> { Ok(bytes.saturating_add(process3d_text_bytes(part)?)) })
+ }

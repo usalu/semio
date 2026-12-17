@@ -7,6 +7,9 @@ use semio_framework_io_base64::{base64_standard_decode, base64_standard_encode};
 use serde_json::{json, Value};
 use std::sync::LazyLock;
 
+#[path = "🧭️reach/🦀️.rs"]
+pub mod reach;
+
 const SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
 const DAY: i64 = 86_400_000;
 
@@ -68,7 +71,7 @@ pub fn usable_roster(roster: &[Value], revocations: &Value, now: i64, policy: &V
     let (origins, keys) = (revoked("origin"), revoked("key"));
     let live = |key: &Value| !keys.iter().any(|value| key["fingerprint"].as_str() == Some(value)) && key["retiresMs"].as_i64().is_none_or(|retires| retires > now);
     let stale = policy["rosterStaleDays"].as_i64().unwrap_or(14) * DAY;
-    let mut out: Vec<Value> = roster.iter().filter(|entry| !origins.iter().any(|origin| entry["originId"].as_str() == Some(origin)) && now - entry["wallMs"].as_i64().unwrap_or(0) <= stale && super::reach::entry_admitted(!entry["signature"].is_null(), verified(entry), now, policy)).map(|entry| {
+    let mut out: Vec<Value> = roster.iter().filter(|entry| !origins.iter().any(|origin| entry["originId"].as_str() == Some(origin)) && now - entry["wallMs"].as_i64().unwrap_or(0) <= stale && reach::entry_admitted(!entry["signature"].is_null(), verified(entry))).map(|entry| {
         let mut entry = entry.clone();
         let users: Vec<Value> = entry["userKeys"].as_array().into_iter().flatten().filter(|key| live(key) && key["activeFromMs"].as_i64().unwrap_or(i64::MAX) <= now).cloned().collect();
         let hosts: Vec<Value> = entry["hostKeys"].as_array().into_iter().flatten().filter(|key| live(key)).cloned().collect();
@@ -78,6 +81,17 @@ pub fn usable_roster(roster: &[Value], revocations: &Value, now: i64, policy: &V
     }).collect();
     out.sort_by(|left, right| left["originId"].as_str().cmp(&right["originId"].as_str()));
     out
+}
+
+/// 🪪️ Where the origin key of the checkout `worktree` lies for a process whose environment `env` answers, spelled by the machine state exactly as `meshIdentityPathV1` of `🟨️.mjs` does.
+/// @see ../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🦀️.rs
+pub fn identity_path(worktree: &str, env: &dyn Fn(&str) -> Option<String>) -> String { semio_framework_process_machine_state::path(std::path::Path::new(worktree), [".cache", "f", "identity", "origin.key"], env).to_string_lossy().into_owned() }
+
+/// 🧮️ The `reason count` words of `reasons` in order of first appearance, `none` for no reasons: the twin of `meshReasonSummaryV1`.
+pub fn reason_summary(reasons: &[&str]) -> String {
+    let mut counts: Vec<(&str, usize)> = Vec::new();
+    for reason in reasons { match counts.iter_mut().find(|row| row.0 == *reason) { Some(row) => row.1 += 1, None => counts.push((reason, 1)) } }
+    if counts.is_empty() { "none".to_owned() } else { counts.iter().map(|(reason, count)| format!("{reason} {count}")).collect::<Vec<_>>().join(", ") }
 }
 
 fn texts(value: &Value) -> Vec<&str> { value.as_array().into_iter().flatten().filter_map(Value::as_str).collect() }
@@ -103,6 +117,40 @@ pub fn known_hosts(roster: &[Value], revocations: &Value, now: i64, policy: &Val
     }
     out
 }
+
+/// 🔎️ The candidate files of a binary kind (`sshd`, `ssh`, `keygen`) in the order they are tried, exactly as `meshBinaryCandidatesV1`: the system ones of the policy, then the executable of the pinned user-level OpenSSH below `managed_directory`.
+/// @see ./🧬️schema/🔣️.json `Policy.managed`
+pub fn binary_candidates(kind: &str, platform: &str, managed_directory: Option<&str>, policy: &Value) -> Vec<String> {
+    let mut out: Vec<String> = texts(&policy["binaries"][kind][platform]).into_iter().map(str::to_owned).collect();
+    if let (Some(directory), Some(executable)) = (managed_directory, policy["managed"]["executables"][kind][platform].as_str()) { out.push(format!("{}{}{executable}", directory.trim_end_matches(['\\', '/']), if platform == "windows" { '\\' } else { '/' })); }
+    out
+}
+
+/// 🧰️ The directory of the pinned OpenSSH in the answer of `repo tools list --json` (a list or an object with it as `data`), exactly as `meshManagedDirectoryV1`: the directory of the command found for `managed.tool`.
+pub fn managed_directory(listing: &Value, policy: &Value) -> Option<String> {
+    let rows = if listing.is_array() { listing } else { &listing["data"] };
+    let command = rows.as_array()?.iter().find(|row| row["id"] == policy["managed"]["tool"])?["command"].as_str()?;
+    let cut = command.rfind(['/', '\\'])?;
+    (cut > 0).then(|| command[..cut].to_owned())
+}
+
+/// 🧭️ The files the repo command is looked for, in order, exactly as `meshRepoCandidatesV1` (the home folder is `HOME`, else `USERPROFILE`).
+pub fn repo_candidates(platform: &str, environment: &Value, entry_directory: &str, policy: &Value) -> Vec<String> {
+    let separator = if platform == "windows" { "\\" } else { "/" };
+    let trim = |text: &str| text.trim_end_matches(['\\', '/']).to_owned();
+    let base = |name: &str| match name { "home" => environment["HOME"].as_str().or_else(|| environment["USERPROFILE"].as_str()), _ => environment["LOCALAPPDATA"].as_str() };
+    let mut out: Vec<String> = policy["managed"]["repoCandidates"][platform].as_array().into_iter().flatten().filter_map(|row| {
+        let mut parts = vec![trim(base(row["base"].as_str()?)?)];
+        parts.extend(texts(&row["segments"]).into_iter().map(str::to_owned));
+        Some(parts.join(separator))
+    }).collect();
+    out.push([trim(entry_directory).as_str(), "native", if platform == "windows" { "repo.exe" } else { "repo" }].join(separator));
+    out.push("repo".to_owned());
+    out
+}
+
+/// 🔐️ The `icacls` arguments that leave a file to the account and `SYSTEM`, exactly as `meshAclArgumentsV1`.
+pub fn acl_arguments(file: &str, user: &str) -> Vec<String> { [file, "/inheritance:r", "/grant:r", &format!("{user}:(F)"), "/grant:r", "*S-1-5-18:(F)"].map(str::to_owned).to_vec() }
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]

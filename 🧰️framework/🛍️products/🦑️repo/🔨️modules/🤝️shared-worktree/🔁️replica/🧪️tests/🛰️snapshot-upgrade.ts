@@ -7,7 +7,7 @@ import {join} from "node:path";
 import {blamesCheckV1,incompleteCheckV1} from "../../🚦️canary/🟦️.ts";
 import {retryableCheckV1} from "../../🩺️attest/🟦️.ts";
 import {CODE_RESTART_POLICY_V1,CODE_SNAPSHOT_STALE_MILLISECONDS_V1,codeDirectoryV1,codeSnapshotStaleV1,pinEventVersionV1,storeCodeDirectoryV1,verifyCodeSnapshotV1} from "../../🛡️resilience/🟦️.ts";
-import {newerCodeStepsV1,sealedSelfCheckV1,stagedUpgradeStepsV1,upgradeCandidateV1} from "../🆕️newer-code/🟦️.ts";
+import {sealedSelfCheckV1,stagedUpgradeStepsV1,upgradeCandidateV1} from "../🆕️newer-code/🟦️.ts";
 
 const roots:string[]=[];
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
@@ -61,22 +61,6 @@ test("the upgrade installs the whole snapshot beside the worktree, never writes 
  await steps.arm(live);await steps.restart(live);
  expect(JSON.parse(readFileSync(join(worktree,".cache","f","boot","sealed-run.json"),"utf8"))).toMatchObject({version:1,digest:digest(7)});
  expect(restarted).toBe(true);
-});
-
-test("the worktree recovery applies the sealed code, checks it and arms a receive-only restart, so the applied files are never published over a fleet head",async()=>{
- const store=temp("store"),worktree=temp("tree");
- snapshot(store,4,9000,{"code.ts":"sealed"});
- writeFileSync(join(worktree,"code.ts"),"local");
- const steps=newerCodeStepsV1({worktree,storeRoot:store,originId:"w",groupId:"g1"} as never,async()=>{},()=>12_345);
- const live=new AbortController().signal;
- await steps.fetch(live);await steps.validate(live);
- await expect(steps.check(live)).rejects.toThrow(/differs at/u);
- await steps.apply(live);await steps.check(live);
- expect(readFileSync(join(worktree,"code.ts"),"utf8")).toBe("sealed");
- const marker=join(worktree,".cache","f","boot","rebaseline.json");
- expect(existsSync(marker)).toBe(false);
- await steps.arm(live);
- expect(JSON.parse(readFileSync(marker,"utf8"))).toMatchObject({version:1,atMs:12_345,by:"newer-code",reason:"applied"});
 });
 
 test("a daemon publishes its code when the newest snapshot of the store is stale, however its own code churns",async()=>{

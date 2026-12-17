@@ -5,7 +5,7 @@ import {createHash} from "node:crypto";
 import {appendFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,relative} from "node:path";
-import {countPlatformPeersV1,createSidecarsV1,sidecarBackoffMillisecondsV1,sidecarFilesV1,sidecarHeartbeatAgeV1,sidecarGateOpenV1,sidecarStartsWhileV1,sidecarProtocolV1,sidecarStaleNoteV1,sidecarClaimVerdictV1,sidecarStartStalledNoteV1,writeSidecarRecordV1,signalSidecarTreeV1,sidecarTailLinesV1,readSidecarTailV1,wantedSidecarsV1,type SidecarChildV1,type SidecarSettingsV1} from "../🟦️.ts";
+import {countPlatformPeersV1,sidecarEntryHashV1,createSidecarsV1,sidecarBackoffMillisecondsV1,sidecarFilesV1,sidecarHeartbeatAgeV1,sidecarGateOpenV1,sidecarStartsWhileV1,sidecarProtocolV1,sidecarStaleNoteV1,sidecarClaimVerdictV1,sidecarStartStalledNoteV1,writeSidecarRecordV1,signalSidecarTreeV1,sidecarTailLinesV1,readSidecarTailV1,wantedSidecarsV1,type SidecarChildV1,type SidecarSettingsV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {processIdentityForPidV1,ownProcessIdentityV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
@@ -393,4 +393,15 @@ test("the texts of every retirement and every mode exist in English and German i
  expect(Object.keys(table.starts).sort()).toEqual(Object.keys(table.modes).sort());
  expect(Object.keys(table.texts).sort()).toEqual([...table.values].sort());
  for(const row of [...Object.values(table.texts),...Object.values(table.modes)]){expect(row.en.length).toBeGreaterThan(10);expect(row.de.length).toBeGreaterThan(10);expect(row.de).not.toBe(row.en);}
+});
+
+test("the entry hash follows the relative imports of the entry, so an edit of an imported module retires the running sidecar",()=>{
+ const directory=mkdtempSync(join(tmpdir(),"sidecar-hash-"));scratch.push(directory);
+ writeFileSync(join(directory,"entry.mjs"),'import {value} from "./module.mjs";\nimport data from "./data.json" with {type:"json"};\nawait import("./late.mjs");\nexport {value,data};\n');
+ writeFileSync(join(directory,"module.mjs"),'export const value=1;\n');writeFileSync(join(directory,"late.mjs"),'export default 1;\n');writeFileSync(join(directory,"data.json"),'{"a":1}\n');
+ const base=sidecarEntryHashV1(join(directory,"entry.mjs"));
+ expect(base).toMatch(/^[0-9a-f]{64}$/u);
+ expect(sidecarEntryHashV1(join(directory,"entry.mjs"))).toBe(base);
+ for(const name of ["module.mjs","late.mjs","data.json"]){const file=join(directory,name),text=readFileSync(file,"utf8");writeFileSync(file,`${text}\n`);expect(sidecarEntryHashV1(join(directory,"entry.mjs"))).not.toBe(base);writeFileSync(file,text);expect(sidecarEntryHashV1(join(directory,"entry.mjs"))).toBe(base);}
+ expect(sidecarEntryHashV1(join(directory,"missing.mjs"))).toBeUndefined();
 });

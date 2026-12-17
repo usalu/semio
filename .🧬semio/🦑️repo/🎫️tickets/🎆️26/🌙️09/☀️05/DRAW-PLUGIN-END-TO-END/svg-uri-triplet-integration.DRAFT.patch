@@ -1,0 +1,240 @@
+--- a/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🎟️uri/📄️paged.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🎟️uri/📄️paged.rs
+@@ -45,13 +45,16 @@
+   }
+   let count=demand.copy_bytes.min(usize::try_from(effect.remaining_work_units()?).unwrap_or(usize::MAX));
+   if count==0{return Ok(RetainedCloneStep::Progress(Default::default()))}
+-   let mut chunk=[0u8;4096];
++   let mut chunk=[0u8;4096];let mut cached_group=usize::MAX;let mut cached_value=0usize;
+    for (offset,value) in chunk[..count].iter_mut().enumerate(){
+     let at=self.at+offset;
+     *value=if at<PREFIX.len(){PREFIX[at]}else{
+      let index=at-PREFIX.len();let group=index/4*3;let part=index%4;
+-     let read=|offset:usize|->Result<usize,ValueError>{if offset>=data.source.len(){Ok(0)}else{data.source.retained_bytes().get(offset).copied().map(usize::from).ok_or_else(||fault("png.paged-uri-source-invalid"))}};
+-     let n=(read(group)?<<16)|(read(group+1)?<<8)|read(group+2)?;
++     if group!=cached_group{
++      let read=|offset:usize|->Result<usize,ValueError>{if offset>=data.source.len(){Ok(0)}else{data.source.retained_bytes().get(offset).copied().map(usize::from).ok_or_else(||fault("png.paged-uri-source-invalid"))}};
++      cached_value=(read(group)?<<16)|(read(group+1)?<<8)|read(group+2)?;cached_group=group;
++     }
++     let n=cached_value;
+      match part{0=>ALPHABET[n>>18],1=>ALPHABET[(n>>12)&63],2=>if group+1<data.source.len(){ALPHABET[(n>>6)&63]}else{b'='},_=>if group+2<data.source.len(){ALPHABET[n&63]}else{b'='}}
+     };
+    }
+@@ -78,3 +81,7 @@
+  pub fn terminal_is_empty(&self)->bool{self.data.is_none()&&self.close.is_empty()}
+ }
+ impl<const N:usize> Drop for PagedPngUriWork<N>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"paged PNG URI roots require funded close");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.data)}}}}
++
++#[cfg(test)]
++#[path="🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🎟️uri/🧪️tests/🦀️.rs
+@@ -0,0 +1,28 @@
++//! 🧪️ Neutral paged URI vectors retain exact bytes and funded ownership across turns.
++use super::*;
++use semio_framework_2d_retire::{BlockingTurns,EffectTurns};
++use semio_framework_value::retirement::controlled::ControlledRetirement;
++fn grant()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:128}}
++fn close_job(job:&mut PagedPngUriWork<{usize::MAX}>){job.cancel();for _ in 0..100_000{if job.terminal_is_empty(){return}let mut turn=BlockingTurns::new(1<<20);if let RetainedWorkPoll::Complete(result)=turn.turn(grant(),|effect|job.close_step(4096,effect)).unwrap(){result.result.unwrap();}}panic!("URI job close did not finish")}
++fn close_uri(uri:PagedPngDataUri){let mut owner=ControlledRetirement::retain(uri);for _ in 0..100_000{if owner.terminal_is_empty(){return}let mut turn=BlockingTurns::new(1<<20);if let RetainedWorkPoll::Complete(result)=turn.turn(grant(),|effect|owner.step(4096,effect)).unwrap(){result.result.unwrap();}}panic!("URI output close did not finish")}
++#[test]
++fn paged_uri_matches_neutral_vectors_across_paid_partial_turns(){
++ let fixture:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();
++ for row in fixture["cases"].as_array().unwrap(){
++  let size=row["size"].as_u64().unwrap() as usize;let body=row["body"].as_u64().unwrap() as usize;let fuel=row["fuel"].as_u64().unwrap();
++  let input:Vec<u8>=(0..size).map(|i|(i.wrapping_mul(17).wrapping_add(3)&255) as u8).collect();
++  let source=PagedBytes::<{usize::MAX}>::try_from_slice(&input).unwrap();let mut job=PagedPngUriWork::new(source,1<<20).ok().unwrap();
++  let denied=RetainedCloneGrant{maximum_items:0,..grant()};let mut turn=BlockingTurns::new(1);turn.turn(denied,|effect|{let before=job.at;let progress=job.advance(body,effect).unwrap().progress();assert_eq!(progress,RetainedCloneProgress::default());assert_eq!(job.at,before);assert_eq!(effect.performed_work(),0);assert!(effect.actual().is_none());}).unwrap();
++  for _ in 0..250_000{if job.output_ready(){break}let mut turn=BlockingTurns::new(fuel);turn.turn(grant(),|effect|{let before=effect.performed_work();let progress=job.advance(body,effect).unwrap().progress();assert!(progress.fits(grant()));assert_eq!(effect.actual().unwrap_or(0),progress.retained_capacity_bytes);assert!(effect.performed_work()-before<=u128::from(fuel));}).unwrap();}
++  assert!(job.output_ready(),"{}",row["name"]);let uri=job.take_output(grant()).result.unwrap().unwrap().0;let output=String::from_utf8(uri.bytes().iter().collect()).unwrap();
++  let encoded=semio_framework_io_base64::base64_standard_encode(&input);assert_eq!(encoded.len(),row["encodedLength"].as_u64().unwrap() as usize);assert_eq!(output,format!("data:image/png;base64,{encoded}"),"{}",row["name"]);
++  if let Some(expected)=row["encoded"].as_str(){assert_eq!(encoded,expected,"{}",row["name"]);}
++  close_job(&mut job);close_uri(uri);
++ }
++}
++#[test]
++fn cancelled_partial_group_retains_then_closes_its_source(){
++ let source=PagedBytes::<{usize::MAX}>::try_from_slice(&[3,20,37,54,71]).unwrap();let mut job=PagedPngUriWork::new(source,1024).ok().unwrap();
++ for _ in 0..1000{if job.at==PREFIX.len()+1{break}let mut turn=BlockingTurns::new(1);turn.turn(grant(),|effect|job.advance(1,effect)).unwrap().unwrap();}
++ assert_eq!(job.at,PREFIX.len()+1);job.cancel();assert!(!job.output_ready());assert!(job.take_output(grant()).result.is_err());close_job(&mut job);
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🎟️uri/🧪️tests/🔣️.json
+@@ -0,0 +1,108 @@
++{
++  "version": 1,
++  "recipe": "linear-17-plus-3-mod-256",
++  "cases": [
++    {
++      "name": "bytes-0",
++      "size": 0,
++      "body": 1,
++      "fuel": 1,
++      "encodedLength": 0,
++      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
++      "encoded": ""
++    },
++    {
++      "name": "bytes-1",
++      "size": 1,
++      "body": 1,
++      "fuel": 1,
++      "encodedLength": 4,
++      "sha256": "b6abc21c28ba50f91592ca58532ef30a30a91f3772cab06cfdee18bee94214df",
++      "encoded": "Aw=="
++    },
++    {
++      "name": "bytes-2",
++      "size": 2,
++      "body": 1,
++      "fuel": 1,
++      "encodedLength": 4,
++      "sha256": "d39d66fb86f8ff6ac5d7b7c4c19f7e21194e636c7932f44884f3f0b5591fd3d9",
++      "encoded": "AxQ="
++    },
++    {
++      "name": "bytes-3",
++      "size": 3,
++      "body": 1,
++      "fuel": 1,
++      "encodedLength": 4,
++      "sha256": "4d695a9106d0ae1bfeb2aba68e1d76194634314d5b80fc32203969b616f2d3c4",
++      "encoded": "AxQl"
++    },
++    {
++      "name": "bytes-4",
++      "size": 4,
++      "body": 1,
++      "fuel": 1,
++      "encodedLength": 8,
++      "sha256": "4e8f20db1cf91c75a76450fade8e7877bee9465c081f4671625659c6446e5fde",
++      "encoded": "AxQlNg=="
++    },
++    {
++      "name": "bytes-5",
++      "size": 5,
++      "body": 1,
++      "fuel": 1,
++      "encodedLength": 8,
++      "sha256": "3ab6e280fbd1abf9796cc3a31bacd5cf2b5f0b9851a1d79f4096216b2f99cdff",
++      "encoded": "AxQlNkc="
++    },
++    {
++      "name": "bytes-4095",
++      "size": 4095,
++      "body": 3072,
++      "fuel": 19,
++      "encodedLength": 5460,
++      "sha256": "2dce20198bec50c4948553d996c50b547978b9d672f7217494bec7c3f2e5c4de"
++    },
++    {
++      "name": "bytes-4096",
++      "size": 4096,
++      "body": 3072,
++      "fuel": 19,
++      "encodedLength": 5464,
++      "sha256": "b83b72fe78e88f099ea6324e02cdec2ec81173e95fe678cd45eac3b57f29bb82"
++    },
++    {
++      "name": "bytes-4097",
++      "size": 4097,
++      "body": 3072,
++      "fuel": 19,
++      "encodedLength": 5464,
++      "sha256": "b66bbc9802e30d772e24e987dbd085373a64260717807ccb9a4f9ddb4c3b55d7"
++    },
++    {
++      "name": "bytes-65535",
++      "size": 65535,
++      "body": 3072,
++      "fuel": 19,
++      "encodedLength": 87380,
++      "sha256": "66f98bf7348113cbb00476e6a494b7f5e1b540f58cba664740b93b82af086af8"
++    },
++    {
++      "name": "bytes-65536",
++      "size": 65536,
++      "body": 3072,
++      "fuel": 19,
++      "encodedLength": 87384,
++      "sha256": "b10b81e18746551880b78070ab84b6263e114480f63e723ac5bedbb441361863"
++    },
++    {
++      "name": "bytes-65537",
++      "size": 65537,
++      "body": 3072,
++      "fuel": 19,
++      "encodedLength": 87384,
++      "sha256": "0b955738a263a3a22ce8ddd3b3d1cd8bafb4f3e9f9210c116cfdc0338b775434"
++    }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🎟️uri/🧪️tests/🧬️schema/🔣️.json
+@@ -0,0 +1,65 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "title": "Paged PNG URI base64 vectors",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "version",
++    "recipe",
++    "cases"
++  ],
++  "properties": {
++    "version": {
++      "const": 1
++    },
++    "recipe": {
++      "const": "linear-17-plus-3-mod-256"
++    },
++    "cases": {
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "name",
++          "size",
++          "body",
++          "fuel",
++          "encodedLength",
++          "sha256"
++        ],
++        "properties": {
++          "name": {
++            "type": "string",
++            "minLength": 1
++          },
++          "size": {
++            "type": "integer",
++            "minimum": 0
++          },
++          "body": {
++            "type": "integer",
++            "minimum": 1,
++            "maximum": 32768
++          },
++          "fuel": {
++            "type": "integer",
++            "minimum": 1
++          },
++          "encodedLength": {
++            "type": "integer",
++            "minimum": 0
++          },
++          "sha256": {
++            "type": "string",
++            "pattern": "^[0-9a-f]{64}$"
++          },
++          "encoded": {
++            "type": "string"
++          }
++        }
++      }
++    }
++  }
++}

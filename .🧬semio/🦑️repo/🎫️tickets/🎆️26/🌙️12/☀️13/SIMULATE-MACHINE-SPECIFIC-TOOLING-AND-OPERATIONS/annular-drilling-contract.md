@@ -1,0 +1,5 @@
+# Annular Drilling Contract
+
+An annular cutter uses a diameter, wall thickness and axial stroke. The persisted operation records the outer radius, wall thickness, stroke, declared concrete or mild-steel material and contact pose. The exact proof must establish that the matching stock material is present, the cutter reaches through the stock, the wall lies strictly inside the outer radius, and the complete annulus fits on the contacted surface. A valid operation produces the retained cylindrical core and surrounding workpiece while removing only the annular kerf. Unsupported and blind cuts are refused.
+
+Fixture: `🧬️schema/💡️inferences/🧪️tests/🧫️cases/annular-drilling.json`. The coordinated archive staging assigns tables 55 and 56 after the band-saw contour, retaining three scalar IEEE-754 words and the required material. `refresh-annular.mjs`, `compose-annular.mjs` and `apply-annular.mjs --check` prepare and verify source anchors. The stage must not be applied independently of the schema, replay, catalog and editor work.

@@ -120,11 +120,6 @@ type Wfc2dChangeEdgeRelation {
   relation: String!
 }
 
-"""🧬️ `ChangeSolver` payload."""
-type Wfc2dChangeSolver {
-  solver: Wfc2dSolver!
-}
-
 """🧬️ The mutation union — exactly one member is set."""
 type Wfc2dMutation {
   changeSeed: Wfc2dChangeSeed
@@ -147,5 +142,4 @@ type Wfc2dMutation {
   changeTileLabel: Wfc2dChangeTileLabel
   changeRule: Wfc2dChangeRule
   changeEdgeRelation: Wfc2dChangeEdgeRelation
-  changeSolver: Wfc2dChangeSolver
 }

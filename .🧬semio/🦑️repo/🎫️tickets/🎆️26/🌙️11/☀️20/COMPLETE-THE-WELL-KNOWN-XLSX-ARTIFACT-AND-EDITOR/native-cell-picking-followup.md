@@ -1,0 +1,26 @@
+# Native Cell Picking Follow-up
+
+The existing language-neutral fixture is `🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧫️fixtures/📊️table-picks/🔣️.json`. React interprets it in `🗣️Interpreter/🧪️tests/📊️table-picks/🟦️.tsx`, including keyboard step and row-major rectangle laws.
+
+The native table is a retained tree. Pointer release dispatch in `⚡️events/🖱️accessibility-and-pointer-dispatch/🦀️.rs` only recognizes a row when the hit target itself is a row; a child input therefore needs ancestor resolution without intercepting its own pointer behavior. The current row handler in `⚡️events/🌳️tree-roving-and-keys/🦀️.rs` only triggers row activation on a double click. React picks on primary down and extends a rectangle on pointer movement; porting only release would omit drags and child picks.
+
+A complete native implementation needs per-table stable identity, anchor and focused logical cell state; map current materialised rows and columns through both window offsets and the same column geometry and flow as painting; emit the table owner's revision-checked `interactionSelect` binding with its domain arguments and row-major rectangle IDs. React uses replace for plain picks, invertive for Ctrl/Meta, and replace with rectangular targets for Shift and dragging. The anchor must survive materialisation changes and be scoped to the owner, and pending keyboard movement beyond the current window needs publication/reveal handling. Existing non-pick tables must keep row-only keyboard and double-click activation.
+
+The native accessibility tree and painting also need per-cell selected and focused representation; input descendants must retain edit-key and pointer semantics. The first pointer increment now resolves the table row by walking ancestors, uses the retained row rectangle and table column geometry, and dispatches revision-checked picks on primary down while allowing the original child focus and draft path to continue. Plain, Ctrl/Meta, Alt, and Shift presses map to replace, invertive, subtractive, and row-major rectangle targets respectively; the anchor retains its logical coordinates and identity across windows. Existing non-pick tables still take the row path. Drag range, keyboard cell navigation, cell presence paint, and cell accessibility remain open. The existing React fixture supplies an independent interpretation. The native companion fixture test below is written but has not been compiled or run. `repo test-file --dry-run` routes the native event companion suite to `semio-ui-wgpu-events-laws`; capacity status reported host disk hard GC running, so no native suite was started.
+
+
+## Native Companion Verification
+
+Added the event companion test `📊️table-cell-pick-laws` using the shared `📊️table-picks` fixture: it reconciles and lays out a document, dispatches primary pointer events at independently calculated 192px track centers, and compares the single, Ctrl and Shift action targets with the fixture that React also interprets, at zero and nonzero row and column offsets. It also checks the domain, method and granularity and focuses a child input on a pick. The separate `📊️table-row-grid` law uses Taffy as the external geometry oracle. A small independent coordinate oracle reproduced all three expected fixture outputs. Two private `ui-events-all` attempts were admitted but stopped before compilation because the framework Cargo.lock was stale under `--locked`. The isolated managed `repo stage lock` audit timed out after 300 seconds during host disk cleanup; the shared lock was not changed.
+
+
+## Compiler And Repository Suite Follow-up
+
+The private `ui-events-all` log reached Rust compilation and failed with E0753 because the included `table-cell-pick-laws` file began with an inner doc comment. Changed it to an outer doc comment. `repo test-file --dry-run` on the event companion source resolves to the same `semio-ui-wgpu-events-laws --lib` suite. The live repository test did not return after several minutes and was cancelled; `repo capacity status` reported hard disk GC, approximately 8.0 GB free against a 14.5 GB hard threshold, and memory pressure with a host hold. The corrected test and pointer behavior therefore remain unverified; no passing result is claimed.
+
+After reclaiming inactive ticket build artifacts, the companion suite was retried through `repo test-file`. The tool timed out after 300 seconds without a test verdict. During the wait, `repo capacity status` reported hard disk cleanup and a memory guard hold, with approximately 20.4 GB free and a 12.3 GB lookahead. Native pointer behavior remains unverified.
+
+
+## Staged Arrow Navigation
+
+A small unlanded stage at `🗑️generated/g` adds focus to a successfully pointer-picked noneditable cell row, then routes unmodified arrow keys within the current materialised window to the existing revision-checked `interactionSelect` binding. The selected logical coordinates and identity are checked against the current row before movement. Editable descendants retain focus and their caret keys. The mounted test reads the existing language-neutral arrow scenario at two window offsets, and checks an input arrow emits no grid pick. No compiler or test was run for this stage; it is not verified or live. Shift ranges, keyboard entry before a pointer pick, and reveal outside the mounted window remain open.

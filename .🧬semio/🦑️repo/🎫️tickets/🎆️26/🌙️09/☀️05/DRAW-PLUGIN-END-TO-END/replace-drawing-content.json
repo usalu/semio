@@ -1,0 +1,160 @@
+{
+  "before": {
+    "schema": "drawing.drawing",
+    "id": "drawing-id",
+    "title": "Old",
+    "layers": [
+      {
+        "id": "shared",
+        "kind": "shape",
+        "name": "shared",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1,
+          "shear": 0,
+          "rotation": 0
+        },
+        "attributes": {
+          "fillRule": "evenodd",
+          "fill": {
+            "kind": "solid",
+            "color": [
+              1,
+              0,
+              0,
+              1
+            ]
+          }
+        },
+        "shapeKind": "rect",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 4,
+          "height": 3
+        }
+      }
+    ],
+    "assets": {
+      "old": {
+        "width": 1,
+        "height": 1,
+        "samples": [
+          [
+            255,
+            0,
+            0,
+            255
+          ]
+        ]
+      }
+    },
+    "artboard": {
+      "width": 40,
+      "height": 30
+    }
+  },
+  "replacement": {
+    "schema": "drawing.drawing",
+    "id": "drawing-id",
+    "title": "SVG",
+    "layers": [
+      {
+        "id": "shared",
+        "kind": "shape",
+        "name": "shared",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1,
+          "shear": 0,
+          "rotation": 0
+        },
+        "attributes": {
+          "fillRule": "evenodd",
+          "fill": {
+            "kind": "solid",
+            "color": [
+              0,
+              0,
+              1,
+              1
+            ]
+          }
+        },
+        "shapeKind": "rect",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 4,
+          "height": 3
+        }
+      },
+      {
+        "id": "new",
+        "kind": "shape",
+        "name": "new",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1,
+          "shear": 0,
+          "rotation": 0
+        },
+        "attributes": {
+          "fillRule": "evenodd",
+          "fill": {
+            "kind": "solid",
+            "color": [
+              0,
+              1,
+              0,
+              1
+            ]
+          }
+        },
+        "shapeKind": "rect",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 4,
+          "height": 3
+        }
+      }
+    ],
+    "assets": {
+      "new": {
+        "width": 1,
+        "height": 1,
+        "samples": [
+          [
+            0,
+            0,
+            255,
+            255
+          ]
+        ]
+      }
+    },
+    "artboard": {
+      "width": 80,
+      "height": 60
+    }
+  }
+}

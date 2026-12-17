@@ -122,8 +122,6 @@ fn the_boundaries_of_every_numeric_threshold_in_the_policy_are_exact() {
     assert_eq!(ids(&with_host("load", host.g("loadPerCoreWarn").n() * 10.0 - 0.01)), Vec::<String>::new());
     assert_eq!(ids(&with_host("load", host.g("loadPerCoreWarn").n() * 10.0)), ["host.load-high:warn"]);
     assert_eq!(ids(&with_host("load", host.g("loadPerCoreError").n() * 10.0)), ["host.load-high:error"]);
-    assert_eq!(ids(&with_host("attachedImages", host.g("imagesWarn").n() - 1.0)), Vec::<String>::new());
-    assert_eq!(ids(&with_host("attachedImages", host.g("imagesError").n())), ["host.images-many:error"]);
     let lease = |waited: f64| {
         let waiter = Json::obj().with("resource", Json::str("r")).with("hash", Json::str("a".repeat(64))).with("mode", Json::str("exclusive")).with("pid", Json::Int(5)).with("waitedSeconds", Json::Float(waited)).with("class", Json::str("c")).with("owner", Json::str("o")).with("position", Json::Null).with("queued", Json::Null).with("blockers", Json::arr([])).with("command", Json::str(""));
         patched(&base, "leases", &[("holders", Json::arr([])), ("waiters", Json::arr([waiter]))])
@@ -144,4 +142,17 @@ fn zz_temporary_print_oracle_rows() {
         println!("ORACLEROW {}", row.compact());
         println!("FOUND {:?} VERDICT {}", found, built.g("verdict").s());
     }
+}
+
+#[test]
+fn published_backing_loss_blocks_doctor_without_a_pending_publication() {
+    let partition = |publication| Json::obj().with("id", Json::str("leases"))
+        .with("state", Json::str("published-backing-missing")).with("publication", Json::str(publication));
+    let finding = |publication| {
+        let facts = Json::obj().with("storage", Json::obj().with("partitions", Json::Arr(vec![partition(publication)])));
+        analysis::analyze(&facts).findings.into_iter()
+            .find(|row| row.id == "storage.published-backing-missing")
+    };
+    assert_eq!(finding("none").expect("published backing finding").severity, "error");
+    assert!(finding("intent").is_none());
 }

@@ -1,0 +1,48 @@
+[
+  {
+    "orientation": {
+      "kind": "axial"
+    },
+    "angle": 0,
+    "normal": [
+      0,
+      0,
+      1
+    ]
+  },
+  {
+    "orientation": {
+      "kind": "edgeOn"
+    },
+    "angle": 0,
+    "normal": [
+      1,
+      0,
+      0
+    ]
+  },
+  {
+    "orientation": {
+      "kind": "bevel",
+      "angle": "setting"
+    },
+    "angle": 0.5235987755982988,
+    "normal": [
+      0.8660254037844386,
+      0,
+      -0.5
+    ]
+  },
+  {
+    "orientation": {
+      "kind": "miter",
+      "angle": "setting"
+    },
+    "angle": 0.5235987755982988,
+    "normal": [
+      0.8660254037844386,
+      0.5,
+      0
+    ]
+  }
+]

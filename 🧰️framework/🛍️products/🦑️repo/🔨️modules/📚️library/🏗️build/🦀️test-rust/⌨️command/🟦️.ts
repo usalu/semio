@@ -100,7 +100,7 @@ export async function runTestRustCliV1(root:string,args:readonly string[],enviro
   const readText=(directory:string):string|undefined=>{try{return readFileSync(join(root,directory,"Cargo.toml"),"utf8");}catch{return undefined;}};
   const readPackages=async():Promise<ReturnType<typeof testRustPackagesV1>>=>{
    const base=await describe(),declared=testRustDeclaredCratesV1(readText(""),readText,rules);
-   const files=paths.filter(testRustIsFileV1).map(file=>testRustFileWorkspaceV1(relative(root,file).replaceAll("\\","/"),readText,declared,rules)).filter(manifest=>manifest!==rules.rootManifest);
+   const files=paths.filter(testRustIsFileV1).map(file=>testRustFileWorkspaceV1(relative(root,file).replaceAll("\\","/").replace(/\/$/u,"")+(file.endsWith(".rs")?"":"/"+rules.rootManifest),readText,declared,rules)).filter(manifest=>manifest!==rules.rootManifest);
    const nested=[...new Set([...testRustWorkspacesV1(declared,base,options.paths,rules),...files])].sort();
    const more:(ReturnType<typeof testRustPackagesV1>[number])[]=[];for(const manifest of nested)more.push(...await describe(manifest));
    return [...base,...more];

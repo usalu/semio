@@ -1,0 +1,11 @@
+const root="/Users/ueli/Documents/semio/🧰️framework/";
+const mesh=await import(root+"🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs");
+const validator=await import(root+"🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts");
+const compiled=new Map(),validate=(d,v)=>{let c=compiled.get(d);if(!c){c=validator.compileJsonSchemaSubset({$ref:`#/definitions/${d}`},mesh.meshSchemaV1);compiled.set(d,c);}const e=c.validate(v);validate.lastError=e.length?JSON.stringify(e[0]):undefined;return !e.length;};
+const s=mesh.meshReadStoreV1("/Users/Shared/semio-store",validate);
+console.log("roster",s.roster.length,"refused",s.refused.length,JSON.stringify(s.refused.slice(0,3)));
+const now=Date.now();
+console.log(JSON.stringify(mesh.meshRosterVerdictsV1(s.roster,s.revocations,now,mesh.meshPolicyV1,s.originKeys).map(r=>r.originId.slice(3)+":"+r.verdict)));
+const k=mesh.meshKnownHostsV1({roster:s.roster,revocations:s.revocations,originKeys:s.originKeys,nowMs:now,policy:mesh.meshPolicyV1});
+console.log("known lines",k.split("\n").filter(Boolean).length);
+console.log("policy stale days",mesh.meshPolicyV1.rosterStaleDays, "signature",JSON.stringify(mesh.meshPolicyV1.signature));

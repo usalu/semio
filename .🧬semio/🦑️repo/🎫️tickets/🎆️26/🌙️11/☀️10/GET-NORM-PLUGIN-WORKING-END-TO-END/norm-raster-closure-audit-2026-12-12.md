@@ -1,0 +1,5 @@
+# Norm Raster Closure Audit on 12 December
+
+A live Rust source scan of the Norm composition, all Norm plugin family roots and shared plugin runtime found no remaining references to raster_sources_json or Canvas2dSceneLane::RasterSources after the window fix. The remaining known references include UI retained reconciliation and native wgpu renderer sources, as well as unrelated plugins.
+
+A conservative name traversal of the current hub Cargo.lock from the five norm component packages found 833, 769, 1090, 942 and 1068 reachable package names for Base, Energy, Eurocode, Materials and Structural respectively. No semio-ui-retained or semio-renderer package occurred in any traversal. The previous Base Wasm compilation store held semio-ui-scene units and no retained or renderer unit directories. This bounds the observed guest package closure; the lock traversal is not a fresh Cargo resolution and does not establish browser or renderer correctness. No additional source changes or builds were made.

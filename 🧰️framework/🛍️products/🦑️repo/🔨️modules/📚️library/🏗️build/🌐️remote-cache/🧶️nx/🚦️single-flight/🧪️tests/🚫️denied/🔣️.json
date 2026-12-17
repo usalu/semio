@@ -1,0 +1,7 @@
+{
+  "rows": [
+    {"name": "unknown identity", "status": 401},
+    {"name": "read-only token", "status": 403}
+  ],
+  "expect": {"read": 404, "write": 200, "events": ["refused"], "upstreamRequestsAfterDenial": 0}
+}

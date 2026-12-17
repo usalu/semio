@@ -1,0 +1,30 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "SwapLeak",
+ "description": "EN: The swap-leak rule of the memory warden (2026-12-16: g1-m10, g1-m12 and g1-m17 held 15 to 28 GB of swap of which 4 to 26 percent was ours; killing our stage freed none of it). A host leaks when the swap in use reaches minimumSwapMegabytes, our share of the backing memory stays below ownedShareBasisPoints and the swap-out rate stays below staleSwapOutMegabytesPerSecond for staleSeconds. Then the stage keeps running (a kill frees nothing), the top holders are named, an own idle holder is restarted (restart verb of the mesh heal), a foreign one is a finding, and a leak that stays above rebootSwapMegabytes for rebootAfterSeconds asks for a restart of the machine (an operator decision, never the warden). DE: Die Swap-Leck-Regel des Speicherwächters (16.12.2026: g1-m10, g1-m12 und g1-m17 hielten 15 bis 28 GB Swap, davon 4 bis 26 Prozent unser; das Beenden unserer Stufe gab nichts frei). Ein Host leckt, wenn der belegte Swap minimumSwapMegabytes erreicht, unser Anteil am Hintergrundspeicher unter ownedShareBasisPoints bleibt und die Auslagerungsrate staleSeconds lang unter staleSwapOutMegabytesPerSecond bleibt. Dann läuft die Stufe weiter (ein Abbruch gibt nichts frei), die größten Halter werden genannt, ein eigener untätiger Halter wird neu gestartet (Neustart-Verb der Mesh-Heilung), ein fremder ist ein Befund, und ein Leck über rebootSwapMegabytes seit rebootAfterSeconds bittet um einen Neustart der Maschine (Entscheidung eines Menschen, nie des Wächters).",
+ "policy": {
+  "minimumSwapMegabytes": 8192,
+  "rebootSwapMegabytes": 12288,
+  "ownedShareBasisPoints": 3000,
+  "staleSwapOutMegabytesPerSecond": 1,
+  "staleSeconds": 300,
+  "rebootAfterSeconds": 1800,
+  "idleAfterSeconds": 3600,
+  "idleCpuBasisPoints": 100,
+  "holderLimit": 5
+ },
+ "texts": {
+  "foreign": {
+   "en": "{command} holds about {megabytes} MB of swapped memory on {origin}; it is not ours: quit it or restart the machine.",
+   "de": "{command} hält etwa {megabytes} MB ausgelagerten Speicher auf {origin}; er gehört nicht uns: beenden oder die Maschine neu starten."
+  },
+  "own": {
+   "en": "{command} (ours, idle for {idle} s) holds about {megabytes} MB of swapped memory on {origin}; it is restarted through the mesh heal.",
+   "de": "{command} (unser, seit {idle} s untätig) hält etwa {megabytes} MB ausgelagerten Speicher auf {origin}; er wird über die Mesh-Heilung neu gestartet."
+  },
+  "reboot": {
+   "en": "{origin} keeps {swap} MB of swap that no process of ours holds; only a restart of the machine releases it (a decision of the operator).",
+   "de": "{origin} hält {swap} MB Swap, den kein Prozess von uns hält; nur ein Neustart der Maschine gibt ihn frei (Entscheidung des Betreibers)."
+  }
+ }
+}

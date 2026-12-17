@@ -34,7 +34,7 @@ test("the release notice names the grant in both languages",()=>{
 
 const roots:string[]=[];afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
-const sampled=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10});
+const sampled=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760});
 const holder=async(cpuOf:(now:()=>number)=>()=>number,afterwards:(held:{row:string;lines:string[];manual:ReturnType<typeof manualHostScheduleV1>})=>Promise<void>)=>{
  const manual=manualHostScheduleV1(10),cpuMicroseconds=cpuOf(manual.now);
  const rules={afterMilliseconds:1000,childlessAfterMilliseconds:1000,observedBasisPoints:1500,keepMegabytes:512,keepBasisPoints:20000};

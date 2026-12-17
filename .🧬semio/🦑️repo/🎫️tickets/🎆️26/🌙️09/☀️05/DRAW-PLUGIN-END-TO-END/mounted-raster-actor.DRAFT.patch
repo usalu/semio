@@ -1,0 +1,101 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🦀️.rs
+@@ -18,6 +18,7 @@
+ #[doc(hidden)]
+ #[path = "../👷️job/🦀️.rs"]
+ pub mod tool_contract;
++pub use tool_contract::{reserved_blob_pages, ArtifactReservedHostObserver, ArtifactReservedHostPort, ReservedHostPort};
+ #[doc(hidden)]
+ #[path = "🛬️lifted/♻️retirement/🦀️.rs"]
+ pub mod completion_retirement;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/⏲️tasks/🔗️extension-continuation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/⏲️tasks/🔗️extension-continuation/🦀️.rs
+@@ -3,6 +3,7 @@
+ use crate::REGISTRY;
+ use semio_framework::kernel::Effect;
+ use semio_plugin_actor_host::requests;
++pub use requests::{OwnedRequestRefusal, SharedRequestReceiver};
+ 
+ /// 🌐️ Every `host::Host` handle vended to plugin/extension code shares this actor's one
+ /// `RequestRegistry`, scoped to `instance` (`RequestRegistry::for_instance` — design-abi.md §4's
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs
+@@ -36,6 +36,58 @@
+     pub fn configuration_failure_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if let Some(worker)=self.pending_configuration_worker.as_ref(){return worker.close_demands(body)}if let Some(owner)=self.pending_configuration_completion.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{owner.demand(body)}}if let Some(owner)=self.pending_configuration_command_close.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{owner.selected_demand(body)}}if let Some(place)=self.pending_configuration_failure_place.as_ref(){return place.retirement_demands(body)}self.pending_configuration_retirement.as_ref().map_or(Ok(RetirementDemand{depth:usize::from(!self.configuration_failure_terminal_is_empty()),..Default::default()}),|owner|if owner.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{owner.selected_demand(body)})}
+ }
+ 
++/// 📤️ Sends one queued page through the exact mounted actor under the original worker turn.
++fn dispatch_reserved_blob_write<A: ArtifactApp>(
++    operation: &MountedTypedCommandFullOperation<A>,
++    instance: u32,
++    cx: &mut semio_framework_job::StepContext<'_>,
++) -> Result<RetainedCloneProgress, semio_framework_job::OriginalTurnFailure> {
++    use semio_plugin_reactor_tasks::tasks_extension_continuation::{OwnedRequestRefusal, SharedRequestReceiver, host_for_instance};
++    use semio_plugin_decl_app::reserved_blob_pages::exchange::{PageExchange, PageRequest};
++    if operation.reserved_host_observer.is_none() {
++        return Ok(RetainedCloneProgress::default());
++    }
++    if operation.meta.instance_id != instance {
++        return Err(ValueError::invariant("original blob page belongs to another mounted actor").into());
++    }
++    let grant = cx.retained_grant();
++    let Some((dispatched, work)) = cx.with_original_source_effect(grant, |source, effect| {
++        operation.visit_reserved_host_port(source, |port| {
++            let Some(exchange) = (port as &dyn std::any::Any).downcast_ref::<PageExchange<SharedRequestReceiver>>() else {
++                return Err(ValueError::invariant("original reserved host port is unrecognized").into());
++            };
++            let mut progress = RetainedCloneProgress::default();
++            let submitted = exchange.actor_submit(|PageRequest { scope, bytes }| {
++                let host = host_for_instance(instance);
++                let media = semio_framework::MediaType {
++                    class: semio_framework::MediaClass::Data,
++                    form: semio_framework::MediaForm::Value,
++                };
++                match host.blob_write_retained_funded(media, bytes, std::task::Waker::noop().clone(), effect) {
++                    Ok((receiver, paid)) => {
++                        progress = paid;
++                        Ok(receiver)
++                    }
++                    Err(OwnedRequestRefusal::Deferred(_, bytes)) => Err((None, PageRequest { scope, bytes })),
++                    Err(OwnedRequestRefusal::Fault(fault, _, bytes)) => Err((Some(fault), PageRequest { scope, bytes })),
++                }
++            });
++            match submitted {
++                Ok(_) | Err(None) => Ok(progress),
++                Err(Some(fault)) => Err(semio_framework_job::OriginalTurnFailure::from(fault)),
++            }
++        })
++    })? else {
++        return Ok(RetainedCloneProgress::default());
++    };
++    cx.consume_work(work);
++    let progress = dispatched?.transpose()?.unwrap_or_default();
++    if progress != RetainedCloneProgress::default() {
++        cx.consume_retained(progress)?;
++    }
++    Ok(progress)
++}
++
+ impl<A: ArtifactApp> ToolOperations<A> {
+     /// 📬️ Advances exactly one retained publication unit. Store lanes return one-item
+     /// receipts; host lanes remain in the operation until their fixed result page is ACKed.
+@@ -65,7 +117,18 @@
+             let policy=if closing{mounted_policy.close}else{mounted_policy.preparation};
+             let (_,turn_grant)=*turn.get_or_insert((closing,semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(policy,retained)));
+             let grant=semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(policy,semio_plugin_reactor_app::remaining_plugin_turn_grant(turn_grant,spent));
+-            let stepped=cx.with_retained_loan(grant,|same|operation.drive_worker_step(same));
++            let stepped = if let Some(instance) = self.live_runtime_instance_id.filter(|_| !closing) {
++                cx.with_retained_loan(grant, |same| {
++                    let dispatched = dispatch_reserved_blob_write(operation, instance, same)?;
++                    if dispatched == RetainedCloneProgress::default() {
++                        operation.drive_worker_step(same)
++                    } else {
++                        Ok(PluginLifecycleStep::Progress(dispatched))
++                    }
++                })
++            } else {
++                cx.with_retained_loan(grant, |same| operation.drive_worker_step(same))
++            };
+             let progress=match &stepped{Ok(step)=>step.progress().unwrap_or_default(),Err(failure)=>failure.retained_progress()};
+             spent=spent.checked_add(progress)?;
+             if let Err(fault)=stepped{failure=Some(fault);break;}

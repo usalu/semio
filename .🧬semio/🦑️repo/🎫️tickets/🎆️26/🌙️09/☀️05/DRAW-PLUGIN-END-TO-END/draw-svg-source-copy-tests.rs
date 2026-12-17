@@ -1,0 +1,12 @@
+#[test]
+fn borrowed_command_source_is_copied_with_funding_and_transferred(){
+ use semio_framework_value::{AuthoringWallet,RetainedCloneGrant};use svg_paged_input_real::component::xml_input::SvgXmlInput;
+ let stock=RetainedCloneGrant{maximum_items:1<<22,maximum_copy_bytes:1<<28,maximum_capacity_bytes:1<<24,maximum_release_bytes:1<<20,maximum_depth:4096};let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32768,maximum_capacity_bytes:32768,maximum_release_bytes:1<<20,maximum_depth:64};let zero=RetainedCloneGrant{maximum_items:0,maximum_copy_bytes:0,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:0};let mut wallet=AuthoringWallet::new(stock,1<<28);
+ let source=format!("<svg><title>Grüße 🐈</title>{}</svg>",(0..128).map(|i|format!("<g{i}/>" )).collect::<String>());let mut copy=None;
+ let t=wallet.run(zero,0,|e|SvgSourceCopy::begin(&source,&mut copy,1<<20,e)).unwrap().unwrap();assert_eq!(t.output.unwrap().copied_items,0);assert!(copy.is_none());
+ let t=wallet.run_invoked(grant,32768,|e|SvgSourceCopy::begin(&source,&mut copy,1<<20,e)).unwrap().unwrap();wallet.post(t.output.unwrap()).unwrap();let owner=copy.as_mut().unwrap();let t=wallet.run(zero,1,|e|owner.advance(&source,e)).unwrap().unwrap();assert!(!t.output.unwrap().0);
+ loop{let t=wallet.run_invoked(grant,32768,|e|owner.advance(&source,e)).unwrap().unwrap();let(done,r)=t.output.unwrap();wallet.post(r).unwrap();if done{break;}}
+ let mut text=None;let t=wallet.run_invoked(grant,32768,|e|SvgSourceCopy::take(&mut copy,&mut text,e)).unwrap().unwrap();wallet.post(t.output.unwrap()).unwrap();assert_eq!(text.as_ref().unwrap(),&source);
+ let mut input=None;let t=wallet.run_invoked(grant,32768,|e|SvgXmlInput::begin_from_source(&mut text,&mut input,e)).unwrap().unwrap();wallet.post(t.output.unwrap()).unwrap();let owner=input.as_mut().unwrap();while !owner.advance(8).unwrap().ready{}
+ owner.cancel();let mut output=None;let mut retirement=None;let t=wallet.run_invoked(grant,32768,|e|SvgXmlInput::begin_retirement(&mut input,&mut output,&mut retirement,e)).unwrap().unwrap();wallet.post(t.output.unwrap()).unwrap();let mut owner=retirement.unwrap();while !owner.terminal_is_empty(){let d=owner.next_demand(4096).unwrap();assert!(d.release_bytes<=1<<20);let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};let(t,_)=wallet.run_settled(g,1<<20,|e|owner.step(4096,e)).unwrap().unwrap();t.result.unwrap();}
+}

@@ -1,0 +1,9 @@
+# Forward array group selection through the Store reply
+
+The staged forward decision now reborrows the verified worksheet source and scans its complete array inventory in bounded Store turns. It quotes each scan, growth and retirement action before giving the child a grant. Its match retains the exact worksheet root, requested bounds and original Work issuer. The enclosing Store receives progress throughout the scan and the private match can be used on a later Store decision turn. Missing and overlapping groups fail before publication, and cancelling a scan closes it before the verified worksheet source can be returned. This follows the existing retained replacement sequencing and requires no separate completion loan the preparation port cannot supply.
+
+Six Rust fixture tests passed in `20261213T094446125Z-14870-3ijigq`. They cover short budgets, later overlap, missing ranges, cancellation, and refusal of a foreign root, issuer, or extent. The test compiles the staged scan and overlap work with modeled worksheet projection, membership input, and Store transport. The SQLite implementation independently agreed on the three language-neutral exact, missing and overlapping rectangle cases in `20261213T094446111Z-14871-5henaa`.
+
+The parallel row-placement fixture now compiles the mounted placement cursor and actual insertion-probe logic. Eleven tests passed, including one-unit traversal, collision, implicit and empty rows and the donor-to-journal mapping. Framework and clone effects remain modeled. [Native row cursor fixture](store-row-placement-native-dec13.md)
+
+The normal editor still needs the composite preparation to drive forward and restore work to publication. The live build host remains under the hard disk floor. A fresh managed reclaim was already running, and no separate verified route can apply the candidate without competing for its leases. No shared product files changed.

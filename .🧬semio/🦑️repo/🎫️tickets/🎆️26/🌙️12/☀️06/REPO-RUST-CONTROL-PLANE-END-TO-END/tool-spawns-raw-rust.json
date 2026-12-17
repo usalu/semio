@@ -1,0 +1,12 @@
+[
+  {
+    "id": "strict-alias-and-shell",
+    "path": "src/raw.rs",
+    "text": "use std::process::Command;\nfn f() {\n let practical = \"git\";\n let result = factory(\"cargo\");\n Command::new(practical.into());\n Command::new(result);\n Command::new(\"sh\").args([\"-c\", \"cargo check | whoami\"]);\n Command::new(\"sh\").args([\"-c\", \"\"]);\n Command::new(\"git\",);\n spawn_inherit(\"git\", &[]);\n}\n"
+  },
+  {
+    "id": "scope-and-custody",
+    "path": "src/tests/raw.rs",
+    "text": "use clap::Command;\n Command::new(\"git\");\n spawn_inherit(process.execPath, &[]);\n fn spawn_inherit(cmd: &str) {}\n agent.spawn_inherit(\"git\");\n"
+  }
+]

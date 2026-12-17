@@ -1,0 +1,10 @@
+[
+  {
+    "signal": "SIGINT",
+    "aborted": true
+  },
+  {
+    "signal": "SIGTERM",
+    "aborted": true
+  }
+]

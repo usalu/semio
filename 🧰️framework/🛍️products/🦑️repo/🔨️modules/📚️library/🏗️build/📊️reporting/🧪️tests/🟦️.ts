@@ -1,5 +1,6 @@
 import {fileURLToPath} from "node:url";
 import {acquireResourceLease} from "@semio-tech/process/leases";
+import {preparePersistentPhysicalLockV1} from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
 import {scriptCompilerAdmissionControlV1} from "@semio-tech/process/compiler-capacity";
 import {readFileSync,rmSync,readdirSync} from "node:fs";
 import {dirname,join} from "node:path";
@@ -27,7 +28,10 @@ test("build reports refuse values without JSON representation before storage adm
 
 test("build report callback holds exact immutable bytes until its reader settles",async()=>withBuildTestInvocationV1(async original=>{
  const name="reader-"+randomBytes(4).toString("hex")+".json",control=scriptCompilerAdmissionControlV1(original,"report:retirement-proof",30000);let entered=false,retained:RepositoryBuildReportV1|undefined;
- await withRepositoryBuildReportV1(repository.root,name,fixture.reportValue,original,async artifact=>{entered=true;retained=artifact;await artifact.recheck();expect(readFileSync(artifact.path,"utf8")).toBe(JSON.stringify(fixture.reportValue,null,2)+"\n");let blocked=false;try{const exclusive=await acquireResourceLease({directory:join(repository.root,".cache/b/l/m/data"),resource:"repository-build-reports",mode:"exclusive",signal:control.signal,control,timeoutMs:0});exclusive.release();}catch(error){if(!String(error).includes("Resource lease timed out"))throw error;blocked=true;}expect(blocked).toBe(true);});
+ await withRepositoryBuildReportV1(repository.root,name,fixture.reportValue,original,async artifact=>{entered=true;retained=artifact;await artifact.recheck();expect(readFileSync(artifact.path,"utf8")).toBe(JSON.stringify(fixture.reportValue,null,2)+"\n");
+ const peer=preparePersistentPhysicalLockV1(join(repository.root,".cache/b/o/m",schema.definitions.Publication.const.writerFile));
+ try{expect(peer.tryLock()).toBe(false);}finally{peer.close();}
+ let blocked=false;try{const exclusive=await acquireResourceLease({directory:join(repository.root,".cache/b/l/m/data"),resource:"repository-build-reports",mode:"exclusive",signal:control.signal,control,timeoutMs:0});exclusive.release();}catch(error){if(!String(error).includes("Resource lease timed out"))throw error;blocked=true;}expect(blocked).toBe(true);});
  expect(entered).toBe(true);await expect(retained!.recheck()).rejects.toThrow("Original report callback released");rmSync(join(repository.root,".cache/b/o/m/reports",name),{force:true});
 }));
 

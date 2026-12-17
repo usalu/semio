@@ -19,7 +19,7 @@ export interface CrashScenarioV1{
 }
 
 const BOOT="1E4A0CBE-3710-481F-9614-F8F1FCBD61D0",sha=(bytes:Buffer|string)=>createHash("sha256").update(bytes).digest("hex");
-const effects:NativeBootEffectsV1={retireTicket:async()=>"done",retireSettledClaims:async()=>"done",recoverDirectorySwap:async()=>"done",detachImage:async()=>"done"};
+const effects:NativeBootEffectsV1={retireTicket:async()=>"done",retireSettledClaims:async()=>"done",recoverDirectorySwap:async()=>"done"};
 const syncDirectory=(path:string)=>{const fd=openSync(path,constants.O_RDONLY|(constants.O_DIRECTORY??0));try{fsyncSync(fd);}finally{closeSync(fd);}};
 const clock=()=>({bootSession:BOOT,bootEpochMs:Date.now()});
 const before=(info:Readonly<{point:number;completed:boolean;operations:readonly Operation[]}>,kind:string)=>info.completed||info.operations.some(row=>row.n<info.point&&row.kind===kind);
@@ -52,7 +52,7 @@ const publicationCeremony:CrashScenarioV1={
  }
 };
 
-const simulatedHost=():NativeWindowsHostPortV1=>({moveFile:(from,to)=>{renameSync(from,to);return{ok:true,error:0};},flushDirectory:path=>{syncDirectory(path);return{ok:true,error:0};},setCaseSensitive:()=>({opened:true,error:0,status:0}),availableBytes:()=>({ok:true,error:0,bytes:0,totalBytes:undefined}),openExclusive:()=>({ok:true,error:0})});
+const simulatedHost=():NativeWindowsHostPortV1=>({moveFile:(from,to)=>{renameSync(from,to);return{ok:true,error:0};},flushDirectory:path=>{syncDirectory(path);return{ok:true,error:0};},setCaseSensitive:()=>({opened:true,error:0,status:0}),prepareCaseSensitiveVolume:()=>{},availableBytes:()=>({ok:true,error:0,bytes:0,totalBytes:undefined}),openExclusive:()=>({ok:true,error:0})});
 const swapDirectory=(directory:string)=>join(directory,"d");
 const directorySwap:CrashScenarioV1={
  id:"directory-swap-journal",

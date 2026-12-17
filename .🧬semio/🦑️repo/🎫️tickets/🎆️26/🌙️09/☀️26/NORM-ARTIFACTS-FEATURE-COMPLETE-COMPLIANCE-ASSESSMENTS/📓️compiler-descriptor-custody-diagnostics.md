@@ -1,0 +1,7 @@
+# Compiler descriptor custody diagnostics
+
+Structural component post-link maintenance refused incomplete compiler descriptor custody. Its capture receipt and stderr lived in a temporary retirement turn that was removed, so the prior failure does not establish a status, signal, reason or safe retry condition.
+
+The native retirement boundary now invokes the same selected-name and per-directory custody predicates in the same order, but translates any refusal into a closed-category diagnostic with bounded status, signal and reason, output byte counts, selected format and aggregate directory, guard and observed path counts. It excludes paths, process output and the original exception; a refusal still exits before recensus and deletion. The diagnostic shape is authored in the existing budget schema. There is no new retry or weakened custody predicate.
+
+The language-neutral fixture covers successful exit, nonzero exit, timeout, stderr and output limit. The maintained test independently compares admission with SQLite, validates emitted records with Ajv, and checks missing guard, foreign descriptor and malformed protocol redaction. Its initial missing-export failure was observed in `20261212T133323030Z-21872-cooj2f`; the complete focused suite passed 13 tests and 1,439 assertions in `20261212T133500528Z-37829-0nimqy`. No native compiler or retirement action was launched as part of this diagnostic change.

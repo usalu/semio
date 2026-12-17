@@ -7,12 +7,10 @@ import schema from "../🧬️schema/🔣️.json";
 import nativeSchema from "../../../../../../🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/🔣️.json";
 import nativeFlow from "../../../../../../🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🧫️fixtures/reclaim.json";
 import fixture from "./🧫️fixtures/🔣️.json";
-import {autoReclaimTextV1,collectRustImageV1,requestRustImageReclaimV1,rustImageOfV1,RUST_IMAGE_RECLAIM_POLICY_V1,rustImageReclaimRuleV1,type RustImageReclaimRequestV1} from "../🟦️.ts";
+import {autoReclaimTextV1,collectRustImageV1,requestRustImageReclaimV1,RUST_IMAGE_RECLAIM_POLICY_V1,rustImageReclaimRuleV1,type RustImageReclaimRequestV1} from "../🟦️.ts";
 import type {NativeReclaimRunV1} from "../../🦀️native/🟦️.ts";
 import {cacheLedgerV1,cacheReclaimShareBytesV1} from "../../../../../💾️storage/🧾️ledger/🟦️.ts";
-import {createHonestMeasureV1} from "../../🏦️headroom/🟦️.ts";
 import {incrementalLockPathV1} from "../../🌱️incremental/🟦️.ts";
-import {nativeImageBackingFilenameV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 const noNative=async()=>({code:0,stdout:"bytes=0\n"});
 
 const GIB=1024**3,rule={softAvailableBytes:12*GIB,targetAvailableBytes:20*GIB},hour=3_600_000;
@@ -61,16 +59,14 @@ test("the ledger declares the soft threshold and the target of the Rust image as
 });
 
 test("a request asks the native area to reclaim the unit root of its image, answers its measurement and the rule of the ledger for the volume, forwards its report and returns its outcome",async()=>{
- const image=scratch(),root=join(image,"m","u");mkdirSync(root,{recursive:true});writeFileSync(join(image,nativeImageBackingFilenameV1()),"");
+ const image=scratch(),root=join(image,"u");mkdirSync(root,{recursive:true});
  try{
   const seen:Seen[]=[],lines:string[]=[];
   const done={outcome:"reclaimed",availableBytes:25*GIB,freedBytes:23*GIB};
   const result=await requestRustImageReclaimV1({...base(root,lines,{measure:()=>volume(2*GIB),rule:rustImageReclaimRuleV1,language:"de",reclaim:scripted(seen,done,{lines:["[repo cargo] hello"]})})});
   expect(result).toEqual((done) as never);expect(lines).toEqual(["[repo cargo] hello"]);
-  expect(seen[0]!.args).toEqual(["cache","gc","--area=cargo-unit-hashes","--request","--store="+root,"--image="+join(image,nativeImageBackingFilenameV1()),"--mount="+join(image,"m"),"--language=de"]);
+  expect(seen[0]!.args).toEqual(["cache","gc","--area=cargo-unit-hashes","--request","--store="+root,"--language=de"]);
   expect(seen[0]!.answers).toEqual([{volumeBytes:96*GIB,freeBytes:2*GIB,...rustImageReclaimRuleV1(96*GIB)}]);
-  expect(rustImageOfV1(root)).toEqual({backing:join(image,nativeImageBackingFilenameV1()),mount:join(image,"m")});
-  const bare=scratch();try{mkdirSync(join(bare,"m","u"),{recursive:true});expect(rustImageOfV1(join(bare,"m","u"))).toBeUndefined();}finally{rmSync(bare,{recursive:true,force:true});}
   const unmeasured:Seen[]=[];await requestRustImageReclaimV1(base(root,[],{measure:()=>({volumeBytes:96*GIB,freeBytes:96*GIB,unmeasured:true}),reclaim:scripted(unmeasured,done)}));
   expect(unmeasured[0]!.answers).toEqual([{volumeBytes:96*GIB,freeBytes:96*GIB,unmeasured:true,softAvailableBytes:0,targetAvailableBytes:1}]);
   const outside:Seen[]=[];expect((await requestRustImageReclaimV1(base(join(root,"x"),[],{reclaim:scripted(outside,done)}))).outcome).toBe("not-due");expect(outside).toEqual([]);
@@ -104,15 +100,5 @@ test("units a running build holds are never removed: the real collectors free th
   expect(collected).toBe(expectedBytes);expect(existsSync(old)).toBe(false);expect(existsSync(live)).toBe(true);expect(existsSync(fresh)).toBe(true);
   expect(progress.length).toBeGreaterThan(0);expect(lines.some(line=>line.includes("Inkrementsitzungen"))).toBe(true);
  }finally{rmSync(image,{recursive:true,force:true});}
-});
-
-test("the honest measure never promises more than the host holds under the image, and leaves an unmounted root alone",()=>{
- const scratchRoot=scratch(),directory=join(scratchRoot,"b","r"),inside=join(directory,"m","u");
- try{
-  mkdirSync(inside,{recursive:true});writeFileSync(join(directory,nativeImageBackingFilenameV1()),"");
-  const measure=createHonestMeasureV1(()=>volume(50*GIB),{host:()=>7*GIB});
-  expect(measure(inside,96*GIB).freeBytes).toBe(7*GIB);expect(measure(scratchRoot,96*GIB).freeBytes).toBe(50*GIB);
-  expect(createHonestMeasureV1(()=>volume(5*GIB),{host:()=>50*GIB})(inside,96*GIB).freeBytes).toBe(5*GIB);
- }finally{rmSync(scratchRoot,{recursive:true,force:true});}
 });
 

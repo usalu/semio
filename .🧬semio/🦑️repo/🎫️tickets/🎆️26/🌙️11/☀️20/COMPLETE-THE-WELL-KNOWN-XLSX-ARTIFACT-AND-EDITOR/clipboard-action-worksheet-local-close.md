@@ -1,0 +1,5 @@
+# Action Worksheet Index Local Close
+
+`🗑️generated/action-worksheet-local/index-child.rs` (SHA-256 `eabe59ae4106a73b7969981dd0ba72d19f96be346ceb03377dafeb8559dc8729`) uses `WorksheetMatchIndex::close_local` from `worksheet-index-local-turns/worksheet-presence.rs` before opening the packet projection. A local `Some` result returns its exact progress and Work immediately, including denial; an error returns with its actual Work and the index retained. Only `None` with zero Work reaches the packet-dependent row/source close. A held row lookup causes the local helper to return `None`, so the packet-dependent row child still closes first. The packet and index remain owned on a denied projection.
+
+`repo tools exec --light python -- <ticket>/🗑️generated/action-worksheet-local/law.py` passed. It compiles the exact staged `close` method with visibility adjusted for the fixture; minimal modeled effect, index, and packet types check two local progress turns, projection denial and retry, error custody, and returned Work/progress. This is an ordering fixture, not a production native integration or accounting test. Real types remain uncompiled in this stage.

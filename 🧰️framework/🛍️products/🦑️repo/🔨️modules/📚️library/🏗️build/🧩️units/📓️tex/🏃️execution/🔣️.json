@@ -3,7 +3,7 @@
   "title": "TeX Unit Action",
   "definitions": {
     "Rules": {"const": {
-      "command": "tectonic",
+      "toolAlias": "tectonic",
       "arguments": ["-X", "compile", "{source}", "--outdir", "{out}", "--keep-intermediates", "--keep-logs"],
       "epoch": "0",
       "forceSourceDate": "1",

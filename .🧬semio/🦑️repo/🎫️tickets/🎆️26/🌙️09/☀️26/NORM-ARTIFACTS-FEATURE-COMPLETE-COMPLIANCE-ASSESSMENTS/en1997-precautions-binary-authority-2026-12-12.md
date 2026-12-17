@@ -1,0 +1,5 @@
+# EN 1997 precautions binary authority
+
+Added the missing `change-load-case-precautions` record with tag 208 and opaque byte payload to `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio`. SHA-256 after edit: `655db55b088774a96a33e35921e59b822d5517663a8d0b9fb3847232881368f4`. The authored leaf requires `footingId`, `id`, and three nullable evidence values; the binary record carries the existing full typed payload.
+
+Read-only protocol and leaf check `20261212T071750552Z-44043-d61x5t` confirmed 209 distinct names/tags, the new tag, the leaf types and both text conversion directions. The text grammar treats payload as octets; its native DSL already contains the full precaution variant and conversions. Existing native binary test `precaution_evidence_round_trips_binary_and_text` covers a null reference and populated siblings; no Cargo was launched, so this native test remains pending. The attempted Bun filter `20261212T071740198Z-43586-hi88t6` selected zero tests and is not validation.

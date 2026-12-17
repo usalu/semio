@@ -1,0 +1,1 @@
+{"source":"<svg><g><path/></g></svg>","slots":4,"expectedDepth":2,"textGrowth":{"source":"<svg>aα&amp;b</svg>","expected":"aα&b","initialBytes":1,"growthBytes":8},"tagCapture":{"source":"<svg a=\"α&amp;x\" b=\"&#x000000000000000000000041;\"/>","attributes":{"a":"α&x","b":"A"}},"largeTagAttributeCount":1024,"largeXmlChildCount":1024,"deepXmlDepth":256,"completionSource":"<svg/>"}

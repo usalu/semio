@@ -1,0 +1,21 @@
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { join } from 'node:path';
+import { verify, validateWarmHashes } from './browser-verify.ts';
+const dir = await mkdtemp(join(import.meta.dir, '🗑️generated-verify-'));
+const moduleDir = join(dir, 'browser/prototype/modules/test');
+await mkdir(moduleDir, { recursive: true });
+const receipt = JSON.stringify({ schema: 'semio.plugin.component-receipt/v1', pluginId: 'test', packageId: 'semio:test', profile: 'prototype', target: 'wasm32-wasip2', wasmSha256: 'a'.repeat(64), wasmBytes: 8, semanticDescriptorSha256: 'b'.repeat(64), toolchain: 'rustc 1.99.0-nightly (9f36de775bc636c8e88c31a173c2bcb6995956a0)', sourceTreeDigest: 'c'.repeat(64), provenanceSha256: 'd'.repeat(64) }, null, 2) + '\n';
+const { createHash } = await import('node:crypto');
+const fixture = JSON.parse(await (await import('node:fs/promises')).readFile(join(import.meta.dir, 'browser-verify-fixture.json'), 'utf8'));
+const manifest = { version: 1, profile: 'prototype', componentReceiptSha256: createHash('sha256').update(receipt).digest('hex'), rawComponentSha256: 'a'.repeat(64), strippedComponentSha256: 'a'.repeat(64), transpile: { key: { inputs: { component: 'a'.repeat(64) } }, files: [{ path: 'test.core.wasm', sha256: fixture.sha256, bytes: fixture.bytes }] }, optimized: [] };
+await writeFile(join(moduleDir, '🧾️receipt.json'), receipt);
+await writeFile(join(moduleDir, '🧾️transpile.json'), JSON.stringify(manifest));
+let corrupt = '';
+const server = createServer((req, res) => { const name = decodeURIComponent(new URL(req.url!, 'http://localhost').pathname).split('/').pop(); if (name === '🧾️receipt.json') res.end(corrupt === 'receipt' ? receipt + ' ' : receipt); else if (name === 'test.core.wasm') res.end(corrupt === 'wasm' ? 'abd' : fixture.bytesUtf8); else { res.statusCode = 404; res.end(); } });
+await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+const address = server.address(); if (!address || typeof address === 'string') throw Error('server address');
+const args = { cut: dir, origin: 'http://127.0.0.1:' + address.port, targets: [{ id: 'test', directory: 'test', route: '/plugin/test/' }] };
+const ids = ['process', 'process-extension-concrete', 'process-extension-metal', 'process-extension-robotic', 'process-extension-wood'];
+const expected = Object.fromEntries(ids.map(id => [id, 'a'.repeat(64)]));
+try { validateWarmHashes(expected); for (const bad of [{...expected, process: 'f'.repeat(63)}, {...expected, extra: 'a'.repeat(64)}, {process: 'a'.repeat(64)}]) { let failed = false; try { validateWarmHashes(bad); } catch { failed = true; } if (!failed) throw Error('invalid warm map accepted'); } await verify({...args, expectedHashes: {test: 'a'.repeat(64)}}); let stale = false; try { await verify({...args, expectedHashes: {test: 'f'.repeat(64)}}); } catch { stale = true; } if (!stale) throw Error('stale warm hash accepted'); await verify(args); for (const kind of ['receipt', 'wasm']) { corrupt = kind; let failed = false; try { await verify(args); } catch { failed = true; } if (!failed) throw Error('tamper accepted: ' + kind); } manifest.rawComponentSha256 = 'f'.repeat(64); await writeFile(join(moduleDir, '🧾️transpile.json'), JSON.stringify(manifest)); let failed = false; try { await verify(args); } catch { failed = true; } if (!failed) throw Error('manifest mismatch accepted'); console.log('browser verifier fixture passed'); } finally { server.close(); await rm(dir, { recursive: true, force: true }); }

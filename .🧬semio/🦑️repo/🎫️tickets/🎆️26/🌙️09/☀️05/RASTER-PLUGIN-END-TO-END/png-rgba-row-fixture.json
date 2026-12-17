@@ -1,0 +1,10 @@
+{
+  "width": 64,
+  "height": 1,
+  "channels": 4,
+  "bytes": "ascending-modulo-256",
+  "fundedItems": 1,
+  "fundedCopyBytes": 288,
+  "fundedWork": 64,
+  "expectedPixels": 64
+}

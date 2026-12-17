@@ -1,0 +1,34 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/📚️frames/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/📚️frames/🦀️.rs
+@@ -42,3 +42,20 @@
+  pub fn terminal_is_empty(&self)->bool{self.closed&&self.verifier.is_none()&&self.pending.is_none()&&self.receipt.is_none()}
+ }
+ impl Drop for RetainedHistorySourceFrames{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original History frames abandoned receiving metadata")}}
++
++/// 🔐️ Holds one immutable SPR source through verification, frame traversal and close.
++pub struct BoundHistoryFrames<'a>{source:&'a[u8],frames:RetainedHistorySourceFrames}
++impl<'a>BoundHistoryFrames<'a>{
++ /// 🌱️ Binds one exact original byte range before committed-span verification.
++ pub fn admit(source:&'a[u8],range:(usize,usize),limits:HistoryReadLimits,control:&NativeDecodeControl<'_>,grant:RetainedCloneGrant)->Result<Option<Self>,ValueError>{Ok(RetainedHistorySourceFrames::admit(source,range,limits,control,grant)?.map(|frames|Self{source,frames}))}
++ pub fn demands(&self,control:&dyn NativeDecodeCloseControl,body:usize)->Result<RetirementDemand,ValueError>{self.frames.demands(self.source,control,body)}
++ pub fn step(&mut self,control:&mut NativeDecodeControl<'_>,grant:RetainedCloneGrant)->Result<RetainedHistorySourceFramesStep,ValueError>{self.frames.step(self.source,control,grant)}
++ pub fn take_frame_into(&mut self,control:&NativeDecodeControl<'_>,destination:&mut Option<RetainedHistorySourceFrame>,grant:RetainedCloneGrant)->Result<bool,ValueError>{self.frames.take_frame_into(self.source,control,destination,grant)}
++ pub fn take_receipt(&mut self)->Option<(RetainedCloneGrant,RetainedCloneProgress)>{self.frames.take_receipt()}
++ pub fn frame_is_receivable(&self)->bool{self.frames.frame_is_receivable()}
++ pub fn is_ready(&self)->bool{self.frames.is_ready()}
++ pub fn verified(&self)->bool{self.frames.verified()}
++ pub fn cancel(&mut self){self.frames.cancel()}
++ pub fn close_step(&mut self,control:&dyn NativeDecodeCloseControl,grant:RetainedCloneGrant)->Result<RetainedHistorySourceFramesStep,ValueError>{self.frames.close_step(self.source,control,grant)}
++ pub fn terminal_is_empty(&self)->bool{self.frames.terminal_is_empty()}
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🦀️.rs
+@@ -4,7 +4,7 @@
+ pub use semio_os_history_record_decode::*;
+ #[path="🛬️decode/🗂️file/📚️frames/🦀️.rs"]
+ mod retained_history_source_frames;
+-pub use retained_history_source_frames::{RetainedHistorySourceFrames,RetainedHistorySourceFrame,RetainedHistorySourceFramesStep};
++pub use retained_history_source_frames::{BoundHistoryFrames,RetainedHistorySourceFrames,RetainedHistorySourceFrame,RetainedHistorySourceFramesStep};
+ #[path="🛬️decode/🗂️file/🦀️.rs"]
+ mod retained_history_source;
+ pub use retained_history_source::{RetainedHistorySourceBirth,RetainedHistorySourceDecode,RetainedHistorySourcePartial,RetainedHistorySourceStep};

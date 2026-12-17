@@ -1,0 +1,119 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧯️gate/🦀️.rs
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧯️gate/🦀️.rs
+@@ -0,0 +1,116 @@
++//! 🧯️ The mass-delete breaker of one replica: the own deletes of a publish are judged and paused, the deletes of another origin are judged and kept in `.cache/f/quarantine/<origin>.jsonl` until the operator confirms or discards them; twin of `🧯️delete-breaker/🔗️replica/🟦️.ts`.
++//! @see ../../🧯️delete-breaker/🧬️schema/🔣️.json
++
++use super::{wall, Error, Settings};
++use semio_framework_replica_delete_breaker::{finding, latch_from_value, Item, Policy, State};
++use semio_framework_replica_journal::{event::Event, hlc::parse_hlc};
++use serde_json::Value;
++use std::{collections::HashMap, fs, io::Write, path::PathBuf};
++
++/// 🧯️ The breaker states of a replica and the number of quarantined deletes per origin.
++#[derive(Default)]
++pub struct Gate { pub publish: State, pub origins: HashMap<String, State>, pub quarantined: HashMap<String, u64>, loaded: std::collections::HashSet<String> }
++
++fn local(settings: &Settings) -> PathBuf { settings.worktree.join(".cache").join("f") }
++
++/// 📂️ The file that keeps the quarantined deletes of one origin.
++pub fn quarantine_path(settings: &Settings, origin: &str) -> PathBuf { local(settings).join("quarantine").join(format!("{origin}.jsonl")) }
++
++fn take_confirm(settings: &Settings, wanted: &dyn Fn(&Value) -> bool) -> Option<Value> {
++    let file = local(settings).join("delete-breaker-confirm.json");
++    let value: Value = serde_json::from_str(&fs::read_to_string(&file).ok()?).ok()?;
++    if value["version"] != 1 || !wanted(&value) { return None; }
++    fs::remove_file(&file).ok()?;
++    Some(value)
++}
++
++impl Gate {
++    /// 🔓️ Lifts the pause of the own deletes when the operator confirmed it; true when it did.
++    pub fn lift_publish(&mut self, settings: &Settings) -> bool {
++        if self.publish.latched.is_none() { return false; }
++        let Some(taken) = take_confirm(settings, &|value| value["scope"] == "publish" && value["decision"] == "confirm") else { return false };
++        self.publish.confirm(taken["count"].as_u64().unwrap_or(0));
++        true
++    }
++
++    /// 🚦️ Lets the own deletes pass or empties the batch; true when the batch was paused.
++    pub fn admit_own(&mut self, settings: &Settings, deletions: &mut Vec<String>) -> bool {
++        self.lift_publish(settings);
++        if deletions.is_empty() { return false; }
++        let now = wall(settings);
++        let items: Vec<Item> = deletions.iter().map(|path| Item { ms: now, path: path.clone() }).collect();
++        if self.publish.judge(Policy::standard(), &items).admit { return false; }
++        deletions.clear();
++        true
++    }
++
++    fn origin_state(&mut self, settings: &Settings, origin: &str) -> &mut State {
++        if self.loaded.insert(origin.to_owned()) {
++            let lines: Vec<String> = fs::read_to_string(quarantine_path(settings, origin)).unwrap_or_default().lines().filter(|line| !line.is_empty()).map(str::to_owned).collect();
++            let mut state = State::default();
++            if !lines.is_empty() {
++                let paths: Vec<String> = lines.iter().filter_map(|line| serde_json::from_str::<Value>(line).ok()?["path"].as_str().map(str::to_owned)).collect();
++                let policy = Policy::standard();
++                let roots: Vec<String> = paths.iter().filter(|path| policy.root_manifests.contains(path)).cloned().collect();
++                let mut sample: Vec<String> = Vec::new();
++                for path in roots.iter().chain(paths.iter()) { if !sample.contains(path) { sample.push(path.clone()); } }
++                sample.truncate(policy.sample_limit);
++                let mut unique = roots.clone();
++                unique.dedup();
++                state.latched = Some(latch_from_value(&serde_json::json!({"reason": if roots.is_empty() { "rate" } else { "root" }, "sinceMs": wall(settings), "count": lines.len(), "roots": unique, "sample": sample})));
++                self.quarantined.insert(origin.to_owned(), lines.len() as u64);
++            }
++            self.origins.insert(origin.to_owned(), state);
++        }
++        self.origins.entry(origin.to_owned()).or_default()
++    }
++
++    /// 🛑️ Whether the quarantine of an origin is full: that origin is not read until the operator answers.
++    pub fn full(&mut self, settings: &Settings, origin: &str) -> bool {
++        self.origin_state(settings, origin);
++        self.quarantined.get(origin).copied().unwrap_or(0) >= Policy::standard().quarantine_maximum_events
++    }
++
++    /// 🧯️ Splits the events of a peer into the ones to apply and the deletes of a burst, which go to the quarantine file of that origin.
++    pub fn quarantine_incoming(&mut self, settings: &Settings, origin: &str, events: Vec<Event>) -> Result<Vec<Event>, Error> {
++        let deletes: Vec<&Event> = events.iter().filter(|event| matches!(event.operation, semio_framework_replica_journal::event::Operation::Delete)).collect();
++        if deletes.is_empty() { return Ok(events); }
++        let items: Vec<Item> = deletes.iter().map(|event| Item { ms: parse_hlc(&event.hlc).map_or(0, |parsed| parsed.ms), path: event.path.clone() }).collect();
++        let verdict = self.origin_state(settings, origin).judge(Policy::standard(), &items);
++        if verdict.admit { return Ok(events); }
++        let file = quarantine_path(settings, origin);
++        if let Some(parent) = file.parent() { fs::create_dir_all(parent)?; }
++        let mut handle = fs::OpenOptions::new().append(true).create(true).open(&file)?;
++        for event in &deletes { writeln!(handle, "{}", event.to_line())?; }
++        handle.sync_all()?;
++        *self.quarantined.entry(origin.to_owned()).or_default() += deletes.len() as u64;
++        Ok(events.into_iter().filter(|event| !matches!(event.operation, semio_framework_replica_journal::event::Operation::Delete)).collect())
++    }
++
++    /// 📤️ Applies an operator answer for one origin: `confirm` returns the kept deletes, `discard` drops them; either way the latch is lifted.
++    pub fn settle(&mut self, settings: &Settings) -> Option<(String, Vec<Event>)> {
++        let taken = take_confirm(settings, &|value| value["scope"] == "origin" && value["origin"].is_string())?;
++        let origin = taken["origin"].as_str()?.to_owned();
++        let file = quarantine_path(settings, &origin);
++        let confirm = taken["decision"] == "confirm";
++        let events: Vec<Event> = if confirm { fs::read_to_string(&file).unwrap_or_default().lines().filter_map(|line| Event::from_value(&serde_json::from_str(line).ok()?).ok()).collect() } else { Vec::new() };
++        self.origin_state(settings, &origin).confirm(if confirm { taken["count"].as_u64().unwrap_or(0) } else { 0 });
++        let _ = fs::remove_file(&file);
++        self.quarantined.remove(&origin);
++        Some((origin, events))
++    }
++
++    /// 🩺️ The findings that wait for the operator, at most eight.
++    pub fn findings(&self, origin: &str) -> Vec<Value> {
++        let policy = Policy::standard();
++        let mut found = Vec::new();
++        if let Some(latch) = &self.publish.latched { found.push(finding("publish-paused", origin, latch, latch.count, policy)); }
++        let mut names: Vec<&String> = self.origins.keys().collect();
++        names.sort();
++        for name in names {
++            if let Some(latch) = &self.origins[name].latched { found.push(finding("apply-quarantined", name, latch, latch.count.max(self.quarantined.get(name).copied().unwrap_or(0)), policy)); }
++        }
++        found.truncate(8);
++        found
++    }
++}

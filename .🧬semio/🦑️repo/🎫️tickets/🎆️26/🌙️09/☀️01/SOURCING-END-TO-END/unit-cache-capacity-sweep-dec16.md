@@ -1,0 +1,9 @@
+# Unit Cache Capacity Sweep
+
+The unit-cache eviction ledger records a `guard-background` capacity event at 18:56:47.642 UTC on December 16, PID 53951, reporting 2,291 entry removals and 7,203,909,908 bytes. It retains 64 named keys and reports 2,210 omitted key occurrences. A later 18:58:20.076 UTC `guard-admission` event, PID 55641, reports 10 removals and 585,550,777 bytes, with all ten keys listed. The four keys previously observed present after lane retirement were not among the named keys, but the large omission prevents ruling out their removal in the first event. The event times and scale fit the observed loss of entries; they do not prove the individual fate of every absent key.
+
+PID 55641 is the current independently launched repo graph service, whose host log records startup at 18:58:17 UTC. PID 53951 had exited at inspection; its parent or responsible workload was not established. The scoped typecheck run `20261216T185513113Z-53125-mgeazm` overlapped both events, from 18:55:13 to 18:58:39 UTC, but its retained log did not identify either collector PID. Timing alone does not establish that typecheck or its promotion triggered a sweep. A guard event identifies the process and collector role, not necessarily the workload that created pressure.
+
+At 19:02 UTC the active Hub owner and Cargo child remained live, q369692 remained present on device 16777259, and its release build directory contained 1,838 package directories. The decoder package had fingerprint directories and rlib/rmeta paths. This shows physical lane output survival, not a complete integrity or Cargo-freshness proof. Capacity status reported 15.59 GiB host free, below its 25 GiB soft watermark and reported as hard level; the Rust image reported 6.19 GiB free of 19 GiB. Those are later observations, not the precise free space at either event.
+
+No cache collection, pin, process signal or other mutation was performed in this audit.

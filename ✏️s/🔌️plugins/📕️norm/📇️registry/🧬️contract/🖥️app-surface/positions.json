@@ -1,0 +1,9 @@
+[
+  {"value": 0, "valid": true, "position": 0},
+  {"value": 2.0, "valid": true, "position": 2},
+  {"value": 4294967295, "valid": true, "position": 4294967295},
+  {"value": -1, "valid": false},
+  {"value": 1.5, "valid": false},
+  {"value": 4294967296, "valid": false},
+  {"value": "2", "valid": false}
+]

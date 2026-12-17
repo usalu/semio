@@ -17,7 +17,6 @@ use crate::schema::mutations::change_tile_media::ChangeTileMedia;
 use crate::schema::mutations::change_tile_weight::ChangeTileWeight;
 use crate::schema::mutations::change_edge::ChangeEdge;
 use crate::schema::mutations::change_rule::ChangeRule;
-use crate::schema::mutations::change_solver::ChangeSolver;
 use crate::schema::mutations::change_tile_label::ChangeTileLabel;
 use crate::schema::mutations::connect_slots::ConnectSlots;
 use crate::schema::mutations::create_rule::CreateRule;
@@ -35,7 +34,7 @@ use crate::schema::mutations::set_slot_positions::{SetSlotPositions, Wfc3dSlotPo
 use crate::schema::mutations::unpin_slot::UnpinSlot;
 use crate::schema::mutations::Wfc3dMutation;
 use crate::standards::v1::subsets::any::io::text::snapshot::{edge_from_dsl, edge_to_dsl, rule_from_dsl, rule_to_dsl, slot_from_dsl, slot_to_dsl, tile_from_dsl, tile_to_dsl, GraphRuleDsl, Slot3dDsl, SlotEdgeDsl, TileDsl};
-use crate::schema::snapshot::{TileMedia3d, Wfc3dSolver};
+use crate::schema::snapshot::TileMedia3d;
 
 //#region 🔖️OpTextMirror
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslEnum)]
@@ -129,14 +128,6 @@ pub enum Wfc3dOperationDsl {
         to_slot_id: String,
         relation: String,
     },
-    ChangeSolver {
-        heuristic: String,
-        max_backtracks: Option<u64>,
-        restart_kind: String,
-        restart_base: Option<u64>,
-        restart_factor: Option<f64>,
-        max_attempts: u64,
-    },
 }
 
 pub fn operation_to_dsl(operation: &Wfc3dMutation) -> Wfc3dOperationDsl {
@@ -166,14 +157,6 @@ pub fn operation_to_dsl(operation: &Wfc3dMutation) -> Wfc3dOperationDsl {
         Wfc3dMutation::ChangeTileLabel(ChangeTileLabel { id, label }) => Wfc3dOperationDsl::ChangeTileLabel { id: id.clone(), label: label.clone() },
         Wfc3dMutation::ChangeRule(ChangeRule { id, relation, allowed }) => Wfc3dOperationDsl::ChangeRule { id: id.clone(), relation: relation.clone(), allowed: *allowed },
         Wfc3dMutation::ChangeEdge(ChangeEdge { id, from_slot_id, to_slot_id, relation }) => Wfc3dOperationDsl::ChangeEdge { id: id.clone(), from_slot_id: from_slot_id.clone(), to_slot_id: to_slot_id.clone(), relation: relation.clone() },
-        Wfc3dMutation::ChangeSolver(ChangeSolver { solver }) => Wfc3dOperationDsl::ChangeSolver {
-            heuristic: solver.heuristic.as_str().into(),
-            max_backtracks: solver.max_backtracks,
-            restart_kind: solver.restart.kind.as_str().into(),
-            restart_base: solver.restart.base,
-            restart_factor: solver.restart.factor,
-            max_attempts: u64::from(solver.max_attempts),
-        },
     }
 }
 
@@ -211,11 +194,6 @@ pub fn operation_from_dsl(operation: Wfc3dOperationDsl) -> Result<Wfc3dMutation,
         Wfc3dOperationDsl::ChangeTileLabel { id, label } => Wfc3dMutation::ChangeTileLabel(ChangeTileLabel { id, label }),
         Wfc3dOperationDsl::ChangeRule { id, relation, allowed } => Wfc3dMutation::ChangeRule(ChangeRule { id, relation, allowed }),
         Wfc3dOperationDsl::ChangeEdge { id, from_slot_id, to_slot_id, relation } => Wfc3dMutation::ChangeEdge(ChangeEdge { id, from_slot_id, to_slot_id, relation }),
-        Wfc3dOperationDsl::ChangeSolver { heuristic, max_backtracks, restart_kind, restart_base, restart_factor, max_attempts } => {
-            let solver = Wfc3dSolver::from_parts(&heuristic, max_backtracks, &restart_kind, restart_base, restart_factor, max_attempts)
-                .map_err(|reason| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, reason.to_string(), semio_framework_diagnostic::TextSpan::at(1, 1)))?;
-            Wfc3dMutation::ChangeSolver(ChangeSolver { solver })
-        }
     })
 }
 //#endregion 🔖️OpTextMirror

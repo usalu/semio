@@ -26316,29 +26316,54 @@
     }
    },
    "500": {
-    "status": "unavailable",
-    "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "At 1:500 the case is only 1.28 mm long and 0.35 mm high on paper, below the 3 mm under which an asset is not drawn; the trumpet inside is 1.2 mm long and its tubes 0.025 mm.",
-     "de": "Bei 1:500 ist der Koffer auf dem Papier nur 1.28 mm lang und 0.35 mm hoch, unter den 3 mm, unter denen ein Asset nicht gezeichnet wird; die Trompete darin ist 1,2 mm lang, ihre Rohre 0,025 mm."
-    },
-    "limitingFeature": {
-     "en": "The 0.64 m length of the case",
-     "de": "Die Länge des Koffers von 0,64 m"
-    },
-    "limitingSizeM": 0.642,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
-     },
-     {
-      "kind": "scale",
-      "denominator": 100
-     }
-    ]
-   }
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.2, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "lid", "bone": "lid", "role": "body", "z": 1.0, "filled": true, "tone": 0.14, "regions": ["case-shell", "case-lining"], "material": "case-ply-tolex", "kind": "poly", "points": [[0, -0.335], [0.64, -0.335], [0.64, -0.005], [0, -0.005]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": 0, "z1": 0.055}},
+            {"id": "straight-mute", "bone": "straight-mute", "role": "body", "z": 1.5, "filled": true, "tone": 0.82, "region": "straight-mute", "material": "aluminium-spun", "kind": "poly", "points": [[0.004, 0], [0.004, 0.049], [0.135, 0.02], [0.135, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "straight-mute", "axis": "u", "axisX": 0, "axisZ": 0, "mirror": true}},
+            {"id": "cup-mute", "bone": "cup-mute", "role": "body", "z": 1.6, "filled": true, "tone": 0.2, "region": "cup-mute", "material": "fibre-painted", "kind": "poly", "points": [[0.002, 0], [0.002, 0.053], [0.09, 0.053], [0.13, 0.02], [0.13, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cup-mute", "axis": "u", "axisX": 0, "axisZ": 0, "mirror": true}},
+            {"id": "tubes", "bone": "trumpet", "role": "body", "z": 1.7, "filled": true, "tone": 0.72, "regions": ["trumpet-brass", "worn-brass", "mouthpiece"], "material": "brass-lacquer", "kind": "poly", "points": [[0, -0.007], [0.41, 0.007], [0.41, 0.053], [0.135, 0.053], [0.135, 0.0397], [0, 0.007]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": -0.0068, "z1": 0.0068}},
+            {"id": "bell", "bone": "bell", "role": "body", "z": 1.8, "filled": true, "tone": 0.78, "region": "trumpet-brass", "material": "brass-lacquer", "kind": "poly", "points": [[0.029, 0], [0.029, 0.0075], [0.3, 0.0078], [0.37, 0.0138], [0.415, 0.0236], [0.446, 0.0383], [0.4774, 0.0615], [0.4774, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bell", "axis": "u", "axisX": 0, "axisZ": 0, "mirror": true}},
+            {"id": "valves", "bone": "trumpet", "role": "body", "z": 1.9, "filled": true, "tone": 0.72, "region": "trumpet-brass", "material": "brass-lacquer", "kind": "poly", "points": [[0.1865, -0.0125], [0.2615, -0.0125], [0.2615, 0.0625], [0.1865, 0.0625]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.116, "z1": -0.006}},
+            {"id": "tray", "bone": "case", "role": "body", "z": 2.0, "filled": true, "tone": 0.12, "regions": ["case-shell", "case-lining", "accessories"], "material": "case-ply-tolex", "kind": "poly", "points": [[0, 0.025], [0.64, 0.025], [0.64, 0.355], [0, 0.355]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": -0.1, "z1": 0.02}},
+            {"id": "handle", "bone": "case", "role": "body", "z": 2.5, "filled": true, "tone": 0.15, "region": "case-hardware", "material": "handle-pvc", "kind": "poly", "points": [[0.245, -0.055], [0.395, -0.055], [0.395, 0.02], [0.245, 0.02]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.201, "z1": -0.126}}
+          ],
+          "front": [
+            {"id": "straight-mute", "bone": "straight-mute", "role": "body", "z": 1.5, "filled": true, "tone": 0.82, "region": "straight-mute", "material": "aluminium-spun", "kind": "poly", "points": [[0.004, 0], [0.004, 0.049], [0.135, 0.02], [0.135, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "straight-mute", "axis": "u", "axisX": 0, "axisZ": 0, "mirror": true}},
+            {"id": "cup-mute", "bone": "cup-mute", "role": "body", "z": 1.52, "filled": true, "tone": 0.2, "region": "cup-mute", "material": "fibre-painted", "kind": "poly", "points": [[0.002, 0], [0.002, 0.053], [0.09, 0.053], [0.13, 0.02], [0.13, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cup-mute", "axis": "u", "axisX": 0, "axisZ": 0, "mirror": true}},
+            {"id": "valves", "bone": "trumpet", "role": "body", "z": 1.6, "filled": true, "tone": 0.72, "region": "trumpet-brass", "material": "brass-lacquer", "kind": "poly", "points": [[0.1865, -0.0125], [0.2615, -0.0125], [0.2615, 0.0625], [0.1865, 0.0625]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.116, "z1": -0.006}},
+            {"id": "tubes", "bone": "trumpet", "role": "body", "z": 1.7, "filled": true, "tone": 0.72, "regions": ["trumpet-brass", "worn-brass", "mouthpiece"], "material": "brass-lacquer", "kind": "poly", "points": [[0, -0.007], [0.41, 0.007], [0.41, 0.053], [0.135, 0.053], [0.135, 0.0397], [0, 0.007]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": -0.0068, "z1": 0.0068}},
+            {"id": "bell", "bone": "bell", "role": "body", "z": 1.8, "filled": true, "tone": 0.78, "region": "trumpet-brass", "material": "brass-lacquer", "kind": "poly", "points": [[0.029, 0], [0.029, 0.0075], [0.3, 0.0078], [0.37, 0.0138], [0.415, 0.0236], [0.446, 0.0383], [0.4774, 0.0615], [0.4774, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bell", "axis": "u", "axisX": 0, "axisZ": 0, "mirror": true}},
+            {"id": "lid", "bone": "lid", "role": "body", "z": 1.9, "filled": true, "tone": 0.14, "regions": ["case-shell", "case-lining"], "material": "case-ply-tolex", "kind": "poly", "points": [[0, -0.335], [0.64, -0.335], [0.64, -0.005], [0, -0.005]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": 0, "z1": 0.055}},
+            {"id": "handle", "bone": "case", "role": "body", "z": 1.95, "filled": true, "tone": 0.15, "region": "case-hardware", "material": "handle-pvc", "kind": "poly", "points": [[0.245, -0.055], [0.395, -0.055], [0.395, 0.02], [0.245, 0.02]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.201, "z1": -0.126}},
+            {"id": "tray", "bone": "case", "role": "body", "z": 2.0, "filled": true, "tone": 0.12, "regions": ["case-shell", "case-lining", "accessories"], "material": "case-ply-tolex", "kind": "poly", "points": [[0, 0.025], [0.64, 0.025], [0.64, 0.355], [0, 0.355]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": -0.1, "z1": 0.02}}
+          ],
+          "plan": [
+            {"id": "tray", "bone": "case", "role": "body", "z": 1.0, "filled": true, "tone": 0.12, "regions": ["case-shell", "case-lining", "accessories"], "material": "case-ply-tolex", "kind": "poly", "points": [[0, 0.025], [0.64, 0.025], [0.64, 0.355], [0, 0.355]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": -0.1, "z1": 0.02}},
+            {"id": "tubes", "bone": "trumpet", "role": "body", "z": 2.0, "filled": true, "tone": 0.72, "regions": ["trumpet-brass", "worn-brass", "mouthpiece"], "material": "brass-lacquer", "kind": "poly", "points": [[0, -0.007], [0.41, 0.007], [0.41, 0.053], [0.135, 0.053], [0.135, 0.0397], [0, 0.007]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": -0.0068, "z1": 0.0068}},
+            {"id": "straight-mute", "bone": "straight-mute", "role": "body", "z": 2.1, "filled": true, "tone": 0.82, "region": "straight-mute", "material": "aluminium-spun", "kind": "poly", "points": [[0.004, 0], [0.004, 0.049], [0.135, 0.02], [0.135, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "straight-mute", "axis": "u", "axisX": 0, "axisZ": 0, "mirror": true}},
+            {"id": "cup-mute", "bone": "cup-mute", "role": "body", "z": 2.2, "filled": true, "tone": 0.2, "region": "cup-mute", "material": "fibre-painted", "kind": "poly", "points": [[0.002, 0], [0.002, 0.053], [0.09, 0.053], [0.13, 0.02], [0.13, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cup-mute", "axis": "u", "axisX": 0, "axisZ": 0, "mirror": true}},
+            {"id": "valves", "bone": "trumpet", "role": "body", "z": 2.3, "filled": true, "tone": 0.72, "region": "trumpet-brass", "material": "brass-lacquer", "kind": "poly", "points": [[0.1865, -0.0125], [0.2615, -0.0125], [0.2615, 0.0625], [0.1865, 0.0625]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.116, "z1": -0.006}},
+            {"id": "bell", "bone": "bell", "role": "body", "z": 2.4, "filled": true, "tone": 0.78, "region": "trumpet-brass", "material": "brass-lacquer", "kind": "poly", "points": [[0.029, 0], [0.029, 0.0075], [0.3, 0.0078], [0.37, 0.0138], [0.415, 0.0236], [0.446, 0.0383], [0.4774, 0.0615], [0.4774, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bell", "axis": "u", "axisX": 0, "axisZ": 0, "mirror": true}},
+            {"id": "handle", "bone": "case", "role": "body", "z": 2.5, "filled": true, "tone": 0.15, "region": "case-hardware", "material": "handle-pvc", "kind": "poly", "points": [[0.245, -0.055], [0.395, -0.055], [0.395, 0.02], [0.245, 0.02]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.201, "z1": -0.126}},
+            {"id": "lid", "bone": "lid", "role": "body", "z": 3.0, "filled": true, "tone": 0.14, "regions": ["case-shell", "case-lining"], "material": "case-ply-tolex", "kind": "poly", "points": [[0, -0.335], [0.64, -0.335], [0.64, -0.005], [0, -0.005]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": 0, "z1": 0.055}}
+          ]
+        },
+        "decisions": {
+          "silhouette": {"en": "A tray of 1.3 mm by 0.7 mm with its lid standing behind it: the open case as a filled tray of 640 by 330 by 120 mm with the handle block on its front, the lid of 640 by 330 by 55 mm leaning open, and in the tray the two mutes as turned cones and the trumpet as a flat tube plate, a valve block and a turned bell of 123 mm, the true views of the 1:500 body. Everything is a swept or turned profile on its own bone, so the lid closes, the case turns on edge to be carried and the trumpet is lifted and turned to be played in the three views alike.", "de": "Eine Schale von 1,3 mm mal 0,7 mm mit dem dahinter stehenden Deckel: der offene Koffer als gefüllte Schale von 640 mal 330 mal 120 mm mit dem Griffblock an der Vorderseite, der Deckel von 640 mal 330 mal 55 mm offen angelehnt, und in der Schale die zwei Dämpfer als gedrehte Kegel und die Trompete als flache Rohrplatte, Ventilblock und gedrehter Schallbecher von 123 mm, die wahren Ansichten des 1:500-Körpers. Alles ist ein gezogenes oder gedrehtes Profil am eigenen Knochen, der Deckel schliesst, der Koffer stellt sich zum Tragen auf die Kante und die Trompete wird zum Spielen gehoben und gedreht, in den drei Ansichten gleich."},
+          "retained": {"en": "Tray, handle, lid, both mutes, tube plate, valve block and bell.", "de": "Schale, Griff, Deckel, beide Dämpfer, Rohrplatte, Ventilblock und Schallbecher."},
+          "merged": {"en": "Walls, bottom and bed lining are one filled tray; lid rims and top one lid block; leadpipe and main tube one plate that closes the 25 mm between them; the bell tail joins the bell as one horn.", "de": "Wände, Boden und Bettfutter sind eine gefüllte Schale; Deckelränder und Decke ein Deckelblock; Mundrohr und Hauptrohr eine Platte, die die 25 mm dazwischen schliesst; das Schallrohr geht mit dem Becher in einem Horn auf."},
+          "omitted": {"en": "The hollow of the tray, the latches, the oil bottle, the cloth, the mouthpiece, the valve slides, the buttons and the braces.", "de": "Die Höhlung der Schale, die Schlösser, die Ölflasche, das Tuch, das Mundstück, die Ventilzüge, die Drücker und die Stützen."},
+          "thinElements": {"en": "Nothing is thickened: the tube plate is 14 mm thick and the bell tail 15 mm (0.03 mm on paper); the body pen of 0.2 mm alone carries them to the 0.2 mm print feature.", "de": "Nichts ist verdickt: die Rohrplatte ist 14 mm dick und das Schallrohr 15 mm (0,03 mm auf Papier); allein der Körperstift von 0,2 mm trägt sie auf das Druckmerkmal von 0,2 mm."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Tray 0.12, handle 0.15, lid 0.14, straight mute 0.82, cup mute 0.2, brass 0.72 and 0.78; one body pen of 0.2 mm, the pen of the finer scales.", "de": "Schale 0,12, Griff 0,15, Deckel 0,14, Spitzdämpfer 0,82, Cup-Dämpfer 0,2, Messing 0,72 und 0,78; ein Körperstift von 0,2 mm, der Stift der feineren Maßstäbe."},
+          "overlays": {"en": "The tray carries shell, lining and accessories, the handle the hardware, the tube plate the brass with the worn brass and the mouthpiece, each mute its region.", "de": "Die Schale trägt Schale, Futter und Zubehör, der Griff die Beschläge, die Rohrplatte das Messing mit dem abgegriffenen Messing und dem Mundstück, jeder Dämpfer seine Region."}
+        }
+      }
   },
   "symbols": [],
   "poses": [

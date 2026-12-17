@@ -130,7 +130,7 @@ pub struct Grid2dInferenceJob {
     pub(crate) child_commit: Option<wfc::job::WfcCommit>,
     pub(crate) assignments: Vec<(u32, u32, String)>,
     pub(crate) contradiction: bool,
-    pub failure: Option<wfc::job::WfcFailureKind>,
+    pub(crate) failure: Option<wfc::job::WfcFailureKind>,
     pub(crate) output: Option<semio_framework_job_payload::RetainedPayloadBuilder>,
     pub(crate) output_chunk: Option<Vec<u8>>,
     pub(crate) output_cursor: usize,
@@ -149,6 +149,10 @@ pub struct Grid2dInferenceJob {
 impl Grid2dInferenceJob {
     pub fn new(mut operation: semio_framework_job::Operation, request: Grid2dInferenceRequest) -> Result<Self, String> {
         let snapshot = request.resolve_snapshot()?;
+        if snapshot.rules.len() > MAX_GRID2D_RULES {
+            return Err("grid2d-inference-admission-exceeded".into());
+        }
+        let snapshot = snapshot.with_derived_rules();
         let cells = (snapshot.width as usize).saturating_mul(snapshot.height as usize);
         if snapshot.width == 0
             || snapshot.height == 0
@@ -660,10 +664,14 @@ impl Grid2dInferenceJob {
                     Some(InferenceChildEnd::Complete)
                 } else {
                     if let Some(JobOutcomeBorrow::Fault { detail, .. }) = &result {
-                        [wfc::job::WfcFailureKind::Unsatisfiable, wfc::job::WfcFailureKind::BacktrackBudgetExhausted, wfc::job::WfcFailureKind::AttemptsExhausted].into_iter().find(|kind| wfc::job::payload_equals(detail, kind.code().as_bytes())).map(InferenceChildEnd::Failed)
-                    } else {
-                        None
-                    }
+            if wfc::job::payload_equals(detail,b"wfc-unsatisfiable") {
+                Some(InferenceChildEnd::Failed(wfc::job::WfcFailureKind::Unsatisfiable))
+            } else {
+                None
+            }
+        } else {
+            None
+        }
                 };
                 if let Some(end) = end {
                     self.child_end = Some(end);

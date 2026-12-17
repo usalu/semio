@@ -1,0 +1,377 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -26,11 +26,6 @@
+     for hlc in fs::read_dir(&base).into_iter().flatten().flatten() { walk(&hlc.path(), &hlc.path(), &mut out); }
+     out.sort();
+     out
+-}
+-
+-fn lost_texts(worktree: &Path, suffix: &str) -> Vec<String> {
+-    let base = worktree.join(".cache").join("f").join("lost");
+-    fs::read_dir(&base).into_iter().flatten().flatten().filter_map(|hlc| fs::read_to_string(hlc.path().join(suffix.replace('/', std::path::MAIN_SEPARATOR_STR))).ok()).collect()
+ }
+ 
+ fn run(scenario: &Value) {
+@@ -91,7 +86,6 @@
+                 }
+             }
+             "die" => entry.replica = None,
+-            "rebaseline" => entry.replica.as_ref().unwrap().mark_rebaseline(serde_json::json!({"by": "join"})),
+             "refresh" => { entry.replica.as_mut().unwrap().refresh().unwrap(); }
+             "expect" => {
+                 let tree = entry.replica.as_ref().unwrap().shared_tree();
+@@ -496,10 +490,10 @@
+     }
+ }
+ 
+-/// 🛡️ The base-content guard plays the shared fixture like the TypeScript replica: a disk file whose bytes the fleet published is replaced, any other content is a local edit that is kept whatever its age.
+-#[test]
+-fn a_published_copy_on_disk_is_replaced_and_any_other_content_is_kept_by_content_alone_like_the_typescript_replica() {
+-    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🛡️base-guard.json")).unwrap();
++/// 🧓️ The older-copy guard plays the shared fixture like the TypeScript replica: a disk file older than the inbound entry is replaced, a fresh one is kept as a local edit and published.
++#[test]
++fn an_older_copy_on_disk_is_replaced_by_the_newest_entry_and_a_fresh_edit_is_kept_like_the_typescript_replica() {
++    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🧓️older-copy.json")).unwrap();
+     let path = fixture["path"].as_str().unwrap();
+     for case in fixture["cases"].as_array().unwrap() {
+         let store = temp("older-store");
+@@ -1139,39 +1133,6 @@
+ }
+ 
+ #[test]
+-fn during_the_probation_a_held_put_without_a_recorded_head_is_a_fast_forward_while_its_base_is_still_the_head() {
+-    use serde_json::json;
+-    let (store, time) = faulty_world();
+-    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+-    let seconds = time.get() / 1_000;
+-    put(&sa.worktree, "v.txt", "one", seconds);
+-    let mut a = Replica::open(sa.clone()).unwrap();
+-    a.publish_all().unwrap();
+-    let mut b = Replica::open(sb.clone()).unwrap();
+-    settle(&mut [&mut a, &mut b], 2);
+-    let record = json!({"version": 1, "originId": "m05", "by": "server", "hlc": format!("{:013}-000000-server", time.get()), "wallMs": time.get(), "reason": "", "retired": false, "probation": {"untilMs": time.get() + 3_600_000}});
+-    let directory = store.join("v1").join("origins").join("m05");
+-    fs::create_dir_all(&directory).unwrap();
+-    fs::write(directory.join("retired.json"), record.to_string()).unwrap();
+-    time.set(time.get() + 6_000);
+-    for worktree in [&sa.worktree, &sb.worktree] {
+-    let ledger = worktree.join(".cache").join("f").join("held-stale.jsonl");
+-    fs::create_dir_all(ledger.parent().unwrap()).unwrap();
+-    fs::write(&ledger, json!({"version": 1, "wallMs": time.get(), "origin": "m13", "hlc": format!("{:013}-000000-m13", time.get() - 20_000), "path": "v.txt", "operation": "put", "sha256": sha_of("held"), "base": sha_of("one")}).to_string() + "\n").unwrap();
+-    }
+-    stale_event(&store, "m05", time.get() + 1, "built on the held put", Some(&sha_of("held")));
+-    time.set(time.get() + 1_000);
+-    settle(&mut [&mut a, &mut b], 2);
+-    assert!(b.probation_breaches.is_empty(), "the held row has no head, its base is still the head: a fast-forward");
+-    assert_eq!(fs::read_to_string(sb.worktree.join("v.txt")).unwrap(), "built on the held put");
+-    stale_event(&store, "m05", time.get() + 1, "on an unknown base", Some(&sha_of("never seen")));
+-    time.set(time.get() + 1_000);
+-    settle(&mut [&mut a, &mut b], 2);
+-    assert_eq!(b.probation_breaches.len(), 1);
+-    assert_eq!(fs::read_to_string(sb.worktree.join("v.txt")).unwrap(), "built on the held put");
+-}
+-
+-#[test]
+ fn a_corrupt_newest_checkpoint_resumes_from_the_previous_one_and_never_loses_the_state() {
+     let store = temp("pstore");
+     let settings = settings_of("a", &store);
+@@ -1295,40 +1256,6 @@
+     for _ in 0..2 { a.follow_once().unwrap(); }
+     assert_eq!(fs::read_to_string(sa.worktree.join("a.txt")).unwrap(), "two", "the fleet keeps its edit");
+     assert_eq!(fs::read_to_string(sa.worktree.join("new.txt")).unwrap(), "local only", "the fleet receives the local-only work");
+-}
+-
+-/// 🪦️ A cold join over a checkout that still holds a file the fleet deleted: the receive-only replica keeps the stale copy under `lost/` and applies the delete, so the lift never republishes it and the fleet's delete stands; an untouched peer and a stale copy edited after the marker behave as before.
+-#[test]
+-fn a_cold_join_keeps_a_stale_copy_of_a_fleet_deleted_file_under_lost_and_never_resurrects_it() {
+-    let (store, time) = faulty_world();
+-    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+-    let seconds = time.get() / 1_000;
+-    put(&sa.worktree, "gone.txt", "fleet before delete", seconds - 20);
+-    put(&sa.worktree, "keep.txt", "keep", seconds - 20);
+-    let mut a = Replica::open(sa.clone()).unwrap();
+-    a.publish_all().unwrap();
+-    fs::remove_file(sa.worktree.join("gone.txt")).unwrap();
+-    time.set(time.get() + 2_000);
+-    a.publish_all().unwrap();
+-    put(&sb.worktree, "gone.txt", "stale local copy", seconds - 10);
+-    put(&sb.worktree, "keep.txt", "keep", seconds - 10);
+-    let mut b = Replica::open(sb.clone()).unwrap();
+-    b.mark_rebaseline(serde_json::json!({"by": "join", "reason": "differing"}));
+-    let marker = sb.worktree.join(".cache").join("f").join("boot").join("rebaseline.json");
+-    time.set(time.get() + 7_000);
+-    let mut published = 0;
+-    for _ in 0..8 { b.follow_once().unwrap(); published += b.publish_all().unwrap().published; if !marker.exists() { break; } }
+-    assert!(!marker.exists(), "the marker is lifted after the catch-up");
+-    for _ in 0..3 { b.follow_once().unwrap(); published += b.publish_all().unwrap().published; }
+-    assert!(!sb.worktree.join("gone.txt").exists(), "the fleet's delete is applied over the stale copy");
+-    assert_eq!(published, 0, "the stale copy is never republished");
+-    let lost = sb.worktree.join(".cache").join("f").join("lost");
+-    let mut kept = Vec::new();
+-    let mut pending = vec![lost];
+-    while let Some(directory) = pending.pop() { for item in fs::read_dir(&directory).into_iter().flatten().flatten() { if item.path().is_dir() { pending.push(item.path()); } else { kept.push(fs::read_to_string(item.path()).unwrap_or_default()); } } }
+-    assert!(kept.iter().any(|text| text == "stale local copy"), "the stale copy is kept under lost/");
+-    for _ in 0..2 { a.follow_once().unwrap(); }
+-    assert!(!sa.worktree.join("gone.txt").exists(), "the fleet keeps its delete");
+ }
+ 
+ /// 🛡️ The daemon never calls `publish_all`: its incremental publish must lift the receive-only marker once the compare is done and the replica is caught up, and an edit made after the marker was written is published, never set back to the head.
+@@ -1755,140 +1682,6 @@
+     assert_eq!(copies.len(), 1);
+     time.set(time.get() + 61_000);
+     assert!(b.sync_complete(), "a retired origin can fulfil the sync condition of the lift");
+-}
+-
+-fn published_by(store: &Path, origin: &str, text: &str) -> bool {
+-    let sha = sha_of(text);
+-    fs::read_dir(store.join("v1").join("origins").join(origin).join("segments")).into_iter().flatten().flatten().any(|segment| fs::read_to_string(segment.path()).is_ok_and(|body| body.contains(&sha)))
+-}
+-
+-fn retired_edit(retired_first: bool) {
+-    let edit = "\"landed live by b\"";
+-    let (store, time) = faulty_world();
+-    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+-    let seconds = time.get() / 1_000;
+-    put(&sa.worktree, "plants/ash.json", "\"first head\"", seconds);
+-    let mut a = Replica::open(sa.clone()).unwrap();
+-    a.publish_all().unwrap();
+-    let mut b = Replica::open(sb.clone()).unwrap();
+-    settle(&mut [&mut a, &mut b], 2);
+-    retire_origin(&store, "b", time.get(), true);
+-    if retired_first { b.follow_once().unwrap(); }
+-    time.set(time.get() + 5_000);
+-    put(&sb.worktree, "plants/ash.json", edit, seconds + 5);
+-    if b.receive_only { b.publish_new_paths(&["plants/ash.json".to_owned()]).unwrap(); } else { b.publish_all().unwrap(); }
+-    assert_eq!(published_by(&store, "b", edit), !retired_first, "the edit is published exactly when the retirement was not yet seen");
+-    time.set(time.get() + 5_000);
+-    put(&sa.worktree, "plants/ash.json", "\"stale regress of a\"", seconds + 10);
+-    a.publish_all().unwrap();
+-    b.follow_once().unwrap();
+-    let disk = fs::read_to_string(sb.worktree.join("plants").join("ash.json")).unwrap();
+-    let kept: Vec<String> = lost(&sb.worktree).into_iter().filter(|name| name.ends_with("ash.json")).collect();
+-    let saved = lost_texts(&sb.worktree, "plants/ash.json").iter().any(|text| *text == edit);
+-    if retired_first { assert!(disk == edit || saved, "the unpublished edit survives on disk or in lost: disk={disk:?} lost={kept:?}"); }
+-}
+-
+-#[test]
+-fn a_retired_origins_edit_made_before_it_saw_its_retirement_is_published_and_one_made_after_never_is_and_survives() {
+-    retired_edit(false);
+-    retired_edit(true);
+-}
+-
+-#[test]
+-fn older_known_bytes_under_a_register_row_that_was_never_verified_are_not_published_as_an_edit_on_the_head() {
+-    let (store, time) = faulty_world();
+-    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+-    let seconds = time.get() / 1_000;
+-    put(&sa.worktree, "plants/ash.json", "\"version one\"", seconds);
+-    let mut a = Replica::open(sa.clone()).unwrap();
+-    a.publish_all().unwrap();
+-    time.set(time.get() + 5_000);
+-    put(&sa.worktree, "plants/ash.json", "\"version two\"", seconds + 5);
+-    a.publish_all().unwrap();
+-    let mut b = Replica::open(sb.clone()).unwrap();
+-    b.follow_once().unwrap();
+-    assert_eq!(fs::read_to_string(sb.worktree.join("plants").join("ash.json")).unwrap(), "\"version two\"");
+-    time.set(time.get() + 5_000);
+-    put(&sb.worktree, "plants/ash.json", "\"version one\"", seconds + 10);
+-    let row = b.files.get_mut("plants/ash.json").unwrap();
+-    row.mtime_ms = 0.0;
+-    row.seen_ms = None;
+-    b.publish_all().unwrap();
+-    a.follow_once().unwrap();
+-    assert_eq!(fs::read_to_string(sa.worktree.join("plants").join("ash.json")).unwrap(), "\"version two\"", "the earlier version never became the head");
+-    b.follow_once().unwrap();
+-    assert_eq!(fs::read_to_string(sb.worktree.join("plants").join("ash.json")).unwrap(), "\"version two\"", "the replica follows the head");
+-    let kept: Vec<String> = lost(&sb.worktree).into_iter().filter(|name| name.ends_with("ash.json")).collect();
+-    assert!(lost_texts(&sb.worktree, "plants/ash.json").iter().any(|text| *text == "\"version one\""), "the bytes are kept in lost: {kept:?}");
+-}
+-
+-#[test]
+-fn a_bootstrap_file_with_an_older_known_version_is_kept_then_stale_at_the_publish_and_the_head_is_followed() {
+-    let (store, time) = faulty_world();
+-    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+-    let seconds = time.get() / 1_000;
+-    put(&sa.worktree, "plants/ash.json", "\"version one\"", seconds);
+-    let mut a = Replica::open(sa.clone()).unwrap();
+-    a.publish_all().unwrap();
+-    time.set(time.get() + 5_000);
+-    put(&sa.worktree, "plants/ash.json", "\"version two\"", seconds + 5);
+-    a.publish_all().unwrap();
+-    put(&sb.worktree, "plants/ash.json", "\"version one\"", seconds + 10);
+-    let mut b = Replica::open(sb.clone()).unwrap();
+-    assert!(b.files.get("plants/ash.json").is_none_or(|row| matches!(&row.entry.operation, semio_framework_replica_journal::event::Operation::Put { sha256, .. } if *sha256 == sha_of("\"version one\""))), "the adoption never claims the head for bytes that are not the head");
+-    b.follow_once().unwrap();
+-    b.publish_all().unwrap();
+-    b.follow_once().unwrap();
+-    a.follow_once().unwrap();
+-    assert_eq!(fs::read_to_string(sa.worktree.join("plants").join("ash.json")).unwrap(), "\"version two\"", "the earlier version never became the head");
+-    assert_eq!(fs::read_to_string(sb.worktree.join("plants").join("ash.json")).unwrap(), "\"version two\"", "the head is followed");
+-    let kept: Vec<String> = lost(&sb.worktree).into_iter().filter(|name| name.ends_with("ash.json")).collect();
+-    assert!(lost_texts(&sb.worktree, "plants/ash.json").iter().any(|text| *text == "\"version one\""), "the bytes are kept in lost: {kept:?}");
+-}
+-
+-#[test]
+-fn a_bootstrap_file_with_new_bytes_is_published_as_an_edit_on_the_head_and_nothing_is_parked_in_lost() {
+-    let (store, time) = faulty_world();
+-    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+-    let seconds = time.get() / 1_000;
+-    put(&sa.worktree, "plants/ash.json", "\"version one\"", seconds);
+-    let mut a = Replica::open(sa.clone()).unwrap();
+-    a.publish_all().unwrap();
+-    time.set(time.get() + 5_000);
+-    put(&sb.worktree, "plants/ash.json", "\"an edit made while the daemon was down\"", seconds + 5);
+-    let mut b = Replica::open(sb.clone()).unwrap();
+-    b.follow_once().unwrap();
+-    b.publish_all().unwrap();
+-    a.follow_once().unwrap();
+-    assert_eq!(fs::read_to_string(sa.worktree.join("plants").join("ash.json")).unwrap(), "\"an edit made while the daemon was down\"", "the edit became the head");
+-    assert_eq!(fs::read_to_string(sb.worktree.join("plants").join("ash.json")).unwrap(), "\"an edit made while the daemon was down\"", "the edit stays on disk");
+-    assert!(lost_texts(&sb.worktree, "plants/ash.json").iter().all(|body| body != "\"an edit made while the daemon was down\""), "the edit itself is never parked in lost");
+-}
+-
+-#[test]
+-fn a_bootstrap_edit_on_a_head_that_moved_before_the_publish_never_overwrites_the_head_and_is_kept() {
+-    let (store, time) = faulty_world();
+-    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+-    let seconds = time.get() / 1_000;
+-    put(&sa.worktree, "plants/ash.json", "\"two first\"", seconds);
+-    let mut a = Replica::open(sa.clone()).unwrap();
+-    a.publish_all().unwrap();
+-    time.set(time.get() + 5_000);
+-    put(&sb.worktree, "plants/ash.json", "\"two edited while down\"", seconds + 5);
+-    let mut b = Replica::open(sb.clone()).unwrap();
+-    b.follow_once().unwrap();
+-    time.set(time.get() + 5_000);
+-    put(&sa.worktree, "plants/ash.json", "\"two moved on by a\"", seconds + 10);
+-    a.publish_all().unwrap();
+-    b.follow_once().unwrap();
+-    b.publish_all().unwrap();
+-    a.follow_once().unwrap();
+-    let survives = |text: &str| {
+-        let kept = lost_texts(&sb.worktree, "plants/ash.json").iter().any(|body| body == text);
+-        kept || [&sa, &sb].iter().any(|side| fs::read_to_string(side.worktree.join("plants").join("ash.json")).is_ok_and(|body| body == text))
+-    };
+-    assert!(survives("\"two moved on by a\""), "the head that moved is merged or held, never lost");
+-    assert!(survives("\"two edited while down\""), "the edit is merged, held or kept, never lost");
+ }
+ 
+ #[test]
+@@ -4100,117 +3893,3 @@
+     assert_eq!(b.publish_all().unwrap().published, 1);
+     assert_eq!(b.publish_ground(), "ok");
+ }
+-
+-/// 🧳️ Marks the events of one origin as the members of a change set (the way the TypeScript publisher does): every line gets `set: {id, size}` and the head is brought to the new length.
+-fn mark_set(store: &Path, origin: &str, size: u64) -> String {
+-    let segment = semio_framework_replica_journal::store::store_paths(store).origins.join(origin).join("segments").join(semio_framework_replica_journal::store::segment_name(0));
+-    let text = fs::read_to_string(&segment).unwrap();
+-    let id = serde_json::from_str::<Value>(text.lines().next().unwrap()).unwrap()["hlc"].as_str().unwrap().to_owned();
+-    let marked: String = text.lines().map(|line| format!("{},\"set\":{{\"id\":\"{id}\",\"size\":{size}}}}}\n", line.strip_suffix('}').unwrap())).collect();
+-    fs::write(&segment, &marked).unwrap();
+-    let head = semio_framework_replica_journal::read::read_head(store, origin).unwrap().unwrap();
+-    fs::write(segment.parent().unwrap().parent().unwrap().join("head.json"), semio_framework_replica_journal::event::Head { bytes: marked.len() as u64, ..head }.to_json()).unwrap();
+-    id
+-}
+-
+-#[test]
+-fn the_members_of_a_change_set_land_together_and_a_set_with_a_missing_member_waits_then_is_abandoned() {
+-    let (store, time) = faulty_world();
+-    let mut a = Replica::open(timed("a", &store, &time)).unwrap();
+-    put(&a.settings.worktree, "s/one.txt", "one", 1_700_000_000);
+-    put(&a.settings.worktree, "s/two.txt", "two", 1_700_000_000);
+-    a.publish_all().unwrap();
+-    let id = mark_set(&store, "a", 3);
+-    let mut b = Replica::open(timed("b", &store, &time)).unwrap();
+-    for _ in 0..3 { b.follow_once().unwrap(); }
+-    assert!(!b.settings.worktree.join("s").join("one.txt").exists() && !b.settings.worktree.join("s").join("two.txt").exists(), "a set with a missing member applies none of its files");
+-    time.set(time.get() + 301_000);
+-    for _ in 0..3 { b.follow_once().unwrap(); }
+-    assert_eq!(fs::read_to_string(b.settings.worktree.join("s").join("one.txt")).unwrap(), "one", "an abandoned set {id} applies file by file");
+-    assert_eq!(fs::read_to_string(b.settings.worktree.join("s").join("two.txt")).unwrap(), "two");
+-}
+-
+-#[test]
+-fn a_complete_change_set_is_committed_through_the_ledger_with_all_files_at_once() {
+-    let (store, time) = faulty_world();
+-    let mut a = Replica::open(timed("a", &store, &time)).unwrap();
+-    put(&a.settings.worktree, "s/one.txt", "one", 1_700_000_000);
+-    put(&a.settings.worktree, "s/two.txt", "two", 1_700_000_000);
+-    a.publish_all().unwrap();
+-    let id = mark_set(&store, "a", 2);
+-    let mut b = Replica::open(timed("b", &store, &time)).unwrap();
+-    b.follow_once().unwrap();
+-    assert_eq!(b.shared_tree().keys().filter(|path| path.starts_with("s/")).count(), 2);
+-    let rows = semio_framework_replica_engine_sets::ledger(&b.settings.worktree);
+-    assert_eq!(rows.iter().filter(|row| row["id"] == id).map(|row| row["event"].as_str().unwrap()).collect::<Vec<_>>(), ["set-applying", "set-applied"]);
+-}
+-
+-#[test]
+-fn a_member_with_a_local_edit_leaves_the_set_is_recorded_and_the_others_still_land_together() {
+-    let (store, time) = faulty_world();
+-    let mut a = Replica::open(timed("a", &store, &time)).unwrap();
+-    put(&a.settings.worktree, "s/one.txt", "one", 1_700_000_000);
+-    put(&a.settings.worktree, "s/two.txt", "two", 1_700_000_000);
+-    a.publish_all().unwrap();
+-    mark_set(&store, "a", 2);
+-    let mut b = Replica::open(timed("b", &store, &time)).unwrap();
+-    put(&b.settings.worktree, "s/one.txt", "my own edit", 1_700_000_100);
+-    for _ in 0..3 { b.follow_once().unwrap(); }
+-    assert_eq!(fs::read_to_string(b.settings.worktree.join("s").join("two.txt")).unwrap(), "two");
+-    let log = fs::read_to_string(b.settings.worktree.join(".cache").join("f").join("conflicts").join("events.jsonl")).unwrap();
+-    assert!(log.lines().any(|line| serde_json::from_str::<Value>(line).unwrap()["reason"] == "set" && line.contains("s/one.txt")));
+-}
+-
+-#[test]
+-fn a_put_written_without_seeing_the_applied_version_is_recorded_as_a_stale_base_and_the_applied_bytes_are_kept() {
+-    let (store, time) = faulty_world();
+-    let (mut a, mut b, mut c) = (Replica::open(timed("a", &store, &time)).unwrap(), Replica::open(timed("b", &store, &time)).unwrap(), Replica::open(timed("c", &store, &time)).unwrap());
+-    let seconds = time.get() / 1_000;
+-    put(&a.settings.worktree, "v.txt", "one", seconds);
+-    a.publish_all().unwrap();
+-    settle(&mut [&mut b, &mut c], 2);
+-    time.set(time.get() + 1_000);
+-    put(&a.settings.worktree, "v.txt", "two", seconds + 1);
+-    a.publish_all().unwrap();
+-    b.follow_once().unwrap();
+-    assert_eq!(fs::read_to_string(b.settings.worktree.join("v.txt")).unwrap(), "two");
+-    time.set(time.get() + 1_000);
+-    put(&c.settings.worktree, "v.txt", "three from a writer that never saw two", seconds + 2);
+-    assert_eq!(c.publish_paths(&["v.txt".to_owned()]).unwrap().published, 1);
+-    for _ in 0..3 { b.follow_once().unwrap(); }
+-    assert_eq!(fs::read_to_string(b.settings.worktree.join("v.txt")).unwrap(), "three from a writer that never saw two");
+-    let log = fs::read_to_string(b.settings.worktree.join(".cache").join("f").join("conflicts").join("events.jsonl")).unwrap();
+-    assert!(log.lines().any(|line| { let row: Value = serde_json::from_str(line).unwrap(); row["reason"] == "stale-base" && row["path"] == "v.txt" }), "{log}");
+-    let kept: Vec<String> = fs::read_dir(b.settings.worktree.join(".cache").join("f").join("lost")).unwrap().flatten().map(|entry| fs::read_to_string(entry.path().join("v.txt")).unwrap_or_default()).collect();
+-    assert!(kept.iter().any(|text| text == "two"), "{kept:?}");
+-}
+-
+-#[test]
+-fn the_deletes_of_a_change_set_remove_their_files_together_and_a_set_missing_one_delete_removes_none() {
+-    for size in [2u64, 3] {
+-        let (store, time) = faulty_world();
+-        let mut a = Replica::open(timed("a", &store, &time)).unwrap();
+-        put(&a.settings.worktree, "d/one.txt", "one", 1_700_000_000);
+-        put(&a.settings.worktree, "d/two.txt", "two", 1_700_000_000);
+-        a.publish_all().unwrap();
+-        let mut b = Replica::open(timed("b", &store, &time)).unwrap();
+-        b.follow_once().unwrap();
+-        assert_eq!(b.shared_tree().keys().filter(|path| path.starts_with("d/")).count(), 2);
+-        time.set(time.get() + 1_000);
+-        fs::remove_file(a.settings.worktree.join("d").join("one.txt")).unwrap();
+-        fs::remove_file(a.settings.worktree.join("d").join("two.txt")).unwrap();
+-        a.publish_all().unwrap();
+-        let segment = semio_framework_replica_journal::store::store_paths(&store).origins.join("a").join("segments").join(semio_framework_replica_journal::store::segment_name(0));
+-        let text = fs::read_to_string(&segment).unwrap();
+-        let lines: Vec<&str> = text.lines().collect();
+-        let tail = &lines[lines.len() - 2..];
+-        let id = serde_json::from_str::<Value>(tail[0]).unwrap()["hlc"].as_str().unwrap().to_owned();
+-        let marked: String = lines[..lines.len() - 2].iter().map(|line| format!("{line}\n")).chain(tail.iter().map(|line| format!("{},\"set\":{{\"id\":\"{id}\",\"size\":{size}}}}}\n", line.strip_suffix('}').unwrap()))).collect();
+-        fs::write(&segment, &marked).unwrap();
+-        let head = semio_framework_replica_journal::read::read_head(&store, "a").unwrap().unwrap();
+-        fs::write(segment.parent().unwrap().parent().unwrap().join("head.json"), semio_framework_replica_journal::event::Head { bytes: marked.len() as u64, ..head }.to_json()).unwrap();
+-        for _ in 0..3 { b.follow_once().unwrap(); }
+-        let remaining = ["one.txt", "two.txt"].iter().filter(|name| b.settings.worktree.join("d").join(name).exists()).count();
+-        assert_eq!(remaining, if size == 2 { 0 } else { 2 }, "size {size}");
+-    }
+-}

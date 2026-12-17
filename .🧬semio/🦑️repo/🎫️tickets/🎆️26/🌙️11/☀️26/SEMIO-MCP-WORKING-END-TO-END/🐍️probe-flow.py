@@ -71,7 +71,7 @@ def main():
         flags = ARGS["args"]
         pick = lambda name: flags[flags.index(name) + 1]
         policy = os.path.join(os.path.dirname(os.path.join(ROOT, pick("--operation-policy"))), "🏛️host-driver-policy.json")
-        command = [os.environ["NATIVE_BINARY"], *hub_bound(["stdio", "--folder", pick("--folder"), "--scopes", pick("--scopes"), "--operation-policy", pick("--operation-policy"), "--host-driver-policy", policy])]
+        command = [os.environ["NATIVE_BINARY"], *hub_bound(["stdio", "--folder", os.environ.get("PROBE_FOLDER", pick("--folder")), "--scopes", pick("--scopes"), "--operation-policy", pick("--operation-policy"), "--host-driver-policy", policy])]
         env.update(json.load(open(os.environ["NATIVE_ENV"])))
     proc = subprocess.Popen(command, cwd=ROOT, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=open(os.environ.get("PROBE_STDERR") or os.path.join(HERE, "🗑️generated", "probe-stderr.txt"), "w"), text=True, bufsize=1)
     lines = queue.Queue()
@@ -85,21 +85,28 @@ def main():
             sys.exit(f"the gateway exited (status {proc.poll()}); see the stderr file")
 
     def wait(id_, deadline):
-        while time.time() < deadline:
+        while time.monotonic() < deadline:
             try:
                 msg = json.loads(lines.get(timeout=1))
-            except (queue.Empty, ValueError):
+            except queue.Empty:
+                if proc.poll() is not None:
+                    sys.exit(f"gateway exited while waiting for request {id_} (status {proc.returncode})")
+                continue
+            except ValueError:
                 continue
             if msg.get("id") == id_:
                 return msg
         return {"error": "timeout"}
 
-    deadline = time.time() + timeout
+    deadline = time.monotonic() + timeout
     send({"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "probe", "version": "0"}}})
     wait(0, deadline)
     send({"jsonrpc": "2.0", "method": "notifications/initialized"})
     saved, passed, failed, skipped = {"run": time.strftime("%Y%m%d%H%M%S")}, 0, [], []
     for i, call in enumerate(calls, 1):
+        if time.monotonic() >= deadline:
+            failed.append(f"Flow deadline expired before call #{i}. {len(calls) - i + 1} calls remain.")
+            break
         call = {**call, "arguments": substitute(call.get("arguments", {}), saved), "params": substitute(call.get("params", {}), saved)}
         missing = re.findall(r"<missing [^>]+>", json.dumps([call["arguments"], call["params"]], ensure_ascii=False))
         if missing:
@@ -110,7 +117,7 @@ def main():
             send({"jsonrpc": "2.0", "id": i, "method": call["method"], "params": call["params"]})
         else:
             send({"jsonrpc": "2.0", "id": i, "method": "tools/call", "params": {"name": call["name"], "arguments": call["arguments"]}})
-        started = time.time()
+        started = time.monotonic()
         reply = wait(i, deadline)
         attempts = 0
         def final(reply):
@@ -120,7 +127,7 @@ def main():
         def reached(reply):
             return call["until"] in json.dumps(reply, ensure_ascii=False) if "until" in call else not reply.get("result", {}).get("isError") and "error" not in reply
 
-        while attempts < call.get("attempts", 0) and not final(reply) and not reached(reply):
+        while time.monotonic() + call.get("interval", 20) < deadline and attempts < call.get("attempts", 0) and not final(reply) and not reached(reply):
             attempts += 1
             time.sleep(call.get("interval", 20))
             i2 = 100000 + i * 1000 + attempts
@@ -137,8 +144,13 @@ def main():
             else:
                 failed.append(f"#{i} {call.get('name') or call.get('method')}: expected {call['expect']}, got {verdict}")
         shown = {"name": call.get("name") or call.get("method"), "arguments": call["arguments"]}
-        print(json.dumps({"call": shown, "seconds": round(time.time() - started, 2), "isError": reply.get("result", {}).get("isError"), "expect": call.get("expect"), "outcome": verdict, "reply": reply_data(reply) if "result" in reply else reply}, ensure_ascii=False)[:40000], flush=True)
-    proc.terminate()
+        print(json.dumps({"call": shown, "seconds": round(time.monotonic() - started, 2), "isError": reply.get("result", {}).get("isError"), "expect": call.get("expect"), "outcome": verdict, "reply": reply_data(reply) if "result" in reply else reply}, ensure_ascii=False)[:40000], flush=True)
+    proc.stdin.close()
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        proc.terminate()
+        proc.wait(timeout=5)
     unexpected = len(failed) + len(skipped)
     print(json.dumps({"summary": {"calls": len(calls), "passed": passed, "failed": failed, "skipped": skipped, "verdict": "FAIL" if unexpected else "PASS"}}, ensure_ascii=False), flush=True)
     sys.exit(1 if unexpected else 0)

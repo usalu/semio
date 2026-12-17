@@ -1,0 +1,30 @@
+# VDI 3805 Part 19: candidate for a bounded record check
+
+Research date 2026-12-13. Read-only triage; product sources may change concurrently.
+
+## Candidate: record 710.09 under the existing VD-20 gap
+
+[BDH/VDI correction 19-0011](https://www.vdi3805.eu/fileadmin/user_upload/vdi3805/vdi_3805_19_sonnenkollektoren_032016.pdf#page=7) publishes the 2006-02 solar-collector edition's heat-transfer-fluid record, effective 2014-02-01: record 710.09, positive integer index up to 2147483647, text selection and numeric fluid density, kinematic viscosity at 20°C and vapour pressure. The correction gives units and reference measurement conditions, but no permitted numeric ranges or unconditional mandatory-field rules for the text and numeric fields. [Correction 19-0018](https://www.vdi3805.eu/fileadmin/user_upload/vdi3805/vdi_3805_19_sonnenkollektoren_032016.pdf#page=13), effective 2015-04-01, extends this same 2006 record with numeric specific heat and thermal conductivity, both at 20°C. No positivity limits, automatic fluid conversion, or cross-record references should be invented.
+
+[DIN Media](https://www.dinmedia.de/de/technische-regel/vdi-3805-blatt-19/341516381) says Part 19:2022-03 replaced 2006-02; it does not establish that the exact old layout remained in the new edition. Existing trace VD-20 explicitly marks 2022-03 record formats unverified. Therefore this candidate is a *separate historical sub-slice within the same backlog*, and must not be used to mark VD-20 or complete 2022 Part 19 validation as done.
+
+## Existing owner and strict admission
+
+- Current 🧬️schema/💡️inferences/🧱️sheet-checks/🦀️.rs does not send Part 19 to check_published_fields. The corrected-field modules have no Part 19 branch. NativeRecord fields are preserved per product, and 🧬️schema/💡️inferences/⚖️checks/📑️corrected-fields is the existing per-record validation seam; real report integration belongs in sheet-checks with a separate accurately dated trace item.
+- Require Part 19, a native 710.09 whose family and first field agree, a valid correctionAsOf month and explicit historical edition proof for 2006-02 before interpreting positions. Current model has only Current/Legacy choice per sheet, while file header_version is not proven to encode the precise Part 19 edition. A bare Legacy or date alone cannot be assumed to bind this exact edition unless an audited edition-profile contract proves that association. If that cannot be proven, introduce explicit edition evidence through the normal schema/wire/mutation/SQLite owners first, or disclose the correction only as UnverifiedBasis; do not silently apply a historic rule to current/unknown data.
+- For a verified 2006-02 record on/after 2014-02, test record index range and finite native numeric formatting only for populated fields 4–6. On/after 2015-04 add populated fields 7–8; before then preserve them and make no claim. Preserve all original record fields and report precisely which rule was checked. Existence of blank fields does not establish failure from the public table alone. Continue the broad VD-20 NotModelled finding.
+
+## Verification design
+
+Create a language-neutral native-record fixture with explicit edition, record family, as-of month, fields and expected bad field positions: correct 2014-02 values; pre-2014-02; wrong sheet/family; unknown/Current/historical edition mismatch; zero/overflow/non-integer index; valid empty optional numeric values; nonnumeric/nonfinite populated fields 4–6; 2015-03 versus 2015-04 values for fields 7–8; multiple products and identical-looking non-native data. Test the actual report path and persistence via native text and independent SQLite round trip; use an independent JSON Schema/Ajv or SQLite integer/range oracle for the neutral numeric witnesses, taking care that SQLite casts alone accept malformed numeric suffixes. The fixture establishes narrow lexical/index checks, not thermal-fluid suitability or conformance to the entire standard.
+
+## Rejected nearby shortcut
+
+[Correction 05-0005](https://www.vdi3805.eu/fileadmin/user_upload/vdi3805/vdi_3805_05_luftdurchlaesse_092022.pdf#page=7) does explicitly require decreasing airflow for 710.06 under 710.04/710.05; current per-point range checks and their fixtures already exist. The importer appends opaque product records but does not establish point-to-parent curve grouping, and the published correction does not state how to reconstruct that parent from the flat product record vector. Sorting all a product's points together would create false failures across curves or directions. The public BDH [Part 5 XSD directory](https://catalogue.bim4hvac.eu/BDH/DownloadSchema.aspx) is reachable and the schema download returned HTTP 200 in run 20261213T034824576Z-40144-b2ergo, but its visible structure lacks these 710.04–710.06 types, so it is not evidence for the 2021 extension's association. Keep VD-05-CURVE-ORDER not-modelled pending the exact native hierarchy.
+
+
+## Current-edition recheck
+
+[DIN Media's current edition record](https://www.dinmedia.de/de/technische-regel/vdi-3805-blatt-19/341516381) confirms Part 19:2022-03 and its replacement of 2006-02, but its open description does not expose the 710.09 field layout. The [BDH correction index](https://www.vdi3805.eu/vdi-richtlinienarbeit/korrekturen-zur-vdi-3805/) says corrections are incorporated in periodic revisions and lists Part 19's posted correction as 03/2016. Neither statement proves that every field, position, code or obligation of the historical 710.09 remains unchanged in the current edition. Current trace `VD-20` remains NotModelled.
+
+The full live owner root is `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any`: use `🧬️schema/💡️inferences/🧱️sheet-checks/🦀️.rs` and its `⚖️checks/📑️corrected-fields` check owner once the authenticated 2022-03 record description or edition-matched authoritative schema is available. The previously documented neutral test matrix remains appropriate only after the actual current-edition fields and constraints are established. No product changes were made.

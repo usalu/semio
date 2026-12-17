@@ -1,0 +1,5 @@
+# Draw Build Recheck at 03:02 UTC
+
+At 1797130977310 ms local host free space was 1,084,899,328 bytes against the 14,495,514,624-byte floor, a 13,410,615,296-byte shortfall. The Rust image remained 95.35% used. Fleet had zero ready and idle workers, one working, 14 silent, three offline and one absent. The only working record, g1-m11, showed `repo-mcp` stage failure; its disk sample was 553 seconds old. Fleet scheduler still returned 401. The last g1-m10 fleet record was silent and over 41 hours old, so it cannot independently verify current daemon state; its known durable retirement remains authoritative and it was not used.
+
+`repo leases status` succeeded and returned current admission and wait data with no holders, waiters or cycles. This read-only status does not exercise creation of the specific SQLite database that previously failed with `EILSEQ`/`ENOENT`; it does not prove that failure is repaired. `repo show projects` still refused because no serving copy of a sealed generation is published. This recheck found no new source-matched linked Draw build evidence and did not submit a build, delete files or change a daemon.

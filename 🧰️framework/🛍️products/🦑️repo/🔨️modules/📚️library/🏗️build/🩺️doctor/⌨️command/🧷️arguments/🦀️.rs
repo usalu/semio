@@ -5,7 +5,7 @@ use crate::{areas, text};
 
 /// 📝️ The closed arguments of `repo doctor`.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Arguments { pub json: bool, pub fix: bool, pub dry_run: bool, pub strict: bool, pub facts: bool, pub build_routes: bool, pub grow: bool, pub only: Option<Vec<String>>, pub language: Option<String> }
+pub struct Arguments { pub json: bool, pub fix: bool, pub dry_run: bool, pub strict: bool, pub facts: bool, pub build_routes: bool, pub only: Option<Vec<String>>, pub language: Option<String> }
 
 fn both(key: &str, values: &[(&str, String)]) -> String { format!("{}\n{}", text("en", key, values), text("de", key, values)) }
 
@@ -27,17 +27,13 @@ pub fn parse(args: &[String]) -> Result<Arguments, String> {
                 let Some(value) = value.filter(|value| !value.is_empty() && !value.starts_with("--")) else { return Err(both("errorValue", &[("option", name)])); };
                 if name == "--only" { only = Some(value); } else { result.language = Some(value); }
             }
-            "--json" | "--fix" | "--dry-run" | "--strict" | "--facts" | "--build-routes" | "--grow" if cut.is_none() => match name.as_str() { "--json" => result.json = true, "--fix" => result.fix = true, "--dry-run" => result.dry_run = true, "--strict" => result.strict = true, "--facts" => result.facts = true, "--grow" => result.grow = true, _ => result.build_routes = true },
+            "--json" | "--fix" | "--dry-run" | "--strict" | "--facts" | "--build-routes" if cut.is_none() => match name.as_str() { "--json" => result.json = true, "--fix" => result.fix = true, "--dry-run" => result.dry_run = true, "--strict" => result.strict = true, "--facts" => result.facts = true, _ => result.build_routes = true },
             _ => return Err(both("errorOption", &[("option", argument.clone())])),
         }
         index += 1;
     }
     if result.build_routes {
         if let Some(conflict) = seen.iter().find(|name| !["--build-routes", "--json", "--language"].contains(&name.as_str())) { return Err(both("errorOption", &[("option", conflict.clone())])); }
-    }
-    if result.grow {
-        if let Some(conflict) = seen.iter().find(|name| !["--grow", "--json", "--dry-run", "--language"].contains(&name.as_str())) { return Err(both("errorOption", &[("option", conflict.clone())])); }
-        return Ok(result);
     }
     if result.dry_run && !result.fix { return Err(both("errorDryRun", &[])); }
     if let Some(list) = only {

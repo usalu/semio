@@ -1,0 +1,102 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/README.md
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/README.md
+@@ -70,7 +70,7 @@
+ A launchd job cannot read `~/Documents` without a consent, and a LaunchDaemon has no session to ask in. Measured on macOS 27: the process that launchd starts stays the
+ responsible binary after it execs the runtime, so one consent for the launcher (`repo`) covers the runtime of every version; a shell parent does not become responsible, and a runtime started directly is
+ its own responsible path. Therefore every macOS service that runs `repo` (replica, compact, relay, cache) is a per-user LaunchAgent in the `gui/<uid>` domain; the store mounts stay LaunchDaemons.
+-The cache of a group server is not a unit of its own: it is the `build-cache` role that the replica daemon hosts and supervises (single source of truth, no second service, no token file). It answers by the signature of the fleet identity and takes its directory and size from the cache policy (`remoteCache.server`: the fleet area of the group store, sized from the disk).
++One measured exception, the cache server of a group server whose worktree lies outside the protected folders (for example `/Users/Shared/semio`): it needs no consent, so it may run as a system LaunchDaemon with `UserName` set to the server account and `WorkingDirectory` at the worktree (`tech.semio.fleet.cache` on the first group server is installed that way, and starts at boot without a login). The generator renders the LaunchAgent because the committed worktree `~/Documents/semio` is a protected folder; `server-plan --part cache-unit` is the reference for a default layout and the installed job is the variant for a worktree outside Documents, Desktop and Downloads. Both read `/etc/semio/remote-cache.env` and run the same command.
+ The first start asks once ("repo would like to access files in your Documents folder"); the consent is lost only when the launcher binary is rebuilt. A machine needs a logged-in session (auto-login on the group server).
+ While the folder cannot be read the daemon waits, writes `origins/<origin>/access.json`, and `status`, `fleet` and `preflight` report `worktree-access-denied` with the switch to flip.
+ 
+@@ -116,7 +116,7 @@
+ | Topology command | Options | Prints |
+ |---|---|---|
+ | `mount-plan` | `--group [--platform --part]` | Mount of the group store for the OS, by the protocol of the group server (NFS, or SMB for a Windows server without Server for NFS). On Linux also the sysctl.d file with the inotify limits (parts `sysctl-path`, `sysctl`); on Windows the `cache` part that switches off the attribute and name caches of the SMB or NFS client. |
+-| `server-plan` | `--group [--part]` | Setup of the group server on the platform that the topology names for it (Linux, macOS or Windows). Every platform has `prepare`, `provision`, `start`, `relay-peers`, `replica-unit`, `relay-target`, `relay-unit`; Linux adds `exports-target`, `exports`, `sysctl-target`, `sysctl`, `fstab`; macOS `exports-target`, `exports`, `nfs-conf-target`, `nfs-conf`, `peer-mount-target`, `peer-mount-unit`; Windows `feature`, `share`, `firewall`. |
++| `server-plan` | `--group [--part]` | Setup of the group server on the platform that the topology names for it (Linux, macOS or Windows). Every platform has `prepare`, `provision`, `start`, `relay-peers`, `cache-environment-target`, `cache-environment`, `cache-target`, `cache-unit`, `replica-unit`, `relay-target`, `relay-unit`; Linux adds `exports-target`, `exports`, `sysctl-target`, `sysctl`, `fstab`; macOS `exports-target`, `exports`, `nfs-conf-target`, `nfs-conf`, `peer-mount-target`, `peer-mount-unit`; Windows `feature`, `share`, `firewall`. |
+ | `worker-service` | `--group [--platform --part --role worker\|server]` | Service definitions; parts `target`, `definition` (replica daemon), `compact-target`, `compact-definition` and, on Linux, `timer-target`, `timer-definition`. `--role server` renders the group server's compaction with `--collect-blobs` (on the server's own platform). |
+ | `facts` | `--group [--platform --shell]` | Paths, protocol, mount values and server facts for the provisioning scripts. |
+ | `preflight` | `[--group] [--worktree --store --timeout <ms> --language en\|de]` | Run on any machine after provisioning: checks without changing anything, see "Preflight" under Day 0. Progress per finished check on stderr, the report on stdout in English and German (`--language` picks one), exit 1 when a check failed or Ctrl+C cancelled it. |
+@@ -435,14 +435,16 @@
+ - **macOS.** The export must lie below `/Users` or `/Volumes` (the root volume is read-only; the topology refuses other
+   paths). `/etc/exports` gets two lines (workers read-write by `-network/-mask`, peers `-ro`), `/etc/nfs.conf` pins the mount
+   daemon to port 892. The server has no mount of its own store: its replica, relay and compaction use the exported folder itself
+-  (`--store`, recorded in `machine.json`). The relay is a LaunchAgent of the account (see "macOS privacy"); the cache is a role of the replica and needs no unit and no token file.
++  (`--store`, recorded in `machine.json`). Cache and relay are LaunchAgents of the account (see "macOS privacy"); the cache reads
++  `/etc/semio/remote-cache.env` (mode 0600, owner = the server account) through `sh`.
+ - **Windows.** `nfs.export` is the single-segment share name (`/semio-store`) and `server.directory` the local folder
+   (`C:\semio-store`). Server for NFS (`FS-NFS-Service`, Windows Server only) shares it with `New-NfsShare` (anonymous
+   access mapped to uid 1500, read-only entries for the peer servers); the `smb` fallback creates the local accounts
+   `semio-fleet` (workers, Change) and `semio-fleet-peer` (relays, Read) with `New-SmbShare`. Windows workers of an SMB group
+   store the account once with `cmdkey /add:<host> /user:<server name>\semio-fleet /pass:<password>` (the `credential` part of
+-  `mount-plan`). The firewall allows the store ports from the local subnet (`LocalSubnet`, or the pinned `server.network`) and from the peer servers only. The relay
+-  is a Scheduled Task (`semio-fleet-relay`) next to the replica task (the cache is a role of the replica; its firewall rule `semio-fleet-cache` stays). Both tasks run at logon of the
++  `mount-plan`). The firewall allows the store ports from the local subnet (`LocalSubnet`, or the pinned `server.network`) and from the peer servers only. Cache and relay
++  are Scheduled Tasks (`semio-fleet-cache`, `semio-fleet-relay`) next to the replica task; the cache task reads
++  `C:\ProgramData\semio\remote-cache.env`, which only the server account can read. All three tasks run at logon of the
+   server account (give the machine an automatic logon, or register them with a password).
+ 
+ ### The one file the operator edits
+@@ -588,7 +590,7 @@
+ 
+ **Language.** The launcher refuses a start that chooses no language, and a fresh Ubuntu has `LANG=C.UTF-8`, which names none. The
+ script therefore runs every `repo` call with `SEMIO_LANGUAGE` (default `en`, override it in the environment of the script), and the
+-launch scripts that start `repo` carry `SEMIO_LANGUAGE=en`. The replica units do not need it: the replica prints
++generated Linux cache unit carries `Environment=SEMIO_LANGUAGE=en`. The replica units do not need it: the replica prints
+ both languages.
+ 
+ **Changed mount plan.** The Linux worker replaces its own `/etc/fstab` line (same source and mount point, other options) and
+@@ -628,8 +630,10 @@
+ `--server` (Windows `-Server`) marks the group server, the first one (`--first-machine --server`) or a later one, on the platform
+ that the topology names for it (the script refuses another one). The script does the whole server setup of the
+ `server-plan` of that platform: creates the folders, writes the exports (Linux `/etc/exports.d`, macOS `/etc/exports` and `/etc/nfs.conf`;
+-Windows `New-NfsShare` or `New-SmbShare` plus firewall rules), mounts or reads the peers, installs the relay
+-service and starts it after the join (the cache is a role of the replica and needs neither a unit nor a token file). On Linux the store is the export bind-mounted at the store mount (no NFS client entry); on macOS and Windows the
++Windows `New-NfsShare` or `New-SmbShare` plus firewall rules), mounts or reads the peers, installs the cache and relay
++services and starts them after the join. It never writes the cache tokens: `/etc/semio/remote-cache.env` (Windows
++`C:\ProgramData\semio\remote-cache.env`) must exist with real values for both lines of `server-plan --part cache-environment`, or the
++script stops. On Linux the store is the export bind-mounted at the store mount (no NFS client entry); on macOS and Windows the
+ store root is the exported folder (`--store`). The daily compaction is installed with `--collect-blobs`; a later server (no
+ `--first-machine`) needs `--archive` (Windows `-ArchivePath`) and, before settle and join, runs `relay --once` with the peers of
+ the `relay-peers` part to copy the other groups into its still empty store.
+@@ -654,7 +658,9 @@
+       cache directories, `/etc/semio` and the mount points (Linux). On macOS and Windows it prints the folders and
+       the Windows features or local accounts instead; apply it. The script writes the exports and the fstab block itself
+       (step 4 below); a peer whose server does not exist yet is skipped with a warning and mounted at boot (`nofail`) or by the next run.
+-   2. Nothing to write: the cache runs inside the replica and answers by the signature of the fleet identity.
++   2. Write `/etc/semio/remote-cache.env` (owner root, group `semio`, mode 0640) with the two lines of
++      `server-plan --part cache-environment` and the real tokens. The cache server refuses a non-loopback
++      address without a token, and the unit binds `0.0.0.0`.
+    3. Copy a complete checkout (a root `.git` may be included; only its allow-listed part replicates) to the worktree path and `chown -R semio:semio` it. Put the
+       `🗺️topology` directory somewhere the script can read it.
+    4. Run `bash 🥾️provision/🐚️.sh g1 g1-server --user semio --first-machine --server`. It builds the launcher, mounts the store, seeds it (about 270k
+@@ -876,7 +882,7 @@
+ Only the build tools need the token; the replica daemons do not. Whether every way an agent starts a build
+ (ssh, IDE terminal, service) inherits the variable has not been checked: run `repo remote-cache status` as the
+ agent's own user, it prints whether the token variable is set (never its value). For a consumer that must not
+-upload (a CI job), give it the read token and `SEMIO_REMOTE_CACHE_ACCESS=read-only`. A standalone `repo remote-cache serve` (not the fleet's cache) keeps its own read and write tokens in its environment.
++upload (a CI job), give it the read token and `SEMIO_REMOTE_CACHE_ACCESS=read-only`. The tokens of `/etc/semio/remote-cache.env` stay the server's own read and write tokens; to rotate those, change the file and restart the cache service.
+ 
+ ## Day 2
+ 
+@@ -1134,7 +1140,9 @@
+ - **Relay traffic.** Every blob crosses the links between groups once per other group. Peak traffic is the
+   size of the changes times four. Keep the cross-group links well above the sustained change rate.
+ - **Cache server.** It stores build results of its group only; the default store is 2.5 GiB of a 3 GiB
+-  budget, which is too small for ten machines. The size is derived from the disk, never written into a unit: the policy `remoteCache.server.sizing` sets the headroom and the bounds, and the CAS image grows itself (`grow`) while the host has room above `disk.floorBytes`. Watch `repo remote-cache status` for the hit rate and evictions and grow the
++  budget, which is too small for ten machines. The generated unit sets `--max-bytes` to 200 GiB, so put the store
++  on its own NVMe volume of at least 250 GB (`/var/lib/semio-remote-cache`) and adjust the number in the topology
++  module if your volume differs. Watch `repo remote-cache status` for the hit rate and evictions and grow the
+   volume if recent entries are evicted before they are reused. Entries are limited to 512 MiB by default.
+ - **Server memory and cores.** The NFS server needs memory for the page cache of the active tree (a few GB
+   beyond the store's hot set) and a few cores. The relay and the cache server are light on CPU. Recommendation: 8
+@@ -1236,7 +1244,7 @@
+ The daemon runs children beside itself, declared in `🗺️topology/🔣️.json` under `sidecars` (shape: `SidecarChild` and `Sidecars` of `🗺️topology/🧬️schema/🔣️.json`, mechanism: `🔁️replica/🧷️sidecars/🟦️.ts`). The mechanism knows nothing about builds; the two children shipped are `build-agent` (the build worker and the load reporter in one process, `argument agent`) and `build-scheduler` (the scheduler of remote execution, `argument scheduler`, group server only), both scripts of `📚️library/🏗️build/🌐️remote-execution/🛰️sidecar`. `build-agent` has `requires: "none"` (2026-11-14): every machine runs it and reports its load, also the only machine of its platform (a Linux or Windows worker without a same-platform peer used to report nothing and was not shown); whether work may be offloaded to a machine stays a per-platform decision of the build scheduler, not of the sidecar mechanism. `requires: "platform-peer"` remains available to children that need a peer.
+ 
+ - **Switch.** `sidecars.enabled` is the master switch, every child has its own `enabled`; `SEMIO_FLEET_SIDECARS=off` (or a comma list of child names) overrides it for one machine. A child with `requires: "platform-peer"` runs only while at least one other machine of the same platform has attested within ten minutes (read from `<store>/v1/origins/*/attest.json` once a minute; it stops after three reads without a peer); `roles` says whether it runs on every machine (`member`) or on the group server (`server`, origin `<group>-server`).
+-- **Start.** Only after the daemon is healthy (store `ok`, running code attested) and `startAfterSeconds` (30) after its own start; while the origin is retired (`retired.json`, or sync switched off on the native daemon) only children whose `onRetired` is `run` (today `fleet-mesh`, so a parked machine stays reachable for repair) or, while the retirement is a record and the checkout still follows the fleet, `execute-only` (today `build-agent`, so a retired machine runs offloaded jobs and publishes nothing: every receiver refuses its puts) start; with sync off or the retirement not yet read only `run` children start (`Retirement` of the sidecars schema); a child that is running is not stopped when the daemon turns unhealthy.
++- **Start.** Only after the daemon is healthy (store `ok`, running code attested) and `startAfterSeconds` (30) after its own start; while the origin is retired (`retired.json`, or sync switched off on the native daemon) only children whose `onRetired` is `run` start (today `fleet-mesh`, so a parked machine stays reachable for repair); a child that is running is not stopped when the daemon turns unhealthy.
+ - **Isolation.** Each child is a process of its own (`process.execPath`, the script below the worktree, output in `.cache/f/sidecars/<name>.log`, rotated at 2 MiB). A crash, a refused start or a hang of a child never reaches the daemon: the child restarts after `initialMilliseconds` doubled per failure up to `maximumMilliseconds` (1 s to 60 s), a run longer than `stableMilliseconds` (60 s) starts the count again. A child runs detached and is owned by a lease file (`.cache/f/sidecars/<name>.lease`, renewed by the daemon every 5 s): it outlives the daemon and ends itself only when nobody renews the lease for 10 minutes.
+ - **Stop and adoption.** A daemon that stops for good stops its children: SIGTERM, SIGKILL after `graceSeconds` (10). A daemon that restarts onto new code lets go of them (`release`), and a daemon that is killed by its watchdog or crashes leaves them running. The next daemon *adopts* a child instead of starting another: its launcher keeps `.cache/f/sidecars/<name>.json` (name, process id, start, last write, sha256 of the entry script) fresh every 2 s; the record is adopted when the process lives, the last write is at most 15 s old and the entry script still has the recorded hash. A living child with another hash is ended (SIGTERM, SIGKILL after the grace) and started again. A change of the code a child runs restarts only that child, by its own launcher.
+ - **Visible.** `.cache/f/health.json` carries `sidecars` (state `off`, `waiting`, `running`, `backoff`, `stopped`, process id, restarts, last exit, next start) and `status` prints one line per child.

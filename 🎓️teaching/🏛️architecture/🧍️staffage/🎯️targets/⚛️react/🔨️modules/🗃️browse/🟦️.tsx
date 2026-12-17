@@ -1,3 +1,4 @@
+import { length, mass as measureMass } from "../📏️measure/🟦️.ts";
 /** 🗃️ Browsing the archive: asset cards, the search/filter/sort toolbar, the page of every asset and the page of one category with its own nested grid.
  *
  * Every filter lives in the address (`#/all?q=oak&cat=vegetation&sort=height`), so a result list can be shared. Filters that read asset data (tags, summaries, mass, root motion, completion) load the categories they need with progress and a cancel button;
@@ -7,7 +8,7 @@
  * @see ../🥞️levels/🟦️.tsx — the nested grid of a category
  */
 import { useId, useLayoutEffect, useMemo, useState, type ReactElement, type ReactNode } from "react";
-import { CATEGORIES, COMPLETION, STYLE_IDS, formatNumber } from "@teaching/staffage";
+import { CATEGORIES, COMPLETION, STYLE_IDS } from "@teaching/staffage";
 import type { CategoryId, Completion } from "@teaching/staffage";
 import { useArchive, useLocal, useRows } from "../🧭️context/🟦️.tsx";
 import { ArchiveCard, Bar, CardGrid, CardGridCell, Button, CheckField, Column, Group, Icon, Notice, NumberField, PageFrame, ProgressNotice, SelectField, SharedBorderRow, SharedBorderRowCell, StarIcon, Tag, TextField, cn } from "../🪟️chrome/🟦️.tsx";
@@ -43,8 +44,8 @@ export function RowFacts(props: { readonly row: Row }): ReactElement {
   const mass = rowMassKg(props.row);
   return (
     <>
-      <Tag title={t("fact.height")}>{formatNumber(rowHeightM(props.row), 2, language)} m</Tag>
-      {mass === null ? null : <Tag title={t("fact.mass")}>{formatNumber(mass, mass < 10 ? 1 : 0, language)} kg</Tag>}
+      <Tag title={t("fact.height")}>{length(rowHeightM(props.row), language)}</Tag>
+      {mass === null ? null : <Tag title={t("fact.mass")}>{measureMass(mass, language)}</Tag>}
       <Tag title={t("fact.power")}>{formatPowerW(rowPowerW(props.row), language)}</Tag>
     </>
   );
@@ -66,7 +67,7 @@ export function AssetCard(props: { readonly row: Row; readonly card?: { readonly
       onOpen={open}
       revealed={card?.revealed}
       icon={<span aria-hidden="true" className="inline-block size-2 shrink-0 bg-foreground" />}
-      title={title}
+      title={<span title={title}>{title}</span>}
       footerLeft={<RowFacts row={row} />}
       footerRight={
         <>

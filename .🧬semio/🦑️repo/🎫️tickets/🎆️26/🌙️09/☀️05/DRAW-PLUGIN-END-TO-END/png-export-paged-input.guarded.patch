@@ -1,0 +1,94 @@
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs
+@@
+- fn output_demands(&self) -> Result<RetirementDemand, ValueError> {
+-  let owners = self.download.original().unwrap();
+-  if owners.chunks.is_none() {
+-   return ArtifactOutputChunks::original_birth_demands(OUTPUT_LIMIT);
+-  }
+-  if owners.pending_page.is_some() {
+-   return Ok(ArtifactOutputChunks::original_push_demands());
+-  }
+-  let raw = owners.raw.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "Drawing export output ownership missing"))?;
+-  let Some(input) = Self::output_input(raw, self.page, self.cursor) else {
+-   return Ok(ArtifactOutputChunks::original_seal_demands());
+-  };
+-  if input.is_empty() || input.len() > PAGE_INPUT {
+-   return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "Drawing export source page exceeds its wire extent"));
+-  }
+-  let capacity_bytes = input.len().div_ceil(3) * 4;
+-  Ok(RetirementDemand { copy_bytes: input.len() + capacity_bytes, capacity_bytes, depth: 1, ..Default::default() })
+- }
+- fn advance_output(&mut self, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+-  let demand = self.output_demands()?;
+-  if cx.should_yield() || cx.is_cancelled() || !cx.retained_work_can_enter(demand) { return Ok(()); }
+-  let owners = self.download.original_mut().unwrap();
+-  let Some(chunks) = owners.chunks.as_ref() else {
+-   ArtifactOutputChunks::original_birth_admit(OUTPUT_LIMIT, &mut owners.chunks, cx)?;
+-   return Ok(());
+-  };
+-  if owners.pending_page.is_some() {
+-   chunks.push_original(&mut owners.pending_page, None, cx)?;
+-   return Ok(());
+-  }
+-  let raw = owners.raw.as_ref().unwrap();
+-  let Some(input) = Self::output_input(raw, self.page, self.cursor) else {
+-   if chunks.seal_original(cx)? { self.phase = "publish"; }
+-   return Ok(());
+-  };
+-  let mut encoded = Vec::new();
+-  encoded.try_reserve_exact(demand.capacity_bytes).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "Drawing export base64 page allocation refused"))?;
+-  for word in input.chunks(3) { encoded.extend_from_slice(&base64_codec::base64_standard_word(word)); }
+-  let retained_capacity_bytes = encoded.capacity();
+-  owners.pending_page = Some(encoded);
+-  if self.page < raw.pages.len() { self.page += 1; } else { self.cursor += input.len(); }
++ fn output_input_len(raw:&OwnedSerializerOutput,page:usize,cursor:usize)->Result<usize,ValueError>{
++  if !raw.paged.is_empty(){
++   if !raw.pages.is_empty()||!raw.contiguous.is_empty()||page!=0{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"Drawing export has mixed output owners"))}
++   return Ok(raw.paged.len().saturating_sub(cursor).min(PAGE_INPUT));
++  }
++  Ok(Self::output_input(raw,page,cursor).map_or(0,<[u8]>::len))
++ }
++ fn output_demands(&self) -> Result<RetirementDemand, ValueError> {
++  let owners = self.download.original().unwrap();
++  if owners.chunks.is_none() {
++   return ArtifactOutputChunks::original_birth_demands(OUTPUT_LIMIT);
++  }
++  if owners.pending_page.is_some() {
++   return Ok(ArtifactOutputChunks::original_push_demands());
++  }
++  let raw = owners.raw.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "Drawing export output ownership missing"))?;
++  let count=Self::output_input_len(raw,self.page,self.cursor)?;
++  if count==0{return Ok(ArtifactOutputChunks::original_seal_demands())}
++  if count>PAGE_INPUT{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"Drawing export source page exceeds its wire extent"))}
++  let capacity_bytes=count.div_ceil(3)*4;
++  Ok(RetirementDemand { copy_bytes: count + capacity_bytes + if raw.paged.is_empty(){0}else{count}, capacity_bytes, depth: 1, ..Default::default() })
++ }
++ fn advance_output(&mut self, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++  let demand = self.output_demands()?;
++  if cx.should_yield() || cx.is_cancelled() || !cx.retained_work_can_enter(demand) { return Ok(()); }
++  let owners = self.download.original_mut().unwrap();
++  let Some(chunks) = owners.chunks.as_ref() else {
++   ArtifactOutputChunks::original_birth_admit(OUTPUT_LIMIT, &mut owners.chunks, cx)?;
++   return Ok(());
++  };
++  if owners.pending_page.is_some() {
++   chunks.push_original(&mut owners.pending_page, None, cx)?;
++   return Ok(());
++  }
++  let raw = owners.raw.as_ref().unwrap();
++  let count=Self::output_input_len(raw,self.page,self.cursor)?;
++  if count==0{if chunks.seal_original(cx)?{self.phase="publish";}return Ok(());}
++  let mut gathered=[0u8;PAGE_INPUT];
++  let input=if !raw.paged.is_empty(){
++   let mut copied=0;
++   while copied<count{let part=raw.paged.retained_bytes().contiguous_at(self.cursor+copied).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"Drawing export page missing"))?;let take=part.len().min(count-copied);if take==0{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"Drawing export page empty").into())}gathered[copied..copied+take].copy_from_slice(&part[..take]);copied+=take;}
++   &gathered[..count]
++  }else{Self::output_input(raw,self.page,self.cursor).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"Drawing export source missing"))?};
++  let mut encoded = Vec::new();
++  encoded.try_reserve_exact(demand.capacity_bytes).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "Drawing export base64 page allocation refused"))?;
++  for word in input.chunks(3) { encoded.extend_from_slice(&base64_codec::base64_standard_word(word)); }
++  let retained_capacity_bytes = encoded.capacity();
++  owners.pending_page = Some(encoded);
++  if !raw.paged.is_empty(){self.cursor+=input.len();}else if self.page < raw.pages.len() { self.page += 1; } else { self.cursor += input.len(); }
+*** End Patch

@@ -658,52 +658,66 @@
         }
       },
       "200": {
-        "status": "unavailable",
-        "cause": "below-printable-feature",
+        "status": "authored",
         "denominator": 200,
-        "reason": {
-          "en": "At 1:200 the 90 mm thermostat is 0.45 x 0.45 mm on paper, under the 3 mm an asset needs to be drawn. The dial (42 mm = 0.21 mm) just reaches the 0.2 mm feature width of the office laser profile, but the lamp (7 mm = 0.035 mm), the pointer (11 mm = 0.055 mm) and the 9 mm between display and dial (0.045 mm) are below it, so the face would print as one dark blot; use the 1:100 or 1:50 drawing at this scale.",
-          "de": "Bei 1:200 ist der 90 mm große Thermostat 0,45 x 0,45 mm auf dem Papier, unter den 3 mm, die ein Objekt zum Zeichnen braucht. Der Drehknopf (42 mm = 0,21 mm) erreicht die Merkmalsbreite von 0,2 mm des Büro-Laser-Profils gerade, aber die Lampe (7 mm = 0,035 mm), der Zeiger (11 mm = 0,055 mm) und die 9 mm zwischen Anzeige und Drehknopf (0,045 mm) liegen darunter, das Gesicht druckte also als ein dunkler Fleck; bei diesem Maßstab dient die Zeichnung 1:100 oder 1:50."
+        "validRange": {"minDenominator": 150, "maxDenominator": 350},
+        "pens": {"body": 0.15, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "housing", "bone": "housing", "role": "body", "z": 3, "filled": true, "tone": 0.9, "material": "abs-plastic", "regions": ["casing", "display", "led"], "kind": "poly", "points": [[-0.015, -0.039], [-0.009, -0.045], [0.069, -0.045], [0.075, -0.039], [0.075, 0.039], [0.069, 0.045], [-0.009, 0.045], [-0.015, 0.039]], "closed": true},
+            {"id": "dial", "bone": "dial", "role": "body", "z": 3.2, "filled": true, "tone": 0.45, "material": "abs-plastic", "region": "dial", "kind": "ellipse", "cx": 0, "cy": 0, "rx": 0.021, "ry": 0.021, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0135, "z1": 0}}
+          ],
+          "front": [
+            {"id": "housing", "bone": "housing", "role": "body", "z": 3, "filled": true, "tone": 0.9, "material": "abs-plastic", "regions": ["casing", "display", "led"], "kind": "rect", "x": -0.0015, "y": -0.045, "w": 0.015, "h": 0.09},
+            {"id": "dial", "bone": "dial", "role": "body", "z": 3.2, "filled": true, "tone": 0.45, "material": "abs-plastic", "region": "dial", "kind": "ellipse", "cx": 0, "cy": 0, "rx": 0.021, "ry": 0.021, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0135, "z1": 0}}
+          ],
+          "plan": [
+            {"id": "housing", "bone": "housing", "role": "body", "z": 3, "filled": true, "tone": 0.9, "material": "abs-plastic", "regions": ["casing", "display", "led"], "kind": "rect", "x": -0.045, "y": -0.0015, "w": 0.09, "h": 0.015},
+            {"id": "dial", "bone": "dial", "role": "body", "z": 3.2, "filled": true, "tone": 0.45, "material": "abs-plastic", "region": "dial", "kind": "ellipse", "cx": 0, "cy": 0, "rx": 0.021, "ry": 0.021, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0135, "z1": 0}}
+          ]
         },
-        "limitingFeature": {
-          "en": "Heating-call lamp (7 mm = 0.035 mm)",
-          "de": "Lampe für die Heizanforderung (7 mm = 0,035 mm)"
-        },
-        "limitingSizeM": 0.007,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 100
-          },
-          {
-            "kind": "scale",
-            "denominator": 50
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "The 1:200 model, 0.45 mm square on paper: the housing with its 6 mm chamfers and the dial as a grey disc of 0.21 mm on it. Front and top view: the 15 mm slab with the dial 12 mm proud of it.", "de": "Das Modell 1:200, auf Papier 0,45 mm im Quadrat: das Gehäuse mit seinen 6-mm-Fasen und der Drehknopf als graue Scheibe von 0,21 mm darauf. Vorder- und Draufsicht: die 15-mm-Platte mit dem Drehknopf 12 mm davor."},
+          "retained": {"en": "Housing of 90 by 90 by 15 mm and the dial of 42 mm on its own bone, so the three setpoint poses still turn it.", "de": "Gehäuse von 90 mal 90 mal 15 mm und der Drehknopf von 42 mm an seinem eigenen Knochen, sodass die drei Sollwertposen ihn weiter drehen."},
+          "merged": {"en": "Display and lamp merge into the housing, which lists their regions.", "de": "Anzeige und Lampe gehen im Gehäuse auf, das ihre Regionen listet."},
+          "omitted": {"en": "Display glass (21 by 36 mm, 9 mm from the dial), the lamp of 7 mm and the pointer of the dial.", "de": "Anzeigeglas (21 mal 36 mm, 9 mm vom Drehknopf), die Lampe von 7 mm und der Zeiger des Drehknopfs."},
+          "thinElements": {"en": "The housing is 15 mm deep, 0.075 mm on paper, and reaches 0.225 mm with the 0.15 mm body pen; the 12 mm the dial stands proud are 0.06 mm and reach 0.21 mm with the pen.", "de": "Das Gehäuse ist 15 mm tief, auf Papier 0,075 mm, und erreicht mit dem 0,15-mm-Körperstift 0,225 mm; die 12 mm, die der Drehknopf vorsteht, sind 0,06 mm und erreichen mit dem Stift 0,21 mm."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Housing 0.9, dial 0.45; one body pen of 0.15 mm.", "de": "Gehäuse 0,9, Drehknopf 0,45; ein Körperstift von 0,15 mm."},
+          "overlays": {"en": "The housing carries casing, display and lamp, the dial its own region.", "de": "Das Gehäuse trägt Gehäuse, Anzeige und Lampe, der Drehknopf seine eigene Region."}
+        }
       },
       "500": {
-        "status": "unavailable",
-        "cause": "below-printable-feature",
+        "status": "authored",
         "denominator": 500,
-        "reason": {
-          "en": "At 1:500 the 90 mm thermostat is 0.18 x 0.18 mm on paper, under the 3 mm an asset needs to be drawn. Its dial (42 mm = 0.084 mm) is below the feature width of every print profile (0.12 mm on plot, 0.2 mm on office laser), so only a speck would remain; use the 1:100 or 1:50 drawing.",
-          "de": "Bei 1:500 ist der 90 mm große Thermostat 0,18 x 0,18 mm auf dem Papier, unter den 3 mm, die ein Objekt zum Zeichnen braucht. Sein Drehknopf (42 mm = 0,084 mm) liegt unter der Merkmalsbreite jedes Druckprofils (0,12 mm Plot, 0,2 mm Büro-Laser), es bliebe nur ein Fleck; es dient die Zeichnung 1:100 oder 1:50."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.18, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "housing", "bone": "housing", "role": "body", "z": 3, "filled": true, "tone": 0.9, "material": "abs-plastic", "regions": ["casing", "display", "led"], "kind": "rect", "x": -0.015, "y": -0.045, "w": 0.09, "h": 0.09},
+            {"id": "dial", "bone": "dial", "role": "body", "z": 3.2, "filled": true, "tone": 0.45, "material": "abs-plastic", "region": "dial", "kind": "poly", "points": [[0.021, 0.0], [0.0182, 0.0105], [0.0105, 0.0182], [0.0, 0.021], [-0.0105, 0.0182], [-0.0182, 0.0105], [-0.021, 0.0], [-0.0182, -0.0105], [-0.0105, -0.0182], [0.0, -0.021], [0.0105, -0.0182], [0.0182, -0.0105]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0135, "z1": 0}}
+          ],
+          "front": [
+            {"id": "housing", "bone": "housing", "role": "body", "z": 3, "filled": true, "tone": 0.9, "material": "abs-plastic", "regions": ["casing", "display", "led"], "kind": "rect", "x": -0.0015, "y": -0.045, "w": 0.015, "h": 0.09},
+            {"id": "dial", "bone": "dial", "role": "body", "z": 3.2, "filled": true, "tone": 0.45, "material": "abs-plastic", "region": "dial", "kind": "poly", "points": [[0.021, 0.0], [0.0182, 0.0105], [0.0105, 0.0182], [0.0, 0.021], [-0.0105, 0.0182], [-0.0182, 0.0105], [-0.021, 0.0], [-0.0182, -0.0105], [-0.0105, -0.0182], [0.0, -0.021], [0.0105, -0.0182], [0.0182, -0.0105]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0135, "z1": 0}}
+          ],
+          "plan": [
+            {"id": "housing", "bone": "housing", "role": "body", "z": 3, "filled": true, "tone": 0.9, "material": "abs-plastic", "regions": ["casing", "display", "led"], "kind": "rect", "x": -0.045, "y": -0.0015, "w": 0.09, "h": 0.015},
+            {"id": "dial", "bone": "dial", "role": "body", "z": 3.2, "filled": true, "tone": 0.45, "material": "abs-plastic", "region": "dial", "kind": "poly", "points": [[0.021, 0.0], [0.0182, 0.0105], [0.0105, 0.0182], [0.0, 0.021], [-0.0105, 0.0182], [-0.0182, 0.0105], [-0.021, 0.0], [-0.0182, -0.0105], [-0.0105, -0.0182], [0.0, -0.021], [0.0105, -0.0182], [0.0182, -0.0105]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0135, "z1": 0}}
+          ]
         },
-        "limitingFeature": {
-          "en": "Dial of 42 mm diameter (0.084 mm)",
-          "de": "Drehknopf von 42 mm Durchmesser (0,084 mm)"
-        },
-        "limitingSizeM": 0.042,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 100
-          },
-          {
-            "kind": "scale",
-            "denominator": 50
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "The 1:500 model, 0.18 mm square on paper: a plain square with the dial as a twelve-sided dot of 0.084 mm. Front and top view: a slab of 0.03 mm with the dial 0.024 mm proud; the body pen makes both a short dash.", "de": "Das Modell 1:500, auf Papier 0,18 mm im Quadrat: ein schlichtes Quadrat mit dem Drehknopf als zwölfeckigem Punkt von 0,084 mm. Vorder- und Draufsicht: eine Platte von 0,03 mm mit dem Drehknopf 0,024 mm davor; der Körperstift macht aus beiden einen kurzen Strich."},
+          "retained": {"en": "The square of 90 mm, its depth of 15 mm and the dial on its own bone.", "de": "Das Quadrat von 90 mm, seine Tiefe von 15 mm und der Drehknopf an seinem eigenen Knochen."},
+          "merged": {"en": "Chamfers, display and lamp merge into the square, which lists their regions.", "de": "Fasen, Anzeige und Lampe gehen im Quadrat auf, das ihre Regionen listet."},
+          "omitted": {"en": "Chamfers, display glass, lamp and pointer.", "de": "Fasen, Anzeigeglas, Lampe und Zeiger."},
+          "thinElements": {"en": "Every part is below the feature width on its own: the 15 mm of depth are 0.03 mm and the 12 mm of the dial 0.024 mm on paper; both are carried by the 0.18 mm body pen to 0.21 and 0.204 mm.", "de": "Jedes Teil liegt für sich unter der Merkmalsbreite: die 15 mm Tiefe sind auf Papier 0,03 mm und die 12 mm des Drehknopfs 0,024 mm; beide werden vom 0,18-mm-Körperstift auf 0,21 und 0,204 mm getragen."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Housing 0.9, dial 0.45; one body pen of 0.18 mm.", "de": "Gehäuse 0,9, Drehknopf 0,45; ein Körperstift von 0,18 mm."},
+          "overlays": {"en": "The housing carries casing, display and lamp, the dial its own region.", "de": "Das Gehäuse trägt Gehäuse, Anzeige und Lampe, der Drehknopf seine eigene Region."}
+        }
       }
     },
     "symbols": [],

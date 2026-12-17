@@ -1,0 +1,61 @@
+/** 🪦️ Contract: the notice of a reclaim names its bytes in both languages and equals the Python model; a reclaim in a directory removes only dead, old cuts and never the protected current or a live one. The products of a source cut are retired only when no live snapshot carries its id, nothing wrote below it for the declared age and the live set was readable; the verdict equals the fixture and an independent Python model, and the live set is the snapshot directory listing.
+ * @see ../🧬️schema/🔣️.json */
+import {expect,test} from "bun:test";
+import {spawnSync} from "node:child_process";
+import {existsSync,mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {checkoutSnapshotBaseV1,checkoutSnapshotIdV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import {liveSourceCutIdsV1,retireSourceCutProductsInDirectoryV1,retiredSourceCutProductsV1,sourceCutProductsNoticeBothV1,sourceCutProductsNoticeV1,type SourceCutProductsOutcomeV1} from "../🟦️.ts";
+import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import fixture from "./🔣️.json" with {type:"json"};
+
+type Case=Readonly<{name:string;facts:Readonly<{present:readonly Readonly<{name:string;ageMs:number}>[];live:readonly string[]|null}>;expected:Readonly<{retire:readonly string[];keep:Readonly<Record<string,string>>}>}>;
+type Notice=Readonly<{name:string;outcome:SourceCutProductsOutcomeV1;scope:"launch"|"admission";expected:Readonly<{en:string;de:string}>}>;
+const cases=fixture.cases as readonly Case[],notices=fixture.notices as readonly Notice[],policy=schema.properties.policy.properties,python=testPythonV1()??"python3";
+const verdict=(facts:Case["facts"])=>retiredSourceCutProductsV1({present:facts.present,live:facts.live===null?null:new Set(facts.live)});
+
+test("every fixture case has its declared verdict",()=>{for(const row of cases)expect({name:row.name,...verdict(row.facts)}).toEqual({name:row.name,...row.expected});});
+
+test("the verdicts equal an independent Python model",()=>{
+ const result=spawnSync(python,["-I",join(import.meta.dir,"🐍️.py"),String(policy.minimumAgeMilliseconds.const),String(policy.maximumRetiredPerRun.const),String(checkoutSnapshotIdV1("0".repeat(64)).length),join(import.meta.dir,"..","🧬️schema","🔣️.json")],{input:JSON.stringify(fixture),encoding:"utf8"});
+ expect(result.status).toBe(0);
+ expect(JSON.parse(result.stdout)).toEqual({verdicts:cases.map(row=>({retire:[...verdict(row.facts).retire],keep:{...verdict(row.facts).keep}})),notices:notices.map(row=>({en:sourceCutProductsNoticeV1(row.outcome,row.scope,"en"),de:sourceCutProductsNoticeV1(row.outcome,row.scope,"de")}))});
+});
+
+test("the live set is the listing of the snapshot directory and unknown without it",()=>{
+ const state=mkdtempSync(join(tmpdir(),"semio-cuts-")),environment={SEMIO_LAND_CACHE:state},workspace=join(state,"workspace");
+ try{
+  expect(liveSourceCutIdsV1(workspace,environment)).toBeNull();
+  const base=checkoutSnapshotBaseV1(workspace,environment);
+  mkdirSync(join(base,"0123456789ab"),{recursive:true});mkdirSync(join(base,".holders"));mkdirSync(join(base,".t1-abcd"));writeFileSync(join(base,"stray"),"");
+  expect([...liveSourceCutIdsV1(workspace,environment)!]).toEqual(["0123456789ab"]);
+ }finally{rmSync(state,{recursive:true,force:true});}
+});
+
+test("every notice fixture is reported in both languages and silent when nothing was reclaimed",()=>{
+ for(const row of notices){
+  expect({name:row.name,en:sourceCutProductsNoticeV1(row.outcome,row.scope,"en"),de:sourceCutProductsNoticeV1(row.outcome,row.scope,"de")}).toEqual({name:row.name,...row.expected});
+  expect(sourceCutProductsNoticeBothV1(row.outcome,row.scope)).toBe([row.expected.en,row.expected.de].filter(Boolean).join("\n"));
+ }
+});
+
+test("a reclaim in the products directory removes dead old cuts, keeps the protected and live ones and counts the bytes",async()=>{
+ const state=mkdtempSync(join(tmpdir(),"semio-cut-products-")),base=join(state,"c"),digest=(id:string)=>id.padEnd(64,"0"),old=new Date(Date.now()-86_400_000);
+ try{
+  const dead=digest("dead"),current=digest("cafe00000001"),live=digest("beef00000002"),young=digest("aaaa00000003");
+  for(const name of[dead,current,live,young]){mkdirSync(join(base,name,"browser"),{recursive:true});writeFileSync(join(base,name,"browser","a.bin"),Buffer.alloc(1000));}
+  mkdirSync(join(base,"scratch"));
+  for(const name of[dead,current,live])utimesSync(join(base,name),old,old);
+  const ids=new Set([checkoutSnapshotIdV1(current),checkoutSnapshotIdV1(live)]);
+  const dry=await retireSourceCutProductsInDirectoryV1(base,ids,true);
+  expect(dry).toEqual({status:"wouldRetire",count:1,bytes:0});expect(existsSync(join(base,dead))).toBe(true);
+  const done=await retireSourceCutProductsInDirectoryV1(base,ids,false);
+  expect(done).toEqual({status:"retired",count:1,bytes:1000});
+  expect([dead,current,live,young].map(name=>existsSync(join(base,name)))).toEqual([false,true,true,true]);
+  expect(existsSync(join(base,"scratch"))).toBe(true);
+  expect(await retireSourceCutProductsInDirectoryV1(base,ids,false)).toEqual({status:"none",count:0,bytes:0});
+  expect(await retireSourceCutProductsInDirectoryV1(join(state,"absent"),ids,false)).toEqual({status:"none",count:0,bytes:0});
+ }finally{rmSync(state,{recursive:true,force:true});}
+});

@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "name": "images grown past the authored sizes (observed on a developer machine)",
+      "capacities": {
+        "rust": 171798691840,
+        "tools": 8589934592,
+        "graph": 10737418240,
+        "dependencies": 38654705664,
+        "products": 33285996544,
+        "diagnostics": 2147483648,
+        "nx": 1610612736,
+        "leases": 67108864
+      },
+      "accepted": true
+    },
+    {
+      "name": "an image above every schema bound",
+      "capacities": {
+        "rust": 2199023255552,
+        "tools": 8589934592,
+        "graph": 10737418240,
+        "dependencies": 38654705664,
+        "products": 33285996544,
+        "diagnostics": 2147483648,
+        "nx": 1610612736,
+        "leases": 67108864
+      },
+      "accepted": false
+    }
+  ]
+}

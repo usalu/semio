@@ -123,9 +123,12 @@ def resolve(query, packages, listing):
         return lib + "::" + t[2] if t[1] is None else lib + "::" + norm(t[1]) + "::" + t[2]
     if "/" in query or "\\" in query or query.endswith(".rs"):
         path = query.replace("\\", "/")
-        owner = max((p for p in packages if path.startswith(p["directory"] + "/")), key=lambda p: len(p["directory"]), default=None)
+        owner = max((p for p in packages if path == p["directory"] or path.startswith(p["directory"] + "/")), key=lambda p: len(p["directory"]), default=None)
         if owner is None:
             return {"error": "noMatch"}
+        if path == owner["directory"]:
+            paths = sorted({full(t) for t in tests if t[0] == owner["package"]})
+            return {"expected": paths} if paths else {"error": "noMatch"}
         inside = path[len(owner["directory"]) + 1:].split("/")
         found = []
         if inside[0] == "src" and len(inside) > 1:
@@ -143,7 +146,9 @@ def resolve(query, packages, listing):
         return {"expected": [query]}
     paths = sorted({full(t) for t in tests if t[2] == query or t[2].endswith("::" + query)})
     if not paths:
-        return {"error": "noMatch"}
+        crate = next((p for p in packages if norm(p["lib"]) == norm(query) or norm(p["package"]) == norm(query)), None)
+        every = sorted({full(t) for t in tests if crate is not None and t[0] == crate["package"]})
+        return {"expected": every} if every else {"error": "noMatch"}
     return {"error": "ambiguous"} if len(paths) > 1 else {"expected": paths}
 
 

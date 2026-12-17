@@ -1,0 +1,21 @@
+name = "ColdSawCrosscut"
+measure_tag = 25
+recipe_tag = 28
+miter = 0
+station_axis = "worldY"
+slot_origin = "station"
+pivot_x_origin = "stockMidX"
+pivot_z_origin = "stockMinZ"
+slot_x_origin = "pivotX"
+clamp_end_origin = "stockMinY"
+
+[bindings]
+positive_lengths = ["bladeRadius", "kerf", "armLength", "spindleRadius", "spindleWidth", "guardWidth", "guardHeight", "armWidth", "maxWidth", "maxHeight", "minClampLength", "minOffcutLength", "viseClearance", "jawThickness", "jawLength", "slotWidth", "slotClearance", "pivotHeight"]
+signed_lengths = ["pivotOffsetX"]
+angles = ["startAngle", "endAngle"]
+positive_triples = ["pivotSize"]
+signed_pairs = ["slotX"]
+
+[event]
+authored = ["station"]
+stored_settings = "all bindings resolved to numeric values"

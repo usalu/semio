@@ -1,0 +1,385 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
+@@ -6137,13 +6137,13 @@
+         },
+         {
+           "value": "crossing",
+-          "en": "Buried pipeline crossing a potentially active fault",
+-          "de": "Erdverlegte Rohrleitung an einer möglicherweise aktiven Verwerfung"
++          "en": "Buried welded steel pipeline at a fault crossing",
++          "de": "Erdverlegte geschweißte Stahlrohrleitung an einer Verwerfungsquerung"
+         },
+         {
+           "value": "outside",
+-          "en": "Outside fault crossing scope",
+-          "de": "Außerhalb des Anwendungsbereichs für Verwerfungsquerungen"
++          "en": "Outside welded steel fault crossing scope",
++          "de": "Außerhalb des Anwendungsbereichs für Verwerfungsquerungen geschweißter Stahlrohre"
+         }
+       ],
+       "example": "crossing",
+@@ -6153,17 +6153,17 @@
+     {
+       "key": "fault_orientation_reference",
+       "kind": "text",
+-      "en": "Crossing and project fault movement analysis",
+-      "de": "Querung und projektbezogene Analyse der Verwerfungsbewegung",
+-      "example": "Crossing F-2, alignment and fault movement analysis A-14",
++      "en": "Crossing and project pipe deformation assessment",
++      "de": "Querung und projektbezogener Nachweis der Rohrverformung",
++      "example": "Crossing F-2, pipe deformation assessment A-14",
+       "scope": "C98-54",
+       "confidence": "high"
+     },
+     {
+-      "key": "fault_orientation_movement",
+-      "kind": "choice",
+-      "en": "Fault movement relevant to the selected alignment",
+-      "de": "Für die gewählte Trasse maßgebende Verwerfungsbewegung",
++      "key": "fault_orientation_axial",
++      "kind": "choice",
++      "en": "Governing axial response of the selected alignment",
++      "de": "Maßgebende Axialbeanspruchung der gewählten Trasse",
+       "choices": [
+         {
+           "value": "unknown",
+@@ -6171,30 +6171,25 @@
+           "de": "Ungeprüft"
+         },
+         {
+-          "value": "strike-slip",
+-          "en": "Strike-slip movement",
+-          "de": "Blattverschiebung"
+-        },
+-        {
+-          "value": "reverse",
+-          "en": "Reverse fault movement",
+-          "de": "Aufschiebung"
+-        },
+-        {
+-          "value": "mixed",
+-          "en": "Reverse fault with significant strike-slip movement",
+-          "de": "Aufschiebung mit erheblicher Blattverschiebung"
+-        }
+-      ],
+-      "example": "strike-slip",
++          "value": "tension",
++          "en": "Alignment induces tension",
++          "de": "Trasse führt zu Zugbeanspruchung"
++        },
++        {
++          "value": "compression",
++          "en": "Alignment induces compression",
++          "de": "Trasse führt zu Druckbeanspruchung"
++        }
++      ],
++      "example": "tension",
+       "scope": "C98-54",
+       "confidence": "high"
+     },
+     {
+-      "key": "fault_orientation_axial",
+-      "kind": "choice",
+-      "en": "Axial response under strike-slip or mixed movement",
+-      "de": "Axialbeanspruchung bei Blattverschiebung oder gemischter Bewegung",
++      "key": "fault_orientation_bending",
++      "kind": "choice",
++      "en": "Documented bending accompanying tension",
++      "de": "Dokumentierte Biegung bei Zugbeanspruchung",
+       "choices": [
+         {
+           "value": "unknown",
+@@ -6202,25 +6197,25 @@
+           "de": "Ungeprüft"
+         },
+         {
+-          "value": "tension",
+-          "en": "Alignment promotes tensile elongation",
+-          "de": "Trasse begünstigt Zugdehnung"
+-        },
+-        {
+-          "value": "compression",
+-          "en": "Alignment induces compression",
+-          "de": "Trasse führt zu Druckbeanspruchung"
+-        }
+-      ],
+-      "example": "tension",
++          "value": "at-most-moderate",
++          "en": "At most moderate bending",
++          "de": "Höchstens mäßige Biegung"
++        },
++        {
++          "value": "more-than-moderate",
++          "en": "More than moderate bending",
++          "de": "Mehr als mäßige Biegung"
++        }
++      ],
++      "example": "at-most-moderate",
+       "scope": "C98-54",
+       "confidence": "high"
+     },
+     {
+-      "key": "fault_orientation_angle",
+-      "kind": "choice",
+-      "en": "Practical intersection angle for reverse movement",
+-      "de": "Praktisch möglicher Schnittwinkel bei Aufschiebung",
++      "key": "fault_orientation_compression",
++      "kind": "choice",
++      "en": "Documented compression strain check",
++      "de": "Dokumentierter Druckdehnungsnachweis",
+       "choices": [
+         {
+           "value": "unknown",
+@@ -6228,14 +6223,14 @@
+           "de": "Ungeprüft"
+         },
+         {
+-          "value": "lowest",
+-          "en": "Smallest practical intersection angle",
+-          "de": "Kleinster praktisch möglicher Schnittwinkel"
+-        },
+-        {
+-          "value": "larger",
+-          "en": "A smaller practical intersection angle is available",
+-          "de": "Kleinerer praktisch möglicher Schnittwinkel verfügbar"
++          "value": "within",
++          "en": "Within the project wrinkling and local buckling limit",
++          "de": "Innerhalb der projektbezogenen Grenze für Faltenbildung und lokales Beulen"
++        },
++        {
++          "value": "above",
++          "en": "Exceeds the project wrinkling or local buckling limit",
++          "de": "Überschreitet die projektbezogene Grenze für Faltenbildung oder lokales Beulen"
+         }
+       ],
+       "example": "unknown",
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
+@@ -428,9 +428,9 @@
+     InputSpec::text("buried_site_screening_lateral_model", "Lateral spreading model reference", "Nachweisquelle für das Modell des seitlichen Bodenfließens").example_text("").scope("C98-53"),
+     InputSpec::choice("buried_site_screening_other", "Other concentrated or permanent soil deformation", "Weitere konzentrierte oder bleibende Bodenverformung", &[InputChoice::new("unknown", "Unverified", "Ungeprüft"), InputChoice::new("excluded", "Excluded by the site investigation", "Durch die Standortuntersuchung ausgeschlossen"), InputChoice::new("possible", "Possible at the assessed segment", "Am bewerteten Leitungsabschnitt möglich")]).example_text("excluded").scope("C98-53"),
+     InputSpec::text("buried_site_screening_other_model", "Other soil deformation model reference", "Nachweisquelle für das Modell weiterer Bodenverformungen").example_text("").scope("C98-53"),
+-    InputSpec::choice("fault_orientation_scope", "Crossing scope", "Anwendungsbereich der Querung", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("crossing", "Buried pipeline crossing a potentially active fault", "Erdverlegte Rohrleitung an einer möglicherweise aktiven Verwerfung"), InputChoice::new("outside", "Outside fault crossing scope", "Außerhalb des Anwendungsbereichs für Verwerfungsquerungen")]).example_text("crossing").scope("C98-54"),
+-    InputSpec::text("fault_orientation_reference", "Crossing and project fault movement analysis", "Querung und projektbezogene Analyse der Verwerfungsbewegung").example_text("Crossing F-2, alignment and fault movement analysis A-14").scope("C98-54"),
+-    InputSpec::choice("fault_orientation_movement", "Fault movement relevant to the selected alignment", "Für die gewählte Trasse maßgebende Verwerfungsbewegung", &[InputChoice::new("unknown", "Unverified", "Ungeprüft"), InputChoice::new("strike-slip", "Strike-slip movement", "Blattverschiebung"), InputChoice::new("reverse", "Reverse fault movement", "Aufschiebung"), InputChoice::new("mixed", "Reverse fault with significant strike-slip movement", "Aufschiebung mit erheblicher Blattverschiebung")]).example_text("strike-slip").scope("C98-54"),
+-    InputSpec::choice("fault_orientation_axial", "Axial response under strike-slip or mixed movement", "Axialbeanspruchung bei Blattverschiebung oder gemischter Bewegung", &[InputChoice::new("unknown", "Unverified", "Ungeprüft"), InputChoice::new("tension", "Alignment promotes tensile elongation", "Trasse begünstigt Zugdehnung"), InputChoice::new("compression", "Alignment induces compression", "Trasse führt zu Druckbeanspruchung")]).example_text("tension").scope("C98-54"),
+-    InputSpec::choice("fault_orientation_angle", "Practical intersection angle for reverse movement", "Praktisch möglicher Schnittwinkel bei Aufschiebung", &[InputChoice::new("unknown", "Unverified", "Ungeprüft"), InputChoice::new("lowest", "Smallest practical intersection angle", "Kleinster praktisch möglicher Schnittwinkel"), InputChoice::new("larger", "A smaller practical intersection angle is available", "Kleinerer praktisch möglicher Schnittwinkel verfügbar")]).example_text("unknown").scope("C98-54"),
++    InputSpec::choice("fault_orientation_scope", "Crossing scope", "Anwendungsbereich der Querung", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("crossing", "Buried welded steel pipeline at a fault crossing", "Erdverlegte geschweißte Stahlrohrleitung an einer Verwerfungsquerung"), InputChoice::new("outside", "Outside welded steel fault crossing scope", "Außerhalb des Anwendungsbereichs für Verwerfungsquerungen geschweißter Stahlrohre")]).example_text("crossing").scope("C98-54"),
++    InputSpec::text("fault_orientation_reference", "Crossing and project pipe deformation assessment", "Querung und projektbezogener Nachweis der Rohrverformung").example_text("Crossing F-2, pipe deformation assessment A-14").scope("C98-54"),
++    InputSpec::choice("fault_orientation_axial", "Governing axial response of the selected alignment", "Maßgebende Axialbeanspruchung der gewählten Trasse", &[InputChoice::new("unknown", "Unverified", "Ungeprüft"), InputChoice::new("tension", "Alignment induces tension", "Trasse führt zu Zugbeanspruchung"), InputChoice::new("compression", "Alignment induces compression", "Trasse führt zu Druckbeanspruchung")]).example_text("tension").scope("C98-54"),
++    InputSpec::choice("fault_orientation_bending", "Documented bending accompanying tension", "Dokumentierte Biegung bei Zugbeanspruchung", &[InputChoice::new("unknown", "Unverified", "Ungeprüft"), InputChoice::new("at-most-moderate", "At most moderate bending", "Höchstens mäßige Biegung"), InputChoice::new("more-than-moderate", "More than moderate bending", "Mehr als mäßige Biegung")]).example_text("at-most-moderate").scope("C98-54"),
++    InputSpec::choice("fault_orientation_compression", "Documented compression strain check", "Dokumentierter Druckdehnungsnachweis", &[InputChoice::new("unknown", "Unverified", "Ungeprüft"), InputChoice::new("within", "Within the project wrinkling and local buckling limit", "Innerhalb der projektbezogenen Grenze für Faltenbildung und lokales Beulen"), InputChoice::new("above", "Exceeds the project wrinkling or local buckling limit", "Überschreitet die projektbezogene Grenze für Faltenbildung oder lokales Beulen")]).example_text("unknown").scope("C98-54"),
+ ];
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
+@@ -78,7 +78,7 @@
+     Entry { id: "C98-51", part: "EN 1998-4:2006", clause: "5.1(2)", en: "Pipeline support layout acceptance", de: "Nachweis der Rohrleitungsauflageranordnung", inputs: &["pipe_layout_scope", "pipe_layout_reference", "pipe_layout_strain_authority", "pipe_layout_strain_reference", "pipe_layout_strain_demand", "pipe_layout_strain_limit", "pipe_layout_equipment_scope", "pipe_layout_equipment_authority", "pipe_layout_equipment_reference", "pipe_layout_force_demand", "pipe_layout_force_limit", "pipe_layout_moment_demand", "pipe_layout_moment_limit"], eval: evaluators::pipe_support_layout_limits },
+     Entry { id: "C98-52", part: "EN 1998-4:2006", clause: "5.1(4)P–(5)P", en: "Pipeline system classification", de: "Einordnung des Rohrleitungssystems", inputs: &["pipe_system_class_scope", "pipe_system_class_reference", "pipe_system_class_influence", "pipe_system_class_consequences", "pipe_system_class_redundancy", "pipe_system_class_redundancy_reference"], eval: evaluators::pipe_system_classification },
+     Entry { id: "C98-53", part: "EN 1998-4:2006", clause: "6.3.4(1)P and 6.5.1(1)–(2)P", en: "Buried pipeline site screening", de: "Standortbewertung erdverlegter Rohrleitungen", inputs: &["buried_site_screening_scope", "buried_site_screening_reference", "buried_site_screening_ground", "buried_site_screening_fault", "buried_site_screening_fault_model", "buried_site_screening_liquefaction", "buried_site_screening_liquefaction_model", "buried_site_screening_landslide", "buried_site_screening_landslide_model", "buried_site_screening_lateral", "buried_site_screening_lateral_model", "buried_site_screening_other", "buried_site_screening_other_model"], eval: evaluators::buried_pipe_site_screening },
+-    Entry { id: "C98-54", part: "EN 1998-4:2006", clause: "6.6(3)–(4) and (9)", en: "Buried pipeline fault crossing orientation", de: "Ausrichtung erdverlegter Rohrleitungen an Verwerfungen", inputs: &["fault_orientation_scope", "fault_orientation_reference", "fault_orientation_movement", "fault_orientation_axial", "fault_orientation_angle"], eval: evaluators::buried_pipe_fault_orientation::evaluate },
++    Entry { id: "C98-54", part: "EN 1998-4:2006", clause: "6.6(9)", en: "Welded steel pipe deformation at a fault crossing", de: "Verformung geschweißter Stahlrohre an einer Verwerfungsquerung", inputs: &["fault_orientation_scope", "fault_orientation_reference", "fault_orientation_axial", "fault_orientation_bending", "fault_orientation_compression"], eval: evaluators::buried_pipe_fault_orientation::evaluate },
+ ];
+ 
+ fn case_entry(e: &'static Entry) -> CaseEntry {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
+@@ -402,14 +402,14 @@
+ }
+ 
+ #[test]
+-fn buried_pipeline_fault_orientation_follows_documented_movement_and_alignment() {
++fn welded_pipe_fault_crossing_reviews_combined_deformation_and_local_instability() {
+     let entry = design_case::entry::<En1998Cases>("C98-54").expect("fault crossing orientation");
+     let empty = En1998Cases::new_document_case(&entry, "crossing");
+     assert_eq!(evaluate_design_case(&empty, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
+     let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/buried-pipe-fault-orientation.json")).unwrap();
+     for row in vectors {
+         let mut case = empty.clone();
+-        for field in ["scope", "reference", "movement", "axial", "angle"] {
++        for field in ["scope", "reference", "axial", "bending", "compression"] {
+             case.values = case.values.with_text(&format!("fault_orientation_{field}"), row[field].as_str().unwrap());
+         }
+         let status = match row["status"].as_str().unwrap() {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/buried-pipe-fault-orientation.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/buried-pipe-fault-orientation.rs
+@@ -1,41 +1,41 @@
+-//! 🧭️ Reviews documented fault crossing orientation under EN 1998-4:2006 §6.6(3)–(4) and (9).
++//! 🧭️ Reviews welded steel fault crossing deformation measures under EN 1998-4:2006 §6.6(9).
+ 
+ use super::{CheckStatus, Inputs, LocalizedCopy, Outcome, Row};
+ 
+-/// 🛤️ Records the applicable orientation guidance using project-reported fault movement and pipe response.
++/// 🛤️ Records the documented tension and bending response or the project compression strain verification.
+ pub fn evaluate(q: &Inputs<'_>) -> Outcome {
+     let read = |key| q.t(key).unwrap_or("").trim();
+     let reference = read("fault_orientation_reference");
+     let (key, status, en, de) = match (
+         read("fault_orientation_scope"),
+         reference.is_empty(),
+-        read("fault_orientation_movement"),
+         read("fault_orientation_axial"),
+-        read("fault_orientation_angle"),
++        read("fault_orientation_bending"),
++        read("fault_orientation_compression"),
+     ) {
+         ("outside", _, _, _, _) => ("outside", CheckStatus::NotApplicable,
+-            "The segment is outside the fault crossing scope.",
+-            "Der Abschnitt liegt außerhalb des Anwendungsbereichs für Verwerfungsquerungen."),
+-        ("crossing", false, "strike-slip" | "mixed", "tension", _) => ("tension", CheckStatus::Info,
+-            "The documented orientation promotes tension. Verify the affected segment for strain and instability using the project response.",
+-            "Die dokumentierte Ausrichtung begünstigt Zug. Den betroffenen Abschnitt anhand der Projektergebnisse auf Dehnung und Instabilität nachweisen."),
+-        ("crossing", false, "strike-slip" | "mixed", "compression", _) => ("compression", CheckStatus::Warning,
+-            "The documented orientation induces compression. Review practical alternatives and verify the affected segment for strain and instability.",
+-            "Die dokumentierte Ausrichtung führt zu Druck. Praktisch mögliche Alternativen prüfen und den betroffenen Abschnitt auf Dehnung und Instabilität nachweisen."),
+-        ("crossing", false, "reverse", _, "lowest") => ("angle", CheckStatus::Info,
+-            "The project identifies this as the smallest practical intersection angle. Verify the compressive response of the affected segment.",
+-            "Das Projekt weist diese Querung als kleinsten praktisch möglichen Schnittwinkel aus. Die Druckbeanspruchung des betroffenen Abschnitts nachweisen."),
+-        ("crossing", false, "reverse", _, "larger") => ("angle", CheckStatus::Warning,
+-            "The documented intersection angle is larger than a practical alternative. Review the selected alignment and its compressive response.",
+-            "Der dokumentierte Schnittwinkel ist größer als bei einer praktisch möglichen Alternative. Gewählte Trasse und zugehörige Druckbeanspruchung prüfen."),
++            "The segment is outside the welded steel fault crossing scope.",
++            "Der Abschnitt liegt außerhalb des Anwendungsbereichs für Verwerfungsquerungen geschweißter Stahlrohre."),
++        ("crossing", false, "tension", "at-most-moderate", _) => ("tension", CheckStatus::Info,
++            "The documented alignment induces tension with at most moderate bending. Verify the affected segment against the project deformation demands.",
++            "Die dokumentierte Ausrichtung führt zu Zug mit höchstens mäßiger Biegung. Den betroffenen Abschnitt gegen die projektbezogenen Verformungsanforderungen nachweisen."),
++        ("crossing", false, "tension", "more-than-moderate", _) => ("bending", CheckStatus::Warning,
++            "The documented bending exceeds the project's moderate range. Review the alignment and verify the combined response.",
++            "Die dokumentierte Biegung überschreitet den projektbezogenen mäßigen Bereich. Trasse prüfen und die kombinierte Beanspruchung nachweisen."),
++        ("crossing", false, "compression", _, "within") => ("compression", CheckStatus::Warning,
++            "The project reports compression strain within its local instability limit. Review whether a tension-promoting alignment is practical.",
++            "Die Projektdokumentation bestätigt Druckdehnungen innerhalb der örtlichen Stabilitätsgrenze. Prüfen, ob eine zugbegünstigende Trasse praktisch möglich ist."),
++        ("crossing", false, "compression", _, "above") => ("local-instability", CheckStatus::Warning,
++            "The project reports compression strain above its wrinkling or local buckling limit. Review the alignment and local instability verification.",
++            "Die Projektdokumentation gibt Druckdehnungen oberhalb der Grenze für Faltenbildung oder lokales Beulen an. Trasse und örtlichen Stabilitätsnachweis prüfen."),
+         _ => ("unconfirmed", CheckStatus::UnverifiedBasis,
+-            "Identify the crossing and fault movement model. Document the axial response for strike-slip movement or the practical intersection angle for a reverse fault.",
+-            "Querung und Modell der Verwerfungsbewegung bezeichnen. Bei Blattverschiebung die Axialbeanspruchung oder bei Aufschiebung den praktisch möglichen Schnittwinkel dokumentieren."),
++            "Identify the crossing and pipe deformation assessment. Document bending under tension or the strain check against wrinkling and local buckling under compression.",
++            "Querung und Nachweis der Rohrverformung bezeichnen. Biegung bei Zug oder den Druckdehnungsnachweis gegen Faltenbildung und lokales Beulen dokumentieren."),
+     };
+     let copy = if reference.is_empty() || status == CheckStatus::NotApplicable {
+         LocalizedCopy::new(en, de)
+     } else {
+         LocalizedCopy::new(format!("{en} ({reference})"), format!("{de} ({reference})"))
+     };
+-    Ok(vec![Row::evidence(key, "Fault crossing orientation", "Ausrichtung der Verwerfungsquerung", status, copy)])
++    Ok(vec![Row::evidence(key, "Fault crossing pipe deformation", "Rohrverformung an der Verwerfungsquerung", status, copy)])
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
+@@ -1864,17 +1864,17 @@
+    }
+   },
+   {
+-    "id": "ST-33",
+-    "clause": "EN 1998-4:2006 §6.6(3)–(4) and (9)",
+-    "entity": "CaseRow",
+-    "realisation": {
+-      "kind": "design-case",
+-      "entry": "C98-54"
+-    },
+-    "description": {
+-      "en": "Review the documented orientation against the relevant fault movement. Check whether the alignment promotes tension for strike-slip movement, or whether the intersection angle is the smallest practical one for reverse movement.",
+-      "de": "Dokumentierte Ausrichtung gegenüber der maßgebenden Verwerfungsbewegung prüfen. Bei Blattverschiebung die Begünstigung von Zugdehnung oder bei Aufschiebung den kleinsten praktisch möglichen Schnittwinkel prüfen."
+-    }
++   "id": "ST-33",
++   "clause": "EN 1998-4:2006 §6.6(9)",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-54"
++   },
++   "description": {
++    "en": "Review whether the selected welded steel pipe alignment develops tension with at most moderate bending, and document the project strain check against wrinkling and local buckling where compression occurs.",
++    "de": "Prüfen, ob die gewählte Trasse geschweißter Stahlrohre Zug mit höchstens mäßiger Biegung entwickelt, und bei Druck den projektbezogenen Dehnungsnachweis gegen Faltenbildung und lokales Beulen dokumentieren."
++   }
+   }
+  ]
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
+@@ -115,7 +115,7 @@
+     SpecTrace::new("ST-30", "EN 1998-4:2006 §5.1(2)", "CaseRow", Realisation::DesignCase("C98-51"), SpecText::new("Check piping strain and selected equipment load components from the identified support arrangement against corresponding documented facility-owner or manufacturer limits.", "Dehnung der Rohrleitung und gewählte Belastungskomponenten der Betriebsmittel bei bezeichneter Auflageranordnung mit zugehörigen dokumentierten Grenzen des Anlagenbetreibers oder Herstellers vergleichen.")),
+     SpecTrace::new("ST-31", "EN 1998-4:2006 §5.1(4)P–(5)P", "CaseRow", Realisation::DesignCase("C98-52"), SpecText::new("Distinguish a single line from a documented redundant network. Consider dependencies on other lines and the actual services affected by failure.", "Eine Einzelleitung von einem dokumentierten redundanten Netz unterscheiden. Abhängigkeiten von anderen Leitungen und die vom Ausfall betroffenen Versorgungsfunktionen berücksichtigen.")),
+     SpecTrace::new("ST-32", "EN 1998-4:2006 §6.3.4(1)P and §6.5.1(1)–(2)P", "CaseRow", Realisation::DesignCase("C98-53"), SpecText::new("Resolve whether wave passage alone can be considered for the documented buried segment. Identify site-specific models needed for possible concentrated or permanent soil displacement.", "Für den dokumentierten erdverlegten Abschnitt prüfen, ob der Wellendurchgang allein betrachtet werden kann. Standortbezogene Modelle für mögliche konzentrierte oder bleibende Bodenverschiebungen bestimmen.")),
+-    SpecTrace::new("ST-33", "EN 1998-4:2006 §6.6(3)–(4) and (9)", "CaseRow", Realisation::DesignCase("C98-54"), SpecText::new("Review the documented orientation against the relevant fault movement. Check whether the alignment promotes tension for strike-slip movement, or whether the intersection angle is the smallest practical one for reverse movement.", "Dokumentierte Ausrichtung gegenüber der maßgebenden Verwerfungsbewegung prüfen. Bei Blattverschiebung die Begünstigung von Zugdehnung oder bei Aufschiebung den kleinsten praktisch möglichen Schnittwinkel prüfen.")),
++    SpecTrace::new("ST-33", "EN 1998-4:2006 §6.6(9)", "CaseRow", Realisation::DesignCase("C98-54"), SpecText::new("Review whether the selected welded steel pipe alignment develops tension with at most moderate bending, and document the project strain check against wrinkling and local buckling where compression occurs.", "Prüfen, ob die gewählte Trasse geschweißter Stahlrohre Zug mit höchstens mäßiger Biegung entwickelt, und bei Druck den projektbezogenen Dehnungsnachweis gegen Faltenbildung und lokales Beulen dokumentieren.")),
+ ];
+ 
+ /// 📑️ Ordered overview sections and their associated trace rows.
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/buried-pipe-fault-orientation.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/buried-pipe-fault-orientation.json
+@@ -1,17 +1,17 @@
+ [
+-  {"name": "unknown-scope", "scope": "unconfirmed", "reference": "", "movement": "", "axial": "", "angle": "", "key": "unconfirmed", "status": "UnverifiedBasis"},
+-  {"name": "outside-scope", "scope": "outside", "reference": "", "movement": "", "axial": "", "angle": "", "key": "outside", "status": "NotApplicable"},
+-  {"name": "missing-project-model", "scope": "crossing", "reference": "  ", "movement": "strike-slip", "axial": "tension", "angle": "lowest", "key": "unconfirmed", "status": "UnverifiedBasis"},
+-  {"name": "unknown-movement", "scope": "crossing", "reference": "model-A", "movement": "", "axial": "tension", "angle": "lowest", "key": "unconfirmed", "status": "UnverifiedBasis"},
+-  {"name": "strike-slip-tension", "scope": "crossing", "reference": "model-A", "movement": "strike-slip", "axial": "tension", "angle": "unknown", "key": "tension", "status": "Info"},
+-  {"name": "strike-slip-compression", "scope": "crossing", "reference": "model-A", "movement": "strike-slip", "axial": "compression", "angle": "lowest", "key": "compression", "status": "Warning"},
+-  {"name": "strike-slip-response-unknown", "scope": "crossing", "reference": "model-A", "movement": "strike-slip", "axial": "unknown", "angle": "lowest", "key": "unconfirmed", "status": "UnverifiedBasis"},
+-  {"name": "reverse-small-angle", "scope": "crossing", "reference": "model-B", "movement": "reverse", "axial": "compression", "angle": "lowest", "key": "angle", "status": "Info"},
+-  {"name": "reverse-angle-unassessed", "scope": "crossing", "reference": "model-B", "movement": "reverse", "axial": "tension", "angle": "unknown", "key": "unconfirmed", "status": "UnverifiedBasis"},
+-  {"name": "reverse-larger-angle", "scope": "crossing", "reference": "model-B", "movement": "reverse", "axial": "tension", "angle": "larger", "key": "angle", "status": "Warning"},
+-  {"name": "mixed-tension", "scope": "crossing", "reference": "model-B", "movement": "mixed", "axial": "tension", "angle": "larger", "key": "tension", "status": "Info"},
+-  {"name": "mixed-compression", "scope": "crossing", "reference": "model-B", "movement": "mixed", "axial": "compression", "angle": "lowest", "key": "compression", "status": "Warning"},
+-  {"name": "mixed-response-invalid", "scope": "crossing", "reference": "model-B", "movement": "mixed", "axial": "zero", "angle": "lowest", "key": "unconfirmed", "status": "UnverifiedBasis"},
+-  {"name": "reverse-angle-invalid", "scope": "crossing", "reference": "model-B", "movement": "reverse", "axial": "tension", "angle": "default", "key": "unconfirmed", "status": "UnverifiedBasis"},
+-  {"name": "unknown-fault-family", "scope": "crossing", "reference": "model-B", "movement": "normal", "axial": "tension", "angle": "lowest", "key": "unconfirmed", "status": "UnverifiedBasis"}
++  {"name": "unknown-scope", "scope": "unconfirmed", "reference": "", "axial": "", "bending": "", "compression": "", "key": "unconfirmed", "status": "UnverifiedBasis"},
++  {"name": "outside-scope", "scope": "outside", "reference": "", "axial": "", "bending": "", "compression": "", "key": "outside", "status": "NotApplicable"},
++  {"name": "missing-project-model", "scope": "crossing", "reference": "  ", "axial": "tension", "bending": "at-most-moderate", "compression": "within", "key": "unconfirmed", "status": "UnverifiedBasis"},
++  {"name": "unknown-axial", "scope": "crossing", "reference": "model-A", "axial": "", "bending": "at-most-moderate", "compression": "within", "key": "unconfirmed", "status": "UnverifiedBasis"},
++  {"name": "tension-moderate", "scope": "crossing", "reference": "model-A", "axial": "tension", "bending": "at-most-moderate", "compression": "unknown", "key": "tension", "status": "Info"},
++  {"name": "tension-excess-bending", "scope": "crossing", "reference": "model-A", "axial": "tension", "bending": "more-than-moderate", "compression": "within", "key": "bending", "status": "Warning"},
++  {"name": "tension-bending-unknown", "scope": "crossing", "reference": "model-A", "axial": "tension", "bending": "unknown", "compression": "within", "key": "unconfirmed", "status": "UnverifiedBasis"},
++  {"name": "tension-bending-invalid", "scope": "crossing", "reference": "model-A", "axial": "tension", "bending": "default", "compression": "above", "key": "unconfirmed", "status": "UnverifiedBasis"},
++  {"name": "compression-within", "scope": "crossing", "reference": "model-B", "axial": "compression", "bending": "unknown", "compression": "within", "key": "compression", "status": "Warning"},
++  {"name": "compression-over", "scope": "crossing", "reference": "model-B", "axial": "compression", "bending": "at-most-moderate", "compression": "above", "key": "local-instability", "status": "Warning"},
++  {"name": "compression-check-unknown", "scope": "crossing", "reference": "model-B", "axial": "compression", "bending": "at-most-moderate", "compression": "unknown", "key": "unconfirmed", "status": "UnverifiedBasis"},
++  {"name": "compression-check-invalid", "scope": "crossing", "reference": "model-B", "axial": "compression", "bending": "at-most-moderate", "compression": "default", "key": "unconfirmed", "status": "UnverifiedBasis"},
++  {"name": "tension-ignores-compression-observation", "scope": "crossing", "reference": "model-C", "axial": "tension", "bending": "at-most-moderate", "compression": "above", "key": "tension", "status": "Info"},
++  {"name": "compression-ignores-tension-observation", "scope": "crossing", "reference": "model-C", "axial": "compression", "bending": "more-than-moderate", "compression": "within", "key": "compression", "status": "Warning"},
++  {"name": "invalid-axial", "scope": "crossing", "reference": "model-B", "axial": "other", "bending": "at-most-moderate", "compression": "within", "key": "unconfirmed", "status": "UnverifiedBasis"}
+ ]
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/🧰️scripts/buried-pipe-fault-orientation-sqlite.py
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/🧰️scripts/buried-pipe-fault-orientation-sqlite.py
+@@ -7,27 +7,25 @@
+ cases = json.loads(Path(sys.argv[1]).read_text())
+ query = """
+ WITH inputs AS (
+-    SELECT ? AS scope, trim(?) AS source, ? AS movement, ? AS axial, ? AS angle
+-), rules(movement, axial, angle, finding, status) AS (
+-    VALUES ('strike-slip','tension',NULL,'tension','Info'),
+-           ('strike-slip','compression',NULL,'compression','Warning'),
+-           ('mixed','tension',NULL,'tension','Info'),
+-           ('mixed','compression',NULL,'compression','Warning'),
+-           ('reverse',NULL,'lowest','angle','Info'),
+-           ('reverse',NULL,'larger','angle','Warning')
++    SELECT ? AS scope, trim(?) AS source, ? AS axial, ? AS bending, ? AS compression
++), rules(axial, bending, compression, finding, status) AS (
++    VALUES ('tension','at-most-moderate',NULL,'tension','Info'),
++           ('tension','more-than-moderate',NULL,'bending','Warning'),
++           ('compression',NULL,'within','compression','Warning'),
++           ('compression',NULL,'above','local-instability','Warning')
+ )
+ SELECT coalesce(finding, 'unconfirmed'), coalesce(status, 'UnverifiedBasis')
+ FROM inputs
+ LEFT JOIN rules
+-    ON scope = 'crossing' AND source <> '' AND rules.movement = inputs.movement
+-    AND (rules.axial IS NULL OR rules.axial = inputs.axial)
+-    AND (rules.angle IS NULL OR rules.angle = inputs.angle)
++    ON scope = 'crossing' AND source <> '' AND rules.axial = inputs.axial
++    AND (rules.bending IS NULL OR rules.bending = inputs.bending)
++    AND (rules.compression IS NULL OR rules.compression = inputs.compression)
+ WHERE scope <> 'outside'
+ UNION ALL
+ SELECT 'outside', 'NotApplicable' FROM inputs WHERE scope = 'outside'
+ """
+ with sqlite3.connect(":memory:") as database:
+     for case in cases:
+-        args = [case[field] for field in ("scope", "reference", "movement", "axial", "angle")]
++        args = [case[field] for field in ("scope", "reference", "axial", "bending", "compression")]
+         assert database.execute(query, args).fetchall() == [(case["key"], case["status"])], case["name"]
+-print(f"{len(cases)} independent SQLite orientation cases passed")
++print(f"{len(cases)} independent SQLite fault crossing deformation cases passed")

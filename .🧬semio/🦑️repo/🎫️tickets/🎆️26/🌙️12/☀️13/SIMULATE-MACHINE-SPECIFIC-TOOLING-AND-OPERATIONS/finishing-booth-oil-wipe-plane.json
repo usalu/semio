@@ -1,0 +1,375 @@
+{
+  "units": {
+    "length": "m",
+    "time": "s",
+    "volume": "m3"
+  },
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0.8,
+      0.65,
+      0.024
+    ]
+  ],
+  "material": "Timber",
+  "datum": [
+    0.4,
+    0.325,
+    0.024
+  ],
+  "settings": {
+    "width": 0.3,
+    "depth": 0.3,
+    "film": 0.00001,
+    "wipeTime": 600,
+    "cureTime": 86400,
+    "surfaceGrit": 180,
+    "padWidth": 0.1,
+    "padLength": 0.06,
+    "overlap": 0.02,
+    "headHeight": 0.12
+  },
+  "setup": {
+    "dry": true,
+    "dustFree": true,
+    "ventilation": true,
+    "support": [
+      [
+        -0.05,
+        -0.05,
+        -0.07
+      ],
+      [
+        0.85,
+        0.7,
+        0
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok",
+      "reference": {
+        "lanes": 4,
+        "area": 0.09,
+        "maximumOil": 9e-7,
+        "travel": 1.16,
+        "volume": 0.01248
+      }
+    },
+    {
+      "id": "translated",
+      "shift": [
+        14,
+        -22,
+        5
+      ],
+      "expect": "Ok",
+      "reference": {
+        "lanes": 4,
+        "area": 0.09,
+        "maximumOil": 9e-7,
+        "travel": 1.16,
+        "volume": 0.01248
+      }
+    },
+    {
+      "id": "single-lane",
+      "settings": {
+        "width": 0.1
+      },
+      "expect": "Ok",
+      "reference": {
+        "lanes": 1,
+        "area": 0.03,
+        "maximumOil": 3e-7,
+        "travel": 0.24,
+        "volume": 0.01248
+      }
+    },
+    {
+      "id": "material",
+      "material": "Steel",
+      "expect": "Material"
+    },
+    {
+      "id": "wet",
+      "setup": {
+        "dry": false
+      },
+      "expect": "Setup"
+    },
+    {
+      "id": "dust",
+      "setup": {
+        "dustFree": false
+      },
+      "expect": "Setup"
+    },
+    {
+      "id": "ventilation",
+      "setup": {
+        "ventilation": false
+      },
+      "expect": "Setup"
+    },
+    {
+      "id": "above-surface",
+      "datum": [
+        0.4,
+        0.325,
+        0.0241
+      ],
+      "expect": "Datum"
+    },
+    {
+      "id": "on-edge",
+      "datum": [
+        0.15,
+        0.325,
+        0.024
+      ],
+      "expect": "Footprint"
+    },
+    {
+      "id": "already-overhang",
+      "datum": [
+        0.1,
+        0.325,
+        0.024
+      ],
+      "expect": "Footprint"
+    },
+    {
+      "id": "pad-too-wide",
+      "settings": {
+        "width": 0.08
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "pad-too-long",
+      "settings": {
+        "depth": 0.06
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "no-overlap",
+      "settings": {
+        "overlap": 0
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "overlap-equals-pad",
+      "settings": {
+        "overlap": 0.1
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "zero-film",
+      "settings": {
+        "film": 0
+      },
+      "expect": "Invalid"
+    },
+    {
+      "id": "pad-scratches",
+      "settings": {
+        "surfaceGrit": 180.5
+      },
+      "expect": "Timing"
+    },
+    {
+      "id": "late-wipe",
+      "settings": {
+        "wipeTime": 1201
+      },
+      "expect": "Timing"
+    },
+    {
+      "id": "early-wipe",
+      "settings": {
+        "wipeTime": 59
+      },
+      "expect": "Timing"
+    },
+    {
+      "id": "cure-too-short",
+      "settings": {
+        "cureTime": 14399
+      },
+      "expect": "Timing"
+    },
+    {
+      "id": "cure-too-long",
+      "settings": {
+        "cureTime": 259201
+      },
+      "expect": "Timing"
+    },
+    {
+      "id": "support-gap",
+      "setup": {
+        "support": [
+          [
+            -0.05,
+            -0.05,
+            -0.07
+          ],
+          [
+            0.85,
+            0.7,
+            -0.001
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "support-overhang",
+      "setup": {
+        "support": [
+          [
+            0.02,
+            0,
+            -0.07
+          ],
+          [
+            0.85,
+            0.7,
+            0
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "occupied-handle",
+      "occupied": [
+        [
+          [
+            0.45,
+            0.35,
+            0.08
+          ],
+          [
+            0.46,
+            0.36,
+            0.11
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "clear-above",
+      "occupied": [
+        [
+          [
+            0.45,
+            0.35,
+            0.19
+          ],
+          [
+            0.46,
+            0.36,
+            0.2
+          ]
+        ]
+      ],
+      "expect": "Ok",
+      "reference": {
+        "lanes": 4,
+        "area": 0.09,
+        "maximumOil": 9e-7,
+        "travel": 1.16,
+        "volume": 0.01248
+      }
+    },
+    {
+      "id": "clear-to-side",
+      "occupied": [
+        [
+          [
+            0.6,
+            0.35,
+            0.08
+          ],
+          [
+            0.61,
+            0.36,
+            0.11
+          ]
+        ]
+      ],
+      "expect": "Ok",
+      "reference": {
+        "lanes": 4,
+        "area": 0.09,
+        "maximumOil": 9e-7,
+        "travel": 1.16,
+        "volume": 0.01248
+      }
+    },
+    {
+      "id": "lane-budget",
+      "settings": {
+        "padWidth": 0.1,
+        "overlap": 0.09999999
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "occupied-retraction",
+      "occupied": [
+        [
+          [
+            0.475,
+            0.2,
+            0.16
+          ],
+          [
+            0.49,
+            0.21,
+            0.17
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "clear-above-middle",
+      "occupied": [
+        [
+          [
+            0.45,
+            0.35,
+            0.15
+          ],
+          [
+            0.46,
+            0.36,
+            0.16
+          ]
+        ]
+      ],
+      "expect": "Ok",
+      "reference": {
+        "lanes": 4,
+        "area": 0.09,
+        "maximumOil": 9e-7,
+        "travel": 1.16,
+        "volume": 0.01248
+      }
+    }
+  ]
+}

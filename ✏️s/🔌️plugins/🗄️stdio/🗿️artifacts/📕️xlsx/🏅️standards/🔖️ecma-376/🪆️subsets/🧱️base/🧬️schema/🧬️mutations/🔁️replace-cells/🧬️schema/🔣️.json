@@ -1,0 +1,113 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/replace-cells/schema.json",
+  "title": "ReplaceCells",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "worksheet",
+    "cells"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "replaceCells"
+    },
+    "worksheet": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/cell-vacancy-address.json#/$defs/XlsxWorksheetAddress",
+      "x-semio-ui": {
+        "label": {
+          "en": "Worksheet",
+          "de": "Arbeitsblatt"
+        },
+        "widget": "hidden"
+      }
+    },
+    "cells": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4096,
+      "description": "Literal replacements at unique occupied coordinates in ascending row, column order.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "row",
+          "col",
+          "value"
+        ],
+        "properties": {
+          "row": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1048576,
+            "x-semio-ui": {
+              "label": {
+                "en": "Row",
+                "de": "Zeile"
+              }
+            }
+          },
+          "col": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 16383,
+            "x-semio-ui": {
+              "label": {
+                "en": "Column",
+                "de": "Spalte"
+              }
+            }
+          },
+          "value": {
+            "allOf": [
+              {
+                "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/set-cell/schema.json#/$defs/XlsxCellValue"
+              },
+              {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "number",
+                      "boolean",
+                      "inlineString",
+                      "error"
+                    ]
+                  }
+                }
+              }
+            ],
+            "x-semio-ui": {
+              "label": {
+                "en": "Cell value",
+                "de": "Zellwert"
+              }
+            }
+          }
+        }
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Replaced cells",
+          "de": "Ersetzte Zellen"
+        }
+      }
+    },
+    "restore": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4096,
+      "description": "Original cell XML, in the same coordinate order as cells.",
+      "items": {
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xml/1.0/base/snapshot.json#/$defs/XmlNode"
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Original cells",
+          "de": "Ursprüngliche Zellen"
+        },
+        "widget": "hidden"
+      }
+    }
+  }
+}

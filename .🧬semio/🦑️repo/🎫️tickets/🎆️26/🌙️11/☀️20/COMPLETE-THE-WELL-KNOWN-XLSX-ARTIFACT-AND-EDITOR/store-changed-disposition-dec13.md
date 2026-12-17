@@ -1,0 +1,7 @@
+# Committed changed scalar disposition
+
+The isolated `🗑️generated/store-changed-disposition` candidate records the final mixed-batch commit action and issues one changed disposition only after its exact construction and Work witnesses are accepted. It binds the actual authored node allocation, ready DenseSlot, source snapshot, leaf, address, sheet, scalar index, issuer and stable seat identity. A separate accepted action settles the disposition. The parent consumption method requires the exact parent seat and next scalar index, then consumes the receipt in one paid step.
+
+The direct Rust fixture passed 18 tests in run `20261213T104038307Z-70936-ejchp5`. It exercises actual staged numeric authoring and batch commit with modeled framework receipts, rejecting wrong commit action, duplicate issuance, use before settlement and refused settlement. The parent custody test checks skipped scalar and outstanding child fences; the new parent receipt-consumption route has not yet been joined end to end because the parent does not yet expose controlled nested mapped-row operations.
+
+This only covers a changed existing direct numeric cell. The receipt does not yet have typed recovery after refused issuance. Semantic unchanged requires a source-authenticated XML-to-typed-value witness; blank or absence requires an accepted negative worksheet scan. Those must be implemented before a complete parent traversal or PreparedSheetDataProof can be issued.

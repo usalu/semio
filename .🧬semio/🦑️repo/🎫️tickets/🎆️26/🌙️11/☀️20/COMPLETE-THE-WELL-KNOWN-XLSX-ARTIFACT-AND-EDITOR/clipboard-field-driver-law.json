@@ -1,0 +1,26 @@
+{
+  "rows": [
+    [
+      "=abc",
+      "1,5"
+    ]
+  ],
+  "locale": "de",
+  "deniedItems": 1,
+  "maximumChunkBytes": 3,
+  "expected": [
+    {
+      "row": 0,
+      "column": 0,
+      "kind": "formula",
+      "start": 1,
+      "end": 4
+    },
+    {
+      "row": 0,
+      "column": 1,
+      "kind": "number",
+      "number": 1.5
+    }
+  ]
+}

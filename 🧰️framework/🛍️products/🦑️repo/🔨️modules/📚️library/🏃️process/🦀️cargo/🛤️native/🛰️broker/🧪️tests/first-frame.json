@@ -1,0 +1,30 @@
+{
+  "unsupported": [
+    "{\"v\":1,\"op\":\"probe\"}",
+    "{\"v\":1,\"op\":\"recall\"}",
+    "{\"v\":1,\"op\":\"queue\"}",
+    "not-json"
+  ],
+  "admittedTail": [
+    {
+      "v": 1,
+      "op": "heartbeat"
+    },
+    {
+      "v": 1,
+      "op": "rss",
+      "chargedBytes": 1
+    },
+    {
+      "v": 1,
+      "op": "done",
+      "exit": 0,
+      "peakRssBytes": 1,
+      "userMs": 0,
+      "sysMs": 0,
+      "startMs": 1,
+      "endMs": 2,
+      "rmetaMs": null
+    }
+  ]
+}

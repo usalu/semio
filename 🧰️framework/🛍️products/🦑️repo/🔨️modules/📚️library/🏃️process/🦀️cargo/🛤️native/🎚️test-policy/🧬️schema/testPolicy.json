@@ -760,6 +760,8 @@
           "conflictingConfiguration": "--configuration {value} conflicts with SEMIO_BUILD_MODE {mode}",
           "invalidRunner": "Test runner must be one of {runners}, not {value}",
           "budgetExceeded": "[budget] cargo {args} exceeded {budget}ms and was stopped. Trim it, or assign it to a higher level (quick/long/exhaustive).",
+          "zeroTests": "[zero-tests] cargo {args}: {binaries} test binaries ran, none ran a test (0 passed, 0 failed). A run without a test proves nothing; fix the filter or the package selection.",
+          "zeroTests": "[zero-tests] cargo {args}: {binaries} test binaries ran, none ran a test (0 passed, 0 failed). A run without a test proves nothing; fix the filter or the package selection.",
           "progress": "Cargo {verb}: {phase} (level {level}, {runner})"
         },
         "de": {
@@ -790,6 +792,8 @@
           "conflictingConfiguration": "--configuration {value} widerspricht SEMIO_BUILD_MODE {mode}",
           "invalidRunner": "Testläufer muss einer von {runners} sein, nicht {value}",
           "budgetExceeded": "[budget] cargo {args} hat {budget}ms überschritten und wurde gestoppt. Kürzen oder einer höheren Stufe (quick/long/exhaustive) zuweisen.",
+          "zeroTests": "[zero-tests] cargo {args}: {binaries} Testprogramme liefen, keines führte einen Test aus (0 bestanden, 0 fehlgeschlagen). Ein Lauf ohne Test beweist nichts; Filter oder Paketauswahl korrigieren.",
+          "zeroTests": "[zero-tests] cargo {args}: {binaries} Testprogramme liefen, keines führte einen Test aus (0 bestanden, 0 fehlgeschlagen). Ein Lauf ohne Test beweist nichts; Filter oder Paketauswahl korrigieren.",
           "progress": "Cargo {verb}: {phase} (Stufe {level}, {runner})"
         }
       }

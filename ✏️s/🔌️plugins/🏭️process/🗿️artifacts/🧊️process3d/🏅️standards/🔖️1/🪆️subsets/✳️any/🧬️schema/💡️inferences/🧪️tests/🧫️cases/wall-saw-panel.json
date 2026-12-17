@@ -1,0 +1,357 @@
+{
+  "units": "metres",
+  "cases": [
+    {
+      "id": "independently-supported-panel",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1.2,
+          0.2,
+          1
+        ]
+      ],
+      "material": "concrete",
+      "certified": true,
+      "station": 0.6,
+      "feed": [
+        -0.38,
+        1.38
+      ],
+      "tool": {
+        "bladeRadius": 0.4,
+        "kerf": 0.0045,
+        "maxCutDepth": 0.3,
+        "exposure": 0.25,
+        "railLength": 2,
+        "railOffset": 0.25,
+        "railWidth": 0.08,
+        "railStandOff": 0.3,
+        "carriageWidth": 0.06,
+        "carriageDepth": 0.22,
+        "carriageHeight": 0.08,
+        "guardWidth": 0.025,
+        "guardClearance": 0.01,
+        "guardThickness": 0.01,
+        "spindleRadius": 0.03,
+        "minimumSide": 0.2,
+        "bracketOffset": 0.08,
+        "bracketWidth": 0.04,
+        "bracketHeight": 0.05,
+        "minimumSupportWidth": 0.08,
+        "minimumSupportHeight": 0.08
+      },
+      "rail": [
+        -0.5,
+        1.5
+      ],
+      "anchors": [
+        0.2,
+        0.8
+      ],
+      "supports": [
+        [
+          [
+            0.1,
+            0.2,
+            0.1
+          ],
+          [
+            0.2,
+            0.3,
+            0.2
+          ]
+        ],
+        [
+          [
+            1,
+            0.2,
+            0.1
+          ],
+          [
+            1.1,
+            0.3,
+            0.2
+          ]
+        ]
+      ],
+      "occupied": [],
+      "accepted": true,
+      "expected": {
+        "volumes": [
+          0.11955,
+          0.11955
+        ],
+        "removed": 0.0009
+      },
+      "front": 0
+    },
+    {
+      "id": "wrong-material",
+      "from": "independently-supported-panel",
+      "accepted": false,
+      "material": "timber"
+    },
+    {
+      "id": "uncertified",
+      "from": "independently-supported-panel",
+      "accepted": false,
+      "certified": false
+    },
+    {
+      "id": "too-thick",
+      "from": "independently-supported-panel",
+      "accepted": false,
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1.2,
+          0.31,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "underpenetration",
+      "from": "independently-supported-panel",
+      "accepted": false,
+      "tool": {
+        "exposure": 0.19
+      }
+    },
+    {
+      "id": "missing-left-support",
+      "from": "independently-supported-panel",
+      "accepted": false,
+      "supports": [
+        [
+          [
+            1,
+            0.2,
+            0.1
+          ],
+          [
+            1.1,
+            0.3,
+            0.2
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "left-support-crosses-kerf",
+      "from": "independently-supported-panel",
+      "accepted": false,
+      "supports": [
+        [
+          [
+            0.58,
+            0.2,
+            0.1
+          ],
+          [
+            0.65,
+            0.3,
+            0.2
+          ]
+        ],
+        [
+          [
+            1,
+            0.2,
+            0.1
+          ],
+          [
+            1.1,
+            0.3,
+            0.2
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "rail-too-short",
+      "from": "independently-supported-panel",
+      "accepted": false,
+      "tool": {
+        "railLength": 1.9
+      }
+    },
+    {
+      "id": "carriage-overruns-rail",
+      "from": "independently-supported-panel",
+      "accepted": false,
+      "rail": [
+        -0.4,
+        1.4
+      ]
+    },
+    {
+      "id": "missing-anchor",
+      "from": "independently-supported-panel",
+      "accepted": false,
+      "anchors": [
+        0.2
+      ]
+    },
+    {
+      "id": "rail-close-to-cut",
+      "from": "independently-supported-panel",
+      "accepted": false,
+      "tool": {
+        "railOffset": 0.025
+      }
+    },
+    {
+      "id": "guard-hits-panel",
+      "from": "independently-supported-panel",
+      "accepted": false,
+      "tool": {
+        "guardClearance": 0
+      }
+    },
+    {
+      "id": "wheel-obstruction",
+      "from": "independently-supported-panel",
+      "accepted": false,
+      "occupied": [
+        [
+          [
+            0.598,
+            -0.4,
+            0.4
+          ],
+          [
+            0.602,
+            -0.35,
+            0.45
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "carriage-obstruction",
+      "from": "independently-supported-panel",
+      "accepted": false,
+      "occupied": [
+        [
+          [
+            0.34,
+            -0.25,
+            0.4
+          ],
+          [
+            0.36,
+            -0.2,
+            0.45
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "rail-obstruction",
+      "from": "independently-supported-panel",
+      "accepted": false,
+      "occupied": [
+        [
+          [
+            0.34,
+            -0.31,
+            1.42
+          ],
+          [
+            0.36,
+            -0.29,
+            1.45
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "bracket-obstruction",
+      "from": "independently-supported-panel",
+      "accepted": false,
+      "occupied": [
+        [
+          [
+            0.28,
+            -0.15,
+            0.19
+          ],
+          [
+            0.3,
+            -0.12,
+            0.21
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "support-obstruction",
+      "from": "independently-supported-panel",
+      "accepted": false,
+      "occupied": [
+        [
+          [
+            0.11,
+            0.25,
+            0.12
+          ],
+          [
+            0.15,
+            0.28,
+            0.18
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "clear-neighbor",
+      "from": "independently-supported-panel",
+      "accepted": true,
+      "occupied": [
+        [
+          [
+            1.3,
+            0,
+            0
+          ],
+          [
+            1.4,
+            0.1,
+            0.1
+          ]
+        ]
+      ],
+      "expected": {
+        "volumes": [
+          0.11955,
+          0.11955
+        ],
+        "removed": 0.0009
+      }
+    },
+    {
+      "id": "wrong-forward-face",
+      "from": "independently-supported-panel",
+      "front": 0.2,
+      "accepted": false
+    },
+    {
+      "id": "guard-too-narrow",
+      "from": "independently-supported-panel",
+      "tool": {
+        "guardWidth": 0.003
+      },
+      "accepted": false
+    }
+  ]
+}

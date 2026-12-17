@@ -1,0 +1,5 @@
+# Scheduler protocol mismatch
+
+Browser run `20261216T164113239Z-51927-6u98f7` selected scheduler manifest digest `9dc0003d115f0f66fe43e9dc8a7f1ac15261aa00ed17708f24b62bc374cc9e12` while its running broker spoke `85301744de4ff077960e15deee9817f8bcccf92b56e1395b4dc950fffd32dd84`. This was not solely an old launcher: the same mismatch existed in the live selected manifest and authored wire schema. The protocol owner hashes only the schema's declared wire definitions after recursively removing annotation strings and sorting object keys. Independent Python canonicalization and SHA-256 returned the broker digest in `20261216T170329633Z-84819-g0r1s3`; the TypeScript broker and current Rust scheduler are authored against that schema. The live scheduler manifest was corrected to that digest without weakening the gate or modifying wire behavior.
+
+The existing schema and scheduler-manifest law had 15 passes and two expected failures in `20261216T170316974Z-84477-rjeg89`. After correction it passed 17 tests and 27 assertions in `20261216T170356650Z-85393-xqfg5j`. A clean component source cut and managed scheduler build remain necessary for an end-to-end verdict.

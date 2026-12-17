@@ -3176,28 +3176,39 @@
         }
       },
       "500": {
-        "status": "unavailable",
-        "cause": "below-printable-feature",
+        "status": "authored",
         "denominator": 500,
-        "reason": {
-          "en": "At 1:500 the 0.6 m unit is 1.2 mm wide and its spigot gaps 0.08 mm, below every print profile.",
-          "de": "Bei 1:500 ist das 0,6 m große Gerät 1,2 mm breit und die Lücken zwischen den Stutzen 0,08 mm, unter jedem Druckprofil."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.13, "detail": null, "texture": null, "glazing": null, "ground": 0.18},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "casing", "bone": "casing", "role": "body", "filled": true, "tone": 0.82, "region": "casing", "material": "painted-steel", "z": 3, "kind": "rect", "x": 0.0, "y": -0.3, "w": 0.6, "h": 0.6},
+            {"id": "spigots", "bone": "spigots", "role": "body", "filled": true, "tone": 0.62, "region": "ducts", "material": "galvanised-steel", "z": 3.1, "kind": "rect", "x": 0.0, "y": -0.27, "w": 0.062, "h": 0.54},
+            {"id": "window", "bone": "casing", "role": "body", "filled": true, "tone": 0.16, "regions": ["window", "impeller"], "material": "polycarbonate", "z": 3.4, "kind": "ellipse", "cx": 0.3, "cy": 0.0, "rx": 0.127, "ry": 0.127}
+          ],
+          "front": [
+            {"id": "casing", "bone": "casing", "role": "body", "filled": true, "tone": 0.82, "region": "casing", "material": "painted-steel", "z": 3, "kind": "rect", "x": -0.148, "y": 0.0, "w": 0.298, "h": 0.6},
+            {"id": "spigots", "bone": "spigots", "role": "body", "filled": true, "tone": 0.62, "region": "ducts", "material": "galvanised-steel", "z": 3.1, "kind": "rect", "x": -0.115, "y": 0.6, "w": 0.23, "h": 0.062}
+          ],
+          "plan": [
+            {"id": "casing", "bone": "casing", "role": "body", "filled": true, "tone": 0.82, "region": "casing", "material": "painted-steel", "z": 3, "kind": "rect", "x": -0.3, "y": -0.148, "w": 0.6, "h": 0.298},
+            {"id": "spigot-1", "bone": "spigots", "role": "body", "filled": true, "tone": 0.62, "region": "ducts", "material": "galvanised-steel", "z": 3.11, "kind": "ellipse", "cx": -0.225, "cy": 0.07, "rx": 0.045, "ry": 0.045},
+            {"id": "spigot-2", "bone": "spigots", "role": "body", "filled": true, "tone": 0.62, "region": "ducts", "material": "galvanised-steel", "z": 3.12, "kind": "ellipse", "cx": -0.075, "cy": -0.07, "rx": 0.045, "ry": 0.045},
+            {"id": "spigot-3", "bone": "spigots", "role": "body", "filled": true, "tone": 0.62, "region": "ducts", "material": "galvanised-steel", "z": 3.13, "kind": "ellipse", "cx": 0.075, "cy": 0.07, "rx": 0.045, "ry": 0.045},
+            {"id": "spigot-4", "bone": "spigots", "role": "body", "filled": true, "tone": 0.62, "region": "ducts", "material": "galvanised-steel", "z": 3.14, "kind": "ellipse", "cx": 0.225, "cy": -0.07, "rx": 0.045, "ry": 0.045}
+          ]
         },
-        "limitingFeature": {
-          "en": "Gap of 42 mm between the spigots",
-          "de": "Lücke von 42 mm zwischen den Stutzen"
-        },
-        "limitingSizeM": 0.042,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
-          },
-          {
-            "kind": "scale",
-            "denominator": 100
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "Face-on a square of 1.2 mm with the dark service window of 0.5 mm in its middle and the spigot row as one band of 0.12 mm on top. Front: the casing 0.6 mm deep under the band. Plan: the casing of 1.2 mm by 0.6 mm with the four spigots as discs of 0.18 mm, two front and two back.", "de": "Von vorn ein Quadrat von 1,2 mm mit dem dunklen Wartungsfenster von 0,5 mm in der Mitte und der Stutzenreihe als ein Band von 0,12 mm obenauf. Vorderansicht: das Gehäuse 0,6 mm tief unter dem Band. Draufsicht: das Gehäuse von 1,2 mm mal 0,6 mm mit den vier Stutzen als Scheiben von 0,18 mm, zwei vorn und zwei hinten."},
+          "retained": {"en": "Casing 0.6 m by 0.6 m by 0.298 m, the 254 mm window, the four 90 mm spigots at their places in plan and their height of 62 mm.", "de": "Gehäuse 0,6 m mal 0,6 m mal 0,298 m, das 254-mm-Fenster, die vier 90-mm-Stutzen an ihren Plätzen in der Draufsicht und ihre Höhe von 62 mm."},
+          "merged": {"en": "The four spigots are one band in both elevations, because the 60 mm gaps between them (0.12 mm) do not print; window and impeller are one dark disc.", "de": "Die vier Stutzen sind in beiden Ansichten ein Band, weil die 60-mm-Lücken dazwischen (0,12 mm) nicht drucken; Fenster und Laufrad sind eine dunkle Scheibe."},
+          "omitted": {"en": "Impeller shroud, casing corners and seams, door latches, condensate drain and the control panel.", "de": "Laufradkranz, Gehäuseecken und Fugen, Türverschlüsse, Kondensatablauf und das Bedienfeld."},
+          "thinElements": {"en": "The spigot band is 62 mm tall (0.12 mm), the thinnest filled part.", "de": "Das Stutzenband ist 62 mm hoch (0,12 mm), die dünnste gefüllte Form."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Body pen 0.13 mm; casing light, spigots mid grey, window dark.", "de": "Körperstift 0,13 mm; Gehäuse hell, Stutzen mittelgrau, Fenster dunkel."},
+          "overlays": {"en": "The window carries window and impeller (labelled merged); casing and ducts keep their regions.", "de": "Das Fenster trägt Fenster und Laufrad (als zusammengefasst gekennzeichnet); Gehäuse und Kanäle behalten ihre Regionen."}
+        }
       }
     },
     "symbols": [],

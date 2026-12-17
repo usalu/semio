@@ -1,0 +1,19 @@
+{
+  "cases": [
+    [],
+    [
+      [
+        "__proto__",
+        "data:image/png;base64,AA=="
+      ],
+      [
+        "é",
+        "雪\\\""
+      ],
+      [
+        "雪",
+        "data:image/png;base64,AAAA"
+      ]
+    ]
+  ]
+}

@@ -217,6 +217,30 @@ fn compile_refuses_before_it_starts_anything() {
 }
 
 #[test]
+fn compile_cancellation_skips_cargo_or_preserves_the_prior_report() {
+    let root = scratch("compile-late-cancel");
+    let store = root.join(".cache/b/o/m");
+    std::fs::create_dir_all(store.join("reports")).unwrap();
+    let prior = store.join("reports/schema-module-compile.json");
+    std::fs::write(&prior, "prior").unwrap();
+    let unused = Fake::new(vec![]);
+    let status = compile::run(&context(&root, "en", &|| true), &[], &unused, &|_| None, &mut Vec::new(), &mut Vec::new());
+    assert_eq!(status, 130);
+    assert!(unused.jobs.borrow().is_empty() && !store.join("tmp").exists());
+    let cancelled = std::rc::Rc::new(std::cell::Cell::new(false));
+    let after_child = cancelled.clone();
+    let gate = Fake::new(vec![End::Exited(0)]).with(move |job| {
+        std::fs::write(variable(job, "SEMIO_SCHEMA_MODULE_COMPILE_OUT").unwrap(), "{}").unwrap();
+        after_child.set(true);
+    });
+    let status = compile::run(&context(&root, "en", &|| cancelled.get()), &[], &gate, &|_| None, &mut Vec::new(), &mut Vec::new());
+    assert_eq!(status, 130);
+    assert_eq!(std::fs::read_to_string(prior).unwrap(), "prior");
+    assert_eq!(std::fs::read_dir(store.join("tmp")).unwrap().count(), 0);
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn compile_reports_how_the_gate_ended_and_publishes_nothing_on_failure() {
     let root = scratch("compile-ends");
     let never = || false;

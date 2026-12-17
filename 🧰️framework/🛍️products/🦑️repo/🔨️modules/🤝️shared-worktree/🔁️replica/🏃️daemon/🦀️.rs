@@ -49,9 +49,8 @@ pub fn pace(key: &str) -> u64 { PACE[key].as_u64().unwrap_or_else(|| panic!("dae
 /// 💬️ One notice in both languages as an NDJSON event.
 pub fn notice(event: &str, key: &str, variables: &[(&str, String)]) -> Value {
     let say = |language: &str| {
-        let mut text = MESSAGES[key][language].as_str().unwrap_or_else(|| panic!("daemon message {key}")).to_owned();
-        for (name, value) in variables { text = text.replace(&format!("{{{name}}}"), value); }
-        text
+        let shown: Vec<(&str, &str)> = variables.iter().map(|(name, value)| (*name, value.as_str())).collect();
+        semio_framework_runtime_language::render(MESSAGES[key][language].as_str(), key, &shown)
     };
     json!({"version": 1, "event": event, "en": say("en"), "de": say("de")})
 }
@@ -299,6 +298,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
     let disk = std::cell::RefCell::new(DiskGuard::new(&worktree, || wall_ms() as f64));
     let mut over: Vec<(String, u64)> = Vec::new();
     let mut modes = Value::Null;
+    let mut changes = report::ChangeMeter::default();
     let mut git = git_glue::Glue::new(wall_ms());
     let (mut watched, opened) = tiers::Tiers::open(replica);
     for line in opened { emit(line); }
@@ -456,9 +456,9 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
         }
         laps.mark("health");
         if now >= clock.modes + report::dir_modes_refresh() { clock.modes = now; modes = report::dir_modes(&worktree); }
-        if now >= clock.status + pace("statusMilliseconds") { clock.status = now; let _ = report::write_status(&worktree, &origin, now, &over, &modes); }
+        if now >= clock.status + pace("statusMilliseconds") { clock.status = now; let sample = changes.sample(now, replica.stats.folded_events); let _ = report::write_status(&worktree, &origin, now, &over, &modes, &sample); }
         laps.mark("status");
-        if store_ok && now >= clock.attest + attest_gap { clock.attest = now; let spent = Instant::now(); fleet.conditions(store_ok, busy || !touched.is_empty()); fleet.failures(&failures.list(), now); fleet.faults(&replica.faults.findings(5)); let complete = replica.sync_complete(); for line in fleet.tick(replica, now, synced && complete, tree.epoch()) { emit(line); } attest_gap = attest_gap_of(spent.elapsed().as_millis() as u64); if fleet.restarting() { break; } }
+        if store_ok && now >= clock.attest + attest_gap { clock.attest = now; let spent = Instant::now(); fleet.conditions(store_ok, busy || !touched.is_empty()); fleet.failures(&failures.list(), now); let complete = replica.sync_complete(); for line in fleet.tick(replica, now, synced && complete, tree.epoch()) { emit(line); } attest_gap = attest_gap_of(spent.elapsed().as_millis() as u64); if fleet.restarting() { break; } }
         laps.mark("fleet");
         { let left = replica.queue.len() as u64; peak = peak.max(left); phase.absorbed(replica.absorb_counters()); let (checked, total) = if replica.refold_active() || replica.proof_active() || replica.seed_active() { replica.refold_progress() } else if replica.rebaseline_active() { replica.compare_progress() } else { (0, 0) }; if total > 0 { phase.progress(checked, total); } else { phase.progress(peak - left, peak); } }
         phase.finish(&laps.rows);

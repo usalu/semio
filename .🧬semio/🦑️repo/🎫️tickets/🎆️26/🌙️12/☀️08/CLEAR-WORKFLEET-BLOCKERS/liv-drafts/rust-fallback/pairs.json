@@ -1,0 +1,157 @@
+[
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🚧️faults/🦀️.rs",
+  "old": "        MESSAGES[format!(\"fault.{}\", fault.kind)][language].as_str().expect(\"fault message\")\n            .replace(\"{origin}\", &fault.origin).replace(\"{segment}\", fault.segment.as_deref().unwrap_or(\"?\")).replace(\"{byte}\", &fault.byte.map_or_else(|| \"?\".into(), |byte| byte.to_string()))\n            .replace(\"{reason}\", &fault.reason).replace(\"{event}\", fault.event.as_deref().unwrap_or(\"?\")).replace(\"{path}\", fault.path.as_deref().unwrap_or(\"?\")).replace(\"{after}\", &after)",
+  "new": "        let byte = fault.byte.map_or_else(|| \"?\".into(), |byte| byte.to_string());\n        let values = [(\"origin\", fault.origin.as_str()), (\"segment\", fault.segment.as_deref().unwrap_or(\"?\")), (\"byte\", byte.as_str()), (\"reason\", fault.reason.as_str()), (\"event\", fault.event.as_deref().unwrap_or(\"?\")), (\"path\", fault.path.as_deref().unwrap_or(\"?\")), (\"after\", after.as_str())];\n        let key = format!(\"fault.{}\", fault.kind);\n        semio_framework_runtime_language::render(MESSAGES[key.as_str()][language].as_str(), &key, &values)"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🚧️faults/🦀️.rs",
+  "old": "        MESSAGES[format!(\"fault.{}\", fault.kind)][language].as_str().expect(\"fault message\")\n            .replace(\"{origin}\", &fault.origin).replace(\"{segment}\", fault.segment.as_deref().unwrap_or(\"?\")).replace(\"{byte}\", &fault.byte.map_or_else(|| \"?\".into(), |byte| byte.to_string()))\n            .replace(\"{reason}\", &fault.reason).replace(\"{event}\", fault.event.as_deref().unwrap_or(\"?\")).replace(\"{path}\", fault.path.as_deref().unwrap_or(\"?\")).replace(\"{after}\", &after)",
+  "new": "        let byte = fault.byte.map_or_else(|| \"?\".into(), |byte| byte.to_string());\n        let values = [(\"origin\", fault.origin.as_str()), (\"segment\", fault.segment.as_deref().unwrap_or(\"?\")), (\"byte\", byte.as_str()), (\"reason\", fault.reason.as_str()), (\"event\", fault.event.as_deref().unwrap_or(\"?\")), (\"path\", fault.path.as_deref().unwrap_or(\"?\")), (\"after\", after.as_str())];\n        let key = format!(\"fault.{}\", fault.kind);\n        semio_framework_runtime_language::render(MESSAGES[key.as_str()][language].as_str(), &key, &values)"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧯️delete-breaker/🦀️.rs",
+  "old": "    let message = MESSAGES[key][match language { Language::En => \"en\", Language::De => \"de\" }].as_str().unwrap_or_else(|| panic!(\"declared delete breaker message required: {key}\"));\n    let mut out = String::new();\n    let mut rest = message;\n    while let Some(open) = rest.find('{') {\n        let close = rest[open..].find('}').map(|offset| open + offset).unwrap_or_else(|| panic!(\"unclosed variable in {key}\"));\n        out.push_str(&rest[..open]);\n        out.push_str(variables.get(&rest[open + 1..close]).unwrap_or_else(|| panic!(\"delete breaker message variable missing: {}\", &rest[open + 1..close])));\n        rest = &rest[close + 1..];\n    }\n    out.push_str(rest);\n    out\n}\n",
+  "new": "    let shown: Vec<(&str, &str)> = variables.iter().map(|(name, value)| (*name, value.as_str())).collect();\n    semio_framework_runtime_language::render(MESSAGES[key][match language { Language::En => \"en\", Language::De => \"de\" }].as_str(), key, &shown)\n}\n"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧵️module-hold/🦀️.rs",
+  "old": "    let message = MESSAGES[key][language].as_str().unwrap_or_else(|| panic!(\"declared module hold message required: {key}\"));\n    let (mut out, mut rest) = (String::new(), message);\n    while let Some(open) = rest.find('{') {\n        let close = rest[open..].find('}').map(|offset| open + offset).unwrap_or_else(|| panic!(\"unclosed variable in {key}\"));\n        out.push_str(&rest[..open]);\n        out.push_str(&variables.iter().find(|(name, _)| *name == &rest[open + 1..close]).unwrap_or_else(|| panic!(\"module hold message variable missing: {}\", &rest[open + 1..close])).1);\n        rest = &rest[close + 1..];\n    }\n    out.push_str(rest);\n    out\n}\n",
+  "new": "    let shown: Vec<(&str, &str)> = variables.iter().map(|(name, value)| (*name, value.as_str())).collect();\n    semio_framework_runtime_language::render(MESSAGES[key][language].as_str(), key, &shown)\n}\n"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/↩️undo/🦀️.rs",
+  "old": "    serde_json::from_str::<Value>(TEXTS).expect(\"undo texts\")[\"messages\"][key][match language { Language::En => \"en\", Language::De => \"de\" }].as_str().unwrap_or_else(|| panic!(\"declared undo message required: {key}\")).to_owned()\n",
+  "new": "    let texts = serde_json::from_str::<Value>(TEXTS).expect(\"undo texts\");\n    semio_framework_runtime_language::render(texts[\"messages\"][key][match language { Language::En => \"en\", Language::De => \"de\" }].as_str(), key, &[])\n"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️converge/🦀️.rs",
+  "old": "        let mut message = DEFINITIONS[\"Messages\"][\"const\"][\"messages\"][key][language].as_str().unwrap_or_else(|| panic!(\"converge message {key}\")).to_owned();\n        for (name, value) in values { message = message.replace(&format!(\"{{{name}}}\"), value); }\n        message\n",
+  "new": "        let shown: Vec<(&str, &str)> = values.iter().map(|(name, value)| (*name, value.as_str())).collect();\n        semio_framework_runtime_language::render(DEFINITIONS[\"Messages\"][\"const\"][\"messages\"][key][language].as_str(), key, &shown)\n"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs",
+  "old": "        let mut text = MESSAGES[key][language].as_str().unwrap_or_else(|| panic!(\"daemon message {key}\")).to_owned();\n        for (name, value) in variables { text = text.replace(&format!(\"{{{name}}}\"), value); }\n        text\n",
+  "new": "        let shown: Vec<(&str, &str)> = variables.iter().map(|(name, value)| (*name, value.as_str())).collect();\n        semio_framework_runtime_language::render(MESSAGES[key][language].as_str(), key, &shown)\n"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🌿️git-glue/🦀️.rs",
+  "old": "        let mut text = MESSAGES[key][language].as_str().unwrap_or_else(|| panic!(\"git glue message {key}\")).to_owned();\n        for (name, value) in variables { text = text.replace(&format!(\"{{{name}}}\"), value); }\n        text\n",
+  "new": "        let shown: Vec<(&str, &str)> = variables.iter().map(|(name, value)| (*name, value.as_str())).collect();\n        semio_framework_runtime_language::render(MESSAGES[key][language].as_str(), key, &shown)\n"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs",
+  "old": "    let say = |language: &str| { let mut text = MESSAGES[key][language].as_str().unwrap_or_else(|| panic!(\"supervise message {key}\")).to_owned(); for (name, value) in variables { text = text.replace(&format!(\"{{{name}}}\"), value); } text };",
+  "new": "    let say = |language: &str| { let shown: Vec<(&str, &str)> = variables.iter().map(|(name, value)| (*name, value.as_str())).collect(); semio_framework_runtime_language::render(MESSAGES[key][language].as_str(), key, &shown) };"
+ },
+ {
+  "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs",
+  "old": "    [\"en\",\"de\"].map(|language| text(&messages[language]).replace(\"{kind}\", kinds[language].as_str().unwrap_or(text(&failure[\"kind\"]))).replace(\"{task}\", text(&failure[\"task\"])).replace(\"{line}\", text(&failure[\"line\"]))).join(\" / \")",
+  "new": "    let kind_key = format!(\"run.failure-kind.{}\", text(&failure[\"kind\"]));\n    [\"en\",\"de\"].map(|language| {\n        let kind = kinds[language].as_str().map_or_else(|| { language_text::report(\"unknown-key\", &kind_key); language_text::fallback(&kind_key, &[]) }, str::to_owned);\n        language_text::render(messages[language].as_str(), key, &[(\"kind\", kind.as_str()), (\"task\", text(&failure[\"task\"])), (\"line\", text(&failure[\"line\"]))])\n    }).join(\" / \")"
+ },
+ {
+  "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs",
+  "old": "    let line = [\"en\",\"de\"].map(|language| text(&messages[\"run.abandoned\"][language]).replace(\"{id}\", text(&record[\"id\"])).replace(\"{pid}\", &number(&record[\"pid\"]).to_string())\n        .replace(\"{reason}\", text(&messages[format!(\"run.abandoned.{reason}\")][language])).replace(\"{seconds}\", &seconds).replace(\"{path}\", &path)).join(\" / \");",
+  "new": "    let reason_key = format!(\"run.abandoned.{reason}\");\n    let pid = number(&record[\"pid\"]).to_string();\n    let line = [\"en\",\"de\"].map(|language| {\n        let reason_text = language_text::render(messages[reason_key.as_str()][language].as_str(), &reason_key, &[]);\n        language_text::render(messages[\"run.abandoned\"][language].as_str(), \"run.abandoned\", &[(\"id\", text(&record[\"id\"])), (\"pid\", pid.as_str()), (\"reason\", reason_text.as_str()), (\"seconds\", seconds.as_str()), (\"path\", path.as_ref())])\n    }).join(\" / \");"
+ },
+ {
+  "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🪦️warden-note/🦀️.rs",
+  "old": ".replace(\"{detail}\", text(&words[language]))",
+  "new": ".replace(\"{detail}\", &detail(words, language, &shown(\"trigger\")))"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/🦀️.rs",
+  "old": "    let mut template = TEXT[\"messages\"][key][language].as_str().unwrap_or(key);",
+  "new": "    let Some(mut template) = TEXT[\"messages\"][key][language].as_str() else {\n        semio_framework_runtime_language::report(\"unknown-key\", key);\n        return semio_framework_runtime_language::fallback(key, values);\n    };"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️test-rust/⌨️command/🦀️.rs",
+  "old": "    let mut line = POLICY[\"texts\"][key][language].as_str().expect(\"test-rust translation\").to_owned();\n    for (name, value) in fields {\n        line = line.replace(&format!(\"{{{name}}}\"), value);\n    }\n    line\n",
+  "new": "    semio_framework_runtime_language::render(POLICY[\"texts\"][key][language].as_str(), key, fields)\n"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/🏃️engine/🦀️.rs",
+  "old": "    POLICY[\"messages\"][\"texts\"][status][language].as_str().unwrap()\n        .replace(\"{unit}\",id).replace(\"{milliseconds}\",&milliseconds.to_string()).replace(\"{dependency}\",diagnostics)",
+  "new": "    semio_framework_runtime_language::render(POLICY[\"messages\"][\"texts\"][status][language].as_str(),status,&[(\"unit\",id),(\"milliseconds\",&milliseconds.to_string()),(\"dependency\",diagnostics)])"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/🦀️.rs",
+  "old": "        let template = messages[name][language].as_str().unwrap_or(name);\n",
+  "new": "        let Some(template) = messages[name][language].as_str() else {\n            semio_framework_runtime_language::report(\"unknown-key\", name);\n            return semio_framework_runtime_language::fallback(name, &values.iter().map(|(key, value)| (*key, value.as_str())).collect::<Vec<_>>());\n        };\n"
+ },
+ {
+  "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs",
+  "old": "use serde_json::{json, Value};",
+  "new": "use semio_framework_runtime_language as language_text;\nuse serde_json::{json, Value};"
+ },
+ {
+  "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🪦️warden-note/🦀️.rs",
+  "old": "/// 🗣️ The note in English, then German",
+  "new": "fn detail(words: &Value, language: &str, trigger: &str) -> String {\n    words[language].as_str().map_or_else(|| { semio_framework_runtime_language::report(\"unknown-key\", \"run.warden-trigger\"); semio_framework_runtime_language::fallback(\"run.warden-trigger\", &[(\"trigger\", trigger)]) }, str::to_owned)\n}\n\n/// 🗣️ The note in English, then German"
+ },
+ {
+  "file": "🧰️framework/🔨️modules/⚙️runtime/🗣️language/🦀️.rs",
+  "old": "\n\n/// 🌐️ Selects an offered host language",
+  "new": "\nconst FINDINGS_LIMIT: usize = 64;\nconst SHOWN_VALUE_UNITS: usize = 120;\n\nstatic FINDINGS: std::sync::Mutex<std::collections::VecDeque<(&'static str, String)>> = std::sync::Mutex::new(std::collections::VecDeque::new());\n\n/// 🏳️ The neutral line of a text that cannot be rendered: the key, then the values sorted by name, in no language so that nothing authored is guessed. The twin of `fallbackTextV1`.\n/// @see 🧪️tests/🔣️.json `fallback`\npub fn fallback(key: &str, values: &[(&str, &str)]) -> String {\n    let mut sorted: Vec<&(&str, &str)> = values.iter().collect();\n    sorted.sort_by(|left, right| left.0.cmp(right.0));\n    if sorted.is_empty() { return key.to_owned(); }\n    let shown: Vec<String> = sorted.iter().map(|(name, value)| format!(\"{name}={}\", value.chars().take(SHOWN_VALUE_UNITS).collect::<String>())).collect();\n    format!(\"{key} {{{}}}\", shown.join(\", \"))\n}\n\n/// 🚩️ Reports one text that could not be rendered as authored; the oldest of 64 findings is dropped and a service never fails from it.\npub fn report(reason: &'static str, key: &str) {\n    let mut rows = FINDINGS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());\n    rows.push_back((reason, key.to_owned()));\n    while rows.len() > FINDINGS_LIMIT { rows.pop_front(); }\n}\n\n/// 📋️ The findings of this process so far as `(reason, key)`, oldest first.\npub fn findings() -> Vec<(&'static str, String)> {\n    FINDINGS.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).iter().cloned().collect()\n}\n\n/// 🧱️ Renders one leaf of a message table: the template expanded with the values, or, when the key has no template, the neutral line with a reported `unknown-key` finding; a placeholder without a value stays visible as `{name}` and reports `missing-placeholder`. It never fails, so a new value of a closed set never takes a service down. The twin of `renderMessageV1`.\n/// @see 🧪️tests/🔣️.json `render`\npub fn render(template: Option<&str>, key: &str, values: &[(&str, &str)]) -> String {\n    match template {\n        Some(template) => {\n            let unfilled = template.split('{').skip(1).filter_map(|part| part.split_once('}')).any(|(name, _)| !name.is_empty() && name.chars().all(|letter| letter.is_ascii_alphanumeric() || letter == '_') && !values.iter().any(|(given, _)| *given == name));\n            if unfilled { report(\"missing-placeholder\", key); }\n            expand(template, values)\n        }\n        None => { report(\"unknown-key\", key); fallback(key, values) }\n    }\n}\n\n\n/// 🌐️ Selects an offered host language"
+ },
+ {
+  "file": "🧰️framework/🔨️modules/⚙️runtime/🗣️language/🦀️.rs",
+  "old": "    #[test]\n    fn host_language_ignores",
+  "new": "    #[test]\n    fn fallback_and_render_follow_shared_vectors() {\n        let fixture: serde_json::Value = serde_json::from_str(include_str!(\"🧪️tests/🔣️.json\")).unwrap();\n        for row in fixture[\"fallback\"].as_array().unwrap() {\n            let owned: Vec<(String, String)> = row[\"values\"].as_object().unwrap().iter().map(|(name, value)| (name.clone(), value.as_str().unwrap().to_owned())).collect();\n            let values: Vec<(&str, &str)> = owned.iter().map(|(name, value)| (name.as_str(), value.as_str())).collect();\n            assert_eq!(super::fallback(row[\"key\"].as_str().unwrap(), &values), row[\"expected\"].as_str().unwrap(), \"{}\", row[\"name\"]);\n        }\n        for row in fixture[\"render\"].as_array().unwrap() {\n            let owned: Vec<(String, String)> = row[\"values\"].as_object().unwrap().iter().map(|(name, value)| (name.clone(), value.as_str().unwrap().to_owned())).collect();\n            let values: Vec<(&str, &str)> = owned.iter().map(|(name, value)| (name.as_str(), value.as_str())).collect();\n            let key = row[\"key\"].as_str().unwrap();\n            let count = || super::findings().iter().filter(|(_, found)| found == key).count();\n            let before = count();\n            assert_eq!(super::render(row[\"template\"].as_str(), row[\"key\"].as_str().unwrap(), &values), row[\"expected\"].as_str().unwrap(), \"{}\", row[\"name\"]);\n            assert_eq!(count() > before, row[\"finding\"].as_bool().unwrap(), \"{}\", row[\"name\"]);\n        }\n    }\n\n    #[test]\n    fn host_language_ignores"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/📦️packages/🦀️rust/Cargo.toml",
+  "old": "[dependencies]\n",
+  "new": "[dependencies]\nsemio-framework-runtime-language = { path = \"../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust\" }\n"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/📦️packages/🦀️rust/Cargo.toml",
+  "old": "[dependencies]\n",
+  "new": "[dependencies]\nsemio-framework-runtime-language = { path = \"../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust\" }\n"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/↩️undo/📦️packages/🦀️rust/Cargo.toml",
+  "old": "[dependencies]\n",
+  "new": "[dependencies]\nsemio-framework-runtime-language = { path = \"../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust\" }\n"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧯️delete-breaker/📦️packages/🦀️rust/Cargo.toml",
+  "old": "[dependencies]\n",
+  "new": "[dependencies]\nsemio-framework-runtime-language = { path = \"../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust\" }\n"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️converge/📦️packages/🦀️rust/Cargo.toml",
+  "old": "[dependencies]\n",
+  "new": "[dependencies]\nsemio-framework-runtime-language = { path = \"../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust\" }\n"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📦️packages/🦀️rust/Cargo.toml",
+  "old": "[dependencies]\n",
+  "new": "[dependencies]\nsemio-framework-runtime-language = { path = \"../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust\" }\n"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/📦️packages/🦀️rust/Cargo.toml",
+  "old": "[dependencies]\n",
+  "new": "[dependencies]\nsemio-framework-runtime-language = { path = \"../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust\" }\n"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/📦️packages/🦀️rust/Cargo.toml",
+  "old": "[dependencies]\n",
+  "new": "[dependencies]\nsemio-framework-runtime-language = { path = \"../../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust\" }\n"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/🏃️exec/📦️packages/🦀️rust/Cargo.toml",
+  "old": "[dependencies]\n",
+  "new": "[dependencies]\nsemio-framework-runtime-language = { path = \"../../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust\" }\n"
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/📦️packages/🦀️rust/Cargo.toml",
+  "old": "[dependencies]\n",
+  "new": "[dependencies]\nsemio-framework-runtime-language = { path = \"../../../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust\" }\n"
+ },
+ {
+  "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust/Cargo.toml",
+  "old": "machine_state = ",
+  "new": "semio-framework-runtime-language = { path = \"../../../../../⚙️runtime/🗣️language/📦️packages/🦀️rust\" }\nmachine_state = "
+ }
+]

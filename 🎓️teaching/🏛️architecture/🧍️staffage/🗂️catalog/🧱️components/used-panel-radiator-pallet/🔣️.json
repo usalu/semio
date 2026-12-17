@@ -17022,28 +17022,53 @@
     }
    },
    "500": {
-    "status": "unavailable",
-    "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "At 1:500 the loaded pallet is 2.4 mm long, 1.6 mm wide and 1.6 mm high on paper, under the 3 mm a recognisable drawing needs, and the 100 mm radiators, the 22 mm deck boards and the 30 mm rack tubes shrink to 0.2, 0.04 and 0.06 mm, below the printable feature; draw it at 1:200 or larger.",
-     "de": "Bei 1:500 ist die beladene Palette auf Papier 2,4 mm lang, 1,6 mm breit und 1,6 mm hoch, unter den 3 mm, die eine erkennbare Zeichnung braucht, und die 100 mm tiefen Heizkörper, die 22 mm Deckbretter und die 30 mm Gestellrohre schrumpfen auf 0,2, 0,04 und 0,06 mm, unter das druckbare Merkmal; bei 1:200 oder größer zeichnen."
-    },
-    "limitingFeature": {
-     "en": "Radiator 100 mm deep",
-     "de": "Heizkörper 100 mm tief"
-    },
-    "limitingSizeM": 0.1,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
+     "status": "authored",
+     "denominator": 500,
+     "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+     "pens": {"body": 0.13, "detail": null, "texture": null, "glazing": null, "ground": 0.18},
+     "hatches": [],
+     "geometry": {
+       "elevation": [
+         {"id": "stack", "bone": "stack", "role": "body", "z": 5.30016, "filled": true, "tone": 0.86, "regions": ["stack", "straps"], "material": "painted-steel", "kind": "poly", "points": [[0.0, -0.3], [1.0, -0.3], [1.0, 0.3], [0.0, 0.3]], "closed": true},
+         {"id": "valve-head", "bone": "radiator", "role": "body", "z": 5.38922, "filled": true, "tone": 0.9, "regions": ["thermostat-head", "valve"], "material": "abs-plastic", "kind": "poly", "points": [[1.0, 0.2025], [1.09, 0.2025], [1.09, 0.2775], [1.0, 0.2775]], "closed": true},
+         {"id": "pallet-slab", "bone": "pallet", "role": "body", "z": 5.40001, "filled": true, "tone": 0.63, "region": "pallet", "material": "softwood", "kind": "poly", "points": [[0.0, -0.133], [1.2, -0.133], [1.2, 0.011], [0.0, 0.011]], "closed": true},
+         {"id": "batten-head", "bone": "pallet", "role": "body", "z": 5.40004, "filled": true, "tone": 0.7, "region": "pallet", "material": "softwood", "kind": "poly", "points": [[0.18, 0.011], [0.26, 0.011], [0.26, 0.091], [0.18, 0.091]], "closed": true},
+         {"id": "batten-foot", "bone": "pallet", "role": "body", "z": 5.40007, "filled": true, "tone": 0.7, "region": "pallet", "material": "softwood", "kind": "poly", "points": [[0.86, 0.011], [0.94, 0.011], [0.94, 0.091], [0.86, 0.091]], "closed": true},
+         {"id": "rack-head", "bone": "pallet", "role": "body", "z": 5.4001, "filled": true, "tone": 0.3, "region": "rack", "material": "rack-steel", "kind": "poly", "points": [[0.0, 0.011], [0.075, 0.011], [0.075, 0.667], [0.0, 0.667]], "closed": true},
+         {"id": "rack-foot", "bone": "pallet", "role": "body", "z": 5.40013, "filled": true, "tone": 0.3, "region": "rack", "material": "rack-steel", "kind": "poly", "points": [[1.125, 0.011], [1.2, 0.011], [1.2, 0.667], [1.125, 0.667]], "closed": true},
+         {"id": "radiator", "bone": "radiator", "role": "body", "z": 5.40169, "filled": true, "tone": 0.86, "regions": ["radiator", "convector", "brackets"], "material": "painted-steel", "kind": "poly", "points": [[0.0, -0.3], [1.0, -0.3], [1.0, 0.3], [0.0, 0.3]], "closed": true}
+       ],
+       "front": [
+         {"id": "rack-head", "bone": "pallet", "role": "body", "z": 5.07512, "filled": true, "tone": 0.3, "region": "rack", "material": "rack-steel", "kind": "path", "d": "M 0.011 -0.4 L 0.667 -0.4 L 0.667 0.4 L 0.011 0.4 Z M 0.086 -0.325 L 0.592 -0.325 L 0.592 0.325 L 0.086 0.325 Z", "solid": {"kind": "extruded", "sweep": "u", "z0": 0, "z1": 0.075}},
+         {"id": "batten-head", "bone": "pallet", "role": "body", "z": 5.26005, "filled": true, "tone": 0.7, "region": "pallet", "material": "softwood", "kind": "poly", "points": [[0.18, 0.011], [0.26, 0.011], [0.26, 0.091], [0.18, 0.091]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.4, "z1": 0.4}},
+         {"id": "batten-foot", "bone": "pallet", "role": "body", "z": 5.94008, "filled": true, "tone": 0.7, "region": "pallet", "material": "softwood", "kind": "poly", "points": [[0.86, 0.011], [0.94, 0.011], [0.94, 0.091], [0.86, 0.091]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.4, "z1": 0.4}},
+         {"id": "stack", "bone": "stack", "role": "body", "z": 6.06017, "filled": true, "tone": 0.86, "regions": ["stack", "straps"], "material": "painted-steel", "kind": "poly", "points": [[0.0, -0.3], [1.0, -0.3], [1.0, 0.3], [0.0, 0.3]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.4}},
+         {"id": "radiator", "bone": "radiator", "role": "body", "z": 6.0602, "filled": true, "tone": 0.86, "regions": ["radiator", "convector", "brackets"], "material": "painted-steel", "kind": "poly", "points": [[0.0, -0.3], [1.0, -0.3], [1.0, 0.3], [0.0, 0.3]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.4015, "z1": -0.3015}},
+         {"id": "valve-head", "bone": "radiator", "role": "body", "z": 6.15023, "filled": true, "tone": 0.9, "regions": ["thermostat-head", "valve"], "material": "abs-plastic", "kind": "poly", "points": [[1.0, 0.2025], [1.09, 0.2025], [1.09, 0.2775], [1.0, 0.2775]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.389, "z1": -0.314}},
+         {"id": "pallet-slab", "bone": "pallet", "role": "body", "z": 6.20002, "filled": true, "tone": 0.63, "region": "pallet", "material": "softwood", "kind": "poly", "points": [[0.0, -0.133], [1.2, -0.133], [1.2, 0.011], [0.0, 0.011]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.4, "z1": 0.4}},
+         {"id": "rack-foot", "bone": "pallet", "role": "body", "z": 6.20015, "filled": true, "tone": 0.3, "region": "rack", "material": "rack-steel", "kind": "path", "d": "M 0.011 -0.4 L 0.667 -0.4 L 0.667 0.4 L 0.011 0.4 Z M 0.086 -0.325 L 0.592 -0.325 L 0.592 0.325 L 0.086 0.325 Z", "solid": {"kind": "extruded", "sweep": "u", "z0": 1.125, "z1": 1.2}}
+       ],
+       "plan": [
+         {"id": "pallet-slab", "bone": "pallet", "role": "body", "z": 5.14403, "filled": true, "tone": 0.63, "region": "pallet", "material": "softwood", "kind": "poly", "points": [[0.0, -0.133], [1.2, -0.133], [1.2, 0.011], [0.0, 0.011]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.4, "z1": 0.4}},
+         {"id": "batten-head", "bone": "pallet", "role": "body", "z": 5.22406, "filled": true, "tone": 0.7, "region": "pallet", "material": "softwood", "kind": "poly", "points": [[0.18, 0.011], [0.26, 0.011], [0.26, 0.091], [0.18, 0.091]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.4, "z1": 0.4}},
+         {"id": "batten-foot", "bone": "pallet", "role": "body", "z": 5.22409, "filled": true, "tone": 0.7, "region": "pallet", "material": "softwood", "kind": "poly", "points": [[0.86, 0.011], [0.94, 0.011], [0.94, 0.091], [0.86, 0.091]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.4, "z1": 0.4}},
+         {"id": "rack-head", "bone": "pallet", "role": "body", "z": 5.80011, "filled": true, "tone": 0.3, "region": "rack", "material": "rack-steel", "kind": "poly", "points": [[0.0, 0.011], [0.075, 0.011], [0.075, 0.667], [0.0, 0.667]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.4, "z1": 0.4}},
+         {"id": "rack-foot", "bone": "pallet", "role": "body", "z": 5.80014, "filled": true, "tone": 0.3, "region": "rack", "material": "rack-steel", "kind": "poly", "points": [[1.125, 0.011], [1.2, 0.011], [1.2, 0.667], [1.125, 0.667]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.4, "z1": 0.4}},
+         {"id": "valve-head", "bone": "radiator", "role": "body", "z": 5.80174, "filled": true, "tone": 0.9, "regions": ["thermostat-head", "valve"], "material": "abs-plastic", "kind": "poly", "points": [[1.0, 0.2025], [1.09, 0.2025], [1.09, 0.2775], [1.0, 0.2775]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.389, "z1": -0.314}},
+         {"id": "stack", "bone": "stack", "role": "body", "z": 5.82418, "filled": true, "tone": 0.86, "regions": ["stack", "straps"], "material": "painted-steel", "kind": "poly", "points": [[0.0, -0.3], [1.0, -0.3], [1.0, 0.3], [0.0, 0.3]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.4}},
+         {"id": "radiator", "bone": "radiator", "role": "body", "z": 5.82421, "filled": true, "tone": 0.86, "regions": ["radiator", "convector", "brackets"], "material": "painted-steel", "kind": "poly", "points": [[0.0, -0.3], [1.0, -0.3], [1.0, 0.3], [0.0, 0.3]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.4015, "z1": -0.3015}}
+       ]
      },
-     {
-      "kind": "scale",
-      "denominator": 100
+     "decisions": {
+       "silhouette": {"en": "Side elevation 2.4 x 1.6 mm: the pallet slab, the radiator face 2 x 1.2 mm on two battens between the two rack posts, the valve head beside its top corner; front 1.6 x 1.6 mm: the rack portal with the stack and the single radiator seen end-on in it; plan: the stack and the radiator as two bands between the portals.", "de": "Seitenansicht 2,4 x 1,6 mm: die Palettenplatte, die Heizkörperfläche 2 x 1,2 mm auf zwei Kanthölzern zwischen den zwei Gestellpfosten, der Ventilkopf neben ihrer oberen Ecke; Vorderansicht 1,6 x 1,6 mm: das Gestellportal mit dem Stapel und dem einzelnen Heizkörper in Stirnansicht darin; Draufsicht: Stapel und Heizkörper als zwei Bänder zwischen den Portalen."},
+       "retained": {"en": "Pallet, battens, the two portals, the stack, the single radiator that lifts out, the valve head.", "de": "Palette, Kanthölzer, die zwei Portale, der Stapel, der einzelne Heizkörper, der sich herausheben lässt, der Ventilkopf."},
+       "merged": {"en": "Deck and nine feet are one 144 mm slab; the seven stacked radiators are one box; each rack end is one portal; valve and thermostat head are one 75 mm block.", "de": "Deck und neun Füße sind eine 144-mm-Platte; die sieben gestapelten Heizkörper sind ein Quader; jedes Gestellende ist ein Portal; Ventil und Thermostatkopf sind ein 75-mm-Block."},
+       "omitted": {"en": "Straps, brackets, caps, nipples, the convector fins and the panel profile.", "de": "Bänder, Konsolen, Kappen, Nippel, die Konvektorlamellen und das Plattenprofil."},
+       "thinElements": {"en": "The 100 mm radiator is 0.2 mm wide in front and plan and prints at its true width; the 30 mm rack tubes are 75 mm portals and the 22 mm deck is part of the slab, as in the body.", "de": "Der 100-mm-Heizkörper ist in Vorderansicht und Draufsicht 0,2 mm breit und druckt in seiner wahren Breite; die 30-mm-Gestellrohre sind 75-mm-Portale und das 22-mm-Deck ist Teil der Platte, wie im Körper."},
+       "hatching": {"en": "None.", "de": "Keine."},
+       "styles": {"en": "White radiators are the lightest tone, softwood mid grey, the rack steel dark; body pen 0.13 mm, ground 0.18 mm.", "de": "Weiße Heizkörper sind der hellste Ton, Nadelholz mittelgrau, der Gestellstahl dunkel; Körperstift 0,13 mm, Boden 0,18 mm."},
+       "overlays": {"en": "The radiator shape carries radiator, convector and brackets merged, the stack shape stack and straps, the head block thermostat head and valve; rack and pallet keep their own.", "de": "Die Heizkörperform trägt Heizkörper, Konvektor und Konsolen verschmolzen, die Stapelform Stapel und Bänder, der Kopfblock Thermostatkopf und Ventil; Gestell und Palette behalten eigene."}
      }
-    ]
    }
   },
   "symbols": [],

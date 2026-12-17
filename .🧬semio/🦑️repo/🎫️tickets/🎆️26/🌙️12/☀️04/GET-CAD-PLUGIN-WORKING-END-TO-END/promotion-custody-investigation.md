@@ -1,0 +1,17 @@
+# Promotion Candidate Custody Investigation
+
+The canary's candidate file is written at its digest-named store path before the asynchronous load and before the stage lease is created. Another entry's budget collection can sweep it, irrespective of age. This is a structural finding, not proof of the Hub loader failure: its pathname and errno were not retained.
+
+The global budget collector first builds a per-directory keep set from the current pointer and live stage leases, then sweeps using that census. Creating a lease without coordinating with this collection does not protect a candidate from an already captured census. The collector holds `withPartitionRootsV1` during census and sweep, so candidate protection and publication must synchronize with that same transaction; recursive acquisition during collection must be avoided. The existing per-entry promotion lock is not checked by this collector. `🔒️sweep/🟦️.ts` expects separately locked publishers to be skipped, but that behavior is absent from the current collector.
+
+A privately owned, sweep-invisible candidate file with `finally` cleanup can protect the canary without overwriting an existing stage lease. Publication still needs synchronized custody until an ordinary pointer or staged lease becomes visible, including on failure and cancellation. Stage leases use digest and PID as their filename, so reusing and removing one without ownership accounting could remove an existing in-flight stage.
+
+No implementation or deterministic regression was completed. An attempted `repo test-file` of the existing sweep test was cancelled while it was capturing a source snapshot, before test execution, to avoid a resource-heavy operation alongside the active Hub run. No red/green result is claimed.
+
+## Follow-up: collector repair and validation
+
+The existing neutral `🔒️sweep/🔣️.json` fixture and `🔒️sweep/🟦️.ts` test exercise the actual collector against an independent Python SQLite process holding a peer promotion lock. The exact light Bun invocation failed before the repair: the busy peer's candidate was removed (expected retained). It passed afterward, including collection after release and retention of staged and unknown owners.
+
+Changed `🏛️sealed/📤️promotion/🟦️.ts`: budget collection attempts each peer's promotion lock with zero busy timeout while holding the partition transaction, reads the current pointer and stage leases under the acquired lock, and sweeps before releasing it. A busy peer or an owner without a valid pointer is skipped. Existing valid owners without a lock file can have one created; the pointer is reread under lock. This avoids waiting for a peer that may itself be waiting for the partition transaction. The caller's own directory is already protected by its promotion lock. This specifically closes the cross-entry publisher window; group lease writers outside that lock have separate custody concerns.
+
+An initial version skipped all owners lacking lock files, which made `🔀️partition/📌️retention.ts` retain an orphan in its independently constructed fixture. Allowing a valid owner to create the lock restored that law while preserving the conservative unknown-owner behavior. After the final change, exact light Bun tests passed: `🔒️sweep/🟦️.ts`, `🔀️partition/📌️retention.ts`, and `🧾️verdict/🟦️.ts` (16 tests, 83 assertions); `🗂️store/🟦️.ts` (24 tests, 7714 assertions). These tests use isolated temporary stores. The earlier paragraph saying no implementation or regression was completed describes the initial investigation before this follow-up.

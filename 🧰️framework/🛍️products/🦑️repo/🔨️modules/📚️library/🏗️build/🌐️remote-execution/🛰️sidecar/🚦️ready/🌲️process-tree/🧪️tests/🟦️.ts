@@ -1,13 +1,14 @@
 import Ajv from "ajv";
 import {afterAll,expect,test} from "bun:test";
-import {spawn,spawnSync} from "node:child_process";
+import {execFile,spawn,spawnSync} from "node:child_process";
 import {mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
+import {testPythonV1} from "../../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
-import {READY_TREE_POLICY_V1 as P,readyDeadlineV1,readyScaledTreePolicyV1,readyStallRestartV1,readyForgetTreeV1,readyIdentityV1,readyKillPlanV1,readyKillTreeV1,readyLeaseVerdictV1,readyParseUnixTableV1,readyParseWindowsTableV1,readyProcessStartSyncV1,readyProgressKeyV1,readyNormaliseLineV1,readyStallTrackerV1,readyStalledV1,readyReadTableV1,readyReadTreeV1,readyTableCommandV1,readyHolderRestartV1,readyHolderWaitTrackerV1,readySemanticsChangedV1, readySemanticsV1,readyTreeMembersV1,readyWriteTreeV1,readyCpuMillisecondsV1,readyLivenessV1,readyTreeCpuV1,type ReadyProcessV1} from "../🟦️.ts";
+import {READY_TREE_POLICY_V1 as P,readyDeadlineV1,readyScaledTreePolicyV1,readyStallRestartV1,readyForgetTreeV1,readyIdentityV1,readyKillPlanV1,readyKillTreeV1,readyLeaseVerdictV1,readyParseUnixTableV1,readyParseWindowsTableV1,readyProcessStartSyncV1,readyProgressKeyV1,readyNormaliseLineV1,readyStallTrackerV1,readyStalledV1,readyReadRowsV1,readyReadTableV1,readyTableUnknownTextV1,readyReadTreeV1,readyTableCommandV1,readyHolderRestartV1,readyHolderWaitTrackerV1,readySemanticsChangedV1, readySemanticsV1,readyTreeMembersV1,readyWriteTreeV1,readyCpuMillisecondsV1,readyLivenessV1,readyTreeCpuV1,type ReadyProcessV1} from "../🟦️.ts";
 
 /** 🌲️ Contract: a stage that is stopped is stopped with every process below it, including the orphans of exited parents, never a process that only has the same pid; a lease or an in-flight record names `{pid, startMs}` and a reused pid frees it; a stage that moves its counters is not stopped at the soft cap, one that stands still is. The fixture is language-agnostic; a Python oracle derives the same verdicts again. */
 const scratch:string[]=[],ajv=new Ajv({strict:false});
@@ -39,8 +40,11 @@ test("a stage log that only counts seconds shows no progress: normalised lines, 
  for(const pattern of P.normalisePatterns)expect(()=>new RegExp(pattern,"u")).not.toThrow();
 });
 
+/** 📋️ The real `ps` of this machine read until it ends, never until a clock runs out: how long it takes is the load of the host, what it lists is what the test asserts. */
+const realTable=(command:string,args:readonly string[])=>new Promise<string|null>(done=>execFile(command,[...args],{env:{...process.env,LC_ALL:"C",TZ:"UTC0"},maxBuffer:1<<26},(error,out)=>done(error===null?out:null)));
+
 test("the Python oracle derives the same verdicts",()=>{
- const here=(name:string)=>fileURLToPath(new URL(name,import.meta.url)),run=spawnSync("python3",["-I",here("./🐍️.py"),here("../🧬️schema/🔣️.json"),here("./🔣️.json")],{encoding:"utf8"});
+ const here=(name:string)=>fileURLToPath(new URL(name,import.meta.url)),run=spawnSync(testPythonV1()??"python3",["-I",here("./🐍️.py"),here("../🧬️schema/🔣️.json"),here("./🔣️.json")],{encoding:"utf8"});
  expect(run.status).toBe(0);
  const oracle=JSON.parse(run.stdout) as {holder:{waitingMs:number;restart:boolean}[][];stall:boolean[][];tree:number[][];lease:unknown[];deadline:string[];progress:(string|null)[];cpu:{tree:Record<string,number>;alive:boolean}[]};
  expect(oracle.tree).toEqual(fixture.tree.map(row=>[...readyKillPlanV1({table:row.table,root:row.root,known:row.known,self:row.self,spare:new Set((row as {spare?:number[]}).spare??[])})]));
@@ -102,7 +106,7 @@ test("the two process table formats parse, the unix one from the real ps of this
  expect(readyParseWindowsTableV1("4\t0\t1794000000000\t639000000000000000\r\n812\t4\t1794000001500\t639000000015000000\r\nnot a row\r\n")).toEqual([{pid:4,ppid:0,startMs:1794000000000,windows:{birth:"639000000000000000"}},{pid:812,ppid:4,startMs:1794000001500,windows:{birth:"639000000015000000"}}]);
  expect(readyTableCommandV1("win32").command).toBe("powershell.exe");expect(readyTableCommandV1("linux").command).toBe("ps");
  if(process.platform!=="win32"){
-  const table=await readyReadTableV1(),me=table.find(row=>row.pid===process.pid);
+  const table=await readyReadRowsV1(0,process.platform,realTable),me=table.find(row=>row.pid===process.pid);
   expect(table.length).toBeGreaterThan(10);expect(me).toBeDefined();expect(Math.abs(me!.startMs-(Date.now()-process.uptime()*1000))).toBeLessThan(5000);expect(table.find(row=>row.pid===me!.ppid)).toBeDefined();
  }
 });
@@ -126,10 +130,9 @@ test("real processes: the grandchild of an exited parent is found by the sample 
  const child=spawn("sh",["-c","sleep 300 & echo $!; exit 0"],{stdio:["ignore","pipe","ignore"],detached:true});
  const orphan=await new Promise<number>(done=>{let out="";child.stdout.on("data",chunk=>{out+=String(chunk);if(out.includes("\n"))done(Number(out.trim()));});});
  try{
-  const sampled=await readyReadTableV1(),root={pid:child.pid!,startMs:Date.now()};
-  const seen=sampled.find(row=>row.pid===orphan);expect(seen).toBeDefined();
-  await new Promise(done=>setTimeout(done,300));
-  const later=await readyReadTableV1();
+  const root={pid:child.pid!,startMs:Date.now()};
+  await new Promise(done=>child.once("exit",done));
+  const later=await readyReadRowsV1(0,process.platform,realTable),seen=later.find(row=>row.pid===orphan);expect(seen).toBeDefined();
   expect(later.find(row=>row.pid===child.pid)).toBeUndefined();
   const orphanRow=later.find(row=>row.pid===orphan)!;expect(orphanRow.ppid).not.toBe(child.pid);
   const plan=readyKillPlanV1({table:later,root,known:[{pid:orphan,startMs:seen!.startMs}],self:process.pid});
@@ -137,8 +140,8 @@ test("real processes: the grandchild of an exited parent is found by the sample 
   expect(readyKillPlanV1({table:later,root,known:[{pid:orphan,startMs:seen!.startMs+3_600_000}],self:process.pid})).toEqual([]);
   const stopped=await readyKillTreeV1({root,known:[{pid:orphan,startMs:seen!.startMs}],signal:"SIGKILL",table:later});
   expect(stopped).toEqual([orphan]);
-  await new Promise(done=>setTimeout(done,300));
-  expect((await readyReadTableV1()).find(row=>row.pid===orphan)).toBeUndefined();
+  for(let alive=true;alive;)try{process.kill(orphan,0);await new Promise(done=>setImmediate(done));}catch{alive=false;}
+  expect((await readyReadRowsV1(0,process.platform,realTable)).find(row=>row.pid===orphan)).toBeUndefined();
  }finally{try{process.kill(orphan,"SIGKILL");}catch{}}
 },30000);
 
@@ -163,4 +166,21 @@ test("the windows without progress are lengthened for a slower machine and nothi
  expect(scaled.stallMilliseconds).toBe(Math.ceil(P.stallMilliseconds*2.83));expect(scaled.stallStopMilliseconds).toBe(1698000);expect(scaled.holderWaitRestartMilliseconds).toBe(1698000);expect(scaled.staleStageMilliseconds).toBe(Math.ceil(P.staleStageMilliseconds*2.83));
  expect(scaled.speedFactor).toBe(2.83);expect({...scaled,speedFactor:1,stallMilliseconds:0,stallStopMilliseconds:0,holderWaitRestartMilliseconds:0,holderSilentMilliseconds:0,holderYieldMilliseconds:0,staleStageMilliseconds:0,staleWaitingMilliseconds:0}).toEqual({...P,stallMilliseconds:0,stallStopMilliseconds:0,holderWaitRestartMilliseconds:0,holderSilentMilliseconds:0,holderYieldMilliseconds:0,staleStageMilliseconds:0,staleWaitingMilliseconds:0});
  expect(readyScaledTreePolicyV1(1)).toEqual(P);expect(readyScaledTreePolicyV1(0.5)).toEqual(P);
+});
+
+test("a table that cannot be read is unknown with a reason in both languages, never an empty table, and a tree stop on an unknown table ends nothing",async()=>{
+ const rows="  10  1 Sat Nov  7 08:50:07 2026 sh\n";
+ expect(await readyReadTableV1(20000,"linux",async()=>rows)).toMatchObject({state:"known",table:[{pid:10,ppid:1}]});
+ expect(await readyReadTableV1(20000,"linux",async()=>null)).toEqual({state:"unknown",reason:"failed",seconds:20});
+ expect(await readyReadTableV1(20000,"linux",async()=>{throw Error("x");})).toEqual({state:"unknown",reason:"failed",seconds:20});
+ expect(await readyReadTableV1(20000,"linux",async()=>"garbage\n")).toEqual({state:"unknown",reason:"failed",seconds:20});
+ const stopped=new AbortController();stopped.abort();
+ expect(await readyReadTableV1(20000,"linux",undefined,stopped.signal)).toEqual({state:"unknown",reason:"aborted",seconds:20});
+ expect(await readyReadTableV1(1,"linux",()=>new Promise<string|null>(()=>{}))).toEqual({state:"unknown",reason:"timeout",seconds:1});
+ const real=await readyReadTableV1(1);
+ expect(real.state==="unknown"?real.reason:"timeout").toBe("timeout");
+ expect(readyTableUnknownTextV1("timeout",20)).toBe("The process table could not be read within 20 s; nothing is ended and nothing counts as exited. / Die Prozesstabelle ließ sich nicht innerhalb von 20 s lesen; nichts wird beendet und nichts gilt als beendet.");
+ expect(readyTableUnknownTextV1("failed",20)).toContain(" / ");
+ expect(readyTableUnknownTextV1("aborted",20)).toContain(" / ");
+ expect(await readyKillTreeV1({root:{pid:999999,startMs:1},known:[{pid:999998,startMs:1}],signal:"SIGKILL",kill:()=>{throw Error("nothing may be ended on an unknown table");},read:async()=>({state:"unknown",reason:"timeout",seconds:20})})).toEqual([]);
 });

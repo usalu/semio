@@ -50,6 +50,8 @@ semio-os-mcp-dispatch = { path = "../../../🪝️action-dispatch/📦️package
 semio-plugin-host = { path = "../../../../🔌️plugin/🖥️host/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-plugin-interpreter = { path = "../../../../🔌️plugin/🧠️interpreter/📦️packages/🦀️rust" }
+semio-plugin-interpreter-instance = { path = "../../../../🔌️plugin/🧠️interpreter/🏗️instance/📦️packages/🦀️rust" }
 semio-ui-locale = { path = "../../../../../../../🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
 semio-os-mcp-capabilities = { path = "../../../🧰️capabilities/📦️packages/🦀️rust" }
 semio-os-mcp-routing = { path = "../../../🧲️channel-routing/📦️packages/🦀️rust", features = ["testkit"] }

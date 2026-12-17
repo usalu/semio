@@ -1,0 +1,37 @@
+[
+  {
+    "status": 0,
+    "signal": null,
+    "reason": "exit",
+    "stderr": "",
+    "admitted": true
+  },
+  {
+    "status": 1,
+    "signal": null,
+    "reason": "exit",
+    "stderr": "secret-process-output",
+    "admitted": false
+  },
+  {
+    "status": null,
+    "signal": "SIGTERM",
+    "reason": "timeout",
+    "stderr": "secret-path",
+    "admitted": false
+  },
+  {
+    "status": 0,
+    "signal": null,
+    "reason": "exit",
+    "stderr": "secret-output",
+    "admitted": false
+  },
+  {
+    "status": 0,
+    "signal": null,
+    "reason": "output-limit",
+    "stderr": "",
+    "admitted": false
+  }
+]

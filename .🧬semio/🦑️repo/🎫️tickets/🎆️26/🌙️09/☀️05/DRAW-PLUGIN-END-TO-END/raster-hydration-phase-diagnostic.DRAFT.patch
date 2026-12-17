@@ -1,0 +1,47 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
+@@ -376,7 +376,10 @@
+  fn hydrate(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   let current=MOUNTED.with(|r|r.borrow().instances[self.identity.instance as usize%INSTANCES].is_some_and(|i|i.identity.matches(self.identity)&&i.candidate==Some(self.slot)));if !current{return Ok(true)}
+   let mut shell=match self.shell.try_borrow_mut(){Ok(shell)=>shell,Err(_)=>return Ok(false)};let Some(state)=shell.as_mut()else{return Ok(true)};
+-  if state.hydration_done||state.cancelled{return Ok(true)}
++  thread_local!{static LAST_HYDRATE:std::cell::Cell<(u64,usize,usize,usize,bool)>=const{std::cell::Cell::new((0,0,0,0,false))};}
++   let observed=(state.job_id,state.scope_scan,state.hydration.as_ref().map_or(usize::MAX,|value|value.diagnostic_phase()),state.producer.as_ref().and_then(|producer|producer.document()).map_or(usize::MAX,|document|document.assets.len()),state.activation.is_some());
++   LAST_HYDRATE.with(|last|{if last.get()!=observed{last.set(observed);let grant=cx.retained_grant();eprintln!("drawing.hydrate job={} scan={} phase={} assets={} activation={} grant-items={} grant-copy={} grant-capacity={} grant-release={} grant-depth={} fuel={}",observed.0,observed.1,observed.2,observed.3,observed.4,grant.maximum_items,grant.maximum_copy_bytes,grant.maximum_capacity_bytes,grant.maximum_release_bytes,grant.maximum_depth,cx.fuel_remaining());}});
++   if state.hydration_done||state.cancelled{return Ok(true)}
+   if state.hydration.is_none()&&state.hydration_read.is_none()&&state.hydration_candidate.is_none(){
+    let producer=state.producer.as_mut().ok_or_else(||ValueError::invariant("drawing.hydration.producer-missing"))?;
+    if producer.document().is_some_and(|document|document.assets.is_empty())||state.activation.is_none(){state.hydration_done=true;return Ok(true)}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/📥️raster-session.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/📥️raster-session.rs
+@@ -16,6 +16,7 @@
+  emitter:Option<ArchivePlanEmitter>,builder:Option<RasterCacheBuilder>,reader:Option<ArchiveBlobRootRead>,cache:Option<AuthenticatedRasterCache>,roots_close:Option<ControlledRetirement<RootIndex>>,selected_close:Option<ControlledRetirement<PagedList<usize,{usize::MAX}>>>,builder_close:Option<ControlledRetirement<crate::authenticated_raster_cache::Roots>>,cache_close:Option<ControlledRetirement<AuthenticatedRasterCache>>,scope_closing:bool,phase:u8,
+ }
+ impl SnapshotRasterSession {
++ pub(crate) fn diagnostic_phase(&self)->usize{self.phase as usize*16+self.emitter.as_ref().map_or(0,|emitter|emitter.diagnostic_phase()+1)}
+  /// 🌱️ Captures the already-funded exact read and resident operation authority.
+  pub fn new(read:SnapshotRead<DrawingSnapshot>,revision:SnapshotRasterRevision,instance:u32,operation:u64,activation:ActivationLease,cx:&StepContext<'_>)->Result<Self,(ValueError,SnapshotRead<DrawingSnapshot>)>{
+   if cx.original_source_parent().is_err()||operation==0||operation>9007199254740991||!activation.matches(&activation)||read.lease_identity().is_none_or(|(issuer,_,_)|issuer!=revision.issuer)||!read.commit_authority_matches(revision.generation,revision.canonical){return Err((ValueError::invariant("snapshot raster session authority mismatch"),read))}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/💼️jobs/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/💼️jobs/🦀️.rs
+@@ -358,6 +358,10 @@
+     JOBS.with(|jobs|{
+         let mut jobs=jobs.borrow_mut();let entry=jobs.iter_mut().find(|entry|entry.as_ref().is_some_and(|slot|slot.job==job)).ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"job has no original registered owner"))?;let slot=entry.as_mut().unwrap();
+         slot.validate_original(cx)?;
++        thread_local!{static LAST_PHASE:std::cell::Cell<(u64,u8,bool,bool)>=const{std::cell::Cell::new((0,0,false,false))};}
++        let phase=match slot.body.as_ref(){None=>0,Some(JobBody::Resolving(_))=>1,Some(JobBody::Preparing(_))=>2,Some(JobBody::Bounded(_))=>3,Some(JobBody::Refused(..))=>4};
++        let observed=(job,phase,slot.failed_owner.is_some(),slot.outcome.is_some());
++        LAST_PHASE.with(|last|{if last.get()!=observed{last.set(observed);let grant=cx.retained_grant();eprintln!("drawing.job job={} phase={} failed-owner={} outcome={} grant-items={} grant-copy={} grant-capacity={} grant-release={} grant-depth={} fuel={}",observed.0,observed.1,observed.2,observed.3,grant.maximum_items,grant.maximum_copy_bytes,grant.maximum_capacity_bytes,grant.maximum_release_bytes,grant.maximum_depth,cx.fuel_remaining());}});
+         if cx.should_yield(){return Ok(JobStep::Running(None))}
+         if !slot.cancellation_fault_started&&(slot.cancelled||cx.is_cancelled()){
+             if !slot.cancellation_signalled{let grant=cx.retained_grant();if grant.maximum_items==0||grant.maximum_depth==0{return Ok(JobStep::Running(None))}if let Some(JobBody::Bounded(owner))=&mut slot.body{owner.cancel()}else if let Some(owner)=slot.failed_owner.as_mut(){owner.cancel()}slot.cancellation_signalled=true;cx.consume_retained(RetainedCloneProgress{copied_items:1,..Default::default()})?;cx.consume_fuel(1);return Ok(JobStep::Running(None))}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗺️archive-plan-emitter.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗺️archive-plan-emitter.rs
+@@ -8,6 +8,7 @@
+ /// 📬️ Keeps the original plan packet and host receipt until each ranked root is acknowledged.
+ pub struct ArchivePlanEmitter{snapshot:bool,closing_scope:bool,instance:u32,operation:u64,binding:OriginalSourceBinding,ordinal:usize,phase:Phase,root:Option<Root>,preparation:Option<ArchivePlanPreparation>,preparation_close:Option<ControlledRetirement<ArchivePlanPreparation>>,tuple:Option<(String,String,String)>,tuple_close:Option<ControlledRetirement<(String,String,String)>>,request:Option<ArchivePlanRequest>}
+ impl ArchivePlanEmitter{
++    pub fn diagnostic_phase(&self)->usize{self.phase as usize}
+     /// 🪪️ Creates only inline state; the caller must fund the owner transfer.
+     pub fn new(instance:u32,operation:u64,cx:&StepContext<'_>)->Result<Self,ValueError>{cx.original_source_parent()?;if operation==0||operation>9007199254740991{return Err(ValueError::invariant("browser archive plan operation is outside its wire authority"))}Ok(Self{snapshot:false,closing_scope:false,instance,operation,binding:OriginalSourceBinding::borrow(cx),ordinal:0,phase:Phase::Read,root:None,preparation:None,preparation_close:None,tuple:None,tuple_close:None,request:None})}
+     /// 🖼️ Creates a plan scoped to the mounted snapshot read operation.

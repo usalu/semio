@@ -2,6 +2,8 @@
 
 #[path="project_frame.rs"]
 pub(crate) mod project_frame;
+#[path="task_inputs.rs"]
+pub(crate) mod task_inputs;
 #[path="task_plan.rs"]
 pub(crate) mod task_plan;
 
@@ -124,7 +126,7 @@ fn closure_table(tail: &[u8]) -> Result<Option<Value>, i32> {
     tail.native_closures.map(|table| serde_json::from_str(table.get()).map_err(|_| 2)).transpose()
 }
 
-fn digest(value: &str) -> bool {
+pub(super) fn digest(value: &str) -> bool {
     value.len() == 64 && value.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
 }
 

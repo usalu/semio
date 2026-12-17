@@ -1,0 +1,7 @@
+import fs from 'node:fs/promises';import {createPatch} from 'diff';const root='/Users/ueli/Documents/semio/',name='✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧮️semantic/🦀️.rs',fields='radius width exposure remaining_web travel'.split(' '),names=fields.join(','),rep=(s,a,b)=>{if(s.split(a).length!==2)throw Error('anchor: '+a);return s.replace(a,b)};let old=await fs.readFile(root+name,'utf8'),s=old;
+s=rep(s,'MeasureRecipe::ThroughProfile{process','MeasureRecipe::DadoCut{'+names+'}=>s.texts(['+fields.map(x=>x+'.as_str()').join(',')+'])?,MeasureRecipe::ThroughProfile{process');
+s=rep(s,'ProcessMeasure::PlaceMember{width','ProcessMeasure::DadoCut{'+names+',feed,fence}=>{s.add(64)?;for value in ['+fields.map(x=>'*'+x).join(',')+',feed[0],feed[1],*fence]{s.float(value)?;}},ProcessMeasure::PlaceMember{width');
+s=rep(s,'"through-profile"=>("throughProfile",0),','"dado-cut"=>("dadoCut",5),"through-profile"=>("throughProfile",0),');
+s=rep(s,'"move-member"=>"moveMember",','"move-member"=>"moveMember","dado-cut"=>"dadoCut",');
+s=rep(s,'"move-member"=>{let F::Tuple(offset)=field(m,0)?', '"dado-cut"=>{s.add(64)?;for id in 0..5{float(&mut s,field(m,id)?)?;}let F::Tuple(feed)=field(m,5)? else{return Err(invalid())};if feed.len()!=2{return Err(invalid())}for value in feed{float(&mut s,value)?;}float(&mut s,field(m,6)?)?;},"move-member"=>{let F::Tuple(offset)=field(m,0)?');
+await fs.writeFile(new URL('./dado-semantic.patch',import.meta.url),createPatch(name,old,s));console.log('Staged dado semantic census');

@@ -9,7 +9,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {refuseStageRunV1,stageRunTextV1} from "../📖️texts/🟦️.ts";
 import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 
-/** 🧿️ The declared Cargo ingress of the stage overlay (`../🧬️schema/🔣️.json`, definition `Cargo`): the program, the stores and configurations of `repo cargo` and the defaults. */
+/** 🧿️ The declared Cargo ingress of the stage overlay (`../🧬️schema/🔣️.json`, definition `Cargo`): the Repo verb, stores and configurations of `repo cargo` and the defaults. */
 export const STAGE_CARGO_PROTOCOL_V1=Object.freeze({...schema.definitions.Cargo.const});
 /** 🪆️ One Cargo ingress call in the overlay: the arguments after `--`, the store and configuration of `repo cargo`, the overlay folder it runs in, the environment, a cancellation signal and a receiver of the output lines as they come. */
 export type StageCargoRunV1=Readonly<{root:string;overlay:string;arguments:readonly string[];store:string;configuration:string;environment:NodeJS.ProcessEnv;requireLiveDoor?:boolean;signal?:AbortSignal;line?:(line:string)=>void}>;
@@ -48,7 +48,7 @@ export const stageCargoOwnRunV1=(environment:NodeJS.ProcessEnv):NodeJS.ProcessEn
 
 /** 🚪️ How the Cargo ingress is started: from the live door of the checkout, the way the Rust gate of `repo land check` starts it, so the nested `repo cargo` answers to the original Repo build caller issued for the checkout root; only a checkout without a sealed implementation boots the tool cold inside the overlay. */
 export function stageCargoSpawnV1(run:StageCargoRunV1,binary:string=process.env.SEMIO_REPO_BINARY??"repo"):Readonly<{command:string;arguments:readonly string[];cwd:string;environment:NodeJS.ProcessEnv}>{
- const door=rustDoorV1({root:run.root,overlay:run.overlay},run.environment),head=[STAGE_CARGO_PROTOCOL_V1.program,"--store="+run.store,"--configuration="+run.configuration,"--"];
+ const door=rustDoorV1({root:run.root,overlay:run.overlay},run.environment),head=[STAGE_CARGO_PROTOCOL_V1.repoVerb,"--store="+run.store,"--configuration="+run.configuration,"--"];
  if(run.requireLiveDoor&&door.kind!=="live")throw Error("patch live door changed");
  if(door.kind==="overlay")return {command:binary,arguments:[...head,...run.arguments],cwd:run.overlay,environment:stageCargoOwnRunV1(run.environment)};
  return {command:binary,arguments:[...head,...stageCargoArgumentsV1(run)],cwd:door.cwd,environment:{...stageCargoOwnRunV1(run.environment),[CARGO_LAND_OVERLAY_VARIABLE_V1]:run.overlay,SEMIO_WORKSPACE_ROOT:door.root,SEMIO_MACHINE_STATE_DIRECTORY:machineStateDirectoryV1()??machinePathV1(run.root,".cache")}};

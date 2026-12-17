@@ -1,0 +1,8 @@
+# Thicknesser and Jointer Drum Passes
+
+Both machines use rotating cutter blocks with axles across stock X and a complete feed along stock Y. The thicknesser cuts the upper face against a lower bed, and its two height-calibrated pressure rollers maintain contact throughout every cutter position that can touch the board. The jointer cuts the underside between distinct infeed and outfeed table heights. It uses a side fence, a covered unused cutter length, and continuous support in the union of the two tables. The jointer throat clears the drum at the underside of the table skin, beyond merely clearing the exposed tooth at the bed face. The rigid protections and other occupied members have conservative swept volumes.
+
+The model is bounded to certified aligned timber boxes and fixed-thickness table skin in the neutral rig. The certified complete passes leave an exact single rectangular remainder, with different resulting face heights for the upper and lower tools. The fixture does not establish an arbitrary warped stock or physical grain field. Feed-bed limits, shallow-cut limits, remaining material, interval support, fit and other-member collision are independently tested.
+
+The same 25-case fixture passed in pinned Rust and Three.js. The oracle independently constructed and measured the retained box and distinguished cutter, roller, hood, fence and table interference. The planner additionally covers insufficient roller engagement, inadequate outfeed roller travel, too-short lower tables and insufficient coverage of the unused cutter edge. The current stage is ticket-only. It needs named installed recipes, witnessed tool calibration, persisted pass bounds, native replay and the editor route.
+

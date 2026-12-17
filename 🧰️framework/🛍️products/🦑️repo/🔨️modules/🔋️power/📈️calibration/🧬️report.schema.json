@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Advisory fleet power calibration report",
+  "type": "object",
+  "required": ["advisory", "observer", "fromMs", "toMs", "workerCount", "outlets"],
+  "properties": {
+    "advisory": { "const": true },
+    "observer": { "type": "string", "pattern": "^g[0-9]+-(server|m[0-9]+)$" },
+    "fromMs": { "type": "integer", "minimum": 0 },
+    "toMs": { "type": "integer", "minimum": 0 },
+    "workerCount": { "type": "integer", "minimum": 0 },
+    "outlets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["outlet", "status", "sampledMinutes", "candidates"],
+        "properties": {
+          "outlet": { "type": "string" },
+          "status": { "enum": ["candidate", "ambiguous", "weak", "insufficient"] },
+          "sampledMinutes": { "type": "integer", "minimum": 0 },
+          "candidates": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "required": ["worker", "correlation", "pairedMinutes"],
+              "properties": {
+                "worker": { "type": "string", "pattern": "^g[0-9]+-(server|m[0-9]+)$" },
+                "correlation": { "type": "number", "minimum": -1, "maximum": 1 },
+                "pairedMinutes": { "type": "integer", "minimum": 12 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

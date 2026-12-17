@@ -180,5 +180,5 @@ fn receipt(loan: OriginalMediaWireLoan, ack: Ack<'_>) -> OriginalMediaWireAck {
         ResultCode::Refused => OriginalMediaWireResult::Refused,
     };
     let Transport { owner, seq, kind, extent } = ack.transport;
-    OriginalMediaWireAck { loan, owner, seq, kind, extent, phase, result, page_index }
+    OriginalMediaWireAck { loan, owner, seq, kind, extent, phase, result, page_index, commit: None }
 }

@@ -68,12 +68,6 @@
         "en": "No Rust compiler or rustup was found on the PATH or in the cargo directory (CARGO_HOME/bin, else ~/.cargo/bin): run the repository bootstrap (powershell -NoProfile -ExecutionPolicy Bypass -File 🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🔵️.ps1 setup), which installs rustup and the pinned toolchain, then run repo tools setup all. The native core that lets Node call the system is built with it.",
         "de": "Weder ein Rust-Compiler noch rustup wurde im PATH oder im Cargo-Verzeichnis (CARGO_HOME/bin, sonst ~/.cargo/bin) gefunden: führe das Bootstrap des Repositorys aus (powershell -NoProfile -ExecutionPolicy Bypass -File 🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🔵️.ps1 setup), es installiert rustup und die gepinnte Toolchain, und danach repo tools setup all. Damit wird auch der native Kern gebaut, mit dem Node das System aufruft."
       }
-    },
-    "hdiutil": {
-      "darwin": {
-        "en": "hdiutil is missing from the PATH, but it is part of macOS: restore /usr/bin in the PATH of this shell and run repo preflight again.",
-        "de": "hdiutil fehlt im PATH, gehört aber zu macOS: stelle /usr/bin im PATH dieser Shell wieder her und führe repo preflight erneut aus."
-      }
     }
   }
 }

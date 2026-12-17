@@ -20,7 +20,29 @@ test("Core quiescence completes the actual actor-closure frontier", () => {
     db.close();
   }
 });
-test("cold job pages are contiguous and closed only after their declared extent is received",()=>{expect(new Ajv({strict:true}).compile(schema)(fixture)).toBe(true);const db=new Database(":memory:");try{for(const row of fixture.cases){const chunks=row.steps.filter(step=>step.event==="chunk"||step.event==="failure-chunk");let received=0;for(const chunk of chunks){const next=(db.query("SELECT ?=? AS contiguous").get((chunk as{offset:number}).offset,received)as{contiguous:number}).contiguous;expect(Boolean(next),row.id).toBe(chunk.next!=="refused");if(next)received+=(chunk as{length:number}).length;}const declared=row.steps.find(step=>step.event==="done"||step.event==="failed"||step.event==="failure-published")as{length:number}|undefined;if(row.steps.some(step=>step.event==="output-closed"||step.event==="failure-output-closed")){const final=row.steps.find(step=>step.event==="output-closed"||step.event==="failure-output-closed")!;expect(received===declared?.length,row.id).toBe(final.next!=="refused");}}}finally{db.close();}});
+test("cold job pages are contiguous within each progress or terminal output", () => {
+  expect(new Ajv({strict:true}).compile(schema)(fixture)).toBe(true);
+  const db=new Database(":memory:");
+  try {
+    for(const row of fixture.cases){
+      let received=0, declared:number|undefined, progress=false;
+      for(const step of row.steps){
+        if(["running","done","failed","failure-published"].includes(step.event)){
+          received=0;
+          declared=(step as {length:number}).length;
+          progress=step.event==="running";
+        }
+        if(step.event==="chunk"||step.event==="failure-chunk"){
+          const next=db.query("SELECT ?=? AS contiguous").get((step as {offset:number}).offset,received) as {contiguous:number};
+          expect(Boolean(next.contiguous),row.id).toBe(step.next!=="refused");
+          if(next.contiguous)received+=(step as {length:number}).length;
+        }
+        if(step.event==="output-closed"||step.event==="failure-output-closed")expect(received===declared,row.id).toBe(step.next!=="refused");
+        if(step.event==="output-acknowledged")expect(step.next,row.id).toBe(progress?"step":"close-jobs");
+      }
+    }
+  } finally {db.close();}
+});
 
 test("start receipt source ownership is consistent",()=>{const db=new Database(":memory:");try{for(const row of fixture.startCases){const actual=(db.query("SELECT CASE WHEN ? THEN CASE WHEN NOT ? AND ? THEN 'publish-failure' ELSE 'refused' END WHEN ? AND NOT ? THEN 'step' WHEN NOT ? AND ? THEN 'start' ELSE 'refused' END AS next").get(row.refusal,row.admitted,row.returnedSource,row.admitted,row.returnedSource,row.admitted,row.returnedSource)as{next:string}).next;expect(actual).toBe(row.next);}}finally{db.close();}});
 

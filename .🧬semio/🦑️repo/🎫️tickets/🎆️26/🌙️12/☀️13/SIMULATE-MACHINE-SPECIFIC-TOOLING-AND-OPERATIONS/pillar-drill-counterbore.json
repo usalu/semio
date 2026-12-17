@@ -1,0 +1,185 @@
+{
+  "units": "m",
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0.2,
+      0.12,
+      0.04
+    ]
+  ],
+  "bore": {
+    "center": [
+      0.1,
+      0.06
+    ],
+    "radius": 0.004,
+    "through": true
+  },
+  "station": [
+    0.1,
+    0.06,
+    0.04
+  ],
+  "cut": {
+    "diameter": 0.02,
+    "depth": 0.01
+  },
+  "machine": {
+    "pilotRadius": 0.0038,
+    "pilotLength": 0.02,
+    "usableFlute": 0.03,
+    "stroke": 0.04,
+    "approach": 0.01,
+    "headRadius": 0.025,
+    "headHeight": 0.05,
+    "headBottomOffset": 0.03,
+    "minWeb": 0.01,
+    "minEdge": 0.02,
+    "table": [
+      [
+        -0.02,
+        -0.02,
+        -0.02
+      ],
+      [
+        0.22,
+        0.14,
+        0
+      ]
+    ],
+    "clamp": [
+      [
+        0.02,
+        0.02,
+        0.04
+      ],
+      [
+        0.04,
+        0.1,
+        0.055
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok"
+    },
+    {
+      "id": "translated",
+      "shift": [
+        4.5,
+        -3.2,
+        1.1
+      ],
+      "expect": "Ok"
+    },
+    {
+      "id": "no-pilot",
+      "bore": {
+        "through": false
+      },
+      "expect": "Pilot"
+    },
+    {
+      "id": "eccentric-pilot",
+      "bore": {
+        "center": [
+          0.101,
+          0.06
+        ]
+      },
+      "expect": "Pilot"
+    },
+    {
+      "id": "pilot-too-large",
+      "machine": {
+        "pilotRadius": 0.0041
+      },
+      "expect": "Pilot"
+    },
+    {
+      "id": "pilot-too-short",
+      "machine": {
+        "pilotLength": 0.005
+      },
+      "expect": "Pilot"
+    },
+    {
+      "id": "undersized-cutter",
+      "cut": {
+        "diameter": 0.007
+      },
+      "expect": "Pilot"
+    },
+    {
+      "id": "insufficient-stroke",
+      "machine": {
+        "stroke": 0.015
+      },
+      "expect": "Stroke"
+    },
+    {
+      "id": "short-flutes",
+      "machine": {
+        "usableFlute": 0.009
+      },
+      "expect": "Stroke"
+    },
+    {
+      "id": "edge",
+      "station": [
+        0.012,
+        0.06,
+        0.04
+      ],
+      "bore": {
+        "center": [
+          0.012,
+          0.06
+        ]
+      },
+      "expect": "Web"
+    },
+    {
+      "id": "insufficient-bottom",
+      "expect": "Web",
+      "machine": {
+        "minWeb": 0.035
+      }
+    },
+    {
+      "id": "no-support",
+      "support": false,
+      "expect": "Support"
+    },
+    {
+      "id": "wrong-stock",
+      "steel": false,
+      "expect": "Steel"
+    },
+    {
+      "id": "head-obstacle",
+      "obstacles": [
+        [
+          [
+            0.09,
+            0.05,
+            0.065
+          ],
+          [
+            0.11,
+            0.07,
+            0.075
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    }
+  ]
+}

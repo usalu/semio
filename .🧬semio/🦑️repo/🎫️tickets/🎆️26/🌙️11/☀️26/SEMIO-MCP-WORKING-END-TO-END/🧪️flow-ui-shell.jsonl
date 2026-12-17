@@ -18,3 +18,4 @@
 {"name":"ui_dialog_open","arguments":{"dialogId":"a","args":["x"]},"expect":"INPUT_INVALID"}
 {"name":"ui_dialog_open","arguments":{"dialogId":"definitely-not-declared-${run}"},"expect":"INPUT_INVALID"}
 {"name":"capabilities_describe","arguments":{"capabilityId":"ui.dialog.open"},"expect":"ok"}
+{"name":"ui_dialog_open","arguments":{"dialogId":"createArtifact","args":{"title":"Bridge test"}},"expect":"ok"}

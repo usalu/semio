@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const path="✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs";
+const before=globalThis.powerTrowelPrefix?.get(path)??await readFile(path,"utf8");
+const anchor='            semio_s_artifact_process_process3d_model::snapshot::MeasureKind::BiscuitJoinerSlot => "biscuitJoinerSlot",';
+assert.equal(before.split(anchor).length,2);
+const after=before.replace(anchor,anchor+'\n            semio_s_artifact_process_process3d_model::snapshot::MeasureKind::PowerTrowelFloat => "powerTrowelFloat",');
+const fmt=Bun.spawnSync(["/Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustfmt","--edition","2024","--config","skip_children=true","--emit","stdout"],{stdin:Buffer.from(after),stdout:"ignore",stderr:"pipe"});
+assert.equal(fmt.exitCode,0,fmt.stderr.toString());
+console.log("Power Trowel native text-kind dispatch staged.");
+export const plannedEdits=[[path,before,after]];

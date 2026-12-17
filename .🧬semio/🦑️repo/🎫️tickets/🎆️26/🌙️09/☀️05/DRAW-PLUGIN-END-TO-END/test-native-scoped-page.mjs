@@ -1,0 +1,11 @@
+import {blake3} from '@noble/hashes/blake3.js';
+import {dirname,join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+const ticket=dirname(fileURLToPath(import.meta.url));
+const law=await Bun.file(join(ticket,'native-scoped-page-contract.json')).json();
+const body=new TextEncoder().encode(law.payload);if(body.length!==law.size)throw Error('fixture extent');
+const page=new Uint8Array(56+body.length),view=new DataView(page.buffer);
+page.set(new TextEncoder().encode(law.magic));view.setUint32(4,law.pageIndex);view.setUint32(8,law.pageCount);view.setBigUint64(12,BigInt(law.size));view.setUint32(20,body.length);page.set(body,56);
+const oracle=Buffer.from(blake3(page)).toString('hex');
+const child=Bun.spawn(['repo','tools','exec','--light','python','--',join(ticket,'test-native-scoped-page.py')],{env:{...process.env,SCOPED_PAGE_ORACLE:oracle},stdout:'inherit',stderr:'inherit'});
+process.exit(await child.exited);

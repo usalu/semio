@@ -18,11 +18,7 @@ fn strings(value: &Value) -> impl Iterator<Item = &str> {
 }
 
 fn message(language: &str, key: &str, fields: &[(&str, &str)]) -> String {
-    let mut line = POLICY["texts"][key][language].as_str().expect("test-rust translation").to_owned();
-    for (name, value) in fields {
-        line = line.replace(&format!("{{{name}}}"), value);
-    }
-    line
+    semio_framework_runtime_language::render(POLICY["texts"][key][language].as_str(), key, fields)
 }
 
 fn command(executable: &Path, root: &Path, language: &str) -> Command {

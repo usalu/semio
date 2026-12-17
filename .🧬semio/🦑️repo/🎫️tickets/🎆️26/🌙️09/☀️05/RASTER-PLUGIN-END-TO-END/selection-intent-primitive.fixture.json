@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "id": "fresh",
+      "witnessOwner": "a",
+      "currentOwner": "a",
+      "captured": "0",
+      "current": "0",
+      "active": true,
+      "valid": true
+    },
+    {
+      "id": "same-value-intent",
+      "witnessOwner": "a",
+      "currentOwner": "a",
+      "captured": "0",
+      "current": "1",
+      "active": true,
+      "valid": false
+    },
+    {
+      "id": "foreign",
+      "witnessOwner": "a",
+      "currentOwner": "b",
+      "captured": "0",
+      "current": "0",
+      "active": true,
+      "valid": false
+    },
+    {
+      "id": "retired",
+      "witnessOwner": "a",
+      "currentOwner": "a",
+      "captured": "0",
+      "current": "0",
+      "active": false,
+      "valid": false
+    },
+    {
+      "id": "revision-overflow",
+      "witnessOwner": "a",
+      "currentOwner": "a",
+      "captured": "18446744073709551615",
+      "current": "18446744073709551615",
+      "active": false,
+      "valid": false
+    }
+  ]
+}

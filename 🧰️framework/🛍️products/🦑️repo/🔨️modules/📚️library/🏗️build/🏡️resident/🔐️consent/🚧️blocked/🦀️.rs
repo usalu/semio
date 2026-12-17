@@ -65,6 +65,11 @@ fn message(key: &str, language: &str, values: &[(&str, &str)]) -> String {
 /// 🚪️ The fault of a door that macOS keeps from `root`, or `None` when nothing blocks it: pure, the probe is given.
 /// @see ./🧬️schema/🔣️.json
 pub fn decide(root: &Path, home: &Path, macos: bool, door: &str, binary: &str, identity: Identity, at_ms: u64, probe: &Probe) -> Option<Fault> {
+    decide_with_identity(root, home, macos, door, binary, || identity, at_ms, probe)
+}
+
+fn decide_with_identity(root: &Path, home: &Path, macos: bool, door: &str, binary: &str, identity: impl FnOnce() -> Identity, at_ms: u64, probe: &Probe) -> Option<Fault> {
+    let identity = identity();
     let folder = protected_folder(root, home, macos)?;
     let (cause, seconds) = match probe.outcome { Outcome::Passed => return None, Outcome::Denied => ("denied", ""), Outcome::Timeout => ("timeout", "3") };
     let root_text = root.to_string_lossy();
@@ -140,7 +145,7 @@ pub fn gate(root: &Path, door: &str) -> Option<Fault> {
     let outcome = probe(root);
     let binary = env::current_exe().ok().and_then(|path| path.file_name().map(|name| name.to_string_lossy().into_owned())).unwrap_or_else(|| "repo".into());
     let at_ms = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64);
-    decide(root, &home, true, door, &binary, launcher_identity(root, &home, env::var_os("XDG_DATA_HOME").map(PathBuf::from).as_deref()), at_ms, &outcome)
+    decide_with_identity(root, &home, true, door, &binary, || launcher_identity(root, &home, env::var_os("XDG_DATA_HOME").map(PathBuf::from).as_deref()), at_ms, &outcome)
 }
 
 #[cfg(test)]
@@ -154,6 +159,33 @@ mod tests {
     }
 
     fn text<'a>(value: &'a Value, name: &str) -> &'a str { value[name].as_str().expect("string") }
+
+    #[test]
+    fn launcher_identity_is_observed_only_for_a_blocked_protected_door() {
+        let cases: Value = serde_json::from_str(include_str!("../../🧪️tests/🚧️consent-blocked/identity-collection.json")).unwrap();
+        let data = corpus();
+        for row in cases["cases"].as_array().unwrap() {
+            let case = &data[row["case"].as_u64().unwrap() as usize];
+            assert_eq!(row["outcome"], case["probe"]["outcome"]);
+            assert_eq!(row["identity"], case["identity"]);
+            let probe = Probe {
+                step: ["start", "read", "write"].into_iter().find(|step| *step == text(&case["probe"], "step")).unwrap(),
+                outcome: match text(row, "outcome") { "ok" => Outcome::Passed, "denied" => Outcome::Denied, _ => Outcome::Timeout },
+                place: text(&case["probe"], "place").into(),
+            };
+            let identity = match text(row, "identity") { "same" => Identity::Same, "changed" => Identity::Changed, _ => Identity::Unknown };
+            let reads = std::cell::Cell::new(0);
+            let root = Path::new(text(case, "root"));
+            let home = Path::new(text(case, "home"));
+            let macos = case["platform"] == "darwin";
+            let door = text(case, "door");
+            let binary = text(case, "binary");
+            let at = case["atMs"].as_u64().unwrap();
+            let found = decide_with_identity(root, home, macos, door, binary, || { reads.set(reads.get() + 1); identity }, at, &probe);
+            assert_eq!(reads.get(), row["identityReads"].as_u64().unwrap(), "{row}");
+            assert_eq!(found, decide(root, home, macos, door, binary, identity, at, &probe));
+        }
+    }
 
     #[test]
     fn every_shared_vector_decides_as_stored() {

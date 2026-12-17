@@ -1777,28 +1777,40 @@
         }
       },
       "500": {
-        "status": "unavailable",
+        "status": "authored",
         "denominator": 500,
-        "cause": "below-printable-feature",
-        "reason": {
-          "en": "At 1:500 the radiator is 0.27 mm by 1.42 mm on paper, well under the 3 mm a recognisable drawing needs, and its smallest drawn part, the wall brackets of 12 mm, is 0.02 mm, below the 0.2 mm office-laser minimum feature; draw it at 1:200 or larger.",
-          "de": "Bei 1:500 ist der Heizkörper 0,27 mm mal 1,42 mm groß auf Papier, deutlich unter den 3 mm, die eine erkennbare Zeichnung braucht, und sein kleinstes gezeichnetes Teil, die Wandkonsolen von 12 mm, misst 0,02 mm, unter dem Mindestmerkmal von 0,2 mm des Büro-Laserdrucks; bei 1:200 oder größer zeichnen."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.13, "detail": null, "texture": null, "glazing": null, "ground": 0.18},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "floor", "bone": "radiator", "role": "ground", "z": 0.0, "filled": false, "tone": 0.5, "kind": "poly", "points": [[-0.11, 0.185], [-0.11, -0.1]], "closed": false},
+            {"id": "radiator-body", "bone": "radiator", "role": "body", "z": 3.0, "filled": true, "tone": 0.65, "regions": ["panel-rear", "panel-front-upper", "panel-front-mid", "panel-front-lower", "convector", "top-grille", "bracket"], "material": "painted-steel", "kind": "poly", "points": [[0, 0.005], [0, -0.035], [0.56, -0.035], [0.56, -0.065], [0, -0.065], [0, -0.105], [0.585, -0.105], [0.585, -0.1015], [0.6, -0.1015], [0.6, 0.0015], [0.585, 0.0015], [0.585, 0.005], [0.494, 0.005], [0.494, 0.04], [0.025, 0.04], [0.025, 0.005]], "closed": true, "penMm": 0.2},
+            {"id": "connection-block", "bone": "radiator", "role": "body", "z": 4.0, "filled": true, "tone": 0.3, "region": "valve", "material": "brass", "kind": "rect", "x": -0.11, "y": -0.07, "w": 0.113, "h": 0.04},
+            {"id": "valve-head", "bone": "valve-head", "role": "body", "z": 5.0, "filled": true, "tone": 0.3, "region": "valve", "material": "abs-plastic", "kind": "ellipse", "cx": 0.0, "cy": 0.0, "rx": 0.0375, "ry": 0.0375, "penMm": 0.2}
+          ],
+          "front": [
+            {"id": "front-lower", "bone": "radiator", "role": "body", "z": 3.0, "filled": true, "tone": 0.7, "regions": ["panel-front-lower", "panel-rear", "convector", "bracket"], "material": "painted-steel", "kind": "rect", "x": -0.5, "y": 0.11, "w": 1.0, "h": 0.2},
+            {"id": "front-mid", "bone": "radiator", "role": "body", "z": 3.0, "filled": true, "tone": 0.7, "region": "panel-front-mid", "material": "painted-steel", "kind": "rect", "x": -0.5, "y": 0.31, "w": 1.0, "h": 0.2},
+            {"id": "front-upper", "bone": "radiator", "role": "body", "z": 3.0, "filled": true, "tone": 0.7, "regions": ["panel-front-upper", "top-grille"], "material": "painted-steel", "kind": "rect", "x": -0.5, "y": 0.51, "w": 1.0, "h": 0.2},
+            {"id": "valve-head", "bone": "radiator", "role": "body", "z": 4.0, "filled": true, "tone": 0.3, "region": "valve", "material": "abs-plastic", "kind": "rect", "x": -0.595, "y": 0.6225, "w": 0.095, "h": 0.075, "penMm": 0.2},
+            {"id": "connection-block", "bone": "radiator", "role": "body", "z": 4.0, "filled": true, "tone": 0.3, "region": "valve", "material": "brass", "kind": "rect", "x": -0.49, "y": 0.0, "w": 0.1, "h": 0.11}
+          ],
+          "plan": [
+            {"id": "radiator-top", "bone": "radiator", "role": "body", "z": 3.0, "filled": true, "tone": 0.65, "regions": ["top-grille", "convector", "bracket"], "material": "painted-steel", "kind": "poly", "points": [[0.03, -0.5015], [0.14, -0.5015], [0.14, 0.5015], [0.03, 0.5015], [0.03, 0.42], [-0.005, 0.42], [-0.005, 0.38], [0.03, 0.38], [0.03, -0.38], [-0.005, -0.38], [-0.005, -0.42], [0.03, -0.42]], "closed": true},
+            {"id": "valve-head", "bone": "radiator", "role": "body", "z": 4.0, "filled": true, "tone": 0.3, "region": "valve", "material": "abs-plastic", "kind": "rect", "x": 0.0475, "y": -0.595, "w": 0.075, "h": 0.095, "penMm": 0.2}
+          ]
         },
-        "limitingFeature": {
-          "en": "Wall brackets of 12 mm",
-          "de": "Wandkonsolen von 12 mm"
-        },
-        "limitingSizeM": 0.012,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
-          },
-          {
-            "kind": "scale",
-            "denominator": 100
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "Along the wall a slim upright bar on its bracket with the valve block below (0.3 x 1.4 mm on paper); on the wall a plate 2.0 x 1.2 mm with the thermostat head at the upper corner.", "de": "Längs der Wand ein schmaler stehender Balken an seiner Konsole mit dem Ventilblock darunter (0,3 x 1,4 mm auf Papier); an der Wand eine Platte 2,0 x 1,2 mm mit dem Thermostatkopf an der oberen Ecke."},
+          "retained": {"en": "Height, length and depth off the wall, the gap to the floor, the valve head and the connection block.", "de": "Höhe, Länge und Wandabstand, der Bodenabstand, der Ventilkopf und der Anschlussblock."},
+          "merged": {"en": "Both panels, the convector fins, the grille and the bracket rail are one outline; the supply pipe lies in the connection block.", "de": "Beide Platten, die Konvektorbleche, das Gitter und die Konsolenschiene sind eine Kontur; das Anschlussrohr liegt im Anschlussblock."},
+          "omitted": {"en": "Fins, grille slots, pressed channels and the separate bracket strokes.", "de": "Lamellen, Gitterschlitze, Sicken und die einzelnen Konsolenstriche."},
+          "thinElements": {"en": "The 36 mm connection block is drawn 40 mm thick; the 35 mm bracket is part of the radiator outline.", "de": "Der 36-mm-Anschlussblock ist 40 mm dick gezeichnet; die 35-mm-Konsole ist Teil der Heizkörperkontur."},
+          "hatching": {"en": "No hatch.", "de": "Keine Schraffur."},
+          "styles": {"en": "Outline 0.13 mm, wall line 0.18 mm.", "de": "Kontur 0,13 mm, Wandlinie 0,18 mm."},
+          "overlays": {"en": "The three thirds of the front panel stay separate cells in the front view; the valve is its own cell.", "de": "Die drei Drittel der Frontplatte bleiben in der Vorderansicht getrennte Zellen; das Ventil ist eine eigene Zelle."}
+        }
       }
     },
     "symbols": [],
@@ -11377,7 +11389,7 @@
             "material": "painted-steel",
             "role": "body",
             "tone": 0.7,
-            "size": [0.585, 0.03, 1.0],
+            "size": [0.585, 0.04, 1.0],
             "transform": {
               "translation": [0.2925, -0.015, 0.0]
             }
@@ -11389,7 +11401,7 @@
             "material": "painted-steel",
             "role": "body",
             "tone": 0.7,
-            "size": [0.585, 0.03, 1.0],
+            "size": [0.585, 0.04, 1.0],
             "transform": {
               "translation": [0.2925, -0.085, 0.0]
             }
@@ -12055,7 +12067,7 @@
             "tone": 0.6,
             "profile": [[-0.1015, -0.5015], [0.0015, -0.5015], [0.0015, 0.5015], [-0.1015, 0.5015]],
             "plane": "yz",
-            "from": 0.57,
+            "from": 0.56,
             "to": 0.6
           },
           {
@@ -12065,7 +12077,7 @@
             "material": "brass",
             "role": "detail",
             "tone": 0.3,
-            "size": [0.113, 0.036, 0.1],
+            "size": [0.113, 0.04, 0.1],
             "transform": {
               "translation": [-0.0535, -0.05, -0.44]
             }
@@ -12077,7 +12089,7 @@
             "material": "painted-steel",
             "role": "detail",
             "tone": 0.4,
-            "profile": [[0.025, 0.0], [0.494, 0.0], [0.494, 0.035], [0.025, 0.035]],
+            "profile": [[0.025, 0.0], [0.494, 0.0], [0.494, 0.04], [0.025, 0.04]],
             "plane": "xy",
             "from": 0.38,
             "to": 0.42,
@@ -12134,7 +12146,7 @@
             "role": "body",
             "tone": 0.7,
             "region": "panel-front-lower",
-            "size": [0.195, 0.03, 1.0],
+            "size": [0.195, 0.04, 1.0],
             "transform": {
               "translation": [0.0975, -0.085, 0.0]
             }
@@ -12147,7 +12159,7 @@
             "role": "body",
             "tone": 0.7,
             "region": "panel-front-mid",
-            "size": [0.195, 0.03, 1.0],
+            "size": [0.195, 0.04, 1.0],
             "transform": {
               "translation": [0.2925, -0.085, 0.0]
             }
@@ -12160,7 +12172,7 @@
             "role": "body",
             "tone": 0.7,
             "region": "panel-front-upper",
-            "size": [0.195, 0.03, 1.0],
+            "size": [0.195, 0.04, 1.0],
             "transform": {
               "translation": [0.4875, -0.085, 0.0]
             }
@@ -12302,7 +12314,7 @@
             "tone": 0.5,
             "member": "radiator",
             "part": "joint",
-            "size": [0.03, 0.1, 0.03],
+            "size": [0.04, 0.1, 0.04],
             "transform": {
               "translation": [0.0175, -0.05, 0.47]
             },
@@ -12320,7 +12332,7 @@
             "tone": 0.5,
             "member": "radiator",
             "part": "joint",
-            "size": [0.03, 0.1, 0.03],
+            "size": [0.04, 0.1, 0.04],
             "transform": {
               "translation": [0.0175, -0.05, -0.47]
             },
@@ -12338,8 +12350,8 @@
         ],
         "decisions": [
           {
-            "en": "3D only, a massing of the 1:200 parts: two flat 30 mm water panels flank the convectors under a closed 30 mm top plate; no side covers and no slots. Brackets tie the panels back to the wall.",
-            "de": "Nur 3D, eine Massierung der Teile von 1:200: zwei ebene 30-mm-Heizplatten fassen die Konvektoren unter einer geschlossenen 30-mm-Abdeckplatte; ohne Seitenblenden und Schlitze. Eine Konsolenschiene je Seite bindet die Platten an die Wand."
+            "en": "Two flat 40 mm water panels flank the convectors under a closed 40 mm top plate. Side covers and slots are omitted. Brackets tie the panels back to the wall.",
+            "de": "Zwei ebene 40-mm-Heizplatten fassen die Konvektoren unter einer geschlossenen 40-mm-Abdeckplatte. Seitenblenden und Schlitze entfallen. Eine Konsolenschiene je Seite bindet die Platten an die Wand."
           },
           {
             "en": "The front temperature uses three height bands of the front slab. The forces scene carries both panels, their nipples and the wall contacts.",

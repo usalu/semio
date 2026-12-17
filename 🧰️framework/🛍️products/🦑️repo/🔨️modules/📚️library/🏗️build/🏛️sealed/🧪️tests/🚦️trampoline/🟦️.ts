@@ -219,6 +219,16 @@ test("explicit promotion: a drifted tree that stayed quiet for the settle window
  expect(readSealedPointerV1(entry)).toBeDefined();
 },300_000);
 
+test("background cache collection serves the verified snapshot without starting detached promotion",async()=>{
+ const db=new Database(":memory:");try{for(const row of [{args:["cache","gc","--idle"],background:"1"},{args:["repo","cache","gc","--area=unit-cache"],background:"1"},{args:["cache","gc","--idle"],background:undefined},{args:["cache","status"],background:"1"}]){
+  const root=await fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),env={SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTION:"explicit",FIXTURE_SETTLE:"1",SEMIO_CACHE_BACKGROUND:row.background};
+  expect(await run(root,row.args,env)).toMatchObject({code:0,out:`DOOR A ${row.args.join(",")}\n`});setFixtureTreeV1(root,"B");await new Promise(accept=>setTimeout(accept,50));
+  const expected=(db.query<{skip:number},[number,string,string]>("select ?1=1 and ?2='cache' and ?3='gc' as skip").get(Number(row.background==="1"),...((row.args[0]==="repo"?row.args.slice(1):row.args).slice(0,2) as [string,string]))!).skip===1;
+  const result=await run(root,row.args,env);expect(result).toMatchObject({code:0,out:`DOOR A ${row.args.join(",")}\n`});expect(result.err.includes("background-promotion")).toBe(!expected);if(expected)expect(readSealedPointerV1(entry)).toBeDefined();
+ }const env={SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTION:"explicit",FIXTURE_SETTLE:"1",SEMIO_CACHE_BACKGROUND:"1"},missing=await fresh();setFixtureTreeV1(missing,"S");expect((await run(missing,["cache","gc"],env)).code).toBe(75);const current=await fresh();expect((await run(current,["cache","gc"],env)).code).toBe(0);setFixtureTreeV1(current,"S");expect((await run(current,["run","repo:install"],env)).code).toBe(75);
+ }finally{db.close();}
+},300_000);
+
 test("the spawned front door carries the declared memory cap only for commands that read the graph or keep a Cargo run alive: run, show, exec, cargo and the cache kernels are capped by the memory policy and the host purge policy, tools, help and light commands are not, and the table agrees with an independent SQLite model",async()=>{
  const root=await fresh();await promote(root);
  const environment={SEMIO_REPO_SEAL:"sealed",BUN_JSC_forceRAMSize:undefined,MIMALLOC_PURGE_DELAY:undefined},capped=`ENV ${memoryPolicy.definitions.Policy.const.childHeapMegabytes*1048576} ${hostPolicy.definitions.HostPolicy.const.memoryPurge.delayMilliseconds}\n`;
@@ -303,8 +313,15 @@ test("a current command never adopts the stale partition pin of the process that
 
 test("a signal cancels the promotion a current command waits for: nothing runs and the exit code is 130",async()=>{
  const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),root=await fresh(),exit=process.exitCode;let calls=0;
+ const prior=new Set(process.listeners("SIGINT"));
  try{
-  const started=startImplementationV1(root,["repo","run","repo-mcp:install"],{SEMIO_REPO_SEAL:"sealed"},{promote:(_root,_entry,_environment,_write,_stage,_generation,demand)=>new Promise((_accept,reject)=>{calls++;demand!.signal.addEventListener("abort",()=>reject(new Error("aborted")));if(calls===1)setTimeout(()=>process.emit("SIGINT"),50);})});
+  const started=startImplementationV1(root,["repo","run","repo-mcp:install"],{SEMIO_REPO_SEAL:"sealed"},{promote:(_root,_entry,_environment,_write,_stage,_generation,demand)=>new Promise((_accept,reject)=>{
+   calls++;demand!.signal.addEventListener("abort",()=>reject(new Error("aborted")));
+   if(calls!==1)return;
+   const attached=process.listeners("SIGINT").filter(listener=>!prior.has(listener));
+   if(attached.length!==1){reject(new Error("expected one promotion signal listener"));return;}
+   setTimeout(()=>attached[0]!("SIGINT"),50);
+  })});
   await started;
   expect(process.exitCode).toBe(130);expect(calls).toBe(1);
  }finally{process.exitCode=exit??0;}

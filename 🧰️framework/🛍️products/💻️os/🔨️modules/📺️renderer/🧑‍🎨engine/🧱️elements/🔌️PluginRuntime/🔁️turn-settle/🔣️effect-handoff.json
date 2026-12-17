@@ -1,0 +1,9 @@
+{
+  "effects": [
+    { "tag": "cancel-job", "val": { "job": "41" } },
+    { "tag": "spawn-job", "val": { "job": "42", "kind": "fixture.job" } },
+    { "tag": "notify", "val": { "message": "visible" } }
+  ],
+  "admittedTags": ["cancel-job", "spawn-job"],
+  "remainingTags": ["notify"]
+}

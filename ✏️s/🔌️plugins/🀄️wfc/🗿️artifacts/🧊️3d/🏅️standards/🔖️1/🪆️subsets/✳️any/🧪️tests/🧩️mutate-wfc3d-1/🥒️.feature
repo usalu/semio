@@ -49,7 +49,7 @@ Feature: Apply every typed wfc3d mutation twice — once in Rust, once in Python
       }
       """
     Then the committed mutation payload declares the <id> kind
-    And the after-snapshot differs from the before-snapshot, or the committed outcome declares the vector a no-op or a refusal
+    And the after-snapshot differs from the before-snapshot, or the committed outcome declares the vector a no-op
     Examples:
       | id                 | vector                                                     |
       | change-seed        | 🎲️change-seed/🎲️reseeds             |
@@ -73,9 +73,6 @@ Feature: Apply every typed wfc3d mutation twice — once in Rust, once in Python
       | change-tile-label  | 🏷️change-tile-label/🏷️relabels |
       | change-rule        | ⛓️change-rule/⛓️forbids-corridor |
       | change-edge        | 🔀️change-edge/🔀️rewires |
-      | change-solver      | ⚙️change-solver/⚙️retunes |
-      | change-solver      | ⚙️change-solver/⛔️rejects-zero-attempts |
-      | change-solver      | ⚙️change-solver/💤️keeps-the-default-solver |
 
   @id-inverse
   @level-exhaustive
@@ -118,9 +115,6 @@ Feature: Apply every typed wfc3d mutation twice — once in Rust, once in Python
       | change-tile-label  | 🏷️change-tile-label/🏷️relabels |
       | change-rule        | ⛓️change-rule/⛓️forbids-corridor |
       | change-edge        | 🔀️change-edge/🔀️rewires |
-      | change-solver      | ⚙️change-solver/⚙️retunes |
-      | change-solver      | ⚙️change-solver/⛔️rejects-zero-attempts |
-      | change-solver      | ⚙️change-solver/💤️keeps-the-default-solver |
 
   @id-identity-round-trip
   @level-long

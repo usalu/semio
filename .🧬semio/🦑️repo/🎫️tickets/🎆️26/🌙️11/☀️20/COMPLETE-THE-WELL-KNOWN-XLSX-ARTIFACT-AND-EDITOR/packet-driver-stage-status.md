@@ -1,0 +1,7 @@
+# Packet driver stage run status
+
+Read-only observations through 2026-12-12 08:14:09 UTC. The submitted run is `.cache/f/runs/20261212T081241557Z-84808-tlcl9k`, command `repo stage cargo` against this ticket’s `🗑️generated/pd`; run metadata names wrapper PID 84808 and reports `running`, and PID existence was confirmed at 08:13:36. Its only output at 08:14:09 is the first full live-tree overlay creation at `/Users/ueli/.lv/o/3f08/st-agent-120e25`; that directory exists. No terminal verdict, Cargo compilation, scheduler reservation or packet-driver capacity grant was observed. Overlay construction is still the last observed stage, not proof it is stalled or finished.
+
+The `codex-xlsx-packet-driver` session was live as `a2rohfgzog0`; scheduler snapshot had no running or queued jobs. Host disk samples were 8,890,273,792 and then 8,733,118,464 bytes free, above 8 GiB at those instants but below the warden’s 14,495,514,624-byte hard threshold. Warden disk maintenance was running with escalating attempts. These snapshots do not establish that the subsequent native disk or memory gates admit this stage. No processes, files or requests were changed.
+
+At 08:17:07 UTC run 84808 terminated exit 1 after 265.8 seconds: its cold overlay finished, then Cargo ingress refused host 6.7 GiB below its 8.0 GiB floor. The budget collection reported 175 LRU units, 1.3 GiB in unit accounting, but only 35.5 MiB host free improvement. No packet-original compile/test verdict was obtained.

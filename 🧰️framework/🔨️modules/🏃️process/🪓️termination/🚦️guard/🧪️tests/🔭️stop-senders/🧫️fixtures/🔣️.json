@@ -1,0 +1,16 @@
+{
+ "samples": [
+  {"name": "kill of every process", "text": "process.kill(-1, \"SIGSTOP\");", "flagged": true},
+  {"name": "group stop of a worker", "text": "process.kill(-worker.pid, signalName); // SIGSTOP", "flagged": true},
+  {"name": "continue of a stopped agent", "text": "try{process.kill(pid,\"SIGCONT\");}catch{}", "flagged": true},
+  {"name": "shell stop", "text": "Command::new(\"/bin/kill\").args([\"-STOP\", &pid])", "flagged": true},
+  {"name": "libc continue", "text": "libc::kill(member.pid, libc::SIGCONT);", "flagged": true},
+  {"name": "pkill with stop", "text": "spawn(\"pkill\", [\"-STOP\", \"-P\", pid])", "flagged": true},
+  {"name": "liveness probe only", "text": "try{process.kill(pid,0);return true;}catch{return false;}", "flagged": false},
+  {"name": "kill without any stop or continue", "text": "child.kill(\"SIGKILL\");", "flagged": false},
+  {"name": "stop named in a rust doc comment", "text": "/// a hung child, e.g. `SIGSTOP`\nlet _ = child.kill();", "flagged": false},
+  {"name": "stop named in a block comment", "text": "/** the warden suspends trees with SIGSTOP */\nprocess.kill(pid, 0);", "flagged": false},
+  {"name": "stop named in a line comment", "text": "  // SIGCONT resumes\n  child.kill();", "flagged": false},
+  {"name": "stop only as a name", "text": "const signals = [\"SIGSTOP\", \"SIGCONT\"];", "flagged": false}
+ ]
+}

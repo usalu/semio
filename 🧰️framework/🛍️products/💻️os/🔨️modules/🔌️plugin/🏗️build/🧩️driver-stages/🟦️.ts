@@ -209,7 +209,8 @@ async function runRepositoryComponentDriverRootedV1(repoRoot: string, sourceRoot
   if (!plan.passes.length) throw Error("Component build driver requires declared Cargo passes");
   const heldSource=requireComponentSourceV1(options,options.invocation,options.control);if(heldSource&&heldSource.sourceRoot!==sourceRoot)throw Error("Exact component source root required");
   const preparedVariant=options.preparedCut&&heldSource?requireOwnedPlaygroundSourceCutRequestV1(options.invocation,heldSource).variant:undefined;
-  const schedulerSource={cwd:sourceRoot,originCwd:repoRoot,...sourceRoot!==repoRoot?{schedulerFromPreparedCut:true as const}:{}};
+  const toolRoot=readNativeCallerAuthorityV1(options.invocation.capabilities).codeRoot;
+  const schedulerSource={cwd:sourceRoot,originCwd:repoRoot,...sourceRoot!==repoRoot&&!(heldSource&&resolve(toolRoot)===resolve(repoRoot))?{schedulerFromPreparedCut:true as const}:{}};
   requireNativeBuildSchedulerCompatibilityV1({...schedulerSource,environment:{...options.environment,SEMIO_BUILD_MODE:mode}});
   const source=Object.freeze({root:sourceRoot,origin:repoRoot}),toSource=(path:string):string=>checkoutSnapshotPathV1(source,path),toOrigin=(path:string):string=>checkoutSnapshotOriginPathV1(source,path);
   const sourcePlan:NativeBuildPlanV1=sourceRoot===repoRoot?plan:Object.freeze({...plan,passes:plan.passes.map(pass=>Object.freeze({...pass,manifest:toSource(pass.manifest),packages:pass.packages.map(row=>Object.freeze({...row,manifest:toSource(row.manifest)}))}))});
@@ -233,7 +234,7 @@ async function runRepositoryComponentDriverRootedV1(repoRoot: string, sourceRoot
    if(options.snapshotDigest!==undefined)await withOrdinaryDescriptorLaneV1(repoRoot,sourceRoot,options.snapshotDigest,options.invocation,options.control,ensure);
    else await ensure();
   }
-  if(options.facet==="browser"&&(factoryGroups.length>0||targets.some(target=>target.directoryName!==undefined)))await ensureNativeTranspileV1(repoRoot,options.invocation,options.control,options.environment,sourceRoot);
+  if(options.facet==="browser"&&(factoryGroups.length>0||targets.some(target=>target.directoryName!==undefined)))await ensureNativeTranspileV1(repoRoot,options.invocation,options.control,options.environment,sourceRoot,options.preparedCut?heldSource:undefined);
   const declarations=targets.map(target=>({manifest:snapshotTargets?toOrigin(target.manifestPath):target.manifestPath,intent:{version:1 as const,mode,pluginId:target.pluginId,cratePath:target.cratePath},packageId:target.packageId,packageName:target.packageName}));
   return withRepositoryCacheStoreV1(repoRoot,"dependencies",options.invocation,options.control,(_store,storePhase)=>{
    const environment=scriptInvocationEnvironment(options.invocation,options.environment);
@@ -400,10 +401,7 @@ export async function buildComponentClosureV1(repoRoot: string, pluginIds: Reado
   const plan=planSource==="authority"?requireComponentSourcePlanV1(options,options.invocation,options.control,pluginIds)!:planSource==="snapshot"?componentSnapshotPlanV1(repoRoot,sourceRoot,pluginIds,mode):componentPassPlanV1(repoRoot,pluginIds,mode);
   const planned=componentClosureRunV1({repoRoot,authoritySourceRoot:authority.sourceRoot,mode,sourceRoot,...(options.snapshotSources===undefined?{}:{snapshotSources:options.snapshotSources}),retainedClaim:options.retainedClaim!==undefined,plan});
   const run=(control:CompilerAdmissionControl,minimumLaneFreeBytes=options.minimumLaneFreeBytes)=>runRepositoryComponentDriverV1(repoRoot,mode,plan, { invocation:options.invocation,sourceTargets:planned.sourceTargets,...(!cut&&sourceProof?{sourceProof}:{}),retainedClaim:options.retainedClaim,retainedEmitter:options.retainedEmitter,facet:options.facet,describeMode:planned.describeMode,network: options.network, control, environment, generation:options.generation??"warm",serialCompilerGrowth:options.serialCompilerGrowth,snapshotSources:planned.snapshotSources,preparedCut:options.preparedCut,...(options.freshLane===true?{freshLane: options.freshLane}:{}),...(minimumLaneFreeBytes===undefined?{}:{minimumLaneFreeBytes}),...(options.emitterHeld?{emitterHeld:true as const}:{}),...(options.emitterPin?{emitterPin:options.emitterPin}:{}),...(options.consume?{consume:options.consume,maximumObservationBytes:options.maximumObservationBytes,retainCompilationBytes:options.retainCompilationBytes}:{}), ...(options.log ? { log: options.log } : {}) });
- return retryComponentBuildStorageV1(run,{control:options.control,recoverBacking:async minimum=>{
-  const {recoverRepositoryRustPassStorageV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts");
-  return await recoverRepositoryRustPassStorageV1(options.invocation,options.control,minimum)===true;
- }});
+ return retryComponentBuildStorageV1(run,{control:options.control,recoverBacking:async()=>false});
 }
 
 /** 🧭️ The components one playground variant loads: `boot` is the host closure a launch must serve before anything else (its app scope only), `full` is

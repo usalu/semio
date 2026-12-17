@@ -1,0 +1,23 @@
+# Agent Brief: Puzzle Performance Lanes
+
+- **Repo:** `/home/deck/semio` is one shared live worktree, replicated to other machines. Other agents edit the same files.
+  - Re-read every file right before you edit it.
+  - Never run git commands that modify anything.
+  - Never use MCP ticket tools.
+  - Never delete files you did not create.
+  - Never kill processes you did not start, and never kill by pattern (`pkill -f`/`pgrep -f` self-match).
+- **Ticket folder T:** `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/PUZZLE-PLUGIN-PERFORMANCE-END-TO-END`. Read `hot-path-audit.md` there.
+  - Put logs under `T/🗑️generated/<lane>/`.
+  - Write your report to `T/<lane>-report.md`.
+- **Code rules (CLAUDE.md):**
+  - Concise code, with no comments inside definitions.
+  - Every new docstring starts with a unique emoji.
+  - Clean long-term refactors: no compatibility layers, no legacy paths.
+  - Test-driven: add or extend a test that pins the new behaviour and, where it fits, a cost bound (for example, no per-call String allocation, or index lookups instead of scans). Existing language-agnostic fixtures (`🧫️fixtures/*.json`) must keep passing unchanged unless they encode the bug.
+- **Building and testing:**
+  - `repo cargo` is currently refused by the installed binary (stale contract). Do NOT reinstall repo.
+  - Use `bash T/native-tests.sh <log> <memory-mb> --manifest-path <crate Cargo.toml> [-p pkg] [--lib|--test name] [filter]`.
+  - It runs the pinned toolchain under `repo capacity run` and retries transient refusals.
+  - Use memory 3000 to 5000. Expect waits for capacity; do not spin.
+  - Run it in the foreground with long timeouts, or in the background and wait on completion.
+- **Scope:** keep your edits inside your lane's files. If a fix needs a shared framework change, describe it in the report instead.

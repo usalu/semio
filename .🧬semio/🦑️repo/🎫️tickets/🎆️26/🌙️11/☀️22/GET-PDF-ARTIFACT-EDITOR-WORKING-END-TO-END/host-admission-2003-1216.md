@@ -1,0 +1,5 @@
+# Host admission observation
+
+At 20:03 UTC the resumed official PDF request PID 54185 was live and queued at 1,792 MiB. The native capacity snapshot reported warning pressure, 3,360 MiB available, and 17.53 MiB/s swap-out. The earlier duplicate MCP staging grant was no longer present. The graph service held a 1,536 MiB reservation with 304 MiB observed, GC held 805 MiB with 602 MiB observed, and three MCP services held 320 MiB each. A subsequent snapshot reported no idle grants and attributed 13,076 MiB to unmanaged processes. There was no identified owned command to reclaim these live service reservations.
+
+The preceding official run reached 1,616 MiB charged to its 1,536 MiB grant during repeated descriptor source checks, then was cancelled under critical swap pressure. A 1,792 MiB retry subsequently reached Rust compilation. Its reservation is therefore supported by observed work. Further diagnosis should follow the actual managed owner and avoid treating resident process size alone as its full reservation.

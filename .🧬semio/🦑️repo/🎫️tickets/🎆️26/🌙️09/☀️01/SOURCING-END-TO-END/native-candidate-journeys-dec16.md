@@ -1,0 +1,11 @@
+# Native Candidate Journey Harness — 16 December
+
+`native-candidate-journeys.ts` is prepared and syntax-checked, but has not been run. After the candidate at 6082 is confirmed live, it runs the bilingual Editing, focused role-close, History, Operations, local Collaboration, Core and Surfaces journeys in that order. Each browser journey gets its own 768 MB capacity reservation, and the next starts only after the previous browser exits. It runs the existing strict roster validator on each full suite; the focused role-close result is independently checked for exactly both locales, four completed trips and no close faults. It preserves actual verdicts, consoles and a summary under a fresh ticket `🗑️generated/native-journeys-*` directory. It does not construct or publish product artifacts.
+
+The orchestrator removes inherited host grant and handover tokens from child environments before requesting each new grant, clears any `STEPS` filter, and removes Hub-only environment options for local Collaboration. It continues through the ordered suites to capture independent results and exits nonzero if any run or validation fails. A syntax bundle passed (`20261216T023016232Z-91395-j5ywmq`); browser behavior remains untested until authorized candidate readiness.
+
+```sh
+SOURCING_URL=http://127.0.0.1:6082/ repo tools exec --light bun -- .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END/native-candidate-journeys.ts
+```
+
+The candidate runner now records the unique live serve lease, recomputes all four activated artifact digests through the repository owner, and checks the four exact source records from the native candidate. It rechecks the same evidence after each suite. The expected content comes from the current cut and was checked independently with Python hashlib. The two retained 6081 compatibility instances fail this source check with two and one stale paths respectively (run `20261216T043443796Z-13397-e0ej7h`). Before 6082 started, the actual validator rejected the absent serving lease (run `20261216T043521807Z-17252-aoaaut`). The updated runner bundled successfully (`20261216T043536913Z-18892-l1zpqr`). A positive managed activation proof still depends on the new server.

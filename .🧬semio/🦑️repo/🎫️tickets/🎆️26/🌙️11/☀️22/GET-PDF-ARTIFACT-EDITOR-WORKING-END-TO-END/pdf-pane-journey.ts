@@ -2,6 +2,7 @@ import type { Browser, Page } from "playwright";
 import { clickUncovered, consoleVerdict, fixture, isPrefix, labels, oracle, out, pdfText, runSteps, session, titleInFile, verdicts } from "./journey-kit.ts";
 import { join } from "node:path";
 import { python } from "./command-python.ts";
+import { detailsControlId, detailsControlSelector } from "../../../../../../../✏️s/🔌️plugins/🗄️stdio/🧪️tests/🎯️artifact-acceptance/🏃️browser/🎯️details/🟦️.ts";
 
 /** 📘️ Standalone PDF 1.7 pane journey (port 6260): new document, edit the document title, insert text, save, reopen the saved file and see both edits again, open a real PDF, export/import, Details, accessibility and page operations, in English and German.
  * Usage: `repo <this file> [en|de|open-en|open-de|transfer-en ...]` with the host from `serve-pdf-native.sh` running; `PDF_JOURNEY_OUT` names the evidence folder under `🗑️generated`.
@@ -115,31 +116,29 @@ async function openReal(browser: Browser, language: "en" | "de") {
   }
 }
 
-/** 🗂️ Sets the title of an untitled document from the Details pane (`setSnapshotValue` on `/info/title`), then sees it in the Object pane and the Text layer and in the saved file. */
+/** 🗂️ Edits the fixture title through the Details tree and checks the Object pane, Text layer and saved file. */
 async function details(browser: Browser, language: "en" | "de") {
   const pane = await session(browser, language === "en" ? "en-US" : "de-DE", "details");
   try {
     const title = language === "en" ? "Details Title" : "Detailtitel";
+    await pane.open(fixture);
     const before = await pane.titleValue(language);
-    await pane.page.locator('[data-window-id="s.stdio.window.snapshot-details"]').click({ position: { x: 8, y: 8 } });
-    await pane.press("setSnapshotValue");
-    for (const [key, entry] of Object.entries({ path: "/info/title", value: title })) await (await pane.field("setSnapshotValue", key)).fill(entry);
-    await pane.submit("setSnapshotValue");
+    const details = pane.page.locator('[data-window-id="s.stdio.window.snapshot-details"]').first();
+    await details.click({ position: { x: 8, y: 8 } });
+    const info = details.locator(`[role="treeitem"][data-ui-node-key="${detailsControlId("/info", "text").replace(/-text$/u, "")}"]`).first();
+    if (await info.getAttribute("aria-expanded") === "false") await info.click();
+    const field = details.locator(detailsControlSelector("/info/title", "text")).first();
+    await field.waitFor({ state: "visible", timeout: 30_000 });
+    await field.fill(title);
+    await field.blur();
     let shown = "";
     for (const deadline = Date.now() + 20_000; !shown.includes(title) && Date.now() < deadline; await pane.page.waitForTimeout(500)) shown = await pane.titleValue(language);
     await pane.shot(`${language}-details-1-title`);
     const layer = await pane.page.getByText(`${language === "en" ? "Title" : "Titel"}: ${title}`, { exact: true }).isVisible();
     const saved = await pane.save(`${language}-details.pdf`).catch(error => ({ pressed: "failed", path: "", suggested: String(error).slice(0, 120), bytes: new Uint8Array() }));
     const inFile = titleInFile(pdfText(saved.bytes), title);
-    verdicts.push({ step: `${language}: the Details pane sets the title of an untitled document`, pass: before === "" && shown.includes(title) && layer && inFile, evidence: { before, shown, layer, inFile, bytes: saved.bytes.byteLength, alerts: await pane.alerts(), faults: pane.faults.slice(0, 8) } });
-    await pane.press("setSnapshotValue");
-    if (await (await pane.field("setSnapshotValue", "path")).count() === 0) await pane.press("setSnapshotValue");
-    for (const [key, entry] of Object.entries({ path: "/info/nonexistent", value: "x" })) await (await pane.field("setSnapshotValue", key)).fill(entry);
-    await pane.submit("setSnapshotValue");
-    const refused = await pane.noticeWithCode("stdio.pdf.unknown-field", labels[language].unknownField);
-    await pane.shot(`${language}-details-2-refused`);
-    verdicts.push({ step: `${language}: a refused Details-pane value shows the localized unknown-field notice as an announced alert`, pass: refused !== null && refused.role === "alert" && refused.live === "assertive", evidence: { refused, alerts: await pane.alerts(), notices: await pane.notices() } });
-    consoleVerdict(`${language} details`, pane, /^warning: input #\d+ setSnapshotValue refused: dispatch-failed \(user window=s\.stdio\.window\.snapshot-details\) — stdio\.pdf\.unknown-field$/u);
+    verdicts.push({ step: `${language}: the Details tree edits the fixture title`, pass: before === "Original Title" && shown.includes(title) && layer && inFile, evidence: { before, shown, layer, inFile, bytes: saved.bytes.byteLength, alerts: await pane.alerts(), faults: pane.faults.slice(0, 8) } });
+    consoleVerdict(`${language} details`, pane);
   } finally {
     await pane.context.close();
   }

@@ -1,0 +1,13 @@
+[
+  { "args": {}, "accepted": false },
+  { "args": { "machineId": "circularSaw" }, "accepted": false },
+  { "args": { "capabilityId": "crosscut" }, "accepted": false },
+  { "args": { "machineId": "", "capabilityId": "crosscut" }, "accepted": false },
+  { "args": { "machineId": "circularSaw", "capabilityId": "crosscut" }, "accepted": true },
+  { "args": { "machineId": "circularSaw", "capabilityId": "crosscut", "position": null }, "accepted": true },
+  { "args": { "machineId": "circularSaw", "capabilityId": "crosscut", "position": [0.2, 0.1, 0.3] }, "accepted": true, "position": [0.2, 0.1, 0.3] },
+  { "args": { "machineId": "circularSaw", "capabilityId": "crosscut", "position": [0.2, 0.1] }, "accepted": false },
+  { "args": { "machineId": "circularSaw", "capabilityId": "crosscut", "position": [0.2, "wrong", 0.3] }, "accepted": false },
+  { "args": { "machineId": "circularSaw", "capabilityId": "crosscut", "position": [0.2, 0.1, 0.3, 0] }, "accepted": false },
+  { "args": { "machineId": "circularSaw", "capabilityId": "crosscut", "position": "wrong" }, "accepted": false }
+]

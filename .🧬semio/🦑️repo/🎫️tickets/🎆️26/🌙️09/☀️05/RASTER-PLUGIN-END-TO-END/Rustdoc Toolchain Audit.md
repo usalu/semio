@@ -1,0 +1,7 @@
+# Rustdoc Toolchain Audit
+
+Managed Cargo sets RUSTC to a bare executable name but does not bind RUSTDOC. Cargo can therefore fail to find rustdoc even when the pinned toolchain contains it. The prepared Cargo child already has an absolute selected executable path. The staged patch binds the sibling rustdoc (rustdoc.exe on Windows), when present, before capturing the session template. It honors an existing RUSTDOC and preserves the previous fallback when a custom wrapper or partial installation has no sibling. Independently resolving the secondary registered command could select a different toolchain than SEMIO_TOOL_CARGO.
+
+The focused regression checks selected sibling, explicit override, absent sibling, relative Cargo, and PATH independence via an injected presence predicate. It does not create files or invoke a compiler. Patch: 🗑️generated/rustdoc-selected-toolchain.patch. It has not been applied or built. A managed rustdoc-bearing doctest with PATH lacking the toolchain directory remains the end-to-end verification.
+
+Applied to the live launcher after saving its preimage under generated. A structural check confirmed the insertion is the only change and precedes template capture. The focused standalone test source was extracted from the applied launcher; `repo tools exec --light rustc -- --test ...` requested 3584 MB and queued behind active work, so it was cancelled without compilation. Running the test and a restricted-PATH managed doctest requires a later available capacity window; the live repo binary has not been bootstrapped or replaced.

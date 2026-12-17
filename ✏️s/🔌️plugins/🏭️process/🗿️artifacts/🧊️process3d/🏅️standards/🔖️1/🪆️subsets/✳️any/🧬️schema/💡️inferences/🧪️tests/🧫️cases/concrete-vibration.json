@@ -1,0 +1,37 @@
+{
+  "stock": {
+    "min": [-0.6, -0.5, 0],
+    "max": [0.6, 0.5, 0.5]
+  },
+  "operation": {
+    "needleRadius": 0.03,
+    "needleLength": 0.6,
+    "immersionDepth": 0.4,
+    "actionRadius": 0.4,
+    "durationSeconds": 15,
+    "pose": { "position": [0, 0, 0.5], "axis": [0, 0, 1], "angle": 0 }
+  },
+  "expected": {
+    "stockVolume": 0.6,
+    "needleBounds": [[-0.03, -0.03, 0.1], [0.03, 0.03, 0.5]],
+    "influenceBounds": [[-0.4, -0.4, 0.1], [0.4, 0.4, 0.5]],
+    "fullInfluenceVolume": 0.20106192982974677
+  },
+  "sequence": [
+    { "position": [0, 0, 0.5], "admitted": true, "passes": 1, "dwellSeconds": 15 },
+    { "position": [0.56, 0, 0.5], "admitted": true, "passes": 2, "dwellSeconds": 30 },
+    { "position": [-0.56, 0, 0.5], "admitted": false, "passes": 2, "dwellSeconds": 30 }
+  ],
+  "cases": [
+    { "id": "fresh-center", "fresh": true, "valid": true },
+    { "id": "fresh-edge", "fresh": true, "valid": true, "position": [0.56, 0, 0.5], "influenceClipsStock": true },
+    { "id": "formwork-contact", "fresh": true, "valid": false, "position": [0.58, 0, 0.5] },
+    { "id": "off-surface", "fresh": true, "valid": false, "position": [0, 0, 0.49] },
+    { "id": "too-deep-for-stock", "fresh": true, "valid": false, "immersionDepth": 0.55 },
+    { "id": "too-deep-for-needle", "fresh": true, "valid": false, "needleLength": 0.3 },
+    { "id": "influence-smaller-than-needle", "fresh": true, "valid": false, "actionRadius": 0.01 },
+    { "id": "tilted-needle", "fresh": true, "valid": false, "angle": 0.1 },
+    { "id": "zero-dwell", "fresh": true, "valid": false, "durationSeconds": 0 },
+    { "id": "unknown-or-set-concrete", "fresh": false, "valid": false }
+  ]
+}

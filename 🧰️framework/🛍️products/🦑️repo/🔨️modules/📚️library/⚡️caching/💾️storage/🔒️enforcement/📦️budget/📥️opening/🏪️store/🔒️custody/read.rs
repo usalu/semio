@@ -1,14 +1,10 @@
 //! 🧾️ Reads an attached graph store under the image, mapping and journal transactions.
 
 use super::GraphImageReadLeases;
-use semio_framework_repo_cache_store::{observation_error, Charge, DirectoryAttachment, DirectoryAttachmentError, GraphMarker, GraphReservation, GraphReservationError, StoreIdentity};
+use semio_framework_repo_cache_store::{observation_error, Charge, DirectoryAttachment, GraphMarker, GraphReservation, GraphReservationError, StoreIdentity};
 use semio_framework_process_lease_transaction::QueuedRead;
 
-enum Platform {
-    Directory(DirectoryAttachment),
-    #[cfg(target_os = "macos")]
-    Mounted(semio_framework_repo_cache_store::MountedGraphAttachment,std::time::Instant),
-}
+enum Platform { Directory(DirectoryAttachment) }
 
 /// 📎️ The attachment observed under the original image and mapping grants.
 pub struct GraphAttachment { platform: Platform }
@@ -31,14 +27,6 @@ impl GraphAttachment {
                 maximum: store.maximum_physical_bytes(),
                 journal: store.journal_resource(),
             },
-            #[cfg(target_os = "macos")]
-            Platform::Mounted(store, _) => AttachmentBacking {
-                root: store.root(),
-                file: store.backing(),
-                identity: store.identity(),
-                maximum: store.maximum_physical_bytes(),
-                journal: store.journal_resource(),
-            },
         }
     }
 
@@ -50,21 +38,7 @@ impl GraphAttachment {
     pub(crate) fn recheck(&self, cancelled: &dyn Fn()->bool) -> Result<(),GraphReservationError> {
         match &self.platform {
             Platform::Directory(store) => Ok(store.recheck(cancelled)?),
-            #[cfg(target_os = "macos")]
-            Platform::Mounted(store,deadline) => Ok(store.recheck(*deadline,cancelled)?),
         }
-    }
-}
-
-#[cfg(target_os = "macos")]
-impl GraphImageReadLeases<'_> {
-    /// 🍎️ Observes the mounted graph image while its image and mapping grants remain held.
-    pub fn observe_mounted(&self, filesystem_bytes: u64, maximum_physical_bytes: u64, deadline: std::time::Instant,
-        cancelled: &dyn Fn() -> bool) -> Result<GraphAttachment, GraphReservationError> {
-        self.recheck()?;
-        let attachment = semio_framework_repo_cache_store::MountedGraphAttachment::observe(&self.keys.image_directory, filesystem_bytes, maximum_physical_bytes, deadline, cancelled)?;
-        self.recheck()?;
-        Ok(GraphAttachment { platform: Platform::Mounted(attachment,deadline) })
     }
 }
 

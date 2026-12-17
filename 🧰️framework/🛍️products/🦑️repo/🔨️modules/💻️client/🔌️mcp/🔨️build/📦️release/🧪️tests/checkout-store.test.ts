@@ -18,5 +18,5 @@ test("release capture settles only its staged lock under the issued compiler and
   async(input:{scope:unknown;ensure:Function})=>{expect(input.scope).toBe(scope);await input.ensure();return [];});
  const capture=async(request:{churn:string;settle:Function})=>{expect(request.churn).toBe("tolerant");seen.push("capture");await request.settle({stage:"/stage",files:[],signal});return {digest:"digest",files:1,reused:false,attempts:1};};
  await run("/workspace","cli/Cargo.toml",invocation,control,undefined,capture);
- expect(seen).toEqual(["store","registry","capture","writer","cargo","release"]);
+ expect(seen).toEqual(["capture","store","registry","writer","cargo","release"]);
 });

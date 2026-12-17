@@ -20,7 +20,7 @@ use crate::editor::wfc3d::modes::edit::tools::{drag, fill};
 use crate::editor::wfc3d::modes::edit::windows::{graph, preview};
 use crate::editor::wfc3d::transient::{Wfc3dTransient, Wfc3dTransientMutation};
 use crate::mutations::{change_edge, change_rule, change_seed, change_solver, change_tile_label, change_tile_media, change_tile_weight, connect_slots, create_rule, create_slot, create_tile, delete_rule, delete_slot, delete_tile, disconnect_slots, move_slot, pin_slot, resize_slot, unpin_slot};
-use crate::schema::snapshot::{canonical_edge_index, canonical_insertion_index, canonical_rule_index, canonical_slot_index, canonical_tile_index, GraphRule, Slot3d, SlotEdge, Tile, TileMedia3d, Wfc3dSolver};
+use crate::schema::snapshot::{Wfc3dSolver, canonical_edge_index, canonical_insertion_index, canonical_rule_index, canonical_slot_index, canonical_tile_index, GraphRule, Slot3d, SlotEdge, Tile, TileMedia3d};
 use crate::{Wfc3dMutation, Wfc3dSnapshot, WFC3D_DIALECT, WFC3D_DOCUMENT_SCHEMA};
 use semio_plugin::ToolRef;
 use semio_plugin::ToolRunJob;
@@ -129,7 +129,6 @@ pub fn create_wfc3d_editor() -> semio_plugin::AppDefinition {
             selection: SelectionSpec { modes: vec![SelectionMode::Multiple, SelectionMode::Single], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace], transitive: false, broadcast: true },
         })
         .window_kind_interactions(graph::WFC_GRAPH_WINDOW, vec![InteractionRef::new(WFC_3D_INTERACTION_GRAPH)])
-        .window_kind_interactions(preview::WFC_3D_PREVIEW_WINDOW, vec![InteractionRef::new(WFC_3D_INTERACTION_GRAPH)])
         .command(semio_plugin::CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
         .action_destructive("setActiveExample")
         .action_destructive("delete-slot")
@@ -151,28 +150,26 @@ pub fn create_wfc3d_editor() -> semio_plugin::AppDefinition {
         .command(wfc3d_command("delete-tile", "Delete Tile", "Kachel löschen", ActionKind::Mutation))
         .action_destructive("delete-tile")
         .command(wfc3d_command("change-tile-weight", "Change Tile Weight", "Kachelgewicht ändern", ActionKind::Mutation))
-        .command(wfc3d_command("change-tile-label", "Rename Tile", "Kachel umbenennen", ActionKind::Mutation))
+        .command(wfc3d_command("change-tile-label", "Change Tile Label", "Kachelbezeichnung ändern", ActionKind::Mutation))
         .command(wfc3d_command("change-tile-media", "Change Tile Media", "Kachelmedium ändern", ActionKind::Mutation))
         .command(wfc3d_command("create-rule", "Create Rule", "Regel erstellen", ActionKind::Mutation))
         .command(wfc3d_command("change-rule", "Change Rule", "Regel ändern", ActionKind::Mutation))
         .command(wfc3d_command("change-edge", "Change Edge", "Kante ändern", ActionKind::Mutation))
-        .command(wfc3d_command("change-solver", "Change Solver", "Solver ändern", ActionKind::Mutation))
         .command(wfc3d_command("delete-rule", "Delete Rule", "Regel löschen", ActionKind::Mutation))
         .action_destructive("delete-rule")
+        .action_with(wfc3d_action("change-orbit", "Orbit Camera", "Kamera drehen", ActionKind::View))
         .action_with(wfc3d_action("change-camera", "Change Camera", "Kamera ändern", ActionKind::View))
-        .action_with(wfc3d_action("change-orbit", "Orbit Camera", "Kamera umlaufen", ActionKind::View))
         .action_with(wfc3d_action("change-active-tile", "Arm Tile", "Kachel aktivieren", ActionKind::View))
         .action_interactive_job("create-tile", semio_framework::InteractiveJobClassification::Migrated)
         .action_interactive_job("delete-tile", semio_framework::InteractiveJobClassification::Migrated)
         .action_interactive_job("change-tile-weight", semio_framework::InteractiveJobClassification::Migrated)
-        .action_interactive_job("change-tile-label", semio_framework::InteractiveJobClassification::Migrated)
         .action_interactive_job("change-tile-media", semio_framework::InteractiveJobClassification::Migrated)
-        .action_interactive_job("change-rule", semio_framework::InteractiveJobClassification::Migrated)
-        .action_interactive_job("change-edge", semio_framework::InteractiveJobClassification::Migrated)
-        .action_interactive_job("change-solver", semio_framework::InteractiveJobClassification::Migrated)
-        .action_interactive_job("change-orbit", semio_framework::InteractiveJobClassification::Migrated)
         .action_interactive_job("create-rule", semio_framework::InteractiveJobClassification::Migrated)
         .action_interactive_job("delete-rule", semio_framework::InteractiveJobClassification::Migrated)
+        .action_interactive_job("change-tile-label", semio_framework::InteractiveJobClassification::Migrated)
+        .action_interactive_job("change-rule", semio_framework::InteractiveJobClassification::Migrated)
+        .action_interactive_job("change-edge", semio_framework::InteractiveJobClassification::Migrated)
+        .action_interactive_job("change-orbit", semio_framework::InteractiveJobClassification::Migrated)
         .action_interactive_job("change-camera", semio_framework::InteractiveJobClassification::Migrated)
         .action_interactive_job("change-active-tile", semio_framework::InteractiveJobClassification::Migrated)
         .action_interactive_job("solve", semio_framework::InteractiveJobClassification::Migrated)
@@ -194,70 +191,42 @@ pub fn create_wfc3d_editor() -> semio_plugin::AppDefinition {
         ])
         .command_args("change-tile-media", vec![
             ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel")).required(),
-            ActionArgDef::select("shape", LocalizedLabel::native("Shape", "Form"), vec![
-                ActionArgOption::new("box", LocalizedLabel::native("Box", "Quader")),
-                ActionArgOption::new("wedge", LocalizedLabel::native("Wedge", "Keil")),
-                ActionArgOption::new("pyramid", LocalizedLabel::native("Pyramid", "Pyramide")),
-            ])
-            .required()
-            .default_value(&"box"),
-            ActionArgDef::number("width", LocalizedLabel::native("Width (share of slot)", "Breite (Anteil des Slots)")).required().default_value(&1.0),
-            ActionArgDef::number("height", LocalizedLabel::native("Height (share of slot)", "Höhe (Anteil des Slots)")).required().default_value(&1.0),
-            ActionArgDef::number("depth", LocalizedLabel::native("Depth (share of slot)", "Tiefe (Anteil des Slots)")).required().default_value(&1.0),
-            ActionArgDef::text("color", LocalizedLabel::native("Colour (#rrggbb)", "Farbe (#rrggbb)")),
+            ActionArgDef::text("shape", LocalizedLabel::native("Shape", "Form")).required(),
+            ActionArgDef::number("width", LocalizedLabel::native("Width", "Breite")).required(),
+            ActionArgDef::number("height", LocalizedLabel::native("Height", "Höhe")).required(),
+            ActionArgDef::number("depth", LocalizedLabel::native("Depth", "Tiefe")).required(),
+            ActionArgDef::text("color", LocalizedLabel::native("Color", "Farbe")),
         ])
         .command_args("create-rule", vec![
             ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).required(),
             ActionArgDef::text("tileAId", LocalizedLabel::native("Tile A", "Kachel A")).required(),
             ActionArgDef::text("tileBId", LocalizedLabel::native("Tile B", "Kachel B")).required(),
             ActionArgDef::text("relation", LocalizedLabel::native("Relation", "Relation")),
-            ActionArgDef::toggle("allowed", LocalizedLabel::native("Allowed", "Erlaubt")).required().default_value(&true),
+            ActionArgDef::toggle("allowed", LocalizedLabel::native("Allowed", "Erlaubt")).default_value(&true),
         ])
         .command_args("change-rule", vec![
-            ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).required(),
+            ActionArgDef::text("id", LocalizedLabel::native("Rule", "Regel")).required(),
             ActionArgDef::text("relation", LocalizedLabel::native("Relation", "Relation")),
-            ActionArgDef::toggle("allowed", LocalizedLabel::native("Allowed", "Erlaubt")).required().default_value(&true),
+            ActionArgDef::toggle("allowed", LocalizedLabel::native("Allowed", "Erlaubt")).default_value(&true),
         ])
         .command_args("change-edge", vec![
-            ActionArgDef::text("id", LocalizedLabel::native("Adjacency", "Nachbarschaft")).required(),
-            ActionArgDef::text("fromSlotId", LocalizedLabel::native("From Slot", "Von Slot")).required(),
-            ActionArgDef::text("toSlotId", LocalizedLabel::native("To Slot", "Zu Slot")).required(),
-            ActionArgDef::text("relation", LocalizedLabel::native("Relation", "Relation")).required().default_value(&WFC_3D_DEFAULT_RELATION),
-        ])
-        .command_args("change-solver", vec![
-            ActionArgDef::select("heuristic", LocalizedLabel::native("Heuristic", "Heuristik"), vec![
-                ActionArgOption::new("weighted-entropy", LocalizedLabel::native("Weighted entropy", "Gewichtete Entropie")),
-                ActionArgOption::new("mrv", LocalizedLabel::native("Fewest candidates first", "Wenigste Kandidaten zuerst")),
-                ActionArgOption::new("scanline", LocalizedLabel::native("Scanline", "Zeilenweise")),
-            ])
-            .required()
-            .default_value(&"weighted-entropy"),
-            ActionArgDef::number("maxBacktracks", LocalizedLabel::native("Backtrack limit (empty = unlimited)", "Rücksprunglimit (leer = unbegrenzt)")),
-            ActionArgDef::select("restart", LocalizedLabel::native("Restart", "Neustart"), vec![
-                ActionArgOption::new("never", LocalizedLabel::native("Never", "Nie")),
-                ActionArgOption::new("fixed", LocalizedLabel::native("Fixed budget", "Festes Budget")),
-                ActionArgOption::new("geometric", LocalizedLabel::native("Geometric budget", "Geometrisches Budget")),
-                ActionArgOption::new("luby", LocalizedLabel::native("Luby budget", "Luby-Budget")),
-            ])
-            .required()
-            .default_value(&"never"),
-            ActionArgDef::number("restartBase", LocalizedLabel::native("Restart base (at least 1)", "Neustart-Basis (mindestens 1)")),
-            ActionArgDef::number("restartFactor", LocalizedLabel::native("Restart factor (above 1, geometric only)", "Neustart-Faktor (über 1, nur geometrisch)")),
-            ActionArgDef::number("maxAttempts", LocalizedLabel::native("Attempts (at least 1)", "Versuche (mindestens 1)")).required().default_value(&1.0),
+            ActionArgDef::text("id", LocalizedLabel::native("Edge", "Kante")).required(),
+            ActionArgDef::text("fromSlotId", LocalizedLabel::native("Start slot", "Startplatz")).required(),
+            ActionArgDef::text("toSlotId", LocalizedLabel::native("End slot", "Zielplatz")).required(),
+            ActionArgDef::text("relation", LocalizedLabel::native("Relation", "Relation")).required(),
         ])
         .action_args("change-orbit", vec![
-            ActionArgDef::number("targetX", LocalizedLabel::native("Target X", "Ziel X")).required().default_value(&0.0),
-            ActionArgDef::number("targetY", LocalizedLabel::native("Target Y", "Ziel Y")).required().default_value(&0.0),
-            ActionArgDef::number("targetZ", LocalizedLabel::native("Target Z", "Ziel Z")).required().default_value(&0.0),
-            ActionArgDef::number("yaw", LocalizedLabel::native("Heading (rad)", "Richtung (rad)")).required().default_value(&0.0),
-            ActionArgDef::number("pitch", LocalizedLabel::native("Elevation (rad)", "Neigung (rad)")).required().default_value(&0.4),
-            ActionArgDef::number("distance", LocalizedLabel::native("Distance (0 frames the document)", "Abstand (0 zeigt das ganze Dokument)")).required().default_value(&0.0),
+            ActionArgDef::number("targetX", LocalizedLabel::native("Target X", "Ziel X")).required(),
+            ActionArgDef::number("targetY", LocalizedLabel::native("Target Y", "Ziel Y")).required(),
+            ActionArgDef::number("targetZ", LocalizedLabel::native("Target Z", "Ziel Z")).required(),
+            ActionArgDef::number("yaw", LocalizedLabel::native("Yaw", "Gierwinkel")).required(),
+            ActionArgDef::number("pitch", LocalizedLabel::native("Pitch", "Neigung")).required(),
+            ActionArgDef::number("distance", LocalizedLabel::native("Distance", "Abstand")).required(),
         ])
         .command_args("delete-rule", vec![ActionArgDef::text("id", LocalizedLabel::native("Id", "Id")).required()])
         .action_args("change-active-tile", vec![ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel")).required()])
         .default_layout(edit::layout())
         .action_describe("change-seed", LocalizedLabel::native("Sets the random seed the solve starts from; the same seed, slots and rules always produce the same assignment.", "Legt den Zufallsstartwert des Lösers fest; derselbe Startwert mit denselben Slots und Regeln ergibt immer dieselbe Belegung."))
-        .action_describe("change-solver", LocalizedLabel::native("Sets how the solve searches: the heuristic that picks the next slot, the backtrack limit, the restart schedule and the number of attempts; the settings are saved with the document and used by every solve and fill run.", "Legt fest, wie der Löser sucht: die Heuristik für den nächsten Slot, das Rücksprunglimit, den Neustartplan und die Anzahl der Versuche; die Einstellungen werden mit dem Dokument gespeichert und von jedem Lösungs- und Füll-Lauf verwendet."))
         .action_describe("solve", LocalizedLabel::native("Starts the fill tool run that assigns a tile to every slot of the 3D slot graph along its adjacency edges; the result is a preview and does not change the document.", "Startet den Füll-Werkzeuglauf, der jedem Slot des 3D-Slotgraphen entlang seiner Nachbarschaftskanten eine Kachel zuweist; das Ergebnis ist eine Vorschau und ändert das Dokument nicht."))
         .action_describe("commit-fill", LocalizedLabel::native("Receives the result of a finished fill run for the preview window; nothing is written to the document.", "Nimmt das Ergebnis eines fertigen Füll-Laufs für das Vorschaufenster entgegen; ins Dokument wird nichts geschrieben."))
         .action_describe("create-slot", LocalizedLabel::native("Adds a new slot, a 3D box the solve assigns one tile to, with the given id, position and size; refused when the id is taken.", "Fügt einen neuen Slot hinzu, ein 3D-Feld, dem der Löser eine Kachel zuweist, mit der angegebenen Id, Position und Größe; eine vergebene Id wird abgelehnt."))
@@ -268,15 +237,15 @@ pub fn create_wfc3d_editor() -> semio_plugin::AppDefinition {
         .action_describe("disconnect-slots", LocalizedLabel::native("Removes one adjacency edge by id, so its two slots no longer constrain each other.", "Entfernt eine Nachbarschaftskante anhand ihrer Id, sodass sich ihre beiden Slots nicht mehr gegenseitig einschränken."))
         .action_describe("pin-slot", LocalizedLabel::native("Fixes one slot to the given tile, or to the armed tile when none is given; the solve must keep it.", "Legt einen Slot auf die angegebene Kachel fest, ohne Angabe auf die gewählte Kachel; der Löser muss sie beibehalten."))
         .action_describe("unpin-slot", LocalizedLabel::native("Releases the tile pin of one slot so the solve may choose any tile for it again.", "Löst die Kachelanheftung eines Slots, sodass der Löser wieder jede Kachel dafür wählen darf."))
-        .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole document (slots, edges, tiles, rules and seed) with one of the plugin's bundled 3D slot-graph examples, by example id, as ONE undoable edit that Undo reverts.", "Ersetzt das gesamte Dokument (Slots, Kanten, Kacheln, Regeln und Startwert) durch eines der mitgelieferten 3D-Slotgraph-Beispiele, anhand der Beispiel-Id, als EINE rückgängig machbare Änderung."))
+        .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole document (slots, edges, tiles, rules and seed) with one of the plugin's bundled 3D slot-graph examples, by example id.", "Ersetzt das gesamte Dokument (Slots, Kanten, Kacheln, Regeln und Startwert) durch eines der mitgelieferten 3D-Slotgraph-Beispiele, anhand der Beispiel-Id."))
         .action_describe("create-tile", LocalizedLabel::native("Adds a new placeable tile with the given id, label and weight to the tile catalogue; refused when the id is taken.", "Fügt dem Kachelkatalog eine neue setzbare Kachel mit der angegebenen Id, Bezeichnung und Gewichtung hinzu; eine vergebene Id wird abgelehnt."))
         .action_describe("delete-tile", LocalizedLabel::native("Removes a tile from the catalogue together with every rule that names it and every slot pinned to it.", "Entfernt eine Kachel aus dem Katalog samt aller Regeln, die sie nennen, und aller Slots, die auf sie angeheftet sind."))
         .action_describe("change-tile-weight", LocalizedLabel::native("Sets how strongly the solve favours one tile when several fit a slot; a higher weight makes it more frequent.", "Legt fest, wie stark der Löser eine Kachel bevorzugt, wenn mehrere in einen Slot passen; ein höheres Gewicht macht sie häufiger."))
-        .action_describe("change-tile-label", LocalizedLabel::native("Renames one tile's caption; an empty label clears it. Its id, weight, look and rules stay unchanged.", "Benennt die Bezeichnung einer Kachel um; eine leere Bezeichnung entfernt sie. Id, Gewicht, Aussehen und Regeln bleiben unverändert."))
-        .action_describe("change-tile-media", LocalizedLabel::native("Gives one tile a primitive body (box, wedge or pyramid) of the given share of its slot box and an optional colour; its id, weight and rules stay unchanged.", "Gibt einer Kachel einen einfachen Körper (Quader, Keil oder Pyramide) mit dem angegebenen Anteil ihres Slot-Felds und optionaler Farbe; Id, Gewicht und Regeln bleiben unverändert."))
-        .action_describe("change-rule", LocalizedLabel::native("Changes whether one adjacency rule allows or forbids its tile pair, and the relation it applies to; an empty relation means every relation.", "Ändert, ob eine Nachbarschaftsregel ihr Kachelpaar erlaubt oder verbietet, und die Relation, für die sie gilt; eine leere Relation gilt für jede Relation."))
-        .action_describe("change-edge", LocalizedLabel::native("Rewires one adjacency edge to new endpoint slots and a new relation without recreating it.", "Verbindet eine Nachbarschaftskante mit neuen Endpunkt-Slots und einer neuen Relation, ohne sie neu anzulegen."))
-        .action_describe("change-orbit", LocalizedLabel::native("Sets the 3D preview camera's orbit: the point it looks at, its heading and elevation and its distance; a distance of 0 frames the whole document again.", "Legt den Umlauf der 3D-Vorschaukamera fest: den Blickpunkt, Richtung, Neigung und Abstand; ein Abstand von 0 zeigt wieder das ganze Dokument."))
+        .action_describe("change-tile-label", LocalizedLabel::native("Sets or clears the label of one tile while keeping its identifier and rules.", "Ändert oder entfernt die Bezeichnung einer Kachel und erhält ihre Kennung und Regeln."))
+        .action_describe("change-tile-media", LocalizedLabel::native("Sets the shape, dimensions and color of a tile in the 3D preview.", "Legt Form, Maße und Farbe einer Kachel in der 3D-Vorschau fest."))
+        .action_describe("change-rule", LocalizedLabel::native("Changes which relation a rule covers and whether the tile pair is allowed.", "Ändert die Beziehung einer Regel und legt fest, ob das Kachelpaar erlaubt ist."))
+        .action_describe("change-edge", LocalizedLabel::native("Moves an existing edge to the specified slots and sets its relation.", "Verschiebt eine bestehende Kante zu den angegebenen Plätzen und legt ihre Beziehung fest."))
+        .action_audience("change-orbit", semio_plugin::CapabilityAudience::Chrome)
         .action_describe("create-rule", LocalizedLabel::native("Allows or forbids tile B next to tile A under a named relation; along each edge the solve only places tile pairs the rules allow.", "Erlaubt oder verbietet Kachel B neben Kachel A unter einer benannten Relation; entlang jeder Kante setzt der Löser nur erlaubte Kachelpaare."))
         .action_describe("delete-rule", LocalizedLabel::native("Removes one adjacency rule by id, withdrawing the permission or ban it stated.", "Entfernt eine Nachbarschaftsregel anhand ihrer Id und nimmt die Erlaubnis oder das Verbot zurück, das sie ausdrückte."))
         .action_describe("change-active-tile", LocalizedLabel::native("Arms the tile that a pin gesture in this window assigns; only the editor's view state changes, not the document.", "Wählt die Kachel, die eine Anheften-Geste in diesem Fenster zuweist; nur der Ansichtszustand des Editors ändert sich, nicht das Dokument."))

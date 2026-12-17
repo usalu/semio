@@ -1,0 +1,7 @@
+# 🦀 Test-Rust Workspace Routing
+
+`repo test-rust` discovered the framework crate through Cargo metadata and retained its nested workspace in the merge key, but built `repo cargo ... test -p <crate>` without the selected workspace manifest. Cargo therefore tested the checkout root and rejected a dependency that was not a root workspace member.
+
+Selections and merged parts now retain their workspace. The Cargo child receives `--manifest-path` for a non-root workspace. A request spanning multiple workspaces runs one child per workspace and combines individual verdicts in request order; fingerprints are computed separately and merged only after each resolves. Test targets and per-package features remain attached to their own parts. The existing native single-workspace fast path yields unresolved root crate selections to the full workspace resolver. The Rust argument planner reads the same manifest policy and shared fixture.
+
+The language-neutral vectors include the framework workspace case. The Python oracle independently forms the expected Cargo arguments. The integration mock asserts that a mixed-root request produces two correctly scoped children. Before the fix it observed one wrong child; after the fix the full `repo test-file` suite passed 18 tests / 97 assertions, including Cargo metadata fixture tests. No heavy Rust build was started by this investigation. The Rust argument vector and native fast-path change remain to be compiled.

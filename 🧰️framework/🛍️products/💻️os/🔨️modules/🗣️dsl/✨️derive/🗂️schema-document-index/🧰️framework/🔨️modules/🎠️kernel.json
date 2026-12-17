@@ -11,6 +11,7 @@
     "https://json.schemas.assets.semio-tech.com/framework/kernel/schema.json": "🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/pure-command/schema.json": "🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️pure-command/🔣️.json",
     "https://semio.tech/framework/kernel/clipboard/envelope": "🧰️framework/🔨️modules/🎠️kernel/📋️clipboard/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/kernel/clipboard/png/v1": "🧰️framework/🔨️modules/🎠️kernel/📋️clipboard/🧬️schema/🖼️png/🔣️.json",
     "https://semio.tech/framework/kernel/descriptor-text-policy/v1": "🧰️framework/🔨️modules/🎠️kernel/📇️descriptor/📥️text/🧬️schema/🔣️.json",
     "https://semio.tech/framework/kernel/package-receipt/v1": "🧰️framework/🔨️modules/🎠️kernel/📇️descriptor/📦️package/🧬️schema/🔣️.json"
   }

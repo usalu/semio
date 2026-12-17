@@ -34,8 +34,8 @@ test("Manifold independently intersects the stock, edge bevel and corner-cap hal
       for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) {
         bevel([[0, x], [1, y], [2, z]], 2 * row.distance);
       }
-      const yaw = "rotateY" in row ? row.rotateY : 0;
-      const pitch = "rotateX" in row ? row.rotateX : 0;
+      const yaw = "rotateY" in row ? row.rotateY as number : 0;
+      const pitch = "rotateX" in row ? row.rotateX as number : 0;
       const mirror = "mirror" in row && row.mirror;
       const tilted = solid.rotate([0, yaw * 180 / Math.PI, 0]);
       const pitched = tilted.rotate([pitch * 180 / Math.PI, 0, 0]);

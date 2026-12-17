@@ -1,0 +1,99 @@
+# Forward worksheet candidate custody
+
+The isolated `🗑️generated/store-forward-candidate` candidate transfers the completed private worksheet node from the settled SheetFrontier into a fixed ForwardCandidate owner. The frontier and parent remain locked while that owner is live. A matching construction and Work receipt is required before the candidate's implementation of the existing PreparedSheetDataProof accepts the original snapshot, forward draft, original sheet identity, issuer and exact candidate address. A refused transfer is fenced and the node enters typed retirement; fixed custody cannot be released until that close owner is empty.
+
+`verify-proof.py` compares the fixture's trait declaration byte-for-byte with the existing publication declaration, then ran 18 tests successfully in run `20261213T120427248Z-63617-pbz4ux`. The tests cover accepted and refused transfers, premature proof, wrong receipt, copied candidate and wrong direction rejection, frontier locking and close-before-release. The worksheet cursor and staged owners are exercised with modeled framework effects, loans and retirement.
+
+The original Framework metadata typecheck attempt could not start because the previously available qf3ff80 cache had disappeared (run `20261213T120508399Z-64108-ln90ho`); no rebuild was attempted under the disk guard. The candidate retains the worksheet privately and does not yet invoke ArrayDiffPublication or transfer its node to the final frame. A production frame adapter must split the proof borrow from private value custody without exposing the publication owner before frame acceptance, and use actual native retirement receipts on cancellation.
+
+## Publication frame adapter
+
+The isolated `store-forward-candidate/forward-candidate.rs` adds `ForwardFrame`, which takes custody of the staged `ArrayDiffPublication` and binds it to the settled candidate and the original source issuer. It uses the publication's existing `frame_demand`, `frame`, `take_decision`, `release_or_close_quote`, `close_into`, and `release` interfaces. The candidate and publication stay fenced while the construction receipt is pending; a refused frame cannot yield a decision, and close returns through the existing typed retirement interface. The wrapper records the moved state before propagating a downstream failure.
+
+The nightly direct compiler fixture passed 18 tests (run 20261213T121227005Z-69438-dt2e4p), including accepted exact-node handoff, refused frame cancellation, premature decision refusal, funding and receipt checks. The proof declaration is checked against the exact staged publication declaration by `verify-proof.py`. The publication owner and framework effects are modeled in the joined fixture; this is not a native linked end-to-end Store test. The wrapper detects original-retirement birth and defers that path, which still needs its native caller and loan wiring. Registered Store integration, publication acceptance at the real port, and full native cancellation remain open.
+
+## Original retirement routing
+
+The frame now pins the exact retirement close slot using a bounded paid step and routes `close_original_birth_step` to the publication owner with the native loan and grant. The existing `close_into` path forwards original control and recovery after birth; a different close slot, a pending frame, an undonated candidate, or an inappropriate birth phase is refused. The exact publication proof and the native birth, control, close, and quote signatures are checked against `store-array-restore-path/publication-diff.rs`.
+
+The direct Rust fixture passes 18 tests (run 20261213T122347192Z-77405-a18m7u), including modeled birth, wrong close-slot refusal, required control, and recovery. The publication and framework retirement are still modeled at this joined boundary: the actual original-loan implementation, Store callback scheduling, and full native integration have not been linked or exercised. Close-slot pinning uses a paid preliminary poll, so the caller must keep both frame and close storage at stable addresses and continue polling.
+
+## Forward Store reply and publication birth
+
+The candidate now provides `birth_publication`, which first authenticates the settled forward candidate and delegates birth to the actual publication interface with `ArrayWorksheetSource` and `AcceptedStoreGroup`. Its publication slot remains caller-owned: the caller must settle or retire that birth before passing it to `ForwardFrame::receive`; the staged code does not yet enforce that receipt at the type boundary.
+
+`ForwardFrame::frame_into` uses the staged publication's `store_frame_reply` port, preserving its direct resident reply completion and rejecting recovery. It holds the exact candidate until native framing moves it, accounts for its own additional work against both the effect and maximum, and only enables the Store decision after successful completion. The previous construction-receipt path remains separately staged and must not be used for this Store callback.
+
+The direct Rust fixture passed 18 tests (run 20261213T123415420Z-84911-w7ki8h; final script also checks staged signatures): modeled tests cover wrong group/source, insufficient Store maximum, recovery refusal, and exact decision node. The publication, group, Store reply and retirement remain modeled in this joined fixture; actual native Store linking and settlement of the publication birth remain open. No registered Store route was changed.
+
+## Settled birth custody
+
+`ForwardBirth::prepare` reserves a stable, paid private slot and fences candidate release. Native `ArrayDiffPublication::receive` writes directly into that slot. `settle` verifies the published construction action and binding with the original loan, as well as the finished work action and binding, before permitting transfer. An accepted birth can enter the normal frame; a refused birth can only enter its cancellation path. The bare `ForwardFrame::receive` is private, so callers cannot bypass the receipt check. An empty prepared slot can be canceled and released without birth.
+
+The direct Rust fixture and exact declaration checks passed 18 tests (run 20261213T124056856Z-89779-1a7las; final verification also covers empty preparation cancellation, insufficient grant, wrong construction and work identities, refusal, and cancellation). These are modeled framework/publication effects and receipts; native linking and registered Store integration remain unverified. The caller must keep both owner and close storage at stable addresses and honor the action protocol for the paid preparation header.
+
+## Store-facing publication birth
+
+The separate `store-birth.rs` stages the forward Store-port approach: native `ArrayDiffPublication::receive` writes into its private owner, with source, draft, bounds, issuer and work action bound under the Store reply. A paid seal requires the same source and issuer on a distinct work action before the publication is lent for path capture. It routes the native close, original retirement birth/control and recovery, then pays to release its fixed header. The ready publication exposes the history witness only after Store has actually taken its decision.
+
+The focused fixture passed 19 tests (run 20261213T125148201Z-98568-0x2xip; final verification also checks header retirement and history gating), with framework/publication effects modeled. This is only the first Store-facing owner, not an implementation of `ForwardArrayPreparation`. The Store scheduler must guarantee that a fresh work action after a progress reply means the preceding action settled; this assumption still needs native verification. The staged forward scanner and publication currently define nominally different `AcceptedStoreGroup` types despite matching APIs, so they cannot yet be joined directly. Native framework linking, actual row producer integration, and registered Store close remain open.
+
+## Bound Store action and history view
+
+The Store publication now also binds `OriginalWorkBindingIdentity`, and the fresh-turn seal and final header release recheck it. Under the assembled package plan, `store-array-forward-authority/forward.rs` becomes the canonical `store_group_scan` module, resolving the earlier nominal witness-type mismatch. The separate `history-view.rs` implements `ArrayHistoryPublication` by lending the delivered publication and retained accepted group; it refuses history before the Store takes the decision.
+
+Final modeled fixture and declaration checks passed 19 tests. The Store scheduler guarantee is scoped to the serialized private Store aggregate, and the staged owner must not be used independently to infer settlement from arbitrary fresh actions. Actual native compilation, row producer wiring, positive native history transfer, and a complete registered `ForwardArrayPreparation` remain open.
+
+## First Store scalar writer
+
+`store-layout.rs` adapts the staged bounded direct-cell layout to a fresh serialized Store work action and retains exact original/value identities, work binding and issuer. It accepts a direct blank or an unprefixed direct value child; other occupied shapes remain rejected. It hands the selected native layout into the mounted `NumericReplacementCell` without cloning. `store-scalar-reply.rs` quotes and drives its bounded selection and actual writer through typed Store replies.
+
+The focused model compiled with the mounted numeric writer and passed 20 tests. A new test authors numeric A4 as 42 and independently recognizes equal boolean B4, with funding per quoted step; existing tests exercise native writer cancellation and partial-allocation close. This validates scalar production only: worksheet/cell source admission, the private cloned row splice, unchanged-child preservation across a real mixed row, complete Store cancellation, namespace-prefixed occupied values, other scalar kinds, and native framework linkage remain open. The fresh-turn rule requires use inside the serialized Store owner.
+
+## First private-row replacement
+
+`store-row-swap.rs` owns the native writer's output and, through the staged authenticated `SheetRowSeat`, projects the original row and cell at the same physical indices before replacing one existing private row child. Its Store reply path quotes both projections, the owner updates and work. It retains the displaced clone for paid retirement, or restores it on cancellation while retaining the authored node for retirement. It binds the exact seat and authored node for rollback.
+
+Focused fixture run 20261213T130149106Z-5862-1sxsq3 passed the mixed A4/B4 row replacement and rollback, preserving B4 and foreign siblings; final fixture also drives the swap through a Store reply. The writer is the actual mounted numeric writer; worksheet clone, retained effects, retirement and Store scheduling are modeled. This covers one existing physical cell with no prior row/cell insertion. Dense ordinal authorization, full row traversal, cursor-backed clone owner integration, bounded retirement through the real framework, and arbitrary edits remain open; the staged seat is not yet the new `ForwardWorksheetCopy`.
+
+## Source-bound worksheet copy join
+
+`store-cell-proof.rs` adapts the mounted one-unit worksheet cell cursor to a source-, issuer- and work-bound serialized Store scan. The same-index path in `store-row-swap.rs` validates that settled scan and original cell, the exact row-major dense ordinal and value, the selected worksheet/snapshot/address, and `ForwardWorksheetCopy::check_origin` before borrowing the private copy. It routes the paid swap and rollback through typed Store replies and pins the retirement close slot, rejecting a different slot.
+
+The focused fixture passed 22 tests, including numeric A4 changed, B4 checked equal by the mounted native writer, preservation of B4 and foreign siblings, wrong copy/ordinal/address rejection, low maximum, and rollback. `verify-proof.py` extracts the exact staged copy's `worksheet`, `check_origin`, and `worksheet_mut` methods for the joined fixture; the surrounding copy owner, construction, framework effects and retirement remain modeled. The complete native `ForwardWorksheetCopy` was not linked in this fixture. This covers an existing cell before row/cell index changes; sparse insertion, all other scalar kinds, authenticated equal-cell disposition in the parent and full native Store integration remain open.
+
+The row owner additionally routes native retirement birth, control and recovery through its pinned close slot. The final focused verification passed 22 tests (run 20261213T131221122Z-13217-1xsec1); the modeled close exercises basic typed routing, while genuine original-retirement birth and recovery are not linked in that fixture.
+
+## Parent dense disposition
+
+`StoreDenseFrontier` binds a stable private-copy address, original sheet, snapshot, draft, issuer and work binding, and accepts only the next dense ordinal. It records either the exact installed changed cell or an unchanged result from the mounted native writer after the full source-bound cell scan and dense-value projection. The child remains pending until its exact slot and typed close are drained and its paid release settles on a fresh Store work action. Separate fresh work actions fence writer completion, swap, disposition, child release and acknowledgement; committed changed cells cannot be rolled back.
+
+The focused fixture passed 22 tests (run 20261213T131912318Z-18007-sp5b6g), including changed A4 followed by equal B4, wrong draft, same-turn and premature/double acknowledgement, and refusal to roll back a committed change. The copy accessors are exact staged source excerpts and the native scalar writer and worksheet cursor are mounted; the copy shell, framework effects, settlement and retirement remain modeled. This frontier binds a borrowed copy by stable address and **requires the real serialized parent to own it exclusively**: it cannot by itself prevent an outside mutation between turns. Its `complete()` is not a publication proof. Sparse insertion, native linking and a complete registered parent remain open.
+
+## Exclusive dense owner
+
+`ExclusiveDense` embeds the existing `ForwardWorksheetCopy`, dense frontier, current row actor and typed close as private fields. Clone work is delegated through its native quote/reply API before the frontier opens; later callers get only narrow authoring, disposition, rollback and close operations. The frontier can open once, preventing a previously changed clone from being treated as pristine again. An uncommitted swapped node cannot be retired until it is rolled back.
+
+The focused fixture passed 24 tests (run 20261213T132512556Z-22419-isbr17), including private-owner A4 change followed by B4 equal, exact ordering and close, foreign-child preservation, and rejection of early retirement or reopening. Tests mount the native scalar writer and worksheet cursor and extract the real copy's accessors, but model the surrounding clone owner, framework effects, callback settlement and retirement. The aggregate still needs a stable address, the concrete sparse merge owner, a publication-proof/frame handoff and a production `ForwardArrayPreparation` driver. Native compilation and full cancellation remain open.
+
+## First sparse copy bridge
+
+`sparse-join.rs` stages a single missing cell in an existing original row at the final dense ordinal. It binds the externally authored node to its exact draft, source, copy, target, original row/gap, issuer and work binding, and then drives `SparseWorksheetMerge` against the private copy's row vector through paid Store replies. No later original-index access is permitted through the dense frontier while this route is active. The merge's installed, insertion-complete and paid drained-header release methods were added to its isolated stage.
+
+The cancellation path poisons the private copy against publication, routes merge retirement and native cursor close, and clears the route only after the merge header and authored owner drain on fresh turns. The focused aggregate fixture passed 25 tests, including wrong site/author, short funding, repeated action, authored-node handoff and cancel. Its author, merge shell, framework and copy owner are modeled; it extracts the real copy accessors and mounts the native scalar writer and cell cursor. A separate exact staged native merge fixture passed 6 tests (run 20261213T133840245Z-32572-zg6rpq). The installed sparse success disposition is deliberately not issued: native author and merge retirement must be joined to the parent frontier before publication. Multiple sparse insertions, missing rows, shifted row/cell mappings, and full native Store integration remain open.
+
+## Settled sparse disposition and private author custody
+
+The sparse bridge now embeds the native vacant numeric author in `ExclusiveDense` from its witness-based birth; callers cannot replace an externally held author at the same slot address. After a fresh-turn installation it can elect commit, drain the native merge and author, and pay for both fixed-header releases. The final dense ordinal advances only on a later action, with the exact source-bound sparse scanner sealed and both releases settled. The abort path remains available, including conversion of an elected but unpublished commit to poisoned cancellation; an unstarted author also has a separate close path.
+
+Focused aggregate fixture run 20261213T134558027Z-37899-1p0g1n passed 25 tests for commit, cancel and abort-after-election; a subsequent run is recorded by the parent handoff. The fixture injects a modeled authored owner and models the sparse merge, scan, effects and retirement; it does not compile the full native author or merge in this joined aggregate. The exact native sparse merge has a separate six-test fixture, and the native author has separate tests. The completed frontier is still not a publication proof, and original-index shifting, multiple sparse insertions, missing rows, actual scanner orchestration, native linkage and registered Store integration remain open.
+
+Final recheck run 20261213T134636245Z-38352-7pa9ep passed 25 aggregate model tests and nine tests against the current staged sparse-merge source with mounted vector excerpts. The aggregate still requires native linkage and a separate publication proof; it currently supports only one final missing cell in an existing original row.
+
+## Qualified forward frame
+
+`ExclusiveDense::frame_quote` and `frame_into` now require a complete, unpoisoned frontier, empty private children and sparse custody, a fresh action after the last dense acknowledgement, and the same source, issuer and work binding. In the paid frame action they reproject the authorized worksheet, confirm the exact retained full-group witness, and create a private `PreparedSheetDataProof` binding the original sheet, draft and exact in-owner XML node address. The existing `ForwardWorksheetCopy::frame_into` then transfers that node into the canonical publication.
+
+Focused run 20261213T135124247Z-42055-b03dj9 passed 25 tests, including incomplete frontier, wrong snapshot/group, same-action frame refusal, A4 changed/B4 equal frame, cancellation refusal, and the currently supported final vacant-cell frame. The fixture extracts the exact staged copy `frame_into` and accessors and mounts the native scalar writer and cell cursor; the enclosing copy/qualification/publication shells, sparse author and merge and framework are modeled. Full native linkage, the registered Store driver, the sparse backlog and unsupported cell/row shapes remain open.
+
+The final qualified-frame recheck passed 25 tests (run 20261213T135227129Z-42865-96q6r0), including the exact extracted copy frame method and accumulated projection progress. The canonical publication implementation and full framework were not linked in that joined fixture.

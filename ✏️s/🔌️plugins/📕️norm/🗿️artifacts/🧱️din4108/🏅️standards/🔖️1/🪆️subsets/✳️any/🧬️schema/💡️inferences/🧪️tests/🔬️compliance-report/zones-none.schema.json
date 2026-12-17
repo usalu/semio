@@ -1,0 +1,298 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DIN 4108 Empty Zone Verdict Fixture",
+  "type": "object",
+  "properties": {
+    "empty": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "part": {
+            "type": "string"
+          },
+          "clause": {
+            "type": "object",
+            "properties": {
+              "family": {
+                "type": "string"
+              },
+              "part": {
+                "type": "string"
+              },
+              "section": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "family",
+              "part",
+              "section"
+            ],
+            "additionalProperties": false
+          },
+          "subject": {
+            "type": "object",
+            "properties": {
+              "entityId": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "label": {
+                "type": "object",
+                "properties": {
+                  "en": {
+                    "type": "string"
+                  },
+                  "de": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "en",
+                  "de"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "entityId",
+              "path",
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          "status": {
+            "type": "string"
+          },
+          "title": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string"
+              },
+              "de": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "en",
+              "de"
+            ],
+            "additionalProperties": false
+          },
+          "explanation": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "string"
+              },
+              "de": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "en",
+              "de"
+            ],
+            "additionalProperties": false
+          },
+          "computed": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "value": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "limit": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "value": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "utilization": {
+            "type": "number"
+          },
+          "annex": {
+            "type": "string"
+          },
+          "remedies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "target": {
+                  "type": "object",
+                  "properties": {
+                    "entityId": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "object",
+                      "properties": {
+                        "en": {
+                          "type": "string"
+                        },
+                        "de": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "en",
+                        "de"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "entityId",
+                    "path",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                },
+                "current": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                "required": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                "bound": {
+                  "type": "string"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {},
+                  "maxItems": 0
+                },
+                "action": {
+                  "type": "object",
+                  "properties": {
+                    "en": {
+                      "type": "string"
+                    },
+                    "de": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "en",
+                    "de"
+                  ],
+                  "additionalProperties": false
+                },
+                "applicable": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "target",
+                "current",
+                "required",
+                "bound",
+                "options",
+                "action",
+                "applicable"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "ndps": {
+            "type": "array",
+            "items": {},
+            "maxItems": 0
+          },
+          "stations": {
+            "type": "array",
+            "items": {},
+            "maxItems": 0
+          },
+          "stationField": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "part",
+          "clause",
+          "subject",
+          "status",
+          "title",
+          "explanation",
+          "computed",
+          "limit",
+          "utilization",
+          "annex",
+          "remedies",
+          "ndps",
+          "stations",
+          "stationField"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "populated": {
+      "type": "array",
+      "items": {},
+      "maxItems": 0
+    }
+  },
+  "required": [
+    "empty",
+    "populated"
+  ],
+  "additionalProperties": false
+}

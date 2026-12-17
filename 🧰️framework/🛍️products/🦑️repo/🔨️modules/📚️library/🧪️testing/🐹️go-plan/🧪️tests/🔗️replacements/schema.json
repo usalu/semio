@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Go local replacement overlay cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "memberVirtual",
+    "cases"
+  ],
+  "properties": {
+    "memberVirtual": {
+      "type": "string",
+      "pattern": "^zz_semio_[a-f0-9]{16}\\.go$"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "declaration",
+          "local",
+          "directory"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "declaration": {
+            "type": "string",
+            "minLength": 1
+          },
+          "local": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "directory": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[^/\\\\]+(?:/[^/\\\\]+)*$"
+          }
+        },
+        "if": {
+          "properties": {
+            "local": {
+              "type": "null"
+            }
+          },
+          "required": [
+            "local"
+          ]
+        },
+        "then": {
+          "properties": {
+            "directory": {
+              "type": "null"
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "directory": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

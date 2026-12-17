@@ -4,11 +4,14 @@ import {test,expect} from "bun:test";
 import Ajv from "ajv";
 import {Database} from "bun:sqlite";
 import closureCases from "./scheduler-closure.json" with {type:"json"};
+import cacheSettlementCases from "./cache-settlements.json" with {type:"json"};
+import * as engine from "../🟦️.ts";
 import {spawn,spawnSync} from "node:child_process";
 import {chmodSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync,appendFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {rm} from "node:fs/promises";
 import {dirname,join,resolve} from "node:path";
+import {errorTextV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {createTestScratchDirectoryV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -113,8 +116,8 @@ test("the single-flight lock gives one owner, hands waiters the published entry,
  const order:string[]=[];
  const results=await Promise.all([1,2,3].map(id=>store.withFlight(key,signal,async owner=>{order.push((owner?"own":"wait")+id);if(owner){await new Promise(accept=>setTimeout(accept,150));await store.publish(entry);}return owner;})));
  expect(results.filter(Boolean).length).toBe(1);expect(order.filter(item=>item.startsWith("own")).length).toBe(1);
- const dead=spawnSync(process.execPath,["-e","0"]),lock=join(store.directory,"locks",sha("dead")+".lock");
- mkdirSync(dirname(lock),{recursive:true});writeFileSync(lock,JSON.stringify({pid:dead.pid,at:Date.now()}));
+ const spawnedAt=Date.now(),dead=spawnSync(process.execPath,["-e","0"]),lock=join(store.directory,"locks",sha("dead")+".lock");
+ mkdirSync(dirname(lock),{recursive:true});writeFileSync(lock,JSON.stringify({pid:dead.pid,startMs:spawnedAt,at:Date.now()}));
  expect(await store.withFlight(sha("dead"),signal,async owner=>owner)).toBe(true);
  const stale=join(store.directory,"locks",sha("stale")+".lock");writeFileSync(stale,JSON.stringify({pid:process.pid,at:0}));const old=new Date(Date.now()-policy.lockStaleMilliseconds-5000);utimesSync(stale,old,old);
  expect(await store.withFlight(sha("stale"),signal,async owner=>owner)).toBe(true);
@@ -188,8 +191,8 @@ test("filesystem inventory walks independent sources and Git failures preserve t
  expect(await semioFilesystemInventoryV1(plain)).toEqual(["src/a.ts"]);
  const broken=fresh("inventory-broken");writeFileSync(join(broken,".git"),"gitdir: missing\n");writeFileSync(join(broken,"a.ts"),"a");
  const error=await semioInventoryV1(broken).then(()=>undefined,reason=>reason as Error);
- expect(error?.message).toContain("Git could not list");
- expect(error?.message).toContain("Git konnte die Dateien");
+ expect(errorTextV1(error,"en")).toContain("Git could not list");
+ expect(errorTextV1(error,"de")).toContain("Git konnte die Dateien");
 });
 
 test("three real processes racing for one action key execute its body exactly once",async()=>{
@@ -736,4 +739,17 @@ test("Semio settles only a successful task-owned store receipt before returning"
  const capture=await new SemioStoreV1(join(work,"cache")).capture(work,task.id,sha("receipt"),["pkg/.🧾️store/build.json"],true);
  expect(capture.missing).toEqual([]);
  rmSync(work,{recursive:true,force:true});
+});
+
+test("cache diagnostics expose only committed action keys and the source of a restoration",()=>{
+ using database=new Database(":memory:");
+ const decode=define("CacheSettlement"),tasks=cacheSettlementCases.map(row=>({...row,startedMs:10,endedMs:11})) as engine.SemioRecordV1["tasks"];
+ const actual=Array.from(engine.semioCacheSettlementsV1(tasks));
+ const oracle=database.query(`select json_patch(json_object('event','semio-action','task',value->>'$.id','status',value->>'$.status','key',value->>'$.key'),
+    case when value->>'$.status'='restored' then json_object('source',value->>'$.source') else '{}' end) as row
+   from json_each(?1) where length(value->>'$.key')=64 and value->>'$.key' not glob '*[^0-9a-f]*'
+   and (value->>'$.status'='executed' or (value->>'$.status'='restored' and value->>'$.source' in ('local','remote'))) order by key`)
+    .all(JSON.stringify(tasks)) as {row:string}[];
+ expect(actual).toEqual(oracle.map(row=>JSON.parse(row.row)));
+ expect(actual.every(value=>decode(value))).toBe(true);
 });

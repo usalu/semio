@@ -1,0 +1,22 @@
+[
+  {
+    "payload": "staged",
+    "after": "8d906d61f92c9696387e566ecee255b733c79536074173a8eab915bad2d1fa28",
+    "accepted": true
+  },
+  {
+    "payload": "changed",
+    "after": "8d906d61f92c9696387e566ecee255b733c79536074173a8eab915bad2d1fa28",
+    "accepted": false
+  },
+  {
+    "payload": null,
+    "after": null,
+    "accepted": true
+  },
+  {
+    "payload": null,
+    "after": "8d906d61f92c9696387e566ecee255b733c79536074173a8eab915bad2d1fa28",
+    "accepted": false
+  }
+]

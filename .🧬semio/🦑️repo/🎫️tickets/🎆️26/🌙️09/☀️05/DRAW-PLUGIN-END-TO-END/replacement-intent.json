@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "id": "svg-import",
+      "intent": "replace-and-persist",
+      "origin": true,
+      "save": true
+    },
+    {
+      "id": "example",
+      "intent": "replace-only",
+      "origin": true,
+      "save": false
+    },
+    {
+      "id": "boot",
+      "intent": "replace-only",
+      "origin": false,
+      "save": false
+    },
+    {
+      "id": "unowned-persist",
+      "intent": "replace-and-persist",
+      "origin": false,
+      "save": false
+    }
+  ]
+}

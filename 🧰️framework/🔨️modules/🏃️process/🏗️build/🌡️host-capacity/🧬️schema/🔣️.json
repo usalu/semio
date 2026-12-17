@@ -297,7 +297,6 @@
         "pressure",
         "load",
         "files",
-        "attaches",
         "wait",
         "kinds",
         "gates",
@@ -714,20 +713,6 @@
             }
           }
         },
-        "attaches": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "maximum"
-          ],
-          "properties": {
-            "maximum": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 4096
-            }
-          }
-        },
         "wait": {
           "type": "object",
           "additionalProperties": false,
@@ -1043,8 +1028,7 @@
         "swapOutMegabytesPerSecond",
         "load",
         "openFiles",
-        "openFilesMaximum",
-        "attachedImages"
+        "openFilesMaximum"
       ],
       "properties": {
         "version": {
@@ -1111,13 +1095,6 @@
             "null"
           ],
           "minimum": 1
-        },
-        "attachedImages": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 0
         },
         "compressedMegabytes": {
           "type": [
@@ -1834,7 +1811,6 @@
         "pressure-critical",
         "pressure-warn",
         "files",
-        "attaches",
         "load",
         "queue-order",
         "ramp",
@@ -2227,7 +2203,6 @@
             "pressure-critical",
             "pressure-warn",
             "files",
-            "attaches",
             "load",
             "queue-order",
             "ramp",
@@ -2259,9 +2234,6 @@
               "type": "string"
             },
             "files": {
-              "type": "string"
-            },
-            "attaches": {
               "type": "string"
             },
             "load": {
@@ -2684,7 +2656,7 @@
           "override": "[capacity] admitted {operation} after {seconds}s although {reason}: nothing of ours is running and memory holds",
           "unsatisfiable": "[capacity] admitted {operation} after {seconds}s with {reserved} MB of the {asked} MB it asked for: even if every run of ours ended the host would have only {available} MB above its {floor} MB floor, so waiting can never free more",
           "bypassed": "[capacity] host capacity governor is switched off ({switch}=off)",
-          "status": "[capacity] {available} MB available of {total} MB (floor {floor} MB, {spare} MB spare), pressure {pressure}, swap {swap} MB, load {load}, open files {files}, attached images {images}; {grants} running, {waiters} waiting",
+          "status": "[capacity] {available} MB available of {total} MB (floor {floor} MB, {spare} MB spare), pressure {pressure}, swap {swap} MB, load {load}, open files {files}; {grants} running, {waiters} waiting",
           "grant": "[capacity]   running {id} {operation}: {jobs} job(s), {reserved} MB reserved, {observed} MB observed, pid {pid}, since {seconds}s",
           "waiter": "[capacity]   waiting {id} {operation}: wants {jobs} job(s), {need} MB, since {seconds}s, pid {pid}",
           "grantLent": "[capacity]   lent {id} {operation}: its process only waits in a queue, so the {reserved} MB reserved and {cpu} core(s) count for nobody ({observed} MB observed, pid {pid}, since {seconds}s)",
@@ -2695,7 +2667,6 @@
             "pressure-critical": "memory pressure is critical",
             "pressure-warn": "memory pressure is raised",
             "files": "the machine has too many open files",
-            "attaches": "too many disk images are attached",
             "load": "the cores are busy: the processes we observe use them, or our running grants book them",
             "queue-order": "an earlier request has priority for the next reservation",
             "session-cap": "this agent session already holds its share of the memory reservations",
@@ -2829,7 +2800,7 @@
           "override": "[capacity] {operation} nach {seconds} s zugelassen, obwohl {reason}: nichts von uns läuft und der Speicher reicht",
           "unsatisfiable": "[capacity] {operation} nach {seconds} s mit {reserved} MB der angefragten {asked} MB zugelassen: selbst wenn jeder Lauf von uns endete, hätte der Rechner nur {available} MB über seiner Reserve von {floor} MB, Warten kann also nie mehr freigeben",
           "bypassed": "[capacity] Kapazitätswächter des Rechners ist ausgeschaltet ({switch}=off)",
-          "status": "[capacity] {available} MB verfügbar von {total} MB (Untergrenze {floor} MB, {spare} MB frei), Speicherdruck {pressure}, Auslagerung {swap} MB, Last {load}, offene Dateien {files}, eingehängte Images {images}; {grants} laufen, {waiters} warten",
+          "status": "[capacity] {available} MB verfügbar von {total} MB (Untergrenze {floor} MB, {spare} MB frei), Speicherdruck {pressure}, Auslagerung {swap} MB, Last {load}, offene Dateien {files}; {grants} laufen, {waiters} warten",
           "grant": "[capacity]   läuft {id} {operation}: {jobs} Job(s), {reserved} MB reserviert, {observed} MB beobachtet, pid {pid}, seit {seconds} s",
           "waiter": "[capacity]   wartet {id} {operation}: möchte {jobs} Job(s), {need} MB, seit {seconds} s, pid {pid}",
           "grantLent": "[capacity]   verliehen {id} {operation}: sein Prozess wartet nur in einer Schlange, darum zählen die {reserved} MB reserviert und {cpu} Kern(e) für niemanden ({observed} MB beobachtet, pid {pid}, seit {seconds} s)",
@@ -2840,7 +2811,6 @@
             "pressure-critical": "der Speicherdruck ist kritisch",
             "pressure-warn": "der Speicherdruck ist erhöht",
             "files": "der Rechner hat zu viele offene Dateien",
-            "attaches": "zu viele Disk-Images sind eingehängt",
             "load": "die Kerne sind ausgelastet: die beobachteten Prozesse nutzen sie, oder unsere laufenden Zusagen buchen sie",
             "queue-order": "eine frühere Anfrage hat Vorrang bei der nächsten Reservierung",
             "session-cap": "diese Agentensitzung hält schon ihren Anteil an Speicherreservierungen",
@@ -3246,6 +3216,12 @@
           "minimum": 1,
           "maximum": 1048576,
           "description": "The least a graph rebuild runs with: its farm at width one. A rebuild booking is shrinkable down to this and never refused for memory above it."
+        },
+        "installFloorMegabytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576,
+          "description": "The least the install of the repo binary (`repo run repo-mcp:install`) reserves however little earlier runs of other classes measured: it compiles the whole workspace nested inside this grant, and a smaller grant carries one compiler unit at a time, so the install would hold the grant for an hour. Never above the share a run may take of the host."
         },
         "nestedPlanFloorMegabytes": {
           "type": "integer",

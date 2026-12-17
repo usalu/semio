@@ -1,0 +1,18 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
+@@ -427,12 +427,13 @@
+         ProcessMeasure::Cut { tool, .. } => solid_volume(tool),
+         ProcessMeasure::Drill { radius, depth, .. } => std::f64::consts::PI * radius * radius * depth,
+         ProcessMeasure::Attach { component, .. } => solid_volume(component),
++        ProcessMeasure::WetCure { .. } => 0.0,
+     }
+ }
+ 
+ /// ⏱️ The capability's step duration estimate: setup plus the per-cubic-meter rate times the tool volume.
+ pub fn estimate_duration_seconds(capability: &Capability, measure: &ProcessMeasure) -> f64 {
+-    capability.duration.setup_seconds + capability.duration.seconds_per_cubic_meter * tool_volume(measure)
++    capability.duration.setup_seconds + match measure { ProcessMeasure::WetCure { duration_seconds, .. } => *duration_seconds, _ => capability.duration.seconds_per_cubic_meter * tool_volume(measure) }
+ }
+ 
+ /// 📐️ Returns local stock dimensions for capability checks.

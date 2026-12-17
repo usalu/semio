@@ -1,0 +1,111 @@
+{
+  "module": "suite/packages/go",
+  "layout": {
+    "testsDirectory": "tests",
+    "implementationFilename": "file.go",
+    "packagesDirectory": "packages",
+    "languageDirectory": "go",
+    "opaqueDirectoryNames": [
+      "fixtures",
+      "oracles",
+      "packages"
+    ],
+    "sourceDirectoryNames": [
+      "member",
+      "leaf"
+    ]
+  },
+  "files": {
+    "suite/packages/go/go.mod": "module example.test/suite\n\ngo 1.24\n\nreplace example.test/dependency => \"../../../replacement dep\"\n",
+    "suite/packages/go/file.go": "package suite\n",
+    "suite/packages/go/member/file.go": "package suite\n",
+    "suite/packages/go/member/leaf/file.go": "package suite\n",
+    "suite/packages/go/zeta/base.go": "package zeta\n",
+    "suite/packages/go/zeta/tests/white/file.go": "package zeta\n",
+    "suite/packages/go/alpha/ordinary_test.go": "package alpha\n",
+    "suite/packages/go/ordinary/package.go": "package ordinary\n",
+    "suite/packages/go/overlay-only/member/file.go": "package overlayonly\n",
+    "suite/packages/go/tests/local/file.go": "package suite\n",
+    "suite/packages/go/tests/adapter/file.go": "package adapter\n",
+    "suite/tests/black/file.go": "package suite_test\n",
+    "suite/tests/white/file.go": "package suite\n",
+    "suite/tests/unrelated/file.go": "package neighbor\n",
+    "suite/packages/go/vendor/hidden.go": "package hidden\n",
+    "suite/packages/go/fixtures/unused.go": "package hidden\n",
+    "suite/packages/go/nested/go.mod": "module example.test/nested\n\ngo 1.24\n",
+    "suite/packages/go/nested/nested.go": "package nested\n",
+    "suite/packages/go/nested/tests/omitted/file.go": "package nested\n",
+    "suite/packages/go/member/nested/go.mod": "module example.test/nestedmember\n\ngo 1.24\n",
+    "suite/packages/go/member/nested/file.go": "package nestedmember\n",
+    "replacement dep/go.mod": "module example.test/dependency\n\ngo 1.24\n",
+    "replacement dep/member/file.go": "package dependency\n",
+    "replacement dep/tests/separate/file.go": "package dependency\n",
+    "replacement dep/elsewhere/base.go": "package elsewhere\n",
+    "replacement dep/zz_semio_3707579bc514dd46_test.go": "package dependency\n"
+  },
+  "expected": {
+    "packages": [
+      ".",
+      "./alpha",
+      "./ordinary",
+      "./overlay-only",
+      "./zeta"
+    ],
+    "sourceReplacements": [
+      [
+        "replacement dep/zz_semio_5780aba96ad3e1aa.go",
+        "replacement dep/member/file.go"
+      ],
+      [
+        "suite/packages/go/overlay-only/zz_semio_6a6b222dcb3cac00.go",
+        "suite/packages/go/overlay-only/member/file.go"
+      ],
+      [
+        "suite/packages/go/zz_semio_5780aba96ad3e1aa.go",
+        "suite/packages/go/member/file.go"
+      ],
+      [
+        "suite/packages/go/zz_semio_f6fae9924927bc2c.go",
+        "suite/packages/go/member/leaf/file.go"
+      ]
+    ],
+    "testReplacements": [
+      [
+        "suite/packages/go/zeta/zz_semio_b59058afaefd0dda_test.go",
+        "suite/packages/go/zeta/tests/white/file.go"
+      ],
+      [
+        "suite/packages/go/zz_semio_5279faafc2cf9425_test.go",
+        "suite/tests/black/file.go"
+      ],
+      [
+        "suite/packages/go/zz_semio_9768bc9aa127840d_test.go",
+        "suite/packages/go/tests/local/file.go"
+      ],
+      [
+        "suite/packages/go/zz_semio_ee9c5b00ba7a66f3_test.go",
+        "suite/tests/white/file.go"
+      ]
+    ]
+  },
+  "checks": {
+    "fileOrders": [
+      "forward",
+      "reverse"
+    ],
+    "cancel": {
+      "afterPolls": 12,
+      "result": "cancelled"
+    },
+    "limits": {
+      "pathUnits": 32,
+      "entries": 3,
+      "result": "unavailable"
+    },
+    "discardedDependencyTest": {
+      "module": "replacement dep",
+      "source": "replacement dep/tests/separate/file.go",
+      "target": "replacement dep/zz_semio_3707579bc514dd46_test.go"
+    }
+  }
+}

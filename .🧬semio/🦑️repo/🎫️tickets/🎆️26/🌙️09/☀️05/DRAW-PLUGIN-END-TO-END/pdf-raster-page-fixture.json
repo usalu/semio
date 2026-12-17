@@ -1,0 +1,8 @@
+{
+ "version": 1,
+ "pixels": 1367,
+ "samplePage": 1024,
+ "outputPage": 3072,
+ "expectedRgbBytes": 4101,
+ "expectedAlphaBytes": 1367
+}

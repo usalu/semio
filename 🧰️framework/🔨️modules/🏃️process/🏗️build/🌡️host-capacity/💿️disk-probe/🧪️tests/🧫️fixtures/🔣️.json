@@ -1,0 +1,67 @@
+{
+ "policy": {
+  "timeoutMilliseconds": 60,
+  "graceMilliseconds": 10,
+  "pollMilliseconds": 5,
+  "backoffInitialMilliseconds": 300,
+  "backoffMaximumMilliseconds": 1200,
+  "imagesFreshMilliseconds": 30000,
+  "imagesStaleMilliseconds": 600000,
+  "outputBytes": 4194304,
+  "imageClasses": [
+   "AppleDiskImageDevice",
+   "IOHDIXHDDrive"
+  ],
+  "imageProgram": "/usr/sbin/ioreg",
+  "guardedTimeoutMilliseconds": {
+   "info": 8000,
+   "imageinfo": 8000,
+   "list": 8000,
+   "detach": 30000,
+   "eject": 30000,
+   "unmount": 30000
+  },
+  "guardedPrograms": [
+   "hdiutil",
+   "diskutil"
+  ]
+ },
+ "hung": {
+  "verb": "hdiutil",
+  "program": "/usr/bin/hdiutil",
+  "args": [
+   "info"
+  ],
+  "samplers": 8,
+  "ignoresSigterm": true,
+  "expect": {
+   "spawnsDuringStall": 1,
+   "maximumConcurrentChildren": 1,
+   "signals": [
+    "SIGTERM",
+    "SIGKILL"
+   ],
+   "reasons": {
+    "timeout": 1,
+    "busy": 7
+   },
+   "reasonAfterStall": "backoff",
+   "spawnsAfterStall": 1,
+   "spawnsAfterBackoff": 2,
+   "outputAfterBackoff": "ok\n"
+  }
+ },
+ "images": {
+  "registry": {
+   "AppleDiskImageDevice": "+-o AppleDiskImageDevice@0  <class AppleDiskImageDevice, id 0x1>\n  | {\n  |   \"DaemonPID\" = 922\n  | }\n\n+-o AppleDiskImageDevice@1  <class AppleDiskImageDevice, id 0x2>\n  | {\n  | }\n",
+   "IOHDIXHDDrive": ""
+  },
+  "expect": {
+   "count": 2,
+   "spawnsFirst": 2,
+   "spawnsWhileFresh": 0,
+   "staleStands": 2,
+   "tooStale": null
+  }
+ }
+}

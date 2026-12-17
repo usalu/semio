@@ -1,4 +1,5 @@
 //! 🦠️ The envelope job component of `instance-docs`: envelope ingress and decode, store replacement and document archive loads.
+use crate::{projection_mount::ProjectionMount, projection_owner::ProjectionState};
 use semio_plugin_document_media::{ArtifactEnvelopeDecodeRefusal, ActiveArtifactEnvelopeDecode, ActiveArtifactEnvelopeIngress, ActiveArtifactStoreReplacement, ActiveDocumentArchiveLoad};
 use semio_plugin_document_media::media_export::ActiveMediaExport;
 #[cfg(any(test, feature = "artifact-app-testing"))]
@@ -39,6 +40,8 @@ pub struct EnvelopeJobs<A: ArtifactApp, M: SpaceMember + MemberFactory> {
     pub document_snapshot_read_returns: SnapshotReadReturnPump,
     /// 📸️ The poll's one read per frontier.
     pub poll_snapshot_read: Option<store::os_store::snapshot_read::FrontierRead<A::Snapshot>>,
+    pub(crate) projection: ProjectionState<A::Snapshot>,
+    pub projection_mount_owner: Option<Box<ProjectionMount>>,
 }
 
 impl<A: ArtifactApp, M: SpaceMember + MemberFactory + 'static> EnvelopeJobs<A, M> {
@@ -76,6 +79,8 @@ impl<A: ArtifactApp, M: SpaceMember + MemberFactory + 'static> EnvelopeJobs<A, M
             envelope_completed_record_retirements: if backing{ArtifactFixedRegistry::new()}else{ArtifactFixedRegistry::unallocated(64)},
             document_snapshot_read_returns: SnapshotReadReturnPump::new(),
             poll_snapshot_read: None,
+            projection: ProjectionState::new(),
+            projection_mount_owner: None,
         }
     }
 

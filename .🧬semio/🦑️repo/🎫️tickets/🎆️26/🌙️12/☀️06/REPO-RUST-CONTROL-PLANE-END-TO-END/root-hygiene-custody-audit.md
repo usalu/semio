@@ -1,0 +1,9 @@
+# Root Hygiene Custody Audit
+
+The observed 14 entries predate this audit (root stat evidence supplied by the coordinating agent). `git ls-files` identifies `.attempts`, `.exit`, and `fill.jsonl` as tracked; the latest commit touching any of these is `2dab52f85178` dated 2026-12-09. This does not establish their producer or permission to remove them. `🗑️generated` is reported ignored. Remaining named entries were not returned as tracked by the scoped query; ignored status was not independently determined for each.
+
+Metadata only: comma is an empty regular file; `.%F0%9F%A7%ACsemio`, `.boot-recovery-guards`, `b08-base`, `w`, and `🗑️generated` are directories; `.attempts`, `.exit`, `1`, `coordination.md`, `fill.jsonl`, `run_a1.txt`, `script17.orig`, and `undefined` are regular files. No log content was read.
+
+Scoped source filename search found `fill.jsonl` in the cache-fill policy `📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/📈️fill/🧬️schema/🔣️.json:7` and a test joining it to a root at `📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🦀️.rs:646`. These are cross-references only, not proof either created the root file. The encoded `.semio` spelling appears in encoded-path test fixtures (`🎛️commands/🛠️dev/📸️cut/🧪️tests/🔣️encoded.json`, `🔣️retained-entries.json`, and Bazel cargo fixtures); this supports testing encoded names but does not establish the directory producer. Search found no exact source references for `.boot-recovery-guards`, `script17.orig`, `run_a1.txt`, or `b08-base` in scoped Rust, Go, TS, Python and JSON modules. Short ambiguous names were not used as attribution evidence.
+
+No authored producer error is established. Before changing a producer, trace the cache-fill directory argument and encoded-path decode boundary with isolated fixtures and require generated files to resolve under their declared cache or ticket directory. Do not infer ownership or delete entries solely from filenames. No listed entry was changed.

@@ -1,0 +1,83 @@
+{
+ "version": 1,
+ "identityPaths": [
+  {
+   "name": "no declaration keeps the state in the checkout",
+   "worktree": "/w/co",
+   "environment": {},
+   "expected": "/w/co/.cache/f/identity/origin.key"
+  },
+  {
+   "name": "a declared directory takes the state",
+   "worktree": "/w/co",
+   "environment": {
+    "SEMIO_MACHINE_STATE_DIRECTORY": "/state/abc"
+   },
+   "expected": "/state/abc/f/identity/origin.key"
+  },
+  {
+   "name": "a trailing separator does not change the place",
+   "worktree": "/w/co",
+   "environment": {
+    "SEMIO_MACHINE_STATE_DIRECTORY": "/state/abc/"
+   },
+   "expected": "/state/abc/f/identity/origin.key"
+  },
+  {
+   "name": "the declaration naming the own cache keeps the checkout",
+   "worktree": "/w/co",
+   "environment": {
+    "SEMIO_MACHINE_STATE_DIRECTORY": "/w/co/.cache"
+   },
+   "expected": "/w/co/.cache/f/identity/origin.key"
+  },
+  {
+   "name": "a checkout inside the declared directory keeps its own state",
+   "worktree": "/state/abc/co",
+   "environment": {
+    "SEMIO_MACHINE_STATE_DIRECTORY": "/state/abc"
+   },
+   "expected": "/state/abc/co/.cache/f/identity/origin.key"
+  },
+  {
+   "name": "a relative declaration is none",
+   "worktree": "/w/co",
+   "environment": {
+    "SEMIO_MACHINE_STATE_DIRECTORY": "state/abc"
+   },
+   "expected": "/w/co/.cache/f/identity/origin.key"
+  },
+  {
+   "name": "an empty declaration is none",
+   "worktree": "/w/co",
+   "environment": {
+    "SEMIO_MACHINE_STATE_DIRECTORY": ""
+   },
+   "expected": "/w/co/.cache/f/identity/origin.key"
+  },
+  {
+   "name": "an overlong declaration is none",
+   "worktree": "/w/co",
+   "environment": {
+    "SEMIO_MACHINE_STATE_DIRECTORY": "/ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"
+   },
+   "expected": "/w/co/.cache/f/identity/origin.key"
+  }
+ ],
+ "reasonSummaries": [
+  {
+   "reasons": [],
+   "expected": "none"
+  },
+  {
+   "reasons": [
+    "unsigned",
+    "bad-signature",
+    "bad-signature",
+    "unsigned",
+    "no-origin-key"
+   ],
+   "expected": "unsigned 2, bad-signature 2, no-origin-key 1"
+  }
+ ]
+}

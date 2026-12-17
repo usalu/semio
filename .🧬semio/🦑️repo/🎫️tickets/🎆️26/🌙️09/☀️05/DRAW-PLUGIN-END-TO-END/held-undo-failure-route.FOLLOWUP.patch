@@ -1,0 +1,47 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
+@@ -602,6 +602,18 @@
+    * stopping the instant the actor reports anything other than `more-work`, and re-armed by the next
+    * command turn that ends `more-work` again. It shares `serializeCommandIngressForActor` with every
+    * other caller, so a real command always wins the actor and this poll waits behind it. */
++  const publishDrainFailure = (instanceId: number, activation: ReturnType<typeof shardClient.captureActorActivation> | undefined, error: unknown): void => {
++    const live = () => !state.disposing && !closingInstances.has(instanceId) && actorIdByInstance.has(instanceId);
++    if (error instanceof SemioFaultError) publishOperationFault(instanceId, error);
++    else if (error instanceof Error && activation && live() &&
++      actorIdByInstance.get(instanceId) === activation.actorId &&
++      shardClient.takeTerminalActorFailure(error, activation)) {
++      publishOperationFault(instanceId, new SemioFaultError({
++        origin: "plugin", code: "actor.poll.failed", severity: "error", message: error.message, scope: {}, retryable: false,
++      }));
++    }
++    turnOutcomes.push({ instanceId, error });
++  };
+   const pendingSnapshotReads = new Map<string, object>();
+   const publishDrainTurn = (instanceId: number, settled: WireTurnResult, documentPort: ActorDocumentMessagePortV1 | undefined): void => {
+     const frames: Uint8Array[] = [];
+@@ -650,7 +662,7 @@
+               if (live()) publishDrainTurn(instanceId, settled, binding?.port);
+             }, "UserVisible");
+           }).catch(error => {
+-            if (live() && !signal.aborted && prepared.lease.current()) { failed = true; turnOutcomes.push({ instanceId, error }); }
++            if (live() && !signal.aborted && prepared.lease.current()) { failed = true; publishDrainFailure(instanceId, activation, error); }
+           }).finally(() => {
+             if (pendingSnapshotReads.get(actorId) === token) pendingSnapshotReads.delete(actorId);
+             if (!failed && live() && !pendingSnapshotReads.has(actorId)) hostContinuations.schedule(() => void drainTypedOperations(instanceId), 0, `snapshot-wake#${instanceId}`);
+@@ -690,15 +702,7 @@
+         }, yieldPluginUiContinuation);
+       } while (rearmedDrains.has(instanceId) && live() && !pendingSnapshotReads.has(requireActorId(instanceId)));
+     } catch (error) {
+-      if (error instanceof SemioFaultError) publishOperationFault(instanceId, error);
+-      else if (error instanceof Error && pollActivation && live() &&
+-        actorIdByInstance.get(instanceId) === pollActivation.actorId &&
+-        shardClient.takeTerminalActorFailure(error, pollActivation)) {
+-        publishOperationFault(instanceId, new SemioFaultError({
+-          origin: "plugin", code: "actor.poll.failed", severity: "error", message: error.message, scope: {}, retryable: false,
+-        }));
+-      }
+-      turnOutcomes.push({ instanceId, error });
++      publishDrainFailure(instanceId, pollActivation, error);
+     } finally {
+       drainingInstances.delete(instanceId);
+       rearmedDrains.delete(instanceId);

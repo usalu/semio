@@ -2,6 +2,7 @@ import { scriptCompilerAdmissionControlV1 as exactCargoCallerControlV1 } from "@
 import {scriptCompilerAdmissionControlV1} from "@semio-tech/process/compiler-capacity";
 import { configuredExactCargoLawPolicyV1 } from "@semio-tech/process/cargo-laws";
 import { createHash } from "node:crypto";
+import { admitColdMapFixtureV1 } from "./🛂️admission/🟦️.ts";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { runAdmittedExactCargoLawsV1 } from "@semio-tech/process/cargo-test";
@@ -26,18 +27,7 @@ export async function proveGisComponentColdMapPatch(repoRoot: string): Promise<v
   const webHash = Buffer.from(await crypto.subtle.digest("SHA-256", fixtureBytes)).toString("hex");
   if (nodeHash !== webHash || /^0{64}$/u.test(nodeHash)) throw new Error("GIS component corpus SHA-256 oracle mismatch");
   const owner = structuredClone(fixture);
-  const admitted = (candidate: any): boolean =>
-    candidate.package.pluginId === "gis" &&
-    candidate.package.packageId === "semio:gis" &&
-    candidate.package.cargoPackage === "semio-hub-gis-component" &&
-    candidate.package.componentFile === "semio_hub_gis_component.wasm" &&
-    candidate.app.id === "s.gis.gismap@1/*#editor" &&
-    candidate.app.actionId === "patchPositions" &&
-    candidate.surface === "1:gis2d.play.composite" &&
-    candidate.authority.activationGeneration > 0 &&
-    candidate.authority.transferGeneration > 0 &&
-    candidate.receipt.componentSha256 === owner.receipt.componentSha256 &&
-    candidate.receipt.descriptorSha256 === owner.receipt.descriptorSha256;
+  const admitted = (candidate: unknown): boolean => admitColdMapFixtureV1(candidate, owner);
   if (!admitted(fixture)) throw new Error("GIS component cold-map owner was denied");
   for (const hostile of fixture.hostile) {
     const candidate = structuredClone(fixture);
@@ -46,7 +36,22 @@ export async function proveGisComponentColdMapPatch(repoRoot: string): Promise<v
         candidate.package.packageId = "semio:stdio";
         break;
       case "stale-lifetime":
-        candidate.authority.activationGeneration = 0;
+        candidate.authority.activationGeneration += 1;
+        break;
+      case "stale-transfer":
+        candidate.authority.transferGeneration += 1;
+        break;
+      case "altered-frontier":
+        candidate.authority.headEditOrdinal += 1;
+        break;
+      case "altered-head-id":
+        candidate.authority.headEditId += "-stale";
+        break;
+      case "altered-commit":
+        candidate.authority.lastCommitSeq += 1;
+        break;
+      case "altered-chain":
+        candidate.authority.chainSha256 = "44".repeat(32);
         break;
       case "wrong-descriptor":
         candidate.receipt.descriptorSha256 = "00".repeat(32);

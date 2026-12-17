@@ -1,0 +1,287 @@
+{
+  "baseHash": "468d197b8807b378",
+  "layers": [
+    {
+      "id": "red",
+      "groups": [
+        {
+          "id": "g"
+        },
+        {
+          "id": "lower"
+        }
+      ],
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        4,
+        4
+      ],
+      "segments": [
+        {
+          "kind": "move",
+          "to": [
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            16,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blue",
+      "groups": [
+        {
+          "id": "g"
+        },
+        {
+          "id": "upper"
+        }
+      ],
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        16,
+        4
+      ]
+    }
+  ],
+  "ordinaryOverlay": [
+    {
+      "id": "hover"
+    }
+  ],
+  "cases": [
+    {
+      "name": "translate and edit in place",
+      "frame": {
+        "kind": "canvas-frame-v1",
+        "baseHash": "468d197b8807b378",
+        "leading": [
+          {
+            "id": "meta:utility"
+          },
+          {
+            "id": "artboard"
+          }
+        ],
+        "patches": [
+          {
+            "id": "red",
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              12,
+              4
+            ],
+            "segments": [
+              {
+                "kind": "move",
+                "to": [
+                  0,
+                  0
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  20,
+                  0
+                ]
+              }
+            ]
+          }
+        ],
+        "trailing": [
+          {
+            "id": "selection"
+          }
+        ]
+      },
+      "expectedIds": [
+        "meta:utility",
+        "artboard",
+        "red",
+        "blue",
+        "selection"
+      ],
+      "expectedRed": [
+        1,
+        0,
+        0,
+        1,
+        12,
+        4
+      ],
+      "expectedRedEnd": [
+        20,
+        0
+      ]
+    },
+    {
+      "name": "stale digest",
+      "frame": {
+        "kind": "canvas-frame-v1",
+        "baseHash": "0000000000000000",
+        "leading": [],
+        "patches": [
+          {
+            "id": "red",
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              12,
+              4
+            ]
+          }
+        ],
+        "trailing": []
+      },
+      "expectedIds": [
+        "red",
+        "blue"
+      ],
+      "expectedRed": [
+        1,
+        0,
+        0,
+        1,
+        4,
+        4
+      ],
+      "expectedRedEnd": [
+        16,
+        0
+      ]
+    },
+    {
+      "name": "refuse unknown atomically",
+      "frame": {
+        "kind": "canvas-frame-v1",
+        "baseHash": "468d197b8807b378",
+        "leading": [
+          {
+            "id": "meta:utility"
+          }
+        ],
+        "patches": [
+          {
+            "id": "red",
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              12,
+              4
+            ]
+          },
+          {
+            "id": "missing",
+            "segments": []
+          }
+        ],
+        "trailing": []
+      },
+      "expectedIds": [
+        "red",
+        "blue"
+      ],
+      "expectedRed": [
+        1,
+        0,
+        0,
+        1,
+        4,
+        4
+      ],
+      "expectedRedEnd": [
+        16,
+        0
+      ]
+    },
+    {
+      "name": "refuse repeated target",
+      "frame": {
+        "kind": "canvas-frame-v1",
+        "baseHash": "468d197b8807b378",
+        "leading": [],
+        "patches": [
+          {
+            "id": "red",
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              12,
+              4
+            ]
+          },
+          {
+            "id": "red",
+            "segments": []
+          }
+        ],
+        "trailing": []
+      },
+      "expectedIds": [
+        "red",
+        "blue"
+      ],
+      "expectedRed": [
+        1,
+        0,
+        0,
+        1,
+        4,
+        4
+      ],
+      "expectedRedEnd": [
+        16,
+        0
+      ]
+    },
+    {
+      "name": "empty frame resets active changes",
+      "frame": {
+        "kind": "canvas-frame-v1",
+        "baseHash": "468d197b8807b378",
+        "leading": [],
+        "patches": [],
+        "trailing": []
+      },
+      "expectedIds": [
+        "red",
+        "blue"
+      ],
+      "expectedRed": [
+        1,
+        0,
+        0,
+        1,
+        4,
+        4
+      ],
+      "expectedRedEnd": [
+        16,
+        0
+      ]
+    }
+  ],
+  "layersText": "[{\"id\":\"red\",\"groups\":[{\"id\":\"g\"},{\"id\":\"lower\"}],\"transform\":[1,0,0,1,4,4],\"segments\":[{\"kind\":\"move\",\"to\":[0,0]},{\"kind\":\"line\",\"to\":[16,0]}]},{\"id\":\"blue\",\"groups\":[{\"id\":\"g\"},{\"id\":\"upper\"}],\"transform\":[1,0,0,1,16,4]}]"
+}

@@ -1,3 +1,4 @@
+import { power } from "../📏️measure/🟦️.ts";
 /** 🔎️ Search, filters and sorting of the archive: pure functions over catalog rows, and their shareable URL parameters.
  *
  * Titles (both languages) are searched from the manifest alone; tags, summaries, mass, root motion and the authoritative completion need the loaded assets ({@link needsAssets}), which the app then loads with progress and cancellation.
@@ -6,7 +7,7 @@
  * @see ../🗺️routing/🟦️.ts — where these parameters live in the address
  * @see https://unicode.org/reports/tr15/ — normalisation behind accent folding
  */
-import { CATEGORIES, COMPLETION, STYLE_IDS, formatNumber, totalPowerW } from "@teaching/staffage";
+import { CATEGORIES, COMPLETION, STYLE_IDS, totalPowerW } from "@teaching/staffage";
 import type { Asset, CategoryId, Completion, Revision, Issue, Language, ManifestEntry, StyleId, Text } from "@teaching/staffage";
 
 /** 🧮️ The analyses an asset can offer. */
@@ -122,12 +123,8 @@ export const rowMassKg = (row: Row): number | null => row.asset?.dimensions.mass
 /** ⚡️ The total power of all elements of a row in watts: the asset's own once loaded, else the manifest's (the manifest is validated against the asset). */
 export const rowPowerW = (row: Row): number => (row.asset === undefined ? row.entry.powerW : totalPowerW(row.asset));
 
-/** 🔌️ A power with its unit in the language's number format: watts below 1 kW (one decimal below 10 W unless whole, else none), kilowatts of three significant digits from 1 kW. */
-export function formatPowerW(watts: number, language: Language): string {
-  if (Math.round(watts) < 1000) return `${formatNumber(watts, watts < 10 && !Number.isInteger(watts) ? 1 : 0, language)} W`;
-  const kilowatts = watts / 1000;
-  return `${formatNumber(kilowatts, kilowatts >= 100 ? 0 : kilowatts >= 10 ? 1 : 2, language)} kW`;
-}
+/** 🔌️ A localized power in a suitable unit. */
+export const formatPowerW = power;
 
 /** ✅️ The completion of a row: the asset's own once loaded, else the plan's. */
 export const rowCompletion = (row: Row): Completion => row.asset?.completion ?? row.entry.completion;

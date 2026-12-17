@@ -11,10 +11,14 @@ pub fn history_action_definitions() -> Vec<ActionDefinition> {
     vec![
         ActionDefinition::resumable_framework("commitCheckpoint", LocalizedLabel::native("Commit Checkpoint", "Checkpoint festschreiben"), ActionKind::History, "git-commit")
             .describe(LocalizedLabel::native("Writes a named checkpoint into the artifact's history so a later edit can be reverted back to exactly this state.", "Schreibt einen benannten Checkpoint in die Historie des Artefakts, auf den später zurückgesetzt werden kann."))
-            .use_when(["save a checkpoint", "mark this state"]),
+            .use_when(["save a checkpoint", "mark this state"])
+            .with_args([ActionArgDef::text("message", LocalizedLabel::native("Message", "Nachricht"))
+                .describe(LocalizedLabel::native("Optional message recorded with the checkpoint.", "Optionale Nachricht für den Checkpoint."))]),
         ActionDefinition::resumable_framework("createAlternative", LocalizedLabel::native("Create Alternative", "Alternative erstellen"), ActionKind::History, "git-branch")
             .describe(LocalizedLabel::native("Branches the artifact's history into a new named alternative that can be edited without disturbing the current one. Only this viewer's head moves; every collaborator stays on theirs.", "Verzweigt die Historie des Artefakts in eine neue benannte Alternative, die bearbeitet werden kann, ohne die aktuelle zu stören. Nur der Kopf dieses Betrachters wechselt; jeder Mitarbeiter bleibt auf seinem."))
-            .use_when(["try a variant", "branch this design"]),
+            .use_when(["try a variant", "branch this design"])
+            .with_args([ActionArgDef::text("name", LocalizedLabel::native("Name", "Name"))
+                .describe(LocalizedLabel::native("Optional name of the new alternative; defaults to Alternative.", "Optionaler Name der neuen Alternative; Vorgabe ist Alternative."))]),
         ActionDefinition::resumable_framework(SWITCH_ALTERNATIVE_ACTION_ID, LocalizedLabel::native("Switch Alternative", "Alternative wechseln"), ActionKind::History, "git-branch")
             .describe(LocalizedLabel::native(
                 "Moves this viewer's head onto another existing alternative. Collaborators stay on theirs. This viewer sees that alternative's history, including the history edits kept as that alternative, and not those of the alternative they left.",
@@ -26,7 +30,10 @@ pub fn history_action_definitions() -> Vec<ActionDefinition> {
                 .required()]),
         ActionDefinition::resumable_framework("checkoutCheckpoint", LocalizedLabel::native("Checkout Checkpoint", "Checkpoint auschecken"), ActionKind::History, "git-branch")
             .describe(LocalizedLabel::native("Restores this viewer's view of the artifact to a previously committed checkpoint by id. Collaborators stay where they are.", "Setzt die Ansicht dieses Betrachters auf einen zuvor festgeschriebenen Checkpoint zurück. Mitarbeiter bleiben, wo sie sind."))
-            .use_when(["go back to that checkpoint"]),
+            .use_when(["go back to that checkpoint"])
+            .with_args([ActionArgDef::text("checkpointId", LocalizedLabel::native("Checkpoint", "Checkpoint"))
+                .describe(LocalizedLabel::native("Id of an existing checkpoint of this artifact, as the history lists it.", "Kennung eines vorhandenen Checkpoints dieses Artefakts, wie der Verlauf ihn auflistet."))
+                .required()]),
         ActionDefinition { in_palette: false, ..ActionDefinition::resumable_framework(REVERT_TO_COMMAND_ACTION_ID, LocalizedLabel::native("Revert to Command", "Auf Befehl zurücksetzen"), ActionKind::History, "clock") }
             .describe(LocalizedLabel::native("Rewinds the artifact to the state it had just after one numbered entry of the session command log.", "Setzt das Artefakt auf den Zustand direkt nach einem nummerierten Eintrag des Sitzungsprotokolls zurück."))
             .with_args([ActionArgDef::number("entrySeq", LocalizedLabel::native("Entry", "Eintrag")).required()]),

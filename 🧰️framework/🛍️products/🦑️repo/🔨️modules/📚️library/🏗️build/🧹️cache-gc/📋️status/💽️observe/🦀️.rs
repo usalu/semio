@@ -2,7 +2,7 @@
 
 use super::{check, read_text, Measured, PartitionBudget, ProbeError};
 use semio_framework_filesystem_workspace::Workspace;
-use semio_framework_repo_preflight::physical::{platform, volume};
+use semio_framework_repo_preflight::physical::platform;
 use semio_framework_schema_validator::OwnedJsonSchemaValidator;
 use serde_json::{json, Value};
 use std::{collections::{BTreeMap,BTreeSet}, fs, path::Path, sync::LazyLock, thread};
@@ -38,8 +38,6 @@ fn backing(directory: &Path) -> &'static Value {
     }).expect("native storage backend for supported host")
 }
 
-fn has_capability(row: &Value, name: &str) -> bool { row["capabilities"].as_array().is_some_and(|items|items.iter().any(|item|item==name)) }
-
 pub(super) fn partitions<'a>(workspace: &Path, needed: BTreeSet<&'a str>, budgets: &BTreeMap<String,PartitionBudget>, now: u64, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<BTreeMap<&'a str,Partition>,ProbeError> {
     thread::scope(|scope| {
         let reads: Vec<_> = needed.into_iter().map(|name| {
@@ -58,20 +56,12 @@ fn volume_receipt(directory: &Path) -> Option<u64> {
 fn observe(directory: &Path, now: u64, cancelled: &dyn Fn() -> bool) -> Result<Partition,ProbeError> {
     check(cancelled)?;
     let empty = |name| Partition { name, measure:Measured::UNKNOWN, capacity_bytes:None,envelope_bytes:volume_receipt(directory),host_allocated_bytes:None,reclaimable_bytes:None };
-    let Ok(parent) = directory.symlink_metadata() else { return Ok(empty("absent")); };
+    if directory.symlink_metadata().is_err() { return Ok(empty("absent")); }
     let mount = directory.join(mount_name());
     let inside = mount.symlink_metadata().ok();
-    let backend = backing(directory);
-    let image = directory.join(backend["backingFilename"].as_str().unwrap());
-    if has_capability(backend,"mounted-volume") && mounted(&parent,inside.as_ref()) {
-        let physical = volume(&mount).map_err(|_| ProbeError::Unavailable)?;
-        let bytes = mounted_use(&mount,physical.total_bytes,physical.free_bytes,cancelled);
-        check(cancelled)?;
-        let blocks = shard_blocks(directory,cancelled).or_else(||fixed_blocks(directory).zip(bytes).map(|(allocated,used)|(allocated,allocated.saturating_sub(used))));
-        return Ok(Partition { name:"mounted", measure:Measured{used_bytes:bytes,partial:bytes.is_none(),source:if bytes.is_some(){"statfs"}else{"unknown"},recorded_at_ms:None},capacity_bytes:Some(physical.total_bytes),envelope_bytes:volume_receipt(directory),host_allocated_bytes:blocks.map(|row|row.0),reclaimable_bytes:blocks.map(|row|row.1) });
-    }
+    let image = directory.join(backing(directory)["backingFilename"].as_str().unwrap());
     let anchor = directory.join(protocol()["anchor"].as_str().unwrap());
-    if platform()!="darwin" && anchor.symlink_metadata().is_ok() {
+    if anchor.symlink_metadata().is_ok() {
         if let Some((capacity,used)) = directory_use(directory,&anchor,now,cancelled)? {
             check(cancelled)?;
             return Ok(Partition { name:"mounted",measure:Measured{used_bytes:Some(used),partial:false,source:"statfs",recorded_at_ms:None},capacity_bytes:Some(capacity),envelope_bytes:volume_receipt(directory),host_allocated_bytes:None,reclaimable_bytes:None });
@@ -179,23 +169,7 @@ pub(super) fn live_directory_space(directory:&Path,until:std::time::Instant,canc
         capacity_bytes:capacity,free_bytes:capacity-allocated})
 }
 
-#[cfg(unix)]
-fn mounted(parent: &fs::Metadata, child: Option<&fs::Metadata>) -> bool {
-    use std::os::unix::fs::MetadataExt;
-    child.is_some_and(|child|child.is_dir() && child.dev()!=parent.dev())
-}
-#[cfg(not(unix))]
-fn mounted(_: &fs::Metadata, _: Option<&fs::Metadata>) -> bool { false }
-
-#[cfg(unix)]
-fn blocks(path: &Path) -> Option<u64> {
-    use std::os::unix::fs::MetadataExt;
-    path.metadata().ok()?.blocks().checked_mul(512)
-}
-#[cfg(not(unix))]
-fn blocks(_: &Path) -> Option<u64> { None }
-
-#[cfg(all(test,target_os="linux"))]
+#[cfg(all(test,unix))]
 #[path = "🧪️tests/quota.rs"]
 mod quota_tests;
 
@@ -233,16 +207,3 @@ fn directory_partition_anchor_requires_the_original_single_canonical_file_and_mo
         }
     }
 }
-
-pub(super) fn fixed_blocks(directory: &Path) -> Option<u64> { blocks(&directory.join("fixed.dmg")) }
-
-#[cfg(target_os="macos")]
-#[path = "🍎️macos/🦀️.rs"]
-mod macos;
-#[cfg(target_os="macos")]
-use macos::{mounted_use,shard_blocks};
-
-#[cfg(not(target_os="macos"))]
-fn mounted_use(_: &Path, total: u64, free: u64, _: &dyn Fn() -> bool) -> Option<u64> { total.checked_sub(free) }
-#[cfg(not(target_os="macos"))]
-fn shard_blocks(_: &Path, _: &dyn Fn() -> bool) -> Option<(u64,u64)> { None }

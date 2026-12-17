@@ -19,6 +19,12 @@ macro_rules! return_walk_template {
         Effect::ArtifactRead(value)=>text(&value.params.lane,reserve),
         Effect::ArtifactWrite(value)=>{text(&value.params.lane,reserve)?;bytes(&value.params.ops,reserve)},
         Effect::LinkResolve(value)=>bytes(&value.link,reserve),
+        Effect::DocumentOriginalOpen(value)=>{text(&value.document_id,reserve)?;text(&value.link,reserve)?;bytes(&value.expected_hash,reserve)},
+        Effect::DocumentOriginalUploadOpen(value)=>{text(&value.document_id,reserve)?;text(&value.media_type,reserve)},
+        Effect::DocumentOriginalUploadPage(value)=>bytes(&value.bytes,reserve),
+        Effect::HostRequestCompletionAck(_)
+        |Effect::DocumentOriginalPoll(_)|Effect::DocumentOriginalRead(_)|Effect::DocumentOriginalClose(_)|Effect::DocumentOriginalAbandon(_)
+        |Effect::DocumentOriginalUploadPoll(_)|Effect::DocumentOriginalUploadCommit(_)|Effect::DocumentOriginalUploadCancel(_)=>Ok(()),
         Effect::RegistryQuery(value)=>{text(&value.params.kind,reserve)?;bytes(&value.params.filter,reserve)},
         Effect::IoCompose(value)=>{bytes(&value.params.key,reserve)?;bytes(&value.params.sources,reserve)},
         Effect::IoRun(value)=>{text(&value.params.source,reserve)?;text(&value.params.target,reserve)?;bytes(&value.params.payload,reserve)},

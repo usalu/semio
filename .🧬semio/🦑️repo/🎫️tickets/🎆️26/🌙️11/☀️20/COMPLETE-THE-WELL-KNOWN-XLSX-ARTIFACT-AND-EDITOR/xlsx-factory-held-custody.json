@@ -1,0 +1,30 @@
+[
+  {
+    "name": "present",
+    "hasDeclaration": true,
+    "roster": "stable",
+    "held": true,
+    "error": null
+  },
+  {
+    "name": "worker overclaimed a shard",
+    "hasDeclaration": false,
+    "roster": "stable",
+    "held": true,
+    "error": "Exact prepared factory declaration"
+  },
+  {
+    "name": "roster changed during inspection",
+    "hasDeclaration": true,
+    "roster": "changed",
+    "held": true,
+    "error": "Prepared factory roster changed"
+  },
+  {
+    "name": "hold expired during inspection",
+    "hasDeclaration": true,
+    "roster": "stable",
+    "held": false,
+    "error": "Live prepared component cut"
+  }
+]

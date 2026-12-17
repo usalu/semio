@@ -1,0 +1,1 @@
+[{"name":"absent","condition":"absent","skip":true,"error":false},{"name":"born","condition":"born","skip":false,"error":false},{"name":"other partition absent","condition":"other","skip":false,"error":true},{"name":"other failure","condition":"failure","skip":false,"error":true}]

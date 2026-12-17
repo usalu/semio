@@ -1,3 +1,4 @@
+import{drainVerdictV1,predecessorVerdictV1}from"../../🛡️drain/🟦️.ts";
 import{freeSpaceSyncV1}from"../../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
 import {preparePrivateDirectoryV1} from "../../📨️protocol/📍️endpoint/🔐️directory/🟨️.mjs";
 import {ownProcessIdentityV1,processHolderAliveV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟨️.mjs";
@@ -68,17 +69,17 @@ export const sliceProgressTextKeyV1=decision=>"host-slice-owners-"+decision.key+
 const validateClient=validatorV1("ClientFrame");
 const validateReply=validatorV1("PlanReply");
 
-/** 🔀️ Whether a service that a newer one superseded (since `supersededSinceMs`, debounced by `graceMilliseconds`) ends now: once idle (no connection, no plan in flight; a connection without a plan and without traffic for `idleConnectionMilliseconds` does not hold it either, so an idle holder never blocks the hand-over), or while plans are in flight only when none of them observed original work for `stallMilliseconds`, so a progressing load always drains to its answer on the code it started with and a stalled one is handed over to the newer service; never before the grace.
- * @see ../../🧪️tests/🔀️supersession-drain/🟦️.ts */
-export const supersededDrainDueV1=({supersededSinceMs,nowMs,lastProgressMs,lastActivityMs=nowMs,connections,inFlight,graceMilliseconds,stallMilliseconds,idleConnectionMilliseconds=Infinity})=>supersededSinceMs!==undefined&&nowMs-supersededSinceMs>=graceMilliseconds&&(connections===0&&inFlight===0||connections>0&&inFlight===0&&nowMs-Math.max(supersededSinceMs,lastActivityMs)>=idleConnectionMilliseconds||inFlight>0&&nowMs-Math.max(supersededSinceMs,lastProgressMs)>=stallMilliseconds);
+/** 🔀️ Whether a service that a newer one superseded (since `supersededSinceMs`, debounced by `graceMilliseconds`) ends now: only without a connection (idle or not) and without a plan in flight. A client between two requests, a load that stalls and a long idle never end it: a promotion drains, it never kills; a service that stalls with clients is reported (`drainVerdictV1`), not ended.
+ * @see ../../🛡️drain/🟦️.ts, ../../🧪️tests/🔀️supersession-drain/🟦️.ts */
+export const supersededDrainDueV1=({supersededSinceMs,nowMs,connections,inFlight,graceMilliseconds})=>supersededSinceMs!==undefined&&nowMs-supersededSinceMs>=graceMilliseconds&&connections===0&&inFlight===0;
 
 /** 💓 Whether the descriptor of a service is stamped again: when its busy count changed, or while it is busy and its newest progress tick is more than `heartbeatMilliseconds` newer than the last stamp. A draining service stamps like a running one, because a younger generation ends a busy predecessor whose stamp is stale (`olderBusyServiceV1`).
  * @see ../../🧪️tests/🔀️supersession-drain/🟦️.ts */
 export const descriptorStampDueV1=({busy,lastBusy,lastTickAt,stampedAt,heartbeatMilliseconds})=>busy!==lastBusy||busy>0&&lastTickAt>stampedAt+heartbeatMilliseconds;
 
-/** 🚰️ Whether a draining service cuts its plans in flight now and hands them over: at once when no connection awaits an answer (the plans have no consumer, the service that follows continues from the persisted checkpoints and memo rows, so nothing is lost by cutting and a stuck read would otherwise hold its memory until the stall bound), otherwise a reload only after `stallMilliseconds` without an original work observation and anything else after `graceMilliseconds`.
- * @see ../../🧪️tests/🚰️drain-consumers/🟦️.ts */
-export const drainCutDueV1=({reload,nowMs,beganMs,lastProgressMs,consumers,stallMilliseconds,graceMilliseconds=5000})=>consumers===0||(reload?nowMs-Math.max(beganMs,lastProgressMs)>=stallMilliseconds:nowMs-beganMs>=graceMilliseconds);
+/** 🚰️ Whether a draining service cuts its plans in flight now and hands them over: at once when no connection awaits an answer (the plans have no consumer and the service that follows continues from the persisted checkpoints), otherwise only for an explicit end (`stop`, `memory`, `access-denied`, SIGTERM, SIGINT, `cancelled`) after `graceMilliseconds`; a superseded or reloading service waits for its consumers however long it takes.
+ * @see ../../🛡️drain/🟦️.ts, ../../🧪️tests/🚰️drain-consumers/🟦️.ts */
+export const drainCutDueV1=({reason,nowMs,beganMs,consumers,graceMilliseconds=5000})=>consumers===0||!["superseded","reload"].includes(reason)&&nowMs-beganMs>=graceMilliseconds;
 
 /** 🚨 Another live host service already owns the endpoint. */
 export class HostRunningErrorV1 extends Error{constructor(endpoint){super("A host graph service already listens on "+endpoint);this.name="HostRunningErrorV1";this.code="running";}}
@@ -135,33 +136,26 @@ export function liveDescriptorsV1({directory,alive:exists=alive,read=name=>JSON.
  return found;
 }
 
-/** 🥇️ The older service generation of this checkout that is still reading slices (its descriptor says `busy` and its process lives), `undefined` when there is none: a younger generation waits for it before it starts a worker, so one generation at a time works on the graph and no parallel queue forms.
+/** 🥇️ The older service generation of this checkout that is still reading slices (its descriptor says `busy` and its process lives), `undefined` when there is none: a younger generation waits for it before it starts a worker (never ends it: one without a progress stamp within `staleMilliseconds` is reported through `stuck`), so one generation at a time works on the graph and no parallel queue forms.
  * @see ../../🧪️tests/🥇️generation-handover/🟦️.ts */
-export function olderBusyServiceV1({directory,tag,since,identity,alive:exists=alive,read=name=>JSON.parse(readFileSync(join(directory,name),"utf8")),list=()=>readdirSync(directory),nowMs=Date.now(),staleMilliseconds=HOST_POLICY_V1.predecessorStaleMilliseconds,reap=undefined}){
+export function olderBusyServiceV1({directory,tag,since,identity,alive:exists=alive,read=name=>JSON.parse(readFileSync(join(directory,name),"utf8")),list=()=>readdirSync(directory),nowMs=Date.now(),staleMilliseconds=HOST_POLICY_V1.predecessorStaleMilliseconds,stuck=undefined}){
  try{
   for(const{name,other}of liveDescriptorsV1({directory,alive:exists,read,list,keep:"host-"+tag+".json"})){
    if(name==="host-"+tag+".json")continue;
    if(sameCheckoutV1(identity,other.identity)&&other.startedAt<since&&other.busy>0){
-    if(nowMs-Math.max(Number(other.progressAt)||0,Number(other.startedAt)||0)>staleMilliseconds){reap?.(other,name);continue;}
+    if(predecessorVerdictV1({busy:other.busy,clients:0,progressAgeMs:nowMs-Math.max(Number(other.progressAt)||0,Number(other.startedAt)||0),staleMs:staleMilliseconds}).stuck)stuck?.(other,name);
     return{pid:other.pid,busy:other.busy};
    }
   }
  }catch{}
  return undefined;
 }
-/** 🪦️ Ends a predecessor generation that claims to be busy but advanced no progress stamp within the stale bound: the process is killed only while its pid and start time still match, and its descriptor goes away, so every newer generation takes over instead of waiting. */
-export function reapStalePredecessorV1(other,name,{directory,alive:exists=alive,kill=pid=>process.kill(pid,"SIGKILL"),remove=file=>rmSync(file,{force:true}),log=()=>undefined}){
- try{if(exists(other.pid,other.startMs)&&other.pid!==process.pid)kill(other.pid);}catch{}
- try{remove(join(directory,name));}catch{}
- log("predecessor-reaped",String(other.pid));
-}
-
 /** 🔭️ Every live service of this workspace, whatever its implementation, state directory or stage: each descriptor of the runtime directory whose identity names `root` and whose process lives with the start time it recorded (a reused pid is none), a service that is `stopping` or draining included, newest first. `repo service host status` and `stop` act on this list, not only on the service of the implementation the caller computed, so a generation that is superseded, draining or stuck is found and ended too.
  * @see ../../⌨️command/🌐️host/🟨️.mjs */
 export function liveServicesV1({directory,root,alive:exists=alive,read=name=>JSON.parse(readFileSync(join(directory,name),"utf8")),list=()=>readdirSync(directory)}){
  const found=[];
  for(const{other}of liveDescriptorsV1({directory,alive:exists,read,list})){
-  if(other?.identity?.root===root)found.push({pid:other.pid,implementation:String(other.implementation??""),startedAt:Number(other.startedAt)||0,busy:Number(other.busy)||0,stopping:other.stopping===true,endpoint:String(other.endpoint??"")});
+  if(other?.identity?.root===root)found.push({pid:other.pid,implementation:String(other.implementation??""),startedAt:Number(other.startedAt)||0,busy:Number(other.busy)||0,stopping:other.stopping===true,endpoint:String(other.endpoint??""),clients:Array.isArray(other.clients)?other.clients.map(String):[]});
  }
  return found.sort((left,right)=>right.startedAt-left.startedAt);
 }
@@ -507,7 +501,7 @@ export function createHostServiceV1(options){
     if(frame.t==="hello"){
      if(connection.helloDone){void refuse(connection,undefined,"invalid","invalid",{reason:"hello twice"},"never");return;}
      if(frame.implementation!==undefined&&frame.implementation!==implementation){void refuse(connection,undefined,"stale","host-stale",{},"fallback").then(()=>hangUp(socket));return;}
-     connection.helloDone=true;connection.languages=frame.languages;connection.cap=frame.cap;connection.implementation=frame.implementation;
+     connection.helloDone=true;connection.label=frame.client?(frame.client.lane??frame.client.name)+"@"+frame.client.pid:"unknown@0";connection.languages=frame.languages;connection.cap=frame.cap;connection.implementation=frame.implementation;
      void send(connection,{t:"welcome",v:1,features:["plan","host-status"],service:{pid:process.pid,instance,startedAt,implementation,generation:null,watcher:{backend:"none",trust:"none",cursor:"0"}},limits:{maximumFrameBytes:policy.maximumFrameBytes,maximumInFlight:policy.maximumInFlight}});
      return;
     }
@@ -552,9 +546,10 @@ export function createHostServiceV1(options){
   if(posix)try{chmodSync(runtime.endpoint,0o600);}catch{}
  }
 
- let lastBusy=0;const ownStartMs=ownStartMsV1();
+ let lastBusy=0,lastClients="",stuckLogged=false;const ownStartMs=ownStartMsV1();
+ const clientLabels=()=>[...new Set([...connections].filter(c=>c.helloDone).map(c=>c.label))].sort();
  const writeDescriptor=(stopping=false)=>{
-  try{atomicWrite(runtime.descriptor,JSON.stringify({v:1,pid:process.pid,startMs:ownStartMs,instance,startedAt,endpoint:runtime.endpoint,protocol:1,implementation,...runtime.identity?{identity:runtime.identity}:{},owner,busy:lastBusy,progressAt:Math.max(lastTickAt,startedAt),...(stopping?{stopping:true}:{})}));}catch(error){log("descriptor-failed",String(error));}
+  try{atomicWrite(runtime.descriptor,JSON.stringify({v:1,pid:process.pid,startMs:ownStartMs,instance,startedAt,endpoint:runtime.endpoint,protocol:1,implementation,...runtime.identity?{identity:runtime.identity}:{},owner,busy:lastBusy,progressAt:Math.max(lastTickAt,startedAt),clients:clientLabels(),...(stopping?{stopping:true}:{})}));}catch(error){log("descriptor-failed",String(error));}
  };
 
  const newerSibling=()=>{
@@ -580,7 +575,8 @@ export function createHostServiceV1(options){
  /** 💓 Keeps the busy count and the progress stamp of the descriptor current: the services that follow read it to tell a working predecessor from a stuck one, so it is stamped by the sweep and, while this service drains, by its own heartbeat. */
  const stampDescriptor=()=>{
   const busy=ports.workers?.active?.()??0;
-  if(listening&&descriptorStampDueV1({busy,lastBusy,lastTickAt,stampedAt,heartbeatMilliseconds:5000})){lastBusy=busy;stampedAt=lastTickAt;writeDescriptor(closing);}
+  const held=clientLabels().join(",");
+  if(listening&&(held!==lastClients||descriptorStampDueV1({busy,lastBusy,lastTickAt,stampedAt,heartbeatMilliseconds:5000}))){lastBusy=busy;lastClients=held;stampedAt=lastTickAt;writeDescriptor(closing);}
  };
  const sweep=()=>{
   const at=now();
@@ -596,7 +592,8 @@ export function createHostServiceV1(options){
   }
   stampDescriptor();
   supersededSince=newerSibling()?supersededSince??at:undefined;
-  if(supersededDrainDueV1({supersededSinceMs:supersededSince,nowMs:at,lastProgressMs:lastProgressAt,lastActivityMs:lastActivity,connections:connections.size,inFlight:plansInFlight(),graceMilliseconds:policy.supersededGraceMilliseconds,stallMilliseconds:policy.reload.drainStallMilliseconds,idleConnectionMilliseconds:policy.supersededIdleConnectionMilliseconds}))void drainAndExit("superseded");
+  if(supersededSince!==undefined&&!stuckLogged&&drainVerdictV1({wanted:"",stallMs:policy.reload.drainStallMilliseconds,services:[{generation:implementation,clients:connections.size,inFlight:plansInFlight(),stalledMs:at-Math.max(supersededSince,lastProgressAt)}]})[0].stuck){stuckLogged=true;log("drain-stuck",String(connections.size)+" clients, "+String(plansInFlight())+" plans");}
+  if(supersededDrainDueV1({supersededSinceMs:supersededSince,nowMs:at,connections:connections.size,inFlight:plansInFlight(),graceMilliseconds:policy.supersededGraceMilliseconds}))void drainAndExit("superseded");
  };
 
  /** 🥇️ Hands every plan that has not started its worker over to the service that follows once the drain is cut (never at the supersession itself: a read queued, waiting for capacity or restarting after a cut keeps its place and finishes on the code it pinned): the clients of a job still queued here (governor or slice pool) get the refusal `handover` (retry `later`) and ask the newer generation, so the queue lives in one generation; a worker that already runs is not touched.
@@ -616,7 +613,7 @@ export function createHostServiceV1(options){
   Promise.resolve().then(()=>ports.cache.tick(cacheStop.signal)).catch(error=>{if(!cacheStop.signal.aborted)log("cache-tick-failed",String(error?.stack??error));}).finally(()=>{cacheRunning=false;});
  };
 
- /** 🚪️ Ends the service: it stops accepting, lets every plan in flight run (a reload until `policy.reload.drainStallMilliseconds` without an original work observation, a superseded service is only drained once it is idle or its work stalled that long, anything else 5 s), then hands each plan still running over: its client gets the refusal `handover` (retry `later`) within `policy.handoverFlushMilliseconds`, asks the service that follows again, and that service continues the read from the persisted owner checkpoints and memo rows; only a service without file access ends its plans with `shutdown`.
+ /** 🚪️ Ends the service: it stops accepting, lets every plan in flight run (a reload or a superseded service until its last consumer is gone, only an explicit end such as `stop` after 5 s), then hands each plan still running over: its client gets the refusal `handover` (retry `later`) within `policy.handoverFlushMilliseconds`, asks the service that follows again, and that service continues the read from the persisted owner checkpoints and memo rows; only a service without file access ends its plans with `shutdown`.
  * @see ../../../🧭️invocation/🛰️plan/🟦️.ts `requestInvocationPlanV1`, the client that asks again after a hand-over */
  async function drainAndExit(reason){
   if(closing)return;
@@ -626,7 +623,7 @@ export function createHostServiceV1(options){
   if(listening)writeDescriptor(true);
   for(const connection of connections)void send(connection,{t:"notice",kind:"draining",message:text(connection,"shutdown",{})});
   server?.close();
-  const began=now(),awaiting=()=>[...connections].filter(c=>c.requests.size>0).length,cut=()=>drainCutDueV1({reload:reason==="reload",nowMs:now(),beganMs:began,lastProgressMs:lastProgressAt,consumers:awaiting(),stallMilliseconds:policy.reload.drainStallMilliseconds});
+  const began=now(),awaiting=()=>[...connections].filter(c=>c.requests.size>0).length,cut=()=>drainCutDueV1({reason,nowMs:now(),beganMs:began,consumers:awaiting()});
   while((governor.inFlight>0||[...connections].some(c=>c.requests.size>0))&&!cut())await new Promise(resolve=>setTimeout(resolve,20));
   const handover=Object.assign(new Error("handover"),{code:"handover",reason}),flushed=performance.now();
   handOverQueued(reason);

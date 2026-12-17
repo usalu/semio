@@ -95,3 +95,7 @@ pub use frame_codec::*;
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
 //#endregion 🧪️Tests
+
+/// 📦️ Bounded JSON document-original socket messages.
+#[path = "🧬️original/🦀️.rs"]
+pub mod original;

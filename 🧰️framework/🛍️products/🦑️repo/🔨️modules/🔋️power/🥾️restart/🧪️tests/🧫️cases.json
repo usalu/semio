@@ -1,0 +1,28 @@
+{
+  "hostname": "worker01",
+  "now": 1800000000000,
+  "commissioning": {
+    "version": 1, "platform": "linux", "hostname": "worker01", "method": "ac-loss-test",
+    "acRecovery": "power-on", "verifiedAtMs": 1799000000000
+  },
+  "cases": [
+    { "name": "macOS automatic restart enabled", "platform": "darwin", "pmset": "Currently in use:\n autorestartatconnect 0\n autorestart          1\n", "expected": true },
+    { "name": "macOS automatic restart disabled", "platform": "darwin", "pmset": " autorestart          0\n", "expected": false },
+    { "name": "macOS AC-connect option alone does not count", "platform": "darwin", "pmset": " autorestartatconnect 1\n", "expected": false },
+    { "name": "macOS duplicate settings are ambiguous", "platform": "darwin", "pmset": " autorestart 1\n autorestart 0\n", "expected": false },
+    { "name": "macOS malformed setting", "platform": "darwin", "pmset": " autorestart 1 0\n", "expected": false },
+    { "name": "macOS command failure", "platform": "darwin", "readError": true, "expected": false },
+    { "name": "commissioned Linux host", "platform": "linux", "expected": true },
+    { "name": "commissioned Windows host", "platform": "win32", "proof": { "platform": "win32" }, "expected": true },
+    { "name": "Windows proof for Linux is inapplicable", "platform": "win32", "expected": false },
+    { "name": "proof belongs to another host", "platform": "linux", "proof": { "hostname": "worker02" }, "expected": false },
+    { "name": "power recovery was not tested", "platform": "linux", "proof": { "method": "manual" }, "expected": false },
+    { "name": "last state restore is insufficient", "platform": "linux", "proof": { "acRecovery": "last-state" }, "expected": false },
+    { "name": "future commissioning timestamp", "platform": "linux", "proof": { "verifiedAtMs": 1800000000001 }, "expected": false },
+    { "name": "unsupported version", "platform": "linux", "proof": { "version": 2 }, "expected": false },
+    { "name": "unknown field", "platform": "linux", "proof": { "reboot": true }, "expected": false },
+    { "name": "missing proof", "platform": "linux", "readError": true, "expected": false },
+    { "name": "cancelled probe", "platform": "linux", "cancelled": true, "expected": false },
+    { "name": "unsupported target platform", "platform": "freebsd", "expected": false }
+  ]
+}

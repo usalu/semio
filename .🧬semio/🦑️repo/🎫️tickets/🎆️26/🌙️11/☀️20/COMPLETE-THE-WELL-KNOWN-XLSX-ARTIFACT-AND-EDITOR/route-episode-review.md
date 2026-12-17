@@ -1,0 +1,5 @@
+# Scoped route episode staging
+
+The isolated candidate and exact source hashes are in `🗑️generated/route-episode/stage-inputs.json`. It adds a checked monotonic episode to the packet coordinator, carries the authenticated episode in ScopedCellRoute, and rechecks it together with the whole route before publishing cached worksheet presence. PacketRoute's public shape stays unchanged. Route birth charges two Work and the extra counter copy before changing state. Probe and route must close before their coordinator: a new coordinator can restart the per-owner counter.
+
+A focused extracted fixture passed reborrow, Work denial, close/restart, and stale presence checks. The actual packet scoped route smoke passed once at Work=4096, run `20261212T190315706Z-14856-abkzym`. The real Work-8/17 follow-up was submitted, but repo/cargo timed out awaiting its call after 300 seconds; it has no verified verdict. FragmentProjection and ClipboardFieldReader each currently need 7 Work before the actual child, so the existing nested source projection cannot be assumed to run under Work 8. The 128 in the passing smoke is the item grant, not Work. No live source was edited.

@@ -1,0 +1,81 @@
+{
+  "settlements": [
+    {
+      "point": "read",
+      "status": "executed",
+      "exitCode": 0,
+      "local": true
+    },
+    {
+      "point": "pack",
+      "status": "executed",
+      "exitCode": 0,
+      "local": true
+    },
+    {
+      "point": "write",
+      "status": "executed",
+      "exitCode": 0,
+      "local": true
+    },
+    {
+      "point": "cancel-read",
+      "status": "cancelled",
+      "exitCode": 130,
+      "local": false
+    },
+    {
+      "point": "cancel-pack",
+      "status": "cancelled",
+      "exitCode": 130,
+      "local": true
+    },
+    {
+      "point": "cancel-write",
+      "status": "cancelled",
+      "exitCode": 130,
+      "local": true
+    }
+  ],
+  "responses": [
+    {
+      "kind": "complete",
+      "accepted": true,
+      "bytes": 3
+    },
+    {
+      "kind": "declared",
+      "accepted": false,
+      "bytes": 268435457
+    },
+    {
+      "kind": "chunked",
+      "accepted": false,
+      "bytes": 268435457
+    },
+    {
+      "kind": "cancelled",
+      "accepted": false,
+      "bytes": 3
+    },
+    {
+      "kind": "timeout",
+      "accepted": false,
+      "bytes": 3
+    }
+  ],
+  "archives": [
+    {
+      "kind": "duplicate",
+      "stores": 0
+    },
+    {
+      "kind": "damaged-tail",
+      "stores": 0
+    },
+    {
+      "kind": "extra-header-key",
+      "stores": 0
+    }
+  ]
+}

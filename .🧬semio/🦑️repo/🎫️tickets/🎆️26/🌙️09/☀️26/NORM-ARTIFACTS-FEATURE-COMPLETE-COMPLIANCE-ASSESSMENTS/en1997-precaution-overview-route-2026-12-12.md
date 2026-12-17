@@ -1,0 +1,7 @@
+# EN 1997 precaution overview route — 12 December 2026
+
+The authored EN 1997 trace has no `not-modelled` rows, so registering `change-load-case-precautions` cannot reclassify one. `GEO-F01` already uses kind `check` with `en1997.6.5.bearing.` and `en1997.6.5.4.eccentricity.` prefixes. Its bilingual description mentions both project-footing review and catalogue-case evidence.
+
+The project result producer at `🧬️schema/💡️inferences/⚖️checks/🏗️project-checks/🦀️.rs:478` emits `en1997.6.5.4.eccentricity.{footing.id}.{lc.id}`, matching the existing trace prefix. That producer compares load-derived eccentricities against B/6 and B/3 and does not read the newly editable precaution evidence fields. The separate catalogue producer at `🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:233` reads precaution reference, assessment and conclusion from its catalogue `Case` and assesses GEO-F01–F03 eccentricity outcomes. The registration evidence therefore establishes an editor mutation path, not an end-to-end project-footing precaution-assessment route. The existing trace classification of the emitted eccentricity check remains supported; it should not be expanded to claim that project precaution evidence affects that result without wiring and verification.
+
+This was source inspection only. No build, browser test, or production mutation was performed; native editor execution remains pending as stated in the registration report.

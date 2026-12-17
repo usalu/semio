@@ -1,0 +1,191 @@
+[
+  {
+    "name": "both",
+    "rows": [
+      {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "repo:compiler:release",
+        "kind": "compiler-workspace",
+        "bytes": 4294967296,
+        "phase": "committed"
+      },
+      {
+        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "owner": "repo:compiler:prototype",
+        "kind": "compiler-workspace",
+        "bytes": 4294967296,
+        "phase": "committed"
+      }
+    ],
+    "expected": "lane-charges"
+  },
+  {
+    "name": "reverse",
+    "rows": [
+      {
+        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "owner": "repo:compiler:prototype",
+        "kind": "compiler-workspace",
+        "bytes": 4294967296,
+        "phase": "committed"
+      },
+      {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "repo:compiler:release",
+        "kind": "compiler-workspace",
+        "bytes": 4294967296,
+        "phase": "committed"
+      }
+    ],
+    "expected": "lane-charges"
+  },
+  {
+    "name": "single",
+    "rows": [
+      {
+        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "owner": "repo:compiler:prototype",
+        "kind": "compiler-workspace",
+        "bytes": 4294967296,
+        "phase": "committed"
+      }
+    ],
+    "expected": "lane-charges"
+  },
+  {
+    "name": "empty",
+    "rows": [],
+    "expected": "empty"
+  },
+  {
+    "name": "unreadable",
+    "rows": null,
+    "expected": "unreadable"
+  },
+  {
+    "name": "duplicate-owner",
+    "rows": [
+      {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "repo:compiler:release",
+        "kind": "compiler-workspace",
+        "bytes": 4294967296,
+        "phase": "committed"
+      },
+      {
+        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "owner": "repo:compiler:release",
+        "kind": "compiler-workspace",
+        "bytes": 4294967296,
+        "phase": "committed"
+      }
+    ],
+    "expected": "foreign-charge"
+  },
+  {
+    "name": "duplicate-id",
+    "rows": [
+      {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "repo:compiler:release",
+        "kind": "compiler-workspace",
+        "bytes": 4294967296,
+        "phase": "committed"
+      },
+      {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "repo:compiler:prototype",
+        "kind": "compiler-workspace",
+        "bytes": 4294967296,
+        "phase": "committed"
+      }
+    ],
+    "expected": "foreign-charge"
+  },
+  {
+    "name": "foreign-owner",
+    "rows": [
+      {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "repo:compiler:release",
+        "kind": "compiler-workspace",
+        "bytes": 4294967296,
+        "phase": "committed"
+      },
+      {
+        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "owner": "foreign",
+        "kind": "compiler-workspace",
+        "bytes": 4294967296,
+        "phase": "committed"
+      }
+    ],
+    "expected": "foreign-charge"
+  },
+  {
+    "name": "wrong-kind",
+    "rows": [
+      {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "repo:compiler:release",
+        "kind": "other",
+        "bytes": 4294967296,
+        "phase": "committed"
+      }
+    ],
+    "expected": "foreign-charge"
+  },
+  {
+    "name": "pending",
+    "rows": [
+      {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "repo:compiler:release",
+        "kind": "compiler-workspace",
+        "bytes": 4294967296,
+        "phase": "committed"
+      },
+      {
+        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "owner": "repo:compiler:prototype",
+        "kind": "compiler-workspace",
+        "bytes": 4294967296,
+        "phase": "reserved"
+      }
+    ],
+    "expected": "incomplete-charge"
+  },
+  {
+    "name": "persistent",
+    "rows": [
+      {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "repo:compiler:release",
+        "kind": "compiler-workspace",
+        "bytes": 4294967296,
+        "phase": "committed"
+      },
+      {
+        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "owner": "repo:compiler:prototype",
+        "kind": "persistent-state",
+        "bytes": 4294967296,
+        "phase": "committed"
+      }
+    ],
+    "expected": "persistent-state"
+  },
+  {
+    "name": "malformed",
+    "rows": [
+      {
+        "id": "bad",
+        "owner": "repo:compiler:release",
+        "kind": "compiler-workspace",
+        "bytes": 4294967296,
+        "phase": "committed"
+      }
+    ],
+    "expected": "incomplete-charge"
+  }
+]

@@ -1,0 +1,29 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-os-flow-host-widget-size"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Flow host widget size: node size of one widget from its display metadata and port layout"
+
+[package.metadata.semio]
+role = "product"
+id = "os-flow-host-widget-size"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-artifact-flow-flow = { workspace = true }
+semio-framework-replication = { workspace = true }
+neural_engine = { path = "../../../../../🧠️neural/⚙️engine/📦️packages/🦀️rust", package = "semio-os-kernel-neural-engine" }
+semio-os-infinite = { path = "../../../../../♾️infinite/📦️packages/🦀️rust" }
+semio-os-infinite-directed-presentation = { path = "../../../../../♾️infinite/🎲️board/🔌️ports/➡️directed/🧬️schema/🖼️presentation/📦️packages/🦀️rust" }

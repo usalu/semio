@@ -14,7 +14,11 @@ const cases=[
  `await import("w").catch(()=>import("v").catch(()=>{throw Error("v");}));`,
  "await import(`t`).catch(()=>null);import(\"x\").catch(()=>0);",
  `await import("u");await import("s").then(m=>m).catch(()=>null);`,
- "const s=`${import(\"q\").catch(()=>1)}`;"
+ "const s=`${import(\"q\").catch(()=>1)}`;",
+ `await import /* c */ ("c").catch(()=>null);await import // c
+("d").catch(()=>null);`,
+ `import {a} from "e";try{a();}catch(error){throw error;}promise.catch(()=>null);`,
+ "await \\u0069mport(\"f\").catch(()=>null);"
 ];
 
 test("optional imports match the TypeScript oracle on hand-written cases",()=>{

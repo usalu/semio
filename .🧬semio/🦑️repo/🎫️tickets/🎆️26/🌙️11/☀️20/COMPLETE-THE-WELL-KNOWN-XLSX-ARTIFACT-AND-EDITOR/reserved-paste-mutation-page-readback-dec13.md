@@ -1,0 +1,19 @@
+# Reserved Paste Mutation Page Readback
+
+The staged emitter now freezes the exact authored edit count before recalculation. A separate cache-append phase writes derived edits behind that boundary. The original source and worksheet still authorize every read. A recalculation reader can borrow an authored edit in constant time without cloning the payload or exposing cache edits as inputs. Appending through the authored path after the boundary fails before moving the donor. The pending batch remains private until the existing emission handoff.
+
+The generic Store mutation-page type now provides a paid immutable location loan using its existing resident ordinal calculation. The active borrow ties to the page owner and excludes mutable append and retirement during the loan. The method records Work before touching the page, reports the size of the borrowed handle, and performs no allocation. It supports nonzero consumed offsets and page boundaries. The emitter validates the worksheet and issuer before lending a row and keeps the prefix immutable between turns.
+
+## Verified
+
+- `20261213T051520521Z-14655-ir0gn4` passed 12 tests in the exact staged pages and emitter fixture. A 67-row authored prefix crosses the boundary between two physical pages. The additional recalculated row is excluded from readback and remains in the final 68-row emission. The fixture checks short grants, a wrong expected count, pre-boundary read refusal, foreign issuer, an append through the wrong phase and exact ordinal values. Effects and Store fixtures are modeled.
+- `20261213T051359959Z-13903-ww537j` isolated the Store page API and a test using the real `AuthoringWallet` in the FE overlay. That test drives short and exact copy grants, a partially consumed page, cross-page reads, unchanged row pointer identity and an out-of-range refusal. Isolated files were parsed and checked against exact original preimages. The registered Store test still needs native execution. Its candidate and preimage digests are recorded in `🗑️generated/paste-page-loan/overlay-sources.json`.
+- `repo cache gc --idle` finished in run `20261213T051249865Z-12897-ons51s` without enough reclaim to admit managed Cargo. It reported the Rust image lease timeout, a live checkout link into the dependencies image, failed dependency compaction and a serving graph store. The supported collector kept active and protected data. The ticket generated area contains about 358 MiB of executables, which cannot bridge the gap to the 8 GiB admission floor.
+
+## Integration boundaries
+
+A cell address gives a physical XML path. The logical sheet, row and column must come from the same authorized destination that authored the mutation and be recorded beside its page ordinal. An inserted cell already carries logical coordinates in its vacancy address but still needs the exact worksheet binding. A verbatim restoration node overrides the typed value. Shared-formula and array mutations can change several logical cells and must use their own semantic expansions. A plain forward SetCell on a proven ordinary cell can become one logical replacement directly.
+
+The concrete fixed scalar owner and SetCell preparation are staged alongside this work. The original packet, route and episode must travel through the same actual dispatch for the equality, destination and ownership proofs. There is also an unsettled address-builder receipt case to recover before reclaim or transfer. [Occupied scalar candidate](occupied-set-cell-preparation-dec13.md)
+
+The next integration work is to transfer exact logical coordinates with the authored mutation, drive the sparse Post from the frozen prefix, and bind final publication to completed cache work and the original Store epoch. The mounted paste entry point still uses the verified synchronous planner. No live shared product files were changed here.

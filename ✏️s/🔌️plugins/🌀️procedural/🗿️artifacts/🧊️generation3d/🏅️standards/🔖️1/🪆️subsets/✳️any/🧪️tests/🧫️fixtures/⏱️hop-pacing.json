@@ -1,0 +1,49 @@
+{
+  "format": "semio.generation3d.hop-pacing",
+  "version": 1,
+  "settledRestart": {
+    "polls": 50,
+    "startsUnderSameDebt": 0,
+    "startsUnderNewDebt": 1
+  },
+  "chain": {
+    "extensionHops": [
+      1,
+      5,
+      12
+    ],
+    "maximumTicksPerHop": 2
+  },
+  "stall": {
+    "windows": 1,
+    "slack": 2,
+    "identicalDispatchesBeforeSettle": 4,
+    "movingDispatches": 40
+  },
+  "unchangedRevision": {
+    "status": "{\"a\":{\"status\":\"ok\"},\"b\":{\"status\":\"computing\"}}",
+    "moved": "{\"a\":{\"status\":\"ok\"}}",
+    "eval": "{}",
+    "observationsForFirst": 2,
+    "observationsForSecond": 0,
+    "censusParsesForFirst": 1,
+    "censusParsesForRepeat": 0
+  },
+  "repeatTick": {
+    "window": "procedural-preview",
+    "other": "generation3d-generate-preview",
+    "hostRebuildsOnRepeat": 0,
+    "evalParsesOnRepeat": 0,
+    "evalParsesOnChange": 1,
+    "eval": "{\"a\":1}",
+    "changedEval": "{\"a\":2}"
+  },
+  "tickBudget": {
+    "window": "budget-preview",
+    "windowKind": "world3d",
+    "ticks": 3,
+    "maximumTurnsPerTick": 120,
+    "maximumParsesPerTick": 4,
+    "hostRebuildsPerTick": 1
+  }
+}

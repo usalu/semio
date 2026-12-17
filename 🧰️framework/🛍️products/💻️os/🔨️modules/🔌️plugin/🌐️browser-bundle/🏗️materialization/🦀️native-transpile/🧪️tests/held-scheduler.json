@@ -1,0 +1,20 @@
+[
+  {
+    "name": "cold held",
+    "cold": true,
+    "held": true,
+    "builds": 1
+  },
+  {
+    "name": "cold ordinary",
+    "cold": true,
+    "held": false,
+    "builds": 1
+  },
+  {
+    "name": "warm held",
+    "cold": false,
+    "held": true,
+    "builds": 0
+  }
+]

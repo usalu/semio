@@ -1,0 +1,66 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/🟦️.ts
+@@ -66,8 +66,13 @@
+ /** 🧾️ `current` after one admitted patch ({@link historyPatchShouldApplyV1}): a snapshot replaces the rows, a delta
+  * upserts them, and the session is the patch's own — a patch without one closes it. */
+ export function shellHistoryProjectionAfterPatchV1(current: ShellHistoryProjectionV1, patch: HistoryPatch, replace: boolean): ShellHistoryProjectionV1 {
+-  const entries: Record<string, HistoryEntry> = replace ? {} : { ...current.entries };
+-  for (const entry of patch.upserts ?? []) entries[historyEntryKey(entry)] = entry;
++  const upserts = patch.upserts ?? [];
++  const entries: Readonly<Record<string, HistoryEntry>> = !replace && upserts.length === 0 ? current.entries : (() => {
++    const next: Record<string, HistoryEntry> = replace ? {} : { ...current.entries };
++    for (const entry of upserts) next[historyEntryKey(entry)] = entry;
++    ownedHistoryEntryMapsV1.add(next);
++    return next;
++  })();
+   return { cursor: patch.cursor, entries, canUndo: patch.canUndo ?? false, canRedo: patch.canRedo ?? false, currentCheckpointId: replace ? patch.currentCheckpointId : (patch.currentCheckpointId ?? current.currentCheckpointId), activeAlternativeId: replace ? patch.activeAlternativeId : (patch.activeAlternativeId ?? current.activeAlternativeId), timeTravel: patch.timeTravel ?? null, reprojection: patch.reprojection ?? null, editCount: patch.editCount ?? 0 };
+ }
+ 
+@@ -114,6 +119,18 @@
+  * the History panel. */
+ export const SHELL_HISTORY_DOM_LABELS = 8;
+ 
++const ownedHistoryEntryMapsV1 = new WeakSet<object>();
++const orderedHistoryEntriesV1 = new WeakMap<object, readonly { readonly seq: number }[]>();
++
++/** 🧾️ Shares stable sequence order only for immutable entry maps issued by the projection reducer. */
++export function shellHistoryOrderedEntriesV1<T extends { readonly seq: number }>(entries: Readonly<Record<string, T>>): readonly T[] {
++  const cached = ownedHistoryEntryMapsV1.has(entries) ? orderedHistoryEntriesV1.get(entries) : undefined;
++  if (cached) return cached as readonly T[];
++  const ordered = Object.values(entries).sort((left, right) => left.seq - right.seq);
++  if (ownedHistoryEntryMapsV1.has(entries)) orderedHistoryEntriesV1.set(entries, ordered);
++  return ordered;
++}
++
+ export function shellHistoryCursorDomV1(
+   projection: {
+     readonly cursor: number;
+@@ -124,7 +141,7 @@
+   },
+   axes: { readonly terminology: string; readonly locale: string },
+ ): Record<string, unknown> {
+-  const ordered = Object.values(projection.entries ?? {}).sort((left, right) => left.seq - right.seq);
++  const ordered = shellHistoryOrderedEntriesV1(projection.entries ?? {});
+   const recent = ordered.slice(-SHELL_HISTORY_DOM_LABELS);
+   const text = (entry: { readonly label: LocalizedLabel } | undefined): string | null => (entry ? historyEntryLabelText(entry.label, axes.terminology, axes.locale) : null);
+   return {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🟦️.ts
+@@ -5,7 +5,7 @@
+ 
+ import { shellDialogSessionIsCurrentV1, type ShellDialogSessionV1 } from "../🗨️dialog-origin/🟦️.ts";
+ import { type ShellInputActionV1 } from "../🎯️input-ledger/🟦️.ts";
+-import { type ShellHistoryProjectionV1 } from "../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
++import { shellHistoryOrderedEntriesV1, type ShellHistoryProjectionV1 } from "../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+ 
+ //#region FrameworkOsShell
+ //#region 🏁️OperationSettle
+@@ -27,7 +27,7 @@
+  * (undo/redo of an already-committed edit is the one case this under/over-counts by one entry). */
+ export function shellUncommittedEditCountV1(entries: ShellHistoryProjectionV1["entries"]): number {
+   let pending = 0;
+-  for (const entry of Object.values(entries).sort((left, right) => left.seq - right.seq)) {
++  for (const entry of shellHistoryOrderedEntriesV1(entries)) {
+     if (entry.kind === "history" && entry.actionId === "commitCheckpoint") pending = 0;
+     else if (entry.kind === "mutation" && entry.applied !== false) pending += 1;
+   }

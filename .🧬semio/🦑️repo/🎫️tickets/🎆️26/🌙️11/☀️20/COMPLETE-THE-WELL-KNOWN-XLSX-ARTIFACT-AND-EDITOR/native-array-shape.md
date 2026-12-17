@@ -1,0 +1,7 @@
+# Native Array Declaration Shape
+
+The staged source cut `🗑️generated/native-json/native-array-shape-cut.tar.gz` has SHA-256 `e99552a6cc0d1b730a4d5be218de4823351ad4d7b5e8b549d899a20b30f53413`. It contains the streamed declaration cursor, original arrays/cells header identity patch, bounded Unicode nonblank cursor, Rust law, neutral corpus and independent oracle.
+
+The cursor retains only each known member’s last complete token, including invalid or nested values that may be overwritten. At object completion it requires all five known unique keys, decodes unsigned integer lexemes with checked u32 bounds, checks top/bottom and left/right order, and checks the winning formula for a non-whitespace Unicode scalar without allocating or rewriting the original span. Each output carries opaque bounds and the exact original packet identity and formula span. Unknown keys and invalid winning values refuse. Overlap, row containment and packet assembly remain with the joining driver.
+
+`packet-arrays-law.py` passed 17 neutral cases using Python JSON and SQLite JSON validity, including duplicate winners, nested overwritten values, Unicode whitespace and escape pairs, u32 limits, negative zero and invalid shapes. The staged Rust test additionally specifies denied-turn retry and foreign-root refusal but has not been compiled or run. The parser assumes the surrounding retained packet owner keeps the underlying bytes immutable; pointer and length are a join guard, not an independently issued content authority.

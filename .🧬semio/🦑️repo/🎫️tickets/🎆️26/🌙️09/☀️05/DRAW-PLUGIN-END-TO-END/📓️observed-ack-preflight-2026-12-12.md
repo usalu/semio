@@ -1,0 +1,5 @@
+# Observed Range ACK Preflight
+
+The guarded candidate is in `🗑️generated/observed-ack-preflight.zip`; its manifest records exact source and candidate digests. It keeps the ordinary ACK method and event selector unchanged. The new opt-in route admits only the registered `tree-range-ready-v1` producer and its exact awaiting page. A Ready query requires the original retained prepared wire and a read-only check of the actor's current source, window, page token, receipt, candidate, and closed writer immediately before synchronous native ACK. Terminal admission requires the exact token and native success or user-cancel marker; Download and other lanes are refused.
+
+The exact archived owner was compiled in the adapted `.cache/drpre` stand-in harness; all five tests passed, including wrong token, foreign window, exact preflight, sealing and commit. The harness stubs framework dependencies; it is not a full integration proof. The four cross-crate files and actual selector remain unverified; cached metadata predates `result_protocol`. No gate is enabled. Recheck the terminal publication's retained completion and the peer heads before composition.

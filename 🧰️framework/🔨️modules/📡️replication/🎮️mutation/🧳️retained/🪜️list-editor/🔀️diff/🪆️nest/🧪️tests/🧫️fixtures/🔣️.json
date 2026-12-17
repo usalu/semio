@@ -1,0 +1,21 @@
+{
+ "cases": [
+  {"name": "nested insert beside a label change", "base": [[1, [10, 11]], [2, [20, 21, 22]]], "delta": {"modified": [{"id": 2, "label": "two", "items": {"inserted": [[1, 500]]}}]}, "expect": [[1, "outer 1", [[10, "row 10"], [11, "row 11"]]], [2, "two", [[20, "row 20"], [500, "row 500"], [21, "row 21"], [22, "row 22"]]]]},
+  {"name": "nested removal and move", "base": [[1, [10, 11, 12]]], "delta": {"modified": [{"id": 1, "items": {"removed": [[10, 0]], "moved": [[12, 2, 0]]}}]}, "expect": [[1, "outer 1", [[12, "row 12"], [11, "row 11"]]]]},
+  {"name": "nested modification", "base": [[1, [10, 11]]], "delta": {"modified": [{"id": 1, "items": {"modified": [[11, "changed"]]}}]}, "expect": [[1, "outer 1", [[10, "row 10"], [11, "changed"]]]]},
+  {"name": "nested delta on a moved row", "base": [[1, [10]], [2, [20]], [3, [30]]], "delta": {"moved": [[3, 2, 0]], "modified": [{"id": 3, "items": {"inserted": [[0, 900]]}}, {"id": 1, "label": "one", "items": {"removed": [[10, 0]]}}]}, "expect": [[3, "outer 3", [[900, "row 900"], [30, "row 30"]]], [1, "one", []], [2, "outer 2", [[20, "row 20"]]]]},
+  {"name": "nested delta on an inserted row", "base": [[1, [10]]], "delta": {"inserted": [[0, [700, [7, 8]]]], "modified": [{"id": 700, "items": {"modified": [[8, "later"]], "inserted": [[2, 9]]}}]}, "expect": [[700, "outer 700", [[7, "row 7"], [8, "later"], [9, "row 9"]]], [1, "outer 1", [[10, "row 10"]]]]},
+  {"name": "empty nested delta", "base": [[1, [10]]], "delta": {"modified": [{"id": 1, "items": {}}]}, "expect": [[1, "outer 1", [[10, "row 10"]]]]},
+  {"name": "nested removal of a missing row", "base": [[1, [10]]], "delta": {"modified": [{"id": 1, "items": {"removed": [[99, 0]]}}]}, "refusal": ["mutation.apply.missing-target", "removed row is not at its base index"]},
+  {"name": "nested insertion past the end", "base": [[1, [10]]], "delta": {"modified": [{"id": 1, "items": {"inserted": [[5, 500]]}}]}, "refusal": ["mutation.apply.invalid-add-index", "inserted row lies past the end of the after list"]},
+  {"name": "second nested delta refuses after a first one is admitted", "base": [[1, [10]], [2, [20]]], "delta": {"modified": [{"id": 1, "items": {"inserted": [[0, 500]]}}, {"id": 2, "items": {"moved": [[99, 0, 0]]}}]}, "refusal": ["mutation.apply.missing-target", "moved row is not at its base index"]}
+ ],
+ "holder": [
+  {"name": "singleton nested insert and label", "base": [10, 11], "delta": {"label": "renamed", "items": {"inserted": [[1, 500]]}}, "expect": ["renamed", [[10, "row 10"], [500, "row 500"], [11, "row 11"]]]},
+  {"name": "singleton nested removal and modification", "base": [10, 11, 12], "delta": {"items": {"removed": [[10, 0]], "modified": [[12, "changed"]]}}, "expect": ["holder", [[11, "row 11"], [12, "changed"]]]},
+  {"name": "singleton without a nested delta", "base": [10], "delta": {"label": "only"}, "expect": ["only", [[10, "row 10"]]]},
+  {"name": "singleton nested move retires nothing", "base": [10, 11, 12], "delta": {"items": {"moved": [[12, 2, 0]]}}, "expect": ["holder", [[12, "row 12"], [10, "row 10"], [11, "row 11"]]]},
+  {"name": "singleton empty nested delta retires nothing", "base": [10], "delta": {"label": "kept", "items": {}}, "expect": ["kept", [[10, "row 10"]]]},
+  {"name": "singleton nested refusal", "base": [10], "delta": {"items": {"removed": [[99, 0]]}}, "refusal": ["mutation.apply.missing-target", "removed row is not at its base index"]}
+ ]
+}

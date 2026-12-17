@@ -26,11 +26,14 @@ import { assetPathsFromFiles, readStreamedAsset } from "../../🔨️modules/�
 import { authoredScales } from "../../🔨️modules/🧊️volume/🟦️.ts";
 import { SCALE_DENOMINATORS } from "../../🧬️schema/🟦️.ts";
 import budget from "../../🧫️fixtures/🧊️model-catalog-budget/🔣️.json" with { type: "json" };
+import measured from "../../🧫️fixtures/🧊️model-catalog-measured/🔣️.json" with { type: "json" };
 import plan from "../../🧫️fixtures/🧊️model-catalog-plan/🔣️.json" with { type: "json" };
 import { shardFiles } from "./🏭️folders/🟦️.ts";
 import { appendLedger, closureOf, digestOf, filesUnder, readLedger, rememberDigest, reuse } from "./📒️ledger/🟦️.ts";
 import { type CaseUnit, type PlanAsset, peakMegabytes, planOf, stagesOf, unitsOf } from "./🧮️units/🟦️.ts";
 import { auditKeys } from "./🔍️oracles/🔑️keys/🟦️.ts";
+import { BUDGET, auditGeometry } from "./🔍️oracles/🟦️.ts";
+import { budgetIssues, measureBudget } from "../../🔨️modules/🗂️catalog/💰️budget/🟦️.ts";
 import { type BatchManifest, exportModels } from "../../🔨️modules/📤️export/📦️batch/🟦️.ts";
 import type { ModelDocument } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { assimpIsolated, assimpRead } from "./🔍️oracles/🔭️assimp/🟦️.ts";
@@ -130,6 +133,31 @@ const unsettled = new Set(budget.unsettled);
 const SHARDS = packUnitsStaged(stagesOf(unitList, unsettled), budget);
 const TESTS = fileURLToPath(new URL("..", import.meta.url));
 
+const budgetChecks: Named[] = [["measures with the check CLI the triangles of every scene and the GLB bytes of every pose as the guard reads them from the audit and from the exported files, and reports the budget with the thresholds and keyed messages of the guard", async () => {
+  const { asset } = await readStreamedAsset(byFolder.get("used-washbasin-vanity")!);
+  const measure = await measureBudget(asset);
+  const audited = (await auditGeometry(asset)).facts.scenes;
+  expect(measure.scenes.map((s) => [s.mode, s.scale, s.triangles]).sort()).toEqual(audited.map((s) => [s.mode, s.scale, s.triangles]).sort());
+  const directory = mkdtempSync(join(tmpdir(), workPrefix()));
+  try {
+    await exportModels({ style: "realistic", out: directory, assets: [asset.id], views: ["light-solid"], clips: [], poses: asset.poses.map((p) => p.id) });
+    const manifest = JSON.parse(readFileSync(join(directory, "manifest.json"), "utf8")) as BatchManifest;
+    const exported = manifest.files.filter((f) => f.kind === "glb").map((f) => [f.item, f.bytes] as const).sort();
+    expect(measure.glbs.map((g) => [g.pose, g.bytes] as const).sort()).toEqual(exported);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+  expect(budgetIssues(measure)).toEqual([]);
+  const largest = measure.glbs.reduce((a, b) => (b.bytes > a.bytes ? b : a));
+  const finest = measure.scenes.filter((s) => s.mode === "body").sort((a, b) => a.scale - b.scale)[0]!;
+  const tight = { glbBytes: largest.bytes - 1, triangles: finest.triangles - 1 };
+  const issues = budgetIssues(measure, tight);
+  expect(issues.map((i) => i.code).sort()).toEqual(["budget-glb", ...measure.scenes.filter((s) => s.scale === Math.min(...measure.scenes.filter((o) => o.mode === s.mode).map((o) => o.scale)) && s.triangles > tight.triangles).map(() => "budget-triangles")].sort());
+  expect(issues.find((i) => i.code === "budget-glb")!.message).toEqual({ en: `GLB of ${(largest.bytes / 1048576).toFixed(1)} MB (budget ${tight.glbBytes / 1048576} MB)`, de: `GLB von ${(largest.bytes / 1048576).toFixed(1)} MB (Budget ${tight.glbBytes / 1048576} MB)` });
+  expect(issues.find((i) => i.code === "budget-triangles")!.message.de).toContain("Dreiecke");
+  expect(BUDGET).toEqual({ glbBytes: 8 * 1024 * 1024, triangles: 400_000 });
+}]];
+
 const planChecks: Named[] = [
   ["lists in the plan exactly the assets of the catalog, with the poses, clips and frame counts of the assets", async () => {
     expect(Object.keys(plan.assets).sort()).toEqual(entries.map((e) => e.folder).sort());
@@ -149,6 +177,11 @@ const planChecks: Named[] = [
       expect(mine.filter((u) => u.zip).length, `${id} has one unit that makes the complete set and checks its one ZIP`).toBe(1);
     }
     expect(SHARDS.flat().sort()).toEqual(unitList.map((u) => u.id).sort());
+  }],
+  ["estimates the disk of a unit at or above the measured export of every measured asset, and the longest clip of the catalog inside the sandbox", () => {
+    const whole = (id: string): number => peakMegabytes({ id, asset: id, seconds: 0, group: null, rest: true, zip: false }, PLAN[id]!, budget);
+    for (const [id, megabytes] of Object.entries(measured.assets)) expect(whole(id), `${id} measured ${megabytes} MB`).toBeGreaterThanOrEqual(megabytes);
+    expect(whole("vacuum-cleaner"), "vacuum-cleaner keys 1500 s sparsely and needs no more than the sandbox").toBeLessThan(measured.sandboxMegabytes);
   }],
   ["puts the unsettled assets in the last shards", () => {
     const unsettledShard = SHARDS.map((ids) => ids.some((id) => unsettled.has(unitList.find((u) => u.id === id)!.asset)));
@@ -260,6 +293,7 @@ export default defineTestAdapter({
   scenarios: {
     "guard-finds-every-asset": { subject: () => ({ projection: claimed(findChecks) }), oracle: async () => ({ projection: await judge(findChecks) }) },
     "shards-cover-every-asset-once": { subject: () => ({ projection: claimed(shardChecks) }), oracle: async () => ({ projection: await judge(shardChecks) }) },
+    "check-cli-reports-the-model-budget": { subject: () => ({ projection: claimed(budgetChecks) }), oracle: async () => ({ projection: await judge(budgetChecks) }) },
     "four-scales-per-asset": { subject: () => ({ projection: claimed(scaleChecks) }), oracle: async () => ({ projection: await judge(scaleChecks) }) },
   },
 });

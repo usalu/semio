@@ -35,7 +35,7 @@ async function bundle(directory: string, imports: readonly string[], deferred: b
     plugins: [staffageAssetVitePlugin(true, { threads: 1, deferred }) as unknown as PluginOption, ...(writing?.plugins ?? [])],
     build: { write: writing !== undefined, ...(writing && { outDir: writing.outDir, emptyOutDir: true }), minify: false, target: "esnext", reportCompressedSize: false, modulePreload: false, rollupOptions: { input: entry, output: { entryFileNames: "[name].js", chunkFileNames: "[name].js" } } },
   });
-  const outputs = (Array.isArray(result) ? result : [result as { output: { type: string; fileName: string; code?: string }[] }]).flatMap((one) => ("output" in one ? one.output : []));
+  const outputs: { type: string; fileName: string; code?: string }[] = (Array.isArray(result) ? result : [result]).flatMap((one) => ("output" in one ? one.output : []));
   return outputs.filter((file) => file.type === "chunk").map((file) => ({ name: file.fileName, bytes: Buffer.byteLength(file.code!), sha256: createHash("sha256").update(file.code!).digest("hex"), code: file.code! })).sort((left, right) => left.name.localeCompare(right.name));
 }
 
@@ -112,11 +112,31 @@ const failing = (deferred: boolean) => inTemporaryDirectory(async (directory) =>
   return { rejects: message !== "", namesRendition: message.includes(join("retro", basename(rendition))) };
 });
 
+const changedInput = (deferred: boolean, styled: boolean) => inTemporaryDirectory(async (directory) => {
+  const outDir = join(directory, "out");
+  const file = styled ? renditionIn(directory) : join(directory, "asset.json");
+  if (!styled) writeFileSync(file, readFileSync(fixture));
+  const replacement = JSON.parse(readFileSync(file, "utf8"));
+  if (styled) replacement.rendition.note = "changedAfterLoad";
+  else replacement.asset.title.en = "changedAfterLoad";
+  const change: PluginOption = { name: "change-source", writeBundle: { order: "pre", handler: () => writeFileSync(file, JSON.stringify(replacement)) } };
+  try {
+    await bundle(directory, [file + (styled ? STAFFAGE_RENDITION_QUERY : STAFFAGE_ASSET_QUERY)], deferred, { outDir, plugins: [change] });
+  } catch (error) {
+    if (!deferred || !String(error).includes(file) || !existsSync(join(outDir, STAFFAGE_UNFINISHED_MARK))) throw error;
+    return false;
+  }
+  return filesIn(outDir).some(({ name }) => readFileSync(join(outDir, name), "utf8").includes("changedAfterLoad"));
+});
+
+const replacements = async (deferred: boolean) => ({ projection: { asset: await changedInput(deferred, false), rendition: await changedInput(deferred, true) } });
+
 async function served(deferred: boolean): Promise<{ module: string }> {
   const plugin = staffageAssetVitePlugin(false, { deferred });
   try {
     plugin.configureServer?.({ httpServer: { once: () => undefined }, config: { base: "/" }, watcher: { on: () => undefined }, middlewares: { use: () => undefined } } as never);
-    const id = plugin.resolveId?.(fixture + STAFFAGE_ASSET_QUERY) as string;
+    const id = await plugin.resolveId?.call({ resolve: async () => null }, fixture + STAFFAGE_ASSET_QUERY);
+    if (typeof id !== "string") throw new Error("Expected an asset module");
     const module = (await (plugin.load as (this: { addWatchFile: (file: string) => void }, id: string) => Promise<string> | string).call({ addWatchFile: () => undefined }, id)) as string;
     return { module };
   } finally {
@@ -127,6 +147,7 @@ async function served(deferred: boolean): Promise<{ module: string }> {
 export default defineTestAdapter({
   implementation: "typescript",
   scenarios: {
+    "changed-input": { subject: () => replacements(true), oracle: () => replacements(false) },
     bundle: { subject: async () => ({ projection: await bundled(true) }), oracle: async () => ({ projection: await bundled(false) }) },
     gate: { subject: async () => ({ projection: await rejected(true) }), oracle: async () => ({ projection: await rejected(false) }) },
     "after-write": { subject: async () => ({ projection: await afterWriting(true) }), oracle: async () => ({ projection: await afterWriting(false) }) },

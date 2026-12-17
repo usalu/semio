@@ -1,0 +1,12 @@
+import {dirname,join,resolve} from "node:path";
+import {mkdir} from "node:fs/promises";
+const ticket=import.meta.dir,lane=resolve(".cache/b/r/m/u/l/qf3ff80/prototype/build"),out=join(ticket,"🗑️generated");await mkdir(out,{recursive:true});
+const dirs=new Set();for await(const file of new Bun.Glob("**/*.{rmeta,dylib}").scan(lane))dirs.add(dirname(join(lane,file)));
+const unit=(name,hash)=>join(lane,name,hash,"out",`lib${name.replaceAll("-","_")}-${hash}`);
+const libs=[["semio_framework_value",unit("semio-framework-value","d996307c3852263a")],["semio_framework_job",unit("semio-framework-job","1e28c41b8a5b06ca")],["semio_plugin_decl_media",unit("semio-plugin-decl-media","c3480ea11ff3217a")]];
+for(const [,p] of libs)if(!await Bun.file(p+".rlib").exists())throw Error(`artifact unavailable: ${p}`);
+const binary=join(out,"image-original-native-custody");
+const args=["tools","exec","--light","rustc","--","--edition=2021","--crate-name","image_original_custody","--test","-Awarnings",join(ticket,"image-original-native-custody.rs"),"-o",binary,...libs.flatMap(([n,p])=>["--extern",`${n}=${p}.rmeta`,"--extern",`${n}=${p}.rlib`]),...[...dirs].flatMap(d=>["-L",`dependency=${d}`])];
+const response=join(out,"image-original-native-custody.rsp");await Bun.write(response,args.slice(5).join("\n")+"\n");
+const compiler=Bun.spawn(["repo",...args.slice(0,5),"@"+response],{stdout:"inherit",stderr:"inherit"});if(await compiler.exited)process.exit(1);
+const test=Bun.spawn([binary],{stdout:"inherit",stderr:"inherit"});process.exit(await test.exited);

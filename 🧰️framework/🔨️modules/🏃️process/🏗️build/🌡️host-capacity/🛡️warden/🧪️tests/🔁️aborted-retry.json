@@ -1,0 +1,1 @@
+{"cases":[{"name":"owner alive","aborted":false,"attempts":2,"notices":2},{"name":"owner cancelled","aborted":true,"attempts":1,"notices":0}]}

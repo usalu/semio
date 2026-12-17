@@ -1,6 +1,6 @@
 import{createHash}from"node:crypto";
 import{lstatSync,readdirSync,readFileSync}from"node:fs";
-import{join,sep}from"node:path";
+import{join}from"node:path";
 import ticketSchema from"../../../../../../../🔒️leases/🧬️schema/📜️ticket.json" with{type:"json"};
 import schema from"../🧬️schema/🔣️.json" with{type:"json"};
 import type{NativeBootFactV1,NativeBootObservationV1}from"../📋️plan/🟦️.ts";
@@ -13,7 +13,6 @@ export type NativeBootTargetV1=
  |Readonly<{kind:"server";scope:string;root:string;paths:readonly string[]}>
  |Readonly<{kind:"swap";scope:string;directory:string;intent:string;writerFree:()=>boolean|Promise<boolean>}>
  |Readonly<{kind:"record";scope:string;final:string;temporary:string}>
- |Readonly<{kind:"images";scope:string;workspace:string;roots:readonly string[];now:()=>number;roster:()=>Promise<readonly Readonly<{imagePath:string;mounts?:readonly string[];owners?:boolean|null}>[]>;lease:(imagePath:string)=>Promise<"free"|"held"|"unavailable">}>;
 
 /** 🕰️ Fixes the boot identity the facts are judged against. */
 export type NativeBootClockV1=Readonly<{bootSession:string;bootEpochMs:number}>;
@@ -75,20 +74,6 @@ function record(target:Extract<NativeBootTargetV1,{kind:"record"}>):NativeBootFa
  return{family:"persistent-record",scope:target.scope,final:side(a),temporary:side(b),pair:a&&b?(a.dev===b.dev&&a.ino===b.ino?"same-inode":"different-inode"):"not-applicable"};
 }
 
-const within=(path:string,root:string)=>path===root||path.startsWith(root.endsWith(sep)?root:root+sep);
-async function images(target:Extract<NativeBootTargetV1,{kind:"images"}>):Promise<readonly NativeBootFactV1[]>{
- const rows=await target.roster(),limits=protocol.leakedImages;if(rows.length>limits.maximumImages)throw Error("Bounded kernel image roster required");
- const facts:NativeBootFactV1[]=[];
- for(const{imagePath,mounts,owners}of rows){
-  const key=createHash("sha256").update(imagePath).digest("hex"),row=stat(imagePath),present=!!row&&row.isFile()&&!row.isSymbolicLink(),location=within(imagePath,target.workspace)?"workspace":target.roots.some(root=>within(imagePath,root))?"scratch":"other";
-  const attachment=mounts===undefined?undefined:mounts.length===0?"unmounted" as const:owners===false?"noowners" as const:undefined,stale=location==="workspace"&&attachment!==undefined;
-  if(present&&location!=="scratch"&&!stale)continue;
-  const idle=present&&target.now()-Number(row!.mtimeMs)>=limits.idleMilliseconds;
-  facts.push({family:"leaked-image",scope:target.scope,key,backing:present?"present":"absent",location,idle,lease:present&&(location==="scratch"||stale)&&idle?await target.lease(imagePath):"unavailable",...(stale?{attachment}:{})});
- }
- return facts;
-}
-
 /** 👁️ Reads the closed facts of the given targets; it only lstat/readdir/reads and mutates nothing. */
 export async function observeNativeBootTargetsV1(clock:NativeBootClockV1,targets:readonly NativeBootTargetV1[]):Promise<NativeBootObservationV1>{
  const facts:NativeBootFactV1[]=[];
@@ -97,7 +82,6 @@ export async function observeNativeBootTargetsV1(clock:NativeBootClockV1,targets
   else if(target.kind==="lease-catalog")facts.push(...leaseCatalog(target,clock));
   else if(target.kind==="server")facts.push(server(target));
   else if(target.kind==="swap")facts.push(await swap(target));
-  else if(target.kind==="images")facts.push(...await images(target));
   else facts.push(record(target));
  }
  return Object.freeze({version:1 as const,bootSession:clock.bootSession,bootEpochMs:clock.bootEpochMs,facts:Object.freeze(facts)});

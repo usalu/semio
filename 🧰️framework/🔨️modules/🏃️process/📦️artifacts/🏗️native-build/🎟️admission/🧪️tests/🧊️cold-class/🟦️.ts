@@ -65,7 +65,7 @@ const connect=(endpoint:string,request:Record<string,unknown>)=>{
 
 const admit=async(row:{parentMiB:number;source:string;measuredMiB:number|null;overheadMiB?:number;growth?:GrantGrowthPortV1;lines?:number})=>{
  const request:AdmitRequestV1={...base,crate:"unit_a",package:"unit-a",crateTypes:["lib"],target:"host",externs:[],pid:1,pass:pass.id,source:row.source,primary:false},key=unitKeyV1(request,pass.profile);
- const history=new Map<string,readonly UnitObservationV1[]>(row.measuredMiB===null?[]:[[key,[{v:1,key,peakRssBytes:row.measuredMiB*MiB,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:row.lines??50_000}]]]);
+ const history=new Map<string,readonly UnitObservationV1[]>(row.measuredMiB===null?[]:[[key,[{v:1,key,peakRssBytes:row.measuredMiB*MiB,peakChargedBytes:row.measuredMiB*MiB,pressured:false,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:row.lines??50_000}]]]);
  const broker=await startAdmissionBrokerV1({physicalBytes:16*1024*MiB,history,parentMemoryAllowanceBytes:row.parentMiB*MiB,...row.growth?{growth:row.growth}:{},available:()=>undefined,warden:()=>"calm",cancels:()=>[]});
  broker.registerPass(pass);
  if(row.overheadMiB)broker.observe({nonRustcBytes:row.overheadMiB*MiB,swapOutBytesPerSecond:null});
@@ -103,7 +103,7 @@ test("a unit that fits the grant but not the driver's own memory beside it waits
 
 test("a queued unit that stalls on the driver's memory with nothing running is rescued by bounded growth, then runs alone",async()=>{
  const big:AdmitRequestV1={...base,crate:"big_a",package:"big-a",crateTypes:["lib"],target:"host",externs:[],pid:1,pass:pass.id},small:AdmitRequestV1={...base,crate:"small_b",package:"small-b",crateTypes:["lib"],target:"host",externs:[],pid:2,pass:pass.id};
- const seed=(request:AdmitRequestV1,peakMiB:number)=>{const key=unitKeyV1(request,pass.profile);return [key,[{v:1 as const,key,peakRssBytes:peakMiB*MiB,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]] as const;};
+ const seed=(request:AdmitRequestV1,peakMiB:number)=>{const key=unitKeyV1(request,pass.profile);return [key,[{v:1 as const,key,peakRssBytes:peakMiB*MiB,peakChargedBytes:peakMiB*MiB,pressured:false,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]] as const;};
  const asks:number[]=[],growth:GrantGrowthPortV1={local:()=>({origin:"h",totalMegabytes:32768,floorMegabytes:2048,interactiveReserveMegabytes:2048,budgetBasisPoints:10000,availableMegabytes:20000}),fleet:()=>[],acquire:async ask=>{asks.push(ask.waitMilliseconds);return {granted:false,reason:"timeout"};}};
  const broker=await startAdmissionBrokerV1({physicalBytes:16*1024*MiB,history:new Map([seed(big,1100),seed(small,330)]),parentMemoryAllowanceBytes:1536*MiB,growth,waits:{publishMilliseconds:20,progressMilliseconds:0},available:()=>undefined,warden:()=>"calm",cancels:()=>[]});
  broker.registerPass(pass);

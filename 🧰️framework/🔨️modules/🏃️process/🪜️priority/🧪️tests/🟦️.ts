@@ -1,11 +1,12 @@
 /** 🪜️ Contract: every child the owned spawner adopts is a build process and runs in the `background` class (nice 10; macOS Background through `taskpolicy -b`; Linux idle input/output through `ionice -c 3`); a refused call never stops the child; the one declaration agrees with an independent JSON-schema implementation. */
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
+import {readFileSync} from "node:fs";
 import {getPriority} from "node:os";
 import {fileURLToPath} from "node:url";
 import {withProvisionedPythonV1} from "../../🏗️build/🧰️toolchains/🟦️.ts";
 import {adoptOwnedChildV1} from "../../🪓️termination/🪢️adopt/🟦️.ts";
-import {buildPriorityV1,lowerBuildChildV1,type BuildPriorityPortsV1} from "../🟦️.ts";
+import {buildPriorityV1,isCompileProgramV1,lowerBuildChildV1,type BuildPriorityPortsV1} from "../🟦️.ts";
 
 const schemaPath=fileURLToPath(new URL("../🧬️schema/🔣️.json",import.meta.url)),oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url));
 const ports=(platform:string,facts:{set?:()=>void;run?:()=>number|null}={}):BuildPriorityPortsV1&{calls:string[]}=>{
@@ -37,12 +38,22 @@ test("a refused call is reported and never stops the child or the remaining call
  expect(lowerBuildChildV1(ports("linux",{run:()=>1})).outcome).toBe("refused");
 });
 
-test("a child adopted by the owned spawner runs at the background nice value, and the adopting process keeps its own",()=>{
+test("only a compiler or linker adopted by the owned spawner runs at the background nice value; the door, a build child and the adopting process keep their class",()=>{
  if(process.platform==="win32")return;
- const before=getPriority(process.pid),child=Bun.spawn([process.execPath,"-e","setInterval(()=>{},1000)"],{stdio:["ignore","ignore","ignore"]});
+ const before=getPriority(process.pid),spawnIdle=()=>Bun.spawn([process.execPath,"-e","setInterval(()=>{},1000)"],{stdio:["ignore","ignore","ignore"]});
+ const compiler=spawnIdle(),neutral=spawnIdle();
  try{
-  const unreap=adoptOwnedChildV1(child.pid);
-  expect(getPriority(child.pid)).toBe(buildPriorityV1.facts.nice);expect(getPriority(process.pid)).toBe(before);
-  unreap();
- }finally{child.kill();}
+  const unreapCompiler=adoptOwnedChildV1(compiler.pid,"/usr/bin/rustc"),unreapNeutral=adoptOwnedChildV1(neutral.pid,"/usr/local/bin/bun");
+  expect(getPriority(compiler.pid)).toBe(buildPriorityV1.facts.nice);
+  expect(getPriority(neutral.pid)).toBe(before);expect(getPriority(process.pid)).toBe(before);
+  unreapCompiler();unreapNeutral();
+ }finally{compiler.kill();neutral.kill();}
+});
+
+test("a program compiles or links when its base name is declared, on any directory and with .exe, and an unnamed command never does",()=>{
+ for(const command of["rustc","/home/u/.cargo/bin/cargo","C:\\tools\\link.exe","/usr/bin/clang++","gcc"])expect(isCompileProgramV1(command),command).toBe(true);
+ for(const command of["bun","repo","/usr/bin/git","rustc-wrapper-not","sh",undefined,""])expect(isCompileProgramV1(command),String(command)).toBe(false);
+ const schema=JSON.parse(readFileSync(schemaPath,"utf8")).definitions.CompilePrograms.const as string[];
+ const names=spawnSync("python3",["-I","-c","import json,sys\nprint(json.dumps(sorted(set(json.load(open(sys.argv[1]))['definitions']['CompilePrograms']['const']))))",schemaPath],{encoding:"utf8"}).stdout;
+ expect(JSON.parse(names)).toEqual([...schema].sort());
 });

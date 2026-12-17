@@ -108,12 +108,17 @@
             ]
           },
           "error": {
-            "enum": [
-              null,
-              "PLUGIN_UNAVAILABLE"
-            ]
+            "enum": [null, "NOT_FOUND", "PLUGIN_UNAVAILABLE"]
+          },
+          "retryable": {
+            "type": "boolean"
           }
-        }
+        },
+        "oneOf": [
+          { "properties": { "error": { "const": null }, "retryable": false } },
+          { "properties": { "error": { "const": "NOT_FOUND" }, "retryable": { "const": false } }, "required": ["retryable"] },
+          { "properties": { "error": { "const": "PLUGIN_UNAVAILABLE" }, "retryable": { "const": true } }, "required": ["retryable"] }
+        ]
       }
     },
     "reopenIdentity": {

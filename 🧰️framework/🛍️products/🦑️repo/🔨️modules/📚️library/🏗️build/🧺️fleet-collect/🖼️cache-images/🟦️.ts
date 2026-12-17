@@ -1,6 +1,5 @@
 import{fleetCollectBothV1,FLEET_COLLECT_POLICY_V1,type FleetCollectClassOutcomeV1,type FleetCollectItemV1,type FleetCollectKeptV1}from"../🟦️.ts";
 import{formatDiskBytesV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
-import{nativeImageHostFloorBytesV1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import{machineHostReserveV1,machinePolicyV1}from"../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
 
 const I=FLEET_COLLECT_POLICY_V1.cacheImages;
@@ -43,9 +42,9 @@ export interface CacheImagePortsV1{
  start(program:string,args:readonly string[],environment:NodeJS.ProcessEnv,signal:AbortSignal):Promise<Readonly<{code:number|null;tail:string}>>;
 }
 
-/** 🖼️ The free bytes the host volume must keep, derived from the volume itself (the larger of the machine budget's reserve and the volume-scaled host floor of the image shard protocol, so the collection starts at the same free space at which a lane image is refused), so a 256 GB worker is judged by its disk and never by a number made for a larger one. Pure.
+/** 🖼️ The free bytes the host volume must keep, derived from the volume itself (the machine budget reserve and declared floor), so a 256 GB worker is judged by its disk and never by a number made for a larger one. Pure.
  * @see ../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts */
-export const cacheImageReserveBytesV1=(totalBytes:number|null):number=>Math.max(machineHostReserveV1(machinePolicyV1(),totalBytes),nativeImageHostFloorBytesV1(totalBytes??undefined),totalBytes===null?I.floorBytes:Math.min(I.floorBytes,Math.floor(totalBytes*I.floorShareOfVolume)));
+export const cacheImageReserveBytesV1=(totalBytes:number|null):number=>Math.max(machineHostReserveV1(machinePolicyV1(),totalBytes),totalBytes===null?I.floorBytes:Math.min(I.floorBytes,Math.floor(totalBytes*I.floorShareOfVolume)));
 
 /** 🖼️ How many host bytes the host volume lacks to its reserve: nothing at or above it. Pure. */
 export const cacheImageMissingBytesV1=(volume:Readonly<{freeBytes:number;totalBytes:number}>):number=>Math.max(0,cacheImageReserveBytesV1(volume.totalBytes)-volume.freeBytes);

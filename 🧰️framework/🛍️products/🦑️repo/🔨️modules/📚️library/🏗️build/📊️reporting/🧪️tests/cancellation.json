@@ -1,0 +1,57 @@
+{
+  "cases": [
+    {
+      "name": "empty-cancelled",
+      "initial": [],
+      "cancelled": true,
+      "remaining": []
+    },
+    {
+      "name": "stale-cancelled",
+      "initial": [
+        "old.json",
+        "torn.json~0123abcd"
+      ],
+      "cancelled": true,
+      "remaining": [
+        "old.json",
+        "torn.json~0123abcd"
+      ]
+    },
+    {
+      "name": "predecessor-cancelled",
+      "initial": [
+        "new.json"
+      ],
+      "cancelled": true,
+      "remaining": [
+        "new.json"
+      ]
+    },
+    {
+      "name": "stale-completed",
+      "initial": [
+        "old.json",
+        "torn.json~0123abcd"
+      ],
+      "cancelled": false,
+      "remaining": [
+        "new.json",
+        "old.json"
+      ]
+    },
+    {
+      "name": "cancelled-during-write",
+      "initial": [
+        "new.json",
+        "torn.json~0123abcd"
+      ],
+      "cancelled": true,
+      "duringWrite": true,
+      "remaining": [
+        "new.json",
+        "torn.json~0123abcd"
+      ]
+    }
+  ]
+}

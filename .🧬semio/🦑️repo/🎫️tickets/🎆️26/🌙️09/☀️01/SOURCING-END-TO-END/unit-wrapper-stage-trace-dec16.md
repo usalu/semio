@@ -1,0 +1,15 @@
+# Unit Wrapper Stage Trace
+
+A fresh wrapper can be diagnosed with `SEMIO_UNIT_CACHE_STAGE_TRACE` set in the root launcher environment to an absolute, pre-created, private regular file under this ticket’s `🗑️generated` directory. The wrapper appends fixed `[unit-stage] <bare-crate> <stage>` lines. Stages cover entry, settings, ownership, frame, module remapping, arguments, toolchain, manifest, source, externs, local lookup/restore, admission, jobserver and spawn. The last line names the stage entered, not proof of which instruction or path blocked.
+
+The wrapper removes the control variable before key projection and child execution; the compiler-lane environment preserves its incoming store environment. End-to-end propagation through the complete root invocation has not been observed on a fresh owner. Missing, relative and symlink targets are ignored; the writer checks the opened object is the same regular file and uses append, nonblocking and no-follow flags where available. Nonblocking flags prevent FIFO waiting on supported POSIX systems, but regular-file filesystem I/O can still block if its filesystem itself is unhealthy. Only use a known healthy local file. This is diagnostic, not a timeout or recovery mechanism.
+
+A language-neutral corpus and independent SQLite oracle cover enablement, sanitization and output; real-file tests cover physical/symlink/missing targets; an actual wrapper invocation verifies stage output and child-environment stripping. The initial focused test was red (`20261216T174652148Z-96098-3k5nxk`), and the final suite passed 3/3 with 16 assertions (`20261216T174856584Z-97635-8gveql`). No Hub owner was restarted and no build was started.
+
+Changed files under `🗃️unit-cache`: `📜️script.ts`, `🩺️stage/🔣️.json`, `🩺️stage/🟦️.ts`, and `🩺️stage/🧪️tests/🟦️.ts`.
+
+The combined image-retirement, orphan-reaping and wrapper stage suites passed 43 tests with 276 assertions in `20261216T175053183Z-99308-9c8fwt`. The first combined invocation was refused before testing because it used Bun filter syntax. The corrected invocation supplied explicit paths.
+
+After a real local-hit hang, PID 2132’s existing ledger proved `broker-replay` and `hit` had completed even though the last broad breadcrumb was `local-restore`. Additional opt-in stages distinguish post-hit manifest sharing, lookup recording, counter, offer and completion; remote-miss stages distinguish claims capability, known-cost read and claim request. No pathname or environment value is logged. A focused fake-fleet miss exercised the new sequence (`20261216T175715507Z-5210-io72bk`, 1/1); the stage and SQLite fixture suite passed 3/3 with 24 assertions (`20261216T175732290Z-5437-h91cio`). The already running owner does not load these new markers.
+
+Additional retained source paths: `🗃️unit-cache/🛰️fleet/🟦️.ts` and `🛰️fleet/🧪️tests/🟦️.ts`. A future owner may set `SEMIO_UNIT_CACHE_REMOTE=off` to suppress remote cache client setup while retaining local unit cache; the observed outcome of that route is not yet known.

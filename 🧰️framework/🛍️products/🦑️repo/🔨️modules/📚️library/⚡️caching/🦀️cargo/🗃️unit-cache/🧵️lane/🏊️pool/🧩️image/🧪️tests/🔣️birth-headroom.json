@@ -1,0 +1,29 @@
+[
+  {
+    "name": "learned peak fits below preferred headroom",
+    "hostBytes": 245107195904,
+    "hostFreeBytes": 44957241344,
+    "machineKeepBytes": 14495514624,
+    "learnedBytes": 14275570931,
+    "minimumFreeBytes": null,
+    "capacityGiB": 19
+  },
+  {
+    "name": "learned peak cannot fit above the native host floor",
+    "hostBytes": 245107195904,
+    "hostFreeBytes": 38000000000,
+    "machineKeepBytes": 14495514624,
+    "learnedBytes": 14275570931,
+    "minimumFreeBytes": null,
+    "capacityGiB": null
+  },
+  {
+    "name": "explicit free-space minimum cannot fit",
+    "hostBytes": 245107195904,
+    "hostFreeBytes": 44957241344,
+    "machineKeepBytes": 14495514624,
+    "learnedBytes": 14275570931,
+    "minimumFreeBytes": 21474836480,
+    "capacityGiB": null
+  }
+]

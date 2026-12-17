@@ -11,6 +11,7 @@ import { CargoProvenanceScript } from "./🦀️cargo/🧾️provenance/🟦️.
 import { receiveScriptProcessInvocation } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { BundleScript, ScriptRouter } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runScriptMain } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { runRepoScriptMain } from "../📦️packages/🟦️typescript/🏃️process/🟦️.ts";
 import { isMainModuleV1 } from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🏁️main/🟦️.ts";
 
 
@@ -62,4 +63,9 @@ const router = new ScriptRouter(import.meta.dirname)
   .register("cache-prune", CachePruneScript)
   .register("cargo-provenance", CargoProvenanceScript);
 
-if (isMainModuleV1(import.meta.url)) await receiveScriptProcessInvocation(process.env, original => runScriptMain(router, { invocation: original }));
+if (isMainModuleV1(import.meta.url)) {
+  const prune = process.argv[2] === "cache-prune";
+  await (prune
+    ? runRepoScriptMain(router, import.meta.url)
+    : receiveScriptProcessInvocation(process.env, original => runScriptMain(router, { invocation: original })));
+}

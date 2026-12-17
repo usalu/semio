@@ -1,0 +1,11 @@
+import {dirname,join,resolve} from "node:path";
+const d=import.meta.dir,lane=resolve(".cache/b/r/m/u/l/pbd31e/debug/build"),out=join(d,"🗑️generated","jpeg-paged");
+const dirs=new Set<string>();for await(const file of new Bun.Glob("**/*.{rmeta,dylib}").scan(lane))dirs.add(dirname(join(lane,file)));
+const libs=[["semio_framework_value","semio-framework-value/8521061f396ea96a/out/libsemio_framework_value-8521061f396ea96a"],["semio_framework_value_persistent","semio-framework-value-persistent/da3a69027cfb85c4/out/libsemio_framework_value_persistent-da3a69027cfb85c4"],["semio_framework_pixels","semio-framework-pixels/3be7a702161bfb26/out/libsemio_framework_pixels-3be7a702161bfb26"],["semio_framework_io_binary_source","semio-framework-io-binary-source/3561e598f81b11b8/out/libsemio_framework_io_binary_source-3561e598f81b11b8"],["semio_framework_2d_retire","semio-framework-2d-retire/66ea87add401843a/out/libsemio_framework_2d_retire-66ea87add401843a"]];
+for(const [n,p] of libs)if(!await Bun.file(join(lane,p+".rmeta")).exists())throw Error("missing "+n);
+const image=resolve("🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🦀️.rs");
+const root='pub use semio_framework_pixels::{RasterImage,png_decoding,Orientation,apply_orientation,encoded_orientation};\n#[derive(Default,semio_framework_value::RetireOwned)] pub struct PagedRaster {pub width:u32,pub height:u32,pub samples:semio_framework_value_persistent::list::PagedList<[u8;4],{usize::MAX}>}\n#[path="decode-policy.rs"] pub mod jpeg_decoding;\n#[path='+JSON.stringify(image)+'] mod image_decoding;\n';
+await Bun.write(join(out,"root-image.rs"),root);
+const compiler=process.env.DRAW_VIEWER_RUSTC;if(!compiler)throw Error("missing pinned compiler");
+const args=["--edition=2021","-Awarnings","--crate-type=lib","--crate-name","jpeg_image_candidate","--emit=metadata",join(out,"root-image.rs"),"-o",join(out,"libjpeg_image_candidate.rmeta"),...[...dirs].map(p=>"-Ldependency="+p),...libs.flatMap(([n,p])=>["--extern",n+"="+join(lane,p+".rmeta")])];
+const build=Bun.spawnSync([compiler,...args],{stdout:"inherit",stderr:"inherit"});process.exit(build.exitCode??1);

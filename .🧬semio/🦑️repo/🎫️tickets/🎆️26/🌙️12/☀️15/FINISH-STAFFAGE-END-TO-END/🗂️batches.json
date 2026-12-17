@@ -1,0 +1,570 @@
+{
+ "b01": [
+  {
+   "cat": "🐕️animals",
+   "slug": "domestic-cat",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🐕️animals",
+   "slug": "hedgehog",
+   "missing": [
+    "200",
+    "500"
+   ]
+  },
+  {
+   "cat": "🐕️animals",
+   "slug": "herring-gull",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🐕️animals",
+   "slug": "mallard-duck",
+   "missing": [
+    "500"
+   ]
+  }
+ ],
+ "b02": [
+  {
+   "cat": "🐕️animals",
+   "slug": "pigeon",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🐕️animals",
+   "slug": "red-fox",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🐕️animals",
+   "slug": "red-squirrel",
+   "missing": [
+    "200",
+    "500"
+   ]
+  }
+ ],
+ "b03": [
+  {
+   "cat": "👤️humans",
+   "slug": "kneeling-gardener",
+   "missing": [
+    "200",
+    "500"
+   ]
+  },
+  {
+   "cat": "🌳️vegetation",
+   "slug": "fiddle-leaf-fig",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🌳️vegetation",
+   "slug": "hosta-clump",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🌳️vegetation",
+   "slug": "lavender-bush",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🌳️vegetation",
+   "slug": "potted-monstera",
+   "missing": [
+    "500"
+   ]
+  }
+ ],
+ "b04": [
+  {
+   "cat": "🌳️vegetation",
+   "slug": "snake-plant",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🚜️vehicles",
+   "slug": "city-bicycle",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🚜️vehicles",
+   "slug": "electric-kick-scooter",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🏗️machinery",
+   "slug": "evaporative-humidifier",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🏗️machinery",
+   "slug": "expansion-valve",
+   "missing": [
+    "200",
+    "500"
+   ]
+  },
+  {
+   "cat": "🏗️machinery",
+   "slug": "finned-heat-exchanger",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🏗️machinery",
+   "slug": "plate-heat-exchanger",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🏗️machinery",
+   "slug": "scissor-lift",
+   "missing": [
+    "500"
+   ]
+  }
+ ],
+ "b05": [
+  {
+   "cat": "🏗️machinery",
+   "slug": "scroll-compressor",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🏗️machinery",
+   "slug": "sorption-wheel",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🧱️components",
+   "slug": "glass-balustrade",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🧱️components",
+   "slug": "panel-radiator",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🧱️components",
+   "slug": "tilt-window",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🧱️components",
+   "slug": "used-brine-water-heat-pump",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🧱️components",
+   "slug": "used-cast-iron-sectional-boiler",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🧱️components",
+   "slug": "used-dry-rotor-inline-pump",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🧱️components",
+   "slug": "used-forced-draught-oil-burner",
+   "missing": [
+    "500"
+   ]
+  }
+ ],
+ "b06": [
+  {
+   "cat": "🧱️components",
+   "slug": "used-insulated-copper-coils",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🧱️components",
+   "slug": "used-panel-radiator-pallet",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🧱️components",
+   "slug": "used-towel-radiator",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🧱️components",
+   "slug": "used-wall-hung-gas-boiler",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🛋️furniture",
+   "slug": "used-baby-cot",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🛋️furniture",
+   "slug": "used-bedside-table",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🛋️furniture",
+   "slug": "used-high-chair",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🪑️objects",
+   "slug": "cooking-pot",
+   "missing": [
+    "500"
+   ]
+  }
+ ],
+ "b07": [
+  {
+   "cat": "🪑️objects",
+   "slug": "tealight",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🪑️objects",
+   "slug": "used-accordion",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🪑️objects",
+   "slug": "used-djembe-and-cajon",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🪑️objects",
+   "slug": "used-harmonium",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🪑️objects",
+   "slug": "used-moving-boxes",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🪑️objects",
+   "slug": "used-spring-rocker",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🪑️objects",
+   "slug": "used-steel-string-acoustic-guitar",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🪑️objects",
+   "slug": "used-trumpet",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🪑️objects",
+   "slug": "used-viola",
+   "missing": [
+    "500"
+   ]
+  }
+ ],
+ "b08": [
+  {
+   "cat": "🪑️objects",
+   "slug": "used-violin",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🪑️objects",
+   "slug": "used-washbasin-vanity",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🪑️objects",
+   "slug": "used-wc-pan-cistern",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "ceiling-diffuser",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "circulation-pump",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "decentralised-hrv-fan",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "desktop-monitor",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "duct-fan",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "electric-fan-heater",
+   "missing": [
+    "500"
+   ]
+  }
+ ],
+ "b09": [
+  {
+   "cat": "🔌️appliances",
+   "slug": "electric-kettle",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "electricity-meter",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "gas-boiler",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "gas-hob",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "gas-meter",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "kitchen-extractor-hood",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "laptop",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "mvhr-unit",
+   "missing": [
+    "500"
+   ]
+  }
+ ],
+ "b10": [
+  {
+   "cat": "🔌️appliances",
+   "slug": "pendant-lamp",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "room-thermostat",
+   "missing": [
+    "200",
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "shower-head",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "split-ac-indoor-unit",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "thermostatic-radiator-valve",
+   "missing": [
+    "200",
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "toaster",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "tower-server",
+   "missing": [
+    "500"
+   ]
+  }
+ ],
+ "b11": [
+  {
+   "cat": "🔌️appliances",
+   "slug": "used-dishwasher",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "used-electric-cooker",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "used-electronic-organ",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "used-microwave-oven",
+   "missing": [
+    "200",
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "used-oil-filled-radiator",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "used-sewing-machine",
+   "missing": [
+    "500"
+   ]
+  },
+  {
+   "cat": "🔌️appliances",
+   "slug": "used-tumble-dryer",
+   "missing": [
+    "500"
+   ]
+  }
+ ]
+}

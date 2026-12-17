@@ -1,7 +1,7 @@
 /** 🍎️ The service entry shim on macOS: a worktree below Documents, Desktop or Downloads is always run by the launcher at its install location (the one identity that holds the file access consent) with the worktree as root, even when the launcher ends quickly, and never by a cached runtime of another path (a runtime update would silently lose the consent); every other machine keeps the former order of runtimes. The shim is run for real with a fake `uname`, launcher and runtime. */
 import {expect,test} from "bun:test";
 import {createHash} from "node:crypto";
-import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {chmodSync,copyFileSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {extname,join} from "node:path";
 
@@ -81,6 +81,28 @@ test("a cache disk image that a reboot detached is attached by the one opener be
   expect(detached.launcherCalls.some(call=>call.includes(join(box.entry,"boot.mjs")))).toBe(true);
  }finally{rmSync(box.home,{recursive:true,force:true});}
 },20_000);
+
+test("a worktree folder the service shell may stat but not list (macOS Documents access of launchd sh) still gets the opener, with the blind listing and a skipped or failed attach logged in en and de",async()=>{
+ const box=shimDirectory("blind");
+ try{
+  const opener=join(box.worktree,"🧰️framework","🛍️products","🦑️repo","🔨️modules","🤝️shared-worktree","🖼️fixed-images","🟨️.mjs");
+  const images=join(box.worktree,".cache","b");
+  mkdirSync(join(images,"x","m"),{recursive:true});writeFileSync(join(images,"x","fixed.dmg"),"");chmodSync(images,0o000);
+  const missing=await box.run("exit 1");
+  chmodSync(images,0o755);
+  expect(missing.launcherCalls.filter(call=>call.includes("fixed-images"))).toEqual([]);
+  expect(missing.output).toContain("cannot list");expect(missing.output).toContain("nicht aufgelistet");
+  expect(missing.output).toContain("image opener is missing");expect(missing.output).toContain("Abbilder-Öffner fehlt");
+  mkdirSync(join(opener,".."),{recursive:true});writeFileSync(opener,"// opener\n");chmodSync(images,0o000);
+  const blind=await box.run("exit 1");
+  chmodSync(images,0o755);
+  const opened=blind.launcherCalls.filter(call=>call.includes("fixed-images"));
+  expect(opened.length).toBeGreaterThanOrEqual(1);expect(opened[0]).toContain(opener);
+  expect(blind.output).toContain("cannot list");expect(blind.output).toContain("running the image opener anyway");
+  const listed=await box.run("exit 1");
+  expect(listed.output).not.toContain("cannot list");expect(listed.launcherCalls.filter(call=>call.includes("fixed-images")).length).toBeGreaterThanOrEqual(1);
+ }finally{try{chmodSync(join(box.worktree,".cache","b"),0o755);}catch{}rmSync(box.home,{recursive:true,force:true});}
+},30_000);
 
 test("a runtime that shows no sign of life (no state.json write) is stopped by the watchdog with a bilingual reason and the next runtime is tried",async()=>{
  const box=shimDirectory("watchdog");

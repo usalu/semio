@@ -1,0 +1,10 @@
+{
+  "stale": 3,
+  "positive": [
+    2,
+    1,
+    0
+  ],
+  "requiredSurface": "1:required",
+  "mandatoryCrossings": 2
+}

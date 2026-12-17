@@ -1,0 +1,30 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/📦️prefix-memo/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/📦️prefix-memo/🦀️.rs	
+@@ -102,7 +102,26 @@
+     assert_eq!(session.tables.results.len(), entries + 1, "only the edited step is evaluated again");
+ }
+ 
++/// 🌿️ A cure changes only the selected branch and carries no extra material.
+ #[test]
++fn wet_cure_keeps_sibling_branch_and_volume() {
++    let fixture = fixture();
++    let mut concrete = stock(&fixture);
++    concrete.material = Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete);
++    let split = step("split", "stock", ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.5, depth: 4.0, height: 4.0 }, pose: Pose::default() });
++    let cure = step("cure", "split#0", ProcessMeasure::WetCure { duration_seconds: 604800.0, blanket_width: 2.0, blanket_depth: 2.0, pose: Pose::default() });
++    let scene = ProcessWorkingScene { stock: concrete, steps: vec![split, cure] };
++    let mut session = ProcessKernelReplay::new();
++    let before = replay_tree(&mut session, &scene, Some(1)).unwrap();
++    let volume: f64 = before.leaves().map(|piece| piece.volume).sum();
++    let after = replay_tree(&mut session, &scene, None).unwrap();
++    after.require_no_failure().unwrap();
++    assert_eq!(after.leaves().map(|piece| piece.volume).sum::<f64>(), volume);
++    assert_eq!(after.pieces.iter().find(|piece| piece.id == "cure#0").unwrap().curing.unwrap().moist_seconds, 604800.0);
++    assert_eq!(after.pieces.iter().find(|piece| piece.id == "split#1").unwrap().curing.unwrap().moist_seconds, 0.0);
++}
++
++#[test]
+ fn preview_replay_retires_transient_operands_and_memoizes_pieces() {
+     let fixture = fixture();
+     let scene = chain_scene(&fixture);

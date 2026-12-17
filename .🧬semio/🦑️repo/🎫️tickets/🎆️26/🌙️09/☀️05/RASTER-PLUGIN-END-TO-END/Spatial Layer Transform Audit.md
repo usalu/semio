@@ -1,0 +1,5 @@
+# Spatial Layer Transform Audit
+
+Raster Inspection shows X position, Y position, Horizontal scale, Vertical scale, Rotation and Horizontal shear for selected pixel or group layers. These numeric controls commit on blur to patchLayers. X/Y produce spatial MoveLayer; scale/rotation/shear decompose and recompose the existing affine matrix, with rotation in degrees. React publishes the document layer forest in data-layers-json; this includes its transform and source image key. Composite mouse wheel uses its raster session and dispatches setCamera, but no camera/zoom data attribute is published; the Navigator viewport geometry or visible render is needed to verify wheel behavior.
+
+The ticket browser workflow has an opt-in RASTER_CHECK_SPATIAL_POSITION=1 case with the 32×32 imported PNG. It commits X+13, checks transform, original asset identity and dimensions, compares the full exported image with a shifted independent Sharp decode, checks exact undo and redo, and restores the original position. TypeScript parsing passed; the case has not been run in a browser.

@@ -182,6 +182,15 @@ pub trait ArtifactCommandWork<A: ArtifactApp>: Send {
         Ok(RetirementDemand { depth: 1, ..Default::default() })
     }
     fn step(&mut self, input: &ArtifactCommandInputs<'_, A>, _cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure>;
+    /// 🛠️ Lends the original producer's mounted instance owner during a work turn.
+    fn step_with_instance_owner(
+        &mut self,
+        input: &ArtifactCommandInputs<'_, A>,
+        _owner: Option<&semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerHandle>,
+        cx: &mut StepContext<'_>,
+    ) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure> {
+        self.step(input, cx)
+    }
     fn checkpoint_byte(&self, _index: usize) -> Option<u8> { None }
     fn restore(&mut self, checkpoint: &[u8]) -> Result<(), Fault> {
         if checkpoint.is_empty() {
@@ -222,6 +231,9 @@ impl<A: ArtifactApp> ArtifactCommandWork<A> for Box<dyn ArtifactCommandWork<A>> 
     fn extent(&self, command: &A::Command, snapshot: &A::Snapshot, interaction: &protocol::InteractionState, context: Option<&ArtifactOwnedToolJobContext<A>>) -> Option<usize> { (**self).extent(command, snapshot, interaction, context) }
     fn work_demands(&self, input: &ArtifactCommandInputs<'_, A>, maximum_copy_bytes: usize) -> Result<RetirementDemand, ValueError> { (**self).work_demands(input, maximum_copy_bytes) }
     fn step(&mut self, input: &ArtifactCommandInputs<'_, A>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure> { (**self).step(input, cx) }
+    fn step_with_instance_owner(&mut self, input: &ArtifactCommandInputs<'_, A>, owner: Option<&semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerHandle>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure> {
+        (**self).step_with_instance_owner(input, owner, cx)
+    }
     fn checkpoint_byte(&self, index: usize) -> Option<u8> { (**self).checkpoint_byte(index) }
     fn restore(&mut self, checkpoint: &[u8]) -> Result<(), Fault> { (**self).restore(checkpoint) }
     fn terminal_frame_release_bytes(&self)->Option<usize>{(**self).terminal_frame_release_bytes()}

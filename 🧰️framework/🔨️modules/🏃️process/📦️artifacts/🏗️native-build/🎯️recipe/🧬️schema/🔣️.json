@@ -103,7 +103,8 @@
         "namespace": "cargo-target-recipe-v1",
         "store": "t",
         "receipt": "recipe.json",
-        "digestUnits": 32
+        "digestUnits": 32,
+        "custodySlot": "cargo-target-custody-v1"
       }
     },
     "Scheduling": {

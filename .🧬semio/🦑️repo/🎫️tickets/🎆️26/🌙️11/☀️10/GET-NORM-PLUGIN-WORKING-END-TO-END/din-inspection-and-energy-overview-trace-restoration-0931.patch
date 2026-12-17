@@ -1,0 +1,1757 @@
+--- /Users/ueli/Documents/semio/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
++++ /Users/ueli/Documents/semio/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
+@@ -29,7 +29,26 @@
+   "VE-24",
+   "VE-25",
+   "VE-26",
+-  "VE-27"
++  "VE-27",
++  "VE-28",
++  "VE-29",
++  "VE-30",
++  "VE-31-ENVELOPE-PRESSURE",
++  "VE-32-SITE-WIND",
++  "VE-33-STEADY-PRESSURE",
++  "VE-34-SITE-SAMPLING",
++  "VE-35-CENTRAL-PRESSURE",
++  "VE-36-HEAT-EXCHANGER",
++  "VE-37-FILTER-MAINTENANCE",
++  "VE-38-AIR-TERMINALS",
++  "VE-39-FILTER-MONITORING",
++  "VE-40-GAS-MITIGATION",
++  "VE-41-DOCUMENTATION-REVIEW",
++  "VE-42-DUCTWORK",
++  "VE-43-NOISE-OBSERVATION",
++  "VE-44-ACCESS-LIMITATIONS",
++  "VE-45-MAINTENANCE-SCOPE",
++  "VE-46-TERMINAL-SELECTION"
+  ],
+  "items": [
+   {
+@@ -93,8 +112,8 @@
+    "realisation": {
+     "kind": "not-modelled",
+     "reason": {
+-     "en": "Occupancy profiles, general dwelling design airflow, ventilation effectiveness, contaminant evidence and the remaining thermal criteria beyond the documented applicability of VE-22 to VE-24 require further models.",
+-     "de": "Belegungsprofile, allgemeine Auslegungsvolumenströme für Wohnungen, Lüftungseffektivität, Schadstoffnachweise und die übrigen thermischen Kriterien außerhalb der Anwendungsbereiche von VE-22 bis VE-24 erfordern weitere Modelle."
++     "en": "Occupancy profiles, general dwelling design airflow, contaminant evidence and the remaining thermal criteria beyond VE-22 to VE-24 require further models. VE-29 covers the project-specific ventilation-effectiveness correction for the 2017 Part 3 basis.",
++     "de": "Belegungsprofile, allgemeine Auslegungsvolumenströme für Wohnungen, Schadstoffnachweise und die übrigen thermischen Kriterien außerhalb der Anwendungsbereiche von VE-22 bis VE-24 erfordern weitere Modelle. VE-29 deckt die projektspezifische Korrektur der Lüftungseffektivität nach Teil 3:2017 ab."
+     }
+    },
+    "description": {
+@@ -177,8 +196,8 @@
+    "realisation": {
+     "kind": "not-modelled",
+     "reason": {
+-     "en": "The applicable airtightness measurement and limit, infiltration method and exposure, and cellar design basis are not documented. The report explicitly marks these outcomes unverified.",
+-     "de": "Anwendbare Luftdichtheitsmessung und Grenzwert, Infiltrationsverfahren und Exposition sowie die Auslegungsgrundlage des Kellers sind nicht dokumentiert. Der Bericht weist diese Ergebnisse ausdrücklich als ungeprüft aus."
++     "en": "VE-31 through VE-33 cover recorded pressure-test and site-wind inputs and a documented steady zone calculation. The applicable airtightness limit, required operating conditions for complete infiltration assessment and separate cellar design basis remain unverified.",
++     "de": "VE-31 bis VE-33 erfassen dokumentierte Druckprüf- und Standortwindeingaben sowie eine stationäre Zonenberechnung. Der anwendbare Luftdichtheitsgrenzwert, die für einen vollständigen Infiltrationsnachweis erforderlichen Betriebsbedingungen und die gesonderte Kellerbemessung bleiben ungeprüft."
+     }
+    },
+    "description": {
+@@ -225,8 +244,8 @@
+    "realisation": {
+     "kind": "not-modelled",
+     "reason": {
+-     "en": "The technical and site-measurement procedures still require a dedicated assessment.",
+-     "de": "Die technischen Verfahren und die Messverfahren vor Ort erfordern eine eigene Bewertung."
++     "en": "The inspection rows document pre-inspection, selected mechanical ventilation observations, site sampling and Method 1 central pressure. The remaining site procedures and the ventilation-only and air-conditioning methods as a whole still require separate assessment.",
++     "de": "Die Inspektionsnachweise erfassen die Vorprüfung, ausgewählte Beobachtungen an mechanischen Lüftungsanlagen, Stichproben vor Ort und die Druckmessung an Zentralanlagen nach Methode 1. Die übrigen Vor-Ort-Verfahren sowie die vollständigen Verfahren für Lüftungs- und Klimaanlagen bleiben gesondert zu bewerten."
+     }
+    },
+    "description": {
+@@ -448,8 +467,8 @@
+     ]
+    },
+    "description": {
+-    "en": "Records supply and extract airflow and mechanical-system fan electrical power with references. Documented values are information; missing fan-power or incomplete airflow evidence is unverified, with no efficiency threshold assumed.",
+-    "de": "Erfasst Zu- und Abluftvolumenstrom sowie die elektrische Ventilatorleistung mechanischer Anlagen mit Nachweisen. Dokumentierte Werte sind Informationen; fehlender Leistungsnachweis oder unvollständiger Volumenstromnachweis bleiben ungeprüft, ein Effizienzgrenzwert wird nicht angenommen."
++    "en": "Records supply and extract airflow and mechanical-system fan electrical power with references. Documented values are information; missing fan-power or incomplete airflow evidence is unverified, with no efficiency threshold assumed. Applicable to recorded Method 1; Method 2 is excluded and an unknown method is unverified.",
++    "de": "Erfasst Zu- und Abluftvolumenstrom sowie die elektrische Ventilatorleistung mechanischer Anlagen mit Nachweisen. Dokumentierte Werte sind Informationen; fehlender Leistungsnachweis oder unvollständiger Volumenstromnachweis bleiben ungeprüft, ein Effizienzgrenzwert wird nicht angenommen. Gilt für dokumentiertes Verfahren 1; Verfahren 2 ist ausgeschlossen und ein unbekanntes Verfahren bleibt ungeprüft."
+    }
+   },
+   {
+@@ -463,8 +482,293 @@
+     ]
+    },
+    "description": {
+-    "en": "For mechanical ventilation, records the inspector’s comparison of building-use periods and operating control settings with their sources. Missing evidence is unverified; a recorded difference is information, not a compliance verdict.",
+-    "de": "Erfasst für mechanische Lüftung den Vergleich der Gebäudenutzungszeiten mit den Betriebszeiten der Regelung durch die Inspektion samt Quellen. Fehlende Nachweise bleiben ungeprüft; eine erfasste Abweichung ist eine Information und kein Konformitätsurteil."
++    "en": "For mechanical ventilation, records the inspector’s comparison of building-use periods and operating control settings with their sources. Missing evidence is unverified; a recorded difference is information, not a compliance verdict. Applicable to recorded Method 1; Method 2 is excluded and an unknown method is unverified.",
++    "de": "Erfasst für mechanische Lüftung den Vergleich der Gebäudenutzungszeiten mit den Betriebszeiten der Regelung durch die Inspektion samt Quellen. Fehlende Nachweise bleiben ungeprüft; eine erfasste Abweichung ist eine Information und kein Konformitätsurteil. Gilt für dokumentiertes Verfahren 1; Verfahren 2 ist ausgeschlossen und ein unbekanntes Verfahren bleibt ungeprüft."
++   }
++  },
++  {
++   "id": "VE-28",
++   "clause": "EN 16798-17:2017 §1 · report evidence",
++   "entity": "Inspection",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din16798-17.distribution-evidence."
++    ]
++   },
++   "description": {
++    "en": "Records distribution and exhaust scope, observations and references as information; absent, unknown and inaccessible states are distinguished. The full inspection remains unverified.",
++    "de": "Erfasst Umfang, Beobachtungen und Nachweise zu Luftverteilung und Abluft als Information; Abwesenheit, Unbekanntes und Unzugänglichkeit werden unterschieden. Die vollständige Inspektion bleibt ungeprüft."
++   }
++  },
++  {
++   "id": "VE-29",
++   "clause": "DIN EN 16798-3:2017-11 §10.1.2",
++   "entity": "ZoneDocument.ventilationEffectiveness",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din16798-3.effectiveness."
++    ]
++   },
++   "description": {
++    "en": "Determine outdoor air at the diffuser from the breathing-zone target and the documented project ventilation effectiveness for applicable non-residential mechanical systems.",
++    "de": "Den Außenluftvolumenstrom am Luftdurchlass aus dem Sollwert im Atembereich und der projektspezifisch nachgewiesenen Lüftungseffektivität für geeignete mechanische Anlagen in Nichtwohngebäuden bestimmen."
++   }
++  },
++  {
++   "id": "VE-30",
++   "clause": "DIN EN 16798-17:2019-09 §§6.2, 6.4.2.3 / CEN/TR 16798-18:2017 §6",
++   "entity": "VentilationSystem.inspectionEvidence",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din16798-17.inspected-sfp."
++    ]
++   },
++   "description": {
++    "en": "Calculate the inspected system specific fan power from the total electrical fan power and the greater of the documented supply and extract flows at the same operating point. Applicable to recorded Method 1; Method 2 is excluded and an unknown method is unverified.",
++    "de": "Die spezifische Ventilatorleistung der geprüften Anlage aus der gesamten elektrischen Ventilatorleistung und dem größeren der nachgewiesenen Zu- und Abluftvolumenströme am selben Betriebspunkt berechnen. Gilt für dokumentiertes Verfahren 1; Verfahren 2 ist ausgeschlossen und ein unbekanntes Verfahren bleibt ungeprüft."
++   }
++  },
++  {
++   "id": "VE-31-ENVELOPE-PRESSURE",
++   "clause": "DIN EN 16798-7:2017 Annex B.3.3.15",
++   "entity": "Building envelope / Pressure test",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din16798-7.envelope-pressure-leakage"
++    ]
++   },
++   "description": {
++    "en": "A documented pressure test yields the envelope leakage coefficient and the equivalent volume over one hour at 1 Pa.",
++    "de": "Eine dokumentierte Druckprüfung ergibt den Leckagekoeffizienten der Gebäudehülle und das entsprechende Luftvolumen in einer Stunde bei 1 Pa."
++   }
++  },
++  {
++   "id": "VE-32-SITE-WIND",
++   "clause": "DIN EN 16798-7:2017 §6.4.2.2",
++   "entity": "Building envelope / Site wind",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din16798-7.site-wind"
++    ]
++   },
++   "description": {
++    "en": "Recorded roughness and topography at the building site and weather station convert the documented reference wind to the site wind speed.",
++    "de": "Dokumentierte Rauigkeit und Topografie am Gebäude und an der Messstation ergeben aus dem Referenzwind die Standortwindgeschwindigkeit."
++   }
++  },
++  {
++   "id": "VE-33-STEADY-PRESSURE",
++   "clause": "DIN EN 16798-7:2017 §6.4.2, equations 67–68",
++   "entity": "Ventilation zone / Steady airflow condition",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din16798-7.steady-pressure."
++    ]
++   },
++   "description": {
++    "en": "For a documented steady zone condition, the report solves reference pressure and separates envelope leakage, opening flow and total outdoor air intake.",
++    "de": "Für einen dokumentierten stationären Zonenzustand ermittelt der Bericht den Referenzdruck und unterscheidet Leckageströmung, Öffnungsströmung und gesamte Außenluftzufuhr."
++   }
++  },
++  {
++   "id": "VE-34-SITE-SAMPLING",
++   "clause": "DIN EN 16798-17:2019-09 §§5.5, 8",
++   "entity": "VentilationSystem.inspectionEvidence",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din16798-17.on-site-sampling."
++    ]
++   },
++   "description": {
++    "en": "Records the inspected building or component scope, measurement count and inspection reference. An explicit zero is retained and incomplete evidence remains unverified.",
++    "de": "Erfasst die geprüften Gebäudeteile oder Komponenten, die Anzahl der Messungen und den Inspektionsnachweis. Eine ausdrücklich erfasste Null bleibt erhalten. Unvollständige Nachweise bleiben ungeprüft."
++   }
++  },
++  {
++   "id": "VE-35-CENTRAL-PRESSURE",
++   "clause": "DIN EN 16798-17:2019-09 §§6.4.2.3, 8",
++   "entity": "VentilationSystem.inspectionEvidence",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din16798-17.central-pressure."
++    ]
++   },
++   "description": {
++    "en": "For a documented Method 1 central system, reports upstream and downstream air handling unit and air filter readings and their signed pressure changes.",
++    "de": "Für eine dokumentierte Zentralanlage nach Methode 1 werden die Druckmesswerte vor und nach Lüftungsgerät und Luftfilter sowie die vorzeichenbehafteten Druckänderungen ausgewiesen."
++   }
++  },
++  {
++   "id": "VE-36-HEAT-EXCHANGER",
++   "clause": "DIN EN 16798-17:2019-09 §§6.4.2.5, 8",
++   "entity": "VentilationSystem.inspectionEvidence",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din16798-17.heat-exchanger."
++    ]
++   },
++   "description": {
++    "en": "Records exchanger scope, condition, cleanliness and reference for both inspection methods; inaccessible or incomplete evidence remains unverified.",
++    "de": "Erfasst Umfang, Zustand, Sauberkeit und Nachweis des Wärmeübertragers für beide Inspektionsverfahren; unzugängliche oder unvollständige Nachweise bleiben ungeprüft."
++   }
++  },
++  {
++   "id": "VE-37-FILTER-MAINTENANCE",
++   "clause": "DIN EN 16798-17:2019-09 §§6.4.2.4, 8",
++   "entity": "VentilationSystem.inspectionEvidence",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din16798-17.filter-maintenance."
++    ]
++   },
++   "description": {
++    "en": "Records filter cleaning or replacement frequency, elapsed time, the inspector’s comparison with visible evidence and its reference. Incomplete history remains unverified. Applicable to recorded Method 1; Method 2 is excluded and an unknown method is unverified.",
++    "de": "Erfasst Wechsel- oder Reinigungsintervall, verstrichene Zeit, den Abgleich mit dem Sichtbefund und den Nachweis. Unvollständige Angaben bleiben ungeprüft. Gilt für dokumentiertes Verfahren 1; Verfahren 2 ist ausgeschlossen und ein unbekanntes Verfahren bleibt ungeprüft."
++   }
++  },
++  {
++   "id": "VE-38-AIR-TERMINALS",
++   "clause": "DIN EN 16798-17:2019-09 §§6.4.2.6, 8",
++   "entity": "VentilationSystem.inspectionEvidence",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din16798-17.air-terminals."
++    ]
++   },
++   "description": {
++    "en": "Records inspected inlet and outlet scope, cleanliness, operation, adequacy and occupant concerns with a reference; incomplete observations remain unverified. Applicable to recorded Method 1; Method 2 is excluded and an unknown method is unverified.",
++    "de": "Erfasst Umfang, Sauberkeit, Funktion und Eignung der Ein- und Auslässe sowie Nutzerhinweise mit Nachweis; unvollständige Beobachtungen bleiben ungeprüft. Gilt für dokumentiertes Verfahren 1; Verfahren 2 ist ausgeschlossen und ein unbekanntes Verfahren bleibt ungeprüft."
++   }
++  },
++  {
++   "id": "VE-39-FILTER-MONITORING",
++   "clause": "DIN EN 16798-17:2019-09 §§6.4.2.4, 8",
++   "entity": "VentilationSystem.inspectionEvidence",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din16798-17.filter-monitoring."
++    ]
++   },
++   "description": {
++    "en": "For documented Method 1, records the presence and condition of filter pressure gauges and change-warning devices or controls. Inaccessible or incomplete evidence is unverified; Method 2 is excluded.",
++    "de": "Erfasst für dokumentiertes Verfahren 1 Vorhandensein und Zustand von Filterdruckmessgeräten und Wechselanzeigen oder Regelungen. Unzugängliche oder unvollständige Nachweise bleiben ungeprüft; Verfahren 2 ist ausgeschlossen."
++   }
++  },
++  {
++   "id": "VE-40-GAS-MITIGATION",
++   "clause": "DIN EN 16798-17:2019-09 §§6.4.1.4, 8",
++   "entity": "VentilationSystem.inspectionEvidence",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din16798-17.gas-mitigation."
++    ]
++   },
++   "description": {
++    "en": "For documented Method 1, records whether a specific-gas mitigation ventilation system exists and was operating during inspection, without inferring gas concentration or safety. Method 2 is excluded.",
++    "de": "Erfasst für dokumentiertes Verfahren 1, ob eine Lüftungsanlage zur Schadgasminderung vorhanden war und während der Inspektion betrieben wurde, ohne Schadgaskonzentration oder Sicherheit abzuleiten. Verfahren 2 ist ausgeschlossen."
++   }
++  },
++  {
++   "id": "VE-41-DOCUMENTATION-REVIEW",
++   "clause": "DIN EN 16798-17:2019-09 §§5.3.6, 6.3, 7.3",
++   "entity": "VentilationSystem.inspectionEvidence",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din16798-17.documentation-review."
++    ]
++   },
++   "description": {
++    "en": "For either inspection method, records missing or outdated documents, collection priorities and the comparison of documents with installed components and drawings. Incomplete evidence remains unverified.",
++    "de": "Erfasst für beide Inspektionsverfahren fehlende oder veraltete Unterlagen, Erhebungsprioritäten und den Abgleich von Unterlagen mit Anlage und Zeichnungen. Unvollständige Nachweise bleiben ungeprüft."
++   }
++  },
++  {
++   "id": "VE-42-DUCTWORK",
++   "clause": "DIN EN 16798-17:2019-09 §§6.4.1.5, 6.4.2.2, 7.4.6",
++   "entity": "VentilationSystem.inspectionEvidence",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din16798-17.ductwork."
++    ]
++   },
++   "description": {
++    "en": "For documented Method 1 or 2, records the inspected ductwork scope, condition, integrity and cleanliness with a reference. Uninspected or inaccessible ductwork remains unverified.",
++    "de": "Erfasst für dokumentiertes Verfahren 1 oder 2 Umfang, Zustand, Unversehrtheit und Sauberkeit der geprüften Luftleitungen mit Nachweis. Ungeprüfte oder unzugängliche Luftleitungen bleiben ungeprüft."
++   }
++  },
++  {
++   "id": "VE-43-NOISE-OBSERVATION",
++   "clause": "DIN EN 16798-17:2019-09 §6.4.2.10.1",
++   "entity": "VentilationSystem.inspectionEvidence",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din16798-17.noise-observation."
++    ]
++   },
++   "description": {
++    "en": "For documented Method 1, records the observed excessive noise, vibration or cross-talk and its probable cause, or documents that none was observed in the inspected scope. No acoustic limit is assessed.",
++    "de": "Erfasst für dokumentiertes Verfahren 1 beobachteten übermäßigen Lärm, Vibration oder Übersprechen und die vermutete Ursache oder dokumentiert deren Fehlen im geprüften Bereich. Ein akustischer Grenzwert wird nicht bewertet."
++   }
++  },
++  {
++   "id": "VE-44-ACCESS-LIMITATIONS",
++   "clause": "DIN EN 16798-17:2019-09 §5.4",
++   "entity": "VentilationSystem.inspectionEvidence",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din16798-17.access-limitations."
++    ]
++   },
++   "description": {
++    "en": "For both inspection methods, records inaccessible system parts, the reasons they could not be checked and their reference, or explicitly documents the inspected scope without access limitations.",
++    "de": "Erfasst für beide Inspektionsverfahren unzugängliche Anlagenteile, Gründe für die fehlende Prüfung und den Nachweis oder dokumentiert ausdrücklich den geprüften Umfang ohne Zugangsbeschränkungen."
++   }
++  },
++  {
++   "id": "VE-45-MAINTENANCE-SCOPE",
++   "clause": "DIN EN 16798-17:2019-09 §§6.4.1.1, 7.4.2",
++   "entity": "VentilationSystem.inspectionEvidence",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din16798-17.maintenance-scope."
++    ]
++   },
++   "description": {
++    "en": "For both inspection methods, records inspection aspects simplified or reduced on maintenance-program evidence, or explicitly documents no reduction within the described scope. Adequacy is not assessed.",
++    "de": "Erfasst für beide Inspektionsverfahren aufgrund von Wartungsnachweisen vereinfachte oder reduzierte Inspektionsaspekte oder dokumentiert ausdrücklich keine Reduzierung im beschriebenen Umfang. Die Angemessenheit wird nicht bewertet."
++   }
++  },
++  {
++   "id": "VE-46-TERMINAL-SELECTION",
++   "clause": "DIN EN 16798-17:2019-09 §6.4.2.6",
++   "entity": "VentilationSystem.inspectionEvidence",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din16798-17.terminal-selection."
++    ]
++   },
++   "description": {
++    "en": "For Method 1, records the measured inlet/exhaust scope and selection guidance when airflow measurements were performed, or explicitly documents no such measurements. Representativeness is not assessed.",
++    "de": "Erfasst für Verfahren 1 den Umfang gemessener Luftdurchlässe und Auswahlhinweise bei durchgeführten Volumenstrommessungen oder dokumentiert ausdrücklich deren Fehlen. Die Repräsentativität wird nicht bewertet."
+    }
+   }
+  ],
+@@ -493,6 +797,7 @@
+    "specIds": [
+     "VE-02",
+     "VE-04",
++    "VE-29",
+     "VE-13",
+     "VE-14",
+     "VE-15",
+@@ -523,7 +828,10 @@
+     "VE-06",
+     "VE-07",
+     "VE-08",
+-    "VE-09"
++    "VE-09",
++    "VE-31-ENVELOPE-PRESSURE",
++    "VE-32-SITE-WIND",
++    "VE-33-STEADY-PRESSURE"
+    ]
+   },
+   {
+@@ -547,7 +855,22 @@
+     "VE-12",
+     "VE-25",
+     "VE-26",
+-    "VE-27"
++    "VE-27",
++    "VE-28",
++    "VE-30",
++    "VE-34-SITE-SAMPLING",
++    "VE-35-CENTRAL-PRESSURE",
++    "VE-36-HEAT-EXCHANGER",
++    "VE-37-FILTER-MAINTENANCE",
++    "VE-38-AIR-TERMINALS",
++    "VE-39-FILTER-MONITORING",
++    "VE-40-GAS-MITIGATION",
++    "VE-41-DOCUMENTATION-REVIEW",
++    "VE-42-DUCTWORK",
++    "VE-43-NOISE-OBSERVATION",
++    "VE-44-ACCESS-LIMITATIONS",
++    "VE-45-MAINTENANCE-SCOPE",
++    "VE-46-TERMINAL-SELECTION"
+    ]
+   }
+  ]
+--- /Users/ueli/Documents/semio/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
++++ /Users/ueli/Documents/semio/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
+@@ -2,24 +2,24 @@
+ 
+ use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
+ 
+-/// 🧭️ Traceability of the DIN EN 16798 target spec: 27 ids, each with its clause, entity and realisation.
++/// 🧭️ Traceability of the DIN EN 16798 target spec: 46 ids, each with its clause, entity and realisation.
+ pub const TABLE: SpecTraceTable = SpecTraceTable { code: "din16798", standard: "DIN EN 16798", spec: ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/NORM-ARTIFACTS-FEATURE-COMPLETE-COMPLIANCE-ASSESSMENTS/din16798-normative-scope-2026-11-21.md", spec_ids: SPEC_IDS, items: ITEMS };
+ 
+-const SPEC_IDS: &[&str] = &["VE-01", "VE-02", "VE-03", "VE-04", "VE-05", "VE-06", "VE-07", "VE-08", "VE-09", "VE-10", "VE-11", "VE-12", "VE-13", "VE-14", "VE-15", "VE-16", "VE-17", "VE-18", "VE-19", "VE-20", "VE-21", "VE-22", "VE-23", "VE-24", "VE-25", "VE-26", "VE-27"];
++const SPEC_IDS: &[&str] = &["VE-01", "VE-02", "VE-03", "VE-04", "VE-05", "VE-06", "VE-07", "VE-08", "VE-09", "VE-10", "VE-11", "VE-12", "VE-13", "VE-14", "VE-15", "VE-16", "VE-17", "VE-18", "VE-19", "VE-20", "VE-21", "VE-22", "VE-23", "VE-24", "VE-25", "VE-26", "VE-27", "VE-28", "VE-29", "VE-30", "VE-31-ENVELOPE-PRESSURE", "VE-32-SITE-WIND", "VE-33-STEADY-PRESSURE", "VE-34-SITE-SAMPLING", "VE-35-CENTRAL-PRESSURE", "VE-36-HEAT-EXCHANGER", "VE-37-FILTER-MAINTENANCE", "VE-38-AIR-TERMINALS", "VE-39-FILTER-MONITORING", "VE-40-GAS-MITIGATION", "VE-41-DOCUMENTATION-REVIEW", "VE-42-DUCTWORK", "VE-43-NOISE-OBSERVATION", "VE-44-ACCESS-LIMITATIONS", "VE-45-MAINTENANCE-SCOPE", "VE-46-TERMINAL-SELECTION"];
+ 
+ const ITEMS: &[SpecTrace] = &[
+     SpecTrace::new("VE-01", "DIN EN 16798-1:2022-03", "Zone", Realisation::Check(&["din16798-1.top.summer.", "din16798-1.top.winter.", "din16798-1.adaptive.", "din16798-1.pmv.summer.", "din16798-1.ppd.summer."]), SpecText::new("The checks cover the implemented seasonal, adaptive and PMV/PPD models.", "Die Prüfungen erfassen die implementierten saisonalen, adaptiven sowie PMV-/PPD-Modelle.")),
+     SpecTrace::new("VE-02", "DIN EN 16798-1:2022-03", "Zone", Realisation::Check(&["din16798-1.co2.", "din16798-1.vent.", "din16798-1.rh.", "din16798-1.occupancy."]), SpecText::new("The checks cover modeled outdoor air, carbon dioxide, humidity and the typical occupancy of the usage category.", "Die Prüfungen erfassen modellierte Fälle zu Außenluft, Kohlendioxid, Feuchte und der typischen Belegung der Nutzungsart.")),
+     SpecTrace::new("VE-03", "DIN EN 16798-1:2022-03", "Zone", Realisation::Check(&["din16798-1.illuminance.", "din16798-1.noise.", "din16798-1.draught."]), SpecText::new("The report checks the recorded lighting, noise and draught inputs.", "Der Bericht prüft die erfassten Angaben zu Beleuchtung, Geräusch und Zugluft.")),
+-    SpecTrace::new("VE-04", "DIN EN 16798-1:2022-03 / German National Annex", "UseProfile", Realisation::NotModelled(SpecText::new("Occupancy profiles, general dwelling design airflow, ventilation effectiveness, contaminant evidence and the remaining thermal criteria beyond the documented applicability of VE-22 to VE-24 require further models.", "Belegungsprofile, allgemeine Auslegungsvolumenströme für Wohnungen, Lüftungseffektivität, Schadstoffnachweise und die übrigen thermischen Kriterien außerhalb der Anwendungsbereiche von VE-22 bis VE-24 erfordern weitere Modelle.")), SpecText::new("Remaining indoor-environment criteria for comfort, occupancy and air quality.", "Übrige Innenraumkriterien für Komfort, Belegung und Luftqualität.")),
++    SpecTrace::new("VE-04", "DIN EN 16798-1:2022-03 / German National Annex", "UseProfile", Realisation::NotModelled(SpecText::new("Occupancy profiles, general dwelling design airflow, contaminant evidence and the remaining thermal criteria beyond VE-22 to VE-24 require further models. VE-29 covers the project-specific ventilation-effectiveness correction for the 2017 Part 3 basis.", "Belegungsprofile, allgemeine Auslegungsvolumenströme für Wohnungen, Schadstoffnachweise und die übrigen thermischen Kriterien außerhalb der Anwendungsbereiche von VE-22 bis VE-24 erfordern weitere Modelle. VE-29 deckt die projektspezifische Korrektur der Lüftungseffektivität nach Teil 3:2017 ab.")), SpecText::new("Remaining indoor-environment criteria for comfort, occupancy and air quality.", "Übrige Innenraumkriterien für Komfort, Belegung und Luftqualität.")),
+     SpecTrace::new("VE-05", "DIN EN 16798-3:2017-11", "VentilationSystem", Realisation::Check(&["din16798-3.capacity.", "din16798-3.filter.", "din16798-3.hr.", "din16798-3.humid.", "din16798-3.sfp."]), SpecText::new("The report reaches the existing non-residential checks for design flow, filtration, heat recovery, humidity and fan power.", "Der Bericht führt die vorhandenen Nichtwohngebäudeprüfungen für Auslegungsvolumenstrom, Filtration, Wärmerückgewinnung, Feuchte und Ventilatorleistung aus.")),
+     SpecTrace::new("VE-06", "DIN EN 16798-3:2026-10", "VentilationSystem", Realisation::NotModelled(SpecText::new("Revised system definitions, filtration, heat recovery, leakage, fan power and the national annex need an edition-specific implementation.", "Überarbeitete Anlagendefinitionen, Filtration, Wärmerückgewinnung, Leckage, Ventilatorleistung und nationaler Anhang erfordern eine ausgabespezifische Implementierung.")), SpecText::new("Revised system definitions, filtration, heat recovery, leakage, fan power and the national annex need an edition-specific implementation.", "Überarbeitete Anlagendefinitionen, Filtration, Wärmerückgewinnung, Leckage, Ventilatorleistung und nationaler Anhang erfordern eine ausgabespezifische Implementierung.")),
+     SpecTrace::new("VE-07", "DIN EN 16798-5-1", "VentilationSystem", Realisation::Check(&["din16798-5-1.fan.", "din16798-5-1.fan-flow.", "din16798-5-1.setback"]), SpecText::new("The report estimates annual fan electricity at the documented operating point and shows the fan-flow and setback comparisons. Method 1 distribution and generation require time-step inputs.", "Der Bericht schätzt den jährlichen Ventilatorstrombedarf am erfassten Betriebspunkt und zeigt die Vergleiche zu Ventilatorvolumenstrom und Absenkbetrieb. Verteilung und Erzeugung nach Methode 1 erfordern Zeitschritteingaben.")),
+     SpecTrace::new("VE-08", "DIN EN 16798-5-2:2017-11", "VentilationSystem", Realisation::NotModelled(SpecText::new("A Slovenian national simplified monthly installed-fan-power estimate is available when explicitly evidenced. The complete EN Method 2 distribution and generation calculation remains unverified.", "Eine slowenische nationale vereinfachte Monatsabschätzung der installierten Ventilatorleistung ist bei ausdrücklichem Nachweis verfügbar. Das vollständige EN-Verfahren 2 für Verteilung und Erzeugung bleibt ungeprüft.")), SpecText::new("A Slovenian national simplified monthly installed-fan-power estimate is available when explicitly evidenced. The complete EN Method 2 distribution and generation calculation remains unverified.", "Eine slowenische nationale vereinfachte Monatsabschätzung der installierten Ventilatorleistung ist bei ausdrücklichem Nachweis verfügbar. Das vollständige EN-Verfahren 2 für Verteilung und Erzeugung bleibt ungeprüft.")),
+-    SpecTrace::new("VE-09", "DIN EN 16798-7", "Zone / Envelope", Realisation::NotModelled(SpecText::new("The applicable airtightness measurement and limit, infiltration method and exposure, and cellar design basis are not documented. The report explicitly marks these outcomes unverified.", "Anwendbare Luftdichtheitsmessung und Grenzwert, Infiltrationsverfahren und Exposition sowie die Auslegungsgrundlage des Kellers sind nicht dokumentiert. Der Bericht weist diese Ergebnisse ausdrücklich als ungeprüft aus.")), SpecText::new("Air infiltration and cellar ventilation require an evidenced method and applicability.", "Infiltration und Kellerlüftung erfordern ein belegtes Verfahren und einen Anwendungsnachweis.")),
++    SpecTrace::new("VE-09", "DIN EN 16798-7", "Zone / Envelope", Realisation::NotModelled(SpecText::new("VE-31 through VE-33 cover recorded pressure-test and site-wind inputs and a documented steady zone calculation. The applicable airtightness limit, required operating conditions for complete infiltration assessment and separate cellar design basis remain unverified.", "VE-31 bis VE-33 erfassen dokumentierte Druckprüf- und Standortwindeingaben sowie eine stationäre Zonenberechnung. Der anwendbare Luftdichtheitsgrenzwert, die für einen vollständigen Infiltrationsnachweis erforderlichen Betriebsbedingungen und die gesonderte Kellerbemessung bleiben ungeprüft.")), SpecText::new("Air infiltration and cellar ventilation require an evidenced method and applicability.", "Infiltration und Kellerlüftung erfordern ein belegtes Verfahren und einen Anwendungsnachweis.")),
+     SpecTrace::new("VE-10", "DIN EN 16798-9 / DIN EN 16798-13 / DIN EN 16798-15", "CoolingSystem", Realisation::NotModelled(SpecText::new("Cooling system distribution, generation and storage need clause-level traces and normative fixtures.", "Kälteverteilung, Kälteerzeugung und Speicherung erfordern abschnittsgenaue Rückverfolgung und normative Prüffälle.")), SpecText::new("Cooling system distribution, generation and storage need clause-level traces and normative fixtures.", "Kälteverteilung, Kälteerzeugung und Speicherung erfordern abschnittsgenaue Rückverfolgung und normative Prüffälle.")),
+     SpecTrace::new("VE-11", "EN 16798-3:2017 Table 19 / DIN EN 16798-17", "VentilationSystem", Realisation::Check(&["din16798-3.duct.", "din16798-17.inspection-age."]), SpecText::new("Compares the entered duct air leakage factor in SI units against the pressure-dependent Part 3:2017 class limit and records the Part 17 inspection age.", "Vergleicht den eingegebenen Kanalleckagefaktor in SI-Einheiten mit dem druckabhängigen Klassengrenzwert nach Teil 3:2017 und erfasst die Zeit seit der Inspektion nach Teil 17.")),
+-    SpecTrace::new("VE-12", "DIN EN 16798-17", "Inspection", Realisation::NotModelled(SpecText::new("The technical and site-measurement procedures still require a dedicated assessment.", "Die technischen Verfahren und die Messverfahren vor Ort erfordern eine eigene Bewertung.")), SpecText::new("The technical and site-measurement procedures still require a dedicated assessment.", "Die technischen Verfahren und die Messverfahren vor Ort erfordern eine eigene Bewertung.")),
++    SpecTrace::new("VE-12", "DIN EN 16798-17", "Inspection", Realisation::NotModelled(SpecText::new("The inspection rows document pre-inspection, selected mechanical ventilation observations, site sampling and Method 1 central pressure. The remaining site procedures and the ventilation-only and air-conditioning methods as a whole still require separate assessment.", "Die Inspektionsnachweise erfassen die Vorprüfung, ausgewählte Beobachtungen an mechanischen Lüftungsanlagen, Stichproben vor Ort und die Druckmessung an Zentralanlagen nach Methode 1. Die übrigen Vor-Ort-Verfahren sowie die vollständigen Verfahren für Lüftungs- und Klimaanlagen bleiben gesondert zu bewerten.")), SpecText::new("The technical and site-measurement procedures still require a dedicated assessment.", "Die technischen Verfahren und die Messverfahren vor Ort erfordern eine eigene Bewertung.")),
+     SpecTrace::new("VE-13", "DIN EN 16798-1:2022-03 NA.5.1.1 / EN 16798-1:2019 B.3.1.1", "Zone / VentilationSystem", Realisation::Check(&["din16798-1.vent.", "din16798-3.capacity."]), SpecText::new("For occupied non-residential zones with complete mixing, the design airflow respects the 4 L/s per-person minimum. System capacity accounts for the minimum of each served zone.", "Für belegte Nichtwohnräume mit vollständiger Vermischung gilt ein Auslegungs-Außenluftvolumenstrom von mindestens 4 l/s je Person. Die Anlagenkapazität berücksichtigt den Mindestwert jeder versorgten Zone.")),
+     SpecTrace::new("VE-14", "EN 16798-1:2019 §6.3.2 / Tables B.9–B.12", "Zone", Realisation::Check(&["din16798-1.vent.", "din16798-1.co2."]), SpecText::new("The report and category diagrams evaluate the selected complete-mixing zone design method. Defaults include the reference CO₂ balance, the greater of the two office rates and the selected residential supply criterion.", "Bericht und Kategoriediagramme bewerten das gewählte Raum-Auslegungsverfahren bei vollständiger Vermischung. Standardwerte umfassen die CO₂-Stoffbilanz, den größeren der beiden Büro-Luftvolumenströme und das gewählte Wohnraum-Zuluftkriterium.")),
+     SpecTrace::new("VE-15", "DIN EN 16798-1:2022-03 NA.5.1.2–NA.5.2", "Zone", Realisation::Check(&["din16798-1.vent.", "din16798-1.co2."]), SpecText::new("German non-residential design uses Tables NA.6 and NA.7 for perceived air quality and Table NA.9 for the CO₂ reference. Method 3 is excluded and the German dwelling branch requires a dwelling-unit design basis.", "Die deutsche Auslegung für Nichtwohngebäude nutzt Tabellen NA.6 und NA.7 für empfundene Luftqualität sowie Tabelle NA.9 für den CO₂-Bezugswert. Verfahren 3 ist ausgeschlossen und die deutsche Wohnraumlüftung erfordert eine Auslegungsgrundlage für die Nutzeinheit.")),
+@@ -33,16 +33,35 @@
+     SpecTrace::new("VE-23", "DIN EN 16798-1:2022-03 §NA.4.1", "Zone", Realisation::Check(&["din16798-1.temperature.hourly."]), SpecText::new("Checks annual thermal comfort evidence from an ordered series of 8,760 hourly records within the documented German Category II applicability.", "Prüft den Jahresnachweis des thermischen Komforts anhand einer geordneten Reihe von 8.760 Stundenwerten im dokumentierten deutschen Anwendungsbereich der Kategorie II.")),
+     SpecTrace::new("VE-24", "DIN EN 16798-1:2022-03 Table NA.4", "Zone", Realisation::Check(&["din16798-1.local-comfort."]), SpecText::new("For a documented German Category II comfort design, checks head–ankle air-temperature increase, floor surface temperature and four directional radiant asymmetries separately.", "Prüft für den dokumentierten deutschen Komfortentwurf der Kategorie II die Lufttemperaturzunahme zwischen Fußgelenk und Kopf, die Fußbodenoberflächentemperatur und vier gerichtete Strahlungsasymmetrien getrennt.")),
+     SpecTrace::new("VE-25", "DIN EN 16798-17 §§3.2, 5.3.1, 6.4.2", "Inspection", Realisation::Check(&["din16798-17.pre-inspection-documents.", "din16798-17.inspection-evidence.", "din16798-17.filter-findings."]), SpecText::new("Records the review of original and alteration documents, minimum inspection evidence and separately cited air-filter findings. Filter performance and the complete inspection remain unverified.", "Erfasst die Prüfung der Ursprungs- und Änderungsunterlagen, die Mindestnachweise der Inspektion und separat belegte Luftfilterfeststellungen. Filterleistung und vollständige Inspektion bleiben ungeprüft.")),
+-    SpecTrace::new("VE-26", "EN 16798-17:2017 §§6.2, 6.4.2.3 · report evidence", "Inspection", Realisation::Check(&["din16798-17.recorded-airflow.", "din16798-17.recorded-fan-power."]), SpecText::new("Records supply and extract airflow and mechanical-system fan electrical power with references. Documented values are information; missing fan-power or incomplete airflow evidence is unverified, with no efficiency threshold assumed.", "Erfasst Zu- und Abluftvolumenstrom sowie die elektrische Ventilatorleistung mechanischer Anlagen mit Nachweisen. Dokumentierte Werte sind Informationen; fehlender Leistungsnachweis oder unvollständiger Volumenstromnachweis bleiben ungeprüft, ein Effizienzgrenzwert wird nicht angenommen.")),
+-    SpecTrace::new("VE-27", "EN 16798-17:2017 §6.4.2.8 · report evidence", "Inspection", Realisation::Check(&["din16798-17.operating-period-comparison."]), SpecText::new("For mechanical ventilation, records the inspector’s comparison of building-use periods and operating control settings with their sources. Missing evidence is unverified; a recorded difference is information, not a compliance verdict.", "Erfasst für mechanische Lüftung den Vergleich der Gebäudenutzungszeiten mit den Betriebszeiten der Regelung durch die Inspektion samt Quellen. Fehlende Nachweise bleiben ungeprüft; eine erfasste Abweichung ist eine Information und kein Konformitätsurteil.")),
++    SpecTrace::new("VE-26", "EN 16798-17:2017 §§6.2, 6.4.2.3 · report evidence", "Inspection", Realisation::Check(&["din16798-17.recorded-airflow.", "din16798-17.recorded-fan-power."]), SpecText::new("Records supply and extract airflow and mechanical-system fan electrical power with references. Documented values are information; missing fan-power or incomplete airflow evidence is unverified, with no efficiency threshold assumed. Applicable to recorded Method 1; Method 2 is excluded and an unknown method is unverified.", "Erfasst Zu- und Abluftvolumenstrom sowie die elektrische Ventilatorleistung mechanischer Anlagen mit Nachweisen. Dokumentierte Werte sind Informationen; fehlender Leistungsnachweis oder unvollständiger Volumenstromnachweis bleiben ungeprüft, ein Effizienzgrenzwert wird nicht angenommen. Gilt für dokumentiertes Verfahren 1; Verfahren 2 ist ausgeschlossen und ein unbekanntes Verfahren bleibt ungeprüft.")),
++    SpecTrace::new("VE-27", "EN 16798-17:2017 §6.4.2.8 · report evidence", "Inspection", Realisation::Check(&["din16798-17.operating-period-comparison."]), SpecText::new("For mechanical ventilation, records the inspector’s comparison of building-use periods and operating control settings with their sources. Missing evidence is unverified; a recorded difference is information, not a compliance verdict. Applicable to recorded Method 1; Method 2 is excluded and an unknown method is unverified.", "Erfasst für mechanische Lüftung den Vergleich der Gebäudenutzungszeiten mit den Betriebszeiten der Regelung durch die Inspektion samt Quellen. Fehlende Nachweise bleiben ungeprüft; eine erfasste Abweichung ist eine Information und kein Konformitätsurteil. Gilt für dokumentiertes Verfahren 1; Verfahren 2 ist ausgeschlossen und ein unbekanntes Verfahren bleibt ungeprüft.")),
++    SpecTrace::new("VE-28", "EN 16798-17:2017 §1 · report evidence", "Inspection", Realisation::Check(&["din16798-17.distribution-evidence."]), SpecText::new("Records distribution and exhaust scope, observations and references as information; absent, unknown and inaccessible states are distinguished. The full inspection remains unverified.", "Erfasst Umfang, Beobachtungen und Nachweise zu Luftverteilung und Abluft als Information; Abwesenheit, Unbekanntes und Unzugänglichkeit werden unterschieden. Die vollständige Inspektion bleibt ungeprüft.")),
++    SpecTrace::new("VE-29", "DIN EN 16798-3:2017-11 §10.1.2", "ZoneDocument.ventilationEffectiveness", Realisation::Check(&["din16798-3.effectiveness."]), SpecText::new("Determine outdoor air at the diffuser from the breathing-zone target and the documented project ventilation effectiveness for applicable non-residential mechanical systems.", "Den Außenluftvolumenstrom am Luftdurchlass aus dem Sollwert im Atembereich und der projektspezifisch nachgewiesenen Lüftungseffektivität für geeignete mechanische Anlagen in Nichtwohngebäuden bestimmen.")),
++    SpecTrace::new("VE-30", "DIN EN 16798-17:2019-09 §§6.2, 6.4.2.3 / CEN/TR 16798-18:2017 §6", "VentilationSystem.inspectionEvidence", Realisation::Check(&["din16798-17.inspected-sfp."]), SpecText::new("Calculate the inspected system specific fan power from the total electrical fan power and the greater of the documented supply and extract flows at the same operating point. Applicable to recorded Method 1; Method 2 is excluded and an unknown method is unverified.", "Die spezifische Ventilatorleistung der geprüften Anlage aus der gesamten elektrischen Ventilatorleistung und dem größeren der nachgewiesenen Zu- und Abluftvolumenströme am selben Betriebspunkt berechnen. Gilt für dokumentiertes Verfahren 1; Verfahren 2 ist ausgeschlossen und ein unbekanntes Verfahren bleibt ungeprüft.")),
++    SpecTrace::new("VE-31-ENVELOPE-PRESSURE", "DIN EN 16798-7:2017 Annex B.3.3.15", "Building envelope / Pressure test", Realisation::Check(&["din16798-7.envelope-pressure-leakage"]), SpecText::new("A documented pressure test yields the envelope leakage coefficient and the equivalent volume over one hour at 1 Pa.", "Eine dokumentierte Druckprüfung ergibt den Leckagekoeffizienten der Gebäudehülle und das entsprechende Luftvolumen in einer Stunde bei 1 Pa.")),
++    SpecTrace::new("VE-32-SITE-WIND", "DIN EN 16798-7:2017 §6.4.2.2", "Building envelope / Site wind", Realisation::Check(&["din16798-7.site-wind"]), SpecText::new("Recorded roughness and topography at the building site and weather station convert the documented reference wind to the site wind speed.", "Dokumentierte Rauigkeit und Topografie am Gebäude und an der Messstation ergeben aus dem Referenzwind die Standortwindgeschwindigkeit.")),
++    SpecTrace::new("VE-33-STEADY-PRESSURE", "DIN EN 16798-7:2017 §6.4.2, equations 67–68", "Ventilation zone / Steady airflow condition", Realisation::Check(&["din16798-7.steady-pressure."]), SpecText::new("For a documented steady zone condition, the report solves reference pressure and separates envelope leakage, opening flow and total outdoor air intake.", "Für einen dokumentierten stationären Zonenzustand ermittelt der Bericht den Referenzdruck und unterscheidet Leckageströmung, Öffnungsströmung und gesamte Außenluftzufuhr.")),
++    SpecTrace::new("VE-34-SITE-SAMPLING", "DIN EN 16798-17:2019-09 §§5.5, 8", "VentilationSystem.inspectionEvidence", Realisation::Check(&["din16798-17.on-site-sampling."]), SpecText::new("Records the inspected building or component scope, measurement count and inspection reference. An explicit zero is retained and incomplete evidence remains unverified.", "Erfasst die geprüften Gebäudeteile oder Komponenten, die Anzahl der Messungen und den Inspektionsnachweis. Eine ausdrücklich erfasste Null bleibt erhalten. Unvollständige Nachweise bleiben ungeprüft.")),
++    SpecTrace::new("VE-35-CENTRAL-PRESSURE", "DIN EN 16798-17:2019-09 §§6.4.2.3, 8", "VentilationSystem.inspectionEvidence", Realisation::Check(&["din16798-17.central-pressure."]), SpecText::new("For a documented Method 1 central system, reports upstream and downstream air handling unit and air filter readings and their signed pressure changes.", "Für eine dokumentierte Zentralanlage nach Methode 1 werden die Druckmesswerte vor und nach Lüftungsgerät und Luftfilter sowie die vorzeichenbehafteten Druckänderungen ausgewiesen.")),
++    SpecTrace::new("VE-36-HEAT-EXCHANGER", "DIN EN 16798-17:2019-09 §§6.4.2.5, 8", "VentilationSystem.inspectionEvidence", Realisation::Check(&["din16798-17.heat-exchanger."]), SpecText::new("Records exchanger scope, condition, cleanliness and reference for both inspection methods; inaccessible or incomplete evidence remains unverified.", "Erfasst Umfang, Zustand, Sauberkeit und Nachweis des Wärmeübertragers für beide Inspektionsverfahren; unzugängliche oder unvollständige Nachweise bleiben ungeprüft.")),
++    SpecTrace::new("VE-37-FILTER-MAINTENANCE", "DIN EN 16798-17:2019-09 §§6.4.2.4, 8", "VentilationSystem.inspectionEvidence", Realisation::Check(&["din16798-17.filter-maintenance."]), SpecText::new("Records filter cleaning or replacement frequency, elapsed time, the inspector’s comparison with visible evidence and its reference. Incomplete history remains unverified. Applicable to recorded Method 1; Method 2 is excluded and an unknown method is unverified.", "Erfasst Wechsel- oder Reinigungsintervall, verstrichene Zeit, den Abgleich mit dem Sichtbefund und den Nachweis. Unvollständige Angaben bleiben ungeprüft. Gilt für dokumentiertes Verfahren 1; Verfahren 2 ist ausgeschlossen und ein unbekanntes Verfahren bleibt ungeprüft.")),
++    SpecTrace::new("VE-38-AIR-TERMINALS", "DIN EN 16798-17:2019-09 §§6.4.2.6, 8", "VentilationSystem.inspectionEvidence", Realisation::Check(&["din16798-17.air-terminals."]), SpecText::new("Records inspected inlet and outlet scope, cleanliness, operation, adequacy and occupant concerns with a reference; incomplete observations remain unverified. Applicable to recorded Method 1; Method 2 is excluded and an unknown method is unverified.", "Erfasst Umfang, Sauberkeit, Funktion und Eignung der Ein- und Auslässe sowie Nutzerhinweise mit Nachweis; unvollständige Beobachtungen bleiben ungeprüft. Gilt für dokumentiertes Verfahren 1; Verfahren 2 ist ausgeschlossen und ein unbekanntes Verfahren bleibt ungeprüft.")),
++    SpecTrace::new("VE-39-FILTER-MONITORING", "DIN EN 16798-17:2019-09 §§6.4.2.4, 8", "VentilationSystem.inspectionEvidence", Realisation::Check(&["din16798-17.filter-monitoring."]), SpecText::new("For documented Method 1, records the presence and condition of filter pressure gauges and change-warning devices or controls. Inaccessible or incomplete evidence is unverified; Method 2 is excluded.", "Erfasst für dokumentiertes Verfahren 1 Vorhandensein und Zustand von Filterdruckmessgeräten und Wechselanzeigen oder Regelungen. Unzugängliche oder unvollständige Nachweise bleiben ungeprüft; Verfahren 2 ist ausgeschlossen.")),
++    SpecTrace::new("VE-40-GAS-MITIGATION", "DIN EN 16798-17:2019-09 §§6.4.1.4, 8", "VentilationSystem.inspectionEvidence", Realisation::Check(&["din16798-17.gas-mitigation."]), SpecText::new("For documented Method 1, records whether a specific-gas mitigation ventilation system exists and was operating during inspection, without inferring gas concentration or safety. Method 2 is excluded.", "Erfasst für dokumentiertes Verfahren 1, ob eine Lüftungsanlage zur Schadgasminderung vorhanden war und während der Inspektion betrieben wurde, ohne Schadgaskonzentration oder Sicherheit abzuleiten. Verfahren 2 ist ausgeschlossen.")),
++    SpecTrace::new("VE-41-DOCUMENTATION-REVIEW", "DIN EN 16798-17:2019-09 §§5.3.6, 6.3, 7.3", "VentilationSystem.inspectionEvidence", Realisation::Check(&["din16798-17.documentation-review."]), SpecText::new("For either inspection method, records missing or outdated documents, collection priorities and the comparison of documents with installed components and drawings. Incomplete evidence remains unverified.", "Erfasst für beide Inspektionsverfahren fehlende oder veraltete Unterlagen, Erhebungsprioritäten und den Abgleich von Unterlagen mit Anlage und Zeichnungen. Unvollständige Nachweise bleiben ungeprüft.")),
++    SpecTrace::new("VE-42-DUCTWORK", "DIN EN 16798-17:2019-09 §§6.4.1.5, 6.4.2.2, 7.4.6", "VentilationSystem.inspectionEvidence", Realisation::Check(&["din16798-17.ductwork."]), SpecText::new("For documented Method 1 or 2, records the inspected ductwork scope, condition, integrity and cleanliness with a reference. Uninspected or inaccessible ductwork remains unverified.", "Erfasst für dokumentiertes Verfahren 1 oder 2 Umfang, Zustand, Unversehrtheit und Sauberkeit der geprüften Luftleitungen mit Nachweis. Ungeprüfte oder unzugängliche Luftleitungen bleiben ungeprüft.")),
++    SpecTrace::new("VE-43-NOISE-OBSERVATION", "DIN EN 16798-17:2019-09 §6.4.2.10.1", "VentilationSystem.inspectionEvidence", Realisation::Check(&["din16798-17.noise-observation."]), SpecText::new("For documented Method 1, records the observed excessive noise, vibration or cross-talk and its probable cause, or documents that none was observed in the inspected scope. No acoustic limit is assessed.", "Erfasst für dokumentiertes Verfahren 1 beobachteten übermäßigen Lärm, Vibration oder Übersprechen und die vermutete Ursache oder dokumentiert deren Fehlen im geprüften Bereich. Ein akustischer Grenzwert wird nicht bewertet.")),
++    SpecTrace::new("VE-44-ACCESS-LIMITATIONS", "DIN EN 16798-17:2019-09 §5.4", "VentilationSystem.inspectionEvidence", Realisation::Check(&["din16798-17.access-limitations."]), SpecText::new("For both inspection methods, records inaccessible system parts, the reasons they could not be checked and their reference, or explicitly documents the inspected scope without access limitations.", "Erfasst für beide Inspektionsverfahren unzugängliche Anlagenteile, Gründe für die fehlende Prüfung und den Nachweis oder dokumentiert ausdrücklich den geprüften Umfang ohne Zugangsbeschränkungen.")),
++    SpecTrace::new("VE-45-MAINTENANCE-SCOPE", "DIN EN 16798-17:2019-09 §§6.4.1.1, 7.4.2", "VentilationSystem.inspectionEvidence", Realisation::Check(&["din16798-17.maintenance-scope."]), SpecText::new("For both inspection methods, records inspection aspects simplified or reduced on maintenance-program evidence, or explicitly documents no reduction within the described scope. Adequacy is not assessed.", "Erfasst für beide Inspektionsverfahren aufgrund von Wartungsnachweisen vereinfachte oder reduzierte Inspektionsaspekte oder dokumentiert ausdrücklich keine Reduzierung im beschriebenen Umfang. Die Angemessenheit wird nicht bewertet.")),
++    SpecTrace::new("VE-46-TERMINAL-SELECTION", "DIN EN 16798-17:2019-09 §6.4.2.6", "VentilationSystem.inspectionEvidence", Realisation::Check(&["din16798-17.terminal-selection."]), SpecText::new("For Method 1, records the measured inlet/exhaust scope and selection guidance when airflow measurements were performed, or explicitly documents no such measurements. Representativeness is not assessed.", "Erfasst für Verfahren 1 den Umfang gemessener Luftdurchlässe und Auswahlhinweise bei durchgeführten Volumenstrommessungen oder dokumentiert ausdrücklich deren Fehlen. Die Repräsentativität wird nicht bewertet.")),
+ ];
+ 
+ /// 📑️ Ordered overview sections and their associated trace rows.
+ pub const SECTIONS: &[SpecTraceSection] = &[
+     SpecTraceSection { id: "spec-trace-thermal-comfort", designation: None, title: SpecText::new("Thermal comfort", "Thermischer Komfort"), rows: &[0, 15, 16, 19, 22, 23] },
+-    SpecTraceSection { id: "spec-trace-indoor-air", designation: None, title: SpecText::new("Indoor air and ventilation design", "Raumluft und Lüftungsauslegung"), rows: &[1, 3, 12, 13, 14, 17, 18, 21] },
++    SpecTraceSection { id: "spec-trace-indoor-air", designation: None, title: SpecText::new("Indoor air and ventilation design", "Raumluft und Lüftungsauslegung"), rows: &[1, 3, 28, 12, 13, 14, 17, 18, 21] },
+     SpecTraceSection { id: "spec-trace-lighting-noise", designation: None, title: SpecText::new("Lighting and acoustics", "Beleuchtung und Akustik"), rows: &[2, 20] },
+-    SpecTraceSection { id: "spec-trace-ventilation-systems", designation: None, title: SpecText::new("Ventilation systems and energy", "Lüftungsanlagen und Energie"), rows: &[4, 5, 6, 7, 8] },
++    SpecTraceSection { id: "spec-trace-ventilation-systems", designation: None, title: SpecText::new("Ventilation systems and energy", "Lüftungsanlagen und Energie"), rows: &[4, 5, 6, 7, 8, 30, 31, 32] },
+     SpecTraceSection { id: "spec-trace-cooling", designation: None, title: SpecText::new("Cooling systems", "Kühlanlagen"), rows: &[9] },
+-    SpecTraceSection { id: "spec-trace-inspection", designation: None, title: SpecText::new("Inspection and leakage", "Inspektion und Leckage"), rows: &[10, 11, 24, 25, 26] },
++    SpecTraceSection { id: "spec-trace-inspection", designation: None, title: SpecText::new("Inspection and leakage", "Inspektion und Leckage"), rows: &[10, 11, 24, 25, 26, 27, 29, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45] },
+ ];
+--- /Users/ueli/Documents/semio/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
++++ /Users/ueli/Documents/semio/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
+@@ -1,562 +1,682 @@
+ {
+-  "code": "din18599",
+-  "standard": "DIN V 18599",
+-  "spec": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/NORM-ARTIFACTS-FEATURE-COMPLETE-COMPLIANCE-ASSESSMENTS/din18599-normative-scope-2026-11-21.md",
+-  "specIds": [
++ "code": "din18599",
++ "standard": "DIN V 18599",
++ "spec": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/NORM-ARTIFACTS-FEATURE-COMPLETE-COMPLIANCE-ASSESSMENTS/din18599-normative-scope-2026-11-21.md",
++ "specIds": [
++  "DE-01",
++  "DE-02",
++  "DE-03",
++  "DE-04",
++  "DE-05",
++  "DE-06",
++  "DE-07",
++  "DE-08",
++  "DE-09",
++  "DE-10",
++  "DE-11",
++  "DE-12",
++  "DE-13",
++  "DE-14",
++  "DE-15",
++  "DE-16",
++  "DE-17",
++  "DE-18",
++  "DE-19",
++  "DE-20",
++  "DE-21",
++  "DE-22",
++  "DE-23",
++  "DE-24-SFP",
++  "DE-25-PV",
++  "DE-26-FAN-SCHEDULE",
++  "DE-27-REFERENCE-SYSTEMS",
++  "DE-28-THERMAL-BRIDGES",
++  "DE-29-AIR-TREATMENT",
++  "DE-30-COGENERATION",
++  "DE-31-OCCUPANCY",
++  "DE-32-PV-FULL-EXPORT",
++  "DE-33-CLIMATE-BASIS",
++  "DE-34-FACADE-DAYLIGHT",
++  "DE-35-LIGHTING-ROOM-INDEX",
++  "DE-36-WIND-PRODUCTION"
++ ],
++ "items": [
++  {
++   "id": "DE-01",
++   "clause": "DIN V 18599-1:2018-09 / DIN V 18599-10:2018-09",
++   "entity": "Building / Zone",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.1.net-floor-area",
++     "din18599.1.heated-volume",
++     "din18599.1.climate-composition"
++    ]
++   },
++   "description": {
++    "en": "The report checks recorded reference areas, volume and selection of climate data.",
++    "de": "Der Bericht prüft erfasste Bezugsflächen, Volumen und die Auswahl der Klimadaten."
++   }
++  },
++  {
++   "id": "DE-02",
++   "clause": "DIN V 18599-2:2018-09",
++   "entity": "Zone",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.2.heating-demand",
++     "din18599.2.cooling-need.",
++     "din18599.2.transparent-area-basis"
++    ]
++   },
++   "description": {
++    "en": "The monthly balance uses recorded transparent-to-gross area ratios for solar gains on the 2018 basis. Missing or invalid ratios leave heating and cooling estimates unverified.",
++    "de": "Die Monatsbilanz verwendet für solare Wärmegewinne auf Grundlage der Ausgabe 2018 die erfassten transparenten Flächenanteile. Ohne gültige Anteile bleiben die Heiz- und Kühlbedarfswerte ungeprüft."
++   }
++  },
++  {
++   "id": "DE-03",
++   "clause": "DIN V 18599-3:2018-09",
++   "entity": "VentilationSystem",
++   "realisation": {
++    "kind": "not-modelled",
++    "reason": {
++     "en": "The separate documented-indicator denormalization is informational. System selection, upstream indicator corrections, process interactions and integration into the complete building energy balance remain unverified.",
++     "de": "Die separate Denormierung dokumentierter Kennwerte ist informativ. Anlagenauswahl, vorausgehende Kennwertkorrekturen, Prozesswechselwirkungen und die Einbindung in die vollständige Gebäudebilanz bleiben ungeprüft."
++    }
++   },
++   "description": {
++    "en": "The separate documented-indicator denormalization is informational. System selection, upstream indicator corrections, process interactions and integration into the complete building energy balance remain unverified.",
++    "de": "Die separate Denormierung dokumentierter Kennwerte ist informativ. Anlagenauswahl, vorausgehende Kennwertkorrekturen, Prozesswechselwirkungen und die Einbindung in die vollständige Gebäudebilanz bleiben ungeprüft."
++   }
++  },
++  {
++   "id": "DE-04",
++   "clause": "DIN V 18599-4:2018-09",
++   "entity": "Zone",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.4.lighting-power."
++    ]
++   },
++   "description": {
++    "en": "The report uses the stored zone's lighting power and assigned use.",
++    "de": "Der Bericht verwendet die Beleuchtungsleistung und Nutzungszuordnung der gespeicherten Zone."
++   }
++  },
++  {
++   "id": "DE-05",
++   "clause": "DIN V 18599-5:2018-09",
++   "entity": "HeatingSystem",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.5.heating-efficiency"
++    ]
++   },
++   "description": {
++    "en": "The assessment evaluates supplied heating efficiency inputs.",
++    "de": "Die Bewertung verwendet die angegebenen Wirkungsgrade der Heizung."
++   }
++  },
++  {
++   "id": "DE-06",
++   "clause": "DIN V 18599-6:2018-09",
++   "entity": "VentilationSystem",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.6.heat-recovery"
++    ]
++   },
++   "description": {
++    "en": "The residential ventilation assessment records the heat recovery factor used in the indicative balance.",
++    "de": "Die Bewertung der Wohnungslüftung erfasst den Wärmerückgewinnungsgrad der überschlägigen Bilanz."
++   }
++  },
++  {
++   "id": "DE-07",
++   "clause": "DIN V 18599-7:2018-09",
++   "entity": "CoolingSystem",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.7.cooling"
++    ]
++   },
++   "description": {
++    "en": "The report shows the modeled cooling demand. The comparison remains unverified when a transparent-area ratio is missing or invalid.",
++    "de": "Der Bericht zeigt den modellierten Kühlbedarf. Ohne gültigen transparenten Flächenanteil bleibt der Vergleich ungeprüft."
++   }
++  },
++  {
++   "id": "DE-08",
++   "clause": "DIN V 18599-8:2018-09",
++   "entity": "HotWaterSystem",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.8.dhw"
++    ]
++   },
++   "description": {
++    "en": "The report evaluates modeled domestic hot water energy.",
++    "de": "Der Bericht bewertet den modellierten Energiebedarf für Trinkwarmwasser."
++   }
++  },
++  {
++   "id": "DE-09",
++   "clause": "DIN V 18599-9:2018-09",
++   "entity": "EnergySupply",
++   "realisation": {
++    "kind": "not-modelled",
++    "reason": {
++     "en": "The complete generation and allocation methods require normative cases for on-site generation.",
++     "de": "Die vollständigen Erzeugungs- und Aufteilungsmethoden erfordern normative Fälle zur gebäudenahen Erzeugung."
++    }
++   },
++   "description": {
++    "en": "The complete generation and allocation methods require normative cases for on-site generation.",
++    "de": "Die vollständigen Erzeugungs- und Aufteilungsmethoden erfordern normative Fälle zur gebäudenahen Erzeugung."
++   }
++  },
++  {
++   "id": "DE-10",
++   "clause": "DIN V 18599-10:2018-09",
++   "entity": "Use profile / Reference climate",
++   "realisation": {
++    "kind": "not-modelled",
++    "reason": {
++     "en": "The stored profiles and climate series need comparison to all applicable publication tables and usage variants.",
++     "de": "Die gespeicherten Profile und Klimareihen müssen mit allen einschlägigen Tabellen und Nutzungsvarianten abgeglichen werden."
++    }
++   },
++   "description": {
++    "en": "The stored profiles and climate series need comparison to all applicable publication tables and usage variants.",
++    "de": "Die gespeicherten Profile und Klimareihen müssen mit allen einschlägigen Tabellen und Nutzungsvarianten abgeglichen werden."
++   }
++  },
++  {
++   "id": "DE-11",
++   "clause": "DIN V 18599-11:2018-09",
++   "entity": "BuildingAutomation",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.11.automation"
++    ]
++   },
++   "description": {
++    "en": "Report the recorded automation class and indicative model factor without a class-based compliance verdict; statutory calculation assumptions require their own applicable scope.",
++    "de": "Erfasste Automationsklasse und überschlägigen Modellfaktor ohne klassenbasiertes Konformitätsurteil ausweisen; gesetzliche Rechenannahmen erfordern ihren eigenen Anwendungsbereich."
++   }
++  },
++  {
++   "id": "DE-12",
++   "clause": "DIN V 18599-12:2017-04",
++   "entity": "Building",
++   "realisation": {
++    "kind": "not-modelled",
++    "reason": {
++     "en": "The residential scope is checked. The published building and system tables and their numerical method still require implementation and validation.",
++     "de": "Der Wohngebäude-Anwendungsbereich wird geprüft. Die veröffentlichten Gebäude- und Anlagentabellen und ihr Rechenverfahren sind noch umzusetzen und zu validieren."
++    }
++   },
++   "description": {
++    "en": "The residential scope is checked. The published building and system tables and their numerical method still require implementation and validation.",
++    "de": "Der Wohngebäude-Anwendungsbereich wird geprüft. Die veröffentlichten Gebäude- und Anlagentabellen und ihr Rechenverfahren sind noch umzusetzen und zu validieren."
++   }
++  },
++  {
++   "id": "DE-13",
++   "clause": "German Building Modernisation Act §§20–21",
++   "entity": "Building",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.geg.qp"
++    ]
++   },
++   "description": {
++    "en": "The report compares modeled primary energy with the reference. The comparison remains unverified when a transparent-area ratio is missing or invalid.",
++    "de": "Der Bericht vergleicht den modellierten Primärenergiebedarf mit der Referenz. Ohne gültigen transparenten Flächenanteil bleibt der Vergleich ungeprüft."
++   }
++  },
++  {
++   "id": "DE-14",
++   "clause": "DIN/TS 18599-1:2025-10 and DIN/TS 18599-2:2025-10",
++   "entity": "EnergyBalance",
++   "realisation": {
++    "kind": "not-modelled",
++    "reason": {
++     "en": "The revised zone inputs, schedules, primary energy factors and envelope losses need edition-specific calculations.",
++     "de": "Die geänderten Zonenangaben, Nutzungszeiten, Primärenergiefaktoren und Hüllverluste erfordern ausgabespezifische Berechnungen."
++    }
++   },
++   "description": {
++    "en": "The revised zone inputs, schedules, primary energy factors and envelope losses need edition-specific calculations.",
++    "de": "Die geänderten Zonenangaben, Nutzungszeiten, Primärenergiefaktoren und Hüllverluste erfordern ausgabespezifische Berechnungen."
++   }
++  },
++  {
++   "id": "DE-15",
++   "clause": "DIN/TS 18599 Supplement 1:2026-06",
++   "entity": "EnergyBalance",
++   "realisation": {
++    "kind": "not-modelled",
++    "reason": {
++     "en": "The revised inputs, end-energy comparison values and system applicability need direct verification.",
++     "de": "Die überarbeiteten Eingaben, Endenergiekennwerte und Systemanwendungsbereiche müssen direkt geprüft werden."
++    }
++   },
++   "description": {
++    "en": "The revised inputs, end-energy comparison values and system applicability need direct verification.",
++    "de": "Die überarbeiteten Eingaben, Endenergiekennwerte und Systemanwendungsbereiche müssen direkt geprüft werden."
++   }
++  },
++  {
++   "id": "DE-16",
++   "clause": "DIN V 18599-10:2018-09 §5 Table 4",
++   "entity": "ThermalZone",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.10.residential-internal-gains"
++    ]
++   },
++   "description": {
++    "en": "The detailed residential monthly balance derives internal gains from dwelling count category, net floor area and calendar days for the building and reference model.",
++    "de": "Die detaillierte Monatsbilanz für Wohnzonen ermittelt interne Wärmegewinne nach Wohnungszahlklasse, Nettogrundfläche und Kalendertagen für Gebäude und Referenzmodell."
++   }
++  },
++  {
++   "id": "DE-17",
++   "clause": "GModG §§15–16 / Annex 1",
++   "entity": "EnvelopeElement",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.geg.ht-prime"
++    ]
++   },
++   "description": {
++    "en": "The residential envelope check derives the specific transmission heat loss limit using the reference U-values on the modeled heat-transferring surfaces of the same geometry.",
++    "de": "Der Nachweis der Wohngebäudehülle ermittelt den Grenzwert des spezifischen Transmissionswärmeverlusts mit Referenz-U-Werten für die modellierten wärmeübertragenden Flächen gleicher Geometrie."
++   }
++  },
++  {
++   "id": "DE-18",
++   "clause": "GModG §23 / DIN V 18599-9:2018-09 §7.2",
++   "entity": "EnergySupply",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.geg.renewable-electricity"
++    ]
++   },
++   "description": {
++    "en": "The indicative monthly balance uses complete module-plane PV evidence when present or estimates generation from horizontal irradiation. It shows generation, eligible demand and the bounded allocation. Statutory qualification and solar-thermal allocation require separate evidence.",
++    "de": "Die überschlägige Monatsbilanz nutzt vollständige PV-Nachweise in Modulebene oder schätzt den Ertrag anhand der horizontalen Einstrahlung. Sie zeigt Ertrag, anrechenbaren Bedarf und begrenzte Zuordnung. Gesetzliche Anrechenbarkeit und die Zuordnung der Solarwärme erfordern eigene Nachweise."
++   }
++  },
++  {
++   "id": "DE-19",
++   "clause": "DIN V 18599-10:2018-09 Table E.6 and DIN Annex E interpretation of 2024-12-16",
++   "entity": "Climate / EnvelopeElement",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.1.climate-composition",
++     "din18599.2.heating-demand"
++    ]
++   },
++   "description": {
++    "en": "The Potsdam horizontal and outdoor-temperature series populate the climate child. Solar gains use the tabulated compass sectors, the mean on sector boundaries and linear interpolation between tabulated tilts.",
++    "de": "Die Reihen für horizontale Einstrahlung und Außentemperatur von Potsdam befüllen das Klimadokument. Solare Gewinne nutzen die tabellierten Himmelsrichtungen, Mittelwerte an Sektorgrenzen und lineare Interpolation zwischen Neigungen."
++   }
++  },
++  {
++   "id": "DE-20",
++   "clause": "DIN V 18599-10:2018-09 §5 Table 4",
++   "entity": "HotWaterSystem",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.10.residential-dhw"
++    ]
++   },
++   "description": {
++    "en": "The residential balance uses mean dwelling size and net floor area for useful domestic hot-water energy and apportions it by calendar days.",
++    "de": "Die Wohngebäudebilanz ermittelt die Trinkwarmwasser-Nutzenergie aus mittlerer Wohnungsgröße und Nettogrundfläche und verteilt sie nach Kalendertagen."
++   }
++  },
++  {
++   "id": "DE-21",
++   "clause": "GModG §22 and Annex 4",
++   "entity": "EnergyCarrier",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.geg.primary-energy-factor-basis"
++    ]
++   },
++   "description": {
++    "en": "All Annex 4 rows are shown. The balance applies fixed carrier factors and flags supply or plant-specific factors that require verification.",
++    "de": "Alle Zeilen der Anlage 4 werden angezeigt. Die Bilanz verwendet feste Energieträgerfaktoren und kennzeichnet versorgungs- oder anlagenspezifische Faktoren mit Nachweisbedarf."
++   }
++  },
++  {
++   "id": "DE-22",
++   "clause": "GModG §19 and Annex 3",
++   "entity": "ThermalZone / EnvelopeElement",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.geg.mean-u."
++    ]
++   },
++   "description": {
++    "en": "Non-residential envelope limits group exterior components by statutory class and heating setpoint. The mean applies area, adjacency and ground-perimeter rules.",
++    "de": "Für Nichtwohngebäude werden Außenbauteile nach gesetzlicher Klasse und Heizsolltemperatur gruppiert. Der Mittelwert berücksichtigt Flächen, angrenzende Bereiche und den Bodenplattenrand."
++   }
++  },
++  {
++   "id": "DE-23",
++   "clause": "GModG §18 and Annex 2 items 1.1–1.11 and 1.14",
++   "entity": "ThermalZone / EnvelopeElement",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.geg.qp",
++     "din18599.2.heating-demand"
++    ]
++   },
++   "description": {
++    "en": "The non-residential reference envelope uses the stored geometry, setpoint-specific transmittances, stated glazing characteristics and actual shading factor. Reference plant and solar-control glazing remain subject to verification.",
++    "de": "Die Nichtwohngebäude-Referenzhülle nutzt die erfasste Geometrie, Solltemperatur-abhängige U-Werte, Verglasungskennwerte und die tatsächliche Verschattung. Referenzanlagentechnik und Sonnenschutzverglasung bleiben nachzuweisen."
++   }
++  },
++  {
++   "id": "DE-24-SFP",
++   "clause": "dena guide 2023 §8.7 equation 1",
++   "entity": "VentilationSystem",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.3.specific-fan-power"
++    ]
++   },
++   "description": {
++    "en": "Reports specific fan power from the recorded electrical power and airflow; the applicable project limit is not assumed.",
++    "de": "Zeigt die spezifische Ventilatorleistung aus elektrischer Leistung und Luftvolumenstrom; eine geltende Projektgrenze wird nicht vorausgesetzt."
++   }
++  },
++  {
++   "id": "DE-25-PV",
++   "clause": "DIN V 18599-9:2018-09 §7.2.1 equation 64",
++   "entity": "PV monthly evidence",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.9.photovoltaic-yield."
++    ]
++   },
++   "description": {
++    "en": "Reports monthly net PV production from supplied module-plane irradiation, mean peak power and system performance factor. The editor resolves DIN V 18599-9:2018-09 Annex B.1 factors for crystalline, CIS, CdTe, amorphous triple, HIT and organic technologies and the three mounting classes. It also derives mean crystalline peak power using Annex B.2 and the standard degradation factor. The Potsdam reference can supply module-plane irradiation from azimuth and tilt. The document stores the resolved numeric values. Full generation and electricity allocation remain unimplemented.",
++    "de": "Zeigt die monatliche PV-Nettostromerzeugung aus erfasster Bestrahlung in Modulebene, mittlerer Peakleistung und Systemleistungsfaktor. Der Editor löst nach DIN V 18599-9:2018-09 Anhang B.1 Faktoren für kristalline, CIS-, CdTe-, amorphe Dreifach-, HIT- und organische Technologien sowie die drei Montageklassen auf. Er ermittelt auch die mittlere kristalline Peakleistung anhand von Anhang B.2 und dem Standard-Degradationsfaktor. Die Potsdamer Referenz liefert die Bestrahlung in Modulebene aus Azimut und Neigung. Das Dokument speichert die ermittelten Zahlenwerte. Die vollständige Erzeugung und Stromzuordnung sind nicht umgesetzt."
++   }
++  },
++  {
++   "id": "DE-26-FAN-SCHEDULE",
++   "clause": "DIN V 18599-10:2018-09 usage profiles 1, 2 and 8",
++   "entity": "Thermal zone ventilation operating schedule",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.10.fan-schedule."
++    ]
++   },
++   "description": {
++    "en": "Uses explicit 2018 ventilation schedules for individual offices, group offices and classrooms or kindergarten group rooms in the indicative fan electricity balance. The schedule must match the zone usage.",
++    "de": "Verwendet ausdrücklich gewählte Lüftungsbetriebszeiten von 2018 für Einzelbüros, Gruppenbüros und Klassenzimmer oder Kindergarten-Gruppenräume in der überschlägigen Ventilatorstrombilanz. Die Betriebszeit muss zur Zonennutzung passen."
++   }
++  },
++  {
++   "id": "DE-27-REFERENCE-SYSTEMS",
++   "clause": "GModG Annex 1 items 6–10",
++   "entity": "Residential reference building",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.geg.qp",
++     "din18599.2.heating-demand"
++    ]
++   },
++   "description": {
++    "en": "The reference uses central extract ventilation, no cooling, natural-gas heating for domestic hot water and class C automation. The reference fan energy and domestic hot-water system still need full calculation.",
++    "de": "Die Referenz nutzt zentrale Abluft, keine Kühlung, Erdgaswärme für Trinkwarmwasser und Automation der Klasse C. Ventilatorenergie und Warmwassersystem der Referenz sind noch vollständig zu berechnen."
++   }
++  },
++  {
++   "id": "DE-28-THERMAL-BRIDGES",
++   "clause": "DIN V 18599-2:2018-09 §6.2.5 b)",
++   "entity": "Building envelope / thermal bridges",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.2.6.2.5.thermal_bridge_correction"
++    ]
++   },
++   "description": {
++    "en": "Enter category equivalence and documented bridge lengths and Ψ values in Properties. The monthly balance uses the extended thermal-bridge correction when the evidence is complete.",
++    "de": "Kategoriegleichwertigkeit sowie nachgewiesene Wärmebrückenlängen und Ψ-Werte unter Eigenschaften eingeben. Bei vollständigem Nachweis verwendet die Monatsbilanz den erweiterten Wärmebrückenzuschlag."
++   }
++  },
++  {
++   "id": "DE-29-AIR-TREATMENT",
++   "clause": "DIN V 18599-3:2018-09 §7.5",
++   "entity": "VentilationSystem",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.3.7.5.documented-air-treatment"
++    ]
++   },
++   "description": {
++    "en": "Reports a separately documented corrected indicator and supplied airflow for one process and annual or monthly period, without adding it to the building energy balance.",
++    "de": "Zeigt einen separat belegten korrigierten Kennwert und Zuluftvolumenstrom für einen Prozess und Jahres- oder Monatszeitraum, ohne Addition zur Gebäudebilanz."
++   }
++  },
++  {
++   "id": "DE-30-COGENERATION",
++   "clause": "DIN V 18599-9:2018-09 §5.2",
++   "entity": "Heat-led motor cogeneration",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.9.cogeneration."
++    ]
++   },
++   "description": {
++    "en": "Reports annual heat, net electricity and gross fuel flows from project-documented heat-led motor cogeneration and a peak generator. Uses the supplied heat share and generator characteristics at the plant boundary. Building electricity allocation and primary-energy credit require separate assessment.",
++    "de": "Zeigt Jahreswärme, Nettostrom und Brennstoffeinsatz auf Brennwertbasis für eine projektbezogen dokumentierte wärmegeführte motorische KWK-Anlage mit Spitzenlasterzeuger. Verwendet den erfassten Wärmedeckungsanteil und die Erzeugerkennwerte an der Anlagengrenze. Stromzuordnung im Gebäude und Primärenergiegutschrift sind separat zu bewerten."
++   }
++  },
++  {
++   "id": "DE-31-OCCUPANCY",
++   "clause": "DIN V 18599-10:2018-09 Annex A, verified occupancy windows",
++   "entity": "Non-residential zone occupancy profile",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.10.occupancy-profile."
++    ]
++   },
++   "description": {
++    "en": "Reports the occupancy window, usage days and scheduled annual hours for 43 verified Annex A profiles. Hotel occupancy can continue after midnight. Occupancy windows are evaluated separately from system operation and energy use.",
++    "de": "Zeigt das Nutzungszeitfenster, die Nutzungstage und die planmäßigen Jahresstunden für 43 geprüfte Profile aus Anhang A. Hotelzimmer können über Mitternacht hinaus genutzt werden. Nutzungszeiten werden getrennt von Anlagenbetrieb und Energiebedarf ausgewertet."
++   }
++  },
++  {
++   "id": "DE-32-PV-FULL-EXPORT",
++   "clause": "DIN V 18599-9:2018-09 §7.5, documented full-export boundary",
++   "entity": "Photovoltaic system with full grid export",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.9.photovoltaic.full-grid-export"
++    ]
++   },
++   "description": {
++    "en": "Reports the physical annual grid export for a project that declares full grid export and supplies twelve months of valid module-plane production inputs. Statutory credit has its own assessment.",
++    "de": "Zeigt die physische jährliche Netzeinspeisung bei dokumentierter Volleinspeisung und gültigen Erzeugungsdaten in Modulebene für alle zwölf Monate. Die gesetzliche Anrechnung wird gesondert beurteilt."
++   }
++  },
++  {
++   "id": "DE-33-CLIMATE-BASIS",
++   "clause": "DIN V 18599-10:2018-09 §7.1 and Table E.6",
++   "entity": "Active monthly climate series",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.10.climate-reference-basis"
++    ]
++   },
++   "description": {
++    "en": "Compares active monthly outdoor temperatures and horizontal irradiance with the model's Potsdam reference series. Alternate project data stay available for comparison with the statutory primary-energy result unverified. Invalid input is reported separately.",
++    "de": "Vergleicht die erfassten monatlichen Außenlufttemperaturen und horizontalen Strahlungswerte mit der Potsdamer Bezugsreihe des Modells. Abweichende Projektdaten bleiben für den Vergleich verfügbar. Die gesetzliche Vorprüfung bleibt ungeprüft. Ungültige Eingaben werden gesondert angezeigt."
++   }
++  },
++  {
++   "id": "DE-34-FACADE-DAYLIGHT",
++   "clause": "DIN V 18599-4:2018-09 §5.2.2",
++   "entity": "Zone / Façade daylight",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.4.facade-daylight."
++    ]
++   },
++   "description": {
++    "en": "A documented single-opening rectangular area in a non-residential zone yields its daylight-served depth, width and area, plus the remaining area.",
++    "de": "Für einen dokumentierten rechteckigen Bereich in einer Nichtwohnzone mit einer Fassadenöffnung werden Tageslichttiefe, -breite, versorgte Fläche und Restfläche ausgewiesen."
++   }
++  },
++  {
++   "id": "DE-35-LIGHTING-ROOM-INDEX",
++   "clause": "DIN V 18599-4:2018-09 §5.4.2",
++   "entity": "Zone / Artificial lighting",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.4.lighting-room-index."
++    ]
++   },
++   "description": {
++    "en": "The rectangular artificial-light calculation area yields its geometric room index. Below 0.6 the report also identifies the optional table reference.",
++    "de": "Der rechteckige Kunstlicht-Berechnungsbereich ergibt seinen geometrischen Raumindex. Unter 0,6 weist der Bericht zusätzlich auf den zulässigen Tabellenbezugswert hin."
++   }
++  },
++  {
++   "id": "DE-36-WIND-PRODUCTION",
++   "clause": "DIN V 18599-9:2018-09 §6",
++   "entity": "Renewables / Wind turbine",
++   "realisation": {
++    "kind": "check",
++    "checks": [
++     "din18599.9.wind.annual",
++     "din18599.9.wind.month."
++    ]
++   },
++   "description": {
++    "en": "Documented 10 m wind means, hub-height adjustment and the turbine’s net power classes yield monthly and annual physical wind electricity.",
++    "de": "Dokumentierte Windmonatsmittel in 10 m Höhe, Nabenhöhenkorrektur und Netto-Leistungsklassen der Anlage ergeben den monatlichen und jährlichen physischen Windstromertrag."
++   }
++  }
++ ],
++ "sections": [
++  {
++   "id": "building-zone",
++   "title": {
++    "en": "Building, zones and climate",
++    "de": "Gebäude, Zonen und Klima"
++   },
++   "specIds": [
+     "DE-01",
++    "DE-33-CLIMATE-BASIS",
+     "DE-02",
++    "DE-28-THERMAL-BRIDGES",
++    "DE-10",
++    "DE-31-OCCUPANCY",
++    "DE-16",
++    "DE-19",
++    "DE-26-FAN-SCHEDULE"
++   ]
++  },
++  {
++   "id": "building-systems",
++   "title": {
++    "en": "Building services and energy use",
++    "de": "Anlagentechnik und Energiebedarf"
++   },
++   "specIds": [
+     "DE-03",
+     "DE-04",
++    "DE-34-FACADE-DAYLIGHT",
++    "DE-35-LIGHTING-ROOM-INDEX",
+     "DE-05",
+     "DE-06",
+     "DE-07",
+     "DE-08",
++    "DE-11",
++    "DE-20",
++    "DE-24-SFP",
++    "DE-29-AIR-TREATMENT"
++   ]
++  },
++  {
++   "id": "generation",
++   "title": {
++    "en": "Energy generation and allocation",
++    "de": "Energieerzeugung und Anrechnung"
++   },
++   "specIds": [
+     "DE-09",
+-    "DE-10",
+-    "DE-11",
++    "DE-18",
++    "DE-21",
++    "DE-25-PV",
++    "DE-32-PV-FULL-EXPORT",
++    "DE-30-COGENERATION",
++    "DE-36-WIND-PRODUCTION"
++   ]
++  },
++  {
++   "id": "editions",
++   "title": {
++    "en": "Residential method and newer editions",
++    "de": "Wohngebäudeverfahren und neuere Ausgaben"
++   },
++   "specIds": [
+     "DE-12",
++    "DE-14",
++    "DE-15"
++   ]
++  },
++  {
++   "id": "statutory-balance",
++   "title": {
++    "en": "Statutory energy and envelope assessment",
++    "de": "Gesetzliche Energie- und Hüllenbewertung"
++   },
++   "specIds": [
+     "DE-13",
+-    "DE-14",
+-    "DE-15",
+-    "DE-16",
+     "DE-17",
+-    "DE-18",
+-    "DE-19",
+-    "DE-20",
+-    "DE-21",
+     "DE-22",
+     "DE-23",
+-    "DE-24-SFP",
+-    "DE-25-PV",
+-    "DE-26-FAN-SCHEDULE",
+-    "DE-27-REFERENCE-SYSTEMS",
+-    "DE-28-THERMAL-BRIDGES",
+-    "DE-29-AIR-TREATMENT"
+-  ],
+-  "items": [
+-    {
+-      "id": "DE-01",
+-      "clause": "DIN V 18599-1:2018-09 / DIN V 18599-10:2018-09",
+-      "entity": "Building / Zone",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.1.net-floor-area",
+-          "din18599.1.heated-volume",
+-          "din18599.1.climate-composition"
+-        ]
+-      },
+-      "description": {
+-        "en": "The report checks recorded reference areas, volume and selection of climate data.",
+-        "de": "Der Bericht prüft erfasste Bezugsflächen, Volumen und die Auswahl der Klimadaten."
+-      }
+-    },
+-    {
+-      "id": "DE-02",
+-      "clause": "DIN V 18599-2:2018-09",
+-      "entity": "Zone",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.2.heating-demand",
+-          "din18599.2.cooling-need.",
+-          "din18599.2.transparent-area-basis"
+-        ]
+-      },
+-      "description": {
+-        "en": "The monthly balance uses recorded transparent-to-gross area ratios for solar gains on the 2018 basis. Missing or invalid ratios leave heating and cooling estimates unverified.",
+-        "de": "Die Monatsbilanz verwendet für solare Wärmegewinne auf Grundlage der Ausgabe 2018 die erfassten transparenten Flächenanteile. Ohne gültige Anteile bleiben die Heiz- und Kühlbedarfswerte ungeprüft."
+-      }
+-    },
+-    {
+-      "id": "DE-03",
+-      "clause": "DIN V 18599-3:2018-09",
+-      "entity": "VentilationSystem",
+-      "realisation": {
+-        "kind": "not-modelled",
+-        "reason": {
+-          "en": "The separate documented-indicator denormalization is informational. System selection, upstream indicator corrections, process interactions and integration into the complete building energy balance remain unverified.",
+-          "de": "Die separate Denormierung dokumentierter Kennwerte ist informativ. Anlagenauswahl, vorausgehende Kennwertkorrekturen, Prozesswechselwirkungen und die Einbindung in die vollständige Gebäudebilanz bleiben ungeprüft."
+-        }
+-      },
+-      "description": {
+-        "en": "The separate documented-indicator denormalization is informational. System selection, upstream indicator corrections, process interactions and integration into the complete building energy balance remain unverified.",
+-        "de": "Die separate Denormierung dokumentierter Kennwerte ist informativ. Anlagenauswahl, vorausgehende Kennwertkorrekturen, Prozesswechselwirkungen und die Einbindung in die vollständige Gebäudebilanz bleiben ungeprüft."
+-      }
+-    },
+-    {
+-      "id": "DE-04",
+-      "clause": "DIN V 18599-4:2018-09",
+-      "entity": "Zone",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.4.lighting-power."
+-        ]
+-      },
+-      "description": {
+-        "en": "The report uses the stored zone's lighting power and assigned use.",
+-        "de": "Der Bericht verwendet die Beleuchtungsleistung und Nutzungszuordnung der gespeicherten Zone."
+-      }
+-    },
+-    {
+-      "id": "DE-05",
+-      "clause": "DIN V 18599-5:2018-09",
+-      "entity": "HeatingSystem",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.5.heating-efficiency"
+-        ]
+-      },
+-      "description": {
+-        "en": "The assessment evaluates supplied heating efficiency inputs.",
+-        "de": "Die Bewertung verwendet die angegebenen Wirkungsgrade der Heizung."
+-      }
+-    },
+-    {
+-      "id": "DE-06",
+-      "clause": "DIN V 18599-6:2018-09",
+-      "entity": "VentilationSystem",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.6.heat-recovery"
+-        ]
+-      },
+-      "description": {
+-        "en": "The residential ventilation assessment records the heat recovery factor used in the indicative balance.",
+-        "de": "Die Bewertung der Wohnungslüftung erfasst den Wärmerückgewinnungsgrad der überschlägigen Bilanz."
+-      }
+-    },
+-    {
+-      "id": "DE-07",
+-      "clause": "DIN V 18599-7:2018-09",
+-      "entity": "CoolingSystem",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.7.cooling"
+-        ]
+-      },
+-      "description": {
+-        "en": "The report shows the modeled cooling demand. The comparison remains unverified when a transparent-area ratio is missing or invalid.",
+-        "de": "Der Bericht zeigt den modellierten Kühlbedarf. Ohne gültigen transparenten Flächenanteil bleibt der Vergleich ungeprüft."
+-      }
+-    },
+-    {
+-      "id": "DE-08",
+-      "clause": "DIN V 18599-8:2018-09",
+-      "entity": "HotWaterSystem",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.8.dhw"
+-        ]
+-      },
+-      "description": {
+-        "en": "The report evaluates modeled domestic hot water energy.",
+-        "de": "Der Bericht bewertet den modellierten Energiebedarf für Trinkwarmwasser."
+-      }
+-    },
+-    {
+-      "id": "DE-09",
+-      "clause": "DIN V 18599-9:2018-09",
+-      "entity": "EnergySupply",
+-      "realisation": {
+-        "kind": "not-modelled",
+-        "reason": {
+-          "en": "The complete generation and allocation methods require normative cases for on-site generation.",
+-          "de": "Die vollständigen Erzeugungs- und Aufteilungsmethoden erfordern normative Fälle zur gebäudenahen Erzeugung."
+-        }
+-      },
+-      "description": {
+-        "en": "The complete generation and allocation methods require normative cases for on-site generation.",
+-        "de": "Die vollständigen Erzeugungs- und Aufteilungsmethoden erfordern normative Fälle zur gebäudenahen Erzeugung."
+-      }
+-    },
+-    {
+-      "id": "DE-10",
+-      "clause": "DIN V 18599-10:2018-09",
+-      "entity": "Use profile / Reference climate",
+-      "realisation": {
+-        "kind": "not-modelled",
+-        "reason": {
+-          "en": "The stored profiles and climate series need comparison to all applicable publication tables and usage variants.",
+-          "de": "Die gespeicherten Profile und Klimareihen müssen mit allen einschlägigen Tabellen und Nutzungsvarianten abgeglichen werden."
+-        }
+-      },
+-      "description": {
+-        "en": "The stored profiles and climate series need comparison to all applicable publication tables and usage variants.",
+-        "de": "Die gespeicherten Profile und Klimareihen müssen mit allen einschlägigen Tabellen und Nutzungsvarianten abgeglichen werden."
+-      }
+-    },
+-    {
+-      "id": "DE-11",
+-      "clause": "DIN V 18599-11:2018-09",
+-      "entity": "BuildingAutomation",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.11.automation"
+-        ]
+-      },
+-      "description": {
+-        "en": "Report the recorded automation class and indicative model factor without a class-based compliance verdict; statutory calculation assumptions require their own applicable scope.",
+-        "de": "Erfasste Automationsklasse und überschlägigen Modellfaktor ohne klassenbasiertes Konformitätsurteil ausweisen; gesetzliche Rechenannahmen erfordern ihren eigenen Anwendungsbereich."
+-      }
+-    },
+-    {
+-      "id": "DE-12",
+-      "clause": "DIN V 18599-12:2017-04",
+-      "entity": "Building",
+-      "realisation": {
+-        "kind": "not-modelled",
+-        "reason": {
+-          "en": "The residential scope is checked. The published building and system tables and their numerical method still require implementation and validation.",
+-          "de": "Der Wohngebäude-Anwendungsbereich wird geprüft. Die veröffentlichten Gebäude- und Anlagentabellen und ihr Rechenverfahren sind noch umzusetzen und zu validieren."
+-        }
+-      },
+-      "description": {
+-        "en": "The residential scope is checked. The published building and system tables and their numerical method still require implementation and validation.",
+-        "de": "Der Wohngebäude-Anwendungsbereich wird geprüft. Die veröffentlichten Gebäude- und Anlagentabellen und ihr Rechenverfahren sind noch umzusetzen und zu validieren."
+-      }
+-    },
+-    {
+-      "id": "DE-13",
+-      "clause": "German Building Modernisation Act §§20–21",
+-      "entity": "Building",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.geg.qp"
+-        ]
+-      },
+-      "description": {
+-        "en": "The report compares modeled primary energy with the reference. The comparison remains unverified when a transparent-area ratio is missing or invalid.",
+-        "de": "Der Bericht vergleicht den modellierten Primärenergiebedarf mit der Referenz. Ohne gültigen transparenten Flächenanteil bleibt der Vergleich ungeprüft."
+-      }
+-    },
+-    {
+-      "id": "DE-14",
+-      "clause": "DIN/TS 18599-1:2025-10 and DIN/TS 18599-2:2025-10",
+-      "entity": "EnergyBalance",
+-      "realisation": {
+-        "kind": "not-modelled",
+-        "reason": {
+-          "en": "The revised zone inputs, schedules, primary energy factors and envelope losses need edition-specific calculations.",
+-          "de": "Die geänderten Zonenangaben, Nutzungszeiten, Primärenergiefaktoren und Hüllverluste erfordern ausgabespezifische Berechnungen."
+-        }
+-      },
+-      "description": {
+-        "en": "The revised zone inputs, schedules, primary energy factors and envelope losses need edition-specific calculations.",
+-        "de": "Die geänderten Zonenangaben, Nutzungszeiten, Primärenergiefaktoren und Hüllverluste erfordern ausgabespezifische Berechnungen."
+-      }
+-    },
+-    {
+-      "id": "DE-15",
+-      "clause": "DIN/TS 18599 Supplement 1:2026-06",
+-      "entity": "EnergyBalance",
+-      "realisation": {
+-        "kind": "not-modelled",
+-        "reason": {
+-          "en": "The revised inputs, end-energy comparison values and system applicability need direct verification.",
+-          "de": "Die überarbeiteten Eingaben, Endenergiekennwerte und Systemanwendungsbereiche müssen direkt geprüft werden."
+-        }
+-      },
+-      "description": {
+-        "en": "The revised inputs, end-energy comparison values and system applicability need direct verification.",
+-        "de": "Die überarbeiteten Eingaben, Endenergiekennwerte und Systemanwendungsbereiche müssen direkt geprüft werden."
+-      }
+-    },
+-    {
+-      "id": "DE-16",
+-      "clause": "DIN V 18599-10:2018-09 §5 Table 4",
+-      "entity": "ThermalZone",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.10.residential-internal-gains"
+-        ]
+-      },
+-      "description": {
+-        "en": "The detailed residential monthly balance derives internal gains from dwelling count category, net floor area and calendar days for the building and reference model.",
+-        "de": "Die detaillierte Monatsbilanz für Wohnzonen ermittelt interne Wärmegewinne nach Wohnungszahlklasse, Nettogrundfläche und Kalendertagen für Gebäude und Referenzmodell."
+-      }
+-    },
+-    {
+-      "id": "DE-17",
+-      "clause": "GModG §§15–16 / Annex 1",
+-      "entity": "EnvelopeElement",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.geg.ht-prime"
+-        ]
+-      },
+-      "description": {
+-        "en": "The residential envelope check derives the specific transmission heat loss limit using the reference U-values on the modeled heat-transferring surfaces of the same geometry.",
+-        "de": "Der Nachweis der Wohngebäudehülle ermittelt den Grenzwert des spezifischen Transmissionswärmeverlusts mit Referenz-U-Werten für die modellierten wärmeübertragenden Flächen gleicher Geometrie."
+-      }
+-    },
+-    {
+-      "id": "DE-18",
+-      "clause": "GModG §23 / DIN V 18599-9:2018-09 §7.2",
+-      "entity": "EnergySupply",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.geg.renewable-electricity"
+-        ]
+-      },
+-      "description": {
+-        "en": "The indicative monthly balance uses complete module-plane PV evidence when present or estimates generation from horizontal irradiation. It shows generation, eligible demand and the bounded allocation. Statutory qualification and solar-thermal allocation require separate evidence.",
+-        "de": "Die überschlägige Monatsbilanz nutzt vollständige PV-Nachweise in Modulebene oder schätzt den Ertrag anhand der horizontalen Einstrahlung. Sie zeigt Ertrag, anrechenbaren Bedarf und begrenzte Zuordnung. Gesetzliche Anrechenbarkeit und die Zuordnung der Solarwärme erfordern eigene Nachweise."
+-      }
+-    },
+-    {
+-      "id": "DE-19",
+-      "clause": "DIN V 18599-10:2018-09 Table E.6 and DIN Annex E interpretation of 2024-12-16",
+-      "entity": "Climate / EnvelopeElement",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.1.climate-composition",
+-          "din18599.2.heating-demand"
+-        ]
+-      },
+-      "description": {
+-        "en": "The Potsdam horizontal and outdoor-temperature series populate the climate child. Solar gains use the tabulated compass sectors, the mean on sector boundaries and linear interpolation between tabulated tilts.",
+-        "de": "Die Reihen für horizontale Einstrahlung und Außentemperatur von Potsdam befüllen das Klimadokument. Solare Gewinne nutzen die tabellierten Himmelsrichtungen, Mittelwerte an Sektorgrenzen und lineare Interpolation zwischen Neigungen."
+-      }
+-    },
+-    {
+-      "id": "DE-20",
+-      "clause": "DIN V 18599-10:2018-09 §5 Table 4",
+-      "entity": "HotWaterSystem",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.10.residential-dhw"
+-        ]
+-      },
+-      "description": {
+-        "en": "The residential balance uses mean dwelling size and net floor area for useful domestic hot-water energy and apportions it by calendar days.",
+-        "de": "Die Wohngebäudebilanz ermittelt die Trinkwarmwasser-Nutzenergie aus mittlerer Wohnungsgröße und Nettogrundfläche und verteilt sie nach Kalendertagen."
+-      }
+-    },
+-    {
+-      "id": "DE-21",
+-      "clause": "GModG §22 and Annex 4",
+-      "entity": "EnergyCarrier",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.geg.primary-energy-factor-basis"
+-        ]
+-      },
+-      "description": {
+-        "en": "All Annex 4 rows are shown. The balance applies fixed carrier factors and flags supply or plant-specific factors that require verification.",
+-        "de": "Alle Zeilen der Anlage 4 werden angezeigt. Die Bilanz verwendet feste Energieträgerfaktoren und kennzeichnet versorgungs- oder anlagenspezifische Faktoren mit Nachweisbedarf."
+-      }
+-    },
+-    {
+-      "id": "DE-22",
+-      "clause": "GModG §19 and Annex 3",
+-      "entity": "ThermalZone / EnvelopeElement",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.geg.mean-u."
+-        ]
+-      },
+-      "description": {
+-        "en": "Non-residential envelope limits group exterior components by statutory class and heating setpoint. The mean applies area, adjacency and ground-perimeter rules.",
+-        "de": "Für Nichtwohngebäude werden Außenbauteile nach gesetzlicher Klasse und Heizsolltemperatur gruppiert. Der Mittelwert berücksichtigt Flächen, angrenzende Bereiche und den Bodenplattenrand."
+-      }
+-    },
+-    {
+-      "id": "DE-23",
+-      "clause": "GModG §18 and Annex 2 items 1.1–1.11 and 1.14",
+-      "entity": "ThermalZone / EnvelopeElement",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.geg.qp",
+-          "din18599.2.heating-demand"
+-        ]
+-      },
+-      "description": {
+-        "en": "The non-residential reference envelope uses the stored geometry, setpoint-specific transmittances, stated glazing characteristics and actual shading factor. Reference plant and solar-control glazing remain subject to verification.",
+-        "de": "Die Nichtwohngebäude-Referenzhülle nutzt die erfasste Geometrie, Solltemperatur-abhängige U-Werte, Verglasungskennwerte und die tatsächliche Verschattung. Referenzanlagentechnik und Sonnenschutzverglasung bleiben nachzuweisen."
+-      }
+-    },
+-    {
+-      "id": "DE-24-SFP",
+-      "clause": "dena guide 2023 §8.7 equation 1",
+-      "entity": "VentilationSystem",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.3.specific-fan-power"
+-        ]
+-      },
+-      "description": {
+-        "en": "Reports specific fan power from the recorded electrical power and airflow; the applicable project limit is not assumed.",
+-        "de": "Zeigt die spezifische Ventilatorleistung aus elektrischer Leistung und Luftvolumenstrom; eine geltende Projektgrenze wird nicht vorausgesetzt."
+-      }
+-    },
+-    {
+-      "id": "DE-25-PV",
+-      "clause": "DIN V 18599-9:2018-09 §7.2.1 equation 64",
+-      "entity": "PV monthly evidence",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.9.photovoltaic-yield."
+-        ]
+-      },
+-      "description": {
+-        "en": "Reports monthly net PV production from supplied module-plane irradiation, mean peak power and system performance factor. The editor resolves DIN V 18599-9:2018-09 Annex B.1 factors for crystalline, CIS, CdTe, amorphous triple, HIT and organic technologies and the three mounting classes. It also derives mean crystalline peak power using Annex B.2 and the standard degradation factor. The Potsdam reference can supply module-plane irradiation from azimuth and tilt. The document stores the resolved numeric values. Full generation and electricity allocation remain unimplemented.",
+-        "de": "Zeigt die monatliche PV-Nettostromerzeugung aus erfasster Bestrahlung in Modulebene, mittlerer Peakleistung und Systemleistungsfaktor. Der Editor löst nach DIN V 18599-9:2018-09 Anhang B.1 Faktoren für kristalline, CIS-, CdTe-, amorphe Dreifach-, HIT- und organische Technologien sowie die drei Montageklassen auf. Er ermittelt auch die mittlere kristalline Peakleistung anhand von Anhang B.2 und dem Standard-Degradationsfaktor. Die Potsdamer Referenz liefert die Bestrahlung in Modulebene aus Azimut und Neigung. Das Dokument speichert die ermittelten Zahlenwerte. Die vollständige Erzeugung und Stromzuordnung sind nicht umgesetzt."
+-      }
+-    },
+-    {
+-      "id": "DE-26-FAN-SCHEDULE",
+-      "clause": "DIN V 18599-10:2018-09 usage profiles 1, 2 and 8",
+-      "entity": "Thermal zone ventilation operating schedule",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.10.fan-schedule."
+-        ]
+-      },
+-      "description": {
+-        "en": "Uses explicit 2018 ventilation schedules for individual offices, group offices and classrooms or kindergarten group rooms in the indicative fan electricity balance. The schedule must match the zone usage.",
+-        "de": "Verwendet ausdrücklich gewählte Lüftungsbetriebszeiten von 2018 für Einzelbüros, Gruppenbüros und Klassenzimmer oder Kindergarten-Gruppenräume in der überschlägigen Ventilatorstrombilanz. Die Betriebszeit muss zur Zonennutzung passen."
+-      }
+-    },
+-    {
+-      "id": "DE-27-REFERENCE-SYSTEMS",
+-      "clause": "GModG Annex 1 items 6–10",
+-      "entity": "Residential reference building",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.geg.qp",
+-          "din18599.2.heating-demand"
+-        ]
+-      },
+-      "description": {
+-        "en": "The reference uses central extract ventilation, no cooling, natural-gas heating for domestic hot water and class C automation. The reference fan energy and domestic hot-water system still need full calculation.",
+-        "de": "Die Referenz nutzt zentrale Abluft, keine Kühlung, Erdgaswärme für Trinkwarmwasser und Automation der Klasse C. Ventilatorenergie und Warmwassersystem der Referenz sind noch vollständig zu berechnen."
+-      }
+-    },
+-    {
+-      "id": "DE-28-THERMAL-BRIDGES",
+-      "clause": "DIN V 18599-2:2018-09 §6.2.5 b)",
+-      "entity": "Building envelope / thermal bridges",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.2.6.2.5.thermal_bridge_correction"
+-        ]
+-      },
+-      "description": {
+-        "en": "Enter category equivalence and documented bridge lengths and Ψ values in Properties. The monthly balance uses the extended thermal-bridge correction when the evidence is complete.",
+-        "de": "Kategoriegleichwertigkeit sowie nachgewiesene Wärmebrückenlängen und Ψ-Werte unter Eigenschaften eingeben. Bei vollständigem Nachweis verwendet die Monatsbilanz den erweiterten Wärmebrückenzuschlag."
+-      }
+-    },
+-    {
+-      "id": "DE-29-AIR-TREATMENT",
+-      "clause": "DIN V 18599-3:2018-09 §7.5",
+-      "entity": "VentilationSystem",
+-      "realisation": {
+-        "kind": "check",
+-        "checks": [
+-          "din18599.3.7.5.documented-air-treatment"
+-        ]
+-      },
+-      "description": {
+-        "en": "Reports a separately documented corrected indicator and supplied airflow for one process and annual or monthly period, without adding it to the building energy balance.",
+-        "de": "Zeigt einen separat belegten korrigierten Kennwert und Zuluftvolumenstrom für einen Prozess und Jahres- oder Monatszeitraum, ohne Addition zur Gebäudebilanz."
+-      }
+-    }
+-  ],
+-  "sections": [
+-    {
+-      "id": "building-zone",
+-      "title": {
+-        "en": "Building, zones and climate",
+-        "de": "Gebäude, Zonen und Klima"
+-      },
+-      "specIds": [
+-        "DE-01",
+-        "DE-02",
+-        "DE-28-THERMAL-BRIDGES",
+-        "DE-10",
+-        "DE-16",
+-        "DE-19",
+-        "DE-26-FAN-SCHEDULE"
+-      ]
+-    },
+-    {
+-      "id": "building-systems",
+-      "title": {
+-        "en": "Building services and energy use",
+-        "de": "Anlagentechnik und Energiebedarf"
+-      },
+-      "specIds": [
+-        "DE-03",
+-        "DE-04",
+-        "DE-05",
+-        "DE-06",
+-        "DE-07",
+-        "DE-08",
+-        "DE-11",
+-        "DE-20",
+-        "DE-24-SFP",
+-        "DE-29-AIR-TREATMENT"
+-      ]
+-    },
+-    {
+-      "id": "generation",
+-      "title": {
+-        "en": "Energy generation and allocation",
+-        "de": "Energieerzeugung und Anrechnung"
+-      },
+-      "specIds": [
+-        "DE-09",
+-        "DE-18",
+-        "DE-21",
+-        "DE-25-PV"
+-      ]
+-    },
+-    {
+-      "id": "editions",
+-      "title": {
+-        "en": "Residential method and newer editions",
+-        "de": "Wohngebäudeverfahren und neuere Ausgaben"
+-      },
+-      "specIds": [
+-        "DE-12",
+-        "DE-14",
+-        "DE-15"
+-      ]
+-    },
+-    {
+-      "id": "statutory-balance",
+-      "title": {
+-        "en": "Statutory energy and envelope assessment",
+-        "de": "Gesetzliche Energie- und Hüllenbewertung"
+-      },
+-      "specIds": [
+-        "DE-13",
+-        "DE-17",
+-        "DE-22",
+-        "DE-23",
+-        "DE-27-REFERENCE-SYSTEMS"
+-      ]
+-    }
+-  ]
++    "DE-27-REFERENCE-SYSTEMS"
++   ]
++  }
++ ]
+ }
+--- /Users/ueli/Documents/semio/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
++++ /Users/ueli/Documents/semio/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
+@@ -2,10 +2,10 @@
+ 
+ use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
+ 
+-/// 🧭️ Traceability of the DIN V 18599 target spec: 29 ids, each with its clause, entity and realisation.
++/// 🧭️ Traceability of the DIN V 18599 target spec: 36 ids, each with its clause, entity and realisation.
+ pub const TABLE: SpecTraceTable = SpecTraceTable { code: "din18599", standard: "DIN V 18599", spec: ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/NORM-ARTIFACTS-FEATURE-COMPLETE-COMPLIANCE-ASSESSMENTS/din18599-normative-scope-2026-11-21.md", spec_ids: SPEC_IDS, items: ITEMS };
+ 
+-const SPEC_IDS: &[&str] = &["DE-01", "DE-02", "DE-03", "DE-04", "DE-05", "DE-06", "DE-07", "DE-08", "DE-09", "DE-10", "DE-11", "DE-12", "DE-13", "DE-14", "DE-15", "DE-16", "DE-17", "DE-18", "DE-19", "DE-20", "DE-21", "DE-22", "DE-23", "DE-24-SFP", "DE-25-PV", "DE-26-FAN-SCHEDULE", "DE-27-REFERENCE-SYSTEMS", "DE-28-THERMAL-BRIDGES", "DE-29-AIR-TREATMENT"];
++const SPEC_IDS: &[&str] = &["DE-01", "DE-02", "DE-03", "DE-04", "DE-05", "DE-06", "DE-07", "DE-08", "DE-09", "DE-10", "DE-11", "DE-12", "DE-13", "DE-14", "DE-15", "DE-16", "DE-17", "DE-18", "DE-19", "DE-20", "DE-21", "DE-22", "DE-23", "DE-24-SFP", "DE-25-PV", "DE-26-FAN-SCHEDULE", "DE-27-REFERENCE-SYSTEMS", "DE-28-THERMAL-BRIDGES", "DE-29-AIR-TREATMENT", "DE-30-COGENERATION", "DE-31-OCCUPANCY", "DE-32-PV-FULL-EXPORT", "DE-33-CLIMATE-BASIS", "DE-34-FACADE-DAYLIGHT", "DE-35-LIGHTING-ROOM-INDEX", "DE-36-WIND-PRODUCTION"];
+ 
+ const ITEMS: &[SpecTrace] = &[
+     SpecTrace::new("DE-01", "DIN V 18599-1:2018-09 / DIN V 18599-10:2018-09", "Building / Zone", Realisation::Check(&["din18599.1.net-floor-area", "din18599.1.heated-volume", "din18599.1.climate-composition"]), SpecText::new("The report checks recorded reference areas, volume and selection of climate data.", "Der Bericht prüft erfasste Bezugsflächen, Volumen und die Auswahl der Klimadaten.")),
+@@ -37,13 +37,20 @@
+     SpecTrace::new("DE-27-REFERENCE-SYSTEMS", "GModG Annex 1 items 6–10", "Residential reference building", Realisation::Check(&["din18599.geg.qp", "din18599.2.heating-demand"]), SpecText::new("The reference uses central extract ventilation, no cooling, natural-gas heating for domestic hot water and class C automation. The reference fan energy and domestic hot-water system still need full calculation.", "Die Referenz nutzt zentrale Abluft, keine Kühlung, Erdgaswärme für Trinkwarmwasser und Automation der Klasse C. Ventilatorenergie und Warmwassersystem der Referenz sind noch vollständig zu berechnen.")),
+     SpecTrace::new("DE-28-THERMAL-BRIDGES", "DIN V 18599-2:2018-09 §6.2.5 b)", "Building envelope / thermal bridges", Realisation::Check(&["din18599.2.6.2.5.thermal_bridge_correction"]), SpecText::new("Enter category equivalence and documented bridge lengths and Ψ values in Properties. The monthly balance uses the extended thermal-bridge correction when the evidence is complete.", "Kategoriegleichwertigkeit sowie nachgewiesene Wärmebrückenlängen und Ψ-Werte unter Eigenschaften eingeben. Bei vollständigem Nachweis verwendet die Monatsbilanz den erweiterten Wärmebrückenzuschlag.")),
+     SpecTrace::new("DE-29-AIR-TREATMENT", "DIN V 18599-3:2018-09 §7.5", "VentilationSystem", Realisation::Check(&["din18599.3.7.5.documented-air-treatment"]), SpecText::new("Reports a separately documented corrected indicator and supplied airflow for one process and annual or monthly period, without adding it to the building energy balance.", "Zeigt einen separat belegten korrigierten Kennwert und Zuluftvolumenstrom für einen Prozess und Jahres- oder Monatszeitraum, ohne Addition zur Gebäudebilanz.")),
++    SpecTrace::new("DE-30-COGENERATION", "DIN V 18599-9:2018-09 §5.2", "Heat-led motor cogeneration", Realisation::Check(&["din18599.9.cogeneration."]), SpecText::new("Reports annual heat, net electricity and gross fuel flows from project-documented heat-led motor cogeneration and a peak generator. Uses the supplied heat share and generator characteristics at the plant boundary. Building electricity allocation and primary-energy credit require separate assessment.", "Zeigt Jahreswärme, Nettostrom und Brennstoffeinsatz auf Brennwertbasis für eine projektbezogen dokumentierte wärmegeführte motorische KWK-Anlage mit Spitzenlasterzeuger. Verwendet den erfassten Wärmedeckungsanteil und die Erzeugerkennwerte an der Anlagengrenze. Stromzuordnung im Gebäude und Primärenergiegutschrift sind separat zu bewerten.")),
++    SpecTrace::new("DE-31-OCCUPANCY", "DIN V 18599-10:2018-09 Annex A, verified occupancy windows", "Non-residential zone occupancy profile", Realisation::Check(&["din18599.10.occupancy-profile."]), SpecText::new("Reports the occupancy window, usage days and scheduled annual hours for 43 verified Annex A profiles. Hotel occupancy can continue after midnight. Occupancy windows are evaluated separately from system operation and energy use.", "Zeigt das Nutzungszeitfenster, die Nutzungstage und die planmäßigen Jahresstunden für 43 geprüfte Profile aus Anhang A. Hotelzimmer können über Mitternacht hinaus genutzt werden. Nutzungszeiten werden getrennt von Anlagenbetrieb und Energiebedarf ausgewertet.")),
++    SpecTrace::new("DE-32-PV-FULL-EXPORT", "DIN V 18599-9:2018-09 §7.5, documented full-export boundary", "Photovoltaic system with full grid export", Realisation::Check(&["din18599.9.photovoltaic.full-grid-export"]), SpecText::new("Reports the physical annual grid export for a project that declares full grid export and supplies twelve months of valid module-plane production inputs. Statutory credit has its own assessment.", "Zeigt die physische jährliche Netzeinspeisung bei dokumentierter Volleinspeisung und gültigen Erzeugungsdaten in Modulebene für alle zwölf Monate. Die gesetzliche Anrechnung wird gesondert beurteilt.")),
++    SpecTrace::new("DE-33-CLIMATE-BASIS", "DIN V 18599-10:2018-09 §7.1 and Table E.6", "Active monthly climate series", Realisation::Check(&["din18599.10.climate-reference-basis"]), SpecText::new("Compares active monthly outdoor temperatures and horizontal irradiance with the model's Potsdam reference series. Alternate project data stay available for comparison with the statutory primary-energy result unverified. Invalid input is reported separately.", "Vergleicht die erfassten monatlichen Außenlufttemperaturen und horizontalen Strahlungswerte mit der Potsdamer Bezugsreihe des Modells. Abweichende Projektdaten bleiben für den Vergleich verfügbar. Die gesetzliche Vorprüfung bleibt ungeprüft. Ungültige Eingaben werden gesondert angezeigt.")),
++    SpecTrace::new("DE-34-FACADE-DAYLIGHT", "DIN V 18599-4:2018-09 §5.2.2", "Zone / Façade daylight", Realisation::Check(&["din18599.4.facade-daylight."]), SpecText::new("A documented single-opening rectangular area in a non-residential zone yields its daylight-served depth, width and area, plus the remaining area.", "Für einen dokumentierten rechteckigen Bereich in einer Nichtwohnzone mit einer Fassadenöffnung werden Tageslichttiefe, -breite, versorgte Fläche und Restfläche ausgewiesen.")),
++    SpecTrace::new("DE-35-LIGHTING-ROOM-INDEX", "DIN V 18599-4:2018-09 §5.4.2", "Zone / Artificial lighting", Realisation::Check(&["din18599.4.lighting-room-index."]), SpecText::new("The rectangular artificial-light calculation area yields its geometric room index. Below 0.6 the report also identifies the optional table reference.", "Der rechteckige Kunstlicht-Berechnungsbereich ergibt seinen geometrischen Raumindex. Unter 0,6 weist der Bericht zusätzlich auf den zulässigen Tabellenbezugswert hin.")),
++    SpecTrace::new("DE-36-WIND-PRODUCTION", "DIN V 18599-9:2018-09 §6", "Renewables / Wind turbine", Realisation::Check(&["din18599.9.wind.annual", "din18599.9.wind.month."]), SpecText::new("Documented 10 m wind means, hub-height adjustment and the turbine’s net power classes yield monthly and annual physical wind electricity.", "Dokumentierte Windmonatsmittel in 10 m Höhe, Nabenhöhenkorrektur und Netto-Leistungsklassen der Anlage ergeben den monatlichen und jährlichen physischen Windstromertrag.")),
+ ];
+ 
+ /// 📑️ Ordered overview sections and their associated trace rows.
+ pub const SECTIONS: &[SpecTraceSection] = &[
+-    SpecTraceSection { id: "spec-trace-building-zone", designation: None, title: SpecText::new("Building, zones and climate", "Gebäude, Zonen und Klima"), rows: &[0, 1, 27, 9, 15, 18, 25] },
+-    SpecTraceSection { id: "spec-trace-building-systems", designation: None, title: SpecText::new("Building services and energy use", "Anlagentechnik und Energiebedarf"), rows: &[2, 3, 4, 5, 6, 7, 10, 19, 23, 28] },
+-    SpecTraceSection { id: "spec-trace-generation", designation: None, title: SpecText::new("Energy generation and allocation", "Energieerzeugung und Anrechnung"), rows: &[8, 17, 20, 24] },
++    SpecTraceSection { id: "spec-trace-building-zone", designation: None, title: SpecText::new("Building, zones and climate", "Gebäude, Zonen und Klima"), rows: &[0, 32, 1, 27, 9, 30, 15, 18, 25] },
++    SpecTraceSection { id: "spec-trace-building-systems", designation: None, title: SpecText::new("Building services and energy use", "Anlagentechnik und Energiebedarf"), rows: &[2, 3, 33, 34, 4, 5, 6, 7, 10, 19, 23, 28] },
++    SpecTraceSection { id: "spec-trace-generation", designation: None, title: SpecText::new("Energy generation and allocation", "Energieerzeugung und Anrechnung"), rows: &[8, 17, 20, 24, 31, 29, 35] },
+     SpecTraceSection { id: "spec-trace-editions", designation: None, title: SpecText::new("Residential method and newer editions", "Wohngebäudeverfahren und neuere Ausgaben"), rows: &[11, 13, 14] },
+     SpecTraceSection { id: "spec-trace-statutory-balance", designation: None, title: SpecText::new("Statutory energy and envelope assessment", "Gesetzliche Energie- und Hüllenbewertung"), rows: &[12, 16, 21, 22, 26] },
+ ];

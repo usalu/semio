@@ -1,0 +1,167 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs
+@@ -349,6 +349,13 @@
+         }
+     }
+ 
++    /// 🪢️ Reads one archive and its correlated roster from the same command exchange.
++    pub async fn read_app_document_archive_pair(client: &KernelClient, instance_id: u32) -> Result<semio_renderer_wgpu_kernel_pool::NativeArchivePair, ProgramFault> {
++        let seq = next_seq();
++        let outcome = exchange(client, instance_id, vec![AppCommand::ReadDocumentArchive { seq }]).await?;
++        semio_renderer_wgpu_kernel_pool::exact_native_archive_pair(outcome.frames, seq).map_err(ProgramFault::from)
++    }
++
+     pub async fn read_app_document_archive(client: &KernelClient, instance_id: u32) -> Result<protocol::DocumentArchivePack, ProgramFault> {
+         let seq = next_seq();
+         let outcome = exchange(client, instance_id, vec![AppCommand::ReadDocumentArchive { seq }]).await?;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs
+@@ -483,6 +483,13 @@
+         }
+     }
+ 
++    /// 🪢️ Preserves the archive and roster returned by one native command.
++    #[cfg(not(target_arch = "wasm32"))]
++    pub async fn read_app_document_archive_pair(&self, instance_id: u32) -> Result<NativeArchivePair, ProgramFault> {
++        let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
++        wasm_program_exchange::read_app_document_archive_pair(client, instance_id).await
++    }
++
+     pub async fn read_app_document_archive(&self, instance_id: u32) -> Result<protocol::DocumentArchivePack, ProgramFault> {
+         #[cfg(any(test, feature = "testkit"))]
+         if let Some(document) = self.fixture_document {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🦀️.rs
+@@ -40,7 +40,11 @@
+ #[cfg(not(target_arch = "wasm32"))]
+ use wasm_program_exchange_child::native_save;
+ #[cfg(not(target_arch = "wasm32"))]
+-pub use native_save::{NativeMediaDeclaration, NativeSaveOutcome};
++pub use native_save::{NativeDownloadSink, NativeMediaDeclaration, NativeSaveOutcome};
++#[cfg(not(target_arch = "wasm32"))]
++pub use semio_renderer_wgpu_kernel_pool::NativeArchivePair;
++#[cfg(not(target_arch = "wasm32"))]
++pub use semio_renderer_wgpu_kernel_pool::{decode_native_portable_archive_roster, native_portable_archive_extent, write_native_portable_archive};
+ #[cfg(not(target_arch = "wasm32"))]
+ use wasm_program_exchange_child::native_handle_doors;
+ #[cfg(not(target_arch = "wasm32"))]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/💾️save/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/💾️save/🦀️.rs
+@@ -8,4 +8,5 @@
+ #[path = "🔁️peer.rs"] mod peer;
+ pub use declaration::NativeMediaDeclaration;
+ pub use driver::NativeSaveOutcome;
++pub use sink::NativeDownloadSink;
+ pub(crate) use peer::save_media;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/💾️save/📤️sink.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/💾️save/📤️sink.rs
+@@ -77,6 +77,11 @@
+     }
+ }
+ 
++impl Write for NativeDownloadSink {
++    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> { self.write_page(bytes)?; Ok(bytes.len()) }
++    fn flush(&mut self) -> io::Result<()> { self.file.flush() }
++}
++
+ impl PreparedNativeDownload {
+     /// 🗃️ Publishes the complete staged file after the caller's final authority check.
+     pub fn commit(mut self) -> io::Result<()> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/💾️save.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/💾️save.rs
+@@ -1,5 +1,7 @@
+ //! 💾 Owns one detached native Save, its progress and local cancellation.
+ use super::*;
++#[path = "📦️archive-save.rs"]
++mod archive_save;
+ use semio_renderer_wgpu_program_bridge::{NativeMediaDeclaration, NativeSaveOutcome};
+ use semio_renderer_wgpu_shell_prefs::ActiveSession;
+ use std::sync::{Arc, atomic::{AtomicU64, Ordering}};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🦀️.rs
+@@ -108,6 +108,22 @@
+             }
+             if let Some(result) = self.as_session().apply_host_panel_selection(&action) {
+                 return result;
++            }
++            #[cfg(not(target_arch = "wasm32"))]
++            if action.action == semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID {
++                let session=self.docs.action_session(&action,&self.plugins).cloned().ok_or("document-archive.document-owner")?;
++                let program=self.plugins.plugins.iter().find(|entry|entry.plugin_id==session.plugin_id).cloned().ok_or("document-archive.program-unavailable")?;
++                let owner=program.read_app_document_identity(session.instance_id).await.map_err(|error|error.to_string())?;
++                let document=owner.parent_document_id.as_deref().ok_or("document-archive.requires-attached-document")?;
++                self.history.ensure_local_folder_bindings();
++                let mut bindings=self.history.local_folder_bindings.as_ref().into_iter().flat_map(|all|all.bindings.iter()).filter(|binding|binding.document_id==document);
++                let binding=bindings.next();if bindings.next().is_some(){return Err("document-archive.ambiguous-folder".into())}
++                let folder=if let Some(binding)=binding {
++                    if binding.plugin_id!=program.plugin_id||binding.app_id!=session.app.id{return Err("document-archive.foreign-folder".into())}
++                    Some(match &binding.folder {semio_os_config::opening_config::mutations::LocalFolderRef::Path{path}=>std::path::PathBuf::from(path)})
++                }else{semio_renderer_wgpu_shell_doc_open::native_local_documents()};
++                if !self.opening.start_document_archive_save(program,session.app.id.clone(),owner,folder){return Err("document-archive.transfer-busy".into())}
++                return Ok(());
+             }
+             #[cfg(not(target_arch = "wasm32"))]
+             if action.action == semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID {
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/📦️archive-save.rs
+@@ -0,0 +1,46 @@
++//! 📤️ Saves one captured document archive and its exact folder closure atomically.
++use super::*;
++use semio_renderer_wgpu_program_bridge::{NativeDownloadSink,decode_native_portable_archive_roster,native_portable_archive_extent,write_native_portable_archive};
++use std::path::PathBuf;
++
++#[path = "🧵️archive-io.rs"]
++mod archive_io;
++use archive_io::archive_io;
++
++impl OpeningState {
++ /// 📤️ Starts Export Document under the captured app, document, revision and folder.
++ pub fn start_document_archive_save(&mut self,program:ProgramBridgeEntry,app:String,owner:protocol::AppDocumentIdentity,folder:Option<PathBuf>)->bool {
++  if self.native_media_save.is_some(){return false}
++  let id=self.import_transfer_next;self.import_transfer_next=id.wrapping_add(1).max(1);
++  let file="document.semio-archive".to_owned();let instance=owner.app_instance_id;
++  let (plugin_id,package,component)=(program.plugin_id.clone(),program.package_id.clone(),program.component_sha256.clone());
++  let cancel=CancelToken::root_now();let progress=Arc::new(AtomicU64::new(0));let worker_cancel=cancel.clone();let worker_progress=Arc::clone(&progress);let filename=file.clone();
++  let answer=ShellDetached::spawn(async move {
++   let current=||!worker_cancel.is_cancelled_now();
++   if !current(){return Ok(NativeSaveOutcome::Cancelled)}
++   if program.read_app_document_identity(instance).await.map_err(|e|e.to_string())?!=owner||!current(){return Ok(NativeSaveOutcome::Cancelled)}
++   let request=ui_host::NativeFileDialogRequest::save(&filename,["semio-archive"]);
++   let Some(path)=ui_host::select_native_paths(request).await.into_iter().next() else{return Ok(NativeSaveOutcome::Cancelled)};
++   if !current()||program.read_app_document_identity(instance).await.map_err(|e|e.to_string())?!=owner||!current(){return Ok(NativeSaveOutcome::Cancelled)}
++   let pair=program.read_app_document_archive_pair(instance).await.map_err(|e|e.to_string())?;
++   if !current()||program.read_app_document_identity(instance).await.map_err(|e|e.to_string())?!=owner||!current(){return Ok(NativeSaveOutcome::Cancelled)}
++   let canonical=protocol::encode_document_archive_bytes(&pair.archive).map_err(|e|e.to_string())?;
++   let roots=if pair.roster.is_empty(){Vec::new()}else{decode_native_portable_archive_roster(&pair.roster).map_err(|e|e.to_string())?};
++   let extent=if roots.is_empty(){canonical.len() as u64}else{native_portable_archive_extent(canonical.len(),&roots).map_err(|e|e.to_string())?};
++   let io_cancel=worker_cancel.clone();let io_progress=Arc::clone(&worker_progress);
++   let ready=archive_io(&worker_cancel,move || -> Result<_,String>{
++    let current=||!io_cancel.is_cancelled_now();if !current(){return Ok(None)}
++    let mut sink=NativeDownloadSink::create(&path,extent).map_err(|e|e.to_string())?;
++    if roots.is_empty(){let mut written=0;for page in canonical.chunks(65_536){if !current(){return Ok(None)}sink.write_page(page).map_err(|e|e.to_string())?;written+=page.len()as u64;io_progress.store(written,Ordering::Release);}}
++    else{let folder=folder.ok_or("document-archive.folder-unavailable")?;let storage=store_sync::sync::FolderEventLogStorage::new(folder);let result=write_native_portable_archive(&canonical,&roots,&storage,&mut sink,&||!current(),&mut |done,_|io_progress.store(done,Ordering::Release));if let Err(error)=result{if error.kind()==std::io::ErrorKind::Interrupted||!current(){return Ok(None)}return Err(error.to_string())}}
++    if !current(){return Ok(None)}
++    Ok(Some(sink.prepare().map_err(|e|e.to_string())?))
++   }).await;
++   let ready=match ready {Ok(value)=>value?,Err(_) if !current()=>return Ok(NativeSaveOutcome::Cancelled),Err(error)=>return Err(error)};
++   let Some(ready)=ready else{return Ok(NativeSaveOutcome::Cancelled)};
++   if !current()||program.read_app_document_identity(instance).await.map_err(|e|e.to_string())?!=owner||!current(){return Ok(NativeSaveOutcome::Cancelled)}
++   ready.commit().map_err(|e|e.to_string())?;Ok(NativeSaveOutcome::Delivered)
++  });
++  self.native_media_save=Some(NativeMediaSaveTask{id,file,plugin_id,app,instance,package,component,natural_save:false,cancel,progress,observed:0,answer});true
++ }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🧵️archive-io.rs
+@@ -0,0 +1,11 @@
++//! 🧵️ Runs bounded cancellable archive I/O on the renderer worker pool.
++use std::sync::Arc;
++struct ArchiveIoResult<T>{value:Option<Result<T,String>>,waker:Option<std::task::Waker>}
++/// 🧵️ Waits for I/O lane admission, then retains the worker through its completion.
++pub(super) async fn archive_io<T:Send+'static>(cancel:&semio_framework_async::CancelToken,work:impl FnOnce()->T+Send+'static)->Result<T,String>{
++ let state=Arc::new(std::sync::Mutex::new(ArchiveIoResult{value:None,waker:None}));let producer=Arc::clone(&state);
++ let pool=semio_renderer_wgpu_host_base::renderer_worker_pool();
++ let mut job:semio_framework_async::Job=Box::new(move ||{let value=std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).map_err(|_|"document-archive.worker-failed".to_owned());let mut state=producer.lock().unwrap_or_else(std::sync::PoisonError::into_inner);state.value=Some(value);let waker=state.waker.take();drop(state);if let Some(waker)=waker{waker.wake();}});
++ loop{if cancel.is_cancelled_now(){return Err("document-archive.cancelled".into())}match pool.try_submit(semio_framework_async::Lane::Io,job){Ok(())=>break,Err(refused)=>{if matches!(refused.kind(),semio_framework_async::WorkerSubmitErrorKind::Poisoned|semio_framework_async::WorkerSubmitErrorKind::Shutdown){return Err("document-archive.worker-unavailable".into())}job=refused.into_job();semio_framework_async::yield_once().await;}}}
++ std::future::poll_fn(|cx|{let mut state=state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);if let Some(value)=state.value.take(){std::task::Poll::Ready(value)}else{state.waker=Some(cx.waker().clone());std::task::Poll::Pending}}).await
++}

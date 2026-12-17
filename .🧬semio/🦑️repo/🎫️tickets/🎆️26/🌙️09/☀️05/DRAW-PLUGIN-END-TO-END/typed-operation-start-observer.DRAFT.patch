@@ -1,0 +1,76 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
+@@ -46,6 +46,7 @@
+   PLUGIN_OPERATION_EFFECT_CAPACITY
+ } from "../🏁️operation-completion/🟦️.ts";
+ import { encodedFrameReplySequence, inspectEncodedAppCommand, noteGuestIngressV1, promoteShellSendMessages } from "../📥️invocation-frames/🟦️.ts";
++import { createStartedOperationObserverV1 } from "../📥️invocation-frames/started-operation.ts";
+ import { createInstanceTable, type PluginHandleScope } from "../🪢️handle-scope/🟦️.ts";
+ import { wireEffectToFriendly } from "../🪟️retained-ui-patch/🟦️.ts";
+ import { createRetainedUiIntake } from "../🧺️handle-ui-intake/🟦️.ts";
+@@ -417,6 +418,16 @@
+       const activation = shardClient.captureActorActivation(actorId);
+       documentTurn.port = documentBindings.get(instanceId)?.port.acquireTurn() ?? null;
+       const inspected = inspectEncodedAppCommand(events);
++      const observeStarted = dispatch?.onOperationStarted && createStartedOperationObserverV1(instanceId, inspected.seq, dispatch.onOperationStarted, () => {
++        if (state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId) return false;
++        try { activation.assertActive(); return true; } catch { return false; }
++      });
++      const acceptObservedPatches = async (turn: WireTurnResult) => {
++        if (observeStarted) observeStarted(turn.effects);
++        const accepted = await acceptUiPatches(instanceId, turn);
++        if (observeStarted) for (const observed of accepted.turns) observeStarted(observed.effects);
++        return accepted;
++      };
+       if (inspected.operation === "SubmitMediaExport" || inspected.operation === "PollMediaExport") exportTiming = { operation: inspected.operation, started: performance.now() };
+       const importSignal = inspected.mediaIn ? queuedImportSignal : undefined;
+       let stage = "queued behind the actor's ingress lane";
+@@ -430,7 +441,7 @@
+         const results: WireTurnResult[] = [];
+         let acknowledgements: readonly ShardEventEnvelope[] = [];
+         const acceptTurn = async (turn: WireTurnResult): Promise<void> => {
+-          const accepted = await acceptUiPatches(instanceId, turn);
++          const accepted = await acceptObservedPatches(turn);
+           const completed: ShardEventEnvelope[] = [];
+           for (const observation of [turn, ...accepted.turns]) {
+             const scoped = observation.effects.length ? await settleScopedBlobPageReads(actorId, observation.effects) : undefined;
+@@ -548,7 +559,7 @@
+         if (importSignal?.aborted) await cancelImportAtBoundary();
+         stage = "settling the acknowledged turns";
+         if (exportTiming) exportTiming.settling = performance.now();
+-        const settled = await settleAcknowledgedPluginTurns(actorId, results, acknowledgements, (turn) => acceptUiPatches(instanceId, turn), activation, call);
++        const settled = await settleAcknowledgedPluginTurns(actorId, results, acknowledgements, acceptObservedPatches, activation, call);
+         importSignal?.throwIfAborted();
+         await commitReservedToolSpawnsWhileSerialized(instanceId, actorId, settled.effects, documentTurn.port ?? undefined);
+         if (exportTiming) exportTiming.settled = performance.now();
+--- a/🧰️framework/🔨️modules/🎠️kernel/🪝️plugin-wasm-handle/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🪝️plugin-wasm-handle/🟦️.ts
+@@ -16,7 +16,7 @@
+  * order, byte-for-byte the behaviour before this type existed. Every field is optional and every
+  * consumer must accept `undefined`: the hint never changes WHAT is dispatched, only WHERE in one
+  * actor's queue it lands. */
+-export type PluginDispatchHintV1 = Readonly<{ order?: number }>;
++export type PluginDispatchHintV1 = Readonly<{ order?: number; onOperationStarted?: (operation: Readonly<{ operationId: string; generation: string }>) => void }>;
+ 
+ export type PluginWasmHandle = {
+   /** 📇️ The admitted descriptor manifest of the plugin, as the loader read it — a value, never re-encoded per call. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📥️invocation-frames/🧪️tests/started-operation.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📥️invocation-frames/🧪️tests/started-operation.test.ts
+@@ -37,3 +37,17 @@
+     expect(notify).toHaveBeenCalledTimes(1);
+   });
+ });
++
++it("observes a later accepted turn only while its admission owner is current", () => {
++  const notify = vi.fn();
++  let current = true;
++  const observe = createStartedOperationObserverV1(fixture.instance, fixture.sequence, notify, () => current);
++  observe([]);
++  observe([frame({ operationId: fixture.operationId, generation: fixture.generation })]);
++  current = false;
++  observe([frame({ operationId: fixture.operationId, generation: fixture.generation })]);
++  expect(notify).toHaveBeenCalledTimes(1);
++  const retired = vi.fn();
++  createStartedOperationObserverV1(fixture.instance, fixture.sequence, retired, () => current)([frame({ operationId: fixture.operationId, generation: fixture.generation })]);
++  expect(retired).not.toHaveBeenCalled();
++});

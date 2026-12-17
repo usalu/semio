@@ -240,7 +240,7 @@ export async function currentSample(directory:string,policy:HostCapacityPolicyV1
  return record.host;
 }
 
-/** ⏱️ How old a cached host sample a status read accepts (and the sample it takes is kept for the next reader): the probes of the host (open files, attached images, process table) take minutes on a loaded machine, and a status is information, not an admission, so every reader within this age shares one probe instead of each paying for its own. */
+/** ⏱️ How old a cached host sample a status read accepts (and the sample it takes is kept for the next reader): the probes of the host (open files, process table) take minutes on a loaded machine, and a status is information, not an admission, so every reader within this age shares one probe instead of each paying for its own. */
 export const statusSampleMaximumAgeMillisecondsV1=15000;
 
 /** 🚥️ Reads the gate without joining its queue: the sample, the live grants, the waiters and what the next request would get. */

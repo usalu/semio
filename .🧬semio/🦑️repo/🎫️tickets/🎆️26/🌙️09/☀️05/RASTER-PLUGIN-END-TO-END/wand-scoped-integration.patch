@@ -1,0 +1,165 @@
+===================================================================
+--- a/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🦀️.rs	
++++ b/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🦀️.rs	
+@@ -491,6 +491,7 @@
+ #[derive(semio_framework_value::RetireOwned)]
+ pub struct PixelFloodSelectionJob {
+     source:Option<crate::retirement::RasterLease>,
++    scoped:bool,
+     width:usize,
+     count:usize,
+     seed:usize,
+@@ -535,10 +536,25 @@
+     }
+     pub fn uniform(width:u32,height:u32,color:[u8;4],x:u32,y:u32,tolerance:u8)->Result<Self,PixelEditError>{
+         let count=validate_extent(width,height)?;if x>=width||y>=height{return Err(PixelEditError::Invalid("Invalid flood selection seed or tolerance"));}
+-        Ok(Self {source:None,width:width as usize,count,seed:(y*width+x) as usize,target:color,tolerance,mask:Vec::with_capacity(count),seen:Vec::with_capacity(count),queue:Vec::new(),head:0,bound_start:count,bound_end:0,done:false,cancelled:false,write_bytes:0,work_units:0})
++        Ok(Self {source:None,scoped:false,width:width as usize,count,seed:(y*width+x) as usize,target:color,tolerance,mask:Vec::with_capacity(count),seen:Vec::with_capacity(count),queue:Vec::new(),head:0,bound_start:count,bound_end:0,done:false,cancelled:false,write_bytes:0,work_units:0})
+     }
++    /// 🌊️ Captures only the scoped seed; the original owner must lend the same frame on each turn.
++    pub fn new_scoped(width:u32,height:u32,frame:&[u8],x:u32,y:u32,tolerance:u8)->Result<Self,PixelEditError>{
++        let count=validate_extent(width,height)?;if x>=width||y>=height||frame.len()!=count*4{return Err(PixelEditError::Invalid("Invalid scoped flood source"));}
++        let seed=(y as usize*width as usize+x as usize)*4;let target=frame[seed..seed+4].try_into().map_err(|_|PixelEditError::Invalid("Invalid scoped flood seed"))?;
++        let mut job=Self::uniform(width,height,target,x,y,tolerance)?;job.scoped=true;Ok(job)
++    }
+     pub fn advance(&mut self,budget:usize)->Result<PixelProgress,PixelEditError>{self.advance_selected(budget,None)}
+     pub fn advance_selected(&mut self,budget:usize,selection:Option<&[u8]>)->Result<PixelProgress,PixelEditError>{
++        if self.scoped{return Err(PixelEditError::Invalid("Scoped flood requires original frame"));}
++        self.advance_source(budget,selection,None)
++    }
++    /// 🌊️ Lends the caller-validated original frame only for this bounded turn.
++    pub fn advance_scoped(&mut self,budget:usize,selection:Option<&[u8]>,frame:&[u8])->Result<PixelProgress,PixelEditError>{
++        if !self.scoped||frame.len()!=self.count*4{return Err(PixelEditError::Invalid("Invalid scoped flood frame"));}
++        self.advance_source(budget,selection,Some(frame))
++    }
++    fn advance_source(&mut self,budget:usize,selection:Option<&[u8]>,frame:Option<&[u8]>)->Result<PixelProgress,PixelEditError>{
+         if self.cancelled{return Err(PixelEditError::Cancelled);}if budget==0||budget>32768{return Err(PixelEditError::Invalid("Invalid flood selection grant"));}
+         if selection.is_some_and(|mask| mask.len()!=self.count){return Err(PixelEditError::Invalid("Selection extent does not match flood source"));}
+         self.write_bytes=0;self.work_units=0;
+@@ -551,7 +567,7 @@
+         for _ in 0..budget{
+             let Some(&index)=self.queue.get(self.head)else{self.done=true;break;};self.head+=1;self.work_units+=1;let index=index as usize;
+             let coverage=selection.map_or(255,|mask|mask[index]);if coverage==0{continue;}
+-            if self.source.as_ref().is_some_and(|source|source.pixels[index*4..index*4+4].iter().zip(self.target).any(|(a,b)|a.abs_diff(b)>self.tolerance)){continue;}
++            if frame.or_else(||self.source.as_ref().map(|source|source.pixels.as_slice())).is_some_and(|source|source[index*4..index*4+4].iter().zip(self.target).any(|(a,b)|a.abs_diff(b)>self.tolerance)){continue;}
+             self.mask[index]=coverage;self.write_bytes+=1;bound_start=bound_start.min(index);bound_end=bound_end.max(index+1);let x=index%self.width;
+             for (next,inside) in [(index.wrapping_sub(1),x>0),(index+1,x+1<self.width),(index.wrapping_sub(self.width),index>=self.width),(index+self.width,index+self.width<self.count)]{
+                 if inside&&!self.seen[next]{self.seen[next]=true;self.queue.push(next as u32);self.write_bytes+=5;}
+
+===================================================================
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-source/🦀️.rs	
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-source/🦀️.rs	
+@@ -19,6 +19,7 @@
+ struct SourceOwned {
+     descriptor: RasterPixelSourceDescriptor,
+     pixels: Option<Vec<u8>>,
++    scoped: Option<semio_framework_value::retirement::arc_custody::ArcLease<SemioImageSnapshot>>,
+ }
+ 
+ /// 🧵️ Unpublished source storage remains owned until the result handoff or supplied-grant closure.
+@@ -75,7 +76,7 @@
+         if grant.maximum_items == 0 || grant.maximum_depth < demand.depth || raster_short(grant, demand) { return Ok(None); }
+         let descriptor = RasterPixelSourceDescriptor { layer_id: raster_exact_string_from_parts(&[layer_id.as_bytes()]).map_err(source_error)?, target: raster_exact_string_from_parts(&[target.as_bytes()]).map_err(source_error)?, image_key: None, width:0, height:0, mask:target=="mask", protected:false,visible:false };
+         let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: demand.capacity_bytes, ..Default::default() };
+-        Ok(Some((Self { owned: std::mem::ManuallyDrop::new(Some(SourceOwned { descriptor, pixels: Some(Vec::new()) })), retirement: std::mem::ManuallyDrop::new(None), base_binding: base as *const RasterSnapshot as usize, frame_binding:None, phase:0,path:[0;RASTER_MAXIMUM_NESTED_DEPTH],locks:[false;RASTER_MAXIMUM_NESTED_DEPTH],visibility:[true;RASTER_MAXIMUM_NESTED_DEPTH],depth:1,address:None,key_bytes:0,substitute:None,closing:false }, progress)))
++        Ok(Some((Self { owned: std::mem::ManuallyDrop::new(Some(SourceOwned { descriptor, pixels: Some(Vec::new()), scoped: None })), retirement: std::mem::ManuallyDrop::new(None), base_binding: base as *const RasterSnapshot as usize, frame_binding:None, phase:0,path:[0;RASTER_MAXIMUM_NESTED_DEPTH],locks:[false;RASTER_MAXIMUM_NESTED_DEPTH],visibility:[true;RASTER_MAXIMUM_NESTED_DEPTH],depth:1,address:None,key_bytes:0,substitute:None,closing:false }, progress)))
+     }
+ 
+     pub fn descriptor(&self) -> Result<&RasterPixelSourceDescriptor, ValueError> { self.owned.as_ref().map(|owned| &owned.descriptor).ok_or_else(|| source_error("pixel source descriptor was retired")) }
+@@ -160,6 +161,39 @@
+         if pixels.len() == length { self.phase = 4; Ok(RetainedCloneStep::Complete(receipt)) } else { Ok(RetainedCloneStep::Progress(receipt)) }
+     }
+ 
++    /// 📏️ Quotes the scoped Arc lease without reserving another pixel backing.
++    pub fn scoped_demands(&self)->Result<semio_framework_value::RetirementDemand,ValueError>{
++        let owned=self.owned.as_ref().ok_or_else(||source_error("pixel source owner is missing"))?;
++        Ok(if owned.scoped.is_some(){Default::default()}else{semio_framework_value::RetirementDemand{copy_bytes:size_of::<Option<semio_framework_value::retirement::arc_custody::ArcLease<SemioImageSnapshot>>>(),depth:1,..Default::default()}})
++    }
++
++    /// 🌊️ Retains the exact snapshot-owned pixel frame without copying its payload.
++    pub fn admit_scoped_pixels(&mut self,base:&RasterSnapshot,grant:RetainedCloneGrant)->Result<RetainedCloneStep,ValueError>{
++        if self.closing||self.phase!=2||base as *const RasterSnapshot as usize!=self.base_binding{return Err(source_error("scoped pixel source identity changed"))}
++        let owned=self.owned.as_mut().ok_or_else(||source_error("pixel source owner is missing"))?;
++        if owned.descriptor.mask||owned.descriptor.target!="pixels"{return Err(source_error("scoped source requires a pixel target"))}
++        if owned.scoped.is_some(){return Ok(RetainedCloneStep::Complete(Default::default()))}
++        let key=owned.descriptor.image_key.as_deref().ok_or_else(||source_error("scoped source requires an image"))?;
++        let bytes=size_of::<Option<semio_framework_value::retirement::arc_custody::ArcLease<SemioImageSnapshot>>>();
++        if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Ok(RetainedCloneStep::Progress(Default::default()))}
++        let image=source_image(base,key)?;
++        if image.width!=owned.descriptor.width||image.height!=owned.descriptor.height||image.frames.first().is_none_or(|frame|Some(frame.rgba8.as_ptr() as usize)!=self.frame_binding||frame.rgba8.len()!=image.width as usize*image.height as usize*4){return Err(source_error("scoped pixel frame changed"))}
++        owned.scoped=Some(semio_framework_value::retirement::arc_custody::ArcLease::new(image));
++        Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
++    }
++
++    /// 🪪️ Lends only the retained frame belonging to the original snapshot child.
++    pub fn scoped_pixels(&self,base:&RasterSnapshot)->Result<&[u8],ValueError>{
++        if self.closing||base as *const RasterSnapshot as usize!=self.base_binding{return Err(source_error("scoped pixel snapshot changed"))}
++        let owned=self.owned.as_ref().ok_or_else(||source_error("pixel source owner is missing"))?;
++        let key=owned.descriptor.image_key.as_deref().ok_or_else(||source_error("scoped source key is missing"))?;
++        let held=owned.scoped.as_ref().and_then(|lease|lease.0.as_ref()).ok_or_else(||source_error("scoped source lease is missing"))?;
++        let current=base.assets.get(key).and_then(|asset|asset.local_owner.as_deref()).and_then(|owner|owner.downcast_ref::<SemioImageSnapshot>()).ok_or_else(||source_error("scoped source child is missing"))?;
++        let frame=held.frames.first().ok_or_else(||source_error("scoped source frame is missing"))?;
++        if !std::ptr::eq(held.as_ref(),current)||held.width!=owned.descriptor.width||held.height!=owned.descriptor.height||Some(frame.rgba8.as_ptr() as usize)!=self.frame_binding||frame.rgba8.len()!=held.width as usize*held.height as usize*4{return Err(source_error("scoped source frame changed"))}
++        Ok(&frame.rgba8)
++    }
++
+     /// 🌱️ Copies `image`, the previous preview of the same base, instead of the base image when its extent and key fit.
+     pub fn substitute(&mut self, image: std::sync::Arc<SemioImageSnapshot>, base_key: Option<String>) { self.substitute = Some((image, base_key)); }
+ 
+
+===================================================================
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🦀️.rs	
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🦀️.rs	
+@@ -218,11 +218,12 @@
+             2=>{
+                 if self.source.is_none(){let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;if let Some((source,progress))=RasterPixelSourceWork::begin(snapshot,&request.layer_id,&request.target,grant)?{receipt=progress;self.source=Some(source);}return Ok((false,receipt));}
+                 let source=self.source.as_mut().ok_or_else(||refused("raster-selection-source-missing"))?;
+-                let step=source.advance(snapshot,grant)?;let done=matches!(step,RetainedCloneStep::Complete(_));receipt=match step{RetainedCloneStep::Progress(progress)|RetainedCloneStep::Complete(progress)=>progress};
++                let scoped=self.request.as_ref().is_some_and(|request|request.method=="wand"&&request.target=="pixels"&&request.expected_image_key.is_some());
++                let step=if scoped{source.admit_scoped_pixels(snapshot,grant)?}else{source.advance(snapshot,grant)?};let done=matches!(step,RetainedCloneStep::Complete(_));receipt=match step{RetainedCloneStep::Progress(progress)|RetainedCloneStep::Complete(progress)=>progress};
+                 if done{self.stage=9;}
+             }
+             3=>{
+-                let progress=if let Some(shape)=self.shape.as_mut(){let progress=shape.advance_budget_with_control(maximum_work,grant.maximum_copy_bytes.min(32768),continue_work);self.pixel_writes=Some(shape.last_write_bytes());self.cpu_units=shape.last_work_units();progress}else{let flood=self.flood.as_mut().ok_or_else(||refused("raster-selection-job-missing"))?;let budget=(grant.maximum_copy_bytes.min(32768).saturating_sub(3*size_of::<usize>())/21).min(maximum_work);if budget==0{self.pixel_writes=Some(0);self.cpu_units=0;return Ok((false,receipt));}let progress=flood.advance(budget);self.pixel_writes=Some(flood.last_write_bytes());self.cpu_units=flood.last_work_units();progress}.map_err(|_|refused("raster-selection-raster-failed"))?;
++                let progress=if let Some(shape)=self.shape.as_mut(){let progress=shape.advance_budget_with_control(maximum_work,grant.maximum_copy_bytes.min(32768),continue_work);self.pixel_writes=Some(shape.last_write_bytes());self.cpu_units=shape.last_work_units();progress}else{let flood=self.flood.as_mut().ok_or_else(||refused("raster-selection-job-missing"))?;let budget=(grant.maximum_copy_bytes.min(32768).saturating_sub(3*size_of::<usize>())/21).min(maximum_work);if budget==0{self.pixel_writes=Some(0);self.cpu_units=0;return Ok((false,receipt));}let scoped=self.request.as_ref().is_some_and(|request|request.method=="wand"&&request.target=="pixels"&&request.expected_image_key.is_some());let progress=if scoped{let frame=self.source.as_ref().ok_or_else(||refused("raster-selection-source-missing"))?.scoped_pixels(snapshot)?;flood.advance_scoped(budget,None,frame)}else{flood.advance(budget)};self.pixel_writes=Some(flood.last_write_bytes());self.cpu_units=flood.last_work_units();progress}.map_err(|_|refused("raster-selection-raster-failed"))?;
+                 if progress.done{self.raster_done=true;if self.direct_replace(){if let Some(flood)=&self.flood{self.combined=flood.result_bounds().map_err(|_|refused("raster-selection-result-missing"))?.map_or(0,|bounds|bounds.start);self.pixel_writes=Some(self.pixel_writes.unwrap_or(0)+size_of::<usize>());}self.stage=12;}else{self.stage=4;}}
+             }
+             4=>{
+@@ -287,6 +288,7 @@
+         }Ok((self.stage==8,receipt))
+     }
+     fn flood_source_demand(&self)->Result<RetirementDemand,ValueError>{
++        if self.request.as_ref().is_some_and(|request|request.method=="wand"&&request.target=="pixels"&&request.expected_image_key.is_some()){return Ok(RetirementDemand{copy_bytes:size_of::<Option<PixelFloodSelectionJob>>(),capacity_bytes:self.count()*6,depth:1,..Default::default()});}
+         if self.pending_flood_source.is_some(){
+             return Ok(RetirementDemand{copy_bytes:size_of::<Option<PixelFloodSelectionJob>>()+size_of::<Option<ArcLease<RasterImage>>>(),capacity_bytes:self.count()*6,depth:1,..Default::default()});
+         }
+@@ -296,8 +298,19 @@
+     }
+     fn advance_flood_source(&mut self,snapshot:&RasterSnapshot,config:&RasterConfig,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
+         self.validate_work_roots(snapshot,config)?;
+-        let demand=self.flood_source_demand()?;
+         let grant=cx.retained_grant();
++        let scoped=self.request.as_ref().is_some_and(|request|request.method=="wand"&&request.target=="pixels"&&request.expected_image_key.is_some());
++        if scoped{
++            let demand=RetirementDemand{copy_bytes:size_of::<Option<PixelFloodSelectionJob>>(),capacity_bytes:self.count()*6,depth:1,..Default::default()};
++            if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand)||cx.fuel_remaining()==0{return Ok(())}
++            let request=self.request.as_ref().ok_or_else(||value_refused("raster-selection-request-missing"))?;
++            let frame=self.source.as_ref().ok_or_else(||value_refused("raster-selection-source-missing"))?.scoped_pixels(snapshot)?;
++            let first=self.points[0];
++            let mut job=PixelFloodSelectionJob::new_scoped(request.width,request.height,frame,first[0].floor() as u32,first[1].floor() as u32,config.fill_tolerance.min(255) as u8).map_err(|_|refused("raster-selection-flood-invalid"))?;
++            let reserved=job.reserve_queue();let progress=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:job.storage_capacity_bytes(),..Default::default()};
++            self.flood=Some(job);cx.consume_fuel(1);cx.consume_retained(progress)?;reserved.map_err(|_|refused("raster-selection-reservation-failed"))?;self.stage=3;return Ok(())
++        }
++        let demand=self.flood_source_demand()?;
+         if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand){return Ok(())}
+         if let Some(source)=self.pending_flood_source.as_ref(){
+             if cx.fuel_remaining()==0{return Ok(())}
+@@ -383,7 +396,7 @@
+         if self.stage==8{return Ok(RetirementDemand{copy_bytes:size_of::<Vec<RasterConfigMutation>>()+size_of::<RasterConfigMutation>(),capacity_bytes:if self.publication.capacity()==0{size_of::<RasterConfigMutation>()}else{0},depth:4,..Default::default()});}
+         if self.stage==9{return self.flood_source_demand();}
+         if self.stage==7{return self.writer.as_ref().ok_or_else(||value_refused("selection writer missing"))?.demands(maximum_copy_bytes);}
+-        if matches!(self.stage,2|11){if let Some(source)=&self.source{return if self.stage==11{source.geometry_demands(maximum_copy_bytes)}else{source.demands(maximum_copy_bytes)};}let request=self.request.as_ref().ok_or_else(||value_refused("selection request missing"))?;return RasterPixelSourceWork::begin_demands(input.snapshot,&request.layer_id,&request.target);}
++        if matches!(self.stage,2|11){if let Some(source)=&self.source{return if self.stage==11{source.geometry_demands(maximum_copy_bytes)}else if self.request.as_ref().is_some_and(|request|request.method=="wand"&&request.target=="pixels"&&request.expected_image_key.is_some()){source.scoped_demands()}else{source.demands(maximum_copy_bytes)};}let request=self.request.as_ref().ok_or_else(||value_refused("selection request missing"))?;return RasterPixelSourceWork::begin_demands(input.snapshot,&request.layer_id,&request.target);}
+         let capacity=match self.stage{1 if self.points.capacity()==0=>self.point_capacity()*size_of::<[f64;2]>(),4 if self.coverage.capacity()==0=>self.count(),5=>32768,10 if self.request.as_ref().is_some_and(|request|request.method=="rectangle"&&request.mode=="replace")=>0,10=>self.count()*6+self.points.len()*size_of::<f64>(),_=>0};
+         let copy=32768;
+         let depth=if self.stage==4{input.config.pixel_selection.as_ref().filter(|selection|self.previous_span<selection.spans.len()).map_or(Ok(4),|selection|selection.spans.rank_observation_demand(self.previous_span).map(|demand|demand.depth.max(4)))?}else{4};

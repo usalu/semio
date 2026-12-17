@@ -1,0 +1,9 @@
+# Sealed Graph Service Admission
+
+The managed graph client requests the service under the exact sealed door digest. Launchd filtered all four partition admission fields, so the service independently selected a different door and published under another identity. The direct route inherited a partition that may not cover the utility kernel: generic utility admission demanded all kernels while graph-planned task invocations retained only their own. In a source workspace, the trampoline also overwrote the inherited partition store root with the workspace root when launching the sealed door.
+
+The trampoline now keeps the store root separate from the source workspace and gives graph-planned invocations the service utility kernel in their coherent group. The foreground service command needs only its utility kernel; general utility commands still retain every kernel. The launchd route passes the four validated admission values solely to the private service plist and incorporates the reader token into its job label, so later starts use a fresh admission. The receiver adopts a reader pin before its sealed door starts and holds it for its lifetime.
+
+A real-child regression demonstrated the store-root error before the change and passed afterward. The launchd plistlib oracle demonstrated that the old property list omitted all four fields. The complete launchd suite passed all 17 tests, including the plistlib oracle and secret-filtering checks. Both focused trampoline cases passed, covering the real child process store root and the language-neutral service kernel closure. Full managed Core startup has not been rerun by this agent.
+
+A focused local typecheck was cancelled before its compiler started because its 4 GB capacity request exceeded the host’s available capacity (1.46 GB even after current repo runs). Its result is unverified.

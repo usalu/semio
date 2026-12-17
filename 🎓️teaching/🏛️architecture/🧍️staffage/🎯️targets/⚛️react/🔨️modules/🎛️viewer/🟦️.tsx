@@ -9,7 +9,7 @@
  */
 import { DrawingScaleField } from "./📐️scale/🟦️.tsx";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
-import { FORCE_QUANTITIES, THERMAL_QUANTITIES, VIEWS, depictDrawing, drawingsAt, flowDetailOf, flowLegends, flowMarks, flowPaint, formatNumber, mmPerMetre, sectionOf, viewpointCaption } from "@teaching/staffage";
+import { CSS_PX_PER_MM, FORCE_QUANTITIES, THERMAL_QUANTITIES, VIEWS, depictDrawing, drawingsAt, flowDetailOf, flowLegends, flowMarks, flowPaint, formatNumber, mmPerMetre, sectionOf, viewpointCaption } from "@teaching/staffage";
 import type { Asset, AuthoredRepresentation, DrawingScene, Environment, EvaluatedState, EvaluationQuery, FlowField, ItemValue, StructuralResult, Slug, StyleId, Styling, ThermalField, View, PlanarViewpoint, Viewpoint } from "@teaching/staffage";
 import { environmentOf } from "../🌤️environments/🟦️.ts";
 import { flowConditionsOf, flowsIn, unionFrame } from "../🌊️flow/🟦️.ts";
@@ -107,11 +107,13 @@ export function Viewer(props: ViewerProps): ReactElement {
   const [flow, setFlow] = useState<FlowField | null>(null);
   const theme = viewer.theme === "auto" ? (dark ? "dark" : "light") : viewer.theme;
   const drawnViewpoint: Viewpoint = isDrawn(viewer.viewpoint) ? viewer.viewpoint : "elevation";
-  const model = viewer.viewpoint === "model" && viewer.layout !== "all";
+  const drawings = useMemo(() => drawingsAt(asset, viewer.scale), [asset, viewer.scale]);
+  const drawing = drawings.find((candidate) => candidate.id === viewer.drawing);
+  const model = drawing === undefined && viewer.viewpoint === "model" && viewer.layout !== "all";
   const planarFocus: PlanarViewpoint = viewer.viewpoint === "front" || viewer.viewpoint === "plan" ? viewer.viewpoint : "elevation";
   const drawable = useViewpointReady(drawnViewpoint);
   const faces = useTextEpoch();
-  const all = viewer.layout === "all";
+  const all = !drawing && viewer.layout === "all";
   const { environment, own } = useMemo(() => environmentOf(asset, viewer.preset, viewer.environment), [asset, viewer.preset, JSON.stringify(viewer.environment)]);
   const overridden = !own;
   const depiction = { view: viewer.view, style: styles.drawn, scale: { denominator: viewer.scale }, language, theme, thermalQuantity: viewer.thermalQuantity, forceQuantity: viewer.forceQuantity, range: viewer.range, patterns: viewer.patterns, diagrams: viewer.diagrams, ...(overridden ? { environment } : {}) };
@@ -191,12 +193,10 @@ export function Viewer(props: ViewerProps): ReactElement {
     return section === undefined ? t(`viewer.viewpoint.${viewpoint}`) : viewpointCaption(viewpoint, section, language);
   };
   const sectionNames = (["elevation", "front", "plan"] as const).flatMap((viewpoint) => (sectionOf(authored, viewpoint) === undefined ? [] : [[viewpoint, viewpointName(viewpoint)] as const]));
-  const unavailable = !all ? resolutions[viewer.viewpoint] : undefined;
+  const unavailable = !drawing && !all ? resolutions[viewer.viewpoint] : undefined;
   const groundColour = bg === "transparent" ? "transparent" : GROUND_COLOURS[bg];
   const reasons = useMemo(() => new Map(scaleChoices(asset, language).flatMap((choice) => (choice.available ? [] : [[choice.scale, t("model.scaleUnavailable", { scale: choice.scale, reason: choice.reason })] as const]))), [asset, language]);
   const patch = (next: Partial<ViewerState>, replace = true): void => onChange(next, replace);
-  const drawings = useMemo(() => drawingsAt(asset, viewer.scale), [asset, viewer.scale]);
-  const drawing = drawings.find((candidate) => candidate.id === viewer.drawing);
   const drawingScene = useMemo(() => {
     if (drawing === undefined) return undefined;
     try {
@@ -205,6 +205,14 @@ export function Viewer(props: ViewerProps): ReactElement {
       return { error: error instanceof Error ? error.message : String(error) };
     }
   }, [asset, viewer.scale, drawing, query, depictionKey, faces]);
+  const plan = drawingScene?.scene;
+  const drawingSheet = plan && drawing ? {
+    widthMm: plan.widthMm,
+    heightMm: plan.heightMm,
+    render: (zoom: number) => (
+      <div role="img" aria-label={t("viewer.drawingStage", { title: drawing.title[language] })} data-drawing={drawing.id} style={{ width: plan.widthMm * CSS_PX_PER_MM * zoom, height: plan.heightMm * CSS_PX_PER_MM * zoom }} dangerouslySetInnerHTML={{ __html: inlineSvg(plan) }} />
+    ),
+  } : undefined;
   const controls = (
     <details open={breakpoint === "desktop"} data-shared-border-cell="" className={breakpoint === "desktop" ? "w-[clamp(18rem,25vw,22rem)] min-w-0 shrink-0 self-start" : "w-full min-w-0"}>
       <summary hidden={breakpoint === "desktop"} className="cursor-pointer px-double py-double text-sm font-medium">{t("viewer.controls")}</summary>
@@ -225,9 +233,9 @@ export function Viewer(props: ViewerProps): ReactElement {
             {styleLoading.cancelled ? <Button onClick={styleLoading.retry} icon="rotate-cw">{t("action.retry")}</Button> : null}
           </Column>
           {drawings.length === 0 ? null : (
-            <Segmented label={t("viewer.drawings")} value={drawing?.id ?? ""} onChange={(id) => patch({ drawing: id === "" ? null : (id as Slug) })} options={[{ value: "", label: t("viewer.drawingNone"), title: t("viewer.drawingNone") }, ...drawings.map((candidate) => ({ value: candidate.id as string, label: candidate.title[language], title: candidate.title[language] }))]} />
+            <Segmented label={t("viewer.drawings")} value={drawing?.id ?? ""} onChange={(id) => patch({ drawing: id === "" ? null : (id as Slug), layout: "single", zoom: "fit", pan: { xMm: 0, yMm: 0 } })} options={[{ value: "", label: t("viewer.drawingNone"), title: t("viewer.drawingNone") }, ...drawings.map((candidate) => ({ value: candidate.id as string, label: candidate.title[language], title: candidate.title[language] }))]} />
           )}
-          <ViewpointSelector value={all ? "all" : viewer.viewpoint} focus={planarFocus} language={language} choices={FIGURE_CHOICES} resolutions={resolutions} names={Object.fromEntries(sectionNames)} onChange={(choice) => patch(choice === "all" ? { layout: "all" } : { viewpoint: choice, layout: "single" })} />
+          <ViewpointSelector value={all ? "all" : viewer.viewpoint} focus={planarFocus} language={language} choices={FIGURE_CHOICES} resolutions={resolutions} names={Object.fromEntries(sectionNames)} onChange={(choice) => patch({ ...(drawing && { drawing: null }), ...(choice === "all" ? { layout: "all" } : { viewpoint: choice, layout: "single" }) })} />
           <DrawingScaleField scale={viewer.scale} onChange={(scale) => patch({ scale })} unavailable={model ? reasons : undefined} />
           <Note>{t("viewer.onPaper", { height: formatNumber(reference100, 1, language), mm: "mm", metres: formatNumber(asset.dimensions.heightM, 2, language) })}</Note>
           <Segmented label={t("viewer.background")} value={viewer.background} onChange={(background) => patch({ background })} options={[{ value: "auto", label: t("viewer.background.auto") }, { value: "dark", label: t("viewer.background.dark") }, { value: "light", label: t("viewer.background.light") }, { value: "paper", label: t("viewer.background.paper") }, { value: "transparent", label: t("viewer.background.transparent") }]} />
@@ -277,12 +285,8 @@ export function Viewer(props: ViewerProps): ReactElement {
             <p className="m-0">{unavailable.message[language]}</p>
             <p className="m-0 text-muted-foreground">{viewpointWord("viewpoints.nothingInstead", language)}</p>
           </Notice>
-        ) : drawingScene !== undefined && drawing !== undefined ? (
-          drawingScene.scene === undefined ? (
-            <Notice kind="error" title={drawing.title[language]}>{t("viewer.drawingFailed", { reason: drawingScene.error ?? "" })}</Notice>
-          ) : (
-            <div role="img" aria-label={t("viewer.drawingStage", { title: drawing.title[language] })} data-stage="" data-drawing={drawing.id} data-shared-border-cell="" className="relative h-[clamp(22rem,64vh,42rem)] w-full overflow-auto" dangerouslySetInnerHTML={{ __html: inlineSvg(drawingScene.scene) }} />
-          )
+        ) : drawing && drawingScene?.error !== undefined ? (
+          <Notice kind="error" title={drawing.title[language]}>{t("viewer.drawingFailed", { reason: drawingScene.error })}</Notice>
         ) : model ? (
           <div role="group" aria-label={t("model.viewerStage", { title: asset.title[language] })} aria-describedby={`${asset.id}-model-help`} data-stage="" data-model="" data-shared-border-cell="" data-border-probe-art="" className="relative h-[clamp(22rem,64vh,42rem)] w-full">
             <span id={`${asset.id}-model-help`} className="sr-only">{t("model.viewerHelp")}</span>
@@ -308,7 +312,7 @@ export function Viewer(props: ViewerProps): ReactElement {
           anchor={frames?.base}
           zoom={viewer.zoom}
           pan={viewer.pan}
-          onZoom={(zoom) => patch({ zoom })}
+          onZoom={(zoom, pan) => patch({ zoom, ...(pan && { pan }) })}
           onPan={(pan) => patch({ pan })}
           onFit={(value) => void (fitZoom.current = value)}
           label={t("viewer.stage", { title: asset.title[language] })}
@@ -325,7 +329,7 @@ export function Viewer(props: ViewerProps): ReactElement {
           onFlow={setFlow}
           onEvaluated={onEvaluated}
           onInspect={(value: ItemValue | null, item) => setInspected(value === null ? null : { value, item })}
-          {...(sheet === undefined
+          {...(drawingSheet ? { sheet: drawingSheet } : sheet === undefined
             ? {}
             : {
                 sheet: {

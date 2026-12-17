@@ -1,0 +1,11 @@
+# Viewer Worker Profile
+
+The separate unedited headed Viewer run `20261211T034522167Z-10795-vi2p2n` used port 6161 and reproduced the occupied scene-retirement slot at chrome close opportunity 64. It failed the Viewer Image and Navigator document witness. The profiler attached to its unique frame worker before the switch and stopped about two seconds after that marker. Profile runner `20261211T034535125Z-11052-txlfup` exited zero. The test runner exited one and its isolated CDP port 19347 was closed afterward. The active mixed acceptance browser was not modified.
+
+The capture has 11,854 samples over 21.19 seconds; the final two seconds contain 1,212 samples. Whole-capture top leaf samples were idle 2,845, postMessage 1,335, anonymous JS 762, onmessage 361, and program 325. Final-two-second top leaves were idle 202, postMessage 164, anonymous JS 109, onmessage 45, program 40, and `ControlledCore::next_demand` 21. These are sample counts, not elapsed-time accounting.
+
+In the final two seconds, 213 samples had `OriginalBrowserOutput::advance` in their ancestry; 142 contained canonical wire cursor advance and 101 contained `RetainedCloneSource<BrowserTickOutput>::close_step`. Whole-capture corresponding counts were 1,531, 938, and 630. These ancestry counts overlap and may cover multiple output objects. Seven final-tail samples included `advance_component_surface_close`, one included `retire_for_component_surface_close`, and none included `SceneSurfaceRetirement` or `ComponentSurfaceCloseOwner`; absence in a sample is not proof of no execution.
+
+The canonical wire source `🧰️framework/🔨️modules/🎒️pack/🔤️json/🛫️encode/🧭️tree/📨️wire/🦀️.rs:22` names phase 9 `sourceClose`; line 101 invokes that source's `close_step`, and line 102 performs the subsequent handoff. Thus the observed source-close subtree concerns retirement of the original BrowserTickOutput during encoding before wire handoff. The profile does not prove a single owner is stuck. Wasm symbols identify functions and byte offsets; no Rust source line mapping was present in the capture.
+
+The full transient profile was written under `🗑️generated/viewer-worker-profile/cpu.json`. The reproducible driver is `wgpu-viewer-worker-profile-2026-12-11.ts`.

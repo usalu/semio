@@ -18,6 +18,8 @@ pub type Refusal = String;
 pub mod os;
 #[path = "🎛️profile/🦀️.rs"]
 pub mod profile;
+#[path = "🕳️zero-tests/🦀️.rs"]
+pub mod zero_tests;
 
 const SAFE_MAXIMUM: f64 = 9_007_199_254_740_991.0;
 static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🧬️schema/testPolicy.json")).expect("test policy schema"));

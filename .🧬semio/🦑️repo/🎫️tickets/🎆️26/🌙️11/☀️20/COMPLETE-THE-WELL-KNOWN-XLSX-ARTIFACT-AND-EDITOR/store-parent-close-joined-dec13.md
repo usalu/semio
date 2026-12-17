@@ -1,0 +1,7 @@
+# Parent-owned nested close reply
+
+The isolated `🗑️generated/store-parent-close-joined` candidate wires the staged close forwarder into the committed-row parent. The parent owns the native reply's resident source-turn key and accumulated physical progress, keeps its private worksheet seat and row journal, and refuses commit-step settlement while a child reply is pending. A fresh underfunded call returns completed zero progress; an underfunded recovery leaves the original reply pending and its key intact.
+
+The joined parent fixture passed 18 tests in run `20261213T114823843Z-51882-o6z17e`. Its mixed-row branch commits authored A4, drives a pending close then recovery through the helper, rejects premature settlement and underfunded recovery, and continues to the equal B4. The parent and framework effects are modeled in that fixture. The exact extracted parent call site and actual helper type-checked against real Framework Value metadata in run `20261213T114831174Z-51972-x1dsjr`, with worksheet/domain types stubbed.
+
+Separately, `🗑️generated/store-reply-projection/run-native-close.py` linked actual Framework Value metadata and rlib and passed two native String and recursive XmlNode close tests in run `20261213T114347448Z-46941-qq7m0z`. These native tests cover paid prefixes and underfunding but did not observe a pending child; pending recovery is currently covered by the model. The combined parent and real native close have not been executed together, and original-control loans, refusal cases, full worksheet handback and Store publication remain open.

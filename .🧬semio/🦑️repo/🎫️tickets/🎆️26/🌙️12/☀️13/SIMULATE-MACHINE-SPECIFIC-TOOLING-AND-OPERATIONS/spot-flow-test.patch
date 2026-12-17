@@ -1,0 +1,21 @@
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs
+@@ -987,4 +987,16 @@
+     let node=flow_node_from_process_step(&step,0,None);assert_eq!(process_step_from_flow_node(&node).unwrap(),step);
+     let mut missing=node.clone();missing.params.retain(|p|p.key!="height");assert!(process_step_from_flow_node(&missing).is_err());
+     let mut invalid=node;invalid.params.iter_mut().find(|p|p.key=="material").unwrap().value="unknown".into();assert!(process_step_from_flow_node(&invalid).is_err());
+ }
++
++/// ⚡️ Spot welding flow retains both member references and the installed tool dimensions.
++#[test]
++fn spot_weld_flow_round_trips_and_rejects_missing_lower_input() {
++    use semio_s_artifact_process_process3d_model::snapshot::{flow_node_from_process_step,process_step_from_flow_node};
++    let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️cases/spot-weld-contact.json")).unwrap();let tool=&fixture["tool"];let f=|name|tool[name].as_f64().unwrap();
++    let measure=ProcessMeasure::SpotWeld {lower_input:fixture["lower"]["id"].as_str().unwrap().into(),electrode_radius:f("electrodeRadius"),nugget_radius:f("nuggetRadius"),lower_penetration:f("lowerPenetration"),upper_penetration:f("upperPenetration"),stroke:f("stroke"),max_stack:f("maxStack"),throat_reach:f("throatReach"),pose:Pose {position:serde_json::from_value(tool["entry"].clone()).unwrap(),..Pose::default()}};
++    let step=ProcessStep {id:"weld".into(),label:"Weld".into(),input:fixture["upper"]["id"].as_str().unwrap().into(),enabled:true,origin:None,measure};
++    let node=flow_node_from_process_step(&step,0,None);assert_eq!(process_step_from_flow_node(&node).unwrap(),step);
++    let mut missing=node.clone();missing.params.retain(|p|p.key!="lowerInput");assert!(process_step_from_flow_node(&missing).is_err());
++    let mut invalid=node;invalid.params.iter_mut().find(|p|p.key=="lowerInput").unwrap().value.clear();assert!(process_step_from_flow_node(&invalid).is_err());
++}

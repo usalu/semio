@@ -8,7 +8,7 @@ use super::contributor::{branch_validation_error, current_branch, find_contribut
 use super::dates::format_bundle_date_line;
 use super::emit::{emit_commit_analysis, emit_commit_diff, emit_commit_log, validate_bundle_bullets_fresh};
 use super::git::Git;
-use super::metrics::scan::{fold, scan_files, MetricsRunner, Progress, ScanRunner};
+use super::metrics::scan::{fold, scan_files, MetricsRunner, Progress, ScanRunner, Tree};
 use super::metrics::summary::format_commit_metrics_lines;
 use super::prepare_commands::format_commit_prepare_agent_reply;
 use super::session::Session;
@@ -21,7 +21,7 @@ pub fn build_commit_message(git: &Git, contributor: &Contributor, bundles: &[Bun
     let bundles = sort_commit_bundles_by_edit_total(git, wip_sha, head, bundles)?;
     let derived = attribute(git, wip_sha, head, &bundles, progress)?;
     let metrics = validate_bundle_commit_attribution(git, wip_sha, head, &bundles, &derived, runner)?;
-    let files = scan_files(git, progress)?;
+    let files = scan_files(git, &Tree::Revision(head.to_owned()), progress)?;
     let mut lines = vec![format_bundle_subject(contributor, now), String::new()];
     for (index, bundle) in bundles.iter().enumerate() {
         let scan = fold(&files, &derived.prefix_sets[index]);

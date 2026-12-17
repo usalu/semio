@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "hit"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "regular",
+              "missing",
+              "directory",
+              "symlink"
+            ]
+          },
+          "hit": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

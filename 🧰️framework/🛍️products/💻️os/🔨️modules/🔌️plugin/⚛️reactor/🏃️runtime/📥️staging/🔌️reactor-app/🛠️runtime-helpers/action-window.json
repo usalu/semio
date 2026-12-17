@@ -1,0 +1,8 @@
+[
+  {"owner":"*", "active":"editor", "window":"a", "ok":true},
+  {"owner":"editor", "active":"editor", "window":"a", "ok":true},
+  {"owner":"viewer", "active":"editor", "window":"a", "ok":false},
+  {"owner":"*", "active":"viewer", "window":"a", "ok":false},
+  {"owner":"*", "active":"editor", "window":"b", "ok":false},
+  {"owner":"*", "active":null, "window":"a", "ok":false}
+]

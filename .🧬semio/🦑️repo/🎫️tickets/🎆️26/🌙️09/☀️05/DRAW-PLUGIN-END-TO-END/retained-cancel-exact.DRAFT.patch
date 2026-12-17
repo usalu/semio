@@ -1,0 +1,107 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs
+@@ -23,12 +23,14 @@
+ #[path = "🫴️retained/🦀️.rs"]
+ mod retained;
+ pub use retained::SharedRequestReceiver;
++#[path = "🎯️cancel-exact/🦀️.rs"]
++mod cancel_exact;
+ /// ⏳️ Retains the exact request and wake on retryable or terminal admission refusal.
+ pub enum OwnedRequestRefusal<T> { Deferred(Waker, T), Fault(Fault, Waker, T) }
+  
+ 
+ enum Slot {
+-    Shared { sender: retained::SharedRequestSender, partial: Vec<u8> },
++    Shared { sender: retained::SharedRequestSender, partial: Vec<u8>, cancel_partial: Option<semio_framework_value::retirement::controlled::ControlledRetirement<Vec<u8>>> },
+     Receiving,
+     Pending {
+         waker: Option<Waker>,
+@@ -155,7 +157,7 @@
+     /// 🚫️async: E1 pure in-memory slot mutation consumed by `RequestRegistry`'s sync API below — R9.
+     fn complete(&mut self, id: u64, result: Result<Vec<u8>, Fault>) -> Option<Waker> {
+         match self.get_mut(id).map(|entry| &mut entry.value) {
+-            Some(Slot::Shared { sender, partial }) if partial.is_empty() => {
++            Some(Slot::Shared { sender, partial, cancel_partial }) if partial.is_empty() && cancel_partial.is_none() && sender.cancellation_requested() == Some(None) => {
+                 let mut original=Some(result);
+                 if sender.receive(&mut original) {
+                     self.take(id);
+@@ -293,7 +295,7 @@
+         *effect.actual() = Some(bytes);
+         let effect = build(RequestId(raw), input);
+         inner.next_id = raw;
+-        inner.insert_admitted(SlotEntry { id: raw, instance: self.instance, value: Slot::Shared { sender, partial: Vec::new() } });
++        inner.insert_admitted(SlotEntry { id: raw, instance: self.instance, value: Slot::Shared { sender, partial: Vec::new(), cancel_partial: None } });
+         inner.outbound.push_back((self.instance, effect));
+         Ok((receiver, RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: bytes, ..Default::default() }))
+     }
+@@ -307,7 +309,7 @@
+         }
+         let effect = build(RequestId(raw));
+         let (sender, receiver) = retained::pair(wake, raw, None, false);
+-        inner.insert_admitted(SlotEntry { id: raw, instance: self.instance, value: Slot::Shared { sender, partial: Vec::new() } });
++        inner.insert_admitted(SlotEntry { id: raw, instance: self.instance, value: Slot::Shared { sender, partial: Vec::new(), cancel_partial: None } });
+         inner.outbound.push_back((self.instance, effect));
+         Ok(receiver)
+     }
+@@ -415,15 +417,15 @@
+ 
+     /// 📥️ Transfers only the admitted request prologue while its original slot remains occupied.
+     #[doc(hidden)]
+-    pub fn take_pending_partial(&self,id:RequestId)->Option<Vec<u8>>{match &mut self.inner.borrow_mut().get_mut(id.0)?.value{Slot::Pending{partial,..}|Slot::Shared{partial,..}=>Some(std::mem::take(partial)),_=>None}}
++    pub fn take_pending_partial(&self,id:RequestId)->Option<Vec<u8>>{match &mut self.inner.borrow_mut().get_mut(id.0)?.value{Slot::Pending{partial,..}=>Some(std::mem::take(partial)),Slot::Shared{sender,partial,cancel_partial} if cancel_partial.is_none() && sender.cancellation_requested()==Some(None)=>Some(std::mem::take(partial)),_=>None}}
+ 
+     /// 📨️ Hands the funded result to the same parked request without consuming a refused donor.
+     #[doc(hidden)]
+     pub fn resolve_original(&self,id:RequestId,result:&mut Option<Result<Vec<u8>,Fault>>)->bool{let shared = {
+         let mut inner=self.inner.borrow_mut();
+         let Some(entry)=inner.get_mut(id.0)else{return false};
+-        if let Slot::Shared{sender,partial}=&mut entry.value {
+-            if !partial.is_empty() || !sender.receive(result) { return false; }
++        if let Slot::Shared{sender,partial,cancel_partial}=&mut entry.value {
++            if cancel_partial.is_some() || sender.cancellation_requested()!=Some(None) || !partial.is_empty() || !sender.receive(result) { return false; }
+             entry.value=Slot::Receiving;
+             true
+         } else { false }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🎯️cancel-exact/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🎯️cancel-exact/🦀️.rs
+@@ -0,0 +1,28 @@
++//! 🎯️ Source-bound cancellation of one exact actor request after outbound drain.
++use super::{RequestCancellationIdentity,RequestRegistry,Slot};
++use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,RetainedCloneStep,RetirementPollExit,ValueError};
++use semio_framework_value::retirement::controlled::ControlledRetirement;
++
++impl RequestRegistry {
++    /// ♻️ Advances the marked request's in-slot response retirement under its own original Source.
++    pub fn cancel_retained_exact(&self, identity:&RequestCancellationIdentity, drained:&mut bool, effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{
++        if *drained{return Ok(RetainedCloneStep::Complete(Default::default()))}
++        if effect.work_source_turn().map(|turn|turn.issuer())!=Some(identity.issuer){return Err(ValueError::invariant("request cancellation changed Source"))}
++        let grant=effect.grant();let Ok(mut inner)=self.inner.try_borrow_mut() else{return Ok(RetainedCloneStep::Progress(Default::default()))};
++        if !inner.outbound.is_empty(){return Ok(RetainedCloneStep::Progress(Default::default()))}
++        let Some(entry)=inner.get_mut(identity.id) else {
++            let bytes=std::mem::size_of::<bool>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||effect.remaining_work_units()?==0||!effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}*drained=true;return Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
++        };
++        if entry.instance!=self.instance{return Err(ValueError::invariant("request cancellation changed actor"))}
++        let Slot::Shared{sender,partial,cancel_partial}=&mut entry.value else{return Err(ValueError::invariant("request cancellation lost its shared slot"))};
++        if !sender.matches_cancellation(*identity)||sender.cancellation_requested()!=Some(Some(identity.issuer)){return Err(ValueError::invariant("request cancellation changed reply identity"))}
++        if cancel_partial.as_ref().is_some_and(|owner|owner.terminal_is_empty()){
++            let bytes=std::mem::size_of::<Option<ControlledRetirement<Vec<u8>>>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||effect.remaining_work_units()?==0||!effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}*cancel_partial=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
++        }
++        if let Some(owner)=cancel_partial.as_mut(){return match RetirementPollExit::resume(owner.step(grant.maximum_copy_bytes,effect)){Ok(step)=>Ok(RetainedCloneStep::Progress(step.progress())),Err(RetirementPollExit::Pending(_))=>Ok(RetainedCloneStep::Progress(Default::default())),Err(RetirementPollExit::Failed(error))=>Err(error.into_value_error())}}
++        let bytes=std::mem::size_of::<super::SlotEntry>()+std::mem::size_of::<Option<ControlledRetirement<Vec<u8>>>>()+std::mem::size_of::<bool>();
++        if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||effect.remaining_work_units()?==0||!effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}
++        if partial.capacity()!=0{*cancel_partial=Some(ControlledRetirement::retain(std::mem::take(partial)));return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))}
++        drop(inner.take(identity.id));*drained=true;Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🦀️.rs
+@@ -110,6 +110,9 @@
+         }
+     }
+ 
++    /// 🎯️ Retires exactly one marked retained request.
++    pub fn cancel_retained_step(&self, identity:&requests::RequestCancellationIdentity, drained:&mut bool, effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<semio_framework_value::RetainedCloneStep,semio_framework_value::ValueError>{match &self.backend{HostBackend::Poll(registry)=>registry.cancel_retained_exact(identity,drained,effect)}}
++
+     /// 🔥️ Fire-and-forget dispatch shared by every non-completable method below — queues `effect`
+     /// exactly as `RequestRegistry::emit` always did.
+     async fn emit(&self, effect: Effect) {

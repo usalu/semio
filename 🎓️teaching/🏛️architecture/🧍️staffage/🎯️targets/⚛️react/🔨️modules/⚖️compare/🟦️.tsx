@@ -1,3 +1,4 @@
+import { length, mass } from "../📏️measure/🟦️.ts";
 /** ⚖️ The comparison: two to four panes on one shared clock at one scale — other assets, or one asset in other views, styles and analytic states.
  *
  * The opened page reads and writes its state in the address (`#/compare?p=walking-commuter~thermal~clip.walk-cycle&scale=50&t=1.2`); the page behind the glass shows a cheap default built from real ready assets and does not touch the address.
@@ -10,7 +11,7 @@
  */
 import { DrawingScaleField } from "../🎛️viewer/📐️scale/🟦️.tsx";
 import { useEffect, useMemo, useState, type ReactElement } from "react";
-import { PLANAR_VIEWPOINTS, VIEWS, formatNumber, totalPowerW } from "@teaching/staffage";
+import { PLANAR_VIEWPOINTS, VIEWS, totalPowerW } from "@teaching/staffage";
 import type { Asset, ItemValue, StyleId, View, PlanarViewpoint } from "@teaching/staffage";
 import { APP_CONFIG } from "../⚙️config/🟦️.ts";
 import { StaffageClock } from "../⏱️clock/🟦️.ts";
@@ -26,7 +27,7 @@ import { depictionOptions, type SceneFrame } from "../🧮️pipeline/🟦️.ts
 import { useTextEpoch } from "../🧮️pipeline/🔤️text/⚛️hook/🟦️.tsx";
 import { VIEW_NAMES, valueText } from "../🗣️labels/🟦️.ts";
 import { Transport } from "../⏯️transport/🟦️.tsx";
-import { useAssetLoading, useStyleLoading } from "../📚️catalog/🟦️.ts";
+import { useSelectedAssets, useStyleLoading } from "../📚️catalog/🟦️.ts";
 import { STYLES, drawnStyle, renditionKey, stylingOf, styleName, styleReason, styleUnavailable } from "../🎭️styles/🟦️.ts";
 import { useStyles } from "../🎛️viewer/🟦️.tsx";
 import { COMPARE_LIMITS, addressProblems, compareFromParams, compareToParams, navigate, useAddress, type ComparePane, type CompareState } from "../🗺️routing/🟦️.ts";
@@ -91,7 +92,7 @@ function ComparePaneCard(props: PaneProps): ReactElement {
       </Bar>
       <div data-shared-border-cell="" data-border-probe-art="" className="relative flex h-[clamp(10rem,36dvh,26rem)] min-h-0 items-center justify-center overflow-hidden" data-compare-figure={index} style={{ backgroundColor: pane.view === "dark-line" || pane.view === "dark-solid" || (theme === "dark" && (pane.view === "thermal" || pane.view === "forces" || pane.view === "moments")) ? "#001117" : "#f7f3e3" }}>
         {asset === undefined ? (
-          row === undefined ? <Notice kind="unavailable" compact plain title={t("compare.unknownAsset")} /> : <UnavailableNotice row={row} compact />
+          row === undefined ? <Notice kind="unavailable" compact plain title={t("compare.unknownAsset")} /> : row.status === "pending" ? <Notice kind="loading" compact plain title={t("state.loading.title")} /> : <UnavailableNotice row={row} compact />
         ) : resolution !== undefined && !resolution.available ? (
           <Notice kind="unavailable" compact plain className="h-full w-full overflow-auto" title={viewpointWord("viewpoints.unavailable", language, { view: VIEWPOINT_PHRASES[pane.viewpoint][language] })}>
             <p className="m-0">{resolution.message[language]}</p>
@@ -110,9 +111,9 @@ function ComparePaneCard(props: PaneProps): ReactElement {
       </Cell> : null}
       {asset === undefined ? null : (
         <Cell>
-          <Tag title={t("fact.height")}>{formatNumber(asset.dimensions.heightM, 2, language)} m</Tag>
-          <Tag title={t("compare.width")}>{formatNumber(asset.dimensions.widthM, 2, language)} m</Tag>
-          <Tag title={t("fact.mass")}>{formatNumber(asset.dimensions.massKg, asset.dimensions.massKg < 10 ? 1 : 0, language)} kg</Tag>
+          <Tag title={t("fact.height")}>{length(asset.dimensions.heightM, language)}</Tag>
+          <Tag title={t("compare.width")}>{length(asset.dimensions.widthM, language)}</Tag>
+          <Tag title={t("fact.mass")}>{mass(asset.dimensions.massKg, language)}</Tag>
           <Tag title={t("fact.power")}>{formatPowerW(totalPowerW(asset), language)}</Tag>
         </Cell>
       )}
@@ -149,13 +150,13 @@ export function ComparePage(props: { readonly view: PaneView }): ReactElement {
   const paneStyle = (pane: ComparePane): StyleId => drawnStyle({ style: pane.style, view: pane.view, scale, listed: rows.find((row) => row.entry.id === pane.asset)?.entry.styles ?? ["realistic"], ...(renditions[renditionKey(pane.asset, pane.style)] === undefined ? {} : { rendition: renditions[renditionKey(pane.asset, pane.style)]! }) });
   const stylingOfPane = (pane: ComparePane) => stylingOf(registry, paneStyle(pane), renditions[renditionKey(pane.asset, paneStyle(pane))]);
   const address = useAddress();
-  const loading = useAssetLoading(catalog, view.opened || view.revealed, "all");
-  const ready = useMemo(() => rows.filter((row) => row.status === "ready"), [rows]);
+  const ready = useMemo(() => rows.filter((row) => row.status === "pending" || row.status === "ready"), [rows]);
   const readyIds = useMemo(() => ready.map((row) => row.entry.id), [ready]);
   const parsed = useMemo<CompareState | null>(() => (view.opened ? compareFromParams(address.params) : null), [view.opened, address.hash]);
   const featured = manifest?.collections.find((collection) => collection.id === APP_CONFIG.featuredCollection)?.assets.find((asset) => readyIds.includes(asset));
   const fallback = useMemo(() => defaultPanes(readyIds, featured), [readyIds.join(), featured]);
   const panes = parsed !== null && parsed.panes.length >= COMPARE_LIMITS.min ? parsed.panes : fallback;
+  const loading = useSelectedAssets(catalog, view.opened || view.revealed, panes.map((pane) => pane.asset));
   const scale = parsed?.scale ?? 100;
   const find = (id: string): Asset | undefined => rows.find((row) => row.entry.id === id)?.asset;
   const span = clockSpan(panes, find);

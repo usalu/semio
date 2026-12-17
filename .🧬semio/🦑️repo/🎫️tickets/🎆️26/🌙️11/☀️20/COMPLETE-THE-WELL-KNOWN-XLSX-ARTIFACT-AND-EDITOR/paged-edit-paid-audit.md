@@ -1,0 +1,11 @@
+# Paged Edit Funding Audit
+
+The staged candidate is in 🗑️generated/paged-edit-paid/edit.rs, with a language-neutral quotation law and a companion Rust test fragment in the same directory. It is not verified or applied to production. Re-read the live files before adapting it.
+
+The original cursor quotes one Work unit for every step and falls back to unfunded page traversal when its opportunistic funded branch cannot fit. That branch also invokes adopt_reserved, whose single Work unit does not account for the original append path. The candidate quotes the selected reservation or source-funded append, swap, or pop plus cursor-state work and physical placement. It admits the whole genuine grant first, charges cursor state before source mutation, and makes at most one original operation per turn. It does not scan or shift the complete list per grant.
+
+The staged law exercises insertion and removal across page boundaries. At each step it tries one-short item, copy, depth, and Work grants, checks no progress or custody change, then retries with the exact quote. The Rust test fragment must be integrated into the existing edit native test alongside the JSON law. Cancellation and error-injection coverage must also be run against the original effect. Third-party parity has not been established.
+
+The direct cursor references found in Rust are the edit module, its native and fault tests, paged retained-clone unit tests, and a time-travel retirement test. The native edit and retained-clone helpers query step_work_demand; the time-travel fixture uses a fixed effect and must be checked for sufficient Work. No direct workspace cursor reference was found in the scanned Rust sources; indirect or generated retained-authoring integration still needs an end-to-end audit. Existing tests that assume one Work unit require updating. This candidate was not compiled or tested: the host is memory-gated and the sealed project graph was unavailable. No claim is made that the stage is ready to ship.
+
+SQLite 3.50.4 independently reproduced both language-neutral fixture outcomes, including the removed value. This validates the operation expectations. The Rust Work admission, resource ownership and retirement assertions still await compilation.

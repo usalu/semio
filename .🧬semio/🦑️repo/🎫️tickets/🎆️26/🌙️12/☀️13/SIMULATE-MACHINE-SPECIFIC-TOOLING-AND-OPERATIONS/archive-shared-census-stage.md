@@ -1,0 +1,5 @@
+# Shared Archive Census Stage
+
+The ticket-only `stage-archive-census.mjs` removes the duplicate `domainTables` scalar from the public fixture and derives expected table counts from the existing language-agnostic `tableWidths` map. Native projection checks compare both count and complete table-name set to that map. The native public SQLite helper uses the same map for count and retains its exact closed names, per-table widths, metadata, word, row, integrity and foreign-key checks. Public TypeScript now checks actual SQLite's complete sorted names and every table width against the same map, in addition to the existing public contract and metadata assertions. The independent SQLite and regular TypeScript helpers already use the same fixture.
+
+The four-path stage parsed with pinned rustfmt and Bun's TypeScript parser. An independent in-memory Bun SQLite preflight executed the live schema and verified all 101 fixture names and widths. No native or public route suite was run and no production path was changed.

@@ -1,5 +1,6 @@
 import {existsSync,readdirSync,readFileSync,rmSync,statSync,utimesSync} from "node:fs";
 import {nativeStatfsSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+import {freeSpaceSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
 import {dirname,join} from "node:path";
 import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
 
@@ -12,6 +13,10 @@ export const SPILL_POLICY_V1=policy;
 export function spillBoundBytesV1(facts:Readonly<{totalBytes:number;availableBytes:number;spillBytes:number}>,override:Partial<typeof policy>={}):number{
  const rule={...policy,...override};
  return Math.max(0,Math.min(rule.maximumBytes,Math.floor(facts.totalBytes*rule.sharePercent/100),facts.spillBytes+facts.availableBytes-Math.floor(facts.totalBytes*rule.keepFreePercent/100)));
+}
+/** 🌍️ Applies the same authored bound to the logical volume and the physical host when its capacity is known. */
+export function spillVolumeBoundBytesV1(logical:Readonly<{totalBytes:number;availableBytes:number;spillBytes:number}>,host:Readonly<{totalBytes:number|undefined;availableBytes:number}>|undefined):number{
+ const bound=spillBoundBytesV1(logical);return host?.totalBytes===undefined?bound:Math.min(bound,spillBoundBytesV1({totalBytes:host.totalBytes,availableBytes:host.availableBytes,spillBytes:logical.spillBytes}));
 }
 /** 💧️ One spilled object of the folder: its name, size and last use. */
 export type SpillObjectV1=Readonly<{sha256:string;bytes:number;usedMs:number}>;
@@ -49,7 +54,7 @@ export function pruneSpillV1(directory:string,options:Readonly<{nowMs?:number;in
   try{const path=join(entryDirectory,name),entry=JSON.parse(readFileSync(path,"utf8")) as{outputs?:{sha256:string}[];stdout?:string|null;stderr?:string|null};entries.push({key:name.slice(0,-5),usedMs:statSync(path).mtimeMs,objects:[...(entry.outputs??[]).map(row=>row.sha256),entry.stdout,entry.stderr].filter((value):value is string=>typeof value==="string")});}catch{}
  }
  const held=objects.reduce((sum,row)=>sum+row.bytes,0);let boundBytes=options.boundBytes;
- if(boundBytes===undefined){try{let probe=directory;while(!existsSync(probe)&&dirname(probe)!==probe)probe=dirname(probe);const stats=nativeStatfsSyncV1(probe),size=Number(stats.bsize);boundBytes=spillBoundBytesV1({totalBytes:Number(stats.blocks)*size,availableBytes:Number(stats.bavail)*size,spillBytes:held});}catch{boundBytes=policy.maximumBytes;}}
+ if(boundBytes===undefined){try{let probe=directory;while(!existsSync(probe)&&dirname(probe)!==probe)probe=dirname(probe);const stats=nativeStatfsSyncV1(probe),size=Number(stats.bsize),host=freeSpaceSyncV1(probe);boundBytes=spillVolumeBoundBytesV1({totalBytes:Number(stats.blocks)*size,availableBytes:Number(stats.bavail)*size,spillBytes:held},host);}catch{boundBytes=policy.maximumBytes;}}
  const planned=planSpillEvictionV1({nowMs,boundBytes:Math.max(0,boundBytes-(options.incomingBytes??0)),objects,entries}),waiting=entries.filter(row=>options.keepKeys?.has(row.key)===true),shielded=new Set(waiting.flatMap(row=>row.objects)),bytesOf=new Map(objects.map(row=>[row.sha256,row.bytes]));
  const plan=waiting.length===0?planned:Object.freeze({entries:planned.entries.filter(key=>options.keepKeys?.has(key)!==true),objects:planned.objects.filter(name=>!shielded.has(name)),bytes:planned.objects.filter(name=>!shielded.has(name)).reduce((sum,name)=>sum+(bytesOf.get(name)??0),0)});
  for(const key of plan.entries)rmSync(join(entryDirectory,key+".json"),{force:true});

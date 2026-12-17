@@ -925,12 +925,11 @@
         }
       }
     },
-    "test-native-image-observation": {
+    "test-native-directory-observation": {
       "executor": "repo:script",
       "cache": false,
       "dependsOn": [],
       "inputs": [
-        "{projectRoot}/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤫️silence/**/*",
         "{projectRoot}/📜️script.ts",
         {
           "env": "SEMIO_TEST_LEVEL"
@@ -941,14 +940,12 @@
         {
           "env": "SEMIO_BUILD_BUDGET_MS"
         },
-        "{projectRoot}/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🟦️.ts",
-        "{projectRoot}/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🟦️.ts",
-        "{projectRoot}/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts"
+        "{projectRoot}/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🟦️.ts"
       ],
       "outputs": [],
       "options": {
         "cwd": "🧰️framework/🔨️modules/🏃️process",
-        "command": "repo ./📜️script.ts test native-image-observation"
+        "command": "repo ./📜️script.ts test native-directory-observation"
       },
       "metadata": {
         "semio": {
@@ -957,45 +954,17 @@
             "kind": "source"
           },
           "sourceInputObservation": "freshness",
-          "runtimeSourceEntries": [
-            "{projectRoot}/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤫️silence/🧪️tests/🟦️.ts"
-          ],
+          "runtimeSourceEntries": [],
           "dashboard": {
             "title": {
-              "en": "Verify Native Image Observation",
-              "de": "Native Image-Beobachtung prüfen"
+              "en": "Verify Native Directory Observation",
+              "de": "Native-Verzeichnis-Beobachtung prüfen"
             },
             "description": {
-              "en": "Verify rotating event log observation and cancellation.",
-              "de": "Beobachtung rotierender Ereignisprotokolle und Abbruch prüfen."
+              "en": "Verify the directory anchor bytes and physical usage observation.",
+              "de": "Beobachtung der Verzeichnis-Anker und der physischen Belegung prüfen."
             }
           },
-          "cache": {
-            "version": 1,
-            "class": "live",
-            "reason": "exercises-host-resources"
-          }
-        }
-      }
-    },
-    "test-native-image-availability": {
-      "executor": "repo:script",
-      "cache": false,
-      "dependsOn": [],
-      "inputs": [
-        "default",
-        "^default",
-        "testEnv",
-        "reads",
-        "{projectRoot}/📦️artifacts/🏗️native-build/💾️storage/🍎️image/**/*"
-      ],
-      "outputs": [],
-      "options": {
-        "cwd": "🧰️framework/🔨️modules/🏃️process",
-        "command": "repo ./📜️script.ts test native-image-availability"
-      },
-      "metadata": {
-        "semio": {
           "cache": {
             "version": 1,
             "class": "live",

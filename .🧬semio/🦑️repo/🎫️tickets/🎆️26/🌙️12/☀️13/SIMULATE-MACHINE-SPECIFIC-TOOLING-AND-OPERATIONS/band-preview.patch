@@ -1,0 +1,128 @@
+Index: ✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs
+===================================================================
+--- ✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs
++++ ✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs
+@@ -205,8 +205,33 @@
+     let items = segments.into_iter().map(|(from, to)| DslValue::object([("kind".into(), DslValue::String("segment".into())), ("role".into(), DslValue::String("airBend".into())), ("state".into(), DslValue::String(state.into())), ("from".into(), coord(from)), ("to".into(), coord(to))])).collect::<Vec<_>>();
+     semio_framework_pack_json::to_json_string(&DslValue::Array(items))
+ }
+ 
++/// 🪚️ Renders both circular kerf edges and the upright band at its current contact.
++pub fn band_saw_ghost_json(plan: &semio_s_artifact_process_process3d_inferences::band_saw::BandSawPlan, state: &str) -> String {
++    let mut segments = Vec::new();
++    let arc = &plan.arc;
++    let point = |radius: f64, angle: f64, z: f64| [arc.center[0] + radius * angle.cos(), arc.center[1] + radius * angle.sin(), z];
++    for profile in &plan.pieces {
++        let origin = profile.outline[profile.arc_index];
++        let start = (origin[1] - arc.center[1]).atan2(origin[0] - arc.center[0]);
++        for z in plan.levels {
++            for i in 0..48 { let a = start + profile.sweep_angle * f64::from(i) / 48.0; let b = start + profile.sweep_angle * f64::from(i+1) / 48.0; segments.push((point(profile.radius,a,z), point(profile.radius,b,z))); }
++        }
++        for angle in [start,start+profile.sweep_angle] { segments.push((point(profile.radius,angle,plan.levels[0]),point(profile.radius,angle,plan.levels[1]))); }
++    }
++    let end = arc.start_angle + arc.sweep_angle;
++    let tip = point(arc.radius,end,plan.levels[1]);
++    let tangent = [-end.sin() * arc.sweep_angle.signum(), end.cos() * arc.sweep_angle.signum()];
++    let rear = [tip[0] - tangent[0] * plan.blade_width, tip[1] - tangent[1] * plan.blade_width, tip[2]];
++    segments.push((tip,rear));
++    segments.push(([tip[0],tip[1],plan.levels[0]],[tip[0],tip[1],plan.levels[1]]));
++    segments.push(([rear[0],rear[1],plan.levels[0]],[rear[0],rear[1],plan.levels[1]]));
++    let coord = |p: [f64; 3]| DslValue::Array(p.into_iter().map(DslValue::float).collect());
++    let items = segments.into_iter().map(|(from,to)| DslValue::object([("kind".into(),DslValue::String("segment".into())),("role".into(),DslValue::String("bandSawCurve".into())),("state".into(),DslValue::String(state.into())),("from".into(),coord(from)),("to".into(),coord(to))])).collect::<Vec<_>>();
++    semio_framework_pack_json::to_json_string(&DslValue::Array(items))
++}
++
+ /// 📐️ The ghost of the upcoming measure without evaluating a Boolean: the tool's own wireframe (box, cylinder, slot box, sphere), every segment stamped with the placement's `state` (`ok`, `warning`, `blocked`) the scene paints by.
+ pub fn preview_json(snapshot: &Process3dSnapshot, utility: &str, chosen: Option<(&str, &str)>, position: [f64; 3]) -> Option<String> {
+     ghost_json(snapshot, assess_placement(snapshot, utility, chosen, position)?)
+ }
+@@ -225,9 +250,9 @@
+         ProcessMeasure::Countersink { bore_radius, top_radius, depth, mut pose } => {
+             pose.position[2] -= depth / 2.0;
+             (ghost_segments(&WorkingSolid::Frustum { bottom_radius: bore_radius, top_radius, height: depth }), pose)
+         }
+-        ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } => return None,
++        ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } => return None,
+         ProcessMeasure::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration_seconds, pose } => {
+             let z = needle_length / 2.0 - immersion_depth;
+             let mut segments: Vec<_> = ghost_segments(&WorkingSolid::Cylinder { radius: needle_radius, height: needle_length }).into_iter().map(|(mut a, mut b)| { a[2] += z; b[2] += z; (a, b) }).collect();
+             if let WorkingSolid::Box { width, depth, height } = &snapshot.stock_payload.solid {
+Index: ✏️editor/🪟️editor-impl/🦀️.rs
+===================================================================
+--- ✏️editor/🪟️editor-impl/🦀️.rs
++++ ✏️editor/🪟️editor-impl/🦀️.rs
+@@ -21,9 +21,9 @@
+     let windows = semio_plugin::TreeWindows::for_body(view_state, base_body_key);
+     match base_body_key {
+         PROCESS_3D_PLAY_BODY_MAIN => {
+             use semio_plugin::{Buildable, HasBase, HasChildren};
+-            let node = workpiece::render_with_route_placement(doc, config, active_utility, selected_ids, hovered_ids, granularity, hover.position(active_utility), hover.capability(), hover.anchor(), view_state.locale)?;
++            let node = workpiece::render_with_route_placement(doc, config, active_utility, selected_ids, hovered_ids, granularity, hover.position(active_utility), hover.capability(), hover.anchor(), hover.curve_point(), view_state.locale)?;
+             let node = if document.operations().is_empty() { node } else {
+                 let progress = semio_plugin::app::operation_progress::operation_progress_controls(document.operations(), PROCESS_3D_PLAY_CONTROLLER_ID, view_state.locale)?;
+                 semio_plugin::plugin_app_close_prelude::column().try_id(format!("{body_key}.with-progress"))
+                     .map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "process editor progress container"))?
+Index: ✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs
+===================================================================
+--- ✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs
++++ ✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs
+@@ -251,17 +251,18 @@
+ }
+ 
+ /// 👆️ Renders the armed tool and announces its identity and any placement constraint.
+ pub fn render_with_placement(snapshot: &Process3dSnapshot, config: &Process3dConfig, active_utility: &str, selected_ids: &[String], hovered_ids: &[String], granularity: &str, position: Option<[f64; 3]>, chosen: Option<(&str, &str)>, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
+-    render_with_route_placement(snapshot, config, active_utility, selected_ids, hovered_ids, granularity, position, chosen, None, locale)
++    render_with_route_placement(snapshot, config, active_utility, selected_ids, hovered_ids, granularity, position, chosen, None, None, locale)
+ }
+ 
+ /// 🛤️ Renders the live swept footprint of the captured routed-pass anchor and cursor.
+-pub fn render_with_route_placement(snapshot: &Process3dSnapshot, config: &Process3dConfig, active_utility: &str, selected_ids: &[String], hovered_ids: &[String], granularity: &str, position: Option<[f64; 3]>, chosen: Option<(&str, &str)>, anchor: Option<[f64; 3]>, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
++pub fn render_with_route_placement(snapshot: &Process3dSnapshot, config: &Process3dConfig, active_utility: &str, selected_ids: &[String], hovered_ids: &[String], granularity: &str, position: Option<[f64; 3]>, chosen: Option<(&str, &str)>, anchor: Option<[f64; 3]>, curve_point: Option<[f64; 3]>, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
+     let active_capability = chosen.filter(|_| placement::is_placement_utility(active_utility))
+         .and_then(|(machine, capability)| semio_s_artifact_process_process3d_inferences::find_capability(&snapshot.workshop, machine, capability));
+     let routed = active_capability.is_some_and(|(_, capability)| matches!(capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::RoutedPass { .. }));
+-    let mut assessment = position.filter(|_| !routed).and_then(|position| placement::assess_placement(snapshot, active_utility, chosen, position));
++    let band_saw = active_capability.is_some_and(|(_, capability)| matches!(capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::BandSawCurve { .. }));
++    let mut assessment = position.filter(|_| !routed && !band_saw).and_then(|position| placement::assess_placement(snapshot, active_utility, chosen, position));
+     if let Some(assessment) = assessment.as_mut().filter(|assessment| matches!(assessment.measure, semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ToolChange { .. })) {
+         let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(snapshot);
+         let input = semio_s_artifact_process_process3d_kit::piece_actions::placement_input(snapshot, selected_ids);
+         let after_producer = semio_s_artifact_process_process3d_model::snapshot::piece_producer(&input).and_then(|(producer, _)| snapshot.step_payloads.iter().position(|step| step.id == producer)).map_or(0, |index| index + 1);
+@@ -327,9 +328,25 @@
+     let notice = assessment.as_ref().and_then(|assessment| placement::notice_of(assessment, labels));
+     let active_tool = active_capability.map(|(machine, capability)| format!("{} · {}", machine.label.resolve(locale), capability.label.resolve(locale)));
+     let shear_ghost = shear_plan.as_ref().and_then(|plan| assessment.as_ref().map(|assessment| placement::shear_ghost_json(plan, assessment.preview.state.slug())));
+     let bend_ghost = bend_plan.as_ref().and_then(|plan| assessment.as_ref().map(|assessment| placement::air_bend_ghost_json(plan, assessment.preview.state.slug())));
+-    let ghost = bend_ghost.or(shear_ghost).or_else(|| anchor.zip(position).and_then(|(anchor, end)| placement::routed_ghost_json(snapshot, chosen, selected_ids, anchor, end))).or_else(|| assessment.and_then(|assessment| placement::ghost_json(snapshot, assessment)));
++    let band_plan = anchor.zip(curve_point).zip(position).and_then(|((start, mid), end)| {
++        let (_, capability) = active_capability.filter(|_| band_saw)?;
++        let mut measure = semio_s_artifact_process_process3d_inferences::measure_for_capability(capability, Some(start));
++        let semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::BandSawCurve { path, .. } = &mut measure else { return None; };
++        let _ = path;
++        let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(snapshot);
++        let input = semio_s_artifact_process_process3d_kit::piece_actions::placement_input(snapshot, selected_ids);
++        let after_producer = semio_s_artifact_process_process3d_model::snapshot::piece_producer(&input).and_then(|(producer, _)| snapshot.step_payloads.iter().position(|step| step.id == producer)).map_or(0, |index| index + 1);
++        let cursor = config.resolved_up_to.unwrap_or(scene.steps.len()).min(scene.steps.len()).max(after_producer);
++        let end = semio_s_artifact_process_process3d_inferences::snap_band_saw_edge_at(&scene,cursor,&input,end)?;
++        let semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::BandSawCurve { path, .. } = &mut measure else { return None; };
++        *path = [[0.0,0.0], [mid[0]-start[0],mid[1]-start[1]], [end[0]-start[0],end[1]-start[1]]];
++        semio_s_artifact_process_process3d_inferences::band_saw_plan_at(&scene,cursor,&input,&measure).ok()
++    });
++    let band_ghost = band_plan.as_ref().map(|plan| placement::band_saw_ghost_json(plan,"ok"));
++    let ghost = band_ghost.or(bend_ghost).or(shear_ghost).or_else(|| anchor.zip(position).and_then(|(anchor, end)| placement::routed_ghost_json(snapshot, chosen, selected_ids, anchor, end))).or_else(|| assessment.and_then(|assessment| placement::ghost_json(snapshot, assessment)));
++    let band_instruction = band_saw.then(|| if anchor.is_none() { if labels.is_de() { "Eintrittskante wählen" } else { "Choose the entry edge" } } else if curve_point.is_none() { if labels.is_de() { "Kurvenpunkt wählen" } else { "Choose the curve point" } } else if band_plan.is_none() { if labels.is_de() { "Austrittskante wählen; ungültige Kontur" } else { "Choose the exit edge; contour is invalid" } } else { if labels.is_de() { "Austrittskante wählen" } else { "Choose the exit edge" } });
+     let route_instruction = routed.then(|| match anchor.zip(position) {
+         Some((start, end)) if start != end && ghost.is_none() => labels.route_invalid.as_str(),
+         _ if anchor.is_some() => labels.route_pick_end.as_str(),
+         _ => labels.route_pick_start.as_str(),
+@@ -342,9 +359,9 @@
+     if let Some(plan) = &shear_plan {
+         let spans = plan.pieces.map(|bounds| (bounds[1][1] - bounds[0][1]) * 1000.0);
+         message.push_str(&format!(" · {} {:.1} / {:.1} mm", if labels.is_de() { "Teile" } else { "Pieces" }, spans[0], spans[1]));
+     }
+-    if let Some(reason) = route_instruction.or_else(|| notice.as_ref().map(|(_, reason)| reason.as_str())) {
++    if let Some(reason) = band_instruction.or(route_instruction).or_else(|| notice.as_ref().map(|(_, reason)| reason.as_str())) {
+         message = format!("{message} · {reason}");
+     }
+     let status = semio_plugin::plugin_app_close_prelude::text(semio_s_artifact_process_process3d_kit::ui_label(semio_s_artifact_process_process3d_panels::preview::fit(&message))?)
+         .try_id(format!("{PROCESS_3D_PLAY_WINDOW_MAIN}.placement-status")).map_err(|_| fixed("process editor placement status id"))?

@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "title": "Process editor two-peer journeys",
+  "kind": "3d.process",
+  "plugin": "process",
+  "locales": [
+    {
+      "id": "en",
+      "browser": "en-US"
+    },
+    {
+      "id": "de",
+      "browser": "de-DE"
+    }
+  ],
+  "journeys": [
+    {
+      "id": "edit",
+      "covers": [
+        "U2",
+        "undo-own-edit",
+        "redo",
+        "reload-convergence"
+      ],
+      "witness": "process",
+      "required": [
+        "A creates + opens",
+        "B opens via Space index",
+        "presence 2/2",
+        "A edits → B sees",
+        "B edits → A sees",
+        "A undoes own (B's stays)",
+        "B undoes own (both back to the start)",
+        "B redoes own (both see it again)",
+        "reload converges",
+        "every window accepts interaction",
+        "Process Add Step state converges"
+      ]
+    },
+    {
+      "id": "cross-undo",
+      "covers": [
+        "U2",
+        "cross-client-undo"
+      ],
+      "witness": null,
+      "required": [
+        "A creates + opens",
+        "B opens via Space index",
+        "presence 2/2",
+        "every window accepts interaction",
+        "A edits → B sees",
+        "B edits → A sees",
+        "A's undo under B's later edit keeps B's edit",
+        "A's redo restores A's edit under B's",
+        "B's undo withdraws only B's edit",
+        "B's redo restores only B's edit",
+        "B's next undo leaves A's edit alone",
+        "the hub refuses another actor's crafted undo of A's edit, and nothing changes"
+      ]
+    },
+    {
+      "id": "concurrent",
+      "covers": [
+        "U1",
+        "concurrent-edit-convergence"
+      ],
+      "witness": "ticket",
+      "required": [
+        "A creates + opens",
+        "B opens via Space index",
+        "presence 2/2",
+        "every window accepts interaction",
+        "Both start from an empty timeline",
+        "Both author at once",
+        "Concurrent edits converge",
+        "Hub commits both edits"
+      ]
+    },
+    {
+      "id": "reconnect",
+      "covers": [
+        "U1",
+        "short-partition-reconnect"
+      ],
+      "witness": "process",
+      "required": [
+        "A creates + opens",
+        "B opens via Space index",
+        "presence 2/2",
+        "every window accepts interaction",
+        "A responsive during outage",
+        "B edits while A disconnected",
+        "same artifact catches up",
+        "A edits after reconnect",
+        "Process Add Step reconnects"
+      ]
+    }
+  ],
+  "witnesses": {
+    "process": "✏️s/🔌️plugins/🏭️process/🧪️tests/👥️two-human/🟦️.ts",
+    "ticket": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/process-two-peer-journeys.ts"
+  },
+  "concurrentWindowMs": 3000
+}

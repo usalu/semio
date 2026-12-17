@@ -1,0 +1,20 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧾️held/🦀️.rs
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧾️held/🦀️.rs
+@@ -41,15 +41,12 @@
+ }
+ 
+ impl Replica {
+-    /// 🧾️ Whether `base` is the content of a put this receiver holds as a proven fast-forward of `path` (`held_fast_forward`; a row without a recorded head, written before the head was recorded, is judged against the head the path has now: its base still being the head proves that nothing was published in between): the ledger is read once and then from where it ended.
++    /// 🧾️ Whether `base` is the content of a put this receiver holds as a proven fast-forward of `path` (`held_fast_forward`): the ledger is read once and then from where it ended.
+     pub(crate) fn base_is_held(&mut self, path: &str, base: Option<&str>) -> bool {
+         let Some(base) = base else { return false };
+         let (rows, end) = read_rows(&absolute(&self.settings.worktree, LEDGER), self.held.fast_offset);
+         self.held.fast_offset = end;
+-        for (_, path, sha256, base, head) in rows {
+-            let head = head.or_else(|| match self.manifest.get(&path).map(|entry| &entry.operation) { Some(Operation::Put { sha256, .. }) => Some(sha256.clone()), _ => None });
+-            if let (Some(sha256), true) = (sha256, held_fast_forward(base.as_deref(), head.as_deref())) { self.held.fast.entry(path).or_default().insert(sha256); }
+-        }
++        for (_, path, sha256, base, head) in rows { if let (Some(sha256), true) = (sha256, held_fast_forward(base.as_deref(), head.as_deref())) { self.held.fast.entry(path).or_default().insert(sha256); } }
+         self.held.fast.get(path).is_some_and(|held| held.contains(base))
+     }
+ 

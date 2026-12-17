@@ -1,0 +1,1175 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -188,4 +188,0 @@
+-#[path="🎮️commands/📥️import-image/🎞️original-png.rs"]
+-mod draw_original_png;
+-#[path="🎮️commands/📥️import-image/🎞️original-jpeg.rs"]
+-mod draw_original_jpeg;
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
+@@ -53,1 +53,4 @@
+-
++
++
++#[path="🖼️image/🧬️blob/🦀️.rs"]
++pub mod blob;
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🎟️reserved-image.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🎟️reserved-image.rs
+@@ -7,123 +7,149 @@
+-use super::{draw_original_png::DrawOriginalPngWork,draw_original_jpeg::DrawOriginalJpegWork};
+-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+-enum PickerRasterFormat { Png, Jpeg }
+-
+-/// 🖼️ Authenticates PNG or JPEG with the first file bytes and a compatible picker media type.
+-fn picker_raster_format(prefix: &[u8], media_type: &str) -> Option<PickerRasterFormat> {
+-    let unspecified = media_type == "application/octet-stream";
+-    if (unspecified || media_type == "image/png") && prefix.starts_with(b"\x89PNG\r\n\x1a\n") {
+-        Some(PickerRasterFormat::Png)
+-    } else if (unspecified || matches!(media_type, "image/jpeg" | "image/jpg")) && prefix.starts_with(b"\xff\xd8\xff") {
+-        Some(PickerRasterFormat::Jpeg)
+-    } else {
+-        None
+-    }
+-}
+-
+-type App=EditorApp<DrawingPlayApp>;
+-type Emission=(ArtifactMutationOutcome<DrawingMutation>,EphemeralEmit<App>);
+-#[derive(semio_framework_value::RetireOwned)]
+-#[value(send_only)]
+-struct Stage{asset:Option<DrawingImageAsset>,publication:Option<DrawingImagePublicationJob>}
+-pub struct DrawReservedImage{format:Option<PickerRasterFormat>,decoder:DrawOriginalPngWork,jpeg:DrawOriginalJpegWork,stage:Option<ControlledRetirement<Stage>>,emit:Option<Emission>,retirement:RetainedCloneClose,published:bool,closing:bool,prepared:bool}
+-impl Default for DrawReservedImage{fn default()->Self{Self{format:None,decoder:DrawOriginalPngWork::new(),jpeg:DrawOriginalJpegWork::new(),stage:None,emit:None,retirement:Default::default(),published:false,closing:false,prepared:false}}}
+-type MutationPages=store::os_store::one_item_publication::ArtifactMutationPages<DrawingMutation>;
+-
+-fn page_original_emission(emission:&mut Emission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+- let emit=emission.0.as_mut().map_err(|_|ValueError::invariant("image publication emission failed"))?;
+- let count=emit.artifact_mutations.len();
+- let (action,demand)=if emit.artifact_mutation_pages.is_none(){
+-  if count!=2{return Err(ValueError::invariant("image publication requires its two original mutations").into())}
+-  let mut d=MutationPages::directory_demand(count);d.copy_bytes=size_of::<Option<MutationPages>>()+size_of::<MutationPages>();(0,d)
+- }else if let Some(d)=emit.artifact_mutation_pages.as_ref().unwrap().next_page_demand(){(1,d)}
+- else if count!=0{(2,RetirementDemand{copy_bytes:size_of::<DrawingMutation>().saturating_mul(count+1),depth:1,..Default::default()})}
+- else if emit.artifact_mutations.capacity()!=0{(3,RetirementDemand{copy_bytes:size_of::<Vec<DrawingMutation>>(),release_bytes:emit.artifact_mutations.capacity()*size_of::<DrawingMutation>(),depth:1,..Default::default()})}
+- else{return Ok(true)};
+- let grant=cx.retained_grant();
+- if cx.should_yield()||cx.fuel_remaining()==0||grant.maximum_items==0||!semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand){return Ok(false)}
+- let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{
+-  if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}
+-  let progress=match action{
+-   0=>{let pages=MutationPages::new(count)?;let bytes=pages.directory_bytes();*effect.actual()=Some(bytes);emit.artifact_mutation_pages=Some(pages);RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:bytes,..Default::default()}},
+-   1=>{let progress=emit.artifact_mutation_pages.as_mut().unwrap().admit_page(effect.grant())?;*effect.actual()=Some(progress.retained_capacity_bytes);progress},
+-   2=>{let item=emit.artifact_mutations.remove(0);if let Err(item)=emit.artifact_mutation_pages.as_mut().unwrap().push(item){emit.artifact_mutations.insert(0,item);return Err(ValueError::invariant("image mutation page refused its prepaid slot"))}RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}},
+-   3=>{drop(std::mem::take(&mut emit.artifact_mutations));RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:demand.release_bytes,..Default::default()}},
+-   _=>return Err(ValueError::invariant("unknown image mutation paging action")),
+-  };Ok(progress)
+- })?else{return Ok(false)};
+- cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));
+- let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;
+- cx.consume_retained(progress)?;Ok(false)
+-}
+-
+-impl DrawReservedImage{
+- fn advance(&mut self,request:&mut ArtifactReservedToolJobRequest<App>,cx:&mut StepContext<'_>)->Result<Option<JobOutcomeBorrow<'_>>,OriginalTurnFailure>{
+-  if self.published{return Ok(JobOutcomeBorrow::admit_complete(cx,None,None)?);}
+-  if self.closing{return Err(ValueError::invariant("image picker already closing").into());}
+-  let Some(ArtifactReservedToolInput::OriginalPicker{input})=request.input.as_mut()else{return Err(ValueError::invariant("image picker lost Original input").into());};
+-  let identity=input.loan();let live=OriginalMediaLoan{operation_id:identity.operation_id,generation:identity.generation,instance_id:request.app_instance_id,document_id:&request.parent_document_id,base_revision:&request.canonical_base_revision};
+-  if identity!=live{return Err(ValueError::invariant("image picker changed document identity").into());}
+-  let operation=ImagePublicationOperation{canonical_base_revision:&request.canonical_base_revision,app_instance_id:request.app_instance_id,operation_id:identity.operation_id,generation:identity.generation,authoring_seed:&request.authoring_seed};
+-  if self.prepared{
+-   if !page_original_emission(self.emit.as_mut().ok_or_else(||ValueError::invariant("image publication emission missing"))?,cx)?{return Ok(None);}
+-   self.decoder.begin_close();self.jpeg.begin_close();
+-   while !cx.retirement_should_yield()&&(!self.decoder.terminal_is_empty()||!self.jpeg.terminal_is_empty()){
+-    let before=cx.retained_progress();let fuel=cx.fuel_remaining();
+-    if !self.decoder.terminal_is_empty(){cx.with_original_retirement(|cx|self.decoder.close(cx))?;}else{cx.with_original_retirement(|cx|self.jpeg.close(cx))?;}
+-    if before==cx.retained_progress()&&fuel==cx.fuel_remaining(){break}
+-   }
+-   if !self.decoder.terminal_is_empty()||!self.jpeg.terminal_is_empty(){return Ok(None);}
+-   if let Some(stage)=self.stage.as_mut().filter(|stage|!stage.terminal_is_empty()){let body=cx.retained_grant().maximum_copy_bytes;let demand=stage.next_demand(body)?;close_original_effect_step(cx,demand,|effect|stage.step(body,effect))?;return Ok(None);}
+-   if request.completion.complete_emit_original(&mut self.emit,&mut self.published,cx)?{return Ok(JobOutcomeBorrow::admit_complete(cx,None,None)?);}return Ok(None);
+-  }
+-  if self.emit.is_none(){let progress=RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Option<Emission>>(),..Default::default()};if cx.should_yield()||cx.is_cancelled()||cx.retained_grant().maximum_depth==0||!progress.fits(cx.retained_grant()){return Ok(None);}cx.consume_retained(progress)?;cx.consume_fuel(1);self.emit=Some((Ok(Emit::default()),EphemeralEmit::default()));return Ok(None);}
+-  if self.stage.is_none(){let progress=RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Stage>(),..Default::default()};if cx.should_yield()||cx.is_cancelled()||cx.retained_grant().maximum_depth==0||!progress.fits(cx.retained_grant()){return Ok(None);}let stage=ControlledRetirement::new(Stage{asset:None,publication:None}).map_err(|(error,_)|error)?;cx.consume_retained(progress)?;cx.consume_fuel(1);self.stage=Some(stage);return Ok(None);}
+-  let stage=self.stage.as_mut().and_then(ControlledRetirement::original_mut).ok_or_else(||ValueError::invariant("image publication is retiring"))?;
+-  if stage.asset.is_none() && stage.publication.is_none() {
+-   let Some(format) = self.format else {
+-    let grant = cx.retained_grant();
+-    let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<PickerRasterFormat>>(), ..Default::default() };
+-    if cx.should_yield() || cx.fuel_remaining() < 8 || grant.maximum_depth == 0 || !progress.fits(grant) {
+-     return Ok(None);
+-    }
+-    let media_type = input.media_type();
+-    let media_class = match media_type {
+-     "image/png" => "image/png",
+-     "image/jpeg" => "image/jpeg",
+-     "image/jpg" => "image/jpg",
+-     "application/octet-stream" => "application/octet-stream",
+-     _ => return Err(ValueError::invariant("selected image media type is unsupported").into()),
+-    };
+-    let Some(received) = input.current_input(live, cx)? else { return Ok(None); };
+-    let prefix = received.bytes.original().and_then(|bytes| bytes.retained_bytes().contiguous_at(0)).ok_or_else(|| ValueError::invariant("selected image bytes are absent"))?;
+-    let format = picker_raster_format(prefix, media_class);
+-    cx.consume_retained(progress)?;
+-    cx.consume_fuel(8);
+-    self.format = Some(format.ok_or_else(|| ValueError::invariant("selected image signature does not match PNG or JPEG"))?);
+-    return Ok(None);
+-   };
+-   match format {
+-    PickerRasterFormat::Png => { self.decoder.advance(input, live, &mut stage.asset, cx)?; }
+-    PickerRasterFormat::Jpeg => { self.jpeg.advance(input, live, &mut stage.asset, cx)?; }
+-   }
+-   return Ok(None);
+-  }
+-  if input.current_input(live,cx)?.is_none(){return Ok(None);}
+-  let meta=ImagePublicationInput{name:Some(input.name()),parent_id:None,insert_index:None};
+-  if stage.publication.is_none(){let progress=RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<DrawingImageAsset>()+size_of::<DrawingImagePublicationJob>(),..Default::default()};if cx.should_yield()||cx.retained_grant().maximum_depth==0||!progress.fits(cx.retained_grant()){return Ok(None);}stage.publication=Some(DrawingImagePublicationJob::new_original(stage.asset.take().expect("decoded image"),operation));cx.consume_retained(progress)?;cx.consume_fuel(1);return Ok(None);}
+-  let publication=stage.publication.as_mut().expect("image publication");
+-  let emit=self.emit.as_mut().unwrap().0.as_mut().expect("picker emission is successful");
+-  if emit.artifact_mutations.is_empty(){
+-   if !publication.ready(){let receipt=publication.advance_original(request.snapshot_read.get(),&meta,&operation,cx.retained_grant())?;cx.consume_retained(receipt)?;if receipt.copied_items>0{cx.consume_fuel(1);}return Ok(None);}
+-   let Some((output,receipt))=publication.take_result_original(&meta,&operation,cx.retained_grant())? else{return Ok(None);};emit.artifact_mutations=output.mutations;emit.interaction_writes=output.selection;cx.consume_retained(receipt)?;cx.consume_fuel(1);self.prepared=true;return Ok(None);
+-  }
+-  Err(ValueError::invariant("image publication output was already set").into())
+- }
+-}
+-impl ArtifactReservedWork<App> for DrawReservedImage{
+- fn step<'a>(&'a mut self,request:&'a mut ArtifactReservedToolJobRequest<App>,cx:&mut StepContext<'_>,_:&mut OriginalJobReturnClaim<'_>)->InteractiveJobStep<'a>{InteractiveJobStep::from_callback(self.advance(request,cx))}
+- fn borrow_outcome<'a>(&'a self,descriptor:&'a JobOutcomeDescriptor)->Result<JobOutcomeView<'a>,ValueError>{descriptor.complete(None,None)}
+- fn begin_close(&mut self){self.closing=true;self.decoder.begin_close();self.jpeg.begin_close();}
+- fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if !self.decoder.terminal_is_empty(){return self.decoder.close_demand(body);}if !self.jpeg.terminal_is_empty(){return self.jpeg.close_demand(body);}if let Some(stage)=self.stage.as_ref().filter(|stage|!stage.terminal_is_empty()){return stage.next_demand(body);}self.retirement.next_owner_demands::<Emission>(self.emit.is_some(),&None,body)}
+- fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{if !self.decoder.terminal_is_empty(){return self.decoder.close(cx);}if !self.jpeg.terminal_is_empty(){return self.jpeg.close(cx);}if let Some(stage)=self.stage.as_mut().filter(|stage|!stage.terminal_is_empty()){let body=cx.retained_grant().maximum_copy_bytes;let demand=stage.next_demand(body)?;return close_original_effect_step(cx,demand,|effect|stage.step(body,effect));}let body=cx.retained_grant().maximum_copy_bytes;let demand=self.close_demands(body)?;close_original_effect_step(cx,demand,|effect|if self.retirement.is_empty(){let turn=self.retirement.begin_granted(&mut self.emit,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{work:turn.work,result:turn.result.map(|step|step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(OriginalRetirementFailure::from)})}else{self.retirement.step_granted(body,effect)})}
+- fn terminal_is_empty(&self)->bool{self.closing&&self.decoder.terminal_is_empty()&&self.jpeg.terminal_is_empty()&&self.stage.as_ref().is_none_or(ControlledRetirement::terminal_is_empty)&&self.emit.is_none()&&self.retirement.is_empty()}
++use semio_s_artifact_draw_drawing_io::blob::{self as draw_blob,draw_original_png::DrawOriginalPngWork,draw_original_jpeg::DrawOriginalJpegWork};
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++enum PickerRasterFormat { Png, Jpeg }
++
++/// 🖼️ Authenticates PNG or JPEG with the first file bytes and a compatible picker media type.
++fn picker_raster_format(prefix: &[u8], media_type: &str) -> Option<PickerRasterFormat> {
++    let unspecified = media_type == "application/octet-stream";
++    if (unspecified || media_type == "image/png") && prefix.starts_with(b"\x89PNG\r\n\x1a\n") {
++        Some(PickerRasterFormat::Png)
++    } else if (unspecified || matches!(media_type, "image/jpeg" | "image/jpg")) && prefix.starts_with(b"\xff\xd8\xff") {
++        Some(PickerRasterFormat::Jpeg)
++    } else {
++        None
++    }
++}
++
++type App=EditorApp<DrawingPlayApp>;
++type Emission=(ArtifactMutationOutcome<DrawingMutation>,EphemeralEmit<App>);
++#[derive(semio_framework_value::RetireOwned)]
++#[value(send_only)]
++struct Stage{asset:Option<DrawingImageAsset>,publication:Option<DrawingImagePublicationJob>}
++pub struct DrawReservedImage{host_port:Option<std::sync::Arc<semio_plugin::reserved_blob_pages::ReservedBlobPageExchange>>,flow:Option<draw_blob::DrawBlobFlow>,blobbed:bool,format:Option<PickerRasterFormat>,decoder:DrawOriginalPngWork,jpeg:DrawOriginalJpegWork,stage:Option<ControlledRetirement<Stage>>,emit:Option<Emission>,retirement:RetainedCloneClose,published:bool,closing:bool,prepared:bool}
++impl Default for DrawReservedImage{fn default()->Self{Self{host_port:None,flow:None,blobbed:false,format:None,decoder:DrawOriginalPngWork::new(),jpeg:DrawOriginalJpegWork::new(),stage:None,emit:None,retirement:Default::default(),published:false,closing:false,prepared:false}}}
++type MutationPages=store::os_store::one_item_publication::ArtifactMutationPages<DrawingMutation>;
++
++fn page_original_emission(emission:&mut Emission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++ let emit=emission.0.as_mut().map_err(|_|ValueError::invariant("image publication emission failed"))?;
++ let count=emit.artifact_mutations.len();
++ let (action,demand)=if emit.artifact_mutation_pages.is_none(){
++  if count!=2{return Err(ValueError::invariant("image publication requires its two original mutations").into())}
++  let mut d=MutationPages::directory_demand(count);d.copy_bytes=size_of::<Option<MutationPages>>()+size_of::<MutationPages>();(0,d)
++ }else if let Some(d)=emit.artifact_mutation_pages.as_ref().unwrap().next_page_demand(){(1,d)}
++ else if count!=0{(2,RetirementDemand{copy_bytes:size_of::<DrawingMutation>().saturating_mul(count+1),depth:1,..Default::default()})}
++ else if emit.artifact_mutations.capacity()!=0{(3,RetirementDemand{copy_bytes:size_of::<Vec<DrawingMutation>>(),release_bytes:emit.artifact_mutations.capacity()*size_of::<DrawingMutation>(),depth:1,..Default::default()})}
++ else{return Ok(true)};
++ let grant=cx.retained_grant();
++ if cx.should_yield()||cx.fuel_remaining()==0||grant.maximum_items==0||!semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand){return Ok(false)}
++ let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{
++  if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}
++  let progress=match action{
++   0=>{let pages=MutationPages::new(count)?;let bytes=pages.directory_bytes();*effect.actual()=Some(bytes);emit.artifact_mutation_pages=Some(pages);RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:bytes,..Default::default()}},
++   1=>{let progress=emit.artifact_mutation_pages.as_mut().unwrap().admit_page(effect.grant())?;*effect.actual()=Some(progress.retained_capacity_bytes);progress},
++   2=>{let item=emit.artifact_mutations.remove(0);if let Err(item)=emit.artifact_mutation_pages.as_mut().unwrap().push(item){emit.artifact_mutations.insert(0,item);return Err(ValueError::invariant("image mutation page refused its prepaid slot"))}RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}},
++   3=>{drop(std::mem::take(&mut emit.artifact_mutations));RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:demand.release_bytes,..Default::default()}},
++   _=>return Err(ValueError::invariant("unknown image mutation paging action")),
++  };Ok(progress)
++ })?else{return Ok(false)};
++ cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));
++ let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;
++ cx.consume_retained(progress)?;Ok(false)
++}
++
++impl DrawReservedImage{
++ fn advance(&mut self,request:&mut ArtifactReservedToolJobRequest<App>,cx:&mut StepContext<'_>)->Result<Option<JobOutcomeBorrow<'_>>,OriginalTurnFailure>{
++  if self.published{return Ok(JobOutcomeBorrow::admit_complete(cx,None,None)?);}
++  if self.closing{return Err(ValueError::invariant("image picker already closing").into());}
++  let Some(ArtifactReservedToolInput::OriginalPicker{input})=request.input.as_mut()else{return Err(ValueError::invariant("image picker lost Original input").into());};
++  let identity=input.loan();let live=OriginalMediaLoan{operation_id:identity.operation_id,generation:identity.generation,instance_id:request.app_instance_id,document_id:&request.parent_document_id,base_revision:&request.canonical_base_revision};
++  if identity!=live{return Err(ValueError::invariant("image picker changed document identity").into());}
++  let operation=ImagePublicationOperation{canonical_base_revision:&request.canonical_base_revision,app_instance_id:request.app_instance_id,operation_id:identity.operation_id,generation:identity.generation,authoring_seed:&request.authoring_seed};
++  if self.prepared{
++   if !page_original_emission(self.emit.as_mut().ok_or_else(||ValueError::invariant("image publication emission missing"))?,cx)?{return Ok(None);}
++   self.decoder.begin_close();self.jpeg.begin_close();
++   while !cx.retirement_should_yield()&&(!self.decoder.terminal_is_empty()||!self.jpeg.terminal_is_empty()){
++    let before=cx.retained_progress();let fuel=cx.fuel_remaining();
++    if !self.decoder.terminal_is_empty(){cx.with_original_retirement(|cx|self.decoder.close(cx))?;}else{cx.with_original_retirement(|cx|self.jpeg.close(cx))?;}
++    if before==cx.retained_progress()&&fuel==cx.fuel_remaining(){break}
++   }
++   if !self.decoder.terminal_is_empty()||!self.jpeg.terminal_is_empty(){return Ok(None);}
++   if let Some(stage)=self.stage.as_mut().filter(|stage|!stage.terminal_is_empty()){let body=cx.retained_grant().maximum_copy_bytes;let demand=stage.next_demand(body)?;close_original_effect_step(cx,demand,|effect|stage.step(body,effect))?;return Ok(None);}
++   if request.completion.complete_emit_original(&mut self.emit,&mut self.published,cx)?{return Ok(JobOutcomeBorrow::admit_complete(cx,None,None)?);}return Ok(None);
++  }
++  if self.emit.is_none(){let progress=RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Option<Emission>>(),..Default::default()};if cx.should_yield()||cx.is_cancelled()||cx.retained_grant().maximum_depth==0||!progress.fits(cx.retained_grant()){return Ok(None);}cx.consume_retained(progress)?;cx.consume_fuel(1);self.emit=Some((Ok(Emit::default()),EphemeralEmit::default()));return Ok(None);}
++  if self.stage.is_none(){let progress=RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Stage>(),..Default::default()};if cx.should_yield()||cx.is_cancelled()||cx.retained_grant().maximum_depth==0||!progress.fits(cx.retained_grant()){return Ok(None);}let stage=ControlledRetirement::new(Stage{asset:None,publication:None}).map_err(|(error,_)|error)?;cx.consume_retained(progress)?;cx.consume_fuel(1);self.stage=Some(stage);return Ok(None);}
++  let stage=self.stage.as_mut().and_then(ControlledRetirement::original_mut).ok_or_else(||ValueError::invariant("image publication is retiring"))?;
++  if stage.asset.is_none() && stage.publication.is_none() && self.flow.is_none() && !self.blobbed {
++   let Some(format) = self.format else {
++    let grant = cx.retained_grant();
++    let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<PickerRasterFormat>>(), ..Default::default() };
++    if cx.should_yield() || cx.fuel_remaining() < 8 || grant.maximum_depth == 0 || !progress.fits(grant) {
++     return Ok(None);
++    }
++    let media_type = input.media_type();
++    let media_class = match media_type {
++     "image/png" => "image/png",
++     "image/jpeg" => "image/jpeg",
++     "image/jpg" => "image/jpg",
++     "application/octet-stream" => "application/octet-stream",
++     _ => return Err(ValueError::invariant("selected image media type is unsupported").into()),
++    };
++    let Some(received) = input.current_input(live, cx)? else { return Ok(None); };
++    let prefix = received.bytes.original().and_then(|bytes| bytes.retained_bytes().contiguous_at(0)).ok_or_else(|| ValueError::invariant("selected image bytes are absent"))?;
++    let format = picker_raster_format(prefix, media_class);
++    cx.consume_retained(progress)?;
++    cx.consume_fuel(8);
++    self.format = Some(format.ok_or_else(|| ValueError::invariant("selected image signature does not match PNG or JPEG"))?);
++    return Ok(None);
++   };
++   match format {
++    PickerRasterFormat::Png => { self.decoder.advance(input, live, &mut stage.asset, cx)?; }
++    PickerRasterFormat::Jpeg => { self.jpeg.advance(input, live, &mut stage.asset, cx)?; }
++   }
++   return Ok(None);
++  }
++  if input.current_input(live,cx)?.is_none(){return Ok(None);}
++  if !self.blobbed && stage.publication.is_none(){
++   if self.flow.is_none(){
++    let guard=semio_plugin::reserved_blob_pages::guard::SourceGuard::capture_parent(cx)?;
++    let dispatch=guard.verify_parent(cx)?;let grant=cx.retained_grant();
++    let demand=RetirementDemand{copy_bytes:size_of::<draw_blob::DrawBlobFlow>(),depth:1,..Default::default()};
++    if cx.should_yield()||cx.fuel_remaining()==0||!semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand){return Ok(None)}
++    let instance=request.app_instance_id;let Some(mounted)=self.host_port.as_ref().and_then(|port|port.mounted_operation())else{return Ok(None)};let operation=mounted.operation.0;let generation=mounted.generation.0;
++    let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{
++     let port=self.host_port.as_ref().ok_or_else(||ValueError::invariant("reserved image has no page port"))?;
++     if !dispatch.permits_source(port.source_identity(),effect){return Err(ValueError::invariant("reserved image page port changed source"))}
++     if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}
++     self.flow=Some(draw_blob::DrawBlobFlow::new(self.host_port.take().unwrap(),guard,instance,operation,generation));
++     Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})
++    })?else{return Ok(None)};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;return Ok(None)
++   }
++   let flow=self.flow.as_mut().unwrap();
++   if !flow.is_ready(){flow.advance(&mut stage.asset,cx)?;return Ok(None)}
++   if stage.asset.is_none(){flow.take_asset(&mut stage.asset,cx)?;return Ok(None)}
++   flow.begin_close();
++   if !flow.terminal_is_empty(){cx.with_original_retirement(|cx|flow.close(cx))?;return Ok(None)}
++   let demand=RetirementDemand{copy_bytes:size_of::<Option<draw_blob::DrawBlobFlow>>()+1,depth:1,..Default::default()};
++   close_original_effect_step(cx,demand,|effect|{let before=effect.performed_work();let result:Result<RetainedCloneStep,ValueError>=(||{if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}self.flow.take();self.blobbed=true;Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))})();RetainedWorkPoll::Complete(RetainedWorkOutcome{work:effect.performed_work()-before,result:result.map_err(OriginalRetirementFailure::from)})})?;return Ok(None)
++  }
++  let meta=ImagePublicationInput{name:Some(input.name()),parent_id:None,insert_index:None};
++  if stage.publication.is_none(){let progress=RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<DrawingImageAsset>()+size_of::<DrawingImagePublicationJob>(),..Default::default()};if cx.should_yield()||cx.retained_grant().maximum_depth==0||!progress.fits(cx.retained_grant()){return Ok(None);}stage.publication=Some(DrawingImagePublicationJob::new_original(stage.asset.take().expect("decoded image"),operation));cx.consume_retained(progress)?;cx.consume_fuel(1);return Ok(None);}
++  let publication=stage.publication.as_mut().expect("image publication");
++  let emit=self.emit.as_mut().unwrap().0.as_mut().expect("picker emission is successful");
++  if emit.artifact_mutations.is_empty(){
++   if !publication.ready(){let receipt=publication.advance_original(request.snapshot_read.get(),&meta,&operation,cx.retained_grant())?;cx.consume_retained(receipt)?;if receipt.copied_items>0{cx.consume_fuel(1);}return Ok(None);}
++   let Some((output,receipt))=publication.take_result_original(&meta,&operation,cx.retained_grant())? else{return Ok(None);};emit.artifact_mutations=output.mutations;emit.interaction_writes=output.selection;cx.consume_retained(receipt)?;cx.consume_fuel(1);self.prepared=true;return Ok(None);
++  }
++  Err(ValueError::invariant("image publication output was already set").into())
++ }
++}
++impl ArtifactReservedWork<App> for DrawReservedImage{
++ fn reserved_host_port_birth_bytes(_: &ArtifactReservedToolJobRequest<App>)->usize{semio_plugin::reserved_blob_pages::ReservedBlobPageExchange::allocation_bytes()}
++ fn initialize_reserved_work(_: &ArtifactReservedToolJobRequest<App>,turn:Option<semio_plugin::__job::OriginalSourceTurnIdentity>)->Self{let mut work=Self::default();work.host_port=Some(std::sync::Arc::new(semio_plugin::reserved_blob_pages::ReservedBlobPageExchange::new(turn.expect("reserved image source turn"))));work}
++ fn share_reserved_host_port(&self)->Option<semio_plugin::reserved_blob_pages::ReservedHostPort>{self.host_port.as_ref().map(|port|port.clone() as semio_plugin::reserved_blob_pages::ReservedHostPort)}
++ fn step<'a>(&'a mut self,request:&'a mut ArtifactReservedToolJobRequest<App>,cx:&mut StepContext<'_>,_:&mut OriginalJobReturnClaim<'_>)->InteractiveJobStep<'a>{InteractiveJobStep::from_callback(self.advance(request,cx))}
++ fn borrow_outcome<'a>(&'a self,descriptor:&'a JobOutcomeDescriptor)->Result<JobOutcomeView<'a>,ValueError>{descriptor.complete(None,None)}
++ fn begin_close(&mut self){self.closing=true;if let Some(flow)=self.flow.as_mut(){flow.begin_close()}self.decoder.begin_close();self.jpeg.begin_close();}
++ fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if let Some(flow)=self.flow.as_ref(){return if flow.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<draw_blob::DrawBlobFlow>>(),depth:1,..Default::default()})}else{flow.close_demand(body)}}if self.host_port.is_some(){return Ok(draw_blob::port_close::demand(&self.host_port))}if !self.decoder.terminal_is_empty(){return self.decoder.close_demand(body);}if !self.jpeg.terminal_is_empty(){return self.jpeg.close_demand(body);}if let Some(stage)=self.stage.as_ref().filter(|stage|!stage.terminal_is_empty()){return stage.next_demand(body);}self.retirement.next_owner_demands::<Emission>(self.emit.is_some(),&None,body)}
++ fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{if let Some(flow)=self.flow.as_mut(){if flow.terminal_is_empty(){let demand=RetirementDemand{copy_bytes:size_of::<Option<draw_blob::DrawBlobFlow>>(),depth:1,..Default::default()};return close_original_effect_step(cx,demand,|effect|{let before=effect.performed_work();let result:Result<RetainedCloneStep,ValueError>=(||{if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}self.flow.take();Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))})();RetainedWorkPoll::Complete(RetainedWorkOutcome{work:effect.performed_work()-before,result:result.map_err(OriginalRetirementFailure::from)})})}flow.begin_close();let before=cx.retained_progress();cx.with_original_retirement(|cx|flow.close(cx))?;let after=cx.retained_progress();return Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{copied_items:after.copied_items.saturating_sub(before.copied_items),copied_bytes:after.copied_bytes.saturating_sub(before.copied_bytes),retained_capacity_bytes:after.retained_capacity_bytes.saturating_sub(before.retained_capacity_bytes),released_bytes:after.released_bytes.saturating_sub(before.released_bytes)}})}if self.host_port.is_some(){return draw_blob::port_close::close(&mut self.host_port,cx)}if !self.decoder.terminal_is_empty(){return self.decoder.close(cx);}if !self.jpeg.terminal_is_empty(){return self.jpeg.close(cx);}if let Some(stage)=self.stage.as_mut().filter(|stage|!stage.terminal_is_empty()){let body=cx.retained_grant().maximum_copy_bytes;let demand=stage.next_demand(body)?;return close_original_effect_step(cx,demand,|effect|stage.step(body,effect));}let body=cx.retained_grant().maximum_copy_bytes;let demand=self.close_demands(body)?;close_original_effect_step(cx,demand,|effect|if self.retirement.is_empty(){let turn=self.retirement.begin_granted(&mut self.emit,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{work:turn.work,result:turn.result.map(|step|step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(OriginalRetirementFailure::from)})}else{self.retirement.step_granted(body,effect)})}
++ fn terminal_is_empty(&self)->bool{self.closing&&self.flow.is_none()&&self.host_port.is_none()&&self.decoder.terminal_is_empty()&&self.jpeg.terminal_is_empty()&&self.stage.as_ref().is_none_or(ControlledRetirement::terminal_is_empty)&&self.emit.is_none()&&self.retirement.is_empty()}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🎞️original-png.rs
++++ /dev/null
+@@ -1,66 +1,0 @@
+-//! 🖼️ Draft: converts one authenticated paged PNG loan into private Draw samples.
+-use semio_framework_pixels::{PagedRaster,png_decoding::{PngDecodeJob,PngDecodeLimits}};
+-use semio_framework_value::{RetainedCloneProgress,RetirementDemand,ValueError,ValueRefusalKind,paged::PagedBytes,retained_clone::{RetainedCloneGrant,retained_clone_grant_admits},retirement::controlled::ControlledRetirement};
+-use semio_plugin::{__job::{OriginalSourceBinding,OriginalTurnFailure,StepContext,InteractiveJobCloseStep,close_original_effect_step},original_media::{OriginalGuestMediaInput,OriginalMediaLoan,RawMediaTarget,RAW_MEDIA_BYTES}};
+-use semio_s_artifact_draw_drawing_model::DrawingImageAsset;
+-
+-type Decoder=PngDecodeJob<PagedBytes<RAW_MEDIA_BYTES>>;
+-#[derive(semio_framework_value::RetireOwned)]
+-struct Workspace { decoder:Option<Decoder> }
+-
+-pub struct DrawOriginalPngWork { owner:Option<ControlledRetirement<Workspace>>,source:Option<OriginalSourceBinding>,done:bool,closing:bool }
+-impl DrawOriginalPngWork {
+- pub fn new()->Self{Self{owner:None,source:None,done:false,closing:false}}
+- fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"Selected PNG could not be admitted")}
+- fn current(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{if self.source.is_some_and(|source|!source.matches(cx)){return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"Selected PNG changed its original source").into());}Ok(())}
+- pub fn work_demands(&self)->Result<RetirementDemand,ValueError>{
+-  let Some(workspace)=self.owner.as_ref().and_then(ControlledRetirement::original)else{return Ok(RetirementDemand{copy_bytes:size_of::<Workspace>(),depth:1,..Default::default()});};
+-  let Some(decoder)=&workspace.decoder else{return Ok(Decoder::paged_birth_demand());};
+-  if decoder.progress().done{return Ok(RetirementDemand{copy_bytes:size_of::<PagedRaster>()+size_of::<DrawingImageAsset>(),depth:1,..Default::default()});}
+-  Ok(RetirementDemand{copy_bytes:decoder.next_copy_byte_demand().map_err(|_|Self::invalid())?,capacity_bytes:decoder.next_capacity_byte_demand().map_err(|_|Self::invalid())?,depth:decoder.next_depth_demand().map_err(|_|Self::invalid())?,..Default::default()})
+- }
+- pub fn advance(&mut self,input:&mut OriginalGuestMediaInput<RawMediaTarget,RAW_MEDIA_BYTES>,live:OriginalMediaLoan<'_>,output:&mut Option<DrawingImageAsset>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+-  self.current(cx)?;
+-  if self.closing||self.done{return Err(ValueError::invariant("PNG sample worker is terminal").into());}
+-  if cx.should_yield()||cx.fuel_remaining()==0||cx.retained_grant().maximum_items==0{return Ok(false);}
+-  let Some(received)=input.current_input(live,cx)? else{return Ok(false);};
+-  if self.owner.is_none(){
+-   let demand=RetirementDemand{copy_bytes:size_of::<Workspace>(),depth:1,..Default::default()};
+-   if cx.should_yield()||cx.is_cancelled()||cx.fuel_remaining()==0||!retained_clone_grant_admits(cx.retained_grant(),demand){return Ok(false);}
+-   let owner=ControlledRetirement::new(Workspace{decoder:None}).map_err(|(error,_)|error)?;
+-   cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;cx.consume_fuel(1);
+-   self.source=Some(OriginalSourceBinding::borrow(cx));self.owner=Some(owner);return Ok(false);
+-  }
+-  let workspace=self.owner.as_mut().and_then(ControlledRetirement::original_mut).ok_or_else(Self::invalid)?;
+-  if workspace.decoder.is_none(){
+-   let grant=cx.retained_grant();
+-   let limits=PngDecodeLimits{max_pixels:16_777_216,max_bytes:RAW_MEDIA_BYTES,max_chunks:65_536};
+-   let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|Decoder::admit_paged_raster(&mut received.bytes,limits,effect))? else{return Ok(false);};
+-   cx.consume_fuel(u64::try_from(performed).map_err(|_|ValueError::invariant("PNG admission exceeded its funded turn"))?);
+-   let Some((decoder,receipt))=result.map_err(|_|Self::invalid())? else{return Ok(false);};
+-   cx.consume_retained(receipt)?;workspace.decoder=Some(decoder);return Ok(false);
+-  }
+-  let decoder=workspace.decoder.as_mut().ok_or_else(Self::invalid)?;
+-  if !decoder.progress().done{
+-   let grant=cx.retained_grant();
+-   let Some((result,performed))=cx.with_original_source_effect(grant,|cx,effect|decoder.advance_while(effect,&mut ||!cx.should_yield()&&!cx.is_cancelled()))? else{return Ok(false);};
+-   cx.consume_fuel(u64::try_from(performed).map_err(|_|ValueError::invariant("PNG decode exceeded its funded turn"))?);
+-   cx.consume_retained(decoder.last_turn_progress())?;result.map_err(|_|Self::invalid())?;return Ok(false);
+-  }
+-  if output.is_some(){return Err(ValueError::invariant("PNG asset output is already occupied").into());}
+-  let grant=cx.retained_grant();let asset_bytes=size_of::<DrawingImageAsset>();
+-  if cx.fuel_remaining()==0||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<size_of::<PagedRaster>()+asset_bytes{return Ok(false);}
+-  let Some((image,mut receipt))=decoder.take_paged_result(RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-asset_bytes,..grant}).map_err(|_|Self::invalid())? else{return Ok(false);};
+-  receipt.copied_bytes+=asset_bytes;cx.consume_retained(receipt)?;cx.consume_fuel(1);
+-  *output=Some(DrawingImageAsset{width:image.width,height:image.height,samples:image.samples,blob:None});self.done=true;Ok(true)
+- }
+- pub fn begin_close(&mut self){self.closing=true;}
+- pub fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{self.owner.as_ref().map_or(Ok(Default::default()),|owner|owner.next_demand(body))}
+- pub fn close(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{
+-  self.current(cx)?;if !self.closing{return Ok(InteractiveJobCloseStep::Blocked);}
+-  let Some(owner)=self.owner.as_mut().filter(|owner|!owner.terminal_is_empty())else{return Ok(InteractiveJobCloseStep::Complete{progress:Default::default()});};
+-  let body=cx.retained_grant().maximum_copy_bytes;let demand=owner.next_demand(body)?;
+-  close_original_effect_step(cx,demand,|effect|owner.step(body,effect))
+- }
+- pub fn terminal_is_empty(&self)->bool{self.closing&&self.owner.as_ref().is_none_or(ControlledRetirement::terminal_is_empty)}
+-}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🎞️original-jpeg.rs
++++ /dev/null
+@@ -1,63 +1,0 @@
+-//! 📸 Draft: transfers a paged Original JPEG to the existing owned decoder in bounded turns.
+-use semio_framework_pixels::{PagedRaster,jpeg_decoding::{JpegDecodeInput,JpegDecodeJob}};
+-use semio_framework_value::{RetirementDemand,ValueError,ValueRefusalKind,retained_clone::{RetainedCloneGrant,RetainedCloneProgress,retained_clone_grant_admits},retirement::controlled::ControlledRetirement,paged::PagedBytes};
+-use semio_plugin::{__job::{OriginalSourceBinding,OriginalTurnFailure,StepContext,InteractiveJobCloseStep,close_original_effect_step},original_media::{OriginalGuestMediaInput,OriginalMediaLoan,RawMediaTarget,RAW_MEDIA_BYTES}};
+-use semio_s_artifact_draw_drawing_model::DrawingImageAsset;
+-#[derive(semio_framework_value::RetireOwned)]
+-struct Workspace{decoder:Option<JpegDecodeJob<PagedBytes<RAW_MEDIA_BYTES>,PagedRaster>>}
+-pub struct DrawOriginalJpegWork{owner:Option<ControlledRetirement<Workspace>>,source:Option<OriginalSourceBinding>,done:bool,closing:bool}
+-impl DrawOriginalJpegWork{
+- pub fn new()->Self{Self{owner:None,source:None,done:false,closing:false}}
+- fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"Selected JPEG could not be admitted")}
+- fn current(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{if self.source.is_some_and(|source|!source.matches(cx)){return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"Selected JPEG changed its original source").into());}Ok(())}
+- pub fn advance(&mut self,input:&mut OriginalGuestMediaInput<RawMediaTarget,RAW_MEDIA_BYTES>,live:OriginalMediaLoan<'_>,output:&mut Option<DrawingImageAsset>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+-  self.current(cx)?;if self.closing||self.done{return Err(ValueError::invariant("JPEG sample worker is terminal").into());}if cx.should_yield()||cx.fuel_remaining()==0||cx.retained_grant().maximum_items==0{return Ok(false);}
+-  let Some(received)=input.current_input(live,cx)? else{return Ok(false);};
+-  if self.owner.is_none(){let demand=RetirementDemand{copy_bytes:size_of::<Workspace>(),depth:1,..Default::default()};if !retained_clone_grant_admits(cx.retained_grant(),demand){return Ok(false);}let owner=ControlledRetirement::new(Workspace{decoder:None}).map_err(|(error,_)|error)?;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;cx.consume_fuel(1);self.source=Some(OriginalSourceBinding::borrow(cx));self.owner=Some(owner);return Ok(false);}
+-  let workspace=self.owner.as_mut().and_then(ControlledRetirement::original_mut).ok_or_else(Self::invalid)?;
+-  if workspace.decoder.is_none(){
+-   type Source=PagedBytes<RAW_MEDIA_BYTES>;
+-   let demand=RetirementDemand{copy_bytes:size_of::<JpegDecodeJob<Source,PagedRaster>>()+size_of::<JpegDecodeInput<Source>>()+size_of::<Source>(),depth:1,..Default::default()};
+-   let grant=cx.retained_grant();if !retained_clone_grant_admits(grant,demand){return Ok(false);}
+-   let Some((result,work))=cx.with_original_source_effect(grant,|_,effect|{
+-    if !effect.performed(1)?{return Ok(false);}
+-    let slot=received.bytes.original_slot_mut().ok_or_else(Self::invalid)?;let source=slot.take().ok_or_else(Self::invalid)?;
+-    let original=JpegDecodeInput{data:source,max_pixels:16_777_216,max_bytes:RAW_MEDIA_BYTES,max_segments:65_536,max_working_bytes:536_870_912};
+-    match JpegDecodeJob::<Source,PagedRaster>::new_with_output(original){Ok(decoder)=>workspace.decoder=Some(decoder),Err((_,original))=>{*slot=Some(original.data);return Err(Self::invalid());}}
+-    Ok(true)
+-   })?else{return Ok(false);};
+-   cx.consume_fuel(work as u64);if result?{cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;}return Ok(false);
+-  }
+-  let decoder=workspace.decoder.as_mut().ok_or_else(Self::invalid)?;
+-  if !decoder.progress().done{
+-   let grant=cx.retained_grant();
+-   let Some((result,work))=cx.with_original_source_effect(grant,|_,effect|{
+-    let mut total=RetainedCloneProgress::default();
+-    while total.copied_items<grant.maximum_items&&effect.remaining_work_units()?>0&&!decoder.progress().done{
+-     let child=RetainedCloneGrant{maximum_items:grant.maximum_items-total.copied_items,maximum_copy_bytes:grant.maximum_copy_bytes-total.copied_bytes,maximum_capacity_bytes:grant.maximum_capacity_bytes-total.retained_capacity_bytes,maximum_release_bytes:grant.maximum_release_bytes-total.released_bytes,maximum_depth:grant.maximum_depth};
+-     let before=decoder.progress();
+-     let (after,receipt)=decoder.advance(&mut effect.nested(child)).map_err(|_|Self::invalid().with_retained_progress(total))?;
+-     if !receipt.fits(child){return Err(ValueError::invariant("JPEG decoder exceeded its original loan").with_retained_progress(total));}
+-     total.copied_items+=receipt.copied_items;total.copied_bytes+=receipt.copied_bytes;total.retained_capacity_bytes+=receipt.retained_capacity_bytes;total.released_bytes+=receipt.released_bytes;
+-     if effect.actual().is_some()||receipt.retained_capacity_bytes>0||receipt.released_bytes>0||before==after&&receipt==RetainedCloneProgress::default(){break}
+-    }
+-    Ok::<_,ValueError>(total)
+-   })? else{return Ok(false);};
+-   cx.consume_fuel(work as u64);cx.consume_retained(result?)?;return Ok(false);
+-  }
+-  if output.is_some(){return Err(ValueError::invariant("JPEG asset output is occupied").into());}
+-  let demand=RetirementDemand{copy_bytes:size_of::<PagedRaster>()+size_of::<DrawingImageAsset>(),depth:1,..Default::default()};
+-  if !retained_clone_grant_admits(cx.retained_grant(),demand){return Ok(false);}
+-  let grant=RetainedCloneGrant{maximum_copy_bytes:cx.retained_grant().maximum_copy_bytes-size_of::<DrawingImageAsset>(),..cx.retained_grant()};
+-  let Some((result,work))=cx.with_original_source_effect(grant,|_,effect|decoder.take_result(effect))? else{return Ok(false);};
+-  cx.consume_fuel(work as u64);let Some((image,mut receipt))=result.map_err(|_|Self::invalid())?else{return Ok(false);};
+-  receipt.copied_bytes+=size_of::<DrawingImageAsset>();
+-  *output=Some(DrawingImageAsset{width:image.width,height:image.height,samples:image.samples,blob:None});
+-  cx.consume_retained(receipt)?;self.done=true;Ok(true)
+-
+- }
+- pub fn begin_close(&mut self){self.closing=true;}
+- pub fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{self.owner.as_ref().map_or(Ok(Default::default()),|owner|owner.next_demand(body))}
+- pub fn close(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{self.current(cx)?;if !self.closing{return Ok(InteractiveJobCloseStep::Blocked);}let Some(owner)=self.owner.as_mut().filter(|owner|!owner.terminal_is_empty())else{return Ok(InteractiveJobCloseStep::Complete{progress:Default::default()});};let body=cx.retained_grant().maximum_copy_bytes;let demand=owner.next_demand(body)?;close_original_effect_step(cx,demand,|effect|owner.step(body,effect))}
+- pub fn terminal_is_empty(&self)->bool{self.closing&&self.owner.as_ref().is_none_or(ControlledRetirement::terminal_is_empty)}
+-}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/cursor.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/cursor.rs
+@@ -0,0 +1,58 @@
++//! 📤️ Reborrows a job-owned SPB1 output page while retaining the exact raster lease.
++use std::{mem::ManuallyDrop,sync::Arc};
++use semio_framework_hash::Hasher;
++use semio_framework_pixels::PagedRaster;
++use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,RetainedWorkOutcome,RetirementDemand,ValueError,ValueRefusalKind,paged::PagedBytes,retained_clone::retained_clone_grant_admits};
++use semio_plugin::__job::OriginalSourceTurnIdentity;
++use super::guard::VerifiedDispatch;
++const PAYLOAD:usize=65480;const HEADER:usize=56;const MAX:u64=268435456;
++fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"owned raster page cursor refused")}
++pub struct OwnedPageCursor{source:OriginalSourceTurnIdentity,raster_addr:usize,raster:ManuallyDrop<Option<Arc<PagedRaster>>>,header:[u8;56],index:u32,size:u64,pages:u32,at:usize,length:usize,hash:Hasher,digest:Option<[u8;32]>,accepted:bool,cancelled:bool}
++impl OwnedPageCursor{
++ pub fn admit(raster:&Arc<PagedRaster>,page:&PagedBytes<{usize::MAX}>,index:u32,next:[u8;32],output:&mut Option<Self>,dispatch:&VerifiedDispatch,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{let before=effect.performed_work();let result=(||{if output.is_some()||!page.is_empty(){return Err(invalid())}if !dispatch.permits(effect){return Err(invalid())}let source=effect.work_source_turn().ok_or_else(invalid)?;let samples=u64::from(raster.width).checked_mul(u64::from(raster.height)).ok_or_else(invalid)?;let size=samples.checked_mul(4).ok_or_else(invalid)?;if size==0||size>MAX||usize::try_from(samples).ok()!=Some(raster.samples.len()){return Err(invalid())}let pages=u32::try_from(size.div_ceil(PAYLOAD as u64)).map_err(|_|invalid())?;if index>=pages||((index+1==pages)!=next.iter().all(|b|*b==0)){return Err(invalid())}let count=(size-u64::from(index)*PAYLOAD as u64).min(PAYLOAD as u64)as usize;let d=RetirementDemand{copy_bytes:std::mem::size_of::<Self>(),depth:1,..Default::default()};if !retained_clone_grant_admits(effect.grant(),d)||effect.remaining_work_units()?<1{return Ok(Default::default())}if !effect.performed(1)?{return Err(invalid())}let mut header=[0;56];header[..4].copy_from_slice(b"SPB1");header[4..8].copy_from_slice(&index.to_be_bytes());header[8..12].copy_from_slice(&pages.to_be_bytes());header[12..20].copy_from_slice(&size.to_be_bytes());header[20..24].copy_from_slice(&(count as u32).to_be_bytes());header[24..56].copy_from_slice(&next);*output=Some(Self{source,raster_addr:Arc::as_ptr(raster) as usize,raster:ManuallyDrop::new(Some(Arc::clone(raster))),header,index,size,pages,at:0,length:HEADER+count,hash:Hasher::new(),digest:None,accepted:false,cancelled:false});Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})})();RetainedWorkOutcome{result,work:effect.performed_work()-before}}
++ pub fn matches_source(&self,raster:&Arc<PagedRaster>)->bool{self.raster_addr==Arc::as_ptr(raster) as usize}
++ pub fn index(&self)->u32{self.index}
++ pub fn source_returned(&self)->bool{self.raster.is_none()}pub fn next_link(&self)->[u8;32]{self.header[24..56].try_into().unwrap()}
++ pub fn cancel(&mut self){self.cancelled=true}pub fn digest(&self)->Option<[u8;32]>{if self.cancelled{None}else{self.digest}}pub fn confirmed(&self)->Option<(u32,u32,u64,[u8;32])>{if !self.accepted||self.cancelled{return None}Some((self.index,self.pages,self.size,self.digest?))}
++ pub fn step(&mut self,page:&mut PagedBytes<{usize::MAX}>,dispatch:&VerifiedDispatch,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{
++  let before=effect.performed_work();
++  let result=(||{
++   if self.cancelled||!dispatch.permits_source(self.source,effect)||page.len()!=self.at{return Err(invalid())}
++   if self.digest.is_some(){return Ok(Default::default())}
++   let grant=effect.grant();
++   if page.cold_free_slots()==0{
++    let demand=page.byte_backing_demand()?;
++    if !retained_clone_grant_admits(grant,demand)||effect.remaining_work_units()?<1{return Ok(Default::default())}
++    if !effect.performed(1)?{return Err(invalid())}
++    return page.reserve_byte_backing(grant)
++   }
++   let limit=(self.length-self.at).min(page.cold_free_slots()).min(4096).min(grant.maximum_copy_bytes);
++   if limit==0||!retained_clone_grant_admits(grant,RetirementDemand{copy_bytes:1,depth:1,..Default::default()}){return Ok(Default::default())}
++   let available=effect.remaining_work_units()?;
++   let bytes=if self.at<HEADER{
++    &self.header[self.at..]
++   }else{
++    let raster=self.raster.as_ref().ok_or_else(invalid)?;
++    let offset=self.index as usize*PAYLOAD+self.at-HEADER;
++    let lookup=raster.samples.get_source_work_demand(offset/4).map_err(ValueError::from)?;
++    if available<=lookup{return Ok(Default::default())}
++    if !effect.performed(lookup)?{return Err(invalid())}
++    let leaf=raster.samples.contiguous_at(offset/4).ok_or_else(invalid)?;
++    &leaf.as_flattened()[offset%4..]
++   };
++   let count=limit.min(bytes.len()).min(usize::try_from(effect.remaining_work_units()?).unwrap_or(usize::MAX));
++   if count==0{return Ok(Default::default())}
++   if !effect.performed(count as u64)?{return Err(invalid())}
++   let bytes=&bytes[..count];
++   self.hash.update(bytes);
++   if page.cold_push_slice(bytes)!=count{return Err(invalid())}
++   self.at+=count;
++   if self.at==self.length{self.digest=Some(*self.hash.finalize().as_bytes())}
++   Ok(RetainedCloneProgress{copied_items:1,copied_bytes:count,..Default::default()})
++  })();
++  RetainedWorkOutcome{result,work:effect.performed_work()-before}
++ }
++ pub fn acknowledge(&mut self,reply:&[u8],dispatch:&VerifiedDispatch,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{let before=effect.performed_work();let result=(||{if self.cancelled||self.accepted||!dispatch.permits_source(self.source,effect)||self.digest.is_none_or(|d|!super::reply::matches_reply(reply,self.index,d)){return Err(invalid())}let d=RetirementDemand{copy_bytes:1,depth:1,..Default::default()};if !retained_clone_grant_admits(effect.grant(),d)||effect.remaining_work_units()?<1{return Ok(Default::default())}if !effect.performed(1)?{return Err(invalid())}self.accepted=true;Ok(RetainedCloneProgress{copied_items:1,copied_bytes:1,..Default::default()})})();RetainedWorkOutcome{result,work:effect.performed_work()-before}}
++ pub fn return_source(&mut self,output:&mut Option<Arc<PagedRaster>>,dispatch:&VerifiedDispatch,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{let before=effect.performed_work();let result=(||{if (!self.cancelled&&!self.accepted)||!dispatch.permits_source(self.source,effect)||output.is_some(){return Err(invalid())}if self.raster.is_none(){return Ok(Default::default())}let d=RetirementDemand{copy_bytes:std::mem::size_of::<Arc<PagedRaster>>(),depth:1,..Default::default()};if !retained_clone_grant_admits(effect.grant(),d)||effect.remaining_work_units()?<1{return Ok(Default::default())}if !effect.performed(1)?{return Err(invalid())}*output=self.raster.take();Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})})();RetainedWorkOutcome{result,work:effect.performed_work()-before}}
++}
++impl Drop for OwnedPageCursor{fn drop(&mut self){assert!(std::thread::panicking()||self.raster.is_none(),"raster page cursor abandoned its source lease")}}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/chain.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/chain.rs
+@@ -0,0 +1,19 @@
++//! 🔗️ Builds the Draw manifest only after paid page custody and host acknowledgments settle.
++use std::{mem::ManuallyDrop,sync::Arc};
++use semio_framework_pixels::PagedRaster;
++use semio_s_artifact_draw_drawing_model::raster_blob::{RasterReference,BlobReference};
++use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,RetainedWorkOutcome,RetirementDemand,ValueError,ValueRefusalKind,paged::PagedBytes,retained_clone::retained_clone_grant_admits};
++use semio_plugin::__job::OriginalSourceTurnIdentity;
++use super::guard::VerifiedDispatch;
++use super::cursor::OwnedPageCursor;
++fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"owned raster page chain refused")}
++pub struct OwnedChain{source:OriginalSourceTurnIdentity,raster:ManuallyDrop<Option<Arc<PagedRaster>>>,width:u32,height:u32,size:u64,pages:u32,index:Option<u32>,next:[u8;32],root:Option<[u8;32]>,cancelled:bool}
++impl OwnedChain{
++ pub fn admit(raster:&Arc<PagedRaster>,output:&mut Option<Self>,dispatch:&VerifiedDispatch,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{let before=effect.performed_work();let result=(||{if output.is_some(){return Err(invalid())}if !dispatch.permits(effect){return Err(invalid())}let source=effect.work_source_turn().ok_or_else(invalid)?;let samples=u64::from(raster.width).checked_mul(u64::from(raster.height)).ok_or_else(invalid)?;let size=samples.checked_mul(4).ok_or_else(invalid)?;if size==0||size>268435456||usize::try_from(samples).ok()!=Some(raster.samples.len()){return Err(invalid())}let pages=u32::try_from(size.div_ceil(65480)).map_err(|_|invalid())?;let d=RetirementDemand{copy_bytes:std::mem::size_of::<Self>(),depth:1,..Default::default()};if !retained_clone_grant_admits(effect.grant(),d)||effect.remaining_work_units()?<1{return Ok(Default::default())}if !effect.performed(1)?{return Err(invalid())}*output=Some(Self{source,raster:ManuallyDrop::new(Some(Arc::clone(raster))),width:raster.width,height:raster.height,size,pages,index:Some(pages-1),next:[0;32],root:None,cancelled:false});Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})})();RetainedWorkOutcome{result,work:effect.performed_work()-before}}
++ pub fn next(&self)->Option<(u32,[u8;32])>{if self.cancelled{None}else{self.index.map(|i|(i,self.next))}}pub fn cancel(&mut self){self.cancelled=true}
++ pub fn source_returned(&self)->bool{self.raster.is_none()}
++ pub fn record(&mut self,cursor:&mut Option<OwnedPageCursor>,returned:&Arc<PagedRaster>,page:&PagedBytes<{usize::MAX}>,dispatch:&VerifiedDispatch,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{let before=effect.performed_work();let result=(||{if self.cancelled||!dispatch.permits_source(self.source,effect)||!page.retained_bytes().terminal_is_empty()||self.raster.as_ref().is_none_or(|r|!Arc::ptr_eq(r,returned)){return Err(invalid())}let c=cursor.as_ref().ok_or_else(invalid)?;let(index,pages,size,digest)=c.confirmed().ok_or_else(invalid)?;if !c.source_returned()||!c.matches_source(returned)||self.index!=Some(index)||pages!=self.pages||size!=self.size||c.next_link()!=self.next{return Err(invalid())}let d=RetirementDemand{copy_bytes:std::mem::size_of::<Self>()+std::mem::size_of::<Option<OwnedPageCursor>>(),depth:1,..Default::default()};if !retained_clone_grant_admits(effect.grant(),d)||effect.remaining_work_units()?<1{return Ok(Default::default())}if !effect.performed(1)?{return Err(invalid())}drop(cursor.take());self.next=digest;self.index=index.checked_sub(1);if index==0{self.root=Some(digest)}Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})})();RetainedWorkOutcome{result,work:effect.performed_work()-before}}
++ pub fn reference(&self)->Option<RasterReference>{if self.cancelled{return None}Some(RasterReference{width:self.width,height:self.height,blob:BlobReference{version:1,root:self.root?,size:self.size,pages:self.pages}})}
++ pub fn return_source(&mut self,output:&mut Option<Arc<PagedRaster>>,dispatch:&VerifiedDispatch,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{let before=effect.performed_work();let result=(||{if (!self.cancelled&&self.root.is_none())||!dispatch.permits_source(self.source,effect)||output.is_some(){return Err(invalid())}if self.raster.is_none(){return Ok(Default::default())}let d=RetirementDemand{copy_bytes:std::mem::size_of::<Arc<PagedRaster>>(),depth:1,..Default::default()};if !retained_clone_grant_admits(effect.grant(),d)||effect.remaining_work_units()?<1{return Ok(Default::default())}if !effect.performed(1)?{return Err(invalid())}*output=self.raster.take();Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})})();RetainedWorkOutcome{result,work:effect.performed_work()-before}}
++}
++impl Drop for OwnedChain{fn drop(&mut self){assert!(std::thread::panicking()||self.raster.is_none(),"raster page chain abandoned its source lease")}}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/buffer.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/buffer.rs
+@@ -0,0 +1,43 @@
++//! 📦️ Reborrows job-owned SPB1 and host buffer for each funded copy turn.
++use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,RetainedWorkOutcome,RetirementDemand,ValueError,ValueRefusalKind,paged::PagedBytes,retained_clone::retained_clone_grant_admits};
++use semio_plugin::__job::OriginalSourceTurnIdentity;
++use super::guard::VerifiedDispatch;
++fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"host blob page copy refused")}
++pub struct HostPageCopy{source:OriginalSourceTurnIdentity,length:usize,at:usize,cancelled:bool}
++impl HostPageCopy{
++ pub fn admit(page:&PagedBytes<{usize::MAX}>,output:&Vec<u8>,cursor:&mut Option<Self>,dispatch:&VerifiedDispatch,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{let before=effect.performed_work();let result=(||{if cursor.is_some()||page.len()<56||page.len()>65536||!output.is_empty()||output.capacity()!=0||!dispatch.permits(effect){return Err(invalid())}let source=effect.work_source_turn().ok_or_else(invalid)?;let d=RetirementDemand{copy_bytes:std::mem::size_of::<Self>(),depth:1,..Default::default()};if !retained_clone_grant_admits(effect.grant(),d)||effect.remaining_work_units()?<1{return Ok(Default::default())}if !effect.performed(1)?{return Err(invalid())}*cursor=Some(Self{source,length:page.len(),at:0,cancelled:false});Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})})();RetainedWorkOutcome{result,work:effect.performed_work()-before}}
++ pub fn cancel(&mut self){self.cancelled=true}pub fn complete(&self)->bool{!self.cancelled&&self.at==self.length}
++ pub fn step(&mut self,page:&PagedBytes<{usize::MAX}>,output:&mut Vec<u8>,dispatch:&VerifiedDispatch,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{
++  let before=effect.performed_work();
++  let result=(||{
++   if self.cancelled||!dispatch.permits_source(self.source,effect)||page.len()!=self.length||output.len()!=self.at{return Err(invalid())}
++   if self.complete(){return Ok(Default::default())}
++   let grant=effect.grant();
++   if output.capacity()==0{
++    let demand=RetirementDemand{capacity_bytes:self.length,depth:1,..Default::default()};
++    if !retained_clone_grant_admits(grant,demand)||effect.remaining_work_units()?<1{return Ok(Default::default())}
++    if effect.actual().is_some()||!effect.performed(1)?{return Err(invalid())}
++    *effect.actual()=Some(0);
++    let result=output.try_reserve_exact(self.length);
++    *effect.actual()=Some(output.capacity());
++    result.map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"host blob page allocation refused"))?;
++    let progress=RetainedCloneProgress{copied_items:1,retained_capacity_bytes:output.capacity(),..Default::default()};
++    if output.capacity()>grant.maximum_capacity_bytes{return Err(invalid().with_retained_progress(progress))}
++    return Ok(progress)
++   }
++   let available=effect.remaining_work_units()?;
++   let bytes=page.retained_bytes();
++   let lookup=bytes.get_source_work_demand(self.at).map_err(ValueError::from)?;
++   let limit=(self.length-self.at).min(4096).min(grant.maximum_copy_bytes).min(usize::try_from(available.saturating_sub(lookup)).unwrap_or(usize::MAX));
++   if limit==0||!retained_clone_grant_admits(grant,RetirementDemand{copy_bytes:1,depth:1,..Default::default()}){return Ok(Default::default())}
++   if !effect.performed(lookup)?{return Err(invalid())}
++   let leaf=bytes.contiguous_at(self.at).ok_or_else(invalid)?;
++   let count=limit.min(leaf.len());
++   if count==0||output.capacity()-output.len()<count||!effect.performed(count as u64)?{return Err(invalid())}
++   output.extend_from_slice(&leaf[..count]);
++   self.at+=count;
++   Ok(RetainedCloneProgress{copied_items:1,copied_bytes:count,..Default::default()})
++  })();
++  RetainedWorkOutcome{result,work:effect.performed_work()-before}
++ }
++}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/blob_owner.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/blob_owner.rs
+@@ -0,0 +1,73 @@
++//! 🖼️ Owns the decoded raster and page pipeline for an injected image publication port.
++use std::sync::Arc;
++use semio_framework_pixels::PagedRaster;
++use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,RetainedWorkOutcome,RetirementDemand,ValueError,ValueRefusalKind,paged::PagedBytes,retained_clone::retained_clone_grant_admits};
++use semio_s_artifact_draw_drawing_model::DrawingImageAsset;
++use super::{guard::VerifiedDispatch,chain::OwnedChain,cursor::OwnedPageCursor,buffer::HostPageCopy};
++
++fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"image blob owner refused")}
++
++pub struct DrawReservedBlobOwner<P>{
++ pub port:Option<P>,
++ pub raster:Option<Arc<PagedRaster>>,
++ pub chain:Option<OwnedChain>,
++ pub cursor:Option<OwnedPageCursor>,
++ pub page:PagedBytes<{usize::MAX}>,
++ pub copy:Option<HostPageCopy>,
++ pub host_page:Option<Vec<u8>>,
++ pub returned:Option<Arc<PagedRaster>>,
++ pub closing:bool,
++}
++impl<P> DrawReservedBlobOwner<P>{
++ pub fn new(port:P)->Self{Self{port:Some(port),raster:None,chain:None,cursor:None,page:PagedBytes::default(),copy:None,host_page:None,returned:None,closing:false}}
++ pub fn take_decoded(&mut self,asset:&mut Option<DrawingImageAsset>,dispatch:&VerifiedDispatch,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{
++  let before=effect.performed_work();let result=(||{
++   if self.closing||self.raster.is_some()||!dispatch.permits(effect){return Err(invalid())}
++   let Some(source)=asset.as_ref() else{return Err(invalid())};if source.blob.is_some(){return Err(invalid())}
++   let count=(source.width as usize).checked_mul(source.height as usize).ok_or_else(invalid)?;
++   if count==0||count!=source.samples.len()||count>268435456/4{return Err(invalid())}
++   let capacity=semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<PagedRaster>();
++   let demand=RetirementDemand{copy_bytes:std::mem::size_of::<DrawingImageAsset>()+std::mem::size_of::<Arc<PagedRaster>>(),capacity_bytes:capacity,depth:1,..Default::default()};
++   if !retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(Default::default())}
++   if effect.actual().is_some()||!effect.performed(1)?{return Err(invalid())}
++   *effect.actual()=Some(0);
++   let source=asset.take().ok_or_else(invalid)?;
++   self.raster=Some(Arc::new(PagedRaster{width:source.width,height:source.height,samples:source.samples}));
++   *effect.actual()=Some(capacity);
++   Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:capacity,..Default::default()})
++  })();RetainedWorkOutcome{result,work:effect.performed_work()-before}
++ }
++ pub fn begin_close(&mut self){self.closing=true;if let Some(cursor)=self.cursor.as_mut(){cursor.cancel()}if let Some(chain)=self.chain.as_mut(){chain.cancel()}if let Some(copy)=self.copy.as_mut(){copy.cancel()}}
++ pub fn return_cursor_source(&mut self,dispatch:&VerifiedDispatch,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{
++  match self.cursor.as_mut(){Some(cursor)=>cursor.return_source(&mut self.returned,dispatch,effect),None=>RetainedWorkOutcome{work:0,result:Err(invalid())}}
++ }
++ pub fn return_chain_source(&mut self,dispatch:&VerifiedDispatch,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{
++  match self.chain.as_mut(){Some(chain)=>chain.return_source(&mut self.returned,dispatch,effect),None=>RetainedWorkOutcome{work:0,result:Err(invalid())}}
++ }
++ pub fn acknowledge(&mut self,receipt:&[u8],dispatch:&VerifiedDispatch,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{
++  if self.closing||self.copy.as_ref().is_none_or(|copy|!copy.complete())||self.host_page.is_some(){return RetainedWorkOutcome{work:0,result:Err(invalid())}}
++  match self.cursor.as_mut(){Some(cursor)=>cursor.acknowledge(receipt,dispatch,effect),None=>RetainedWorkOutcome{work:0,result:Err(invalid())}}
++ }
++ pub fn record_page(&mut self,dispatch:&VerifiedDispatch,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{
++  match (self.chain.as_mut(),self.returned.as_ref()){(Some(chain),Some(returned))=>chain.record(&mut self.cursor,returned,&self.page,dispatch,effect),_=>RetainedWorkOutcome{work:0,result:Err(invalid())}}
++ }
++ pub fn advance_producer(&mut self,dispatch:&VerifiedDispatch,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{
++  if self.closing{return RetainedWorkOutcome{work:0,result:Err(invalid())}}
++  let Some(raster)=self.raster.as_ref() else{return RetainedWorkOutcome{work:0,result:Err(invalid())}};
++  if self.chain.is_none(){return OwnedChain::admit(raster,&mut self.chain,dispatch,effect)}
++  let chain=self.chain.as_ref().unwrap();
++  if self.cursor.is_none(){
++   let Some((index,next))=chain.next() else{return RetainedWorkOutcome{work:0,result:Ok(Default::default())}};
++   return OwnedPageCursor::admit(raster,&self.page,index,next,&mut self.cursor,dispatch,effect)
++  }
++  self.cursor.as_mut().unwrap().step(&mut self.page,dispatch,effect)
++ }
++ pub fn advance_copy(&mut self,dispatch:&VerifiedDispatch,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{
++  if self.closing||self.cursor.as_ref().and_then(OwnedPageCursor::digest).is_none(){return RetainedWorkOutcome{work:0,result:Err(invalid())}}
++  if self.host_page.is_none(){
++   let before=effect.performed_work();let result=(||{if !dispatch.permits(effect){return Err(invalid())}let d=RetirementDemand{copy_bytes:std::mem::size_of::<Option<Vec<u8>>>(),depth:1,..Default::default()};if !retained_clone_grant_admits(effect.grant(),d)||effect.remaining_work_units()?<1{return Ok(Default::default())}if !effect.performed(1)?{return Err(invalid())}self.host_page=Some(Vec::new());Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})})();return RetainedWorkOutcome{work:effect.performed_work()-before,result}
++  }
++  if self.copy.is_none(){return HostPageCopy::admit(&self.page,self.host_page.as_ref().unwrap(),&mut self.copy,dispatch,effect)}
++  self.copy.as_mut().unwrap().step(&self.page,self.host_page.as_mut().unwrap(),dispatch,effect)
++ }
++}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/receipt.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/receipt.rs
+@@ -0,0 +1,70 @@
++//! 📮️ Receives the original correlated host page result under its mounted source.
++use semio_plugin::{__job::{OriginalTurnFailure,StepContext,InteractiveJobCloseStep,close_original_retained_effect_step,close_original_effect_step},__value::{RetainedCloneProgress,RetainedCloneStep,RetainedWorkPoll,RetainedWorkOutcome,OriginalRetirementFailure,RetirementDemand,ValueError,retained_clone::RetainedCloneClose},reserved_blob_pages::{ReservedBlobPageExchange,SharedRequestReceiver,exchange::PageScope,guard::VerifiedDispatch}};
++
++pub struct NativePageReceipt{scope:PageScope,receiver:Option<SharedRequestReceiver>,reply:Option<Vec<u8>>,retirement:RetainedCloneClose}
++impl NativePageReceipt{
++ pub fn new(scope:PageScope)->Self{Self{scope,receiver:None,reply:None,retirement:Default::default()}}
++ pub fn advance(&mut self,port:&ReservedBlobPageExchange,dispatch:&VerifiedDispatch,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  if self.reply.is_some(){return Ok(true)}
++  if self.receiver.is_none(){
++   let grant=cx.retained_grant();
++   if cx.should_yield()||cx.fuel_remaining()==0{return Ok(false)}
++   let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|port.take_receiver(self.scope,&mut self.receiver,dispatch,effect).result)? else{return Ok(false)};
++   cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));
++   let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;
++   return Ok(false)
++  }
++  let receiver=self.receiver.as_mut().unwrap();
++  match receiver.take_original(cx)?{
++   Some(Ok(reply))=>{self.reply=Some(reply);Ok(true)},
++   Some(Err(fault))=>Err(fault.into()),
++   None if receiver.is_disconnected()=>Err(ValueError::invariant("blob page host disconnected without a receipt").into()),
++   None=>Ok(false),
++  }
++ }
++ pub fn reply(&self)->Option<&[u8]>{self.reply.as_deref()}
++ pub fn receiver(&mut self)->Option<&mut SharedRequestReceiver>{self.receiver.as_mut()}
++ pub fn scope(&self)->PageScope{self.scope}
++ pub fn finish(&mut self,port:&ReservedBlobPageExchange,dispatch:&VerifiedDispatch,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  let reply=self.reply.as_deref().ok_or_else(||ValueError::invariant("blob page receipt is absent"))?;
++  let grant=cx.retained_grant();if cx.should_yield()||cx.fuel_remaining()==0{return Ok(false)}
++  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|port.finish(self.scope,reply,dispatch,effect).result)? else{return Ok(false)};
++  cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;
++  Ok(progress.copied_items!=0)
++ }
++ pub fn abandon(&mut self,port:&ReservedBlobPageExchange,dispatch:&VerifiedDispatch,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  if self.receiver.is_none()||!self.receiver_is_empty(){return Err(ValueError::invariant("close the original page receiver before abandonment").into())}
++  let grant=cx.retained_grant();if cx.retirement_should_yield()||cx.fuel_remaining()==0{return Ok(false)}
++  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|port.abandon_awaiting(self.scope,dispatch,effect).result)? else{return Ok(false)};
++  cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;
++  Ok(progress.copied_items!=0)
++ }
++ pub fn close_receiver(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{
++  let Some(receiver)=self.receiver.as_mut() else{return Ok(InteractiveJobCloseStep::Complete{progress:Default::default()})};
++  if receiver.terminal_is_empty(){return Ok(InteractiveJobCloseStep::Complete{progress:Default::default()})}
++  let demand=receiver.close_demands(cx.retained_grant().maximum_copy_bytes)?;
++  close_original_retained_effect_step(cx,demand,|effect|receiver.close_step(effect))
++ }
++ pub fn receiver_is_empty(&self)->bool{self.receiver.as_ref().is_none_or(SharedRequestReceiver::terminal_is_empty)}
++ pub fn receiver_is_pending(&self)->bool{self.receiver.as_ref().is_some_and(SharedRequestReceiver::is_pending)}
++ pub fn cancel_demand(&self)->RetirementDemand{RetirementDemand{copy_bytes:std::mem::size_of::<Option<semio_framework_value::retained_clone::OriginalSourceTurnIssuerIdentity>>(),depth:1,..Default::default()}}
++ pub fn request_cancel(&self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  let receiver=self.receiver.as_ref().ok_or_else(||ValueError::invariant("cancelled page receiver is absent"))?;if !receiver.is_pending(){return Ok(true)}let demand=self.cancel_demand();let grant=cx.retained_grant();
++  if cx.retirement_should_yield()||cx.fuel_remaining()==0||!semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand){return Ok(false)}
++  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|receiver.request_cancel(effect))? else{return Ok(false)};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let step=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(step.progress())?;Ok(!receiver.is_pending())
++ }
++ pub fn receiver_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{self.receiver.as_ref().map_or(Ok(Default::default()),|receiver|receiver.close_demands(body))}
++ pub fn reply_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{self.retirement.next_owner_demands::<Vec<u8>>(self.reply.is_some(),&None,body)}
++ pub fn has_receiver(&self)->bool{self.receiver.is_some()}
++ pub fn take_receiver_for_close(&mut self,port:&ReservedBlobPageExchange,dispatch:&VerifiedDispatch,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  if self.receiver.is_some(){return Ok(true)}let grant=cx.retained_grant();if cx.retirement_should_yield()||cx.fuel_remaining()==0{return Ok(false)}
++  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|port.take_receiver(self.scope,&mut self.receiver,dispatch,effect).result)? else{return Ok(false)};
++  cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;Ok(self.receiver.is_some())
++ }
++ pub fn close_reply(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{
++  let body=cx.retained_grant().maximum_copy_bytes;let demand=self.retirement.next_owner_demands::<Vec<u8>>(self.reply.is_some(),&None,body)?;
++  close_original_effect_step(cx,demand,|effect|if self.retirement.is_empty(){let turn=self.retirement.begin_granted(&mut self.reply,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{work:turn.work,result:turn.result.map(|step|step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(OriginalRetirementFailure::from)})}else{self.retirement.step_granted(body,effect)})
++ }
++ pub fn terminal_is_empty(&self)->bool{self.receiver_is_empty()&&self.reply.is_none()&&self.retirement.is_empty()}
++}
++impl Drop for NativePageReceipt{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"native page receipt requires funded close")}}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/root_text.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/root_text.rs
+@@ -0,0 +1,29 @@
++//! 🔠️ Produces a retained canonical root while keeping both append addresses pinned.
++use std::{marker::PhantomPinned,pin::Pin};
++use semio_framework_value::{OriginalRetirementPoll,OriginalRetirementFailure,RetainedAllocationEffect,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError,paged::{PagedUtf8,PagedUtf8AppendCursor},retained_clone::{RetainedCloneClose,retained_clone_grant_admits}};
++use semio_s_artifact_draw_drawing_model::raster_blob::RasterReference;
++
++pub struct RootText{reference:RasterReference,hex:[u8;64],text:Option<PagedUtf8<64>>,cursor:PagedUtf8AppendCursor,retirement:RetainedCloneClose,pin:PhantomPinned}
++impl RootText{
++ pub fn new(reference:RasterReference)->Result<Self,ValueError>{reference.validate().map_err(|_|ValueError::invariant("invalid raster reference"))?;Ok(Self{hex:reference.blob.root_hex(),reference,text:Some(PagedUtf8::default()),cursor:Default::default(),retirement:Default::default(),pin:PhantomPinned})}
++ pub fn advance(self:Pin<&mut Self>,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome{
++  let this=unsafe{self.get_unchecked_mut()};let text=this.text.as_mut().expect("root output already taken");let source=std::str::from_utf8(&this.hex).expect("digest hex is ASCII");this.cursor.advance_funded(source,text,effect.grant().maximum_copy_bytes,effect)
++ }
++ pub fn is_ready(self:Pin<&Self>)->bool{self.cursor.complete}
++ pub fn begin_close(self:Pin<&mut Self>,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{
++  let before=effect.performed_work();let result=(||{let this=unsafe{self.get_unchecked_mut()};if this.cursor.close_started(){return Ok(Default::default())}let d=RetirementDemand{copy_bytes:1,depth:1,..Default::default()};if !retained_clone_grant_admits(effect.grant(),d)||effect.remaining_work_units()?<1{return Ok(Default::default())}if !effect.performed(1)?{return Err(ValueError::invariant("root append close refused"))}this.cursor.begin_close();Ok(RetainedCloneProgress{copied_items:1,copied_bytes:1,..Default::default()})})();RetainedWorkOutcome{result,work:effect.performed_work()-before}
++ }
++ pub fn close_cursor(self:Pin<&mut Self>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{let this=unsafe{self.get_unchecked_mut()};this.cursor.close_step(body,effect)}
++ pub fn cursor_is_empty(self:Pin<&Self>)->bool{self.cursor.terminal_is_empty()}
++ pub fn cursor_close_started(self:Pin<&Self>)->bool{self.cursor.close_started()}
++ pub fn cursor_demand(self:Pin<&Self>,body:usize)->Result<RetirementDemand,ValueError>{semio_framework_value::ErasedSnapshotRetirement::next_demand(&self.cursor,body)}
++ pub fn text_demand(self:Pin<&Self>,body:usize)->Result<RetirementDemand,ValueError>{self.retirement.next_owner_demands::<PagedUtf8<64>>(self.text.is_some(),&None,body)}
++ pub fn close_text(self:Pin<&mut Self>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
++  let this=unsafe{self.get_unchecked_mut()};if !this.cursor.terminal_is_empty(){return RetainedWorkPoll::Complete(RetainedWorkOutcome{work:0,result:Err(ValueError::invariant("close root cursor first").into())})}
++  if this.retirement.is_empty(){let turn=this.retirement.begin_granted(&mut this.text,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{work:turn.work,result:turn.result.map(|step|step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(OriginalRetirementFailure::from)})}else{this.retirement.step_granted(body,effect)}
++ }
++ pub fn terminal_is_empty(self:Pin<&Self>)->bool{self.cursor.terminal_is_empty()&&self.text.is_none()&&self.retirement.is_empty()}
++ pub fn take(self:Pin<&mut Self>,out:&mut Option<(RasterReference,PagedUtf8<64>)>,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{
++  let before=effect.performed_work();let result=(||{let this=unsafe{self.get_unchecked_mut()};if !this.cursor.terminal_is_empty()||!this.cursor.complete||!this.retirement.is_empty()||out.is_some(){return Err(ValueError::invariant("root output is not ready"))}let d=RetirementDemand{copy_bytes:std::mem::size_of::<(RasterReference,PagedUtf8<64>)>(),depth:1,..Default::default()};if !retained_clone_grant_admits(effect.grant(),d)||effect.remaining_work_units()?<1{return Ok(Default::default())}if !effect.performed(1)?{return Err(ValueError::invariant("root output work refused"))}*out=Some((this.reference,this.text.take().ok_or_else(||ValueError::invariant("root output already taken"))?));Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})})();RetainedWorkOutcome{result,work:effect.performed_work()-before}
++ }
++}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/page_transfer.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/page_transfer.rs
+@@ -0,0 +1,62 @@
++//! 📤️ Sends one completed Draw page and receives the original correlated host reply.
++use std::sync::Arc;
++use semio_plugin::{__job::{OriginalTurnFailure,StepContext},__value::{RetainedCloneProgress,RetirementDemand,ValueError,retained_clone::retained_clone_grant_admits},reserved_blob_pages::{ReservedBlobPageExchange,exchange::{PageRequest,PageScope},guard::SourceGuard}};
++use super::{blob_owner::DrawReservedBlobOwner,receipt::NativePageReceipt};
++
++pub struct PageTransfer{scope:PageScope,request:Option<PageRequest>,receipt:NativePageReceipt}
++impl PageTransfer{
++ pub fn new(scope:PageScope)->Self{Self{scope,request:None,receipt:NativePageReceipt::new(scope)}}
++ pub fn advance(&mut self,owner:&mut DrawReservedBlobOwner<Arc<ReservedBlobPageExchange>>,guard:&SourceGuard,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  let dispatch=guard.verify_parent(cx)?;
++  if owner.closing{return Err(ValueError::invariant("page transfer is closing").into())}
++  if owner.cursor.as_ref().is_none_or(|c|c.digest()!=Some(self.scope.digest)||c.index()!=self.scope.index)||!owner.copy.as_ref().is_some_and(|c|c.complete()){return Err(ValueError::invariant("page transfer lost its completed source").into())}
++  if owner.host_page.is_some()&&self.request.is_none(){
++   let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:std::mem::size_of::<PageRequest>(),depth:1,..Default::default()};
++   if cx.should_yield()||cx.fuel_remaining()==0||!retained_clone_grant_admits(grant,demand){return Ok(false)}
++   let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{
++    if !dispatch.permits(effect){return Err(ValueError::invariant("page request source changed"))}
++    if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}
++    let bytes=owner.host_page.take().ok_or_else(||ValueError::invariant("page transfer has no owned host bytes"))?;
++    self.request=Some(PageRequest{scope:self.scope,bytes});Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})
++   })? else{return Ok(false)};
++   cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;return Ok(false)
++  }
++  if self.request.is_some(){
++   let grant=cx.retained_grant();if cx.should_yield()||cx.fuel_remaining()==0{return Ok(false)}
++   let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|owner.port.as_ref().expect("page port").submit(&mut self.request,&dispatch,effect).result)? else{return Ok(false)};
++   cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;
++   return Ok(false)
++  }
++  self.receipt.advance(owner.port.as_ref().expect("page port"),&dispatch,cx)
++ }
++ pub fn receipt(&mut self)->&mut NativePageReceipt{&mut self.receipt}
++ pub fn receipt_ref(&self)->&NativePageReceipt{&self.receipt}
++ pub fn has_request(&self)->bool{self.request.is_some()}
++ pub fn acknowledge(&mut self,owner:&mut DrawReservedBlobOwner<Arc<ReservedBlobPageExchange>>,guard:&SourceGuard,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  let dispatch=guard.verify_parent(cx)?;let reply=self.receipt.reply().ok_or_else(||ValueError::invariant("page receipt is absent"))?;
++  let cursor=owner.cursor.as_mut().ok_or_else(||ValueError::invariant("page cursor is absent"))?;
++  if cursor.confirmed().is_none(){
++   let grant=cx.retained_grant();if cx.should_yield()||cx.fuel_remaining()==0{return Ok(false)}
++   let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|cursor.acknowledge(reply,&dispatch,effect).result)? else{return Ok(false)};
++   cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;return Ok(false)
++  }
++  if owner.port.as_ref().expect("page port").terminal_is_empty(){return Ok(true)}
++  self.receipt.finish(owner.port.as_ref().expect("page port"),&dispatch,cx)
++ }
++ pub fn reclaim_queued(&mut self,port:&ReservedBlobPageExchange,guard:&SourceGuard,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  if self.request.is_some(){return Ok(true)}let dispatch=guard.verify_parent(cx)?;let grant=cx.retained_grant();
++  if cx.retirement_should_yield()||cx.fuel_remaining()==0{return Ok(false)}
++  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|port.reclaim_queued(self.scope,&mut self.request,&dispatch,effect).result)? else{return Ok(false)};
++  cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;Ok(self.request.is_some())
++ }
++ pub fn take_reclaimed(&mut self,output:&mut Option<Vec<u8>>,guard:&SourceGuard,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  if output.is_some(){return Err(ValueError::invariant("reclaimed page receiver occupied").into())}if self.request.is_none(){return Ok(false)}
++  let dispatch=guard.verify_parent(cx)?;let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:std::mem::size_of::<PageRequest>(),depth:1,..Default::default()};
++  if cx.retirement_should_yield()||cx.fuel_remaining()==0||!retained_clone_grant_admits(grant,demand){return Ok(false)}
++  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{
++   if !dispatch.permits(effect){return Err(ValueError::invariant("reclaimed page source changed"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}
++   *output=Some(self.request.take().ok_or_else(||ValueError::invariant("reclaimed page disappeared"))?.bytes);Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})
++  })? else{return Ok(false)};
++  cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;Ok(output.is_some())
++ }
++}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/page_retirement.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/page_retirement.rs
+@@ -0,0 +1,55 @@
++//! ♻️ Returns a confirmed page and both raster leases under bounded original effects.
++use std::sync::Arc;
++use semio_framework_pixels::PagedRaster;
++use semio_framework_value::{RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError,paged::PagedBytes,retained_clone::retained_clone_grant_admits,retirement::{arc_custody::ArcLease,controlled::ControlledRetirement}};
++use semio_plugin::{__job::{OriginalTurnFailure,StepContext,close_original_effect_step},reserved_blob_pages::{ReservedBlobPageExchange,guard::SourceGuard}};
++use super::blob_owner::DrawReservedBlobOwner;
++
++type Page=PagedBytes<{usize::MAX}>;
++pub struct PageRetirement{page:Option<ControlledRetirement<Page>>,lease:Option<ControlledRetirement<ArcLease<PagedRaster>>>,done:bool}
++impl Default for PageRetirement{fn default()->Self{Self{page:None,lease:None,done:false}}}
++impl PageRetirement{
++ pub fn reset(&mut self){assert!(self.done&&self.page.is_none()&&self.lease.is_none());self.done=false}
++ pub fn is_done(&self)->bool{self.done}
++ pub fn close_demand(&self,owner:&DrawReservedBlobOwner<Arc<ReservedBlobPageExchange>>,body:usize)->Result<RetirementDemand,ValueError>{
++  if self.done{return Ok(Default::default())}let copy=|bytes|RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};
++  if owner.cursor.as_ref().is_some_and(|c|!c.source_returned()){return Ok(copy(std::mem::size_of::<Arc<PagedRaster>>()))}
++  if self.page.is_none()&&!owner.page.retained_bytes().terminal_is_empty(){return Ok(copy(std::mem::size_of::<Page>()+std::mem::size_of::<ControlledRetirement<Page>>()))}
++  if let Some(page)=self.page.as_ref().filter(|p|!p.terminal_is_empty()){return page.next_demand(body)}
++  if owner.cursor.is_some(){return Ok(copy(std::mem::size_of_val(&owner.cursor)))}
++  if self.lease.is_none()&&owner.returned.is_some(){return Ok(copy(std::mem::size_of::<Arc<PagedRaster>>()+std::mem::size_of::<ControlledRetirement<ArcLease<PagedRaster>>>()))}
++  if let Some(lease)=self.lease.as_ref().filter(|l|!l.terminal_is_empty()){return lease.next_demand(body)}
++  Ok(copy(std::mem::size_of::<Self>()+std::mem::size_of_val(&owner.copy)))
++ }
++ pub fn advance(&mut self,owner:&mut DrawReservedBlobOwner<Arc<ReservedBlobPageExchange>>,guard:&SourceGuard,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  if self.done{return Ok(true)}
++  let dispatch=guard.verify_parent(cx)?;
++  if owner.cursor.as_ref().is_some_and(|c|!c.source_returned()){
++   let grant=cx.retained_grant();let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|owner.return_cursor_source(&dispatch,effect).result)? else{return Ok(false)};
++   cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;return Ok(false)
++  }
++  if self.page.is_none()&&!owner.page.retained_bytes().terminal_is_empty(){
++   let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:std::mem::size_of::<Page>()+std::mem::size_of::<ControlledRetirement<Page>>(),depth:1,..Default::default()};
++   if cx.retirement_should_yield()||cx.fuel_remaining()==0||!retained_clone_grant_admits(grant,demand){return Ok(false)}
++   let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{if !dispatch.permits(effect){return Err(ValueError::invariant("page retirement source changed"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}self.page=Some(ControlledRetirement::retain(std::mem::take(&mut owner.page)));Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})})? else{return Ok(false)};
++   cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;return Ok(false)
++  }
++  if let Some(page)=self.page.as_mut().filter(|p|!p.terminal_is_empty()){let body=cx.retained_grant().maximum_copy_bytes;let demand=page.next_demand(body)?;close_original_effect_step(cx,demand,|effect|page.step(body,effect))?;return Ok(false)}
++  if owner.cursor.is_some(){
++   if owner.closing{let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:std::mem::size_of_val(&owner.cursor),depth:1,..Default::default()};if cx.retirement_should_yield()||cx.fuel_remaining()==0||!retained_clone_grant_admits(grant,demand){return Ok(false)}let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{if !dispatch.permits(effect)||owner.cursor.as_ref().is_none_or(|cursor|!cursor.source_returned()){return Err(ValueError::invariant("cancelled cursor still owns a raster"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}owner.cursor.take();Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})})? else{return Ok(false)};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;return Ok(false)}
++   let grant=cx.retained_grant();let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|owner.record_page(&dispatch,effect).result)? else{return Ok(false)};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;return Ok(false)
++  }
++  if self.lease.is_none()&&owner.returned.is_some(){
++   let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:std::mem::size_of::<Arc<PagedRaster>>()+std::mem::size_of::<ControlledRetirement<ArcLease<PagedRaster>>>(),depth:1,..Default::default()};
++   if cx.retirement_should_yield()||cx.fuel_remaining()==0||!retained_clone_grant_admits(grant,demand){return Ok(false)}
++   let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{if !dispatch.permits(effect){return Err(ValueError::invariant("lease retirement source changed"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}self.lease=Some(ControlledRetirement::retain(ArcLease::new(owner.returned.take().unwrap())));Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})})? else{return Ok(false)};
++   cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;return Ok(false)
++  }
++  if let Some(lease)=self.lease.as_mut().filter(|l|!l.terminal_is_empty()){let body=cx.retained_grant().maximum_copy_bytes;let demand=lease.next_demand(body)?;close_original_effect_step(cx,demand,|effect|lease.step(body,effect))?;return Ok(false)}
++  let page_empty=if owner.closing{self.page.as_ref().is_none_or(ControlledRetirement::terminal_is_empty)}else{self.page.as_ref().is_some_and(ControlledRetirement::terminal_is_empty)};let lease_empty=if owner.closing{self.lease.as_ref().is_none_or(ControlledRetirement::terminal_is_empty)}else{self.lease.as_ref().is_some_and(ControlledRetirement::terminal_is_empty)};if !page_empty||!lease_empty{return Ok(false)}
++  let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:std::mem::size_of::<Self>()+std::mem::size_of_val(&owner.copy),depth:1,..Default::default()};
++  if cx.retirement_should_yield()||cx.fuel_remaining()==0||!retained_clone_grant_admits(grant,demand){return Ok(false)}
++  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{if !dispatch.permits(effect){return Err(ValueError::invariant("page completion source changed"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}self.page.take();self.lease.take();owner.copy.take();self.done=true;Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})})? else{return Ok(false)};
++  cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;Ok(progress.copied_items!=0)
++ }
++}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/compact_asset.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/compact_asset.rs
+@@ -0,0 +1,7 @@
++//! 🖼️ Moves a funded raster root into the canonical compact Draw asset.
++use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,RetainedWorkOutcome,RetirementDemand,ValueError,paged::PagedUtf8,retained_clone::retained_clone_grant_admits};
++use semio_s_artifact_draw_drawing_model::{DrawingImageAsset,raster_blob::RasterReference,raster_blob_wire::{DrawingBlobReference,DrawingRasterBlobReference,DrawingRasterFormat}};
++
++pub(crate) fn admit(source:&mut Option<(RasterReference,PagedUtf8<64>)>,output:&mut Option<DrawingImageAsset>,dispatch:&semio_plugin::reserved_blob_pages::guard::VerifiedDispatch,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{
++ let before=effect.performed_work();let result=(||{if !dispatch.permits(effect){return Err(ValueError::invariant("compact image source changed"))}if output.is_some(){return Err(ValueError::invariant("compact image receiver is occupied"))}let (reference,root)=source.as_ref().ok_or_else(||ValueError::invariant("compact raster reference is absent"))?;reference.validate().map_err(|_|ValueError::invariant("compact raster extent is invalid"))?;if root.len()!=64{return Err(ValueError::invariant("compact raster root length changed"))}let demand=RetirementDemand{copy_bytes:std::mem::size_of::<DrawingImageAsset>()+std::mem::size_of::<(RasterReference,PagedUtf8<64>)>(),depth:1,..Default::default()};if !retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(Default::default())}if !effect.performed(1)?{return Err(ValueError::invariant("compact raster publication work refused"))}let(reference,root)=source.take().ok_or_else(||ValueError::invariant("compact raster source disappeared"))?;let blob=DrawingRasterBlobReference{width:reference.width,height:reference.height,format:DrawingRasterFormat::Rgba8,blob:DrawingBlobReference{version:reference.blob.version,root,size:reference.blob.size,pages:reference.blob.pages}};*output=Some(DrawingImageAsset{width:reference.width,height:reference.height,samples:Default::default(),blob:Some(blob)});Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})})();RetainedWorkOutcome{result,work:effect.performed_work()-before}
++}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/blob_flow.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/blob_flow.rs
+@@ -0,0 +1,130 @@
++//! 🧵️ Drives retained Draw image pages through the mounted host exchange.
++use std::{pin::Pin,sync::Arc};
++use semio_framework_pixels::PagedRaster;
++use semio_framework_value::retirement::{arc_custody::ArcLease,controlled::ControlledRetirement};
++use semio_plugin::{__job::{OriginalTurnFailure,StepContext},__value::{OriginalRetirementFailure,RetainedAllocationEffect,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError,retained_clone::{RetainedCloneClose,retained_clone_grant_admits}},reserved_blob_pages::{ReservedBlobPageExchange,exchange::PageScope,guard::SourceGuard}};
++use semio_s_artifact_draw_drawing_model::{DrawingImageAsset,raster_blob::RasterReference};
++use super::{blob_owner::DrawReservedBlobOwner,page_transfer::PageTransfer,page_retirement::PageRetirement,root_text::RootText,compact_asset};
++
++pub struct DrawBlobFlow{owner:DrawReservedBlobOwner<Arc<ReservedBlobPageExchange>>,guard:SourceGuard,instance:u32,operation:u64,generation:u64,phase:u8,transfer:Option<PageTransfer>,retirement:PageRetirement,reference:Option<RasterReference>,source_close:Option<ControlledRetirement<ArcLease<PagedRaster>>>,root:Option<Pin<Box<RootText>>>,root_output:Option<(RasterReference,semio_framework_value::paged::PagedUtf8<64>)>,host_close:RetainedCloneClose,cancel_root:Option<semio_framework_value::paged::PagedUtf8<64>>,root_close:RetainedCloneClose}
++impl DrawBlobFlow{
++ pub fn new(port:Arc<ReservedBlobPageExchange>,guard:SourceGuard,instance:u32,operation:u64,generation:u64)->Self{Self{owner:DrawReservedBlobOwner::new(port),guard,instance,operation,generation,phase:0,transfer:None,retirement:Default::default(),reference:None,source_close:None,root:None,root_output:None,host_close:Default::default(),cancel_root:None,root_close:Default::default()}}
++ pub fn is_ready(&self)->bool{self.phase==21}
++ fn next(&mut self,phase:u8,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
++  let dispatch=self.guard.verify_parent(cx)?;let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:1,depth:1,..Default::default()};
++  if cx.should_yield()||cx.fuel_remaining()==0||!retained_clone_grant_admits(grant,demand){return Ok(())}
++  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{if !dispatch.permits(effect){return Err(ValueError::invariant("image page phase source changed"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}self.phase=phase;Ok(RetainedCloneProgress{copied_items:1,copied_bytes:1,..Default::default()})})? else{return Ok(())};
++  cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;Ok(())
++ }
++ fn effect(cx:&mut StepContext<'_>,advance:impl FnOnce(&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>)->Result<(),OriginalTurnFailure>{
++  let grant=cx.retained_grant();if cx.should_yield()||cx.fuel_remaining()==0{return Ok(())}let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|advance(effect).result)? else{return Ok(())};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;Ok(())
++ }
++ fn close_effect(cx:&mut StepContext<'_>,advance:impl FnOnce(&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>)->Result<(),OriginalTurnFailure>{
++  let grant=cx.retained_grant();if cx.retirement_should_yield()||cx.fuel_remaining()==0{return Ok(())}let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|advance(effect).result)? else{return Ok(())};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;Ok(())
++ }
++ pub fn advance(&mut self,asset:&mut Option<DrawingImageAsset>,cx:&mut StepContext<'_>)->Result<Option<RasterReference>,OriginalTurnFailure>{
++  for _ in 0..64{
++   let fuel=cx.fuel_remaining();
++   let progress=cx.retained_progress();
++   let result=self.advance_one(asset,cx)?;
++   if result.is_some()||cx.should_yield()||(cx.fuel_remaining()==fuel&&cx.retained_progress()==progress){return Ok(result)}
++  }
++  Ok(None)
++ }
++ fn advance_one(&mut self,asset:&mut Option<DrawingImageAsset>,cx:&mut StepContext<'_>)->Result<Option<RasterReference>,OriginalTurnFailure>{
++  let dispatch=self.guard.verify_parent(cx)?;
++  match self.phase{
++   0=>{if self.owner.raster.is_none(){Self::effect(cx,|effect|self.owner.take_decoded(asset,&dispatch,effect))?}else{self.next(1,cx)?}},
++   1=>{if self.owner.cursor.as_ref().and_then(|c|c.digest()).is_some(){self.next(2,cx)?}else if self.owner.chain.as_ref().is_some_and(|chain|chain.next().is_none())&&self.owner.cursor.is_none(){self.next(10,cx)?}else{Self::effect(cx,|effect|self.owner.advance_producer(&dispatch,effect))?}},
++   2=>{if self.owner.copy.as_ref().is_some_and(|c|c.complete()){self.next(3,cx)?}else{Self::effect(cx,|effect|self.owner.advance_copy(&dispatch,effect))?}},
++   3=>{if self.transfer.is_some(){self.next(4,cx)?}else{let cursor=self.owner.cursor.as_ref().ok_or_else(||ValueError::invariant("missing completed page"))?;let scope=PageScope{instance:self.instance,operation:self.operation,generation:self.generation,index:cursor.index(),digest:cursor.digest().ok_or_else(||ValueError::invariant("missing page digest"))?};let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:std::mem::size_of::<PageTransfer>(),depth:1,..Default::default()};if !cx.should_yield()&&cx.fuel_remaining()!=0&&retained_clone_grant_admits(grant,demand){let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{if !dispatch.permits(effect){return Err(ValueError::invariant("page transfer source changed"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}self.transfer=Some(PageTransfer::new(scope));Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})})? else{return Ok(None)};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?}}},
++   4=>{if self.transfer.as_mut().unwrap().advance(&mut self.owner,&self.guard,cx)?{self.next(5,cx)?}},
++   5=>{if self.transfer.as_mut().unwrap().acknowledge(&mut self.owner,&self.guard,cx)?{self.next(6,cx)?}},
++   6=>{let receipt=self.transfer.as_mut().unwrap().receipt();if receipt.receiver_is_empty(){self.next(7,cx)?}else{receipt.close_receiver(cx)?;}},
++   7=>{let receipt=self.transfer.as_mut().unwrap().receipt();if receipt.terminal_is_empty(){self.next(8,cx)?}else{receipt.close_reply(cx)?;}},
++   8=>{if self.retirement.advance(&mut self.owner,&self.guard,cx)?{self.next(9,cx)?}},
++   9=>{let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:std::mem::size_of::<Option<PageTransfer>>(),depth:1,..Default::default()};if !cx.should_yield()&&cx.fuel_remaining()!=0&&retained_clone_grant_admits(grant,demand){let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{if !dispatch.permits(effect){return Err(ValueError::invariant("page completion source changed"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}self.transfer.take();self.retirement.reset();self.phase=1;Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})})? else{return Ok(None)};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?}},
++   10=>{if self.reference.is_some(){self.next(11,cx)?}else{let reference=self.owner.chain.as_ref().and_then(|chain|chain.reference()).ok_or_else(||ValueError::invariant("complete raster reference is absent"))?;let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:std::mem::size_of::<RasterReference>(),depth:1,..Default::default()};if !cx.should_yield()&&cx.fuel_remaining()!=0&&retained_clone_grant_admits(grant,demand){let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{if !dispatch.permits(effect){return Err(ValueError::invariant("raster reference source changed"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}self.reference=Some(reference);Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})})? else{return Ok(None)};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?}}},
++   11=>{if self.owner.returned.is_some(){self.next(12,cx)?}else{Self::effect(cx,|effect|self.owner.return_chain_source(&dispatch,effect))?}},
++   12=>{if self.source_close.is_some(){self.next(13,cx)?}else{self.begin_source_close(false,&dispatch,cx)?}},
++   13=>{if self.source_close.as_ref().is_some_and(ControlledRetirement::terminal_is_empty){self.next(14,cx)?}else{self.advance_source_close(cx)?}},
++   14=>{if self.owner.raster.is_none(){self.next(15,cx)?}else{self.begin_source_close(true,&dispatch,cx)?}},
++   15=>{if self.source_close.as_ref().is_some_and(ControlledRetirement::terminal_is_empty){self.next(16,cx)?}else{self.advance_source_close(cx)?}},
++   16=>{if self.root.is_some(){self.next(17,cx)?}else{self.begin_root(&dispatch,cx)?}},
++   17=>{if self.root.as_ref().unwrap().as_ref().is_ready(){self.next(18,cx)?}else{Self::effect(cx,|effect|{let turn=self.root.as_mut().unwrap().as_mut().advance(effect);RetainedWorkOutcome{work:turn.work,result:turn.result.map(|step|step.progress())}})?}},
++   18=>{if self.root.as_ref().unwrap().as_ref().cursor_is_empty(){self.next(19,cx)?}else{let root=self.root.as_mut().unwrap();let body=cx.retained_grant().maximum_copy_bytes;if !root.as_ref().is_ready(){return Err(ValueError::invariant("root text is incomplete").into())}let grant=cx.retained_grant();if !root.as_ref().cursor_close_started(){let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|root.as_mut().begin_close(effect).result)? else{return Ok(None)};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?}else{let demand=root.as_ref().cursor_demand(body)?;semio_plugin::__job::close_original_effect_step(cx,demand,|effect|root.as_mut().close_cursor(body,effect))?;}}},
++   19=>{if self.root_output.is_some(){self.next(20,cx)?}else{Self::effect(cx,|effect|self.root.as_mut().unwrap().as_mut().take(&mut self.root_output,effect))?}},
++   20=>{if self.root.is_none(){self.next(21,cx)?}else{self.release_root(&dispatch,cx)?}},
++   21=>return Ok(self.root_output.as_ref().map(|(reference,_)|*reference)),
++   _=>return Err(ValueError::invariant("unknown image page phase").into()),
++  }Ok(None)
++ }
++ fn begin_source_close(&mut self,final_source:bool,dispatch:&semio_plugin::reserved_blob_pages::guard::VerifiedDispatch,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
++  let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:std::mem::size_of::<ControlledRetirement<ArcLease<PagedRaster>>>()+std::mem::size_of::<Arc<PagedRaster>>(),depth:1,..Default::default()};if (if self.owner.closing{cx.retirement_should_yield()}else{cx.should_yield()})||cx.fuel_remaining()==0||!retained_clone_grant_admits(grant,demand){return Ok(())}
++  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{if !dispatch.permits(effect){return Err(ValueError::invariant("raster source close changed"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}if final_source{if self.source_close.as_ref().is_none_or(|close|!close.terminal_is_empty()){return Err(ValueError::invariant("chain lease is not closed"))}self.source_close.take();self.owner.chain.take();}let source=if final_source{self.owner.raster.take()}else if self.owner.returned.is_some(){self.owner.returned.take()}else if self.owner.chain.is_none(){self.owner.raster.take()}else{None}.ok_or_else(||ValueError::invariant("raster lease is absent"))?;self.source_close=Some(ControlledRetirement::retain(ArcLease::new(source)));Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})})? else{return Ok(())};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;Ok(())
++ }
++ fn advance_source_close(&mut self,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{let close=self.source_close.as_mut().ok_or_else(||ValueError::invariant("raster close is absent"))?;let body=cx.retained_grant().maximum_copy_bytes;let demand=close.next_demand(body)?;semio_plugin::__job::close_original_effect_step(cx,demand,|effect|close.step(body,effect))?;Ok(())}
++ fn begin_root(&mut self,dispatch:&semio_plugin::reserved_blob_pages::guard::VerifiedDispatch,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
++  let reference=self.reference.ok_or_else(||ValueError::invariant("raster reference is absent"))?;let bytes=std::mem::size_of::<RootText>();let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:bytes,capacity_bytes:bytes,depth:1,..Default::default()};if cx.should_yield()||cx.fuel_remaining()==0||!retained_clone_grant_admits(grant,demand){return Ok(())}
++  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{if !dispatch.permits(effect)||effect.actual().is_some(){return Err(ValueError::invariant("root construction source changed"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}let root=RootText::new(reference)?;*effect.actual()=Some(0);self.root=Some(Box::pin(root));*effect.actual()=Some(bytes);Ok(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,retained_capacity_bytes:bytes,..Default::default()})})? else{return Ok(())};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;Ok(())
++ }
++ fn release_root(&mut self,dispatch:&semio_plugin::reserved_blob_pages::guard::VerifiedDispatch,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
++  let bytes=std::mem::size_of::<RootText>();let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:std::mem::size_of::<Option<Pin<Box<RootText>>>>(),release_bytes:bytes,depth:1,..Default::default()};if cx.retirement_should_yield()||cx.fuel_remaining()==0||!retained_clone_grant_admits(grant,demand){return Ok(())}
++  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{if !dispatch.permits(effect)||self.root.as_ref().is_none_or(|root|!root.as_ref().terminal_is_empty()){return Err(ValueError::invariant("root owner is not retired"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}drop(self.root.take());Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:bytes,..Default::default()})})? else{return Ok(())};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;Ok(())
++ }
++ pub fn take_output(&mut self,output:&mut Option<(RasterReference,semio_framework_value::paged::PagedUtf8<64>)>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  if self.phase!=21||output.is_some(){return Err(ValueError::invariant("raster wire receiver is not ready").into())}let dispatch=self.guard.verify_parent(cx)?;let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:std::mem::size_of::<(RasterReference,semio_framework_value::paged::PagedUtf8<64>)>(),depth:1,..Default::default()};if cx.should_yield()||cx.fuel_remaining()==0||!retained_clone_grant_admits(grant,demand){return Ok(false)}
++  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{if !dispatch.permits(effect){return Err(ValueError::invariant("raster wire source changed"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}*output=self.root_output.take();Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})})? else{return Ok(false)};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;Ok(output.is_some())
++ }
++ pub fn take_asset(&mut self,output:&mut Option<DrawingImageAsset>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  if self.phase!=21||output.is_some(){return Err(ValueError::invariant("compact image receiver is not ready").into())}let dispatch=self.guard.verify_parent(cx)?;
++  Self::effect(cx,|effect|compact_asset::admit(&mut self.root_output,output,&dispatch,effect))?;Ok(output.is_some())
++ }
++ pub fn release_port(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  let Some(port)=self.owner.port.as_ref() else{return Ok(true)};if !port.terminal_is_empty(){return Ok(false)}if Arc::weak_count(port)!=0{return Err(ValueError::invariant("page port has an unowned weak lease").into())}let dispatch=self.guard.verify_parent(cx)?;let grant=cx.retained_grant();let bytes=ReservedBlobPageExchange::allocation_bytes();let demand=RetirementDemand{copy_bytes:std::mem::size_of::<Option<Arc<ReservedBlobPageExchange>>>(),release_bytes:bytes,depth:1,..Default::default()};
++  if cx.retirement_should_yield()||cx.fuel_remaining()==0||!retained_clone_grant_admits(grant,demand){return Ok(false)}
++  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{if !dispatch.permits(effect){return Err(ValueError::invariant("page port release source changed"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}let port=self.owner.port.take().ok_or_else(||ValueError::invariant("page port already released"))?;let released=if let Some(port)=Arc::into_inner(port){if !port.terminal_is_empty(){return Err(ValueError::invariant("page port became occupied during release"))}drop(port);bytes}else{0};Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:released,..Default::default()})})? else{return Ok(false)};
++  cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;Ok(self.owner.port.is_none())
++ }
++ pub fn begin_close(&mut self){self.owner.begin_close()}
++ pub fn terminal_is_empty(&self)->bool{self.owner.closing&&self.owner.port.is_none()&&self.owner.raster.is_none()&&self.owner.chain.is_none()&&self.owner.cursor.is_none()&&self.owner.page.retained_bytes().terminal_is_empty()&&self.owner.copy.is_none()&&self.owner.host_page.is_none()&&self.owner.returned.is_none()&&self.transfer.is_none()&&self.retirement.is_done()&&self.source_close.is_none()&&self.root.is_none()&&self.root_output.is_none()&&self.host_close.is_empty()&&self.cancel_root.is_none()&&self.root_close.is_empty()}
++ pub fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
++  let copy=|bytes|RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};
++  if let Some(transfer)=self.transfer.as_ref(){let receipt=transfer.receipt_ref();if transfer.has_request(){return Ok(copy(std::mem::size_of::<semio_plugin::reserved_blob_pages::exchange::PageRequest>()))}let port=self.owner.port.as_ref().ok_or_else(||ValueError::invariant("page port disappeared during close"))?;if !port.terminal_is_empty(){if receipt.has_receiver(){if receipt.receiver_is_pending(){return Ok(receipt.cancel_demand())}if !receipt.receiver_is_empty(){return receipt.receiver_demand(body)}return Ok(copy(std::mem::size_of::<PageScope>()))}return Ok(copy(std::mem::size_of::<semio_plugin::reserved_blob_pages::exchange::PageRequest>().max(std::mem::size_of::<semio_plugin::reserved_blob_pages::SharedRequestReceiver>())))}if !receipt.receiver_is_empty(){return receipt.receiver_demand(body)}if !receipt.terminal_is_empty(){return receipt.reply_demand(body)}return Ok(copy(std::mem::size_of::<Option<PageTransfer>>()))}
++  if self.owner.host_page.is_some()||!self.host_close.is_empty(){return self.host_close.next_owner_demands::<Vec<u8>>(self.owner.host_page.is_some(),&None,body)}
++  if !self.retirement.is_done(){return self.retirement.close_demand(&self.owner,body)}
++  if let Some(close)=self.source_close.as_ref(){if !close.terminal_is_empty(){return close.next_demand(body)}return Ok(copy(std::mem::size_of_val(&self.source_close)))}
++  if self.owner.returned.is_some()||self.owner.raster.is_some()&&self.owner.chain.is_none(){return Ok(copy(std::mem::size_of::<ControlledRetirement<ArcLease<PagedRaster>>>()+std::mem::size_of::<Arc<PagedRaster>>()))}
++  if let Some(chain)=self.owner.chain.as_ref(){return Ok(copy(if chain.source_returned(){std::mem::size_of_val(&self.owner.chain)}else{std::mem::size_of::<Arc<PagedRaster>>()}))}
++  if let Some(root)=self.root.as_ref(){if !root.as_ref().cursor_close_started(){return Ok(copy(1))}if !root.as_ref().cursor_is_empty(){return root.as_ref().cursor_demand(body)}if !root.as_ref().terminal_is_empty(){return root.as_ref().text_demand(body)}return Ok(RetirementDemand{copy_bytes:std::mem::size_of::<Option<Pin<Box<RootText>>>>(),release_bytes:std::mem::size_of::<RootText>(),depth:1,..Default::default()})}
++  if self.root_output.is_some(){return Ok(copy(std::mem::size_of_val(&self.root_output)+std::mem::size_of_val(&self.cancel_root)))}
++  if self.cancel_root.is_some()||!self.root_close.is_empty(){return self.root_close.next_owner_demands::<semio_framework_value::paged::PagedUtf8<64>>(self.cancel_root.is_some(),&None,body)}
++  Ok(if self.owner.port.is_some(){RetirementDemand{copy_bytes:std::mem::size_of::<Option<Arc<ReservedBlobPageExchange>>>(),release_bytes:ReservedBlobPageExchange::allocation_bytes(),depth:1,..Default::default()}}else{Default::default()})
++ }
++ pub fn close(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  if !self.owner.closing{return Err(ValueError::invariant("image blob close was not started").into())}let dispatch=self.guard.verify_parent(cx)?;
++  if let Some(transfer)=self.transfer.as_mut(){
++   let port=self.owner.port.as_ref().ok_or_else(||ValueError::invariant("page port disappeared during close"))?;
++   if transfer.has_request(){transfer.take_reclaimed(&mut self.owner.host_page,&self.guard,cx)?;return Ok(false)}
++   if !port.terminal_is_empty(){
++    if transfer.receipt().has_receiver(){let receipt=transfer.receipt();if receipt.receiver_is_pending(){receipt.request_cancel(cx)?;}else if !receipt.receiver_is_empty(){receipt.close_receiver(cx)?;}else{receipt.abandon(port,&dispatch,cx)?;}return Ok(false)}
++    if transfer.reclaim_queued(port,&self.guard,cx)?{return Ok(false)}
++    transfer.receipt().take_receiver_for_close(port,&dispatch,cx)?;return Ok(false)
++   }
++   if !transfer.receipt().receiver_is_empty(){transfer.receipt().close_receiver(cx)?;return Ok(false)}
++   if !transfer.receipt().terminal_is_empty(){transfer.receipt().close_reply(cx)?;return Ok(false)}
++   let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:std::mem::size_of::<Option<PageTransfer>>(),depth:1,..Default::default()};if cx.retirement_should_yield()||cx.fuel_remaining()==0||!retained_clone_grant_admits(grant,demand){return Ok(false)}
++   let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{if !dispatch.permits(effect){return Err(ValueError::invariant("page transfer close source changed"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}self.transfer.take();Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})})? else{return Ok(false)};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;return Ok(false)
++  }
++  if self.owner.host_page.is_some()||!self.host_close.is_empty(){let body=cx.retained_grant().maximum_copy_bytes;let demand=self.host_close.next_owner_demands::<Vec<u8>>(self.owner.host_page.is_some(),&None,body)?;semio_plugin::__job::close_original_effect_step(cx,demand,|effect|if self.host_close.is_empty(){let turn=self.host_close.begin_granted(&mut self.owner.host_page,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{work:turn.work,result:turn.result.map(|step|step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(OriginalRetirementFailure::from)})}else{self.host_close.step_granted(body,effect)})?;return Ok(false)}
++  if !self.retirement.advance(&mut self.owner,&self.guard,cx)?{return Ok(false)}
++  if let Some(close)=self.source_close.as_mut(){if !close.terminal_is_empty(){self.advance_source_close(cx)?;return Ok(false)}let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:std::mem::size_of_val(&self.source_close),depth:1,..Default::default()};if cx.retirement_should_yield()||cx.fuel_remaining()==0||!retained_clone_grant_admits(grant,demand){return Ok(false)}let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{if !dispatch.permits(effect){return Err(ValueError::invariant("closed raster source changed"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}self.source_close.take();Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})})? else{return Ok(false)};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;return Ok(false)}
++  if self.owner.returned.is_some(){self.begin_source_close(false,&dispatch,cx)?;return Ok(false)}
++  if let Some(chain)=self.owner.chain.as_ref(){if !chain.source_returned(){Self::close_effect(cx,|effect|self.owner.return_chain_source(&dispatch,effect))?;return Ok(false)}let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:std::mem::size_of_val(&self.owner.chain),depth:1,..Default::default()};if cx.retirement_should_yield()||cx.fuel_remaining()==0||!retained_clone_grant_admits(grant,demand){return Ok(false)}let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{if !dispatch.permits(effect){return Err(ValueError::invariant("chain close source changed"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}self.owner.chain.take();Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})})? else{return Ok(false)};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;return Ok(false)}
++  if self.owner.raster.is_some(){self.begin_source_close(false,&dispatch,cx)?;return Ok(false)}
++  if let Some(root)=self.root.as_mut(){let body=cx.retained_grant().maximum_copy_bytes;if !root.as_ref().cursor_close_started(){let grant=cx.retained_grant();let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|root.as_mut().begin_close(effect).result)? else{return Ok(false)};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;return Ok(false)}if !root.as_ref().cursor_is_empty(){let demand=root.as_ref().cursor_demand(body)?;semio_plugin::__job::close_original_effect_step(cx,demand,|effect|root.as_mut().close_cursor(body,effect))?;return Ok(false)}if !root.as_ref().terminal_is_empty(){let demand=root.as_ref().text_demand(body)?;semio_plugin::__job::close_original_effect_step(cx,demand,|effect|root.as_mut().close_text(body,effect))?;return Ok(false)}self.release_root(&dispatch,cx)?;return Ok(false)}
++  if self.root_output.is_some(){let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:std::mem::size_of_val(&self.root_output)+std::mem::size_of_val(&self.cancel_root),depth:1,..Default::default()};if self.cancel_root.is_some(){return Err(ValueError::invariant("cancelled root receiver occupied").into())}if cx.retirement_should_yield()||cx.fuel_remaining()==0||!retained_clone_grant_admits(grant,demand){return Ok(false)}let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{if !dispatch.permits(effect){return Err(ValueError::invariant("root retirement source changed"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}let(_,root)=self.root_output.take().ok_or_else(||ValueError::invariant("root output disappeared"))?;self.cancel_root=Some(root);Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})})? else{return Ok(false)};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;return Ok(false)}
++  if self.cancel_root.is_some()||!self.root_close.is_empty(){let body=cx.retained_grant().maximum_copy_bytes;let demand=self.root_close.next_owner_demands::<semio_framework_value::paged::PagedUtf8<64>>(self.cancel_root.is_some(),&None,body)?;semio_plugin::__job::close_original_effect_step(cx,demand,|effect|if self.root_close.is_empty(){let turn=self.root_close.begin_granted(&mut self.cancel_root,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{work:turn.work,result:turn.result.map(|step|step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(OriginalRetirementFailure::from)})}else{self.root_close.step_granted(body,effect)})?;return Ok(false)}
++  self.release_port(cx)
++ }
++}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/port_close.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/port_close.rs
+@@ -0,0 +1,8 @@
++//! ♻️ Returns a page port that never entered the image flow.
++use std::sync::Arc;
++use semio_plugin::{__job::{OriginalTurnFailure,StepContext,InteractiveJobCloseStep,close_original_retained_effect_step},__value::{RetainedCloneProgress,RetainedCloneStep,RetirementDemand,ValueError},reserved_blob_pages::ReservedBlobPageExchange};
++pub fn demand(port:&Option<Arc<ReservedBlobPageExchange>>)->RetirementDemand{if port.is_some(){RetirementDemand{copy_bytes:std::mem::size_of::<Option<Arc<ReservedBlobPageExchange>>>(),release_bytes:ReservedBlobPageExchange::allocation_bytes(),depth:1,..Default::default()}}else{Default::default()}}
++pub fn close(port:&mut Option<Arc<ReservedBlobPageExchange>>,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{
++ let Some(owner)=port.as_ref()else{return Ok(InteractiveJobCloseStep::Complete{progress:Default::default()})};if !owner.terminal_is_empty(){return Ok(InteractiveJobCloseStep::Blocked)}if Arc::weak_count(owner)!=0{return Err(ValueError::invariant("page port has an unowned weak lease").into())}let source=owner.source_identity();cx.original_source_parent()?.validate_borrowed_context(cx)?;let turn=cx.original_source_turn_identity().ok_or_else(||ValueError::invariant("page port close has no source"))?;if turn.issuer()!=source.issuer(){return Err(ValueError::invariant("page port close source changed").into())}let demand=demand(port);
++ close_original_retained_effect_step(cx,demand,|effect|{if effect.work_source_turn()!=Some(turn){return Err(ValueError::invariant("page port close dispatch changed"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}let owner=port.take().ok_or_else(||ValueError::invariant("page port disappeared"))?;let released=if let Some(owner)=Arc::into_inner(owner){if !owner.terminal_is_empty(){return Err(ValueError::invariant("page port became occupied"))}drop(owner);demand.release_bytes}else{0};Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:released,..Default::default()}))})
++}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/🦀️.rs
+@@ -0,0 +1,160 @@
++//! 🖼️ Original funded image-blob publication.
++pub use semio_plugin::reserved_blob_pages::{guard,reply};
++#[path="cursor.rs"]
++pub mod cursor;
++#[path="chain.rs"]
++pub mod chain;
++#[path="buffer.rs"]
++pub mod buffer;
++#[path="blob_owner.rs"]
++pub mod blob_owner;
++#[path="receipt.rs"]
++pub mod receipt;
++#[path="root_text.rs"]
++pub mod root_text;
++#[path="page_transfer.rs"]
++pub mod page_transfer;
++#[path="page_retirement.rs"]
++pub mod page_retirement;
++#[path="compact_asset.rs"]
++pub mod compact_asset;
++#[path="blob_flow.rs"]
++pub mod blob_flow;
++#[path="port_close.rs"]
++pub mod port_close;
++pub mod draw_original_png {
++//! 🖼️ Draft: converts one authenticated paged PNG loan into private Draw samples.
++use semio_framework_pixels::{PagedRaster,png_decoding::{PngDecodeJob,PngDecodeLimits}};
++use semio_framework_value::{RetainedCloneProgress,RetirementDemand,ValueError,ValueRefusalKind,paged::PagedBytes,retained_clone::{RetainedCloneGrant,retained_clone_grant_admits},retirement::controlled::ControlledRetirement};
++use semio_plugin::{__job::{OriginalSourceBinding,OriginalTurnFailure,StepContext,InteractiveJobCloseStep,close_original_effect_step},original_media::{OriginalGuestMediaInput,OriginalMediaLoan,RawMediaTarget,RAW_MEDIA_BYTES}};
++use semio_s_artifact_draw_drawing_model::DrawingImageAsset;
++
++type Decoder=PngDecodeJob<PagedBytes<RAW_MEDIA_BYTES>>;
++#[derive(semio_framework_value::RetireOwned)]
++struct Workspace { decoder:Option<Decoder> }
++
++pub struct DrawOriginalPngWork { owner:Option<ControlledRetirement<Workspace>>,source:Option<OriginalSourceBinding>,done:bool,closing:bool }
++impl DrawOriginalPngWork {
++ pub fn new()->Self{Self{owner:None,source:None,done:false,closing:false}}
++ fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"Selected PNG could not be admitted")}
++ fn current(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{if self.source.is_some_and(|source|!source.matches(cx)){return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"Selected PNG changed its original source").into());}Ok(())}
++ pub fn work_demands(&self)->Result<RetirementDemand,ValueError>{
++  let Some(workspace)=self.owner.as_ref().and_then(ControlledRetirement::original)else{return Ok(RetirementDemand{copy_bytes:size_of::<Workspace>(),depth:1,..Default::default()});};
++  let Some(decoder)=&workspace.decoder else{return Ok(Decoder::paged_birth_demand());};
++  if decoder.progress().done{return Ok(RetirementDemand{copy_bytes:size_of::<PagedRaster>()+size_of::<DrawingImageAsset>(),depth:1,..Default::default()});}
++  Ok(RetirementDemand{copy_bytes:decoder.next_copy_byte_demand().map_err(|_|Self::invalid())?,capacity_bytes:decoder.next_capacity_byte_demand().map_err(|_|Self::invalid())?,depth:decoder.next_depth_demand().map_err(|_|Self::invalid())?,..Default::default()})
++ }
++ pub fn advance(&mut self,input:&mut OriginalGuestMediaInput<RawMediaTarget,RAW_MEDIA_BYTES>,live:OriginalMediaLoan<'_>,output:&mut Option<DrawingImageAsset>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  self.current(cx)?;
++  if self.closing||self.done{return Err(ValueError::invariant("PNG sample worker is terminal").into());}
++  if cx.should_yield()||cx.fuel_remaining()==0||cx.retained_grant().maximum_items==0{return Ok(false);}
++  let Some(received)=input.current_input(live,cx)? else{return Ok(false);};
++  if self.owner.is_none(){
++   let demand=RetirementDemand{copy_bytes:size_of::<Workspace>(),depth:1,..Default::default()};
++   if cx.should_yield()||cx.is_cancelled()||cx.fuel_remaining()==0||!retained_clone_grant_admits(cx.retained_grant(),demand){return Ok(false);}
++   let owner=ControlledRetirement::new(Workspace{decoder:None}).map_err(|(error,_)|error)?;
++   cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;cx.consume_fuel(1);
++   self.source=Some(OriginalSourceBinding::borrow(cx));self.owner=Some(owner);return Ok(false);
++  }
++  let workspace=self.owner.as_mut().and_then(ControlledRetirement::original_mut).ok_or_else(Self::invalid)?;
++  if workspace.decoder.is_none(){
++   let grant=cx.retained_grant();
++   let limits=PngDecodeLimits{max_pixels:16_777_216,max_bytes:RAW_MEDIA_BYTES,max_chunks:65_536};
++   let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|Decoder::admit_paged_raster(&mut received.bytes,limits,effect))? else{return Ok(false);};
++   cx.consume_fuel(u64::try_from(performed).map_err(|_|ValueError::invariant("PNG admission exceeded its funded turn"))?);
++   let Some((decoder,receipt))=result.map_err(|_|Self::invalid())? else{return Ok(false);};
++   cx.consume_retained(receipt)?;workspace.decoder=Some(decoder);return Ok(false);
++  }
++  let decoder=workspace.decoder.as_mut().ok_or_else(Self::invalid)?;
++  if !decoder.progress().done{
++   let grant=cx.retained_grant();
++   let Some((result,performed))=cx.with_original_source_effect(grant,|cx,effect|decoder.advance_while(effect,&mut ||!cx.should_yield()&&!cx.is_cancelled()))? else{return Ok(false);};
++   cx.consume_fuel(u64::try_from(performed).map_err(|_|ValueError::invariant("PNG decode exceeded its funded turn"))?);
++   cx.consume_retained(decoder.last_turn_progress())?;result.map_err(|_|Self::invalid())?;return Ok(false);
++  }
++  if output.is_some(){return Err(ValueError::invariant("PNG asset output is already occupied").into());}
++  let grant=cx.retained_grant();let asset_bytes=size_of::<DrawingImageAsset>();
++  if cx.fuel_remaining()==0||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<size_of::<PagedRaster>()+asset_bytes{return Ok(false);}
++  let Some((image,mut receipt))=decoder.take_paged_result(RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-asset_bytes,..grant}).map_err(|_|Self::invalid())? else{return Ok(false);};
++  receipt.copied_bytes+=asset_bytes;cx.consume_retained(receipt)?;cx.consume_fuel(1);
++  *output=Some(DrawingImageAsset{width:image.width,height:image.height,samples:image.samples,blob:None});self.done=true;Ok(true)
++ }
++ pub fn begin_close(&mut self){self.closing=true;}
++ pub fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{self.owner.as_ref().map_or(Ok(Default::default()),|owner|owner.next_demand(body))}
++ pub fn close(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{
++  self.current(cx)?;if !self.closing{return Ok(InteractiveJobCloseStep::Blocked);}
++  let Some(owner)=self.owner.as_mut().filter(|owner|!owner.terminal_is_empty())else{return Ok(InteractiveJobCloseStep::Complete{progress:Default::default()});};
++  let body=cx.retained_grant().maximum_copy_bytes;let demand=owner.next_demand(body)?;
++  close_original_effect_step(cx,demand,|effect|owner.step(body,effect))
++ }
++ pub fn terminal_is_empty(&self)->bool{self.closing&&self.owner.as_ref().is_none_or(ControlledRetirement::terminal_is_empty)}
++}
++
++}
++pub mod draw_original_jpeg {
++//! 📸 Draft: transfers a paged Original JPEG to the existing owned decoder in bounded turns.
++use semio_framework_pixels::{PagedRaster,jpeg_decoding::{JpegDecodeInput,JpegDecodeJob}};
++use semio_framework_value::{RetirementDemand,ValueError,ValueRefusalKind,retained_clone::{RetainedCloneGrant,RetainedCloneProgress,retained_clone_grant_admits},retirement::controlled::ControlledRetirement,paged::PagedBytes};
++use semio_plugin::{__job::{OriginalSourceBinding,OriginalTurnFailure,StepContext,InteractiveJobCloseStep,close_original_effect_step},original_media::{OriginalGuestMediaInput,OriginalMediaLoan,RawMediaTarget,RAW_MEDIA_BYTES}};
++use semio_s_artifact_draw_drawing_model::DrawingImageAsset;
++#[derive(semio_framework_value::RetireOwned)]
++struct Workspace{decoder:Option<JpegDecodeJob<PagedBytes<RAW_MEDIA_BYTES>,PagedRaster>>}
++pub struct DrawOriginalJpegWork{owner:Option<ControlledRetirement<Workspace>>,source:Option<OriginalSourceBinding>,done:bool,closing:bool}
++impl DrawOriginalJpegWork{
++ pub fn new()->Self{Self{owner:None,source:None,done:false,closing:false}}
++ fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"Selected JPEG could not be admitted")}
++ fn current(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{if self.source.is_some_and(|source|!source.matches(cx)){return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"Selected JPEG changed its original source").into());}Ok(())}
++ pub fn advance(&mut self,input:&mut OriginalGuestMediaInput<RawMediaTarget,RAW_MEDIA_BYTES>,live:OriginalMediaLoan<'_>,output:&mut Option<DrawingImageAsset>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  self.current(cx)?;if self.closing||self.done{return Err(ValueError::invariant("JPEG sample worker is terminal").into());}if cx.should_yield()||cx.fuel_remaining()==0||cx.retained_grant().maximum_items==0{return Ok(false);}
++  let Some(received)=input.current_input(live,cx)? else{return Ok(false);};
++  if self.owner.is_none(){let demand=RetirementDemand{copy_bytes:size_of::<Workspace>(),depth:1,..Default::default()};if !retained_clone_grant_admits(cx.retained_grant(),demand){return Ok(false);}let owner=ControlledRetirement::new(Workspace{decoder:None}).map_err(|(error,_)|error)?;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;cx.consume_fuel(1);self.source=Some(OriginalSourceBinding::borrow(cx));self.owner=Some(owner);return Ok(false);}
++  let workspace=self.owner.as_mut().and_then(ControlledRetirement::original_mut).ok_or_else(Self::invalid)?;
++  if workspace.decoder.is_none(){
++   type Source=PagedBytes<RAW_MEDIA_BYTES>;
++   let demand=RetirementDemand{copy_bytes:size_of::<JpegDecodeJob<Source,PagedRaster>>()+size_of::<JpegDecodeInput<Source>>()+size_of::<Source>(),depth:1,..Default::default()};
++   let grant=cx.retained_grant();if !retained_clone_grant_admits(grant,demand){return Ok(false);}
++   let Some((result,work))=cx.with_original_source_effect(grant,|_,effect|{
++    if !effect.performed(1)?{return Ok(false);}
++    let slot=received.bytes.original_slot_mut().ok_or_else(Self::invalid)?;let source=slot.take().ok_or_else(Self::invalid)?;
++    let original=JpegDecodeInput{data:source,max_pixels:16_777_216,max_bytes:RAW_MEDIA_BYTES,max_segments:65_536,max_working_bytes:536_870_912};
++    match JpegDecodeJob::<Source,PagedRaster>::new_with_output(original){Ok(decoder)=>workspace.decoder=Some(decoder),Err((_,original))=>{*slot=Some(original.data);return Err(Self::invalid());}}
++    Ok(true)
++   })?else{return Ok(false);};
++   cx.consume_fuel(work as u64);if result?{cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;}return Ok(false);
++  }
++  let decoder=workspace.decoder.as_mut().ok_or_else(Self::invalid)?;
++  if !decoder.progress().done{
++   let grant=cx.retained_grant();
++   let Some((result,work))=cx.with_original_source_effect(grant,|_,effect|{
++    let mut total=RetainedCloneProgress::default();
++    while total.copied_items<grant.maximum_items&&effect.remaining_work_units()?>0&&!decoder.progress().done{
++     let child=RetainedCloneGrant{maximum_items:grant.maximum_items-total.copied_items,maximum_copy_bytes:grant.maximum_copy_bytes-total.copied_bytes,maximum_capacity_bytes:grant.maximum_capacity_bytes-total.retained_capacity_bytes,maximum_release_bytes:grant.maximum_release_bytes-total.released_bytes,maximum_depth:grant.maximum_depth};
++     let before=decoder.progress();
++     let (after,receipt)=decoder.advance(&mut effect.nested(child)).map_err(|_|Self::invalid().with_retained_progress(total))?;
++     if !receipt.fits(child){return Err(ValueError::invariant("JPEG decoder exceeded its original loan").with_retained_progress(total));}
++     total.copied_items+=receipt.copied_items;total.copied_bytes+=receipt.copied_bytes;total.retained_capacity_bytes+=receipt.retained_capacity_bytes;total.released_bytes+=receipt.released_bytes;
++     if effect.actual().is_some()||receipt.retained_capacity_bytes>0||receipt.released_bytes>0||before==after&&receipt==RetainedCloneProgress::default(){break}
++    }
++    Ok::<_,ValueError>(total)
++   })? else{return Ok(false);};
++   cx.consume_fuel(work as u64);cx.consume_retained(result?)?;return Ok(false);
++  }
++  if output.is_some(){return Err(ValueError::invariant("JPEG asset output is occupied").into());}
++  let demand=RetirementDemand{copy_bytes:size_of::<PagedRaster>()+size_of::<DrawingImageAsset>(),depth:1,..Default::default()};
++  if !retained_clone_grant_admits(cx.retained_grant(),demand){return Ok(false);}
++  let grant=RetainedCloneGrant{maximum_copy_bytes:cx.retained_grant().maximum_copy_bytes-size_of::<DrawingImageAsset>(),..cx.retained_grant()};
++  let Some((result,work))=cx.with_original_source_effect(grant,|_,effect|decoder.take_result(effect))? else{return Ok(false);};
++  cx.consume_fuel(work as u64);let Some((image,mut receipt))=result.map_err(|_|Self::invalid())?else{return Ok(false);};
++  receipt.copied_bytes+=size_of::<DrawingImageAsset>();
++  *output=Some(DrawingImageAsset{width:image.width,height:image.height,samples:image.samples,blob:None});
++  cx.consume_retained(receipt)?;self.done=true;Ok(true)
++
++ }
++ pub fn begin_close(&mut self){self.closing=true;}
++ pub fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{self.owner.as_ref().map_or(Ok(Default::default()),|owner|owner.next_demand(body))}
++ pub fn close(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{self.current(cx)?;if !self.closing{return Ok(InteractiveJobCloseStep::Blocked);}let Some(owner)=self.owner.as_mut().filter(|owner|!owner.terminal_is_empty())else{return Ok(InteractiveJobCloseStep::Complete{progress:Default::default()});};let body=cx.retained_grant().maximum_copy_bytes;let demand=owner.next_demand(body)?;close_original_effect_step(cx,demand,|effect|owner.step(body,effect))}
++ pub fn terminal_is_empty(&self)->bool{self.closing&&self.owner.as_ref().is_none_or(ControlledRetirement::terminal_is_empty)}
++}
++
++}
++pub use blob_flow::DrawBlobFlow;

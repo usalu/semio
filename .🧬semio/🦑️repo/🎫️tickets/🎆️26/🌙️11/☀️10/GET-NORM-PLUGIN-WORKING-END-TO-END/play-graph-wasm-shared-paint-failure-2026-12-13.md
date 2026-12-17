@@ -1,0 +1,5 @@
+# Play graph Wasm shared Paint failure
+
+The full log of managed Play producer `20261213T103241669Z-13095-dlebu3`, pinned to source digest `1260ca841fb9`, shows `@semio-tech/framework-os-node-graph-rs:wasm:release` failed at step 26/30 because its `semio-framework-surface-paint` dependency failed E0277 at `🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/🦀️.rs:146`: collection provided `(String, RasterLease)` while `RasterStackInput` required `(String, RasterSourceLease)`. The later `framework-surface-rs:wasm:release` step 27/30 failed on the same error. Searching the full log before the graph task failure found no separate graph-specific Rust diagnostic.
+
+The live compositing source was reread and now maps each `RasterLease` to `RasterSourceLease::Contiguous` before collection, consistent with the owner repair coordinated by the parent. This inspection made no source changes and did not compile or rerun Play. The historical failure is snapshot-specific; the repaired live closure still requires managed compilation.

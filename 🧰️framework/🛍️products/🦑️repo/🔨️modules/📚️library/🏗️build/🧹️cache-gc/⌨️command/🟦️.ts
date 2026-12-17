@@ -1,6 +1,5 @@
 import {existsSync,lstatSync} from "node:fs";
 import {nativeStatfsSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
-import {NATIVE_IMAGE_ROTATION_V1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔄️rotation/🟦️.ts";
 import {tmpdir} from "node:os";
 import {resolve} from "node:path";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
@@ -11,6 +10,7 @@ import budgetPolicy from "../../../⚡️caching/💾️storage/🔒️enforceme
 import {join} from "node:path";
 import {CACHE_GC_LIMITS_V1} from "../🧬️schema/🟦️.ts";
 import {runCacheWithinV1} from "../🏃️runner/⏱️within/🟦️.ts";
+import {runGlobalOrphanSweepsV1} from "./🧹️orphan-scope/🟦️.ts";
 import {cacheSizeChargeV1,CACHE_RUNTIME_V1,cacheAreaDirectoryV1,cacheLedgerV1,cacheRootDirectoryV1,cacheTextV1,formatCacheBytesV1,formatCacheReportV1,type CacheLanguageV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CacheSizeRecordV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import type {MemberScanControlV1,MemberVerifyReportV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts";
 import {formatMachinePlanV1,machineHostReserveV1,machinePolicyV1,parseMachineBytesV1,planMachineBudgetV1,resolveMachineTotalV1,type MachinePolicyV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
@@ -22,7 +22,7 @@ import type {MachinePlanV1} from "../../../⚡️caching/💾️storage/🧾️l
 import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {CATALOG_LANGUAGES_V1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
-import {createNativeImageSharedReaderV1,withNativeImageSharedReadV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
+import {createNativeDirectorySharedReaderV1,withNativeDirectorySharedReadV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";
 import {nativeFreeSpaceSyncV1,nativeImageRootV1,nativeStorageBackendOfDirectoryV1,requireNativeImagePublicationSettledV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
@@ -87,10 +87,10 @@ async function runDedupeV1(context:CacheCommandContextV1,parsed:CacheArgumentsV1
  const free=context.freeBytes??((path:string):number|undefined=>nativeFreeSpaceSyncV1(path)?.availableBytes);
  for(const target of declared.dedupe){
   if(parsed.only&&!parsed.only.has(target.id))continue;
-  const partition=budgets[target.partition],base=partition?join(context.workspace,partition.directory,"m",...(target.directory?.split("/")??[])):undefined;
-  if(partition===undefined||base===undefined){if(!parsed.json)context.write(cacheTextV1(language,"dedupe.absent",{id:target.id,directory:target.directory??target.partition}));continue;}
+  const partition=budgets[target.partition],directory=partition?machinePathV1(context.workspace,partition.directory):undefined,base=directory?join(directory,"m",...(target.directory?.split("/")??[])):undefined;
+  if(partition===undefined||directory===undefined||base===undefined){if(!parsed.json)context.write(cacheTextV1(language,"dedupe.absent",{id:target.id,directory:target.directory??target.partition}));continue;}
   if(context.leaseDirectory===undefined)throw Error(cacheTextV1(language,"dedupe.leaseRequired"));
-  const reader=createNativeImageSharedReaderV1({leaseDirectory:context.leaseDirectory,imageDirectory:join(context.workspace,partition.directory),signal:ports.signal,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds});
+  const reader=createNativeDirectorySharedReaderV1({leaseDirectory:context.leaseDirectory,imageDirectory:directory,signal:ports.signal,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds});
   try{
    await ports.progress("dedupe:lease "+target.id);
    const present=await reader.run(()=>stat(base).then(row=>row.isDirectory(),()=>false));
@@ -239,13 +239,6 @@ async function graphReclaim(root:string,dryRun:boolean,language:CacheLanguageV1,
  });
 }
 
-const CACHE_IMAGE_ORDER_V1:readonly RepositoryCachePartitionIdV1[]=Object.freeze(["rust","dependencies","graph","products","tools","diagnostics","nx"]);
-/** 🕳️ The images whose areas a selected collection touched (a background collection leaves the rust image to the runs that name `rust` or one of its Cargo areas, never to its temporary areas), in the order the images are compacted: the blocks that collecting inside an image freed go back to the host after the run, not only after a whole collection; no selection is every image. */
-export function cacheSelectedImagesV1(ledger:CacheLedgerV1,only:ReadonlySet<string>|undefined,background?:string):readonly RepositoryCachePartitionIdV1[]{
- const explicitRust=only===undefined||background!=="1"||["rust",...CARGO_IMAGE_AREAS_V1].some(id=>only.has(id));
- return Object.freeze(CACHE_IMAGE_ORDER_V1.filter(partition=>(partition!=="rust"||explicitRust)&&(only===undefined||only.has(partition)||ledger.areas.some(area=>area.partition===partition&&only.has(area.id)))));
-}
-
 /** 🧭️ Which cargo area answers for the rust image reclaim of one run: the first selected of the areas the image holds (`unit-cache`, `cargo-store`) runs it and every other leaves it to that one, so selecting only `unit-cache` reclaims the image as the whole run does and selecting both never reclaims twice; any other area is not the image's. */
 export function cacheCargoRouteV1(id:string,claimed:Set<string>):"reclaim"|"leave"|"other"{
  if(!CARGO_IMAGE_AREAS_V1.includes(id))return"other";
@@ -263,7 +256,7 @@ async function cargoIncrementalReclaim(root:string,dryRun:boolean,language:Cache
   import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts"),
   import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📤️publication/📸️observation/🟦️.ts")
  ]);
- return await withExistingRepositoryLeaseNamespaceV1(root,phase,leaseDirectory=>withNativeImageSharedReadV1({leaseDirectory,imageDirectory:rust.directory,signal:phase.signal,control:phase,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds},async()=>{
+ return await withExistingRepositoryLeaseNamespaceV1(root,phase,leaseDirectory=>withNativeDirectorySharedReadV1({leaseDirectory,imageDirectory:rust.directory,signal:phase.signal,control:phase,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds},async()=>{
   checkResourceLeaseControl(phase);
   if(!lstatSync(receipt,{throwIfNoEntry:false}))return absent;
   requireNativeImagePublicationSettledV1(rust.directory);
@@ -319,13 +312,13 @@ async function nxToolingReclaim(root:string,dryRun:boolean,language:CacheLanguag
   try{const result=await withRepositoryCacheStoreMaintenanceV1(root,"tools",invocation,phaseControl,scope);return{retired:result.retired,held:result.held,kept:result.kept};}
   catch(error){if(String((error as Error).message).includes("quiescent-pre-pin-cache-storage-admission-required"))return "busy" as const;throw error;}
  };
- const ports={signal,now:()=>Date.now(),progress,census:()=>withNativeImageSharedReadV1({leaseDirectory,imageDirectory:join(root,budgetPolicy.partitions.tools.directory),signal,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds},()=>censusNxToolingStoreV1(root,mount,{signal,progress})),held:(identity:string)=>probeNxToolingHeldV1(leaseDirectory,identity,signal),pressure:pressed,freeBytes:free,idle:()=>probeNxToolingImageIdleV1(leaseDirectory,join(root,budgetPolicy.partitions.tools.directory),signal),sleep:async(milliseconds:number)=>{await sleepUnlessAborted(milliseconds,signal);signal.throwIfAborted();},...dryRun?{}:{retire}};
+ const ports={signal,now:()=>Date.now(),progress,census:()=>withNativeDirectorySharedReadV1({leaseDirectory,imageDirectory:join(root,budgetPolicy.partitions.tools.directory),signal,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds},()=>censusNxToolingStoreV1(root,mount,{signal,progress})),held:(identity:string)=>probeNxToolingHeldV1(leaseDirectory,identity,signal),pressure:pressed,freeBytes:free,idle:()=>probeNxToolingImageIdleV1(leaseDirectory,join(root,budgetPolicy.partitions.tools.directory),signal),sleep:async(milliseconds:number)=>{await sleepUnlessAborted(milliseconds,signal);signal.throwIfAborted();},...dryRun?{}:{retire}};
  try{return formatNxToolingStoreBoundV1(language,await runNxToolingStoreBoundV1(dryRun,ports,policy)).join("\n");}finally{single.release();}
 }
 
 /** 🏗️ Binds the command to the running build CLI: its invocation for progress and cancellation, and the lease directory of the leases partition for the area leases. */
 export async function runCacheLedgerV1(root:string,args:readonly string[],invocation:import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation,phaseControl:import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts").ResourceLeaseControl):Promise<void>{
- const routing=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),leases=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts"),opening=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts"),partitions=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts"),maintenance=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts"),headroom=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🧹️headroom/🟦️.ts"),directory=opening.repositoryLeaseDirectoryV1(root);
+ const routing=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),leases=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts"),opening=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts"),partitions=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts"),headroom=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🧹️headroom/🟦️.ts"),directory=opening.repositoryLeaseDirectoryV1(root);
  const claimed=new Set<string>(),images=createCacheImagesV1({workspace:root,partitions:budgetPolicy.partitions,leaseDirectory:directory,signal:invocation.control.signal,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds});
  const{repositoryCacheChargeDriftsV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🟦️.ts");
  const ports:CacheRunnerPortsV1=cacheRunnerPortsV1({
@@ -369,7 +362,7 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
   const{collectUnpinnedDependencyGenerationsV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🟦️.ts"),{concurrentPinResourceV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/🟦️.ts"),{concurrentStoreIdentityV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/💾️storage/🟦️.ts"),store=join(root,...budgetPolicy.partitions.dependencies.directory.split("/"),"m");
   if(!existsSync(store))return;
   try{
-   const result=await withNativeImageSharedReadV1({leaseDirectory:directory,imageDirectory:join(root,...budgetPolicy.partitions.dependencies.directory.split("/")),signal:invocation.control.signal,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds},()=>collectUnpinnedDependencyGenerationsV1(store,{dryRun,signal:invocation.control.signal,...bounded?{maximumMilliseconds:CACHE_GC_LIMITS_V1.idleCompactionMaximumMilliseconds}:{},progress:row=>routing.advanceScriptInvocation(invocation,"cache:dependencies-"+row.phase+"-"+row.done+"-"+row.total+"-"+row.entries,"running"),acquire:async key=>{try{return await leases.acquireResourceLease({directory,resource:concurrentPinResourceV1(concurrentStoreIdentityV1(store),key),mode:"exclusive",signal:invocation.control.signal,control:phaseControl,timeoutMs:0});}catch(error){if(/timed out/iu.test(String((error as Error).message)))return null;throw error;}}}));
+   const result=await withNativeDirectorySharedReadV1({leaseDirectory:directory,imageDirectory:join(root,...budgetPolicy.partitions.dependencies.directory.split("/")),signal:invocation.control.signal,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds},()=>collectUnpinnedDependencyGenerationsV1(store,{dryRun,signal:invocation.control.signal,...bounded?{maximumMilliseconds:CACHE_GC_LIMITS_V1.idleCompactionMaximumMilliseconds}:{},progress:row=>routing.advanceScriptInvocation(invocation,"cache:dependencies-"+row.phase+"-"+row.done+"-"+row.total+"-"+row.entries,"running"),acquire:async key=>{try{return await leases.acquireResourceLease({directory,resource:concurrentPinResourceV1(concurrentStoreIdentityV1(store),key),mode:"exclusive",signal:invocation.control.signal,control:phaseControl,timeoutMs:0});}catch(error){if(/timed out/iu.test(String((error as Error).message)))return null;throw error;}}}));
    if(result.refused!==undefined)writeResultLineV1("Dependency generations kept: "+result.refused+" / Abhängigkeits-Generationen behalten: "+result.refused);
    else if(result.retired.length>0||result.finished.length>0){const finished=result.finished.length>0?" and "+(dryRun?"would finish ":"finished ")+result.finished.length+" interrupted removal(s)":"",fertig=result.finished.length>0?" und "+result.finished.length+" unterbrochene Entfernung(en) "+(dryRun?"würden beendet":"beendet"):"";writeResultLineV1((dryRun?"Would retire ":"Retired ")+result.retired.length+" dependency generation(s)"+finished+(result.pressure?" (image under pressure)":"")+" / "+result.retired.length+" Abhängigkeits-Generation(en) "+(dryRun?"würden entfernt":"entfernt")+fertig+(result.pressure?" (Image unter Druck)":""));}
    if(result.more)writeResultLineV1("More dependency generations follow in the next pass / Weitere Abhängigkeits-Generationen folgen im nächsten Durchgang");
@@ -389,72 +382,12 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
   });
   if(!ready)process.exitCode=1;
  };
- const idleOnly=args.includes("--idle"),{cacheImageRetirementModeV1}=await import("../🛌️idle/🟦️.ts"),retirementMode=cacheImageRetirementModeV1(idleOnly,process.env.SEMIO_CACHE_BACKGROUND),reclaimImages=async(requested:readonly RepositoryCachePartitionIdV1[],dryRun=args.includes("--dry-run"))=>{
-  const rustBusy=await(async():Promise<boolean>=>{
-   if(!requested.includes("rust"))return false;
-   const{compilersActiveV1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🛡️compilers/🟦️.ts"),{repositoryCacheBudgetV1:budgetOf,repositoryPartitionDrainMillisecondsV1:drainFor}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts");
-   if(retirementMode==="foreground"&&drainFor(root,"rust",(await import("../../🧺️fleet-collect/🖼️cache-images/🟦️.ts")).cacheImageReserveBytesV1(machineHostTotalBytesV1(root)))>0)return false;
-   if(!compilersActiveV1(join(budgetOf(root).partitions.rust.directory,"m")))return false;
-   writeResultLineV1("Image rust is not retired, relaid out, detached or refreshed while a compiler runs below it; only the online return of its freed blocks runs / Image rust wird nicht entfernt, umgelegt, abgehängt oder aufgefrischt, solange unter ihm ein Compiler läuft; nur die Online-Rückgabe seiner freien Blöcke läuft");
-   return true;
-  })();
-  const order=rustBusy?requested.filter(partition=>partition!=="rust"):requested;
-  const reclaimDue=(await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts")).repositoryPartitionReclaimDueV1,{createHash}=await import("node:crypto"),{tmpdir}=await import("node:os"),{mkdirSync,readFileSync,writeFileSync}=await import("node:fs"),{compactOnIdleV1,oversizeRetirementDeferralV1,retireOversizeImagesV1}=await import("../🛌️idle/🟦️.ts");
-  const stamps=join(tmpdir(),"semio-idle-compaction-"+createHash("sha256").update(root).digest("hex").slice(0,16));
-  const budgetModule=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),reserve=(await import("../../🧺️fleet-collect/🖼️cache-images/🟦️.ts")).cacheImageReserveBytesV1(machineHostTotalBytesV1(root)),overBudget=await(async()=>{const{nativeImageHostFloorBytesV1,nativeImageSwapReserveBytesV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts");try{const host=nativeStatfsSyncV1(root);return host.bavail*host.bsize<Math.max(reserve,nativeImageHostFloorBytesV1(host.blocks*host.bsize))+nativeImageSwapReserveBytesV1((await import("node:os")).totalmem())?new Set<string>(budgetModule.repositoryImageBudgetV1(root,["graph","rust","products","dependencies"]).retire):new Set<string>();}catch{return new Set<string>();}})(),oversize=(partition:string)=>["graph","rust","products","dependencies"].includes(partition)&&(budgetModule.repositoryPartitionOversizeV1(root,partition as RepositoryCachePartitionIdV1)||overBudget.has(partition)),drainOf=(partition:string)=>retirementMode==="idle"?0:overBudget.has(partition)?Math.max(budgetModule.repositoryPartitionDrainMillisecondsV1(root,partition as RepositoryCachePartitionIdV1,reserve),NATIVE_IMAGE_ROTATION_V1.drainMilliseconds):budgetModule.repositoryPartitionDrainMillisecondsV1(root,partition as RepositoryCachePartitionIdV1,reserve);
-  if(dryRun){for(const partition of order){if(oversize(partition))writeResultLineV1("Would retire the oversize image "+partition+" whole and birth it again within the 32 GiB unmap limit"+(drainOf(partition)>0?", draining running commands first because the host is below its free-space reserve":"")+" / Image "+partition+" über dem 32-GiB-Rückgabelimit würde ganz entfernt und darunter neu angelegt"+(drainOf(partition)>0?", laufende Befehle würden zuvor abgewartet, weil der Host unter seiner Reserve an freiem Platz liegt":""));if(reclaimDue(root,partition))writeResultLineV1("Would reclaim the host blocks of image "+partition);}return;}
-  for(const row of await retireOversizeImagesV1({partitions:order,mode:retirementMode,signal:invocation.control.signal,ports:{oversize,pressureDrain:drainOf,dismantle:async(partition,wait)=>(await maintenance.dismantleRepositoryPartitionShardsIfQuiescentV1(invocation,phaseControl,partition as RepositoryCachePartitionIdV1,wait)).status,regrow:(partition,wait)=>maintenance.regrowElasticImageOutcomeV1(invocation,phaseControl,partition as "graph"|"rust"|"products"|"dependencies",false,undefined,wait)}})){
-   const partition=row.partition;
-   if(row.result==="retired")writeResultLineV1("Retired the oversize image "+partition+"; the next opener births it within the 32 GiB unmap limit / Image "+partition+" über dem 32-GiB-Rückgabelimit entfernt; der nächste Öffner legt es darunter neu an");
-   else if(row.result==="kept"&&row.message==="linked"&&await(async()=>{
-    const relink=await import("../🔁️relink/🟦️.ts");
-    if(!(relink.RELINK_POLICY_V1.partitions as readonly string[]).includes(partition))return false;
-    const{spawnSync}=await import("node:child_process"),directory=join(root,budgetModule.repositoryCacheBudgetV1(root).partitions[partition as "dependencies"].directory),link=join(root,relink.RELINK_POLICY_V1.linkName);
-    const ports=relink.realRelinkPortsV1({link,imageRoots:[directory],lsof:()=>spawnSync("lsof",[...relink.RELINK_POLICY_V1.lsofArguments,join(directory,"m")],{encoding:"utf8",timeout:relink.RELINK_POLICY_V1.lsofMilliseconds,maxBuffer:33554432}).stdout??"",retire:()=>maintenance.regrowElasticImageOutcomeV1(invocation,phaseControl,"dependencies",false,undefined,0)});
-    const outcome=await relink.relinkAndRetireV1({partition,link,replacement:relink.relinkReplacementV1(directory,partition,Date.now()),ports,signal:invocation.control.signal});
-    writeResultLineV1(outcome.message!==""?outcome.message:"Oversize image "+partition+" kept ("+outcome.reason+") / Image "+partition+" über dem Limit behalten ("+outcome.reason+")");
-    return true;
-   })()){}
-   else if(row.result==="kept"&&row.message==="linked")writeResultLineV1("Oversize image "+partition+" kept: a live link of the checkout points into it, so it is not retired while the link exists; the collection goes on / Image "+partition+" über dem Limit behalten: ein lebender Link des Checkouts zeigt hinein, es wird nicht entfernt, solange der Link besteht; die Sammlung läuft weiter");
-   else if(row.result==="kept"&&oversizeRetirementDeferralV1(row.message??"")==="never")writeResultLineV1("Oversize image "+partition+" kept ("+row.message+"): its journal does not admit whole retirement (persistent state, foreign charges or a failed retirement), so it is not retired by waiting; idle lanes, units and sessions inside it are evicted instead / Image "+partition+" über dem Limit behalten ("+row.message+"): sein Journal lässt keine vollständige Entfernung zu (dauerhafter Zustand, fremde Belastungen oder eine fehlgeschlagene Entfernung), Warten entfernt es nicht; untätige Spuren, Einheiten und Sitzungen darin werden stattdessen verdrängt");
-   else if(row.result==="kept")writeResultLineV1("Oversize image "+partition+" kept ("+row.message+"): it retires at the next quiescent moment"+(drainOf(partition)>0?", but no quiescent turn came within the drain bound while the host is below its free-space reserve: evicting inside the image frees no host space":"")+" / Image "+partition+" über dem Limit behalten ("+row.message+"): es wird beim nächsten ruhigen Moment entfernt"+(drainOf(partition)>0?", doch innerhalb der Wartegrenze kam kein ruhiger Moment, während der Host unter seiner Reserve liegt: Entfernen im Image gibt keinen Host-Platz frei":""));
-   else writeResultLineV1("Oversize image "+partition+" kept, retirement refused: "+row.message+"; the collection goes on / Image "+partition+" über dem Limit behalten, Entfernung verweigert: "+row.message+"; die Sammlung läuft weiter");
-  }
-  {
-   const{sweepOrphanImagesV1,realOrphanImagePortsV1}=await import("../🧟️orphan-images/🟦️.ts");
-   for(const row of await sweepOrphanImagesV1(root,realOrphanImagePortsV1(invocation.control.signal),{dryRun,signal:invocation.control.signal})){
-    const devices=row.device??"no device";
-    if(row.result==="detached"||row.result==="forced")writeResultLineV1("Detached the orphan image "+row.image+" ("+devices+") "+(row.result==="forced"?"by force":"politely")+": its file is gone, so its host blocks are free again / Verwaistes Image "+row.image+" ("+devices+") "+(row.result==="forced"?"mit Gewalt":"höflich")+" abgehängt: seine Datei fehlt, seine Hostblöcke sind wieder frei");
-    else if(row.reason==="dry-run")writeResultLineV1("Would detach the orphan image "+row.image+" ("+devices+"): its file is gone / Verwaistes Image "+row.image+" ("+devices+") würde abgehängt: seine Datei fehlt");
-    else writeResultLineV1("Orphan image "+row.image+" ("+devices+") kept ("+row.reason+"): its file is gone but it stays attached / Verwaistes Image "+row.image+" ("+devices+") behalten ("+row.reason+"): seine Datei fehlt, es bleibt angehängt");
-   }
-  }
-  {
-   const{sweepOrphanStateRootsV1,realOrphanStateRootPortsV1}=await import("../🧟️orphan-state-roots/🟦️.ts");
-   for(const row of await sweepOrphanStateRootsV1(realOrphanStateRootPortsV1({signal:invocation.control.signal,...process.env.SEMIO_MACHINE_STATE_DIRECTORY===undefined?{}:{own:process.env.SEMIO_MACHINE_STATE_DIRECTORY}}),{dryRun,signal:invocation.control.signal})){
-    if(row.result==="removed")writeResultLineV1("Removed the orphan state root "+row.root+" ("+row.images+" images detached, no write for more than a day) / Verwaistes Zustandsverzeichnis "+row.root+" entfernt ("+row.images+" Images abgehängt, seit über einem Tag nicht beschrieben)");
-    else if(row.result==="would-remove")writeResultLineV1("Would remove the orphan state root "+row.root+" ("+row.images+" images attached) / Verwaistes Zustandsverzeichnis "+row.root+" würde entfernt ("+row.images+" Images angehängt)");
-    else if(row.result==="failed"||row.reason==="referenced"||row.reason==="held"||row.reason==="holders-unknown"||row.reason==="table-unknown")writeResultLineV1("Orphan state root "+row.root+" kept ("+row.reason+") / Verwaistes Zustandsverzeichnis "+row.root+" behalten ("+row.reason+")");
-   }
-  }
-  const{refreshStaleImageIfQuiescentV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🔄️refresh/🟦️.ts"),{repositoryCacheBudgetV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts");
-  for(const partition of order){
-   const declared=repositoryCacheBudgetV1(root).partitions[partition];if(declared===undefined)continue;
-   const refreshed=await refreshStaleImageIfQuiescentV1({directory:declared.directory,leaseDirectory:directory,control:phaseControl}).catch(error=>{if(invocation.control.signal.aborted)throw error;writeResultLineV1("Image "+partition+" not refreshed: "+String((error as Error).message)+" / Image "+partition+" nicht aufgefrischt: "+String((error as Error).message));return undefined;});
-   if(refreshed?.outcome==="refreshed")writeResultLineV1("Refreshed the available space of image "+partition+": "+(refreshed.beforeAvailableBytes===undefined?"?":formatCacheBytesV1(refreshed.beforeAvailableBytes))+" -> "+(refreshed.afterAvailableBytes===undefined?"?":formatCacheBytesV1(refreshed.afterAvailableBytes))+(refreshed.cured?"":" (still stale)")+" / Verfügbarer Platz von Image "+partition+" aufgefrischt"+(refreshed.cured?"":" (weiterhin veraltet)"));
-  }
-  const results=await compactOnIdleV1({partitions:requested,minimumIntervalMilliseconds:idleOnly?CACHE_GC_LIMITS_V1.idleCompactionIntervalMilliseconds:0,maximumMilliseconds:CACHE_GC_LIMITS_V1.idleCompactionMaximumMilliseconds,signal:invocation.control.signal,ports:{
-   now:Date.now,due:partition=>reclaimDue(root,partition as RepositoryCachePartitionIdV1),
-   lastAt:partition=>{try{return (JSON.parse(readFileSync(join(stamps,partition+".json"),"utf8")) as {at:number}).at;}catch{return undefined;}},
-   stamp:(partition,at)=>{try{mkdirSync(stamps,{recursive:true});writeFileSync(join(stamps,partition+".json"),JSON.stringify({at}));}catch{}},
-   reclaim:async partition=>{
-    const outcome=await maintenance.reclaimImageIfQuiescentV1(invocation,phaseControl,partition as RepositoryCachePartitionIdV1,(done,total)=>routing.advanceScriptInvocation(invocation,"cache:reclaim-"+partition+"-"+done+"-"+total,"running"),undefined,rustBusy&&partition==="rust"?{onlineOnly:true}:undefined);
-    return outcome.outcome==="skipped"?{outcome:"skipped",reason:outcome.detail===undefined?outcome.reason:outcome.reason+": "+outcome.detail}:{outcome:"reclaimed",beforeBytes:outcome.beforeBytes,afterBytes:outcome.afterBytes};
-   }}});
-  for(const row of results){
-   if(row.result==="compacted")writeResultLineV1("Reclaimed image "+row.partition+": "+formatCacheBytesV1(row.beforeBytes!)+" -> "+formatCacheBytesV1(row.afterBytes!)+" on the host");
-   else if(row.result==="busy"||row.result==="failed")writeResultLineV1("Image "+row.partition+" not compacted: "+(row.message??row.result)+" / Image "+row.partition+" nicht verdichtet: "+(row.message??row.result));
-  }
+ const idleOnly=args.includes("--idle");
+ const sweepOrphanState=async(dryRun:boolean)=>{
+  await runGlobalOrphanSweepsV1({only:wholeGc?undefined:cacheArgumentsV1(args).only,dryRun},async()=>{},async()=>{
+   const {sweepOrphanStateRootsV1,realOrphanStateRootPortsV1,orphanStateRootLineV1}=await import("../🧟️orphan-state-roots/🟦️.ts");
+   for(const row of await sweepOrphanStateRootsV1(realOrphanStateRootPortsV1({signal:invocation.control.signal,...process.env.SEMIO_MACHINE_STATE_DIRECTORY===undefined?{}:{own:process.env.SEMIO_MACHINE_STATE_DIRECTORY}}),{dryRun,signal:invocation.control.signal})){const line=orphanStateRootLineV1(row,"both");if(line!==undefined)writeResultLineV1(line);}
+  });
  };
  const retireIdle=async():Promise<void>=>{
   const signal=invocation.control.signal;
@@ -469,7 +402,6 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
   await runIdleCacheCollectionV1(args.includes("--dry-run"),{
    collectDependencies:dryRun=>collectDependencies(dryRun,true),
    retire:retireIdle,
-   reclaimImages:dryRun=>reclaimImages(["rust","dependencies","graph","products","tools","diagnostics","nx"],dryRun),
   });
   return;
  }
@@ -477,12 +409,11 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
  const single=collecting?await import("../🛡️tool-pins/🟦️.ts"):undefined;
  const guarded=<T>(run:()=>Promise<T>):Promise<T>=>single===undefined?run():single.withSingleCacheGcV1(root,{write:writeResultLineV1,acquire:(resource,timeoutMs)=>leases.acquireResourceLease({directory,resource,mode:"exclusive",signal:invocation.control.signal,control:phaseControl,timeoutMs})},run);
  await guarded(async()=>{
- if(wholeGc&&!args.includes("--dry-run"))await reclaimImages(["rust"]);
  const code=await runCacheLedgerCommandV1(args,{workspace:root,environment:process.env,write:writeResultLineV1,verify,verifyRemote:async control=>{const command=await import("../../🌐️remote-cache/⌨️command/🟦️.ts"),report=await command.verifyRemoteCacheV1({root,environment:process.env,signal:control.signal,progress:async stage=>{await control.progress(stage);}},{repair:control.repair});return {report,text:language=>command.remoteCacheVerifyTextV1(language,report)};},leaseDirectory:directory},ports).finally(()=>images.settle());
  if(code!==0)process.exitCode=code;
  if(invocation.control.signal.aborted||code===130)return;
- if(wholeGc||dependencyArea){await collectDependencies(args.includes("--dry-run"),false);if(wholeGc)await reclaimImages(CACHE_IMAGE_ORDER_V1);}
- else if(args[0]==="gc"&&!args.includes("--dry-run"))await reclaimImages(cacheSelectedImagesV1(cacheLedgerV1(),cacheArgumentsV1(args).only,process.env.SEMIO_CACHE_BACKGROUND));
+ if(wholeGc||dependencyArea){await collectDependencies(args.includes("--dry-run"),false);}
+ if(args[0]==="gc")await sweepOrphanState(args.includes("--dry-run"));
   if(collecting&&!invocation.control.signal.aborted&&single!.cacheGcVerifiesToolsV1(cacheArgumentsV1(args).only))await verifyToolsAfterCollection();
  });
 }

@@ -292,6 +292,46 @@
           "proportions": {"en": "A glazed round door sits below a removable water tank in a heat-pump dryer on a moving blanket.", "de": "Eine runde Glastür sitzt unter dem Wassertank eines Wärmepumpentrockners auf einer Transportdecke."},
           "omitted": {"en": "Fine wear marks.", "de": "Feine Gebrauchsspuren."}
         }
+      },
+      "500": {
+       "status": "authored",
+       "denominator": 500,
+       "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+       "geometry": {
+        "elevation": [
+         {"id": "tank-pull", "bone": "tank", "role": "body", "z": 1, "filled": true, "tone": 0.04, "swatch": "black", "kind": "loft", "sections": [{"at": [0.358, -0.023, -0.016], "rx": 0.003, "ry": 0.063, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.358, -0.001, -0.016], "rx": 0.003, "ry": 0.063, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "lens", "bone": "door", "role": "body", "z": 2, "filled": true, "tone": 0.5, "swatch": "tone-dark", "kind": "loft", "sections": [{"at": [0.0, -0.04, 0.235], "rx": 0.157, "ry": 0.157, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.0, -0.05, 0.235], "rx": 0.157, "ry": 0.157, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "door-frame", "bone": "door", "role": "body", "z": 3, "filled": true, "tone": 1.0, "swatch": "white", "kind": "loft", "sections": [{"at": [0.0, -0.013, 0.235], "rx": 0.208, "ry": 0.208, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.0, -0.042, 0.235], "rx": 0.208, "ry": 0.208, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "panel", "bone": "unit", "role": "body", "z": 4, "filled": true, "tone": 0.8, "swatch": "tone-light", "kind": "loft", "sections": [{"at": [0.6245, 0.729, 0.0], "rx": 0.0045, "ry": 0.292, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.6245, 0.827, 0.0], "rx": 0.0045, "ry": 0.292, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "plinth", "bone": "unit", "role": "body", "z": 5, "filled": true, "tone": 0.5, "swatch": "tone-dark", "kind": "loft", "sections": [{"at": [0.309, 0.0, 0.0], "rx": 0.309, "ry": 0.296, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.309, 0.037, 0.0], "rx": 0.309, "ry": 0.296, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "unit", "bone": "unit", "role": "body", "z": 6, "filled": true, "tone": 1.0, "swatch": "white", "kind": "loft", "sections": [{"at": [0.3135, 0.037, 0.0], "rx": 0.3135, "ry": 0.299, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.3135, 0.85, 0.0], "rx": 0.3135, "ry": 0.299, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "blanket", "bone": "blanket", "role": "body", "z": 7, "filled": true, "tone": 0.8, "swatch": "tone-light", "kind": "loft", "sections": [{"at": [0.45, 0.0, 0.0], "rx": 0.45, "ry": 0.375, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.45, 0.016, 0.0], "rx": 0.45, "ry": 0.375, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]}
+        ],
+        "front": [
+         {"id": "plinth", "bone": "unit", "role": "body", "z": 1, "filled": true, "tone": 0.5, "swatch": "tone-dark", "kind": "loft", "sections": [{"at": [0.309, 0.0, 0.0], "rx": 0.309, "ry": 0.296, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.309, 0.037, 0.0], "rx": 0.309, "ry": 0.296, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "unit", "bone": "unit", "role": "body", "z": 2, "filled": true, "tone": 1.0, "swatch": "white", "kind": "loft", "sections": [{"at": [0.3135, 0.037, 0.0], "rx": 0.3135, "ry": 0.299, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.3135, 0.85, 0.0], "rx": 0.3135, "ry": 0.299, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "panel", "bone": "unit", "role": "body", "z": 3, "filled": true, "tone": 0.8, "swatch": "tone-light", "kind": "loft", "sections": [{"at": [0.6245, 0.729, 0.0], "rx": 0.0045, "ry": 0.292, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.6245, 0.827, 0.0], "rx": 0.0045, "ry": 0.292, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "tank-pull", "bone": "tank", "role": "body", "z": 4, "filled": true, "tone": 0.04, "swatch": "black", "kind": "loft", "sections": [{"at": [0.358, -0.023, -0.016], "rx": 0.003, "ry": 0.063, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.358, -0.001, -0.016], "rx": 0.003, "ry": 0.063, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "door-frame", "bone": "door", "role": "body", "z": 5, "filled": true, "tone": 1.0, "swatch": "white", "kind": "loft", "sections": [{"at": [0.0, -0.013, 0.235], "rx": 0.208, "ry": 0.208, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.0, -0.042, 0.235], "rx": 0.208, "ry": 0.208, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "lens", "bone": "door", "role": "body", "z": 6, "filled": true, "tone": 0.5, "swatch": "tone-dark", "kind": "loft", "sections": [{"at": [0.0, -0.04, 0.235], "rx": 0.157, "ry": 0.157, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.0, -0.05, 0.235], "rx": 0.157, "ry": 0.157, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "blanket", "bone": "blanket", "role": "body", "z": 7, "filled": true, "tone": 0.8, "swatch": "tone-light", "kind": "loft", "sections": [{"at": [0.45, 0.0, 0.0], "rx": 0.45, "ry": 0.375, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.45, 0.016, 0.0], "rx": 0.45, "ry": 0.375, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]}
+        ],
+        "plan": [
+         {"id": "blanket", "bone": "blanket", "role": "body", "z": 1, "filled": true, "tone": 0.8, "swatch": "tone-light", "kind": "loft", "sections": [{"at": [0.45, 0.0, 0.0], "rx": 0.45, "ry": 0.375, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.45, 0.016, 0.0], "rx": 0.45, "ry": 0.375, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "plinth", "bone": "unit", "role": "body", "z": 2, "filled": true, "tone": 0.5, "swatch": "tone-dark", "kind": "loft", "sections": [{"at": [0.309, 0.0, 0.0], "rx": 0.309, "ry": 0.296, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.309, 0.037, 0.0], "rx": 0.309, "ry": 0.296, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "lens", "bone": "door", "role": "body", "z": 3, "filled": true, "tone": 0.5, "swatch": "tone-dark", "kind": "loft", "sections": [{"at": [0.0, -0.04, 0.235], "rx": 0.157, "ry": 0.157, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.0, -0.05, 0.235], "rx": 0.157, "ry": 0.157, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "door-frame", "bone": "door", "role": "body", "z": 4, "filled": true, "tone": 1.0, "swatch": "white", "kind": "loft", "sections": [{"at": [0.0, -0.013, 0.235], "rx": 0.208, "ry": 0.208, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.0, -0.042, 0.235], "rx": 0.208, "ry": 0.208, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "tank-pull", "bone": "tank", "role": "body", "z": 5, "filled": true, "tone": 0.04, "swatch": "black", "kind": "loft", "sections": [{"at": [0.358, -0.023, -0.016], "rx": 0.003, "ry": 0.063, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.358, -0.001, -0.016], "rx": 0.003, "ry": 0.063, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "panel", "bone": "unit", "role": "body", "z": 6, "filled": true, "tone": 0.8, "swatch": "tone-light", "kind": "loft", "sections": [{"at": [0.6245, 0.729, 0.0], "rx": 0.0045, "ry": 0.292, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.6245, 0.827, 0.0], "rx": 0.0045, "ry": 0.292, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "unit", "bone": "unit", "role": "body", "z": 7, "filled": true, "tone": 1.0, "swatch": "white", "kind": "loft", "sections": [{"at": [0.3135, 0.037, 0.0], "rx": 0.3135, "ry": 0.299, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.3135, 0.85, 0.0], "rx": 0.3135, "ry": 0.299, "exponent": 12, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]}
+        ]
+       },
+       "decisions": {
+        "essence": {"en": "White dryer box with a dark round lens on a toned blanket.", "de": "Weißer Trocknerkasten mit dunkler runder Linse auf getönter Decke."},
+        "proportions": {"en": "The toned panel and the black tank pull sit above the door frame.", "de": "Die getönte Blende und der schwarze Tankgriff sitzen über dem Türrahmen."},
+        "simplified": {"en": "Sides, top and front as one white unit on a dark plinth.", "de": "Seiten, Deckel und Front als ein weißes Gerät auf dunklem Sockel."},
+        "omitted": {"en": "Drum opening, lint filter and tank body.", "de": "Trommelöffnung, Flusensieb und Tankkörper."}
+       }
       }
     },
     "volumes": {

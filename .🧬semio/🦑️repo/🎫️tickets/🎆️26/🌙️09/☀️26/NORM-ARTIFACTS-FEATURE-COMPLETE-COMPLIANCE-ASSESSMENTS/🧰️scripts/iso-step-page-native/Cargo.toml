@@ -1,0 +1,13 @@
+[workspace]
+[package]
+name = "iso-step-page-owner-witness"
+version = "0.1.0"
+edition = "2024"
+[dependencies]
+semio-framework-job = { path = "../../../../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
+semio-framework-value = { path = "../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-plugin-decl-media = { path = "../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📦️packages/🦀️rust" }
+serde_json = "1"
+[[test]]
+name = "step-page-owner"
+path = "../../🧰️scripts/iso-step-page-law.rs"

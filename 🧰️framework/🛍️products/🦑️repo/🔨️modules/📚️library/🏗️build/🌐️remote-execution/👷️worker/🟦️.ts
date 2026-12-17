@@ -28,7 +28,7 @@ import {casReserveBytesV1,measureCasPartitionV1} from "../../🗄️cas/🌡️p
 import {CAS_POLICY_V1} from "../../🗄️cas/🧬️schema/🟦️.ts";
 import {remoteExecutionDiskNeedBytesV1} from "../🛰️agent/💽️disk/🟦️.ts";
 import type {RemoteExecutionNeedClassV1} from "../🌡️load/🧮️need/🟦️.ts";
-import type {NativeImageSharedReaderV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
+import type {NativeDirectorySharedReaderV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";
 import {followAbort,sleepUnlessAborted,withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import {createWorkerMaintenanceV1} from "./🧹️maintenance/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
@@ -96,7 +96,7 @@ async function limited<T>(items:readonly T[],limit:number,work:(item:T)=>Promise
 const BLOB_PROTECT_MILLISECONDS_V1=600000,FETCH_CONCURRENCY_V1=32,IMAGE_STEP_ENTRIES_V1=32;
 
 /** 👓️ What a collection asks of the cache image its home lives in: `run` executes one short step under the shared lease of that image (without a reader the step runs as it is). */
-export type RemoteExecutionImageReaderV1=Pick<NativeImageSharedReaderV1,"run">;
+export type RemoteExecutionImageReaderV1=Pick<NativeDirectorySharedReaderV1,"run">;
 /** 🖼️ The readers of the cache images of a workspace: the reader of the image a path lies in. */
 export type RemoteExecutionImagesV1=Readonly<{reader(path:string):RemoteExecutionImageReaderV1}>;
 /** 🔭️ Where a collection step runs and how it is cancelled. */

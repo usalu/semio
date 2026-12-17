@@ -1,0 +1,61 @@
+[
+  {
+    "locale": "en",
+    "html": [
+      "<button id='framework.panel.artifact'></button><button id='framework.panel.inspection'></button>",
+      "<div data-tree-window-key='process3d-play-document.tree' data-tree-window-total='1' data-tree-window-offset='0' data-tree-window-length='1'>",
+      "<div role='treeitem' id='stock' aria-expanded='true'></div>",
+      "<div data-tree-window-total='1' data-tree-window-offset='0' data-tree-window-length='1'>",
+      "<div role='treeitem' id='step-a' aria-expanded='true' data-fixture-kind='Kind: Cut'></div>",
+      "<div data-tree-window-total='1' data-tree-window-offset='0' data-tree-window-length='1'>",
+      "<div role='treeitem' id='step-a#0' aria-expanded='true'></div>",
+      "<div data-tree-window-total='1' data-tree-window-offset='0' data-tree-window-length='1'>",
+      "<div role='treeitem' id='step-b' data-fixture-kind='Kind: Drill'></div>",
+      "<div role='treeitem' id='step-b#0'></div></div></div></div></div>",
+      "<div id='inspection'><div id='process3d-play-inspector.step.id'></div><div id='process3d-play-inspector.step.kind'></div></div>"
+    ],
+    "expected": [{ "index": 0, "id": "step-a", "kind": "Cut" }, { "index": 1, "id": "step-b", "kind": "Drill" }]
+  },
+  {
+    "locale": "de",
+    "html": [
+      "<button id='framework.panel.artifact'></button><button id='framework.panel.inspection'></button>",
+      "<div data-tree-window-key='process3d-play-document.tree' data-tree-window-total='1' data-tree-window-offset='0' data-tree-window-length='1'>",
+      "<div role='treeitem' id='stock' aria-expanded='false'></div>",
+      "<div hidden><div role='treeitem' id='step-z' data-fixture-kind='Art: Anbau'></div>",
+      "<div role='treeitem' id='step-z@component'></div></div></div>",
+      "<div id='inspection'><div id='process3d-play-inspector.step.id'></div><div id='process3d-play-inspector.step.kind'></div></div>"
+    ],
+    "expected": [{ "index": 0, "id": "step-z", "kind": "Attach" }]
+  },
+  {
+    "locale": "en",
+    "html": [
+      "<button id='framework.panel.artifact'></button>",
+      "<div data-tree-window-key='process3d-play-document.tree' data-tree-window-total='1' data-tree-window-offset='0' data-tree-window-length='1'>",
+      "<div role='treeitem' id='stock'></div></div>"
+    ],
+    "expected": []
+  },
+  {
+    "locale": "en",
+    "html": [
+      "<button id='framework.panel.artifact'></button>",
+      "<div data-tree-window-key='process3d-play-document.tree' data-tree-window-total='1' data-tree-window-offset='0' data-tree-window-length='1'>",
+      "<div role='treeitem' id='stock'></div>",
+      "<div data-tree-window-total='2' data-tree-window-offset='0' data-tree-window-length='1'></div></div>"
+    ],
+    "refusal": "materialized"
+  },
+  {
+    "locale": "en",
+    "html": [
+      "<button id='framework.panel.artifact'></button><button id='framework.panel.inspection'></button>",
+      "<div data-tree-window-key='process3d-play-document.tree' data-tree-window-total='1' data-tree-window-offset='0' data-tree-window-length='1'>",
+      "<div role='treeitem' id='stock'></div>",
+      "<div role='treeitem' id='step-current' data-fixture-inspected-id='step-old' data-fixture-kind='Kind: Cut'></div></div>",
+      "<div id='inspection'><div id='process3d-play-inspector.step.id'></div><div id='process3d-play-inspector.step.kind'></div></div>"
+    ],
+    "refusal": "selected typed step"
+  }
+]

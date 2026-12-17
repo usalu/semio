@@ -1,0 +1,7 @@
+{
+  "magic": "SPB1",
+  "size": 65481,
+  "pageBytes": 65480,
+  "firstByte": 7,
+  "lastByte": 9
+}

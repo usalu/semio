@@ -1,0 +1,9 @@
+# Native schema metadata settlement regression
+
+Readiness installer `20261216T160509133Z-81856-hd5dc7` failed compiling `semio-framework-value-native-schema`: `🎛️drive.rs` references a missing `NativeRecordMatcher.metadata` field across lines 41–174, with E0609 and cascading E0308. The live matcher and 4b396cfc3fcd cut both exhibited the mismatch. This is separate from the earlier producerless matcher option fix.
+
+The matcher now owns the typed metadata operation and `Settlement` across funded turns, initializes it empty, resumes that exact operation ahead of fresh selection, refuses close before it settles, and excludes it from the terminal-empty witness. The existing driver and producerless handling were preserved. `metadata-close-cuts.json` and `native_matcher_interrupted_metadata_settles_before_close` exercise six interrupted receives with the existing funded receiver driver, requiring pending work to settle before terminal close. These Rust changes and tests have not yet been compiled or run; no competing Cargo build was started. Snapshot timing must be checked before interpreting any previously queued native result.
+
+Managed native run `20261216T171420503Z-53347-5xmirw` compiled `semio-framework-value-native-schema` and passed `native_matcher_interrupted_metadata_settles_before_close`: 1 passed, 0 failed, 6 filtered, exit 0. The test does not assert which individual cuts reached Post or Release.
+
+Store replacement retry `20261216T202001030Z-44145-6271ty` exited 101 before any test, on 15 native-schema errors: live matcher field had been reasserted away while the walk and driver still referenced it. The previously green field, initialization, close guard and terminal check were restored against the freshly reread live source. Restored source SHA-256 was `adbc01702ed04afc529a7b62b8ed2f7adbae658903b38a0dd0dbd3dbbab01335`; the resume selection was still present. No new compile was started, and the store test has no verdict from that run.

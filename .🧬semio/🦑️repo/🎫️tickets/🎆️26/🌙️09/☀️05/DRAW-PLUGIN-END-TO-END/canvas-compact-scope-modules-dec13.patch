@@ -1,0 +1,511 @@
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎨️scene-canvas2d/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎨️scene-canvas2d/🦀️.rs
+@@ -44,3 +44,508 @@
+ #[cfg(test)]
+ #[path = "../../../🧱️elements/🗣️Interpreter/🧪️tests/🖼️wgpu-ui-image-loading/🦀️.rs"]
+ mod ui_image_loading_tests;
++
++mod indexed_scope_planner {
++
++use semio_framework_job::{RetainedCloneGrant, RetainedCloneProgress};
++use semio_renderer_wgpu_scene_state::{CanvasLayer, CanvasScopeError};
++use std::{alloc::{Layout, alloc, dealloc}, mem::{ManuallyDrop, MaybeUninit, size_of}, ptr::NonNull};
++
++/// 📍 A group is referenced by its original layer and ancestry depth.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct CanvasGroupIndex { pub layer: usize, pub depth: usize }
++
++/// 📜 Compact operations refer to the unchanged input instead of cloning names.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum CanvasCompactScopeOp { BeginGroup(CanvasGroupIndex), EndGroup(CanvasGroupIndex), BeginLayer(usize), Paint(usize), EndLayer(usize) }
++
++/// ❌ A plan or its explicitly bounded index was refused.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum CanvasIndexedPlanError { Scope(CanvasScopeError), Capacity, Allocation, ProbeLimit }
++
++/// ⏩ One bounded planning step.
++#[derive(Debug, PartialEq, Eq)]
++pub enum CanvasIndexedPlanStep { Pending, Operation(CanvasCompactScopeOp), Complete, Rejected(CanvasIndexedPlanError), Cancelled }
++
++#[derive(Clone, Copy)] struct IndexEntry { hash: u64, first: CanvasGroupIndex, last_layer: usize }
++#[derive(Clone, Copy)] enum AfterCompare { Lookup, Ancestor, Common }
++#[derive(Clone, Copy)] enum Phase { Count, Allocate, Initialize, ValidateLayer, Group, Hash, Probe, Ancestor, EmitLayer, Common, Close, Open, NodeBegin, Paint, NodeEnd, CloseAll, Compare(CanvasGroupIndex, CanvasGroupIndex, usize, AfterCompare), Done, Rejected, Cancelled }
++
++/// 📦 Owns the exact layer snapshot and compact index until admitted release.
++pub struct CanvasIndexedScopePlanner {
++    layers: ManuallyDrop<Vec<CanvasLayer>>,
++    input_taken: bool,
++    index: Option<NonNull<MaybeUninit<Option<IndexEntry>>>>,
++    slots: usize,
++    initialized: usize,
++    count: usize,
++    max_depth: usize,
++    phase: Phase,
++    error: Option<CanvasIndexedPlanError>,
++    layer: usize,
++    previous_visible: Option<usize>,
++    depth: usize,
++    ancestor: usize,
++    matched_slot: usize,
++    hash: u64,
++    hash_offset: usize,
++    probe: usize,
++    isolated: bool,
++    reentry: bool,
++    open: [CanvasGroupIndex; 4],
++    open_len: usize,
++    common: usize,
++}
++
++/// 🔒 The index allocation is uniquely owned and only accessed through the planner.
++unsafe impl Send for CanvasIndexedScopePlanner {}
++const _: fn() = || { fn require_send<T: Send>() {} require_send::<CanvasLayer>(); };
++
++fn visible(layer: &CanvasLayer) -> bool { layer.role.as_deref() != Some("meta") && layer.visible != Some(false) }
++fn opacity_valid(opacity: f32) -> bool { opacity.is_finite() && (0.0..=1.0).contains(&opacity) }
++fn blend_valid(mode: &str) -> bool { matches!(mode, "normal" | "multiply" | "screen" | "overlay" | "darken" | "lighten" | "color-dodge" | "color-burn" | "hard-light" | "soft-light" | "difference" | "exclusion" | "hue" | "saturation" | "color" | "luminosity") }
++
++impl CanvasIndexedScopePlanner {
++    /// 📥 Takes the original immutable input and clamps the nesting authority to four.
++    pub fn new(layers: Vec<CanvasLayer>, max_depth: usize) -> Self {
++        Self { layers: ManuallyDrop::new(layers), input_taken: false, index: None, slots: 0, initialized: 0, count: 0, max_depth: max_depth.min(4), phase: Phase::Count, error: None, layer: 0, previous_visible: None, depth: 0, ancestor: 0, matched_slot: 0, hash: 0, hash_offset: 0, probe: 0, isolated: false, reentry: false, open: [CanvasGroupIndex { layer: 0, depth: 0 }; 4], open_len: 0, common: 0 }
++    }
++
++    /// 📖 Borrows the retained snapshot while compact operations are consumed.
++    pub fn input(&self) -> Option<&[CanvasLayer]> { if self.input_taken { None } else { Some(&self.layers) } }
++
++    fn layout(&self) -> Option<Layout> { Layout::array::<MaybeUninit<Option<IndexEntry>>>(self.slots).ok() }
++    fn slot(&self, index: usize) -> Option<IndexEntry> { unsafe { self.index.expect("paid index").as_ptr().add(index).read().assume_init() } }
++    fn write_slot(&mut self, index: usize, entry: Option<IndexEntry>) { unsafe { self.index.expect("paid index").as_ptr().add(index).write(MaybeUninit::new(entry)); } }
++    fn here(&self) -> CanvasGroupIndex { CanvasGroupIndex { layer: self.layer, depth: self.depth } }
++    fn reject(&mut self, error: CanvasIndexedPlanError) -> CanvasIndexedPlanStep { self.error = Some(error.clone()); self.phase = Phase::Rejected; CanvasIndexedPlanStep::Rejected(error) }
++    fn compare(&mut self, left: CanvasGroupIndex, right: CanvasGroupIndex, after: AfterCompare) { self.phase = Phase::Compare(left, right, 0, after); }
++
++    /// 📏 Quotes fixed cursor work, a 64-byte identity chunk and any one-time index backing.
++    pub fn next_demand(&self) -> Option<RetainedCloneGrant> {
++        let capacity = if matches!(self.phase, Phase::Allocate) && self.count != 0 { self.layout()?.size() } else { 0 };
++        Some(RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: size_of::<Self>().checked_add(128)?, maximum_capacity_bytes: capacity, maximum_depth: 1, ..Default::default() })
++    }
++
++    /// 🛑 Stops planning without releasing the original input or index.
++    pub fn cancel(&mut self) { if !matches!(self.phase, Phase::Done | Phase::Rejected) { self.phase = Phase::Cancelled; } }
++
++    /// ♻️ Quotes the index allocation after planning stops.
++    pub fn next_close_demand(&self) -> Option<RetainedCloneGrant> {
++        if !matches!(self.phase, Phase::Done | Phase::Rejected | Phase::Cancelled) { return None; }
++        Some(RetainedCloneGrant { maximum_items: 1, maximum_release_bytes: if self.index.is_some() { self.layout()?.size() } else { 0 }, maximum_depth: 1, ..Default::default() })
++    }
++
++    /// ♻️ Releases only the paid index backing, preserving the original input.
++    pub fn close_index_step(&mut self, grant: RetainedCloneGrant) -> Option<(bool, RetainedCloneProgress)> {
++        let demand = self.next_close_demand()?;
++        if self.index.is_none() { return Some((true, RetainedCloneProgress::default())); }
++        if grant.maximum_items < 1 || grant.maximum_depth < 1 || grant.maximum_release_bytes < demand.maximum_release_bytes { return Some((false, RetainedCloneProgress::default())); }
++        let pointer = self.index.take().expect("paid index");
++        unsafe { dealloc(pointer.as_ptr().cast(), self.layout()?); }
++        Some((true, RetainedCloneProgress { copied_items: 1, released_bytes: demand.maximum_release_bytes, ..Default::default() }))
++    }
++
++    /// 📤 Transfers the original input after the compact index has retired.
++    pub fn take_input(&mut self, grant: RetainedCloneGrant) -> Option<(Vec<CanvasLayer>, RetainedCloneProgress)> {
++        let bytes = size_of::<Vec<CanvasLayer>>();
++        if self.input_taken || self.index.is_some() || !matches!(self.phase, Phase::Done | Phase::Rejected | Phase::Cancelled) || grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < bytes { return None; }
++        self.input_taken = true;
++        Some((std::mem::take(&mut *self.layers), RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() }))
++    }
++
++    /// 🧩 Performs one bounded step and emits no operations before full validation.
++    pub fn step(&mut self, grant: RetainedCloneGrant) -> (CanvasIndexedPlanStep, RetainedCloneProgress) {
++        let Some(demand) = self.next_demand() else { return (self.reject(CanvasIndexedPlanError::Capacity), RetainedCloneProgress::default()) };
++        if grant.maximum_items < 1 || grant.maximum_depth < 1 || grant.maximum_copy_bytes < demand.maximum_copy_bytes || grant.maximum_capacity_bytes < demand.maximum_capacity_bytes { return (CanvasIndexedPlanStep::Pending, RetainedCloneProgress::default()); }
++        let (step, allocated) = self.advance();
++        (step, RetainedCloneProgress { copied_items: 1, copied_bytes: demand.maximum_copy_bytes, retained_capacity_bytes: allocated, ..Default::default() })
++    }
++
++    fn advance(&mut self) -> (CanvasIndexedPlanStep, usize) {
++        use CanvasCompactScopeOp as Op; use CanvasIndexedPlanStep as Step;
++        macro_rules! fail { ($error:expr) => { return (self.reject($error), 0) }; }
++        match self.phase {
++            Phase::Count => {
++                if self.layer == self.layers.len() {
++                    self.layer = 0;
++                    if self.count == 0 { self.phase = Phase::ValidateLayer; }
++                    else if let Some(slots) = self.count.checked_mul(2).and_then(usize::checked_next_power_of_two) { self.slots = slots.max(8); self.phase = Phase::Allocate; }
++                    else { fail!(CanvasIndexedPlanError::Capacity); }
++                } else {
++                    let layer = &self.layers[self.layer];
++                    if visible(layer) {
++                        if layer.groups.len() > 4 { fail!(CanvasIndexedPlanError::Scope(CanvasScopeError::DepthExceeded)); }
++                        if let Some(count) = self.count.checked_add(layer.groups.len()) { self.count = count; } else { fail!(CanvasIndexedPlanError::Capacity); }
++                    }
++                    self.layer += 1;
++                }
++            }
++            Phase::Allocate => {
++                let Some(layout) = self.layout() else { fail!(CanvasIndexedPlanError::Capacity) };
++                let Some(pointer) = NonNull::new(unsafe { alloc(layout) }.cast::<MaybeUninit<Option<IndexEntry>>>()) else { fail!(CanvasIndexedPlanError::Allocation) };
++                self.index = Some(pointer); self.phase = Phase::Initialize; return (Step::Pending, layout.size());
++            }
++            Phase::Initialize => { self.write_slot(self.initialized, None); self.initialized += 1; if self.initialized == self.slots { self.phase = Phase::ValidateLayer; } }
++            Phase::ValidateLayer => {
++                if self.layer == self.layers.len() { self.layer = 0; self.previous_visible = None; self.phase = Phase::EmitLayer; return (Step::Pending, 0); }
++                let layer = &self.layers[self.layer];
++                if !visible(layer) { self.layer += 1; return (Step::Pending, 0); }
++                if layer.groups.len() > 4 { fail!(CanvasIndexedPlanError::Scope(CanvasScopeError::DepthExceeded)); }
++                self.depth = 0; self.reentry = false; self.phase = Phase::Group;
++            }
++            Phase::Group => {
++                let layer = &self.layers[self.layer];
++                if self.depth == layer.groups.len() {
++                    let opacity = layer.opacity.unwrap_or(1.0); let blend = layer.blend_mode.as_deref().unwrap_or("normal");
++                    if !opacity_valid(opacity) || !blend_valid(blend) { fail!(CanvasIndexedPlanError::Scope(CanvasScopeError::InvalidLayer)); }
++                    self.isolated = opacity != 1.0 || blend != "normal";
++                    if layer.groups.len().checked_add(usize::from(self.isolated)).is_none_or(|depth| depth > self.max_depth) { fail!(CanvasIndexedPlanError::Scope(CanvasScopeError::DepthExceeded)); }
++                    if self.reentry { fail!(CanvasIndexedPlanError::Scope(CanvasScopeError::ReenteredGroup)); }
++                    self.previous_visible = Some(self.layer); self.layer += 1; self.phase = Phase::ValidateLayer; return (Step::Pending, 0);
++                }
++                let group = &layer.groups[self.depth];
++                if group.id.is_empty() || !opacity_valid(group.opacity) || !blend_valid(&group.blend_mode) { fail!(CanvasIndexedPlanError::Scope(CanvasScopeError::InvalidGroup)); }
++                self.hash = 0xcbf29ce484222325; self.hash_offset = 0; self.probe = 0; self.phase = Phase::Hash;
++            }
++            Phase::Hash => {
++                let id = self.layers[self.layer].groups[self.depth].id.as_bytes(); let end = self.hash_offset.saturating_add(64).min(id.len());
++                for byte in &id[self.hash_offset..end] { self.hash = (self.hash ^ u64::from(*byte)).wrapping_mul(0x100000001b3); }
++                self.hash_offset = end; if end == id.len() { self.phase = Phase::Probe; }
++            }
++            Phase::Probe => {
++                if self.probe == 32 { fail!(CanvasIndexedPlanError::ProbeLimit); }
++                let slot = (self.hash as usize).wrapping_add(self.probe) & (self.slots - 1);
++                match self.slot(slot) {
++                    None => { self.write_slot(slot, Some(IndexEntry { hash: self.hash, first: self.here(), last_layer: self.layer })); self.depth += 1; self.phase = Phase::Group; }
++                    Some(entry) if entry.hash == self.hash => { self.matched_slot = slot; self.compare(self.here(), entry.first, AfterCompare::Lookup); }
++                    Some(_) => self.probe += 1,
++                }
++            }
++            Phase::Ancestor => {
++                if self.ancestor == self.depth { let mut entry = self.slot(self.matched_slot).expect("matched group"); if self.previous_visible != Some(entry.last_layer) { self.reentry = true; } entry.last_layer = self.layer; self.write_slot(self.matched_slot, Some(entry)); self.depth += 1; self.phase = Phase::Group; }
++                else { let entry = self.slot(self.matched_slot).expect("matched group"); self.compare(CanvasGroupIndex { layer: self.layer, depth: self.ancestor }, CanvasGroupIndex { layer: entry.first.layer, depth: self.ancestor }, AfterCompare::Ancestor); }
++            }
++            Phase::EmitLayer => {
++                if self.layer == self.layers.len() { self.phase = Phase::CloseAll; }
++                else if !visible(&self.layers[self.layer]) { self.layer += 1; }
++                else { self.common = 0; self.phase = Phase::Common; }
++            }
++            Phase::Common => { if self.common == self.open_len || self.common == self.layers[self.layer].groups.len() { self.phase = Phase::Close; } else { self.compare(self.open[self.common], CanvasGroupIndex { layer: self.layer, depth: self.common }, AfterCompare::Common); } }
++            Phase::Close => { if self.open_len > self.common { self.open_len -= 1; return (Step::Operation(Op::EndGroup(self.open[self.open_len])), 0); } self.phase = Phase::Open; }
++            Phase::Open => {
++                if self.open_len < self.layers[self.layer].groups.len() { let group = CanvasGroupIndex { layer: self.layer, depth: self.open_len }; self.open[self.open_len] = group; self.open_len += 1; return (Step::Operation(Op::BeginGroup(group)), 0); }
++                let layer = &self.layers[self.layer]; self.isolated = layer.opacity.unwrap_or(1.0) != 1.0 || layer.blend_mode.as_deref().unwrap_or("normal") != "normal"; self.phase = Phase::NodeBegin;
++            }
++            Phase::NodeBegin => { self.phase = Phase::Paint; if self.isolated { return (Step::Operation(Op::BeginLayer(self.layer)), 0); } }
++            Phase::Paint => { self.phase = Phase::NodeEnd; return (Step::Operation(Op::Paint(self.layer)), 0); }
++            Phase::NodeEnd => { let index = self.layer; self.layer += 1; self.phase = Phase::EmitLayer; if self.isolated { return (Step::Operation(Op::EndLayer(index)), 0); } }
++            Phase::CloseAll => { if self.open_len != 0 { self.open_len -= 1; return (Step::Operation(Op::EndGroup(self.open[self.open_len])), 0); } self.phase = Phase::Done; return (Step::Complete, 0); }
++            Phase::Compare(left, right, offset, after) => {
++                let a = self.layers[left.layer].groups[left.depth].id.as_bytes(); let b = self.layers[right.layer].groups[right.depth].id.as_bytes(); let end = offset.saturating_add(64).min(a.len());
++                let equal = a.len() == b.len() && a[offset..end] == b[offset..end];
++                if equal && end < a.len() { self.phase = Phase::Compare(left, right, end, after); return (Step::Pending, 0); }
++                match after {
++                    AfterCompare::Lookup => if equal {
++                        let entry = self.slot(self.matched_slot).expect("matched group"); let current = &self.layers[left.layer].groups[left.depth]; let prior = &self.layers[right.layer].groups[right.depth];
++                        if entry.last_layer == self.layer { fail!(CanvasIndexedPlanError::Scope(CanvasScopeError::InvalidGroup)); }
++                        if left.depth != right.depth || current.opacity != prior.opacity || current.blend_mode != prior.blend_mode { fail!(CanvasIndexedPlanError::Scope(CanvasScopeError::InconsistentGroup)); }
++                        self.ancestor = 0; self.phase = Phase::Ancestor;
++                    } else { self.probe += 1; self.phase = Phase::Probe; },
++                    AfterCompare::Ancestor => { if !equal { fail!(CanvasIndexedPlanError::Scope(CanvasScopeError::InconsistentGroup)); } self.ancestor += 1; self.phase = Phase::Ancestor; }
++                    AfterCompare::Common => { if equal { self.common += 1; self.phase = Phase::Common; } else { self.phase = Phase::Close; } }
++                }
++            }
++            Phase::Done => return (Step::Complete, 0),
++            Phase::Rejected => return (Step::Rejected(self.error.clone().expect("retained planner error")), 0),
++            Phase::Cancelled => return (Step::Cancelled, 0),
++        }
++        (Step::Pending, 0)
++    }
++}
++
++impl Drop for CanvasIndexedScopePlanner {
++    fn drop(&mut self) {
++        if self.input_taken && self.index.is_none() { unsafe { ManuallyDrop::drop(&mut self.layers) } }
++        else if !std::thread::panicking() { panic!("Canvas scope planner abandoned its input or index"); }
++    }
++}
++
++}
++
++mod compact_scope_buffer {
++
++use semio_framework_job::{RetainedCloneGrant, RetainedCloneProgress};
++use std::{alloc::{Layout, alloc, dealloc}, mem::{MaybeUninit, size_of}, ptr::NonNull};
++use crate::indexed_scope_planner::CanvasCompactScopeOp;
++
++/// ❌ The bounded operation backing or its state was refused.
++#[derive(Debug, PartialEq, Eq)]
++pub enum CanvasCompactBufferError { Capacity, Allocation, State }
++
++/// 🧺 Owns one exact allocation until it is transferred or retired under a grant.
++pub struct CanvasCompactScopeBuffer {
++    pointer: Option<NonNull<MaybeUninit<CanvasCompactScopeOp>>>,
++    capacity: usize,
++    len: usize,
++    reserved: bool,
++    sealed: bool,
++    binding: Option<(usize, usize)>,
++}
++
++/// 🔒 The backing is uniquely owned and only mutated through an exclusive reference.
++unsafe impl Send for CanvasCompactScopeBuffer {}
++
++impl Default for CanvasCompactScopeBuffer {
++    fn default() -> Self { Self { pointer: None, capacity: 0, len: 0, reserved: true, sealed: false, binding: None } }
++}
++
++impl CanvasCompactScopeBuffer {
++    /// 📏 Bounds group opens/closes, node isolation and paint for the whole layer count.
++    pub fn new(layer_count: usize) -> Option<Self> {
++        let capacity = if layer_count == 0 { 0 } else { layer_count.checked_mul(11)?.checked_add(4)? };
++        Some(Self { pointer: None, capacity, len: 0, reserved: capacity == 0, sealed: false, binding: None })
++    }
++    fn layout(&self) -> Option<Layout> { Layout::array::<MaybeUninit<CanvasCompactScopeOp>>(self.capacity).ok() }
++    /// 🧱 Reports whether the private backing was admitted.
++    pub fn is_reserved(&self) -> bool { self.reserved }
++    /// 🔒 Reports whether complete validated operations are readable.
++    pub fn is_sealed(&self) -> bool { self.sealed }
++    /// 📏 Quotes the exact uninitialized operation backing.
++    pub fn reserve_demand(&self) -> Option<RetainedCloneGrant> {
++        Some(RetainedCloneGrant { maximum_items: 1, maximum_capacity_bytes: if self.reserved { 0 } else { self.layout()?.size() }, maximum_depth: 1, ..Default::default() })
++    }
++    /// 🧱 Obtains the one quoted backing allocation without initializing its unused slots.
++    pub fn reserve_step(&mut self, grant: RetainedCloneGrant) -> Result<(bool, RetainedCloneProgress), CanvasCompactBufferError> {
++        if self.reserved { return Ok((true, RetainedCloneProgress::default())); }
++        let demand = self.reserve_demand().ok_or(CanvasCompactBufferError::Capacity)?;
++        if grant.maximum_items < 1 || grant.maximum_depth < 1 || grant.maximum_capacity_bytes < demand.maximum_capacity_bytes { return Ok((false, RetainedCloneProgress::default())); }
++        let layout = self.layout().ok_or(CanvasCompactBufferError::Capacity)?;
++        let pointer = NonNull::new(unsafe { alloc(layout) }.cast::<MaybeUninit<CanvasCompactScopeOp>>()).ok_or(CanvasCompactBufferError::Allocation)?;
++        self.pointer = Some(pointer); self.reserved = true;
++        Ok((true, RetainedCloneProgress { copied_items: 1, retained_capacity_bytes: layout.size(), ..Default::default() }))
++    }
++    /// 📥 Appends one operation to an unsealed private buffer.
++    pub fn push(&mut self, op: CanvasCompactScopeOp, grant: RetainedCloneGrant) -> Result<(bool, RetainedCloneProgress), CanvasCompactBufferError> {
++        if !self.reserved || self.sealed || self.len == self.capacity { return Err(CanvasCompactBufferError::State); }
++        let bytes = size_of::<CanvasCompactScopeOp>();
++        if grant.maximum_items < 1 || grant.maximum_depth < 1 || grant.maximum_copy_bytes < bytes { return Ok((false, RetainedCloneProgress::default())); }
++        unsafe { self.pointer.expect("reserved nonempty backing").as_ptr().add(self.len).write(MaybeUninit::new(op)); }
++        self.len += 1;
++        Ok((true, RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() }))
++    }
++    /// 🔒 Makes the complete private operation sequence readable.
++    pub(crate) fn seal(&mut self, layers: &[semio_renderer_wgpu_scene_state::CanvasLayer]) -> bool {
++        if !self.reserved || self.sealed { return false; }
++        self.binding = Some((layers.as_ptr() as usize, layers.len())); self.sealed = true; true
++    }
++    /// 🪪 Verifies that compact indices address the retained layer allocation.
++    pub fn matches_input(&self, layers: &[semio_renderer_wgpu_scene_state::CanvasLayer]) -> bool {
++        self.sealed && self.binding == Some((layers.as_ptr() as usize, layers.len()))
++    }
++    /// 📖 Reads one initialized operation only from a sealed buffer.
++    pub fn get(&self, index: usize) -> Option<CanvasCompactScopeOp> {
++        if !self.sealed || index >= self.len { return None; }
++        Some(unsafe { self.pointer.expect("nonempty backing").as_ptr().add(index).read().assume_init() })
++    }
++    /// 🔢 Returns the number of published-to-owner operations.
++    pub fn len(&self) -> usize { self.len }
++    /// 🏁 Reports complete release of owned backing.
++    pub fn is_empty(&self) -> bool { self.pointer.is_none() && self.len == 0 }
++    /// ♻️ Quotes the exact backing allocation for cancellation.
++    pub fn next_demand(&self) -> Option<RetainedCloneGrant> {
++        Some(RetainedCloneGrant { maximum_items: 1, maximum_release_bytes: if self.pointer.is_some() { self.layout()?.size() } else { 0 }, maximum_depth: 1, ..Default::default() })
++    }
++    /// ♻️ Releases the plain indexed records and backing as one paid allocation.
++    pub fn close_step(&mut self, grant: RetainedCloneGrant) -> Option<(bool, RetainedCloneProgress)> {
++        let demand = self.next_demand()?;
++        if self.is_empty() { return Some((true, RetainedCloneProgress::default())); }
++        if grant.maximum_items < 1 || grant.maximum_depth < 1 || grant.maximum_release_bytes < demand.maximum_release_bytes { return Some((false, RetainedCloneProgress::default())); }
++        if let Some(pointer) = self.pointer.take() { unsafe { dealloc(pointer.as_ptr().cast(), self.layout()?); } }
++        self.len = 0; self.binding = None;
++        Some((true, RetainedCloneProgress { copied_items: 1, released_bytes: demand.maximum_release_bytes, ..Default::default() }))
++    }
++}
++
++impl Drop for CanvasCompactScopeBuffer {
++    fn drop(&mut self) {
++        if !self.is_empty() && !std::thread::panicking() { panic!("Canvas scope operations abandoned before retirement"); }
++    }
++}
++
++}
++
++mod compact_scope_stack {
++
++use crate::indexed_scope_planner::CanvasCompactScopeOp;
++use semio_ui_draw_contract::GroupMark;
++
++/// 📦 Keeps at most four group marks inline, without allocating per frame.
++pub struct CanvasCompactScopeStack { entries: [Option<(CanvasCompactScopeOp, GroupMark)>; 4], len: usize }
++
++impl Default for CanvasCompactScopeStack {
++    fn default() -> Self { Self { entries: [None; 4], len: 0 } }
++}
++
++impl CanvasCompactScopeStack {
++    /// 🏁 Reports a balanced scope stack.
++    pub fn is_empty(&self) -> bool { self.len == 0 }
++    /// 📏 Reports whether one more nesting level fits.
++    pub fn can_begin(&self) -> bool { self.len < self.entries.len() }
++    /// ♻️ Clears inline marks when the enclosing private draw is being retired.
++    pub fn clear(&mut self) { self.entries = [None; 4]; self.len = 0; }
++    /// 📥 Remembers one exact group or isolated-node opening.
++    pub fn begin(&mut self, op: CanvasCompactScopeOp, mark: GroupMark) -> bool {
++        if self.len == self.entries.len() || !matches!(op, CanvasCompactScopeOp::BeginGroup(_) | CanvasCompactScopeOp::BeginLayer(_)) { return false; }
++        self.entries[self.len] = Some((op, mark)); self.len += 1; true
++    }
++    /// 📤 Removes only the matching innermost scope.
++    pub fn end(&mut self, op: CanvasCompactScopeOp) -> Option<GroupMark> {
++        let index = self.len.checked_sub(1)?;
++        let (open, mark) = self.entries[index]?;
++        let matches = match (open, op) {
++            (CanvasCompactScopeOp::BeginGroup(a), CanvasCompactScopeOp::EndGroup(b)) => a == b,
++            (CanvasCompactScopeOp::BeginLayer(a), CanvasCompactScopeOp::EndLayer(b)) => a == b,
++            _ => false,
++        };
++        if !matches { return None; }
++        self.entries[index] = None; self.len = index; Some(mark)
++    }
++    /// 🫥 Reports whether this paint is inside its own isolated node scope.
++    pub fn isolates(&self, index: usize) -> bool {
++        self.len.checked_sub(1).and_then(|at| self.entries[at]).is_some_and(|(op, _)| op == CanvasCompactScopeOp::BeginLayer(index))
++    }
++}
++
++}
++
++mod compact_scope_build {
++
++use semio_framework_job::{RetainedCloneGrant, RetainedCloneProgress};
++use semio_renderer_wgpu_scene_state::CanvasLayer;
++use std::mem::{ManuallyDrop, size_of};
++use crate::indexed_scope_planner::{CanvasCompactScopeOp, CanvasIndexedPlanError, CanvasIndexedPlanStep, CanvasIndexedScopePlanner};
++use crate::compact_scope_buffer::{CanvasCompactBufferError, CanvasCompactScopeBuffer};
++
++/// ❌ The private producer or scope backing was refused.
++#[derive(Debug, PartialEq, Eq)]
++pub enum CanvasScopeBuildError { Planner(CanvasIndexedPlanError), Buffer(CanvasCompactBufferError) }
++/// ⏩ One private producer step.
++pub enum CanvasScopeBuildStep { Pending, Ready, Rejected(CanvasScopeBuildError) }
++#[derive(Clone, Copy, PartialEq, Eq)] enum BuildPhase { Planning, ClosingIndex, Ready, Rejected, Cancelled, Handed }
++
++/// 📦 Retains the original layers, planner index and private output until transfer or close.
++pub struct CanvasCompactScopeBuild {
++    planner: ManuallyDrop<CanvasIndexedScopePlanner>,
++    buffer: ManuallyDrop<CanvasCompactScopeBuffer>,
++    pending: Option<CanvasCompactScopeOp>,
++    phase: BuildPhase,
++}
++
++impl CanvasCompactScopeBuild {
++    /// 📥 Admits the original snapshot or returns it untouched on extent overflow.
++    pub fn new(layers: Vec<CanvasLayer>, max_depth: usize) -> Result<Self, Vec<CanvasLayer>> {
++        let Some(buffer) = CanvasCompactScopeBuffer::new(layers.len()) else { return Err(layers) };
++        Ok(Self { planner: ManuallyDrop::new(CanvasIndexedScopePlanner::new(layers, max_depth)), buffer: ManuallyDrop::new(buffer), pending: None, phase: BuildPhase::Planning })
++    }
++
++    /// 📏 Quotes the next allocation, operation or planner-index retirement.
++    pub fn next_demand(&self) -> Option<RetainedCloneGrant> {
++        match self.phase {
++            BuildPhase::Planning if !self.buffer.is_reserved() => self.buffer.reserve_demand(),
++            BuildPhase::Planning if self.pending.is_some() => Some(RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: size_of::<CanvasCompactScopeOp>(), maximum_depth: 1, ..Default::default() }),
++            BuildPhase::Planning => self.planner.next_demand(),
++            BuildPhase::ClosingIndex => self.planner.next_close_demand(),
++            _ => Some(RetainedCloneGrant::default()),
++        }
++    }
++
++    /// 🧩 Advances one admitted unit; no operation is readable until full validation and sealing.
++    pub fn step(&mut self, grant: RetainedCloneGrant) -> (CanvasScopeBuildStep, RetainedCloneProgress) {
++        if self.phase == BuildPhase::Ready { return (CanvasScopeBuildStep::Ready, RetainedCloneProgress::default()); }
++        if self.phase != BuildPhase::Planning && self.phase != BuildPhase::ClosingIndex { return (CanvasScopeBuildStep::Pending, RetainedCloneProgress::default()); }
++        if self.phase == BuildPhase::ClosingIndex {
++            return match self.planner.close_index_step(grant) {
++                Some((true, progress)) => {
++                    if self.planner.input().is_some_and(|layers| self.buffer.seal(layers)) { self.phase = BuildPhase::Ready; (CanvasScopeBuildStep::Ready, progress) }
++                    else { self.phase = BuildPhase::Rejected; (CanvasScopeBuildStep::Rejected(CanvasScopeBuildError::Buffer(CanvasCompactBufferError::State)), progress) }
++                }
++                Some((false, progress)) => (CanvasScopeBuildStep::Pending, progress),
++                None => { self.phase = BuildPhase::Rejected; (CanvasScopeBuildStep::Rejected(CanvasScopeBuildError::Planner(CanvasIndexedPlanError::Capacity)), RetainedCloneProgress::default()) }
++            };
++        }
++        if !self.buffer.is_reserved() {
++            return match self.buffer.reserve_step(grant) {
++                Ok((_, progress)) => (CanvasScopeBuildStep::Pending, progress),
++                Err(error) => { self.planner.cancel(); self.phase = BuildPhase::Rejected; (CanvasScopeBuildStep::Rejected(CanvasScopeBuildError::Buffer(error)), RetainedCloneProgress::default()) }
++            };
++        }
++        if let Some(op) = self.pending {
++            return match self.buffer.push(op, grant) {
++                Ok((written, progress)) => { if written { self.pending = None; } (CanvasScopeBuildStep::Pending, progress) }
++                Err(error) => { self.planner.cancel(); self.phase = BuildPhase::Rejected; (CanvasScopeBuildStep::Rejected(CanvasScopeBuildError::Buffer(error)), RetainedCloneProgress::default()) }
++            };
++        }
++        let (step, progress) = self.planner.step(grant);
++        match step {
++            CanvasIndexedPlanStep::Pending => (CanvasScopeBuildStep::Pending, progress),
++            CanvasIndexedPlanStep::Operation(op) => { self.pending = Some(op); (CanvasScopeBuildStep::Pending, progress) }
++            CanvasIndexedPlanStep::Complete => { self.phase = BuildPhase::ClosingIndex; (CanvasScopeBuildStep::Pending, progress) }
++            CanvasIndexedPlanStep::Rejected(error) => { self.phase = BuildPhase::Rejected; (CanvasScopeBuildStep::Rejected(CanvasScopeBuildError::Planner(error)), progress) }
++            CanvasIndexedPlanStep::Cancelled => { self.phase = BuildPhase::Cancelled; (CanvasScopeBuildStep::Pending, progress) }
++        }
++    }
++
++    /// 📤 Transfers both the original snapshot and the sealed indexed operations.
++    pub fn take_ready(&mut self, grant: RetainedCloneGrant) -> Option<((Vec<CanvasLayer>, CanvasCompactScopeBuffer), RetainedCloneProgress)> {
++        if self.phase != BuildPhase::Ready { return None; }
++        let extra = size_of::<CanvasCompactScopeBuffer>(); let total = extra.checked_add(size_of::<Vec<CanvasLayer>>())?;
++        if grant.maximum_items < 1 || grant.maximum_depth < 1 || grant.maximum_copy_bytes < total { return None; }
++        let (layers, _) = self.planner.take_input(RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes - extra, ..grant })?;
++        let buffer = std::mem::take(&mut *self.buffer); self.phase = BuildPhase::Handed;
++        Some(((layers, buffer), RetainedCloneProgress { copied_items: 1, copied_bytes: total, ..Default::default() }))
++    }
++
++    /// 🛑 Cancels without discarding the original snapshot or either backing.
++    pub fn cancel(&mut self) {
++        if self.phase != BuildPhase::Handed { self.planner.cancel(); self.pending = None; self.phase = BuildPhase::Cancelled; }
++    }
++
++    /// 📏 Quotes one cancellation release, or the final original-input handoff.
++    pub fn next_close_demand(&self) -> Option<RetainedCloneGrant> {
++        if self.phase != BuildPhase::Cancelled && self.phase != BuildPhase::Rejected { return None; }
++        let index = self.planner.next_close_demand()?;
++        if index.maximum_release_bytes != 0 { return Some(index); }
++        if !self.buffer.is_empty() { return self.buffer.next_demand(); }
++        Some(RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: size_of::<Vec<CanvasLayer>>(), maximum_depth: 1, ..Default::default() })
++    }
++
++    /// ♻️ Releases one paid index or output backing during cancellation.
++    pub fn close_step(&mut self, grant: RetainedCloneGrant) -> Option<(bool, RetainedCloneProgress)> {
++        if self.phase != BuildPhase::Cancelled && self.phase != BuildPhase::Rejected { return None; }
++        let index = self.planner.next_close_demand()?;
++        if index.maximum_release_bytes != 0 { return self.planner.close_index_step(grant).map(|(_, progress)| (false, progress)); }
++        if !self.buffer.is_empty() { return self.buffer.close_step(grant).map(|(_, progress)| (false, progress)); }
++        Some((true, RetainedCloneProgress::default()))
++    }
++
++    /// 📤 Returns cancelled or refused input for its own bounded retirement.
++    pub fn take_cancelled(&mut self, grant: RetainedCloneGrant) -> Option<(Vec<CanvasLayer>, RetainedCloneProgress)> {
++        if self.phase != BuildPhase::Cancelled && self.phase != BuildPhase::Rejected { return None; }
++        if !self.buffer.is_empty() || self.planner.next_close_demand()?.maximum_release_bytes != 0 { return None; }
++        let result = self.planner.take_input(grant)?; self.phase = BuildPhase::Handed; Some(result)
++    }
++}
++
++impl Drop for CanvasCompactScopeBuild {
++    fn drop(&mut self) {
++        if self.phase == BuildPhase::Handed { unsafe { ManuallyDrop::drop(&mut self.planner); ManuallyDrop::drop(&mut self.buffer); } }
++        else if !std::thread::panicking() { panic!("Canvas scope build abandoned before transfer or cancellation"); }
++    }
++}
++
++}
++
++pub use indexed_scope_planner::{CanvasGroupIndex, CanvasCompactScopeOp, CanvasIndexedPlanError, CanvasIndexedPlanStep, CanvasIndexedScopePlanner};
++pub use compact_scope_buffer::{CanvasCompactBufferError, CanvasCompactScopeBuffer};
++pub use compact_scope_build::{CanvasScopeBuildError, CanvasScopeBuildStep, CanvasCompactScopeBuild};

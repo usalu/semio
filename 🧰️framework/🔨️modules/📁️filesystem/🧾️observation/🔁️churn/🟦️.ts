@@ -92,8 +92,12 @@ export function concurrentEditErrorOfV1(error:unknown):ConcurrentEditErrorV1|und
 }
 /** 🧾️ Returns bounded detail only from a typed concurrent-edit cause. */
 export function concurrentEditDiagnosticV1(error:unknown):Readonly<{detail:string;operation:ChurnProfileNameV1}>|undefined{
- for(let depth=0,value:unknown=error;value&&typeof value==="object"&&depth<=maximumCauseDepthV1;depth++,value=(value as {cause?:unknown}).cause)if(value instanceof ConcurrentEditErrorV1&&value.detail&&value.operation)return Object.freeze({detail:value.detail,operation:value.operation});
- return;
+ const walk=(value:unknown,depth:number):Readonly<{detail:string;operation:ChurnProfileNameV1}>|undefined=>{
+  if(!value||typeof value!=="object"||depth>maximumCauseDepthV1)return;
+  if(value instanceof ConcurrentEditErrorV1&&value.detail&&value.operation)return Object.freeze({detail:value.detail,operation:value.operation});
+  if(value instanceof AggregateError){const members=protocol.primaryFirstAggregates.includes(value.message)?value.errors.slice(0,1):value.errors;for(const member of members){const found=walk(member,depth+1);if(found)return found;}}
+  return walk((value as {cause?:unknown}).cause,depth+1);
+ };return walk(error,0);
 }
 const diagnosticLinesV1=(environment:Readonly<Record<string,string|undefined>>,error:unknown):string=>{const diagnostic=concurrentEditDiagnosticV1(error);return diagnostic?"\n"+churnLanguagesV1(environment).map(language=>churnTextV1(language,"detail",diagnostic)).join("\n"):"";};
 /** ❓️ Whether `error` is a concurrent edit at all, whatever layer exhausted it. */

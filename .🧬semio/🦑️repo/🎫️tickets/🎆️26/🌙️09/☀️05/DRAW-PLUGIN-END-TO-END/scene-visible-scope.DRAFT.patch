@@ -1,0 +1,27 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
+@@ -94,6 +94,7 @@
+  /// 🖼️ Borrows a raster authenticated to the exact ordered asset in this snapshot.
+  fn prepared_raster(&self,_index:usize)->Option<&Arc<semio_framework_pixels::PagedRaster>>{None}
+  fn omit_unselected_blob(&self,_index:usize)->bool{false}
++ fn visible_raster_scope(&self)->bool{false}
+  fn root_visible(&self,_index:usize)->bool{true}
+  /// 🧭️ The index a root has in the complete document when this source shows only a subset of it.
+  fn root_origin(&self,index:usize)->usize{index}
+@@ -115,6 +116,7 @@
+  fn asset(&self,key:&str)->Option<&semio_s_artifact_draw_drawing_model::DrawingImageAsset>{self.document.asset(key)}
+  fn prepared_raster(&self,index:usize)->Option<&Arc<semio_framework_pixels::PagedRaster>>{let (_,asset)=self.document.asset_at(index)?;self.lookup.raster(self.revision,index,asset.blob.as_ref()?)}
+  fn omit_unselected_blob(&self,index:usize)->bool{self.lookup.covers(self.revision)&&self.document.asset_at(index).and_then(|(_,asset)|asset.blob.as_ref()).is_some_and(|reference|self.lookup.raster(self.revision,index,reference).is_none())}
++ fn visible_raster_scope(&self)->bool{self.lookup.covers(self.revision)}
+ }
+ impl DrawingSceneSource for DrawingSnapshot{
+  fn root_count(&self)->usize{self.layers.len()}
+@@ -308,7 +310,7 @@
+     if !work.can_step(){return Ok(false);}
+     self.parent=f;self.path=f.path;self.path[f.depth]=f.at;self.depth=f.depth+1;self.frames[self.frame_count-1].at+=1;
+     if self.depth==1{self.parent.visible&=document.root_visible(f.at);}
+-    let layer=scene_layer_at(document,&self.path[..self.depth])?;if !(self.parent.visible&&layer_base(layer).visible)&&matches!(layer,DrawingLayerNode::Image(_)|DrawingLayerNode::Trace(_)){return Ok(true)}
++    let layer=scene_layer_at(document,&self.path[..self.depth])?;if document.visible_raster_scope()&&!(self.parent.visible&&layer_base(layer).visible)&&matches!(layer,DrawingLayerNode::Image(_)|DrawingLayerNode::Trace(_)){return Ok(true)}
+     self.begin(document)?;
+    },
+    "nodeIdentity"|"nodeBlend"|"nodeContent"=>{

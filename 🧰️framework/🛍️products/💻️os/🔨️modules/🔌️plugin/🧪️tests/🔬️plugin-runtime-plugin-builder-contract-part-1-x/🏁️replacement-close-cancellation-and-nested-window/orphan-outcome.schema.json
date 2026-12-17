@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","required":["cases"],"additionalProperties":false,"properties":{"cases":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"object","required":["receipt"],"additionalProperties":false,"properties":{"receipt":{"enum":["pending","consumed"]}}}}}}

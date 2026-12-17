@@ -207,8 +207,12 @@ pub struct Assembled { pub leaf: Leaf, pub receipt: Value }
 
 /// 🏗️ Writes the member rows in code point order, then the end row; `None` when the stream would exceed the declared bound.
 pub fn assemble(members: &[Member<'_>], global_edges: &[Value], unavailable: &[Value], registry: &str, registry_source: &str, manifest_bytes: usize) -> Option<Assembled> {
+    assemble_cancellable(members, global_edges, unavailable, registry, registry_source, manifest_bytes, usize::MAX, &|| false)
+}
+
+pub(crate) fn assemble_cancellable(members: &[Member<'_>], global_edges: &[Value], unavailable: &[Value], registry: &str, registry_source: &str, manifest_bytes: usize, limit: usize, cancelled: &dyn Fn() -> bool) -> Option<Assembled> {
     let policy = &super::policy::runtime()["generations"]["definitions"]["Policy"]["const"];
-    let maximum = policy["maximumAssemblyBytes"].as_u64()? as usize;
+    let maximum = (policy["maximumAssemblyBytes"].as_u64()? as usize).min(limit);
     let names: BTreeSet<&str> = members.iter().map(|member| member.name).collect();
     let mut ordered: Vec<&Member<'_>> = members.iter().collect();
     ordered.sort_by(|left, right| left.name.cmp(right.name));
@@ -217,6 +221,7 @@ pub fn assemble(members: &[Member<'_>], global_edges: &[Value], unavailable: &[V
     let mut edges: Vec<(String, Value)> = Vec::new();
     let mut closures = Map::new();
     for member in ordered {
+        if cancelled() { return None; }
         let offset = bytes.len();
         let mut row = json!({"kind": "member", "name": member.name, "fragment": member.fragment, "project": member.project});
         if let Some(direct) = row["project"].as_object_mut().and_then(|project| project.remove(NATIVE_DEPENDENCIES)) { closures.insert(member.name.to_owned(), direct); }
@@ -229,7 +234,10 @@ pub fn assemble(members: &[Member<'_>], global_edges: &[Value], unavailable: &[V
         frames.insert(member.name.to_owned(), json!({"neighbors": neighbors, "offset": offset, "length": bytes.len() - offset, "sha256": sha256_hex(&bytes[offset..])}));
         for edge in member.edges { edges.push((serde_json::to_string(edge).ok()?, edge.clone())); }
     }
-    for edge in global_edges { edges.push((serde_json::to_string(edge).ok()?, edge.clone())); }
+    for edge in global_edges {
+        if cancelled() { return None; }
+        edges.push((serde_json::to_string(edge).ok()?, edge.clone()));
+    }
     edges.sort_by(|left, right| utf16(&left.0, &right.0));
     edges.dedup_by(|left, right| left.0 == right.0);
     let dependencies: Vec<Value> = edges.into_iter().map(|(_, edge)| edge).collect();
@@ -241,6 +249,7 @@ pub fn assemble(members: &[Member<'_>], global_edges: &[Value], unavailable: &[V
     bytes.push(b'\n');
     let end_receipt = json!({"offset": end_offset, "length": bytes.len() - end_offset, "sha256": sha256_hex(&bytes[end_offset..])});
     if bytes.len() > maximum { return None; }
+    if cancelled() { return None; }
     let digest = sha256_hex(&bytes);
     let mut receipt = json!({"sha256": digest, "bytes": bytes.len(), "registry": registry, "registrySource": registry_source, "end": end_receipt});
     let budget = (policy["maximumManifestBytes"].as_u64()? as usize).saturating_sub(manifest_bytes).min(maximum);

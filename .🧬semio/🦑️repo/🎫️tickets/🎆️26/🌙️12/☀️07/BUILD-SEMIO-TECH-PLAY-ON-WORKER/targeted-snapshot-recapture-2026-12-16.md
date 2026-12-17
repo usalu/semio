@@ -1,0 +1,7 @@
+# Targeted Snapshot Recapture
+
+The graph `🩹️snapshot-refresh` helper handles graph refusals naming missing paths. It copies only missing live files with `COPYFILE_EXCL`, never overwrites an existing file, and runs during an owned graph read; it cannot apply an existing profile-owner source edit to a completed pinned build. The separate in-process snapshot refresher has no registration in the live or pinned snapshot implementation.
+
+Retained snapshot reuse requires the recorded task and roots, exact digest, a free lane, consistent receipt and sealed manifest. The lane is not touched; an explicit pin refuses instead of recapturing. A new source cut is needed to include an existing-file fix. Cargo units and cacheable task results remain eligible for their ordinary content-key validation, but their reuse is not guaranteed.
+
+Live and pinned Play Cargo files differ: root manifest hashes `bd06c4b6efbd137591e650583f635a8321cfe216657c7c17e95e0d7c271bfebf` and `a15f761689d3a391a3165e7e6c848f6d006fd40cffc8855726496856e589389b`; lock hashes `7c5ed60849e72a96176fe9ea5f3b3f5ebb9e20628f669536b4b65cdd63efeabd` and `db20502e1dda15104bb38bb23ce43cd4833e7b21179fa9eeb0c386a0882683f8`. The installed fcec receipt names source `5be837d5844c...`, and that checkout capture is unavailable at the formerly observed path. A fresh capture must independently validate Cargo compatibility. No snapshot or cache was changed.

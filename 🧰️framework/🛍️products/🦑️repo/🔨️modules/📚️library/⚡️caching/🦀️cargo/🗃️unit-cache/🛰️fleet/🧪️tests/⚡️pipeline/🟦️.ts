@@ -111,10 +111,14 @@ test("hostile or inconsistent entries are a miss: a corrupt blob, a size above t
  expect((await liar.rounds(installFleetUnitV1(target(liar.client,fourth,"liar")))).value).toBe("miss");
 });
 
-test("the wrapper settles the slot claims of a fleet hit before its process ends, and only there",()=>{
- const source=readFileSync(fileURLToPath(new URL("../../../📜️script.ts",import.meta.url)),"utf8");
- expect(source.match(/awaitFleetSettlesV1\(\)/gu)?.length,"the lookup before the claim and the lookup after a long admission wait").toBe(2);
- expect(source.match(/countUnitV1\(workspaceOf,"remoteHit"\);await awaitFleetSettlesV1\(\);return 0;/gu)?.length).toBe(2);
+test("a fleet hit ends in its causal order: counted, then the slot claims settle, and only after they settled the placement is recorded and the unit reported served",async()=>{
+ const events:string[]=[];let release:()=>void=()=>{};const gate=new Promise<void>(done=>{release=done;});
+ const ending=endFleetHitV1({count:()=>events.push("count"),settle:async()=>{events.push("settle-start");await gate;events.push("settle-end");},place:()=>events.push("place")});
+ await new Promise(done=>setTimeout(done,20));
+ expect(events,"nothing is placed while a claim is still settling").toEqual(["count","settle-start"]);
+ release();
+ expect(await ending).toBe(0);
+ expect(events).toEqual(["count","settle-start","settle-end","place"]);
 });
 
 let server:RemoteCacheServerV1|undefined;

@@ -1,0 +1,22 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/🦀️.rs
+@@ -274,9 +274,16 @@
+         }
+         if let Some((start, len, expected)) = last {
+             file.seek(SeekFrom::Start(start + 24)).map_err(backbone)?;
+-            let mut payload = vec![0u8; usize::try_from(len).map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))?];
+-            file.read_exact(&mut payload).map_err(backbone)?;
+-            if Self::checksum(&payload) != expected {
++            let mut checksum = 0xcbf29ce484222325;
++            let mut page = [0u8; 4096];
++            let mut remaining = len;
++            while remaining != 0 {
++                let count = remaining.min(page.len() as u64) as usize;
++                file.read_exact(&mut page[..count]).map_err(backbone)?;
++                checksum = extend_folder_checksum(checksum, &page[..count]);
++                remaining -= count as u64;
++            }
++            if checksum != expected {
+                 return Ok((start, total - start));
+             }
+         }

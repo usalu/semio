@@ -1,0 +1,9 @@
+[
+  {"operation":"inputs","catalogue":false,"project":false,"report":false,"nativeOnly":true},
+  {"operation":"graph","catalogue":false,"project":false,"report":false,"nativeOnly":true},
+  {"operation":"graph","catalogue":false,"project":false,"report":true,"nativeOnly":false},
+  {"operation":"show-project","catalogue":false,"project":true,"report":false,"nativeOnly":true},
+  {"operation":"show-project","catalogue":false,"project":true,"report":true,"nativeOnly":true},
+  {"operation":"show-projects","catalogue":true,"project":false,"report":false,"nativeOnly":true},
+  {"operation":"show-targets","catalogue":true,"project":false,"report":true,"nativeOnly":true}
+]

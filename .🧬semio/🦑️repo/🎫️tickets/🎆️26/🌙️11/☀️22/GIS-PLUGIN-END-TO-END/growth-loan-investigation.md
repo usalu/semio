@@ -1,0 +1,11 @@
+# Growth Loan Evaluation Investigation
+
+The live independent Python and TypeScript fixture suite reports 6 passed and 5 failed. The detector and temporary view agree with the independent oracle; the failing evaluator expectations are three stalled growth cases, a repeat of the last case, and the no-loan idle-release case. The real evaluator `evaluateWithoutLaneV1` never calls `lendIdleToStalledGrowthV1`.
+
+The read-only replay in `growth-loan-diagnose.ts` uses the real policy and evaluator. In the first stalled case the plain headroom is -696 MB; evaluating the owner’s temporary loaned view yields 12904 MB and admits the 4974 MB growth. The final stalled case moves from 11144 MB to 12904 MB and admits 12000 MB. A nonstalled request still waits, and the unrelated running-holder case is admitted without a loan.
+
+The existing loan predicate checks age, low observed memory, selected grant properties, and a live parent ID. It does not contain a lock identity or evidence that the lender is blocked by that parent, despite the fixture’s narrative asserting a shared build directory. Low memory alone does not establish that a process cannot resume. Thus wiring its current returned view directly into admission could spend reservations of unrelated runnable work.
+
+The safe change requires schema-defined, non-reusable custody evidence tying each lender to the exact held build lock and parent, maintained through the temporary admission decision. Re-evaluate only eligible stalled growth with that proven view, refuse if custody is lost, and prevent any other waiting request from consuming the same loan. The writer at `🎫️gate/🟦️.ts` builds and persists the new grant from the admitted decision; retain original lender receipts and book the growth’s full admitted reservation. Re-evaluate subsequent rounds against the real ledger; any longer-lived loan must remain covered by a live, revocable witness.
+
+The no-loan expectation is a separate accounting difference: for a settled ordinary grant, `committedHostMegabytesV1` floors at `unitPeakHostMegabytesV1`; the fixture expects `memory.idle` to release that floor after the idle window. Changes to that rule need the existing idle, unit-peak, warden, and native parity contracts checked independently. No production source was changed in this investigation.

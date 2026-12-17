@@ -1,0 +1,19 @@
+{
+  "title": "Scalable Micro-Commit for Huge Checkpoint Diffs",
+  "emoji": "🪙️",
+  "status": "open",
+  "description": "Micro-commits are daily-ish checkpoints whose index diffs span thousands of files and millions of lines. `repo micro-commit diff` dumps the raw 1.2 GB patch, prepare rescans the whole tree after every commit. Make diff, prepare and the skill work efficiently end to end.",
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY/REPO-MECHANISMS/REPO-COMMIT-MECHANISM",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-15 15:24:15",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "prompt": "Micro-commits are daily-ish checkpoints whose index diffs span thousands of files and millions of lines. `repo micro-commit diff` dumps the raw 1.2 GB patch, prepare rescans the whole tree after every commit. Make diff, prepare and the skill work efficiently end to end.",
+      "llm": "opus-5-5"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+[
+  {"name":"clears inherited capacity custody","environment":{"SEMIO_HOST_CAPACITY_GRANT":"g","SEMIO_HOST_CAPACITY_PLAN":"p","SEMIO_HOST_CAPACITY_PHASE_MARKS":"m","SEMIO_HOST_CAPACITY_HANDOVER":"h","SEMIO_LANGUAGE":"en"},"expect":{"SEMIO_LANGUAGE":"en"}},
+  {"name":"keeps ordinary child settings","environment":{"SEMIO_LANGUAGE":"de","PATH":"/tools"},"expect":{"SEMIO_LANGUAGE":"de","PATH":"/tools"}}
+]

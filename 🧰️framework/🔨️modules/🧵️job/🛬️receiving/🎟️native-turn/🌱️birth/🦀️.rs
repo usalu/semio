@@ -204,7 +204,14 @@ fn chain(context:&OriginalJobNativeTurnContext<'_,'_,'_>,work:&mut OriginalWorkB
  }
  if publisher_needed{
   let origin=committed.held().accepted(work,physical)?;let table_proof=match table.as_ref(){Some(park)=>Some(park.held().accepted(work,physical)?),None=>None};
-  let mark=done();let mut built=filled(context,work,physical,Stage::Publisher,(&origin,table_proof.as_ref(),None,None),&mut spent,stash)?;stages[4]+=done()-mark;
+  #[cfg(feature="testkit")] semio_framework_job_context::testkit::arm_publisher_birth_receipt_refusal();
+  let mark=done();let mut built=match filled(context,work,physical,Stage::Publisher,(&origin,table_proof.as_ref(),None,None),&mut spent,stash){Ok(built)=>built,Err(error)=>{
+   if error.primary_value().is_some_and(|cause|cause.scope()==Some(WAITS_SCOPE))||context.with_source(|cx|cx.return_birth_state())?.publisher!=Phase::Staged{return Err(error)}
+   let demand=context.with_source(|cx|cx.cancel_return_birth_demand())?;let mut cancelled=Park::new(paid(context,stash,work,physical,demand,ACTION_WORK,|_,effect|context.with_source(|cx|cx.cancel_return_birth(effect)))?,stash);retire(work,physical,&mut cancelled)?;
+   let mut rebuilt=filled(context,work,physical,Stage::Publisher,(&origin,table_proof.as_ref(),None,None),&mut spent,stash)?;
+   let sealed={let birth=rebuilt.held().accepted(work,physical)?;Park::new(staged(context,work,physical,Stage::PublisherCommit,(&origin,table_proof.as_ref(),Some(&birth),None),stash)?,stash)};retire(work,physical,&mut rebuilt)?;
+   let mut released={let publisher=sealed.held().accepted(work,physical)?;Park::new(staged(context,work,physical,Stage::Release,(&origin,table_proof.as_ref(),None,Some(&publisher)),stash)?,stash)};retire(work,physical,&mut released)?;let mut sealed=sealed;retire(work,physical,&mut sealed)?;return Err(error)
+  }};stages[4]+=done()-mark;
   let mark=done();let sealed={let birth=built.held().accepted(work,physical)?;Park::new(staged(context,work,physical,Stage::PublisherCommit,(&origin,table_proof.as_ref(),Some(&birth),None),stash)?,stash)};stages[5]+=done()-mark;spent=spent.checked_add(sealed.held().progress)?;
   let mark=done();spent=spent.checked_add(retire(work,physical,&mut built)?)?;stages[4]+=done()-mark;publisher=Some(sealed);
  }
@@ -268,15 +275,29 @@ impl OriginalJobReturnBirth{
  fn advance_inner(&mut self,cx:&mut StepContext<'_>)->Result<OriginalJobReturnBirthTurn,OriginalTurnFailure>{
   let mut steps=0;while !self.admit_authorities(cx)?{steps+=1;if steps>16{return Ok(OriginalJobReturnBirthTurn::Admitting)}}
   if !self.stash.is_empty(){match self.with_chain(cx,|context,work,physical,stash|drain(context,work,physical,stash,true))?{
-   Ok(true)=>{},Ok(false)=>return Ok(OriginalJobReturnBirthTurn::Narrow),Err(error)=>return Self::failed_birth(cx,error),
+   Ok(true)=>{},Ok(false)=>return Ok(OriginalJobReturnBirthTurn::Narrow),Err(error)=>return Self::failed_birth(error),
   }}
   let state=cx.return_birth_state()?;if state.origin_current&&state.table==Phase::Live&&(state.publisher==Phase::Live||!state.publisher_wanted){return Ok(OriginalJobReturnBirthTurn::Idle)}
   let needed=original_return_birth_quote(cx)?.iter().sum::<u64>();if cx.fuel_remaining()<needed{return Ok(OriginalJobReturnBirthTurn::Unaffordable{needed})}if !grant_admits(cx,state.table!=Phase::Live,state.publisher_wanted&&state.publisher!=Phase::Live)?{return Ok(OriginalJobReturnBirthTurn::Narrow)}
-  let spent=self.with_chain(cx,|context,work,physical,stash|chain(context,work,physical,state,stash))?;let spent=match spent{Ok(spent)=>spent,Err(error)=>return Self::failed_birth(cx,error)};Ok(OriginalJobReturnBirthTurn::Born{receipt:spent.0,stages:spent.1})
+  let spent=self.with_chain(cx,|context,work,physical,stash|{
+   let result=chain(context,work,physical,state,stash);
+   if let Err(error)=&result{
+    if !error.primary_value().is_some_and(|cause|cause.scope()==Some(WAITS_SCOPE)){
+     let state=context.with_source(|cx|cx.return_birth_state())?;
+     if state.table==Phase::Building||matches!(state.publisher,Phase::Building|Phase::Staged){
+      let demand=context.with_source(|cx|cx.cancel_return_birth_demand())?;
+      let mut park=Park::new(paid(context,stash,work,physical,demand,ACTION_WORK,|_,effect|context.with_source(|cx|cx.cancel_return_birth(effect)))?,stash);
+      retire(work,physical,&mut park)?;
+     }
+    }
+    if !stash.borrow().is_empty(){drain(context,work,physical,stash,true)?;}
+   }
+   result
+  })?;
+  let spent=match spent{Ok(spent)=>spent,Err(error)=>return Self::failed_birth(error)};Ok(OriginalJobReturnBirthTurn::Born{receipt:spent.0,stages:spent.1})
  }
- fn failed_birth(cx:&mut StepContext<'_>,error:OriginalTurnFailure)->Result<OriginalJobReturnBirthTurn,OriginalTurnFailure>{
+ fn failed_birth(error:OriginalTurnFailure)->Result<OriginalJobReturnBirthTurn,OriginalTurnFailure>{
   if error.primary_value().is_some_and(|cause|cause.scope()==Some(WAITS_SCOPE)){return Ok(OriginalJobReturnBirthTurn::Narrow)}
-  for _ in 0..8{let st=cx.return_birth_state()?;if st.table!=Phase::Building&&st.publisher!=Phase::Building{break}Self::paid_step::<()>(cx,|cx,e|cx.cancel_return_birth(e),Default::default())?;}
   Err(error)
  }
  /// ♻️ Returns both native authorities and their Source loans under paid Source actions; true once nothing remains.

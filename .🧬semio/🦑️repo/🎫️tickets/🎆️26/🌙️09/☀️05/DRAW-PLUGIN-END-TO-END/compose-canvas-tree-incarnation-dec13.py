@@ -1,0 +1,36 @@
+"""🪪 Compose guarded source and tree incarnation layers over the managed Canvas parent."""
+from pathlib import Path
+from hashlib import sha256
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+import json
+ticket = Path(__file__).resolve().parent
+root = Path.cwd()
+out = ticket / '🗑️generated'
+parent = out / 'wgpu-mounted-canvas-managed-loan-candidate-dec13.zip'
+parent_hash = '8f2ca02bc89f823d3cd784f903bbc0794c11ebdb7fd27c79cd3a5c731a45c7d6'
+assert sha256(parent.read_bytes()).hexdigest() == parent_hash
+items = [["🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/📨️scene_slots/🦀️.rs","canvas-tree-compose-0.rs","c2bc6a11c4c8d84c951261431399ff4867641ddbca76316abce5dc5f9b1971af",True,"32a700d203d0bdb2d7fc4576622e92cc2f66543bfeaa8225188745bb72a0dc53"],["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📥️source-acquire/🦀️.rs","canvas-tree-compose-1.rs","f3569f56f8d051aed3f68a896d963c5c02d5b520719051a953168a38285ab6c8",True,"cfd93654ec07ea3cd7493f54dcdfd017fa7abf019f7f586446adb7dc30a3c4ec"],["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📥️source-acquire/📤️custody/🦀️.rs","canvas-tree-compose-2.rs","96a4a00e14ecfe9ec5729802dfee09eef30538d853ad569ad67ec5a243736dc7",True,"e1cf6540319cceda3c45e1e9b9ef1484b7918f89d97e2cca021a7569ded51bdd"],["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📥️source-acquire/🪪️pointer/🦀️.rs","canvas-tree-compose-3.rs","baf7bc78b5d139d297e2cc0ebf56f4ad10f6e7fc77ccc47e52ce91283ca88207",True,"28085a4d34be688924cb658343caaef64f43cce412b0c79bf65dee8249db287a"],["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🏗️producer/🦀️.rs","canvas-tree-compose-4.rs","ffbfda19ed162469a44845fd8f49954f12fc41943d464b457263c3e654f319b4",True,"d2e9e24af53babdd507e881ebf083f8666106baa0e669519f9488ed5a0391d25"],["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🤝️handoff/🦀️.rs","canvas-tree-compose-5.rs","00558196f47c9af0dbe6ea7f089024b30cff66ea1716427b8d8275e7482224d9",True,"299392b3a4778a927603e8e027b262f8616bfb4b6149d6d2996184fb132977a0"],["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🎬️canvas-frame-acceptance/🧰️preparation/🦀️.rs","canvas-tree-compose-6.rs","b930480fd03c3f3562c7bf074f51e837fcc16c7d64fe3ca53e52986e1fbde391",True,"7cbf8a80f00abb91cddd5308eb0d306be885f2c5d114dd2b612e2752ed377b09"],["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📥️source-acquire/🪪️pointer/📷️camera/🦀️.rs","canvas-tree-compose-7.rs","3afadd63aae61a4a61290a29f8343fec97fa69fe882dd12a9eb88d220bdc4827",True,"d0c2efbc5d45d8996fedca69ba94253ab0b80fb3f42974d3c4e9ee0418424468"],["🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🏁️ui-state-and-presented-input/🦀️.rs","canvas-tree-compose-8.rs","ab92572faf2b48d8a39cac07b6f17fcbdedaeef3c2771d44efcb4eb32e45a08d",True,"11c80e5f6c8bec7cdca17b1b28253b2f4581df2e1bd7ef9594ee7c140531685a"],["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🦀️.rs","canvas-tree-compose-9.rs","544fb3e9f98f0521c280219ac9626e238d6167d515a963b5a071bceb03a15c57",True,"f39c44f56c9b05f6b36bfe3b6bd2f50fe0232cc068e5b3235643d30c8fc9ab55"],["🧰️framework/🔨️modules/🖱️ui/🌳️retained/🏟️arena/🦀️.rs","canvas-tree-compose-10.rs","2fdf76c77190cc5e5ace9e2ee881a99c8e10a390b0f019ae1a89c26ed4982f8a",False,"6ced82a79873d23427f0b4ead5beae0aab8a51702ec29c024027acffaccd9058"],["🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🌿️ui-tree-core-and-layout/🦀️.rs","canvas-tree-compose-11.rs","13fce2d17c2b1e0b3f2966ab752e858caf04d6eaeb02e20b2a4a2947b9f590c7",False,"c96c86fa59d18f698800ddbf85d6e0b2b573763815771244e210f905f77224b0"],["🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/✍️drag-scroll-and-edit-api/🦀️.rs","canvas-tree-compose-12.rs","4b0151ea523cc40f39be21c36ee2de9e2386ca7403e91bf1e53453678d2bef02",False,"687b9ac2f03cac229711fd62c7ae15e10c97e3665ddfb6b5d3275b38b7574595"],["🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🔬️reference/🦀️.rs","canvas-tree-compose-13.rs","e19d6e731fc53e5afffdcf2881c4404a1385b6a63881edf9f695ca71fd4805ae",False,"59dc88abeef9bec4319e6c850a9bfbbcd20dd9872aa5ced6e3e5efe5d3a6dc38"],["🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🔗️tree-structure-edits/🦀️.rs","canvas-tree-compose-14.rs","2963f94780bd84358a1a40fc6bad5a9b0f345ee75860ce204973da5cabff0ca5",False,"63b9fccb263cc6a525f75739bcd8b15f87cc282f09a1b68bd9f999a57c880468"],["🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🦀️.rs","canvas-tree-compose-15.rs","40db263c6aec53991da91887137499f5de5ddc7b6d01a23db0cffe6ac8787876",False,"3ed2b5d27ac8f0a769df8ac54e01d351036f76dd1a9cc3398a115492ba1ffbc4"],["🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🪟️surfaces/📍️window-and-tooltips/🦀️.rs","canvas-tree-compose-16.rs","6929d0471dadb6e6cc6e62b8c994a9ea326931be98549235c4e7092e51616bf2",False,"b4756a8cefe21eda40312bca623a8eec884aa0bfdceb447500c497c767b9f0bb"],["🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🪟️surfaces/🗂️surface-registry-ingress-and-lanes/🦀️.rs","canvas-tree-compose-17.rs","9d8a7a51368e64981c5d6c8f83406416d35655d2ccfa89e6774a8593b7712c7c",False,"bb08fd99856b61502c5e0d83a0dc3b56b57b788286db4a8f74ff9580c2bee3d4"]]
+with ZipFile(parent) as archive:
+    entries = {name: archive.read(name) for name in archive.namelist()}
+manifest = json.loads(entries['stage.json'])
+for source, filename, expected, is_overlay, staged_hash in items:
+    key = 'tree/' + source
+    base = entries[key] if is_overlay else (root / source).read_bytes()
+    assert sha256(base).hexdigest() == expected, source
+    staged = (out / filename).read_bytes()
+    assert sha256(staged).hexdigest() == staged_hash, source
+    if not is_overlay:
+        assert source not in manifest['bases'] or manifest['bases'][source] == expected, source
+        manifest['bases'][source] = expected
+    entries[key] = staged
+manifest['id'] = 'wgpu-mounted-canvas-tree-incarnation-candidate-dec13'
+manifest['title'] = 'Compose Mounted Canvas Tree Incarnation'
+manifest['parent'] = {'id': 'wgpu-mounted-canvas-managed-loan-candidate-dec13', 'sha256': parent_hash}
+manifest['tree_witness_layers'] = ['6500d36ee23c852395f06d20ed1906ed9ce12f816817f8d3514ada295bc06690','489b0ae4d9e79f359914031bdc1c78fedf24f83764bda5506c8f413fafe42d49','62ca0ef5c3e8c439ce46c89c94c158e34c513de355c6e475c633f5a15058b456']
+manifest.setdefault('required',[]).extend(['single live process-wide tree incarnation authority and explicit admission errors','all non-window tree incarnation admissions and charged birth','real retained-tree, renderer and source-claim full typecheck','sealed source claims, atomic final publication and other frame input witnesses'])
+entries['stage.json'] = json.dumps(manifest,ensure_ascii=False,sort_keys=True).encode()
+dest = out / (manifest['id'] + '.zip')
+with ZipFile(dest,'w') as archive:
+    for key, data in sorted(entries.items()):
+        archive.writestr(ZipInfo(key),data,compress_type=ZIP_DEFLATED)
+print('paths',len(items),'sha256',sha256(dest.read_bytes()).hexdigest())

@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/facade-daylight/schema.json",
+  "title": "DIN V 18599-4:2018-09 single-façade rectangular room evidence",
+  "description": "Geometry of one rectangular calculation area with a single façade opening. All lengths are in metres. The reference identifies the supporting project drawing or measurement.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "roomDepthM",
+    "roomWidthM",
+    "openingWidthM",
+    "lintelHeightM",
+    "workPlaneHeightM",
+    "allowExtendedDepth",
+    "reference"
+  ],
+  "properties": {
+    "roomDepthM": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "roomWidthM": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "openingWidthM": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "lintelHeightM": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "workPlaneHeightM": {
+      "type": "number",
+      "minimum": 0
+    },
+    "allowExtendedDepth": {
+      "type": "boolean"
+    },
+    "reference": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  }
+}

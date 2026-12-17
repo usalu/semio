@@ -1,0 +1,79 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/📋️command-tasks/🟦️.ts
+@@ -0,0 +1,76 @@
++/** 🧵️ The task projection of one admitted program command. */
++export interface CommandTaskV1 {
++  readonly id: string;
++  readonly title: string;
++  readonly pluginId: string;
++  readonly startedAtMs: number;
++  readonly state: "running" | "cancelling";
++  readonly progress: Readonly<{ completed: number; total: number | null }> | null;
++}
++
++type CommandTaskInputV1 = Omit<CommandTaskV1, "state" | "progress"> & Readonly<{
++  current: () => boolean;
++  cancel: () => boolean | Promise<boolean>;
++}>;
++
++interface CommandTaskEntryV1 {
++  row: CommandTaskV1;
++  readonly current: CommandTaskInputV1["current"];
++  readonly cancel: CommandTaskInputV1["cancel"];
++}
++
++/** 📋️ Tracks command tasks for one shell using the admitted operation's owner and terminal callbacks. */
++export function createCommandTaskLedgerV1() {
++  const commands = new Map<string, CommandTaskEntryV1>();
++  const listeners = new Set<() => void>();
++  let snapshot: readonly CommandTaskV1[] = [];
++  const publish = () => {
++    snapshot = [...commands.values()].map(({ row }) => row);
++    for (const listener of listeners) listener();
++  };
++  const remove = (entry: CommandTaskEntryV1) => {
++    if (commands.get(entry.row.id) !== entry) return;
++    commands.delete(entry.row.id);
++    publish();
++  };
++  return {
++    snapshot: () => snapshot,
++    subscribe(listener: () => void) {
++      listeners.add(listener);
++      return () => { listeners.delete(listener); };
++    },
++    admit({ current, cancel, ...row }: CommandTaskInputV1) {
++      if (!current() || commands.has(row.id)) return;
++      const registered: CommandTaskEntryV1 = { row: { ...row, state: "running", progress: null }, current, cancel };
++      commands.set(row.id, registered);
++      publish();
++      return {
++        progress(completed: number, total: number | null) {
++          if (commands.get(row.id) !== registered) return;
++          if (!registered.current()) { remove(registered); return; }
++          const previous = registered.row.progress;
++          if (!Number.isSafeInteger(completed) || completed < 0 || (total !== null && (!Number.isSafeInteger(total) || total < completed))) return;
++          if (previous !== null && (completed < previous.completed || (completed === previous.completed && total === previous.total))) return;
++          registered.row = { ...registered.row, progress: { completed, total } };
++          publish();
++        },
++        finish: () => remove(registered),
++      };
++    },
++    async cancel(id: string) {
++      const entry = commands.get(id);
++      if (entry === undefined || entry.row.state === "cancelling") return;
++      if (!entry.current()) { remove(entry); return; }
++      entry.row = { ...entry.row, state: "cancelling" };
++      publish();
++      let accepted = false;
++      try { accepted = await entry.cancel(); } catch {}
++      if (commands.get(id) !== entry) return;
++      if (!entry.current()) { remove(entry); return; }
++      if (!accepted) {
++        entry.row = { ...entry.row, state: "running" };
++        publish();
++      }
++    },
++  };
++}

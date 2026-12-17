@@ -63,7 +63,7 @@ movement!(encode_move,NativeSnapshotEncodeOwner);
 
 pub fn export<P:ArtifactSqliteSnapshotHost+RetireOwned>(_schema:&str,dialect:&semio_framework_artifact_reference::ArtifactDialect,payload:&IoPayload,output:&mut Option<IoResult<SqliteDatabase>>,control:&mut SqliteSnapshotControl<'_>,native:&mut NativeSnapshotDecodeOwner<'_,'_>)->RetainedWorkOutcome<(),NativeSnapshotFailure>{
  native.receive_nested::<CodecFrame<P>,IoResult<SqliteDatabase>,NativeSnapshotFailure>(output,&mut |slot,produced,marker,unwind_failure,native|{
-  let mut work:u128=0;let started=native.native().actual_work();
+  let mut work:u128=0;
   let result=(||{
    if slot.is_some(){return Err(ValueError::invariant("codec frame slot must be empty").into())}
    take(&mut work,decode_move(native,marker,unwind_failure,size_of::<CodecFrame<P>>(),||*slot=Some(CodecFrame::empty())))?;
@@ -72,31 +72,31 @@ pub fn export<P:ArtifactSqliteSnapshotHost+RetireOwned>(_schema:&str,dialect:&se
    take(&mut work,staged(control,&mut frame.workspaces[0],native,&mut |control,native|{let mut out=None;let turn=P::decode_sqlite_snapshot_native(payload,control,native,&mut out);settle(turn,out,&mut frame.snapshot)}))?;
    control.checkpoint(SqliteSnapshotPhase::DecodeNative,1,1)?;
    take(&mut work,staged(control,&mut frame.workspaces[1],native,&mut |control,native|{let mut out=None;let turn=frame.snapshot.as_ref().unwrap().to_sqlite_database_receiving(control,native,&mut out);settle(turn,out,&mut frame.database)}))?;
-   let mut body=NativeSnapshotBodyWallet::new(native.remaining_grant());
+   let mut body=NativeSnapshotBodyWallet::new(native.remaining_grant());let before=control.performed_work();
    let extent=semio_framework_io_sqlite_snapshot::artifact::receiving::check_database(frame.database.as_ref().unwrap(),&mut semio_framework_io_sqlite_snapshot::artifact::receiving::Port{control,native:semio_framework_io_sqlite_snapshot::artifact::receiving::Direction::Decode(native.native()),body:&mut body});
-   
+   work=work.checked_add(u128::from(control.performed_work().checked_sub(before).expect("SQL work is monotone"))).expect("codec extent work fits");
    let physical=native.record_progress(body.progress());extent_post(extent,physical)?;
    take(&mut work,staged(control,&mut frame.workspaces[2],native,&mut |control,native|{let mut out=None;let turn=frame.snapshot.as_ref().unwrap().validate_sqlite_snapshot_subset_decoding(dialect,frame.database.as_ref().unwrap(),control,native,&mut out);settle(turn,out,&mut frame.validation)}))?;
    if let Err(error)=validation(&mut frame.validation){*produced=Some(Err(error));return Ok(())}
    take(&mut work,decode_move(native,marker,unwind_failure,size_of::<IoOutcome<SqliteDatabase>>(),||{let diagnostics=frame.validation.take().unwrap().unwrap().diagnostics;*produced=Some(Ok(IoOutcome{value:frame.database.take().unwrap(),diagnostics}));}))?;
    Ok(())
   })();
-  let _=work;RetainedWorkOutcome{result,work:native.native().actual_work()-started}
+  RetainedWorkOutcome{result,work}
  })
 }
 
 pub fn import<P:ArtifactSqliteSnapshotHost+RetireOwned>(_schema:&str,dialect:&semio_framework_artifact_reference::ArtifactDialect,input:&mut Option<SqliteDatabase>,encoding:SnapshotEncoding,output:&mut Option<IoResult<IoPayload>>,control:&mut SqliteSnapshotControl<'_>,native:&mut NativeSnapshotEncodeOwner<'_,'_>)->RetainedWorkOutcome<(),NativeSnapshotFailure>{
  if input.is_none(){return RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"SQLite codec original input is absent").into()),work:0}}
  native.receive_nested::<CodecFrame<P>,IoResult<IoPayload>,NativeSnapshotFailure>(output,&mut |slot,produced,marker,unwind_failure,native|{
-  let mut work:u128=0;let started=native.native().actual_work();
+  let mut work:u128=0;
   let result=(||{
    if slot.is_some(){return Err(ValueError::invariant("codec frame slot must be empty").into())}
    take(&mut work,encode_move(native,marker,unwind_failure,size_of::<CodecFrame<P>>(),||*slot=Some(CodecFrame::empty())))?;
    let frame=slot.as_mut().unwrap();
    take(&mut work,native.move_existing(input,&mut frame.database,marker,unwind_failure))?;marker.reset_completed()?;
-   let mut body=NativeSnapshotBodyWallet::new(native.remaining_grant());
+   let mut body=NativeSnapshotBodyWallet::new(native.remaining_grant());let before=control.performed_work();
    let extent=semio_framework_io_sqlite_snapshot::artifact::receiving::check_database(frame.database.as_ref().unwrap(),&mut semio_framework_io_sqlite_snapshot::artifact::receiving::Port{control,native:semio_framework_io_sqlite_snapshot::artifact::receiving::Direction::Encode(native.native()),body:&mut body});
-   
+   work=work.checked_add(u128::from(control.performed_work().checked_sub(before).expect("SQL work is monotone"))).expect("codec extent work fits");
    let physical=native.record_progress(body.progress());extent_post(extent,physical)?;
    take(&mut work,staged(control,&mut frame.workspaces[0],native,&mut |control,native|{let mut out=None;let turn=P::from_sqlite_database_receiving(frame.database.as_ref().unwrap(),control,native,&mut out);settle(turn,out,&mut frame.snapshot)}))?;
    take(&mut work,staged(control,&mut frame.workspaces[1],native,&mut |control,native|{let mut out=None;let turn=frame.snapshot.as_ref().unwrap().validate_sqlite_snapshot_subset_encoding(dialect,frame.database.as_ref().unwrap(),control,native,&mut out);settle(turn,out,&mut frame.validation)}))?;
@@ -108,6 +108,6 @@ pub fn import<P:ArtifactSqliteSnapshotHost+RetireOwned>(_schema:&str,dialect:&se
    Ok(())
   })();
   if let Some(frame)=slot.as_mut(){if let Some(snapshot)=frame.snapshot.take(){snapshot.retire_sqlite_snapshot();}}
-  let _=work;RetainedWorkOutcome{result,work:native.native().actual_work()-started}
+  RetainedWorkOutcome{result,work}
  })
 }

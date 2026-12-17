@@ -1,0 +1,7 @@
+# G1 M17 Replica Investigation
+
+On 2026-12-16 this host identified itself as semio-g1-m17.fritz.box. `repo replica status` reported the store reachable and daemon running, but g1-server had retired this origin for stale-base-write: the old publisher with a snapshot-jumped, half-applied tree could overwrite newer edits. The daemon applies and publishes nothing while retired. The retirement explicitly requires stale-base guard publish level 2 before re-admission. The local manifest had not been verified and 64 incoming files were queued.
+
+`repo fleet why-not-ready m17` confirmed retirement. Fleet status also reported blocked live implementation promotion due to missing export `holdRepositoryCacheStoreIdentityV1`, with sealed older snapshots used instead. The live tree and running daemon could not be established as carrying the required guard. The named `local-prompts-2026-12-16.md` was absent from the repository root, home, Documents, Downloads, and Desktop; the repo-managed search failed with database locked. G1-m17 is not listed among the machines assigned a prompt in the request.
+
+No re-admission, join, delete confirmation, or daemon restart was attempted: re-admitting an unverified stale publisher could overwrite fleet edits. The safe next step is to obtain a verified guarded binary and current fleet recovery instructions, rejoin without publishing, verify convergence and guard capability, and only then remove the retirement and check mesh admission. The ticket is local while the replica is retired.

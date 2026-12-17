@@ -16,7 +16,15 @@ const POLL: Duration = Duration::from_millis(100);
 const POLL: Duration = Duration::from_millis(10);
 
 /// 🧵️ Relays a child stream and records the exact forwarded bytes.
-pub fn relay(mut pipe: impl Pipe + Read, mut sink: impl Write, exited: &AtomicBool, mut record: impl FnMut(&[u8])) -> io::Result<()> {
+pub fn relay(pipe: impl Pipe + Read, sink: impl Write, exited: &AtomicBool, record: impl FnMut(&[u8])) -> io::Result<()> {
+    relay_end(pipe, sink, exited, record).map(|_| ())
+}
+
+/// 🏁️ Records whether a relay observed EOF or reached its owner-exit drain boundary.
+pub enum RelayEnd { Eof, OwnerExit }
+
+/// 🔎️ Relays identical bytes while reporting the observed pipe boundary.
+pub fn relay_end(mut pipe: impl Pipe + Read, mut sink: impl Write, exited: &AtomicBool, mut record: impl FnMut(&[u8])) -> io::Result<RelayEnd> {
     let mut buffer = [0; 8192];
     let mut final_bytes = None;
     loop {
@@ -24,13 +32,13 @@ pub fn relay(mut pipe: impl Pipe + Read, mut sink: impl Write, exited: &AtomicBo
             final_bytes = Some(available(&pipe)?);
         }
         let limit = match final_bytes {
-            Some(0) => return Ok(()),
+            Some(0) => return Ok(RelayEnd::OwnerExit),
             Some(bytes) => bytes.min(buffer.len()),
             None if ready(&pipe)? => buffer.len(),
             None => continue,
         };
         let count = match pipe.read(&mut buffer[..limit]) {
-            Ok(0) => return Ok(()),
+            Ok(0) => return Ok(RelayEnd::Eof),
             Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
             result => result?,
         };

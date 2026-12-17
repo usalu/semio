@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "fresh-paste-custom",
+      "request": "paste-action",
+      "body": "empty",
+      "hook": "accepted",
+      "route": "custom"
+    },
+    {
+      "id": "fresh-paste-default",
+      "request": "paste-action",
+      "body": "empty",
+      "hook": "absent",
+      "route": "clipboard"
+    },
+    {
+      "id": "resumed-paste-custom",
+      "request": "none",
+      "body": "custom-paste",
+      "hook": "accepted",
+      "route": "custom"
+    },
+    {
+      "id": "resumed-paste-default",
+      "request": "none",
+      "body": "default-clipboard",
+      "hook": "absent",
+      "route": "clipboard"
+    },
+    {
+      "id": "fresh-copy",
+      "request": "copy-action",
+      "body": "empty",
+      "hook": "absent",
+      "route": "clipboard"
+    },
+    {
+      "id": "fresh-cut",
+      "request": "cut-action",
+      "body": "empty",
+      "hook": "absent",
+      "route": "clipboard"
+    },
+    {
+      "id": "fresh-natural-media",
+      "request": "natural-media",
+      "body": "empty",
+      "hook": "absent",
+      "route": "natural"
+    },
+    {
+      "id": "fresh-natural-paged",
+      "request": "natural-paged",
+      "body": "empty",
+      "hook": "absent",
+      "route": "paged-natural"
+    },
+    {
+      "id": "wrong-paste-input",
+      "request": "paste-malformed",
+      "body": "empty",
+      "hook": "absent",
+      "route": "refuse"
+    },
+    {
+      "id": "unknown-body",
+      "request": "none",
+      "body": "unknown",
+      "hook": "absent",
+      "route": "refuse"
+    },
+    {
+      "id": "request-and-foreign-body",
+      "request": "paste-action",
+      "body": "unknown",
+      "hook": "absent",
+      "route": "refuse"
+    },
+    {
+      "id": "custom-retry-fails-closed",
+      "request": "none",
+      "body": "custom-paste",
+      "hook": "error",
+      "route": "error"
+    },
+    {
+      "id": "fresh-paste-custom-pending",
+      "request": "paste-action",
+      "body": "empty",
+      "hook": "pending",
+      "route": "pending"
+    }
+  ]
+}

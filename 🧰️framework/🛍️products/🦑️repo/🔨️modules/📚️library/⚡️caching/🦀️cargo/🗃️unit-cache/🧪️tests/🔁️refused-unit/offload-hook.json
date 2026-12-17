@@ -1,0 +1,7 @@
+{"version":1,"cases":[
+{"name":"allowed and done","allowed":true,"outcome":{"kind":"done","status":0},"answered":true,"status":0,"decision":"refused-offloaded"},
+{"name":"remote failure status is returned","allowed":true,"outcome":{"kind":"done","status":101},"answered":true,"status":101,"decision":"refused-offloaded"},
+{"name":"no fleet machine takes it","allowed":true,"outcome":{"kind":"local","reason":"no-machine"},"answered":false,"decision":"refused-no-machine"},
+{"name":"policy keeps it here","allowed":false,"answered":false,"decision":null},
+{"name":"transport error keeps it here","allowed":true,"outcome":null,"answered":false,"decision":null}
+]}

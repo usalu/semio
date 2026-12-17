@@ -1,0 +1,245 @@
+{
+  "schema": "semio.draw.wgpu-group-scopes.v1",
+  "cases": [
+    {
+      "name": "nested siblings and full opacity isolation",
+      "layers": [
+        {
+          "id": "a",
+          "groups": [
+            {
+              "id": "outer",
+              "opacity": 1,
+              "blendMode": "normal"
+            },
+            {
+              "id": "one",
+              "opacity": 0.5,
+              "blendMode": "multiply"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "groups": [
+            {
+              "id": "outer",
+              "opacity": 1,
+              "blendMode": "normal"
+            },
+            {
+              "id": "two",
+              "opacity": 0.75,
+              "blendMode": "screen"
+            }
+          ]
+        },
+        {
+          "id": "c",
+          "groups": [
+            {
+              "id": "outer",
+              "opacity": 1,
+              "blendMode": "normal"
+            }
+          ]
+        },
+        {
+          "id": "d"
+        }
+      ],
+      "expected": [
+        "+g:outer:1:normal",
+        "+g:one:0.5:multiply",
+        "p:0",
+        "-g:one",
+        "+g:two:0.75:screen",
+        "p:1",
+        "-g:two",
+        "p:2",
+        "-g:outer",
+        "p:3"
+      ]
+    },
+    {
+      "name": "node scope uses current parent",
+      "layers": [
+        {
+          "id": "base"
+        },
+        {
+          "id": "node",
+          "opacity": 0.5,
+          "blendMode": "multiply"
+        }
+      ],
+      "expected": [
+        "p:0",
+        "+l:1:0.5:multiply",
+        "p:1",
+        "-l:1"
+      ]
+    },
+    {
+      "name": "invisible does not break ancestry",
+      "layers": [
+        {
+          "id": "a",
+          "groups": [
+            {
+              "id": "g",
+              "opacity": 1,
+              "blendMode": "normal"
+            }
+          ]
+        },
+        {
+          "id": "hidden",
+          "visible": false
+        },
+        {
+          "id": "b",
+          "groups": [
+            {
+              "id": "g",
+              "opacity": 1,
+              "blendMode": "normal"
+            }
+          ]
+        }
+      ],
+      "expected": [
+        "+g:g:1:normal",
+        "p:0",
+        "p:2",
+        "-g:g"
+      ]
+    },
+    {
+      "name": "ambiguous reentry",
+      "layers": [
+        {
+          "groups": [
+            {
+              "id": "g",
+              "opacity": 1,
+              "blendMode": "normal"
+            }
+          ]
+        },
+        {
+          "id": "outside"
+        },
+        {
+          "groups": [
+            {
+              "id": "g",
+              "opacity": 1,
+              "blendMode": "normal"
+            }
+          ]
+        }
+      ],
+      "error": "ReenteredGroup"
+    },
+    {
+      "name": "conflicting metadata",
+      "layers": [
+        {
+          "groups": [
+            {
+              "id": "g",
+              "opacity": 1,
+              "blendMode": "normal"
+            }
+          ]
+        },
+        {
+          "groups": [
+            {
+              "id": "g",
+              "opacity": 0.5,
+              "blendMode": "normal"
+            }
+          ]
+        }
+      ],
+      "error": "InconsistentGroup"
+    },
+    {
+      "name": "cyclic path",
+      "layers": [
+        {
+          "groups": [
+            {
+              "id": "g",
+              "opacity": 1,
+              "blendMode": "normal"
+            },
+            {
+              "id": "g",
+              "opacity": 1,
+              "blendMode": "normal"
+            }
+          ]
+        }
+      ],
+      "error": "InvalidGroup"
+    },
+    {
+      "name": "unsupported mode",
+      "layers": [
+        {
+          "blendMode": "unknown"
+        }
+      ],
+      "error": "InvalidLayer"
+    },
+    {
+      "name": "invalid opacity",
+      "layers": [
+        {
+          "groups": [
+            {
+              "id": "g",
+              "opacity": 1.1,
+              "blendMode": "normal"
+            }
+          ]
+        }
+      ],
+      "error": "InvalidGroup"
+    },
+    {
+      "name": "capacity",
+      "maxDepth": 1,
+      "layers": [
+        {
+          "opacity": 0.5,
+          "groups": [
+            {
+              "id": "g",
+              "opacity": 1,
+              "blendMode": "normal"
+            }
+          ]
+        }
+      ],
+      "error": "DepthExceeded"
+    },
+    {
+      "name": "missing group field rejected by wire",
+      "layers": [
+        {
+          "groups": [
+            {
+              "id": "g",
+              "opacity": 1
+            }
+          ]
+        }
+      ],
+      "error": "Wire"
+    }
+  ]
+}

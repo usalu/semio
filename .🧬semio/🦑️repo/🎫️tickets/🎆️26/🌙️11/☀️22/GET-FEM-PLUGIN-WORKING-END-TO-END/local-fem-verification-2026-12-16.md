@@ -1,0 +1,17 @@
+# Local FEM prototype verification
+
+The canonical React targets are `repo run @semio-tech/framework-os-dev:dev-fem2d-react-prototype --lang=en` and `repo run @semio-tech/framework-os-dev:dev-fem3d-react-prototype --lang=en`. The two viewer routes use their corresponding FEM playground entries. The canonical artifact publisher is the workspace component descriptor target. On this Windows machine, the managed graph exhausted its directory partition before issuing a new FEM component. The checks in this ticket used an isolated local fallback.
+
+The ticket's `fem-component-build.ts` takes the external writable Cargo target, build and temporary directories, the pinned native descriptor emitter, and the repository's existing prototype profile. It compiles the locked wasm32-wasip2 component, runs the descriptor emitter, validates the canonical descriptor, and stages through the repository's browser finalizer and native transpiler. A local marker records the actual raw digest. Managed provenance comes only from the managed publisher.
+
+With the fresh stage ready, `fem-browser-stage.ts serve <loopback React dev URL> <port>` forwards the upstream dev shell and serves only the staged FEM module and its browser shim files from ticket output. It does not replace the managed package or any existing dev listener. The local verification used port 6097 for the 2D React editor, 6098 for 3D, 6099 for 2D Viewer and 6100 for 3D Viewer. The independent 3D editor extension ran on 6103. Servers are local to the Windows verification machine.
+
+Run the fixture replay from `matrix-v3` with `node run.mjs 2d --only res.resolve-after-edit,io.import-archive --url <isolated stage URL> --boot-timeout 160`. Use the `3d` app target with its own shell URL for the 3D replay. Set `FEM_VERIFY_ARCHIVE_RETIREMENT=1` to also require matching predecessor-start and retirement marks for the original instance. The row checks document entity counts, convergence, a post-import node edit, and fatal console messages. The `viewer2d` and `viewer3d` runs check the read-only app contracts and camera gestures.
+
+See [verification-2026-12-16.md](verification-2026-12-16.md) for verified component digests, results and remaining platform limitations.
+
+## Final prototype replay
+
+Supply an optional final staging name to `fem-component-build.ts` to keep different real components isolated. The final replay used `fresh-browser-final`. Start `fem-browser-stage.ts serve <local-react-upstream> <local-port> fresh-browser-final` for each corresponding editor or viewer variant. The staging endpoint reports the actual raw digest and the reusable scripts check it before driving the browser. The final browser digest was `6c01362d6ba731556ea726abde6edeb03b15e4dfca36644a93e8bdf80b49c4e7`.
+
+Run `matrix-v3/selection-reservation-1216.mjs` with the 2D origin, expected digest, and run name for the 70-pick regression. From `matrix-v3`, run `ws30-adaptive3d.mjs 3d 1800 <local-3d-origin> <run-name>` with `FEM_GUEST_TRACE=1`, `FEM_ADAPTIVE_LEAN_TRACE=1`, `FEM_ADAPTIVE_PANIC_TRACE=1`, and `FEM_ADAPTIVE_SETTINGS_FIRST=1` for the capped adaptive case. The adaptive harness requires both refinements and the 1% target and saves the measured guest peak and exact fault states. Enable `FEM_VERIFY_ARCHIVE_RETIREMENT=1` with the browser matrix to require the original actor's explicit retirement. The Bun runner `native-fem-storage-laws.ts` accepts writable Cargo target, build and temporary directories and optionally one or more test labels.

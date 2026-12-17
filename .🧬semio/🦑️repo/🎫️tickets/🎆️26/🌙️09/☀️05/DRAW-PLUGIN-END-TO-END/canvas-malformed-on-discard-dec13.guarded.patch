@@ -1,0 +1,329 @@
+--- 🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🦀️.rs
++++ 🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🦀️.rs
+@@ -21,15 +21,16 @@
+ #[derive(Clone,Copy,Debug,PartialEq,Eq,semio_framework_value::RetireOwned)]
+ pub struct PngDecodedProperties{pub width:u32,pub height:u32,pub color_type:u8,pub bit_depth:u8}
+ #[derive(Clone,Debug,PartialEq,Eq,semio_framework_value::RetireOwned)]
+-pub enum PngDecodeError{Invalid(&'static str),Incomplete,Cancelled,WorkLimit,AllocationFailed}
+-impl std::fmt::Display for PngDecodeError{fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result{match self{Self::Invalid(v)=>f.write_str(v),Self::Incomplete=>f.write_str("PNG decode is incomplete"),Self::Cancelled=>f.write_str("PNG decode cancelled"),Self::WorkLimit=>f.write_str("PNG decode exceeds its original work authority"),Self::AllocationFailed=>f.write_str("PNG decode allocation refused")}}}
++pub enum PngDecodeError{Content(&'static str),Invalid(&'static str),Incomplete,Cancelled,WorkLimit,AllocationFailed}
++impl std::fmt::Display for PngDecodeError{fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result{match self{Self::Content(v)|Self::Invalid(v)=>f.write_str(v),Self::Incomplete=>f.write_str("PNG decode is incomplete"),Self::Cancelled=>f.write_str("PNG decode cancelled"),Self::WorkLimit=>f.write_str("PNG decode exceeds its original work authority"),Self::AllocationFailed=>f.write_str("PNG decode allocation refused")}}}
+ impl std::error::Error for PngDecodeError{}
+ fn invalid(v:&'static str)->PngDecodeError{PngDecodeError::Invalid(v)}
++fn content(v:&'static str)->PngDecodeError{PngDecodeError::Content(v)}
+ fn be(data:&[u8],at:usize)->u32{u32::from_be_bytes(data[at..at+4].try_into().unwrap())}
+ fn read_array<const N: usize>(source: &impl ByteReadSource, offset: usize) -> Result<[u8; N], PngDecodeError> {
+     let mut bytes = [0; N];
+     if source.read_bytes(offset, &mut bytes) != N {
+-        return Err(invalid("Truncated PNG source"));
++        return Err(content("Truncated PNG source"));
+     }
+     Ok(bytes)
+ }
+@@ -136,12 +137,12 @@
+  fn parse_chunk(&mut self,c:Chunk)->Result<(),PngDecodeError>{
+   let length=c.end-c.start;
+   let h=self.header.as_ref().map(|h|(h.width,h.height,h.bit_depth,h.color_type,h.interlace));
+-  if h.is_none()&&c.kind!=*b"IHDR"{return Err(invalid("IHDR must be first"));}
++  if h.is_none()&&c.kind!=*b"IHDR"{return Err(content("IHDR must be first"));}
+   if c.kind!=*b"IDAT"&&self.had_idat{self.closed_idat=true;}
+   match &c.kind{
+    b"IHDR"=>{
+-    if h.is_some()||self.chunks!=1{return Err(invalid("Duplicate or misplaced IHDR"));}
+-    if length!=13{return Err(invalid("Invalid PNG header size"));}let data=read_array::<13>(&self.source,c.start)?;let width=be(&data,0);let height=be(&data,4);let depth=data[8];let color=data[9];let valid=match color{0=>matches!(depth,1|2|4|8|16),2|4|6=>matches!(depth,8|16),3=>matches!(depth,1|2|4|8),_=>false};
++    if h.is_some()||self.chunks!=1{return Err(content("Duplicate or misplaced IHDR"));}
++    if length!=13{return Err(content("Invalid PNG header size"));}let data=read_array::<13>(&self.source,c.start)?;let width=be(&data,0);let height=be(&data,4);let depth=data[8];let color=data[9];let valid=match color{0=>matches!(depth,1|2|4|8|16),2|4|6=>matches!(depth,8|16),3=>matches!(depth,1|2|4|8),_=>false};
+     if width==0||height==0||width>16384||height>16384||!valid||data[10]!=0||data[11]!=0||data[12]>1{return Err(invalid("Invalid PNG header"));}
+     if width as usize*height as usize>self.max_pixels{return Err(invalid("PNG pixel limit exceeded"));}
+     let header=parse_ihdr(&data).map_err(|_|invalid("Invalid PNG header"))?;self.total_pixels=crate::validate_extent(header.width,header.height).map_err(|_|invalid("Invalid PNG dimensions"))?;
+@@ -149,24 +150,24 @@
+    }
+    b"PLTE"=>{
+     let color=h.unwrap().3;let depth=h.unwrap().2;
+-    if self.had_palette||self.had_transparency||self.had_idat||matches!(color,0|4)||length==0||length>768||length%3!=0||color==3&&length/3>1usize<<depth{return Err(invalid("Invalid PNG palette"));}
+-    if self.source.read_bytes(c.start,&mut self.palette.as_flattened_mut()[..length])!=length{return Err(invalid("Truncated PNG palette"));}
++    if self.had_palette||self.had_transparency||self.had_idat||matches!(color,0|4)||length==0||length>768||length%3!=0||color==3&&length/3>1usize<<depth{return Err(content("Invalid PNG palette"));}
++    if self.source.read_bytes(c.start,&mut self.palette.as_flattened_mut()[..length])!=length{return Err(content("Truncated PNG palette"));}
+     self.palette_length=length/3;self.had_palette=true;
+    }
+    b"tRNS"=>{
+-    if self.had_transparency||self.had_idat{return Err(invalid("Invalid transparency placement"));}self.had_transparency=true;let color=h.unwrap().3;let depth=h.unwrap().2;
++    if self.had_transparency||self.had_idat{return Err(content("Invalid transparency placement"));}self.had_transparency=true;let color=h.unwrap().3;let depth=h.unwrap().2;
+     match color{
+-     3=>{if !self.had_palette||length==0||length>self.palette_length{return Err(invalid("Invalid palette transparency"));}if self.source.read_bytes(c.start,&mut self.alpha[..length])!=length{return Err(invalid("Truncated PNG transparency"));}self.alpha_length=length;}
+-     0|2=>{if length!=if color==0{2}else{6}{return Err(invalid("Invalid sample transparency"));}let mut samples=[0u32;3];for (i,sample) in samples[..length/2].iter_mut().enumerate(){*sample=u32::from(u16::from_be_bytes(read_array(&self.source,c.start+i*2)?));if *sample>(1u32<<depth)-1{return Err(invalid("Transparency exceeds sample depth"));}}if color==0{self.gray_trans=Some(samples[0]);}else{self.rgb_trans=Some((samples[0],samples[1],samples[2]));}}
+-     _=>return Err(invalid("Transparency is forbidden for alpha images")),
++     3=>{if !self.had_palette||length==0||length>self.palette_length{return Err(content("Invalid palette transparency"));}if self.source.read_bytes(c.start,&mut self.alpha[..length])!=length{return Err(content("Truncated PNG transparency"));}self.alpha_length=length;}
++     0|2=>{if length!=if color==0{2}else{6}{return Err(content("Invalid sample transparency"));}let mut samples=[0u32;3];for (i,sample) in samples[..length/2].iter_mut().enumerate(){*sample=u32::from(u16::from_be_bytes(read_array(&self.source,c.start+i*2)?));if *sample>(1u32<<depth)-1{return Err(content("Transparency exceeds sample depth"));}}if color==0{self.gray_trans=Some(samples[0]);}else{self.rgb_trans=Some((samples[0],samples[1],samples[2]));}}
++     _=>return Err(content("Transparency is forbidden for alpha images")),
+     }
+    }
+    b"IDAT"=>{
+-    if self.closed_idat||h.unwrap().3==3&&!self.had_palette{return Err(invalid("Invalid IDAT placement"));}
++    if self.closed_idat||h.unwrap().3==3&&!self.had_palette{return Err(content("Invalid IDAT placement"));}
+     self.had_idat=true;self.ranges.push_reserved((c.start,c.end)).map_err(|_|invalid("PNG range backing was not admitted"))?;self.z_length+=length;
+    }
+    b"IEND"=>{
+-    if length!=0||!self.had_idat||self.at!=self.total_bytes||self.z_length<6{return Err(invalid("Invalid PNG end"));}
++    if length!=0||!self.had_idat||self.at!=self.total_bytes||self.z_length<6{return Err(content("Invalid PNG end"));}
+     self.phase="allocation";self.range_at=self.ranges.get(0).unwrap().0;let header=self.header.as_ref().unwrap();
+     self.output.width=header.width;self.output.height=header.height;
+     self.bpp=bpp_bytes(header);self.stride=packed_row_bytes(header.width,header.color_type,header.bit_depth);
+@@ -174,22 +175,22 @@
+     for p in 0..if header.interlace==1{7}else{1}{let(w,h)=if header.interlace==1{adam7_pass_dims(header.width,header.height,p)}else{(header.width,header.height)};if w!=0&&h!=0{self.expected_bytes+=(packed_row_bytes(w,header.color_type,header.bit_depth)+1)*h as usize;}}
+     self.next_pass();
+    }
+-   _=>if c.kind[0]&32==0{return Err(invalid("Unknown critical PNG chunk"));},
++   _=>if c.kind[0]&32==0{return Err(content("Unknown critical PNG chunk"));},
+   }
+   Ok(())
+  }
+  fn chunk_step(&mut self,grant:RetainedCloneGrant,effect:&mut RetainedAllocationEffect<'_>)->Result<usize,PngDecodeError>{
+   let source=&self.source;
+   if self.chunk.is_none(){
+-   self.chunks+=1;if self.at+12>self.total_bytes||self.chunks>self.max_chunks{return Err(invalid("Truncated PNG or chunk limit exceeded"));}
+-   let length=u32::from_be_bytes(read_array(source,self.at)?)as usize;if length>2147483647{return Err(invalid("Invalid chunk length"));}let end=self.at+8+length;
+-   if length>2147483647||end+4>self.total_bytes{return Err(invalid("Invalid chunk length"));}
+-   let kind:[u8;4]=read_array(source,self.at+4)?;if !kind.iter().all(u8::is_ascii_alphabetic){return Err(invalid("Invalid chunk type"));}
++   self.chunks+=1;if self.at+12>self.total_bytes||self.chunks>self.max_chunks{return Err(content("Truncated PNG or chunk limit exceeded"));}
++   let length=u32::from_be_bytes(read_array(source,self.at)?)as usize;if length>2147483647{return Err(content("Invalid chunk length"));}let end=self.at+8+length;
++   if length>2147483647||end+4>self.total_bytes{return Err(content("Invalid chunk length"));}
++   let kind:[u8;4]=read_array(source,self.at+4)?;if !kind.iter().all(u8::is_ascii_alphabetic){return Err(content("Invalid chunk type"));}
+    self.chunk=Some(Chunk{kind,start:self.at+8,at:self.at+4,end,crc:0xffffffff});self.bytes=self.at+4;return Ok(0);
+   }
+   let c=self.chunk.as_mut().unwrap();
+-  if c.at<c.end{let byte=source.byte_at(c.at).ok_or_else(||invalid("Truncated PNG chunk"))?;c.crc=crc32_update(c.crc,&[byte]);c.at+=1;self.bytes=c.at;return Ok(0);}
+-  if c.crc^0xffffffff!=u32::from_be_bytes(read_array(source,c.end)?){return Err(invalid("PNG CRC mismatch"));}
++  if c.at<c.end{let byte=source.byte_at(c.at).ok_or_else(||content("Truncated PNG chunk"))?;c.crc=crc32_update(c.crc,&[byte]);c.at+=1;self.bytes=c.at;return Ok(0);}
++  if c.crc^0xffffffff!=u32::from_be_bytes(read_array(source,c.end)?){return Err(content("PNG CRC mismatch"));}
+   if c.kind==*b"IDAT"&&!self.ranges.has_reserved_slot(){let step=match self.ranges.reserve_one_funded(&mut effect.nested(grant)).result{Ok(semio_framework_value_persistent::list::PagedListReservationOutcome::Ready(step))=>step,Ok(semio_framework_value_persistent::list::PagedListReservationOutcome::Denied)=>return Err(invalid("PNG range allocation refused")),Err(semio_framework_value_persistent::list::PagedListReservationFailure::Allocation{error,..})=>{self.partial_allocated=error.allocated_bytes;return Err(invalid("PNG range allocation refused"))},Err(semio_framework_value_persistent::list::PagedListReservationFailure::Work(_))=>return Err(invalid("PNG range allocation exceeded its original work"))};if step.copied_items==0&&!self.ranges.has_reserved_slot(){return Err(invalid("PNG range allocation refused"));}return Ok(step.retained_capacity_bytes);}
+   self.at=c.end+4;self.bytes=self.at;let c=self.chunk.take().unwrap();self.parse_chunk(c)?;Ok(0)
+  }
+@@ -211,7 +212,7 @@
+  fn raw(&mut self,value:u8)->Result<(),PngDecodeError>{
+   self.raw_bytes+=1;if self.raw_bytes>self.expected_bytes||self.pass_width==0{return Err(invalid("Excess PNG scanline data"));}
+   self.adler_a=(self.adler_a+u32::from(value))%65521;self.adler_b=(self.adler_b+self.adler_a)%65521;
+-  let Some(i)=self.row_at else{if value>4{return Err(invalid("Invalid PNG filter"));}self.filter=value;self.row_at=Some(0);return Ok(());};
++  let Some(i)=self.row_at else{if value>4{return Err(content("Invalid PNG filter"));}self.filter=value;self.row_at=Some(0);return Ok(());};
+   let left=if i>=self.bpp{self.current[i-self.bpp]}else{0};let up=if self.row!=0{self.previous[i]}else{0};let corner=if self.row!=0&&i>=self.bpp{self.previous[i-self.bpp]}else{0};
+   let prediction=match self.filter{0=>0,1=>left,2=>up,3=>((u16::from(left)+u16::from(up))/2)as u8,_=>paeth(left,up,corner)};
+   self.current[i]=value.wrapping_add(prediction);self.row_at=Some(i+1);if i+1==self.row_bytes{self.phase="pixels";self.column=0;}Ok(())
+@@ -219,8 +220,8 @@
+  fn pixel_step(&mut self)->Result<(),PngDecodeError>{
+   let h=self.header.as_ref().unwrap();let spp=samples_per_pixel(h.color_type);let mut samples=[0u32;4];
+   for(c,v)in samples[..spp].iter_mut().enumerate(){let sample=self.column*spp+c;let bit=sample*h.bit_depth as usize;let at=bit/8;*v=match h.bit_depth{16=>u32::from(u16::from_be_bytes([self.current[at],self.current[at+1]])),8=>u32::from(self.current[at]),_=>u32::from(self.current[at]>>(8-h.bit_depth-bit as u8%8))&((1u32<<h.bit_depth)-1)};}
+-  if h.color_type==3&&samples[0]as usize>=self.palette_length{return Err(invalid("PNG palette sample is out of range"));}
+-  let rgba=pixel_to_rgba(&samples,h,&self.palette[..self.palette_length],&self.alpha[..self.alpha_length],self.gray_trans,self.rgb_trans).map_err(|_|invalid("PNG palette sample is out of range"))?;
++  if h.color_type==3&&samples[0]as usize>=self.palette_length{return Err(content("PNG palette sample is out of range"));}
++  let rgba=pixel_to_rgba(&samples,h,&self.palette[..self.palette_length],&self.alpha[..self.alpha_length],self.gray_trans,self.rgb_trans).map_err(|_|content("PNG palette sample is out of range"))?;
+   let at=((self.sy as usize+self.row*self.dy as usize)*h.width as usize+self.sx as usize+self.column*self.dx as usize)*4;
+   self.output.pixels[at..at+4].copy_from_slice(&rgba);self.pixels+=1;self.column+=1;
+   if self.column==self.pass_width{std::mem::swap(&mut self.current,&mut self.previous);self.row_at=None;self.row+=1;if self.row==self.pass_height{self.next_pass();}self.phase="inflating";}
+@@ -231,11 +232,11 @@
+   if self.current.len()<self.stride{self.current.resize((self.current.len()+4096).min(self.stride),0);return Ok(0);}
+   if self.previous.len()<self.stride{self.previous.resize((self.previous.len()+4096).min(self.stride),0);return Ok(0);}
+   if self.z_header_length<2{
+-   if let Some(b)=self.z_byte(){self.z_header[self.z_header_length]=b;self.z_header_length+=1;}if self.z_header_length==2{let cmf=self.z_header[0];let flg=self.z_header[1];if cmf&15!=8||cmf>>4>7||u16::from_be_bytes([cmf,flg])%31!=0||flg&32!=0{return Err(invalid("Invalid PNG zlib header"));}self.inflater=Some(PngInflater(Inflater::try_new_retained(1usize<<((cmf>>4)+8),32768).map_err(|_|invalid("Invalid PNG DEFLATE stream"))?));}return Ok(0);
++   if let Some(b)=self.z_byte(){self.z_header[self.z_header_length]=b;self.z_header_length+=1;}if self.z_header_length==2{let cmf=self.z_header[0];let flg=self.z_header[1];if cmf&15!=8||cmf>>4>7||u16::from_be_bytes([cmf,flg])%31!=0||flg&32!=0{return Err(content("Invalid PNG zlib header"));}self.inflater=Some(PngInflater(Inflater::try_new_retained(1usize<<((cmf>>4)+8),32768).map_err(|_|invalid("Invalid PNG DEFLATE stream"))?));}return Ok(0);
+   }
+   if self.stream_done{
+    if self.tail_length<4{if let Some(b)=self.z_byte(){self.tail[self.tail_length]=b;self.tail_length+=1;}return Ok(0);}
+-   if self.z_at!=self.z_length||be(&self.tail,0)!=((self.adler_b<<16)|self.adler_a)||self.raw_bytes!=self.expected_bytes||self.pass_width!=0||self.pixels!=self.total_pixels{return Err(invalid("PNG stream size or Adler mismatch"));}
++   if self.z_at!=self.z_length||be(&self.tail,0)!=((self.adler_b<<16)|self.adler_a)||self.raw_bytes!=self.expected_bytes||self.pass_width!=0||self.pixels!=self.total_pixels{return Err(content("PNG stream size or Adler mismatch"));}
+    self.phase="complete";return Ok(0);
+   }
+   if self.inflater.as_ref().unwrap().next_retained_allocation_bytes().is_some(){let before=self.inflater.as_ref().unwrap().retained_allocated_bytes();return match self.inflater.as_mut().unwrap().reserve_retained_history_effect(effect){Ok(step)=>Ok(step.allocated_bytes),Err(error)=>{self.partial_allocated=error.allocated_bytes.saturating_sub(before);Err(invalid("PNG DEFLATE allocation refused"))}};}
+@@ -243,7 +244,7 @@
+   let result=self.inflater.as_mut().unwrap().advance(&mut self.pending,self.z_at==self.z_length-4).map_err(|_|invalid("Invalid PNG DEFLATE stream"))?;
+   match result{
+    InflateOutcome::Wrote(value)=>self.raw(value)?,
+-   InflateOutcome::Done=>{if self.pending.is_some()||self.z_at!=self.z_length-4||self.inflater.as_ref().unwrap().terminal_unused_bytes()!=Some(0){return Err(invalid("Trailing DEFLATE data"));}self.stream_done=true;}
++   InflateOutcome::Done=>{if self.pending.is_some()||self.z_at!=self.z_length-4||self.inflater.as_ref().unwrap().terminal_unused_bytes()!=Some(0){return Err(content("Trailing DEFLATE data"));}self.stream_done=true;}
+    InflateOutcome::NeedInput=>{},
+   }
+   Ok(0)
+--- 🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs
++++ 🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs
+@@ -11,13 +11,14 @@
+ #[derive(Debug,semio_framework_value::RetireOwned)]
+ pub struct JpegDecodeInput {pub data:Vec<u8>,pub max_pixels:usize,pub max_bytes:usize,pub max_segments:usize,pub max_working_bytes:usize}
+ #[derive(Clone,Copy,Debug,PartialEq,Eq,semio_framework_value::RetireOwned)]
+-pub enum JpegDecodeError {Invalid(&'static str),Unsupported(&'static str),Incomplete,Cancelled,WorkLimit}
+-impl std::fmt::Display for JpegDecodeError {fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result{match self{Self::Invalid(message)|Self::Unsupported(message)=>f.write_str(message),Self::Incomplete=>f.write_str("JPEG decode incomplete"),Self::Cancelled=>f.write_str("JPEG decode cancelled"),Self::WorkLimit=>f.write_str("JPEG decode exceeds its original work authority")}}}
++pub enum JpegDecodeError {Content(&'static str),Invalid(&'static str),Unsupported(&'static str),Incomplete,Cancelled,WorkLimit}
++impl std::fmt::Display for JpegDecodeError {fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result{match self{Self::Content(message)|Self::Invalid(message)|Self::Unsupported(message)=>f.write_str(message),Self::Incomplete=>f.write_str("JPEG decode incomplete"),Self::Cancelled=>f.write_str("JPEG decode cancelled"),Self::WorkLimit=>f.write_str("JPEG decode exceeds its original work authority")}}}
+ impl std::error::Error for JpegDecodeError {}
+ #[derive(Clone,Copy,Debug,PartialEq,Eq)]
+ pub struct JpegDecodeProgress {pub phase:&'static str,pub bytes:usize,pub total_bytes:usize,pub blocks:usize,pub pixels:usize,pub total_pixels:usize,pub work:u64,pub done:bool}
+ const ZIGZAG:[usize;64]=[0,1,8,16,9,2,3,10,17,24,32,25,18,11,4,5,12,19,26,33,40,48,41,34,27,20,13,6,7,14,21,28,35,42,49,56,57,50,43,36,29,22,15,23,30,37,44,51,58,59,52,45,38,31,39,46,53,60,61,54,47,55,62,63];
+ fn invalid(message:&'static str)->JpegDecodeError{JpegDecodeError::Invalid(message)}
++fn content(message:&'static str)->JpegDecodeError{JpegDecodeError::Content(message)}
+ #[derive(semio_framework_value::RetireOwned)]
+ struct Component {pub id:u8,pub h:usize,v:usize,quant:usize,cols:usize,rows:usize,actual_cols:usize,actual_rows:usize,coefficients:Vec<[i32;64]>,samples:Vec<u8>,predictor:i32,bands:[i8;64]}
+ impl Default for Component {fn default()->Self{Self{id:0,h:0,v:0,quant:0,cols:0,rows:0,actual_cols:0,actual_rows:0,coefficients:Vec::new(),samples:Vec::new(),predictor:0,bands:[-1;64]}}}
+@@ -93,7 +94,7 @@
+  pub fn cancel(&mut self){self.cancelled=true;}
+  pub fn result(&self)->Result<&RasterImage,JpegDecodeError>{self.check()?;if self.phase!="complete"{return Err(JpegDecodeError::Incomplete);}Ok(&self.image)}
+  pub fn take_result(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<(RasterImage,RetainedCloneProgress)>,JpegDecodeError>{let grant=effect.grant();self.result()?;if grant.maximum_items<1||grant.maximum_copy_bytes<size_of::<RasterImage>()||grant.maximum_depth<1{return Ok(None);}Self::record(effect,1)?;self.work+=1;let image=std::mem::take(&mut self.image);self.phase="transferred";Ok(Some((image,RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<RasterImage>(),..Default::default()})))}
+- fn byte(&mut self)->Result<u8,JpegDecodeError>{let value=*self.input.data.get(self.at).ok_or_else(||invalid("Truncated JPEG source"))?;self.at+=1;self.consumed=self.consumed.max(self.at);Ok(value)}
++ fn byte(&mut self)->Result<u8,JpegDecodeError>{let value=*self.input.data.get(self.at).ok_or_else(||content("Truncated JPEG source"))?;self.at+=1;self.consumed=self.consumed.max(self.at);Ok(value)}
+  fn u16(&mut self)->Result<usize,JpegDecodeError>{Ok(usize::from(self.byte()?)*256+usize::from(self.byte()?))}
+  /// ⛽️ Records performed work; only an exhausted authority is a work limit, any other receipt fault stays its own refusal.
+  fn record(effect:&mut RetainedAllocationEffect<'_>,work:u64)->Result<(),JpegDecodeError>{match effect.performed(work){Ok(true)=>Ok(()),Ok(false)=>Err(JpegDecodeError::WorkLimit),Err(error)=>Err(if matches!(error.kind,semio_framework_value::ValueRefusalKind::WorkLimit){JpegDecodeError::WorkLimit}else{invalid("JPEG work could not be recorded")})}}
+@@ -101,58 +102,58 @@
+  fn step(&mut self)->Result<u64,JpegDecodeError>{let at=self.at;match self.phase{"markers"=>self.marker_step().map(|inspected|inspected.unwrap_or_else(||self.read_since(at))),"tables"=>self.table_step().map(|_|self.read_since(at)),"allocate"=>Err(invalid("JPEG allocation requires its own turn")),"initialize"=>Ok(self.initialize_step()),"entropy"=>self.entropy_step().map(|_|self.read_since(at)),"transform"=>self.transform_step(),"pixels"=>{self.pixel_step();Ok(1)},_=>Err(invalid("Invalid JPEG phase"))}}
+  fn read_since(&self,at:usize)->u64{self.at.saturating_sub(at).max(1)as u64}
+  fn marker_step(&mut self)->Result<Option<u64>,JpegDecodeError>{
+-  if self.byte()?!=255{return Err(invalid("JPEG marker prefix missing"));}let marker=self.byte()?;if marker==255{self.at-=1;return Ok(None);}
+-  if marker==217{if !self.framed||!self.scanned||self.at!=self.input.data.len(){return Err(invalid("Invalid JPEG end marker"));}self.phase="transform";return Ok(None);}
+-  if matches!(marker,0|208..=216){return Err(invalid("Unexpected JPEG marker"));}self.segments+=1;if self.segments>self.input.max_segments{return Err(invalid("JPEG segment limit exceeded"));}let length=self.u16()?;if length<2||self.at+length-2>self.input.data.len(){return Err(invalid("Invalid JPEG segment extent"));}self.marker=marker;self.end=self.at+length-2;
++  if self.byte()?!=255{return Err(content("JPEG marker prefix missing"));}let marker=self.byte()?;if marker==255{self.at-=1;return Ok(None);}
++  if marker==217{if !self.framed||!self.scanned||self.at!=self.input.data.len(){return Err(content("Invalid JPEG end marker"));}self.phase="transform";return Ok(None);}
++  if matches!(marker,0|208..=216){return Err(content("Unexpected JPEG marker"));}self.segments+=1;if self.segments>self.input.max_segments{return Err(invalid("JPEG segment limit exceeded"));}let length=self.u16()?;if length<2||self.at+length-2>self.input.data.len(){return Err(content("Invalid JPEG segment extent"));}self.marker=marker;self.end=self.at+length-2;
+   let mut inspected=None;
+-  match marker {219|196=>{self.table=None;self.phase="tables";},192|194=>{self.frame(marker)?;self.at=self.end;},218=>self.start_scan()?,221=>{if length!=4{return Err(invalid("Invalid JPEG restart interval"));}self.restart_interval=self.u16()?;},224..=239|254=>{let mut examined=4;if marker==224&&length>=16{examined+=5;if self.input.data[self.at..self.at+5]==*b"JFIF\0"{self.jfif=true;}}if marker==238&&length>=14{examined+=5;if self.input.data[self.at..self.at+5]==*b"Adobe"{examined+=1;self.adobe=self.input.data[self.at+11]as i8;}}self.at=self.end;self.consumed=self.consumed.max(self.at);inspected=Some(examined);},_=>return Err(JpegDecodeError::Unsupported("Unsupported JPEG coding process"))}Ok(inspected)
++  match marker {219|196=>{self.table=None;self.phase="tables";},192|194=>{self.frame(marker)?;self.at=self.end;},218=>self.start_scan()?,221=>{if length!=4{return Err(content("Invalid JPEG restart interval"));}self.restart_interval=self.u16()?;},224..=239|254=>{let mut examined=4;if marker==224&&length>=16{examined+=5;if self.input.data[self.at..self.at+5]==*b"JFIF\0"{self.jfif=true;}}if marker==238&&length>=14{examined+=5;if self.input.data[self.at..self.at+5]==*b"Adobe"{examined+=1;self.adobe=self.input.data[self.at+11]as i8;}}self.at=self.end;self.consumed=self.consumed.max(self.at);inspected=Some(examined);},_=>return Err(JpegDecodeError::Unsupported("Unsupported JPEG coding process"))}Ok(inspected)
+  }
+  fn frame(&mut self,marker:u8)->Result<(),JpegDecodeError>{
+-  if self.framed||self.end-self.at<6{return Err(invalid("Duplicate or truncated JPEG frame"));}let precision=self.byte()?;self.height=self.u16()?;self.width=self.u16()?;let count=usize::from(self.byte()?);if precision!=8||self.width==0||self.height==0||!matches!(count,1|3)||self.end-self.at!=count*3{return Err(JpegDecodeError::Unsupported("Unsupported JPEG frame"));}if self.width*self.height>self.input.max_pixels{return Err(invalid("JPEG pixel limit exceeded"));}self.progressive=marker==194;
+-  for index in 0..count{let id=self.byte()?;let sampling=self.byte()?;let quant=usize::from(self.byte()?);let h=usize::from(sampling>>4);let v=usize::from(sampling&15);if !(1..=4).contains(&h)||!(1..=4).contains(&v)||quant>3||self.components[..index].iter().any(|c|c.id==id){return Err(invalid("Invalid JPEG frame component"));}self.hmax=self.hmax.max(h);self.vmax=self.vmax.max(v);let c=&mut self.components[index];c.id=id;c.h=h;c.v=v;c.quant=quant;}
++  if self.framed||self.end-self.at<6{return Err(content("Duplicate or truncated JPEG frame"));}let precision=self.byte()?;self.height=self.u16()?;self.width=self.u16()?;let count=usize::from(self.byte()?);if precision!=8||self.width==0||self.height==0||!matches!(count,1|3)||self.end-self.at!=count*3{return Err(JpegDecodeError::Unsupported("Unsupported JPEG frame"));}if self.width*self.height>self.input.max_pixels{return Err(invalid("JPEG pixel limit exceeded"));}self.progressive=marker==194;
++  for index in 0..count{let id=self.byte()?;let sampling=self.byte()?;let quant=usize::from(self.byte()?);let h=usize::from(sampling>>4);let v=usize::from(sampling&15);if !(1..=4).contains(&h)||!(1..=4).contains(&v)||quant>3||self.components[..index].iter().any(|c|c.id==id){return Err(content("Invalid JPEG frame component"));}self.hmax=self.hmax.max(h);self.vmax=self.vmax.max(v);let c=&mut self.components[index];c.id=id;c.h=h;c.v=v;c.quant=quant;}
+   self.component_count=count;self.mcus_x=self.width.div_ceil(self.hmax*8);self.mcus_y=self.height.div_ceil(self.vmax*8);
+   for c in &mut self.components[..count]{if self.hmax%c.h!=0||self.vmax%c.v!=0{return Err(JpegDecodeError::Unsupported("Unsupported JPEG sampling ratio"));}c.cols=self.mcus_x*c.h;c.rows=self.mcus_y*c.v;c.actual_cols=(self.width*c.h).div_ceil(self.hmax*8);c.actual_rows=(self.height*c.v).div_ceil(self.vmax*8);self.working_bytes+=c.cols*c.rows*64*5;}self.working_bytes+=self.width*self.height*4;if self.working_bytes>self.input.max_working_bytes{return Err(invalid("JPEG working storage limit exceeded"));}self.framed=true;Ok(())
+  }
+  fn table_step(&mut self)->Result<(),JpegDecodeError>{
+-  if self.at==self.end&&self.table.is_none(){self.phase="markers";return Ok(());}if self.at>=self.end{return Err(invalid("Truncated JPEG table"));}
+-  let Some(table)=self.table else{let info=self.byte()?;let id=usize::from(info&15);self.precision=info>>4;if id>3||self.precision>1{return Err(invalid("Invalid JPEG table selector"));}let id=if self.marker==196{id+usize::from(self.precision)*4}else{id};self.table=Some(id);self.table_at=0;self.table_count=0;self.table_symbols=0;self.table_code=0;if self.marker==196{self.huffman[id].valid=false;self.huffman[id].maximum=[-1;17];}return Ok(());};
+-  if self.marker==219{let value=if self.precision==0{usize::from(self.byte()?)}else{self.u16()?};if value==0||self.at>self.end{return Err(invalid("Invalid JPEG quantization value"));}self.quant[table][self.table_at]=value as u16;self.table_at+=1;if self.table_at==64{self.quant_valid[table]=true;self.table=None;}return Ok(());}
+-  if self.table_at<16{let count=i32::from(self.byte()?);let len=self.table_at+1;let h=&mut self.huffman[table];h.minimum[len]=self.table_code;h.maximum[len]=if count==0{-1}else{self.table_code+count-1};h.offset[len]=self.table_symbols;self.table_symbols+=count as usize;if self.table_symbols>256||self.table_code+count>1<<len{return Err(invalid("Oversubscribed JPEG Huffman table"));}self.table_code=(self.table_code+count)*2;self.table_at+=1;return Ok(());}
+-  if self.table_count<self.table_symbols{let value=self.byte()?;self.huffman[table].symbols[self.table_count]=value;self.table_count+=1;if self.table_count==self.table_symbols{self.huffman[table].valid=true;self.table=None;}return Ok(());}Err(invalid("Empty JPEG Huffman table"))
++  if self.at==self.end&&self.table.is_none(){self.phase="markers";return Ok(());}if self.at>=self.end{return Err(content("Truncated JPEG table"));}
++  let Some(table)=self.table else{let info=self.byte()?;let id=usize::from(info&15);self.precision=info>>4;if id>3||self.precision>1{return Err(content("Invalid JPEG table selector"));}let id=if self.marker==196{id+usize::from(self.precision)*4}else{id};self.table=Some(id);self.table_at=0;self.table_count=0;self.table_symbols=0;self.table_code=0;if self.marker==196{self.huffman[id].valid=false;self.huffman[id].maximum=[-1;17];}return Ok(());};
++  if self.marker==219{let value=if self.precision==0{usize::from(self.byte()?)}else{self.u16()?};if value==0||self.at>self.end{return Err(content("Invalid JPEG quantization value"));}self.quant[table][self.table_at]=value as u16;self.table_at+=1;if self.table_at==64{self.quant_valid[table]=true;self.table=None;}return Ok(());}
++  if self.table_at<16{let count=i32::from(self.byte()?);let len=self.table_at+1;let h=&mut self.huffman[table];h.minimum[len]=self.table_code;h.maximum[len]=if count==0{-1}else{self.table_code+count-1};h.offset[len]=self.table_symbols;self.table_symbols+=count as usize;if self.table_symbols>256||self.table_code+count>1<<len{return Err(content("Oversubscribed JPEG Huffman table"));}self.table_code=(self.table_code+count)*2;self.table_at+=1;return Ok(());}
++  if self.table_count<self.table_symbols{let value=self.byte()?;self.huffman[table].symbols[self.table_count]=value;self.table_count+=1;if self.table_count==self.table_symbols{self.huffman[table].valid=true;self.table=None;}return Ok(());}Err(content("Empty JPEG Huffman table"))
+  }
+  fn start_scan(&mut self)->Result<(),JpegDecodeError>{
+-  if !self.framed||self.end-self.at<4{return Err(invalid("JPEG scan before frame"));}let count=usize::from(self.byte()?);if count==0||count>self.component_count||self.end-self.at!=count*2+3{return Err(invalid("Invalid JPEG scan components"));}
+-  for index in 0..count{let id=self.byte()?;let tables=self.byte()?;let component=self.components[..self.component_count].iter().position(|c|c.id==id).ok_or_else(||invalid("Invalid JPEG scan selector"))?;if self.scan[..index].contains(&component)||tables>>4>3||tables&15>3{return Err(invalid("Invalid JPEG scan selector"));}self.scan[index]=component;self.dc[component]=usize::from(tables>>4);self.ac[component]=usize::from(tables&15);}
++  if !self.framed||self.end-self.at<4{return Err(content("JPEG scan before frame"));}let count=usize::from(self.byte()?);if count==0||count>self.component_count||self.end-self.at!=count*2+3{return Err(content("Invalid JPEG scan components"));}
++  for index in 0..count{let id=self.byte()?;let tables=self.byte()?;let component=self.components[..self.component_count].iter().position(|c|c.id==id).ok_or_else(||content("Invalid JPEG scan selector"))?;if self.scan[..index].contains(&component)||tables>>4>3||tables&15>3{return Err(content("Invalid JPEG scan selector"));}self.scan[index]=component;self.dc[component]=usize::from(tables>>4);self.ac[component]=usize::from(tables&15);}
+   self.scan_count=count;self.spectral_start=usize::from(self.byte()?);self.spectral_end=usize::from(self.byte()?);let approximation=self.byte()?;self.successive_high=approximation>>4;self.successive_low=approximation&15;
+-  if self.progressive{if self.spectral_start>self.spectral_end||self.spectral_end>63||self.spectral_start==0&&self.spectral_end!=0||self.spectral_start!=0&&count!=1||self.successive_low>13||self.successive_high>13||self.successive_high!=0&&self.successive_high!=self.successive_low+1{return Err(invalid("Invalid progressive JPEG scan"));}}else if self.spectral_start!=0||self.spectral_end!=63||approximation!=0{return Err(invalid("Invalid sequential JPEG scan"));}
+-  for &index in &self.scan[..count]{let c=&mut self.components[index];if !self.quant_valid[c.quant]{return Err(invalid("Missing JPEG quantization table"));}for k in self.spectral_start..=self.spectral_end{if c.bands[k]!=if self.successive_high==0{-1}else{self.successive_high as i8}{return Err(invalid("Invalid JPEG coefficient scan order"));}c.bands[k]=self.successive_low as i8;}c.predictor=0;}
++  if self.progressive{if self.spectral_start>self.spectral_end||self.spectral_end>63||self.spectral_start==0&&self.spectral_end!=0||self.spectral_start!=0&&count!=1||self.successive_low>13||self.successive_high>13||self.successive_high!=0&&self.successive_high!=self.successive_low+1{return Err(content("Invalid progressive JPEG scan"));}}else if self.spectral_start!=0||self.spectral_end!=63||approximation!=0{return Err(content("Invalid sequential JPEG scan"));}
++  for &index in &self.scan[..count]{let c=&mut self.components[index];if !self.quant_valid[c.quant]{return Err(content("Missing JPEG quantization table"));}for k in self.spectral_start..=self.spectral_end{if c.bands[k]!=if self.successive_high==0{-1}else{self.successive_high as i8}{return Err(content("Invalid JPEG coefficient scan order"));}c.bands[k]=self.successive_low as i8;}c.predictor=0;}
+   self.unit=0;self.scan_component=0;self.sub_block=0;self.eob_run=0;self.bits=0;self.bit_count=0;self.restart_units=0;self.restart_index=0;let first=&self.components[self.scan[0]];self.units=if count==1{first.actual_cols*first.actual_rows}else{self.mcus_x*self.mcus_y};self.scanned=true;self.phase=if self.image.pixels.is_empty(){"allocate"}else{"entropy"};Ok(())
+  }
+  fn initialize_step(&mut self)->u64{
+   if self.initialize_at<self.component_count*2{let c=&mut self.components[self.initialize_at/2];if self.initialize_at%2==0{if c.coefficients.len()<c.cols*c.rows{c.coefficients.push([0;64]);return 1;}}else if c.samples.len()<c.cols*c.rows*64{let before=c.samples.len();c.samples.resize((before+64).min(c.cols*c.rows*64),0);return(c.samples.len()-before)as u64;}self.initialize_at+=1;return 1;}
+   if self.image.pixels.len()<self.width*self.height*4{let before=self.image.pixels.len();self.image.pixels.resize((before+256).min(self.width*self.height*4),0);return(self.image.pixels.len()-before)as u64;}self.phase="entropy";1
+  }
+- fn read_bit(&mut self)->Result<i32,JpegDecodeError>{if self.bit_count==0{self.bits=self.byte()?;if self.bits==255&&self.byte()?!=0{return Err(invalid("Unexpected JPEG entropy marker"));}self.bit_count=8;}self.bit_count-=1;Ok(i32::from(self.bits>>self.bit_count&1))}
++ fn read_bit(&mut self)->Result<i32,JpegDecodeError>{if self.bit_count==0{self.bits=self.byte()?;if self.bits==255&&self.byte()?!=0{return Err(content("Unexpected JPEG entropy marker"));}self.bit_count=8;}self.bit_count-=1;Ok(i32::from(self.bits>>self.bit_count&1))}
+  fn read_bits(&mut self,count:u8)->Result<i32,JpegDecodeError>{let mut value=0;for _ in 0..count{value=value*2+self.read_bit()?;}Ok(value)}
+- fn receive(&mut self,count:u8)->Result<i32,JpegDecodeError>{if count==0{return Ok(0);}if count>16{return Err(invalid("Invalid JPEG coefficient magnitude"));}let value=self.read_bits(count)?;Ok(if value<1<<(count-1){value-((1<<count)-1)}else{value})}
+- fn symbol(&mut self,table:usize)->Result<u8,JpegDecodeError>{if !self.huffman[table].valid{return Err(invalid("Missing JPEG Huffman table"));}let mut code=0;for len in 1..=16{code=code*2+self.read_bit()?;let h=&self.huffman[table];if h.maximum[len]>=0&&code>=h.minimum[len]&&code<=h.maximum[len]{return Ok(h.symbols[h.offset[len]+(code-h.minimum[len])as usize]);}}Err(invalid("Invalid JPEG Huffman symbol"))}
++ fn receive(&mut self,count:u8)->Result<i32,JpegDecodeError>{if count==0{return Ok(0);}if count>16{return Err(content("Invalid JPEG coefficient magnitude"));}let value=self.read_bits(count)?;Ok(if value<1<<(count-1){value-((1<<count)-1)}else{value})}
++ fn symbol(&mut self,table:usize)->Result<u8,JpegDecodeError>{if !self.huffman[table].valid{return Err(content("Missing JPEG Huffman table"));}let mut code=0;for len in 1..=16{code=code*2+self.read_bit()?;let h=&self.huffman[table];if h.maximum[len]>=0&&code>=h.minimum[len]&&code<=h.maximum[len]{return Ok(h.symbols[h.offset[len]+(code-h.minimum[len])as usize]);}}Err(content("Invalid JPEG Huffman symbol"))}
+  fn refine(&mut self,index:usize,block:usize,k:usize)->Result<(),JpegDecodeError>{let bit=self.read_bit()?;let value=&mut self.components[index].coefficients[block][ZIGZAG[k]];if bit!=0&&(value.abs()&(1<<self.successive_low))==0{*value+=if *value<0{-(1<<self.successive_low)}else{1<<self.successive_low};}Ok(())}
+  fn decode_block(&mut self,index:usize,block:usize)->Result<(),JpegDecodeError>{
+   let low=self.successive_low;
+-  if !self.progressive{let size=self.symbol(self.dc[index])?;if size>11{return Err(invalid("Invalid JPEG DC category"));}let difference=self.receive(size)?;self.components[index].predictor+=difference;self.components[index].coefficients[block][0]=self.components[index].predictor;let mut k=1;while k<=63{let symbol=self.symbol(4+self.ac[index])?;let run=usize::from(symbol>>4);let size=symbol&15;if size==0{if run==15{k+=16;if k>64{return Err(invalid("JPEG zero run exceeds block"));}continue;}if run!=0{return Err(invalid("Invalid sequential JPEG EOB"));}break;}if size>10{return Err(invalid("Invalid JPEG AC category"));}k+=run;if k>63{return Err(invalid("JPEG AC run exceeds block"));}let value=self.receive(size)?;self.components[index].coefficients[block][ZIGZAG[k]]=value;k+=1;}return Ok(());}
+-  if self.spectral_start==0{if self.successive_high==0{let size=self.symbol(self.dc[index])?;if size>11{return Err(invalid("Invalid JPEG DC category"));}let difference=self.receive(size)?;self.components[index].predictor+=difference;self.components[index].coefficients[block][0]=self.components[index].predictor*(1<<low);}else{let bit=self.read_bit()?;self.components[index].coefficients[block][0]|=bit<<low;}return Ok(());}
++  if !self.progressive{let size=self.symbol(self.dc[index])?;if size>11{return Err(content("Invalid JPEG DC category"));}let difference=self.receive(size)?;self.components[index].predictor+=difference;self.components[index].coefficients[block][0]=self.components[index].predictor;let mut k=1;while k<=63{let symbol=self.symbol(4+self.ac[index])?;let run=usize::from(symbol>>4);let size=symbol&15;if size==0{if run==15{k+=16;if k>64{return Err(content("JPEG zero run exceeds block"));}continue;}if run!=0{return Err(content("Invalid sequential JPEG EOB"));}break;}if size>10{return Err(content("Invalid JPEG AC category"));}k+=run;if k>63{return Err(content("JPEG AC run exceeds block"));}let value=self.receive(size)?;self.components[index].coefficients[block][ZIGZAG[k]]=value;k+=1;}return Ok(());}
++  if self.spectral_start==0{if self.successive_high==0{let size=self.symbol(self.dc[index])?;if size>11{return Err(content("Invalid JPEG DC category"));}let difference=self.receive(size)?;self.components[index].predictor+=difference;self.components[index].coefficients[block][0]=self.components[index].predictor*(1<<low);}else{let bit=self.read_bit()?;self.components[index].coefficients[block][0]|=bit<<low;}return Ok(());}
+   let mut k=self.spectral_start;
+-  if self.successive_high==0{if self.eob_run>0{self.eob_run-=1;return Ok(());}while k<=self.spectral_end{let symbol=self.symbol(4+self.ac[index])?;let run=symbol>>4;let size=symbol&15;if size==0{if run==15{k+=16;if k>self.spectral_end+1{return Err(invalid("JPEG zero run exceeds spectral band"));}continue;}self.eob_run=(1usize<<run)+self.read_bits(run)?as usize-1;break;}if size>10{return Err(invalid("Invalid JPEG AC category"));}k+=usize::from(run);if k>self.spectral_end{return Err(invalid("JPEG AC run exceeds spectral band"));}let value=self.receive(size)?*(1<<low);self.components[index].coefficients[block][ZIGZAG[k]]=value;k+=1;}return Ok(());}
+-  if self.eob_run==0{while k<=self.spectral_end{let symbol=self.symbol(4+self.ac[index])?;let size=symbol&15;let mut run=usize::from(symbol>>4);let mut new_value=0;if size==0{if run<15{self.eob_run=(1usize<<run)+self.read_bits(run as u8)?as usize;break;}run=16;}else{if size!=1{return Err(invalid("Invalid JPEG AC refinement size"));}new_value=if self.read_bit()?!=0{1<<low}else{-(1<<low)};}while k<=self.spectral_end{if self.components[index].coefficients[block][ZIGZAG[k]]!=0{self.refine(index,block,k)?;}else if run>0{run-=1;}else{break;}k+=1;}if new_value!=0{if k>self.spectral_end{return Err(invalid("JPEG refined coefficient exceeds band"));}self.components[index].coefficients[block][ZIGZAG[k]]=new_value;k+=1;}else if run>0{return Err(invalid("JPEG refinement zero run exceeds band"));}}}
++  if self.successive_high==0{if self.eob_run>0{self.eob_run-=1;return Ok(());}while k<=self.spectral_end{let symbol=self.symbol(4+self.ac[index])?;let run=symbol>>4;let size=symbol&15;if size==0{if run==15{k+=16;if k>self.spectral_end+1{return Err(content("JPEG zero run exceeds spectral band"));}continue;}self.eob_run=(1usize<<run)+self.read_bits(run)?as usize-1;break;}if size>10{return Err(content("Invalid JPEG AC category"));}k+=usize::from(run);if k>self.spectral_end{return Err(content("JPEG AC run exceeds spectral band"));}let value=self.receive(size)?*(1<<low);self.components[index].coefficients[block][ZIGZAG[k]]=value;k+=1;}return Ok(());}
++  if self.eob_run==0{while k<=self.spectral_end{let symbol=self.symbol(4+self.ac[index])?;let size=symbol&15;let mut run=usize::from(symbol>>4);let mut new_value=0;if size==0{if run<15{self.eob_run=(1usize<<run)+self.read_bits(run as u8)?as usize;break;}run=16;}else{if size!=1{return Err(content("Invalid JPEG AC refinement size"));}new_value=if self.read_bit()?!=0{1<<low}else{-(1<<low)};}while k<=self.spectral_end{if self.components[index].coefficients[block][ZIGZAG[k]]!=0{self.refine(index,block,k)?;}else if run>0{run-=1;}else{break;}k+=1;}if new_value!=0{if k>self.spectral_end{return Err(content("JPEG refined coefficient exceeds band"));}self.components[index].coefficients[block][ZIGZAG[k]]=new_value;k+=1;}else if run>0{return Err(content("JPEG refinement zero run exceeds band"));}}}
+   if self.eob_run>0{while k<=self.spectral_end{if self.components[index].coefficients[block][ZIGZAG[k]]!=0{self.refine(index,block,k)?;}k+=1;}self.eob_run-=1;}Ok(())
+  }
+  fn entropy_step(&mut self)->Result<(),JpegDecodeError>{
+-  if self.unit==self.units{if self.eob_run!=0{return Err(invalid("JPEG EOB run exceeds scan"));}self.bits=0;self.bit_count=0;self.phase="markers";return Ok(());}
+-  if self.scan_component==0&&self.sub_block==0&&self.restart_interval>0&&self.restart_units==self.restart_interval{self.bits=0;self.bit_count=0;if self.byte()?!=255||self.byte()?!=208+self.restart_index{return Err(invalid("Invalid JPEG restart marker sequence"));}self.restart_index=(self.restart_index+1)%8;self.restart_units=0;self.eob_run=0;for c in &mut self.components[..self.component_count]{c.predictor=0;}return Ok(());}
++  if self.unit==self.units{if self.eob_run!=0{return Err(content("JPEG EOB run exceeds scan"));}self.bits=0;self.bit_count=0;self.phase="markers";return Ok(());}
++  if self.scan_component==0&&self.sub_block==0&&self.restart_interval>0&&self.restart_units==self.restart_interval{self.bits=0;self.bit_count=0;if self.byte()?!=255||self.byte()?!=208+self.restart_index{return Err(content("Invalid JPEG restart marker sequence"));}self.restart_index=(self.restart_index+1)%8;self.restart_units=0;self.eob_run=0;for c in &mut self.components[..self.component_count]{c.predictor=0;}return Ok(());}
+   let index=self.scan[self.scan_component];let c=&self.components[index];let block=if self.scan_count==1{self.unit/c.actual_cols*c.cols+self.unit%c.actual_cols}else{(self.unit/self.mcus_x*c.v+self.sub_block/c.h)*c.cols+self.unit%self.mcus_x*c.h+self.sub_block%c.h};let block_count=if self.scan_count==1{1}else{c.h*c.v};self.decode_block(index,block)?;self.blocks+=1;self.sub_block+=1;if self.sub_block==block_count{self.sub_block=0;self.scan_component+=1;if self.scan_component==self.scan_count{self.scan_component=0;self.unit+=1;self.restart_units+=1;}}Ok(())
+  }
+  fn transform_step(&mut self)->Result<u64,JpegDecodeError>{
+-  if self.transform_component==self.component_count{self.phase="pixels";return Ok(1);}let c=&mut self.components[self.transform_component];if c.bands[0]==-1{return Err(invalid("JPEG component missing DC scan"));}let coeff=&c.coefficients[self.transform_block];let q=&self.quant[c.quant];for z in 0..64{self.natural[ZIGZAG[z]]=f64::from(coeff[ZIGZAG[z]])*f64::from(q[z]);}
++  if self.transform_component==self.component_count{self.phase="pixels";return Ok(1);}let c=&mut self.components[self.transform_component];if c.bands[0]==-1{return Err(content("JPEG component missing DC scan"));}let coeff=&c.coefficients[self.transform_block];let q=&self.quant[c.quant];for z in 0..64{self.natural[ZIGZAG[z]]=f64::from(coeff[ZIGZAG[z]])*f64::from(q[z]);}
+   for y in 0..8{for x in 0..8{let mut value=0.;for u in 0..8{value+=if u==0{std::f64::consts::FRAC_1_SQRT_2}else{1.}*self.natural[y*8+u]*((2*x+1)as f64*u as f64*std::f64::consts::PI/16.).cos();}self.temporary[y*8+x]=value/2.;}}
+   let bx=self.transform_block%c.cols*8;let by=self.transform_block/c.cols*8;let stride=c.cols*8;for y in 0..8{for x in 0..8{let mut value=0.;for u in 0..8{value+=if u==0{std::f64::consts::FRAC_1_SQRT_2}else{1.}*self.temporary[u*8+x]*((2*y+1)as f64*u as f64*std::f64::consts::PI/16.).cos();}c.samples[(by+y)*stride+bx+x]=(value/2.+128.).round().clamp(0.,255.)as u8;}}
+   self.transform_block+=1;if self.transform_block==c.cols*c.rows{self.transform_block=0;self.transform_component+=1;}Ok(64)
+--- 🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🦀️.rs
++++ 🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🦀️.rs
+@@ -10,8 +10,8 @@
+ #[derive(Clone,Copy,Debug,PartialEq,Eq)]
+ pub struct ImageDecodeProgress{pub phase:&'static str,pub source_completed:usize,pub source_total:usize,pub bytes:usize,pub total_bytes:usize,pub pixels:usize,pub total_pixels:usize,pub work:u64,pub done:bool}
+ #[derive(Clone,Debug,PartialEq,Eq,semio_framework_value::RetireOwned)]
+-pub enum ImageDecodeError{Invalid(&'static str),UnsupportedMime,Incomplete,Cancelled,WorkLimit,AllocationFailed}
+-impl std::fmt::Display for ImageDecodeError{fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result{match self{Self::Invalid(value)=>f.write_str(value),Self::UnsupportedMime=>f.write_str("Unsupported image media type"),Self::Incomplete=>f.write_str("Image preparation is incomplete"),Self::Cancelled=>f.write_str("Image preparation cancelled"),Self::WorkLimit=>f.write_str("Image preparation exceeds its original work authority"),Self::AllocationFailed=>f.write_str("Image preparation allocation refused")}}}
++pub enum ImageDecodeError{Content(&'static str),Invalid(&'static str),UnsupportedMime,Incomplete,Cancelled,WorkLimit,AllocationFailed}
++impl std::fmt::Display for ImageDecodeError{fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result{match self{Self::Content(value)|Self::Invalid(value)=>f.write_str(value),Self::UnsupportedMime=>f.write_str("Unsupported image media type"),Self::Incomplete=>f.write_str("Image preparation is incomplete"),Self::Cancelled=>f.write_str("Image preparation cancelled"),Self::WorkLimit=>f.write_str("Image preparation exceeds its original work authority"),Self::AllocationFailed=>f.write_str("Image preparation allocation refused")}}}
+ impl std::error::Error for ImageDecodeError{}
+ semio_framework_value::artifact_retire_leaf!(ImageDecodeProgress);
+ #[derive(semio_framework_value::RetireOwned)]
+@@ -56,8 +56,8 @@
+   match self.phase{
+    "source-handoff"=>{let Some((bytes,receipt))=self.source.take_result(grant).map_err(|_|ImageDecodeError::Invalid("Encoded image handoff refused"))?else{return Ok(Default::default());};record(effect,1)?;self.bytes=bytes;self.phase="decoder";Ok(receipt)},
+    "decoder"=>{if self.jpeg_source{let input=JpegDecodeInput{data:std::mem::take(&mut self.bytes),max_pixels:self.max_pixels,max_bytes:self.max_bytes,max_segments:self.max_chunks,max_working_bytes:536870912};match JpegDecodeJob::new(input){Ok(job)=>self.decoder=Some(ImageDecoder::Jpeg(job)),Err((_,input))=>{self.bytes=input.data;return Err(ImageDecodeError::Invalid("JPEG input admission refused"));}}self.phase="jpeg";}else{let input=PngDecodeInput{data:std::mem::take(&mut self.bytes),max_pixels:self.max_pixels,max_bytes:self.max_bytes,max_chunks:self.max_chunks};match PngDecodeJob::new(input){Ok(job)=>self.decoder=Some(ImageDecoder::Png(job)),Err((_,input))=>{self.bytes=input.data;return Err(ImageDecodeError::Invalid("PNG input admission refused"));}}self.phase="png";}record(effect,1)?;Ok(RetainedCloneProgress{copied_items:1,copied_bytes:grant.maximum_copy_bytes,..Default::default()})},
+-   "jpeg"=>{let(progress,receipt)=self.jpeg_mut().ok_or(ImageDecodeError::Invalid("JPEG decoder is absent"))?.advance(&mut effect.nested(grant)).map_err(|error|match error{JpegDecodeError::WorkLimit=>ImageDecodeError::WorkLimit,JpegDecodeError::Cancelled=>ImageDecodeError::Cancelled,_=>ImageDecodeError::Invalid("JPEG reconstruction refused")})?;self.pixels=progress.pixels;self.total_pixels=progress.total_pixels;if progress.done{self.phase="image-handoff";}Ok(receipt)},
+-   "png"=>{let(progress,receipt)=self.png_mut().ok_or(ImageDecodeError::Invalid("PNG decoder is absent"))?.advance(&mut effect.nested(grant)).map_err(|error|match error{super::png_decoding::PngDecodeError::WorkLimit=>ImageDecodeError::WorkLimit,super::png_decoding::PngDecodeError::AllocationFailed=>ImageDecodeError::AllocationFailed,super::png_decoding::PngDecodeError::Cancelled=>ImageDecodeError::Cancelled,_=>ImageDecodeError::Invalid("PNG reconstruction refused")})?;self.pixels=progress.pixels;self.total_pixels=progress.total_pixels;if progress.done{self.phase="image-handoff";}Ok(receipt)},
++   "jpeg"=>{let(progress,receipt)=self.jpeg_mut().ok_or(ImageDecodeError::Invalid("JPEG decoder is absent"))?.advance(&mut effect.nested(grant)).map_err(|error|match error{JpegDecodeError::Content(reason)|JpegDecodeError::Unsupported(reason)=>ImageDecodeError::Content(reason),JpegDecodeError::WorkLimit=>ImageDecodeError::WorkLimit,JpegDecodeError::Cancelled=>ImageDecodeError::Cancelled,_=>ImageDecodeError::Invalid("JPEG reconstruction refused")})?;self.pixels=progress.pixels;self.total_pixels=progress.total_pixels;if progress.done{self.phase="image-handoff";}Ok(receipt)},
++   "png"=>{let(progress,receipt)=self.png_mut().ok_or(ImageDecodeError::Invalid("PNG decoder is absent"))?.advance(&mut effect.nested(grant)).map_err(|error|match error{super::png_decoding::PngDecodeError::Content(reason)=>ImageDecodeError::Content(reason),super::png_decoding::PngDecodeError::WorkLimit=>ImageDecodeError::WorkLimit,super::png_decoding::PngDecodeError::AllocationFailed=>ImageDecodeError::AllocationFailed,super::png_decoding::PngDecodeError::Cancelled=>ImageDecodeError::Cancelled,_=>ImageDecodeError::Invalid("PNG reconstruction refused")})?;self.pixels=progress.pixels;self.total_pixels=progress.total_pixels;if progress.done{self.phase="image-handoff";}Ok(receipt)},
+    "image-handoff"=>{let output=if self.jpeg_source{self.jpeg_mut().ok_or(ImageDecodeError::Invalid("JPEG decoder is absent"))?.take_result(&mut effect.nested(grant)).map_err(|error|match error{JpegDecodeError::WorkLimit=>ImageDecodeError::WorkLimit,_=>ImageDecodeError::Invalid("JPEG image handoff refused")})?}else{let output=self.png_mut().ok_or(ImageDecodeError::Invalid("PNG decoder is absent"))?.take_result(grant).map_err(|_|ImageDecodeError::Invalid("PNG image handoff refused"))?;if output.is_some(){record(effect,1)?;}output};let Some((image,receipt))=output else{return Ok(Default::default());};self.output=image;self.phase="complete";Ok(receipt)},
+    _=>{let (advanced,receipt)=self.source.advance_one_effect(source,&mut effect.nested(grant));let progress=advanced.map_err(|_|ImageDecodeError::Invalid("Encoded image source refused"))?;self.source_progress=progress;self.phase=if progress.done{"source-handoff"}else{progress.phase};Ok(receipt)},
+   }
+@@ -148,6 +148,7 @@
+                 }
+                 Err(error) => {
+                     let failure = match error {
++                        JpegDecodeError::Content(reason) | JpegDecodeError::Unsupported(reason) => ImageDecodeError::Content(reason),
+                         JpegDecodeError::WorkLimit => ImageDecodeError::WorkLimit,
+                         JpegDecodeError::Cancelled => ImageDecodeError::Cancelled,
+                         _ => ImageDecodeError::Invalid("JPEG reconstruction refused"),
+@@ -217,7 +218,7 @@
+ }
+ /// 🧱️ Runs the JPEG job to completion under grants that quote each turn's own demand and hands the pixels over; every turn's honest work is charged to the wallet.
+ fn drive_jpeg(job:&mut JpegDecodeJob,cancelled:&dyn Fn()->bool,turns:&mut impl EffectTurns)->Result<RasterImage,ImageDecodeError>{
+- let mut work=0;loop{if cancelled(){job.cancel();return Err(ImageDecodeError::Cancelled);}let grant=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:job.next_copy_byte_demand().max(32)*4096,maximum_capacity_bytes:job.next_capacity_byte_demand(),maximum_release_bytes:0,maximum_depth:job.next_depth_demand()};let(progress,receipt)=turns.turn(grant,|effect|job.advance(effect)).map_err(|_|ImageDecodeError::Invalid("JPEG turn refused"))?.map_err(|error|match error{JpegDecodeError::WorkLimit=>ImageDecodeError::WorkLimit,JpegDecodeError::Cancelled=>ImageDecodeError::Cancelled,_=>ImageDecodeError::Invalid("JPEG reconstruction refused")})?;if !receipt.fits(grant){return Err(ImageDecodeError::Invalid("JPEG reconstruction exceeded its grant"));}if progress.done{break;}if progress.work==work{return Err(ImageDecodeError::Invalid("JPEG reconstruction stalled"));}work=progress.work;}
++ let mut work=0;loop{if cancelled(){job.cancel();return Err(ImageDecodeError::Cancelled);}let grant=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:job.next_copy_byte_demand().max(32)*4096,maximum_capacity_bytes:job.next_capacity_byte_demand(),maximum_release_bytes:0,maximum_depth:job.next_depth_demand()};let(progress,receipt)=turns.turn(grant,|effect|job.advance(effect)).map_err(|_|ImageDecodeError::Invalid("JPEG turn refused"))?.map_err(|error|match error{JpegDecodeError::Content(reason)|JpegDecodeError::Unsupported(reason)=>ImageDecodeError::Content(reason),JpegDecodeError::WorkLimit=>ImageDecodeError::WorkLimit,JpegDecodeError::Cancelled=>ImageDecodeError::Cancelled,_=>ImageDecodeError::Invalid("JPEG reconstruction refused")})?;if !receipt.fits(grant){return Err(ImageDecodeError::Invalid("JPEG reconstruction exceeded its grant"));}if progress.done{break;}if progress.work==work{return Err(ImageDecodeError::Invalid("JPEG reconstruction stalled"));}work=progress.work;}
+  let handoff=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:size_of::<RasterImage>(),maximum_depth:1,..Default::default()};
+  turns.turn(handoff,|effect|job.take_result(effect)).map_err(|_|ImageDecodeError::Invalid("JPEG handoff turn refused"))?.map_err(|_|ImageDecodeError::Invalid("JPEG image handoff refused"))?.ok_or(ImageDecodeError::Incomplete).map(|(image,_)|image)
+ }
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🪣️packet-image-and-blend/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🪣️packet-image-and-blend/🦀️.rs
+@@ -375,7 +375,7 @@
+                 }
+                 return match turn.result {
+                     Ok(_) => CanvasRasterConversionStep::Pending(turn.progress),
+-                    Err(_) => { self.fault = Some("raster decode failed"); CanvasRasterConversionStep::Fault("raster decode failed", turn.progress) },
++                    Err(error) => { self.failure_kind = Some(if matches!(error, semio_framework_pixels::image_decoding::ImageDecodeError::Content(_)) { CanvasRasterFailureKind::Content } else { CanvasRasterFailureKind::Infrastructure }); self.fault = Some("raster decode failed"); CanvasRasterConversionStep::Fault("raster decode failed", turn.progress) },
+                 };
+             }
+             if !self.extent_claimed {
+@@ -593,7 +593,8 @@
+     /// 🔑 Borrows the active original request key before its paid local cleanup begins.
+     pub fn failed_content_key(&self) -> Option<&str> {
+         if self.failure_kind() != Some(CanvasRasterFailureKind::Content) || self.discarding_content { return None }
+-        Some(self.conversion.as_ref()?.request.original()?.key.as_str())
++        let owner = self.conversion.as_ref()?;
++        owner.reservation.as_ref().map(semio_ui_prepared::PreparedRasterReservation::key).or_else(|| owner.request.original().map(|request| request.key.as_str())).filter(|key| !key.is_empty())
+     }
+ 
+     /// 🛑 Arms cleanup of only the failed conversion after the caller has consumed its key.
+--- 🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📤️staging/🎞️raster-reservation-and-producer/🦀️.rs
++++ 🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📤️staging/🎞️raster-reservation-and-producer/🦀️.rs
+@@ -87,6 +87,8 @@
+ }
+ 
+ impl PreparedRasterReservation {
++    /// 🔑 Borrows the retained original key before the reservation is retired.
++    pub fn key(&self) -> &str { &self.key }
+     #[cfg_attr(target_pointer_width = "64", expect(clippy::result_large_err, reason = "Rejected preparation returns its exact source, key, and reservation credit without allocating beyond admission."))]
+     pub fn try_reserve(key: String) -> Result<Self, PreparedRasterRejected> {
+         Self::try_reserve_source(key, 0)

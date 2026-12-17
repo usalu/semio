@@ -1,0 +1,11 @@
+# Current graph report reseal boundary
+
+The corrected release threads the admitted registry and environment through the CLI graph reseal caller. The earlier q057 compiler showed the missing registry argument at that call and refused the library. q6849 subsequently emitted the CLI library.
+
+The normal fresh graph path runs the producer in the script-runtime ingress. Fresh show and inputs requests can also seal before they convert their request to current policy. Current queries select a stored graph. In the covered current projection path, a named Unix report always receives a guarded publication consumer. The Windows current parser declines a report destination. The assembly reader accepts a stale generation for stdout, project stdout, scoped task inputs, and frames. It also accepts it for named files when the held publisher is present. The only stale-for-output setter is that output-scope check. This leaves no current caller that reaches the extra reseal branch with one of those admitted shapes. A fixture can pin the invariant before cleanup and preserve refusal for a future stale named output caller that lacks a guarded publisher.
+
+The small signature repair keeps the existing publication semantics for the qualified release. The evidence comes from the live CLI query dispatcher, ingress parser, and exact current assembly caller `20261216T080519738Z-75331-06mc78` and `20261216T080736397Z-79454-zuzsfn`. No graph pointer was changed by this inspection.
+
+## Follow-on cleanup
+
+The follow-on source removes the unreachable reseal branch from the current reader and removes its exclusive reason-peeking API. The current reader keeps one read deadline and one optional held publisher. The explicit fresh ingress remains the producer. The neutral assembly fixture now includes stale task-input and selected-frame reads as well as current and stale stdout and file combinations. An independent Python check matched all 12 rows `20261216T083343494Z-24150-94o52m`. The current q6849 release contains the earlier signature repair. A scoped compiler ran the actual Rust graph scope predicate over the same 12 cases and checked the current CLI query owner for a direct seal call `20261216T084251729Z-37637-gh0pyq`. The updated end-to-end CLI ingress remains for the follow-on release.

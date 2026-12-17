@@ -196,7 +196,7 @@ fn switching_example_is_one_undoable_transaction_that_round_trips() {
         "the navbar's alternative argument spelling decodes to the same command"
     );
     let mut authored = crate::examples::grid2d::pipes::document();
-    authored.tiles.push(WfcTile2d { id: "zz-authored".into(), label: Some("Mine".into()), weight: 2.0, media: WfcTileMedia2d::default() });
+    authored.tiles.push(WfcTile2d { id: "zz-authored".into(), label: Some("Mine".into()), weight: 2.0, media: WfcTileMedia2d::default(), symmetry: Default::default() });
     authored.seed = 4242;
     let target = crate::examples::grid2d::terrain::document();
     let steps = example_load_mutations(&authored, &target);
@@ -261,6 +261,26 @@ fn the_label_and_rule_verbs_dispatch_their_own_mutations() {
     let edited = Grid2dEditor::dispatch(&Grid2dEditorCommand::ChangeRule { id: rule.id.clone(), direction: "TOP".into(), allowed: false }, &doc, &cfg, None).expect("rule edit dispatches");
     assert_eq!(edited.artifact_mutations, vec![crate::mutations::change_rule(rule.id.clone(), crate::schema::snapshot::WfcDirection2d::Top, false)]);
     assert!(Grid2dEditor::dispatch(&Grid2dEditorCommand::ChangeRule { id: rule.id, direction: "UP".into(), allowed: true }, &doc, &cfg, None).is_err());
+}
+
+/// 🪞️ The `change-tile-symmetry` verb parses its class token, dispatches its own mutation, refuses an unknown class and declares its class selector.
+#[test]
+fn change_tile_symmetry_dispatches_the_typed_class_and_declares_its_selector() {
+    let document = crate::examples::grid2d::pipes::document();
+    let history = semio_plugin::HistoryView::empty();
+    let doc = ArtifactView::new(&document, &history);
+    let no_config = NoConfig::default();
+    let cfg = ConfigView { snapshot: &no_config, window: None };
+    let tile = document.tiles[0].id.clone();
+    let command = |symmetry: &str| Grid2dEditorCommand::ChangeTileSymmetry { id: tile.clone(), symmetry: symmetry.into() };
+    for class in crate::schema::snapshot::WfcTileSymmetry2d::ALL {
+        let emit = Grid2dEditor::dispatch(&command(class.label()), &doc, &cfg, None).expect("every class token dispatches");
+        assert_eq!(emit.artifact_mutations, vec![crate::mutations::change_tile_symmetry(tile.clone(), class)]);
+    }
+    assert!(Grid2dEditor::dispatch(&command("Z"), &doc, &cfg, None).is_err());
+    let definition = create_grid2d_editor();
+    let (declared_args, _, _) = declared_verb(&definition, "change-tile-symmetry").expect("the verb is declared");
+    assert!(declared_args.iter().any(|arg| arg.id == "symmetry" && arg.required));
 }
 
 /// 🎛️ The `change-solver` form maps its tokens onto the typed settings, drops parameters its restart kind does not take, and rejects unknown tokens.

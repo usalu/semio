@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "id": "state-update-on-scene-slot",
+      "expect": "state changes, source stamp unchanged"
+    },
+    {
+      "id": "flag-update-on-scene-slot",
+      "expect": "flag changes, source stamp unchanged"
+    },
+    {
+      "id": "dirty-propagation-to-parent",
+      "expect": "flags set on both nodes, neither source stamp changes"
+    },
+    {
+      "id": "whole-node-source-mutation",
+      "expect": "stamp changes before loan"
+    },
+    {
+      "id": "deleted-or-stale-node",
+      "expect": "no field loan"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+Index: /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs
+===================================================================
+--- /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs
++++ /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs
+@@ -1,8 +1,8 @@
+ //! 🔀️ Flow and scene converters of the process3d snapshot: the genesis child pack and restore projection, the conversions between process steps and flow nodes, the working scene to and from the persisted snapshot and the empty snapshot. See [`super`].
+ 
+ use super::brep_converters::{brep_snapshot_for_working_solid, working_solid_child_handle};
+-use super::document_records::{piece_id, piece_producer, Pose, ProcessMeasure, ProcessStep, ProcessWorkingScene, StepOrigin, WorkingSolid};
++use super::document_records::{piece_id, piece_producer, Pose, ProcessMeasure, ProcessStep, ProcessWorkingScene, StepOrigin, StockMaterial, WorkingSolid};
+ use super::machines_and_catalogs::Workshop;
+ use super::Process3dSnapshot;
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
+ use semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot;
+@@ -42,9 +42,9 @@
+ fn step_tool_solids(steps: &[ProcessStep]) -> impl Iterator<Item = Option<&WorkingSolid>> {
+     steps.iter().map(|step| match &step.measure {
+         ProcessMeasure::Cut { tool, .. } => Some(tool),
+         ProcessMeasure::Attach { component, .. } => Some(component),
+-        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } => None,
++        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } => None,
+     })
+ }
+ 
+ /// 🧬️ The bounded projection of this snapshot's composed child handles (`stockSolid`, `steps`, every
+@@ -99,8 +99,12 @@
+             params.push(FlowParam { key: "durationSeconds".into(), value: duration_seconds.to_string() });
+             params.push(FlowParam { key: "blanketWidth".into(), value: blanket_width.to_string() });
+             params.push(FlowParam { key: "blanketDepth".into(), value: blanket_depth.to_string() });
+         }
++        ProcessMeasure::AnnularDrill { outer_radius, wall_thickness, stroke_depth, required_material, .. } => {
++            for (key,value) in [("outerRadius",outer_radius),("wallThickness",wall_thickness),("strokeDepth",stroke_depth)] { params.push(FlowParam { key:key.into(),value:value.to_string() }); }
++            params.push(FlowParam { key:"requiredMaterial".into(),value:required_material.key().into() });
++        }
+         ProcessMeasure::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height, path, .. } => {
+             for (key,value) in [("kerf",kerf),("bladeWidth",blade_width),("minimumRadius",minimum_radius),("throatDepth",throat_depth),("maxCutHeight",max_cut_height)] { params.push(FlowParam { key:key.into(),value:value.to_string() }); }
+             for (index, point) in path.iter().enumerate() { for (axis, value) in point.iter().enumerate() { params.push(FlowParam { key:format!("path{index}{}", if axis == 0 { "X" } else { "Y" }), value:value.to_string() }); } }
+         }
+@@ -168,8 +172,15 @@
+             let pose = Pose { position: [required_finite("posePositionX")?, required_finite("posePositionY")?, required_finite("posePositionZ")?], axis: [required_finite("poseAxisX")?, required_finite("poseAxisY")?, required_finite("poseAxisZ")?], angle: required_finite("poseAngle")? };
+             if top_radius <= bore_radius || pose.angle != 0.0 { return Err("invalid countersink".into()); }
+             ProcessMeasure::Countersink { bore_radius, top_radius, depth, pose }
+         }
++        "annularDrill" => {
++            let materials: Vec<_> = node.params.iter().filter(|parameter| parameter.key == "requiredMaterial").collect();
++            if materials.len()!=1 { return Err("expected one requiredMaterial parameter".into()); }
++            let required_material = match materials[0].value.as_str() { "concrete" => StockMaterial::Concrete, "mildSteel" => StockMaterial::MildSteel, _ => return Err("invalid annular material".into()) };
++            ProcessMeasure::AnnularDrill { outer_radius:required_positive("outerRadius")?,wall_thickness:required_positive("wallThickness")?,stroke_depth:required_positive("strokeDepth")?,required_material,
++                pose:Pose { position:[required_finite("posePositionX")?,required_finite("posePositionY")?,required_finite("posePositionZ")?],axis:[required_finite("poseAxisX")?,required_finite("poseAxisY")?,required_finite("poseAxisZ")?],angle:required_finite("poseAngle")? } }
++        }
+         "bandSawCurve" => ProcessMeasure::BandSawCurve {
+             kerf: required_positive("kerf")?, blade_width: required_positive("bladeWidth")?, minimum_radius: required_positive("minimumRadius")?, throat_depth: required_positive("throatDepth")?, max_cut_height: required_positive("maxCutHeight")?,
+             path: [[required_finite("path0X")?,required_finite("path0Y")?],[required_finite("path1X")?,required_finite("path1Y")?],[required_finite("path2X")?,required_finite("path2Y")?]],
+             pose: Pose { position: [required_finite("posePositionX")?,required_finite("posePositionY")?,required_finite("posePositionZ")?], axis: [required_finite("poseAxisX")?,required_finite("poseAxisY")?,required_finite("poseAxisZ")?], angle: required_finite("poseAngle")? },
+@@ -257,9 +268,9 @@
+     for step in &scene.steps {
+         let solid = match &step.measure {
+             ProcessMeasure::Cut { tool, .. } => Some(tool),
+             ProcessMeasure::Attach { component, .. } => Some(component),
+-            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } => None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } => None,
+         };
+         if let Some(solid) = solid {
+             let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);
+             tool_child_ids.insert(step.id.clone(), handle.child_id.clone());

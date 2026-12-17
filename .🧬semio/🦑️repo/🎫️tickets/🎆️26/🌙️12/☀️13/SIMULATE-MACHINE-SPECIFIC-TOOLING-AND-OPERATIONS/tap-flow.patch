@@ -1,0 +1,54 @@
+Index: /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs
+===================================================================
+--- /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs
++++ /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs
+@@ -42,9 +42,9 @@
+ fn step_tool_solids(steps: &[ProcessStep]) -> impl Iterator<Item = Option<&WorkingSolid>> {
+     steps.iter().map(|step| match &step.measure {
+         ProcessMeasure::Cut { tool, .. } => Some(tool),
+         ProcessMeasure::Attach { component, .. } => Some(component),
+-        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } => None,
++        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::ThreadTap { .. } => None,
+     })
+ }
+ 
+ /// 🧬️ The bounded projection of this snapshot's composed child handles (`stockSolid`, `steps`, every
+@@ -99,8 +99,12 @@
+             params.push(FlowParam { key: "durationSeconds".into(), value: duration_seconds.to_string() });
+             params.push(FlowParam { key: "blanketWidth".into(), value: blanket_width.to_string() });
+             params.push(FlowParam { key: "blanketDepth".into(), value: blanket_depth.to_string() });
+         }
++        ProcessMeasure::ThreadTap { minor_radius,major_radius,pitch,stroke_depth,lead_length,required_material,.. } => {
++            for (key,value) in [("minorRadius",minor_radius),("majorRadius",major_radius),("pitch",pitch),("strokeDepth",stroke_depth),("leadLength",lead_length)] { params.push(FlowParam {key:key.into(),value:value.to_string()}); }
++            params.push(FlowParam {key:"requiredMaterial".into(),value:required_material.key().into()});
++        }
+         ProcessMeasure::ThroughProfile { process, edge_start, kerf, nozzle_diameter, standoff, max_standoff, max_thickness, max_length, path, .. } => {
+             for (key,value) in [("kerf",kerf),("nozzleDiameter",nozzle_diameter),("standoff",standoff),("maxStandoff",max_standoff),("maxThickness",max_thickness),("maxLength",max_length)] { params.push(FlowParam { key:key.into(),value:value.to_string() }); }
+             params.push(FlowParam { key:"process".into(),value:process.key().into() });params.push(FlowParam { key:"edgeStart".into(),value:edge_start.to_string() });
+             for (index,point) in path.iter().enumerate() {for (axis,value) in point.iter().enumerate(){params.push(FlowParam {key:format!("path{index}{}",if axis==0{"X"}else{"Y"}),value:value.to_string()});}}
+@@ -177,8 +181,14 @@
+             let pose = Pose { position: [required_finite("posePositionX")?, required_finite("posePositionY")?, required_finite("posePositionZ")?], axis: [required_finite("poseAxisX")?, required_finite("poseAxisY")?, required_finite("poseAxisZ")?], angle: required_finite("poseAngle")? };
+             if top_radius <= bore_radius || pose.angle != 0.0 { return Err("invalid countersink".into()); }
+             ProcessMeasure::Countersink { bore_radius, top_radius, depth, pose }
+         }
++        "threadTap" => {
++            let materials:Vec<_>=node.params.iter().filter(|p|p.key=="requiredMaterial").collect();
++            if materials.len()!=1 || materials[0].value!="mildSteel" {return Err("invalid tap material".into());}
++            ProcessMeasure::ThreadTap {minor_radius:required_positive("minorRadius")?,major_radius:required_positive("majorRadius")?,pitch:required_positive("pitch")?,stroke_depth:required_positive("strokeDepth")?,lead_length:required_positive("leadLength")?,required_material:StockMaterial::MildSteel,
++                pose:Pose {position:[required_finite("posePositionX")?,required_finite("posePositionY")?,required_finite("posePositionZ")?],axis:[required_finite("poseAxisX")?,required_finite("poseAxisY")?,required_finite("poseAxisZ")?],angle:required_finite("poseAngle")?} }
++        }
+         "throughProfile" => {
+             let single = |key:&str| -> Result<&str,String> { let mut values=node.params.iter().filter(|p|p.key==key);let v=values.next().ok_or_else(||format!("missing {key}"))?;if values.next().is_some(){return Err(format!("duplicate {key}"))}Ok(v.value.as_str()) };
+             let process=ProfileProcess::from_key(single("process")?).ok_or("invalid profile process")?;
+             let edge_start=match single("edgeStart")? {"true"=>true,"false"=>false,_=>return Err("invalid edgeStart".into())};
+@@ -280,9 +290,9 @@
+     for step in &scene.steps {
+         let solid = match &step.measure {
+             ProcessMeasure::Cut { tool, .. } => Some(tool),
+             ProcessMeasure::Attach { component, .. } => Some(component),
+-            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } => None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::ThreadTap { .. } => None,
+         };
+         if let Some(solid) = solid {
+             let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);
+             tool_child_ids.insert(step.id.clone(), handle.child_id.clone());

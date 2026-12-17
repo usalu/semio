@@ -1,0 +1,31 @@
+{"name":"capabilities_describe","until":"target.artifactRef","arguments":{"capabilityId":"framework.createAlternative"},"expect":"ok"}
+{"name":"context_resolve","arguments":{"locale":"en"},"expect":"ok","as":"caller"}
+{"name":"artifact_create","as":"art","arguments":{"artifactId":"e2e-generic-${run}","kind":"os.agent.probe/v1","initial":{"title":{"en":"Artifact Roundtrip","de":"Artefakt-Rundlauf"},"values":[1,true,null,"ä"]}},"expect":"ok"}
+{"name":"artifact_open","arguments":{"artifactId":"e2e-generic-${run}"},"expect":"ok"}
+{"name":"artifact_validate","arguments":{"artifactId":"e2e-generic-${run}"},"expect":"ok"}
+{"name":"artifact_snapshot","arguments":{"artifactId":"e2e-generic-${run}"},"expect":"ok"}
+{"name":"artifact_export","arguments":{"artifactId":"e2e-generic-${run}"},"expect":"PRECONDITION_FAILED"}
+{"method":"resources/read","params":{"uri":"semio://artifact/e2e-generic-${run}/history"},"expect":"ok"}
+{"name":"action_prepare","as":"fw","arguments":{"capabilityId":"framework.createAlternative","target":{"artifactRef":"e2e-generic-${run}"},"input":{},"context":{"locale":"en","terminology":"native"}},"expect":"PLUGIN_UNAVAILABLE"}
+{"name":"capabilities_search","as":"addcap","expect":"ok","arguments":{"query":"addBlock add block","owner":"note","limit":1}}
+{"name":"action_prepare","as":"fw4","arguments":{"capabilityId":"framework.commitCheckpoint","target":{"artifactRef":"e2e-generic-${run}"},"input":{},"context":{"locale":"en","terminology":"native"}},"expect":"PLUGIN_UNAVAILABLE"}
+{"name":"artifact_validate","as":"val","arguments":{"artifactId":"e2e-generic-${run}"},"expect":"ok"}
+{"name":"job_get","arguments":{"jobId":"${val.jobId}"},"expect":"ok"}
+{"name":"job_cancel","arguments":{"jobId":"${val.jobId}"},"expect":"PRECONDITION_FAILED"}
+{"method":"prompts/get","params":{"name":"explore_workspace","arguments":{"locale":"de"}},"expect":"ok"}
+{"method":"prompts/get","params":{"name":"safe_mutation","arguments":{"locale":"de"}},"expect":"ok"}
+{"method":"prompts/get","params":{"name":"inspect_artifact","arguments":{"locale":"en"}},"expect":"ok"}
+{"method":"prompts/get","params":{"name":"undo_last_change","arguments":{"locale":"de"}},"expect":"ok"}
+{"method":"prompts/get","params":{"name":"drive_the_ui","arguments":{"locale":"de"}},"expect":"ok"}
+{"method":"prompts/get","params":{"name":"safe_mutation","arguments":{"locale":"kl"}},"expect":"ok"}
+{"name":"conversation_reply","arguments":{"text":"gap headless probe","complete":true},"expect":"ok"}
+{"name":"conversation_reply","arguments":{"text":""},"expect":"INPUT_INVALID"}
+{"name":"ui_focus","arguments":{"windowId":42},"expect":"INPUT_INVALID"}
+{"name":"ui_reveal","arguments":{"anchor":"middle","path":["artifacts"]},"expect":"INPUT_INVALID"}
+{"name":"ui_focus","arguments":{},"expect":"PLUGIN_UNAVAILABLE"}
+{"name":"job_get","arguments":{"jobId":"gap-missing-${run}"},"expect":"NOT_FOUND"}
+{"name":"job_cancel","arguments":{"jobId":"gap-missing-${run}"},"expect":"NOT_FOUND"}
+{"name":"artifact_open","arguments":{"artifactId":"gap-missing-${run}"},"expect":"NOT_FOUND"}
+{"name":"capabilities_describe","arguments":{"capabilityId":"no.such.capability"},"expect":"NOT_FOUND"}
+{"name":"action_cancel","arguments":{"preparedActionHandle":"gap-missing-${run}"},"expect":"NOT_FOUND"}
+{"name":"history_undo","arguments":{"undoToken":"gap-missing-${run}"},"expect":"NOT_FOUND"}

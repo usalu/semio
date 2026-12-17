@@ -1,0 +1,11 @@
+[
+  {"argv":["repo","service","host","start"],"skip":true},
+  {"argv":["service","host","start"],"skip":true},
+  {"argv":["repo","--tool=semio","service","host","start"],"skip":true},
+  {"argv":["repo","service","host","stop"],"skip":false},
+  {"argv":["repo","service","host","status"],"skip":false},
+  {"argv":["repo","service","host","start-other"],"skip":false},
+  {"argv":["repo","service","host","start","extra"],"skip":false},
+  {"argv":["repo","service","other","start"],"skip":false},
+  {"argv":["repo","other","service","host","start"],"skip":false}
+]

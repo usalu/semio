@@ -182,7 +182,8 @@ function blockedTicketPrefixV1(tickets:string,now:number,until?:string):number{
   if(entry===until){found=true;break;}
   const path=join(tickets,entry);
   if(stale(path,policy.slot.staleMilliseconds,now)){removeStale(path,policy.slot.staleMilliseconds);if(ageOf(path,now)===undefined)continue;}
-  try{const row=JSON.parse(readFileSync(path,"utf8"));if(parseProcessIdentityV1(row)===undefined||!Number.isSafeInteger(row.startMs)||Object.keys(row).length!==5||row.token!==entry||!Number.isSafeInteger(row.atMs)||row.atMs<0||!Number.isSafeInteger(row.count)||row.count<1)return Infinity;blocked=Math.max(blocked,row.count);}catch{return Infinity;}
+  try{const row=JSON.parse(readFileSync(path,"utf8"));if(parseProcessIdentityV1(row)===undefined||!Number.isSafeInteger(row.startMs)||Object.keys(row).length!==5||row.token!==entry||!Number.isSafeInteger(row.atMs)||row.atMs<0||!Number.isSafeInteger(row.count)||row.count<1)return Infinity;blocked=Math.max(blocked,row.count);}
+   catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")continue;return Infinity;}
  }
  return found?blocked:Infinity;
 }

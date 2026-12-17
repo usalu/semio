@@ -107,6 +107,145 @@
           "simplified": {"en": "Longer status line", "de": "Längere Statuslinie"},
           "omitted": {"en": "Foot pads", "de": "Standpolster"}
         }
+      },
+      "500": {
+       "status": "authored",
+       "denominator": 500,
+       "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+       "geometry": {
+        "elevation": [
+         {"id": "foot", "bone": "base", "tone": 0.14, "swatch": "hull-deep", "role": "body", "filled": true, "z": 1.0, "penMm": 0.07, "kind": "poly", "points": [[0.0, -0.08], [0.033, -0.124], [0.167, -0.124], [0.21, -0.054], [0.21, 0.054], [0.166, 0.125], [0.038, 0.125], [0.0, 0.077]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": 0.0, "z1": 0.012}},
+         {"id": "riser", "bone": "neck", "tone": 0.26, "swatch": "hull", "role": "body", "filled": true, "z": 1.08, "penMm": 0.07, "kind": "poly", "points": [[0.0, 0.028], [-0.003, -0.011], [0.233, -0.013], [0.252, -0.001], [0.214, 0.019]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.04, "z1": 0.04}},
+         {"id": "back", "bone": "panel", "tone": 0.26, "swatch": "hull", "role": "body", "filled": true, "z": 1.16, "penMm": 0.07, "kind": "poly", "points": [[-0.1678, -0.0014], [-0.1699, -0.0263], [0.1419, -0.0305], [0.1551, -0.0166], [0.1436, -0.0106]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.27, "z1": 0.27}},
+         {"id": "display", "bone": "panel", "tone": 0.5, "swatch": "visor", "role": "body", "filled": true, "z": 1.24, "penMm": 0.07, "kind": "poly", "points": [[-0.158, -0.0273], [-0.1562, -0.0415], [0.1381, -0.0392], [0.1421, -0.0285]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.259, "z1": 0.259}}
+        ],
+        "front": [
+         {
+          "id": "foot",
+          "bone": "base",
+          "role": "body",
+          "z": 31.2,
+          "filled": true,
+          "tone": 0.14,
+          "kind": "poly",
+          "points": [[-0.124, 0.0], [0.125, 0.0], [0.125, 0.012], [-0.124, 0.012]],
+          "closed": true,
+          "swatch": "hull-deep",
+          "penMm": 0.07
+         },
+         {
+          "id": "riser",
+          "bone": "neck",
+          "role": "body",
+          "z": 30.4,
+          "filled": true,
+          "tone": 0.26,
+          "kind": "poly",
+          "points": [[-0.04, 0.009], [0.04, 0.009], [0.04, 0.264], [-0.04, 0.264]],
+          "closed": true,
+          "swatch": "hull",
+          "penMm": 0.07
+         },
+         {
+          "id": "back",
+          "bone": "panel",
+          "role": "body",
+          "z": 32.7,
+          "filled": true,
+          "tone": 0.26,
+          "kind": "poly",
+          "points": [[-0.27, 0.088], [0.27, 0.088], [0.27, 0.411], [-0.27, 0.411]],
+          "closed": true,
+          "swatch": "hull",
+          "penMm": 0.07
+         },
+         {
+          "id": "display",
+          "bone": "panel",
+          "role": "body",
+          "z": 32.8,
+          "filled": true,
+          "tone": 0.5,
+          "kind": "poly",
+          "points": [[-0.259, 0.1], [0.259, 0.1], [0.259, 0.399], [-0.259, 0.399]],
+          "closed": true,
+          "swatch": "visor",
+          "penMm": 0.07
+         }
+        ],
+        "plan": [
+         {
+          "id": "foot",
+          "bone": "base",
+          "role": "body",
+          "z": 31.2,
+          "filled": true,
+          "tone": 0.14,
+          "kind": "poly",
+          "points": [[-0.096, -0.094], [-0.066, -0.124], [0.084, -0.124], [0.114, -0.094], [0.114, 0.095], [0.084, 0.125], [-0.066, 0.125], [-0.096, 0.095]],
+          "closed": true,
+          "swatch": "hull-deep",
+          "penMm": 0.07
+         },
+         {
+          "id": "riser",
+          "bone": "neck",
+          "role": "body",
+          "z": 31.4,
+          "filled": true,
+          "tone": 0.26,
+          "kind": "poly",
+          "points": [[-0.088, -0.04], [-0.047, -0.04], [-0.047, 0.04], [-0.088, 0.04]],
+          "closed": true,
+          "swatch": "hull",
+          "penMm": 0.07
+         },
+         {
+          "id": "back",
+          "bone": "panel",
+          "role": "body",
+          "z": 32.7,
+          "filled": true,
+          "tone": 0.26,
+          "kind": "poly",
+          "points": [[-0.062, -0.27], [-0.019, -0.27], [-0.019, 0.27], [-0.062, 0.27]],
+          "closed": true,
+          "swatch": "hull",
+          "penMm": 0.07
+         },
+         {
+          "id": "display",
+          "bone": "panel",
+          "role": "body",
+          "z": 32.8,
+          "filled": true,
+          "tone": 0.5,
+          "kind": "poly",
+          "points": [[-0.044, -0.259], [-0.005, -0.259], [-0.005, 0.259], [-0.044, 0.259]],
+          "closed": true,
+          "swatch": "visor",
+          "penMm": 0.07
+         }
+        ]
+       },
+       "decisions": {
+        "essence": {
+         "en": "A navy glyph: a leaning back plate that carries the visor display, on a riser and a chamfered foot plate.",
+         "de": "Eine marineblaue Glyphe: eine geneigte Rückplatte, die das Visier-Display trägt, auf einem Steg und einer gefasten Fußplatte."
+        },
+        "proportions": {
+         "en": "True extents of the body; the foot keeps its 30 mm plan chamfers; small-asset pen of 0.07 mm on every plate.",
+         "de": "Wahre Maße des Körpers; der Fuß behält seine 30-mm-Fasen im Grundriss; Kleinobjektstift von 0,07 mm auf jeder Platte."
+        },
+        "simplified": {
+         "en": "One plate per module, all of role body: foot, riser, back and display; the display plate is the luminous part.",
+         "de": "Eine Platte je Modul, alle in der Rolle Körper: Fuß, Steg, Rücken und Display; die Displayplatte ist der leuchtende Teil."
+        },
+        "omitted": {
+         "en": "The cyan status light of 1:200 (the body of this scale has none), seams and the scanline hatch.",
+         "de": "Das cyanfarbene Statuslicht von 1:200 (der Körper dieses Maßstabs hat keines), Fugen und die Zeilenschraffur."
+        }
+       }
       }
     },
     "volumes": {

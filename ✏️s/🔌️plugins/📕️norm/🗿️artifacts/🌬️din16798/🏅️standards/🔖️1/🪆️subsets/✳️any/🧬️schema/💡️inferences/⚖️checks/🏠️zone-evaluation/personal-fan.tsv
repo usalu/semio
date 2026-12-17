@@ -1,0 +1,15 @@
+annex	usage	category	model	summer_c	met	clo	speed_m_s	correction_k
+De	office	II	fixed_hvac_personal_fan	27	1.2	0.5	0.6	1.2
+De	office	II	fixed_hvac_personal_fan	27	1.2	0.5	0.9	1.8
+De	office	II	fixed_hvac_personal_fan	27	1.2	0.5	1.2	2.2
+De	office	II	fixed_hvac_personal_fan	26	1.2	0.5	0.6	unverified
+De	office	II	fixed_hvac_personal_fan	27	1.2	0.5	0.7	unverified
+De	office	II	fixed_hvac	27	1.2	0.5	0.6	unverified
+En	office	II	fixed_hvac_personal_fan	27	1.2	0.5	0.6	unverified
+De	residential_living	II	fixed_hvac_personal_fan	27	1.2	0.5	0.6	unverified
+De	office	III	fixed_hvac_personal_fan	27	1.2	0.5	0.6	unverified
+De	office	II	fixed_hvac_personal_fan	27	1.5	0.5	0.6	unverified
+De	office	II	fixed_hvac_personal_fan	27	1.2	1.1	0.6	unverified
+De	office	II	fixed_hvac_personal_fan	27	1.2	0.3	0.6	1.2
+De	office	II	fixed_hvac_personal_fan	27	1.2	1.0	1.2	2.2
+De	office	II	fixed_hvac_personal_fan	27	1.2	0.299	0.6	unverified

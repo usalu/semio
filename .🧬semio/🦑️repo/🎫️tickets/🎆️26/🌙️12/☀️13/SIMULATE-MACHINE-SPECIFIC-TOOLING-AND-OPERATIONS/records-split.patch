@@ -1,0 +1,392 @@
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧱️records/📦️packages/🦀️rust/Cargo.toml	
+@@ -0,0 +1,30 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-s-artifact-process-process3d-records"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "process3d snapshot document and machine records"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-diagnostic = { workspace = true }
++semio-framework-dispatch-macros = { workspace = true }
++semio-framework-dsl-record = { workspace = true }
++semio-framework-dsl-record-derive = { workspace = true }
++semio-framework-pack-json = { workspace = true }
++semio-framework-schema = { workspace = true }
++semio-framework-schema-registry = { workspace = true }
++semio-framework-value = { workspace = true }
++semio-framework-value-derive = { workspace = true }
++semio-framework-value-native-owned = { workspace = true }
++semio-os-kernel = { workspace = true }
++semio-ui-locale = { workspace = true }
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧱️records/🦀️.rs	
+@@ -0,0 +1,13 @@
++//! 🧱️ Process3D document and machine records.
++
++extern crate semio_os_kernel as protocol;
++
++#[path = "../📐️document-records/🦀️.rs"]
++pub mod document_records;
++#[path = "../🪚️machines-and-catalogs/🦀️.rs"]
++pub mod machines_and_catalogs;
++
++/// 🧩️ Paths required by the closed machine-catalog dispatch.
++pub mod snapshot {
++    pub use crate::machines_and_catalogs::ContributedMachineCatalog;
++}
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/Cargo.toml	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/Cargo.toml	
+@@ -17,6 +17,7 @@
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust",
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧱️records/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏭️machines/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
+@@ -190,6 +191,9 @@
+ [workspace.dependencies.semio-s-artifact-process-process3d-reference-solids]
+ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️reference-solids/📦️packages/🦀️rust"
+ 
++[workspace.dependencies.semio-s-artifact-process-process3d-records]
++path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧱️records/📦️packages/🦀️rust"
++
+ [workspace.dependencies.semio-s-artifact-process-process3d-model]
+ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust"
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/Cargo.toml	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/Cargo.toml	
+@@ -32,6 +32,7 @@
+ path = "../../../🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs"
+ 
+ [dependencies]
++semio-s-artifact-process-process3d-records = { workspace = true }
+ semio-s-artifact-process-process3d-examples = { workspace = true }
+ base64_codec = { workspace = true }
+ semio-framework-composition-admission = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust" }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs	
+@@ -64,15 +64,13 @@
+ pub const PROCESS3D_DIALECT: Dialect = Dialect { artifact_kind: "s.process.process3d", standard: StandardId("1"), subset: SubsetId::ANY };
+ //#region 🔖️Workshop
+ 
+-#[path = "🪚️machines-and-catalogs/🦀️.rs"]
+-mod machines_and_catalogs;
++use semio_s_artifact_process_process3d_records::machines_and_catalogs;
+ pub use machines_and_catalogs::{
+     Capability, CapabilityDuration, CapabilityParameter, CapabilityRule, CatalogText, Comparison, ContributedMachineCatalog, DiscOrientation, MachineCatalog, MachineCatalogs, MeasureKind, MeasureRecipe, ParameterUnit, PlacementQuantity, ProcessMachinesTopicPayload, RuleOperand,
+     RuleSeverity, StockQuantity, Workshop, WorkshopMachine, WorkshopMachinePatch,
+ };
+ 
+-#[path = "📐️document-records/🦀️.rs"]
+-mod document_records;
++use semio_s_artifact_process_process3d_records::document_records;
+ pub use document_records::{attachment_id, routed_pass_bounds, validate_routed_step, piece_id, piece_producer, Pose, ProcessMeasure, ProcessStep, ProcessStepPatch, ProcessWorkingScene, ProfileProcess, StepOrigin, Stock, StockMaterial, WorkingSolid};
+ 
+ #[path = "🧱️brep-converters/🦀️.rs"]
+===================================================================
+--- a/🌎️hub/Cargo.lock	
++++ b/🌎️hub/Cargo.lock	
+@@ -66697,6 +66697,7 @@
+  "semio-os-kernel",
+  "semio-plugin",
+  "semio-s-artifact-process-process3d-examples",
++ "semio-s-artifact-process-process3d-records",
+  "semio-s-artifact-process-process3d-reference-solids",
+  "semio-s-artifact-stdio-semio-base",
+  "semio-s-artifact-stdio-semio-brep",
+@@ -66836,6 +66837,24 @@
+ ]
+ 
+ [[package]]
++name = "semio-s-artifact-process-process3d-records"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-diagnostic",
++ "semio-framework-dispatch-macros",
++ "semio-framework-dsl-record",
++ "semio-framework-dsl-record-derive",
++ "semio-framework-pack-json",
++ "semio-framework-schema",
++ "semio-framework-schema-registry",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-native-owned",
++ "semio-os-kernel",
++ "semio-ui-locale",
++]
++
++[[package]]
+ name = "semio-s-artifact-process-process3d-reference-solids"
+ version = "0.1.0"
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🏭️bridge/Cargo.lock	
++++ b/✏️s/🔌️plugins/🏭️process/🏭️bridge/Cargo.lock	
+@@ -8388,6 +8388,7 @@
+  "semio-framework-value-native-owned",
+  "semio-os-kernel",
+  "semio-plugin",
++ "semio-s-artifact-process-process3d-records",
+  "semio-s-artifact-process-process3d-reference-solids",
+  "semio-s-artifact-stdio-semio-base",
+  "semio-s-artifact-stdio-semio-brep",
+@@ -8479,6 +8480,24 @@
+ ]
+ 
+ [[package]]
++name = "semio-s-artifact-process-process3d-records"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-diagnostic",
++ "semio-framework-dispatch-macros",
++ "semio-framework-dsl-record",
++ "semio-framework-dsl-record-derive",
++ "semio-framework-pack-json",
++ "semio-framework-schema",
++ "semio-framework-schema-registry",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-native-owned",
++ "semio-os-kernel",
++ "semio-ui-locale",
++]
++
++[[package]]
+ name = "semio-s-artifact-process-process3d-reference-solids"
+ version = "0.1.0"
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/Cargo.lock	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/Cargo.lock	
+@@ -8744,6 +8744,7 @@
+  "semio-os-kernel",
+  "semio-plugin",
+  "semio-s-artifact-process-process3d-examples",
++ "semio-s-artifact-process-process3d-records",
+  "semio-s-artifact-process-process3d-reference-solids",
+  "semio-s-artifact-stdio-semio-base",
+  "semio-s-artifact-stdio-semio-brep",
+@@ -8754,6 +8755,24 @@
+ ]
+ 
+ [[package]]
++name = "semio-s-artifact-process-process3d-records"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-diagnostic",
++ "semio-framework-dispatch-macros",
++ "semio-framework-dsl-record",
++ "semio-framework-dsl-record-derive",
++ "semio-framework-pack-json",
++ "semio-framework-schema",
++ "semio-framework-schema-registry",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-native-owned",
++ "semio-os-kernel",
++ "semio-ui-locale",
++]
++
++[[package]]
+ name = "semio-s-artifact-process-process3d-reference-solids"
+ version = "0.1.0"
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/Cargo.lock	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/Cargo.lock	
+@@ -8744,6 +8744,7 @@
+  "semio-os-kernel",
+  "semio-plugin",
+  "semio-s-artifact-process-process3d-examples",
++ "semio-s-artifact-process-process3d-records",
+  "semio-s-artifact-process-process3d-reference-solids",
+  "semio-s-artifact-stdio-semio-base",
+  "semio-s-artifact-stdio-semio-brep",
+@@ -8754,6 +8755,24 @@
+ ]
+ 
+ [[package]]
++name = "semio-s-artifact-process-process3d-records"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-diagnostic",
++ "semio-framework-dispatch-macros",
++ "semio-framework-dsl-record",
++ "semio-framework-dsl-record-derive",
++ "semio-framework-pack-json",
++ "semio-framework-schema",
++ "semio-framework-schema-registry",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-native-owned",
++ "semio-os-kernel",
++ "semio-ui-locale",
++]
++
++[[package]]
+ name = "semio-s-artifact-process-process3d-reference-solids"
+ version = "0.1.0"
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/Cargo.lock	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/Cargo.lock	
+@@ -8744,6 +8744,7 @@
+  "semio-os-kernel",
+  "semio-plugin",
+  "semio-s-artifact-process-process3d-examples",
++ "semio-s-artifact-process-process3d-records",
+  "semio-s-artifact-process-process3d-reference-solids",
+  "semio-s-artifact-stdio-semio-base",
+  "semio-s-artifact-stdio-semio-brep",
+@@ -8754,6 +8755,24 @@
+ ]
+ 
+ [[package]]
++name = "semio-s-artifact-process-process3d-records"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-diagnostic",
++ "semio-framework-dispatch-macros",
++ "semio-framework-dsl-record",
++ "semio-framework-dsl-record-derive",
++ "semio-framework-pack-json",
++ "semio-framework-schema",
++ "semio-framework-schema-registry",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-native-owned",
++ "semio-os-kernel",
++ "semio-ui-locale",
++]
++
++[[package]]
+ name = "semio-s-artifact-process-process3d-reference-solids"
+ version = "0.1.0"
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/Cargo.lock	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/Cargo.lock	
+@@ -8744,6 +8744,7 @@
+  "semio-os-kernel",
+  "semio-plugin",
+  "semio-s-artifact-process-process3d-examples",
++ "semio-s-artifact-process-process3d-records",
+  "semio-s-artifact-process-process3d-reference-solids",
+  "semio-s-artifact-stdio-semio-base",
+  "semio-s-artifact-stdio-semio-brep",
+@@ -8754,6 +8755,24 @@
+ ]
+ 
+ [[package]]
++name = "semio-s-artifact-process-process3d-records"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-diagnostic",
++ "semio-framework-dispatch-macros",
++ "semio-framework-dsl-record",
++ "semio-framework-dsl-record-derive",
++ "semio-framework-pack-json",
++ "semio-framework-schema",
++ "semio-framework-schema-registry",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-native-owned",
++ "semio-os-kernel",
++ "semio-ui-locale",
++]
++
++[[package]]
+ name = "semio-s-artifact-process-process3d-reference-solids"
+ version = "0.1.0"
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/Cargo.lock	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/Cargo.lock	
+@@ -9135,6 +9135,7 @@
+  "semio-s-artifact-process-process3d-examples",
+  "semio-s-artifact-process-process3d-inferences",
+  "semio-s-artifact-process-process3d-mutations",
++ "semio-s-artifact-process-process3d-records",
+  "semio-s-artifact-process-process3d-reference-solids",
+  "semio-s-artifact-stdio-semio",
+  "semio-s-artifact-stdio-semio-base",
+@@ -9310,6 +9311,24 @@
+ ]
+ 
+ [[package]]
++name = "semio-s-artifact-process-process3d-records"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-diagnostic",
++ "semio-framework-dispatch-macros",
++ "semio-framework-dsl-record",
++ "semio-framework-dsl-record-derive",
++ "semio-framework-pack-json",
++ "semio-framework-schema",
++ "semio-framework-schema-registry",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-native-owned",
++ "semio-os-kernel",
++ "semio-ui-locale",
++]
++
++[[package]]
+ name = "semio-s-artifact-process-process3d-reference-solids"
+ version = "0.1.0"
+ 
+===================================================================
+--- a/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock	
++++ b/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock	
+@@ -36920,6 +36920,7 @@
+  "semio-framework-value-native-owned",
+  "semio-os-kernel",
+  "semio-plugin",
++ "semio-s-artifact-process-process3d-records",
+  "semio-s-artifact-process-process3d-reference-solids",
+  "semio-s-artifact-stdio-semio-base",
+  "semio-s-artifact-stdio-semio-brep",
+@@ -36930,6 +36931,24 @@
+ ]
+ 
+ [[package]]
++name = "semio-s-artifact-process-process3d-records"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-diagnostic",
++ "semio-framework-dispatch-macros",
++ "semio-framework-dsl-record",
++ "semio-framework-dsl-record-derive",
++ "semio-framework-pack-json",
++ "semio-framework-schema",
++ "semio-framework-schema-registry",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-native-owned",
++ "semio-os-kernel",
++ "semio-ui-locale",
++]
++
++[[package]]
+ name = "semio-s-artifact-process-process3d-reference-solids"
+ version = "0.1.0"
+ 

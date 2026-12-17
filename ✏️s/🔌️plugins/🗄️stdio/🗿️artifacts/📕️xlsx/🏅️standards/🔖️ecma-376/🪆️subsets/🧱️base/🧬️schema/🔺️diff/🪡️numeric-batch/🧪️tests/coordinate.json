@@ -1,0 +1,25 @@
+{
+  "description": "Physical document order determines the authoritative occurrence even when logical coordinates are not ordered.",
+  "worksheetXml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"2\"><c r=\"B2\"><v>1</v></c><c r=\"B2\"><v>99</v></c><c><v>-2</v></c></row><row r=\"1\"><c r=\"A1\"><v>3</v></c></row><row r=\"9\"><c r=\"INVALID\"><v>0</v></c></row></sheetData></worksheet>",
+  "bindingCases": [
+    { "difference": "root", "admitted": false },
+    { "difference": "authority", "admitted": false },
+    { "difference": "mutation", "admitted": false },
+    { "difference": "snapshot", "admitted": false },
+    { "difference": null, "admitted": true }
+  ],
+  "malformedSelection": { "row": 9, "column": 0, "refused": true },
+  "batches": [
+    { "coordinates": [[1, 0], [2, 1], [2, 2]], "matches": [[1, [0, 0, 0]], [2, [0, 0, 2]], [0, [0, 1, 0]]], "status": "complete" },
+    { "coordinates": [[1, 0], [3, 0]], "matches": [[0, [0, 1, 0]]], "status": "missing" },
+    { "coordinates": [[2, 1], [1, 0]], "matches": [], "status": "refused" },
+    { "coordinates": [[1, 0], [1, 0]], "matches": [], "status": "refused" },
+    { "coordinates": [[1, 0], [9, 0]], "matches": [[0, [0, 1, 0]]], "status": "refused" }
+  ],
+  "cases": [
+    { "row": 2, "column": 1, "expected": [0, 0, 0] },
+    { "row": 2, "column": 2, "expected": [0, 0, 2] },
+    { "row": 1, "column": 0, "expected": [0, 1, 0] },
+    { "row": 3, "column": 0, "expected": null }
+  ]
+}

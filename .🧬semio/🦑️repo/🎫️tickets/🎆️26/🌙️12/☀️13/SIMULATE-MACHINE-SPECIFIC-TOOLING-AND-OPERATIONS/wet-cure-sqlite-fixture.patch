@@ -1,0 +1,89 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json	
+@@ -38,7 +38,8 @@
+     "boreDrill",
+     "cylinderAttach",
+     "boxAttach",
+-    "sphereAttach"
++    "sphereAttach",
++    "wetCure"
+   ],
+   "solidVariants": [
+     "box",
+@@ -51,7 +52,8 @@
+   "measureVariants": [
+     "cut",
+     "drill",
+-    "attach"
++    "attach",
++    "wetCure"
+   ],
+   "stockQuantities": [
+     "width",
+@@ -79,7 +81,7 @@
+   "tableWidths": {
+     "process3_document": 3,
+     "process3_stock_pose": 23,
+-    "process3_stock_payload": 4,
++    "process3_stock_payload": 5,
+     "process3_stock_payload_pose": 23,
+     "process3_solid": 2,
+     "process3_solid_box": 11,
+@@ -113,7 +115,9 @@
+     "process3_recipe_sphere_cut": 3,
+     "process3_recipe_sphere_attach": 3,
+     "process3_rule_operand": 5,
+-    "process3_rule_operand_constant": 5
++    "process3_rule_operand_constant": 5,
++    "process3_measure_wet_cure": 11,
++    "process3_recipe_wet_cure": 5
+   },
+   "operandVariants": [
+     "stock",
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
+@@ -52,6 +52,7 @@
+         MeasureRecipe::CylinderAttach { radius: literal.into(), length: String::new() },
+         MeasureRecipe::BoxAttach { width: String::new(), depth: literal.into(), height: String::new() },
+         MeasureRecipe::SphereAttach { radius: String::new() },
++        MeasureRecipe::WetCure { duration: literal.into(), width: literal.into(), depth: literal.into() },
+     ];
+     let text = |en: &str, de: &str| CatalogText { en: en.into(), de: de.into() };
+     let rule = |id: &str, left: RuleOperand, comparison: Comparison, right: RuleOperand, severity: RuleSeverity, message: CatalogText| CapabilityRule { id: id.into(), left, comparison, right, factor: f, margin: f, severity, message };
+@@ -90,6 +91,7 @@
+         steps.push(ProcessStep { id: String::new(), label: literal.into(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::Attach { component: solid, pose: pose(f) } });
+     }
+     steps.push(ProcessStep { id: literal.into(), label: String::new(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::Drill { radius: f, depth: f, pose: pose(f) } });
++    steps.push(ProcessStep { id: "wet-cure".into(), label: String::new(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::WetCure { duration_seconds: f, blanket_width: f, blanket_depth: f, pose: pose(f) } });
+     let mut input: String = l["rootStock"]["id"].as_str().unwrap().into();
+     for (index, step) in steps.iter_mut().enumerate() {
+         if step.id.is_empty() {
+@@ -107,7 +109,7 @@
+         stock_id: l["rootStock"]["id"].as_str().unwrap().into(),
+         stock_label: l["rootStock"]["label"].as_str().unwrap().into(),
+         stock_pose: pose(f),
+-        stock_payload: Stock { material: None, id: l["payloadStock"]["id"].as_str().unwrap().into(), label: l["payloadStock"]["label"].as_str().unwrap().into(), solid: WorkingSolid::Box { width: f, depth: f, height: f }, pose: pose(f) },
++        stock_payload: Stock { material: Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete), id: l["payloadStock"]["id"].as_str().unwrap().into(), label: l["payloadStock"]["label"].as_str().unwrap().into(), solid: WorkingSolid::Box { width: f, depth: f, height: f }, pose: pose(f) },
+         stock_solid: child(0),
+         steps: child(1),
+         step_payloads: steps,
+@@ -140,6 +142,7 @@
+     assert_eq!(actual.stock_label, expected.stock_label);
+     assert_eq!(actual.stock_payload.id, expected.stock_payload.id);
+     assert_eq!(actual.stock_payload.label, expected.stock_payload.label);
++    assert_eq!(actual.stock_payload.material, expected.stock_payload.material);
+     assert_ne!(actual.stock_id, actual.stock_payload.id);
+     assert_pose(&actual.stock_pose, w);
+     assert_pose(&actual.stock_payload.pose, w);
+@@ -177,6 +180,9 @@
+                 assert_eq!(radius.to_bits(), w);
+                 assert_eq!(depth.to_bits(), w);
+             }
++            ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => {
++                for value in [duration_seconds, blanket_width, blanket_depth] { assert_eq!(value.to_bits(), w); }
++            }
+         }
+     }
+ }

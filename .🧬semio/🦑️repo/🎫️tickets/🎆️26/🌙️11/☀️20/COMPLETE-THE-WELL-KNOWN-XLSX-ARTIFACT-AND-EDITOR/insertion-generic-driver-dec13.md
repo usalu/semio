@@ -1,0 +1,7 @@
+# Generic Insertion Revision Driver
+
+The staged `🗑️generated/insertion-driver-generic/driver.rs` adapts the paid insertion poller and its future/control retirement owners to the generic source and reserved candidate. Concrete aliases retain the original driver and owner types. The reserved entry points require the original worksheet view on each active and retirement poll, metadata recovery and completed-owner handback. They authenticate the original job, physical lease and snapshot; active preparation also requires the borrowed view to permit preparation. The shared paid driver checks the returned target, pinned source, original node and control alias before publication, metadata recovery or owner return.
+
+The accompanying `future.rs` supersedes the earlier generic source fragment, adding output identity checks and a publication setter. It depends on the staged generic insertion birth, target, private reserved proof and source alias. The caller must retain the original Store read through all retirement and release the returned alias under its own paid cleanup.
+
+Run `20261213T031538190Z-17284-ym75mq` passed structural comparisons of the unchanged poll effect and recovery/close effects, and checked reserved view and returned-owner gates. No Rust compilation or native execution was performed; full integration, cancellation, receipt recovery and current-epoch publication tests remain required. No live product source changed.

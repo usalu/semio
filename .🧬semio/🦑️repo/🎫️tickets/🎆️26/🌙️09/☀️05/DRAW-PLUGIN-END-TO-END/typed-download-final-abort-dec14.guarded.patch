@@ -1,0 +1,36 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📤️SegmentedDownload/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📤️SegmentedDownload/🟦️.ts
+@@ -310,6 +310,7 @@
+     const aborted = segmentedAbortReason(options.signal); if (aborted !== undefined) throw aborted;
+     options.assertCurrent?.();
+     if (encoding === "base64" && tail.length > 0) await sink.write(decodeBase64Block(tail, true));
++    const beforeClose = segmentedAbortReason(options.signal); if (beforeClose !== undefined) throw beforeClose;
+     options.assertCurrent?.();
+     await sink.close();
+   } catch (error) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📤️SegmentedDownload/typed-custody.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📤️SegmentedDownload/typed-custody.test.ts
+@@ -103,3 +103,23 @@
+     await expect(drainTypedDownload("a","x","identity",token,port,owner,{signal:abort.signal})).rejects.toBe("stop");expect(owner.size).toBe(1);await owner.retry();expect(owner.size).toBe(0);expect(polls).toBe(1);
+   });
+ });
++
++
++test("cancellation while flushing final base64 bytes aborts instead of delivering", async () => {
++  const owner = new TypedDownloadRetirementOwner(), controller = new AbortController();
++  const cancelled = Error("cancel during final write"), writes: number[][] = [], retired: TypedDownloadOrigin[] = [];
++  let reads = 0, closed = 0, aborted = 0, driven = 0;
++  const port: TypedDownloadPort = {
++    read: async () => ++reads === 1 ? {tag:"chunks",val:[new TextEncoder().encode("TQ==")]} : {tag:"complete"},
++    retire: async origin => { retired.push(origin); return "accepted"; },
++    drive: async () => { driven++; },
++  };
++  const sinkFactory = async () => ({
++    write: async (bytes: Uint8Array) => { writes.push(Array.from(bytes)); controller.abort(cancelled); },
++    close: async () => { closed++; },
++    abort: async (reason: unknown) => { expect(reason).toBe(cancelled); aborted++; },
++  });
++  await expect(drainTypedDownload("a", "x", "base64", token, port, owner, {signal:controller.signal,sinkFactory})).rejects.toBe(cancelled);
++  expect(writes).toEqual([[77]]); expect(reads).toBe(2); expect(closed).toBe(0); expect(aborted).toBe(1);
++  expect(retired).toEqual([]); expect(driven).toBe(1); expect(owner.size).toBe(0);
++});

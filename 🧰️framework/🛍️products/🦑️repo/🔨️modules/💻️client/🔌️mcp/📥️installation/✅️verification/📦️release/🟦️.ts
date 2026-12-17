@@ -1,8 +1,7 @@
 import {basename,dirname,join} from "node:path";
-import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {readPhysicalFileV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🟦️.ts";
 import {checkResourceLeaseControl,withResourceLeases,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import {nativeRepoExecutableEvidenceV1,nativeRepoDigestV1} from "../🟨️.mjs";
+import {nativeRepoExecutableEvidenceV1,nativeRepoDigestV1,verifyNativeReleaseReceiptV1} from "../🟨️.mjs";
 import schema from "../../../🔨️build/📦️release/🔣️.json" with {type:"json"};
 
 export type ExpectedNativeRepoReleaseV1=Readonly<{binaryDigest:string;receiptDigest:string}>;
@@ -14,10 +13,13 @@ async function observeReleasePairV1(source:string,platform:string,control:Resour
  try{
   const {claim,bytes}=await readPhysicalFileV1(path,{maxBytes:maximum,maxWork:16,chunkBytes:maximum,cancelled:()=>control.signal.aborted,remainingMs:()=>checkResourceLeaseControl(control)??Number.MAX_SAFE_INTEGER,onProgress:check});
   const text=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(bytes);
-  const value=JSON.parse(text);
-  if(validateJsonSchemaSubset(schema,value).length||text!==JSON.stringify(value)+"\n"||value.binary.name!==basename(source)||expected&&expected.receiptDigest!==claim.sha256)throw Error("Release receipt identity changed");
   const executable=nativeRepoExecutableEvidenceV1(source,check,platform);
-  if(value.binary.bytes!==executable.bytes||value.binary.sha256!==executable.digest||expected&&expected.binaryDigest!==executable.digest)throw Error("Release receipt does not bind executable bytes");
+  const {binary,dispatcher}=verifyNativeReleaseReceiptV1(text,platform,executable.digest,executable.bytes);
+  if(binary.name!==basename(source)||expected&&(expected.receiptDigest!==claim.sha256||expected.binaryDigest!==executable.digest))throw Error("Release receipt identity changed");
+  if(dispatcher){
+   const evidence=nativeRepoExecutableEvidenceV1(join(dirname(source),dispatcher.name),check,platform);
+   if(evidence.digest!==dispatcher.sha256||evidence.bytes!==dispatcher.bytes)throw Error("Release receipt does not bind dispatcher bytes");
+  }
   return Object.freeze({binaryDigest:executable.digest,receiptDigest:claim.sha256});
  }catch(error){
   check();

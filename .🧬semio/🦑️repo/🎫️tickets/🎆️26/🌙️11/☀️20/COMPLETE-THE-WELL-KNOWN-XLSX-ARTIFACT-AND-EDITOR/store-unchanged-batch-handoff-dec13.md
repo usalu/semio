@@ -1,0 +1,11 @@
+# Unchanged batch items and diagnostics
+
+The staged batch handoff distinguishes admitted inputs, completed unchanged inputs, and folded forwards. An exhausted mixed batch yields the exact number of persistable forwards. An exhausted batch whose admitted inputs are all unchanged yields a distinct successful exhaustion result. An empty input, an incompletely processed batch, and inconsistent counts are errors.
+
+A paged preparation exposes its no-edit result only after its semantic edit has closed and its diagnostics are ready. The batch moves nonfatal diagnostics into the existing paid publication ledger without assigning a persisted mutation index. It leaves empty diagnostic owners with the preparation for normal close. The handoff does not advance its count or close the preparation on an underfunded turn, and a consumed preparation cannot be accepted again. An all-quiet batch performs no diagnostic allocation.
+
+Repo run `20261213T161551187Z-70317-khhva6` passed two isolated laws. They mounted the staged diagnostic handoff and real batch reserve and append methods. The laws verified a mixed batch with two retained warnings in their original input order, short allocation and Work grants, no double acceptance, exact changed cardinality, and a completely unchanged batch with no allocation. The driver and retirement effects are modeled in the fixture. The staged source candidates also passed a Rust syntax parse.
+
+The actual Store batch loop and typed-operation consumer still need this handoff. The batch must consume and retire skipped original provenance rows in input order before accepting the next item, retain the previous staged worksheet root across a skip, and use only folded forwards for persisted metadata and announcement rows. For an unchanged gesture the Store must close all original owners and return through normal terminal completion and ACK without constructing an artifact publication receipt. Until those callers are wired and mounted, live undo behavior remains unverified. No replicated product source was changed.
+
+The staged vacant Store writer now dispatches shared-string indices only through the catalog adapter. Six fixture tests and an independent XLSX reader passed. [Shared-string writer](shared-index-writer-dec13.md)

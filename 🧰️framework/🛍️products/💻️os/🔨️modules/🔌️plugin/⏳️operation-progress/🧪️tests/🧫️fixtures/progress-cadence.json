@@ -1,0 +1,58 @@
+[
+  {
+    "name": "first",
+    "last": null,
+    "current": 0,
+    "cadence": 16,
+    "forced": false,
+    "present": true
+  },
+  {
+    "name": "below",
+    "last": 1,
+    "current": 16,
+    "cadence": 16,
+    "forced": false,
+    "present": false
+  },
+  {
+    "name": "threshold",
+    "last": 1,
+    "current": 17,
+    "cadence": 16,
+    "forced": false,
+    "present": true
+  },
+  {
+    "name": "jump",
+    "last": 1,
+    "current": 35,
+    "cadence": 16,
+    "forced": false,
+    "present": true
+  },
+  {
+    "name": "cancel or terminal",
+    "last": 4,
+    "current": 4,
+    "cadence": 16,
+    "forced": true,
+    "present": true
+  },
+  {
+    "name": "default unchanged",
+    "last": 3,
+    "current": 3,
+    "cadence": 1,
+    "forced": false,
+    "present": true
+  },
+  {
+    "name": "regressed",
+    "last": 9,
+    "current": 3,
+    "cadence": 16,
+    "forced": false,
+    "present": false
+  }
+]

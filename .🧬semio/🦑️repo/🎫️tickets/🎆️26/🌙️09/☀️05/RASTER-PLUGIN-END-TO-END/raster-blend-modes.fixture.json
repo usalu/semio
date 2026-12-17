@@ -1,0 +1,74 @@
+{
+  "upper": [
+    224,
+    44,
+    163,
+    255
+  ],
+  "modes": {
+    "normal": [
+      "source-over",
+      "Normal"
+    ],
+    "multiply": [
+      "multiply",
+      "Multiply"
+    ],
+    "screen": [
+      "screen",
+      "Screen"
+    ],
+    "overlay": [
+      "overlay",
+      "Overlay"
+    ],
+    "darken": [
+      "darken",
+      "Darken"
+    ],
+    "lighten": [
+      "lighten",
+      "Lighten"
+    ],
+    "colorDodge": [
+      "color-dodge",
+      "Color Dodge"
+    ],
+    "colorBurn": [
+      "color-burn",
+      "Color Burn"
+    ],
+    "hardLight": [
+      "hard-light",
+      "Hard Light"
+    ],
+    "softLight": [
+      "soft-light",
+      "Soft Light"
+    ],
+    "difference": [
+      "difference",
+      "Difference"
+    ],
+    "exclusion": [
+      "exclusion",
+      "Exclusion"
+    ],
+    "hue": [
+      "hue",
+      "Hue"
+    ],
+    "saturation": [
+      "saturation",
+      "Saturation"
+    ],
+    "color": [
+      "color",
+      "Color"
+    ],
+    "luminosity": [
+      "luminosity",
+      "Luminosity"
+    ]
+  }
+}

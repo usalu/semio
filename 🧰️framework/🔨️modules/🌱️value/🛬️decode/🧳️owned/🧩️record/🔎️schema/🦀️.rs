@@ -39,13 +39,13 @@ impl NativeSchemaFields{
 #[derive(Clone,Copy)]enum Key{Name(*const str),Ordinal(u32)}
 fn combined(left:NativeFieldMatch,right:NativeFieldMatch)->NativeFieldMatch{match(left,right){(NativeFieldMatch::Missing,right)=>right,(left,NativeFieldMatch::Missing)=>left,_=>NativeFieldMatch::Ambiguous}}
 fn alternative(left:NativeFieldMatch,right:NativeFieldMatch)->NativeFieldMatch{match(left,right){(NativeFieldMatch::Ambiguous,_)|(_,NativeFieldMatch::Ambiguous)=>NativeFieldMatch::Ambiguous,(NativeFieldMatch::Missing,right)=>right,(left,_)=>left}}
-pub struct NativeRecordMatcher<I:NativeValueSource+?Sized>{binding:Option<RetainedCloneBinding>,key_backing:ManuallyDrop<NativeProjectionBacking<NativeSchemaKeyFrame<I>>>,key_source:NativeSchemaKeySource,key_child:ManuallyDrop<Option<RetainedOwnedProjection<dyn NativeValueSource>>>,key:Option<Key>,frames:ManuallyDrop<PagedList<SchemaFrame,{usize::MAX}>>,pending:Option<SchemaFrame>,scan:Option<(usize,SchemaFrame)>,popped:Option<SchemaFrame>,leaf:Option<NativeSchemaLeaf>,leaf_root:usize,offset:usize,root:SchemaRoot,matched:NativeFieldMatch,done:bool,closing:bool,close_route:Option<(engine::OriginalEffectInvocationIdentity,u8,usize,Option<(engine::NativeAllocationIdentity,Option<u64>,engine::OriginalWorkBindingIdentity)>)>,input:std::marker::PhantomData<fn(&I)>}
+pub struct NativeRecordMatcher<I:NativeValueSource+?Sized>{binding:Option<RetainedCloneBinding>,key_backing:ManuallyDrop<NativeProjectionBacking<NativeSchemaKeyFrame<I>>>,key_source:NativeSchemaKeySource,metadata:Option<(NativeSchemaKeyMetadata,drive::Settlement)>,key_child:ManuallyDrop<Option<RetainedOwnedProjection<dyn NativeValueSource>>>,key:Option<Key>,frames:ManuallyDrop<PagedList<SchemaFrame,{usize::MAX}>>,pending:Option<SchemaFrame>,scan:Option<(usize,SchemaFrame)>,popped:Option<SchemaFrame>,leaf:Option<NativeSchemaLeaf>,leaf_root:usize,offset:usize,root:SchemaRoot,matched:NativeFieldMatch,done:bool,closing:bool,close_route:Option<(engine::OriginalEffectInvocationIdentity,u8,usize,Option<(engine::NativeAllocationIdentity,Option<u64>,engine::OriginalWorkBindingIdentity)>)>,input:std::marker::PhantomData<fn(&I)>}
 unsafe impl<I:NativeValueSource+?Sized>Send for NativeRecordMatcher<I>{}
 impl<I:NativeValueSource+?Sized>NativeRecordMatcher<I>{
  pub fn new(fields:NativeSchemaFields,count:usize,key_source:NativeSchemaKeySource)->Self{Self::with_root(SchemaRoot::Stack{fields,count},key_source)}
  /// 🍃️ Matches a static leaf table by descriptor order and ordinal without a traversal stack.
  pub fn new_flat(leaves:&'static [NativeSchemaLeaf],key_source:NativeSchemaKeySource)->Self{Self::with_root(SchemaRoot::Flat(leaves),key_source)}
- fn with_root(root:SchemaRoot,key_source:NativeSchemaKeySource)->Self{Self{binding:None,key_backing:ManuallyDrop::new(NativeProjectionBacking::new_resident(NativeSchemaKeyFrame::seed_template())),key_child:ManuallyDrop::new(None),frames:ManuallyDrop::new(PagedList::with_page_items(4)),pending:None,scan:None,popped:None,key:None,leaf:None,leaf_root:0,offset:0,key_source,root,matched:NativeFieldMatch::Missing,done:false,closing:false,close_route:None,input:std::marker::PhantomData}}
+ fn with_root(root:SchemaRoot,key_source:NativeSchemaKeySource)->Self{Self{binding:None,key_backing:ManuallyDrop::new(NativeProjectionBacking::new_resident(NativeSchemaKeyFrame::seed_template())),key_child:ManuallyDrop::new(None),frames:ManuallyDrop::new(PagedList::with_page_items(4)),pending:None,scan:None,popped:None,key:None,leaf:None,leaf_root:0,offset:0,key_source,metadata:None,root,matched:NativeFieldMatch::Missing,done:false,closing:false,close_route:None,input:std::marker::PhantomData}}
  pub fn result(&self)->Option<NativeFieldMatch>{self.done.then_some(self.matched)}
  /// 🔢️ Tells whether the bound original key is an ordinal, which addresses a flattened field itself instead of its spliced names.
  pub fn ordinal_key(&self)->bool{matches!(self.key,Some(Key::Ordinal(_)))}
@@ -67,7 +67,19 @@ impl<I:NativeValueSource+?Sized>NativeRecordMatcher<I>{
  /// 🔁️ Relays only the selected original binding close on the same effect.
  pub fn close_original_into<'r>(&mut self,original:&mut engine::OriginalRetirementCloseLoan<'_>,body:usize,effect:&mut engine::RetainedAllocationEffect<'_>,reply:semio_framework_value_native_decoding::native_decoding::OriginalEffectReply<'r,RetainedCloneStep,semio_framework_value_retirement::OriginalRetirementFailure>)->Result<semio_framework_value_native_decoding::native_decoding::OriginalEffectReplyComplete<'r,RetainedCloneStep,semio_framework_value_retirement::OriginalRetirementFailure>,ValueError>{self.close_dispatch(Some(original),body,effect,reply,false)}
  pub fn recover_close_original_into<'r>(&mut self,original:&mut engine::OriginalRetirementCloseLoan<'_>,body:usize,effect:&mut engine::RetainedAllocationEffect<'_>,reply:semio_framework_value_native_decoding::native_decoding::OriginalEffectReply<'r,RetainedCloneStep,semio_framework_value_retirement::OriginalRetirementFailure>)->Result<semio_framework_value_native_decoding::native_decoding::OriginalEffectReplyComplete<'r,RetainedCloneStep,semio_framework_value_retirement::OriginalRetirementFailure>,ValueError>{self.close_dispatch(Some(original),body,effect,reply,true)}
- pub fn terminal_is_empty(&self)->bool{self.close_route.is_none()&&self.key_backing.terminal_is_empty()&&self.key_child.is_none()&&self.binding.is_none()&&self.frames.terminal_is_empty()&&self.pending.is_none()&&self.scan.is_none()&&self.popped.is_none()&&self.key.is_none()&&self.leaf.is_none()}
+ pub fn terminal_is_empty(&self) -> bool {
+  self.close_route.is_none()
+   && self.metadata.is_none()
+   && self.key_backing.terminal_is_empty()
+   && self.key_child.is_none()
+   && self.binding.is_none()
+   && self.frames.terminal_is_empty()
+   && self.pending.is_none()
+   && self.scan.is_none()
+   && self.popped.is_none()
+   && self.key.is_none()
+   && self.leaf.is_none()
+ }
 }
 impl<I:NativeValueSource+?Sized>Drop for NativeRecordMatcher<I>{fn drop(&mut self){let empty=self.terminal_is_empty();assert!(std::thread::panicking()||empty,"native schema matcher requires funded closure");if empty{unsafe{ManuallyDrop::drop(&mut self.frames);ManuallyDrop::drop(&mut self.key_child);ManuallyDrop::drop(&mut self.key_backing);}}}}
 

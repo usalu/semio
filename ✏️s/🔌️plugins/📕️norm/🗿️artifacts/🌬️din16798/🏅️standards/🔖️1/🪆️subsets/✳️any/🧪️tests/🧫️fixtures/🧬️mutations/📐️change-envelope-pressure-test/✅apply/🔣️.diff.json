@@ -1,0 +1,34 @@
+{
+  "annex": null,
+  "thetaRmC": null,
+  "outdoorCo2Ppm": null,
+  "envelopeN50HInv": null,
+  "envelopeVolumeM3": null,
+  "cellarAreaM2": null,
+  "cellarVentilationM3H": null,
+  "nightSetbackK": null,
+  "envelopePressureTest": {
+    "permeabilityM3HM2": 2.5,
+    "referenceAreaM2": 300.0,
+    "referencePressurePa": 50.0,
+    "pressureExponent": 0.65,
+    "testReference": "test"
+  },
+  "clearEnvelopePressureTest": null,
+  "siteWind": null,
+  "clearSiteWind": null,
+  "steadyPressure": null,
+  "clearSteadyPressure": null,
+  "zones": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "ventSystems": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

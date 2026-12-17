@@ -1,0 +1,1 @@
+{"origin":{"receiver":0,"operation":"19","generation":"7","sequence":0,"attempt":1},"docPack":[1,2,3],"spr":[4,5],"pngCases":[{"id":"blank-solid","width":48,"height":48,"noise":false,"multi":false},{"id":"noisy","width":192,"height":192,"noise":true,"multi":true},{"id":"above-staging-cap","width":900,"height":900,"noise":true,"multi":true,"overCap":true}]}

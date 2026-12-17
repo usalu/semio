@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {fileURLToPath} from "node:url";
+import {Database} from "bun:sqlite";
+import {build} from "./aligned-checkpoint-bundle.ts";
+const fixture=await Bun.file(new URL("./aligned-checkpoint.fixture.json",import.meta.url)).json();
+const {changed}=await build();
+const job=[...changed].find(([path])=>path.includes("retained-command-job"))![1];
+const match=job.match(/if (self\.aligned_checkpoint_steps\.is_none_or\(\|steps\| self\.work_progress == u64::MAX \|\| self\.work_progress % u64::from\(steps\) == 0\)) \{ self\.checkpoint_due\(\); \}/);
+assert(match,"candidate guard anchor");
+const source='struct State { aligned_checkpoint_steps:Option<u32>,work_progress:u64 }\nimpl State { fn due(&self)->bool { '+match[1]+' } }\nfn main(){ for (steps,value) in ['+fixture.cases.map((row:any)=>'('+ (row.aligned===null?'None':'Some('+row.aligned+')')+','+row.count+'u64)').join(',')+'] { let s=State {aligned_checkpoint_steps:steps,work_progress:value};println!("{}",s.due()); } }';
+const root=fileURLToPath(new URL("./🗑️generated/",import.meta.url));
+await Bun.write(root+"aligned-cadence-extracted.rs",source);
+const rustc="/Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustc";
+let p=Bun.spawn([rustc,"--edition=2021",root+"aligned-cadence-extracted.rs","-o",root+"aligned-cadence-extracted"],{stdout:"pipe",stderr:"pipe"});let err=await new Response(p.stderr).text();assert.equal(await p.exited,0,err);
+p=Bun.spawn([root+"aligned-cadence-extracted"],{stdout:"pipe",stderr:"pipe"});const out=await new Response(p.stdout).text();err=await new Response(p.stderr).text();assert.equal(await p.exited,0,err);
+const answers=out.split(/\s+/).filter(x=>x==="true"||x==="false").map(x=>x==="true");
+const db=new Database(":memory:");const oracle=db.query("select case when ? is null or ? % ? = 0 then 1 else 0 end as due");
+for(let i=0;i<fixture.cases.length;i++){const c=fixture.cases[i];let expected=(oracle.get(c.aligned,c.count,c.aligned) as {due:number}).due===1;assert.equal(expected,c.due);assert.equal(answers[i],c.due)}db.close();console.log("Extracted actual Rust cadence guard and SQLite oracle passed",answers.length);

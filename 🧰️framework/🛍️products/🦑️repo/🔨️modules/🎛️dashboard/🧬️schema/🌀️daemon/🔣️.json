@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Dashboard Workspace Control Plane",
-  "description": "Local-only process commands, session projections and lifecycle events of protocol revision 5. A workspace daemon owns the processes independently of attached views. Every message travels in a frame (`#/definitions/Frame`): control frames carry one JSON message of this schema, output and input frames carry raw terminal bytes.",
+  "description": "Local-only process commands, session projections and lifecycle events of protocol revision 6. A workspace daemon owns the processes independently of attached views. Every message travels in a frame (`#/definitions/Frame`): control frames carry one JSON message of this schema, output and input frames carry raw terminal bytes.",
   "anyOf": [
     {
       "$ref": "#/definitions/ClientMessage"
@@ -282,6 +282,9 @@
         },
         "group": {
           "$ref": "#/definitions/Identifier"
+        },
+        "incarnation": {
+          "$ref": "#/definitions/SessionIncarnation"
         }
       },
       "additionalProperties": false
@@ -553,23 +556,6 @@
           "additionalProperties": false
         },
         {
-          "description": "Interrupts the task, then terminates and finally kills its process tree after bounded grace periods.",
-          "type": "object",
-          "required": [
-            "type",
-            "session_id"
-          ],
-          "properties": {
-            "type": {
-              "const": "stop"
-            },
-            "session_id": {
-              "$ref": "#/definitions/Identifier"
-            }
-          },
-          "additionalProperties": false
-        },
-        {
           "description": "Stops exactly the running task instance observed by the dashboard.",
           "type": "object",
           "required": ["type", "session_id", "pid", "started_ms"],
@@ -589,38 +575,6 @@
             "type": {"const": "stop_launch"},
             "session_id": {"$ref": "#/definitions/Identifier"},
             "receipt": {"$ref": "#/definitions/LaunchReceipt"}
-          },
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "required": [
-            "type",
-            "session_id"
-          ],
-          "properties": {
-            "type": {
-              "const": "kill"
-            },
-            "session_id": {
-              "$ref": "#/definitions/Identifier"
-            }
-          },
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "required": [
-            "type",
-            "session_id"
-          ],
-          "properties": {
-            "type": {
-              "const": "restart"
-            },
-            "session_id": {
-              "$ref": "#/definitions/Identifier"
-            }
           },
           "additionalProperties": false
         },
@@ -738,6 +692,35 @@
             }
           },
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "request_id",
+            "session_id",
+            "incarnation",
+            "action"
+          ],
+          "properties": {
+            "type": {
+              "const": "task_action"
+            },
+            "request_id": {
+              "$ref": "#/definitions/Identifier"
+            },
+            "session_id": {
+              "$ref": "#/definitions/Identifier"
+            },
+            "incarnation": {
+              "$ref": "#/definitions/SessionIncarnation"
+            },
+            "action": {
+              "$ref": "#/definitions/TaskAction"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Applies an action only to the selected daemon-issued session incarnation."
         }
       ]
     },
@@ -968,6 +951,31 @@
             }
           },
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "request_id",
+            "session_id",
+            "outcome"
+          ],
+          "properties": {
+            "type": {
+              "const": "task_action_result"
+            },
+            "request_id": {
+              "$ref": "#/definitions/Identifier"
+            },
+            "session_id": {
+              "$ref": "#/definitions/Identifier"
+            },
+            "outcome": {
+              "$ref": "#/definitions/TaskActionOutcome"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Acknowledges or refuses the exact requested session action."
         }
       ]
     },
@@ -984,6 +992,76 @@
         "status": "timed_out",
         "code": 124
       }
+    },
+    "SessionIncarnation": {
+      "type": "string",
+      "pattern": "^instance-[0-9a-f]+-[0-9a-f]+-[0-9a-f]+$",
+      "maxLength": 80
+    },
+    "TaskAction": {
+      "enum": [
+        "stop",
+        "kill",
+        "restart"
+      ]
+    },
+    "TaskActionOutcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "session"
+          ],
+          "properties": {
+            "status": {
+              "const": "accepted"
+            },
+            "session": {
+              "allOf": [
+                {"$ref": "#/definitions/Session"},
+                {"required": ["incarnation"]}
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "code",
+            "message"
+          ],
+          "properties": {
+            "status": {
+              "const": "refused"
+            },
+            "code": {
+              "enum": [
+                "protocol",
+                "decode",
+                "invalid",
+                "hello_required",
+                "unknown_session",
+                "unknown_group",
+                "already_running",
+                "limit",
+                "view_limit",
+                "spawn",
+                "not_running",
+                "stale_task",
+                "stale_launch",
+                "input_backlog"
+              ]
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
     }
   }
 }

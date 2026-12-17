@@ -4,7 +4,7 @@ import argparse
 import collections
 import json
 import sys
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 here = Path(__file__).parent
 policy = json.loads((here.parent / "🧬️schema" / "check-route.json").read_text(encoding="utf8"))["const"]
@@ -15,6 +15,9 @@ def expand(args):
     if not args or args[0] != policy["verb"]:
         return None
     rest = args[1:]
+    delimiter = policy["delimiter"]
+    if delimiter in rest and len(rest) - rest.index(delimiter) != 2:
+        return None
     names = [word.split("=", 1)[0] for word in rest if word.startswith("-")]
     if max(collections.Counter(names).values(), default=0) > 1:
         return None
@@ -35,7 +38,7 @@ def expand(args):
             return None
     workspace = value.workspace[0]
     parts = workspace.rstrip("/").split("/")
-    if workspace.startswith("/") or "\\" in workspace or any(ord(char) < 32 or ord(char) == 127 for char in workspace) or any(part in ("", "..") for part in parts):
+    if workspace.startswith(("/", "-")) or PureWindowsPath(workspace).drive or "\\" in workspace or any(ord(char) < 32 or ord(char) == 127 for char in workspace) or any(part in ("", "..") for part in parts):
         return None
     chosen = [switch for switch in policy["switches"] if getattr(value, switch.lstrip("-"))] or list(policy["switches"])
     return [

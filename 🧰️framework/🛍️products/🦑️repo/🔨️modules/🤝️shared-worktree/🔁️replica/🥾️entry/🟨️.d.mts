@@ -138,6 +138,8 @@ export function restoreGateV1(options: Readonly<{ entry: string; environment?: R
 export function gateCompanionsV1(program: string): string[];
 /** 🧩️ The whole transitive relative import closure of the gate, inside the mesh directory. */
 export function gateClosureV1(program: string, read: (path: string) => string): string[];
+/** 🧹️ Removes the `.refresh-*` candidates of `directory` older than `olderThanMs`; answers the number removed. */
+export function sweepRefreshCandidatesV1(directory: string, olderThanMs: number, nowMs?: number): number;
 export function refreshGateV1(options: Readonly<{ from: string; environment?: Readonly<Record<string, string | undefined>>; platform?: string; entry?: string; source?: string }>): Readonly<{ action: string; [key: string]: unknown }>;
 /** 🏃️ The run folders the product bound lets go. */
 export function selectRunFoldersV1(entries: readonly Readonly<{ name: string; newestMs: number; record: Readonly<{ state?: string; pid?: number; exitCode?: number }> | null }>[], now: number, bound: Readonly<{ directoryPattern: string; keepNewest: number; maximumAgeMilliseconds: number; failedMaximumAgeMilliseconds: number }>, alive: (pid: number) => boolean): string[];

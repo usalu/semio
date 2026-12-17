@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {"platform": "darwin", "setting": null, "image": true, "homeDevice": 1, "mountDevice": 2, "markers": true, "result": "ready"},
+    {"platform": "darwin", "setting": "off", "image": true, "homeDevice": 1, "mountDevice": 2, "markers": true, "result": "disabled"},
+    {"platform": "darwin", "setting": null, "image": true, "homeDevice": 1, "mountDevice": 1, "markers": true, "result": "pending"},
+    {"platform": "darwin", "setting": null, "image": true, "homeDevice": 1, "mountDevice": null, "markers": true, "result": "pending"},
+    {"platform": "darwin", "setting": null, "image": true, "homeDevice": 1, "mountDevice": 2, "markers": false, "result": "pending"},
+    {"platform": "darwin", "setting": null, "image": false, "homeDevice": 1, "mountDevice": 2, "markers": true, "result": "pending"},
+    {"platform": "linux", "setting": null, "image": false, "homeDevice": 1, "mountDevice": null, "markers": false, "result": "disabled"},
+    {"platform": "win32", "setting": null, "image": true, "homeDevice": 1, "mountDevice": 2, "markers": true, "result": "disabled"}
+  ]
+}

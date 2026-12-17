@@ -1,0 +1,22 @@
+[
+  {
+    "id": "literal-and-context",
+    "path": "example/observe.go",
+    "text": "package example\nimport \"os/exec\"\nfunc scan() {\n  exec.Command(\"git\", \"status\")\n  exec.CommandContext(makeContext(\"cargo\"), \"node\", \"-v\")\n  exec.Command(\"C:\\\\tools\\\\git.EXE\", \"status\")\n  exec.Command(`bun`, \"repo\", \"verify\")\n}\n"
+  },
+  {
+    "id": "authored-aliases",
+    "path": "example/commands_test.go",
+    "text": "package example\nimport e \"os/exec\"\nfunc scan() {\n  cmd := \"cargo\"\n  const runner = \"git\"\n  var typed string = \"bun\"\n  var raw = `node`\n  dynamic := derive(\"git\")\n  e.Command(\"cargo\")\n  exec.Command(cmd, \"check\")\n  exec.CommandContext(ctx, runner, \"status\")\n  exec.Command(typed)\n  exec.Command(raw)\n  exec.Command(dynamic)\n}\n"
+  },
+  {
+    "id": "shell-and-qualification",
+    "path": "example/🧪️tests/shell.go",
+    "text": "package example\nfunc scan() {\n    service.exec.Command(\"bash\", \"-lc\", \"env MODE=fast cargo check | git status\")\n    exec.CommandContext(ctx, \"sh\", \"-c\", `bun --version && node -v`)\n    exec . Command(\"git\")\n    not_exec.Command(\"cargo\")\n    exec.CommandContext(ctx, \"git\", \"status\")\n}\n"
+  },
+  {
+    "id": "masked-and-lines",
+    "path": "example/observe_more.go",
+    "text": "package example\n// 🔍 exec.Command(\"cargo\")\r\nfunc scan() {\n    const note = `exec.Command(\"git\")`\n    const more = \"exec.Command(\\\"cargo\\\")\"\n    /* exec.Command(\"bun\") */\n    exec.Command(\r\n        /* context */ \"git\",\r\n        \"status\",\r\n    )\n}\n"
+  }
+]

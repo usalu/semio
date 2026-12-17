@@ -1,0 +1,362 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "contract",
+    "cases",
+    "returnCases",
+    "refundCases",
+    "admissionCases",
+    "quoteCases",
+    "nativeReturnStages",
+    "scopeTransfer",
+    "producerClaim",
+    "cancelLoaded",
+    "checkoutRetirement"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "contract": {
+      "const": "semio.claimed-download-coupled-page/v1"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "required": [
+          "stage",
+          "original",
+          "payload",
+          "released",
+          "cursor"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "stage": {
+            "type": "string"
+          },
+          "original": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "payload": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "released": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cursor": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "returnCases": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "required": [
+          "state",
+          "registry",
+          "release",
+          "canClose"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "registry": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "release": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "canClose": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "refundCases": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "sameSource",
+          "sameSerial",
+          "recipientClosed",
+          "registryRetired",
+          "refund"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sameSource": {
+            "type": "boolean"
+          },
+          "sameSerial": {
+            "type": "boolean"
+          },
+          "recipientClosed": {
+            "type": "boolean"
+          },
+          "registryRetired": {
+            "type": "boolean"
+          },
+          "refund": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "admissionCases": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "required": [
+          "state",
+          "inline",
+          "native",
+          "closed"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "inline": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "native": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "closed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "quoteCases": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "state",
+          "owner",
+          "copy",
+          "projected"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "copy": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "projected": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "nativeReturnStages": {
+      "type": "array",
+      "minItems": 7,
+      "items": {
+        "type": "object",
+        "required": [
+          "state",
+          "owner",
+          "fresh"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "owner": {
+            "enum": [
+              "inbox",
+              "recipient"
+            ]
+          },
+          "fresh": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "scopeTransfer": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "required": [
+          "state",
+          "scope",
+          "slot"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "slot": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "producerClaim": {
+      "type": "array",
+      "minItems": 7,
+      "items": {
+        "type": "object",
+        "required": [
+          "state",
+          "birth",
+          "slot",
+          "custody",
+          "retired"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "birth": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "slot": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "custody": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "retired": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "cancelLoaded": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "required": [
+          "state",
+          "slot",
+          "custody",
+          "scope",
+          "retired"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "custody": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "scope": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "retired": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "checkoutRetirement": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "state",
+          "checkout",
+          "receiver",
+          "header",
+          "items"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "checkout": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "receiver": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "header": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

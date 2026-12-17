@@ -3,7 +3,7 @@ import {syncNativeDirectoryMetadataV1} from "../../../../../../../../../../../�
 import { physicalSourceOriginV1, type PhysicalSourceModuleMetaV1, captureBoundedSourceRevisionV1, implementationPinnedV1 } from "../../../../../../../🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
 import { fileURLToPath } from "node:url";
 import type importedSchema from "../🧬️schema/🔣️.json";
-import { type RepositoryCachePartitionIdV1, repositoryCacheBudgetV1, repositoryElasticPartitionsV1 } from "../../../🟦️.ts";
+import { type RepositoryCachePartitionIdV1, repositoryCacheBudgetV1 } from "../../../🟦️.ts";
 import { type NativeImageStorageV1, type NativeImageMaintenanceCustodyV1, requireNativeStoragePathV1 } from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import { type ResourceLeaseControl, checkResourceLeaseControl, acquireQueuedResourceLease } from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import type { NativeStoragePortV1 } from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️port/🟦️.ts";
@@ -35,6 +35,8 @@ export type RepositoryCacheChargeRequoteV1="requoted"|"current"|"foreign"|"busy"
 export function repositoryCacheChargeStaleV1(workspace:string,id:RepositoryCachePartitionIdV1,image:NativeImageStorageV1):boolean{return repositoryCacheChargeDriftV1(workspace,id,image)!==undefined;}
 /** 🧮️ Names the two numbers of a stale charge: the bytes the receipt quotes and the bytes the policy wants, or nothing when they agree or the receipt is foreign. */
 export function repositoryCacheChargeDriftV1(workspace:string,id:RepositoryCachePartitionIdV1,image:NativeImageStorageV1):Readonly<{receipt:number;policy:number}>|undefined{const context=chargeContextV1(workspace,id,image),row=readChargeV1(context.receipt,context.owner);return row!==undefined&&row.bytes!==context.policy.maximumArtifactBytes?Object.freeze({receipt:row.bytes,policy:context.policy.maximumArtifactBytes}):undefined;}
+/** 🔎️ Reports stale partition charges without opening or changing a store. */
+export function repositoryCacheChargeDriftsV1(workspace:string):readonly Readonly<{partition:string;receipt:number;policy:number}>[]{const partitions=repositoryCacheBudgetV1(workspace).partitions,rows:{partition:string;receipt:number;policy:number}[]=[];for(const [id,declaration] of Object.entries(partitions)){const label=id==="tools"?"tooling":id,row=readChargeV1(join(declaration.directory,"m",label+".json"),"repository:"+label+"-store");if(row&&row.bytes!==declaration.maximumArtifactBytes)rows.push({partition:id,receipt:row.bytes,policy:declaration.maximumArtifactBytes});}return Object.freeze(rows.map(row=>Object.freeze(row)));}
 type RepositoryCacheChargeAuthorizerV1=(held:ResourceLeaseControl,port:NativeStoragePortV1,custody:NativeImageMaintenanceCustodyV1)=>Promise<void>;
 /** 📈️ Re-quotes the charge of an in-place regrown image to the current policy as one operation under whole-image exclusive custody: the journal envelope of the same owner and allocation grows (or shrinks) through its closed event, then the receipt is replaced atomically. Without a journal row of the same owner and allocation nothing is changed and the outcome is `foreign`; an image whose custody is not free is `busy` and left alone. The image is consumed: reopen it afterwards. The Products image refuses here: its charge follows only an actual released State through `requoteRepositoryCacheChargeOwnedV1`. */
 export async function requoteRepositoryCacheChargeV1(workspace:string,id:RepositoryCachePartitionIdV1,image:NativeImageStorageV1,control:ResourceLeaseControl,say:(line:string)=>void=line=>{console.error(line);}):Promise<RepositoryCacheChargeRequoteV1>{
@@ -62,23 +64,6 @@ async function requoteChargeV1(workspace:string,id:RepositoryCachePartitionIdV1,
   verify();await port.recheck(backing,held);return"requoted"as const;
  });
  checkResourceLeaseControl(control);return result.acquired?result.value:"busy";
-}
-/** 🛰️ Reads the receipts of the elastic partitions without opening an image and names every one whose quoted bytes differ from the policy: the early view the collector takes before its census. */
-export function repositoryCacheChargeDriftsV1(workspace:string):readonly Readonly<{partition:RepositoryCachePartitionIdV1;receipt:number;policy:number}>[]{
- const rows:Array<Readonly<{partition:RepositoryCachePartitionIdV1;receipt:number;policy:number}>>=[];
- for(const partition of repositoryElasticPartitionsV1){try{const root=join(repositoryCacheBudgetV1(workspace).partitions[partition].directory,"m"),drift=repositoryCacheChargeDriftV1(workspace,partition,{root}as NativeImageStorageV1);if(drift)rows.push({partition,...drift});}catch{}}
- return Object.freeze(rows);
-}
-/** 🧭️ Opens an elastic partition whose charge a regrow left stale and settles it first: open, detect, close, re-quote under EX, reopen and require the charge to agree. The Products partition is never re-quoted by its opening: its receipt follows only an actual released State (`requoteRepositoryCacheChargeOwnedV1`) and may legitimately sit below the policy while a State charge is held. A stale charge that cannot be re-quoted (no matching journal row, or the image custody is not free) never breaks the opening: it is reported bilingually and the image is returned, the collector alone refuses it, and a busy image is tried again at the next opening. @see ../../📐️layout/🟦️.ts for the Products analogue */
-export async function openRepositoryElasticChargeV1(workspace:string,id:RepositoryCachePartitionIdV1,control:ResourceLeaseControl,open:()=>Promise<NativeImageStorageV1>,say:(line:string)=>void=line=>{console.error(line);}):Promise<NativeImageStorageV1>{
- let image:NativeImageStorageV1|undefined,failed=false;
- try{
-  image=await open();const drift=repositoryCacheChargeDriftV1(workspace,id,image);if(!drift||id==="products")return image;
-  await image.close();image=undefined;image=await open();const outcome=await requoteRepositoryCacheChargeV1(workspace,id,image,control,say);await image.close();image=undefined;image=await open();
-  if(outcome==="foreign"||outcome==="busy"){const now=repositoryCacheChargeDriftV1(workspace,id,image);if(now)say(chargeText(outcome==="busy"?chargeTexts.deferred:chargeTexts.stale,{partition:id,receipt:String(now.receipt),policy:String(now.policy)}));return image;}
-  if(repositoryCacheChargeStaleV1(workspace,id,image))throw refuseCachingV1("invalid","storage.cache-charge-re-quote-did-not-settle");return image;
- }
- catch(error){failed=true;throw error;}finally{if(failed)try{await image?.close();}catch{}}
 }
 /** ➖️ The artifact charge one partition quotes: the Products charge yields every held persistent State charge of its journal, every other partition quotes its whole policy ceiling. */
 export function repositoryCacheArtifactBytesV1(id:RepositoryCachePartitionIdV1,maximumArtifactBytes:number,allocations:readonly Readonly<{kind:string;bytes:number}>[]):number{return id==="products"?maximumArtifactBytes-allocations.filter(row=>row.kind==="persistent-state").reduce((sum,row)=>sum+row.bytes,0):maximumArtifactBytes;}

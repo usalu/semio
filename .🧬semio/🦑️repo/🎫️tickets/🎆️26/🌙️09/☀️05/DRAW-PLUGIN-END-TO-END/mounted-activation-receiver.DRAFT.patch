@@ -1,0 +1,42 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🦀️.rs
+@@ -208,6 +208,7 @@
+     pub instance_operation_owner: ArtifactInstanceOperationOwnerHandle,
+     pub tool_cancellations: semio_plugin_operation::ToolCancellationIssuer,
+     pub live_runtime_instance_id: Option<u32>,
++    pub mounted_activation_lease: Option<semio_plugin_decl_app::ActivationLease>,
+     pub tool_operations: ArtifactFixedRegistry<Box<MountedTypedCommandFullOperation<A>>>,
+     pub original_emission_admission:std::mem::ManuallyDrop<Option<Box<semio_plugin_retained_command_operation::typed_operation::original_emission::OriginalEmissionAdmission<A>>>>,
+     pub original_emission_receipt:Option<semio_plugin_job::original_emission::OriginalEmissionReceipt>,
+@@ -405,6 +406,7 @@
+             instance_operation_owner,
+             tool_cancellations: semio_plugin_operation::ToolCancellationIssuer::empty(),
+             live_runtime_instance_id: None,
++            mounted_activation_lease: None,
+             tool_operations: ArtifactFixedRegistry::new(),
+             original_emission_admission:std::mem::ManuallyDrop::new(None),original_emission_receipt:None,original_emission_construction:None,original_emission_result:None,
+             #[cfg(test)]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+@@ -221,6 +221,11 @@
+     fn maintenance_source_terminal_is_empty(&self,cx:&StepContext<'_>)->bool{!ReservedPreparation::<A>::owns_birth(&self.pending.reserved_preparation,&self.pending.reserved_birth,cx)&&!self.lifecycle_ref().owns_original_reserved_mount(cx)&&!self.lifecycle_ref().owns_original_reserved_permit(cx)&&!self.lifecycle_ref().host_event_routing_ref().owns_original_host_event_source(cx)&&!self.lifecycle_ref().host_event_routing_ref().owns_original_command_scope(cx)&&!self.lifecycle_ref().host_event_routing_ref().awaits_original_command_scope(cx)&&!self.ingress.owns_original_action_ingress(cx)}
+ 
+ 
++    fn bind_activation_lease(&mut self, lease: semio_plugin_reactor_app::ActivationLease) {
++        assert!(self.tools.mounted_activation_lease.is_none(), "mounted activation already bound");
++        self.tools.mounted_activation_lease = Some(lease);
++    }
++
+     async fn bind_instance_id(&mut self, instance_id: u32) {
+         self.tools.live_runtime_instance_id = Some(instance_id);
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧱️construction/📦️original/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧱️construction/📦️original/🦀️.rs
+@@ -38,6 +38,7 @@
+  fn maintenance_source_close_step(&mut self,cx:&mut StepContext<'_>,loan:RetainedCloneGrant)->Result<PluginLifecycleStep,PluginLifecycleFailure>{self.original.as_deref_mut().map_or(Ok(PluginLifecycleStep::Complete(Default::default())),|original|PluginApp::maintenance_source_close_step(original,cx,loan))}
+  fn maintenance_source_terminal_is_empty(&self,cx:&StepContext<'_>)->bool{self.original.as_deref().is_none_or(|original|PluginApp::maintenance_source_terminal_is_empty(original,cx))}
+  fn maintenance_step(&mut self,cx:&mut StepContext<'_>,loan:RetainedCloneGrant)->Result<PluginLifecycleStep,PluginLifecycleFailure>{self.original.as_deref_mut().map_or(Ok(PluginLifecycleStep::Complete(Default::default())),|original|PluginApp::maintenance_step(original,cx,loan))}
++ fn bind_activation_lease(&mut self,lease:semio_plugin_reactor_app::ActivationLease){PluginApp::bind_activation_lease(self.original.as_deref_mut().expect("live original app"),lease)}
+  fn mounted_owner_maintenance_phase(&self)->Result<MountedOwnerPhaseV1,semio_framework::Fault>{self.original.as_deref().map_or(Ok(MountedOwnerPhaseV1::Maintenance),PluginApp::mounted_owner_maintenance_phase)}
+  fn mounted_owner_maintenance_step(&mut self,turn:&mut MountedOwnerTurnV1<'_,'_>)->Result<PluginLifecycleStep,PluginLifecycleFailure>{self.original.as_deref_mut().map_or(Ok(PluginLifecycleStep::Complete(Default::default())),|original|PluginApp::mounted_owner_maintenance_step(original,turn))}
+  fn take_mounted_pending_effects_retry(&mut self,instance_id:u32)->bool{self.original.as_deref_mut().is_some_and(|original|PluginApp::take_mounted_pending_effects_retry(original,instance_id))}

@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "argv": [
+        "setup",
+        "deps",
+        "python"
+      ],
+      "allowed": true
+    },
+    {
+      "argv": [
+        "setup",
+        "deps",
+        "cargo"
+      ],
+      "allowed": true
+    },
+    {
+      "argv": [
+        "setup",
+        "deps",
+        "browser-wasm"
+      ],
+      "allowed": true
+    },
+    {
+      "argv": [
+        "setup",
+        "deps",
+        "not-a-kind"
+      ],
+      "allowed": false
+    },
+    {
+      "argv": [
+        "setup",
+        "deps"
+      ],
+      "allowed": false
+    },
+    {
+      "argv": [
+        "setup",
+        "deps",
+        "python",
+        "extra"
+      ],
+      "allowed": false
+    },
+    {
+      "argv": [
+        "setup",
+        "native",
+        "python"
+      ],
+      "allowed": false
+    },
+    {
+      "argv": [
+        "deps",
+        "python"
+      ],
+      "allowed": false
+    }
+  ]
+}

@@ -1,0 +1,379 @@
+{
+  "material": "MildSteel",
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0.1,
+      0.08,
+      0.008
+    ]
+  ],
+  "side": "MinY",
+  "datum": [
+    0.05,
+    0,
+    0.008
+  ],
+  "tool": {
+    "chamferWidth": 0.0015,
+    "chamferDepth": 0.001,
+    "edgeLength": 0.1,
+    "faceRadius": 0.02,
+    "faceThickness": 0.012,
+    "guardRadius": 0.027,
+    "guardSetback": 0.019,
+    "guardDepth": 0.018,
+    "entryClearance": 0.005,
+    "minimumTilt": 0.25,
+    "maximumTilt": 1.04,
+    "feedSpeed": 0.009,
+    "spindleHz": 45
+  },
+  "fixture": {
+    "support": [
+      [
+        0.006,
+        0.006,
+        -0.035
+      ],
+      [
+        0.094,
+        0.074,
+        0
+      ]
+    ],
+    "travel": [
+      [
+        -0.07,
+        -0.08,
+        -0.04
+      ],
+      [
+        0.17,
+        0.16,
+        0.09
+      ]
+    ],
+    "locked": true,
+    "guarded": true,
+    "extractionConfirmed": true
+  },
+  "cases": [
+    {
+      "id": "near-edge",
+      "expect": "Ok",
+      "reference": {
+        "removed": 7.5e-8,
+        "retained": 0.000063925
+      }
+    },
+    {
+      "id": "far-edge",
+      "side": "MaxY",
+      "datum": [
+        0.05,
+        0.08,
+        0.008
+      ],
+      "expect": "Ok",
+      "reference": {
+        "removed": 7.5e-8,
+        "retained": 0.000063925
+      }
+    },
+    {
+      "id": "left-edge",
+      "side": "MinX",
+      "datum": [
+        0,
+        0.04,
+        0.008
+      ],
+      "tool": {
+        "edgeLength": 0.08
+      },
+      "expect": "Ok",
+      "reference": {
+        "removed": 6e-8,
+        "retained": 0.00006394
+      }
+    },
+    {
+      "id": "right-edge",
+      "side": "MaxX",
+      "datum": [
+        0.1,
+        0.04,
+        0.008
+      ],
+      "tool": {
+        "edgeLength": 0.08
+      },
+      "expect": "Ok",
+      "reference": {
+        "removed": 6e-8,
+        "retained": 0.00006394
+      }
+    },
+    {
+      "id": "translated",
+      "shift": [
+        14,
+        -9,
+        4.1
+      ],
+      "expect": "Ok",
+      "reference": {
+        "removed": 7.5e-8,
+        "retained": 0.000063925
+      }
+    },
+    {
+      "id": "flat-point",
+      "datum": [
+        0.05,
+        0.004,
+        0.008
+      ],
+      "expect": "Edge"
+    },
+    {
+      "id": "vertical-side-point",
+      "datum": [
+        0.05,
+        0,
+        0.004
+      ],
+      "expect": "Edge"
+    },
+    {
+      "id": "wrong-edge",
+      "datum": [
+        0.05,
+        0.08,
+        0.008
+      ],
+      "expect": "Edge"
+    },
+    {
+      "id": "wood",
+      "material": "Timber",
+      "expect": "Material"
+    },
+    {
+      "id": "partial-end",
+      "tool": {
+        "edgeLength": 0.09
+      },
+      "expect": "Length"
+    },
+    {
+      "id": "too-thin",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.1,
+          0.08,
+          0.0039
+        ]
+      ],
+      "datum": [
+        0.05,
+        0,
+        0.0039
+      ],
+      "expect": "Web"
+    },
+    {
+      "id": "exact-minimum-web",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.1,
+          0.08,
+          0.004
+        ]
+      ],
+      "datum": [
+        0.05,
+        0,
+        0.004
+      ],
+      "expect": "Ok",
+      "reference": {
+        "removed": 7.5e-8,
+        "retained": 0.000031925
+      }
+    },
+    {
+      "id": "undercut",
+      "tool": {
+        "chamferDepth": 0.002
+      },
+      "expect": "Tilt"
+    },
+    {
+      "id": "outside-tilt",
+      "tool": {
+        "chamferDepth": 0.0005,
+        "chamferWidth": 0.005
+      },
+      "expect": "Tilt"
+    },
+    {
+      "id": "small-face",
+      "tool": {
+        "faceRadius": 0.0004
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "inadequate-guard",
+      "tool": {
+        "guardSetback": 0.0002
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "guard-smaller-than-wheel",
+      "tool": {
+        "guardRadius": 0.018
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "low-spindle-speed",
+      "tool": {
+        "spindleHz": 1
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "extraction-missing",
+      "fixture": {
+        "extractionConfirmed": false
+      },
+      "expect": "Fixture"
+    },
+    {
+      "id": "unlocked-sheet",
+      "fixture": {
+        "locked": false
+      },
+      "expect": "Fixture"
+    },
+    {
+      "id": "unguarded",
+      "fixture": {
+        "guarded": false
+      },
+      "expect": "Fixture"
+    },
+    {
+      "id": "floating-stock",
+      "fixture": {
+        "support": [
+          [
+            0.006,
+            0.006,
+            -0.035
+          ],
+          [
+            0.094,
+            0.074,
+            -0.002
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "undersized-support",
+      "fixture": {
+        "support": [
+          [
+            0.006,
+            0.006,
+            -0.035
+          ],
+          [
+            0.074,
+            0.074,
+            0
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "head-travel-obstruction",
+      "fixture": {
+        "travel": [
+          [
+            -0.01,
+            -0.08,
+            -0.04
+          ],
+          [
+            0.17,
+            0.16,
+            0.09
+          ]
+        ]
+      },
+      "expect": "Travel"
+    },
+    {
+      "id": "guard-obstruction",
+      "occupied": [
+        [
+          [
+            0.04,
+            -0.026,
+            0.018
+          ],
+          [
+            0.051,
+            -0.02,
+            0.024
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "clear-other-side",
+      "occupied": [
+        [
+          [
+            0.04,
+            0.09,
+            0.04
+          ],
+          [
+            0.051,
+            0.095,
+            0.049
+          ]
+        ]
+      ],
+      "expect": "Ok",
+      "reference": {
+        "removed": 7.5e-8,
+        "retained": 0.000063925
+      }
+    }
+  ]
+}

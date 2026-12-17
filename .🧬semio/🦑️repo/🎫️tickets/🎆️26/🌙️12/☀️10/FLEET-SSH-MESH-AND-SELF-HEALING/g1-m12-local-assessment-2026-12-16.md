@@ -1,0 +1,11 @@
+# Local Assessment of g1-m12
+
+The host `ueli-workstation-mac-mini-m4-16gb-256gb-07-lan.fritz.box` is replica **g1-m12**, not g1-m07. It is not named in the local recovery prompts, but exhibits the same mesh failure.
+
+On 2026-12-16 the replica status reported a reachable store, a running daemon and 815 incoming files. The mesh LaunchAgent ran and TCP 22977 accepted local connections. Nevertheless, the store roster entry for g1-m12 had no signature and its mesh status reported `accepted: 0`, `known: 0`, and no probes. The local healer SHA-256 was `d92ca5a06bcdb2d7075c00bdcc6e6a4ede99979dc069a50632abfa756496652b`; the prompt identifies `f05ff6d2…` or newer as the fleet version. The local `repo fleet mesh reach` failed because the running command implementation does not recognize `mesh`.
+
+A previous directed boot-stage restart for this same mesh failure reported success but did not restore the mesh. The live attestation showed daemon digest `b5642c970b2fdf9e7766113876011353d4336d02c5a8b990acca04b02a68208b`, `sync: false`, 816 incoming files and an `attest-refused` failure. The command status separately reported synchronization on; the discrepancy needs investigation.
+
+The host had active memory pressure: the warden reported danger and a hold, about 18 GiB swap used, and active swap-out. A dry-run leaked-process collection request did not receive an answer within 15 seconds. The full replica verification was cancelled without a result after it failed to finish promptly. No process cleanup, rebaseline, binary installation, or additional restart was performed.
+
+The adjacent `🧰️scripts/m18-stale-bytes-rebaseline-race-2026-12-16.md` documents that an old native daemon can finish a rebaseline without comparing the tree. The user reports that a corrected binary is being rebuilt. Establish that this machine has adopted a binary containing that fix and that its pending incoming queue has drained before attempting the documented receive-only comparison; preserve local differences in `.cache/f/lost`. Then install current repo, restart as necessary and verify a signed roster, nonzero accepted peers and mesh probes. The machine is actively shared, so the receive-only operation must account for ongoing edits.

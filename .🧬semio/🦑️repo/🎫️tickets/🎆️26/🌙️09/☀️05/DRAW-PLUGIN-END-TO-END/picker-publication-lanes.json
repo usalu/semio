@@ -1,0 +1,12 @@
+{
+  "schema": "semio.framework.picker-publication-lanes.v1",
+  "required": [
+    "Artifact",
+    "Interaction"
+  ],
+  "expected": [
+    "Artifact",
+    "Child",
+    "Interaction"
+  ]
+}

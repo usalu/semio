@@ -1,0 +1,40 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/♻️retirement-lift.ts
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/♻️retirement-lift.ts
+@@ -16,21 +16,19 @@
+ const level=PUBLISH_FLOOR_POLICY_V1.currentPublishCode;
+ const hlcOf=(ms:number,origin:string):string=>`${String(ms).padStart(13,"0")}-000000-${origin}`;
+ const sample=attestFixture.verdicts[0]!.attestations.a as unknown as FleetAttestationV1;
+-const attestation=(origin:string,wallMs:number,incoming:number,publishCode:number|undefined):FleetAttestationV1=>({...sample,originId:origin,wallMs,queue:{...sample.queue,incoming},...publishCode===undefined?{}:{publishCode},expected:357000,daemonDigest:"abababababababababababababababababababababababababababababababab"}) as FleetAttestationV1;
+-const put=async(store:string,fact:FleetAttestationV1):Promise<void>=>{await writeAttestationV1(store,fact);writeFileSync(join(store,"v1","origins",fact.originId,"activity.json"),JSON.stringify({version:1,originId:fact.originId,stage:"pause",done:1,total:1,wallMs:fact.wallMs,sinceMs:fact.wallMs,progressMs:fact.wallMs,startedMs:fact.wallMs,turnMs:1,stages:{},absorb:{examined:0,left:0,settled:0}}));};
++const attestation=(origin:string,wallMs:number,incoming:number,publishCode:number|undefined):FleetAttestationV1=>({...sample,originId:origin,wallMs,queue:{...sample.queue,incoming},...publishCode===undefined?{}:{publishCode}}) as FleetAttestationV1;
+ 
+ test("the watch lifts a retirement with autoLift when the origin drained on the current publish level, and only then",async()=>{
+  const store=temp("watch"),now=Date.now(),old=now-RETIREMENT_POLICY_V1.minimumRetiredMilliseconds-1000;
+  const retire=(origin:string,autoLift:boolean,ms=old)=>writeRetirementV1(store,{version:1,originId:origin,by:"server",hlc:hlcOf(ms,"server"),wallMs:ms,reason:"test",retired:true,...autoLift?{autoLift}:{}});
+  mkdirSync(join(store,"v1","origins"),{recursive:true});
+  await retire("drained",true);await retire("busy",true);await retire("manual",false);await retire("young",true,now-1000);await retire("old-code",true);await retire("below",true);await retire("silent",true);
+- await put(store,attestation("server",now,0,level));
+- await put(store,attestation("drained",now,5,level));
+- await put(store,attestation("busy",now,500,level));
+- await put(store,attestation("manual",now,5,level));
+- await put(store,attestation("young",now,5,level));
+- await put(store,attestation("old-code",now,5,undefined));
+- await put(store,attestation("below",now,5,level-1));
++ await writeAttestationV1(store,attestation("drained",now,5,level));
++ await writeAttestationV1(store,attestation("busy",now,500,level));
++ await writeAttestationV1(store,attestation("manual",now,5,level));
++ await writeAttestationV1(store,attestation("young",now,5,level));
++ await writeAttestationV1(store,attestation("old-code",now,5,undefined));
++ await writeAttestationV1(store,attestation("below",now,5,level-1));
+  expect(await liftDrainedRetirementsV1(store,"server",now)).toEqual(["drained"]);
+  const lifted=await readRetirementV1(store,"drained");
+  expect(lifted?.retired).toBe(false);
+@@ -39,7 +37,7 @@
+  expect(lifted!.hlc>hlcOf(old,"server")).toBe(true);
+  for(const origin of ["busy","manual","young","old-code","below","silent"])expect((await readRetirementV1(store,origin))?.retired,origin).toBe(true);
+  expect(await liftDrainedRetirementsV1(store,"server",now),"a lifted origin is not lifted twice").toEqual([]);
+- await put(store,attestation("busy",now,200,level));
++ await writeAttestationV1(store,attestation("busy",now,200,level));
+  expect(await liftDrainedRetirementsV1(store,"server",now)).toEqual(["busy"]);
+  expect(await liftDrainedRetirementsV1(store,"busy",now+1),"a machine never lifts its own retirement").toEqual([]);
+  expect(await retireAfterProbationBreachV1(store,"server","drained",{path:"a.txt",hlc:hlcOf(now,"drained")},now+2)).toBe(true);

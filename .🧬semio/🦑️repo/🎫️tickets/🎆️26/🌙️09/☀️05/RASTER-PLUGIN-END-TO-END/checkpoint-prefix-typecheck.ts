@@ -1,0 +1,10 @@
+import {readFile,readdir} from "node:fs/promises";
+import {dirname,join,resolve} from "node:path";
+import {build} from "./checkpoint-prefix-bundle";
+const base="🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command",manifest=join(base,"📦️packages/🦀️rust/Cargo.toml"),deps=join(import.meta.dir,"🗑️generated/checkpoint-wasm-deps"),generated=join(import.meta.dir,"🗑️generated");
+const absolute=(text:string,dir:string)=>text.replace(/#\[path\s*=\s*"([^"]+)"\]/g,(_,p)=>"#[path = "+JSON.stringify(resolve(dir,p))+"]");
+const b=await build();let root=absolute(await readFile(join(base,"🦀️.rs"),"utf8"),base);
+for(const [path,name,code,visibility] of [[b.paths.cursor,"checkpoint_cursor",b.cursor,"pub "],[b.paths.job,"retained_command_job",b.job,""]] as const){const anchor="#[path = "+JSON.stringify(resolve(path))+"]\n"+visibility+"mod "+name+";";if(root.split(anchor).length!==2)throw Error("anchor "+name);root=root.replace(anchor,visibility+"mod "+name+" {\n"+absolute(code,dirname(path))+"\n}")}
+const section=(await readFile(manifest,"utf8")).split("[dependencies]")[1]!.split("[dev-dependencies]")[0]!,names=Array.from(section.matchAll(/^([\w-]+)\s*=/gm),m=>m[1]!.replaceAll("-","_")),files=await readdir(deps);
+const args=names.flatMap(name=>{const crate=name==="replication"?"protocol":name;const f=files.filter(x=>x.startsWith("lib"+crate+"-")&&(x.endsWith(".rmeta")||x.endsWith(".dylib")));if(f.length!==1)throw Error("missing/ambiguous "+name+": "+f);return["--extern",name+"="+join(deps,f[0]!)];});
+const rustc="/Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustc",r=Bun.spawnSync([rustc,"--edition=2021","--crate-type=lib","--crate-name","semio_plugin_retained_command","--target=wasm32-wasip2","--emit=metadata","-Adead_code","-Awarnings","-L","dependency="+deps,...args,"-o",join(generated,"libcheckpoint-prefix.rmeta"),"-"],{stdin:Buffer.from(root),stdout:"ignore",stderr:"pipe",env:{...process.env,CARGO_MANIFEST_DIR:resolve(dirname(manifest)),CARGO_PKG_VERSION:"0.1.0"}});if(r.exitCode!==0)throw Error(r.stderr.toString());console.log("integrated checkpoint prefix metadata passed");

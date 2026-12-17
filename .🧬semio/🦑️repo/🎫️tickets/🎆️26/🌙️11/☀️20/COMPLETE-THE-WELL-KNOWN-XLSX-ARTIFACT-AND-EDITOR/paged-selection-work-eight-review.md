@@ -1,0 +1,11 @@
+# Paged selections at Work 8
+
+`🗑️generated/stack-selected-release/bitmap.rs:13–30,35–46` is the closest retained helper: it holds paid header, reservation/release selections and retired item as separate states, charges selection and execution independently, and discards stale construction selection/header before retirement. Adapt this pattern to the inline directory list and Hit list, preserving exact list identity and reservation epoch until the selected transition completes. It does not by itself satisfy Work 8.
+
+The real list selection code is under `🧰️framework/🔨️modules/🌱️value/📋️list/🎟️reservation`:
+
+- `🪪️header/🦀️.rs:12–22`: header is one Work, reserve selection bound is `2h+3` unless extending root, release selection bound is `18h+3`. Thus release selection is already 21 at height 1 and 39 at height 2.
+- `🔎️selection/🦀️.rs:49–55,67–74`: root extension execution is 22 Work (16 child headers + 6), and payload execution is `7+2*path_depth`. Even height-1 payload needs 9; metadata branch creation can require more. Directory init reserves a further parent Work, so even root-leaf payload execution at 7 uses all 8 before any outer wrappers.
+- `♻️release/🦀️.rs:17,25–28,54–80`: selected payload release is `7+2*path_length`; metadata is `5+2*path_length`, plus 16 for a branch. Selected paths still require 9 for a height-1 payload and 21 for root branch metadata. Whole selected operations refuse before mutation on insufficient Work, so retrying the same Work-8 grant cannot progress.
+
+The scoped directory has 16,384 u32 slots and 4 KiB pages: at full extent it has 16 payload pages, requiring a height-1 root; therefore its selection/release cannot be made live at 8 merely by adopting the bitmap helper. The sparse Hit list can have more pages. The clean missing primitive is a genuinely resumable, authenticated reservation/release cursor that stages branch-header initialization and reverse scanning/path verification across paid turns while retaining original owner/epoch and exact allocation custody, or a framework-supported larger funded atomic transition. Its selection and execution must be cancellable at each step. Existing selections are not such a cursor. Also independently address append/pop quotes and the outer index and packet wrappers. No test/build was run.

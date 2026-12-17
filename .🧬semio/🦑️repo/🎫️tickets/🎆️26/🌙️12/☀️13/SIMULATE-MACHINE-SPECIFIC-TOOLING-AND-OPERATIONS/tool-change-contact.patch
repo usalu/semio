@@ -1,0 +1,76 @@
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔧️tool-change/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔧️tool-change/🦀️.rs
+new file mode 100644
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔧️tool-change/🦀️.rs
+@@ -0,0 +1,71 @@
++//! 🔧 Tool changer contact and calibration on a verified planar workpiece face.
++
++/// 🧰 A rack entry known to the changer.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct RackTool {
++    pub index: u32,
++    pub radius: f64,
++}
++
++/// 📐 A rectangular planar face verified against the current workpiece in machine coordinates.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct ProbeFace {
++    pub min: [f64; 2],
++    pub max: [f64; 2],
++    pub z: f64,
++}
++
++/// 🪛 The machine's installed tool and its calibrated flange-to-tip length.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct InstalledTool {
++    pub index: u32,
++    pub radius: f64,
++    pub calibrated_length: f64,
++}
++
++/// 📍 The machine's reported contact at the probe sphere center and flange.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct ToolChangeContact {
++    pub tool_index: u32,
++    pub probe_center: [f64; 3],
++    pub flange: [f64; 3],
++    pub probe_radius: f64,
++    pub reach: f64,
++    pub change_seconds: f64,
++}
++
++/// 🚫 Reasons a tool-change calibration cannot be accepted.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum ToolChangeRefusal {
++    InvalidMeasurement,
++    UnknownTool,
++    RackCollision,
++    ChangeTimeout,
++    Unreachable,
++    UnsupportedContact,
++}
++
++/// 🔍 Calibrates a selected rack tool against a verified horizontal face.
++pub fn calibrate_tool_change(rack: &[RackTool], face: ProbeFace, contact: ToolChangeContact) -> Result<InstalledTool, ToolChangeRefusal> {
++    let values = [face.min[0], face.min[1], face.max[0], face.max[1], face.z, contact.probe_center[0], contact.probe_center[1], contact.probe_center[2], contact.flange[0], contact.flange[1], contact.flange[2], contact.probe_radius, contact.reach, contact.change_seconds];
++    if values.iter().any(|v| !v.is_finite()) || face.min[0] >= face.max[0] || face.min[1] >= face.max[1] || contact.probe_radius <= 0.0 || contact.reach <= 0.0 || contact.change_seconds <= 0.0 {
++        return Err(ToolChangeRefusal::InvalidMeasurement);
++    }
++    let tool = rack.iter().find(|tool| tool.index == contact.tool_index).ok_or(ToolChangeRefusal::UnknownTool)?;
++    if !tool.radius.is_finite() || tool.radius <= 0.0 { return Err(ToolChangeRefusal::InvalidMeasurement); }
++    if tool.radius > 0.15 { return Err(ToolChangeRefusal::RackCollision); }
++    if contact.change_seconds > 30.0 { return Err(ToolChangeRefusal::ChangeTimeout); }
++    if contact.flange.iter().map(|v| v * v).sum::<f64>() > contact.reach * contact.reach { return Err(ToolChangeRefusal::Unreachable); }
++    let center = contact.probe_center;
++    let flange = contact.flange;
++    let radius = contact.probe_radius;
++    let tolerance = 1e-9;
++    if (center[2] - radius - face.z).abs() > tolerance
++        || center[0] - radius < face.min[0] || center[0] + radius > face.max[0]
++        || center[1] - radius < face.min[1] || center[1] + radius > face.max[1]
++        || (flange[0] - center[0]).abs() > tolerance || (flange[1] - center[1]).abs() > tolerance
++        || flange[2] <= center[2] {
++        return Err(ToolChangeRefusal::UnsupportedContact);
++    }
++    Ok(InstalledTool { index: tool.index, radius: tool.radius, calibrated_length: flange[2] - face.z })
++}

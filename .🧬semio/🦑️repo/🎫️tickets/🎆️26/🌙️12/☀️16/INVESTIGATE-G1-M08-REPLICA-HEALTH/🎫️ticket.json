@@ -1,0 +1,18 @@
+{
+  "title": "Investigate G1 M08 Replica Health",
+  "emoji": "🩺",
+  "status": "open",
+  "description": "Investigate and repair this machine's fleet replica health and document findings.",
+  "goal": "AI-OPTIMIZED-REPO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-16 16:22:29",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "prompt": "Investigate and repair this machine's fleet replica health and document findings."
+    }
+  ]
+}

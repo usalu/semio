@@ -1,0 +1,109 @@
+{
+  "cases": [
+    {
+      "name": "documentId",
+      "property": "documentId",
+      "array": [
+        [
+          0,
+          255
+        ],
+        []
+      ],
+      "wire": [
+        "AP8=",
+        ""
+      ]
+    },
+    {
+      "name": "image",
+      "ref": "PdfImageBody",
+      "array": {
+        "kind": "samples",
+        "packed": [
+          0,
+          255
+        ]
+      },
+      "wire": {
+        "kind": "samples",
+        "packed": "AP8="
+      }
+    },
+    {
+      "name": "attachment",
+      "ref": "PdfEmbeddedFile",
+      "array": {
+        "id": "x",
+        "fileName": "x",
+        "data": [
+          0,
+          255
+        ]
+      },
+      "wire": {
+        "id": "x",
+        "fileName": "x",
+        "data": "AP8="
+      }
+    },
+    {
+      "name": "string",
+      "ref": "PdfObject",
+      "array": {
+        "kind": "str",
+        "value": [
+          0,
+          255
+        ]
+      },
+      "wire": {
+        "kind": "str",
+        "value": "AP8="
+      }
+    },
+    {
+      "name": "stream",
+      "ref": "PdfObject",
+      "array": {
+        "kind": "stream",
+        "dict": [],
+        "data": [
+          0,
+          255
+        ],
+        "filters": []
+      },
+      "wire": {
+        "kind": "stream",
+        "dict": [],
+        "data": "AP8=",
+        "filters": []
+      }
+    },
+    {
+      "name": "jbig2",
+      "ref": "PdfStreamFilter",
+      "array": {
+        "kind": "jbig2",
+        "globals": [
+          0,
+          255
+        ]
+      },
+      "wire": {
+        "kind": "jbig2",
+        "globals": "AP8="
+      }
+    }
+  ],
+  "ordinary": {
+    "kind": "array",
+    "value": [
+      {
+        "kind": "int",
+        "value": 2
+      }
+    ]
+  }
+}

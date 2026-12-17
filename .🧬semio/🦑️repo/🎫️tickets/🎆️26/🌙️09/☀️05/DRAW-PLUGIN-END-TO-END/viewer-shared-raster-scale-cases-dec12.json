@@ -1,0 +1,12 @@
+{
+  "assetId": "shared",
+  "counts": [
+    1,
+    16,
+    64,
+    256
+  ],
+  "maxLayerBytesPerImage": 4096,
+  "maxFixedLayerBytes": 4096,
+  "expectedRasterPairs": 1
+}

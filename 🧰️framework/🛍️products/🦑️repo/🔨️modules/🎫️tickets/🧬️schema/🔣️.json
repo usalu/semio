@@ -838,11 +838,11 @@
       "minItems": 3
     },
     "ListingIndex": {
-      "description": "📇️ The persisted read model of the ticket listing: per dated day folder the listing summaries and the stamps of every folder and document the day's listing read. A day whose stamps all match is answered without reading a document; any difference rescans that day. Written atomically, last writer wins, a file of another version is ignored.",
+      "description": "📇️ The persisted ticket summaries for each dated folder and the observations that validate them. A changed observation rebuilds that day. The last atomic publication wins. Readers require the current version.",
       "type": "object",
       "properties": {
         "version": {
-          "const": 2
+          "const": 4
         },
         "days": {
           "type": "array",
@@ -861,6 +861,7 @@
                 "$ref": "#/$defs/ListingStamp"
               },
               "nodes": {
+                "description": "🔍️ Traversed folders retain directory and document stamps. A path alone watches for a regular ticket document in a pruned folder.",
                 "type": "array",
                 "items": {
                   "type": "object",
@@ -876,9 +877,12 @@
                     }
                   },
                   "required": [
-                    "path",
-                    "dir"
-                  ]
+                    "path"
+                  ],
+                  "dependentRequired": {
+                    "doc": ["dir"]
+                  },
+                  "additionalProperties": false
                 }
               },
               "tickets": {

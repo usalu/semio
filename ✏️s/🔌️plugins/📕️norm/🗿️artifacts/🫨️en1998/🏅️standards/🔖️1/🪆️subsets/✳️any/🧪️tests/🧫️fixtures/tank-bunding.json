@@ -1,0 +1,122 @@
+[
+  {
+    "scope": "single",
+    "layout_source": "L-1",
+    "layout": "individual",
+    "consequence": "unconfirmed",
+    "integrity": "leak-tight",
+    "integrity_source": "C-1",
+    "arrangement_status": "pass",
+    "integrity_status": "pass"
+  },
+  {
+    "scope": "single",
+    "layout_source": "L-1",
+    "layout": "none",
+    "consequence": "unconfirmed",
+    "integrity": "leak-tight",
+    "integrity_source": "C-1",
+    "arrangement_status": "fail",
+    "integrity_status": "unverified"
+  },
+  {
+    "scope": "single",
+    "layout_source": "L-1",
+    "layout": "shared",
+    "consequence": "non-severe",
+    "integrity": "leak-tight",
+    "integrity_source": "C-1",
+    "arrangement_status": "fail",
+    "integrity_status": "pass"
+  },
+  {
+    "scope": "group",
+    "layout_source": "L-1",
+    "layout": "shared",
+    "consequence": "severe",
+    "integrity": "leak-tight",
+    "integrity_source": "C-1",
+    "arrangement_status": "fail",
+    "integrity_status": "pass"
+  },
+  {
+    "scope": "group",
+    "layout_source": "L-1",
+    "layout": "shared",
+    "consequence": "non-severe",
+    "integrity": "leak-tight",
+    "integrity_source": "C-1",
+    "arrangement_status": "pass",
+    "integrity_status": "pass"
+  },
+  {
+    "scope": "group",
+    "layout_source": "L-1",
+    "layout": "shared",
+    "consequence": "unconfirmed",
+    "integrity": "leak-tight",
+    "integrity_source": "C-1",
+    "arrangement_status": "unverified",
+    "integrity_status": "pass"
+  },
+  {
+    "scope": "group",
+    "layout_source": "L-1",
+    "layout": "individual",
+    "consequence": "severe",
+    "integrity": "leakage",
+    "integrity_source": "C-1",
+    "arrangement_status": "pass",
+    "integrity_status": "fail"
+  },
+  {
+    "scope": "group",
+    "layout_source": "L-1",
+    "layout": "individual",
+    "consequence": "severe",
+    "integrity": "leak-tight",
+    "integrity_source": " ",
+    "arrangement_status": "pass",
+    "integrity_status": "unverified"
+  },
+  {
+    "scope": "group",
+    "layout_source": "L-1",
+    "layout": "unknown",
+    "consequence": "severe",
+    "integrity": "leak-tight",
+    "integrity_source": "C-1",
+    "arrangement_status": "unverified",
+    "integrity_status": "unverified"
+  },
+  {
+    "scope": "unknown",
+    "layout_source": "L-1",
+    "layout": "individual",
+    "consequence": "severe",
+    "integrity": "leak-tight",
+    "integrity_source": "C-1",
+    "arrangement_status": "unverified",
+    "integrity_status": "unverified"
+  },
+  {
+    "scope": "group",
+    "layout_source": " ",
+    "layout": "individual",
+    "consequence": "severe",
+    "integrity": "leak-tight",
+    "integrity_source": "C-1",
+    "arrangement_status": "unverified",
+    "integrity_status": "unverified"
+  },
+  {
+    "scope": "group",
+    "layout_source": "L-1",
+    "layout": "individual",
+    "consequence": "unconfirmed",
+    "integrity": "unconfirmed",
+    "integrity_source": "C-1",
+    "arrangement_status": "pass",
+    "integrity_status": "unverified"
+  }
+]

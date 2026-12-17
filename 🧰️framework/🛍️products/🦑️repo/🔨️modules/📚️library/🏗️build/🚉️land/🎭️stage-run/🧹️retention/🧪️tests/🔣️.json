@@ -1,0 +1,251 @@
+{
+  "parts": [
+    {
+      "name": "st-agent-0a1b2c",
+      "stem": "st-agent-0a1b2c",
+      "form": null
+    },
+    {
+      "name": "st-agent-0a1b2c.lock",
+      "stem": "st-agent-0a1b2c",
+      "form": ".lock"
+    },
+    {
+      "name": "st-agent-0a1b2c.sync.json",
+      "stem": "st-agent-0a1b2c",
+      "form": ".sync.json"
+    },
+    {
+      "name": "st-agent-0a1b2c.sync.json.4242",
+      "stem": "st-agent-0a1b2c",
+      "form": ".sync.json.4242"
+    },
+    {
+      "name": "st-agent-0a1b2c.real",
+      "stem": "st-agent-0a1b2c",
+      "form": ".real"
+    },
+    {
+      "name": "st-a.b_c-d-ffffff.real",
+      "stem": "st-a.b_c-d-ffffff",
+      "form": ".real"
+    },
+    {
+      "name": "st-agent-0a1b2",
+      "stem": null,
+      "form": null
+    },
+    {
+      "name": "st-agent-0A1B2C",
+      "stem": null,
+      "form": null
+    },
+    {
+      "name": "st-agent-0a1b2c.tmp",
+      "stem": null,
+      "form": null
+    },
+    {
+      "name": "st-agent-0a1b2c.sync.json.x",
+      "stem": null,
+      "form": null
+    },
+    {
+      "name": ".retire-st-agent-0a1b2c-1-ab",
+      "stem": null,
+      "form": null
+    },
+    {
+      "name": "warm-0",
+      "stem": null,
+      "form": null
+    },
+    {
+      "name": "s",
+      "stem": null,
+      "form": null
+    },
+    {
+      "name": "3f08.checkout",
+      "stem": null,
+      "form": null
+    }
+  ],
+  "holders": [
+    {
+      "name": "st-agent-0a1b2c",
+      "lock": "held",
+      "overlay": true,
+      "removing": false,
+      "holder": "lock:st-agent-0a1b2c"
+    },
+    {
+      "name": "st-agent-0a1b2c",
+      "lock": "free",
+      "overlay": true,
+      "removing": false,
+      "holder": null
+    },
+    {
+      "name": "st-agent-0a1b2c",
+      "lock": "unknown",
+      "overlay": true,
+      "removing": false,
+      "holder": "lock:unprobeable"
+    },
+    {
+      "name": "st-agent-0a1b2c.real",
+      "lock": "held",
+      "overlay": true,
+      "removing": false,
+      "holder": "lock:st-agent-0a1b2c"
+    },
+    {
+      "name": "st-agent-0a1b2c.real",
+      "lock": "free",
+      "overlay": true,
+      "removing": false,
+      "holder": null
+    },
+    {
+      "name": "st-agent-0a1b2c.real",
+      "lock": "free",
+      "overlay": false,
+      "removing": false,
+      "holder": null
+    },
+    {
+      "name": "st-agent-0a1b2c.lock",
+      "lock": "held",
+      "overlay": false,
+      "removing": false,
+      "holder": "lock:st-agent-0a1b2c"
+    },
+    {
+      "name": "st-agent-0a1b2c.lock",
+      "lock": "free",
+      "overlay": false,
+      "removing": false,
+      "holder": null
+    },
+    {
+      "name": "st-agent-0a1b2c.sync.json",
+      "lock": "free",
+      "overlay": false,
+      "removing": false,
+      "holder": null
+    },
+    {
+      "name": "st-agent-0a1b2c",
+      "lock": "held",
+      "overlay": true,
+      "removing": true,
+      "holder": "lock:st-agent-0a1b2c"
+    },
+    {
+      "name": "st-agent-0a1b2c",
+      "lock": "free",
+      "overlay": true,
+      "removing": true,
+      "holder": null
+    },
+    {
+      "name": "st-agent-0a1b2c",
+      "lock": "unknown",
+      "overlay": true,
+      "removing": true,
+      "holder": "lock:unprobeable"
+    },
+    {
+      "name": "st-agent-0a1b2c.real",
+      "lock": "held",
+      "overlay": true,
+      "removing": true,
+      "holder": "lock:st-agent-0a1b2c"
+    },
+    {
+      "name": "st-agent-0a1b2c.real",
+      "lock": "free",
+      "overlay": true,
+      "removing": true,
+      "holder": null
+    },
+    {
+      "name": "st-agent-0a1b2c.real",
+      "lock": "free",
+      "overlay": false,
+      "removing": true,
+      "holder": null
+    },
+    {
+      "name": "st-agent-0a1b2c.lock",
+      "lock": "held",
+      "overlay": false,
+      "removing": true,
+      "holder": "lock:st-agent-0a1b2c"
+    },
+    {
+      "name": "st-agent-0a1b2c.lock",
+      "lock": "free",
+      "overlay": false,
+      "removing": true,
+      "holder": null
+    },
+    {
+      "name": "st-agent-0a1b2c.sync.json",
+      "lock": "free",
+      "overlay": false,
+      "removing": true,
+      "holder": null
+    },
+    {
+      "name": "st-agent-0a1b2c.lock",
+      "lock": "free",
+      "overlay": true,
+      "removing": false,
+      "holder": null
+    },
+    {
+      "name": "st-agent-0a1b2c.lock",
+      "lock": "free",
+      "overlay": true,
+      "removing": true,
+      "holder": "overlay:st-agent-0a1b2c"
+    },
+    {
+      "name": "st-agent-0a1b2c.sync.json",
+      "lock": "free",
+      "overlay": true,
+      "removing": false,
+      "holder": null
+    },
+    {
+      "name": "st-agent-0a1b2c.sync.json",
+      "lock": "free",
+      "overlay": true,
+      "removing": true,
+      "holder": "overlay:st-agent-0a1b2c"
+    },
+    {
+      "name": "st-agent-0a1b2c.sync.json.4242",
+      "lock": "free",
+      "overlay": true,
+      "removing": false,
+      "holder": null
+    },
+    {
+      "name": "st-agent-0a1b2c.sync.json.4242",
+      "lock": "free",
+      "overlay": true,
+      "removing": true,
+      "holder": "overlay:st-agent-0a1b2c"
+    },
+    {
+      "name": "warm-0",
+      "lock": "held",
+      "overlay": true,
+      "removing": true,
+      "holder": null
+    }
+  ]
+}

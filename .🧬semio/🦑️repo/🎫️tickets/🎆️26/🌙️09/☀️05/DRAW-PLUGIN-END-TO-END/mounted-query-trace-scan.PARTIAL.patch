@@ -1,0 +1,32 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
+@@ -69,6 +69,29 @@
+ /// 🖼️ Artboard dimensions from the same complete geometry and asset revision.
+ #[derive(Clone,Copy)]
+ pub struct MountedEditorArtboard{pub dimensions:[f64;2],pub authored:Option<[f64;2]>}
++struct QueryTraceScan{root:usize,depth:usize,path:[usize;32]}
++impl QueryTraceScan{
++ fn new()->Self{Self{root:0,depth:0,path:[0;32]}}
++ fn node<'a>(&self,document:&'a DrawingSnapshot,depth:usize)->Option<&'a semio_s_artifact_draw_drawing_model::DrawingLayerNode>{
++  use semio_s_artifact_draw_drawing_model::DrawingLayerNode;
++  let mut node=document.layers.get(self.root)?;
++  for index in &self.path[..depth]{node=match node{DrawingLayerNode::Group(group)=>group.children.get(*index)?,_=>return None};}
++  Some(node)
++ }
++ fn step(&mut self,document:&DrawingSnapshot)->Option<bool>{
++  use semio_s_artifact_draw_drawing_model::DrawingLayerNode;
++  if self.root>=document.layers.len(){return Some(false)}
++  let Some(node)=self.node(document,self.depth)else{return Some(true)};
++  if matches!(node,DrawingLayerNode::Trace(_)){return Some(true)}
++  if let DrawingLayerNode::Group(group)=node{if !group.children.is_empty(){if self.depth==self.path.len(){return Some(true)}self.path[self.depth]=0;self.depth+=1;return None}}
++  while self.depth>0{
++   let Some(DrawingLayerNode::Group(group))=self.node(document,self.depth-1)else{return Some(true)};
++   if self.path[self.depth-1]+1<group.children.len(){self.path[self.depth-1]+=1;return None}
++   self.depth-=1;
++  }
++  self.root+=1;None
++ }
++}
+ struct State{
+  activation:Option<semio_plugin::ActivationLease>,hydration:Option<snapshot_raster_session::SnapshotRasterSession>,hydration_read:Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>,hydration_candidate:Option<AuthenticatedRasterCache>,hydration_done:bool,scope_scan:usize,deferred_transfer:Option<SceneTransfer>,
+  identity:SceneIdentity,job_id:u64,projection:SceneProjection,producer:Option<DocumentVectorJob<'static>>,cache:Option<ScenePaintJob>,paint_cleanup:Option<ScenePaintRetirement>,cleanup:Option<DocumentVectorRetirement<'static>>,returned:Option<ControlledRetirement<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>>,

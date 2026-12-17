@@ -17,7 +17,7 @@ import type{NativeBootTargetV1}from"../📡️observe/🟦️.ts";
 const oracle=resolve(import.meta.dir,"🐍️.py"),BOOT="1E4A0CBE-3710-481F-9614-F8F1FCBD61D0",DAY=86400000;
 const scratch=()=>{const base=hermeticScratchRootV1("native-build")?resolve(hermeticScratchRootV1("native-build")):tmpdir();mkdirSync(base,{recursive:true});return mkdtempSync(join(base,"br-"));};
 const sha=(text:string|Buffer)=>createHash("sha256").update(text).digest("hex");
-const effects:NativeBootEffectsV1={retireTicket:async()=>"done",retireSettledClaims:async()=>"done",recoverDirectorySwap:async()=>"done",detachImage:async()=>"done"};
+const effects:NativeBootEffectsV1={retireTicket:async()=>"done",retireSettledClaims:async()=>"done",recoverDirectorySwap:async()=>"done"};
 const never=(error:string)=>async()=>{throw Error(error);};
 
 test("the corpus validates against the closed schema and Ajv rejects mutations",()=>{
@@ -70,25 +70,6 @@ test("an in-memory SQLite CASE table agrees with the publication and ticket deci
   for(const{row,f}of tickets)add.run(row.name,f.arrivedAtMs,row.observation.bootEpochMs);
   const stale=db.query("SELECT CASE WHEN arrived+5000<=boot THEN 'previous-boot' ELSE 'current-boot' END AS reason FROM t").all() as{reason:string}[];
   stale.forEach((row,index)=>expect(decideNativeBootFactV1(tickets[index]!.f as NativeBootFactV1,tickets[index]!.row.observation as NativeBootObservationV1).reason).toBe(row.reason));
- }finally{db.close();}
-});
-
-test("an in-memory SQLite CASE table agrees with the leaked image decisions",()=>{
- const db=new Database(":memory:");
- try{
-  db.exec("CREATE TABLE l(name TEXT,backing TEXT,location TEXT,idle INT,lease TEXT,attachment TEXT)");const insert=db.prepare("INSERT INTO l VALUES(?,?,?,?,?,?)");
-  const rows=corpus.plans.flatMap(row=>row.observation.facts.filter(f=>f.family==="leaked-image").map(f=>({name:row.name,f:f as Record<string,any>})));
-  for(const{name,f}of rows)insert.run(name,f.backing,f.location,Number(f.idle),f.lease,f.attachment??null);
-  const reasons=db.query(`SELECT name, CASE
-    WHEN backing='absent' THEN 'backing-removed'
-    WHEN location<>'scratch' AND NOT (location='workspace' AND attachment IS NOT NULL) THEN 'owned'
-    WHEN idle=0 THEN 'live'
-    WHEN lease='unavailable' THEN 'unleased'
-    WHEN lease='free' AND attachment IS NOT NULL THEN 'stale-attachment'
-    WHEN lease='free' THEN 'abandoned'
-    ELSE 'live' END AS reason FROM l`).all() as{name:string;reason:string}[];
-  expect(reasons.length).toBe(rows.length);expect(rows.length).toBeGreaterThanOrEqual(8);
-  reasons.forEach((row,index)=>expect(decideNativeBootFactV1(rows[index]!.f as NativeBootFactV1,corpus.plans[0]!.observation as NativeBootObservationV1).reason,row.name).toBe(row.reason));
  }finally{db.close();}
 });
 
@@ -220,7 +201,7 @@ test("dead queue tickets are decoded from production names and delegated one by 
   const b36=(n:number,w:number)=>n.toString(36).padStart(w,"0"),dead=`${b36(Date.now()-3*DAY,10)}-${b36(8903,7)}-Qk3v8XhT2mZpLw0aYcR1dg`,live=`${b36(Date.now()+1000,10)}-${b36(4410,7)}-n1HfT9sLd0QwYb7xKa2VcA`;
   writeFileSync(join(queue,dead),"{}");writeFileSync(join(queue,live),"{}");writeFileSync(join(queue,"README"),"x");
   const retired:string[]=[],claims:string[]=[];
-  const probe:NativeBootEffectsV1={retireTicket:async(scope,q,name)=>{retired.push(q+"/"+name);rmSync(join(lease,q,name));return"done";},retireSettledClaims:async scope=>{claims.push(scope);for(const name of readdirSync(join(lease,"claims")))rmSync(join(lease,"claims",name));return"done";},recoverDirectorySwap:async()=>"done",detachImage:async()=>"done"};
+  const probe:NativeBootEffectsV1={retireTicket:async(scope,q,name)=>{retired.push(q+"/"+name);rmSync(join(lease,q,name));return"done";},retireSettledClaims:async scope=>{claims.push(scope);for(const name of readdirSync(join(lease,"claims")))rmSync(join(lease,"claims",name));return"done";},recoverDirectorySwap:async()=>"done"};
   const old=(Date.now()-3*DAY)/1000;writeFileSync(join(lease,"claims","b".repeat(64)+".sqlite"),"x");utimesSync(join(lease,"claims","b".repeat(64)+".sqlite"),old,old);
   const result=await recoverNativeBootV1({port:createNativeBootFsPortV1({clock,targets:[{kind:"lease-catalog",scope:"c",directory:lease}],effects:probe}),ledgerPath:nativeBootLedgerPathV1(join(dir,"boot-recovery"),lease),now:Date.now});
   expect(retired).toEqual([stem+".queue/"+dead]);expect(claims).toEqual(["c"]);expect(result.refused.map(row=>row.reason)).toEqual(["unknown-name"]);

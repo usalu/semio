@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
-use std::sync::{mpsc, LazyLock};
+use std::sync::{atomic::{AtomicBool, Ordering}, mpsc, Arc, LazyLock};
 
 #[cfg(unix)]
 #[path = "../../../../../../../🔨️modules/📁️filesystem/🛡️durability/📂️open/🦀️.rs"]
@@ -17,6 +17,20 @@ static LIMITS: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_s
 
 fn limit(key: &str) -> usize {
     SCHEMA["definitions"]["NativeDriftPolicy"]["const"][key].as_u64().expect("drift bound") as usize
+}
+
+
+#[derive(Clone, Copy)]
+pub(super) struct BatchBounds {
+    pub trees: usize,
+    pub rows: usize,
+    pub bytes: usize,
+}
+
+pub(super) fn batch_bounds() -> BatchBounds {
+    let trees = SCHEMA["definitions"]["NativeDriftRequest"]["properties"]["trees"]["maxItems"]
+        .as_u64().expect("drift array bound") as usize;
+    BatchBounds { trees, rows: limit("maximumRows"), bytes: limit("maximumRequestBytes") }
 }
 
 fn invalid() -> io::Error {
@@ -207,9 +221,12 @@ fn send_drift(send: &mpsc::Sender<Value>, index: usize, changed: &mut Vec<(usize
     send.send(json!({"type":"drift","index":index,"changed":changed.iter().map(|row| &row.1).collect::<Vec<_>>()})).is_ok()
 }
 
-pub fn collect(root: PathBuf, input: impl Read, send: mpsc::Sender<Value>) -> io::Result<()> {
+pub fn collect(root: PathBuf, input: impl Read, send: mpsc::Sender<Value>, stop: Option<Arc<AtomicBool>>) -> io::Result<()> {
     if !root.is_absolute() { return Err(invalid()); }
-    let maximum = limit("maximumRequestBytes");
+    let bounds = batch_bounds();
+    let maximum = bounds.bytes;
+    let check = || if stop.as_ref().is_some_and(|flag| flag.load(Ordering::Relaxed)) { Err(io::Error::from(io::ErrorKind::Interrupted)) } else { Ok(()) };
+    check()?;
     let mut bytes = Vec::new();
     input.take(maximum as u64 + 1).read_to_end(&mut bytes)?;
     if bytes.len() > maximum { return Err(invalid()); }
@@ -219,17 +236,18 @@ pub fn collect(root: PathBuf, input: impl Read, send: mpsc::Sender<Value>) -> io
     let stamped = array(&request["stampedFiles"])?;
     let maximum_items = |property| SCHEMA["definitions"]["NativeDriftRequest"]["properties"][property]["maxItems"]
         .as_u64().expect("drift array bound") as usize;
-    if trees.len() > maximum_items("trees") || stamped.len() > maximum_items("stampedFiles") { return Err(invalid()); }
+    if trees.len() > bounds.trees || stamped.len() > maximum_items("stampedFiles") { return Err(invalid()); }
     let stamped = stamped.iter().map(word).collect::<io::Result<Vec<_>>>()?;
     if stamped.iter().any(|name| !safe(name)) { return Err(invalid()); }
     let mut pending = Vec::new();
     let mut by_fact: HashMap<_, Vec<_>> = HashMap::new();
     let mut total = 0;
     for (index, tree) in trees.iter().enumerate() {
+        check()?;
         let group = checks(tree, &stamped)?;
         pending.push((group.len(), Vec::new()));
         total += group.len();
-        if total > limit("maximumRows") { return Err(invalid()); }
+        if total > bounds.rows { return Err(invalid()); }
         for (order, fact) in group.into_iter().enumerate() {
             by_fact.entry(fact).or_default().push((index, order));
         }
@@ -239,10 +257,13 @@ pub fn collect(root: PathBuf, input: impl Read, send: mpsc::Sender<Value>) -> io
     }
     let mut work: Vec<_> = by_fact.into_iter().collect();
     work.sort_unstable_by_key(|(_, indices)| indices[0]);
+    let worker_stop = stop.clone();
     for (indices, path) in super::read_parallel(work, limit("parallelism"), move |((path, fact), indices)| {
-        let path = changed(&root, path, fact).then(|| if path.is_empty() { ".".into() } else { path.clone() });
+        let stopped = worker_stop.as_ref().is_some_and(|flag| flag.load(Ordering::Relaxed));
+        let path = (!stopped && changed(&root, path, fact)).then(|| if path.is_empty() { ".".into() } else { path.clone() });
         (indices.clone(), path)
     }) {
+        check()?;
         for (index, order) in indices {
             let (remaining, paths) = &mut pending[index];
             if let Some(path) = &path { paths.push((order, path.clone())); }

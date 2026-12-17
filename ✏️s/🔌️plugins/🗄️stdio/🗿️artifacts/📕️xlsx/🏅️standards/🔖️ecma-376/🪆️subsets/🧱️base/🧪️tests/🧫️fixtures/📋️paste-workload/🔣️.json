@@ -1,0 +1,19 @@
+{
+  "firstRow": 2,
+  "rows": 8,
+  "expandedRows": 64,
+  "capacityRows": 2048,
+  "columns": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H"
+  ],
+  "replacementTextPrefix": "Record ",
+  "originalStart": 10,
+  "replacementStart": 1000
+}

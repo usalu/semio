@@ -178,34 +178,6 @@
       "en": "Stretch of at least one required",
       "de": "Eine Dehnung von mindestens eins ist erforderlich"
     },
-    "nativeBuild.image-size-invalid": {
-      "en": "Native image size {bytes} must be a multiple of {unit} bytes and at least {minimum} bytes",
-      "de": "Die Größe {bytes} des Native-Images muss ein Vielfaches von {unit} Bytes und mindestens {minimum} Bytes sein"
-    },
-    "nativeBuild.image-host-free-insufficient": {
-      "en": "The disk of {directory} has {availableGiB} GiB free, but creating the fixed cache image needs {requiredGiB} GiB free (macOS refuses to size an image beyond the free space). Free at least {missingGiB} GiB and run the command again.",
-      "de": "Auf dem Datenträger von {directory} sind {availableGiB} GiB frei, das feste Cache-Image braucht aber {requiredGiB} GiB freien Platz (macOS verweigert eine Image-Größe über dem freien Platz). Geben Sie mindestens {missingGiB} GiB frei und führen Sie den Befehl erneut aus."
-    },
-    "nativeBuild.storagekit-wedged": {
-      "en": "{image} can only be attached through `diskutil`, but the StorageKit daemon (`storagekitd`) did not answer within {seconds} s, so every `diskutil image` call would hang. `hdiutil` cannot attach this image format. Restart the daemon with `{remedy}` (or reboot) and run the command again.",
-      "de": "{image} lässt sich nur über `diskutil` anhängen, doch der StorageKit-Daemon (`storagekitd`) antwortete nicht innerhalb von {seconds} s, jeder `diskutil image`-Aufruf würde also hängen. `hdiutil` kann dieses Image-Format nicht anhängen. Starten Sie den Daemon mit `{remedy}` neu (oder booten Sie neu) und führen Sie den Befehl erneut aus."
-    },
-    "nativeBuild.image-attach-failed": {
-      "en": "Attaching {image} failed with {code} after {attempts} attempts ({message}). Check `hdiutil info` for a stale attachment of the image, detach it with `hdiutil detach <device> -force` if its owner process is gone, and run the command again.",
-      "de": "Das Anhängen von {image} schlug nach {attempts} Versuchen mit {code} fehl ({message}). Prüfen Sie `hdiutil info` auf eine veraltete Anbindung des Images, hängen Sie sie mit `hdiutil detach <device> -force` ab, falls ihr Besitzerprozess nicht mehr existiert, und führen Sie den Befehl erneut aus."
-    },
-    "nativeBuild.image-attach-unlisted": {
-      "en": "The host shows {image} mounted at {root}, but the kernel image inventory still lists it {listed} times (exactly once is required) after {attempts} consistent reads, so the attach did not settle. Detach the image with `hdiutil info` and `hdiutil detach <device>` if it is attached, and run the command again.",
-      "de": "Der Host zeigt {image} unter {root} eingehängt, doch das Kernel-Image-Inventar listet es auch nach {attempts} konsistenten Lesevorgängen {listed}-mal (genau einmal ist erforderlich), der Attach ist also nicht zur Ruhe gekommen. Hängen Sie das Image mit `hdiutil info` und `hdiutil detach <device>` aus, falls es eingehängt ist, und führen Sie den Befehl erneut aus."
-    },
-    "nativeBuild.image-stranded": {
-      "en": "The image {image} is attached at {mountPoints} instead of its canonical mount point {canonical}, as a crashed or cancelled cycle leaves it, and it could not be detached because it is busy. Close whatever uses {mountPoints}, run `hdiutil detach {device}` and run the command again.",
-      "de": "Das Image {image} ist unter {mountPoints} statt an seinem kanonischen Einhängepunkt {canonical} eingehängt, wie ein abgestürzter oder abgebrochener Zyklus es zurücklässt, und konnte nicht ausgehängt werden, weil es belegt ist. Beenden Sie, was {mountPoints} verwendet, führen Sie `hdiutil detach {device}` aus und führen Sie den Befehl erneut aus."
-    },
-    "nativeBuild.image-unmounted": {
-      "en": "The image {image} is attached as {device}, but the kernel has no mount for it at {canonical}, as a volume leaves it that was unmounted while processes still held its files. Remounting it did not take and it cannot be detached because those processes still hold it. Stop the processes listed by `lsof -n | grep {canonical}` (builds that lost their lane), then run the command again; it detaches or remounts the image by itself.",
-      "de": "Das Image {image} ist als {device} angehängt, doch der Kernel hat unter {canonical} keine Einhängung dafür, wie ein Volume sie hinterlässt, das ausgehängt wurde, während Prozesse seine Dateien noch hielten. Das erneute Einhängen griff nicht, und es kann nicht abgehängt werden, weil diese Prozesse es noch halten. Beenden Sie die Prozesse, die `lsof -n | grep {canonical}` auflistet (Builds, die ihre Spur verloren haben), und führen Sie den Befehl erneut aus; er hängt das Image selbst ab oder ein."
-    },
     "dependencies.installer-stalled": {
       "en": "The dependency installer of {scope} changed nothing for {seconds} s and was terminated; the lease is released and the next sync resumes from the packages already extracted.",
       "de": "Der Abhängigkeits-Installer von {scope} hat {seconds} s lang nichts verändert und wurde beendet; die Sperre ist freigegeben und die nächste Synchronisation setzt bei den bereits entpackten Paketen fort."
@@ -213,6 +185,10 @@
     "dependencies.installer-stalled-http": {
       "en": "The dependency installer of {scope} changed nothing for {seconds} s and was terminated; its last error was \"{error}\". If the address is a fleet mirror, set SEMIO_FLEET_MIRROR=off to use the registry directly; the lease is released and the next sync resumes from the packages already extracted.",
       "de": "Der Abhängigkeits-Installer von {scope} hat {seconds} s lang nichts verändert und wurde beendet; sein letzter Fehler war \"{error}\". Ist die Adresse ein Flotten-Spiegel, nutze mit SEMIO_FLEET_MIRROR=off die Registry direkt; die Sperre ist freigegeben und die nächste Synchronisation setzt bei den bereits entpackten Paketen fort."
+    },
+    "dependencies.source-fence-changed": {
+      "en": "The Source entry {path} ({section}: {fields}) changed while the dependency sync was running, so the sync stopped before it published anything further; nothing was lost, run the sync again and it resumes from the generations already installed.",
+      "de": "Der Quelleintrag {path} ({section}: {fields}) hat sich während der Abhängigkeits-Synchronisation geändert, daher endete sie vor weiteren Veröffentlichungen; nichts ging verloren, starte die Synchronisation erneut, sie setzt bei den bereits installierten Generationen fort."
     },
     "nativeHelpers.scheduler-absent": {
       "en": "The build scheduler executable is missing after its build: {path}",
@@ -381,14 +357,6 @@
     "disk.full": {
       "en": "The disk is full: partition {partition} has {free} free. Nothing was lost, but the write could not finish. Free space with `{command}` (it works on a full disk), then run the command again.",
       "de": "Der Datenträger ist voll: Partition {partition} hat noch {free} frei. Es ging nichts verloren, aber das Schreiben konnte nicht enden. Schaffe Platz mit `{command}` (es arbeitet auch auf vollem Datenträger) und führe den Befehl erneut aus."
-    },
-    "disk.image-full": {
-      "en": "The cache image {image} is full: {available} usable of {capacity} declared, {inner} free inside, {host} free on partition {partition}. {reclaimed} were reclaimed and the write was tried {attempts} times. Nothing was lost. Free space with `{command}` or wait for other builds to finish, then run the command again.",
-      "de": "Das Cache-Image {image} ist voll: {available} nutzbar von {capacity} deklariert, {inner} innen frei, {host} frei auf Partition {partition}. {reclaimed} wurden freigegeben und das Schreiben wurde {attempts} Mal versucht. Es ging nichts verloren. Schaffe Platz mit `{command}` oder warte, bis andere Builds enden, und führe den Befehl erneut aus."
-    },
-    "disk.host-critical": {
-      "en": "The host volume {partition} has only {free} free (critical below {critical}): no new lane or image growth is started until space is freed. Nothing was lost. Free space with `{command}`, then run the command again.",
-      "de": "Das Host-Volume {partition} hat nur noch {free} frei (kritisch unter {critical}): bis Platz frei ist, wird keine neue Lane und kein Image-Wachstum begonnen. Es ging nichts verloren. Schaffe Platz mit `{command}` und führe den Befehl erneut aus."
     },
     "disk.full-unmeasured": {
       "en": "The disk is full: partition {partition} cannot take the write (its free space cannot be read). Free space with `{command}` (it works on a full disk), then run the command again.",

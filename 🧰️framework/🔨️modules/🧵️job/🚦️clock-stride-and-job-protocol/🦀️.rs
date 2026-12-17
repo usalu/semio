@@ -34,6 +34,10 @@ pub trait InteractiveJob: JobThreadTransfer {
 
     fn step<'a>(&'a mut self,cx:&mut StepContext<'_>,return_claim:&mut OriginalJobReturnClaim<'_>)->InteractiveJobStep<'a>;
     fn borrow_outcome<'a>(&'a self, descriptor:&'a JobOutcomeDescriptor) -> Result<JobOutcomeView<'a>,ValueError>;
+    /// 📦️ Transfers a completed original payload only through its checked-out worker authority.
+    fn take_completed_payload(&mut self, _output: &mut Option<semio_framework_job_payload::RetainedJobPayload>, _cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "interactive job does not transfer a completed payload").into())
+    }
     fn begin_close(&mut self);
     /// 🎟️ See `README.md`.
     fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>;

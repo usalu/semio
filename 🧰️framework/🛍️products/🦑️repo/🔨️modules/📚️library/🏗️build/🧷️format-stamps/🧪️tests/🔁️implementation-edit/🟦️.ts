@@ -6,6 +6,7 @@ import {dirname,join,relative,resolve} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import Ajv from "ajv";
 import fixture from "./🔣️.json";
+import diagnosticFixture from "./diagnostic.json" with {type:"json"};
 import fixtureSchema from "./🧬️schema/🔣️.json";
 import churnSchema from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🧬️schema/🔣️.json";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
@@ -19,6 +20,13 @@ type Policy={id:string;origin:"error"|"exit"|"load"|"edit";attempt:number;ranMil
 const python=testPythonV1(),here=dirname(fileURLToPath(import.meta.url)),protocol=formatStampProtocolV1(),scratches:string[]=[];
 const framework=fileURLToPath(new URL("../../../../../../../../",import.meta.url));
 const scratch=()=>{const path=mkdtempSync(join(realpathSync(tmpdir()),"ie-"));scratches.push(path);return path;};
+
+test("restart retains bounded typed detail through a primary compiler aggregate",()=>{
+ const edit=concurrentEditV1("input",diagnosticFixture.path,diagnosticFixture.detail,"build"),failure=new AggregateError([edit,Error("reader close failed")],"Original physical body, drain and cleanup settlement failed"),wrapped=new Error("stage failed",{cause:failure}),stale=staleImplementationOfV1(wrapped),written:string[]=[];
+ expect(stale?.diagnostic).toEqual({detail:diagnosticFixture.detail,operation:diagnosticFixture.operation});
+ exitIfStaleImplementationV1(wrapped,{environment:{SEMIO_LANGUAGE:"en"},write:(text:string)=>written.push(text),sleepSync:()=>{},exit:()=>{}});
+ expect(written.join("")).toContain(diagnosticFixture.detail);
+});
 afterAll(()=>{for(const path of scratches)rmSync(path,{recursive:true,force:true});});
 const oracle=JSON.parse(Bun.spawnSync([python!,"-I",join(here,"🐍️.py"),join(here,"🔣️.json"),join(here,"..","..","🧬️schema","🔣️.json"),join(here,"..","..","..","..","..","..","..","..","🔨️modules","📁️filesystem","🧾️observation","🔁️churn","🧬️schema","🔣️.json")]).stdout.toString()) as {classification:Record<string,string|null>;policy:Record<string,{status:string;code:number;delayMs?:number;nextAttempt?:number;announced?:string}>};
 const errorOf=(wire:Wire):Error=>{

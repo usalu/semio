@@ -1,0 +1,86 @@
+{
+  "tool": {
+    "radius": 0.0025,
+    "pointAngle": 2.0594885173533086,
+    "flutedDepth": 0.035,
+    "stroke": 0.04,
+    "material": "mildSteel"
+  },
+  "tests": [
+    {
+      "id": "throughPilot",
+      "stock": [
+        [
+          -0.02,
+          -0.02,
+          -0.0015
+        ],
+        [
+          0.02,
+          0.02,
+          0
+        ]
+      ],
+      "entry": [
+        0,
+        0,
+        0
+      ],
+      "stop": {
+        "through": true,
+        "clearance": 0.0005
+      },
+      "expected": {
+        "pointLength": 0.0015021515475689016,
+        "shoulderZ": -0.002,
+        "tipZ": -0.003502151547568902,
+        "feed": 0.003502151547568902,
+        "removedVolume": 2.9452431127404316e-8
+      }
+    },
+    {
+      "id": "blindSeat",
+      "stock": [
+        [
+          -0.02,
+          -0.02,
+          -0.015
+        ],
+        [
+          0.02,
+          0.02,
+          0
+        ]
+      ],
+      "entry": [
+        0,
+        0,
+        0
+      ],
+      "stop": {
+        "through": false,
+        "boreDepth": 0.006,
+        "remainingWeb": 0.003
+      },
+      "expected": {
+        "pointLength": 0.0015021515475689016,
+        "shoulderZ": -0.006,
+        "tipZ": -0.007502151547568902,
+        "feed": 0.007502151547568902,
+        "removedVolume": 1.2764128339799436e-7
+      }
+    }
+  ],
+  "invalid": [
+    "bluntPoint",
+    "underStroke",
+    "shortFlute",
+    "uncertifiedMaterial",
+    "offEdge",
+    "entryGap",
+    "tiltedAxis",
+    "blankWithNoWeb",
+    "zeroBreakthrough",
+    "unsupportedConcrete"
+  ]
+}

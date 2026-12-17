@@ -1,0 +1,37 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-raster-raster-editor-clipboard"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Raster editor clipboard building blocks"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-plugin-decl-app = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/📦️packages/🦀️rust" }
+semio-plugin-decl-clipboard-staging = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📋️clipboard/🧰️staging/📦️packages/🦀️rust" }
+semio-plugin-decl-emission = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/📦️packages/🦀️rust" }
+semio-s-artifact-raster-raster-host-retirement-bounds = { path = "../../../../../../../../🔨️modules/🏠️host/🧰️owned/🧱️retirement-bounds/📦️packages/🦀️rust" }
+semio-framework = { workspace = true }
+semio-framework-deflate = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust" }
+semio-framework-job = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-framework-pixels = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-control-contract = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust" }
+semio-s-artifact-raster-raster-editor-session = { workspace = true }
+semio-s-artifact-raster-raster-model = { workspace = true }
+semio-s-artifact-raster-raster-mutations = { workspace = true }
+semio-s-artifact-raster-raster-mutations-pixels = { workspace = true }
+
+[dev-dependencies]
+semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
+serde_json = { workspace = true }

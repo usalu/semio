@@ -1,0 +1,24 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
+@@ -261,6 +261,20 @@
+     }
+ }
+ #[test]
++fn sqlite_snapshot_process3d_air_bend_native_formats_round_trip() {
++    for word in words() {
++        let mut expected = full(word);
++        let f = f64::from_bits(word);
++        expected.workshop.machines[0].capabilities[0].recipe = MeasureRecipe::AirBend { die_opening: "die".into(), bend_length: "length".into(), max_stroke: "stroke".into(), bend_radius: "radius".into(), bend_angle: "angle".into(), max_thickness: "rating".into(), table_length: "table".into() };
++        expected.stock_payload.material = Some(crate::snapshot::StockMaterial::MildSteel);
++        expected.step_payloads.push(ProcessStep { id: "bend".into(), label: String::new(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::AirBend { die_opening: f, bend_length: f, max_stroke: f, bend_radius: f, bend_angle: f, max_thickness: f, table_length: f, pose: pose(f) } });
++        let text = Process3dSnapshot::parse_dsl(&expected.print_dsl()).unwrap();
++        assert_full(&text, &expected, word);
++        let binary = Process3dSnapshot::decode_pack(&expected.encode_pack_with(&store::PackEncodeOptions::default()).unwrap()).unwrap();
++        assert_full(&binary, &expected, word);
++    }
++}
++#[test]
+ fn sqlite_snapshot_process3d_tool_change_native_formats_round_trip() {
+     for word in words() {
+         let mut expected = full(word);

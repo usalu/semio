@@ -95,7 +95,7 @@ fn titles(dashboard: &Dashboard, tui: &mut Tui) -> Vec<String> {
 }
 
 fn session(id: &str, label: TaskLabel, status: SessionStatus, code: Option<i32>) -> SessionInfo {
-    SessionInfo { session_id: id.into(), command: SessionCommand { cmd: "bun".into(), args: vec!["repo".into(), "run".into(), "x".into()], cwd: "workspace".into(), cols: 80, rows: 24, label, ..Default::default() }, status, pid: Some(42), code, ..Default::default() }
+    SessionInfo { session_id: id.into(), incarnation: "instance-1-2-3".into(), command: SessionCommand { cmd: "bun".into(), args: vec!["repo".into(), "run".into(), "x".into()], cwd: "workspace".into(), cols: 80, rows: 24, label, ..Default::default() }, status, pid: Some(42), code, ..Default::default() }
 }
 
 fn label(verb: &str, subject: &str, qualifier: &str) -> TaskLabel { TaskLabel { verb: verb.into(), owner: vec!["quiz".into()], subject: subject.into(), qualifier: qualifier.into(), parameters: Vec::new(), members: 0 } }

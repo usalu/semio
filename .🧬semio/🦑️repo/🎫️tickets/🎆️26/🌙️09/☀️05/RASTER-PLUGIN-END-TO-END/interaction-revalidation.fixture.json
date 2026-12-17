@@ -1,0 +1,93 @@
+[
+  {
+    "name": "topology refusal preserves document selection recovery",
+    "origin": "document",
+    "fail": "topology",
+    "present": true,
+    "expected": [
+      "error",
+      "pruned",
+      "old-overlay",
+      "old-hover",
+      "-"
+    ]
+  },
+  {
+    "name": "topology refusal preserves recovery on selection write",
+    "origin": "pick",
+    "fail": "topology",
+    "present": true,
+    "expected": [
+      "error",
+      "pruned",
+      "old-overlay",
+      "old-hover",
+      "-"
+    ]
+  },
+  {
+    "name": "store refusal preserves document recovery and hover",
+    "origin": "document",
+    "fail": "store",
+    "present": true,
+    "expected": [
+      "error",
+      "pruned",
+      "old-overlay",
+      "old-hover",
+      "-"
+    ]
+  },
+  {
+    "name": "store refusal preserves current hover on selection write",
+    "origin": "pick",
+    "fail": "store",
+    "present": true,
+    "expected": [
+      "error",
+      "pruned",
+      "old-overlay",
+      "old-hover",
+      "-"
+    ]
+  },
+  {
+    "name": "successful document change restores selected id",
+    "origin": "document",
+    "fail": "none",
+    "present": true,
+    "expected": [
+      "ok",
+      "-",
+      "updated",
+      "new-hover",
+      "pruned"
+    ]
+  },
+  {
+    "name": "still missing selection remains recoverable",
+    "origin": "document",
+    "fail": "none",
+    "present": false,
+    "expected": [
+      "ok",
+      "pruned",
+      "updated",
+      "new-hover",
+      "-"
+    ]
+  },
+  {
+    "name": "successful selection write retains unrelated document recovery",
+    "origin": "pick",
+    "fail": "none",
+    "present": true,
+    "expected": [
+      "ok",
+      "pruned",
+      "old-overlay",
+      "new-hover",
+      "new-selection"
+    ]
+  }
+]

@@ -1,0 +1,133 @@
+{
+  "requests": [
+    {
+      "args": [
+        "tools",
+        "setup",
+        "toolchains",
+        "go"
+      ],
+      "accept": true
+    },
+    {
+      "args": [
+        "tools",
+        "setup",
+        "toolchains",
+        "go",
+        "--tool=semio",
+        "--language=de"
+      ],
+      "accept": true
+    },
+    {
+      "args": [
+        "--language",
+        "en",
+        "tools",
+        "setup",
+        "toolchains",
+        "go",
+        "--tool",
+        "semio"
+      ],
+      "accept": true
+    },
+    {
+      "args": [
+        "tools",
+        "setup",
+        "toolchains",
+        "go",
+        "--tool=nx"
+      ],
+      "accept": false
+    },
+    {
+      "args": [
+        "tools",
+        "setup",
+        "toolchains",
+        "go",
+        "--json"
+      ],
+      "accept": false
+    },
+    {
+      "args": [
+        "tools",
+        "setup",
+        "toolchains",
+        "go",
+        "go"
+      ],
+      "accept": false
+    },
+    {
+      "args": [
+        "tools",
+        "setup",
+        "all",
+        "go"
+      ],
+      "accept": false
+    }
+  ],
+  "warmScope": [
+    {"value": null, "accept": true},
+    {"value": "required", "accept": true},
+    {"value": "", "accept": false},
+    {"value": "all", "accept": false},
+    {"value": "Required", "accept": false},
+    {"value": " required ", "accept": false}
+  ],
+  "receipts": [
+    {
+      "case": "current",
+      "ageMs": 90000,
+      "accept": true,
+      "minutes": 2
+    },
+    {
+      "case": "age limit",
+      "ageMs": 86400000,
+      "accept": true,
+      "minutes": 1440
+    },
+    {
+      "case": "older",
+      "ageMs": 86400001,
+      "accept": false
+    },
+    {
+      "case": "future",
+      "ageMs": -1,
+      "accept": false
+    },
+    {
+      "case": "relative location",
+      "ageMs": 0,
+      "accept": false
+    },
+    {
+      "case": "other program",
+      "ageMs": 0,
+      "accept": false
+    },
+    {
+      "case": "fingerprint",
+      "ageMs": 0,
+      "accept": false
+    },
+    {
+      "case": "pin",
+      "ageMs": 0,
+      "accept": false
+    },
+    {
+      "case": "temporary directory",
+      "ageMs": 0,
+      "accept": false
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
+@@ -104,7 +104,7 @@
+ /// 🔐️ Looks up a published lease using its exact captured revision and complete blob reference.
+ pub trait SnapshotRasterLookup{
+  fn covers(&self,revision:SnapshotRasterRevision)->bool;
+- fn raster(&self,revision:SnapshotRasterRevision,reference:&semio_s_artifact_draw_drawing_model::raster_blob_wire::DrawingRasterBlobReference)->Option<&Arc<semio_framework_pixels::PagedRaster>>;
++ fn raster(&self,revision:SnapshotRasterRevision,index:usize,reference:&semio_s_artifact_draw_drawing_model::raster_blob_wire::DrawingRasterBlobReference)->Option<&Arc<semio_framework_pixels::PagedRaster>>;
+ }
+ struct SnapshotRasterSource<'a>{document:&'a DrawingSnapshot,lookup:&'a dyn SnapshotRasterLookup,revision:SnapshotRasterRevision}
+ impl DrawingSceneSource for SnapshotRasterSource<'_>{
+@@ -113,8 +113,8 @@
+  fn asset_count(&self)->usize{self.document.asset_count()}
+  fn asset_at(&self,index:usize)->Option<(&dyn Utf8Text,&semio_s_artifact_draw_drawing_model::DrawingImageAsset)>{self.document.asset_at(index)}
+  fn asset(&self,key:&str)->Option<&semio_s_artifact_draw_drawing_model::DrawingImageAsset>{self.document.asset(key)}
+- fn prepared_raster(&self,index:usize)->Option<&Arc<semio_framework_pixels::PagedRaster>>{let (_,asset)=self.document.asset_at(index)?;self.lookup.raster(self.revision,asset.blob.as_ref()?)}
+- fn omit_unselected_blob(&self,index:usize)->bool{self.lookup.covers(self.revision)&&self.document.asset_at(index).and_then(|(_,asset)|asset.blob.as_ref()).is_some_and(|reference|self.lookup.raster(self.revision,reference).is_none())}
++ fn prepared_raster(&self,index:usize)->Option<&Arc<semio_framework_pixels::PagedRaster>>{let (_,asset)=self.document.asset_at(index)?;self.lookup.raster(self.revision,index,asset.blob.as_ref()?)}
++ fn omit_unselected_blob(&self,index:usize)->bool{self.lookup.covers(self.revision)&&self.document.asset_at(index).and_then(|(_,asset)|asset.blob.as_ref()).is_some_and(|reference|self.lookup.raster(self.revision,index,reference).is_none())}
+ }
+ impl DrawingSceneSource for DrawingSnapshot{
+  fn root_count(&self)->usize{self.layers.len()}

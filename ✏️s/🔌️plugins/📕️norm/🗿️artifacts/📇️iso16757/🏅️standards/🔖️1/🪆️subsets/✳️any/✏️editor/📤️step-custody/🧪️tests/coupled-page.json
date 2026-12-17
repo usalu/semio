@@ -1,0 +1,340 @@
+{
+  "contract": "semio.claimed-download-coupled-page/v1",
+  "cases": [
+    {
+      "stage": "before",
+      "original": 8,
+      "payload": 0,
+      "released": 0,
+      "cursor": 0
+    },
+    {
+      "stage": "denied",
+      "original": 8,
+      "payload": 0,
+      "released": 0,
+      "cursor": 0
+    },
+    {
+      "stage": "copied",
+      "original": 8,
+      "payload": 8,
+      "released": 0,
+      "cursor": 8
+    },
+    {
+      "stage": "payload-retired",
+      "original": 8,
+      "payload": 0,
+      "released": 8,
+      "cursor": 8
+    },
+    {
+      "stage": "complete",
+      "original": 0,
+      "payload": 0,
+      "released": 16,
+      "cursor": 8
+    }
+  ],
+  "returnCases": [
+    {
+      "state": "reserved",
+      "registry": 1,
+      "release": 0,
+      "canClose": false
+    },
+    {
+      "state": "issued",
+      "registry": 1,
+      "release": 0,
+      "canClose": false
+    },
+    {
+      "state": "returned",
+      "registry": 1,
+      "release": 0,
+      "canClose": false
+    },
+    {
+      "state": "retired",
+      "registry": 0,
+      "release": 8,
+      "canClose": true
+    }
+  ],
+  "refundCases": [
+    {
+      "name": "all-closed",
+      "sameSource": true,
+      "sameSerial": true,
+      "recipientClosed": true,
+      "registryRetired": true,
+      "refund": true
+    },
+    {
+      "name": "foreign-source",
+      "sameSource": false,
+      "sameSerial": true,
+      "recipientClosed": true,
+      "registryRetired": true,
+      "refund": false
+    },
+    {
+      "name": "foreign-serial",
+      "sameSource": true,
+      "sameSerial": false,
+      "recipientClosed": true,
+      "registryRetired": true,
+      "refund": false
+    },
+    {
+      "name": "recipient-live",
+      "sameSource": true,
+      "sameSerial": true,
+      "recipientClosed": false,
+      "registryRetired": true,
+      "refund": false
+    },
+    {
+      "name": "page-live",
+      "sameSource": true,
+      "sameSerial": true,
+      "recipientClosed": true,
+      "registryRetired": false,
+      "refund": false
+    }
+  ],
+  "admissionCases": [
+    {
+      "state": "initial",
+      "inline": 1,
+      "native": 0,
+      "closed": 0
+    },
+    {
+      "state": "denied",
+      "inline": 1,
+      "native": 0,
+      "closed": 0
+    },
+    {
+      "state": "cancel-before-birth",
+      "inline": 1,
+      "native": 0,
+      "closed": 0
+    },
+    {
+      "state": "admitted",
+      "inline": 0,
+      "native": 1,
+      "closed": 0
+    },
+    {
+      "state": "native-closed",
+      "inline": 0,
+      "native": 0,
+      "closed": 1
+    }
+  ],
+  "quoteCases": [
+    {
+      "state": "live",
+      "owner": 1,
+      "copy": 7,
+      "projected": 7
+    },
+    {
+      "state": "denied",
+      "owner": 1,
+      "copy": 7,
+      "projected": 7
+    },
+    {
+      "state": "terminal",
+      "owner": 1,
+      "copy": 0,
+      "projected": 0
+    }
+  ],
+  "nativeReturnStages": [
+    {
+      "state": "loan-return",
+      "owner": "inbox",
+      "fresh": "loan-header"
+    },
+    {
+      "state": "place-settlement",
+      "owner": "inbox",
+      "fresh": "prepaid"
+    },
+    {
+      "state": "source-loan",
+      "owner": "inbox",
+      "fresh": "loan-retirement"
+    },
+    {
+      "state": "inbox-removal",
+      "owner": "inbox",
+      "fresh": "inbox-header"
+    },
+    {
+      "state": "physical-close",
+      "owner": "recipient",
+      "fresh": "physical-demand"
+    },
+    {
+      "state": "root-release",
+      "owner": "recipient",
+      "fresh": "root-header-and-actual-bytes"
+    },
+    {
+      "state": "closed-witness",
+      "owner": "recipient",
+      "fresh": "metadata"
+    }
+  ],
+  "scopeTransfer": [
+    {
+      "state": "before",
+      "scope": 1,
+      "slot": 0
+    },
+    {
+      "state": "denied",
+      "scope": 1,
+      "slot": 0
+    },
+    {
+      "state": "foreign",
+      "scope": 1,
+      "slot": 0
+    },
+    {
+      "state": "transferred",
+      "scope": 0,
+      "slot": 1
+    },
+    {
+      "state": "retry",
+      "scope": 0,
+      "slot": 1
+    },
+    {
+      "state": "returned",
+      "scope": 1,
+      "slot": 0
+    }
+  ],
+  "producerClaim": [
+    {
+      "state": "unborn",
+      "birth": 0,
+      "slot": 0,
+      "custody": 0,
+      "retired": 0
+    },
+    {
+      "state": "partial-birth",
+      "birth": 1,
+      "slot": 0,
+      "custody": 0,
+      "retired": 0
+    },
+    {
+      "state": "empty-slot",
+      "birth": 0,
+      "slot": 1,
+      "custody": 0,
+      "retired": 0
+    },
+    {
+      "state": "loaded-slot",
+      "birth": 0,
+      "slot": 1,
+      "custody": 0,
+      "retired": 0
+    },
+    {
+      "state": "joined",
+      "birth": 0,
+      "slot": 0,
+      "custody": 1,
+      "retired": 0
+    },
+    {
+      "state": "cancel-birth",
+      "birth": 0,
+      "slot": 0,
+      "custody": 0,
+      "retired": 1
+    },
+    {
+      "state": "cancel-empty",
+      "birth": 0,
+      "slot": 0,
+      "custody": 0,
+      "retired": 1
+    }
+  ],
+  "cancelLoaded": [
+    {
+      "state": "loaded",
+      "slot": 1,
+      "custody": 0,
+      "scope": 0,
+      "retired": 0
+    },
+    {
+      "state": "denied",
+      "slot": 1,
+      "custody": 0,
+      "scope": 0,
+      "retired": 0
+    },
+    {
+      "state": "attached",
+      "slot": 0,
+      "custody": 1,
+      "scope": 0,
+      "retired": 0
+    },
+    {
+      "state": "returned",
+      "slot": 0,
+      "custody": 0,
+      "scope": 1,
+      "retired": 0
+    },
+    {
+      "state": "retired",
+      "slot": 0,
+      "custody": 0,
+      "scope": 0,
+      "retired": 1
+    }
+  ],
+  "checkoutRetirement": [
+    {
+      "state": "denied",
+      "checkout": 1,
+      "receiver": 0,
+      "header": 1,
+      "items": 1
+    },
+    {
+      "state": "ready",
+      "checkout": 1,
+      "receiver": 0,
+      "header": 1,
+      "items": 2
+    },
+    {
+      "state": "moved",
+      "checkout": 0,
+      "receiver": 1,
+      "header": 0,
+      "items": 2
+    }
+  ]
+}

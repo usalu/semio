@@ -1,0 +1,10 @@
+await import('./stage-spot-core.mjs');
+await import('./stage-spot-flow.mjs');
+await import('./stage-spot-sql-ts.mjs');
+await import('./stage-spot-sql-rust.mjs');
+await import('./stage-spot-semantic.mjs');
+await import('./stage-spot-tests.mjs');
+await import('./stage-spot-flow-test.mjs');
+await import('./stage-spot-native-sql-test.mjs');
+await import('./stage-spot-exhaustive.mjs');
+await import('./stage-spot-host-test.mjs');

@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "id": "same-length-base-overlay-raster",
+      "expected": "changed slot stamp prevents takeover even when revision and lengths match"
+    },
+    {
+      "id": "mid-copy-stamp-change",
+      "expected": "copy returns stale before copying another chunk"
+    },
+    {
+      "id": "independent-node-interaction",
+      "expected": "unrelated slot stamp unchanged"
+    },
+    {
+      "id": "tree-replacement-collision",
+      "expected": "separate fresh trees can issue same NodeId and stamp; incarnation required"
+    }
+  ]
+}

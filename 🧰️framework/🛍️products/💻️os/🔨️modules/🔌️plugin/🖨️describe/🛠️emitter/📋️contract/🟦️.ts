@@ -15,6 +15,11 @@ export const DESCRIPTOR_EMITTER_MANIFEST_V1="🧰️framework/🛍️products/�
 export function descriptorEmitterPreparedSelectionV1(mode:"prototype"|"release",pinned:boolean,variant:string):Readonly<{manifest:string;packages:readonly string[]}>|undefined{
  return schema.definitions.Protocol.const.preparedVariants.includes(variant)&&mode==="prototype"&&!pinned?Object.freeze({manifest:DESCRIPTOR_EMITTER_MANIFEST_V1,packages:Object.freeze([schema.definitions.Protocol.const.binary])}):undefined;
 }
+/** 📌️ Selects the emitter for a retained request whose pin needs exact-cut verification. */
+export function descriptorEmitterPreparedRequestSelectionV1(request:Readonly<{profile:"prototype"|"release";variant:string;publishedEmitter?:unknown;sourceCutDigest?:string}>):Readonly<{manifest:string;packages:readonly string[]}>|undefined{
+ const verify=request.sourceCutDigest!==undefined&&schema.definitions.Protocol.const.retainedVerificationVariants.includes(request.variant);
+ return descriptorEmitterPreparedSelectionV1(request.profile,request.publishedEmitter!==undefined&&!verify,request.variant);
+}
 /** 🛠️ Copies closed tool selection DATA without issuing an executable reader. */
 export function readDescriptorEmitterIntentV1(value:unknown):DescriptorEmitterIntentV1{if(validateJsonSchemaSubset(schema,value).length)throw Error("Closed descriptor emitter intent required");return Object.freeze({...value as DescriptorEmitterIntentV1});}
 /** 📁️ Selects the exact managed tool publication and finite shared reader extent as DATA. */

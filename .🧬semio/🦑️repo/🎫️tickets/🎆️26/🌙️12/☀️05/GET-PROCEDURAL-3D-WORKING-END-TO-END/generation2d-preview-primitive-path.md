@@ -1,0 +1,26 @@
+# Generation2D Preview Primitive Path
+
+The Demo rectangle previously reached the preview as an empty path. The Draw rectangle operator calls the drawing kernel rectangle constructor; flattening serializes `DrawingNode::Rect` as a tagged node with x, y, width and height, without a segments member. Generation2D preview projection only copied pre-existing segments, and the canvas renderer paints scene geometry only when a layer has segments. This source chain establishes the missing conversion; it is not a browser observation.
+
+The shared Flow drawing JSON bridge now exposes the existing kernel `node_to_segments` operation as a string-in/string-out interface, re-exported by the Flow facade. The Generation2D scene projection retains its existing segments behavior and asks that canonical operation for primitive nodes without segments. Rectangles, ellipses, circles, lines, polygons and paths use the kernel geometry; layer transform, fill, stroke and opacity handling is unchanged. Text is not converted into a path by the kernel and remains outside this fix. No runtime library dependency was added.
+
+A schema-backed fixture covers the Demo rectangle at widths 30 and 31, line, polygon, ellipse and circle. A Rust projection law compares the fixture segments, and another obtains a real kernel rectangle handle and checks the published preview layer. The independent JS test uses the real canvas path builder, Ajv schema validation and Three.js SVGLoader with an affine transform to check geometry bounds. Managed Bun `20261216T105238135Z-13364-pzsdjo` passed 31 assertions. It consumes expected fixture paths and therefore does not prove that the changed Rust projection ran. Rustfmt stdin parsing passed all five changed Rust files in `20261216T105153917Z-10264-57tdfd`; no native tests or browser run have occurred.
+
+After the running 3D producer releases Rust capacity, the smallest native route is `RUST_MIN_STACK=134217728 SEMIO_LANGUAGE=en repo cargo --store=shared --configuration=prototype --parallelism=1 -- test --locked --manifest-path ✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.toml -p semio-s-artifact-procedural-2d-io-text --lib snapshot::tests::preview_ -- --nocapture`. The real browser journey still needs to show the committed edit and changed preview.
+
+
+The production changes are `🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🌉️json-bridge/🦀️.rs`, its drawing facade `🖍️drawing/🦀️.rs`, the Flow facade `🌊️flow/📦️packages/🦀️rust/🦀️.rs`, and Generation2D `🚪️io/📝️text/📸️snapshot/🦀️.rs`. Tests and fixture are in `📸️snapshot/🧪️tests/🔬️unit/🦀️.rs`, `🔬️unit/🖍️preview-primitives.test.ts`, and `🧫️fixtures/🖍️preview-primitives{,.schema}.json`.
+
+Source review confirms the projection still copies the kernel scene fill, stroke and opacity and converts its six-element `Affine2D` into the layer transform. The new path helper changes only `segments`. The real-handle Rust law currently checks geometry; it does not independently assert a styled, transformed handle. Active native text-suite run `20261216T105243548Z-13682-nym0y1` was started by the coordinator and is still compiling; its source identity and result must be checked before interpreting it.
+
+
+## Text operator boundary
+
+`✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🦀️.rs:677` registers the real `draw.text` operator. Its evaluator at line 430 calls `k.text(x, y, content, size)`, and the Flow drawing kernel stores `DrawingNode::Text` (`🧱️kernel-impl/🦀️.rs:111`). The current Generation2D preview layer does not publish text or segments for that node, so the canvas does not paint it. This is separate from primitive path lowering.
+
+The Draw operator and `DrawingNode::Text` carry no font family. React Canvas2d paint explicitly requires one of the catalog families (`📐️Canvas2dHost/🎨️paint/🟦️.ts:173`), and the native canvas-layer contract also requires `font_family` (`🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🧱️canvas2d-layers/🦀️.rs:123`). Searches of the Draw extension, drawing kernel and Generation2D owner found no text-face selection or fallback. A map-label-specific fallback in the canvas text renderer is not evidence for drawing text. Generation2D drawing export has a separate text projection with a black fill fallback, but does not establish a catalog face. The fix needs an authored font/typography contract; no family or product change was guessed here.
+
+
+The full native text suite `20261216T105243548Z-13682-nym0y1` passed 17/17, including the Demo committed edit, primitive conversion fixture and real rectangle handle projection. This verifies the pre-history-extension source, not a browser preview. After it completed, the fixture schema was tightened to enumerate node/segment shapes and reject unknown segment kinds; the independent Ajv and Three.js canvas-path test passed 32 assertions in `20261216T112646602Z-55396-ndxmh6`. The fixture data and production preview code were unchanged by that schema update.
+
+The existing native Demo store witness now additionally dispatches Undo and Redo and checks 30 → 31 → 30 → 31. The composition witness independently reevaluates drawing canvas dimensions at each state (62 → 63 → 62 → 63) and asks the registered SVG composer after Redo. These history extensions were authored after the 17/17 run and have not yet been compiled or executed.

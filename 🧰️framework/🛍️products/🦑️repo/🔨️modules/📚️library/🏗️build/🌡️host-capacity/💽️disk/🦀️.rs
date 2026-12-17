@@ -96,9 +96,9 @@ pub fn select(source: &Path, capacity_directory: &Path, program: &OsStr, has_sto
     if !needs_controller(program, has_store) { return Selection::Proceed; }
     let warden = host_capacity::warden_directory(capacity_directory);
     match read_state(&warden, now) {
-        Ok(Some(_)) => Selection::Wait(Admission(warden)),
+        Ok(Some(_)) if policy_holds(source) => Selection::Wait(Admission(warden)),
         Ok(None) => Selection::Proceed,
-        Err(()) => Selection::Retained,
+        Ok(Some(_)) | Err(()) => Selection::Retained,
     }
 }
 

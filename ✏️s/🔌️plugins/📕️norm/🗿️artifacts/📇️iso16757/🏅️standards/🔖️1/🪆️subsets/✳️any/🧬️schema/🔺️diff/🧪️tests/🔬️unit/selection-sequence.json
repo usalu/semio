@@ -1,0 +1,239 @@
+[
+  {
+    "name": "valid-replacement",
+    "base": [
+      "a",
+      "b"
+    ],
+    "steps": [
+      {
+        "inserted": null,
+        "removed": {
+          "index": 0,
+          "expectedId": "a"
+        }
+      },
+      {
+        "inserted": {
+          "index": 0,
+          "row": {
+            "id": "c",
+            "propertyId": "prop-dn",
+            "operator": "Equal",
+            "value": {
+              "kind": "decimal",
+              "value": 1
+            }
+          }
+        },
+        "removed": null
+      }
+    ],
+    "expected": [
+      "c",
+      "b"
+    ]
+  },
+  {
+    "name": "stale-position",
+    "base": [
+      "b",
+      "a"
+    ],
+    "steps": [
+      {
+        "inserted": null,
+        "removed": {
+          "index": 0,
+          "expectedId": "a"
+        }
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "duplicate-identity",
+    "base": [
+      "a",
+      "a"
+    ],
+    "steps": [
+      {
+        "inserted": null,
+        "removed": {
+          "index": 0,
+          "expectedId": "a"
+        }
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "retains-failed-prefix",
+    "base": [
+      "a",
+      "b"
+    ],
+    "steps": [
+      {
+        "inserted": {
+          "index": 1,
+          "row": {
+            "id": "a",
+            "propertyId": "prop-dn",
+            "operator": "Equal",
+            "value": {
+              "kind": "decimal",
+              "value": 1
+            }
+          }
+        },
+        "removed": null
+      },
+      {
+        "inserted": null,
+        "removed": {
+          "index": 1,
+          "expectedId": "a"
+        }
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "does-not-erase-failed-removal",
+    "base": [
+      "a"
+    ],
+    "steps": [
+      {
+        "inserted": {
+          "index": 0,
+          "row": {
+            "id": "x",
+            "propertyId": "prop-dn",
+            "operator": "Equal",
+            "value": {
+              "kind": "decimal",
+              "value": 1
+            }
+          }
+        },
+        "removed": null
+      },
+      {
+        "inserted": null,
+        "removed": {
+          "index": 0,
+          "expectedId": "a"
+        }
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "ordered-double-remove",
+    "base": [
+      "a",
+      "b"
+    ],
+    "steps": [
+      {
+        "inserted": null,
+        "removed": {
+          "index": 0,
+          "expectedId": "a"
+        }
+      },
+      {
+        "inserted": null,
+        "removed": {
+          "index": 0,
+          "expectedId": "b"
+        }
+      }
+    ],
+    "expected": []
+  },
+  {
+    "name": "valid-cancellation",
+    "base": [
+      "a"
+    ],
+    "steps": [
+      {
+        "inserted": {
+          "index": 0,
+          "row": {
+            "id": "x",
+            "propertyId": "prop-dn",
+            "operator": "Equal",
+            "value": {
+              "kind": "decimal",
+              "value": 1
+            }
+          }
+        },
+        "removed": null
+      },
+      {
+        "inserted": null,
+        "removed": {
+          "index": 0,
+          "expectedId": "x"
+        }
+      }
+    ],
+    "expected": [
+      "a"
+    ]
+  },
+  {
+    "name": "empty-id",
+    "base": [
+      "a"
+    ],
+    "steps": [
+      {
+        "inserted": {
+          "index": 0,
+          "row": {
+            "id": "",
+            "propertyId": "prop-dn",
+            "operator": "Equal",
+            "value": {
+              "kind": "decimal",
+              "value": 1
+            }
+          }
+        },
+        "removed": null
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "out-of-range",
+    "base": [
+      "a"
+    ],
+    "steps": [
+      {
+        "inserted": {
+          "index": 2,
+          "row": {
+            "id": "x",
+            "propertyId": "prop-dn",
+            "operator": "Equal",
+            "value": {
+              "kind": "decimal",
+              "value": 1
+            }
+          }
+        },
+        "removed": null
+      }
+    ],
+    "expected": null
+  }
+]

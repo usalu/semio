@@ -1,0 +1,30 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
+@@ -565,4 +565,26 @@
+ 
+ #[cfg(test)]
+ #[path = "🧪️tests/📦️prefix-memo/🦀️.rs"]
+ mod prefix_memo_tests;
++
++#[cfg(test)]
++mod wet_cure_admission_tests {
++    use super::*;
++    use semio_s_artifact_process_process3d_model::snapshot::{Pose, Stock, WorkingSolid};
++
++    #[test]
++    fn coverage_checks_offset_and_alignment() {
++        let mut stock = Stock { solid: WorkingSolid::Box { width: 2.0, depth: 1.0, height: 0.3 }, ..Default::default() };
++        let mut pose = Pose::default();
++        let measure = |pose: Pose| ProcessMeasure::WetCure { duration_seconds: 3600.0, blanket_width: 2.4, blanket_depth: 1.4, pose };
++        assert!(wet_cure_covers_stock(&stock, &measure(pose.clone())));
++        pose.position[0] = 0.3;
++        assert!(!wet_cure_covers_stock(&stock, &measure(pose.clone())));
++        pose.position[0] = 0.0;
++        pose.angle = 0.1;
++        assert!(!wet_cure_covers_stock(&stock, &measure(pose.clone())));
++        pose.angle = 0.0;
++        stock.pose.angle = 0.1;
++        assert!(!wet_cure_covers_stock(&stock, &measure(pose)));
++    }
++}

@@ -1,0 +1,9 @@
+# DIN 16798 Method 2 ductwork evidence
+
+DIN EN 16798-17:2019-09 contains EN 16798-17:2017 and adds normative German Annex NA. The independently available Spanish adoption [UNE-EN 16798-17:2018 §7.4.6](https://es.scribd.com/document/1077091984/UNE-EN-16798-17-2018) directs inspection of a cooling system’s ventilation part under applicable Method 1 provisions and expressly includes ducts. The [2019 German NA.4 Table NA.3](https://www.normsplash.com/Samples/DIN/185234946/DIN-EN-16798-17-2019-en.pdf) distinguishes selected inspection levels; its level-1 on-site provision is not separately modelled here. Do not equate this evidence check with full compliance or represent inspection-level selection as a public-law obligation.
+
+The existing ductwork evidence check now accepts either explicitly selected method, retaining evidence-only outcomes and unverified unknown or inaccessible states. The existing nested editor, mutation and SQLite paths carry the same evidence fields; no new schema fields were introduced. The neutral `ductwork.tsv` gained Method 2 complete, incomplete, absent and inaccessible cases. The existing Rust compliance test consumes all rows through the full environment report. VE-42 trace twins reference §7.4.6; VE-12 remains not-modelled.
+
+An independent Python csv comparator passed all nine cases (`20261213T081836992Z-76436-uufdp1`). Scoped `repo limits --strict` reports 0 over and 3803/4000 active lines near, exit 1 due to near status. Native Rust test was not run while the ISO lane was active. Remaining Method 2 domains and German level-1 system parameters/efficiency evidence require separate source-backed implementation and native proof.
+
+A separate AJV comparator was attempted (`20261213T081915774Z-76887-6zfkku`) but repository tool preparation stopped before execution because the JavaScript dependency storage image is not attached. It is not counted as a pass.

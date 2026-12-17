@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+cd "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust" || exit 1
+for i in 1 2 3 4 5; do CARGO_MANIFEST_DIR="$PWD" RUST_MIN_STACK=67108864 timeout 900 "/home/deck/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/🗑️generated/editor_budgets-im12" --exact a_large_import_streams_in_funded_turns_and_equals_the_cold_decode --nocapture --test-threads=1 > "/home/deck/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/🗑️generated/im12-3d-direct-$i.log" 2>&1; done

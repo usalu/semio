@@ -1,0 +1,107 @@
+{
+  "cases": [
+    {
+      "id": "pinned-provider-chain",
+      "protected": [
+        "a"
+      ],
+      "expected": null
+    },
+    {
+      "id": "protected-provider-unrelated",
+      "protected": [
+        "b"
+      ],
+      "expected": "a"
+    },
+    {
+      "id": "pinned-chain-and-unrelated",
+      "protected": [
+        "a"
+      ],
+      "unrelated": true,
+      "expected": "d"
+    },
+    {
+      "id": "unreadable-pins",
+      "protected": [
+        "a",
+        "b"
+      ],
+      "unreadable": true,
+      "unready": true,
+      "expected": null
+    },
+    {
+      "id": "stale-active",
+      "protected": [],
+      "staleActive": "a",
+      "expected": "refuse"
+    },
+    {
+      "id": "protected-current",
+      "protected": [
+        "c"
+      ],
+      "expected": "refuse"
+    },
+    {
+      "id": "pinned-unready-unrelated",
+      "protected": [
+        "a"
+      ],
+      "unready": true,
+      "pinnedUnready": true,
+      "unrelated": true,
+      "expected": "d"
+    },
+    {
+      "id": "pinned-unready-only",
+      "protected": [
+        "a",
+        "b"
+      ],
+      "unready": true,
+      "pinnedUnready": true,
+      "expected": null
+    }
+  ],
+  "classifications": [
+    {
+      "generation": "a",
+      "current": [
+        "a"
+      ],
+      "pins": [
+        "a"
+      ],
+      "status": "active"
+    },
+    {
+      "generation": "b",
+      "current": [
+        "a"
+      ],
+      "pins": [
+        "b"
+      ],
+      "status": "protected"
+    },
+    {
+      "generation": "b",
+      "current": [
+        "a"
+      ],
+      "pins": null,
+      "status": "protected"
+    },
+    {
+      "generation": "z",
+      "current": [
+        "a"
+      ],
+      "pins": [],
+      "status": "inactive"
+    }
+  ]
+}

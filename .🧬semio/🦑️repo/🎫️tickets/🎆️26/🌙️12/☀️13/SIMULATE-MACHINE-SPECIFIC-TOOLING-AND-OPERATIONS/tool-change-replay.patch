@@ -1,0 +1,119 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
+@@ -127,7 +127,51 @@
+     Ok(PieceRecord { handle, volume, bounds: BoundingBox { min: bounds.min, max: bounds.max }, curing: None })
+ }
+ 
+-fn run_step(kernel: &mut Brep, input: &PieceRecord, stock_pose: &Pose, measure: &ProcessMeasure) -> Result<StepResult, BrepError> {
++/// 🔧️ The tool installed in a changer after a verified probe contact.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct InstalledTool {
++    pub index: u32,
++    pub radius: f64,
++    pub calibrated_length: f64,
++}
++
++fn calibrated_tool(kernel: &mut Brep, input: &GeometryHandle, measure: &ProcessMeasure) -> Result<InstalledTool, BrepError> {
++    let ProcessMeasure::ToolChange { tool_index, probe_radius, flange_offset, change_seconds, reach, pose } = measure else { return Err(BrepError::Operation("expected a tool change".into())); };
++    let invalid = || BrepError::Operation("invalid tool-change measurement".into());
++    if ![*tool_index, *probe_radius, *flange_offset, *change_seconds, *reach, pose.angle].into_iter().chain(pose.position).all(f64::is_finite)
++        || *probe_radius <= 0.0 || *flange_offset <= 0.0 || *change_seconds <= 0.0 || *reach <= 0.0 || pose.angle != 0.0 || tool_index.fract() != 0.0 {
++        return Err(invalid());
++    }
++    let (index, radius) = [(1_u32, 0.04), (2, 0.08), (3, 0.12)].into_iter().find(|(index, _)| f64::from(*index) == *tool_index).ok_or_else(invalid)?;
++    if *change_seconds > 30.0 { return Err(BrepError::Operation("changer timed out".into())); }
++    let center = [pose.position[0], pose.position[1], pose.position[2] + probe_radius];
++    let flange = [center[0], center[1], center[2] + flange_offset];
++    if flange.into_iter().map(|value| value * value).sum::<f64>() > reach * reach { return Err(BrepError::Operation("changer contact is beyond reach".into())); }
++    let target = [center[0], center[1], center[2] - probe_radius];
++    let topology = kernel.deconstruct(input)?;
++    for face in topology.faces {
++        let rows = kernel.face_table_sync(&face, 1e-8)?;
++        let Some(row) = rows.first() else { continue };
++        if !matches!(row.surface_kind.to_value(), semio_framework_value::DslValue::String(ref name) if name == "plane") || !row.normal.is_some_and(|normal| normal[0].abs() < 1e-8 && normal[1].abs() < 1e-8 && (normal[2] - 1.0).abs() < 1e-8) { continue; }
++        let nearest = kernel.closest_point(&face, center)?;
++        if (nearest.distance - probe_radius).abs() > 1e-8 || nearest.point.into_iter().zip(target).any(|(a, b)| (a - b).abs() > 1e-8) { continue; }
++        let boundary = kernel.deconstruct(&face)?;
++        if boundary.edges.is_empty() { continue; }
++        let mut supported = true;
++        for edge in boundary.edges {
++            if kernel.closest_point(&edge, target)?.distance + 1e-8 < *probe_radius { supported = false; break; }
++        }
++        if supported { return Ok(InstalledTool { index, radius, calibrated_length: flange_offset + probe_radius }); }
++    }
++    Err(BrepError::Operation("probe does not contact a supported planar workpiece face".into()))
++}
++
++fn run_step(kernel: &mut Brep, input: &PieceRecord, stock_pose: &Pose, measure: &ProcessMeasure, origin: Option<&semio_s_artifact_process_process3d_model::snapshot::StepOrigin>) -> Result<StepResult, BrepError> {
++    if matches!(measure, ProcessMeasure::ToolChange { .. }) {
++        if !origin.is_some_and(|origin| origin.machine_id == "toolChanger" && origin.capability_id == "toolChange") { return Err(BrepError::Operation("tool change requires its changer origin".into())); }
++        calibrated_tool(kernel, &input.handle, measure)?;
++        return Ok(StepResult { outputs: vec![input.clone()], component: None, failure: None });
++    }
+     if matches!(measure, ProcessMeasure::Cut { tool: WorkingSolid::Frustum { .. }, .. }) {
+         return Err(BrepError::Operation("countersink requires a proven open bore".into()));
+     }
+@@ -182,6 +226,7 @@
+     pub tree: ProcessTree,
+     pub pieces: Vec<ReplayedPiece>,
+     pub failures: Vec<(String, BrepError)>,
++    pub machine_tools: HashMap<String, InstalledTool>,
+ }
+ 
+ impl ProcessTreeReplay {
+@@ -230,6 +275,7 @@
+         ProcessMeasure::Drill { .. } => TreeMeasureKind::Drill,
+         ProcessMeasure::Attach { .. } => TreeMeasureKind::Attach,
+         ProcessMeasure::WetCure { .. } => TreeMeasureKind::WetCure,
++        ProcessMeasure::ToolChange { .. } => TreeMeasureKind::ToolChange,
+     }
+ }
+ 
+@@ -297,6 +343,7 @@
+     let mut by_id = HashMap::from([(scene.stock.id.clone(), 0usize)]);
+     let mut detached = Vec::new();
+     let mut failures = Vec::new();
++    let mut machine_tools = HashMap::new();
+     let mut referenced: HashMap<&str, usize> = HashMap::new();
+     for step in &scene.steps {
+         if let Some((producer, output)) = piece_producer(&step.input) {
+@@ -325,7 +372,7 @@
+         }
+         let (input_signature, input_record) = (assembly.slots[input].signature, assembly.slots[input].record.clone());
+         let (state, signatures, results, attachment) = if step.enabled {
+-            let step_signature = combine(input_signature, hash_value(&step.measure));
++            let step_signature = combine(combine(input_signature, hash_value(&step.measure)), hash_value(&step.origin));
+             let validation = semio_s_artifact_process_process3d_model::snapshot::validate_routed_step(&scene.stock.id, &scene.stock.solid, &scene.stock.pose, &step.input, &step.measure);
+             let result = if let Err(reason) = validation {
+                 Arc::new(StepResult { outputs: Vec::new(), component: None, failure: Some(BrepError::InvalidInput(reason.into())) })
+@@ -333,7 +380,7 @@
+                 match session.tables.get(step_signature) {
+                     Some(result) => result,
+                     None => {
+-                        let result = Arc::new(run_step(session.kernel_mut(), &input_record, &scene.stock.pose, &step.measure).unwrap_or_else(|error| StepResult { outputs: Vec::new(), component: None, failure: Some(error) }));
++                        let result = Arc::new(run_step(session.kernel_mut(), &input_record, &scene.stock.pose, &step.measure, step.origin.as_ref()).unwrap_or_else(|error| StepResult { outputs: Vec::new(), component: None, failure: Some(error) }));
+                         session.tables.insert(step_signature, Arc::clone(&result));
+                         result
+                     }
+@@ -342,6 +389,11 @@
+             if let Some(error) = &result.failure {
+                 failures.push((step.id.clone(), error.clone()));
+             }
++            if result.failure.is_none() && matches!(step.measure, ProcessMeasure::ToolChange { .. }) {
++                let origin = step.origin.as_ref().expect("successful tool change has a changer origin");
++                let tool = calibrated_tool(session.kernel_mut(), &input_record.handle, &step.measure)?;
++                machine_tools.insert(origin.machine_id.clone(), tool);
++            }
+             let attachment = result.component.as_ref().map(|component| (AttachmentNode { id: attachment_id(&step.id), step: step.id.clone(), volume: component.volume, bounds: component.bounds }, component_signature(step_signature), component.handle.clone()));
+             let signatures = (0..result.outputs.len()).map(|output| output_signature(step_signature, output)).collect::<Vec<_>>();
+             (if result.failure.is_some() { StepState::Failed } else { StepState::Evaluated }, signatures, result.outputs.clone(), attachment)
+@@ -358,7 +410,7 @@
+     }
+     let root = assembly.piece_node(0);
+     let leaves = assembly.pieces.iter().filter(|piece| !piece.attachment).map(|piece| piece.id.clone()).collect();
+-    Ok(ProcessTreeReplay { tree: ProcessTree { root, leaves, detached }, pieces: assembly.pieces, failures })
++    Ok(ProcessTreeReplay { tree: ProcessTree { root, leaves, detached }, pieces: assembly.pieces, failures, machine_tools })
+ }
+ //#endregion 🔖️Replay
+ 

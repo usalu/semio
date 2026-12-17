@@ -1,0 +1,9 @@
+{
+  "original": {
+    "revision": 1
+  },
+  "replacement": {
+    "revision": 2
+  },
+  "expected": "Conflict"
+}

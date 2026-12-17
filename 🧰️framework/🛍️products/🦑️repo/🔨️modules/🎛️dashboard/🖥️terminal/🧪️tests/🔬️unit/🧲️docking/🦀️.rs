@@ -398,7 +398,7 @@ fn docking_a_live_terminal_preserves_its_session_output_and_reports_the_new_pty_
   assert_eq!(dashboard.windows[1].session().unwrap().session_id, "held-task");
   let rect = tui.scene.rect(terminal);
   assert!(dashboard.link.outbox[before..].iter().any(|message| matches!(message, ClientMsg::Resize { session_id, cols, rows } if session_id == "held-task" && (*cols, *rows) == (rect.width, rect.height))));
-  assert!(!dashboard.link.outbox[before..].iter().any(|message| matches!(message, ClientMsg::SpawnGroup { .. } | ClientMsg::Stop { .. } | ClientMsg::Kill { .. })));
+  assert!(!dashboard.link.outbox[before..].iter().any(|message| matches!(message, ClientMsg::SpawnGroup { .. } | ClientMsg::TaskAction { action: dashboard_wire::ipc::TaskAction::Stop, .. } | ClientMsg::TaskAction { action: dashboard_wire::ipc::TaskAction::Kill, .. })));
   if let Some(WidgetState::Terminal(state)) = tui.scene.node_mut(terminal).widget() {
     let line: String = (0..11).filter_map(|x| state.screen.cell_at(x, 0).map(|cell| cell.ch)).collect();
     assert_eq!(line, "HELD-OUTPUT");

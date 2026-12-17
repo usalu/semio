@@ -1,0 +1,235 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧾️typed-operations/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧾️typed-operations/🦀️.rs
+@@ -372,26 +372,26 @@
+ /// acknowledgeable result page instead of one per unit. Units of a SECOND instance are left to the
+ /// next turn: the round-robin cursor is the fairness authority and one turn's output carries one
+ /// receiver.
+-pub async fn plugin_continue_typed_operations<PA: PluginApp>(runtime: &PluginRuntime<PA>, grant: TypedOperationGrant, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(Option<(u32, PluginExchangeOutput)>, TypedOperationScan), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
++pub async fn plugin_continue_typed_operations<PA: PluginApp>(runtime: &PluginRuntime<PA>, grant: TypedOperationGrant, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(Option<(u32, PluginExchangeOutput)>, TypedOperationScan, u32), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+     let mut driven: Option<(u32, PluginExchangeOutput)> = None;
+     let mut units = 0;
+     let mut stride = cx.clock_stride().recalibrating();
+     loop {
+         let (next, scan) = pending_typed_operation_instance(runtime, runtime.typed_continuation_cursor.get())?;
+-        let Some((index, instance)) = next else { return Ok((driven, scan)) };
++        let Some((index, instance)) = next else { return Ok((driven, scan, units)) };
+         if units >= grant.units || driven.as_ref().is_some_and(|(owner, _)| *owner != instance) || (units > 0 && grant.expired(&mut stride)) {
+-            return Ok((driven, scan));
++            return Ok((driven, scan, units));
+         }
+         runtime.typed_continuation_cursor.set((index + 1) % PLUGIN_RUNTIME_INSTANCE_SLOTS);
+         let cell = runtime_instance_cell(runtime, instance)?;
+         let output = match cell.instance.try_lock() {
+             Ok(mut active) => {
+-                let mut pages=match cell.result_pages.try_lock(){Ok(pages)=>pages,Err(std::sync::TryLockError::WouldBlock)=>return Ok((driven,TypedOperationScan{runnable:false,contended:true})),Err(std::sync::TryLockError::Poisoned(_))=>return Err(plugin_internal_fault("original result receiving authority is poisoned").into())};
++                let mut pages=match cell.result_pages.try_lock(){Ok(pages)=>pages,Err(std::sync::TryLockError::WouldBlock)=>return Ok((driven,TypedOperationScan{runnable:false,contended:true},units)),Err(std::sync::TryLockError::Poisoned(_))=>return Err(plugin_internal_fault("original result receiving authority is poisoned").into())};
+                 let output=advance_typed_operation_output(&mut active.app, instance, &mut pages, identity,cx)?;
+                 trace_silent_typed_operation_unit(&output, &active.app, instance, cx);
+                 output
+             },
+-            Err(std::sync::TryLockError::WouldBlock) => return Ok((driven, TypedOperationScan { runnable: false, contended: true })),
++            Err(std::sync::TryLockError::WouldBlock) => return Ok((driven, TypedOperationScan { runnable: false, contended: true }, units)),
+             Err(std::sync::TryLockError::Poisoned(_)) => return Err(plugin_internal_fault(format!("runtime operation authority is poisoned for instance {instance}")).into()),
+         };
+         units += 1;
+@@ -409,7 +409,7 @@
+         collected.1.typed_operation_pages+=output.typed_operation_pages;
+         if grant.spent(&collected.1) {
+             let (_, scan) = pending_typed_operation_instance(runtime, runtime.typed_continuation_cursor.get())?;
+-            return Ok((driven, scan));
++            return Ok((driven, scan, units));
+         }
+     }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs
+@@ -1,6 +1,12 @@
+ //! 🌀️ Poll kernel turn of the reactor turn: the one reactor turn that polls the kernel, routes events, drives retirement, reconciliation and publication and fills the turn patch. See [`super`].
+ 
+ use super::*;
++#[derive(Clone, Copy)]
++struct ContinuationUnits(u32);
++impl ContinuationUnits {
++    fn spend(&mut self, units: u32) { self.0 = self.0.checked_sub(units).expect("continuation exceeded its remaining unit grant"); }
++}
++
+ 
+ /// 🌀️ Runs one reactor turn that polls the kernel: admits the retained input, drives the retirement ladders, serves the one selected event, ingresses commands and cold pairs, renders dirty surfaces, reconciles, runs the executors, settles the more-work verdict and publishes the turn result. Each phase is a function of its own child module.
+ ///
+@@ -94,12 +100,18 @@
+     let picker_runnable = semio_plugin_runtime_ops::ops_raw_media::continue_original_picker_effects(runtime, cx)?;
+     cx.release_turn_reserve(continuation_reserve);
+     let mut typed_units=0u32;let items_at_entry=cx.retained_grant().maximum_items;
+-    let (mut continuation, mut typed_operation_scan) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(budget,cx), identity,cx).await?;
++    let grant = semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(budget,cx);
++    let mut remaining_units = ContinuationUnits(grant.units);
++    let (mut continuation, mut typed_operation_scan, mut used_units) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(runtime, grant, identity,cx).await?;
++    remaining_units.spend(used_units);
+     while let Some((instance, output)) = continuation.take() {
+         let host_bound = effects.len();
+         route_exchange_output(instance, output, &mut effects,cx)?;typed_units+=1;
+-        if !typed_operation_scan.runnable || !quiet_slice_open(effects.len() != host_bound, cx.should_yield(), guest_turn_executing_us()) { break }
+-        (continuation, typed_operation_scan) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(budget,cx), identity,cx).await?;
++        if remaining_units.0 == 0 || !typed_operation_scan.runnable || !quiet_slice_open(effects.len() != host_bound, cx.should_yield(), guest_turn_executing_us()) { break }
++        let mut grant = semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(budget,cx);
++        grant.units = grant.units.min(remaining_units.0);
++        (continuation, typed_operation_scan, used_units) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(runtime, grant, identity,cx).await?;
++        remaining_units.spend(used_units);
+     }
+     let typed_operation_contended = typed_operation_scan.contended;
+     if typed_units!=0{semio_plugin_reactor_app::debug_runtime_line(format_args!("[TRACE] typed-operation continuation units={typed_units} items_at_entry={items_at_entry} items_left={} grant={:?} {} {}",cx.retained_grant().maximum_items,cx.retained_grant(),semio_framework_job::StepContext::silent_gate_text(),semio_framework_job::StepContext::silent_gate_detail_text()))}
+@@ -151,6 +163,20 @@
+ mod receipt_tests{
+  use super::*;
+  #[test]
++ fn continuation_units_are_shared_across_the_guest_poll() {
++  let corpus: serde_json::Value = serde_json::from_str(include_str!("continuation-units.json")).unwrap();
++  for case in corpus["cases"].as_array().unwrap() {
++   let mut remaining = ContinuationUnits(case["initial"].as_u64().unwrap() as u32);
++   for call in case["calls"].as_array().unwrap() {
++    let used = call["used"].as_u64().unwrap() as u32;
++    assert!(used <= remaining.0, "{}", case["name"]);
++    remaining.spend(used);
++   }
++   assert_eq!(u64::from(remaining.0), case["remaining"].as_u64().unwrap(), "{}", case["name"]);
++  }
++ }
++
++ #[test]
+  fn kernel_receipt_keeps_fresh_conservation_and_reserved_aggregate_work(){
+   let corpus:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();
+   for case in corpus["cases"].as_array().unwrap(){
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🕹️interaction/📡️live/📨️dispatch/🧪️tests/📨️dispatch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🕹️interaction/📡️live/📨️dispatch/🧪️tests/📨️dispatch/🦀️.rs
+@@ -621,7 +621,7 @@
+     for _ in 0..200_000 {
+         renew_fixture_turn(cx);
+         if pending.is_empty() {
+-            let (next, _) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(&runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::UNIT, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.unwrap();
++            let (next, _, _) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(&runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::UNIT, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.unwrap();
+             if let Some((instance, batch)) = next {
+                 assert_eq!(instance, 7);
+                 for bytes in batch.frames { pending.push_back(protocol::decode_app_frame(&bytes).await.unwrap()); }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-2/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-2/🦀️.rs
+@@ -221,7 +221,7 @@
+                     pump.faulted
+                 );
+             }
+-            let (output, scan) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(&runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(reactor_native_budget(cx),cx), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("drive one production publication turn");
++            let (output, scan, _) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(&runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(reactor_native_budget(cx),cx), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("drive one production publication turn");
+             let mut more = scan.runnable || scan.contended;
+             if let Some((receiver, output)) = output {
+                 assert_eq!(receiver, id);
+@@ -252,7 +252,7 @@
+                                 }
+                             }
+                             assert!(cell.maintenance_probe_entries.load(std::sync::atomic::Ordering::Relaxed) >= expected_entries, "production maintenance callback must execute before counting one delayed ACK poll");
+-                            let (_, _) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(&runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::UNIT, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("delayed renderer ACK does not fault continuation");
++                            let (_, _, _) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(&runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::UNIT, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("delayed renderer ACK does not fault continuation");
+                             assert!(receive_native_result_pages(&runtime, cx).0.is_empty(), "presented result page must not be republished before an explicit retry deadline");
+                         }
+                         assert!(cell.maintenance_probe_entries.load(std::sync::atomic::Ordering::Relaxed) >= maintenance_entries_before + pre_ack_polls);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🛂️continuation-publication-and-host-crossing/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🛂️continuation-publication-and-host-crossing/🦀️.rs
+@@ -52,7 +52,7 @@
+         let (mut pages, mut crossings, mut widest) = (0usize, 0usize, 0usize);
+         for _ in 0..fixture["command"]["maximumTurns"].as_u64().unwrap() * OPERATIONS as u64 {
+             semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_live_cleanup(&runtime,cx).unwrap();
+-            let (output, scan) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(&runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(reactor_native_budget(cx),cx), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.unwrap();
++            let (output, scan, _) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(&runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(reactor_native_budget(cx),cx), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.unwrap();
+             let more = scan.runnable || scan.contended;
+             if let Some((receiver, output)) = output {
+                 assert_eq!(receiver, id);
+@@ -126,7 +126,9 @@
+         let mut faults: Vec<String> = Vec::new();
+         let mut units = 0u64;
+         for _ in 0..(ROWS as u64 * 8) {
+-            let (output, scan) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(&runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::UNIT, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.unwrap();
++            let (output, scan, used_units) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(&runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::UNIT, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.unwrap();
++            assert!(used_units <= 1);
++            assert_eq!(output.is_some(), used_units == 1);
+             units += 1;
+             if let Some((receiver, _output)) = output {
+                 assert_eq!(receiver, id);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/📍️retained-operation-close-and-checkpoint/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/📍️retained-operation-close-and-checkpoint/🦀️.rs
+@@ -73,7 +73,7 @@
+         let mut turns: Vec<(bool, bool, bool)> = Vec::new();
+         for turn in 0..fixture["command"]["maximumTurns"].as_u64().unwrap() {
+             semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_live_cleanup(&runtime,cx).unwrap();
+-            let (output, scan) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(&runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(reactor_native_budget(cx),cx), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.unwrap();
++            let (output, scan, _) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(&runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(reactor_native_budget(cx),cx), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.unwrap();
+             let more = scan.runnable || scan.contended;
+             spent += u64::from(scan.runnable || !scan.contended);
+             turns.push((scan.runnable, scan.contended, output.is_some()));
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/continuation-units.json
+@@ -0,0 +1,67 @@
++{
++  "description": "Actor continuation allowance is shared across calls and retained outputs route before the next call.",
++  "cases": [
++    {
++      "name": "silent runnable held clock",
++      "initial": 256,
++      "calls": [
++        {
++          "used": 256,
++          "runnable": true,
++          "receipt": false
++        }
++      ],
++      "remaining": 0,
++      "nextTurnRunnable": true
++    },
++    {
++      "name": "receipt then silent",
++      "initial": 256,
++      "calls": [
++        {
++          "used": 1,
++          "runnable": true,
++          "receipt": true
++        },
++        {
++          "used": 255,
++          "runnable": true,
++          "receipt": false
++        }
++      ],
++      "remaining": 0,
++      "nextTurnRunnable": true
++    },
++    {
++      "name": "partial fuel grant",
++      "initial": 3,
++      "calls": [
++        {
++          "used": 1,
++          "runnable": true,
++          "receipt": true
++        },
++        {
++          "used": 2,
++          "runnable": true,
++          "receipt": false
++        }
++      ],
++      "remaining": 0,
++      "nextTurnRunnable": true
++    },
++    {
++      "name": "completed",
++      "initial": 256,
++      "calls": [
++        {
++          "used": 5,
++          "runnable": false,
++          "receipt": true
++        }
++      ],
++      "remaining": 251,
++      "nextTurnRunnable": false
++    }
++  ]
++}

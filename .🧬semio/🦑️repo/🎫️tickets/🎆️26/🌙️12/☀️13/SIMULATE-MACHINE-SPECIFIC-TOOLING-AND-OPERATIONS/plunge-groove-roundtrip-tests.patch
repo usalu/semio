@@ -1,0 +1,39 @@
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs
+@@ -1106,4 +1106,14 @@
+  let measure=ProcessMeasure::DadoCut {radius:f("radius"),width:f("width"),exposure:f("exposure"),remaining_web:f("remainingWeb"),travel:f("travel"),feed:serde_json::from_value(case["feed"].clone()).unwrap(),fence:case["fence"].as_f64().unwrap()};
+  let step=ProcessStep {id:"dado".into(),label:"Dado".into(),input:"stock".into(),enabled:true,origin:None,measure};let node=flow_node_from_process_step(&step,0,None);assert!(!node.params.iter().any(|p|p.key.starts_with("pose")));assert_eq!(process_step_from_flow_node(&node).unwrap(),step);
+  let mut invalid=node;invalid.params.iter_mut().find(|p|p.key=="feedEnd").unwrap().value="-1".into();assert!(process_step_from_flow_node(&invalid).is_err());
+ }
++
++/// 🪚️ Stopped-groove Flow preserves both 3D endpoints without a pose.
++#[test]
++fn plunge_groove_flow_round_trips_three_dimensional_endpoints() {
++ use semio_s_artifact_process_process3d_model::snapshot::{flow_node_from_process_step,process_step_from_flow_node};
++ let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️cases/plunge-groove.json")).unwrap();let tool=&fixture["tool"];let f=|name|tool[name].as_f64().unwrap();let case=&fixture["tests"][0];
++ let measure=ProcessMeasure::PlungeGroove {radius:f("radius"),kerf:f("kerf"),depth:f("depth"),min_web:f("minWeb"),travel:f("travel"),start:serde_json::from_value(case["start"].clone()).unwrap(),end:serde_json::from_value(case["end"].clone()).unwrap()};
++ let step=ProcessStep {id:"groove".into(),label:"Groove".into(),input:"stock".into(),enabled:true,origin:None,measure};let node=flow_node_from_process_step(&step,0,None);assert!(!node.params.iter().any(|p|p.key.starts_with("pose")));assert_eq!(process_step_from_flow_node(&node).unwrap(),step);
++ let mut invalid=node;invalid.params.iter_mut().find(|p|p.key=="endZ").unwrap().value="NaN".into();assert!(process_step_from_flow_node(&invalid).is_err());
++}
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
+@@ -573,8 +573,15 @@
+  let capability=codec.snapshot_sqlite.unwrap();let dialect=semio_framework_artifact_reference::ArtifactDialect {artifact_kind:"s.process.process3d".into(),standard:"1".into(),subset:"*".into()};
+  for word in words() {let mut expected=full(word);let f=f64::from_bits(word);expected.workshop.machines[0].capabilities[0].recipe=MeasureRecipe::DadoCut {radius:"radius".into(),width:"width".into(),exposure:"exposure".into(),remaining_web:"web".into(),travel:"travel".into()};expected.step_payloads.push(ProcessStep {id:"dado".into(),label:String::new(),input:"stock".into(),enabled:true,origin:None,measure:ProcessMeasure::DadoCut {radius:f,width:f,exposure:f,remaining_web:f,travel:f,feed:[f;2],fence:f}});
+  for encoding in [SnapshotEncoding::Binary,SnapshotEncoding::Text] {let input=match encoding {SnapshotEncoding::Binary=>store::io_schema::IoPayload::Binary(expected.encode_pack_with(&store::PackEncodeOptions::default()).unwrap()),SnapshotEncoding::Text=>store::io_schema::IoPayload::Text(expected.print_dsl())};let mut exported=None;assert!(original_owners::with_decoding(|owner|(capability.export)(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA,&dialect,&input,&mut exported,&mut SqliteSnapshotControl::new(&mut |_| true,SqliteDatabaseLimits::default()),owner)).result.is_ok());let database=exported.unwrap().unwrap().value;assert!(database.table("process3_measure_dado_cut").unwrap().single_row().is_ok());let mut imported=None;assert!(original_owners::with_encoding(|owner|(capability.import)(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA,&dialect,&mut Some(database),encoding,&mut imported,&mut SqliteSnapshotControl::new(&mut |_| true,SqliteDatabaseLimits::default()),owner)).result.is_ok());let actual=match imported.unwrap().unwrap().value {store::io_schema::IoPayload::Text(v)=>Process3dSnapshot::parse_dsl(&v).unwrap(),store::io_schema::IoPayload::Binary(v)=>Process3dSnapshot::decode_pack(&v).unwrap()};assert_full(&actual,&expected,word);}}}
+ #[test]
++fn sqlite_snapshot_process3d_plunge_groove_both_native_encodings() {
++ use store::sqlite_snapshot::*;
++ let codec=store::bare_artifact_codec::<Process3dSnapshot,semio_s_artifact_process_process3d_mutations::Process3dMutation>(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA);
++ let capability=codec.snapshot_sqlite.unwrap();let dialect=semio_framework_artifact_reference::ArtifactDialect {artifact_kind:"s.process.process3d".into(),standard:"1".into(),subset:"*".into()};
++ for word in words() {let mut expected=full(word);let f=f64::from_bits(word);expected.workshop.machines[0].capabilities[0].recipe=MeasureRecipe::PlungeGroove {radius:"radius".into(),kerf:"kerf".into(),depth:"depth".into(),min_web:"web".into(),travel:"travel".into()};expected.step_payloads.push(ProcessStep {id:"groove".into(),label:String::new(),input:"stock".into(),enabled:true,origin:None,measure:ProcessMeasure::PlungeGroove {radius:f,kerf:f,depth:f,min_web:f,travel:f,start:[f;3],end:[f;3]}});
++ for encoding in [SnapshotEncoding::Binary,SnapshotEncoding::Text] {let input=match encoding {SnapshotEncoding::Binary=>store::io_schema::IoPayload::Binary(expected.encode_pack_with(&store::PackEncodeOptions::default()).unwrap()),SnapshotEncoding::Text=>store::io_schema::IoPayload::Text(expected.print_dsl())};let mut exported=None;assert!(original_owners::with_decoding(|owner|(capability.export)(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA,&dialect,&input,&mut exported,&mut SqliteSnapshotControl::new(&mut |_| true,SqliteDatabaseLimits::default()),owner)).result.is_ok());let database=exported.unwrap().unwrap().value;assert!(database.table("process3_measure_plunge_groove").unwrap().single_row().is_ok());let mut imported=None;assert!(original_owners::with_encoding(|owner|(capability.import)(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA,&dialect,&mut Some(database),encoding,&mut imported,&mut SqliteSnapshotControl::new(&mut |_| true,SqliteDatabaseLimits::default()),owner)).result.is_ok());let actual=match imported.unwrap().unwrap().value {store::io_schema::IoPayload::Text(v)=>Process3dSnapshot::parse_dsl(&v).unwrap(),store::io_schema::IoPayload::Binary(v)=>Process3dSnapshot::decode_pack(&v).unwrap()};assert_full(&actual,&expected,word);}}}
++#[test]
+ fn sqlite_snapshot_process3d_tagged_variant_fields_project_retained_statements() {
+     use semio_framework_dsl_record::{native_encoding::FieldProjectionView as V, DslField};
+     let recipe = MeasureRecipe::DiscCut { diameter: "1".into(), kerf: "2".into(), orientation: Default::default() };
+     assert!(matches!(DslField::projection_view(&recipe, &[]).unwrap(), V::Statements(1)));

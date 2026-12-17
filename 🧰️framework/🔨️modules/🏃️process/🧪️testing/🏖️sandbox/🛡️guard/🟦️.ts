@@ -7,7 +7,7 @@ import { isHostRuntimeCommandV1, runtimeAdapterNameV1 } from "../../../../../�
 import { runtimeTestPreloadV1 } from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts";
 
 /** 🛡️ Names what the guard refused or observed. */
-export type GuardViolationKindV1 = "checkout-write" | "protected-write" | "kernel-image" | "process-kill" | "fixed-port";
+export type GuardViolationKindV1 = "checkout-write" | "protected-write" | "process-kill" | "fixed-port";
 
 /** 📹️ One recorded violation. */
 export type GuardViolationV1 = Readonly<{ kind: GuardViolationKindV1; function: string; target: string }>;
@@ -49,19 +49,11 @@ export function decideWriteV1(context: GuardContextV1, fn: string, target: strin
   return { kind: context.protectedPrefixes.includes(first) ? "protected-write" : "checkout-write", function: fn, target: absolute };
 }
 
-/** 🆕️ Decides one process spawn: kernel image tools may only touch sandbox paths, and name-based process killers are refused. */
-export function decideSpawnV1(context: GuardContextV1, command: string, args: readonly string[]): GuardViolationV1 | undefined {
-  const program = basename(command).replace(/\.exe$/iu, ""), declared = context.declared.guard;
-  if (declared.killPrograms.includes(program)) return { kind: "process-kill", function: program, target: args.join(" ") };
-  if (!declared.kernelPrograms.includes(program)) return undefined;
-  const verb = args.find(argument => !argument.startsWith("-"));
-  if (!verb || !declared.kernelVerbs.includes(verb)) return undefined;
-  for (const argument of args) {
-    if (argument.startsWith("-") || !/[\\/]/u.test(argument)) continue;
-    const absolute = resolve(context.cwd, argument);
-    if (!context.allowed.some(root => testPathInsideV1(root, absolute, context.platform))) return { kind: "kernel-image", function: program + " " + verb, target: absolute };
-  }
-  return undefined;
+/** 🆕️ Refuses name-based process killers from a test sandbox. */
+export function decideSpawnV1(context:GuardContextV1,command:string,args:readonly string[]):GuardViolationV1|undefined{
+ const program=basename(command).replace(/\.exe$/iu,"");
+ if(context.declared.guard.killPrograms.includes(program))return {kind:"process-kill",function:program,target:args.join(" ")};
+ return undefined;
 }
 
 /** 👂️ Decides one listen: a fixed port is only allowed when this sandbox leased it. */
@@ -104,8 +96,8 @@ export function summarizeGuardReportV1(text: string, limit = 10): readonly strin
 /** 🧪️ Inserts the guard preload into the test command of the hosting runtime when the guard is active and that runtime's adapter directory holds a preload next to this module; every other command is returned unchanged. */
 export function guardArgumentsV1(command: string, args: readonly string[], env: NodeJS.ProcessEnv = process.env, declared: TestSandboxProtocolV1 = readTestSandboxProtocolV1()): readonly string[] {
   const mode = env[declared.environment.guard] ?? declared.guard.defaultMode;
-  if (mode === "off" || !isHostRuntimeCommandV1(command)) return args;
-  const preload = fileURLToPath(new URL(`./${runtimeAdapterNameV1()}/🔌️preload/🟦️.ts`, import.meta.url));
+  if (mode === "off" || !isHostRuntimeCommandV1(command) || runtimeAdapterNameV1() !== "🍞️bun") return args;
+  const preload = fileURLToPath(new URL("./🍞️bun/🔌️preload/🟦️.ts", import.meta.url));
   return existsSync(preload) ? runtimeTestPreloadV1(args, preload) ?? args : args;
 }
 

@@ -18,7 +18,7 @@ export const CACHE_ROOT_IDS_V1:readonly CacheRootIdV1[]=Object.freeze(Object.key
 /** 🏠️ The roots a ledger declares (`host` is optional: a ledger without a folder below the home directory names three). */
 export const cacheRootIdsV1=(ledger:CacheLedgerV1):readonly CacheRootIdV1[]=>CACHE_ROOT_IDS_V1.filter(root=>ledger.roots[root]!==undefined);
 /** 🧑‍🔧️ Names the owner responsible for an area outside generic collection. */
-export type CacheOwnerV1="image"|"control"|"fleet"|"cargo"|"nx"|"nx-tooling"|"bazel"|"semio"|"sealed"|"test-evidence"|"dashboard"|"graph"|"remote-cache"|"remote-execution";
+export type CacheOwnerV1="image"|"control"|"fleet"|"cargo"|"nx"|"nx-tooling"|"bazel"|"semio"|"sealed"|"test-evidence"|"dashboard"|"run-record"|"graph"|"remote-cache"|"remote-execution";
 type Bilingual=Readonly<Record<CacheLanguageV1,string>>;
 /** 💰️ One declared budget: explicit bytes, a share of the partition, or whatever its siblings leave. */
 export type CacheBudgetV1=Readonly<{bytes:number}>|Readonly<{basisPoints:number}>|Readonly<{remainder:true}>;
@@ -36,7 +36,7 @@ export type CacheNeedComponentV1=Readonly<{id:string;area?:string;bytes?:number;
 /** 🧪️ A partition's need derived from measurement: the caps of its parts plus headroom plus the floor that must stay free. */
 export type CacheNeedV1=Readonly<{partition:string;measuredOn:string;headroomPercent:number;floorBytes:number;components:readonly CacheNeedComponentV1[]}>;
 /** 📍️ One declared home of cached bytes. */
-export type CacheAreaV1=Readonly<{id:string;root:CacheRootIdV1;kind:"partition"|"control"|"nested"|"tree";directory?:string;pattern?:string;partition?:string;budget?:CacheBudgetV1;managed?:Readonly<{owner:CacheOwnerV1}>;recreate?:"derived"|"carried";carry?:readonly string[];reclaim?:CacheReclaimV1;reclaimShare?:CacheReclaimShareV1;collect?:CacheCollectV1;writers:readonly string[];purpose:Bilingual}>;
+export type CacheAreaV1=Readonly<{id:string;root:CacheRootIdV1;kind:"partition"|"control"|"nested"|"tree";directory?:string;within?:string;pattern?:string;partition?:string;budget?:CacheBudgetV1;managed?:Readonly<{owner:CacheOwnerV1}>;recreate?:"derived"|"carried";carry?:readonly string[];reclaim?:CacheReclaimV1;reclaimShare?:CacheReclaimShareV1;collect?:CacheCollectV1;writers:readonly string[];purpose:Bilingual}>;
 /** 🪦️ One root that no writer feeds any more and the collector removes once it has been quiet. */
 export type CacheRetirementV1=Readonly<{root:CacheRootIdV1;directory:string;quietMs:number;reason:Bilingual;within?:string}>;
 /** 🥀️ The rule for cache roots that tools left below member directories: how long they stay quiet, which segments are never entered, which top-level directories are not looked at, and why they go. */
@@ -91,6 +91,11 @@ export function readCacheLedgerV1(value:unknown,partitions:CachePartitionBudgets
   }
   if(area.kind==="control"&&(area.collect===undefined)===(area.managed===undefined))refuse("control area "+area.id+" needs exactly one of collect and managed");
   if(area.collect&&(area.collect.custody==="lease")!==(area.collect.lease!==undefined))refuse("lease custody needs a resource: "+area.id);
+  if(area.within!==undefined){
+   const home=ledger.areas.find(other=>other.id===area.within);
+   if(area.kind!=="tree"||area.directory===undefined||home===undefined||home.kind!=="control"||home.root!==area.root||home.directory===undefined||!inside(segments(home.directory),segments(area.directory))||segments(home.directory).length===segments(area.directory).length)refuse("a carved-out tree area lies strictly inside a control area of its root: "+area.id);
+   continue;
+  }
   if(area.directory!==undefined)claimed.get(area.root)!.push(segments(area.directory));
  }
  const carvedOut:string[][][]=[];
@@ -288,7 +293,7 @@ export function planCachePressureV1(targets:readonly CacheTargetV1[],plans:reado
 /** 🔬️ Where a size came from: the filesystem's own (virtual) statfs, the size ledger written by a collection or a deep status, a walk of this very call, or nowhere. */
 export type CacheSourceV1="statfs"|"recorded"|"walked"|"unknown";
 /** 🏛️ One partition or control row of a status report. */
-export type CachePartitionRowV1=Readonly<{id:string;kind:"partition"|"control";directory:string;state:"mounted"|"detached"|"directory"|"absent";usedBytes:number|null;budgetBytes:number|null;capacityBytes:number|null;partial:boolean;owner:CacheOwnerV1;source:CacheSourceV1;recordedAtMs:number|null;envelopeBytes:number|null;declaredBytes:number|null;recreate:boolean;hostAllocatedBytes?:number|null;reclaimableBytes?:number|null}>;
+export type CachePartitionRowV1=Readonly<{id:string;kind:"partition"|"control";directory:string;state:"mounted"|"detached"|"directory"|"absent";usedBytes:number|null;budgetBytes:number|null;capacityBytes:number|null;partial:boolean;owner:CacheOwnerV1;source:CacheSourceV1;recordedAtMs:number|null;envelopeBytes:number|null;declaredBytes:number|null;recreate:boolean;hostAllocatedBytes?:number|null;reclaimableBytes?:number|null;reclaimNote?:Readonly<{en:string;de:string}>}>;
 /** 🧩️ One area row of a status report. */
 export type CacheAreaRowV1=Readonly<{id:string;root:CacheRootIdV1;partition:string|null;directory:string|null;present:boolean;measurable:boolean;usedBytes:number|null;budgetBytes:number|null;entries:number;partial:boolean;over:boolean;owner:CacheOwnerV1|null;source:CacheSourceV1;recordedAtMs:number|null}>;
 /** 🏚️ One retired or undeclared entry still on disk. */
@@ -307,6 +312,7 @@ export function formatCacheReportV1(language:CacheLanguageV1,report:CacheReportV
   const note=(row.owner==="control"||row.owner==="image"?"":text("note.managed",{owner:row.owner}))+(row.recreate&&row.envelopeBytes!==null&&row.declaredBytes!==null&&row.envelopeBytes!==row.declaredBytes?text("note.recreate",{actual:formatCacheBytesV1(row.envelopeBytes),declared:formatCacheBytesV1(row.declaredBytes)}):"");
   lines.push("  "+(row.budgetBytes===null?text("row.unbudgeted",{id:row.id,used:unit(row),note}):row.usedBytes===null?text("row.partitionUnmeasured",{id:row.id,state:text("state."+row.state),used:unit(row,row.state==="detached"||row.state==="absent"),budget:formatCacheBytesV1(row.budgetBytes),note}):text("row.partition",{id:row.id,state:text("state."+row.state),used:unit(row),budget:formatCacheBytesV1(row.budgetBytes),percent:percent(row.usedBytes,row.budgetBytes),note})));
   if((row.reclaimableBytes??0)>=CACHE_RUNTIME_V1.hostReclaimableReportBytes&&row.hostAllocatedBytes!=null)lines.push("    "+text("row.hostBlocks",{allocated:formatCacheBytesV1(row.hostAllocatedBytes),reclaimable:formatCacheBytesV1(row.reclaimableBytes!)}));
+  if((row.reclaimableBytes??0)>=CACHE_RUNTIME_V1.hostReclaimableReportBytes&&row.reclaimNote!==undefined)lines.push("    "+text("row.hostBlocksNow",{note:row.reclaimNote[language]}));
  }
  const nested=report.areas.filter(row=>row.partition!==null);
  if(nested.length){lines.push("",text("status.nested"));for(const row of nested)lines.push("  "+areaLine(text,row,unit));}

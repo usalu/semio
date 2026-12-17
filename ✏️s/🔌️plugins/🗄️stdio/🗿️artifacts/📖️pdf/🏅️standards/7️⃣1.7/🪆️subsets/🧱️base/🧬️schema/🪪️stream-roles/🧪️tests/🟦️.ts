@@ -9,7 +9,7 @@ import fixture from "../../../🧪️tests/🧫️fixtures/🪪️stream-roles/�
 import replay from "../../../🧪️tests/🧫️fixtures/🪪️stream-roles/🪢️replay/🔣️.json";
 import schema from "../🔣️.json";
 import { valueSchema as valueSchema } from "@semio-tech/framework/value/schema";
-import snapshotSchema from "../../📸️snapshot/🔣️.json";
+import { ownedSnapshotSchema as snapshotSchema } from "../../📸️snapshot/📦️owned/🟦️.ts";
 import { parsePdfAdmittedStreamRole, resolveIdentity, validateRoleInputs, validateRoleTransition, pageContent, closureOf, consumedInputs, generatorsOf } from "../🟦️.ts";
 import type { PdfIndirectObject } from "../../📸️snapshot/📄️document/🟦️.ts";
 

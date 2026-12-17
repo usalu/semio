@@ -75,6 +75,13 @@ const world=async(label:string)=>{
 };
 const records=(entryDirectory:string,name:string)=>existsSync(join(entryDirectory,name))?readFileSync(join(entryDirectory,name),"utf8").trim().split("\n").map(line=>JSON.parse(line)):[];
 
+test("verified promotion serializes captures sharing an inherited grant",async()=>{
+ const w=await world("B");let active=0,maximum=0;
+ const stage=async()=>{active++;maximum=Math.max(maximum,active);await new Promise<void>(resolve=>setTimeout(resolve,5));active--;return {status:"fresh",pointer:{digest:"a".repeat(64)}}};
+ await promoteVerifiedV1({...w.base,kernels:["one","two","three"],environment:{SEMIO_HOST_CAPACITY_GRANT:"held"},parallel:4,stage,argv:["repo","capacity","status"]});
+ expect(maximum).toBe(1);
+});
+
 test("a green run of the suites against the candidate is what moves the pointer: the pointer is still the old one while the suites run, the record names what was tested",async()=>{
  const w=await world("B"),before=w.digest();let during:string|undefined,candidate:string|undefined;
  const code=await promoteVerifiedV1({...w.base,argv:["repo","test-file","a.test.ts"],run:async target=>{during=w.digest();candidate=target.pointer.digest;return 0;}});
@@ -104,7 +111,11 @@ test("a suite that could not start rolls back, a start that is no test operation
  expect(ran).toBe(false);expect(plain.digest()).not.toBe(before);expect(plain.said.join("")).toContain("Sealed snapshot");
  const broken=await world("S"),kept=broken.digest();ran=false;
  expect(await promoteVerifiedV1({...broken.base,argv:["repo","test-file","a.test.ts"],run:async()=>{ran=true;return 0;}})).toBe(1);
- expect(ran).toBe(false);expect(broken.digest()).toBe(kept);expect(records(broken.entry.directory,"verifications.jsonl").at(-1)).toMatchObject({verdict:"rollback",reason:"blocked"});
+ expect(ran).toBe(false);expect(broken.digest()).toBe(kept);
+ const rollback=records(broken.entry.directory,"verifications.jsonl").at(-1);
+ expect(rollback).toMatchObject({verdict:"rollback",reason:"blocked",digest:kept,blockedAgainst:kept,
+  entries:[{entry:fixtureEntryV1,digest:kept,outcome:"blocked",blockedLocation:{path:"tool/helper.ts",line:1,column:expect.any(Number)}}]});
+ expect(Object.keys(rollback.entries[0].blockedLocation).sort()).toEqual(["column","line","path"]);
 });
 
 test("a peer that promoted a newer capture while the suites ran wins by adoption: the tested candidate is released, the pointer stays the peer's and the run succeeds",async()=>{

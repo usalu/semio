@@ -7,10 +7,22 @@ import { advanceScriptInvocation, scriptInvocationBudget, scriptInvocationEnviro
 import { compilerAdmissionBudgetV1, scriptCompilerAdmissionControlV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import { checkResourceLeaseControl } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { runOwnedCommand } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/🟦️.ts";
+import { firstFailureLanguagesV1 } from "../../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🟦️.ts";
+import { isRepoErrorV1, renderRepoErrorV1, repoErrorExitCodeV1 } from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
+import { faultDetailLineV1 } from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🟦️.ts";
 import { refuseDevV1 } from "../../📖️texts/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 
 const protocol = schema.definitions.Protocol.const;
+
+/** 🚨️ Renders a stage refusal at the child process boundary. */
+export function playgroundStageFailureV1(error: unknown, environment: Readonly<Record<string, string | undefined>>): Readonly<{ text: string; code: number }> {
+  if (isRepoErrorV1(error)) return { text: firstFailureLanguagesV1(environment).map(language => renderRepoErrorV1(error, language)).join("\n"), code: repoErrorExitCodeV1(error.code) };
+  if (!(error instanceof Error)) return { text: String(error), code: 1 };
+  const summary = error.stack ?? error.message;
+  return { text: error instanceof AggregateError || error.cause !== undefined ? `${summary}\n${faultDetailLineV1(error)}` : summary, code: 1 };
+}
+
 
 type Profile = "prototype" | "release";
 type Generated = readonly (readonly string[])[];
@@ -34,6 +46,9 @@ export type PlaygroundStageNameV1 = keyof PlaygroundStagesV1;
 
 /** 🧾️ Where one stage runs: the launch it belongs to (progress, cancellation, deadline, capacity frame) and the environment overrides its child starts from (on top of this process's environment). Without a launch (the birth of the root command) the child still runs as a reaped child of this process. */
 export type PlaygroundStageContextV1 = Readonly<{ invocation?: ScriptInvocation; environment?: NodeJS.ProcessEnv }>;
+
+/** 🪢️ Holds the Original runtime provider until the stage capacity and its cleanup settle. */
+export function withPlaygroundStageRuntimeV1<T,I>(original:I|undefined,scope:(original:I,body:()=>Promise<T>)=>Promise<T>,capacity:(original:I|undefined)=>Promise<T>):Promise<T>{return original===undefined?capacity(undefined):scope(original,()=>capacity(original));}
 
 /** 🧱️ Runs one heavy preparation stage in a short-lived child process and returns its serialized result. The child inherits the launch's issued invocation (so progress, cancellation and the deadline travel with it), its memory is handed back to the host when it exits, and the caller keeps only the small result. The request and result are files of a private directory that is removed afterwards.
  * @see ./📜️script.ts the child entry, ./🏭️handlers/🟦️.ts the stage bodies */

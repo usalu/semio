@@ -1,0 +1,25 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio:build:resident:drain:v1",
+ "title": "Promotion drains, it never kills",
+ "description": "EN: The pure decisions of the drain rule: a run pins its generation at start, a promotion only writes the pointer, a superseded service ends only with no client and no plan in flight, a run ends only its own process tree, a younger generation never ends a busy predecessor, and `stop` is the only signal to a service. DE: Die reinen Entscheidungen der Drain-Regel: Ein Lauf legt seine Generation beim Start fest, eine Beförderung schreibt nur den Zeiger, ein abgelöster Dienst endet nur ohne Client und ohne laufenden Plan, ein Lauf beendet nur seinen eigenen Prozessbaum, eine jüngere Generation beendet nie einen beschäftigten Vorgänger, und `stop` ist das einzige Signal an einen Dienst.",
+ "definitions": {
+  "Generation": {"type": "string", "pattern": "^[0-9a-f]{12,64}$|^g[0-9]+$"},
+  "Count": {"type": "integer", "minimum": 0},
+  "Action": {"enum": ["retain", "drain", "stop"]},
+  "Reason": {"enum": ["wanted", "clients", "in-flight", "unused"]},
+  "Service": {"type": "object", "additionalProperties": false, "required": ["generation", "clients", "inFlight", "stalledMs"], "properties": {"generation": {"$ref": "#/definitions/Generation"}, "clients": {"$ref": "#/definitions/Count"}, "inFlight": {"$ref": "#/definitions/Count"}, "stalledMs": {"$ref": "#/definitions/Count"}}},
+  "Verdict": {"type": "object", "additionalProperties": false, "required": ["generation", "action", "reason", "stuck"], "properties": {"generation": {"$ref": "#/definitions/Generation"}, "action": {"$ref": "#/definitions/Action"}, "reason": {"$ref": "#/definitions/Reason"}, "stuck": {"type": "boolean"}}},
+  "ProcessRow": {"type": "object", "additionalProperties": false, "required": ["pid", "ppid", "owner", "kind"], "properties": {"pid": {"type": "integer", "minimum": 1}, "ppid": {"type": "integer", "minimum": 0}, "owner": {"type": ["string", "null"]}, "kind": {"enum": ["run", "service", "tool"]}}},
+  "KillScope": {"type": "object", "additionalProperties": false, "required": ["pids", "unknown"], "properties": {"pids": {"type": "array", "items": {"type": "integer", "minimum": 1}}, "unknown": {"type": "boolean"}}},
+  "Retention": {"type": "object", "additionalProperties": false, "required": ["keep", "remove"], "properties": {"keep": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["digest", "reason"], "properties": {"digest": {"$ref": "#/definitions/Generation"}, "reason": {"enum": ["current", "run", "client", "previous", "young"]}}}}, "remove": {"type": "array", "items": {"$ref": "#/definitions/Generation"}}}},
+  "Policy": {"const": {"version": 1, "stuckAfterMilliseconds": 1800000, "predecessorStaleMilliseconds": 60000}},
+  "Texts": {"const": {
+   "stopRefused": {"en": "Not stopping the graph service: {count} client(s) still use it ({clients}). Wait for them to end, or run `repo service host stop --force`.", "de": "Der Graphdienst wird nicht beendet: {count} Client(s) nutzen ihn noch ({clients}). Warten Sie, bis sie enden, oder führen Sie `repo service host stop --force` aus."},
+   "scopeUnknown": {"en": "The process table could not be read, so the scope of the run is unknown: only its recorded root process {pid} is ended.", "de": "Die Prozesstabelle war nicht lesbar, daher ist der Umfang des Laufs unbekannt: nur sein aufgezeichneter Wurzelprozess {pid} wird beendet."},
+   "draining": {"en": "The graph service of generation {generation} drains: {clients} client(s) and {inFlight} plan(s) remain; it ends when both are gone.", "de": "Der Graphdienst der Generation {generation} läuft aus: {clients} Client(s) und {inFlight} Plan/Pläne verbleiben; er endet, sobald beide weg sind."},
+   "stuck": {"en": "The graph service of generation {generation} made no progress for {minutes} min while {clients} client(s) wait; it is reported, not ended.", "de": "Der Graphdienst der Generation {generation} machte {minutes} Min. keinen Fortschritt, während {clients} Client(s) warten; er wird gemeldet, nicht beendet."},
+   "predecessorBusy": {"en": "An older graph service (pid {pid}) still works for its runs; this one waits and never ends it.", "de": "Ein älterer Graphdienst (pid {pid}) arbeitet noch für seine Läufe; dieser wartet und beendet ihn nie."}
+  }}
+ }
+}

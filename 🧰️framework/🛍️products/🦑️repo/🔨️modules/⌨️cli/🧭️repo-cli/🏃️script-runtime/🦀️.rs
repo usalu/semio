@@ -2,8 +2,7 @@
 
 pub(super) use semio_framework_repo_launcher_workspaces as namespace;
 
-#[path = "📥️adoption/🦀️.rs"]
-mod adoption;
+use semio_framework_repo_runtime_adoption as adoption;
 
 use super::version::{registry, runtime_environment_supported, PreparationInterrupt};
 pub(crate) use super::version::observe_cancellation;
@@ -157,8 +156,7 @@ fn prepare(kind: &str, input: &super::entrypoint::RuntimeArguments<'_>, root: &P
         *completed = Some(code);
         return None;
     }
-    let task_cache_args = (kind == "build" && rest.iter().any(|word| word == "--json")
-        && semio_framework_repo_task_cache_status::selects(rest))
+    let task_cache_args = (kind == "build" && semio_framework_repo_task_cache_status::translates_usage_json(rest))
         .then(|| rest.iter().filter(|word| *word != "--json").cloned().collect::<Vec<_>>());
     let argv = launch_arguments(&text_list(&runtime["launch"]["before"])?, &flags, &script, &prefix, task_cache_args.as_deref().unwrap_or(rest));
     let mut command = Command::new(&executable);
@@ -349,8 +347,16 @@ fn acquire_runtime<'a>(
             return Err(Some(2));
         }
     };
-    if let Some(fleet) = fleet {
-        match adoption::fleet_archive::acquire(fleet, stores, name, runtime, &mut cancelled,
+    let pin = adoption::Installation { directory: &stores.user, executable: stores.executable, digest: stores.archive };
+    let archive_runtime = (|| {
+        if download["format"] != "zip" { return None; }
+        Some(adoption::fleet_archive::ArchiveRuntime {
+            archive_name, archive_bytes: size, member: download["member"].as_str()?, maximum_bytes: maximum, version,
+            probe: runtime["probe"]["arguments"].as_array()?.iter().map(Value::as_str).collect::<Option<_>>()?,
+        })
+    })();
+    if let Some((fleet, archive_runtime)) = fleet.zip(archive_runtime.as_ref()) {
+        match adoption::fleet_archive::acquire(fleet, &pin, name, archive_runtime, &mut cancelled,
             || provisioning(fleet.to_str().unwrap_or_default()))
         {
             Ok(path) => return Ok(path),
@@ -373,7 +379,7 @@ fn acquire_runtime<'a>(
         let offline = if locale == "de" { "Netzwerkzugriff deaktiviert" } else { "network access is disabled" };
         return Err(reason(offline));
     }
-    let _lease = match adoption::download_lease(stores, maximum, &mut cancelled, || {
+    let _lease = match adoption::download_lease(&pin, maximum, &mut cancelled, || {
         say("waitingForPeer", &[("runtime", name), ("version", version)]);
     }) {
         Ok(adoption::DownloadLease::Owned(guard)) => guard,
@@ -416,7 +422,10 @@ fn acquire_runtime<'a>(
     let digest = semio_framework_hash::sha256_hex(&archive);
     if digest != stores.archive { return Err(integrity("SHA-256", &digest, stores.archive)); }
     let archive = std::sync::Arc::new(archive);
-    match adoption::fleet_archive::install_download(std::sync::Arc::clone(&archive), stores, name, runtime, &mut cancelled) {
+    let installed = archive_runtime.as_ref()
+        .ok_or_else(|| std::io::Error::from(std::io::ErrorKind::InvalidData))
+        .and_then(|runtime| adoption::fleet_archive::install_download(std::sync::Arc::clone(&archive), &pin, name, runtime, &mut cancelled));
+    match installed {
         Ok(executable) => {
             if let Some(fleet) = fleet { adoption::fleet_archive::seed(fleet, stores.archive, archive, &mut cancelled); }
             if cancelled() { say("cancelled", &[]); return Err(Some(130)); }
@@ -479,9 +488,64 @@ pub fn verify_handoff() -> Result<Option<RegistryHandoff>, String> {
     })
 }
 
+mod fresh_direct;
 pub(crate) mod native_graph;
+mod selected_source;
 mod stage_lock;
 mod task_cache_status;
+
+
+fn serve_fresh_direct(root: &Path, args: &[String], registry: &Value, env: version::Environment<'_>,
+    run: &mut Option<Run>, words: &[&str]) -> Option<i32> {
+    use semio_framework_process_stdio::WorkerOutput;
+    use semio_framework_repo_library_build_graph::run_many_request::{self, pinned_plan};
+    use std::io::Write;
+
+    const BUILD: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build";
+    const PHASE: &str = "run.native-fresh-direct";
+    let stop = observe_cancellation()?;
+    let finish = |run: &mut Option<Run>, code| {
+        if let Some(record) = run.take() { record.finish(code); }
+        Some(code)
+    };
+    if stop() { return finish(run, 130); }
+    run.as_ref()?;
+    let protocol = version::language_protocol(root, registry).ok()?;
+    version::language(&protocol, registry["languages"].as_array()?, args, env, version::system_languages).ok()?;
+    let contracts = || [
+        ("🧭️selection/🏃️run-many/🧬️schema/🔣️.json", run_many_request::SCHEMA),
+        ("🧬️schema/🚪️admission.json", pinned_plan::ADMISSION),
+        ("🕸️graph/🏭️native-producer/🧬️schema/task-overlay.json", selected_source::SCHEMA),
+    ].iter().all(|(path, contract)| namespace::bounded_file(&root.join(BUILD).join(path), contract.len() as u64)
+        .is_some_and(|bytes| bytes == contract.as_bytes()));
+    let admitted = contracts();
+    if stop() { return finish(run, 130); }
+    if !admitted { return None; }
+    let mode = env("SEMIO_BUILD_MODE");
+    let result = semio_framework_repo_profile::phase(PHASE, None, || fresh_direct::attempt(
+        words, mode.as_deref(), &stop, |plan| selected_source::plan(root, plan, &stop),
+    ));
+    let document = match result {
+        Ok(Some(document)) => document,
+        Ok(None) => return None,
+        Err(code) => return finish(run, code),
+    };
+    let unchanged = contracts();
+    if stop() { return finish(run, 130); }
+    if !unchanged { return None; }
+
+    let written = WorkerOutput::stdout(&stop).and_then(|mut output| {
+        for part in document.as_bytes().chunks(32 * 1024) {
+            if stop() { return Err(std::io::ErrorKind::Interrupted.into()); }
+            output.write_all(part)?;
+            if let Some(record) = run.as_mut() { record.copy(part); }
+        }
+        Ok(())
+    });
+    let code = if stop() { 130 } else if written.is_ok() { 0 } else { 1 };
+    if code == 0 { semio_framework_repo_profile::mark("run.native-fresh-direct.served", None); }
+    finish(run, code)
+}
 
 /// 🚀️ Runs an attached build, script or workspace entry, or seals its registry for the retained launcher.
 pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, handoff: &mut Option<RegistryHandoff>) -> Option<i32> {
@@ -529,21 +593,24 @@ pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, hando
         }
         if build_owner == Some("tools") && !selected_runtime && input.tail.is_empty() {
             if let Some(code) = super::tools::verify::serve(root, args, &registry.document, &env, &executable) { return Some(code); }
+            if let Some(code) = super::tools::setup_warm::serve(root, args, &registry.document, &env) { return Some(code); }
         }
         if kind == "build" && !selected_runtime && input.tail.is_empty() {
-            if build_owner == Some("graph") && native_graph::requests_fresh(args) {
+            if build_owner == Some("graph") && !super::entrypoint::promotion_requested(&env) && native_graph::requests_fresh(args, &env) {
                 if let Some(cancelled) = observe_cancellation() {
-                    if let Some(code) = native_graph::serve_fresh(root, args, &env, &cancelled) { return Some(code); }
+                    if let Some(code) = super::help::refuse_build_syntax(args, &registry.document, &env) { return Some(code); }
+                    return Some(native_graph::serve_fresh(root, args, &registry.document, &env, &cancelled));
                 }
             }
         }
         let sealed_arguments;
         let args = if kind == "build" && input.tail.is_empty() && !selected_runtime && matches!(build_owner, Some("show" | "inputs"))
-            && semio_framework_repo_library_build_graph::public_catalogue::seals_first(args, &env, semio_framework_repo_library_build_graph::registered_default_tool()) {
+            && !native_graph::reports_to_file(args) && semio_framework_repo_library_build_graph::public_catalogue::seals_first(args, &env, semio_framework_repo_library_build_graph::registered_default_tool()) {
             let sealed = {
                 let cancelled = observe_cancellation()?;
                 let _seal = semio_framework_repo_profile::enter("graph.native-fresh.seal", None);
-                native_graph::seal(root, args, &env, &cancelled)
+                if let Some(code) = super::help::refuse_build_syntax(args, &registry.document, &env) { return Some(code); }
+                native_graph::seal(root, args, &registry.document, &env, &cancelled)
             };
             if let Err(code) = sealed { return Some(code); }
             sealed_arguments = semio_framework_repo_library_build_graph::public_catalogue::current_policy_arguments(args);
@@ -552,8 +619,11 @@ pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, hando
         let requests = build_owner.map(super::entrypoint::native_graph_requests);
         let accepts = |request| kind == "build" && input.tail.is_empty()
             && requests.is_none_or(|declared| declared.contains(&request));
+        let fresh_plan = (kind == "build" && build_owner == Some("run") && input.tail.is_empty() && !selected_runtime
+            && !super::entrypoint::promotion_requested(&env))
+            .then(|| fresh_direct::words(args, &env, || super::build_queries::pinned_inputs::plan_words(args, &env))).flatten();
         let task_cache = kind == "build" && input.tail.is_empty() && !selected_runtime
-            && task_cache_status::selects(args, &registry.document);
+            && task_cache_status::selects(args, &registry.document, &env);
         let pinned = (accepts("pinned-inputs") && !selected_runtime).then(|| {
             use semio_framework_repo_graph_pinned_snapshot::Request;
                 use semio_framework_repo_library_build_graph::{registered_default_tool};
@@ -575,7 +645,7 @@ pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, hando
             use semio_framework_repo_library_build_graph::{public_catalogue::PinnedQuery, registered_default_tool};
             PinnedQuery::parse(args,&env,registered_default_tool())
         }).flatten();
-        if task_cache || pinned.is_some() || current_graph.is_some() || pinned_plan.is_some() || current_plan.is_some() || catalogue.is_some() || pinned_catalogue.is_some() {
+        if fresh_plan.is_some() || task_cache || pinned.is_some() || current_graph.is_some() || pinned_plan.is_some() || current_plan.is_some() || catalogue.is_some() || pinned_catalogue.is_some() {
             if let Some(code) = super::help::refuse_build_syntax(args, &registry.document, &env) { return Some(code); }
             let entry = &registry.document["implementation"]["entries"]["build"];
             if entry["script"].as_str().filter(|path| relative_name(path)).is_some_and(|path| {
@@ -584,7 +654,9 @@ pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, hando
             }) {
                 let task_interrupt = task_cache.then(observe_cancellation).flatten();
                 record = Run::start_build(root, input.arguments, &env);
-                let result = if task_cache {
+                let result = if let Some(words) = fresh_plan {
+                    serve_fresh_direct(root, args, &registry.document, &env, &mut record, &words)
+                } else if task_cache {
                     task_interrupt.as_ref().and_then(|cancelled| task_cache_status::serve(root, args, &registry.document, &env, &mut record, cancelled))
                 } else if let Some(request) = pinned {
                     super::build_queries::pinned_inputs::serve(root, args, &registry.document, &env, &mut record, request)
@@ -618,7 +690,7 @@ pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, hando
             return completed;
         };
         if let Some((variable, value)) = parking::door::requester() { command.env(variable, value); }
-        if kind == "script" { super::unit_plan::configure_typescript(&mut command,&executable); }
+        if kind == "script" { super::unit_plan::configure_script_planners(&mut command,&executable); }
         if kind == "build" {
             configure_build_executable(&mut command, &executable);
             super::source_materialization::configure(&mut command, &executable);
@@ -768,22 +840,13 @@ pub(crate) fn run(mut command: Command, record: Option<Run>) -> i32 {
     };
     let _child=semio_framework_repo_profile::enter("spawn.bun",None);
     let code = if let Some(record) = record {
-        let record = std::sync::Mutex::new(record);
         let stdout = child.stdout.take().expect("piped runtime stdout");
         let stderr = child.stderr.take().expect("piped runtime stderr");
-        use super::run_record::tee;
-        use std::sync::atomic::{AtomicBool, Ordering};
-        let exited = AtomicBool::new(false);
-        let copy = |bytes: &[u8]| record.lock().unwrap_or_else(std::sync::PoisonError::into_inner).copy(bytes);
-        let status = std::thread::scope(|scope| {
-            scope.spawn(|| tee::relay(stdout, std::io::stdout(), &exited, copy));
-            scope.spawn(|| tee::relay(stderr, std::io::stderr(), &exited, copy));
-            let status = runtime_status(child.wait());
-            exited.store(true, Ordering::Release);
-            status
-        });
-        record.into_inner().unwrap_or_else(std::sync::PoisonError::into_inner).finish(status);
-        status
+        record.finish_piped(stdout, stderr, || {
+            let status = child.wait();
+            let waited = status.is_ok();
+            (runtime_status(status), waited)
+        })
     } else {
         runtime_status(child.wait())
     };

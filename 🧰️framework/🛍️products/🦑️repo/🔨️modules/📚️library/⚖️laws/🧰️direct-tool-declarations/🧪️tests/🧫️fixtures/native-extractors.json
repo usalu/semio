@@ -1,0 +1,141 @@
+[
+  {
+    "id": "powershell-continuation",
+    "path": "windows.ps1",
+    "text": "# a comment\n& node `\n  app.js\nrepo run app:test\n",
+    "findings": [
+      [
+        "node",
+        2
+      ]
+    ]
+  },
+  {
+    "id": "image-healthcheck-array",
+    "path": "Dockerfile",
+    "text": "FROM image\nHEALTHCHECK --interval=15s CMD [\"node\",\"health.js\"]\nRUN repo preflight \\\n  && cargo check\n",
+    "findings": [
+      [
+        "node",
+        2
+      ],
+      [
+        "cargo",
+        3
+      ]
+    ]
+  },
+  {
+    "id": "json-ordered-objects",
+    "path": "work.json",
+    "text": "{\n \"z\": {\"command\": \"bun z\"},\n \"a\": {\"command\": \"cargo a\"},\n \"scripts\": {\"z\": \"uv a\", \"a\": \"node a\"}\n}\n",
+    "findings": [
+      [
+        "bun",
+        2
+      ],
+      [
+        "cargo",
+        3
+      ],
+      [
+        "uv",
+        4
+      ],
+      [
+        "node",
+        4
+      ]
+    ]
+  },
+  {
+    "id": "json-spaced-key",
+    "path": "cfg.json",
+    "text": "{\n \"commands\": [\"bun\", \"cargo check\"],\n \"command\": \"repo run x\"\n}\n",
+    "findings": [
+      [
+        "cargo",
+        2
+      ]
+    ]
+  },
+  {
+    "id": "toml-array-and-alias-section",
+    "path": "x/.cargo/config.toml",
+    "text": "[target.a]\nrunner = [\"nice\", \"-n\", \"10\", \"cargo\", \"test\"]\n[alias]\na = \"node run\"\n[other]\nz = \"bun z\"\n",
+    "findings": [
+      [
+        "cargo",
+        2
+      ],
+      [
+        "node",
+        4
+      ]
+    ]
+  },
+  {
+    "id": "bazel-report-order",
+    "path": "BUILD.bazel",
+    "text": "execute([\"uv\", \"run\"])\ngenrule(cmd_bash = \"\"\"\nbun x\n\"\"\")\n",
+    "findings": [
+      [
+        "bun",
+        2
+      ],
+      [
+        "uv",
+        1
+      ]
+    ]
+  },
+  {
+    "id": "yaml-folded-and-exec-array",
+    "path": "wf.yml",
+    "text": "- run: >-\n    # skip\n    bun test\n- command: [\"uv\",\"run\",\"x.py\"]\n",
+    "findings": [
+      [
+        "bun",
+        3
+      ],
+      [
+        "uv",
+        4
+      ]
+    ]
+  },
+  {
+    "id": "markdown-inline-modals-and-fences",
+    "path": "README.md",
+    "text": "Please run `bun test`.\nDo not use `cargo test`.\n- Führe `uv run` aus.\n~~~bash\n$ node x\n~~~\n",
+    "findings": [
+      [
+        "bun",
+        1
+      ],
+      [
+        "uv",
+        3
+      ],
+      [
+        "node",
+        5
+      ]
+    ]
+  },
+  {
+    "id": "json-prose-shares-inline-rules",
+    "path": "⚙️operations/🔣️catalog.json",
+    "text": "{\n \"description\": \"Please run `bun test`. Do not use `cargo test`.\",\n \"summary\": \"Führe `uv run` aus.\"\n}\n",
+    "findings": [
+      [
+        "bun",
+        2
+      ],
+      [
+        "uv",
+        3
+      ]
+    ]
+  }
+]

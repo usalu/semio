@@ -275,3 +275,82 @@ fn restoring_a_mid_run_checkpoint_matches_the_uninterrupted_run_in_output_and_re
  let(restored_pages,restored_done,restored_spent)=run(&mut fx,9103);
  assert!(restored_pages.is_empty());assert_eq!(restored_done,done);assert_eq!(restored_spent,spent);
 }
+
+/// 🚪️ An unregistered route reaches lookup under the original job budget and retires its decoded envelope.
+#[test]
+fn io_job_reaches_route_lookup() {
+    let case: serde_json::Value = serde_json::from_str(include_str!("io-route.json")).unwrap();
+    let payload = semio_framework::io_schema::IoPayload::Text(case["text"].as_str().unwrap().into());
+    let payload: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&payload)).unwrap();
+    let request = serde_json::json!({"source":case["source"],"target":case["target"],"payload":payload});
+    let mut fx = Fixture::default();
+    let grant = RetainedCloneGrant { maximum_items: case["items"].as_u64().unwrap() as usize, maximum_copy_bytes: case["copyBytes"].as_u64().unwrap() as usize, ..fixture_grant() };
+    fx.drivers.insert(955, RegistryJobDriver::new(955, grant));
+    fx.start(955, crate::JOB_KIND_IO_RUN, serde_json::to_vec(&request).unwrap(), None);
+    let JobStep::Failed(bytes) = fx.terminal(955) else { panic!("unregistered route succeeded") };
+    let fault = fault_view(&bytes);
+    assert_eq!(fault.code, case["error"]);
+    assert_eq!(fault.message, case["message"]);
+    let limited = RetainedCloneGrant { maximum_copy_bytes: fixture_grant().maximum_copy_bytes, ..grant };
+    fx.drivers.insert(956, RegistryJobDriver::new(956, limited));
+    fx.start(956, crate::JOB_KIND_IO_RUN, serde_json::to_vec(&request).unwrap(), None);
+    let JobStep::Failed(bytes) = fx.terminal(956) else { panic!("underfunded route succeeded") };
+    let fault = fault_view(&bytes);
+    assert_eq!(fault.code, case["error"]);
+    assert_eq!(fault.message, case["insufficientCopyMessage"]);
+}
+
+#[test]
+fn two_phase_job_retires_after_its_deadline() {
+    let mut owner = work_caller();
+    let mut job = crate::TwoPhaseBoundedJob::admit("test", vec![7; 64], None, |_| Ok(Vec::new()), crate::BuiltinExecuteFn::Pure(|_| Ok(Vec::new())));
+    let mut finished = false;
+    for _ in 0..10000 {
+        if loan(&mut owner, fixture_grant(), 10000, 1, |cx| cx.with_original_retirement(|cx| job.close_step(cx))).unwrap() {
+            finished = true;
+            break;
+        }
+    }
+    assert!(finished && job.terminal_drop_is_shallow());
+    owner.finish();
+}
+
+#[test]
+fn original_io_retires_without_a_preexisting_decoder_receipt() {
+    use crate::io::IoOwners;
+    use semio_framework_job::OriginalJobFixtureCaller;
+    use semio_framework_value::RetainedCloneGrant;
+    use semio_os_kernel::io::control::{NativeSnapshotFailure, native_snapshot_turn};
+    let case: serde_json::Value = serde_json::from_str(include_str!("io-route.json")).unwrap();
+    let route = &case["retirement"];
+    let input: Vec<u8> = serde_json::from_value(route["input"].clone()).unwrap();
+    let stock = RetainedCloneGrant {maximum_items:1<<24,maximum_copy_bytes:1<<27,maximum_capacity_bytes:1<<28,maximum_release_bytes:1<<29,maximum_depth:4096};
+    let mut caller=OriginalJobFixtureCaller::admit(OperationId(9413),Generation(1),stock,||Some(1),u64::MAX,1<<36);
+    caller.birth_returns(stock);
+    let mut owners=IoOwners::new();
+    let grant=RetainedCloneGrant{maximum_items:16384,maximum_copy_bytes:1048576,maximum_capacity_bytes:1048576,maximum_release_bytes:1048576,maximum_depth:128};
+    let mut decoder=caller.admitted_decoder();
+    assert!(decoder.receiving_identity().is_none());
+    assert!(!caller.refreshed_turn_with_decoder(grant,&mut decoder,IoOwners::prepare).unwrap());
+    assert!(caller.refreshed_turn_with_decoder(grant,&mut decoder,IoOwners::prepare).unwrap());
+    let mut output=None;
+    caller.refreshed_turn_with_decoder(grant,&mut decoder,|cx|{
+        let turn=owners.run(cx,1024,|control|control.receive_nested::<Vec<u8>,Vec<u8>,NativeSnapshotFailure>(&mut output,&mut |slot,result,_,_,_|native_snapshot_turn(|work|{
+            work.performed();
+            *slot=Some(input.clone());
+            *result=Some(input.iter().map(|byte|byte+3).collect());
+            Ok(())
+        })))?;
+        turn.result.unwrap();
+        Ok(())
+    }).unwrap();
+    assert_eq!(serde_json::to_value(output).unwrap(),route["output"]);
+    for _ in 0..route["closeTurns"].as_u64().unwrap() {
+        assert!(owners.pending().is_some());
+        caller.refreshed_turn_with_decoder(grant,&mut decoder,|cx|cx.with_original_retirement(|cx|owners.retire(cx))).unwrap();
+    }
+    assert!(owners.pending().is_none());
+    caller.close_decoder(&mut decoder,grant);
+    let left=caller.remaining_grant();
+    caller.retire(left);
+}

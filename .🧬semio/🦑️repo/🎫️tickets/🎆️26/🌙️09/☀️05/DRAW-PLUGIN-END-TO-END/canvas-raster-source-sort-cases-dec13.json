@@ -1,0 +1,6 @@
+[
+ {"keys":["z","ä","a","β","aa"],"sorted":["a","aa","z","ä","β"],"duplicate":false},
+ {"keys":["b","a","b"],"sorted":["a","b","b"],"duplicate":true},
+ {"keys":[],"sorted":[],"duplicate":false},
+ {"keys":["one"],"sorted":["one"],"duplicate":false}
+]

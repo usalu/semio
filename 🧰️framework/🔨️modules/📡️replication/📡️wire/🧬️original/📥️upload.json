@@ -1,0 +1,163 @@
+{
+  "client": [
+    {
+      "name": "upload-open",
+      "frame": {
+        "OriginalUploadOpen": {
+          "request_id": 7,
+          "frontier": {
+            "document_id": "doc",
+            "head_edit_ordinal": 0,
+            "head_edit_id": "",
+            "last_commit_seq": 0,
+            "chain_hash": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "length": 3,
+          "media_type": "image/png"
+        }
+      }
+    },
+    {
+      "name": "upload-page",
+      "frame": {
+        "OriginalUploadPage": {
+          "request_id": 7,
+          "offset": 0,
+          "bytes": [
+            1,
+            2,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "name": "OriginalUploadCommit",
+      "frame": {
+        "OriginalUploadCommit": {
+          "request_id": 7
+        }
+      }
+    },
+    {
+      "name": "OriginalUploadCancel",
+      "frame": {
+        "OriginalUploadCancel": {
+          "request_id": 7
+        }
+      }
+    }
+  ],
+  "server": [
+    {
+      "name": "OriginalUploadOpened",
+      "frame": {
+        "OriginalUploadOpened": {
+          "request_id": 7
+        }
+      }
+    },
+    {
+      "name": "OriginalUploadAccepted",
+      "frame": {
+        "OriginalUploadAccepted": {
+          "request_id": 7,
+          "next_offset": 3
+        }
+      }
+    },
+    {
+      "name": "OriginalUploadCommitted",
+      "frame": {
+        "OriginalUploadCommitted": {
+          "request_id": 7,
+          "length": 3,
+          "hash": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "name": "OriginalUploadClosed",
+      "frame": {
+        "OriginalUploadClosed": {
+          "request_id": 7
+        }
+      }
+    },
+    {
+      "name": "OriginalUploadError",
+      "frame": {
+        "OriginalUploadError": {
+          "request_id": 7,
+          "code": "Canceled"
+        }
+      }
+    }
+  ]
+}

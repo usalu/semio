@@ -1,0 +1,571 @@
+{
+ "concurrent": {
+  "report": {
+   "tag": "concurrent-de",
+   "journey": "concurrent",
+   "hub": "http://127.0.0.1:6030",
+   "serves": [
+    "http://127.0.0.1:6031",
+    "http://127.0.0.1:6031"
+   ],
+   "locale": "de-DE",
+   "spaceId": "space",
+   "kinds": [
+    "3d.process"
+   ],
+   "rows": [
+    {
+     "kindId": "3d.process",
+     "plugin": "process",
+     "artifactId": "document",
+     "pass": true,
+     "checks": {
+      "A creates + opens": {
+       "pass": true,
+       "detail": {}
+      },
+      "B opens via Space index": {
+       "pass": true,
+       "detail": {}
+      },
+      "presence 2/2": {
+       "pass": true,
+       "detail": {}
+      },
+      "every window accepts interaction": {
+       "pass": true,
+       "detail": {}
+      },
+      "Both start from an empty timeline": {
+       "pass": true,
+       "detail": {
+        "artifactId": "document",
+        "locale": "de"
+       }
+      },
+      "Both author at once": {
+       "pass": true,
+       "detail": {
+        "artifactId": "document",
+        "verb": "addStep",
+        "submittedGapMs": 12,
+        "windowMs": 3000
+       }
+      },
+      "Concurrent edits converge": {
+       "pass": true,
+       "detail": {
+        "artifactId": "document",
+        "locale": "de",
+        "before": [],
+        "a": [
+         {
+          "index": 0,
+          "id": "step-a",
+          "kind": "Cut"
+         },
+         {
+          "index": 1,
+          "id": "step-b",
+          "kind": "Cut"
+         }
+        ],
+        "b": [
+         {
+          "index": 0,
+          "id": "step-a",
+          "kind": "Cut"
+         },
+         {
+          "index": 1,
+          "id": "step-b",
+          "kind": "Cut"
+         }
+        ]
+       }
+      },
+      "Hub commits both edits": {
+       "pass": true,
+       "detail": {
+        "artifactId": "document",
+        "hubHead": [
+         4,
+         6
+        ]
+       }
+      }
+     },
+     "faults": {
+      "A": [],
+      "B": []
+     }
+    }
+   ]
+  },
+  "cases": [
+   {
+    "name": "exact concurrent convergence in German",
+    "path": [],
+    "value": null,
+    "accepted": true
+   },
+   {
+    "name": "German report judged as English",
+    "path": [],
+    "value": null,
+    "accepted": false,
+    "locale": "en"
+   },
+   {
+    "name": "English browser locale in a German run",
+    "path": [
+     "locale"
+    ],
+    "value": "en-US",
+    "accepted": false
+   },
+   {
+    "name": "wrong journey",
+    "path": [
+     "journey"
+    ],
+    "value": "reconnect",
+    "accepted": false
+   },
+   {
+    "name": "peers fold the steps in opposite order",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Concurrent edits converge",
+     "detail",
+     "b"
+    ],
+    "value": [
+     {
+      "index": 0,
+      "id": "step-b",
+      "kind": "Cut"
+     },
+     {
+      "index": 1,
+      "id": "step-a",
+      "kind": "Cut"
+     }
+    ],
+    "accepted": false
+   },
+   {
+    "name": "only one concurrent step survived",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Concurrent edits converge",
+     "detail",
+     "a"
+    ],
+    "value": [
+     {
+      "index": 0,
+      "id": "step-a",
+      "kind": "Cut"
+     }
+    ],
+    "accepted": false
+   },
+   {
+    "name": "both peers lost the second step",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Concurrent edits converge",
+     "detail",
+     "a"
+    ],
+    "value": [
+     {
+      "index": 0,
+      "id": "step-a",
+      "kind": "Cut"
+     }
+    ],
+    "accepted": false,
+    "also": [
+     {
+      "path": [
+       "rows",
+       0,
+       "checks",
+       "Concurrent edits converge",
+       "detail",
+       "b"
+      ],
+      "value": [
+       {
+        "index": 0,
+        "id": "step-a",
+        "kind": "Cut"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "one edit overwrote the other under one id",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Concurrent edits converge",
+     "detail",
+     "a"
+    ],
+    "value": [
+     {
+      "index": 0,
+      "id": "step-a",
+      "kind": "Cut"
+     },
+     {
+      "index": 1,
+      "id": "step-a",
+      "kind": "Cut"
+     }
+    ],
+    "accepted": false
+   },
+   {
+    "name": "a drill instead of a cut",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Concurrent edits converge",
+     "detail",
+     "a",
+     1,
+     "kind"
+    ],
+    "value": "Drill",
+    "accepted": false
+   },
+   {
+    "name": "steps are not indexed in order",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Concurrent edits converge",
+     "detail",
+     "a",
+     1,
+     "index"
+    ],
+    "value": 5,
+    "accepted": false
+   },
+   {
+    "name": "the starting timeline was not empty",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Concurrent edits converge",
+     "detail",
+     "before"
+    ],
+    "value": [
+     {
+      "index": 0,
+      "id": "step-seed",
+      "kind": "Cut"
+     }
+    ],
+    "accepted": false
+   },
+   {
+    "name": "convergence concerns another locale",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Concurrent edits converge",
+     "detail",
+     "locale"
+    ],
+    "value": "en",
+    "accepted": false
+   },
+   {
+    "name": "the authors submitted outside the window",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Both author at once",
+     "detail",
+     "submittedGapMs"
+    ],
+    "value": 3001,
+    "accepted": false
+   },
+   {
+    "name": "the window was widened",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Both author at once",
+     "detail",
+     "windowMs"
+    ],
+    "value": 60000,
+    "accepted": false
+   },
+   {
+    "name": "wrong command",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Both author at once",
+     "detail",
+     "verb"
+    ],
+    "value": "removeStep",
+    "accepted": false
+   },
+   {
+    "name": "the Hub frontier advanced by one edit only",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Hub commits both edits",
+     "detail",
+     "hubHead"
+    ],
+    "value": [
+     4,
+     5
+    ],
+    "accepted": false
+   },
+   {
+    "name": "the Hub frontier regressed",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Hub commits both edits",
+     "detail",
+     "hubHead"
+    ],
+    "value": [
+     6,
+     4
+    ],
+    "accepted": false
+   },
+   {
+    "name": "the Hub frontier is not an integer",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Hub commits both edits",
+     "detail",
+     "hubHead"
+    ],
+    "value": [
+     "admin 401",
+     "admin 401"
+    ],
+    "accepted": false
+   },
+   {
+    "name": "the commit concerns another document",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Hub commits both edits",
+     "detail",
+     "artifactId"
+    ],
+    "value": "other",
+    "accepted": false
+   },
+   {
+    "name": "a required check failed",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Hub commits both edits",
+     "pass"
+    ],
+    "value": false,
+    "accepted": false
+   },
+   {
+    "name": "a required check is absent",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Hub commits both edits"
+    ],
+    "value": null,
+    "accepted": false
+   },
+   {
+    "name": "browser fault on peer B",
+    "path": [
+     "rows",
+     0,
+     "faults",
+     "B"
+    ],
+    "value": [
+     "TypeError"
+    ],
+    "accepted": false
+   }
+  ]
+ },
+ "crossUndo": {
+  "report": {
+   "tag": "cross-undo-en",
+   "journey": "cross-undo",
+   "hub": "http://127.0.0.1:6030",
+   "serves": [
+    "http://127.0.0.1:6031",
+    "http://127.0.0.1:6031"
+   ],
+   "locale": "en-US",
+   "spaceId": "space",
+   "kinds": [
+    "3d.process"
+   ],
+   "rows": [
+    {
+     "kindId": "3d.process",
+     "plugin": "process",
+     "artifactId": "document",
+     "pass": true,
+     "checks": {
+      "A creates + opens": {
+       "pass": true,
+       "detail": {}
+      },
+      "B opens via Space index": {
+       "pass": true,
+       "detail": {}
+      },
+      "presence 2/2": {
+       "pass": true,
+       "detail": {}
+      },
+      "every window accepts interaction": {
+       "pass": true,
+       "detail": {}
+      },
+      "A edits → B sees": {
+       "pass": true,
+       "detail": {}
+      },
+      "B edits → A sees": {
+       "pass": true,
+       "detail": {}
+      },
+      "A's undo under B's later edit keeps B's edit": {
+       "pass": true,
+       "detail": {}
+      },
+      "A's redo restores A's edit under B's": {
+       "pass": true,
+       "detail": {}
+      },
+      "B's undo withdraws only B's edit": {
+       "pass": true,
+       "detail": {}
+      },
+      "B's redo restores only B's edit": {
+       "pass": true,
+       "detail": {}
+      },
+      "B's next undo leaves A's edit alone": {
+       "pass": true,
+       "detail": {}
+      },
+      "the hub refuses another actor's crafted undo of A's edit, and nothing changes": {
+       "pass": true,
+       "detail": {}
+      }
+     },
+     "faults": {
+      "A": [],
+      "B": []
+     }
+    }
+   ]
+  },
+  "cases": [
+   {
+    "name": "every cross-undo check passed in English",
+    "path": [],
+    "value": null,
+    "accepted": true
+   },
+   {
+    "name": "every cross-undo check passed in German",
+    "path": [
+     "locale"
+    ],
+    "value": "de-DE",
+    "accepted": true,
+    "locale": "de"
+   },
+   {
+    "name": "the crafted undo was not refused",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "the hub refuses another actor's crafted undo of A's edit, and nothing changes",
+     "pass"
+    ],
+    "value": false,
+    "accepted": false
+   },
+   {
+    "name": "B's redo check is absent",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "B's redo restores only B's edit"
+    ],
+    "value": null,
+    "accepted": false
+   },
+   {
+    "name": "browser fault on peer A",
+    "path": [
+     "rows",
+     0,
+     "faults",
+     "A"
+    ],
+    "value": [
+     "pageerror"
+    ],
+    "accepted": false
+   }
+  ]
+ }
+}

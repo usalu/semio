@@ -1,0 +1,15 @@
+Index: /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs
+===================================================================
+--- /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs
++++ /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs
+@@ -64,9 +64,9 @@
+     let tool_ids = scene.steps.iter().filter_map(|step| {
+         let solid = match &step.measure {
+             ProcessMeasure::Cut { tool, .. } => tool,
+             ProcessMeasure::Attach { component, .. } => component,
+-            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } => return None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } => return None,
+         };
+         let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);
+         assert!(loaded.tool_solids.contains(&handle));
+         Some((step.id.clone(), handle.child_id))

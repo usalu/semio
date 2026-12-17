@@ -79,6 +79,7 @@
     "https://semio.tech/os/plugin/factory-creation-target/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🔎️discovery/🧩️factory-shards/🧬️schema/creation-target.json",
     "https://semio.tech/schema/os/extension-store-record.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏪️store/📥️installation/🧬️schema/🔣️.json",
     "plugin.typing.edit.settlement.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛠️tool-machine/⌨️typing/✍️edit/🧬️schema/🔣️.json",
+    "schema://semio.plugin/WasmFunctionNamesV1": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🏷️function-names/🧬️schema/🔣️.json",
     "schema://semio.plugin/WasmOptimizePolicyV1": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🪶️wasm-opt/🧬️schema/🔣️.json",
     "schema://semio.plugin/browser-transpile-receipt/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🧬️schema/🔣️.json",
     "semio.artifact.retained-command.metadata-retirement.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/♻️metadata/🧬️schema/🔣️.json",

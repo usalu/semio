@@ -673,6 +673,16 @@
         }
       }
     },
+    "OwnerSelection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "selectedTargets", "selectedInputs"],
+      "properties": {
+        "version": { "const": 1 },
+        "selectedTargets": { "type": "array", "items": { "type": "string" } },
+        "selectedInputs": { "type": "array", "items": { "type": "string" } }
+      }
+    },
     "RetirementPlan": {
       "type": "object",
       "additionalProperties": false,
@@ -741,6 +751,7 @@
               "kind": {
                 "enum": [
                   "inference",
+                  "owner-selection",
                   "observation",
                   "pack",
                   "index",

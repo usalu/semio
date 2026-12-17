@@ -2613,25 +2613,39 @@
     }
    },
    "500": {
-    "status": "unavailable",
-    "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "The stack is 0.96 x 0.70 x 1.06 m = 1.9 x 1.4 x 2.1 mm on paper at 1:500, under 3 mm: the single boxes (0.34 m = 0.7 mm), their joints, the flattened box (14 mm = 0.03 mm) and the lid flaps would merge into one anonymous speck.",
-     "de": "Der Stapel misst 0,96 x 0,70 x 1,06 m = 1,9 x 1,4 x 2,1 mm auf dem Papier bei 1:500, unter 3 mm: die einzelnen Kartons (0,34 m = 0,7 mm), ihre Fugen, der flache Karton (14 mm = 0,03 mm) und die Deckelklappen würden zu einem namenlosen Fleck verschmelzen."
-    },
-    "limitingFeature": {
-     "en": "Flattened box under the stack, 14 mm (0.03 mm on paper)",
-     "de": "Flacher Karton unter dem Stapel, 14 mm (0,03 mm auf dem Papier)"
-    },
-    "limitingSizeM": 0.014,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
-     }
-    ]
-   }
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.18, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "flat-box", "bone": "flat-box", "role": "body", "z": 2.0, "filled": true, "tone": 0.5, "region": "flat-box", "material": "kraft-board-worn", "kind": "poly", "points": [[0, 0], [0.96, 0], [0.96, 0.014], [0, 0.014]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.35, "z1": 0.35}},
+            {"id": "stack", "bone": "box-1", "role": "body", "z": 3.0, "filled": true, "tone": 0.63, "region": "stacked-boxes", "material": "kraft-board-worn", "kind": "poly", "points": [[0, 0], [0.614, 0], [0.614, 0.696], [0, 0.696]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.172, "z1": 0.172}},
+            {"id": "box-3", "bone": "box-3", "role": "body", "z": 3.1, "filled": true, "tone": 0.7, "region": "carried-box", "material": "kraft-board", "kind": "poly", "points": [[0, 0], [0.614, 0], [0.614, 0.354], [0, 0.354]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.172, "z1": 0.172}}
+          ],
+          "front": [
+            {"id": "flat-box", "bone": "flat-box", "role": "body", "z": 2.0, "filled": true, "tone": 0.5, "region": "flat-box", "material": "kraft-board-worn", "kind": "poly", "points": [[0, 0], [0.96, 0], [0.96, 0.014], [0, 0.014]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.35, "z1": 0.35}},
+            {"id": "stack", "bone": "box-1", "role": "body", "z": 3.0, "filled": true, "tone": 0.63, "region": "stacked-boxes", "material": "kraft-board-worn", "kind": "poly", "points": [[0, 0], [0.614, 0], [0.614, 0.696], [0, 0.696]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.172, "z1": 0.172}},
+            {"id": "box-3", "bone": "box-3", "role": "body", "z": 3.1, "filled": true, "tone": 0.7, "region": "carried-box", "material": "kraft-board", "kind": "poly", "points": [[0, 0], [0.614, 0], [0.614, 0.354], [0, 0.354]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.172, "z1": 0.172}}
+          ],
+          "plan": [
+            {"id": "flat-box", "bone": "flat-box", "role": "body", "z": 1.0, "filled": true, "tone": 0.5, "region": "flat-box", "material": "kraft-board-worn", "kind": "poly", "points": [[0, 0], [0.96, 0], [0.96, 0.014], [0, 0.014]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.35, "z1": 0.35}},
+            {"id": "stack", "bone": "box-1", "role": "body", "z": 2.0, "filled": true, "tone": 0.63, "region": "stacked-boxes", "material": "kraft-board-worn", "kind": "poly", "points": [[0, 0], [0.614, 0], [0.614, 0.696], [0, 0.696]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.172, "z1": 0.172}},
+            {"id": "box-3", "bone": "box-3", "role": "body", "z": 3.0, "filled": true, "tone": 0.7, "region": "carried-box", "material": "kraft-board", "kind": "poly", "points": [[0, 0], [0.614, 0], [0.614, 0.354], [0, 0.354]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.172, "z1": 0.172}}
+          ]
+        },
+        "decisions": {
+          "silhouette": {"en": "A tower on a sheet, 1.9 mm long and 2.1 mm high on paper: the flattened box as a line of 960 by 700 mm on the floor, the two lower boxes as one block of 614 by 344 by 696 mm and the top box of 354 mm on its own bone, the true views of the 1:500 body. The one joint that stays is the one that opens: the top box is lifted off, carried and set down.", "de": "Ein Turm auf einem Blatt, auf Papier 1,9 mm lang und 2,1 mm hoch: der flachgelegte Karton als Strich von 960 mal 700 mm auf dem Boden, die zwei unteren Kartons als ein Block von 614 mal 344 mal 696 mm und der oberste Karton von 354 mm an seinem eigenen Knochen, die wahren Ansichten des 1:500-Körpers. Die eine Fuge, die bleibt, ist jene, die sich öffnet: der oberste Karton wird abgehoben, getragen und abgestellt."},
+          "retained": {"en": "Flat box, stack and the carried box.", "de": "Flacher Karton, Stapel und der getragene Karton."},
+          "merged": {"en": "The two lower boxes are one block on the lowest box; their joint is not drawn.", "de": "Die zwei unteren Kartons sind ein Block am untersten Karton; ihre Fuge ist nicht gezeichnet."},
+          "omitted": {"en": "The four lid flaps of the top box, the tape, the hand holes and the joint between the lower boxes.", "de": "Die vier Deckelklappen des obersten Kartons, das Klebeband, die Grifflöcher und die Fuge zwischen den unteren Kartons."},
+          "thinElements": {"en": "Nothing is thickened: the flattened box is 14 mm (0.03 mm on paper) and reads as the line of the body pen of 0.18 mm, 0.21 mm with its own thickness.", "de": "Nichts ist verdickt: der flachgelegte Karton misst 14 mm (0,03 mm auf Papier) und liest sich als Linie des Körperstifts von 0,18 mm, mit seiner eigenen Dicke 0,21 mm."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Flat box 0.5, stack 0.63, top box 0.7; one body pen of 0.18 mm.", "de": "Flacher Karton 0,5, Stapel 0,63, oberster Karton 0,7; ein Körperstift von 0,18 mm."},
+          "overlays": {"en": "Stack, carried box and flat box carry their three regions.", "de": "Stapel, getragener Karton und flacher Karton tragen ihre drei Regionen."}
+        }
+      }
   },
   "symbols": [
    {

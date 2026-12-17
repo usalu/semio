@@ -1,0 +1,45 @@
+[
+  {
+    "name": "single bounded chooser payload",
+    "file": "icon.png",
+    "contentLength": 32768,
+    "payloadSymbol": "A",
+    "nonce": "0000000000000041",
+    "chunkLengths": [
+      32768
+    ]
+  },
+  {
+    "name": "bounded chooser echoes only one correlation across the ordered chunk stream",
+    "file": "canvas.png",
+    "contentLength": 350001,
+    "payloadSymbol": "Z",
+    "nonce": "0000000000000042",
+    "chunkLengths": [
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      22321
+    ]
+  },
+  {
+    "name": "cancellation stops before the next chunk",
+    "file": "cancelled.png",
+    "contentLength": 65537,
+    "payloadSymbol": "Q",
+    "nonce": "0000000000000043",
+    "chunkLengths": [
+      32768,
+      32768,
+      1
+    ],
+    "abortAfter": 1
+  }
+]

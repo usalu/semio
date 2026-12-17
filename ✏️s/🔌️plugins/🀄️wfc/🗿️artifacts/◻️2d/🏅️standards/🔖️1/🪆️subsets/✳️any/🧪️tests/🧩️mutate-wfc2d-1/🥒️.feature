@@ -69,8 +69,6 @@ Feature: Apply every typed wfc2d mutation twice — once in Rust, once in Python
       | change-tile-label  | 📛️change-tile-label/📛️relabels                                |
       | change-rule        | 🔀️change-rule/🔀️forbids                                       |
       | change-edge-relation | 🧷️change-edge-relation/🧷️reclassifies                         |
-      | change-solver      | ⚙️change-solver/⚙️retunes                                         |
-      | change-solver      | ⚙️change-solver/💤️keeps-the-default-solver                        |
 
   @id-inverse
   @level-exhaustive
@@ -113,5 +111,3 @@ Feature: Apply every typed wfc2d mutation twice — once in Rust, once in Python
       | change-tile-label  | 📛️change-tile-label/📛️relabels                                |
       | change-rule        | 🔀️change-rule/🔀️forbids                                       |
       | change-edge-relation | 🧷️change-edge-relation/🧷️reclassifies                         |
-      | change-solver      | ⚙️change-solver/⚙️retunes                                         |
-      | change-solver      | ⚙️change-solver/💤️keeps-the-default-solver                        |

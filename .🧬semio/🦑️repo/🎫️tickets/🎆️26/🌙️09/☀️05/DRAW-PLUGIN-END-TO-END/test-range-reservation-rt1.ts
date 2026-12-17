@@ -1,0 +1,48 @@
+/** 🧪 Checks the staged reservation decoder against canonical production frame and pack codecs. */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+const { decodeAppFrame, encodeAppFrame } = await import(resolve("🧰️framework/🔨️modules/🧾️app-channel/🎞️frame-codec/🟦️.ts"));
+const { decodePackValue, encodePackValue } = await import(resolve("🧰️framework/🔨️modules/🎁️packs/🟦️.ts"));
+const stage = resolve(".cache/rt1/tree/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📤️publication/🟦️.ts");
+const source = readFileSync(stage, "utf8"), start = source.indexOf("export function decodeIntentOperationReservationV1"), end = source.indexOf("/** 🎟️ Reads a marked reservation", start);
+assert(start >= 0 && end > start);
+const snippet = source.slice(start, end).replace("export function", "function") + "\nreturn decodeIntentOperationReservationV1;";
+const canonical = (a: Uint8Array, b: Uint8Array) => { if (a.length !== b.length || a.some((x, i) => x !== b[i])) throw Error("noncanonical"); };
+const decode = new Function("decodeAppFrame", "encodeAppFrame", "decodePackValue", "encodePackValue", "canonical", "BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES", new Bun.Transpiler({ loader: "ts" }).transformSync(snippet))(decodeAppFrame, encodeAppFrame, decodePackValue, encodePackValue, canonical, 262144);
+const emit = (value: unknown, in_reply_to = 0) => encodeAppFrame({ Emit: { in_reply_to, document_ops: [], config_ops: [], draft_ops: [], output: encodePackValue(value as never), diagnostics: [], child_ops: [] } });
+assert.deepEqual(decode(emit({ kind: "typed-operation-accepted-v1", operationId: "912345678901234", generation: "18" })), { operation: 912345678901234n, generation: 18n });
+for (const value of [null, {}, {operationId:"1",generation:"2"}, {kind:"wrong",operationId:"1",generation:"2"}, {operationId:"1"}, {operationId:"1",generation:"2",other:"3"}, {operationId:"01",generation:"2"}, {operationId:"18446744073709551616",generation:"2"}, {operationId:"1",generation:2}, {operationId:"-1",generation:"2"}]) assert.equal(decode(emit(value)), null);
+assert.equal(decode(emit({kind:"typed-operation-accepted-v1",operationId:"1",generation:"2"}, 1)), null);
+assert.throws(() => decode(new Uint8Array([...emit({operationId:"1",generation:"2"}), 0])), /noncanonical|trailing/);
+assert.throws(() => decode(new Uint8Array(262145)), /size/);
+console.log("PASS exact staged reservation decode; unrelated outcomes unchanged by disabled decoder");
+
+const worker = readFileSync(resolve(".cache/rt1/tree/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🟦️.ts"), "utf8");
+const first = worker.indexOf("export class OwnedOperationBindingsV1"), last = worker.indexOf("/** 🎫️ One explicitly", first);
+assert(first >= 0 && last > first);
+const Binding = new Function(new Bun.Transpiler({loader:"ts"}).transformSync(worker.slice(first,last).replace("export class","class") + "\nreturn OwnedOperationBindingsV1;"))();
+const owner = {spaceId:"s",documentId:"d",surfaceId:"v",activation:"1",instance:0,actionSequence:1};
+const binding = new Binding(), receipt = {operation:7n,generation:2n};
+binding.bind(owner, receipt);
+assert.throws(() => binding.bind(owner, receipt), /collision/);
+assert.throws(() => binding.bind({...owner,actionSequence:2}, receipt), /collision/);
+assert.throws(() => binding.bind(owner, {operation:8n,generation:2n}), /collision/);
+binding.bind({...owner,actionSequence:2}, {operation:7n,generation:3n});
+binding.bind({...owner,activation:"2",actionSequence:1}, receipt);
+const full = new Binding(); for (let i=0;i<128;i++) full.bind({...owner,actionSequence:i+1},{operation:BigInt(i),generation:1n});
+assert.throws(() => full.bind({...owner,actionSequence:129},{operation:129n,generation:1n}), /capacity/);
+console.log("PASS staged scoped action binding collision, replay, generations and capacity");
+
+const valid = {kind:"typed-operation-accepted-v1",operationId:"1",generation:"2"};
+const invalid = [{...valid,operationId:"01"}, {...valid,operationId:"18446744073709551616"}, {...valid,generation:2}, {...valid,kind:"wrong"}, {...valid,extra:1}, {kind:valid.kind,operationId:"1"}];
+for (const value of invalid) assert.equal(decode(emit(value)), null);
+const {createRequire} = await import("node:module");
+const require = createRequire(resolve("✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🟦️.mjs"));
+const Ajv = require("ajv");
+const schema = JSON.parse(readFileSync(resolve(".cache/rt1/tree/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json"), "utf8"));
+const validate = new Ajv({strict:true}).compile({$ref:"#/definitions/acceptedTypedOperationV1",definitions:schema.definitions});
+assert.equal(validate(valid), true);
+for (const value of invalid) assert.equal(validate(value), false, JSON.stringify(value));
+assert.equal(validate({operationId:"1",generation:"2"}), false);
+console.log("PASS schema and independent Ajv agreement on accepted marker and malformed inputs");

@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "pluginId": "raster",
+  "appId": "s.raster.raster@1/*#editor",
+  "window": "raster-composite",
+  "cases": [
+    {
+      "name": "raster fragment",
+      "schema": "s.raster.clipboard.v1",
+      "command": "paste",
+      "owner": "app",
+      "bytes": [
+        137,
+        80,
+        78,
+        71,
+        13,
+        10,
+        26,
+        10
+      ],
+      "accepted": true
+    },
+    {
+      "name": "system PNG",
+      "schema": "semio.clipboard.png.v1",
+      "command": "paste",
+      "owner": "app",
+      "bytes": [
+        137,
+        80,
+        78,
+        71,
+        13,
+        10,
+        26,
+        10
+      ],
+      "accepted": true
+    },
+    {
+      "name": "unknown fragment",
+      "schema": "other",
+      "command": "paste",
+      "owner": "app",
+      "bytes": [
+        1,
+        2
+      ],
+      "accepted": false
+    },
+    {
+      "name": "other command",
+      "schema": "s.raster.clipboard.v1",
+      "command": "other",
+      "owner": "app",
+      "bytes": [
+        1,
+        2
+      ],
+      "accepted": false
+    },
+    {
+      "name": "plugin command",
+      "schema": "s.raster.clipboard.v1",
+      "command": "paste",
+      "owner": "plugin",
+      "bytes": [
+        1,
+        2
+      ],
+      "accepted": false
+    }
+  ]
+}

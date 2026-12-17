@@ -1,0 +1,106 @@
+{
+  "files": [
+    "adapter/on-list.ts",
+    "caller/exists.ts",
+    "src/direct-entry.ts"
+  ],
+  "source": {
+    "adapter/physical.ts": "",
+    "pins/package.json": "{\"version\":\"1.2.3\",\"rows\":[{\"kind\":\"host\",\"sha\":\"block\"}]}",
+    "pins/empty.json": "{\"rows\":[]}",
+    "funnels/ready.ts": "const path = registeredProcessMarker()",
+    "funnels/missing-marker.ts": "unknownCall()"
+  },
+  "tools": [
+    {
+      "id": "known",
+      "commands": [
+        "cargo"
+      ],
+      "adapter": "adapter/on-list.ts",
+      "adapterScope": [
+        "adapter/**"
+      ],
+      "allowedCallers": [
+        "caller/*.ts"
+      ],
+      "provision": {
+        "installer": "adapter/physical.ts"
+      },
+      "pin": {
+        "state": "pinned",
+        "version": {
+          "file": "pins/package.json",
+          "format": "json",
+          "pointer": "/version"
+        },
+        "digests": {
+          "file": "pins/package.json",
+          "pointer": "/rows",
+          "where": {
+            "kind": "host"
+          },
+          "sha256": "sha"
+        }
+      }
+    },
+    {
+      "id": "unknown-pin",
+      "commands": [
+        "fake"
+      ],
+      "adapter": "adapter/missing.ts",
+      "adapterScope": [
+        "adapter/missing*.ts",
+        "unlisted/**"
+      ],
+      "allowedCallers": [
+        "caller/?.ts"
+      ],
+      "provision": {
+        "installer": "adapter/not-present.ts"
+      },
+      "pin": {
+        "state": "constrained",
+        "version": {
+          "file": "pins/package.json",
+          "format": "json",
+          "pointer": "/missing"
+        },
+        "digests": {
+          "file": "pins/empty.json",
+          "pointer": "/rows",
+          "where": {},
+          "sha256": "sha"
+        }
+      }
+    },
+    {
+      "id": "float",
+      "commands": [
+        "float"
+      ],
+      "adapter": "adapter/physical.ts",
+      "adapterScope": [],
+      "allowedCallers": [],
+      "provision": {},
+      "pin": {
+        "state": "floating"
+      }
+    }
+  ],
+  "funnels": [
+    {
+      "path": "funnels/ready.ts",
+      "marker": "registeredProcessMarker"
+    },
+    {
+      "path": "funnels/missing-marker.ts",
+      "marker": "registeredProcessMarker"
+    },
+    {
+      "path": "funnels/missing.ts",
+      "marker": "registeredProcessMarker"
+    }
+  ]
+}

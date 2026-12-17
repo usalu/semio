@@ -25,6 +25,8 @@ path = "../../🦀️.rs"
 artifact-app-testing = []
 
 [dependencies]
+semio-plugin-decl-tool-records = { path = "../../../📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust" }
+semio-plugin-decl-viewer-actions = { path = "../../../📜️declaration/🧩️app/🛡️viewer-actions-and-transaction-outcomes/📦️packages/🦀️rust" }
 semio-plugin-host-configuration = { path = "../../📨️emission/🏛️host/📦️packages/🦀️rust" }
 semio-framework-value-persistent={path="../../../../../../../🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust"}
 semio-framework-value-native-owned.workspace = true

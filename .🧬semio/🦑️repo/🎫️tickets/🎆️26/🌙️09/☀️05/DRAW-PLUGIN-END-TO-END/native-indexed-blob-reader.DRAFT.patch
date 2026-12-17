@@ -1,0 +1,77 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📖️archive-source.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📖️archive-source.rs
+@@ -13,9 +13,13 @@
+     pub sha256: [u8; 32],
+ }
+ 
+-/// 🧾️ A closure-scoped immutable view holds one verified folder prefix and bounded index.
+-pub struct NativeFolderBlobSnapshot<'a>{_guard:std::sync::MutexGuard<'a,()>,file:File,index:std::collections::BTreeMap<[u8;32],(u64,u64)>}
+-impl NativeFolderBlobSnapshot<'_>{
++/// 📚️ Retains the exact verified original file and bounded page index while the actor yields.
++pub struct NativeFolderBlobReader {
++    file: File,
++    index: std::collections::BTreeMap<[u8; 32], (u64, u64)>,
++}
++
++impl NativeFolderBlobReader {
+  /// 📄️ Reads and authenticates one indexed page in bounded windows without rescanning the log.
+  pub fn read_page(&mut self,hash:&str,output:&mut[u8],cancelled:&impl Fn()->bool)->io::Result<Option<usize>>{
+   if hash.len()!=64{return Err(io::Error::new(ErrorKind::InvalidInput,"invalid blob hash"))}let mut key=[0u8;32];for(i,pair)in hash.as_bytes().chunks_exact(2).enumerate(){let digit=|b:u8|match b{b'0'..=b'9'=>Some(b-b'0'),b'a'..=b'f'=>Some(b-b'a'+10),_=>None};key[i]=(digit(pair[0]).ok_or_else(||io::Error::new(ErrorKind::InvalidInput,"invalid blob hash"))?<<4)|digit(pair[1]).ok_or_else(||io::Error::new(ErrorKind::InvalidInput,"invalid blob hash"))?;}
+@@ -86,12 +90,22 @@
+         Ok(Some(NativeFolderArchiveSource { file, seal, offered: 0 }))
+     }
+ 
+-    /// 🔒️ Verifies the folder prefix once and holds its shared lock for the closure traversal.
+-    pub fn open_blob_snapshot(&self,cancelled:&impl Fn()->bool,progress:&mut impl FnMut(BlobClosureProgress))->io::Result<NativeFolderBlobSnapshot<'_>>{
+-        let guard=self.writer.try_lock().map_err(|_|io::Error::new(ErrorKind::WouldBlock,"folder event writer busy"))?;
+-        let mut file=File::open(self.event_path())?;file.try_lock_shared().map_err(|error|io::Error::new(ErrorKind::WouldBlock,error))?;
+-        let length=file.metadata()?.len();let scan=scan_folder_observed(&mut file,length,"",None,cancelled,&mut |done,total|progress(BlobClosureProgress::Checking{done,total}))?;let index=index_blobs(&mut file,scan.valid_end,cancelled,&mut |done,total|progress(BlobClosureProgress::Indexing{done,total}))?;
+-        Ok(NativeFolderBlobSnapshot{_guard:guard,file,index})
++    /// 📖️ Opens a verified indexed prefix once so reads can proceed while new events are appended.
++    pub fn open_blob_reader(
++        &self, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(BlobClosureProgress),
++    ) -> io::Result<NativeFolderBlobReader> {
++        let _guard = self.writer.try_lock().map_err(|_| io::Error::new(ErrorKind::WouldBlock, "folder event writer busy"))?;
++        let mut file = File::open(self.event_path())?;
++        file.try_lock_shared().map_err(|error| io::Error::new(ErrorKind::WouldBlock, error))?;
++        let length = file.metadata()?.len();
++        let scan = scan_folder_observed(&mut file, length, "", None, cancelled, &mut |done, total| {
++            progress(BlobClosureProgress::Checking { done, total });
++        })?;
++        let index = index_blobs(&mut file, scan.valid_end, cancelled, &mut |done, total| {
++            progress(BlobClosureProgress::Indexing { done, total });
++        })?;
++        file.unlock()?;
++        Ok(NativeFolderBlobReader { file, index })
+     }
+ 
+     /// 📥️ Persists one authenticated page through the folder's existing durable blob event path.
+@@ -164,7 +178,7 @@
+         fn check(cancelled: &impl Fn() -> bool) -> io::Result<()> { if cancelled() { Err(io::Error::new(ErrorKind::Interrupted, "blob closure cancelled")) } else { Ok(()) } }
+         if roots.len() > 1024 { return Err(invalid()); }
+         output.write_all(b"SEMIOBP1")?; output.write_all(&(roots.len() as u32).to_be_bytes())?;
+-        let mut snapshot = self.open_blob_snapshot(cancelled,progress)?;
++        let mut reader = self.open_blob_reader(cancelled, progress)?;
+         let mut page = vec![0u8; PAGE]; let mut done = 0u64;
+         for root in roots {
+             check(cancelled)?;
+@@ -174,7 +188,7 @@
+             let mut hash = root.root.to_owned();
+             for index in 0..root.pages {
+                 check(cancelled)?;
+-                let length = snapshot.read_page(&hash, &mut page, cancelled)?.ok_or_else(invalid)?;
++                let length = reader.read_page(&hash, &mut page, cancelled)?.ok_or_else(invalid)?;
+                 if !(HEADER..=PAGE).contains(&length) { return Err(invalid()); }
+                 let body = &page[..length]; let expected = (root.size - u64::from(index) * PAYLOAD).min(PAYLOAD) as usize;
+                 if &body[..4] != b"SPB1" || u32::from_be_bytes(body[4..8].try_into().unwrap()) != index || u32::from_be_bytes(body[8..12].try_into().unwrap()) != root.pages || u64::from_be_bytes(body[12..20].try_into().unwrap()) != root.size || u32::from_be_bytes(body[20..24].try_into().unwrap()) as usize != expected || length != HEADER + expected || semio_framework_hash::hash_bytes(body) != hash { return Err(invalid()); }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/🦀️.rs
+@@ -9,7 +9,7 @@
+ #[path = "📖️archive-source.rs"]
+ mod archive_source;
+ #[cfg(not(target_arch = "wasm32"))]
+-pub use archive_source::{BlobClosureImportProgress, BlobClosureProgress, BlobClosureRef, NativeFolderArchiveSource, NativeFolderArchiveSeal, FOLDER_ARCHIVE_PAGE_BYTES};
++pub use archive_source::{BlobClosureImportProgress, BlobClosureProgress, BlobClosureRef, NativeFolderArchiveSource, NativeFolderArchiveSeal, NativeFolderBlobReader, FOLDER_ARCHIVE_PAGE_BYTES};
+ #[cfg(not(target_arch = "wasm32"))]
+ #[path = "📖️archive-readback.rs"]
+ mod archive_readback;

@@ -1,8 +1,8 @@
 //! 🧬️ Any typed command whose schema derives `OpBinary` becomes an original command producer: the declared action bridge (or an already born command) is encoded into its exact sealed wire across funded turns.
-use semio_framework::{Fault,FaultCode,FaultOrigin,action_bus::{RetainedToolWireInput,ToolWirePage,TOOL_WIRE_PAGE_BYTES}};
+use semio_framework::{Fault,action_bus::{RetainedToolWireInput,ToolWirePage,TOOL_WIRE_PAGE_BYTES}};
 use semio_framework_job::{StepContext,OriginalConstructionAdmission,OriginalConstructionFailure,OriginalTurnFailure,OriginalSourceBinding,OriginalConstructionDemand,InteractiveJobCloseStep};
 use semio_framework_value::{DslValue,RetirementDemand,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedAllocationEffect,RetainedWorkOutcome,RetainedWorkPoll,OriginalRetirementPoll,ValueError,ValueRefusalKind,native_decoding::construction::NativeConstructionScope,retained_clone::RetainedCloneClose,retirement::RetireOwned};
-use std::{mem::{ManuallyDrop,size_of},future::Future,task::Poll};
+use std::{mem::{ManuallyDrop,size_of}};
 use super::{ArtifactOriginalCommandProducer,ArtifactOriginalCommandProducerFactory};
 use protocol::OpBinary;
 fn actual<O>(result:&Result<(O,RetainedCloneProgress),ValueError>,reported:&mut Option<usize>){if let Ok((_,progress))=result{if progress.retained_capacity_bytes!=0&&reported.is_none(){*reported=Some(progress.retained_capacity_bytes)}}}
@@ -92,9 +92,3 @@ impl<C:RetireOwned+OpBinary+Send+Sync+'static> ArtifactOriginalCommandProducerFa
  fn birth_demands(&self)->Result<RetirementDemand,ValueError>{Ok(producer_birth_demands::<C>())}
  fn admit(&self,cx:&mut StepContext<'_>,admission:&mut OriginalConstructionAdmission,output:&mut Option<Box<dyn ArtifactOriginalCommandProducer<C>>>)->Result<bool,OriginalTurnFailure>{admit_op_binary_producer(||None,Some(self.0),self.1,cx,admission,output)}
 }
-fn command_from_declared_action<A:crate::ArtifactApp>(action:&str,args:&mut Option<DslValue>,fault:&mut Option<Fault>)->Result<A::Command,Fault>{
- let mut future=std::pin::pin!(A::command_from_action(action,args,fault));
- match future.as_mut().poll(&mut std::task::Context::from_waker(std::task::Waker::noop())){Poll::Ready(result)=>result,Poll::Pending=>Err(Fault::new(FaultOrigin::Framework,FaultCode::new("action.command-suspended"),"a declared action-to-command bridge must complete without suspending"))}
-}
-/// 🧬️ The framework default producer of an app: its declared `command_from_action` bridge feeding the generic OpBinary wire encoder.
-pub fn declared_action_command_bridge<A:crate::ArtifactApp>()->Option<&'static dyn ArtifactOriginalCommandProducerFactory<A::Command>>{Some(&OriginalActionCommandBridge::<A::Command>(command_from_declared_action::<A>,|_|RUNTIME_COMMAND_WIRE_MAXIMUM))}

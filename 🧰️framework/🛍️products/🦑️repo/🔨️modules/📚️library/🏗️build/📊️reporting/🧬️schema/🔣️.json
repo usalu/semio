@@ -5,7 +5,9 @@
   "maxLength": 69,
   "definitions": {
     "Publication": {
-      "const": {"directory": "reports", "resource": "repository-build-reports", "maximumDirectoryEntries": 4096,
+      "const": {"directory": "reports", "resource": "repository-build-reports", "maximumDirectoryEntries": 4096, "maximumPathUnits": 256,
+        "writerFile": "reports.lock",
+        "busy": {"en": "The build report writer is busy", "de": "Der Build-Berichtsschreiber ist belegt"},
         "wait": {"en": "Waiting for repository-build-reports", "de": "Warten auf repository-build-reports"}}
     },
     "Policy": {

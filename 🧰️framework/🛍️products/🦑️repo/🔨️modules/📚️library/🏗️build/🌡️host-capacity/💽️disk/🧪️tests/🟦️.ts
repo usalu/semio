@@ -22,7 +22,6 @@ import {DISK_WRITERS_V1} from "../../🧹️disk-recovery/🟦️.ts";
 import {casPartitionBudgetV1} from "../../../🗄️cas/🌡️partition/🟦️.ts";
 import {CACHE_SIZE_FILE_V1,cacheAreaBudgetBytesV1,cacheLedgerV1,cacheRootDirectoryV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import * as realDiskRecovery from "../../🧹️disk-recovery/🔌️real/🟦️.ts";
-import fixture from "../../🧹️disk-recovery/🖼️image-slack/🧪️tests/♻️reclaim/🔣️receipts.json" with {type:"json"};
 
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"disk-admit-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
@@ -97,7 +96,7 @@ test("an environment that is no real user session leaves the host alone, and the
  let ran=false,samples=0;
  const sample=async()=>{
   samples++;
-  const host:HostSampleV1={version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:14000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:0};
+  const host:HostSampleV1={version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:14000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760};
   return {host,swappedOutMegabytes:0};
  };
  const admission={directory,policy,strip:(args:readonly string[])=>args,tool:"bazel",write:()=>undefined,sample,observe:async()=>500};
@@ -127,9 +126,9 @@ test("expected growth: 4 GiB for a Cargo build, an explicit environment value wi
 });
 
 
-test("automatic build intake carries same-volume in-place reclaim pressure and the existing reserve",async()=>{
+test("automatic build intake carries same-volume reclaim pressure and the existing reserve",async()=>{
  resetCasGuardsV1();
- const environment=real("en"),sample=fixture.buildIngress,GIB=1024**3;
+ const environment=real("en"),sample={totalGiB:256,startGiB:1,needGiB:7,otherGiB:180},GIB=1024**3;
  const needed=sample.needGiB*GIB;
  using oracle=new Database(":memory:");
  const {target}=oracle.query("select ?1+?2*?3 target").get(needed,CAS_BUDGET_V1.largestNeedBytes,CAS_RESERVE_FACTOR_V1) as {target:number};
@@ -138,17 +137,16 @@ test("automatic build intake carries same-volume in-place reclaim pressure and t
  const measure=(path:string):CasPartitionV1=>path===environment.SEMIO_CAS_ROOT?{partition:mounted,totalBytes:sample.totalGiB*GIB,freeBytes:free}:{partition:workspace,totalBytes:sample.totalGiB*GIB,freeBytes:sample.otherGiB*GIB};
  const guard=createCasGuardV1({root:environment.SEMIO_CAS_ROOT,partition:measure,usage:async()=>0,collect:async()=>stub});
  const writers=spyOn(realDiskRecovery,"realDiskWritersV1").mockImplementation(context=>{
-  expect(context.reclaimPressure).toMatchObject({path:cacheMount,requiredFreeBytes:target});
-  expect(context.pressure).toBeUndefined();
-  expect(context.reclaimPressure?.freeBytes()).toBe(sample.startGiB*GIB);
-  const row=DISK_WRITERS_V1.find(row=>row.id==="image-slack")!;
+  expect(context.pressure).toMatchObject({path:cacheMount,requiredFreeBytes:target});
+  expect(context.free?.()).toBe(sample.startGiB*GIB);
+  const row=DISK_WRITERS_V1.find(row=>row.id==="source-snapshots")!;
   return[{row,root:workspace,measure:()=>0,collect:async({needBytes})=>{
    expect(needBytes).toBe(target-sample.startGiB*GIB);
    mounted=workspace;
-   expect(context.reclaimPressure?.freeBytes()).toBeUndefined();
+   expect(context.free?.()).toBeUndefined();
    mounted=cacheMount;
    free=target;
-   expect(context.reclaimPressure?.freeBytes()).toBe(target);
+   expect(context.free?.()).toBe(target);
    runs++;return needBytes;
   }}];
  });

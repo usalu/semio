@@ -1,0 +1,8 @@
+/// 🪵️ Adapts the selected certified timber and explicit virtual fixtures to the mortiser planner.
+pub fn certified_hollow_chisel_mortise(stock:Option<(StockMaterial,[[f64;3];2])>,measure:&ProcessMeasure,occupied:impl IntoIterator<Item=[[f64;3];2]>)->Result<crate::hollow_chisel_mortiser::MortisePlan,&'static str>{
+ let (StockMaterial::Timber,bounds)=stock.ok_or("mortiser needs certified timber")? else{return Err("mortiser needs certified timber")};
+ let ProcessMeasure::HollowChiselMortise{width,length,depth,chisel_side,chisel_inner,chisel_length,auger_diameter,auger_length,pilot_inset,tip_height,stroke,approach,index_travel,min_web,min_edge,head_size,head_bottom_offset,datum,table_min,table_max,fence_min,fence_max,clamp_min,clamp_max}=measure else{return Err("expected hollow-chisel mortise")};
+ let cut=crate::hollow_chisel_mortiser::MortiseCut{width:*width,length:*length,depth:*depth};
+ let tool=crate::hollow_chisel_mortiser::MortiserTool{chisel_side:*chisel_side,chisel_inner:*chisel_inner,chisel_length:*chisel_length,auger_diameter:*auger_diameter,auger_length:*auger_length,pilot_inset:*pilot_inset,tip_height:*tip_height,stroke:*stroke,approach:*approach,index_travel:*index_travel,min_web:*min_web,min_edge:*min_edge,head_size:*head_size,head_bottom_offset:*head_bottom_offset,table:[*table_min,*table_max],fence:[*fence_min,*fence_max],clamp:[*clamp_min,*clamp_max]};
+ let occupied:Vec<_>=occupied.into_iter().collect();crate::hollow_chisel_mortiser::plan_mortise(bounds,true,true,true,*datum,cut,tool,&occupied).map_err(|_|"mortiser tool, web, virtual fixtures or clearance failed")
+}

@@ -1,0 +1,60 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -108,6 +108,27 @@
+         semio_framework_composition_admission::ChildRestoreProjection::from_snapshot(snapshot).map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("drawing.child-projection"), error.to_string()))
+     }
+ 
++    fn archive_blob_required() -> bool { true }
++
++    fn archive_blob_visit(
++        envelope: &store::os_store::store_schema::ArtifactEnvelopeOwners<Self::Snapshot, Self::Mutation>,
++        positions: &mut [usize; 5],
++    ) -> Result<semio_plugin::app::ArchiveBlobVisit, semio_framework_value::ValueError> {
++        use semio_plugin::app::ArchiveBlobVisit;
++        use semio_s_artifact_draw_drawing_mutations::{DrawingArchiveBlobCursor, DrawingArchiveBlobStep};
++        let mut cursor = DrawingArchiveBlobCursor::from_positions(*positions);
++        let step = cursor.step(envelope).transpose().map_err(|_| semio_framework_value::ValueError::literal(
++            semio_framework_value::ValueRefusalKind::InvalidValue, "Draw archive raster reference",
++        ))?;
++        *positions = cursor.positions();
++        Ok(match step {
++            Some(DrawingArchiveBlobStep::Root(blob)) => ArchiveBlobVisit::Root { digest: blob.root, size: blob.size, pages: blob.pages },
++            Some(DrawingArchiveBlobStep::Continue) => ArchiveBlobVisit::Pending,
++            Some(DrawingArchiveBlobStep::Quarantined(_)) => ArchiveBlobVisit::Unsupported,
++            None => ArchiveBlobVisit::Complete,
++        })
++    }
++
+     fn build_envelope_decode_owner_bundle() -> Option<store::os_store::owned_schema_decode::ArtifactEnvelopeDecodeOwnerBundle<Self::Snapshot, Self::Mutation>> {
+         Some(semio_s_artifact_draw_drawing_host_arena::drawing_envelope_decode_owner_bundle())
+     }
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -241,6 +241,27 @@
+     const DIALECT: semio_framework_artifact_reference::Dialect = DRAWING_DIALECT;
+     const DOCUMENT_SCHEMA: &'static str = DRAWING_DOCUMENT_SCHEMA;
+ 
++    fn archive_blob_required() -> bool { true }
++
++    fn archive_blob_visit(
++        envelope: &store::os_store::store_schema::ArtifactEnvelopeOwners<Self::Snapshot, Self::Mutation>,
++        positions: &mut [usize; 5],
++    ) -> Result<semio_plugin::app::ArchiveBlobVisit, semio_framework_value::ValueError> {
++        use semio_plugin::app::ArchiveBlobVisit;
++        use semio_s_artifact_draw_drawing_mutations::{DrawingArchiveBlobCursor, DrawingArchiveBlobStep};
++        let mut cursor = DrawingArchiveBlobCursor::from_positions(*positions);
++        let step = cursor.step(envelope).transpose().map_err(|_| semio_framework_value::ValueError::literal(
++            semio_framework_value::ValueRefusalKind::InvalidValue, "Draw archive raster reference",
++        ))?;
++        *positions = cursor.positions();
++        Ok(match step {
++            Some(DrawingArchiveBlobStep::Root(blob)) => ArchiveBlobVisit::Root { digest: blob.root, size: blob.size, pages: blob.pages },
++            Some(DrawingArchiveBlobStep::Continue) => ArchiveBlobVisit::Pending,
++            Some(DrawingArchiveBlobStep::Quarantined(_)) => ArchiveBlobVisit::Unsupported,
++            None => ArchiveBlobVisit::Complete,
++        })
++    }
++
+     fn build_envelope_decode_owner_bundle() -> Option<store::os_store::owned_schema_decode::ArtifactEnvelopeDecodeOwnerBundle<Self::Snapshot, Self::Mutation>> {
+         Some(semio_s_artifact_draw_drawing_host_arena::drawing_envelope_decode_owner_bundle())
+     }

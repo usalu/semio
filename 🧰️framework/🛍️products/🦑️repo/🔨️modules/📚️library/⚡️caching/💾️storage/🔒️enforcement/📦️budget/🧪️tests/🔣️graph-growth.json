@@ -1,0 +1,1 @@
+[{"host": 55, "hard": 14, "target": 5, "current": 3, "allowed": true}, {"host": 18, "hard": 14, "target": 5, "current": 3, "allowed": false}, {"host": 55, "hard": 14, "target": 3, "current": 3, "allowed": false}, {"host": 55, "hard": 14, "target": 8, "current": 5, "allowed": true}]

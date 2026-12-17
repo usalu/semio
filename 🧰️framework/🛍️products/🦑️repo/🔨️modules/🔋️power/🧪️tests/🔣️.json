@@ -1,0 +1,8 @@
+[
+ {"name":"single witness","votes":1,"want":false},
+ {"name":"two fresh witnesses","votes":2,"want":true},
+ {"name":"expired witness","votes":2,"age":45001,"want":false},
+ {"name":"replayed future","votes":2,"age":-1,"want":false},
+ {"name":"disagreement","votes":3,"veto":true,"want":false},
+ {"name":"wrong incident","votes":2,"mismatch":true,"want":false}
+]

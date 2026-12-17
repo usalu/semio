@@ -207,18 +207,6 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/grid3d/1/any/mutation/rename-tile/schema.json"
         }
       }
-    },
-    {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "ChangeSolver"
-      ],
-      "properties": {
-        "ChangeSolver": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/grid3d/1/any/mutation/change-solver/schema.json"
-        }
-      }
     }
   ]
 }

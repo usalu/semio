@@ -1,0 +1,19 @@
+{
+ "decisions": [
+  {"name": "a correct link stays", "link": "correct", "partition": "ready", "verdict": "keep"},
+  {"name": "a correct link stays whatever the partition", "link": "correct", "partition": "stale", "verdict": "keep"},
+  {"name": "a foreign directory is never touched", "link": "foreign", "partition": "ready", "verdict": "keep"},
+  {"name": "a missing link is relinked from a ready partition", "link": "missing", "partition": "ready", "verdict": "relink"},
+  {"name": "a wrong link is relinked from a ready partition", "link": "wrong", "partition": "ready", "verdict": "relink"},
+  {"name": "a missing link installs when the partition is absent", "link": "missing", "partition": "absent", "verdict": "install"},
+  {"name": "a wrong link installs when the partition is stale", "link": "wrong", "partition": "stale", "verdict": "install"}
+ ],
+ "owners": [
+  {"name": "valid link", "link": "valid", "partition": "ready", "relinked": false, "install": false, "final": "ready"},
+  {"name": "missing link with a ready partition", "link": "missing", "partition": "ready", "relinked": true, "install": false, "final": "ready"},
+  {"name": "wrong link into another generation", "link": "wrong", "partition": "ready", "relinked": true, "install": false, "final": "ready"},
+  {"name": "missing link and missing partition", "link": "missing", "partition": "absent", "relinked": false, "install": true, "final": "missing"},
+  {"name": "missing link and incomplete partition", "link": "missing", "partition": "stale", "relinked": false, "install": true, "final": "missing"},
+  {"name": "real directory in place of the link", "link": "directory", "partition": "ready", "relinked": false, "install": false, "final": "directory"}
+ ]
+}

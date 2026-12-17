@@ -1,0 +1,125 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs
+@@ -93,6 +93,8 @@
+ /// immediately above it, per 📓️terra-dyn-enum-macro-report.md finding 1/recipe §5). `PluginApp:
+ /// Send` is a TYPE bound (R3) — it constrains the state an app enum's variants hold, not the
+ /// futures its async methods return, which stay `?Send` per the guest ruling.
++pub use semio_plugin_decl_app::{ActivationLease,ActivationOwner};
++
+ #[dyn_enum(delegate)]
+ pub trait PluginApp: Send + 'static {
+     /// 🏇️ Advances the real live mounted owner under its original scheduling and physical turn.
+@@ -115,6 +117,8 @@
+     /// 🪹️ The original maintenance source and its final shell have fully returned.
+     fn maintenance_source_terminal_is_empty(&self,cx:&semio_framework_job::StepContext<'_>)->bool;
+ 
++    /// 🔑️ Binds the resident activation before the app is published.
++    fn bind_activation_lease(&mut self, _lease: ActivationLease) {}
+     /// 🪪️ Binds the host's live instance identity before any operation-scoped work starts.
+     async fn bind_instance_id(&mut self, _instance_id: u32) {}
+     /// 🧷️ Native construction binds the actual opening identity with original receipts before instance publication.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/📥️staging/♻️reactor-lifecycle/🛎️app-cell/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/📥️staging/♻️reactor-lifecycle/🛎️app-cell/🦀️.rs
+@@ -151,6 +151,7 @@
+ #[doc(hidden)]
+ pub struct RuntimeAppCell<PA: PluginApp> {
+     pub id: u32,
++    activation_live: AtomicBool,
+     pub mounted_policy: MountedOwnerPolicyV1,
+     pub instance: std::sync::Mutex<AppInstance<PA>>,
+     pub maintenance_pump: std::sync::Mutex<RuntimeLiveCleanupPump<PA>>,
+@@ -197,10 +198,25 @@
+     #[cfg(any(test, feature = "cleanup-probes"))]
+     pub maintenance_probe_input_waits: AtomicU64,
+ }
++impl<PA: PluginApp> semio_plugin_reactor_app::ActivationOwner for RuntimeAppCell<PA> {
++    fn activation_is_live(&self) -> bool { self.activation_live.load(Ordering::Acquire) }
++}
+ impl<PA: PluginApp> RuntimeAppCell<PA> {
++    /// 🪪️ Returns a witness for this exact resident allocation.
++    pub fn activation_lease(self: &std::sync::Arc<Self>) -> semio_plugin_reactor_app::ActivationLease {
++        semio_plugin_reactor_app::ActivationLease::from_owner(self)
++    }
++    /// 🔒️ Refuses all leases once this activation begins closing.
++    pub fn revoke_activation(&self) { self.activation_live.store(false, Ordering::Release); }
++    /// 🧷️ Installs the witness into the app before publication.
++    pub fn bind_activation(self: &std::sync::Arc<Self>) {
++        self.instance.lock().expect("new app cell mutex").app.bind_activation_lease(self.activation_lease());
++    }
++
+     pub fn new(instance: AppInstance<PA>, mounted_policy: MountedOwnerPolicyV1) -> Self {
+         Self {
+             id: instance.id,
++            activation_live: AtomicBool::new(true),
+             mounted_policy,
+             instance: std::sync::Mutex::new(instance),
+             maintenance_pump: std::sync::Mutex::new(RuntimeLiveCleanupPump::new()),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/📦️instances/🚪️opening/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/📦️instances/🚪️opening/🦀️.rs
+@@ -99,6 +99,9 @@
+  if cx.should_yield()||cx.retained_grant().maximum_items==0||cx.retained_grant().maximum_depth==0{return Ok(false)}
+  if opening.closing{let failure=opening.failure.take();slot.pending_creation.take();lifetimes.remove_uncreated(instance_id).map_err(plugin_internal_fault)?;cx.consume_retained(RetainedCloneProgress{copied_items:1,..Default::default()})?;cx.consume_fuel(1);return match failure{Some(failure)=>Err(failure),None=>Ok(false)}}
+  let mut instances=runtime.instances.try_borrow_mut().map_err(|_|plugin_internal_fault("runtime instance authority busy"))?;let mut actors=runtime.instance_actors.try_borrow_mut().map_err(|_|plugin_internal_fault("runtime actor authority busy"))?;
++  let activation=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<semio_plugin_reactor_app::ActivationLease>(),..Default::default()};
++  let required=RetainedCloneProgress{copied_items:2+usize::from(opening.natural_launch.is_some()),copied_bytes:activation.copied_bytes+opening.natural_launch.as_ref().map_or(0,size_of_val),..Default::default()};
++  if cx.fuel_remaining()<required.copied_items as u64||!required.fits(cx.retained_grant()){return Ok(false)}
+  let launch_progress = RetainedCloneProgress {
+   copied_items: usize::from(opening.natural_launch.is_some()),
+   copied_bytes: opening.natural_launch.as_ref().map_or(0, size_of_val),
+@@ -109,8 +112,9 @@
+   cx.consume_retained(launch_progress)?;
+   cx.consume_fuel(1);
+  }
++  cx.consume_retained(activation)?;cx.consume_fuel(1);
+  let launch = opening.natural_launch.take();
+- let actor=opening.authority.take().ok_or_else(||plugin_internal_fault("original opening actor authority missing"))?;let app=opening.app.take().unwrap();let cell=std::sync::Arc::new(RuntimeAppCell::new(AppInstance{id:instance_id,app,surface_contexts:Default::default()},runtime.mounted_policy));let lease=PluginInstanceCloseLease::from_cell(instance_id,&cell);let owner=semio_plugin_reactor_lifecycle::instance_lifetime::NativeLifetimeOwner::from_lease(slot.cell.lifetime(),lease).expect("preflighted exact native lifetime");slot.cell.install_owner(owner).unwrap_or_else(|_|panic!("preflighted opening owner slot"));instances.insert_admitted(instance_id,cell);actors.insert_admitted(instance_id,actor);if let Some(launch)=launch{slot.install_natural_source_launch(launch);}slot.native_created=true;slot.pending_creation.take();cx.consume_retained(RetainedCloneProgress{copied_items:1,..Default::default()})?;cx.consume_fuel(1);Ok(true)
++ let actor=opening.authority.take().ok_or_else(||plugin_internal_fault("original opening actor authority missing"))?;let app=opening.app.take().unwrap();let cell=std::sync::Arc::new(RuntimeAppCell::new(AppInstance{id:instance_id,app,surface_contexts:Default::default()},runtime.mounted_policy));cell.bind_activation();let lease=PluginInstanceCloseLease::from_cell(instance_id,&cell);let owner=semio_plugin_reactor_lifecycle::instance_lifetime::NativeLifetimeOwner::from_lease(slot.cell.lifetime(),lease).expect("preflighted exact native lifetime");slot.cell.install_owner(owner).unwrap_or_else(|_|panic!("preflighted opening owner slot"));instances.insert_admitted(instance_id,cell);actors.insert_admitted(instance_id,actor);if let Some(launch)=launch{slot.install_natural_source_launch(launch);}slot.native_created=true;slot.pending_creation.take();cx.consume_retained(RetainedCloneProgress{copied_items:1,..Default::default()})?;cx.consume_fuel(1);Ok(true)
+ }
+ const MAX_OPENING_STEPS_PER_TURN: usize = 64;
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/📥️staging/♻️reactor-lifecycle/🧯️cleanup-pumps/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/📥️staging/♻️reactor-lifecycle/🧯️cleanup-pumps/🦀️.rs
+@@ -645,6 +645,7 @@
+     #[cfg(any(test, feature = "artifact-app-testing"))]
+     RUNTIME_CLOSE_CONSTRUCTION_LIVE.with(|probe| probe.set(Some(original_allocation.is_some() && instances.get(instance_id).map(std::sync::Arc::as_ptr) == original_allocation)));
+     quarantine.insert_admitted(instance_id, RuntimeCloseEntry { state: state.clone() });
++    if let Some(cell) = instances.get(instance_id) { cell.revoke_activation(); }
+     drop(instances.take(instance_id));
+     runtime.close_generation.set(generation);
+     let _ = actors.take(instance_id);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs
+@@ -25,1 +25,23 @@
+ pub use retained::SharedRequestReceiver;
++/// 🪪️ A live mounted allocation that owns activation leases.
++pub trait ActivationOwner: Send + Sync {
++    fn activation_is_live(&self) -> bool;
++}
++/// 🧷️ A borrowed identity of the exact resident activation.
++#[derive(Clone)]
++pub struct ActivationLease(std::sync::Weak<dyn ActivationOwner>);
++impl ActivationLease {
++    /// 🌱️ Binds a lease to its owning resident allocation.
++    pub fn from_owner<T: ActivationOwner + 'static>(owner: &std::sync::Arc<T>) -> Self {
++        let owner: std::sync::Arc<dyn ActivationOwner> = owner.clone();
++        Self(std::sync::Arc::downgrade(&owner))
++    }
++    /// ♻️ Identifies the same owner even after revocation for original retirement.
++    pub fn same_owner(&self, other: &Self) -> bool { std::sync::Weak::ptr_eq(&self.0, &other.0) }
++    /// 🔒️ Requires the same still-live resident allocation on both sides.
++    pub fn matches(&self, other: &Self) -> bool {
++        std::sync::Weak::ptr_eq(&self.0, &other.0)
++            && self.0.upgrade().is_some_and(|owner| owner.activation_is_live())
++    }
++}
++
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🦀️.rs
+@@ -3,6 +3,7 @@
+ #![allow(async_fn_in_trait)]
+ extern crate semio_os_kernel as protocol;
+ extern crate semio_os_kernel as store;
++pub use semio_plugin_actor_host::requests::{ActivationLease,ActivationOwner};
+ 
+ #[path="🌱️original/🦀️.rs"]
+ pub mod original_admission;

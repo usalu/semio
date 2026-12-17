@@ -12,7 +12,7 @@ test("Manifold independently measures each restored box", () => {
     const placed = stock.translate(row.origin as Vec3);
     try {
       const { min, max } = placed.boundingBox();
-      expect([min, max]).toEqual(row.bounds);
+      expect([min, max] as unknown).toEqual(row.bounds);
       expect(placed.volume()).toBeCloseTo(row.volume, 10);
       expect(placed.surfaceArea()).toBeCloseTo(row.area, 10);
       expect(placed.genus()).toBe(0);
@@ -36,7 +36,7 @@ test("Manifold restores the original stock across both through-bore openings", (
     expect(cut.genus()).toBe(1);
     expect(filled.genus()).toBe(0);
     const { min, max } = filled.boundingBox();
-    expect([min, max]).toEqual(row.bounds);
+    expect([min, max] as unknown).toEqual(row.bounds);
     expect(filled.volume()).toBeCloseTo(row.volume, 10);
     expect(filled.surfaceArea()).toBeCloseTo(row.area, 10);
   } finally {
@@ -65,7 +65,7 @@ test("Manifold restores both disjoint through bores in one box", () => {
     expect(bored.genus()).toBe(2);
     expect(repaired.genus()).toBe(0);
     const { min, max } = repaired.boundingBox();
-    expect([min, max]).toEqual(row.bounds);
+    expect([min, max] as unknown).toEqual(row.bounds);
     expect(repaired.volume()).toBeCloseTo(row.volume, 10);
     expect(repaired.surfaceArea()).toBeCloseTo(row.area, 10);
   } finally {
@@ -88,7 +88,7 @@ test("Manifold restores blind bores opening through either cap", () => {
       expect(stock.volume() - bored.volume()).toBeCloseTo(missing, 3);
       expect(bored.genus()).toBe(0);
       const { min, max } = repaired.boundingBox();
-      expect([min, max]).toEqual(row.bounds);
+      expect([min, max] as unknown).toEqual(row.bounds);
       expect(repaired.volume()).toBeCloseTo(row.volume, 10);
       expect(repaired.surfaceArea()).toBeCloseTo(row.area, 10);
       expect(repaired.genus()).toBe(0);

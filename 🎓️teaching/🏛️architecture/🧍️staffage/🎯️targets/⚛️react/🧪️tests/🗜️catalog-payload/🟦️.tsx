@@ -12,6 +12,7 @@ const catalog = resolve(import.meta.dirname, "../../../../🗂️catalog");
 const assetFiles = readdirSync(catalog, { withFileTypes: true }).flatMap((group) => (group.isDirectory() && group.name !== "🎭️styles" ? readdirSync(resolve(catalog, group.name), { withFileTypes: true }).filter((item) => item.isDirectory()).map((item) => resolve(catalog, group.name, item.name, "🔣️.json")) : []));
 const file = assetFiles.find(path => basename(dirname(path)) === "toaster")!;
 const slug = basename(dirname(file));
+const resolver = { resolve: async () => null };
 const served = import.meta.glob<StaffageServedPayload>("../../../../🗂️catalog/*/*/🔣️.json", { query: "?staffage-asset", import: "default" });
 
 describe("catalog payload", () => {
@@ -64,14 +65,14 @@ describe("catalog payload", () => {
   it("watches the asset file behind the served module", () => {
     const watched: string[] = [];
     const plugin = staffageAssetVitePlugin();
-    const id = plugin.resolveId?.(`../${basename(dirname(file))}/🔣️.json?staffage-asset`, resolve(dirname(file), "x.ts")) as string;
+    const id = plugin.resolveId?.call(resolver, `../${basename(dirname(file))}/🔣️.json?staffage-asset`, resolve(dirname(file), "x.ts")) as string;
     (plugin.load as (this: { addWatchFile: (file: string) => void }, id: string) => unknown).call({ addWatchFile: (path) => watched.push(path) }, id);
     expect(watched).toEqual([file]);
   });
 
   it("leaves other imports to Vite", () => {
     const plugin = staffageAssetVitePlugin();
-    expect(plugin.resolveId?.("./x.json", "/a/b.ts")).toBeNull();
+    expect(plugin.resolveId?.call(resolver, "./x.json", "/a/b.ts")).toBeNull();
     expect(plugin.load?.("/a/x.json")).toBeNull();
   });
 });

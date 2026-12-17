@@ -370,7 +370,8 @@
     }
    ],
    "sequence": 3,
-   "wallMs": 1796899970000
+   "wallMs": 1796899970000,
+   "signature": "rZEj6Byx4qNWMz1EtFR7HTjFpVLBLXFZsvClcm9g0U8ibI7AkaYg76p4UFB8WaUGOrdXmoD3P8L7R5qCBle5Bg"
   },
   {
    "version": 1,
@@ -425,7 +426,8 @@
     }
    ],
    "sequence": 3,
-   "wallMs": 1796899940000
+   "wallMs": 1796899940000,
+   "signature": "5SVAjiLsnUrvqlJW9TN-ryVJ3WFSRpY71YlQz7ZR1CG3Xufhp6g5mWhFs-5vfcuFhM4ALrUCb1LquyQvi6XlAA"
   },
   {
    "version": 1,
@@ -458,7 +460,8 @@
     }
    ],
    "sequence": 3,
-   "wallMs": 1796899940000
+   "wallMs": 1796899940000,
+   "signature": "ZixovuYPEakPQQH4o0isAA7m5sCNgXBSAb75VTN54YfNHNGtLT2Fpiek1KA4UgIRQcO5HCF7O8rWIkXhqjOKBg"
   },
   {
    "version": 1,
@@ -491,7 +494,8 @@
     }
    ],
    "sequence": 3,
-   "wallMs": 1795604000000
+   "wallMs": 1795604000000,
+   "signature": "clWnzNQ8NU4IxMGksq9xFgx6aIImKWPAJNeYigGBnNpIDJyj2TpahKEo6Hh7RSaWTrlCFabTctc625pOhNqsAA"
   },
   {
    "version": 1,
@@ -527,7 +531,8 @@
     }
    ],
    "sequence": 3,
-   "wallMs": 1796899940000
+   "wallMs": 1796899940000,
+   "signature": "jy0-UAz_hgxL9Ba9Q9K_BNAxEkiElJ3-55Ib6rJeXq6AFS-UL116Op73mQXgAqBb7rNougUYPUuKeFQYHzkXCA"
   }
  ],
  "revocations": {
@@ -643,5 +648,12 @@
    "atMs": 0,
    "marker": "{\"version\":1,\"sequence\":0,\"atMs\":0,\"by\":\"mesh-gate\",\"reason\":\"remote-rebaseline\"}"
   }
- ]
+ ],
+ "originKeys": {
+  "g1-server": "MCowBQYDK2VwAyEA11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+  "g1-m02": "MCowBQYDK2VwAyEA11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+  "g1-m03": "MCowBQYDK2VwAyEA11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+  "g1-m04": "MCowBQYDK2VwAyEA11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+  "g1-m05": "MCowBQYDK2VwAyEA11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+ }
 }

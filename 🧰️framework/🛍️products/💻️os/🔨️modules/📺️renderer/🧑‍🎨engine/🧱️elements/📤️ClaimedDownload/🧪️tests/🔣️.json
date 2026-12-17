@@ -1,0 +1,103 @@
+{
+  "source": {
+    "operation": "17",
+    "generation": "4"
+  },
+  "pages": [
+    [
+      1,
+      2
+    ],
+    [
+      3
+    ]
+  ],
+  "cases": [
+    {
+      "name": "complete",
+      "expected": [
+        "write:1,2",
+        "ack:0:2",
+        "write:3",
+        "ack:2:1",
+        "source-close",
+        "close"
+      ]
+    },
+    {
+      "name": "delayed-ack",
+      "expected": [
+        "write:1,2",
+        "ack:0:2",
+        "ack:0:2",
+        "write:3",
+        "ack:2:1",
+        "source-close",
+        "close"
+      ]
+    },
+    {
+      "name": "write-fails",
+      "expected": [
+        "write:1,2",
+        "abort",
+        "cancel"
+      ]
+    },
+    {
+      "name": "foreign-source",
+      "expected": [
+        "abort",
+        "cancel"
+      ]
+    },
+    {
+      "name": "cancelled",
+      "expected": [
+        "abort",
+        "cancel"
+      ]
+    },
+    {
+      "name": "over-limit",
+      "expected": [
+        "write:1,2",
+        "ack:0:2",
+        "abort",
+        "cancel"
+      ]
+    },
+    {
+      "name": "empty",
+      "expected": [
+        "abort",
+        "cancel"
+      ]
+    },
+    {
+      "name": "ack-refused",
+      "expected": [
+        "write:1,2",
+        "ack:0:2",
+        "abort",
+        "cancel"
+      ]
+    },
+    {
+      "name": "close-fails",
+      "expected": [
+        "write:1,2",
+        "ack:0:2",
+        "write:3",
+        "ack:2:1",
+        "source-close",
+        "close",
+        "abort"
+      ]
+    },
+    {
+      "name": "zero-cap",
+      "expected": []
+    }
+  ]
+}

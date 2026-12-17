@@ -24,9 +24,8 @@ const FOREVER: u64 = u64::MAX;
 
 fn note(event: &str, key: &str, variables: &[(&str, String)]) -> Value {
     let say = |language: &str| {
-        let mut text = MESSAGES[key][language].as_str().unwrap_or_else(|| panic!("git glue message {key}")).to_owned();
-        for (name, value) in variables { text = text.replace(&format!("{{{name}}}"), value); }
-        text
+        let shown: Vec<(&str, &str)> = variables.iter().map(|(name, value)| (*name, value.as_str())).collect();
+        semio_framework_runtime_language::render(MESSAGES[key][language].as_str(), key, &shown)
     };
     json!({"version": 1, "event": event, "en": say("en"), "de": say("de")})
 }

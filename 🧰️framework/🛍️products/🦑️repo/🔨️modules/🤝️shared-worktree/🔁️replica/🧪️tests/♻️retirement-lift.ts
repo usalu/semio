@@ -2,7 +2,7 @@
  * @see ../../🎣️tiers/🧬️schema/🔣️.json `RetirementPolicy` `ProbationPutCase` `RetirementWatchCase` */
 import {afterAll,expect,test} from "bun:test";
 import {createHash} from "node:crypto";
-import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync,utimesSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import attestFixture from "../../🩺️attest/🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
@@ -44,23 +44,28 @@ test("the watch lifts a retirement with autoLift when the origin drained on the 
  expect(await liftDrainedRetirementsV1(store,"busy",now+1),"a machine never lifts its own retirement").toEqual([]);
  expect(await retireAfterProbationBreachV1(store,"server","drained",{path:"a.txt",hlc:hlcOf(now,"drained")},now+2)).toBe(true);
  const again=await readRetirementV1(store,"drained");
- expect([again?.retired,again?.autoLift,again?.probation]).toEqual([true,undefined,undefined]);
+ expect([again?.retired,again?.autoLift,again?.probation]).toEqual([true,true,undefined]);
  expect(again!.hlc>lifted!.hlc).toBe(true);
  expect(again?.reason).toContain("a.txt");
  expect(await retireAfterProbationBreachV1(store,"server","drained",{path:"b.txt",hlc:hlcOf(now,"drained")},now+3),"an origin that is retired is not retired again").toBe(false);
+ const healed=now+RETIREMENT_POLICY_V1.minimumRetiredMilliseconds+10;
+ await put(store,attestation("server",healed,0,level));await put(store,attestation("drained",healed,5,level));
+ expect(await liftDrainedRetirementsV1(store,"server",healed),"a stale-base peer is lifted by the fleet once drained, without an operator").toEqual(["drained"]);
+ expect(await retireAfterProbationBreachV1(store,"server","drained",{path:"c.txt",hlc:hlcOf(healed,"drained")},Date.now())).toBe(true);
+ expect((await readRetirementV1(store,"drained"))?.autoLift,"a second breach within the window stays retired for a person").toBeUndefined();
 },60_000);
 
 test("a lifted origin is on probation: a put that differs from the head is dropped and retires it again, identical and new paths are applied",async()=>{
  const store=temp("probation"),clock={now:Date.now()},events:ReplicaEventV1[]=[],roots={old:temp("old"),apply:temp("apply"),third:temp("third")};
  const open=(worktree:string,originId:string,sink:(event:ReplicaEventV1)=>void=()=>{}):Promise<ReplicaV1>=>openReplicaV1({worktree,storeRoot:store,moduleHold:{enabled:false},originId,groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>clock.now},sink);
  const old=await open(roots.old,"old"),apply=await open(roots.apply,"apply",event=>events.push(event)),third=await open(roots.third,"third");
- const write=(name:string,text:string):void=>{mkdirSync(join(roots.old,"lift"),{recursive:true});writeFileSync(join(roots.old,name),text);clock.now+=1;};
+ const write=(name:string,text:string):void=>{mkdirSync(join(roots.old,"lift"),{recursive:true});writeFileSync(join(roots.old,name),text);utimesSync(join(roots.old,name),new Date(clock.now),new Date(clock.now));clock.now+=1;};
  const settle=async():Promise<void>=>{await publishOnceV1(old);await followOnceV1(apply);};
  const lift=async():Promise<void>=>{clock.now+=1;await writeRetirementV1(store,{version:1,originId:"old",by:"server",hlc:hlcOf(clock.now,"server"),wallMs:clock.now,reason:"",retired:false,probation:{untilMs:clock.now+RETIREMENT_POLICY_V1.probationMilliseconds}});clock.now+=5001;};
  try{
   write("lift/a.txt","before\n");await settle();
-  await lift();
-  write("lift/a.txt","before\n");write("lift/new.txt","a new path\n");await settle();
+  await lift();await publishOnceV1(old);
+  write("lift/a.txt","before\n");write("lift/new.txt","a new path\n");await settle();await settle();
   expect(readFileSync(join(roots.apply,"lift","new.txt"),"utf8")).toBe("a new path\n");
   expect((await readRetirementV1(store,"old"))?.retired).toBe(false);
   await followOnceV1(third);mkdirSync(join(roots.third,"lift"),{recursive:true});writeFileSync(join(roots.third,"lift","a.txt"),"newer head of another origin\n");await publishOnceV1(third);await followOnceV1(apply);
@@ -68,7 +73,7 @@ test("a lifted origin is on probation: a put that differs from the head is dropp
   write("lift/a.txt","stale content of an old tree\n");await settle();
   expect(readFileSync(join(roots.apply,"lift","a.txt"),"utf8")).toBe("newer head of another origin\n");
   const retired=await readRetirementV1(store,"old");
-  expect([retired?.retired,retired?.autoLift,retired?.by]).toEqual([true,undefined,"apply"]);
+  expect([retired?.retired,retired?.autoLift,retired?.by]).toEqual([true,true,"apply"]);
   const finding=events.find(event=>event.event==="refused"&&event.reason==="probation");
   expect(finding?.origin).toBe("old");
   expect(finding?.message).toContain(" / ");

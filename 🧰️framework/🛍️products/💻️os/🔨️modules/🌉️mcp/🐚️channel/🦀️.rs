@@ -70,6 +70,7 @@ pub const SHELL_CHANNEL_PAYLOAD_VERSION: u32 = 1;
 pub fn encode_app_command(command: &AppCommand) -> serde_json::Value {
     let body = match command {
         AppCommand::ReadHistory => serde_json::json!({ "kind": "readHistory" }),
+        AppCommand::FrameworkHistory { action } => serde_json::json!({ "kind": "frameworkHistory", "action": action }),
         AppCommand::ReadArtifact => serde_json::json!({ "kind": "readArtifact" }),
         AppCommand::PureCommand { capability_id, input, view_state } => serde_json::json!({ "kind": "pureCommand", "capabilityId": capability_id, "input": input, "context": view_state }),
         AppCommand::TransactionPrepare { txn_id, ops, origin } => {
@@ -93,6 +94,21 @@ pub fn encode_app_command(command: &AppCommand) -> serde_json::Value {
     let mut payload = body;
     if let Some(object) = payload.as_object_mut() {
         object.insert("version".to_string(), serde_json::json!(SHELL_CHANNEL_PAYLOAD_VERSION));
+    }
+    payload
+}
+
+pub(crate) fn encode_addressed_app_command(command: &AppCommand, target: Option<&ActionTarget>) -> serde_json::Value {
+    let mut payload = encode_app_command(command);
+    if let (
+        AppCommand::PureCommand { .. } | AppCommand::ReadHistory | AppCommand::ReadArtifact,
+        Some(ActionTarget { plugin_id: Some(plugin_id), window_id: Some(window_id), artifact_ref, .. }),
+    ) = (command, target) {
+        payload["ownerPluginId"] = serde_json::json!(plugin_id);
+        payload["ownerWindowId"] = serde_json::json!(window_id);
+        if let Some(artifact_ref) = artifact_ref {
+            payload["ownerArtifactRef"] = serde_json::json!(artifact_ref);
+        }
     }
     payload
 }
@@ -244,6 +260,36 @@ static SHELL_APP_COMMAND_SEQ: AtomicU64 = AtomicU64::new(1);
 
 fn next_app_command_seq() -> u64 {
     SHELL_APP_COMMAND_SEQ.fetch_add(1, Ordering::Relaxed)
+}
+
+/// 🎯️ Reads one addressed shell instance's bounded local interaction capture.
+pub fn read_shell_local_interaction(handle: &BridgeHandle, connection: ShellConnectionId, instance_id: &str, observed_owner: Option<(&str, &str)>) -> Result<serde_json::Value, String> {
+    let seq = next_app_command_seq();
+    let mut request = serde_json::json!({"version": SHELL_CHANNEL_PAYLOAD_VERSION, "kind": "readLocalInteraction"});
+    if let Some((plugin_id, window_id)) = observed_owner {
+        request["ownerPluginId"] = serde_json::json!(plugin_id);
+        request["ownerWindowId"] = serde_json::json!(window_id);
+    }
+    let command = serde_json::to_vec(&request).map_err(|error| error.to_string())?;
+    let mut waiter = handle.register_app_frames(connection, seq, instance_id).ok_or("shell reply capacity unavailable")?;
+    if !handle.send_to(connection, GatewayToShell::AppCommand { seq, instance_id: instance_id.to_string(), command }) { return Err("shell connection closed".into()); }
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        if let Some(frames) = waiter.take() {
+                if frames.len() != 1 { return Err("interaction reply has incorrect frame count".into()); }
+                let frame: serde_json::Value = serde_json::from_slice(&frames[0]).map_err(|error| error.to_string())?;
+                if frame["version"] != SHELL_CHANNEL_PAYLOAD_VERSION || frame["kind"] != "localInteraction" { return Err("shell refused the interaction read".into()); }
+                let capture = frame.get("capture").ok_or("interaction reply lacks capture")?;
+                if capture.pointer("/identity/appInstanceId").and_then(serde_json::Value::as_u64).map(|id| id.to_string()).as_deref() != Some(instance_id) || !capture.pointer("/state/selection").is_some_and(serde_json::Value::is_object) { return Err("interaction capture has incorrect identity or state".into()); }
+                return Ok(capture.clone());
+        }
+        if Instant::now() >= deadline {
+            let command = serde_json::to_vec(&serde_json::json!({"version": SHELL_CHANNEL_PAYLOAD_VERSION, "kind": "cancel", "cancelSeq": seq})).unwrap_or_default();
+            handle.send_to(connection, GatewayToShell::AppCommand { seq, instance_id: instance_id.to_string(), command });
+            return Err("interaction read timed out".into());
+        }
+        std::thread::sleep(Duration::from_millis(SHELL_APP_COMMAND_POLL_INTERVAL_MS));
+    }
 }
 
 fn fault(code: &str, message: impl Into<String>) -> Fault {
@@ -418,20 +464,17 @@ impl ShellArtifactChannel {
     /// cooperative flag the human's own Cancel button flips, so a shell that is still
     /// grinding on an abandoned command stops instead of committing it after the agent
     /// gave up on it.
-    fn round_trip(&self, handle: &BridgeHandle, connection: ShellConnectionId, instance_id: &str, command: &AppCommand, scope: &ActivationScope) -> Result<Vec<AppFrame>, Fault> {
+    fn round_trip(&self, handle: &BridgeHandle, connection: ShellConnectionId, instance_id: &str, payload: serde_json::Value, scope: &ActivationScope) -> Result<Vec<AppFrame>, Fault> {
         scope.checkpoint()?;
         let seq = next_app_command_seq();
-        let payload = serde_json::to_vec(&encode_app_command(command)).map_err(|error| fault("channel.not-wired", format!("encoding an AppCommand for the shell: {error}")))?;
+        let payload = serde_json::to_vec(&payload).map_err(|error| fault("channel.not-wired", format!("encoding an AppCommand for the shell: {error}")))?;
+        let mut waiter = handle.register_app_frames(connection, seq, instance_id).ok_or_else(|| fault("plugin.unavailable", "shell reply capacity unavailable"))?;
         if !handle.send_to(connection, GatewayToShell::AppCommand { seq, instance_id: instance_id.to_string(), command: payload }) {
             return Err(fault("plugin.unavailable", "the attached shell's connection closed while dispatching this command"));
         }
         let deadline = Instant::now() + self.timeout;
         loop {
-            if let Some((in_reply_to, replied_instance, frames)) = handle.last_app_frames(connection) {
-                if in_reply_to == seq {
-                    if replied_instance != instance_id {
-                        return Err(fault("channel.not-wired", format!("the shell answered command {seq} for instance `{replied_instance}`, not the `{instance_id}` it was addressed to")));
-                    }
+            if let Some(frames) = waiter.take() {
                     return frames
                         .iter()
                         .map(|bytes| {
@@ -439,7 +482,6 @@ impl ShellArtifactChannel {
                             decode_app_frame(&value).map_err(|message| fault("channel.not-wired", message))
                         })
                         .collect();
-                }
             }
             let stopped = scope.checkpoint().err().or_else(|| (Instant::now() >= deadline).then(|| fault("budget.exceeded", format!("the attached shell did not answer this command within {}ms", self.timeout.as_millis()))));
             if let Some(stopped) = stopped {
@@ -463,7 +505,9 @@ impl ShellArtifactChannel {
             ));
         };
         let instance_id = self.resolve_instance_id(&handle, connection, instance, &command)?;
-        self.round_trip(&handle, connection, &instance_id, &command, scope)
+        let target = self.targets.lock().expect("shell target lock poisoned").get(&instance).cloned();
+        let payload = encode_addressed_app_command(&command, target.as_ref());
+        self.round_trip(&handle, connection, &instance_id, payload, scope)
     }
 }
 

@@ -50,7 +50,7 @@ test("every pair of sites where a later site lies inside the lexical extent of a
 test("a site of a ranked name that waits while an exclusive lease of any other class is held is refused only when the policy declares no edge, ground or inert class for it: the ground class of the mapping is never refused",()=>{
  const names=new Set(sites.map(nameOf).filter((name):name is string=>name!==undefined&&classifyLeaseResourceV1(live,name).id!=="unclassified"));
  const ground=[...names].filter(name=>classifyLeaseResourceV1(live,name).ground!==undefined);
- expect(ground).toEqual(["native-storage-mapping:","semio.native-image.attach/v1"]);
+ expect(ground).toEqual(["native-storage-mapping:"]);
  for(const holder of names)expect(checkHoldAndWaitV1(live,[{directory:"/d",resource:holder+"x",mode:"exclusive",atMs:1,task:1}],{directory:"/d",resource:"native-storage-mapping:"+"a".repeat(64),mode:"shared",nonblocking:false},600000),holder).toBeUndefined();
 });
 

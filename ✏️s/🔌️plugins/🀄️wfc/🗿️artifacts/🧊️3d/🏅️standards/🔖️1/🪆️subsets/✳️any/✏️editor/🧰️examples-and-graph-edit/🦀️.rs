@@ -30,11 +30,11 @@ pub fn replace_document_mutations(current: &Wfc3dSnapshot, next: &Wfc3dSnapshot)
     if current == next {
         return Vec::new();
     }
-    fn by_id<T: Clone>(rows: &[T], id: impl Fn(&T) -> &str) -> Vec<T> {
-        let mut rows = rows.to_vec();
-        rows.sort_by(|left, right| id(left).cmp(id(right)));
-        rows
-    }
+    let sorted = |ids: Vec<&String>| -> Vec<String> {
+        let mut ids: Vec<String> = ids.into_iter().cloned().collect();
+        ids.sort();
+        ids
+    };
     let mut leaves = Vec::new();
     if current.seed != next.seed {
         leaves.push(change_seed(next.seed));
@@ -43,10 +43,26 @@ pub fn replace_document_mutations(current: &Wfc3dSnapshot, next: &Wfc3dSnapshot)
     leaves.extend(current.rules.iter().map(|rule| delete_rule(rule.id.clone())));
     leaves.extend(current.slots.iter().map(|slot| delete_slot(slot.id.clone())));
     leaves.extend(current.tiles.iter().map(|tile| delete_tile(tile.id.clone())));
-    leaves.extend(by_id(&next.tiles, |tile| &tile.id).into_iter().enumerate().map(|(index, tile)| create_tile(index, tile)));
-    leaves.extend(by_id(&next.rules, |rule| &rule.id).into_iter().enumerate().map(|(index, rule)| create_rule(index, rule)));
-    leaves.extend(by_id(&next.slots, |slot| &slot.id).into_iter().enumerate().map(|(index, slot)| create_slot(index, slot)));
-    leaves.extend(by_id(&next.edges, |edge| &edge.id).into_iter().enumerate().map(|(index, edge)| connect_slots(index, edge)));
+    for (index, id) in sorted(next.tiles.iter().map(|tile| &tile.id).collect()).into_iter().enumerate() {
+        if let Some(tile) = next.tiles.iter().find(|tile| tile.id == id) {
+            leaves.push(create_tile(index, tile.clone()));
+        }
+    }
+    for (index, id) in sorted(next.rules.iter().map(|rule| &rule.id).collect()).into_iter().enumerate() {
+        if let Some(rule) = next.rules.iter().find(|rule| rule.id == id) {
+            leaves.push(create_rule(index, rule.clone()));
+        }
+    }
+    for (index, id) in sorted(next.slots.iter().map(|slot| &slot.id).collect()).into_iter().enumerate() {
+        if let Some(slot) = next.slots.iter().find(|slot| slot.id == id) {
+            leaves.push(create_slot(index, slot.clone()));
+        }
+    }
+    for (index, id) in sorted(next.edges.iter().map(|edge| &edge.id).collect()).into_iter().enumerate() {
+        if let Some(edge) = next.edges.iter().find(|edge| edge.id == id) {
+            leaves.push(connect_slots(index, edge.clone()));
+        }
+    }
     leaves
 }
 //#endregion 🔖️Examples

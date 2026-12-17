@@ -1,0 +1,12 @@
+id	lexical	lexical_result	authorized
+zero	0	0	yes
+one	1	1	yes
+two	2	2	no
+spaced-plus	  +001  	1	yes
+tab-newline	\t0\n	0	yes
+empty		invalid	no
+plus	+	invalid	no
+negative	-0	invalid	no
+internal-space	1 0	invalid	no
+hex	0x1	invalid	no
+overflow	9999999999999999999999999999999999999999999999999999999999999999	invalid	no

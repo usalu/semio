@@ -1,0 +1,7 @@
+# Mortiser Archive Stage
+
+`compose-mortiser-archive.mjs` stages the wire/native record, semantic accounting, SQLite measure/recipe writers and readers, shared `tableWidths`, and a native both-encoding exact-word law. It accepts an optional `globalThis.mortiserPredecessorPrefix` projected map (Counterbore then Wall Chaser) and determines ordinals from that prefix. Current mounted Biscuit has 105 tables, so the isolated preview uses 105/106; a real two-predecessor prefix advances to reserved 109/110. It admits only 105, 107 or 109 preexisting tables. Do not mount the preview before both predecessors.
+
+There are 19 scalar or flattened installed tool bindings and 21 authored datum/support-bound coordinates: the measure table has 122 columns, recipe table 21. Each of the 40 binary64 words is independently written to and checked in real in-memory SQLite during staging. Recipe vectors and signed support coordinates match the neutral fixture and wire schema; no pose row is admitted.
+
+`repo tools exec --light bun -- test <ticket>/staged-mortiser-archive.test.ts` passed one physical SQLite round trip with 112 assertions, including translated datum, all table widths against the shared fixture and foreign keys. Composed Rust passed pinned rustfmt parsing. The staged native both-encoding law has not been compiled, and the 109/110 run requires the actual Counterbore and Wall prefixes. No production writes or heavyweight builds were made.

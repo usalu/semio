@@ -1,0 +1,14 @@
+[
+  {"name":"default online","words":["check"],"barred":false,"refresh":true,"registry":false},
+  {"name":"default network grant barred","words":["check"],"barred":true,"refresh":true,"registry":true},
+  {"name":"offline child with a network grant","words":["check","--offline"],"barred":false,"refresh":true,"registry":true},
+  {"name":"locked online leaves dependency fetching to Cargo","words":["check","--locked"],"barred":false,"refresh":false,"registry":false},
+  {"name":"locked offline child retains registry fill","words":["check","--locked","--offline"],"barred":false,"refresh":false,"registry":true},
+  {"name":"locked with network grant barred","words":["check","--locked"],"barred":true,"refresh":false,"registry":true},
+  {"name":"frozen child allows only locked registry fill","words":["check","--frozen"],"barred":false,"refresh":false,"registry":true},
+  {"name":"frozen with network grant barred","words":["--frozen","check"],"barred":true,"refresh":false,"registry":true},
+  {"name":"forwarded lock and network flags","words":["run","--","--locked","--frozen","--offline"],"barred":false,"refresh":true,"registry":false},
+  {"name":"explicit lock ignores forwarded frozen flag","words":["run","--locked","--","--frozen"],"barred":false,"refresh":false,"registry":false},
+  {"name":"forwarded flags cannot grant network","words":["run","--","--offline","--locked"],"barred":true,"refresh":true,"registry":true},
+  {"name":"only a standalone Cargo flag is explicit","words":["check","--config=alias.locked"],"barred":false,"refresh":true,"registry":false}
+]

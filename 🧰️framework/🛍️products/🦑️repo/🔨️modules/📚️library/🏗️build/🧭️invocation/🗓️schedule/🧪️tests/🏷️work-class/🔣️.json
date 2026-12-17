@@ -1,5 +1,8 @@
 {
  "classes": [
+    {"name": "a declared script invoking the Go compiler through Repo is a compile", "tasks": {"fw:run": {"execution": {"kind": "command", "command": "repo tools exec go -- test ./..."}, "metadata": {"semio": {"work": {"version": 1, "class": "script"}}}}}, "expected": "compile"},
+    {"name": "a declared script invoking a Windows Go executable is a compile", "tasks": {"fw:run": {"execution": {"kind": "command", "command": "\"C:\\Program Files\\Go\\bin\\GO.EXE\" test ./..."}, "metadata": {"semio": {"work": {"version": 1, "class": "script"}}}}}, "expected": "compile"},
+    {"name": "a declared script invoking a Windows Rust executable is a compile", "tasks": {"fw:run": {"execution": {"kind": "command", "program": "C:\\Rust\\bin\\cargo.exe", "args": ["check"]}, "metadata": {"semio": {"work": {"version": 1, "class": "script"}}}}}, "expected": "compile"},
   {
    "name": "a declared compiler-free script with no dependencies is a script",
    "tasks": {

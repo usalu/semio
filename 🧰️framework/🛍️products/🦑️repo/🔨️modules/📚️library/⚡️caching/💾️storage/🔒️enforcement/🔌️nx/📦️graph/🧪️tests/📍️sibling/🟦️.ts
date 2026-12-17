@@ -7,7 +7,6 @@ import{tmpdir}from"node:os";
 import*as owner from"../../🟦️.ts";
 import{nxGraphNativeFundingBytesV1,nxGraphNativeFundingDigestV1,nxGraphNamespaceFundingQuoteV1}from"../../🪙️funding/🟦️.ts";
 import policy from"../../🧬️schema/🔣️.json"with{type:"json"};
-import{measureNativeImageCommitmentV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧮️commitment/🟦️.ts";
 const native=policy.definitions.NativePolicy.const,hex=(letter:string,count:number)=>letter.repeat(count);
 const value={version:1 as const,toolingIdentity:hex("f",64),workspaceRoot:process.platform==="win32"?"C:\\workspace":"/workspace",graphIdentity:null,implementationIdentity:hex("e",64)};
 const scratch=()=>{const base=realpathSync(mkdtempSync(join(tmpdir(),"nx-sibling-"))),parent=join(base,"b","n"),root=join(parent,"m");mkdirSync(root,{recursive:true});return{base,parent,root,clean:()=>rmSync(base,{recursive:true,force:true})};};
@@ -35,12 +34,5 @@ test("the partition funds a sibling in its journal: a committed charge is funded
   expect(nxGraphNamespaceFundingQuoteV1(request(directory,[],capacity,true)).status).toBe("protected");
   const born=nxGraphNamespaceFundingQuoteV1(request(directory,[],capacity,false));expect(born).toMatchObject({status:"new",requestedBytes:nxGraphNativeFundingBytesV1,admitted:true});
   const full=nxGraphNamespaceFundingQuoteV1(request(directory,[funded(join(dirname(directory),"n-"+hex("1",40)))],nxGraphNativeFundingBytesV1,false));expect(full).toMatchObject({status:"new",admitted:false});
- }finally{clean();}
-});
-test("the free-space measure counts a sibling as one host image of its own beside its parent",()=>{
- const{base,parent,root,clean}=scratch();try{
-  const bases=join(base,"b"),directory=owner.nxGraphNativeImageDirectoryV1(root,value),receipt=(size:number)=>JSON.stringify({maximumPhysicalBytes:size});
-  writeFileSync(join(parent,"fixed.dmg"),"");writeFileSync(join(parent,"image.json"),receipt(1610612736));mkdirSync(directory);writeFileSync(join(directory,"fixed.dmg"),"");writeFileSync(join(directory,"image.json"),receipt(native.maximumPhysicalBytes));
-  const rows=measureNativeImageCommitmentV1(bases).rows.map(item=>item.id).sort();expect(rows).toEqual(["n",basename(directory)].sort());
  }finally{clean();}
 });

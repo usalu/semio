@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "name": "missing",
+      "presence": "missing",
+      "expected": "build"
+    },
+    {
+      "name": "valid",
+      "presence": "valid",
+      "expected": "reuse"
+    },
+    {
+      "name": "invalid receipt",
+      "presence": "invalid",
+      "expected": "reject"
+    },
+    {
+      "name": "wrong roster",
+      "presence": "roster",
+      "expected": "reject"
+    },
+    {
+      "name": "invalid font",
+      "presence": "font",
+      "expected": "reject"
+    },
+    {
+      "name": "cancelled",
+      "presence": "cancelled",
+      "expected": "reject"
+    },
+    {
+      "name": "permission denied",
+      "presence": "permission",
+      "expected": "reject"
+    },
+    {
+      "name": "changed after read",
+      "presence": "changed",
+      "expected": "reject"
+    }
+  ]
+}

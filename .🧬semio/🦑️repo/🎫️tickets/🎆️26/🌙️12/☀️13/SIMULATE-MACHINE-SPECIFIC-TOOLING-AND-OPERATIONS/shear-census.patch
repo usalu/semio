@@ -1,0 +1,50 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json	
+@@ -130,7 +130,9 @@
+     "process3_measure_tool_change": 17,
+     "process3_measure_countersink": 11,
+     "process3_recipe_vibrate_concrete": 7,
+-    "process3_measure_vibrate_concrete": 17
++    "process3_measure_vibrate_concrete": 17,
++    "process3_recipe_shear_sheet": 6,
++    "process3_measure_shear_sheet": 14
+   },
+   "operandVariants": [
+     "stock",
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🚦️public/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🚦️public/🔣️.json	
+@@ -10,7 +10,7 @@
+   ],
+   "applicationId": 1397576526,
+   "userVersion": 1,
+-  "domainTables": 49,
++  "domainTables": 51,
+   "domainRows": 368,
+   "metadataRows": 1,
+   "routeHops": 1,
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🚦️public/🟦️.ts	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🚦️public/🟦️.ts	
+@@ -11,7 +11,7 @@
+ 
+ test("Process3d declared public I/O has one closed 3d parent contract", () => {
+   
+-  expect(fixture).toEqual({"dialect":{"artifactKind":"s.process.process3d","standard":"1","subset":"*"},"encodings":["binary","text"],"applicationId":1397576526,"userVersion":1,"domainTables":49,"domainRows":368,"metadataRows":1,"routeHops":1,"fidelity":"exact","exportPhases":["DecodeNative","ProjectSnapshot","WritePages"],"importPhases":["ReadPages","ReconstructSnapshot","EncodeNative"],"independentEdit":{"table":"process3_stock_payload","column":"label","value":"independent public payload 文🌠"},"metadataColumns":["id","artifact_kind","standard","subset","schema_version","native_encoding"],"retirement":"explicit"});
++  expect(fixture).toEqual({"dialect":{"artifactKind":"s.process.process3d","standard":"1","subset":"*"},"encodings":["binary","text"],"applicationId":1397576526,"userVersion":1,"domainTables":51,"domainRows":368,"metadataRows":1,"routeHops":1,"fidelity":"exact","exportPhases":["DecodeNative","ProjectSnapshot","WritePages"],"importPhases":["ReadPages","ReconstructSnapshot","EncodeNative"],"independentEdit":{"table":"process3_stock_payload","column":"label","value":"independent public payload 文🌠"},"metadataColumns":["id","artifact_kind","standard","subset","schema_version","native_encoding"],"retirement":"explicit"});
+   
+   
+   expect(fixture.dialect).toEqual(corpus.dialect);
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
+@@ -297,7 +297,7 @@
+             let mut exported = None;
+             assert!(original_owners::with_decoding(|native_owner|(capability.export)(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA, &dialect, &input, &mut exported, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).result.is_ok(), "native export turn");
+             let database = exported.expect("export output").unwrap().value;
+-            assert_eq!(database.tables.len(), 49);
++            assert_eq!(database.tables.len(), 51);
+             assert_eq!(database.table("process3_document").unwrap().single_row().unwrap().text(1).unwrap(), expected.stock_id);
+             assert_eq!(database.table("process3_stock_payload").unwrap().single_row().unwrap().text(2).unwrap(), expected.stock_payload.id);
+             let mut imported = None;

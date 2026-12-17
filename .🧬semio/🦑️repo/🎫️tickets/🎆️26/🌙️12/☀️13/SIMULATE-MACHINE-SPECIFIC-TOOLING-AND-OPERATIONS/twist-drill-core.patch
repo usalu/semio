@@ -1,0 +1,115 @@
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs
+@@ -265,8 +265,10 @@
+     /// ⚡️ Joins the selected upper member to a separately referenced lower member.
+     SpotWeld { lower_input:String, electrode_radius:f64, nugget_radius:f64, lower_penetration:f64, upper_penetration:f64, stroke:f64, max_stack:f64, throat_reach:f64, pose:Pose },
+     /// 🔩️ Installs a blind rivet through two certified members.
+     BlindRivet { lower_input:String, shank_radius:f64, body_length:f64, min_grip:f64, max_grip:f64, min_radial_clearance:f64, max_radial_clearance:f64, head_radius:f64, head_height:f64, upset_radius:f64, upset_height:f64, nose_radius:f64, nose_length:f64, mandrel_radius:f64, pose:Pose },
++    /// 🌀️ Drills a certified top-entry blind or through hole.
++    TwistDrill { radius:f64, point_angle:f64, fluted_depth:f64, stroke:f64, bore_depth:f64, remaining_web:f64, clearance:f64, through:bool, required_material:StockMaterial, pose:Pose },
+     /// 🧱️ Places a declared material box at its lower corner while retaining the existing piece.
+     PlaceMember { width:f64, depth:f64, height:f64, material:StockMaterial, pose:Pose },
+     /// 🔥 A directed straight through cut with its installed nozzle and process.
+     ThroughProfile { process: ProfileProcess, edge_start: bool, kerf: f64, nozzle_diameter: f64, standoff: f64, max_standoff: f64, max_thickness: f64, max_length: f64, path: [[f64; 2]; 2], pose: Pose },
+@@ -305,16 +307,17 @@
+             ProcessMeasure::BandSawCurve { .. } => "bandSawCurve",
+             ProcessMeasure::AnnularDrill { .. } => "annularDrill",
+             ProcessMeasure::ThroughProfile { .. } => "throughProfile",
+             ProcessMeasure::PlaceMember { .. } => "placeMember",
++            ProcessMeasure::TwistDrill { .. } => "twistDrill",
+             ProcessMeasure::BlindRivet { .. } => "blindRivet",
+             ProcessMeasure::SpotWeld { .. } => "spotWeld",
+         }
+     }
+ 
+     pub fn pose(&self) -> &Pose {
+         match self {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } | ProcessMeasure::AnnularDrill { pose, .. } | ProcessMeasure::ThroughProfile { pose, .. } | ProcessMeasure::PlaceMember { pose, .. } | ProcessMeasure::SpotWeld { pose, .. } | ProcessMeasure::BlindRivet { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } | ProcessMeasure::AnnularDrill { pose, .. } | ProcessMeasure::ThroughProfile { pose, .. } | ProcessMeasure::PlaceMember { pose, .. } | ProcessMeasure::SpotWeld { pose, .. } | ProcessMeasure::BlindRivet { pose, .. } | ProcessMeasure::TwistDrill { pose, .. } => pose,
+         }
+     }
+ }
+ 
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs
+@@ -67,8 +67,9 @@
+     AnnularDrill,
+     ThroughProfile,
+     SpotWeld,
+     BlindRivet,
++    TwistDrill,
+     BandSawCurve,
+ }
+ 
+ /// 🌐️ One catalog-sourced text in every supported language, with no default language: machine, capability and parameter labels, descriptions and rule messages.
+@@ -338,8 +339,10 @@
+     /// ⚡️ Electrodes, weld penetration and installed press-capacity parameter ids.
+     SpotWeld { electrode_radius:String, nugget_radius:String, lower_penetration:String, upper_penetration:String, stroke:String, max_stack:String, throat_reach:String },
+     /// 🔩️ Installed blind rivet and nose dimensions.
+     BlindRivet { shank_radius:String, body_length:String, min_grip:String, max_grip:String, min_radial_clearance:String, max_radial_clearance:String, head_radius:String, head_height:String, upset_radius:String, upset_height:String, nose_radius:String, nose_length:String, mandrel_radius:String },
++    /// 🌀️ Installed twist drill dimensions, stop settings and declared material.
++    TwistDrill { radius:String, point_angle:String, fluted_depth:String, stroke:String, bore_depth:String, remaining_web:String, clearance:String, through:bool, required_material:StockMaterial },
+     /// 🔥 Process, ignition mode, nozzle and pass-capacity parameter ids.
+     ThroughProfile { process: ProfileProcess, edge_start: bool, kerf: String, nozzle_diameter: String, standoff: String, max_standoff: String, max_thickness: String, max_length: String },
+     /// 🕳️ Cutter diameter, wall and stroke parameters for an exact declared material.
+     AnnularDrill { diameter: String, wall_thickness: String, stroke_depth: String, required_material: StockMaterial },
+@@ -372,8 +375,9 @@
+             Self::ShearSheet { gap, length, max_thickness, rake } => vec![(gap, Length), (length, Length), (max_thickness, Length), (rake, Angle)],
+             Self::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => vec![(die_opening, Length), (bend_length, Length), (max_stroke, Length), (bend_radius, Length), (bend_angle, Angle), (max_thickness, Length), (table_length, Length)],
+             Self::SpotWeld { electrode_radius,nugget_radius,lower_penetration,upper_penetration,stroke,max_stack,throat_reach } => vec![(electrode_radius,Length),(nugget_radius,Length),(lower_penetration,Length),(upper_penetration,Length),(stroke,Length),(max_stack,Length),(throat_reach,Length)],
+             Self::BlindRivet { shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius } => vec![(shank_radius,Length),(body_length,Length),(min_grip,Length),(max_grip,Length),(min_radial_clearance,Length),(max_radial_clearance,Length),(head_radius,Length),(head_height,Length),(upset_radius,Length),(upset_height,Length),(nose_radius,Length),(nose_length,Length),(mandrel_radius,Length)],
++            Self::TwistDrill { radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance, .. } => vec![(radius,Length),(point_angle,Angle),(fluted_depth,Length),(stroke,Length),(bore_depth,Length),(remaining_web,Length),(clearance,Length)],
+             Self::ThroughProfile { kerf, nozzle_diameter, standoff, max_standoff, max_thickness, max_length, .. } => vec![(kerf, Length), (nozzle_diameter, Length), (standoff, Length), (max_standoff, Length), (max_thickness, Length), (max_length, Length)],
+             Self::AnnularDrill { diameter, wall_thickness, stroke_depth, .. } => vec![(diameter, Length), (wall_thickness, Length), (stroke_depth, Length)],
+             Self::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height } => vec![(kerf, Length), (blade_width, Length), (minimum_radius, Length), (throat_depth, Length), (max_cut_height, Length)],
+         }
+@@ -391,8 +395,9 @@
+             MeasureRecipe::AnnularDrill { .. } => MeasureKind::AnnularDrill,
+             MeasureRecipe::ThroughProfile { .. } => MeasureKind::ThroughProfile,
+             MeasureRecipe::SpotWeld { .. } => MeasureKind::SpotWeld,
+             MeasureRecipe::BlindRivet { .. } => MeasureKind::BlindRivet,
++            MeasureRecipe::TwistDrill { .. } => MeasureKind::TwistDrill,
+             MeasureRecipe::BandSawCurve { .. } => MeasureKind::BandSawCurve,
+             MeasureRecipe::CylinderAttach { .. } | MeasureRecipe::BoxAttach { .. } | MeasureRecipe::SphereAttach { .. } => MeasureKind::Attach,
+         }
+     }
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+@@ -678,15 +678,16 @@
+         MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => ProcessMeasure::ShearSheet { gap: value(gap), length: value(length), max_thickness: value(max_thickness), rake: value(rake), pose: Pose::default() },
+         MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => ProcessMeasure::AirBend { die_opening: value(die_opening), bend_length: value(bend_length), max_stroke: value(max_stroke), bend_radius: value(bend_radius), bend_angle: value(bend_angle), max_thickness: value(max_thickness), table_length: value(table_length), pose: Pose::default() },
+         MeasureRecipe::SpotWeld { electrode_radius,nugget_radius,lower_penetration,upper_penetration,stroke,max_stack,throat_reach } => ProcessMeasure::SpotWeld { lower_input:String::new(),electrode_radius:value(electrode_radius),nugget_radius:value(nugget_radius),lower_penetration:value(lower_penetration),upper_penetration:value(upper_penetration),stroke:value(stroke),max_stack:value(max_stack),throat_reach:value(throat_reach),pose:Pose::default() },
+         MeasureRecipe::BlindRivet { shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius } => ProcessMeasure::BlindRivet { lower_input:String::new(),shank_radius:value(shank_radius),body_length:value(body_length),min_grip:value(min_grip),max_grip:value(max_grip),min_radial_clearance:value(min_radial_clearance),max_radial_clearance:value(max_radial_clearance),head_radius:value(head_radius),head_height:value(head_height),upset_radius:value(upset_radius),upset_height:value(upset_height),nose_radius:value(nose_radius),nose_length:value(nose_length),mandrel_radius:value(mandrel_radius),pose:Pose::default() },
++        MeasureRecipe::TwistDrill { radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance,through,required_material } => ProcessMeasure::TwistDrill { radius:value(radius),point_angle:value(point_angle),fluted_depth:value(fluted_depth),stroke:value(stroke),bore_depth:value(bore_depth),remaining_web:value(remaining_web),clearance:value(clearance),through:*through,required_material:*required_material,pose:Pose::default() },
+         MeasureRecipe::ThroughProfile { process, edge_start, kerf, nozzle_diameter, standoff, max_standoff, max_thickness, max_length } => ProcessMeasure::ThroughProfile { process: *process, edge_start: *edge_start, kerf: value(kerf), nozzle_diameter: value(nozzle_diameter), standoff: value(standoff), max_standoff: value(max_standoff), max_thickness: value(max_thickness), max_length: value(max_length), path: [[0.0; 2]; 2], pose: Pose::default() },
+         MeasureRecipe::AnnularDrill { diameter, wall_thickness, stroke_depth, required_material } => ProcessMeasure::AnnularDrill { outer_radius: value(diameter) / 2.0, wall_thickness: value(wall_thickness), stroke_depth: value(stroke_depth), required_material: *required_material, pose: Pose::default() },
+         MeasureRecipe::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height } => ProcessMeasure::BandSawCurve { kerf: value(kerf), blade_width: value(blade_width), minimum_radius: value(minimum_radius), throat_depth: value(throat_depth), max_cut_height: value(max_cut_height), path: [[0.0; 2]; 3], pose: Pose::default() },
+     };
+     if let Some(position) = position {
+         let pose = match &mut measure {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } | ProcessMeasure::AnnularDrill { pose, .. } | ProcessMeasure::ThroughProfile { pose, .. } | ProcessMeasure::PlaceMember { pose, .. } | ProcessMeasure::SpotWeld { pose, .. } | ProcessMeasure::BlindRivet { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } | ProcessMeasure::AnnularDrill { pose, .. } | ProcessMeasure::ThroughProfile { pose, .. } | ProcessMeasure::PlaceMember { pose, .. } | ProcessMeasure::SpotWeld { pose, .. } | ProcessMeasure::BlindRivet { pose, .. } | ProcessMeasure::TwistDrill { pose, .. } => pose,
+         };
+         pose.position = position;
+     }
+     measure
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs
+@@ -122,8 +122,9 @@
+         MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => [needle_radius, needle_length, immersion_depth, action_radius, duration, "", ""],
+         MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => [gap, length, max_thickness, rake, "", "", ""],
+         MeasureRecipe::SpotWeld { electrode_radius,nugget_radius,lower_penetration,upper_penetration,stroke,max_stack,throat_reach } => [electrode_radius,nugget_radius,lower_penetration,upper_penetration,stroke,max_stack,throat_reach],
+         MeasureRecipe::BlindRivet { shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius } => return [shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius].iter().try_fold(0usize, |bytes, part| Ok(bytes.saturating_add(process3d_text_bytes(part)?))),
++        MeasureRecipe::TwistDrill { radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance, .. } => [radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance],
+         MeasureRecipe::ThroughProfile { kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length,.. } => [kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length,""],
+         MeasureRecipe::AnnularDrill { diameter, wall_thickness, stroke_depth, .. } => [diameter,wall_thickness,stroke_depth,"","","",""],
+         MeasureRecipe::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height } => [kerf, blade_width, minimum_radius, throat_depth, max_cut_height, "", ""],
+         MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => [die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length],

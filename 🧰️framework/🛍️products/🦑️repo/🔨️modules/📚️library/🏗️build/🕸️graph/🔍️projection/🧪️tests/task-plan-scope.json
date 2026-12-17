@@ -1,0 +1,64 @@
+[
+  {
+    "name": "current dry run reads an authenticated head",
+    "dryRun": true,
+    "admitted": true,
+    "args": [
+      "run",
+      "fixture:verify",
+      "--dry-run"
+    ]
+  },
+  {
+    "name": "current execution reads an authenticated head",
+    "dryRun": false,
+    "admitted": true,
+    "args": [
+      "run",
+      "fixture:verify"
+    ]
+  },
+  {
+    "name": "exact dry run keeps the producer digest",
+    "dryRun": true,
+    "manifest": "1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+    "admitted": true,
+    "args": [
+      "run",
+      "fixture:verify",
+      "--dry-run"
+    ]
+  },
+  {
+    "name": "exact manifest never admits execution",
+    "dryRun": false,
+    "manifest": "1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+    "admitted": false,
+    "args": [
+      "run",
+      "fixture:verify"
+    ]
+  },
+  {
+    "name": "malformed manifest cannot reach storage",
+    "dryRun": true,
+    "manifest": "../head",
+    "admitted": false,
+    "args": [
+      "run",
+      "fixture:verify",
+      "--dry-run"
+    ]
+  },
+  {
+    "name": "manifest digest uses canonical lowercase",
+    "dryRun": true,
+    "manifest": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+    "admitted": false,
+    "args": [
+      "run",
+      "fixture:verify",
+      "--dry-run"
+    ]
+  }
+]

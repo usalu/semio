@@ -83,11 +83,26 @@ struct Entry {
     order: Vec<String>,
 }
 
+enum Scope { Current { execute: bool }, Private }
+
 /// 🧮️ Answers the dry-run plan of the single task, or with `execute` the plan together with each planned task's declaration.
-pub(crate) fn render(frames: &[u8], manifest: &JsonValue, single: &SinglePlan, mut request: Value, execute: bool, limit: usize, missing: &std::cell::RefCell<Vec<String>>, cache: &std::cell::RefCell<Cache>, cancelled: &dyn Fn() -> bool) -> Result<String, i32> {
+pub(crate) fn render(frames: &[u8], manifest: &JsonValue, single: &SinglePlan, request: Value, execute: bool, limit: usize, missing: &std::cell::RefCell<Vec<String>>, cache: &std::cell::RefCell<Cache>, cancelled: &dyn Fn() -> bool) -> Result<String, i32> {
+    render_scoped(frames, manifest, single, request, Scope::Current { execute }, limit, missing, cache, cancelled)
+}
+
+pub(crate) fn render_private(frames: &[u8], manifest: &JsonValue, single: &SinglePlan, request: Value, limit: usize, cancelled: &dyn Fn() -> bool) -> Result<String, i32> {
+    render_scoped(frames, manifest, single, request, Scope::Private, limit, &std::cell::RefCell::new(Vec::new()), &std::cell::RefCell::new(Cache::default()), cancelled)
+}
+
+fn render_scoped(frames: &[u8], manifest: &JsonValue, single: &SinglePlan, mut request: Value, scope: Scope, limit: usize, missing: &std::cell::RefCell<Vec<String>>, cache: &std::cell::RefCell<Cache>, cancelled: &dyn Fn() -> bool) -> Result<String, i32> {
+    let private = matches!(scope, Scope::Private);
     let owners = manifest["owners"].as_object().ok_or(2)?;
     let text = std::str::from_utf8(frames).map_err(|_| 2)?;
     let (members, tail) = text.trim_end_matches('\n').rsplit_once('\n').ok_or(2)?;
+    if private {
+        let checked = sealed::checked_document(&super::TAIL, tail, sealed::Origin::Unsealed, cancelled)?;
+        if checked["externalNodes"].as_object().is_none_or(|rows| rows.iter().next().is_some()) { return Err(75); }
+    }
     let tail: Tail = record(tail)?;
     let generation = manifest["assembly"]["sha256"].as_str().map(str::to_owned);
     let mut cache = cache.borrow_mut();
@@ -99,7 +114,8 @@ pub(crate) fn render(frames: &[u8], manifest: &JsonValue, single: &SinglePlan, m
         let owner = owners.get(member.name.as_str()).filter(|row| row["kind"] == "project").ok_or(2)?;
         if member.kind != "member" || owner["fragment"] != member.fragment.as_str() || !seen.insert(member.name.clone()) { return Err(2); }
         if cache.entries.get(&member.name).is_some_and(|entry| entry.fragment == member.fragment) { continue; }
-        let validated = sealed::checked_document(&PROJECT, member.project.get(), sealed::Origin::Sealed, cancelled)?;
+        let origin = if private { sealed::Origin::Unsealed } else { sealed::Origin::Sealed };
+        let validated = sealed::checked_document(&PROJECT, member.project.get(), origin, cancelled)?;
         portable(&validated, cancelled)?;
         if validated["name"] != member.name.as_str() || validated["root"] != owner["root"] { return Err(2); }
         let project: Value = serde_json::from_str(member.project.get()).map_err(|_| 2)?;
@@ -123,10 +139,16 @@ pub(crate) fn render(frames: &[u8], manifest: &JsonValue, single: &SinglePlan, m
     let mut edges: HashMap<&str, Vec<&str>> = HashMap::new();
     for edge in &tail.dependencies { edges.entry(edge.source.as_str()).or_default().push(edge.target.as_str()); }
     let is_project = |name: &str| owners.get(name).is_some_and(|row| row["kind"] == "project");
-    let absent: Vec<String> = match demand(&declared, &edges, &single.project, &single.target) {
-        Some(named) => named.into_iter().filter(|name| is_project(name)).collect(),
+    if private && (declared.len() != owners.iter().count() || !declared.contains_key(&single.project)
+        || tail.dependencies.iter().any(|edge| !declared.contains_key(&edge.source) || !declared.contains_key(&edge.target))) {
+        return Err(75);
+    }
+    let direct = private && request["excludeDependencies"] == true;
+    let absent: Vec<String> = if direct { Vec::new() } else { match demand(&declared, &edges, &single.project, &single.target) {
+        Some(named) => named.into_iter().filter(|name| private || is_project(name)).collect(),
+        None if private => return Err(75),
         None => owners.iter().map(|(name, _)| name).filter(|name| is_project(name) && !declared.contains_key(*name)).map(str::to_owned).collect(),
-    };
+    }};
     if !absent.is_empty() {
         *missing.borrow_mut() = absent;
         return Err(75);
@@ -147,7 +169,7 @@ pub(crate) fn render(frames: &[u8], manifest: &JsonValue, single: &SinglePlan, m
     let graph = json!({"version":1,"projects":projects,"dependencies":dependencies});
     let plan = semio_framework_repo_task_model::dry_run_document(&graph, &request, 75, cancelled)?;
     if plan.len() > limit { return Err(75); }
-    if !execute {
+    if !matches!(scope, Scope::Current { execute: true }) {
         let mut document = super::super::write_project_text(&plan, limit.checked_sub(1).ok_or(75)?, cancelled).map_err(super::render_status)?;
         document.push('\n');
         return Ok(document);

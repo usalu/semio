@@ -17,5 +17,5 @@ Feature: An idle desktop overview stays within a memory budget
     Then at every sample the live previews together weigh no more than the live budget
     And live previews are fewer than the previews on the page and some previews are still
     And every live preview of a card lies inside the window or within one row of it
-    And the page holds no more than 400000 DOM nodes
+    And the page retains no more than 400000 DOM nodes after garbage collection at every sample
     And the figures of the overview are drawn

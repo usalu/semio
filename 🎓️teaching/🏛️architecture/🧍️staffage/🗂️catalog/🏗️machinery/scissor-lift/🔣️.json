@@ -42848,28 +42848,63 @@
     }
    },
    "500": {
-    "status": "unavailable",
-    "cause": "below-printable-feature",
-    "denominator": 500,
-    "reason": {
-     "en": "At 1:500 the stowed scissor stack is four stages of 0.11 m (0.22 mm) and the raised scissors need eight crossing arms of 0.09 m (0.18 mm) with guard rails of 0.04 m tubes (0.08 mm): the articulated rig cannot be drawn physically without arms closer than the 0.15 mm gap limit, so no scaled drawing of the moving scissors exists at this scale. The 4.2 mm true-extent silhouette of the stowed lift is offered as a symbol in all three views.",
-     "de": "Bei 1:500 ist das eingefahrene Scherenpaket vier Stufen von je 0,11 m (0,22 mm), und die gehobene Schere braucht acht kreuzende Arme von 0,09 m (0,18 mm) mit Geländerrohren von 0,04 m (0,08 mm): das gegliederte Rig lässt sich nicht massstäblich zeichnen, ohne dass Arme näher als die Grenzlücke von 0,15 mm liegen, daher gibt es bei diesem Massstab keine massstäbliche Zeichnung der bewegten Schere. Die wahre Umrissform des eingefahrenen Hubwagens mit 4,2 mm wird als Symbol in allen drei Ansichten angeboten."
-    },
-    "limitingFeature": {
-     "en": "Scissor stage pitch of the stowed stack and the 0.04 m guard rail tubes",
-     "de": "Stufenabstand des eingefahrenen Scherenpakets und die 0,04-m-Geländerrohre"
-    },
-    "limitingSizeM": 0.11,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
+     "status": "authored",
+     "denominator": 500,
+     "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+     "pens": {"body": 0.15, "detail": null, "texture": null, "glazing": 0.13, "ground": 0.25},
+     "hatches": [],
+     "geometry": {
+       "elevation": [
+         {"id": "chassis", "bone": "chassis", "role": "body", "z": 2.01, "filled": true, "tone": 0.45, "regions": ["chassis", "battery-box", "motor-pump"], "material": "chassis-paint", "kind": "poly", "points": [[-0.915, 0.12], [-0.855, 0.12], [-0.79, 0.06], [0.85, 0.06], [0.915, 0.15], [0.915, 0.4], [-0.855, 0.4], [-0.855, 0.85], [-0.915, 0.85]], "closed": true},
+         {"id": "arm-b1", "bone": "b1", "role": "body", "z": 2.0199999999999996, "filled": true, "tone": 0.5, "region": "arms", "material": "scissor-steel", "kind": "rect", "x": -0.046, "y": -0.046, "w": 1.552, "h": 0.092},
+         {"id": "arm-b2", "bone": "b2", "role": "body", "z": 2.03, "filled": true, "tone": 0.5, "region": "arms", "material": "scissor-steel", "kind": "rect", "x": -0.046, "y": -0.046, "w": 1.552, "h": 0.092},
+         {"id": "arm-b3", "bone": "b3", "role": "body", "z": 2.0399999999999996, "filled": true, "tone": 0.5, "region": "arms", "material": "scissor-steel", "kind": "rect", "x": -0.046, "y": -0.046, "w": 1.552, "h": 0.092},
+         {"id": "arm-b4", "bone": "b4", "role": "body", "z": 2.05, "filled": true, "tone": 0.5, "region": "arms", "material": "scissor-steel", "kind": "rect", "x": -0.046, "y": -0.046, "w": 1.552, "h": 0.092},
+         {"id": "control-box", "bone": "deck-ext", "role": "body", "z": 2.06, "filled": true, "tone": 0.15, "region": "rails", "material": "chassis-paint", "kind": "rect", "x": -0.345, "y": 0.9, "w": 0.22, "h": 0.24},
+         {"id": "arm-a1", "bone": "a1", "role": "body", "z": 2.07, "filled": true, "tone": 0.4, "region": "arms", "material": "scissor-steel", "kind": "rect", "x": -0.046, "y": -0.046, "w": 1.552, "h": 0.092},
+         {"id": "arm-a2", "bone": "a2", "role": "body", "z": 2.08, "filled": true, "tone": 0.4, "region": "arms", "material": "scissor-steel", "kind": "rect", "x": -0.046, "y": -0.046, "w": 1.552, "h": 0.092},
+         {"id": "arm-a3", "bone": "a3", "role": "body", "z": 2.09, "filled": true, "tone": 0.4, "region": "arms", "material": "scissor-steel", "kind": "rect", "x": -0.046, "y": -0.046, "w": 1.552, "h": 0.092},
+         {"id": "arm-a4", "bone": "a4", "role": "body", "z": 2.1, "filled": true, "tone": 0.4, "region": "arms", "material": "scissor-steel", "kind": "rect", "x": -0.046, "y": -0.046, "w": 1.552, "h": 0.092},
+         {"id": "ext-guard", "bone": "deck-ext", "role": "body", "z": 2.11, "filled": true, "tone": 0.3, "region": "rails", "material": "rail-steel", "kind": "poly", "points": [[-0.938, 0.135], [-0.862, 0.135], [-0.862, 1.153], [-0.058, 1.153], [-0.058, 0.135], [0.018, 0.135], [0.018, 1.228], [-0.938, 1.228]], "closed": true},
+         {"id": "guard", "bone": "platform", "role": "body", "z": 2.17, "filled": true, "tone": 0.3, "region": "rails", "material": "rail-steel", "kind": "poly", "points": [[-0.1055, 0.1], [-0.0295, 0.1], [-0.0295, 1.153], [1.4845, 1.153], [1.4845, 0.1], [1.5605, 0.1], [1.5605, 1.228], [-0.1055, 1.228]], "closed": true},
+         {"id": "mid-rail", "bone": "platform", "role": "body", "z": 2.2, "filled": true, "tone": 0.3, "region": "rails", "material": "rail-steel", "kind": "rect", "x": -0.0295, "y": 0.613, "w": 1.514, "h": 0.075},
+         {"id": "deck", "bone": "platform", "role": "body", "z": 2.21, "filled": true, "tone": 0.5, "region": "deck", "material": "deck-steel", "kind": "rect", "x": -0.0875, "y": -0.04, "w": 1.63, "h": 0.29},
+         {"id": "tyre-f", "bone": "wheel-f", "role": "body", "z": 2.25, "filled": true, "tone": 0.12, "region": "tyres", "material": "rubber", "kind": "ellipse", "cx": 0.0, "cy": 0.0, "rx": 0.1525, "ry": 0.1525},
+         {"id": "tyre-r", "bone": "wheel-r", "role": "body", "z": 2.26, "filled": true, "tone": 0.12, "region": "tyres", "material": "rubber", "kind": "ellipse", "cx": 0.0, "cy": 0.0, "rx": 0.1525, "ry": 0.1525}
+       ],
+       "front": [
+         {"id": "control-box", "bone": "deck-ext", "role": "body", "z": 2.0, "filled": true, "tone": 0.15, "region": "rails", "material": "chassis-paint", "kind": "rect", "x": -0.29, "y": 1.8, "w": 0.12, "h": 0.24},
+         {"id": "arm-a1", "bone": "a1", "role": "body", "z": 2.01, "filled": true, "tone": 0.4, "region": "arms", "material": "scissor-steel", "kind": "rect", "x": -0.345, "y": 0.412, "w": 0.69, "h": 0.206},
+         {"id": "arm-a2", "bone": "a2", "role": "body", "z": 2.02, "filled": true, "tone": 0.4, "region": "arms", "material": "scissor-steel", "kind": "rect", "x": -0.345, "y": 0.522, "w": 0.69, "h": 0.206},
+         {"id": "arm-a3", "bone": "a3", "role": "body", "z": 2.03, "filled": true, "tone": 0.4, "region": "arms", "material": "scissor-steel", "kind": "rect", "x": -0.345, "y": 0.632, "w": 0.69, "h": 0.206},
+         {"id": "arm-a4", "bone": "a4", "role": "body", "z": 2.04, "filled": true, "tone": 0.4, "region": "arms", "material": "scissor-steel", "kind": "rect", "x": -0.345, "y": 0.742, "w": 0.69, "h": 0.206},
+         {"id": "guard", "bone": "platform", "role": "body", "z": 2.1, "filled": true, "tone": 0.3, "region": "rails", "material": "rail-steel", "kind": "poly", "points": [[-0.387, 1.0], [-0.2725, 1.0], [-0.2725, 2.053], [0.2725, 2.053], [0.2725, 1.0], [0.387, 1.0], [0.387, 2.128], [-0.387, 2.128]], "closed": true},
+         {"id": "mid-rail", "bone": "platform", "role": "body", "z": 2.12, "filled": true, "tone": 0.3, "region": "rails", "material": "rail-steel", "kind": "rect", "x": -0.2725, "y": 1.513, "w": 0.545, "h": 0.075},
+         {"id": "deck", "bone": "platform", "role": "body", "z": 2.14, "filled": true, "tone": 0.5, "region": "deck", "material": "deck-steel", "kind": "rect", "x": -0.392, "y": 0.86, "w": 0.784, "h": 0.29},
+         {"id": "chassis", "bone": "chassis", "role": "body", "z": 2.2, "filled": true, "tone": 0.45, "regions": ["chassis", "battery-box", "motor-pump"], "material": "chassis-paint", "kind": "poly", "points": [[-0.405, 0.06], [0.405, 0.06], [0.405, 0.385], [0.24, 0.385], [0.24, 0.4], [-0.24, 0.4], [-0.24, 0.385], [-0.405, 0.385]], "closed": true},
+         {"id": "tyre-fl", "bone": "wheel-f", "role": "body", "z": 2.25, "filled": true, "tone": 0.12, "region": "tyres", "material": "rubber", "kind": "rect", "x": 0.295, "y": 0.0, "w": 0.11, "h": 0.305},
+         {"id": "tyre-fr", "bone": "wheel-f", "role": "body", "z": 2.26, "filled": true, "tone": 0.12, "region": "tyres", "material": "rubber", "kind": "rect", "x": -0.405, "y": 0.0, "w": 0.11, "h": 0.305}
+       ],
+       "plan": [
+         {"id": "tyre-fl", "bone": "wheel-f", "role": "body", "z": 2.0, "filled": true, "tone": 0.12, "region": "tyres", "material": "rubber", "kind": "rect", "x": 0.508, "y": 0.295, "w": 0.304, "h": 0.11},
+         {"id": "tyre-fr", "bone": "wheel-f", "role": "body", "z": 2.01, "filled": true, "tone": 0.12, "region": "tyres", "material": "rubber", "kind": "rect", "x": 0.508, "y": -0.405, "w": 0.304, "h": 0.11},
+         {"id": "tyre-rl", "bone": "wheel-r", "role": "body", "z": 2.0, "filled": true, "tone": 0.12, "region": "tyres", "material": "rubber", "kind": "rect", "x": -0.812, "y": 0.295, "w": 0.304, "h": 0.11},
+         {"id": "tyre-rr", "bone": "wheel-r", "role": "body", "z": 2.01, "filled": true, "tone": 0.12, "region": "tyres", "material": "rubber", "kind": "rect", "x": -0.812, "y": -0.405, "w": 0.304, "h": 0.11},
+         {"id": "chassis", "bone": "chassis", "role": "body", "z": 2.05, "filled": true, "tone": 0.45, "regions": ["chassis", "battery-box", "motor-pump"], "material": "chassis-paint", "kind": "poly", "points": [[-0.915, -0.24], [-0.47, -0.24], [-0.47, -0.405], [0.47, -0.405], [0.47, -0.24], [0.915, -0.24], [0.915, 0.24], [0.47, 0.24], [0.47, 0.405], [-0.47, 0.405], [-0.47, 0.24], [-0.915, 0.24]], "closed": true},
+         {"id": "deck", "bone": "platform", "role": "body", "z": 2.2, "filled": true, "tone": 0.5, "regions": ["deck", "rails", "arms"], "material": "deck-steel", "kind": "rect", "x": -0.838, "y": -0.392, "w": 1.676, "h": 0.784},
+         {"id": "control-box", "bone": "deck-ext", "role": "body", "z": 2.3, "filled": true, "tone": 0.15, "region": "rails", "material": "chassis-paint", "kind": "rect", "x": 0.47, "y": -0.29, "w": 0.22, "h": 0.12}
+       ]
      },
-     {
-      "kind": "symbol",
-      "symbol": "scissor-lift-symbol"
+     "decisions": {
+       "silhouette": {"en": "A stowed lift 3.7 mm long and 4.3 mm tall: the chassis outline on two tyre discs, the scissor stack as eight crossing bars, the deck slab with its toe board, the guard as an arch of two posts and the top rail with the mid rail in it, the rear post of the extension guard in the middle and the dark control box under the top rail. Front: tyres, chassis with trays, the stack as four bands, the deck and the guard arch with the gate rail. Plan: the platform over the chassis with its trays and the four tyres.", "de": "Eine eingefahrene Bühne, 3,7 mm lang und 4,3 mm hoch: der Fahrgestellumriss auf zwei Reifenscheiben, das Scherenpaket als acht sich kreuzende Balken, die Plattform mit ihrem Fußbrett, das Geländer als Bogen aus zwei Pfosten und dem Handlauf mit der Knieleiste darin, der hintere Pfosten des Ausschubgeländers in der Mitte und der dunkle Steuerkasten unter dem Handlauf. Vorderansicht: Reifen, Fahrgestell mit Wannen, das Paket als vier Bänder, die Plattform und der Geländerbogen mit der Torleiste. Grundriss: die Plattform über dem Fahrgestell mit seinen Wannen und den vier Reifen."},
+       "retained": {"en": "Chassis, tyres, each of the eight scissor arms on its own bone, deck, guard arch, mid rail, extension guard and control box.", "de": "Fahrgestell, Reifen, jeder der acht Scherenarme an seinem eigenen Knochen, Plattform, Geländerbogen, Knieleiste, Ausschubgeländer und Steuerkasten."},
+       "merged": {"en": "Tub, trays, axles, lugs and the rear ladder stile are one chassis outline; the two tyres of an axle one disc in the side view; deck and toe board one slab; posts and top rail one arch on each of the two decks, in the front view the posts of both decks one pair; both arms of a pair one bar.", "de": "Wanne, Seitenwannen, Achsen, Laschen und der hintere Leiterholm sind ein Fahrgestellumriss; die zwei Reifen einer Achse in der Seitenansicht eine Scheibe; Plattform und Fußbrett eine Platte; Pfosten und Handlauf je Plattform ein Bogen, in der Vorderansicht die Pfosten beider Plattformen ein Paar; beide Arme eines Paars ein Balken."},
+       "omitted": {"en": "Lift cylinder and rod, cross tubes, rollers and track, battery and pump covers, the mid rail and deck of the extension (they lie behind the main ones when stowed).", "de": "Hubzylinder und Kolbenstange, Querrohre, Rollen und Laufschiene, Batterie- und Pumpendeckel, Knieleiste und Deck des Ausschubs (sie liegen eingefahren hinter den Hauptteilen)."},
+       "thinElements": {"en": "Rails and posts are drawn 75 mm thick as the 1:500 body has them (real 40 mm), 0.15 mm on paper, as filled bars with the 0.15 mm outline; the 92 mm arms are 0.18 mm.", "de": "Leisten und Pfosten sind wie im 1:500-Körper 75 mm dick gezeichnet (real 40 mm), auf Papier 0,15 mm, als gefüllte Balken mit dem 0,15-mm-Umriss; die 92 mm hohen Arme messen 0,18 mm."},
+       "hatching": {"en": "None.", "de": "Keine."},
+       "styles": {"en": "Black tyres, the chassis a middle tone, near arms darker than far arms, the guard dark, the control box the darkest; body pen 0.15 mm, no detail pen, ground 0.25 mm.", "de": "Schwarze Reifen, das Fahrgestell ein mittlerer Ton, nahe Arme dunkler als ferne, das Geländer dunkel, der Steuerkasten am dunkelsten; Körperstift 0,15 mm, kein Detailstift, Boden 0,25 mm."},
+       "overlays": {"en": "Chassis, battery box and motor pump share the chassis outline; arms are the eight bars; deck the slab; rails the arches, mid rail and control box; tyres the discs.", "de": "Fahrgestell, Batteriekasten und Motorpumpe teilen sich den Fahrgestellumriss; Arme sind die acht Balken; Deck die Platte; Geländer die Bögen, Knieleiste und Steuerkasten; Reifen die Scheiben."}
      }
-    ]
    }
   },
   "symbols": [
@@ -145509,7 +145544,7 @@
       "size": [
        0.47,
        0.325,
-       0.03
+       0.015
       ],
       "transform": {
        "translation": [
@@ -145525,7 +145560,8 @@
         0,
         -0.78
        ]
-      }
+      },
+      "sheet": true
      },
      {
       "id": "th-pump-cover",
@@ -145538,7 +145574,7 @@
       "size": [
        0.47,
        0.325,
-       0.03
+       0.015
       ],
       "transform": {
        "translation": [
@@ -145546,7 +145582,8 @@
         0.2225,
         -0.39
        ]
-      }
+      },
+      "sheet": true
      },
      {
       "id": "th-controller-cover",
@@ -145559,7 +145596,7 @@
       "size": [
        0.47,
        0.325,
-       0.03
+       0.015
       ],
       "transform": {
        "translation": [
@@ -145567,7 +145604,8 @@
         0.2225,
         0.39
        ]
-      }
+      },
+      "sheet": true
      },
      {
       "id": "th-tyre-fl",
@@ -145702,7 +145740,7 @@
       "tone": 0.2,
       "kind": "box",
       "size": [
-       0.03,
+       0.075,
        0.12,
        0.14
       ],
@@ -145728,7 +145766,7 @@
       "kind": "box",
       "size": [
        0.3,
-       0.03,
+       0.075,
        0.125
       ],
       "transform": {
@@ -145871,13 +145909,13 @@
       "kind": "box",
       "size": [
        0.08,
-       0.03,
+       0.075,
        0.09
       ],
       "transform": {
        "translation": [
         0.66,
-        0.015,
+        0.0375,
         0.35
        ]
       },
@@ -145900,13 +145938,13 @@
       "kind": "box",
       "size": [
        0.08,
-       0.03,
+       0.075,
        0.09
       ],
       "transform": {
        "translation": [
         0.66,
-        0.015,
+        0.0375,
         -0.35
        ]
       },
@@ -145942,7 +145980,8 @@
        -0.3
       ],
       "member": "chassis",
-      "part": "member"
+      "part": "member",
+      "slender": true
      },
      {
       "id": "member-tyre-rl",
@@ -145959,13 +145998,13 @@
       "kind": "box",
       "size": [
        0.08,
-       0.03,
+       0.075,
        0.09
       ],
       "transform": {
        "translation": [
         -0.66,
-        0.015,
+        0.0375,
         0.35
        ]
       },
@@ -145988,13 +146027,13 @@
       "kind": "box",
       "size": [
        0.08,
-       0.03,
+       0.075,
        0.09
       ],
       "transform": {
        "translation": [
         -0.66,
-        0.015,
+        0.0375,
         -0.35
        ]
       },
@@ -146030,7 +146069,8 @@
        -0.3
       ],
       "member": "chassis",
-      "part": "member"
+      "part": "member",
+      "slender": true
      },
      {
       "id": "member-roller-slide",
@@ -146096,7 +146136,8 @@
        ]
       },
       "member": "platform",
-      "part": "member"
+      "part": "member",
+      "slender": true
      },
      {
       "id": "member-deck-end-rear",
@@ -146118,7 +146159,8 @@
        ]
       },
       "member": "platform",
-      "part": "member"
+      "part": "member",
+      "slender": true
      },
      {
       "id": "member-top-rail",
@@ -146135,7 +146177,7 @@
       "kind": "ellipsoid",
       "radii": [
        0.12,
-       0.02,
+       0.0375,
        0.12
       ],
       "transform": {
@@ -146176,7 +146218,8 @@
        ]
       },
       "member": "deck-ext",
-      "part": "member"
+      "part": "member",
+      "slender": true
      },
      {
       "id": "member-ext-post-front",
@@ -146212,7 +146255,8 @@
        ]
       },
       "member": "chassis",
-      "part": "member"
+      "part": "member",
+      "slender": true
      },
      {
       "id": "stack-rail",
@@ -146242,7 +146286,8 @@
        ]
       },
       "member": "chassis",
-      "part": "member"
+      "part": "member",
+      "slender": true
      },
      {
       "id": "frame-cross-1",
@@ -146252,7 +146297,7 @@
       "tone": 0.45,
       "kind": "box",
       "size": [
-       0.06,
+       0.075,
        0.3,
        0.34
       ],

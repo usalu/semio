@@ -1,0 +1,54 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs
+@@ -253,6 +253,7 @@
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum RequestCloseStep {
+     Pending,
++    Blocked,
+     Complete,
+ }
+ 
+@@ -540,9 +541,9 @@
+     pub fn cancel_instance_step(&self, cursor: &mut RequestCloseCursor) -> RequestCloseStep {
+         if cursor.index < REQUEST_SLOTS {
+             let detached = {
+-                let Ok(mut inner) = self.inner.try_borrow_mut() else { return RequestCloseStep::Pending };
++                let Ok(mut inner) = self.inner.try_borrow_mut() else { return RequestCloseStep::Blocked };
+                 let index = cursor.index;
+-                if inner.get_at(index).is_some_and(|entry|entry.instance==cursor.instance&&matches!(&entry.value,Slot::Shared{sender,..} if sender.cancellation_requested()!=Some(None))){return RequestCloseStep::Pending;}
++                if inner.get_at(index).is_some_and(|entry|entry.instance==cursor.instance&&matches!(&entry.value,Slot::Shared{sender,..} if sender.cancellation_requested()!=Some(None))){return RequestCloseStep::Blocked;}
+                 cursor.index += 1;
+                 if inner.get_at(index).is_some_and(|entry| entry.instance == cursor.instance) {
+                     let id = inner.get_at(index).expect("checked request close slot").id;
+@@ -555,14 +556,14 @@
+             return RequestCloseStep::Pending;
+         }
+         if !cursor.outbound_initialized {
+-            let Ok(inner) = self.inner.try_borrow() else { return RequestCloseStep::Pending };
++            let Ok(inner) = self.inner.try_borrow() else { return RequestCloseStep::Blocked };
+             cursor.outbound_remaining = inner.outbound.len();
+             cursor.outbound_initialized = true;
+             return RequestCloseStep::Pending;
+         }
+         if cursor.outbound_remaining > 0 {
+             let detached = {
+-                let Ok(mut inner) = self.inner.try_borrow_mut() else { return RequestCloseStep::Pending };
++                let Ok(mut inner) = self.inner.try_borrow_mut() else { return RequestCloseStep::Blocked };
+                 cursor.outbound_remaining -= 1;
+                 inner.outbound_epoch=inner.outbound_epoch.wrapping_add(1);
+                 match inner.outbound.pop_front() {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🏁️close-step/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🏁️close-step/🦀️.rs
+@@ -22,7 +22,11 @@
+             state.command_ingress_complete = turn::close_command_ingress_step(ingress,state.key,cx)?;
+             false
+         } else if !state.requests_complete {
+-            state.requests_complete = REGISTRY.with(|registry| registry.cancel_instance_step(&mut state.request_cursor) == requests::RequestCloseStep::Complete);
++            match REGISTRY.with(|registry| registry.cancel_instance_step(&mut state.request_cursor)) {
++                requests::RequestCloseStep::Complete => state.requests_complete = true,
++                requests::RequestCloseStep::Pending => {},
++                requests::RequestCloseStep::Blocked => return Ok(false),
++            }
+             false
+         } else if !state.resumes_complete {
+             state.resumes_complete = TASK_RESUMES.with(|resumes| resumes.borrow_mut().cancel_instance_step(state.instance, &mut state.resume_remaining));

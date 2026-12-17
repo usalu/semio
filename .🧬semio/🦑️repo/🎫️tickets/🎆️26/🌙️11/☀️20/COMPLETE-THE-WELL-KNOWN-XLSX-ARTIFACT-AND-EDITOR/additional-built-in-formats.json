@@ -1,0 +1,26 @@
+{
+  "cases": [
+    { "id": 12, "value": 2.125, "formatCode": "# ?/?" },
+    { "id": 12, "value": 0.125, "formatCode": "# ?/?" },
+    { "id": 12, "value": -0.5, "formatCode": "# ?/?" },
+    { "id": 12, "value": 2, "formatCode": "# ?/?" },
+    { "id": 12, "value": 0, "formatCode": "# ?/?" },
+    { "id": 12, "value": 1.99, "formatCode": "# ?/?" },
+    { "id": 13, "value": 2.125, "formatCode": "# ??/??" },
+    { "id": 13, "value": 0.1666666666666667, "formatCode": "# ??/??" },
+    { "id": 13, "value": 0.012, "formatCode": "# ??/??" },
+    { "id": 13, "value": -2, "formatCode": "# ??/??" },
+    { "id": 15, "value": 45489, "formatCode": "d-mmm-yy" },
+    { "id": 16, "value": 45489, "formatCode": "d-mmm" },
+    { "id": 17, "value": 45489, "formatCode": "mmm-yy" },
+    { "id": 15, "value": 45352, "formatCode": "d-mmm-yy" },
+    { "id": 16, "value": 45537, "formatCode": "d-mmm" },
+    { "id": 18, "value": 0, "formatCode": "h:mm AM/PM" },
+    { "id": 18, "value": 0.5, "formatCode": "h:mm AM/PM" },
+    { "id": 19, "value": 0.75, "formatCode": "h:mm:ss AM/PM" },
+    { "id": 19, "value": 0.2542592592592593, "formatCode": "h:mm:ss AM/PM" },
+    { "id": 47, "value": 0.0007042824074074074, "formatCode": "mmss.0" },
+    { "id": 47, "value": 0.02083310185185185, "formatCode": "mmss.0" },
+    { "id": 47, "value": 0, "formatCode": "mmss.0" }
+  ]
+}

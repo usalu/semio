@@ -1,0 +1,68 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔁️turn-settle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔁️turn-settle/🟦️.ts
+@@ -397,6 +397,7 @@
+  * outcomes of a publication-free streak. */
+ export async function settlePluginTurn(actorId: string, initial: WireTurnResult, lane: Lane, requiredSurfaceIds?: ReadonlySet<string>, acceptPatches?: (result: WireTurnResult) => readonly ShardEventEnvelope[] | PluginPatchAcceptance | Promise<readonly ShardEventEnvelope[] | PluginPatchAcceptance>, drainOperations = false, activation?: ShardActorActivationLease, call?: TypedOperationCall, requestedSurfaceIds?: ReadonlySet<string>, report?: (outcome: SettleOutcomeV1) => void, cancellation?: Readonly<{signal:AbortSignal;events:readonly ShardEventEnvelope[]}>, park?: { parked: boolean; prepare(effect: WireVariant): (() => boolean) | undefined }): Promise<WireTurnResult> {
+   const results: WireTurnResult[] = [initial];
++  const trace = call?.label.startsWith("refresh-ui#") === true;
+   let cancellationSent=false;
+   const cancelled=()=>cancellation?.signal.aborted===true;
+   const cancellationPending=()=>cancelled()&&!cancellationSent;
+@@ -426,17 +427,21 @@
+         }
+       }
+     }
++    if (trace) console.debug("[snapshot-park] refresh-ack-start", JSON.stringify({ status: wireTurnStatusTag(result.status), effects: result.effects.map(effect => effect.tag), patches: result.uiPatches.length, deferredEvents }));
+     const scoped = result.effects.length ? await settleScopedBlobPageReads(actorId, result.effects) : undefined;
++    if (trace) console.debug("[snapshot-park] refresh-ack-effects-end");
+     if (scoped && scoped.effects !== result.effects) {
+       activation?.assertActive();
+       results[results.length - 1] = { ...result, effects: scoped.effects };
+     }
+     await call?.accept(scoped?.effects ?? result.effects);
+     const accepted = acceptedBeforePark ?? await acceptPatches?.(result) ?? [];
++    if (trace) console.debug("[snapshot-park] refresh-ack-patches-end");
+     const acknowledgements = [...(scoped?.completions ?? []), ...typedOperationAcknowledgements(result)];
+     if (!isPluginPatchAcceptance(accepted)) return [...accepted, ...acknowledgements];
+     for (const turn of accepted.turns) {
+       deferredEvents = turn.deferredEvents ?? deferredEvents;
++      if (trace) console.debug("[snapshot-park] refresh-patch-turn", JSON.stringify(turn.effects.map(effect => effect.tag)));
+       const scoped = turn.effects.length ? await settleScopedBlobPageReads(actorId, turn.effects) : undefined;
+       const effects = scoped?.effects ?? turn.effects;
+       if (effects !== turn.effects) activation?.assertActive();
+@@ -464,7 +469,9 @@
+     const deferredBefore = deferredEvents;
+     const cancellationEvents=cancellationPending()?cancellation!.events:[];
+     cancellationSent||=cancelled();
++    if (trace) console.debug("[snapshot-park] refresh-continued-start", continuation, acknowledgements.length);
+     const continued = await submitPluginTurn(actorId, [...acknowledgements,...cancellationEvents], lane, undefined, undefined, activation);
++    if (trace) console.debug("[snapshot-park] refresh-continued-end", continuation);
+     results.push(continued);
+     acknowledgements = await hopTrace.timeAsync("turn.accept", { actorId, patches: continued.uiPatches.length }, () => acknowledge(continued));
+     const closeDecide = hopTrace.open("turn.decide", { actorId, results: results.length });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
+@@ -285,11 +285,14 @@
+               if (handoffs === 0 && control?.signal.aborted) throw control.signal.reason ?? new Error("staging.cancelled");
+               activation.assertActive();
+               const missing = missingAtSubmission();
++              console.debug("[snapshot-park] refresh-start", missing.size, pending.size, ingress.length);
+               let stop = "idle";
+               let owed = false;
++              const initialTurn = await submitTurn(actorId, ingress, { lane: "UserVisible", activation });
++              console.debug("[snapshot-park] refresh-submit-end", wireTurnStatusTag(initialTurn.status));
+               const settled = await settlePluginTurn(
+                 actorId,
+-                await submitTurn(actorId, ingress, { lane: "UserVisible", activation }),
++                initialTurn,
+                 "UserVisible",
+                 missing,
+                 turn => acceptUiPatches(instanceId, turn),
+@@ -305,6 +308,7 @@
+                 },
+                 cancellation,
+               );
++              console.debug("[snapshot-park] refresh-end", stop, owed, pending.size, wireTurnStatusTag(settled.status));
+               effects.push(...settled.effects);
+               unfinished = wireTurnStatusTag(settled.status) === "more-work";
+               for (const patch of settled.uiPatches) {

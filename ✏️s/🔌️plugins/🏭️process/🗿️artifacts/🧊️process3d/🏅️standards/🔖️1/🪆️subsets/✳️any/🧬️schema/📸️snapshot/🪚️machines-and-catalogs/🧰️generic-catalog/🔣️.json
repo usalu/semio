@@ -1,0 +1,209 @@
+{
+  "catalogId": "geometry",
+  "label": {
+    "en": "Geometry",
+    "de": "Geometrie"
+  },
+  "iconId": "shapes",
+  "machines": [
+    {
+      "id": "saw",
+      "label": {
+        "en": "Generic Saw",
+        "de": "Allgemeine Säge"
+      },
+      "description": {
+        "en": "A saw that cuts a straight kerf through the stock.",
+        "de": "Eine Säge, die eine gerade Schnittfuge durch das Werkstück schneidet."
+      },
+      "iconId": "scissors",
+      "capabilities": [
+        {
+          "id": "cut",
+          "label": {
+            "en": "Cut",
+            "de": "Schnitt"
+          },
+          "description": {
+            "en": "Cuts a straight kerf of the given length and depth.",
+            "de": "Schneidet eine gerade Schnittfuge der angegebenen Länge und Tiefe."
+          },
+          "iconId": "scissors",
+          "recipe": {
+            "recipe": "bladeCut",
+            "kerf": "kerf",
+            "length": "length",
+            "depth": "depth"
+          },
+          "parameters": [
+            {
+              "id": "kerf",
+              "label": {
+                "en": "Kerf",
+                "de": "Schnittfuge"
+              },
+              "value": 0.05,
+              "unit": "length",
+              "min": 0.001,
+              "max": 0.5,
+              "step": 0.001
+            },
+            {
+              "id": "length",
+              "label": {
+                "en": "Length",
+                "de": "Länge"
+              },
+              "value": 0.5,
+              "unit": "length",
+              "min": 0.01,
+              "max": 5.0,
+              "step": 0.001
+            },
+            {
+              "id": "depth",
+              "label": {
+                "en": "Depth",
+                "de": "Tiefe"
+              },
+              "value": 0.5,
+              "unit": "length",
+              "min": 0.01,
+              "max": 5.0,
+              "step": 0.001
+            }
+          ],
+          "rules": [],
+          "duration": {
+            "setupSeconds": 2.0,
+            "secondsPerCubicMeter": 120.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "drill",
+      "label": {
+        "en": "Generic Drill",
+        "de": "Allgemeine Bohrmaschine"
+      },
+      "description": {
+        "en": "A drill that bores a round hole into the stock.",
+        "de": "Eine Bohrmaschine, die ein rundes Loch in das Werkstück bohrt."
+      },
+      "iconId": "circle-dot",
+      "capabilities": [
+        {
+          "id": "drill",
+          "label": {
+            "en": "Drill",
+            "de": "Bohren"
+          },
+          "description": {
+            "en": "Bores a round hole of the given radius and depth.",
+            "de": "Bohrt ein rundes Loch mit dem angegebenen Radius und der angegebenen Tiefe."
+          },
+          "iconId": "circle-dot",
+          "recipe": {
+            "recipe": "boreDrill",
+            "radius": "radius",
+            "depth": "depth"
+          },
+          "parameters": [
+            {
+              "id": "radius",
+              "label": {
+                "en": "Radius",
+                "de": "Radius"
+              },
+              "value": 0.05,
+              "unit": "length",
+              "min": 0.002,
+              "max": 0.5,
+              "step": 0.001
+            },
+            {
+              "id": "depth",
+              "label": {
+                "en": "Depth",
+                "de": "Tiefe"
+              },
+              "value": 0.3,
+              "unit": "length",
+              "min": 0.01,
+              "max": 5.0,
+              "step": 0.001
+            }
+          ],
+          "rules": [],
+          "duration": {
+            "setupSeconds": 3.0,
+            "secondsPerCubicMeter": 300.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "attacher",
+      "label": {
+        "en": "Generic Attacher",
+        "de": "Allgemeiner Anbauer"
+      },
+      "description": {
+        "en": "An attacher that adds a cylindrical component to the stock.",
+        "de": "Ein Anbauer, der dem Werkstück ein zylindrisches Bauteil hinzufügt."
+      },
+      "iconId": "plus",
+      "capabilities": [
+        {
+          "id": "attach",
+          "label": {
+            "en": "Attach",
+            "de": "Anfügen"
+          },
+          "description": {
+            "en": "Attaches a cylinder of the given radius and length.",
+            "de": "Fügt einen Zylinder mit dem angegebenen Radius und der angegebenen Länge an."
+          },
+          "iconId": "plus",
+          "recipe": {
+            "recipe": "cylinderAttach",
+            "radius": "radius",
+            "length": "length"
+          },
+          "parameters": [
+            {
+              "id": "radius",
+              "label": {
+                "en": "Radius",
+                "de": "Radius"
+              },
+              "value": 0.03,
+              "unit": "length",
+              "min": 0.002,
+              "max": 0.5,
+              "step": 0.001
+            },
+            {
+              "id": "length",
+              "label": {
+                "en": "Length",
+                "de": "Länge"
+              },
+              "value": 0.2,
+              "unit": "length",
+              "min": 0.01,
+              "max": 5.0,
+              "step": 0.001
+            }
+          ],
+          "rules": [],
+          "duration": {
+            "setupSeconds": 5.0,
+            "secondsPerCubicMeter": 200.0
+          }
+        }
+      ]
+    }
+  ]
+}

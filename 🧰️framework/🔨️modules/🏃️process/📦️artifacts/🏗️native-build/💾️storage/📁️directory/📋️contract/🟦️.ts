@@ -19,7 +19,7 @@ export type NativeDirectoryPlatformPortV1=Readonly<{
  flush(path:string):void;
  pending(directory:string):boolean;
  recover(directory:string):NativeDirectoryRecoveryV1;
- prepareVolume(directory:string):void;
+ prepareVolume(directory:string,inheritedCase?:boolean):void;
 }>;
 
 /** 🧬️ Returns the immutable first-party protocol DATA for directory-backed partitions. */

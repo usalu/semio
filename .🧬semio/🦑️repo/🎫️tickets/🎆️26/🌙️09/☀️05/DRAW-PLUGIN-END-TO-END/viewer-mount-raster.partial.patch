@@ -1,0 +1,38 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
+@@ -220,6 +220,24 @@
+ })}
+ /// 👁️ Borrow the last complete picture while the current revision prepares its replacement.
+ pub fn with_visual<R>(render:Option<AppRenderOperationContext>,build:impl FnOnce(Option<&PreparedScene>,u32,bool)->R)->R{let shell=render.and_then(|render|MOUNTED.with(|r|{let r=r.borrow();let i=r.instances[render.app_instance_id as usize%INSTANCES]?;if i.identity.instance!=render.app_instance_id{return None;}Some(r.shells[i.visual?].clone())}));let Some(shell)=shell else{return build(None,0,false)};let Ok(owner)=shell.try_borrow()else{return build(None,0,false)};let Some(state)=owner.as_ref()else{return build(None,0,false)};build(state.visual.as_ref(),(state.job_id&COUNTER_MAX)as u32,render.is_some_and(|render|state.identity.matches(identity(render))))}
++/// 👁️ Lends the exact displayed picture only to the current render operation.
++pub fn with_display_query<R>(render:AppRenderOperationContext,query:impl FnOnce(MountedSceneQuery<'_>)->R)->Option<R>{
++ let captured=identity(render);
++ let shell=MOUNTED.with(|registry|{
++  let registry=registry.borrow();
++  let instance=registry.instances[captured.instance as usize%INSTANCES]?;
++  if !instance.identity.matches(captured){return None}
++  Some(registry.shells[instance.visual?].clone())
++ })?;
++ let owner=shell.try_borrow().ok()?;
++ let state=owner.as_ref()?;
++ if state.identity.instance!=captured.instance{return None}
++ Some(query(MountedSceneQuery{scene:state.visual.as_ref()?,source:state.identity,build:state.job_id}))
++}
++
++#[path = "🖼️asset/🦀️.rs"]
++pub mod asset;
++
+ /// 🎯️ Borrow geometry only while every captured source lane matches the mounted live revision.
+ pub struct MountedSceneQuery<'a>{pub scene:&'a PreparedScene,pub source:SceneIdentity,pub build:u64}
+ impl MountedSceneQuery<'_>{
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🖼️asset/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🖼️asset/🦀️.rs
+@@ -44,7 +44,7 @@
+ 
+ /// 👁️ Lends URI bytes only while the same complete visual and source asset remain mounted.
+ pub fn with_uri<R>(render:AppRenderOperationContext,uri:&MountedRasterUri,body:impl FnOnce(&[u8])->R)->Option<R>{
+- with_display_query(render,|query|{let stamp=uri.stamp;let current=query.scene.plan.assets.get(stamp.index).is_some_and(|asset|stamp.matches(query.source,query.build,std::ptr::from_ref(asset.image.as_ref()) as usize));let bytes=current.then(||uri.uri.bytes(query.source,stamp.index)).flatten();bytes.map(body)}).flatten()
++ with_display_query(render,|query|{let stamp=uri.stamp;let current=query.scene.plan.assets.get(stamp.index).is_some_and(|asset|stamp.matches(query.source,query.build,std::ptr::from_ref(asset.image.as_ref()) as usize)&&uri.uri.matches_asset(query.source,stamp.index,asset));let bytes=current.then(||uri.uri.bytes(query.source,stamp.index)).flatten();bytes.map(body)}).flatten()
+ }
+ 
+ #[cfg(test)]

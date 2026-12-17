@@ -76,7 +76,7 @@ fn render_close(root: &Path, registry: &Path, worktree: &str, time: u64, options
     let collect = options.switches.contains("dead");
     let json = options.switches.contains("json");
     let close = |id: &str, force| store::close(registry, worktree, id, time, force, collect, store::alive, |session| {
-        store::sandbox::reclaim(root, &store::paths(session).0, store::now(), env, semio_framework_repo_workspace::spawn_command)
+        store::sandbox::reclaim(root, &store::paths(session).0, store::now(), env)
     }).map_err(|error| error.to_string());
     if collect {
         let mut collected = Vec::new();

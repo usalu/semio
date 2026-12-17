@@ -407,6 +407,46 @@
           "simplified": {"en": "8 plinth vents.", "de": "8 Lüftungsschlitze im Sockel."},
           "omitted": {"en": "Fine lint particles are omitted.", "de": "Einzelne Flusen entfallen."}
         }
+      },
+      "500": {
+       "status": "authored",
+       "denominator": 500,
+       "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+       "geometry": {
+        "elevation": [
+         {"id": "tank-fascia", "bone": "tank", "role": "body", "z": 1, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.0018, "kind": "poly", "points": [[0.295, -0.055], [0.337, -0.055], [0.337, 0.055], [0.295, 0.055]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.1, "z1": 0.299}},
+         {"id": "glass-port", "bone": "door", "role": "body", "z": 2, "filled": true, "tone": 0.4, "swatch": "teal-flat", "penMm": 0.0018, "kind": "loft", "sections": [{"at": [0.0, -0.014, 0.235], "rx": 0.158, "ry": 0.158, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.0, -0.037, 0.235], "rx": 0.158, "ry": 0.158, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "door-bezel", "bone": "door", "role": "body", "z": 3, "filled": true, "tone": 0.5, "swatch": "burnt-orange-flat", "penMm": 0.0018, "kind": "loft", "sections": [{"at": [0.0, -0.001, 0.235], "rx": 0.23, "ry": 0.23, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.0, -0.035, 0.235], "rx": 0.23, "ry": 0.23, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "lower-frame", "bone": "unit", "role": "body", "z": 4, "filled": true, "tone": 0.4, "swatch": "teal-flat", "penMm": 0.0018, "kind": "poly", "points": [[0.0, 0.0], [0.605, 0.0], [0.605, 0.04], [0.0, 0.04]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+         {"id": "enamel-cabinet", "bone": "unit", "role": "body", "z": 5, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.0018, "kind": "poly", "points": [[0.0, 0.04], [0.605, 0.04], [0.605, 0.83], [0.0, 0.83]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+         {"id": "top-cover", "bone": "unit", "role": "body", "z": 6, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.0018, "kind": "poly", "points": [[0.0, 0.83], [0.605, 0.83], [0.605, 0.85], [0.0, 0.85]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+         {"id": "moving-blanket", "bone": "blanket", "role": "body", "z": 7, "filled": true, "tone": 0.5, "swatch": "burnt-orange-flat", "penMm": 0.0018, "kind": "poly", "points": [[0.0, 0.0], [0.9, 0.0], [0.9, 0.016], [0.0, 0.016]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.375, "z1": 0.375}}
+        ],
+        "front": [
+         {"id": "lower-frame", "bone": "unit", "role": "body", "z": 1, "filled": true, "tone": 0.4, "swatch": "teal-flat", "penMm": 0.0018, "kind": "poly", "points": [[0.0, 0.0], [0.605, 0.0], [0.605, 0.04], [0.0, 0.04]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+         {"id": "enamel-cabinet", "bone": "unit", "role": "body", "z": 2, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.0018, "kind": "poly", "points": [[0.0, 0.04], [0.605, 0.04], [0.605, 0.83], [0.0, 0.83]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+         {"id": "top-cover", "bone": "unit", "role": "body", "z": 3, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.0018, "kind": "poly", "points": [[0.0, 0.83], [0.605, 0.83], [0.605, 0.85], [0.0, 0.85]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+         {"id": "tank-fascia", "bone": "tank", "role": "body", "z": 4, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.0018, "kind": "poly", "points": [[0.295, -0.055], [0.337, -0.055], [0.337, 0.055], [0.295, 0.055]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.1, "z1": 0.299}},
+         {"id": "door-bezel", "bone": "door", "role": "body", "z": 5, "filled": true, "tone": 0.5, "swatch": "burnt-orange-flat", "penMm": 0.0018, "kind": "loft", "sections": [{"at": [0.0, -0.001, 0.235], "rx": 0.23, "ry": 0.23, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.0, -0.035, 0.235], "rx": 0.23, "ry": 0.23, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "glass-port", "bone": "door", "role": "body", "z": 6, "filled": true, "tone": 0.4, "swatch": "teal-flat", "penMm": 0.0018, "kind": "loft", "sections": [{"at": [0.0, -0.014, 0.235], "rx": 0.158, "ry": 0.158, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.0, -0.037, 0.235], "rx": 0.158, "ry": 0.158, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "moving-blanket", "bone": "blanket", "role": "body", "z": 7, "filled": true, "tone": 0.5, "swatch": "burnt-orange-flat", "penMm": 0.0018, "kind": "poly", "points": [[0.0, 0.0], [0.9, 0.0], [0.9, 0.016], [0.0, 0.016]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.375, "z1": 0.375}}
+        ],
+        "plan": [
+         {"id": "moving-blanket", "bone": "blanket", "role": "body", "z": 1, "filled": true, "tone": 0.5, "swatch": "burnt-orange-flat", "penMm": 0.0018, "kind": "poly", "points": [[0.0, 0.0], [0.9, 0.0], [0.9, 0.016], [0.0, 0.016]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.375, "z1": 0.375}},
+         {"id": "lower-frame", "bone": "unit", "role": "body", "z": 2, "filled": true, "tone": 0.4, "swatch": "teal-flat", "penMm": 0.0018, "kind": "poly", "points": [[0.0, 0.0], [0.605, 0.0], [0.605, 0.04], [0.0, 0.04]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+         {"id": "glass-port", "bone": "door", "role": "body", "z": 3, "filled": true, "tone": 0.4, "swatch": "teal-flat", "penMm": 0.0018, "kind": "loft", "sections": [{"at": [0.0, -0.014, 0.235], "rx": 0.158, "ry": 0.158, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.0, -0.037, 0.235], "rx": 0.158, "ry": 0.158, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "door-bezel", "bone": "door", "role": "body", "z": 4, "filled": true, "tone": 0.5, "swatch": "burnt-orange-flat", "penMm": 0.0018, "kind": "loft", "sections": [{"at": [0.0, -0.001, 0.235], "rx": 0.23, "ry": 0.23, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.0, -0.035, 0.235], "rx": 0.23, "ry": 0.23, "exponent": 2, "rotation": [0.7071, 0.0, 0.0, 0.7071]}]},
+         {"id": "enamel-cabinet", "bone": "unit", "role": "body", "z": 5, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.0018, "kind": "poly", "points": [[0.0, 0.04], [0.605, 0.04], [0.605, 0.83], [0.0, 0.83]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+         {"id": "tank-fascia", "bone": "tank", "role": "body", "z": 6, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.0018, "kind": "poly", "points": [[0.295, -0.055], [0.337, -0.055], [0.337, 0.055], [0.295, 0.055]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.1, "z1": 0.299}},
+         {"id": "top-cover", "bone": "unit", "role": "body", "z": 7, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.0018, "kind": "poly", "points": [[0.0, 0.83], [0.605, 0.83], [0.605, 0.85], [0.0, 0.85]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}}
+        ]
+       },
+       "decisions": {
+        "essence": {"en": "Second-hand tumble dryer on a moving blanket.", "de": "Gebrauchter Wäschetrockner auf Umzugsdecke."},
+        "proportions": {"en": "Cream cabinet with a mustard top cover, an orange door bezel and a teal glass port.", "de": "Cremefarbenes Gehäuse mit senffarbenem Deckel, orangefarbener Türblende und petrolfarbenem Glas."},
+        "simplified": {"en": "1 cabinet on 1 lower frame band.", "de": "1 Gehäuse auf 1 Rahmenband."},
+        "omitted": {"en": "Feet, selector, hinge, tank pull and lint filter are omitted.", "de": "Füße, Wahlschalter, Scharnier, Tankgriff und Flusensieb entfallen."}
+       }
       }
     },
     "volumes": {

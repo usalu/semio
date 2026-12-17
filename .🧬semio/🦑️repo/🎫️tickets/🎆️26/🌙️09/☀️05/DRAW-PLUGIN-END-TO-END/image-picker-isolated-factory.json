@@ -1,0 +1,13 @@
+{
+  "tool": "addLayer",
+  "work": 2048,
+  "otherWork": 1,
+  "admissionWork": 1030,
+  "otherTools": [
+    "dropLayerKind",
+    "moveLayer",
+    "deleteLayer",
+    "setCamera",
+    "editSelection"
+  ]
+}

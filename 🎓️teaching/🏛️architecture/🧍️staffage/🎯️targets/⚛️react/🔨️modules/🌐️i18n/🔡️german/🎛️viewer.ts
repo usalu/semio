@@ -33,7 +33,7 @@ export const VIEWER_DE: Record<keyof typeof VIEWER_EN, string> = {
   "viewer.theme.dark": "Dunkel",
   "viewer.contrast": "Dieser Untergrund und diese Darstellung haben wenig Kontrast; wählen Sie „Je Darstellung“ oder eine andere Darstellung.",
   "viewer.stage": "Zeichnung von {title}",
-  "viewer.stageHelp": "Ziehen verschiebt; Strg und Scrollen oder Plus und Minus zoomen; 0 passt ein; 1 zeigt die Druckgröße; Alt und die Pfeiltasten verschieben.",
+  "viewer.stageHelp": "Ziehen verschiebt; Scrollen, Zusammenziehen auf dem Trackpad oder Plus und Minus zoomen; 0 passt ein; 1 zeigt die Druckgröße; Alt und die Pfeiltasten verschieben.",
   "viewer.zoom": "Zoom",
   "viewer.zoomIn": "Vergrößern",
   "viewer.zoomOut": "Verkleinern",

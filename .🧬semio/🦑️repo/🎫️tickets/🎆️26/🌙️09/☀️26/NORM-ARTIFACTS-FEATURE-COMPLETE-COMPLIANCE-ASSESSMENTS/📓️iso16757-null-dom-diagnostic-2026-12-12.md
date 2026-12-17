@@ -1,0 +1,7 @@
+# ISO 16757 Visible Null Diagnostic
+
+Held Base run `20261212T175954812Z-20462-b4hstq` passed the English and German Type5, symbolic and real IFC-download flows, then its generic English route reported only `untranslated:["null"]`; the other route checks passed. The driver now excludes textarea direct text while still collecting other visible direct text and aria-label/title/placeholder. This does not identify a source element.
+
+Ticket-generated `🗑️generated/iso-null-dom-probe.ts` is prepared and syntax-checked (`20261212T181436866Z-7603-bpdocn`), not run. It opens one English page on the already-held localhost origin, selects Product mode, records visible exact `null` direct-text or attributes under the same visibility and textarea exclusion as the route detector, and captures element HTML and up to six ancestors with renderer slot, node key, role and labels. It repeats after a distinct enabled picker example and restoration, each acknowledged by the existing commit receipt. It collects bounded console/page errors and closes its page/browser. Coordinate it with the existing owner; no extra host or browser was started here.
+
+The TextEditor fallback renders a textarea and chooses its accessible label from a value-source label or localized document label; that source does not prove which visible non-textarea element or attribute produced `null`. No source or test change is justified before the DOM provenance result.

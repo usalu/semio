@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Paint2D Selection Cancellation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "actor",
+    "appInstanceId",
+    "windowId",
+    "operationId",
+    "generation",
+    "cancelling"
+  ],
+  "properties": {
+    "actor": {
+      "type": "string",
+      "minLength": 1
+    },
+    "appInstanceId": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "windowId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "operationId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "generation": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "cancelling": {
+      "type": "boolean"
+    }
+  }
+}

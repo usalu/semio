@@ -1,0 +1,10 @@
+[
+ {"id":"shared-cohort-behind-writer","mode":"shared","cohort":true,"held":false,"ahead":[["shared",true,false,10],["exclusive",false,false,10]],"preference":100,"expected":1},
+ {"id":"exclusive-behind-shared","mode":"exclusive","cohort":false,"held":false,"ahead":[["shared",true,false,10],["exclusive",false,false,10]],"preference":100,"expected":0},
+ {"id":"non-cohort-shared","mode":"shared","cohort":true,"held":false,"ahead":[["shared",false,false,10],["exclusive",false,false,10]],"preference":100,"expected":0},
+ {"id":"yielding-writer","mode":"shared","cohort":true,"held":false,"ahead":[["exclusive",false,true,10],["exclusive",false,false,10]],"preference":100,"expected":1},
+ {"id":"expired-writer","mode":"shared","cohort":true,"held":false,"ahead":[["exclusive",false,false,100],["shared",true,false,10]],"preference":100,"expected":null},
+ {"id":"held-reader","mode":"shared","cohort":true,"held":true,"ahead":[["exclusive",false,false,10]],"preference":100,"expected":null},
+ {"id":"yielding-exclusive","mode":"exclusive","cohort":false,"held":false,"ahead":[["exclusive",false,true,10],["shared",true,false,10]],"preference":100,"expected":1},
+ {"id":"empty","mode":"exclusive","cohort":false,"held":false,"ahead":[],"preference":100,"expected":null}
+]

@@ -1,0 +1,7 @@
+# Mixed changed and unchanged row
+
+The isolated `🗑️generated/store-mixed-row` candidate extends the actual staged mapped-row fixture to one dense range with changed A4 and semantically equal non-anchor B4. The real bounded numeric writer authors and commits A4=42 through the retained batch; the original cursor and BooleanEqual witness authenticate B4, and the fixture compares the candidate B4 directly with its original node after the commit. The changed disposition now exposes a source-bound single-replacement ordinal check for a later cell in the same original row and draft. It rejects a mismatched physical cell.
+
+The direct Rust fixture passed 18 tests in run `20261213T110136267Z-96577-my1i68`. Existing tests also exercise refused insertion and cancellation cuts. Framework effect, clone, receipt and retirement facilities remain modeled; the worksheet cursor and staged mapped row and writer owners are used in the fixture.
+
+This does not yet provide a parent-owned end-to-end mixed editing session. The ordinal witness proves the position relationship for its one authenticated replacement; it cannot freeze later mutable seat access by itself. A production parent must retain exclusive seat custody while operating mapped child batches, settle every reply and bind the later no-op to the same seat. Numeric/text equality, repeated mixed edits, final publication and native Store integration remain open.

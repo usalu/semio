@@ -1,0 +1,4 @@
+[
+  {"profile":9,"name":"lecture hall, auditorium","start":"08:00","end":"18:00","days":150,"hoursPerDay":10,"hoursPerYear":1500},
+  {"profile":12,"name":"canteen","start":"08:00","end":"15:00","days":250,"hoursPerDay":7,"hoursPerYear":1750}
+]

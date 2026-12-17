@@ -40,6 +40,6 @@ test("mesh workbench publishes the two solid buffers and bounds of the authored 
   expect(preview.delivery.minTriangles).toBe(workbench.mesh.triangles);
   expect(preview.delivery.boundingBoxMin).toEqual(workbench.mesh.boundingBoxMin);
   expect(preview.delivery.boundingBoxMax).toEqual(workbench.mesh.boundingBoxMax);
-  expect(box.min.toArray()).toEqual(preview.delivery.boundingBoxMin);
-  expect(box.max.toArray()).toEqual(preview.delivery.boundingBoxMax);
+  expect(box.min.toArray() as unknown).toEqual(preview.delivery.boundingBoxMin);
+  expect(box.max.toArray() as unknown).toEqual(preview.delivery.boundingBoxMax);
 });

@@ -1,0 +1,5 @@
+# Running native capacity
+
+During release `20261212T182619336Z-25287-kymakc`, status showed normal memory pressure but −921 MB schedulable spare. Cargo PID 32021 had 1,536 MB reserved and 2,806 MB observed; a separate native tree had 1,024 MB reserved and 3,529 MB observed. Other growth reservations were active. The actual broker requested and received +459 MB for `semio_s_artifact_stdio_jpg_io_registry`, increasing its grant to 4,544 MB. Thus normal pressure does not establish a safe additional job.
+
+The published `repo capacity` interface exposes status and new command admission, not an operator command for mutating an existing grant. `🎟️capacity/🧮️units/🟦️.ts` reads live host counters and the current grant, but `compileUnitsForHostV1` bounds needed parallelism by inherited `SEMIO_COMPILER_PARALLELISM` when positive; this Original was launched with one. Internal growth lets the owned broker request additional memory under the existing governor; it is not evidence that an operator can change an active one-job cap. No safe non-mutating immediate speedup was found, and no policy, process, grant or build was changed.

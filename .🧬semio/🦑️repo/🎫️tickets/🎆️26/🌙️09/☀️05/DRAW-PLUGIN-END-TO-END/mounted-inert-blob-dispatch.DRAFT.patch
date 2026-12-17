@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs
+@@ -67,7 +67,7 @@
+                     class: semio_framework::MediaClass::Data,
+                     form: semio_framework::MediaForm::Value,
+                 };
+-                match host.blob_write_retained_funded(media, bytes, std::task::Waker::noop().clone(), effect) {
++                match host.blob_write_retained_inert_funded(media, bytes, effect) {
+                     Ok((receiver, paid)) => {
+                         progress = paid;
+                         Ok(receiver)

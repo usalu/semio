@@ -81,6 +81,11 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "16:s.gis.gismap@1/*17:s.stdio.dxf@r12/*")?)?,
         )?
         .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.gis.gismap.composer.txt")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.txt@utf-8/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "16:s.gis.gismap@1/*19:s.stdio.txt@utf-8/*")?)?,
+        )?
+        .capability(
             ArtifactCapability::new(ArtifactIdentity::parse("s.gis.gismap.codec.document")?, ArtifactCapabilityKind::codec())
                 .descriptor(b"gis.map:gismap")?
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::codec(), "gis.map")?)?

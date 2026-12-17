@@ -1,0 +1,15 @@
+import{expect,test}from"bun:test";
+import{withHostSealV1}from"../🟦️.ts";
+
+test("the retained host pin is scoped and released even when the start fails",async()=>{
+ const seal="a".repeat(64),released:string[]=[],environment={SEMIO_HOST_SEAL:seal};
+ const ports={repin:()=>({token:"child",group:{door:{digest:"door"}}} as never),release:(_root:string,token:string)=>{released.push(token);return true;}};
+ await expect(withHostSealV1("root",environment,async next=>{expect(next.SEMIO_HOST_SEAL).toBeUndefined();expect(next.SEMIO_SEALED_PARTITION_PIN).toBe("child");expect(next.SEMIO_SEALED_PARTITION_DIGEST).toBe(seal);expect(next.SEMIO_SEALED_DOOR_DIGEST).toBe("door");throw Error("start failed");},ports)).rejects.toThrow("start failed");
+ expect(released).toEqual(["child"]);expect(environment.SEMIO_HOST_SEAL).toBe(seal);
+});
+
+test("invalid and unavailable seals never start",async()=>{
+ let starts=0,lookups=0;const ports={repin:()=>{lookups++;return undefined;},release:()=>true};
+ for(const seal of ["bad","a".repeat(64)])await expect(withHostSealV1("root",{SEMIO_HOST_SEAL:seal},async()=>{starts++;},ports)).rejects.toThrow("no longer retained");
+ expect(starts).toBe(0);expect(lookups).toBe(1);
+});

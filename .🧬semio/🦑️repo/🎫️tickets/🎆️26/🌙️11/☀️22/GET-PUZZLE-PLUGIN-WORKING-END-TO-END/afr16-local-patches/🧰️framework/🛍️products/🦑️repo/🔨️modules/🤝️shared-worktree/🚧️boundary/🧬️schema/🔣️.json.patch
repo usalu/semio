@@ -1,0 +1,59 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧬️schema/🔣️.json
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧬️schema/🔣️.json
+@@ -208,7 +208,6 @@
+     "git",
+     "ignore",
+     "links",
+-    "litter",
+     "localOnly",
+     "mutableHash",
+     "paths",
+@@ -264,12 +263,6 @@
+      "type": "array",
+      "items": {
+       "$ref": "#/definitions/LocalOnlyCase"
+-     }
+-    },
+-    "litter": {
+-     "type": "array",
+-     "items": {
+-      "$ref": "#/definitions/LitterCase"
+      }
+     }
+    }
+@@ -382,35 +375,6 @@
+     },
+     "shared": {
+      "type": "boolean"
+-    }
+-   }
+-  },
+-  "LitterCase": {
+-   "type": "object",
+-   "additionalProperties": false,
+-   "required": ["path", "litter", "note"],
+-   "properties": {
+-    "path": {"type": "string", "minLength": 1},
+-    "litter": {"type": "boolean"},
+-    "note": {"type": "string", "minLength": 1}
+-   }
+-  },
+-  "LitterPolicy": {
+-   "description": "Operating-system litter that is never shared, never materialised and swept from the worktree: a path is litter when one of its components equals a name below `names` or starts with a prefix below `prefixes`. macOS leaves `._<name>` AppleDouble files (the extended attribute `com.apple.provenance` on a volume without native named attributes: NFS, SMB, exFAT, some images) and `.DS_Store`. `volumes` lists the file systems a worktree may live on without producing AppleDouble files.",
+-   "const": {
+-    "version": 1,
+-    "names": [".DS_Store"],
+-    "prefixes": ["._"],
+-    "volumes": ["apfs", "ext4", "ext3", "xfs", "btrfs", "ntfs", "zfs", "f2fs", "overlay", "tmpfs"],
+-    "texts": {
+-     "unshared": {
+-      "en": "Not shared: {path} is operating-system litter (AppleDouble or .DS_Store) and stays out of the shared worktree.",
+-      "de": "Nicht geteilt: {path} ist Betriebssystem-Müll (AppleDouble oder .DS_Store) und bleibt außerhalb des geteilten Arbeitsbaums."
+-     },
+-     "volume": {
+-      "en": "The worktree {path} lies on a {volume} volume without native extended attributes; macOS will leave ._ files next to files there. Move the worktree to APFS.",
+-      "de": "Der Arbeitsbaum {path} liegt auf einem {volume}-Volume ohne native erweiterte Attribute; macOS legt dort ._-Dateien neben Dateien ab. Den Arbeitsbaum auf APFS verschieben."
+-     }
+     }
+    }
+   },

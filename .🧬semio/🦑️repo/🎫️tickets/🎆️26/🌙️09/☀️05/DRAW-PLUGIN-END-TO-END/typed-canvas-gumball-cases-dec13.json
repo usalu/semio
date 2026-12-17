@@ -1,0 +1,7 @@
+[
+  {"name":"active meta", "wire":"[{\"role\":\"meta\",\"gumball\":{\"active\":true,\"pivotLayer\":[1,2],\"selectionIds\":[\"a\"],\"config\":{\"moveAxes\":true,\"rotate\":true,\"scaleAxes\":false,\"scaleUniform\":false}}}]", "selected":"a"},
+  {"name":"nonmeta malformed after active", "wire":"[{\"role\":\"meta\",\"gumball\":{\"active\":true,\"pivotLayer\":[1,2],\"selectionIds\":[\"a\"],\"config\":{\"moveAxes\":true,\"rotate\":true,\"scaleAxes\":false,\"scaleUniform\":false}}},{\"role\":\"content\",\"gumball\":{\"active\":true}}]", "selected":null},
+  {"name":"null ignored", "wire":"[{\"role\":\"content\",\"gumball\":null},{\"role\":\"meta\",\"gumball\":{\"active\":true,\"pivotLayer\":[1,2],\"selectionIds\":[\"b\"],\"config\":{\"moveAxes\":true,\"rotate\":true,\"scaleAxes\":false,\"scaleUniform\":false}}}]", "selected":"b"},
+  {"name":"non-object invalid", "wire":"[{\"role\":\"meta\",\"gumball\":[1,2]}]", "selected":null},
+  {"name":"unknown fields ignored", "wire":"[{\"role\":\"meta\",\"gumball\":{\"active\":true,\"pivotLayer\":[1,2],\"selectionIds\":[\"c\"],\"unknown\":{\"nested\":[1,2]},\"config\":{\"moveAxes\":true,\"rotate\":true,\"scaleAxes\":false,\"scaleUniform\":false}}}]", "selected":"c"}
+]

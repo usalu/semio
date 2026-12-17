@@ -7,7 +7,7 @@
         "version": 1,
         "groups": {
           "runtime": ["bun", "node", "rustup", "rust", "node-native-core"],
-          "native": ["go", "uv", "python", "python-oracle", "cmake", "ninja", "cargo-nextest", "cargo-llvm-cov"],
+          "native": ["go", "uv", "python", "python-oracle", "cmake", "ninja", "openssh", "cargo-nextest", "cargo-llvm-cov"],
           "wasm": ["wasm-opt", "wasm-pack", "wasm-bindgen", "trunk"],
           "browser": ["chromium"],
           "print": ["micromamba", "tectonic"],

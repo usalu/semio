@@ -1,0 +1,13 @@
+# Numeric Journal Dependency Closure
+
+The 2026-12-10 native-target offline locked Cargo metadata was traversed through normal dependency edges only. The numeric journal has 599 packages in its normal closure; worksheet-foundation has 598, the full XML facade 582, and XML snapshot root 567. Shortest discovered paths include journal → XML facade → UI locale, and journal → XML facade → XML mutations → one-item Store. Worksheet-foundation itself depends on the same XML facade, so changing only the journal's direct XML import would not cut the heavy closure.
+
+The exact `XmlNode` type is authored in `semio-s-artifact-stdio-xml-snapshot-document` and reexported by XML snapshot and the XML facade. Its normal closure is 84 packages and contains neither a `semio-ui*` nor `semio-os-store*` package; framework value alone has 77. The existing clone-source test helper has a 32-package normal closure. These are resolved graph counts, not measured compiler times or peak memory.
+
+The journal uses worksheet-foundation only for `sparse_swap::WorksheetChildrenStorage`, a worksheet-specific trait with immutable and mutable root accessors. A clean separate carve would move that one trait to a narrow XLSX-owned boundary depending on XML snapshot-document and reexport the same trait from worksheet-foundation, then have the journal use the same low XML type and that boundary directly. This preserves type and trait identity and avoids a parallel adapter. Updating only one edge cannot eliminate the plugin/Store chain. The semantic coordinate package still depends on the XLSX model and inferences and therefore retains its broad closure independently; this graph carve only improves the low journal's compilation. No manifest, lock, facade or runtime source was changed in this audit.
+
+## Native closure after the worksheet-root split
+
+A live-tree source check found the worksheet-root manifest without its implementation. The narrow trait was restored as a single definition and is reexported by the existing worksheet foundation. The numeric journal now consumes the original XML node type from the document owner and the same narrow worksheet trait directly. The managed offline metadata resolves 86 normal packages for the journal, down from 599, with no UI or Store packages in that closure. The initial Rust check identified the document package's nested export. Its corrected import is in the verification run.
+
+After correcting the document import, the numeric journal rollback, exact mutation and diff lexeme, and original action receipt laws each passed under locked native tests. The refreshed Wasip2 source sweep also passed all 46 authored XLSX libraries.

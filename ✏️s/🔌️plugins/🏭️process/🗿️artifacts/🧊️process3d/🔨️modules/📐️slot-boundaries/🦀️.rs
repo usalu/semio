@@ -1,0 +1,29 @@
+//! 📐️ Certified cutter and slot geometry.
+extern crate self as p3d_slot_boundaries;
+pub use process3d_cut_plans::{cnc_router_slot,wood_screw_gun};
+#[path = "🧰️kernel-shapes/🦀️.rs"]
+pub mod kernel_shapes;
+#[path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/🪚️dado/🦀️.rs"]
+pub mod dado;
+#[path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/🪚️plunge-groove/🦀️.rs"]
+pub mod plunge_groove;
+#[path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/🪵️cnc-slot/🦀️.rs"]
+pub mod cnc_router_boundary;
+#[path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/🪚️circular/🧱️boundary/🦀️.rs"]
+pub mod circular_boundary;
+#[path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/🌙️biscuit-joiner/🦀️.rs"]
+pub mod biscuit_joiner;
+#[path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/🪚️cut-shapes/🦀️.rs"]
+pub mod cut_shapes;
+#[path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/🪚️forstner-bore/🦀️.rs"]
+pub mod forstner_bore;
+#[path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/🕳️pillar-counterbore/🦀️.rs"]
+pub mod pillar_counterbore;
+#[path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/🛢️planer/🦀️.rs"]
+pub mod planer;
+#[path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/🪛️pocket-jig/🦀️.rs"]
+pub mod pocket_jig;
+#[path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/🧱️wall-saw/🦀️.rs"]
+pub mod wall_saw;
+#[path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/🪚️sliding-miter/🦀️.rs"]
+pub mod sliding_miter;

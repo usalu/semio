@@ -1,6 +1,8 @@
 {
  "version": 1,
  "decisions": [
+    {"name": "compiler word in an ordinary argument remains public", "program": "--help", "rest": ["rustc"], "granted": false, "refused": false},
+    {"name": "compiler with mixed native path separators", "program": "C:\\tools/rustc.exe", "rest": ["-vV"], "granted": false, "refused": true},
   {
    "name": "authored ingress script without a grant",
    "program": "/work/{ingress}",

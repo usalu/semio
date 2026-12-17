@@ -1,0 +1,271 @@
+{
+  "units": "m",
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      3,
+      2,
+      0.15
+    ]
+  ],
+  "datum": [
+    0.8,
+    1,
+    0.15
+  ],
+  "end": 1.8,
+  "material": "FreshConcrete",
+  "certified": true,
+  "fixture": {
+    "consolidated": true,
+    "surfaceReady": true,
+    "substrate": [
+      [
+        -0.1,
+        -0.1,
+        -0.1
+      ],
+      [
+        3.1,
+        2.1,
+        0
+      ]
+    ]
+  },
+  "machine": {
+    "bladeDiameter": 0.9,
+    "finishDepth": 0.0005,
+    "bladeCount": 4,
+    "hubRadius": 0.05,
+    "bladeOuter": 0.448,
+    "bladeWidth": 0.06,
+    "guardRadius": 0.5,
+    "guardHeight": 0.18,
+    "motorSize": [
+      0.36,
+      0.3,
+      0.28
+    ],
+    "motorOffset": [
+      0,
+      0,
+      0.32
+    ],
+    "handleSize": [
+      0.1,
+      0.6,
+      0.1
+    ],
+    "handleOffset": [
+      0,
+      0.45,
+      0.28
+    ],
+    "maximumTravel": 1.5,
+    "edgeClearance": 0.05
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok"
+    },
+    {
+      "id": "translated",
+      "shift": [
+        4.1,
+        -3.3,
+        1.3
+      ],
+      "expect": "Ok"
+    },
+    {
+      "id": "not-fresh",
+      "material": "Concrete",
+      "expect": "Material"
+    },
+    {
+      "id": "not-certified",
+      "certified": false,
+      "expect": "Material"
+    },
+    {
+      "id": "not-consolidated",
+      "fixture": {
+        "consolidated": false
+      },
+      "expect": "Witness"
+    },
+    {
+      "id": "not-ready",
+      "fixture": {
+        "surfaceReady": false
+      },
+      "expect": "Witness"
+    },
+    {
+      "id": "wrong-face",
+      "datum": [
+        0.8,
+        1,
+        0.149
+      ],
+      "expect": "Datum"
+    },
+    {
+      "id": "finish-depth-too-large",
+      "machine": {
+        "finishDepth": 0.16
+      },
+      "expect": "Finish"
+    },
+    {
+      "id": "blade-outside-guard",
+      "machine": {
+        "guardRadius": 0.4
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "blade-too-long",
+      "machine": {
+        "bladeOuter": 0.46
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "blade-too-short",
+      "machine": {
+        "bladeOuter": 0.04
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "detached-handle",
+      "machine": {
+        "handleOffset": [
+          0,
+          0.9,
+          0.28
+        ]
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "guard-too-low",
+      "machine": {
+        "guardHeight": 0.05
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "travel-exceeded",
+      "machine": {
+        "maximumTravel": 0.5
+      },
+      "expect": "Travel"
+    },
+    {
+      "id": "near-edge",
+      "datum": [
+        0.52,
+        1,
+        0.15
+      ],
+      "expect": "Edge"
+    },
+    {
+      "id": "unsupported",
+      "fixture": {
+        "substrate": [
+          [
+            -0.1,
+            -0.1,
+            -0.1
+          ],
+          [
+            2,
+            2.1,
+            0
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "guard-obstacle",
+      "occupied": [
+        [
+          [
+            1,
+            1.4,
+            0.2
+          ],
+          [
+            1.1,
+            1.45,
+            0.25
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "motor-obstacle",
+      "occupied": [
+        [
+          [
+            1,
+            1,
+            0.5
+          ],
+          [
+            1.1,
+            1.1,
+            0.55
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "stock-obstacle",
+      "occupied": [
+        [
+          [
+            2,
+            1.6,
+            0.02
+          ],
+          [
+            2.1,
+            1.7,
+            0.04
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "clear-neighbor",
+      "occupied": [
+        [
+          [
+            3.2,
+            1.8,
+            0.4
+          ],
+          [
+            3.3,
+            1.9,
+            0.5
+          ]
+        ]
+      ],
+      "expect": "Ok"
+    }
+  ]
+}

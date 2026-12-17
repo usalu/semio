@@ -1,0 +1,5 @@
+# CLI Rust Path Audit
+
+Read-only lexical audit `audit-cli-rust-paths.ts` follows path dependencies and workspace path dependencies from the native CLI manifest, then literal Rust module paths. Run `20261216T083158358Z-40400-xutqqz` visited 393 manifests and 2,762 Rust files, with no missing dependency manifests or crate-root paths. Three missing doctor probe declarations were reported to their owner; the other missing path was a DSL test-only funding helper. Two directory path attributes and 26 ordinary module names were false positives; the latter all have sibling files under the repository’s emoji-named source convention.
+
+This lexical check does not evaluate cfg, conditional path attributes, macro expansion, generated files, or Rust types, and the sibling fallback deliberately over-approximates Rust name resolution. The script was refined to recognize these observed conventions. Its second run was cancelled while waiting for capacity to avoid competing with the installer. No native build or host mutation was performed.

@@ -1,0 +1,42 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
+@@ -451,6 +451,19 @@
+         cx.consume_retained(progress)?; cx.consume_fuel(1); self.cold_admission_seal = None; Ok(true)
+     }
+ 
++    /// 📤️ Moves a terminal fault only under the exact registry and admission identity.
++    pub fn take_registry_terminal_fault(&mut self, operation: u64, proof: &semio_plugin_decl_app::ScopedTransfer<'_>, output: &mut Option<Vec<u8>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
++        cx.original_source_parent()?;
++        let resident = self.mounted_activation.as_ref().ok_or_else(|| ValueError::invariant("cold terminal resident is absent"))?;
++        if self.operation != operation || !self.terminal() || !self.inputs_are_empty() || self.cold_fault_taken || output.is_some() || !self.cold_admission_seal.as_ref().is_some_and(|seal| seal.accepts(proof, resident, operation, cx)) {
++            return Err(ValueError::invariant("cold terminal requires the exact resident admission and registry proof").into());
++        }
++        let progress = semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of::<Vec<u8>>() + std::mem::size_of::<Option<Vec<u8>>>() + std::mem::size_of::<bool>(), ..Default::default() };
++        if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1);
++        *output = Some(std::mem::take(&mut self.fault)); self.cold_fault_taken = true; Ok(true)
++    }
++
+     pub fn status(&self) -> protocol::DocumentArchiveLoadStatus {
+         self.status_with_decoded(0)
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/🦀️.rs
+@@ -446,6 +446,17 @@
+         pending.cold_admission_seal = Some(seal); pending.cold_seal_issued = true; Ok(true)
+     }
+ 
++    /// 🧷️ Borrows proof only while the exact transferred slot remains retained.
++    pub fn with_transferred_admission<R>(&self, pending: &ColdPairDocumentLoad, resident: &semio_plugin_actor_host::requests::ActivationLease, live: Option<ActorInstanceLifetime>, cx: &mut semio_framework_job::StepContext<'_>, apply: impl for<'a> FnOnce(semio_plugin_actor_host::registry_seal::ScopedTransfer<'a>, &mut semio_framework_job::StepContext<'_>) -> R) -> Result<Option<R>, semio_framework_job::OriginalTurnFailure> {
++        pending.validate_cold_turn(cx)?;
++        let owner = pending.load.owner.borrow(); let lifetime = owner.header().lifetime; let index = Self::slot_index(lifetime);
++        let Some(stored) = self.slots[index].as_ref() else { return Err(semio_framework_value::ValueError::invariant("cold transfer lost its ingress slot").into()); };
++        if live != Some(lifetime) || !Rc::ptr_eq(stored, &pending.load.owner) || !(owner.is_loading() || owner.is_closing()) || !pending.cold_seal_issued || pending.cold_admission_seal.is_some() {
++            return Err(semio_framework_value::ValueError::invariant("cold transfer requires its exact installed admission").into());
++        }
++        pending.cold_registry_seal.with_transfer(stored, &pending.load.owner, resident, resident, cx, apply).ok_or_else(|| semio_framework_value::ValueError::invariant("cold transfer resident or seal is stale").into()).map(Some)
++    }
++
+     pub fn finish_not_live_retained(&mut self, pending: &mut ColdPairDocumentLoad, live: Option<ActorInstanceLifetime>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<ColdPairIngressStatus>, semio_framework_job::OriginalTurnFailure> {
+         pending.validate_cold_turn(cx)?;
+         let owner=pending.load.owner.borrow();let header=owner.header();let lifetime=header.lifetime;

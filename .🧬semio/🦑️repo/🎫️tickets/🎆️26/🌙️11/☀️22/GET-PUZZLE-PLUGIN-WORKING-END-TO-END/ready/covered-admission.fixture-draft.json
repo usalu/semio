@@ -1,0 +1,8 @@
+{
+  "covered": [
+    {"name": "grant on the parent", "holderPid": 2557818, "ancestors": [2567466, 2557818, 1], "expected": "refused"},
+    {"name": "grant on a grandparent", "holderPid": 2557818, "ancestors": [900, 2567466, 2557818, 1], "expected": "refused"},
+    {"name": "grant only on a stranger", "holderPid": 4242, "ancestors": [2567466, 2557818, 1], "expected": "granted"},
+    {"name": "no grant at all", "holderPid": null, "ancestors": [2567466, 2557818, 1], "expected": "granted"}
+  ]
+}

@@ -1,0 +1,200 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$defs": {
+    "floorCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "volumeBytes",
+        "minimumBytes",
+        "volumePercent",
+        "expected"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "volumeBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minimumBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "volumePercent": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expected": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "admissionCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "budgetBytes",
+        "meteredBytes",
+        "incomingBytes",
+        "freeBytes",
+        "floorBytes",
+        "expected"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "budgetBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "meteredBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "incomingBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "freeBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "floorBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected": {
+          "enum": [
+            "admitted",
+            "floor",
+            "budget"
+          ]
+        }
+      }
+    },
+    "reliefCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "attempt",
+        "reliefAttempts",
+        "outcome",
+        "freedBytes",
+        "expected"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reliefAttempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outcome": {
+          "enum": [
+            "written",
+            "enospc",
+            "failed"
+          ]
+        },
+        "freedBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected": {
+          "enum": [
+            "done",
+            "reclaim-retry",
+            "refuse",
+            "throw"
+          ]
+        }
+      }
+    },
+    "laneCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "lanes",
+        "accountedBytes",
+        "maximumLanes",
+        "maximumBytes",
+        "captureBytes",
+        "expected"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lanes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "accountedBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maximumLanes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maximumBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "captureBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expected": {
+          "enum": [
+            "admitted",
+            "lanes",
+            "bytes"
+          ]
+        }
+      }
+    },
+    "texts": {
+      "const": {
+        "floor": {
+          "en": "Refused: the write would leave {free} free on {path}, below the host floor of {floor}.",
+          "de": "Abgelehnt: der Schreibvorgang liesse auf {path} nur {free} frei, unter dem Host-Boden von {floor}."
+        },
+        "budget": {
+          "en": "Refused: {path} holds {metered} of its budget of {budget}; {incoming} more do not fit.",
+          "de": "Abgelehnt: {path} belegt {metered} seines Budgets von {budget}; {incoming} mehr passen nicht."
+        },
+        "relieved": {
+          "en": "The disk was full; {freed} were reclaimed and the write ran again.",
+          "de": "Die Platte war voll; {freed} wurden freigegeben und der Schreibvorgang lief erneut."
+        },
+        "lanes": {
+          "en": "Refused: {lanes} snapshot lanes already hold the limit of {maximum}.",
+          "de": "Abgelehnt: {lanes} Snapshot-Lanes erreichen bereits die Grenze von {maximum}."
+        },
+        "bytes": {
+          "en": "Refused: the lanes hold {accounted}; a capture of {capture} exceeds the budget of {maximum}.",
+          "de": "Abgelehnt: die Lanes belegen {accounted}; eine Aufnahme von {capture} uebersteigt das Budget von {maximum}."
+        }
+      }
+    }
+  },
+  "description": "Cases and texts of the host floor, budget admission, ENOSPC relief and lane admission; the policy shapes `hostFloor`, `budget` and `laneBudget` live in the budget schema."
+}

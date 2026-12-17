@@ -1,0 +1,274 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
+@@ -34,6 +34,8 @@
+     DecodeParent,
+     MergeParent,
+     HydrateParent,
++    PrecommitParent,
++    InstallParent,
+     AwaitingMembers,
+     BeginMember,
+     FillMember,
+@@ -254,6 +256,12 @@
+     pub rejected_ingress: Option<OwnedDocumentMemberIngress>,
+     pub retained: Option<Box<dyn store::ErasedSnapshotRetirement>>,
+     pub hydration: Option<store::RetainedPersistedDocumentHydration<P, Mutation>>,
++    pub candidate: Option<ArtifactEnvelope<P, Mutation>>,
++    pub candidate_catalog: Option<store::os_store::document_store_owners::DocumentStoreOwners<P, Mutation>>,
++    pub blob_roster: Option<super::archive_root_visit::ArchiveRootVisit>,
++    pub blob_roots_to_close: Option<super::archive_root_index::RootIndex>,
++    pub blob_roots_close: semio_framework_value::retained_clone::RetainedCloneClose,
++    pub blob_waiting: Option<([u8;32],u64,u32)>,
+     pub(crate) hydration_sequence: u64,
+     pub replacement: Option<ArtifactEnvelopeDecodeOperationHandle>,
+     pub genesis_complete: bool,
+@@ -350,6 +358,12 @@
+             rejected_ingress: None,
+             retained: None,
+             hydration: None,
++            candidate: None,
++            candidate_catalog: None,
++            blob_roster: None,
++            blob_roots_to_close: None,
++            blob_roots_close: Default::default(),
++            blob_waiting: None,
+             hydration_sequence: 0,
+             replacement: None,
+             genesis_complete: false,
+@@ -417,7 +431,61 @@
+ 
+     /// 🫙️ Every original input owner is returned; only the encoded fault diagnostic the terminal Fault status carries may remain.
+     pub fn inputs_are_empty(&self) -> bool {
+-        self.archive.is_none() && self.paged_parent.is_none() && self.archive_retirement.is_none() && self.history.is_none() && self.history_custody.is_none() && self.decoded_history.is_none() && self.member.is_none() && self.rejected_ingress.is_none() && self.retained.is_none() && self.hydration.is_none() && self.replacement.is_none() && !self.work.has_live_actions()
++        self.archive.is_none() && self.paged_parent.is_none() && self.archive_retirement.is_none() && self.history.is_none() && self.history_custody.is_none() && self.decoded_history.is_none() && self.member.is_none() && self.rejected_ingress.is_none() && self.retained.is_none() && self.hydration.is_none() && self.candidate.is_none() && self.candidate_catalog.is_none() && self.roster_terminal() && self.replacement.is_none() && !self.work.has_live_actions()
++    }
++
++    /// ♻️ All archive-closure owners have been returned to the original caller.
++    pub fn roster_terminal(&self) -> bool {
++        self.blob_roster.is_none() && self.blob_roots_to_close.is_none() && self.blob_roots_close.is_empty()
++    }
++
++    /// ♻️ Quotes a bounded return or disposal of the original archive roster.
++    pub fn roster_retirement_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
++        if self.blob_roster.is_some() {
++            return Ok(RetirementDemand { copy_bytes: 2 * std::mem::size_of::<Option<super::archive_root_index::RootIndex>>()
++                + std::mem::size_of::<Option<super::archive_root_visit::ArchiveRootVisit>>(), depth: 1, ..Default::default() });
++        }
++        self.blob_roots_close.next_owner_demands::<super::archive_root_index::RootIndex>(self.blob_roots_to_close.is_some(), &None, body)
++    }
++
++    /// ♻️ Pays the source-bound roster's return and its owned index retirement.
++    pub fn retire_roster(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<RetainedCloneProgress, semio_framework_job::OriginalTurnFailure> {
++        let grant = cx.retained_grant();
++        let body = grant.maximum_copy_bytes;
++        let demand = self.roster_retirement_demands(body)?;
++        if self.blob_roster.is_some() {
++            if cx.retirement_should_yield() || cx.fuel_remaining() == 0 ||
++                !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) {
++                return Ok(Default::default());
++            }
++            let Some((result, work)) = cx.with_original_source_effect(grant, |_, effect| {
++                let roster = self.blob_roster.as_mut().expect("checked retained roster");
++                let mut progress = roster.return_roots(&mut self.blob_roots_to_close, effect)?;
++                if self.blob_roots_to_close.is_some() {
++                    self.blob_roster.take();
++                    progress.copied_bytes += std::mem::size_of::<Option<super::archive_root_visit::ArchiveRootVisit>>();
++                }
++                Ok::<_, ValueError>(progress)
++            })? else { return Ok(Default::default()) };
++            cx.consume_work(work);
++            let progress = result.map_err(|error| semio_framework_job::OriginalTurnFailure::debit_original(error, cx))?;
++            cx.consume_retained(progress)?;
++            return Ok(progress);
++        }
++        let before = cx.retained_progress();
++        semio_framework_job::close_original_effect_step(cx, demand, |effect| {
++            if self.blob_roots_close.is_empty() {
++                let turn = self.blob_roots_close.begin_granted(&mut self.blob_roots_to_close, effect);
++                semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome {
++                    result: turn.result.map(|step| step.unwrap_or(RetainedCloneStep::Complete(Default::default())))
++                        .map_err(semio_framework_value::OriginalRetirementFailure::from),
++                    work: turn.work,
++                })
++            } else {
++                self.blob_roots_close.step_granted(body, effect)
++            }
++        })?;
++        semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, cx.retained_progress()).map_err(Into::into)
+     }
+ 
+     pub fn terminal_is_empty(&self) -> bool {
+@@ -576,6 +644,11 @@
+                     && self.rejected_ingress.is_none()
+                     && self.retained.is_none()
+                     && self.hydration.is_none()
++                    && self.candidate.is_none()
++                    && self.candidate_catalog.is_none()
++                    && self.blob_roster.is_none()
++                    && self.blob_roots_to_close.is_none()
++                    && self.blob_roots_close.is_empty()
+                     && self.replacement.is_none()
+                     && self.fault.capacity() == 0),
+             "recursive document archive operation reached Drop before its retained input owner was terminal empty",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs
+@@ -138,6 +138,12 @@
+         if closing && active.terminal() && active.inputs_are_empty() {
+             return Ok(active.terminal_removal_demands());
+         }
++        if !active.roster_terminal() && (active.terminal_target.is_some() || closing) {
++            return active.roster_retirement_demands(body);
++        }
++        if active.candidate.is_some() && (active.terminal_target.is_some() || closing) {
++            return semio_plugin_document_media::archive_candidate_retirement::candidate_retirement_demand::<A>(active.candidate.as_ref().unwrap(),active.candidate_catalog.as_ref());
++        }
+         if active.terminal_target.is_some() || (closing && !active.terminal()) {
+             return Ok(if active.replacement.is_some() || active.inputs_are_empty() { item } else { nonzero(active.retirement_demands(body)?) });
+         }
+@@ -150,6 +156,8 @@
+                 RetirementDemand { copy_bytes: quote.copy_bytes.max(1), capacity_bytes: quote.capacity_bytes, release_bytes: quote.release_bytes, depth: quote.depth.max(item.depth) }
+             }
+             ActiveDocumentArchiveLoadPhase::MergeParent | ActiveDocumentArchiveLoadPhase::Terminal => RetirementDemand::default(),
++            ActiveDocumentArchiveLoadPhase::PrecommitParent => item,
++            ActiveDocumentArchiveLoadPhase::InstallParent => item,
+             ActiveDocumentArchiveLoadPhase::HydrateParent => {
+                 if active.hydration.is_none() {
+                     item
+@@ -168,6 +176,15 @@
+ 
+     pub(crate) fn drive_document_archive_terminal(&mut self, active: &mut ActiveDocumentArchiveLoad<A::Snapshot, A::Mutation>, grant: RetainedCloneGrant, cx:&mut semio_framework_job::StepContext<'_>) -> Result<PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+         let target = active.terminal_target.ok_or_else(|| document_load_fault(DOCUMENT_LOAD_FAILED_CODE, "recursive document archive terminal cleanup has no target"))?;
++        if !active.roster_terminal() {
++            return Ok(PluginLifecycleStep::Progress(cx.with_original_retirement(|cx| active.retire_roster(cx))?));
++        }
++        if active.candidate.is_some() {
++            return match semio_plugin_document_media::archive_candidate_retirement::candidate_retirement_step::<A>(&mut active.candidate,&mut active.candidate_catalog,&mut active.retained,grant) {
++                Ok(step)=>Ok(progressed(step)),
++                Err((error,progress))=>Err(plugin_retirement_fault(error).with_retained_progress(progress).into()),
++            };
++        }
+         if let Some(handle) = active.replacement {
+             if let Some(replacement) = self.store_replacement_jobs.get(handle.operation.0) {
+                 active.note_replacement_decoded(replacement.decoded);
+@@ -229,7 +246,7 @@
+     ///
+     /// The archive owns the candidate's member handoff until it begins and seals the roster.
+     /// The ordinary replacement lane can still drive a cancelled candidate through retirement.
+-    pub fn advance_document_archive_load(&mut self, stores: &mut InstanceStores<A>, child_composition: &mut ChildComposition<M>, active: &mut ActiveDocumentArchiveLoad<A::Snapshot, A::Mutation>, grant: RetainedCloneGrant,cx:&mut semio_framework_job::StepContext<'_>) -> Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
++    pub fn advance_document_archive_load(&mut self, stores: &mut InstanceStores<A>, child_composition: &mut ChildComposition<M>, active: &mut ActiveDocumentArchiveLoad<A::Snapshot, A::Mutation>, _instance: Option<u32>, grant: RetainedCloneGrant,cx:&mut semio_framework_job::StepContext<'_>) -> Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+         let empty = RetainedCloneProgress::default();
+         let item = item();
+         let missing = |message: &'static str| document_load_fault(DOCUMENT_LOAD_FAILED_CODE, message);
+@@ -377,6 +394,56 @@
+                     return Err((plugin_sdk_fault("ready recursive document parent hydration retained nonterminal ownership").with_retained_progress(spent.checked_add(retired).map_err(plugin_retirement_fault)?)).into());
+                 }
+                 drop(hydration);
++                active.candidate = Some(envelope);
++                active.phase = if A::archive_blob_required() { ActiveDocumentArchiveLoadPhase::PrecommitParent } else { ActiveDocumentArchiveLoadPhase::InstallParent };
++                Ok(PluginLifecycleStep::Progress(item))
++            }
++            ActiveDocumentArchiveLoadPhase::PrecommitParent => {
++                use semio_plugin_document_media::{archive_root_index::Root, archive_root_visit::{ArchiveRootFrontier, ArchiveRootObservation, ArchiveRootVisit}};
++                if active.paged_parent.is_some() || active.archive.as_ref().is_some_and(|archive| !archive.members.is_empty()) {
++                    return Err(missing("archive member blob authority is not declared").into());
++                }
++                if cx.should_yield() || cx.fuel_remaining()==0 { return Ok(idle()); }
++                let frontier = ArchiveRootFrontier {
++                    operation: active.operation,
++                    parent_generation: stores.store.generation_now(),
++                    child_generation: child_composition.child_content_generation,
++                };
++                if active.blob_roster.is_none() {
++                    let bytes = size_of::<Option<ArchiveRootVisit>>();
++                    let Some((result, work)) = cx.with_original_source_effect(grant, |_, effect| {
++                        if effect.grant().maximum_items == 0 || effect.grant().maximum_copy_bytes < bytes ||
++                            effect.grant().maximum_depth == 0 || !effect.performed(1)? {
++                            return Ok(Default::default());
++                        }
++                        let source = effect.work_source_turn().ok_or_else(|| ValueError::invariant("original archive roster Source is absent"))?;
++                        active.blob_roster = Some(ArchiveRootVisit::new(frontier, source)?);
++                        Ok::<_, ValueError>(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })
++                    })? else { return Ok(idle()) };
++                    cx.consume_work(work);
++                    let progress = result.map_err(|error| semio_framework_job::OriginalTurnFailure::debit_original(error, cx))?;
++                    cx.consume_retained(progress)?;
++                    return Ok(PluginLifecycleStep::Progress(progress));
++                }
++                let roster = active.blob_roster.as_mut().expect("checked original closure roster");
++                if roster.sealed_roots(frontier)?.is_some() { return Ok(idle()); }
++                let envelope = active.candidate.as_ref().ok_or_else(|| missing("archive candidate owner is absent"))?;
++                let Some((result, work)) = cx.with_original_source_effect(grant, |_, effect| roster.step(frontier, 512, effect, |positions| {
++                    use semio_plugin_decl_app::ArchiveBlobVisit;
++                    Ok(match A::archive_blob_visit(envelope, positions)? {
++                        ArchiveBlobVisit::Pending => ArchiveRootObservation::Pending,
++                        ArchiveBlobVisit::Root { digest, size, pages } => ArchiveRootObservation::Root(Root { digest, size, pages }),
++                        ArchiveBlobVisit::Complete => ArchiveRootObservation::Complete,
++                        ArchiveBlobVisit::Unsupported => ArchiveRootObservation::Unsupported,
++                    })
++                }))? else { return Ok(idle()) };
++                cx.consume_work(work);
++                let progress = result.map_err(|error| semio_framework_job::OriginalTurnFailure::debit_original(error, cx))?;
++                cx.consume_retained(progress)?;
++                Ok(PluginLifecycleStep::Progress(progress))
++            }
++            ActiveDocumentArchiveLoadPhase::InstallParent => {
++                let envelope=active.candidate.take().ok_or_else(||missing("ready archive candidate owner is absent"))?;
+                 match self.begin_persisted_document_store_replacement(stores, child_composition, envelope, cx) {
+                     Ok(handle) => {
+                         active.replacement = Some(handle);
+@@ -387,9 +454,8 @@
+                         Ok(PluginLifecycleStep::Progress(item))
+                     }
+                     Err((fault, envelope)) => {
+-                        let (retained, retired) = retire_document_archive_envelope::<A>(envelope, grant)?;
+-                        active.retained = Some(retained);
+-                        Err((fault.with_retained_progress(spent.checked_add(retired).map_err(plugin_retirement_fault)?)).into())
++                        active.candidate = Some(envelope);
++                        Err(fault.into())
+                     }
+                 }
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🧹️candidate-retirement.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🧹️candidate-retirement.rs
+@@ -0,0 +1,30 @@
++//! 🧹️ Retires one rejected hydrated candidate without losing an unfunded owner.
++use semio_plugin_decl_app::ArtifactApp;
++use semio_os_kernel as store;
++use semio_framework_value::{RetirementDemand,ValueError,retained_clone::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep}};
++
++/// 📏️ Quotes the next catalog or candidate retirement admission without moving either.
++pub fn candidate_retirement_demand<A:ArtifactApp>(candidate:&store::os_store::store_schema::ArtifactEnvelope<A::Snapshot,A::Mutation>,catalog:Option<&store::os_store::document_store_owners::DocumentStoreOwners<A::Snapshot,A::Mutation>>)->Result<RetirementDemand,ValueError>{
++    match catalog {Some(owner)=>Ok(owner.uninstalled_envelope_retirement_demands(candidate)),None=>A::document_store_owners_source_demands()}
++}
++fn admits(grant:RetainedCloneGrant,demand:RetirementDemand)->bool{grant.maximum_items>0&&grant.maximum_copy_bytes>=demand.copy_bytes&&grant.maximum_capacity_bytes>=demand.capacity_bytes&&grant.maximum_release_bytes>=demand.release_bytes&&grant.maximum_depth>=demand.depth}
++/// 🎟️ Advances one paid admission and retains both original owners on every refusal.
++pub fn candidate_retirement_step<A:ArtifactApp>(candidate:&mut Option<store::os_store::store_schema::ArtifactEnvelope<A::Snapshot,A::Mutation>>,catalog:&mut Option<store::os_store::document_store_owners::DocumentStoreOwners<A::Snapshot,A::Mutation>>,retirement:&mut Option<Box<dyn store::ErasedSnapshotRetirement>>,grant:RetainedCloneGrant)->Result<RetainedCloneStep,(ValueError,RetainedCloneProgress)>{
++    let empty=RetainedCloneProgress::default();
++    let Some(value)=candidate.as_ref() else{return Ok(RetainedCloneStep::Complete(empty))};
++    if retirement.is_some(){return Err((ValueError::invariant("candidate retirement slot already occupied"),empty))}
++    let demand=candidate_retirement_demand::<A>(value,catalog.as_ref()).map_err(|error|(error,empty))?;
++    if !admits(grant,demand){return Ok(RetainedCloneStep::Progress(empty))}
++    if catalog.is_none(){
++        return match A::build_document_store_owners(grant){
++            None=>Err((ValueError::invariant("archive candidate has no owner catalog"),empty)),
++            Some(Ok((owner,progress)))=>{*catalog=Some(owner);Ok(RetainedCloneStep::Progress(progress))},
++            Some(Err(refusal))=>{*catalog=refusal.owners;Err((refusal.error,refusal.progress))}
++        }
++    }
++    let owner=catalog.take().expect("catalog was checked");let envelope=candidate.take().expect("candidate was checked");
++    match owner.retire_envelope_uninstalled(envelope,grant){
++        Ok((owner,progress))=>{*retirement=Some(owner);Ok(RetainedCloneStep::Complete(progress))},
++        Err((error,owner,envelope))=>{*catalog=Some(owner);*candidate=Some(envelope);Err((error,empty))}
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🦀️.rs
+@@ -4,6 +4,8 @@
+ pub mod archive_root_index;
+ #[path = "🗺️archive-root-visit.rs"]
+ pub mod archive_root_visit;
++#[path = "🧹️candidate-retirement.rs"]
++pub mod archive_candidate_retirement;
+ extern crate semio_os_kernel as protocol;
+ extern crate semio_os_kernel as vcs;
+ extern crate semio_os_kernel as pack;

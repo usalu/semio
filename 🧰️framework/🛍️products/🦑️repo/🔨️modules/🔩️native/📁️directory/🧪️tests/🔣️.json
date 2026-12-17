@@ -1,0 +1,10 @@
+[
+  {"kind":"mode","executable":false,"file":"0644","directory":"0755"},
+  {"kind":"mode","executable":true,"file":"0755","directory":"0755"},
+  {"kind":"repair","before":"0666","after":"0755"},
+  {"kind":"repair","before":"0766","after":"0766"},
+  {"kind":"repair","before":"0600","after":"0755"},
+  {"kind":"repair","before":"0755","after":"0755"},
+  {"kind":"repair","before":"0700","after":"0700"},
+  {"kind":"ensure","before":"0666","after":"0755"}
+]

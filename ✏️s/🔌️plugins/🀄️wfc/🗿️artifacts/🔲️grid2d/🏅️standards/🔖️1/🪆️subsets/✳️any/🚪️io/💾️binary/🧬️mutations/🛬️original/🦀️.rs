@@ -5,10 +5,10 @@ use crate::schema::mutations::{
     Grid2dMutation, change_cell_size::ChangeCellSize, change_periodicity::ChangePeriodicity,
     change_seed::ChangeSeed, change_tile_media::ChangeTileMedia, change_tile_weight::ChangeTileWeight,
     create_rule::CreateRule, create_tile::CreateTile, delete_rule::DeleteRule, delete_tile::DeleteTile,
-    mask_cell::MaskCell, change_tile_label::ChangeTileLabel, change_rule::ChangeRule, change_solver::ChangeSolver, pin_cell::PinCell, resize_grid::ResizeGrid, unmask_cell::UnmaskCell,
+    mask_cell::MaskCell, change_tile_label::ChangeTileLabel, change_rule::ChangeRule, pin_cell::PinCell, resize_grid::ResizeGrid, unmask_cell::UnmaskCell,
     unpin_cell::UnpinCell,
 };
-use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcDirection2d, WfcHeuristic2d, WfcRestart2d, WfcTile2d, WfcTileMedia2d};
+use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcDirection2d, WfcTile2d, WfcTileMedia2d};
 use crate::standards::v1::subsets::any::io::text::snapshot::direction_token;
 use semio_framework_dsl_record::{
     BorrowedDslField, BorrowedShape, DslField, FieldValue, Shape,
@@ -143,7 +143,6 @@ pub enum Grid2dWireOperation {
     UnmaskCell { x: u32, y: u32 },
     ChangeTileLabel { id: String, label: Option<String> },
     ChangeRule { id: String, direction: Grid2dWireDirection, allowed: bool },
-    ChangeSolver { heuristic: WfcHeuristic2d, max_backtracks: Option<u64>, restart: WfcRestart2d, max_attempts: u32 },
 }
 
 impl OpBinary for Grid2dWireOperation {
@@ -178,7 +177,6 @@ fn receive_operation(operation: Grid2dWireOperation) -> Grid2dMutation {
         Grid2dWireOperation::UnmaskCell { x, y } => Grid2dMutation::UnmaskCell(UnmaskCell { x, y }),
         Grid2dWireOperation::ChangeTileLabel { id, label } => Grid2dMutation::ChangeTileLabel(ChangeTileLabel { id, label }),
         Grid2dWireOperation::ChangeRule { id, direction, allowed } => Grid2dMutation::ChangeRule(ChangeRule { id, direction: direction.0, allowed }),
-        Grid2dWireOperation::ChangeSolver { heuristic, max_backtracks, restart, max_attempts } => Grid2dMutation::ChangeSolver(ChangeSolver { heuristic, max_backtracks, restart, max_attempts }),
     }
 }
 

@@ -1,7 +1,7 @@
 import{lstat,opendir,rmdir,unlink}from"node:fs/promises";
 import{randomBytes}from"node:crypto";
 import{createHash}from"node:crypto";
-import{dirname,join,sep}from"node:path";
+import{dirname,join}from"node:path";
 import{validateJsonSchemaSubset}from"../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import{acquireQueuedResourceLease,captureResourceLeaseWriterProofV1,checkResourceLeaseControl,requireResourceLeaseWriterProofV1,resourceLeasePathV1,type ResourceLeaseControl}from"../../../🔒️leases/🟦️.ts";
 import{requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1}from"../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
@@ -15,7 +15,6 @@ import{readPersistentStateRecordV1,writePersistentStateRecordV1}from"../../🧾�
 import{persistentStateChargeOwnerV1}from"../../📥️recovery/🟦️.ts";
 import{retirePersistentStateTransferMarkersV1}from"../📤️publication/🧹️markers/🟦️.ts";
 import{observePhysicalFileV1}from"../../../../📁️filesystem/🧾️observation/🟦️.ts";
-import{readNativeImageInformationV1}from"../../../📦️artifacts/🏗️native-build/💾️storage/🍎️image/📥️information/🟦️.ts";
 import{syncNativeImageMetadataV1,withNativeImageMetadataV1}from"../../../📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🧾️metadata/🟦️.ts";
 import stateSchema from"../../🧬️schema/🔣️.json" with{type:"json"};
 import intentSchema from"./🧬️schema/📜️intent.json" with{type:"json"};
@@ -120,25 +119,6 @@ async function entries(path:string,allowed:readonly string[],check:()=>void):Pro
  check();
 }
 
-async function requireInactive(parentRoot:string,layout:ReturnType<typeof persistentStateLayoutV1>,control:ResourceLeaseControl,check:()=>void):Promise<void>{
- check();
- const {images}=await readNativeImageInformationV1(parentRoot,control);
- const image=join(layout.directory,"fixed.dmg");
- if(!Array.isArray(images))throw Error("Complete old State kernel inventory required");
- for(const item of images){
-  if(!item||typeof item!=="object"||Array.isArray(item))throw Error("Closed old State kernel inventory required");
-  const row=item as Record<string,unknown>,entities=row["system-entities"];
-  if(row["image-path"]===image)throw Error("Original State backing remains attached");
-  if(!Array.isArray(entities))throw Error("Complete kernel entity inventory required");
-  for(const entry of entities){
-   if(!entry||typeof entry!=="object"||Array.isArray(entry))throw Error("Closed kernel entity inventory required");
-   const mount=(entry as Record<string,unknown>)["mount-point"];
-   if(typeof mount==="string"&&(mount===layout.root||mount.startsWith(layout.root+sep)))throw Error("Original State mount remains active");
-  }
- }
- check();
-}
-
 async function withWriter<T>(directory:string,resource:string,control:ResourceLeaseControl,body:(check:()=>void)=>Promise<T>):Promise<T>{
  const lease=await acquireQueuedResourceLease({directory,resource,mode:"exclusive",owner:randomBytes(12).toString("hex"),signal:control.signal,control});
  let failed=false,failure:unknown;
@@ -158,14 +138,13 @@ async function exactRecord(path:string,control:ResourceLeaseControl):Promise<Uin
 async function captureRemovalIntent(request:SourceRequest,layout:ReturnType<typeof persistentStateLayoutV1>,allocation:NativeStorageAllocationV1,productsInode:string,control:ResourceLeaseControl,check:()=>void):Promise<RemovalIntent>{
  const {parent,completion,invocation,progress}=request;
  const accepted=await readNativePersistentStateTransferCompletionV1(completion,invocation,control);
- const image=join(layout.directory,"fixed.dmg"),receiptPath=join(layout.directory,"image.json");
+ const image=join(layout.directory,"fixed.dir"),receiptPath=join(layout.directory,"image.json");
  const [file,directory,mount,root,receipt,bindingBytes,intentBytes]=await Promise.all([status(image,check),status(layout.directory,check),status(layout.root,check),status(parent.root,check),exactRecord(receiptPath,control),exactRecord(layout.binding,control),exactRecord(layout.intent,control)]);
  const intent=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(intentBytes)),binding=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bindingBytes));
  const policyDigest=createHash("sha256").update(JSON.stringify(policy)).digest("hex");
  if(validateJsonSchemaSubset(stateSchema.definitions.Binding,binding,stateSchema).length||validateJsonSchemaSubset(stateSchema.definitions.Intent,intent,stateSchema).length||binding.allocation!==allocation.id||intent.allocation!==allocation.id||binding.owner!==allocation.owner||binding.bytes!==allocation.bytes||binding.directory!==layout.directory||intent.directory!==layout.directory||binding.policy!==policyDigest||intent.policy!==policyDigest||binding.receipt!==hash(receipt))throw Error("Exact original State binding does not authorize removal");
  if(!root?.isDirectory()||root.isSymbolicLink()||!directory?.isDirectory()||directory.isSymbolicLink()||directory.dev!==root.dev||!mount?.isDirectory()||mount.isSymbolicLink()||mount.dev!==root.dev||!file?.isFile()||file.isSymbolicLink()||file.nlink!==1n||file.dev!==root.dev||String(file.ino)!==String(binding.ino)||file.size!==BigInt(binding.size)||file.size!==BigInt(accepted.source.byteLength))throw Error("Exact inactive original State envelope required");
- await requireInactive(parent.root,layout,control,check);
- await entries(layout.directory,["m","fixed.dmg","image.json"],check);
+ await entries(layout.directory,["m","fixed.dir","image.json"],check);
  await entries(layout.root,[],check);
  const chunkBytes=1048576,claimed=await observePhysicalFileV1(image,{maxBytes:policy.maximumBackingBytes,maxWork:2*Math.ceil(policy.maximumBackingBytes/chunkBytes)+8,chunkBytes,cancelled:()=>control.signal.aborted,remainingMs:()=>control.remainingMilliseconds()??Number.MAX_SAFE_INTEGER,onProgress:row=>{check();progress?.(row.bytes,row.totalBytes);}});
  if(claimed.sha256!==accepted.source.sha256||claimed.byteLength!==accepted.source.byteLength)throw Error("Original State contents differ from completed destination");
@@ -214,11 +193,10 @@ export async function releaseNativePersistentStateSourceV1(request:SourceRequest
    check();
   };
   if(allocation){
-   await requireInactive(parent.root,layout,actual,check);
-   const directory=await status(layout.directory,check),image=join(layout.directory,"fixed.dmg"),receiptPath=join(layout.directory,"image.json");
+   const directory=await status(layout.directory,check),image=join(layout.directory,"fixed.dir"),receiptPath=join(layout.directory,"image.json");
    if(directory){
     if(!directory.isDirectory()||directory.isSymbolicLink()||directory.dev!==root.dev||String(directory.ino)!==intent.directoryInode)throw Error("Original release directory changed");
-    await entries(layout.directory,["m","fixed.dmg","image.json"],check);
+    await entries(layout.directory,["m","fixed.dir","image.json"],check);
     const file=await status(image,check),mount=await status(layout.root,check),receipt=await readPersistentStateRecordV1(receiptPath,actual);
     if(receipt&&hash(receipt)!==release.sourceReceipt||mount&&(!mount.isDirectory()||mount.isSymbolicLink()||mount.dev!==root.dev||String(mount.ino)!==intent.mountInode))throw Error("Original release receipt or underlying mount changed");
     if(mount)await entries(layout.root,[],check);

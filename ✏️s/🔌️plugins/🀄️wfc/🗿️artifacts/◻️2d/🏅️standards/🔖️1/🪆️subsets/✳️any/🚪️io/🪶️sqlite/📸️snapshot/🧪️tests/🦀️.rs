@@ -82,3 +82,20 @@ fn sqlite_snapshot_wfc2d_canonical_pixels_and_full_literal_owner_states(){
   bitmap_pixel_tests::verify(&source,expected,"wfc2d",case);
  }
 }
+
+#[test]
+fn sqlite_snapshot_wfc2d_solver_text_vectors() {
+    let corpus: serde_json::Value = serde_json::from_str(fixture_text!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let cases = &corpus["solverText"];
+    for value in cases["canonical"].as_array().unwrap() {
+        let text = value.as_str().unwrap();
+        let solver = Wfc2dSolver::from_canonical_text(text).unwrap();
+        let source = Wfc2dSnapshot { solver, ..Wfc2dSnapshot::default() };
+        assert_eq!(solver.to_canonical_text(), text);
+        assert_eq!(restore(&project(&source)).unwrap().solver, solver);
+    }
+    for value in cases["rejected"].as_array().unwrap() {
+        let text = value.as_str().unwrap();
+        assert!(Wfc2dSolver::from_canonical_text(text).is_err(), "{text}");
+    }
+}

@@ -66,6 +66,7 @@ export async function rootDevPlaygroundFreshCapabilitiesV1(root: string, argv: r
   ]);
   const { tool } = parseBuildInvocationV1([], environment);
   const capabilities = rootDevPlaygroundChildCapabilitiesV1(createNativeBuildCallerCapabilitiesV1(root, argv, tool, { ...environment, SEMIO_BUILD_MODE: request.profile }), argv);
+  if (request.serveExisting) return capabilities;
   const { runPlaygroundStageV1 } = await import("../🎮️playground/🧱️stages/🟦️.ts");
   const { generated } = await runPlaygroundStageV1(root, "generated", { variant: request.variant, scan: request.renderer === "react" && !request.sourceCut ? "react" : "all", ...environment.SEMIO_PLUGIN_CATALOG === undefined ? {} : { configured: environment.SEMIO_PLUGIN_CATALOG } }, { environment });
   const launches = [...capabilities.launches, ...generated.map(child => ["repo", ...child])];

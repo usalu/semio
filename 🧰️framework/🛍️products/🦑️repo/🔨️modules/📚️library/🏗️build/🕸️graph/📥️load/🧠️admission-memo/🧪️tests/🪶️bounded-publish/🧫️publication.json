@@ -1,0 +1,27 @@
+{
+  "vectors": [
+    {
+      "cancelOwner": null,
+      "visited": 3,
+      "owners": [
+        "new-0",
+        "new-1",
+        "new-2"
+      ]
+    },
+    {
+      "cancelOwner": 0,
+      "visited": 1,
+      "owners": [
+        "committed"
+      ]
+    },
+    {
+      "cancelOwner": 1,
+      "visited": 2,
+      "owners": [
+        "committed"
+      ]
+    }
+  ]
+}

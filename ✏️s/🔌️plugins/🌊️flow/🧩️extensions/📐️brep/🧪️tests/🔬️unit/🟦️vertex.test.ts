@@ -11,8 +11,8 @@ for (const row of fixture.cases) {
     expect(Array.from(shape.getAttribute("position").array)).toEqual(row.preview.positions);
     expect(Array.from({ length: shape.getAttribute("position").count }, (_, index) => index)).toEqual(row.preview.vertexIds);
     expect(Array.from(shape.getIndex()?.array ?? [])).toEqual(row.preview.indices);
-    expect(shape.boundingBox?.min.toArray()).toEqual(row.coordinates);
-    expect(shape.boundingBox?.max.toArray()).toEqual(row.coordinates);
+    expect(shape.boundingBox?.min.toArray() as unknown).toEqual(row.coordinates);
+    expect(shape.boundingBox?.max.toArray() as unknown).toEqual(row.coordinates);
     shape.dispose();
   });
 }

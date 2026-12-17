@@ -1,0 +1,5 @@
+# WASM Admission and Snapshot Finalization
+
+Run `20261216T060133371Z-58777-cgeps5` executed 25 of 30 planned tasks. The node-graph WASM target failed after the compiler queue hit its 120-second parent-memory wait while Cargo held unit locks; four remaining targets were cancelled. The nested WASM error carried admission-tempfail evidence, but the parent saw an `OwnedCommandFailure`. The later graph-service startup followed the terminal build failure; no new target plan or jobs were logged before SIGINT. Snapshot finalization normally judges a finished non-cancelled child, including a failed child, but the precise caller of this graph connection was not established.
+
+The scheduler stores its action cache in the products partition and validates action keys and outputs on restoration. Same-pin retry can restore successful cacheable targets; the log alone does not establish that every executed target has a receipt. Cargo reports finished compiler units retained. The source pin remains `929490354f6b`; SIGINT cancelled final snapshot comparison.

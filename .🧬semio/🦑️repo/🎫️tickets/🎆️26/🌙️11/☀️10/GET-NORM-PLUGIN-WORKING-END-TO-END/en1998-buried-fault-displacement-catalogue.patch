@@ -1,0 +1,189 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
+@@ -6436,6 +6436,91 @@
+       "unit": "1",
+       "unitId": "One",
+       "example": 1.5
++    },
++    {
++      "key": "pipe_fault_shift_basis",
++      "kind": "choice",
++      "en": "Rigid relative fault displacement model",
++      "de": "Modell des starren relativen Verwerfungsversatzes",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "rigid",
++          "en": "Rigid displacement between soil masses is supported",
++          "de": "Starrer Versatz zwischen den Bodenmassen ist belegt"
++        },
++        {
++          "value": "outside",
++          "en": "The rigid displacement idealization is not applicable",
++          "de": "Modellvereinfachung des starren Versatzes ist nicht anwendbar"
++        }
++      ],
++      "example": "rigid",
++      "scope": "C98-57",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_fault_shift_reference",
++      "kind": "text",
++      "en": "Fault location, affected extent and displacement scenario reference",
++      "de": "Nachweisquelle für Lage der Verwerfung, betroffenen Bereich und Verschiebungsszenario",
++      "example": "Crossing F-2, mapped fault zone and displacement scenario G-7",
++      "scope": "C98-57",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_fault_shift_x",
++      "kind": "number",
++      "en": "Moving-side minus reference-side displacement along survey X",
++      "de": "Versatz der bewegten Seite gegenüber der Bezugsseite in Vermessungsrichtung X",
++      "unitId": "Metre",
++      "example": 0.3,
++      "scope": "C98-57",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_fault_shift_y",
++      "kind": "number",
++      "en": "Moving-side minus reference-side displacement along survey Y",
++      "de": "Versatz der bewegten Seite gegenüber der Bezugsseite in Vermessungsrichtung Y",
++      "unitId": "Metre",
++      "example": -0.12,
++      "scope": "C98-57",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_fault_shift_z",
++      "kind": "number",
++      "en": "Moving-side minus reference-side upward displacement",
++      "de": "Versatz der bewegten Seite gegenüber der Bezugsseite nach oben",
++      "unitId": "Metre",
++      "example": 0.04,
++      "scope": "C98-57",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_fault_shift_heading",
++      "kind": "number",
++      "en": "Pipe heading from survey +X toward +Y",
++      "de": "Richtung der Rohrachse von Vermessungsrichtung +X nach +Y",
++      "unitId": "Degree",
++      "example": 35,
++      "scope": "C98-57",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_fault_shift_inclination",
++      "kind": "number",
++      "en": "Pipe inclination from horizontal, positive upward",
++      "de": "Neigung der Rohrachse gegen die Horizontale, positiv nach oben",
++      "unitId": "Degree",
++      "example": 2,
++      "scope": "C98-57",
++      "confidence": "high"
+     }
+   ]
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
+@@ -450,4 +450,11 @@
+     InputSpec::number("cyclic_frp_thickness", "Single-side total FRP thickness", "Gesamtdicke des Faserverbunds auf einer Seite", UnitId::Millimetre).example(1.2).scope("C98-56"),
+     InputSpec::number("cyclic_frp_ultimate", "FRP ultimate tensile strength", "Zugfestigkeit des Faserverbunds", UnitId::NewtonPerSquareMillimetre).example(2400.0).scope("C98-56"),
+     InputSpec::number("cyclic_frp_factor", "Applicable partial factor for FRP strength", "Maßgebender Teilsicherheitsbeiwert für die Faserverbundfestigkeit", UnitId::One).example(1.5).scope("C98-56"),
++    InputSpec::choice("pipe_fault_shift_basis", "Rigid relative fault displacement model", "Modell des starren relativen Verwerfungsversatzes", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("rigid", "Rigid displacement between soil masses is supported", "Starrer Versatz zwischen den Bodenmassen ist belegt"), InputChoice::new("outside", "The rigid displacement idealization is not applicable", "Modellvereinfachung des starren Versatzes ist nicht anwendbar")]).example_text("rigid").scope("C98-57"),
++    InputSpec::text("pipe_fault_shift_reference", "Fault location, affected extent and displacement scenario reference", "Nachweisquelle für Lage der Verwerfung, betroffenen Bereich und Verschiebungsszenario").example_text("Crossing F-2, mapped fault zone and displacement scenario G-7").scope("C98-57"),
++    InputSpec::number("pipe_fault_shift_x", "Moving-side minus reference-side displacement along survey X", "Versatz der bewegten Seite gegenüber der Bezugsseite in Vermessungsrichtung X", UnitId::Metre).example(0.3).scope("C98-57"),
++    InputSpec::number("pipe_fault_shift_y", "Moving-side minus reference-side displacement along survey Y", "Versatz der bewegten Seite gegenüber der Bezugsseite in Vermessungsrichtung Y", UnitId::Metre).example(-0.12).scope("C98-57"),
++    InputSpec::number("pipe_fault_shift_z", "Moving-side minus reference-side upward displacement", "Versatz der bewegten Seite gegenüber der Bezugsseite nach oben", UnitId::Metre).example(0.04).scope("C98-57"),
++    InputSpec::number("pipe_fault_shift_heading", "Pipe heading from survey +X toward +Y", "Richtung der Rohrachse von Vermessungsrichtung +X nach +Y", UnitId::Degree).example(35.0).scope("C98-57"),
++    InputSpec::number("pipe_fault_shift_inclination", "Pipe inclination from horizontal, positive upward", "Neigung der Rohrachse gegen die Horizontale, positiv nach oben", UnitId::Degree).example(2.0).scope("C98-57"),
+ ];
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs
+@@ -67,6 +67,9 @@
+ 
+ #[path = "buried-pipe-ground-wave.rs"]
+ pub mod buried_pipe_ground_wave;
++
++#[path = "buried-pipe-fault-displacement.rs"]
++pub mod buried_pipe_fault_displacement;
+ 
+ use semio_s_artifact_norm_en1998_schema_formulas::tank_shell as tank_shell_buckling;
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
+@@ -81,6 +81,7 @@
+     Entry { id: "C98-54", part: "EN 1998-4:2006", clause: "6.6(9)", en: "Welded steel pipe deformation at a fault crossing", de: "Verformung geschweißter Stahlrohre an einer Verwerfungsquerung", inputs: &["fault_orientation_scope", "fault_orientation_reference", "fault_orientation_axial", "fault_orientation_bending", "fault_orientation_compression"], eval: evaluators::buried_pipe_fault_orientation::evaluate },
+     Entry { id: "C98-55", part: "EN 1998-4:2006", clause: "6.3.3(1)P and (3)P / Annex B", en: "Buried pipeline travelling-wave soil deformation", de: "Bodenverformung durch Wellendurchgang bei erdverlegten Rohrleitungen", inputs: &["pipe_ground_wave_basis", "pipe_ground_wave_reference", "pipe_ground_wave_velocity", "pipe_ground_wave_long_speed", "pipe_ground_wave_acceleration", "pipe_ground_wave_trans_speed"], eval: evaluators::buried_pipe_ground_wave::evaluate },
+     Entry { id: "C98-56", part: "EN 1998-3:2005+AC:2013", clause: "A.3.3 and A.4.4.2(9)", en: "Assessment-linked FRP cyclic shear", de: "Bewertungsbezogene zyklische FRP-Querkraft", inputs: &["frp_assessment_id", "frp_member_ref", "frp_source", "cyclic_frp_basis", "cyclic_frp_width", "cyclic_frp_height", "cyclic_frp_depth", "cyclic_frp_length", "cyclic_frp_thickness", "cyclic_frp_ultimate", "cyclic_frp_factor"], eval: evaluators::retrofit::assessment_frp },
++    Entry { id: "C98-57", part: "EN 1998-4:2006", clause: "6.3.4(1)P / Annex B.1(5)", en: "Buried pipeline rigid fault displacement", de: "Starrer Verwerfungsversatz an erdverlegten Rohrleitungen", inputs: &["pipe_fault_shift_basis", "pipe_fault_shift_reference", "pipe_fault_shift_x", "pipe_fault_shift_y", "pipe_fault_shift_z", "pipe_fault_shift_heading", "pipe_fault_shift_inclination"], eval: evaluators::buried_pipe_fault_displacement::evaluate },
+ ];
+ 
+ fn case_entry(e: &'static Entry) -> CaseEntry {
+@@ -173,6 +174,7 @@
+         if entry.id == "C98-53" { case.values = design_case::CaseValues::default().with_text("buried_site_screening_scope", "unconfirmed"); }
+         if entry.id == "C98-54" { case.values = design_case::CaseValues::default().with_text("fault_orientation_scope", "unconfirmed"); }
+         if entry.id == "C98-55" { case.values = design_case::CaseValues::default().with_text("pipe_ground_wave_basis", "unconfirmed"); }
++        if entry.id == "C98-57" { case.values = design_case::CaseValues::default().with_text("pipe_fault_shift_basis", "unconfirmed"); }
+         if entry.id == "C98-56" { case.values = design_case::CaseValues::default().with_text("cyclic_frp_basis", "unconfirmed"); }
+         if entry.id == "C98-42" { case.values = design_case::CaseValues::default().with_text("tank_plate_membrane_basis", "unconfirmed"); }
+         if entry.id == "C98-41" { case.values = design_case::CaseValues::default().with_text("tank_corner_anchorage", "unconfirmed"); }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
+@@ -471,3 +471,48 @@
+         }
+     }
+ }
++
++#[test]
++fn buried_pipeline_fault_model_projects_signed_ground_displacements() {
++    use evaluators::buried_pipe_fault_displacement::project;
++
++    let entry = design_case::entry::<En1998Cases>("C98-57").expect("buried pipeline fault displacement");
++    let empty = En1998Cases::new_document_case(&entry, "fault");
++    assert_eq!(evaluate_design_case(&empty, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/buried-pipe-fault-displacement.json")).unwrap();
++    let fields = ["x", "y", "z", "heading", "inclination"];
++    for row in vectors {
++        let mut case = empty.clone();
++        for field in ["basis", "reference"] {
++            case.values = case.values.with_text(&format!("pipe_fault_shift_{field}"), row[field].as_str().unwrap());
++        }
++        for field in fields {
++            if let Some(value) = row[field].as_f64() {
++                case.values = case.values.with_number(&format!("pipe_fault_shift_{field}"), value);
++            }
++        }
++        let results = evaluate_design_case(&case, AnnexChoice::En);
++        assert!(results.iter().all(|result| result.evidence_only), "{row}");
++        match row["status"].as_str().unwrap() {
++            "Info" => {
++                let [x, y, z, heading, inclination] = fields.map(|field| row[field].as_f64().unwrap());
++                let projected = project([x, y, z], heading, inclination).unwrap();
++                assert_eq!(results.len(), 3, "{row}");
++                for (i, label) in ["axial", "side", "normal"].into_iter().enumerate() {
++                    assert!((projected[i] - row[label].as_f64().unwrap()).abs() < 1e-12, "{row}");
++                    assert_eq!(results[i].id, format!("en1998.c98-57.{label}.fault"), "{row}");
++                    assert_eq!(results[i].status, CheckStatus::Info, "{row}");
++                }
++            }
++            "NotApplicable" => {
++                assert_eq!(results.len(), 1, "{row}");
++                assert_eq!(results[0].status, CheckStatus::NotApplicable, "{row}");
++            }
++            "UnverifiedBasis" => {
++                assert_eq!(results.len(), 1, "{row}");
++                assert_eq!(results[0].status, CheckStatus::UnverifiedBasis, "{row}");
++            }
++            _ => panic!("unexpected fixture state"),
++        }
++    }
++}

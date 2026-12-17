@@ -1,0 +1,13 @@
+{
+  "note": "Language-agnostic vectors of the rules a 3D support on a face obeys: `valid` is whether the support is admissible, `reason` a fragment of the refusal.",
+  "cases": [
+    { "name": "point support", "support": { "id": "s", "nodeId": "n", "fixed": ["Tx", "Ty", "Tz"] }, "valid": true },
+    { "name": "clamped base", "support": { "id": "s", "nodeId": "", "fixed": ["Tx", "Ty", "Tz"], "face": { "solidId": "b", "index": 0 } }, "valid": true },
+    { "name": "roller side wall with a spring", "support": { "id": "s", "nodeId": "", "fixed": ["Tx"], "spring": { "ty": 4e7, "tz": 4e7 }, "face": { "solidId": "b", "index": 3 } }, "valid": true },
+    { "name": "no node, no face", "support": { "id": "s", "nodeId": "", "fixed": ["Tx"] }, "valid": false, "reason": "needs a node or a solid face" },
+    { "name": "node on a face", "support": { "id": "s", "nodeId": "n", "fixed": ["Tx"], "face": { "solidId": "b", "index": 1 } }, "valid": false, "reason": "names a solid and no node" },
+    { "name": "rotation on a face", "support": { "id": "s", "nodeId": "", "fixed": ["Rx"], "face": { "solidId": "b", "index": 0 } }, "valid": false, "reason": "only tx, ty and tz" },
+    { "name": "rotational spring on a face", "support": { "id": "s", "nodeId": "", "fixed": [], "spring": { "rz": 1 }, "face": { "solidId": "b", "index": 0 } }, "valid": false, "reason": "only tx, ty and tz" },
+    { "name": "spring on a restrained dof of a face", "support": { "id": "s", "nodeId": "", "fixed": ["Tz"], "spring": { "tz": 1 }, "face": { "solidId": "b", "index": 0 } }, "valid": false, "reason": "either fixed or elastic" }
+  ]
+}

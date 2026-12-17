@@ -6,13 +6,29 @@ import Ajv from"ajv";
 import{Database}from"bun:sqlite";
 import{admitCargoSourceBoundariesV1,cargoSourceBoundaryPressureV1,cargoSourceBoundaryWarningV1,effectiveCargoSourceBoundaryV1,type DeferredCargoSourcesV1}from"../🟦️.ts";
 import{readCargoCompilationGraphV1}from"../../../🕸️units/🟦️.ts";
-import{rustSourceCountsV1}from"../../🟦️.ts";
+import{readRustSourceClosureV1,rustSourceCountsV1}from"../../🟦️.ts";
 import{receiveScriptProcessInvocation,createIssuedResourceControlV1}from"../../../../../📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import graphSchema from"../../../🕸️units/🧬️schema/🔣️.json"with{type:"json"};
 import graphCorpus from"../../../🕸️units/🧪️tests/🧫️fixtures/🔣️.json"with{type:"json"};
 import type{ResourceLeaseControl,LeaseWait}from"../../../../../🔒️leases/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import corpus from"./🔣️.json"with{type:"json"};
+import {existsSync,readFileSync} from "node:fs";
+import {dirname,join} from "node:path";
+import {fileURLToPath} from "node:url";
+
+test("the authored XLSX commands envelope admits the observed library closure only",async()=>{
+ let root=dirname(fileURLToPath(import.meta.url));while(!existsSync(join(root,"🧰️framework"))){const parent=dirname(root);if(parent===root)throw Error("Repository root missing");root=parent;}
+ const boundary=JSON.parse(readFileSync(join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🔣️policy.json"),"utf8")).storage.sourceBoundary;
+ const identity={manifest:"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml",packageName:"semio-s-artifact-stdio-xlsx-base-commands",target:"semio_s_artifact_stdio_xlsx_base_commands",kind:"library"};
+ expect(new Ajv({strict:true}).compile(schema)(boundary)).toBe(true);
+ const selected=effectiveCargoSourceBoundaryV1(boundary,null,identity),other=effectiveCargoSourceBoundaryV1(boundary,null,{...identity,kind:"test"});
+ const db=new Database(":memory:");try{const oracle=db.query<{admitted:number},[number,number]>("select ? <= ? as admitted");expect(oracle.get(270186,selected.maxSourceBytes)?.admitted).toBe(1);expect(oracle.get(270186,other.maxSourceBytes)?.admitted).toBe(0);}finally{db.close();}
+ expect(selected.maxSourceFiles).toBe(boundary.maxSourceFiles);expect(selected.maxActiveLines).toBe(4096);expect(other.maxActiveLines).toBe(boundary.maxActiveLines);
+ const manifest=join(root,identity.manifest),entry=join(dirname(manifest),"../../🦀️.rs");
+ const inputs=await readRustSourceClosureV1([entry],root,[],async path=>{try{return readFileSync(path)}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return null;throw error;}},{manifestDirectory:dirname(manifest),generated:()=>undefined});
+ const observed=rustSourceCountsV1(inputs);expect(observed.bytes).toBeLessThanOrEqual(selected.maxSourceBytes);expect(observed.files).toBeLessThanOrEqual(selected.maxSourceFiles);expect(observed.lines).toBeLessThanOrEqual(selected.maxActiveLines);
+});
 
 test("neutral source admission fills every actual compiler unit even when package closure keys coincide",async()=>receiveScriptProcessInvocation(process.env,async original=>{
  const control=createIssuedResourceControlV1(original,"cargo:duplicate-source-admission",0),db=new Database(":memory:"),validate=new Ajv({strict:false}).compile(graphSchema);try{for(const row of corpus.cases){const raw=graphCorpus.cases[graphCorpus.identicalUnits.case]!.units[graphCorpus.identicalUnits.unit]!,units=row.flags.map(()=>({...structuredClone(raw),dependencies:[]})),graph=readCargoCompilationGraphV1({version:1,units,roots:units.map((_,index)=>index)},graphCorpus.metadata,"/repo");graph.units.forEach((unit,index)=>{unit.compilerFlags=["--cfg",row.flags[index]!];});db.exec("drop table if exists expected;create table expected(id text primary key,cfg text,bytes integer)");for(const unit of graph.units)db.query("insert into expected values(?,?,?)").run(unit.id,JSON.stringify([unit.compilerFlags[1]]),Buffer.byteLength(corpus.source));let cfgCalls=0;await admitCargoSourceBoundariesV1(graph,"/repo",{version:1,maxSourceBytes:4096,maxSourceFiles:8,maxActiveLines:100},control,{async recheck(){},async cfg(unit){cfgCalls++;return[unit.compilerFlags[1]!];},async read(path){expect(path).toBe(graph.units[0]!.entry);return new TextEncoder().encode(corpus.source);}});expect(cfgCalls,row.id).toBe(graph.units.length);expect(validate(graph),JSON.stringify(validate.errors)).toBe(true);const actual=graph.units.map(unit=>({id:unit.id,cfg:JSON.stringify(unit.compilerCfg),bytes:unit.sourceInputs.reduce((sum,input)=>sum+input.bytes,0)})).sort((left,right)=>left.id.localeCompare(right.id)),expected=db.query<{id:string;cfg:string;bytes:number},[]>("select id,cfg,bytes from expected order by id").all();expect(actual,row.id).toEqual(expected);for(const unit of graph.units)expect(unit.sourceInputs.length,row.id).toBe(1);}}finally{db.close();}

@@ -1,0 +1,5 @@
+# Native Array Receipt Issuance
+
+The isolated `🗑️generated/native-array-receipt` candidates stage a paid packet-and-turn-bound formula identity, a private decoder/compactor owner, a resumable one-fact-per-turn receipt issuer, same-array atomic preview admission and typed text/preview retirement. The issuer rechecks the held array and original worksheet at preview admission and rejects nonzero translation offsets. The source formula remains privately owned through compaction; the caller must integrate the fragments as one private module and preserve the original read and packet until cleanup.
+
+Run `20261213T040945981Z-65577-rav7rc` checked the staged identity, ownership, issuer phases, worksheet and retirement gates. This is structural evidence only; the Rust has not been compiled or executed. The typed preview-to-NumericPreview and insertion-session handback remains unimplemented, as does real nonzero-offset translation. The components also depend on staged geometry, worksheet and packet adapters and must not be used as evidence of a complete native paste. No live product source changed.

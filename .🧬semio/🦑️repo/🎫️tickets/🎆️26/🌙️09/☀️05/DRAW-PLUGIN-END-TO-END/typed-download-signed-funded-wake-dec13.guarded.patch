@@ -1,0 +1,18 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🟦️.ts
+@@ -88,6 +88,15 @@
+             if (receipt.outcome !== "accepted" && receipt.outcome !== "pending" && receipt.outcome !== "unknown") throw new Error("typed-download.retirement-invalid");
+             result = { tag: receipt.outcome };
+           }
++          const transferred = payload.action === "retire" ? (receipt.outcome === "accepted" || receipt.outcome === "unknown") : (receipt.outcome as { tag: string }).tag === "complete";
++          if (transferred) {
++            const assertCaptured = () => {
++              if (this.session.child !== child || this.session.closed) throw new Error("typed-download-owner-retired");
++              this.hub.backbone.assertDocumentOwnerCurrent();
++            };
++            const initial = await this.hub.lanes.invokePoll(child, [{ tag: "wake" }], null, assertCaptured);
++            await this.hub.patches.driveTurnResult(initial, child, assertCaptured);
++          }
+           return { ...browserActorActionDisposition(request, "guest-applied", 0, null), typedDownload: { action: payload.action, origin: payload.origin, result } } as BrowserActorActionResultV1;
+         }
+         if (payload.kind === "segmented-download") {

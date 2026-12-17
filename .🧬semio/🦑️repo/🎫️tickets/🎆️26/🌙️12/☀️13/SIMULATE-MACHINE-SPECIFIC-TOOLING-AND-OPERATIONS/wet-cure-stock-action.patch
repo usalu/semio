@@ -1,0 +1,77 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪵️stock/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪵️stock/🦀️.rs	
+@@ -15,6 +15,7 @@
+     #[dsl(keyword = "stock")]
+     pub struct SetStock {
+         pub kind: String,
++        pub material: Option<semio_s_artifact_process_process3d_model::snapshot::StockMaterial>,
+     }
+ 
+     /// 🪵️ Swapping the stock kind resets the whole process timeline (steps + cursor), which is a
+@@ -28,7 +29,7 @@
+             "sphere" => WorkingSolid::Sphere { radius: 0.5 },
+             _ => WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 },
+         };
+-        let stock = Stock { material: None, id: fixture.stock_id.clone(), label: process3d_labels(ctx.view_state()?).stock.into(), solid, pose: Pose::default() };
++        let stock = Stock { material: payload.material, id: fixture.stock_id.clone(), label: process3d_labels(ctx.view_state()?).stock.into(), solid, pose: Pose::default() };
+         let scene = ProcessWorkingScene { stock, steps: Vec::new() };
+         let snapshot = process_working_scene_to_snapshot(&scene, fixture.workshop.clone());
+         Ok(Emit { effects: vec![semio_s_artifact_process_process3d_kit::reset_process3d_document_effect(&snapshot)], ..Default::default() })
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs	
+@@ -354,7 +354,14 @@
+                 id: required_text(&["id"])?,
+                 enabled: field("enabled").and_then(DslValue::as_bool).ok_or_else(|| process3d_action_fault(action, "requires the boolean 'enabled' it sets"))?,
+             })),
+-            "setStock" => Ok(Process3dCommand::SetStock(set_stock::SetStock { kind: string_field("kind").or_else(|| string_field("value")).unwrap_or_else(|| "box".into()) })),
++            "setStock" => {
++                let material = match string_field("material").as_deref() {
++                    None | Some("unspecified") => None,
++                    Some("concrete") => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete),
++                    Some(_) => return Err(process3d_action_fault(action, "unknown stock material")),
++                };
++                Ok(Process3dCommand::SetStock(set_stock::SetStock { kind: string_field("kind").or_else(|| string_field("value")).unwrap_or_else(|| "box".into()), material }))
++            },
+             "patchInspector" => Ok(Process3dCommand::PatchInspector(patch_inspector::PatchInspector {
+                 target: required_text(&["target"])?,
+                 field: required_text(&["field"])?,
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	
+@@ -386,6 +386,10 @@
+                     ActionArgOption::new("cylinder", LocalizedLabel::native("Cylinder", "Zylinder")),
+                     ActionArgOption::new("sphere", LocalizedLabel::native("Sphere", "Kugel")),
+                 ]).default_value(&"box"),
++                ActionArgDef::select("material", LocalizedLabel::native("Material", "Material"), vec![
++                    ActionArgOption::new("unspecified", LocalizedLabel::native("Unspecified", "Nicht angegeben")),
++                    ActionArgOption::new("concrete", LocalizedLabel::native("Concrete", "Beton")),
++                ]).default_value(&"unspecified"),
+             ])
+             .command_args("setActiveExample", vec![
+                 ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎮️interaction-behavior/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎮️interaction-behavior/🦀️.rs	
+@@ -62,7 +62,7 @@
+ #[semio_framework_async_macros::async_test]
+ async fn arg_form_set_stock_emits_ops_reading_kind_arg() {
+     let mut app = app();
+-    let result = dispatch(&mut app, Process3dCommand::SetStock(set_stock::SetStock { kind: "cylinder".into() }));
++    let result = dispatch(&mut app, Process3dCommand::SetStock(set_stock::SetStock { kind: "cylinder".into(), material: None }));
+     assert!(result.mutations.is_empty(), "setStock replaces the whole document via an effect, not in-history mutations");
+     let (pack, origin) = result.requested_effects.iter().find_map(|effect| match effect {
+         Effect::LoadOperationDocument { pack, origin, .. } => Some((pack, origin)),
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧵️command-surface/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧵️command-surface/🦀️.rs	
+@@ -390,7 +390,7 @@
+             }),
+         }),
+         Process3dCommand::SetStepEnabled(set_step_enabled::SetStepEnabled { id: "cut-1".into(), enabled: false }),
+-        Process3dCommand::SetStock(set_stock::SetStock { kind: "cylinder".into() }),
++        Process3dCommand::SetStock(set_stock::SetStock { kind: "cylinder".into(), material: None }),
+         Process3dCommand::PatchInspector(patch_inspector::PatchInspector { target: "beam".into(), field: "width".into(), number: Some(1.5), text: None }),
+         Process3dCommand::SetCursor(set_cursor::SetCursor { value: Some(3) }),
+         Process3dCommand::StepCursor(step_cursor::StepCursor { delta: -1 }),

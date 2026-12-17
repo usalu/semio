@@ -1,7 +1,7 @@
 //! 🏪️ Store fixture — a real `Grid3dStore` takes every mutation of the roster against a bundled
 //! example and lands on a document that still round-trips, with every store closed before drop.
 
-use crate::mutations::{change_solver, change_rule, change_tile_label, rename_tile, change_seed, create_tile, delete_tile, inverse_grid3d_mutation, mask_cell, pin_cell, unmask_cell, unpin_cell};
+use crate::mutations::{change_rule, change_tile_label, rename_tile, change_seed, create_tile, delete_tile, inverse_grid3d_mutation, mask_cell, pin_cell, unmask_cell, unpin_cell};
 use crate::schema::snapshot::{Grid3dCell, Grid3dPinnedCell, Grid3dSnapshot, Grid3dTile};
 use pack::snapshot::ArtifactPack;
 
@@ -10,8 +10,7 @@ fn a_mounted_sequence_of_edits_lands_on_a_document_that_still_round_trips() {
     let mut document = crate::examples::blocks::snapshot();
     let steps = vec![
         change_seed(4_242),
-        change_solver(crate::schema::snapshot::Grid3dSolver { heuristic: crate::schema::snapshot::Grid3dHeuristic::Mrv, max_backtracks: Some(7), restart: crate::schema::snapshot::Grid3dRestart { kind: crate::schema::snapshot::Grid3dRestartKind::Luby, base: Some(3), factor: None }, max_attempts: 2 }),
-                create_tile(Grid3dTile { id: "zzz-glass".into(), label: Some("Glass".into()), weight: 0.5, media: Default::default() }),
+        create_tile(Grid3dTile { id: "zzz-glass".into(), label: Some("Glass".into()), weight: 0.5, media: Default::default() }),
         pin_cell(Grid3dPinnedCell { x: 1, y: 0, z: 0, tile_id: "wall".into() }),
         mask_cell(Grid3dCell { x: 2, y: 2, z: 3 }),
         unmask_cell(3, 2, 3),
@@ -32,8 +31,7 @@ fn undoing_the_whole_sequence_returns_the_document_to_the_committed_example() {
     let base = crate::examples::blocks::snapshot();
     let steps = vec![
         change_seed(4_242),
-        change_solver(crate::schema::snapshot::Grid3dSolver { heuristic: crate::schema::snapshot::Grid3dHeuristic::Mrv, max_backtracks: Some(7), restart: crate::schema::snapshot::Grid3dRestart { kind: crate::schema::snapshot::Grid3dRestartKind::Luby, base: Some(3), factor: None }, max_attempts: 2 }),
-                create_tile(Grid3dTile { id: "zzz-glass".into(), label: None, weight: 0.5, media: Default::default() }),
+        create_tile(Grid3dTile { id: "zzz-glass".into(), label: None, weight: 0.5, media: Default::default() }),
         pin_cell(Grid3dPinnedCell { x: 1, y: 0, z: 0, tile_id: "wall".into() }),
         mask_cell(Grid3dCell { x: 2, y: 2, z: 3 }),
     ];

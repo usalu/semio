@@ -45,6 +45,10 @@ pub mod native_save;
 pub mod native_handle_doors;
 
 #[cfg(not(target_arch = "wasm32"))]
+#[path = "🎫️transaction.rs"]
+pub mod native_transaction;
+
+#[cfg(not(target_arch = "wasm32"))]
 pub mod wasm_program_exchange {
     use super::*;
     use semio_framework_value::DslValue;
@@ -123,6 +127,96 @@ use semio_framework_value::ToValue;
         let outcome = client.exchange_commands(instance_id, commands).await?;
         observe_ephemeral(instance_id, &outcome.frames).await;
         Ok(outcome)
+    }
+
+    /// 🔍️ Sends a pure preview to the mounted instance and retains the complete typed turn.
+    pub async fn preview_command(client: &KernelClient, instance_id: u32, request: &semio_framework::kernel::PureCommandRequest) -> Result<(u64, ExchangeOutcome), ProgramFault> {
+        let seq = next_seq();
+        let outcome = exchange(client, instance_id, vec![AppCommand::PureCommand { seq, command: encode_wire(request), head: Vec::new() }]).await?;
+        Ok((seq, outcome))
+    }
+
+    /// 📦️ The actual guest preview lanes and optional typed output.
+    #[derive(Debug, PartialEq)]
+    pub struct PreviewEmission {
+        pub document: Vec<Vec<u8>>,
+        pub config: Vec<Vec<u8>>,
+        pub draft: Vec<Vec<u8>>,
+        pub output: Option<DslValue>,
+    }
+
+    /// 🛂️ Accepts only one matching terminal preview and refuses unrepresentable turn data.
+    pub fn preview_emission(seq: u64, outcome: ExchangeOutcome) -> Result<PreviewEmission, String> {
+        if !matches!(outcome.command_ingress, semio_framework::kernel::CommandIngressStatus::Idle | semio_framework::kernel::CommandIngressStatus::CommandComplete(_)) {
+            return Err("preview command ingress did not complete".into());
+        }
+        if !outcome.effects.is_empty() || !outcome.surfaces.is_empty() || !outcome.typed_results.is_empty() {
+            return Err("preview produced host effects, surfaces, or typed results".into());
+        }
+        let mut terminal = None;
+        for frame in outcome.frames {
+            match frame {
+                AppFrame::Ephemeral { .. } => {},
+                AppFrame::Emit { in_reply_to, document_ops, config_ops, draft_ops, output, diagnostics, child_ops } if in_reply_to == seq && terminal.is_none() => {
+                    if !diagnostics.is_empty() || !child_ops.is_empty() { return Err("preview diagnostics or child operations cannot be represented".into()); }
+                    let lane = |bytes: Vec<u8>| if bytes.is_empty() { Ok(Vec::new()) } else { store::os_spr::io::binary::causal::decode_ops_vec(&bytes).map_err(|error| format!("invalid preview operation pack: {error:?}")) };
+                    terminal = Some(PreviewEmission {
+                        document: lane(document_ops)?, config: lane(config_ops)?, draft: lane(draft_ops)?,
+                        output: if output.is_empty() { None } else { Some(pack_rt::decode_wire_value(&output).map_err(|error| error.to_string())?) },
+                    });
+                }
+                AppFrame::Error { in_reply_to: Some(in_reply_to), fault, .. } if in_reply_to == seq => return Err(app_frame_fault_summary(&fault)),
+                _ => return Err("unexpected or uncorrelated preview frame".into()),
+            }
+        }
+        terminal.ok_or_else(|| "preview produced no terminal frame".into())
+    }
+
+    /// 📤️ Encodes the typed preview in the gateway's versioned frame format.
+    pub fn preview_gateway_frame(emission: PreviewEmission) -> serde_json::Value {
+        fn base64(bytes: &[u8]) -> String {
+            const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+            let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+            for chunk in bytes.chunks(3) {
+                let a = chunk[0]; let b = *chunk.get(1).unwrap_or(&0); let c = *chunk.get(2).unwrap_or(&0);
+                out.push(TABLE[(a >> 2) as usize] as char);
+                out.push(TABLE[(((a & 3) << 4) | (b >> 4)) as usize] as char);
+                out.push(if chunk.len() > 1 { TABLE[(((b & 15) << 2) | (c >> 6)) as usize] as char } else { '=' });
+                out.push(if chunk.len() > 2 { TABLE[(c & 63) as usize] as char } else { '=' });
+            }
+            out
+        }
+        let lane = |ops: Vec<Vec<u8>>| ops.iter().map(|op| base64(op)).collect::<Vec<_>>();
+        let mut frame = serde_json::json!({"version":1,"kind":"emit","ops":{"document":lane(emission.document),"config":lane(emission.config),"draft":lane(emission.draft)},"warnings":[]});
+        if let Some(output) = emission.output { frame["output"] = serde_json::Value::from(output); }
+        frame
+    }
+
+    #[cfg(test)]
+    mod preview_tests {
+        use super::*;
+
+        #[test]
+        fn preview_frames_follow_portable_cases() {
+            let cases: serde_json::Value = serde_json::from_str(include_str!("preview-cases.json")).unwrap();
+            for case in cases.as_array().unwrap() {
+                let seq = case["seq"].as_u64().unwrap();
+                let frame_seq = case["frameSeq"].as_u64().unwrap();
+                let child_ops = if case["children"].as_bool().unwrap() { vec![1] } else { Vec::new() };
+                let diagnostics = if case["diagnostics"].as_bool().unwrap_or(false) { vec![1] } else { Vec::new() };
+                let frame = AppFrame::Emit { in_reply_to: frame_seq, document_ops: Vec::new(), config_ops: Vec::new(), draft_ops: Vec::new(), output: Vec::new(), diagnostics, child_ops };
+                let frames = if case["empty"].as_bool().unwrap_or(false) { Vec::new() } else if case["duplicate"].as_bool().unwrap_or(false) { vec![frame.clone(), frame] } else { vec![frame] };
+                let outcome = ExchangeOutcome { frames, surfaces: Default::default(), effects: Vec::new(), command_ingress: semio_framework::kernel::CommandIngressStatus::Idle, typed_results: Vec::new() };
+                assert_eq!(preview_emission(seq, outcome).is_ok(), case["accepted"].as_bool().unwrap(), "{case}");
+            }
+        }
+
+        #[test]
+        fn gateway_lanes_encode_binary_without_losing_output() {
+            let frame = preview_gateway_frame(PreviewEmission { document: vec![vec![], vec![102], vec![102, 111], vec![102, 111, 111]], config: Vec::new(), draft: Vec::new(), output: Some(DslValue::String("ok".into())) });
+            assert_eq!(frame["ops"]["document"], serde_json::json!(["", "Zg==", "Zm8=", "Zm9v"]));
+            assert_eq!(frame["output"], "ok");
+        }
     }
 
     /// 👥️ The latest `AppFrame::Ephemeral` every native guest instance published, by instance.

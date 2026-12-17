@@ -1,0 +1,52 @@
+[
+  {
+    "name": "stale",
+    "receipt": {
+      "version": 1,
+      "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "owner": "repository:products-store",
+      "bytes": 1073741824
+    },
+    "expected": 2147483648,
+    "status": "stale"
+  },
+  {
+    "name": "current",
+    "receipt": {
+      "version": 1,
+      "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "owner": "repository:products-store",
+      "bytes": 2147483648
+    },
+    "expected": 2147483648,
+    "status": "current"
+  },
+  {
+    "name": "foreign",
+    "receipt": {
+      "version": 1,
+      "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "owner": "repository:graph-store",
+      "bytes": 1073741824
+    },
+    "expected": 2147483648,
+    "status": "unknown"
+  },
+  {
+    "name": "malformed",
+    "receipt": {
+      "version": 1,
+      "allocation": "bad",
+      "owner": "repository:products-store",
+      "bytes": 1073741824
+    },
+    "expected": 2147483648,
+    "status": "unknown"
+  },
+  {
+    "name": "missing",
+    "receipt": null,
+    "expected": 2147483648,
+    "status": "unknown"
+  }
+]

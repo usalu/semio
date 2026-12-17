@@ -1,0 +1,14 @@
+{
+  "width": 900,
+  "height": 900,
+  "seed": 2654435769,
+  "maxBytes": 8388608,
+  "cancelPage": 3,
+  "loan": {
+    "operationId": "0000000000000013",
+    "generation": "0000000000000007",
+    "instanceId": 1,
+    "documentId": "drawing",
+    "baseRevision": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

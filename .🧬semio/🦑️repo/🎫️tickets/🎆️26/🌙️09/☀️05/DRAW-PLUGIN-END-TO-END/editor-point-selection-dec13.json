@@ -1,0 +1,18 @@
+{
+  "layerIds": ["layer:main", "layer:locked", "outline"],
+  "geometry": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "staleGeometry": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "slots": ["anchor", "control1", "control2"],
+  "selection": [
+    "layer:main:{geometry}:0:anchor",
+    "layer:main:{geometry}:0:anchor",
+    "layer:main:{geometry}:1:control1",
+    "layer:main:{stale}:1:control2",
+    "layer:main:{geometry}:01:control2",
+    "layer:main:{geometry}:3:C",
+    "outline:{geometry}:2:control2",
+    "unlisted:{geometry}:0:anchor"
+  ],
+  "segmentCount": 4,
+  "scale": {"layerCount": 16, "segmentCount": 256}
+}

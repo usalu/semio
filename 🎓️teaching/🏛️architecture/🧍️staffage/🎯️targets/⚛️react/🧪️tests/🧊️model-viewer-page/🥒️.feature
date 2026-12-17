@@ -23,3 +23,9 @@ Feature: The 3D model in the viewer and the address
     Given a camera or speed selector with a touch-sized target
     Then its selected value and arrow are vertically centered beside the label
     And a long choice can be reached by keyboard and read within the available width
+
+  Scenario: A named floor plan uses the same pan and zoom controls as a figure
+    Given the cellar plan of the slope cantilever house at print size
+    When the reader zooms in
+    Then the drawing grows by a quarter and the drawing scale stays the same
+    And choosing a standard viewpoint leaves the named drawing

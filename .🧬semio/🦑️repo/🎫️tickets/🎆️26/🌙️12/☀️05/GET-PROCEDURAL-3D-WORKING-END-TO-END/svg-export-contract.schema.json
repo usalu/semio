@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "version",
+    "port",
+    "history",
+    "margin",
+    "refusals"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "const": 1
+    },
+    "port": {
+      "type": "object",
+      "required": [
+        "id",
+        "class",
+        "form",
+        "formatKind",
+        "mime",
+        "filename",
+        "labels"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "const": "drawing:svg"
+        },
+        "class": {
+          "const": "TwoD"
+        },
+        "form": {
+          "const": "Vector"
+        },
+        "formatKind": {
+          "const": "s.stdio.svg@1.1"
+        },
+        "mime": {
+          "const": "image/svg+xml"
+        },
+        "filename": {
+          "const": "drawing.svg"
+        },
+        "labels": {
+          "type": "object",
+          "required": [
+            "en",
+            "de"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "en": {
+              "type": "string",
+              "minLength": 1
+            },
+            "de": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "history": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": [
+          "state",
+          "width",
+          "height",
+          "page"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "enum": [
+              "initial",
+              "edit",
+              "undo",
+              "redo"
+            ]
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "height": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "page": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2,
+            "items": false
+          }
+        }
+      }
+    },
+    "margin": {
+      "const": 16
+    },
+    "refusals": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "stale-revision",
+          "evaluation-pending",
+          "empty-drawing",
+          "cancelled"
+        ]
+      },
+      "minItems": 4,
+      "maxItems": 4
+    }
+  }
+}

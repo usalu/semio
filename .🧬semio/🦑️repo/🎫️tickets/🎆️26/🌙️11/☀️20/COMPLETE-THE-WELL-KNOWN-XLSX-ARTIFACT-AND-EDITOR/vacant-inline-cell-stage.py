@@ -1,0 +1,41 @@
+from pathlib import Path
+
+ticket = Path(__file__).resolve().parent
+generated = ticket / "🗑️generated"
+out = generated / "store-array-vacant-inline-cell"
+out.mkdir(parents=True, exist_ok=True)
+source = (generated / "store-array-vacant-error-scalar/author.rs").read_text()
+source = source.replace("use std::mem::{size_of, take};", "use std::mem::{size_of, take};\nuse crate::inline::{InlineStringAuthor, InlineWitness};")
+source = source.replace("enum Step { Name,", "enum Step { InlineReceive, InlineAdvance, Name,")
+source = source.replace("enum Close { Begin,", "enum Close { Begin, Inline, DropInline,")
+source = source.replace("typed: bool, error: bool,", "inline: Option<InlineStringAuthor>, inline_value: bool, typed: bool, error: bool,")
+source = source.replace("matches!(value.get(), XlsxCellValue::Error(_)))", "matches!(value.get(), XlsxCellValue::Error(_) | XlsxCellValue::InlineString(_)))")
+source = source.replace("let error=matches!(value.get(),XlsxCellValue::Error(_)); let typed=error ||", "let inline_value=matches!(value.get(),XlsxCellValue::InlineString(_)); let error=matches!(value.get(),XlsxCellValue::Error(_)); let typed=inline_value || error ||")
+source = source.replace("typed,error,published:false", "inline:None,inline_value,typed,error,published:false")
+source = source.replace('if self.error {"e"} else {"b"}', 'if self.inline_value {"inlineStr"} else if self.error {"e"} else {"b"}')
+source = source.replace("        if self.error { let XlsxCellValue::Error", "        if self.inline_value {if self.backing.next_demand().is_some(){return Ok(Step::Backing);}if self.parts.cell_attrs.capacity()==0{return Ok(Step::Transfer);}return Ok(if self.inline.is_none(){Step::InlineReceive}else{Step::InlineAdvance});}\n        if self.error { let XlsxCellValue::Error")
+source = source.replace("fn child_quote(&self,step:Step,parent:&str,value:", "fn child_quote(&self,step:Step,parent:RetainedCloneRef<'_,XmlNode>,value:")
+source = source.replace("        Ok(match step {\n            Step::Name", "        let XmlNode::Element{name:parent_name,..}=parent.get() else{return Err(invalid())};\n        Ok(match step {\n            Step::InlineReceive=>InlineStringAuthor::receive_quote(),\n            Step::InlineAdvance=>{let(d,w)=self.inline.as_ref().ok_or_else(invalid)?.quote(parent,value)?;let mut total=d;total.copy_bytes=total.copy_bytes.checked_add(scalar_numeric_cell_demand().copy_bytes).ok_or_else(invalid)?;(total,w.checked_add(8).ok_or_else(invalid)?)},\n            Step::Name")
+source = source.replace("self.pieces(parent,index)?;let len=length(pieces)?;let demand=match", "self.pieces(parent_name,index)?;let len=length(pieces)?;let demand=match")
+source = source.replace("self.child_quote(self.next(name,value)?,name,value)?", "self.child_quote(self.next(name,value)?,parent,value)?")
+source = source.replace("self.child_quote(step,name,value)?", "self.child_quote(step,parent,value)?")
+source = source.replace("self.perform(step,name,value,output,&mut effect)", "self.perform(step,parent,value,output,&mut effect)")
+source = source.replace("matches!(step,Step::Assemble)", "matches!(step,Step::Assemble) || matches!(step,Step::InlineAdvance) && matches!(done,RetainedCloneStep::Complete(_))")
+source = source.replace("fn perform(&mut self,step:Step,parent:&str,value:", "fn perform(&mut self,step:Step,parent:RetainedCloneRef<'_,XmlNode>,value:")
+source = source.replace("        match step {\n            Step::Name=>", "        let XmlNode::Element{name:parent_name,..}=parent.get() else{return Err(invalid())};\n        match step {\n            Step::InlineReceive=>InlineStringAuthor::receive(&InlineProof,parent,value,&mut self.inline,effect),\n            Step::InlineAdvance=>{let child=self.inline.as_mut().ok_or_else(invalid)?;let(d,w)=child.quote(parent,value)?;let mut grant=effect.grant();grant.maximum_copy_bytes=d.copy_bytes;grant.maximum_capacity_bytes=d.capacity_bytes;grant.maximum_release_bytes=d.release_bytes;grant.maximum_depth=d.depth;let mut node=None;let step={let mut nested=effect.nested_within(grant,w);child.advance(parent,value,&mut node,&mut nested)}?;if !matches!(step,RetainedCloneStep::Complete(_)){return Ok(step);}if !effect.performed(8)?{return Err(invalid().with_retained_progress(step.progress()));}let parts=&mut self.parts;parts.cell_attrs.push(XmlAttr{name:parts.reference_name.take().ok_or_else(invalid)?,value:parts.reference.take().ok_or_else(invalid)?});let [name,value]=take(&mut parts.cell_type);parts.cell_attrs.push(XmlAttr{name:name.ok_or_else(invalid)?,value:value.ok_or_else(invalid)?});parts.cell_children.push(node.take().ok_or_else(invalid)?);*output=Some(XmlNode::Element{name:parts.cell_name.take().ok_or_else(invalid)?,attrs:take(&mut parts.cell_attrs),children:take(&mut parts.cell_children)});self.published=true;Ok(RetainedCloneStep::Complete(joined(step.progress(),marker(scalar_numeric_cell_demand(),0))?))},\n            Step::Name=>")
+source = source.replace("self.name.advance(parent,effect)", "self.name.advance(parent_name,effect)")
+source = source.replace("self.name.prefix(parent).is_none(){return Err(invalid().with_retained_progress", "self.name.prefix(parent_name).is_none(){return Err(invalid().with_retained_progress")
+source = source.replace("self.pieces(parent,index)?;let len=length(pieces)?;\n", "self.pieces(parent_name,index)?;let len=length(pieces)?;\n")
+source = source.replace("if !self.closing{return Close::Begin;}if let Some(formatter)", "if !self.closing{return Close::Begin;}if let Some(inline)=self.inline.as_ref(){if !inline.terminal_is_empty(){return Close::Inline;}return Close::DropInline;}if let Some(formatter)")
+source = source.replace("Close::Begin=>(fixed(size_of::<bool>()),1),Close::Formatter", "Close::Begin=>(fixed(size_of::<bool>()),1),Close::Inline=>self.inline.as_ref().ok_or_else(invalid)?.close_quote(),Close::DropInline=>(fixed(size_of::<Option<InlineStringAuthor>>()),1),Close::Formatter")
+source = source.replace("match step{Close::Formatter=>", "match step{Close::Inline=>self.inline.as_mut().ok_or_else(invalid)?.close(effect).map(|step|RetainedCloneStep::Progress(step.progress())),Close::Formatter=>")
+source = source.replace("Close::Begin=>self.closing=true,Close::DropFormatter", "Close::Begin=>self.closing=true,Close::DropInline=>self.inline=None,Close::DropFormatter")
+source += '''\nstruct InlineProof;\nimpl InlineWitness for InlineProof {\n    fn confirm<'a>(&self,parent:RetainedCloneRef<'a,XmlNode>,_value:RetainedCloneRef<'_,XlsxCellValue>,_effect:&RetainedAllocationEffect<'_>)->Result<&'a str,ValueError>{\n        let XmlNode::Element{name,..}=parent.get() else{return Err(invalid())};\n        let end=if name.ends_with(":row"){name.len()-4}else if name.ends_with(":sheetData"){name.len()-10}else if name=="row" || name=="sheetData"{0}else{return Err(invalid())};Ok(&name[..end])\n    }\n}\n'''
+(out / "author.rs").write_text(source)
+
+base = (generated / "store-array-vacant-error-scalar/prepare.py").read_text()
+base = base.replace('b=Path(__file__).resolve().parent;root=b.parents[8]', 'b=Path(__file__).resolve().parent;root=b.parents[8]')
+base = base.replace('(b/"fixture.rs").read_text()', '(b.parent/"store-array-vacant-error-scalar/fixture.rs").read_text().replace("Error(String),Empty", "Error(String),InlineString(String),Empty")')
+base = base.replace('(b/"laws.rs").read_text()', '(b/"laws.rs").read_text()')
+base = base.replace('s=s.replace(\'#[path="author.rs"]\'', 's += \'\\n#[path="\'+str(b.parent/"store-array-vacant-inline-plain/inline.rs")+\'"]mod inline;\\n\'\ns=s.replace(\'#[path="author.rs"]\'')
+(out / "prepare.py").write_text(base)

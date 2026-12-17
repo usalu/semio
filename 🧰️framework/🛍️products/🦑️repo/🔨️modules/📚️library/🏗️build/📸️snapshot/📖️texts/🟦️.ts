@@ -9,3 +9,7 @@ export type SnapshotTextKeyV1=keyof typeof texts.messages;
 
 /** 🔤️ Renders one message in the chosen language. */
 export const snapshotTextV1=(language:"en"|"de",key:SnapshotTextKeyV1,values:TextValuesV1={}):string=>textV1(SNAPSHOT_TEXTS_V1.catalog,key,language,values);
+
+/** 🧭️ Reports graph snapshot accuracy for a command that used the live checkout. */
+export const planningSnapshotTextV1=(language:"en"|"de",key:"verdict.valid"|"verdict.void",values:TextValuesV1):string=>
+  snapshotTextV1(language,`planning.${key}`,values);

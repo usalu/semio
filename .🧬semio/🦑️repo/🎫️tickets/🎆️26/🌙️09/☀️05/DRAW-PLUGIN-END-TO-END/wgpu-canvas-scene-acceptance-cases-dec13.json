@@ -1,0 +1,62 @@
+[
+  [
+    "both owned mounts",
+    false,
+    false,
+    false,
+    true,
+    true,
+    "accepted",
+    true
+  ],
+  [
+    "failed swapchain leaves both private",
+    false,
+    false,
+    false,
+    true,
+    false,
+    "surface",
+    true
+  ],
+  [
+    "second mount superseded",
+    false,
+    true,
+    false,
+    true,
+    true,
+    "stale",
+    false
+  ],
+  [
+    "duplicate scene",
+    true,
+    false,
+    false,
+    true,
+    true,
+    "stale",
+    false
+  ],
+  [
+    "retiring scene",
+    false,
+    false,
+    true,
+    true,
+    true,
+    "stale",
+    false
+  ],
+  [
+    "only one registry slot",
+    false,
+    false,
+    false,
+    false,
+    true,
+    "capacity",
+    false
+  ]
+]

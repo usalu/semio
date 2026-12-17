@@ -1,0 +1,19 @@
+{
+  "generations": [
+    5,
+    5,
+    4,
+    0
+  ],
+  "epochs": [
+    1,
+    2,
+    3,
+    3
+  ],
+  "overflow": {
+    "before": "18446744073709551615",
+    "accepted": false
+  },
+  "note": "Nonzero generation is accepted and advances publication epoch, even when reused or lower."
+}

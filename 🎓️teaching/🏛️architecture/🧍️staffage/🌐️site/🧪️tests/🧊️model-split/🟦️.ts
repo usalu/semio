@@ -66,7 +66,7 @@ export default defineTestAdapter({
             writeFileSync(file, `globalThis[${JSON.stringify(file)}] = true;\n`);
           }
           writeFileSync(entry, modules.map((file) => `import ${JSON.stringify(file)};\n`).join(""));
-          const output = await build({ configFile: false, envFile: false, logLevel: "silent", root: directory, cacheDir: join(directory, ".cache"), build: { write: false, minify: false, rollupOptions: { input: entry, treeshake: { moduleSideEffects: staffageModelPipeline } } } });
+          const output = await build({ configFile: false, envFile: false, logLevel: "silent", root: directory, cacheDir: join(directory, ".cache"), build: { write: false, minify: false, rollupOptions: { input: entry, treeshake: { moduleSideEffects: (id: string) => !staffageModelPipeline(id) } } } });
           const code = (Array.isArray(output) ? output : [output]).flatMap((result) => ("output" in result ? result.output : [])).map((file) => ("code" in file ? file.code : "")).join("\n");
           return { projection: { declaredFree: Object.fromEntries([...PIPELINE, ...OTHERS].map((path, index) => [path, !code.includes(JSON.stringify(modules[index]).slice(1, -1))])) } };
         } finally {
@@ -87,15 +87,21 @@ export default defineTestAdapter({
       },
       oracle: async () => {
         const { chunks } = await release();
-        const reachable = new Set<string>();
-        const visit = (name: string): void => {
-          if (reachable.has(name)) return;
-          reachable.add(name);
-          for (const next of chunks.find((chunk) => chunk.fileName === name)?.imports ?? []) visit(next);
+        const byName = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
+        const reachable = (dynamic: boolean) => {
+          const seen = new Set(chunks.filter((chunk) => chunk.isEntry).map((chunk) => chunk.fileName));
+          for (const name of seen) {
+            const chunk = byName.get(name);
+            if (!chunk) continue;
+            for (const next of chunk.imports) seen.add(next);
+            if (dynamic) for (const next of chunk.dynamicImports) seen.add(next);
+          }
+          return seen;
         };
-        for (const chunk of chunks.filter((one) => one.isEntry)) visit(chunk.fileName);
-        const lazy = new Set(chunks.flatMap((chunk) => chunk.dynamicImports));
-        return { projection: { markers: MARKERS.map((marker) => { const holders = chunks.filter((chunk) => chunk.code.includes(marker)).map((chunk) => chunk.fileName); return { marker, heldByEntry: holders.some((name) => reachable.has(name)), heldByChunk: holders.some((name) => lazy.has(name)) }; }) } };
+        const initial = reachable(false);
+        const lazy = reachable(true);
+        for (const name of initial) lazy.delete(name);
+        return { projection: { markers: MARKERS.map((marker) => { const holders = chunks.filter((chunk) => chunk.code.includes(marker)).map((chunk) => chunk.fileName); return { marker, heldByEntry: holders.some((name) => initial.has(name)), heldByChunk: holders.some((name) => lazy.has(name)) }; }) } };
       },
     },
   },

@@ -1,0 +1,43 @@
+{
+  "messages": [
+    {
+      "text": "[worker] draw-pdf calls=1 phase=initialize work=1",
+      "type": "error"
+    },
+    {
+      "text": "draw-pdf calls=1 phase=initialize work=1",
+      "type": "error"
+    },
+    {
+      "text": "draw-pdf stage=work-demand phase=header calls=1",
+      "type": "error"
+    },
+    {
+      "text": "draw-pdf stage=work phase=header calls=1",
+      "type": "error"
+    },
+    {
+      "text": "draw-pdf stage=work phase=produce calls=2",
+      "type": "error"
+    },
+    {
+      "text": "draw-pdf stage=vector calls=1 phase=(\"preparing\", \"assets\")",
+      "type": "error"
+    },
+    {
+      "text": "refused: dispatch-failed",
+      "type": "warning"
+    },
+    {
+      "text": "draw-pdf stage=unknown calls=1",
+      "type": "log"
+    }
+  ],
+  "expected": {
+    "serializer": 1,
+    "work-demand": 1,
+    "work": 2,
+    "vector": 1,
+    "errors": 1
+  }
+}

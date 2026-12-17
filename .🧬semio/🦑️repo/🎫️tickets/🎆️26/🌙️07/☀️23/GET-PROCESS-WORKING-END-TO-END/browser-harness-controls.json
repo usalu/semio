@@ -1,0 +1,22 @@
+[
+  {
+    "title": "SET STOCK",
+    "command": "Set Stock…",
+    "execute": "Execute",
+    "steps": "0/0 Steps · 0.00192 m³",
+    "controls": { "kind": ["Box", "Cylinder"], "material": ["Timber", "Steel"] },
+    "inputs": ["Timber", "Cylinder"],
+    "selected": { "kind": "Cylinder", "material": "Timber" },
+    "volume": 0.00192
+  },
+  {
+    "title": "ROHTEIL FESTLEGEN",
+    "command": "Rohteil festlegen…",
+    "execute": "Ausführen",
+    "steps": "0/0 Schritte · 0,00192 m³",
+    "controls": { "kind": ["Quader", "Zylinder"], "material": ["Holz", "Stahl"] },
+    "inputs": ["Zylinder", "Holz"],
+    "selected": { "kind": "Zylinder", "material": "Holz" },
+    "volume": 0.00192
+  }
+]

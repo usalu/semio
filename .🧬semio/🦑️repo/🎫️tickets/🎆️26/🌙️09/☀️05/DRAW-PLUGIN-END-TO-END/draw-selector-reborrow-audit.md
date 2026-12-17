@@ -1,0 +1,9 @@
+# Draw Selector Reborrow Audit
+
+In the funded preorder archive, `GraphShape::layer` reconstructs every route by reading each ancestor graph row and then reborrows the authored root and each child. At depth d this is d graph-row accesses plus d authored-list accesses per layer reborrow. `name_work` derives an estimate from one graph-row depth and does not establish exact source lookup work.
+
+Capture the current root-to-node sibling route and the exact authored lookup quote already known by `AuthoredPreorder` in the inserted address. A funded read of the target row followed by exact `get_source_step` authored hops removes the ancestor-row reconstruction while preserving the d actual authored accesses. Validate the observed sum against the saved quote. Fixed `[usize; 32]` routes cost 256 bytes per row on a 64-bit platform; a compact funded route store is another choice. These counts are structural, not benchmark measurements.
+
+Boolean children are a paged list, so `cost + 1` is not an exact child quote. Capture the next child demand while the Boolean is already borrowed, fund and perform the matching indexed source step, and update the next demand after a successful read. Fund each graph row and name candidate reborrow as well as each query; use checked arithmetic and record actual work.
+
+The archive requires atomic `lookup + 1` for preorder and the compiler requires more than the combined name quote. A saved route does not make repeated one-unit loans sufficient. Retaining prepaid credit misstates actual per-turn work. One-unit progress needs an immutable navigation mechanism that supports real bounded steps across turns; indices alone cannot preserve a borrowed node safely, and any rewalk must be paid. Otherwise explicitly admit a sufficient atomic work loan and revise the one-unit contract. No benchmark or test was run.

@@ -89,7 +89,16 @@ ${fixture.cases.map(row=>` await t(${JSON.stringify(row.name)},async()=>(${row.e
   const bareResult=await runLoaderV1(area,bareText,bareSha,"en");expect(typeof bareResult,String(bareResult)).toBe("object");
   for(const row of fixture.cases)if(row.outcome==="refused"){const message=((bareResult as Record<string,Outcome>)[row.name] as{message:string}).message;expect(message,row.name).toStartWith(row.code+": {");expect(message,row.name).not.toContain("Fix:");}
   put(fixture.drift.file,fixture.drift.text);
-  const drifted=await runLoaderV1(area,text,sha,"en");expect(typeof drifted).toBe("string");expect(drifted as string).toContain(prefix(fixture.drift.code,"en"));expect(drifted as string).toContain("fake-pkg@1.2.3 -> 9.9.9");
+  const drifted=await runLoaderV1(area,text,sha,"en");expect(typeof drifted).toBe("string");expect(drifted as string).toContain(prefix(fixture.drift.code,"en"));expect(drifted as string).toContain("fake-pkg@1.2.3 -> 9.9.9");expect(drifted as string).toContain(join(area,"node_modules","fake-pkg"));
+  const driftedDe=await runLoaderV1(area,text,sha,"de");expect(typeof driftedDe).toBe("string");expect(driftedDe as string).toContain(prefix(fixture.drift.code,"de"));expect(driftedDe as string).toContain(join(area,"node_modules","fake-pkg"));
+  const linked=join(area,"linked");
+  put("linked/package.json",'{"name":"workspace","version":"1.0.0"}');
+  put("elsewhere/fake-pkg/package.json",JSON.stringify({name:"fake-pkg",version:"1.2.3",main:"index.js"}));
+  put("elsewhere/fake-pkg/index.js",'module.exports={value:"foreign-1.2.3"};');
+  mkdirSync(linked,{recursive:true});rmSync(join(area,"node_modules","fake-pkg"),{recursive:true,force:true});symlinkSync(join(area,"elsewhere","fake-pkg"),join(area,"node_modules","fake-pkg"),"dir");
+  const throughLink=await runLoaderV1(linked,text,sha,"en");expect(typeof throughLink,String(throughLink)).toBe("object");
+  put("elsewhere/fake-pkg/package.json",JSON.stringify({name:"fake-pkg",version:"8.8.8",main:"index.js"}));
+  const linkedDrift=await runLoaderV1(linked,text,sha,"en");expect(typeof linkedDrift).toBe("string");expect(linkedDrift as string).toContain("fake-pkg@1.2.3 -> 8.8.8");expect(linkedDrift as string).not.toContain("-> 1.0.0");expect(linkedDrift as string).toContain(join(area,"elsewhere","fake-pkg"));
  }finally{rmSync(area,{recursive:true,force:true});}
 },120000);
 

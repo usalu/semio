@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { mkdir, realpath, symlink } from "node:fs/promises";
+import { join } from "node:path";
+const generated = join(import.meta.dir, "🗑️generated");
+const source = join(generated, "raster-guest-continuation-web");
+const target = join(generated, "raster-guest-stroke-trace-web");
+const base = "semio_hub_raster_component";
+const input = await Bun.file(join(source, base + ".js")).text();
+const anchor = "const { getEnvironment } = imports['wasi:cli/environment'];";
+assert.equal(input.split(anchor).length, 2);
+const replacement = "const inheritedEnvironment = imports['wasi:cli/environment'].getEnvironment;\n    const getEnvironment = () => [...inheritedEnvironment().filter(([key]) => key !== 'SEMIO_STROKE_TRACE' && key !== 'SEMIO_RUNTIME_DIAGNOSTICS'), ['SEMIO_STROKE_TRACE', '1']];";
+await mkdir(target);
+for (const suffix of [".core.wasm", ".core2.wasm", ".core3.wasm"]) await symlink(await realpath(join(source, base + suffix)), join(target, base + suffix));
+await Bun.write(join(target, base + ".js"), input.replace(anchor, replacement));
+console.log("Prepared guest wrapper; Wasm cores link to original bytes", target);

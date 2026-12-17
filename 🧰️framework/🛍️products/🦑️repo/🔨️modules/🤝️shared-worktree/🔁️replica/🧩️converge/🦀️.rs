@@ -19,9 +19,8 @@ fn remedies() -> Vec<&'static str> { policy()["remedies"].as_array().unwrap().it
 /// 🧴️ One message in English and in German.
 pub fn texts(key: &str, values: &[(&str, String)]) -> (String, String) {
     let say = |language: &str| {
-        let mut message = DEFINITIONS["Messages"]["const"]["messages"][key][language].as_str().unwrap_or_else(|| panic!("converge message {key}")).to_owned();
-        for (name, value) in values { message = message.replace(&format!("{{{name}}}"), value); }
-        message
+        let shown: Vec<(&str, &str)> = values.iter().map(|(name, value)| (*name, value.as_str())).collect();
+        semio_framework_runtime_language::render(DEFINITIONS["Messages"]["const"]["messages"][key][language].as_str(), key, &shown)
     };
     (say("en"), say("de"))
 }

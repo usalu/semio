@@ -57,7 +57,7 @@ impl GuestAccount{
  }
 }
 #[derive(Clone,Copy)]
-struct GuestSettlement{descriptor:GuestRelayGuestSubloan,input:RetainedTurnInput,progress:RetainedCloneProgress,work:u64,producer:OriginalNativeRecipientIdentity}
+struct GuestSettlement{descriptor:GuestRelayGuestSubloan,input:RetainedTurnInput,progress:RetainedCloneProgress,work:u64,fresh_work:u64,producer:OriginalNativeRecipientIdentity}
 /// 🧾️ Only the issuing ledger returns this exact settled producer receipt.
 #[derive(Clone,Copy)]
 pub struct GuestRelayGuestSettlement{actual:GuestSettlement}
@@ -126,7 +126,12 @@ impl GuestRelayWakeDriver{
   let transit_work=if cleanup{0}else{operation.transit.work_fuel};
   let physical_fuel=operation.guest.physical_fuel(original.root.fuel_remaining())?.checked_sub(operation.reserve.work_fuel).and_then(|fuel|fuel.checked_sub(transit_work)).ok_or_else(||spent("guest reservation cannot consume cleanup or transport work"))?;
   let semantic_fuel=if cleanup{0}else{operation.guest.logical_fuel(GuestRelayGuestPurpose::Semantic,operation.request.work_units)?};let infrastructure_fuel=operation.guest.logical_fuel(GuestRelayGuestPurpose::Infrastructure,operation.infrastructure.work_fuel)?;
-  let header_fuel=semantic_fuel.checked_add(infrastructure_fuel).ok_or_else(||invalid("guest total work overflow"))?.min(physical_fuel);let fuel=header_fuel.min(match purpose{GuestRelayGuestPurpose::Semantic=>semantic_fuel,GuestRelayGuestPurpose::Infrastructure=>infrastructure_fuel});if fuel==0||grant.maximum_items==0{return Err(spent("no guest purpose stock remains beside host cleanup and transport").into())}
+  let header_fuel=semantic_fuel.checked_add(infrastructure_fuel).ok_or_else(||invalid("guest total work overflow"))?.min(physical_fuel);
+  let header_fuel=match operation.guest.last.filter(|last|last.producer==identity){
+   Some(last)=>actor_work_limit(last.input.work.fuel,last.fresh_work,last.work,header_fuel)?,
+   None=>header_fuel,
+  };
+  let fuel=header_fuel.min(match purpose{GuestRelayGuestPurpose::Semantic=>semantic_fuel,GuestRelayGuestPurpose::Infrastructure=>infrastructure_fuel});if fuel==0||grant.maximum_items==0{return Err(spent("no guest purpose stock remains beside host cleanup and transport").into())}
   let root_work=original.root.remaining_work();let now=original.root.clock_source()().ok_or_else(||invalid("guest admission requires its original clock"))?;let deadline=if cleanup{let host_window=operation.reserve.maximum_microseconds.checked_sub(operation.infrastructure.maximum_cleanup_microseconds).ok_or_else(||invalid("guest cleanup exceeds its authored window"))?;let host_deadline=root_work.absolute_deadline_us.checked_sub(host_window).ok_or_else(||invalid("host cleanup window exceeds its deadline"))?;now.checked_add(operation.infrastructure.maximum_cleanup_microseconds).ok_or_else(||invalid("guest cleanup deadline overflow"))?.min(host_deadline)}else{root_work.absolute_deadline_us.checked_sub(operation.reserve.maximum_microseconds).ok_or_else(||invalid("guest deadline cannot remove its original cleanup window"))?};if now>=deadline{return Err(spent("guest admission reached its original deadline").into())}
   if let Some(header)=wire_header{check_core_wire_grant(grant,fuel,header,purpose,"purpose")?;check_core_wire_grant(header_grant,header_fuel,header,purpose,"enclosing")?;}let epoch=original.treasury.issue_guest_epoch()?;let input=RetainedTurnInput{operation:original.root.policy().operation,generation:original.root.policy().generation,epoch,work:OriginalActorTurnWork{fuel:header_fuel,..root_work},grant:header_grant};input.validate()?;
   let descriptor=GuestRelayGuestSubloan{serial:semio_framework_trace::allocate_operation_id().0,purpose,budget:OriginalJobBudget{input,retained_policy:grant,fuel,deadline_us:deadline,cancelled},producer:identity};
@@ -143,7 +148,7 @@ impl GuestRelayWakeDriver{
   let mut original=self.original.try_lock().map_err(|_|invalid("guest receipt issuer is borrowed"))?;if original.checkout.is_some(){return Err(invalid("guest receipt waits for its actual host callback handback"))}
   let operation=original.operation.as_mut().ok_or_else(||invalid("guest receipt requires its original operation"))?;if operation.closed{return Err(invalid("closed operation cannot receive guest receipts"))}let ledger=&mut operation.guest;let Some(hold)=ledger.hold else{if ledger.last.is_some_and(|last|last.descriptor.serial==descriptor.serial&&last.descriptor.purpose==descriptor.purpose&&last.descriptor.budget==descriptor.budget&&last.descriptor.producer==descriptor.producer&&last.input==input&&last.progress==progress&&last.work==work){return Ok(GuestRelayGuestSettlement{actual:ledger.last.unwrap()})}return Err(invalid("guest reservation was already returned with a different receipt"))};
   if hold.descriptor.serial!=descriptor.serial||hold.descriptor.purpose!=descriptor.purpose||hold.descriptor.budget!=descriptor.budget||descriptor.producer!=hold.producer||input!=hold.descriptor.budget.input||!progress.fits(hold.descriptor.budget.retained_policy)||work>hold.descriptor.budget.fuel{return Err(invalid("guest receipt changes its actual reservation or exceeds its held stock"))}
-  let account=&mut ledger.accounts[descriptor.purpose.index()];let observed=account.observed.add(GuestUsage::actual(progress,work))?;account.observed=observed;let actual=GuestSettlement{descriptor,input,progress,work,producer:hold.producer};ledger.last=Some(actual);ledger.hold=None;Ok(GuestRelayGuestSettlement{actual})
+  let account=&mut ledger.accounts[descriptor.purpose.index()];let observed=account.observed.add(GuestUsage::actual(progress,work))?;account.observed=observed;let actual=GuestSettlement{descriptor,input,progress,work,fresh_work:work,producer:hold.producer};ledger.last=Some(actual);ledger.hold=None;Ok(GuestRelayGuestSettlement{actual})
  }
  /// 🏁️ A forfeited logical hold requires paid retirement of its actual generation-qualified producer and every child Source.
  pub(crate) fn forfeit_guest_subloan_step(&self)->Result<bool,GuestRelayAdmissionFailure>{
@@ -154,9 +159,24 @@ impl GuestRelayWakeDriver{
   let account=&mut ledger.accounts[hold.descriptor.purpose.index()];account.forfeited=account.forfeited.add(GuestUsage::reservation(hold.descriptor.budget.retained_policy,hold.descriptor.budget.fuel))?;ledger.hold=None;Ok(true)
  }
 }
+/// 🧮️ Bound the next actor header by the full wire receipt. Only fresh work debits the purpose ledger.
+fn actor_work_limit(previous:u64,fresh:u64,aggregate:u64,available:u64)->Result<u64,ValueError>{
+ if aggregate<fresh{return Err(invalid("guest aggregate work is smaller than its fresh work"))}
+ previous.checked_sub(aggregate).map(|remaining|remaining.min(available)).ok_or_else(||invalid("settled guest work exceeds its enclosing input"))
+}
+
 #[cfg(test)]
 mod tests{
  use super::*;
+ #[test]
+ fn released_escrow_does_not_renew_actor_work(){
+  let cases:serde_json::Value=serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/actor-work.json")).unwrap();
+  for case in cases.as_array().unwrap(){
+   let number=|key:&str|case[key].as_u64().unwrap();
+   assert_eq!(actor_work_limit(number("previous"),number("fresh"),case["aggregate"].as_u64().unwrap_or(number("fresh")),number("available")).ok(),case["next"].as_u64());
+  }
+ }
+
  fn retire_fixture_producer(driver:&GuestRelayWakeDriver,producer:OriginalNativeRecipientIdentity)->semio_framework_job::OriginalNativeRetiredWitness{
   let mut closed=false;
   for _ in 0..256{
@@ -291,9 +311,28 @@ mod tests{
   impl Drop for Producer{fn drop(&mut self){assert!(std::thread::panicking()||(self.0),"actual native producer requires paid close");}}
   let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let caps:super::super::GuestRelayOperationCaps=serde_json::from_value(fixture["caps"].clone()).unwrap();let request:super::super::GuestRelayOperationRequest=serde_json::from_value(fixture["cases"][0]["request"].clone()).unwrap();let driver=caps.issue(request,||Some(1000),Box::new(||false)).unwrap();let mut input=Some(Producer(false));let mut lease=None;
   for _ in 0..64{driver.dispatch_admission_step(false,|_,cx|GuestRelayAdmissionCall{result:cx.admit_original_native(&mut input,&mut lease).map(|_|()),execution:None}).unwrap();if lease.is_some(){break}}assert!(input.is_none());let mut lease=lease.unwrap();
+  let rows:serde_json::Value=serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/rebind.json")).unwrap();
+  let producer=lease.recipient_identity();
+  let mut book=super::escrow::GuestEscrowBook::default();
+  let purpose=GuestRelayGuestPurpose::Semantic;
+  let row=|name:&str|serde_json::from_value::<[u64;23]>(rows[name].clone()).unwrap();
+  book.apply_claim(0,row("scope"),producer,purpose).unwrap();
+  for next in [row("transferred"),row("settled")]{
+   for check in 0..6{book.verify_slot_field(0,producer,purpose,&next,check).unwrap()}
+   assert!(book.verify_slot_field(0,producer,GuestRelayGuestPurpose::Infrastructure,&next,0).is_err());
+   let mut foreign=next;foreign[6]+=1;
+   assert!(book.verify_slot_field(0,producer,purpose,&foreign,0).is_err());
+   let mut regressed=next;regressed[13]=0;
+   assert!(book.verify_slot_field(0,producer,purpose,&regressed,1).is_err());
+   book.apply_claim(0,next,producer,purpose).unwrap();
+  }
+  let mut moved=row("settled");moved[3]+=1;
+  assert!(book.verify_slot_field(0,producer,purpose,&moved,0).is_err());
   let mut actual_parent=false;for _ in 0..32{if driver.dispatch_operation_step(false,false,|cx|{lease.with_native(cx,|_,_|{actual_parent=true;Ok(())})?;Ok(())}).unwrap(){break}}assert!(actual_parent);
   let mut refused_wire=false;for _ in 0..32{match driver.admit_guest_subloan(&mut lease,GuestRelayGuestPurpose::Semantic,144){Ok(None)=>{},Err(_)=>{refused_wire=true;break},Ok(Some(_))=>panic!("underfunded wire loan was issued")}}assert!(refused_wire);assert!(driver.pending_guest_subloan(&lease).unwrap().is_none());
+  driver.original.try_lock().unwrap().operation.as_mut().unwrap().guest.bootstrap_held.work=7;
   let mut infrastructure=None;for _ in 0..32{infrastructure=driver.admit_guest_subloan_inner(&mut lease,GuestRelayGuestPurpose::Infrastructure,false,None).unwrap();if infrastructure.is_some(){break}}let infrastructure=infrastructure.unwrap();let infrastructure_budget=infrastructure.budget();assert_eq!(driver.pending_guest_subloan(&lease).unwrap().unwrap().budget(),infrastructure_budget);assert!(infrastructure_budget.input.grant.maximum_capacity_bytes>request.retained.maximum_capacity_bytes);driver.receive_guest_subloan(infrastructure,infrastructure_budget.input,RetainedCloneProgress{copied_items:1,copied_bytes:1,..Default::default()},1).unwrap();
+  driver.original.try_lock().unwrap().operation.as_mut().unwrap().guest.bootstrap_held.work=0;
   let mut first=None;for _ in 0..32{first=driver.admit_guest_subloan_inner(&mut lease,GuestRelayGuestPurpose::Semantic,false,None).unwrap();if first.is_some(){break}}let first=first.unwrap();let budget=first.budget();assert_eq!(budget.fuel,request.work_units);assert_eq!(budget.input.work.fuel+1,infrastructure_budget.input.work.fuel);assert_eq!(budget.retained_policy.maximum_capacity_bytes,request.retained.maximum_capacity_bytes);assert!(driver.receive_guest_subloan(first,RetainedTurnInput{epoch:budget.input.epoch+1,..budget.input},Default::default(),0).is_err());assert!(!driver.forfeit_guest_subloan_step().unwrap());
   let before=driver.original.try_lock().unwrap().treasury.original_remaining();let spent=RetainedCloneProgress{copied_items:1,copied_bytes:1,..Default::default()};let producer=lease.recipient_identity();let proof=driver.receive_guest_subloan_witness(first,budget.input,spent,1).unwrap();let law:serde_json::Value=serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/settlement.json")).unwrap();assert_eq!(proof.proves(first,budget.input,spent,1,producer),law[0]["accepted"].as_bool().unwrap());assert_eq!(proof.proves(first,RetainedTurnInput{epoch:budget.input.epoch+1,..budget.input},spent,1,producer),law[1]["accepted"].as_bool().unwrap());assert_eq!(before,driver.original.try_lock().unwrap().treasury.original_remaining());assert!(driver.receive_guest_subloan(first,budget.input,RetainedCloneProgress{copied_items:1,copied_bytes:1,..Default::default()},1).is_ok());assert!(driver.receive_guest_subloan(first,budget.input,Default::default(),0).is_err());
   let mut pending=None;for _ in 0..32{pending=driver.admit_guest_subloan_inner(&mut lease,GuestRelayGuestPurpose::Semantic,false,None).unwrap();if pending.is_some(){break}}let pending=pending.unwrap();assert!(!driver.forfeit_guest_subloan_step().unwrap());drop(lease);

@@ -7,7 +7,7 @@ import {join} from "node:path";
 import {cacheRunnerPortsV1} from "../../🏃️runner/🟦️.ts";
 import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
 import {acquireResourceLease} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import {createNativeImageSharedReaderV1,nativeImageSharedReadResourceV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
+import {createNativeDirectorySharedReaderV1,nativeDirectorySharedReadResourceV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";
 import {cloneFileV1,dedupeTreeV1,planDedupeV1,type DedupeFileV1,type DedupeReaderV1} from "../🟦️.ts";
 
 const HOUR=3600000,DAY=24*HOUR,SIZE=8192;
@@ -186,9 +186,9 @@ test("the dedupe command explains zero replacements and an unreadable free space
 });
 
 test("every touch of the tree runs under the shared lease of its image: a writer is kept out during each step and gets the image when the run ends",async()=>{
- fixture();const leaseDirectory=mkdtempSync(join(testScratchRootV1("dedupe-lease"),"l-")),resource=nativeImageSharedReadResourceV1(root),busy=()=>acquireResourceLease({directory:leaseDirectory,resource,mode:"exclusive",signal:none,timeoutMs:0});
+ fixture();const leaseDirectory=mkdtempSync(join(testScratchRootV1("dedupe-lease"),"l-")),resource=nativeDirectorySharedReadResourceV1(root),busy=()=>acquireResourceLease({directory:leaseDirectory,resource,mode:"exclusive",signal:none,timeoutMs:0});
  try{
-  const reader=createNativeImageSharedReaderV1({leaseDirectory,imageDirectory:root,signal:none,timeoutMs:2000});let refused=0;
+  const reader=createNativeDirectorySharedReaderV1({leaseDirectory,imageDirectory:root,signal:none,timeoutMs:2000});let refused=0;
   const clone=async(source:string,destination:string)=>{await expect(busy()).rejects.toThrow("timed out");refused++;copyFileSync(source,destination);return true;};
   const outcome=await dedupeTreeV1(request(false,()=>{},"en",reader),ports(),clone);
   expect(outcome.replaced).toBe(3);expect(refused,"the probe and three clones all ran inside the lease").toBe(4);
@@ -197,18 +197,18 @@ test("every touch of the tree runs under the shared lease of its image: a writer
 });
 
 test("an image held by a writer refuses the run before anything changes, and cancellation ends the wait for the lease",async()=>{
- fixture();const leaseDirectory=mkdtempSync(join(testScratchRootV1("dedupe-lease"),"l-")),resource=nativeImageSharedReadResourceV1(root);
+ fixture();const leaseDirectory=mkdtempSync(join(testScratchRootV1("dedupe-lease"),"l-")),resource=nativeDirectorySharedReadResourceV1(root);
  try{
   const holder=await acquireResourceLease({directory:leaseDirectory,resource,mode:"exclusive",signal:none,timeoutMs:0}),before=listing(root).map(path=>[path,statSync(path).ino]),copy=async(source:string,destination:string)=>{copyFileSync(source,destination);return true;};
-  const slow=createNativeImageSharedReaderV1({leaseDirectory,imageDirectory:root,signal:none,timeoutMs:150});
+  const slow=createNativeDirectorySharedReaderV1({leaseDirectory,imageDirectory:root,signal:none,timeoutMs:150});
   await expect(dedupeTreeV1(request(false,()=>{},"en",slow),ports(),copy)).rejects.toThrow("timed out");
   expect(listing(root).map(path=>[path,statSync(path).ino]),"nothing was touched").toEqual(before);
-  const controller=new AbortController(),waiting=createNativeImageSharedReaderV1({leaseDirectory,imageDirectory:root,signal:controller.signal,timeoutMs:60000}),run=dedupeTreeV1(request(false,()=>{},"en",waiting),ports({},controller),copy);
+  const controller=new AbortController(),waiting=createNativeDirectorySharedReaderV1({leaseDirectory,imageDirectory:root,signal:controller.signal,timeoutMs:60000}),run=dedupeTreeV1(request(false,()=>{},"en",waiting),ports({},controller),copy);
   setTimeout(()=>controller.abort(Error("stop")),50);
   await expect(run).rejects.toThrow("stop");
   expect(listing(root).map(path=>[path,statSync(path).ino])).toEqual(before);
   holder.release();
-  const reader=createNativeImageSharedReaderV1({leaseDirectory,imageDirectory:root,signal:none,timeoutMs:2000});
+  const reader=createNativeDirectorySharedReaderV1({leaseDirectory,imageDirectory:root,signal:none,timeoutMs:2000});
   expect((await dedupeTreeV1(request(false,()=>{},"en",reader),ports(),copy)).replaced).toBe(3);await reader.close();
  }finally{rmSync(leaseDirectory,{recursive:true,force:true});}
 });
@@ -225,7 +225,7 @@ test("the dedupe command holds the shared lease of the image of the target, refu
   for(const name of["a","b","c"]){const full=join(workspace,".cache/b/a/m/out",name,"blob");mkdirSync(join(full,".."),{recursive:true});writeFileSync(full,"S".repeat(SIZE));const time=(now-3*DAY)/1000;utimesSync(full,time,time);}
   const run=async(args:string[],extra:Record<string,unknown>)=>{const out:string[]=[];const code=await runCacheLedgerCommandV1(args,{workspace,environment:{SEMIO_LANGUAGE:"en"},write:line=>out.push(line),partitions,machinePolicy,...extra},ports());return{code,out:out.join("\n")};};
   await expect(run(["dedupe","--dry-run"],{})).rejects.toThrow("needs the lease directory");
-  const resource=nativeImageSharedReadResourceV1(join(workspace,".cache/b/a")),probes:boolean[]=[];
+  const resource=nativeDirectorySharedReadResourceV1(join(workspace,".cache/b/a")),probes:boolean[]=[];
   const clone=async(source:string,destination:string)=>{probes.push(await acquireResourceLease({directory:leaseDirectory,resource,mode:"exclusive",signal:none,timeoutMs:0}).then(lease=>{lease.release();return false;},()=>true));copyFileSync(source,destination);return true;};
   const done=await run(["dedupe"],{leaseDirectory,clone,freeBytes:()=>undefined});
   expect(done.code).toBe(0);expect(probes.length).toBeGreaterThan(0);expect(probes.every(Boolean),"every clone ran inside the lease of the image of the target").toBe(true);

@@ -28,7 +28,7 @@ test("idle stage overlays beyond the most recent ones are retired, a held writer
    const at=new Date(Date.now()-row.hours*3600_000);for(const path of [row.name+".sync.json",row.name+".lock",row.name+".real",row.name])utimesSync(join(folder,path),at,at);
    if(row.held){const writer=preparePersistentPhysicalLockV1(join(folder,row.name+".lock"));expect(writer.tryLock()).toBe(true);held.push(writer.close);}
   }
-  const gone=await snapshotPruneStagesV1(folder,Date.now(),{idleMs:idleHours*3600_000,recent,mountPoints:()=>[]});
+  const gone=await snapshotPruneStagesV1(folder,Date.now(),{idleMs:idleHours*3600_000,recent});
   expect([...gone].sort()).toEqual(expected);
   for(const row of rows){
    const removed=expected.includes(row.name);

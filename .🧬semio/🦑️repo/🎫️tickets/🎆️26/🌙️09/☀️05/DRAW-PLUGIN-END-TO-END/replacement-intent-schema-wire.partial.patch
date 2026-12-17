@@ -1,0 +1,45 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️effects.wit
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️effects.wit
+@@ -294,9 +294,11 @@
+     req: request-id,
+     params: request-media-frames-params,
+   }
++  enum document-replacement-intent { replace-only, replace-and-persist }
+   record load-document-effect {
+     doc-pack: pack,
+     spr: pack,
++    intent: document-replacement-intent,
+   }
+   /// 🪪️ Original typed-operation result identity for a host document replacement.
+   record typed-operation-result-token {
+@@ -310,6 +312,7 @@
+     doc-pack: pack,
+     spr: pack,
+     origin: typed-operation-result-token,
++    intent: document-replacement-intent,
+   }
+ 
+   record set-timer-effect {
+--- a/🧰️framework/🔨️modules/🎠️kernel/⚡️effect/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/⚡️effect/🟦️.ts
+@@ -24,7 +24,7 @@
+   | { readonly navigate: { readonly uri: string } }
+   /** 📂️ Replaces the active app instance's document with pack+spr bytes — host-owned
+    * counterpart of `loadAppArtifactPack` for catalog/example studio opens. */
+-  | { readonly loadDocument: { readonly pack: readonly number[]; readonly spr: readonly number[] }; readonly operationOrigin?: { readonly receiver: number; readonly operation: bigint; readonly generation: bigint; readonly sequence: number; readonly attempt: number } }
++  | { readonly loadDocument: { readonly pack: readonly number[]; readonly spr: readonly number[]; readonly intent: "replace-only" | "replace-and-persist" }; readonly operationOrigin?: { readonly receiver: number; readonly operation: bigint; readonly generation: bigint; readonly sequence: number; readonly attempt: number } }
+   | { readonly openExternalUrl: { readonly url: string } }
+   | { readonly setPanel: { readonly panelJson: string } }
+   | { readonly downloadMediaExport: { readonly filename: string; readonly mimeType: string; readonly data: string; readonly encoding?: string } }
+--- a/🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🟦️.ts
+@@ -201,7 +201,8 @@
+     case "cancel-job":
+       return wireCancelJob(effect);
+     case "load-document":
+-      return { loadDocument: { pack: Array.from(coerceWireBytes(val.docPack)), spr: Array.from(coerceWireBytes(val.spr)) } };
++      if (val.intent !== "replace-only" && val.intent !== "replace-and-persist") throw new Error("host-effect.replacement-intent-invalid");
++      return { loadDocument: { pack: Array.from(coerceWireBytes(val.docPack)), spr: Array.from(coerceWireBytes(val.spr)), intent: val.intent } };
+     case "publish-event":
+       return { publishEvent: { topic: str("topic"), payload: Array.from(coerceWireBytes(val.payload)) } };
+     case "set-panel":

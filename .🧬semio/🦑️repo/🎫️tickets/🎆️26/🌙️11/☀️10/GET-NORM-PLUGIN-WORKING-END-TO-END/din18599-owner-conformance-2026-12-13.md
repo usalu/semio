@@ -1,0 +1,5 @@
+# DIN 18599 owner conformance, 2026-12-13
+
+Read-only inventory found the wind fields in snapshot and aggregate JSON, native Rust, TypeScript, GraphQL and Proto, including typed sparse diff and mutation owner. The 23-table SQLite schema, native borrowed admission and owned reconstruction, and TypeScript projection retain the owner. All 262 JSON Renewables values found in the DIN artifact tree have `windProduction`. No separate generated source directory was found inside the artifact. Absence of a generated source directory is not a claim that external generation was rerun.
+
+Canonical physical wind schema and wire structural schema share the same eight fields; the structural schema deliberately accepts drafts. The authored native tests are carried by the top-level DIN artifact and mutations packages. After the active managed build finishes, the single focused command `repo cargo test -p semio-s-artifact-norm-din18599 -p semio-s-artifact-norm-din18599-mutations --lib wind` selects their wind persistence and mutation tests. Native execution remains pending.

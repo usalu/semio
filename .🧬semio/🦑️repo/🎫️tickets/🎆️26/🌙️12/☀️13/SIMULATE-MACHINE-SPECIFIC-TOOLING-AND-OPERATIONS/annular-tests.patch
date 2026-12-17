@@ -1,0 +1,112 @@
+Index: 🧪️tests/🧫️fixtures/🔣️.json
+===================================================================
+--- 🧪️tests/🧫️fixtures/🔣️.json
++++ 🧪️tests/🧫️fixtures/🔣️.json
+@@ -135,9 +135,11 @@
+     "process3_measure_shear_sheet": 14,
+     "process3_recipe_air_bend": 9,
+     "process3_measure_air_bend": 23,
+     "process3_recipe_band_saw_curve": 7,
+-    "process3_measure_band_saw_curve": 35
++    "process3_measure_band_saw_curve": 35,
++    "process3_recipe_annular_drill": 6,
++    "process3_measure_annular_drill": 12
+   },
+   "operandVariants": [
+     "stock",
+     "parameter",
+Index: 🧪️tests/🧫️fixtures/🚦️public/🔣️.json
+===================================================================
+--- 🧪️tests/🧫️fixtures/🚦️public/🔣️.json
++++ 🧪️tests/🧫️fixtures/🚦️public/🔣️.json
+@@ -9,9 +9,9 @@
+     "text"
+   ],
+   "applicationId": 1397576526,
+   "userVersion": 1,
+-  "domainTables": 55,
++  "domainTables": 57,
+   "domainRows": 368,
+   "metadataRows": 1,
+   "routeHops": 1,
+   "fidelity": "exact",
+Index: 🧪️tests/🚦️public/🟦️.ts
+===================================================================
+--- 🧪️tests/🚦️public/🟦️.ts
++++ 🧪️tests/🚦️public/🟦️.ts
+@@ -10,9 +10,9 @@
+ import { importSqliteDatabase } from "@semio-tech/framework/io/sqlite-snapshot";
+ 
+ test("Process3d declared public I/O has one closed 3d parent contract", () => {
+   
+-  expect(fixture).toEqual({"dialect":{"artifactKind":"s.process.process3d","standard":"1","subset":"*"},"encodings":["binary","text"],"applicationId":1397576526,"userVersion":1,"domainTables":55,"domainRows":368,"metadataRows":1,"routeHops":1,"fidelity":"exact","exportPhases":["DecodeNative","ProjectSnapshot","WritePages"],"importPhases":["ReadPages","ReconstructSnapshot","EncodeNative"],"independentEdit":{"table":"process3_stock_payload","column":"label","value":"independent public payload 文🌠"},"metadataColumns":["id","artifact_kind","standard","subset","schema_version","native_encoding"],"retirement":"explicit"});
++  expect(fixture).toEqual({"dialect":{"artifactKind":"s.process.process3d","standard":"1","subset":"*"},"encodings":["binary","text"],"applicationId":1397576526,"userVersion":1,"domainTables":57,"domainRows":368,"metadataRows":1,"routeHops":1,"fidelity":"exact","exportPhases":["DecodeNative","ProjectSnapshot","WritePages"],"importPhases":["ReadPages","ReconstructSnapshot","EncodeNative"],"independentEdit":{"table":"process3_stock_payload","column":"label","value":"independent public payload 文🌠"},"metadataColumns":["id","artifact_kind","standard","subset","schema_version","native_encoding"],"retirement":"explicit"});
+   
+   
+   expect(fixture.dialect).toEqual(corpus.dialect);
+   expect(fixture.metadataColumns).toEqual(["id", "artifact_kind", "standard", "subset", "schema_version", "native_encoding"]);
+Index: 🧪️tests/🦀️.rs
+===================================================================
+--- 🧪️tests/🦀️.rs
++++ 🧪️tests/🦀️.rs
+@@ -193,8 +193,9 @@
+             }
+             ProcessMeasure::Countersink { bore_radius, top_radius, depth, .. } => {
+                 for value in [bore_radius, top_radius, depth] { assert_eq!(value.to_bits(), w); }
+             }
++            ProcessMeasure::AnnularDrill { outer_radius, wall_thickness, stroke_depth, .. } => { for value in [outer_radius,wall_thickness,stroke_depth] { assert_eq!(value.to_bits(),w); } }
+             ProcessMeasure::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height, path, .. } => { for value in [kerf,blade_width,minimum_radius,throat_depth,max_cut_height].into_iter().chain(path.iter().flatten()) { assert_eq!(value.to_bits(), w); } }
+             ProcessMeasure::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length, .. } => {
+                 for value in [die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length] { assert_eq!(value.to_bits(), w); }
+             }
+@@ -289,8 +290,18 @@
+         let binary=Process3dSnapshot::decode_pack(&expected.encode_pack_with(&store::PackEncodeOptions::default()).unwrap()).unwrap();assert_full(&binary,&expected,word);
+     }
+ }
+ #[test]
++fn sqlite_snapshot_process3d_annular_drill_native_formats_round_trip() {
++    for word in words() { for material in [crate::snapshot::StockMaterial::Concrete,crate::snapshot::StockMaterial::MildSteel] {
++        let mut expected=full(word);let f=f64::from_bits(word);
++        expected.workshop.machines[0].capabilities[0].recipe=MeasureRecipe::AnnularDrill {diameter:"diameter".into(),wall_thickness:"wall".into(),stroke_depth:"stroke".into(),required_material:material};
++        expected.step_payloads.push(ProcessStep {id:"annular".into(),label:String::new(),input:String::new(),enabled:true,origin:None,measure:ProcessMeasure::AnnularDrill {outer_radius:f,wall_thickness:f,stroke_depth:f,required_material:material,pose:pose(f)}});
++        let text=Process3dSnapshot::parse_dsl(&expected.print_dsl()).unwrap();assert_full(&text,&expected,word);
++        let binary=Process3dSnapshot::decode_pack(&expected.encode_pack_with(&store::PackEncodeOptions::default()).unwrap()).unwrap();assert_full(&binary,&expected,word);
++    }}
++}
++#[test]
+ fn sqlite_snapshot_process3d_tool_change_native_formats_round_trip() {
+     for word in words() {
+         let mut expected = full(word);
+         let f = f64::from_bits(word);
+@@ -342,9 +353,9 @@
+             };
+             let mut exported = None;
+             assert!(original_owners::with_decoding(|native_owner|(capability.export)(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA, &dialect, &input, &mut exported, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).result.is_ok(), "native export turn");
+             let database = exported.expect("export output").unwrap().value;
+-            assert_eq!(database.tables.len(), 55);
++            assert_eq!(database.tables.len(), 57);
+             assert_eq!(database.table("process3_document").unwrap().single_row().unwrap().text(1).unwrap(), expected.stock_id);
+             assert_eq!(database.table("process3_stock_payload").unwrap().single_row().unwrap().text(2).unwrap(), expected.stock_payload.id);
+             let mut imported = None;
+             assert!(original_owners::with_encoding(|native_owner|(capability.import)(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA, &dialect, &mut Some(database), encoding, &mut imported, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).result.is_ok(), "native import turn");
+Index: 🧪️tests/🟦️.ts
+===================================================================
+--- 🧪️tests/🟦️.ts
++++ 🧪️tests/🟦️.ts
+@@ -166,4 +166,16 @@
+   const sqlite=Database.deserialize(await exportSqliteDatabase(database),{safeIntegers:true});
+   expect(sqlite.query("SELECT path1_x_ieee754_bits FROM process3_measure_band_saw_curve").get()).toEqual({path1_x_ieee754_bits:BigInt.asIntN(64,path[1][0].bits)});
+   expect(sqlite.query("PRAGMA foreign_key_check").all()).toEqual([]);sqlite.close();
+ });
++
++import annularFixture from "../../../../🧬️schema/💡️inferences/🧪️tests/🧫️cases/annular-drilling.json";
++test("Process3d SQLite preserves annular tool, material and exact binary64 words",async()=>{
++ const word=(value:number)=>{const data=new DataView(new ArrayBuffer(8));data.setFloat64(0,value);return{bits:data.getBigUint64(0)}};
++ for(const material of ["concrete","mildSteel"] as const){
++  const expected=full("0000000000000000"); expected.stockPayload.material=material;
++  expected.workshop.machines[0]!.capabilities[0]!.recipe={recipe:"annularDrill",diameter:"diameter",wallThickness:"wall",strokeDepth:"stroke",requiredMaterial:material};
++  expected.stepPayloads.push({id:"annular",input:expected.stockId,label:"Annular",enabled:true,origin:undefined,measure:{measure:"annularDrill",outerRadius:word(annularFixture.tool.outerRadius),wallThickness:word(annularFixture.tool.wallThickness),strokeDepth:word(annularFixture.tool.strokeDepth),requiredMaterial:material,pose:expected.stockPose}});
++  const database=await snapshotSqlite0.process3dSnapshotToSqliteDatabase(expected);expect(await snapshotSqlite0.process3dSnapshotFromSqliteDatabase(database)).toEqual(expected);
++  const sqlite=Database.deserialize(await exportSqliteDatabase(database),{safeIntegers:true});expect(sqlite.query("SELECT required_material,outer_radius_ieee754_bits FROM process3_measure_annular_drill").get()).toEqual({required_material:material,outer_radius_ieee754_bits:BigInt.asIntN(64,word(annularFixture.tool.outerRadius).bits)});sqlite.run("UPDATE process3_measure_annular_drill SET required_material='timber'");await expect(snapshotSqlite0.process3dSnapshotFromSqliteDatabase(await importSqliteDatabase(sqlite.serialize()))).rejects.toThrow();sqlite.query("UPDATE process3_measure_annular_drill SET required_material=?").run(material);sqlite.run("UPDATE process3_recipe_annular_drill SET required_material='freshConcrete'");await expect(snapshotSqlite0.process3dSnapshotFromSqliteDatabase(await importSqliteDatabase(sqlite.serialize()))).rejects.toThrow();sqlite.close();
++ }
++});

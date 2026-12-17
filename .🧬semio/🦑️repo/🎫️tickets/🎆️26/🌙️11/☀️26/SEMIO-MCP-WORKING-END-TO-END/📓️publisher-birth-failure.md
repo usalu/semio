@@ -1,0 +1,5 @@
+# Publisher Birth Receipt Failure
+
+The publisher refusal test narrowed the enclosing retained capacity permanently in narrow_birth_receipt. That can poison the subsequent paid completion and cleanup. The testkit now applies the one-shot narrowing only to the actual acceptance callback and restores its previous limit afterward; native-turn invokes this scoped callback under testkit. No production acceptance policy changes.
+
+There is an independent general error-path defect in birth::paid: a staged OriginalConstructionCompletion is owned in the fallible closure, so an error before it becomes a published Held drops it with its original action still live. The outer cleanup only sees original and payout action slots; the staged completion has already moved original out. Fixing arbitrary payout errors requires Source-owned resumable custody for the unpublished completion, payout action, and Work receipt/proof, then exact recovery or published refusal retry. Existing Held and Park accept only published completions with the corresponding retained proof and cannot safely be used for an unpublished one. No general fix or build was performed.

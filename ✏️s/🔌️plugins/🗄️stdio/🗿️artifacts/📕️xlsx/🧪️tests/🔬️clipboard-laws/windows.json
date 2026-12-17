@@ -1,0 +1,9 @@
+{
+  "defaultWindows": [
+    "framework.window.tree",
+    "framework.window.table",
+    "s.stdio.window.snapshot-details",
+    "s.stdio.window.snapshot-source"
+  ],
+  "availableSourceWindow": "s.stdio.window.snapshot-source"
+}

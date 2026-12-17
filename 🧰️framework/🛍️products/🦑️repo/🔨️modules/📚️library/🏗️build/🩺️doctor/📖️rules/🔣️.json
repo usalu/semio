@@ -188,176 +188,28 @@
       }
     }
   },
-  "storage.image-below-need": {
+  "storage.published-backing-missing": {
     "area": "storage",
     "owner": "storage",
     "severities": [
       "error"
     ],
     "data": [
-      "partition",
-      "imageBytes",
-      "needBytes"
+      "partition"
     ],
     "title": {
-      "en": "Image {partition} is smaller than what its writers need",
-      "de": "Image {partition} ist kleiner als das, was seine Schreiber brauchen"
+      "en": "Published partition {partition} is missing its backing",
+      "de": "Der Datenträger der veröffentlichten Partition {partition} fehlt"
     },
     "detail": {
-      "en": "The image holds {imageBytes} bytes, the declared need of this platform is {needBytes}. A full image makes installs die half way (files vanish under the writer) and leaves no room for the remote-execution slots of a worker, so the machine never becomes ready.",
-      "de": "Das Image fasst {imageBytes} Bytes, der deklarierte Bedarf dieser Plattform ist {needBytes}. Ein volles Image lässt Installationen auf halbem Weg scheitern (Dateien verschwinden unter dem Schreiber) und lässt keinen Platz für die Remote-Execution-Slots eines Workers, sodass die Maschine nie bereit wird."
+      "en": "The partition receipt exists and its declared backing is absent.",
+      "de": "Der Beleg der Partition ist vorhanden und der deklarierte Datenträger fehlt."
     },
     "fix": {
-      "kind": "automatic",
-      "command": "repo doctor --fix --only=storage",
-      "repair": "storage-grow",
+      "kind": "wait",
       "note": {
-        "en": "Grows the image in place under its exclusive lease: it is detached while no command uses it, its backing is stretched without writing a byte and it is attached again; a host without the free bytes for the larger envelope is named unfit instead.",
-        "de": "Vergrößert das Image an Ort und Stelle unter seiner exklusiven Lease: es wird ausgehängt, solange kein Befehl es benutzt, sein Backing wird gestreckt, ohne ein Byte zu schreiben, und es wird wieder eingehängt; ein Host ohne die freien Bytes für die größere Hülle wird stattdessen als ungeeignet benannt."
-      }
-    }
-  },
-  "storage.image-below-floor": {
-    "area": "storage",
-    "owner": "storage",
-    "severities": [
-      "error"
-    ],
-    "data": [
-      "partition",
-      "freeBytes",
-      "floorBytes"
-    ],
-    "title": {
-      "en": "Image {partition} has less free space than its floor",
-      "de": "Image {partition} hat weniger freien Platz als seine Untergrenze"
-    },
-    "detail": {
-      "en": "{freeBytes} bytes are free, the floor is {floorBytes}. Below the floor the optional caches of this image refuse every write, so work is recomputed again and again and everything runs slowly.",
-      "de": "{freeBytes} Bytes sind frei, die Untergrenze ist {floorBytes}. Unterhalb der Untergrenze verweigern die optionalen Caches dieses Images jeden Schreibvorgang, sodass Arbeit immer wieder neu berechnet wird und alles langsam läuft."
-    },
-    "fix": {
-      "kind": "command",
-      "command": "repo cache gc --dry-run --area={partition}",
-      "note": {
-        "en": "Dead per-process publications are the usual cause: repo doctor --fix --only=caches removes them; otherwise let the cache collector free space.",
-        "de": "Tote prozessbezogene Veröffentlichungen sind die übliche Ursache: repo doctor --fix --only=caches entfernt sie; sonst gibt der Cache-Sammler Platz frei."
-      }
-    }
-  },
-  "storage.image-low": {
-    "area": "storage",
-    "owner": "storage",
-    "severities": [
-      "warn",
-      "error"
-    ],
-    "data": [
-      "partition",
-      "freeBytes",
-      "capacityBytes",
-      "freePercent"
-    ],
-    "title": {
-      "en": "Image {partition} has {freePercent} % free",
-      "de": "Image {partition} hat {freePercent} % frei"
-    },
-    "detail": {
-      "en": "{freeBytes} bytes of {capacityBytes} are free. A full image fails writes of the build state it holds.",
-      "de": "{freeBytes} Bytes von {capacityBytes} sind frei. Ein volles Image lässt Schreibvorgänge des darin gehaltenen Build-Zustands fehlschlagen."
-    },
-    "fix": {
-      "kind": "command",
-      "command": "repo cache gc --dry-run --area={partition}",
-      "note": {
-        "en": "Lists what would be collected from this image; run without --dry-run to apply.",
-        "de": "Listet auf, was aus diesem Image eingesammelt würde; ohne --dry-run ausführen, um es anzuwenden."
-      }
-    }
-  },
-  "storage.image-detached": {
-    "area": "storage",
-    "owner": "storage",
-    "severities": [
-      "error"
-    ],
-    "data": [
-      "partition",
-      "directory"
-    ],
-    "title": {
-      "en": "Image {partition} is not attached",
-      "de": "Image {partition} ist nicht eingehängt"
-    },
-    "detail": {
-      "en": "The image file exists but is not mounted. Every path below its mount point then resolves to the plain host disk, so writers must fail or wait instead of filling it, and the work of the image (compiler store, units, graph facts) is invisible. A reboot, a killed reclaim cycle or a sibling volume left behind by a killed in-place kick leaves it so; repo doctor attaches it again and deletes such a sibling volume first.",
-      "de": "Die Image-Datei existiert, ist aber nicht eingehängt. Jeder Pfad unter ihrem Einhängepunkt zeigt dann auf die gewöhnliche Host-Platte, daher müssen Schreiber scheitern oder warten statt sie zu füllen, und die Arbeit des Images (Compiler-Speicher, Einheiten, Graphfakten) ist unsichtbar. Ein Neustart, ein beendeter Reclaim-Zyklus oder ein von einem beendeten direkten Anstoß zurückgelassenes Geschwister-Volume lassen es so zurück; repo doctor hängt es wieder ein und löscht ein solches Geschwister-Volume zuvor."
-    },
-    "fix": {
-      "kind": "automatic",
-      "command": "repo doctor --fix --only=storage",
-      "repair": "storage-images",
-      "note": {
-        "en": "Attaches the image at its mount point {directory}/m under its exclusive lease, after deleting a leftover sibling volume semio-trim that makes the attach fail; no data of the image is touched.",
-        "de": "Hängt das Image unter seiner exklusiven Lease an seinem Einhängepunkt {directory}/m ein, nachdem es ein zurückgebliebenes Geschwister-Volume semio-trim löscht, das den Einhängevorgang scheitern lässt; Daten des Images werden nicht angetastet."
-      }
-    }
-  },
-  "storage.image-misplaced": {
-    "area": "storage",
-    "owner": "storage",
-    "severities": [
-      "error"
-    ],
-    "data": [
-      "partition",
-      "attachedAt",
-      "device",
-      "directory"
-    ],
-    "title": {
-      "en": "Image {partition} is attached at {attachedAt}, not at its mount point",
-      "de": "Image {partition} ist unter {attachedAt} eingehängt, nicht an seinem Einhängepunkt"
-    },
-    "detail": {
-      "en": "A reclaim cycle that was killed before it could clean up leaves the image attached at its private scratch mount point instead of its mount point. Every link into the image dangles, so commands that import packages from it cannot start; repo doctor itself starts without it and puts the image back.",
-      "de": "Ein Reclaim-Zyklus, der beendet wurde, bevor er aufräumen konnte, lässt das Image an seinem privaten Scratch-Einhängepunkt statt an seinem Einhängepunkt eingehängt. Jeder Link in das Image zeigt ins Leere, daher starten Befehle nicht, die Pakete daraus importieren; repo doctor selbst startet ohne es und stellt das Image wieder her."
-    },
-    "fix": {
-      "kind": "automatic",
-      "command": "repo doctor --fix --only=storage",
-      "repair": "storage-images",
-      "note": {
-        "en": "Detaches the stray mount without force and attaches the image at its mount point {directory}/m under its exclusive lease, so a running reclaim is never raced.",
-        "de": "Hängt den verirrten Einhängepunkt ohne Zwang aus und hängt das Image unter seiner exklusiven Lease an seinem Einhängepunkt {directory}/m ein, sodass ein laufender Reclaim nie überholt wird."
-      }
-    }
-  },
-  "storage.image-detached-blocking": {
-    "area": "storage",
-    "owner": "storage",
-    "severities": [
-      "error"
-    ],
-    "data": [
-      "partition",
-      "directory"
-    ],
-    "title": {
-      "en": "Image {partition} is not attached while the dependency links dangle",
-      "de": "Image {partition} ist nicht eingehängt, während die Abhängigkeits-Links ins Leere zeigen"
-    },
-    "detail": {
-      "en": "The image file exists but is not mounted and node_modules points into the dependency store, so commands that import packages cannot start and so cannot attach the image themselves; repo doctor starts without it.",
-      "de": "Die Image-Datei existiert, ist aber nicht eingehängt, und node_modules zeigt in den Abhängigkeitsspeicher; Befehle, die Pakete importieren, starten daher nicht und können das Image nicht selbst einhängen; repo doctor startet ohne es."
-    },
-    "fix": {
-      "kind": "automatic",
-      "command": "repo doctor --fix --only=storage",
-      "repair": "storage-images",
-      "note": {
-        "en": "Attaches the image at its mount point {directory}/m with owners on under its exclusive lease.",
-        "de": "Hängt das Image unter seiner exklusiven Lease mit Besitzern an seinem Einhängepunkt {directory}/m ein."
+        "en": "Replacement requires verified custody of the existing partition.",
+        "de": "Ein Ersatz erfordert die überprüfte Kontrolle über die bestehende Partition."
       }
     }
   },
@@ -387,58 +239,6 @@
       "note": {
         "en": "Opening the partition settles the residue; if the refusal stays, ask the storage owner.",
         "de": "Das Öffnen der Partition schließt den Rest ab; bleibt die Verweigerung, den Eigentümer des Speichers fragen."
-      }
-    }
-  },
-  "storage.image-damaged": {
-    "area": "storage",
-    "owner": "storage",
-    "severities": [
-      "error"
-    ],
-    "data": [
-      "partition"
-    ],
-    "title": {
-      "en": "The receipt of image {partition} is unreadable",
-      "de": "Die Quittung von Image {partition} ist nicht lesbar"
-    },
-    "detail": {
-      "en": "image.json exists but is not a valid receipt, so the image cannot be attached or verified.",
-      "de": "image.json existiert, ist aber keine gültige Quittung, das Image kann daher weder eingehängt noch geprüft werden."
-    },
-    "fix": {
-      "kind": "command",
-      "command": "repo cache status",
-      "note": {
-        "en": "Shows the refusal in full; the partition must be recreated by its owner when it persists.",
-        "de": "Zeigt die Verweigerung vollständig; bleibt sie bestehen, muss der Eigentümer die Partition neu anlegen."
-      }
-    }
-  },
-  "storage.backing-missing": {
-    "area": "storage",
-    "owner": "storage",
-    "severities": [
-      "error"
-    ],
-    "data": [
-      "partition"
-    ],
-    "title": {
-      "en": "Image {partition} lost its image file",
-      "de": "Image {partition} hat seine Image-Datei verloren"
-    },
-    "detail": {
-      "en": "A receipt exists but the image file is gone and nothing is mounted. The partition starts empty on the next use and every cache in it is recomputed.",
-      "de": "Eine Quittung existiert, die Image-Datei fehlt jedoch und nichts ist eingehängt. Die Partition beginnt bei der nächsten Benutzung leer und jeder Cache darin wird neu berechnet."
-    },
-    "fix": {
-      "kind": "command",
-      "command": "repo cache status",
-      "note": {
-        "en": "Shows the state the storage layer sees.",
-        "de": "Zeigt den Zustand, den die Speicherschicht sieht."
       }
     }
   },
@@ -1495,91 +1295,6 @@
       }
     }
   },
-  "host.images-many": {
-    "area": "host",
-    "owner": "storage",
-    "severities": [
-      "warn",
-      "error"
-    ],
-    "data": [
-      "attachedImages",
-      "limit"
-    ],
-    "title": {
-      "en": "{attachedImages} disk images are attached",
-      "de": "{attachedImages} Datenträger-Images sind eingehängt"
-    },
-    "detail": {
-      "en": "The governor holds heavy commands back at {limit} attached images; leaked scratch images from tests are the usual cause.",
-      "de": "Der Wächter hält schwere Befehle bei {limit} eingehängten Images zurück; liegengebliebene Wegwerf-Images aus Tests sind die übliche Ursache."
-    },
-    "fix": {
-      "kind": "automatic",
-      "command": "repo doctor --fix --only=host",
-      "repair": "host-leaked-images",
-      "note": {
-        "en": "Detaches only the images of dead test sandboxes, nested ones first; the capacity gate does the same before it refuses.",
-        "de": "Hängt nur die Images toter Test-Sandboxes aus, verschachtelte zuerst; der Kapazitätswächter tut dasselbe, bevor er ablehnt."
-      }
-    }
-  },
-  "host.disk-arbitration-wedged": {
-    "area": "host",
-    "owner": "storage",
-    "severities": [
-      "error"
-    ],
-    "data": [
-      "probeSeconds",
-      "hungProcesses",
-      "orphanImageHelpers",
-      "recovery"
-    ],
-    "title": {
-      "en": "The macOS disk arbitration daemon is wedged: diskutil list does not answer",
-      "de": "Der macOS-Datenträgerarbitrierungsdienst hängt: diskutil list antwortet nicht"
-    },
-    "detail": {
-      "en": "A bounded `diskutil list` did not answer within {probeSeconds} s and was killed. {hungProcesses} diskutil/hdiutil process(es) hang and {orphanImageHelpers} image helper process(es) back no attached image. `diskutil info` may still answer, but listing, mounting and attaching images wait forever, so every command that attaches a repo image stalls.",
-      "de": "Ein begrenztes `diskutil list` antwortete nicht innerhalb von {probeSeconds} s und wurde beendet. {hungProcesses} diskutil/hdiutil-Prozess(e) hängen und {orphanImageHelpers} Image-Hilfsprozess(e) gehören zu keinem eingehängten Image. `diskutil info` antwortet womöglich noch, aber Auflisten, Einhängen und Image-Anhängen warten ewig, sodass jeder Befehl, der ein Repo-Image einhängt, stehen bleibt."
-    },
-    "fix": {
-      "kind": "ask",
-      "note": {
-        "en": "Recovery needs root and is your decision: run `{recovery}` in a terminal, or reboot. The doctor never runs it.",
-        "de": "Die Wiederherstellung braucht Root und ist deine Entscheidung: `{recovery}` in einem Terminal ausführen oder neu starten. Der Doctor führt sie nie selbst aus."
-      }
-    }
-  },
-  "host.disk-arbitration-hung-processes": {
-    "area": "host",
-    "owner": "storage",
-    "severities": [
-      "warn"
-    ],
-    "data": [
-      "hungProcesses",
-      "orphanImageHelpers",
-      "hungAgeSeconds",
-      "recovery"
-    ],
-    "title": {
-      "en": "{hungProcesses} diskutil/hdiutil process(es) hang, the disk arbitration daemon may be wedged",
-      "de": "{hungProcesses} diskutil/hdiutil-Prozess(e) hängen, der Datenträgerarbitrierungsdienst könnte hängen"
-    },
-    "detail": {
-      "en": "A bounded `diskutil list` answered, but {hungProcesses} diskutil/hdiutil process(es) have run for more than {hungAgeSeconds} s and {orphanImageHelpers} image helper process(es) back no attached image. These are the leftovers of a wedged daemon or of a stuck image operation.",
-      "de": "Ein begrenztes `diskutil list` antwortete, aber {hungProcesses} diskutil/hdiutil-Prozess(e) laufen seit mehr als {hungAgeSeconds} s und {orphanImageHelpers} Image-Hilfsprozess(e) gehören zu keinem eingehängten Image. Das sind Überreste eines hängenden Dienstes oder einer festgefahrenen Image-Operation."
-    },
-    "fix": {
-      "kind": "ask",
-      "note": {
-        "en": "Recovery needs root and is your decision: run `{recovery}` in a terminal, or reboot. The doctor never runs it.",
-        "de": "Die Wiederherstellung braucht Root und ist deine Entscheidung: `{recovery}` in einem Terminal ausführen oder neu starten. Der Doctor führt sie nie selbst aus."
-      }
-    }
-  },
   "host.event-daemon-heavy": {
     "area": "host",
     "owner": "fseventsd",
@@ -1609,6 +1324,37 @@
       "note": {
         "en": "Restarting the service needs root and is your decision: run `{recovery}` in a terminal; it restarts empty and, with the markers on every cache image, stays small. The doctor never runs it.",
         "de": "Der Neustart des Dienstes braucht Root und ist deine Entscheidung: `{recovery}` in einem Terminal ausführen; er startet leer neu und bleibt dank der Marker auf jedem Cache-Image klein. Der Doctor führt ihn nie selbst aus."
+      }
+    }
+  },
+  "host.tree-change-rate-high": {
+    "area": "host",
+    "owner": "fseventsd",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "changesPerMinute",
+      "warnChangesPerMinute",
+      "windowSeconds",
+      "truncated",
+      "fseventsdMegabytes",
+      "restartAboveMegabytes",
+      "recovery"
+    ],
+    "title": {
+      "en": "{changesPerMinute} changes of the worktree per minute",
+      "de": "{changesPerMinute} Änderungen des Arbeitsbaums pro Minute"
+    },
+    "detail": {
+      "en": "At least {warnChangesPerMinute} changes per minute over the last {windowSeconds} s. The macOS file-event service logs every one of them and its memory grows with the volume of changes; the daemon `fseventsd` now holds {fseventsdMegabytes} MB. Background daemons (upload workers, sidecars, the replica) declare a file-event budget and back off beyond it; a rate that stays high points to a writer without one.",
+      "de": "Mindestens {warnChangesPerMinute} Änderungen pro Minute in den letzten {windowSeconds} s. Der macOS-Dateiereignisdienst protokolliert jede davon und sein Speicher wächst mit der Menge der Änderungen; der Dienst `fseventsd` belegt jetzt {fseventsdMegabytes} MB. Hintergrunddienste (Upload-Worker, Sidecars, das Replikat) deklarieren ein Dateiereignis-Budget und drosseln darüber hinaus; eine dauerhaft hohe Rate weist auf einen Schreiber ohne Budget hin."
+    },
+    "fix": {
+      "kind": "ask",
+      "note": {
+        "en": "Above {restartAboveMegabytes} MB resident the restart is your decision: run `{recovery}` in a terminal; it restarts empty. The doctor never runs it.",
+        "de": "Ab {restartAboveMegabytes} MB resident ist der Neustart deine Entscheidung: `{recovery}` in einem Terminal ausführen; er startet leer neu. Der Doctor führt ihn nie selbst aus."
       }
     }
   },

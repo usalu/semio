@@ -1,0 +1,1 @@
+{"waitSeconds":3,"maximumIdleMachineCpuPercent":20,"signalExitSeconds":8,"signals":["SIGINT","SIGTERM"]}

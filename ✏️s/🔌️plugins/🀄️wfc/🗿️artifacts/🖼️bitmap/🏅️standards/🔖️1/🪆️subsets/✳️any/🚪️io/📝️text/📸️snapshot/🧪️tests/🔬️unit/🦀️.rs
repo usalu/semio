@@ -47,3 +47,15 @@ fn intrinsic_pixels_have_physical_byte_fixtures() {
  for vector in fixture["vectors"].as_array().unwrap(){let bytes:Vec<u8>=vector["bytes"].as_array().unwrap().iter().map(|v|v.as_u64().unwrap() as u8).collect();let text=vector["base64"].as_str().unwrap();assert_eq!(crate::standards::v1::subsets::any::io::text::snapshot::encode_base64(&bytes),text);assert_eq!(crate::standards::v1::subsets::any::io::text::snapshot::decode_base64(text),Some(bytes.clone()));let region=crate::diff::BitmapPixelRegion{pixels:bytes.clone(),..Default::default()};let physical=crate::standards::v1::subsets::any::io::text::snapshot::bitmap_json_encode(&region);let oracle:serde_json::Value=serde_json::from_str(&physical).unwrap();assert_eq!(oracle["pixels"],text);assert!(<crate::diff::BitmapPixelRegion as semio_framework_value::FromValue>::from_value(oracle.clone().into()).is_err());let admitted:crate::diff::BitmapPixelRegion=crate::standards::v1::subsets::any::io::text::snapshot::bitmap_json_decode(&physical).unwrap();assert_eq!(admitted.pixels,bytes);}
  for text in fixture["refused"].as_array().unwrap(){assert!(crate::standards::v1::subsets::any::io::text::snapshot::decode_base64(text.as_str().unwrap()).is_none());}
 }
+
+#[test]
+fn solver_tokens_round_trip_and_reject_unknown_values() {
+    let mut snapshot = scene();
+    snapshot.solver.heuristic = "weighted-entropy".into();
+    snapshot.solver.restart.kind = "never".into();
+    let text = print_dsl(&snapshot);
+    assert!(text.contains("weighted-entropy"));
+    assert_eq!(parse_dsl(&text).unwrap(), snapshot);
+    assert!(parse_dsl(&text.replace("weighted-entropy", "unknown-heuristic")).is_err());
+    assert!(parse_dsl(&text.replace("never", "unknown-restart")).is_err());
+}

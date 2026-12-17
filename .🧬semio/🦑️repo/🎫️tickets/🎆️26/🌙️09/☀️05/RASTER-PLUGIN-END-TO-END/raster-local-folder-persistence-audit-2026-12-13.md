@@ -1,0 +1,9 @@
+# Raster Local Folder Persistence Probe
+
+The opt-in ticket script raster-local-folder-persistence.ts creates a unique folder under this ticket's generated directory, attaches that actual path through the normal React Sync card, paints the default Backdrop and waits for changed, stable folder files. It reloads the same page and browser context, clicks the remembered-folder reconnect only when offered, requires the original edited asset and exact Sharp-decoded exported PNG pixels, paints again and waits for another folder change. It never uses an external destination and leaves its unique generated folder for inspection.
+
+Invoke the ticket script through the repository capacity gate against the actual managed local React address; the coordinator should select the supported browser operation class.
+
+The probe requires the preview host folder endpoint to access the same local filesystem path. A changed folder hash alone does not identify the write; same-context reload, exact decoded PNG and a subsequent edit provide the content verification. It does not prove a separate browser profile, process restart, filesystem crash durability or cross-device synchronization. TypeScript transpilation reports no syntax diagnostics; the browser probe has not been run, and UI selectors remain unverified.
+
+Fresh headed React run 20261213T014259335Z-97669-8t95uw passed: the actual Sync folder attach wrote two local files; a brush stroke changed the persisted files; same-context reload offered Reconnect folder and the probe activated it; Sharp-decoded exported pixels exactly matched the edited image; a second brush stroke changed both pixels and folder files. Exit 0. Earlier runs exposed only fixture locator/timing issues: the sync status required keyboard activation, the closed attach card has no status text, Export PNG was an accessible button, and the Artifact button moved outside navigation when open. No product changes were made.

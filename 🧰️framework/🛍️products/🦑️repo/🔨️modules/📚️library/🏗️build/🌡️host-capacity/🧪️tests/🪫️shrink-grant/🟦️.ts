@@ -11,7 +11,7 @@ import {reserveGraphPlanCapacityV1} from "../../🟦️.ts";
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(realpathSync(tmpdir()),"shrink-grant-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const fast=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,load:{...buildPolicy.hostCapacity.load,overrideAfterMilliseconds:200},wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,sampleMaximumAgeMilliseconds:0}});
-const host=(total:number,available:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10});
+const host=(total:number,available:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760});
 const reserved=(directory:string):number[]=>{
  const grants=join(directory,"grants");
  return readdirSync(grants).filter(name=>name.endsWith(".json")).map(name=>(JSON.parse(readFileSync(join(grants,name),"utf8")) as {reservedMegabytes:number}).reservedMegabytes);

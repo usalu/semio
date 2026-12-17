@@ -1,0 +1,19 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
+@@ -80,7 +80,7 @@
+     let g=cx.retained_grant();let bytes=std::mem::size_of::<Option<SceneFrame>>()+std::mem::size_of::<Option<ArtboardWork>>();if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(())}let [w,h]=dimensions.unwrap();self.frame=Some(SceneFrame::new(w,h).with_authored(authored));self.artboard_work=None;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(())
+     }
+  fn transfer(&mut self,outcome:SceneTransfer){let adopt=outcome==SceneTransfer::Publish;if outcome==SceneTransfer::Discard{self.cancelled=true;if let Some(stage)=self.json_stage.as_mut(){stage.cancel()}self.retire_json=true;if let Some(raster)=self.raster.as_mut(){raster.cancel();}self.retire_assets=true;}if let Some(mut cache)=self.cache.take(){if !adopt{cache.cancel();}let(cleanup,output)=cache.into_retirement();self.paint_cleanup=Some(cleanup);if adopt{self.visual=Some(output.expect("only complete cache output may publish"));}else if let Some(scene)=output{self.discard=Some(PreparedSceneCloseJob::new(scene));}}if let Some(job)=self.producer.take(){let(cleanup,output)=job.into_retirement();self.cleanup=Some(cleanup);if let Some(plan)=output{self.raw_discard=Some(ScenePlanCloseJob::new(plan));}}if let Some(plan)=self.staged.take(){self.raw_discard=Some(ScenePlanCloseJob::new(plan));}}
+- fn cleanup_pending(&self)->bool{self.paint_cleanup.is_some()||self.discard.is_some()||self.raw_discard.is_some()||self.cleanup.is_some()||self.returned.is_some()||self.cancelled&&self.raster.is_some()||self.assets_retire.is_some()||self.retire_assets&&self.assets.is_some()||self.retire_json&&(self.json_stage.is_some()||self.json.is_some())||self.json_retire.is_some()||self.retire_json&&(self.artboard_work.is_some()||self.frame.is_some()||self.framing_work.is_some()||self.framing.is_some()||self.lane.is_some()||self.lane_spare.is_some())||self.lane_retire.is_some()||self.lane_spare_retire.is_some()}
++ fn cleanup_pending(&self)->bool{self.cancelled&&self.activation.is_some()||self.paint_cleanup.is_some()||self.discard.is_some()||self.raw_discard.is_some()||self.cleanup.is_some()||self.returned.is_some()||self.cancelled&&self.raster.is_some()||self.assets_retire.is_some()||self.retire_assets&&self.assets.is_some()||self.retire_json&&(self.json_stage.is_some()||self.json.is_some())||self.json_retire.is_some()||self.retire_json&&(self.artboard_work.is_some()||self.frame.is_some()||self.framing_work.is_some()||self.framing.is_some()||self.lane.is_some()||self.lane_spare.is_some())||self.lane_retire.is_some()||self.lane_spare_retire.is_some()}
+  fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,PluginLifecycleFailure>{
+   let grant=effect.grant();
+   if grant.maximum_items==0||grant.maximum_depth==0{return Ok(RetainedCloneStep::Progress(Default::default()));}
+@@ -153,6 +153,7 @@
+   child!(&self.returned);
+   if self.cleanup.as_ref().is_some_and(DocumentVectorRetirement::source_pending){return Ok([0,0,0,1]);}
+   child!(&self.paint_cleanup);child!(&self.discard);child!(&self.raw_discard);child!(&self.cleanup);
++  if self.cancelled&&self.activation.is_some(){return Ok([0,0,0,1])}
+   Ok([0;4])
+  }
+  fn begin_close(&mut self){self.cancelled=true;self.transfer(SceneTransfer::Discard);if let Some(scene)=self.visual.take(){self.discard=Some(PreparedSceneCloseJob::new(scene));}}

@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"name": "a stage that finishes returns its value", "bodyMs": 20, "deadlineMs": 300, "armAfterMs": 0, "abortAfterMs": 0, "expected": "done"},
+    {"name": "a parked stage refuses with its name after the deadline", "bodyMs": 0, "deadlineMs": 120, "armAfterMs": 0, "abortAfterMs": 0, "expected": "stalled"},
+    {"name": "a signal cancels a parked stage with its own reason", "bodyMs": 0, "deadlineMs": 2000, "armAfterMs": 0, "abortAfterMs": 50, "expected": "cancelled"},
+    {"name": "a long leading part does not count before the deadline is armed", "bodyMs": 200, "deadlineMs": 100, "armAfterMs": 190, "abortAfterMs": 0, "expected": "done"}
+  ]
+}

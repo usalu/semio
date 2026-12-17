@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "description": "The reduced-memory wasm-bindgen generator: walrus 0.27.2 records an instruction offset map for every instruction of every function even when no DWARF is generated, and keeps the slack of every instruction vector. Both together are 2.6 GB of the 9.2 GB peak of the 167 MiB Puzzle browser core (measured 9195 MB stock, 6538 MB patched, same output). The patch is two exact source replacements; the generator is rebuilt from the locked sources.",
+  "walrus": {
+    "version": "0.27.2",
+    "file": "src/module/functions/local_function/mod.rs",
+    "replacements": [
+      {
+        "before": "            instruction_mapping.insert(pos - code_address_offset, loc);\n",
+        "after": "            if module.config.generate_dwarf {\n                instruction_mapping.insert(pos - code_address_offset, loc);\n            }\n"
+      },
+      {
+        "before": "        debug_assert!(ctx.controls.is_empty());\n",
+        "after": "        debug_assert!(ctx.controls.is_empty());\n        for (_, sequence) in func.builder.arena.iter_mut() {\n            sequence.instrs.shrink_to_fit();\n        }\n"
+      }
+    ]
+  },
+  "stamp": "reduced-memory"
+}

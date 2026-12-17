@@ -39,3 +39,24 @@ fn native_scheduler_returns_the_full_authored_queue_and_recent_finished_window()
     assert_eq!(number(&waiting.last().unwrap()["position"]), number(&policy()["maxQueued"]));
     assert_eq!(snapshot["finished"].as_array().unwrap().len() as u64, number(&store_protocol()["finishedRows"]));
 }
+
+#[test]
+fn status_lifecycle_leaves_queued_work_unstarted() {
+    let fixture: Value = serde_json::from_str(include_str!("../📸️native-status/query-lifecycle.json")).unwrap();
+    let mut state = empty();
+    for event in fixture["events"].as_array().unwrap() { store::apply(policy(), &mut state, event).unwrap(); }
+    let now = number(&fixture["now"]);
+    let mut events = Vec::new();
+    expire(policy(), &mut state, &mut events, now, &|_| None,
+        &|process| if fixture["deadPids"].as_array().unwrap().contains(&process["pid"]) { Owner::Gone } else { Owner::Alive },
+        None, None).unwrap();
+    let view = snapshot::project(&state, now, number(&fixture["budget"])).unwrap();
+    for name in ["running", "queued"] {
+        let ids = view[name].as_array().unwrap().iter().map(|job| job["jobId"].clone()).collect::<Vec<_>>();
+        assert_eq!(json!(ids), fixture["expected"][name]);
+    }
+    let finished: serde_json::Map<String,Value> = view["finished"].as_array().unwrap().iter()
+        .map(|job| (job["jobId"].as_str().unwrap().to_owned(),job["exit"].clone())).collect();
+    assert_eq!(json!(finished),fixture["expected"]["finished"]);
+    assert_eq!(events.len(),3);
+}

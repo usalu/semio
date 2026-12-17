@@ -1,0 +1,21 @@
+{
+  "schema": "semio.raster.two-client-collaboration-scenario/v1",
+  "version": 1,
+  "authors": ["author-a", "author-b"],
+  "layerSize": 4,
+  "layers": ["l1", "l2", "l3", "l4"],
+  "phases": [
+    { "name": "connected", "edits": [
+      { "author": "author-a", "layer": "l1", "color": "#ff0000", "expectedRgba": [255, 0, 0, 255] },
+      { "author": "author-b", "layer": "l2", "color": "#00ff00", "expectedRgba": [0, 255, 0, 255] }
+    ] },
+    { "name": "relay-cut", "edits": [
+      { "author": "author-a", "layer": "l3", "color": "#0000ff", "expectedRgba": [0, 0, 255, 255] },
+      { "author": "author-b", "layer": "l4", "color": "#ffff00", "expectedRgba": [255, 255, 0, 255] }
+    ] }
+  ],
+  "expectations": {
+    "cutEditsStayLocalUntilReconnect": true,
+    "bothConvergeOnFullRgbaAndHistory": true
+  }
+}

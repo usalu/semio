@@ -1,0 +1,14 @@
+# Draw Group Runtime Integration Audit — 13 December
+
+Read-only inspection of the four guarded bundles named in [attachment admission](draw-group-attachment-admission-dec13.md). No build or GPU execution was run.
+
+## Confirmed blocker
+
+- The reconciled ingress bundle’s frame-job unit test at line 442 still calls poll_runtime_on_original_caller with four arguments. Its staged definition in frame-job/🦀️.rs:655 adds group_cut before cx. This test cannot type-check when compiled. Supply the intended cut (or None for this no-group fixture), then compile the assembled test target. Its two into_preparation callers were updated, but this call was not.
+
+## Admission and execution evidence still required
+
+- configure_prepared_groups in the staged gpu-context-and-meshes/🦀️.rs:86 installs the grant, while the staged host only reads prepared_group_cut at frame-generation-and-os-host/🦀️.rs:394. The candidate report already notes missing native/browser root grant wiring and offscreen export cut. Until those paths provide the cut, Canvas groups are refused by PacketGroups::layer (group-measure/🦀️.rs:86). Verify a real host frame and request-sized export each prepare with their issuing device’s actual grant and physical extent; test resize between admission and presentation and assert stale cuts are rejected and readmitted.
+- The staged presentation reserves the entire bundle in prepared-upload-and-present-steps/🦀️.rs:139 and the lease defers charge release through queue completion (attachment-memory/🧷️lease.rs:43). Existing reservation tests use a test double. On the assembled real backend, exercise two competing frames on cloned devices, cancellation before and after submission, delayed completion, and retry; assert the ledger is charged until actual completion and progress resumes without another external input.
+- The cropped compositor closes to the actual parent in group-attachments/🦀️.rs:163; its encoder writes a shared uniform and submits a parent copy followed by a render pass (world-material-and-effect-encoding/🦀️.rs:555). The independent shader pixel run does not exercise integrated command ordering, actual attachment formats, nested parent selection, or allocation and retirement. Run real GPU pixel comparisons for sibling and nested groups with distinct modes and alpha and overlapping cropped bounds, including DPR and edge clipping, both surface formats and offscreen export; compare to the independent Canvas oracle. Assert validation scopes are clean.
+- Parser success is not type checking and the test-double ledger harness is not an assembled backend. Run source-matched compile/tests across the staged device, builder, ingress and presentation as one tree, followed by native and browser integration tests on a ready worker. Check real retained-scene insertion and image upload at the same atomic ownership boundary before claiming end-to-end coverage.

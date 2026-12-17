@@ -1,0 +1,1 @@
+{"version":1,"config":".cargo/config.toml","target":"wasm32-unknown-unknown","flags":[["-C","symbol-mangling-version=hashed"],["-Z","unstable-options"]]}

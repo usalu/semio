@@ -1,0 +1,19 @@
+# Slot Cut Cutter Envelopes — 2026-12-13
+
+## Current model
+
+The three capabilities are declared at `✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🦀️.rs:127-136,145-155` and `🧩️extensions/🔩️metal/🦀️.rs:132-141`. All supply only slot width, length and depth to `MeasureRecipe::SlotCut`. The inference `process3d/.../🧬️schema/💡️inferences/🦀️.rs:648-673` makes exactly the same centered box for each: width = slotWidth, depth = slotLength, height = slotDepth. This does not distinguish the cutter's body from a completed removal envelope, specify blade diameter or reach, or define a path and depth relative to the entered stock face.
+
+## Physical distinctions
+
+- `tableSaw.dado` explicitly describes a stacked circular dado set, much wider than a single kerf, and feed of the workpiece past a depth-set blade. An edge-to-edge straight feed with a stable full-width stack can leave a flat-bottom rectangular groove within the stock. Blind/stopped ends instead depend on blade diameter, entry, and motion; a single box is not a general valid proof. Current catalog supplies no dado diameter, stack geometry or feed boundary.
+- `circularSaw.plungeGroove` describes a hand-held toothed circular blade, lowered to controlled immersion and translated along a finite groove. Its kerf is limited by the actual blade and repeated passes if wider; a finite swept disc has radius-dependent curved ends/overcut at the surface. The same machine's crosscut provides the closest existing disc representation: `DiscCut` produces an edge-oriented cylinder using blade diameter and kerf, but these parameters currently belong only to crosscut, not plungeGroove. A proper depth stop must bind the cutter centre to the actual stock face and validate reach, path and remaining web. A single stationary disc captures one plunge, not the full translated groove.
+- `angleGrinder.grindSlot` uses an abrasive wheel with its own diameter, thickness/profile and orientation, material and reach; its declared slot width is not proof of a single disc thickness. A shallow finite pass can have curved ends and depends on wheel/guard and stroke; weld preparation may need a distinct profile. A compatible thin edge-on wheel can share the same swept-disc geometry machinery as the circular saw, only after those parameters and correct semantics are authored.
+
+None of the current slot recipes proves how a stock envelope was actually cut. Reusing the existing static cylinder as the whole slot would lose the finite travel, and replacing it with a box without a specified through-feed remains an assumption.
+
+## Replay and admission seams
+
+`🧬️schema/💡️inferences/🦀️.rs:175-206,233-246` builds centred/posed native B-Rep primitives and maps generic Cut to the tool solid; `🌳tree/🧮️evaluation/🦀️.rs:560-574` cuts the actual input through `kernel.cut` and extracts connected lumps. Native `🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs:17-20` creates the cylinder. The existing cylindrical `DiscCut` is a static solid with orientation, not a declared swept-disc pass or depth stop.
+
+`✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs:31-47` generates the pointer preview and evaluates capability rules; `✏️editor/🎮️commands/🪜️step/🦀️.rs:46-87` performs parameter-range/stock/placement rules and creates the committed measure, with dedicated validators for other constructive operations. A robust new path should have shared preview/commit/replay validation, actual stock-face/depth and path checks, schema-first machine parameters and serialization, and native B-Rep regression including Unicode-independent geometric witnesses, zero/over-depth, reach, width, end shape, stock boundaries and matching preview/commit. Existing `🧬️schema/💡️inferences/🧪️tests/🔬️rules/🦀️.rs:323` only verifies the generic slot box volume; it does not demonstrate the three machine operations. No production files or jobs were changed.

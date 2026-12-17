@@ -1,0 +1,91 @@
+{
+  "cases": [
+    {
+      "id": "bounded",
+      "poll": {
+        "instance": 4,
+        "operation": 42,
+        "generation": 7,
+        "drives": 100,
+        "awaiting": 5,
+        "submitted": 0,
+        "rejected": 0,
+        "outcome": 20,
+        "terminal": 1,
+        "fallback": 3,
+        "error": 0,
+        "conflict": false
+      },
+      "app": {
+        "instance": 4,
+        "operation": 42,
+        "generation": 7,
+        "pending": 1,
+        "replay": 0,
+        "progress": 18,
+        "complete": 1,
+        "error": 0,
+        "conflict": false
+      },
+      "valid": true
+    },
+    {
+      "id": "foreign",
+      "poll": {
+        "instance": 4,
+        "operation": 42,
+        "generation": 7,
+        "drives": 30,
+        "awaiting": 0,
+        "submitted": 0,
+        "rejected": 0,
+        "outcome": 20,
+        "terminal": 1,
+        "fallback": 0,
+        "error": 0,
+        "conflict": false
+      },
+      "app": {
+        "instance": 4,
+        "operation": 43,
+        "generation": 7,
+        "pending": 0,
+        "replay": 0,
+        "progress": 19,
+        "complete": 1,
+        "error": 0,
+        "conflict": false
+      },
+      "valid": false
+    },
+    {
+      "id": "overcount",
+      "poll": {
+        "instance": 4,
+        "operation": 42,
+        "generation": 7,
+        "drives": 30,
+        "awaiting": 0,
+        "submitted": 0,
+        "rejected": 0,
+        "outcome": 2,
+        "terminal": 0,
+        "fallback": 0,
+        "error": 0,
+        "conflict": false
+      },
+      "app": {
+        "instance": 4,
+        "operation": 42,
+        "generation": 7,
+        "pending": 0,
+        "replay": 0,
+        "progress": 3,
+        "complete": 0,
+        "error": 0,
+        "conflict": false
+      },
+      "valid": false
+    }
+  ]
+}

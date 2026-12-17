@@ -1,0 +1,7 @@
+# React Capacity Diagnosis
+
+Read-only inspection of `repo capacity status` found `root:dev playground layout` waiting for 4096 MB and its `stage:generated` waiting for 1792 MB. They are separate waiters; the latter subsequently reported queue-order behind the former. At the sampled instant the root's warden subject held about 91 MB while waiting, which does not measure its build peak.
+
+The `dev-playground-layout` estimate contains recent recorded peaks of 3908 MB over 2370 seconds and 3507 MB over 1620 seconds, alongside 1719 MB over 450 seconds. `residentRootReservationV1` adds the estimate margin and caps the result at the policy's maximum phase reservation, explaining the current 4096 MB request. The records alone do not establish staleness. As documented in `DEV-SCRIPT-MEMORY-GRANT-20261216.md`, learning takes the maximum of own RSS and observed grant footprint; those peaks do not establish own-process RSS or isolate Rust descendants.
+
+The root is a resident server whose acquisition runs in the background; the stage can request its own admission while the root waits. No documented, proven launcher mode was found that safely omits the root reservation and still establishes the current activation. The stale-component serve mode does not prove a current component; a separate existing-output serve needs matching activation evidence. Continue through normal capacity admission rather than lowering the grant or bypassing the gate.

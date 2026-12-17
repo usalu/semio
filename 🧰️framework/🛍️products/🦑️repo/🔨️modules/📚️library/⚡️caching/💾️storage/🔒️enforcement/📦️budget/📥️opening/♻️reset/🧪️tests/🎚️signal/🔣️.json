@@ -5,5 +5,10 @@
     {"name": "no adapter signal", "adapter": "none", "outcome": "output"},
     {"name": "quiet derived adapter signal", "adapter": "derived-quiet", "outcome": "output"},
     {"name": "fired derived adapter signal", "adapter": "derived-fired", "outcome": "cancelled"}
+  ],
+  "census": [
+    {"state": "absent", "held": false},
+    {"state": "unheld", "held": false},
+    {"state": "held", "held": true}
   ]
 }

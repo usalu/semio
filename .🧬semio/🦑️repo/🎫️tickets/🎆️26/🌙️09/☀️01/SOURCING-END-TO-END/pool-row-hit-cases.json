@@ -1,0 +1,43 @@
+{
+  "viewportHeight": 96,
+  "rowCount": 128,
+  "controlHeight": 32,
+  "cases": [
+    {
+      "name": "content-sized horizontal control row",
+      "axis": "horizontal",
+      "grow": false,
+      "shared": true,
+      "presentation": "min-content",
+      "formerlyClickable": false,
+      "clickable": true
+    },
+    {
+      "name": "growing horizontal control row",
+      "axis": "horizontal",
+      "grow": true,
+      "shared": true,
+      "presentation": "min-content",
+      "formerlyClickable": false,
+      "clickable": true
+    },
+    {
+      "name": "vertical shared container",
+      "axis": "vertical",
+      "grow": true,
+      "shared": true,
+      "presentation": "0px",
+      "formerlyClickable": false,
+      "clickable": false
+    },
+    {
+      "name": "plain horizontal container",
+      "axis": "horizontal",
+      "grow": false,
+      "shared": false,
+      "presentation": "0px",
+      "formerlyClickable": false,
+      "clickable": false
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "parent_sha256": "d9ba43bc8bf22ef5d61b325f40ff9737e40c210a6469ea3512695a474f4ccc7f",
+  "bases": {
+    "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🏟️arena/🦀️.rs": "2fdf76c77190cc5e5ace9e2ee881a99c8e10a390b0f019ae1a89c26ed4982f8a",
+    "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🌿️ui-tree-core-and-layout/🦀️.rs": "13fce2d17c2b1e0b3f2966ab752e858caf04d6eaeb02e20b2a4a2947b9f590c7",
+    "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/✍️drag-scroll-and-edit-api/🦀️.rs": "4b0151ea523cc40f39be21c36ee2de9e2386ca7403e91bf1e53453678d2bef02",
+    "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🔬️reference/🦀️.rs": "e19d6e731fc53e5afffdcf2881c4404a1385b6a63881edf9f695ca71fd4805ae",
+    "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🔗️tree-structure-edits/🦀️.rs": "2963f94780bd84358a1a40fc6bad5a9b0f345ee75860ce204973da5cabff0ca5"
+  },
+  "status": "experimental, not for activation"
+}

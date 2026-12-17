@@ -7,13 +7,6 @@ export async function nativeRepoRecoveryPortsV1(plan:NativeRepoRecoveryPlanV1):P
   const {runDevcontainerHookV1}=await import("../../../../⚡️caching/📦️artifacts/🐳️containers/🔁️lifecycle/🟦️.ts");
   await runDevcontainerHookV1(step,repoRoot,control.signal);
  }};
- if(plan.kind==="cache-image")return{image:async(context,target)=>{
-  const owner=await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/📜️script.ts");
-  if(target.operation==="reclaim")await owner.runRepositoryImageReclaimV1(context,target.profile);
-  else if(target.operation==="reclaim-wait")await owner.runRepositoryRustImageReclaimWaitV1(context);
-  else if(target.operation==="grow"){const {profile,minimumFreeBytes}=owner.readElasticGrowArgumentsV1([target.profile]);await owner.runRepositoryElasticGrowV1(context,profile,minimumFreeBytes);}
-  else await owner.runRepositoryElasticRegrowV1(context,target.profile,true);
- }};
  if(plan.kind==="cache-reset")return{reset:async(context,profile)=>(await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/📜️script.ts")).runInactiveRepositoryCacheResetV1(context,profile)};
  if(plan.kind==="maintenance")return{maintenance:async(context,operation)=>(await import("../../../../⚡️caching/🧹️pruning/🏪️budget/📜️script.ts")).runInactiveCompilerMaintenanceV1(context,operation)};
  const builder=await import("../../../../../💻️client/🔌️mcp/🟦️.ts");

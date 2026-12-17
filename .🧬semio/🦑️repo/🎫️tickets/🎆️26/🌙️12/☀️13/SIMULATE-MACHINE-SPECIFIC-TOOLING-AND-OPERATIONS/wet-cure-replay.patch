@@ -1,0 +1,141 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
+@@ -189,6 +189,7 @@
+         ProcessMeasure::Cut { tool, pose } => solid_for_spec(kernel, tool, pose),
+         ProcessMeasure::Drill { radius, depth, pose } => solid_for_spec(kernel, &WorkingSolid::Cylinder { radius: *radius, height: *depth }, pose),
+         ProcessMeasure::Attach { component, pose } => solid_for_spec(kernel, component, pose),
++        ProcessMeasure::WetCure { .. } => Err(BrepError::Operation("wet cure has no material tool solid".into())),
+     }
+ }
+ 
+@@ -483,10 +484,11 @@
+         MeasureRecipe::CylinderAttach { radius, length } => ProcessMeasure::Attach { component: WorkingSolid::Cylinder { radius: value(radius), height: value(length) }, pose: Pose::default() },
+         MeasureRecipe::BoxAttach { width, depth, height } => ProcessMeasure::Attach { component: WorkingSolid::Box { width: value(width), depth: value(depth), height: value(height) }, pose: Pose::default() },
+         MeasureRecipe::SphereAttach { radius } => ProcessMeasure::Attach { component: WorkingSolid::Sphere { radius: value(radius) }, pose: Pose::default() },
++        MeasureRecipe::WetCure { duration, width, depth } => ProcessMeasure::WetCure { duration_seconds: value(duration), blanket_width: value(width), blanket_depth: value(depth), pose: Pose::default() },
+     };
+     if let Some(position) = position {
+         let pose = match &mut measure {
+-            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } => pose,
++            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
+         };
+         pose.position = position;
+     }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🦀️.rs	
+@@ -41,6 +41,7 @@
+     Cut,
+     Drill,
+     Attach,
++    WetCure,
+ }
+ 
+ /// 🧱️ One piece: the stock or one output of a step, with the step that processes it further.
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
+@@ -15,6 +15,7 @@
+     handle: GeometryHandle,
+     volume: f64,
+     bounds: BoundingBox,
++    curing: Option<crate::curing::ConcreteCuringState>,
+ }
+ 
+ /// 🪜️ What a step did to its input piece: its output pieces in order, the component an attach fused on, or why the kernel refused it.
+@@ -123,21 +124,28 @@
+ fn record_of(kernel: &Brep, handle: GeometryHandle) -> Result<PieceRecord, BrepError> {
+     let volume = kernel.volume(&handle)?;
+     let bounds = kernel.bounds_sync(&handle)?;
+-    Ok(PieceRecord { handle, volume, bounds: BoundingBox { min: bounds.min, max: bounds.max } })
++    Ok(PieceRecord { handle, volume, bounds: BoundingBox { min: bounds.min, max: bounds.max }, curing: None })
+ }
+ 
+-fn run_step(kernel: &mut Brep, input: &GeometryHandle, measure: &ProcessMeasure) -> Result<StepResult, BrepError> {
++fn run_step(kernel: &mut Brep, input: &PieceRecord, measure: &ProcessMeasure) -> Result<StepResult, BrepError> {
++    if let ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } = measure {
++        if !blanket_width.is_finite() || *blanket_width <= 0.0 || !blanket_depth.is_finite() || *blanket_depth <= 0.0 { return Err(BrepError::Operation("invalid wet-cure blanket dimensions".into())); }
++        let curing = crate::curing::advance_wet_cure(input.curing.ok_or_else(|| BrepError::Operation("wet curing requires concrete material evidence".into()))?, *duration_seconds, true).ok_or_else(|| BrepError::Operation("invalid wet-cure duration".into()))?;
++        return Ok(StepResult { outputs: vec![PieceRecord { curing: Some(curing), ..input.clone() }], component: None, failure: None });
++    }
+     let tool = tool_solid_for_measure(kernel, measure)?;
+     if matches!(measure, ProcessMeasure::Attach { .. }) {
+-        let fused = kernel.fuse(input, &tool)?;
+-        return Ok(StepResult { outputs: vec![record_of(kernel, fused)?], component: Some(record_of(kernel, tool)?), failure: None });
++        let fused = kernel.fuse(&input.handle, &tool)?;
++        let mut output = record_of(kernel, fused)?;
++        output.curing = input.curing;
++        return Ok(StepResult { outputs: vec![output], component: Some(record_of(kernel, tool)?), failure: None });
+     }
+-    let remainder = match kernel.cut(input, &tool) {
++    let remainder = match kernel.cut(&input.handle, &tool) {
+         Ok(solid) => kernel.lumps(&solid)?,
+         Err(BrepError::EmptyResult) => Vec::new(),
+         Err(error) => return Err(error),
+     };
+-    let outputs = remainder.into_iter().map(|lump| record_of(kernel, lump)).collect::<Result<Vec<_>, _>>()?;
++    let outputs = remainder.into_iter().map(|lump| { let mut record = record_of(kernel, lump)?; record.curing = input.curing; Ok(record) }).collect::<Result<Vec<_>, BrepError>>()?;
+     Ok(StepResult { outputs, component: None, failure: None })
+ }
+ //#endregion 🔖️Memo
+@@ -151,6 +159,7 @@
+     pub handle: GeometryHandle,
+     pub volume: f64,
+     pub attachment: bool,
++    pub curing: Option<crate::curing::ConcreteCuringState>,
+ }
+ 
+ /// 🌳️ A replayed tree with the live kernel handle of every leaf piece and attachment, in tree order.
+@@ -206,6 +215,7 @@
+         ProcessMeasure::Cut { .. } => TreeMeasureKind::Cut,
+         ProcessMeasure::Drill { .. } => TreeMeasureKind::Drill,
+         ProcessMeasure::Attach { .. } => TreeMeasureKind::Attach,
++        ProcessMeasure::WetCure { .. } => TreeMeasureKind::WetCure,
+     }
+ }
+ 
+@@ -223,7 +233,7 @@
+             None => (fallback, Vec::new(), None),
+         };
+         let attachment = attachment.map(|(node, signature, handle)| {
+-            self.pieces.push(ReplayedPiece { id: node.id.clone(), signature, handle, volume: node.volume, attachment: true });
++            self.pieces.push(ReplayedPiece { id: node.id.clone(), signature, handle, volume: node.volume, attachment: true, curing: None });
+             node
+         });
+         let outputs = outputs.into_iter().map(|slot| self.piece_node(slot)).collect();
+@@ -238,7 +248,7 @@
+         let state = if self.slots[slot].placeholder { PieceState::Pending } else if evaluated_consumer.is_some() { PieceState::Consumed } else { PieceState::Leaf };
+         if state == PieceState::Leaf {
+             let record = &self.slots[slot].record;
+-            self.pieces.push(ReplayedPiece { id: id.clone(), signature: self.slots[slot].signature, handle: record.handle.clone(), volume: record.volume, attachment: false });
++            self.pieces.push(ReplayedPiece { id: id.clone(), signature: self.slots[slot].signature, handle: record.handle.clone(), volume: record.volume, attachment: false, curing: record.curing });
+         }
+         let step = consumer.map(|step| Box::new(self.step_node(step, StepState::Pending)));
+         let Slot { record, producer, index, .. } = &self.slots[slot];
+@@ -304,7 +314,7 @@
+             let result = match session.tables.get(step_signature) {
+                 Some(result) => result,
+                 None => {
+-                    let result = Arc::new(run_step(session.kernel_mut(), &input_record.handle, &step.measure).unwrap_or_else(|error| StepResult { outputs: Vec::new(), component: None, failure: Some(error) }));
++                    let result = Arc::new(run_step(session.kernel_mut(), &input_record, &step.measure).unwrap_or_else(|error| StepResult { outputs: Vec::new(), component: None, failure: Some(error) }));
+                     session.tables.insert(step_signature, Arc::clone(&result));
+                     result
+                 }
+@@ -344,6 +354,7 @@
+     pub mesh: semio_plugin::MeshData,
+     pub volume: f64,
+     pub attachment: bool,
++    pub curing: Option<crate::curing::ConcreteCuringState>,
+ }
+ 
+ /// 📦️ Evaluates editor previews without exposing temporary kernel geometry. Keeps the kernel step memo and the tessellation of recently
+@@ -423,7 +434,7 @@
+                 mesh
+             }
+         };
+-        Ok(ProcessedPiece { id: piece.id.clone(), signature: piece.signature, mesh, volume: piece.volume, attachment: piece.attachment })
++        Ok(ProcessedPiece { id: piece.id.clone(), signature: piece.signature, mesh, volume: piece.volume, attachment: piece.attachment, curing: piece.curing })
+     }
+ }
+ 

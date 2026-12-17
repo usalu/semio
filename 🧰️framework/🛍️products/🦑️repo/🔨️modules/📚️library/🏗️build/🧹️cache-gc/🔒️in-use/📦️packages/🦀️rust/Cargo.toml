@@ -1,0 +1,24 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-repo-cache-gc-in-use"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The in-use registry verdict of the cache collectors as Rust: the same pure decision as the TypeScript module, checked against the same recorded vectors"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-cache-gc-in-use"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-io-ordered-json = { path = "../../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+
+[[test]]
+name = "vectors"
+path = "../../🧪️tests/🦀️.rs"

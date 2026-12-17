@@ -4,7 +4,7 @@
   "definitions": {
     "Policy": {
       "const": {
-        "compilerPrograms": ["cargo", "rustc", "rustup", "rustdoc", "wasm-pack", "wasm-bindgen", "cc", "clang", "gcc", "g++", "swiftc", "xcodebuild", "gradle", "tsc", "esbuild", "vite", "webpack", "rollup"],
+        "compilerPrograms": ["go", "cargo", "rustc", "rustup", "rustdoc", "wasm-pack", "wasm-bindgen", "cc", "clang", "gcc", "g++", "swiftc", "xcodebuild", "gradle", "tsc", "esbuild", "vite", "webpack", "rollup"],
         "scriptClass": "phase:script",
         "scriptFloorMegabytes": 2048,
         "compileClass": "phase:compile",

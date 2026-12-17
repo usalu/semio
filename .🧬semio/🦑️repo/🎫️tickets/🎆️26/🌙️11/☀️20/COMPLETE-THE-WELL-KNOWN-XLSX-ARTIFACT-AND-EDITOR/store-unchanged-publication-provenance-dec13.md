@@ -1,0 +1,11 @@
+# Unchanged batch publication and provenance
+
+The staged batch loop now consumes successful unchanged preparations and retains their nonfatal diagnostics separately from edit history. When original provenance is present, the handoff parks exactly one origin from the head of the deque. It uses the native single-owner retirement cursor and blocks the next input until that origin has retired. Cancellation includes the parked origin and report ledger in paid closure.
+
+Mixed batches use admitted inputs minus settled unchanged inputs for the remaining-work check. The prepared edit validates forwards and mutation metadata against folded items. Announcements count the persisted forwards in both ordinary and original commit. A skipped item leaves the previous staged worksheet root in place. A wholly unchanged ordinary batch returns an explicit `Unchanged` result before cursor preparation, without constructing a generation receipt.
+
+Repo run `20261213T162240049Z-77530-ff954x` passed three focused Rust laws. They verified mixed counts and diagnostic order, zero diagnostic allocation for quiet no-op inputs, and a skipped origin followed by a changed item and another skip. The fixture denied an underfunded move, kept the next provenance at the head, blocked while origin retirement was pending, and drained on cancellation. It models the native retirement effect. The verifier also parsed the staged publisher source and checked the placement of the no-edit branch and folded row checks. Full native Store execution remains unverified.
+
+The staged publication patch still needs caller integration. The typed-operation publisher must transfer or report the unchanged diagnostics and close owners before normal terminal success and ACK. The cold path must recognize semantic no-change, and durable publication groups still need a successful unchanged member that participates in the common decision without claiming a prepared edit root or generation receipt. A native mixed-group and all-unchanged group acceptance run is outstanding. No replicated product source was changed.
+
+The staged mixed shared-string and numeric row also passed seven fixture tests, including cancellation after shared-string output. XlsxWriter and openpyxl independently confirmed the resulting row and shared-string table. [Mixed row verification](mixed-shared-row-dec13.md)

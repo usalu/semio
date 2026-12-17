@@ -6,7 +6,6 @@ import {resolve,join} from "node:path";
 import {tmpdir} from "node:os";
 import {randomUUID} from "node:crypto";
 import {createScriptProcessEnvelope,withScriptProcessEnvelope,createIssuedResourceControlV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import {observeInactivePublicationV1} from "../../../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts";
 import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import fixture from "./🔣️.json";
 
@@ -42,7 +41,7 @@ test("issued workspace caller can inspect its own partition and foreign workspac
   const envelope=createScriptProcessEnvelope({version:1,owner:"workspace-root",maximumElapsedMilliseconds:10000},{workspaceRoot:root},Date.now());
   await withScriptProcessEnvelope(envelope,async invocation=>{
     const control=createIssuedResourceControlV1(invocation,"clean:dependency-preservations",10000);
-    expect(await observeInactivePublicationV1(root,"leases",control)).toBeNull();
+    expect(ownedWorkspaceOfV1({root:callerRepositoryRootV1(invocation.capabilities),original:callerOriginalRootV1(invocation.capabilities)},root)).toBe(root);
     expect(ownedWorkspaceOfV1({root:callerRepositoryRootV1(invocation.capabilities),original:callerOriginalRootV1(invocation.capabilities)},resolve(root,"..","foreign"))).toBeUndefined();
   });
 }));
@@ -56,8 +55,9 @@ test("an issued caller that runs in a command snapshot inspects the original wor
       const control=createIssuedResourceControlV1(invocation,"clean:snapshot-caller",10000);
       expect(callerRepositoryRootV1(invocation.capabilities)).toBe(frozen);
       expect(callerOriginalRootV1(invocation.capabilities)).toBe(root);
-      expect(await observeInactivePublicationV1(root,"leases",control)).toBeNull();
-      expect(await observeInactivePublicationV1(join(frozen,"a"),"leases",control)).toBeNull();
+      const authority={root:callerRepositoryRootV1(invocation.capabilities),original:callerOriginalRootV1(invocation.capabilities)};
+      expect(ownedWorkspaceOfV1(authority,root)).toBe(root);
+      expect(ownedWorkspaceOfV1(authority,join(frozen,"a"))).toBe(root);
       expect(ownedWorkspaceOfV1({root:callerRepositoryRootV1(invocation.capabilities),original:callerOriginalRootV1(invocation.capabilities)},resolve(root,"..","foreign"))).toBeUndefined();
     });
   }finally{for(const[key,value]of[["SEMIO_SOURCE_SNAPSHOT",saved.marker],["SEMIO_SOURCE_SNAPSHOT_RECEIPT",saved.receipt]]as const){if(value===undefined)delete process.env[key];else process.env[key]=value;}}

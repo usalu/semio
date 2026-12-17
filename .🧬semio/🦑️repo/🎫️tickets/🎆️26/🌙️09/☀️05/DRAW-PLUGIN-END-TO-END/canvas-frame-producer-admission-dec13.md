@@ -1,0 +1,9 @@
+# Paid mounted producer admission
+
+The guarded child `wgpu-canvas-frame-producer-admission-dec13.zip`, SHA-256 `143b90d183f2b2e5e07034ae2ab13a520c440b6195dbad5560776512c772e4a1`, is based on `wgpu-mounted-canvas-producer-candidate-dec13.zip`, SHA-256 `816492fdc5e3820fbfe237f420b77a0b41b0a73fd611c8cc6d951e4b2ea07ea6`. It also carries the previously tested frame-receipt child. The managed scene gate remains closed.
+
+`UiDocumentFrameCursor::install_canvas_producer_original_step` accepts caller-owned options for limits and the pending boxed producer. It invokes the concrete producer's funded reservation, then the existing cursor installation in a separate original-source effect. A denial leaves the applicable owner in place. If effect settlement fails after the callback, the moved producer remains owned by either the pending slot or cursor. `close_canvas_producer_admission_original_step` retires a cancelled pending producer or unused scalar limits under the original retirement turn and checks that a producer reporting completion is empty.
+
+Run `20261213T074903782Z-69810-7fj6ic` linked the concrete mounted producer, the exact cursor installation method, and an original-job fixture. Three native tests passed: zero-grant allocation denial followed by funded reserve and install; cancellation before reservation; and cancellation after reservation with a denied release followed by paid closure. SQLite 3.50.4 matched the finite admission ordering cases. These tests do not typecheck the entire renderer or invoke the scheduler.
+
+The scheduler must own the limits and pending slots through installation or paid cancellation and retain any returned `OriginalTurnFailure`. The default path does not create a producer. Before managed painting can run, the scheduler must supply its admission and close budgets, and the frame path still needs its partitioned same-source producer loan and interrupted-receipt recovery.

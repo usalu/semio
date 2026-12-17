@@ -1,0 +1,11 @@
+{
+  "nowMs": 1797345430803,
+  "fallback": {"version": 1, "digest": "58c04da17090aaaa", "promotedAtMs": 1797341830803, "rows": [{"path": "custody/📸️replay/🟦️.ts", "line": 3, "column": 1, "message": "The module ../🟦️.ts has no export `X` that this file imports"}]},
+  "cases": [
+    {"name": "identical closure reports the verdict", "operation": ["test-file", "a.test.ts"], "verdict": {"kind": "valid", "used": 403, "changed": []}, "fallback": false, "stale": null},
+    {"name": "identical closure reports the verdict although the implementation fell back", "operation": ["test-file", "a.test.ts"], "verdict": {"kind": "valid", "used": 403, "changed": []}, "fallback": true, "stale": null},
+    {"name": "changed closure is stale without a fallback", "operation": ["test-file", "a.test.ts"], "verdict": {"kind": "void", "used": 403, "changed": ["x/a.ts", "x/b.ts"]}, "fallback": false, "stale": {"version": 1, "verdict": "stale", "command": "test-file", "exitCode": 78, "snapshot": {"digest": "sha256:eb6a201c486e", "used": 403}, "changed": {"count": 2, "first": ["x/a.ts", "x/b.ts"]}}},
+    {"name": "changed closure and failed promotion is stale and names the blocker and the age", "operation": ["test-file", "a.test.ts"], "verdict": {"kind": "void", "used": 403, "changed": ["x/a.ts"]}, "fallback": true, "stale": {"version": 1, "verdict": "stale", "command": "test-file", "exitCode": 78, "snapshot": {"digest": "sha256:eb6a201c486e", "used": 403}, "changed": {"count": 1, "first": ["x/a.ts"]}, "implementation": {"digest": "58c04da17090aaaa", "ageSeconds": 3600, "blockers": [{"path": "custody/📸️replay/🟦️.ts", "line": 3, "column": 1, "message": "The module ../🟦️.ts has no export `X` that this file imports"}]}}},
+    {"name": "an undeclared operation keeps its own judgement", "operation": ["run", "p:t"], "verdict": {"kind": "void", "used": 9, "changed": ["x/a.ts"]}, "fallback": true, "stale": null}
+  ]
+}

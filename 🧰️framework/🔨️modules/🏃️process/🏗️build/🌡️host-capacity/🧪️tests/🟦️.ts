@@ -13,8 +13,8 @@ const run=(item:Omit<HostCaseV1,"expect">)=>evaluateHostCapacityV1(policy,item.h
 test("The host capacity schema agrees with Ajv, an independent validator, on every definition and every probe",()=>{
  const ajv=new Ajv({strict:true,allowUnionTypes:true});
  const probes:Record<string,{valid:unknown[];invalid:unknown[]}>={
-  Policy:{valid:[fixture.policy],invalid:[{...fixture.policy,enabled:"yes"},{...fixture.policy,extra:1},{...fixture.policy,operations:[...fixture.policy.operations,fixture.policy.operations[0]]},{...fixture.policy,kinds:{...fixture.policy.kinds,test:{cpu:0,megabytes:1}}},{...fixture.policy,files:{ceilingBasisPoints:0}},{...fixture.policy,attaches:{maximum:0}},{...fixture.policy,attaches:undefined}]},
-  Host:{valid:[fixture.cases[0]!.host,{...fixture.cases[0]!.host,load:null,swapUsedMegabytes:null,swapOutMegabytesPerSecond:null,openFiles:null,openFilesMaximum:null,attachedImages:null}],invalid:[{...fixture.cases[0]!.host,pressure:"high"},{...fixture.cases[0]!.host,platform:"freebsd"},{...fixture.cases[0]!.host,cores:0},{...fixture.cases[0]!.host,availableMegabytes:-1},{...fixture.cases[0]!.host,load:"1"},{...fixture.cases[0]!.host,openFiles:-1},{...fixture.cases[0]!.host,openFilesMaximum:0},{...fixture.cases[0]!.host,attachedImages:"3"},{...fixture.cases[0]!.host,attachedImages:undefined}]},
+  Policy:{valid:[fixture.policy],invalid:[{...fixture.policy,enabled:"yes"},{...fixture.policy,extra:1},{...fixture.policy,operations:[...fixture.policy.operations,fixture.policy.operations[0]]},{...fixture.policy,kinds:{...fixture.policy.kinds,test:{cpu:0,megabytes:1}}},{...fixture.policy,files:{ceilingBasisPoints:0}},{...fixture.policy}]},
+  Host:{valid:[fixture.cases[0]!.host,{...fixture.cases[0]!.host,load:null,swapUsedMegabytes:null,swapOutMegabytesPerSecond:null,openFiles:null,openFilesMaximum:null}],invalid:[{...fixture.cases[0]!.host,pressure:"high"},{...fixture.cases[0]!.host,platform:"freebsd"},{...fixture.cases[0]!.host,cores:0},{...fixture.cases[0]!.host,availableMegabytes:-1},{...fixture.cases[0]!.host,load:"1"},{...fixture.cases[0]!.host,openFiles:-1},{...fixture.cases[0]!.host,openFilesMaximum:0}]},
   Request:{valid:[fixture.cases[0]!.queue[0]!.request,{...fixture.cases[0]!.queue[0]!.request,install:true},{...fixture.cases[0]!.queue[0]!.request,install:false}],invalid:[{...fixture.cases[0]!.queue[0]!.request,install:"true"},{...fixture.cases[0]!.queue[0]!.request,id:"short"},{...fixture.cases[0]!.queue[0]!.request,minimumJobs:0},{...fixture.cases[0]!.queue[0]!.request,priority:"urgent"},{...fixture.cases[0]!.queue[0]!.request,operation:"Run"}]},
   Waiter:{valid:[fixture.cases[0]!.queue[0]],invalid:[{...fixture.cases[0]!.queue[0],pid:0},{request:fixture.cases[0]!.queue[0]!.request,arrivedAtMs:0}]},
   Grant:{valid:[fixture.cases[2]!.ledger[0],{...fixture.cases[2]!.ledger[0],lentSinceMs:5,resumedAtMs:9}],invalid:[{...fixture.cases[2]!.ledger[0],lentSinceMs:-1},{...fixture.cases[2]!.ledger[0],resumedAtMs:"now"},{...fixture.cases[2]!.ledger[0],jobs:0},{...fixture.cases[2]!.ledger[0],observedMegabytes:-1},{...fixture.cases[2]!.ledger[0],id:"x"}]},
@@ -49,7 +49,7 @@ for(let slice=0;slice<ORACLE_SLICES;slice++)test(`The decision equals a recursiv
 
 test("The stored corpus reaches every reason of the decision",()=>{
  const verdicts=new Set(fixture.corpus.flatMap(item=>item.expect.decisions.map(row=>row.reason)));
- for(const reason of ["fits","reduced","override","memory","queue-order","pressure-critical","pressure-warn","files","attaches","load","swap","swap-activity"])expect(verdicts.has(reason as never),`corpus reaches ${reason}`).toBe(true);
+ for(const reason of ["fits","reduced","override","memory","queue-order","pressure-critical","pressure-warn","files","load","swap","swap-activity"])expect(verdicts.has(reason as never),`corpus reaches ${reason}`).toBe(true);
 });
 
 test("A separately paid graph owner borrows no unrealized balance: the shared paid cases decide with plan loans off and the same cases with them on",()=>{
@@ -190,7 +190,7 @@ test("Messages exist for every reason in English and German and fill every place
  for(const language of ["en","de"] as const)for(const name of ["waiting","admitted","reduced","override","bypassed","status"] as const)expect(formatHostCapacityV1(language,name,values)).not.toMatch(/\{[a-z]+\}/u);
  expect(formatHostCapacityV1("de","waiting",values)).toContain("wartet seit 12 s");
  expect(formatHostCapacityV1("en","waiting",values)).toContain("waiting 12s");
- for(const language of ["en","de"] as const)for(const reason of ["memory","swap","swap-activity","pressure-critical","pressure-warn","files","attaches","load","queue-order"] as const)expect(describeHostReasonV1(language,reason).length,`${language} ${reason}`).toBeGreaterThan(8);
+ for(const language of ["en","de"] as const)for(const reason of ["memory","swap","swap-activity","pressure-critical","pressure-warn","files","load","queue-order"] as const)expect(describeHostReasonV1(language,reason).length,`${language} ${reason}`).toBeGreaterThan(8);
  const none=()=>[] as string[];
  expect(resolveHostCapacityLanguageV1({LANG:"de_DE.UTF-8"},none)).toBe("de");
  expect(resolveHostCapacityLanguageV1({SEMIO_LANGUAGE:"en",LANG:"de_DE.UTF-8"},none)).toBe("en");
@@ -211,7 +211,7 @@ test("Every refusal has an English and a German message with the same placeholde
  expect(hostCapacityErrorV1("definitionRequired",{definition:"Grant",detail:"missing id"},{LANG:"en_US.UTF-8"}).message).toBe("Closed host capacity Grant required: missing id");
 });
 
-const fair=(availableMegabytes:number,load:number|null=0):HostSampleV1=>({version:1,atMs:0,platform:"darwin",cores:8,totalMegabytes:32768,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load,openFiles:null,openFilesMaximum:null,attachedImages:null});
+const fair=(availableMegabytes:number,load:number|null=0):HostSampleV1=>({version:1,atMs:0,platform:"darwin",cores:8,totalMegabytes:32768,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load,openFiles:null,openFilesMaximum:null});
 const asker=(id:string,megabytes:number,arrivedAtMs:number,priority:HostWaiterV1["request"]["priority"]="batch"):HostWaiterV1=>({arrivedAtMs,pid:100,startMs:1,request:{id:id.padEnd(8,"x"),operation:"command",priority,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1}});
 const holder=(id:string,observed:number,admittedAtMs:number):HostGrantV1=>({id:id.padEnd(8,"g"),operation:"command",jobs:1,cpu:1,reservedMegabytes:observed,admittedAtMs,observedMegabytes:observed,pid:200,startMs:1,bootAtMs:0});
 const verdictOf=(evaluation:ReturnType<typeof evaluateHostCapacityV1>,id:string)=>evaluation.decisions.find(row=>row.id===id.padEnd(8,"x"))!;

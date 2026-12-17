@@ -1,0 +1,7 @@
+# Compiler admission forecast
+
+The observed 3.1 GiB growth request is a total parent grant need, not a per-crate forecast. The log separately reports proc-macro2 at 386 MiB and unicode_ident at 256 MiB. The admission broker asks for the unit prediction plus sampled non-compiler driver and child overhead. The 2,242 MiB parent grant is smaller than that sum, so each unit waits for overhead-only growth before the existing serial fallback. Sampled implied overhead was about 2,770 MiB initially and 1,975 MiB later.
+
+`🎟️admission/🟦️.ts` uses the 10-second maximum of observations for `nonCompiler`; lines 1099–1112 ask for overhead growth independently on each admission, and the ordinary-unit serial fallback follows at 1114. The current schema bounds the overhead wait at 30 seconds; the captured log described a one-minute bound. Host capacity, warden, swap and strict final controls continue to apply.
+
+An operational option is to free competing owned reservations or obtain a larger parent grant through the normal capacity gate. A candidate code fix is to coalesce or temporarily memoize timed-out overhead-only growth per broker when grant and overhead remain materially unchanged, sending subsequent ordinary units through the existing serial fallback while preserving the physical/warden/swap gates and strict final paths. Prove retry after a material change, cancellation, concurrent waiters and strict final isolation before adopting it. A live captured build cannot pick up a source edit.

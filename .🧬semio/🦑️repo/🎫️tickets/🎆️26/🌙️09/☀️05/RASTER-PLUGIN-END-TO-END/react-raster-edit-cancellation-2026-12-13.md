@@ -1,0 +1,7 @@
+# Escape for Admitted Raster Edits
+
+The ordinary React Brush, Eraser and Bucket actions registered in Tasks but discarded the native operation delivered to the admission callback. Escape could abort host preparation, while an already admitted action remained outside the canvas cancellation route. The renderer now retains the exact admitted operation callback for that submission. Escape aborts preparation if still pending, forwards one cancellation if the native operation is admitted, and forwards a cancellation once if admission wins the race. Stale callbacks cannot cancel a later submission. The selection-specific witness continues to apply only to selection, and streamed commits keep their current route.
+
+The maintained mounted React suite reproduced all six new pre-admission and admitted failures with 96 existing passes in `20261213T172418900Z-53007-f7gf5h`. The final suite passed 103 tests in `20261213T172542491Z-55351-egwj81`, including stale admission against a newer stroke, with a 512 MB reservation. These tests exercise the real renderer and injected original lifecycle callback. The real native terminal after a headed Brush escape remains unverified.
+
+The renderer, cancellation type, maintained React tests and language-neutral fixture were independently copied and read back in `20261213T172727127Z-59157-awmsup`. Local recovery archive SHA-256 `2aa6686c1982e439c3aa90c62e99bfcaca28671a6842605fb8390ed17abdc736`.

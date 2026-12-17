@@ -1310,12 +1310,12 @@ test("the overlays of a checkout sit on the device of the checkout so they are c
 
 test("the overlay mirror holds the receipt of a cache partition as a physical file and links the rest, because the reset observes the receipt without following links",scratch(directory=>{
  const live=join(directory,"live"),overlay=join(directory,"overlay");
- write(live,"b/l/image.json","{\"version\":1}");write(live,"b/l/fixed.dmg","image");write(live,"b/c/queue.sqlite","queue");
+ write(live,"b/l/image.json","{\"version\":1}");write(live,"b/l/fixed.dir","image");write(live,"b/c/queue.sqlite","queue");
  landMirrorDirectoriesV1(live,overlay,3,policy.overlay.materialized);
  const receipt=lstatSync(join(overlay,"b/l/image.json"));
  expect(receipt.isFile()&&!receipt.isSymbolicLink()&&receipt.nlink===1).toBe(true);
  expect(read(overlay,"b/l/image.json")).toBe("{\"version\":1}");
- expect(lstatSync(join(overlay,"b/l/fixed.dmg")).isSymbolicLink()).toBe(true);
+ expect(lstatSync(join(overlay,"b/l/fixed.dir")).isSymbolicLink()).toBe(true);
  expect(lstatSync(join(overlay,"b/c/queue.sqlite")).isSymbolicLink()).toBe(true);
  write(live,"b/l/image.json","{\"version\":2}");
  landMirrorDirectoriesV1(live,overlay,3,policy.overlay.materialized);

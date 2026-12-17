@@ -1,0 +1,567 @@
+{
+  "policy": {
+    "afterMilliseconds": 100,
+    "pauseMaximumMilliseconds": 1000,
+    "victimLimit": 2
+  },
+  "preemption": [
+    {
+      "name": "youngest eligible grant frees enough memory",
+      "request": {
+        "class": "interactive",
+        "waitedMilliseconds": 100,
+        "spareMegabytes": 1000,
+        "needMegabytes": 1200,
+        "missingCores": 0,
+        "grants": [
+          {
+            "id": "earlier",
+            "class": "speculative",
+            "pausable": false,
+            "paused": false,
+            "admittedAtMs": 1,
+            "chargedMegabytes": 500,
+            "cpu": 2
+          },
+          {
+            "id": "youngest",
+            "class": "speculative",
+            "pausable": false,
+            "paused": false,
+            "admittedAtMs": 2,
+            "chargedMegabytes": 300,
+            "cpu": 1
+          },
+          {
+            "id": "protected",
+            "class": "interactive",
+            "pausable": false,
+            "paused": false,
+            "admittedAtMs": 3,
+            "chargedMegabytes": 500,
+            "cpu": 2
+          }
+        ]
+      },
+      "expect": {
+        "kind": "preempt",
+        "victims": [
+          {
+            "id": "youngest",
+            "action": "cancel"
+          }
+        ],
+        "releasedMegabytes": 300
+      }
+    },
+    {
+      "name": "equal start times use ascending ASCII IDs",
+      "request": {
+        "class": "interactive",
+        "waitedMilliseconds": 100,
+        "spareMegabytes": 1000,
+        "needMegabytes": 1200,
+        "missingCores": 0,
+        "grants": [
+          {
+            "id": "b",
+            "class": "speculative",
+            "pausable": false,
+            "paused": false,
+            "admittedAtMs": 2,
+            "chargedMegabytes": 600,
+            "cpu": 1
+          },
+          {
+            "id": "A",
+            "class": "speculative",
+            "pausable": false,
+            "paused": false,
+            "admittedAtMs": 2,
+            "chargedMegabytes": 600,
+            "cpu": 1
+          }
+        ]
+      },
+      "expect": {
+        "kind": "preempt",
+        "victims": [
+          {
+            "id": "A",
+            "action": "cancel"
+          }
+        ],
+        "releasedMegabytes": 600
+      }
+    },
+    {
+      "name": "allocation cannot be taken back before the delay",
+      "request": {
+        "class": "interactive",
+        "waitedMilliseconds": 99,
+        "spareMegabytes": 1000,
+        "needMegabytes": 1200,
+        "missingCores": 0,
+        "grants": [
+          {
+            "id": "eligible",
+            "class": "speculative",
+            "pausable": false,
+            "paused": false,
+            "admittedAtMs": 1,
+            "chargedMegabytes": 400,
+            "cpu": 1
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "batch cannot reclaim speculative grants",
+      "request": {
+        "class": "batch",
+        "waitedMilliseconds": 100,
+        "spareMegabytes": 1000,
+        "needMegabytes": 1200,
+        "missingCores": 0,
+        "grants": [
+          {
+            "id": "eligible",
+            "class": "speculative",
+            "pausable": false,
+            "paused": false,
+            "admittedAtMs": 1,
+            "chargedMegabytes": 400,
+            "cpu": 1
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "top reclaims speculative but never protected grants",
+      "request": {
+        "class": "top",
+        "waitedMilliseconds": 100,
+        "spareMegabytes": 1000,
+        "needMegabytes": 1200,
+        "missingCores": 0,
+        "grants": [
+          {
+            "id": "running",
+            "class": "speculative",
+            "pausable": false,
+            "paused": false,
+            "admittedAtMs": 1,
+            "chargedMegabytes": 400,
+            "cpu": 1
+          },
+          {
+            "id": "protected",
+            "class": "batch",
+            "pausable": false,
+            "paused": false,
+            "admittedAtMs": 2,
+            "chargedMegabytes": 700,
+            "cpu": 1
+          }
+        ]
+      },
+      "expect": {
+        "kind": "preempt",
+        "victims": [
+          {
+            "id": "running",
+            "action": "cancel"
+          }
+        ],
+        "releasedMegabytes": 400
+      }
+    },
+    {
+      "name": "an already paused grant is skipped",
+      "request": {
+        "class": "interactive",
+        "waitedMilliseconds": 100,
+        "spareMegabytes": 1000,
+        "needMegabytes": 1200,
+        "missingCores": 0,
+        "grants": [
+          {
+            "id": "running",
+            "class": "speculative",
+            "pausable": false,
+            "paused": false,
+            "admittedAtMs": 1,
+            "chargedMegabytes": 400,
+            "cpu": 1
+          },
+          {
+            "id": "paused",
+            "class": "speculative",
+            "pausable": false,
+            "paused": true,
+            "admittedAtMs": 2,
+            "chargedMegabytes": 700,
+            "cpu": 1
+          }
+        ]
+      },
+      "expect": {
+        "kind": "preempt",
+        "victims": [
+          {
+            "id": "running",
+            "action": "cancel"
+          }
+        ],
+        "releasedMegabytes": 400
+      }
+    },
+    {
+      "name": "an incomplete plan disrupts no grant",
+      "request": {
+        "class": "interactive",
+        "waitedMilliseconds": 100,
+        "spareMegabytes": 1000,
+        "needMegabytes": 1600,
+        "missingCores": 0,
+        "grants": [
+          {
+            "id": "first",
+            "class": "speculative",
+            "pausable": false,
+            "paused": false,
+            "admittedAtMs": 3,
+            "chargedMegabytes": 250,
+            "cpu": 1
+          },
+          {
+            "id": "second",
+            "class": "speculative",
+            "pausable": false,
+            "paused": false,
+            "admittedAtMs": 2,
+            "chargedMegabytes": 250,
+            "cpu": 1
+          },
+          {
+            "id": "third",
+            "class": "speculative",
+            "pausable": false,
+            "paused": false,
+            "admittedAtMs": 1,
+            "chargedMegabytes": 250,
+            "cpu": 1
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "memory shortage requires cancellation even when pausable",
+      "request": {
+        "class": "interactive",
+        "waitedMilliseconds": 100,
+        "spareMegabytes": 1000,
+        "needMegabytes": 1200,
+        "missingCores": 0,
+        "grants": [
+          {
+            "id": "pausable",
+            "class": "speculative",
+            "pausable": true,
+            "paused": false,
+            "admittedAtMs": 1,
+            "chargedMegabytes": 250,
+            "cpu": 1
+          }
+        ]
+      },
+      "expect": {
+        "kind": "preempt",
+        "victims": [
+          {
+            "id": "pausable",
+            "action": "cancel"
+          }
+        ],
+        "releasedMegabytes": 250
+      }
+    },
+    {
+      "name": "a core-only request pauses a pausable grant",
+      "request": {
+        "class": "interactive",
+        "waitedMilliseconds": 100,
+        "spareMegabytes": 1000,
+        "needMegabytes": 900,
+        "missingCores": 1,
+        "grants": [
+          {
+            "id": "pausable",
+            "class": "speculative",
+            "pausable": true,
+            "paused": false,
+            "admittedAtMs": 1,
+            "chargedMegabytes": 400,
+            "cpu": 2
+          }
+        ]
+      },
+      "expect": {
+        "kind": "preempt",
+        "victims": [
+          {
+            "id": "pausable",
+            "action": "pause"
+          }
+        ],
+        "releasedMegabytes": 0
+      }
+    },
+    {
+      "name": "a core-only request cancels when a grant cannot be paused",
+      "request": {
+        "class": "interactive",
+        "waitedMilliseconds": 100,
+        "spareMegabytes": 1000,
+        "needMegabytes": 900,
+        "missingCores": 1,
+        "grants": [
+          {
+            "id": "running",
+            "class": "speculative",
+            "pausable": false,
+            "paused": false,
+            "admittedAtMs": 1,
+            "chargedMegabytes": 400,
+            "cpu": 2
+          }
+        ]
+      },
+      "expect": {
+        "kind": "preempt",
+        "victims": [
+          {
+            "id": "running",
+            "action": "cancel"
+          }
+        ],
+        "releasedMegabytes": 400
+      }
+    },
+    {
+      "name": "mixed shortages cancel to gain memory and pause to gain remaining cores",
+      "request": {
+        "class": "interactive",
+        "waitedMilliseconds": 100,
+        "spareMegabytes": 1000,
+        "needMegabytes": 1200,
+        "missingCores": 2,
+        "grants": [
+          {
+            "id": "memory",
+            "class": "speculative",
+            "pausable": true,
+            "paused": false,
+            "admittedAtMs": 2,
+            "chargedMegabytes": 400,
+            "cpu": 1
+          },
+          {
+            "id": "core",
+            "class": "speculative",
+            "pausable": true,
+            "paused": false,
+            "admittedAtMs": 1,
+            "chargedMegabytes": 400,
+            "cpu": 1
+          }
+        ]
+      },
+      "expect": {
+        "kind": "preempt",
+        "victims": [
+          {
+            "id": "memory",
+            "action": "cancel"
+          },
+          {
+            "id": "core",
+            "action": "pause"
+          }
+        ],
+        "releasedMegabytes": 400
+      }
+    },
+    {
+      "name": "skip grants that cannot release a resource the request lacks",
+      "request": {
+        "class": "interactive",
+        "waitedMilliseconds": 100,
+        "spareMegabytes": 1000,
+        "needMegabytes": 1200,
+        "missingCores": 0,
+        "grants": [
+          {
+            "id": "no-memory",
+            "class": "speculative",
+            "pausable": false,
+            "paused": false,
+            "admittedAtMs": 2,
+            "chargedMegabytes": 0,
+            "cpu": 1
+          },
+          {
+            "id": "useful",
+            "class": "speculative",
+            "pausable": false,
+            "paused": false,
+            "admittedAtMs": 1,
+            "chargedMegabytes": 300,
+            "cpu": 0
+          }
+        ]
+      },
+      "expect": {
+        "kind": "preempt",
+        "victims": [
+          {
+            "id": "useful",
+            "action": "cancel"
+          }
+        ],
+        "releasedMegabytes": 300
+      }
+    },
+    {
+      "name": "a feasible request with no deficit leaves running grants alone",
+      "request": {
+        "class": "interactive",
+        "waitedMilliseconds": 100,
+        "spareMegabytes": 1000,
+        "needMegabytes": 900,
+        "missingCores": 0,
+        "grants": [
+          {
+            "id": "running",
+            "class": "speculative",
+            "pausable": false,
+            "paused": false,
+            "admittedAtMs": 1,
+            "chargedMegabytes": 400,
+            "cpu": 2
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "several smaller pauses can cover the requested cores",
+      "request": {
+        "class": "interactive",
+        "waitedMilliseconds": 100,
+        "spareMegabytes": 1000,
+        "needMegabytes": 900,
+        "missingCores": 3,
+        "grants": [
+          {
+            "id": "younger",
+            "class": "speculative",
+            "pausable": true,
+            "paused": false,
+            "admittedAtMs": 2,
+            "chargedMegabytes": 400,
+            "cpu": 1
+          },
+          {
+            "id": "older",
+            "class": "speculative",
+            "pausable": true,
+            "paused": false,
+            "admittedAtMs": 1,
+            "chargedMegabytes": 400,
+            "cpu": 2
+          }
+        ]
+      },
+      "expect": {
+        "kind": "preempt",
+        "victims": [
+          {
+            "id": "younger",
+            "action": "pause"
+          },
+          {
+            "id": "older",
+            "action": "pause"
+          }
+        ],
+        "releasedMegabytes": 0
+      }
+    }
+  ],
+  "pause": [
+    {
+      "elapsed": 999,
+      "served": false,
+      "expect": {
+        "resume": false
+      }
+    },
+    {
+      "elapsed": 1000,
+      "served": false,
+      "expect": {
+        "resume": true,
+        "reason": "limit"
+      }
+    },
+    {
+      "elapsed": 1,
+      "served": true,
+      "expect": {
+        "resume": true,
+        "reason": "served"
+      }
+    },
+    {
+      "elapsed": 1000,
+      "served": true,
+      "expect": {
+        "resume": true,
+        "reason": "served"
+      }
+    }
+  ],
+  "grants": {
+    "row": {
+      "id": "ladder-grant",
+      "operation": "interactive-service",
+      "jobs": 1,
+      "cpu": 1,
+      "reservedMegabytes": 400,
+      "admittedAtMs": 10,
+      "observedMegabytes": null,
+      "pid": 1,
+      "startMs": 1,
+      "bootAtMs": 1,
+      "priority": "batch",
+      "retainReservation": true
+    },
+    "sidecars": [
+      {
+        "priority": "speculative",
+        "pausable": true,
+        "heavy": false,
+        "servingSinceMs": 0
+      },
+      {
+        "pausable": false,
+        "heavy": true
+      },
+      {}
+    ]
+  }
+}

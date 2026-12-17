@@ -6,7 +6,7 @@ import {join,resolve} from "node:path";
 import {withIssuedResourceOperationV1,scriptInvocationEnvironment,type ScriptInvocation} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {withBuildTestInvocationV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/📥️invocation/🟦️.ts";
 import {captureOwnedCommandResultV1,captureOwnedCommandV1} from "@semio-tech/process/execution";
-import {openNativeImageStorageV1,retireNativeImageStorageV1} from "@semio-tech/process/artifacts/native-build/storage/image";
+import {openNativePlatformStorageV1,retireNativePlatformStorageV1} from "@semio-tech/process/artifacts/native-build/storage/platform";
 import {acquireNativeStorageV1,recoverNativeStorageReservationV1,nativeStorageRetirementPortV1,type NativeStoragePortV1} from "@semio-tech/process/artifacts/native-build/storage";
 import {resourceLeasePathV1} from "@semio-tech/process/leases";
 import { repositoryLeaseDirectoryV1 } from "../../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts"; import {openRepositoryCachePartitionV1} from "../../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts";

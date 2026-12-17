@@ -1,0 +1,5 @@
+# Borrowed action packet owner
+
+The isolated `🗑️generated/action-packet/action-packet.rs` composes the staged `pw` argument owner, fragment selector and packet owner. Every packet turn reselects from the same resident action source, subtracts the selector's actual physical receipt before reloaning the remainder, and uses the remaining Work. Packet failures retain the preceding receipt. A native packet can reach `NativeReady`; ordinary text is preserved as the distinct `Text` status. Cancellation closes packet descendants, then the projection, then the original argument source. Native retirement pending is passed through. Source and candidate hashes are in `inputs.json`.
+
+The source-level law checks receipt subtraction, status mapping and close order, and exhaustively checks small receipt bounds. It passed; it does not compile or exercise the native owners. This stage does not wire a mounted worker, begin the packet coordinator, materialize cells, publish a mutation, or provide an owned text handback. Actual Rust typechecking, effect accounting, cancellation and ownership tests remain required.

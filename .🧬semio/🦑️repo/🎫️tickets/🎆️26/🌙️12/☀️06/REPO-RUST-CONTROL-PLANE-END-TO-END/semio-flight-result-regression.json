@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "hold": true,
+      "output": false
+    },
+    {
+      "hold": false,
+      "output": false
+    },
+    {
+      "hold": true,
+      "output": true
+    },
+    {
+      "hold": false,
+      "output": true
+    }
+  ]
+}

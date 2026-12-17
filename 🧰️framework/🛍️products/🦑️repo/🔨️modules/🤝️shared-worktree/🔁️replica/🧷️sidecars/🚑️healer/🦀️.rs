@@ -26,6 +26,21 @@ pub fn lease_verdict(lease: &Value, now: i64, me: &str) -> &'static str {
     if lease.is_null() || lease["untilMs"].as_i64().unwrap_or(0) <= now { "acquire" } else if lease["holder"].as_str() == Some(me) { "renew" } else { "held" }
 }
 
+/// 🧱️ Whether the boot stage refused the last order because of its shape: an order with a string `mode` and an outcome `refused` with reason `shape` of the same sequence.
+pub fn shape_refused(order: &Value, outcome: &Value) -> bool {
+    order["mode"].is_string() && outcome["state"] == "refused" && outcome["reason"] == "shape" && !order["sequence"].is_null() && outcome["sequence"] == order["sequence"]
+}
+
+/// 🧭️ The mode of a directed restart for a peer out of progress for `age` ms (`None`: never attested); `behind` is false for a peer whose boot stage refused the shape of a mode order.
+pub fn direct_mode(age: Option<i64>, behind: bool, policy: &Value) -> &'static str {
+    let rule = &policy["actions"]["direct-restart"];
+    match age {
+        Some(age) if behind && age >= rule["adoptStoreAfterMilliseconds"].as_i64().unwrap_or(i64::MAX) => "adopt-store",
+        Some(age) if age < rule["rebaselineAfterMilliseconds"].as_i64().unwrap_or(i64::MAX) => "restart",
+        _ => "rebaseline",
+    }
+}
+
 fn strings(pairs: &[(&str, String)]) -> Value { Value::Object(pairs.iter().map(|(key, value)| ((*key).to_owned(), json!(value))).collect::<Map<_, _>>()) }
 
 /// 📦️ Whether and why a peer adopts the pinned snapshot, as `healAdoptVerdictV1`: `stuck`, `boot` or `None`. It reads no retirement: a retired peer stays retired.

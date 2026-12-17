@@ -1,0 +1,13 @@
+# Draw visible range row adapter draft
+
+`draw-visible-range-adapter.DRAFT.rs` is a ticket-only, uncompiled cursor over real `DrawingSnapshot`, `PagedList<DrawingLayerNode>` and paged layer IDs. It emits selectable rows with the root section key, ancestor group ID segments, own authored ID, parent sequence and sibling ordinal. An open Group enters its children; the supplied disclosure lookup receives ancestor segments, the group ID and authored default `true`. A closed Group is emitted but its children are skipped. A Boolean is itself selectable; its operand rows carry no interaction granularity and are skipped even when expanded. `visible=false` layer props merely dim the actual panel row, so the draft does not hide them. The root section’s open state is provided explicitly. Each cursor step performs one row visit, group entry, or frame pop.
+
+The segments describe the canonical logical path, with `drawing-play-layers` at the root and group IDs in order. The caller must compare them against the exact scoped disclosure snapshot with the real `TREE_WINDOW_PATH_SEPARATOR` contract and reject ambiguous, invalid or unrepresentable keys. It must not infer exact identity from ephemeral UI node IDs. The cursor borrows the snapshot; source revision, activation, interaction generation, complete expansion epoch and cancellation remain external authority. Depth and sequence bounds and allocation refusal are explicit, but the `Vec` allocations are not funded by a retained allocation grant and retirement is not incremental.
+
+The existing standalone resolver accepts a slice whose target is `&str`; a Draw `PagedUtf8` may span multiple chunks, so this draft intentionally yields a borrowed paged ID and does not flatten it or claim direct compatibility. A generic streaming borrowed-target resolver or separately paid conversion/materialization seam is necessary. It must remain valid across yields under the original snapshot lease and produce one atomic authorized selection; no app-specific special case belongs in generic React.
+
+`draw-visible-range-adapter-law.json` and `draw-visible-range-adapter-source-law.py` compare the source’s panel Group and Boolean defaults and nonselectable operand declaration with an independent SQLite visible preorder. Three neutral cases passed for a collapsed parent, a closed nested group, and fully open groups while Boolean references remain excluded. This is a source-law check, not execution or typechecking of the Rust cursor. No Cargo build, native test or live edit was made.
+
+```sh
+repo tools exec --light python -- '.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/draw-visible-range-adapter-source-law.py'
+```

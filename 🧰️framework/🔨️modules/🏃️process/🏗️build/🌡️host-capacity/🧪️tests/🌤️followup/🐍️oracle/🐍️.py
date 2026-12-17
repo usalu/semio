@@ -1,4 +1,4 @@
-"""🌤️ Independent Python oracle of the quiet follow-up: a run that follows a finished run of its class is forecast quiet (the earlier run left its results cached), quiet grants ignore the soft stops (raised memory pressure, load, open files, attached images; the hard stops still hold), declared envelopes size multi-worker targets (end-to-end suites) at what their workers hold, the test-worker policy counts on the admitted envelope, and a declared host profile shrinks the machine every planner sees. It replays the exact sequence of gate-g row 4c from the recorded classes (`../🧫️fixtures/📼️recorded.json`): the hot no-op sized `200% of the default from 12 earlier runs` that waited 165+ s for 7168 MB. It reuses the repo oracles of the decision and the forecast (`../../🔼️upgrade/🐍️oracle/🐍️.py`, which uses the estimates oracle, whose weighted quantile is cross-checked against numpy). Run `python3 🐍️.py` to regenerate `../🧫️fixtures/🔣️.json`, `python3 🐍️.py --check` to prove the stored vectors are what it produces."""
+"""🌤️ Independent Python oracle of the quiet follow-up: a run that follows a finished run of its class is forecast quiet (the earlier run left its results cached), quiet grants ignore the soft stops (raised memory pressure, load, open files; the hard stops still hold), declared envelopes size multi-worker targets (end-to-end suites) at what their workers hold, the test-worker policy counts on the admitted envelope, and a declared host profile shrinks the machine every planner sees. It replays the exact sequence of gate-g row 4c from the recorded classes (`../🧫️fixtures/📼️recorded.json`): the hot no-op sized `200% of the default from 12 earlier runs` that waited 165+ s for 7168 MB. It reuses the repo oracles of the decision and the forecast (`../../🔼️upgrade/🐍️oracle/🐍️.py`, which uses the estimates oracle, whose weighted quantile is cross-checked against numpy). Run `python3 🐍️.py` to regenerate `../🧫️fixtures/🔣️.json`, `python3 🐍️.py --check` to prove the stored vectors are what it produces."""
 import importlib.util,json,math,os,random,re,sys
 
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -78,7 +78,7 @@ def bound_vectors(rng,policy):
     return {"cases":cases,"sources":sources,"binding":binding,"cold":cold}
 
 def host_row(total,available,pressure,load,cores=10,now=1_800_000_000_000):
-    return {"version":1,"atMs":now,"platform":"darwin","cores":cores,"totalMegabytes":total,"availableMegabytes":available,"pressure":pressure,"swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":load,"openFiles":8000,"openFilesMaximum":245760,"attachedImages":10}
+    return {"version":1,"atMs":now,"platform":"darwin","cores":cores,"totalMegabytes":total,"availableMegabytes":available,"pressure":pressure,"swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":load,"openFiles":8000,"openFilesMaximum":245760}
 
 def request_row(identifier,fixed,per_job=0,quiet=False):
     row={"id":identifier,"operation":"run","priority":"batch","minimumJobs":1,"preferredJobs":1,"fixedMegabytes":fixed,"perJobMegabytes":per_job,"cpuPerJob":1}
@@ -97,23 +97,21 @@ def replay_4c():
         value=UP.forecast(policy,EST,store_,leaf,at);return value
     now=last+90_000
     ask=sized_ask(old,store,lineage,now,total)
-    def world(queue,policy_name,pressure,images):
-        row=host_row(total,host["availableMegabytes"],pressure,host["load"],host["cores"],now);row["attachedImages"]=images
+    def world(queue,policy_name,pressure):
+        row=host_row(total,host["availableMegabytes"],pressure,host["load"],host["cores"],now)
         return {"policy":policy_name,"host":row,"ledger":[],"queue":queue,"nowMs":now}
     full=request_row("aaaaaaaa1",ask["fixedMegabytes"],ask["perJobMegabytes"])
     steps.append({"name":"run 2 at the door, before the change","nowMs":now,"ask":ask,"forecast":forecast_row(old,now,store)})
     steps.append({"name":"run 2 at the door, follow-up rule","nowMs":now,"ask":ask,"forecast":forecast_row(new,now,store)})
     quiet_fc=forecast_row(new,now,store);quiet=UP.quiet_request(full,quiet_fc)
     worlds=[]
-    for name,policy_name,policy,pressure,images,queue in (
-        ("full request, raised pressure (the bench2-g log)","old",old,"warn",10,[{"request":full,"arrivedAtMs":now,"pid":4242}]),
-        ("quiet request, the soft stop holds it","old",old,"warn",10,[{"request":quiet,"arrivedAtMs":now,"pid":4242}]),
-        ("quiet request, the soft stop is ignored","new",new,"warn",10,[{"request":quiet,"arrivedAtMs":now,"pid":4242}]),
-        ("full request, raised pressure, new policy","new",new,"warn",10,[{"request":full,"arrivedAtMs":now,"pid":4242}]),
-        ("quiet request, attached images at the maximum, the soft stop holds it","old",old,"normal",32,[{"request":quiet,"arrivedAtMs":now,"pid":4242}]),
-        ("quiet request, attached images at the maximum, ignored","new",new,"normal",32,[{"request":quiet,"arrivedAtMs":now,"pid":4242}]),
-        ("quiet request, critical pressure is a hard stop","new",new,"critical",10,[{"request":quiet,"arrivedAtMs":now,"pid":4242}])):
-        w=world(queue,policy_name,pressure,images);w["name"]=name;w["expect"]=UP.evaluate(policy,w["host"],w["ledger"],w["queue"],now);worlds.append(w)
+    for name,policy_name,policy,pressure,queue in (
+        ("full request, raised pressure (the bench2-g log)","old",old,"warn",[{"request":full,"arrivedAtMs":now,"pid":4242}]),
+        ("quiet request, the soft stop holds it","old",old,"warn",[{"request":quiet,"arrivedAtMs":now,"pid":4242}]),
+        ("quiet request, the soft stop is ignored","new",new,"warn",[{"request":quiet,"arrivedAtMs":now,"pid":4242}]),
+        ("full request, raised pressure, new policy","new",new,"warn",[{"request":full,"arrivedAtMs":now,"pid":4242}]),
+        ("quiet request, critical pressure is a hard stop","new",new,"critical",[{"request":quiet,"arrivedAtMs":now,"pid":4242}])):
+        w=world(queue,policy_name,pressure);w["name"]=name;w["expect"]=UP.evaluate(policy,w["host"],w["ledger"],w["queue"],now);worlds.append(w)
     session=json.loads(json.dumps(store));t=now;sequence=[]
     for index,(executed,peak) in enumerate(((False,1180),(False,1210),(True,2790),(False,1190))):
         run={"executed":executed,"peakMegabytes":peak,"activeMilliseconds":9000,"peakAtMilliseconds":4000,"endedAtMs":t+20_000}

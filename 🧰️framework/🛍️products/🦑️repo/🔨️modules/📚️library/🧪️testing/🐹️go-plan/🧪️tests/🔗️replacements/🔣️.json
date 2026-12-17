@@ -1,0 +1,71 @@
+{
+  "memberVirtual": "zz_semio_5780aba96ad3e1aa.go",
+  "cases": [
+    {
+      "name": "plain local replacement",
+      "declaration": "replace example.test/dependency => ../local // chosen",
+      "local": "../local",
+      "directory": "local"
+    },
+    {
+      "name": "quoted sibling directory",
+      "declaration": "replace example.test/dependency => \"../local dep\" // chosen",
+      "local": "../local dep",
+      "directory": "local dep"
+    },
+    {
+      "name": "quoted path and version inside a block",
+      "declaration": "replace ( // dependencies\n\texample.test/dependency v1.2.3 => \"../local//über dep\" // chosen\n)",
+      "local": "../local//über dep",
+      "directory": "local/über dep"
+    },
+    {
+      "name": "tab after replace",
+      "declaration": "replace\texample.test/dependency => ../local",
+      "local": "../local",
+      "directory": "local"
+    },
+    {
+      "name": "escaped Unicode in a quoted local path",
+      "declaration": "replace example.test/dependency => \"../local\\u0020dep\"",
+      "local": "../local dep",
+      "directory": "local dep"
+    },
+    {
+      "name": "hexadecimal byte in a quoted local path",
+      "declaration": "replace example.test/dependency => \"../local\\x20dep\"",
+      "local": "../local dep",
+      "directory": "local dep"
+    },
+    {
+      "name": "octal byte in a quoted local path",
+      "declaration": "replace example.test/dependency => \"../local\\040dep\"",
+      "local": "../local dep",
+      "directory": "local dep"
+    },
+    {
+      "name": "escaped UTF-8 bytes in a quoted local path",
+      "declaration": "replace example.test/dependency => \"../caf\\xc3\\xa9\"",
+      "local": "../café",
+      "directory": "café"
+    },
+    {
+      "name": "eight-digit Unicode scalar in a quoted local path",
+      "declaration": "replace example.test/dependency => \"../screen\\U0001F5A5\"",
+      "local": "../screen🖥",
+      "directory": "screen🖥"
+    },
+    {
+      "name": "versioned registry substitution",
+      "declaration": "replace example.test/dependency => example.test/other v1.2.3 // chosen",
+      "local": null,
+      "directory": null
+    },
+    {
+      "name": "commented replacement",
+      "declaration": "// replace example.test/dependency => \"../local dep\"",
+      "local": null,
+      "directory": null
+    }
+  ]
+}

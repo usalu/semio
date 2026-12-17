@@ -1,0 +1,162 @@
+{
+  "languages": [
+    "en",
+    "de"
+  ],
+  "initial": {
+    "origins": [
+      "g1-m01",
+      "g1-m02",
+      "g1-m03"
+    ],
+    "selected": "g1-m02"
+  },
+  "cases": [
+    {
+      "name": "same worker survives sorting",
+      "steps": [
+        {
+          "sort": true,
+          "expected": "g1-m02"
+        },
+        {
+          "origins": [
+            "g1-m02",
+            "g1-m03"
+          ],
+          "expected": "g1-m02"
+        }
+      ]
+    },
+    {
+      "name": "worker goes offline and returns",
+      "steps": [
+        {
+          "origins": [
+            "g1-m01",
+            "g1-m03"
+          ],
+          "expected": null
+        },
+        {
+          "origins": [
+            "g1-m03"
+          ],
+          "expected": null
+        },
+        {
+          "origins": [
+            "g1-m01",
+            "g1-m02",
+            "g1-m03"
+          ],
+          "expected": "g1-m02"
+        }
+      ]
+    },
+    {
+      "name": "filtered refresh waits for the same worker",
+      "steps": [
+        {
+          "filter": "g1",
+          "expected": "g1-m02"
+        },
+        {
+          "origins": [
+            "g1-m01",
+            "g1-m03"
+          ],
+          "expected": null
+        },
+        {
+          "origins": [],
+          "expected": null
+        },
+        {
+          "origins": [
+            "g1-m01",
+            "g1-m03"
+          ],
+          "expected": null
+        },
+        {
+          "origins": [
+            "g1-m01",
+            "g1-m02",
+            "g1-m03"
+          ],
+          "expected": "g1-m02"
+        }
+      ]
+    },
+    {
+      "name": "keyboard explicitly selects another worker",
+      "steps": [
+        {
+          "origins": [
+            "g1-m03"
+          ],
+          "expected": null
+        },
+        {
+          "down": "g1-m03",
+          "expected": "g1-m03"
+        },
+        {
+          "origins": [
+            "g1-m01",
+            "g1-m02",
+            "g1-m03"
+          ],
+          "expected": "g1-m03"
+        }
+      ]
+    },
+    {
+      "name": "pointer explicitly selects another worker",
+      "steps": [
+        {
+          "origins": [
+            "g1-m03"
+          ],
+          "expected": null
+        },
+        {
+          "click": "g1-m03",
+          "expected": "g1-m03"
+        },
+        {
+          "origins": [
+            "g1-m01",
+            "g1-m02",
+            "g1-m03"
+          ],
+          "expected": "g1-m03"
+        }
+      ]
+    },
+    {
+      "name": "editing the filter explicitly selects a new result",
+      "steps": [
+        {
+          "origins": [
+            "g1-m03"
+          ],
+          "expected": null
+        },
+        {
+          "filter": "g1-m03",
+          "expected": "g1-m03"
+        },
+        {
+          "origins": [
+            "g1-m01",
+            "g1-m02",
+            "g1-m03"
+          ],
+          "expected": "g1-m03"
+        }
+      ]
+    }
+  ]
+}

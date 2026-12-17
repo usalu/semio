@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "directory": "🧰️framework/module",
+  "files": {
+    "go.mod": "module example.test/held\n\ngo 1.25\n",
+    "main.go": "package held\n"
+  },
+  "workspace": "go 1.25\n\nuse ./🧰️framework/module\n",
+  "sum": "example.test/unused v1.0.0 h1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n",
+  "cases": [
+    {
+      "id": "both",
+      "work": true,
+      "sum": true,
+      "expectedWork": true,
+      "expectedSum": true
+    },
+    {
+      "id": "no-sum",
+      "work": true,
+      "sum": false,
+      "expectedWork": true,
+      "expectedSum": false
+    },
+    {
+      "id": "absent",
+      "work": false,
+      "sum": false,
+      "expectedWork": false,
+      "expectedSum": false
+    },
+    {
+      "id": "explicit-excluded",
+      "work": true,
+      "sum": true,
+      "entries": [
+        "🧰️framework"
+      ],
+      "expectedWork": false,
+      "expectedSum": false
+    },
+    {
+      "id": "explicit-included",
+      "work": true,
+      "sum": true,
+      "entries": [
+        "🧰️framework",
+        "go.work"
+      ],
+      "expectedWork": true,
+      "expectedSum": false
+    }
+  ]
+}

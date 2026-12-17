@@ -1,0 +1,6 @@
+[
+  ["normal", 0], ["multiply", 1], ["screen", 2], ["overlay", 3],
+  ["darken", 4], ["lighten", 5], ["color-dodge", 6], ["color-burn", 7],
+  ["hard-light", 8], ["soft-light", 9], ["difference", 10], ["exclusion", 11],
+  ["hue", 12], ["saturation", 13], ["color", 14], ["luminosity", 15]
+]

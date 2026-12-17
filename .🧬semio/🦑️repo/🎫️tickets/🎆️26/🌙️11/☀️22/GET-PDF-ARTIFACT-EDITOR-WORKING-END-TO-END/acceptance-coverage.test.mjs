@@ -81,6 +81,21 @@ test("coverage gaps remain open even when every mapped verdict passes", () => {
   assert.equal(excluded.status, "excluded");
 });
 
+test("historical snapshot command verdicts cannot prove the current Details and Source controls", async () => {
+  const { features } = JSON.parse(await readFile(new URL("./acceptance-features.json", import.meta.url), "utf8"));
+  const ids = ["insertSnapshotValue", "removeSnapshotValue", "moveSnapshotValue", "renameSnapshotKey", "replaceSnapshotSource"];
+  const rows = ids.map(id => features.find(feature => feature.id === id));
+  assert.ok(rows.every(Boolean));
+  const historical = ids.map(id => ({ suite: "journey", step: `en: ${id} command dispatched`, pass: true }));
+  assert.ok(assessCoverage(rows, historical).every(row => !row.pass));
+  const current = rows.flatMap(row => row.steps.map(pattern => {
+    const [suite, ...step] = pattern.slice(1, -1).split(": ");
+    return { suite, step: step.join(": "), pass: true };
+  }));
+  assert.ok(assessCoverage(rows, current).every(row => row.pass));
+  for (const verdict of current) assert.equal(assessCoverage(rows, current.filter(item => item !== verdict)).find(row => row.id === rows.find(feature => feature.steps.includes(`^${verdict.suite}: ${verdict.step}$`)).id).pass, false);
+});
+
 test("an applicability exclusion requires every mapped assertion to pass", () => {
   const feature = { id: "selection", feature: "Use Selection", steps: ["^ui: numeric page key$"], excluded: "No selection reference" };
   const result = (verdicts) => assessCoverage([feature], verdicts)[0];
@@ -139,8 +154,10 @@ test("protected PDF coverage requires authenticated retry and cancellation in ea
 test("official host requires loopback URL, staging proof, instance and a single worker", async () => {
   const { officialHost } = await import("./acceptance-host.mjs");
   assert.equal(officialHost({}), undefined);
-  const env = { PDF_OFFICIAL_URL: "http://127.0.0.1:4123/", PDF_ACCEPTANCE_STAGED_PROOF: "/proof.json", PDF_OFFICIAL_INSTANCE: "/instance" };
-  assert.deepEqual(officialHost(env), { url: env.PDF_OFFICIAL_URL, proof: env.PDF_ACCEPTANCE_STAGED_PROOF, instance: env.PDF_OFFICIAL_INSTANCE, jobs: 1 });
+  const env = { PDF_OFFICIAL_URL: "http://127.0.0.1:4123/", PDF_ACCEPTANCE_STAGED_PROOF: "/proof.json", PDF_OFFICIAL_INSTANCE: "/instance", PDF_OFFICIAL_CUT_MODULE: "/cut/module", PDF_OFFICIAL_SOURCE_ROOT: "/source" };
+  assert.deepEqual(officialHost(env), { url: env.PDF_OFFICIAL_URL, proof: env.PDF_ACCEPTANCE_STAGED_PROOF, instance: env.PDF_OFFICIAL_INSTANCE, jobs: 1, cut: { module: env.PDF_OFFICIAL_CUT_MODULE, sourceRoot: env.PDF_OFFICIAL_SOURCE_ROOT } });
+  assert.throws(() => officialHost({ ...env, PDF_OFFICIAL_CUT_MODULE: "" }));
+  assert.throws(() => officialHost({ ...env, PDF_OFFICIAL_SOURCE_ROOT: "" }));
   assert.throws(() => officialHost({ ...env, PDF_OFFICIAL_INSTANCE: "" }));
   assert.throws(() => officialHost({ ...env, PDF_ACCEPTANCE_STAGED_PROOF: "" }));
   assert.throws(() => officialHost({ ...env, PDF_ACCEPTANCE_JOBS: "2" }));

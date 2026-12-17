@@ -1,0 +1,1 @@
+{"type":"object","required":["census"],"properties":{"census":{"type":"array","minItems":3,"items":{"type":"object","required":["state","held"],"additionalProperties":false,"properties":{"state":{"enum":["absent","unheld","held"]},"held":{"type":"boolean"}}}}}}

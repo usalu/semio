@@ -37,7 +37,7 @@ export async function whileClaimParkedV1<T>(hold:Pick<FleetHoldV1,"park"|"resume
  return Object.freeze({value,claim});
 }
 
-/** 🛎️ Waits until a unit may compile on this machine: the broker's headroom first (the slot is only taken once the broker would admit the unit), then the compile slot, or the whole host for a unit that needs it. EVERY wait is bounded and ends in a bilingual line (`report`); a unit that finds the broker admitting and the slot free passes at once and never touches the fleet. A unit that has to wait longer than `parkAfterMilliseconds` gives its fleet claim back (`whileClaimParkedV1`), so no claim is held while the unit waits for admission; it takes the claim again before it runs.
+/** 🛎️ Waits until a unit may compile on this machine: the broker's headroom first (the slot is only taken once the broker would admit the unit), then the compile slot, or the whole host for a unit that needs it. A growth preview proceeds without a slot to the broker's real admission. EVERY wait is bounded and ends in a bilingual line (`report`); a unit that finds the broker admitting and the slot free passes at once and never touches the fleet. A unit that has to wait longer than `parkAfterMilliseconds` gives its fleet claim back (`whileClaimParkedV1`), so no claim is held while the unit waits for admission; it takes the claim again before it runs.
  * A unit that waited at least `recheckAfterMilliseconds` (or lost its claim while parked) asks `recheck` once more before it runs: another machine may have stored it meanwhile, then `served` is true, the slot is given back and the caller must not compile.
  * @see ../🧪️tests/🪢️wedge/🟦️.ts
  * @see ../🧪️tests/🔄️recheck/🟦️.ts
@@ -56,9 +56,13 @@ export async function awaitCompileAdmissionV1(world:Readonly<{root:string;slots:
    catch(error){if(!(error instanceof SlotWaitTimeoutV1))throw error;timedOut="alone";if(tempfailed(error.waitedMs,aloneLimit,bounds.aloneMaximumWaitMilliseconds)){tempfail=true;say("tempfail",{seconds:seconds(),bound:Math.round(aloneLimit/1000)});world.event(error.waitedMs,"tempfail: waited too long to be alone while Cargo holds its unit locks");return;}say("aloneTimeout",{seconds:seconds(),bound:Math.round(bounds.aloneMaximumWaitMilliseconds/1000)});world.event(error.waitedMs,"timeout: compiled without being alone");world.count?.("alone-timeout");}
    return;
   }
-  if(world.facts!==undefined&&await awaitBrokerHeadroomV1(world.environment,world.facts,{maximumWaitMilliseconds:bounds.headroomMaximumWaitMilliseconds,pauseMilliseconds:bounds.headroomPauseMilliseconds})==="timeout"){
-   timedOut="headroom";say("headroomTimeout",{bound:Math.round(bounds.headroomMaximumWaitMilliseconds/1000)});world.event(Date.now()-started,"headroom: waiting for broker admission without the compile slot");
-   return;
+  if(world.facts!==undefined){
+   const headroom=await awaitBrokerHeadroomV1(world.environment,world.facts,{maximumWaitMilliseconds:bounds.headroomMaximumWaitMilliseconds,pauseMilliseconds:bounds.headroomPauseMilliseconds});
+   if(headroom==="growth"){world.event(Date.now()-started,"headroom: requesting broker growth without the compile slot");return;}
+   if(headroom==="timeout"){
+    timedOut="headroom";say("headroomTimeout",{bound:Math.round(bounds.headroomMaximumWaitMilliseconds/1000)});world.event(Date.now()-started,"headroom: waiting for broker admission without the compile slot");
+    return;
+   }
   }
   slot=tryAcquireSlotV1(world.root,world.slots);
   if(slot===undefined)try{slot=await acquireSlotV1(world.root,world.slots,{since:world.since,maximumWaitMilliseconds:slotLimit,...world.signal?{signal:world.signal}:{},onWait:waited=>world.event(waited)});}

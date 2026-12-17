@@ -1,0 +1,9 @@
+{
+  "owner": "repository:nx-store",
+  "cases": [
+    {"id": "journal-without-rows", "rows": [], "retired": true},
+    {"id": "row-of-owner", "rows": ["repository:nx-store"], "retired": false},
+    {"id": "rows-of-others-only", "rows": ["other"], "retired": true},
+    {"id": "row-of-owner-among-others", "rows": ["other", "repository:nx-store"], "retired": false}
+  ]
+}

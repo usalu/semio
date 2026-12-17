@@ -1,0 +1,21 @@
+/** 🧪️ Runs standalone XML and SVG intake checks with the live production modules and minimal type ports. */
+import { join } from "node:path";
+const generated=join(import.meta.dir,"🗑️generated","performance-dec10");
+const input=await Bun.file(join(import.meta.dir,"svg-xml-input-harness.rs")).text();
+const svg="✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base";
+const attrs=await Bun.file(join(svg,"🚪️io/📝️text/📸️snapshot/🧮️attributes/🦀️.rs")).text();
+const schema=await Bun.file(join(svg,"🧬️schema/📸️snapshot/🦀️.rs")).text();
+const commandStart=schema.indexOf("pub enum PathCommand"),commandEnd=schema.indexOf("\n}\n",commandStart);
+const numberStart=attrs.indexOf("struct NumCursor"),numberEnd=attrs.indexOf("// 🚫️async",numberStart);
+const cursorStart=attrs.indexOf("pub fn parse_path_data"),cursorEnd=attrs.indexOf("/// 🧩",cursorStart);
+if(commandStart<0||commandEnd<=commandStart||numberStart<0||numberEnd<=numberStart||cursorStart<0||cursorEnd<=cursorStart)throw Error("SVG path implementation locator changed");
+await Bun.write(join(generated,"svg-path-command.rs"),schema.slice(commandStart,commandEnd+2));
+await Bun.write(join(generated,"svg-path-attributes.rs"),attrs.slice(numberStart,numberEnd)+"\n"+attrs.slice(cursorStart,cursorEnd));
+const names=[...input.matchAll(/#\[test\]\s+fn (\w+)\(/gu)].map(match=>match[1]!);
+if(names.length===0)throw Error("No harness checks");
+const source=join(generated,"svg-xml-live.rs"),output=join(generated,"svg-xml-live");
+await Bun.write(source,input.replaceAll("#[test]","")+"\nfn main(){\n"+names.map(name=>name+"(); println!(\"PASS "+name+"\");").join("\n")+"\n}\n");
+const compiler="/Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustc";
+const compile=Bun.spawnSync([compiler,"--edition=2021","-Awarnings",source,"-o",output],{stdout:"inherit",stderr:"inherit"});
+if(compile.exitCode!==0)process.exit(compile.exitCode);
+process.exit(Bun.spawnSync([output],{stdout:"inherit",stderr:"inherit"}).exitCode);

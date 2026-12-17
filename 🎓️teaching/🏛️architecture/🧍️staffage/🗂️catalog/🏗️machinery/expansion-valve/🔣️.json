@@ -1458,52 +1458,77 @@
         }
       },
       "200": {
-        "status": "unavailable",
-        "cause": "below-printable-feature",
+        "status": "authored",
         "denominator": 200,
-        "reason": {
-          "en": "At 1:200 the asset is only 1 mm wide on paper and its smallest part, the 9.5 mm liquid line, is far below every print profile.",
-          "de": "Bei 1:200 ist das Gerät nur 1 mm breit auf Papier und sein kleinstes Teil, die 9,5 mm dicke Flüssigkeitsleitung, liegt weit unter jedem Druckprofil."
+        "validRange": {"minDenominator": 150, "maxDenominator": 350},
+        "pens": {"body": 0.18, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "sensor", "bone": "bulb", "role": "body", "filled": true, "tone": 0.42, "regions": ["bulb", "suction-line"], "material": "copper", "penMm": 0.18, "z": 3.0, "kind": "poly", "points": [[0.057, 0.02325], [-0.007, 0.02325], [-0.007, 0.00725], [0.0, 0.00725], [0.0, -0.00775], [0.05, -0.00775], [0.05, 0.00725], [0.057, 0.00725]], "closed": true},
+            {"id": "valve", "bone": "body", "role": "body", "filled": true, "tone": 0.5, "material": "brass", "regions": ["body", "inlet", "outlet"], "z": 3.2, "kind": "poly", "closed": true, "points": [[-0.0075, -0.071], [0.0075, -0.071], [0.0075, -0.043], [0.011, -0.04], [0.0115, -0.027], [0.0115, -0.0075], [0.082, -0.0075], [0.082, 0.0075], [0.0115, 0.0075], [0.0115, 0.012], [0.008, 0.0155], [-0.008, 0.0155], [-0.0115, 0.0115], [-0.0115, -0.0086], [-0.0115, -0.027], [-0.011, -0.04], [-0.0075, -0.043]]},
+            {"id": "stem", "bone": "stem", "role": "body", "z": 3.3, "filled": true, "tone": 0.3, "kind": "poly", "points": [[-0.006, 0.0085], [0.022, 0.0085], [0.022, -0.0085], [-0.006, -0.0085]], "closed": true, "region": "body", "material": "brass"},
+            {"id": "element", "bone": "head", "role": "body", "filled": true, "tone": 0.55, "material": "stainless-steel", "regions": ["head", "capillary"], "z": 3.5, "kind": "poly", "closed": true, "points": [[-0.0015, -0.008], [0.005, -0.021], [0.011, -0.021], [0.015, -0.012], [0.015, -0.03], [0.035, -0.03], [0.035, 0.03], [0.015, 0.03], [0.015, 0.012], [0.011, 0.021], [0.005, 0.021], [-0.0015, 0.008]]},
+            {"id": "capillary", "bone": "head", "role": "body", "filled": false, "tone": 0.1, "region": "capillary", "material": "stainless-steel", "z": 3.8, "kind": "poly", "points": [[0.02, 0.0], [0.0125, 0.0239], [-0.0025, 0.0346], [-0.0138, 0.0487], [-0.01475, 0.057]], "closed": false}
+          ],
+          "front": [
+            {"id": "sensor", "bone": "bulb", "role": "body", "filled": true, "tone": 0.42, "regions": ["bulb", "suction-line"], "material": "copper", "penMm": 0.18, "z": 3.0, "kind": "poly", "closed": true, "points": [[0.016, 0.071], [0.018, 0.077], [0.024, 0.079], [0.03, 0.077], [0.032, 0.071], [0.029, 0.063], [0.032, 0.056], [0.03, 0.05], [0.024, 0.048], [0.018, 0.05], [0.016, 0.056], [0.019, 0.063]]},
+            {"id": "inlet", "bone": "body", "role": "body", "filled": true, "tone": 0.5, "material": "copper", "regions": ["inlet"], "z": 3.2, "kind": "poly", "closed": true, "points": [[-0.0075, 0], [0.0075, 0], [0.0075, 0.044], [-0.0075, 0.044]]},
+            {"id": "valve", "bone": "body", "role": "body", "filled": true, "tone": 0.5, "material": "brass", "regions": ["body", "outlet"], "z": 3.2, "kind": "poly", "closed": true, "points": [[-0.0075, 0.026], [0.0075, 0.026], [0.011, 0.03], [0.0115, 0.044], [0.0115, 0.083], [0.008, 0.086], [-0.008, 0.086], [-0.0115, 0.083], [-0.0115, 0.044], [-0.011, 0.03]]},
+            {"id": "element", "bone": "head", "role": "body", "filled": true, "tone": 0.55, "material": "stainless-steel", "regions": ["head"], "z": 3.5, "kind": "poly", "closed": true, "points": [[-0.008, 0.0845], [0.008, 0.0845], [0.021, 0.091], [0.021, 0.097], [0.012, 0.101], [-0.012, 0.101], [-0.021, 0.097], [-0.021, 0.091]]},
+            {"id": "coil", "bone": "head", "role": "body", "filled": true, "tone": 0.55, "material": "stainless-steel", "regions": ["capillary"], "z": 3.5, "kind": "poly", "closed": true, "points": [[0.03, 0.101], [0.03, 0.121], [-0.03, 0.121], [-0.03, 0.101]]}
+          ],
+          "plan": [
+            {"id": "sensor", "bone": "bulb", "role": "body", "filled": true, "tone": 0.42, "regions": ["bulb", "suction-line"], "material": "copper", "penMm": 0.18, "z": 3.0, "kind": "rect", "x": -0.114, "y": 0.016, "w": 0.064, "h": 0.016},
+            {"id": "valve", "bone": "body", "role": "body", "filled": true, "tone": 0.5, "material": "brass", "regions": ["body", "inlet", "outlet"], "z": 3.2, "kind": "poly", "closed": true, "points": [[-0.035, -0.0085], [-0.008, -0.0085], [-0.004, -0.0115], [0.004, -0.0115], [0.0115, -0.0075], [0.082, -0.0075], [0.082, 0.0075], [0.0115, 0.0075], [0.004, 0.0115], [-0.004, 0.0115], [-0.008, 0.0085], [-0.035, 0.0085]]},
+            {"id": "element", "bone": "head", "role": "body", "filled": true, "tone": 0.55, "material": "stainless-steel", "regions": ["head", "capillary"], "z": 3.5, "kind": "ellipse", "cx": 0.0, "cy": 0.0, "rx": 0.03, "ry": 0.03},
+            {"id": "capillary", "bone": "head", "role": "body", "filled": false, "tone": 0.1, "region": "capillary", "material": "stainless-steel", "z": 3.8, "kind": "poly", "points": [[0.0, 0.029], [-0.0239, 0.0279], [-0.0346, 0.0258], [-0.0487, 0.0241], [-0.057, 0.024]], "closed": false}
+          ]
         },
-        "limitingFeature": {
-          "en": "The 9.5 mm liquid line",
-          "de": "Die 9,5 mm dicke Flüssigkeitsleitung"
-        },
-        "limitingSizeM": 0.0095,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 100
-          },
-          {
-            "kind": "scale",
-            "denominator": 50
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "A valve 0.6 mm tall and 0.98 mm wide on paper: a column with the outlet bar to the right and the inclined spindle stub to the left in one outline, the element under its wider coil disc as one stepped cap, and the bulb on its pipe as one stepped block at the left. Front: column, cap and the sensor block beside them. Plan: the cap disc over the valve outline with bar and stub, the sensor bar and the lead.", "de": "Ein Ventil, auf Papier 0,6 mm hoch und 0,98 mm breit: eine Säule mit dem Ausgangsstab nach rechts und dem geneigten Spindelstumpf nach links in einem Umriss, das Element unter seiner breiteren Windungsscheibe als gestufte Kappe und links der Fühler auf seinem Rohr als gestufter Block. Vorderansicht: Säule, Kappe und daneben der Fühlerblock. Grundriss: die Kappenscheibe über dem Ventilumriss mit Stab und Stumpf, der Fühlerstab und die Zuleitung."},
+          "retained": {"en": "Valve column with flare nut step, outlet bar, spindle stub, element with coil disc, sensor block and capillary lead.", "de": "Ventilsäule mit Absatz der Bördelmutter, Ausgangsstab, Spindelstumpf, Element mit Windungsscheibe, Fühlerblock und Kapillarzuleitung."},
+          "merged": {"en": "Liquid line, flare nut, body barrel, outlet bar and spindle stub are one brass outline; element and capillary coil one cap; bulb and suction line one block.", "de": "Flüssigkeitsleitung, Bördelmutter, Körperzylinder, Ausgangsstab und Spindelstumpf sind ein Messingumriss; Element und Kapillarwindungen eine Kappe; Fühler und Saugleitung ein Block."},
+          "omitted": {"en": "The separate tones of copper and brass, hexagon edges, flare, chamfers, band, nib, rim and bores. In the plan the element and the inlet lie hidden under the coil disc.", "de": "Die getrennten Töne von Kupfer und Messing, Sechskantkanten, Bördel, Fasen, Band, Füllnippel, Rand und Bohrungen. Im Grundriss liegen Element und Eingang verdeckt unter der Windungsscheibe."},
+          "thinElements": {"en": "Liquid line and outlet pipe are drawn 15 mm thick, the bulb 15 mm; the sensor block carries its own 0.18 mm pen so that it prints to the end of the range; the capillary lead is one 0.18 mm line.", "de": "Flüssigkeitsleitung und Ausgangsrohr sind 15 mm dick gezeichnet, der Fühler 15 mm; der Fühlerblock trägt einen eigenen 0,18-mm-Stift, damit er bis zum Ende des Bereichs druckt; die Kapillarzuleitung ist eine 0,18-mm-Linie."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Brass carries the middle tone, the steel cap a lighter one and the sensor block a darker one; body pen 0.18 mm, no detail pen, ground 0.25 mm.", "de": "Messing trägt den mittleren Ton, die Stahlkappe einen helleren und der Fühlerblock einen dunkleren; Körperstift 0,18 mm, kein Detailstift, Boden 0,25 mm."},
+          "overlays": {"en": "Body, inlet and outlet share the valve outline, head and capillary the cap (the capillary also has its lead line), bulb and suction line the sensor block.", "de": "Körper, Eingang und Ausgang teilen sich den Ventilumriss, Kopf und Kapillare die Kappe (die Kapillare hat zudem ihre Zuleitungslinie), Fühler und Saugleitung den Fühlerblock."}
+        }
       },
       "500": {
-        "status": "unavailable",
-        "cause": "below-printable-feature",
+        "status": "authored",
         "denominator": 500,
-        "reason": {
-          "en": "At 1:500 the asset is only 0.4 mm wide on paper and its smallest part, the 9.5 mm liquid line, is far below every print profile.",
-          "de": "Bei 1:500 ist das Gerät nur 0,4 mm breit auf Papier und sein kleinstes Teil, die 9,5 mm dicke Flüssigkeitsleitung, liegt weit unter jedem Druckprofil."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.15, "detail": null, "texture": null, "glazing": 0.13, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "sensor", "bone": "bulb", "role": "body", "filled": true, "tone": 0.42, "regions": ["bulb", "suction-line"], "material": "copper", "penMm": 0.18, "z": 3.0, "kind": "poly", "points": [[0.057, 0.02325], [-0.007, 0.02325], [-0.007, 0.00725], [0.0, 0.00725], [0.0, -0.00775], [0.05, -0.00775], [0.05, 0.00725], [0.057, 0.00725]], "closed": true},
+            {"id": "valve", "bone": "body", "role": "body", "filled": true, "tone": 0.5, "material": "brass", "regions": ["body", "inlet", "outlet", "head", "capillary"], "z": 3.2, "kind": "poly", "closed": true, "points": [[-0.008, -0.071], [0.008, -0.071], [0.008, -0.027], [0.0115, -0.027], [0.0115, -0.0075], [0.082, -0.0075], [0.082, 0.0075], [0.0115, 0.0075], [0.0115, 0.0135], [0.021, 0.02], [0.021, 0.026], [0.012, 0.03], [0.03, 0.03], [0.03, 0.05], [-0.03, 0.05], [-0.03, 0.03], [-0.012, 0.03], [-0.021, 0.026], [-0.021, 0.02], [-0.0115, 0.0135], [-0.0115, 0.0115], [-0.0115, -0.0086], [-0.0115, -0.027], [-0.008, -0.027]]},
+            {"id": "stem", "bone": "stem", "role": "body", "z": 3.3, "filled": true, "tone": 0.3, "kind": "poly", "points": [[-0.006, 0.0085], [0.022, 0.0085], [0.022, -0.0085], [-0.006, -0.0085]], "closed": true, "region": "body", "material": "brass"}
+          ],
+          "front": [
+            {"id": "sensor", "bone": "bulb", "role": "body", "filled": true, "tone": 0.42, "regions": ["bulb", "suction-line"], "material": "copper", "penMm": 0.18, "z": 3.0, "kind": "poly", "closed": true, "points": [[0.016, 0.071], [0.018, 0.077], [0.024, 0.079], [0.03, 0.077], [0.032, 0.071], [0.029, 0.063], [0.032, 0.056], [0.03, 0.05], [0.024, 0.048], [0.018, 0.05], [0.016, 0.056], [0.019, 0.063]]},
+            {"id": "inlet", "bone": "body", "role": "body", "filled": true, "tone": 0.5, "material": "copper", "regions": ["inlet"], "z": 3.2, "kind": "poly", "closed": true, "points": [[-0.0075, 0], [0.0075, 0], [0.0075, 0.044], [-0.0075, 0.044]]},
+            {"id": "valve", "bone": "body", "role": "body", "filled": true, "tone": 0.5, "material": "brass", "regions": ["body", "outlet"], "z": 3.2, "kind": "poly", "closed": true, "points": [[-0.0115, 0.044], [0.0115, 0.044], [0.0115, 0.0845], [-0.0115, 0.0845]]},
+            {"id": "element", "bone": "head", "role": "body", "filled": true, "tone": 0.55, "material": "stainless-steel", "regions": ["head", "capillary"], "z": 3.5, "kind": "poly", "closed": true, "points": [[-0.008, 0.0845], [0.008, 0.0845], [0.021, 0.091], [0.021, 0.097], [0.012, 0.101], [0.03, 0.101], [0.03, 0.121], [-0.03, 0.121], [-0.03, 0.101], [-0.012, 0.101], [-0.021, 0.097], [-0.021, 0.091]]}
+          ],
+          "plan": [
+            {"id": "sensor", "bone": "bulb", "role": "body", "filled": true, "tone": 0.42, "regions": ["bulb", "suction-line"], "material": "copper", "penMm": 0.18, "z": 3.0, "kind": "rect", "x": -0.114, "y": 0.016, "w": 0.064, "h": 0.016},
+            {"id": "valve", "bone": "body", "role": "body", "filled": true, "tone": 0.5, "material": "brass", "regions": ["body", "inlet", "outlet", "head", "capillary"], "z": 3.2, "kind": "poly", "closed": true, "points": [[0.082, -0.0075], [0.082, 0.0075], [0.029, 0.0075], [0.0212, 0.0212], [0.0115, 0.0277], [0.0, 0.03], [-0.0115, 0.0277], [-0.0212, 0.0212], [-0.0277, 0.0115], [-0.0288, 0.0085], [-0.035, 0.0085], [-0.035, -0.0085], [-0.0288, -0.0085], [-0.0277, -0.0115], [-0.0212, -0.0212], [-0.0115, -0.0277], [0.0, -0.03], [0.0115, -0.0277], [0.0212, -0.0212], [0.029, -0.0075]]}
+          ]
         },
-        "limitingFeature": {
-          "en": "The 9.5 mm liquid line",
-          "de": "Die 9,5 mm dicke Flüssigkeitsleitung"
-        },
-        "limitingSizeM": 0.0095,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 100
-          },
-          {
-            "kind": "scale",
-            "denominator": 50
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "A capped column with a side outlet, angled spindle and separate sensor. In plan the cap reads as a disc.", "de": "Eine Säule mit Kappe, seitlichem Auslass, schräger Spindel und separatem Fühler. Im Grundriss erscheint die Kappe als Scheibe."},
+          "retained": {"en": "The valve outline with its cap, outlet bar and stub, and the sensor block.", "de": "Der Ventilumriss mit Kappe, Ausgangsstab und Stumpf sowie der Fühlerblock."},
+          "merged": {"en": "The bulb and suction line share the sensor outline. In front view the inlet and cap meet the valve body.", "de": "Fühler und Saugleitung teilen sich einen Umriss. In der Vorderansicht schließen Einlass und Kappe an den Ventilkörper an."},
+          "omitted": {"en": "The capillary lead, flare nut step, seams and bores.", "de": "Kapillarleitung, Bördelstufe, Fugen und Bohrungen."},
+          "thinElements": {"en": "The liquid line measures 15–16 mm across. A 0.18 mm pen reinforces the sensor.", "de": "Die Flüssigkeitsleitung ist 15–16 mm breit. Ein 0,18-mm-Stift verstärkt den Fühler."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Middle tones for the valve with a darker spindle and sensor. The body pen is 0.15 mm.", "de": "Mittlere Töne für das Ventil mit dunklerer Spindel und dunklerem Fühler. Die Körperlinie ist 0,15 mm breit."},
+          "overlays": {"en": "The spindle follows its own joint. The sensor combines bulb and suction line.", "de": "Die Spindel folgt ihrem eigenen Gelenk. Der Fühler fasst Kolben und Saugleitung zusammen."}
+        }
       }
     },
     "symbols": [],
@@ -4672,15 +4697,48 @@
             "origin": [0.0, 0.0, 0.0]
           },
           {
-            "id": "bulb",
-            "kind": "revolve",
-            "bone": "bulb",
-            "material": "stainless-steel",
-            "role": "body",
-            "tone": 0.5,
-            "profile": [[0.0, 0.0], [0.0, 0.004], [0.0035, 0.0075], [0.0465, 0.0075], [0.05, 0.004], [0.05, 0.0]],
-            "axis": [1.0, 0.0, 0.0],
-            "origin": [0.0, 0.0, 0.0]
+           "id": "bulb",
+           "kind": "revolve",
+           "bone": "bulb",
+           "material": "stainless-steel",
+           "role": "body",
+           "tone": 0.5,
+           "profile": [
+            [
+             0.0,
+             0.0
+            ],
+            [
+             0.0,
+             0.004
+            ],
+            [
+             0.0035,
+             0.008
+            ],
+            [
+             0.0465,
+             0.008
+            ],
+            [
+             0.05,
+             0.004
+            ],
+            [
+             0.05,
+             0.0
+            ]
+           ],
+           "axis": [
+            1.0,
+            0.0,
+            0.0
+           ],
+           "origin": [
+            0.0,
+            0.0,
+            0.0
+           ]
           },
           {
             "id": "suction-line",
@@ -4852,19 +4910,27 @@
             "anchor": "outlet-pipe"
           },
           {
-            "id": "support-suction-line",
-            "kind": "ellipsoid",
-            "bone": "bulb",
-            "material": "copper",
-            "role": "body",
-            "tone": 0.3,
-            "radii": [0.0075, 0.0075, 0.0075],
-            "transform": {
-              "translation": [0.0495, 0.01525, 0.0]
-            },
-            "member": "bulb",
-            "part": "support",
-            "anchor": "suction-line"
+           "id": "support-suction-line",
+           "kind": "ellipsoid",
+           "bone": "bulb",
+           "material": "copper",
+           "role": "body",
+           "tone": 0.3,
+           "radii": [
+            0.008,
+            0.008,
+            0.008
+           ],
+           "transform": {
+            "translation": [
+             0.0495,
+             0.01525,
+             0.0
+            ]
+           },
+           "member": "bulb",
+           "part": "support",
+           "anchor": "suction-line"
           },
           {
             "id": "mass-valve",
@@ -4990,15 +5056,40 @@
             "origin": [0.0, 0.0, 0.0]
           },
           {
-            "id": "bulb",
-            "kind": "revolve",
-            "bone": "bulb",
-            "material": "stainless-steel",
-            "role": "body",
-            "tone": 0.5,
-            "profile": [[0.0, 0.0], [0.0, 0.0075], [0.05, 0.0075], [0.05, 0.0]],
-            "axis": [1.0, 0.0, 0.0],
-            "origin": [0.0, 0.0, 0.0]
+           "id": "bulb",
+           "kind": "revolve",
+           "bone": "bulb",
+           "material": "stainless-steel",
+           "role": "body",
+           "tone": 0.5,
+           "profile": [
+            [
+             0.0,
+             0.0
+            ],
+            [
+             0.0,
+             0.008
+            ],
+            [
+             0.05,
+             0.008
+            ],
+            [
+             0.05,
+             0.0
+            ]
+           ],
+           "axis": [
+            1.0,
+            0.0,
+            0.0
+           ],
+           "origin": [
+            0.0,
+            0.0,
+            0.0
+           ]
           },
           {
             "id": "suction-line",

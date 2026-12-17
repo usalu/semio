@@ -1,0 +1,157 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗺️archive-plan.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗺️archive-plan.rs
+@@ -31,3 +31,54 @@
+     /// 🎟️ Copies into one exact caller-owned String only when its allocation is funded.
+     pub fn to_owned_funded(&self,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<(String,RetainedCloneProgress)>,ValueError>{let grant=effect.grant();if effect.actual().is_some()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<self.len||grant.maximum_capacity_bytes<self.len||!effect.performed(self.len as u64)?{return Ok(None)}*effect.actual()=Some(0);let text=String::from_utf8(self.as_bytes().to_vec()).map_err(|_|ValueError::invariant("archive plan is not UTF-8"))?;*effect.actual()=Some(text.capacity());Ok(Some((text,RetainedCloneProgress{copied_items:1,copied_bytes:self.len,retained_capacity_bytes:self.len,..Default::default()})))}
+ }
++
++impl PlanBytes {
++    /// 🧊️ Names the scoped signed cold-pair plan capability.
++    pub fn cold_pair_capability() -> Self {
++        let mut out = Self::empty();
++        out.write_str("document-archive.cold-pair-blob-plan").expect("fixed capability fits");
++        out
++    }
++
++    /// 🧊️ Encodes a cold-pair root with its full decimal operation.
++    pub fn cold_pair_root(operation: u64, ordinal: u64, digest: [u8; 32], size: u64, pages: u32) -> Result<Self, ValueError> {
++        if operation <= (1u64 << 63) || ordinal >= 1024 || size > 268435456 || u64::from(pages) != ((size + 65479) / 65480).max(1) {
++            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "invalid cold-pair archive plan root"));
++        }
++        let mut out = Self::empty();
++        write!(&mut out, "{{\"kind\":\"root\",\"operation\":\"{operation}\",\"ordinal\":{ordinal},\"root\":\"").map_err(|_| ValueError::invariant("cold-pair archive plan overflow"))?;
++        const HEX: &[u8; 16] = b"0123456789abcdef";
++        for byte in digest {
++            let pair = [HEX[(byte >> 4) as usize], HEX[(byte & 15) as usize]];
++            out.write_str(std::str::from_utf8(&pair).map_err(|_| ValueError::invariant("archive digest encoding"))?).map_err(|_| ValueError::invariant("cold-pair archive plan overflow"))?;
++        }
++        write!(&mut out, "\",\"size\":{size},\"pages\":{pages}}}").map_err(|_| ValueError::invariant("cold-pair archive plan overflow"))?;
++        Ok(out)
++    }
++
++    /// ✅️ Encodes the number of roots in the scoped cold-pair plan.
++    pub fn cold_pair_complete(operation: u64, roots: u64) -> Result<Self, ValueError> {
++        if operation <= (1u64 << 63) || roots > 1024 {
++            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "invalid cold-pair archive plan completion"));
++        }
++        let mut out = Self::empty();
++        write!(&mut out, "{{\"kind\":\"complete\",\"operation\":\"{operation}\",\"roots\":{roots}}}").map_err(|_| ValueError::invariant("cold-pair archive plan overflow"))?;
++        Ok(out)
++    }
++
++    /// ⛽️ Pays for a bounded cold-pair root packet.
++    pub fn cold_pair_root_funded(operation: u64, ordinal: u64, digest: [u8; 32], size: u64, pages: u32, effect: &mut RetainedAllocationEffect<'_>) -> Result<Option<(Self, RetainedCloneProgress)>, ValueError> {
++        let bytes = std::mem::size_of::<Self>();
++        let grant = effect.grant();
++        if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < bytes || !effect.performed(256)? { return Ok(None); }
++        Ok(Some((Self::cold_pair_root(operation, ordinal, digest, size, pages)?, RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })))
++    }
++
++    /// ⛽️ Pays for a bounded cold-pair completion packet.
++    pub fn cold_pair_complete_funded(operation: u64, roots: u64, effect: &mut RetainedAllocationEffect<'_>) -> Result<Option<(Self, RetainedCloneProgress)>, ValueError> {
++        let bytes = std::mem::size_of::<Self>();
++        let grant = effect.grant();
++        if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < bytes || !effect.performed(256)? { return Ok(None); }
++        Ok(Some((Self::cold_pair_complete(operation, roots)?, RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })))
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🪙️archive-plan-preparation.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🪙️archive-plan-preparation.rs
+@@ -3,20 +3,21 @@
+ use super::archive_plan::PlanBytes;
+ /// 📦️ Keeps every partial String until complete transfer or controlled retirement.
+ #[derive(semio_framework_value::RetireOwned)]
+-pub struct ArchivePlanPreparation{snapshot:bool,packet:Option<PlanBytes>,extension:Option<String>,capability:Option<String>,body:Option<String>}
++pub struct ArchivePlanPreparation{snapshot:bool,cold:bool,packet:Option<PlanBytes>,extension:Option<String>,capability:Option<String>,body:Option<String>}
+ impl ArchivePlanPreparation{
+-    pub fn new(packet:PlanBytes,snapshot:bool)->Self{Self{snapshot,packet:Some(packet),extension:None,capability:None,body:None}}
++    pub fn new(packet:PlanBytes,snapshot:bool)->Self{Self{snapshot,cold:false,packet:Some(packet),extension:None,capability:None,body:None}}
++    pub fn new_cold(packet:PlanBytes)->Self{Self{snapshot:false,cold:true,packet:Some(packet),extension:None,capability:None,body:None}}
+     pub fn is_ready(&self)->bool{self.extension.is_some()&&self.capability.is_some()&&self.body.is_some()}
+     /// 📏️ Quotes the next string admission under the original source.
+     pub fn step_demand(&self)->Result<semio_framework_value::RetirementDemand,ValueError>{
+         use semio_framework_value::RetirementDemand;if self.is_ready(){return Ok(RetirementDemand{depth:1,..Default::default()})}
+-        let len=if self.extension.is_none(){PlanBytes::extension().as_bytes().len()}else if self.capability.is_none(){if self.snapshot{PlanBytes::snapshot_capability()}else{PlanBytes::capability()}.as_bytes().len()}else{self.packet.as_ref().ok_or_else(||ValueError::invariant("archive plan preparation lost its packet"))?.as_bytes().len()};
++        let len=if self.extension.is_none(){PlanBytes::extension().as_bytes().len()}else if self.capability.is_none(){if self.cold{PlanBytes::cold_pair_capability()}else if self.snapshot{PlanBytes::snapshot_capability()}else{PlanBytes::capability()}.as_bytes().len()}else{self.packet.as_ref().ok_or_else(||ValueError::invariant("archive plan preparation lost its packet"))?.as_bytes().len()};
+         Ok(RetirementDemand{copy_bytes:std::mem::size_of::<Option<String>>()+len,capacity_bytes:len,depth:2,..Default::default()})
+     }
+     /// 📥️ Funds and transfers at most one exact String allocation per source turn.
+     pub fn step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{
+         if self.is_ready(){return Ok(Default::default())}let overhead=std::mem::size_of::<Option<String>>();let grant=effect.grant();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<overhead||!effect.performed(64)?{return Ok(Default::default())}let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-overhead,..grant};
+-        let value=if self.extension.is_none(){PlanBytes::extension().to_owned_funded(&mut effect.nested(child))?}else if self.capability.is_none(){if self.snapshot{PlanBytes::snapshot_capability()}else{PlanBytes::capability()}.to_owned_funded(&mut effect.nested(child))?}else{self.packet.as_ref().ok_or_else(||ValueError::invariant("archive plan preparation lost its packet"))?.to_owned_funded(&mut effect.nested(child))?};
++        let value=if self.extension.is_none(){PlanBytes::extension().to_owned_funded(&mut effect.nested(child))?}else if self.capability.is_none(){if self.cold{PlanBytes::cold_pair_capability()}else if self.snapshot{PlanBytes::snapshot_capability()}else{PlanBytes::capability()}.to_owned_funded(&mut effect.nested(child))?}else{self.packet.as_ref().ok_or_else(||ValueError::invariant("archive plan preparation lost its packet"))?.to_owned_funded(&mut effect.nested(child))?};
+         let Some((value,mut progress))=value else{return Ok(Default::default())};if self.extension.is_none(){self.extension=Some(value)}else if self.capability.is_none(){self.capability=Some(value)}else{self.body=Some(value)}progress.copied_bytes=progress.copied_bytes.checked_add(overhead).ok_or_else(||ValueError::invariant("archive plan preparation receipt overflow"))?;Ok(progress)
+     }
+     /// 🎟️ Transfers the complete request only under its exact inline movement grant.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗺️archive-plan-emitter.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗺️archive-plan-emitter.rs
+@@ -6,10 +6,15 @@
+ 
+ #[derive(Clone,Copy,PartialEq,Eq)]enum Phase{Read,Build,BuildClose,Prepare,Take,Admit,Send,Receive,Close,Done}
+ /// 📬️ Keeps the original plan packet and host receipt until each ranked root is acknowledged.
+-pub struct ArchivePlanEmitter{snapshot:bool,closing_scope:bool,instance:u32,operation:u64,binding:OriginalSourceBinding,ordinal:usize,phase:Phase,root:Option<Root>,preparation:Option<ArchivePlanPreparation>,preparation_close:Option<ControlledRetirement<ArchivePlanPreparation>>,tuple:Option<(String,String,String)>,tuple_close:Option<ControlledRetirement<(String,String,String)>>,request:Option<ArchivePlanRequest>}
++pub struct ArchivePlanEmitter{snapshot:bool,cold:bool,closing_scope:bool,instance:u32,operation:u64,binding:OriginalSourceBinding,ordinal:usize,phase:Phase,root:Option<Root>,preparation:Option<ArchivePlanPreparation>,preparation_close:Option<ControlledRetirement<ArchivePlanPreparation>>,tuple:Option<(String,String,String)>,tuple_close:Option<ControlledRetirement<(String,String,String)>>,request:Option<ArchivePlanRequest>}
+ impl ArchivePlanEmitter{
+     /// 🪪️ Creates only inline state; the caller must fund the owner transfer.
+-    pub fn new(instance:u32,operation:u64,cx:&StepContext<'_>)->Result<Self,ValueError>{cx.original_source_parent()?;if operation==0||operation>9007199254740991{return Err(ValueError::invariant("browser archive plan operation is outside its wire authority"))}Ok(Self{snapshot:false,closing_scope:false,instance,operation,binding:OriginalSourceBinding::borrow(cx),ordinal:0,phase:Phase::Read,root:None,preparation:None,preparation_close:None,tuple:None,tuple_close:None,request:None})}
++    pub fn new(instance:u32,operation:u64,cx:&StepContext<'_>)->Result<Self,ValueError>{cx.original_source_parent()?;if operation==0||operation>9007199254740991{return Err(ValueError::invariant("browser archive plan operation is outside its wire authority"))}Ok(Self{snapshot:false,cold:false,closing_scope:false,instance,operation,binding:OriginalSourceBinding::borrow(cx),ordinal:0,phase:Phase::Read,root:None,preparation:None,preparation_close:None,tuple:None,tuple_close:None,request:None})}
++    /// 🧊️ Creates a plan only for the exact attached signed cold-pair witness.
++    pub fn new_cold(instance:u32,attachment:&crate::cold_attachment::ColdArchiveAttachment,resident:&crate::requests::ActivationLease,cx:&StepContext<'_>)->Result<Self,ValueError>{
++        let operation=attachment.operation(instance,resident,cx).ok_or_else(||ValueError::invariant("cold pair plan witness is not live"))?;
++        let mut emitter=Self::new(instance,1,cx)?;emitter.operation=operation;emitter.cold=true;Ok(emitter)
++    }
+     /// 🖼️ Creates a plan scoped to the mounted snapshot read operation.
+     pub fn new_snapshot(instance:u32,operation:u64,cx:&StepContext<'_>)->Result<Self,ValueError>{let mut emitter=Self::new(instance,operation,cx)?;emitter.snapshot=true;Ok(emitter)}
+     /// 🔒️ Starts the matching snapshot scope closure after all retained request owners retire.
+@@ -34,10 +39,20 @@
+     }
+     /// 🔂️ Advances one original effect; a completed plan has an empty final host acknowledgement.
+     pub fn step(&mut self,roots:&RootIndex,host:&Host,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++        if self.cold{return Err(ValueError::invariant("cold pair plan requires its witness").into())}
++        self.step_inner(roots,host,cx)
++    }
++    /// 🔒️ Revalidates the signed witness before each cold plan turn.
++    pub fn step_cold(&mut self,roots:&RootIndex,host:&Host,attachment:&crate::cold_attachment::ColdArchiveAttachment,resident:&crate::requests::ActivationLease,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++        if !self.cold||attachment.operation(self.instance,resident,cx)!=Some(self.operation){return Err(ValueError::invariant("cold pair plan lost its resident witness").into())}
++        self.step_inner(roots,host,cx)
++    }
++    fn step_inner(&mut self,roots:&RootIndex,host:&Host,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++
+         self.validate(cx)?;if !roots.is_sealed(){return Err(ValueError::invariant("archive plan root roster is not sealed").into())}if host.scoped_instance()!=self.instance{return Err(ValueError::invariant("archive plan Host has another instance").into())}let grant=cx.retained_grant();
+         match self.phase{
+             Phase::Read=>{if self.ordinal>roots.len(){return Err(ValueError::invariant("archive plan root rank moved past its source").into())}if self.ordinal==roots.len(){self.set_phase(Phase::Build,cx)?;return Ok(false)}let extra=std::mem::size_of::<Option<Root>>()+std::mem::size_of::<Phase>();if grant.maximum_copy_bytes<extra{return Ok(false)}let child=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};let Some((answer,work))=cx.with_original_effect(child,|_,effect|roots.read(self.ordinal,effect))?else{return Ok(false)};cx.consume_work(work);if let Some((root,mut progress))=answer?{self.root=Some(root);progress.copied_bytes+=extra;cx.consume_retained(progress)?;self.phase=Phase::Build}Ok(false)}
+-            Phase::Build=>{let extra=std::mem::size_of::<Option<ArchivePlanPreparation>>()+std::mem::size_of::<Option<Root>>()+std::mem::size_of::<Phase>();if grant.maximum_copy_bytes<extra{return Ok(false)}let child=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};let root=self.root;let Some((answer,work))=cx.with_original_effect(child,|_,effect|match root{Some(root)=>PlanBytes::root_funded(self.operation,self.ordinal as u64,root.digest,root.size,root.pages,effect),None=>PlanBytes::complete_funded(self.operation,roots.len()as u64,effect)})?else{return Ok(false)};cx.consume_work(work);if let Some((packet,mut progress))=answer?{self.preparation=Some(ArchivePlanPreparation::new(packet,self.snapshot));self.root=None;progress.copied_bytes+=extra;cx.consume_retained(progress)?;self.phase=Phase::Prepare}Ok(false)}
++            Phase::Build=>{let extra=std::mem::size_of::<Option<ArchivePlanPreparation>>()+std::mem::size_of::<Option<Root>>()+std::mem::size_of::<Phase>();if grant.maximum_copy_bytes<extra{return Ok(false)}let child=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};let root=self.root;let Some((answer,work))=cx.with_original_effect(child,|_,effect|match (self.cold,root){(true,Some(root))=>PlanBytes::cold_pair_root_funded(self.operation,self.ordinal as u64,root.digest,root.size,root.pages,effect),(true,None)=>PlanBytes::cold_pair_complete_funded(self.operation,roots.len()as u64,effect),(false,Some(root))=>PlanBytes::root_funded(self.operation,self.ordinal as u64,root.digest,root.size,root.pages,effect),(false,None)=>PlanBytes::complete_funded(self.operation,roots.len()as u64,effect)})?else{return Ok(false)};cx.consume_work(work);if let Some((packet,mut progress))=answer?{self.preparation=Some(if self.cold{ArchivePlanPreparation::new_cold(packet)}else{ArchivePlanPreparation::new(packet,self.snapshot)});self.root=None;progress.copied_bytes+=extra;cx.consume_retained(progress)?;self.phase=Phase::Prepare}Ok(false)}
+             Phase::BuildClose=>{let extra=std::mem::size_of::<Option<ArchivePlanPreparation>>()+std::mem::size_of::<Phase>();if grant.maximum_copy_bytes<extra{return Ok(false)}let child=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};let Some((answer,work))=cx.with_original_effect(child,|_,effect|PlanBytes::close_funded(self.operation,effect))?else{return Ok(false)};cx.consume_work(work);if let Some((packet,mut progress))=answer?{self.preparation=Some(ArchivePlanPreparation::new(packet,true));progress.copied_bytes+=extra;cx.consume_retained(progress)?;self.phase=Phase::Prepare}Ok(false)}
+             Phase::Prepare=>{let prep=self.preparation.as_mut().ok_or_else(||ValueError::invariant("archive plan preparation is absent"))?;if prep.is_ready(){self.set_phase(Phase::Take,cx)?;return Ok(false)}let Some((answer,work))=cx.with_original_effect(grant,|_,effect|prep.step(effect))?else{return Ok(false)};cx.consume_work(work);cx.consume_retained(answer?)?;Ok(false)}
+             Phase::Take=>{let extra=std::mem::size_of::<Option<ArchivePlanPreparation>>()+std::mem::size_of::<Option<(String,String,String)>>()+std::mem::size_of::<Phase>();if grant.maximum_copy_bytes<extra{return Ok(false)}let child=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};let prep=self.preparation.as_mut().ok_or_else(||ValueError::invariant("archive plan preparation is absent"))?;let Some((answer,work))=cx.with_original_effect(child,|_,effect|prep.take(effect))?else{return Ok(false)};cx.consume_work(work);if let Some((tuple,mut progress))=answer?{if !prep.terminal_is_empty(){return Err(ValueError::invariant("archive plan preparation retained an owner").into())}self.preparation=None;self.tuple=Some(tuple);progress.copied_bytes+=extra;cx.consume_retained(progress)?;self.phase=Phase::Admit}Ok(false)}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs
+@@ -471,7 +471,11 @@
+                         let host = semio_plugin_reactor_tasks::tasks_extension_continuation::host_for_instance(instance);
+                         let before = cx.retained_progress();
+                         if let Some(emitter) = active.blob_emitter.as_mut() {
+-                            if !emitter.step(roots, &host, cx)? {
++                            let complete = if active.cold_attachment.is_empty() { emitter.step(roots, &host, cx)? } else {
++                                let resident = active.mounted_activation.as_ref().ok_or_else(|| missing("cold archive activation is absent"))?;
++                                emitter.step_cold(roots, &host, &active.cold_attachment, resident, cx)?
++                            };
++                            if !complete {
+                                 return Ok(PluginLifecycleStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, cx.retained_progress())?));
+                             }
+                             let progress = RetainedCloneProgress { copied_items: 1,
+@@ -485,7 +489,13 @@
+                         } else {
+                             let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of_val(&active.blob_emitter), ..Default::default() };
+                             if !cx.should_yield() && cx.fuel_remaining()!=0 && grant.maximum_depth!=0 && progress.fits(cx.retained_grant()) {
+-                                active.blob_emitter = Some(semio_plugin_document_media::archive_plan_emitter::ArchivePlanEmitter::new(instance, active.operation, cx)?);
++                                let emitter = if active.cold_attachment.is_empty() {
++                                    semio_plugin_document_media::archive_plan_emitter::ArchivePlanEmitter::new(instance, active.operation, cx)?
++                                } else {
++                                    let resident = active.mounted_activation.as_ref().ok_or_else(|| missing("cold archive activation is absent"))?;
++                                    semio_plugin_document_media::archive_plan_emitter::ArchivePlanEmitter::new_cold(instance, &active.cold_attachment, resident, cx)?
++                                };
++                                active.blob_emitter = Some(emitter);
+                                 cx.consume_work(1);
+                                 cx.consume_retained(progress)?;
+                             }

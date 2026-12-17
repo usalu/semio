@@ -27,6 +27,7 @@
     "doctor_repair",
     "exec",
     "fleet_collect",
+    "fleet_mesh",
     "fleet_run_cache_gc_plan",
     "fleet_run_cargo_check",
     "fleet_run_doctor",
@@ -37,6 +38,7 @@
     "fleet_run_tools_verify",
     "fleet_run_typecheck",
     "fleet_status",
+    "fleet_why_not_ready",
     "graph",
     "incremental_discard",
     "incremental_list",
@@ -46,6 +48,7 @@
     "inputs",
     "land",
     "leases_status",
+    "plan_task",
     "preflight",
     "prelaunch",
     "remote_cache_evidence",
@@ -424,6 +427,114 @@
       "agent": ""
     },
     {
+      "id": "fleet-mesh-reach",
+      "tool": "fleet_mesh",
+      "arguments": {
+        "action": "reach"
+      },
+      "valid": true,
+      "argv": [
+        "fleet",
+        "mesh",
+        "reach",
+        "--json"
+      ],
+      "environment": {},
+      "agent": ""
+    },
+    {
+      "id": "fleet-mesh-call",
+      "tool": "fleet_mesh",
+      "arguments": {
+        "action": "call",
+        "origin": "g1-m08",
+        "verb": "status"
+      },
+      "valid": true,
+      "argv": [
+        "fleet",
+        "mesh",
+        "call",
+        "g1-m08",
+        "status",
+        "--json"
+      ],
+      "environment": {},
+      "agent": ""
+    },
+    {
+      "id": "fleet-mesh-call-arguments",
+      "tool": "fleet_mesh",
+      "arguments": {
+        "action": "call",
+        "origin": "g1-m08",
+        "verb": "resume",
+        "args": [
+          "123",
+          "456"
+        ]
+      },
+      "valid": true,
+      "argv": [
+        "fleet",
+        "mesh",
+        "call",
+        "g1-m08",
+        "resume",
+        "123",
+        "456",
+        "--json"
+      ],
+      "environment": {},
+      "agent": ""
+    },
+    {
+      "id": "fleet-mesh-refuses-shell",
+      "tool": "fleet_mesh",
+      "arguments": {
+        "action": "call",
+        "origin": "g1-m08",
+        "verb": "shell",
+        "args": [
+          "id"
+        ]
+      },
+      "valid": false
+    },
+    {
+      "id": "fleet-mesh-refuses-origin",
+      "tool": "fleet_mesh",
+      "arguments": {
+        "action": "call",
+        "origin": "G1;m08",
+        "verb": "ping"
+      },
+      "valid": false
+    },
+    {
+      "id": "fleet-mesh-refuses-action",
+      "tool": "fleet_mesh",
+      "arguments": {
+        "action": "enrol"
+      },
+      "valid": false
+    },
+    {
+      "id": "fleet-why-not-ready",
+      "tool": "fleet_why_not_ready",
+      "arguments": {
+        "worker": "g1-m12"
+      },
+      "valid": true,
+      "argv": [
+        "fleet",
+        "why-not-ready",
+        "g1-m12"
+      ],
+      "environment": {},
+      "agent": ""
+    },
+    {
       "id": "fleet-collect-unknown-class",
       "tool": "fleet_collect",
       "arguments": {
@@ -452,6 +563,27 @@
         "--tasks"
       ],
       "environment": {},
+      "agent": ""
+    },
+    {
+      "id": "cache-status-semio-action",
+      "tool": "cache_status",
+      "arguments": {
+        "tool": "semio",
+        "tasks": true,
+        "action_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "task": "fixture:test"
+      },
+      "valid": true,
+      "argv": [
+        "cache",
+        "status",
+        "--json",
+        "--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "--task=fixture:test",
+        "--tasks"
+      ],
+      "environment": { "SEMIO_BUILD_TOOL": "semio" },
       "agent": ""
     },
     {

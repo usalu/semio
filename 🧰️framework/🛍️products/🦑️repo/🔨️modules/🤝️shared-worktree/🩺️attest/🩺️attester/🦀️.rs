@@ -54,8 +54,6 @@ pub trait Ports {
     fn check(&mut self, _digest: &str) -> Check { Check::Passed }
     /// 🚫️ Says that the digest was refused.
     fn refused(&mut self, _digest: &str, _reason: &str) {}
-    /// 🚧️ The top faults of the daemon (`kind`, `count`, `sinceMs`, `lastMs`, `en`, `de`), the worst first; the attester states at most five.
-    fn faults(&self) -> Vec<Value> { Vec::new() }
     /// 🌿️ The git state, `None` while it is not observed.
     fn git(&mut self) -> Option<GitFacts> { None }
     /// 📉️ The failures of the health record: kind, count, last millisecond.
@@ -148,7 +146,7 @@ impl<P: Ports> Attester<P> {
     fn plain(&self, snapshot: &Snapshot, now: u64) -> Value {
         let mut failures: Vec<Value> = self.ports.failures().iter().take(7).map(|(kind, count, last)| json!({"kind": kind, "count": count, "lastMs": last})).collect();
         failures.push(json!({"kind": "attest-refused", "count": 1, "lastMs": now}));
-        json!({"version": 1, "originId": self.options.origin, "groupId": self.options.group, "platform": self.options.platform, "wallMs": now, "hlc": snapshot.hlc, "sync": false, "code": self.started, "daemonDigest": self.started, "capabilities": ["snapshot-resume", "journal-gap-jump"], "cursors": cut_to_value(&snapshot.cursors), "files": snapshot.files, "manifest": snapshot.manifest,
+        json!({"version": 1, "originId": self.options.origin, "groupId": self.options.group, "platform": self.options.platform, "wallMs": now, "hlc": snapshot.hlc, "sync": false, "code": self.started, "daemonDigest": self.started, "capabilities": ["snapshot-resume"], "cursors": cut_to_value(&snapshot.cursors), "files": snapshot.files, "manifest": snapshot.manifest,
             "head": null, "indexTree": null, "view": null, "guards": null, "latency": crate::record::silent_latency(), "queue": {"incoming": snapshot.incoming}, "failures": failures})
     }
 
@@ -230,17 +228,16 @@ impl<P: Ports> Attester<P> {
             found
         });
         let pending = self.pending().map(|(code, reason)| json!({"code": code, "ok": false, "reason": crate::text::clip(&reason, 512)}));
-        let faults: Vec<Value> = self.ports.faults().iter().take(5).map(|fault| json!({"kind": fault["kind"], "count": fault["count"], "sinceMs": fault["sinceMs"], "lastMs": fault["lastMs"], "en": fault["en"], "de": fault["de"]})).collect();
         let failures: Vec<Value> = self.ports.failures().iter().take(8).map(|(kind, count, last)| json!({"kind": kind, "count": count, "lastMs": last})).collect();
         let git = self.git_state.as_ref();
-        let next = json!([self.options.fallback, snapshot.sync, snapshot.files, snapshot.manifest, cut_to_value(&snapshot.cursors), snapshot.incoming, snapshot.queue_blobs, self.started, pending, failures, faults, git.map(|state| &state.commit), git.map(|state| &state.index_tree), git.map(|state| &state.head), checkpoints.as_ref().map(|found| found.get("manifest").map(|item| json!([item["cursors"], item["manifest"]]))), checkpoints.as_ref().map(|found| found.get("git"))]).to_string();
+        let next = json!([self.options.fallback, snapshot.sync, snapshot.files, snapshot.manifest, cut_to_value(&snapshot.cursors), snapshot.incoming, snapshot.queue_blobs, self.started, pending, failures, git.map(|state| &state.commit), git.map(|state| &state.index_tree), git.map(|state| &state.head), checkpoints.as_ref().map(|found| found.get("manifest").map(|item| json!([item["cursors"], item["manifest"]]))), checkpoints.as_ref().map(|found| found.get("git"))]).to_string();
         let due = self.wrote.is_none_or(|at| now.saturating_sub(at) >= self.options.heartbeat || (next != self.signature && now.saturating_sub(at) >= spacing));
         if !due || self.started.is_empty() || (self.git_state.is_none() && now.saturating_sub(self.boot_at) < self.options.heartbeat) { return Tick::Idle; }
         if !self.ports.reachable() { return Tick::Idle; }
         let failed = git.is_none_or(GitFacts::unavailable);
         let head = git.filter(|state| state.present).and_then(|state| state.commit.as_ref().map(|commit| json!({"ref": state.head.clone().unwrap_or_else(|| "HEAD".into()), "commit": commit})));
         let index_tree = git.filter(|state| state.present && !failed).and_then(|state| state.index_tree.clone());
-        let mut record = json!({"version": 1, "originId": self.options.origin, "groupId": self.options.group, "platform": self.options.platform, "wallMs": now, "hlc": snapshot.hlc, "sync": snapshot.sync, "code": self.started, "daemonDigest": self.started, "capabilities": ["snapshot-resume", "journal-gap-jump"], "cursors": cut_to_value(&snapshot.cursors), "files": snapshot.files, "manifest": snapshot.manifest,
+        let mut record = json!({"version": 1, "originId": self.options.origin, "groupId": self.options.group, "platform": self.options.platform, "wallMs": now, "hlc": snapshot.hlc, "sync": snapshot.sync, "code": self.started, "daemonDigest": self.started, "capabilities": ["snapshot-resume"], "cursors": cut_to_value(&snapshot.cursors), "files": snapshot.files, "manifest": snapshot.manifest,
             "head": head, "indexTree": index_tree, "view": null, "guards": null, "latency": self.ports.latency(), "queue": {"incoming": snapshot.incoming}});
         if !snapshot.queue_blobs.is_empty() { record["queue"]["blobs"] = json!(snapshot.queue_blobs); }
         if let Some(expected) = snapshot.expected { record["expected"] = json!(expected); }
@@ -258,7 +255,6 @@ impl<P: Ports> Attester<P> {
         if let Some(level) = self.ports.publish_code() { record["publishCode"] = json!(level); }
         if let Some(pending) = pending { record["pending"] = pending; }
         if !failures.is_empty() { record["failures"] = Value::Array(failures); }
-        if !faults.is_empty() { record["faults"] = Value::Array(faults.clone()); }
         if let Some(fallback) = &self.options.fallback { record["fallback"] = fallback.clone(); }
         if let Some(adopted) = &self.options.snapshot { record["snapshot"] = json!(adopted); }
         if let Err(error) = write_attestation(&self.options.store, &record) {

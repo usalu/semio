@@ -207,17 +207,8 @@ pub fn expand(groups: &[Value]) -> Vec<Item> {
 
 /// 💬️ Renders one catalogue message in one language.
 pub fn text(language: Language, key: &str, variables: &HashMap<&str, String>) -> String {
-    let message = MESSAGES[key][match language { Language::En => "en", Language::De => "de" }].as_str().unwrap_or_else(|| panic!("declared delete breaker message required: {key}"));
-    let mut out = String::new();
-    let mut rest = message;
-    while let Some(open) = rest.find('{') {
-        let close = rest[open..].find('}').map(|offset| open + offset).unwrap_or_else(|| panic!("unclosed variable in {key}"));
-        out.push_str(&rest[..open]);
-        out.push_str(variables.get(&rest[open + 1..close]).unwrap_or_else(|| panic!("delete breaker message variable missing: {}", &rest[open + 1..close])));
-        rest = &rest[close + 1..];
-    }
-    out.push_str(rest);
-    out
+    let shown: Vec<(&str, &str)> = variables.iter().map(|(name, value)| (*name, value.as_str())).collect();
+    semio_framework_runtime_language::render(MESSAGES[key][match language { Language::En => "en", Language::De => "de" }].as_str(), key, &shown)
 }
 
 /// 🩺️ The bilingual finding of a latched breaker for the health record; `kind` is `publish-paused` or `apply-quarantined`.

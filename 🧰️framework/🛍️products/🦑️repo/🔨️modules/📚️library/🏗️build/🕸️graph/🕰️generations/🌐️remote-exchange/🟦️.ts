@@ -3,7 +3,7 @@ import {createHash} from "node:crypto";
 import {constants,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {open,type FileHandle} from "node:fs/promises";
 import {totalmem} from "node:os";
-import type {NativeImageSharedReaderV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
+import type {NativeDirectorySharedReaderV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";
 import {join} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {GENERATION_POLICY_V1 as P,readGenerationManifestV1,readGenerationPointerV1,type GenerationFilePortV1} from "../🟨️.mjs";
@@ -567,8 +567,8 @@ async function verifyBoundedClosureLeafV1(path:string,key:string,signal?:AbortSi
 }
 
 /** 🗄️ The closure leaves of the graph store of a workspace (`<graph partition>/m/<namespace>`), read with the storage budget of the workspace; `undefined` stays out of the exchange when the store cannot be located. A process that does not hold the graph image itself (the sidecar uploader) passes a shared `reader`: every read, verification and put of a leaf then runs under the shared lease of the image and a refused lease fails the operation instead of answering "absent"; `size` stats a path and holds no file, `sizeLeased` (present with a reader) stats it under the lease, and `directory` only composes a path.
- * @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts */
-export function workspaceClosurePortV1(workspace:string,reader?:NativeImageSharedReaderV1):ClosurePortV1|undefined{
+ * @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts */
+export function workspaceClosurePortV1(workspace:string,reader?:NativeDirectorySharedReaderV1):ClosurePortV1|undefined{
  try{
   const held=<T>(body:()=>Promise<T>):Promise<T>=>reader===undefined?body():reader.run(body);
   const base=join(repositoryCacheBudgetV1(workspace).partitions.graph.directory,"m"),directory=(namespace:ClosureNamespaceV1)=>join(base,namespace);

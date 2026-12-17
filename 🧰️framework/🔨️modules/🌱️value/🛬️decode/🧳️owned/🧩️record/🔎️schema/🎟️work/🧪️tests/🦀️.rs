@@ -116,6 +116,47 @@ fn turn(bank:&mut Bank,native:&mut NativeDecodeControl<'_>,matcher:&mut Matcher,
 
 
 #[test]
+fn metadata_work_interruption_resumes_without_replaying_the_key(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("../📐️.json")).unwrap();
+ for quote in law["metadata"]["interruptQuotes"].as_array().unwrap(){
+  let mut bank=Bank::from_stock(&law["stock"],false);
+  let mut source=RetainedCloneSource::<KeySource>::from_owner(KeySource{name:"alpha".into(),ordinal:None,refusal:None});
+  let original=source.borrow();
+  let mut matcher=Matcher::new(unsafe{NativeSchemaFields::native(root_schema)},4,NativeSchemaKeySource::Record(0));
+  let mut observer=|_|true;
+  let mut native=NativeDecodeControl::new(law["stock"]["capacityBytes"].as_u64().unwrap() as usize,&mut observer);
+  let mut trace=Trace::default();
+  let mut interrupted=false;
+  let maximum=law["stock"]["maximumTurns"].as_u64().unwrap();
+  for _ in 0..maximum{
+   if matcher.result().is_some(){break}
+   if !interrupted&&format!("{:?}",matcher.selection().unwrap()).starts_with("KeyMetadata("){
+    bank.wallet.lock().unwrap().deny_quote=Some(quote.as_u64().unwrap() as usize);
+    let grant=bank.wallet.lock().unwrap().left;
+    let polled=bank.run_with_turn(&mut native,|turn,native|Ok(matcher.advance_nested(original,native,turn.witness(),4096,3,grant))).unwrap();
+    assert!(matches!(polled,RetainedWorkPoll::Pending{work} if work==u128::from(quote.as_u64().unwrap()-2)));
+    assert!(matcher.advance_pending());
+    let remaining=matcher.nested_work_demand(original).unwrap();
+    assert_eq!(remaining,5-quote.as_u64().unwrap());
+    let ask=matcher.demands(original,4096,remaining).unwrap();
+    let grant=RetainedCloneGrant{maximum_items:remaining as usize,maximum_copy_bytes:ask.copy_bytes,maximum_capacity_bytes:ask.capacity_bytes,maximum_release_bytes:ask.release_bytes,maximum_depth:ask.depth.max(1)};
+    bank.wallet.lock().unwrap().deny_quote=Some(1);
+    let stalled=bank.run_with_turn(&mut native,|turn,native|Ok(matcher.advance_nested(original,native,turn.witness(),4096,remaining,grant))).unwrap();
+    assert!(matches!(stalled,RetainedWorkPoll::Pending{work:0}));
+    assert_eq!(matcher.nested_work_demand(original).unwrap(),remaining);
+    let resumed=bank.run_with_turn(&mut native,|turn,native|Ok(matcher.advance_nested(original,native,turn.witness(),4096,remaining,grant))).unwrap();
+    assert!(matches!(resumed,RetainedWorkPoll::Complete(turn) if turn.result.is_ok()&&turn.work==u128::from(remaining)));
+    interrupted=true;
+   }else{turn(&mut bank,&mut native,&mut matcher,original,law["stock"]["fuel"].as_u64().unwrap(),&law["metadata"],&mut trace).unwrap()}
+  }
+  assert!(interrupted);
+  assert_eq!(matcher.result(),Some(NativeFieldMatch::Field(serde_owner("alpha").unwrap())));
+  close(&mut bank,&mut native,&mut matcher,maximum,&mut trace).unwrap();
+  assert!(matcher.terminal_is_empty());
+ }
+}
+
+#[test]
 fn actual_native_schema_matcher_driver_visits_flattened_original_names(){
  let law:serde_json::Value=serde_json::from_str(include_str!("../📐️.json")).unwrap();
  let maximum=law["stock"]["maximumTurns"].as_u64().unwrap();

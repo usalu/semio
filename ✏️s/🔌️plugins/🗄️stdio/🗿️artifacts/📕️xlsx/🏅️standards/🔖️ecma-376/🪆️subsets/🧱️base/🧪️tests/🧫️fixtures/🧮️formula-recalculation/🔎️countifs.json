@@ -1,0 +1,61 @@
+{
+  "cases": [
+    {
+      "id": "aligned-criteria",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": 2,
+            "A2": 5,
+            "A3": 8,
+            "A4": 11,
+            "A5": 0,
+            "B3": "open",
+            "B4": "Closed",
+            "B5": "OPEN",
+            "B6": "opened",
+            "B7": "closed",
+            "C1": 5,
+            "D1": "=COUNTIFS(A1:A5,\">=\"&C1,B3:B7,\"open*\")",
+            "D2": "=COUNTIFS(A1:A5,\">=5\",A1:A5,\"<11\")",
+            "D3": "=COUNTIFS(A1:A5,\"\",B1:B5,\"\")",
+            "D4": "=COUNTIFS(A:A,\"\",B:B,\"\")",
+            "D5": "=COUNTIFS(A1:A4,\">0\",B3:B7,\"open*\")",
+            "D6": "=COUNTIFS(A1:A5,\">0\",'Other'!A4:A8,\"yes\")",
+            "D7": "=COUNTIFS(A1:A5,\">=5\")",
+            "D8": "=COUNTIFS(A1:A4,\">0\",A1:D1,\"?\")",
+            "D9": "=COUNTIFS(A1:B3,\"\",'Other'!A4:B6,\"\")",
+            "D10": "=COUNTIFS(A1:A5,C6)"
+          }
+        },
+        {
+          "name": "Other",
+          "cells": {
+            "A4": "yes",
+            "A5": "no",
+            "A6": "yes",
+            "A7": "YES",
+            "A8": "no"
+          }
+        }
+      ],
+      "expected": {
+        "S!D1": 2,
+        "S!D2": 2,
+        "S!D3": 0,
+        "S!D4": 1048569,
+        "S!D5": {
+          "error": "#VALUE!"
+        },
+        "S!D6": 3,
+        "S!D7": 3,
+        "S!D8": {
+          "error": "#VALUE!"
+        },
+        "S!D9": 2,
+        "S!D10": 1
+      }
+    }
+  ]
+}

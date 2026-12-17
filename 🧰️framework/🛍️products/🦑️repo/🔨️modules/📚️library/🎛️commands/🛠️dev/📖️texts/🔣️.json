@@ -591,8 +591,8 @@
       "de": "[dev] `dev mcp stdio` akzeptiert ein repo-Clientprofil."
     },
     "dev.dev-unknown-mcp-route-expected-stdio-repo": {
-      "en": "[dev] unknown mcp route {detail}: expected stdio, repo or nothing (the inspector).",
-      "de": "[dev] unbekannte mcp-Route {detail}: erwartet stdio, repo oder nichts (der Inspector)."
+      "en": "[dev] unknown mcp route {detail}: expected stdio, repo, inspector os or nothing (the inspector).",
+      "de": "[dev] unbekannte mcp-Route {detail}: erwartet stdio, repo, inspector os oder nichts (der Inspector)."
     },
     "dev.dev-storybook-invalid-scope": {
       "en": "[dev.storybook] invalid scope {detail}",

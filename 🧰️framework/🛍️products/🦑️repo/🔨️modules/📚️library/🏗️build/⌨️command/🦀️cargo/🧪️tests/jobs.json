@@ -1,0 +1,119 @@
+[
+  {
+    "name": "injected",
+    "args": [
+      "test",
+      "--offline"
+    ],
+    "limit": 2,
+    "expected": [
+      "test",
+      "-j",
+      "2",
+      "--offline"
+    ]
+  },
+  {
+    "name": "separate short",
+    "args": [
+      "test",
+      "-j",
+      "1",
+      "--offline"
+    ],
+    "limit": 2,
+    "expected": [
+      "test",
+      "-j",
+      "1",
+      "--offline"
+    ]
+  },
+  {
+    "name": "attached short capped",
+    "args": [
+      "test",
+      "-j8"
+    ],
+    "limit": 2,
+    "expected": [
+      "test",
+      "-j",
+      "2"
+    ]
+  },
+  {
+    "name": "separate long",
+    "args": [
+      "test",
+      "--jobs",
+      "1"
+    ],
+    "limit": 2,
+    "expected": [
+      "test",
+      "-j",
+      "1"
+    ]
+  },
+  {
+    "name": "equals long capped",
+    "args": [
+      "test",
+      "--jobs=8"
+    ],
+    "limit": 2,
+    "expected": [
+      "test",
+      "-j",
+      "2"
+    ]
+  },
+  {
+    "name": "test arguments untouched",
+    "args": [
+      "test",
+      "--",
+      "-j",
+      "9"
+    ],
+    "limit": 2,
+    "expected": [
+      "test",
+      "-j",
+      "2",
+      "--",
+      "-j",
+      "9"
+    ]
+  },
+  {
+    "name": "duplicate refused",
+    "args": [
+      "test",
+      "-j",
+      "1",
+      "--jobs=2"
+    ],
+    "limit": 2,
+    "error": true
+  },
+  {
+    "name": "missing refused",
+    "args": [
+      "test",
+      "--jobs"
+    ],
+    "limit": 2,
+    "error": true
+  },
+  {
+    "name": "invalid refused",
+    "args": [
+      "test",
+      "-j0"
+    ],
+    "limit": 2,
+    "error": true
+  }
+]

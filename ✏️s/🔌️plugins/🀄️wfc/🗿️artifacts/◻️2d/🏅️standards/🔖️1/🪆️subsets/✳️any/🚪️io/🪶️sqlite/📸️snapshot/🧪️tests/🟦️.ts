@@ -3,7 +3,7 @@ import{Database}from"bun:sqlite";
 import fixture from"./🧫️fixtures/🔣️.json";
 import{wfc2dSnapshotToSqliteDatabase,wfc2dSnapshotFromSqliteDatabase,WFC2D_SQLITE_SCHEMA}from"../🟦️.ts";
 import type{Wfc2dSnapshot,Wfc2dTileMedia,Wfc2dPathSegment}from"../../../../🧬️schema/📸️snapshot/🟦️.ts";
-import{wfc2dSolverFromText}from"../../../../🧬️schema/📸️snapshot/🟦️.ts";
+import{wfc2dSolverFromText,wfc2dSolverToText}from"../../../../🧬️schema/📸️snapshot/🟦️.ts";
 import{exportSqliteDatabase,importSqliteDatabase}from"@semio-tech/framework/io/sqlite-snapshot";
 import type{Binary64} from "@semio-tech/framework/value/ieee754";
 const bits=(v:string):Binary64=>({bits:BigInt('0x'+v)}),point=(v:readonly string[]):readonly[Binary64,Binary64]=>[bits(v[0]!),bits(v[1]!)];
@@ -39,4 +39,23 @@ test("wfc2d raster clamps palette components and retains transparent unknown ind
  const encoded=PNG.sync.write({width:raster.width,height:raster.height,data} as PNG),decoded=PNG.sync.read(encoded);
  expect([decoded.width,decoded.height]).toEqual([raster.width,raster.height]);expect([...decoded.data]).toEqual(raster.rgba);
  
+});
+
+test("wfc2d solver text matches the native format through SQLite", async () => {
+  for (const text of fixture.solverText.canonical) {
+    const solver = wfc2dSolverFromText(text);
+    expect(wfc2dSolverToText(solver)).toBe(text);
+    const projection = await wfc2dSnapshotToSqliteDatabase({ ...state(), solver });
+    const db = Database.deserialize(await exportSqliteDatabase(projection));
+    try {
+      expect(db.query("SELECT solver FROM wfc2d_document").get()).toEqual({ solver: text });
+      const decoded = await wfc2dSnapshotFromSqliteDatabase(await importSqliteDatabase(db.serialize()));
+      expect(decoded.solver).toEqual(solver);
+    } finally {
+      db.close();
+    }
+  }
+  for (const text of fixture.solverText.rejected) {
+    expect(() => wfc2dSolverFromText(text)).toThrow(TypeError);
+  }
 });

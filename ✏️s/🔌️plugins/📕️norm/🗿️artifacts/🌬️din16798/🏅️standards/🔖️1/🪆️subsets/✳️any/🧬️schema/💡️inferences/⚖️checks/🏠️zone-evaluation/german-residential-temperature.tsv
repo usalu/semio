@@ -1,0 +1,16 @@
+usage	unit_area_m2	model	met	category	winter_c	summer_c	air_speed_m_s	summer_clo
+residential_living	251	fixed_hvac	1.2	II	20	26	0.05	0.5
+residential_bedroom	251	fixed_hvac	1.2	II	20	26	0.05	0.5
+residential	251	fixed_hvac	1.2	II	unverified	unverified	0.05	0.5
+residential_living	250	fixed_hvac	1.2	II	unverified	unverified	0.05	0.5
+residential_living	251	adaptive	1.2	II	unverified	unverified	0.05	0.5
+residential_living	251	fixed_hvac	1.5	II	unverified	unverified	0.05	0.5
+residential_living	251	fixed_hvac	1.2	III	unverified	unverified	0.05	0.5
+residential_living	missing	fixed_hvac	1.2	II	unverified	unverified	0.05	0.5
+residential_living	251	unknown	1.2	II	unverified	unverified	0.05	0.5
+residential_living	251	fixed_hvac	1.2	unknown	unverified	unverified	0.05	0.5
+residential_living	251	fixed_hvac_seasonal_operating	1.2	II	20	26	0.05	0.5
+residential_bedroom	251	fixed_hvac_seasonal_operating	1.2	II	20	26	0.05	0.5
+residential_living	250	fixed_hvac_seasonal_operating	1.2	II	unverified	unverified	0.05	0.5
+residential_living	251	fixed_hvac_seasonal_operating	1.2	II	unverified	unverified	0.1	0.5
+residential_living	251	fixed_hvac_seasonal_operating	1.2	II	unverified	unverified	0.05	0.7

@@ -9,7 +9,9 @@ use semio_framework_native_image_grow::{at, Control, ImageLease, Leased, Row};
 use std::{collections::BTreeMap, fs, io::Write, path::{Path, PathBuf}, sync::LazyLock, time::Duration};
 
 static GROWTH: LazyLock<Json> = LazyLock::new(|| at(&Json::parse(include_str!("🧬️schema/🔣️.json")).expect("authored growth schema"), &["definitions", "Protocol", "const"]).clone());
-static SHARD: LazyLock<Json> = LazyLock::new(|| at(&Json::parse(include_str!("../🧩️shard/🧬️schema/🔣️.json")).expect("authored shard schema"), &["definitions", "Protocol", "const"]).clone());
+/// 📜 Authored shard layout and event contract.
+pub const SHARD_SCHEMA:&str=include_str!("../🧩️shard/🧬️schema/🔣️.json");
+static SHARD: LazyLock<Json> = LazyLock::new(|| at(&Json::parse(SHARD_SCHEMA).expect("authored shard schema"), &["definitions", "Protocol", "const"]).clone());
 static DETACH: LazyLock<Json> = LazyLock::new(|| Json::parse(include_str!("../🔁️detach/🧬️schema/🔣️.json")).expect("authored detach schema"));
 
 fn int(value: &Json) -> i64 { value.as_f64().map_or(0, |value| value as i64) }
@@ -84,6 +86,20 @@ pub fn fold(events: &[Json]) -> Result<BTreeMap<String, Record>, String> {
         }
     }
     Ok(live)
+}
+
+/// 🧮 Reports whether a complete shard journal contains live shards.
+pub fn complete_snapshot_has_live(bytes: &[u8], cancelled: &dyn Fn() -> bool) -> Option<bool> {
+    if cancelled() || (!bytes.is_empty() && !bytes.ends_with(b"\n")) { return None; }
+    let text = std::str::from_utf8(bytes).ok()?;
+    let mut events = Vec::new();
+    for line in text.split_terminator('\n').filter(|line| !line.is_empty()) {
+        if cancelled() || events.len() as i64 >= shard("maximumLedgerEvents")
+            || line.len() as i64 >= shard("maximumLedgerLineBytes") { return None; }
+        events.push(Json::parse(line)?);
+    }
+    let live = fold(&events).ok()?;
+    (!cancelled()).then_some(!live.is_empty())
 }
 
 /// ✍️ Appends one `grown` event as one line with one write and syncs it.

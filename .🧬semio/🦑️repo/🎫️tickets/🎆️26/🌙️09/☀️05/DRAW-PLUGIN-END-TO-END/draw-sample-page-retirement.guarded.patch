@@ -1,0 +1,21 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs
+@@ -371,1 +371,1 @@
+-#[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
++#[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+@@ -380,1 +380,15 @@
+ }
++
++impl semio_framework_value::RetireOwned for DrawingImageAsset {
++    type RetirementCursor = semio_framework_value::retirement::PagedListRetirement<[u8; 4], {usize::MAX}>;
++    fn retirement_seed(self) -> Self::RetirementCursor {
++        semio_framework_value::retirement::PagedListRetirement::from_plain_pages(self.samples).ok().expect("RGBA samples are plain")
++    }
++    fn retirement_birth_bytes(&self) -> Option<usize> { Some(std::mem::size_of::<Self::RetirementCursor>()) }
++    fn retirement_cold_bytes(&self) -> Option<usize> { semio_framework_value::RetireOwned::retirement_cold_bytes(&self.samples) }
++    fn retirement_cold_release(self) -> Result<usize, Self> {
++        let Self { width, height, samples } = self;
++        semio_framework_value::RetireOwned::retirement_cold_release(samples).map_err(|samples| Self { width, height, samples })
++    }
++    fn controlled_retirement_supported() -> bool { true }
++}

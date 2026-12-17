@@ -24,4 +24,4 @@ pub use provider::{GuestRelayJsonSource,GuestRelayByteSource,GuestRelayBorrowedJ
 #[path="🎛️controller.rs"]
 mod controller;
 pub use controller::GuestRelayColdController;
-pub(crate) use controller::{ActorFailurePermit,ColdHeader};
+pub(crate) use controller::ColdHeader;

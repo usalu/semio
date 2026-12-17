@@ -1,0 +1,7 @@
+# CNC Router Slot SQLite Stage
+
+`stage-cnc-router-slot-sqlite.mjs` stages exactly six physical SQLite paths: DDL, TypeScript codec, native snapshot reader, native recipe projection, native measure writer and the shared `tableWidths` fixture. It reads optional `globalThis.cncRouterSlotPrefix` projected inputs, dynamically accepts 113, 115 or 117 predecessor tables and reserves final measure/recipe ordinals 117/118. The 36 binary64 values comprise 21 flattened cut/machine values and 15 datum, bed and cup coordinates. With strict persisted `vacuum_confirmed` the measure table has 111 columns; recipe table has 23.
+
+`staged-cnc-router-slot-sqlite.test.ts` composed the mounted Floor plus staged Screw at 115/116 and passed 125 assertions at true 117/118: actual SQLite exact bit words, signed bed coordinates, no pose, both vacuum values, rejection of integer 2, all physical table widths and foreign keys. A separate persistent application SQLite regression is staged by `stage-cnc-router-slot-sqlite-public-test.mjs`; its virtual fixture-backed test passed six assertions through `staged-cnc-router-slot-sqlite-public.test.ts`. It expects the replay stage to install the shared inference fixture `cnc-router-slot-route.json`.
+
+`stage-cnc-router-slot-sqlite-native-test.mjs` separately stages a binary/text native exact-word law for all 36 words and both vacuum values. Native Rust syntax passes pinned rustfmt; this law has not been compiled. No semantic, Flow, live source or heavy build was changed.

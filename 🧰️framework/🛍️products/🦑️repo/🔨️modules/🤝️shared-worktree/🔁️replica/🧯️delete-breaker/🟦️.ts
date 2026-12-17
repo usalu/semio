@@ -1,3 +1,4 @@
+import{renderMessageV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {mkdir,readFile,rename,rm,writeFile} from "node:fs/promises";
 import {dirname,join} from "node:path";
 import {compileJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -136,9 +137,7 @@ export function expandDeleteItemsV1(groups:readonly Readonly<{ms:number;count?:n
 
 /** 💬️ Renders one catalogue message in one language. */
 export function deleteBreakerTextV1(language:"en"|"de",key:string,variables:Readonly<Record<string,string|number>>):string{
- const message=(texts.messages as Readonly<Record<string,Readonly<Record<"en"|"de",string>>>>)[key];
- if(message===undefined)throw Error(`Declared delete breaker message required: ${key}`);
- return message[language].replace(/\{([a-z0-9]+)\}/gu,(_,name:string)=>{const value=variables[name];if(value===undefined)throw Error(`Delete breaker message variable missing: ${name}`);return String(value);});
+ return renderMessageV1((texts.messages as Readonly<Record<string,Readonly<Record<"en"|"de",string>>>>),key,language,variables);
 }
 
 /** 🩺️ The bilingual finding of a latched breaker, ready for the health record. */

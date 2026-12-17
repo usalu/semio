@@ -1,0 +1,30 @@
+{
+  "stock": { "min": [0, 0, 0], "max": [0.08, 0.08, 0.02] },
+  "points": [[0.08, 0.06], [0.07071067811865475, 0.07071067811865475], [0.06, 0.08]],
+  "circle": { "center": [0, 0], "radius": 0.1, "startAngle": 0.6435011087932845, "sweepAngle": 0.2837941092083276 },
+  "blade": { "kerf": 0.0015, "width": 0.01, "minimumRadius": 0.04, "throat": 0.44, "maxHeight": 0.3 },
+  "expected": { "removedVolume": 8.515157082623903e-7, "remainingVolume": 0.00012714848429173762 },
+  "pickCases": [
+    { "id": "inside-right", "position": [0.079, 0.06, 0.019999999], "snapped": [0.08, 0.06, 0.02] },
+    { "id": "outside-top", "position": [0.06, 0.081, 0.02], "snapped": [0.06, 0.08, 0.02] },
+    { "id": "far-from-edge", "position": [0.076, 0.06, 0.02], "snapped": null },
+    { "id": "corner-ambiguity", "position": [0.079, 0.079, 0.02], "snapped": null },
+    { "id": "side-too-low", "position": [0.08, 0.06, 0.016], "snapped": null }
+  ],
+  "cases": [
+    { "id": "right-to-top", "valid": true },
+    { "id": "top-to-right", "reverse": true, "valid": true },
+    { "id": "left-to-top", "reflectX": true, "valid": true },
+    { "id": "bottom-to-left", "reflectX": true, "reflectY": true, "reverse": true, "valid": true },
+    { "id": "no-stock-entry", "points": [[0.075, 0.061], [0.07071067811865475, 0.07071067811865475], [0.06, 0.08]], "valid": false },
+    { "id": "same-edge", "points": [[0.08, 0.045], [0.074, 0.06], [0.08, 0.075]], "valid": false },
+    { "id": "collinear", "points": [[0.08, 0.06], [0.07, 0.07], [0.06, 0.08]], "valid": false },
+    { "id": "long-arc-outside-stock", "points": [[0.08, 0.06], [-0.07071067811865475, -0.07071067811865475], [0.06, 0.08]], "valid": false },
+    { "id": "ambiguous-corner", "points": [[0.08, 0.06], [0.07, 0.07], [0.08, 0.08]], "valid": false },
+    { "id": "throat-collision", "throat": 0.1, "valid": false },
+    { "id": "above-capacity", "maxHeight": 0.019, "valid": false },
+    { "id": "off-top-face", "entryZ": 0.019, "valid": false },
+    { "id": "too-tight-turn", "minimumRadius": 0.11, "valid": false },
+    { "id": "undeclared-timber", "materialIsTimber": false, "valid": false }
+  ]
+}

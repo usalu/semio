@@ -1,0 +1,7 @@
+# Framework History Prepare Investigation
+
+`action_prepare` reads the baseline then always dispatches `PureCommand`. The guest's `preview_addressed_action` recognizes a framework-reserved history action but still sends it through the app's original typed command producer. Note correctly rejects `createAlternative`: the editor owns no such command. Calling the live reserved dispatcher from preview would modify history during prepare and is not a safe repair.
+
+The actual history route uses binary `store::os_store::store_schema::ArtifactCommand`; `CreateAlternative` owns a name, with the live framework mapping defaulting a missing name to `Alternative`. The current MCP `PreparedOps` contains only document/config/draft/child mutation lanes, and the empty-ops invoke branch deliberately succeeds as no-change. Thus a fabricated empty preview would silently skip this operation. Correct support requires a typed prepared history action, baseline and approval-bound invocation over the real `ArtifactCommand` channel, re-reading the revision and recording its real result. Since history commands do not have `TransactionUndo` compensation, a multi-member saga must be rejected before side effects unless a real compensation authority exists. The shell bridge, native artifact channel and test channel must all have exhaustive handling for any new MCP port variant.
+
+No routing implementation or production behavior was changed in this investigation. The live symptom remains unresolved.

@@ -19,7 +19,8 @@ process.env.SEMIO_UNIT_CACHE_UPLOADER_IDLE_MS="1500";
 const scratch:string[]=[],servers:RemoteCacheServerV1[]=[],proxies:{stop(force?:boolean):void}[]=[],fleet=FLEET_POLICY_V1;
 const directory=(label:string)=>{const path=realpathSync(mkdtempSync(join(tmpdir(),"u2-"+label+"-")));scratch.push(path);return path;};
 const holder=(cache:string):number|undefined=>{try{return (JSON.parse(readFileSync(join(cache,fleet.layout.state,"uploader.lock"),"utf8")) as {pid:number}).pid;}catch{return undefined;}};
-const killWorker=async(cache:string):Promise<void>=>{const pid=holder(cache);if(pid===undefined)return;try{process.kill(pid,"SIGKILL");}catch{}const until=Date.now()+10000;while(processPidExistsV1(pid)&&Date.now()<until)await new Promise(done=>setTimeout(done,50));};
+/** 🔪️ Kills the worker that holds the lock; with `appears` it first waits (bounded) for the detached worker to take the lock, because under load it starts after the call that spawned it returned, and a kill that found no holder would leave it running. */
+const killWorker=async(cache:string,appears:boolean=false):Promise<void>=>{if(appears)for(const until=Date.now()+30000;holder(cache)===undefined&&Date.now()<until;)await new Promise(done=>setTimeout(done,50));const pid=holder(cache);if(pid===undefined)return;try{process.kill(pid,"SIGKILL");}catch{}const until=Date.now()+10000;while(processPidExistsV1(pid)&&Date.now()<until)await new Promise(done=>setTimeout(done,50));};
 const pause=(milliseconds:number)=>new Promise(done=>setTimeout(done,milliseconds));
 const caches:string[]=[];
 afterAll(async()=>{for(const cache of caches)await killWorker(cache);for(const proxy of proxies)proxy.stop(true);for(const server of servers)await server.stop().catch(()=>{});if(!process.env.SEMIO_TEST_KEEP)for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -64,7 +65,7 @@ real("units compiled while the cache is unreachable survive the end of the build
  const keys=readLookupsV1(machine.cache).filter(row=>names.includes(row.crate)).map(row=>row.remote!);
  expect(keys.length,"four units were compiled").toBe(4);
  expect(spoolLengthV1(machine.cache),"all four wait in the spool: the cache was down for the whole build").toBe(4);
- await killWorker(machine.cache);
+ await killWorker(machine.cache,true);
  expect(spoolLengthV1(machine.cache),"the build ended and its worker died: nothing was lost").toBe(4);
 
  const sweeping={SEMIO_CAS_ROOT:machine.cas,SEMIO_REMOTE_CACHE_TOKEN:"w-token"};
@@ -73,12 +74,15 @@ real("units compiled while the cache is unreachable survive the end of the build
  expect(JSON.stringify(registered[0]!.registration),"no secret is registered").not.toContain("w-token");
  expect(registered[0]!.registration.environment.SEMIO_REMOTE_CACHE_ENDPOINT).toBe(endpoint);
 
- let started=0;for(const until=Date.now()+20000;started===0&&Date.now()<until;await pause(500))started=sweepSpoolsV1(sweeping).started;
+ const afterWindow=Date.now()+fleet.breaker.downMilliseconds+1;
+ let started=0;for(const until=Date.now()+20000;started===0&&Date.now()<until;await pause(500))started=sweepSpoolsV1(sweeping,false,afterWindow).started;
  expect(started,"the sweep started an upload worker for the orphaned spool").toBe(1);
- await pause(3000);
+ const faults=():number=>{try{return readFileSync(join(machine.cache,fleet.layout.state,fleet.layout.down),"utf8").split("\n").filter(Boolean).length;}catch{return 0;}};
+ const before=faults();for(const until=Date.now()+30000;faults()===before&&Date.now()<until;await pause(200));
+ expect(faults(),"the worker asked the cache and found it down").toBeGreaterThan(before);
  expect(spoolLengthV1(machine.cache),"the cache is still down: every unit still waits").toBe(4);
  expect(readBuildCountersV1(machine.root).skipReasons,"waiting is no loss").toEqual({});
- await killWorker(machine.cache);
+ await killWorker(machine.cache,true);
 
  proxies.push(Bun.serve({port,fetch:handler}));
  const deadline=Date.now()+150000;

@@ -1,0 +1,7 @@
+# Catalogue Recovery Audit
+
+At 09:23 UTC `repo show project @semio-tech/s-dev-composition --graph-policy=current` refused the sealed generation: the Rust partition image is missing, and this query has no other reader. Its authoritative diagnostic recommends retrying when the host is calm or sealing a generation with `repo graph --graph-policy=fresh`. This does not establish that fresh sealing can repair the non-empty unpublished receiver; do not assume it will.
+
+`repo cache status` reports `.cache/b/r` as a directory, with `cargo-store`, `cargo-home` and `unit-cache` present; it reports the graph partition detached. `repo leases status` showed active cargo grants and a cargo waiter blocked for memory, so no moving, deleting, mounting over, or repurposing the Rust directory is justified. The ledger reports capacity and ownership, not that those files are safe to remove.
+
+The supported immediate path is to preserve the running processes and existing catalogue, wait until the active cargo work finishes and the host is calm, then retry the repository's own fresh graph sealing operation and inspect its explicit refusal or success before rerunning generation. Current graph query has no alternate reader. No supported graph-free generation alternative or safe in-place receiver adoption was established in this audit; do not claim that the unchanged catalogue has been regenerated or bypass the missing image with an unverified manual copy. No heavy build or dashboard was started.

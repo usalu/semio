@@ -2,7 +2,7 @@ import{closeSync,fstatSync,openSync,readFileSync,readSync,readdirSync}from"node:
 import{existsSync}from"node:fs";
 import{dirname,join,resolve}from"node:path";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
-import{readSealedReceiptV1,sealedEntryOfV1,sealedPointerOfV1,sealedPolicyV1,sealedStoreDirectoryV1,sealedTreeDriftV1,type SealedPolicyV1}from"../🟦️.ts";
+import{readSealedReceiptV1,sealedEntryOfV1,sealedPointerOfV1,sealedPolicyV1,sealedDriftSessionV1,sealedStoreDirectoryV1,sealedTreeDriftV1,type SealedPolicyV1}from"../🟦️.ts";
 
 const P=schema.definitions.Policy.const,T=schema.definitions.Texts.const;
 
@@ -56,7 +56,7 @@ export function lastRecordLineV1(path:string,bytes:number=P.recordTailBytes):str
 /** 🔭️ Reads the facts of a workspace store: every pointer, the newest attempt of the verification record and, per pointer, the live paths whose stat stamp differs and whose bytes differ (the stored receipt trees decide; no tree is walked and a file is hashed only when its stamp changed).
  * @see sealedTreeDriftV1 */
 export function readSealedStatusFactsV1(workspace:string,policy:SealedPolicyV1=sealedPolicyV1,environment:Readonly<Record<string,string|undefined>>=process.env):SealedStatusFactsV1{
- const store=sealedStoreDirectoryV1(workspace,policy),pointers:SealedStatusFactsV1["pointers"][number][]=[],changed:string[]=[];let attempt:SealedStatusFactsV1["attempt"]=null,names:string[]=[];
+ const store=sealedStoreDirectoryV1(workspace,policy),pointers:SealedStatusFactsV1["pointers"][number][]=[],changed:string[]=[];let attempt:SealedStatusFactsV1["attempt"]=null,names:string[]=[];const session=sealedDriftSessionV1();
  try{names=readdirSync(store);}catch{}
  for(const name of names){
   const pointer=sealedPointerOfV1(parse(join(store,name,P.pointerFile)));if(pointer===undefined)continue;
@@ -68,7 +68,7 @@ export function readSealedStatusFactsV1(workspace:string,policy:SealedPolicyV1=s
   }catch{}
   pointers.push({entry:pointer.entry,digest:pointer.digest,files:pointer.files,promotedAtMs:pointer.promotedAtMs,door});
   const tree=readSealedReceiptV1(entry,pointer.digest)?.tree;
-  if(tree!==null&&tree!==undefined)changed.push(...sealedTreeDriftV1(resolve(workspace),tree,policy,environment).changed);
+  if(tree!==null&&tree!==undefined)changed.push(...sealedTreeDriftV1(resolve(workspace),tree,policy,environment,session).changed);
  }
  return Object.freeze({pointers:Object.freeze(pointers),attempt,changed:Object.freeze(changed)});
 }

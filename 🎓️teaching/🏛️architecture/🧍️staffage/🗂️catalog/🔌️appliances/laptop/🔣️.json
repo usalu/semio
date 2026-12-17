@@ -1230,28 +1230,35 @@
         }
       },
       "500": {
-        "status": "unavailable",
-        "cause": "below-printable-feature",
+        "status": "authored",
         "denominator": 500,
-        "reason": {
-          "en": "At 1:500 the whole laptop is 0.55 mm wide and its lid is a 0.013 mm sliver, below every print profile; only a dot would remain.",
-          "de": "Bei 1:500 ist der ganze Laptop 0,55 mm breit und sein Deckel ein 0,013 mm dünner Span, unter jedem Druckprofil; es bliebe nur ein Punkt."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.13, "detail": null, "texture": null, "glazing": null, "ground": 0.18},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "base", "bone": "base", "role": "body", "filled": true, "material": "alu-anodised", "z": 3, "tone": 0.55, "regions": ["deck", "underside"], "penMm": 0.2, "kind": "rect", "x": 0.0, "y": 0.0, "w": 0.218, "h": 0.0125},
+            {"id": "lid", "bone": "lid", "role": "body", "filled": true, "material": "alu-anodised", "tone": 0.5, "region": "lid", "kind": "rect", "x": -0.0045, "y": -0.002, "w": 0.218, "h": 0.0065, "z": 3.4, "penMm": 0.2}
+          ],
+          "front": [
+            {"id": "lid", "bone": "lid", "role": "body", "filled": true, "material": "alu-anodised", "tone": 0.5, "region": "lid", "kind": "rect", "x": -0.0045, "y": -0.002, "w": 0.218, "h": 0.0065, "z": 2.9, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.1565, "z1": 0.1565}},
+            {"id": "base", "bone": "base", "role": "body", "filled": true, "material": "alu-anodised", "z": 3, "tone": 0.55, "regions": ["deck", "underside"], "penMm": 0.2, "kind": "rect", "x": -0.1565, "y": 0.0, "w": 0.313, "h": 0.0125}
+          ],
+          "plan": [
+            {"id": "base", "bone": "base", "role": "body", "filled": true, "material": "alu-anodised", "z": 3, "tone": 0.55, "regions": ["deck", "underside"], "kind": "rect", "x": -0.109, "y": -0.1565, "w": 0.218, "h": 0.313},
+            {"id": "lid", "bone": "lid", "role": "body", "filled": true, "material": "alu-anodised", "tone": 0.5, "region": "lid", "kind": "rect", "x": -0.0045, "y": -0.002, "w": 0.218, "h": 0.0065, "z": 3.4, "penMm": 0.2, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.1565, "z1": 0.1565}}
+          ]
         },
-        "limitingFeature": {
-          "en": "Lid thickness of 6.5 mm",
-          "de": "Deckeldicke von 6,5 mm"
-        },
-        "limitingSizeM": 0.0065,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
-          },
-          {
-            "kind": "scale",
-            "denominator": 100
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "Side: two lines of 0.44 mm meeting at the hinge, the base flat and the lid raised to 105 degrees. Front: the lid as a rectangle 0.63 mm wide and 0.41 mm tall over the base line. Plan: the base of 0.44 mm by 0.63 mm with the lid as a strip behind it.", "de": "Seite: zwei Linien von 0,44 mm, die sich am Scharnier treffen, die Basis flach und der Deckel auf 105 Grad gestellt. Vorderansicht: der Deckel als Rechteck von 0,63 mm Breite und 0,41 mm Höhe über der Basislinie. Draufsicht: die Basis von 0,44 mm mal 0,63 mm mit dem Deckel als Streifen dahinter."},
+          "retained": {"en": "Base and lid of 0.218 m by 0.313 m, the hinge at the rear edge and the opening angle of every pose.", "de": "Basis und Deckel von 0,218 m mal 0,313 m, das Scharnier an der Hinterkante und der Öffnungswinkel jeder Pose."},
+          "merged": {"en": "Deck, underside and feet are one base plate 12.5 mm tall; lid shell and display are one plate.", "de": "Deck, Unterseite und Füße sind eine 12,5 mm hohe Basisplatte; Deckelschale und Anzeige sind eine Platte."},
+          "omitted": {"en": "Rubber feet, keyboard, trackpad, display glass, hinge barrel and the rounded corners.", "de": "Gummifüße, Tastatur, Trackpad, Displayglas, Scharnierrolle und die runden Ecken."},
+          "thinElements": {"en": "The base is 12.5 mm (0.025 mm) and the lid 6.5 mm (0.013 mm) thick; seen edge-on each is carried by a 0.2 mm line.", "de": "Die Basis ist 12,5 mm (0,025 mm) und der Deckel 6,5 mm (0,013 mm) stark; von der Kante gesehen wird jede Platte von einer 0,2-mm-Linie getragen."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Body pen 0.13 mm, plates seen edge-on 0.2 mm; aluminium mid grey.", "de": "Körperstift 0,13 mm, Platten von der Kante gesehen 0,2 mm; Aluminium mittelgrau."},
+          "overlays": {"en": "The base carries deck and underside (labelled merged); the lid keeps its region.", "de": "Die Basis trägt Deck und Unterseite (als zusammengefasst gekennzeichnet); der Deckel behält seine Region."}
+        }
       }
     },
     "symbols": [],

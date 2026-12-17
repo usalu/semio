@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Owned Draw SVG Replacement Intent V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "origin",
+    "clearInteractionDomains"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.draw.owned-svg-replacement-intent.v1"
+    },
+    "origin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "receiver",
+        "operation",
+        "generation",
+        "sequence",
+        "attempt"
+      ],
+      "properties": {
+        "receiver": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "operation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "clearInteractionDomains": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": [
+        {
+          "const": "strokes"
+        },
+        {
+          "const": "points"
+        }
+      ],
+      "additionalItems": false
+    }
+  }
+}

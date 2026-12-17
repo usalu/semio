@@ -1,5 +1,69 @@
 [
  {
+  "name": "fleet delimiter requires one workspace",
+  "args": [
+   "check",
+   "--"
+  ],
+  "expand": null
+ },
+ {
+  "name": "fleet delimiter does not add a second workspace",
+  "args": [
+   "check",
+   "ws/one",
+   "--",
+   "ws/two"
+  ],
+  "expand": null
+ },
+ {
+  "name": "fleet delimiter still rejects option-shaped workspaces",
+  "args": [
+   "check",
+   "--",
+   "--lib"
+  ],
+  "expand": null
+ },
+ {
+  "name": "fleet delimiter still rejects drive-qualified workspaces",
+  "args": [
+   "check",
+   "--",
+   "C:/workspace"
+  ],
+  "expand": null
+ },
+ {
+  "name": "implicit workspace rejects Windows drive prefixes",
+  "args": [
+   "check",
+   "C:workspace"
+  ],
+  "expand": null
+ },
+ {
+  "name": "fleet workspace delimiter",
+  "args": [
+   "check",
+   "--",
+   "ws/leaf"
+  ],
+  "expand": [
+   "--store=shared",
+   "--configuration=prototype",
+   "--",
+   "check",
+   "--keep-going",
+   "--lib",
+   "--bins",
+   "--tests",
+   "--manifest-path",
+   "ws/leaf/Cargo.toml"
+  ]
+ },
+ {
   "name": "one workspace is checked in full with the defaults",
   "args": [
    "check",

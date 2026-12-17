@@ -1,0 +1,164 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️xml-input/🌳️binding.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️xml-input/🌳️binding.rs
+@@ -4,8 +4,12 @@
+ use super::super::attributes::PathDataCursor;
+ use semio_s_artifact_stdio_xml::schema::snapshot::{XmlAttr, XmlDocument, XmlNode};
+ 
++#[derive(semio_framework_value::RetireOwned)]
++#[retire_owned(always_ready, no_cold)]
+ struct PendingPath { name: String, text: String, cursor: PathDataCursor, commands: Vec<PathCommand> }
+ 
++#[derive(semio_framework_value::RetireOwned)]
++#[retire_owned(always_ready, no_cold)]
+ struct Element {
+     name: String,
+     attrs: VecDeque<XmlAttr>,
+@@ -14,6 +18,17 @@
+     bound_children: Vec<SvgNode>,
+ }
+ 
++/// 🧺️ Owns all binder allocations until their funded retirement completes.
++#[derive(semio_framework_value::RetireOwned)]
++#[retire_owned(always_ready, no_cold)]
++pub struct SvgBindingRetirement {
++    native: XmlDocument,
++    output: SvgDocument,
++    stack: Vec<Element>,
++    current: Option<XmlNode>,
++    path: Option<PendingPath>,
++}
++
+ /// 🌳️ Owns both sides of a resumable SVG tree transfer.
+ pub struct SvgTreeBinding {
+     native: XmlDocument,
+@@ -26,6 +41,18 @@
+     done: bool,
+ }
+ impl SvgTreeBinding {
++    /// 🧺️ Moves the complete binder into a plain retirement carrier.
++    pub(crate) fn into_retirement(mut self) -> SvgBindingRetirement {
++        SvgBindingRetirement {
++            native: std::mem::take(&mut self.native),
++            output: std::mem::take(&mut self.output),
++            stack: std::mem::take(&mut self.stack),
++            current: self.current.take(),
++            path: self.path.take(),
++        }
++    }
++    /// 📦️ Reports whether the bound document has been handed out.
++    pub(crate) fn output_taken(&self) -> bool { self.lane == 6 }
+     /// 🌱️ Adopts the parsed document without copying its trees.
+     pub fn new(mut native: XmlDocument) -> Self {
+         let output = SvgDocument { declaration: native.declaration.take(), doctype: native.doctype.take(), ..Default::default() };
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️xml-input/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️xml-input/🦀️.rs
+@@ -4,7 +4,7 @@
+ use crate::schema::snapshot::SvgDocument;
+ #[path = "🌳️binding.rs"]
+ mod binding;
+-pub use binding::SvgTreeBinding;
++pub use binding::{SvgTreeBinding,SvgBindingRetirement};
+ #[cfg(test)]
+ #[path = "🧪️binding.rs"]
+ mod binding_tests;
+@@ -61,9 +61,37 @@
+         if self.cancelled { return Err("SVG XML input cancelled".into()); }
+         if let Some(error) = &self.failure { return Err(error.clone()); }
+         let document = self.binding.as_mut().ok_or("SVG binding has not started")?.take()?;
+-        self.binding = None;
+         Ok(document)
+     }
++    /// 📐️ Quotes the inline owner movement for one binder retirement handoff.
++    pub fn binding_retirement_demand() -> semio_framework_value::RetirementDemand {
++        semio_framework_value::RetirementDemand {
++            copy_bytes: std::mem::size_of::<Option<SvgTreeBinding>>()
++                + std::mem::size_of::<SvgBindingRetirement>()
++                + std::mem::size_of::<Option<semio_framework_value::retirement::controlled::ControlledRetirement<SvgBindingRetirement>>>(),
++            depth: 1,
++            ..Default::default()
++        }
++    }
++    /// 🧺️ Transfers the terminal binder to caller-owned funded retirement.
++    pub fn begin_binding_retirement(
++        &mut self,
++        output: &mut Option<semio_framework_value::retirement::controlled::ControlledRetirement<SvgBindingRetirement>>,
++        effect: &mut semio_framework_value::RetainedAllocationEffect<'_>,
++    ) -> Result<semio_framework_value::RetainedCloneProgress, semio_framework_value::ValueError> {
++        use semio_framework_value::{ValueError,ValueRefusalKind};
++        use semio_framework_value::retirement::RetireOwned;
++        if output.is_some() { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"SVG binder retirement slot occupied")); }
++        let Some(binding)=self.binding.as_ref() else { return Ok(Default::default()); };
++        if !self.cancelled && self.failure.is_none() && !binding.output_taken() { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"SVG binder is still active")); }
++        if !SvgBindingRetirement::controlled_retirement_supported() { return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"SVG binder retirement unsupported")); }
++        let demand=Self::binding_retirement_demand();let grant=effect.grant();
++        if grant.maximum_items==0 || grant.maximum_copy_bytes<demand.copy_bytes || grant.maximum_depth<demand.depth || effect.maximum_work_units()==0 { return Ok(Default::default()); }
++        if !effect.performed(1)? { return Ok(Default::default()); }
++        let binder=self.binding.take().expect("checked binder remains owned");
++        *output=Some(semio_framework_value::retirement::controlled::ControlledRetirement::retain(binder.into_retirement()));
++        Ok(semio_framework_value::RetainedCloneProgress {copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})
++    }
+     /// 🎨️ Binds the completed XML tree to SVG in one synchronous operation.
+     pub fn bind(&mut self) -> Result<SvgDocument, String> {
+         if self.cancelled { return Err("SVG XML input cancelled".into()); }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧮️attributes/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧮️attributes/🦀️.rs
+@@ -610,7 +610,7 @@
+ }
+ 
+ /// 🧭️ Parses at most one path command from an unchanged source per turn.
+-#[derive(Default)]
++#[derive(Default,semio_framework_value::RetireOwned)]
+ pub(crate) struct PathDataCursor { pos:usize, last_letter:Option<u8>, last_relative:bool }
+ impl PathDataCursor {
+     pub(crate) fn next(&mut self, text:&str)->Result<Option<PathCommand>,String> {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/📦️packages/🦀️rust/Cargo.toml
+@@ -50,8 +50,9 @@
+ semio-s-artifact-stdio-contract = { workspace = true }
+ semio-s-artifact-stdio-xml = { workspace = true }
+ 
+-[dev-dependencies]
+ semio-framework-value = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
++
++[dev-dependencies]
+ semio-framework-test-fixtures = { path = "../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-contract = { workspace = true, features = ["testing"] }
+ semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️xml-input/🧪️binding.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️xml-input/🧪️binding.rs
+@@ -50,3 +50,35 @@
+     assert!(input.advance_binding(1).is_err());
+     assert!(input.take_bound().is_err());
+ }
++
++#[test]
++fn binder_retirement_is_funded_for_cancelled_failed_and_taken() {
++    use semio_framework_value::{AuthoringWallet,RetainedCloneGrant};
++    use semio_framework_value::retirement::controlled::ControlledRetirement;
++    let fixture:serde_json::Value=serde_json::from_str(include_str!("retirement.json")).unwrap();
++    let body=fixture["bodyBytes"].as_u64().unwrap() as usize;
++    for (source,cutoff,take) in [
++        ("<svg><g><path d=\"M0 0 L1 1\"/></g></svg>",0,false),
++        ("<svg><g><path d=\"M0 0 L1 1\"/></g></svg>",4,false),
++        ("<svg><g><path d=\"M0 0 L1 1\"/></g></svg>",usize::MAX,true),
++        ("<other/>",usize::MAX,false),
++    ] {
++        let mut input=super::SvgXmlInput::new(source.into());
++        while !input.advance(8).unwrap().ready {} input.begin_binding().unwrap();
++        let mut failure=false;for _ in 0..cutoff {match input.advance_binding(1){Ok(true)=>break,Ok(false)=>{},Err(_)=>{failure=true;break}}}
++        let output=if take{Some(input.take_bound().unwrap())}else{if !failure{input.cancel();}None};
++        let stock=RetainedCloneGrant{maximum_items:1<<24,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:4096};
++        let mut wallet=AuthoringWallet::new(stock,1<<28);let mut retirement=None;
++        let denied=RetainedCloneGrant::default();
++        if let Some(turn)=wallet.run_invoked(denied,1<<20,|effect|input.begin_binding_retirement(&mut retirement,effect)).unwrap(){assert_eq!(turn.output.unwrap(),Default::default());}
++        assert!(retirement.is_none());assert!(input.binding.is_some());
++        let demand=super::SvgXmlInput::binding_retirement_demand();
++        let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:demand.depth};
++        let turn=wallet.run_invoked(grant,1<<20,|effect|input.begin_binding_retirement(&mut retirement,effect)).unwrap().unwrap();
++        let receipt=turn.output.unwrap();assert!(receipt.fits(grant));wallet.post(receipt).unwrap();assert!(input.binding.is_none());
++        let mut owner=retirement.take().unwrap();let mut turns=0;
++        while !owner.terminal_is_empty(){let demand=owner.next_demand(body).unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};let (turn,_)=wallet.run_settled(grant,1<<20,|effect|owner.step(body,effect)).unwrap().unwrap();let receipt=turn.result.unwrap().progress();assert!(receipt.fits(grant));wallet.post(receipt).unwrap();turns+=1;assert!(turns<fixture["maximumTurns"].as_u64().unwrap() as usize);}
++        assert!(turns>0);if let Some(output)=output{assert!(output.root.is_some());}
++        let _type_check:Option<ControlledRetirement<super::SvgBindingRetirement>>=None;
++    }
++}

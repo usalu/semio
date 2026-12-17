@@ -1,0 +1,11 @@
+{
+  "pointer": {
+    "active": true
+  },
+  "keyboard": {
+    "active": true,
+    "focusVisible": true,
+    "minimumOutlineWidth": 2,
+    "maximumOutlineOffset": 0
+  }
+}

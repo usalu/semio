@@ -1,6 +1,6 @@
 import{type ChildProcess,spawn}from"node:child_process";
 import{existsSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,rmSync,closeSync,statSync,writeFileSync}from"node:fs";
-import{dirname,join}from"node:path";
+import{join}from"node:path";
 import{fileURLToPath}from"node:url";
 import{handleTextV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import{CATALOG_LANGUAGES_V1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
@@ -38,7 +38,7 @@ const seconds=(values:Readonly<Record<string,string>>,key:string,fallback:number
  return value;
 };
 
-const here=dirname(fileURLToPath(import.meta.url)),SUPERVISOR=join(here,"..","🥾️supervisor","🟦️.ts");
+const SUPERVISOR=fileURLToPath(new URL("../🥾️supervisor/🟦️.ts",import.meta.url));
 
 /** 🥾️ Starts the supervisor as its own session: no stdio of the caller, no process group of the caller's shell, so closing the shell or the agent turn never ends it. */
 export function spawnServeSupervisorV1(directory:string,environment:NodeJS.ProcessEnv):ChildProcess|undefined{

@@ -31,7 +31,7 @@ test("a registry, git or vendored source is external, a workspace source is not"
 test("sibling rows without a recorded size are evidence for an external crate only",()=>{
  for(const item of corpus.sibling){
   const history=new Map<string,UnitObservationV1[]>();
-  for(const row of item.rows)history.set(row.key,[...history.get(row.key)??[],{v:1,key:row.key,peakRssBytes:row.peakMiB*MiB,outputBytes:0,wallMs:1,cpuMs:1,remainingMs:0,atMs:1,..."lines" in row?{lines:row.lines}:{}}]);
+  for(const row of item.rows)history.set(row.key,[...history.get(row.key)??[],{v:1,key:row.key,peakRssBytes:row.peakMiB*MiB,peakChargedBytes:row.peakMiB*MiB,pressured:false,outputBytes:0,wallMs:1,cpuMs:1,remainingMs:0,atMs:1,..."lines" in row?{lines:row.lines}:{}}]);
   const peaks=admissionSiblingHistoryV1(item.key,item.lines,history,undefined,item.external).map(row=>row.peakRssBytes/MiB).sort((left,right)=>left-right);
   expect(peaks,item.name).toEqual(item.expectedPeaksMiB);
  }

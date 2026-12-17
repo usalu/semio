@@ -1,0 +1,13 @@
+# Retained preview2 dependency binding
+
+The e67f official owner published its descriptor emitter and exited 1 in `ensurePreview2ShimVendorAt` because the retained cut's `node_modules` points at retired dependency generation `82816453106c24a5663a`. That generation no longer exists. The live workspace points at managed generation `3ea77b4f2f6fff4b4259`, whose `@bytecodealliance/preview2-shim/dist/browser` exists.
+
+The support command receives `PreparedComponentCutV1` and derives the shim lookup root from `cut.sourceRoot`. The retained launch already owns a verified private preparation overlay, whose dependencies are rebound through the repository's overlay owner. The support command therefore needs an authenticated dependency input tied to that owned overlay, while retaining the held cut identity and existing artifact custody. A direct installation or symlink rewrite in the immutable cut would not establish this relationship.
+
+The prepared component proof now projects its retained dependency overlay only after checking its issued invocation, cut, control, and overlay ownership. Browser support uses that root for retained preparation. It compares the preview2 shim's captured lock record and integrity with the actual bound package generation's lock record and checks the installed name and version before publishing. Fresh and no-cut support retain their previous source roots.
+
+The new authored test failed first on the missing identity function. Managed run `20261216T212527811Z-8207-vvex3s` passed both identity and physical overlay binding tests with seven assertions, including AJV and SQLite. Managed run `20261216T212536068Z-8309-akw84r` also checked the actual e67f captured lock against the currently bound dependency generation. The targeted support-publisher assertion passed in `20261216T212519945Z-8100-2uknjn`. The broader source-cut suite has a separate pre-existing Vite source-string assertion failure at line 43, outside this change.
+
+Changed files are prepared cut `✅️held/🟦️.ts`, preview2 patches `🩹️preview2-shim-patches/🟦️.ts`, support `🚀️commands/🟦️.ts`, source-cut test `🧪️tests/🟦️.ts`, and this ticket's `preview2-dependency-binding.test.ts`.
+
+The Vite source-cut failure was a stale string assertion. Vite reads its cut from the authenticated parent channel and resolves component freshness roots under `cutData.sourceRoot`, the held source. The earlier test expected `repoRoot`, the execution overlay. The test now asserts the held source projection. Managed run `20261216T212616493Z-8863-otac8y` passed all eight source-cut and channel tests with 64 assertions. Existing preflight and received-cut ownership checks were unchanged.

@@ -51,6 +51,8 @@ export async function runFleetCliV1(root:string,args:readonly string[],environme
   if(args[0]==="collect"){const {runFleetCollectCliV1}=await import("../../🧺️fleet-collect/⌨️command/🟦️.ts");return runFleetCollectCliV1(root,args,environment,write);}
   if(args[0]==="clean"){const {runFleetCleanCliV1}=await import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/⌨️command/🟦️.ts");return runFleetCleanCliV1(root,args,environment,write);}
   if(args[0]==="schedule"){const {runHealthCliV1}=await import("../../🏥️compile-health/⌨️command/🟦️.ts");return runHealthCliV1(root,args,environment,write);}
+  if(args[0]==="mesh"){const {runFleetMeshCliV1}=await import("../🕸️mesh/⌨️command/🟦️.ts");return runFleetMeshCliV1(args.slice(1),environment,write);}
+  if(args[0]==="why-not-ready"){const {runFleetWhyNotReadyCliV1}=await import("../🩺️why-not-ready/⌨️command/🟦️.ts");return runFleetWhyNotReadyCliV1(root,args.slice(1),environment,write);}
   if(args[0]==="broken"){const {runBrokenCliV1}=await import("../../💥️broken/⌨️command/🟦️.ts");return runBrokenCliV1(root,args.slice(1),environment,write);}
   if(args[0]==="hostname"){
   const language:FleetLanguageV1=resolveLanguageV1(["en","de"] as const,args,environment).language,rest=args.slice(1).filter((argument,at,all)=>argument!=="--language"&&!argument.startsWith("--language=")&&all[at-1]!=="--language");

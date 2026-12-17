@@ -32,7 +32,6 @@ export const CORE_EN = {
   "hero.friezeScale": "Drawn at {px} screen pixels per metre.",
   "hero.friezeEmpty": "No figure of the frieze is authored yet.",
   "category.count": "{authored} authored · {planned} planned",
-  "category.load": "Load this category",
   "category.previewLabel": "Live preview of {category}",
   "all.title": "All assets",
   "fact.height": "Nominal height",

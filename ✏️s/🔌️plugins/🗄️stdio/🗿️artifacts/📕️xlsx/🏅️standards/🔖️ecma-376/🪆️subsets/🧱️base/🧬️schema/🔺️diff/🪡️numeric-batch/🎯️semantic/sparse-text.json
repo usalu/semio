@@ -1,0 +1,31 @@
+{
+  "title": "Sparse Numeric Worksheet Text Changes",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "path",
+    "old",
+    "new"
+  ],
+  "properties": {
+    "path": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "old": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 384
+    },
+    "new": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 384
+    }
+  }
+}

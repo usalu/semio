@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "selection": [],
+      "locked": false,
+      "actions": 0
+    },
+    {
+      "selection": [
+        "pixel-1"
+      ],
+      "locked": false,
+      "actions": 1
+    },
+    {
+      "selection": [
+        "pixel-1",
+        "pixel-2"
+      ],
+      "locked": false,
+      "actions": 0
+    },
+    {
+      "selection": [
+        "group-0"
+      ],
+      "locked": false,
+      "actions": 0
+    },
+    {
+      "selection": [
+        "pixel-1"
+      ],
+      "locked": true,
+      "actions": 0
+    },
+    {
+      "selection": [
+        "group-0"
+      ],
+      "locked": false,
+      "nested": true,
+      "actions": 0
+    }
+  ]
+}

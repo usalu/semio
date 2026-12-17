@@ -1,0 +1,7 @@
+# Installer Linker Evidence
+
+The documented successful macOS installer test driver was linked from frozen source `a7be83fc35a4` and lane `q6ffd49`; that cut and lane were retired. The retained `🗑️generated/install-8ic277an/tests` was used in successful private signed-bundle installation and dispatcher qualification `20261216T102933109Z-68778-fq9gqa`. This is evidence for the earlier driver source, not a current-source test. Its documented direct archive tuple was schema validator `46f6f121e0d19dcd`, serde JSON `456b6909a53a04c5`, and hash `506ac8cc54f113db`.
+
+`private-frozen-install-proof.py:184–194` sets `SDKROOT` to an explicitly selected SDK and uses the pinned target Rust LLD with `-Z unstable-options -C linker=<rust-lld> -C linker-flavor=darwin-lld`. `dispatcher-link-proof.py:51–54` adds `-C opt-level=3 -C codegen-units=1`, without forcing Rust ThinLTO. The documented SDK is `/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk`. This is distinct from enabling `-C lto=thin` across mixed archives.
+
+Read-only sample `20261217T023515653Z-43189-3cwgv8` found q7 lane `.cache/b/r/m/u/l/q606e72`, the retained earlier driver and SDK 26.5 present; q6ffd49 was absent. Presence does not authenticate archive identity, prove installation-source compatibility or prove q7 has no bitcode. A separate q7 native broker test did link and run with pinned rust-lld and SDK 26.5, but it does not prove the live installation test. No build was retried in this audit.

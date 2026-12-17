@@ -15,8 +15,8 @@ test("fresh React pins its captured overlay before components and holds it throu
  const ports={
   isAbsolute,join,relative,sep,requireIssuedResourceControlInvocationV1:()=>{},sameWorkspaceCheckoutV1:()=>true,preparedBootCompleteV1:(_v:string,failed:number)=>failed===0,
   rootDevPlaygroundRequestV1:()=>({sourceCut:true,variant:"gis2d",renderer:"react",profile:"prototype"}),
-  readOwnedBuildInvocationV1:()=>({buildMode:"prototype",codeRoot:"/code"}),preparedRendererRequestV1:()=>false,descriptorEmitterPreparedSelectionV1:()=>undefined,
-  ensurePlaygroundCatalogV1:async()=>"/live/catalog",generatedScanPortsV1:()=>({}),reactPlaygroundGeneratedArgumentsV1:async()=>[],advanceScriptInvocation:()=>{},
+  readOwnedBuildInvocationV1:()=>({buildMode:"prototype",codeRoot:"/code"}),preparedRendererRequestV1:()=>false,descriptorEmitterPreparedRequestSelectionV1:()=>undefined,
+  runPlaygroundStageV1:async()=>({root:"/live/catalog"}),withScriptInvocationCapacityReadyV1:async(_invocation:unknown,run:Function)=>run(),generatedScanPortsV1:()=>({}),reactPlaygroundGeneratedArgumentsV1:async()=>[],advanceScriptInvocation:()=>{},
   retryOnConcurrentEditV1:async(_kind:unknown,body:Function)=>body(),playgroundComponentClosureV1:()=>selection,
   componentSnapshotPlanV1:()=>({passes:[]}),scriptInvocationEnvironment:()=>({}),repositoryCargoPreparationStorageV1:()=>({}),
   withOwnedPlaygroundPreparedCutV1:async(_workspace:unknown,_invocation:unknown,_argv:unknown,prepare:Function,body:Function)=>{

@@ -1,0 +1,153 @@
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs
+@@ -52,6 +52,15 @@
+ 
+ #[path = "pipe-minimum-operating-level.rs"]
+ mod pipe_minimum_operating_level;
++
++#[path = "pipe-support-layout-limits.rs"]
++mod pipe_support_layout_limits;
++
++#[path = "pipe-system-classification.rs"]
++mod pipe_system_classification;
++
++#[path = "buried-pipe-site-screening.rs"]
++mod buried_pipe_site_screening;
+ 
+ use semio_s_artifact_norm_en1998_schema_formulas::tank_shell as tank_shell_buckling;
+ 
+@@ -1193,3 +1202,134 @@
+         Row::evidence("supply", "Post-seismic system supply", "Versorgung durch das Gesamtsystem nach dem Erdbeben", s_status, echo(s_en, s_de)),
+     ])
+ }
++
++/// 📏️ Checks strain and individually selected equipment effects against their matching project limits.
++pub fn pipe_support_layout_limits(q: &Inputs<'_>) -> Outcome {
++    let read = |key| q.t(key).unwrap_or("").trim();
++    let scope = read("pipe_layout_scope");
++    let reference = read("pipe_layout_reference");
++    let basis = |status, steps| Row::evidence("basis", "Support arrangement basis", "Grundlage der Auflageranordnung", status, steps);
++    if scope == "outside" {
++        return Ok(vec![basis(CheckStatus::NotApplicable, LocalizedCopy::new(
++            "The pipeline is outside the above-ground scope.", "Die Rohrleitung liegt außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen."))]);
++    }
++    if scope != "above-ground" || reference.is_empty() {
++        return Ok(vec![basis(CheckStatus::UnverifiedBasis, LocalizedCopy::new(
++            "Identify the above-ground pipeline, support arrangement, affected components and governing seismic analysis.",
++            "Oberirdische Rohrleitung, Auflageranordnung, betroffene Bauteile und maßgebende Erdbebenberechnung bezeichnen."))]);
++    }
++    let pair = |demand, limit| q.n(demand).ok().zip(q.n(limit).ok());
++    let row = |key, en, de, kind, authority, limit_reference, values| match pipe_support_layout_limits::verified_pair(authority, limit_reference, values) {
++        Some((demand, limit)) => Row {
++            key, en, de, values: Some((kind, demand, limit)),
++            status: Some(if demand <= limit { CheckStatus::Pass } else { CheckStatus::Fail }),
++            steps: LocalizedCopy::new(
++                format!("Demand and allowable value for the same component ({reference}, {limit_reference})."),
++                format!("Beanspruchung und zulässiger Wert für dieselbe Komponente ({reference}, {limit_reference})."),
++            ),
++        },
++        None => Row::evidence(key, en, de, CheckStatus::UnverifiedBasis, LocalizedCopy::new(
++            "Provide the matched demand and allowable value with the facility-owner or manufacturer reference.",
++            "Zugehörige Beanspruchung und zulässigen Wert mit Nachweisquelle des Anlagenbetreibers oder des Herstellers angeben.")),
++    };
++    let strain = row("strain", "Piping strain against allowable strain", "Rohrleitungsdehnung gegenüber zulässiger Dehnung", QuantityKind::Dimensionless,
++        read("pipe_layout_strain_authority"), read("pipe_layout_strain_reference"),
++        pair("pipe_layout_strain_demand", "pipe_layout_strain_limit"));
++    let equipment_scope = read("pipe_layout_equipment_scope");
++    let equipment_authority = read("pipe_layout_equipment_authority");
++    let equipment_reference = read("pipe_layout_equipment_reference");
++    let equipment = |key, en, de, kind, demand, limit| match equipment_scope {
++        "none" => Row::evidence(key, en, de, CheckStatus::NotApplicable, LocalizedCopy::new(
++            "The documented support arrangement has no attached equipment in the assessed scope.",
++            "An die dokumentierte Auflageranordnung sind im bewerteten Umfang keine Betriebsmittel angeschlossen.")),
++        "both" => row(key, en, de, kind, equipment_authority, equipment_reference, pair(demand, limit)),
++        selected @ ("force" | "moment") if selected == key => row(key, en, de, kind, equipment_authority, equipment_reference, pair(demand, limit)),
++        "force" | "moment" => Row::evidence(key, en, de, CheckStatus::NotApplicable, LocalizedCopy::new(
++            "This component is outside the declared load assessment for this case.",
++            "Diese Komponente liegt außerhalb des für diesen Fall festgelegten Belastungsnachweises.")),
++        _ => Row::evidence(key, en, de, CheckStatus::UnverifiedBasis, LocalizedCopy::new(
++            "Identify the attached equipment and load components being assessed.",
++            "Angeschlossene Betriebsmittel und zu bewertende Belastungskomponenten angeben.")),
++    };
++    Ok(vec![strain,
++        equipment("force", "Equipment force against allowable force", "Kraft am Betriebsmittel gegenüber zulässiger Kraft", QuantityKind::Force, "pipe_layout_force_demand", "pipe_layout_force_limit"),
++        equipment("moment", "Equipment moment against allowable moment", "Moment am Betriebsmittel gegenüber zulässigem Moment", QuantityKind::Moment, "pipe_layout_moment_demand", "pipe_layout_moment_limit"),
++    ])
++}
++
++/// 🗺️ Reports the single-line or redundant-network basis for further seismic assessments.
++pub fn pipe_system_classification(q: &Inputs<'_>) -> Outcome {
++    use pipe_system_classification::Assessment;
++
++    let read = |key| q.t(key).unwrap_or("").trim();
++    let reference = read("pipe_system_class_reference");
++    let redundancy_reference = read("pipe_system_class_redundancy_reference");
++    let assessment = pipe_system_classification::classify(read("pipe_system_class_scope"), reference,
++        read("pipe_system_class_influence"), read("pipe_system_class_consequences"),
++        read("pipe_system_class_redundancy"), redundancy_reference);
++    let (key, status, steps) = match assessment {
++        Assessment::OutsideScope => ("outside", CheckStatus::NotApplicable, LocalizedCopy::new(
++            "The pipeline is outside the above-ground scope.", "Die Rohrleitung liegt außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen.")),
++        Assessment::Unconfirmed => ("unconfirmed", CheckStatus::UnverifiedBasis, LocalizedCopy::new(
++            "Identify the system boundary and document both the seismic dependency on other lines and the functional consequences of failure.",
++            "Systemgrenze bezeichnen und sowohl die seismische Abhängigkeit von anderen Leitungen als auch die funktionalen Folgen eines Ausfalls dokumentieren.")),
++        Assessment::ConflictingEvidence => ("conflicting", CheckStatus::UnverifiedBasis, LocalizedCopy::new(
++            format!("The recorded single-line conditions and redundant-network evidence describe conflicting classifications for the same boundary. Reconcile the references ({reference}, {redundancy_reference})."),
++            format!("Die dokumentierten Voraussetzungen für eine Einzelleitung und der Redundanznachweis ergeben widersprüchliche Einordnungen für dieselbe Systemgrenze. Nachweise abgleichen ({reference}, {redundancy_reference})."))),
++        Assessment::SingleLine => ("single", CheckStatus::Info, LocalizedCopy::new(
++            format!("Single line. Its response is independent of other lines, and failure affects only the functions demanded from this line ({reference})."),
++            format!("Einzelleitung. Ihr Verhalten ist unabhängig von anderen Leitungen, und ihr Ausfall betrifft nur die Funktionen dieser Leitung ({reference})."))),
++        Assessment::RedundantNetwork => ("network", CheckStatus::Info, LocalizedCopy::new(
++            format!("Redundant network. The alternate supply and the assessed failure are documented for the identified system ({reference}, {redundancy_reference})."),
++            format!("Redundantes Netz. Alternative Versorgung und bewerteter Ausfall sind für das bezeichnete System dokumentiert ({reference}, {redundancy_reference})."))),
++        Assessment::NetworkReview => ("network-review", CheckStatus::UnverifiedBasis, LocalizedCopy::new(
++            format!("The documented dependencies or affected functions require network assessment. Establish the available alternative supply for the assessed failure ({reference})."),
++            format!("Die dokumentierten Abhängigkeiten oder betroffenen Funktionen erfordern eine Netzbewertung. Alternative Versorgung für den bewerteten Ausfall nachweisen ({reference})."))),
++    };
++    Ok(vec![Row::evidence(key, "Seismic system classification", "Einordnung des Systems für den Erdbebenfall", status, steps)])
++}
++
++/// 🌎️ Selects the buried-pipe response route and records the model for each assessed ground hazard.
++pub fn buried_pipe_site_screening(q: &Inputs<'_>) -> Outcome {
++    use buried_pipe_site_screening::Route;
++
++    let read = |key| q.t(key).unwrap_or("").trim();
++    let scope = read("buried_site_screening_scope");
++    let reference = read("buried_site_screening_reference");
++    let route = |key, status, steps| Row::evidence(key, "Buried pipeline response route", "Nachweisweg für die erdverlegte Rohrleitung", status, steps);
++    if scope == "outside" {
++        return Ok(vec![route("outside", CheckStatus::NotApplicable, LocalizedCopy::new(
++            "The pipeline is outside the buried scope.", "Die Rohrleitung liegt außerhalb des Anwendungsbereichs für erdverlegte Rohrleitungen."))]);
++    }
++    if scope != "buried" || reference.is_empty() {
++        return Ok(vec![route("unconfirmed", CheckStatus::UnverifiedBasis, LocalizedCopy::new(
++            "Identify the buried segment and its site investigation.", "Erdverlegten Leitungsabschnitt und zugehörige Standortuntersuchung bezeichnen."))]);
++    }
++    let hazards = [
++        ("fault", "Concentrated displacement at a fault", "Konzentrierte Verschiebung an einer Verwerfung", "buried_site_screening_fault", "buried_site_screening_fault_model"),
++        ("liquefaction", "Liquefaction-induced displacement", "Verschiebung infolge Bodenverflüssigung", "buried_site_screening_liquefaction", "buried_site_screening_liquefaction_model"),
++        ("landslide", "Earthquake-induced landslide", "Erdbebenbedingte Hangrutschung", "buried_site_screening_landslide", "buried_site_screening_landslide_model"),
++        ("lateral", "Lateral spreading", "Seitliches Fließen des Bodens", "buried_site_screening_lateral", "buried_site_screening_lateral_model"),
++        ("other", "Other concentrated or permanent soil deformation", "Weitere konzentrierte oder bleibende Bodenverformung", "buried_site_screening_other", "buried_site_screening_other_model"),
++    ];
++    let (key, status, en, de) = match buried_pipe_site_screening::select(read("buried_site_screening_ground"), hazards.map(|(_, _, _, field, _)| read(field))) {
++        Route::WavePassage => ("wave", CheckStatus::Info, "The documented conditions permit a wave-passage-only assessment. Assess the demand and resistance for that route.", "Die dokumentierten Bedingungen erlauben einen Nachweis nur für den Wellendurchgang. Beanspruchungen und Widerstände für diesen Nachweisweg ermitteln."),
++        Route::SiteAssessment => ("site", CheckStatus::Info, "The documented conditions require a site-specific seismic assessment. Assess credible ground movements and verify the affected segment.", "Die dokumentierten Bedingungen erfordern eine standortspezifische Erdbebenbewertung. Mögliche Bodenbewegungen untersuchen und den betroffenen Abschnitt nachweisen."),
++        Route::Unconfirmed => ("unconfirmed", CheckStatus::UnverifiedBasis, "Confirm soil stability, homogeneity and the applicable ground movements before choosing a response route.", "Vor Wahl des Nachweiswegs Stabilität und Homogenität des Baugrunds sowie die einschlägigen Bodenbewegungen bestätigen."),
++    };
++    let mut rows = vec![route(key, status, LocalizedCopy::new(format!("{en} ({reference})"), format!("{de} ({reference})")))];
++    rows.extend(hazards.map(|(key, en, de, finding_field, model_field)| {
++        let model = read(model_field);
++        let (status, evidence_en, evidence_de) = match read(finding_field) {
++            "excluded" => (CheckStatus::NotApplicable, "Excluded by the site investigation.", "Durch die Standortuntersuchung ausgeschlossen."),
++            "possible" if !model.is_empty() => (CheckStatus::Info, "A site model is identified. Verify the segment against its deformation demands.", "Ein Standortmodell ist bezeichnet. Den Abschnitt gegen die daraus ermittelten Verformungsanforderungen nachweisen."),
++            "possible" => (CheckStatus::UnverifiedBasis, "Identify a site model for the possible movement.", "Standortmodell für die mögliche Bewegung angeben."),
++            _ => (CheckStatus::UnverifiedBasis, "Establish whether the movement is possible at the segment.", "Ermitteln, ob die Bewegung am Leitungsabschnitt möglich ist."),
++        };
++        let details = if status == CheckStatus::Info { format!("{reference}, {model}") } else { reference.into() };
++        Row::evidence(key, en, de, status, LocalizedCopy::new(
++            format!("{evidence_en} ({details})"), format!("{evidence_de} ({details})"),
++        ))
++    }));
++    Ok(rows)
++}

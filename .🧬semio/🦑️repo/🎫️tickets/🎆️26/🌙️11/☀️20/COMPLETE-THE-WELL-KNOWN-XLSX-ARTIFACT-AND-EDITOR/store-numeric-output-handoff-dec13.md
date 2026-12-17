@@ -1,0 +1,7 @@
+# Numeric XML output handoff
+
+The isolated candidate is `🗑️generated/store-numeric-output-handoff`. Its `numeric-handoff.rs` transfers the actual retained numeric writer output into the staged mixed cell batch after the original cell has been removed. The guard binds the dense slot, original cell proof and sheet identity. It blocks output retirement and writer close while the handoff is outstanding. The handoff validates construction and work receipts at insertion start, insertion completion and cancellation return. Commit retains the same authored XML node in the row; paid rollback restores the original cell and returns the same authored node to its writer guard.
+
+The direct Rust fixture compiled and passed 17 tests, including exact-node commit and cancellation: run `20261213T101930119Z-42813-gque5x`. The fixture compiles the staged production-shaped owners and mounted excerpts with modeled framework effects, loans and retirement. It is not a full Store or native effect-engine integration test.
+
+The candidate is deliberately limited to replacement of one original cell with one authored node. A refused return receipt retains the authored node and fences release, but has no paid recovery transition yet; no claim of completed refusal recovery is made. The enclosing original-effect driver must settle each receipt before advancing and integrate the handoff with the registered Store route. Full worksheet assembly and generalized multi-edit ordering remain outside this candidate.

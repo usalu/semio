@@ -7773,24 +7773,338 @@
     }
    },
    "500": {
-    "status": "unavailable",
+    "status": "authored",
     "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "The stored set is 1.2 x 0.8 x 0.9 m = 2.4 x 1.6 x 1.8 mm on paper at 1:500, under 3 mm: the basin edge (70 mm = 0.14 mm), the drawer front (19 mm), the light bar (60 mm = 0.12 mm) and the pallet boards (22 mm) would merge into one anonymous block.",
-     "de": "Das gelagerte Set misst 1,2 x 0,8 x 0,9 m = 2,4 x 1,6 x 1,8 mm auf dem Papier bei 1:500, unter 3 mm: Beckenkante (70 mm = 0,14 mm), Schubladenfront (19 mm), Leuchte (60 mm = 0,12 mm) und Palettenbretter (22 mm) würden zu einem namenlosen Block verschmelzen."
+    "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+    "pens": {"body": 0.2, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+    "hatches": [],
+    "geometry": {
+     "elevation": [
+      {
+       "id": "pallet",
+       "bone": "pallet",
+       "role": "body",
+       "z": 1,
+       "filled": true,
+       "tone": 0.6,
+       "kind": "poly",
+       "points": [[0.0, 0.0], [1.2, 0.0], [1.2, 0.144], [0.0, 0.144]],
+       "closed": true,
+       "region": "pallet",
+       "material": "pallet-spruce"
+      },
+      {
+       "id": "mirror",
+       "bone": "mirror",
+       "role": "body",
+       "z": 1.2,
+       "filled": true,
+       "tone": 0.82,
+       "kind": "poly",
+       "points": [[0.0, 0.0], [0.148, 0.0], [0.148, 0.685], [0.0, 0.685]],
+       "closed": true,
+       "regions": ["mirror-carcass", "mirror-doors"],
+       "material": "melamine-chipboard"
+      },
+      {
+       "id": "light-bar",
+       "bone": "mirror",
+       "role": "body",
+       "z": 1.3,
+       "filled": true,
+       "tone": 0.85,
+       "kind": "poly",
+       "points": [[0.0, 0.685], [0.17, 0.685], [0.17, 0.76], [0.0, 0.76]],
+       "closed": true,
+       "region": "light-bar",
+       "material": "opal-acrylic"
+      },
+      {
+       "id": "vanity",
+       "bone": "vanity",
+       "role": "body",
+       "z": 1.6,
+       "filled": true,
+       "tone": 0.8,
+       "kind": "poly",
+       "points": [[0.0, 0.0], [0.459, 0.0], [0.459, 0.5], [0.0, 0.5]],
+       "closed": true,
+       "region": "vanity-carcass",
+       "material": "melamine-chipboard"
+      },
+      {
+       "id": "drawer",
+       "bone": "drawer",
+       "role": "body",
+       "z": 2.1,
+       "filled": true,
+       "tone": 0.9,
+       "kind": "poly",
+       "points": [[0.389, -0.027], [0.419, -0.027], [0.419, 0.468], [0.389, 0.468]],
+       "closed": true,
+       "region": "drawer",
+       "material": "mdf-gloss"
+      },
+      {
+       "id": "basin",
+       "bone": "basin",
+       "role": "body",
+       "z": 2.4,
+       "filled": true,
+       "tone": 0.92,
+       "kind": "poly",
+       "points": [[0.0, -0.005], [0.48, -0.005], [0.48, 0.07], [0.0, 0.07]],
+       "closed": true,
+       "region": "basin",
+       "material": "vitreous-china"
+      },
+      {
+       "id": "tap",
+       "bone": "basin",
+       "role": "body",
+       "z": 2.6,
+       "filled": true,
+       "tone": 0.55,
+       "kind": "poly",
+       "points": [[0.0325, 0.07], [0.1075, 0.07], [0.1075, 0.19], [0.0325, 0.19]],
+       "closed": true,
+       "region": "tap",
+       "material": "chrome-brass"
+      }
+     ],
+     "front": [
+      {
+       "id": "pallet",
+       "bone": "pallet",
+       "role": "body",
+       "z": 1,
+       "filled": true,
+       "tone": 0.6,
+       "kind": "poly",
+       "points": [[-0.4, 0.0], [0.4, 0.0], [0.4, 0.144], [-0.4, 0.144]],
+       "closed": true,
+       "region": "pallet",
+       "material": "pallet-spruce"
+      },
+      {
+       "id": "mirror",
+       "bone": "mirror",
+       "role": "body",
+       "z": 1.2,
+       "filled": true,
+       "tone": 0.82,
+       "kind": "poly",
+       "points": [[-0.3, 0.144], [0.3, 0.144], [0.3, 0.829], [-0.3, 0.829]],
+       "closed": true,
+       "regions": ["mirror-carcass", "mirror-doors"],
+       "material": "melamine-chipboard"
+      },
+      {
+       "id": "light-bar",
+       "bone": "mirror",
+       "role": "body",
+       "z": 1.3,
+       "filled": true,
+       "tone": 0.85,
+       "kind": "poly",
+       "points": [[-0.3, 0.829], [0.3, 0.829], [0.3, 0.904], [-0.3, 0.904]],
+       "closed": true,
+       "region": "light-bar",
+       "material": "opal-acrylic"
+      },
+      {
+       "id": "tap",
+       "bone": "basin",
+       "role": "body",
+       "z": 1.5,
+       "filled": true,
+       "tone": 0.55,
+       "kind": "poly",
+       "points": [[-0.0375, 0.714], [0.0375, 0.714], [0.0375, 0.834], [-0.0375, 0.834]],
+       "closed": true,
+       "region": "tap",
+       "material": "chrome-brass"
+      },
+      {
+       "id": "vanity",
+       "bone": "vanity",
+       "role": "body",
+       "z": 1.6,
+       "filled": true,
+       "tone": 0.8,
+       "kind": "poly",
+       "points": [[-0.29, 0.144], [0.29, 0.144], [0.29, 0.644], [-0.29, 0.644]],
+       "closed": true,
+       "region": "vanity-carcass",
+       "material": "melamine-chipboard"
+      },
+      {
+       "id": "drawer",
+       "bone": "drawer",
+       "role": "body",
+       "z": 2.1,
+       "filled": true,
+       "tone": 0.9,
+       "kind": "poly",
+       "points": [[-0.29, 0.147], [0.29, 0.147], [0.29, 0.642], [-0.29, 0.642]],
+       "closed": true,
+       "region": "drawer",
+       "material": "mdf-gloss"
+      },
+      {
+       "id": "basin",
+       "bone": "basin",
+       "role": "body",
+       "z": 2.4,
+       "filled": true,
+       "tone": 0.92,
+       "kind": "poly",
+       "points": [[-0.3, 0.639], [0.3, 0.639], [0.3, 0.714], [-0.3, 0.714]],
+       "closed": true,
+       "region": "basin",
+       "material": "vitreous-china"
+      }
+     ],
+     "plan": [
+      {
+       "id": "pallet",
+       "bone": "pallet",
+       "role": "body",
+       "z": 1,
+       "filled": true,
+       "tone": 0.6,
+       "kind": "poly",
+       "points": [[-0.6, -0.4], [0.6, -0.4], [0.6, 0.4], [-0.6, 0.4]],
+       "closed": true,
+       "region": "pallet",
+       "material": "pallet-spruce"
+      },
+      {
+       "id": "vanity",
+       "bone": "vanity",
+       "role": "body",
+       "z": 1.6,
+       "filled": true,
+       "tone": 0.8,
+       "kind": "poly",
+       "points": [[-0.16, -0.29], [0.299, -0.29], [0.299, 0.29], [-0.16, 0.29]],
+       "closed": true,
+       "region": "vanity-carcass",
+       "material": "melamine-chipboard"
+      },
+      {
+       "id": "drawer",
+       "bone": "drawer",
+       "role": "body",
+       "z": 1.7,
+       "filled": true,
+       "tone": 0.9,
+       "kind": "poly",
+       "points": [[0.269, -0.29], [0.299, -0.29], [0.299, 0.29], [0.269, 0.29]],
+       "closed": true,
+       "region": "drawer",
+       "material": "mdf-gloss"
+      },
+      {
+       "id": "mirror",
+       "bone": "mirror",
+       "role": "body",
+       "z": 1.8,
+       "filled": true,
+       "tone": 0.82,
+       "kind": "poly",
+       "points": [[-0.4, -0.3], [-0.252, -0.3], [-0.252, 0.3], [-0.4, 0.3]],
+       "closed": true,
+       "regions": ["mirror-carcass", "mirror-doors"],
+       "material": "melamine-chipboard"
+      },
+      {
+       "id": "light-bar",
+       "bone": "mirror",
+       "role": "body",
+       "z": 2.0,
+       "filled": true,
+       "tone": 0.85,
+       "kind": "poly",
+       "points": [[-0.4, -0.3], [-0.23, -0.3], [-0.23, 0.3], [-0.4, 0.3]],
+       "closed": true,
+       "region": "light-bar",
+       "material": "opal-acrylic"
+      },
+      {
+       "id": "basin",
+       "bone": "basin",
+       "role": "body",
+       "z": 2.4,
+       "filled": true,
+       "tone": 0.92,
+       "kind": "poly",
+       "points": [[-0.16, -0.3], [0.32, -0.3], [0.32, 0.3], [-0.16, 0.3]],
+       "closed": true,
+       "region": "basin",
+       "material": "vitreous-china"
+      },
+      {
+       "id": "bowl",
+       "bone": "basin",
+       "role": "body",
+       "z": 2.5,
+       "filled": true,
+       "tone": 0.86,
+       "kind": "ellipse",
+       "cx": 0.11,
+       "cy": 0,
+       "rx": 0.131,
+       "ry": 0.179,
+       "region": "basin",
+       "material": "vitreous-china"
+      },
+      {
+       "id": "tap",
+       "bone": "basin",
+       "role": "body",
+       "z": 2.6,
+       "filled": true,
+       "tone": 0.55,
+       "kind": "poly",
+       "points": [[-0.1275, -0.0375], [-0.0525, -0.0375], [-0.0525, 0.0375], [-0.1275, 0.0375]],
+       "closed": true,
+       "region": "tap",
+       "material": "chrome-brass"
+      }
+     ]
     },
-    "limitingFeature": {
-     "en": "Basin edge and light bar, 60-70 mm (0.12-0.14 mm on paper)",
-     "de": "Beckenkante und Leuchte, 60-70 mm (0,12-0,14 mm auf dem Papier)"
-    },
-    "limitingSizeM": 0.06,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
+    "decisions": {
+     "silhouette": {
+      "en": "Side, 2.4 mm by 1.8 mm on paper: the pallet as a base bar, on it the tall narrow mirror cabinet under its light bar at the back and the vanity block under the basin slab with the tap post ahead of it. Front, 1.6 mm by 1.8 mm: the vanity with its drawer front under the basin, the mirror cabinet rising behind. Plan, 2.4 mm by 1.6 mm: the pallet, the basin slab with its oval bowl and the tap, the cabinet as a bar behind.",
+      "de": "Seite, 2,4 mm auf 1,8 mm auf Papier: die Palette als Sockelbalken, darauf hinten der hohe schmale Spiegelschrank unter seiner Leuchte und davor der Waschtischblock unter der Beckenplatte mit dem Armaturpfosten. Vorderansicht, 1,6 mm auf 1,8 mm: der Waschtisch mit seiner Schubladenfront unter dem Becken, dahinter aufragend der Spiegelschrank. Grundriss, 2,4 mm auf 1,6 mm: die Palette, die Beckenplatte mit ovaler Mulde und Armatur, der Schrank als Balken dahinter."
+     },
+     "retained": {
+      "en": "Pallet 1.2 x 0.8 m and 144 mm high, total height 0.904 m, cabinet 0.6 m wide and 148 mm deep, vanity 0.58 m wide, basin 0.6 x 0.48 m, the oval bowl, the drawer front on its own bone.",
+      "de": "Palette 1,2 x 0,8 m und 144 mm hoch, Gesamthöhe 0,904 m, Schrank 0,6 m breit und 148 mm tief, Waschtisch 0,58 m breit, Becken 0,6 x 0,48 m, die ovale Mulde, die Schubladenfront am eigenen Knochen."
+     },
+     "merged": {
+      "en": "Pallet boards and blocks are one slab; mirror carcass and doors one block; vanity carcass, back and drawer box one block; deck and apron of the basin one slab; spout and lever one tap post.",
+      "de": "Palettenbretter und Klötze sind eine Platte; Spiegelkorpus und Türen ein Block; Waschtischkorpus, Rückwand und Schubkasten ein Block; Deck und Schürze des Beckens eine Platte; Auslauf und Hebel ein Armaturpfosten."
+     },
+     "omitted": {
+      "en": "Board joints, door joint, handles, overflow, waste, hinges and the end caps of the light bar.",
+      "de": "Brettfugen, Türfuge, Griffe, Überlauf, Ablauf, Scharniere und die Endkappen der Leuchte."
+     },
+     "thinElements": {
+      "en": "The drawer front of 30 mm (0.06 mm) and the tap post of 75 mm (0.15 mm) print with the 0.2 mm body line; the light bar is drawn 75 mm high as the body keeps it.",
+      "de": "Die Schubladenfront von 30 mm (0,06 mm) und der Armaturpfosten von 75 mm (0,15 mm) drucken mit der Körperlinie von 0,2 mm; die Leuchte ist 75 mm hoch gezeichnet, wie der Körper sie führt."
+     },
+     "hatching": {"en": "None.", "de": "Keine."},
+     "styles": {
+      "en": "Pallet 0.6, cabinet 0.82, light bar 0.85, vanity 0.8, drawer front 0.9, basin 0.92, bowl 0.86, tap 0.55; one body pen of 0.2 mm.",
+      "de": "Palette 0,6, Schrank 0,82, Leuchte 0,85, Waschtisch 0,8, Schubladenfront 0,9, Becken 0,92, Mulde 0,86, Armatur 0,55; ein Körperstift von 0,2 mm."
+     },
+     "overlays": {
+      "en": "Each shape draws its region; the cabinet lists carcass and doors as merged regions; the water is hidden.",
+      "de": "Jede Form zeichnet ihre Region; der Schrank führt Korpus und Türen als zusammengeführte Regionen; das Wasser ist verdeckt."
      }
-    ]
+    }
    }
   },
   "symbols": [

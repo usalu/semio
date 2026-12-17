@@ -21,7 +21,7 @@ const OBSERVERS=schema.definitions.Observers.const,LIMITS=Object.freeze({...sche
 export type HostSamplingPolicyV1=Readonly<{memory:Readonly<{compressedReclaimBasisPoints?:number}>;pressure:HostCapacityPolicyV1["pressure"]}>;
 
 /** 🧮️ Raw platform counters in bytes before the policy turns them into one sample; `null` marks a counter the platform does not offer. `swappedOutBytes` is the cumulative swap traffic (pages swapped out plus pages swapped in: `pswpout` + `pswpin`, `Swapouts` + `Swapins`), so its rate says whether swap is worked, not whether it is occupied. */
-export type HostCountersV1=Readonly<{availableBytes:number|null;compressedBytes:number|null;constrainedBytes:number|null;swapUsedBytes:number|null;swappedOutBytes:number|null;pressureLevel:"normal"|"warn"|"critical"|null;stallPercent:number|null;openFiles:number|null;openFilesMaximum:number|null;attachedImages:number|null;partial?:true}>;
+export type HostCountersV1=Readonly<{availableBytes:number|null;compressedBytes:number|null;constrainedBytes:number|null;swapUsedBytes:number|null;swappedOutBytes:number|null;pressureLevel:"normal"|"warn"|"critical"|null;stallPercent:number|null;openFiles:number|null;openFilesMaximum:number|null;partial?:true}>;
 /** 🔌️ Runs one program and answers its standard output; the only way the sampler reaches a command. */
 export type HostCommandRunnerV1=(command:string,args:readonly string[],signal?:AbortSignal)=>Promise<string>;
 /** 📄️ Reads one text file, answering null when it does not exist. */
@@ -31,27 +31,23 @@ export type HostProbeV1=Readonly<{platform:HostSampleV1["platform"];run:HostComm
 /** 🗃️ A shared sample record: the sample plus the cumulative swap traffic counter its successor needs for a rate. */
 export type HostSampleRecordV1=Readonly<{host:HostSampleV1;swappedOutMegabytes:number|null;declared?:string}>;
 
-/** 🍎️ Parses macOS `vm_stat`, `sysctl vm.swapusage`, `sysctl kern.memorystatus_vm_pressure_level`, `sysctl kern.num_files kern.maxfiles` and `hdiutil info` text; available is what the kernel can hand out without swapping, the notion of Linux `MemAvailable`: free pages plus the larger of the inactive and speculative pages and the file-backed and purgeable pages (the cache and the purgeable memory the kernel takes back first; the pages stored in the compressor are not counted), so an idle 16 GB Mac with a warm cache is not read as starved by its free pages (the former reading of free, file-backed and purgeable pages alone could stay under 5.8 GB and gave a worker a grant of 0 MB per project); the compressor's physical pages are reported on their own, and the attached images are the `images` count of `hdiutil info`, or its `image-path` records. */
-export function parseDarwinCountersV1(vmStat:string,swapUsage:string,pressureLevel:string,filesTable:string="",imageInfo:string|null=null):HostCountersV1{
+/** 🍎️ Parses macOS `vm_stat`, `sysctl vm.swapusage`, `sysctl kern.memorystatus_vm_pressure_level`, `sysctl kern.num_files kern.maxfiles` text; available is what the kernel can hand out without swapping, the notion of Linux `MemAvailable`: free pages plus the larger of the inactive and speculative pages and the file-backed and purgeable pages (the cache and the purgeable memory the kernel takes back first; the pages stored in the compressor are not counted), so an idle 16 GB Mac with a warm cache is not read as starved by its free pages (the former reading of free, file-backed and purgeable pages alone could stay under 5.8 GB and gave a worker a grant of 0 MB per project); the compressor's physical pages are reported on their own. */
+export function parseDarwinCountersV1(vmStat:string,swapUsage:string,pressureLevel:string,filesTable:string=""):HostCountersV1{
  const page=Number(/page size of (\d+) bytes/u.exec(vmStat)?.[1]??LIMITS.defaultPageBytes),pages=(name:string)=>Number(new RegExp(`^${name}:\\s+(\\d+)\\.`,"mu").exec(vmStat)?.[1]??0),used=/used = ([\d.]+)([KMGT])/u.exec(swapUsage),level=Number(pressureLevel.trim());
  const cooling=pages("Pages inactive")+pages("Pages speculative"),cache=/^File-backed pages:/mu.test(vmStat)?pages("File-backed pages")+pages("Pages purgeable"):0,available=pages("Pages free")+Math.max(cooling,cache),compressed=/^Pages occupied by compressor:/mu.test(vmStat)?pages("Pages occupied by compressor")*page:null;
- return Object.freeze({availableBytes:available*page,compressedBytes:compressed,constrainedBytes:null,swapUsedBytes:used?Math.round(Number(used[1])*SCALE[used[2]!]!*MEGABYTE):null,swappedOutBytes:(pages("Swapouts")+pages("Swapins"))*page,pressureLevel:level===4?"critical":level===2?"warn":level===1?"normal":null,stallPercent:null,...darwinFilesV1(filesTable),attachedImages:darwinImagesV1(imageInfo)});
+ return Object.freeze({availableBytes:available*page,compressedBytes:compressed,constrainedBytes:null,swapUsedBytes:used?Math.round(Number(used[1])*SCALE[used[2]!]!*MEGABYTE):null,swappedOutBytes:(pages("Swapouts")+pages("Swapins"))*page,pressureLevel:level===4?"critical":level===2?"warn":level===1?"normal":null,stallPercent:null,...darwinFilesV1(filesTable)});
 }
 
 const wholeV1=(match:RegExpExecArray|null):number|null=>match?Number(match[1]):null;
 function darwinFilesV1(table:string):Pick<HostCountersV1,"openFiles"|"openFilesMaximum">{
  return {openFiles:wholeV1(/^kern\.num_files:\s+(\d+)/mu.exec(table)),openFilesMaximum:wholeV1(/^kern\.maxfiles:\s+(\d+)/mu.exec(table))};
 }
-function darwinImagesV1(info:string|null):number|null{
- if(info===null)return null;
- return wholeV1(/^images\s*:\s*(\d+)/mu.exec(info))??(info.match(/^image-path\s*:/gmu)?.length??0);
-}
 
 /** 🐧️ Parses Linux `/proc/meminfo`, `/proc/vmstat`, `/proc/pressure/memory`, the optional cgroup v2 limit files and `/proc/sys/fs/file-nr` (allocated, unused, maximum); a Linux host has no attachable images, because its partitions are directories, so the count stays unknown. */
 export function parseLinuxCountersV1(meminfo:string,vmstat:string,pressure:string|null,bounds:CgroupMemoryBoundsV1,fileNr:string|null=null):HostCountersV1{
  const kib=(name:string):number|null=>{const match=new RegExp(`^${name}:\\s+(\\d+) kB`,"mu").exec(meminfo);return match?Number(match[1])*1024:null;},total=kib("SwapTotal"),free=kib("SwapFree"),out=/^pswpout (\d+)$/mu.exec(vmstat),back=/^pswpin (\d+)$/mu.exec(vmstat),some=/^some avg10=([\d.]+)/mu.exec(pressure??"");
  const available=kib("MemAvailable");
- return Object.freeze({availableBytes:available===null?null:Math.min(available,bounds.room??available),compressedBytes:null,constrainedBytes:bounds.limit,swapUsedBytes:total===null||free===null?null:total-free,swappedOutBytes:out?(Number(out[1])+Number(back?.[1]??0))*LIMITS.defaultPageBytes:null,pressureLevel:null,stallPercent:some?Number(some[1]):null,...linuxFilesV1(fileNr),attachedImages:null});
+ return Object.freeze({availableBytes:available===null?null:Math.min(available,bounds.room??available),compressedBytes:null,constrainedBytes:bounds.limit,swapUsedBytes:total===null||free===null?null:total-free,swappedOutBytes:out?(Number(out[1])+Number(back?.[1]??0))*LIMITS.defaultPageBytes:null,pressureLevel:null,stallPercent:some?Number(some[1]):null,...linuxFilesV1(fileNr)});
 }
 
 function linuxFilesV1(fileNr:string|null):Pick<HostCountersV1,"openFiles"|"openFilesMaximum">{
@@ -126,18 +122,24 @@ export async function readHostCoresV1(probe:HostProbeV1,logical:number):Promise<
  return quota===null?logical:Math.min(logical,quota);
 }
 
+/** 🌡️ Classifies raw host counters with the declared pressure policy. */
+export function classifyHostMemoryPressureV1(counters:HostCountersV1,physical:number,pressure:HostSamplingPolicyV1["pressure"]=SAMPLING_POLICY.pressure):HostSampleV1["pressure"]{
+ const constrained=counters.constrainedBytes===null?null:Math.floor(counters.constrainedBytes/MEGABYTE),pressureTotal=constrained===null?physical:Math.min(physical,constrained);
+ const share=(counters.availableBytes===null?pressureTotal:Math.floor(counters.availableBytes/MEGABYTE))*10000/pressureTotal,fromAvailable=share<pressure.availableCriticalBasisPoints?"critical" as const:share<pressure.availableWarnBasisPoints?"warn" as const:"normal" as const;
+ const fromStall=counters.stallPercent===null?undefined:counters.stallPercent>=pressure.psiCriticalPercent?"critical" as const:counters.stallPercent>=pressure.psiWarnPercent?"warn" as const:"normal" as const;
+ const squeeze=counters.compressedBytes==null?0:counters.compressedBytes*10000/(physical*MEGABYTE),fromCompressed=share>=pressure.availableWarnBasisPoints?"normal" as const:squeeze>=pressure.compressedCriticalBasisPoints?"critical" as const:squeeze>=pressure.compressedWarnBasisPoints?"warn" as const:"normal" as const;
+ const swapped=counters.swapUsedBytes==null?0:counters.swapUsedBytes*10000/(physical*MEGABYTE),beyond=(value:number,warn:number|undefined,critical:number|undefined)=>warn===undefined||critical===undefined||share>=pressure.availableWarnBasisPoints?"normal" as const:value>=critical?"critical" as const:value>=warn?"warn" as const:"normal" as const,fromSwap=beyond(swapped,pressure.swapWarnBasisPoints,pressure.swapCriticalBasisPoints),fromBacking=beyond(squeeze+swapped,pressure.backingWarnBasisPoints,pressure.backingCriticalBasisPoints);
+ const rank={normal:0,warn:1,critical:2} as const;
+ return ([counters.pressureLevel??fromStall??"normal",fromAvailable,fromCompressed,fromSwap,fromBacking] as const).reduce((worst,level)=>rank[level]>rank[worst]?level:worst);
+}
+
 /** 🔭️ Turns raw counters, host facts and the previous record into one sample; the rate of swap-out needs the earlier cumulative counter. The pressure is also raised by the swap in use (`swapWarnBasisPoints`, `swapCriticalBasisPoints`) and by the compressed plus swapped memory together (`backingWarnBasisPoints`, `backingCriticalBasisPoints`) as shares of the physical memory, while the available memory is below `availableWarnBasisPoints` (the memory safety of 2026-12-06: the host panicked with 138 percent of its memory compressed and swapped, so admission and growth refuse at critical long before). The available memory is the reclaimable memory: what the kernel hands out without swapping (`availableBytes`: free, speculative, inactive, file-backed and purgeable pages) plus `memory.compressedReclaimBasisPoints` of the physical pages the compressor occupies, which the kernel can evict to swap, counted only while the pressure is normal; neither the uncompressed size the compressor stores nor the swap in use is added, both are out of memory already, so nothing is counted twice. */
 export function reduceHostSampleV1(policy:HostSamplingPolicyV1,facts:Readonly<{platform:HostSampleV1["platform"];cores:number;totalMegabytes:number;physicalMegabytes?:number;atMs:number;load:number|null}>,counters:HostCountersV1,previous?:Readonly<{atMs:number;swappedOutMegabytes:number|null}>):HostSampleV1{
  const megabytes=(bytes:number|null)=>bytes===null?null:Math.floor(bytes/MEGABYTE),constrained=megabytes(counters.constrainedBytes),total=constrained===null?facts.totalMegabytes:Math.min(facts.totalMegabytes,constrained);
- const physical=facts.physicalMegabytes??facts.totalMegabytes,pressureTotal=constrained===null?physical:Math.min(physical,constrained);
- const share=(megabytes(counters.availableBytes)??pressureTotal)*10000/pressureTotal,fromAvailable=share<policy.pressure.availableCriticalBasisPoints?"critical" as const:share<policy.pressure.availableWarnBasisPoints?"warn" as const:"normal" as const;
- const fromStall=counters.stallPercent===null?undefined:counters.stallPercent>=policy.pressure.psiCriticalPercent?"critical" as const:counters.stallPercent>=policy.pressure.psiWarnPercent?"warn" as const:"normal" as const;
- const squeeze=counters.compressedBytes==null?0:counters.compressedBytes*10000/(physical*MEGABYTE),fromCompressed=share>=policy.pressure.availableWarnBasisPoints?"normal" as const:squeeze>=policy.pressure.compressedCriticalBasisPoints?"critical" as const:squeeze>=policy.pressure.compressedWarnBasisPoints?"warn" as const:"normal" as const;
- const swapped=counters.swapUsedBytes==null?0:counters.swapUsedBytes*10000/(physical*MEGABYTE),beyond=(value:number,warn:number|undefined,critical:number|undefined)=>warn===undefined||critical===undefined||share>=policy.pressure.availableWarnBasisPoints?"normal" as const:value>=critical?"critical" as const:value>=warn?"warn" as const:"normal" as const,fromSwap=beyond(swapped,policy.pressure.swapWarnBasisPoints,policy.pressure.swapCriticalBasisPoints),fromBacking=beyond(squeeze+swapped,policy.pressure.backingWarnBasisPoints,policy.pressure.backingCriticalBasisPoints);
- const rank={normal:0,warn:1,critical:2} as const,pressure=([counters.pressureLevel??fromStall??"normal",fromAvailable,fromCompressed,fromSwap,fromBacking] as const).reduce((worst,level)=>rank[level]>rank[worst]?level:worst);
+ const pressure=classifyHostMemoryPressureV1(counters,facts.physicalMegabytes??facts.totalMegabytes,policy.pressure);
  const compressed=megabytes(counters.compressedBytes),reclaimable=compressed===null||policy.memory.compressedReclaimBasisPoints===undefined||pressure!=="normal"?0:Math.floor(compressed*policy.memory.compressedReclaimBasisPoints/10000),available=Math.min(total,(megabytes(counters.availableBytes)??total)+reclaimable);
  const swappedOut=megabytes(counters.swappedOutBytes),seconds=previous===undefined?0:(facts.atMs-previous.atMs)/1000,rate=previous!==undefined&&seconds>0&&swappedOut!==null&&previous.swappedOutMegabytes!==null?Math.max(0,Math.round((swappedOut-previous.swappedOutMegabytes)/seconds*100)/100):null;
- return Object.freeze({version:1,atMs:facts.atMs,platform:facts.platform,cores:facts.cores,totalMegabytes:total,availableMegabytes:Math.floor(available),pressure,swapUsedMegabytes:megabytes(counters.swapUsedBytes),swapOutMegabytesPerSecond:rate,load:facts.load,openFiles:counters.openFiles,openFilesMaximum:counters.openFilesMaximum,attachedImages:counters.attachedImages,...counters.compressedBytes==null?{}:{compressedMegabytes:megabytes(counters.compressedBytes)!},...counters.partial?{counters:"partial" as const}:{}});
+ return Object.freeze({version:1,atMs:facts.atMs,platform:facts.platform,cores:facts.cores,totalMegabytes:total,availableMegabytes:Math.floor(available),pressure,swapUsedMegabytes:megabytes(counters.swapUsedBytes),swapOutMegabytesPerSecond:rate,load:facts.load,openFiles:counters.openFiles,openFilesMaximum:counters.openFilesMaximum,...counters.compressedBytes==null?{}:{compressedMegabytes:megabytes(counters.compressedBytes)!},...counters.partial?{counters:"partial" as const}:{}});
 }
 
 let previousCpu:Readonly<{idle:number;total:number}>|undefined;
@@ -155,7 +157,7 @@ async function observedLoadV1(platform:HostSampleV1["platform"]):Promise<number|
  return busy??(platform==="win32"?null:loadavg()[0]!);
 }
 
-/** ⏱️ Bounds an optional probe to a few seconds on top of the caller's cancellation, so a stalled `hdiutil` can never hold the admission loop. */
+/** ⏱️ Bounds an optional probe to a few seconds on top of the caller's cancellation, so a stalled optional command cannot hold the admission loop. */
 function boundedSignalV1(signal?:AbortSignal):Readonly<{signal:AbortSignal;release:()=>void}>{
  const bound=AbortSignal.timeout(OPTIONAL_PROBE_MILLISECONDS);
  return signal===undefined?Object.freeze({signal:bound,release:()=>{}}):linkSignalsV1([signal,bound]);
@@ -163,7 +165,7 @@ function boundedSignalV1(signal?:AbortSignal):Readonly<{signal:AbortSignal;relea
 
 /** 📐️ Turns the native Windows machine facts into counters: available is what is free of physical memory and of the commit, whichever is less (a full commit refuses allocations although memory is free); the page file occupancy, the swap traffic, the compressor and the open file table are not asked of Windows, so those stay unknown, and an unknown never raises the pressure of the host. */
 export function windowsCountersV1(facts:Extract<WindowsMemoryFactsV1,{known:true}>):HostCountersV1{
- return Object.freeze({availableBytes:Math.min(facts.availableBytes,facts.commitAvailableBytes),compressedBytes:null,constrainedBytes:null,swapUsedBytes:null,swappedOutBytes:null,pressureLevel:null,stallPercent:null,openFiles:null,openFilesMaximum:null,attachedImages:null});
+ return Object.freeze({availableBytes:Math.min(facts.availableBytes,facts.commitAvailableBytes),compressedBytes:null,constrainedBytes:null,swapUsedBytes:null,swappedOutBytes:null,pressureLevel:null,stallPercent:null,openFiles:null,openFilesMaximum:null});
 }
 
 /** 🗣️ The text of an unknown Windows answer in a language. */
@@ -181,8 +183,8 @@ function noticeOnceV1(key:string,message:"treeUnobserved"|"footprintFallback"|"c
 export async function readHostCountersV1(probe:HostProbeV1):Promise<HostCountersV1>{
  if(probe.platform==="darwin"){
   const optional=(command:string,args:readonly string[]):Promise<string|null>=>{const bounded=boundedSignalV1(probe.signal);return probe.run(command,args,bounded.signal).catch(()=>null).finally(bounded.release);};
-  const[vmStat,swap,level,files,images]=await Promise.all([probe.run("vm_stat",[],probe.signal),probe.run("sysctl",["-n","vm.swapusage"],probe.signal),probe.run("sysctl",["-n","kern.memorystatus_vm_pressure_level"],probe.signal),optional("sysctl",["kern.num_files","kern.maxfiles"]),optional("/usr/bin/hdiutil",["info"])]);
-  return parseDarwinCountersV1(vmStat,swap,level,files??"",images);
+  const[vmStat,swap,level,files]=await Promise.all([probe.run("vm_stat",[],probe.signal),probe.run("sysctl",["-n","vm.swapusage"],probe.signal),probe.run("sysctl",["-n","kern.memorystatus_vm_pressure_level"],probe.signal),optional("sysctl",["kern.num_files","kern.maxfiles"])]);
+  return parseDarwinCountersV1(vmStat,swap,level,files??"");
  }
  if(probe.platform==="linux"){const[meminfo,vmstat,pressure,fileNr,membership]=await Promise.all(["/proc/meminfo","/proc/vmstat","/proc/pressure/memory","/proc/sys/fs/file-nr","/proc/self/cgroup"].map(path=>probe.read(path)));if(meminfo==null||vmstat==null)throw hostCapacityErrorV1("countersUnavailable");const limit=effectiveCgroupMemoryV1(await Promise.all(cgroupMemoryFilesV1(membership??null).map(async row=>({maximum:await probe.read(row.maximum),current:await probe.read(row.current)}))));return parseLinuxCountersV1(meminfo,vmstat,pressure??null,limit,fileNr??null);}
  let failure:(language:"en"|"de")=>string=()=>"the platform probe is unavailable";
@@ -192,7 +194,7 @@ export async function readHostCountersV1(probe:HostProbeV1):Promise<HostCounters
   failure=unknownTextV1(facts);
  }
  noticeOnceV1("countersPartial."+probe.platform,"countersPartial",{platform:probe.platform,reason:failure},probe.notify);
- return Object.freeze({availableBytes:freemem(),compressedBytes:null,constrainedBytes:null,swapUsedBytes:null,swappedOutBytes:null,pressureLevel:null,stallPercent:null,openFiles:null,openFilesMaximum:null,attachedImages:null,partial:true as const});
+ return Object.freeze({availableBytes:freemem(),compressedBytes:null,constrainedBytes:null,swapUsedBytes:null,swappedOutBytes:null,pressureLevel:null,stallPercent:null,openFiles:null,openFilesMaximum:null,partial:true as const});
 }
 
 /** 🔌️ The ports of the one synchronous reader of the memory a host can still give out; every one defaults to the running machine. */

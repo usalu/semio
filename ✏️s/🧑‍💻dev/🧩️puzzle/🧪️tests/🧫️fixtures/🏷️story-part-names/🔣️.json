@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "part": { "id": "p", "partKind": "Capsule With Balcony J", "2d": { "text": "x" } }, "name": "Capsule With Balcony J" },
+    { "part": { "id": "p", "partKind": "277768b5-9220-4312-bf0d-ab82d9fb6a73", "2d": { "text": "Nakagin Capsule Tower,,,b" } }, "name": "Nakagin Capsule Tower,,,b" },
+    { "part": { "id": "p", "2d": { "text": "t" } }, "name": "t" },
+    { "part": { "id": "p", "partKind": "277768b5-9220-4312-bf0d-ab82d9fb6a73" }, "name": "p" },
+    { "part": { "id": "p", "partKind": "277768b5-9220-4312-bf0d-ab82d9fb6a73", "2d": { "text": "" } }, "name": "p" }
+  ]
+}

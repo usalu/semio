@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-zone-lighting-room-index/schema.json",
+  "title": "ChangeZoneLightingRoomIndex",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "zoneId",
+    "newLightingRoomIndex"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeZoneLightingRoomIndex"
+    },
+    "zoneId": {
+      "type": "string"
+    },
+    "newLightingRoomIndex": {
+      "oneOf": [
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/LightingRoomIndexEvidence"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

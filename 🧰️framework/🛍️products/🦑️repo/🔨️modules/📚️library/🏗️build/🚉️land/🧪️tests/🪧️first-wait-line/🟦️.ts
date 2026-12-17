@@ -16,7 +16,7 @@ test("the first wait line stays the reason while later wait lines only keep the 
   process.stderr.write("[capacity] admitted run: 1 job(s), 8000 MB reserved\n");
   expect(tap.waiting()).toBeUndefined();
   clock=70000;
-  process.stderr.write("[capacity] waiting 1s for run: too many disk images are attached\n");
-  expect(tap.waiting()).toEqual({since:70000,line:"[capacity] waiting 1s for run: too many disk images are attached"});
+  process.stderr.write("[capacity] waiting 1s for run: the machine has too many open files\n");
+  expect(tap.waiting()).toEqual({since:70000,line:"[capacity] waiting 1s for run: the machine has too many open files"});
  }finally{tap.release();}
 });

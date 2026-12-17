@@ -22,15 +22,34 @@ function token<T extends string>(row:SqliteRow,index:number,allowed:readonly T[]
 function realOption(row:SqliteRow,index:number):number|null{const value=row.values[index];if(value===null)return null;if(typeof value!=="number")throw Error("bitmap solver factor requires REAL");return value;}
 function attempts(value:number):bigint{if(!Number.isInteger(value)||value<1||value>4294967295)throw Error("bitmap solver attempts leave 1..4294967295");return BigInt(value);}
 function flag(value:boolean):bigint{if(typeof value!=="boolean")throw Error("bitmap boolean differs");return value?1n:0n;}
+function validatedSolverAttempts(solver: BitmapSolver): bigint {
+  if (!HEURISTICS.includes(solver.heuristic)) throw Error("bitmap solver heuristic differs");
+  const { kind, base, factor } = solver.restart;
+  if (!RESTART_KINDS.includes(kind)) throw Error("bitmap solver restart kind differs");
+  if (kind === "never") {
+    if (base != null || factor != null) throw Error("bitmap never restart takes no base or factor");
+  } else {
+    if (base == null || base < 1n) throw Error("bitmap solver restart needs a base of at least 1");
+    if (kind === "geometric") {
+      if (factor == null || !Number.isFinite(factor) || factor <= 1) throw Error("bitmap geometric restart needs a finite factor above 1");
+    } else if (factor != null) {
+      throw Error("bitmap fixed and luby restarts take no factor");
+    }
+  }
+  return attempts(solver.maxAttempts);
+}
+
 /** 📤️ Keeps the owned palette index bytes and all ordered problem entities. */
 export async function bitmapSnapshotToSqliteDatabase(s:BitmapSnapshot,options:ArtifactSqliteOptions={}):Promise<SqliteDatabase>{
+ const v=s.solver;
+ const maxAttempts=validatedSolverAttempts(v);
  const p=await ArtifactSqliteProjection.create(WFC_BITMAP_SQLITE_SCHEMA,options);p.checkRowsAdditional(5+s.input.palette.length+s.pinned.length);
  if(typeof s.seed!=="bigint"||s.seed<0n||s.seed>18446744073709551615n)throw Error("bitmap seed exceeds unsigned64");
  await p.insert("wfc_bitmap_document",[s.schema,s.seed.toString()],1n);
  await p.insert("wfc_bitmap_input",[unsigned(s.input.width),unsigned(s.input.height),s.input.pixels],1n);
  await p.insert("wfc_bitmap_output",[unsigned(s.output.width),unsigned(s.output.height),flag(s.output.periodic)],1n);
  await p.insert("wfc_bitmap_model",[unsigned(s.model.patternSize),unsigned(s.model.symmetry),flag(s.model.periodicInput),s.model.ground==null?null:unsigned(s.model.ground)],1n);
- const v=s.solver;await p.insert("wfc_bitmap_solver",[v.heuristic,u64(v.maxBacktracks),v.restart.kind,u64(v.restart.base),v.restart.factor??null,attempts(v.maxAttempts)],1n);
+ await p.insert("wfc_bitmap_solver",[v.heuristic,u64(v.maxBacktracks),v.restart.kind,u64(v.restart.base),v.restart.factor??null,maxAttempts],1n);
  for(let i=0;i<s.input.palette.length;i++){const c=s.input.palette[i]!;await p.insert("wfc_bitmap_palette",[1n,BigInt(i),unsigned(c.r),unsigned(c.g),unsigned(c.b),unsigned(c.a)]);}
  for(let i=0;i<s.pinned.length;i++){const c=s.pinned[i]!;await p.insert("wfc_bitmap_pin",[1n,BigInt(i),unsigned(c.x),unsigned(c.y),unsigned(c.color)]);}
  return p.finish();
@@ -45,5 +64,6 @@ export async function bitmapSnapshotFromSqliteDatabase(d:SqliteDatabase,options:
  ids.clear();for(const row of await artifactSqliteOrderedRowsControlled(pins!,2,options)){identity(row,6);artifactSqliteDocumentReference(row,1);if(ids.has(row.rowid))throw Error("duplicate bitmap pin identity");ids.add(row.rowid);pinned.push({x:word(row,3),y:word(row,4),color:word(row,5)});if(++count%256===0)await artifactSqliteCheckpoint(options,"reconstructSnapshot",count,0);}
  await artifactSqliteCheckpoint(options,"reconstructSnapshot",count,count);
  const solver:BitmapSolver={heuristic:token(solverRow,1,HEURISTICS),maxBacktracks:u64Option(solverRow,2),restart:{kind:token(solverRow,3,RESTART_KINDS),base:u64Option(solverRow,4),factor:realOption(solverRow,5)},maxAttempts:word(solverRow,6)};
+ validatedSolverAttempts(solver);
  return{schema:artifactSqliteText(document,1),seed,solver,input:{width:word(input,1),height:word(input,2),pixels:pixelBlob(input),palette},output:{width:word(output,1),height:word(output,2),periodic:artifactSqliteBoolean(output,3)},model:{patternSize:word(model,1),symmetry:word(model,2),periodicInput:artifactSqliteBoolean(model,3),ground:model.values[4]===null?null:word(model,4)},pinned};
 }

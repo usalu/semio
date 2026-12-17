@@ -1,0 +1,262 @@
+{
+  "cases": [
+    {
+      "name": "affine-cubic",
+      "document": {
+        "schema": "drawing.document",
+        "id": "document",
+        "layers": [
+          {
+            "id": "curve",
+            "name": "curve",
+            "kind": "path",
+            "visible": true,
+            "locked": false,
+            "opacity": 1,
+            "blendMode": "normal",
+            "transform": {
+              "x": 10,
+              "y": 20,
+              "scaleX": 2,
+              "scaleY": 3,
+              "shear": 1,
+              "rotation": 0
+            },
+            "attributes": {
+              "fillRule": "nonzero",
+              "fill": {
+                "kind": "solid",
+                "color": [
+                  1,
+                  0,
+                  0,
+                  1
+                ]
+              }
+            },
+            "segments": [
+              {
+                "kind": "move",
+                "to": [
+                  0,
+                  0
+                ]
+              },
+              {
+                "kind": "cubic",
+                "ctrl1": [
+                  0,
+                  4
+                ],
+                "ctrl2": [
+                  4,
+                  4
+                ],
+                "to": [
+                  4,
+                  0
+                ]
+              }
+            ]
+          }
+        ],
+        "assets": {}
+      },
+      "expected": [
+        19.090169943749473,
+        29
+      ]
+    },
+    {
+      "name": "affine-quadratic",
+      "document": {
+        "schema": "drawing.document",
+        "id": "document",
+        "layers": [
+          {
+            "id": "curve",
+            "name": "curve",
+            "kind": "path",
+            "visible": true,
+            "locked": false,
+            "opacity": 1,
+            "blendMode": "normal",
+            "transform": {
+              "x": 10,
+              "y": 20,
+              "scaleX": 2,
+              "scaleY": 3,
+              "shear": 1,
+              "rotation": 0
+            },
+            "attributes": {
+              "fillRule": "nonzero",
+              "fill": {
+                "kind": "solid",
+                "color": [
+                  1,
+                  0,
+                  0,
+                  1
+                ]
+              }
+            },
+            "segments": [
+              {
+                "kind": "move",
+                "to": [
+                  0,
+                  0
+                ]
+              },
+              {
+                "kind": "quad",
+                "ctrl": [
+                  4,
+                  4
+                ],
+                "to": [
+                  4,
+                  0
+                ]
+              }
+            ]
+          }
+        ],
+        "assets": {}
+      },
+      "expected": [
+        19,
+        26
+      ]
+    },
+    {
+      "name": "affine-svg-semicircle",
+      "document": {
+        "schema": "drawing.document",
+        "id": "document",
+        "layers": [
+          {
+            "id": "curve",
+            "name": "curve",
+            "kind": "path",
+            "visible": true,
+            "locked": false,
+            "opacity": 1,
+            "blendMode": "normal",
+            "transform": {
+              "x": 10,
+              "y": 20,
+              "scaleX": 2,
+              "scaleY": 3,
+              "shear": 1,
+              "rotation": 0
+            },
+            "attributes": {
+              "fillRule": "nonzero",
+              "fill": {
+                "kind": "solid",
+                "color": [
+                  1,
+                  0,
+                  0,
+                  1
+                ]
+              }
+            },
+            "segments": [
+              {
+                "kind": "move",
+                "to": [
+                  2,
+                  0
+                ]
+              },
+              {
+                "kind": "arc",
+                "rx": 2,
+                "ry": 1,
+                "rotation": 0,
+                "largeArc": false,
+                "sweep": true,
+                "to": [
+                  -2,
+                  0
+                ]
+              }
+            ]
+          }
+        ],
+        "assets": {}
+      },
+      "expected": [
+        14.123105625617661,
+        23
+      ]
+    },
+    {
+      "name": "affine-polygon",
+      "document": {
+        "schema": "drawing.document",
+        "id": "document",
+        "layers": [
+          {
+            "id": "polygon",
+            "name": "polygon",
+            "kind": "shape",
+            "visible": true,
+            "locked": false,
+            "opacity": 1,
+            "blendMode": "normal",
+            "transform": {
+              "x": 10,
+              "y": 20,
+              "scaleX": 2,
+              "scaleY": 3,
+              "shear": 1,
+              "rotation": 0
+            },
+            "attributes": {
+              "fillRule": "nonzero",
+              "fill": {
+                "kind": "solid",
+                "color": [
+                  1,
+                  0,
+                  0,
+                  1
+                ]
+              }
+            },
+            "shapeKind": "polygon",
+            "polygon": {
+              "points": [
+                [
+                  -1,
+                  -1
+                ],
+                [
+                  3,
+                  0
+                ],
+                [
+                  2,
+                  4
+                ],
+                [
+                  -2,
+                  2
+                ]
+              ]
+            }
+          }
+        ],
+        "assets": {}
+      },
+      "expected": [
+        18,
+        32
+      ]
+    }
+  ]
+}

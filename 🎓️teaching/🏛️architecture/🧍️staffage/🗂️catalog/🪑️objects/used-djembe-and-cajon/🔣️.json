@@ -4793,29 +4793,39 @@
     }
    },
    "500": {
-    "status": "unavailable",
-    "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "At 1:500 the pair is only 1.53 mm long and 1.2 mm high on paper, below the 3 mm under which an asset is not drawn; its parts (the 3 mm front plate, the 5 mm ropes, the 12 mm rings) are far below every print profile.",
-     "de": "Bei 1:500 ist das Paar auf dem Papier nur 1.53 mm lang und 1,2 mm hoch, unter den 3 mm, unter denen ein Asset nicht gezeichnet wird; seine Teile (die 3-mm-Schlagplatte, die 5-mm-Seile, die 12-mm-Ringe) liegen weit unter jedem Druckprofil."
-    },
-    "limitingFeature": {
-     "en": "The 0.77 m length of the whole pair",
-     "de": "Die Länge des ganzen Paars von 0,77 m"
-    },
-    "limitingSizeM": 0.763,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
-     },
-     {
-      "kind": "scale",
-      "denominator": 100
-     }
-    ]
-   }
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.18, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "cajon", "bone": "cajon", "role": "body", "z": 2.0, "filled": true, "tone": 0.6, "regions": ["cajon-carcass", "cajon-tapa"], "material": "birch-ply", "kind": "poly", "points": [[0, -0.15], [0.48, -0.15], [0.48, 0.15], [0, 0.15]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.15, "z1": 0.15}},
+            {"id": "head", "bone": "djembe-head", "role": "body", "z": 2.9, "filled": true, "tone": 0.88, "region": "djembe-head", "material": "goatskin", "kind": "poly", "points": [[-0.012, 0], [-0.012, 0.141], [0, 0.141], [0, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "djembe-head", "axis": "u", "axisX": 0, "axisZ": 0, "mirror": true}},
+            {"id": "goblet", "bone": "djembe", "role": "body", "z": 3.0, "filled": true, "tone": 0.38, "regions": ["djembe-shell", "djembe-rope"], "material": "lenke", "kind": "poly", "points": [[0, 0], [0, 0.113], [0.2, 0.081], [0.322, 0.07], [0.48, 0.1445], [0.55, 0.165], [0.565, 0.165], [0.598, 0.147], [0.598, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "djembe", "axis": "u", "axisX": 0, "axisZ": 0, "mirror": true}}
+          ],
+          "front": [
+            {"id": "cajon", "bone": "cajon", "role": "body", "z": 2.0, "filled": true, "tone": 0.6, "regions": ["cajon-carcass", "cajon-tapa"], "material": "birch-ply", "kind": "poly", "points": [[0, -0.15], [0.48, -0.15], [0.48, 0.15], [0, 0.15]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.15, "z1": 0.15}},
+            {"id": "head", "bone": "djembe-head", "role": "body", "z": 2.9, "filled": true, "tone": 0.88, "region": "djembe-head", "material": "goatskin", "kind": "poly", "points": [[-0.012, 0], [-0.012, 0.141], [0, 0.141], [0, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "djembe-head", "axis": "u", "axisX": 0, "axisZ": 0, "mirror": true}},
+            {"id": "goblet", "bone": "djembe", "role": "body", "z": 3.0, "filled": true, "tone": 0.38, "regions": ["djembe-shell", "djembe-rope"], "material": "lenke", "kind": "poly", "points": [[0, 0], [0, 0.113], [0.2, 0.081], [0.322, 0.07], [0.48, 0.1445], [0.55, 0.165], [0.565, 0.165], [0.598, 0.147], [0.598, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "djembe", "axis": "u", "axisX": 0, "axisZ": 0, "mirror": true}}
+          ],
+          "plan": [
+            {"id": "cajon", "bone": "cajon", "role": "body", "z": 2.0, "filled": true, "tone": 0.6, "regions": ["cajon-carcass", "cajon-tapa"], "material": "birch-ply", "kind": "poly", "points": [[0, -0.15], [0.48, -0.15], [0.48, 0.15], [0, 0.15]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.15, "z1": 0.15}},
+            {"id": "goblet", "bone": "djembe", "role": "body", "z": 3.0, "filled": true, "tone": 0.38, "regions": ["djembe-shell", "djembe-rope"], "material": "lenke", "kind": "poly", "points": [[0, 0], [0, 0.113], [0.2, 0.081], [0.322, 0.07], [0.48, 0.1445], [0.55, 0.165], [0.565, 0.165], [0.598, 0.147], [0.598, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "djembe", "axis": "u", "axisX": 0, "axisZ": 0, "mirror": true}},
+            {"id": "head", "bone": "djembe-head", "role": "body", "z": 3.5, "filled": true, "tone": 0.88, "region": "djembe-head", "material": "goatskin", "kind": "poly", "points": [[-0.012, 0], [-0.012, 0.141], [0, 0.141], [0, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "djembe-head", "axis": "u", "axisX": 0, "axisZ": 0, "mirror": true}}
+          ]
+        },
+        "decisions": {
+          "silhouette": {"en": "A square beside a goblet, 1.5 mm long and 1.2 mm high on paper: the cajon as one box of 300 by 300 by 480 mm and the djembe as one turned goblet of 598 mm (foot 226 mm, waist 140 mm, bowl 330 mm with the rope crown), the true views of the 1:500 body. The box is a swept profile and the goblet a turned one, so the three views agree when the drum tilts to be played and when both are carried.", "de": "Ein Quadrat neben einem Kelch, auf Papier 1,5 mm lang und 1,2 mm hoch: der Cajon als eine Kiste von 300 mal 300 mal 480 mm und die Djembe als ein gedrechselter Kelch von 598 mm (Fuss 226 mm, Taille 140 mm, Kessel 330 mm mit dem Seilkranz), die wahren Ansichten des 1:500-Körpers. Die Kiste ist ein gezogenes, der Kelch ein gedrehtes Profil, die drei Ansichten stimmen deshalb auch überein, wenn die Trommel zum Spielen kippt und wenn beide getragen werden."},
+          "retained": {"en": "The cajon box, the goblet and the light skin of the drum, which reads from above.", "de": "Die Cajon-Kiste, der Kelch und das helle Fell der Trommel, das von oben lesbar ist."},
+          "merged": {"en": "The 3 mm playing face joins the carcass; the rope crown and its ring join the bowl as a shoulder of 165 mm radius; the skin sits flush in the rim.", "de": "Die 3 mm starke Schlagfläche geht im Korpus auf; der Seilkranz und sein Ring gehen als Schulter von 165 mm Radius im Kessel auf; das Fell sitzt bündig im Rand."},
+          "omitted": {"en": "The sound hole, the feet, the ropes, the rings and the bore of the goblet.", "de": "Das Schallloch, die Füsse, die Seile, die Ringe und die Bohrung des Kelchs."},
+          "thinElements": {"en": "Nothing is thickened: the thinnest drawn part is the waist of the goblet with 140 mm (0.28 mm on paper); the 1.2 mm skin is not drawn in the elevations and is a disc of 282 mm in plan.", "de": "Nichts ist verdickt: das dünnste gezeichnete Teil ist die Kelchtaille mit 140 mm (0,28 mm auf Papier); das 1,2 mm dünne Fell ist in den Ansichten nicht gezeichnet und in der Draufsicht eine Scheibe von 282 mm."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Cajon 0.6, goblet 0.38, skin 0.88; one body pen of 0.18 mm.", "de": "Cajon 0,6, Kelch 0,38, Fell 0,88; ein Körperstift von 0,18 mm."},
+          "overlays": {"en": "The box carries carcass and playing face, the goblet shell and rope, the disc the skin.", "de": "Die Kiste trägt Korpus und Schlagfläche, der Kelch Schale und Seil, die Scheibe das Fell."}
+        }
+      }
   },
   "symbols": [],
   "poses": [

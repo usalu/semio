@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "hub-acceptance",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "refused": {
+      "en": "Pinned release CAD acceptance requires one pinned source generation (the target declares it, snapshot mode must not be off) and the explicit CAD gate. Failing coordinates: {coordinates}. {details}",
+      "de": "Die angepinnte Release-CAD-Abnahme verlangt eine angepinnte Quelltext-Generation (das Ziel deklariert sie, der Momentaufnahme-Modus darf nicht ausgeschaltet sein) und das ausdrückliche CAD-Tor. Fehlschlagende Koordinaten: {coordinates}. {details}"
+    },
+    "coordinate.role": {
+      "en": "role is {actual}, expected build-orchestration.",
+      "de": "Die Rolle ist {actual}, erwartet wird build-orchestration."
+    },
+    "coordinate.selection": {
+      "en": "selection is {actual}, expected nx run os-hub-ts:test-authenticated-cad with optional --configuration=release and optional --parallel=N.",
+      "de": "Die Auswahl ist {actual}, erwartet wird nx run os-hub-ts:test-authenticated-cad mit optional --configuration=release und optional --parallel=N."
+    },
+    "coordinate.build-mode": {
+      "en": "build mode is {actual}, expected release.",
+      "de": "Der Build-Modus ist {actual}, erwartet wird release."
+    },
+    "coordinate.snapshot-mode": {
+      "en": "SEMIO_SOURCE_SNAPSHOT_MODE is {actual}, which would run on the live tree; expected any other value or unset.",
+      "de": "SEMIO_SOURCE_SNAPSHOT_MODE ist {actual} und würde auf dem lebenden Baum laufen; erwartet wird jeder andere Wert oder ungesetzt."
+    },
+    "coordinate.snapshot-marker": {
+      "en": "SEMIO_SOURCE_SNAPSHOT is unset, expected the digest of the pinned source generation.",
+      "de": "SEMIO_SOURCE_SNAPSHOT ist ungesetzt, erwartet wird der Digest der angepinnten Quelltext-Generation."
+    },
+    "coordinate.repository-root": {
+      "en": "repository root is {actual}, expected the pinned source root {expected}.",
+      "de": "Die Repository-Wurzel ist {actual}, erwartet wird die angepinnte Quell-Wurzel {expected}."
+    },
+    "coordinate.code-root": {
+      "en": "code root is {actual}, expected the pinned source root {expected}.",
+      "de": "Die Code-Wurzel ist {actual}, erwartet wird die angepinnte Quell-Wurzel {expected}."
+    },
+    "coordinate.source-root": {
+      "en": "source root is {actual}, expected the pinned source root {expected}.",
+      "de": "Die Quell-Wurzel ist {actual}, erwartet wird die angepinnte Quell-Wurzel {expected}."
+    },
+    "coordinate.gate": {
+      "en": "HUB_CAD_ROOT_E2E is {actual}, expected 1.",
+      "de": "HUB_CAD_ROOT_E2E ist {actual}, erwartet wird 1."
+    }
+  }
+}

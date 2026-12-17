@@ -79,6 +79,7 @@ function OpenedAssetPage({ row, params }: { readonly row: Row; readonly params: 
   latest.current = viewer;
   const [frame, setFrame] = useState<ViewerFrame | null>(null);
   const [copied, setCopied] = useState<"idle" | "done" | "blocked">("idle");
+  const [exportOpen, setExportOpen] = useState(false);
   const [announce, setAnnounce] = useState("");
   const route = { page: "asset", category: row.entry.category, asset: row.entry.id } as const;
   const change = (patch: Partial<ViewerState>, replace = true): void => {
@@ -122,6 +123,7 @@ function OpenedAssetPage({ row, params }: { readonly row: Row; readonly params: 
       <FavoriteButton grouped asset={row.entry.id} title={title} className="border-0" />
       {asset === undefined ? null : (
         <>
+          <Button icon="file-image" variant="primary" aria-expanded={exportOpen} aria-controls="asset-export" onClick={() => setExportOpen(!exportOpen)}>{t("detail.export.title")}</Button>
           <ButtonLink href={formatAddress({ page: "compare" }, compareToParams(comparisonOf(asset.id, viewer)))} icon="combine">{t("detail.compare")}</ButtonLink>
           <Button icon="plus" onClick={() => { for (const event of placeAllEvents([asset], playground, () => freshId("placed"))) store.dispatch(event); setAnnounce(t("detail.placed", { title })); }}>{t("detail.place")}</Button>
         </>
@@ -142,6 +144,9 @@ function OpenedAssetPage({ row, params }: { readonly row: Row; readonly params: 
         ) : null
       ) : (
         <>
+          <div id="asset-export" hidden={!exportOpen}>
+            <ExportPanel asset={asset} query={query} language={language} options={{ sheet: viewer.sheet, fps: viewer.fps, durationS: viewer.durationS }} onOptions={(settings) => change({ sheet: settings.sheet, fps: settings.fps, durationS: settings.durationS })} viewpoint={viewer.viewpoint} request={{ view: viewer.view, style: styles.drawn, ...(styles.styling === undefined ? {} : { styling: styles.styling }), viewpoint: isDrawn(viewer.viewpoint) ? viewer.viewpoint : "elevation", scale: { denominator: viewer.scale }, language, theme: viewer.theme === "auto" ? (document.documentElement.classList.contains("dark") ? "dark" : "light") : viewer.theme, thermalQuantity: viewer.thermalQuantity, forceQuantity: viewer.forceQuantity, range: viewer.range, patterns: viewer.patterns, diagrams: viewer.diagrams, flow: viewer.flow, flowConditions: flowConditionsOf(viewer.flowSettings), flowDetail: viewer.flowDetail, ...(environmentOf(asset, viewer.preset, viewer.environment).own ? {} : { environment: environmentOf(asset, viewer.preset, viewer.environment).environment }) }} />
+          </div>
           <h2 className="sr-only">{t("detail.viewerHeading")}</h2>
           <ViewerBoundary resetKey={asset}>
             <Viewer asset={asset} viewer={viewer} onChange={change} onFrame={setFrame} />
@@ -151,7 +156,6 @@ function OpenedAssetPage({ row, params }: { readonly row: Row; readonly params: 
           <DimensionsSection asset={asset} row={row} />
           <ModelSection asset={asset} state={frame?.state ?? null} thermal={frame?.thermal ?? null} structure={frame?.structure ?? null} environment={frame?.environment ?? asset.thermal.environment} language={language} />
           <ProvenanceSection asset={asset} />
-          <ExportPanel asset={asset} query={query} language={language} options={{ sheet: viewer.sheet, fps: viewer.fps, durationS: viewer.durationS }} onOptions={(settings) => change({ sheet: settings.sheet, fps: settings.fps, durationS: settings.durationS })} viewpoint={viewer.viewpoint} request={{ view: viewer.view, style: styles.drawn, ...(styles.styling === undefined ? {} : { styling: styles.styling }), viewpoint: isDrawn(viewer.viewpoint) ? viewer.viewpoint : "elevation", scale: { denominator: viewer.scale }, language, theme: viewer.theme === "auto" ? (document.documentElement.classList.contains("dark") ? "dark" : "light") : viewer.theme, thermalQuantity: viewer.thermalQuantity, forceQuantity: viewer.forceQuantity, range: viewer.range, patterns: viewer.patterns, diagrams: viewer.diagrams, flow: viewer.flow, flowConditions: flowConditionsOf(viewer.flowSettings), flowDetail: viewer.flowDetail, ...(environmentOf(asset, viewer.preset, viewer.environment).own ? {} : { environment: environmentOf(asset, viewer.preset, viewer.environment).environment }) }} />
         </>
       )}
     </PageFrame>

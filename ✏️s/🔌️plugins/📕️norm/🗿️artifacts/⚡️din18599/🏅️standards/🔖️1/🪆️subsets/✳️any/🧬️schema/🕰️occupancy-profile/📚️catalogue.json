@@ -1,0 +1,446 @@
+{
+  "edition": "DIN V 18599-10:2018-09",
+  "sources": {
+    "annexPreview": "https://www.baunormenlexikon.de/norm/din-v-18599-10/ecf251bd-c128-46a5-8af5-722890af74a7",
+    "denaTable1": "https://www.dena.de/fileadmin/dena/Publikationen/PDFs/2023/LEITFADEN_ENERGETISCHE_GEBAEUDEBILANZIERUNG_NACH_DIN_V_18599.pdf#page=30",
+    "energieM2018": "https://energie-m.de/din18599/nutzungsprofile-2018.html",
+    "henningIndustrial": "https://www.delta-q.de/wp-content/uploads/Dissertation-Steffen-Henning-komprimiert.pdf#page=127",
+    "henningSpecialistCare": "https://www.delta-q.de/wp-content/uploads/Dissertation-Steffen-Henning-komprimiert.pdf#page=122"
+  },
+  "profiles": [
+    {
+      "key": "individualOffice2018",
+      "table": "A.1",
+      "startHour": 7,
+      "endHour": 18,
+      "daysPerYear": 250,
+      "labelEn": "Private office",
+      "labelDe": "Einzelbüro",
+      "source": "annexPreview"
+    },
+    {
+      "key": "groupOffice2018",
+      "table": "A.2",
+      "startHour": 7,
+      "endHour": 18,
+      "daysPerYear": 250,
+      "labelEn": "Shared office",
+      "labelDe": "Gruppenbüro",
+      "source": "annexPreview"
+    },
+    {
+      "key": "openPlanOffice2018",
+      "table": "A.3",
+      "startHour": 7,
+      "endHour": 18,
+      "daysPerYear": 250,
+      "labelEn": "Open-plan office",
+      "labelDe": "Großraumbüro",
+      "source": "annexPreview"
+    },
+    {
+      "key": "meetingAndSeminar2018",
+      "table": "A.4",
+      "startHour": 7,
+      "endHour": 18,
+      "daysPerYear": 250,
+      "labelEn": "Meeting or seminar room",
+      "labelDe": "Sitzungs- oder Seminarraum",
+      "source": "annexPreview"
+    },
+    {
+      "key": "serviceCounterHall2018",
+      "table": "A.5",
+      "startHour": 7,
+      "endHour": 18,
+      "daysPerYear": 250,
+      "labelEn": "Public service counter hall",
+      "labelDe": "Schalterhalle",
+      "source": "annexPreview"
+    },
+    {
+      "key": "retail2018",
+      "table": "A.6",
+      "startHour": 8,
+      "endHour": 20,
+      "daysPerYear": 300,
+      "labelEn": "Retail sales area",
+      "labelDe": "Verkaufsfläche",
+      "source": "annexPreview"
+    },
+    {
+      "key": "refrigeratedFoodRetail2018",
+      "table": "A.7",
+      "startHour": 8,
+      "endHour": 20,
+      "daysPerYear": 300,
+      "labelEn": "Food retail with chilled stock",
+      "labelDe": "Lebensmittelverkauf mit Kühlware",
+      "source": "denaTable1"
+    },
+    {
+      "key": "schoolClassroom2018",
+      "table": "A.8",
+      "startHour": 8,
+      "endHour": 15,
+      "daysPerYear": 200,
+      "labelEn": "Classroom or preschool group room",
+      "labelDe": "Schul- oder Kita-Gruppenraum",
+      "source": "denaTable1"
+    },
+    {
+      "key": "lectureHallAuditorium2018",
+      "table": "A.9",
+      "startHour": 8,
+      "endHour": 18,
+      "daysPerYear": 150,
+      "labelEn": "Lecture hall or auditorium",
+      "labelDe": "Hörsaal oder Auditorium",
+      "source": "annexPreview"
+    },
+    {
+      "key": "patientBedroom2018",
+      "table": "A.10",
+      "startHour": 0,
+      "endHour": 24,
+      "daysPerYear": 365,
+      "labelEn": "Patient bedroom",
+      "labelDe": "Patientenzimmer",
+      "source": "annexPreview"
+    },
+    {
+      "key": "hotelRoom2018",
+      "table": "A.11",
+      "startHour": 21,
+      "endHour": 8,
+      "daysPerYear": 365,
+      "labelEn": "Hotel bedroom",
+      "labelDe": "Hotelzimmer",
+      "source": "annexPreview"
+    },
+    {
+      "key": "canteen2018",
+      "table": "A.12",
+      "startHour": 8,
+      "endHour": 15,
+      "daysPerYear": 250,
+      "labelEn": "Canteen",
+      "labelDe": "Kantine",
+      "source": "annexPreview"
+    },
+    {
+      "key": "restaurant2018",
+      "table": "A.13",
+      "startHour": 10,
+      "endHour": 24,
+      "daysPerYear": 300,
+      "labelEn": "Restaurant dining room",
+      "labelDe": "Restaurantgastraum",
+      "source": "annexPreview"
+    },
+    {
+      "key": "commercialKitchen2018",
+      "table": "A.14",
+      "startHour": 10,
+      "endHour": 23,
+      "daysPerYear": 300,
+      "labelEn": "Commercial kitchen",
+      "labelDe": "Gewerbeküche",
+      "source": "annexPreview"
+    },
+    {
+      "key": "kitchenSupport2018",
+      "table": "A.15",
+      "startHour": 10,
+      "endHour": 23,
+      "daysPerYear": 300,
+      "labelEn": "Kitchen preparation or storage",
+      "labelDe": "Küchenvorbereitung oder -lager",
+      "source": "annexPreview"
+    },
+    {
+      "key": "washrooms2018",
+      "table": "A.16",
+      "startHour": 7,
+      "endHour": 18,
+      "daysPerYear": 250,
+      "labelEn": "Non-residential washrooms",
+      "labelDe": "Sanitärbereich im Nichtwohngebäude",
+      "source": "annexPreview"
+    },
+    {
+      "key": "otherOccupiedRoom2018",
+      "table": "A.17",
+      "startHour": 7,
+      "endHour": 18,
+      "daysPerYear": 250,
+      "labelEn": "Other occupied room",
+      "labelDe": "Sonstiger Aufenthaltsraum",
+      "source": "denaTable1"
+    },
+    {
+      "key": "ancillaryRoom2018",
+      "table": "A.18",
+      "startHour": 7,
+      "endHour": 18,
+      "daysPerYear": 250,
+      "labelEn": "Ancillary room without regular occupancy",
+      "labelDe": "Nebenraum ohne regelmäßigen Aufenthalt",
+      "source": "denaTable1"
+    },
+    {
+      "key": "circulation2018",
+      "table": "A.19",
+      "startHour": 7,
+      "endHour": 18,
+      "daysPerYear": 250,
+      "labelEn": "Building circulation",
+      "labelDe": "Verkehrsfläche",
+      "source": "annexPreview"
+    },
+    {
+      "key": "storageTechnicalArchive2018",
+      "table": "A.20",
+      "startHour": 7,
+      "endHour": 18,
+      "daysPerYear": 250,
+      "labelEn": "Storage, plant or archive room",
+      "labelDe": "Lager-, Technik- oder Archivraum",
+      "source": "annexPreview"
+    },
+    {
+      "key": "dataCentre2018",
+      "table": "A.21",
+      "startHour": 0,
+      "endHour": 24,
+      "daysPerYear": 365,
+      "labelEn": "Data centre",
+      "labelDe": "Rechenzentrum",
+      "source": "annexPreview"
+    },
+    {
+      "key": "industrialHeavyWork2018",
+      "table": "A.22.1",
+      "startHour": 7,
+      "endHour": 16,
+      "daysPerYear": 230,
+      "labelEn": "Industrial hall, heavy work",
+      "labelDe": "Gewerbehalle mit schwerer Arbeit",
+      "source": "henningIndustrial",
+      "windowSource": "energieM2018"
+    },
+    {
+      "key": "industrialMediumWork2018",
+      "table": "A.22.2",
+      "startHour": 7,
+      "endHour": 16,
+      "daysPerYear": 230,
+      "labelEn": "Industrial hall, moderate work",
+      "labelDe": "Gewerbehalle mit mittelschwerer Arbeit",
+      "source": "henningIndustrial",
+      "windowSource": "energieM2018"
+    },
+    {
+      "key": "industrialLightWork2018",
+      "table": "A.22.3",
+      "startHour": 7,
+      "endHour": 16,
+      "daysPerYear": 230,
+      "labelEn": "Industrial hall, light work",
+      "labelDe": "Gewerbehalle mit leichter Arbeit",
+      "source": "henningIndustrial",
+      "windowSource": "energieM2018"
+    },
+    {
+      "key": "spectatorArea2018",
+      "table": "A.23",
+      "startHour": 19,
+      "endHour": 23,
+      "daysPerYear": 250,
+      "labelEn": "Spectator area",
+      "labelDe": "Zuschauerbereich",
+      "source": "annexPreview"
+    },
+    {
+      "key": "theatreFoyer2018",
+      "table": "A.24",
+      "startHour": 19,
+      "endHour": 23,
+      "daysPerYear": 250,
+      "labelEn": "Theatre foyer",
+      "labelDe": "Theaterfoyer",
+      "source": "annexPreview"
+    },
+    {
+      "key": "theatreStage2018",
+      "table": "A.25",
+      "startHour": 13,
+      "endHour": 23,
+      "daysPerYear": 250,
+      "labelEn": "Theatre stage",
+      "labelDe": "Theaterbühne",
+      "source": "annexPreview"
+    },
+    {
+      "key": "exhibitionAndCongress2018",
+      "table": "A.26",
+      "startHour": 9,
+      "endHour": 18,
+      "daysPerYear": 150,
+      "labelEn": "Trade fair or conference venue",
+      "labelDe": "Messe- oder Kongressbereich",
+      "source": "annexPreview"
+    },
+    {
+      "key": "museumConservation2018",
+      "table": "A.27",
+      "startHour": 10,
+      "endHour": 18,
+      "daysPerYear": 250,
+      "labelEn": "Museum or exhibition space with conservation requirements",
+      "labelDe": "Museum oder Ausstellung mit konservatorischen Anforderungen",
+      "source": "denaTable1"
+    },
+    {
+      "key": "libraryReading2018",
+      "table": "A.28",
+      "startHour": 8,
+      "endHour": 20,
+      "daysPerYear": 300,
+      "labelEn": "Library reading room",
+      "labelDe": "Bibliothekslesesaal",
+      "source": "annexPreview"
+    },
+    {
+      "key": "libraryOpenAccess2018",
+      "table": "A.29",
+      "startHour": 8,
+      "endHour": 20,
+      "daysPerYear": 300,
+      "labelEn": "Library open-shelf area",
+      "labelDe": "Freihandbereich der Bibliothek",
+      "source": "annexPreview"
+    },
+    {
+      "key": "libraryStorage2018",
+      "table": "A.30",
+      "startHour": 8,
+      "endHour": 20,
+      "daysPerYear": 300,
+      "labelEn": "Library stacks or storage",
+      "labelDe": "Bibliotheksmagazin oder Depot",
+      "source": "annexPreview"
+    },
+    {
+      "key": "sportsHall2018",
+      "table": "A.31",
+      "startHour": 8,
+      "endHour": 23,
+      "daysPerYear": 250,
+      "labelEn": "Sports hall without spectator seating",
+      "labelDe": "Sporthalle ohne Zuschauerbereich",
+      "source": "annexPreview"
+    },
+    {
+      "key": "privateCarPark2018",
+      "table": "A.32",
+      "startHour": 7,
+      "endHour": 18,
+      "daysPerYear": 250,
+      "labelEn": "Office or private parking garage",
+      "labelDe": "Parkhaus für Büro- oder Privatnutzung",
+      "source": "annexPreview"
+    },
+    {
+      "key": "publicCarPark2018",
+      "table": "A.33",
+      "startHour": 9,
+      "endHour": 24,
+      "daysPerYear": 365,
+      "labelEn": "Public parking garage",
+      "labelDe": "Öffentliches Parkhaus",
+      "source": "annexPreview"
+    },
+    {
+      "key": "sauna2018",
+      "table": "A.34",
+      "startHour": 10,
+      "endHour": 22,
+      "daysPerYear": 365,
+      "labelEn": "Sauna area",
+      "labelDe": "Saunabereich",
+      "source": "annexPreview"
+    },
+    {
+      "key": "fitness2018",
+      "table": "A.35",
+      "startHour": 8,
+      "endHour": 23,
+      "daysPerYear": 365,
+      "labelEn": "Fitness room",
+      "labelDe": "Fitnessraum",
+      "source": "annexPreview"
+    },
+    {
+      "key": "laboratory2018",
+      "table": "A.36",
+      "startHour": 7,
+      "endHour": 18,
+      "daysPerYear": 250,
+      "labelEn": "Laboratory",
+      "labelDe": "Labor",
+      "source": "annexPreview"
+    },
+    {
+      "key": "diagnosisTreatment2018",
+      "table": "A.37",
+      "startHour": 7,
+      "endHour": 18,
+      "daysPerYear": 250,
+      "labelEn": "Examination or treatment room",
+      "labelDe": "Untersuchungs- oder Behandlungsraum",
+      "source": "annexPreview"
+    },
+    {
+      "key": "specialistCare2018",
+      "table": "A.38",
+      "startHour": 0,
+      "endHour": 24,
+      "daysPerYear": 365,
+      "labelEn": "Specialist care area",
+      "labelDe": "Spezialpflegebereich",
+      "source": "henningSpecialistCare",
+      "windowSource": "annexPreview"
+    },
+    {
+      "key": "generalCareCirculation2018",
+      "table": "A.39",
+      "startHour": 0,
+      "endHour": 24,
+      "daysPerYear": 365,
+      "labelEn": "Circulation of a general ward",
+      "labelDe": "Verkehrsflächen im allgemeinen Pflegebereich",
+      "source": "annexPreview"
+    },
+    {
+      "key": "healthcarePractice2018",
+      "table": "A.40",
+      "startHour": 8,
+      "endHour": 18,
+      "daysPerYear": 250,
+      "labelEn": "Medical or therapy practice",
+      "labelDe": "Arzt- oder Therapiepraxis",
+      "source": "annexPreview"
+    },
+    {
+      "key": "logisticsHall2018",
+      "table": "A.41",
+      "startHour": 0,
+      "endHour": 24,
+      "daysPerYear": 365,
+      "labelEn": "Warehouse or logistics hall",
+      "labelDe": "Lager- oder Logistikhalle",
+      "source": "annexPreview"
+    }
+  ]
+}

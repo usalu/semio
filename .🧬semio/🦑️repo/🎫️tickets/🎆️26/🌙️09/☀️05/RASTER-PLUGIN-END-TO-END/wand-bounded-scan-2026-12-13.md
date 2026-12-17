@@ -1,0 +1,9 @@
+# Wand Bounded Scan
+
+Replace Wand tracks the minimum and exclusive maximum linear indices of successful flood writes. Completion exposes the range only after the mask is complete; empty selections have no range. The existing run count and packed span writer scan this envelope, preserve absolute indices and finish any run at its end. Other selection modes and shape producers retain their existing paths. This skips zero-only prefix and suffix, not gaps within the range; regions spanning the image can see no scan reduction.
+
+Each flood turn accumulates its extrema locally and charges two machine words if retained bounds change. The Raster stage uses a conservative 21 bytes per visited pixel plus three machine words for bounds and transition accounting. Its existing scheduler demand remains 32,768 copy bytes, under which 1,024 work units still fit on native and Wasm; a smaller direct grant which cannot pay one worst-case cell makes no mutation. Mask initialization, queue and cancellation semantics are unchanged.
+
+The language-neutral flood fixture contains a row-crossing region and existing graded and empty selections; its Rust consumer checks bounds and completion/cancellation over 1, 2 and 32,768-pixel grants against the independently produced dense expected mask. A Raster white-box test compares 512² sparse and full results to the image crate, asserts sparse counting at most two turns and writing under thirty turns, and full counting and writing at least 256 turns each. It also checks denial of a tiny grant. Existing cancellation coverage includes Replace Wand during counting.
+
+The repo test-rust frontend was cancelled after it waited for a Rust image disk reclaim. The capacity-managed native fallback passed the live pixels companion flood test (one passed, 93 filtered); the Raster command companion is queued. Fresh rebuilt-guest browser timing is still required: bounds alone do not prove material improvement for the demo region.

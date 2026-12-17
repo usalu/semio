@@ -1,0 +1,76 @@
+[
+  {
+    "id": "distinct",
+    "base": [
+      "a"
+    ],
+    "remove": [],
+    "insert": [
+      {
+        "index": 1,
+        "id": "b"
+      }
+    ],
+    "accepted": true
+  },
+  {
+    "id": "stale-same-id",
+    "base": [
+      "a"
+    ],
+    "remove": [],
+    "insert": [
+      {
+        "index": 1,
+        "id": "a"
+      }
+    ],
+    "accepted": false
+  },
+  {
+    "id": "replace-removed",
+    "base": [
+      "a"
+    ],
+    "remove": [
+      0
+    ],
+    "insert": [
+      {
+        "index": 0,
+        "id": "a"
+      }
+    ],
+    "accepted": true
+  },
+  {
+    "id": "duplicate-in-batch",
+    "base": [],
+    "remove": [],
+    "insert": [
+      {
+        "index": 0,
+        "id": "b"
+      },
+      {
+        "index": 1,
+        "id": "b"
+      }
+    ],
+    "accepted": false
+  },
+  {
+    "id": "empty-ids",
+    "base": [
+      ""
+    ],
+    "remove": [],
+    "insert": [
+      {
+        "index": 1,
+        "id": ""
+      }
+    ],
+    "accepted": true
+  }
+]

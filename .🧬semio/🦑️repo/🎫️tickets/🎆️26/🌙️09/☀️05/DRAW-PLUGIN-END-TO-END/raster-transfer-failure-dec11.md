@@ -1,0 +1,5 @@
+# Raster Transfer Failure
+
+Both fresh `b2f84991…` PNG and JPEG reports first record `[actor] original-turn.semantic InvalidValue: original Fault field violates its closed typed schema`, followed by `Original media transfer and retirement failed` and `actor-poll.terminal`. This establishes a typed Fault binding failure, but the report does not identify which field failed or the original refusal.
+
+`original-media-sender.ts:77–95` wraps the initial begin/page/complete failure and a failed cancellation as `AggregateError.errors = [failure, error]`. Instrument `original-media-pick.ts:20–21` around `exchange.cross` to record the frame kind, page index and recursively the rejection's message, stack, cause and aggregate errors, without recording file bytes. The first rejected frame identifies the phase; cancellation is a separate retirement attempt. The Fault decoder at `🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📦️completed/⚠️fault/🦀️.rs:13–46` admits several possible schema failures; the current message does not distinguish them.

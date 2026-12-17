@@ -1,0 +1,22 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🧫️fixtures/🔣️.json
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🧫️fixtures/🔣️.json
+@@ -346,19 +346,5 @@
+   {"path": "src/generated/a.ts", "localOnly": false, "note": "a plain generated folder is source"},
+   {"path": "src/🤖️generated/a.ts", "localOnly": false, "note": "a generated source folder is shared"},
+   {"path": "README.md", "localOnly": false, "note": "an ordinary file"}
+- ],
+- "litter": [
+-  {"path": "._x", "litter": true, "note": "an AppleDouble file at the root"},
+-  {"path": "a/b/._🟦️.ts", "litter": true, "note": "an AppleDouble file of an emoji named file"},
+-  {"path": "a/._dir/f", "litter": true, "note": "a component below an AppleDouble directory"},
+-  {"path": ".DS_Store", "litter": true, "note": "the Finder file at the root"},
+-  {"path": "x/y/.DS_Store", "litter": true, "note": "the Finder file at any depth"},
+-  {"path": "x/.DS_Store/f", "litter": true, "note": "a component equal to the name"},
+-  {"path": ".dsstore", "litter": false, "note": "another name"},
+-  {"path": "a._b", "litter": false, "note": "the prefix only counts at the start of a component"},
+-  {"path": "_x", "litter": false, "note": "one character of the prefix"},
+-  {"path": ".._x", "litter": false, "note": "a different prefix"},
+-  {"path": ".DS_Store2", "litter": false, "note": "a name that only starts with the name"},
+-  {"path": "src/a.ts", "litter": false, "note": "an ordinary file"}
+  ]
+ }

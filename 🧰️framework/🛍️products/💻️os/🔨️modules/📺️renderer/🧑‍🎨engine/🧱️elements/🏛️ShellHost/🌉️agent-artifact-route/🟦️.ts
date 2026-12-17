@@ -1,3 +1,4 @@
+import type { LocalInteractionCapture } from "@semio-tech/framework/replication";
 import { parseResolvedPluginViewState, type ResolvedPluginViewState } from "@semio-tech/framework";
 /** 🌉️ Runs live agent artifact commands through the shell's owned action lane. */
 import { shellAppFault, type ShellAppFrameV1, type ShellAppCommandV1 } from "@semio-tech/framework/mcp/channel";
@@ -18,6 +19,7 @@ type AppV1 = Readonly<{ id: string; controllerId: string; actions?: readonly Ver
 type ActionLifecycleV1 = Readonly<{ started: (control: Readonly<{ operationId: string; generation: string; cancel: () => void | Promise<unknown> }>) => void }>;
 type AgentPluginPortsV1 = Readonly<{
   pluginId: string;
+  readLocalInteraction?: (instanceId: number, signal?: AbortSignal) => Promise<LocalInteractionCapture>;
   readHistory?: (instanceId: number) => Promise<Readonly<{ cursor?: number; upserts?: readonly Readonly<{ seq: number; actionId?: string }>[] }> | null>;
   readAppDocumentPack?: (instanceId: number) => Promise<Readonly<{ pack: Uint8Array; spr: Uint8Array }> | null>;
   readAppDocumentIdentity?: (instanceId: number) => Promise<AppDocumentIdentity>;
@@ -33,10 +35,11 @@ export type AgentArtifactPortsV1 = Readonly<{
   loadedPluginsRef: RefV1<readonly Readonly<{ handle: AgentPluginPortsV1; manifest: Readonly<{ apps: readonly AppV1[]; commands?: readonly VerbV1[] }> }>[]>;
   onActionRef: RefV1<(action: ShellInputActionV1, origin?: undefined, propagate?: false, lifecycle?: ActionLifecycleV1) => Promise<InputOutcomeV1>>;
   activeWindowIdRef: RefV1<string | null | undefined>;
+  ownsWindow?: (instanceId: string, pluginId: string, windowId: string) => boolean;
 }>;
 
 type InvocationKindV1 = "action" | "appCommand" | "modeCommand" | "pluginCommand";
-type AgentDeferredPlanV1 = Readonly<{ pluginId: string; appId: string; instanceId: string; windowKindId: string; deferredAction: string; invocationKind: InvocationKindV1; modeId: string; args: Record<string, unknown>; context?: ResolvedPluginViewState }>;
+type AgentDeferredPlanV1 = Readonly<{ pluginId: string; appId: string; instanceId: string; windowKindId: string; deferredAction: string; invocationKind: InvocationKindV1; modeId: string; args: Record<string, unknown>; context?: ResolvedPluginViewState; ownerWindowId?: string }>;
 const actionWindowKind = (app: AppV1, action: string): string | null => app.windowKinds.find(kind => kind.actions?.some(declared => declared.id === action))?.id ?? (app.actions?.some(declared => declared.id === action) ? "*" : null);
 
 /** 🧫️ Validates the language-neutral deferred plan before the shell acknowledges preparation. */
@@ -45,9 +48,10 @@ export function decodeAgentDeferredPlanV1(text: string): AgentDeferredPlanV1 | n
     const value: unknown = JSON.parse(text);
     if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
     const plan = value as Record<string, unknown>;
-    if (![8, 9].includes(Object.keys(plan).length) || Object.keys(plan).some(key => !["pluginId","appId","instanceId","windowKindId","deferredAction","invocationKind","modeId","args","context"].includes(key)) || !["pluginId", "appId", "instanceId", "windowKindId", "deferredAction"].every(key => typeof plan[key] === "string" && plan[key].length > 0)) return null;
+    if (![8, 9, 10].includes(Object.keys(plan).length) || Object.keys(plan).some(key => !["pluginId","appId","instanceId","windowKindId","deferredAction","invocationKind","modeId","args","context","ownerWindowId"].includes(key)) || !["pluginId", "appId", "instanceId", "windowKindId", "deferredAction"].every(key => typeof plan[key] === "string" && plan[key].length > 0)) return null;
     if (typeof plan.invocationKind !== "string" || !["action", "appCommand", "modeCommand", "pluginCommand"].includes(plan.invocationKind) || typeof plan.modeId !== "string") return null;
     if (plan.args === null || typeof plan.args !== "object" || Array.isArray(plan.args)) return null;
+    if (plan.ownerWindowId !== undefined && (typeof plan.ownerWindowId !== "string" || !plan.ownerWindowId.trim())) return null;
     if (plan.context !== undefined) plan.context = parseResolvedPluginViewState(plan.context);
     return plan as AgentDeferredPlanV1;
   } catch {
@@ -56,7 +60,7 @@ export function decodeAgentDeferredPlanV1(text: string): AgentDeferredPlanV1 | n
 }
 
 /** 🗿️ Creates an instance-addressed route without mounting the shell chrome. */
-export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, spawnedAppsRef, loadedPluginsRef, onActionRef, activeWindowIdRef }: AgentArtifactPortsV1, timing: AgentArtifactTimingV1 = defaultTiming): (request: Readonly<{ seq: bigint; instanceId: string; command: ShellAppCommandV1 }>) => Promise<readonly ShellAppFrameV1[]> {
+export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, spawnedAppsRef, loadedPluginsRef, onActionRef, activeWindowIdRef, ownsWindow }: AgentArtifactPortsV1, timing: AgentArtifactTimingV1 = defaultTiming): (request: Readonly<{ seq: bigint; instanceId: string; command: ShellAppCommandV1 }>) => Promise<readonly ShellAppFrameV1[]> {
     const deferred = agentDeferredPlansRef.current;
     const pending = new Map<string, { cancelled: boolean; cancel?: () => void | Promise<unknown> }>();
     const commandKey = (instanceId: string, seq: bigint | number | string): string => JSON.stringify([instanceId, String(seq)]);
@@ -86,6 +90,7 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
       }
       const ownsPlan = (plan: AgentDeferredPlanV1): boolean => plan.pluginId === live.pluginId && plan.appId === live.app.id && plan.instanceId === String(live.instanceId);
       const declaredPlan = (plan: AgentDeferredPlanV1): boolean => {
+        if (plan.ownerWindowId && (!ownsWindow?.(String(live.instanceId), live.pluginId, plan.ownerWindowId) || (plan.context?.windowId && plan.context.windowId !== plan.ownerWindowId))) return false;
         if (plan.invocationKind === "action") return plan.modeId === "" && actionWindowKind(live.app, plan.deferredAction) === plan.windowKindId;
         if (plan.windowKindId !== "*") return false;
         if (plan.invocationKind === "modeCommand") return (live.app.modes ?? []).some(mode => mode.id === plan.modeId && mode.commands?.some(command => command.id === plan.deferredAction));
@@ -109,7 +114,7 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
         const ownsActive = spawnedTarget ? activeOwner === spawnedTarget.id : activeOwner === null;
         const useActive = windowKindId === "*" && active && ownsActive;
         const windowId = windowKindId === "*" ? live.app.windowKinds[0]?.id : windowKindId;
-        const targetWindow = plan?.context?.windowId ?? (useActive ? active : windowId && spawnedTarget ? spawnedWindowInstanceIdV1(spawnedTarget.id, windowId) : windowId);
+        const targetWindow = plan?.ownerWindowId ?? plan?.context?.windowId ?? (useActive ? active : windowId && spawnedTarget ? spawnedWindowInstanceIdV1(spawnedTarget.id, windowId) : windowId);
         if (!targetWindow) return shellAppFault("channel.not-wired", `app \`${live.app.id}\` declares no window through which this shell can dispatch an agent action`);
         const key = commandKey(request.instanceId, request.seq);
         if (pending.has(key)) return shellAppFault("transaction.instance-busy", `command ${request.seq} is already executing for this instance`);
@@ -133,6 +138,11 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
       switch (request.command.kind) {
         case "readHistory":
           return [await readHistory()];
+        case "frameworkHistory": {
+          const action = request.command.action;
+          const refusal = await dispatchVerb(action.kind, action.kind === "createAlternative" ? { name: action.name } : action.message === null ? {} : { message: action.message });
+          return [refusal ?? await readHistory()];
+        }
         case "pureCommand": {
           const prefix = `${live.pluginId}.${live.app.id}.`;
           let verb = request.command.capabilityId.startsWith(prefix) ? request.command.capabilityId.slice(prefix.length) : "";
@@ -159,7 +169,9 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
             const owner = spawnedIdOfWindowInstanceV1(context.windowId, spawnedAppsRef.current.map(entry => entry.id));
             if (spawnedTarget ? owner !== spawnedTarget.id : owner !== null) return [shellAppFault("app.command.rejected", "caller window belongs to another live instance")];
           }
-          const plan = new TextEncoder().encode(JSON.stringify({ pluginId: live.pluginId, appId: live.app.id, instanceId: String(live.instanceId), windowKindId, invocationKind, modeId, deferredAction: verb, args, ...(context ? { context } : {}) }));
+          const ownerWindowId = request.command.ownerWindowId;
+          if ((request.command.ownerPluginId !== undefined || ownerWindowId !== undefined) && (!ownerWindowId || request.command.ownerPluginId !== live.pluginId || !ownsWindow?.(String(live.instanceId), live.pluginId, ownerWindowId) || (context?.windowId && context.windowId !== ownerWindowId))) return [shellAppFault("app.command.rejected", "the bound window does not belong to this live instance")];
+          const plan = new TextEncoder().encode(JSON.stringify({ pluginId: live.pluginId, appId: live.app.id, instanceId: String(live.instanceId), windowKindId, invocationKind, modeId, deferredAction: verb, args, ...(context ? { context } : {}), ...(ownerWindowId ? { ownerWindowId } : {}) }));
           return [{ kind: "emit", ops: { document: [plan], config: [], draft: [] }, warnings: ["This live shell prepares a deferred action; domain argument validation and mutation occur at commit."] }];
         }
         case "transactionPrepare": {
@@ -195,6 +207,28 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
           const refusal = await dispatchVerb(verb, {});
           if (refusal) return [refusal];
           return request.command.kind === "transactionUndo" ? [{ kind: "transactionUndone", groupId: request.command.groupId }] : [{ kind: "transactionRedone", groupId: request.command.groupId }];
+        }
+        case "readLocalInteraction": {
+          const plugin = loadedPluginsRef.current.find((entry) => entry.handle.pluginId === live.pluginId)?.handle;
+          if (!plugin?.readLocalInteraction) return [shellAppFault("plugin.unavailable", "the addressed instance exposes no local interaction port")];
+          const key = commandKey(request.instanceId, request.seq);
+          if (pending.has(key)) return [shellAppFault("transaction.instance-busy", "the interaction read is already running")];
+          const controller = new AbortController();
+          const operation = { cancelled: false, cancel: () => controller.abort() };
+          pending.set(key, operation);
+          try {
+            const capture = await plugin.readLocalInteraction(live.instanceId, controller.signal);
+            if (operation.cancelled) return [shellAppFault("budget.exceeded", "the interaction read was cancelled")];
+            if (String(capture.identity.appInstanceId) !== String(live.instanceId)) return [shellAppFault("app.command.rejected", "the interaction capture names a different instance")];
+            const currentSession = sessionRef.current;
+            const stillLive = spawnedTarget ? spawnedAppsRef.current.some(entry => entry.id === spawnedTarget.id && entry.instanceId === live.instanceId && entry.pluginId === live.pluginId && entry.appId === live.app.id) : currentSession?.instanceId === live.instanceId && currentSession.pluginId === live.pluginId && currentSession.app.id === live.app.id;
+            if (!stillLive) return [shellAppFault("plugin.unavailable", "the addressed instance closed during the interaction read")];
+            return [{ kind: "localInteraction", capture }];
+          } catch {
+            return [shellAppFault(operation.cancelled ? "budget.exceeded" : "plugin.unavailable", "the interaction capture could not be read")];
+          } finally {
+            pending.delete(key);
+          }
         }
         case "readArtifact": {
           const plugin = loadedPluginsRef.current.find((entry) => entry.handle.pluginId === live.pluginId)?.handle;

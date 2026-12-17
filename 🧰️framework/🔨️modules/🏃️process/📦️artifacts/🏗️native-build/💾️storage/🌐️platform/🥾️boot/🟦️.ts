@@ -43,7 +43,7 @@ export function rebindNativeImageAncestryV1(input:Readonly<{directory:string;mov
  if(validateJsonSchemaSubset(schema.definitions.AncestryRelocation,input,schema).length)throw refuseNativeBuildV1("invalid","storage.closed-native-ancestry-relocation-required");
  const{directory,movedFrom,movedTo}=input,inner=relative(movedTo,directory),names=schema.definitions.ImageProtocol.const;
  if(resolve(directory)!==directory||resolve(movedFrom)!==movedFrom||resolve(movedTo)!==movedTo||movedFrom===movedTo||inner.startsWith("..")||isAbsolute(inner))throw refuseNativeBuildV1("invalid","storage.exact-native-ancestry-relocation-scope-required");
- const receipt=join(directory,"image.json"),image=join(directory,"fixed.dmg"),root=join(directory,"m"),temporary=receipt+schema.definitions.AncestryRebindProtocol.const.temporarySuffix,folder=lstatSync(directory,{bigint:true}),record=lstatSync(receipt,{bigint:true});
+ const receipt=join(directory,"image.json"),image=join(directory,"fixed.dir"),root=join(directory,"m"),temporary=receipt+schema.definitions.AncestryRebindProtocol.const.temporarySuffix,folder=lstatSync(directory,{bigint:true}),record=lstatSync(receipt,{bigint:true});
  if(!folder.isDirectory()||!record.isFile()||record.nlink!==1n||record.size>BigInt(schema.definitions.AncestryRebindProtocol.const.maximumReceiptBytes)||existsSync(join(directory,names.publicationDirectory)))throw refuseNativeBuildV1("invalid","storage.settled-native-image-publication-required");
  const authored:unknown=JSON.parse(readFileSync(receipt,"utf8"));
  if(validateJsonSchemaSubset(schema.definitions.ImageReceipt,authored,schema,[mountDirectorySchema]).length)throw refuseNativeBuildV1("invalid","storage.closed-native-image-receipt-required");

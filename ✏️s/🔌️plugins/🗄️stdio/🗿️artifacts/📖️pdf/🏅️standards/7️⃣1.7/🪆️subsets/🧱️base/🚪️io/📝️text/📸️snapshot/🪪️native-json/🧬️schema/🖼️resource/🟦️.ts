@@ -182,14 +182,7 @@ export const imageDefinitions = {
           "kind": {
             "const": "samples"
           },
-          "packed": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 255
-            }
-          }
+          "packed": { "type": "string", "contentEncoding": "base64" }
         },
         "additionalProperties": false
       },

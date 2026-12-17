@@ -1,0 +1,5 @@
+# Projection Lifecycle Verification
+
+`projection-gis.json` is the neutral configuration for `projection-gis.rs`; its Rust law is ignored and requires a published GIS component and native plugin runtime. No Rust source under MCP currently mounts that sibling test. Running it requires first wiring it into the owning test target and publishing the GIS guest, then an explicitly ignored Rust test; both would require compilation, so it was not run during the active build.
+
+`projection-oracle.json` specifies a synthetic 9-byte, three-page transcript and two 32-byte receipts. `projection-oracle.py` checks the expected transitions and ordered bytes with the Python standard library, including SHA-256 equality. `repo tools exec --light python -- <ticket>/projection-oracle.py` passed all 10 steps. It validates fixture consistency only; it does not exercise Rust or prove GIS Pack equality. The synthetic model treats ACK as successful after all pages are read; this is a fixture assumption, not a new protocol requirement.

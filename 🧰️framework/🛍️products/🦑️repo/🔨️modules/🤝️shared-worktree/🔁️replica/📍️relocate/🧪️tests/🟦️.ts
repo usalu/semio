@@ -139,15 +139,15 @@ posixTest("a relocation into itself, into a nested tree or onto another origin's
 
 test("the build cache images go along to a tree without any and bind again through the hint",async()=>{
  const from=realpathSync(temp("images-old")),to=realpathSync(temp("images-new")),own=realpathSync(temp("images-own")),before=join(from,".cache","b","d"),after=join(to,".cache","b","d");
- mkdirSync(join(before,"m"),{recursive:true});writeFileSync(join(before,"fixed.dmg"),Buffer.alloc(4096,7));
- const backing=lstatSync(join(before,"fixed.dmg")),mount=lstatSync(join(before,"m")),receipt={version:1,mountDirectory:{dev:String(mount.dev),ino:String(mount.ino),mode:mount.mode},bootSession:"1E4A0CBE-3710-481F-9614-F8F1FCBD61D0",dev:backing.dev,ino:backing.ino,size:backing.size,ancestry:[...readNativeImageAncestryV1(before)],filesystemBytes:33554432,maximumPhysicalBytes:34603008};
+ mkdirSync(join(before,"m"),{recursive:true});writeFileSync(join(before,"fixed.dir"),Buffer.alloc(4096,7));
+ const backing=lstatSync(join(before,"fixed.dir")),mount=lstatSync(join(before,"m")),receipt={version:1,mountDirectory:{dev:String(mount.dev),ino:String(mount.ino),mode:mount.mode},bootSession:"1E4A0CBE-3710-481F-9614-F8F1FCBD61D0",dev:backing.dev,ino:backing.ino,size:backing.size,ancestry:[...readNativeImageAncestryV1(before)],filesystemBytes:33554432,maximumPhysicalBytes:34603008};
  writeFileSync(join(before,"image.json"),JSON.stringify(receipt)+"\n",{mode:0o600});
  mkdirSync(join(own,".cache","b","t"),{recursive:true});
  expect(await carryImagesV1(from,own)).toBe("kept");expect(existsSync(before)).toBe(true);
  expect(await carryImagesV1(own,join(to,"missing"))).toBe("failed");
  expect(await carryImagesV1(to,from)).toBe("none");
  expect(await carryImagesV1(from,to)).toBe("carried");
- expect(existsSync(join(from,".cache","b"))).toBe(false);expect(lstatSync(join(after,"fixed.dmg")).ino).toBe(backing.ino);
+ expect(existsSync(join(from,".cache","b"))).toBe(false);expect(lstatSync(join(after,"fixed.dir")).ino).toBe(backing.ino);
  const hint=JSON.parse(readFileSync(join(to,".cache","b",storageSchema.definitions.AncestryRebindProtocol.const.hintName),"utf8")),ajv=new Ajv({strict:true}).addSchema(mountSchema).addSchema(storageSchema);
  expect(ajv.validate({$ref:storageSchema.$id+"#/definitions/AncestryRelocationHint"},hint)).toBe(true);
  expect(hint).toEqual({version:1,movedFrom:join(from,".cache","b"),movedTo:join(to,".cache","b")});

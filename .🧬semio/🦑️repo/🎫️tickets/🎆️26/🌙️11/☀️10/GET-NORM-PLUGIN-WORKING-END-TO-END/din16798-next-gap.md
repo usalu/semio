@@ -1,0 +1,7 @@
+# DIN EN 16798 next gap
+
+The live VE-12 trace leaves the full ventilation-only and air-conditioning inspection methods unverified, although VE-34–VE-46 now record selected evidence. Prioritize a bounded Method 2 on-site inspection workflow after independently checking DIN EN 16798-17:2019-09 section 7.4 and its German national annex. DIN Media confirms the edition adds the normative German annex: https://www.dinmedia.de/de/norm/din-en-16798-17/307217372. Public bibliographic information does not establish detailed mandatory records; do not infer them or claim compliance.
+
+Existing owner: `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔎️part-17-inspection/🧾️report/🦀️.rs`, which routes Method 1 observations and distinguishes unknown methods; check the existing method-2 exclusions before adding cases. Schema is `🧬️schema/📸️snapshot/🔣️.json`; edit validation is `🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs`; editor metadata is `✏️editor/🏷️field-meta/🦀️.rs` under the same subset. Trace source is `🧭️spec-trace/🔣️.json`.
+
+Extend the language-neutral fixture `🧪️tests/🧫️fixtures/🔎️inspection/📋️documentation.tsv` under the same subset and its consuming tests with source-grounded cases for Method 2 applicable, unknown method, absent and inaccessible evidence, and Method 1 exclusion. Add independent evidence for the actual normative branch before elevating the trace. VE-12 must stay not-modelled until remaining procedures are verified. No tests were run in this read-only audit.

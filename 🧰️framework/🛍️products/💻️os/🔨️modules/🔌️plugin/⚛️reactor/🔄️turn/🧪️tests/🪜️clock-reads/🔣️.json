@@ -1,0 +1,5 @@
+{
+  "$comment": "⏱️ Language-agnostic law of the executing clock: N calls of the turn's executing-time reader inside ONE poll cost at most `maximumRealReads` reads of the host clock, whatever N (the stride doubles from one call per read up to 4096).",
+  "calls": 20000,
+  "maximumRealReads": 64
+}

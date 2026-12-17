@@ -10,7 +10,7 @@ import fixture from "./🧫️fixtures/🔣️.json";
 
 const{interactiveReserveBasisPoints:_a,interactiveReserveMinimumMegabytes:_b,interactiveReserveMaximumMegabytes:_c,sessionCapBasisPoints:_d,...plainMemory}=library.hostCapacity.memory;
 const plain={...library.hostCapacity,memory:plainMemory},policy=readHostCapacityPolicyV1(plain),now=1_800_000_000_000;
-const sample=(totalMegabytes:number,availableMegabytes:number,pressure:"normal"|"critical"="normal"):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes,availableMegabytes,pressure,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10});
+const sample=(totalMegabytes:number,availableMegabytes:number,pressure:"normal"|"critical"="normal"):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes,availableMegabytes,pressure,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760});
 const learned=(total:number):HostRequestV1=>{
  const capacity=total-hostFloorMegabytesV1(policy,{totalMegabytes:total}),base=sizeHostRequestV1(policy,{id:"aaaaaaaa1",operation:"command",host:{totalMegabytes:total}})!;
  return scaleHostRequestV1(policy,base,policy.estimates.maximumRatioBasisPoints,capacity);

@@ -51,3 +51,7 @@ export function healCollectBlockedV1(result: HealRowV1): string;
 export function healStalledV1(activity: unknown, origin: string): number | null;
 /** 🏷️ What kind of code a pinned snapshot is: `script`, `native` or `unknown`. */
 export function healDigestKindV1(storeRoot: string, digest: string | null): "script" | "native" | "unknown";
+/** 🧱️ Whether the boot stage of a peer refused the last order because of its shape. */
+export function healShapeRefusedV1(order: unknown, outcome: unknown): boolean;
+/** 🧾️ The text of a failed provisioning round: the message and the first stack frame that names a file, at most 300 characters. */
+export function healFailureTextV1(error: unknown): string;

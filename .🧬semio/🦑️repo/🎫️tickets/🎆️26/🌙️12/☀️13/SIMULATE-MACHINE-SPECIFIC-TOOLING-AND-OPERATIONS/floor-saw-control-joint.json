@@ -1,0 +1,289 @@
+{
+  "units": "m",
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      2,
+      1.5,
+      0.24
+    ]
+  ],
+  "datum": [
+    0.7,
+    0.75,
+    0.24
+  ],
+  "end": 1.3,
+  "depth": 0.06,
+  "minimumWeb": 0.08,
+  "minimumEdge": 0.25,
+  "retraction": 0.085,
+  "material": "Concrete",
+  "certified": true,
+  "machine": {
+    "radius": 0.35,
+    "kerf": 0.005,
+    "maxDepth": 0.27,
+    "exposure": 0.15,
+    "exitClearance": 0.02,
+    "feedTravel": 2,
+    "minimumSide": 0.25,
+    "guardWidth": 0.04,
+    "guardHeight": 0.65,
+    "axleRadius": 0.04,
+    "axleReach": 0.06,
+    "wheelRadius": 0.08,
+    "wheelWidth": 0.04,
+    "wheelTrack": 0.3,
+    "wheelbase": 0.5,
+    "motorSize": [
+      0.45,
+      0.24,
+      0.25
+    ],
+    "motorOffset": [
+      0,
+      -0.18,
+      0.3
+    ],
+    "supportLeft": [
+      [
+        0,
+        0.42
+      ],
+      [
+        2,
+        0.48
+      ]
+    ],
+    "supportRight": [
+      [
+        0,
+        1.02
+      ],
+      [
+        2,
+        1.08
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok"
+    },
+    {
+      "id": "translated",
+      "shift": [
+        4.1,
+        -3.3,
+        2
+      ],
+      "expect": "Ok"
+    },
+    {
+      "id": "fresh-concrete",
+      "material": "FreshConcrete",
+      "expect": "Material"
+    },
+    {
+      "id": "uncertified",
+      "certified": false,
+      "expect": "Material"
+    },
+    {
+      "id": "wrong-face",
+      "datum": [
+        0.7,
+        0.75,
+        0.23
+      ],
+      "expect": "Datum"
+    },
+    {
+      "id": "web-too-thin",
+      "depth": 0.17,
+      "expect": "Depth"
+    },
+    {
+      "id": "minimum-web",
+      "minimumWeb": 0.2,
+      "expect": "Web"
+    },
+    {
+      "id": "travel-too-short",
+      "machine": {
+        "feedTravel": 0.5
+      },
+      "expect": "Travel"
+    },
+    {
+      "id": "retraction-not-clear",
+      "retraction": 0.05,
+      "expect": "Travel"
+    },
+    {
+      "id": "edge-near",
+      "datum": [
+        0.35,
+        0.75,
+        0.24
+      ],
+      "expect": "Edge"
+    },
+    {
+      "id": "unsupported-strip",
+      "machine": {
+        "supportLeft": [
+          [
+            0.4,
+            0.42
+          ],
+          [
+            2,
+            0.48
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "short-guard",
+      "machine": {
+        "guardHeight": 0.56
+      },
+      "expect": "Guard"
+    },
+    {
+      "id": "wheel-obstacle",
+      "occupied": [
+        [
+          [
+            0.4,
+            0.43,
+            0.3
+          ],
+          [
+            0.42,
+            0.47,
+            0.32
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "retracted-blade-obstacle",
+      "occupied": [
+        [
+          [
+            1.5,
+            0.748,
+            0.9
+          ],
+          [
+            1.51,
+            0.752,
+            0.91
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "motor-obstacle",
+      "occupied": [
+        [
+          [
+            1,
+            0.56,
+            0.45
+          ],
+          [
+            1.03,
+            0.59,
+            0.48
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "neighbor-intersects-stock",
+      "occupied": [
+        [
+          [
+            0.2,
+            1.3,
+            0.1
+          ],
+          [
+            0.3,
+            1.4,
+            0.15
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "clear-neighbor",
+      "occupied": [
+        [
+          [
+            2.2,
+            1.4,
+            0.4
+          ],
+          [
+            2.3,
+            1.45,
+            0.5
+          ]
+        ]
+      ],
+      "expect": "Ok"
+    },
+    {
+      "id": "retraction-below-exit-clearance",
+      "retraction": 0.07,
+      "expect": "Travel"
+    },
+    {
+      "id": "left-strip-crosses-guard",
+      "machine": {
+        "supportLeft": [
+          [
+            0,
+            0.42
+          ],
+          [
+            2,
+            0.75
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "right-strip-crosses-guard",
+      "machine": {
+        "supportRight": [
+          [
+            0,
+            0.75
+          ],
+          [
+            2,
+            1.08
+          ]
+        ]
+      },
+      "expect": "Support"
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bounded Guarded Ledger Law",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "chunkBytes",
+    "maximumBytes",
+    "maximumLineBytes",
+    "maximumRows",
+    "base",
+    "candidate",
+    "baseDigest",
+    "candidateDigest",
+    "entries",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "chunkBytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65536
+    },
+    "maximumBytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "maximumLineBytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "maximumRows": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "base": {
+      "type": "string"
+    },
+    "candidate": {
+      "type": "string"
+    },
+    "baseDigest": {
+      "$ref": "#/$defs/hash"
+    },
+    "candidateDigest": {
+      "$ref": "#/$defs/hash"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "op",
+          "base",
+          "after"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "op": {
+            "enum": [
+              "write",
+              "delete"
+            ]
+          },
+          "base": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/hash"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/hash"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "mutation",
+          "expected"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "mutation": {
+            "type": "string"
+          },
+          "expected": {
+            "enum": [
+              "accept",
+              "refuse",
+              "refuse-before-read",
+              "cancel"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

@@ -94,6 +94,7 @@ export function usePart2({ setVersionMismatch, reconnectAttemptRef, config, setS
           }
           onCommandAppliedRef.current?.(command, result);
           send(resultFrame);
+          if (result?.ok) send(buildShellStateFrame(result.state));
           break;
         }
         case "approvalRequested": {

@@ -40,6 +40,16 @@ test("the policy is closed and bilingual with the same placeholders",()=>{
   expect(policyData.defaultMode).toBe("sealed");expect(policyData.modes).toEqual(["sealed","promote"]);
 });
 
+test("held-back candidate emits the original validation location without moving the pointer",async()=>{
+ const w=world(),load=async()=>({ok:true as const,milliseconds:1});
+ await w.run({load});const before=readSealedPointerV1(w.entry)!.digest;
+ setFixtureTreeV1(w.root,"S");writeFileSync(join(w.root,"tool/data.json"),'{"x":2}');w.notices.length=0;
+ const staged=await w.run({stage:true,load});
+ expect(staged.status).toBe("staged");expect(readSealedPointerV1(w.entry)!.digest).toBe(before);
+ expect(w.notices.join(""),"original syntax refusal is actionable").toMatch(/tool\/helper\.ts:\d+:\d+ /u);
+ expect(w.notices.join("")).toContain("held back");
+});
+
 test("the mode switch reads the declared variable, has no live mode and refuses an unknown value (live included) in both languages",()=>{
  expect(implementationModeV1({})).toBe(policyData.defaultMode as ImplementationModeV1);
  expect(implementationModeV1({[policyData.modeVariable]:"promote"})).toBe("promote");

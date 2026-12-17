@@ -1,7 +1,7 @@
 import {bootstrapRepoCommandV1,type RepoExecutableV1} from "../📥️caller/🚪️command/🟦️.ts";
 import {snapshotReceiptFileOfLaneV1,snapshotViewEnvironmentV1} from "./🧷️origin/🟨️.mjs";
 import {spawn,spawnSync} from "node:child_process";
-import {randomBytes} from "node:crypto";
+import {createHash,randomBytes} from "node:crypto";
 import {snapshotBatchCopyV1,snapshotCopyMaximumV1} from "./🪟️copy/batch.ts";
 import {snapshotFillHashesV1,snapshotInsideTargetV1} from "./🧮️digest/📁️files/🟦️.ts";
 import {chmodSync,constants,copyFileSync,closeSync,existsSync,fstatSync,linkSync,lstatSync,openSync,mkdirSync,readFileSync,readdirSync,readlinkSync,readSync,realpathSync,renameSync,rmdirSync,rmSync,statSync,symlinkSync,writeFileSync,type BigIntStats} from "node:fs";
@@ -13,7 +13,7 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {SCRIPT_PROCESS_INVOCATION_ENV} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {machinePathV1,machineStateUnindexedV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
-import {snapshotTextV1} from "./📖️texts/🟦️.ts";
+import {planningSnapshotTextV1,snapshotTextV1} from "./📖️texts/🟦️.ts";
 import {SnapshotRefusalV1} from "./🎯️source/🟦️.ts";
 import {javascriptLockOwnerDirectoriesV1,readJavascriptLockManifestV1} from "../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/📋️inputs/🟦️.ts";
 import {snapshotCloneHeartbeatV1} from "./⏱️heartbeat/🟦️.ts";
@@ -376,11 +376,11 @@ const storedManifest=(path:string|number):ManifestV1|undefined=>{
 };
 
 /** 🗜️ Requires the closed physical manifest as packed bytes: one buffer and a few bytes of index per file instead of a path string, an array and two strings per file; `entries` maps each path to its identity string and content hash. */
-export function snapshotRequirePackedManifestV1(path:string|number):Readonly<{entries:PackedTableV1}>{
+export function snapshotRequirePackedManifestV1(path:string|number):Readonly<{entries:PackedTableV1;digest:()=>string}>{
  try{
   const bytes=typeof path==="string"?readFileSync(path):heldManifestBytesV1(path);
   const {scalars,tables}=packedDocumentV1(bytes,{entries:"pair"});
-  if(scalars.get("version")===1&&scalars.get("open")===false)return {entries:tables.entries};
+  if(scalars.get("version")===1&&scalars.get("open")===false)return {entries:tables.entries,digest:()=>createHash("sha256").update(bytes).digest("hex")};
  }catch(error){if(String((error as Error).message).startsWith("Invalid packed"))throw refuseBuildV1("invalid","snapshot.invalid-snapshot-entry");}
  throw refuseBuildV1("invalid","snapshot.closed-snapshot-manifest-required");
 }
@@ -698,7 +698,7 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
   if(required)throw error;
   return {kind:"inline"};
  }
- let handedOff=false,terminalPublished=false,terminalCompleted=false,reference:ReturnType<typeof import("./🧊️frozen/🟦️.ts").snapshotHoldCutV1>|undefined;
+ let handedOff=false,terminalPublished=false,terminalCompleted=false,goGrant:Awaited<ReturnType<typeof import("./🪪️go-grant/🟦️.ts").issueSnapshotGoGrantV1>>,reference:ReturnType<typeof import("./🧊️frozen/🟦️.ts").snapshotHoldCutV1>|undefined;
  try{
  const receiptFile=snapshotReceiptFileOfLaneV1(base,taken.lane),usedFile=join(base,".used",taken.lane);
  const bound:NodeJS.ProcessEnv={[names.marker]:receipt.digest,[names.liveRoot]:receipt.liveRoot,[names.receipt]:receiptFile};
@@ -725,7 +725,7 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
  };
  if(request.mode==="digest"){
   writeAtomic(receiptFile,JSON.stringify(receipt));for(const line of snapshotNoticesV1(receipt,languages))notice(line);await manifestOf(undefined,undefined);Object.assign(environment,bound);
-  const watch=frozen.snapshotWatchV1({liveRoot:receipt.liveRoot,base,files:receipt.files,manifest:manifestPath,command:request.operation[0]??"",digest:receipt.digest,heavyMembers:heavy,notice:(key,values)=>{for(const language of languages)notice(snapshotTextV1(language,key,values));}},limits);
+  const watch=frozen.snapshotWatchV1({liveRoot:receipt.liveRoot,base,files:receipt.files,manifest:manifestPath,command:request.operation[0]??"",digest:receipt.digest,heavyMembers:heavy,notice:(key,values)=>{for(const language of languages)notice(planningSnapshotTextV1(language,key,values));}},limits);
   let released=false;
   const release=()=>{if(!released){released=true;taken.release();}};
   const exit=()=>{try{watch?.exit();}catch{}finally{release();}};
@@ -798,6 +798,16 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
  const startedMs=Date.now();
  const childArguments=request.operation[0]==="cargo"?(await import("./⏩️advance/🟦️.ts")).snapshotCargoChildArgumentsV1(request.root,receipt.snapshotRoot,request.arguments):request.arguments;
  const childEnvironment={...snapshotViewEnvironmentV1({digest:receipt.digest,liveRoot:receipt.liveRoot,snapshotRoot:receipt.snapshotRoot,receiptFile},{...environment,...bound}),[names.used]:usedFile};
+ if(request.operation[0]==="run"&&request.operation[1]==="@semio-tech/repo-launcher-go:test"){
+  const {issueSnapshotGoGrantV1,snapshotGoGrantEnvironmentV1,snapshotGoGrantSelectionV1}=await import("./🪪️go-grant/🟦️.ts");
+  delete childEnvironment[snapshotGoGrantEnvironmentV1];
+  const selection=snapshotGoGrantSelectionV1(childArguments),signal=ports.signal??new AbortController().signal;
+  if(selection){
+   goGrant=await issueSnapshotGoGrantV1({base,lane:taken.lane,release:taken.release,receipt:receiptFile,held:reference,selection,sourceDigest:sealed.digest,origin:sealed.liveRoot,signal})
+    .catch(()=>{signal.throwIfAborted();return undefined;});
+   if(goGrant)childEnvironment[snapshotGoGrantEnvironmentV1]=goGrant.holder;
+  }
+ }
  const [executable,argv,bootstrapEnvironment]=bootstrapRepoCommandV1(receipt.snapshotRoot,[mapped,...childArguments],childEnvironment,ports.repoCommand??(tool?[process.execPath]:undefined));
  snapshotRequireLeaseV1(taken.release,base,taken.lane,limits.storage.lockSuffix);
  const child=spawn(executable,argv,{cwd:existsSync(cwd)?cwd:receipt.snapshotRoot,env:bootstrapEnvironment,stdio:"inherit",windowsHide:true});
@@ -853,5 +863,5 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
  try{await snapshotPruneV1(base,Date.now(),limits);await snapshotPruneOrphansV1(dirname(dirname(base)),Date.now(),limits);}catch{}
  for(const language of languages)notice(snapshotTextV1(language,"run.report",{digest:receipt.digest.slice(0,19),mode:request.mode}));
  terminalCompleted=true;return {kind:"spawned",code:code||(publishFailed?1:0),receipt:sealed};
- }finally{try{if(terminalRequest){await discardSnapshotChildV1(terminalRequest,terminalDirectory!);if(!terminalCompleted)await discardSnapshotProvisionalV1(terminalRequest,terminalDirectory!,terminalPublished);}}finally{try{reference?.close();}finally{if(!handedOff)taken.release();}}}
+ }finally{try{if(terminalRequest){await discardSnapshotChildV1(terminalRequest,terminalDirectory!);if(!terminalCompleted)await discardSnapshotProvisionalV1(terminalRequest,terminalDirectory!,terminalPublished);}}finally{try{goGrant?.close();}finally{try{reference?.close();}finally{if(!handedOff)taken.release();}}}}
 }

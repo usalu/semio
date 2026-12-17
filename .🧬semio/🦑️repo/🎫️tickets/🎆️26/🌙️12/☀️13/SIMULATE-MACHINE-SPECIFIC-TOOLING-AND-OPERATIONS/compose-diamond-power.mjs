@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {applyPatch,createPatch} from "diff";
+const modules=["stage-diamond-power-wire.mjs","stage-diamond-power-records.mjs","stage-diamond-power-flow.mjs","stage-diamond-power-replay.mjs","stage-diamond-power-catalog.mjs","stage-diamond-power-editor.mjs","stage-diamond-power-world-ux.mjs","stage-diamond-power-projections.mjs","stage-diamond-power-catalogue-ui.mjs","stage-diamond-power-preview.mjs","stage-diamond-power-world-render.mjs","stage-diamond-power-sqlite.mjs","stage-diamond-power-semantic.mjs","stage-diamond-power-census.mjs","stage-diamond-power-native-census.mjs","stage-diamond-power-sql-test.mjs","stage-diamond-power-command-census.mjs","stage-diamond-power-notices.mjs","stage-diamond-power-mounted-test.mjs"];
+const files=new Map(),orig=new Map();
+for(const name of modules){globalThis.diamondPowerPrefix=files;const {plannedEdits}=await import("./"+name);for(const [p,b,a] of plannedEdits){if(!orig.has(p))orig.set(p,b);const cur=files.has(p)?files.get(p):b;let out;if(cur===b||(Buffer.isBuffer(cur)&&Buffer.isBuffer(b)&&cur.equals(b)))out=a;else if(typeof cur==="string"&&typeof b==="string"&&typeof a==="string"){out=applyPatch(cur,createPatch(p,b,a));assert.notEqual(out,false,name+" conflict: "+p)}else throw Error(name+" binary conflict: "+p);files.set(p,out)}}
+for(const [p,a] of files)if(p.endsWith(".rs")){let r=Bun.spawnSync(["/Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustfmt","--edition","2024","--config","skip_children=true","--emit","stdout"],{stdin:Buffer.from(a),stdout:"ignore",stderr:"pipe"});assert.equal(r.exitCode,0,p+" "+r.stderr.toString())}
+for(const [p,b] of orig){try{let current=await readFile(p);assert(b!==null&&current.equals(Buffer.isBuffer(b)?b:Buffer.from(b)),p+" changed")}catch(e){if(e.code==="ENOENT")assert.equal(b,null,p);else throw e}}
+assert(!Bun.argv.includes("--apply"));
+export const plannedEdits=[...files].map(([p,a])=>[p,orig.get(p),a]);console.log("Composed "+files.size+" paths");

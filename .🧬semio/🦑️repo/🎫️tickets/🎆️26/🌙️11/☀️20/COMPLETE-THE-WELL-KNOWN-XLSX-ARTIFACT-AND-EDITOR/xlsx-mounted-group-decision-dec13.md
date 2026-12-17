@@ -1,0 +1,13 @@
+# Mounted XLSX Group Decision and Diagnostics
+
+The staged mounted group now carries unchanged members through the common decision as retained frontier votes. An unchanged parent uses its qualified live projection. An unchanged existing child keeps its captured immutable view entry. A new child with an unchanged workbook edit still takes the existing genesis-root registration path. The coordinator compares the captured child view owner directly and revalidates unchanged Store identities immediately before its decision.
+
+The warning sweep moves the original Store batch one member at a time without consuming the unchanged vote. The existing mounted Diagnostic lane holds it through exact acknowledgement and retirement before the next span starts. Short grants keep the original warning batch in custody. The publication pump prioritizes the Diagnostic page owner while it has a span.
+
+All unchanged members with existing ownership edges take the successful close path without a Child result receipt, command-history append, or new live root. A structural-only group can still install its membership and graph changes through the common visibility owner. It skips workbook history and the composed inverse transport when no member edit was prepared. Child-content generation advances only if its immutable owner changes. A mixed group keeps the existing changed-member atomic stage, commit, receipt, and history path.
+
+Seven focused Rust tests passed in `20261213T170828083Z-28990-ujs1uy`. They exercise the extracted Store warning move, cursor order and refusal, stale frontier, cancellation, and distinct structural-only and unchanged decisions with modeled Store/view ownership. The assembled cut contained 57 files and rustfmt parsed 47 Rust files in `20261213T170807001Z-28694-67jk1c`. The output is in ignored `warning-joined-cut` with preimages and output digests. No shared product files were applied.
+
+The durable fixed-three path is separate. Its staged classification matched an independent SQLite oracle in all 216 changed/stable/base/post combinations. Its canonical tagged member codec, journal and parent-edit indexing, and affected adoption/recovery pathways still need integration. Standalone ToolRun still needs a typed host route for warning-bearing unchanged operations. Registered XLSX, browser, and cross-platform build and performance acceptance remain open. The fresh fleet query reports zero ready workers and scheduler HTTP 401. The local memory guard is holding admission and disk remains below its enforcement floor.
+
+[Grouped preparation and history evidence](xlsx-grouped-unchanged-preparation-dec13.md)

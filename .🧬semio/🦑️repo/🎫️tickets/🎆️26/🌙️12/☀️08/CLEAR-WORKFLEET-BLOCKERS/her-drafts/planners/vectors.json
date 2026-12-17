@@ -1,0 +1,33 @@
+{
+ "rcgu": [
+  {"name": "no rustc left: remove all rcgu.o", "running": false, "files": ["a.rcgu.o", "b.rlib", "c.rcgu.o"], "remove": ["a.rcgu.o", "c.rcgu.o"]},
+  {"name": "another rustc of the lane runs: remove nothing", "running": true, "files": ["a.rcgu.o"], "remove": []},
+  {"name": "similar names stay", "running": false, "files": ["x.rcgu.o.tmp", "rcgu.o", "y.rcgu.o"], "remove": ["y.rcgu.o"]},
+  {"name": "ENOSPC exit counts like any exit", "running": false, "files": ["z1.rcgu.o"], "remove": ["z1.rcgu.o"]},
+  {"name": "empty directory", "running": false, "files": [], "remove": []}
+ ],
+ "seal": [
+  {"finished": true, "sharedHas": true, "seal": "n/a", "emergency": false, "action": "evict", "reason": "already-shared"},
+  {"finished": true, "sharedHas": false, "seal": "ok", "emergency": false, "action": "evict", "reason": "sealed-first"},
+  {"finished": true, "sharedHas": false, "seal": "ok", "emergency": true, "action": "evict", "reason": "sealed-first"},
+  {"finished": true, "sharedHas": false, "seal": "failed", "emergency": false, "action": "keep", "reason": "seal-failed"},
+  {"finished": true, "sharedHas": false, "seal": "failed", "emergency": true, "action": "evict", "reason": "emergency-unsealed-loss"},
+  {"finished": false, "sharedHas": false, "seal": "n/a", "emergency": false, "action": "evict", "reason": "unfinished"},
+  {"finished": false, "sharedHas": false, "seal": "n/a", "emergency": true, "action": "evict", "reason": "unfinished"}
+ ],
+ "arbiter": [
+  {"name": "plenty of space", "hostFreeBytes": 100, "floorBytes": 20, "reserves": {"cas": 5}, "candidates": [{"path": "/a", "collector": "cas", "class": "sealed", "bytes": 10, "rebuildCostMs": 5, "lastUseMs": 1, "claimed": false}], "expect": {"status": "ok", "plan": [], "missingBytes": 0}},
+  {"name": "short: temporaries first, then lowest value per byte", "hostFreeBytes": 10, "floorBytes": 20, "reserves": {}, "candidates": [{"path": "/sealed-dear", "collector": "unit", "class": "sealed", "bytes": 10, "rebuildCostMs": 1000, "lastUseMs": 1, "claimed": false}, {"path": "/sealed-cheap", "collector": "unit", "class": "sealed", "bytes": 10, "rebuildCostMs": 10, "lastUseMs": 1, "claimed": false}, {"path": "/tmp-orphan", "collector": "unit", "class": "temporary", "bytes": 4, "rebuildCostMs": 99999, "lastUseMs": 1, "claimed": false}], "expect": {"status": "plan", "plan": ["/tmp-orphan", "/sealed-cheap"], "missingBytes": 0}},
+  {"name": "two collectors short, running reserves raise the floor", "hostFreeBytes": 30, "floorBytes": 20, "reserves": {"cas": 5, "unit": 10}, "candidates": [{"path": "/c1", "collector": "cas", "class": "sealed", "bytes": 2, "rebuildCostMs": 3, "lastUseMs": 1, "claimed": false}, {"path": "/u1", "collector": "unit", "class": "sealed", "bytes": 2, "rebuildCostMs": 30, "lastUseMs": 1, "claimed": false}], "expect": {"status": "blocked", "plan": [], "missingBytes": 1}},
+  {"name": "everything claimed: blocked with the exact bytes", "hostFreeBytes": 5, "floorBytes": 20, "reserves": {}, "candidates": [{"path": "/image", "collector": "lane", "class": "image", "bytes": 50, "rebuildCostMs": 1, "lastUseMs": 1, "claimed": true}], "expect": {"status": "blocked", "plan": [], "missingBytes": 15}},
+  {"name": "equal value ties: older use, then path", "hostFreeBytes": 0, "floorBytes": 6, "reserves": {}, "candidates": [{"path": "/b", "collector": "unit", "class": "sealed", "bytes": 2, "rebuildCostMs": 2, "lastUseMs": 5, "claimed": false}, {"path": "/a", "collector": "unit", "class": "sealed", "bytes": 2, "rebuildCostMs": 2, "lastUseMs": 5, "claimed": false}, {"path": "/old", "collector": "unit", "class": "sealed", "bytes": 2, "rebuildCostMs": 2, "lastUseMs": 1, "claimed": false}], "expect": {"status": "plan", "plan": ["/old", "/a", "/b"], "missingBytes": 0}},
+  {"name": "images only after sealed units", "hostFreeBytes": 0, "floorBytes": 12, "reserves": {}, "candidates": [{"path": "/image", "collector": "lane", "class": "image", "bytes": 10, "rebuildCostMs": 1, "lastUseMs": 1, "claimed": false}, {"path": "/unit", "collector": "unit", "class": "sealed", "bytes": 10, "rebuildCostMs": 9999, "lastUseMs": 1, "claimed": false}], "expect": {"status": "plan", "plan": ["/unit", "/image"], "missingBytes": 0}}
+ ],
+ "image": [
+  {"name": "mounted 16 GiB image against 24 GiB, host 10 GiB free", "state": "mounted", "imageBytes": 17179869184, "needBytes": 25769803776, "hostFreeBytes": 10737418240, "expect": {"finding": "storage.image-below-need", "shortBytes": 8589934592, "hostBytesNeeded": 8657043456, "hostShort": false}},
+  {"name": "host has 4 GiB free: host short too", "state": "mounted", "imageBytes": 17179869184, "needBytes": 25769803776, "hostFreeBytes": 4294967296, "expect": {"finding": "storage.image-below-need", "shortBytes": 8589934592, "hostBytesNeeded": 8657043456, "hostShort": true}},
+  {"name": "detached judged by backing file", "state": "detached", "imageBytes": 17179869184, "needBytes": 25769803776, "hostFreeBytes": 10737418240, "expect": {"finding": "storage.image-below-need", "shortBytes": 8589934592, "hostBytesNeeded": 8657043456, "hostShort": false}},
+  {"name": "equal to need is silent", "state": "mounted", "imageBytes": 25769803776, "needBytes": 25769803776, "hostFreeBytes": 1, "expect": {"finding": null}},
+  {"name": "null need is a finding, never silence", "state": "mounted", "imageBytes": 17179869184, "needBytes": null, "hostFreeBytes": 1, "expect": {"finding": "storage.image-need-unknown"}}
+ ]
+}

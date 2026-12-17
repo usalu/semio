@@ -71,6 +71,11 @@ def upgrade_baseline(case):
 for case in FIXTURE["codeSource"]: check(code_source(case)==case["expected"],"codeSource %s: %s"%(case["name"],code_source(case)))
 for case in FIXTURE["upgradeBaseline"]: check(upgrade_baseline(case)==case["expected"],"upgradeBaseline %s"%case["name"])
 for case in FIXTURE["upgradeTimer"]: check((case["lastMs"] is None or case["nowMs"]-case["lastMs"]>=case["intervalMs"])==case["expected"],"upgradeTimer %s"%case)
+
+def exhausted_escalation(case):
+    return case["state"]=="exhausted" and case["nowMs"]>=case["atMs"] and case["nowMs"]-case["atMs"]>=case["afterMs"] and (case["escalatedMs"] is None or case["nowMs"]-case["escalatedMs"]>=case["everyMs"])
+
+for case in FIXTURE["exhaustedEscalation"]: check(exhausted_escalation(case)==case["expected"],"exhaustedEscalation %s"%case)
 if failures:
     for line in failures: print("FAIL "+line)
     sys.exit(1)

@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","required":["before","oldAfter","relabeledAfter","newAfter"],"additionalProperties":false,"properties":{"before":{"const":true},"oldAfter":{"const":false},"relabeledAfter":{"const":false},"newAfter":{"const":true}}}

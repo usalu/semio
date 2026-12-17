@@ -1,0 +1,18 @@
+{
+  "zoneIndex": 2,
+  "value": {
+    "samples": [
+      {
+        "outdoorMeanC": 20,
+        "operativeC": 24,
+        "occupiedFraction": 1
+      }
+    ]
+  },
+  "cancelAfter": [
+    0,
+    1,
+    5,
+    50
+  ]
+}

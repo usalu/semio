@@ -8,7 +8,7 @@ vi.mock("../../🧾️document-state/🟦️.ts", () => ({
 vi.mock("../../🛰️hub-relay/🟦️.ts", () => ({
   sendWireFrame: (_state: unknown, frame: unknown) => harness.sent.push(frame),
 }));
-import { disconnectOriginalUpload, originalUploadFrame, originalUploadRequest } from "../🟦️.ts";
+import { disconnectOriginalUpload, originalUploadFrame, originalUploadRequest, originalUploadText } from "../🟦️.ts";
 
 describe("document original upload worker routing", () => {
   const { scope, bytes, hash } = fixture;
@@ -17,15 +17,15 @@ describe("document original upload worker routing", () => {
     harness.replies = [];
     harness.state = {
       config: { documentId: scope.documentId }, openClientInstanceId: scope.clientInstanceId,
-      frontier: { document_id: scope.documentId }, hubActorReady: true,
-      status: { remote: { kind: "live" } }, socket: { readyState: WebSocket.OPEN },
+      frontier: { document_id: scope.documentId, head_edit_ordinal: 0, head_edit_id: "", last_commit_seq: 0, chain_hash: Array(32).fill(0) }, hubActorReady: true,
+      status: { remote: { kind: "live" } }, socket: { readyState: WebSocket.OPEN, send: (text: string) => harness.sent.push(JSON.parse(text)) },
     };
   });
 
   function open(): number {
     originalUploadRequest({ ...scope, kind: "original-upload-open", length: bytes.length, mediaType: "image/png" });
     const admission = harness.sent[0].OriginalUploadOpen;
-    expect(admission.frontier).toBe(harness.state.frontier);
+    expect(admission.frontier).toEqual(harness.state.frontier);
     return admission.request_id;
   }
 
@@ -59,4 +59,15 @@ describe("document original upload worker routing", () => {
     disconnectOriginalUpload(harness.state, harness.state.socket);
     expect(harness.replies.at(-1).status).toBe("failed");
   });
+  it("routes only matching text receipts from its controlled socket", () => {
+    const request_id = open(), socket = harness.state.socket;
+    expect(originalUploadText(harness.state, { readyState: WebSocket.OPEN } as WebSocket, JSON.stringify({OriginalUploadOpened:{request_id}}))).toBe(false);
+    expect(originalUploadText(harness.state, socket, JSON.stringify({OriginalUploadOpened:{request_id:request_id+1}}))).toBe(true);
+    expect(harness.replies).toEqual([]);
+    expect(originalUploadText(harness.state, socket, JSON.stringify({OriginalUploadOpened:{request_id}}))).toBe(true);
+    expect(harness.replies.at(-1).status).toBe("opened");
+    disconnectOriginalUpload(harness.state, socket);
+    expect(harness.replies.at(-1).status).toBe("failed");
+  });
+
 });

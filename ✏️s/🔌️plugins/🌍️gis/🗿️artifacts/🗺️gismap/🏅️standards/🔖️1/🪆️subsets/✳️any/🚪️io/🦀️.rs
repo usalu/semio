@@ -144,6 +144,14 @@ pub mod io_registry {
         Err(ComposeError { message: "GisMapComposer export: no native or json-bridge source provided".into(), diagnostics: Vec::new() })
     }
 
+    const EXPORT_TXT_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.txt", standard: StandardId("utf-8"), subset: SubsetId("*") };
+    fn compose_export_txt(sources: &[ErasedComposeSource]) -> semio_plugin::io::ComposeFuture<'_> {
+        Box::pin(async move {
+            let snapshot = rebuild_native_snapshot(sources)?;
+            let bytes = crate::standards::v1::subsets::any::io::export::serializers::artifacts::txt::v_utf_8::any::serialize_bytes(&snapshot).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
+            Ok(ComposedArtifact { dialect: EXPORT_TXT_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::High })
+        })
+    }
     const EXPORT_SVG_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.svg", standard: StandardId("1.1"), subset: SubsetId("*") };
     fn compose_export_svg(sources: &[ErasedComposeSource]) -> semio_plugin::io::ComposeFuture<'_> {
         Box::pin(async move {
@@ -194,11 +202,39 @@ pub mod io_registry {
     }
     //#endregion 🔖️ExportEntries
 
+    #[cfg(test)]
+    mod text_export_tests {
+        use super::*;
+        use std::future::Future;
+        use std::task::{Context, Poll, Waker};
+
+        #[test]
+        fn registered_text_export_serializes_the_original_snapshot() {
+            assert!(crate::standards::v1::subsets::any::artifact_declaration::declaration().is_ok());
+            let snapshot = crate::GisMapSnapshot::default();
+            let source = [ErasedComposeSource { dialect: GISMAP_DIALECT, payload: IoPayload::Binary(<crate::GisMapSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&snapshot)) }];
+            let matches: Vec<_> = entries().iter().filter(|entry| entry.writes == EXPORT_TXT_DIALECT && entry.reads == &[GISMAP_DIALECT]).collect();
+            assert_eq!(matches.len(), 1);
+            let keys = store::io::composer_entries_by_key(entries().iter()).expect("GIS IO keys must not conflict");
+            let key = store::io::IoKey::from_owner_counterpart(GISMAP_DIALECT, EXPORT_TXT_DIALECT, store::io::IoDirection::Export);
+            assert!(keys.contains_key(&key));
+            let mut future = (matches[0].compose)(&source);
+            let output = match future.as_mut().poll(&mut Context::from_waker(Waker::noop())) { Poll::Ready(Ok(value)) => value, _ => panic!("text exporter did not produce its result") };
+            assert_eq!(output.dialect, EXPORT_TXT_DIALECT);
+            let IoPayload::Binary(bytes) = output.payload else { panic!("text export requires bytes") };
+            let text = std::str::from_utf8(&bytes).expect("UTF-8 text export");
+            assert_eq!(text, <crate::GisMapSnapshot as pack::snapshot::ArtifactDsl>::print_dsl(&snapshot));
+            let decoded = <crate::GisMapSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text).expect("canonical GIS text");
+            assert_eq!(<crate::GisMapSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&decoded), <crate::GisMapSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&snapshot));
+        }
+    }
+
     pub fn entries() -> &'static [ComposerEntry] {
         ENTRIES
             .get_or_init(|| {
                 vec![
                     composer_entry_of::<GisMapAnyComposer>(),
+                    ComposerEntry { writes: EXPORT_TXT_DIALECT, reads: &[GISMAP_DIALECT], compose: compose_export_txt },
                     ComposerEntry { writes: EXPORT_SVG_DIALECT, reads: &[GISMAP_DIALECT], compose: compose_export_svg },
                     ComposerEntry { writes: EXPORT_PNG_DIALECT, reads: &[GISMAP_DIALECT], compose: compose_export_png },
                     ComposerEntry { writes: EXPORT_JSON_DIALECT, reads: &[GISMAP_DIALECT], compose: compose_export_json },

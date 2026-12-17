@@ -1,0 +1,7 @@
+[
+  {"id":"base-report","sections":{},"accepted":true},
+  {"id":"event-daemons","sections":{"eventDaemons":[{"program":"fseventsd","pid":12,"rssMegabytes":20,"cpuPercent":0.5}]},"accepted":true},
+  {"id":"event-daemons-and-change-rate","sections":{"eventDaemons":[],"changeRate":{"changesPerMinute":2,"source":"replica","windowSeconds":60,"scanned":7,"truncated":false}},"accepted":true},
+  {"id":"obsolete-disk-arbitration","sections":{"diskArbitration":{"probe":"answered","probeSeconds":10,"hungProcesses":0,"orphanImageHelpers":0}},"accepted":false},
+  {"id":"obsolete-section-with-current-daemons","sections":{"eventDaemons":[],"diskArbitration":null},"accepted":false}
+]

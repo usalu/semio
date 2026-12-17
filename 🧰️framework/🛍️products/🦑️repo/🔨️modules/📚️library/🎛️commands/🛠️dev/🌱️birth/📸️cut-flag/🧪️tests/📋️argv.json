@@ -1,0 +1,6 @@
+[
+  ["dev", "playground", "generation2d", "react", "prototype"],
+  ["dev", "playground", "generation3d", "react", "prototype", "--serve-existing"],
+  ["dev", "playground", "generation2d", "native", "prototype"],
+  ["dev", "playground", "generation2d", "react", "release"]
+]

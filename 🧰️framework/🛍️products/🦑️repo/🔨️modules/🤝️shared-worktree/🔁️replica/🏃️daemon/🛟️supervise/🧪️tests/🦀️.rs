@@ -306,3 +306,22 @@ fn the_native_publication_pins_the_event_version_like_the_typescript_one_and_a_p
     assert_eq!(removed, Vec::<String>::new(), "the pinned old snapshot stays although only one is kept");
     assert!(code::list_store(&store).iter().any(|snapshot| snapshot.digest == old));
 }
+
+#[cfg(unix)]
+#[test]
+fn a_daemon_opened_on_an_unreadable_topology_gains_its_sidecars_once_the_topology_is_readable() {
+    let root = sidecar_machine("late-topology");
+    let topology = MODULE.split('/').fold(root.clone(), |base, part| base.join(part)).join("🗺️topology").join("🔣️.json");
+    let text = fs::read_to_string(&topology).unwrap();
+    fs::write(&topology, "{").unwrap();
+    let running = "a".repeat(64);
+    let start = now();
+    let mut supervision = Supervision::open(Config { runtime: Some(PathBuf::from("/bin/sh")), ..fast() }, &root, &root.join("store"), "g1-m01", "g1", &running, digest_probe(Arc::new(Mutex::new(running.clone()))), start);
+    assert!(supervision.sidecar_rows().is_empty());
+    fs::write(&topology, text).unwrap();
+    supervision.tick(start + SIDECARS_RETRY_MILLISECONDS - 1, true, Retirement::None, false, &mut |_| {});
+    assert!(supervision.sidecar_rows().is_empty(), "no read before the retry interval");
+    supervision.tick(start + SIDECARS_RETRY_MILLISECONDS, true, Retirement::None, false, &mut |_| {});
+    assert_eq!(supervision.sidecar_rows().iter().map(|row| row["name"].clone()).collect::<Vec<_>>(), vec![json!("worker")]);
+    supervision.close(now());
+}

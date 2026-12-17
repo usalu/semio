@@ -1,0 +1,90 @@
+{
+  "scope": {
+    "activation": "drawing-editor@17",
+    "bodyKey": "layers",
+    "treeKey": "layers-root",
+    "documentRevision": "5555555555555555555555555555555555555555555555555555555555555555",
+    "expansionRevision": 41,
+    "selectionRevision": 7
+  },
+  "cases": [
+    {
+      "name": "matching cut",
+      "current": {},
+      "reply": {},
+      "commit": true
+    },
+    {
+      "name": "document changed",
+      "current": {
+        "documentRevision": "6666666666666666666666666666666666666666666666666666666666666666"
+      },
+      "reply": {},
+      "commit": false
+    },
+    {
+      "name": "collapsed a branch",
+      "current": {
+        "expansionRevision": 42
+      },
+      "reply": {},
+      "commit": false
+    },
+    {
+      "name": "new selection",
+      "current": {
+        "selectionRevision": 8
+      },
+      "reply": {},
+      "commit": false
+    },
+    {
+      "name": "body replaced",
+      "current": {
+        "bodyKey": "outline"
+      },
+      "reply": {},
+      "commit": false
+    },
+    {
+      "name": "tree replaced",
+      "current": {
+        "treeKey": "thumbnail-tree"
+      },
+      "reply": {},
+      "commit": false
+    },
+    {
+      "name": "actor remounted",
+      "current": {
+        "activation": "drawing-editor@18"
+      },
+      "reply": {},
+      "commit": false
+    },
+    {
+      "name": "foreign result",
+      "current": {},
+      "reply": {
+        "activation": "drawing-editor@99"
+      },
+      "commit": false
+    },
+    {
+      "name": "foreign body result",
+      "current": {},
+      "reply": {
+        "bodyKey": "outline"
+      },
+      "commit": false
+    },
+    {
+      "name": "old source result",
+      "current": {},
+      "reply": {
+        "documentRevision": "4444444444444444444444444444444444444444444444444444444444444444"
+      },
+      "commit": false
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+# EN 1998 design-case input schema gap
+
+EN1998 input vocabulary JSON was at 192 records while the active Rust vocabulary contained additional fields. Retained cohort `.cache/f/lost/1797006307774-000006-g1-m05/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json` had 222 records. Structural multiset comparison established exactly 30 additive records and no removal or alteration of existing records. Guarded recovery retained the live before-image and candidate in `norm-reconcile-candidates-2026-12-13.json`; it restores the C98-30–32 and circular-splice schema entries.
+
+After this recovery, 27 Rust input keys remain absent from JSON even in the retained cohort: `conf_available_ductility`, `conf_basis`, `conf_concrete_mean`, `conf_concrete_strain`, `conf_confidence`, `conf_demand_basis`, `conf_diameter`, `conf_fibre_strain`, `conf_gap`, `conf_height`, `conf_jacket_strain`, `conf_modulus`, `conf_radius`, `conf_section`, `conf_strain`, `conf_target_ductility`, `conf_thickness`, `conf_ultimate`, `conf_width`, `cyclic_frp_basis`, `cyclic_frp_depth`, `cyclic_frp_factor`, `cyclic_frp_height`, `cyclic_frp_length`, `cyclic_frp_thickness`, `cyclic_frp_ultimate`, `cyclic_frp_width`. These correspond to active C98-24–26 confinement and cyclic FRP design cases. The absence is a schema contract gap, not proof that the live editor cannot render them: the editor currently consumes the Rust input registry. Author and independently verify corresponding JSON specifications and a schema-to-Rust parity test; no matching retained schema source was found in the local lost cohort.
+
+The EN1993 authored thermal kernel separately passed three isolated Rust tests under a managed 256 MB reservation: published Fluent benchmark and grid agreement, independent two-axis Fourier reference, and invalid input/cancellation/equilibrium. Source SHA-256 `3eeb75f4479c93b5350d9cb9b6c8492bd06ad0a5c327f006c2b262b3f1411a87` matched the ticket-retained bytes before and after compilation. This is kernel verification rather than a full crate or hosted editor test.
+
+
+## Parity completed
+
+All 27 C98-24–26 entries were added to the authored JSON vocabulary with case-specific scope, bilingual labels, confidence, units, examples, and choices matching the current native registry. The exact before-image and candidate are retained in `norm-reconcile-candidates-2026-12-13.json`.
+
+The new maintained `🧪️tests/🔬️unit/input-schema.py` first failed for the 27 missing keys and then passed both checks after the schema update. Third-party Python jsonschema validates the document against the repository Draft 7 schema; a separate multiset check compares all 249 JSON and native rows for key, scope, kind and both labels, including duplicate keys in different scopes. Detailed checks compare all 27 new records for unit IDs, examples and choices. Both registries have 244 unique keys. No Cargo build was run.

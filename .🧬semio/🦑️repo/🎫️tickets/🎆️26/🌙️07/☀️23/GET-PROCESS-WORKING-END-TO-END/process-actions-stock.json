@@ -1,0 +1,83 @@
+[
+ {
+  "name": "wait for the initial document",
+  "js": "(async()=>'w')()",
+  "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+  "timeoutMs": 420000,
+  "settleMs": 2000
+ },
+ {
+  "name": "M0 document loaded",
+  "js": "(async()=>{const h=window.__h;await h.actions();window.__m={HDR:['METAL','CONCRETE','ROBOTIC','WOOD'],k:0,\nOFFS:[[0,0],[-0.03,0.02],[0.03,-0.02],[-0.02,-0.03],[0.02,0.03],[-0.04,0],[0.04,0],[0,-0.04],[0,0.04],[-0.03,-0.02],[0.03,0.02]],\noffset(){return this.OFFS[this.k%this.OFFS.length]},\nutil(){const e=document.querySelector('.semio-world-3d-host');return e&&e.dataset.selectionJson?JSON.parse(e.dataset.selectionJson).activeUtility:null},\ninstalled(){const l=window.__h.labels();const hdr=['CAPABILITY',...this.HDR].map(x=>l.indexOf(x)).filter(i=>i>=0);const end=hdr.length?Math.min(...hdr):l.length;return l.slice(0,end)},\nasync only(sec){const h=window.__h;let n=0;for(const s of document.querySelectorAll('[data-slot=tree-section-row]')){const nm=s.innerText.trim().split('\\n')[0].trim();if(!this.HDR.includes(nm))continue;const want=nm===sec;if((s.getAttribute('aria-expanded')==='true')!==want){s.click();n++;await h.wait(700)}}return n},\nasync install(label,sec){const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'workshop rows');if(this.installed().includes(label))return 'already';const row=()=>{const s=[...document.querySelectorAll('[data-slot=tree-section-row]')].find(s=>s.innerText.trim().split('\\n')[0].trim()===sec);const w=s&&s.closest('[data-slot=tree-section-wrapper]');return w?h.find(label,w):h.find(label)};for(let i=0;i<3&&!row();i++){await this.only(sec);await h.wait(600)}if(!row())throw new Error('ASSERT row '+label+' missing; sections '+h.json([...document.querySelectorAll('[data-slot=tree-section-row]')].map(s=>s.innerText.trim().split('\\n')[0]+':'+s.getAttribute('aria-expanded')))+' labels '+h.json(h.labels().slice(0,60)));row().click();await h.until(()=>this.installed().includes(label),60000,label+' installed');return 'installed'},\nasync openRoot(){for(const s of document.querySelectorAll('[data-slot=tree-section-row]')){if(/^panel:framework\\.panel\\.catalogue\\/.*catalogue\\.workshop$/.test(s.id)&&s.getAttribute('aria-expanded')!=='true'){s.click();await window.__h.wait(700)}}},\nasync expandCat(sec){await this.only(sec)},\nasync arm(machine,cap,sec){const h=window.__h;await h.panel('Catalogue');await window.__m.openRoot();await h.until(()=>h.labels().some(l=>l.includes(' — ')),30000,'catalogue');await this.expandCat(sec);const lab=machine+' — '+cap;const find=()=>[...document.querySelectorAll('[data-slot=tree-label]')].find(e=>{const t=window.__h.nm(e).replace(/^[⚠✕]\\s*/,'');return t===lab});const el=await h.until(find,30000,'catalogue row '+lab);const row=el.closest('[data-slot=tree-row-content]');const b=[...row.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim()==='Place capability');if(!b)throw new Error('ASSERT not placeable: '+el.innerText.trim());b.click();await h.until(()=>this.util()==='placeCapability',20000,'armed '+lab);return lab},\nasync params(cap){const h=window.__h;if(!document.querySelector('input[aria-label=\"Kerf (mm)\"]')){const b=h.find(cap);if(b)b.click();await h.until(()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]'),15000,'parameter rows of '+cap)}return true},\nasync snap(){const h=window.__h;await h.actions();return h.steps()},\nasync doc(){const h=window.__h;await h.actions();const s=h.steps();await h.panel('Artifact');return {steps:s,rows:h.labels(),picker:document.querySelector('[role=combobox][aria-label=Example]').innerText.trim()}}};await h.stepsNow(s=>s.n===4,150000,'demo steps');return h.json(await window.__m.doc())})()",
+  "settleMs": 300,
+  "timeoutMs": 170000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "S1 select the Timber Beam stock row and read its Inspection fields",
+  "js": "(async()=>{const h=window.__h;await h.panel('Artifact');await h.until(()=>h.rowStart('Timber Beam'),30000,'stock row');return 'p'})()",
+  "settleMs": 1000,
+  "pointer": "(async()=>{return window.__h.ptr(window.__h.rowStart('Timber Beam'))})()"
+ },
+ {
+  "name": "S1b Inspection shows the stock with Width, Depth, Height and X, Y, Z, Angle",
+  "js": "(async()=>{const h=window.__h;window.__s={\nread(){const o={};for(const n of ['Label','Width','Depth','Height','X','Y','Z','Angle']){const e=document.querySelector('input[aria-label=\"'+n+'\"]');o[n]=e?(n==='Label'?e.value:+e.value):null}return o},\nworld(){const w=document.querySelector('.semio-world-3d-host');const inst=JSON.parse((w&&w.dataset.instancesJson)||'[]').find(i=>i.label==='Timber Beam')||null;const meshes=JSON.parse((w&&w.dataset.meshesJson)||'[]');const mesh=inst&&meshes.find(x=>x.id===inst.meshId);const text=JSON.stringify([inst&&{...inst},mesh&&mesh.data]);let hash=0;for(let i=0;i<text.length;i++)hash=(hash*31+text.charCodeAt(i))|0;return {hash,inst:!!inst}},\nasync set(name,value){const h=window.__h;h.setInput(document.querySelector('input[aria-label=\"'+name+'\"]'),value);await h.until(()=>Math.abs(+document.querySelector('input[aria-label=\"'+name+'\"]').value-value)<1e-6,20000,name+' shows '+value)},\nasync shows(name,value,what){const h=window.__h;await h.until(()=>{const e=document.querySelector('input[aria-label=\"'+name+'\"]');return e&&Math.abs(+e.value-value)<1e-6},30000,what+': '+name+' back to '+value)}};await h.panel('Inspection');await h.until(()=>document.querySelector('input[aria-label=Height]')&&document.querySelector('input[aria-label=X]'),30000,'stock fields');const s=window.__s.read();h.ok(s.Label==='Timber Beam'&&s.Width>0&&s.Depth>0&&s.Height>0,'stock fields '+h.json(s));window.__s0=s;window.__w0=window.__s.world();await h.actions();window.__v0=h.steps();h.ok(window.__v0.n===4&&Number.isFinite(window.__v0.vol),'steps '+h.json(window.__v0));await h.panel('Inspection');return h.json({s,w:window.__w0,v:window.__v0})})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ },
+ {
+  "name": "S2 resize: Height x 1.25 is committed, the stock mesh changes and no step is lost",
+  "js": "(async()=>{const h=window.__h;const s0=window.__s0;const target=+(s0.Height*1.25).toPrecision(6);await window.__s.set('Height',target);await h.wait(2500);window.__h125=target;const w=await h.until(()=>{const x=window.__s.world();return x.hash!==window.__w0.hash?x:null},60000,'stock mesh changed');await h.actions();const v=await h.stepsNow(s=>s.n===4&&Number.isFinite(s.vol),90000,'4 steps with a preview');h.ok(Math.abs(v.vol-window.__v0.vol)>1e-6,'volume did not follow the resize '+h.json([window.__v0,v]));window.__v1=v;await h.panel('Inspection');const r=window.__s.read();h.ok(Math.abs(r.Width-s0.Width)<1e-9&&Math.abs(r.Depth-s0.Depth)<1e-9&&Math.abs(r.X-s0.X)<1e-9,'a resize must not touch width, depth or position '+h.json([s0,r]));return h.json({target,v,r})})()",
+  "settleMs": 300,
+  "timeoutMs": 170000
+ },
+ {
+  "name": "S3 Undo restores the stock height, mesh and volume",
+  "js": "(async()=>{const h=window.__h;await h.click('Undo');await h.until(()=>window.__s.world().hash===window.__w0.hash,60000,'stock mesh restored');const v=await h.stepsNow(s=>s.n===4&&Number.isFinite(s.vol)&&Math.abs(s.vol-window.__v0.vol)<1e-6,90000,'volume restored');await h.panel('Inspection');await window.__s.shows('Height',window.__s0.Height,'undo');return h.json(v)})()",
+  "settleMs": 300,
+  "timeoutMs": 170000
+ },
+ {
+  "name": "S4 Redo re-applies the resize",
+  "js": "(async()=>{const h=window.__h;await h.click('Redo');const v=await h.stepsNow(s=>s.n===4&&Number.isFinite(s.vol)&&Math.abs(s.vol-window.__v1.vol)<1e-6,90000,'volume re-applied');await h.panel('Inspection');await window.__s.shows('Height',window.__h125,'redo');return h.json(v)})()",
+  "settleMs": 300,
+  "timeoutMs": 170000
+ },
+ {
+  "name": "S5 Undo again so the move starts from the original stock",
+  "js": "(async()=>{const h=window.__h;await h.click('Undo');await h.until(()=>window.__s.world().hash===window.__w0.hash,60000,'stock mesh restored');await h.panel('Inspection');await window.__s.shows('Height',window.__s0.Height,'undo');return 'ok'})()",
+  "settleMs": 300,
+  "timeoutMs": 120000
+ },
+ {
+  "name": "S6 move: X + 0.05 is committed, the stock moves and its volume and size stay",
+  "js": "(async()=>{const h=window.__h;const s0=window.__s0;const target=+(s0.X+0.05).toPrecision(6);await window.__s.set('X',target);await h.wait(2500);window.__x1=target;await h.until(()=>window.__s.world().hash!==window.__w0.hash,60000,'stock instance moved');await h.actions();const v=await h.stepsNow(s=>s.n===4&&Number.isFinite(s.vol),90000,'4 steps with a preview');h.ok(Math.abs(v.vol-window.__v0.vol)<=1e-6*Math.max(1,window.__v0.vol),'a move changed the volume '+h.json([window.__v0,v]));await h.panel('Inspection');const r=window.__s.read();h.ok(Math.abs(r.Width-s0.Width)<1e-9&&Math.abs(r.Height-s0.Height)<1e-9&&Math.abs(r.Depth-s0.Depth)<1e-9,'a move must not resize '+h.json([s0,r]));return h.json({target,v,r})})()",
+  "settleMs": 300,
+  "timeoutMs": 170000
+ },
+ {
+  "name": "S7 Undo restores the stock position",
+  "js": "(async()=>{const h=window.__h;await h.click('Undo');await h.until(()=>window.__s.world().hash===window.__w0.hash,60000,'stock instance restored');await h.panel('Inspection');await window.__s.shows('X',window.__s0.X,'undo');return 'ok'})()",
+  "settleMs": 300,
+  "timeoutMs": 120000
+ },
+ {
+  "name": "S8 Redo re-applies the move",
+  "js": "(async()=>{const h=window.__h;await h.click('Redo');await h.until(()=>window.__s.world().hash!==window.__w0.hash,60000,'stock instance moved again');await h.panel('Inspection');await window.__s.shows('X',window.__x1,'redo');return 'ok'})()",
+  "settleMs": 300,
+  "timeoutMs": 120000
+ },
+ {
+  "name": "S9 a non-numeric Height is refused and the stock is unchanged",
+  "js": "(async()=>{const h=window.__h;const before=window.__s.read();h.setInput(document.querySelector('input[aria-label=Height]'),'abc');await h.wait(2500);await h.panel('Artifact');await h.panel('Inspection');await h.until(()=>document.querySelector('input[aria-label=Height]'),20000,'height');const after=window.__s.read();h.ok(Math.abs(after.Height-before.Height)<1e-9,'height changed to '+after.Height);return h.json({before,after})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "S10 Undo the move to leave the demo as it was",
+  "js": "(async()=>{const h=window.__h;await h.click('Undo');await h.until(()=>window.__s.world().hash===window.__w0.hash,60000,'stock instance restored');await h.actions();const v=await h.stepsNow(s=>s.n===4&&Math.abs(s.vol-window.__v0.vol)<1e-6,90000,'original volume');return h.json(v)})()",
+  "settleMs": 300,
+  "timeoutMs": 120000
+ }
+]

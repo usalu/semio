@@ -17,6 +17,9 @@ static RULES: LazyLock<Value> = LazyLock::new(|| super::policy::schema()["defini
 
 fn rule(key: &str) -> &'static str { RULES[key].as_str().unwrap_or_default() }
 
+/// 🧬️ The workspace-relative source of authored generator contracts.
+pub fn taxonomy_path() -> &'static str { rule("taxonomy") }
+
 /// 🔤️ Orders two strings like JavaScript's default sort, by UTF-16 code unit.
 pub fn utf16(left: &str, right: &str) -> std::cmp::Ordering { left.encode_utf16().cmp(right.encode_utf16()) }
 
@@ -178,7 +181,7 @@ impl<'a> Native<'a> {
     /// 🧬️ The workspace taxonomy's `generatorContracts`, read once per run.
     pub fn generator_contracts(&self) -> Result<&Value, String> {
         self.contracts.get_or_init(|| {
-            let path = self.workspace.join(rule("taxonomy"));
+            let path = self.workspace.join(taxonomy_path());
             let text = match std::fs::read_to_string(&path) { Ok(text) => text, Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(json!({})), Err(error) => return Err(format!("{}: {error}", path.display())) };
             serde_json::from_str::<Value>(&text).map(|mut taxonomy| taxonomy["generatorContracts"].take()).map_err(|error| format!("{}: {error}", path.display()))
         }).as_ref().map_err(Clone::clone)

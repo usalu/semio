@@ -1,0 +1,9 @@
+[
+ {"at":0,"availableMegabytes":null,"events":[{"kind":"submit","id":"a","reserveMegabytes":512},{"kind":"submit","id":"b","reserveMegabytes":512},{"kind":"submit","id":"zero","reserveMegabytes":0}],"queued":["a","b"],"running":["zero"]},
+ {"at":1,"availableMegabytes":null,"events":[{"kind":"cancel","id":"b"},{"kind":"complete","id":"zero"}],"queued":["a"],"running":[]},
+ {"at":2,"availableMegabytes":4096,"events":[],"queued":[],"running":["a"]},
+ {"at":3,"availableMegabytes":null,"events":[{"kind":"submit","id":"c","reserveMegabytes":512}],"queued":["c"],"running":["a"]},
+ {"at":4,"availableMegabytes":null,"events":[{"kind":"complete","id":"a"},{"kind":"cancel","id":"c"}],"queued":[],"running":[]},
+ {"at":5,"availableMegabytes":null,"events":[{"kind":"submit","id":"d","reserveMegabytes":512}],"queued":["d"],"running":[]},
+ {"at":6,"availableMegabytes":4096,"events":[],"queued":[],"running":["d"]}
+]

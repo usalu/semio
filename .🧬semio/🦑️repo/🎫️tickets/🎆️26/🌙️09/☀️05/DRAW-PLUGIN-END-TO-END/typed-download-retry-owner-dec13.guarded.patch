@@ -1,0 +1,136 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📤️SegmentedDownload/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📤️SegmentedDownload/🟦️.ts
+@@ -169,41 +169,75 @@
+   return { read: async origin => admit(await calls.read(origin)), retire: async origin => admit(await calls.retire(origin)), drive: calls.drive };
+ }
+ 
+-/** 🧹 Retains failed transfers until the same port accepts custody or declares the exact token unknown. */
++type TypedDownloadRetryEntry = { readonly origin: TypedDownloadOrigin; readonly port: TypedDownloadPort; phase: "retire" | "drive" };
++type TypedDownloadRetryClock = Readonly<{ schedule: (delay: number, run: () => void) => unknown; cancel: (handle: unknown) => void }>;
++const typedDownloadRetryClock: TypedDownloadRetryClock = {
++  schedule: (delay, run) => { const timer = setTimeout(run, delay); (timer as unknown as { unref?: () => void }).unref?.(); return timer; },
++  cancel: handle => clearTimeout(handle as ReturnType<typeof setTimeout>),
++};
++
++/** 🧹 Owns failed transfers across renders and retries bounded batches until transfer and wake or paid close. */
+ export class TypedDownloadRetirementOwner {
+-  private readonly pending = new Map<TypedDownloadPort, Map<string, { origin: TypedDownloadOrigin; phase: "retire" | "drive" }>>();
++  private readonly pending = new Map<TypedDownloadRetryEntry, true>();
++  private readonly byPort = new WeakMap<TypedDownloadPort, Map<string, TypedDownloadRetryEntry>>();
++  private readonly closed = new WeakSet<TypedDownloadPort>();
+   private running: Promise<void> | undefined;
++  private timer: unknown;
++  private delay = 50;
++  constructor(private readonly clock: TypedDownloadRetryClock = typedDownloadRetryClock) {}
+   private key(origin: TypedDownloadOrigin): string { return `${origin.receiver}/${origin.operation}/${origin.generation}/${origin.sequence}/${origin.attempt}`; }
+   retain(origin: TypedDownloadOrigin, port: TypedDownloadPort): void {
+-    let entries = this.pending.get(port);
+-    if (!entries) { entries = new Map(); this.pending.set(port, entries); }
++    if (this.closed.has(port)) return;
++    let entries = this.byPort.get(port);
++    if (!entries) { entries = new Map(); this.byPort.set(port, entries); }
+     const key = this.key(origin);
+-    if (!entries.has(key)) entries.set(key, { origin: Object.freeze({ ...origin }), phase: "retire" });
++    if (!entries.has(key)) { const entry: TypedDownloadRetryEntry = { origin: Object.freeze({ ...origin }), port, phase: "retire" }; entries.set(key, entry); this.pending.set(entry, true); }
++    this.schedule();
+   }
+   retainDrive(origin: TypedDownloadOrigin, port: TypedDownloadPort): void {
+     this.retain(origin, port);
+-    this.pending.get(port)!.get(this.key(origin))!.phase = "drive";
+-  }
+-  get size(): number { let count = 0; for (const entries of this.pending.values()) count += entries.size; return count; }
++    const entry = this.byPort.get(port)?.get(this.key(origin));
++    if (entry) entry.phase = "drive";
++  }
++  get size(): number { return this.pending.size; }
++  /** 🧾 The caller supplies the exact port only after the paid native close has completed. */
++  confirmNativeClose(port: TypedDownloadPort): void { this.closed.add(port); this.schedule(); }
++  private remove(entry: TypedDownloadRetryEntry): void {
++    this.pending.delete(entry);
++    const entries = this.byPort.get(entry.port);
++    entries?.delete(this.key(entry.origin));
++    if (entries?.size === 0) this.byPort.delete(entry.port);
++  }
++  private schedule(): void {
++    if (this.pending.size === 0 || this.running || this.timer !== undefined) return;
++    this.timer = this.clock.schedule(this.delay, () => { this.timer = undefined; void this.retry(); });
++  }
+   retry(): Promise<void> {
+     if (this.running) return this.running;
++    if (this.timer !== undefined) { this.clock.cancel(this.timer); this.timer = undefined; }
+     const run = async () => {
+-      for (const [port, entries] of this.pending) {
+-        for (const [key, entry] of entries) {
+-          try {
+-            if (entry.phase === "retire") {
+-              const result = await port.retire(entry.origin);
+-              if (result !== "accepted" && result !== "unknown") continue;
+-              entry.phase = "drive";
+-            }
+-            await port.drive();
+-            entries.delete(key);
+-          } catch { continue; }
+-        }
+-        if (entries.size === 0) this.pending.delete(port);
++      let progress = false;
++      const limit = Math.min(8, this.pending.size);
++      for (let i = 0; i < limit && this.pending.size > 0; i++) {
++        const entry = this.pending.keys().next().value!;
++        if (this.closed.has(entry.port)) { this.remove(entry); progress = true; continue; }
++        try {
++          if (entry.phase === "retire") {
++            const result = await entry.port.retire(entry.origin);
++            if (this.closed.has(entry.port)) { this.remove(entry); progress = true; continue; }
++            if (result === "accepted" || result === "unknown") { entry.phase = "drive"; progress = true; }
++          }
++          if (entry.phase === "drive") {
++            await entry.port.drive();
++            this.remove(entry); progress = true; continue;
++          }
++        } catch {}
++        if (this.closed.has(entry.port)) { this.remove(entry); progress = true; continue; }
++        this.pending.delete(entry); this.pending.set(entry, true);
+       }
++      this.delay = progress ? 50 : Math.min(this.delay * 2, 5000);
+     };
+-    this.running = run().finally(() => { this.running = undefined; });
++    this.running = run().finally(() => { this.running = undefined; this.schedule(); });
+     return this.running;
+   }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
+@@ -56,7 +56,7 @@
+ import { type PluginDocumentBindingV1, type PluginExtensionCompletion, type PluginExtensionInvokeContext, type PluginWasmHandle } from "../🧷️handle-contract/🟦️.ts";
+ import { coerceTurnResult, documentPortHotBytes, retainedSurfaceId, shellFrameBytes, wirePatchSurfaceId, type WireVariant } from "../🪝️wire-codec/🟦️.ts";
+ import { withTypedOperationCall, typedDownloadPortsByActor } from "../📬️typed-result/🟦️.ts";
+-import { typedDownloadPortFromFundedCalls, type TypedDownloadReceipt, type TypedDownloadRead, type TypedDownloadRetirement } from "../../📤️SegmentedDownload/🟦️.ts";
++import { typedDownloadPortFromFundedCalls, typedDownloadRetirementOwner, type TypedDownloadPort, type TypedDownloadReceipt, type TypedDownloadRead, type TypedDownloadRetirement } from "../../📤️SegmentedDownload/🟦️.ts";
+ import { DEFAULT_SHARD_BUDGET } from "../🛰️runtime-singletons/🟦️.ts";
+ import { getActivationRegistry, rememberInstanceForRecovery, registerOpeningLoss } from "../🛰️runtime-singletons/🟦️.ts";
+ import { serializeCommandIngressForActor, serializeUiRefreshForActor, submitPluginLifecycleTurn } from "../🧵️turn-dispatch/🟦️.ts";
+@@ -111,6 +111,7 @@
+   const { runQueuedTurn } = turns;
+   const typedPortOwners = new Map<number, (token: TypedOperationToken) => import("../../📤️SegmentedDownload/🟦️.ts").TypedDownloadPort>();
+   const releaseTypedPort = (instanceId: number, actorId: string) => { const owner = typedPortOwners.get(instanceId); if (owner && typedDownloadPortsByActor.get(actorId) === owner) typedDownloadPortsByActor.delete(actorId); typedPortOwners.delete(instanceId); };
++  const typedPorts = new Map<number, TypedDownloadPort>();
+   const actorTimers = new Map<number, { actorId: string; dispose: () => void }>();
+   const disposeActorTimers = (instanceId: number, actorId: string): void => { const owner = actorTimers.get(instanceId); if (owner?.actorId === actorId) { actorTimers.delete(instanceId); owner.dispose(); } };
+   const handle: KernelPluginWasmHandle = {
+@@ -137,6 +138,7 @@
+           retire: origin => shardClient.typedDownloadCall("retireTypedDownload", activation, origin, budget) as Promise<TypedDownloadReceipt<TypedDownloadRetirement>>,
+           drive: () => turns.wakeTypedDownload(instanceId, activation),
+         });
++        typedPorts.set(instanceId, port);
+         const typedPort = (token: TypedOperationToken) => { if (token.receiver !== instanceId) throw new Error("typed-download-wrong-receiver"); activation.assertActive(); return port; };
+         typedPortOwners.set(instanceId, typedPort); typedDownloadPortsByActor.set(actorId, typedPort);
+         const live = () => { if (state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId) return false; try { activation.assertActive(); return true; } catch { return false; } };
+@@ -215,6 +217,8 @@
+           }
+           await Promise.allSettled([...(uiReadsByInstance.get(instanceId) ?? [])]);
+           await retireInstanceLifecycle(instanceId, lease, owner);
++          const closedPort = typedPorts.get(instanceId);
++          if (closedPort) { typedDownloadRetirementOwner.confirmNativeClose(closedPort); typedPorts.delete(instanceId); }
+           registry.cancel(actorId);
+           releaseTypedPort(instanceId, actorId); releaseInstanceMaps(instanceId, actorId);
+         }

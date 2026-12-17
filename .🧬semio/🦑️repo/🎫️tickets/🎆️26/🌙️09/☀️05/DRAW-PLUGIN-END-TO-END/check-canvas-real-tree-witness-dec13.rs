@@ -1,0 +1,5 @@
+use semio_ui_retained_tree_tree::{Node, NodeFlags, NodeKey, UiTree, WidgetSpec};
+use semio_ui_declaration::ui::{UiNode, UiPresence, UiTextNode};
+use semio_ui_locale::Label;
+fn node(text:&str)->Node { Node::new(NodeKey::Positional(0,0),WidgetSpec(UiNode::Text(UiTextNode{value:Label::data(text),emphasize:None,data_attributes:None,presence:UiPresence::default(),menu:None}))) }
+#[test] fn actual_tree_incarnation_source_and_state(){let mut a=UiTree::new();let mut b=UiTree::new();let aid=a.try_admit_incarnation().unwrap();let bid=b.try_admit_incarnation().unwrap();let x=a.insert_child(None,node("old"));let y=b.insert_child(None,node("new"));assert_eq!(x,y);assert_eq!(a.node_mutation_stamp(x),b.node_mutation_stamp(y));assert_ne!(aid,bid);let stamp=a.node_mutation_stamp(x).unwrap();a.node_state_mut(x).unwrap().disclosure_open=Some(true);a.node_flags_mut(x).unwrap().set(NodeFlags::DIRTY_PAINT,true);a.mark_dirty(x,NodeFlags::DIRTY_LAYOUT);assert_eq!(a.node_mutation_stamp(x),Some(stamp));*a.node_mut(x).unwrap()=node("new");assert_ne!(a.node_mutation_stamp(x),Some(stamp));assert_eq!(a.incarnation(),Some(aid));}

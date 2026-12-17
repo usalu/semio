@@ -1,0 +1,15 @@
+{
+  "projects": [
+    { "id": "cad", "prefixes": ["✏️s/🔌️plugins/📐️cad/", "✏️s/🧑‍💻dev/📐️cad/", "✏️s/🔨️modules/🌐️spatial-kernel/"] },
+    { "id": "renderer", "prefixes": ["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/"] },
+    { "id": "shared", "prefixes": ["✏️s/🔌️plugins/📐️cad/"] }
+  ],
+  "cases": [
+    { "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/🖱️selection-focus/🟦️.tsx", "candidates": ["renderer"] },
+    { "file": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/a/📚️examples/b/🧪️tests/🧩️example/🟦️.ts", "candidates": ["cad", "shared"] },
+    { "file": "✏️s/🧑‍💻dev/📐️cad/🧪️tests/🔬️layering/🟦️.ts", "candidates": ["cad"] },
+    { "file": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🗺️spatial/🧪️tests/🧪️semio-tech-cad-js-core-model-commit-mesh/🟦️.ts", "candidates": ["cad"] },
+    { "file": "✏️s/🔌️plugins/📐️cad-extra/test.ts", "candidates": [] },
+    { "file": "other/test.ts", "candidates": [] }
+  ]
+}

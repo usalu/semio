@@ -1,0 +1,2702 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
+@@ -60,6 +60,12 @@
+     Entry { id: "C98-33", part: "EN 1998-3:2005+AC:2013", clause: "A.4.4.4(3)", en: "FRP end-lap plastic rotation factor", de: "Plastischer Drehfaktor eines Faserverbund-Endstoßes", inputs: &["lap_rotation_basis", "lap_rotation_source", "lap_rotation_length", "lap_rotation_wrap", "lap_rotation_bar", "lap_rotation_yield", "lap_rotation_concrete", "lap_rotation_confinement", "lap_rotation_bars"], eval: evaluators::retrofit::end_lap_rotation },
+     Entry { id: "C98-34", part: "EN 1998-4:2006", clause: "4.5.1.3(3)", en: "Tank wall at pipe attachment", de: "Tankwand am Rohrleitungsanschluss", inputs: &["tank_attachment_basis", "tank_attachment_source", "tank_attachment_factor", "tank_attachment_action", "tank_attachment_elastic"], eval: evaluators::tank_pipe_attachment },
+     Entry { id: "C98-35", part: "EN 1998-4:2006", clause: "6.6(3) and (4)", en: "Fault crossing orientation", de: "Orientierung der Verwerfungsquerung", inputs: &["pipe_orientation_basis", "pipe_orientation_source", "pipe_orientation_fault", "pipe_orientation_angle", "pipe_orientation_practical", "pipe_orientation_strike_projection"], eval: evaluators::pipe_fault_orientation },
++    Entry { id: "C98-36", part: "EN 1998-4:2006", clause: "4.5.2.3(1) and (2)P", en: "Tank piping displacement and connection yielding", de: "Rohrleitungsverschiebung und Fließbeginn am Tankanschluss", inputs: &["tank_uls_basis", "tank_uls_source", "tank_uls_anchor_distance", "tank_uls_ground_displacement", "tank_uls_applied_displacement", "tank_uls_overstrength", "tank_uls_pipe_resistance", "tank_uls_connection_resistance"], eval: evaluators::tank_piping_uls },
++    Entry { id: "C98-37", part: "EN 1998-4:2006", clause: "4.6.1(1)P–(3)P", en: "Secondary containment for tanks", de: "Sekundärumschließung von Tanks", inputs: &["tank_bund_scope", "tank_bund_layout_source", "tank_bund_layout", "tank_bund_consequence", "tank_bund_integrity", "tank_bund_integrity_source"], eval: evaluators::tank_bunding },
++    Entry { id: "C98-38", part: "EN 1998-4:2006", clause: "4.6.2(1)P–(3)", en: "Tank freeboard and sloshing protection", de: "Freibord und Schutz gegen Schwappen bei Tanks", inputs: &["tank_slosh_scope", "tank_slosh_source", "tank_slosh_wave", "tank_slosh_freeboard", "tank_slosh_protection", "tank_slosh_protection_source"], eval: evaluators::tank_freeboard },
++    Entry { id: "C98-39", part: "EN 1998-4:2006", clause: "A.10.2–A.10.3", en: "Steel tank shell buckling", de: "Schalenbeulen bei Stahltanks", inputs: &["tank_shell_source", "tank_shell_radius", "tank_shell_thickness", "tank_shell_modulus", "tank_shell_yield_stress", "tank_shell_min_pressure", "tank_shell_max_pressure", "tank_shell_quality", "tank_shell_elastic_demand", "tank_shell_plastic_demand"], eval: evaluators::tank_shell_buckling },
++    Entry { id: "C98-40", part: "EN 1998-4:2006", clause: "A.9.5 (A.61)", en: "Plastic rotation of the tank base plate", de: "Plastische Rotation der Tankbodenplatte", inputs: &["tank_base_plate_basis", "tank_base_plate_source", "tank_base_plate_radius", "tank_base_plate_separation", "tank_base_plate_uplift", "tank_base_plate_capacity", "tank_base_plate_capacity_source"], eval: evaluators::tank_base_plate_rotation },
++    Entry { id: "C98-41", part: "EN 1998-4:2006", clause: "A.10.1", en: "Tank wall-to-bottom corner integrity", de: "Integrität des Tankwand-Boden-Anschlusses", inputs: &["tank_corner_anchorage", "tank_corner_location", "tank_corner_analysis", "tank_corner_criteria", "tank_corner_stress", "tank_corner_strain"], eval: evaluators::tank_corner_integrity },
+ ];
+ 
+ fn case_entry(e: &'static Entry) -> CaseEntry {
+@@ -77,16 +83,19 @@
+             .into_iter()
+             .map(|row| {
+                 let builder = base(row.key, format!("{} – {}", e.en, row.en), format!("{} – {}", e.de, row.de))
+-                    .explanation(LocalizedCopy::new(row.steps.clone(), row.steps))
++                    .explanation(row.steps)
+                     .remedies_attached_by("evaluate_case");
+-                let computed = Quantity::new(row.kind, row.demand);
++                let Some((kind, demand, capacity)) = row.values else {
++                    return builder.evidence_only(row.status.unwrap_or(CheckStatus::UnverifiedBasis)).build();
++                };
++                let computed = Quantity::new(kind, demand);
+                 if row.status == Some(CheckStatus::Info) {
+                     return builder.informative(computed).build();
+                 }
+                 if row.status == Some(CheckStatus::UnverifiedBasis) {
+                     return builder.status(CheckStatus::UnverifiedBasis).build();
+                 }
+-                let builder = builder.utilization(computed, Quantity::new(row.kind, row.capacity));
++                let builder = builder.utilization(computed, Quantity::new(kind, capacity));
+                 match row.status {
+                     Some(status) => builder.status(status).build(),
+                     None => builder.build(),
+@@ -136,6 +145,12 @@
+             case.values = case.values.with_text(key, "unconfirmed");
+         }
+         if entry.id == "C98-32" { case.values = design_case::CaseValues::default().with_text("effective_frp_basis", "unconfirmed"); }
++        if entry.id == "C98-41" { case.values = design_case::CaseValues::default().with_text("tank_corner_anchorage", "unconfirmed"); }
++        if entry.id == "C98-40" { case.values = design_case::CaseValues::default().with_text("tank_base_plate_basis", "unconfirmed"); }
++        if entry.id == "C98-39" { case.values = design_case::CaseValues::default().with_text("tank_shell_quality", "unconfirmed"); }
++        if entry.id == "C98-38" { case.values = design_case::CaseValues::default().with_text("tank_slosh_scope", "unconfirmed"); }
++        if entry.id == "C98-37" { case.values = design_case::CaseValues::default().with_text("tank_bund_scope", "unconfirmed"); }
++        if entry.id == "C98-36" { case.values = design_case::CaseValues::default().with_text("tank_uls_basis", "unconfirmed"); }
+         if entry.id == "C98-34" { case.values = design_case::CaseValues::default().with_text("tank_attachment_basis", "unconfirmed"); }
+         if entry.id == "C98-35" { case.values = design_case::CaseValues::default().with_text("pipe_orientation_basis", "unconfirmed"); }
+         if entry.id == "C98-33" { case.values = design_case::CaseValues::default().with_text("lap_rotation_basis", "unconfirmed"); }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
+@@ -274,4 +274,47 @@
+     InputSpec::number("tank_attachment_action", "Matched seismic pipe force", "Zugeordnete seismische Rohrleitungskraft", UnitId::Newton).example(10000.0).scope("C98-34"),
+     InputSpec::number("tank_attachment_elastic", "Documented elastic force limit of tank attachment", "Dokumentierter elastischer Kraftgrenzwert am Tankanschluss", UnitId::Newton).example(13000.0).scope("C98-34"),
+     InputSpec::number("lap_rotation_bars", "Total number of lapped bars", "Gesamtzahl der gestoßenen Stäbe", UnitId::One).example(8.0).scope("C98-33"),
++    InputSpec::choice("tank_uls_basis", "Basis for the most adverse relative displacement", "Grundlage der ungünstigsten Relativverschiebung", &[InputChoice::new("unconfirmed", "Basis unconfirmed", "Grundlage unbestätigt"), InputChoice::new("simplified", "Use expression (4.1) where better data or analysis are unavailable", "Gleichung (4.1) bei fehlenden zuverlässigeren Daten oder Berechnungen anwenden"), InputChoice::new("project", "Use documented project displacement in the most adverse direction", "Dokumentierte Projektverschiebung in ungünstigster Richtung ansetzen")]).example_text("simplified").scope("C98-36"),
++    InputSpec::text("tank_uls_source", "Source for displacement, force mode and resistances", "Quelle für Verschiebung, Kraftrichtung und Widerstände").example_text("Connection calculation ULS-1").scope("C98-36"),
++    InputSpec::number("tank_uls_anchor_distance", "Distance from the first pipe anchor to the tank connection", "Abstand vom ersten Rohrfestpunkt zum Tankanschluss", UnitId::Metre).example(100.0).scope("C98-36"),
++    InputSpec::number("tank_uls_ground_displacement", "Design ground displacement for expression (4.1)", "Bemessungswert der Bodenverschiebung für Gleichung (4.1)", UnitId::Metre).example(0.2).scope("C98-36"),
++    InputSpec::number("tank_uls_applied_displacement", "Relative displacement included in the connection analysis", "Im Anschlussnachweis berücksichtigte Relativverschiebung", UnitId::Metre).example(0.04).scope("C98-36"),
++    InputSpec::number("tank_uls_overstrength", "Selected national piping overstrength factor γp2", "Gewählter nationaler Überfestigkeitsbeiwert der Rohrleitung γp2", UnitId::One).example(1.3).scope("C98-36"),
++    InputSpec::number("tank_uls_pipe_resistance", "Design resistance of the pipe in the matched force mode", "Bemessungswiderstand der Rohrleitung in zugeordneter Kraftrichtung", UnitId::Newton).example(10000.0).scope("C98-36"),
++    InputSpec::number("tank_uls_connection_resistance", "Design force at first yield of the tank connection", "Bemessungskraft bei Fließbeginn am Tankanschluss", UnitId::Newton).example(13000.0).scope("C98-36"),
++    InputSpec::choice("tank_bund_scope", "Tanks within the leakage-control scope", "Tanks im Anwendungsbereich der Leckagebegrenzung", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("single", "Single tank with leakage-control duty", "Einzeltank mit Pflicht zur Leckagebegrenzung"), InputChoice::new("group", "Tank group with leakage-control duty", "Tankgruppe mit Pflicht zur Leckagebegrenzung")]).example_text("group").scope("C98-37"),
++    InputSpec::text("tank_bund_layout_source", "Layout and consequence assessment reference", "Quelle zur Anordnung und Folgenbewertung").example_text("Containment layout L-1").scope("C98-37"),
++    InputSpec::choice("tank_bund_layout", "Secondary containment arrangement", "Anordnung der Sekundärumschließung", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("none", "No secondary containment", "Keine Sekundärumschließung"), InputChoice::new("individual", "Individual containment for every tank", "Eigene Sekundärumschließung für jeden Tank"), InputChoice::new("shared", "Shared containment for the tank group", "Gemeinsame Sekundärumschließung der Tankgruppe")]).example_text("individual").scope("C98-37"),
++    InputSpec::choice("tank_bund_consequence", "Consequences of shared containment failure", "Folgen eines Versagens der gemeinsamen Sekundärumschließung", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("severe", "Severe under the project assessment", "Schwerwiegend nach Projektbewertung"), InputChoice::new("non-severe", "Assessed and not classified as severe", "Bewertet und als nicht schwerwiegend eingestuft")]).example_text("severe").scope("C98-37"),
++    InputSpec::choice("tank_bund_integrity", "Leak-tightness under the enclosed system’s design earthquake", "Dichtheit beim Bemessungserdbeben des umschlossenen Systems", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("leak-tight", "Assessment confirms leak-tightness", "Nachweis bestätigt die Dichtheit"), InputChoice::new("leakage", "Assessment identifies leakage or lost integrity", "Nachweis ergibt Leckage oder Verlust der Integrität")]).example_text("leak-tight").scope("C98-37"),
++    InputSpec::text("tank_bund_integrity_source", "Ultimate-limit-state containment assessment reference", "Quelle zum Nachweis der Sekundärumschließung im Grenzzustand der Tragfähigkeit").example_text("Containment calculation C-1").scope("C98-37"),
++    InputSpec::choice("tank_slosh_scope", "Consequences of spillage and tank contents", "Folgen eines Überlaufens und Tankinhalt", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("mandatory", "Toxic contents or spillage could damage piping or scour foundations", "Giftiger Inhalt oder mögliche Rohrleitungsschäden bzw. Fundamentunterspülung durch Überlaufen"), InputChoice::new("ordinary", "None of those conditions applies in the documented assessment", "Keine dieser Bedingungen trifft laut dokumentierter Bewertung zu")]).example_text("mandatory").scope("C98-38"),
++    InputSpec::text("tank_slosh_source", "Source for the tank hazard review and calculated wave height", "Quelle zur Gefährdungsbewertung des Tanks und zur berechneten Wellenhöhe").example_text("Tank seismic assessment S-1").scope("C98-38"),
++    InputSpec::number("tank_slosh_wave", "Calculated slosh wave height", "Berechnete Schwappwellenhöhe", UnitId::Metre).example(0.6).scope("C98-38"),
++    InputSpec::number("tank_slosh_freeboard", "Available freeboard above the assessed liquid level", "Vorhandenes Freibord über dem bewerteten Flüssigkeitsstand", UnitId::Metre).example(0.6).scope("C98-38"),
++    InputSpec::choice("tank_slosh_protection", "Project assessment of protection for reduced freeboard", "Projektbewertung des Schutzes bei reduziertem Freibord", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("none", "No alternative protection", "Keine alternative Schutzmaßnahme"), InputChoice::new("roof", "Roof verified for the associated uplift pressure", "Dach für den zugehörigen Aufwärtsdruck nachgewiesen"), InputChoice::new("spillway", "Overflow spillway verified for controlled spilling", "Überlauf für kontrolliertes Abführen nachgewiesen"), InputChoice::new("inadequate", "Assessment identifies insufficient protection", "Bewertung ergibt unzureichenden Schutz")]).example_text("none").scope("C98-38"),
++    InputSpec::text("tank_slosh_protection_source", "Reference for the roof or overflow design assessment", "Quelle zum Dachnachweis oder zur Überlaufbemessung").example_text("Spillway design O-1").scope("C98-38"),
++    InputSpec::text("tank_shell_source", "Cylindrical steel shell section and seismic analysis reference", "Quelle zum zylindrischen Stahlschalenschnitt und zur Erdbebenberechnung").example_text("Tank T-1, shell course 1").scope("C98-39"),
++    InputSpec::number("tank_shell_radius", "Shell radius R", "Schalenradius R", UnitId::Metre).example(10.0).scope("C98-39"),
++    InputSpec::number("tank_shell_thickness", "Local wall thickness s", "Örtliche Wanddicke s", UnitId::Metre).example(0.01).scope("C98-39"),
++    InputSpec::number("tank_shell_modulus", "Elastic modulus E", "Elastizitätsmodul E", UnitId::Pascal).example(210000000000.0).scope("C98-39"),
++    InputSpec::number("tank_shell_yield_stress", "Steel yield stress fy", "Streckgrenze des Stahls fy", UnitId::Pascal).example(235000000.0).scope("C98-39"),
++    InputSpec::number("tank_shell_min_pressure", "Minimum seismic interior pressure at the section", "Kleinster seismischer Innendruck am Schnitt", UnitId::Pascal).example(0.0).scope("C98-39"),
++    InputSpec::number("tank_shell_max_pressure", "Maximum seismic interior pressure at the section", "Größter seismischer Innendruck am Schnitt", UnitId::Pascal).example(50000.0).scope("C98-39"),
++    InputSpec::choice("tank_shell_quality", "Fabrication quality for elastic buckling", "Ausführungsqualität für elastisches Beulen", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("normal", "Normal construction", "Normale Ausführung"), InputChoice::new("quality", "Quality construction", "Qualitätsausführung"), InputChoice::new("very-high", "Very high quality construction", "Sehr hohe Ausführungsqualität")]).example_text("normal").scope("C98-39"),
++    InputSpec::number("tank_shell_elastic_demand", "Maximum vertical membrane compression for elastic buckling", "Größte vertikale Membrandruckspannung für elastisches Beulen", UnitId::Pascal).example(30000000.0).scope("C98-39"),
++    InputSpec::number("tank_shell_plastic_demand", "Vertical membrane compression for elastic-plastic collapse", "Vertikale Membrandruckspannung für elastisch-plastisches Versagen", UnitId::Pascal).example(50000000.0).scope("C98-39"),
++    InputSpec::choice("tank_base_plate_basis", "Documented base-plate and uplift model", "Dokumentiertes Modell für Bodenplatte und Abheben", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("annex-020", "Annex hinge basis verified: steel strain 0.05 and hinge length 2s", "Ansatz nach Anhang bestätigt: Stahldehnung 0,05 und Gelenklänge 2s"), InputChoice::new("project", "Plastic hinge geometry and project rotation capacity documented", "Geometrie der plastischen Gelenkzone und projektspezifische Rotationskapazität dokumentiert"), InputChoice::new("no-uplift", "Assessment identifies no uplift in the unanchored tank", "Nachweis ergibt kein Abheben des unverankerten Tanks")]).example_text("annex-020").scope("C98-40"),
++    InputSpec::text("tank_base_plate_source", "Reference for the unanchored tank and its assessed uplift geometry", "Quelle zum unverankerten Tank und zur untersuchten Abhebegeometrie").example_text("Uplift assessment A-9").scope("C98-40"),
++    InputSpec::number("tank_base_plate_radius", "Tank radius R", "Tankradius R", UnitId::Metre).example(6.0).scope("C98-40"),
++    InputSpec::number("tank_base_plate_separation", "Length L of the separated base region", "Länge L des abgehobenen Bodenbereichs", UnitId::Metre).example(4.0).scope("C98-40"),
++    InputSpec::number("tank_base_plate_uplift", "Vertical uplift w at the base edge", "Senkrechtes Abheben w am Bodenrand", UnitId::Metre).example(0.24).scope("C98-40"),
++    InputSpec::number("tank_base_plate_capacity", "Rotation capacity from the project assessment", "Rotationskapazität aus dem Projektnachweis", UnitId::Radian).example(0.12).scope("C98-40"),
++    InputSpec::text("tank_base_plate_capacity_source", "Reference for project-specific rotation capacity", "Quelle zur projektspezifischen Rotationskapazität").example_text("Plastic hinge analysis PH-1").scope("C98-40"),
++    InputSpec::choice("tank_corner_anchorage", "Tank anchorage at the assessed connection", "Tankverankerung am untersuchten Anschluss", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("anchored", "Anchored steel tank", "Verankerter Stahltank"), InputChoice::new("unanchored", "Unanchored steel tank", "Unverankerter Stahltank")]).example_text("anchored").scope("C98-41"),
++    InputSpec::text("tank_corner_location", "Identification of the wall-to-bottom connection", "Bezeichnung des Wand-Boden-Anschlusses").example_text("Tank T-10, north shell-to-bottom weld").scope("C98-41"),
++    InputSpec::text("tank_corner_analysis", "Seismic analysis reference for stresses and strains at that connection", "Quelle der Erdbebenberechnung für Spannungen und Dehnungen an diesem Anschluss").example_text("Seismic corner analysis S-10").scope("C98-41"),
++    InputSpec::text("tank_corner_criteria", "Project acceptance criteria for that seismic connection assessment", "Projektbezogene Beurteilungskriterien für den Anschluss beim Erdbeben").example_text("Connection criteria C-10").scope("C98-41"),
++    InputSpec::choice("tank_corner_stress", "Recorded stress assessment", "Dokumentierte Spannungsbewertung", &[InputChoice::new("unreviewed", "Not assessed", "Nicht bewertet"), InputChoice::new("acceptable", "Meets the documented criteria", "Erfüllt die dokumentierten Kriterien"), InputChoice::new("deficient", "Does not meet the documented criteria", "Erfüllt die dokumentierten Kriterien nicht")]).example_text("acceptable").scope("C98-41"),
++    InputSpec::choice("tank_corner_strain", "Recorded strain assessment", "Dokumentierte Dehnungsbewertung", &[InputChoice::new("unreviewed", "Not assessed", "Nicht bewertet"), InputChoice::new("acceptable", "Meets the documented criteria", "Erfüllt die dokumentierten Kriterien"), InputChoice::new("deficient", "Does not meet the documented criteria", "Erfüllt die dokumentierten Kriterien nicht")]).example_text("acceptable").scope("C98-41"),
+ ];
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
+@@ -3663,6 +3663,561 @@
+       "example": 13000,
+       "scope": "C98-36",
+       "confidence": "high"
++    },
++    {
++      "key": "tank_bund_scope",
++      "kind": "choice",
++      "en": "Tanks within the leakage-control scope",
++      "de": "Tanks im Anwendungsbereich der Leckagebegrenzung",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "single",
++          "en": "Single tank with leakage-control duty",
++          "de": "Einzeltank mit Pflicht zur Leckagebegrenzung"
++        },
++        {
++          "value": "group",
++          "en": "Tank group with leakage-control duty",
++          "de": "Tankgruppe mit Pflicht zur Leckagebegrenzung"
++        }
++      ],
++      "example": "group",
++      "scope": "C98-37",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_bund_layout_source",
++      "kind": "text",
++      "en": "Layout and consequence assessment reference",
++      "de": "Quelle zur Anordnung und Folgenbewertung",
++      "example": "Containment layout L-1",
++      "scope": "C98-37",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_bund_layout",
++      "kind": "choice",
++      "en": "Secondary containment arrangement",
++      "de": "Anordnung der Sekundärumschließung",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "none",
++          "en": "No secondary containment",
++          "de": "Keine Sekundärumschließung"
++        },
++        {
++          "value": "individual",
++          "en": "Individual containment for every tank",
++          "de": "Eigene Sekundärumschließung für jeden Tank"
++        },
++        {
++          "value": "shared",
++          "en": "Shared containment for the tank group",
++          "de": "Gemeinsame Sekundärumschließung der Tankgruppe"
++        }
++      ],
++      "example": "individual",
++      "scope": "C98-37",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_bund_consequence",
++      "kind": "choice",
++      "en": "Consequences of shared containment failure",
++      "de": "Folgen eines Versagens der gemeinsamen Sekundärumschließung",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "severe",
++          "en": "Severe under the project assessment",
++          "de": "Schwerwiegend nach Projektbewertung"
++        },
++        {
++          "value": "non-severe",
++          "en": "Assessed and not classified as severe",
++          "de": "Bewertet und als nicht schwerwiegend eingestuft"
++        }
++      ],
++      "example": "severe",
++      "scope": "C98-37",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_bund_integrity",
++      "kind": "choice",
++      "en": "Leak-tightness under the enclosed system’s design earthquake",
++      "de": "Dichtheit beim Bemessungserdbeben des umschlossenen Systems",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "leak-tight",
++          "en": "Assessment confirms leak-tightness",
++          "de": "Nachweis bestätigt die Dichtheit"
++        },
++        {
++          "value": "leakage",
++          "en": "Assessment identifies leakage or lost integrity",
++          "de": "Nachweis ergibt Leckage oder Verlust der Integrität"
++        }
++      ],
++      "example": "leak-tight",
++      "scope": "C98-37",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_bund_integrity_source",
++      "kind": "text",
++      "en": "Ultimate-limit-state containment assessment reference",
++      "de": "Quelle zum Nachweis der Sekundärumschließung im Grenzzustand der Tragfähigkeit",
++      "example": "Containment calculation C-1",
++      "scope": "C98-37",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_slosh_scope",
++      "kind": "choice",
++      "en": "Consequences of spillage and tank contents",
++      "de": "Folgen eines Überlaufens und Tankinhalt",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "mandatory",
++          "en": "Toxic contents or spillage could damage piping or scour foundations",
++          "de": "Giftiger Inhalt oder mögliche Rohrleitungsschäden bzw. Fundamentunterspülung durch Überlaufen"
++        },
++        {
++          "value": "ordinary",
++          "en": "None of those conditions applies in the documented assessment",
++          "de": "Keine dieser Bedingungen trifft laut dokumentierter Bewertung zu"
++        }
++      ],
++      "example": "mandatory",
++      "scope": "C98-38",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_slosh_source",
++      "kind": "text",
++      "en": "Source for the tank hazard review and calculated wave height",
++      "de": "Quelle zur Gefährdungsbewertung des Tanks und zur berechneten Wellenhöhe",
++      "example": "Tank seismic assessment S-1",
++      "scope": "C98-38",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_slosh_wave",
++      "kind": "number",
++      "en": "Calculated slosh wave height",
++      "de": "Berechnete Schwappwellenhöhe",
++      "unit": "m",
++      "unitId": "Metre",
++      "example": 0.6,
++      "scope": "C98-38",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_slosh_freeboard",
++      "kind": "number",
++      "en": "Available freeboard above the assessed liquid level",
++      "de": "Vorhandenes Freibord über dem bewerteten Flüssigkeitsstand",
++      "unit": "m",
++      "unitId": "Metre",
++      "example": 0.6,
++      "scope": "C98-38",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_slosh_protection",
++      "kind": "choice",
++      "en": "Project assessment of protection for reduced freeboard",
++      "de": "Projektbewertung des Schutzes bei reduziertem Freibord",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "none",
++          "en": "No alternative protection",
++          "de": "Keine alternative Schutzmaßnahme"
++        },
++        {
++          "value": "roof",
++          "en": "Roof verified for the associated uplift pressure",
++          "de": "Dach für den zugehörigen Aufwärtsdruck nachgewiesen"
++        },
++        {
++          "value": "spillway",
++          "en": "Overflow spillway verified for controlled spilling",
++          "de": "Überlauf für kontrolliertes Abführen nachgewiesen"
++        },
++        {
++          "value": "inadequate",
++          "en": "Assessment identifies insufficient protection",
++          "de": "Bewertung ergibt unzureichenden Schutz"
++        }
++      ],
++      "example": "none",
++      "scope": "C98-38",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_slosh_protection_source",
++      "kind": "text",
++      "en": "Reference for the roof or overflow design assessment",
++      "de": "Quelle zum Dachnachweis oder zur Überlaufbemessung",
++      "example": "Spillway design O-1",
++      "scope": "C98-38",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_shell_source",
++      "kind": "text",
++      "en": "Cylindrical steel shell section and seismic analysis reference",
++      "de": "Quelle zum zylindrischen Stahlschalenschnitt und zur Erdbebenberechnung",
++      "example": "Tank T-1, shell course 1",
++      "scope": "C98-39",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_shell_radius",
++      "kind": "number",
++      "en": "Shell radius R",
++      "de": "Schalenradius R",
++      "unit": "m",
++      "unitId": "Metre",
++      "example": 10.0,
++      "scope": "C98-39",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_shell_thickness",
++      "kind": "number",
++      "en": "Local wall thickness s",
++      "de": "Örtliche Wanddicke s",
++      "unit": "m",
++      "unitId": "Metre",
++      "example": 0.01,
++      "scope": "C98-39",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_shell_modulus",
++      "kind": "number",
++      "en": "Elastic modulus E",
++      "de": "Elastizitätsmodul E",
++      "unit": "Pa",
++      "unitId": "Pascal",
++      "example": 210000000000.0,
++      "scope": "C98-39",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_shell_yield_stress",
++      "kind": "number",
++      "en": "Steel yield stress fy",
++      "de": "Streckgrenze des Stahls fy",
++      "unit": "Pa",
++      "unitId": "Pascal",
++      "example": 235000000.0,
++      "scope": "C98-39",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_shell_min_pressure",
++      "kind": "number",
++      "en": "Minimum seismic interior pressure at the section",
++      "de": "Kleinster seismischer Innendruck am Schnitt",
++      "unit": "Pa",
++      "unitId": "Pascal",
++      "example": 0.0,
++      "scope": "C98-39",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_shell_max_pressure",
++      "kind": "number",
++      "en": "Maximum seismic interior pressure at the section",
++      "de": "Größter seismischer Innendruck am Schnitt",
++      "unit": "Pa",
++      "unitId": "Pascal",
++      "example": 50000.0,
++      "scope": "C98-39",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_shell_quality",
++      "kind": "choice",
++      "en": "Fabrication quality for elastic buckling",
++      "de": "Ausführungsqualität für elastisches Beulen",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "normal",
++          "en": "Normal construction",
++          "de": "Normale Ausführung"
++        },
++        {
++          "value": "quality",
++          "en": "Quality construction",
++          "de": "Qualitätsausführung"
++        },
++        {
++          "value": "very-high",
++          "en": "Very high quality construction",
++          "de": "Sehr hohe Ausführungsqualität"
++        }
++      ],
++      "example": "normal",
++      "scope": "C98-39",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_shell_elastic_demand",
++      "kind": "number",
++      "en": "Maximum vertical membrane compression for elastic buckling",
++      "de": "Größte vertikale Membrandruckspannung für elastisches Beulen",
++      "unit": "Pa",
++      "unitId": "Pascal",
++      "example": 30000000.0,
++      "scope": "C98-39",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_shell_plastic_demand",
++      "kind": "number",
++      "en": "Vertical membrane compression for elastic-plastic collapse",
++      "de": "Vertikale Membrandruckspannung für elastisch-plastisches Versagen",
++      "unit": "Pa",
++      "unitId": "Pascal",
++      "example": 50000000.0,
++      "scope": "C98-39",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_base_plate_basis",
++      "kind": "choice",
++      "en": "Documented base-plate and uplift model",
++      "de": "Dokumentiertes Modell für Bodenplatte und Abheben",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "annex-020",
++          "en": "Annex hinge basis verified: steel strain 0.05 and hinge length 2s",
++          "de": "Ansatz nach Anhang bestätigt: Stahldehnung 0,05 und Gelenklänge 2s"
++        },
++        {
++          "value": "project",
++          "en": "Plastic hinge geometry and project rotation capacity documented",
++          "de": "Geometrie der plastischen Gelenkzone und projektspezifische Rotationskapazität dokumentiert"
++        },
++        {
++          "value": "no-uplift",
++          "en": "Assessment identifies no uplift in the unanchored tank",
++          "de": "Nachweis ergibt kein Abheben des unverankerten Tanks"
++        }
++      ],
++      "example": "annex-020",
++      "scope": "C98-40",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_base_plate_source",
++      "kind": "text",
++      "en": "Reference for the unanchored tank and its assessed uplift geometry",
++      "de": "Quelle zum unverankerten Tank und zur untersuchten Abhebegeometrie",
++      "example": "Uplift assessment A-9",
++      "scope": "C98-40",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_base_plate_radius",
++      "kind": "number",
++      "en": "Tank radius R",
++      "de": "Tankradius R",
++      "unit": "m",
++      "unitId": "Metre",
++      "example": 6.0,
++      "scope": "C98-40",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_base_plate_separation",
++      "kind": "number",
++      "en": "Length L of the separated base region",
++      "de": "Länge L des abgehobenen Bodenbereichs",
++      "unit": "m",
++      "unitId": "Metre",
++      "example": 4.0,
++      "scope": "C98-40",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_base_plate_uplift",
++      "kind": "number",
++      "en": "Vertical uplift w at the base edge",
++      "de": "Senkrechtes Abheben w am Bodenrand",
++      "unit": "m",
++      "unitId": "Metre",
++      "example": 0.24,
++      "scope": "C98-40",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_base_plate_capacity",
++      "kind": "number",
++      "en": "Rotation capacity from the project assessment",
++      "de": "Rotationskapazität aus dem Projektnachweis",
++      "unit": "rad",
++      "unitId": "Radian",
++      "example": 0.12,
++      "scope": "C98-40",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_base_plate_capacity_source",
++      "kind": "text",
++      "en": "Reference for project-specific rotation capacity",
++      "de": "Quelle zur projektspezifischen Rotationskapazität",
++      "example": "Plastic hinge analysis PH-1",
++      "scope": "C98-40",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_corner_anchorage",
++      "kind": "choice",
++      "en": "Tank anchorage at the assessed connection",
++      "de": "Tankverankerung am untersuchten Anschluss",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "anchored",
++          "en": "Anchored steel tank",
++          "de": "Verankerter Stahltank"
++        },
++        {
++          "value": "unanchored",
++          "en": "Unanchored steel tank",
++          "de": "Unverankerter Stahltank"
++        }
++      ],
++      "example": "anchored",
++      "scope": "C98-41",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_corner_location",
++      "kind": "text",
++      "en": "Identification of the wall-to-bottom connection",
++      "de": "Bezeichnung des Wand-Boden-Anschlusses",
++      "example": "Tank T-10, north shell-to-bottom weld",
++      "scope": "C98-41",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_corner_analysis",
++      "kind": "text",
++      "en": "Seismic analysis reference for stresses and strains at that connection",
++      "de": "Quelle der Erdbebenberechnung für Spannungen und Dehnungen an diesem Anschluss",
++      "example": "Seismic corner analysis S-10",
++      "scope": "C98-41",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_corner_criteria",
++      "kind": "text",
++      "en": "Project acceptance criteria for that seismic connection assessment",
++      "de": "Projektbezogene Beurteilungskriterien für den Anschluss beim Erdbeben",
++      "example": "Connection criteria C-10",
++      "scope": "C98-41",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_corner_stress",
++      "kind": "choice",
++      "en": "Recorded stress assessment",
++      "de": "Dokumentierte Spannungsbewertung",
++      "choices": [
++        {
++          "value": "unreviewed",
++          "en": "Not assessed",
++          "de": "Nicht bewertet"
++        },
++        {
++          "value": "acceptable",
++          "en": "Meets the documented criteria",
++          "de": "Erfüllt die dokumentierten Kriterien"
++        },
++        {
++          "value": "deficient",
++          "en": "Does not meet the documented criteria",
++          "de": "Erfüllt die dokumentierten Kriterien nicht"
++        }
++      ],
++      "example": "acceptable",
++      "scope": "C98-41",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_corner_strain",
++      "kind": "choice",
++      "en": "Recorded strain assessment",
++      "de": "Dokumentierte Dehnungsbewertung",
++      "choices": [
++        {
++          "value": "unreviewed",
++          "en": "Not assessed",
++          "de": "Nicht bewertet"
++        },
++        {
++          "value": "acceptable",
++          "en": "Meets the documented criteria",
++          "de": "Erfüllt die dokumentierten Kriterien"
++        },
++        {
++          "value": "deficient",
++          "en": "Does not meet the documented criteria",
++          "de": "Erfüllt die dokumentierten Kriterien nicht"
++        }
++      ],
++      "example": "acceptable",
++      "scope": "C98-41",
++      "confidence": "high"
+     }
+   ]
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs
+@@ -3,7 +3,7 @@
+ use crate::horizontal::diaphragm;
+ use crate::{part_1, part_5};
+ use semio_s_plugin_norm_compliance::design_case::DesignCase;
+-use semio_s_plugin_norm_compliance::{CheckStatus, QuantityKind};
++use semio_s_plugin_norm_compliance::{CheckStatus, LocalizedCopy, QuantityKind};
+ 
+ #[path = "🧱️retrofit/🦀️.rs"]
+ pub mod retrofit;
+@@ -13,22 +13,37 @@
+ 
+ #[path = "tank-attachment.rs"]
+ mod tank_attachment;
++
++#[path = "tank-bunding.rs"]
++mod tank_bunding;
++
++#[path = "tank-freeboard.rs"]
++mod tank_freeboard;
++
++#[path = "tank-base-plate-rotation.rs"]
++mod tank_base_plate_rotation;
++
++#[path = "tank-corner-integrity.rs"]
++mod tank_corner_integrity;
++
++use semio_s_artifact_norm_en1998_schema_formulas::tank_shell as tank_shell_buckling;
+ 
+ /// 📏️ One verification row: what is demanded, what is available and the worked steps.
+ pub struct Row {
+     pub key: &'static str,
+     pub en: &'static str,
+     pub de: &'static str,
+-    pub kind: QuantityKind,
+-    pub demand: f64,
+-    pub capacity: f64,
+-    pub steps: String,
++    pub values: Option<(QuantityKind, f64, f64)>,
++    pub steps: LocalizedCopy,
+     pub status: Option<CheckStatus>,
+ }
+ 
+ impl Row {
+     pub fn new(key: &'static str, en: &'static str, de: &'static str, kind: QuantityKind, demand: f64, capacity: f64, steps: String) -> Self {
+-        Self { key, en, de, kind, demand, capacity, steps, status: None }
++        Self { key, en, de, values: Some((kind, demand, capacity)), steps: LocalizedCopy::new(steps.clone(), steps), status: None }
++    }
++    pub fn evidence(key: &'static str, en: &'static str, de: &'static str, status: CheckStatus, steps: LocalizedCopy) -> Self {
++        Self { key, en, de, values: None, steps, status: Some(status) }
+     }
+     pub fn status(mut self, status: CheckStatus) -> Self {
+         self.status = Some(status);
+@@ -595,3 +610,202 @@
+     };
+     Ok(vec![Row::new("elastic", "Amplified pipe force against elastic tank limit", "Überhöhte Rohrleitungskraft gegen elastischen Tankgrenzwert", QuantityKind::Force, demand, limit, format!("γp1 × F = {demand:.3} N; elastic limit = {limit:.3} N; source/Quelle: {source}."))])
+ }
++
++/// 🔧 Assesses documented tank piping displacement and yielding under EN 1998-4:2006 §4.5.2.3(1)–(2)P.
++pub fn tank_piping_uls(q: &Inputs<'_>) -> Outcome {
++    let unresolved = || Row::new("evidence", "Document the assessed displacement, selected factor and matched resistances", "Berücksichtigte Verschiebung, gewählten Beiwert und zugeordnete Widerstände dokumentieren", QuantityKind::Force, 0.0, 0.0, String::new()).status(CheckStatus::UnverifiedBasis);
++    let source = q.t("tank_uls_source").unwrap_or("").trim();
++    if source.is_empty() {
++        return Ok(vec![unresolved()]);
++    }
++    let mut rows = Vec::with_capacity(2);
++    let minimum = match q.t("tank_uls_basis").as_deref() {
++        Ok("simplified") => {
++            let Some(minimum) = q.n("tank_uls_anchor_distance").ok().zip(q.n("tank_uls_ground_displacement").ok())
++                .and_then(|(distance, ground)| tank_attachment::minimum_pipe_displacement(distance, ground)) else {
++                return Ok(vec![unresolved()]);
++            };
++            rows.push(Row::new("minimum-displacement", "Minimum imposed relative displacement", "Mindestens anzusetzende Relativverschiebung", QuantityKind::Length, minimum, 0.0,
++                format!("Δ = (x / 500 m) × d_g = {minimum:.6} m; source/Quelle: {source}.")).status(CheckStatus::Info));
++            Some(minimum)
++        }
++        Ok("project") => None,
++        _ => return Ok(vec![unresolved()]),
++    };
++    let applied = q.n("tank_uls_applied_displacement").ok();
++    let result = tank_attachment::piping_connection_uls(source, applied, minimum, q.n("tank_uls_overstrength").ok(), q.n("tank_uls_pipe_resistance").ok(), q.n("tank_uls_connection_resistance").ok());
++    rows.push(match result {
++        Some((demand, limit)) => Row::new("connection-yielding", "Piping overstrength against tank connection yield limit", "Überfestigkeit der Rohrleitung gegen Fließgrenze des Tankanschlusses", QuantityKind::Force, demand, limit,
++            format!("γp2 × R_pipe = {demand:.3} N; R_connection = {limit:.3} N; Δ = {:.6} m; source/Quelle: {source}.", applied.unwrap_or_default())),
++        None => unresolved(),
++    });
++    Ok(rows)
++}
++
++/// ⚗️ Reports separately the secondary containment layout and documented leak-tightness under the enclosed system ULS action.
++pub fn tank_bunding(q: &Inputs<'_>) -> Outcome {
++    use tank_bunding::{Arrangement, Integrity};
++
++    let text = |key| q.t(key).unwrap_or("").trim();
++    let layout_source = text("tank_bund_layout_source");
++    let integrity_source = text("tank_bund_integrity_source");
++    let (arrangement, integrity) = tank_bunding::assess(text("tank_bund_scope"), layout_source, text("tank_bund_layout"),
++        text("tank_bund_consequence"), text("tank_bund_integrity"), integrity_source);
++    let (layout_status, layout_en, layout_de) = match arrangement {
++        Arrangement::Individual => (CheckStatus::Pass, "Individual containment is recorded for every tank in scope.", "Für jeden betroffenen Tank ist eine eigene Sekundärumschließung dokumentiert."),
++        Arrangement::Shared => (CheckStatus::Pass, "The project assessment supports shared containment for this group.", "Die Projektbewertung stützt die gemeinsame Sekundärumschließung dieser Tankgruppe."),
++        Arrangement::Missing => (CheckStatus::Fail, "The documented layout has no containment for the tanks in scope.", "Die dokumentierte Anordnung hat keine Sekundärumschließung für die betroffenen Tanks."),
++        Arrangement::SharedSingle => (CheckStatus::Fail, "The recorded group arrangement does not cover this single tank.", "Die dokumentierte Gruppenanordnung deckt diesen Einzeltank nicht ab."),
++        Arrangement::SharedSevere => (CheckStatus::Fail, "Severe failure consequences require individual containment.", "Bei schwerwiegenden Versagensfolgen ist eine eigene Sekundärumschließung für jeden Tank erforderlich."),
++        Arrangement::Unverified => (CheckStatus::UnverifiedBasis, "Document the tank scope, containment layout and, for shared containment, the consequences of failure.", "Tankumfang, Anordnung der Sekundärumschließung und bei gemeinsamer Umschließung die Versagensfolgen dokumentieren."),
++    };
++    let (integrity_status, integrity_en, integrity_de) = match integrity {
++        Integrity::LeakTight => (CheckStatus::Pass, "The referenced assessment confirms leak-tightness under the enclosed system’s design earthquake at ULS.", "Der angegebene Nachweis bestätigt die Dichtheit beim Bemessungserdbeben des umschlossenen Systems im Grenzzustand der Tragfähigkeit."),
++        Integrity::Leakage => (CheckStatus::Fail, "The referenced ULS assessment reports leakage or loss of integrity.", "Der angegebene Nachweis im Grenzzustand der Tragfähigkeit ergibt Leckage oder Verlust der Integrität."),
++        Integrity::Unverified => (CheckStatus::UnverifiedBasis, "Document a leak-tightness assessment under the enclosed system’s ULS seismic action.", "Dichtheitsnachweis unter der seismischen Einwirkung des umschlossenen Systems im Grenzzustand der Tragfähigkeit dokumentieren."),
++    };
++    let evidence = |en, de, source: &str| if source.is_empty() { LocalizedCopy::new(en, de) }
++        else { LocalizedCopy::new(format!("{en} Source: {source}."), format!("{de} Quelle: {source}.")) };
++    Ok(vec![
++        Row::evidence("arrangement", "Secondary containment arrangement", "Anordnung der Sekundärumschließung", layout_status, evidence(layout_en, layout_de, layout_source)),
++        Row::evidence("integrity", "Seismic leak-tightness", "Dichtheit beim Bemessungserdbeben", integrity_status, evidence(integrity_en, integrity_de, integrity_source)),
++    ])
++}
++
++/// 🧯 Reports tank freeboard against calculated wave height, or the documented eligible protection assessment.
++pub fn tank_freeboard(q: &Inputs<'_>) -> Outcome {
++    use tank_freeboard::Assessment;
++
++    let source = q.t("tank_slosh_source").unwrap_or("").trim();
++    let protection_source = q.t("tank_slosh_protection_source").unwrap_or("").trim();
++    let assessment = tank_freeboard::assess(q.t("tank_slosh_scope").unwrap_or(""), source,
++        q.n("tank_slosh_wave").ok().zip(q.n("tank_slosh_freeboard").ok()),
++        q.t("tank_slosh_protection").unwrap_or(""), protection_source);
++    let row = match assessment {
++        Assessment::Freeboard { wave, available } => {
++            let comparison = Row::new("freeboard", "Wave height against available freeboard", "Wellenhöhe gegen vorhandenes Freibord",
++                QuantityKind::Length, wave, available, format!("d = {wave:.3} m; h = {available:.3} m; source/Quelle: {source}."));
++            if wave == 0.0 { comparison.status(CheckStatus::Info) } else { comparison }
++        }
++        Assessment::Roof => Row::evidence("roof", "Roof uplift protection", "Dachwiderstand gegen Aufwärtsdruck", CheckStatus::Pass,
++            LocalizedCopy::new(format!("The referenced project assessment verifies the roof for the associated uplift pressure. Source: {protection_source}."),
++                format!("Der angegebene Projektnachweis bestätigt den Dachwiderstand gegen den zugehörigen Aufwärtsdruck. Quelle: {protection_source}."))),
++        Assessment::Spillway => Row::evidence("spillway", "Controlled overflow", "Kontrollierter Überlauf", CheckStatus::Pass,
++            LocalizedCopy::new(format!("The referenced project assessment verifies controlled spilling through the overflow. Source: {protection_source}."),
++                format!("Der angegebene Projektnachweis bestätigt die kontrollierte Ableitung über den Überlauf. Quelle: {protection_source}."))),
++        Assessment::Inadequate => Row::evidence("protection", "Reduced-freeboard protection", "Schutz bei reduziertem Freibord", CheckStatus::Fail,
++            LocalizedCopy::new(format!("The assessment reports inadequate protection for the reduced freeboard. Source: {protection_source}."),
++                format!("Der Nachweis ergibt unzureichenden Schutz bei reduziertem Freibord. Quelle: {protection_source}."))),
++        Assessment::Unverified => Row::evidence("basis", "Sloshing assessment evidence", "Nachweisgrundlage zum Schwappen", CheckStatus::UnverifiedBasis,
++            LocalizedCopy::new("Document the spillage consequences, assessed wave height, available freeboard and any permitted alternative design.",
++                "Überlauffolgen, berechnete Wellenhöhe, vorhandenes Freibord und gegebenenfalls die zulässige alternative Konstruktion dokumentieren.")),
++    };
++    Ok(vec![row])
++}
++
++/// 🛡️ Compares panel stresses with the steel tank shell limits for each design pressure extreme.
++pub fn tank_shell_buckling(q: &Inputs<'_>) -> Outcome {
++    let source = q.t("tank_shell_source").unwrap_or("").trim();
++    let number = |key| q.n(key).ok().filter(|value| value.is_finite() && *value >= 0.0);
++    let minimum = number("tank_shell_min_pressure");
++    let maximum = number("tank_shell_max_pressure");
++    let shell = (|| {
++        if source.is_empty() || minimum.zip(maximum).is_some_and(|(min, max)| min > max) {
++            return None;
++        }
++        tank_shell_buckling::Shell::new(number("tank_shell_radius")?, number("tank_shell_thickness")?,
++            number("tank_shell_modulus")?, number("tank_shell_yield_stress")?)
++    })();
++    let elastic = shell.as_ref().and_then(|shell| shell.elastic_limit(minimum?, q.t("tank_shell_quality").ok()?));
++    let plastic = shell.as_ref().and_then(|shell| shell.plastic_limit(maximum?));
++    let comparison = |key, en, de, values: Option<(f64, f64)>, formula: &str, missing: LocalizedCopy| {
++        let Some((stress, limit)) = values else {
++            return Row::evidence(key, en, de, CheckStatus::UnverifiedBasis, missing);
++        };
++        let details = format!("{formula}: σm = {:.3} MPa; σlim = {:.3} MPa", stress / 1e6, limit / 1e6);
++        if limit == 0.0 {
++            let status = if stress == 0.0 { CheckStatus::Pass } else { CheckStatus::Fail };
++            return Row::evidence(key, en, de, status, LocalizedCopy::new(format!("{details}. Source: {source}."),
++                format!("{details}. Quelle: {source}.")));
++        }
++        Row::new(key, en, de, QuantityKind::Stress, stress, limit, format!("{details}. Source/Quelle: {source}."))
++    };
++    Ok(vec![
++        comparison("elastic-buckling", "Elastic shell buckling", "Elastisches Schalenbeulen",
++            number("tank_shell_elastic_demand").zip(elastic), "A.62–A.68",
++            LocalizedCopy::new("Document the cylindrical section, fabrication quality and compressive demand at the minimum seismic pressure. The normalized pressure must be below 5.",
++                "Zylindrischen Schnitt, Ausführungsqualität und Druckbeanspruchung beim kleinsten seismischen Innendruck dokumentieren. Der normierte Innendruck muss unter 5 liegen.")),
++        comparison("elastic-plastic-collapse", "Elastic-plastic shell collapse", "Elastisch-plastisches Schalenversagen",
++            number("tank_shell_plastic_demand").zip(plastic), "A.69",
++            LocalizedCopy::new("Document the cylindrical section and compressive demand at the maximum seismic pressure. The corresponding hoop stress must be within the yield limit.",
++                "Zylindrischen Schnitt und Druckbeanspruchung beim größten seismischen Innendruck dokumentieren. Die resultierende Umfangsspannung darf die Streckgrenze nicht überschreiten.")),
++    ])
++}
++
++/// 🪚️ Compares base-plate hinge rotation with the documented deformation capacity.
++pub fn tank_base_plate_rotation(q: &Inputs<'_>) -> Outcome {
++    use tank_base_plate_rotation::{Assessment, Geometry};
++
++    let basis = q.t("tank_base_plate_basis").unwrap_or("");
++    let source = q.t("tank_base_plate_source").unwrap_or("").trim();
++    let capacity_source = q.t("tank_base_plate_capacity_source").unwrap_or("").trim();
++    let geometry = Geometry {
++        radius: q.n("tank_base_plate_radius").ok(),
++        separation: q.n("tank_base_plate_separation").ok(),
++        uplift: q.n("tank_base_plate_uplift").ok(),
++    };
++    let row = match tank_base_plate_rotation::assess(basis, source, geometry, q.n("tank_base_plate_capacity").ok(), capacity_source) {
++        Assessment::Rotation { demand, capacity, passes } => {
++            let rule = format!("A.61: θ = 2w/L − w/(2R) = {demand:.6} rad; θlim = {capacity:.6} rad.");
++            let details = if basis == "annex-020" {
++                LocalizedCopy::new(format!("{rule} The documented 0.05 steel strain and 2s plastic hinge give 0.20 rad. Source: {source}."),
++                    format!("{rule} Die dokumentierte Stahldehnung 0,05 und Gelenklänge 2s ergeben 0,20 rad. Quelle: {source}."))
++            } else {
++                LocalizedCopy::new(format!("{rule} Uplift assessment: {source}. Rotation capacity: {capacity_source}."),
++                    format!("{rule} Nachweis zum Abheben: {source}. Rotationskapazität: {capacity_source}."))
++            };
++            let mut row = Row::new("hinge-rotation", "Plastic hinge rotation (rad)", "Plastische Gelenkrotation (rad)",
++                QuantityKind::Dimensionless, demand, capacity, String::new())
++                .status(if passes { CheckStatus::Pass } else { CheckStatus::Fail });
++            row.steps = details;
++            row
++        }
++        Assessment::NoUplift => Row::evidence("no-uplift", "No uplift at the assessed tank base", "Kein Abheben am untersuchten Tankboden",
++            CheckStatus::NotApplicable, LocalizedCopy::new(format!("The referenced seismic assessment reports no uplift. Source: {source}."),
++                format!("Der angegebene Erdbebennachweis ergibt kein Abheben. Quelle: {source}."))),
++        Assessment::Unverified => Row::evidence("basis", "Base plate rotation assessment evidence", "Nachweisgrundlage zur Bodenplattenrotation",
++            CheckStatus::UnverifiedBasis, LocalizedCopy::new("Document the unanchored cylindrical steel tank and the partial separation and uplift, or verify absence of uplift. Document the applicable hinge capacity.",
++                "Unverankerten zylindrischen Stahltank und teilweises Abheben dokumentieren oder fehlendes Abheben nachweisen. Maßgebende Gelenkkapazität belegen.")),
++    };
++    Ok(vec![row])
++}
++
++/// 🧱️ Records the seismic stress and strain findings for the tank wall-to-bottom corner.
++pub fn tank_corner_integrity(q: &Inputs<'_>) -> Outcome {
++    use tank_corner_integrity::Assessment;
++
++    let read = |key| q.t(key).unwrap_or("").trim();
++    let (anchorage, location, analysis, criteria) = (read("tank_corner_anchorage"), read("tank_corner_location"), read("tank_corner_analysis"), read("tank_corner_criteria"));
++    let (stress, strain) = (read("tank_corner_stress"), read("tank_corner_strain"));
++    let disposition = |finding| match finding {
++        "acceptable" => ("meets the criteria", "erfüllt die Kriterien"),
++        "deficient" => ("does not meet the criteria", "erfüllt die Kriterien nicht"),
++        _ => ("unverified", "ungeprüft"),
++    };
++    let (status, basis_complete) = match tank_corner_integrity::assess(anchorage, location, analysis, criteria, stress, strain) {
++        Assessment::Verified => (CheckStatus::Pass, true),
++        Assessment::Deficient => (CheckStatus::Fail, true),
++        Assessment::Incomplete => (CheckStatus::UnverifiedBasis, true),
++        Assessment::UnverifiedBasis => (CheckStatus::UnverifiedBasis, false),
++    };
++    let (stress_en, stress_de) = disposition(stress);
++    let (strain_en, strain_de) = disposition(strain);
++    let explanation = if basis_complete {
++        LocalizedCopy::new(format!("{location}. Stress assessment: {stress_en}. Strain assessment: {strain_en}. Seismic analysis: {analysis}. Acceptance criteria: {criteria}."),
++            format!("{location}. Spannungsbewertung: {stress_de}. Dehnungsbewertung: {strain_de}. Erdbebenberechnung: {analysis}. Beurteilungskriterien: {criteria}."))
++    } else {
++        LocalizedCopy::new("Identify the tank anchorage and corner. Link the seismic analysis and acceptance criteria for both stress and strain at the same connection.",
++            "Tankverankerung und Anschluss angeben. Erdbebenberechnung und Beurteilungskriterien für Spannungen und Dehnungen am selben Anschluss hinterlegen.")
++    };
++    Ok(vec![Row::evidence("corner-integrity", "Seismic corner integrity", "Integrität des Anschlusses beim Erdbeben", status, explanation)])
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/tank-attachment.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/tank-attachment.rs
+@@ -8,6 +8,24 @@
+     let limit = limit.filter(|v| v.is_finite() && *v > 0.0)?;
+     let demand = factor * action;
+     demand.is_finite().then_some((demand, limit))
++}
++
++/// 📐 Minimum relative displacement from EN 1998-4:2006 §4.5.2.3(1), expression (4.1).
++pub(super) fn minimum_pipe_displacement(distance: f64, ground: f64) -> Option<f64> {
++    if !distance.is_finite() || distance <= 0.0 || !ground.is_finite() || ground < 0.0 {
++        return None;
++    }
++    let displacement = (distance / 500.0) * ground;
++    displacement.is_finite().then_some(displacement)
++}
++
++/// 🧷 Checks matched single-mode connection yielding after the assessed displacement is established.
++pub(super) fn piping_connection_uls(source: &str, applied: Option<f64>, minimum: Option<f64>, factor: Option<f64>, pipe: Option<f64>, limit: Option<f64>) -> Option<(f64, f64)> {
++    let applied = applied.filter(|value| value.is_finite() && *value >= 0.0)?;
++    if minimum.is_some_and(|minimum| applied.next_up() < minimum) {
++        return None;
++    }
++    elastic_limit(true, source, factor, pipe.filter(|value| *value > 0.0), limit)
+ }
+ 
+ #[cfg(test)]
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/tank-bunding.rs
+@@ -0,0 +1,39 @@
++//! 🛟️ Evidence classification for tank bunding under EN 1998-4:2006 §4.6.1.
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(super) enum Arrangement {
++    Individual,
++    Shared,
++    Missing,
++    SharedSingle,
++    SharedSevere,
++    Unverified,
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(super) enum Integrity {
++    LeakTight,
++    Leakage,
++    Unverified,
++}
++
++/// 🧾 Classifies the documented layout and the enclosed system’s separate seismic integrity assessment.
++pub(super) fn assess(scope: &str, layout_source: &str, layout: &str, consequence: &str, integrity: &str, integrity_source: &str) -> (Arrangement, Integrity) {
++    if !matches!(scope, "single" | "group") || layout_source.trim().is_empty() {
++        return (Arrangement::Unverified, Integrity::Unverified);
++    }
++    let arrangement = match (scope, layout, consequence) {
++        (_, "none", _) => Arrangement::Missing,
++        (_, "individual", _) => Arrangement::Individual,
++        ("single", "shared", _) => Arrangement::SharedSingle,
++        ("group", "shared", "severe") => Arrangement::SharedSevere,
++        ("group", "shared", "non-severe") => Arrangement::Shared,
++        _ => Arrangement::Unverified,
++    };
++    let integrity = match (layout, integrity, integrity_source.trim().is_empty()) {
++        ("individual" | "shared", "leak-tight", false) => Integrity::LeakTight,
++        ("individual" | "shared", "leakage", false) => Integrity::Leakage,
++        _ => Integrity::Unverified,
++    };
++    (arrangement, integrity)
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
+@@ -386,7 +386,7 @@
+             if value == "-" { case.values.numbers.remove(key); } else { case.values.numbers.insert(key.into(),value.parse().unwrap()); }
+         }
+         let result = (ENTRIES.iter().find(|e| e.id == "C98-30").unwrap().eval)(&Inputs(&case)).unwrap();
+-        let row_status = |row: &evaluators::Row| match row.status { Some(CheckStatus::UnverifiedBasis) => "unverified", None if row.demand <= row.capacity => "pass", None => "fail", _ => panic!("unexpected row") };
++        let row_status = |row: &evaluators::Row| match row.status { Some(CheckStatus::UnverifiedBasis) => "unverified", None if row.values.is_some_and(|(_, demand, capacity)| demand <= capacity) => "pass", None => "fail", _ => panic!("unexpected row") };
+         assert_eq!((row_status(&result[0]),row_status(&result[1])),(fields[6],fields[7]),"{}",fields[0]);
+         assert_eq!(result[2].status,Some(CheckStatus::UnverifiedBasis));
+         if fields[0] == "boundary" {
+@@ -509,3 +509,192 @@
+     missing.values = missing.values.with_text("pipe_orientation_source", "Fault study F-17").with_number("pipe_orientation_angle", 91.0);
+     assert_eq!(evaluate_design_case(&missing, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
+ }
++
++#[test]
++fn tank_piping_uls_keeps_the_displacement_basis_and_yielding_separate() {
++    let entry = design_case::entry::<En1998Cases>("C98-36").expect("tank piping ULS");
++    let fresh = En1998Cases::new_document_case(&entry, "piping-uls");
++    assert_eq!(evaluate_design_case(&fresh, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/tank-pipe-uls.json")).unwrap();
++    for row in vectors {
++        let mut case = fresh.clone();
++        case.values = case.values.with_text("tank_uls_basis", row["basis"].as_str().unwrap())
++            .with_text("tank_uls_source", row["source"].as_str().unwrap());
++        for (key, field) in [
++            ("tank_uls_anchor_distance", "distance"), ("tank_uls_ground_displacement", "ground"),
++            ("tank_uls_applied_displacement", "applied"), ("tank_uls_overstrength", "factor"),
++            ("tank_uls_pipe_resistance", "pipe"), ("tank_uls_connection_resistance", "connection"),
++        ] {
++            if let Some(value) = row[field].as_f64() {
++                case.values = case.values.with_number(key, value);
++            }
++        }
++        let results = evaluate_design_case(&case, AnnexChoice::En);
++        if let Some(minimum) = row["minimum"].as_f64() {
++            assert_eq!(results[0].status, CheckStatus::Info);
++            assert!((results[0].computed.value - minimum).abs() < 1e-12);
++        } else {
++            assert_eq!(results.len(), 1);
++        }
++        let result = results.last().unwrap();
++        let expected = match row["status"].as_str().unwrap() {
++            "pass" => CheckStatus::Pass,
++            "fail" => CheckStatus::Fail,
++            _ => CheckStatus::UnverifiedBasis,
++        };
++        assert_eq!(result.status, expected, "{row}");
++        if let Some(force) = row["demand"].as_f64() {
++            assert!((result.computed.value - force).abs() < 1e-8);
++        }
++    }
++}
++
++#[test]
++fn tank_bunding_keeps_arrangement_and_integrity_independent() {
++    let entry = design_case::entry::<En1998Cases>("C98-37").expect("tank bunding");
++    let case = En1998Cases::new_document_case(&entry, "bunding");
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/tank-bunding.json")).unwrap();
++    let expected = |s: &str| match s {
++        "pass" => CheckStatus::Pass,
++        "fail" => CheckStatus::Fail,
++        _ => CheckStatus::UnverifiedBasis,
++    };
++    assert!(evaluate_design_case(&case, AnnexChoice::En).iter().all(|result| result.status == CheckStatus::UnverifiedBasis));
++    for row in vectors {
++        let mut case = case.clone();
++        for field in ["scope", "layout_source", "layout", "consequence", "integrity", "integrity_source"] {
++            case.values = case.values.with_text(&format!("tank_bund_{field}"), row[field].as_str().unwrap());
++        }
++        let results = evaluate_design_case(&case, AnnexChoice::En);
++        assert!(results[0].id.contains(".arrangement."));
++        assert!(results[1].id.contains(".integrity."));
++        assert_eq!(results[0].status, expected(row["arrangement_status"].as_str().unwrap()), "{row}");
++        assert_eq!(results[1].status, expected(row["integrity_status"].as_str().unwrap()), "{row}");
++    }
++}
++
++#[test]
++fn tank_freeboard_keeps_mandatory_clearance_ahead_of_alternatives() {
++    let entry = design_case::entry::<En1998Cases>("C98-38").expect("tank freeboard");
++    let case = En1998Cases::new_document_case(&entry, "freeboard");
++    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/tank-freeboard.json")).unwrap();
++    for row in vectors {
++        let mut case = case.clone();
++        for field in ["scope", "source", "protection", "protection_source"] {
++            case.values = case.values.with_text(&format!("tank_slosh_{field}"), row[field].as_str().unwrap());
++        }
++        for field in ["wave", "freeboard"] {
++            if let Some(value) = row[field].as_f64() {
++                case.values = case.values.with_number(&format!("tank_slosh_{field}"), value);
++            }
++        }
++        let rows = evaluate_design_case(&case, AnnexChoice::En);
++        assert_eq!(rows.len(), 1);
++        let result = &rows[0];
++        let expected = match row["status"].as_str().unwrap() {
++            "pass" => CheckStatus::Pass,
++            "fail" => CheckStatus::Fail,
++            "info" => CheckStatus::Info,
++            _ => CheckStatus::UnverifiedBasis,
++        };
++        let route = row["route"].as_str().unwrap();
++        assert_eq!(result.status, expected, "{row}");
++        assert!(result.id.contains(&format!(".{route}.")), "{row}");
++        assert_eq!(result.evidence_only, route != "freeboard", "{row}");
++    }
++}
++
++#[test]
++fn tank_shell_buckling_keeps_the_two_pressure_extremes_separate() {
++    let entry = design_case::entry::<En1998Cases>("C98-39").expect("tank shell buckling");
++    let empty = En1998Cases::new_document_case(&entry, "shell");
++    let fresh = evaluate_design_case(&empty, AnnexChoice::En);
++    assert_eq!(fresh.len(), 2);
++    assert!(fresh.iter().all(|result| result.status == CheckStatus::UnverifiedBasis && result.evidence_only));
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/tank-shell-buckling.json")).unwrap();
++    for row in vectors {
++        let mut case = empty.clone();
++        case.values = case.values.with_text("tank_shell_source", "Tank T-1, shell course 1")
++            .with_text("tank_shell_quality", row["quality"].as_str().unwrap());
++        for field in ["radius", "thickness", "modulus", "yield_stress", "min_pressure", "max_pressure", "elastic_demand", "plastic_demand"] {
++            case.values = case.values.with_number(&format!("tank_shell_{field}"), row[field].as_f64().unwrap());
++        }
++        let results = evaluate_design_case(&case, AnnexChoice::En);
++        assert_eq!(results.len(), 2);
++        for (result, mode) in results.iter().zip(["elastic", "plastic"]) {
++            let expected = match row[format!("{mode}_status")].as_str().unwrap() {
++                "pass" => CheckStatus::Pass,
++                "fail" => CheckStatus::Fail,
++                _ => CheckStatus::UnverifiedBasis,
++            };
++            assert_eq!(result.status, expected, "{row}, {mode}");
++            let limit = row[format!("{mode}_limit")].as_f64();
++            assert_eq!(result.evidence_only, limit.is_none_or(|value| value == 0.0), "{row}, {mode}");
++            if let Some(value) = limit.filter(|value| *value > 0.0) {
++                assert!((result.limit.value - value).abs() <= 1e-10 * value, "{row}, {mode}");
++            }
++        }
++    }
++}
++
++#[test]
++fn tank_base_plate_rotation_requires_a_strict_margin_and_documented_basis() {
++    let entry = design_case::entry::<En1998Cases>("C98-40").expect("tank base plate rotation");
++    let empty = En1998Cases::new_document_case(&entry, "plate");
++    let fresh = evaluate_design_case(&empty, AnnexChoice::En);
++    assert_eq!(fresh[0].status, CheckStatus::UnverifiedBasis);
++    assert!(fresh[0].evidence_only);
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/tank-base-plate-rotation.json")).unwrap();
++    for row in vectors {
++        let mut case = empty.clone();
++        for field in ["basis", "source", "capacity_source"] {
++            case.values = case.values.with_text(&format!("tank_base_plate_{field}"), row[field].as_str().unwrap());
++        }
++        for field in ["radius", "separation", "uplift", "capacity"] {
++            if let Some(value) = row[field].as_f64() {
++                case.values = case.values.with_number(&format!("tank_base_plate_{field}"), value);
++            }
++        }
++        let results = evaluate_design_case(&case, AnnexChoice::En);
++        assert_eq!(results.len(), 1);
++        let result = &results[0];
++        let expected = match row["status"].as_str().unwrap() {
++            "pass" => CheckStatus::Pass,
++            "fail" => CheckStatus::Fail,
++            "not-applicable" => CheckStatus::NotApplicable,
++            _ => CheckStatus::UnverifiedBasis,
++        };
++        assert_eq!(result.status, expected, "{row}");
++        assert_eq!(result.evidence_only, row["demand"].is_null(), "{row}");
++        if let Some(demand) = row["demand"].as_f64() {
++            assert!((result.computed.value - demand).abs() <= 1e-12, "{row}");
++            assert_eq!(result.limit.value, row["limit"].as_f64().unwrap(), "{row}");
++        }
++    }
++}
++
++#[test]
++fn tank_corner_integrity_pairs_the_stress_and_strain_assessments() {
++    let entry = design_case::entry::<En1998Cases>("C98-41").expect("tank corner integrity");
++    let empty = En1998Cases::new_document_case(&entry, "corner");
++    let fresh = evaluate_design_case(&empty, AnnexChoice::En);
++    assert_eq!(fresh[0].status, CheckStatus::UnverifiedBasis);
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/tank-corner-integrity.json")).unwrap();
++    for row in vectors {
++        let mut case = empty.clone();
++        for field in ["anchorage", "location", "analysis", "criteria", "stress", "strain"] {
++            case.values = case.values.with_text(&format!("tank_corner_{field}"), row[field].as_str().unwrap());
++        }
++        let result = evaluate_design_case(&case, AnnexChoice::En);
++        assert_eq!(result.len(), 1);
++        let expected = match row["status"].as_str().unwrap() {
++            "pass" => CheckStatus::Pass,
++            "fail" => CheckStatus::Fail,
++            _ => CheckStatus::UnverifiedBasis,
++        };
++        assert_eq!(result[0].status, expected, "{row}");
++        assert!(result[0].evidence_only, "{row}");
++        assert!(result[0].id.contains(".corner-integrity."));
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/tank-bunding.json
+@@ -0,0 +1,122 @@
++[
++  {
++    "scope": "single",
++    "layout_source": "L-1",
++    "layout": "individual",
++    "consequence": "unconfirmed",
++    "integrity": "leak-tight",
++    "integrity_source": "C-1",
++    "arrangement_status": "pass",
++    "integrity_status": "pass"
++  },
++  {
++    "scope": "single",
++    "layout_source": "L-1",
++    "layout": "none",
++    "consequence": "unconfirmed",
++    "integrity": "leak-tight",
++    "integrity_source": "C-1",
++    "arrangement_status": "fail",
++    "integrity_status": "unverified"
++  },
++  {
++    "scope": "single",
++    "layout_source": "L-1",
++    "layout": "shared",
++    "consequence": "non-severe",
++    "integrity": "leak-tight",
++    "integrity_source": "C-1",
++    "arrangement_status": "fail",
++    "integrity_status": "pass"
++  },
++  {
++    "scope": "group",
++    "layout_source": "L-1",
++    "layout": "shared",
++    "consequence": "severe",
++    "integrity": "leak-tight",
++    "integrity_source": "C-1",
++    "arrangement_status": "fail",
++    "integrity_status": "pass"
++  },
++  {
++    "scope": "group",
++    "layout_source": "L-1",
++    "layout": "shared",
++    "consequence": "non-severe",
++    "integrity": "leak-tight",
++    "integrity_source": "C-1",
++    "arrangement_status": "pass",
++    "integrity_status": "pass"
++  },
++  {
++    "scope": "group",
++    "layout_source": "L-1",
++    "layout": "shared",
++    "consequence": "unconfirmed",
++    "integrity": "leak-tight",
++    "integrity_source": "C-1",
++    "arrangement_status": "unverified",
++    "integrity_status": "pass"
++  },
++  {
++    "scope": "group",
++    "layout_source": "L-1",
++    "layout": "individual",
++    "consequence": "severe",
++    "integrity": "leakage",
++    "integrity_source": "C-1",
++    "arrangement_status": "pass",
++    "integrity_status": "fail"
++  },
++  {
++    "scope": "group",
++    "layout_source": "L-1",
++    "layout": "individual",
++    "consequence": "severe",
++    "integrity": "leak-tight",
++    "integrity_source": " ",
++    "arrangement_status": "pass",
++    "integrity_status": "unverified"
++  },
++  {
++    "scope": "group",
++    "layout_source": "L-1",
++    "layout": "unknown",
++    "consequence": "severe",
++    "integrity": "leak-tight",
++    "integrity_source": "C-1",
++    "arrangement_status": "unverified",
++    "integrity_status": "unverified"
++  },
++  {
++    "scope": "unknown",
++    "layout_source": "L-1",
++    "layout": "individual",
++    "consequence": "severe",
++    "integrity": "leak-tight",
++    "integrity_source": "C-1",
++    "arrangement_status": "unverified",
++    "integrity_status": "unverified"
++  },
++  {
++    "scope": "group",
++    "layout_source": " ",
++    "layout": "individual",
++    "consequence": "severe",
++    "integrity": "leak-tight",
++    "integrity_source": "C-1",
++    "arrangement_status": "unverified",
++    "integrity_status": "unverified"
++  },
++  {
++    "scope": "group",
++    "layout_source": "L-1",
++    "layout": "individual",
++    "consequence": "unconfirmed",
++    "integrity": "unconfirmed",
++    "integrity_source": "C-1",
++    "arrangement_status": "pass",
++    "integrity_status": "unverified"
++  }
++]
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
+@@ -131,7 +131,13 @@
+     "ST-11",
+     "ST-12",
+     "ST-13",
+-    "ST-14"
++    "ST-14",
++    "ST-15",
++    "ST-16",
++    "ST-17",
++    "ST-19",
++    "ST-20",
++    "ST-18"
+    ]
+   },
+   {
+@@ -238,7 +244,13 @@
+   "AS-17",
+   "AS-18",
+   "ST-13",
+-  "ST-14"
++  "ST-14",
++  "ST-15",
++  "ST-16",
++  "ST-17",
++  "ST-18",
++  "ST-19",
++  "ST-20"
+  ],
+  "items": [
+   {
+@@ -1563,6 +1575,84 @@
+     "en": "Review documented strike-slip elongation direction and the project's smallest practical acute reverse-fault crossing angle; pipeline capacity and detailed ground response remain external.",
+     "de": "Dokumentierte Dehnungsrichtung aus Blattverschiebung und den kleinsten praktisch möglichen spitzen Querungswinkel bei Aufschiebung prüfen; Rohrtragfähigkeit und detaillierte Bodenreaktion bleiben extern."
+    }
++  },
++  {
++   "id": "ST-15",
++   "clause": "EN 1998-4:2006 §4.5.2.3(1) and (2)P",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-36"
++   },
++   "description": {
++    "en": "Determine the minimum relative displacement from the first pipe anchorage and assess a documented force mode for yielding at the tank connection, with the selected national piping overstrength factor.",
++    "de": "Die Mindestrelativverschiebung vom ersten Rohrfestpunkt ermitteln und für eine dokumentierte Kraftrichtung den Fließbeginn am Tankanschluss mit dem gewählten nationalen Überfestigkeitsbeiwert der Rohrleitung nachweisen."
++   }
++  },
++  {
++   "id": "ST-16",
++   "clause": "EN 1998-4:2006 §4.6.1(1)P–(3)P",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-37"
++   },
++   "description": {
++    "en": "Check the documented arrangement for tanks requiring leakage control, including individual containment where shared failure has severe consequences, and record the ULS leak-tightness assessment.",
++    "de": "Die dokumentierte Sekundärumschließung für Tanks mit Leckagebegrenzung prüfen, bei schwerwiegenden Folgen eines gemeinsamen Versagens Einzelumschließungen verlangen und den Dichtheitsnachweis im Grenzzustand der Tragfähigkeit erfassen."
++   }
++  },
++  {
++   "id": "ST-17",
++   "clause": "EN 1998-4:2006 §4.6.2(1)P–(3)",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-38"
++   },
++   "description": {
++    "en": "Compare calculated wave height with freeboard where required, and record a verified roof-uplift or overflow-spillway design only in the documented lower-consequence scope.",
++    "de": "Die berechnete Wellenhöhe mit dem erforderlichen Freibord vergleichen und einen Dachnachweis für Aufwärtsdruck oder einen Überlaufnachweis nur im dokumentierten Anwendungsbereich geringerer Folgen erfassen."
++   }
++  },
++  {
++   "id": "ST-18",
++   "clause": "EN 1998-4:2006 Annex A.10.2–A.10.3",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-39"
++   },
++   "description": {
++    "en": "Compare vertical membrane compression at a documented cylindrical steel tank shell section with its elastic buckling limit at minimum seismic pressure and its elastic-plastic limit at maximum seismic pressure. Assess the base and governing sections separately.",
++    "de": "Vertikale Membrandruckspannung am dokumentierten zylindrischen Stahltankschnitt mit der elastischen Beulgrenze beim kleinsten seismischen Innendruck und der elastisch-plastischen Grenze beim größten seismischen Innendruck vergleichen. Tankfuß und maßgebende Schnitte getrennt bewerten."
++   }
++  },
++  {
++   "id": "ST-19",
++   "clause": "EN 1998-4:2006 Annex A.9.5 (A.61)",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-40"
++   },
++   "description": {
++    "en": "Compare the calculated plastic hinge rotation for a documented partial base separation with the applicable rotation capacity, including the Annex assumptions for 0.20 rad.",
++    "de": "Die berechnete plastische Gelenkrotation bei dokumentiertem teilweisem Abheben mit der maßgebenden Rotationskapazität vergleichen, einschließlich der Voraussetzungen des Anhangs für 0,20 rad."
++   }
++  },
++  {
++   "id": "ST-20",
++   "clause": "EN 1998-4:2006 Annex A.10.1",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-41"
++   },
++   "description": {
++    "en": "Record both seismic stress and strain assessments at the identified wall-to-bottom corner of an anchored or unanchored steel tank, using the documented project acceptance criteria.",
++    "de": "Für den bezeichneten Wand-Boden-Anschluss eines verankerten oder unverankerten Stahltanks die seismische Spannungs- und Dehnungsbewertung anhand dokumentierter projektbezogener Kriterien erfassen."
++   }
+   }
+  ]
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
+@@ -2,10 +2,10 @@
+ 
+ use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
+ 
+-/// 🧭️ Traceability of the EN 1998 target spec: 89 ids, each with its clause, entity and realisation.
++/// 🧭️ Traceability of the EN 1998 target spec: 95 ids, each with its clause, entity and realisation.
+ pub const TABLE: SpecTraceTable = SpecTraceTable { code: "en1998", standard: "EN 1998", spec: "📐️specs/en1997-en1998-target.md", spec_ids: SPEC_IDS, items: ITEMS };
+ 
+-const SPEC_IDS: &[&str] = &["SEI-01", "SEI-02", "SEI-03", "SEI-04", "SEI-05", "SEI-06", "SEI-10", "SEI-11", "SEI-20", "SEI-30", "SEI-35", "SEI-40", "SEI-41", "SEI-42", "SEI-43", "SEI-44", "SEI-45", "SEI-46", "SEI-47", "SEI-48", "SEI-49", "SEI-50", "SEI-51", "SEI-52", "SEI-53", "SEI-54", "GE-01", "GE-02", "GE-03", "GE-04", "GE-05", "GE-06", "GE-07", "GE-08", "GE-09", "GE-10", "GE-11", "GE-12", "BR-01", "BR-02", "BR-03", "BR-04", "BR-05", "BR-06", "BR-07", "BR-08", "BR-09", "BR-10", "BR-11", "BR-12", "BR-15", "BR-16", "AS-01", "AS-02", "AS-03", "AS-04", "AS-05", "AS-06", "AS-07", "AS-08", "AS-09", "AS-10", "AS-11", "AS-12", "AS-13", "AS-14", "AS-15", "ST-01", "ST-02", "ST-03", "ST-04", "ST-05", "ST-06", "ST-07", "ST-08", "ST-09", "ST-10", "ST-11", "TW-01", "TW-02", "TW-03", "TW-04", "TW-05", "ST-12", "AS-16", "AS-17", "AS-18", "ST-13", "ST-14"];
++const SPEC_IDS: &[&str] = &["SEI-01", "SEI-02", "SEI-03", "SEI-04", "SEI-05", "SEI-06", "SEI-10", "SEI-11", "SEI-20", "SEI-30", "SEI-35", "SEI-40", "SEI-41", "SEI-42", "SEI-43", "SEI-44", "SEI-45", "SEI-46", "SEI-47", "SEI-48", "SEI-49", "SEI-50", "SEI-51", "SEI-52", "SEI-53", "SEI-54", "GE-01", "GE-02", "GE-03", "GE-04", "GE-05", "GE-06", "GE-07", "GE-08", "GE-09", "GE-10", "GE-11", "GE-12", "BR-01", "BR-02", "BR-03", "BR-04", "BR-05", "BR-06", "BR-07", "BR-08", "BR-09", "BR-10", "BR-11", "BR-12", "BR-15", "BR-16", "AS-01", "AS-02", "AS-03", "AS-04", "AS-05", "AS-06", "AS-07", "AS-08", "AS-09", "AS-10", "AS-11", "AS-12", "AS-13", "AS-14", "AS-15", "ST-01", "ST-02", "ST-03", "ST-04", "ST-05", "ST-06", "ST-07", "ST-08", "ST-09", "ST-10", "ST-11", "TW-01", "TW-02", "TW-03", "TW-04", "TW-05", "ST-12", "AS-16", "AS-17", "AS-18", "ST-13", "ST-14", "ST-15", "ST-16", "ST-17", "ST-18", "ST-19", "ST-20"];
+ 
+ const ITEMS: &[SpecTrace] = &[
+     SpecTrace::new("SEI-01", "3.1.2", "", Realisation::Check(&[".groundClass", ".profile.siteResponse"]), SpecText::new("Table 3.1 ground type A to E, S1 and S2 from the site's v_s,30, N_SPT, c_u, soft clay, liquefiable and alluvium inputs and from the layered soil profile (threshold rows unverified); S1 and S2 need a special study", "Tabelle 3.1 Baugrundklasse A bis E, S1 und S2 aus den Eingaben v_s,30, N_SPT, c_u, weicher Ton, verflüssigbar und Alluvium des Standorts sowie aus dem geschichteten Bodenprofil (Schwellenwertzeilen ungeprüft); S1 und S2 erfordern eine Sonderuntersuchung")),
+@@ -97,6 +97,12 @@
+     SpecTrace::new("AS-18", "EN 1998-3:2005+AC:2013 A.4.4.4(3)", "CaseRow", Realisation::DesignCase("C98-33"), SpecText::new("Estimate the plastic-rotation reduction for documented rectangular FRP-wrapped members with straight end lap-splices; total deformation capacity remains open.", "Den plastischen Drehfaktor für dokumentierte rechteckige Faserverbundbauteile mit geraden Endstößen schätzen; die gesamte Verformungskapazität bleibt offen.")),
+     SpecTrace::new("ST-13", "EN 1998-4:2006 §4.5.1.3(3)", "CaseRow", Realisation::DesignCase("C98-34"), SpecText::new("Compare the documented elastic force limit of the tank attachment with the matching pipe force amplified by an explicitly selected national γp1. The complete tank and pipe analysis remains external.", "Vergleicht den dokumentierten elastischen Kraftgrenzwert des Tankanschlusses mit der zugehörigen, durch einen ausdrücklich gewählten nationalen γp1 überhöhten Rohrkraft. Die vollständige Tank- und Rohrleitungsanalyse bleibt extern.")),
+     SpecTrace::new("ST-14", "EN 1998-4:2006 §6.6(3) and (4)", "CaseRow", Realisation::DesignCase("C98-35"), SpecText::new("Review documented strike-slip elongation direction and the project's smallest practical acute reverse-fault crossing angle; pipeline capacity and detailed ground response remain external.", "Dokumentierte Dehnungsrichtung aus Blattverschiebung und den kleinsten praktisch möglichen spitzen Querungswinkel bei Aufschiebung prüfen; Rohrtragfähigkeit und detaillierte Bodenreaktion bleiben extern.")),
++    SpecTrace::new("ST-15", "EN 1998-4:2006 §4.5.2.3(1) and (2)P", "CaseRow", Realisation::DesignCase("C98-36"), SpecText::new("Determine the minimum relative displacement from the first pipe anchorage and assess a documented force mode for yielding at the tank connection, with the selected national piping overstrength factor.", "Die Mindestrelativverschiebung vom ersten Rohrfestpunkt ermitteln und für eine dokumentierte Kraftrichtung den Fließbeginn am Tankanschluss mit dem gewählten nationalen Überfestigkeitsbeiwert der Rohrleitung nachweisen.")),
++    SpecTrace::new("ST-16", "EN 1998-4:2006 §4.6.1(1)P–(3)P", "CaseRow", Realisation::DesignCase("C98-37"), SpecText::new("Check the documented arrangement for tanks requiring leakage control, including individual containment where shared failure has severe consequences, and record the ULS leak-tightness assessment.", "Die dokumentierte Sekundärumschließung für Tanks mit Leckagebegrenzung prüfen, bei schwerwiegenden Folgen eines gemeinsamen Versagens Einzelumschließungen verlangen und den Dichtheitsnachweis im Grenzzustand der Tragfähigkeit erfassen.")),
++    SpecTrace::new("ST-17", "EN 1998-4:2006 §4.6.2(1)P–(3)", "CaseRow", Realisation::DesignCase("C98-38"), SpecText::new("Compare calculated wave height with freeboard where required, and record a verified roof-uplift or overflow-spillway design only in the documented lower-consequence scope.", "Die berechnete Wellenhöhe mit dem erforderlichen Freibord vergleichen und einen Dachnachweis für Aufwärtsdruck oder einen Überlaufnachweis nur im dokumentierten Anwendungsbereich geringerer Folgen erfassen.")),
++    SpecTrace::new("ST-18", "EN 1998-4:2006 Annex A.10.2–A.10.3", "CaseRow", Realisation::DesignCase("C98-39"), SpecText::new("Compare vertical membrane compression at a documented cylindrical steel tank shell section with its elastic buckling limit at minimum seismic pressure and its elastic-plastic limit at maximum seismic pressure. Assess the base and governing sections separately.", "Vertikale Membrandruckspannung am dokumentierten zylindrischen Stahltankschnitt mit der elastischen Beulgrenze beim kleinsten seismischen Innendruck und der elastisch-plastischen Grenze beim größten seismischen Innendruck vergleichen. Tankfuß und maßgebende Schnitte getrennt bewerten.")),
++    SpecTrace::new("ST-19", "EN 1998-4:2006 Annex A.9.5 (A.61)", "CaseRow", Realisation::DesignCase("C98-40"), SpecText::new("Compare the calculated plastic hinge rotation for a documented partial base separation with the applicable rotation capacity, including the Annex assumptions for 0.20 rad.", "Die berechnete plastische Gelenkrotation bei dokumentiertem teilweisem Abheben mit der maßgebenden Rotationskapazität vergleichen, einschließlich der Voraussetzungen des Anhangs für 0,20 rad.")),
++    SpecTrace::new("ST-20", "EN 1998-4:2006 Annex A.10.1", "CaseRow", Realisation::DesignCase("C98-41"), SpecText::new("Record both seismic stress and strain assessments at the identified wall-to-bottom corner of an anchored or unanchored steel tank, using the documented project acceptance criteria.", "Für den bezeichneten Wand-Boden-Anschluss eines verankerten oder unverankerten Stahltanks die seismische Spannungs- und Dehnungsbewertung anhand dokumentierter projektbezogener Kriterien erfassen.")),
+ ];
+ 
+ /// 📑️ Ordered overview sections and their associated trace rows.
+@@ -105,6 +111,6 @@
+     SpecTraceSection { id: "spec-trace-geotechnical", designation: None, title: SpecText::new("Geotechnical and foundation design", "Geotechnik und Gründungsbemessung"), rows: &[26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 48] },
+     SpecTraceSection { id: "spec-trace-bridges", designation: None, title: SpecText::new("Bridge seismic design", "Erdbebenbemessung von Brücken"), rows: &[38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51] },
+     SpecTraceSection { id: "spec-trace-assessment", designation: None, title: SpecText::new("Assessment and retrofitting", "Beurteilung und Ertüchtigung"), rows: &[52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 84, 85, 86] },
+-    SpecTraceSection { id: "spec-trace-silos-tanks-pipelines", designation: None, title: SpecText::new("Silos, tanks and pipelines", "Silos, Tankbauwerke und Rohrleitungen"), rows: &[67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 83, 87, 88] },
++    SpecTraceSection { id: "spec-trace-silos-tanks-pipelines", designation: None, title: SpecText::new("Silos, tanks and pipelines", "Silos, Tankbauwerke und Rohrleitungen"), rows: &[67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 83, 87, 88, 89, 90, 91, 93, 94, 92] },
+     SpecTraceSection { id: "spec-trace-towers", designation: None, title: SpecText::new("Towers, masts and chimneys", "Türme, Masten und Schornsteine"), rows: &[78, 79, 80, 81, 82] },
+ ];
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts
+@@ -75,7 +75,7 @@
+     { row: "D-50", entry: "DINA-12" },
+   ],
+   en1993: [{ row: "V-505", entry: "C93-31" }, { row: "V-609b", entry: "C93-35" }, { row: "V-609c", entry: "C93-36" }],
+-  en1998: [{ row: "ST-11", entry: "C98-29" }, { row: "AS-18", entry: "C98-33" }],
++  en1998: [{ row: "ST-11", entry: "C98-29" }, { row: "AS-18", entry: "C98-33" }, { row: "ST-15", entry: "C98-36" }, { row: "ST-16", entry: "C98-37" }, { row: "ST-17", entry: "C98-38" }, { row: "ST-19", entry: "C98-40" }, { row: "ST-20", entry: "C98-41" }, { row: "ST-18", entry: "C98-39" }],
+ };
+ 
+ function inputSequence(page: Page): Promise<number> {
+@@ -216,9 +216,164 @@
+   });
+ }
+ 
++
++async function exerciseTankPipingUls(page: Page, shell: import("playwright").Locator, locale: Locale): Promise<void> {
++  const { choose, write, writeNumber } = await caseControls(page, shell, "en1998", "case-c98-36");
++  await choose("tank_uls_basis", locale === "en" ? "Basis for the most adverse relative displacement" : "Grundlage der ungünstigsten Relativverschiebung",
++    locale === "en" ? "Use expression (4.1) where better data or analysis are unavailable" : "Gleichung (4.1) bei fehlenden zuverlässigeren Daten oder Berechnungen anwenden");
++  await write("tank_uls_source", locale === "en" ? "Source for displacement, force mode and resistances" : "Quelle für Verschiebung, Kraftrichtung und Widerstände", "Connection calculation ULS-1");
++  const decimal = (en: string) => locale === "en" ? en : en.replace(".", ",");
++  const valuesByField: Readonly<Record<string, Readonly<Record<string, string>>>> = {
++    tank_uls_anchor_distance: { m: "100", mm: "100000" },
++    tank_uls_ground_displacement: { m: decimal("0.2"), mm: "200" },
++    tank_uls_applied_displacement: { m: decimal("0.04"), mm: "40" },
++    tank_uls_overstrength: { "": decimal("1.3"), "1": decimal("1.3") },
++    tank_uls_pipe_resistance: { N: "10000", kN: "10" },
++    tank_uls_connection_resistance: { N: "13000", kN: "13" },
++  };
++  for (const [key, values] of Object.entries(valuesByField)) await writeNumber(key, values);
++
++  await inspectCaseResult(page, shell, locale, {
++    artifact: "en1998", clause: "ST-15", check: "en1998.c98-36.connection-yielding.case-c98-36",
++    label: locale === "en" ? "Piping overstrength against tank connection yield limit" : "Überfestigkeit der Rohrleitung gegen Fließgrenze des Tankanschlusses",
++    computed: /^13(?:[.,]0+)?\s*kN$|^13[.,\s]?000(?:[.,]0+)?\s*N$/u,
++  });
++}
++
++
++async function exerciseTankBunding(page: Page, shell: import("playwright").Locator, locale: Locale): Promise<void> {
++  const { choose, write } = await caseControls(page, shell, "en1998", "case-c98-37");
++  const language = (en: string, de: string) => locale === "en" ? en : de;
++  await choose("tank_bund_scope", language("Tanks within the leakage-control scope", "Tanks im Anwendungsbereich der Leckagebegrenzung"),
++    language("Tank group with leakage-control duty", "Tankgruppe mit Pflicht zur Leckagebegrenzung"));
++  await write("tank_bund_layout_source", language("Layout and consequence assessment reference", "Quelle zur Anordnung und Folgenbewertung"), "Containment layout L-1");
++  await choose("tank_bund_layout", language("Secondary containment arrangement", "Anordnung der Sekundärumschließung"),
++    language("Individual containment for every tank", "Eigene Sekundärumschließung für jeden Tank"));
++  await choose("tank_bund_integrity", language("Leak-tightness under the enclosed system’s design earthquake", "Dichtheit beim Bemessungserdbeben des umschlossenen Systems"),
++    language("Assessment confirms leak-tightness", "Nachweis bestätigt die Dichtheit"));
++  await write("tank_bund_integrity_source", language("Ultimate-limit-state containment assessment reference", "Quelle zum Nachweis der Sekundärumschließung im Grenzzustand der Tragfähigkeit"), "Containment calculation C-1");
++
++  await inspectCaseResult(page, shell, locale, {
++    artifact: "en1998", clause: "ST-16", check: "en1998.c98-37.integrity.case-c98-37",
++    label: language("Seismic leak-tightness", "Dichtheit beim Bemessungserdbeben"),
++  });
++  await shell.getByText(language("Source: Containment calculation C-1", "Quelle: Containment calculation C-1")).first().waitFor({ timeout: policy.actionWaitMs });
++  for (const id of ["computed", "limit", "utilization"]) {
++    expect(await shell.locator(rowSelector(`norm-inspection.check.${id}`)).count()).toBe(0);
++  }
++}
++
++
++async function exerciseTankFreeboard(page: Page, shell: import("playwright").Locator, locale: Locale): Promise<void> {
++  const language = (en: string, de: string) => locale === "en" ? en : de;
++  const inputs = await caseControls(page, shell, "en1998", "case-c98-38");
++  const scope = language("Consequences of spillage and tank contents", "Folgen eines Überlaufens und Tankinhalt");
++  await inputs.choose("tank_slosh_scope", scope,
++    language("Toxic contents or spillage could damage piping or scour foundations", "Giftiger Inhalt oder mögliche Rohrleitungsschäden bzw. Fundamentunterspülung durch Überlaufen"));
++  await inputs.write("tank_slosh_source", language("Source for the tank hazard review and calculated wave height", "Quelle zur Gefährdungsbewertung des Tanks und zur berechneten Wellenhöhe"), "Tank seismic assessment S-1");
++  await inputs.writeNumber("tank_slosh_wave", { m: language("0.6", "0,6"), mm: "600" });
++  await inputs.writeNumber("tank_slosh_freeboard", { m: language("0.55", "0,55"), mm: "550" });
++  await inputs.choose("tank_slosh_protection", language("Project assessment of protection for reduced freeboard", "Projektbewertung des Schutzes bei reduziertem Freibord"),
++    language("Roof verified for the associated uplift pressure", "Dach für den zugehörigen Aufwärtsdruck nachgewiesen"));
++  await inputs.write("tank_slosh_protection_source", language("Reference for the roof or overflow design assessment", "Quelle zum Dachnachweis oder zur Überlaufbemessung"), "Roof assessment R-1");
++  await inspectCaseResult(page, shell, locale, {
++    artifact: "en1998", clause: "ST-17", check: "en1998.c98-38.freeboard.case-c98-38",
++    label: language("Wave height against available freeboard", "Wellenhöhe gegen vorhandenes Freibord"),
++    computed: /^(?:0[.,]60*\s*m|600(?:[.,]0+)?\s*mm)$/u,
++  });
++
++  const properties = await caseControls(page, shell, "en1998", "case-c98-38");
++  await properties.choose("tank_slosh_scope", scope,
++    language("None of those conditions applies in the documented assessment", "Keine dieser Bedingungen trifft laut dokumentierter Bewertung zu"));
++  await inspectCaseResult(page, shell, locale, {
++    artifact: "en1998", clause: "ST-17", check: "en1998.c98-38.roof.case-c98-38",
++    label: language("Roof uplift protection", "Dachwiderstand gegen Aufwärtsdruck"),
++  });
++  await shell.getByText(language("Source: Roof assessment R-1", "Quelle: Roof assessment R-1")).first().waitFor({ timeout: policy.actionWaitMs });
++  expect(await shell.locator(rowSelector("norm-inspection.check.computed")).count()).toBe(0);
++}
++
++async function exerciseTankShellBuckling(page: Page, shell: import("playwright").Locator, locale: Locale): Promise<void> {
++  const language = (en: string, de: string) => locale === "en" ? en : de;
++  const inputs = await caseControls(page, shell, "en1998", "case-c98-39");
++  await inputs.write("tank_shell_source",
++    language("Cylindrical steel shell section and seismic analysis reference", "Quelle zum zylindrischen Stahlschalenschnitt und zur Erdbebenberechnung"),
++    "Tank T-1, shell course 1");
++  await inputs.choose("tank_shell_quality", language("Fabrication quality for elastic buckling", "Ausführungsqualität für elastisches Beulen"),
++    language("Normal construction", "Normale Ausführung"));
++  const values: Readonly<Record<string, Readonly<Record<string, string>>>> = {
++    radius: { m: "10", mm: "10000" },
++    thickness: { m: language("0.01", "0,01"), mm: "10" },
++    modulus: { Pa: "210000000000", kPa: "210000000", MPa: "210000", GPa: "210" },
++    yield_stress: { Pa: "235000000", kPa: "235000", MPa: "235" },
++    min_pressure: { Pa: "0", kPa: "0", MPa: "0" },
++    max_pressure: { Pa: "50000", kPa: "50", MPa: language("0.05", "0,05") },
++    elastic_demand: { Pa: "30000000", kPa: "30000", MPa: "30" },
++    plastic_demand: { Pa: "50000000", kPa: "50000", MPa: "50" },
++  };
++  for (const [key, units] of Object.entries(values)) await inputs.writeNumber(`tank_shell_${key}`, units);
++  await inspectCaseResult(page, shell, locale, {
++    artifact: "en1998", clause: "ST-18", check: "en1998.c98-39.elastic-buckling.case-c98-39",
++    label: language("Elastic shell buckling", "Elastisches Schalenbeulen"),
++    computed: /^(?:30(?:[.,]0+)?\s*MPa|30[\s,.]?000(?:[.,]0+)?\s*kPa)$/u,
++  });
++  const plastic = shell.locator(rowSelector("norm-inspection.check.en1998.c98-39.elastic-plastic-collapse.case-c98-39"));
++  await plastic.getByText(language("Elastic-plastic shell collapse", "Elastisch-plastisches Schalenversagen"), { exact: false }).first()
++    .waitFor({ timeout: policy.actionWaitMs });
++}
++
++async function exerciseTankBasePlateRotation(page: Page, shell: import("playwright").Locator, locale: Locale): Promise<void> {
++  const language = (en: string, de: string) => locale === "en" ? en : de;
++  const inputs = await caseControls(page, shell, "en1998", "case-c98-40");
++  await inputs.choose("tank_base_plate_basis", language("Documented base-plate and uplift model", "Dokumentiertes Modell für Bodenplatte und Abheben"),
++    language("Annex hinge basis verified: steel strain 0.05 and hinge length 2s", "Ansatz nach Anhang bestätigt: Stahldehnung 0,05 und Gelenklänge 2s"));
++  await inputs.write("tank_base_plate_source",
++    language("Reference for the unanchored tank and its assessed uplift geometry", "Quelle zum unverankerten Tank und zur untersuchten Abhebegeometrie"),
++    "Uplift assessment A-9");
++  await inputs.writeNumber("tank_base_plate_radius", { m: "6", mm: "6000" });
++  await inputs.writeNumber("tank_base_plate_separation", { m: "4", mm: "4000" });
++  await inputs.writeNumber("tank_base_plate_uplift", { m: language("0.48", "0,48"), mm: "480" });
++  await inspectCaseResult(page, shell, locale, {
++    artifact: "en1998", clause: "ST-19", check: "en1998.c98-40.hinge-rotation.case-c98-40",
++    label: language("Plastic hinge rotation (rad)", "Plastische Gelenkrotation (rad)"),
++  });
++  await shell.getByText("θlim = 0.200000 rad.", { exact: false }).first().waitFor({ timeout: policy.actionWaitMs });
++  await shell.getByText(language("Source: Uplift assessment A-9", "Quelle: Uplift assessment A-9"), { exact: false }).first()
++    .waitFor({ timeout: policy.actionWaitMs });
++}
++
++async function exerciseTankCornerIntegrity(page: Page, shell: import("playwright").Locator, locale: Locale): Promise<void> {
++  const language = (en: string, de: string) => locale === "en" ? en : de;
++  const inputs = await caseControls(page, shell, "en1998", "case-c98-41");
++  await inputs.choose("tank_corner_anchorage", language("Tank anchorage at the assessed connection", "Tankverankerung am untersuchten Anschluss"),
++    language("Anchored steel tank", "Verankerter Stahltank"));
++  const textFields = [
++    ["location", "Identification of the wall-to-bottom connection", "Bezeichnung des Wand-Boden-Anschlusses", "Tank T-10, north shell-to-bottom weld"],
++    ["analysis", "Seismic analysis reference for stresses and strains at that connection", "Quelle der Erdbebenberechnung für Spannungen und Dehnungen an diesem Anschluss", "Seismic corner analysis S-10"],
++    ["criteria", "Project acceptance criteria for that seismic connection assessment", "Projektbezogene Beurteilungskriterien für den Anschluss beim Erdbeben", "Connection criteria C-10"],
++  ] as const;
++  for (const [key, en, de, value] of textFields) await inputs.write(`tank_corner_${key}`, language(en, de), value);
++  await inputs.choose("tank_corner_stress", language("Recorded stress assessment", "Dokumentierte Spannungsbewertung"),
++    language("Meets the documented criteria", "Erfüllt die dokumentierten Kriterien"));
++  const result = {
++    artifact: "en1998", clause: "ST-20", check: "en1998.c98-41.corner-integrity.case-c98-41",
++    label: language("Seismic corner integrity", "Integrität des Anschlusses beim Erdbeben"),
++  } as const;
++  await inspectCaseResult(page, shell, locale, result);
++  await shell.getByText(language("Strain assessment: unverified.", "Dehnungsbewertung: ungeprüft."), { exact: false }).first()
++    .waitFor({ timeout: policy.actionWaitMs });
++  const properties = await caseControls(page, shell, "en1998", "case-c98-41");
++  await properties.choose("tank_corner_strain", language("Recorded strain assessment", "Dokumentierte Dehnungsbewertung"),
++    language("Does not meet the documented criteria", "Erfüllt die dokumentierten Kriterien nicht"));
++  await inspectCaseResult(page, shell, locale, result);
++  await shell.getByText(language("Strain assessment: does not meet the criteria.", "Dehnungsbewertung: erfüllt die Kriterien nicht."), { exact: false }).first()
++    .waitFor({ timeout: policy.actionWaitMs });
++  expect(await shell.locator(rowSelector("norm-inspection.check.computed")).count()).toBe(0);
++}
++
+ async function inspectCaseResult(
+   page: Page, shell: import("playwright").Locator, locale: Locale,
+-  result: Readonly<{ artifact: string; clause: string; check: string; label: string; computed: string }>,
++  result: Readonly<{ artifact: string; clause: string; check: string; label: string; computed?: string | RegExp }>,
+ ): Promise<void> {
+   const section = overview.get(result.artifact)!.sections.find(row => row.specIds.includes(result.clause))!;
+   const panel = (name: string) => shell.locator(`[role="tab"][id$="-norm-${result.artifact}-${name}"]`);
+@@ -235,7 +390,7 @@
+   const checkId = shell.locator(rowSelector("norm-inspection.check.id"));
+   if (!await checkId.isVisible()) await panel("inspection").click({ timeout: policy.actionWaitMs });
+   await checkId.getByText(result.check, { exact: true }).waitFor({ timeout: policy.actionWaitMs });
+-  await shell.locator(rowSelector("norm-inspection.check.computed")).getByText(result.computed, { exact: true }).waitFor({ timeout: policy.actionWaitMs });
++  if (result.computed !== undefined) await shell.locator(rowSelector("norm-inspection.check.computed")).getByText(result.computed, { exact: true }).waitFor({ timeout: policy.actionWaitMs });
+ }
+ 
+ test("each standard route has an authored overview", () => {
+@@ -269,6 +424,7 @@
+     ["VE-43-NOISE-OBSERVATION", "din16798-17.noise-observation."],
+     ["VE-44-ACCESS-LIMITATIONS", "din16798-17.access-limitations."],
+     ["VE-45-MAINTENANCE-SCOPE", "din16798-17.maintenance-scope."],
++    ["VE-46-TERMINAL-SELECTION", "din16798-17.terminal-selection."],
+   ]) {
+     expect(trace.sections.find(section => section.id === "inspection")?.specIds).toContain(id);
+     expect(trace.items.find(item => item.id === id)?.realisation).toEqual({ kind: "check", checks: [check] });
+@@ -513,6 +669,12 @@
+             }
+             if (id === "en1993" && directCase.entry === "C93-36") await exerciseTransientRestrainedBar(page, shell, locale);
+             if (id === "en1998" && directCase.entry === "C98-33") await exerciseEndLapRotation(page, shell, locale);
++            if (id === "en1998" && directCase.entry === "C98-36") await exerciseTankPipingUls(page, shell, locale);
++            if (id === "en1998" && directCase.entry === "C98-37") await exerciseTankBunding(page, shell, locale);
++            if (id === "en1998" && directCase.entry === "C98-38") await exerciseTankFreeboard(page, shell, locale);
++            if (id === "en1998" && directCase.entry === "C98-39") await exerciseTankShellBuckling(page, shell, locale);
++            if (id === "en1998" && directCase.entry === "C98-40") await exerciseTankBasePlateRotation(page, shell, locale);
++            if (id === "en1998" && directCase.entry === "C98-41") await exerciseTankCornerIntegrity(page, shell, locale);
+           }
+         } finally {
+           await page.close();
+@@ -521,7 +683,7 @@
+     } finally {
+       await browser.close();
+     }
+-  }, 2 * (policy.shellWaitMs + (4 + 3 * (overview.get(id)?.sections?.length ?? 0) + 7 * directCases.length + (id === "din4108" ? 68 : ["en1993", "en1998"].includes(id) ? 52 : 0)) * policy.actionWaitMs));
++  }, 2 * (policy.shellWaitMs + (4 + 3 * (overview.get(id)?.sections?.length ?? 0) + 7 * directCases.length + (id === "din4108" ? 68 : id === "en1998" ? 250 : id === "en1993" ? 52 : 0)) * policy.actionWaitMs));
+ }
+ 
+ 
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/tank-freeboard.rs
+@@ -0,0 +1,32 @@
++//! 🌊️ Project freeboard and reduced-freeboard protection under EN 1998-4:2006 §4.6.2.
++
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub(super) enum Assessment {
++    Freeboard { wave: f64, available: f64 },
++    Roof,
++    Spillway,
++    Inadequate,
++    Unverified,
++}
++
++/// 🪜️ Applies mandatory freeboard before considering a documented alternative protection assessment.
++pub(super) fn assess(scope: &str, source: &str, heights: Option<(f64, f64)>, protection: &str, protection_source: &str) -> Assessment {
++    let Some((wave, available)) = heights.filter(|(wave, available)| wave.is_finite() && *wave >= 0.0 && available.is_finite() && *available >= 0.0) else {
++        return Assessment::Unverified;
++    };
++    if !matches!(scope, "mandatory" | "ordinary") || source.trim().is_empty() {
++        return Assessment::Unverified;
++    }
++    if scope == "mandatory" || available >= wave || protection == "none" {
++        return Assessment::Freeboard { wave, available };
++    }
++    if protection_source.trim().is_empty() {
++        return Assessment::Unverified;
++    }
++    match protection {
++        "roof" => Assessment::Roof,
++        "spillway" => Assessment::Spillway,
++        "inadequate" => Assessment::Inadequate,
++        _ => Assessment::Unverified,
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/tank-base-plate-rotation.rs
+@@ -0,0 +1,49 @@
++//! 🛠️ Plastic hinge rotation for an unanchored cylindrical steel tank under EN 1998-4 Annex A.9.5.
++
++pub(super) enum Assessment {
++    Rotation { demand: f64, capacity: f64, passes: bool },
++    NoUplift,
++    Unverified,
++}
++
++pub(super) struct Geometry {
++    pub radius: Option<f64>,
++    pub separation: Option<f64>,
++    pub uplift: Option<f64>,
++}
++
++/// 🧮️ Applies the strict A.61 comparison to a documented partial base separation.
++pub(super) fn assess(basis: &str, source: &str, geometry: Geometry, project_capacity: Option<f64>, capacity_source: &str) -> Assessment {
++    if source.trim().is_empty() {
++        return Assessment::Unverified;
++    }
++    let Geometry { radius, separation, uplift } = geometry;
++    if basis == "no-uplift" {
++        return if uplift.is_none_or(|value| value == 0.0) && separation.is_none_or(|value| value == 0.0) {
++            Assessment::NoUplift
++        } else {
++            Assessment::Unverified
++        };
++    }
++    let capacity = match basis {
++        "annex-020" => 0.20,
++        "project" if !capacity_source.trim().is_empty() => project_capacity.unwrap_or(0.0),
++        _ => return Assessment::Unverified,
++    };
++    let (Some(radius), Some(separation), Some(uplift)) = (radius, separation, uplift) else {
++        return Assessment::Unverified;
++    };
++    if [radius, separation, uplift, capacity].into_iter().any(|value| !value.is_finite() || value <= 0.0) {
++        return Assessment::Unverified;
++    }
++    let proportion = separation / radius;
++    if proportion >= 2.0 {
++        return Assessment::Unverified;
++    }
++    let demand = (uplift / separation) * (2.0 - 0.5 * proportion);
++    if !demand.is_finite() {
++        return Assessment::Unverified;
++    }
++    let roundoff = (4.0 * f64::EPSILON) * demand.max(capacity);
++    Assessment::Rotation { demand, capacity, passes: capacity - demand > roundoff }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/🛢️tank-shell/🦀️.rs
+@@ -0,0 +1,61 @@
++//! 🛢️ Steel tank shell limits under EN 1998-4:2006 Annex A.10.2 and A.10.3.
++
++pub struct Shell {
++    radius_to_thickness: f64,
++    critical_stress: f64,
++    yield_stress: f64,
++}
++
++impl Shell {
++    /// 📏️ Establishes the cylindrical shell section and ideal critical stress in pascals.
++    pub fn new(radius: f64, thickness: f64, modulus: f64, yield_stress: f64) -> Option<Self> {
++        if [radius, thickness, modulus, yield_stress].into_iter().any(|value| !value.is_finite() || value <= 0.0) || thickness >= radius {
++            return None;
++        }
++        let radius_to_thickness = radius / thickness;
++        let critical_stress = 0.6 * (modulus / radius_to_thickness);
++        if !radius_to_thickness.is_finite() || critical_stress <= 0.0 || !critical_stress.is_finite() {
++            return None;
++        }
++        Some(Self { radius_to_thickness, critical_stress, yield_stress })
++    }
++
++    /// 🫧️ Takes the minimum interior pressure and the documented fabrication class.
++    pub fn elastic_limit(&self, minimum_pressure: f64, quality: &str) -> Option<f64> {
++        let fabrication = match quality {
++            "normal" => 1.0,
++            "quality" => 1.5,
++            "very-high" => 2.5,
++            _ => return None,
++        };
++        let pressure_ratio = minimum_pressure * self.radius_to_thickness / self.critical_stress;
++        if !(0.0..5.0).contains(&pressure_ratio) {
++            return None;
++        }
++        let imperfection = 1.24 * 0.06 * self.radius_to_thickness.sqrt() / fabrication;
++        let reduction = 1.0 - 2.0 / ((1.0 + 2.0 / imperfection).sqrt() + 1.0);
++        let imperfect_stress = reduction * self.critical_stress;
++        let slenderness_squared = self.yield_stress / imperfect_stress;
++        let zero_pressure_stress = if slenderness_squared <= 2.0 {
++            self.yield_stress * (1.0 - slenderness_squared / 4.0)
++        } else {
++            imperfect_stress
++        };
++        let remaining = (1.0 - pressure_ratio / 5.0) * (1.0 - zero_pressure_stress / self.critical_stress);
++        let pressure_stress = ((1.0 - remaining) * (1.0 + remaining)).sqrt();
++        Some(self.critical_stress * (0.19 + 0.81 * pressure_stress))
++    }
++
++    /// 🪵️ Takes the maximum interior pressure for elastic-plastic collapse.
++    pub fn plastic_limit(&self, maximum_pressure: f64) -> Option<f64> {
++        let hoop_ratio = maximum_pressure * self.radius_to_thickness / self.yield_stress;
++        if !(0.0..=1.0).contains(&hoop_ratio) {
++            return None;
++        }
++        let r = self.radius_to_thickness / 400.0;
++        let shell_factor = 1.0 - 1.0 / (1.12 + r.powf(1.15));
++        let yield_factor = (r + self.yield_stress / 250_000_000.0) / (r + 1.0);
++        let limit = self.critical_stress * (1.0 - hoop_ratio.powi(2)) * shell_factor * yield_factor;
++        limit.is_finite().then_some(limit)
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/🦀️.rs
+@@ -3,6 +3,15 @@
+ #![allow(async_fn_in_trait)]
+ 
+ use semio_s_artifact_norm_en1998_model::{En1998Assessment, En1998Member, En1998Site, En1998Snapshot, MemberKind, T1Method};
++
++#[path = "🛢️tank-shell/🦀️.rs"]
++pub mod tank_shell;
++
++#[path = "../🛢️tank/🧱️shell-coverage/🦀️.rs"]
++pub mod tank_shell_coverage;
++
++#[path = "🛢️tank-shell-model/🦀️.rs"]
++pub mod tank_shell_model;
+ 
+ #[path = "🏚️assessment-state/🦀️.rs"]
+ pub mod part_3_state;
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/tank-freeboard.json
+@@ -0,0 +1,152 @@
++[
++  {
++    "scope": "mandatory",
++    "source": "S-1",
++    "wave": 0.6,
++    "freeboard": 0.6,
++    "protection": "none",
++    "protection_source": "",
++    "route": "freeboard",
++    "status": "pass"
++  },
++  {
++    "scope": "mandatory",
++    "source": "S-1",
++    "wave": 0.6,
++    "freeboard": 0.59,
++    "protection": "roof",
++    "protection_source": "R-1",
++    "route": "freeboard",
++    "status": "fail"
++  },
++  {
++    "scope": "mandatory",
++    "source": "S-1",
++    "wave": 0.6,
++    "freeboard": 0,
++    "protection": "spillway",
++    "protection_source": "O-1",
++    "route": "freeboard",
++    "status": "fail"
++  },
++  {
++    "scope": "ordinary",
++    "source": "S-1",
++    "wave": 0.6,
++    "freeboard": 0.7,
++    "protection": "unconfirmed",
++    "protection_source": "",
++    "route": "freeboard",
++    "status": "pass"
++  },
++  {
++    "scope": "ordinary",
++    "source": "S-1",
++    "wave": 0.6,
++    "freeboard": 0.5,
++    "protection": "none",
++    "protection_source": "",
++    "route": "freeboard",
++    "status": "fail"
++  },
++  {
++    "scope": "ordinary",
++    "source": "S-1",
++    "wave": 0.6,
++    "freeboard": 0.5,
++    "protection": "roof",
++    "protection_source": "R-1",
++    "route": "roof",
++    "status": "pass"
++  },
++  {
++    "scope": "ordinary",
++    "source": "S-1",
++    "wave": 0.6,
++    "freeboard": 0.5,
++    "protection": "spillway",
++    "protection_source": "O-1",
++    "route": "spillway",
++    "status": "pass"
++  },
++  {
++    "scope": "ordinary",
++    "source": "S-1",
++    "wave": 0.6,
++    "freeboard": 0.5,
++    "protection": "inadequate",
++    "protection_source": "R-1",
++    "route": "protection",
++    "status": "fail"
++  },
++  {
++    "scope": "ordinary",
++    "source": "S-1",
++    "wave": 0.6,
++    "freeboard": 0.5,
++    "protection": "roof",
++    "protection_source": " ",
++    "route": "basis",
++    "status": "unverified"
++  },
++  {
++    "scope": "ordinary",
++    "source": "S-1",
++    "wave": 0.6,
++    "freeboard": 0.5,
++    "protection": "unconfirmed",
++    "protection_source": "",
++    "route": "basis",
++    "status": "unverified"
++  },
++  {
++    "scope": "unconfirmed",
++    "source": "S-1",
++    "wave": 0.6,
++    "freeboard": 0.7,
++    "protection": "none",
++    "protection_source": "",
++    "route": "basis",
++    "status": "unverified"
++  },
++  {
++    "scope": "ordinary",
++    "source": "",
++    "wave": 0.6,
++    "freeboard": 0.7,
++    "protection": "none",
++    "protection_source": "",
++    "route": "basis",
++    "status": "unverified"
++  },
++  {
++    "scope": "ordinary",
++    "source": "S-1",
++    "wave": null,
++    "freeboard": 0.7,
++    "protection": "none",
++    "protection_source": "",
++    "route": "basis",
++    "status": "unverified"
++  },
++  {
++    "scope": "ordinary",
++    "source": "S-1",
++    "wave": 0.6,
++    "freeboard": -0.1,
++    "protection": "none",
++    "protection_source": "",
++    "route": "basis",
++    "status": "unverified"
++  },
++  {
++    "scope": "mandatory",
++    "source": "S-1",
++    "wave": 0,
++    "freeboard": 0,
++    "protection": "none",
++    "protection_source": "",
++    "route": "freeboard",
++    "status": "info"
++  }
++]
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/tank-shell-buckling.json
+@@ -0,0 +1,232 @@
++[
++  {
++    "name": "thin low pressure",
++    "radius": 10,
++    "thickness": 0.01,
++    "modulus": 210000000000.0,
++    "yield_stress": 235000000.0,
++    "min_pressure": 0,
++    "max_pressure": 50000,
++    "quality": "normal",
++    "elastic_demand": 30000000.0,
++    "plastic_demand": 50000000.0,
++    "elastic_status": "pass",
++    "plastic_status": "pass",
++    "elastic_limit": 78130088.61706528,
++    "plastic_limit": 88588986.39907213
++  },
++  {
++    "name": "thin higher demand",
++    "radius": 10,
++    "thickness": 0.01,
++    "modulus": 210000000000.0,
++    "yield_stress": 235000000.0,
++    "min_pressure": 0,
++    "max_pressure": 50000,
++    "quality": "normal",
++    "elastic_demand": 100000000.0,
++    "plastic_demand": 170000000.0,
++    "elastic_status": "fail",
++    "plastic_status": "fail",
++    "elastic_limit": 78130088.61706528,
++    "plastic_limit": 88588986.39907213
++  },
++  {
++    "name": "stocky shell",
++    "radius": 4,
++    "thickness": 0.03,
++    "modulus": 210000000000.0,
++    "yield_stress": 235000000.0,
++    "min_pressure": 50000,
++    "max_pressure": 500000,
++    "quality": "quality",
++    "elastic_demand": 140000000.0,
++    "plastic_demand": 170000000.0,
++    "elastic_status": "pass",
++    "plastic_status": "pass",
++    "elastic_limit": 645596552.5122888,
++    "plastic_limit": 238235294.84620887
++  },
++  {
++    "name": "near ideal construction",
++    "radius": 10,
++    "thickness": 0.01,
++    "modulus": 210000000000.0,
++    "yield_stress": 235000000.0,
++    "min_pressure": 0,
++    "max_pressure": 0,
++    "quality": "very-high",
++    "elastic_demand": 90000000.0,
++    "plastic_demand": 90000000.0,
++    "elastic_status": "pass",
++    "plastic_status": "pass",
++    "elastic_limit": 94491671.96626812,
++    "plastic_limit": 92789507.32837854
++  },
++  {
++    "name": "pressure increases elastic limit",
++    "radius": 10,
++    "thickness": 0.01,
++    "modulus": 210000000000.0,
++    "yield_stress": 235000000.0,
++    "min_pressure": 150000,
++    "max_pressure": 160000,
++    "quality": "normal",
++    "elastic_demand": 100000000.0,
++    "plastic_demand": 70000000.0,
++    "elastic_status": "pass",
++    "plastic_status": "fail",
++    "elastic_limit": 101877789.69101776,
++    "plastic_limit": 49776173.012280926
++  },
++  {
++    "name": "elastic pressure outside domain",
++    "radius": 10,
++    "thickness": 0.01,
++    "modulus": 210000000000.0,
++    "yield_stress": 235000000.0,
++    "min_pressure": 630000,
++    "max_pressure": 640000,
++    "quality": "normal",
++    "elastic_demand": 10000000.0,
++    "plastic_demand": 10000000.0,
++    "elastic_status": "unverified",
++    "plastic_status": "unverified"
++  },
++  {
++    "name": "hoop stress beyond yield",
++    "radius": 10,
++    "thickness": 0.01,
++    "modulus": 210000000000.0,
++    "yield_stress": 235000000.0,
++    "min_pressure": 5000,
++    "max_pressure": 240000,
++    "quality": "normal",
++    "elastic_demand": 10000000.0,
++    "plastic_demand": 10000000.0,
++    "elastic_status": "pass",
++    "plastic_status": "unverified",
++    "elastic_limit": 79210422.64316152
++  },
++  {
++    "name": "unknown fabrication quality",
++    "radius": 10,
++    "thickness": 0.01,
++    "modulus": 210000000000.0,
++    "yield_stress": 235000000.0,
++    "min_pressure": 0,
++    "max_pressure": 20000,
++    "quality": "unknown",
++    "elastic_demand": 10000000.0,
++    "plastic_demand": 10000000.0,
++    "elastic_status": "unverified",
++    "plastic_status": "pass",
++    "plastic_limit": 92117423.97968951
++  },
++  {
++    "name": "incorrect extreme order",
++    "radius": 10,
++    "thickness": 0.01,
++    "modulus": 210000000000.0,
++    "yield_stress": 235000000.0,
++    "min_pressure": 50000,
++    "max_pressure": 0,
++    "quality": "normal",
++    "elastic_demand": 30000000.0,
++    "plastic_demand": 50000000.0,
++    "elastic_status": "unverified",
++    "plastic_status": "unverified"
++  },
++  {
++    "name": "zero wall thickness",
++    "radius": 10,
++    "thickness": 0,
++    "modulus": 210000000000.0,
++    "yield_stress": 235000000.0,
++    "min_pressure": 0,
++    "max_pressure": 0,
++    "quality": "normal",
++    "elastic_demand": 30000000.0,
++    "plastic_demand": 50000000.0,
++    "elastic_status": "unverified",
++    "plastic_status": "unverified"
++  },
++  {
++    "name": "negative maximum-side demand",
++    "radius": 10,
++    "thickness": 0.01,
++    "modulus": 210000000000.0,
++    "yield_stress": 235000000.0,
++    "min_pressure": 0,
++    "max_pressure": 50000,
++    "quality": "normal",
++    "elastic_demand": 30000000.0,
++    "plastic_demand": -1,
++    "elastic_status": "pass",
++    "plastic_status": "unverified",
++    "elastic_limit": 78130088.61706528
++  },
++  {
++    "name": "separate loading combinations",
++    "radius": 10,
++    "thickness": 0.01,
++    "modulus": 210000000000.0,
++    "yield_stress": 235000000.0,
++    "min_pressure": 0,
++    "max_pressure": 50000,
++    "quality": "normal",
++    "elastic_demand": -1,
++    "plastic_demand": 50000000.0,
++    "elastic_status": "unverified",
++    "plastic_status": "pass",
++    "plastic_limit": 88588986.39907213
++  },
++  {
++    "name": "zero compression",
++    "radius": 10,
++    "thickness": 0.01,
++    "modulus": 210000000000.0,
++    "yield_stress": 235000000.0,
++    "min_pressure": 0,
++    "max_pressure": 0,
++    "quality": "normal",
++    "elastic_demand": 0,
++    "plastic_demand": 0,
++    "elastic_status": "pass",
++    "plastic_status": "pass",
++    "elastic_limit": 78130088.61706528,
++    "plastic_limit": 92789507.32837854
++  },
++  {
++    "name": "hoop stress at yield with compression",
++    "radius": 10,
++    "thickness": 0.01,
++    "modulus": 210000000000.0,
++    "yield_stress": 235000000.0,
++    "min_pressure": 0,
++    "max_pressure": 235000.0,
++    "quality": "normal",
++    "elastic_demand": 30000000.0,
++    "plastic_demand": 1.0,
++    "elastic_status": "pass",
++    "plastic_status": "fail",
++    "elastic_limit": 78130088.61706528,
++    "plastic_limit": 0.0
++  },
++  {
++    "name": "hoop stress at yield without compression",
++    "radius": 10,
++    "thickness": 0.01,
++    "modulus": 210000000000.0,
++    "yield_stress": 235000000.0,
++    "min_pressure": 0,
++    "max_pressure": 235000.0,
++    "quality": "normal",
++    "elastic_demand": 30000000.0,
++    "plastic_demand": 0.0,
++    "elastic_status": "pass",
++    "plastic_status": "pass",
++    "elastic_limit": 78130088.61706528,
++    "plastic_limit": 0.0
++  }
++]
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/tank-base-plate-rotation.json
+@@ -0,0 +1,262 @@
++[
++  {
++    "name": "Annex pass",
++    "basis": "annex-020",
++    "source": "Uplift assessment A-9",
++    "radius": 6,
++    "separation": 4,
++    "uplift": 0.24,
++    "capacity": null,
++    "capacity_source": "",
++    "status": "pass",
++    "demand": 0.1,
++    "limit": 0.2
++  },
++  {
++    "name": "Annex strict equality",
++    "basis": "annex-020",
++    "source": "Uplift assessment A-9",
++    "radius": 6,
++    "separation": 4,
++    "uplift": 0.48,
++    "capacity": null,
++    "capacity_source": "",
++    "status": "fail",
++    "demand": 0.2,
++    "limit": 0.2
++  },
++  {
++    "name": "Annex insufficient",
++    "basis": "annex-020",
++    "source": "Uplift assessment A-9",
++    "radius": 6,
++    "separation": 4,
++    "uplift": 0.6,
++    "capacity": 1.0,
++    "capacity_source": "Plastic hinge analysis PH-1",
++    "status": "fail",
++    "demand": 0.25,
++    "limit": 0.2
++  },
++  {
++    "name": "Annex just below",
++    "basis": "annex-020",
++    "source": "Uplift assessment A-9",
++    "radius": 6,
++    "separation": 4,
++    "uplift": 0.47976,
++    "capacity": null,
++    "capacity_source": "",
++    "status": "pass",
++    "demand": 0.1999,
++    "limit": 0.2
++  },
++  {
++    "name": "Annex just above",
++    "basis": "annex-020",
++    "source": "Uplift assessment A-9",
++    "radius": 6,
++    "separation": 4,
++    "uplift": 0.48024,
++    "capacity": null,
++    "capacity_source": "",
++    "status": "fail",
++    "demand": 0.2001,
++    "limit": 0.2
++  },
++  {
++    "name": "Project capacity",
++    "basis": "project",
++    "source": "Uplift assessment A-9",
++    "radius": 4,
++    "separation": 4,
++    "uplift": 0.25,
++    "capacity": 0.12,
++    "capacity_source": "Plastic hinge analysis PH-1",
++    "status": "pass",
++    "demand": 0.09375,
++    "limit": 0.12
++  },
++  {
++    "name": "Project strict equality",
++    "basis": "project",
++    "source": "Uplift assessment A-9",
++    "radius": 4,
++    "separation": 4,
++    "uplift": 0.25,
++    "capacity": 0.09375,
++    "capacity_source": "Plastic hinge analysis PH-1",
++    "status": "fail",
++    "demand": 0.09375,
++    "limit": 0.09375
++  },
++  {
++    "name": "Project capacity without report",
++    "basis": "project",
++    "source": "Uplift assessment A-9",
++    "radius": 4,
++    "separation": 4,
++    "uplift": 0.25,
++    "capacity": 0.5,
++    "capacity_source": " ",
++    "status": "unverified",
++    "demand": null,
++    "limit": null
++  },
++  {
++    "name": "Project capacity missing",
++    "basis": "project",
++    "source": "Uplift assessment A-9",
++    "radius": 4,
++    "separation": 4,
++    "uplift": 0.25,
++    "capacity": null,
++    "capacity_source": "Plastic hinge analysis PH-1",
++    "status": "unverified",
++    "demand": null,
++    "limit": null
++  },
++  {
++    "name": "Project capacity zero",
++    "basis": "project",
++    "source": "Uplift assessment A-9",
++    "radius": 4,
++    "separation": 4,
++    "uplift": 0.25,
++    "capacity": 0,
++    "capacity_source": "Plastic hinge analysis PH-1",
++    "status": "unverified",
++    "demand": null,
++    "limit": null
++  },
++  {
++    "name": "Assessment without uplift",
++    "basis": "no-uplift",
++    "source": "Uplift assessment A-9",
++    "radius": null,
++    "separation": null,
++    "uplift": null,
++    "capacity": null,
++    "capacity_source": "",
++    "status": "not-applicable",
++    "demand": null,
++    "limit": null
++  },
++  {
++    "name": "No uplift without report",
++    "basis": "no-uplift",
++    "source": " ",
++    "radius": null,
++    "separation": null,
++    "uplift": null,
++    "capacity": null,
++    "capacity_source": "",
++    "status": "unverified",
++    "demand": null,
++    "limit": null
++  },
++  {
++    "name": "Contradictory uplift entry",
++    "basis": "no-uplift",
++    "source": "Uplift assessment A-9",
++    "radius": 6,
++    "separation": 4,
++    "uplift": 0.01,
++    "capacity": null,
++    "capacity_source": "",
++    "status": "unverified",
++    "demand": null,
++    "limit": null
++  },
++  {
++    "name": "Unconfirmed hinge",
++    "basis": "unconfirmed",
++    "source": "Uplift assessment A-9",
++    "radius": 6,
++    "separation": 4,
++    "uplift": 0.24,
++    "capacity": null,
++    "capacity_source": "",
++    "status": "unverified",
++    "demand": null,
++    "limit": null
++  },
++  {
++    "name": "No analysis reference",
++    "basis": "annex-020",
++    "source": " ",
++    "radius": 6,
++    "separation": 4,
++    "uplift": 0.24,
++    "capacity": null,
++    "capacity_source": "",
++    "status": "unverified",
++    "demand": null,
++    "limit": null
++  },
++  {
++    "name": "Missing separation",
++    "basis": "annex-020",
++    "source": "Uplift assessment A-9",
++    "radius": 6,
++    "separation": 0,
++    "uplift": 0.24,
++    "capacity": null,
++    "capacity_source": "",
++    "status": "unverified",
++    "demand": null,
++    "limit": null
++  },
++  {
++    "name": "Full-width separation",
++    "basis": "annex-020",
++    "source": "Uplift assessment A-9",
++    "radius": 6,
++    "separation": 12,
++    "uplift": 0.24,
++    "capacity": null,
++    "capacity_source": "",
++    "status": "unverified",
++    "demand": null,
++    "limit": null
++  },
++  {
++    "name": "Separation exceeds diameter",
++    "basis": "annex-020",
++    "source": "Uplift assessment A-9",
++    "radius": 6,
++    "separation": 13,
++    "uplift": 0.24,
++    "capacity": null,
++    "capacity_source": "",
++    "status": "unverified",
++    "demand": null,
++    "limit": null
++  },
++  {
++    "name": "Zero uplift in partial separation case",
++    "basis": "annex-020",
++    "source": "Uplift assessment A-9",
++    "radius": 6,
++    "separation": 4,
++    "uplift": 0,
++    "capacity": null,
++    "capacity_source": "",
++    "status": "unverified",
++    "demand": null,
++    "limit": null
++  },
++  {
++    "name": "Missing radius",
++    "basis": "annex-020",
++    "source": "Uplift assessment A-9",
++    "radius": null,
++    "separation": 4,
++    "uplift": 0.24,
++    "capacity": null,
++    "capacity_source": "",
++    "status": "unverified",
++    "demand": null,
++    "limit": null
++  }
++]
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/tank-corner-integrity.rs
+@@ -0,0 +1,21 @@
++//! 🧷️ Documented evaluation of the wall-to-base corner under EN 1998-4 Annex A.10.1.
++
++#[derive(Debug, PartialEq, Eq)]
++pub(super) enum Assessment {
++    Verified,
++    Deficient,
++    Incomplete,
++    UnverifiedBasis,
++}
++
++/// 📋️ Requires a matched seismic analysis and project acceptance basis for the assessed connection.
++pub(super) fn assess(anchorage: &str, location: &str, analysis: &str, criteria: &str, stress: &str, strain: &str) -> Assessment {
++    if !matches!(anchorage, "anchored" | "unanchored") || [location, analysis, criteria].into_iter().any(|value| value.trim().is_empty()) {
++        return Assessment::UnverifiedBasis;
++    }
++    match (stress, strain) {
++        ("deficient", _) | (_, "deficient") => Assessment::Deficient,
++        ("acceptable", "acceptable") => Assessment::Verified,
++        _ => Assessment::Incomplete,
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/tank-corner-integrity.json
+@@ -0,0 +1,162 @@
++[
++  {
++    "name": "anchored together",
++    "anchorage": "anchored",
++    "location": "Tank T-10, north shell-to-bottom weld",
++    "analysis": "Seismic corner analysis S-10",
++    "criteria": "Connection criteria C-10",
++    "stress": "acceptable",
++    "strain": "acceptable",
++    "status": "pass"
++  },
++  {
++    "name": "unanchored together",
++    "anchorage": "unanchored",
++    "location": "Tank T-10, north shell-to-bottom weld",
++    "analysis": "Seismic corner analysis S-10",
++    "criteria": "Connection criteria C-10",
++    "stress": "acceptable",
++    "strain": "acceptable",
++    "status": "pass"
++  },
++  {
++    "name": "stress failure",
++    "anchorage": "anchored",
++    "location": "Tank T-10, north shell-to-bottom weld",
++    "analysis": "Seismic corner analysis S-10",
++    "criteria": "Connection criteria C-10",
++    "stress": "deficient",
++    "strain": "acceptable",
++    "status": "fail"
++  },
++  {
++    "name": "strain failure",
++    "anchorage": "unanchored",
++    "location": "Tank T-10, north shell-to-bottom weld",
++    "analysis": "Seismic corner analysis S-10",
++    "criteria": "Connection criteria C-10",
++    "stress": "acceptable",
++    "strain": "deficient",
++    "status": "fail"
++  },
++  {
++    "name": "both fail",
++    "anchorage": "anchored",
++    "location": "Tank T-10, north shell-to-bottom weld",
++    "analysis": "Seismic corner analysis S-10",
++    "criteria": "Connection criteria C-10",
++    "stress": "deficient",
++    "strain": "deficient",
++    "status": "fail"
++  },
++  {
++    "name": "one failure wins missing strain",
++    "anchorage": "anchored",
++    "location": "Tank T-10, north shell-to-bottom weld",
++    "analysis": "Seismic corner analysis S-10",
++    "criteria": "Connection criteria C-10",
++    "stress": "deficient",
++    "strain": "unreviewed",
++    "status": "fail"
++  },
++  {
++    "name": "one failure wins missing stress",
++    "anchorage": "unanchored",
++    "location": "Tank T-10, north shell-to-bottom weld",
++    "analysis": "Seismic corner analysis S-10",
++    "criteria": "Connection criteria C-10",
++    "stress": "unreviewed",
++    "strain": "deficient",
++    "status": "fail"
++  },
++  {
++    "name": "strain still unreviewed",
++    "anchorage": "anchored",
++    "location": "Tank T-10, north shell-to-bottom weld",
++    "analysis": "Seismic corner analysis S-10",
++    "criteria": "Connection criteria C-10",
++    "stress": "acceptable",
++    "strain": "unreviewed",
++    "status": "unverified"
++  },
++  {
++    "name": "stress still unreviewed",
++    "anchorage": "unanchored",
++    "location": "Tank T-10, north shell-to-bottom weld",
++    "analysis": "Seismic corner analysis S-10",
++    "criteria": "Connection criteria C-10",
++    "stress": "unreviewed",
++    "strain": "acceptable",
++    "status": "unverified"
++  },
++  {
++    "name": "empty inputs",
++    "anchorage": "unconfirmed",
++    "location": "",
++    "analysis": "",
++    "criteria": "",
++    "stress": "unreviewed",
++    "strain": "unreviewed",
++    "status": "unverified"
++  },
++  {
++    "name": "anchorage not established",
++    "anchorage": "unconfirmed",
++    "location": "Tank T-10, north shell-to-bottom weld",
++    "analysis": "Seismic corner analysis S-10",
++    "criteria": "Connection criteria C-10",
++    "stress": "acceptable",
++    "strain": "acceptable",
++    "status": "unverified"
++  },
++  {
++    "name": "unknown anchorage",
++    "anchorage": "other",
++    "location": "Tank T-10, north shell-to-bottom weld",
++    "analysis": "Seismic corner analysis S-10",
++    "criteria": "Connection criteria C-10",
++    "stress": "acceptable",
++    "strain": "acceptable",
++    "status": "unverified"
++  },
++  {
++    "name": "corner not identified",
++    "anchorage": "anchored",
++    "location": " ",
++    "analysis": "Seismic corner analysis S-10",
++    "criteria": "Connection criteria C-10",
++    "stress": "acceptable",
++    "strain": "acceptable",
++    "status": "unverified"
++  },
++  {
++    "name": "analysis absent",
++    "anchorage": "unanchored",
++    "location": "Tank T-10, north shell-to-bottom weld",
++    "analysis": " ",
++    "criteria": "Connection criteria C-10",
++    "stress": "acceptable",
++    "strain": "acceptable",
++    "status": "unverified"
++  },
++  {
++    "name": "criteria absent",
++    "anchorage": "unanchored",
++    "location": "Tank T-10, north shell-to-bottom weld",
++    "analysis": "Seismic corner analysis S-10",
++    "criteria": " ",
++    "stress": "deficient",
++    "strain": "acceptable",
++    "status": "unverified"
++  },
++  {
++    "name": "unrecognized disposition",
++    "anchorage": "anchored",
++    "location": "Tank T-10, north shell-to-bottom weld",
++    "analysis": "Seismic corner analysis S-10",
++    "criteria": "Connection criteria C-10",
++    "stress": "acceptable",
++    "strain": "conditional",
++    "status": "unverified"
++  }
++]

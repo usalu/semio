@@ -105,6 +105,34 @@ fn principal(scopes: &[&str]) -> AgentPrincipal {
 }
 
 #[test]
+fn cancelled_prepare_stops_at_settled_boundaries_and_channel_remains_reusable() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/prepare-cancellation.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let stage = row["stage"].as_str().unwrap().to_string();
+        let request = serde_json::json!(format!("prepare-cancel-{stage}"));
+        let (adapter, channel, _, _) = harness(AutoApprovePolicy::Never);
+        let catalog = single_capability_catalog(synthetic_capability("test.editor.cmd.inspect", &[], ApprovalMode::Never, false));
+        let session = SessionHandle::new("cancel-boundary");
+        let cancellation = request.clone();
+        let observed_stage = stage.clone();
+        let cancelled = std::sync::atomic::AtomicBool::new(false);
+        channel.after_exchange(move |command| {
+            if matches!((observed_stage.as_str(), command), ("history", AppCommand::ReadHistory) | ("preview", AppCommand::PureCommand { .. })) && !cancelled.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                semio_os_mcp_wire::notify::cancel_request(&cancellation);
+            }
+        });
+        {
+            let _scope = semio_os_mcp_wire::notify::enter_request_scope(Some(&request));
+            if stage == "before" { semio_os_mcp_wire::notify::cancel_request(&request); }
+            let error = adapter.prepare(&catalog, &principal(&[]), &session, "test.editor.cmd.inspect", serde_json::json!({}), 0, 0).unwrap_err();
+            assert_eq!(error.code, GatewayErrorCode::Cancelled, "{stage}");
+            assert_eq!(channel.frame_log().len(), row["commands"].as_u64().unwrap() as usize, "{stage}");
+        }
+        assert!(adapter.prepare(&catalog, &principal(&[]), &session, "test.editor.cmd.inspect", serde_json::json!({}), 0, 0).is_ok(), "{stage}");
+    }
+}
+
+#[test]
 fn genuine_command_results_reach_preview_commit_and_replay_only_as_untrusted_content() {
     let cases: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/command-output.json")).unwrap();
     for row in cases.as_array().unwrap() {
@@ -1079,5 +1107,33 @@ fn request_targets_resolving_to_one_guest_share_one_session_instance() {
                 None => assert_eq!(resolved.unwrap(), None, "{}", row["id"]),
             }
         }
+    }
+}
+
+#[test]
+fn history_actions_keep_their_revision_and_never_enter_a_reversible_saga() {
+    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("../🧫️fixtures/framework-history.json")).unwrap();
+    for row in rows {
+        let (adapter, channel, _, _) = harness(AutoApprovePolicy::Never);
+        let id = row["id"].as_str().unwrap();
+        let session = SessionHandle::new(id);
+        let principal = principal(&[]);
+        let catalog = single_capability_catalog(synthetic_capability(id, &[], ApprovalMode::Never, false));
+        let prepare = || adapter.prepare(&catalog, &principal, &session, id, row["input"].clone(), 0, 0).unwrap();
+        let first = prepare();
+        assert_eq!(first.preview["history"], row["action"]);
+        assert!(adapter.transaction_begin(&session, &[first.prepared_handle.clone()], 1).is_err());
+        let request = |handle| InvokeRequest { prepared_handle: Some(handle), ..Default::default() };
+        let other = AgentPrincipal::from_scope_names("agent:other", "other", &[], None);
+        assert_eq!(adapter.invoke(&catalog, &other, &session, request(first.prepared_handle.clone()), 0, 1).unwrap_err().code, GatewayErrorCode::PermissionDenied);
+        channel.bump_generation(0);
+        let mut stale = request(first.prepared_handle);
+        stale.expected_revision = prepare().expected_revision;
+        assert_eq!(adapter.invoke(&catalog, &principal, &session, stale, 0, 1).unwrap_err().code, GatewayErrorCode::RevisionConflict);
+        let next = prepare();
+        let report = adapter.invoke(&catalog, &principal, &session, request(next.prepared_handle), 0, 2).unwrap();
+        assert_eq!(report.revision_before, next.expected_revision);
+        assert_ne!(report.revision_before, report.revision_after);
+        assert!(report.undo_token.is_none());
     }
 }

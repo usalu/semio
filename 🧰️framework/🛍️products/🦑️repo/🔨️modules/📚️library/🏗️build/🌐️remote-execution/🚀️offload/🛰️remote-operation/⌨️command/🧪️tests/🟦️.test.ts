@@ -114,3 +114,31 @@ test("platform refusal names the canonical values in both languages",()=>{
   else{try{remoteRunArgumentsV1(args);throw Error("accepted invalid platform");}catch(error){const message=String(error);expect(message).toContain("Unsupported platform");expect(message).toContain("Nicht unterstützte Plattform");for(const value of checkoutSchema.definitions.ExecutionPlatform.enum)expect(message).toContain(value);}}
  }
 });
+
+test("when no worker is ready the operation runs locally with a reason line in the language asked for, and any other refusal stays a refusal",async()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"semio-fallback-"));
+ const base:RemoteRunCommandPortsV1=({scratch:root,registry:join(root,"registry"),progress:()=>{},ports:{
+  replica:{origin:"requester",cut:async()=>({requester:{segment:1,bytes:1}}),ready:async()=>({ready:true,detail:"ready"}),digest:()=>"cut"},
+  candidates:async()=>[],
+  openSession:async()=>({endpoint:"http://fixture.invalid",content:{} as never,instance:"main",token:undefined,executionToken:undefined,workspace:undefined}),
+ }});
+ try{
+  for(const language of ["en","de"] as const){
+   const lines:string[]=[],notices:string[]=[],calls:(readonly string[])[]=[];
+   const own:RemoteRunCommandPortsV1={...base,progress:line=>notices.push(line),local:async argv=>{calls.push(argv);return{exitCode:0,stdout:"local ok\n",stderr:""};}};
+   expect(await runFleetRunCliV1(root,["run","--on=any","doctor"],{SEMIO_LANGUAGE:language},line=>lines.push(line),own),language).toBe(0);
+   expect(calls).toEqual([["doctor"]]);
+   expect(notices.join("\n")).toContain(language==="en"?"running locally instead":"läuft stattdessen lokal");
+   expect(notices.join("\n")).not.toContain(language==="en"?"lokal":"locally");
+   expect(lines.join("\n")).toContain("local ok");
+  }
+  const wire:string[]=[];
+  expect(await runFleetRunCliV1(root,["run","--on=any","doctor"],{SEMIO_LANGUAGE:"en",SEMIO_FLEET_RUN_WIRE:"1"},line=>wire.push(line),{...base,local:async()=>({exitCode:3,stdout:"",stderr:"bad"})})).toBe(0);
+  expect(JSON.parse(wire[0]!)).toMatchObject({kind:"done",worker:"local",result:{status:"failed",exitCode:3,origin:"local",operation:"doctor"}});
+  const off:string[]=[];
+  expect(await runFleetRunCliV1(root,["run","--on=any","doctor"],{SEMIO_LANGUAGE:"en",SEMIO_FLEET_RUN_FALLBACK:"off"},line=>off.push(line),{...base,local:async()=>{throw Error("no fallback was asked for");}})).toBe(2);
+  expect(off.join("\n")).toContain("no ready checkout candidate");
+  const refused:string[]=[];
+  expect(await runFleetRunCliV1(root,["run","--on=g1-m04","doctor"],{SEMIO_LANGUAGE:"en"},line=>refused.push(line),{...base,ports:{...base.ports,candidates:async()=>[{origin:"g1-m04"}],ship:async()=>({declined:"infrastructure",detail:"x"}) as const},local:async()=>{throw Error("a declined run is not a missing worker");}})).not.toBe(0);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});

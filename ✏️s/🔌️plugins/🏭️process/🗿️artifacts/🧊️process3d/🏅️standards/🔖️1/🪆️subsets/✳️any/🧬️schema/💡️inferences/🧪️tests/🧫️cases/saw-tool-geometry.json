@@ -1,0 +1,21 @@
+{
+  "stockSize": 1,
+  "inside": [0, 0, 0],
+  "pastKerfAxis": [0.65, 0, 0],
+  "tools": [
+    {
+      "machine": "circularSaw",
+      "recipe": { "recipe": "discCut", "diameter": "diameter", "kerf": "kerf", "orientation": { "kind": "edgeOn" } },
+      "lengths": { "diameter": 0.7, "kerf": 0.04 },
+      "extent": [0.04, 0.7, 0.7],
+      "removedVolume": 0.015393804002589984
+    },
+    {
+      "machine": "bandSaw",
+      "recipe": { "recipe": "bladeCut", "kerf": "kerf", "length": "length", "depth": "depth" },
+      "lengths": { "kerf": 0.018, "length": 0.7, "depth": 0.4 },
+      "extent": [0.018, 0.7, 0.4],
+      "removedVolume": 0.00504
+    }
+  ]
+}

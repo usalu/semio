@@ -1,0 +1,41 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json	
+@@ -456,6 +456,7 @@
+             }
+           }
+         },
++{"type":"object","additionalProperties":false,"required":["recipe","toolIndex","probeRadius","flangeOffset","changeTime","reach"],"properties":{"recipe":{"const":"toolChange"},"toolIndex":{"type":"string","minLength":1},"probeRadius":{"type":"string","minLength":1},"flangeOffset":{"type":"string","minLength":1},"changeTime":{"type":"string","minLength":1},"reach":{"type":"string","minLength":1}}},
+         {
+           "type": "object",
+           "additionalProperties": false,
+@@ -818,6 +819,7 @@
+             }
+           }
+         },
++{"type":"object","additionalProperties":false,"required":["measure","toolIndex","probeRadius","flangeOffset","changeSeconds","reach","pose"],"properties":{"measure":{"const":"toolChange"},"toolIndex":{"type":"number","minimum":0,"multipleOf":1},"probeRadius":{"type":"number","exclusiveMinimum":0},"flangeOffset":{"type":"number","exclusiveMinimum":0},"changeSeconds":{"type":"number","exclusiveMinimum":0},"reach":{"type":"number","exclusiveMinimum":0},"pose":{"$ref":"#/$defs/Process3dPose"}}},
+         {
+           "type": "object",
+           "additionalProperties": false,
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱create-step/🧬️schema/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱create-step/🧬️schema/🔣️.json	
+@@ -1324,6 +1324,7 @@
+                 }
+               }
+             },
++{"type":"object","additionalProperties":false,"required":["measure","toolIndex","probeRadius","flangeOffset","changeSeconds","reach","pose"],"properties":{"measure":{"const":"toolChange"},"toolIndex":{"type":"number","minimum":0,"multipleOf":1},"probeRadius":{"type":"number","exclusiveMinimum":0},"flangeOffset":{"type":"number","exclusiveMinimum":0},"changeSeconds":{"type":"number","exclusiveMinimum":0},"reach":{"type":"number","exclusiveMinimum":0},"pose":{"title":"Pose","type":"object","additionalProperties":false,"required":["position","axis","angle"],"properties":{"position":{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3,"x-semio-ui":{"widget":"vector","role":"value","label":{"en":"Position","de":"Position"},"description":{"en":"Origin of the tool in stock coordinates, in metres.","de":"Ursprung des Werkzeugs in Rohteilkoordinaten, in Metern."},"unit":"m","step":0.001}},"axis":{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3,"x-semio-ui":{"widget":"vector","role":"value","label":{"en":"Rotation Axis","de":"Drehachse"},"description":{"en":"Direction the tool rotates about.","de":"Richtung, um die sich das Werkzeug dreht."}}},"angle":{"type":"number","x-semio-ui":{"widget":"dial","role":"value","label":{"en":"Angle","de":"Winkel"},"description":{"en":"Counter-clockwise rotation about the axis.","de":"Drehung gegen den Uhrzeigersinn um die Achse."},"unit":"rad","displayUnit":"deg","displayFactor":57.29577951308232,"step":0.017453292519943295,"softMin":-3.141592653589793,"softMax":3.141592653589793,"snaps":[-3.141592653589793,-1.5707963267948966,0,1.5707963267948966,3.141592653589793]}}},"x-semio-ui":{"role":"value","label":{"en":"Pose","de":"Lage"},"description":{"en":"Position and axis-angle rotation of the tool.","de":"Position und Achse-Winkel-Drehung des Werkzeugs."}}}}},
+             {
+               "type": "object",
+               "additionalProperties": false,
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📐replace-step-measure/🧬️schema/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📐replace-step-measure/🧬️schema/🔣️.json	
+@@ -1246,6 +1246,7 @@
+             }
+           }
+         },
++{"type":"object","additionalProperties":false,"required":["measure","toolIndex","probeRadius","flangeOffset","changeSeconds","reach","pose"],"properties":{"measure":{"const":"toolChange"},"toolIndex":{"type":"number","minimum":0,"multipleOf":1},"probeRadius":{"type":"number","exclusiveMinimum":0},"flangeOffset":{"type":"number","exclusiveMinimum":0},"changeSeconds":{"type":"number","exclusiveMinimum":0},"reach":{"type":"number","exclusiveMinimum":0},"pose":{"title":"Pose","type":"object","additionalProperties":false,"required":["position","axis","angle"],"properties":{"position":{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3,"x-semio-ui":{"widget":"vector","role":"value","label":{"en":"Position","de":"Position"},"description":{"en":"Origin of the tool in stock coordinates, in metres.","de":"Ursprung des Werkzeugs in Rohteilkoordinaten, in Metern."},"unit":"m","step":0.001}},"axis":{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3,"x-semio-ui":{"widget":"vector","role":"value","label":{"en":"Rotation Axis","de":"Drehachse"},"description":{"en":"Direction the tool rotates about.","de":"Richtung, um die sich das Werkzeug dreht."}}},"angle":{"type":"number","x-semio-ui":{"widget":"dial","role":"value","label":{"en":"Angle","de":"Winkel"},"description":{"en":"Counter-clockwise rotation about the axis.","de":"Drehung gegen den Uhrzeigersinn um die Achse."},"unit":"rad","displayUnit":"deg","displayFactor":57.29577951308232,"step":0.017453292519943295,"softMin":-3.141592653589793,"softMax":3.141592653589793,"snaps":[-3.141592653589793,-1.5707963267948966,0,1.5707963267948966,3.141592653589793]}}},"x-semio-ui":{"role":"value","label":{"en":"Pose","de":"Lage"},"description":{"en":"Position and axis-angle rotation of the tool.","de":"Position und Achse-Winkel-Drehung des Werkzeugs."}}}}},
+         {
+           "type": "object",
+           "additionalProperties": false,

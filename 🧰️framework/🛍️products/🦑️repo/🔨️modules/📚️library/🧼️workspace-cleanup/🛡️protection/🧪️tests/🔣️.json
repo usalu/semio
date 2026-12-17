@@ -24,8 +24,7 @@
   ],
   "incrementalMaxBytes": 1073741824,
   "nativeBacking": [
-   "fixed.dir",
-   "fixed.dmg"
+   "fixed.dir"
   ],
   "manifest": "🎫️ticket.json"
  },
@@ -199,7 +198,7 @@
    "text": "{}"
   },
   {
-   "path": "imgs/vm/fixed.dmg",
+   "path": "imgs/vm/fixed.dir",
    "kind": "file",
    "text": "dmg"
   },
@@ -405,9 +404,9 @@
   },
   {
    "name": "a native image backing file is refused",
-   "candidate": "imgs/vm/fixed.dmg",
+   "candidate": "imgs/vm/fixed.dir",
    "expected": [
-    "imgs/vm/fixed.dmg"
+    "imgs/vm/fixed.dir"
    ],
    "environment": true
   },

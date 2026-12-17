@@ -1,0 +1,1 @@
+const run = Bun.spawnSync(['/Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustc','--edition=2021',Bun.argv[2],'-o',Bun.argv[3]], {stdout:'inherit',stderr:'inherit'}); process.exit(run.exitCode);

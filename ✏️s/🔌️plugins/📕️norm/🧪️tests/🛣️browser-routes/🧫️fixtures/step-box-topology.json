@@ -1,0 +1,211 @@
+[
+  {
+    "id": "closed-shell-with-six-faces",
+    "roots": [
+      19
+    ],
+    "shells": [
+      {
+        "id": 19,
+        "faces": [
+          21,
+          22,
+          23,
+          24,
+          25,
+          26
+        ]
+      }
+    ],
+    "faces": [
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+    ],
+    "expected": true
+  },
+  {
+    "id": "second-solid",
+    "roots": [
+      19,
+      19
+    ],
+    "shells": [
+      {
+        "id": 19,
+        "faces": [
+          21,
+          22,
+          23,
+          24,
+          25,
+          26
+        ]
+      }
+    ],
+    "faces": [
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+    ],
+    "expected": false
+  },
+  {
+    "id": "solid-references-missing-shell",
+    "roots": [
+      18
+    ],
+    "shells": [
+      {
+        "id": 19,
+        "faces": [
+          21,
+          22,
+          23,
+          24,
+          25,
+          26
+        ]
+      }
+    ],
+    "faces": [
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+    ],
+    "expected": false
+  },
+  {
+    "id": "duplicate-face-reference",
+    "roots": [
+      19
+    ],
+    "shells": [
+      {
+        "id": 19,
+        "faces": [
+          21,
+          22,
+          23,
+          24,
+          25,
+          25
+        ]
+      }
+    ],
+    "faces": [
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+    ],
+    "expected": false
+  },
+  {
+    "id": "face-reference-with-no-entity",
+    "roots": [
+      19
+    ],
+    "shells": [
+      {
+        "id": 19,
+        "faces": [
+          21,
+          22,
+          23,
+          24,
+          25,
+          99
+        ]
+      }
+    ],
+    "faces": [
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+    ],
+    "expected": false
+  },
+  {
+    "id": "six-linked-and-one-orphan-face",
+    "roots": [
+      19
+    ],
+    "shells": [
+      {
+        "id": 19,
+        "faces": [
+          21,
+          22,
+          23,
+          24,
+          25,
+          26
+        ]
+      }
+    ],
+    "faces": [
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27
+    ],
+    "expected": false
+  },
+  {
+    "id": "duplicate-shell-id",
+    "roots": [
+      19
+    ],
+    "shells": [
+      {
+        "id": 19,
+        "faces": [
+          21,
+          22,
+          23,
+          24,
+          25,
+          26
+        ]
+      },
+      {
+        "id": 19,
+        "faces": [
+          21,
+          22,
+          23,
+          24,
+          25,
+          26
+        ]
+      }
+    ],
+    "faces": [
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+    ],
+    "expected": false
+  }
+]

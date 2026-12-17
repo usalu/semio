@@ -1,0 +1,6 @@
+import {encodePackValue} from "@semio-tech/framework/packs";
+import {expect,test} from "bun:test";import {encodeBackboneWorkerResponse,decodeBackboneWorkerResponse} from "./wire.ts";import {encodeSignedTypedDownloadV1} from "./publication.ts";
+const notice=encodeSignedTypedDownloadV1({token:{receiver:0,operation:18446744073709551615n,generation:9007199254740993n,sequence:8,attempt:1},metadata:{filename:"x.svg",mimeType:"image/svg+xml",encoding:"identity"}});
+const message={kind:"browser-actor-typed-download",scope:{spaceId:"space",documentId:"doc"},clientInstanceId:"11111111-1111-4111-8111-111111111111",activationGeneration:"7",verifiedSurfaceId:"surface",instanceId:0,notice};
+test("strict worker wire roundtrips exactly one canonical token notice",()=>{expect(decodeBackboneWorkerResponse(encodeBackboneWorkerResponse(message as never))).toEqual(message);});
+test("worker wire rejects foreign or malformed owners and non-typed Pack",()=>{for(const bad of [{...message,instanceId:1},{...message,activationGeneration:"01"},{...message,clientInstanceId:"bad"},{...message,extra:true},{...message,notice:[1,2,3]},{...message,notice:Array.from(encodePackValue({notify:{message:"x"}}))}])expect(()=>decodeBackboneWorkerResponse(encodeBackboneWorkerResponse(bad as never))).toThrow();});

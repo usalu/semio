@@ -1,0 +1,27 @@
+{
+  "pageBytes": 4,
+  "cases": [
+    {
+      "name": "string-scan-and-materialize",
+      "source": "{\"text\":\"é\\uD83D\\uDE80\\n\"}"
+    },
+    {
+      "name": "bulk-ascii-crosses-many-tiny-pages",
+      "prefix": "\"",
+      "repeat": "abcdefgh",
+      "count": 250,
+      "suffix": "\""
+    },
+    {
+      "name": "number-reread",
+      "prefix": "1.25",
+      "repeat": "0",
+      "count": 1250,
+      "suffix": "e-1"
+    },
+    {
+      "name": "true-end-of-input",
+      "source": "{\"text\":\"unterminated"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+import { plugin } from "bun";
+import { readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import assert from "node:assert/strict";
+
+const target = join(import.meta.dir, "🔬️raster-browser-workflow.ts");
+let source = await readFile(target, "utf8");
+const once = (anchor: string, replacement: string) => {
+  assert.equal(source.split(anchor).length, 2, "Workflow anchor changed " + anchor);
+  source = source.replace(anchor, replacement);
+};
+once('locale: "en-US", acceptDownloads: true', 'locale: "en-US", hasTouch: true, acceptDownloads: true');
+const anchor = '  await page.mouse.click(bucketPoint.x, bucketPoint.y);\n  const filled =';
+once(anchor, "  {\n    await editor.focus();\n    await editor.press(\"b\");\n    await surface.and(page.locator('[data-scene-utility=\"paintBrush\"]')).waitFor({ timeout: 15_000 });\n    const pixels = await waitForCanvasColor(surface, [23, 120, 80]);\n    const box = await surface.locator(\"canvas\").first().boundingBox();\n    assert(box);\n    const center = { x: box.x + box.width * pixels.x, y: box.y + box.height * pixels.y };\n    assert(await editor.evaluate((element, where) => element.contains(document.elementFromPoint(where.x, where.y)), center));\n    await editor.evaluate(element => {\n      element.addEventListener(\"pointerdown\", raw => {\n        const event = raw as PointerEvent;\n        if (event.pointerType === \"touch\") element.setAttribute(\"data-probe-touch-pointer\", String(event.pointerId));\n      });\n      element.addEventListener(\"gotpointercapture\", raw => {\n        const event = raw as PointerEvent;\n        element.setAttribute(\"data-probe-got-touch-pointer\", String(event.pointerId));\n      });\n      element.addEventListener(\"lostpointercapture\", raw => {\n        const event = raw as PointerEvent;\n        element.setAttribute(\"data-probe-lost-touch-pointer\", String(event.pointerId));\n      });\n    });\n    const cdp = await page.context().newCDPSession(page);\n    const dispatch = (type: \"touchStart\"|\"touchMove\"|\"touchEnd\", x = center.x, y = center.y, id = 1) =>\n      cdp.send(\"Input.dispatchTouchEvent\", { type, touchPoints: type === \"touchEnd\" ? [] : [{ x, y, id }] });\n    await dispatch(\"touchStart\");\n    const id = Number(await editor.getAttribute(\"data-probe-touch-pointer\"));\n    assert(Number.isInteger(id) && id > 0, \"Chromium must deliver the first actual touch pointer\");\n    await dispatch(\"touchMove\", center.x + 14, center.y);\n    await editor.and(page.locator('[data-probe-got-touch-pointer=\"' + id + '\"]')).waitFor({ timeout: 15_000 });\n    await editor.evaluate((element, pointerId) => {\n      if (!element.hasPointerCapture(pointerId)) throw Error(\"The editor did not hold the touch capture\");\n      element.releasePointerCapture(pointerId);\n    }, id);\n    await dispatch(\"touchMove\", center.x + 24, center.y);\n    await editor.and(page.locator('[data-probe-lost-touch-pointer=\"' + id + '\"]')).waitFor({ timeout: 15_000 });\n    await dispatch(\"touchEnd\");\n    assert.equal(await importedAsset(page), originalAsset, \"Losing capture must not publish the abandoned touch stroke\");\n    assert.deepEqual((await png(page)).data, before.data, \"Cancelled touch must preserve the complete image\");\n    await dispatch(\"touchStart\", center.x - 3, center.y, 2);\n    for (let x = -2; x <= 3; x++) await dispatch(\"touchMove\", center.x + x, center.y + 1, 2);\n    await dispatch(\"touchEnd\");\n    const replacement = await waitForImportedAsset(page, originalAsset, true);\n    const painted = (await png(page)).data;\n    assert.equal(painted.equals(before.data), false, \"A new touch stroke must paint after lost capture\");\n    let changed = 0;\n    for (let i = 0; i < painted.length; i += 4) {\n      if (!painted.subarray(i,i+4).equals(before.data.subarray(i,i+4))) {\n        changed++;\n        assert.equal(before.data[i+3], 255, \"Touch brush may only change the imported image\");\n        assert.deepEqual([...painted.subarray(i,i+4)], [40,120,220,255], \"Changed touch samples must match opaque brush color\");\n      }\n    }\n    assert(changed > 0 && changed < source.info.width * source.info.height, \"The touch stroke must cover a bounded portion of the image\");\n    await action(page, \"undo\");\n    await waitForImportedAsset(page, originalAsset);\n    assert.deepEqual((await png(page)).data, before.data, \"Undo touch stroke must restore exact RGBA\");\n    await action(page, \"redo\");\n    await waitForImportedAsset(page, replacement);\n    assert.deepEqual((await png(page)).data, painted, \"Redo touch stroke must restore exact RGBA\");\n    await cdp.detach();\n    console.log(\"[TOUCH CAPTURE] lost native pointer preserved pixels; next touch, Undo, and Redo passed\", { id, changed });\n    await browser.close();\n    await rm(downloadsPath, {recursive:true,force:true});\n    process.exit(0);\n  }\n" + anchor);
+new Bun.Transpiler({ loader: "ts" }).transformSync(source);
+if (process.argv.includes("--check")) {
+  console.log("Public lost-touch-capture fixture anchors and syntax verified");
+  process.exit(0);
+}
+assert(process.argv[2]?.startsWith("http://127.0.0.1:"), "Provide the normal React preview URL");
+await plugin({
+  name: "raster-touch-capture",
+  setup(build) {
+    build.onLoad({filter: /raster-browser-workflow[.]ts$/}, () => ({contents:source, loader:"ts", resolveDir:dirname(target)}));
+  },
+});
+await import(target);

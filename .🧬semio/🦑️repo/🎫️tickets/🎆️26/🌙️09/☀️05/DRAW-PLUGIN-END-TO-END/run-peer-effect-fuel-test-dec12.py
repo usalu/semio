@@ -1,0 +1,5 @@
+"""🔬 Runs the genuine return-stock test against the staged fixture graph."""
+from pathlib import Path
+import os,subprocess,sys
+t=Path(sys.argv[1]).resolve();out=t/('🗑️generated/peer-context-baseline' if os.environ.get('CONTEXT_BASELINE')=='1' else '🗑️generated/peer-context-candidate');rsp=out/'semio_framework_job_testing_caller.rsp';args=rsp.read_text().splitlines();args += ['-L','dependency='+str(out),'--extern','semio_framework_job_context='+str(out/'libsemio_framework_job_context.rlib'),'--extern','semio_framework_job_testing_caller='+str(out/'libsemio_framework_job_testing_caller.rlib')];(out/'test.rsp').write_text('\n'.join(args)+'\n')
+rust=['repo','tools','exec','--light','rustc','--'];binary=out/'return-fuel-test';cmd=rust+['--edition=2021','--test','-A','warnings','-o',str(binary),str(t/'original-effect-return-fuel-native-dec12.rs'),'@'+str(out/'test.rsp')];subprocess.run(cmd,check=True,env={**os.environ,'TMPDIR':str(out)});subprocess.run([str(binary),'--nocapture','--test-threads=1'],check=True,env={**os.environ,'RUST_MIN_STACK':'8388608'})

@@ -1,0 +1,27 @@
+use jpeg::{JpegDecodeInput,JpegDecodeJob};
+use semio_framework_value::{RetainedCloneGrant,retirement::controlled::ControlledRetirement,paged::PagedBytes};
+#[path="effect.rs"] mod effect;
+fn main(){
+ let bytes=std::fs::read(std::env::args().nth(1).unwrap()).unwrap();
+ let pages=PagedBytes::<8388608>::try_from_slice(&bytes).unwrap();
+ let input=JpegDecodeInput{data:pages,max_pixels:16777216,max_bytes:8388608,max_segments:65536,max_working_bytes:536870912};
+ let job=JpegDecodeJob::new(input).unwrap_or_else(|_|panic!("default admission"));
+ let mut owner=ControlledRetirement::new(job).unwrap_or_else(|_|panic!("owner"));
+ let full=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1048576,maximum_capacity_bytes:16777216,maximum_release_bytes:1048576,maximum_depth:4096};
+ let mut found=false;
+ for _ in 0..10000{
+  let job=owner.original_mut().unwrap();
+  if job.next_depth_demand()>1{
+   let before=job.progress();let(after,receipt)=effect::with_effect(RetainedCloneGrant{maximum_depth:1,..full},4096,&mut None,|e|job.advance(e)).unwrap();
+   assert_eq!(before,after);assert_eq!(receipt,Default::default());
+   let(after,receipt)=effect::with_effect(full,4096,&mut None,|e|job.advance(e)).unwrap();assert!(after!=before||receipt!=Default::default());found=true;break
+  }
+  effect::with_effect(full,4096,&mut None,|e|job.advance(e)).unwrap();
+ }
+ assert!(found);
+ for _ in 0..100000{
+  if owner.terminal_is_empty(){break}let d=owner.next_demand(full.maximum_copy_bytes).unwrap();assert!(d.release_bytes<=full.maximum_release_bytes);
+  effect::with_effect(full,4096,&mut None,|e|{let _=owner.step(full.maximum_copy_bytes,e);});
+ }
+ assert!(owner.terminal_is_empty());println!("default JPEG denied depth 1 without mutation, resumed on quoted depth and closed");
+}

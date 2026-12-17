@@ -1,12 +1,16 @@
 /** 🎚️ Contract: the in-place reclaim and kick of an image issue every command through the Original control of the cycle and its narrower adapter signal together, so a derived signal never ends the command with "Owned capture requires its original signal" and the reclaim of a whole cycle never fails before its first command. @see ../../🧰️maintenance/🟦️.ts */
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
-import {readFileSync} from "node:fs";
+import {readFileSync,mkdtempSync,writeFileSync,rmSync,openSync,closeSync} from "node:fs";
+import {join} from "node:path";
+import {spawnSync} from "node:child_process";
+import Ajv from "ajv";
 import {declareLibraryBuildTestEnvelopeV1} from "../../../../../../../../🧪️testing/🪪️native-birth/🟦️.ts";
 import {withBuildTestInvocationV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/📥️invocation/🟦️.ts";
 import * as routing from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {repositoryImageCommandRunnerV1} from "../../🧰️maintenance/🟦️.ts";
 import corpus from "./🔣️.json" with {type:"json"};
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 declareLibraryBuildTestEnvelopeV1({suite:"storage-opening-processes",maximumElapsedMilliseconds:60000});
 
@@ -29,3 +33,21 @@ test("no image command of the maintenance or the refresh hands the derived adapt
   expect(source.match(/captureOwnedCommandV1\([^)]*\{[^}]*\.\.\.signal===undefined\?\{\}:\{signal\},control/gu)??[],module).toEqual([]);
  }
 });
+
+test.skipIf(process.platform!=="darwin")("a backing census handles an absent or unheld image without closing the Original",()=>withBuildTestInvocationV1(async original=>{
+ const directory=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"census-")),image=join(directory,"fixed.dmg"),output={maximumBytes:4096,maximumLines:64};
+ try{
+  expect(new Ajv({strict:false}).validate(schema,corpus)).toBe(true);
+  for(const row of corpus.census){
+   if(row.state!=="absent")writeFileSync(image,"private image");
+   const handle=row.held?openSync(image,"r"):undefined;
+   const control=routing.createRequestedIssuedResourceControlV1(routing.createIssuedResourceControlV1(original,"test:holder-"+row.state,12000),0,new AbortController().signal),run=repositoryImageCommandRunnerV1(control,directory,output);
+   try{
+   const oracle=spawnSync("lsof",["-F","pc","--",image],{encoding:"utf8"});
+   expect(oracle.status).toBe(row.held?0:1);expect(!!oracle.stdout.trim()).toBe(row.held);
+   expect(!!(await run("lsof",["-F","pc","--",image])).trim()).toBe(row.held);
+   expect(await run(process.execPath,["-e","process.stdout.write('still open')"])).toBe("still open");
+   }finally{if(handle!==undefined)closeSync(handle);}
+  }
+ }finally{rmSync(directory,{recursive:true,force:true});}
+}),60_000);

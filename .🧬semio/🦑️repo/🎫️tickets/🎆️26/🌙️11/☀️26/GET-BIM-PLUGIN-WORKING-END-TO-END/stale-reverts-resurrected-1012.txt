@@ -1,0 +1,13 @@
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🖊️dwg-format/🦀️.rs
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🖊️dwg-reopen/🦀️.rs
+🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🔬️unit/🦀️.rs
+🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/♻️retention/🦀️.rs
+🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔎️analysis-session/🧪️tests/🔬️unit/🦀️.rs
+🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🚚️shape-exchange/🧪️tests/🔬️unit/🦀️.rs
+🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/♻️retention/🦀️.rs
+🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧭️topology-reach/🦀️.rs
+🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🩺️validation-report/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🏃️run/🎞️media/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🏃️run/📡️channel-ports/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🏃️run/🚧️run-errors/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🚧️faults/🧪️tests/🦀️.rs

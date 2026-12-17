@@ -7072,24 +7072,41 @@
     }
    },
    "500": {
-    "status": "unavailable",
+    "status": "authored",
     "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "At 1:500 the dishwasher on its pallet is 1.6 by 2.0 mm on paper, under the 3 mm a recognisable drawing needs; its 30 mm worktop and 55 mm door would be 0.06 and 0.11 mm, under the 0.2 mm office-laser minimum feature; draw it at 1:200.",
-     "de": "Bei 1:500 misst der Geschirrspüler auf seiner Palette 1,6 mal 2,0 mm auf dem Papier, unter den 3 mm, die eine erkennbare Zeichnung braucht; seine 30-mm-Arbeitsplatte und 55-mm-Tür wären 0,06 und 0,11 mm, unter dem Mindestmerkmal von 0,2 mm des Büro-Laserdrucks; bei 1:200 zeichnen."
+    "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+    "pens": {"body": 0.13, "detail": 0.1, "texture": null, "glazing": null, "ground": 0.18},
+    "hatches": [],
+    "geometry": {
+     "elevation": [
+      {"id": "pallet-slab", "bone": "pallet", "role": "body", "z": 1, "filled": true, "tone": 0.55, "region": "pallet", "material": "pallet-spruce", "kind": "rect", "x": 0, "y": 0, "w": 0.8, "h": 0.144},
+      {"id": "machine-block", "bone": "body", "role": "body", "z": 2, "filled": true, "tone": 0.88, "material": "painted-steel", "regions": ["cabinet", "worktop", "plinth", "base", "hoses"], "kind": "poly", "points": [[0, 0], [0.6, 0], [0.6, 0.125], [0.525, 0.125], [0.525, 0.775], [0.6, 0.775], [0.6, 0.85], [0, 0.85]], "closed": true},
+      {"id": "door-leaf", "bone": "door", "role": "body", "z": 3, "filled": true, "tone": 0.92, "region": "door", "material": "door-composite", "kind": "rect", "x": 0, "y": -0.055, "w": 0.57, "h": 0.075},
+      {"id": "control-band", "bone": "door", "role": "body", "z": 3.1, "filled": true, "tone": 0.7, "region": "door", "material": "panel-abs", "kind": "rect", "x": 0.57, "y": -0.055, "w": 0.08, "h": 0.075}
+     ],
+     "front": [
+      {"id": "pallet-slab", "bone": "pallet", "role": "body", "z": 1, "filled": true, "tone": 0.55, "region": "pallet", "material": "pallet-spruce", "kind": "rect", "x": -0.3, "y": 0, "w": 0.6, "h": 0.144},
+      {"id": "machine-block", "bone": "body", "role": "body", "z": 2, "filled": true, "tone": 0.88, "material": "painted-steel", "regions": ["cabinet", "worktop", "plinth", "base", "hoses"], "kind": "poly", "points": [[0, 0], [0.6, 0], [0.6, 0.125], [0.525, 0.125], [0.525, 0.775], [0.6, 0.775], [0.6, 0.85], [0, 0.85]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+      {"id": "door-leaf", "bone": "door", "role": "body", "z": 3, "filled": true, "tone": 0.92, "region": "door", "material": "door-composite", "kind": "rect", "x": 0, "y": -0.055, "w": 0.57, "h": 0.075, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+      {"id": "control-band", "bone": "door", "role": "body", "z": 3.1, "filled": true, "tone": 0.7, "region": "door", "material": "panel-abs", "kind": "rect", "x": 0.57, "y": -0.055, "w": 0.08, "h": 0.075, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}}
+     ],
+     "plan": [
+      {"id": "pallet-slab", "bone": "pallet", "role": "body", "z": 1, "filled": true, "tone": 0.55, "region": "pallet", "material": "pallet-spruce", "kind": "rect", "x": -0.1, "y": -0.3, "w": 0.8, "h": 0.6},
+      {"id": "door-leaf", "bone": "door", "role": "body", "z": 2, "filled": true, "tone": 0.92, "region": "door", "material": "door-composite", "kind": "rect", "x": 0, "y": -0.055, "w": 0.57, "h": 0.075, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+      {"id": "control-band", "bone": "door", "role": "body", "z": 2.1, "filled": true, "tone": 0.7, "region": "door", "material": "panel-abs", "kind": "rect", "x": 0.57, "y": -0.055, "w": 0.08, "h": 0.075, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+      {"id": "machine-block", "bone": "body", "role": "body", "z": 3, "filled": true, "tone": 0.88, "material": "painted-steel", "regions": ["cabinet", "worktop", "plinth", "base", "hoses"], "kind": "poly", "points": [[0, 0], [0.6, 0], [0.6, 0.125], [0.525, 0.125], [0.525, 0.775], [0.6, 0.775], [0.6, 0.85], [0, 0.85]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}}
+     ]
     },
-    "limitingFeature": {
-     "en": "Door of 55 mm, the thickest part that tells the machine apart",
-     "de": "Tür von 55 mm, das dickste Teil, das die Maschine kenntlich macht"
-    },
-    "limitingSizeM": 0.055,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
-     }
-    ]
+    "decisions": {
+     "silhouette": {"en": "Dishwasher sign 1.6 x 2.0 mm: the pallet as one slab, the machine as one block with the plinth step and the worktop lip, the drop door in the notch between them with its control band on top.", "de": "Geschirrspülerzeichen 1,6 x 2,0 mm: die Palette als eine Platte, die Maschine als ein Block mit Sockelstufe und Arbeitsplattenlippe, die Klapptür in der Nische dazwischen mit ihrem Blendenband oben."},
+     "retained": {"en": "Overall 0.80 x 0.60 x 0.994 m, the 60 x 60 cm machine on the 80 x 60 cm half pallet, the door on its hinge and the control band that tells the machine from a washer.", "de": "Gesamtmaß 0,80 x 0,60 x 0,994 m, die 60 x 60 cm große Maschine auf der Halbpalette 80 x 60 cm, die Tür an ihrem Scharnier und das Blendenband, das die Maschine von einer Waschmaschine unterscheidet."},
+     "merged": {"en": "Base, plinth, side and back panels, tub, worktop and hoses into one block; the pallet boards and blocks into one 144 mm slab; door and inner door into one 75 mm leaf.", "de": "Bodengruppe, Sockel, Seiten- und Rückwand, Bottich, Arbeitsplatte und Schläuche zu einem Block; Palettenbretter und -klötze zu einer 144-mm-Platte; Tür und Innentür zu einem 75-mm-Blatt."},
+     "omitted": {"en": "Baskets, spray arms, knob, grip recess, plug, hose coil and every sheet edge below 75 mm.", "de": "Körbe, Sprüharme, Knebel, Griffmulde, Stecker, Schlauchring und jede Blechkante unter 75 mm."},
+     "thinElements": {"en": "The 75 mm door leaf (0.15 mm) is the thinnest filled part; with its 0.13 mm outline it prints at 0.28 mm.", "de": "Das 75-mm-Türblatt (0,15 mm) ist das dünnste gefüllte Teil; mit seiner 0,13-mm-Kontur druckt es mit 0,28 mm."},
+     "hatching": {"en": "No hatches.", "de": "Keine Schraffuren."},
+     "styles": {"en": "Body pen 0.13 mm, detail 0.1 mm.", "de": "Körperstift 0,13 mm, Detail 0,1 mm."},
+     "overlays": {"en": "Overlays colour the machine block with the area-weighted value of its merged regions (labelled merged); door and pallet keep their own.", "de": "Überlagerungen färben den Maschinenblock mit dem flächengewichteten Wert seiner verschmolzenen Regionen (als verschmolzen bezeichnet); Tür und Palette behalten ihren eigenen."}
+    }
    }
   },
   "symbols": [],

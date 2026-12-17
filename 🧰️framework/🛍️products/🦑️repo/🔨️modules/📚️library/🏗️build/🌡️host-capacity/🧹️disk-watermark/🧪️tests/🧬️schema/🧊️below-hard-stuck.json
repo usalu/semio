@@ -14,7 +14,6 @@
       "hard",
       "pending",
       "inode",
-      "bound",
       "quiet",
       "until"
     ],
@@ -48,9 +47,6 @@
         "minimum": 0
       },
       "inode": {
-        "type": "boolean"
-      },
-      "bound": {
         "type": "boolean"
       },
       "quiet": {

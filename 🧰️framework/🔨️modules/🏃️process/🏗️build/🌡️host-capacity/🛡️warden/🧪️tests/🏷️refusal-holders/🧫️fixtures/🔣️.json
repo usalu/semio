@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {"id": "none-known", "others": null, "expected": ""},
+    {"id": "empty", "others": [], "expected": ""},
+    {"id": "largest-three-ties-by-command-cut", "others": [
+      {"pid": 1, "megabytes": 500, "processes": 1, "command": "b"},
+      {"pid": 2, "megabytes": 900, "processes": 2, "command": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+      {"pid": 3, "megabytes": 500, "processes": 1, "command": "a"},
+      {"pid": 4, "megabytes": 1, "processes": 1, "command": "z"}
+    ], "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 900 MB, a 500 MB, b 500 MB"}
+  ]
+}

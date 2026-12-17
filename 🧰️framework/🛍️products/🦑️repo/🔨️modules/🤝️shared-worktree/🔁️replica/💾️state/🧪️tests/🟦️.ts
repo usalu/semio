@@ -7,6 +7,7 @@ import {testPythonV1} from "../../../../../../../🔨️modules/🏃️process/�
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {KilledV1,StateCorruptV1,appendWalV1,decodeRecordsV1,frameV1,payloadsV1,readCheckpointV1,scanWalV1,walHeaderV1,writeCheckpointV1,type CheckpointV1,type WalRecordV1} from "../🟦️.ts";
+import {sidecarFileEventRowV1,sidecarWriteEventsV1} from "../../../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/📉️file-events/🟦️.ts";
 import {checkpointReplicaV1,closeReplicaV1,openReplicaV1,persist,recallV1,rememberV1,type ReplicaEventV1,type ReplicaV1} from "../../🟦️.ts";
 
 const ajv=new Ajv({strict:true,allowUnionTypes:true}),validator=(definition:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${definition}`}),python=testPythonV1(),scratch:string[]=[];
@@ -327,3 +328,21 @@ test("a log row of an older writer without the verified bit reads unverified and
   expect(record?.kind==="files"&&record.entry?.unverified===true).toBe(want);
  }
 });
+
+test("the state writes of a replica stay within the declared file-event budget of the replica service, are never silent for longer than the floor, and a forced write always goes through",async()=>{
+ const worktree=temp("tree"),storeRoot=temp("store");let at=Date.now();
+ const replica=await openReplicaV1({worktree,storeRoot,originId:"a1",groupId:"g1",lock:false,persistMilliseconds:0,now:()=>at});
+ let writes=0,longest=0,last=at;
+ for(let turn=0;turn<600;turn++){
+  at+=100;rememberV1(replica,`k${turn}`,Buffer.from(String(turn)));
+  const before=replica.persistedAt;await persist(replica,false);
+  if(replica.persistedAt!==before){writes++;longest=Math.max(longest,at-last);last=at;}
+ }
+ const budget=sidecarFileEventRowV1("service","replica"),perWrite=sidecarWriteEventsV1,minutes=600*100/60000;
+ expect(writes).toBeLessThan(600);
+ expect(writes).toBeLessThanOrEqual(Math.ceil(budget/perWrite)*Math.ceil(minutes)+Math.ceil(minutes*60000/10000)+1);
+ expect(longest).toBeLessThanOrEqual(10000+100);
+ rememberV1(replica,"forced",Buffer.from("f"));const before=replica.persistedAt;at+=1;await persist(replica,true);
+ expect(replica.persistedAt).not.toBe(before);
+ await closeReplicaV1(replica);
+},60000);

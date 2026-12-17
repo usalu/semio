@@ -26,7 +26,7 @@ fn the_reach_rules_give_the_verdicts_of_the_fixture() {
     for case in fixture["selfCheck"].as_array().unwrap() { assert_eq!(self_check_step(&case["state"], case["ok"] == json!(true), case["nowMs"].as_i64().unwrap(), policy), case["expected"], "{}", case["name"]); }
     for case in fixture["priority"].as_array().unwrap() { assert_eq!(service_priority(case["platform"].as_str().unwrap(), policy), case["expected"].as_str().unwrap()); }
     for case in fixture["entryBody"].as_array().unwrap() { assert_eq!(entry_body(&case["entry"]), case["expected"].as_str().unwrap(), "{}", case["name"]); }
-    for case in fixture["admit"].as_array().unwrap() { assert_eq!(entry_admitted(case["facts"]["signed"] == json!(true), case["facts"]["verified"] == json!(true), case["nowMs"].as_i64().unwrap(), policy), case["expected"] == json!(true), "{}", case["name"]); }
+    for case in fixture["admit"].as_array().unwrap() { assert_eq!(entry_admitted(case["facts"]["signed"] == json!(true), case["facts"]["verified"] == json!(true)), case["expected"] == json!(true), "{}", case["name"]); }
     for case in fixture["closure"].as_array().unwrap() { assert_eq!(json!(closure_missing_paths(&names(&case["wanted"]), &names(&case["present"]))), case["expected"], "{}", case["name"]); }
 }
 

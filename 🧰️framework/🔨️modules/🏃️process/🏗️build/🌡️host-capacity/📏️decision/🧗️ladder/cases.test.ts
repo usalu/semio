@@ -1,0 +1,10 @@
+import { expect,test } from "bun:test";
+import Ajv from "ajv";
+import fixture from "./cases.json" with { type:"json" };
+
+test("speculative preemption corpus follows its bounded policy",()=>{
+ const number={type:"integer",minimum:0},grant={type:"object",required:["id","class","admittedAtMs","chargedMegabytes","cpu","pausable","paused"],properties:{id:{type:"string"},class:{type:"string"},admittedAtMs:number,chargedMegabytes:number,cpu:number,pausable:{type:"boolean"},paused:{type:"boolean"}},additionalProperties:false};
+ const schema={type:"object",required:["rule","cases"],properties:{rule:{type:"object"},cases:{type:"array",items:{type:"object",required:["facts","result"],properties:{facts:{type:"object",required:["class","waitedMilliseconds","spareMegabytes","needMegabytes","missingCores","grants"],properties:{class:{type:"string"},waitedMilliseconds:number,spareMegabytes:number,needMegabytes:number,missingCores:number,grants:{type:"array",items:grant}}},result:{type:"object"}}}}}};
+ expect(new Ajv({strict:true}).validate(schema,fixture)).toBe(true);
+ for(const row of fixture.cases){const f=row.facts;let actual:unknown;if(f.waitedMilliseconds<fixture.rule.afterMilliseconds)actual={kind:"none",reason:"young"};else if(f.spareMegabytes>=f.needMegabytes&&f.missingCores===0)actual={kind:"none",reason:"fits"};else{let memory=f.spareMegabytes,cores=f.missingCores,released=0;const victims=[];for(const grant of f.grants.filter(g=>g.class==="speculative"&&!g.paused).sort((a,b)=>b.admittedAtMs-a.admittedAtMs||a.id.localeCompare(b.id)).slice(0,fixture.rule.victimLimit)){const pause=memory>=f.needMegabytes&&cores>0&&grant.pausable,freed=pause?0:grant.chargedMegabytes;memory+=freed;released+=freed;cores=Math.max(0,cores-grant.cpu);victims.push({id:grant.id,action:pause?"pause":"cancel",releasedMegabytes:freed});if(memory>=f.needMegabytes&&cores===0)break;}actual=memory>=f.needMegabytes&&cores===0?{kind:"preempt",victims,releasedMegabytes:released}:{kind:"none",reason:"short"};}expect(actual).toEqual(row.result);}
+});

@@ -21,6 +21,10 @@
         },
         "recordFile": "run.json",
         "outputFile": "output.log",
+        "privateStorage": {
+          "directoryMode": 448,
+          "fileMode": 384
+        },
         "ticketDirectory": "🗑️generated",
         "ticketReferenceFile": "run-references.jsonl",
         "environmentId": "SEMIO_RUN_ID",
@@ -55,6 +59,7 @@
         "failureScanBytes": 16777216,
         "reapIntervalMilliseconds": 30000,
         "reapMarkerFile": ".reaped",
+        "reapLockFile": ".reap.lock",
         "ownerToleranceMilliseconds": 3000
       }
     },
@@ -217,6 +222,94 @@
         ]
       }
     },
+    "Capture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stdout",
+        "stderr"
+      ],
+      "properties": {
+        "stdout": {
+          "$ref": "#/definitions/StreamCapture"
+        },
+        "stderr": {
+          "$ref": "#/definitions/StreamCapture"
+        }
+      }
+    },
+    "StreamCapture": {
+      "type": "object",
+      "description": "Observed command-stream capture scope. Complete requires observed EOF and successful writes for this stream. Drain boundary is the queued-byte cutoff after owner exit.",
+      "additionalProperties": false,
+      "required": [
+        "route",
+        "completeness"
+      ],
+      "properties": {
+        "route": {
+          "enum": [
+            "inherited",
+            "process-writer",
+            "supervisor-pipe",
+            "unknown"
+          ]
+        },
+        "completeness": {
+          "enum": [
+            "pending",
+            "complete",
+            "partial",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "inherited",
+            "child-bypass",
+            "limit",
+            "write-error",
+            "relay-error",
+            "drain-boundary",
+            "wait-error",
+            "abandoned",
+            "unsettled"
+          ]
+        }
+      },
+      "oneOf": [
+        {
+          "properties": { "route": { "const": "unknown" }, "completeness": { "const": "unknown" }, "reason": false }
+        },
+        {
+          "properties": { "route": { "const": "inherited" }, "completeness": { "const": "partial" }, "reason": { "const": "inherited" } },
+          "required": ["reason"]
+        },
+        {
+          "properties": { "route": { "const": "process-writer" }, "completeness": { "const": "partial" }, "reason": { "const": "child-bypass" } },
+          "required": ["reason"]
+        },
+        {
+          "properties": { "route": { "const": "supervisor-pipe" }, "completeness": { "enum": ["pending", "complete"] }, "reason": false }
+        },
+        {
+          "properties": {
+            "route": { "const": "supervisor-pipe" },
+            "completeness": { "const": "partial" },
+            "reason": { "enum": ["limit", "write-error", "relay-error"] }
+          },
+          "required": ["reason"]
+        },
+        {
+          "properties": {
+            "route": { "const": "supervisor-pipe" },
+            "completeness": { "const": "unknown" },
+            "reason": { "enum": ["drain-boundary", "wait-error", "abandoned", "unsettled"] }
+          },
+          "required": ["reason"]
+        }
+      ]
+    },
     "Record": {
       "type": "object",
       "additionalProperties": false,
@@ -338,6 +431,7 @@
             "boot-changed"
           ]
         },
+        "capture": { "$ref": "#/definitions/Capture" },
         "firstFailure": {
           "type": "object",
           "additionalProperties": false,

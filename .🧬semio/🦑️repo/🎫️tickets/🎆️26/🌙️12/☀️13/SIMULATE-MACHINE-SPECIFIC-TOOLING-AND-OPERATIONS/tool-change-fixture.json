@@ -1,0 +1,137 @@
+{
+  "units": "m, s",
+  "stock": {
+    "min": [
+      -0.5,
+      -0.5,
+      0
+    ],
+    "max": [
+      0.5,
+      0.5,
+      0.5
+    ]
+  },
+  "initial": {
+    "toolIndex": 1,
+    "radius": 0.04,
+    "calibratedLength": 0.15
+  },
+  "cases": [
+    {
+      "id": "center",
+      "probeCenter": [
+        0,
+        0,
+        0.502
+      ],
+      "flange": [
+        0,
+        0,
+        0.702
+      ],
+      "probeRadius": 0.002,
+      "toolIndex": 2,
+      "toolRadius": 0.08,
+      "changeTime": 12,
+      "reach": 2,
+      "accepted": true,
+      "calibratedLength": 0.202
+    },
+    {
+      "id": "missing-contact",
+      "probeCenter": [
+        0,
+        0,
+        0.51
+      ],
+      "flange": [
+        0,
+        0,
+        0.71
+      ],
+      "probeRadius": 0.002,
+      "toolIndex": 2,
+      "toolRadius": 0.08,
+      "changeTime": 12,
+      "reach": 2,
+      "accepted": false
+    },
+    {
+      "id": "edge-overhang",
+      "probeCenter": [
+        0.499,
+        0,
+        0.502
+      ],
+      "flange": [
+        0.499,
+        0,
+        0.702
+      ],
+      "probeRadius": 0.002,
+      "toolIndex": 2,
+      "toolRadius": 0.08,
+      "changeTime": 12,
+      "reach": 2,
+      "accepted": false
+    },
+    {
+      "id": "unreachable",
+      "probeCenter": [
+        0,
+        0,
+        0.502
+      ],
+      "flange": [
+        0,
+        0,
+        0.702
+      ],
+      "probeRadius": 0.002,
+      "toolIndex": 2,
+      "toolRadius": 0.08,
+      "changeTime": 12,
+      "reach": 0.6,
+      "accepted": false
+    },
+    {
+      "id": "jammed",
+      "probeCenter": [
+        0,
+        0,
+        0.502
+      ],
+      "flange": [
+        0,
+        0,
+        0.702
+      ],
+      "probeRadius": 0.002,
+      "toolIndex": 2,
+      "toolRadius": 0.08,
+      "changeTime": 31,
+      "reach": 2,
+      "accepted": false
+    },
+    {
+      "id": "unknown-rack-tool",
+      "probeCenter": [
+        0,
+        0,
+        0.502
+      ],
+      "flange": [
+        0,
+        0,
+        0.702
+      ],
+      "probeRadius": 0.002,
+      "toolIndex": 4,
+      "toolRadius": 0.16,
+      "changeTime": 12,
+      "reach": 2,
+      "accepted": false
+    }
+  ]
+}

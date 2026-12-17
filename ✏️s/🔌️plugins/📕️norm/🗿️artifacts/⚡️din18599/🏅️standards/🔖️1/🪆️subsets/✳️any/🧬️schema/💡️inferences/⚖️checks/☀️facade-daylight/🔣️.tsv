@@ -1,0 +1,14 @@
+case	depth	width	opening	lintel	workplane	extended	max_depth	day_depth	day_width	day_area	remainder
+published	6	4.2	2	2.2	0.8	false	3.5	3.5	3.75	13.125	12.075
+shallow	2	4	1	2	0.4	false	4	2	2	4	4
+standard	4.9	4	2	2	0.4	false	4	4	4	16	3.6
+extended	4.9	4	2	2	0.4	true	4	4.9	4	19.6	0
+threshold	5	4	2	2	0.4	true	4	4	4	16	4
+above	5.1	4	2	2	0.4	true	4	4	4	16	4.4
+width_cap	6	3	2.5	2	0.4	false	4	4	3	12	6
+zero_depth	0	4	2	2	0.4	false	invalid	-	-	-	-
+wide_opening	6	4	5	2	0.4	false	invalid	-	-	-	-
+negative_workplane	6	4	2	2	-1	false	invalid	-	-	-	-
+equal_heights	6	4	2	1	1	false	invalid	-	-	-	-
+nan	NaN	4	2	2	0.4	false	invalid	-	-	-	-
+overflow	1e308	1e308	2	2	0.4	false	invalid	-	-	-	-

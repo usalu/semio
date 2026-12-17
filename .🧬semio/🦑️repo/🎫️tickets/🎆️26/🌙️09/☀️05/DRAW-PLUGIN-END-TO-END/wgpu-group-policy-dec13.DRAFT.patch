@@ -1,0 +1,31 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🧠️gpu-context-and-meshes/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🧠️gpu-context-and-meshes/🦀️.rs
+@@ -23,1 +23,2 @@
+-    pub(super) group_open: Vec<semio_ui_draw_contract::GroupAlpha>,
++    pub(super) group_open: Vec<semio_ui_draw_contract::GroupAlpha>,
++    pub(super) group_grant: Option<semio_ui_prepared::PreparedGroupGrant>,
+@@ -69,1 +69,2 @@
+-            group_open: Vec::new(),
++            group_open: Vec::new(),
++            group_grant: None,
+@@ -83,1 +83,19 @@
+-    /// 🏞️ Creates an export device without acquiring a window or browser canvas.
++    /// 🎟️ Installs the host-selected shared attachment budget for this issuing device.
++    pub fn configure_prepared_groups(&mut self, grant: semio_ui_prepared::PreparedGroupGrant) -> Result<(), String> {
++        self.roots.device.configure_attachment_memory(grant.bytes).map_err(|error| error.to_string())?;
++        self.group_grant = Some(grant);
++        Ok(())
++    }
++
++    /// 📐 Captures the current physical surface and the host-selected group admission policy.
++    pub fn prepared_group_cut(&self) -> Option<semio_ui_prepared::PreparedGroupPhysicalCut> {
++        let grant = self.group_grant?;
++        let max_dimension = self.roots.device.limits().max_texture_dimension_2d;
++        if self.width == 0 || self.height == 0 || self.width > max_dimension || self.height > max_dimension || !self.dpr.is_finite() || self.dpr <= 0.0 { return None; }
++        Some(semio_ui_prepared::PreparedGroupPhysicalCut {
++            config: semio_ui_prepared::PreparedGroupConfig { width: self.width, height: self.height, max_dimension, pixel_bytes: 4, target_header: 16, scratch_header: 0, uniform_bytes: 16, uniform_header: 0 },
++            scale: self.dpr, grant,
++        })
++    }
++
++    /// 🏞️ Creates an export device without acquiring a window or browser canvas.

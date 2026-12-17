@@ -1,0 +1,65 @@
+[
+  {
+    "id": "snapshot open error follows Bun source frame",
+    "output": "/private/runtime/captured-loader.js:117:1047\n112 | return { text, spans };\n    | ^\nENOENT: no such file or directory, open 'snapshot.stage'",
+    "line": 117,
+    "column": 1047,
+    "message": "ENOENT: no such file or directory, open 'snapshot.stage'"
+  },
+  {
+    "id": "snapshot read error follows Bun source frame",
+    "output": "/private/runtime/captured-loader.js:117:1633\n112 | return { text, spans };\nEIO: i/o error, read",
+    "line": 117,
+    "column": 1633,
+    "message": "EIO: i/o error, read"
+  },
+  {
+    "id": "Bun parse fault retains its diagnostic",
+    "output": "tool/helper.ts\n10 | invalid source\nerror: Unexpected token",
+    "line": 0,
+    "column": 0,
+    "message": "error: Unexpected token"
+  },
+  {
+    "id": "JavaScript error retains its diagnostic",
+    "output": "28 | throw Error('unavailable');\nTypeError: Cannot read property",
+    "line": 0,
+    "column": 0,
+    "message": "TypeError: Cannot read property"
+  },
+  {
+    "id": "SQLite lock retains the exact class and message",
+    "output": "73 | write transaction\nSQLiteError: database is locked\n  errno: 5,\n  code: \"SQLITE_BUSY\"",
+    "line": 0,
+    "column": 0,
+    "message": "SQLiteError: database is locked"
+  },
+  {
+    "id": "self-check prefix yields to the named filesystem cause",
+    "output": "repo capacity status ended with status 1: 999 | return fillHostCapacityV1(...)\n/project/decision.ts:1001:10\nEACCES: permission denied, open 'snapshot.stage'",
+    "line": 1001,
+    "column": 10,
+    "message": "EACCES: permission denied, open 'snapshot.stage'"
+  },
+  {
+    "id": "self-check prefix retains the exit status when no cause was printed",
+    "output": "repo capacity status ended with status 1: 999 | return fillHostCapacityV1(...)\n/project/decision.ts:1001:10",
+    "line": 1001,
+    "column": 10,
+    "message": "repo capacity status ended with status 1: 999 | return fillHostCapacityV1(...)"
+  },
+  {
+    "id": "ordinary output keeps its first content",
+    "output": " \n  candidate was stopped. \n exit status 75 ",
+    "line": 0,
+    "column": 0,
+    "message": "candidate was stopped"
+  },
+  {
+    "id": "empty output has a bounded fallback",
+    "output": " \n\t ",
+    "line": 0,
+    "column": 0,
+    "message": "the candidate did not load"
+  }
+]

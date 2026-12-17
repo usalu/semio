@@ -1,0 +1,78 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+@@ -36,7 +36,7 @@
+ impl Running {
+     pub fn finish(mut self) -> (Result<Exit, String>, Vec<Value>) {
+         self.stop.store(true, Ordering::Relaxed);
+-        let outcome = super::selfcheck::join_within_turns(self.handle.take().unwrap(), pace("stopTurns"), &TURNS, super::selfcheck::STOP_LIMIT, "the daemon stopping").unwrap_or_else(|message| panic!("{message}"));
++        let outcome = super::selfcheck::join_within(self.handle.take().unwrap(), super::selfcheck::STOP_LIMIT, "the daemon stopping").unwrap_or_else(|message| panic!("{message}"));
+         (outcome, self.events.lock().unwrap().clone())
+     }
+ 
+@@ -199,47 +199,11 @@
+ }
+ 
+ #[test]
+-fn a_daemon_that_ends_within_the_stop_turns_is_joined_and_one_that_does_not_is_named_by_turns() {
+-    use super::selfcheck::join_within_turns;
+-    use std::sync::atomic::AtomicU64;
+-    let counter = Arc::new(AtomicU64::new(0));
+-    let driver = |counter: Arc<AtomicU64>, turns: u64| std::thread::spawn(move || { for _ in 0..turns { std::thread::sleep(Duration::from_millis(5)); counter.fetch_add(1, Ordering::Relaxed); } });
+-    let quick = { let counter = counter.clone(); std::thread::spawn(move || { while counter.load(Ordering::Relaxed) < 3 { std::thread::sleep(Duration::from_millis(2)); } 7 }) };
+-    let pump = driver(counter.clone(), 40);
+-    assert_eq!(join_within_turns(quick, 10, &counter, Duration::from_secs(5), "the quick daemon"), Ok(7));
+-    let _ = pump.join();
+-    let stuck = { let release = Arc::new(AtomicBool::new(false)); let flag = release.clone(); (std::thread::spawn(move || { while !flag.load(Ordering::Relaxed) { std::thread::sleep(Duration::from_millis(2)); } }), release) };
+-    let pump = driver(counter.clone(), 40);
+-    let error = join_within_turns(stuck.0, 10, &counter, Duration::from_secs(5), "the stuck daemon").unwrap_err();
+-    stuck.1.store(true, Ordering::Relaxed);
+-    assert!(error.contains("the stuck daemon") && error.contains("10 loop turns"), "{error}");
+-    let _ = pump.join();
+-    let still = { let release = Arc::new(AtomicBool::new(false)); let flag = release.clone(); (std::thread::spawn(move || { while !flag.load(Ordering::Relaxed) { std::thread::sleep(Duration::from_millis(2)); } }), release) };
+-    let error = join_within_turns(still.0, 10, &counter, Duration::from_millis(150), "the frozen daemon").unwrap_err();
+-    still.1.store(true, Ordering::Relaxed);
+-    assert!(error.contains("the frozen daemon") && error.contains("no loop turn"), "{error}");
+-    assert_eq!(pace("stopTurns"), 16);
+-}
+-
+-#[test]
+-fn an_unreachable_store_keeps_the_last_retirement_view() {
+-    assert_eq!(super::retired_view(false, || true, Some(true)), Some(true), "a store blip must not unretire");
+-    assert_eq!(super::retired_view(false, || false, Some(false)), Some(false));
+-    assert_eq!(super::retired_view(false, || true, None), None, "an unread view stays unread without a store");
+-    assert_eq!(super::retired_view(true, || true, Some(false)), Some(true));
+-    assert_eq!(super::retired_view(true, || false, Some(true)), Some(false), "a lift read while the store answers is taken");
+-}
+-
+-#[test]
+ fn a_retired_daemon_flushes_nothing_when_it_restarts() {
+-    assert!(super::flushes_on_restart(true, true, Some(false)));
+-    assert!(!super::flushes_on_restart(true, true, Some(true)), "a retired origin must not republish its stale tree on restart");
+-    assert!(!super::flushes_on_restart(true, false, Some(false)));
+-    assert!(!super::flushes_on_restart(false, true, Some(false)));
+-    assert!(!super::flushes_on_restart(true, true, None), "an unread retirement state must not republish");
+-    assert!(super::retirement_allows_work(true, true, Some(false), false));
+-    assert!(!super::retirement_allows_work(true, true, None, false));
+-    assert!(!super::retirement_allows_work(true, true, Some(false), true), "a latched retirement stops work until the read clears it");
++    assert!(super::flushes_on_restart(true, true, false));
++    assert!(!super::flushes_on_restart(true, true, true), "a retired origin must not republish its stale tree on restart");
++    assert!(!super::flushes_on_restart(true, false, false));
++    assert!(!super::flushes_on_restart(false, true, false));
+ }
+ 
+ #[test]
+@@ -390,14 +354,3 @@
+     let share = |cost: u64| cost * 100 / (cost + attest_gap_of(cost));
+     assert!(share(1_000) <= pace("attestDutyPercent") && share(4_000) <= pace("attestDutyPercent"));
+ }
+-
+-#[test]
+-fn directory_modes_are_counted_and_sampled_as_the_shared_vectors_say() {
+-    let vectors: Value = serde_json::from_str(include_str!("../../🔏️dir-modes/🧬️vectors.json")).unwrap();
+-    let policy: Value = serde_json::from_str::<Value>(include_str!("../../🔏️dir-modes/🧬️schema/🔣️.json")).unwrap()["definitions"]["DirModesPolicy"]["const"].clone();
+-    for case in vectors["cases"].as_array().unwrap() {
+-        let rows: Vec<(String, u32)> = case["rows"].as_array().unwrap().iter().map(|row| (row["path"].as_str().unwrap().to_owned(), row["mode"].as_u64().unwrap() as u32)).collect();
+-        let found = super::report::dir_mode_findings(&rows, policy["requiredOwnerBits"].as_u64().unwrap() as u32, policy["sampleMaximum"].as_u64().unwrap() as usize);
+-        assert_eq!(found, serde_json::json!({"count": case["count"], "sample": case["sample"]}));
+-    }
+-}

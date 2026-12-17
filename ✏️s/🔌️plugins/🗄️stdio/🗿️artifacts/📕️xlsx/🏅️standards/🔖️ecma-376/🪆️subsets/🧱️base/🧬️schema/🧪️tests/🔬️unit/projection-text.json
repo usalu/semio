@@ -1,0 +1,20 @@
+{
+  "worksheet": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row><c r=\"A1\"><v>1<![CDATA[2]]>.5</v></c><c r=\"B1\" t=\"b\"><v>TRUE</v></c><c r=\"C1\" t=\"str\"><f>A1<![CDATA[&]]>B1</f><v>12.5<![CDATA[TRUE]]></v></c><c r=\"D1\" t=\"str\"><f>1</f><v/></c><c r=\"E1\"><f>2</f><v/></c><c r=\"F1\" t=\"str\"><f>3</f></c><c r=\"G1\" t=\"str\"><f>4</f><v>_x0041_<![CDATA[B]]></v></c></row></sheetData></worksheet>",
+  "texts": [
+    "12.5",
+    "TRUE",
+    "A1&B1",
+    "12.5TRUE",
+    "1",
+    "",
+    "2",
+    "",
+    "3",
+    "4",
+    "_x0041_B"
+  ],
+  "formula": "A1&B1",
+  "number": 12.5,
+  "cache": "12.5TRUE",
+  "cacheEscaped": "AB"
+}

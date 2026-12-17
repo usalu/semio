@@ -33,7 +33,7 @@ test("every job runs bound to the held snapshot with the live root, receipt, wor
  const store:HealthRecordV1[]=[],ran:HealthRunRequestV1[]=[],notices:string[]=[];
  const result=await healthRoundV1({root:"/live",origin:"g1-m01",store:"s"},world(store,ran,notices,crash),policy as never);
  expect(result.ran).toBe(4);
- for(const request of ran){expect(request.cwd).toBe("/snap");expect(request.environment).toMatchObject({SEMIO_AGENT:"compile-health",...binding});}
+ for(const request of ran){expect(request.cwd).toBe("/snap");expect(request.environment).toMatchObject({SEMIO_AGENT:"compile-health",...binding,SEMIO_REPO_SELF_REINSTALL:"off"});}
  expect(store[0]!.jobs.map(job=>job.state)).toEqual(["failed","failed","failed","failed"]);
  const starts=notices.filter(line=>line.includes("crates:"));
  expect(starts.length).toBe(4);expect(starts.every(line=>/crates: [a-z]/u.test(line))).toBe(true);

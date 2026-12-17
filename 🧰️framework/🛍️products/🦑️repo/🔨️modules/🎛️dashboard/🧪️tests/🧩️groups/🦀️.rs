@@ -134,7 +134,9 @@ mod subject {
         let (server, client, service_id) = (group.members[0].session_id.clone(), group.members[1].session_id.clone(), group.requires[0].session_id.clone());
         let mut view = daemon.view();
         launched(&mut view, group)?;
-        control::act(&mut view.connection, &server, control::Action::Stop, Some(Duration::from_secs(15)), &AtomicBool::new(false)).map_err(|error| error.to_string())?;
+        let selected_server = control::tasks(&mut view.connection, std::time::Duration::from_secs(5)).unwrap()
+            .into_iter().find(|row| row.session_id == server).unwrap();
+        control::act(&mut view.connection, &selected_server, control::Action::Stop, Some(Duration::from_secs(15)), &AtomicBool::new(false)).map_err(|error| error.to_string())?;
         let mut watcher = daemon.view();
         watcher.send(&ClientMsg::Watch {});
         let ended = watcher.until(Duration::from_secs(15), |view| view.sessions.get(&client).is_some_and(|session| !session.status.live()));
@@ -151,7 +153,9 @@ mod subject {
         observer.send(&ClientMsg::Attach { client_id: "observer".into(), resume: None });
         let running = observer.until(Duration::from_secs(20), |view| view.sessions.get(&first).is_some_and(|session| session.status == SessionStatus::Running));
         if !running { return Err(format!("the first member never ran: {:?}", observer.sessions.get(&first))); }
-        control::act(&mut view.connection, &first, control::Action::Stop, Some(Duration::from_secs(15)), &AtomicBool::new(false)).map_err(|error| error.to_string())?;
+        let selected_first = control::tasks(&mut view.connection, std::time::Duration::from_secs(5)).unwrap()
+            .into_iter().find(|row| row.session_id == first).unwrap();
+        control::act(&mut view.connection, &selected_first, control::Action::Stop, Some(Duration::from_secs(15)), &AtomicBool::new(false)).map_err(|error| error.to_string())?;
         let _ = run.join();
         let skipped = observer.until(Duration::from_secs(15), |view| view.sessions.get(&second).is_some_and(|session| !session.status.live()));
         let no_process = observer.sessions.get(&second).is_some_and(|session| session.pid.is_none());

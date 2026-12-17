@@ -1,0 +1,10 @@
+[
+  {"text":"weighted-entropy;;never;;;1","valid":true},
+  {"text":"mrv;10;fixed;3;;2","valid":true},
+  {"text":"scanline;18446744073709551615;geometric;3;1.5;4294967295","valid":true},
+  {"text":"mrv;;luby;1;;1","valid":true},
+  {"text":"unknown;;never;;;1","valid":false},
+  {"text":"mrv;;unknown;;;1","valid":false},
+  {"text":"mrv;;fixed;0;;1","valid":false},
+  {"text":"mrv;;never;;;4294967296","valid":false}
+]

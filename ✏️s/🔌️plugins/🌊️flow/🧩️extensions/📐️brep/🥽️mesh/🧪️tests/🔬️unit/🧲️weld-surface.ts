@@ -34,7 +34,7 @@ test("Three verifies distinct corner UV and normal samples at welded positions",
         const expectedUv=fixture.expected.cornerUvs[side*3+local]!;
         expect([uv.getX(ids[corner]!),uv.getY(ids[corner]!)]).toEqual(expectedUv);
         const actual=new Vector3().fromBufferAttribute(normal,ids[corner]!).toArray();
-        expect(actual).toEqual(fixture.expected.faceNormals[side]!);
+        expect(actual as unknown).toEqual(fixture.expected.faceNormals[side]!);
       }
       surfaces++;
     }

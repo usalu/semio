@@ -21,6 +21,7 @@ impl PluginArtifactChannel {
         self.ensure_instance_scoped(instance, &ActivationScope::detached())?;
         let mut load = store::DocumentArchiveLoadHost::new(store::DocumentArchivePack { parent_pack: pack.to_vec(), parent_spr: spr.to_vec(), members: Vec::new() });
         let drive_before = super::native_poll::drive_steps_taken();
+        let fuel_before = self.instances.get(&instance).and_then(|poll| poll.execution_fuel_spent()).unwrap_or_default();
         let mut report = DocumentLoadReport::default();
         loop {
             report.drive_steps = super::native_poll::drive_steps_taken() - drive_before;
@@ -46,7 +47,7 @@ impl PluginArtifactChannel {
                     report.steps = status.completed;
                     report.total = status.total;
                     report.completed_by_turn.push(status.completed);
-                    report.fuel = self.instances.get(&instance).and_then(|poll| poll.execution_fuel_spent()).unwrap_or(report.fuel);
+                    report.fuel = self.instances.get(&instance).and_then(|poll| poll.execution_fuel_spent()).map(|fuel| fuel.saturating_sub(fuel_before)).unwrap_or(report.fuel);
                 }
                 Ok(None) => {}
                 Err(store::DocumentArchiveLoadRefusal::Refused(fault)) => return Err(decode_guest_fault(&fault)),

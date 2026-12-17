@@ -1,0 +1,5 @@
+# Robotic Waterjet Pierce Physics
+
+The candidate models a calibrated vertical abrasive nozzle on certified rectangular mild steel. It checks ordered prime and pierce cycles, sufficient dwell through measured stock, nozzle standoff and swept travel, supported stock, and an unobstructed submerged catch channel with verified abrasive flow and breakthrough. The result retains the same steel member after subtracting the measured tapered through opening. Calibrated equal radii produce a cylindrical opening. The calibration belongs to the virtual capability.
+
+The same language-neutral corpus passed 39 standalone Rust cases and 39 independent Three.js cases. The Three.js check computed volume from a closed tessellated cylinder or frustum by integrating its signed triangles. Negative cases cover pressure order, travel and material, multiple support and submerged-catch failures, missing witness flags, and collisions. The native process replay law stages validation and classification near the top and bottom of the tapered opening, a translated stock and preservation of the input on refusal. That law requires the separately staged B-rep owner to compile and execute.

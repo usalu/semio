@@ -1,0 +1,116 @@
+{
+  "schema": "semio.draw.canvas-utility-input.v1",
+  "layers": {
+    "select": {
+      "id": "committed-meta",
+      "role": "meta",
+      "utility": "selectDirect"
+    },
+    "pan": {
+      "id": "committed-meta",
+      "role": "meta",
+      "utility": "transformMove"
+    },
+    "none": null,
+    "shape": {
+      "id": "shape",
+      "segments": [
+        {
+          "kind": "move",
+          "to": [
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            10,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "leading-pan-before-paint",
+      "base": "select",
+      "leading": "transformMove",
+      "expected": "pan"
+    },
+    {
+      "name": "leading-selection-before-paint",
+      "base": "pan",
+      "leading": "selectDirect",
+      "expected": "guest"
+    },
+    {
+      "name": "invalid-late-patch-falls-back",
+      "base": "select",
+      "leading": "transformMove",
+      "patches": [
+        {
+          "id": "shape",
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            1,
+            0
+          ]
+        },
+        {
+          "id": "missing",
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            1,
+            0
+          ]
+        }
+      ],
+      "expected": "guest"
+    },
+    {
+      "name": "stale-hash-falls-back",
+      "base": "pan",
+      "leading": "selectDirect",
+      "stale": true,
+      "expected": "pan"
+    },
+    {
+      "name": "valid-trailing-metadata",
+      "base": "none",
+      "trailing": "transformMove",
+      "expected": "pan"
+    },
+    {
+      "name": "committed-precedes-trailing",
+      "base": "select",
+      "trailing": "transformMove",
+      "expected": "guest"
+    },
+    {
+      "name": "first-meta-without-utility",
+      "base": "pan",
+      "leading": null,
+      "expected": "guest"
+    },
+    {
+      "name": "array-appends",
+      "base": "select",
+      "trailing": "transformMove",
+      "array": true,
+      "expected": "guest"
+    },
+    {
+      "name": "reset-after-painted-pan",
+      "base": "none",
+      "expected": "guest"
+    }
+  ]
+}

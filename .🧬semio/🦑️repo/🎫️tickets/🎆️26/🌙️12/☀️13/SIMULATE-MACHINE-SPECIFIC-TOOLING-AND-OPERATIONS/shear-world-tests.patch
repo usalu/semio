@@ -1,0 +1,37 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌍️world/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌍️world/🧪️tests/🔬️unit/🦀️.rs	
+@@ -76,3 +76,33 @@
+     assert!(matches!(&place([0.0, 0.0, 0.5]).artifact_mutations[..], [Process3dMutation::CreateStep(_)]));
+     assert!(place([0.59, 0.0, 0.5]).artifact_mutations.is_empty());
+ }
++
++/// ✂️ A world click cuts only a certified steel sheet within the blade span.
++#[semio_framework_async_macros::async_test]
++async fn shear_pointer_placement_requires_a_valid_sheet_and_cut() {
++    use semio_plugin::{AppOperationContext, HistoryView};
++    use semio_s_artifact_process_process3d_model::snapshot::{CapabilityParameter, CatalogText, MeasureRecipe, ParameterUnit, StockMaterial, WorkingSolid};
++    let mut snapshot = semio_s_artifact_process_process3d_model::standards::v1::subsets::any::io::text::snapshot::default_document();
++    snapshot.stock_payload.material = Some(StockMaterial::MildSteel);
++    snapshot.stock_payload.solid = WorkingSolid::Box { width: 0.8, depth: 0.6, height: 0.004 };
++    snapshot.stock_pose.position = [0.0, 0.0, 0.002];
++    snapshot.step_payloads.clear();
++    let machine = &mut snapshot.workshop.machines[0];
++    machine.id = "guillotineShear".into();
++    let capability = &mut machine.capabilities[0];
++    capability.id = "shear".into();
++    capability.recipe = MeasureRecipe::ShearSheet { gap: "gap".into(), length: "length".into(), max_thickness: "rating".into(), rake: "rake".into() };
++    capability.parameters = [("gap", 0.0005, ParameterUnit::Length), ("length", 1.25, ParameterUnit::Length), ("rating", 0.006, ParameterUnit::Length), ("rake", 0.03490658503988659, ParameterUnit::Angle)].into_iter().map(|(id, value, unit)| CapabilityParameter { id: id.into(), label: CatalogText::new(id, id), value, unit, min: 0.0, max: 10.0, step: 0.001 }).collect();
++    capability.rules.clear();
++    let history = HistoryView::empty();
++    let operation = AppOperationContext { app_instance_id: 1, parent_document_id: "shear-world".into(), operation_id: 1, generation: 0, canonical_base_revision: [0; 32], retained: Default::default(), authoring_seed: "shear".into() };
++    let doc = ArtifactView::with_operation(&snapshot, &history, operation);
++    let config = Process3dConfig::default();
++    let cfg = ConfigView { snapshot: &config, window: None };
++    let view = semio_plugin::ViewModel { active_utility_id: Some(placement::PLACE_CAPABILITY_UTILITY.into()), ..semio_plugin::ViewModel::new(semio_plugin::Locale::En, semio_plugin::Terminology::Native) };
++    let ctx = semio_s_artifact_process_process3d_kit::Process3dDispatchCtx { interaction: Default::default(), view_state: Some(&view) };
++    let chosen = Some(("guillotineShear", "shear"));
++    let place = |position| world_pointer_down::handle_placement(&world_pointer_down::WorldPointerDown { position }, &doc, &cfg, &ctx, chosen).unwrap();
++    assert!(matches!(&place([0.0, 0.075, 0.004]).artifact_mutations[..], [Process3dMutation::CreateStep(_)]));
++    assert!(place([0.0, 0.3, 0.004]).artifact_mutations.is_empty());
++}

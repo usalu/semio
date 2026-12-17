@@ -251,6 +251,128 @@
           "simplified": {"en": "Octagonal fan shroud", "de": "Achteckige Lüfterhaube"},
           "omitted": {"en": "Mounting holes", "de": "Montagelöcher"}
         }
+      },
+      "500": {
+       "status": "authored",
+       "denominator": 500,
+       "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+       "geometry": {
+        "elevation": [
+         {
+          "id": "mount",
+          "bone": "plate",
+          "role": "body",
+          "z": 4.156,
+          "filled": true,
+          "tone": 0.26,
+          "kind": "poly",
+          "points": [[-0.08, -0.11], [0.08, -0.11], [0.11, -0.08], [0.11, 0.08], [0.08, 0.11], [-0.08, 0.11], [-0.11, 0.08], [-0.11, -0.08]],
+          "closed": true,
+          "swatch": "hull",
+          "penMm": 0.07
+         },
+         {
+          "id": "housing",
+          "bone": "ring",
+          "role": "body",
+          "z": 5.011,
+          "filled": true,
+          "tone": 0.14,
+          "kind": "poly",
+          "points": [[-0.074, -0.104], [0.074, -0.104], [0.104, -0.074], [0.104, 0.074], [0.074, 0.104], [-0.074, 0.104], [-0.104, 0.074], [-0.104, -0.074]],
+          "closed": true,
+          "swatch": "hull-deep",
+          "penMm": 0.07
+         },
+         {
+          "id": "core",
+          "bone": "rotor",
+          "role": "body",
+          "z": 6.052,
+          "filled": true,
+          "tone": 0.8,
+          "kind": "poly",
+          "points": [[-0.0666, -0.0678], [-0.0366, -0.0896], [-0.0199, -0.0869], [0.0365, -0.0092], [0.0339, 0.0075], [0.004, 0.0293], [-0.0128, 0.0266], [-0.0692, -0.0511]],
+          "closed": true,
+          "swatch": "cyan",
+          "penMm": 0.07
+         }
+        ],
+        "front": [
+         {
+          "id": "mount",
+          "bone": "plate",
+          "role": "body",
+          "z": 5.0,
+          "filled": true,
+          "tone": 0.26,
+          "kind": "poly",
+          "points": [[-0.045, -0.11], [-0.033, -0.11], [-0.033, 0.11], [-0.045, 0.11]],
+          "closed": true,
+          "swatch": "hull",
+          "penMm": 0.07
+         },
+         {
+          "id": "housing",
+          "bone": "ring",
+          "role": "body",
+          "z": 5.003,
+          "filled": true,
+          "tone": 0.14,
+          "kind": "poly",
+          "points": [[-0.049, -0.104], [0.045, -0.104], [0.045, 0.104], [-0.049, 0.104]],
+          "closed": true,
+          "swatch": "hull-deep",
+          "penMm": 0.07
+         }
+        ],
+        "plan": [
+         {
+          "id": "mount",
+          "bone": "plate",
+          "role": "body",
+          "z": 5.0,
+          "filled": true,
+          "tone": 0.26,
+          "kind": "poly",
+          "points": [[-0.11, -0.045], [0.11, -0.045], [0.11, -0.033], [-0.11, -0.033]],
+          "closed": true,
+          "swatch": "hull",
+          "penMm": 0.07
+         },
+         {
+          "id": "housing",
+          "bone": "ring",
+          "role": "body",
+          "z": 5.003,
+          "filled": true,
+          "tone": 0.14,
+          "kind": "poly",
+          "points": [[-0.104, -0.049], [0.104, -0.049], [0.104, 0.045], [-0.104, 0.045]],
+          "closed": true,
+          "swatch": "hull-deep",
+          "penMm": 0.07
+         }
+        ]
+       },
+       "decisions": {
+        "essence": {
+         "en": "A chamfered mount plate with an octagonal navy housing and a cyan core vane.",
+         "de": "Eine gefaste Montageplatte mit achteckigem marineblauem Gehäuse und einer cyanfarbenen Kernschaufel."
+        },
+        "proportions": {
+         "en": "Extents of the styled body; chamfers of 30 mm; pen of 0.07 mm.",
+         "de": "Maße des Stilkörpers; Fasen von 30 mm; Stift von 0,07 mm."
+        },
+        "simplified": {
+         "en": "Mount and housing one plate each; core and lower vane one cyan plate, the only light.",
+         "de": "Platte und Gehäuse je eine Platte; Kern und untere Schaufel eine cyanfarbene Platte, das einzige Licht."
+        },
+        "omitted": {
+         "en": "The holo and lifted vanes, seams, scanlines.",
+         "de": "Die Holo- und die aufgehellte Schaufel, Fugen, Zeilenschraffur."
+        }
+       }
       }
     },
     "volumes": {

@@ -231,6 +231,7 @@ export type GisMapInferencePreviewOverlayV1 = {
   readonly regionId: string;
   readonly viewBox: "0 0 100 100";
   readonly path: string;
+  readonly point?: readonly [number, number];
 };
 
 export type GisMapInferencePortAffordancesV1 = {
@@ -253,10 +254,12 @@ export function projectGisMapInferencePreviewOverlayV1(preview: GisMapInferenceP
   const maxLon = Math.max(...lons);
   const minLat = Math.min(...lats);
   const maxLat = Math.max(...lats);
-  const lonSpan = maxLon - minLon || 1;
-  const latSpan = maxLat - minLat || 1;
-  const points = preview.ring.map(([lon, lat]) => `${gisMapInferenceOverlayCoordV1(((lon - minLon) / lonSpan) * 100)} ${gisMapInferenceOverlayCoordV1(((maxLat - lat) / latSpan) * 100)}`);
-  return { regionId: preview.regionId, viewBox: "0 0 100 100", path: `M ${points.join(" L ")} Z` };
+  const centerLon = (minLon + maxLon) / 2;
+  const centerLat = (minLat + maxLat) / 2;
+  const span = Math.max(maxLon - minLon, maxLat - minLat);
+  const scale = 100 / (span || 1);
+  const points = preview.ring.map(([lon, lat]) => `${gisMapInferenceOverlayCoordV1(50 + (lon - centerLon) * scale)} ${gisMapInferenceOverlayCoordV1(50 + (centerLat - lat) * scale)}`);
+  return { regionId: preview.regionId, viewBox: "0 0 100 100", path: `M ${points.join(" L ")} Z`, ...(span === 0 ? { point: [50, 50] as const } : {}) };
 }
 
 /** 🎛️ Closed host chrome for one port status. Reject and approve share the offered preview gate. */

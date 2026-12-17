@@ -1,13 +1,6 @@
 //! 📊️ Formats aligned command descriptions and reads their authored fields.
+use super::values::{rows, string};
 use serde_json::Value;
-
-pub(super) fn rows(value: &Value) -> &[Value] {
-    value.as_array().map(Vec::as_slice).unwrap_or_default()
-}
-
-pub(super) fn string(value: &Value) -> &str {
-    value.as_str().expect("catalogue text")
-}
 
 pub(super) fn table(lines: &mut Vec<String>, pairs: Vec<(String, String)>, maximum: usize) {
     let width = pairs.iter().map(|(left, _)| left.chars().count()).max().unwrap_or(0).min(maximum);

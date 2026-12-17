@@ -1,0 +1,86 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🦀️.rs
+@@ -120,3 +120,61 @@
+  assert!(output.is_none());
+  close(retired);
+ }
++
++#[test]
++fn svg_write_medium_raster_advances_under_mounted_grants() {
++ let fixture: Value = serde_json::from_str(fixture_text!("../../🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🧫️fixtures/📷️image/🔣️.json")).unwrap();
++ let law = &fixture["medium"];
++ assert_eq!(law["pixelRecipe"], "rgba-x-y-xor-opaque");
++ let width = law["width"].as_u64().unwrap() as u32;
++ let height = law["height"].as_u64().unwrap() as u32;
++ let samples: Vec<u8> = (0..height).flat_map(|y| (0..width).flat_map(move |x| [x as u8, y as u8, (x ^ y) as u8, 255])).collect();
++ let image = semio_s_artifact_draw_drawing_scene::preparation::testkit::paged_raster_fixture(semio_framework_pixels::RasterImage { width, height, pixels: samples.clone() });
++ let plan = DocumentScenePlan {
++  assets: vec![RasterSceneAsset { id: "medium".into(), image: image.clone() }],
++  nodes: vec![DocumentSceneNode { source_path: vec![0], locked_ancestors: 0, id: "medium".into(), groups: Vec::new(), transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], opacity: 1.0, blend_mode: "normal".into(), visible: true, content: DocumentSceneContent::Image { asset: "medium".into(), width: f64::from(width), height: f64::from(height) } }],
++ };
++ let mut job = SvgWriteJob::new(plan, SvgWriteLimits { view_box: [0.0, 0.0, f64::from(width), f64::from(height)], max_output_bytes: law["maxOutputBytes"].as_u64().unwrap() as usize, ..limits() });
++ let stock = RetainedCloneGrant { maximum_items: 1 << 26, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 256 };
++ let g = &law["perTurn"];
++ let turn = RetainedCloneGrant { maximum_items: g["items"].as_u64().unwrap() as usize, maximum_copy_bytes: g["copyBytes"].as_u64().unwrap() as usize, maximum_capacity_bytes: g["capacityBytes"].as_u64().unwrap() as usize, maximum_release_bytes: g["releaseBytes"].as_u64().unwrap() as usize, maximum_depth: g["depth"].as_u64().unwrap() as usize };
++ let fuel = g["fuel"].as_u64().unwrap();
++ let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(42), semio_framework_job::Generation(1), stock, || Some(0), u64::MAX, 1 << 30);
++ let mut idle = 0;
++ for index in 0..law["turnLimit"].as_u64().unwrap() {
++  let done = caller.bare_turn(turn, |cx| cx.with_original_work_loan(fuel, u64::MAX, |cx| {
++   let before = job.progress();
++   let phase = job.phase;
++   let demand = job.next_demand().unwrap();
++   let grant = cx.retained_grant();
++   let receipt = cx.retained_progress();
++   let offered_fuel = cx.fuel_remaining();
++   let after = job.advance_original(cx).unwrap();
++   let paid = cx.retained_progress() != receipt || cx.fuel_remaining() != offered_fuel;
++   if !paid && !after.done {
++    idle += 1;
++    eprintln!("svg-medium turn={index} phase={phase} pending={}/{} bytes={} image_at={} work={} demand={demand:?} grant={grant:?} fuel={offered_fuel} receipt={receipt:?}", job.pending.at, job.pending.len, before.bytes, job.image_at, before.work);
++   } else { idle = 0; }
++   assert!(idle < law["stalledTurns"].as_u64().unwrap(), "SVG medium raster made no funded progress in repeated turns");
++   Ok(after.done)
++  })).unwrap();
++  if done { break; }
++ }
++ assert!(job.progress().done, "SVG medium raster did not complete within the turn limit");
++ caller.retire_exact();
++ let bytes: Vec<_> = job.result().unwrap().iter().flatten().copied().collect();
++ let svg = std::str::from_utf8(&bytes).unwrap();
++ assert!(semio_s_artifact_stdio_svg::standards::v1_1::subsets::base::io::text::snapshot::parse_svg_xml(svg).is_ok());
++ let body = svg.split("data:image/png;base64,").nth(1).unwrap().split('"').next().unwrap();
++ let data = base64_codec::base64_standard_decode(body).unwrap();
++ let mut reader = png::Decoder::new(std::io::Cursor::new(data)).read_info().unwrap();
++ let mut pixels = vec![0; reader.output_buffer_size()];
++ let frame = reader.next_frame(&mut pixels).unwrap();
++ assert_eq!((frame.width, frame.height), (width, height));
++ assert_eq!(&pixels[..frame.buffer_size()], &samples);
++ if let Some(path) = std::env::var_os("SEMIO_SVG_MEDIUM_OUTPUT") { std::fs::write(path, &bytes).unwrap(); }
++ let (retired, pages) = job.into_retirement();
++ close(retired);
++ close(pages.unwrap());
++ close(PagedRasterLease(image));
++}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🧫️fixtures/📷️image/🔣️.json
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🧫️fixtures/📷️image/🔣️.json
+@@ -1,3 +1,19 @@
+ {
++  "medium": {
++    "width": 384,
++    "height": 384,
++    "pixelRecipe": "rgba-x-y-xor-opaque",
++    "maxOutputBytes": 16777216,
++    "perTurn": {
++      "items": 560,
++      "copyBytes": 1048274,
++      "capacityBytes": 25165824,
++      "releaseBytes": 1032192,
++      "depth": 64,
++      "fuel": 512
++    },
++    "turnLimit": 4096,
++    "stalledTurns": 3
++  },
+   "width": 2,
+   "height": 1,

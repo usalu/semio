@@ -1,0 +1,61 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+@@ -945,10 +945,6 @@
+       "en": "Background tiers, last pass (cost, duty cycle of one core): hot {hot}, directory sweep {sweep}, file sweep {file}, tree walk {walk}, git view {view}.",
+       "de": "Hintergrundstufen, letzter Durchlauf (Kosten, Auslastung eines Kerns): heiß {hot}, Verzeichnisdurchlauf {sweep}, Dateidurchlauf {file}, Baumdurchlauf {walk}, Git-Ansicht {view}."
+     },
+-    "event.held-ancestor": {
+-      "en": "The put of {origin} for {path} is not applied and kept in .cache/f/held-stale.jsonl: its content ({sha}) is the committed {commit} of the path, republished over newer content by a tree that never saw it. The file stays and is published again on top; an intended restore needs an explicit reassert.",
+-      "de": "Der Put von {origin} für {path} wird nicht angewendet und in .cache/f/held-stale.jsonl festgehalten: sein Inhalt ({sha}) ist der festgeschriebene Stand {commit} des Pfads, über neueren Inhalt erneut veröffentlicht von einem Baum, der diesen nie sah. Die Datei bleibt und wird darauf erneut veröffentlicht; eine gewollte Wiederherstellung braucht ein ausdrückliches Reassert."
+-    },
+     "event.stale-put-held": {
+       "en": "The put of {origin} for {path} is not applied and kept in .cache/f/held-stale.jsonl: it republishes an older content ({sha}) on an older base ({base}) while the fleet head is newer, the shape of a stale tree from a snapshot jump or an old checkout. Nothing is dropped; the content stays in the store.",
+       "de": "Der Put von {origin} für {path} wird nicht angewendet und in .cache/f/held-stale.jsonl festgehalten: er veröffentlicht einen älteren Inhalt ({sha}) auf einer älteren Basis ({base}), während der Stand der Flotte neuer ist, die Form eines veralteten Baums nach einem Snapshot-Sprung oder alten Checkout. Nichts wird verworfen; der Inhalt bleibt im Speicher."
+@@ -1020,46 +1016,6 @@
+     "fleet.access": {
+       "en": "{origin} cannot read its worktree {worktree} ({state}): worktree-access-denied",
+       "de": "{origin} kann sein Arbeitsverzeichnis {worktree} nicht lesen ({state}): worktree-access-denied"
+-    },
+-    "sets.progress.waiting": {
+-      "en": "Change set {set} from {origin}: {ready} of {count} files here, waiting for {missing} (since {seconds} s).",
+-      "de": "Änderungspaket {set} von {origin}: {ready} von {count} Dateien hier, wartet auf {missing} (seit {seconds} s)."
+-    },
+-    "sets.progress.staging": {
+-      "en": "Change set {set}: staging {done} of {count} files ({bytes} bytes).",
+-      "de": "Änderungspaket {set}: {done} von {count} Dateien bereitgestellt ({bytes} Bytes)."
+-    },
+-    "sets.progress.applying": {
+-      "en": "Change set {set}: applying {count} files together.",
+-      "de": "Änderungspaket {set}: {count} Dateien werden gemeinsam angewendet."
+-    },
+-    "sets.progress.applied": {
+-      "en": "Change set {set} from {origin} applied: {count} files.",
+-      "de": "Änderungspaket {set} von {origin} angewendet: {count} Dateien."
+-    },
+-    "sets.escalated": {
+-      "en": "Change set {set} from {origin} is still incomplete after {seconds} s: {missing} files are missing and are requested again. Nothing of it was applied.",
+-      "de": "Änderungspaket {set} von {origin} ist nach {seconds} s noch unvollständig: {missing} Dateien fehlen und werden erneut angefordert. Nichts davon wurde angewendet."
+-    },
+-    "sets.abandoned": {
+-      "en": "Change set {set} from {origin} was given up after {seconds} s: {missing} files never arrived, so its files are applied one by one. Check the tree before building.",
+-      "de": "Änderungspaket {set} von {origin} wurde nach {seconds} s aufgegeben: {missing} Dateien kamen nie an, die übrigen werden einzeln angewendet. Prüfe den Baum vor dem Bauen."
+-    },
+-    "sets.veto": {
+-      "en": "Change set {set} from {origin} is held by the gate: {reason}.",
+-      "de": "Änderungspaket {set} von {origin} wird vom Gate zurückgehalten: {reason}."
+-    },
+-    "sets.cancel.staging": {
+-      "en": "Change set {set} cancelled while staging: nothing was applied and the staged copies are removed.",
+-      "de": "Änderungspaket {set} beim Bereitstellen abgebrochen: nichts wurde angewendet, die bereitgestellten Kopien sind entfernt."
+-    },
+-    "sets.cancel.applying": {
+-      "en": "Change set {set} was being applied when the stop came: the remaining files are applied before stopping, so the set lands whole.",
+-      "de": "Änderungspaket {set} wurde angewendet, als der Stopp kam: die übrigen Dateien werden noch angewendet, damit das Paket ganz ankommt."
+-    },
+-    "sets.cancel.rolled-back": {
+-      "en": "Change set {set} failed at {path} and was rolled back: none of its files changed.",
+-      "de": "Änderungspaket {set} scheiterte bei {path} und wurde zurückgerollt: keine seiner Dateien hat sich geändert."
+     }
+   }
+-}
++}

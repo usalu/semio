@@ -1,0 +1,44 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🛬️ingress/📦️blob-closure/🦀️.rs
+@@ -0,0 +1,30 @@
++//! 🪟 Bounded verified ranges of a document-owned blob closure.
++use semio_framework_value::{ByteReadSource,RetainedAllocationEffect,RetainedCloneProgress,ValueError,ValueRefusalKind};
++use semio_framework_hash::Hasher;
++const PAGE: usize=65536;const HEADER:usize=56;const PAYLOAD:usize=PAGE-HEADER;
++fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"invalid authenticated blob closure")}
++fn hex(bytes:&[u8])->Result<[u8;32],ValueError>{if bytes.len()!=64{return Err(invalid())}let mut out=[0;32];for(i,pair)in bytes.chunks_exact(2).enumerate(){let digit=|b:u8|match b{b'0'..=b'9'=>Some(b-b'0'),b'a'..=b'f'=>Some(b-b'a'+10),_=>None};out[i]=(digit(pair[0]).ok_or_else(invalid)?<<4)|digit(pair[1]).ok_or_else(invalid)?;}Ok(out)}
++/// 📦️ A verified page range borrows its original owner until it has been consumed.
++pub struct BlobClosureRange<'a>{source:&'a dyn ByteReadSource,offset:usize,length:usize,digest:[u8;32],root:[u8;32],size:u64,pages:u32,index:u32}
++impl<'a> BlobClosureRange<'a>{pub fn source(&self)->&'a dyn ByteReadSource{self.source}pub fn offset(&self)->usize{self.offset}pub fn length(&self)->usize{self.length}pub fn digest(&self)->[u8;32]{self.digest}pub fn root(&self)->[u8;32]{self.root}pub fn size(&self)->u64{self.size}pub fn pages(&self)->u32{self.pages}pub fn index(&self)->u32{self.index}}
++/// 🧵️ The cursor owns only inline framing, hash state and one 4 KiB scratch window.
++pub struct BlobClosureRangeCursor{identity:Option<(usize,usize)>,offset:usize,phase:u8,roots:u32,size:u64,pages:u32,index:u32,root:[u8;32],next:[u8;32],page_offset:usize,page_length:usize,read:usize,hash:Hasher,header:[u8;56],frame:[u8;76],frame_read:usize,cancelled:bool,failed:bool}
++impl Default for BlobClosureRangeCursor{fn default()->Self{Self{identity:None,offset:0,phase:0,roots:0,size:0,pages:0,index:0,root:[0;32],next:[0;32],page_offset:0,page_length:0,read:0,hash:Hasher::new(),header:[0;56],frame:[0;76],frame_read:0,cancelled:false,failed:false}}}
++impl BlobClosureRangeCursor{
++ pub fn cancel(&mut self){self.cancelled=true}
++ pub fn complete(&self)->bool{self.phase==4&&!self.cancelled&&!self.failed}
++ /// ✍️ One original-effect turn reads at most 4 KiB and returns a page only after full authentication.
++ pub fn step<'a>(&mut self,source:&'a dyn ByteReadSource,effect:&mut RetainedAllocationEffect<'_>)->Result<(RetainedCloneProgress,Option<BlobClosureRange<'a>>),ValueError>{
++  if self.cancelled{return Err(ValueError::literal(ValueRefusalKind::Canceled,"blob closure cancelled"))}if self.failed{return Err(invalid())}let id=(source as *const dyn ByteReadSource as *const () as usize,source.byte_len());if self.identity.is_some_and(|x|x!=id){return Err(invalid())}if self.phase==4{return Ok((Default::default(),None))}
++  let grant=effect.grant();let mut scratch=[0u8;4096];let frame_len=match self.phase{0=>12,1=>76,2=>4,3=>0,_=>return Err(invalid())};let remaining=if self.phase==3{self.page_length-self.read}else{frame_len-self.frame_read};let work=usize::try_from(effect.remaining_work_units()?).unwrap_or(usize::MAX);let count=remaining.min(scratch.len()).min(grant.maximum_copy_bytes).min(work);
++  if count==0||grant.maximum_items==0||grant.maximum_copy_bytes<count||grant.maximum_depth==0||effect.remaining_work_units()?==0{return Ok((Default::default(),None))}
++  if self.offset.checked_add(count).is_none_or(|end|end>id.1){self.failed=true;return Err(invalid())}if !effect.performed(count as u64)?{return Ok((Default::default(),None))}let read=source.read_bytes(self.offset,&mut scratch[..count]);if read!=count{self.failed=true;return Err(invalid().with_retained_progress(RetainedCloneProgress{copied_items:usize::from(read!=0),copied_bytes:read,..Default::default()}))}self.identity=Some(id);self.offset+=count;let progress=RetainedCloneProgress{copied_items:1,copied_bytes:count,..Default::default()};let outcome=(||->Result<Option<BlobClosureRange<'a>>,ValueError>{let mut result=None;
++  if self.phase!=3{self.frame[self.frame_read..self.frame_read+count].copy_from_slice(&scratch[..count]);self.frame_read+=count;if self.frame_read<frame_len{return Ok(None)}scratch[..frame_len].copy_from_slice(&self.frame[..frame_len]);self.frame_read=0;}
++  match self.phase{
++   0=>{if &scratch[..8]!=b"SEMIOBP1"{return Err(invalid())}self.roots=u32::from_be_bytes(scratch[8..12].try_into().unwrap());if self.roots>1024{return Err(invalid())}self.phase=if self.roots==0{4}else{1};},
++   1=>{self.size=u64::from_be_bytes(scratch[..8].try_into().unwrap());self.pages=u32::from_be_bytes(scratch[8..12].try_into().unwrap());self.root=hex(&scratch[12..76])?;self.next=self.root;self.index=0;if self.size>268435456||u64::from(self.pages)!=self.size.div_ceil(PAYLOAD as u64).max(1){return Err(invalid())}self.phase=2;},
++   2=>{self.page_length=u32::from_be_bytes(scratch[..4].try_into().unwrap())as usize;if !(HEADER..=PAGE).contains(&self.page_length){return Err(invalid())}self.page_offset=self.offset;self.read=0;self.hash=Hasher::new();self.phase=3;},
++   3=>{if self.read<HEADER{let n=count.min(HEADER-self.read);self.header[self.read..self.read+n].copy_from_slice(&scratch[..n]);}self.hash.update(&scratch[..count]);self.read+=count;if self.read==self.page_length{let h=&self.header;let expected=(self.size-u64::from(self.index)*PAYLOAD as u64).min(PAYLOAD as u64)as usize;if &h[..4]!=b"SPB1"||u32::from_be_bytes(h[4..8].try_into().unwrap())!=self.index||u32::from_be_bytes(h[8..12].try_into().unwrap())!=self.pages||u64::from_be_bytes(h[12..20].try_into().unwrap())!=self.size||u32::from_be_bytes(h[20..24].try_into().unwrap())as usize!=expected||self.page_length!=HEADER+expected||self.hash.finalize().as_bytes()!=&self.next{return Err(invalid())}let mut next=[0;32];next.copy_from_slice(&h[24..56]);if (self.index+1==self.pages)!=next.iter().all(|b|*b==0){return Err(invalid())}result=Some(BlobClosureRange{source,offset:self.page_offset,length:self.page_length,digest:self.next,root:self.root,size:self.size,pages:self.pages,index:self.index});self.next=next;self.index+=1;if self.index==self.pages{self.roots-=1;self.phase=if self.roots==0{4}else{1}}else{self.phase=2}}},_=>unreachable!()}
++  if self.phase==4&&self.offset!=id.1{return Err(invalid())}Ok(result)})();outcome.map(|result|(progress,result)).map_err(|error|{self.failed=true;error.with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:count,..Default::default()})})
++ }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🛬️ingress/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🛬️ingress/🦀️.rs
+@@ -14,6 +14,8 @@
+ 
+ #[path = "📥️folder-load.rs"]
+ pub mod folder_archive_load;
++#[path = "📦️blob-closure/🦀️.rs"]
++pub mod blob_closure;
+ 
+ /// 📐 The persisted encoded extent and the receiving domains each have their own authority.
+ #[derive(Clone, Copy, Debug, Eq, PartialEq)]

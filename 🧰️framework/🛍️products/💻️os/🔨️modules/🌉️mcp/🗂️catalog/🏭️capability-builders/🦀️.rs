@@ -10,20 +10,21 @@ use super::*;
 pub(super) fn capability_from_action(id: &str, owner: CapabilityOwner, artifact_kind: Option<String>, action: &manifest::ActionDefinition, source: CapabilitySource, locale: Locale, terminology: Terminology) -> CapabilityDefinition {
     let title = action.label.resolve(terminology, locale).to_string();
     let description = action.semantics.description.as_ref().map(|label| label.resolve(terminology, locale).to_string()).unwrap_or_default();
+    let (audience, effects, policy) = super::catalog_audit::effective_policy(&action.id, manifest::resolve_audience(action), action.semantics.audience.is_some(), action.kind, &action.semantics.effects, &action.semantics.policy);
     CapabilityDefinition {
         id: CapabilityRef(id.to_string()),
         version: 1,
         owner,
         kind: action.kind.into(),
-        audience: manifest::resolve_audience(action).into(),
+        audience: audience.into(),
         title,
         description,
         artifact_kind,
         use_when: action.semantics.use_when.clone(),
         input_schema: action_input_schema(id, &action.args, locale, terminology),
         output_schema: capability_generic_output_schema(id),
-        effects: action.semantics.effects.clone(),
-        policy: action.semantics.policy.clone(),
+        effects,
+        policy,
         execution: action.semantics.execution.clone(),
         exposure: ToolExposure::CatalogOnly,
         presentation: CapabilityPresentation {
@@ -44,20 +45,21 @@ pub(super) fn capability_from_action(id: &str, owner: CapabilityOwner, artifact_
 pub(super) fn capability_from_command(id: &str, owner: CapabilityOwner, artifact_kind: Option<String>, command: &manifest::CommandDefinition, source: CapabilitySource, locale: Locale, terminology: Terminology) -> CapabilityDefinition {
     let title = command.label.resolve(terminology, locale).to_string();
     let description = command.semantics.description.as_ref().map(|label| label.resolve(terminology, locale).to_string()).unwrap_or_default();
+    let (audience, effects, policy) = super::catalog_audit::effective_policy(&command.id, manifest::resolve_command_audience(command), command.semantics.audience.is_some(), command.kind, &command.semantics.effects, &command.semantics.policy);
     CapabilityDefinition {
         id: CapabilityRef(id.to_string()),
         version: 1,
         owner,
         kind: command.kind.into(),
-        audience: manifest::resolve_command_audience(command).into(),
+        audience: audience.into(),
         title,
         description,
         artifact_kind,
         use_when: command.semantics.use_when.clone(),
         input_schema: action_input_schema(id, &command.args, locale, terminology),
         output_schema: capability_generic_output_schema(id),
-        effects: command.semantics.effects.clone(),
-        policy: command.semantics.policy.clone(),
+        effects,
+        policy,
         execution: command.semantics.execution.clone(),
         exposure: ToolExposure::CatalogOnly,
         presentation: CapabilityPresentation {

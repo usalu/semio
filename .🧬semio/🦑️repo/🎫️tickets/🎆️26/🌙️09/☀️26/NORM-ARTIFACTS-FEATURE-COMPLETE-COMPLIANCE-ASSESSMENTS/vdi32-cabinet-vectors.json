@@ -1,0 +1,78 @@
+{
+  "schema": "vdi32-cabinet-self-reference-preparation/v1",
+  "status": "proposed; parent linkage must be established by the edition-specific native record authority",
+  "cases": [
+    {
+      "name": "one-parent-equal-confirmed",
+      "cabinetIndices": [
+        12
+      ],
+      "componentIndex": 12,
+      "association": "confirmed",
+      "expected": "fail"
+    },
+    {
+      "name": "one-parent-distinct-confirmed",
+      "cabinetIndices": [
+        12
+      ],
+      "componentIndex": 13,
+      "association": "confirmed",
+      "expected": "pass"
+    },
+    {
+      "name": "one-parent-equal-unproven",
+      "cabinetIndices": [
+        12
+      ],
+      "componentIndex": 12,
+      "association": "unproven",
+      "expected": "unverified"
+    },
+    {
+      "name": "no-parent",
+      "cabinetIndices": [],
+      "componentIndex": 12,
+      "association": "unproven",
+      "expected": "unverified"
+    },
+    {
+      "name": "two-parent-duplicate-index",
+      "cabinetIndices": [
+        12,
+        12
+      ],
+      "componentIndex": 12,
+      "association": "unproven",
+      "expected": "unverified"
+    },
+    {
+      "name": "two-different-parents",
+      "cabinetIndices": [
+        12,
+        13
+      ],
+      "componentIndex": 12,
+      "association": "unproven",
+      "expected": "unverified"
+    },
+    {
+      "name": "missing-cabinet-index",
+      "cabinetIndices": [
+        null
+      ],
+      "componentIndex": 12,
+      "association": "unproven",
+      "expected": "unverified"
+    },
+    {
+      "name": "missing-component-index",
+      "cabinetIndices": [
+        12
+      ],
+      "componentIndex": null,
+      "association": "unproven",
+      "expected": "unverified"
+    }
+  ]
+}

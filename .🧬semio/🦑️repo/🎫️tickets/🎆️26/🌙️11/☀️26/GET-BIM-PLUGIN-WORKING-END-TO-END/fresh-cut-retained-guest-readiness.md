@@ -1,0 +1,11 @@
+# Fresh-cut retained guest readiness
+
+The current retained guest entry still accepts `SEMIO_BIM_RETAINED_GUEST_INPUT` as an absolute JSON path and the exact command `guest-retained-check`. No CLI change is evident for a fresh cut. Queue with the existing supported outer gate, preserving the selected short machine-state environment and its authentic product store:
+
+`repo capacity run --memory=2048 --cpu=1 --jobs=1 -- repo ./🌎️hub/🧩️compositions/🏙️bim/📦️packages/🦀️rust/📜️script.ts guest-retained-check`
+
+The existing ticket helper `prepare-retained-guest-input.py` takes digest, exact source root, original successful compiler provenance, captured module directory and a new output path (exclusive creation). It records receipt component hash, bridge hash, provenance hash and up to 32 actual BIM component source pins that match the receipt. It cannot produce a fresh input until the new component, original compiler receipt and module are actually published. The existing 2c410 and 5f47 inputs name older cuts and must not be used for a new cut.
+
+The production validator independently requires the existing matching checkout snapshot, compiler provenance status 0 and matching cwd, exactly one compiler artifact for the component with the requested Wasm hash, and a single matching recorded and live hash for every source pin. It opens both source-digest-scoped BIM module and preview2 vendor through existing authenticated product-store readers and rechecks them. The real Node runner verifies receipt and bridge, reads the committed-descriptor fixture and imports the guest worker from the held cut. The currently inspected fixture has both editor and viewer, 120s lifetime and finite stock; success requires both IDs and returned stock under the live 2048 MB grant. Actual previous 2c410 execution failed at close; the refreshed label is only available after a new successful component build.
+
+The helper's success does not replace the artifact validator or guest execution. New short-state module paths and provenance must come from the real publication; a raw Wasm file alone cannot supply artifact-store custody or the bridge/vendor products. No workload, binary or product change was made during this audit.

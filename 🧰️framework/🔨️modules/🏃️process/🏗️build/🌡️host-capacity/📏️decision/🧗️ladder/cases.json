@@ -1,0 +1,272 @@
+{
+  "rule": {
+    "afterMilliseconds": 1000,
+    "pauseMaximumMilliseconds": 3000,
+    "victimLimit": 2
+  },
+  "cases": [
+    {
+      "facts": {
+        "class": "interactive",
+        "waitedMilliseconds": 999,
+        "spareMegabytes": 0,
+        "needMegabytes": 100,
+        "missingCores": 0,
+        "grants": [
+          {
+            "id": "x",
+            "class": "speculative",
+            "admittedAtMs": 2,
+            "chargedMegabytes": 100,
+            "cpu": 1,
+            "pausable": false,
+            "paused": false
+          }
+        ]
+      },
+      "result": {
+        "kind": "none",
+        "reason": "young"
+      }
+    },
+    {
+      "facts": {
+        "class": "interactive",
+        "waitedMilliseconds": 1000,
+        "spareMegabytes": 100,
+        "needMegabytes": 100,
+        "missingCores": 0,
+        "grants": []
+      },
+      "result": {
+        "kind": "none",
+        "reason": "fits"
+      }
+    },
+    {
+      "facts": {
+        "class": "interactive",
+        "waitedMilliseconds": 1000,
+        "spareMegabytes": 0,
+        "needMegabytes": 100,
+        "missingCores": 0,
+        "grants": [
+          {
+            "id": "build",
+            "class": "batch",
+            "admittedAtMs": 5,
+            "chargedMegabytes": 1000,
+            "cpu": 1,
+            "pausable": false,
+            "paused": false
+          }
+        ]
+      },
+      "result": {
+        "kind": "none",
+        "reason": "short"
+      }
+    },
+    {
+      "facts": {
+        "class": "interactive",
+        "waitedMilliseconds": 1000,
+        "spareMegabytes": 0,
+        "needMegabytes": 100,
+        "missingCores": 0,
+        "grants": [
+          {
+            "id": "older",
+            "class": "speculative",
+            "admittedAtMs": 1,
+            "chargedMegabytes": 100,
+            "cpu": 1,
+            "pausable": false,
+            "paused": false
+          },
+          {
+            "id": "newer",
+            "class": "speculative",
+            "admittedAtMs": 2,
+            "chargedMegabytes": 120,
+            "cpu": 1,
+            "pausable": false,
+            "paused": false
+          }
+        ]
+      },
+      "result": {
+        "kind": "preempt",
+        "victims": [
+          {
+            "id": "newer",
+            "action": "cancel",
+            "releasedMegabytes": 120
+          }
+        ],
+        "releasedMegabytes": 120
+      }
+    },
+    {
+      "facts": {
+        "class": "interactive",
+        "waitedMilliseconds": 1000,
+        "spareMegabytes": 100,
+        "needMegabytes": 100,
+        "missingCores": 1,
+        "grants": [
+          {
+            "id": "x",
+            "class": "speculative",
+            "admittedAtMs": 2,
+            "chargedMegabytes": 200,
+            "cpu": 1,
+            "pausable": true,
+            "paused": false
+          }
+        ]
+      },
+      "result": {
+        "kind": "preempt",
+        "victims": [
+          {
+            "id": "x",
+            "action": "pause",
+            "releasedMegabytes": 0
+          }
+        ],
+        "releasedMegabytes": 0
+      }
+    },
+    {
+      "facts": {
+        "class": "interactive",
+        "waitedMilliseconds": 1000,
+        "spareMegabytes": 0,
+        "needMegabytes": 100,
+        "missingCores": 0,
+        "grants": [
+          {
+            "id": "x",
+            "class": "speculative",
+            "admittedAtMs": 2,
+            "chargedMegabytes": 50,
+            "cpu": 1,
+            "pausable": false,
+            "paused": false
+          }
+        ]
+      },
+      "result": {
+        "kind": "none",
+        "reason": "short"
+      }
+    },
+    {
+      "facts": {
+        "class": "interactive",
+        "waitedMilliseconds": 1000,
+        "spareMegabytes": 0,
+        "needMegabytes": 100,
+        "missingCores": 0,
+        "grants": [
+          {
+            "id": "z",
+            "class": "speculative",
+            "admittedAtMs": 3,
+            "chargedMegabytes": 100,
+            "cpu": 1,
+            "pausable": false,
+            "paused": false
+          },
+          {
+            "id": "a",
+            "class": "speculative",
+            "admittedAtMs": 3,
+            "chargedMegabytes": 100,
+            "cpu": 1,
+            "pausable": false,
+            "paused": false
+          }
+        ]
+      },
+      "result": {
+        "kind": "preempt",
+        "victims": [
+          {
+            "id": "a",
+            "action": "cancel",
+            "releasedMegabytes": 100
+          }
+        ],
+        "releasedMegabytes": 100
+      }
+    },
+    {
+      "facts": {
+        "class": "interactive",
+        "waitedMilliseconds": 1000,
+        "spareMegabytes": 0,
+        "needMegabytes": 100,
+        "missingCores": 0,
+        "grants": [
+          {
+            "id": "a",
+            "class": "speculative",
+            "admittedAtMs": 3,
+            "chargedMegabytes": 40,
+            "cpu": 1,
+            "pausable": false,
+            "paused": false
+          },
+          {
+            "id": "b",
+            "class": "speculative",
+            "admittedAtMs": 2,
+            "chargedMegabytes": 40,
+            "cpu": 1,
+            "pausable": false,
+            "paused": false
+          },
+          {
+            "id": "c",
+            "class": "speculative",
+            "admittedAtMs": 1,
+            "chargedMegabytes": 100,
+            "cpu": 1,
+            "pausable": false,
+            "paused": false
+          }
+        ]
+      },
+      "result": {
+        "kind": "none",
+        "reason": "short"
+      }
+    },
+    {
+      "facts": {
+        "class": "interactive",
+        "waitedMilliseconds": 1000,
+        "spareMegabytes": 0,
+        "needMegabytes": 100,
+        "missingCores": 0,
+        "grants": [
+          {
+            "id": "paused",
+            "class": "speculative",
+            "admittedAtMs": 4,
+            "chargedMegabytes": 100,
+            "cpu": 1,
+            "pausable": false,
+            "paused": true
+          }
+        ]
+      },
+      "result": {
+        "kind": "none",
+        "reason": "short"
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "small": "{\"probe\":true}",
+  "prefix": "{",
+  "unit": "x😀y",
+  "repeat": 166513,
+  "suffix": "}",
+  "unicodeBase": "A😀B",
+  "unicodeEdited": "A😺B"
+}

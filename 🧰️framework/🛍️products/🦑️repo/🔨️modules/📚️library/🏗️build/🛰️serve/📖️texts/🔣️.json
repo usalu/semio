@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "id": "serve",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "option.value": {
+      "en": "Value required for {option}",
+      "de": "Wert für {option} erforderlich"
+    },
+    "option.unknown": {
+      "en": "Unknown option: {option}",
+      "de": "Unbekannte Option: {option}"
+    },
+    "option.number": {
+      "en": "Positive number required for {option}: {value}",
+      "de": "Positive Zahl für {option} erforderlich: {value}"
+    },
+    "usage": {
+      "en": "Expected serve start, wait, status, list, logs or stop",
+      "de": "Erwartet serve start, wait, status, list, logs oder stop"
+    },
+    "id.required": {
+      "en": "Serve name required",
+      "de": "Serve-Name erforderlich"
+    },
+    "name.invalid": {
+      "en": "Invalid serve name: {name}",
+      "de": "Ungültiger Serve-Name: {name}"
+    },
+    "unknown": {
+      "en": "Unknown serve: {name}",
+      "de": "Unbekannter Serve: {name}"
+    },
+    "wait.progress": {
+      "en": "{name}: {phase}",
+      "de": "{name}: {phase}"
+    },
+    "wait.timeout": {
+      "en": "{name} did not become ready after {seconds}s ({phase})",
+      "de": "{name} wurde nach {seconds}s nicht bereit ({phase})"
+    },
+    "list.empty": {
+      "en": "No serves",
+      "de": "Keine Serves"
+    },
+    "log.missing": {
+      "en": "Log missing for {name}",
+      "de": "Protokoll für {name} fehlt"
+    },
+    "stop.already": {
+      "en": "{name} is already {phase}",
+      "de": "{name} ist bereits {phase}"
+    },
+    "stop.timeout": {
+      "en": "{name} did not stop after {seconds}s",
+      "de": "{name} wurde nach {seconds}s nicht beendet"
+    },
+    "stop.done": {
+      "en": "Stopped {name}",
+      "de": "{name} beendet"
+    },
+    "target.required": {
+      "en": "Serve target required",
+      "de": "Serve-Ziel erforderlich"
+    },
+    "option.pattern": {
+      "en": "Invalid ready pattern: {value}",
+      "de": "Ungültiges Bereitschaftsmuster: {value}"
+    },
+    "conflict": {
+      "en": "{name} already runs {command}",
+      "de": "{name} führt bereits {command} aus"
+    },
+    "reused": {
+      "en": "Reusing {name} ({phase})",
+      "de": "{name} wird wiederverwendet ({phase})"
+    },
+    "started": {
+      "en": "Started {name} (pid {pid})",
+      "de": "{name} gestartet (PID {pid})"
+    }
+  }
+}

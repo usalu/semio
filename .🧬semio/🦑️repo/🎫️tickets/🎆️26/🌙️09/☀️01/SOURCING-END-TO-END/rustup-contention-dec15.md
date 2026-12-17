@@ -1,0 +1,7 @@
+# Rustup Contention, Dec 15
+
+`repo leases status` initially showed graph service PID 35556 waiting for exclusive `rustup:home`, blocked by the shared lease of PID 82706, the OS MCP compile. No deadlock cycle was reported. The holder was marked progressing in Cargo. `repo scheduler status` showed both relevant jobs already running, no scheduler queue. `repo scheduler prioritize` controls queued scheduler/capacity admission and does not preempt a running holder, so it cannot make an exclusive lease coexist with the shared lease.
+
+The Rustup owner first verifies the exact generation under a shared home lease and asks for exclusive only after an ENOENT, then verifies again before provisioning. Normal active generation use holds the home lease shared for its lifetime. The overlay tools image is a distinct mounted filesystem from the live tools image: live `m/g/9171f2f44c79a380` has a receipt, while the overlay generation has an intent but no completed receipt. It therefore needs its own sealed generation under the current ownership model; sharing or copying its receipt is not established by this inspection.
+
+The coordinator cancelled the exact automatic MCP ticket at 20:36:23Z. The shared holder released, and the follow-up lease query showed PID 35556 acquired exclusive `rustup:home` and its generation shard. This audit did not change processes or priority. A subsequent shared request waits behind the provisioning writer as expected. This proves admission, not completion of the toolchain installation or renderer build.

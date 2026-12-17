@@ -1,0 +1,5 @@
+single	20	20	20
+two-observations	40,20	20	40
+duplicates-and-order	16,7,10,7,9	9	16
+twentieth-outlier	790,4,8,2,14,9,1,16,5,11,7,13,12,17,19,3,6,18,15,10	10	19
+empty			

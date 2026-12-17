@@ -1,0 +1,8 @@
+[
+  {"name":"closed freehand loop","method":"lasso","path":[[0,0],[12,0],[12,12],[0,12],[0,0]],"active":true},
+  {"name":"rectangle ending at its origin","method":"rectangle","path":[[0,0],[12,12],[0,0]],"active":false},
+  {"name":"lasso click jitter","method":"lasso","path":[[0,0],[2,1],[0,0]],"active":false},
+  {"name":"exact click slop","method":"lasso","path":[[0,0],[4,0],[0,0]],"active":false},
+  {"name":"open rectangle beyond click slop","method":"rectangle","path":[[0,0],[3,4]],"active":true},
+  {"name":"empty path","method":"lasso","path":[],"active":false}
+]

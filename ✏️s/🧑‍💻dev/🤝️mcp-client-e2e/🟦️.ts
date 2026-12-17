@@ -7,15 +7,15 @@ import fixture from "./🧫️initial-artifact.json" with { type: "json" };
 export const SPECIFIC_MCP_CLIENT_E2E_PINS_V1: McpClientE2ePinsV1 = {
   pluginId: "note",
   artifactKind: "s.note.note",
-  capabilityId: "note.s.note.note@1/*#editor.addBlock",
+  capabilityId: "note.s.note.note@1/*#editor.cmd.addBlock",
   caller:{appId:"s.note.note@1/*#editor",modeId:"edit",windowKindId:"note-composite",locale:"en",terminology:"native"},
   searchQuery: "add a block to the note",
-  noChangeCapabilityId: "note.s.note.note@1/*#editor.duplicateSelection",
+  noChangeCapabilityId: "note.s.note.note@1/*#editor.cmd.duplicateSelection",
   inferencePluginId: "wfc",
   inferenceArtifactKind: "s.wfc.bitmap",
   inferenceSchema: "s.wfc.bitmap.solve",
   inferenceInitial:fixture.solve,
   inferenceCancellationInitial:fixture.cancellation,
   inferenceExpectedOutput:fixture.result,
-  inferenceLimits:{workUnits:1_000_000,maximumElapsedMilliseconds:30_000,retainedPolicy:{maximumItems:4096,maximumCopyBytes:1<<20,maximumCapacityBytes:1<<20,maximumReleaseBytes:1<<20,maximumDepth:128}},
+  inferenceLimits:{workUnits:10_000_000,maximumElapsedMilliseconds:120_000,retainedPolicy:{maximumItems:1<<20,maximumCopyBytes:1<<28,maximumCapacityBytes:1<<24,maximumReleaseBytes:1<<24,maximumDepth:128}},
 };

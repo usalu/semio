@@ -27,7 +27,7 @@ const full:MetricsSourcesV1={
  now:()=>BASE,
  cpuTimes:()=>({busy:50,total:100}),cores:()=>8,load:()=>2.5,memory:()=>({totalBytes:16*1024*MEGABYTE,freeBytes:4096*MEGABYTE}),
  warden:()=>({atMs:BASE,totalMegabytes:16384,availableMegabytes:5000,swapUsedMegabytes:1000,swapOutMegabytesPerSecond:2.5,compressedMegabytes:3000,pressure:"warn",level:"guard",subjects:{count:10,megabytes:4000,cpuSeconds:10,byKind:{cargo:{count:3,megabytes:1800},"local-unit":{count:6,megabytes:2000},"remote-unit":{count:1,megabytes:100},"pool-child":{count:2,megabytes:70}}},headroomMegabytes:9000,cancelled:4}),
- gate:()=>({totalMegabytes:16384,availableMegabytes:4000,swapUsedMegabytes:null,swapOutMegabytesPerSecond:null,compressedMegabytes:null,pressure:"normal",openFiles:6000,attachedImages:19}),
+ gate:()=>({totalMegabytes:16384,availableMegabytes:4000,swapUsedMegabytes:null,swapOutMegabytesPerSecond:null,compressedMegabytes:null,pressure:"normal",openFiles:6000}),
  volumes:()=>[{freeBytes:900,totalBytes:1000},{freeBytes:40,totalBytes:500}],queueDepth:()=>3,
  skipReasons:()=>({"read-only":5,"spool-full":3,"bypass-incremental":7,"run-x":2}),offloadReasons:()=>({cheap:4,"pin-failed":1,"deadline":6,"silent":2,"made-up-a":5,"made-up-b":3}),
  unitCounters:()=>({localHit:11,remoteHit:12,miss:13,stored:14,skipped:15}),cacheCounters:()=>({localHit:21,localMiss:22,bytes:23}),
@@ -109,7 +109,7 @@ print(json.dumps(o))`,JSON.stringify(readings))) as (number|null)[];
 });
 
 test("volumes: the least free volume with its size, open files and images from the gate sample; queue depth", () => {
- expect(run("volumes",full)).toEqual({"host.disk.free":40,"host.disk.total":500,"host.files.open":6000,"host.images.attached":19});
+ expect(run("volumes",full)).toEqual({"host.disk.free":40,"host.disk.total":500,"host.files.open":6000});
  expect(run("volumes",{volumes:()=>[]})).toEqual({});
  expect(run("queue",full)).toEqual({"build.tasks.queued":3});
 });

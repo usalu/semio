@@ -1,0 +1,128 @@
+Index: ✏️editor/📌️panels/👁️preview/🦀️.rs
+===================================================================
+--- ✏️editor/📌️panels/👁️preview/🦀️.rs
++++ ✏️editor/📌️panels/👁️preview/🦀️.rs
+@@ -192,8 +192,9 @@
+         ProcessMeasure::Drill { radius, depth, .. } => format!("Ø {} mm, {} {} mm", millimetres(radius * 2.0), labels.field_depth.as_str(), millimetres(*depth)),
+         ProcessMeasure::RoutedPass { diameter, depth, .. } => format!("Ø {} mm, {} {} mm", millimetres(*diameter), labels.field_depth.as_str(), millimetres(*depth)),
+         ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => format!("{} × {} mm, {} s", millimetres(*blanket_width), millimetres(*blanket_depth), duration_seconds),
+         ProcessMeasure::Countersink { bore_radius, top_radius, depth, .. } => format!("Ø {}–{} × {} mm", millimetres(2.0 * bore_radius), millimetres(2.0 * top_radius), millimetres(*depth)),
++        ProcessMeasure::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height, .. } => format!("{} mm · {} mm · R {} mm · {} mm · {} mm", millimetres(*kerf), millimetres(*blade_width), millimetres(*minimum_radius), millimetres(*throat_depth), millimetres(*max_cut_height)),
+         ProcessMeasure::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, .. } => format!("V {} mm · {} mm · R {} mm · {:.1}° · {} mm", millimetres(*die_opening), millimetres(*bend_length), millimetres(*bend_radius), bend_angle.to_degrees(), millimetres(*max_stroke)),
+         ProcessMeasure::ShearSheet { gap, length, max_thickness, rake, .. } => format!("{} mm · {} mm · {} mm · {:.1}°", millimetres(*gap), millimetres(*length), millimetres(*max_thickness), rake.to_degrees()),
+         ProcessMeasure::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration_seconds, .. } => format!("Ø {} mm × {} mm · {} mm · R {} mm · {} s", millimetres(needle_radius * 2.0), millimetres(*needle_length), millimetres(*immersion_depth), millimetres(*action_radius), duration_seconds),
+         ProcessMeasure::ToolChange { tool_index, probe_radius, flange_offset, change_seconds, .. } => format!("#{} · Ø {} mm · {} mm · {} s", tool_index, millimetres(2.0 * probe_radius), millimetres(probe_radius + flange_offset), change_seconds),
+Index: ✏️editor/📌️panels/🔍️inspection/🦀️.rs
+===================================================================
+--- ✏️editor/📌️panels/🔍️inspection/🦀️.rs
++++ ✏️editor/📌️panels/🔍️inspection/🦀️.rs
+@@ -255,8 +255,12 @@
+             push_field(&mut fields, "process3d-play-inspector.step.x", labels.field_pos_x.as_str(), pose.position[0].to_string());
+             push_field(&mut fields, "process3d-play-inspector.step.y", labels.field_pos_y.as_str(), pose.position[1].to_string());
+             push_field(&mut fields, "process3d-play-inspector.step.z", labels.field_pos_z.as_str(), pose.position[2].to_string());
+         }
++        ProcessMeasure::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height, path, pose } => {
++            for (id,en,de,value) in [("kerf","Kerf","Schnittfuge",kerf),("blade-width","Blade width","Blattbreite",blade_width),("minimum-radius","Minimum radius","Mindestradius",minimum_radius),("throat-depth","Throat depth","Ausladung",throat_depth),("max-cut-height","Maximum cutting height","Maximale Schnitthöhe",max_cut_height)] { push_field(&mut fields, &format!("process3d-play-inspector.step.{id}"), if labels.is_de(){de}else{en}, value.to_string()); }
++            for (index,point) in path.iter().enumerate() { push_field(&mut fields, &format!("process3d-play-inspector.step.band-point-{index}"), if labels.is_de(){"Konturpunkt"}else{"Contour point"}, format!("[{}, {}, {}]",pose.position[0]+point[0],pose.position[1]+point[1],pose.position[2])); }
++        }
+         ProcessMeasure::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length, pose } => {
+             push_editable(&mut fields, "process3d-play-inspector.step.die-opening", labels.die_opening.as_str(), die_opening, "dieOpening", InputKind::Number);
+             push_editable(&mut fields, "process3d-play-inspector.step.bend-length", labels.bend_length.as_str(), bend_length, "bendLength", InputKind::Number);
+             push_editable(&mut fields, "process3d-play-inspector.step.max-stroke", labels.max_stroke.as_str(), max_stroke, "maxStroke", InputKind::Number);
+@@ -308,9 +312,9 @@
+ }
+ 
+ fn step_position(measure: &ProcessMeasure) -> [f64; 3] {
+     match measure {
+-        ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } => pose.position,
++        ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } => pose.position,
+     }
+ }
+ 
+ /// 🏷️ The origin's machine and capability as localized labels, falling back to the raw ids once the workshop no longer holds them.
+Index: ✏️editor/🎮️commands/🔎️inspector/🦀️.rs
+===================================================================
+--- ✏️editor/🎮️commands/🔎️inspector/🦀️.rs
++++ ✏️editor/🎮️commands/🔎️inspector/🦀️.rs
+@@ -91,9 +91,9 @@
+     let number = inspector_number(value)?;
+     let mut measure = step.measure.clone();
+     let pose = match &mut measure {
+         ProcessMeasure::RoutedPass { .. } | ProcessMeasure::Countersink { .. } => return None,
+-        ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } => pose,
++        ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } => pose,
+     };
+     if !apply_pose_patch(pose, field, number) {
+         let dimension = match &mut measure {
+             ProcessMeasure::Cut { tool, .. } => tool.dimension_mut(field),
+Index: ✏️editor/📌️panels/🗿️artifact/🦀️.rs
+===================================================================
+--- ✏️editor/📌️panels/🗿️artifact/🦀️.rs
++++ ✏️editor/📌️panels/🗿️artifact/🦀️.rs
+@@ -73,8 +73,9 @@
+             ProcessMeasure::ToolChange { .. } => TreeMeasureKind::ToolChange,
+             ProcessMeasure::VibrateConcrete { .. } => TreeMeasureKind::VibrateConcrete,
+             ProcessMeasure::ShearSheet { .. } => TreeMeasureKind::ShearSheet,
+             ProcessMeasure::AirBend { .. } => TreeMeasureKind::AirBend,
++            ProcessMeasure::BandSawCurve { .. } => TreeMeasureKind::BandSawCurve,
+         };
+         let attachment = matches!(step.measure, ProcessMeasure::Attach { .. }).then(|| AttachmentNode { id: attachment_id(&step.id), step: step.id.clone(), volume: 0.0, bounds: BoundingBox::default() });
+         StepNode { id: step.id.clone(), label: step.label.clone(), kind, input: step.input.clone(), enabled: step.enabled, state, attachment, outputs: outputs.into_iter().map(|id| piece(snapshot, cursor, id)).collect() }
+     }
+@@ -130,8 +131,9 @@
+         TreeMeasureKind::ToolChange => "wrench",
+         TreeMeasureKind::VibrateConcrete => "sparkles",
+         TreeMeasureKind::ShearSheet => "scissors",
+         TreeMeasureKind::AirBend => "fold-vertical",
++        TreeMeasureKind::BandSawCurve => "scissors",
+     }
+ }
+ fn admission(scope: &'static str) -> PluginAssemblyError {
+     PluginAssemblyError::new("ui.fixed-capacity", scope)
+Index: ✏️editor/🎮️commands/🪜️step/🦀️.rs
+===================================================================
+--- ✏️editor/🎮️commands/🪜️step/🦀️.rs
++++ ✏️editor/🎮️commands/🪜️step/🦀️.rs
+@@ -322,15 +322,15 @@
+     pub const PASTE_OFFSET: f64 = 0.02;
+ 
+     fn pose_of(measure: &ProcessMeasure) -> &semio_s_artifact_process_process3d_model::snapshot::Pose {
+         match measure {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } => pose,
+         }
+     }
+ 
+     fn pose_of_mut(measure: &mut ProcessMeasure) -> &mut semio_s_artifact_process_process3d_model::snapshot::Pose {
+         match measure {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } => pose,
+         }
+     }
+ 
+     pub use semio_s_artifact_process_process3d_model::clipboard::media_type;
+Index: 🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs
+===================================================================
+--- 🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs
++++ 🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs
+@@ -77,9 +77,9 @@
+ fn process3d_measure_bytes(measure: &ProcessMeasure) -> Result<usize, semio_framework_value::ValueError> {
+     match measure {
+         ProcessMeasure::Cut { tool, .. } => process3d_solid_bytes(tool),
+         ProcessMeasure::Attach { component, .. } => process3d_solid_bytes(component),
+-        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } => Ok(0),
++        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } => Ok(0),
+     }
+ }
+ 
+ fn process3d_origin_bytes(origin: Option<&StepOrigin>) -> Result<usize, semio_framework_value::ValueError> {
+@@ -118,8 +118,9 @@
+         MeasureRecipe::BoxAttach { width, depth, height } => [width, depth, height, "", "", "", ""],
+         MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => [tool_index, probe_radius, flange_offset, change_time, reach, "", ""],
+         MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => [needle_radius, needle_length, immersion_depth, action_radius, duration, "", ""],
+         MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => [gap, length, max_thickness, rake, "", "", ""],
++        MeasureRecipe::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height } => [kerf, blade_width, minimum_radius, throat_depth, max_cut_height, "", ""],
+         MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => [die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length],
+     };
+     parts.iter().try_fold(0usize, |bytes, part| -> Result<usize, semio_framework_value::ValueError> { Ok(bytes.saturating_add(process3d_text_bytes(part)?)) })
+ }

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "case": 3,
+      "outcome": "ok",
+      "identity": "same",
+      "identityReads": 0
+    },
+    {
+      "case": 2,
+      "outcome": "denied",
+      "identity": "changed",
+      "identityReads": 1
+    },
+    {
+      "case": 1,
+      "outcome": "timeout",
+      "identity": "unknown",
+      "identityReads": 1
+    },
+    {
+      "case": 4,
+      "outcome": "denied",
+      "identity": "same",
+      "identityReads": 0
+    }
+  ]
+}

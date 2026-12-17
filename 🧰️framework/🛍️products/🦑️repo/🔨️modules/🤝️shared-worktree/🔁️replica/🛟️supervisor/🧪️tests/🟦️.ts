@@ -8,7 +8,7 @@ import {join} from "node:path";
 import Ajv from "ajv";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {bootLimitsV1,codeSourcePlanV1,directiveVerdictV1,stallDueV1,stampLogLineV1} from "../🟦️.ts";
-import {pickUpgradeCandidateV1,upgradeCheckDueV1,type RunningCodeSourceV1} from "../../🆕️newer-code/🟦️.ts";
+import {exhaustedEscalationV1,pickUpgradeCandidateV1,upgradeCheckDueV1,type RunningCodeSourceV1} from "../../🆕️newer-code/🟦️.ts";
 import {codeSourcePlanV1 as bootCodeSourcePlanV1} from "../../🥾️entry/🟨️.mjs";
 
 const fixture=JSON.parse(readFileSync(join(import.meta.dir,"🧫️fixtures","🔣️.json"),"utf8")) as {limits:{env:Record<string,string>;expected:unknown}[];stall:{phase:string;progressAtMs:number;nowMs:number;stallMs:number;expected:boolean}[];stamp:{line:string;atMs:number;expected:string}[]};
@@ -41,6 +41,7 @@ test("an order file gets the verdict of the fixture",()=>{
 type SourceRow={name:string;locals:{digest:string;createdMs:number}[];offers:{digest:string;createdMs:number;healthy:number;pinned:boolean}[];expected:string[]};
 type BaselineRow={name:string;source:RunningCodeSourceV1;startedMs:number;runningDigest:string;runningCreatedMs:number|null;candidates:{digest:string;createdMs:number}[];expected:string|null};
 type TimerRow={lastMs:number|null;nowMs:number;intervalMs:number;expected:boolean};
+type EscalationRow={state:string;atMs:number;escalatedMs:number|null;nowMs:number;afterMs:number;everyMs:number;expected:boolean};
 
 test("a lagging machine tries the green generation of the store before the old sealed code, in the supervisor and in the boot program",()=>{
  const rows=(fixture as unknown as {codeSource:SourceRow[]}).codeSource;
@@ -57,4 +58,10 @@ test("the upgrade candidate of a running daemon and the cadence of the upgrade c
  expect(baselines.length).toBeGreaterThan(5);
  for(const row of baselines)expect(pickUpgradeCandidateV1(row.source,row.startedMs,row.runningDigest,row.runningCreatedMs??undefined,row.candidates)??null,row.name).toBe(row.expected);
  for(const row of timers)expect(upgradeCheckDueV1(row.lastMs??undefined,row.nowMs,row.intervalMs),JSON.stringify(row)).toBe(row.expected);
+});
+
+test("an upgrade that ended exhausted escalates once per bound and only after its wait, as the fixture says",()=>{
+ const rows=(fixture as unknown as {exhaustedEscalation:EscalationRow[]}).exhaustedEscalation;
+ expect(rows.length).toBeGreaterThan(7);
+ for(const row of rows)expect(exhaustedEscalationV1(row.state,row.atMs,row.escalatedMs??undefined,row.nowMs,{afterMilliseconds:row.afterMs,everyMilliseconds:row.everyMs}),JSON.stringify(row)).toBe(row.expected);
 });

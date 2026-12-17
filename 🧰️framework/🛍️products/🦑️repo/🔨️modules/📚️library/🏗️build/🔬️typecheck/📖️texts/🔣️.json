@@ -48,8 +48,8 @@
       "de": "Die Wiederherstellung des TypeScript-Compilers schlug fehl: {reason}; repo dependencies ensure ausführen"
     },
     "planner.timeout": {
-      "en": "Planning the type check exceeded {seconds} s of active work",
-      "de": "Die Planung der Typprüfung überschritt {seconds} s aktive Arbeitszeit"
+      "en": "Planning the type check exceeded {seconds} s of active work; {waiting} s of waiting for the host were not counted",
+      "de": "Die Planung der Typprüfung überschritt {seconds} s aktive Arbeitszeit; {waiting} s Warten auf den Rechner wurden nicht gezählt"
     },
     "compiler.timeout": {
       "en": "The type check exceeded {seconds} s and was stopped",

@@ -1,0 +1,13 @@
+method	presence	records	consistency	reference	recording	reduction	expected
+method2	present	unavailable	notAssessed	Survey	Record regularly		info
+method2	present	unavailable	unknown	Survey			unverified
+method2	present	regular	consistent	Log			info
+method2	present	regular	inconsistent	Log		Reduce consumption	info
+method2	present	regular	inconsistent	Log			unverified
+method2	present	regular	notAssessed	Log			unverified
+method2	present	unavailable	inconsistent	Log	Record regularly	Reduce consumption	unverified
+method2	present	unknown	unknown	Survey			unverified
+method2	absent	unavailable	notAssessed	Survey	Record regularly		unverified
+method2	present	unavailable	notAssessed		Record regularly		unverified
+method1	present	unavailable	notAssessed	Survey	Record regularly		absent
+	present	unavailable	notAssessed	Survey	Record regularly		absent

@@ -1338,28 +1338,35 @@
         }
       },
       "500": {
-        "status": "unavailable",
+        "status": "authored",
         "denominator": 500,
-        "cause": "below-printable-feature",
-        "reason": {
-          "en": "At 1:500 the meter is 0.26 mm by 0.42 mm on paper, well under the 3 mm a recognisable drawing needs, and its smallest drawn part, the decimal roller of the register of 7 mm, is 0.014 mm, below the 0.2 mm office-laser minimum feature; draw it at 1:200 or larger.",
-          "de": "Bei 1:500 ist der Zähler 0,26 mm mal 0,42 mm groß auf Papier, deutlich unter den 3 mm, die eine erkennbare Zeichnung braucht, und sein kleinstes gezeichnetes Teil, die Dezimalrolle des Zählwerks von 7 mm, misst 0,014 mm, unter dem Mindestmerkmal von 0,2 mm des Büro-Laserdrucks; bei 1:200 oder größer zeichnen."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.13, "detail": null, "texture": null, "glazing": null, "ground": 0.18},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "casing", "bone": "body", "role": "body", "filled": true, "material": "abs-plastic", "z": 3, "tone": 0.88, "region": "casing", "kind": "rect", "x": 0.012, "y": -0.066, "w": 0.14, "h": 0.132},
+            {"id": "terminals", "bone": "body", "role": "body", "filled": true, "material": "abs-plastic", "z": 3.1, "tone": 0.55, "region": "casing", "kind": "rect", "x": -0.048, "y": -0.066, "w": 0.06, "h": 0.132},
+            {"id": "window", "bone": "body", "role": "body", "filled": true, "material": "polycarbonate", "z": 3.2, "tone": 0.25, "regions": ["window", "plate", "disc"], "kind": "rect", "x": 0.036, "y": -0.044, "w": 0.092, "h": 0.088}
+          ],
+          "front": [
+            {"id": "casing", "bone": "body", "role": "body", "filled": true, "material": "abs-plastic", "z": 3, "tone": 0.88, "regions": ["casing", "window", "plate", "disc"], "kind": "poly", "points": [[0.059, 0.094], [-0.059, 0.094], [-0.059, -0.046], [0.033, -0.046], [0.033, -0.102], [0.059, -0.102]], "closed": true},
+            {"id": "terminals", "bone": "body", "role": "body", "filled": true, "material": "abs-plastic", "z": 3.2, "tone": 0.55, "region": "casing", "kind": "rect", "x": -0.012, "y": -0.106, "w": 0.045, "h": 0.06}
+          ],
+          "plan": [
+            {"id": "casing", "bone": "body", "role": "body", "filled": true, "material": "abs-plastic", "z": 3, "tone": 0.88, "regions": ["casing", "window", "plate", "disc"], "kind": "rect", "x": -0.066, "y": -0.059, "w": 0.132, "h": 0.118}
+          ]
         },
-        "limitingFeature": {
-          "en": "Decimal roller of the register, 7 mm",
-          "de": "Dezimalrolle des Zählwerks, 7 mm"
-        },
-        "limitingSizeM": 0.0072,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
-          },
-          {
-            "kind": "scale",
-            "denominator": 100
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "Face-on a block 0.26 mm wide and 0.4 mm tall of three tones: the light case, its dark window and the grey terminal cover below. Front: the case with the wall plate running down behind the terminal cover. Plan: one block of 0.26 mm by 0.24 mm.", "de": "Von vorn ein Block von 0,26 mm Breite und 0,4 mm Höhe in drei Tönen: das helle Gehäuse, sein dunkles Fenster und darunter der graue Klemmendeckel. Vorderansicht: das Gehäuse mit der Wandplatte, die hinter dem Klemmendeckel nach unten läuft. Draufsicht: ein Block von 0,26 mm mal 0,24 mm."},
+          "retained": {"en": "The outline of 0.132 m by 0.2 m by 0.118 m, the window of 92 mm by 88 mm and the 60 mm terminal cover.", "de": "Der Umriss von 0,132 m mal 0,2 m mal 0,118 m, das Fenster von 92 mm mal 88 mm und der 60 mm hohe Klemmendeckel."},
+          "merged": {"en": "Window rim, name plate and rotor disc are one dark window; cover and wall plate are one outline in front and plan.", "de": "Fensterrand, Leistungsschild und Läuferscheibe sind ein dunkles Fenster; Haube und Wandplatte sind in Vorderansicht und Draufsicht ein Umriss."},
+          "omitted": {"en": "Register rollers, rotor disc edge, seals, screws and the lettering.", "de": "Zählwerksrollen, Kante der Läuferscheibe, Plomben, Schrauben und die Beschriftung."},
+          "thinElements": {"en": "The terminal cover is 45 mm deep (0.09 mm) in the front view, the thinnest filled part; the 26 mm wall plate is part of the case outline.", "de": "Der Klemmendeckel ist in der Vorderansicht 45 mm tief (0,09 mm), die dünnste gefüllte Form; die 26-mm-Wandplatte ist Teil des Gehäuseumrisses."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Body pen 0.13 mm; case light, window dark, terminal cover mid grey.", "de": "Körperstift 0,13 mm; Gehäuse hell, Fenster dunkel, Klemmendeckel mittelgrau."},
+          "overlays": {"en": "The window carries window, plate and disc (labelled merged); in front and plan the case carries all four regions.", "de": "Das Fenster trägt Fenster, Schild und Scheibe (als zusammengefasst gekennzeichnet); in Vorderansicht und Draufsicht trägt das Gehäuse alle vier Regionen."}
+        }
       }
     },
     "symbols": [],

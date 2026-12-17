@@ -1,0 +1,56 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
+@@ -14,15 +14,15 @@
+ #[derive(Debug)]
+ pub enum CodecFailure{Base64(Base64ControlError),Png(semio_framework_pixels::png_decoding::PngDecodeError)}
+ impl CodecFailure{
+- fn kind(&self)->&'static str{use semio_framework_io_base64::Base64Error as E;match self{Self::Base64(Base64ControlError::Codec(E::InvalidLength))=>"invalidLength",Self::Base64(Base64ControlError::Codec(E::InvalidByte{..}))=>"invalidByte",Self::Base64(Base64ControlError::Codec(E::InvalidPadding))=>"invalidPadding",Self::Base64(Base64ControlError::Codec(E::NonCanonicalTrailingBits))=>"nonCanonicalTrailingBits",Self::Base64(Base64ControlError::InputRange)=>"inputRange",Self::Base64(Base64ControlError::OutputLimit)=>"outputLimit",Self::Base64(Base64ControlError::Cancelled)=>"cancelled",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Invalid(_))=>"invalid",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Incomplete)=>"incomplete",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Cancelled)=>"cancelled",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::WorkLimit)=>"workLimit",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::AllocationFailed)=>"allocationFailed"}}
++ fn kind(&self)->&'static str{use semio_framework_io_base64::Base64Error as E;match self{Self::Base64(Base64ControlError::Codec(E::InvalidLength))=>"invalidLength",Self::Base64(Base64ControlError::Codec(E::InvalidByte{..}))=>"invalidByte",Self::Base64(Base64ControlError::Codec(E::InvalidPadding))=>"invalidPadding",Self::Base64(Base64ControlError::Codec(E::NonCanonicalTrailingBits))=>"nonCanonicalTrailingBits",Self::Base64(Base64ControlError::InputRange)=>"inputRange",Self::Base64(Base64ControlError::OutputLimit)=>"outputLimit",Self::Base64(Base64ControlError::Cancelled)=>"cancelled",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Content(_) | semio_framework_pixels::png_decoding::PngDecodeError::Invalid(_))=>"invalid",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Incomplete)=>"incomplete",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Cancelled)=>"cancelled",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::WorkLimit)=>"workLimit",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::AllocationFailed)=>"allocationFailed"}}
+ }
+ impl semio_framework_job::OriginalDomainFailure for CodecFailure{
+  fn domain_code(&self)->&str{match self{Self::Base64(_)=>"raster.import.base64",Self::Png(_)=>"raster.import.png"}}
+- fn domain_message(&self)->&str{match self{Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Invalid(message))=>message,Self::Png(_)=>"Original PNG decoding refused",Self::Base64(_)=>"Original base64 decoding refused"}}
++ fn domain_message(&self)->&str{match self{Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Content(message) | semio_framework_pixels::png_decoding::PngDecodeError::Invalid(message))=>message,Self::Png(_)=>"Original PNG decoding refused",Self::Base64(_)=>"Original base64 decoding refused"}}
+  fn domain_retained_progress(&self)->RetainedCloneProgress{Default::default()}
+ }
+ impl semio_framework_job::OriginalDomainProjection for CodecFailure{
+- fn projection_view(&self,path:&[usize])->Result<semio_framework_job::OriginalDomainView<'_>,ValueError>{use semio_framework_job::OriginalDomainView as V;use semio_framework_io_base64::Base64Error as E;match path{[]=>Ok(V::IntrinsicObject(4)),[0]=>Ok(V::Text(match self{Self::Base64(_)=>"base64",Self::Png(_)=>"png"})),[1]=>Ok(V::Text(self.kind())),[2]=>match self{Self::Base64(Base64ControlError::Codec(E::InvalidByte{index,..}))=>Ok(V::UInt(*index as u64)),Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Invalid(message))=>Ok(V::Text(message)),_=>Ok(V::IntrinsicNull)},[3]=>match self{Self::Base64(Base64ControlError::Codec(E::InvalidByte{byte,..}))=>Ok(V::UInt(*byte as u64)),_=>Ok(V::IntrinsicNull)},_=>Err(ValueError::invariant("Raster codec failure projection ordinal changed"))}}
++ fn projection_view(&self,path:&[usize])->Result<semio_framework_job::OriginalDomainView<'_>,ValueError>{use semio_framework_job::OriginalDomainView as V;use semio_framework_io_base64::Base64Error as E;match path{[]=>Ok(V::IntrinsicObject(4)),[0]=>Ok(V::Text(match self{Self::Base64(_)=>"base64",Self::Png(_)=>"png"})),[1]=>Ok(V::Text(self.kind())),[2]=>match self{Self::Base64(Base64ControlError::Codec(E::InvalidByte{index,..}))=>Ok(V::UInt(*index as u64)),Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Content(message) | semio_framework_pixels::png_decoding::PngDecodeError::Invalid(message))=>Ok(V::Text(message)),_=>Ok(V::IntrinsicNull)},[3]=>match self{Self::Base64(Base64ControlError::Codec(E::InvalidByte{byte,..}))=>Ok(V::UInt(*byte as u64)),_=>Ok(V::IntrinsicNull)},_=>Err(ValueError::invariant("Raster codec failure projection ordinal changed"))}}
+  fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{if path.is_empty(){["codec","kind","detail","byte"].get(index).copied().ok_or_else(||ValueError::invariant("Raster codec failure projection key changed"))}else{Err(ValueError::invariant("Raster codec failure projection path changed"))}}
+ }
+ pub struct CodecFailureRetirement(Option<CodecFailure>);
+@@ -186,7 +186,7 @@
+ 
+ use semio_framework_pixels::{RasterImage,png_decoding::{PngDecodeJob,PngDecodeInput,PngDecodeError,PngDecodedProperties}};
+ 
+-fn png_refusal(error:&PngDecodeError)->ValueError{match error{PngDecodeError::Invalid(message)=>ValueError::literal(ValueRefusalKind::InvalidValue,message),PngDecodeError::Incomplete=>ValueError::invariant("Raster original PNG is incomplete"),PngDecodeError::Cancelled=>ValueError::literal(ValueRefusalKind::Canceled,"Raster original PNG was cancelled"),PngDecodeError::WorkLimit=>ValueError::literal(ValueRefusalKind::WorkLimit,"Raster original PNG exhausted its work grant"),PngDecodeError::AllocationFailed=>ValueError::literal(ValueRefusalKind::AllocationFailed,"Raster original PNG allocation failed")}}
++fn png_refusal(error:&PngDecodeError)->ValueError{match error{PngDecodeError::Content(message)|PngDecodeError::Invalid(message)=>ValueError::literal(ValueRefusalKind::InvalidValue,message),PngDecodeError::Incomplete=>ValueError::invariant("Raster original PNG is incomplete"),PngDecodeError::Cancelled=>ValueError::literal(ValueRefusalKind::Canceled,"Raster original PNG was cancelled"),PngDecodeError::WorkLimit=>ValueError::literal(ValueRefusalKind::WorkLimit,"Raster original PNG exhausted its work grant"),PngDecodeError::AllocationFailed=>ValueError::literal(ValueRefusalKind::AllocationFailed,"Raster original PNG allocation failed")}}
+ 
+ #[derive(Default)]
+ pub struct PngIngress{
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🦴️glb-decode/🎟️png-texture/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🦴️glb-decode/🎟️png-texture/🦀️.rs
+@@ -15,7 +15,7 @@
+ 
+ fn refused(error: PngDecodeError) -> ValueError {
+     let (kind, message) = match error {
+-        PngDecodeError::Invalid(message) => (ValueRefusalKind::InvalidValue, message),
++        PngDecodeError::Content(message) | PngDecodeError::Invalid(message) => (ValueRefusalKind::InvalidValue, message),
+         PngDecodeError::Incomplete => (ValueRefusalKind::InvariantViolated, "PNG decode is incomplete"),
+         PngDecodeError::Cancelled => (ValueRefusalKind::Canceled, "PNG decode cancelled"),
+         PngDecodeError::WorkLimit => (ValueRefusalKind::WorkLimit, "PNG decode exceeded original Work"),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🪣️packet-image-and-blend/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🪣️packet-image-and-blend/🦀️.rs
+@@ -316,10 +316,10 @@
+         let copy = std::mem::size_of::<Self>() + std::mem::size_of::<CanvasRasterRequest>();
+         if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < copy || effect.remaining_work_units().unwrap_or(0) == 0 { return Err(request) }
+         if !matches!(effect.performed(1), Ok(true)) { return Err(request) }
+-        let mime = if request.source.starts_with("data:image/png;") { Some("image/png") } else { None };
++        let mime = if request.source.starts_with("data:image/png;") { Some("image/png") } else if request.source.starts_with("data:image/jpeg;") { Some("image/jpeg") } else { None };
+         let decoder = mime.and_then(|mime| semio_framework_pixels::image_decoding::ImageDecodeJob::new(semio_framework_pixels::image_decoding::ImageDecodeInput { mime, data: &request.source, max_source_bytes: RASTER_UPLOAD_BYTE_CAPACITY, max_bytes: RASTER_UPLOAD_BYTE_CAPACITY, max_pixels: RASTER_UPLOAD_BYTE_CAPACITY / 4, max_chunks: 4096 }).ok()).map(semio_framework_value::retirement::controlled::ControlledRetirement::retain);
+         let fault = if decoder.is_none() { Some("raster decoder admission refused") } else { None };
+-        let failure_kind = if decoder.is_some() { None } else if request.source.starts_with("data:image/jpeg;") { Some(CanvasRasterFailureKind::Infrastructure) } else { Some(CanvasRasterFailureKind::Content) };
++        let failure_kind = fault.map(|_| CanvasRasterFailureKind::Content);
+         Ok((Self { frame_generation, request: semio_framework_value::retirement::controlled::ControlledRetirement::retain(request), decoder, image: None, reservation: None, extent_claimed: false, rejected: None, finalizer: None, identity: None, fault, failure_kind, cleaning: false, closing: false, unreconciled: false }, semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() }))
+     }
+ 

@@ -86,7 +86,7 @@ pub fn transition_operations(current: &BitmapSnapshot, target: &BitmapSnapshot) 
         operations.push(change_seed(target.seed));
     }
     if current.solver != target.solver {
-        operations.push(change_solver(target.solver));
+        operations.push(change_solver(target.solver.clone()));
     }
     if !target.pinned.is_empty() {
         operations.push(restore_pins(target.pinned.clone()));

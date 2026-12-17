@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "prefix": "M0 0 1 1 l2 3 A5 5 0 108 8 z",
+      "repeat": "",
+      "times": 0,
+      "count": 5,
+      "valid": true
+    },
+    {
+      "prefix": "M0 0 L1",
+      "repeat": "",
+      "times": 0,
+      "valid": false
+    },
+    {
+      "prefix": "M0 0",
+      "repeat": " L1 1",
+      "times": 4096,
+      "count": 4097,
+      "valid": true
+    }
+  ]
+}

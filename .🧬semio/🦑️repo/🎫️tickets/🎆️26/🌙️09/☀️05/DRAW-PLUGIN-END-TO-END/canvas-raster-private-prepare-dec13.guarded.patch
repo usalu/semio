@@ -1,0 +1,42 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🪣️packet-image-and-blend/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🪣️packet-image-and-blend/🦀️.rs
+@@ -67,6 +67,28 @@
+ fn decode_canvas_image_bytes(bytes: &[u8]) -> Option<(Vec<u8>, u32, u32)> {
+     let decoded = semio_framework_pixels::image_decoding::decode_encoded_blocking(bytes.to_vec(), semio_framework_pixels::image_decoding::EncodedDecodeLimits::MAXIMUM, &|| false).ok()?.image;
+     Some((decoded.pixels, decoded.width, decoded.height))
++}
++
++/// 🏗️ Prepares one raster under ledger credit without publishing to the surface queue.
++pub fn prepare_canvas_raster_private(key: String, data_url: &str) -> Result<(semio_ui_prepared::PreparedRasterProducer, String), semio_ui_prepared::PreparedRasterRejected> {
++    let reservation = PreparedRasterReservation::try_reserve_source(key, data_url.len())?;
++    let bytes = match decode_canvas_image_source(data_url) {
++        Some(bytes) => bytes,
++        None => return Err(reservation.reject("raster source dimensions failed", Vec::new()).into_content_refusal()),
++    };
++    let (width, height) = match semio_framework_intrinsic_size::raster_dimensions(&bytes) {
++        Ok(size) => size,
++        Err(_) => return Err(reservation.reject_with_retained("raster source dimensions failed", Vec::new(), bytes).into_content_refusal()),
++    };
++    let (reservation, bytes) = reservation.claim_with_retained(width, height, bytes)?;
++    let Some((pixels, decoded_width, decoded_height)) = decode_canvas_image_bytes(&bytes) else {
++        return Err(reservation.reject_with_retained("raster source decode failed", Vec::new(), bytes).into_content_refusal());
++    };
++    let expected = (width as usize).saturating_mul(height as usize).saturating_mul(4);
++    if decoded_width != width || decoded_height != height || expected > RASTER_UPLOAD_BYTE_CAPACITY || pixels.len() != expected {
++        return Err(reservation.reject_with_retained("decoded raster exceeded Canvas upload credits", pixels, bytes).into_content_refusal());
++    }
++    reservation.finalize(pixels, bytes, width, height)
+ }
+ 
+ pub fn queue_canvas_image_upload_sized(surface_id: &str, layer_id: &str, data_url: &str) -> (Result<String, RasterUploadRefusal>, Option<(u32, u32)>) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🦀️.rs
+@@ -10,7 +10,7 @@
+ };
+ pub use packet_image_and_blend::{
+     canvas_apply_blend_mode, canvas_gradient_color_at, canvas_layer_should_render,
+-    draw_checkerboard, queue_canvas_image_upload, queue_canvas_image_upload_sized,
++    draw_checkerboard, prepare_canvas_raster_private, queue_canvas_image_upload, queue_canvas_image_upload_sized,
+     CANVAS2D_SELECTION_GLOW, CANVAS2D_SELECTION_RING,
+ };
+ 

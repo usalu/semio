@@ -1,0 +1,63 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+@@ -80,9 +80,6 @@
+ /// 🚦️ Whether the daemon may publish and follow as a live origin: the store is reachable, sync is on, the own retirement view has been read and shows no retirement, and no retirement of this origin was decided since that read; an unread view or a latched retirement parks the turn like a retired one.
+ /// @see ./🧬️schema/🔣️.json `RetirementGate`
+ fn retirement_allows_work(store_ok: bool, synced: bool, retired: Option<bool>, retirement_latched: bool) -> bool { store_ok && synced && retired == Some(false) && !retirement_latched }
+-
+-/// 👁️ The retirement view of the daemon after one read: the read counts only while the store answers; an unreachable store keeps the last view, so a store blip never reports `unretired` and `retired` again.
+-fn retired_view(store_ok: bool, read: impl FnOnce() -> bool, last: Option<bool>) -> Option<bool> { if store_ok { Some(read()) } else { last } }
+ 
+ /// 🚷️ Whether the store holds a valid retirement record of this origin that is in force (`retired: true`): a retired daemon parks its sync like the TypeScript daemon and starts only the sidecars that run while retired.
+ fn retired_now(store: &Path, origin: &str) -> bool {
+@@ -273,12 +270,12 @@
+     Ok(changed)
+ }
+ 
+-struct Clock { follow: u64, health: u64, status: u64, attest: u64, persist: u64, hot: u64, walk: u64, flush: u64, probe: u64, sync: u64, retired: u64, modes: u64 }
++struct Clock { follow: u64, health: u64, status: u64, attest: u64, persist: u64, hot: u64, walk: u64, flush: u64, probe: u64, sync: u64, retired: u64 }
+ 
+ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, supervision: &mut supervise::Supervision, fleet: &mut fleet::Fleet, pulse: Option<&beat::Pulse>, tree: &mut epoch::Epoch, phase: &Arc<Phase>, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<(), String> {
+     let (worktree, origin) = (replica.settings.worktree.clone(), replica.settings.origin.clone());
+     let walk_every = options.walk_seconds.unwrap_or(pace("walkSeconds")) * 1000;
+-    let mut clock = Clock { follow: 0, health: 0, status: 0, attest: 0, persist: wall_ms(), hot: 0, walk: 0, flush: 0, probe: 0, sync: 0, retired: 0, modes: 0 };
++    let mut clock = Clock { follow: 0, health: 0, status: 0, attest: 0, persist: wall_ms(), hot: 0, walk: 0, flush: 0, probe: 0, sync: 0, retired: 0 };
+     let (mut store_ok, mut store_since, mut synced, mut dirty) = (true, wall_ms(), true, false);
+     let mut retired: Option<bool> = None;
+     let mut retirement_latched = false;
+@@ -294,7 +291,6 @@
+     let mut failures = Failures { rows: BTreeMap::new(), streak: 0 };
+     let disk = std::cell::RefCell::new(DiskGuard::new(&worktree, || wall_ms() as f64));
+     let mut over: Vec<(String, u64)> = Vec::new();
+-    let mut modes = Value::Null;
+     let mut git = git_glue::Glue::new(wall_ms());
+     let (mut watched, opened) = tiers::Tiers::open(replica);
+     for line in opened { emit(line); }
+@@ -308,7 +304,7 @@
+         phase.mark("sync-read");
+         if now >= clock.sync { clock.sync = now + pace("pollMilliseconds"); let on = sync_on(&worktree); if on != synced { synced = on; emit(if on { notice("paused", "daemon.resumed", &[]) } else { notice("paused", "daemon.paused", &[]) }); } }
+         phase.mark("retired-read");
+-        if now >= clock.retired { clock.retired = now + pace("pollMilliseconds") * 2; let view = retired_view(store_ok, || retired_now(&replica.settings.store, &origin), retired); retirement_latched = false; if view != retired { retired = view; emit(if view == Some(true) { notice("retired", "daemon.retired", &[]) } else { notice("retired", "daemon.unretired", &[]) }); } }
++        if now >= clock.retired { clock.retired = now + pace("pollMilliseconds") * 2; let now_retired = store_ok && retired_now(&replica.settings.store, &origin); retirement_latched = false; if Some(now_retired) != retired { retired = Some(now_retired); emit(if now_retired { notice("retired", "daemon.retired", &[]) } else { notice("retired", "daemon.unretired", &[]) }); } }
+         phase.mark("turn");
+         let working = retirement_allows_work(store_ok, synced, retired, retirement_latched);
+         if !replica.probation_breaches.is_empty() { for (breached, path, hlc) in replica.confirm_breaches() { retirement::retire_after_breach(&replica.settings.store, &origin, &breached, &path, &hlc, now); if breached == origin { retirement_latched = true; } } }
+@@ -436,7 +432,7 @@
+                 let now = wall_ms();
+         laps.mark("step");
+         if fleet.booted() { supervision.attester_ready(); }
+-        supervision.tick(now, store_ok, { use semio_framework_replica_sidecars::Retirement::{Held, None as Free, Record}; if !synced { Held } else { match retired { Some(false) => Free, Some(true) => Record, Option::None => Held } } }, busy, &mut *emit);
++        supervision.tick(now, store_ok, retired != Some(false) || !synced, busy, &mut *emit);
+         laps.mark("supervise");
+         tree.flush(now);
+         laps.mark("epoch");
+@@ -451,8 +447,7 @@
+             if let Err(error) = report::write_health(local, &vitals) { failures.note("health", now); emit(notice("error", "daemon.error", &[("reason", error.to_string())])); }
+         }
+         laps.mark("health");
+-        if now >= clock.modes + report::dir_modes_refresh() { clock.modes = now; modes = report::dir_modes(&worktree); }
+-        if now >= clock.status + pace("statusMilliseconds") { clock.status = now; let _ = report::write_status(&worktree, &origin, now, &over, &modes); }
++        if now >= clock.status + pace("statusMilliseconds") { clock.status = now; let _ = report::write_status(&worktree, &origin, now, &over); }
+         laps.mark("status");
+         if store_ok && now >= clock.attest + attest_gap { clock.attest = now; let spent = Instant::now(); fleet.conditions(store_ok, busy || !touched.is_empty()); fleet.failures(&failures.list(), now); let complete = replica.sync_complete(); for line in fleet.tick(replica, now, synced && complete, tree.epoch()) { emit(line); } attest_gap = attest_gap_of(spent.elapsed().as_millis() as u64); if fleet.restarting() { break; } }
+         laps.mark("fleet");

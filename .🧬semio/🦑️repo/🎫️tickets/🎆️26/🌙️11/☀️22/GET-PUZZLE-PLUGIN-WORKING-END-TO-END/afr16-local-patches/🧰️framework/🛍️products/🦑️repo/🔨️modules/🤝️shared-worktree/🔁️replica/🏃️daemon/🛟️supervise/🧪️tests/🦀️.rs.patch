@@ -1,0 +1,41 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🧪️tests/🦀️.rs
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🧪️tests/🦀️.rs
+@@ -29,7 +29,7 @@
+     let mut notices = Vec::new();
+     let mut step = 0u64;
+     while step < milliseconds / STEP_MILLISECONDS && !stop(supervision) {
+-        supervision.tick(clock(step), true, Retirement::None, busy, &mut |line| notices.push(line));
++        supervision.tick(clock(step), true, false, busy, &mut |line| notices.push(line));
+         step += 1;
+         thread::sleep(Duration::from_millis(STEP_MILLISECONDS));
+     }
+@@ -176,9 +176,8 @@
+     let running = "e".repeat(64);
+     let config = Config { exe: Some(exe.clone()), entry: Some(entry.clone()), restart: false, timing: Timing { native_after: 0, native_every: 60_000, ..fast().timing }, ..fast() };
+     let mut supervision = Supervision::open(config, &root, &store, "g1-m01", "g1", &running, digest_probe(Arc::new(Mutex::new(running.clone()))), now());
+-    let (begin, hold) = (now(), 1_800_000 + 600_000 + 60_000);
+-    let (mut notices, _) = drive_with(&mut supervision, 20_000, false, |_| fs::read_to_string(&exe).is_ok_and(|text| text.contains("# published")), |step| begin + hold + step * STEP_MILLISECONDS);
+-    notices.extend(drive_with(&mut supervision, 300, false, |_| false, |step| begin + hold + 20_000 + step * STEP_MILLISECONDS).0);
++    let mut notices = drive(&mut supervision, 20_000, false, |_| fs::read_to_string(&exe).is_ok_and(|text| text.contains("# published")));
++    notices.extend(drive(&mut supervision, 300, false, |_| false));
+     assert!(fs::read_to_string(&exe).unwrap().contains("# published"), "{notices:?}");
+     assert!(notices.iter().any(|line| line["en"].as_str().is_some_and(|text| text.contains("is staged"))), "{notices:?}");
+     assert_eq!(semio_framework_replica_native::installed_digest(&entry), Some(semio_framework_hash::sha256_hex(&fs::read(&published).unwrap())));
+@@ -215,7 +214,7 @@
+     let root = scratch(name);
+     let topology = MODULE.split('/').fold(root.clone(), |base, part| base.join(part)).join("🗺️topology");
+     fs::create_dir_all(&topology).unwrap();
+-    let sidecars = json!({"enabled": true, "startAfterSeconds": 0, "graceSeconds": 1, "restart": {"initialMilliseconds": 60, "maximumMilliseconds": 240, "stableMilliseconds": 60000}, "children": [{"name": "worker", "script": "child.sh", "arguments": [], "roles": ["member", "server"], "requires": "none", "enabled": true, "root": "worktree", "onRetired": "stop", "outlives": false}]});
++    let sidecars = json!({"enabled": true, "startAfterSeconds": 0, "graceSeconds": 1, "restart": {"initialMilliseconds": 60, "maximumMilliseconds": 240, "stableMilliseconds": 60000}, "children": [{"name": "worker", "script": "child.sh", "arguments": [], "roles": ["member", "server"], "requires": "none", "enabled": true, "root": "worktree", "onRetired": "stop"}]});
+     fs::write(topology.join("🔣️.json"), json!({"sidecars": sidecars}).to_string()).unwrap();
+     program(&root.join("child.sh"), "exec sleep 30");
+     root
+@@ -238,7 +237,7 @@
+     waiting.attester_ready();
+     drive(&mut waiting, 10_000, false, |supervision| supervision.sidecar_rows().iter().any(|row| row["state"] == "running"));
+     let fresh = health_of(&root).unwrap();
+-    let after = (0..200).find_map(|_| { thread::sleep(Duration::from_millis(50)); let now = now(); waiting.tick(now, true, Retirement::None, false, &mut |_| {}); health_of(&root).filter(|row| row["ticks"].as_u64().unwrap_or(0) > 0) });
++    let after = (0..200).find_map(|_| { thread::sleep(Duration::from_millis(50)); let now = now(); waiting.tick(now, true, false, false, &mut |_| {}); health_of(&root).filter(|row| row["ticks"].as_u64().unwrap_or(0) > 0) });
+     waiting.close(now());
+     let _ = fresh;
+     let published = after.expect("a later record shows the supervisor loop ticking");

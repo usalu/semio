@@ -30,12 +30,24 @@
         "name": "repo-release",
         "timeDigits": 15,
         "sourceHeal": "heal",
-        "contractsDirectory": "green-contracts"
+        "contractsDirectory": "green-contracts",
+        "signatureRole": "cache-write",
+        "signatureLabel": "green-receipt"
       }
     },
     "Sha256": {
       "type": "string",
       "pattern": "^[a-f0-9]{64}$"
+    },
+    "Artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "sha256", "bytes"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "maxLength": 64},
+        "sha256": {"$ref": "#/definitions/Sha256"},
+        "bytes": {"type": "integer", "minimum": 1}
+      }
     },
     "Receipt": {
       "type": "object",
@@ -54,9 +66,14 @@
         "smoke",
         "publishedAtMs",
         "publisher",
-        "contracts"
+        "contracts",
+        "signature"
       ],
       "properties": {
+        "dispatcher": {
+          "description": "EN: The dispatcher executable that travels with the binary, when the release has one. DE: Die Dispatcher-Programmdatei, die mit dem Programm reist, wenn die Veröffentlichung eine hat.",
+          "$ref": "#/definitions/Artifact"
+        },
         "version": {
           "const": 1
         },
@@ -135,6 +152,16 @@
             }
           }
         },
+        "dispatcher": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "sha256", "bytes"],
+          "properties": {
+            "name": {"enum": ["repo-dispatch", "repo-dispatch.exe"]},
+            "sha256": {"$ref": "#/definitions/Sha256"},
+            "bytes": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+          }
+        },
         "smoke": {
           "type": "object",
           "additionalProperties": false,
@@ -166,6 +193,16 @@
           "maxProperties": 16,
           "additionalProperties": {
             "$ref": "#/definitions/Sha256"
+          }
+        },
+        "signature": {
+          "description": "EN: Ed25519 signature of the fleet identity of the publisher over the canonical receipt without this field. DE: Ed25519-Signatur der Flottenidentität des Veröffentlichers über den kanonischen Beleg ohne dieses Feld.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["origin", "value"],
+          "properties": {
+            "origin": {"type": "string", "minLength": 1, "maxLength": 128},
+            "value": {"type": "string", "minLength": 1, "maxLength": 256}
           }
         }
       }
@@ -221,6 +258,8 @@
         "noManifest": "the build carries no built-artifacts manifest",
         "noRecord": "the payload record is not in the fleet store",
         "alreadyPublished": "a receipt of this binary is already published",
+        "unsigned": "the receipt carries no signature",
+        "badSignature": "no receipt of this host class carries a valid signature of a registered fleet origin",
         "incompatible": "every receipt was built against other contract files than the checkout holds",
         "noContracts": "the contract files of the checkout or of the binary could not be read",
         "noNewer": "the installed generation is stale and no compatible receipt is newer than it"

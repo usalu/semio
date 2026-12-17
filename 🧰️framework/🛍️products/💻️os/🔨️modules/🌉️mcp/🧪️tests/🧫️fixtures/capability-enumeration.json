@@ -1,0 +1,14 @@
+[
+  {
+    "query": "",
+    "enumerates": true
+  },
+  {
+    "query": "   ",
+    "enumerates": true
+  },
+  {
+    "query": "the",
+    "enumerates": false
+  }
+]

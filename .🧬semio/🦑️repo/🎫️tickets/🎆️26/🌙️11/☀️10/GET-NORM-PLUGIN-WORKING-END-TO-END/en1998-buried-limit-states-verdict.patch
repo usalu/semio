@@ -1,0 +1,128 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/buried-pipe-limit-states.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/buried-pipe-limit-states.rs
+@@ -31,10 +31,10 @@
+     };
+     let (ultimate_status, ultimate_en, ultimate_de) = match ultimate {
+         Some(true) => (CheckStatus::Info, "The project reports that the ultimate limit state is fulfilled.", "Das Projekt weist die Erfüllung des Grenzzustands der Tragfähigkeit aus."),
+-        Some(false) => (CheckStatus::Warning, "The project reports that the ultimate limit state is unmet.", "Das Projekt weist einen nicht erfüllten Grenzzustand der Tragfähigkeit aus."),
++        Some(false) => (CheckStatus::Fail, "The project reports that the ultimate limit state is unmet.", "Das Projekt weist einen nicht erfüllten Grenzzustand der Tragfähigkeit aus."),
+         None => (CheckStatus::UnverifiedBasis, "Record the ultimate verification and its project risk basis.", "Tragfähigkeitsnachweis und zugehörige projektbezogene Risikogrundlage erfassen."),
+     };
+-    let ultimate_detail = if ultimate.is_some() { format!("{reference}; {ultimate_source}") } else { reference.into() };
++    let ultimate_detail = if ultimate.is_some() { format!("{reference} · {ultimate_source}") } else { reference.into() };
+     let ultimate_row = Row::evidence("uls", "Ultimate limit state evidence", "Nachweis des Grenzzustands der Tragfähigkeit", ultimate_status,
+         LocalizedCopy::new(format!("{ultimate_en} ({ultimate_detail})"), format!("{ultimate_de} ({ultimate_detail})")));
+ 
+@@ -42,13 +42,13 @@
+         ("by-uls", "permanent", Some(true), _) => ("dls-by-uls", CheckStatus::Info,
+             "The documented ultimate verification is used for damage limitation for this permanent ground deformation hazard under 6.3.1(3).",
+             "Für diese Gefährdung durch bleibende Bodenverformung wird nach 6.3.1(3) der dokumentierte Tragfähigkeitsnachweis zur Schadensbegrenzung herangezogen."),
+-        ("by-uls", "permanent", Some(false), _) => ("dls-by-uls", CheckStatus::Warning,
++        ("by-uls", "permanent", Some(false), _) => ("dls-by-uls", CheckStatus::UnverifiedBasis,
+             "An unmet ultimate verification cannot provide the damage limitation evidence.",
+             "Ein nicht erfüllter Tragfähigkeitsnachweis kann den Nachweis der Schadensbegrenzung nicht ersetzen."),
+         ("by-uls", "permanent", None, _) => ("dls-by-uls", CheckStatus::UnverifiedBasis,
+             "Provide the documented ultimate verification for this permanent ground deformation hazard.",
+             "Dokumentierten Tragfähigkeitsnachweis für diese Gefährdung durch bleibende Bodenverformung vorlegen."),
+-        ("by-uls", _, _, _) => ("dls-by-uls", CheckStatus::Warning,
++        ("by-uls", _, _, _) => ("dls-by-uls", CheckStatus::UnverifiedBasis,
+             "Assess damage limitation separately for wave effects. The single-verification provision applies to permanent ground deformation.",
+             "Schadensbegrenzung für Welleneinwirkungen gesondert nachweisen. Die Regel für einen Einzelnachweis gilt für bleibende Bodenverformungen."),
+         ("separate", _, _, "integrity") => ("dls", CheckStatus::Info,
+@@ -57,7 +57,7 @@
+         ("separate", _, _, "supply") => ("dls", CheckStatus::Info,
+             "The separate project assessment records retained supplying capacity.",
+             "Die gesonderte Projektbewertung weist die Erhaltung eines Teils der Versorgungskapazität aus."),
+-        ("separate", _, _, "neither") => ("dls", CheckStatus::Warning,
++        ("separate", _, _, "neither") => ("dls", CheckStatus::Fail,
+             "The separate project assessment reports loss of both integrity and supplying capacity.",
+             "Die gesonderte Projektbewertung weist den Verlust der Integrität und der Versorgungskapazität aus."),
+         _ => ("dls", CheckStatus::UnverifiedBasis,
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/buried-pipe-limit-states.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/buried-pipe-limit-states.json
+@@ -1,20 +1,20 @@
+ [
+-  {"name":"outside","scope":"outside","reference":"","hazard":"","ultimate":"","ultimate_source":"","route":"","damage":"","first":"NotApplicable","damage_key":null,"damage_status":null},
+-  {"name":"unknown-scope","scope":"unconfirmed","reference":"Segment S-12","hazard":"wave","ultimate":"met","ultimate_source":"ULS","route":"separate","damage":"integrity","first":"UnverifiedBasis","damage_key":null,"damage_status":null},
+-  {"name":"missing-project","scope":"buried","reference":" ","hazard":"wave","ultimate":"met","ultimate_source":"ULS","route":"separate","damage":"integrity","first":"UnverifiedBasis","damage_key":null,"damage_status":null},
+-  {"name":"unknown-hazard","scope":"buried","reference":"Segment S-12","hazard":"unknown","ultimate":"met","ultimate_source":"ULS","route":"separate","damage":"integrity","first":"UnverifiedBasis","damage_key":null,"damage_status":null},
+-  {"name":"wave-preserves-integrity","scope":"buried","reference":"Segment S-12","hazard":"wave","ultimate":"met","ultimate_source":"ULS risks","route":"separate","damage":"integrity","first":"Info","damage_key":"dls","damage_status":"Info"},
+-  {"name":"permanent-retained-supply","scope":"buried","reference":"Segment S-12","hazard":"permanent","ultimate":"met","ultimate_source":"ULS risks","route":"separate","damage":"supply","first":"Info","damage_key":"dls","damage_status":"Info"},
+-  {"name":"combined-separate","scope":"buried","reference":"Segment S-12","hazard":"combined","ultimate":"met","ultimate_source":"ULS risks","route":"separate","damage":"supply","first":"Info","damage_key":"dls","damage_status":"Info"},
+-  {"name":"permanent-qualified-uls","scope":"buried","reference":"Segment S-12","hazard":"permanent","ultimate":"met","ultimate_source":"ULS risks","route":"by-uls","damage":"unknown","first":"Info","damage_key":"dls-by-uls","damage_status":"Info"},
+-  {"name":"permanent-without-uls-reference","scope":"buried","reference":"Segment S-12","hazard":"permanent","ultimate":"met","ultimate_source":" ","route":"by-uls","damage":"unknown","first":"UnverifiedBasis","damage_key":"dls-by-uls","damage_status":"UnverifiedBasis"},
+-  {"name":"permanent-negative-uls","scope":"buried","reference":"Segment S-12","hazard":"permanent","ultimate":"not-met","ultimate_source":"ULS risks","route":"by-uls","damage":"unknown","first":"Warning","damage_key":"dls-by-uls","damage_status":"Warning"},
+-  {"name":"wave-shortcut-refused","scope":"buried","reference":"Segment S-12","hazard":"wave","ultimate":"met","ultimate_source":"ULS risks","route":"by-uls","damage":"unknown","first":"Info","damage_key":"dls-by-uls","damage_status":"Warning"},
+-  {"name":"combined-shortcut-refused","scope":"buried","reference":"Segment S-12","hazard":"combined","ultimate":"met","ultimate_source":"ULS risks","route":"by-uls","damage":"unknown","first":"Info","damage_key":"dls-by-uls","damage_status":"Warning"},
+-  {"name":"separate-negative-dls","scope":"buried","reference":"Segment S-12","hazard":"wave","ultimate":"met","ultimate_source":"ULS risks","route":"separate","damage":"neither","first":"Info","damage_key":"dls","damage_status":"Warning"},
+-  {"name":"separate-unverified-dls","scope":"buried","reference":"Segment S-12","hazard":"wave","ultimate":"met","ultimate_source":"ULS risks","route":"separate","damage":"unknown","first":"Info","damage_key":"dls","damage_status":"UnverifiedBasis"},
+-  {"name":"route-unconfirmed","scope":"buried","reference":"Segment S-12","hazard":"permanent","ultimate":"met","ultimate_source":"ULS risks","route":"unknown","damage":"integrity","first":"Info","damage_key":"dls","damage_status":"UnverifiedBasis"},
+-  {"name":"hazard-unknown-uls-independent","scope":"buried","reference":"Segment S-12","hazard":"wave","ultimate":"unknown","ultimate_source":"ULS risks","route":"separate","damage":"integrity","first":"UnverifiedBasis","damage_key":"dls","damage_status":"Info"},
+-  {"name":"permanent-unverified-uls","scope":"buried","reference":"Segment S-12","hazard":"permanent","ultimate":"unknown","ultimate_source":"ULS risks","route":"by-uls","damage":"unknown","first":"UnverifiedBasis","damage_key":"dls-by-uls","damage_status":"UnverifiedBasis"},
+-  {"name":"negative-uls-without-authority","scope":"buried","reference":"Segment S-12","hazard":"permanent","ultimate":"not-met","ultimate_source":"","route":"by-uls","damage":"unknown","first":"UnverifiedBasis","damage_key":"dls-by-uls","damage_status":"UnverifiedBasis"}
++  {"name": "outside", "scope": "outside", "reference": "", "hazard": "", "ultimate": "", "ultimate_source": "", "route": "", "damage": "", "first": "NotApplicable", "damage_key": null, "damage_status": null},
++  {"name": "unknown-scope", "scope": "unconfirmed", "reference": "Segment S-12", "hazard": "wave", "ultimate": "met", "ultimate_source": "ULS", "route": "separate", "damage": "integrity", "first": "UnverifiedBasis", "damage_key": null, "damage_status": null},
++  {"name": "missing-project", "scope": "buried", "reference": " ", "hazard": "wave", "ultimate": "met", "ultimate_source": "ULS", "route": "separate", "damage": "integrity", "first": "UnverifiedBasis", "damage_key": null, "damage_status": null},
++  {"name": "unknown-hazard", "scope": "buried", "reference": "Segment S-12", "hazard": "unknown", "ultimate": "met", "ultimate_source": "ULS", "route": "separate", "damage": "integrity", "first": "UnverifiedBasis", "damage_key": null, "damage_status": null},
++  {"name": "wave-preserves-integrity", "scope": "buried", "reference": "Segment S-12", "hazard": "wave", "ultimate": "met", "ultimate_source": "ULS risks", "route": "separate", "damage": "integrity", "first": "Info", "damage_key": "dls", "damage_status": "Info"},
++  {"name": "permanent-retained-supply", "scope": "buried", "reference": "Segment S-12", "hazard": "permanent", "ultimate": "met", "ultimate_source": "ULS risks", "route": "separate", "damage": "supply", "first": "Info", "damage_key": "dls", "damage_status": "Info"},
++  {"name": "combined-separate", "scope": "buried", "reference": "Segment S-12", "hazard": "combined", "ultimate": "met", "ultimate_source": "ULS risks", "route": "separate", "damage": "supply", "first": "Info", "damage_key": "dls", "damage_status": "Info"},
++  {"name": "permanent-qualified-uls", "scope": "buried", "reference": "Segment S-12", "hazard": "permanent", "ultimate": "met", "ultimate_source": "ULS risks", "route": "by-uls", "damage": "unknown", "first": "Info", "damage_key": "dls-by-uls", "damage_status": "Info"},
++  {"name": "permanent-without-uls-reference", "scope": "buried", "reference": "Segment S-12", "hazard": "permanent", "ultimate": "met", "ultimate_source": " ", "route": "by-uls", "damage": "unknown", "first": "UnverifiedBasis", "damage_key": "dls-by-uls", "damage_status": "UnverifiedBasis"},
++  {"name": "permanent-negative-uls", "scope": "buried", "reference": "Segment S-12", "hazard": "permanent", "ultimate": "not-met", "ultimate_source": "ULS risks", "route": "by-uls", "damage": "unknown", "first": "Fail", "damage_key": "dls-by-uls", "damage_status": "UnverifiedBasis"},
++  {"name": "wave-shortcut-refused", "scope": "buried", "reference": "Segment S-12", "hazard": "wave", "ultimate": "met", "ultimate_source": "ULS risks", "route": "by-uls", "damage": "unknown", "first": "Info", "damage_key": "dls-by-uls", "damage_status": "UnverifiedBasis"},
++  {"name": "combined-shortcut-refused", "scope": "buried", "reference": "Segment S-12", "hazard": "combined", "ultimate": "met", "ultimate_source": "ULS risks", "route": "by-uls", "damage": "unknown", "first": "Info", "damage_key": "dls-by-uls", "damage_status": "UnverifiedBasis"},
++  {"name": "separate-negative-dls", "scope": "buried", "reference": "Segment S-12", "hazard": "wave", "ultimate": "met", "ultimate_source": "ULS risks", "route": "separate", "damage": "neither", "first": "Info", "damage_key": "dls", "damage_status": "Fail"},
++  {"name": "separate-unverified-dls", "scope": "buried", "reference": "Segment S-12", "hazard": "wave", "ultimate": "met", "ultimate_source": "ULS risks", "route": "separate", "damage": "unknown", "first": "Info", "damage_key": "dls", "damage_status": "UnverifiedBasis"},
++  {"name": "route-unconfirmed", "scope": "buried", "reference": "Segment S-12", "hazard": "permanent", "ultimate": "met", "ultimate_source": "ULS risks", "route": "unknown", "damage": "integrity", "first": "Info", "damage_key": "dls", "damage_status": "UnverifiedBasis"},
++  {"name": "hazard-unknown-uls-independent", "scope": "buried", "reference": "Segment S-12", "hazard": "wave", "ultimate": "unknown", "ultimate_source": "ULS risks", "route": "separate", "damage": "integrity", "first": "UnverifiedBasis", "damage_key": "dls", "damage_status": "Info"},
++  {"name": "permanent-unverified-uls", "scope": "buried", "reference": "Segment S-12", "hazard": "permanent", "ultimate": "unknown", "ultimate_source": "ULS risks", "route": "by-uls", "damage": "unknown", "first": "UnverifiedBasis", "damage_key": "dls-by-uls", "damage_status": "UnverifiedBasis"},
++  {"name": "negative-uls-without-authority", "scope": "buried", "reference": "Segment S-12", "hazard": "permanent", "ultimate": "not-met", "ultimate_source": "", "route": "by-uls", "damage": "unknown", "first": "UnverifiedBasis", "damage_key": "dls-by-uls", "damage_status": "UnverifiedBasis"}
+ ]
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/🧰️scripts/buried-pipe-limit-states-sqlite.py
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/🧰️scripts/buried-pipe-limit-states-sqlite.py
+@@ -12,17 +12,17 @@
+     SELECT *, scope = 'buried' AND source <> '' AND hazard IN ('wave','permanent','combined') AS qualified
+     FROM inputs
+ ), ultimate_findings(result, status) AS (
+-    VALUES ('met','Info'), ('not-met','Warning')
++    VALUES ('met','Info'), ('not-met','Fail')
+ ), damage_findings(result, status) AS (
+-    VALUES ('integrity','Info'), ('supply','Info'), ('neither','Warning')
++    VALUES ('integrity','Info'), ('supply','Info'), ('neither','Fail')
+ )
+ SELECT CASE WHEN scope = 'outside' THEN 'NotApplicable'
+             WHEN qualified THEN coalesce(u.status,'UnverifiedBasis')
+             ELSE 'UnverifiedBasis' END,
+        CASE WHEN qualified THEN CASE WHEN route = 'by-uls' THEN 'dls-by-uls' ELSE 'dls' END END,
+        CASE WHEN qualified THEN
+-            CASE WHEN route = 'by-uls' AND hazard <> 'permanent' THEN 'Warning'
+-                 WHEN route = 'by-uls' THEN coalesce(u.status,'UnverifiedBasis')
++            CASE WHEN route = 'by-uls' AND hazard = 'permanent' AND u.status = 'Info' THEN 'Info'
++                 WHEN route = 'by-uls' THEN 'UnverifiedBasis'
+                  ELSE coalesce(d.status,'UnverifiedBasis') END END
+ FROM admissible
+ LEFT JOIN ultimate_findings u ON ultimate_source <> '' AND u.result = ultimate
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
+@@ -525,7 +525,7 @@
+     let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/buried-pipe-limit-states.json")).unwrap();
+     let status = |key| match key {
+         "Info" => CheckStatus::Info,
+-        "Warning" => CheckStatus::Warning,
++        "Fail" => CheckStatus::Fail,
+         "UnverifiedBasis" => CheckStatus::UnverifiedBasis,
+         "NotApplicable" => CheckStatus::NotApplicable,
+         _ => panic!("unexpected fixture state"),
+@@ -538,6 +538,11 @@
+         let results = evaluate_design_case(&case, AnnexChoice::En);
+         assert!(results.iter().all(|result| result.evidence_only), "{row}");
+         assert_eq!(results[0].status, status(row["first"].as_str().unwrap()), "{row}");
++        let mut report = semio_s_plugin_norm_compliance::CheckReport::default();
++        report.extend(results.iter().cloned());
++        let blocks_compliance = ["first", "damage_status"].into_iter().any(|field|
++            matches!(row[field].as_str(), Some("Fail" | "UnverifiedBasis")));
++        assert_eq!(report.complies(), !blocks_compliance, "{row}");
+         if let Some(key) = row["damage_key"].as_str() {
+             assert_eq!(results.len(), 2, "{row}");
+             assert_eq!(results[0].id, "en1998.c98-58.uls.pipeline", "{row}");

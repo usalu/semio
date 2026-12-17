@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Disk image ban law / Gesetz gegen Plattenabbilder",
+  "$comment": "EN: No source of the framework may spawn hdiutil or diskutil, name diskimagesiod, or create .dmg, .asif, .sparseimage or .sparsebundle files, count attached images (attachedImages, host.images.attached) or keep an attaches policy; storage is plain directories on every platform. DE: Keine Quelle des Frameworks darf hdiutil oder diskutil starten, diskimagesiod nennen oder .dmg-, .asif-, .sparseimage- oder .sparsebundle-Dateien anlegen, eingehängte Images zählen (attachedImages, host.images.attached) oder eine attaches-Richtlinie führen; Speicher sind auf jeder Plattform gewoehnliche Verzeichnisse.",
+  "definitions": {
+    "Rules": {
+      "const": {
+        "version": 1,
+        "extensions": [".ts", ".tsx", ".mjs", ".js", ".rs", ".py", ".sh", ".toml", ".json", ".jsonl", ".yml", ".yaml", ".plist", ".swift", ".ps1", ".cmd"],
+        "skippedDirectories": ["node_modules", "target", ".git", ".nx", ".cache"],
+        "selfDirectory": "⚖️laws/🧲️disk-image-ban",
+        "denied": [
+          {"id": "hdiutil", "pattern": "hdiutil"},
+          {"id": "diskutil", "pattern": "diskutil"},
+          {"id": "diskimagesiod", "pattern": "diskimagesiod"},
+          {"id": "dmg", "pattern": "\\.dmg\\b"},
+          {"id": "asif", "pattern": "\\.asif\\b"},
+          {"id": "sparseimage", "pattern": "\\.sparseimage\\b"},
+          {"id": "sparsebundle", "pattern": "\\.sparsebundle\\b"},
+          {"id": "attachedimages", "pattern": "attachedImages|host\\.images\\.attached"},
+          {"id": "attachespolicy", "pattern": "\"attaches\"|policy\\.attaches\\b|\\battaches:\\{"}
+        ]
+      }
+    },
+    "Texts": {
+      "const": {
+        "finding": {
+          "en": "{path}:{line} names {id}; disk images are banned, storage is a plain directory.",
+          "de": "{path}:{line} nennt {id}; Plattenabbilder sind verboten, Speicher ist ein gewoehnliches Verzeichnis."
+        }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "path", "text", "expect"],
+      "properties": {
+        "name": {"type": "string"},
+        "path": {"type": "string"},
+        "text": {"type": "string"},
+        "expect": {"type": "array", "items": {"type": "array", "items": [{"type": "integer"}, {"type": "string"}], "minItems": 2, "maxItems": 2}}
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cases"],
+      "properties": {"cases": {"type": "array", "items": {"$ref": "#/definitions/Case"}}}
+    }
+  }
+}

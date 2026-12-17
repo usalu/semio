@@ -1,0 +1,71 @@
+{
+  "cases": [
+    {
+      "name": "file-without-selector",
+      "source": null,
+      "valid": true
+    },
+    {
+      "name": "draft",
+      "source": {
+        "kind": "text-draft",
+        "publicationRevision": "42",
+        "destinationDigest": "abababababababababababababababababababababababababababababababab"
+      },
+      "valid": true
+    },
+    {
+      "name": "unknown-mode",
+      "source": {
+        "kind": "other"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-digest",
+      "source": {
+        "kind": "text-draft",
+        "publicationRevision": "42",
+        "destinationDigest": "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-revision",
+      "source": {
+        "kind": "text-draft",
+        "publicationRevision": "042",
+        "destinationDigest": "abababababababababababababababababababababababababababababababab"
+      },
+      "valid": false
+    },
+    {
+      "name": "unexpected-field",
+      "source": {
+        "kind": "text-draft",
+        "publicationRevision": "42",
+        "destinationDigest": "abababababababababababababababababababababababababababababababab",
+        "path": "foreign"
+      },
+      "valid": false
+    },
+    {
+      "name": "maximum-revision",
+      "source": {
+        "kind": "text-draft",
+        "publicationRevision": "18446744073709551615",
+        "destinationDigest": "abababababababababababababababababababababababababababababababab"
+      },
+      "valid": true
+    },
+    {
+      "name": "overflow-revision",
+      "source": {
+        "kind": "text-draft",
+        "publicationRevision": "18446744073709551616",
+        "destinationDigest": "abababababababababababababababababababababababababababababababab"
+      },
+      "valid": false
+    }
+  ]
+}

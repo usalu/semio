@@ -1,0 +1,17 @@
+# Process descriptor drift
+
+The warm stage `wV1x21D/w/7fc776ebbe46dfea9f8f310e` emitted a Process JSON/Pack pair and component; the local-iterate log reports 1,036 units reused and one stage still running. The raw capture has artifact-owner metadata but no final model receipt. No completed receipt was observed.
+
+A keyed comparison with the authored Hub Process descriptor finds the tree actions and commands, updated deletion labels and semantics, new fault notice, keybinding difference and tree inputs/flow identities in examples. It also finds undo, redo, copy, cut and paste moved from actions to commands (viewer copy likewise), so the drift is broader than positional insertion of the first tree actions. The live Process and Hub Process production Rust, TOML, JSON and Pack files compared byte-for-byte equal to the logged source cut `b4a48ffd48e2` at inspection; that does not prove every framework dependency matches.
+
+The managed writer named by the describe stage is `repo run workspace:components -- describe process --profile prototype`. Write mode validates the semantic pair and publishes JSON and Pack using two atomic renames; it uses its own selected source/build, so it must not be assumed to write this specific captured stage. The ticket-local `descriptor-settle.ts` invokes the same writer on a staged pair after artifact owner, semantic pair and descriptor-versus-snapshot checks, but its artifact metadata is not a provenance receipt and it does not compare the full live source closure. No writer was run during this audit.
+
+## Receipt and live closure follow-up
+
+The published prototype Process module now has a canonical component receipt and source list. Its 21,101 sorted rows rehash to `4ac34e81cb514f493e96451dd331e4ff5d959af51948e3eb4b35b6d96e6f8030`, matching the receipt. Each row matched the live workspace: 8,773 present SHA-256 files and 12,328 absent probes (null). Rows include authored generated sources; the provenance collector excludes build and Cargo-home output paths from repository-source rows. This is a point-in-time comparison, not a held lock.
+
+The staged component is 319,605,270 bytes and hashes to the receipt’s `3526561f85926a20dab38f6a8907de9c00652ff069afbb79df42344e017a1640`; the staged Pack hashes to its semantic descriptor digest `47b17ccbe1be0454ce183f398c8b044dcf1c375e09950ec2b574090f074019d8`. The browser module Pack is byte-identical; its JSON uses different key ordering but has the same semantic value. The transpile receipt binds the canonical component receipt bytes. Both live authored descriptor files still matched the captured source cut and differed from staged outputs at inspection. These observations support settling the staged pair with a fresh recheck and coordinated shared-worktree write; they do not prove every unrecorded environmental input or guarantee the tree remains unchanged.
+
+## Post-settlement lightweight checks
+
+After the authored pair was settled, managed Bun ran the Process dev-route and bridge-hub fixture suites: 10 tests passed, 36 assertions, including four-catalog session closure, active descriptor example registration, genesis and the complete machine-pack configuration lane. The retained-route oracle also passed: 44 migrated routes, 37 bounded, one file import and six resumable, including adversarial checks. No component compiler was started. An initial invocation without `./` path prefixes was refused before tests; the corrected run passed.

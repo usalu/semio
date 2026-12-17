@@ -25,6 +25,20 @@ const source = (reads: string[], gate?: Promise<void>): CatalogSource => ({
 const reasons = (asset: Asset): readonly Issue[] => (asset.id === "bad-one" ? [{ path: "$.rig", code: "broken", message: { en: "Broken rig", de: "Defektes Modell" } }] : []);
 
 describe("catalog store", () => {
+  it("limits competing first-frame requests and skips cancelled cards", async () => {
+    const store = new CatalogStore({ manifest: async () => manifest, category: async () => null });
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => { finish = resolve; });
+    const load = vi.spyOn(store, "loadAsset").mockReturnValue(pending);
+    const controller = new AbortController();
+    const requests = Array.from({ length: 8 }, (_, index) => store.loadPreview(entry("figure-" + index), controller.signal));
+    expect(load).toHaveBeenCalledTimes(4);
+    controller.abort();
+    finish();
+    await Promise.all(requests);
+    expect(load).toHaveBeenCalledTimes(4);
+  });
+
   it("loads nothing until a category is asked for, then validates every asset with progress", async () => {
     const reads: string[] = [];
     const store = new CatalogStore(source(reads), reasons);

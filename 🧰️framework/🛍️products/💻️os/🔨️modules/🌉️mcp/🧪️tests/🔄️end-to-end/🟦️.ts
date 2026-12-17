@@ -10,6 +10,7 @@ import { CallToolResultSchema, ReadResourceResultSchema } from "@modelcontextpro
 import { validateJsonSchemaSubset } from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import workflowSchema from "./🧬️schema/🔣️.json" with { type: "json" };
 import workflow from "./🧫️fixtures/🔣️.json" with { type: "json" };
+import registry from "../../🧬️schema/🔣️.json" with { type: "json" };
 import { repoTestArtifactEnvironment } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏃️process/🌿️environment/🧪️test-output/🟦️.ts";
 
 const repoRoot = findWorkspaceRoot();
@@ -181,12 +182,29 @@ describe("semio-os-mcp — end to end", () => {
     }
   });
 
-  it("every tool advertises an object-typed input schema, and an object-typed output schema when it has one", async () => {
+  it("publishes portable object schemas for every tool input and output", async () => {
     const proc = await openServer();
     const { tools } = (await proc.request("tools/list", {})).result as ToolListResult;
+    const oracle = new Ajv({ strict: true, addUsedSchema: false });
     for (const tool of tools) {
-      expect(tool.inputSchema.type, `${tool.name} inputSchema`).toBe("object");
-      if (tool.outputSchema !== undefined) expect(tool.outputSchema.type, `${tool.name} outputSchema`).toBe("object");
+      for (const key of ["inputSchema", "outputSchema"] as const) {
+        const schema = tool[key];
+        expect(schema?.type, `${tool.name} ${key}`).toBe("object");
+        expect(() => oracle.compile(schema!), `${tool.name} ${key}`).not.toThrow();
+      }
+    }
+  });
+
+  it("publishes the prepared action expiry as a portable unsigned integer", async () => {
+    const proc = await openServer();
+    const { tools } = (await proc.request("tools/list", {})).result as ToolListResult;
+    const output = tools.find(tool => tool.name === "action_prepare")?.outputSchema;
+    const branches = output?.anyOf as Array<{ properties?: Record<string, object> }>;
+    const expiry = branches.find(branch => branch.properties?.expiresAtMs)?.properties?.expiresAtMs;
+    expect(expiry).toEqual(registry.$defs.PreparedActionReport.properties.expiresAtMs);
+    const validate = new Ajv().compile(expiry!);
+    for (const value of [-1, 0, 0.5, 1_000]) {
+      expect(validate(value)).toBe(Number.isInteger(value) && value >= 0);
     }
   });
 

@@ -68,6 +68,13 @@ for case in FIXTURE["channelPick"]:
     check(pick(case)==case["expected"],"pick "+case["name"])
 for case in FIXTURE["channelBackoff"]:
     check(min(60000*2**(case["attempts"]-1),3600000)==case["expectedMs"],"backoff %d"%case["attempts"])
+dead=SCHEMA["definitions"]["DeadRecovery"]["const"]
+def dead_recovery(case):
+    if case["state"]!="recovering": return "keep"
+    deadline=case["deadlineMs"] if case["deadlineMs"] is not None else case["atMs"]+dead["legacyDeadlineMilliseconds"]
+    return "abandon" if case["nativeSealedRun"] or case["nowMs"]>=deadline+dead["graceMilliseconds"] else "keep"
+for case in FIXTURE["deadRecovery"]:
+    check(dead_recovery(case)==case["expected"],"dead recovery "+case["name"])
 policy=SCHEMA["definitions"]["BootChannel"]["const"]
 check(policy["maximumAttempts"]==5 and policy["backoffMilliseconds"]==60000 and policy["backoffMaximumMilliseconds"]==3600000,"channel policy")
 for code,row in policy["messages"].items(): check(bool(row["en"]) and bool(row["de"]),"channel message "+code)

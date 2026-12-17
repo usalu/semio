@@ -1,0 +1,54 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🛬️follow/🦀️.rs
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🛬️follow/🦀️.rs
+@@ -2,7 +2,7 @@
+ //! @see ../../🛬️engine-follow/🦀️.rs
+ 
+ use super::{absolute, wall, Error, Known, Replica, Settings};
+-use semio_framework_replica_engine_follow::{fault, put, link, remove, release_stale, replacement_held, select_behind, stage_ahead, tend_resolutions, Budget, Follower, Followed, Step, PLAN_PATHS};
++use semio_framework_replica_engine_follow::{fault, put, link, remove, release_stale, replacement_held, select_behind, stage_ahead, Budget, Follower, Followed, Step, PLAN_PATHS};
+ use semio_framework_replica_apply::{durable::{Durability, TornLedger}, partial::ApplyState};
+ use semio_framework_replica_boundary::policy::{link_refusal, shared};
+ use semio_framework_replica_git::index_realm;
+@@ -21,7 +21,6 @@
+     fn bases(&self) -> &HashMap<String, String> { &self.bases }
+     fn lineage(&self) -> &Lineage { &self.lineage }
+     fn receive_only(&self) -> bool { self.receive_only }
+-    fn event_knows(&self, sha256: &str) -> bool { Replica::event_knows(self, sha256) }
+     fn folded_events(&self) -> u64 { self.stats.folded_events }
+     fn apply_state(&self) -> &ApplyState { &self.apply_state }
+     fn apply_state_mut(&mut self) -> &mut ApplyState { &mut self.apply_state }
+@@ -32,8 +31,6 @@
+     fn prestaged(&self) -> &HashMap<String, (String, PathBuf, u64)> { &self.prestaged }
+     fn prestaged_mut(&mut self) -> &mut HashMap<String, (String, PathBuf, u64)> { &mut self.prestaged }
+     fn echoes_mut(&mut self) -> &mut HashMap<String, EchoRecord> { &mut self.echoes }
+-    fn sets(&self) -> &semio_framework_replica_engine_sets::Sets { &self.sets }
+-    fn sets_mut(&mut self) -> &mut semio_framework_replica_engine_sets::Sets { &mut self.sets }
+     fn echo_held_mut(&mut self) -> &mut HashMap<String, String> { &mut self.echo_held }
+     fn echo_restores(&self) -> &HashSet<String> { &self.echo_restores }
+     fn echo_restores_mut(&mut self) -> &mut HashSet<String> { &mut self.echo_restores }
+@@ -60,7 +57,6 @@
+         self.proof_step(budget.slice.map_or(std::time::Duration::MAX, |slice| slice / 4));
+         self.rejudge_step(budget.slice.map_or(std::time::Duration::MAX, |slice| slice / 4));
+         self.refold_step();
+-        tend_resolutions(self)?;
+         self.at("releases");
+         self.drain_releases()?;
+         self.at("gate-settle");
+@@ -87,17 +83,6 @@
+         }
+         self.at("apply");
+         let applying = std::time::Instant::now();
+-        let landed = crate::follow::sets::gate_sets(self, &queue, budget);
+-        for (path, hlc, sha256) in &landed.committed {
+-            self.queue.remove(path);
+-            self.stuck.remove(path);
+-            self.strand.settle(path);
+-            self.strand.wants.release_blob(sha256);
+-            followed.applied += 1;
+-            self.stats.applied += 1;
+-            if let Ok(at) = semio_framework_replica_journal::hlc::parse_hlc(hlc) { if at.ms >= self.started_ms { self.latency.apply(wall(&self.settings) as f64 - at.ms as f64); } }
+-        }
+-        if !landed.committed.is_empty() || !landed.held.is_empty() { queue.retain(|path| !landed.held.contains(path) && self.queue.contains(path)); }
+         stage_ahead(self, &queue, budget, turn);
+         let mut handled = 0usize;
+         let mut replacement: std::collections::HashMap<String, bool> = std::collections::HashMap::new();

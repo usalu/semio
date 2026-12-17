@@ -1,0 +1,56 @@
+--- a/local.rs	2026-12-16 15:30:42
++++ b/local.rs	2026-12-16 15:30:57
+@@ -44,8 +44,13 @@
+     serde_json::from_str(&buffer).map_err(io::Error::other)
+ }
+ 
+-fn local_budget_reached(wall: Duration, service: Duration, limit: Duration) -> bool {
+-    wall.saturating_sub(service) >= limit
++/// ⏳️ Active planning work against waiting: the budget counts the CPU time of this thread (starved or blocked time is no work); without a thread CPU clock it counts wall time minus service time. Vectors: `🧪️tests/active-budget.json`, shared with the TypeScript test.
++fn local_budget(wall: Duration, service: Duration, cpu: Option<Duration>, limit: Duration) -> (Duration, Duration, bool) {
++    let (active, waiting) = match cpu {
++        Some(cpu) => (cpu, wall.saturating_sub(service).saturating_sub(cpu)),
++        None => (wall.saturating_sub(service), Duration::ZERO),
++    };
++    (active, waiting, active >= limit)
+ }
+ 
+ struct Channel<'a, I, O> { input: I, output: O, service_time: &'a Cell<Duration> }
+@@ -319,11 +324,16 @@
+         return Err(io::Error::other("Exact typecheck inputs required"));
+     }
+     let now = Instant::now();
++    let cpu_start = semio_framework_trace::turn_time::thread_cpu_time().unwrap_or_default();
+     let limit = Duration::from_millis(policy()["budgetMs"].as_u64().unwrap());
+     let signal = version::observe_cancellation().ok_or_else(||io::Error::other("Typecheck cancellation unavailable"))?;
+-    let expired = || local_budget_reached(now.elapsed(),service_time.get(),limit);
++    let measure = || local_budget(now.elapsed(),service_time.get(),semio_framework_trace::turn_time::thread_cpu_time().map(|cpu|cpu.saturating_sub(cpu_start)),limit);
++    let expired = || measure().2;
+     let result = execute(&mut channel,&root,&cache,&start,now,&|| signal() || expired()).map_err(|error| {
+-        if error.key=="cancelled" && !signal() && expired() { Refusal::new("planner.timeout",json!({"seconds":limit.as_secs()})) } else { error }
++        if error.key=="cancelled" && !signal() && expired() {
++            let (active, waiting, _) = measure();
++            Refusal::new("planner.timeout",json!({"seconds":active.as_secs(),"waiting":waiting.as_secs()}))
++        } else { error }
+     });
+     let response = match result {
+         Ok(result) => json!({"version":1,"kind":"result","result":result}),
+@@ -340,11 +350,15 @@
+ 
+ #[cfg(test)]
+ #[test]
+-fn the_local_clock_excludes_time_spent_waiting_on_another_service() {
+-    let rows: Vec<Value> = serde_json::from_str(include_str!("🧪️tests/phase-budget.json")).unwrap();
++fn the_local_budget_counts_active_work_and_reports_waiting() {
++    let rows: Vec<Value> = serde_json::from_str(include_str!("🧪️tests/active-budget.json")).unwrap();
+     for row in rows {
+         let duration = |key: &str| Duration::from_millis(row[key].as_u64().unwrap());
+-        assert_eq!(local_budget_reached(duration("wall"),duration("service"),duration("limit")),row["expired"]);
++        let cpu = row["cpu"].as_u64().map(Duration::from_millis);
++        let (active, waiting, expired) = local_budget(duration("wall"),duration("service"),cpu,duration("limit"));
++        assert_eq!((active.as_millis() as f64/1000.).round() as u64,row["activeSeconds"].as_u64().unwrap(),"{}",row["name"]);
++        assert_eq!((waiting.as_millis() as f64/1000.).round() as u64,row["waitingSeconds"].as_u64().unwrap(),"{}",row["name"]);
++        assert_eq!(expired,row["expired"],"{}",row["name"]);
+     }
+ }
+ 

@@ -1,0 +1,12 @@
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+const {parseMatrixV1}=await import(resolve("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🟦️.ts"));
+const matrix=parseMatrixV1(JSON.parse(readFileSync("✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧮️matrix/🔣️.json","utf8")));
+const row=matrix.rows.find(row=>row.id==="export");
+if(!row)throw Error("missing export");
+console.log(`export row admitted: ${row.steps.length} steps`);
+const {productLabelCataloguesV1}=await import(resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🏷️catalogues/🟦️.ts"));
+const {admitMatrixLabelsV1}=await import(resolve("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🟦️.ts"));
+const suite=JSON.parse(readFileSync("✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json","utf8"));
+admitMatrixLabelsV1(matrix,productLabelCataloguesV1(process.cwd(),suite.catalogues));
+console.log("all matrix labels admitted in English and German");

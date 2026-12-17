@@ -1,0 +1,218 @@
+{
+  "cases": [
+    {
+      "name": "fits down to the host room when the room is below the working set plus headroom (repro: 8 GiB need, 10 GiB room)",
+      "platform": "darwin",
+      "rule": {
+        "volumeBytes": 214748364800,
+        "headroomPercent": 100
+      },
+      "facts": {
+        "needBytes": 8589934592,
+        "hostFreeBytes": 32212254720
+      },
+      "derived": {
+        "capBytes": 25769803776,
+        "floorBytes": 21474836480
+      },
+      "expected": {
+        "capacityBytes": 10737418240
+      }
+    },
+    {
+      "name": "takes the cap when the host has more room than the cap",
+      "platform": "darwin",
+      "rule": {
+        "volumeBytes": 214748364800,
+        "headroomPercent": 100
+      },
+      "facts": {
+        "needBytes": 8589934592,
+        "hostFreeBytes": 64424509440
+      },
+      "derived": {
+        "capBytes": 25769803776,
+        "floorBytes": 21474836480
+      },
+      "expected": {
+        "capacityBytes": 25769803776
+      }
+    },
+    {
+      "name": "takes the working set exactly when the room equals it",
+      "platform": "darwin",
+      "rule": {
+        "volumeBytes": 214748364800,
+        "headroomPercent": 100
+      },
+      "facts": {
+        "needBytes": 8589934592,
+        "hostFreeBytes": 30064771072
+      },
+      "derived": {
+        "capBytes": 25769803776,
+        "floorBytes": 21474836480
+      },
+      "expected": {
+        "capacityBytes": 8589934592
+      }
+    },
+    {
+      "name": "refuses host-free only below the working set",
+      "platform": "darwin",
+      "rule": {
+        "volumeBytes": 214748364800,
+        "headroomPercent": 100
+      },
+      "facts": {
+        "needBytes": 8589934592,
+        "hostFreeBytes": 28991029248
+      },
+      "derived": {
+        "capBytes": 25769803776,
+        "floorBytes": 21474836480
+      },
+      "expected": {
+        "refused": "host-free"
+      }
+    },
+    {
+      "name": "refuses the cap when the working set exceeds it",
+      "platform": "darwin",
+      "rule": {
+        "volumeBytes": 214748364800,
+        "headroomPercent": 100
+      },
+      "facts": {
+        "needBytes": 32212254720,
+        "hostFreeBytes": 107374182400
+      },
+      "derived": {
+        "capBytes": 25769803776,
+        "floorBytes": 21474836480
+      },
+      "expected": {
+        "refused": "cap"
+      }
+    },
+    {
+      "name": "stops at the maximum image bytes of the rule",
+      "platform": "darwin",
+      "rule": {
+        "volumeBytes": 214748364800,
+        "maximumImageBytes": 12884901888,
+        "headroomPercent": 100
+      },
+      "facts": {
+        "needBytes": 8589934592,
+        "hostFreeBytes": 107374182400
+      },
+      "derived": {
+        "capBytes": 12884901888,
+        "floorBytes": 21474836480
+      },
+      "expected": {
+        "capacityBytes": 12884901888
+      }
+    },
+    {
+      "name": "fits down to the budget room",
+      "platform": "darwin",
+      "rule": {
+        "volumeBytes": 214748364800,
+        "headroomPercent": 100
+      },
+      "facts": {
+        "needBytes": 8589934592,
+        "hostFreeBytes": 107374182400,
+        "budgetRoomBytes": 10737418240
+      },
+      "derived": {
+        "capBytes": 25769803776,
+        "floorBytes": 21474836480
+      },
+      "expected": {
+        "capacityBytes": 10737418240
+      }
+    },
+    {
+      "name": "refuses the budget below the working set",
+      "platform": "darwin",
+      "rule": {
+        "volumeBytes": 214748364800,
+        "headroomPercent": 100
+      },
+      "facts": {
+        "needBytes": 8589934592,
+        "hostFreeBytes": 107374182400,
+        "budgetRoomBytes": 7516192768
+      },
+      "derived": {
+        "capBytes": 25769803776,
+        "floorBytes": 21474836480
+      },
+      "expected": {
+        "refused": "budget"
+      }
+    },
+    {
+      "name": "fits down to the commitment room aligned down",
+      "platform": "darwin",
+      "rule": {
+        "volumeBytes": 214748364800,
+        "headroomPercent": 100
+      },
+      "facts": {
+        "needBytes": 8589934592,
+        "hostFreeBytes": 107374182400,
+        "hostRoomBytes": 10200547328
+      },
+      "derived": {
+        "capBytes": 25769803776,
+        "floorBytes": 21474836480
+      },
+      "expected": {
+        "capacityBytes": 9663676416
+      }
+    },
+    {
+      "name": "refuses the commitment below the working set",
+      "platform": "darwin",
+      "rule": {
+        "volumeBytes": 214748364800,
+        "headroomPercent": 100
+      },
+      "facts": {
+        "needBytes": 8589934592,
+        "hostFreeBytes": 107374182400,
+        "hostRoomBytes": 8482560409
+      },
+      "derived": {
+        "capBytes": 25769803776,
+        "floorBytes": 21474836480
+      },
+      "expected": {
+        "refused": "commitment"
+      }
+    },
+    {
+      "name": "raises a tiny working set to the protocol minimum",
+      "platform": "darwin",
+      "rule": {
+        "volumeBytes": 214748364800,
+        "headroomPercent": 100
+      },
+      "facts": {
+        "needBytes": 536870912,
+        "hostFreeBytes": 107374182400
+      },
+      "derived": {
+        "capBytes": 25769803776,
+        "floorBytes": 21474836480
+      },
+      "expected": {
+        "capacityBytes": 25769803776
+      }
+    }
+  ]
+}

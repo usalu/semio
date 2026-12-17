@@ -1,0 +1,7 @@
+import {readFileSync} from "node:fs";
+import {resolve,dirname,relative,normalize} from "node:path";
+import {syntaxRowsOfSnapshotV1,missingExportRowsOfSnapshotV1,unresolvedImportRowsOfSnapshotV1,schemaRowsOfSnapshotV1} from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts";
+const root="/Users/ueli/Documents/semio",selected=["🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts","🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🟦️.ts","🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧊️frozen/🟦️.ts"],scan=new Bun.Transpiler({loader:"ts"}),all=new Map();
+for(const name of selected){const text=readFileSync(resolve(root,name));all.set(name,{path:name,base64:text.toString("base64")});for(const item of scan.scanImports(text.toString()))if(/^\.{1,2}\//u.test(item.path)){const file=normalize(resolve(dirname(resolve(root,name)),item.path)),key=relative(root,file).split("\\").join("/");try{all.set(key,{path:key,base64:readFileSync(file).toString("base64")});}catch{}}}
+const files=[...all.values()],checked=selected.map(path=>({path}));
+console.log(JSON.stringify({files:files.length,syntax:syntaxRowsOfSnapshotV1(files.filter(f=>selected.includes(f.path))),exports:missingExportRowsOfSnapshotV1(files,undefined,checked),unresolved:unresolvedImportRowsOfSnapshotV1(root,files,undefined,files.filter(f=>selected.includes(f.path))),schema:schemaRowsOfSnapshotV1(files,undefined,files.filter(f=>selected.includes(f.path)))}));

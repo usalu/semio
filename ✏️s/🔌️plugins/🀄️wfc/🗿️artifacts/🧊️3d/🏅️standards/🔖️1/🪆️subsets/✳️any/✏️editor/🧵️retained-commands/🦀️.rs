@@ -21,6 +21,7 @@ pub const WFC_3D_NODE_GRAPH_VIEWPORT: &str = "nodeGraphViewport";
 /// the running app however it is classified.
 pub const WFC_3D_RETAINED_TOOL_IDS: &[&str] = &[
     "change-seed",
+    "change-solver",
     "create-slot",
     "delete-slot",
     "move-slot",
@@ -38,7 +39,6 @@ pub const WFC_3D_RETAINED_TOOL_IDS: &[&str] = &[
     "change-rule",
     "delete-rule",
     "change-edge",
-    "change-solver",
     "change-camera",
     "change-orbit",
     "change-active-tile",
@@ -73,6 +73,7 @@ const fn config_route(tool_id: &'static str) -> semio_plugin::ArtifactToolPublic
 /// re-picking the document it already holds emits nothing, so no phantom undo entry is minted.
 const WFC_3D_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] = &[
     artifact_route("change-seed"),
+    artifact_route("change-solver"),
     artifact_route("create-slot"),
     artifact_route("delete-slot"),
     artifact_route("move-slot"),
@@ -90,7 +91,6 @@ const WFC_3D_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContr
     artifact_route("change-rule"),
     artifact_route("delete-rule"),
     artifact_route("change-edge"),
-    artifact_route("change-solver"),
     config_route("change-camera"),
     config_route("change-orbit"),
     config_route("change-active-tile"),

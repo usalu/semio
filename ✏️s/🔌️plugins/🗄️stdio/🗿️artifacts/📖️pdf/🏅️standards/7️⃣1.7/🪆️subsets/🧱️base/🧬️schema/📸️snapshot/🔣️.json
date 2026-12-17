@@ -459,11 +459,8 @@
         {
           "type": "array",
           "items": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 0
-            }
+            "type": "string",
+            "contentEncoding": "base64"
           },
           "minItems": 2,
           "maxItems": 2
@@ -3616,11 +3613,8 @@
           }
         },
         "data": {
-          "type": "array",
-          "items": {
-            "type": "integer",
-            "minimum": 0
-          }
+          "type": "string",
+          "contentEncoding": "base64"
         },
         "creationDate": {
           "anyOf": [
@@ -6365,11 +6359,8 @@
               "const": "str"
             },
             "value": {
-              "type": "array",
-              "items": {
-                "type": "integer",
-                "minimum": 0
-              }
+              "type": "string",
+              "contentEncoding": "base64"
             }
           },
           "required": [
@@ -6459,11 +6450,8 @@
               }
             },
             "data": {
-              "type": "array",
-              "items": {
-                "type": "integer",
-                "minimum": 0
-              }
+              "type": "string",
+              "contentEncoding": "base64"
             },
             "filters": {
               "type": "array",
@@ -9284,11 +9272,8 @@
             "globals": {
               "anyOf": [
                 {
-                  "type": "array",
-                  "items": {
-                    "type": "integer",
-                    "minimum": 0
-                  }
+                  "type": "string",
+                  "contentEncoding": "base64"
                 },
                 {
                   "type": "null"
@@ -10242,12 +10227,8 @@
               "const": "samples"
             },
             "packed": {
-              "type": "array",
-              "items": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 255
-              }
+              "type": "string",
+              "contentEncoding": "base64"
             }
           },
           "additionalProperties": false

@@ -1,0 +1,16 @@
+# Native paste payload cancellation
+
+The isolated ingress candidate hands back decoder failures before opening another dependent close turn. Cancellation before decoder admission leaves the untouched request with its original owner. After receiver and packet-proof cleanup, the payload owner chooses between the packet and a standalone argument source. Each action freezes its original target, Source turn, body, work and grant. The restricted native decoder resumes pending replies and retains the complete typed retirement failure. The parent only clears the inline authority and owner slots after their children have returned.
+
+The packet quote follows the actual close order. The staged quotes cover its close marker, held array, original coordinates, raw JSON driver, counted pack and fragment aliases, projection header, and the argument source. The raw quote adds its actual source validation work and preserves the JSON child's page release, depth and item grant. The staged coordinator quotes also cover coverage queries, prefix and row index backing, the held cell, relative route, row lookup and final span. Consumer and staging children still need their own complete quote tree. The ingress returns `PacketResident` on a frontier with no supported quote and retains all remaining custody.
+
+## Verification
+
+- `20261213T041714923Z-72213-ack2vv` compiles the exact standalone argument driver against modeled native control. It verifies wrong grants and owner rejection, resuming the same original owner and retaining the child refusal.
+- `20261213T041942910Z-74173-z36ahf` compiles the joined payload driver against modeled native control. Both cases passed. The added packet case verifies that an unquoted branch stays resident, a one-item grant cannot drive a two-item quote, and the actual planned target receives both phases. These fixtures do not exercise the production decoder, packet parser or escrow ledger.
+- The production-cut test `borrowed_native_packet::original_close_producer_retires_partial_clipboard_arguments` runs the real packet crate's producer at 20 interruption points and checks its work and heap receipts. The exact test and producer were installed only in the isolated FE overlay. Their shared replica paths were independently absent before and after the write. The managed runner stopped before compilation with exit 75 at 2.5 GiB free and an 8 GiB floor. It reclaimed zero bytes.
+- The coordinator leaf quotes plus action and owner compositions remain in the ticket. All staged Rust source checked in the verification run parses. Exact preimages remain in the stage manifests.
+
+## Remaining integration
+
+Complete the staging and consumer close quote leaves and verify that the real scoped grants fund them at one step per turn, including retained page releases. Add a mounted cancellation case for an active payload fault and one for cancellation after the packet transfers into worksheet work. Preserve independent decoder, settlement, payload and Source failures until each has a paid handback. The nonzero array formula translator remains incomplete, with bounded row and column primitives staged separately. The production registration and cross-platform and bilingual browser acceptance remain open. No shared product files were written.

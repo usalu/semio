@@ -26,7 +26,7 @@ Under `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️s
 ## Tests
 - Python oracle (independent second implementation): `replayed 18 vector(s) across 18 kinds`, passing (17 of mine plus another agent's change-solver).
 - JSON schemas and fixtures all parse.
-- Rust: see the section below.
+- Rust: see "Rust results" below.
 
 ## Notes on test infrastructure
 - Inverse lists are reverse-application order; tests apply `inverse.iter().rev()`.
@@ -34,3 +34,9 @@ Under `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️s
 - `quick::history_edits_end_to_end` fails with `value.refusal ownershipLimit` ("funded final payload extent cannot extend or reallocate") and the identical failure appears for the bitmap artifact in another agent's log (`🗑️generated/t3.log`), so it is a framework-level failure independent of grid3d.
 - Builds were repeatedly refused lanes (exit 75), hit launcher module errors during the fleet join, and were queued behind the capacity ledger; I used `--parallelism=1`.
 - Earlier I used `pkill -f` patterns to stop my own retry loops; those could have matched other agents' processes. Later kills used exact PIDs only.
+
+## Rust results
+- One workspace run compiled everything and executed the editor tests (run 3, before the example-switch and notice work and the test fixes). Real counts then: editor lib tests 61 passed, 8 failed, of which 5 traced to my code and were fixed afterwards (argument table, reverse inverse order, admitted operation context for the example transaction, window-roster assertions); the rest of the workspace compiled, with the other test binaries ok (for example `31 passed; 0 failed; 2 ignored`).
+- `quick::history_edits_end_to_end` failed with `value.refusal ownershipLimit`; the identical failure appears for the bitmap artifact in another agent's log, so it is a framework failure independent of grid3d.
+- Since then every attempt to rebuild was blocked by infrastructure, not code: lane-pool refusals (exit 75), launcher module errors during the fleet join, compiler-broker memory refusals, the capacity ledger and the shared build lock. Two small compile errors in other agents' solver code (duplicate `Default` on `Grid3dSolver`, a moved `restart` in the text DSL, an unqualified `tree_item_desc` in the solver panel) were fixed minimally.
+- The post-fix counts are therefore NOT yet recorded: the per-crate run (`🗑️generated/percrate.sh`, one crate at a time, `--parallelism=1`, shared lock, lane override) was still queued when this report was written. Re-run `repo cargo --parallelism=1 --store=shared --configuration=prototype -- test --locked -q --workspace` from the grid3d artifact directory to get them.

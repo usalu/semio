@@ -1,0 +1,351 @@
+{
+  "description": "Language-agnostic grid2d tile symmetry fixture: each case is a minimal snapshot (tiles with an optional symmetry class, rules) and the adjacencies its classes imply on top of the authored rules, one [tileA, DIRECTION, tileB] row per undecided pair in its smaller reading (a pair and its mirror reading B -opposite-> A are one row), sorted. Regenerated and checked by grid2d-symmetry-oracle.py; cardinality is the orbit size 8/|stabiliser|, equal to mxgmn/WaveFunctionCollapse SimpleTiledModel (X=1, I=2, diagonal=2, T=4, L=4, F=8).",
+  "cardinality": {
+    "x": 1,
+    "i": 2,
+    "diagonal": 2,
+    "t": 4,
+    "l": 4,
+    "f": 8,
+    "none": 8
+  },
+  "cases": [
+    {
+      "id": "x-self-right",
+      "tiles": [
+        {
+          "id": "g",
+          "symmetry": "x"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r1",
+          "tileAId": "g",
+          "tileBId": "g",
+          "direction": "RIGHT",
+          "allowed": true
+        }
+      ],
+      "derived": [
+        [
+          "g",
+          "TOP",
+          "g"
+        ]
+      ]
+    },
+    {
+      "id": "i-meets-x",
+      "tiles": [
+        {
+          "id": "road",
+          "symmetry": "i"
+        },
+        {
+          "id": "g",
+          "symmetry": "x"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r1",
+          "tileAId": "road",
+          "tileBId": "g",
+          "direction": "RIGHT",
+          "allowed": true
+        }
+      ],
+      "derived": [
+        [
+          "g",
+          "RIGHT",
+          "road"
+        ]
+      ]
+    },
+    {
+      "id": "t-self-keeps-both-axes",
+      "tiles": [
+        {
+          "id": "t",
+          "symmetry": "t"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r1",
+          "tileAId": "t",
+          "tileBId": "t",
+          "direction": "BOTTOM",
+          "allowed": true
+        },
+        {
+          "id": "r2",
+          "tileAId": "t",
+          "tileBId": "t",
+          "direction": "RIGHT",
+          "allowed": true
+        }
+      ],
+      "derived": []
+    },
+    {
+      "id": "l-corner-turns-right-into-top",
+      "tiles": [
+        {
+          "id": "l",
+          "symmetry": "l"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r1",
+          "tileAId": "l",
+          "tileBId": "l",
+          "direction": "RIGHT",
+          "allowed": true
+        }
+      ],
+      "derived": [
+        [
+          "l",
+          "TOP",
+          "l"
+        ]
+      ]
+    },
+    {
+      "id": "diagonal-self-right",
+      "tiles": [
+        {
+          "id": "d",
+          "symmetry": "diagonal"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r1",
+          "tileAId": "d",
+          "tileBId": "d",
+          "direction": "RIGHT",
+          "allowed": true
+        }
+      ],
+      "derived": [
+        [
+          "d",
+          "TOP",
+          "d"
+        ]
+      ]
+    },
+    {
+      "id": "explicit-forbid-wins",
+      "tiles": [
+        {
+          "id": "g",
+          "symmetry": "x"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r1",
+          "tileAId": "g",
+          "tileBId": "g",
+          "direction": "RIGHT",
+          "allowed": true
+        },
+        {
+          "id": "r2",
+          "tileAId": "g",
+          "tileBId": "g",
+          "direction": "TOP",
+          "allowed": false
+        }
+      ],
+      "derived": []
+    },
+    {
+      "id": "explicit-mirror-reading-wins",
+      "tiles": [
+        {
+          "id": "a",
+          "symmetry": "x"
+        },
+        {
+          "id": "b",
+          "symmetry": "x"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r1",
+          "tileAId": "a",
+          "tileBId": "b",
+          "direction": "RIGHT",
+          "allowed": true
+        },
+        {
+          "id": "r2",
+          "tileAId": "b",
+          "tileBId": "a",
+          "direction": "BOTTOM",
+          "allowed": false
+        }
+      ],
+      "derived": [
+        [
+          "a",
+          "BOTTOM",
+          "b"
+        ],
+        [
+          "a",
+          "LEFT",
+          "b"
+        ]
+      ]
+    },
+    {
+      "id": "unclassified-derives-nothing",
+      "tiles": [
+        {
+          "id": "a"
+        },
+        {
+          "id": "b"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r1",
+          "tileAId": "a",
+          "tileBId": "b",
+          "direction": "RIGHT",
+          "allowed": true
+        }
+      ],
+      "derived": []
+    },
+    {
+      "id": "f-derives-nothing",
+      "tiles": [
+        {
+          "id": "a",
+          "symmetry": "f"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r1",
+          "tileAId": "a",
+          "tileBId": "a",
+          "direction": "RIGHT",
+          "allowed": true
+        }
+      ],
+      "derived": []
+    },
+    {
+      "id": "t-and-l-share-only-identity",
+      "tiles": [
+        {
+          "id": "t",
+          "symmetry": "t"
+        },
+        {
+          "id": "l",
+          "symmetry": "l"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r1",
+          "tileAId": "t",
+          "tileBId": "l",
+          "direction": "RIGHT",
+          "allowed": true
+        }
+      ],
+      "derived": []
+    },
+    {
+      "id": "forbidden-rule-is-not-expanded",
+      "tiles": [
+        {
+          "id": "g",
+          "symmetry": "x"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r1",
+          "tileAId": "g",
+          "tileBId": "g",
+          "direction": "RIGHT",
+          "allowed": false
+        }
+      ],
+      "derived": []
+    },
+    {
+      "id": "unknown-tile-derives-nothing",
+      "tiles": [
+        {
+          "id": "g",
+          "symmetry": "x"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r1",
+          "tileAId": "g",
+          "tileBId": "missing",
+          "direction": "RIGHT",
+          "allowed": true
+        }
+      ],
+      "derived": []
+    },
+    {
+      "id": "x-pair-covers-all-four-directions",
+      "tiles": [
+        {
+          "id": "a",
+          "symmetry": "x"
+        },
+        {
+          "id": "b",
+          "symmetry": "x"
+        }
+      ],
+      "rules": [
+        {
+          "id": "r1",
+          "tileAId": "a",
+          "tileBId": "b",
+          "direction": "TOP",
+          "allowed": true
+        }
+      ],
+      "derived": [
+        [
+          "a",
+          "BOTTOM",
+          "b"
+        ],
+        [
+          "a",
+          "LEFT",
+          "b"
+        ],
+        [
+          "a",
+          "RIGHT",
+          "b"
+        ]
+      ]
+    }
+  ]
+}

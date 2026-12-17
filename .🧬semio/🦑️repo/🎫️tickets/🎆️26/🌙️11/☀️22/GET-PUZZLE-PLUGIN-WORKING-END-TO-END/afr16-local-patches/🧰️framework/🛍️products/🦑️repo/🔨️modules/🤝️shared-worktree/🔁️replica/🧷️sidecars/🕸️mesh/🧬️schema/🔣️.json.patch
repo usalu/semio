@@ -1,0 +1,119 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
+@@ -29,8 +29,6 @@
+     "stopped",
+     "resume",
+     "restart-replica",
+-    "rebaseline",
+-    "sync-on",
+     "adopt",
+     "collect",
+     "reap",
+@@ -49,21 +47,6 @@
+      ],
+      "multicastBit": 1,
+      "locallyAdministeredBit": 2
+-    },
+-    "sync": {
+-     "file": ".cache/f/sync.json"
+-    },
+-    "lost": {
+-     "directory": ".cache/f/lost",
+-     "maximumEntries": 5000,
+-     "samples": 20
+-    },
+-    "rebaseline": {
+-     "file": ".cache/f/boot/rebaseline.json",
+-     "resyncedFile": ".cache/f/boot/resynced.json",
+-     "by": "mesh-gate",
+-     "reason": "remote-rebaseline",
+-     "cancelWord": "cancel"
+     },
+     "restart": {
+      "kickstartTimeoutMilliseconds": 120000,
+@@ -104,14 +87,6 @@
+       "arguments": "pids"
+      },
+      "restart-replica": {
+-      "enabled": true,
+-      "arguments": "none"
+-     },
+-     "rebaseline": {
+-      "enabled": true,
+-      "arguments": "cancel-word"
+-     },
+-     "sync-on": {
+       "enabled": true,
+       "arguments": "none"
+      },
+@@ -635,8 +610,7 @@
+       "checkpoint",
+       "journal",
+       "resync",
+-      "sync",
+-      "lost"
++      "sync"
+      ],
+      "properties": {
+       "beat": {
+@@ -897,37 +871,6 @@
+           "null"
+          ],
+          "minimum": 0
+-        }
+-       }
+-      },
+-      "lost": {
+-       "description": "EN: What a rebaseline kept of this machine under `.cache/f/lost/` (the differing files the mesh head replaced): the number of rounds (`<hlc>` directories), files and bytes, at most `samples` paths with their size, `truncated` when more than `maximumEntries` entries were walked; null without the directory. DE: Was eine Neubasierung unter `.cache/f/lost/` aufbewahrt hat: Runden, Dateien, Bytes und höchstens `samples` Pfade mit Größe.",
+-       "type": [
+-        "object",
+-        "null"
+-       ],
+-       "additionalProperties": false,
+-       "required": [
+-        "rounds",
+-        "files",
+-        "bytes",
+-        "truncated",
+-        "sample"
+-       ],
+-       "properties": {
+-        "rounds": {"type": "integer", "minimum": 0},
+-        "files": {"type": "integer", "minimum": 0},
+-        "bytes": {"type": "integer", "minimum": 0},
+-        "truncated": {"type": "boolean"},
+-        "sample": {
+-         "type": "array",
+-         "maxItems": 20,
+-         "items": {
+-          "type": "object",
+-          "additionalProperties": false,
+-          "required": ["path", "bytes"],
+-          "properties": {"path": {"type": "string", "maxLength": 240}, "bytes": {"type": "integer", "minimum": 0}}
+-         }
+         }
+        }
+       },
+@@ -1668,21 +1611,11 @@
+     "authorized",
+     "known",
+     "mac",
+-    "route",
+-    "rebaseline"
++    "route"
+    ],
+    "properties": {
+     "version": {
+      "const": 1
+-    },
+-    "rebaseline": {
+-     "type": "array",
+-     "items": {
+-      "type": "object",
+-      "additionalProperties": false,
+-      "required": ["atMs", "marker"],
+-      "properties": {"atMs": {"type": "integer"}, "marker": {"type": "string"}}
+-     }
+     },
+     "nowMs": {
+      "type": "integer"

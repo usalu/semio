@@ -1,0 +1,12 @@
+case	method	state	scope	condition	integrity	cleanliness	reference	expected
+present	method1	present	supply duct	intact	no damage	clean	survey	info
+missing-cleanliness	method1	present	supply duct	intact	no damage		survey	unverified
+absent	method1	absent	no ductwork				plan	info
+inaccessible	method1	inaccessible	concealed				survey	unverified
+unknown-method		present	supply duct	intact	no damage	clean	survey	unverified
+method2	method2	present	supply duct	intact	no damage	clean	survey	info
+method2-missing	method2	present	supply duct	intact	no damage		survey	info
+method2-absent	method2	absent	no ductwork				plan	info
+method2-inaccessible	method2	inaccessible	concealed				survey	info
+method2-empty	method2							absent
+method1-empty	method1							unverified

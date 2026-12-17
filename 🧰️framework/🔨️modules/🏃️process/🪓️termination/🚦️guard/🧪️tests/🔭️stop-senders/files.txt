@@ -1,0 +1,3 @@
+🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⏸️pause/🦀️.rs
+🧰️framework/🔨️modules/🖱️ui/⌨️tui/🚇️pty/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs

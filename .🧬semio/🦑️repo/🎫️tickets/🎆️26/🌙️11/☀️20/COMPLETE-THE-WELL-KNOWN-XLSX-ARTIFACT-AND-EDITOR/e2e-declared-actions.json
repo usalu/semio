@@ -1,0 +1,183 @@
+{
+  "actions": [
+    {
+      "id": "set-cell",
+      "coverage": "e2e"
+    },
+    {
+      "id": "setSnapshotValue",
+      "coverage": "e2e"
+    },
+    {
+      "id": "insertSnapshotValue",
+      "coverage": "e2e"
+    },
+    {
+      "id": "undo",
+      "coverage": "e2e"
+    },
+    {
+      "id": "redo",
+      "coverage": "e2e"
+    },
+    {
+      "id": "saveArtifactFile",
+      "coverage": "e2e"
+    },
+    {
+      "id": "openArtifactFile",
+      "coverage": "e2e"
+    },
+    {
+      "id": "exportArtifactDocument",
+      "coverage": "e2e"
+    },
+    {
+      "id": "importArtifactDocument",
+      "coverage": "e2e"
+    },
+    {
+      "id": "revertToCommand",
+      "coverage": "e2e"
+    },
+    {
+      "id": "commitCheckpoint",
+      "coverage": "e2e"
+    },
+    {
+      "id": "createAlternative",
+      "coverage": "e2e"
+    },
+    {
+      "id": "checkoutCheckpoint",
+      "coverage": "e2e"
+    },
+    {
+      "id": "removeSnapshotValue",
+      "coverage": "exempt",
+      "reason": "covered by the edit-rule laws; the xlsx grid exposes no remove gesture"
+    },
+    {
+      "id": "moveSnapshotValue",
+      "coverage": "unsupported",
+      "reason": "edit rules return no mutation; refused with unsupported-path"
+    },
+    {
+      "id": "renameSnapshotKey",
+      "coverage": "unsupported",
+      "reason": "edit rules return no mutation; refused with unsupported-path"
+    },
+    {
+      "id": "replaceSnapshotSource",
+      "coverage": "advanced",
+      "reason": "documented advanced Source-window path; covered by the window-model laws, no gesture e2e"
+    },
+    {
+      "id": "switchAlternative",
+      "coverage": "blocked",
+      "reason": "needs a served pane; history e2e covers createAlternative only"
+    },
+    {
+      "id": "setHistoryCommandFilter",
+      "coverage": "blocked",
+      "reason": "needs a served pane"
+    },
+    {
+      "id": "noteShellCommand",
+      "coverage": "exempt",
+      "reason": "framework shell bookkeeping verb covered by the framework shell tests"
+    },
+    {
+      "id": "hostEvent",
+      "coverage": "exempt",
+      "reason": "framework host event verb covered by the framework tests"
+    },
+    {
+      "id": "cancelTypedOperation",
+      "coverage": "exempt",
+      "reason": "covered through the array-cancel e2e by cancellation, not by verb name"
+    },
+    {
+      "id": "recordTutorial",
+      "coverage": "exempt",
+      "reason": "framework tutorial verb covered by the framework tests"
+    },
+    {
+      "id": "historyEditAccept",
+      "coverage": "blocked",
+      "reason": "needs a served pane; framework history-edit laws cover the verb"
+    },
+    {
+      "id": "historyEditBack",
+      "coverage": "blocked",
+      "reason": "needs a served pane; framework history-edit laws cover the verb"
+    },
+    {
+      "id": "historyEditBegin",
+      "coverage": "blocked",
+      "reason": "needs a served pane; framework history-edit laws cover the verb"
+    },
+    {
+      "id": "historyEditCancelReplay",
+      "coverage": "blocked",
+      "reason": "needs a served pane; framework history-edit laws cover the verb"
+    },
+    {
+      "id": "historyEditCommit",
+      "coverage": "blocked",
+      "reason": "needs a served pane; framework history-edit laws cover the verb"
+    },
+    {
+      "id": "historyEditDiscard",
+      "coverage": "blocked",
+      "reason": "needs a served pane; framework history-edit laws cover the verb"
+    },
+    {
+      "id": "historyEditExit",
+      "coverage": "blocked",
+      "reason": "needs a served pane; framework history-edit laws cover the verb"
+    },
+    {
+      "id": "historyEditFinalize",
+      "coverage": "blocked",
+      "reason": "needs a served pane; framework history-edit laws cover the verb"
+    },
+    {
+      "id": "historyEditInput",
+      "coverage": "blocked",
+      "reason": "needs a served pane; framework history-edit laws cover the verb"
+    },
+    {
+      "id": "historyEditRerun",
+      "coverage": "blocked",
+      "reason": "needs a served pane; framework history-edit laws cover the verb"
+    },
+    {
+      "id": "historyEditRestore",
+      "coverage": "blocked",
+      "reason": "needs a served pane; framework history-edit laws cover the verb"
+    },
+    {
+      "id": "historyEditUseSelection",
+      "coverage": "blocked",
+      "reason": "needs a served pane; framework history-edit laws cover the verb"
+    },
+    {
+      "id": "historyEditWithdraw",
+      "coverage": "blocked",
+      "reason": "needs a served pane; framework history-edit laws cover the verb"
+    },
+    {
+      "id": "copy",
+      "coverage": "e2e"
+    },
+    {
+      "id": "cut",
+      "coverage": "e2e"
+    },
+    {
+      "id": "paste",
+      "coverage": "e2e"
+    }
+  ]
+}

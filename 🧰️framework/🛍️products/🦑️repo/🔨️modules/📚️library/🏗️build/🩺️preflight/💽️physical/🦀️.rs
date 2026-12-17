@@ -42,6 +42,12 @@ pub fn volume(path: &Path) -> io::Result<Volume> {
     Err(io::Error::new(io::ErrorKind::Unsupported, "filesystem observation does not know this platform"))
 }
 
+/// 📏️ Reads the statfs byte geometry of an exact mounted APFS volume through its held directory.
+#[cfg(target_os = "macos")]
+pub fn apfs_mount_space(mount: &Path) -> io::Result<Option<Volume>> {
+    unix::apfs_mount_space(mount)
+}
+
 /// 🍎️ Reads allocated bytes for an exact mounted APFS volume through its held directory.
 #[cfg(target_os = "macos")]
 pub fn apfs_volume_used_bytes(mount: &Path) -> io::Result<Option<u64>> {

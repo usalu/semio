@@ -3,6 +3,15 @@ use semio_framework_io_base64::base64_standard_decode;
 use std::collections::BTreeMap;
 
 #[test]
+fn unsupported_reason_comparison_preserves_the_recorded_reason() {
+    assert_eq!(unsupported("stale-for-output"),HeadError::Unsupported);
+    assert!(unsupported_reason_is("stale-for-output"));
+    assert!(!unsupported_reason_is("other"));
+    assert_eq!(take_unsupported_reason(),"stale-for-output");
+    assert!(!unsupported_reason_is("stale-for-output"));
+}
+
+#[test]
 fn retained_sealed_current_corpus() {
     let source: serde_json::Value = serde_json::from_str(include_str!("material.json")).unwrap();
     let cases: serde_json::Value = serde_json::from_str(include_str!("cases.json")).unwrap();

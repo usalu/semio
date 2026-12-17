@@ -1,0 +1,29 @@
+{
+  "input": "=B1+1\t=2+3\n7\t=A2+1",
+  "formulas": [
+    "B1+1",
+    "2+3",
+    "A2+1"
+  ],
+  "values": [
+    6,
+    5,
+    7,
+    8
+  ],
+  "dependent": 26,
+  "native": [
+    {
+      "source": "A1",
+      "target": "A3",
+      "formula": "=$C$1+C1",
+      "translated": "=$C$1+C3"
+    },
+    {
+      "source": "B1",
+      "target": "B3",
+      "formula": "=C1+1",
+      "translated": "=C3+1"
+    }
+  ]
+}

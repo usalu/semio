@@ -185,6 +185,8 @@ pub struct Schema {
     pub unique_items: bool,
     pub any_of: Vec<Schema>,
     pub not: Option<Box<Schema>>,
+    pub reference: String,
+    pub definitions: BTreeMap<String, J>,
 }
 
 impl Schema {
@@ -231,6 +233,8 @@ impl Schema {
             ("uniqueItems", self.unique_items.then_some(J::Bool(true))),
             ("anyOf", (!self.any_of.is_empty()).then(|| J::Arr(self.any_of.iter().map(Schema::json).collect()))),
             ("not", self.not.as_ref().map(|schema| schema.json())),
+            ("$ref", (!self.reference.is_empty()).then(|| J::Str(self.reference.clone()))),
+            ("definitions", (!self.definitions.is_empty()).then(|| J::Obj(self.definitions.iter().map(|(name, schema)| (name.clone(), schema.clone())).collect()))),
         ])
     }
 }

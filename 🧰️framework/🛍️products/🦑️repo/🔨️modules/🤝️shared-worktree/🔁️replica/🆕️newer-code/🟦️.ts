@@ -1,11 +1,11 @@
 import {chmod,copyFile,mkdir,readFile,rename,rm,writeFile} from "node:fs/promises";
-import {createHash} from "node:crypto";
+import {existsSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {codeDirectoryV1,listStoreCodeForUpgradeV1,runSelfCheckV1,verifyCodeSnapshotV1,type SealedCodeV1} from "../../🛡️resilience/🟦️.ts";
-import {settleBootstrapV1} from "../🥾️bootstrap/🟦️.ts";
-import {markRebaselineAtV1,type ReplicaOptionsV1} from "../🟦️.ts";
+import {REBASELINE_POLICY_V1} from "../../🎣️tiers/🟦️.ts";
+import type {ReplicaOptionsV1} from "../🟦️.ts";
 
-/** 🔁️ Attempts of one recovery are paced by these pauses; after the last the record says `exhausted` and only a new daemon boot tries again. */
+/** 🔁️ Attempts of one recovery are paced by these pauses; after the last the record says `exhausted` and the bounded escalation of `exhaustedEscalationV1` takes over. */
 export const NEWER_CODE_BACKOFF_MILLISECONDS_V1:readonly number[]=[60_000,300_000,1_800_000];
 
 /** ⏱️ The deadline of every step of a recovery: a step that has not finished by then is abandoned (its signal aborts, the attempt fails as `waiting`) and the next attempt starts after the pause. A step on a wedged volume can never hold the recovery, and with it the daemon's upgrade check, for ever. */
@@ -48,13 +48,35 @@ export async function exitForRestartV1(ports:Readonly<{exit:(code:number)=>void;
  ports.exit(75);
 }
 
+/** 🪜️ The bounded escalation of an upgrade that ended `exhausted`: after `afterMilliseconds` of the record, and then at most once per `everyMilliseconds`, the daemon asks its boot stage for the receive-only start of the code of the store instead of retrying the same steps for ever.
+ * @see ../🛟️supervisor/🧬️schema/🔣️.json `ExhaustedEscalationCase` */
+export const NEWER_CODE_ESCALATION_V1:Readonly<{afterMilliseconds:number;everyMilliseconds:number}>={afterMilliseconds:1_800_000,everyMilliseconds:21_600_000};
+
+/** ⚖️ Whether an exhausted upgrade escalates now (`ExhaustedEscalationCase` of the supervisor schema; the Rust twin `exhausted_escalation` and the Python oracle play the same fixture): the record is `exhausted` since `afterMilliseconds` and the last escalation (`undefined`: none) is `everyMilliseconds` old. */
+export function exhaustedEscalationV1(state:string,atMs:number,escalatedMs:number|undefined,nowMs:number,policy:Readonly<{afterMilliseconds:number;everyMilliseconds:number}>=NEWER_CODE_ESCALATION_V1):boolean{
+ return state==="exhausted"&&nowMs-atMs>=policy.afterMilliseconds&&(escalatedMs===undefined||nowMs-escalatedMs>=policy.everyMilliseconds);
+}
+
+/** 🪜️ Escalates the exhausted upgrade of this daemon (a record of an earlier daemon is history, so the code the escalation started never escalates again) when `exhaustedEscalationV1` says so and a boot program is installed (only it consumes the marker): the time is kept in `.cache/f/newer-code-escalated.json` before anything else, the order `adopt-store` of the boot stage is left as its markers (`.cache/f/boot/adopt-store.json` and the rebaseline marker, the files a directed restart writes) and `restart` ends the daemon. Resolves to whether it escalated. */
+export async function escalateExhaustedV1(options:Readonly<{worktree:string;entryDirectory:string;startedMs:number;now?:()=>number}>,restart:()=>Promise<void>):Promise<boolean>{
+ const nowMs=(options.now??Date.now)(),read=async(name:string):Promise<{state?:unknown;atMs?:unknown}|undefined>=>JSON.parse(await readFile(join(options.worktree,".cache","f",name),"utf8")) as {state?:unknown;atMs?:unknown};
+ const record=await read("newer-code.json").catch(()=>undefined),escalated=await read("newer-code-escalated.json").catch(()=>undefined);
+ if(typeof record?.state!=="string"||typeof record.atMs!=="number"||record.atMs<options.startedMs||!existsSync(join(options.entryDirectory,"entry.json")))return false;
+ if(!exhaustedEscalationV1(record.state,record.atMs,typeof escalated?.atMs==="number"?escalated.atMs:undefined,nowMs))return false;
+ const write=async(file:string,body:string):Promise<void>=>{await mkdir(dirname(file),{recursive:true});const temporary=`${file}.${process.pid}.tmp`;await writeFile(temporary,body);await rename(temporary,file);};
+ await write(join(options.worktree,".cache","f","newer-code-escalated.json"),JSON.stringify({version:1,atMs:nowMs}));
+ await write(join(options.worktree,".cache","f","boot","adopt-store.json"),JSON.stringify({version:1,sequence:Math.floor(nowMs/1000),by:"newer-code",atMs:nowMs}));
+ await write(join(options.worktree,REBASELINE_POLICY_V1.file),JSON.stringify({version:1,sequence:0,atMs:nowMs,by:"newer-code",reason:"exhausted"}));
+ await restart();return true;
+}
+
 /** 🔌️ The real exit ports of this process. */
 export const processExitPortsV1:Parameters<typeof exitForRestartV1>[0]={exit:code=>{process.exit(code);},kill:()=>{process.kill(process.pid,"SIGKILL");}};
 
 /** 🔎️ Whether a follow error means "this code cannot read an event of the fleet": the closed shape or the version check refused it. */
 export function needsNewerCodeV1(message:string):boolean{return /unsupported event version|Closed fleet event/u.test(message);}
 
-/** 🔁️ Recovers a reader that stalls on an event it cannot validate: fetch, validate (nothing written), apply the sealed fleet code, bootstrap-settle, check what was applied, arm what the restart runs, restart. Attempts are bounded by `backoff`, every step by its deadline (`deadlines`, default `NEWER_CODE_STEP_DEADLINES_MILLISECONDS_V1`) and the whole run by `signal` (state `cancelled`); a step that exceeds its deadline fails the attempt like a thrown error, so the next attempt starts after the pause instead of the recovery hanging in the step. Every step is recorded before it starts, with its deadline. Returns the final state.
+/** 🔁️ Recovers a reader that stalls on an event it cannot validate: fetch, validate (nothing written), apply the sealed fleet code beside the worktree, check it by its own self-check, arm what the restart runs, restart. Attempts are bounded by `backoff`, every step by its deadline (`deadlines`, default `NEWER_CODE_STEP_DEADLINES_MILLISECONDS_V1`) and the whole run by `signal` (state `cancelled`); a step that exceeds its deadline fails the attempt like a thrown error, so the next attempt starts after the pause instead of the recovery hanging in the step. Every step is recorded before it starts, with its deadline. Returns the final state.
  * @see ../🟦️.ts `upgradeToSnapshot` */
 export async function recoverNewerCodeV1(options:Readonly<{originId:string;reason:string;steps:NewerCodeStepsV1;record:(record:NewerCodeRecordV1)=>Promise<void>;previous?:NewerCodeRecordV1;snapshot?:()=>string|null;backoff?:readonly number[];now?:()=>number;sleep?:(milliseconds:number)=>Promise<void>;deadlines?:Partial<typeof NEWER_CODE_STEP_DEADLINES_MILLISECONDS_V1>;signal?:AbortSignal;schedule?:NewerCodeScheduleV1}>):Promise<NewerCodeRecordV1["state"]>{
  const backoff=options.backoff??NEWER_CODE_BACKOFF_MILLISECONDS_V1,now=options.now??Date.now,schedule=options.schedule??realSchedule,limits={...NEWER_CODE_STEP_DEADLINES_MILLISECONDS_V1,...options.deadlines};
@@ -80,52 +102,6 @@ export async function recoverNewerCodeV1(options:Readonly<{originId:string;reaso
  return "exhausted";
 }
 
-async function digestOf(path:string):Promise<string|undefined>{return createHash("sha256").update(await readFile(path)).digest("hex");}
-
-/** 🔌️ The real steps over a store: the newest intact code snapshot of the group server's bootstrap area is verified against its seal, its files replace the differing ones of the worktree (old bytes to `.cache/f/lost/newer-code-<stamp>/`), settle runs, `check` proves that the worktree holds every applied file, and `arm` writes the rebaseline marker, so the restarted replica runs receive-only: nothing it finds in the tree, the applied code included, is published over a fleet head before it caught up. */
-export function newerCodeStepsV1(options:ReplicaOptionsV1,restart:()=>Promise<void>,now:()=>number=Date.now,agrees?:(path:string,sha256:string)=>boolean,adopted?:(digest:string)=>void):NewerCodeStepsV1{
- let snapshot:{directory:string;seal:SealedCodeV1}|undefined;
- const sink=()=>{};
- return {
-  fetch:async(signal:AbortSignal)=>{
-   for(const candidate of await listStoreCodeForUpgradeV1(options.storeRoot)){
-    signal.throwIfAborted();
-    if(await verifyCodeSnapshotV1(candidate.directory)!==null||!await carriesReplicaV1(candidate.directory))continue;
-    snapshot={directory:candidate.directory,seal:JSON.parse(await readFile(join(candidate.directory,"sealed.json"),"utf8")) as SealedCodeV1};adopted?.(candidate.digest);return;
-   }
-   throw new Error("The store offers no intact sealed fleet code");
-  },
-  validate:async()=>{
-   if(snapshot===undefined)throw new Error("No sealed fleet code fetched");
-   const broken=await verifyCodeSnapshotV1(snapshot.directory);if(broken!==null)throw new Error(broken);
-  },
-  apply:async(signal:AbortSignal)=>{
-   const stamp=new Date(now()).toISOString().replace(/[^0-9]/gu,""),aside=join(options.worktree,".cache","f","lost",`newer-code-${stamp}`);
-   for(const file of snapshot!.seal.files){
-    signal.throwIfAborted();
-    if(agrees!==undefined&&!agrees(file.path,file.sha256))continue;
-    const parts=file.path.split("/"),target=join(options.worktree,...parts),source=join(snapshot!.directory,"files",...parts);
-    if(await digestOf(target).catch(()=>undefined)===file.sha256)continue;
-    if(await digestOf(target).catch(()=>undefined)!==undefined){const kept=join(aside,...parts);await mkdir(dirname(kept),{recursive:true});await copyFile(target,kept);}
-    await mkdir(dirname(target),{recursive:true});
-    const temporary=`${target}.${process.pid}.newer-code`;
-    try{await copyFile(source,temporary);await rename(temporary,target);}catch(error){await rm(temporary,{force:true});throw error;}
-   }
-  },
-  settle:async()=>{await settleBootstrapV1({worktree:options.worktree,storeRoot:options.storeRoot},undefined,sink);},
-  check:async(signal:AbortSignal)=>{
-   if(snapshot===undefined)throw new Error("No sealed fleet code fetched");
-   for(const file of snapshot.seal.files){
-    signal.throwIfAborted();
-    if(agrees!==undefined&&!agrees(file.path,file.sha256))continue;
-    if(await digestOf(join(options.worktree,...file.path.split("/"))).catch(()=>undefined)!==file.sha256)throw new Error(`The applied fleet code differs at ${file.path}`);
-   }
-  },
-  arm:async()=>{markRebaselineAtV1(options.worktree,now(),{by:"newer-code",reason:"applied"});},
-  restart
- };
-}
-
 /** 💾️ Writes the record next to the worktree state and, best effort, into the origin folder of the store. */
 export async function writeNewerCodeRecordV1(options:Readonly<{worktree:string;storeRoot:string}>,record:NewerCodeRecordV1):Promise<void>{
  const body=JSON.stringify(record),local=join(options.worktree,".cache","f","newer-code.json"),remote=join(options.storeRoot,"v1","origins",record.originId,"newer-code.json");
@@ -141,21 +117,25 @@ export function sealedSelfCheckV1(local:string,moduleRoot:string,selfCheckMillis
  return {command:process.execPath,args:[join(root,...moduleRoot.split("/"),"🔁️replica","📜️script.ts"),"self-check","--boot-seconds",String(Math.max(1,Math.floor(selfCheckMilliseconds*2/3000)))],cwd:root,timeoutMs:selfCheckMilliseconds,environment:{SEMIO_FLEET_BOOT_ROOT:root,SEMIO_FLEET_BOOT_BASE:"",SEMIO_FLEET_CODE_WATCH:""}};
 }
 
-/** 🛰️ The steps of a routine upgrade onto a sealed snapshot of the store, complete and independent of what the replica knows: `apply` installs the snapshot content-addressed into `.cache/f/code/<digest>` (verified file by file, the worktree is never written), `check` runs the self-check of that copy, `arm` leaves the one-shot request `.cache/f/boot/sealed-run.json` and `restart` ends the daemon so that the boot stage runs the sealed copy until the worktree code starts again. `settle` does nothing. */
+/** 🛰️ The steps of an upgrade onto a sealed snapshot of the store, complete and independent of what the replica knows, for a routine upgrade and for a reader that stalls on an event of a newer protocol: `fetch` takes the newest intact snapshot that carries the replica script (the pin of the highest event version first), `apply` installs it content-addressed into `.cache/f/code/<digest>` (verified file by file, the worktree is never written, so a half-applied tree cannot hurt it and a joined tree has nothing to settle), `check` runs the self-check of that copy, `arm` leaves the one-shot request `.cache/f/boot/sealed-run.json` and `restart` ends the daemon so that the boot stage runs the sealed copy until the worktree code starts again. `settle` does nothing. */
 export function stagedUpgradeStepsV1(options:ReplicaOptionsV1,restart:()=>Promise<void>,adopted:(digest:string)=>void,selfCheckMilliseconds:number=180_000):NewerCodeStepsV1{
  const nothing=async():Promise<void>=>{};
  let snapshot:{directory:string;seal:SealedCodeV1}|undefined,local:string|undefined;
- const steps=newerCodeStepsV1(options,restart,Date.now,undefined,adopted);
  return {
-  ...steps,
-  fetch:async(signal:AbortSignal)=>{await steps.fetch(signal);},
-  apply:async(signal:AbortSignal)=>{
+  fetch:async(signal:AbortSignal)=>{
    for(const candidate of await listStoreCodeForUpgradeV1(options.storeRoot)){
     signal.throwIfAborted();
     if(await verifyCodeSnapshotV1(candidate.directory)!==null||!await carriesReplicaV1(candidate.directory))continue;
-    snapshot={directory:candidate.directory,seal:JSON.parse(await readFile(join(candidate.directory,"sealed.json"),"utf8")) as SealedCodeV1};break;
+    snapshot={directory:candidate.directory,seal:JSON.parse(await readFile(join(candidate.directory,"sealed.json"),"utf8")) as SealedCodeV1};adopted(candidate.digest);return;
    }
-   if(snapshot===undefined)throw new Error("The store offers no intact sealed fleet code");
+   throw new Error("The store offers no intact sealed fleet code");
+  },
+  validate:async()=>{
+   if(snapshot===undefined)throw new Error("No sealed fleet code fetched");
+   const broken=await verifyCodeSnapshotV1(snapshot.directory);if(broken!==null)throw new Error(broken);
+  },
+  apply:async(signal:AbortSignal)=>{
+   if(snapshot===undefined)throw new Error("No sealed fleet code fetched");
    const target=join(codeDirectoryV1(options.worktree),snapshot.seal.digest);
    if(await verifyCodeSnapshotV1(target)!==null){
     const temporary=`${target}.${process.pid}.tmp`;
@@ -179,7 +159,8 @@ export function stagedUpgradeStepsV1(options:ReplicaOptionsV1,restart:()=>Promis
    if(snapshot===undefined)throw new Error("No sealed fleet code installed");
    const file=join(options.worktree,".cache","f","boot","sealed-run.json"),temporary=`${file}.${process.pid}.tmp`;
    await mkdir(dirname(file),{recursive:true});await writeFile(temporary,JSON.stringify({version:1,digest:snapshot.seal.digest,wallMs:Date.now()}));await rename(temporary,file);
-  }
+  },
+  restart
  };
 }
 

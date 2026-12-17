@@ -219,6 +219,12 @@ pub fn guest_job_failure(kind: &str, bytes: &[u8]) -> PluginHostError {
     PluginHostError::Plugin(format!("{kind} job failed with {} undecodable fault byte(s): {text}", bytes.len()))
 }
 
+fn trace_refusal(kind: &str, phase: &str, error: &PluginHostError) {
+    if std::env::var_os("SEMIO_DEBUG_GUEST_RELAY_REFUSAL").is_some_and(|flag| flag == "1") {
+        eprintln!("guest relay {kind} {phase} refused: {error}");
+    }
+}
+
 /// 📮️ Admits one operation for `registration` on `driver`, runs the declared cold job over `input` and returns the paid result bytes. Pending polls keep every owner; cancellation travels through the driver.
 pub async fn call_plugin(registration: &PluginRegistration, kind: &'static str, input: &[u8], driver: GuestRelayWakeDriver) -> Result<Vec<u8>, PluginHostError> {
     let mut admission = GuestRelayOperationAdmission::new(driver, registration.actor, registration.origin);
@@ -231,6 +237,7 @@ pub async fn call_plugin(registration: &PluginRegistration, kind: &'static str, 
             let mut cause = RefusalCause::default();
             let retired = admission.retire_refusal(&mut |failure, cx| read_cause(&mut cause, failure, cx)).await;
             let cleanup = refusal_error(retired, cause);
+            trace_refusal(kind, "admission close", &cleanup);
             admission.close().await;
             return Err(compound_failure(primary, cleanup));
         }
@@ -247,15 +254,12 @@ pub async fn call_plugin(registration: &PluginRegistration, kind: &'static str, 
         let retired = operation.retire_refusal(&mut |failure, cx| read_cause(&mut cause, failure, cx)).await;
         Err(refusal_error(retired, cause))
     };
-    if std::env::var_os("SEMIO_DEBUG_GUEST_RELAY_REFUSAL").is_some_and(|enabled| enabled == "1") {
-        if let Err(error) = &outcome {
-            let message = error.to_string();
-        }
-    }
+    if let Err(error) = &outcome { trace_refusal(kind, "run", error); }
     if operation.close().await != GuestRelayOperationStatus::Complete {
         let mut cause = RefusalCause::default();
         let retired = operation.retire_refusal(&mut |failure, cx| read_cause(&mut cause, failure, cx)).await;
         let cleanup = refusal_error(retired, cause);
+        trace_refusal(kind, "operation close", &cleanup);
         operation.close().await;
         return Err(match outcome { Ok(_) => cleanup, Err(primary) => compound_failure(primary, cleanup) });
     }

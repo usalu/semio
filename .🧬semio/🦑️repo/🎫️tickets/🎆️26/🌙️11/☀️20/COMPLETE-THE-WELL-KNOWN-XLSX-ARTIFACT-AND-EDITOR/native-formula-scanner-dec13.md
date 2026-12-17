@@ -1,0 +1,7 @@
+# Incremental Formula Scanner
+
+The isolated `🗑️generated/native-formula-scanner/scanner.rs` stages a fixed-size source-span cursor following the existing translator's top-level lexical order. It advances at most one Unicode scalar per scan step, retains quoted regions and doubled quotes, nested bracket regions and apostrophe escapes, Unicode identifier runs and the same reference-candidate boundary classes. It parks at each candidate for a separate resolver and returns source byte ranges without allocating or copying formula text. The synchronous translator was not changed.
+
+Run `20261213T043003723Z-81652-6675cl` checked those structural properties and absence of heap containers. A focused Rust excerpt fixture is staged but was not run: compiler attempt `20261213T042935652Z-81406-1we0hv` was cancelled while waiting for shared memory capacity. No actual output, Work, denial or independent parity test has passed.
+
+The scanner is incomplete for translation: the bounded resolver corresponding to `reference_at`, shared row/column token integration, paid source-bound stepping, output backing and cancellation remain unimplemented. Its current internal `resolve` accepts a caller's candidate endpoint and is not an issuer proof; only a verified bounded resolver may supply it. The nonzero-offset preview guard must remain until the complete scanner, resolver and output owner are implemented and verified. No live product source changed.

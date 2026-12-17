@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "already-stored",
+      "claim": "stored",
+      "expectedClaims": 1,
+      "expectedAwaits": 0,
+      "expectedWaits": 0
+    },
+    {
+      "id": "uploaded-during-wait",
+      "claim": "held",
+      "expectedClaims": 1,
+      "expectedAwaits": 1,
+      "expectedWaits": 1
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+import {measureDiskImageFactsV1} from "/home/deck/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts";
+for(let i=0;i<6;i++){const t=performance.now(),c=process.cpuUsage();const rows=measureDiskImageFactsV1("/home/deck/semio");console.log(i,rows.map(r=>r.id+":"+Math.round(r.freeBytes/2**30)+"G"),(performance.now()-t).toFixed(0)+"ms sync",((process.cpuUsage(c).user)/1000).toFixed(0)+"ms cpu");await new Promise(r=>setTimeout(r,1000));}

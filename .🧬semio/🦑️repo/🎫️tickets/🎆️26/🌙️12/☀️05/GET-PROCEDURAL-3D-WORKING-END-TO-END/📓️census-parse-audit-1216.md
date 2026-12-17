@@ -1,0 +1,5 @@
+# Preview census parsing
+
+Current `preview-eval/⏱️tick-and-resolve/🦀️.rs` computes `node_census_digest(session.status_json())` at the start and end of a tick. Each call invokes `census_chrome_marks`, which parses the complete status JSON. When the status bytes do not change between those calls, the second parse and reduction necessarily duplicate the first. The same situation can occur between successive ticks. The existing `memoized_census_digest` in `⏱️hop-pacing/🦀️.rs` is not called by the current tick path.
+
+The unused memo stores only a 64-bit fingerprint and digest; a collision is not an exact identity proof. A change using it needs an equality-safe, bounded ownership design and an independent test covering unchanged and changed statuses and cleanup. Source inspection does not establish how often identical statuses occur in the staged browser run or that this parse accounts for its 23.8-second settlement, so no performance claim or production edit follows. No native run was made.

@@ -1,0 +1,6 @@
+[
+ {"kind":"unchanged","progress":true},
+ {"kind":"changed","progress":true},
+ {"kind":"failed","progress":false},
+ {"kind":"cancelled","progress":false}
+]

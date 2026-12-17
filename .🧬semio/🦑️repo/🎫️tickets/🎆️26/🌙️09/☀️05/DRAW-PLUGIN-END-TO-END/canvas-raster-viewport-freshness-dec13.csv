@@ -1,0 +1,10 @@
+case,cut,current,overlay,draw_width,draw_height,overlay_width,current_width,current_height,draw_scale,current_scale,accept
+same viewport,1,1,1,100,100,100,100,100,150,150,1
+logical width resized with same physical target,1,1,1,100,100,100,101,100,150,150,0
+logical height resized with same physical target,1,1,1,100,100,100,100,101,150,150,0
+overlay authority differs,1,1,1,100,100,101,100,100,150,150,0
+missing overlay allowed,1,1,0,100,100,0,100,100,150,150,1
+active viewport missing,1,0,0,100,100,0,0,0,150,150,0
+scale changed,1,1,1,100,100,100,100,100,150,151,0
+authority requires group cut,0,1,0,100,100,0,100,100,150,150,0
+legacy packet no authority,0,1,0,0,0,0,100,100,150,150,1

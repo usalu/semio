@@ -1,0 +1,305 @@
+{
+  "units": "m",
+  "base": {
+    "material": "MildSteel",
+    "bounds": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0.3,
+        0.2,
+        0.02
+      ]
+    ]
+  },
+  "datum": [
+    0.15,
+    0.1,
+    0.02
+  ],
+  "stud": {
+    "radius": 0.005,
+    "length": 0.025
+  },
+  "fusion": {
+    "radius": 0.004,
+    "basePenetration": 0.002,
+    "studPenetration": 0.001,
+    "minBottomWeb": 0.005,
+    "currentAmps": 900,
+    "durationSeconds": 0.6
+  },
+  "machine": {
+    "ratedCurrent": [
+      800,
+      1000
+    ],
+    "ratedDuration": [
+      0.4,
+      0.8
+    ],
+    "minimumEdge": 0.02,
+    "ferruleInner": 0.0055,
+    "ferruleOuter": 0.012,
+    "ferruleHeight": 0.008,
+    "approach": 0.05,
+    "settle": 0.002,
+    "bodySize": [
+      0.08,
+      0.06,
+      0.1
+    ],
+    "bodyOffset": [
+      0,
+      0,
+      0.055
+    ],
+    "arcLift": 0.002
+  },
+  "fixture": {
+    "table": [
+      [
+        -0.02,
+        -0.02,
+        -0.02
+      ],
+      [
+        0.32,
+        0.22,
+        0
+      ]
+    ],
+    "clamp": [
+      [
+        0.01,
+        0.04,
+        0.02
+      ],
+      [
+        0.04,
+        0.1,
+        0.03
+      ]
+    ],
+    "contactConfirmed": true,
+    "cleanSurfaceConfirmed": true,
+    "clampConfirmed": true
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok"
+    },
+    {
+      "id": "translated",
+      "shift": [
+        4.1,
+        -3.3,
+        1.3
+      ],
+      "expect": "Ok"
+    },
+    {
+      "id": "wrong-material",
+      "base": {
+        "material": "Timber"
+      },
+      "expect": "Material"
+    },
+    {
+      "id": "wrong-face",
+      "datum": [
+        0.15,
+        0.1,
+        0.019
+      ],
+      "expect": "Contact"
+    },
+    {
+      "id": "edge",
+      "datum": [
+        0.01,
+        0.1,
+        0.02
+      ],
+      "expect": "Edge"
+    },
+    {
+      "id": "no-contact",
+      "fixture": {
+        "contactConfirmed": false
+      },
+      "expect": "Witness"
+    },
+    {
+      "id": "unclean",
+      "fixture": {
+        "cleanSurfaceConfirmed": false
+      },
+      "expect": "Witness"
+    },
+    {
+      "id": "unclamped",
+      "fixture": {
+        "clampConfirmed": false
+      },
+      "expect": "Witness"
+    },
+    {
+      "id": "unsupported",
+      "fixture": {
+        "table": [
+          [
+            -0.02,
+            -0.02,
+            -0.02
+          ],
+          [
+            0.2,
+            0.22,
+            0
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "clamp-in-ferrule",
+      "fixture": {
+        "clamp": [
+          [
+            0.145,
+            0.095,
+            0.02
+          ],
+          [
+            0.155,
+            0.105,
+            0.03
+          ]
+        ]
+      },
+      "expect": "Obstruction"
+    },
+    {
+      "id": "overwide-fusion",
+      "fusion": {
+        "radius": 0.0051
+      },
+      "expect": "Fusion"
+    },
+    {
+      "id": "base-breakthrough",
+      "fusion": {
+        "basePenetration": 0.019
+      },
+      "expect": "Fusion"
+    },
+    {
+      "id": "stud-breakthrough",
+      "fusion": {
+        "studPenetration": 0.026
+      },
+      "expect": "Fusion"
+    },
+    {
+      "id": "current-high",
+      "fusion": {
+        "currentAmps": 1001
+      },
+      "expect": "Calibration"
+    },
+    {
+      "id": "duration-low",
+      "fusion": {
+        "durationSeconds": 0.39
+      },
+      "expect": "Calibration"
+    },
+    {
+      "id": "ferrule-too-small",
+      "machine": {
+        "ferruleInner": 0.004
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "too-short-approach",
+      "machine": {
+        "approach": 0.001
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "disconnected-gun",
+      "machine": {
+        "bodyOffset": [
+          0,
+          0,
+          0.2
+        ]
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "gun-obstacle",
+      "occupied": [
+        [
+          [
+            0.17,
+            0.08,
+            0.12
+          ],
+          [
+            0.18,
+            0.09,
+            0.13
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "stock-obstacle",
+      "occupied": [
+        [
+          [
+            0.01,
+            0.12,
+            0.005
+          ],
+          [
+            0.02,
+            0.13,
+            0.01
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "stud-outside-grip",
+      "stud": {
+        "length": 0.11
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "arc-lift-exceeds-approach",
+      "machine": {
+        "arcLift": 0.06
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "reclamp-fails-contact",
+      "machine": {
+        "settle": 0.001
+      },
+      "expect": "Tool"
+    }
+  ]
+}

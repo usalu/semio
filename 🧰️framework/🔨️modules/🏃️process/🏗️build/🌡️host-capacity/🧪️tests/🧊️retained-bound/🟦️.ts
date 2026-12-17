@@ -19,7 +19,7 @@ test("the model's inputs are the shipped numbers",()=>{
 });
 
 for(const item of fixture.cases)test(`retained plans: ${item.name} equals the oracle`,()=>{
- const host={version:1,atMs:fixture.nowMs,platform:"darwin",cores:10,totalMegabytes:fixture.total,availableMegabytes:item.available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:5000,openFilesMaximum:122880,attachedImages:0} as HostSampleV1;
+ const host={version:1,atMs:fixture.nowMs,platform:"darwin",cores:10,totalMegabytes:fixture.total,availableMegabytes:item.available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:5000,openFilesMaximum:122880} as HostSampleV1;
  const ledger=item.plans.map((plan,index)=>({id:"plan"+index+"abcdefgh",operation:"graph-plan",jobs:1,cpu:1,reservedMegabytes:plan.reserved,admittedAtMs:fixture.nowMs-plan.ageSeconds*1000,observedMegabytes:plan.observed,priority:"interactive",pid:90+index,bootAtMs:1,retainReservation:true}) as HostGrantV1);
  const waiter={request:{id:"request01",operation:"command",priority:"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:fixture.request.fixedMegabytes,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:fixture.nowMs-1000,pid:7} as HostWaiterV1;
  const result=evaluateHostCapacityV1(policy,host,ledger,[waiter],fixture.nowMs);

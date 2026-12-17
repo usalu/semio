@@ -1,0 +1,42 @@
+{
+  "title": "Show Dev for All Artifacts in the Dashboard",
+  "emoji": "🎛️",
+  "status": "closed",
+  "description": "Ensure the repo dashboard Dev surface shows launch entries for all artifacts. Verify against the authored inventory without launching the dashboard.",
+  "summary": "Wired the dashboard launcher to the workspace-owned playground catalog so Dev receives every declared variant. Verified all 158 variants across 49 standalone plugins, including Process3D, and passed four focused launch-environment tests with an independent SQLite oracle.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-REPO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-13 05:18:49",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "prompt": "Ensure the repo dashboard Dev surface shows launch entries for all artifacts. Verify against the authored inventory without launching the dashboard."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-13 05:24:27",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "summary": "Wired the dashboard launcher to the workspace-owned playground catalog so Dev receives every declared variant. Verified all 158 variants across 49 standalone plugins, including Process3D, and passed four focused launch-environment tests with an independent SQLite oracle.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🎛️dashboard/📦️installation/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🎛️dashboard/📦️installation/🧪️tests/catalog.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🎛️dashboard/📦️installation/🧪️tests/catalog.test.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/SHOW-DEV-FOR-ALL-ARTIFACTS-IN-THE-DASHBOARD/📓️verification.md"
+        }
+      ]
+    }
+  ]
+}

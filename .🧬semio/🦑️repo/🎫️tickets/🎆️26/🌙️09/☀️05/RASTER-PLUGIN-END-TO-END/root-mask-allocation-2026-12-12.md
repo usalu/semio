@@ -1,0 +1,5 @@
+# Root Mask Allocation
+
+The raster stack planner could reserve the destination and then the layer key in one turn, or reserve the mask bytes, prepared table, and Arc in the same turn. It could also pass an occupied allocation marker into the nested compositor, whose own loop could allocate twice. The planner and nested compositor now yield after each reserve, and the two job loops stop once a physical allocation occupies the marker. Reserve-only turns do not advance the semantic plan.
+
+A mounted native test drives an independent root mask with a large per-turn work budget, compares the resulting pixels to a language-neutral vector and tiny-skia, then retires both owners. The regression is mounted in the narrow pixels library test target and uses tiny-skia only as a dev-dependency; repo refreshed the framework lockfile. Both the companion test and the narrowed, single-job library test requested 6208 MB of admitted memory and could not start under current host conditions. A replacement narrowed run under a governor-managed 3072 MB parent grant was admitted, nested Cargo adopted the grant, and the focused test passed: 1 passed, 0 failed.

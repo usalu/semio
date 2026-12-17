@@ -441,7 +441,7 @@ pub fn act(root: &Path, verb: &str, argv: &[String], voice: &Voice) -> i32 {
         let targets: Vec<&SessionInfo> = if action == Action::Restart { picked.sessions.clone() } else { picked.sessions.iter().copied().filter(|session| session.status.live()).collect() };
         if targets.is_empty() { return Err(voice.say(|text| text.cli_no_live_task.fill(&[("needle", needle), ("verb", verb), ("listed", &listed(&picked.sessions))]).into_string())); }
         for session in targets {
-            let after = daemon_control::act(&mut connection, &session.session_id, action, Some(wait), &NEVER).map_err(|error| error.to_string())?;
+            let after = daemon_control::act(&mut connection, session, action, Some(wait), &NEVER).map_err(|error| error.to_string())?;
             println!("{}\t{}", after.session_id, status_text(&after));
         }
         Ok(0)

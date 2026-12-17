@@ -1,0 +1,31 @@
+{
+  "policy": {
+    "unknownExpectedMs": 10000,
+    "baseMs": 5000,
+    "factorBasisPoints": 20000,
+    "floorMs": 10000,
+    "ceilingMs": 60000
+  },
+  "cases": [
+    {
+      "expected": null,
+      "grace": 25000
+    },
+    {
+      "expected": 0,
+      "grace": 10000
+    },
+    {
+      "expected": 1000,
+      "grace": 10000
+    },
+    {
+      "expected": 20000,
+      "grace": 45000
+    },
+    {
+      "expected": 30000,
+      "grace": 60000
+    }
+  ]
+}

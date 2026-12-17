@@ -1,0 +1,9 @@
+[
+  {"state":"lent","next":"live","claim":"matching","expectedWaits":1,"expectedMiB":2048},
+  {"state":"lent","next":"missing","claim":"matching","expectedWaits":1,"expectedMiB":0},
+  {"state":"lent","next":"cancelled","claim":"matching","expectedWaits":1,"expectedMiB":null},
+  {"state":"quiet","next":"live","claim":"matching","expectedWaits":0,"expectedMiB":2048},
+  {"state":"live","next":"live","claim":"matching","expectedWaits":0,"expectedMiB":2048},
+  {"state":"lent","next":"live","claim":"mismatched","expectedWaits":0,"expectedMiB":0},
+  {"state":"missing","next":"live","claim":"matching","expectedWaits":0,"expectedMiB":0}
+]

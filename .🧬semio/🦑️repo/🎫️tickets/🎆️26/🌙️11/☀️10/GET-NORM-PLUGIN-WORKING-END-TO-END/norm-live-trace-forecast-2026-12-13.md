@@ -1,0 +1,9 @@
+# Live trace coverage and forecast
+
+The 03:15 UTC snapshot across 15 active artifact JSON traces contains 1,122 rows: 757 check, 257 design-case, 52 data, 55 not-modelled and one out-of-scope. The 55 figure is still the explicit open-row count; including the separate scope exclusion gives 56 rows without a claimed check/data/design-case implementation. Counts change as specifications are split or added, and are not estimates of engineering effort or time. A check or design-case trace links to an implementation and can still be partial, unverified for a project, or incomplete at runtime; it does not demonstrate hosted behavior or a passing compliance assessment. Broad not-modelled rows can include already implemented partial cases and should be interpreted using their reasons.
+
+Open not-modelled rows by family: VDI3805 30; DIN4108 6; DIN16798 6; DIN18599 6; ISO16757 4; EN1998 2; EN1993 1. EN1991 has one separate out-of-scope item, anchored to its edition and source. No completion date follows from row counts alone. Remaining work includes the content, evidence, project inputs and full end-to-end verification for each applicable gap, as well as native integration and hosted UI checks for linked cases.
+
+The shared Rust scope ledger had reverted while the code generator and app-surface still used its OutOfScope variant. Guarded restoration from retained exact cohort was recorded in `spec-scope-ledger-preimage.json`. Its actual Rust source compiled and ran under a 256 MB isolated harness, checking its scope count, kind, and a valid edition/source/reason (`20261213T031758994Z-12632-is1lvp`). This is not a full crate test.
+
+The actual EN1998 C98-33 end-lap kernel compiled and passed two 256 MB isolated Rust tests against the neutral TSV witness and invalid/edge domains (`20261213T031651675Z-9687-kw2p6w`). Earlier NumPy and schema-parity checks passed; integrated native catalogue and hosted editor remain unverified.

@@ -35,13 +35,88 @@ fn restore_stage(cx:&mut semio_framework_job::StepContext<'_>,prior:&'static str
 
 fn empty_demand()->semio_framework_value::RetirementDemand{Default::default()}
 
-thread_local!{static LADDER_TRAIL:std::cell::RefCell<std::collections::VecDeque<String>>=const{std::cell::RefCell::new(std::collections::VecDeque::new())};}
+const TRAIL_CAPACITY: usize = 64;
 
-/// 🧭️ Records one decision of a ladder pass in a bounded ring, so a stalled load can say which units the last passes visited and how each ended.
-fn trail(entry:String){LADDER_TRAIL.with(|ring|{let mut ring=ring.borrow_mut();if ring.len()==64{ring.pop_front();}ring.push_back(entry)})}
+/// 🧭️ A ladder decision retained until the stall diagnostic needs its text.
+enum TrailEntry {
+    Pass { fuel: u64, yielded: bool, items: usize },
+    Starved(u64),
+    Deferred(u64),
+    Unfunded(u64, &'static str),
+    Stepped(u64, &'static str),
+}
 
-/// 🧭️ The ring of the last ladder decisions, oldest first.
-fn trail_text()->String{LADDER_TRAIL.with(|ring|ring.borrow().iter().map(String::as_str).collect::<Vec<_>>().join(" "))}
+thread_local! {
+    static LADDER_TRAIL: std::cell::RefCell<std::collections::VecDeque<TrailEntry>> =
+        const { std::cell::RefCell::new(std::collections::VecDeque::new()) };
+}
+
+/// 🧮️ Retains one decision in the bounded ring, dropping the oldest after a wrap.
+fn trail(entry: TrailEntry) {
+    LADDER_TRAIL.with(|ring| {
+        let mut ring = ring.borrow_mut();
+        if ring.len() == TRAIL_CAPACITY {
+            ring.pop_front();
+        }
+        ring.push_back(entry);
+    });
+}
+
+/// 📝️ Renders the last ladder decisions, oldest first, when reporting a stall.
+fn trail_text() -> String {
+    use std::fmt::Write as _;
+
+    LADDER_TRAIL.with(|ring| {
+        let ring = ring.borrow();
+        let mut text = String::new();
+        for (index, entry) in ring.iter().enumerate() {
+            if index != 0 {
+                text.push(' ');
+            }
+            match entry {
+                TrailEntry::Pass { fuel, yielded, items } => write!(text, "L f={fuel} y={yielded} i={items}"),
+                TrailEntry::Starved(unit) => write!(text, "{unit}S"),
+                TrailEntry::Deferred(unit) => write!(text, "{unit}D"),
+                TrailEntry::Unfunded(unit, resource) => write!(text, "{unit}U{resource}"),
+                TrailEntry::Stepped(unit, result) => write!(text, "{unit}{result}"),
+            }
+            .expect("formatting into a string cannot fail");
+        }
+        text
+    })
+}
+
+#[cfg(test)]
+#[test]
+fn archive_stall_trail_matches_the_fixture() {
+    LADDER_TRAIL.with(|ring| ring.borrow_mut().clear());
+    for line in include_str!("🧪️tests/🧫️fixtures/trail.tsv").lines() {
+        let mut columns = line.split('\t');
+        let kind = columns.next().expect("trail row");
+        let mut next = || columns.next().expect("trail field");
+        match kind {
+            "pass" => trail(TrailEntry::Pass {
+                fuel: next().parse().expect("fuel"),
+                yielded: next().parse().expect("yielded"),
+                items: next().parse().expect("items"),
+            }),
+            "starved" => trail(TrailEntry::Starved(next().parse().expect("unit"))),
+            "deferred" => trail(TrailEntry::Deferred(next().parse().expect("unit"))),
+            "unfunded" => trail(TrailEntry::Unfunded(next().parse().expect("unit"), next())),
+            "stepped" => trail(TrailEntry::Stepped(next().parse().expect("unit"), next())),
+            "repeat-deferred" => {
+                let count: usize = next().parse().expect("count");
+                let unit = next().parse().expect("unit");
+                for _ in 0..count {
+                    trail(TrailEntry::Deferred(unit));
+                }
+            }
+            "reset" => LADDER_TRAIL.with(|ring| ring.borrow_mut().clear()),
+            "expect" => assert_eq!(trail_text(), columns.next().unwrap_or_default()),
+            other => panic!("unexpected trail fixture row {other}"),
+        }
+    }
+}
 
 /// 🧭️ One letter naming how a unit step ended.
 fn step_letter(step:&PluginLifecycleStep)->&'static str{match step{PluginLifecycleStep::Progress(progress)if *progress==RetainedCloneProgress::default()=>"e",PluginLifecycleStep::Progress(_)=>"p",PluginLifecycleStep::Complete(_)=>"c",PluginLifecycleStep::AwaitingInput{..}=>"w",PluginLifecycleStep::Blocked{..}=>"b"}}
@@ -71,7 +146,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
                 self.archive_stall_exit(cx, pending, remaining.maximum_items == 0);
                 return Ok(PluginLifecycleStep::Progress(spent));
             }
-            trail(format!("L f={} y={} i={}",cx.fuel_remaining(),cx.should_yield(),remaining.maximum_items));
+            trail(TrailEntry::Pass { fuel: cx.fuel_remaining(), yielded: cx.should_yield(), items: remaining.maximum_items });
             let step = self.maintenance_ladder_unit_step(cx, remaining)?;
             spent = original_lifecycle_delta(before, cx.retained_progress())?;
             if !matches!(step, PluginLifecycleStep::Progress(progress) if progress.copied_items != 0) {
@@ -126,22 +201,25 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
         for position in 0..MAINTENANCE_POSITIONS{
             if !ladder_visits_position(skip_fixed,position){continue}
             if cx.should_yield(){self.archive_stall_exit(cx,archive_pending,false);return Ok(PluginLifecycleStep::Progress(empty))}
-            let grant=semio_plugin_ownership::bounded_ownership::original_lifecycle_grant(cx,loan);if grant.maximum_items==0{self.archive_stall_exit(cx,archive_pending,true);return Ok(PluginLifecycleStep::Progress(empty))}
+            let live=cx.retained_grant();
+            let remaining=live.restricted_by(loan);
+            let grant=RetainedCloneGrant { maximum_items: remaining.maximum_items.min(1), ..remaining };
+            if grant.maximum_items==0{self.archive_stall_exit(cx,archive_pending,true);return Ok(PluginLifecycleStep::Progress(empty))}
             let Some(unit)=self.shared().ladder_ref().maintenance_unit_at(position,cursor)else{if position!=0{cx.consume_fuel(1);}continue};
             let archive=matches!(unit,MaintenanceUnit::Stage(24));
-            let available_items=loan.maximum_items.min(cx.retained_grant().maximum_items);
+            let available_items=remaining.maximum_items;
             if archive_pending{
                 let archive_dependency = matches!(unit, MaintenanceUnit::Stage(8 | 14 | 15) | MaintenanceUnit::Pressure(8));
                 match archive_gate(true,archive,archive_dependency,available_items){
                     ArchiveGate::Run=>{}
-                    ArchiveGate::Starved=>{trail(format!("{}S",unit.trace()));semio_plugin_reactor_app::maintenance_starved_mark();self.maintenance.archive_stall.starve("items");archive_waited=true;cx.consume_fuel(1);continue}
-                    ArchiveGate::Deferred=>{trail(format!("{}D",unit.trace()));semio_plugin_reactor_app::maintenance_starved_mark();cx.consume_fuel(1);continue}
+                    ArchiveGate::Starved=>{trail(TrailEntry::Starved(unit.trace()));semio_plugin_reactor_app::maintenance_starved_mark();self.maintenance.archive_stall.starve("items");archive_waited=true;cx.consume_fuel(1);continue}
+                    ArchiveGate::Deferred=>{trail(TrailEntry::Deferred(unit.trace()));semio_plugin_reactor_app::maintenance_starved_mark();cx.consume_fuel(1);continue}
                 }
             }
             if matches!(unit,MaintenanceUnit::Stage(14)|MaintenanceUnit::Pressure(14)){cx.set_stage("maintenance.store-replacement.quote");}
             let Some(demand)=self.shared().ladder_ref().maintenance_unit_demand(unit,grant.maximum_copy_bytes,cx.fuel_remaining())?else{cx.consume_fuel(1);continue};
-            let (loan,grant)=if semio_plugin_ownership::bounded_ownership::plugin_grant_funds(demand,grant){(loan,grant)}else{let widened=semio_plugin_mounted_owner::covering_grant(loan,demand,cx.retained_grant());(widened,semio_plugin_ownership::bounded_ownership::original_lifecycle_grant(cx,widened))};
-            if let Some((resource,_,_))=semio_plugin_ownership::bounded_ownership::plugin_grant_shortfall(demand,grant){trail(format!("{}U{resource}",unit.trace()));semio_plugin_reactor_app::maintenance_starved_mark();if matches!(unit,MaintenanceUnit::Stage(14|24)|MaintenanceUnit::Pressure(14|24)){self.maintenance.archive_stall.starve(resource);archive_waited=true}cx.consume_fuel(1);continue}
+            let (loan,grant)=if semio_plugin_ownership::bounded_ownership::plugin_grant_funds(demand,grant){(loan,grant)}else{let widened=semio_plugin_mounted_owner::covering_grant(loan,demand,live);(widened,RetainedCloneGrant{maximum_items:grant.maximum_items,..live.restricted_by(widened)})};
+            if let Some((resource,_,_))=semio_plugin_ownership::bounded_ownership::plugin_grant_shortfall(demand,grant){trail(TrailEntry::Unfunded(unit.trace(), resource));semio_plugin_reactor_app::maintenance_starved_mark();if matches!(unit,MaintenanceUnit::Stage(14|24)|MaintenanceUnit::Pressure(14|24)){self.maintenance.archive_stall.starve(resource);archive_waited=true}cx.consume_fuel(1);continue}
             if matches!(unit,MaintenanceUnit::MediaRefusal)&&self.media.quoted_media_refusal_selected(){return self.ladder_ctx().maintenance_unit_step(unit,cx,grant)}
             if matches!(unit,MaintenanceUnit::Stage(14)|MaintenanceUnit::Pressure(14)){cx.set_stage("maintenance.store-replacement.step");}
             let step=if matches!(unit,MaintenanceUnit::ToolOverlay)&&self.tools.original_tool_follow.is_some(){
@@ -158,7 +236,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
                     Ok((step,true))
                 })?
             };
-            trail(format!("{}{}",unit.trace(),step_letter(&step)));
+            trail(TrailEntry::Stepped(unit.trace(), step_letter(&step)));
             let step=match(unit,step){(MaintenanceUnit::Stage(14|24)|MaintenanceUnit::Pressure(14|24),PluginLifecycleStep::Progress(progress))if progress==empty=>{archive_waited=true;PluginLifecycleStep::AwaitingInput{reason:"funded archive or replacement phase awaits its original host, worker or replacement owner"}},(_,step)=>step};
             match step{PluginLifecycleStep::Progress(progress)|PluginLifecycleStep::Complete(progress)if progress!=empty=>{match archive_wait_effect(matches!(unit,MaintenanceUnit::Stage(8|14|15|24)|MaintenanceUnit::Pressure(8|14|24)),archive_waited){ArchiveWaitEffect::Clear=>self.maintenance.archive_stall.clear(),ArchiveWaitEffect::Observe=>self.observe_archive_wait(cx),ArchiveWaitEffect::Keep=>{}}self.maintenance.fixed_unit_won_last_pass=position<semio_plugin_instance_ladders::FIXED_PRIORITY_POSITIONS;return Ok(PluginLifecycleStep::Progress(progress))},step@PluginLifecycleStep::AwaitingInput{..}=>awaiting=awaiting.or(Some(step)),step@PluginLifecycleStep::Blocked{..}=>blocked=blocked.or(Some(step)),PluginLifecycleStep::Progress(_)|PluginLifecycleStep::Complete(_)=>{}}
         }

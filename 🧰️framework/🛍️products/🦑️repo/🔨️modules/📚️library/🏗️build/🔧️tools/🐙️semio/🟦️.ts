@@ -10,12 +10,24 @@ export type SemioStatusV1=typeof schema.definitions.Status.enum[number];
 export type SemioRecordTaskV1=Readonly<{id:string;status:SemioStatusV1;source?:"local"|"remote";key?:string;startedMs:number;endedMs:number;exitCode?:number;reason?:string}>;
 /** 🧾️ What a run did: the exit code, whether the caller cancelled it, and every task. */
 export type SemioRecordV1=Readonly<{version:1;exitCode:number;cancelled:boolean;tasks:readonly SemioRecordTaskV1[]}>;
+const sha256Pattern=new RegExp(schema.definitions.Sha256.pattern);
+
+/** 🧾️ Makes completed cache evidence observable without exposing action inputs or task failure details. */
+export function* semioCacheSettlementsV1(tasks:readonly SemioRecordTaskV1[]){
+ for(const {id,key,status,source} of tasks){
+  if(!id||id.length>schema.definitions.CacheSettlement.properties.task.maxLength||!key||!sha256Pattern.test(key))continue;
+  if(status==="executed")yield {event:"semio-action",task:id,status,key};
+  if(status==="restored"&&(source==="local"||source==="remote"))yield {event:"semio-action",task:id,status,key,source};
+ }
+}
 /** 📣️ Progress of a run: a task started or ended, with the count of ended tasks. */
 export type SemioEventV1=Readonly<{kind:"start"|"end";task:string;status?:SemioStatusV1;done:number;total:number}>;
 /** 📦️ One stored file, directory or link of a task's outputs. */
 export type SemioFileV1=Readonly<{path:string;kind:"file"|"directory"|"symlink";mode:number;sha256?:string;size?:number;link?:string}>;
 /** 🗃️ The outputs of one action key as the cache stores them. */
 export type SemioEntryV1=Readonly<{version:1;key:string;task:string;files:readonly SemioFileV1[];digest:string}>;
+export type SemioActionReceiptRequestV1=Readonly<{key:string;task:string}>;
+export type SemioActionReceiptReportV1=SemioActionReceiptRequestV1&Readonly<{version:1;tool:"semio";status:"matched"|"missing"}>;
 
 /** 🔏️ Hashes text or bytes with SHA-256. */
 export const semioHashV1=(value:string|Uint8Array):string=>createHash("sha256").update(value).digest("hex");

@@ -2,6 +2,9 @@
 
 use super::*;
 
+use semio_plugin_decl_original_read::DocumentOriginalReadAuthority;
+use semio_plugin_decl_views::AppOperationContext;
+
 impl<A: ArtifactApp> ArtifactToolCompletion<A> {
     /// 🪪️ Runs app-owned physical IO with the mounted operation's original lease and receipt.
     pub fn with_authoring_identity<T>(&self, operation: impl FnOnce(&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<T, Fault>) -> Result<T, Fault> {
@@ -177,6 +180,8 @@ pub struct ArtifactOwnedToolJobContext<A: ArtifactApp> {
     presence_peers: Option<std::sync::Arc<store::os_store::presence::PresencePeersRoot<A::Presence>>>,
     presence_peer_factory: Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<A::Presence>>>,
     pub app_instance_id: u32,
+    document_original_read: std::sync::OnceLock<DocumentOriginalReadAuthority>,
+    needs_document_original_read: bool,
     pub view_state: Option<std::sync::Arc<ViewModel>>,
     pub canonical_base_revision: [u8; 32],
     pub draft_generation: u64,
@@ -250,6 +255,8 @@ impl<A: ArtifactApp> ArtifactOwnedToolJobContext<A> {
             artifact_owned_tool_job_context_identity_digest(app_instance_id, view_state.as_deref(), canonical_base_revision, draft_generation, transient_generation, children.identity_digest(), (window_config.as_ref(), window_transient.as_ref()));
         Self {
             app_instance_id,
+            document_original_read: std::sync::OnceLock::new(),
+            needs_document_original_read: false,
             view_state,
             canonical_base_revision,
             draft_generation,
@@ -274,11 +281,22 @@ impl<A: ArtifactApp> ArtifactOwnedToolJobContext<A> {
         }
     }
 
+    /// 📖️ Borrows the read capability only for the operation which mounted this context.
+    pub fn document_original_read(&self, operation: &AppOperationContext) -> Option<&DocumentOriginalReadAuthority> {
+        self.document_original_read.get().filter(|authority| authority.matches(operation))
+    }
+
+    pub(crate) fn require_document_original_read(&mut self) { self.needs_document_original_read = true; }
+
+    pub(crate) fn install_document_original_read(&self, authority: DocumentOriginalReadAuthority) {
+        assert!(self.document_original_read.set(authority).is_ok(), "sealed context installs exactly one Original read authority");
+    }
+
     /// 🧳️ Transfers every original captured field into its genuine known or unresolved owner group.
     pub(crate) fn into_retirement_parts(self)->crate::owned_context::ContextRetirementParts<A>{
-        let Self{presence_local,presence_peers,presence_peer_factory,app_instance_id:_,view_state,canonical_base_revision:_,draft_generation:_,transient_generation:_,children,draft,transient,window_config,window_transient,source_capture_started:_,draft_source_fault,transient_source_fault,refused_source_reads,identity_digest:_,tool_run,original_tool_run,provisional,provisional_generation:_,gesture}=self;
+        let Self{presence_local,presence_peers,presence_peer_factory,app_instance_id:_,document_original_read,needs_document_original_read:_,view_state,canonical_base_revision:_,draft_generation:_,transient_generation:_,children,draft,transient,window_config,window_transient,source_capture_started:_,draft_source_fault,transient_source_fault,refused_source_reads,identity_digest:_,tool_run,original_tool_run,provisional,provisional_generation:_,gesture}=self;
         let (tool_run,tool_run_sources)=tool_run.map(|view|{let ToolRunView{tool_id,identity,state,provisional_entities,progress,payload}=view;(crate::owned_context::ContextToolRunMetadata{tool_id,identity,state,progress},crate::owned_context::ContextToolRunSources{entities:provisional_entities,payload})}).unzip();
-        crate::owned_context::ContextRetirementParts{metadata:crate::owned_context::ContextOwnedFields{view_state:view_state.map(crate::owned_context::ContextViewLease::new),tool_run,original_tool_run,draft,transient,presence:presence_local.map(store::os_store::snapshot_read::SnapshotRead::into_erased),window_config,window_transient,provisional,gesture,refused_reads:refused_source_reads,transient_source_fault,draft_source_fault},residual:crate::owned_context::ContextOriginalResidual{children,peers:presence_peers,peer_factory:presence_peer_factory,tool_run:tool_run_sources}}
+        crate::owned_context::ContextRetirementParts{metadata:crate::owned_context::ContextOwnedFields{document_original_read:document_original_read.into_inner(),view_state:view_state.map(crate::owned_context::ContextViewLease::new),tool_run,original_tool_run,draft,transient,presence:presence_local.map(store::os_store::snapshot_read::SnapshotRead::into_erased),window_config,window_transient,provisional,gesture,refused_reads:refused_source_reads,transient_source_fault,draft_source_fault},residual:crate::owned_context::ContextOriginalResidual{children,peers:presence_peers,peer_factory:presence_peer_factory,tool_run:tool_run_sources}}
     }
     /// 🔗️ Captures the exact draft and transient source issuers while preserving every refusal.
     pub fn with_source_issuers(mut self,draft:&store::DraftStore<A::Draft,A::DraftMutation>,transient:&store::TransientStore<A::Transient,A::TransientMutation>)->Self {
@@ -291,7 +309,7 @@ impl<A: ArtifactApp> ArtifactOwnedToolJobContext<A> {
     /// 🧪️ Ends a fixture-only context whose draft and transient roots were never bound to a Store issuer; false when either root holds an original issuer that must retire instead.
     pub fn forfeit_unissued(mut self)->bool{let draft=self.draft.forfeit_unissued();let transient=self.transient.forfeit_unissued();draft&&transient}
     /// 🪪️ Reports only successfully captured original source authority.
-    pub fn source_issuers_ready(&self)->bool{self.source_capture_started&&self.draft_source_fault.is_none()&&self.transient_source_fault.is_none()&&self.refused_source_reads.iter().all(Option::is_none)&&self.draft.has_original_issuer()&&self.transient.has_original_issuer()}
+    pub fn source_issuers_ready(&self)->bool{(!self.needs_document_original_read||self.document_original_read.get().is_some())&&self.source_capture_started&&self.draft_source_fault.is_none()&&self.transient_source_fault.is_none()&&self.refused_source_reads.iter().all(Option::is_none)&&self.draft.has_original_issuer()&&self.transient.has_original_issuer()}
 
     pub fn identity_digest(&self) -> u64 {
         self.identity_digest

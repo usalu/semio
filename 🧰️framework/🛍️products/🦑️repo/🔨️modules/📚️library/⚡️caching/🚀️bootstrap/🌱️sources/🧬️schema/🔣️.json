@@ -1,0 +1,1 @@
+{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","machine","source","graph","watch","accepted"],"properties":{"id":{"type":"string"},"machine":{"type":"string"},"source":{"type":"string"},"graph":{"type":"boolean"},"watch":{"type":"boolean"},"accepted":{"type":"boolean"}}}}

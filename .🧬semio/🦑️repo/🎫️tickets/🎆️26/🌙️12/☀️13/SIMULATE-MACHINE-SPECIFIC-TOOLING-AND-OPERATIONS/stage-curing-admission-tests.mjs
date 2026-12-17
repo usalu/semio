@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+const diff = createRequire(import.meta.url)("diff");
+const here = new URL("./", import.meta.url);
+const section = diff.parsePatch(readFileSync(new URL("wet-cure-combined.patch", here), "utf8")).find((item) => item.oldFileName.endsWith("🧬️schema/💡️inferences/🦀️.rs"));
+assert(section);
+const path = section.oldFileName.slice(2);
+const original = readFileSync(path, "utf8");
+const base = original.includes("pub fn wet_cure_covers_stock(") ? original : diff.applyPatch(original, section);
+assert.notEqual(base, false);
+const test = `\n#[cfg(test)]\nmod wet_cure_admission_tests {\n    use super::*;\n    use semio_s_artifact_process_process3d_model::snapshot::{Pose, Stock, WorkingSolid};\n\n    #[test]\n    fn coverage_checks_offset_and_alignment() {\n        let mut stock = Stock { solid: WorkingSolid::Box { width: 2.0, depth: 1.0, height: 0.3 }, ..Default::default() };\n        let mut pose = Pose::default();\n        let measure = |pose: Pose| ProcessMeasure::WetCure { duration_seconds: 3600.0, blanket_width: 2.4, blanket_depth: 1.4, pose };\n        assert!(wet_cure_covers_stock(&stock, &measure(pose.clone())));\n        pose.position[0] = 0.3;\n        assert!(!wet_cure_covers_stock(&stock, &measure(pose.clone())));\n        pose.position[0] = 0.0;\n        pose.angle = 0.1;\n        assert!(!wet_cure_covers_stock(&stock, &measure(pose.clone())));\n        pose.angle = 0.0;\n        stock.pose.angle = 0.1;\n        assert!(!wet_cure_covers_stock(&stock, &measure(pose)));\n    }\n}\n`;
+assert(!base.includes("mod wet_cure_admission_tests"));
+writeFileSync(new URL("wet-cure-admission-tests.patch", here), diff.createTwoFilesPatch(`a/${path}`, `b/${path}`, base, base + test, "", ""));
+console.log("Staged wet-cure admission checks against the combined candidate");

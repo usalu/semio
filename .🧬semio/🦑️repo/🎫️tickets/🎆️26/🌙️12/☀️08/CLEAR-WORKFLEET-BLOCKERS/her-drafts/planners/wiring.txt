@@ -1,0 +1,8 @@
+HER DRAFT wiring, one cut after FLIGHT 89 LANDED (the lander of the next flight; today FLIGHT 88 failed and nothing is landed).
+Verified now (no cargo): bun test her-drafts/planners passes 4 tests against vectors.json and the Python oracle.
+After LANDED, in order, each step with the runner (repo test-file / repo cargo check), never raw bun/cargo:
+ 1. in-use: crate into the members (workspace Cargo.toml) + lanes crate dependency; schema collectors.scan += the nine other roots of in-use/wiring-plan.txt; guards in every deleting file; law-draft.ts to 🔒️in-use/🧪️tests/🛡️law/🟦️.ts; schema collectors.exempt with en/de reasons for own temporaries only. No pending baseline.
+ 2. image-minimum: vectors -> doctor fixtures+oracle; rule data and analysis/🦀️.rs per image-minimum/plan.txt; planners/🟦️.ts imageMinimumV1 logic moves into 🩺️doctor/🟦️.ts, Rust twin from planners/🦀️.rs.txt.
+ 3. rcgu: rcguOrphansV1 in 🚦️rustc-gate (Drop guard) and the compiler ingress (finally), each after requireNotInUse; plus the stub-rustc process test.
+ 4. seal-before-evict: sealDecisionV1 between plan and delete in 🪦️lane-units and 🚨️lane-full via the sealUnit port.
+ 5. arbiter: schema (floorBytes + reserves) replaces the four floors; law test that the four constants are gone; arbiterPlanV1 + Rust twin; open questions on floor locations in design-disk-arbiter.md.

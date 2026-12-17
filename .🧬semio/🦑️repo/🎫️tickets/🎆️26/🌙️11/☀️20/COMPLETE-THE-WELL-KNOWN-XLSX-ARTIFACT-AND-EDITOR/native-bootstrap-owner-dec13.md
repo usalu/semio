@@ -1,0 +1,7 @@
+# Native Bootstrap Settlement Owner
+
+The isolated `🗑️generated/native-bootstrap-owner/owner.rs` stages a pinned resident owner for the existing native bootstrap authority, actual receiver child, settlement state, complete native failure and returned producer. It delegates admission, native poll, settlement plans and effects, authority transfer and producer retirement to their existing implementations. It refuses to poll again when the native effect has become transferable or settlement has begun. The `settlement-method.rs` fragment must be added to `BirthSettlement` to expose retained-state presence.
+
+The caller supplies the same stable request, source, packet, status, failure, plan and authority slots in `BirthContext` for every operation, and pays for stable pinned owner storage. The owner returns the existing raw native poll outcome to the caller, which must retain and handle it according to the native protocol. Once settlement and authority transfer complete, the owner pays one coupled move of the result and its exact complete native failure to vacant caller slots; only then does it retire the plain producer. The caller retains responsibility for retiring any moved failure and the owner allocation.
+
+Run `20261213T033509231Z-34218-hz3k6h` checked delegation, anti-repoll guards, pinned custody, coupled paid handoff and original-context producer retirement. This was structural only; no Rust compile, native poll, failure recovery or integration test was run. No live product source changed.

@@ -1,0 +1,47 @@
+{
+  "foundation": {
+    "id": "F",
+    "width": 2,
+    "length": 3,
+    "embedment": 1,
+    "baseInclinationDeg": 0,
+    "settlementLimit": 0.05,
+    "loadCases": []
+  },
+  "friction": [
+    {
+      "value": null,
+      "valid": true
+    },
+    {
+      "value": 0,
+      "valid": true
+    },
+    {
+      "value": 89.9,
+      "valid": true
+    },
+    {
+      "value": -0.01,
+      "valid": false
+    },
+    {
+      "value": 90,
+      "valid": false
+    }
+  ],
+  "precautions": {
+    "precautionReference": "String",
+    "clearPrecautionReference": "Boolean",
+    "precautionAssessment": "String",
+    "clearPrecautionAssessment": "Boolean",
+    "precautionConclusion": "String",
+    "clearPrecautionConclusion": "Boolean"
+  },
+  "interfacePatch": {
+    "baseInterfaceFrictionDeg": "Float",
+    "clearBaseInterfaceFrictionDeg": "Boolean",
+    "baseInterfaceReference": "String",
+    "clearBaseInterfaceReference": "Boolean"
+  }
+}

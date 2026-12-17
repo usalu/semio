@@ -1,0 +1,7 @@
+case	total-sd-m	inner-sd-m	outer-sd-m	inner-kg-m2	outer-kg-m2	summer-pa	reserve-kg-m2
+annex-b-rounded	5.96	0.26	4.76	0.783	0.089	1700	2.32545344129555
+inner-dries-first	6	1	4	0.1	0.55	1700	0.0082000000000001
+both-remain	6	1	4	1.1	0.55	1700	-0.4836
+simultaneous-drying	6	1	4	0.2	0.1	1700	unverified
+dark-roof-outer-first	6	0.7	4	0.5	0.13	2000	1.46306199460916
+dark-roof-inner-first	6	1	4	0.12	0.43	2000	0.47312

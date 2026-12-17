@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "envelope",
+      "host",
+      "expected"
+    ],
+    "properties": {
+      "envelope": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "host": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "expected": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  }
+}

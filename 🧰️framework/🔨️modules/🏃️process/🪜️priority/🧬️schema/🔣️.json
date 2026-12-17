@@ -142,6 +142,28 @@
       "const": {
         "build": "background"
       }
+    },
+    "CompilePrograms": {
+      "description": "The programs a build runs that compile or link: only these run in the build class (`background`); the door, the neutral build child, the stage runner and every other child of a build keep the class of their parent, because a flight whose control chain is demoted starves under load (a runnable child at the macOS background band got 1 s of CPU in 7 min) while it holds its grants.",
+      "const": [
+        "rustc",
+        "cargo",
+        "cc",
+        "c++",
+        "clang",
+        "clang++",
+        "gcc",
+        "g++",
+        "ld",
+        "lld",
+        "rust-lld",
+        "link",
+        "cl",
+        "ar",
+        "ranlib",
+        "ccache",
+        "sccache"
+      ]
     }
   }
 }

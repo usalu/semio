@@ -1,0 +1,7 @@
+# Directory budget schema verification
+
+The current schema was already updated by a peer on first read to accept the authored hostFloor, native-directory budget and laneBudget fields, permit the 96 GiB Rust partition, and omit mandatory reclaim/image sharding. No structural changes were overwritten. The existing language-neutral fixture rejects host floor volumePercent 51; the schema still accepted it. Managed focused test red `20261217T005007872Z-89515-3kuyxy` exposed that mismatch. The schema now accepts positive 1–50 percent, matching the existing floor contract minimum and fixture ceiling. Authored policy was unchanged.
+
+The existing reader test now asks independent AJV to reject the fixture's three schema-invalid floor, meter and lane cases; SQLite independently checks accepted ledger totals. Managed run `20261217T005032378Z-90014-yaz7ki` passed one test and 40 assertions. The first attempted test invocation used a bare filter and was refused before testing (`20261217T004959094Z-89325-nvcqav`); the corrected path began with ./ and produced the red and green runs above.
+
+Inspection of the ordinary directory opener shows the ledger and platform backend are used directly; optional elastic and needBytes lookups return zero when absent. This does not prove every reclaim or maintenance path, only that no additional mandatory obsolete image policy blocker was established in the inspected route. The real BIM retry remains the end-to-end check.

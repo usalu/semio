@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "id",
+      "value",
+      "factor",
+      "quantity",
+      "dimension"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "value": {
+        "type": "number"
+      },
+      "factor": {
+        "type": "number"
+      },
+      "quantity": {
+        "type": "boolean"
+      },
+      "dimension": {
+        "enum": [
+          "length",
+          "area",
+          "volume",
+          "mass",
+          "time",
+          "pressure",
+          "other"
+        ]
+      },
+      "expected": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "error": {
+        "const": true
+      }
+    },
+    "oneOf": [
+      {
+        "required": [
+          "expected"
+        ],
+        "not": {
+          "required": [
+            "error"
+          ]
+        }
+      },
+      {
+        "required": [
+          "error"
+        ],
+        "not": {
+          "required": [
+            "expected"
+          ]
+        }
+      }
+    ],
+    "additionalProperties": false
+  }
+}

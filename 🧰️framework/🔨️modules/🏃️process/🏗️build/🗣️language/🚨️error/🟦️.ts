@@ -1,4 +1,4 @@
-import { CATALOG_LANGUAGES_V1, LanguageTextErrorV1, handleTextV1, qualifiedKeyV1, type CatalogHandleV1, type TextValuesV1 } from "../📖️catalog/🟦️.ts";
+import { CATALOG_LANGUAGES_V1, LanguageTextErrorV1, qualifiedKeyV1, textV1, type CatalogHandleV1, type TextValuesV1 } from "../📖️catalog/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 
 /** 🔢️ The closed set of refusal classes; the class, not the text, decides the exit status. */
@@ -29,7 +29,7 @@ export class RepoErrorV1 extends Error {
 
 /** 🏗️ Builds a refusal of one catalog message and proves at the throw site that both languages render with exactly these values. */
 export function repoErrorV1(handle: CatalogHandleV1, code: RepoErrorCodeV1, key: string, values: TextValuesV1 = {}, options?: ErrorOptions): RepoErrorV1 {
-  for (const language of CATALOG_LANGUAGES_V1) handleTextV1(handle, key, language, values);
+  for (const language of CATALOG_LANGUAGES_V1) textV1(handle.catalog, key, language, values);
   return new RepoErrorV1(code, `${handle.id}.${key}`, values, options);
 }
 
@@ -67,7 +67,7 @@ export function foreignRepoErrorTextV1(error: Pick<RepoErrorV1, "key" | "values"
 export function renderRepoErrorV1(error: Pick<RepoErrorV1, "key" | "values">, language: string): string {
   try {
     const { handle, key } = qualifiedKeyV1(error.key);
-    return handleTextV1(handle, key, language, error.values);
+    return textV1(handle.catalog, key, language, error.values);
   } catch (caught) {
     if (caught instanceof LanguageTextErrorV1 && ["unknown-key", "unknown-catalog", "unknown-placeholder", "missing-placeholder"].includes(caught.reason)) return foreignRepoErrorTextV1(error);
     throw caught;

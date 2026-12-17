@@ -10,7 +10,7 @@ const infinite = "infinitely many intersections";
 
 function check(actual: Vector3 | string, row: { hit?: number[]; refusal?: string }) {
   if (typeof actual === "string") {
-    expect(actual).toBe(row.refusal);
+    expect(actual as unknown).toBe(row.refusal);
     return;
   }
   expect(actual.distanceTo(vector(row.hit!))).toBeLessThan(1e-12);

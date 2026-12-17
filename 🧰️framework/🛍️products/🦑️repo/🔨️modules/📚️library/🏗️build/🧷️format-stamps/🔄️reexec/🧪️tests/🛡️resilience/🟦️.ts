@@ -10,7 +10,8 @@ import stampSchema from "../../../🧬️schema/🔣️.json";
 import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {createFormatStampsV1,StaleImplementationErrorV1,formatStampProtocolV1,staleImplementationOfV1} from "../../../🟨️.mjs";
 import {partitionDigestVariableV1,partitionRootVariableV1} from "../../../../🏛️sealed/🔀️partition/📌️retention/🟦️.ts";
-import {staleImplementationV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import {concurrentEditV1,staleImplementationV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import {runSealedPhaseV1,sealedPhaseV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🔒️sealed/🟦️.ts";
 import {registerRestartResumptionV1,resumedArgumentsV1,runWithStaleReexecV1,settleHalfEditedLoadV1,superviseReplacementsV1} from "../../🟨️.mjs";
 import {replacementEnvironmentV1,supervisionOfV1,takeReplacementRequestV1} from "../../🤝️supervision/🟨️.mjs";
 import {implementationPinnedV1} from "../../../../📥️inputs/🔏️revision/🟨️.mjs";
@@ -186,4 +187,21 @@ test("a host that waited on the sealed entry lock for hours and published nothin
  expect(idle.sleeps).toEqual(protocol.restartFailure.backoffMs.slice(1,protocol.maximumReexecutions).filter(delay=>delay>0));
  const busy=await run(true);
  expect(busy.status).toBe("reexecuted");
+});
+
+test("an edit escaping a live sealed call retains its identity and does not request replacement",async()=>{
+ const failure=concurrentEditV1("busy","/fixture/sealed.ts");
+ let replacement=0;
+ const settings={environment:{SEMIO_LANGUAGE:"en"},outermost:true,argv:["bun","/repo/script.ts"],execArgv:[],execPath:"bun",launch:async()=>{replacement++;return 0;},write:()=>{},sleep:async()=>{},parentPid:0};
+ const sealed=runWithStaleReexecV1(()=>runSealedPhaseV1(async()=>{
+  await Promise.resolve();
+  expect(sealedPhaseV1()).toBe(true);
+  throw failure;
+ }),settings);
+ expect(sealedPhaseV1()).toBe(false);
+ expect(await sealed.catch(error=>error)).toBe(failure);
+ expect(replacement).toBe(0);
+ const ordinary=await runWithStaleReexecV1(async()=>{throw concurrentEditV1("busy","/fixture/ordinary.ts");},settings);
+ expect(ordinary.status).toBe("reexecuted");
+ expect(replacement).toBe(1);
 });

@@ -1,0 +1,69 @@
+{
+  "languages": [
+    "en",
+    "de"
+  ],
+  "cases": [
+    {
+      "name": "unfiltered history removal",
+      "selected": [
+        "session",
+        "api"
+      ],
+      "removed": "api",
+      "expected": null
+    },
+    {
+      "name": "filtered history removal",
+      "selected": [
+        "session",
+        "api"
+      ],
+      "filter": "bun",
+      "removed": "api",
+      "expected": null,
+      "navigate": "down",
+      "expectedAfterNavigation": "worker"
+    },
+    {
+      "name": "a late removal invalidates the ready child",
+      "selected": [
+        "open_ready",
+        "api"
+      ],
+      "removed": "api",
+      "expected": null
+    },
+    {
+      "name": "unrelated removal keeps the selected running task",
+      "selected": [
+        "session",
+        "worker"
+      ],
+      "removed": "api",
+      "expected": "worker"
+    },
+    {
+      "name": "explicit pointer selection resumes task controls",
+      "selected": [
+        "session",
+        "api"
+      ],
+      "removed": "api",
+      "expected": null,
+      "navigate": "click",
+      "expectedAfterNavigation": "worker"
+    },
+    {
+      "name": "explicit filter edit resumes task controls",
+      "selected": [
+        "session",
+        "api"
+      ],
+      "removed": "api",
+      "expected": null,
+      "navigate": "filter",
+      "expectedAfterNavigation": "worker"
+    }
+  ]
+}

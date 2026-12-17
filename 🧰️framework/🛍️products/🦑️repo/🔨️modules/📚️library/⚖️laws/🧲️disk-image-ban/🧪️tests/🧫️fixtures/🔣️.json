@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {"name": "hdiutil spawn", "path": "a/🟦️.ts", "text": "const a = 1;\nspawn(\"/usr/bin/hdiutil\", [\"attach\"]);\n", "expect": [[2, "hdiutil"]]},
+    {"name": "diskutil image verb", "path": "a/🦀️.rs", "text": "Command::new(\"diskutil\").args([\"image\", \"attach\"]);\n", "expect": [[1, "diskutil"]]},
+    {"name": "diskutil apfs verb", "path": "a/🐚️.sh", "text": "x\ny\ndiskutil apfs addVolume disk1 APFS v\n", "expect": [[3, "diskutil"]]},
+    {"name": "image file names", "path": "a/🔣️.json", "text": "{\"a\": \"fixed.dmg\", \"b\": \"x.asif\", \"c\": \"y.sparseimage\", \"d\": \"z.sparsebundle\"}\n", "expect": [[1, "dmg"], [1, "asif"], [1, "sparseimage"], [1, "sparsebundle"]]},
+    {"name": "the userland daemon", "path": "a/🐍️.py", "text": "# diskimagesiod wedged\n", "expect": [[1, "diskimagesiod"]]},
+    {"name": "plain directories are fine", "path": "a/🟦️.ts", "text": "mkdirSync(join(root, \"m\"));\ncloneFile(a, b);\nconst dmgLike = 1; // dmgx asifx\n", "expect": []},
+    {"name": "the attached image counter and its metric", "path": "a/🟦️.ts", "text": "const n = host.attachedImages;\nmetric(\"host.images.attached\");\n", "expect": [[1, "attachedimages"], [2, "attachedimages"]]},
+    {"name": "the attaches policy", "path": "a/🔣️.json", "text": "{\"attaches\": {\"maximum\": 32}}\nconst limit = policy.attaches.maximum;\nconst ok = { attaches:{maximum:1} };\n", "expect": [[1, "attachespolicy"], [2, "attachespolicy"], [3, "attachespolicy"]]},
+    {"name": "the verb attaches in prose is fine", "path": "a/🟦️.ts", "text": "// a view attaches late\nconst attached = 1;\n", "expect": []}
+  ]
+}

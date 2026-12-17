@@ -1,0 +1,15 @@
+--- a/checkout-snapshot/🟦️.ts
++++ b/checkout-snapshot/🟦️.ts
+@@ -15,0 +16,1 @@
++import {ensureHotVolumeSilenceV1,type HotVolumePortsV1} from "../🤫️hot-volume/🟦️.ts";
+@@ -326,0 +328,8 @@
++const silencedBases=new Set<string>();
++/** 🤫️ Keeps the event daemon and Spotlight off the mounted volume that receives a snapshot capture: when the base folder lies on a mount of its own (a cache image or the overlay volume), that volume gets the declared markers (`.fseventsd/no_log`, `.metadata_never_index`) once per process; the system data volume is never touched and a refusal never fails the capture.
++ * @see ../🤫️hot-volume/🟦️.ts */
++export async function silenceSnapshotVolumeV1(base:string,signal:AbortSignal,ports?:HotVolumePortsV1):Promise<void>{
++ if(silencedBases.has(base))return;
++ silencedBases.add(base);
++ try{await ensureHotVolumeSilenceV1(base,{check:()=>signal.throwIfAborted()},ports===undefined?{}:{ports});}catch(error){if(signal.aborted)throw error;}
++}
+@@ -347,0 +357,1 @@
++ await silenceSnapshotVolumeV1(base,signal);

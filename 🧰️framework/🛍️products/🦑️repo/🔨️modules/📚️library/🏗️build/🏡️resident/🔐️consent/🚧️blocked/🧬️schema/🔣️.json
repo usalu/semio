@@ -4,6 +4,13 @@
  "title": "Consent blocked: what the consent probe of a repo door found, and the typed fault it ends with",
  "description": "Every repo door (the command line entry, the sidecar roles, the fleet worker stages) runs this probe first: a bounded read of one file of the protected checkout plus a write below `.cache`, in a throwaway child that has the access of the door. macOS answers a missing consent with EPERM or by parking the call behind a dialog; the probe turns both into the typed fault `consent-blocked` (exit status 4) in English and German, naming the binary that has to be given the consent and the one step to take. The binary is the stable public entry, never the generation directory that changes with every install: macOS keys an ad-hoc signed binary on its code directory hash (`designated => cdhash H\"...\"`), so a consent given to a generation path is lost with the next install.",
  "definitions": {
+  "NativeProbePolicy": {
+   "description": "The existing native launcher metadata and directory-listing probe.",
+   "const": {
+    "timeoutSeconds": 3,
+    "protectedFolders": ["Documents", "Desktop", "Downloads"]
+   }
+  },
   "Policy": {
    "const": {
     "version": 1,

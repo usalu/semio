@@ -1,0 +1,5 @@
+# Borrowed Anchor Staging
+
+The isolated `🗑️generated/anchor-read-view/anchor-original.rs` stages shared worksheet-view admission, advance and close for `OriginalAnchorStaging`, with the existing owned-read methods delegating unchanged. Forward work retains the current Store requirement and bound target; close retains the original binding, physical lease and snapshot while permitting a stale generation. The staged reserved future-birth helper also preserves the completed-anchor and target checks used by the existing owned path.
+
+Run `20261213T032603789Z-26959-3omv1d` compared all three borrowed implementations to the originals, allowing only the view type and borrowed issuer call; it verified unchanged wrapper signatures, current forward checks, stale-safe retirement and the completed-anchor gate. This is structural evidence, not Rust compilation or native execution. It depends on the staged insertion target, reserved birth and worksheet-read view candidates. No live product source changed.

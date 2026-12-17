@@ -35,7 +35,7 @@ fn id(value: &str) -> Option<(u64, u64)> {
     (value == format!("{}:{}", result.0, result.1)).then_some(result)
 }
 fn relative_image(workspace: &Path, id: &str) -> Option<PathBuf> {
-    RepositoryBudget::image_directories().find(|row| row.0 == id).map(|row| workspace.join(row.1))
+    RepositoryBudget::partition_directories().find(|row| row.0 == id).map(|row| workspace.join(row.1))
 }
 fn nanoseconds(facts: &EntryFacts) -> Option<i128> {
     let modified = facts.modified?;
@@ -63,7 +63,7 @@ pub fn retire_products_files(source: &str, unavailable: i32, stopped: &dyn Fn()-
     if relative_image(workspace, "products").as_deref() != Some(image)
         || relative_image(workspace, "leases").map(|path| path.join("m/data")).as_deref() != Some(namespace)
         || backing.parent() != Some(image)
-        || !matches!(backing.file_name().and_then(|name|name.to_str()),Some("fixed.dir" | "fixed.dmg"))
+        || !matches!(backing.file_name().and_then(|name|name.to_str()),Some("fixed.dir"))
     { return Err(unavailable); }
     let named = |path:&Path| std::fs::canonicalize(path).ok().as_deref()==Some(path);
     if std::env::current_dir().ok().as_deref()!=Some(workspace) || !named(workspace) || !named(image) || !named(namespace) {

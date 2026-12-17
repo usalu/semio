@@ -1,15 +1,15 @@
-import json,sys
+"""🧮️ Independent oracle of the host store directory: reads only the language-agnostic rows and prints the plan of every fact and the verdict of every budget request."""
+import json, sys
 
-def plan(f):
-    if f["platform"]!="darwin":return ["native",[],None]
-    if f["image"]=="other":return ["refused",[],"unsafe-image"]
-    if f["root"]=="other":return ["refused",[],"unsafe-root"]
-    move=f["image"]=="absent" and f["legacy"]=="file" and not f["reset"]
-    if f["root"]=="mounted":
-        if f["image"]=="bundle":return ["ready",[],None]
-        return ["change",["stage-image","migrate"],None] if move else ["refused",[],"foreign-mount"]
-    clear=["quarantine-root"] if f["root"]=="populated" else ["remove-root"] if f["root"]=="empty" else []
-    if move:return ["change",clear+["attach-legacy","stage-image","migrate"],None]
-    return ["change",clear+(["create-image"] if f["image"]=="absent" else [])+["attach"],None]
+rows = json.load(open(sys.argv[1], encoding="utf8"))
 
-print(json.dumps({"plans":[plan(f) for f in json.load(open(sys.argv[1]))["facts"]]}))
+
+def plan(facts):
+    if facts["root"] == "other":
+        return {"outcome": "refused", "actions": [], "refusal": "unsafe-root"}
+    if facts["root"] == "absent":
+        return {"outcome": "change", "actions": ["create-root"], "refusal": None}
+    return {"outcome": "ready", "actions": [], "refusal": None}
+
+
+print(json.dumps({"plans": [plan(facts) for facts in rows["facts"]], "budget": [row["requestBytes"] <= row["capacityBytes"] for row in rows["budget"]]}))

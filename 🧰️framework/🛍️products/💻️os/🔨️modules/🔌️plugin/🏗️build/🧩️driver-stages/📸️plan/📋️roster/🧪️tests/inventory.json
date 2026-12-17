@@ -1,0 +1,1 @@
+{"cases":[{"id":"exact","mutation":"none","accepted":true},{"id":"wrong-name","mutation":"name","accepted":false},{"id":"wrong-wit","mutation":"wit","accepted":false},{"id":"foreign-workspace","mutation":"workspace","accepted":false},{"id":"discovered-shard","mutation":"kind","accepted":false},{"id":"missing-cdylib","mutation":"lib","accepted":false}]}

@@ -1,0 +1,55 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🖼️raster/🔑️texture-keys-ledger-and-registry/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🖼️raster/🔑️texture-keys-ledger-and-registry/🦀️.rs
+@@ -90,6 +90,11 @@
+             *slot = None;
+             self.len = self.len.saturating_sub(1);
+         }
++    }
++
++    fn clear(&mut self) {
++        self.slots.fill(None);
++        self.len = 0;
+     }
+ 
+     pub fn len(&self) -> usize {
+@@ -150,8 +155,8 @@
+         if !self.previous.is_empty() {
+             return Err("raster previous keep-set was not released before commit");
+         }
+-        self.previous = std::mem::take(&mut self.committed);
+-        self.committed = std::mem::take(&mut self.candidate);
++        std::mem::swap(&mut self.previous, &mut self.committed);
++        std::mem::swap(&mut self.committed, &mut self.candidate);
+         self.candidate_witness = None;
+         self.candidate_sealed = false;
+         Ok(())
+@@ -164,14 +169,14 @@
+         if self.candidate_witness != Some(witness) {
+             return Err("raster keep-set candidate witness was stale before abort");
+         }
+-        self.candidate = RasterKeepSetV1::default();
++        self.candidate.clear();
+         self.candidate_witness = None;
+         self.candidate_sealed = false;
+         Ok(())
+     }
+ 
+     pub fn release_previous(&mut self) {
+-        self.previous = RasterKeepSetV1::default();
++        self.previous.clear();
+     }
+ 
+     pub(super) fn remove_key(&mut self, key: RasterTextureKey) {
+@@ -185,7 +190,11 @@
+     }
+ 
+     pub(super) fn clear(&mut self) {
+-        *self = Self::default();
++        self.committed.clear();
++        self.candidate.clear();
++        self.previous.clear();
++        self.candidate_witness = None;
++        self.candidate_sealed = false;
+     }
+ 
+     pub(super) fn is_empty(&self) -> bool {

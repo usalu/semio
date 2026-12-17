@@ -21,6 +21,10 @@ impl RetireOwned for AuthorityLease{
 pub use semio_os_store_canonical_json::funded_work::{pay, paid_progress, polled};
 fn refusal(reason:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,reason)}
 fn copy(bytes:usize)->RetirementDemand{RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()}}
+fn quote_window(mut demand:RetirementDemand,grant:RetainedCloneGrant,window:usize,active:bool)->RetirementDemand{
+ if active{demand.copy_bytes=demand.copy_bytes.max(grant.maximum_copy_bytes.min(window));demand.capacity_bytes=grant.maximum_capacity_bytes;demand.release_bytes=grant.maximum_release_bytes;}
+ demand
+}
 pub type LeaseClose=ControlledRetirement<semio_framework_value::retirement::arc_custody::ArcLease<Live>>;
 type Authority=dyn ArtifactCanonicalEditAuthority;
 pub fn permits(d:RetirementDemand,g:RetainedCloneGrant)->bool{g.maximum_items>0&&d.copy_bytes<=g.maximum_copy_bytes&&d.capacity_bytes<=g.maximum_capacity_bytes&&d.release_bytes<=g.maximum_release_bytes&&d.depth<=g.maximum_depth}
@@ -60,14 +64,14 @@ pub trait ArtifactStoreCanonicalOwner<M>:Send{
  fn next_work_demand(&self)->Result<u64,ValueError>;
  /// 🪟️ Quotes the work of the next turn for the wide window the grant's copy credit funds, or for the narrow single run every grant funds.
  fn next_work_demand_for(&self,grant:RetainedCloneGrant,wide:bool)->Result<u64,ValueError>;
+ /// 🪟️ Quotes the paid copy, capacity and release credit for the same active hash window.
+ fn widened_demand(&self,demand:RetirementDemand,grant:RetainedCloneGrant,wide:bool)->RetirementDemand;
  fn advance(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>;
  fn begin_close(&mut self);
  fn terminal_is_empty(&self)->bool;
  fn ready(&self)->bool;
  /// 🪟️ Advances one turn chaining the wide window or the narrow one, so the turn spends exactly what [`Self::next_work_demand_for`] quoted.
  fn advance_for(&mut self,effect:&mut RetainedAllocationEffect<'_>,wide:bool)->Result<RetainedCloneStep,ValueError>;
- /// 🪟️ Widens the copy credit a turn quotes to the window its work chains, so the effect that runs the chain is funded for every byte it moves; a narrow turn or a traversal without a window quotes `demand` unchanged.
- fn widened_demand(&self,demand:RetirementDemand,grant:RetainedCloneGrant,wide:bool)->RetirementDemand;
  fn take(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<Returned<M>>,ValueError>;
 }
 
@@ -277,8 +281,11 @@ impl<M:RetireOwned+Sync+ArtifactCanonicalJsonTree> ArtifactStoreCanonicalOwner<M
  fn advance(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{self.advance_for(effect,true)}
  fn advance_for(&mut self,effect:&mut RetainedAllocationEffect<'_>,wide:bool)->Result<RetainedCloneStep,ValueError>{let g=effect.grant();if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(Default::default()));}if self.ready()||g.maximum_items==0{return Ok(RetainedCloneStep::Progress(Default::default()));}let d=self.next_demand()?;if !permits(d,g){return Ok(RetainedCloneStep::Progress(Default::default()));}let p=if self.closing{self.advance_close(effect,d)?}else{self.advance_original(effect,d,wide)?};if !p.fits(g){self.begin_close();return Err(refusal("canonical original child receipt exceeds caller grant").with_retained_progress(p));}
  Ok(if self.terminal_is_empty(){RetainedCloneStep::Complete(p)}else{RetainedCloneStep::Progress(p)})}
- fn widened_demand(&self,demand:RetirementDemand,grant:RetainedCloneGrant,wide:bool)->RetirementDemand{match self.traversal.as_ref(){Some(Traversal::Hash(_)) if wide&&!self.closing=>RetirementDemand{copy_bytes:demand.copy_bytes.max(Self::window(grant,true).min(grant.maximum_copy_bytes)),..demand},_=>demand}}
  fn next_work_demand_for(&self,grant:RetainedCloneGrant,wide:bool)->Result<u64,ValueError>{match self.traversal.as_ref(){Some(Traversal::Hash(owner))=>Ok(owner.next_work_demand_within(Self::window(grant,wide))?.max(1)),_=>self.next_work_demand()}}
+ fn widened_demand(&self,demand:RetirementDemand,grant:RetainedCloneGrant,wide:bool)->RetirementDemand{
+  let active=wide&&!self.closing&&matches!(self.traversal.as_ref(),Some(Traversal::Hash(owner)) if !owner.is_ready()&&!owner.terminal_is_empty());
+  quote_window(demand,grant,Self::window(grant,wide),active)
+ }
  fn begin_close(&mut self){self.closing=true;if let Some(Traversal::Semantic(o))=self.traversal.as_mut(){o.begin_close();}if let Some(Traversal::Identity(o))=self.traversal.as_mut(){o.begin_close();}if let Some(Traversal::Hash(o))=self.traversal.as_mut(){o.begin_close();}}
  fn terminal_is_empty(&self)->bool{self.pending_edit.is_none()&&self.pending_authority.is_none()&&self.edit_admission.is_none()&&self.authority_admission.is_none()&&self.edit_source.is_none()&&self.authority_source.is_none()&&self.authority_projection.is_none()&&self.edit_projection.is_none()&&self.traversal.is_none()&&self.edit.is_none()&&self.identities.is_none()&&self.edit_close.is_none()&&self.identity_close.is_none()&&self.authority_close.is_none()}
  fn ready(&self)->bool{!self.closing&&self.phase==6&&self.edit.is_some()&&self.identities.is_some()&&self.digest.is_some()}

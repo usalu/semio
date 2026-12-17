@@ -32,10 +32,10 @@
       "id": "root-path-redacted",
       "ready": null,
       "before": "Error: failed /workspace/private/file.ts\n",
-      "after": "Node.js v24.15.0\n",
+      "after": "Node.js v24.22.3\n",
       "root": "/workspace",
       "expectedBefore": "Error: failed /workspace/private/file.ts\n",
-      "expectedAfter": "Node.js v24.15.0\n"
+      "expectedAfter": "Node.js v24.22.3\n"
     },
     {
       "id": "foreign-path-redacted",

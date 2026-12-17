@@ -1,0 +1,69 @@
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+@@ -26,1 +26,5 @@
+-        wet_cure: native_en "Wet Curing", native_de "Feuchtnachbehandlung", reuse_en "Wet Curing", reuse_de "Feuchtnachbehandlung";
++        wet_cure: native_en "Wet Curing", native_de "Feuchtnachbehandlung", reuse_en "Wet Curing", reuse_de "Feuchtnachbehandlung";
++        routed_pass: native_en "Routed Pass", native_de "Fräsbahn", reuse_en "Routed Pass", reuse_de "Fräsbahn";
++        route_start: native_en "Start", native_de "Start", reuse_en "Start", reuse_de "Start";
++        route_end: native_en "End", native_de "Ende", reuse_en "End", reuse_de "Ende";
++        cutter_diameter: native_en "Cutter diameter", native_de "Fräserdurchmesser", reuse_en "Cutter diameter", reuse_de "Fräserdurchmesser";
+@@ -109,1 +113,2 @@
+-        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::WetCure { .. } => "layers",
++        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::WetCure { .. } => "layers",
++        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::RoutedPass { .. } => "cpu",
+@@ -119,1 +124,2 @@
+-        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::WetCure { .. } => labels.wet_cure,
++        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::WetCure { .. } => labels.wet_cure,
++        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::RoutedPass { .. } => labels.routed_pass,
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🦀️.rs
+@@ -191,1 +191,2 @@
+-        ProcessMeasure::Drill { radius, depth, .. } => format!("Ø {} mm, {} {} mm", millimetres(radius * 2.0), labels.field_depth.as_str(), millimetres(*depth)),
++        ProcessMeasure::Drill { radius, depth, .. } => format!("Ø {} mm, {} {} mm", millimetres(radius * 2.0), labels.field_depth.as_str(), millimetres(*depth)),
++        ProcessMeasure::RoutedPass { diameter, depth, .. } => format!("Ø {} mm, {} {} mm", millimetres(*diameter), labels.field_depth.as_str(), millimetres(*depth)),
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs
+@@ -69,1 +69,1 @@
+-            ProcessMeasure::Cut { .. } => TreeMeasureKind::Cut,
++            ProcessMeasure::Cut { .. } | ProcessMeasure::RoutedPass { .. } => TreeMeasureKind::Cut,
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+@@ -230,1 +230,7 @@
+-        ProcessMeasure::Drill { radius, depth, pose } => {
++        ProcessMeasure::RoutedPass { diameter, depth, path, pose } => {
++            push_field(&mut fields, "process3d-play-inspector.step.diameter", labels.cutter_diameter.as_str(), diameter);
++            push_field(&mut fields, "process3d-play-inspector.step.depth", labels.field_depth.as_str(), depth);
++            push_field(&mut fields, "process3d-play-inspector.step.start", labels.route_start.as_str(), format!("[{}, {}, {}]", pose.position[0] + path[0][0], pose.position[1] + path[0][1], pose.position[2]));
++            push_field(&mut fields, "process3d-play-inspector.step.end", labels.route_end.as_str(), format!("[{}, {}, {}]", pose.position[0] + path[1][0], pose.position[1] + path[1][1], pose.position[2]));
++        }
++        ProcessMeasure::Drill { radius, depth, pose } => {
+@@ -259,1 +265,1 @@
+-        ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose.position,
++        ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose.position,
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🦀️.rs
+@@ -90,2 +90,3 @@
+-    let number = inspector_number(value)?;
+-    let mut measure = step.measure.clone();
++    if matches!(step.measure, ProcessMeasure::RoutedPass { .. }) { return None; }
++    let number = inspector_number(value)?;
++    let mut measure = step.measure.clone();
+@@ -93,1 +94,2 @@
+-        ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
++        ProcessMeasure::RoutedPass { .. } => return None,
++        ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
+@@ -101,1 +103,1 @@
+-            ProcessMeasure::Drill { .. } => None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::RoutedPass { .. } => None,
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs
+@@ -293,1 +293,2 @@
+-        let mut ids: Vec<String> = snapshot.step_payloads.iter().map(|step| step.id.clone()).collect();
++        if copied.iter().any(|step| matches!(step.measure, ProcessMeasure::RoutedPass { .. })) { return Err(ClipboardError::ParseFailed("Routed passes must be authored on the selected stock".into())); }
++        let mut ids: Vec<String> = snapshot.step_payloads.iter().map(|step| step.id.clone()).collect();

@@ -1,0 +1,1 @@
+{"cases":[{"partition":"rust","onlineOnly":true,"accepted":true},{"partition":"rust","onlineOnly":false,"accepted":false},{"partition":"products","onlineOnly":true,"accepted":false},{"partition":"rust","accepted":false},{"partition":"rust","onlineOnly":true,"extra":1,"accepted":false}]}

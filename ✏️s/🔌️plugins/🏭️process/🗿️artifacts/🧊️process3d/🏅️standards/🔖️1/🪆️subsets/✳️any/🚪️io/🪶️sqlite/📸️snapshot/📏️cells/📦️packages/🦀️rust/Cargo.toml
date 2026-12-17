@@ -1,0 +1,24 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-s-artifact-process-process3d-sqlite-cells"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Process3D SQLite authored cell counting"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+name = "semio_s_artifact_process_process3d_sqlite_cells"
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-dsl-record = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-native-owned = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-s-artifact-process-process3d-records = { workspace = true }

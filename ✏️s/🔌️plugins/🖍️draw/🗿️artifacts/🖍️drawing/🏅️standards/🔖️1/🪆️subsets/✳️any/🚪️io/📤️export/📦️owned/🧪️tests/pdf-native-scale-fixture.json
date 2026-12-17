@@ -1,0 +1,25 @@
+{
+  "columns": 32,
+  "rows": 24,
+  "spacing": 2,
+  "shapeWidth": 1,
+  "shapeHeight": 1,
+  "artboardWidth": 64,
+  "artboardHeight": 48,
+  "maximumTurns": 2000000,
+  "maximumSilentTurns": 1024,
+  "rasterScale": 4,
+  "opaqueRed": [
+    255,
+    0,
+    0,
+    255
+  ],
+  "opaqueWhite": [
+    255,
+    255,
+    255,
+    255
+  ],
+  "maximumVectorPrepareTurns": 2048
+}

@@ -1082,9 +1082,17 @@
      "en": "worker {origin} lives but its readiness beat is stale: no readiness record for {age} although it is {recorded} in stage {stage}",
      "de": "Worker {origin} lebt, aber sein Bereitschaftsschlag ist veraltet: {age} lang kein Bereitschaftseintrag, obwohl er {recorded} in Stufe {stage} ist"
     },
-    "finding.worker-sidecar-crash-loop": {
-     "en": "worker {origin}: its sidecar {role} crashed {crashes} times in a row (last status {code}) and starts again after {wait}; last refusal: {refusal}",
-     "de": "Worker {origin}: sein Begleitdienst {role} ist {crashes}-mal hintereinander abgestürzt (letzter Status {code}) und startet nach {wait} neu; letzte Ablehnung: {refusal}"
+    "finding.worker-sidecar-crashloop": {
+     "en": "{count} workers crash-loop their sidecar {role} on the same refusal and publish no readiness beat meanwhile: {origins}; refusal: {refusal}; likely fix: {fix}",
+     "de": "{count} Worker lassen ihren Begleitdienst {role} an derselben Ablehnung in Dauerschleife abstürzen und veröffentlichen währenddessen keinen Bereitschaftsschlag: {origins}; Ablehnung: {refusal}; wahrscheinliche Abhilfe: {fix}"
+    },
+    "workers.crashloop.fix.policy": {
+     "en": "an authored policy file and the schema that closes it disagree after a migration; make the policy match the schema (drop or add the field) or revert the schema change",
+     "de": "eine verfasste Richtliniendatei und das Schema, das sie schließt, widersprechen sich nach einer Migration; die Richtlinie dem Schema angleichen (Feld entfernen oder ergänzen) oder die Schemaänderung zurücknehmen"
+    },
+    "workers.crashloop.fix.other": {
+     "en": "the launcher refuses its own configuration; correct what the refusal names in the next commit and check the schema that validates it",
+     "de": "der Starter lehnt seine eigene Konfiguration ab; im nächsten Commit beheben, was die Ablehnung nennt, und das Schema prüfen, das sie validiert"
     },
     "finding.worker-host-name-duplicate": {
      "en": "worker {origin}: its host name {label} is also carried by {others}; run `repo fleet hostname apply` on that machine",
@@ -1175,8 +1183,12 @@
      "de": "Worker {origin} hat {free} von {total} auf seiner Platte frei, unter {threshold}; seine Cache-Images belegen {images}, die lokale Ticket-Ausgabe {tickets}, der größte Verbraucher ist {largest}"
     },
     "finding.worker-cache-refused": {
-     "en": "worker {origin}: the remote cache refused its credential {refused} times in the last {window}; it holds its requests back with a growing pause (up to 10 min) instead of asking again, so check whether its origin is retired or its registration is missing in the group store",
-     "de": "Worker {origin}: der Remote-Cache hat seine Zugangsdaten in den letzten {window} {refused}-mal abgelehnt; er hält seine Anfragen mit wachsender Pause (bis 10 Min.) zurück, statt erneut zu fragen; prüfen, ob sein Ursprung stillgelegt ist oder seine Registrierung im Gruppenspeicher fehlt"
+     "en": "worker {origin}: the remote cache refused it {refused} times in the last {window} and the counters do not tell why (the origin is not retired, so a missing or invalid registration, a key rotation, a missing scope or a probation after a lift is likely); it holds its requests back with a growing pause (up to 10 min); `repo fleet why-not-ready {origin}` names the first blocker (retired, probation, credential)",
+     "de": "Worker {origin}: der Remote-Cache hat ihn in den letzten {window} {refused}-mal abgelehnt, und die Zähler sagen nicht warum (der Ursprung ist nicht stillgelegt, wahrscheinlich fehlt oder ist ungültig die Registrierung, ein Schlüsselwechsel, ein Geltungsbereich oder eine Bewährung nach der Aufhebung); er hält seine Anfragen mit wachsender Pause (bis 10 Min.) zurück; `repo fleet why-not-ready {origin}` nennt das erste Hindernis (stillgelegt, Bewährung, Zugangsdaten)"
+    },
+    "finding.worker-cache-refused-retired": {
+     "en": "worker {origin}: the remote cache refused it {refused} times in the last {window} because its origin is retired in the group store (a retired origin may only read the cache; every write and submit is refused); the retirement is lifted by `sw-retire undo {origin}` once the origin attests publish level 2 or higher and at most 200 inbound paths, which puts it on probation for one hour, a retirement for stale puts is lifted by a person or the coordinator, never by the fleet itself",
+     "de": "Worker {origin}: der Remote-Cache hat ihn in den letzten {window} {refused}-mal abgelehnt, weil sein Ursprung im Gruppenspeicher stillgelegt ist (ein stillgelegter Ursprung darf den Cache nur lesen; jedes Schreiben und Einreichen wird abgelehnt); die Stilllegung hebt `sw-retire undo {origin}` auf, sobald der Ursprung Veröffentlichungsstufe 2 oder höher und höchstens 200 eingehende Pfade meldet, danach folgt eine Stunde Bewährung; eine Stilllegung wegen veralteter Schreibzugriffe hebt ein Mensch oder die Koordination auf, nie die Flotte selbst"
     },
     "finding.worker-swap-high": {
      "en": "worker {origin} uses {swap} MB of swap, {percent}% of its {total} MB memory",
@@ -5633,7 +5645,8 @@
     "wallMs":{"type":"integer","minimum":0},
     "reason":{"enum":["fresh","missing","stale","damaged"]},
     "backlog":{"type":"object","additionalProperties":false,"required":["over","toolOutput"],"properties":{"over":{"type":"array","maxItems":512},"toolOutput":{"type":"array","maxItems":512}}},
-    "dirModes":{"type":"object","additionalProperties":false,"required":["count","sample"],"properties":{"count":{"type":"integer","minimum":0},"sample":{"type":"array","maxItems":5,"items":{"type":"string"}}}}
+    "dirModes":{"type":"object","additionalProperties":false,"required":["count","sample"],"properties":{"count":{"type":"integer","minimum":0},"sample":{"type":"array","maxItems":5,"items":{"type":"string"}}}},
+    "changes":{"type":"object","additionalProperties":false,"required":["eventsPerMinute","windowMilliseconds","events"],"properties":{"eventsPerMinute":{"type":"number","minimum":0},"windowMilliseconds":{"type":"integer","minimum":1},"events":{"type":"integer","minimum":0}}}
    }
   },
   "NativeBacklogReading": {

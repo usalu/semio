@@ -1,0 +1,3 @@
+import assert from 'node:assert/strict';const path='✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs',before=globalThis.dovetailRouterPrefix?.get(path)??await Bun.file(path).text(),a='//#endregion 🔖️CapabilityValidation';assert.equal(before.split(a).length,2);const after=before.replace(a,`/// 📏️ Reads stock and lateral datum for the installed dovetail capability rules.
+pub fn dovetail_rule_context(plan:&dovetail_router::Plan)->ValidationContext{let [lo,hi]=plan.stock;let y=plan.path[1][1];ValidationContext{stock_width:hi[0]-lo[0],stock_depth:hi[1]-lo[1],stock_height:hi[2]-lo[2],placement:Some(PlacementContext{edge_distance:(y-lo[1]).min(hi[1]-y)})}}
+`+a);export const plannedEdits=[[path,before,after]];

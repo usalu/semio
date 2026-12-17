@@ -1,0 +1,5 @@
+# Mounted Dashboard Playground Validation
+
+The mounted Rust renderer match was extracted from the live resolver, compiled with the pinned host Rust compiler through the repository's light Bun witness, and exercised across all 160 published playground variants: 480 renderer mappings and invalid renderer refusal passed. An independent SQLite renderer map agreed. The check also verified that both WGPU owner paths use the selected listener port, both native owner paths forward the selected example, and the dashboard resolver explicitly rejects unsupported additional arguments. This is a focused witness, not a full dashboard integration test.
+
+The canonical-state `repo graph --graph-policy=current` returned in 0.5 seconds with no sealed workspace generation; it did not begin inference. The read-only capacity status at about 21:29 UTC showed 3,006 MB admission headroom and the 3,276 MB floor, with two Process3D dev grants and a GC grant active. Historical graph-slice samples vary substantially and do not provide a bound for a fresh whole-workspace graph. No fresh graph or heavy build was launched.

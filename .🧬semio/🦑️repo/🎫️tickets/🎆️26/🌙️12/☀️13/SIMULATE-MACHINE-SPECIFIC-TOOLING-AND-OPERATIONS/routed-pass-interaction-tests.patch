@@ -1,0 +1,69 @@
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎮️interaction-behavior/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎮️interaction-behavior/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎮️interaction-behavior/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎮️interaction-behavior/🦀️.rs
+@@ -48,1 +48,1 @@
+-    artifact_app_laws::assert_undo_redo_round_trip(&mut app.0, Process3dCommand::AddStep(add_step::AddStep { machine_id: "cncRouter".into(), capability_id: "pocket".into(), position: None }), |app| app.snapshot().expect("snapshot").steps == before, true, false, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())
++    artifact_app_laws::assert_undo_redo_round_trip(&mut app.0, Process3dCommand::AddStep(add_step::AddStep { machine_id: "cncRouter".into(), capability_id: "bore".into(), position: None }), |app| app.snapshot().expect("snapshot").steps == before, true, false, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())
+@@ -160,1 +160,1 @@
+-    let (_, receipt) = settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { machine_id: "cncRouter".into(), capability_id: "pocket".into(), position: None }));
++    let (_, receipt) = settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { machine_id: "cncRouter".into(), capability_id: "bore".into(), position: None }));
+@@ -170,1 +170,1 @@
+-    settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { machine_id: "cncRouter".into(), capability_id: "pocket".into(), position: None }));
++    settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { machine_id: "cncRouter".into(), capability_id: "bore".into(), position: None }));
+@@ -276,1 +276,1 @@
+-    let (result, receipt) = act(&mut app, "select", "placeCapability", serde_json::json!({"machineId": "cncRouter", "capabilityId": "pocket"}));
++    let (result, receipt) = act(&mut app, "select", "placeCapability", serde_json::json!({"machineId": "cncRouter", "capabilityId": "bore"}));
+@@ -293,1 +293,1 @@
+-    assert_eq!((origin.machine_id.as_str(), origin.capability_id.as_str()), ("cncRouter", "pocket"));
++    assert_eq!((origin.machine_id.as_str(), origin.capability_id.as_str()), ("cncRouter", "bore"));
+@@ -295,1 +295,1 @@
+-    assert!(matches!(step.measure, ProcessMeasure::Cut { .. }));
++    assert!(matches!(step.measure, ProcessMeasure::Drill { .. }));
+@@ -354,1 +354,1 @@
+-    let args = semio_framework_pack_json::from_json_str::<DslValue>(r#"{"machineId":"cncRouter","capabilityId":"pocket"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
++    let args = semio_framework_pack_json::from_json_str::<DslValue>(r#"{"machineId":"cncRouter","capabilityId":"bore"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+@@ -382,1 +382,1 @@
+-    assert!(!published_a_document_mutation(&dispatch(&mut app, "select", "placeCapability", r#"{"machineId":"cncRouter","capabilityId":"pocket"}"#)));
++    assert!(!published_a_document_mutation(&dispatch(&mut app, "select", "placeCapability", r#"{"machineId":"cncRouter","capabilityId":"bore"}"#)));
+@@ -388,1 +388,31 @@
+-//#endregion 🔖️PlacementUtilityReturn
++/// 🛤️ Two clicks retain one route, its bounded preview, and one undoable edit.
++#[semio_framework_async_macros::async_test]
++async fn routed_pass_uses_two_clicks_and_escape_cancels_the_anchor() {
++    let mut app = router_placement_app();
++    let act = |app: &mut context::Process3dApp, utility: &str, verb: &str, values: serde_json::Value| {
++        let args = semio_framework_pack_json::from_json_str::<DslValue>(&values.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
++        let metadata = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(browser_view(utility))), ..artifact_app_laws::meta("local") };
++        let admitted = semio_framework_async::poll::resolve_ready(artifact_app_laws::dispatch_fixture_action(&mut app.0, verb, Some(args), &metadata, &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("dispatch action");
++        semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle action");
++        context::settle(app)
++    };
++    let armed = workpiece::placement::PLACE_CAPABILITY_UTILITY;
++    let before = app.snapshot().unwrap().step_payloads.len();
++    act(&mut app, "select", "placeCapability", serde_json::json!({"machineId":"cncRouter","capabilityId":"pocket"}));
++    assert!(!published_a_document_mutation(&act(&mut app, armed, "worldPointerDown", serde_json::json!({"position":[0.0,0.0,0.0]}))));
++    assert!(!published_a_document_mutation(&act(&mut app, armed, "worldPointerMove", serde_json::json!({"position":[0.1,0.0,0.0]}))));
++    assert!(render_body(&mut app, PROCESS_3D_PLAY_BODY_MAIN).contains("routedPass"), "preview contains the routed footprint");
++    assert!(published_a_document_mutation(&act(&mut app, armed, "worldPointerDown", serde_json::json!({"position":[0.1,0.0,0.0]}))));
++    let step = app.snapshot().unwrap().step_payloads.last().unwrap();
++    assert!(matches!(&step.measure, semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::RoutedPass { path, .. } if path == &[[0.0,0.0],[0.1,0.0]]));
++    assert_eq!(requested_utility(&mut app, workpiece::PROCESS_3D_PLAY_WINDOW_MAIN), Some(("select".into(), 1)));
++    act(&mut app, "select", "undo", serde_json::json!({}));
++    assert_eq!(app.snapshot().unwrap().step_payloads.len(), before);
++    act(&mut app, "select", "placeCapability", serde_json::json!({"machineId":"cncRouter","capabilityId":"pocket"}));
++    act(&mut app, armed, "worldPointerDown", serde_json::json!({"position":[0.0,0.0,0.0]}));
++    act(&mut app, armed, "engagementAbort", serde_json::json!({}));
++    assert!(!published_a_document_mutation(&act(&mut app, armed, "worldPointerDown", serde_json::json!({"position":[0.1,0.0,0.0]}))));
++    assert_eq!(app.snapshot().unwrap().step_payloads.len(), before);
++}
++
++//#endregion 🔖️PlacementUtilityReturn
+@@ -400,1 +430,1 @@
+-    cnc.id = "cnc".into(); cnc.capabilities.truncate(1); cnc.capabilities[0].id = "pocket".into();
++    cnc.id = "cnc".into(); cnc.capabilities.truncate(1); cnc.capabilities[0].id = "bore".into();
+@@ -404,1 +434,1 @@
+-    let origin = DslValue::object([("machineId".into(), DslValue::String("cnc".into())), ("capabilityId".into(), DslValue::String("pocket".into()))]);
++    let origin = DslValue::object([("machineId".into(), DslValue::String("cnc".into())), ("capabilityId".into(), DslValue::String("bore".into()))]);
+@@ -457,1 +487,1 @@
+-        let (_, receipt) = settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { machine_id: "cncRouter".into(), capability_id: "pocket".into(), position: None }));
++        let (_, receipt) = settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { machine_id: "cncRouter".into(), capability_id: "bore".into(), position: None }));

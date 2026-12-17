@@ -1,3 +1,5 @@
+export type NativeReleaseExecutableV1 = Readonly<{ name: string; sha256: string; bytes: number }>;
+
 export type NativeReleaseReceiptV1 = Readonly<{
     version: 1;
     source: string;
@@ -9,7 +11,8 @@ export type NativeReleaseReceiptV1 = Readonly<{
     plan: string;
     observation: string;
     grantFormat?: number;
-    binary: Readonly<{ name: string; sha256: string; bytes: number }>;
+    binary: NativeReleaseExecutableV1;
+    dispatcher?: NativeReleaseExecutableV1;
 }>;
 
 type NativeRepoSelectionOptionsV1 = Readonly<{
@@ -26,4 +29,5 @@ export function launcherSeedV1(file: string, platform: string): boolean;
 export function verifyNativeReleaseReceiptV1(text: string, platform: string, binaryDigest: string, bytes: number): NativeReleaseReceiptV1;
 export function verifiedNativeRepoV1(options?: NativeRepoSelectionOptionsV1): string;
 export function verifiedInstalledNativeReleaseV1(options?: NativeRepoSelectionOptionsV1): Readonly<{ executable: string; digest: string; releaseDigest: string }> | undefined;
-export function registryHandoffRefusedV1(executable: string, root: string, environment?: Readonly<Record<string, string | undefined>>): boolean;
+export function registryHandoffRefusedV1(executable: string, root: string, environment?: Readonly<Record<string, string | undefined>>, probe?: string): boolean;
+export function launcherHandoffRefusedV1(published: string, root: string, environment?: Readonly<Record<string, string | undefined>>): boolean;

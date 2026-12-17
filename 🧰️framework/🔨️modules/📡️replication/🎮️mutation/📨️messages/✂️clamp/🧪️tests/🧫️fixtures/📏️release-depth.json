@@ -1,0 +1,9 @@
+{
+  "schema": "final-message-paged-release-depth/v1",
+  "editId": "edit",
+  "code": "mutation.invariant",
+  "message": "one",
+  "expectedRows": 1,
+  "releaseDepth": 3,
+  "underfundedDepth": 2
+}

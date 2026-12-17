@@ -2182,12 +2182,16 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "auto",
             "linker",
             "globalStore",
             "publicHoistPattern",
             "hoistPattern"
           ],
           "properties": {
+            "auto": {
+              "const": "disable"
+            },
             "linker": {
               "const": "hoisted"
             },

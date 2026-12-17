@@ -1,0 +1,8 @@
+[
+  {"seq": 1, "frameSeq": 1, "children": false, "accepted": true},
+  {"seq": 1, "frameSeq": 2, "children": false, "accepted": false},
+  {"seq": 1, "frameSeq": 1, "children": true, "accepted": false},
+  {"seq": 1, "frameSeq": 1, "children": false, "diagnostics": true, "accepted": false},
+  {"seq": 1, "frameSeq": 1, "children": false, "duplicate": true, "accepted": false},
+  {"seq": 1, "frameSeq": 1, "children": false, "empty": true, "accepted": false}
+]

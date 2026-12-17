@@ -1,0 +1,104 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs
+@@ -23,6 +23,9 @@
+ #[path = "🫴️retained/🦀️.rs"]
+ mod retained;
+ pub use retained::SharedRequestReceiver;
++#[path = "🎯️cancel/🦀️.rs"]
++mod cancel;
++pub use cancel::DrainedRequestCancellation;
+ /// ⏳️ Retains the exact request and wake on retryable or terminal admission refusal.
+ pub enum OwnedRequestRefusal<T> { Deferred(Waker, T), Fault(Fault, Waker, T) }
+  
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🎯️cancel/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🎯️cancel/🦀️.rs
+@@ -0,0 +1,64 @@
++//! 🎯️ Actor-local retirement of an already-dispatched retained request.
++use super::{RequestRegistry, Slot, REQUEST_SLOTS};
++use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, RetainedCloneStep, RetirementPollExit, ValueError, ValueRefusalKind};
++use semio_framework_value::retirement::controlled::ControlledRetirement;
++
++/// 🔍️ Scans the fixed registry without retaining references to its cells.
++pub struct DrainedRequestCancellation { index: usize, active: Option<u64>, issuer: Option<semio_framework_value::retained_clone::OriginalSourceTurnIssuerIdentity>, partial: Option<ControlledRetirement<Vec<u8>>> }
++
++impl DrainedRequestCancellation {
++    /// 🌱️ Starts an actor-local scan. The actor must drain its outbound queue before detaching.
++    pub fn new() -> Self { Self { index: 0, active: None, issuer: None, partial: None } }
++
++    /// ✅️ The cursor holds no detached response owner.
++    pub fn terminal_is_empty(&self) -> bool { self.active.is_none() && self.partial.is_none() }
++
++    /// ♻️ Makes at most one paid scan or retirement step using the marked request's Source.
++    pub fn step(&mut self, registry: &RequestRegistry, effect: &mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, ValueError> {
++        let issuer = effect.work_source_turn().ok_or_else(|| ValueError::literal(ValueRefusalKind::UnsupportedOwner, "request cancellation requires its original Source"))?.issuer();
++        if self.issuer.is_some_and(|bound| bound != issuer) { return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "request cancellation changed Source")); }
++        let grant = effect.grant();
++        if self.partial.as_ref().is_some_and(|owner| owner.terminal_is_empty()) {
++            let bytes = std::mem::size_of::<Option<ControlledRetirement<Vec<u8>>>>();
++            if grant.maximum_items == 0 || grant.maximum_copy_bytes < bytes || grant.maximum_depth == 0 || effect.remaining_work_units()? == 0 || !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
++            self.partial = None;
++            return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() }));
++        }
++        if let Some(owner) = self.partial.as_mut() {
++            return match RetirementPollExit::resume(owner.step(grant.maximum_copy_bytes, effect)) {
++                Ok(step) => Ok(RetainedCloneStep::Progress(step.progress())),
++                Err(RetirementPollExit::Pending(_)) => Ok(RetainedCloneStep::Progress(Default::default())),
++                Err(RetirementPollExit::Failed(error)) => Err(error.into_value_error()),
++            };
++        }
++        let bytes = std::mem::size_of::<super::SlotEntry>() + std::mem::size_of::<Option<ControlledRetirement<Vec<u8>>>>();
++        if grant.maximum_items == 0 || grant.maximum_copy_bytes < bytes || grant.maximum_depth == 0 || effect.remaining_work_units()? == 0 { return Ok(RetainedCloneStep::Progress(Default::default())); }
++        let Ok(mut inner) = registry.inner.try_borrow_mut() else { return Ok(RetainedCloneStep::Progress(Default::default())) };
++        if !inner.outbound.is_empty() { return Ok(RetainedCloneStep::Progress(Default::default())); }
++        if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
++        if let Some(id) = self.active {
++            let marked = inner.get(id).is_some_and(|entry| entry.instance == registry.instance && matches!(&entry.value, Slot::Shared { sender, .. } if sender.cancellation_requested() == Some(Some(issuer))));
++            if !marked { self.active = None; self.issuer = None; return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })); }
++            let Some(entry) = inner.get_mut(id) else { unreachable!() };
++            let Slot::Shared { partial, .. } = &mut entry.value else { unreachable!() };
++            if partial.capacity() != 0 {
++                self.partial = Some(ControlledRetirement::retain(std::mem::take(partial)));
++            } else {
++                drop(inner.take(id));
++                self.active = None;
++                self.issuer = None;
++            }
++        } else {
++            let index = self.index;
++            self.index = (self.index + 1) % REQUEST_SLOTS;
++            if let Some(entry) = inner.get_at(index) {
++                if entry.instance == registry.instance && matches!(&entry.value, Slot::Shared { sender, .. } if sender.cancellation_requested() == Some(Some(issuer))) { self.active = Some(entry.id); self.issuer = Some(issuer); }
++            }
++        }
++        Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() }))
++    }
++}
++
++impl Drop for DrainedRequestCancellation {
++    fn drop(&mut self) { assert!(std::thread::panicking() || self.terminal_is_empty(), "request cancellation requires funded retirement"); }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🦀️.rs
+@@ -110,6 +110,11 @@
+         }
+     }
+ 
++    /// 🎯️ Advances actor-owned cancellation for a previously drained retained request.
++    pub fn cancel_retained_step(&self, cursor: &mut requests::DrainedRequestCancellation, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<semio_framework_value::RetainedCloneStep, semio_framework_value::ValueError> {
++        match &self.backend { HostBackend::Poll(registry) => cursor.step(registry, effect) }
++    }
++
+     /// 🔥️ Fire-and-forget dispatch shared by every non-completable method below — queues `effect`
+     /// exactly as `RequestRegistry::emit` always did.
+     async fn emit(&self, effect: Effect) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/⏲️tasks/🔗️extension-continuation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/⏲️tasks/🔗️extension-continuation/🦀️.rs
+@@ -3,7 +3,7 @@
+ use crate::REGISTRY;
+ use semio_framework::kernel::Effect;
+ use semio_plugin_actor_host::requests;
+-pub use requests::{OwnedRequestRefusal, SharedRequestReceiver};
++pub use requests::{DrainedRequestCancellation, OwnedRequestRefusal, SharedRequestReceiver};
+ 
+ /// 🌐️ Every `host::Host` handle vended to plugin/extension code shares this actor's one
+ /// `RequestRegistry`, scoped to `instance` (`RequestRegistry::for_instance` — design-abi.md §4's

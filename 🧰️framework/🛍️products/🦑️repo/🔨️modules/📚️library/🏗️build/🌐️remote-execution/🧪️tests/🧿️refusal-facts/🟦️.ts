@@ -2,7 +2,7 @@ import {expect,test} from "bun:test";
 import {buildRemoteExecutionLoadReportV1,type RemoteExecutionHostViewV1,type RemoteExecutionWorkerStateV1} from "../../🌡️load/🟦️.ts";
 
 const NOW=Date.now(),identity={key:"macos-arm64-none",os:"macos",arch:"arm64",toolchain:null,target:null};
-const host=(available:number,load:number|null=null)=>({version:1,atMs:NOW,platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load,openFiles:1000,openFilesMaximum:200000,attachedImages:0});
+const host=(available:number,load:number|null=null)=>({version:1,atMs:NOW,platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load,openFiles:1000,openFilesMaximum:200000});
 const grant=(megabytes:number)=>({id:"grant",operation:"build",jobs:1,cpu:0,reservedMegabytes:megabytes,admittedAtMs:NOW-3_600_000,observedMegabytes:megabytes,pid:1,bootAtMs:0});
 const local=(megabytes:number)=>({request:{id:"local",operation:"test",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:NOW-1000,pid:1});
 const worker=(state:RemoteExecutionWorkerStateV1["state"],running:number=0):RemoteExecutionWorkerStateV1=>({state,concurrency:4,running,sandbox:"isolated-root",confinement:"none",network:"unenforced"});

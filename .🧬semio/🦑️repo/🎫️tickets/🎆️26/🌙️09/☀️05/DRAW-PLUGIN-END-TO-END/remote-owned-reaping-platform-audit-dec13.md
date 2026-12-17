@@ -1,0 +1,11 @@
+# Remote Owned Reaping Platform Audit
+
+The repository has two platform containment mechanisms, but neither currently exposes an authoritative, awaited process-tree-empty receipt to the remote worker.
+
+The Windows sentinel owns Job Objects in `🏃️process/🪓️termination/🧹️reaper/🪟️job/🟦️.ts`. A registration is sent asynchronously to the sentinel, which can fail to assign the child without acknowledging that failure to the parent. Its stop path calls `TerminateJobObject` and closes the handle without waiting for the active process count to reach zero. The job object is a promising ownership primitive, but the current API cannot prove registration or completed tree termination.
+
+The Linux cgroup-v2 limiter in `build/🧱️job-limits/🐧️cgroup/🟦️.ts` uses `cgroup.kill` and retries removing the group. Its `release` swallows kill failure and returns the same result after the bounded loop even if removal never succeeds. Successful deletion of an appropriately owned group could support a stronger receipt, but the current return value does not distinguish it from failure, and attaching a child after spawn must also address the pre-attachment race.
+
+The integration boundary is remote execution worker `👷️worker/🟦️.ts`: `execute` resolves after the root's close and a tree kill request, and the checkout execution disposes before its `onEnd` callback. Its `onSpawn` callback is not invoked on Windows. The earlier coordinator capture of this executor and slice reaper is documented in [the staged boundary report](remote-owned-reap-boundary-dec13.md). The Windows sentinel and Linux cgroup observations in this report are from the local source and have not received a fresh coordinator provenance check.
+
+No native Linux or Windows run was available on this macOS host. No production adapter or worker change was staged from these observations. A later repository command failed with `StorageFull`; two temporary extraction files created by this agent were removed, without changing shared source. A reliable adapter needs observable successful ownership before execution, an awaited and fail-closed empty-tree receipt, cross-platform native witnesses, and crash custody before it can release a capacity reservation.

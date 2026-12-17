@@ -1,3 +1,4 @@
+import{renderMessageV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import texts from "./📖️texts/🔣️.json" with {type:"json"};
 
@@ -453,7 +454,5 @@ export class ModuleHoldV1{
 
 /** 💬️ Renders one message of the catalogue in one language; no language is assumed. */
 export function moduleHoldTextV1(language:"en"|"de",key:string,variables:Readonly<Record<string,string|number>>):string{
- const message=(texts.messages as Readonly<Record<string,Readonly<Record<"en"|"de",string>>>>)[key];
- if(message===undefined)throw new Error(`Declared module hold message required: ${key}`);
- return message[language].replace(/\{([a-z]+)\}/g,(_,name:string)=>{const value=variables[name];if(value===undefined)throw new Error(`Module hold message variable missing: ${name}`);return String(value);});
+ return renderMessageV1((texts.messages as Readonly<Record<string,Readonly<Record<"en"|"de",string>>>>),key,language,variables);
 }

@@ -1,0 +1,7 @@
+[
+  {
+    "id": "alias-shell-and-funnel",
+    "path": "src/raw_test.go",
+    "text": "package example\nfunc f(ctx context.Context) {\n tool := \"git\"\n cmd := dynamic(\"cargo\")\n exec.Command(tool)\n exec.Command(cmd)\n exec.CommandContext(ctx, \"sh\", \"-c\", \"git status | whoami\")\n ExecCommand(\"git\", nil)\n ExecCommandContext(ctx, name, nil, \"\")\n}\nfunc ExecCommand(name string, args []string) {}\n"
+  }
+]

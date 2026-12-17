@@ -1,0 +1,145 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📖️archive-readback.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📖️archive-readback.rs
+@@ -40,6 +40,9 @@
+ pub(super) fn scan_folder(
+     file: &mut (impl Read + Seek), file_len: u64, document_id: &str, schema: Option<&str>, cancelled: &impl Fn() -> bool,
+ ) -> io::Result<FolderScan> {
++    scan_folder_observed(file,file_len,document_id,schema,cancelled,&mut |_,_|{})
++}
++pub(super) fn scan_folder_observed(file:&mut (impl Read+Seek),file_len:u64,document_id:&str,schema:Option<&str>,cancelled:&impl Fn()->bool,progress:&mut impl FnMut(u64,u64))->io::Result<FolderScan>{
+     let mut latest = None;
+     let mut blob = None;
+     let mut offset = 0;
+@@ -61,7 +64,9 @@
+         let end = start + length;
+         let expected_checksum = u64::from_le_bytes(header[16..24].try_into().unwrap());
+         let mut checksum = 0xcbf29ce484222325;
++        let mut checked = 0u64;
+         read_pages(file, length, &mut page, cancelled, |bytes| {
++            checked += bytes.len() as u64; progress(start + checked, file_len);
+             checksum = extend_folder_checksum(checksum, bytes);
+             Ok(())
+         })?;
+@@ -178,3 +183,18 @@
+ }
+ 
+ fn invalid(message: &'static str) -> io::Error { io::Error::new(ErrorKind::InvalidData, message) }
++
++
++/// 🗂️ Indexes live blob records in an already checksummed, locked folder prefix.
++pub(super) fn index_blobs(file:&mut (impl Read+Seek),valid_end:u64,cancelled:&impl Fn()->bool,progress:&mut impl FnMut(u64,u64))->io::Result<std::collections::BTreeMap<[u8;32],(u64,u64)>>{
++ const MAX_ENTRIES:usize=65536;
++ let mut index=std::collections::BTreeMap::new();let mut offset=0u64;let mut page=[0u8;PAGE];
++ while offset<valid_end{
++  check_cancelled(cancelled)?;file.seek(SeekFrom::Start(offset+8))?;let mut header=[0u8;16];file.read_exact(&mut header)?;let length=u64::from_le_bytes(header[..8].try_into().unwrap());let start=offset+24;let end=start.checked_add(length).filter(|end|*end<=valid_end).ok_or_else(||invalid("blob index escaped verified prefix"))?;
++  let mut record=Record{file,remaining:length};let mut head=[0u8;9];record.read(&mut head)?;let kind=head[0];let mut len=[0u8;4];record.read(&mut len)?;let key_len=u32::from_le_bytes(len)as u64;record.bound(key_len)?;let mut key=[0u8;64];let digest=if key_len==64{record.file.read_exact(&mut key)?;let mut digest=[0u8;32];let mut valid=true;for(i,pair)in key.chunks_exact(2).enumerate(){let digit=|b:u8|match b{b'0'..=b'9'=>Some(b-b'0'),b'a'..=b'f'=>Some(b-b'a'+10),_=>None};if let(Some(a),Some(b))=(digit(pair[0]),digit(pair[1])){digest[i]=(a<<4)|b}else{valid=false}}valid.then_some(digest)}else{record.file.seek(SeekFrom::Current(key_len as i64))?;None};
++  record.text(None,&mut page,cancelled)?;let(primary,length)=record.skip_data(end)?;record.skip_data(end)?;if record.remaining!=0{return Err(invalid("blob index record has trailing bytes"))}
++  if let Some(key)=digest{if kind==BLOB_PUT_EVENT{if !index.contains_key(&key)&&index.len()==MAX_ENTRIES{return Err(invalid("blob snapshot index exceeds authority"))}index.insert(key,(primary,length));}else if kind==BLOB_DELETE_EVENT{index.remove(&key);}}
++  offset=end;progress(offset,valid_end);
++ }
++ check_cancelled(cancelled)?;Ok(index)
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📖️archive-source.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📖️archive-source.rs
+@@ -1,5 +1,5 @@
+ //! 📖 Selects the durable folder record and lends its exact bytes through bounded reads.
+-use super::{FolderEventLogStorage, archive_readback::{BlobRecord, DocumentRecord, read_pages, scan_folder}};
++use super::{FolderEventLogStorage, archive_readback::{BlobRecord, DocumentRecord, index_blobs, read_pages, scan_folder, scan_folder_observed}};
+ use std::fs::File;
+ use std::io::{self, ErrorKind, Read, Seek, SeekFrom};
+ 
+@@ -13,6 +13,17 @@
+     pub sha256: [u8; 32],
+ }
+ 
++/// 🧾️ A closure-scoped immutable view holds one verified folder prefix and bounded index.
++pub struct NativeFolderBlobSnapshot<'a>{_guard:std::sync::MutexGuard<'a,()>,file:File,index:std::collections::BTreeMap<[u8;32],(u64,u64)>}
++impl NativeFolderBlobSnapshot<'_>{
++ /// 📄️ Reads and authenticates one indexed page in bounded windows without rescanning the log.
++ pub fn read_page(&mut self,hash:&str,output:&mut[u8],cancelled:&impl Fn()->bool)->io::Result<Option<usize>>{
++  if hash.len()!=64{return Err(io::Error::new(ErrorKind::InvalidInput,"invalid blob hash"))}let mut key=[0u8;32];for(i,pair)in hash.as_bytes().chunks_exact(2).enumerate(){let digit=|b:u8|match b{b'0'..=b'9'=>Some(b-b'0'),b'a'..=b'f'=>Some(b-b'a'+10),_=>None};key[i]=(digit(pair[0]).ok_or_else(||io::Error::new(ErrorKind::InvalidInput,"invalid blob hash"))?<<4)|digit(pair[1]).ok_or_else(||io::Error::new(ErrorKind::InvalidInput,"invalid blob hash"))?;}
++  let Some(&(start,length))=self.index.get(&key)else{return Ok(None)};let extent=usize::try_from(length).ok().filter(|n|*n<=65536&&*n<=output.len()).ok_or_else(||io::Error::new(ErrorKind::InvalidData,"blob page exceeds authority"))?;
++  self.file.seek(SeekFrom::Start(start))?;let mut page=[0;FOLDER_ARCHIVE_PAGE_BYTES];let mut hasher=semio_framework_hash::Hasher::new();let mut at=0;read_pages(&mut self.file,length,&mut page,cancelled,|bytes|{hasher.update(bytes);output[at..at+bytes.len()].copy_from_slice(bytes);at+=bytes.len();Ok(())})?;if hasher.finalize().as_bytes()!=&key{return Err(io::Error::new(ErrorKind::InvalidData,"blob content hash mismatch"))}Ok(Some(extent))
++ }
++}
++
+ /// 📄 Holds the descriptor of the verified record without borrowing a writer lock across guest turns.
+ pub struct NativeFolderArchiveSource {
+     file: File,
+@@ -75,6 +86,14 @@
+         Ok(Some(NativeFolderArchiveSource { file, seal, offered: 0 }))
+     }
+ 
++    /// 🔒️ Verifies the folder prefix once and holds its shared lock for the closure traversal.
++    pub fn open_blob_snapshot(&self,cancelled:&impl Fn()->bool,progress:&mut impl FnMut(BlobClosureProgress))->io::Result<NativeFolderBlobSnapshot<'_>>{
++        let guard=self.writer.try_lock().map_err(|_|io::Error::new(ErrorKind::WouldBlock,"folder event writer busy"))?;
++        let mut file=File::open(self.event_path())?;file.try_lock_shared().map_err(|error|io::Error::new(ErrorKind::WouldBlock,error))?;
++        let length=file.metadata()?.len();let scan=scan_folder_observed(&mut file,length,"",None,cancelled,&mut |done,total|progress(BlobClosureProgress::Checking{done,total}))?;let index=index_blobs(&mut file,scan.valid_end,cancelled,&mut |done,total|progress(BlobClosureProgress::Indexing{done,total}))?;
++        Ok(NativeFolderBlobSnapshot{_guard:guard,file,index})
++    }
++
+     /// 📥️ Persists one authenticated page through the folder's existing durable blob event path.
+     pub async fn put_blob_page(&self, hash: &str, bytes: &[u8], cancelled: &impl Fn() -> bool) -> io::Result<()> {
+         if cancelled() { return Err(io::Error::new(ErrorKind::Interrupted, "blob page publication cancelled")); }
+@@ -133,15 +152,18 @@
+ 
+ /// 📦️ A document-owned root of an immutable content page chain.
+ pub struct BlobClosureRef<'a> { pub root: &'a str, pub size: u64, pub pages: u32 }
++/// 📈️ Snapshot checking, indexing and payload transfer each report their own frontier.
++pub enum BlobClosureProgress{Checking{done:u64,total:u64},Indexing{done:u64,total:u64},Payload{done:u64}}
+ 
+ impl FolderEventLogStorage {
+     /// 📤️ Streams an authenticated page closure into caller-owned staging; publish only after success.
+-    pub fn write_blob_closure(&self, roots: &[BlobClosureRef<'_>], output: &mut impl std::io::Write, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(u64)) -> io::Result<()> {
++    pub fn write_blob_closure(&self, roots: &[BlobClosureRef<'_>], output: &mut impl std::io::Write, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(BlobClosureProgress)) -> io::Result<()> {
+         const PAGE: usize = 65536; const HEADER: usize = 56; const PAYLOAD: u64 = (PAGE - HEADER) as u64;
+         fn invalid() -> io::Error { io::Error::new(ErrorKind::InvalidData, "invalid blob closure") }
+         fn check(cancelled: &impl Fn() -> bool) -> io::Result<()> { if cancelled() { Err(io::Error::new(ErrorKind::Interrupted, "blob closure cancelled")) } else { Ok(()) } }
+         if roots.len() > 1024 { return Err(invalid()); }
+         output.write_all(b"SEMIOBP1")?; output.write_all(&(roots.len() as u32).to_be_bytes())?;
++        let mut snapshot = self.open_blob_snapshot(cancelled,progress)?;
+         let mut page = vec![0u8; PAGE]; let mut done = 0u64;
+         for root in roots {
+             check(cancelled)?;
+@@ -151,16 +173,14 @@
+             let mut hash = root.root.to_owned();
+             for index in 0..root.pages {
+                 check(cancelled)?;
+-                let mut source = self.open_blob_page_source(&hash, cancelled)?.ok_or_else(invalid)?;
+-                let seal = source.seal(); let length = seal.extent;
++                let length = snapshot.read_page(&hash, &mut page, cancelled)?.ok_or_else(invalid)?;
+                 if !(HEADER..=PAGE).contains(&length) { return Err(invalid()); }
+-                let mut read = 0; while read < length { let n = source.read_next(&mut page[read..length], cancelled)?; if n == 0 { return Err(invalid()); } read += n; }
+                 let body = &page[..length]; let expected = (root.size - u64::from(index) * PAYLOAD).min(PAYLOAD) as usize;
+                 if &body[..4] != b"SPB1" || u32::from_be_bytes(body[4..8].try_into().unwrap()) != index || u32::from_be_bytes(body[8..12].try_into().unwrap()) != root.pages || u64::from_be_bytes(body[12..20].try_into().unwrap()) != root.size || u32::from_be_bytes(body[20..24].try_into().unwrap()) as usize != expected || length != HEADER + expected || semio_framework_hash::hash_bytes(body) != hash { return Err(invalid()); }
+                 let last = index + 1 == root.pages; let next = &body[24..56];
+-                if last != next.iter().all(|b| *b == 0) || !self.blob_page_source_is_current(&hash, seal, cancelled)? { return Err(invalid()); }
++                if last != next.iter().all(|b| *b == 0) { return Err(invalid()); }
+                 output.write_all(&(length as u32).to_be_bytes())?; output.write_all(body)?;
+-                hash = semio_framework_hash::hex_lower(next); done += expected as u64; progress(done);
++                hash = semio_framework_hash::hex_lower(next); done += expected as u64; progress(BlobClosureProgress::Payload{done});
+             }
+         }
+         check(cancelled)
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/🦀️.rs
+@@ -9,7 +9,7 @@
+ #[path = "📖️archive-source.rs"]
+ mod archive_source;
+ #[cfg(not(target_arch = "wasm32"))]
+-pub use archive_source::{BlobClosureRef, NativeFolderArchiveSource, NativeFolderArchiveSeal, FOLDER_ARCHIVE_PAGE_BYTES};
++pub use archive_source::{BlobClosureProgress, BlobClosureRef, NativeFolderArchiveSource, NativeFolderArchiveSeal, FOLDER_ARCHIVE_PAGE_BYTES};
+ #[cfg(not(target_arch = "wasm32"))]
+ #[path = "📖️archive-readback.rs"]
+ mod archive_readback;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🦀️.rs
+@@ -9,7 +9,7 @@
+ pub mod lifted_sync;
+ #[cfg(not(target_arch = "wasm32"))]
+ pub use native_actor::{ArtifactActorRunnerHandle, ArtifactActorRunnerTicket, ArtifactActorTerminalJob, ArtifactActorTerminalReason, ArtifactActorTerminalState, ArtifactChannels, ArtifactHost, DocumentSocketReactor, DocumentSocketReactorError, DocumentSocketReactorScope};
+-pub use lifted_sync::{BlobClosureRef, FOLDER_EVENT_MAGIC, FolderEventLogStorage, FolderTextStorage, NativeFolderArchiveSource, NativeFolderArchiveSeal, FOLDER_ARCHIVE_PAGE_BYTES};
++pub use lifted_sync::{BlobClosureProgress, BlobClosureRef, FOLDER_EVENT_MAGIC, FolderEventLogStorage, FolderTextStorage, NativeFolderArchiveSource, NativeFolderArchiveSeal, FOLDER_ARCHIVE_PAGE_BYTES};
+ #[cfg(test)]
+ #[path = "🧪️tests/🔬️unit/🦀️.rs"]
+ mod unit_tests;

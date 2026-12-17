@@ -1,0 +1,50 @@
+{
+  "source": {
+    "instance": 7,
+    "operation": "17",
+    "generation": "4"
+  },
+  "turns": [
+    {
+      "action": "read",
+      "offset": "0",
+      "length": 0,
+      "epoch": "8",
+      "result": "page",
+      "bytes": [
+        1,
+        2
+      ]
+    },
+    {
+      "action": "acknowledge",
+      "offset": "0",
+      "length": 2,
+      "epoch": "9",
+      "result": "accepted",
+      "bytes": []
+    },
+    {
+      "action": "read",
+      "offset": "2",
+      "length": 0,
+      "epoch": "10",
+      "result": "end",
+      "bytes": []
+    },
+    {
+      "action": "close",
+      "offset": "2",
+      "length": 0,
+      "epoch": "11",
+      "result": "closed",
+      "bytes": []
+    }
+  ],
+  "handle": {
+    "filename": "geometry.ifc",
+    "mime": "application/ifc",
+    "encoding": "semio-claimed-handle-v1",
+    "maximumBytes": 2048
+  }
+}

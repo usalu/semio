@@ -102,8 +102,8 @@
     }
    ],
    "notes": {
-    "en": "All twenty-two leaves are stated by hand with their node, azimuth (a 2/5 spiral), petiole, leaf angle and blade size; the fiddle outline is a hand-drawn control table; the only rule is the roll of a blade about its midrib, the smallest turn that keeps it from being seen exactly edge-on in a principal view (`T/🧰️scripts/PW-17/fiddle-leaf-fig.ts`, `fig-leaf.ts`). At 1:200 and 1:500 each blade runs back over its petiole to the trunk as one sheet; the leaves are drawn one by one down to 1:200, the 1:500 drawing is unavailable with a plan symbol while a digital 1:500 model exists.",
-    "de": "Alle zweiundzwanzig Blätter sind von Hand mit Knoten, Azimut (eine 2/5-Spirale), Stiel, Blattwinkel und Spreitengröße angegeben; der Geigenumriss ist eine handgezeichnete Stützpunkttabelle; die einzige Regel ist die Rollung einer Spreite um ihre Mittelrippe, die kleinste Drehung, die verhindert, dass sie in einer Hauptansicht genau in Kantenansicht erscheint (`T/🧰️scripts/PW-17/fiddle-leaf-fig.ts`, `fig-leaf.ts`). Bei 1:200 und 1:500 läuft jede Spreite über ihren Stiel als eine Fläche zum Stamm zurück; die Blätter sind bis 1:200 einzeln gezeichnet, die Zeichnung 1:500 ist nicht verfügbar, mit einem Grundrisssymbol, während ein digitales Modell 1:500 besteht."
+    "en": "All twenty-two leaves are stated by hand with their node, azimuth (a 2/5 spiral), petiole, leaf angle and blade size; the fiddle outline is a hand-drawn control table; the only rule is the roll of a blade about its midrib, the smallest turn that keeps it from being seen exactly edge-on in a principal view (`T/🧰️scripts/PW-17/fiddle-leaf-fig.ts`, `fig-leaf.ts`). At 1:200 and 1:500 each blade runs back over its petiole to the trunk as one sheet; the leaves are drawn one by one down to 1:500.",
+    "de": "Alle zweiundzwanzig Blätter sind von Hand mit Knoten, Azimut (eine 2/5-Spirale), Stiel, Blattwinkel und Spreitengröße angegeben; der Geigenumriss ist eine handgezeichnete Stützpunkttabelle; die einzige Regel ist die Rollung einer Spreite um ihre Mittelrippe, die kleinste Drehung, die verhindert, dass sie in einer Hauptansicht genau in Kantenansicht erscheint (`T/🧰️scripts/PW-17/fiddle-leaf-fig.ts`, `fig-leaf.ts`). Bei 1:200 und 1:500 läuft jede Spreite über ihren Stiel als eine Fläche zum Stamm zurück; die Blätter sind bis 1:500 einzeln gezeichnet."
    }
   },
   "dimensions": {
@@ -47396,29 +47396,5156 @@
     }
    },
    "500": {
-    "status": "unavailable",
-    "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "At 1:500 the 1.8 m fig is 3.6 mm high: a 0.3 m leaf is 0.6 mm and at the end of the band (1:1000) two leaves that do not touch would have to stand 0.3 m apart, so the crown could only print as one blob without its leaves.",
-     "de": "Bei 1:500 ist die 1,8 m hohe Feige 3,6 mm hoch: ein 0,3 m großes Blatt misst 0,6 mm, und am Ende des Bands (1:1000) müssten zwei sich nicht berührende Blätter 0,3 m auseinanderstehen, sodass die Krone nur als ein Klecks ohne ihre Blätter drucken könnte."
-    },
-    "limitingFeature": {
-     "en": "Gap between neighbouring leaves (about 0.1 m)",
-     "de": "Lücke zwischen benachbarten Blättern (etwa 0,1 m)"
-    },
-    "limitingSizeM": 0.1,
-    "alternatives": [
-     {
-      "kind": "symbol",
-      "symbol": "fiddle-leaf-fig-plan-symbol"
-     },
-     {
-      "kind": "scale",
-      "denominator": 200
-     }
-    ]
-   }
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {
+          "minDenominator": 350,
+          "maxDenominator": 1000
+        },
+        "pens": {
+          "body": 0.15,
+          "detail": null,
+          "texture": null,
+          "glazing": null,
+          "ground": 0.25
+        },
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {
+              "id": "blade-04",
+              "bone": "blade-04",
+              "role": "body",
+              "filled": true,
+              "tone": 0.473,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.054,
+                  -0.007
+                ],
+                [
+                  0.0076,
+                  -0.007
+                ],
+                [
+                  0.0152,
+                  -0.08845
+                ],
+                [
+                  0.1444,
+                  -0.08845
+                ],
+                [
+                  0.2888,
+                  -0.122
+                ],
+                [
+                  0.3534,
+                  -0.08613
+                ],
+                [
+                  0.38,
+                  0.0
+                ],
+                [
+                  0.3534,
+                  0.08613
+                ],
+                [
+                  0.2888,
+                  0.122
+                ],
+                [
+                  0.1444,
+                  0.08845
+                ],
+                [
+                  0.0152,
+                  0.08845
+                ],
+                [
+                  0.0076,
+                  0.007
+                ],
+                [
+                  -0.054,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-09",
+              "bone": "blade-09",
+              "role": "body",
+              "filled": false,
+              "tone": 0.435,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.001,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.049,
+                  -0.007
+                ],
+                [
+                  0.0068,
+                  -0.007
+                ],
+                [
+                  0.0136,
+                  -0.07758
+                ],
+                [
+                  0.1292,
+                  -0.07758
+                ],
+                [
+                  0.2584,
+                  -0.107
+                ],
+                [
+                  0.3162,
+                  -0.07554
+                ],
+                [
+                  0.34,
+                  0.0
+                ],
+                [
+                  0.3162,
+                  0.07554
+                ],
+                [
+                  0.2584,
+                  0.107
+                ],
+                [
+                  0.1292,
+                  0.07758
+                ],
+                [
+                  0.0136,
+                  0.07758
+                ],
+                [
+                  0.0068,
+                  0.007
+                ],
+                [
+                  -0.049,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-14",
+              "bone": "blade-14",
+              "role": "body",
+              "filled": false,
+              "tone": 0.548,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.002,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.044,
+                  -0.007
+                ],
+                [
+                  0.006,
+                  -0.007
+                ],
+                [
+                  0.012,
+                  -0.07032
+                ],
+                [
+                  0.114,
+                  -0.07032
+                ],
+                [
+                  0.228,
+                  -0.097
+                ],
+                [
+                  0.279,
+                  -0.06848
+                ],
+                [
+                  0.3,
+                  0.0
+                ],
+                [
+                  0.279,
+                  0.06848
+                ],
+                [
+                  0.228,
+                  0.097
+                ],
+                [
+                  0.114,
+                  0.07032
+                ],
+                [
+                  0.012,
+                  0.07032
+                ],
+                [
+                  0.006,
+                  0.007
+                ],
+                [
+                  -0.044,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-19",
+              "bone": "blade-19",
+              "role": "body",
+              "filled": false,
+              "tone": 0.511,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.003,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.038,
+                  -0.007
+                ],
+                [
+                  0.005,
+                  -0.007
+                ],
+                [
+                  0.01,
+                  -0.05945
+                ],
+                [
+                  0.095,
+                  -0.05945
+                ],
+                [
+                  0.19,
+                  -0.082
+                ],
+                [
+                  0.2325,
+                  -0.05789
+                ],
+                [
+                  0.25,
+                  0.0
+                ],
+                [
+                  0.2325,
+                  0.05789
+                ],
+                [
+                  0.19,
+                  0.082
+                ],
+                [
+                  0.095,
+                  0.05945
+                ],
+                [
+                  0.01,
+                  0.05945
+                ],
+                [
+                  0.005,
+                  0.007
+                ],
+                [
+                  -0.038,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-06",
+              "bone": "blade-06",
+              "role": "body",
+              "filled": false,
+              "tone": 0.425,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.004,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.052,
+                  -0.007
+                ],
+                [
+                  0.0072,
+                  -0.007
+                ],
+                [
+                  0.0144,
+                  -0.08482
+                ],
+                [
+                  0.1368,
+                  -0.08482
+                ],
+                [
+                  0.2736,
+                  -0.117
+                ],
+                [
+                  0.3348,
+                  -0.0826
+                ],
+                [
+                  0.36,
+                  0.0
+                ],
+                [
+                  0.3348,
+                  0.0826
+                ],
+                [
+                  0.2736,
+                  0.117
+                ],
+                [
+                  0.1368,
+                  0.08482
+                ],
+                [
+                  0.0144,
+                  0.08482
+                ],
+                [
+                  0.0072,
+                  0.007
+                ],
+                [
+                  -0.052,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-01",
+              "bone": "blade-01",
+              "role": "body",
+              "filled": false,
+              "tone": 0.341,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.005,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.054,
+                  -0.007
+                ],
+                [
+                  0.0076,
+                  -0.007
+                ],
+                [
+                  0.0152,
+                  -0.08845
+                ],
+                [
+                  0.1444,
+                  -0.08845
+                ],
+                [
+                  0.2888,
+                  -0.122
+                ],
+                [
+                  0.3534,
+                  -0.08613
+                ],
+                [
+                  0.38,
+                  0.0
+                ],
+                [
+                  0.3534,
+                  0.08613
+                ],
+                [
+                  0.2888,
+                  0.122
+                ],
+                [
+                  0.1444,
+                  0.08845
+                ],
+                [
+                  0.0152,
+                  0.08845
+                ],
+                [
+                  0.0076,
+                  0.007
+                ],
+                [
+                  -0.054,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-11",
+              "bone": "blade-11",
+              "role": "body",
+              "filled": true,
+              "tone": 0.397,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.006,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.047,
+                  -0.007
+                ],
+                [
+                  0.0064,
+                  -0.007
+                ],
+                [
+                  0.0128,
+                  -0.07395
+                ],
+                [
+                  0.1216,
+                  -0.07395
+                ],
+                [
+                  0.2432,
+                  -0.102
+                ],
+                [
+                  0.2976,
+                  -0.07201
+                ],
+                [
+                  0.32,
+                  0.0
+                ],
+                [
+                  0.2976,
+                  0.07201
+                ],
+                [
+                  0.2432,
+                  0.102
+                ],
+                [
+                  0.1216,
+                  0.07395
+                ],
+                [
+                  0.0128,
+                  0.07395
+                ],
+                [
+                  0.0064,
+                  0.007
+                ],
+                [
+                  -0.047,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-02",
+              "bone": "blade-02",
+              "role": "body",
+              "filled": false,
+              "tone": 0.374,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.007,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.054,
+                  -0.007
+                ],
+                [
+                  0.008,
+                  -0.007
+                ],
+                [
+                  0.016,
+                  -0.09208
+                ],
+                [
+                  0.152,
+                  -0.09208
+                ],
+                [
+                  0.304,
+                  -0.127
+                ],
+                [
+                  0.372,
+                  -0.08966
+                ],
+                [
+                  0.4,
+                  0.0
+                ],
+                [
+                  0.372,
+                  0.08966
+                ],
+                [
+                  0.304,
+                  0.127
+                ],
+                [
+                  0.152,
+                  0.09208
+                ],
+                [
+                  0.016,
+                  0.09208
+                ],
+                [
+                  0.008,
+                  0.007
+                ],
+                [
+                  -0.054,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-07",
+              "bone": "blade-07",
+              "role": "body",
+              "filled": false,
+              "tone": 0.443,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.008,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.05,
+                  -0.007
+                ],
+                [
+                  0.007,
+                  -0.007
+                ],
+                [
+                  0.014,
+                  -0.0812
+                ],
+                [
+                  0.133,
+                  -0.0812
+                ],
+                [
+                  0.266,
+                  -0.112
+                ],
+                [
+                  0.3255,
+                  -0.07907
+                ],
+                [
+                  0.35,
+                  0.0
+                ],
+                [
+                  0.3255,
+                  0.07907
+                ],
+                [
+                  0.266,
+                  0.112
+                ],
+                [
+                  0.133,
+                  0.0812
+                ],
+                [
+                  0.014,
+                  0.0812
+                ],
+                [
+                  0.007,
+                  0.007
+                ],
+                [
+                  -0.05,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-16",
+              "bone": "blade-16",
+              "role": "body",
+              "filled": false,
+              "tone": 0.495,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.009,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.041,
+                  -0.007
+                ],
+                [
+                  0.0056,
+                  -0.007
+                ],
+                [
+                  0.0112,
+                  -0.0667
+                ],
+                [
+                  0.1064,
+                  -0.0667
+                ],
+                [
+                  0.2128,
+                  -0.092
+                ],
+                [
+                  0.2604,
+                  -0.06495
+                ],
+                [
+                  0.28,
+                  0.0
+                ],
+                [
+                  0.2604,
+                  0.06495
+                ],
+                [
+                  0.2128,
+                  0.092
+                ],
+                [
+                  0.1064,
+                  0.0667
+                ],
+                [
+                  0.0112,
+                  0.0667
+                ],
+                [
+                  0.0056,
+                  0.007
+                ],
+                [
+                  -0.041,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-12",
+              "bone": "blade-12",
+              "role": "body",
+              "filled": true,
+              "tone": 0.551,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.01,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.046,
+                  -0.007
+                ],
+                [
+                  0.0062,
+                  -0.007
+                ],
+                [
+                  0.0124,
+                  -0.07395
+                ],
+                [
+                  0.1178,
+                  -0.07395
+                ],
+                [
+                  0.2356,
+                  -0.102
+                ],
+                [
+                  0.2883,
+                  -0.07201
+                ],
+                [
+                  0.31,
+                  0.0
+                ],
+                [
+                  0.2883,
+                  0.07201
+                ],
+                [
+                  0.2356,
+                  0.102
+                ],
+                [
+                  0.1178,
+                  0.07395
+                ],
+                [
+                  0.0124,
+                  0.07395
+                ],
+                [
+                  0.0062,
+                  0.007
+                ],
+                [
+                  -0.046,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-17",
+              "bone": "blade-17",
+              "role": "body",
+              "filled": false,
+              "tone": 0.547,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.011,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.04,
+                  -0.007
+                ],
+                [
+                  0.0054,
+                  -0.007
+                ],
+                [
+                  0.0108,
+                  -0.06307
+                ],
+                [
+                  0.1026,
+                  -0.06307
+                ],
+                [
+                  0.2052,
+                  -0.087
+                ],
+                [
+                  0.2511,
+                  -0.06142
+                ],
+                [
+                  0.27,
+                  0.0
+                ],
+                [
+                  0.2511,
+                  0.06142
+                ],
+                [
+                  0.2052,
+                  0.087
+                ],
+                [
+                  0.1026,
+                  0.06307
+                ],
+                [
+                  0.0108,
+                  0.06307
+                ],
+                [
+                  0.0054,
+                  0.007
+                ],
+                [
+                  -0.04,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-21",
+              "bone": "blade-21",
+              "role": "body",
+              "filled": false,
+              "tone": 0.521,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.012,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.034,
+                  -0.007
+                ],
+                [
+                  0.0044,
+                  -0.007
+                ],
+                [
+                  0.0088,
+                  -0.05147
+                ],
+                [
+                  0.0836,
+                  -0.05147
+                ],
+                [
+                  0.1672,
+                  -0.071
+                ],
+                [
+                  0.2046,
+                  -0.05013
+                ],
+                [
+                  0.22,
+                  0.0
+                ],
+                [
+                  0.2046,
+                  0.05013
+                ],
+                [
+                  0.1672,
+                  0.071
+                ],
+                [
+                  0.0836,
+                  0.05147
+                ],
+                [
+                  0.0088,
+                  0.05147
+                ],
+                [
+                  0.0044,
+                  0.007
+                ],
+                [
+                  -0.034,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-22",
+              "bone": "blade-22",
+              "role": "body",
+              "filled": false,
+              "tone": 0.421,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.013,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.032,
+                  -0.007
+                ],
+                [
+                  0.004,
+                  -0.007
+                ],
+                [
+                  0.008,
+                  -0.04423
+                ],
+                [
+                  0.076,
+                  -0.04423
+                ],
+                [
+                  0.152,
+                  -0.061
+                ],
+                [
+                  0.186,
+                  -0.04307
+                ],
+                [
+                  0.2,
+                  0.0
+                ],
+                [
+                  0.186,
+                  0.04307
+                ],
+                [
+                  0.152,
+                  0.061
+                ],
+                [
+                  0.076,
+                  0.04423
+                ],
+                [
+                  0.008,
+                  0.04423
+                ],
+                [
+                  0.004,
+                  0.007
+                ],
+                [
+                  -0.032,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "trunk-1",
+              "bone": "trunk-1",
+              "role": "body",
+              "filled": false,
+              "tone": 0.4,
+              "region": "trunk-petioles",
+              "material": "ficus-wood",
+              "penMm": 0.1,
+              "z": 1.014,
+              "kind": "poly",
+              "points": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.72,
+                  0
+                ]
+              ],
+              "closed": false
+            },
+            {
+              "id": "trunk-2",
+              "bone": "trunk-2",
+              "role": "body",
+              "filled": false,
+              "tone": 0.4,
+              "region": "trunk-petioles",
+              "material": "ficus-wood",
+              "penMm": 0.1,
+              "z": 1.015,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.006,
+                  0
+                ],
+                [
+                  0.5,
+                  0
+                ]
+              ],
+              "closed": false
+            },
+            {
+              "id": "trunk-3",
+              "bone": "trunk-3",
+              "role": "body",
+              "filled": false,
+              "tone": 0.4,
+              "region": "trunk-petioles",
+              "material": "ficus-wood",
+              "penMm": 0.1,
+              "z": 1.016,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.006,
+                  0
+                ],
+                [
+                  0.43,
+                  0
+                ]
+              ],
+              "closed": false
+            },
+            {
+              "id": "blade-20",
+              "bone": "blade-20",
+              "role": "body",
+              "filled": false,
+              "tone": 0.452,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.017,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.036,
+                  -0.007
+                ],
+                [
+                  0.0048,
+                  -0.007
+                ],
+                [
+                  0.0096,
+                  -0.05582
+                ],
+                [
+                  0.0912,
+                  -0.05582
+                ],
+                [
+                  0.1824,
+                  -0.077
+                ],
+                [
+                  0.2232,
+                  -0.05436
+                ],
+                [
+                  0.24,
+                  0.0
+                ],
+                [
+                  0.2232,
+                  0.05436
+                ],
+                [
+                  0.1824,
+                  0.077
+                ],
+                [
+                  0.0912,
+                  0.05582
+                ],
+                [
+                  0.0096,
+                  0.05582
+                ],
+                [
+                  0.0048,
+                  0.007
+                ],
+                [
+                  -0.036,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-18",
+              "bone": "blade-18",
+              "role": "body",
+              "filled": true,
+              "tone": 0.543,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.018,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.039,
+                  -0.007
+                ],
+                [
+                  0.0052,
+                  -0.007
+                ],
+                [
+                  0.0104,
+                  -0.05945
+                ],
+                [
+                  0.0988,
+                  -0.05945
+                ],
+                [
+                  0.1976,
+                  -0.082
+                ],
+                [
+                  0.2418,
+                  -0.05789
+                ],
+                [
+                  0.26,
+                  0.0
+                ],
+                [
+                  0.2418,
+                  0.05789
+                ],
+                [
+                  0.1976,
+                  0.082
+                ],
+                [
+                  0.0988,
+                  0.05945
+                ],
+                [
+                  0.0104,
+                  0.05945
+                ],
+                [
+                  0.0052,
+                  0.007
+                ],
+                [
+                  -0.039,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-15",
+              "bone": "blade-15",
+              "role": "body",
+              "filled": false,
+              "tone": 0.56,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.019,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.042,
+                  -0.007
+                ],
+                [
+                  0.0058,
+                  -0.007
+                ],
+                [
+                  0.0116,
+                  -0.0667
+                ],
+                [
+                  0.1102,
+                  -0.0667
+                ],
+                [
+                  0.2204,
+                  -0.092
+                ],
+                [
+                  0.2697,
+                  -0.06495
+                ],
+                [
+                  0.29,
+                  0.0
+                ],
+                [
+                  0.2697,
+                  0.06495
+                ],
+                [
+                  0.2204,
+                  0.092
+                ],
+                [
+                  0.1102,
+                  0.0667
+                ],
+                [
+                  0.0116,
+                  0.0667
+                ],
+                [
+                  0.0058,
+                  0.007
+                ],
+                [
+                  -0.042,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-13",
+              "bone": "blade-13",
+              "role": "body",
+              "filled": false,
+              "tone": 0.519,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.02,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.045,
+                  -0.007
+                ],
+                [
+                  0.006,
+                  -0.007
+                ],
+                [
+                  0.012,
+                  -0.07032
+                ],
+                [
+                  0.114,
+                  -0.07032
+                ],
+                [
+                  0.228,
+                  -0.097
+                ],
+                [
+                  0.279,
+                  -0.06848
+                ],
+                [
+                  0.3,
+                  0.0
+                ],
+                [
+                  0.279,
+                  0.06848
+                ],
+                [
+                  0.228,
+                  0.097
+                ],
+                [
+                  0.114,
+                  0.07032
+                ],
+                [
+                  0.012,
+                  0.07032
+                ],
+                [
+                  0.006,
+                  0.007
+                ],
+                [
+                  -0.045,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-08",
+              "bone": "blade-08",
+              "role": "body",
+              "filled": true,
+              "tone": 0.498,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.021,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.05,
+                  -0.007
+                ],
+                [
+                  0.007,
+                  -0.007
+                ],
+                [
+                  0.014,
+                  -0.0812
+                ],
+                [
+                  0.133,
+                  -0.0812
+                ],
+                [
+                  0.266,
+                  -0.112
+                ],
+                [
+                  0.3255,
+                  -0.07907
+                ],
+                [
+                  0.35,
+                  0.0
+                ],
+                [
+                  0.3255,
+                  0.07907
+                ],
+                [
+                  0.266,
+                  0.112
+                ],
+                [
+                  0.133,
+                  0.0812
+                ],
+                [
+                  0.014,
+                  0.0812
+                ],
+                [
+                  0.007,
+                  0.007
+                ],
+                [
+                  -0.05,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-10",
+              "bone": "blade-10",
+              "role": "body",
+              "filled": false,
+              "tone": 0.42,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.022,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.048,
+                  -0.007
+                ],
+                [
+                  0.0066,
+                  -0.007
+                ],
+                [
+                  0.0132,
+                  -0.07758
+                ],
+                [
+                  0.1254,
+                  -0.07758
+                ],
+                [
+                  0.2508,
+                  -0.107
+                ],
+                [
+                  0.3069,
+                  -0.07554
+                ],
+                [
+                  0.33,
+                  0.0
+                ],
+                [
+                  0.3069,
+                  0.07554
+                ],
+                [
+                  0.2508,
+                  0.107
+                ],
+                [
+                  0.1254,
+                  0.07758
+                ],
+                [
+                  0.0132,
+                  0.07758
+                ],
+                [
+                  0.0066,
+                  0.007
+                ],
+                [
+                  -0.048,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-03",
+              "bone": "blade-03",
+              "role": "body",
+              "filled": true,
+              "tone": 0.456,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.023,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.054,
+                  -0.007
+                ],
+                [
+                  0.0078,
+                  -0.007
+                ],
+                [
+                  0.0156,
+                  -0.09208
+                ],
+                [
+                  0.1482,
+                  -0.09208
+                ],
+                [
+                  0.2964,
+                  -0.127
+                ],
+                [
+                  0.3627,
+                  -0.08966
+                ],
+                [
+                  0.39,
+                  0.0
+                ],
+                [
+                  0.3627,
+                  0.08966
+                ],
+                [
+                  0.2964,
+                  0.127
+                ],
+                [
+                  0.1482,
+                  0.09208
+                ],
+                [
+                  0.0156,
+                  0.09208
+                ],
+                [
+                  0.0078,
+                  0.007
+                ],
+                [
+                  -0.054,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-05",
+              "bone": "blade-05",
+              "role": "body",
+              "filled": true,
+              "tone": 0.498,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.024,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.052,
+                  -0.007
+                ],
+                [
+                  0.0074,
+                  -0.007
+                ],
+                [
+                  0.0148,
+                  -0.08845
+                ],
+                [
+                  0.1406,
+                  -0.08845
+                ],
+                [
+                  0.2812,
+                  -0.122
+                ],
+                [
+                  0.3441,
+                  -0.08613
+                ],
+                [
+                  0.37,
+                  0.0
+                ],
+                [
+                  0.3441,
+                  0.08613
+                ],
+                [
+                  0.2812,
+                  0.122
+                ],
+                [
+                  0.1406,
+                  0.08845
+                ],
+                [
+                  0.0148,
+                  0.08845
+                ],
+                [
+                  0.0074,
+                  0.007
+                ],
+                [
+                  -0.052,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "pot",
+              "bone": "pot",
+              "role": "body",
+              "filled": true,
+              "tone": 0.55,
+              "regions": [
+                "pot-wall",
+                "saucer",
+                "soil-surface"
+              ],
+              "material": "terracotta",
+              "z": 1.025,
+              "kind": "poly",
+              "points": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0.16
+                ],
+                [
+                  0.077,
+                  0.18
+                ],
+                [
+                  0.077,
+                  0.129
+                ],
+                [
+                  0.294,
+                  0.162
+                ],
+                [
+                  0.294,
+                  0
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "revolved",
+                "axisBone": "pot",
+                "axis": "u",
+                "axisX": 0,
+                "mirror": true
+              }
+            }
+          ],
+          "front": [
+            {
+              "id": "blade-02",
+              "bone": "blade-02",
+              "role": "body",
+              "filled": true,
+              "tone": 0.374,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.054,
+                  -0.007
+                ],
+                [
+                  0.008,
+                  -0.007
+                ],
+                [
+                  0.016,
+                  -0.09208
+                ],
+                [
+                  0.152,
+                  -0.09208
+                ],
+                [
+                  0.304,
+                  -0.127
+                ],
+                [
+                  0.372,
+                  -0.08966
+                ],
+                [
+                  0.4,
+                  0.0
+                ],
+                [
+                  0.372,
+                  0.08966
+                ],
+                [
+                  0.304,
+                  0.127
+                ],
+                [
+                  0.152,
+                  0.09208
+                ],
+                [
+                  0.016,
+                  0.09208
+                ],
+                [
+                  0.008,
+                  0.007
+                ],
+                [
+                  -0.054,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-07",
+              "bone": "blade-07",
+              "role": "body",
+              "filled": false,
+              "tone": 0.443,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.001,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.05,
+                  -0.007
+                ],
+                [
+                  0.007,
+                  -0.007
+                ],
+                [
+                  0.014,
+                  -0.0812
+                ],
+                [
+                  0.133,
+                  -0.0812
+                ],
+                [
+                  0.266,
+                  -0.112
+                ],
+                [
+                  0.3255,
+                  -0.07907
+                ],
+                [
+                  0.35,
+                  0.0
+                ],
+                [
+                  0.3255,
+                  0.07907
+                ],
+                [
+                  0.266,
+                  0.112
+                ],
+                [
+                  0.133,
+                  0.0812
+                ],
+                [
+                  0.014,
+                  0.0812
+                ],
+                [
+                  0.007,
+                  0.007
+                ],
+                [
+                  -0.05,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-12",
+              "bone": "blade-12",
+              "role": "body",
+              "filled": false,
+              "tone": 0.551,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.002,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.046,
+                  -0.007
+                ],
+                [
+                  0.0062,
+                  -0.007
+                ],
+                [
+                  0.0124,
+                  -0.07395
+                ],
+                [
+                  0.1178,
+                  -0.07395
+                ],
+                [
+                  0.2356,
+                  -0.102
+                ],
+                [
+                  0.2883,
+                  -0.07201
+                ],
+                [
+                  0.31,
+                  0.0
+                ],
+                [
+                  0.2883,
+                  0.07201
+                ],
+                [
+                  0.2356,
+                  0.102
+                ],
+                [
+                  0.1178,
+                  0.07395
+                ],
+                [
+                  0.0124,
+                  0.07395
+                ],
+                [
+                  0.0062,
+                  0.007
+                ],
+                [
+                  -0.046,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-17",
+              "bone": "blade-17",
+              "role": "body",
+              "filled": false,
+              "tone": 0.547,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.003,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.04,
+                  -0.007
+                ],
+                [
+                  0.0054,
+                  -0.007
+                ],
+                [
+                  0.0108,
+                  -0.06307
+                ],
+                [
+                  0.1026,
+                  -0.06307
+                ],
+                [
+                  0.2052,
+                  -0.087
+                ],
+                [
+                  0.2511,
+                  -0.06142
+                ],
+                [
+                  0.27,
+                  0.0
+                ],
+                [
+                  0.2511,
+                  0.06142
+                ],
+                [
+                  0.2052,
+                  0.087
+                ],
+                [
+                  0.1026,
+                  0.06307
+                ],
+                [
+                  0.0108,
+                  0.06307
+                ],
+                [
+                  0.0054,
+                  0.007
+                ],
+                [
+                  -0.04,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-22",
+              "bone": "blade-22",
+              "role": "body",
+              "filled": false,
+              "tone": 0.421,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.004,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.032,
+                  -0.007
+                ],
+                [
+                  0.004,
+                  -0.007
+                ],
+                [
+                  0.008,
+                  -0.04423
+                ],
+                [
+                  0.076,
+                  -0.04423
+                ],
+                [
+                  0.152,
+                  -0.061
+                ],
+                [
+                  0.186,
+                  -0.04307
+                ],
+                [
+                  0.2,
+                  0.0
+                ],
+                [
+                  0.186,
+                  0.04307
+                ],
+                [
+                  0.152,
+                  0.061
+                ],
+                [
+                  0.076,
+                  0.04423
+                ],
+                [
+                  0.008,
+                  0.04423
+                ],
+                [
+                  0.004,
+                  0.007
+                ],
+                [
+                  -0.032,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-05",
+              "bone": "blade-05",
+              "role": "body",
+              "filled": false,
+              "tone": 0.498,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.005,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.052,
+                  -0.007
+                ],
+                [
+                  0.0074,
+                  -0.007
+                ],
+                [
+                  0.0148,
+                  -0.08845
+                ],
+                [
+                  0.1406,
+                  -0.08845
+                ],
+                [
+                  0.2812,
+                  -0.122
+                ],
+                [
+                  0.3441,
+                  -0.08613
+                ],
+                [
+                  0.37,
+                  0.0
+                ],
+                [
+                  0.3441,
+                  0.08613
+                ],
+                [
+                  0.2812,
+                  0.122
+                ],
+                [
+                  0.1406,
+                  0.08845
+                ],
+                [
+                  0.0148,
+                  0.08845
+                ],
+                [
+                  0.0074,
+                  0.007
+                ],
+                [
+                  -0.052,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-10",
+              "bone": "blade-10",
+              "role": "body",
+              "filled": false,
+              "tone": 0.42,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.006,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.048,
+                  -0.007
+                ],
+                [
+                  0.0066,
+                  -0.007
+                ],
+                [
+                  0.0132,
+                  -0.07758
+                ],
+                [
+                  0.1254,
+                  -0.07758
+                ],
+                [
+                  0.2508,
+                  -0.107
+                ],
+                [
+                  0.3069,
+                  -0.07554
+                ],
+                [
+                  0.33,
+                  0.0
+                ],
+                [
+                  0.3069,
+                  0.07554
+                ],
+                [
+                  0.2508,
+                  0.107
+                ],
+                [
+                  0.1254,
+                  0.07758
+                ],
+                [
+                  0.0132,
+                  0.07758
+                ],
+                [
+                  0.0066,
+                  0.007
+                ],
+                [
+                  -0.048,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-15",
+              "bone": "blade-15",
+              "role": "body",
+              "filled": false,
+              "tone": 0.56,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.007,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.042,
+                  -0.007
+                ],
+                [
+                  0.0058,
+                  -0.007
+                ],
+                [
+                  0.0116,
+                  -0.0667
+                ],
+                [
+                  0.1102,
+                  -0.0667
+                ],
+                [
+                  0.2204,
+                  -0.092
+                ],
+                [
+                  0.2697,
+                  -0.06495
+                ],
+                [
+                  0.29,
+                  0.0
+                ],
+                [
+                  0.2697,
+                  0.06495
+                ],
+                [
+                  0.2204,
+                  0.092
+                ],
+                [
+                  0.1102,
+                  0.0667
+                ],
+                [
+                  0.0116,
+                  0.0667
+                ],
+                [
+                  0.0058,
+                  0.007
+                ],
+                [
+                  -0.042,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-20",
+              "bone": "blade-20",
+              "role": "body",
+              "filled": false,
+              "tone": 0.452,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.008,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.036,
+                  -0.007
+                ],
+                [
+                  0.0048,
+                  -0.007
+                ],
+                [
+                  0.0096,
+                  -0.05582
+                ],
+                [
+                  0.0912,
+                  -0.05582
+                ],
+                [
+                  0.1824,
+                  -0.077
+                ],
+                [
+                  0.2232,
+                  -0.05436
+                ],
+                [
+                  0.24,
+                  0.0
+                ],
+                [
+                  0.2232,
+                  0.05436
+                ],
+                [
+                  0.1824,
+                  0.077
+                ],
+                [
+                  0.0912,
+                  0.05582
+                ],
+                [
+                  0.0096,
+                  0.05582
+                ],
+                [
+                  0.0048,
+                  0.007
+                ],
+                [
+                  -0.036,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-19",
+              "bone": "blade-19",
+              "role": "body",
+              "filled": false,
+              "tone": 0.511,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.009,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.038,
+                  -0.007
+                ],
+                [
+                  0.005,
+                  -0.007
+                ],
+                [
+                  0.01,
+                  -0.05945
+                ],
+                [
+                  0.095,
+                  -0.05945
+                ],
+                [
+                  0.19,
+                  -0.082
+                ],
+                [
+                  0.2325,
+                  -0.05789
+                ],
+                [
+                  0.25,
+                  0.0
+                ],
+                [
+                  0.2325,
+                  0.05789
+                ],
+                [
+                  0.19,
+                  0.082
+                ],
+                [
+                  0.095,
+                  0.05945
+                ],
+                [
+                  0.01,
+                  0.05945
+                ],
+                [
+                  0.005,
+                  0.007
+                ],
+                [
+                  -0.038,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "trunk-3",
+              "bone": "trunk-3",
+              "role": "body",
+              "filled": false,
+              "tone": 0.4,
+              "region": "trunk-petioles",
+              "material": "ficus-wood",
+              "penMm": 0.1,
+              "z": 1.01,
+              "kind": "poly",
+              "points": [
+                [
+                  0,
+                  1.2435
+                ],
+                [
+                  0,
+                  1.67816
+                ]
+              ],
+              "closed": false
+            },
+            {
+              "id": "blade-14",
+              "bone": "blade-14",
+              "role": "body",
+              "filled": false,
+              "tone": 0.548,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.011,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.044,
+                  -0.007
+                ],
+                [
+                  0.006,
+                  -0.007
+                ],
+                [
+                  0.012,
+                  -0.07032
+                ],
+                [
+                  0.114,
+                  -0.07032
+                ],
+                [
+                  0.228,
+                  -0.097
+                ],
+                [
+                  0.279,
+                  -0.06848
+                ],
+                [
+                  0.3,
+                  0.0
+                ],
+                [
+                  0.279,
+                  0.06848
+                ],
+                [
+                  0.228,
+                  0.097
+                ],
+                [
+                  0.114,
+                  0.07032
+                ],
+                [
+                  0.012,
+                  0.07032
+                ],
+                [
+                  0.006,
+                  0.007
+                ],
+                [
+                  -0.044,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "trunk-1",
+              "bone": "trunk-1",
+              "role": "body",
+              "filled": false,
+              "tone": 0.4,
+              "region": "trunk-petioles",
+              "material": "ficus-wood",
+              "penMm": 0.1,
+              "z": 1.012,
+              "kind": "poly",
+              "points": [
+                [
+                  0,
+                  0.03
+                ],
+                [
+                  0,
+                  0.74956
+                ]
+              ],
+              "closed": false
+            },
+            {
+              "id": "blade-09",
+              "bone": "blade-09",
+              "role": "body",
+              "filled": false,
+              "tone": 0.435,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.013,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.049,
+                  -0.007
+                ],
+                [
+                  0.0068,
+                  -0.007
+                ],
+                [
+                  0.0136,
+                  -0.07758
+                ],
+                [
+                  0.1292,
+                  -0.07758
+                ],
+                [
+                  0.2584,
+                  -0.107
+                ],
+                [
+                  0.3162,
+                  -0.07554
+                ],
+                [
+                  0.34,
+                  0.0
+                ],
+                [
+                  0.3162,
+                  0.07554
+                ],
+                [
+                  0.2584,
+                  0.107
+                ],
+                [
+                  0.1292,
+                  0.07758
+                ],
+                [
+                  0.0136,
+                  0.07758
+                ],
+                [
+                  0.0068,
+                  0.007
+                ],
+                [
+                  -0.049,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-04",
+              "bone": "blade-04",
+              "role": "body",
+              "filled": false,
+              "tone": 0.473,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.014,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.054,
+                  -0.007
+                ],
+                [
+                  0.0076,
+                  -0.007
+                ],
+                [
+                  0.0152,
+                  -0.08845
+                ],
+                [
+                  0.1444,
+                  -0.08845
+                ],
+                [
+                  0.2888,
+                  -0.122
+                ],
+                [
+                  0.3534,
+                  -0.08613
+                ],
+                [
+                  0.38,
+                  0.0
+                ],
+                [
+                  0.3534,
+                  0.08613
+                ],
+                [
+                  0.2888,
+                  0.122
+                ],
+                [
+                  0.1444,
+                  0.08845
+                ],
+                [
+                  0.0152,
+                  0.08845
+                ],
+                [
+                  0.0076,
+                  0.007
+                ],
+                [
+                  -0.054,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "trunk-2",
+              "bone": "trunk-2",
+              "role": "body",
+              "filled": false,
+              "tone": 0.4,
+              "region": "trunk-petioles",
+              "material": "ficus-wood",
+              "penMm": 0.1,
+              "z": 1.015,
+              "kind": "poly",
+              "points": [
+                [
+                  0,
+                  0.74356
+                ],
+                [
+                  0,
+                  1.24949
+                ]
+              ],
+              "closed": false
+            },
+            {
+              "id": "blade-18",
+              "bone": "blade-18",
+              "role": "body",
+              "filled": false,
+              "tone": 0.543,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.016,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.039,
+                  -0.007
+                ],
+                [
+                  0.0052,
+                  -0.007
+                ],
+                [
+                  0.0104,
+                  -0.05945
+                ],
+                [
+                  0.0988,
+                  -0.05945
+                ],
+                [
+                  0.1976,
+                  -0.082
+                ],
+                [
+                  0.2418,
+                  -0.05789
+                ],
+                [
+                  0.26,
+                  0.0
+                ],
+                [
+                  0.2418,
+                  0.05789
+                ],
+                [
+                  0.1976,
+                  0.082
+                ],
+                [
+                  0.0988,
+                  0.05945
+                ],
+                [
+                  0.0104,
+                  0.05945
+                ],
+                [
+                  0.0052,
+                  0.007
+                ],
+                [
+                  -0.039,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-21",
+              "bone": "blade-21",
+              "role": "body",
+              "filled": false,
+              "tone": 0.521,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.017,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.034,
+                  -0.007
+                ],
+                [
+                  0.0044,
+                  -0.007
+                ],
+                [
+                  0.0088,
+                  -0.05147
+                ],
+                [
+                  0.0836,
+                  -0.05147
+                ],
+                [
+                  0.1672,
+                  -0.071
+                ],
+                [
+                  0.2046,
+                  -0.05013
+                ],
+                [
+                  0.22,
+                  0.0
+                ],
+                [
+                  0.2046,
+                  0.05013
+                ],
+                [
+                  0.1672,
+                  0.071
+                ],
+                [
+                  0.0836,
+                  0.05147
+                ],
+                [
+                  0.0088,
+                  0.05147
+                ],
+                [
+                  0.0044,
+                  0.007
+                ],
+                [
+                  -0.034,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-13",
+              "bone": "blade-13",
+              "role": "body",
+              "filled": false,
+              "tone": 0.519,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.018,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.045,
+                  -0.007
+                ],
+                [
+                  0.006,
+                  -0.007
+                ],
+                [
+                  0.012,
+                  -0.07032
+                ],
+                [
+                  0.114,
+                  -0.07032
+                ],
+                [
+                  0.228,
+                  -0.097
+                ],
+                [
+                  0.279,
+                  -0.06848
+                ],
+                [
+                  0.3,
+                  0.0
+                ],
+                [
+                  0.279,
+                  0.06848
+                ],
+                [
+                  0.228,
+                  0.097
+                ],
+                [
+                  0.114,
+                  0.07032
+                ],
+                [
+                  0.012,
+                  0.07032
+                ],
+                [
+                  0.006,
+                  0.007
+                ],
+                [
+                  -0.045,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-08",
+              "bone": "blade-08",
+              "role": "body",
+              "filled": false,
+              "tone": 0.498,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.019,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.05,
+                  -0.007
+                ],
+                [
+                  0.007,
+                  -0.007
+                ],
+                [
+                  0.014,
+                  -0.0812
+                ],
+                [
+                  0.133,
+                  -0.0812
+                ],
+                [
+                  0.266,
+                  -0.112
+                ],
+                [
+                  0.3255,
+                  -0.07907
+                ],
+                [
+                  0.35,
+                  0.0
+                ],
+                [
+                  0.3255,
+                  0.07907
+                ],
+                [
+                  0.266,
+                  0.112
+                ],
+                [
+                  0.133,
+                  0.0812
+                ],
+                [
+                  0.014,
+                  0.0812
+                ],
+                [
+                  0.007,
+                  0.007
+                ],
+                [
+                  -0.05,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-16",
+              "bone": "blade-16",
+              "role": "body",
+              "filled": false,
+              "tone": 0.495,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.02,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.041,
+                  -0.007
+                ],
+                [
+                  0.0056,
+                  -0.007
+                ],
+                [
+                  0.0112,
+                  -0.0667
+                ],
+                [
+                  0.1064,
+                  -0.0667
+                ],
+                [
+                  0.2128,
+                  -0.092
+                ],
+                [
+                  0.2604,
+                  -0.06495
+                ],
+                [
+                  0.28,
+                  0.0
+                ],
+                [
+                  0.2604,
+                  0.06495
+                ],
+                [
+                  0.2128,
+                  0.092
+                ],
+                [
+                  0.1064,
+                  0.0667
+                ],
+                [
+                  0.0112,
+                  0.0667
+                ],
+                [
+                  0.0056,
+                  0.007
+                ],
+                [
+                  -0.041,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-03",
+              "bone": "blade-03",
+              "role": "body",
+              "filled": false,
+              "tone": 0.456,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.021,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.054,
+                  -0.007
+                ],
+                [
+                  0.0078,
+                  -0.007
+                ],
+                [
+                  0.0156,
+                  -0.09208
+                ],
+                [
+                  0.1482,
+                  -0.09208
+                ],
+                [
+                  0.2964,
+                  -0.127
+                ],
+                [
+                  0.3627,
+                  -0.08966
+                ],
+                [
+                  0.39,
+                  0.0
+                ],
+                [
+                  0.3627,
+                  0.08966
+                ],
+                [
+                  0.2964,
+                  0.127
+                ],
+                [
+                  0.1482,
+                  0.09208
+                ],
+                [
+                  0.0156,
+                  0.09208
+                ],
+                [
+                  0.0078,
+                  0.007
+                ],
+                [
+                  -0.054,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-11",
+              "bone": "blade-11",
+              "role": "body",
+              "filled": false,
+              "tone": 0.397,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.022,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.047,
+                  -0.007
+                ],
+                [
+                  0.0064,
+                  -0.007
+                ],
+                [
+                  0.0128,
+                  -0.07395
+                ],
+                [
+                  0.1216,
+                  -0.07395
+                ],
+                [
+                  0.2432,
+                  -0.102
+                ],
+                [
+                  0.2976,
+                  -0.07201
+                ],
+                [
+                  0.32,
+                  0.0
+                ],
+                [
+                  0.2976,
+                  0.07201
+                ],
+                [
+                  0.2432,
+                  0.102
+                ],
+                [
+                  0.1216,
+                  0.07395
+                ],
+                [
+                  0.0128,
+                  0.07395
+                ],
+                [
+                  0.0064,
+                  0.007
+                ],
+                [
+                  -0.047,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-01",
+              "bone": "blade-01",
+              "role": "body",
+              "filled": false,
+              "tone": 0.341,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.023,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.054,
+                  -0.007
+                ],
+                [
+                  0.0076,
+                  -0.007
+                ],
+                [
+                  0.0152,
+                  -0.08845
+                ],
+                [
+                  0.1444,
+                  -0.08845
+                ],
+                [
+                  0.2888,
+                  -0.122
+                ],
+                [
+                  0.3534,
+                  -0.08613
+                ],
+                [
+                  0.38,
+                  0.0
+                ],
+                [
+                  0.3534,
+                  0.08613
+                ],
+                [
+                  0.2888,
+                  0.122
+                ],
+                [
+                  0.1444,
+                  0.08845
+                ],
+                [
+                  0.0152,
+                  0.08845
+                ],
+                [
+                  0.0076,
+                  0.007
+                ],
+                [
+                  -0.054,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-06",
+              "bone": "blade-06",
+              "role": "body",
+              "filled": true,
+              "tone": 0.425,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.024,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.052,
+                  -0.007
+                ],
+                [
+                  0.0072,
+                  -0.007
+                ],
+                [
+                  0.0144,
+                  -0.08482
+                ],
+                [
+                  0.1368,
+                  -0.08482
+                ],
+                [
+                  0.2736,
+                  -0.117
+                ],
+                [
+                  0.3348,
+                  -0.0826
+                ],
+                [
+                  0.36,
+                  0.0
+                ],
+                [
+                  0.3348,
+                  0.0826
+                ],
+                [
+                  0.2736,
+                  0.117
+                ],
+                [
+                  0.1368,
+                  0.08482
+                ],
+                [
+                  0.0144,
+                  0.08482
+                ],
+                [
+                  0.0072,
+                  0.007
+                ],
+                [
+                  -0.052,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "pot",
+              "bone": "pot",
+              "role": "body",
+              "filled": true,
+              "tone": 0.55,
+              "regions": [
+                "pot-wall",
+                "saucer",
+                "soil-surface"
+              ],
+              "material": "terracotta",
+              "z": 1.025,
+              "kind": "poly",
+              "points": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0.16
+                ],
+                [
+                  0.077,
+                  0.18
+                ],
+                [
+                  0.077,
+                  0.129
+                ],
+                [
+                  0.294,
+                  0.162
+                ],
+                [
+                  0.294,
+                  0
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "revolved",
+                "axisBone": "pot",
+                "axis": "u",
+                "axisX": 0,
+                "mirror": true
+              }
+            }
+          ],
+          "plan": [
+            {
+              "id": "pot",
+              "bone": "pot",
+              "role": "body",
+              "filled": true,
+              "tone": 0.55,
+              "regions": [
+                "pot-wall",
+                "saucer",
+                "soil-surface"
+              ],
+              "material": "terracotta",
+              "z": 1,
+              "kind": "poly",
+              "points": [
+                [
+                  0.18,
+                  0.0
+                ],
+                [
+                  0.166,
+                  0.069
+                ],
+                [
+                  0.127,
+                  0.127
+                ],
+                [
+                  0.069,
+                  0.166
+                ],
+                [
+                  0.0,
+                  0.18
+                ],
+                [
+                  -0.069,
+                  0.166
+                ],
+                [
+                  -0.127,
+                  0.127
+                ],
+                [
+                  -0.166,
+                  0.069
+                ],
+                [
+                  -0.18,
+                  0.0
+                ],
+                [
+                  -0.166,
+                  -0.069
+                ],
+                [
+                  -0.127,
+                  -0.127
+                ],
+                [
+                  -0.069,
+                  -0.166
+                ],
+                [
+                  0.0,
+                  -0.18
+                ],
+                [
+                  0.069,
+                  -0.166
+                ],
+                [
+                  0.127,
+                  -0.127
+                ],
+                [
+                  0.166,
+                  -0.069
+                ]
+              ],
+              "closed": true
+            },
+            {
+              "id": "blade-01",
+              "bone": "blade-01",
+              "role": "body",
+              "filled": false,
+              "tone": 0.341,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.001,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.054,
+                  -0.007
+                ],
+                [
+                  0.0076,
+                  -0.007
+                ],
+                [
+                  0.0152,
+                  -0.08845
+                ],
+                [
+                  0.1444,
+                  -0.08845
+                ],
+                [
+                  0.2888,
+                  -0.122
+                ],
+                [
+                  0.3534,
+                  -0.08613
+                ],
+                [
+                  0.38,
+                  0.0
+                ],
+                [
+                  0.3534,
+                  0.08613
+                ],
+                [
+                  0.2888,
+                  0.122
+                ],
+                [
+                  0.1444,
+                  0.08845
+                ],
+                [
+                  0.0152,
+                  0.08845
+                ],
+                [
+                  0.0076,
+                  0.007
+                ],
+                [
+                  -0.054,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-02",
+              "bone": "blade-02",
+              "role": "body",
+              "filled": true,
+              "tone": 0.374,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.002,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.054,
+                  -0.007
+                ],
+                [
+                  0.008,
+                  -0.007
+                ],
+                [
+                  0.016,
+                  -0.09208
+                ],
+                [
+                  0.152,
+                  -0.09208
+                ],
+                [
+                  0.304,
+                  -0.127
+                ],
+                [
+                  0.372,
+                  -0.08966
+                ],
+                [
+                  0.4,
+                  0.0
+                ],
+                [
+                  0.372,
+                  0.08966
+                ],
+                [
+                  0.304,
+                  0.127
+                ],
+                [
+                  0.152,
+                  0.09208
+                ],
+                [
+                  0.016,
+                  0.09208
+                ],
+                [
+                  0.008,
+                  0.007
+                ],
+                [
+                  -0.054,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-03",
+              "bone": "blade-03",
+              "role": "body",
+              "filled": true,
+              "tone": 0.456,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.003,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.054,
+                  -0.007
+                ],
+                [
+                  0.0078,
+                  -0.007
+                ],
+                [
+                  0.0156,
+                  -0.09208
+                ],
+                [
+                  0.1482,
+                  -0.09208
+                ],
+                [
+                  0.2964,
+                  -0.127
+                ],
+                [
+                  0.3627,
+                  -0.08966
+                ],
+                [
+                  0.39,
+                  0.0
+                ],
+                [
+                  0.3627,
+                  0.08966
+                ],
+                [
+                  0.2964,
+                  0.127
+                ],
+                [
+                  0.1482,
+                  0.09208
+                ],
+                [
+                  0.0156,
+                  0.09208
+                ],
+                [
+                  0.0078,
+                  0.007
+                ],
+                [
+                  -0.054,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-04",
+              "bone": "blade-04",
+              "role": "body",
+              "filled": true,
+              "tone": 0.473,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.004,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.054,
+                  -0.007
+                ],
+                [
+                  0.0076,
+                  -0.007
+                ],
+                [
+                  0.0152,
+                  -0.08845
+                ],
+                [
+                  0.1444,
+                  -0.08845
+                ],
+                [
+                  0.2888,
+                  -0.122
+                ],
+                [
+                  0.3534,
+                  -0.08613
+                ],
+                [
+                  0.38,
+                  0.0
+                ],
+                [
+                  0.3534,
+                  0.08613
+                ],
+                [
+                  0.2888,
+                  0.122
+                ],
+                [
+                  0.1444,
+                  0.08845
+                ],
+                [
+                  0.0152,
+                  0.08845
+                ],
+                [
+                  0.0076,
+                  0.007
+                ],
+                [
+                  -0.054,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-05",
+              "bone": "blade-05",
+              "role": "body",
+              "filled": true,
+              "tone": 0.498,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.005,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.052,
+                  -0.007
+                ],
+                [
+                  0.0074,
+                  -0.007
+                ],
+                [
+                  0.0148,
+                  -0.08845
+                ],
+                [
+                  0.1406,
+                  -0.08845
+                ],
+                [
+                  0.2812,
+                  -0.122
+                ],
+                [
+                  0.3441,
+                  -0.08613
+                ],
+                [
+                  0.37,
+                  0.0
+                ],
+                [
+                  0.3441,
+                  0.08613
+                ],
+                [
+                  0.2812,
+                  0.122
+                ],
+                [
+                  0.1406,
+                  0.08845
+                ],
+                [
+                  0.0148,
+                  0.08845
+                ],
+                [
+                  0.0074,
+                  0.007
+                ],
+                [
+                  -0.052,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-06",
+              "bone": "blade-06",
+              "role": "body",
+              "filled": true,
+              "tone": 0.425,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.006,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.052,
+                  -0.007
+                ],
+                [
+                  0.0072,
+                  -0.007
+                ],
+                [
+                  0.0144,
+                  -0.08482
+                ],
+                [
+                  0.1368,
+                  -0.08482
+                ],
+                [
+                  0.2736,
+                  -0.117
+                ],
+                [
+                  0.3348,
+                  -0.0826
+                ],
+                [
+                  0.36,
+                  0.0
+                ],
+                [
+                  0.3348,
+                  0.0826
+                ],
+                [
+                  0.2736,
+                  0.117
+                ],
+                [
+                  0.1368,
+                  0.08482
+                ],
+                [
+                  0.0144,
+                  0.08482
+                ],
+                [
+                  0.0072,
+                  0.007
+                ],
+                [
+                  -0.052,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-07",
+              "bone": "blade-07",
+              "role": "body",
+              "filled": true,
+              "tone": 0.443,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.007,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.05,
+                  -0.007
+                ],
+                [
+                  0.007,
+                  -0.007
+                ],
+                [
+                  0.014,
+                  -0.0812
+                ],
+                [
+                  0.133,
+                  -0.0812
+                ],
+                [
+                  0.266,
+                  -0.112
+                ],
+                [
+                  0.3255,
+                  -0.07907
+                ],
+                [
+                  0.35,
+                  0.0
+                ],
+                [
+                  0.3255,
+                  0.07907
+                ],
+                [
+                  0.266,
+                  0.112
+                ],
+                [
+                  0.133,
+                  0.0812
+                ],
+                [
+                  0.014,
+                  0.0812
+                ],
+                [
+                  0.007,
+                  0.007
+                ],
+                [
+                  -0.05,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-08",
+              "bone": "blade-08",
+              "role": "body",
+              "filled": true,
+              "tone": 0.498,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.008,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.05,
+                  -0.007
+                ],
+                [
+                  0.007,
+                  -0.007
+                ],
+                [
+                  0.014,
+                  -0.0812
+                ],
+                [
+                  0.133,
+                  -0.0812
+                ],
+                [
+                  0.266,
+                  -0.112
+                ],
+                [
+                  0.3255,
+                  -0.07907
+                ],
+                [
+                  0.35,
+                  0.0
+                ],
+                [
+                  0.3255,
+                  0.07907
+                ],
+                [
+                  0.266,
+                  0.112
+                ],
+                [
+                  0.133,
+                  0.0812
+                ],
+                [
+                  0.014,
+                  0.0812
+                ],
+                [
+                  0.007,
+                  0.007
+                ],
+                [
+                  -0.05,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-09",
+              "bone": "blade-09",
+              "role": "body",
+              "filled": true,
+              "tone": 0.435,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.009,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.049,
+                  -0.007
+                ],
+                [
+                  0.0068,
+                  -0.007
+                ],
+                [
+                  0.0136,
+                  -0.07758
+                ],
+                [
+                  0.1292,
+                  -0.07758
+                ],
+                [
+                  0.2584,
+                  -0.107
+                ],
+                [
+                  0.3162,
+                  -0.07554
+                ],
+                [
+                  0.34,
+                  0.0
+                ],
+                [
+                  0.3162,
+                  0.07554
+                ],
+                [
+                  0.2584,
+                  0.107
+                ],
+                [
+                  0.1292,
+                  0.07758
+                ],
+                [
+                  0.0136,
+                  0.07758
+                ],
+                [
+                  0.0068,
+                  0.007
+                ],
+                [
+                  -0.049,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-10",
+              "bone": "blade-10",
+              "role": "body",
+              "filled": true,
+              "tone": 0.42,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.01,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.048,
+                  -0.007
+                ],
+                [
+                  0.0066,
+                  -0.007
+                ],
+                [
+                  0.0132,
+                  -0.07758
+                ],
+                [
+                  0.1254,
+                  -0.07758
+                ],
+                [
+                  0.2508,
+                  -0.107
+                ],
+                [
+                  0.3069,
+                  -0.07554
+                ],
+                [
+                  0.33,
+                  0.0
+                ],
+                [
+                  0.3069,
+                  0.07554
+                ],
+                [
+                  0.2508,
+                  0.107
+                ],
+                [
+                  0.1254,
+                  0.07758
+                ],
+                [
+                  0.0132,
+                  0.07758
+                ],
+                [
+                  0.0066,
+                  0.007
+                ],
+                [
+                  -0.048,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-11",
+              "bone": "blade-11",
+              "role": "body",
+              "filled": true,
+              "tone": 0.397,
+              "region": "leaves-lower",
+              "material": "ficus-leaf",
+              "z": 1.011,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.047,
+                  -0.007
+                ],
+                [
+                  0.0064,
+                  -0.007
+                ],
+                [
+                  0.0128,
+                  -0.07395
+                ],
+                [
+                  0.1216,
+                  -0.07395
+                ],
+                [
+                  0.2432,
+                  -0.102
+                ],
+                [
+                  0.2976,
+                  -0.07201
+                ],
+                [
+                  0.32,
+                  0.0
+                ],
+                [
+                  0.2976,
+                  0.07201
+                ],
+                [
+                  0.2432,
+                  0.102
+                ],
+                [
+                  0.1216,
+                  0.07395
+                ],
+                [
+                  0.0128,
+                  0.07395
+                ],
+                [
+                  0.0064,
+                  0.007
+                ],
+                [
+                  -0.047,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-12",
+              "bone": "blade-12",
+              "role": "body",
+              "filled": true,
+              "tone": 0.551,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.012,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.046,
+                  -0.007
+                ],
+                [
+                  0.0062,
+                  -0.007
+                ],
+                [
+                  0.0124,
+                  -0.07395
+                ],
+                [
+                  0.1178,
+                  -0.07395
+                ],
+                [
+                  0.2356,
+                  -0.102
+                ],
+                [
+                  0.2883,
+                  -0.07201
+                ],
+                [
+                  0.31,
+                  0.0
+                ],
+                [
+                  0.2883,
+                  0.07201
+                ],
+                [
+                  0.2356,
+                  0.102
+                ],
+                [
+                  0.1178,
+                  0.07395
+                ],
+                [
+                  0.0124,
+                  0.07395
+                ],
+                [
+                  0.0062,
+                  0.007
+                ],
+                [
+                  -0.046,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-13",
+              "bone": "blade-13",
+              "role": "body",
+              "filled": true,
+              "tone": 0.519,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.013,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.045,
+                  -0.007
+                ],
+                [
+                  0.006,
+                  -0.007
+                ],
+                [
+                  0.012,
+                  -0.07032
+                ],
+                [
+                  0.114,
+                  -0.07032
+                ],
+                [
+                  0.228,
+                  -0.097
+                ],
+                [
+                  0.279,
+                  -0.06848
+                ],
+                [
+                  0.3,
+                  0.0
+                ],
+                [
+                  0.279,
+                  0.06848
+                ],
+                [
+                  0.228,
+                  0.097
+                ],
+                [
+                  0.114,
+                  0.07032
+                ],
+                [
+                  0.012,
+                  0.07032
+                ],
+                [
+                  0.006,
+                  0.007
+                ],
+                [
+                  -0.045,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-14",
+              "bone": "blade-14",
+              "role": "body",
+              "filled": true,
+              "tone": 0.548,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.014,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.044,
+                  -0.007
+                ],
+                [
+                  0.006,
+                  -0.007
+                ],
+                [
+                  0.012,
+                  -0.07032
+                ],
+                [
+                  0.114,
+                  -0.07032
+                ],
+                [
+                  0.228,
+                  -0.097
+                ],
+                [
+                  0.279,
+                  -0.06848
+                ],
+                [
+                  0.3,
+                  0.0
+                ],
+                [
+                  0.279,
+                  0.06848
+                ],
+                [
+                  0.228,
+                  0.097
+                ],
+                [
+                  0.114,
+                  0.07032
+                ],
+                [
+                  0.012,
+                  0.07032
+                ],
+                [
+                  0.006,
+                  0.007
+                ],
+                [
+                  -0.044,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-15",
+              "bone": "blade-15",
+              "role": "body",
+              "filled": true,
+              "tone": 0.56,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.015,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.042,
+                  -0.007
+                ],
+                [
+                  0.0058,
+                  -0.007
+                ],
+                [
+                  0.0116,
+                  -0.0667
+                ],
+                [
+                  0.1102,
+                  -0.0667
+                ],
+                [
+                  0.2204,
+                  -0.092
+                ],
+                [
+                  0.2697,
+                  -0.06495
+                ],
+                [
+                  0.29,
+                  0.0
+                ],
+                [
+                  0.2697,
+                  0.06495
+                ],
+                [
+                  0.2204,
+                  0.092
+                ],
+                [
+                  0.1102,
+                  0.0667
+                ],
+                [
+                  0.0116,
+                  0.0667
+                ],
+                [
+                  0.0058,
+                  0.007
+                ],
+                [
+                  -0.042,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-16",
+              "bone": "blade-16",
+              "role": "body",
+              "filled": true,
+              "tone": 0.495,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.016,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.041,
+                  -0.007
+                ],
+                [
+                  0.0056,
+                  -0.007
+                ],
+                [
+                  0.0112,
+                  -0.0667
+                ],
+                [
+                  0.1064,
+                  -0.0667
+                ],
+                [
+                  0.2128,
+                  -0.092
+                ],
+                [
+                  0.2604,
+                  -0.06495
+                ],
+                [
+                  0.28,
+                  0.0
+                ],
+                [
+                  0.2604,
+                  0.06495
+                ],
+                [
+                  0.2128,
+                  0.092
+                ],
+                [
+                  0.1064,
+                  0.0667
+                ],
+                [
+                  0.0112,
+                  0.0667
+                ],
+                [
+                  0.0056,
+                  0.007
+                ],
+                [
+                  -0.041,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "trunk-3",
+              "bone": "trunk-3",
+              "role": "body",
+              "filled": false,
+              "tone": 0.4,
+              "region": "trunk-petioles",
+              "material": "ficus-wood",
+              "penMm": 0.1,
+              "z": 1.017,
+              "kind": "poly",
+              "points": [
+                [
+                  0.01687,
+                  0
+                ],
+                [
+                  -0.01734,
+                  0
+                ]
+              ],
+              "closed": false
+            },
+            {
+              "id": "blade-17",
+              "bone": "blade-17",
+              "role": "body",
+              "filled": true,
+              "tone": 0.547,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.018,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.04,
+                  -0.007
+                ],
+                [
+                  0.0054,
+                  -0.007
+                ],
+                [
+                  0.0108,
+                  -0.06307
+                ],
+                [
+                  0.1026,
+                  -0.06307
+                ],
+                [
+                  0.2052,
+                  -0.087
+                ],
+                [
+                  0.2511,
+                  -0.06142
+                ],
+                [
+                  0.27,
+                  0.0
+                ],
+                [
+                  0.2511,
+                  0.06142
+                ],
+                [
+                  0.2052,
+                  0.087
+                ],
+                [
+                  0.1026,
+                  0.06307
+                ],
+                [
+                  0.0108,
+                  0.06307
+                ],
+                [
+                  0.0054,
+                  0.007
+                ],
+                [
+                  -0.04,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-18",
+              "bone": "blade-18",
+              "role": "body",
+              "filled": false,
+              "tone": 0.543,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.019,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.039,
+                  -0.007
+                ],
+                [
+                  0.0052,
+                  -0.007
+                ],
+                [
+                  0.0104,
+                  -0.05945
+                ],
+                [
+                  0.0988,
+                  -0.05945
+                ],
+                [
+                  0.1976,
+                  -0.082
+                ],
+                [
+                  0.2418,
+                  -0.05789
+                ],
+                [
+                  0.26,
+                  0.0
+                ],
+                [
+                  0.2418,
+                  0.05789
+                ],
+                [
+                  0.1976,
+                  0.082
+                ],
+                [
+                  0.0988,
+                  0.05945
+                ],
+                [
+                  0.0104,
+                  0.05945
+                ],
+                [
+                  0.0052,
+                  0.007
+                ],
+                [
+                  -0.039,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-19",
+              "bone": "blade-19",
+              "role": "body",
+              "filled": true,
+              "tone": 0.511,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.02,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.038,
+                  -0.007
+                ],
+                [
+                  0.005,
+                  -0.007
+                ],
+                [
+                  0.01,
+                  -0.05945
+                ],
+                [
+                  0.095,
+                  -0.05945
+                ],
+                [
+                  0.19,
+                  -0.082
+                ],
+                [
+                  0.2325,
+                  -0.05789
+                ],
+                [
+                  0.25,
+                  0.0
+                ],
+                [
+                  0.2325,
+                  0.05789
+                ],
+                [
+                  0.19,
+                  0.082
+                ],
+                [
+                  0.095,
+                  0.05945
+                ],
+                [
+                  0.01,
+                  0.05945
+                ],
+                [
+                  0.005,
+                  0.007
+                ],
+                [
+                  -0.038,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-20",
+              "bone": "blade-20",
+              "role": "body",
+              "filled": true,
+              "tone": 0.452,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.021,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.036,
+                  -0.007
+                ],
+                [
+                  0.0048,
+                  -0.007
+                ],
+                [
+                  0.0096,
+                  -0.05582
+                ],
+                [
+                  0.0912,
+                  -0.05582
+                ],
+                [
+                  0.1824,
+                  -0.077
+                ],
+                [
+                  0.2232,
+                  -0.05436
+                ],
+                [
+                  0.24,
+                  0.0
+                ],
+                [
+                  0.2232,
+                  0.05436
+                ],
+                [
+                  0.1824,
+                  0.077
+                ],
+                [
+                  0.0912,
+                  0.05582
+                ],
+                [
+                  0.0096,
+                  0.05582
+                ],
+                [
+                  0.0048,
+                  0.007
+                ],
+                [
+                  -0.036,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-21",
+              "bone": "blade-21",
+              "role": "body",
+              "filled": true,
+              "tone": 0.521,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.022,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.034,
+                  -0.007
+                ],
+                [
+                  0.0044,
+                  -0.007
+                ],
+                [
+                  0.0088,
+                  -0.05147
+                ],
+                [
+                  0.0836,
+                  -0.05147
+                ],
+                [
+                  0.1672,
+                  -0.071
+                ],
+                [
+                  0.2046,
+                  -0.05013
+                ],
+                [
+                  0.22,
+                  0.0
+                ],
+                [
+                  0.2046,
+                  0.05013
+                ],
+                [
+                  0.1672,
+                  0.071
+                ],
+                [
+                  0.0836,
+                  0.05147
+                ],
+                [
+                  0.0088,
+                  0.05147
+                ],
+                [
+                  0.0044,
+                  0.007
+                ],
+                [
+                  -0.034,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            },
+            {
+              "id": "blade-22",
+              "bone": "blade-22",
+              "role": "body",
+              "filled": false,
+              "tone": 0.421,
+              "region": "leaves-upper",
+              "material": "ficus-leaf",
+              "z": 1.023,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.032,
+                  -0.007
+                ],
+                [
+                  0.004,
+                  -0.007
+                ],
+                [
+                  0.008,
+                  -0.04423
+                ],
+                [
+                  0.076,
+                  -0.04423
+                ],
+                [
+                  0.152,
+                  -0.061
+                ],
+                [
+                  0.186,
+                  -0.04307
+                ],
+                [
+                  0.2,
+                  0.0
+                ],
+                [
+                  0.186,
+                  0.04307
+                ],
+                [
+                  0.152,
+                  0.061
+                ],
+                [
+                  0.076,
+                  0.04423
+                ],
+                [
+                  0.008,
+                  0.04423
+                ],
+                [
+                  0.004,
+                  0.007
+                ],
+                [
+                  -0.032,
+                  0.007
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "extruded",
+                "sweep": "v",
+                "z0": -0.0008,
+                "z1": 0.0008
+              }
+            }
+          ]
+        },
+        "decisions": {
+          "silhouette": {
+            "en": "Twenty-two violin-shaped leaves spiral around three lengths of tapering trunk above a terracotta pot.",
+            "de": "Zweiundzwanzig geigenförmige Blätter winden sich um drei schmaler werdende Stammabschnitte über einem Terrakottatopf."
+          },
+          "retained": {
+            "en": "Each blade retains its own joint, tilt, tip and tone in all views.",
+            "de": "Jede Spreite behält in allen Ansichten ihr Gelenk, ihre Neigung, Spitze und Tönung."
+          },
+          "merged": {
+            "en": "Pot, saucer and soil form one stepped outline.",
+            "de": "Topf, Untersetzer und Erde bilden einen gestuften Umriss."
+          },
+          "omitted": {
+            "en": "Veins, edge ripples, surface markings and rim highlights disappear.",
+            "de": "Adern, Randwellen, Oberflächenzeichnung und Randlichter entfallen."
+          },
+          "thinElements": {
+            "en": "The axes read as 0.1 mm strokes between filled leaves.",
+            "de": "Die Achsen erscheinen als 0,1-mm-Striche zwischen gefüllten Blättern."
+          },
+          "hatching": {
+            "en": "No hatching; 0.15 mm outline, 0.25 mm ground line.",
+            "de": "Keine Schraffur; Umriss 0,15 mm, Bodenlinie 0,25 mm."
+          },
+          "styles": {
+            "en": "The 0.15 mm contour unites overlapping leaves. Tone separates their layers.",
+            "de": "Die 0,15-mm-Kontur verbindet überlappende Blätter. Tonwerte trennen die Schichten."
+          },
+          "overlays": {
+            "en": "Each blade retains its leaf region. The pot combines wall, soil and saucer.",
+            "de": "Jede Spreite behält ihre Blattregion. Der Topf vereint Wand, Erde und Untersetzer."
+          }
+        }
+      }
   },
   "symbols": [
    {

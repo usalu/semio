@@ -191,12 +191,12 @@
       "de": "micro-commit: Nichts ist vorgemerkt; die gewünschten Änderungen vor prepare vormerken"
     },
     "micro.analyze-the-staged-paths-and": {
-      "en": "\nmicro-commit: analyze the staged paths and diff above; pass 1–8 bullets on stdin (`{{emoji}}{{description}}` — pick the emoji that best matches each line, no leading `-`, no space after emoji; never 🎆️ 📊️ 🔢️ 🚩️)",
-      "de": "\nmicro-commit: Die vorgemerkten Pfade und den Diff oben analysieren; 1–8 Bullets über stdin übergeben (`{{emoji}}{{description}}` — das Emoji wählen, das zur jeweiligen Zeile passt, ohne führendes `-`, ohne Leerzeichen nach dem Emoji; nie 🎆️ 📊️ 🔢️ 🚩️)"
+      "en": "\nmicro-commit: analyze the digest above (drill down with `repo micro-commit diff -- <path>`); pass 1–8 bullets on stdin (`{{emoji}}{{description}}` — pick the emoji that best matches each line, no leading `-`, no space after emoji; never 🎆️ 📊️ 🔢️ 🚩️)",
+      "de": "\nmicro-commit: Den Digest oben analysieren (mit `repo micro-commit diff -- <Pfad>` vertiefen); 1–8 Bullets über stdin übergeben (`{{emoji}}{{description}}` — das Emoji wählen, das zur jeweiligen Zeile passt, ohne führendes `-`, ohne Leerzeichen nach dem Emoji; nie 🎆️ 📊️ 🔢️ 🚩️)"
     },
     "micro.usage": {
-      "en": "[micro-commit] usage: repo micro-commit <stage|diff|prepare|reset|install-hooks> [level tokens…] [-- bullets.txt]",
-      "de": "[micro-commit] Aufruf: repo micro-commit <stage|diff|prepare|reset|install-hooks> [Ebenen-Tokens…] [-- bullets.txt]"
+      "en": "[micro-commit] usage: repo micro-commit <stage|diff|metrics|prepare|reset|install-hooks> [level tokens…] [-- bullets.txt]; diff [--rows N] [--bytes N] [--patch] [-- <path>…]",
+      "de": "[micro-commit] Aufruf: repo micro-commit <stage|diff|metrics|prepare|reset|install-hooks> [Ebenen-Tokens…] [-- bullets.txt]; diff [--rows N] [--bytes N] [--patch] [-- <Pfad>…]"
     },
     "run.usage": {
       "en": "[commit] usage: repo commit <log|diff|analyze|check|prepare> [ct|cs|cp|…] [-- body.txt]",
@@ -209,6 +209,46 @@
     "run.progress": {
       "en": "commit: {phase} {done}/{total}",
       "de": "commit: {phase} {done}/{total}"
+    },
+    "micro.diff-failed": {
+      "en": "micro-commit: git diff --cached failed: {error}",
+      "de": "micro-commit: git diff --cached ist fehlgeschlagen: {error}"
+    },
+    "micro.digest-areas": {
+      "en": "areas the bullets must cover: {areas}",
+      "de": "Bereiche, die die Bullets abdecken müssen: {areas}"
+    },
+    "micro.digest-clipped": {
+      "en": "… {lines} more lines",
+      "de": "… {lines} weitere Zeilen"
+    },
+    "micro.digest-drill": {
+      "en": "drill down: repo micro-commit diff [--rows N] [--bytes N] -- <path>…; raw patch: repo micro-commit diff --patch -- <path>…",
+      "de": "vertiefen: repo micro-commit diff [--rows N] [--bytes N] -- <Pfad>…; roher Patch: repo micro-commit diff --patch -- <Pfad>…"
+    },
+    "micro.digest-excerpts": {
+      "en": "excerpts, {shown} of {picked} picked files within {bytes} bytes:",
+      "de": "Auszüge, {shown} von {picked} ausgewählten Dateien in {bytes} Bytes:"
+    },
+    "micro.digest-legend": {
+      "en": "legend: ×files +added lines -removed lines, A created M modified D deleted; a folder ends in / and stays closed",
+      "de": "Legende: ×Dateien +hinzugefügte Zeilen -entfernte Zeilen, A erstellt M geändert D gelöscht; ein Ordner endet auf / und bleibt geschlossen"
+    },
+    "micro.digest-ticket": {
+      "en": "added by the script, do not repeat: {bullet}",
+      "de": "vom Skript ergänzt, nicht wiederholen: {bullet}"
+    },
+    "micro.digest-total": {
+      "en": "micro-commit diff: {tally} staged against HEAD",
+      "de": "micro-commit diff: {tally} vorgemerkt gegenüber HEAD"
+    },
+    "micro.digest-tree": {
+      "en": "tree, {rows} rows, heaviest folders opened first:",
+      "de": "Baum, {rows} Zeilen, schwerste Ordner zuerst geöffnet:"
+    },
+    "micro.patch-needs-paths": {
+      "en": "micro-commit: diff --patch needs at least one path after --; the whole patch of a checkpoint is too large to read",
+      "de": "micro-commit: diff --patch braucht mindestens einen Pfad nach --; der ganze Patch eines Checkpoints ist zu gross zum Lesen"
     }
   }
 }

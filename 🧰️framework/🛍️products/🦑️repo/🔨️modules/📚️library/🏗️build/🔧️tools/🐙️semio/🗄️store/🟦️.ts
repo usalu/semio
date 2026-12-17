@@ -2,13 +2,14 @@ import {constants} from "node:fs";
 import {ownProcessIdentityV1,processRecordAliveV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts"
 import {copyFile,link,lstat,mkdir,open,readFile,readdir,readlink,rename,rm,stat,symlink,utimes,writeFile,chmod} from "node:fs/promises";
 import {randomUUID} from "node:crypto";
+import {setImmediate} from "node:timers/promises";
 import {createReadStream} from "node:fs";
 import {createHash} from "node:crypto";
 import {dirname,join,relative,resolve,sep,isAbsolute} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {GlobV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🌐️glob/🟦️.ts";
-import {SEMIO_POLICY_V1 as policy,semioOutputsDigestV1,type SemioEntryV1,type SemioFileV1} from "../🟦️.ts";
+import {SEMIO_POLICY_V1 as policy,semioOutputsDigestV1,type SemioEntryV1,type SemioFileV1,type SemioActionReceiptRequestV1,type SemioActionReceiptReportV1} from "../🟦️.ts";
 
 const slash=(value:string)=>value.split(sep).join("/"),wait=(milliseconds:number,signal?:AbortSignal)=>new Promise<void>((accept,refuse)=>{const timer=setTimeout(()=>{signal?.removeEventListener("abort",abort);accept();},milliseconds),abort=()=>{clearTimeout(timer);refuse(signal!.reason??Error("Cancelled"));};if(signal?.aborted)abort();else signal?.addEventListener("abort",abort,{once:true});});
 
@@ -20,8 +21,47 @@ export function semioFileDigestV1(path:string,signal?:AbortSignal):Promise<strin
 /** 🧭️ Keeps a workspace-relative path inside the workspace. */
 export function semioInsideV1(workspace:string,path:string):string{
  const full=resolve(workspace,path),inner=relative(resolve(workspace),full);
- if(inner===""||inner.startsWith("..")||isAbsolute(inner))throw Error(`A workspace-relative path is required: ${path}`);
+ if(inner===""||inner===".."||inner.startsWith(".."+sep)||isAbsolute(inner))throw Error(`A workspace-relative path is required: ${path}`);
  return full;
+}
+
+/** 🔐️ Checks the declared task outputs before a cached entry is restored. */
+export function semioOutputAuthorityV1(workspace:string,task:string,patterns:readonly string[],signal:AbortSignal):(entry:SemioEntryV1)=>Promise<boolean>{
+ const declared=patterns.map(pattern=>{
+  const path=slash(relative(resolve(workspace),semioInsideV1(workspace,pattern)));
+  return {path,glob:/[?*{[]/u.test(path)?new GlobV1(path):undefined};
+ });
+ return async entry=>{
+  signal.throwIfAborted();
+  if(entry.task!==task)return false;
+  const seen=new Map<string,SemioFileV1>();
+  for(const file of entry.files){
+   signal.throwIfAborted();
+   const path=file.path;
+   if(path===""||path.includes("\\")||path.split("/").some(part=>part===""||part==="."||part===".."))return false;
+   try{semioInsideV1(workspace,path);}catch{return false;}
+   if(seen.has(path))return false;
+   const authorized=declared.some(row=>{
+    for(let current=path;current;current=current.includes("/")?current.slice(0,current.lastIndexOf("/")):""){
+     if(row.glob?row.glob.match(current):row.path===current)return true;
+    }
+    return false;
+   });
+   if(!authorized)return false;
+   seen.set(path,file);
+  }
+  for(const file of entry.files){
+   let parent=file.path;
+   while(parent.includes("/")){
+    parent=parent.slice(0,parent.lastIndexOf("/"));
+    const declaredParent=seen.get(parent);
+    if(declaredParent&&declaredParent.kind!=="directory")return false;
+    try{const facts=await lstat(semioInsideV1(workspace,parent));if(!facts.isDirectory()||facts.isSymbolicLink())return false;}
+    catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")return false;}
+   }
+  }
+  return true;
+ };
 }
 
 const both=(english:string,german:string)=>`${english}\n${german}`;
@@ -30,6 +70,19 @@ const both=(english:string,german:string)=>`${english}\n${german}`;
 export type SemioStoreTimingV1=Readonly<{lockStaleMilliseconds:number;lockHeartbeatMilliseconds:number;lockPollMilliseconds:number}>;
 /** 🔌️ What a store may be handed: how a lock is refreshed (a test substitutes a failing one) and the lock timing. */
 export type SemioStorePortsV1=Readonly<{touch?:(path:string)=>Promise<void>;timing?:Partial<SemioStoreTimingV1>}>;
+
+/** 🌳️ Projects each outermost output path once, in encounter order. */
+export async function semioOutputRootsV1(paths:Iterable<string>,signal?:AbortSignal):Promise<string[]>{
+ signal?.throwIfAborted();
+ const present=new Set(paths),roots:string[]=[];let checked=0;
+ for(const path of present){
+  if(signal&&++checked%4096===0){await setImmediate();signal.throwIfAborted();}
+  let parent=path.lastIndexOf("/");
+  while(parent>=0&&!present.has(path.slice(0,parent)))parent=parent===0?-1:path.lastIndexOf("/",parent-1);
+  if(parent<0)roots.push(path);
+ }
+ return roots;
+}
 
 /** 🗄️ The local content-addressed action cache: output blobs by digest, entries by action key, locks per key. Every write is a temporary file renamed into place, so a reader never sees a partial entry. */
 export class SemioStoreV1{
@@ -41,6 +94,27 @@ export class SemioStoreV1{
  }
  blob(sha:string):string{return join(this.directory,"cas",sha.slice(0,2),sha);}
  entry(key:string):string{return join(this.directory,"ac",key.slice(0,2),key+".json");}
+ /** 🧾️ Reads the exact empty-output action receipt without modifying it. */
+ async actionReceipt(query:SemioActionReceiptRequestV1,signal?:AbortSignal):Promise<SemioActionReceiptReportV1>{
+  signal?.throwIfAborted();
+  if(validateJsonSchemaSubset(schema.definitions.ActionReceiptRequest,query,schema).length)throw Error("Valid action receipt query required");
+  let matched=false;
+  try{
+   const path=this.entry(query.key),before=await lstat(path);
+   if(before.isFile()&&!before.isSymbolicLink()&&before.nlink===1&&before.size<=schema.definitions.ActionReceiptPolicy.const.maximumBytes){
+    const handle=await open(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0));
+    try{
+     const opened=await handle.stat();
+     if(opened.isFile()&&opened.nlink===1&&opened.dev===before.dev&&opened.ino===before.ino&&opened.size<=schema.definitions.ActionReceiptPolicy.const.maximumBytes){
+      const entry=JSON.parse(await handle.readFile({encoding:"utf8",signal})) as SemioEntryV1;
+      const after=await lstat(path);
+      matched=after.isFile()&&after.nlink===1&&after.dev===opened.dev&&after.ino===opened.ino&&validateJsonSchemaSubset(schema.definitions.Entry,entry,schema).length===0&&entry.key===query.key&&entry.task===query.task&&entry.files.length===0&&entry.digest===schema.definitions.ActionReceiptPolicy.const.emptyOutputsDigest;
+     }
+    }finally{await handle.close();}
+   }
+  }catch{signal?.throwIfAborted();}
+  return {version:1,tool:"semio",...query,status:matched?"matched":"missing"};
+ }
  private async place(target:string,write:(temporary:string)=>Promise<void>):Promise<void>{
   const temporary=join(this.directory,"tmp",randomUUID());
   await mkdir(dirname(temporary),{recursive:true});
@@ -58,12 +132,20 @@ export class SemioStoreV1{
   return bytes;
  }
  /** 🔎️ Reads the entry of a key when it exists, is well formed and all its blobs are present; otherwise it is a miss. */
- async lookup(key:string):Promise<SemioEntryV1|undefined>{
+ async lookup(key:string,accepts?:(entry:SemioEntryV1)=>Promise<boolean>,signal?:AbortSignal):Promise<SemioEntryV1|undefined>{
+  signal?.throwIfAborted();
   let text:string;
-  try{text=await readFile(this.entry(key),"utf8");}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;}
+  try{
+   const path=this.entry(key),before=await lstat(path);
+   if(!before.isFile()||before.isSymbolicLink()||before.nlink!==1||before.size>policy.maximumEntryBytes)return undefined;
+   const handle=await open(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0));
+   try{const opened=await handle.stat();if(!opened.isFile()||opened.nlink!==1||opened.dev!==before.dev||opened.ino!==before.ino||opened.size>policy.maximumEntryBytes)return undefined;text=await handle.readFile({encoding:"utf8",signal});const current=await lstat(path);if(!current.isFile()||current.nlink!==1||current.dev!==opened.dev||current.ino!==opened.ino)return undefined;}
+   finally{await handle.close();}
+  }catch{signal?.throwIfAborted();return undefined;}
   let entry:SemioEntryV1;
   try{entry=JSON.parse(text);}catch{return undefined;}
   if(validateJsonSchemaSubset(schema.definitions.Entry,entry,schema).length||entry.key!==key||semioOutputsDigestV1(entry.files)!==entry.digest)return undefined;
+  if(accepts&&!await accepts(entry))return undefined;
   for(const file of entry.files)if(file.kind==="file"){try{await stat(this.blob(file.sha256!));}catch{return undefined;}}
   await this.touch(this.entry(key));
   return entry;
@@ -112,11 +194,15 @@ export class SemioStoreV1{
  async publish(entry:SemioEntryV1):Promise<void>{await this.place(this.entry(entry.key),temporary=>writeFile(temporary,JSON.stringify(entry)));}
  /** 📸️ Reads the outputs a task declared from the workspace; with `copy` the file contents also enter the blob store. A declared output that was not produced is returned in `missing`. */
  async capture(workspace:string,task:string,key:string,patterns:readonly string[],copy:boolean,signal?:AbortSignal):Promise<{entry:SemioEntryV1;missing:string[]}>{
+  signal?.throwIfAborted();
   const roots=new Set<string>(),missing:string[]=[],files:SemioFileV1[]=[];
   for(const pattern of patterns){
+   signal?.throwIfAborted();
    const path=slash(relative(workspace,resolve(workspace,pattern)));
    semioInsideV1(workspace,path);
-   if(/[?*{[]/u.test(path)){for await(const match of new GlobV1(path).scan({cwd:workspace,onlyFiles:false,dot:true}))roots.add(slash(match));}
+   if(/[?*{[]/u.test(path)){
+    for await(const match of new GlobV1(path).scan({cwd:workspace,onlyFiles:false,dot:true})){signal?.throwIfAborted();roots.add(slash(match));}
+   }
    else try{await lstat(join(workspace,path));roots.add(path);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;missing.push(path);}
   }
   const visit=async(path:string):Promise<void>=>{
@@ -127,15 +213,15 @@ export class SemioStoreV1{
    else if(facts.isDirectory()){files.push({path,kind:"directory",mode});for(const child of (await readdir(source)).sort())await visit(path+"/"+child);}
    else{const sha=await semioFileDigestV1(source,signal);files.push({path,kind:"file",mode,sha256:sha,size:facts.size});if(copy)try{await stat(this.blob(sha));}catch{await this.place(this.blob(sha),temporary=>copyFile(source,temporary,constants.COPYFILE_FICLONE));}}
   };
-  const sorted=[...roots].sort();
-  for(const path of sorted.filter(path=>!sorted.some(parent=>parent!==path&&path.startsWith(parent+"/"))))await visit(path);
+  for(const path of await semioOutputRootsV1([...roots].sort(),signal))await visit(path);
   files.sort((left,right)=>left.path<right.path?-1:left.path>right.path?1:0);
   return {entry:{version:1,key,task,files,digest:semioOutputsDigestV1(files)},missing};
  }
  /** ♻️ Replaces the workspace's outputs with an entry's: a matching tree is left alone, anything else is removed and written again from the blobs. */
  async restore(workspace:string,entry:SemioEntryV1,signal?:AbortSignal):Promise<void>{
-  const roots=entry.files.map(file=>file.path).filter((path,_at,all)=>!all.some(parent=>parent!==path&&path.startsWith(parent+"/")));
-  if(await this.matches(workspace,entry))return;
+  signal?.throwIfAborted();
+  const roots=await semioOutputRootsV1(entry.files.map(file=>file.path),signal);
+  if(await this.matches(workspace,entry,roots,signal))return;
   for(const root of roots){if(signal?.aborted)throw signal.reason??Error("Cancelled");await rm(semioInsideV1(workspace,root),{recursive:true,force:true});}
   for(const file of entry.files){
    if(signal?.aborted)throw signal.reason??Error("Cancelled");
@@ -145,13 +231,17 @@ export class SemioStoreV1{
    else if(file.kind==="symlink")await symlink(file.link!,target);
    else{await copyFile(this.blob(file.sha256!),target,constants.COPYFILE_FICLONE);await chmod(target,file.mode);}
   }
-  for(const file of [...entry.files].filter(file=>file.kind==="directory").sort((left,right)=>right.path.length-left.path.length))await chmod(semioInsideV1(workspace,file.path),file.mode);
+  for(const file of entry.files.filter(file=>file.kind==="directory").sort((left,right)=>right.path.length-left.path.length)){
+   signal?.throwIfAborted();
+   await chmod(semioInsideV1(workspace,file.path),file.mode);
+  }
  }
- private async matches(workspace:string,entry:SemioEntryV1):Promise<boolean>{
-  try{return (await this.capture(workspace,entry.task,entry.key,entry.files.filter((file,_at,all)=>!all.some(parent=>parent!==file&&file.path.startsWith(parent.path+"/"))).map(file=>file.path),false)).entry.digest===entry.digest;}catch{return false;}
+ private async matches(workspace:string,entry:SemioEntryV1,roots:readonly string[],signal?:AbortSignal):Promise<boolean>{
+  try{return (await this.capture(workspace,entry.task,entry.key,roots,false,signal)).entry.digest===entry.digest;}
+  catch{signal?.throwIfAborted();return false;}
  }
- /** 🚦️ Runs `body` as the single owner of an action key across processes. A waiter polls until the owner releases the lock or the entry appears, then reports `owner: false` so the caller restores instead of executing. The lock file carries a token (pid, random nonce, time): the owner refreshes it and checks that it still holds the token, and a failed refresh or a lost token aborts `body` through its second argument and fails the call with the reason, never silently. A stale lock is broken by moving it aside and re-checking what was moved, and a lock is released only when it still carries the owner's own token. The leases module needs an issued invocation phase, which the engine's store does not have, so this lock stays private to the store. */
- async withFlight<T>(key:string,signal:AbortSignal,body:(owner:boolean,held:AbortSignal)=>Promise<T>):Promise<T>{
+ /** 🚦️ Runs `body` as the single owner of an action key across processes. A waiter polls until the owner releases the lock or the entry appears, then supplies the accepted entry with `owner: false` for restoration. The lock file carries a token (pid, random nonce, time): the owner refreshes it and checks that it still holds the token, and a failed refresh or a lost token aborts `body` through its second argument and fails the call with the reason, never silently. A stale lock is broken by moving it aside and re-checking what was moved, and a lock is released only when it still carries the owner's own token. The leases module needs an issued invocation phase, which the engine's store does not have, so this lock stays private to the store. */
+ async withFlight<T>(key:string,signal:AbortSignal,body:(owner:boolean,held:AbortSignal,entry?:SemioEntryV1)=>Promise<T>,accepts?:(entry:SemioEntryV1)=>Promise<boolean>):Promise<T>{
   const lock=join(this.directory,"locks",key+".lock");
   await mkdir(dirname(lock),{recursive:true});
   for(;;){
@@ -165,13 +255,15 @@ export class SemioStoreV1{
    }catch(error){
     if(acquired||(error as NodeJS.ErrnoException).code!=="EEXIST")throw error;
    }
-   if(acquired)return this.hold(lock,token,key,signal,body);
-   if(await this.lookup(key))return body(false,signal);
+   if(acquired)return this.hold(lock,token,key,signal,body,accepts);
+   const published=await this.lookup(key,accepts,signal);
+   signal.throwIfAborted();
+   if(published)return body(false,signal,published);
    await this.breakStale(lock);
    await wait(this.timing.lockPollMilliseconds,signal);
   }
  }
- private async hold<T>(lock:string,token:string,key:string,signal:AbortSignal,body:(owner:boolean,held:AbortSignal)=>Promise<T>):Promise<T>{
+ private async hold<T>(lock:string,token:string,key:string,signal:AbortSignal,body:(owner:boolean,held:AbortSignal,entry?:SemioEntryV1)=>Promise<T>,accepts?:(entry:SemioEntryV1)=>Promise<boolean>):Promise<T>{
   const lost=new AbortController(),held=AbortSignal.any([signal,lost.signal]);
   let failure:Error|undefined,busy=false;
   const lose=(english:string,german:string)=>{if(!failure){failure=Error(both(english,german));lost.abort(failure);}};
@@ -182,8 +274,9 @@ export class SemioStoreV1{
   },this.timing.lockHeartbeatMilliseconds);
   let result:T;
   try{
-   const published=await this.lookup(key)!==undefined;
-   result=await body(!published,held);
+   const published=await this.lookup(key,accepts,held);
+   held.throwIfAborted();
+   result=await body(!published,held,published);
   }catch(error){
    clearInterval(beat);
    await this.release(lock,token);

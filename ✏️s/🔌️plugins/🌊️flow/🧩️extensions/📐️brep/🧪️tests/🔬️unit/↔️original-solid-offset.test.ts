@@ -14,8 +14,8 @@ test("Manifold confirms sharp expansion and erosion of a translated box", () => 
     const cutter = Manifold.cube([span, span, span], true);
     const offset = row.distance > 0 ? original.minkowskiSum(cutter) : original.minkowskiDifference(cutter);
     const bounds = offset.boundingBox();
-    expect(bounds.min).toEqual(row.bounds[0]);
-    expect(bounds.max).toEqual(row.bounds[1]);
+    expect(bounds.min as unknown).toEqual(row.bounds[0]);
+    expect(bounds.max as unknown).toEqual(row.bounds[1]);
     expect(offset.volume()).toBeCloseTo(row.volume, 12);
     expect(offset.genus()).toBe(0);
     offset.delete();

@@ -1,0 +1,1383 @@
+{
+ "base": {
+  "schema": "board.ports.directed.v1",
+  "nodes": [
+   {
+    "id": "a",
+    "anchor": "fixed",
+    "x": 1.0,
+    "y": 2.0,
+    "nodeKind": "door",
+    "iconKind": "lock",
+    "text": "hello",
+    "scale": 2.0,
+    "visible": true,
+    "locked": false,
+    "root": false,
+    "shape": "circle",
+    "radius": 3.0,
+    "handles": [
+     {
+      "id": "a1",
+      "angle": 0.0,
+      "radius": 1.0,
+      "color": "red",
+      "handleKind": "in",
+      "iconKind": "dot",
+      "scale": 1.0,
+      "visible": true,
+      "locked": false
+     },
+     {
+      "id": "a2",
+      "angle": 1.5
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "anchor": "derived",
+    "x": 3.0,
+    "y": 4.0,
+    "handles": [
+     {
+      "id": "b1",
+      "angle": 0.5
+     }
+    ]
+   },
+   {
+    "id": "c",
+    "anchor": "fixed",
+    "x": 6.0,
+    "y": 7.0,
+    "handles": []
+   }
+  ],
+  "edges": [
+   {
+    "id": "e1",
+    "source": "a1",
+    "target": "b1",
+    "edgeKind": "wire",
+    "gap": 1.0,
+    "sourceTip": "arrow",
+    "targetTip": "dot",
+    "visible": true,
+    "locked": false
+   },
+   {
+    "id": "e3",
+    "source": "b1",
+    "target": "b1",
+    "locked": true
+   },
+   {
+    "id": "e2",
+    "source": "a2",
+    "target": "b1"
+   },
+   {
+    "id": "e4",
+    "source": "b1",
+    "target": "b1",
+    "visible": false,
+    "locked": false
+   }
+  ],
+  "targetRegions": [
+   {
+    "id": "r1",
+    "x": 0.0,
+    "y": 0.0,
+    "width": 4.0,
+    "height": 5.0,
+    "label": "zone",
+    "hidden": false,
+    "locked": false
+   },
+   {
+    "id": "r2",
+    "x": 9.0,
+    "y": 9.0,
+    "width": 1.0,
+    "height": 1.0
+   }
+  ],
+  "meta": {
+   "manifestId": "m1",
+   "kindCompatibility": [
+    {
+     "source": "k1",
+     "target": "k2",
+     "bidirectional": false,
+     "important": false,
+     "specificity": "general"
+    },
+    {
+     "source": "k2",
+     "target": "k3",
+     "bidirectional": true,
+     "important": true,
+     "specificity": "node"
+    }
+   ]
+  }
+ },
+ "cases": [
+  {
+   "id": "move-node",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "moveNode",
+    "id": "a",
+    "newX": 5.0,
+    "newY": 2.0
+   }
+  },
+  {
+   "id": "move-node-no-op",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "moveNode",
+    "id": "a",
+    "newX": 1.0,
+    "newY": 2.0
+   }
+  },
+  {
+   "id": "move-node-missing",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "moveNode",
+    "id": "zz",
+    "newX": 1.0,
+    "newY": 2.0
+   }
+  },
+  {
+   "id": "move-node-nan",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "moveNode",
+    "id": "a",
+    "newX": 0.0,
+    "newY": 2.0
+   },
+   "infinite": "newX"
+  },
+  {
+   "id": "scale-node",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "scaleNode",
+    "id": "a",
+    "newScale": 3.0
+   }
+  },
+  {
+   "id": "scale-node-invalid",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "scaleNode",
+    "id": "a",
+    "newScale": -1.0
+   }
+  },
+  {
+   "id": "change-node-visible",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "changeNodeVisible",
+    "id": "a",
+    "newVisible": false
+   }
+  },
+  {
+   "id": "change-node-locked",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "changeNodeLocked",
+    "id": "a",
+    "newLocked": true
+   }
+  },
+  {
+   "id": "change-node-root",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "changeNodeRoot",
+    "id": "a",
+    "newRoot": true
+   }
+  },
+  {
+   "id": "change-node-anchor",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "changeNodeAnchor",
+    "id": "a",
+    "newAnchor": "derived"
+   }
+  },
+  {
+   "id": "change-node-kind",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "changeNodeKind",
+    "id": "a",
+    "newNodeKind": "window"
+   }
+  },
+  {
+   "id": "change-node-icon",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "changeNodeIcon",
+    "id": "a",
+    "newIconKind": "key"
+   }
+  },
+  {
+   "id": "edit-node-text",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "editNodeText",
+    "id": "a",
+    "newText": "bye"
+   }
+  },
+  {
+   "id": "edit-node-text-no-op",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "editNodeText",
+    "id": "a",
+    "newText": "hello"
+   }
+  },
+  {
+   "id": "replace-node-geometry",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "replaceNodeGeometry",
+    "id": "a",
+    "newShape": "rectangle",
+    "newRadius": null,
+    "newWidth": 4.0,
+    "newHeight": 5.0
+   }
+  },
+  {
+   "id": "replace-node-geometry-no-op",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "replaceNodeGeometry",
+    "id": "a",
+    "newShape": "circle",
+    "newRadius": 3.0,
+    "newWidth": null,
+    "newHeight": null
+   }
+  },
+  {
+   "id": "replace-node-geometry-shape",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "replaceNodeGeometry",
+    "id": "a",
+    "newShape": "blob",
+    "newRadius": null,
+    "newWidth": null,
+    "newHeight": null
+   }
+  },
+  {
+   "id": "replace-node-geometry-shape-quoted",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "replaceNodeGeometry",
+    "id": "a",
+    "newShape": "tri\"angle \u00e9",
+    "newRadius": null,
+    "newWidth": null,
+    "newHeight": null
+   }
+  },
+  {
+   "id": "move-node-missing-quoted",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "moveNode",
+    "id": "z\"\u00e9",
+    "newX": 1.0,
+    "newY": 2.0
+   }
+  },
+  {
+   "id": "drag-selection-repeat-quoted",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "dragSelection",
+    "targets": [
+     "a\"\u00e9",
+     "a\"\u00e9"
+    ],
+    "dx": 1.0,
+    "dy": 2.0
+   }
+  },
+  {
+   "id": "connect-handles-drift-quoted",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "connectHandles",
+    "id": "e9",
+    "source": "q\"\u00e9",
+    "target": "b1",
+    "edgeKind": null,
+    "sourceTip": null,
+    "targetTip": null,
+    "tolerance": 0.5,
+    "index": null,
+    "gap": 0.0,
+    "shift": 0.0,
+    "rise": 0.0,
+    "rotation": 0.0,
+    "turn": 0.0,
+    "tilt": 0.0,
+    "x": 0.0,
+    "y": 0.0
+   }
+  },
+  {
+   "id": "connect-handles-drift-far",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "connectHandles",
+    "id": "e9",
+    "source": "a1",
+    "target": "b1",
+    "edgeKind": null,
+    "sourceTip": null,
+    "targetTip": null,
+    "tolerance": 0.01,
+    "index": null,
+    "gap": 0.0,
+    "shift": 0.0,
+    "rise": 0.0,
+    "rotation": 0.0,
+    "turn": 0.0,
+    "tilt": 0.0,
+    "x": 0.0,
+    "y": 0.0
+   }
+  },
+  {
+   "id": "connect-handles-within-tolerance",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "connectHandles",
+    "id": "e9",
+    "source": "a1",
+    "target": "b1",
+    "edgeKind": null,
+    "sourceTip": null,
+    "targetTip": null,
+    "tolerance": 1000.0,
+    "index": null,
+    "gap": 0.0,
+    "shift": 0.0,
+    "rise": 0.0,
+    "rotation": 0.0,
+    "turn": 0.0,
+    "tilt": 0.0,
+    "x": 0.0,
+    "y": 0.0
+   }
+  },
+  {
+   "id": "replace-node-geometry-missing",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "replaceNodeGeometry",
+    "id": "zz",
+    "newShape": null,
+    "newRadius": null,
+    "newWidth": null,
+    "newHeight": null
+   }
+  },
+  {
+   "id": "create-node",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "createNode",
+    "node": {
+     "id": "n",
+     "anchor": "fixed",
+     "x": 0.0,
+     "y": 0.0,
+     "text": "new",
+     "handles": [
+      {
+       "id": "n1",
+       "angle": 0.0
+      }
+     ]
+    },
+    "index": 1
+   }
+  },
+  {
+   "id": "create-node-end",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "createNode",
+    "node": {
+     "id": "n",
+     "anchor": "fixed",
+     "x": 0.0,
+     "y": 0.0,
+     "handles": []
+    },
+    "index": null
+   }
+  },
+  {
+   "id": "create-node-duplicate",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "createNode",
+    "node": {
+     "id": "a",
+     "anchor": "fixed",
+     "x": 0.0,
+     "y": 0.0,
+     "handles": []
+    },
+    "index": null
+   }
+  },
+  {
+   "id": "create-node-invalid",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "createNode",
+    "node": {
+     "id": "n",
+     "anchor": "fixed",
+     "x": 0.0,
+     "y": 0.0,
+     "handles": []
+    },
+    "index": null
+   },
+   "infinite": "x"
+  },
+  {
+   "id": "delete-node",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "deleteNode",
+    "id": "b"
+   }
+  },
+  {
+   "id": "delete-node-non-adjacent-edges",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "deleteNode",
+    "id": "a"
+   }
+  },
+  {
+   "id": "delete-node-no-handles",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "deleteNode",
+    "id": "c"
+   }
+  },
+  {
+   "id": "delete-node-missing",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "deleteNode",
+    "id": "zz"
+   }
+  },
+  {
+   "id": "add-node-handle",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "addNodeHandle",
+    "nodeId": "c",
+    "handle": {
+     "id": "c1",
+     "angle": 0.25,
+     "color": "blue"
+    },
+    "index": null
+   }
+  },
+  {
+   "id": "add-node-handle-index",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "addNodeHandle",
+    "nodeId": "a",
+    "handle": {
+     "id": "a3",
+     "angle": 0.25
+    },
+    "index": 1
+   }
+  },
+  {
+   "id": "add-node-handle-existing",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "addNodeHandle",
+    "nodeId": "a",
+    "handle": {
+     "id": "a1",
+     "angle": 0.0
+    },
+    "index": null
+   }
+  },
+  {
+   "id": "add-node-handle-missing",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "addNodeHandle",
+    "nodeId": "zz",
+    "handle": {
+     "id": "c1",
+     "angle": 0.0
+    },
+    "index": null
+   }
+  },
+  {
+   "id": "add-node-handle-invalid",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "addNodeHandle",
+    "nodeId": "c",
+    "handle": {
+     "id": "c1",
+     "angle": 0.0
+    },
+    "index": null
+   },
+   "infinite": "angle"
+  },
+  {
+   "id": "remove-node-handle",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "removeNodeHandle",
+    "nodeId": "b",
+    "handleId": "b1"
+   }
+  },
+  {
+   "id": "remove-node-handle-last-edge-only",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "removeNodeHandle",
+    "nodeId": "a",
+    "handleId": "a2"
+   }
+  },
+  {
+   "id": "remove-node-handle-no-edges",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "removeNodeHandle",
+    "nodeId": "a",
+    "handleId": "a1"
+   }
+  },
+  {
+   "id": "remove-node-handle-missing-node",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "removeNodeHandle",
+    "nodeId": "zz",
+    "handleId": "b1"
+   }
+  },
+  {
+   "id": "remove-node-handle-missing-handle",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "removeNodeHandle",
+    "nodeId": "a",
+    "handleId": "zz"
+   }
+  },
+  {
+   "id": "replace-node-handle",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "replaceNodeHandle",
+    "nodeId": "a",
+    "handleId": "a1",
+    "newHandle": {
+     "id": "a1",
+     "angle": 2.0,
+     "radius": null,
+     "color": "green",
+     "handleKind": null,
+     "iconKind": "dot",
+     "scale": 2.0,
+     "visible": false,
+     "locked": true
+    }
+   }
+  },
+  {
+   "id": "replace-node-handle-no-op",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "replaceNodeHandle",
+    "nodeId": "a",
+    "handleId": "a2",
+    "newHandle": {
+     "id": "a2",
+     "angle": 1.5
+    }
+   }
+  },
+  {
+   "id": "replace-node-handle-missing-handle",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "replaceNodeHandle",
+    "nodeId": "a",
+    "handleId": "zz",
+    "newHandle": {
+     "id": "zz",
+     "angle": 1.5
+    }
+   }
+  },
+  {
+   "id": "replace-node-handle-id",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "replaceNodeHandle",
+    "nodeId": "a",
+    "handleId": "a1",
+    "newHandle": {
+     "id": "other",
+     "angle": 1.5
+    }
+   }
+  },
+  {
+   "id": "connect-handles",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "connectHandles",
+    "id": "e9",
+    "source": "a1",
+    "target": "b1",
+    "edgeKind": "wire",
+    "sourceTip": "arrow",
+    "targetTip": null,
+    "tolerance": null,
+    "index": 0,
+    "gap": 0.0,
+    "shift": 0.0,
+    "rise": 0.0,
+    "rotation": 0.0,
+    "turn": 0.0,
+    "tilt": 0.0,
+    "x": 0.0,
+    "y": 0.0
+   }
+  },
+  {
+   "id": "connect-handles-tolerance",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "connectHandles",
+    "id": "e9",
+    "source": "a1",
+    "target": "b1",
+    "edgeKind": null,
+    "sourceTip": null,
+    "targetTip": null,
+    "tolerance": 0.001,
+    "index": null,
+    "gap": 0.0,
+    "shift": 0.0,
+    "rise": 0.0,
+    "rotation": 0.0,
+    "turn": 0.0,
+    "tilt": 0.0,
+    "x": 0.0,
+    "y": 0.0
+   }
+  },
+  {
+   "id": "connect-handles-unknown-handle",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "connectHandles",
+    "id": "e9",
+    "source": "a1",
+    "target": "nope",
+    "edgeKind": null,
+    "sourceTip": null,
+    "targetTip": null,
+    "tolerance": 1.0,
+    "index": null,
+    "gap": 0.0,
+    "shift": 0.0,
+    "rise": 0.0,
+    "rotation": 0.0,
+    "turn": 0.0,
+    "tilt": 0.0,
+    "x": 0.0,
+    "y": 0.0
+   }
+  },
+  {
+   "id": "connect-handles-existing",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "connectHandles",
+    "id": "e1",
+    "source": "a1",
+    "target": "b1",
+    "edgeKind": null,
+    "sourceTip": null,
+    "targetTip": null,
+    "tolerance": null,
+    "index": null,
+    "gap": 0.0,
+    "shift": 0.0,
+    "rise": 0.0,
+    "rotation": 0.0,
+    "turn": 0.0,
+    "tilt": 0.0,
+    "x": 0.0,
+    "y": 0.0
+   }
+  },
+  {
+   "id": "connect-handles-negative-tolerance",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "connectHandles",
+    "id": "e9",
+    "source": "a1",
+    "target": "b1",
+    "edgeKind": null,
+    "sourceTip": null,
+    "targetTip": null,
+    "tolerance": -1.0,
+    "index": null,
+    "gap": 0.0,
+    "shift": 0.0,
+    "rise": 0.0,
+    "rotation": 0.0,
+    "turn": 0.0,
+    "tilt": 0.0,
+    "x": 0.0,
+    "y": 0.0
+   }
+  },
+  {
+   "id": "disconnect-handles",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "disconnectHandles",
+    "id": "e1"
+   }
+  },
+  {
+   "id": "disconnect-handles-bare",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "disconnectHandles",
+    "id": "e2"
+   }
+  },
+  {
+   "id": "disconnect-handles-locked-only",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "disconnectHandles",
+    "id": "e3"
+   }
+  },
+  {
+   "id": "disconnect-handles-missing",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "disconnectHandles",
+    "id": "zz"
+   }
+  },
+  {
+   "id": "replace-edge-geometry",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "replaceEdgeGeometry",
+    "id": "e1",
+    "newGap": 2.0,
+    "newShift": 1.0,
+    "newRise": 0.0,
+    "newRotation": 0.0,
+    "newTurn": 0.0,
+    "newTilt": 0.0,
+    "newX": 0.0,
+    "newY": 0.0
+   }
+  },
+  {
+   "id": "replace-edge-geometry-no-op",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "replaceEdgeGeometry",
+    "id": "e2",
+    "newGap": 0.0,
+    "newShift": 0.0,
+    "newRise": 0.0,
+    "newRotation": 0.0,
+    "newTurn": 0.0,
+    "newTilt": 0.0,
+    "newX": 0.0,
+    "newY": 0.0
+   }
+  },
+  {
+   "id": "replace-edge-geometry-invalid",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "replaceEdgeGeometry",
+    "id": "e1",
+    "newGap": 0.0,
+    "newShift": 1.0,
+    "newRise": 0.0,
+    "newRotation": 0.0,
+    "newTurn": 0.0,
+    "newTilt": 0.0,
+    "newX": 0.0,
+    "newY": 0.0
+   },
+   "infinite": "newGap"
+  },
+  {
+   "id": "change-edge-kind",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "changeEdgeKind",
+    "id": "e1",
+    "newEdgeKind": "cable"
+   }
+  },
+  {
+   "id": "change-edge-kind-no-op",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "changeEdgeKind",
+    "id": "e1",
+    "newEdgeKind": "wire"
+   }
+  },
+  {
+   "id": "change-edge-kind-missing",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "changeEdgeKind",
+    "id": "zz",
+    "newEdgeKind": null
+   }
+  },
+  {
+   "id": "change-edge-tips",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "changeEdgeTips",
+    "id": "e1",
+    "newSourceTip": "dot",
+    "newTargetTip": null
+   }
+  },
+  {
+   "id": "change-edge-tips-no-op",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "changeEdgeTips",
+    "id": "e1",
+    "newSourceTip": "arrow",
+    "newTargetTip": "dot"
+   }
+  },
+  {
+   "id": "change-edge-visible",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "changeEdgeVisible",
+    "id": "e1",
+    "newVisible": false
+   }
+  },
+  {
+   "id": "change-edge-locked",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "changeEdgeLocked",
+    "id": "e2",
+    "newLocked": true
+   }
+  },
+  {
+   "id": "change-manifest-id",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "changeManifestId",
+    "newManifestId": "m2"
+   }
+  },
+  {
+   "id": "change-manifest-id-no-op",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "changeManifestId",
+    "newManifestId": "m1"
+   }
+  },
+  {
+   "id": "replace-kind-catalogs",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "replaceKindCatalogs",
+    "newCatalogs": {
+     "nodes": [],
+     "handles": [],
+     "edges": [],
+     "wires": []
+    }
+   }
+  },
+  {
+   "id": "replace-kind-catalogs-no-op",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "replaceKindCatalogs",
+    "newCatalogs": null
+   }
+  },
+  {
+   "id": "replace-kind-catalogs-invalid",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "replaceKindCatalogs",
+    "newCatalogs": {
+     "nodes": [
+      {
+       "id": "k",
+       "name": "",
+       "label": "",
+       "description": "",
+       "icon": "",
+       "image": "",
+       "unit": "",
+       "handles": [
+        {
+         "id": "t",
+         "name": "",
+         "label": "",
+         "description": "",
+         "icon": "",
+         "angle": 0.0,
+         "t": 2.0
+        }
+       ]
+      }
+     ],
+     "handles": [],
+     "edges": [],
+     "wires": []
+    }
+   }
+  },
+  {
+   "id": "connect-kind-compatibility",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "connectKindCompatibility",
+    "source": "k4",
+    "target": "k5",
+    "bidirectional": true,
+    "important": false,
+    "specificity": "edge",
+    "index": 1
+   }
+  },
+  {
+   "id": "connect-kind-compatibility-existing",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "connectKindCompatibility",
+    "source": "k1",
+    "target": "k2",
+    "bidirectional": false,
+    "important": false,
+    "specificity": "general",
+    "index": null
+   }
+  },
+  {
+   "id": "disconnect-kind-compatibility",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "disconnectKindCompatibility",
+    "source": "k2",
+    "target": "k3"
+   }
+  },
+  {
+   "id": "disconnect-kind-compatibility-missing",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "disconnectKindCompatibility",
+    "source": "k9",
+    "target": "k9"
+   }
+  },
+  {
+   "id": "create-target-region",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "createTargetRegion",
+    "targetRegion": {
+     "id": "r9",
+     "x": 1.0,
+     "y": 1.0,
+     "width": 2.0,
+     "height": 2.0,
+     "label": "new"
+    },
+    "index": 0
+   }
+  },
+  {
+   "id": "create-target-region-duplicate",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "createTargetRegion",
+    "targetRegion": {
+     "id": "r1"
+    },
+    "index": null
+   }
+  },
+  {
+   "id": "create-target-region-invalid",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "createTargetRegion",
+    "targetRegion": {
+     "id": "r9"
+    },
+    "index": null
+   },
+   "infinite": "x"
+  },
+  {
+   "id": "delete-target-region",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "deleteTargetRegion",
+    "id": "r1"
+   }
+  },
+  {
+   "id": "delete-target-region-missing",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "deleteTargetRegion",
+    "id": "zz"
+   }
+  },
+  {
+   "id": "move-target-region",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "moveTargetRegion",
+    "id": "r1",
+    "newX": 3.0,
+    "newY": 3.0
+   }
+  },
+  {
+   "id": "resize-target-region",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "resizeTargetRegion",
+    "id": "r1",
+    "newWidth": 8.0,
+    "newHeight": 9.0
+   }
+  },
+  {
+   "id": "edit-target-region-label",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "editTargetRegionLabel",
+    "id": "r1",
+    "newLabel": "renamed"
+   }
+  },
+  {
+   "id": "edit-target-region-label-no-op",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "editTargetRegionLabel",
+    "id": "r1",
+    "newLabel": "zone"
+   }
+  },
+  {
+   "id": "change-target-region-hidden",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "changeTargetRegionHidden",
+    "id": "r1",
+    "newHidden": true
+   }
+  },
+  {
+   "id": "change-target-region-locked",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "changeTargetRegionLocked",
+    "id": "r1",
+    "newLocked": true
+   }
+  },
+  {
+   "id": "drag-selection",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "dragSelection",
+    "targets": [
+     "a",
+     "b",
+     "r1"
+    ],
+    "dx": 1.0,
+    "dy": 2.0
+   }
+  },
+  {
+   "id": "drag-selection-partial",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "dragSelection",
+    "targets": [
+     "a",
+     "zz"
+    ],
+    "dx": 1.0,
+    "dy": 2.0
+   }
+  },
+  {
+   "id": "drag-selection-invalid",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "dragSelection",
+    "targets": [
+     "a"
+    ],
+    "dx": 0.0,
+    "dy": 2.0
+   },
+   "infinite": "dx"
+  },
+  {
+   "id": "drag-selection-empty",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "dragSelection",
+    "targets": [],
+    "dx": 1.0,
+    "dy": 2.0
+   }
+  },
+  {
+   "id": "rotate-selection",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "rotateSelection",
+    "targets": [
+     "a",
+     "b"
+    ],
+    "pivotX": 0.0,
+    "pivotY": 0.0,
+    "angle": 1.0
+   }
+  },
+  {
+   "id": "scale-selection",
+   "verdict": "admitted",
+   "mutation": {
+    "mutation": "scaleSelection",
+    "targets": [
+     "a",
+     "c",
+     "r1"
+    ],
+    "pivotX": 0.0,
+    "pivotY": 0.0,
+    "factor": 2.0
+   }
+  },
+  {
+   "id": "scale-selection-invalid",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "scaleSelection",
+    "targets": [
+     "a"
+    ],
+    "pivotX": 0.0,
+    "pivotY": 0.0,
+    "factor": -1.0
+   }
+  },
+  {
+   "id": "replace-kind-catalogs-template-quoted",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "replaceKindCatalogs",
+    "newCatalogs": {
+     "nodes": [
+      {
+       "id": "k",
+       "handles": [
+        {
+         "id": "t\"\u00e9",
+         "name": "",
+         "label": "",
+         "description": "",
+         "icon": "",
+         "angle": 0.0,
+         "t": 2.0
+        }
+       ],
+       "name": "",
+       "label": "",
+       "description": "",
+       "icon": "",
+       "image": "",
+       "unit": ""
+      }
+     ],
+     "handles": [],
+     "edges": [],
+     "wires": []
+    }
+   }
+  },
+  {
+   "id": "replace-kind-catalogs-author-quoted",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "replaceKindCatalogs",
+    "newCatalogs": {
+     "nodes": [
+      {
+       "id": "k",
+       "handles": [],
+       "authors": [
+        {
+         "id": "a\"\u00e9",
+         "name": "",
+         "email": "",
+         "rank": -1
+        }
+       ],
+       "name": "",
+       "label": "",
+       "description": "",
+       "icon": "",
+       "image": "",
+       "unit": ""
+      }
+     ],
+     "handles": [],
+     "edges": [],
+     "wires": []
+    }
+   }
+  },
+  {
+   "id": "replace-kind-catalogs-handle-kind-quoted",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "replaceKindCatalogs",
+    "newCatalogs": {
+     "nodes": [],
+     "handles": [
+      {
+       "id": "h\"\u00e9",
+       "order": -1,
+       "description": "",
+       "icon": "",
+       "color": "",
+       "defaultWireKind": ""
+      }
+     ],
+     "edges": [],
+     "wires": []
+    }
+   }
+  },
+  {
+   "id": "replace-kind-catalogs-template-radius",
+   "verdict": "refused",
+   "mutation": {
+    "mutation": "replaceKindCatalogs",
+    "newCatalogs": {
+     "nodes": [
+      {
+       "id": "k",
+       "handles": [
+        {
+         "id": "t",
+         "name": "",
+         "label": "",
+         "description": "",
+         "icon": "",
+         "angle": 0.0,
+         "radius": -1.0
+        }
+       ],
+       "name": "",
+       "label": "",
+       "description": "",
+       "icon": "",
+       "image": "",
+       "unit": ""
+      }
+     ],
+     "handles": [],
+     "edges": [],
+     "wires": []
+    }
+   }
+  }
+ ]
+}

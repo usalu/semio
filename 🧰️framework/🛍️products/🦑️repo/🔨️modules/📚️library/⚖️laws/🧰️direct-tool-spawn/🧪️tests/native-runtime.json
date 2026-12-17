@@ -1,0 +1,39 @@
+[
+  {
+    "case": "preserves authored order and selects Bun by id",
+    "source": "export const RUNTIME_REGISTRY_V1 = {\"runtimes\":[{\"id\":\"deno\",\"executable\":\"deno\"},{\"id\":\"bun\",\"executable\":\"bun.exe\"},{\"id\":\"node\",\"executable\":\"node\"}]} as const;",
+    "expected": {
+      "executable": 1,
+      "commands": [
+        "deno",
+        "bun.exe",
+        "node"
+      ]
+    }
+  },
+  {
+    "case": "honors escaped registry strings",
+    "source": "export const RUNTIME_REGISTRY_V1 = {\"runtimes\":[{\"id\":\"bu\\u006e\",\"executable\":\"b\\u0075n\"}]} as const;",
+    "expected": {
+      "executable": 0,
+      "commands": [
+        "bun"
+      ]
+    }
+  },
+  {
+    "case": "refuses a registry without Bun",
+    "source": "export const RUNTIME_REGISTRY_V1 = {\"runtimes\":[{\"id\":\"deno\",\"executable\":\"deno\"}]} as const;",
+    "expected": null
+  },
+  {
+    "case": "refuses an executable missing from the authored registry",
+    "source": "export const RUNTIME_REGISTRY_V1 = {\"runtimes\":[{\"id\":\"bun\",\"executable\":\"bun\"},{\"id\":\"node\"}]} as const;",
+    "expected": null
+  },
+  {
+    "case": "requires the retained TypeScript export wrapper",
+    "source": "export const RUNTIME_REGISTRY_V1 = {\"runtimes\":[{\"id\":\"bun\",\"executable\":\"bun\"}]}",
+    "expected": null
+  }
+]

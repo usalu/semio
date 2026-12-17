@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "id": "countblank-sparse-and-formulas",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": 0,
+            "A2": "text",
+            "A3": true,
+            "A4": "=\"\"",
+            "A5": "=1/0",
+            "A6": "=A8",
+            "B1": "=COUNTBLANK(A1:A10)",
+            "B2": "=COUNTBLANK(A1:A1048576)",
+            "B3": "=COUNTBLANK(A8:ZZ1000)"
+          }
+        }
+      ],
+      "expected": {
+        "S!B1": 5,
+        "S!B2": 1048571,
+        "S!B3": 697086
+      }
+    }
+  ]
+}

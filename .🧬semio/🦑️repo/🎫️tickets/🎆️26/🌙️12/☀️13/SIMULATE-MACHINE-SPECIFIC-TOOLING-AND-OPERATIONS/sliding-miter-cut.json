@@ -1,0 +1,334 @@
+{
+  "units": "metres",
+  "cases": [
+    {
+      "id": "miter-15-degrees",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.5,
+          0.1,
+          0.06
+        ]
+      ],
+      "material": "timber",
+      "certified": true,
+      "station": 0.25,
+      "fence": 0.1,
+      "angle": 0.2617993877991494,
+      "tool": {
+        "radius": 0.1525,
+        "kerf": 0.003,
+        "maxCutDepth": 0.09,
+        "maxCutWidth": 0.305,
+        "maxMiterAngle": 1.0472,
+        "slideTravel": 0.3,
+        "armLength": 0.2545584412271571,
+        "pivotHeight": 0.255,
+        "lowerAngle": -0.7853981633974483,
+        "raiseAngle": 0,
+        "feedStart": -0.08,
+        "feedEnd": 0.18,
+        "minClamp": 0.08,
+        "minOffcut": 0.08,
+        "bladeClearance": 0.005,
+        "guardThickness": 0.004,
+        "guardClearance": 0.005,
+        "fenceThickness": 0.012,
+        "fenceHeight": 0.045,
+        "clampSize": [
+          0.04,
+          0.025,
+          0.035
+        ],
+        "armWidth": 0.06,
+        "bedLength": 1.1,
+        "bedWidth": 0.9,
+        "slotLength": 0.7,
+        "slotWidth": 0.02,
+        "slotClearance": 0.002,
+        "fenceOpening": 0.03
+      },
+      "occupied": [],
+      "accepted": true,
+      "expected": {
+        "volumes": [
+          0.0014906825143763092,
+          0.0014906825143763092
+        ],
+        "removed": 0.000018634971247381492
+      }
+    },
+    {
+      "id": "square-cut",
+      "from": "miter-15-degrees",
+      "accepted": true,
+      "angle": 0,
+      "expected": {
+        "volumes": [
+          0.0014910000000000001,
+          0.0014910000000000001
+        ],
+        "removed": 0.000018
+      }
+    },
+    {
+      "id": "wrong-material",
+      "from": "miter-15-degrees",
+      "accepted": false,
+      "material": "mildSteel"
+    },
+    {
+      "id": "uncertified",
+      "from": "miter-15-degrees",
+      "accepted": false,
+      "certified": false
+    },
+    {
+      "id": "no-fence",
+      "from": "miter-15-degrees",
+      "accepted": false,
+      "fence": 0.11
+    },
+    {
+      "id": "too-tall",
+      "from": "miter-15-degrees",
+      "accepted": false,
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.5,
+          0.1,
+          0.095
+        ]
+      ]
+    },
+    {
+      "id": "too-wide",
+      "from": "miter-15-degrees",
+      "accepted": false,
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.5,
+          0.31,
+          0.06
+        ]
+      ]
+    },
+    {
+      "id": "miter-limit",
+      "from": "miter-15-degrees",
+      "accepted": false,
+      "angle": 1.1
+    },
+    {
+      "id": "short-clamp",
+      "from": "miter-15-degrees",
+      "accepted": false,
+      "station": 0.04
+    },
+    {
+      "id": "short-offcut",
+      "from": "miter-15-degrees",
+      "accepted": false,
+      "station": 0.46
+    },
+    {
+      "id": "short-slide",
+      "from": "miter-15-degrees",
+      "accepted": false,
+      "tool": {
+        "slideTravel": 0.2
+      }
+    },
+    {
+      "id": "no-slide-entry",
+      "from": "miter-15-degrees",
+      "accepted": false,
+      "tool": {
+        "feedStart": -0.01
+      }
+    },
+    {
+      "id": "no-slide-exit",
+      "from": "miter-15-degrees",
+      "accepted": false,
+      "tool": {
+        "feedEnd": 0.04
+      }
+    },
+    {
+      "id": "blade-too-high",
+      "from": "miter-15-degrees",
+      "accepted": false,
+      "tool": {
+        "pivotHeight": 0.38
+      }
+    },
+    {
+      "id": "lowering-incomplete",
+      "from": "miter-15-degrees",
+      "accepted": false,
+      "tool": {
+        "lowerAngle": -0.25
+      }
+    },
+    {
+      "id": "blade-obstruction",
+      "from": "miter-15-degrees",
+      "accepted": false,
+      "occupied": [
+        [
+          [
+            0.25,
+            0.04,
+            -0.03
+          ],
+          [
+            0.26,
+            0.05,
+            -0.02
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "guard-obstruction",
+      "from": "miter-15-degrees",
+      "accepted": false,
+      "occupied": [
+        [
+          [
+            0.24,
+            0.04,
+            0.2
+          ],
+          [
+            0.26,
+            0.06,
+            0.21
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "clamp-obstruction",
+      "from": "miter-15-degrees",
+      "accepted": false,
+      "occupied": [
+        [
+          [
+            0.02,
+            0.105,
+            0.01
+          ],
+          [
+            0.03,
+            0.12,
+            0.02
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "sliding-arm-obstruction",
+      "from": "miter-15-degrees",
+      "occupied": [
+        [
+          [
+            0.214,
+            -0.14,
+            0.18
+          ],
+          [
+            0.216,
+            -0.138,
+            0.19
+          ]
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "bed-too-short",
+      "from": "miter-15-degrees",
+      "tool": {
+        "bedLength": 0.45
+      },
+      "accepted": false
+    },
+    {
+      "id": "bed-too-narrow",
+      "from": "miter-15-degrees",
+      "tool": {
+        "bedWidth": 0.09
+      },
+      "accepted": false
+    },
+    {
+      "id": "slot-too-short",
+      "from": "miter-15-degrees",
+      "tool": {
+        "slotLength": 0.5
+      },
+      "accepted": false
+    },
+    {
+      "id": "slot-too-narrow",
+      "from": "miter-15-degrees",
+      "tool": {
+        "slotWidth": 0.006
+      },
+      "accepted": false
+    },
+    {
+      "id": "guard-fence-self-collision",
+      "from": "miter-15-degrees",
+      "tool": {
+        "fenceHeight": 0.1
+      },
+      "accepted": false
+    },
+    {
+      "id": "fence-opening-too-narrow",
+      "from": "miter-15-degrees",
+      "tool": {
+        "fenceOpening": 0.005
+      },
+      "accepted": false
+    },
+    {
+      "id": "table-slot-no-support",
+      "from": "miter-15-degrees",
+      "tool": {
+        "slotWidth": 0.48
+      },
+      "accepted": false
+    },
+    {
+      "id": "miter-narrow-clamp-corner",
+      "from": "miter-15-degrees",
+      "station": 0.085,
+      "accepted": false
+    },
+    {
+      "id": "miter-narrow-offcut-corner",
+      "from": "miter-15-degrees",
+      "station": 0.415,
+      "accepted": false
+    }
+  ]
+}

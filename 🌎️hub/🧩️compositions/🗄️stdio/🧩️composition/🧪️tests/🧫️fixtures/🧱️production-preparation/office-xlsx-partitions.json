@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "officeLibraries": 9,
+  "xlsx": [
+    {
+      "root": "🗃️apps/📊️xlsx/🧱️base/✏️editor/🦀️.rs",
+      "enum": "StdioXlsxBaseEditorApps",
+      "variants": [
+        "XlsxEditor"
+      ]
+    },
+    {
+      "root": "🗃️apps/📊️xlsx/🧱️base/👁️viewer/🦀️.rs",
+      "enum": "StdioXlsxBaseViewerApps",
+      "variants": [
+        "XlsxViewer"
+      ]
+    },
+    {
+      "root": "🗃️apps/📊️xlsx/🔒️strict/✏️editor/🦀️.rs",
+      "enum": "StdioXlsxStrictEditorApps",
+      "variants": [
+        "XlsxStrictEditor"
+      ]
+    },
+    {
+      "root": "🗃️apps/📊️xlsx/🔒️strict/👁️viewer/🦀️.rs",
+      "enum": "StdioXlsxStrictViewerApps",
+      "variants": [
+        "XlsxStrictViewer"
+      ]
+    },
+    {
+      "root": "🗃️apps/📊️xlsx/🌉️transitional/✏️editor/🦀️.rs",
+      "enum": "StdioXlsxTransitionalEditorApps",
+      "variants": [
+        "XlsxTransitionalEditor"
+      ]
+    },
+    {
+      "root": "🗃️apps/📊️xlsx/🌉️transitional/👁️viewer/🦀️.rs",
+      "enum": "StdioXlsxTransitionalViewerApps",
+      "variants": [
+        "XlsxTransitionalViewer"
+      ]
+    }
+  ]
+}

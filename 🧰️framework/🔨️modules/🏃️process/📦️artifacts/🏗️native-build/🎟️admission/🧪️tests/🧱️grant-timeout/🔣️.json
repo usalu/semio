@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "description": "A unit that needs more than its parent grant and gets no growth in time is never refused for it: it holds the admission door and runs alone once the free memory above the margin covers its estimate (serial). A refusal is terminal only when the estimate exceeds the whole host. Only the measured peak of a finished unit is remembered as a peak hint, never a forecast. Memory in MiB, host of 16384 MiB (floor 2048, interactive reserve 4096, budget share 90 percent, margin 15 percent of the total).",
+  "host": { "totalMegabytes": 16384, "floorMegabytes": 2048, "interactiveReserveMegabytes": 4096, "budgetBasisPoints": 9000, "marginBasisPoints": 1500 },
+  "headroomBasisPoints": 11500,
+  "cases": [
+    {
+      "name": "an oversized cold forecast of the pdf crate is served serially and only its measured peak is remembered",
+      "peakMegabytes": 5166,
+      "needMegabytes": 5941,
+      "grantMegabytes": 3100,
+      "availableMegabytes": null,
+      "availableAfterMegabytes": null,
+      "doneMegabytes": 2500,
+      "expected": { "first": "serial", "final": "serial", "reason": null, "hintBeforeDone": null, "hintAfterDone": 2500 }
+    },
+    {
+      "name": "a growth timeout with short free memory holds the door, then runs alone once the free memory covers the estimate",
+      "peakMegabytes": 5166,
+      "needMegabytes": 5941,
+      "grantMegabytes": 3100,
+      "availableMegabytes": 3000,
+      "availableAfterMegabytes": 12000,
+      "doneMegabytes": 3500,
+      "expected": { "first": "held", "final": "serial", "reason": null, "hintBeforeDone": null, "hintAfterDone": 3500 }
+    },
+    {
+      "name": "an estimate above the whole host is refused, names the largest holdable memory and leaves no hint",
+      "peakMegabytes": 30000,
+      "needMegabytes": 34500,
+      "grantMegabytes": 3100,
+      "availableMegabytes": 14000,
+      "availableAfterMegabytes": null,
+      "doneMegabytes": null,
+      "expected": { "first": "refused", "final": "refused", "reason": "no-host-fits", "hintBeforeDone": null, "hintAfterDone": null }
+    }
+  ]
+}

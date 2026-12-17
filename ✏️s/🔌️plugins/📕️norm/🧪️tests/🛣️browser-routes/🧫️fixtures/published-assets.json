@@ -1,0 +1,18 @@
+{
+  "origins": {
+    "https://map.assets.semio-tech.com": "http://127.0.0.1:25101",
+    "https://modules.assets.semio-tech.com": "http://127.0.0.1:25102"
+  },
+  "requests": [
+    [
+      "https://map.assets.semio-tech.com/indices/standards.json?v=2",
+      "http://127.0.0.1:25101/indices/standards.json?v=2"
+    ],
+    [
+      "https://modules.assets.semio-tech.com/s.norm@1/norm.wasm",
+      "http://127.0.0.1:25102/s.norm@1/norm.wasm"
+    ]
+  ],
+  "unmapped": "https://media.assets.semio-tech.com/icons/icon.svg",
+  "unrelated": "https://modules.assets.semio-tech.com.example.invalid/norm.wasm"
+}

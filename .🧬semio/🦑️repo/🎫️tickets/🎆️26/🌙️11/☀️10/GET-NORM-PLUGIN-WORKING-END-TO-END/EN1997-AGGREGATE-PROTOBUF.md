@@ -1,0 +1,7 @@
+# EN 1997 Aggregate Protobuf Numbers
+
+The existing schema annotation `x-semio-protobuf-field-numbers` now also binds resolved oneof aggregate variant names in both protobuf renderers. It uses the same exact membership, unique-number, integer, range, and reserved-range validation as message fields; an annotated unresolved aggregate fails rather than falling back to positional tags. Without the annotation, existing ordinal projection remains unchanged.
+
+The EN 1997 aggregate schema owns the 208 committed assignments. The existing ChangeFootingInterface assignment remains 209 and 208 remains unused. The selected protobuf twin changed only the declaration position of that variant and its unchanged payload; all numbers and payloads remain unchanged. The actual twin planner produces a byte-identical selected proto.
+
+The neutral fixture and independent protobufjs tests cover reorder, existing and new fixed wire bytes, invalid maps, all 208 real assignments, and selected strict projection: 6 tests / 224 assertions passed. The existing field-number suite also passed with the new aggregate suite (14 tests / 26 assertions before the selected witness was added). Native compilation used the ticket harness under a 768 MB capacity grant; all three real native renderer tests passed under a 256 MB grant. The generated harness executable was removed. Other generated files in the shared ticket belong to concurrent work and were left alone.

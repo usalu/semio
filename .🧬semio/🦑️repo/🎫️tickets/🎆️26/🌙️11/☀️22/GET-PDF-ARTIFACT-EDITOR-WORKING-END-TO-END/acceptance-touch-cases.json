@@ -1,0 +1,32 @@
+[
+  {
+    "name": "complete",
+    "missing": [],
+    "failed": [],
+    "accepted": true
+  },
+  {
+    "name": "missing English",
+    "missing": [
+      0
+    ],
+    "failed": [],
+    "accepted": false
+  },
+  {
+    "name": "missing German reopen",
+    "missing": [
+      5
+    ],
+    "failed": [],
+    "accepted": false
+  },
+  {
+    "name": "failed save",
+    "missing": [],
+    "failed": [
+      1
+    ],
+    "accepted": false
+  }
+]

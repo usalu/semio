@@ -1,0 +1,42 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🦀️.rs
+@@ -38,7 +38,7 @@
+ #[value(send_only)]
+ #[doc(hidden)]
+ pub struct Owners{plan:DocumentScenePlan,pages:Pages,encoder:Option<Encoder>,image_uri:Option<PagedPngDataUri>,retired_encoders:PagedList<Encoder,{usize::MAX}>,retired_uris:PagedList<PagedPngDataUri,{usize::MAX}>,rejected_image:Option<PagedRasterLease>,spare:Vec<u8>}
+-pub struct SvgWriteJob{owners:Owners,failure:Option<&'static str>,limits:SvgWriteLimits,pending:Fragment,phase:u8,node:usize,common:usize,depth:usize,groups:[(usize,usize);32],scalar:usize,part:usize,asset:usize,stops:[usize;64],stop_count:usize,constant:Option<[f64;4]>,image_at:usize,bytes:usize,work:u64,cancelled:bool}
++pub struct SvgWriteJob{owners:Owners,failure:Option<&'static str>,limits:SvgWriteLimits,pending:Fragment,phase:u8,node:usize,common:usize,depth:usize,groups:[(usize,usize);32],scalar:usize,part:usize,asset:usize,stops:[usize;64],stop_count:usize,constant:Option<[f64;4]>,image_at:usize,bytes:usize,work:u64,cancelled:bool,diagnostic_phase:Option<u8>,diagnostic_calls:u64}
+ impl RetireOwned for SvgWriteJob{
+  type RetirementCursor = <Owners as RetireOwned>::RetirementCursor;
+     fn retirement_seed(self) -> Self::RetirementCursor { self.owners.retirement_seed() }
+@@ -53,7 +53,7 @@
+ fn blend(value:&str)->&str{match value{"colorDodge"=>"color-dodge","colorBurn"=>"color-burn","hardLight"=>"hard-light","softLight"=>"soft-light",_=>value}}
+ fn path(out:&mut Fragment,segment:&PathSegment)->std::fmt::Result{match segment{PathSegment::Move{to:[x,y]}=>write!(out,"M{x} {y} "),PathSegment::Line{to:[x,y]}=>write!(out,"L{x} {y} "),PathSegment::Quad{ctrl:[x1,y1],to:[x,y]}=>write!(out,"Q{x1} {y1} {x} {y} "),PathSegment::Cubic{ctrl1:[x1,y1],ctrl2:[x2,y2],to:[x,y]}=>write!(out,"C{x1} {y1} {x2} {y2} {x} {y} "),PathSegment::Arc{rx,ry,rotation,large_arc,sweep,to:[x,y]}=>write!(out,"A{rx} {ry} {rotation} {} {} {x} {y} ",u8::from(*large_arc),u8::from(*sweep)),PathSegment::Close=>out.write_str("Z ")}}
+ impl SvgWriteJob{
+- pub fn new(plan:DocumentScenePlan,limits:SvgWriteLimits)->Self{let failure=(!limits.view_box.iter().all(|n|n.is_finite())||limits.view_box[2]<=0.0||limits.view_box[3]<=0.0||!(64..=67108864).contains(&limits.max_output_bytes)||!(1..=1000000000).contains(&limits.max_work)).then_some("Invalid SVG writer limits");Self{owners:Owners{plan,pages:Pages::new(),encoder:None,image_uri:None,retired_encoders:PagedList::new(),retired_uris:PagedList::new(),rejected_image:None,spare:Vec::new()},failure,limits,pending:Fragment::default(),phase:0,node:0,common:0,depth:0,groups:[(0,0);32],scalar:0,part:0,asset:0,stops:[0;64],stop_count:0,constant:None,image_at:0,bytes:0,work:0,cancelled:false}}
++ pub fn new(plan:DocumentScenePlan,limits:SvgWriteLimits)->Self{let failure=(!limits.view_box.iter().all(|n|n.is_finite())||limits.view_box[2]<=0.0||limits.view_box[3]<=0.0||!(64..=67108864).contains(&limits.max_output_bytes)||!(1..=1000000000).contains(&limits.max_work)).then_some("Invalid SVG writer limits");Self{owners:Owners{plan,pages:Pages::new(),encoder:None,image_uri:None,retired_encoders:PagedList::new(),retired_uris:PagedList::new(),rejected_image:None,spare:Vec::new()},failure,limits,pending:Fragment::default(),phase:0,node:0,common:0,depth:0,groups:[(0,0);32],scalar:0,part:0,asset:0,stops:[0;64],stop_count:0,constant:None,image_at:0,bytes:0,work:0,cancelled:false,diagnostic_phase:None,diagnostic_calls:0}}
+  fn done(&self)->bool{self.phase==30&&self.pending.at==self.pending.len}
+  fn page_room(&self) -> usize {
+     self.owners.pages.last().map_or(0, |page| (PAGE - page.len()).min(self.limits.max_output_bytes - self.bytes))
+@@ -248,7 +248,20 @@
+         let demand = if status.is_err() || self.work >= self.limits.max_work {
+             Ok(true)
+         } else {
+-            self.next_demand().and_then(|demand| cx.admit_work_step(demand))
++            let (quote, admitted) = match self.next_demand() {
++                Ok(quote) => (Some(quote), cx.admit_work_step(quote)),
++                Err(error) => (None, Err(error)),
++            };
++            if semio_framework_job::runtime_diagnostics_enabled() {
++                self.diagnostic_calls = self.diagnostic_calls.saturating_add(1);
++                if self.diagnostic_phase != Some(self.phase) || self.diagnostic_calls % 4096 == 0 {
++                    self.diagnostic_phase = Some(self.phase);
++                    eprintln!("draw-pdf stage=svg-writer phase={} calls={} work={} bytes={} pending={}/{} quote={:?} admitted={:?} grant={:?} stock={:?} fuel={}",
++                        self.phase, self.diagnostic_calls, self.work, self.bytes, self.pending.at, self.pending.len,
++                        quote, admitted, cx.retained_grant(), cx.original_total_retained_grant(), cx.fuel_remaining());
++                }
++            }
++            admitted
+         };
+         if matches!(demand, Ok(false)) { return Ok(idle); }
+         let before = cx.fuel_remaining();

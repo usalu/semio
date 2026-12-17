@@ -1,0 +1,19 @@
+# German Tasks cancellation after a locale switch
+
+Headed normal React run `20261213T175509285Z-33607-s6c7n8` on port 6186 showed the localized Tasks panel and the native operation control `Pixel auswählen abbrechen`. The test created a prior keyboard marquee, switched from English to German and started Magic Wand on the existing document. Clicking Cancel put `operation:26` into `Wird abgebrochen…`; the button stayed disabled for 90 seconds.
+
+The runtime diagnostics recorded `completion-unconfirmed`. Separate UI refreshes ran for 128 consecutive idle continuations with optional Artifact and History panels still pending. The final observed semantic layer and asset projection still contained the original PNG identity. The test stopped when task retirement timed out, so there is no final full-image or next-edit verdict. The relationship between the locale switch and the terminal stall remains to be isolated. The previous ordinary English Tasks regression passed its full-pixel and next-edit assertions. [English Tasks proof](selection-cancel-exact-browser.md).
+
+## German before editing
+
+Headed run `20261213T180109462Z-55401-oeu61l` used a fresh German browser context and demonstrated the same localized controls on the Demo document without a language switch during editing. Task `operation:5` moved from Running to Cancelling, the genuine `cancelTypedOperation` invocation took 626 ms, and the task and pending status disappeared. The exact layer JSON and source asset key were unchanged. This check uses the Demo rather than the imported test document and did not verify exported pixels or selection state. [Diagnostic fixture](german-initial-cancel-diagnostic.ts).
+
+## Idle continuation trace
+
+During a same-workflow replay, headed run `20261213T180321212Z-59684-6j6wmj` logged the refresh stop condition without changing operation behavior. At the 128-idle-continuation threshold an exact Raster refresh still retained a previous deferred count of 3, while the latest idle crossing omitted the field. Its acknowledgement count was zero and neither mandatory nor requested surfaces were outstanding. The captured activation's shared queue behavior is reproduced separately with the actual activation owner. The actual renderer settle procedure also reproduced the 128-idle stall in `20261213T180409921Z-62831-1qlyaf`. The timing relationship to the original Wand terminal is still under test.
+
+## Primary renderer crossing correction
+
+The refresh settle loop now takes deferred input from each exact serialized primary crossing. A primary reply with no deferred count clears the previous count. Secondary feedback keeps its previous rule, and declared required surfaces still need publication. The actual settle harness passed all four cases under 256 MB in `20261213T180437020Z-65803-yv4fns`. The real renderer source passed syntax and guarded readback in `20261213T180554288Z-76334-ox3ux4`, SHA-256 `31df3727380bf2fc2503e0fcbc722d41aa0cc7bf63e4cb240451e3e368a01e87`. On the same imported-image workflow after the fix, headed run `20261213T180604453Z-76472-nz66x4` retired native task `operation:26` and exited zero. No stale-deferred fault logged. The complete 512 × 512 export matched the original after cancellation, Bucket then filled all and only the prior 35 selected pixels, and Undo and Redo matched both complete images. [Focused fixture](deferred-settle-stage.ts).
+
+The maintained regression passed in `20261213T180714814Z-81117-uivcsv` with Ajv schema validation and a separate SQLite check of omitted deferred input. The product source, test, neutral fixture and schema were read back byte-for-byte from a local recovery archive in `20261213T180803807Z-84045-kkajoe`. Archive SHA-256 `c6f7cb298b17b5fe584d600086dec2be1c03d4963604865e5e1e65cf0ccecc3c`. [Runtime regression](german-selection-deferred-queue-audit-2026-12-13.md).

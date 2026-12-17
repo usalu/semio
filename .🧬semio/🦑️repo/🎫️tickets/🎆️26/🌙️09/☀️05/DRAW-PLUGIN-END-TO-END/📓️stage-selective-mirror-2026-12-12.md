@@ -1,0 +1,9 @@
+# Stage Selective Mirror — 2026-12-12
+
+The isolated candidate in `🗑️generated/stage-selective-mirror-draft.patch` has SHA-256 `6b92f21c7a8aab15b1ffd365a63c49a8fd659e4545c955f4ff68627254e46b2d`. It leaves live sources untouched. The base hashes are `e7741b42935163ebda3dfe260b8a46bc99d96a5b1780854620e2dc884474521c` for the volume module and `c25899fbb263d2d3eb91952a500cbd055182646c529f981b5fedfc327ce6a01f` for stage-run.
+
+The candidate seeds a separately named mirror through the existing mirror lock and selective sync, then clones a cold stage folder on the mirror volume. Warm journal sync stays on its existing route. The scoped base overlay excludes stage-owned folders from normal roots and Rust roots; a manifest-only cold target is removed before cloning. Ordinary base cold clones use the existing general mirror. The async mirror lock regards another holder in the same PID as live.
+
+Managed light Bun run `20261212T154405879Z-55311-dr70mm` passed the ticket fixture. It runs the patched mirror and real-folder restore extracted from the diff with the actual sync implementation, including same-process contention, partial-seed cancellation and recovery, and a real `landBuildOverlayV1` cold Rust fixture with a manually matching narrowed policy. It checks staged edits and deletes do not modify live bytes and that no preliminary Rust clone or nested destination occurs. Earlier failures exposed same-PID lock eviction and missing harness dependencies; the final run passed.
+
+Run `20261212T154500661Z-56021-2z04tc` additionally exercised the extracted patched `withStageOverlayV1` with injected journal, lease and volume ports, real base build and real-folder restore. It did not build a real full-tree overlay. The older two-file virtual typecheck preceded the final policy and base-clone edits; repeat it on the current digest. Cross-device volume savings, full integration, and compiler storage admission remain unverified.

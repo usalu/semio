@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import {createTwoFilesPatch} from "diff";
+import Ajv2020 from "ajv/dist/2020.js";
+import {Database} from "bun:sqlite";
+const base="✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/";
+const factory=base+"🎞️reserved-import/📂️file/🦀️.rs",fixture=base+"🎮️commands/📥️import-png/🧪️tests/fixture.json";
+const framework="🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/";
+const files=new Map([[factory,"249f50cc951c6b04150adb50971fe3826940f3b07049c28a0aa51e6838559d8b"],[fixture,"06a3ab32404fae5587cd4e38bc734af8077516adf8753fdb37da4e38f674571e"],[framework+"🏭️producer/🦀️.rs","dc9294fb6fe5abca12a5112bd02c7a8d05546bbff600d4073bf850e8e9b141cc"],[framework+"🧵️retained-command-job/🦀️.rs","86f756ff262eb0a64bc56363fb9a080742fc6799947a8fa35a831c1d33608827"]]);
+const sha=(s:string)=>new Bun.CryptoHasher("sha256").update(s).digest("hex"),source=new Map<string,string>();
+for(const [path,digest] of files){const s=await Bun.file(path).text();assert.equal(sha(s),digest,"source drift "+path);source.set(path,s);}
+const f=source.get(factory)!,old="ToolExecutionContract::resumable(RAW_BYTES, 4096, 4096, OUTPUT_BYTES, 7500, 64, 16)",next="ToolExecutionContract::resumable(RAW_BYTES, 4096, 4096, OUTPUT_BYTES, 7500, 16, 16)";
+assert.equal(f.split(old).length,3);assert(f.includes("checkpoint_resume: false")&&f.includes("WORK_ITEMS, false, |_| RasterPngFileWork::default()")&&f.includes('ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: b"" }'));
+const out=f.replaceAll(old,next),oldFixture=source.get(fixture)!;assert.equal(oldFixture.split('"checkpointEverySteps": 64').length,2);const newFixture=oldFixture.replace('"checkpointEverySteps": 64','"checkpointEverySteps": 16');
+assert(source.get(framework+"🏭️producer/🦀️.rs")!.includes("contract.checkpoint_every_steps > 1 && contract.checkpoint_every_steps == contract.progress_every_steps"));
+const job=source.get(framework+"🧵️retained-command-job/🦀️.rs")!;assert(job.includes("self.work_progress == u64::MAX || self.work_progress % u64::from(steps) == 0"));assert(job.includes("ArtifactCommandWorkStep::Pending { stage, preview } => { cx.set_stage(stage); self.checkpoint_due(); self.preview(preview); }"));assert(job.includes("ArtifactCommandWorkStep::Replay { stage, preview } => { cx.set_stage(stage); self.checkpoint_due(); self.preview(preview); }"));
+const laws=await Bun.file(new URL("./png-import-alignment.fixture.json",import.meta.url)).json();
+const schema={type:"array",minItems:10,items:{type:"object",additionalProperties:false,required:["name","checkpoint","progress","kind","after","due"],properties:{name:{type:"string"},checkpoint:{type:"integer",minimum:1},progress:{type:"integer",minimum:1},kind:{enum:["progress","pending","replay"]},after:{type:"integer",minimum:1},due:{type:"boolean"}}}};assert(new Ajv2020().compile(schema)(laws));
+const db=new Database(":memory:");db.run("create table law(name text,checkpoint integer,progress integer,kind text,after integer,due integer)");for(const x of laws)db.run("insert into law values(?,?,?,?,?,?)",[x.name,x.checkpoint,x.progress,x.kind,x.after,+x.due]);const bad=db.query("select name from law where due != case when kind != 'progress' or checkpoint<=1 or checkpoint!=progress then 1 when after % checkpoint=0 then 1 else 0 end").all();assert.deepEqual(bad,[]);db.close();
+const patch=createTwoFilesPatch(factory,factory,f,out,"baseline","candidate")+createTwoFilesPatch(fixture,fixture,oldFixture,newFixture,"baseline","candidate");
+await Bun.write(new URL("./🗑️generated/png-import-alignment.patch",import.meta.url),patch);
+console.log(JSON.stringify({factoryBase:sha(f),factoryCandidate:sha(out),fixtureBase:sha(oldFixture),fixtureCandidate:sha(newFixture),patch:sha(patch),vectors:laws.length,scope:"in-memory only; no native execution"}));

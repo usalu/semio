@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "id": "current-none",
+      "mounted": true,
+      "stage": null,
+      "failure": false,
+      "blocked": false
+    },
+    {
+      "id": "current-admission",
+      "mounted": true,
+      "stage": "Layout.Admission",
+      "failure": false,
+      "blocked": false
+    },
+    {
+      "id": "current-close-admission",
+      "mounted": true,
+      "stage": "Layout.CloseAdmission",
+      "failure": false,
+      "blocked": false
+    },
+    {
+      "id": "permanent",
+      "mounted": true,
+      "stage": "Layout.Other",
+      "failure": false,
+      "blocked": true
+    },
+    {
+      "id": "failure-pending",
+      "mounted": true,
+      "stage": "Layout.Other",
+      "failure": true,
+      "blocked": false
+    },
+    {
+      "id": "stale-same-id",
+      "mounted": false,
+      "stage": "Layout.Other",
+      "failure": false,
+      "blocked": false
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# DIN V 18599 photovoltaic balance assembly
+
+The failed Energy prototype run `20261212T143239552Z-58272-yy5o80` showed that `BalanceDerived` already declared a generation basis and its consumers already used it, while the actual- and reference-building producers still used an older horizontal-only balance path. Existing contract tests expect the documented module-plane input to drive each month’s indicative generation and demand-limited credit even when the horizontal collection area is zero. They also expect invalid or overflowing generation to refuse the allocation and leave the separate reference balance unchanged.
+
+The guarded repair `20261212T151906624Z-60835-q390ir` reconnects the existing monthly yield routine to balance assembly through the four existing basis cases. The actual building passes its checked basis and twelve monthly values into the calculation. The reference explicitly supplies zero generation. No new normative coefficient or model field was introduced. Independent SQLite matched the seven existing neutral vectors in `20261212T151930152Z-62992-rxjh29`. The repaired Energy native run and actual hosted monthly edit are pending.

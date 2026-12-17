@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:process:signal-guard:v1",
+  "title": "The one door every pause and every termination of a process goes through",
+  "description": "A signal reaches a process only through the guard. The guard refuses a pid below `minimumPid` (0, 1 and every negative number: `kill(-1)` is every process of the user), a process group of the caller's own ancestry (the login and session groups), a group that holds a process outside the owned tree, a process that is not a descendant of a root whose creation time was pinned when the tree was captured, a process of another user, a process whose creation time changed (a reused pid), and a request that would reach more than `maximumTargets` processes of its signal. SIGCONT only undoes a pause: it needs the pinned creation time and the same user of every target but no live root. Every signal except SIGCONT and every refusal is journaled in the kill journal (sender, target, signal, reason) and reported in English and German; a refusal is never swallowed. Windows has no stop signal and is refused.",
+  "definitions": {
+    "Policy": {"const": {"version": 1, "minimumPid": 2, "signals": ["SIGSTOP", "SIGCONT", "SIGTERM", "SIGKILL", "SIGINT"], "maximumTargets": {"SIGSTOP": 256, "SIGCONT": 1024, "SIGTERM": 1024, "SIGKILL": 1024, "SIGINT": 1024}}},
+    "Codes": {"const": ["signal-unknown", "platform", "table-unreadable", "root-reserved", "root-missing", "root-identity", "root-ancestor", "root-uid", "pid-reserved", "target-missing", "identity", "uid", "outside-tree", "self", "ancestor", "group-reserved", "group-own", "group-escapes", "cap", "send-failed"]},
+    "Law": {"const": {"tokens": ["SIGSTOP|SIGCONT", "[\"' ]-(?:STOP|CONT|s STOP)\\b"], "senders": ["process\\.kill\\(", "[^a-zA-Z_.]kill\\(", "killpg", "\\.kill\\(", "/bin/kill", "Command::new\\(\"kill\"\\)", "spawn\\(\"kill\"", "pkill", "killall"], "commentPrefixes": ["//", "*", "/*"], "primitive": "/🚦️guard/"}},
+    "Texts": {
+      "const": {
+        "en": {"refused": "Signal {signal} to {target} refused ({code}): {reason}"},
+        "de": {"refused": "Signal {signal} an {target} abgelehnt ({code}): {reason}"}
+      }
+    }
+  },
+  "oneOf": [{"$ref": "#/definitions/Policy"}]
+}

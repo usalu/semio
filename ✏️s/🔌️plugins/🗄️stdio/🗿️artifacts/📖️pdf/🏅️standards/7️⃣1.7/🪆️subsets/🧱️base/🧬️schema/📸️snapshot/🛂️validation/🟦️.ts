@@ -1,6 +1,5 @@
 /** 🛂️ The JSON Schema subset validator behind every typed PDF snapshot parser, with its registry of schema documents. */
 
-import schema from "../🔣️.json" with { type: "json" };
 import { parseBinary64 } from "@semio-tech/framework/value/ieee754";
 
 export type Schema = Record<string, unknown>;

@@ -1,0 +1,7 @@
+# Parent-owned mapped numeric writer
+
+The isolated `🗑️generated/store-parent-mapped` candidate extends the stable parent with its own sheet insertion order, row map, mapped-row token, numeric writer and guard. Parent methods create and settle each mapping action, project the next dense slot and original cell through the private mapped row, select the native numeric layout, start and advance the actual numeric writer, and retire its output and writer on cancellation. The parent refuses to release its map or sheet batch while the writer is live.
+
+The focused direct Rust fixture passed 18 tests in run `20261213T110856279Z-6052-2cdgkt`. It builds A4=42 XML through the parent-held seat and mapped writer, settles and retires that output, closes the writer, reverses the sheet batch and releases the mapping and seat. It also checks a refused mapping action and existing mixed-row and no-op scenarios. The worksheet cursor and staged native owners are exercised with modeled framework effects, loans, clone and retirement.
+
+This is still a prerequisite, not the requested complete parent-owned mixed commit. The parent does not yet own and drive the nested cell batch, OutputHandoff, commit and changed-disposition transfer; consequently it only cancels the parent-held authored XML. A later unchanged value is not yet processed after a committed parent-held change. Per-turn native reply settlement, typed refusal recovery for parent birth and final worksheet publication also remain open.

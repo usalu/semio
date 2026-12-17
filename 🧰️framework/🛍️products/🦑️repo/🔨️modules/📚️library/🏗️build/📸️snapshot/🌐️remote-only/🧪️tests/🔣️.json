@@ -1,0 +1,62 @@
+[
+  {
+    "operation": "run",
+    "arguments": [
+      "--remote-only"
+    ],
+    "store": "missing",
+    "probes": 0,
+    "refused": false
+  },
+  {
+    "operation": "test-file",
+    "arguments": [
+      "--",
+      "--remote-only"
+    ],
+    "store": "missing",
+    "probes": 0,
+    "refused": false
+  },
+  {
+    "operation": "test-file",
+    "arguments": [
+      "--remote-only",
+      "--dry-run"
+    ],
+    "store": "missing",
+    "probes": 0,
+    "refused": false
+  },
+  {
+    "operation": "test-file",
+    "arguments": [
+      "--remote-only",
+      "--affected"
+    ],
+    "store": "missing",
+    "probes": 0,
+    "refused": false
+  },
+  {
+    "operation": "test-file",
+    "arguments": [
+      "--remote-only",
+      "--",
+      "a.ts"
+    ],
+    "store": "ok",
+    "probes": 1,
+    "refused": false
+  },
+  {
+    "operation": "test-file",
+    "arguments": [
+      "--remote-only",
+      "a.ts"
+    ],
+    "store": "missing",
+    "probes": 1,
+    "refused": true
+  }
+]

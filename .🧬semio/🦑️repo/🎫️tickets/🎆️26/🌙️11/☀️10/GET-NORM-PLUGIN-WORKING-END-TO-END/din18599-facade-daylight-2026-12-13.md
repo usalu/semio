@@ -1,0 +1,7 @@
+# Single-façade rectangular-room daylight area
+
+The [dena guide, pages 179–181](https://www.gebaeudeforum.de/fileadmin/gebaeudeforum/Downloads/Leitfaden-Handbuch/Leitfaden_Bilanzierung_DIN_V_18599_2023_WEB.pdf#page=180) explains the 2018 procedure and its worked 6 m × 4.2 m example. The isolated pure module computes the maximum depth 2.5 × (lintel height − workplane height), limits normal depth to the room, optionally accepts the whole room only below the strict 1.25 threshold, caps width to room width, then returns daylight and remainder areas. It does not infer nonrectangular, multi-façade, multiple-opening or rooflight geometry. Nonfinite, nonpositive and physically inconsistent dimensions and overflow return no result.
+
+The adjacent language-neutral TSV has 13 vectors, including 13.125 m² published example, short room, optional extension, strict threshold, width cap and invalid geometry. The standalone managed Rust test built and passed in runs 20261213T041316676Z-57286-0qo8a9 and 20261213T041338705Z-57550-bycd4y. A separate SQLite calculation and scope oracle passed the same 13 vectors in run 20261213T041248766Z-57036-ems1x4. Earlier 3.5 GiB default rustup admission was cancelled while waiting; the completed runs reserved 512 and 256 MiB.
+
+The new module is isolated, not yet registered in shared exports or connected to the report/editor. Product integration is owned separately.

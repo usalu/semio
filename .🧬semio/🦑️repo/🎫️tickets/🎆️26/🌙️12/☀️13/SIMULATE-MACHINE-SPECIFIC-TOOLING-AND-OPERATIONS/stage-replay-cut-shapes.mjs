@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+const root="✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/";
+const ep=root+"🌳tree/🧮️evaluation/🦀️.rs",mp=root+"🛠️machine-planning/🦀️.rs",np=root+"🛠️machine-planning/🪚️cut-shapes/🦀️.rs";
+let eb=await Bun.file(ep).text(),mb=await Bun.file(mp).text(),e=eb,m=mb;
+function extract(start,end,replacement){let a=e.indexOf(start),b=e.indexOf(end,a);assert(a>=0&&b>a,start);let v=e.slice(a,b);e=e.slice(0,a)+replacement+e.slice(b);return v;}
+let b=extract("        let mut temporary=Vec::new();\n        let result=(||{","        let (handle,volume)=result?;","        let (handle,volume)=semio_s_artifact_process_process3d_machine_planning::cut_shapes::biscuit_shape(kernel,&input.handle,&plan,minimum,position,shift,radius,thickness)?;\n").replaceAll("&input.handle","blank");
+e=e.replace("        let (handle,volume)=result?;\n","");
+let fstart="        let mut temporary=Vec::new();let result=(|| {",fend="    if matches!(measure,ProcessMeasure::DiamondPowerCrosscut { .. }) {";
+let f=extract(fstart,fend,"        let (handle,remaining)=semio_s_artifact_process_process3d_machine_planning::cut_shapes::forstner_shape(kernel,&input.handle,&plan,radius,flat_depth,spur_radius,spur_depth,clearance)?;\n        let mut output=record_of(kernel,handle,input.material)?;output.volume=remaining;return Ok(StepResult{outputs:vec![output],component:None,failure:None});\n    }\n").replaceAll("&input.handle","blank");
+let tail="let (handle,remaining)=result?;let mut output=record_of(kernel,handle,input.material)?;output.volume=remaining;return Ok(StepResult{outputs:vec![output],component:None,failure:None});\n    }\n";
+assert(f.endsWith(tail));f=f.slice(0,-tail.length)+"result\n";
+const head="//! 🪚️ Exact B-Rep shapes for certified timber machining.\nuse semio_framework_3d_brep_engine::{Brep,BrepError,GeometryHandle};\n";
+const n=head+"pub fn biscuit_shape(kernel:&mut Brep,blank:&GeometryHandle,plan:&crate::biscuit_joiner::Plan,minimum:[f64;3],position:[f64;3],shift:[f64;3],radius:&f64,thickness:&f64)->Result<(GeometryHandle,f64),BrepError>{\n"+b+"        result\n}\n"+"pub fn forstner_shape(kernel:&mut Brep,blank:&GeometryHandle,plan:&crate::forstner_bore::Plan,radius:&f64,flat_depth:&f64,spur_radius:&f64,spur_depth:&f64,clearance:&f64)->Result<(GeometryHandle,f64),BrepError>{\n"+f+"}\n";
+const anchor="#[path = \"🪚️recipe-adapters/🦀️.rs\"]";assert.equal(m.split(anchor).length,2);m=m.replace(anchor,"#[path = \"🪚️cut-shapes/🦀️.rs\"]\npub mod cut_shapes;\n"+anchor);
+for(const [p,a] of [[ep,e],[mp,m],[np,n]]) {let r=Bun.spawnSync(["/Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustfmt","--edition","2024","--config","skip_children=true","--emit","stdout"],{stdin:Buffer.from(a),stdout:"ignore",stderr:"pipe"});assert.equal(r.exitCode,0,p+" "+r.stderr.toString());}
+assert(!Bun.argv.includes("--apply"));export const plannedEdits=[[ep,eb,e],[mp,mb,m],[np,null,n]];console.log("Cut shapes staged; evaluation bytes removed: "+(Buffer.byteLength(eb)-Buffer.byteLength(e))+", new owner bytes: "+Buffer.byteLength(n)+", source path bytes: "+Buffer.byteLength(np)+", characters: "+[...np].length);

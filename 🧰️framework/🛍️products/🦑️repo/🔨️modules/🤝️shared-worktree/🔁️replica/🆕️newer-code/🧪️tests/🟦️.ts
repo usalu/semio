@@ -3,7 +3,7 @@ import {createHash} from "node:crypto";
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {NEWER_CODE_STEP_DEADLINES_MILLISECONDS_V1,exitForRestartV1,needsNewerCodeV1,recoverNewerCodeV1,runningSealedMsV1,snapshotUpgradeVerdictV1,upgradeCandidateV1,upgradeCheckDueV1,SNAPSHOT_UPGRADE_POLICY_V1,writeNewerCodeRecordV1,type NewerCodeRecordV1,type NewerCodeStepsV1} from "../🟦️.ts";
+import {NEWER_CODE_STEP_DEADLINES_MILLISECONDS_V1,escalateExhaustedV1,exitForRestartV1,needsNewerCodeV1,recoverNewerCodeV1,runningSealedMsV1,snapshotUpgradeVerdictV1,upgradeCandidateV1,upgradeCheckDueV1,SNAPSHOT_UPGRADE_POLICY_V1,writeNewerCodeRecordV1,type NewerCodeRecordV1,type NewerCodeStepsV1} from "../🟦️.ts";
 
 function steps(log:string[],failures:Record<string,number>={}):NewerCodeStepsV1{
  const step=(name:string)=>async()=>{log.push(name);if((failures[name]??0)>0){failures[name]!-=1;throw new Error(`${name} failed`);}};
@@ -149,4 +149,26 @@ test("the upgrade check is due on its own timer once per interval, whatever the 
  expect(upgradeCheckDueV1(undefined,0)).toBe(true);
  expect(upgradeCheckDueV1(0,299_999)).toBe(false);
  expect(upgradeCheckDueV1(0,300_000)).toBe(true);
+});
+
+test("an exhausted upgrade of this daemon asks the boot stage for the receive-only code of the store, once per bound, never without a boot program and never for the record of an earlier daemon",async()=>{
+ const worktree=mkdtempSync(join(tmpdir(),"escalate-tree-")),entry=mkdtempSync(join(tmpdir(),"escalate-entry-"));
+ try{
+  const state=join(worktree,".cache","f");mkdirSync(state,{recursive:true});
+  writeFileSync(join(state,"newer-code.json"),JSON.stringify({version:1,originId:"m04",state:"exhausted",attempt:4,step:"settle",reason:"r",error:"e",atMs:1000,nextMs:null}));
+  let restarts=0;const restart=async():Promise<void>=>{restarts+=1;};
+  const run=(nowMs:number,startedMs=0)=>escalateExhaustedV1({worktree,entryDirectory:entry,startedMs,now:()=>nowMs},restart);
+  expect(await run(1000+1_800_000)).toBe(false);
+  writeFileSync(join(entry,"entry.json"),"{}");
+  expect(await run(1000+1_799_999)).toBe(false);
+  expect(await run(1000+1_800_000,2000)).toBe(false);
+  expect(await run(1000+1_800_000)).toBe(true);
+  expect(restarts).toBe(1);
+  expect(JSON.parse(readFileSync(join(state,"boot","adopt-store.json"),"utf8"))).toMatchObject({version:1,by:"newer-code"});
+  expect(JSON.parse(readFileSync(join(state,"boot","rebaseline.json"),"utf8"))).toMatchObject({version:1,by:"newer-code",reason:"exhausted"});
+  expect(JSON.parse(readFileSync(join(state,"newer-code-escalated.json"),"utf8"))).toEqual({version:1,atMs:1000+1_800_000});
+  expect(await run(1000+1_800_000+21_599_999)).toBe(false);
+  expect(await run(1000+1_800_000+21_600_000)).toBe(true);
+  expect(restarts).toBe(2);
+ }finally{rmSync(worktree,{recursive:true,force:true});rmSync(entry,{recursive:true,force:true});}
 });

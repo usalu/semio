@@ -1,0 +1,698 @@
+{
+ "_comment": "Cases of the swap-leak rule (2026-12-16). `expect` is written by the independent Python oracle (python3 🐍️.py --write 🔣️.json), never by the TypeScript implementation.",
+ "cases": [
+  {
+   "name": "g1-m17 2026-12-16: 27.9 GB of stale swap, 5 percent ours: the stage keeps running, the two idle own holders restart, the foreign ones are findings",
+   "host": {
+    "origin": "g1-m17",
+    "swapUsedMegabytes": 27964,
+    "swapOutMegabytesPerSecond": 0.5,
+    "ownedShareBasisPoints": 500,
+    "staleSeconds": 900,
+    "leakSeconds": 900,
+    "holders": [
+     {
+      "pid": 1,
+      "command": "ChatGPT",
+      "compressedMegabytes": 1123,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     },
+     {
+      "pid": 2,
+      "command": "sh boot.sh run",
+      "compressedMegabytes": 3191,
+      "class": "own",
+      "ageSeconds": 90000,
+      "cpuBasisPoints": 10
+     },
+     {
+      "pid": 3,
+      "command": "git fsmonitor--daemon run",
+      "compressedMegabytes": 2189,
+      "class": "own",
+      "ageSeconds": 7200,
+      "cpuBasisPoints": 5
+     },
+     {
+      "pid": 4,
+      "command": "Claude",
+      "compressedMegabytes": 536,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     }
+    ]
+   },
+   "expect": {
+    "leak": true,
+    "stopStage": false,
+    "restart": [
+     2,
+     3
+    ],
+    "findings": [
+     {
+      "id": "swap-leak-own",
+      "pid": 2,
+      "command": "sh boot.sh run",
+      "megabytes": 3191,
+      "text": {
+       "en": "sh boot.sh run (ours, idle for 90000 s) holds about 3191 MB of swapped memory on g1-m17; it is restarted through the mesh heal.",
+       "de": "sh boot.sh run (unser, seit 90000 s untätig) hält etwa 3191 MB ausgelagerten Speicher auf g1-m17; er wird über die Mesh-Heilung neu gestartet."
+      }
+     },
+     {
+      "id": "swap-leak-own",
+      "pid": 3,
+      "command": "git fsmonitor--daemon run",
+      "megabytes": 2189,
+      "text": {
+       "en": "git fsmonitor--daemon run (ours, idle for 7200 s) holds about 2189 MB of swapped memory on g1-m17; it is restarted through the mesh heal.",
+       "de": "git fsmonitor--daemon run (unser, seit 7200 s untätig) hält etwa 2189 MB ausgelagerten Speicher auf g1-m17; er wird über die Mesh-Heilung neu gestartet."
+      }
+     },
+     {
+      "id": "swap-leak-foreign",
+      "pid": 1,
+      "command": "ChatGPT",
+      "megabytes": 1123,
+      "text": {
+       "en": "ChatGPT holds about 1123 MB of swapped memory on g1-m17; it is not ours: quit it or restart the machine.",
+       "de": "ChatGPT hält etwa 1123 MB ausgelagerten Speicher auf g1-m17; er gehört nicht uns: beenden oder die Maschine neu starten."
+      }
+     },
+     {
+      "id": "swap-leak-foreign",
+      "pid": 4,
+      "command": "Claude",
+      "megabytes": 536,
+      "text": {
+       "en": "Claude holds about 536 MB of swapped memory on g1-m17; it is not ours: quit it or restart the machine.",
+       "de": "Claude hält etwa 536 MB ausgelagerten Speicher auf g1-m17; er gehört nicht uns: beenden oder die Maschine neu starten."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "g1-m10 2026-12-16: 15.6 GB at 54 MB/s swap-out is live, no leak",
+   "host": {
+    "origin": "g1-m10",
+    "swapUsedMegabytes": 15564,
+    "swapOutMegabytesPerSecond": 54.57,
+    "ownedShareBasisPoints": 1100,
+    "staleSeconds": 900,
+    "leakSeconds": 900,
+    "holders": [
+     {
+      "pid": 1,
+      "command": "ChatGPT",
+      "compressedMegabytes": 1123,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     },
+     {
+      "pid": 2,
+      "command": "sh boot.sh run",
+      "compressedMegabytes": 3191,
+      "class": "own",
+      "ageSeconds": 90000,
+      "cpuBasisPoints": 10
+     },
+     {
+      "pid": 3,
+      "command": "git fsmonitor--daemon run",
+      "compressedMegabytes": 2189,
+      "class": "own",
+      "ageSeconds": 7200,
+      "cpuBasisPoints": 5
+     },
+     {
+      "pid": 4,
+      "command": "Claude",
+      "compressedMegabytes": 536,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     }
+    ]
+   },
+   "expect": {
+    "leak": false,
+    "stopStage": false,
+    "restart": [],
+    "findings": []
+   }
+  },
+  {
+   "name": "g1-m12 2026-12-16: 16 GB at 83 MB/s swap-out is live, no leak",
+   "host": {
+    "origin": "g1-m12",
+    "swapUsedMegabytes": 15967,
+    "swapOutMegabytesPerSecond": 82.71,
+    "ownedShareBasisPoints": 2400,
+    "staleSeconds": 900,
+    "leakSeconds": 900,
+    "holders": [
+     {
+      "pid": 1,
+      "command": "ChatGPT",
+      "compressedMegabytes": 1123,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     },
+     {
+      "pid": 2,
+      "command": "sh boot.sh run",
+      "compressedMegabytes": 3191,
+      "class": "own",
+      "ageSeconds": 90000,
+      "cpuBasisPoints": 10
+     },
+     {
+      "pid": 3,
+      "command": "git fsmonitor--daemon run",
+      "compressedMegabytes": 2189,
+      "class": "own",
+      "ageSeconds": 7200,
+      "cpuBasisPoints": 5
+     },
+     {
+      "pid": 4,
+      "command": "Claude",
+      "compressedMegabytes": 536,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     }
+    ]
+   },
+   "expect": {
+    "leak": false,
+    "stopStage": false,
+    "restart": [],
+    "findings": []
+   }
+  },
+  {
+   "name": "only foreign holders and a leak of 2000 s above the reboot line ask for a restart of the machine",
+   "host": {
+    "origin": "g1-m17",
+    "swapUsedMegabytes": 14000,
+    "swapOutMegabytesPerSecond": 0.2,
+    "ownedShareBasisPoints": 400,
+    "staleSeconds": 900,
+    "leakSeconds": 2000,
+    "holders": [
+     {
+      "pid": 1,
+      "command": "ChatGPT",
+      "compressedMegabytes": 7470,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     },
+     {
+      "pid": 2,
+      "command": "Claude",
+      "compressedMegabytes": 536,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     }
+    ]
+   },
+   "expect": {
+    "leak": true,
+    "stopStage": false,
+    "restart": [],
+    "findings": [
+     {
+      "id": "swap-leak-foreign",
+      "pid": 1,
+      "command": "ChatGPT",
+      "megabytes": 7470,
+      "text": {
+       "en": "ChatGPT holds about 7470 MB of swapped memory on g1-m17; it is not ours: quit it or restart the machine.",
+       "de": "ChatGPT hält etwa 7470 MB ausgelagerten Speicher auf g1-m17; er gehört nicht uns: beenden oder die Maschine neu starten."
+      }
+     },
+     {
+      "id": "swap-leak-foreign",
+      "pid": 2,
+      "command": "Claude",
+      "megabytes": 536,
+      "text": {
+       "en": "Claude holds about 536 MB of swapped memory on g1-m17; it is not ours: quit it or restart the machine.",
+       "de": "Claude hält etwa 536 MB ausgelagerten Speicher auf g1-m17; er gehört nicht uns: beenden oder die Maschine neu starten."
+      }
+     },
+     {
+      "id": "swap-leak-reboot",
+      "pid": null,
+      "command": null,
+      "megabytes": 14000,
+      "text": {
+       "en": "g1-m17 keeps 14000 MB of swap that no process of ours holds; only a restart of the machine releases it (a decision of the operator).",
+       "de": "g1-m17 hält 14000 MB Swap, den kein Prozess von uns hält; nur ein Neustart der Maschine gibt ihn frei (Entscheidung des Betreibers)."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "only foreign holders and a leak of 100 s do not ask for a restart yet",
+   "host": {
+    "origin": "g1-m17",
+    "swapUsedMegabytes": 14000,
+    "swapOutMegabytesPerSecond": 0.2,
+    "ownedShareBasisPoints": 400,
+    "staleSeconds": 900,
+    "leakSeconds": 100,
+    "holders": [
+     {
+      "pid": 1,
+      "command": "ChatGPT",
+      "compressedMegabytes": 7470,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     }
+    ]
+   },
+   "expect": {
+    "leak": true,
+    "stopStage": false,
+    "restart": [],
+    "findings": [
+     {
+      "id": "swap-leak-foreign",
+      "pid": 1,
+      "command": "ChatGPT",
+      "megabytes": 7470,
+      "text": {
+       "en": "ChatGPT holds about 7470 MB of swapped memory on g1-m17; it is not ours: quit it or restart the machine.",
+       "de": "ChatGPT hält etwa 7470 MB ausgelagerten Speicher auf g1-m17; er gehört nicht uns: beenden oder die Maschine neu starten."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "an own holder that is busy (5 percent of a core) is neither restarted nor reported",
+   "host": {
+    "origin": "g1-m17",
+    "swapUsedMegabytes": 14000,
+    "swapOutMegabytesPerSecond": 0.2,
+    "ownedShareBasisPoints": 400,
+    "staleSeconds": 900,
+    "leakSeconds": 100,
+    "holders": [
+     {
+      "pid": 2,
+      "command": "sh boot.sh run",
+      "compressedMegabytes": 3191,
+      "class": "own",
+      "ageSeconds": 90000,
+      "cpuBasisPoints": 500
+     }
+    ]
+   },
+   "expect": {
+    "leak": true,
+    "stopStage": false,
+    "restart": [],
+    "findings": []
+   }
+  },
+  {
+   "name": "an own holder younger than an hour is neither restarted nor reported",
+   "host": {
+    "origin": "g1-m17",
+    "swapUsedMegabytes": 14000,
+    "swapOutMegabytesPerSecond": 0.2,
+    "ownedShareBasisPoints": 400,
+    "staleSeconds": 900,
+    "leakSeconds": 100,
+    "holders": [
+     {
+      "pid": 2,
+      "command": "sh boot.sh run",
+      "compressedMegabytes": 3191,
+      "class": "own",
+      "ageSeconds": 3599,
+      "cpuBasisPoints": 0
+     }
+    ]
+   },
+   "expect": {
+    "leak": true,
+    "stopStage": false,
+    "restart": [],
+    "findings": []
+   }
+  },
+  {
+   "name": "our share at exactly 30 percent is no leak",
+   "host": {
+    "origin": "g1-m17",
+    "swapUsedMegabytes": 27964,
+    "swapOutMegabytesPerSecond": 0.5,
+    "ownedShareBasisPoints": 3000,
+    "staleSeconds": 900,
+    "leakSeconds": 900,
+    "holders": [
+     {
+      "pid": 1,
+      "command": "ChatGPT",
+      "compressedMegabytes": 1123,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     },
+     {
+      "pid": 2,
+      "command": "sh boot.sh run",
+      "compressedMegabytes": 3191,
+      "class": "own",
+      "ageSeconds": 90000,
+      "cpuBasisPoints": 10
+     },
+     {
+      "pid": 3,
+      "command": "git fsmonitor--daemon run",
+      "compressedMegabytes": 2189,
+      "class": "own",
+      "ageSeconds": 7200,
+      "cpuBasisPoints": 5
+     },
+     {
+      "pid": 4,
+      "command": "Claude",
+      "compressedMegabytes": 536,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     }
+    ]
+   },
+   "expect": {
+    "leak": false,
+    "stopStage": false,
+    "restart": [],
+    "findings": []
+   }
+  },
+  {
+   "name": "swap one megabyte below the minimum is no leak",
+   "host": {
+    "origin": "g1-m17",
+    "swapUsedMegabytes": 8191,
+    "swapOutMegabytesPerSecond": 0.5,
+    "ownedShareBasisPoints": 400,
+    "staleSeconds": 900,
+    "leakSeconds": 900,
+    "holders": [
+     {
+      "pid": 1,
+      "command": "ChatGPT",
+      "compressedMegabytes": 1123,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     },
+     {
+      "pid": 2,
+      "command": "sh boot.sh run",
+      "compressedMegabytes": 3191,
+      "class": "own",
+      "ageSeconds": 90000,
+      "cpuBasisPoints": 10
+     },
+     {
+      "pid": 3,
+      "command": "git fsmonitor--daemon run",
+      "compressedMegabytes": 2189,
+      "class": "own",
+      "ageSeconds": 7200,
+      "cpuBasisPoints": 5
+     },
+     {
+      "pid": 4,
+      "command": "Claude",
+      "compressedMegabytes": 536,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     }
+    ]
+   },
+   "expect": {
+    "leak": false,
+    "stopStage": false,
+    "restart": [],
+    "findings": []
+   }
+  },
+  {
+   "name": "an unknown share is no leak",
+   "host": {
+    "origin": "g1-m17",
+    "swapUsedMegabytes": 27964,
+    "swapOutMegabytesPerSecond": 0.5,
+    "ownedShareBasisPoints": null,
+    "staleSeconds": 900,
+    "leakSeconds": 900,
+    "holders": [
+     {
+      "pid": 1,
+      "command": "ChatGPT",
+      "compressedMegabytes": 1123,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     },
+     {
+      "pid": 2,
+      "command": "sh boot.sh run",
+      "compressedMegabytes": 3191,
+      "class": "own",
+      "ageSeconds": 90000,
+      "cpuBasisPoints": 10
+     },
+     {
+      "pid": 3,
+      "command": "git fsmonitor--daemon run",
+      "compressedMegabytes": 2189,
+      "class": "own",
+      "ageSeconds": 7200,
+      "cpuBasisPoints": 5
+     },
+     {
+      "pid": 4,
+      "command": "Claude",
+      "compressedMegabytes": 536,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     }
+    ]
+   },
+   "expect": {
+    "leak": false,
+    "stopStage": false,
+    "restart": [],
+    "findings": []
+   }
+  },
+  {
+   "name": "a stale period of 299 s is no leak yet",
+   "host": {
+    "origin": "g1-m17",
+    "swapUsedMegabytes": 27964,
+    "swapOutMegabytesPerSecond": 0.5,
+    "ownedShareBasisPoints": 400,
+    "staleSeconds": 299,
+    "leakSeconds": 900,
+    "holders": [
+     {
+      "pid": 1,
+      "command": "ChatGPT",
+      "compressedMegabytes": 1123,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     },
+     {
+      "pid": 2,
+      "command": "sh boot.sh run",
+      "compressedMegabytes": 3191,
+      "class": "own",
+      "ageSeconds": 90000,
+      "cpuBasisPoints": 10
+     },
+     {
+      "pid": 3,
+      "command": "git fsmonitor--daemon run",
+      "compressedMegabytes": 2189,
+      "class": "own",
+      "ageSeconds": 7200,
+      "cpuBasisPoints": 5
+     },
+     {
+      "pid": 4,
+      "command": "Claude",
+      "compressedMegabytes": 536,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     }
+    ]
+   },
+   "expect": {
+    "leak": false,
+    "stopStage": false,
+    "restart": [],
+    "findings": []
+   }
+  },
+  {
+   "name": "only the five largest holders are named",
+   "host": {
+    "origin": "g1-m17",
+    "swapUsedMegabytes": 20000,
+    "swapOutMegabytesPerSecond": 0.5,
+    "ownedShareBasisPoints": 400,
+    "staleSeconds": 900,
+    "leakSeconds": 100,
+    "holders": [
+     {
+      "pid": 1,
+      "command": "app1",
+      "compressedMegabytes": 101,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     },
+     {
+      "pid": 2,
+      "command": "app2",
+      "compressedMegabytes": 102,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     },
+     {
+      "pid": 3,
+      "command": "app3",
+      "compressedMegabytes": 103,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     },
+     {
+      "pid": 4,
+      "command": "app4",
+      "compressedMegabytes": 104,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     },
+     {
+      "pid": 5,
+      "command": "app5",
+      "compressedMegabytes": 105,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     },
+     {
+      "pid": 6,
+      "command": "app6",
+      "compressedMegabytes": 106,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     },
+     {
+      "pid": 7,
+      "command": "app7",
+      "compressedMegabytes": 107,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     },
+     {
+      "pid": 8,
+      "command": "app8",
+      "compressedMegabytes": 108,
+      "class": "foreign",
+      "ageSeconds": 0,
+      "cpuBasisPoints": 0
+     }
+    ]
+   },
+   "expect": {
+    "leak": true,
+    "stopStage": false,
+    "restart": [],
+    "findings": [
+     {
+      "id": "swap-leak-foreign",
+      "pid": 8,
+      "command": "app8",
+      "megabytes": 108,
+      "text": {
+       "en": "app8 holds about 108 MB of swapped memory on g1-m17; it is not ours: quit it or restart the machine.",
+       "de": "app8 hält etwa 108 MB ausgelagerten Speicher auf g1-m17; er gehört nicht uns: beenden oder die Maschine neu starten."
+      }
+     },
+     {
+      "id": "swap-leak-foreign",
+      "pid": 7,
+      "command": "app7",
+      "megabytes": 107,
+      "text": {
+       "en": "app7 holds about 107 MB of swapped memory on g1-m17; it is not ours: quit it or restart the machine.",
+       "de": "app7 hält etwa 107 MB ausgelagerten Speicher auf g1-m17; er gehört nicht uns: beenden oder die Maschine neu starten."
+      }
+     },
+     {
+      "id": "swap-leak-foreign",
+      "pid": 6,
+      "command": "app6",
+      "megabytes": 106,
+      "text": {
+       "en": "app6 holds about 106 MB of swapped memory on g1-m17; it is not ours: quit it or restart the machine.",
+       "de": "app6 hält etwa 106 MB ausgelagerten Speicher auf g1-m17; er gehört nicht uns: beenden oder die Maschine neu starten."
+      }
+     },
+     {
+      "id": "swap-leak-foreign",
+      "pid": 5,
+      "command": "app5",
+      "megabytes": 105,
+      "text": {
+       "en": "app5 holds about 105 MB of swapped memory on g1-m17; it is not ours: quit it or restart the machine.",
+       "de": "app5 hält etwa 105 MB ausgelagerten Speicher auf g1-m17; er gehört nicht uns: beenden oder die Maschine neu starten."
+      }
+     },
+     {
+      "id": "swap-leak-foreign",
+      "pid": 4,
+      "command": "app4",
+      "megabytes": 104,
+      "text": {
+       "en": "app4 holds about 104 MB of swapped memory on g1-m17; it is not ours: quit it or restart the machine.",
+       "de": "app4 hält etwa 104 MB ausgelagerten Speicher auf g1-m17; er gehört nicht uns: beenden oder die Maschine neu starten."
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

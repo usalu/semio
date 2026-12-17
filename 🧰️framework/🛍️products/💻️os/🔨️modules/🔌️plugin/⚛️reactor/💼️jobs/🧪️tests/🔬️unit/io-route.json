@@ -1,0 +1,23 @@
+{
+  "source": "s.stdio.json@rfc8259/*",
+  "target": "s.jobtest.unregistered@1/*",
+  "text": "{}",
+  "error": "job.io-run",
+  "message": "no local io entry for hop s.stdio.json@rfc8259/* -> s.jobtest.unregistered@1/*",
+  "retirement": {
+    "input": [
+      1,
+      2,
+      3
+    ],
+    "output": [
+      4,
+      5,
+      6
+    ],
+    "closeTurns": 1
+  },
+  "insufficientCopyMessage": "snapshot receiving frame retirement exceeds original physical grant",
+  "copyBytes": 1048576,
+  "items": 16384
+}

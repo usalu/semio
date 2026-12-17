@@ -1,0 +1,11 @@
+# Ordinal Nested Work Audit
+
+The ordinal operation receiver used the constant `STEP_WORK` for every nested binding, whereas the tagged receiver asks the binding for its selected work and passes that amount to the nested owner. The underlying owner can require more work than one unit and returns without advancing when the limit is too small. The ordinal receiver now quotes and passes the selected work; its `step_in` checks the enclosing effect credit before dispatching the nested action. Local selections retain their existing handling.
+
+The browser trace establishes a repeated depth-seven receiver action quoted with one unit plus invocation work; it does not yet expose the nested owner's selected work, so it does not prove that this contract discrepancy is the observed stall's only cause.
+
+`OwnedAdvanceSelection::Nested` now carries its work so the generated bindings and container wrappers forward the exact quote without new forwarding methods. The language-neutral fixture under the DSL receiving tests and ticket's SQLite/Python `ordinal-nested-work-oracle.py` check the independent credit threshold and source contract. The source check failed before the change and passed afterward. The companion test `original_operation_forwards_selected_nested_work` drives a real ordinal parser into a synthetic nested binding and checks that the actual quote reaches it. Coordinated real Raster browser validation remains necessary.
+
+Native run `20261210T195835908Z-46304-qst2ma` compiled but exhausted the setup loop before reaching the nested binding. The fixture originally granted only 4096 capacity bytes and depth 16, unlike the neighboring established parser fixture's 65536 bytes and depth 128. The test now uses those established bounds and emits its phase, demand, and remaining grant if it fails again. An alternate queued rerun was cancelled before admission in favor of the original governed route.
+
+The governed exact rerun `20261210T202101827Z-81638-c8gmh3` passed: one test passed, 57 filtered, exit code zero. It exercised the selected work cases 1, 3 and 8 and paid cursor retirement. The test-only grant correction therefore resolves the reproduced setup failure; the individual denied parser demand from the first run was not measured.

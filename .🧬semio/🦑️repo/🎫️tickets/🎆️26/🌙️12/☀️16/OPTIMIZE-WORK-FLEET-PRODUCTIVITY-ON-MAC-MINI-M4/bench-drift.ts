@@ -1,0 +1,6 @@
+import{readdirSync}from"node:fs";import{join}from"node:path";
+import{readSealedReceiptV1,readSealedPointerV1,sealedDriftSessionV1,sealedEntryOfV1,sealedStoreDirectoryV1,sealedTreeDriftV1,sealedPointerOfV1}from"/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🟦️.ts";
+const root=process.cwd(),store=sealedStoreDirectoryV1(root),trees=[];
+for(const name of readdirSync(store)){try{const pointer=JSON.parse(require("node:fs").readFileSync(join(store,name,"current.json"),"utf8")),entry=sealedEntryOfV1(root,pointer.entry),tree=readSealedReceiptV1(entry,pointer.digest)?.tree;if(tree)trees.push(tree);}catch{}}
+const run=(label:string,session?:ReturnType<typeof sealedDriftSessionV1>)=>{const t=performance.now();let changed=0;for(const tree of trees)changed+=sealedTreeDriftV1(root,tree,undefined,undefined,session).changed.length;console.log(JSON.stringify({label,entries:trees.length,changed,ms:Math.round(performance.now()-t)}));};
+run("drift of every entry, no session");run("drift of every entry, one session",sealedDriftSessionV1());run("drift of every entry, no session (again)");run("drift of every entry, one session (again)",sealedDriftSessionV1());

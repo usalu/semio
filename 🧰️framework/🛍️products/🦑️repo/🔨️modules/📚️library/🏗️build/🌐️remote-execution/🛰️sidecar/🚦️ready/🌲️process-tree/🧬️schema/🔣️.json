@@ -132,6 +132,20 @@
       "required": ["name", "rows", "root", "extra", "tree", "before", "alive"],
       "properties": {"name": {"type": "string"}, "rows": {"type": "string"}, "root": {"type": "integer"}, "extra": {"type": "array", "items": {"type": "integer"}}, "tree": {"type": "object", "additionalProperties": {"type": "integer"}}, "before": {"type": "object", "additionalProperties": {"type": "integer"}}, "alive": {"type": "boolean"}}
     },
+    "TableTexts": {
+      "const": {
+        "en": {
+          "timeout": "The process table could not be read within {seconds} s; nothing is ended and nothing counts as exited.",
+          "failed": "The process table could not be read (the command failed or listed nothing); nothing is ended and nothing counts as exited.",
+          "aborted": "The read of the process table was cancelled; nothing is ended and nothing counts as exited."
+        },
+        "de": {
+          "timeout": "Die Prozesstabelle ließ sich nicht innerhalb von {seconds} s lesen; nichts wird beendet und nichts gilt als beendet.",
+          "failed": "Die Prozesstabelle ließ sich nicht lesen (der Befehl scheiterte oder listete nichts); nichts wird beendet und nichts gilt als beendet.",
+          "aborted": "Das Lesen der Prozesstabelle wurde abgebrochen; nichts wird beendet und nichts gilt als beendet."
+        }
+      }
+    },
     "SenderTexts": {
       "const": {
         "en": {

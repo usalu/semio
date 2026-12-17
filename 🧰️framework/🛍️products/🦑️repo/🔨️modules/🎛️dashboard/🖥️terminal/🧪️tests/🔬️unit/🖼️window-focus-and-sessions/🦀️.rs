@@ -31,7 +31,7 @@ fn disconnected_agent_observation_is_stale_and_cannot_stop_a_local_session() {
     dashboard.windows[0].pane.selected = agent;
     assert!(dashboard.selected_session_id(0).is_none());
     dashboard.perform(&mut tui, Action::StopTask);
-    assert!(!dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::Stop { .. } | ClientMsg::StopRun { .. } | ClientMsg::StopLaunch { .. })));
+    assert!(!dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::TaskAction { action: dashboard_wire::ipc::TaskAction::Stop, .. } | ClientMsg::StopLaunch { .. })));
     dashboard.apply(&mut tui, Message::Disconnected("fixture connection".into()));
     dashboard.frame(&mut tui);
     assert!(dashboard.windows[0].pane.rows.iter().any(|(text, _)| text.contains("awaiting a fresh observation")));
@@ -94,13 +94,12 @@ fn confirmation_is_operable_with_the_mouse() {
   tui.render();
   let rect = tui.scene.rect(dashboard.windows[index].list);
   let click = |row| Event::Mouse(MouseEvent { kind: MouseKind::Down(MouseButton::Left), pos: Pos { x: rect.x + 2, y: rect.y + row }, mods: 0, clicks: 1 });
-  press(&mut dashboard, &mut tui, &[click(0)]);
+  press(&mut dashboard, &mut tui, &[click(1)]);
   assert!(spawned(&dashboard).is_empty());
-  let row = match &tui.scene.node(dashboard.windows[index].list).content {
-    NodeContent::Widget(WidgetState::List(list)) => list.items.iter().position(|line| line.contains("[ Start ]")).unwrap(),
-    _ => panic!("confirmation list expected"),
-  };
-  press(&mut dashboard, &mut tui, &[click(row as u16)]);
+  let NodeContent::Widget(WidgetState::List(list)) = &tui.scene.node(dashboard.windows[index].list).content else { panic!("confirmation list expected") };
+  assert_eq!(list.selected, 0);
+  assert!(list.items[0].contains("[ Start ]"));
+  press(&mut dashboard, &mut tui, &[click(0)]);
   assert_eq!(spawned(&dashboard).len(), 1);
 }
 
@@ -184,6 +183,203 @@ fn selection_before_connection_retains_an_owned_cancellable_start() {
   press(&mut dashboard, &mut tui, &[ctrl('b'), key('c')]);
   assert!(dashboard.link.pending.is_empty());
   assert_eq!(dashboard.sessions[&session_id].code, Some(130));
+}
+
+#[test]
+fn cancelling_a_queued_start_settles_once_without_sending_stop_or_kill() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("queued-cancellation.json")).unwrap();
+    for language in cases["languages"].as_array().unwrap().iter().map(|value| value.as_str().unwrap()) {
+        for case in cases["cases"].as_array().unwrap() {
+            let (mut dashboard, mut tui) = dashboard_with(Preferences { language: Some(language.into()), ..Default::default() });
+            let running = case["initial"] == "running";
+            if running {
+                dashboard.link.online_for_test = true;
+                dashboard.link.restoring = false;
+            }
+            start_through_the_launcher(&mut dashboard, &mut tui, cases["command"].as_str().unwrap());
+            let session_id = dashboard.sessions.keys().next().unwrap().clone();
+            if running {
+                let mut info = dashboard.sessions[&session_id].clone();
+                info.status = SessionStatus::Running;
+                info.started_ms = 10;
+                info.pid = Some(42);
+                info.incarnation = "instance-1-2-3".into();
+                dashboard.apply(&mut tui, Message::Control(ServerMsg::SessionChanged { session: Box::new(info) }));
+            } else {
+                assert_eq!(dashboard.link.pending.len(), 1);
+            }
+            dashboard.link.outbox.clear();
+            let mut settled = None;
+            for action in case["actions"].as_array().unwrap() {
+                if action == "stop" {
+                    press(&mut dashboard, &mut tui, &[ctrl('b'), key('c')]);
+                } else {
+                    dashboard.perform(&mut tui, Action::KillTask);
+                }
+                let session = &dashboard.sessions[&session_id];
+                if case["settled"] == true {
+                    assert_eq!((session.status, session.code), (SessionStatus::Exited, Some(130)));
+                    let ended = session.ended_ms.expect("local cancellation has a settlement time");
+                    assert_eq!(*settled.get_or_insert(ended), ended);
+                } else {
+                    assert_eq!(session.status, SessionStatus::Running);
+                    assert!(session.ended_ms.is_none());
+                }
+            }
+            if !running {
+                assert!(dashboard.link.pending.is_empty());
+                dashboard.link.online_for_test = true;
+                dashboard.link.restoring = true;
+                dashboard.apply(&mut tui, Message::Control(ServerMsg::ReplayComplete { session_id: None }));
+            }
+            let wire: Vec<_> = dashboard.link.outbox.iter().filter_map(|message| match message {
+                ClientMsg::TaskAction { action: dashboard_wire::ipc::TaskAction::Stop, .. } => Some("guarded_stop"),
+                ClientMsg::StopLaunch { .. } => Some("stop_launch"),
+                ClientMsg::TaskAction { action: dashboard_wire::ipc::TaskAction::Kill, .. } => Some("kill"),
+                ClientMsg::SpawnGroup { .. } => Some("spawn_group"),
+                _ => None,
+            }).collect();
+            assert_eq!(serde_json::json!(wire), case["wire"], "{language} {}", case["name"]);
+        }
+    }
+}
+
+#[test]
+fn reconnect_reconciles_only_a_complete_daemon_inventory_and_releases_start() {
+    let data: serde_json::Value = serde_json::from_str(include_str!("reconnect-session-authority.json")).unwrap();
+    let status = |value: &serde_json::Value| match value.as_str().unwrap() {
+        "pending" => SessionStatus::Pending,
+        "running" => SessionStatus::Running,
+        "stopping" => SessionStatus::Stopping,
+        "exited" => SessionStatus::Exited,
+        "interrupted" => SessionStatus::Interrupted,
+        name => panic!("{name}"),
+    };
+    let command = data["command"].as_str().unwrap();
+    let log = data["log"].as_str().unwrap();
+    for language in data["languages"].as_array().unwrap().iter().map(|value| value.as_str().unwrap()) {
+        for case in data["cases"].as_array().unwrap() {
+            let name = case["name"].as_str().unwrap();
+            let delivery = case["delivery"].as_str().unwrap();
+            let mut observed = status(&case["status"]);
+            let (mut dashboard, mut tui) = dashboard_with(Preferences { language: Some(language.into()), ..Default::default() });
+            dashboard.link.online_for_test = delivery != "queued";
+            dashboard.link.restoring = false;
+            dashboard.apply(&mut tui, Message::Control(ServerMsg::LaunchEpoch { epoch: "launch-test".into() }));
+            start_through_the_launcher(&mut dashboard, &mut tui, command);
+            let session_id = dashboard.sessions.keys().next().unwrap().clone();
+            let mut info = dashboard.sessions[&session_id].clone();
+            if delivery == "observed" {
+                info.status = observed;
+                info.started_ms = 10;
+                info.pid = Some(42);
+                dashboard.apply(&mut tui, Message::Control(ServerMsg::SessionChanged { session: Box::new(info.clone()) }));
+            }
+            dashboard.apply(&mut tui, Message::Output { session_id: session_id.clone(), data: log.as_bytes().to_vec() });
+            let window = dashboard.windows.iter().position(|window| window.session().is_some_and(|session| session.session_id == session_id)).unwrap();
+            let node = dashboard.terminal_node(window).unwrap();
+            dashboard.apply(&mut tui, Message::Disconnected("test disconnect".into()));
+            dashboard.link.online_for_test = true;
+            dashboard.state = LinkState::Connected;
+            if case["authoritative"] != false { dashboard.begin_session_attach(); }
+            for page in case["pages"].as_array().unwrap() {
+                let more = page["more"].as_bool().unwrap();
+                let mut sessions = Vec::new();
+                if page["observed"].is_string() {
+                    observed = status(&page["observed"]);
+                    info.status = observed;
+                    sessions.push(info.clone());
+                }
+                dashboard.apply(&mut tui, Message::Control(ServerMsg::Sessions { sessions, more }));
+                if more { assert_eq!(dashboard.sessions[&session_id].status, observed, "{language} {name}"); }
+            }
+            if case["interrupted"] == true {
+                dashboard.apply(&mut tui, Message::Disconnected("test second disconnect".into()));
+                dashboard.apply(&mut tui, Message::Control(ServerMsg::Sessions { sessions: Vec::new(), more: false }));
+            }
+            let expected = status(&case["expected"]);
+            assert_eq!(dashboard.sessions[&session_id].status, expected, "{language} {name}");
+            assert_eq!(dashboard.windows[window].session().unwrap().status, expected, "{language} {name}");
+            assert!(matches!(&tui.scene.node(node).content, NodeContent::Widget(WidgetState::Terminal(terminal)) if !terminal.screen.find(log).is_empty()), "{language} {name}");
+            if delivery == "queued" { assert_eq!(dashboard.link.pending.len(), 1); }
+            if delivery == "unconfirmed" { assert!(dashboard.link.sent_starts.contains_key(&session_id)); }
+            if case["relaunch"] == true {
+                dashboard.apply(&mut tui, Message::Control(ServerMsg::ReplayComplete { session_id: None }));
+                dashboard.link.outbox.clear();
+                start_through_the_launcher(&mut dashboard, &mut tui, command);
+                let launches: Vec<_> = dashboard.link.outbox.iter().filter_map(|message| match message {
+                    ClientMsg::SpawnGroup { members, .. } => members.first().map(|member| member.session_id.as_str()),
+                    _ => None,
+                }).collect();
+                assert_eq!(launches.len(), 1, "{language} {name}");
+                assert_ne!(launches[0], session_id, "{language} {name}");
+            }
+        }
+    }
+}
+
+#[test]
+fn overview_waits_for_explicit_selection_after_the_selected_task_is_removed() {
+    use dashboard_terminal::testing::RowAction;
+    let data: serde_json::Value = serde_json::from_str(include_str!("removed-task-selection.json")).unwrap();
+    for language in data["languages"].as_array().unwrap().iter().map(|value| value.as_str().unwrap()) {
+        for case in data["cases"].as_array().unwrap() {
+            let (mut dashboard, mut tui) = dashboard_with(Preferences { language: Some(language.into()), ..Default::default() });
+            let scenario = case["name"].as_str().unwrap();
+            let ready = case["selected"][0] == "open_ready";
+            let selected_id = case["selected"][1].as_str().unwrap();
+            for (position, id) in ["api", "worker"].into_iter().enumerate() {
+                let status = if id == "worker" || ready { SessionStatus::Running } else { SessionStatus::Exited };
+                let mut info = session(id, label("dev", id, ""), status, None);
+                info.started_ms = 100 + position as u64;
+                info.pid = Some(42 + position as u32);
+                if ready && id == selected_id { info.ready_url = Some("http://127.0.0.1:6061/".into()); }
+                dashboard.update_session(&mut tui, info);
+            }
+            dashboard.focus_window(&mut tui, 0);
+            if let Some(query) = case["filter"].as_str() {
+                press(&mut dashboard, &mut tui, &[ctrl('b'), key('i'), Event::Paste(query.into()), named(Key::Enter)]);
+            }
+            let selected = if ready { RowAction::OpenReady(selected_id.into()) } else { RowAction::Session(selected_id.into()) };
+            let position = |dashboard: &Dashboard, action: &RowAction| dashboard.windows[0].pane.rows.iter()
+                .position(|(_, candidate)| candidate == action).unwrap();
+            dashboard.windows[0].pane.selected = position(&dashboard, &selected);
+            dashboard.apply(&mut tui, Message::Control(ServerMsg::SessionRemoved { session_id: case["removed"].as_str().unwrap().into() }));
+            dashboard.frame(&mut tui);
+            assert_eq!(dashboard.selected_session_id(0), case["expected"].as_str(), "{language} {scenario}");
+            dashboard.link.online_for_test = true;
+            dashboard.link.restoring = false;
+            if case["expected"].is_null() {
+                let mut other = dashboard.sessions["worker"].clone();
+                other.title = Some("still running".into());
+                dashboard.apply(&mut tui, Message::Control(ServerMsg::SessionChanged { session: Box::new(other) }));
+                assert_eq!(dashboard.windows[0].pane.current(), Some(&RowAction::None));
+                let (window_count, sent) = (dashboard.windows.len(), dashboard.link.outbox.len());
+                let rect = tui.scene.rect(dashboard.windows[0].list);
+                press(&mut dashboard, &mut tui, &[pointer(MouseKind::Down(MouseButton::Left), Pos { x: rect.x + 1, y: rect.y }), named(Key::Enter)]);
+                dashboard.perform(&mut tui, Action::StopTask);
+                dashboard.perform(&mut tui, Action::KillTask);
+                assert_eq!(dashboard.windows.len(), window_count);
+                assert_eq!(dashboard.link.outbox.len(), sent);
+                assert!(dashboard.selected_session_id(0).is_none());
+            }
+            match case["navigate"].as_str() {
+                Some("down") => { press(&mut dashboard, &mut tui, &[named(Key::Down)]); }
+                Some("filter") => { press(&mut dashboard, &mut tui, &[ctrl('b'), key('i'), Event::Paste("bun".into()), named(Key::Enter)]); }
+                Some("click") => {
+                    let rect = tui.scene.rect(dashboard.windows[0].list);
+                    let row = position(&dashboard, &RowAction::Session("worker".into())) - dashboard.windows[0].pane.offset;
+                    press(&mut dashboard, &mut tui, &[pointer(MouseKind::Down(MouseButton::Left), Pos { x: rect.x + 1, y: rect.y + row as u16 })]);
+                }
+                _ => {}
+            }
+            if let Some(target) = case["expectedAfterNavigation"].as_str().or_else(|| case["expected"].as_str()) {
+                assert_eq!(dashboard.selected_session_id(0), Some(target), "{language} {scenario}");
+                dashboard.perform(&mut tui, Action::StopTask);
+                assert!(dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::TaskAction { session_id, action: dashboard_wire::ipc::TaskAction::Stop, .. } if session_id == target)));
+            }
+        }
+    }
 }
 
 #[test]
@@ -454,7 +650,7 @@ fn stops_issued_offline_reconcile_the_exact_running_instance() {
         let id = command["session_id"].as_str().unwrap().to_string();
         let pid = command["pid"].as_u64().unwrap() as u32;
         let started_ms = command["started_ms"].as_u64().unwrap();
-        let original = SessionInfo { session_id: id.clone(), status: SessionStatus::Running, pid: Some(pid), started_ms, ..Default::default() };
+        let original = SessionInfo { session_id: id.clone(), incarnation: "instance-1-2-3".into(), status: SessionStatus::Running, pid: Some(pid), started_ms, ..Default::default() };
         dashboard.apply(&mut tui, Message::Control(ServerMsg::SessionChanged { session: Box::new(original.clone()) }));
         dashboard.reveal_session(&mut tui, &id);
         let index = dashboard.focused_index(&tui);
@@ -462,7 +658,7 @@ fn stops_issued_offline_reconcile_the_exact_running_instance() {
         if previously_sent {
             dashboard.link.online_for_test = true;
             dashboard.control_session(&mut tui, index, "stop-task");
-            assert!(dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::StopRun { .. })));
+            assert!(dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::TaskAction { action: dashboard_wire::ipc::TaskAction::Stop, .. })));
             let unrelated = serde_json::from_value(stops["unrelatedError"].clone()).unwrap();
             dashboard.apply(&mut tui, Message::Control(unrelated));
             dashboard.link.outbox.clear();
@@ -473,23 +669,26 @@ fn stops_issued_offline_reconcile_the_exact_running_instance() {
             dashboard.control_session(&mut tui, index, "stop-task");
             assert_eq!(dashboard.notice.as_deref(), stops["waiting"]["en"].as_str());
         }
-        assert!(!dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::StopRun { .. })));
+        assert!(!dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::TaskAction { action: dashboard_wire::ipc::TaskAction::Stop, .. })));
         dashboard.link.online_for_test = true;
         dashboard.link.restoring = true;
         dashboard.state = LinkState::Connected;
         let replay = match case["replay"].as_str().unwrap() {
             "same" => vec![original.clone()],
-            "replacement" => vec![SessionInfo { pid: Some(pid+1), ..original.clone() }],
+            "replacement" => vec![SessionInfo { pid: Some(pid+1), incarnation: "instance-1-2-4".into(), ..original.clone() }],
             "stopping" => vec![SessionInfo { status: SessionStatus::Stopping, ..original.clone() }],
             "missing" => vec![],
             value => panic!("unexpected replay {value}"),
         };
         dashboard.apply(&mut tui, Message::Control(ServerMsg::Sessions { sessions: replay, more: false }));
-        assert!(!dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::StopRun { .. })));
+        assert!(!dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::TaskAction { action: dashboard_wire::ipc::TaskAction::Stop, .. })));
         dashboard.apply(&mut tui, Message::Control(ServerMsg::ReplayComplete { session_id: None }));
-        let sent: Vec<_> = dashboard.link.outbox.iter().filter(|message| matches!(message, ClientMsg::StopRun { .. })).collect();
+        let sent: Vec<_> = dashboard.link.outbox.iter().filter(|message| matches!(message, ClientMsg::TaskAction { action: dashboard_wire::ipc::TaskAction::Stop, .. })).collect();
         assert_eq!(sent.len(), usize::from(case["sent"].as_bool().unwrap()), "{}", case["name"]);
-        if let Some(sent) = sent.first() { assert_eq!(serde_json::to_value(sent).unwrap(), *command); }
+        if let Some(ClientMsg::TaskAction { session_id, incarnation, .. }) = sent.first().copied() {
+            assert_eq!(session_id, &id);
+            assert_eq!(incarnation, &original.incarnation);
+        }
     }
 }
 

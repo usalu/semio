@@ -1,0 +1,12 @@
+{
+  "original": ["1.00", "-2", "3e0"],
+  "replacement": ["150", "0", "-4.25"],
+  "turns": [
+    { "event": "short", "cursor": 0, "post": ["1.00", "-2", "3e0"] },
+    { "event": "foreign", "cursor": 0, "post": ["1.00", "-2", "3e0"] },
+    { "event": "apply", "cursor": 1, "post": ["150", "-2", "3e0"] },
+    { "event": "apply", "cursor": 2, "post": ["150", "0", "3e0"] },
+    { "event": "cancel", "cursor": 1, "post": ["150", "-2", "3e0"] },
+    { "event": "cancel", "cursor": 0, "post": ["1.00", "-2", "3e0"] }
+  ]
+}

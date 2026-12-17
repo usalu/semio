@@ -1,0 +1,53 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🟦️.ts
+@@ -46,7 +46,8 @@
+ 
+ /** 🎟️ Declares only the exact retained CAD child derived from its issued parent request. */
+ export function rootDevPlaygroundChildCapabilitiesV1(capabilities:NativeBuildCallerCapabilitiesV1,argv:readonly string[]):NativeBuildCallerCapabilitiesV1{
+- const child=rootDevPlaygroundPreparedChildV1(argv);
++ const request=rootDevPlaygroundRequestV1(argv);
++ const child=request?.guardedStage?["dev","playground",request.variant,request.renderer,request.profile,"--source-cut"]:rootDevPlaygroundPreparedChildV1(argv);
+  if(!child)return capabilities;
+  const original=JSON.stringify(["repo",...argv]);
+  if(JSON.stringify(capabilities.arguments)!==original||!capabilities.launches.some(launch=>JSON.stringify(launch)===original))throw Error("Exact original playground launch required");
+@@ -66,6 +67,7 @@
+   ]);
+   const { tool } = parseBuildInvocationV1([], environment);
+   const capabilities = rootDevPlaygroundChildCapabilitiesV1(createNativeBuildCallerCapabilitiesV1(root, argv, tool, { ...environment, SEMIO_BUILD_MODE: request.profile }), argv);
++  if (request.guardedStage) return capabilities;
+   const { generatedScanPortsV1 } = await import("../📡️scan-feed/🟦️.ts");
+   const ports = generatedScanPortsV1(root);
+   let generated: readonly (readonly string[])[];
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🟦️.ts
+@@ -21,6 +21,11 @@
+ }
+ 
+ //#region 🔖️DevScript
++/** 🧭️ Restricts guarded requests to the Original live workspace dispatch. */
++export function requireGuardedPlaygroundParentV1(request:Readonly<{guardedStage?:unknown}>,implementationRoot:string,workspace:string):void {
++ if(request.guardedStage&&resolve(implementationRoot)!==resolve(workspace))throw Error("Guarded playground requires its original workspace parent");
++}
++
+ export class DevScript extends Script {
+   protected async loadDevHubOwnerV1(): Promise<{ Owner: ScriptCommand; packageRoot: string }> {
+     const {loadRootCommandOwnerV1} = await import("../🗂️registry/🟦️.ts");
+@@ -59,6 +64,7 @@
+       const { readOwnedBuildInvocationV1 } = await import("../../🏗️build/📥️caller/🟦️.ts");
+       const original = readOwnedBuildInvocationV1(workspace, this.invocation, argv);
+       if (original.buildMode !== request.profile) throw Error("Playground profile must match the original native request");
++      requireGuardedPlaygroundParentV1(request, this.implementationRoot, workspace);
+       const { issueRepositoryScriptProvidersV1 } = await import("../../🏃️process/🔌️providers/🟦️.ts");
+       issueRepositoryScriptProvidersV1(process.env);
+       const [{ withRepositoryCacheStoreV1 }, { withRepositoryCompilerRuntimeEntriesV1 }] = await Promise.all([
+@@ -67,6 +73,10 @@
+       ]);
+       const control = createIssuedResourceControlV1(this.invocation, "dev:playground:bootstrap", 0);
+       return withRepositoryCompilerRuntimeEntriesV1(original.codeRoot, this.invocation, control, async () => {
++        if (request.guardedStage) {
++          const {withPreparedPlaygroundCutChildV1} = await import("./🎮️playground/📸️prepared/🟦️.ts");
++          return withPreparedPlaygroundCutChildV1(workspace, this.invocation, argv, control, {stdout:process.stdout,stderr:process.stderr});
++        }
+         if (request.sourceCut) {
+           if (resolve(this.implementationRoot) === resolve(workspace)) {
+             const {withPreparedPlaygroundCutChildV1} = await import("./🎮️playground/📸️prepared/🟦️.ts");

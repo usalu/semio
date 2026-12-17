@@ -1,0 +1,295 @@
+{
+  "units": "m",
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0.6,
+      0.4,
+      0.04
+    ]
+  ],
+  "datum": [
+    0.15,
+    0.2,
+    0.04
+  ],
+  "cut": {
+    "width": 0.008,
+    "length": 0.3,
+    "depth": 0.012
+  },
+  "machine": {
+    "bedWidth": 1.25,
+    "bedDepth": 2.5,
+    "fluteLength": 0.018,
+    "stroke": 0.04,
+    "approach": 0.01,
+    "feedTravel": 0.4,
+    "minimumWeb": 0.01,
+    "minimumEdge": 0.02,
+    "spindleRadius": 0.018,
+    "spindleHeight": 0.08,
+    "spindleBottomOffset": 0.02,
+    "headSize": [
+      0.08,
+      0.12,
+      0.08
+    ],
+    "headOffset": [
+      0,
+      0,
+      0.08
+    ],
+    "cupRadius": 0.025
+  },
+  "support": {
+    "bed": [
+      [
+        0,
+        0,
+        -0.04
+      ],
+      [
+        1.25,
+        2.5,
+        0
+      ]
+    ],
+    "cups": [
+      [
+        0.08,
+        0.08
+      ],
+      [
+        0.5,
+        0.08
+      ],
+      [
+        0.3,
+        0.32
+      ]
+    ],
+    "vacuumConfirmed": true
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok"
+    },
+    {
+      "id": "translated",
+      "shift": [
+        4.1,
+        -3.3,
+        1.3
+      ],
+      "expect": "Ok"
+    },
+    {
+      "id": "wrong-stock",
+      "material": "MildSteel",
+      "expect": "Material"
+    },
+    {
+      "id": "wrong-face",
+      "datum": [
+        0.15,
+        0.2,
+        0.039
+      ],
+      "expect": "Datum"
+    },
+    {
+      "id": "short-length",
+      "cut": {
+        "length": 0.006
+      },
+      "expect": "Cut"
+    },
+    {
+      "id": "no-web",
+      "cut": {
+        "depth": 0.035
+      },
+      "expect": "Web"
+    },
+    {
+      "id": "near-edge",
+      "datum": [
+        0.01,
+        0.2,
+        0.04
+      ],
+      "expect": "Web"
+    },
+    {
+      "id": "no-vacuum",
+      "support": {
+        "vacuumConfirmed": false
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "out-of-bed",
+      "support": {
+        "bed": [
+          [
+            0,
+            0,
+            -0.04
+          ],
+          [
+            0.5,
+            2.5,
+            0
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "cup-outside",
+      "support": {
+        "cups": [
+          [
+            0.01,
+            0.08
+          ],
+          [
+            0.5,
+            0.08
+          ],
+          [
+            0.3,
+            0.32
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "cup-overlap",
+      "support": {
+        "cups": [
+          [
+            0.08,
+            0.08
+          ],
+          [
+            0.1,
+            0.08
+          ],
+          [
+            0.3,
+            0.32
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "stroke",
+      "machine": {
+        "stroke": 0.021
+      },
+      "expect": "Stroke"
+    },
+    {
+      "id": "flute",
+      "machine": {
+        "fluteLength": 0.01
+      },
+      "expect": "Stroke"
+    },
+    {
+      "id": "feed",
+      "machine": {
+        "feedTravel": 0.2
+      },
+      "expect": "Travel"
+    },
+    {
+      "id": "low-head",
+      "machine": {
+        "spindleBottomOffset": 0.005
+      },
+      "expect": "Rig"
+    },
+    {
+      "id": "head-obstacle",
+      "occupied": [
+        [
+          [
+            0.25,
+            0.18,
+            0.12
+          ],
+          [
+            0.28,
+            0.22,
+            0.14
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "spindle-obstacle",
+      "occupied": [
+        [
+          [
+            0.25,
+            0.19,
+            0.055
+          ],
+          [
+            0.28,
+            0.21,
+            0.06
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "stock-overlap",
+      "occupied": [
+        [
+          [
+            0.55,
+            0.35,
+            0.01
+          ],
+          [
+            0.58,
+            0.38,
+            0.03
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "swept-bounds-overlap-disconnected-head",
+      "machine": {
+        "headOffset": [
+          0.25,
+          0,
+          0.08
+        ]
+      },
+      "expect": "Rig"
+    },
+    {
+      "id": "zero-feed",
+      "cut": {
+        "length": 0.008
+      },
+      "expect": "Cut"
+    }
+  ]
+}

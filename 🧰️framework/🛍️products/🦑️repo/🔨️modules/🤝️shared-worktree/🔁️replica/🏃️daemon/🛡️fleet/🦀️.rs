@@ -20,7 +20,7 @@ use crate::{report, update::Updater};
 fn held(shared: &Mutex<Shared>) -> MutexGuard<'_, Shared> { shared.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) }
 
 #[derive(Default)]
-struct Shared { faults: Vec<Value>, latency: Option<Value>, event_source: Option<Value>, store_ok: bool, failures: Vec<(String, u64, u64)>, busy: bool, events: Vec<Event> }
+struct Shared { latency: Option<Value>, event_source: Option<Value>, store_ok: bool, failures: Vec<(String, u64, u64)>, busy: bool, events: Vec<Event> }
 
 struct Inputs { worktree: PathBuf, view: Arc<Mutex<View>>, native: Option<Updater>, shared: Arc<Mutex<Shared>>, probe: NativeProbe, exe: Option<String>, store: PathBuf, origin: String, group: String, running: String, first: Option<(String, u64)> }
 
@@ -83,7 +83,6 @@ impl Ports for Inputs {
     fn refused(&mut self, digest: &str, reason: &str) { let _ = publish_refusal(&self.store, &self.origin, digest, reason, self.now()); }
     fn git(&mut self) -> Option<GitFacts> { Some(GitFacts { present: false, head: None, commit: None, index_tree: None, observation: None }) }
     fn failures(&self) -> Vec<(String, u64, u64)> { held(&self.shared).failures.clone() }
-    fn faults(&self) -> Vec<Value> { held(&self.shared).faults.clone() }
     fn latency(&self) -> Value { held(&self.shared).latency.clone().unwrap_or_else(semio_framework_attest::record::silent_latency) }
     fn event_source(&self) -> Option<Value> { held(&self.shared).event_source.clone() }
     /// 🚪️ This code attests the publish level of its schema policy, so that a receiving replica does not hold its events as those of an old build.
@@ -182,9 +181,6 @@ impl Fleet {
 
     /// 🔏️ The trust record for the health file.
     pub fn trust(&self) -> Trust { self.trust.record() }
-
-    /// 🚧️ Feeds the findings of the faults of the engine that the next attestation states (the first five).
-    pub fn faults(&mut self, list: &[Value]) { held(&self.shared).faults = list.iter().take(5).cloned().collect(); }
 
     /// 🚨️ Feeds the failure list; a failure that can make the manifest wrong loses the trust.
     pub fn failures(&mut self, list: &[(String, u64, u64)], now: u64) {

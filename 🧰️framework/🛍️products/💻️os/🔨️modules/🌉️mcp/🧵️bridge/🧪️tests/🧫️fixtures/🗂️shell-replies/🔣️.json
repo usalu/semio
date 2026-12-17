@@ -1,0 +1,10 @@
+{
+  "pending": [20, 21],
+  "replies": [
+    {"seq": 99, "ok": true, "fault": null},
+    {"seq": 21, "ok": false, "fault": "denied"},
+    {"seq": 20, "ok": true, "fault": null},
+    {"seq": 20, "ok": false, "fault": "duplicate"}
+  ],
+  "results": [{"ok": true, "fault": null}, {"ok": false, "fault": "denied"}]
+}

@@ -1,0 +1,132 @@
+[
+  {
+    "id": "first-begin",
+    "request": {
+      "version": 1,
+      "kind": "begin",
+      "expectedRevision": 0,
+      "transition": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "physical": "current",
+    "outcome": "accepted",
+    "revision": 1,
+    "phase": "pending"
+  },
+  {
+    "id": "competing-begin",
+    "request": {
+      "version": 1,
+      "kind": "begin",
+      "expectedRevision": 0,
+      "transition": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "physical": "current",
+    "outcome": "refused",
+    "revision": 1,
+    "phase": "pending"
+  },
+  {
+    "id": "restart-pending",
+    "request": {
+      "version": 1,
+      "kind": "begin",
+      "expectedRevision": 0,
+      "transition": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "physical": "current",
+    "outcome": "accepted",
+    "revision": 1,
+    "phase": "pending"
+  },
+  {
+    "id": "foreign-reopen",
+    "request": {
+      "version": 1,
+      "kind": "reopen",
+      "expectedRevision": 1,
+      "transition": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "physical": "current",
+    "outcome": "refused",
+    "revision": 1,
+    "phase": "pending"
+  },
+  {
+    "id": "changed-generation",
+    "request": {
+      "version": 1,
+      "kind": "reopen",
+      "expectedRevision": 1,
+      "transition": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "physical": "changed",
+    "outcome": "refused",
+    "revision": 1,
+    "phase": "pending"
+  },
+  {
+    "id": "same-generation-reopen",
+    "request": {
+      "version": 1,
+      "kind": "reopen",
+      "expectedRevision": 1,
+      "transition": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "physical": "current",
+    "outcome": "accepted",
+    "revision": 2,
+    "phase": "open"
+  },
+  {
+    "id": "restart-reopened",
+    "request": {
+      "version": 1,
+      "kind": "reopen",
+      "expectedRevision": 1,
+      "transition": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "physical": "current",
+    "outcome": "accepted",
+    "revision": 2,
+    "phase": "open"
+  },
+  {
+    "id": "stale-begin",
+    "request": {
+      "version": 1,
+      "kind": "begin",
+      "expectedRevision": 0,
+      "transition": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "physical": "current",
+    "outcome": "refused",
+    "revision": 2,
+    "phase": "open"
+  },
+  {
+    "id": "second-begin",
+    "request": {
+      "version": 1,
+      "kind": "begin",
+      "expectedRevision": 2,
+      "transition": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "physical": "current",
+    "outcome": "accepted",
+    "revision": 3,
+    "phase": "pending"
+  },
+  {
+    "id": "stale-reopen",
+    "request": {
+      "version": 1,
+      "kind": "reopen",
+      "expectedRevision": 1,
+      "transition": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "physical": "current",
+    "outcome": "refused",
+    "revision": 3,
+    "phase": "pending"
+  }
+]

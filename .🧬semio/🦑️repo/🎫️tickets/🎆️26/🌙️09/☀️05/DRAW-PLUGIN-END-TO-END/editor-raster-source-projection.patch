@@ -1,0 +1,373 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧮candidate-json/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧮candidate-json/🦀️.rs
+@@ -2,31 +2,48 @@
+ use super::{scene_bindings::{SceneBinding,SceneBindings},scene_json_source::{RasterText,SceneJsonSource,SceneFrame},scene_json_turn::advance_scene_json};
+ use semio_s_artifact_draw_drawing_scene::{identity::SceneIdentity,preparation::DocumentScenePlan};
+ use semio_framework_job::{StepContext,OriginalTurnFailure,receive_original_retained_work};
+-use semio_framework_pack_json::JsonBorrowedPagesCursor;
++use semio_framework_pack_json::{JsonBorrowedPagesCursor, JsonBorrowedTextPairs, JsonTextPairSource};
+ use semio_framework_value::paged::PagedBytes;
+ use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetirementDemand,ValueError,ValueRefusalKind,RetainedAllocationEffect,retirement::controlled::ControlledRetirement};
+ use semio_plugin::{PluginLifecycleFailure,app::{plugin_pay_unit,plugin_settle_poll}};
++struct RasterSources<'a>{plan:&'a DocumentScenePlan,images:&'a [RasterText]}
++impl JsonTextPairSource for RasterSources<'_>{
++ fn pair_count(&self)->usize{self.plan.assets.len()}
++ fn pair_at(&self,index:usize)->Option<(&str,&dyn semio_framework_value::paged::Utf8Text)>{
++  let image=self.images.get(index).filter(|image|image.index==index)?;
++  Some((self.plan.assets.get(index)?.id.as_str(),image))
++ }
++}
+ fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"drawing.candidate-json-invalid")}
+ /// 🪢 Holds all partial owners until completion or controlled cancellation.
+-pub struct CandidateJson{source:SceneIdentity,build:u64,plan:usize,spare:Option<Vec<SceneBinding>>,binder:Option<SceneBindings>,rows:Option<Vec<SceneBinding>>,cursor:Option<JsonBorrowedPagesCursor>,output:Option<PagedBytes<{usize::MAX}>>,closing:bool,retire_spare:Option<ControlledRetirement<Vec<SceneBinding>>>,retire_binder:Option<ControlledRetirement<SceneBindings>>,retire_rows:Option<ControlledRetirement<Vec<SceneBinding>>>,retire_output:Option<ControlledRetirement<PagedBytes<{usize::MAX}>>>}
++pub struct CandidateJson{source:SceneIdentity,build:u64,plan:usize,asset_sources:bool,spare:Option<Vec<SceneBinding>>,binder:Option<SceneBindings>,rows:Option<Vec<SceneBinding>>,cursor:Option<JsonBorrowedPagesCursor>,output:Option<PagedBytes<{usize::MAX}>>,closing:bool,retire_spare:Option<ControlledRetirement<Vec<SceneBinding>>>,retire_binder:Option<ControlledRetirement<SceneBindings>>,retire_rows:Option<ControlledRetirement<Vec<SceneBinding>>>,retire_output:Option<ControlledRetirement<PagedBytes<{usize::MAX}>>>}
+ impl CandidateJson{
+- pub fn new(source:SceneIdentity,build:u64,plan:&DocumentScenePlan)->Self{Self{source,build,plan:std::ptr::from_ref(plan) as usize,spare:Some(Vec::new()),binder:None,rows:None,cursor:None,output:None,closing:false,retire_spare:None,retire_binder:None,retire_rows:None,retire_output:None}}
++ pub fn new(source:SceneIdentity,build:u64,plan:&DocumentScenePlan,asset_sources:bool)->Self{Self{source,build,plan:std::ptr::from_ref(plan) as usize,asset_sources,spare:(!asset_sources).then(Vec::new),binder:None,rows:None,cursor:None,output:None,closing:false,retire_spare:None,retire_binder:None,retire_rows:None,retire_output:None}}
+  fn valid(&self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan)->bool{!self.closing&&self.source.matches(source)&&self.build==build&&build!=0&&self.plan==std::ptr::from_ref(plan) as usize}
+  pub fn ready(&self)->bool{!self.closing&&self.output.is_some()&&self.cursor.as_ref().is_some_and(JsonBorrowedPagesCursor::is_complete)}
+- pub fn advance(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,images:&[RasterText],frame:&SceneFrame,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++ pub fn advance(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,images:&[RasterText],frame:Option<&SceneFrame>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   if !self.valid(source,build,plan){return Err(invalid().into())}if self.ready(){return Ok(true)}if cx.should_yield()||cx.fuel_remaining()==0{return Ok(false)}
+   if let Some(spare)=self.spare.as_mut(){
+    if spare.capacity()<plan.nodes.len(){let g=cx.retained_grant();let capacity=plan.nodes.len().checked_mul(std::mem::size_of::<SceneBinding>()).ok_or_else(invalid)?;if g.maximum_items==0||g.maximum_depth==0||g.maximum_capacity_bytes<capacity||cx.fuel_remaining()==0{return Ok(false)}let result=spare.try_reserve_exact(plan.nodes.len());let p=RetainedCloneProgress{copied_items:1,retained_capacity_bytes:spare.capacity()*std::mem::size_of::<SceneBinding>(),..Default::default()};cx.consume_retained(p)?;cx.consume_fuel(1);if result.is_err(){return Err(invalid().into())}return Ok(false)}
+    let grant=cx.retained_grant();let overhead=std::mem::size_of::<Option<SceneBindings>>()+std::mem::size_of::<Option<Vec<SceneBinding>>>();if grant.maximum_items<2||grant.maximum_depth==0||grant.maximum_copy_bytes<overhead||cx.fuel_remaining()<2{return Ok(false)}
+    let child=RetainedCloneGrant{maximum_items:grant.maximum_items-1,maximum_copy_bytes:grant.maximum_copy_bytes-overhead,..grant};let rows=self.spare.take().ok_or_else(invalid)?;match SceneBindings::admit(source,build,plan,rows,child){Ok((binder,mut p))=>{self.binder=Some(binder);p.copied_items+=1;p.copied_bytes+=overhead;cx.consume_retained(p)?;cx.consume_fuel(2);return Ok(false)},Err(rows)=>{self.spare=Some(rows);return Ok(false)}}
+   }
+-  if self.rows.is_none(){let binder=self.binder.as_mut().ok_or_else(invalid)?;
++  if !self.asset_sources&&self.rows.is_none(){let binder=self.binder.as_mut().ok_or_else(invalid)?;
+    if !binder.ready(){let turn=binder.step(source,build,plan,images,cx.retained_grant());receive_original_retained_work(cx,turn)?;return Ok(false)}
+    let grant=cx.retained_grant();let overhead=std::mem::size_of::<Option<Vec<SceneBinding>>>();if grant.maximum_items<2||grant.maximum_depth==0||grant.maximum_copy_bytes<overhead||cx.fuel_remaining()<2{return Ok(false)}let child=RetainedCloneGrant{maximum_items:grant.maximum_items-1,maximum_copy_bytes:grant.maximum_copy_bytes-overhead,..grant};
+    let Some((rows,mut p))=binder.take(source,build,plan,images,child)else{return Ok(false)};self.rows=Some(rows);p.copied_items+=1;p.copied_bytes+=overhead;cx.consume_retained(p)?;cx.consume_fuel(2);return Ok(false)
+   }
+   if self.cursor.is_none(){let grant=cx.retained_grant();let bytes=std::mem::size_of::<Option<JsonBorrowedPagesCursor>>()+std::mem::size_of::<Option<PagedBytes<{usize::MAX}>>>();if grant.maximum_items<2||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||cx.fuel_remaining()<2{return Ok(false)}self.cursor=Some(JsonBorrowedPagesCursor::empty(128)?);self.output=Some(PagedBytes::default());cx.consume_retained(RetainedCloneProgress{copied_items:2,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(2);return Ok(false)}
+-  let rows=self.rows.as_deref().ok_or_else(invalid)?;let input=SceneJsonSource{plan,rows,images,frame};advance_scene_json(&input,self.cursor.as_mut().ok_or_else(invalid)?,self.output.as_mut().ok_or_else(invalid)?,cx)?;Ok(self.ready())
++  let writer=self.cursor.as_mut().ok_or_else(invalid)?;
++  if self.asset_sources{
++   let source=RasterSources{plan,images};
++   advance_scene_json(&JsonBorrowedTextPairs::new(&source),writer,self.output.as_mut().ok_or_else(invalid)?,cx)?;
++  }else{
++   let rows=self.rows.as_deref().ok_or_else(invalid)?;
++   let input=SceneJsonSource{plan,rows,images,frame:frame.ok_or_else(invalid)?};
++   advance_scene_json(&input,writer,self.output.as_mut().ok_or_else(invalid)?,cx)?;
++  }
++  Ok(self.ready())
+  }
+  pub fn take(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,grant:RetainedCloneGrant)->Option<(PagedBytes<{usize::MAX}>,RetainedCloneProgress)>{let bytes=2*std::mem::size_of::<Option<PagedBytes<{usize::MAX}>>>();if !self.valid(source,build,plan)||!self.ready()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return None}Some((self.output.take()?,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))}
+  pub fn cancel(&mut self){self.closing=true}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/📦owned-lane/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/📦owned-lane/🦀️.rs
+@@ -64,6 +64,12 @@
+   };
+   RetainedWorkOutcome{result:Ok(if self.ready(){RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})}else{RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})}),work:work as u128}
+  }
++ pub fn rebind(&mut self,prior:SceneIdentity,prior_build:u64,source:SceneIdentity,build:u64)->bool{
++  if !self.ready()||!self.valid(prior,prior_build)||prior.instance!=source.instance||build==0{return false}
++  self.source=source;
++  self.build=build;
++  true
++ }
+  pub fn ready(&self)->bool{self.start==self.lane.len()}
+  /// 🔐 Refuses stale or partial output.
+  pub fn view(&self,source:SceneIdentity,build:u64)->Option<LaneView<'_>>{(self.ready()&&self.valid(source,build)).then_some(LaneView{lane:&self.lane,segments:&self.segments,digest:self.whole})}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/📃scene-json-source/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/📃scene-json-source/🦀️.rs
+@@ -30,9 +30,10 @@
+ }
+ fn canon_key(node:&dyn ArtifactCanonicalJsonTree,index:usize)->Result<&str,ValueError>{match node.canonical_tree_key(index)?{CanonText::Contiguous(v)=>Ok(v),_=>Err(bad())}}
+ /// 🖼️ Fixed-size frame owned by the candidate, with no heap allocation.
+-pub struct SceneFrame{segments:[semio_s_artifact_draw_drawing_model::PathSegment;5]}
++pub struct SceneFrame{pub(crate) dimensions:[f64;2],pub(crate) authored:Option<[f64;2]>,segments:[semio_s_artifact_draw_drawing_model::PathSegment;5]}
+ impl SceneFrame{
+- pub fn new(width:f64,height:f64)->Self{use semio_s_artifact_draw_drawing_model::PathSegment as P;let w=width.max(1.0);let h=height.max(1.0);Self{segments:[P::Move{to:[0.0,0.0]},P::Line{to:[w,0.0]},P::Line{to:[w,h]},P::Line{to:[0.0,h]},P::Close]}}
++ pub fn with_authored(mut self,authored:Option<[f64;2]>)->Self{self.authored=authored;self}
++ pub fn new(width:f64,height:f64)->Self{use semio_s_artifact_draw_drawing_model::PathSegment as P;let w=width.max(1.0);let h=height.max(1.0);Self{dimensions:[w,h],authored:None,segments:[P::Move{to:[0.0,0.0]},P::Line{to:[w,0.0]},P::Line{to:[w,h]},P::Line{to:[0.0,h]},P::Close]}}
+ }
+ const FRAME_KEYS:[&str;10]=["id","role","transform","segments","fill","stroke","opacity","blendMode","visible","fillRule"];
+ fn frame_node<'a>(frame:&'a SceneFrame,path:&[usize])->Result<JsonWriteNode<'a>,ValueError>{
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
+@@ -32,7 +32,8 @@
+ mod artboard_work;
+ #[path="📦owned-lane/🦀️.rs"]
+ mod owned_lane;
+-use owned_lane::{OwnedLane,LaneSegment,LaneView,SceneLaneBytes};
++use owned_lane::{OwnedLane,LaneSegment,SceneLaneBytes};
++pub use owned_lane::LaneView;
+ #[path="🖼framing-work/🦀️.rs"]
+ mod framing_work;
+ use framing_work::FramingWork;
+@@ -51,8 +52,15 @@
+ pub fn limits()->DocumentSceneLimits{Default::default()}
+ pub fn algorithms()->DocumentAlgorithmLimits{Default::default()}
+ pub fn paint_limits()->PaintedSceneLimits{PaintedSceneLimits{max_nodes:1024,max_segments:65536,max_points:262144,max_contours:65536,max_work:1000000000}}
++#[derive(Clone,Copy,PartialEq,Eq,PartialOrd,Ord)]
++enum SceneProjection{Geometry,EditorSources,ViewerLayers}
++#[derive(Clone,Copy,PartialEq,Eq)]
++enum SceneTransfer{Publish,Patch,Discard}
++/// 🖼️ Artboard dimensions from the same complete geometry and asset revision.
++#[derive(Clone,Copy)]
++pub struct MountedEditorArtboard{pub dimensions:[f64;2],pub authored:Option<[f64;2]>}
+ struct State{
+- identity:SceneIdentity,job_id:u64,viewer:bool,producer:Option<DocumentVectorJob<'static>>,cache:Option<ScenePaintJob>,paint_cleanup:Option<ScenePaintRetirement>,cleanup:Option<DocumentVectorRetirement<'static>>,returned:Option<ControlledRetirement<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>>,
++ identity:SceneIdentity,job_id:u64,projection:SceneProjection,producer:Option<DocumentVectorJob<'static>>,cache:Option<ScenePaintJob>,paint_cleanup:Option<ScenePaintRetirement>,cleanup:Option<DocumentVectorRetirement<'static>>,returned:Option<ControlledRetirement<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>>,
+  raster:Option<CandidateAssets>,assets:Option<Vec<RasterText>>,assets_retire:Option<ControlledRetirement<Vec<RasterText>>>,retire_assets:bool,
+  lane_spare:Option<Vec<LaneSegment>>,lane_spare_retire:Option<ControlledRetirement<Vec<LaneSegment>>>,lane:Option<OwnedLane>,lane_retire:Option<ControlledRetirement<OwnedLane>>,
+  framing_work:Option<FramingWork>,framing:Option<[f64;4]>,artboard_work:Option<ArtboardWork>,json_stage:Option<CandidateJson>,frame:Option<SceneFrame>,json:Option<SceneLaneBytes>,json_retire:Option<ControlledRetirement<SceneLaneBytes>>,retire_json:bool,
+@@ -60,8 +68,17 @@
+  scan:Option<SceneKeyScan>,keys:Option<SceneKeys>,delta:Option<SceneDelta>,decided:bool,staged:Option<DocumentScenePlan>,alias:Option<SceneIdentity>,
+ }
+ impl State{
+- fn new(identity:SceneIdentity,job_id:u64,viewer:bool,read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>)->Self{Self{identity,job_id,viewer,producer:Some(DocumentVectorJob::from_snapshot_read(read,limits(),algorithms())),cache:None,paint_cleanup:None,cleanup:None,returned:None,raster:None,assets:None,assets_retire:None,retire_assets:false,lane_spare:None,lane_spare_retire:None,lane:None,lane_retire:None,framing_work:None,framing:None,artboard_work:None,json_stage:None,frame:None,json:None,json_retire:None,retire_json:false,visual:None,discard:None,raw_discard:None,cancelled:false,work:0,scan:Some(SceneKeyScan::new(limits().max_nodes,limits().max_references)),keys:None,delta:None,decided:false,staged:None,alias:None}}
+- fn transfer(&mut self,adopt:bool){if !adopt{self.cancelled=true;if let Some(stage)=self.json_stage.as_mut(){stage.cancel()}self.retire_json=true;if let Some(raster)=self.raster.as_mut(){raster.cancel();}self.retire_assets=true;}if let Some(mut cache)=self.cache.take(){if !adopt{cache.cancel();}let(cleanup,output)=cache.into_retirement();self.paint_cleanup=Some(cleanup);if adopt{self.visual=Some(output.expect("only complete cache output may publish"));}else if let Some(scene)=output{self.discard=Some(PreparedSceneCloseJob::new(scene));}}if let Some(job)=self.producer.take(){let(cleanup,output)=job.into_retirement();self.cleanup=Some(cleanup);if let Some(plan)=output{self.raw_discard=Some(ScenePlanCloseJob::new(plan));}}if let Some(plan)=self.staged.take(){self.raw_discard=Some(ScenePlanCloseJob::new(plan));}}
++ fn new(identity:SceneIdentity,job_id:u64,projection:SceneProjection,read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>)->Self{Self{identity,job_id,projection,producer:Some(DocumentVectorJob::from_snapshot_read(read,limits(),algorithms())),cache:None,paint_cleanup:None,cleanup:None,returned:None,raster:None,assets:None,assets_retire:None,retire_assets:false,lane_spare:None,lane_spare_retire:None,lane:None,lane_retire:None,framing_work:None,framing:None,artboard_work:None,json_stage:None,frame:None,json:None,json_retire:None,retire_json:false,visual:None,discard:None,raw_discard:None,cancelled:false,work:0,scan:Some(SceneKeyScan::new(limits().max_nodes,limits().max_references)),keys:None,delta:None,decided:false,staged:None,alias:None}}
++ fn prepare_frame(&mut self,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
++    let document=self.producer.as_ref().and_then(|producer|producer.document()).ok_or_else(||ValueError::invariant("drawing.viewer.snapshot-missing"))?;
++    let authored=document.artboard.as_ref().filter(|a|a.width>0.0&&a.height>0.0).map(|a|[a.width,a.height]);let dimensions=if authored.is_some(){authored}else{
++     if self.artboard_work.is_none(){let g=cx.retained_grant();let bytes=std::mem::size_of::<Option<ArtboardWork>>();if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(())}self.artboard_work=Some(ArtboardWork::new());cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(())}
++     let work=self.artboard_work.as_mut().unwrap();if !work.done(){let g=cx.retained_grant();let bytes=std::mem::size_of::<ArtboardWork>();if cx.should_yield()||cx.fuel_remaining()<64||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(())}let progress=work.step(document,g);cx.consume_retained(progress)?;cx.consume_fuel(64);return Ok(())}
++     Some(work.dimensions().ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"drawing.viewer.artboard-depth"))?)
++    };
++    let g=cx.retained_grant();let bytes=std::mem::size_of::<Option<SceneFrame>>()+std::mem::size_of::<Option<ArtboardWork>>();if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(())}let [w,h]=dimensions.unwrap();self.frame=Some(SceneFrame::new(w,h).with_authored(authored));self.artboard_work=None;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(())
++    }
++ fn transfer(&mut self,outcome:SceneTransfer){let adopt=outcome==SceneTransfer::Publish;if outcome==SceneTransfer::Discard{self.cancelled=true;if let Some(stage)=self.json_stage.as_mut(){stage.cancel()}self.retire_json=true;if let Some(raster)=self.raster.as_mut(){raster.cancel();}self.retire_assets=true;}if let Some(mut cache)=self.cache.take(){if !adopt{cache.cancel();}let(cleanup,output)=cache.into_retirement();self.paint_cleanup=Some(cleanup);if adopt{self.visual=Some(output.expect("only complete cache output may publish"));}else if let Some(scene)=output{self.discard=Some(PreparedSceneCloseJob::new(scene));}}if let Some(job)=self.producer.take(){let(cleanup,output)=job.into_retirement();self.cleanup=Some(cleanup);if let Some(plan)=output{self.raw_discard=Some(ScenePlanCloseJob::new(plan));}}if let Some(plan)=self.staged.take(){self.raw_discard=Some(ScenePlanCloseJob::new(plan));}}
+  fn cleanup_pending(&self)->bool{self.paint_cleanup.is_some()||self.discard.is_some()||self.raw_discard.is_some()||self.cleanup.is_some()||self.returned.is_some()||self.cancelled&&self.raster.is_some()||self.assets_retire.is_some()||self.retire_assets&&self.assets.is_some()||self.retire_json&&(self.json_stage.is_some()||self.json.is_some())||self.json_retire.is_some()||self.retire_json&&(self.artboard_work.is_some()||self.frame.is_some()||self.framing_work.is_some()||self.framing.is_some()||self.lane.is_some()||self.lane_spare.is_some())||self.lane_retire.is_some()||self.lane_spare_retire.is_some()}
+  fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,PluginLifecycleFailure>{
+   let grant=effect.grant();
+@@ -135,11 +152,11 @@
+   child!(&self.paint_cleanup);child!(&self.discard);child!(&self.raw_discard);child!(&self.cleanup);
+   Ok([0;4])
+  }
+- fn begin_close(&mut self){self.cancelled=true;self.transfer(false);if let Some(scene)=self.visual.take(){self.discard=Some(PreparedSceneCloseJob::new(scene));}}
++ fn begin_close(&mut self){self.cancelled=true;self.transfer(SceneTransfer::Discard);if let Some(scene)=self.visual.take(){self.discard=Some(PreparedSceneCloseJob::new(scene));}}
+  fn empty(&self)->bool{self.producer.is_none()&&self.cache.is_none()&&self.paint_cleanup.is_none()&&self.cleanup.is_none()&&self.returned.is_none()&&self.visual.is_none()&&self.discard.is_none()&&self.raw_discard.is_none()&&self.staged.is_none()&&self.raster.is_none()&&self.assets.is_none()&&self.assets_retire.is_none()&&self.json_stage.is_none()&&self.json.is_none()&&self.json_retire.is_none()&&self.artboard_work.is_none()&&self.frame.is_none()&&self.framing_work.is_none()&&self.framing.is_none()&&self.lane_spare.is_none()&&self.lane_spare_retire.is_none()&&self.lane.is_none()&&self.lane_retire.is_none()}
+ }
+ #[derive(Clone,Copy)]
+-struct Instance{identity:SceneIdentity,candidate:Option<usize>,visual:Option<usize>,pending:Option<usize>,pending_viewer:bool,failed:bool}
++struct Instance{identity:SceneIdentity,candidate:Option<usize>,visual:Option<usize>,pending:Option<usize>,pending_projection:SceneProjection,failed:bool}
+ struct Registry{instances:[Option<Instance>;INSTANCES],shells:[Rc<RefCell<Option<State>>>;SHELLS],retiring:[bool;SHELLS],counter:u64,cursor:usize}
+ impl Registry{fn new()->Self{Self{instances:[None;INSTANCES],shells:std::array::from_fn(|_|Rc::new(RefCell::new(None))),retiring:[false;SHELLS],counter:0,cursor:0}}}
+ thread_local!{static MOUNTED:RefCell<Registry>=RefCell::new(Registry::new());}
+@@ -155,39 +172,52 @@
+  Some(owner.as_mut().and_then(|owner|owner.visual.as_mut()).is_some_and(|scene|cache.adopt_reused(scene)))
+ }
+ /// 🧮️ Compares the keys of a new revision with the visible picture; when no root changes geometry the picture answers queries for the new revision at once. `None` while the picture's shell is busy, `Some(None)` when the revision needs a full rebuild.
+-fn decide(identity:SceneIdentity,slot:usize,keys:&SceneKeys)->Option<Option<SceneDelta>>{
++fn decide(identity:SceneIdentity,slot:usize,projection:SceneProjection,keys:&SceneKeys)->Option<Option<SceneDelta>>{
+  let Some(old)=visual_shell(identity,slot)else{return Some(None)};
+  let Ok(mut owner)=old.try_borrow_mut()else{return None};
+- let Some(previous)=owner.as_mut().filter(|previous|previous.visual.as_ref().is_some_and(|scene|scene.flatness.to_bits()==CANVAS_FLATNESS.to_bits()))else{return Some(None)};
++ let Some(previous)=owner.as_mut().filter(|previous|previous.projection==projection&&previous.visual.as_ref().is_some_and(|scene|scene.flatness.to_bits()==CANVAS_FLATNESS.to_bits()))else{return Some(None)};
+  let delta=previous.keys.as_ref().and_then(|old|scene_delta(old,keys));
+  if delta.as_ref().is_some_and(|delta|!delta.geometry){previous.alias=Some(identity);}
+  Some(delta)
+ }
+ /// 🩹️ Moves the visible picture into the candidate and replaces the roots the revision changed: `None` while the picture's shell is busy, `Some(false)` when the picture is gone or the roots no longer fit.
+-fn patch(identity:SceneIdentity,slot:usize,state:&mut State)->Option<bool>{
++fn patch(identity:SceneIdentity,slot:usize,state:&mut State,cx:&mut StepContext<'_>)->Option<bool>{
+  let Some(delta)=state.delta.as_ref()else{return Some(false)};
+  let Some(old)=visual_shell(identity,slot)else{return Some(false)};
+  let Ok(mut owner)=old.try_borrow_mut()else{return None};
+  let Some(previous)=owner.as_mut()else{return Some(false)};
+- let Some(scene)=previous.visual.as_mut()else{return Some(false)};
+- let applied=match(state.cache.as_mut(),state.staged.as_mut()){
++   let Some(scene)=previous.visual.as_mut()else{return Some(false)};
++  if state.projection==SceneProjection::EditorSources{
++   if previous.projection!=SceneProjection::EditorSources||previous.lane.as_ref().and_then(|lane|lane.view(previous.identity,previous.job_id)).is_none(){return Some(false)}
++   let grant=cx.retained_grant();
++   let bytes=std::mem::size_of::<Option<OwnedLane>>();
++   if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||cx.fuel_remaining()==0{return None}
++   if cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}).is_err(){return Some(false)}
++   cx.consume_fuel(1);
++  }
++  let applied=match(state.cache.as_mut(),state.staged.as_mut()){
+   (Some(cache),_)=>delta.geometry&&cache.patch_into(scene,&delta.roots,&paint_limits()),
+   (None,Some(plan))=>!delta.geometry&&scene.patch_roots(&delta.roots,plan,None,&paint_limits()),
+   _=>false,
+  };
+  if !applied{return Some(false)}
+- state.visual=previous.visual.take();previous.keys=None;previous.alias=None;
++   if state.projection==SceneProjection::EditorSources{
++   let lane=previous.lane.as_mut().expect("verified complete asset lane");
++   assert!(lane.rebind(previous.identity,previous.job_id,state.identity,state.job_id));
++   state.lane=previous.lane.take();
++  }
++  state.visual=previous.visual.take();previous.keys=None;previous.alias=None;
+  Some(true)
+ }
+ /// 🛑️ Retires the candidate and fails its job with `reason`.
+-fn abort(state:&mut State,identity:SceneIdentity,slot:usize,reason:&[u8])->JobStep{state.transfer(false);state.cancelled=true;fail_current(identity,slot);JobStep::Failed(reason.to_vec())}
++fn abort(state:&mut State,identity:SceneIdentity,slot:usize,reason:&[u8])->JobStep{state.transfer(SceneTransfer::Discard);state.cancelled=true;fail_current(identity,slot);JobStep::Failed(reason.to_vec())}
+ impl GeometryJob{
+  fn advance(&mut self,cx:&mut StepContext<'_>)->JobStep{
+   let current=MOUNTED.with(|r|r.borrow().instances[self.identity.instance as usize%INSTANCES].is_some_and(|i|i.identity.matches(self.identity)&&i.candidate==Some(self.slot)));
+   let mut shell=match self.shell.try_borrow_mut(){Ok(shell)=>shell,Err(_)=>return JobStep::Running(None)};
+   let Some(state)=shell.as_mut()else{return JobStep::Failed(b"drawing.geometry.owner-missing".to_vec())};
+   if state.job_id!=self.job||!state.identity.matches(self.identity){return JobStep::Failed(b"drawing.geometry.factory-stale".to_vec());}
+-  if !current||state.cancelled{state.transfer(false);fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.cancelled".to_vec());}
++  if !current||state.cancelled{state.transfer(SceneTransfer::Discard);fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.cancelled".to_vec());}
+   let previous_work=state.work;
+   while !cx.should_yield(){
+    if let Some(scan)=state.scan.as_mut(){
+@@ -199,35 +229,37 @@
+    }
+    if !state.decided{
+     let Some(keys)=state.keys.as_ref()else{return abort(state,self.identity,self.slot,b"drawing.geometry.owner-missing")};
+-     let delta=if state.viewer{None}else{let Some(delta)=decide(self.identity,self.slot,keys)else{return JobStep::Running(None)};delta};
++     let delta=if state.projection==SceneProjection::ViewerLayers{None}else{let Some(delta)=decide(self.identity,self.slot,state.projection,keys)else{return JobStep::Running(None)};delta};
+     if let Some(delta)=&delta{if state.producer.as_mut().is_none_or(|producer|producer.restrict(&delta.roots).is_err()){return abort(state,self.identity,self.slot,b"drawing.geometry.owner-missing")}}
+     state.delta=delta;state.decided=true;
+     continue;
+    }
+    if state.cache.is_some()||state.staged.is_some(){
+-    if !state.producer.as_ref().is_some_and(|producer|producer.snapshot_authority_matches(self.identity.generation,self.identity.revision)){state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.stale-source".to_vec());}
++    if !state.producer.as_ref().is_some_and(|producer|producer.snapshot_authority_matches(self.identity.generation,self.identity.revision)){state.transfer(SceneTransfer::Discard);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.stale-source".to_vec());}
+     if state.cache.as_ref().is_some_and(|cache|cache.result().is_err()){
+-      let old=if state.delta.is_none()&&!state.viewer{visual_shell(self.identity,self.slot)}else{None};
++      let old=if state.delta.is_none()&&state.projection!=SceneProjection::ViewerLayers{visual_shell(self.identity,self.slot)}else{None};
+      let guard=old.as_ref().and_then(|shell|shell.try_borrow().ok());
+      let source=guard.as_ref().and_then(|owner|(**owner).as_ref()).and_then(|owner|owner.visual.as_ref());
+      let Some(cache)=state.cache.as_mut()else{return JobStep::Failed(b"drawing.geometry.owner-missing".to_vec())};let result=cache.advance_original_reusing(cx,source);let actual=cache.last_turn_work();state.work+=actual;match result{
+       Ok(_)=>{if actual==0{return JobStep::Running(None);}}
+-      Err(error)=>{state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(error.domain_message().as_bytes().to_vec());}
++      Err(error)=>{state.transfer(SceneTransfer::Discard);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(error.domain_message().as_bytes().to_vec());}
+      }
+     }
+-     if state.viewer&&state.cache.as_ref().is_some_and(|cache|cache.result().is_ok())&&(state.assets.is_none()||state.raster.is_some()||state.lane.as_ref().is_none_or(|lane|!lane.ready())){return JobStep::Running(None)}
++           if state.projection!=SceneProjection::Geometry&&state.delta.is_none()&&state.cache.as_ref().is_some_and(|cache|cache.result().is_ok())&&(state.assets.is_none()||state.raster.is_some()||state.lane.as_ref().is_none_or(|lane|!lane.ready())){return JobStep::Running(None)}
+      if state.cache.as_ref().is_some_and(|cache|cache.result().is_ok())||state.cache.is_none()&&state.staged.is_some(){
+      let authority=state.producer.as_ref().is_some_and(|producer|producer.snapshot_authority_matches(self.identity.generation,self.identity.revision));
+-     if authority&&state.delta.is_some(){match patch(self.identity,self.slot,state){None=>return JobStep::Running(None),Some(false)=>return abort(state,self.identity,self.slot,b"drawing.geometry.patch-lost"),Some(true)=>{}}}
+-     else if authority{let Some(cache)=state.cache.as_mut()else{return JobStep::Failed(b"drawing.geometry.owner-missing".to_vec())};match adopt(self.identity,self.slot,cache){None=>return JobStep::Running(None),Some(false)=>{if cache.forgo_reuse(){continue;}state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.reuse-lost".to_vec());},Some(true)=>{}}}
+-     state.transfer(authority&&state.delta.is_none());if !authority{state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.stale-source".to_vec());}drop(shell);
++     if authority&&state.delta.is_some(){match patch(self.identity,self.slot,state,cx){None=>return JobStep::Running(None),Some(false)=>return abort(state,self.identity,self.slot,b"drawing.geometry.patch-lost"),Some(true)=>{}}}
++     else if authority{let Some(cache)=state.cache.as_mut()else{return JobStep::Failed(b"drawing.geometry.owner-missing".to_vec())};match adopt(self.identity,self.slot,cache){None=>return JobStep::Running(None),Some(false)=>{if cache.forgo_reuse(){continue;}state.transfer(SceneTransfer::Discard);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.reuse-lost".to_vec());},Some(true)=>{}}}
++     state.transfer(if !authority{SceneTransfer::Discard}else if state.delta.is_some(){SceneTransfer::Patch}else{SceneTransfer::Publish});
++     if authority{state.retire_assets=true;}
++     if !authority{state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.stale-source".to_vec());}drop(shell);
+      MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=self.identity.instance as usize%INSTANCES;if let Some(mut i)=r.instances[index]{if i.identity.matches(self.identity)&&i.candidate==Some(self.slot){if let Some(old)=i.visual.filter(|old|*old!=self.slot){r.retiring[old]=true;let mut gone=false;if let Ok(mut owner)=r.shells[old].try_borrow_mut(){if let Some(previous)=owner.as_mut(){previous.begin_close();if previous.empty(){*owner=None;gone=true;}}}if gone{r.retiring[old]=false;}}i.visual=Some(self.slot);r.instances[index]=Some(i);}}});return JobStep::Done(Vec::new());
+     }
+    }else{
+     let Some(producer)=&mut state.producer else{return JobStep::Done(Vec::new())};
+     match producer.advance_original(cx){
+-     Ok(progress)=>{let actual=producer.last_turn_work();state.work+=actual;if actual==0{return JobStep::Running(None);}if progress.done{if !producer.snapshot_authority_matches(self.identity.generation,self.identity.revision){state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.stale-source".to_vec());}let Ok(plan)=producer.result()else{state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.owner-missing".to_vec())};match &state.delta{Some(delta) if !delta.geometry=>state.staged=Some(plan),_=>state.cache=Some(ScenePaintJob::new(plan,CANVAS_FLATNESS,paint_limits()))}}}
+-     Err(error)=>{state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(error.domain_message().as_bytes().to_vec());}
++     Ok(progress)=>{let actual=producer.last_turn_work();state.work+=actual;if actual==0{return JobStep::Running(None);}if progress.done{if !producer.snapshot_authority_matches(self.identity.generation,self.identity.revision){state.transfer(SceneTransfer::Discard);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.stale-source".to_vec());}let Ok(plan)=producer.result()else{state.transfer(SceneTransfer::Discard);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.owner-missing".to_vec())};match &state.delta{Some(delta) if !delta.geometry=>state.staged=Some(plan),_=>state.cache=Some(ScenePaintJob::new(plan,CANVAS_FLATNESS,paint_limits()))}}}
++     Err(error)=>{state.transfer(SceneTransfer::Discard);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(error.domain_message().as_bytes().to_vec());}
+     }
+    }
+   }JobStep::Running((state.work!=previous_work).then(||state.work.to_le_bytes().to_vec()))
+@@ -240,8 +272,15 @@
+   if !current{return Ok(true)}
+   let mut shell=match self.shell.try_borrow_mut(){Ok(shell)=>shell,Err(_)=>return Ok(false)};
+   let Some(state)=shell.as_mut()else{return Ok(true)};
+-  if !state.viewer||state.cancelled||state.job_id!=self.job||!state.identity.matches(self.identity){return Ok(true)}
++  if state.projection==SceneProjection::Geometry||state.cancelled||state.job_id!=self.job||!state.identity.matches(self.identity){return Ok(true)}
++  let viewer=state.projection==SceneProjection::ViewerLayers;
+   if !state.producer.as_ref().is_some_and(|producer|producer.snapshot_authority_matches(self.identity.generation,self.identity.revision)){return Ok(true)}
++  if state.frame.is_none()&&(!viewer||state.cache.as_ref().is_some_and(|cache|cache.result().is_ok())){
++   let result=state.prepare_frame(cx);
++   if result.is_err(){state.transfer(SceneTransfer::Discard);fail_current(self.identity,self.slot);}
++   return result.map(|_|false)
++  }
++  if state.delta.is_some(){return Ok(true)}
+   let Some(cache)=state.cache.as_ref()else{return Ok(true)};
+   let Ok(scene)=cache.result()else{return Ok(true)};
+   let plan=&scene.plan;
+@@ -269,7 +308,7 @@
+     state.raster=None;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);
+    }
+    if state.assets.is_none(){return Ok(false)}
+-   if state.framing.is_none(){
++       if viewer&&state.framing.is_none(){
+     if state.framing_work.is_none(){let document=state.producer.as_ref().and_then(|producer|producer.document()).ok_or_else(||ValueError::invariant("drawing.viewer.snapshot-missing"))?;let g=cx.retained_grant();let bytes=std::mem::size_of::<Option<FramingWork>>();if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(false)}state.framing_work=Some(FramingWork::new(document));cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(false)}
+     let work=state.framing_work.as_mut().unwrap();if !work.done(){let g=cx.retained_grant();let bytes=std::mem::size_of::<FramingWork>();if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(false)}let p=work.step(scene,g);cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
+     let g=cx.retained_grant();let bytes=std::mem::size_of::<Option<FramingWork>>()+std::mem::size_of::<Option<[f64;4]>>();if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(false)}state.framing=work.result();state.framing_work=None;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(false)
+@@ -282,23 +321,14 @@
+     let g=cx.retained_grant();let extra=std::mem::size_of::<Option<OwnedLane>>()+std::mem::size_of::<Option<SceneLaneBytes>>()+std::mem::size_of::<Option<Vec<LaneSegment>>>();if cx.should_yield()||cx.fuel_remaining()<2||g.maximum_items<2||g.maximum_depth==0||g.maximum_copy_bytes<extra{return Ok(false)}let child=RetainedCloneGrant{maximum_items:g.maximum_items-1,maximum_copy_bytes:g.maximum_copy_bytes-extra,..g};
+     let json=state.json.take().unwrap();let spare=state.lane_spare.take().unwrap();match OwnedLane::admit(self.identity,self.job,json,spare,child){Ok((lane,mut p))=>{state.lane=Some(lane);p.copied_items+=1;p.copied_bytes+=extra;cx.consume_retained(p)?;cx.consume_fuel(2);return Ok(false)},Err((json,spare))=>{state.json=Some(json);state.lane_spare=Some(spare);return Ok(false)}}
+    }
+-   if state.frame.is_none(){
+-    let document=state.producer.as_ref().and_then(|producer|producer.document()).ok_or_else(||ValueError::invariant("drawing.viewer.snapshot-missing"))?;
+-    let dimensions=if let Some(a)=document.artboard.as_ref().filter(|a|a.width>0.0&&a.height>0.0){Some([a.width,a.height])}else{
+-     if state.artboard_work.is_none(){let g=cx.retained_grant();let bytes=std::mem::size_of::<Option<ArtboardWork>>();if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(false)}state.artboard_work=Some(ArtboardWork::new());cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(false)}
+-     let work=state.artboard_work.as_mut().unwrap();if !work.done(){let g=cx.retained_grant();let bytes=std::mem::size_of::<ArtboardWork>();if cx.should_yield()||cx.fuel_remaining()<64||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(false)}let progress=work.step(document,g);cx.consume_retained(progress)?;cx.consume_fuel(64);return Ok(false)}
+-     Some(work.dimensions().ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"drawing.viewer.artboard-depth"))?)
+-    };
+-    let g=cx.retained_grant();let bytes=std::mem::size_of::<Option<SceneFrame>>()+std::mem::size_of::<Option<ArtboardWork>>();if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(false)}let [w,h]=dimensions.unwrap();state.frame=Some(SceneFrame::new(w,h));state.artboard_work=None;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(false)
+-   }
+-   if state.json_stage.is_none(){let g=cx.retained_grant();let bytes=std::mem::size_of::<Option<CandidateJson>>();if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(false)}state.json_stage=Some(CandidateJson::new(self.identity,self.job,plan));cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(false)}
++   if state.json_stage.is_none(){let g=cx.retained_grant();let bytes=std::mem::size_of::<Option<CandidateJson>>();if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(false)}state.json_stage=Some(CandidateJson::new(self.identity,self.job,plan,!viewer));cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(false)}
+    let stage=state.json_stage.as_mut().ok_or_else(||ValueError::invariant("drawing.viewer.json-owner-missing"))?;
+-   if !stage.ready(){stage.advance(self.identity,self.job,plan,state.assets.as_deref().unwrap_or(&[]),state.frame.as_ref().ok_or_else(||ValueError::invariant("drawing.viewer.frame-missing"))?,cx)?;return Ok(false)}
++   if !stage.ready(){stage.advance(self.identity,self.job,plan,state.assets.as_deref().unwrap_or(&[]),state.frame.as_ref(),cx)?;return Ok(false)}
+    let grant=cx.retained_grant();let extra=std::mem::size_of::<Option<SceneLaneBytes>>();if cx.should_yield()||cx.fuel_remaining()==0||grant.maximum_items<2||grant.maximum_depth==0||grant.maximum_copy_bytes<extra{return Ok(false)}
+    let child=RetainedCloneGrant{maximum_items:grant.maximum_items-1,maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};let Some((json,mut p))=stage.take(self.identity,self.job,plan,child)else{return Ok(false)};
+    state.json=Some(json);p.copied_items+=1;p.copied_bytes+=extra;cx.consume_retained(p)?;cx.consume_fuel(1);Ok(false)
+   })();
+-  if result.is_err(){state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);}
++  if result.is_err(){state.transfer(SceneTransfer::Discard);state.cancelled=true;fail_current(self.identity,self.slot);}
+   result
+  }
+ }
+@@ -332,36 +362,44 @@
+ /// 🏭️ Register the genuine host factory before any render can spawn work.
+ pub fn initialize(){MOUNTED.with(|r|{let _=r.borrow().counter;});if !REGISTERED.with(std::cell::Cell::get)&&semio_plugin::reactor::jobs::register_bounded_job_kind(KIND,BoundedJobFactory{admit:geometry_admit,demands:geometry_demands}){REGISTERED.with(|registered|registered.set(true));}}
+ /// 🔍️ Reserve a free retained shell before requesting the genuine source read.
+-pub fn prepare(render:AppRenderOperationContext,document:&DrawingSnapshot)->bool{prepare_source(identity(render),document,false)}
++pub fn prepare(render:AppRenderOperationContext,document:&DrawingSnapshot)->bool{prepare_source(identity(render),document,if document.assets.is_empty(){SceneProjection::Geometry}else{SceneProjection::EditorSources})}
+ /// 👁️ Reserves a viewer lane with the genuine source read.
+-pub fn prepare_viewer(render:AppRenderOperationContext,document:&DrawingSnapshot)->bool{prepare_source(identity(render),document,true)}
+-fn prepare_source(id:SceneIdentity,document:&DrawingSnapshot,viewer:bool)->bool{
++pub fn prepare_viewer(render:AppRenderOperationContext,document:&DrawingSnapshot)->bool{prepare_source(identity(render),document,SceneProjection::ViewerLayers)}
++fn prepare_source(id:SceneIdentity,document:&DrawingSnapshot,projection:SceneProjection)->bool{
+  initialize();
+  if id.instance==0||document.layers.len()>1024||document.assets.len()>1024{return false;}
+- MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=id.instance as usize%INSTANCES;let mut i=match r.instances[index]{Some(i)if i.identity.instance!=id.instance=>return false,Some(mut i)if i.identity.matches(id)=>{i.pending_viewer|=viewer;let pending=i.pending.is_some();r.instances[index]=Some(i);return pending},Some(i)=>i,None=>Instance{identity:id,candidate:None,visual:None,pending:None,pending_viewer:false,failed:false}};
++ MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=id.instance as usize%INSTANCES;let mut i=match r.instances[index]{Some(i)if i.identity.instance!=id.instance=>return false,Some(mut i)if i.identity.matches(id)=>{i.pending_projection=i.pending_projection.max(projection);let pending=i.pending.is_some();r.instances[index]=Some(i);return pending},Some(i)=>i,None=>Instance{identity:id,candidate:None,visual:None,pending:None,pending_projection:SceneProjection::Geometry,failed:false}};
+   if let Some(old)=i.pending.take(){r.retiring[old]=false;}
+   let Some(slot)=r.shells.iter().enumerate().find_map(|(slot,shell)|(!r.retiring[slot]&&shell.try_borrow().is_ok_and(|owner|owner.is_none())&&!r.instances.iter().flatten().any(|i|i.pending==Some(slot))).then_some(slot))else{return false};
+-  i.identity=id;i.pending=Some(slot);i.pending_viewer=viewer;i.failed=false;r.instances[index]=Some(i);true
++  i.identity=id;i.pending=Some(slot);i.pending_projection=projection;i.failed=false;r.instances[index]=Some(i);true
+  })
+ }
+ /// 🖱️ Reserve the current pointer source before the host supplies its genuine read.
+-pub fn prepare_query(source:SceneIdentity,document:&DrawingSnapshot)->bool{prepare_source(source,document,false)}
++pub fn prepare_query(source:SceneIdentity,document:&DrawingSnapshot)->bool{prepare_source(source,document,SceneProjection::Geometry)}
+ /// 🔁️ Start one revision job and cancel only its superseded private candidate.
+ pub fn reconcile(render:Option<AppRenderOperationContext>,take:impl FnOnce()->Result<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,Fault>)->Vec<Effect>{let Some(render)=render else{return Vec::new()};MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=render.app_instance_id as usize%INSTANCES;let Some(mut i)=r.instances[index].filter(|i|i.identity.matches(identity(render)))else{return Vec::new()};let Some(slot)=i.pending else{return Vec::new()};let Some(next)=r.counter.checked_add(1).filter(|next|*next<=COUNTER_MAX)else{return Vec::new()};let Ok(read)=take()else{return Vec::new()};r.counter=next;let job=TAG|next;let mut effects=Vec::with_capacity(2);
+  if let Some(old)=i.candidate.filter(|old|Some(*old)!=i.visual){r.retiring[old]=true;if let Some(state)=r.shells[old].borrow_mut().as_mut(){state.cancelled=true;effects.push(Effect::CancelJob{job:state.job_id});}}
+- *r.shells[slot].borrow_mut()=Some(State::new(i.identity,job,i.pending_viewer,read));i.pending=None;i.candidate=Some(slot);r.instances[index]=Some(i);effects.push(Effect::SpawnJob{job,kind:KIND.to_string(),input:input(slot,i.identity,job),placement:JobPlacement::Isolated});effects
++ *r.shells[slot].borrow_mut()=Some(State::new(i.identity,job,i.pending_projection,read));i.pending=None;i.candidate=Some(slot);r.instances[index]=Some(i);effects.push(Effect::SpawnJob{job,kind:KIND.to_string(),input:input(slot,i.identity,job),placement:JobPlacement::Isolated});effects
+ })}
+ /// 👁️ Borrow the last complete picture while the current revision prepares its replacement.
+-pub fn with_visual<R>(render:Option<AppRenderOperationContext>,build:impl FnOnce(Option<&PreparedScene>,u32,bool)->R)->R{let shell=render.and_then(|render|MOUNTED.with(|r|{let r=r.borrow();let i=r.instances[render.app_instance_id as usize%INSTANCES]?;if i.identity.instance!=render.app_instance_id{return None;}Some(r.shells[i.visual?].clone())}));let Some(shell)=shell else{return build(None,0,false)};let Ok(owner)=shell.try_borrow()else{return build(None,0,false)};let Some(state)=owner.as_ref()else{return build(None,0,false)};build(state.visual.as_ref(),(state.job_id&COUNTER_MAX)as u32,render.is_some_and(|render|state.identity.matches(identity(render))))}
+-/// 🖼️ An exact displayed scene and the raster sources prepared for that same build.
+-pub struct MountedSceneRasters<'a>{pub scene:&'a PreparedScene,pub sources:&'a [RasterText],pub lane:Option<LaneView<'a>>,pub bounds:Option<[f64;4]>,pub source:SceneIdentity,pub build:u64}
+-/// 🔐️ Borrows raster sources only while the matching current registry entry and visible shell are held.
+-pub fn with_visual_rasters<R>(render:AppRenderOperationContext,build:impl FnOnce(MountedSceneRasters<'_>)->R)->Option<R>{
++pub fn with_visual<R>(render:Option<AppRenderOperationContext>,build:impl FnOnce(Option<&PreparedScene>,u32,bool,Option<LaneView<'_>>,Option<MountedEditorArtboard>)->R)->R{let shell=render.and_then(|render|MOUNTED.with(|r|{let r=r.borrow();let i=r.instances[render.app_instance_id as usize%INSTANCES]?;if i.identity.instance!=render.app_instance_id{return None;}Some(r.shells[i.visual?].clone())}));let Some(shell)=shell else{return build(None,0,false,None,None)};let Ok(owner)=shell.try_borrow()else{return build(None,0,false,None,None)};let Some(state)=owner.as_ref()else{return build(None,0,false,None,None)};
++ let lane=(state.projection==SceneProjection::EditorSources).then(||state.lane.as_ref().and_then(|lane|lane.view(state.identity,state.job_id))).flatten();
++ let artboard=state.frame.as_ref().map(|frame|MountedEditorArtboard{dimensions:frame.dimensions,authored:frame.authored});
++ build(state.visual.as_ref(),(state.job_id&COUNTER_MAX)as u32,render.is_some_and(|render|state.identity.matches(identity(render))),lane,artboard)}
++/// 🔐️ Borrows the authenticated displayed Viewer lane and the bounds of that same visual.
++pub fn with_viewer_lane<R>(render:AppRenderOperationContext,build:impl FnOnce(LaneView<'_>,[f64;4])->R)->Option<R>{
+  let captured=identity(render);
+- let shell=MOUNTED.with(|registry|{let registry=registry.borrow();let entry=registry.instances[captured.instance as usize%INSTANCES]?;if !entry.identity.matches(captured){return None}Some(registry.shells[entry.visual?].clone())})?;
+- let owner=shell.try_borrow().ok()?;let state=owner.as_ref()?;let scene=state.visual.as_ref()?;let sources=state.assets.as_deref().unwrap_or(&[]);
+- if state.identity.instance!=captured.instance||sources.len()!=scene.plan.assets.len(){return None}
+- Some(build(MountedSceneRasters{scene,sources,lane:state.lane.as_ref().and_then(|lane|lane.view(state.identity,state.job_id)),bounds:state.framing,source:state.identity,build:state.job_id}))
++ let shell=MOUNTED.with(|registry|{
++  let registry=registry.borrow();
++  let entry=registry.instances[captured.instance as usize%INSTANCES]?;
++  if !entry.identity.matches(captured){return None}
++  Some(registry.shells[entry.visual?].clone())
++ })?;
++ let owner=shell.try_borrow().ok()?;
++ let state=owner.as_ref()?;
++ if state.identity.instance!=captured.instance||state.projection!=SceneProjection::ViewerLayers||state.visual.is_none(){return None}
++ let lane=state.lane.as_ref()?.view(state.identity,state.job_id)?;
++ Some(build(lane,state.framing?))
+ }
+ 
+ /// 🎯️ Borrow geometry only while every captured source lane matches the mounted live revision.

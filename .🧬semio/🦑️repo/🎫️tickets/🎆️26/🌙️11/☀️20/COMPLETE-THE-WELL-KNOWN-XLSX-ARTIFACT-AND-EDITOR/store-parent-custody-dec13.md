@@ -1,0 +1,7 @@
+# Worksheet assembly parent custody
+
+The isolated candidate at `🗑️generated/store-parent-custody/parent-custody.rs` captures the authenticated sheet seat and funded journal in a stable parent slot before opening the real sheet-level BatchRemoval. It binds the snapshot, draft, worksheet projection, original sheet and issuer, and fences parent and child births on matching construction and Work receipts. Parent methods deny another child, cancellation before child birth settlement, close with a live child and publication with a live child or an unvisited scalar. Cancellation runs the real bounded batch rollback; close retires the seat and hands the empty journal backing to its caller.
+
+The direct Rust fixture passed 18 tests in run `20261213T103221313Z-59267-1853ca`, including the parent custody fence test. It uses modeled effect, receipt and retirement facilities; it is not a full framework or Store integration test.
+
+This is a custody prerequisite, not a finished assembly session. No operation advances the scalar counter, and no PreparedSheetDataProof is issued. A real per-cell settled disposition, nested row ownership and successful child commit still need to be integrated. The refused parent-birth path must return the original seat and journal through an explicitly settled typed recovery rather than treating refused ownership as accepted. Per-turn batch cancellation and child release must also be driven through native reply settlement before product use.

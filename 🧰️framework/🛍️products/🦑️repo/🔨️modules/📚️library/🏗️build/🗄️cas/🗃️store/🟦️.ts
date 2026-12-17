@@ -1,7 +1,6 @@
 import {createHash,randomUUID} from "node:crypto";
-import {constants,existsSync} from "node:fs";
-import {requireNativeImageMountedV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🟦️.ts";
-import {casVolumeImageV1} from "../🧊️volume/🟦️.ts";
+import {constants} from "node:fs";
+import {observeCasVolumeV1,casVolumeTextV1} from "../🧊️volume/🟦️.ts";
 import {chmod,copyFile,link,lstat,mkdir,open,readFile,rename,rm,unlink} from "node:fs/promises";
 import {homedir} from "node:os";
 import {dirname,join} from "node:path";
@@ -64,7 +63,7 @@ const allocated=(info:{size:number;blocks?:number}):number=>info.size;
 /** 🗄️ Opens a store; no state is held beyond the throttle of access events, so any number of processes and workspaces share one root. */
 export function createCasStoreV1(options:CasStoreOptionsV1={}):CasStoreV1{
  const root=options.root??casRootV1();
- if(process.platform==="darwin"&&existsSync(casVolumeImageV1(root)))requireNativeImageMountedV1(root);
+ if(observeCasVolumeV1(root).root==="other")throw Error(casVolumeTextV1("unsafe-root",{root}));
  const policy=requireCasPolicyV1(options.policy??CAS_POLICY_V1),now=options.now??Date.now,pid=options.pid??process.pid,writer=options.writer??`${pid}-${randomUUID().slice(0,8)}`;
  const guard=options.guard??createCasGuardV1({root,policy,now,...options.refuseOverCap?{refuseOverCap:true}:{},...options.evicting?{evicting:options.evicting}:{}});
  const fan=policy.fanOutHexLength,objectPath=(hash:string):string=>casObjectPathV1(root,hash,fan),shard=(hash:string):string=>hash.slice(0,fan),touched=new Map<string,number>(),counted=casCounterDirectoryV1(root),hit=():void=>countEventBatchedV1(counted,"localHit"),miss=():void=>countEventBatchedV1(counted,"localMiss");

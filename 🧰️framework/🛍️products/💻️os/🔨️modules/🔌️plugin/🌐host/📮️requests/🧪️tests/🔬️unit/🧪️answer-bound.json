@@ -1,0 +1,1 @@
+{"cases":[{"name":"single-at-limit","prefix":0,"tailOffset":0,"accepted":true},{"name":"single-over-limit","prefix":0,"tailOffset":1,"accepted":false},{"name":"joined-at-limit","prefix":7,"tailOffset":-7,"accepted":true},{"name":"joined-over-limit","prefix":7,"tailOffset":-6,"accepted":false}]}

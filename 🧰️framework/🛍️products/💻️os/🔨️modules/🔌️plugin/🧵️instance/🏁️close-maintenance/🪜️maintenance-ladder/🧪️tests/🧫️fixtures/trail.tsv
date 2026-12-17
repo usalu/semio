@@ -1,0 +1,14 @@
+pass	42	true	6
+starved	24
+deferred	13
+unfunded	8	copy bytes
+stepped	7	p
+expect	L f=42 y=true i=6 24S 13D 8Ucopy bytes 7p
+reset
+stepped	99	b
+repeat-deferred	62	0
+starved	24
+pass	0	false	1
+expect	0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 0D 24S L f=0 y=false i=1
+reset
+expect

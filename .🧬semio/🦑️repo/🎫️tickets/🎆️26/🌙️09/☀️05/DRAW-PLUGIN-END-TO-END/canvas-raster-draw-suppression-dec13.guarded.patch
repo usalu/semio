@@ -1,0 +1,139 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/📋️draw-list-and-retained-output/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/📋️draw-list-and-retained-output/🦀️.rs
+@@ -89,6 +89,28 @@
+     }
+ }
+ 
++/// 🧹 Tracks stable raster removal without owning or allocating draw entries.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct RasterSuppressionCursor {
++    layer: usize,
++    overlay: bool,
++    read: usize,
++    write: usize,
++    compared: usize,
++}
++
++enum RasterSuppressionAction {
++    Compare { end: usize },
++    Remove,
++    NextLane,
++}
++
++struct RasterSuppressionTurn {
++    action: RasterSuppressionAction,
++    work: u64,
++    demand: semio_framework_value::RetirementDemand,
++}
++
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+ pub struct RasterKeepCursorV1 {
+     phase: u8,
+@@ -152,6 +174,96 @@
+     /// 🧷 Binds the immutable device viewport to this frame.
+     pub fn set_raster_viewport(&mut self, cut: Option<DrawRasterViewport>) { self.raster_viewport = cut; }
+ 
++    fn raster_suppression_turn(
++        &self, cursor: &RasterSuppressionCursor, key: &str, maximum_work: u64,
++    ) -> Option<RasterSuppressionTurn> {
++        let layer = self.layers.get(cursor.layer)?;
++        let entries = if cursor.overlay { &layer.overlay_raster_instances } else { &layer.raster_instances };
++        let entry_bytes = size_of::<(String, UiInstance)>();
++        let (action, work, copy_bytes, release_bytes) = if let Some((candidate, _)) = entries.get(cursor.read) {
++            let count = if candidate.len() == key.len() {
++                (key.len() - cursor.compared).min(maximum_work.min(32) as usize)
++            } else {
++                0
++            };
++            let copy = if cursor.read == cursor.write { 0 } else { 2 * entry_bytes };
++            (RasterSuppressionAction::Compare { end: cursor.compared + count }, count.max(1) as u64, copy, 0)
++        } else if entries.len() > cursor.write {
++            let (candidate, _) = entries.last().expect("nonempty raster removal tail");
++            (RasterSuppressionAction::Remove, 1, entry_bytes, candidate.capacity())
++        } else {
++            (RasterSuppressionAction::NextLane, 1, 0, 0)
++        };
++        let demand = semio_framework_value::RetirementDemand {
++            copy_bytes: copy_bytes + size_of::<RasterSuppressionCursor>(),
++            release_bytes,
++            depth: 1,
++            ..Default::default()
++        };
++        Some(RasterSuppressionTurn { action, work, demand })
++    }
++
++    /// 📏 Quotes one comparison, stable move, or paid removal before packet sealing.
++    pub fn next_raster_suppression_turn(
++        &self, cursor: &RasterSuppressionCursor, key: &str, maximum_work: u64,
++    ) -> Option<(u64, semio_framework_value::RetirementDemand)> {
++        self.raster_suppression_turn(cursor, key, maximum_work).map(|turn| (turn.work, turn.demand))
++    }
++
++    /// 🧽 Removes all occurrences of one rejected key while preserving raster order.
++    pub fn raster_suppression_step(
++        &mut self, cursor: &mut RasterSuppressionCursor, key: &str, maximum_work: u64,
++        effect: &mut semio_framework_value::RetainedAllocationEffect<'_>,
++    ) -> Result<semio_framework_job::RetainedCloneProgress, semio_framework_value::ValueError> {
++        let Some(turn) = self.raster_suppression_turn(cursor, key, maximum_work) else { return Ok(Default::default()) };
++        let grant = effect.grant();
++        if maximum_work < turn.work || grant.maximum_items == 0 || grant.maximum_depth < turn.demand.depth
++            || grant.maximum_copy_bytes < turn.demand.copy_bytes || grant.maximum_release_bytes < turn.demand.release_bytes
++            || !effect.performed(turn.work)?
++        {
++            return Ok(Default::default());
++        }
++
++        let layer = self.layers.get_mut(cursor.layer).expect("quoted raster layer");
++        let entries = if cursor.overlay { &mut layer.overlay_raster_instances } else { &mut layer.raster_instances };
++        let mut copied_bytes = size_of::<RasterSuppressionCursor>();
++        match turn.action {
++            RasterSuppressionAction::Compare { end } => {
++                let candidate = entries[cursor.read].0.as_bytes();
++                let key = key.as_bytes();
++                let equal = candidate.len() == key.len() && candidate[cursor.compared..end] == key[cursor.compared..end];
++                if equal && end < key.len() {
++                    cursor.compared = end;
++                } else {
++                    if !equal {
++                        if cursor.read != cursor.write {
++                            entries.swap(cursor.read, cursor.write);
++                            copied_bytes = turn.demand.copy_bytes;
++                        }
++                        cursor.write += 1;
++                    }
++                    cursor.read += 1;
++                    cursor.compared = 0;
++                }
++            }
++            RasterSuppressionAction::Remove => {
++                drop(entries.pop());
++                copied_bytes = turn.demand.copy_bytes;
++            }
++            RasterSuppressionAction::NextLane => {
++                *cursor = RasterSuppressionCursor {
++                    layer: cursor.layer + usize::from(cursor.overlay),
++                    overlay: !cursor.overlay,
++                    ..Default::default()
++                };
++            }
++        }
++        Ok(semio_framework_job::RetainedCloneProgress {
++            copied_items: 1, copied_bytes, released_bytes: turn.demand.release_bytes,
++            ..Default::default()
++        })
++    }
++
+     pub fn raster_keep_step<'a>(&'a self, cursor: &mut RasterKeepCursorV1) -> RasterKeepStepV1<'a> {
+         match cursor.phase {
+             0 => {
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/🦀️.rs
+@@ -19,7 +19,7 @@
+ #[path = "📋️draw-list-and-retained-output/🦀️.rs"]
+ mod draw_list_and_retained_output;
+ pub use draw_list_and_retained_output::{
+-    DrawLayer, DrawList, DrawRasterViewport, RasterKeepCursorV1, RasterKeepStepV1, RetainedOutputError,
++    DrawLayer, DrawList, DrawRasterViewport, RasterKeepCursorV1, RasterKeepStepV1, RasterSuppressionCursor, RetainedOutputError,
+ };
+ use draw_list_and_retained_output::prepared_scene_pass_usage;
+ use draw_list_and_retained_output::SharedBorderPaint;

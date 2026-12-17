@@ -1,0 +1,13 @@
+{
+  "mutation": "changeZoneFacadeDaylight",
+  "zoneId": "zone-living",
+  "newFacadeDaylight": {
+    "roomDepthM": 8.0,
+    "roomWidthM": 5.0,
+    "openingWidthM": 2.0,
+    "lintelHeightM": 2.5,
+    "workPlaneHeightM": 0.8,
+    "allowExtendedDepth": false,
+    "reference": "Drawing A"
+  }
+}

@@ -1,0 +1,420 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/🦀️.rs
+@@ -6,6 +6,30 @@
+     ORIGINAL_MEDIA_COMMAND_KIND,
+ }};
+ use std::{future::Future, io::Read, time::{Duration, Instant}};
++
++/// 🪪️ A completion-phase effect is bound to the exact guest-issued media loan and transport.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct NativeOriginalMediaEffectOwner { loan: OriginalMediaWireLoan, sequence: u64 }
++impl NativeOriginalMediaEffectOwner {
++    pub fn loan(&self) -> &OriginalMediaWireLoan { &self.loan }
++    pub fn sequence(&self) -> u64 { self.sequence }
++}
++
++pub(super) fn blob_write_request(owner:Option<&NativeOriginalMediaEffectOwner>,effects:&[semio_framework::kernel::Effect])->Result<Option<u64>,String>{
++    let mut request=None;
++    for effect in effects { if let semio_framework::kernel::Effect::BlobWrite{req,..}=effect {
++        if owner.is_none() || request.replace(req.0).is_some(){return Err("original-media.foreign-blob-effect".into())}
++    }}
++    Ok(request)
++}
++pub(super) fn validate_blob_completion(expected:Option<u64>,event:&semio_framework::kernel::Event)->Result<(),String>{
++    match event { semio_framework::kernel::Event::Completed{req,result} if Some(req.0)==expected && match result {semio_framework::kernel::RequestOutcome::Ok(bytes)|semio_framework::kernel::RequestOutcome::Err(bytes)=>bytes.len()<=128}=>Ok(()),_=>Err("original-media.foreign-blob-completion".into()) }
++}
++pub(super) fn discard_cancelled_blob_effects(effects:&mut Vec<semio_framework::kernel::Effect>)->Result<(),String>{
++    let mut count=0;
++    for effect in effects.iter(){if let semio_framework::kernel::Effect::BlobWrite{bytes,..}=effect{count+=1;if count>1||bytes.len()>65536{return Err("original-media.invalid-cancelled-blob".into())}}}
++    effects.retain(|effect|!matches!(effect,semio_framework::kernel::Effect::BlobWrite{..}));Ok(())
++}
+ 
+ pub struct NativeOriginalMediaRequest {
+     loan: OriginalMediaWireLoan,
+@@ -72,7 +96,7 @@
+     pub(super) async fn run<F: Future<Output = Result<CommandIngressStatus, String>>>(
+         request: &NativeOriginalMediaRequest, sequence: u64,
+         source: Result<Option<(impl Read, impl AsRef<str>, &str, u64)>, String>,
+-        mut cross: impl FnMut(Event) -> F,
++        mut cross: impl FnMut(Event, Option<NativeOriginalMediaEffectOwner>, bool) -> F,
+         current: impl Fn() -> bool, mut progress: impl FnMut(u64, u64),
+     ) -> Result<bool, String> {
+         let mut transfer = NativeOriginalMediaTransfer { request, sequence, extent: 0 };
+@@ -119,7 +143,7 @@
+ 
+     async fn cross<F: Future<Output = Result<CommandIngressStatus, String>>>(
+         &self, crossing: Crossing<'_>,
+-        cross: &mut impl FnMut(Event) -> F,
++        cross: &mut impl FnMut(Event, Option<NativeOriginalMediaEffectOwner>, bool) -> F,
+         current: &impl Fn() -> bool,
+     ) -> Result<(), String> {
+         let deadline = Instant::now() + Duration::from_secs(300);
+@@ -133,7 +157,8 @@
+         loop {
+             if !current() { return Err("original-media.stale-owner".into()); }
+             if Instant::now() >= deadline { return Err("original-media.ack-stalled".into()); }
+-            let status = cross(if offer { self.event(&crossing)? } else { Event::Wake }).await?;
++            let owner = (phase == Phase::Complete).then(|| NativeOriginalMediaEffectOwner { loan: self.request.loan.clone(), sequence: self.sequence });
++            let status = cross(if offer { self.event(&crossing)? } else { Event::Wake }, owner, phase == Phase::Cancel).await?;
+             offer = match status {
+                 CommandIngressStatus::OriginalMediaAck(ack) => {
+                     if ack.loan != self.request.loan || ack.owner != self.sequence || ack.seq != self.sequence
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🦀️.rs
+@@ -56,7 +56,7 @@
+ #[path = "🎞️original-media/📂️natural-source.rs"]
+ mod native_natural_source;
+ #[cfg(not(target_arch = "wasm32"))]
+-pub use native_original_media::NativeOriginalMediaRequest;
++pub use native_original_media::{NativeOriginalMediaRequest, NativeOriginalMediaEffectOwner};
+ 
+ #[path = "🌉️program-bridge-entry/🦀️.rs"]
+ mod program_bridge_entry;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs
+@@ -458,29 +458,55 @@
+ 
+     /// 📤 Delivers one selected source through the same active component and exact picker loan.
+     #[cfg(not(target_arch = "wasm32"))]
+-    pub fn deliver_original_media<'a, F: std::future::Future<Output = ()> + Send + 'a>(
++    pub fn deliver_original_media<'a, F: std::future::Future<Output = Result<Option<semio_framework::kernel::Event>, String>> + Send + 'a>(
+         &'a self, request: &'a super::NativeOriginalMediaRequest,
+         source: Result<Option<(impl std::io::Read + Send + 'a, String, &'static str, u64)>, String>,
+-        observe: impl Fn(Vec<Effect>) -> F + Clone + Send + 'a,
++        observe: impl Fn(Option<super::NativeOriginalMediaEffectOwner>, Vec<Effect>) -> F + Clone + Send + 'a,
+         current: impl Fn() -> bool + Send + Sync + 'a, progress: impl FnMut(u64, u64) + Send + 'a,
+     ) -> impl std::future::Future<Output = Result<bool, String>> + Send + 'a {
+         async move {
+             let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
+             let sequence = semio_renderer_wgpu_kernel_protocol::next_seq()?;
+             let instance = request.instance_id();
++            let current = &current;
+             super::native_original_media::NativeOriginalMediaTransfer::run(
+-                request, sequence, source, move |event| {
++                request, sequence, source, move |event, owner, closing| {
+                     let client = client.clone();
+                     let observe = observe.clone();
+                     async move {
+-                        let outcome = client.exchange_original_media(instance, event).await.map_err(|error| error.to_string())?;
+-                        wasm_program_exchange::observe_ephemeral(instance, &outcome.frames).await;
+-                        observe(outcome.effects).await;
+-                        Ok(outcome.command_ingress)
++                        let mut outcome = client.exchange_original_media(instance, event).await.map_err(|error| error.to_string())?;
++                        let mut status = None;
++                        loop {
++                            if !current() && !closing { return Err("original-media.stale-owner".into()); }
++                            wasm_program_exchange::observe_ephemeral(instance, &outcome.frames).await;
++                            if !matches!(&outcome.command_ingress, semio_framework::kernel::CommandIngressStatus::Idle) { status = Some(outcome.command_ingress); }
++                            let mut effects=outcome.effects;
++                            if closing { super::native_original_media::discard_cancelled_blob_effects(&mut effects)?; }
++                            let expected = super::native_original_media::blob_write_request(owner.as_ref(), &effects)?;
++                            let reply = observe(owner.clone(), effects).await?;
++                            if !current() && !closing { return Err("original-media.stale-owner".into()); }
++                            let Some(reply) = reply else {
++                                if expected.is_some() { return Err("original-media.blob-completion-missing".into()); }
++                                return Ok(status.unwrap_or(semio_framework::kernel::CommandIngressStatus::Idle));
++                            };
++                            super::native_original_media::validate_blob_completion(expected, &reply)?;
++                            outcome = client.exchange_events(instance, vec![reply]).await.map_err(|error| error.to_string())?;
++                        }
+                     }
+                 }, current, progress,
+             ).await
+         }
++    }
++
++    /// 🔐️ Enrolls only a page chain produced by the held original-media completion.
++    #[cfg(not(target_arch = "wasm32"))]
++    pub fn remember_native_snapshot_root(
++        &self, owner: &super::NativeOriginalMediaEffectOwner, store: Arc<protocol::sync::FolderEventLogStorage>,
++        digest: [u8; 32], size: u64, pages: u32,
++    ) -> Result<(), String> {
++        let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
++        client.remember_native_snapshot_root(owner.loan().instance_id, store, digest, size, pages)
++            .map_err(|error| error.to_string())
+     }
+ 
+     pub async fn read_app_document_archive(&self, instance_id: u32) -> Result<protocol::DocumentArchivePack, ProgramFault> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🎞️original-picker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🎞️original-picker.rs
+@@ -7,7 +7,12 @@
+     pub async fn poll_original_media(&mut self) -> bool {
+         let receipts = self.opening.poll_original_media(&self.docs, &self.plugins);
+         let changed = !receipts.is_empty();
+-        for receipt in receipts {
++        for mut receipt in receipts {
++            if let Some(reply)=receipt.effect_reply.take(){
++                let blob=receipt.effects.iter().any(|effect|matches!(effect,semio_framework::kernel::Effect::BlobWrite{..}));
++                let answer=if blob { Err("original-media.native-blob-handler-unavailable".to_owned()) } else { Ok(None) };
++                let _=reply.send(answer);
++            }
+             let scope = self.docs.host_effect_earned_scope(&receipt.effects);
+             self.queue_host_effects(&receipt.controller, receipt.effects);
+             self.settle.owe_refresh(scope);
+@@ -28,14 +33,21 @@
+             .filter(|session| session.app.controller_id == controller)
+             .find_map(|session| NativeOriginalMediaRequest::parse(args, session.instance_id).ok().flatten().and_then(|request| {
+                 let program = self.plugins.plugins.iter().find(|program| program.plugin_id == session.plugin_id)?.clone();
+-                Some((program, request))
++                Some((program, request, session.app.id.clone()))
+             }));
+-        let Some((program, request)) = found else {
++        let Some((program, request, app_id)) = found else {
+             self.chrome.show_transient_notice("original-media.invalid-issued-request",
+                 semio_framework::Severity::Error, Some("import-failed"));
+             return true;
+         };
+-        self.opening.queue_original_media(program, controller.to_owned(), request);
++        self.history.ensure_local_folder_bindings();
++        let binding=self.history.local_folder_bindings.as_ref().and_then(|all|all.bindings.iter().find(|binding|
++            request.matches_document(request.instance_id(),Some(binding.document_id.as_str()))));
++        let folder=if let Some(binding)=binding {
++            if binding.plugin_id!=program.plugin_id || binding.app_id!=app_id { self.chrome.show_transient_notice("original-media.foreign-folder",semio_framework::Severity::Error,Some("import-failed"));return true; }
++            Some(match &binding.folder { semio_os_config::opening_config::mutations::LocalFolderRef::Path{path}=>std::path::PathBuf::from(path) })
++        }else{semio_renderer_wgpu_shell_doc_open::native_local_documents()};
++        self.opening.queue_original_media(program, controller.to_owned(), request, folder);
+         true
+     }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs
+@@ -1,7 +1,9 @@
+ //! 🪟 Owns the native original-image dialog, file handle, raw progress and settlement.
+ use super::*;
+ use semio_framework::kernel::Effect;
+-use semio_renderer_wgpu_program_bridge::NativeOriginalMediaRequest;
++#[path = "native-blob-page.rs"] mod native_blob_page;
++#[path = "native-blob-worker.rs"] mod native_blob_worker;
++use semio_renderer_wgpu_program_bridge::{NativeOriginalMediaRequest, NativeOriginalMediaEffectOwner};
+ use std::{fs::File, path::Path, sync::{Arc, atomic::{AtomicU64, Ordering}}};
+ 
+ pub struct NativeOriginalMediaTask {
+@@ -14,7 +16,7 @@
+     component: Option<String>,
+     progress: Arc<(AtomicU64, AtomicU64)>,
+     observed: (u64, u64),
+-    effects: tokio::sync::mpsc::Receiver<Vec<Effect>>,
++    effects: tokio::sync::mpsc::Receiver<(Option<NativeOriginalMediaEffectOwner>,Vec<Effect>,tokio::sync::oneshot::Sender<Result<Option<semio_framework::kernel::Event>,String>>)>,
+     answer: ShellDetached<Result<bool, String>>,
+ }
+ 
+@@ -30,6 +32,9 @@
+ 
+ pub struct NativeOriginalMediaPoll {
+     pub controller: String,
++    pub owner: Option<NativeOriginalMediaEffectOwner>,
++    pub cancel: CancelToken,
++    pub effect_reply: Option<tokio::sync::oneshot::Sender<Result<Option<semio_framework::kernel::Event>,String>>>,
+     pub effects: Vec<Effect>,
+     pub result: Option<Result<bool, String>>,
+ }
+@@ -37,7 +42,7 @@
+ impl OpeningState {
+     /// 📂 Starts native selection or settles the issued loan if a picker already owns the dialog.
+     pub fn queue_original_media(
+-        &mut self, program: ProgramBridgeEntry, controller: String, request: NativeOriginalMediaRequest,
++        &mut self, program: ProgramBridgeEntry, controller: String, request: NativeOriginalMediaRequest, folder: Option<std::path::PathBuf>,
+     ) {
+         if self.native_original_media.iter().any(|task| task.controller == controller
+             && task.plugin_id == program.plugin_id && task.package == program.package_id
+@@ -56,14 +61,40 @@
+         let progress = Arc::new((AtomicU64::new(0), AtomicU64::new(0)));
+         let worker_progress = Arc::clone(&progress);
+         let (sender, effects) = tokio::sync::mpsc::channel(1);
++        let store=folder.map(|path|Arc::new(semio_os_kernel::sync::FolderEventLogStorage::new(path)));
++        let publication=Arc::new(std::sync::Mutex::new(None));
++        let effect_cancel=worker_cancel.clone();
++        let effect_program=program.clone();
+         let answer = ShellDetached::spawn(async move {
+             let source = if id.is_some() {
+                 select_original_media(&program, &worker_request, &worker_cancel).await
+                     .map(|source| source.map(|(file, name, len)| (file, name, "image/png", len)))
+             } else { Ok(None) };
+-            program.deliver_original_media(&worker_request, source, move |effects| {
+-                let sender = sender.clone();
+-                async move { if !effects.is_empty() { let _ = sender.send(effects).await; } }
++            program.deliver_original_media(&worker_request, source, move |owner, effects| {
++                let sender=sender.clone();let store=store.clone();let publication=publication.clone();let cancel=effect_cancel.clone();let program=effect_program.clone();
++                async move {
++                    let mut blob=None;let mut remaining=Vec::new();
++                    for effect in effects { if matches!(&effect,Effect::BlobWrite{..}) { if blob.replace(effect).is_some(){return Err("original-media.multiple-blob-effects".to_owned())} } else { remaining.push(effect) } }
++                    if !remaining.is_empty(){let(reply,receiver)=tokio::sync::oneshot::channel();sender.send((owner.clone(),remaining,reply)).await.map_err(|_|"original-media.effect-owner-closed".to_owned())?;if receiver.await.map_err(|_|"original-media.effect-reply-closed".to_owned())??.is_some(){return Err("original-media.foreign-effect-reply".to_owned())}}
++                    let Some(effect)=blob else{return Ok(None)};
++                    let owner=owner.ok_or("original-media.blob-owner-missing")?;let store=store.ok_or("original-media.folder-not-bound")?;
++                    let identity=program.read_app_document_identity(owner.loan().instance_id).await.map_err(|error|error.to_string())?;
++                    if identity.app_instance_id!=owner.loan().instance_id || identity.parent_document_id.as_deref()!=Some(owner.loan().document_id.as_str()){return Err("original-media.stale-document".to_owned())}
++                    let instance=identity.app_instance_id;
++                    let reply=native_blob_worker::handle(semio_renderer_wgpu_host_base::renderer_worker_pool(),store.clone(),publication.clone(),owner.clone(),effect,cancel.clone()).await?;
++                    if cancel.is_cancelled_now() || program.read_app_document_identity(instance).await.map_err(|error|error.to_string())?!=identity{return Err("original-media.stale-document".to_owned())}
++                    let completed = {
++                        let held = publication.lock().map_err(|_| "original-media.native-blob-state-unavailable".to_owned())?;
++                        match held.as_ref() {
++                            Some(state) => state.durable_reference(&owner, &|_| !cancel.is_cancelled_now(), &|| cancel.is_cancelled_now()).map_err(|error| error.to_string())?,
++                            None => None,
++                        }
++                    };
++                    if let Some((digest, size, pages)) = completed {
++                        program.remember_native_snapshot_root(&owner, store, digest, size, pages)?;
++                    }
++                    Ok(Some(reply))
++                }
+             }, || !worker_cancel.is_cancelled_now(), |completed, total| {
+                 worker_progress.1.store(total, Ordering::Release);
+                 worker_progress.0.store(completed, Ordering::Release);
+@@ -84,11 +115,11 @@
+                 && plugin.package_id == task.package && plugin.component_sha256 == task.component);
+             if !mounted || !unchanged { task.cancel.cancel_now(); }
+             let result = task.answer.take();
+-            let effects = task.effects.try_recv().unwrap_or_default();
++            let (owner,effects,effect_reply) = task.effects.try_recv().map(|(owner,effects,reply)|(owner,effects,Some(reply))).unwrap_or_default();
+             let now = task.progress();
+             let settled = result.is_some();
+             if settled || task.observed != now || !effects.is_empty() {
+-                receipts.push(NativeOriginalMediaPoll { controller: task.controller.clone(),
++                receipts.push(NativeOriginalMediaPoll { controller: task.controller.clone(), owner: if mounted && unchanged { owner } else { None }, cancel: task.cancel.clone(), effect_reply,
+                     effects: if mounted && unchanged { effects } else { Vec::new() }, result });
+             }
+             task.observed = now;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/📦️packages/🦀️rust/Cargo.toml
+@@ -62,6 +62,7 @@
+ semio-ui-declaration = { path = "../../../../../../../../../../🔨️modules/🖱️ui/📜️declaration/📦️packages/🦀️rust" }
+ 
+ [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
++semio-framework-hash = { workspace = true }
+ semio-framework-actor = { workspace = true }
+ semio-framework-async = { workspace = true, features = ["entrypoint"] }
+ semio-os-kernel = { path = "../../../../../../../../📦️packages/🦀️rust", features = ["sync", "ureq"] }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/native-blob-page.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/native-blob-page.rs
+@@ -0,0 +1,73 @@
++//! 📦️ Scope-bound SPB1 page publication for a native folder worker.
++use std::io::{self, ErrorKind};
++use semio_os_kernel::sync::FolderEventLogStorage;
++use semio_framework::{MediaClass,MediaForm,kernel::{Effect,Event,RequestOutcome}};
++use std::sync::{Arc,Mutex};
++
++const HEADER: usize = 56;
++const PAGE: usize = 65536;
++const PAYLOAD: u64 = (PAGE - HEADER) as u64;
++const MAXIMUM: u64 = 268435456;
++
++pub struct NativePagePublication<S> { scope: S, size: u64, count: u32, next: Option<u32>, previous: [u8;32], last: Option<u32> }
++
++/// 🧵️ Submits one owned page operation to the existing bounded native I/O lane.
++pub fn submit_page_write<S:Clone+Eq+Send+'static>(pool:&semio_framework_async::WorkerPool,store:Arc<FolderEventLogStorage>,state:Arc<Mutex<Option<NativePagePublication<S>>>>,scope:S,effect:Effect,current:Arc<dyn Fn(&S)->bool+Send+Sync>,cancelled:Arc<dyn Fn()->bool+Send+Sync>,finish:impl FnOnce(io::Result<Event>)+Send+'static)->Result<(),semio_framework_async::WorkerSubmitError>{
++    pool.try_submit(semio_framework_async::Lane::Io,Box::new(move||{
++        let result=(||{
++            if cancelled()||!current(&scope){return Err(io::Error::new(ErrorKind::Interrupted,"native blob scope retired"))}
++            let mut slot=state.try_lock().map_err(|_|io::Error::new(ErrorKind::WouldBlock,"native blob publication busy"))?;
++            if let Some(publication)=slot.as_mut(){return semio_framework_async::block_on(publication.handle(&scope,effect,&store,&|s|current(s),&||cancelled()))}
++            let Effect::BlobWrite{ref bytes,..}=effect else{return Err(invalid("native page handler received a different effect"))};
++            let mut publication=NativePagePublication::from_first_page(scope.clone(),bytes)?;
++            let answer=semio_framework_async::block_on(publication.handle(&scope,effect,&store,&|s|current(s),&||cancelled()))?;
++            *slot=Some(publication);Ok(answer)
++        })();
++        finish(result);
++    }))
++}
++
++fn invalid(message: &'static str) -> io::Error { io::Error::new(ErrorKind::InvalidData, message) }
++fn u32_at(page: &[u8], at: usize) -> u32 { u32::from_be_bytes(page[at..at+4].try_into().unwrap()) }
++fn u64_at(page: &[u8], at: usize) -> u64 { u64::from_be_bytes(page[at..at+8].try_into().unwrap()) }
++fn active<S:Eq>(scope: &S, expected: &S, current: &impl Fn(&S)->bool, cancelled: &impl Fn()->bool) -> io::Result<()> {
++    if scope != expected || cancelled() || !current(expected) { return Err(io::Error::new(ErrorKind::Interrupted,"native blob scope retired")); }
++    Ok(())
++}
++
++impl<S:Eq> NativePagePublication<S> {
++    pub fn from_first_page(scope: S,page:&[u8])->io::Result<Self>{
++        if page.len()<HEADER || page.len()>PAGE || &page[..4]!=b"SPB1" {return Err(invalid("invalid native blob page"))}
++        Self::new(scope,u64_at(page,12))
++    }
++    pub fn new(scope: S, size: u64) -> io::Result<Self> {
++        if size > MAXIMUM { return Err(invalid("native blob size exceeds authority")); }
++        let count = u32::try_from(size.div_ceil(PAYLOAD).max(1)).map_err(|_| invalid("invalid page count"))?;
++        Ok(Self { scope, size, count, next: Some(count-1), previous: [0;32], last: None })
++    }
++    pub fn complete(&self) -> bool { self.next.is_none() }
++    pub fn durable_reference(&self, scope: &S, current: &impl Fn(&S) -> bool, cancelled: &impl Fn() -> bool) -> io::Result<Option<([u8; 32], u64, u32)>> {
++        active(scope, &self.scope, current, cancelled)?;
++        Ok(self.complete().then_some((self.previous, self.size, self.count)))
++    }
++    pub async fn put(&mut self, scope: &S, page: &[u8], store: &FolderEventLogStorage, current: &impl Fn(&S)->bool, cancelled: &impl Fn()->bool) -> io::Result<(u32,String)> {
++        active(scope,&self.scope,current,cancelled)?;
++        if page.len() < HEADER || page.len() > PAGE || &page[..4] != b"SPB1" { return Err(invalid("invalid native blob page")); }
++        let index=u32_at(page,4);let count=u32_at(page,8);let size=u64_at(page,12);let len=u32_at(page,20) as usize;
++        let hash=semio_framework_hash::hash(page);let encoded=hash.to_hex().to_string();
++        if self.last==Some(index) && hash.as_bytes()==&self.previous { return Ok((index,encoded)); }
++        let Some(expected)=self.next else { return Err(invalid("native blob publication complete")); };
++        let offset=u64::from(index).checked_mul(PAYLOAD).ok_or_else(||invalid("invalid page offset"))?;
++        if index != expected || count != self.count || size != self.size || offset > size || len as u64 != (size-offset).min(PAYLOAD) || page.len() != HEADER+len || page[24..HEADER] != self.previous { return Err(invalid("native blob page differs from its scope")); }
++        store.put_blob_page(&encoded,page,&||cancelled() || !current(&self.scope)).await?;
++        active(scope,&self.scope,current,cancelled)?;
++        self.previous=*hash.as_bytes();self.next=index.checked_sub(1);self.last=Some(index);
++        Ok((index,encoded))
++    }
++    pub async fn handle(&mut self,scope:&S,effect:Effect,store:&FolderEventLogStorage,current:&impl Fn(&S)->bool,cancelled:&impl Fn()->bool)->io::Result<Event>{
++        let Effect::BlobWrite{req,media_type,bytes}=effect else{return Err(invalid("native page handler received a different effect"))};
++        if !matches!((media_type.class,media_type.form),(MediaClass::Data,MediaForm::Value)){return Err(invalid("invalid native blob media type"))}
++        let(index,hash)=self.put(scope,&bytes,store,current,cancelled).await?;
++        Ok(Event::Completed{req,result:RequestOutcome::Ok(format!("{{\"index\":{index},\"hash\":\"{hash}\"}}").into_bytes())})
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/native-blob-worker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/native-blob-worker.rs
+@@ -0,0 +1,24 @@
++//! 📬️ Returns a bounded-pool page receipt to its exact native media owner.
++use std::sync::{Arc,Mutex};
++use semio_framework::kernel::{Effect,Event};
++use semio_framework_async::{CancelToken,Lane,WorkerPool,WorkerSubmitErrorKind};
++use semio_os_kernel::sync::FolderEventLogStorage;
++use super::native_blob_page::{NativePagePublication,submit_page_write};
++
++pub async fn handle<S:Clone+Eq+Send+'static>(pool:WorkerPool,store:Arc<FolderEventLogStorage>,state:Arc<Mutex<Option<NativePagePublication<S>>>>,owner:S,effect:Effect,cancel:CancelToken)->Result<Event,String>{
++    if cancel.is_cancelled_now(){return Err("original-media.stale-owner".into())}
++    let (send,receive)=tokio::sync::oneshot::channel();let check=cancel.clone();let stopped=cancel.clone();
++    let submitted=submit_page_write(&pool,store,state,owner,effect,Arc::new(move |_|!check.is_cancelled_now()),Arc::new(move ||stopped.is_cancelled_now()),move|result|{let _=send.send(result);});
++    if let Err(error)=submitted{
++        let mut error=error;
++        loop {
++            if cancel.is_cancelled_now(){return Err("original-media.stale-owner".into())}
++            if matches!(error.kind(),WorkerSubmitErrorKind::Shutdown|WorkerSubmitErrorKind::Poisoned){return Err("original-media.worker-unavailable".into())}
++            let job=error.into_job();semio_framework_async::yield_once().await;
++            match pool.try_submit(Lane::Io,job){Ok(())=>break,Err(refused)=>error=refused}
++        }
++    }
++    let event=receive.await.map_err(|_|"original-media.worker-lost".to_owned())?.map_err(|error|error.to_string())?;
++    if cancel.is_cancelled_now(){return Err("original-media.stale-owner".into())}
++    Ok(event)
++}
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -26184,6 +26184,7 @@
+  "semio-framework-actor",
+  "semio-framework-artifact-reference",
+  "semio-framework-async",
++ "semio-framework-hash",
+  "semio-framework-io-base64",
+  "semio-framework-job",
+  "semio-framework-pack-json",
+--- a/✏️s/🧑‍💻dev/💡️services/Cargo.lock
++++ b/✏️s/🧑‍💻dev/💡️services/Cargo.lock
+@@ -15387,6 +15387,7 @@
+  "semio-framework-actor",
+  "semio-framework-artifact-reference",
+  "semio-framework-async",
++ "semio-framework-hash",
+  "semio-framework-io-base64",
+  "semio-framework-job",
+  "semio-framework-pack-json",
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock
+@@ -15383,6 +15383,7 @@
+  "semio-framework-actor",
+  "semio-framework-artifact-reference",
+  "semio-framework-async",
++ "semio-framework-hash",
+  "semio-framework-io-base64",
+  "semio-framework-job",
+  "semio-framework-pack-json",

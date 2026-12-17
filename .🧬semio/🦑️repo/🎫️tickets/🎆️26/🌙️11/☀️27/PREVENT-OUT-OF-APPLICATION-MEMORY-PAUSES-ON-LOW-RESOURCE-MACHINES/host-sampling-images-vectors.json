@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "count": null,
+      "ceiling": 32,
+      "blocked": false
+    },
+    {
+      "count": 0,
+      "ceiling": 32,
+      "blocked": false
+    },
+    {
+      "count": 10,
+      "ceiling": 32,
+      "blocked": false
+    },
+    {
+      "count": 31,
+      "ceiling": 32,
+      "blocked": false
+    },
+    {
+      "count": 32,
+      "ceiling": 32,
+      "blocked": true
+    },
+    {
+      "count": 33,
+      "ceiling": 32,
+      "blocked": true
+    }
+  ]
+}

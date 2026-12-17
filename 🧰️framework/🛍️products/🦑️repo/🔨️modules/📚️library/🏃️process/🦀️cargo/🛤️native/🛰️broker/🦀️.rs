@@ -732,14 +732,6 @@ fn serve(shared: Arc<Shared>, read: Reading, mut writer: Writing) {
             if let Some(grown) = grown { grown.release(); }
             return;
         }
-        if let Some((predicted, allowance)) = book.entries.get(&id).and_then(|entry| shared.allowance().filter(|&allowance| !entry.waiter.serial && entry.predicted_bytes > allowance).map(|allowance| (entry.predicted_bytes, allowance))) {
-            let grown = shared.discard(&mut book, id);
-            shared.schedule(&mut book);
-            drop(book);
-            if let Some(grown) = grown { grown.release(); }
-            refuse(&mut writer, "parent-memory", predicted, allowance, false);
-            return;
-        }
         if !say(&mut writer, r#"{"v":1,"op":"verdict","admitted":false}"#) {
             let grown = shared.discard(&mut book, id);
             shared.schedule(&mut book);
@@ -756,6 +748,12 @@ fn serve(shared: Arc<Shared>, read: Reading, mut writer: Writing) {
         let Ok(line) = lines.recv() else { leave(&shared); return };
         let Ok(message) = serde_json::from_str::<Value>(&line) else { leave(&shared); return };
         match message["op"].as_str() {
+            Some("heartbeat") => {
+                #[derive(Deserialize)]
+                #[serde(deny_unknown_fields)]
+                struct Heartbeat { v: f64, op: String }
+                if !matches!(serde_json::from_str::<Heartbeat>(&line), Ok(heartbeat) if heartbeat.v == 1.0 && heartbeat.op == "heartbeat") { leave(&shared); return; }
+            },
             Some("rss") => if let Ok(sample) = serde_json::from_value::<Rss>(message) {
                 let mut book = shared.lock();
                 if let Some(entry) = book.entries.get_mut(&id) { entry.charged_bytes = sample.charged_bytes; }

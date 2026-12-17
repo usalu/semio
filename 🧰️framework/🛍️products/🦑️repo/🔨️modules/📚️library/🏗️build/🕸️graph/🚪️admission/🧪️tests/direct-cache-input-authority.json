@@ -1,0 +1,54 @@
+{
+  "task": "app:build",
+  "owners": {
+    "app": "app",
+    "library": "library",
+    "leaf": "leaf",
+    "provider": "provider",
+    "unused": "unused"
+  },
+  "edges": [
+    [
+      "app",
+      "library"
+    ],
+    [
+      "library",
+      "leaf"
+    ],
+    [
+      "leaf",
+      "app"
+    ],
+    [
+      "provider",
+      "unused"
+    ]
+  ],
+  "dependencyGroups": [
+    "default"
+  ],
+  "providerGroup": "toolClosure:go:execution",
+  "expectedOwners": [
+    "app",
+    "leaf",
+    "library",
+    "provider"
+  ],
+  "expectedInputOwners": {
+    "leaf": [
+      "default"
+    ],
+    "library": [
+      "default"
+    ],
+    "provider": [
+      "toolClosure:go:execution"
+    ]
+  },
+  "expectedFiles": [
+    "leaf/**/*.go",
+    "library/**/*.go",
+    "provider/tool.ts"
+  ]
+}

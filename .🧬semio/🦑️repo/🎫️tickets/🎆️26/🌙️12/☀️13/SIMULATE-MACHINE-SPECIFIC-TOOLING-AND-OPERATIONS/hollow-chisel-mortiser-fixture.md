@@ -1,0 +1,13 @@
+# Hollow-Chisel Mortiser Neutral Fixture
+
+`hollow-chisel-mortiser.json` is a language-agnostic proposed model, not an installed manufacturer rating. Existing published width, length and depth are used; all chisel hollow, pilot, stroke, table, clamp, head and other settings are illustrative assumptions requiring explicit authorship before any machine capability can use them. Datum is the minimum X end of the top-face mortise centerline. Each indexed plunge is fully retracted before the next; conservative combined bounds enclose the complete plunge and indexing paths.
+
+`hollow-chisel-mortiser-oracle.mjs` independently constructs four chisel walls plus the centered cylindrical auger and downward conical tip using Three.js geometry. The tip is inset above the flat pocket floor and the entire auger cross-section stays in the cut. Three.js box union and overlaps verify the square/rectangular pocket volume. Nineteen cases passed through `repo tools exec --light bun -- <ticket>/hollow-chisel-mortiser-oracle.mjs`, including translated, square, narrow chisel, missing face/support, stroke, pilot bottom and head obstruction.
+
+The table/fence/clamp contact model is an explicitly simplified geometric support assertion; it does not prove clamp load, machine mechanics, a real cutter's sharpened tip, or BRep Boolean output. This fixture is an independent proposal and does not add a production machine or prove native replay.
+
+## Standalone native planner
+
+`hollow-chisel-mortiser-planner.rs` returns the exact rectangular pocket, first indexed plunge, step and bounded plunge count (maximum 4096), plus conservative swept chisel/auger and head AABBs and removed volume. It models vertical plunges followed by fully retracted index moves; its single broad swept bound is conservative and does not imply a sideways cut. It requires declared support, timber and edge/web conditions, rejects live occupied bounds touching stock or either swept envelope, and does not claim that a clamp load or BRep result is proven.
+
+The retracted head upper bound is now `stockTop + approach + headBottomOffset + headHeight`, including the full plunge depth omitted in the earlier oracle. Pilot inset must be nonnegative and strictly smaller than cut depth, and `pilotInset + augerLength` must fit beneath the head and contributes to the tool swept maximum. Added retracted-head-only obstruction, pilot-never-enters-stock, auger/head fit, excessive indexing and overlapping-live-member cases. Both independent Three.js and the tiny pinned Rust law passed all 19 neutral cases via repo; generated native outputs were removed. No production source, schema or BRep integration was changed.

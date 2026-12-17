@@ -1,0 +1,7 @@
+# CNC Router Slot Catalogue Stage
+
+`stage-cnc-router-slot-catalogue.mjs` stages the Wood Rust catalogue, both JSON descriptor views and packed descriptor using current before-images or optional `globalThis.cncRouterSlotPrefix` projected inputs. The existing `slotWidth`, `slotLength`, `slotDepth`, `bedWidth` and `bedDepth` IDs, values and ranges are retained. The edge rules now bind `minimumEdge` with factors 1 and 1.5, matching the actual capsule margin; their IDs, severity, placement operand and bilingual messages remain unchanged. Other rules are retained. The candidate binds those plus the fixture's flute, stroke, approach, feed, web, edge, spindle, cup and head settings to `CncRouterSlotRoute`, with three-component `headSize` and signed `headOffset` binding arrays. New values are explicitly illustrative, not manufacturer ratings. English and German descriptions identify the blind rounded-end slot.
+
+`verify-cnc-slot-catalogue-prefix.mjs` dry-composed this candidate over the independent Screw Gun staged Wood files, checking each exact before-image and preserving both typed catalogue entries. Both descriptor views share one catalogue and the packed value is replaced in place with a new length prefix; Rust parses under pinned rustfmt. Native typecheck and packed descriptor decoding remain pending. No production files were changed.
+
+The Screw-prefix parity check additionally compares each resulting edge rule against its prior JSON record with only parameter ID and factor changed, and checks the corresponding Rust helper call. The rerun passed.

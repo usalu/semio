@@ -3,7 +3,7 @@ import { pdfDateFromNativeJson } from "./🗓️date/🟦️.ts";
 /** 🪪️ Explicit finite native JSON admission into PDF's canonical owned scalar model. */
 import type { PdfObject, PdfDictEntry } from "../../../../🧬️schema/📸️snapshot/🧩️cos/🟦️.ts";
 import type { PdfFunction, PdfColorSpace } from "../../../../🧬️schema/📸️snapshot/🌈️color/🟦️.ts";
-import { record, array, text, boolean, integer, integers, real, reals, optionalReals, three, four, nine, filters } from "./🧰️scalars/🟦️.ts";
+import { record, array, text, boolean, integer, integers, nativeBytes, real, reals, optionalReals, three, four, nine, filters } from "./🧰️scalars/🟦️.ts";
 
 function cosShallow(input: unknown): PdfObject {
   const row = record(input); const kind = text(row.kind);
@@ -14,12 +14,12 @@ function cosShallow(input: unknown): PdfObject {
     case "real": return { kind, negative: boolean(row.negative), coefficient: text(row.coefficient), scale: integer(row.scale) };
     case "text": return {kind,value:text(row.value)};
     case "date": return {kind,value:pdfDateFromNativeJson(row.value)};
-    case "str": return { kind, value: integers(row.value) };
+    case "str": return { kind, value: nativeBytes(row.value) };
     case "name": return { kind, value: text(row.value) };
     case "ref": return { kind, num: integer(row.num), gen: integer(row.gen) };
     case "array": return { kind, value: [] };
     case "dict": return { kind, value: [] };
-    case "stream": return { kind, dict: [], data: integers(row.data), filters: filters(row.filters) };
+    case "stream": return { kind, dict: [], data: nativeBytes(row.data), filters: filters(row.filters) };
     default: throw new Error("Unknown PDF native JSON COS value");
   }
 }

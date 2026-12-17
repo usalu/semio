@@ -1,0 +1,32 @@
+[
+  {
+    "id": "direct-borrowed-paths",
+    "path": "example/observe.rs",
+    "syntaxCalls": 6,
+    "text": "use std::process::Command;\nfn observe() {\n    std::process::Command::new(\"cargo\");\n    Command::new(&\"git\");\n    Command::new(&\"bun\".to_string());\n    Command::new(\"node\".as_str());\n    Command::new(\"cargo\", [\"check\"]);\n    Command :: new(\"cargo\");\n}\n"
+  },
+  {
+    "id": "authored-aliases",
+    "path": "example/runners.rs",
+    "syntaxCalls": 4,
+    "text": "use std::process::Command;\nfn observe() {\n    let mut executable: &str = r#\"node\"#;\n    static FIRST: &str = \"git\";\n    let dynamic = discover(\"cargo\");\n    Command::new(executable);\n    Command::new(FIRST);\n    Command::new(dynamic);\n    const WINDOWS: &str = \"C:\\\\tools\\\\git.EXE\";\n    Command::new(WINDOWS);\n}\n"
+  },
+  {
+    "id": "raw-and-macro-tokens",
+    "path": "example/macros.rs",
+    "syntaxCalls": 5,
+    "text": "macro_rules! lexical { () => {{ Command::new(\"cargo\"); }}; }\nfn observe() {\n    let note = r#\"Command::new(\"git\")\"#;\n    let note = br##\"Command::new(\"node\")\"##;\n    stringify!(Command::new(\"bun\"));\n    Command::new!(\"cargo\");\n    let raw = Command::new(r#\"cargo\"#);\n    let binary = Command::new(b\"git\");\n    /* nested /* Command::new(\"git\") */ comment */\n    #[cfg(test)]\n    { Command::new(\"cargo\"); }\n}\n"
+  },
+  {
+    "id": "builder-shell",
+    "path": "example/🧪️tests/shell.rs",
+    "syntaxCalls": 2,
+    "text": "use std::process::Command;\nfn observe() {\n    Command::new(\"sh\").args([\"-c\", \"cargo check | git status\"]);\n    Command::new(\"node\").args([\"repo\"]);\n}\n"
+  },
+  {
+    "id": "scope-and-lines",
+    "path": "example/scope.rs",
+    "syntaxCalls": 2,
+    "text": "// 😀 #[cfg(test)] appears in prose\r\nfn observe() {\n    Command::new(/* inner comment */\n        \"cargo\",\n    );\n    Command::new(/* inner comment */\n        \"git\"\n    );\n}\n"
+  }
+]

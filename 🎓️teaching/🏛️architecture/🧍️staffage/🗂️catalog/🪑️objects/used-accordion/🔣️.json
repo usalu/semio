@@ -7928,29 +7928,48 @@
     }
    },
    "500": {
-    "status": "unavailable",
-    "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "At 1:500 the open case is 1.0 by 1.1 mm on paper and the accordion inside it under 1 mm: below 3 mm the instrument cannot be told from a box.",
-     "de": "Bei 1:500 ist der offene Koffer auf Papier 1,0 mal 1,1 mm groß und das Akkordeon darin unter 1 mm: unter 3 mm ist das Instrument nicht von einer Kiste zu unterscheiden."
-    },
-    "limitingFeature": {
-     "en": "Overall height of 0.545 m",
-     "de": "Gesamthöhe von 0,545 m"
-    },
-    "limitingSizeM": 0.545,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
-     },
-     {
-      "kind": "scale",
-      "denominator": 100
-     }
-    ]
-   }
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.18, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "case", "bone": "case", "role": "body", "z": 3.0, "filled": true, "tone": 0.22, "regions": ["case-shell", "case-lining"], "material": "case-tolex", "kind": "poly", "points": [[0, 0], [0.5, 0], [0.5, 0.51], [0, 0.51]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.11, "z1": 0.135}},
+            {"id": "handle", "bone": "handle", "role": "body", "z": 3.2, "filled": true, "tone": 0.3, "region": "case-shell", "material": "leather", "kind": "poly", "points": [[0, -0.04], [0.13, -0.04], [0.13, 0.035], [0, 0.035]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.025, "z1": 0.05}},
+            {"id": "bellows", "bone": "bellows-1", "role": "body", "z": 5.0, "filled": true, "tone": 0.13, "region": "bellows", "material": "bellows-card", "kind": "poly", "points": [[0, -0.22], [0.2, -0.22], [0.2, 0.22], [0, 0.22]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0875, "z1": 0.0875}},
+            {"id": "treble", "bone": "treble", "role": "body", "z": 5.1, "filled": true, "tone": 0.38, "regions": ["treble-casing", "grille", "keyboard"], "material": "celluloid", "kind": "poly", "points": [[-0.14, -0.238], [0, -0.238], [0, 0.228], [-0.14, 0.228]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.095, "z1": 0.095}},
+            {"id": "bass", "bone": "bass", "role": "body", "z": 5.1, "filled": true, "tone": 0.38, "regions": ["bass-casing", "bass-buttons", "straps"], "material": "celluloid", "kind": "poly", "points": [[0, -0.238], [0.168, -0.238], [0.168, 0.228], [0, 0.228]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.095, "z1": 0.095}},
+            {"id": "lid", "bone": "lid", "role": "body", "z": 6.0, "filled": true, "tone": 0.24, "region": "case-lid", "material": "case-tolex", "kind": "poly", "points": [[0, -0.012], [0.5, -0.012], [0.5, 0.063], [0, 0.063]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.6205, "z1": -0.1095}}
+          ],
+          "front": [
+            {"id": "treble", "bone": "treble", "role": "body", "z": 2.0, "filled": true, "tone": 0.38, "regions": ["treble-casing", "grille", "keyboard"], "material": "celluloid", "kind": "poly", "points": [[-0.14, -0.238], [0, -0.238], [0, 0.228], [-0.14, 0.228]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.095, "z1": 0.095}},
+            {"id": "bellows", "bone": "bellows-1", "role": "body", "z": 2.1, "filled": true, "tone": 0.13, "region": "bellows", "material": "bellows-card", "kind": "poly", "points": [[0, -0.22], [0.2, -0.22], [0.2, 0.22], [0, 0.22]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0875, "z1": 0.0875}},
+            {"id": "bass", "bone": "bass", "role": "body", "z": 2.2, "filled": true, "tone": 0.38, "regions": ["bass-casing", "bass-buttons", "straps"], "material": "celluloid", "kind": "poly", "points": [[0, -0.238], [0.168, -0.238], [0.168, 0.228], [0, 0.228]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.095, "z1": 0.095}},
+            {"id": "case", "bone": "case", "role": "body", "z": 3.0, "filled": true, "tone": 0.22, "regions": ["case-shell", "case-lining"], "material": "case-tolex", "kind": "poly", "points": [[0, 0], [0.5, 0], [0.5, 0.51], [0, 0.51]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.11, "z1": 0.135}},
+            {"id": "handle", "bone": "handle", "role": "body", "z": 3.1, "filled": true, "tone": 0.3, "region": "case-shell", "material": "leather", "kind": "poly", "points": [[0, -0.04], [0.13, -0.04], [0.13, 0.035], [0, 0.035]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.025, "z1": 0.05}},
+            {"id": "lid", "bone": "lid", "role": "body", "z": 3.2, "filled": true, "tone": 0.24, "region": "case-lid", "material": "case-tolex", "kind": "poly", "points": [[0, -0.012], [0.5, -0.012], [0.5, 0.063], [0, 0.063]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.6205, "z1": -0.1095}}
+          ],
+          "plan": [
+            {"id": "lid", "bone": "lid", "role": "body", "z": 1.0, "filled": true, "tone": 0.24, "region": "case-lid", "material": "case-tolex", "kind": "poly", "points": [[0, -0.012], [0.5, -0.012], [0.5, 0.063], [0, 0.063]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.6205, "z1": -0.1095}},
+            {"id": "treble", "bone": "treble", "role": "body", "z": 2.0, "filled": true, "tone": 0.38, "regions": ["treble-casing", "grille", "keyboard"], "material": "celluloid", "kind": "poly", "points": [[-0.14, -0.238], [0, -0.238], [0, 0.228], [-0.14, 0.228]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.095, "z1": 0.095}},
+            {"id": "bellows", "bone": "bellows-1", "role": "body", "z": 2.1, "filled": true, "tone": 0.13, "region": "bellows", "material": "bellows-card", "kind": "poly", "points": [[0, -0.22], [0.2, -0.22], [0.2, 0.22], [0, 0.22]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0875, "z1": 0.0875}},
+            {"id": "bass", "bone": "bass", "role": "body", "z": 2.2, "filled": true, "tone": 0.38, "regions": ["bass-casing", "bass-buttons", "straps"], "material": "celluloid", "kind": "poly", "points": [[0, -0.238], [0.168, -0.238], [0.168, 0.228], [0, 0.228]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.095, "z1": 0.095}},
+            {"id": "case", "bone": "case", "role": "body", "z": 3.0, "filled": true, "tone": 0.22, "regions": ["case-shell", "case-lining"], "material": "case-tolex", "kind": "poly", "points": [[0, 0], [0.5, 0], [0.5, 0.51], [0, 0.51]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.11, "z1": 0.135}},
+            {"id": "handle", "bone": "handle", "role": "body", "z": 4.0, "filled": true, "tone": 0.3, "region": "case-shell", "material": "leather", "kind": "poly", "points": [[0, -0.04], [0.13, -0.04], [0.13, 0.035], [0, 0.035]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.025, "z1": 0.05}}
+          ]
+        },
+        "decisions": {
+          "silhouette": {"en": "A box of 1.0 by 1.0 mm with a flat strip beside it: the open case as one block of 500 by 510 by 245 mm, its lid lying on the floor in front (500 by 511 mm, 75 mm high), the handle block on top and, inside the case, the instrument as three blocks (treble side, bellows, bass side), the true views of the 1:500 body. Every part is a profile swept across the asset, so the three views agree in every pose: the lid stands up and closes the case, the instrument lifts out and the bellows opens.", "de": "Eine Kiste von 1,0 mal 1,0 mm mit einem flachen Streifen daneben: der offene Koffer als ein Block von 500 mal 510 mal 245 mm, sein Deckel davor auf dem Boden (500 mal 511 mm, 75 mm hoch), der Griffblock obenauf und im Koffer das Instrument als drei Blöcke (Diskantseite, Balg, Bassseite), die wahren Ansichten des 1:500-Körpers. Jedes Teil ist ein Profil, quer über das Asset gezogen, die drei Ansichten stimmen deshalb in jeder Pose überein: der Deckel stellt sich auf und schliesst den Koffer, das Instrument hebt sich heraus und der Balg öffnet sich."},
+          "retained": {"en": "Case, lid, handle, treble side, bellows and bass side, one shape each on its own bone.", "de": "Koffer, Deckel, Griff, Diskantseite, Balg und Bassseite, je eine Form an ihrem eigenen Knochen."},
+          "merged": {"en": "Case frame, back and lining are one block; keyboard and grille join the treble side, buttons and strap the bass side; the four bellows segments are one block on the first segment.", "de": "Kofferrahmen, Rückwand und Futter sind ein Block; Tastatur und Verdeck gehen in der Diskantseite auf, Knöpfe und Riemen in der Bassseite; die vier Balgsegmente sind ein Block am ersten Segment."},
+          "omitted": {"en": "The hollow of the case, the keys, the grille, the bass buttons, the straps and the folds of the bellows.", "de": "Die Höhlung des Koffers, die Tasten, das Verdeck, die Bassknöpfe, die Riemen und die Falten des Balgs."},
+          "thinElements": {"en": "Nothing is thickened: the thinnest drawn parts are the lid (75 mm, 0.15 mm on paper) and the handle (75 mm); the rim of the case that shows around the instrument is 17 to 36 mm (0.03 to 0.07 mm) and is carried by the body pen of 0.18 mm.", "de": "Nichts ist verdickt: die dünnsten gezeichneten Teile sind der Deckel (75 mm, 0,15 mm auf Papier) und der Griff (75 mm); der Kofferrand, der um das Instrument sichtbar bleibt, misst 17 bis 36 mm (0,03 bis 0,07 mm) und wird vom Körperstift von 0,18 mm getragen."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Case 0.22, lid 0.24, handle 0.3, casings 0.38, bellows 0.13; one body pen of 0.18 mm.", "de": "Koffer 0,22, Deckel 0,24, Griff 0,3, Gehäuse 0,38, Balg 0,13; ein Körperstift von 0,18 mm."},
+          "overlays": {"en": "Each block carries the regions of the parts it merges: the case shell and lining, the treble casing with grille and keyboard, the bass casing with buttons and straps.", "de": "Jeder Block trägt die Regionen der Teile, die er zusammenfasst: Kofferschale und Futter, Diskantgehäuse mit Verdeck und Tastatur, Bassgehäuse mit Knöpfen und Riemen."}
+        }
+      }
   },
   "symbols": [],
   "poses": [

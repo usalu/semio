@@ -34,7 +34,7 @@ fn collect_unit_hashes(root: &std::path::Path, language: &str, parsed: Result<un
         let emit = |event: serde_json::Value| { let mut out = std::io::stdout().lock(); let _ = writeln!(out, "{event}"); let _ = out.flush(); };
         return Some(unit_hashes::lease::serve(&store, language, cancelled, &mut read, &emit));
     }
-    if let Some(flow) = &request.flow {
+    if request.request {
         let stdin = std::io::stdin();
         let ask = || {
             { let mut out = std::io::stdout().lock(); let _ = writeln!(out, "{}", unit_hashes::reclaim::ask_line()); let _ = out.flush(); }
@@ -42,9 +42,8 @@ fn collect_unit_hashes(root: &std::path::Path, language: &str, parsed: Result<un
             (stdin.lock().read_line(&mut line).ok()? > 0).then_some(())?;
             unit_hashes::reclaim::parse_answer(&line)
         };
-        let image = flow.image.as_ref().zip(flow.mount.as_ref()).map(|(backing, mount)| unit_hashes::reclaim::Image { backing: backing.into(), mount: mount.into() });
         let report = |line: &str| eprintln!("{line}");
-        return Some(match unit_hashes::reclaim::serve(&store, image.as_ref(), language, cancelled, &ask, &report) {
+        return Some(match unit_hashes::reclaim::serve(&store, language, cancelled, &ask, &report) {
             Ok(done) => { let _ = writeln!(std::io::stdout().lock(), "{}", unit_hashes::reclaim::result_line(&done)); 0 }
             Err(unit_hashes::reclaim::Cancelled) => 130,
         });

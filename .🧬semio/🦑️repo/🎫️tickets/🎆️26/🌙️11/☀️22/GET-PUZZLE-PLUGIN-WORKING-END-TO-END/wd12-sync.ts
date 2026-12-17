@@ -1,0 +1,3 @@
+import {measureNativeDirectoryUsageV1,measureNativeDirectoryUsageAsyncV1} from "/home/deck/semio/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/📏️usage/🟦️.ts";
+const root="/home/deck/semio/.cache/b/d/m";
+for(const [n,f] of [["sync",async()=>measureNativeDirectoryUsageV1(root)],["async",()=>measureNativeDirectoryUsageAsyncV1(root)],["sync",async()=>measureNativeDirectoryUsageV1(root)]] as const){const c=process.cpuUsage(),t=performance.now();const r=await f();const u=process.cpuUsage(c);console.log(n,"wall",(performance.now()-t).toFixed(0),"cpu user",(u.user/1000).toFixed(0),"sys",(u.system/1000).toFixed(0),r.entries);}

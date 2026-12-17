@@ -6,6 +6,7 @@ import { compileJsonSchemaSubset } from "../../../../../../../../🔨️modules/
 import data from "./🔣️.json" with { type: "json" };
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import { refuseRegistryV1 } from "../../📖️texts/🟦️.ts";
+import { inspectDependencyTreeV1 } from "../../../../🏗️build/🚪️door/🧯️dependency-heal/🟨️.mjs";
 
 /** 🧷️ The closed contract of the sealed dependency stamp, validated once against its schema. */
 export const dependencyStampContractV1 = (() => { const errors = compileJsonSchemaSubset(schema, schema).validate(data); if (errors.length > 0) throw refuseRegistryV1("invalid","provision.dependency-stamp-contract-invalid",{},{ cause: errors.slice(0, 4) }); return data; })();
@@ -31,10 +32,12 @@ export function dependencyStampKeyV1(parts: DependencyStampPartsV1): string {
 const identity = (path: string): string => { const facts = statSync(path, { bigint: true }); return `${facts.dev}:${facts.ino}`; };
 const digestOf = (path: string): string | undefined => { try { return sha256(readFileSync(path)); } catch { return undefined; } };
 
-/** 👁️ Observes the parts of one workspace in O(manifests) reads and returns nothing when any part cannot be vouched for, so the complete verification decides instead. */
+/** 👁️ Observes the parts of one workspace in O(manifests) reads and returns nothing when any part cannot be vouched for or the installed tree is damaged (the stamp is never trusted alone), so the complete verification decides instead. */
 export function observeDependencyStampV1(root: string): DependencyStampPartsV1 | undefined {
   try {
-    const base = resolve(root), contract = dependencyStampContractV1, lock = digestOf(join(base, contract.lockFile)), rootManifest = readFileSync(join(base, contract.manifestFile), "utf8"), parsed = JSON.parse(rootManifest) as { workspaces?: unknown; patchedDependencies?: Record<string, string> };
+    const base = resolve(root), contract = dependencyStampContractV1;
+    if (inspectDependencyTreeV1(base).status === "damaged") return undefined;
+    const lock = digestOf(join(base, contract.lockFile)), rootManifest = readFileSync(join(base, contract.manifestFile), "utf8"), parsed = JSON.parse(rootManifest) as { workspaces?: unknown; patchedDependencies?: Record<string, string> };
     if (lock === undefined || !Array.isArray(parsed.workspaces) || parsed.workspaces.some((entry) => typeof entry !== "string" || /[*?{}[\]!]/u.test(entry))) return undefined;
     const manifests = [contract.manifestFile, ...(parsed.workspaces as string[]).map((entry) => `${entry}/${contract.manifestFile}`)].map((path) => ({ path, sha256: digestOf(join(base, path)) }));
     if (manifests.some((row) => row.sha256 === undefined)) return undefined;

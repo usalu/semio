@@ -1,0 +1,9 @@
+import assert from "node:assert/strict";
+const base="✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/",out=[];
+const once=(s,a,b)=>{assert.equal(s.split(a).length,2,a);return s.replace(a,b)};
+for(const [part,fn] of [["🧰️kit/🦀️.rs",s=>once(s,'            ("process3d.action.invalid",',`            ("process3d.wall-saw.hold-required", LocalizedLabel::native("Choose a concrete panel and author its rail and supports.", "Betonplatte, Schiene und Auflagen angeben.")),
+            ("process3d.wall-saw.invalid", LocalizedLabel::native("Check the concrete panel, rail and support geometry.", "Betonplatte, Schiene und Auflagen prüfen.")),
+            ("process3d.diamond-power.supports-required", LocalizedLabel::native("Specify two existing support members.", "Zwei bestehende Auflagen angeben.")),
+            ("process3d.diamond-power.invalid", LocalizedLabel::native("Check concrete, supports and cutting path.", "Beton, Auflagen und Trennweg prüfen.")),
+            ("process3d.action.invalid",`)],["🧪️tests/🔬️unit/🧵️command-surface/🦀️.rs",s=>once(s,'["process3d.action.invalid",','["process3d.wall-saw.hold-required", "process3d.wall-saw.invalid", "process3d.diamond-power.supports-required", "process3d.diamond-power.invalid", "process3d.action.invalid",')]]){let path=base+part,before=globalThis.diamondPowerPrefix?.get(path)??await Bun.file(path).text(),after=fn(before),r=Bun.spawnSync(["/Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustfmt","--edition","2024","--config","skip_children=true","--emit","stdout"],{stdin:Buffer.from(after),stdout:"ignore",stderr:"pipe"});assert.equal(r.exitCode,0,r.stderr.toString());out.push([path,before,after])}
+export const plannedEdits=out;console.log("Wall and diamond bilingual fault notices staged");

@@ -1,0 +1,17 @@
+import {readFileSync,readdirSync} from "node:fs";
+import {dirname,join,resolve} from "node:path";
+import {source,code} from "./stage-wand-outer-probe";
+const root="\u{1f9f0}\uFE0Fframework/\u{1f6cd}\uFE0Fproducts/\u{1f4bb}\uFE0Fos/\u{1f528}\uFE0Fmodules/\u{1f50c}\uFE0Fplugin/\u{1f9f5}\uFE0Finstance/\u{1f9fe}\uFE0Ftyped-operations/\u{1f980}\uFE0F.rs";
+const publication=join(dirname(root),"\u{1f4e5}\uFE0Fstaging/\u{1f4ec}\uFE0Fpublication/\u{1f980}\uFE0F.rs"),manifest=join(dirname(root),"\u{1f4e6}\uFE0Fpackages/\u{1f980}\uFE0Frust/Cargo.toml");
+const generated=join(import.meta.dir,"\u{1f5d1}\uFE0Fgenerated"),deps=join(generated,"clipboard-rust-metadata/deps"),files=readdirSync(deps);
+const abs=(s:string,p:string)=>s.replace(/#\[path\s*=\s*"([^"]+)"\]/g,(_,v)=>"#[path = "+JSON.stringify(resolve(dirname(p),v))+"]");
+let inner=abs(readFileSync(publication,"utf8"),publication),needle="#[path = "+JSON.stringify(resolve(source))+"]\nmod stall_witness_and_unit_advance;";
+if(inner.split(needle).length!==2)throw Error("publication injection anchor changed");inner=inner.replace(needle,"mod stall_witness_and_unit_advance {\n"+abs(code,source)+"\n}");
+let content=abs(readFileSync(root,"utf8"),root);needle="#[path = "+JSON.stringify(resolve(publication))+"]\npub mod typed_publication;";
+if(content.split(needle).length!==2)throw Error("root injection anchor changed");content=content.replace(needle,"pub mod typed_publication {\n"+inner+"\n}");
+const body=readFileSync(manifest,"utf8").split("[dependencies]")[1]!.split("[dev-dependencies]")[0]!;
+const names=[...body.matchAll(/^([\w-]+)\s*=/gm)].map(x=>x[1]!.replaceAll("-","_"));
+const externs=names.flatMap(name=>{const f=files.find(v=>v.startsWith("lib"+name+"-")&&(v.endsWith(".rmeta")||v.endsWith(".dylib")));if(!f)throw Error("Missing cached metadata: "+name);return ["--extern",name+"="+join(deps,f)];});
+const rustc="/Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustc";
+const r=Bun.spawnSync([rustc,"--edition=2021","--crate-type=lib","--crate-name","semio_plugin_instance_typed_ops","--target=wasm32-wasip2","--emit=metadata","-Adead_code","-Awarnings","-L","dependency="+deps,...externs,"-o",join(generated,"libwand-outer-typecheck.rmeta"),"-"],{stdin:Buffer.from(content),stdout:"ignore",stderr:"pipe",env:{...process.env,CARGO_MANIFEST_DIR:resolve(dirname(manifest)),CARGO_PKG_VERSION:"0.1.0"}});
+if(r.exitCode!==0)throw Error(r.stderr.toString());console.log("outer probe real wasm metadata passed");

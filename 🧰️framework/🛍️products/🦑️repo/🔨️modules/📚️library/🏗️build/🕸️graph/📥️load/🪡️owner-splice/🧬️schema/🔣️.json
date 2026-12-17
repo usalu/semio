@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio://repo/build/graph/owner-splice/v1",
+  "title": "Owner Splice",
+  "description": "Incremental re-observation of one owner. The prior walk is its rows (key to fact) and its edges (key to the keys it read). Only the stale keys (rows whose fact no longer holds) and the roots without a prior row are observed again; every other prior row is kept, new keys the observed ones reach are observed, keys no root reaches any more are dropped. The result is identical to a full walk. A prior row without an edge entry, a stale key without a prior row, or an observation that reports a key twice cannot be proven: the answer is a full walk. / Inkrementelle Neubeobachtung eines Besitzers: nur veraltete Schlüssel und Wurzeln ohne frühere Zeile werden neu beobachtet, alles andere bleibt; das Ergebnis ist gleich einem vollständigen Durchlauf. Eine frühere Zeile ohne Kantenzeile oder ein veralteter Schlüssel ohne frühere Zeile ist nicht beweisbar: dann läuft der vollständige Durchlauf.",
+  "$defs": {
+    "Limits": {
+      "const": {
+        "rowBytes": 640,
+        "additionFactor": 4,
+        "fixedMegabytes": 96
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "roots", "before", "after", "expect"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "roots": {"type": "array", "items": {"type": "string"}},
+        "rootsBefore": {"type": "array", "items": {"type": "string"}},
+        "before": {"$ref": "#/$defs/World"},
+        "after": {"$ref": "#/$defs/World"},
+        "withoutEdges": {"type": "array", "items": {"type": "string"}},
+        "expect": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "observed"],
+          "properties": {"kind": {"enum": ["spliced", "full"]}, "observed": {"type": "integer", "minimum": 0}}
+        }
+      }
+    },
+    "World": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["fact", "children"],
+        "properties": {"fact": {"type": "string"}, "children": {"type": "array", "items": {"type": "string"}}}
+      }
+    }
+  }
+}

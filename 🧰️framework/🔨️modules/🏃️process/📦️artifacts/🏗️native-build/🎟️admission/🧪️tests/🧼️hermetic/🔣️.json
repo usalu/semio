@@ -152,30 +152,8 @@
     "💾️storage/🌐️platform/🥾️boot/🩹️recovery/🧪️tests/🩺️heal/🟦️.ts": [
       "host-cache"
     ],
-    "💾️storage/🍎️image/♻️reclaim/🧪️tests/🟦️.ts": [
-      "real-endpoint"
-    ],
-    "💾️storage/🍎️image/📡️roster/🧪️tests/🟦️.ts": [
-      "real-endpoint"
-    ],
-    "💾️storage/🍎️image/📥️information/🧪️tests/🟦️.ts": [
-      "real-endpoint"
-    ],
-    "💾️storage/🍎️image/🔗️attach/🧪️tests/🟦️.ts": [
-      "host-cache"
-    ],
-    "💾️storage/🍎️image/🚰️drain/🧪️tests/🟦️.ts": [
-      "path-toolchain"
-    ],
-    "💾️storage/🍎️image/🤲️shared-read/🧪️tests/🟦️.ts": [
+    "💾️storage/📁️directory/🤲️shared-read/🧪️tests/🟦️.ts": [
       "host-environment"
-    ],
-    "💾️storage/🍎️image/🧪️tests/📚️checkpoint/🟦️.ts": [
-      "host-environment"
-    ],
-    "💾️storage/🍎️image/🧪️tests/🟦️.ts": [
-      "host-environment",
-      "host-home"
     ],
     "💾️storage/📜️journal/🧷️append/🧪️tests/🟦️.ts": [
       "path-toolchain"
@@ -189,7 +167,7 @@
     "💾️storage/📤️publication/📚️witness/🧪️tests/🟦️.ts": [
       "host-environment"
     ],
-    "💾️storage/🔌️backends/🍎️mounted-image/✍️sealing/🧪️tests/🟦️.ts": [
+    "💾️storage/✍️sealing/🧪️tests/🟦️.ts": [
       "host-environment"
     ],
     "💾️storage/🔌️backends/🧪️tests/🧭️selection/🟦️.ts": [
@@ -205,27 +183,6 @@
       "host-cache"
     ],
     "💾️storage/🧰️programs/🧪️tests/🟦️.ts": [
-      "host-environment"
-    ],
-    "💾️storage/🧹️cleanup/🎛️command/🧪️tests/🟦️.ts": [
-      "host-cache"
-    ],
-    "💾️storage/🧹️cleanup/📥️operation/🧪️tests/🟦️.ts": [
-      "host-environment"
-    ],
-    "💾️storage/🧹️cleanup/📥️receiver/🧪️tests/📎️existing/🟦️.ts": [
-      "path-toolchain"
-    ],
-    "💾️storage/🧹️cleanup/📥️receiver/🧪️tests/🔐️mounted-read/🟦️.ts": [
-      "path-toolchain"
-    ],
-    "💾️storage/🧹️cleanup/📥️receiver/🧪️tests/🟦️.ts": [
-      "host-environment"
-    ],
-    "💾️storage/🧹️cleanup/🧪️tests/🛑️failed-birth/🟦️.ts": [
-      "host-environment"
-    ],
-    "💾️storage/🧹️cleanup/🧪️tests/🤫️silence/🟦️.ts": [
       "host-environment"
     ],
     "💾️storage/🧹️whole/🧪️tests/🟦️.ts": [

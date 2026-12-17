@@ -1,0 +1,8 @@
+# Portable Circular Saw Crosscut Prototype
+
+The portable circular-saw fixture defines a complete positive Y pass over an aligned certified timber blank. A pick gives the X station at the top face. The spindle tilts about the feed axis, so the blade's normal kerf becomes a wider projected X slit at bevel. The independent geometry checks both retained trapezoids and the bevel-dependent removed volume. Full blade reach includes the worst side of the tilted kerf. The exposed circular chord certifies clear entry and exit. The shoe opening must clear the blade through its full thickness and leave calibrated bearing material. The upper cover and motor have separate swept bounds and are checked against neighboring members.
+
+The shared fixture covers 17 cases, with square and nonzero-bevel passes, insufficient bevel reach, incomplete feed, invalid edge picks, inadequate shoe opening and three distinct tool collisions. Standalone Rust passed all cases. Three.js extruded the independent XZ sections and agreed on the retained and removed volumes. The tool-side envelopes are conservative. The lower retracting guard kinematics, mounted settings and application replay remain to be integrated, and moving beyond certified aligned timber requires separate geometry evidence.
+
+An exact native replay can build both four-vertex XZ sections at the start of the selected stock along Y and extrude them over its certified length. Validate both resulting closed B-Reps, preserve the material and member identity rules, and dispose of both intermediate faces and any partially constructed outputs on cancellation or failure. The archive must persist bevel, resolved feed and station without a pose.
+

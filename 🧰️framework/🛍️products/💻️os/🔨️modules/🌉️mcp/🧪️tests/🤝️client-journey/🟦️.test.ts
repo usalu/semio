@@ -4,7 +4,8 @@ import {Buffer} from "node:buffer";
 import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {join} from "node:path";
-import {inferenceJobSnapshotMatchesV1,listMcpInferenceDeclarationsV1,inferenceClientVerdictV1,createHeadlessCallerSurfaceV1,inferenceCancellationVerdictV1,verifyActiveInferenceCancellationV1,requireMcpClientTerminalStepV1,type McpClientSessionV1,type McpClientStep} from "../../🟦️.ts";
+import handles from "./handles.json";
+import {clientActionHandleV1,inferenceJobSnapshotMatchesV1,listMcpInferenceDeclarationsV1,inferenceClientVerdictV1,createHeadlessCallerSurfaceV1,inferenceCancellationVerdictV1,verifyActiveInferenceCancellationV1,requireMcpClientTerminalStepV1,type McpClientSessionV1,type McpClientStep} from "../../🟦️.ts";
 import {encodeMcpComponentModelManifestV1} from "../../📡️stdio/📦️component-models/🟦️.ts";
 import modelSchema from "../../📡️stdio/📦️component-models/🔣️.json";
 import {OS_MCP_SCHEMA_DOCUMENT} from "../../🧬️schema/🟦️.ts";
@@ -129,7 +130,8 @@ test("cancellation gives the active job time to report progress and requires bot
    };
    const steps: McpClientStep[] = [];
    try {
-    await verifyActiveInferenceCancellationV1({call}, pins, "artifact", step => steps.push(step));
+    const limits = {...pins.inferenceLimits, maximumElapsedMilliseconds: row.maximumElapsedMilliseconds ?? pins.inferenceLimits.maximumElapsedMilliseconds};
+    await verifyActiveInferenceCancellationV1({call}, {...pins,inferenceLimits:limits}, "artifact", step => steps.push(step));
     expect(steps.map(step => step.ok), row.name).toEqual([true, row.expected]);
    } finally { timers.forEach(clearTimeout); }
   }
@@ -158,7 +160,7 @@ test("headless caller owns an explicit schema-admitted surface within the publis
  for(const mode of context.app.modes)for(const kind of context.app.windowKinds)db.run("INSERT INTO declarations VALUES(?,?,?)",[context.app.id,mode.id,kind.id]);
  for(const row of context.cases){
   const match=db.query("SELECT COUNT(*) AS count FROM declarations WHERE app=? AND mode=? AND kind=?").get(row.preferences.appId,row.preferences.modeId,row.preferences.windowKindId) as {count:number};
-  const reference={capabilityId:"test.mutate",target:{pluginId:context.binding.pluginId,artifactRef:context.binding.artifactId,appId:row.preferences.appId},context:{locale:row.preferences.locale,terminology:row.preferences.terminology,activeModeId:row.preferences.modeId,windowId:context.binding.windowId,windowInstances:[{id:context.binding.windowId,windowKindId:row.preferences.windowKindId}],sessionIdentity:{userId:context.binding.principal,displayName:context.binding.principal}}};
+  const reference={capabilityId:"test.mutate",target:{pluginId:context.binding.pluginId,artifactRef:context.binding.artifactId,appId:row.preferences.appId},context:{locale:row.preferences.locale,terminology:row.preferences.terminology,activeModeId:row.preferences.modeId,activeWindowKindId:row.preferences.windowKindId,windowId:context.binding.windowId,windowInstances:[{id:context.binding.windowId,windowKindId:row.preferences.windowKindId}],sessionIdentity:{userId:context.binding.principal,displayName:context.binding.principal}}};
   expect(match.count===1&&Boolean(valid(reference))).toBe(row.expected);
   if(row.expected){const surface=createHeadlessCallerSurfaceV1(context.app,context.binding,row.preferences);expect(surface.context).toEqual(reference.context);expect(surface.target).toEqual(reference.target);expect(Object.isFrozen(surface.context)).toBe(true);}
   else expect(()=>createHeadlessCallerSurfaceV1(context.app,context.binding,row.preferences)).toThrow();
@@ -170,7 +172,9 @@ test("terminal inference output is typed and bound to the requested artifact",()
  const oracle=new Ajv().compile({type:"object",required:["structuredContent"],properties:{isError:{const:false},structuredContent:{type:"object",required:[...Object.keys(inference.binding),"jobId","status","complete","payloadBytes","payload"],properties:{...Object.fromEntries(Object.entries(inference.binding).map(([name,value])=>[name,{const:value}])),jobId:{type:"string",minLength:1},status:{const:"SUCCEEDED"},complete:{const:true},payloadBytes:{type:"integer",minimum:1},payload:inference.outputSchema}}}});
  for(const row of inference.cases){
   expect(Boolean(oracle(row.reply))).toBe(row.expected);
-  expect(inferenceClientVerdictV1(row.reply,inference.binding,inference.outputSchema).ok).toBe(row.expected);
+  const result=inferenceClientVerdictV1(row.reply,inference.binding,inference.outputSchema);
+  expect(result.ok).toBe(row.expected);
+  if(row.detail)expect(result.detail).toBe(row.detail);
  }
 });
 
@@ -221,5 +225,13 @@ test("job_get retains the exact inference job and its returned solution", () => 
   const reply = {isError:row.isError === true,structuredContent:{...snapshot,result,...row.snapshot}};
   expect(Boolean(oracle(reply)),row.name).toBe(row.valid);
   expect(inferenceJobSnapshotMatchesV1(reply,solution),row.name).toBe(row.valid);
+ }
+});
+
+test("failed preparation and transaction replies cannot supply a downstream handle",()=>{
+ for(const {key,reply,expected} of handles){
+  const valid=new Ajv().validate({type:"object",required:["structuredContent"],properties:{isError:{const:false},structuredContent:{type:"object",required:[key],properties:{[key]:{type:"string",minLength:1}}}}},reply);
+  expect(valid).toBe(expected!==null);
+  expect(clientActionHandleV1(reply,key as "preparedHandle"|"transactionHandle")??null).toBe(expected);
  }
 });

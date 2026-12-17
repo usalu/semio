@@ -1,0 +1,86 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/🔀️conversion/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/🔀️conversion/🦀️.rs
+@@ -41,6 +41,14 @@
+         return None;
+     }
+     store::pack_rt::decode_wire_value(bytes).ok()
++}
++
++/// 📦️ Decodes a closed media type from the canonical WIT Pack field.
++pub fn decode_media_type_pack(bytes: &[u8]) -> Option<semio_framework::MediaType> {
++    let value = store::pack_rt::decode_wire_value(bytes).ok()?;
++    let DslValue::Object(fields) = &value else { return None };
++    if fields.len() != 2 || fields.iter().filter(|(key, _)| key == "class").count() != 1 || fields.iter().filter(|(key, _)| key == "form").count() != 1 { return None; }
++    <semio_framework::MediaType as semio_framework_value::FromValue>::from_value(value).ok()
+ }
+ 
+ /// 📋️ Decodes the canonical WIT Pack fragment while rejecting duplicate typed fields.
+@@ -179,7 +187,7 @@
+         E::BlobLoad(inner) => Effect::BlobLoad { req: RequestId(inner.req), hash: inner.params.hash },
+         E::BlobWrite(inner) => Effect::BlobWrite {
+             req: RequestId(inner.req),
+-            media_type: decode_json(&inner.params.media_type).await.unwrap_or(semio_framework::MediaType { class: semio_framework::MediaClass::Data, form: semio_framework::MediaForm::Value }),
++            media_type: decode_media_type_pack(&inner.params.media_type).ok_or_else(|| PluginHostError::Plugin("blob-write media type is not a valid Pack MediaType".into()))?,
+             bytes: inner.params.bytes,
+         },
+         E::HttpRequest(inner) => Effect::HttpRequest { req: RequestId(inner.req), method: inner.params.method, url: inner.params.url, headers: inner.params.headers, body: inner.params.body, stream: inner.params.streaming },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/📥️imports/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/📥️imports/🦀️.rs
+@@ -29,7 +29,7 @@
+ use std::sync::{Arc, Mutex};
+ use std::task::{Context, Poll, Waker};
+ 
+-use semio_framework::{MediaClass, MediaForm, MediaType};
++
+ use semio_framework_actor::{ActorId as RuntimeActorId, PackageId};
+ use semio_framework_async::{CancelToken, CapabilityTokenId, HostAsyncRuntime, HostFuture, OperationContext, ScopeHandle, TraceId};
+ use semio_os_services::{HttpRequest as ServiceHttpRequest, StorageError, TokioHostRuntime};
+@@ -445,7 +445,7 @@
+         E::PublishEvent(inner) => K::PublishEvent { topic: inner.topic, payload: inner.payload },
+         E::BlobLoad(inner) => K::BlobLoad { req: semio_framework::kernel::RequestId(inner.req), hash: inner.params.hash },
+         E::BlobWrite(inner) => {
+-            K::BlobWrite { req: semio_framework::kernel::RequestId(inner.req), media_type: decode_json(&inner.params.media_type).await.unwrap_or(MediaType { class: MediaClass::Data, form: MediaForm::Value }), bytes: inner.params.bytes }
++            K::BlobWrite { req: semio_framework::kernel::RequestId(inner.req), media_type: semio_plugin_host_wit::conversion::decode_media_type_pack(&inner.params.media_type).ok_or_else(|| "blob-write media type is not a valid Pack MediaType".to_string())?, bytes: inner.params.bytes }
+         }
+         E::HttpRequest(inner) => K::HttpRequest { req: semio_framework::kernel::RequestId(inner.req), method: inner.params.method, url: inner.params.url, headers: inner.params.headers, body: inner.params.body, stream: inner.params.streaming },
+         E::ArtifactRead(inner) => K::DocumentRead { req: semio_framework::kernel::RequestId(inner.req), doc: inner.params.doc.parse::<semio_framework::kernel::ArtifactHandle>().map_err(|error|error.to_string())?, lane: inner.params.lane },
+@@ -747,7 +747,10 @@
+             call.guard.disarm();
+             return Err(fault_bytes("capability-revoked", "blob-write cancelled before dispatch").await);
+         }
+-        let media_type = decode_json(&params.media_type).await.unwrap_or(MediaType { class: MediaClass::Data, form: MediaForm::Value });
++        let Some(media_type) = semio_plugin_host_wit::conversion::decode_media_type_pack(&params.media_type) else {
++            call.guard.disarm();
++            return Err(fault_bytes("invalid-value", "blob-write media type is not a valid Pack MediaType").await);
++        };
+         let result = run_router_effect(&call, semio_plugin_host_effects::RouterEffect::BlobWrite { media_type, bytes: params.bytes }, "blob-write").await;
+         call.guard.disarm();
+         result
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/📥️imports/🧪️tests/🔬️effect-conversion/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/📥️imports/🧪️tests/🔬️effect-conversion/🦀️.rs
+@@ -60,3 +60,25 @@
+         assert!(wit_effect_to_kernel(wit_effects::Effect::ClipboardWrite(wit_effects::ClipboardWriteEffect { fragment: wire })).await.is_err());
+     }
+ }
++
++#[semio_framework_async_macros::async_test]
++async fn blob_write_media_pack_preserves_type_and_rejects_bad_values() {
++    use semio_framework::{DslValue, MediaClass, MediaForm, MediaType};
++    let fixture = "0204646174610576616c756501011110020705636c61737306000704666f726d0601";
++    let wire: Vec<u8> = fixture.as_bytes().chunks_exact(2).map(|p| u8::from_str_radix(std::str::from_utf8(p).unwrap(), 16).unwrap()).collect();
++    let media = MediaType { class: MediaClass::Data, form: MediaForm::Value };
++    assert_eq!(semio_plugin_host_wit::conversion::decode_media_type_pack(&wire), Some(media));
++    let effect = |media_type| wit_effects::Effect::BlobWrite(wit_effects::BlobWriteEffect { req: 9, params: wit_effects::BlobWriteParams { media_type, bytes: vec![7] } });
++    assert_eq!(wit_effect_to_kernel(effect(wire.clone())).await.unwrap(), semio_framework::kernel::Effect::BlobWrite { req: semio_framework::kernel::RequestId(9), media_type: media, bytes: vec![7] });
++    assert_eq!(semio_plugin_host_wit::conversion::wit_effect_to_kernel(effect(wire.clone())).await.unwrap(), semio_framework::kernel::Effect::BlobWrite { req: semio_framework::kernel::RequestId(9), media_type: media, bytes: vec![7] });
++    let other = DslValue::Object(vec![("class".into(), DslValue::String("text".into())), ("form".into(), DslValue::String("document".into()))]);
++    assert_eq!(semio_plugin_host_wit::conversion::decode_media_type_pack(&store::pack_rt::encode_wire_value(&other)), Some(MediaType { class: MediaClass::Text, form: MediaForm::Document }));
++    let duplicate = DslValue::Object(vec![("class".into(), DslValue::String("data".into())), ("class".into(), DslValue::String("text".into())), ("form".into(), DslValue::String("value".into()))]);
++    let unknown = DslValue::Object(vec![("class".into(), DslValue::String("data".into())), ("form".into(), DslValue::String("invalid".into()))]);
++    let mut trailing = wire.clone(); trailing.push(0);
++    for invalid in [vec![], vec![255], br#"{"class":"data","form":"value"}"#.to_vec(), trailing, store::pack_rt::encode_wire_value(&duplicate), store::pack_rt::encode_wire_value(&unknown)] {
++        assert!(semio_plugin_host_wit::conversion::decode_media_type_pack(&invalid).is_none());
++        assert!(wit_effect_to_kernel(effect(invalid.clone())).await.is_err());
++        assert!(semio_plugin_host_wit::conversion::wit_effect_to_kernel(effect(invalid)).await.is_err());
++    }
++}

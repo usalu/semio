@@ -1,3 +1,4 @@
+import type {SemioActionReceiptRequestV1,SemioActionReceiptReportV1} from "../../🔧️tools/🐙️semio/🟦️.ts";
 import type { ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type { ResourceLeaseControl } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 
@@ -10,11 +11,11 @@ export type BuildCacheStatusV1=Readonly<{version:1;tool:BuildToolNameV1;availabl
 /** 🧹️ Reports how much a clear removed, measured by the same status before and after. */
 export type BuildCacheClearV1=Readonly<{version:1;tool:BuildToolNameV1;cleared:boolean;removedEntries:number;removedBytes:number}>;
 /** 🎛️ Carries the issued phase, so every tool implementation stops when the caller cancels and reports progress. */
-export type BuildCacheContextV1=Readonly<{root:string;invocation:ScriptInvocation;phaseControl:ResourceLeaseControl;progress:(stage:string)=>Promise<void>}>;
+export type BuildCacheContextV1=Readonly<{root:string;invocation:ScriptInvocation;phaseControl:ResourceLeaseControl;progress:(stage:string)=>Promise<void>;action?:SemioActionReceiptRequestV1}>;
 /** 🔌️ The build tool's side of the cache operation. */
 export interface BuildCacheToolV1 {
  readonly tool:BuildToolNameV1;
- status(context:BuildCacheContextV1):Promise<BuildCacheStatusV1>;
+ status(context:BuildCacheContextV1):Promise<BuildCacheStatusV1|SemioActionReceiptReportV1>;
  clear(context:BuildCacheContextV1):Promise<void>;
 }
 /** 🧪️ One input of a cache probe target, spelled without any tool's syntax. */

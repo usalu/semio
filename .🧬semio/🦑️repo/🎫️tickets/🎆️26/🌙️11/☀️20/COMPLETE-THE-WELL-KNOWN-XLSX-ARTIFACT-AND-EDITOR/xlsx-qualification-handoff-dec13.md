@@ -1,0 +1,17 @@
+# XLSX Qualification Handoff and Retirement
+
+December 13, 2026, 21:13 CET.
+
+The staged array preparation now keeps the worksheet verdict in qualification until a paid turn transfers it to the publication owner. A source from another accepted group, a different effect issuer, a short grant, or an occupied destination cannot take the verdict. Once transferred, stepping the normal decision cannot re-run comparison or regenerate the verdict. Qualification can then release its two original comparison aliases and clear its own binding independently of publication. Cancellation before transfer discards the parked verdict under a paid close turn. The same frozen worksheet returns for changed, unchanged and exterior-refusal cases.
+
+The qualification and comparison harness passed all 20 tests in `20261213T201215374Z-5376-2z2iqw`. It includes successful transfer, short-grant retry, wrong source group, wrong issuer, occupied destination, duplicate transfer, close after transfer and close with an untaken verdict. lxml and openpyxl independently confirmed no-op output and array-formula removal with an identical cached result. The harness compiles the staged controller and comparison algorithm with modeled Store effects.
+
+## Native integration
+
+The current retained preparation API accepts shared immutable source references, an effect and a reply for decision and inverse. Its central route passes an empty original-loan route in both phases. Only close can route original birth and control. The staged occupied writer stores the displaced XML node in its private owner until retirement completes. The missing-row controller similarly gates progress on its current output and row. Retaining every displaced owner until operation close would grow with the number of edited cells or rows. If native retirement needs original control during ordinary edits, the bounded integration should lend the selected original loan during a paid decision or inverse retirement turn and keep that same loan through recovery. The scheduler can then retire the current displaced value before accepting the next one.
+
+The staged edit controller returns the selected occupied, vacant, authored-row, original-row or sheet retirement before any next edit work can proceed. Its ordinary edit method accepts only paid edit turns. The production dispatcher therefore needs to finish the selected owner before returning to the ordinary quote, including the pending action on recovery. This is the first concrete wiring gap after an accepted cell edit.
+
+The repository-managed compiler route for the selector probe reported 3,584 MB required and 910 MB spare. An isolated one-file Rust test passed in `20261213T201158343Z-4322-i6af6c` using the exact source functions with a modeled owner and loan. The source probe confirms that a pending original driver suppresses a new birth and takes precedence for control, and that birth forwards the selected loan. The XML node, row and journal type-specific allocator behavior remains unverified. [Probe details](🗑️generated/native-retire-probe/README.md).
+
+The host remains g1-m11 and this origin is still retired. Shared source stayed untouched. The local Cargo baseline previously stopped before compilation. The next production checkpoint remains a trusted Store compile followed by mounted paste, undo, redo, save and independent reopen. [Current production readiness](xlsx-preparation-authority-dec13.md).

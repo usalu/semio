@@ -1,0 +1,46 @@
+[
+  {
+    "arguments": [],
+    "mode": "inspect",
+    "acceptNew": false
+  },
+  {
+    "arguments": [
+      "--report",
+      "--strict"
+    ],
+    "mode": "inspect",
+    "acceptNew": false
+  },
+  {
+    "arguments": [
+      "--prune"
+    ],
+    "mode": "prune",
+    "acceptNew": false
+  },
+  {
+    "arguments": [
+      "--json",
+      "--accept-new",
+      "--prune"
+    ],
+    "mode": "prune",
+    "acceptNew": true
+  },
+  {
+    "arguments": [
+      "--accept-new"
+    ],
+    "mode": "fallback",
+    "acceptNew": false
+  },
+  {
+    "arguments": [
+      "--prune",
+      "--unsupported"
+    ],
+    "mode": "refuse",
+    "acceptNew": false
+  }
+]

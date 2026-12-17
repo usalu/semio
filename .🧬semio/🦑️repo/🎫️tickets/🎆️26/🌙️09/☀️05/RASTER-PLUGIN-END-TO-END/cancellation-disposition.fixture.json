@@ -1,0 +1,18 @@
+{
+  "owner": {"actor":"raster#1","instance":1,"window":"raster-composite","operation":"0000000000000026","generation":"0000000000000007"},
+  "cases": [
+    {"id":"committed","events":[["terminal","committed"],["ack"],["completion"]],"outcome":"committed"},
+    {"id":"clean-cancelled","events":[["request"],["terminal","cancelled"],["ack"],["completion"]],"outcome":"cancelled"},
+    {"id":"cancel-request-loses-race","events":[["request"],["terminal","committed"],["ack"],["completion"]],"outcome":"committed"},
+    {"id":"partial-publication","events":[["request"],["terminal","partial"],["ack"],["completion"]],"outcome":"partial"},
+    {"id":"typed-fault","events":[["request"],["terminal","fault"],["ack"],["completion"]],"outcome":"fault"},
+    {"id":"unknown","events":[["terminal","unknown"],["ack"],["completion"]],"outcome":"unknown"},
+    {"id":"request-alone","events":[["request"]],"outcome":null},
+    {"id":"completion-before-terminal-ack","events":[["terminal","cancelled"],["completion"]],"outcome":null},
+    {"id":"ack-before-terminal","events":[["ack"],["terminal","cancelled"],["completion"]],"outcome":null},
+    {"id":"foreign-generation","events":[["foreign-terminal","cancelled"],["ack"],["completion"]],"outcome":null},
+    {"id":"completion-early-not-replayed","events":[["completion"],["terminal","cancelled"],["ack"]],"outcome":null},
+    {"id":"duplicate-terminal-idempotent","events":[["terminal","cancelled"],["terminal","cancelled"],["ack"],["completion"],["completion"]],"outcome":"cancelled"},
+    {"id":"conflicting-terminal","events":[["terminal","cancelled"],["terminal","committed"],["ack"],["completion"]],"outcome":null}
+  ]
+}

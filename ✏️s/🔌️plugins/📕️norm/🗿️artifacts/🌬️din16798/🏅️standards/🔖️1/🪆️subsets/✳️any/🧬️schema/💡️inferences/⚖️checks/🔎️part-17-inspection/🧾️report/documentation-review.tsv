@@ -1,0 +1,5 @@
+id	deficiencies	priorities	asBuilt	reference	expected
+discrepancy	outdated fan drawing	confirm fan model	motor differs from drawing	survey D1	info
+none	none found	none needed	no differences observed	survey D2	info
+missing-priority	outdated drawing		comparison recorded	survey D3	unverified
+missing-reference	none found	none needed	no differences observed		unverified

@@ -1,0 +1,17 @@
+# Original Image Add Layer Publication Contract
+
+The mounted 960×960 picker reached typed-operation publication and was refused with `typed-operation emitted a store lane absent from its exact factory publication contract`. The `addLayer` factory declared only Artifact; the reserved original-image owner moves its publication output into both `emit.artifact_mutations` and `emit.interaction_writes`. The real image publication law verifies two drawing mutations and one selection. The typed-operation unit rejects a nonempty interaction write when its exact contract lacks Interaction, exactly matching the observed failure.
+
+`image-add-layer-publication.guarded.patch` adds Interaction only to the addLayer route and extends the actual editor factory contract law to assert the exact Artifact and Interaction lanes. The analogous importImage contract already declares both. The patch passes a read-only live application guard. The new editor law is staged but has not been run: no matching native editor/plugin artifacts are currently retained. The existing image publication test demonstrates the genuine produced selection but does not, alone, run the mounted admission path. A fresh exact component and mounted picker rerun remain required.
+
+## Next original picker store gate
+
+After the contract gate, typed-operation-unit rejects an original picker if its `artifact_mutations` Vec is nonempty: only the authenticated paged batch is admitted. Reserved image currently puts both produced mutations into that Vec. The original-media store admission accepts any nonempty page set, subject to exact actor, causal wire issuer, captured revision and bounded inverse-row checks; it does not require the count to be one.
+
+`image-paged-emission.guarded.patch` stages original-source funded allocation of the mutation page directory and data page, moves each original mutation in order from the existing retained Emit, then releases the emptied Vec backing under a release receipt before completing the emission. The Emit remains the cancellation owner throughout. The guard passed; this candidate has not yet been compiled or run with actual receipts, and its own focused cancellation/admission test remains required.
+
+## Funded page handoff test
+
+`image-paged-emission-test.guarded.patch` adds a focused test against the actual live page helper and the real neutral image publication producer. It drives 0–5 paging turns and denial of items, copy and depth through an OriginalJobFixtureCaller; verifies retained mutation order and selection; compares each original effect turn’s physical allocated/released bytes to StepContext receipts; and uses the real RetainedCloneClose for cancellation from each boundary. Its live patch guard passes. The test is not compiled or run because the matching native editor/plugin artifacts are absent; the existing qf3ff80 lane predates the required live source identities.
+
+`page-live-metadata.ts` also attempts the exact live helper with actual store/job APIs and a minimal synthetic Emit/mutation wrapper against qf3ff80. It failed before type checking with E0463 for the old lane’s transitive value and store crate identities; this is not evidence that the helper compiles or fails. The StepContext implementation confirms the original-source effect returns performed work without debiting context fuel; the helper explicitly consumes that work and posts each retained receipt once.

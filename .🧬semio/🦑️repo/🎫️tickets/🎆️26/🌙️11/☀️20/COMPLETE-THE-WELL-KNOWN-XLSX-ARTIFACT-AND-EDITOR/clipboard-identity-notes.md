@@ -1,0 +1,5 @@
+# Clipboard Fragment Identity
+
+The browser publishes the existing plain-text lane together with a 128-byte-bounded random identity under a web custom ClipboardItem format when write permission is already granted and custom formats are supported. A granted clipboard snapshot reads text and identity together; after a successful identity publication, an observable absent, mismatched, unreadable or oversized marker routes text as external even when its text matches. Unsupported or denied custom formats retain the existing same-app text-echo fallback, and no clipboard permission is requested. Existing queued writes and window ownership checks remain in force.
+
+The window-action-panel suite passed 36/36 with neutral identity vectors and an independent AJV token oracle, covering matching identity, identical external overwrite, empty text, denied permission, unsupported and rejected custom formats. A direct Bun runtime check also passed. The repo typecheck was cancelled after it remained queued during shared build activity; no Cargo was run for this change.

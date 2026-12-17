@@ -1,0 +1,7 @@
+{
+  "ordinaryDirectories": 300,
+  "packages": [
+    "."
+  ],
+  "expectedCancellation": "cancel canonical overlay during physical observation"
+}

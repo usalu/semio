@@ -1,0 +1,18 @@
+{
+  "envelopePressureTest": {
+    "permeabilityM3HM2": 2.5,
+    "referenceAreaM2": 300.0,
+    "referencePressurePa": 50.0,
+    "pressureExponent": 0.65,
+    "testReference": "Test EN 13829"
+  },
+  "siteWind": {
+    "referenceWindSpeedMps": 4.0,
+    "siteRoughnessFactor": 0.8,
+    "siteTopographyFactor": 1.0,
+    "meteorologicalRoughnessFactor": 1.0,
+    "meteorologicalTopographyFactor": 1.0,
+    "weatherReference": "Weather record",
+    "exposureReference": "Site exposure"
+  }
+}

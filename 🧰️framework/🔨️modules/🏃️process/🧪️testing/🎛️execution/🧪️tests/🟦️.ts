@@ -39,36 +39,12 @@ test("test commands require explicit budgets and preserve failure and cancellati
   } finally { rmSync(temporary, { recursive: true, force: true }); }
 }, 60000);
 
-const system = (program: string, args: readonly string[]) => spawnSync(program, [...args], { encoding: "utf8" });
-const imageRows = (name: string): string[] => system("/usr/bin/hdiutil", ["info"]).stdout.split("\n").filter(line => line.startsWith("image-path") && line.includes(name));
-const attachImage = (parent: string, name: string, size = "8m"): string => {
-  const image = join(parent, name + ".dmg"), mount = join(parent, name);
-  expect(system("/usr/bin/hdiutil", ["create", "-size", size, "-fs", "APFS", "-volname", name, "-nospotlight", "-quiet", image]).status).toBe(0);
-  mkdirSync(mount);
-  expect(system("/usr/bin/hdiutil", ["attach", "-nobrowse", "-noautoopen", "-owners", "on", "-mountpoint", mount, image]).status).toBe(0);
-  return mount;
-};
 
-test.skipIf(process.platform !== "darwin")("a scratch root detaches nested disk images before removal and the system tool agrees", async () => {
+test("a scratch root is removed on disposal and a second disposal is refused", async () => {
   const api = await import(join(resolve(import.meta.dir, ".."), "🟦️.ts"));
-  const root = api.createTestScratchRootV1(artifactParent, "scratch-dispose-"), real = realpathSync(root), name = basename(root);
-  try {
-    attachImage(attachImage(root, "outer", "48m"), "inner");
-    expect(imageRows(name)).toHaveLength(2);
-    expect(api.attachedDiskImagesV1().filter((row: { image: string }) => row.image.startsWith(real + "/")).map((row: { image: string }) => row.image)).toEqual([join(real, "outer", "inner.dmg"), join(real, "outer.dmg")]);
-  } finally { api.disposeTestScratchRootV1(root); }
-  expect(imageRows(name)).toEqual([]);
+  const root = api.createTestScratchRootV1(artifactParent, "scratch-dispose-");
+  expect(existsSync(root)).toBe(true);
+  api.disposeTestScratchRootV1(root);
   expect(existsSync(root)).toBe(false);
   expect(() => api.disposeTestScratchRootV1(root)).toThrow("Scratch root created by createTestScratchRootV1 required");
-}, 60000);
-
-test.skipIf(process.platform !== "darwin")("a process that dies holding a scratch root still releases its disk images on exit", async () => {
-  const source = join(resolve(import.meta.dir, ".."), "🟦️.ts"), parent = artifactParent;
-  const program = `const api=await import(process.argv[1]);const {spawnSync}=require("node:child_process");const root=api.createTestScratchRootV1(process.argv[2],"scratch-exit-");const {mkdirSync}=require("node:fs");const image=root+"/e.dmg",mount=root+"/e";spawnSync("/usr/bin/hdiutil",["create","-size","8m","-fs","APFS","-volname","e","-nospotlight","-quiet",image]);mkdirSync(mount);const attached=spawnSync("/usr/bin/hdiutil",["attach","-nobrowse","-noautoopen","-owners","on","-mountpoint",mount,image]);console.log(JSON.stringify({root,status:attached.status}));throw Error("simulated test crash");`;
-  const child = spawnSync(process.execPath, ["-e", program, source, parent], { encoding: "utf8", timeout: 50000 });
-  const reported = JSON.parse(child.stdout.trim().split("\n")[0]!) as { root: string; status: number };
-  expect(reported.status).toBe(0);
-  expect(child.status).not.toBe(0);
-  expect(imageRows(basename(reported.root))).toEqual([]);
-  expect(existsSync(reported.root)).toBe(false);
 }, 60000);

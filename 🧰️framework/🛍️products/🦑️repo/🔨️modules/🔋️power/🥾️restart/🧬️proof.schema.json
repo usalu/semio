@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Local AC restart commissioning proof",
+  "description": "A local record of a commissioning test confirming that the host boots automatically after AC power returns.",
+  "type": "object",
+  "required": ["version", "platform", "hostname", "method", "acRecovery", "verifiedAtMs"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "platform": { "enum": ["linux", "win32"] },
+    "hostname": { "type": "string", "minLength": 1, "maxLength": 255 },
+    "method": { "const": "ac-loss-test" },
+    "acRecovery": { "const": "power-on" },
+    "verifiedAtMs": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+  }
+}

@@ -236,9 +236,12 @@ export const TYPED_OPERATION_PAGE_HEADER_BYTES = 30;
 export const TYPED_OPERATION_TOKEN_BYTES = 25;
 /** 🧱️ `TYPED_OPERATION_RESULT_PAGE_BYTES` (`🔌️plugin/🦀️.rs`) — one page's fixed payload authority. */
 export const TYPED_OPERATION_RESULT_PAGE_BYTES = 4_096;
-/** 🛤️ Highest `TypedOperationResultLane` discriminant the guest emits (`🔌️plugin/🦀️.rs`: Artifact 0 …
- * Fault 11, Interaction 12, WindowTransient 13, WindowConfig 14, Diagnostic 15, CommitWitness 16). */
-export const TYPED_OPERATION_RESULT_LANE_MAX = 16;
+/** 🛤️ Highest typed result page tag (HostCancel 18); tag 16 is reserved for the non-page ephemeral census. */
+export const TYPED_OPERATION_RESULT_LANE_MAX = 18;
+/** 🧾️ Operation-scoped committed witness fragments and terminal. */
+export const TYPED_OPERATION_LANE_COMMIT_WITNESS = 17;
+/** 🛑️ Host-owned cancellation of one document effect, acknowledged only after its exact owner admits it. */
+export const TYPED_OPERATION_LANE_HOST_CANCEL = 18;
 /** ✏️ The lane a typed operation's document edit page rides (`{generationBefore, generationAfter}`). */
 export const TYPED_OPERATION_LANE_ARTIFACT = 0;
 /** 💻️ The lane a terminal result page rides. */
@@ -247,8 +250,6 @@ export const TYPED_OPERATION_LANE_TERMINAL = 10;
 export const TYPED_OPERATION_LANE_FAULT = 11;
 /** ⚠️ Original operation diagnostic JSON fragments remain nonterminal and require exact ACK. */
 export const TYPED_OPERATION_LANE_DIAGNOSTIC = 15;
-/** 🧾️ Committed witness fragments and their terminal page ride one nonterminal lane and require exact ACK. */
-export const TYPED_OPERATION_LANE_COMMIT_WITNESS = 16;
 
 /** 🪪️ One result page's exact identity — the tuple `renderer_ack_token` reads back out of an ACK. */
 export type TypedOperationToken = {
@@ -308,7 +309,7 @@ export function typedOperationResult(effect: WireVariant): TypedOperationPage | 
   const receiver = view.getUint32(0, true);
   const lane = body[25]!;
   const length = view.getUint32(26, true);
-  if (Number(value.target.val) !== receiver || lane > TYPED_OPERATION_RESULT_LANE_MAX || length > TYPED_OPERATION_RESULT_PAGE_BYTES || body.length !== TYPED_OPERATION_PAGE_HEADER_BYTES + length) {
+  if (Number(value.target.val) !== receiver || (lane > TYPED_OPERATION_RESULT_LANE_MAX || lane === 16) || length > TYPED_OPERATION_RESULT_PAGE_BYTES || body.length !== TYPED_OPERATION_PAGE_HEADER_BYTES + length) {
     throw new Error("typed-operation result violates its receiver, lane, or page authority");
   }
   const ack = new Uint8Array(TYPED_OPERATION_ACK_MAGIC.length + TYPED_OPERATION_TOKEN_BYTES);
@@ -322,12 +323,27 @@ export function typedOperationResult(effect: WireVariant): TypedOperationPage | 
   };
 }
 
-/** ⌨️ Every acknowledgement one turn's result pages owe. The guest PARKS its operation until each
+/** 🔒️ Leaves witness acknowledgement to its authenticated receiver. */
+function typedOperationGenericAcknowledgement(page: TypedOperationPage): TypedOperationAckEvent {
+  if (page.lane === TYPED_OPERATION_LANE_COMMIT_WITNESS) throw new Error("commit-witness: acknowledgement requires the witness receiver");
+  return page.acknowledgement;
+}
+
+/** 🛑️ Per-receiver owners that admit a host-cancel page's exact effect token; the page is acknowledged only once its owner returns `true`. */
+export type HostCancellationAdmissions = ReadonlyMap<number, (payload: Uint8Array) => boolean>;
+
+/** 🛑️ A host-cancel page is owed an acknowledgement only after its receiver's owner admits it; every other page is answered ordinarily. */
+function typedOperationPageAcknowledgements(page: TypedOperationPage, admissions: HostCancellationAdmissions | undefined): TypedOperationAckEvent[] {
+  if (page.lane !== TYPED_OPERATION_LANE_HOST_CANCEL) return [typedOperationGenericAcknowledgement(page)];
+  return admissions?.get(page.token.receiver)?.(page.payload) === true ? [page.acknowledgement] : [];
+}
+
+/** ⌨️ Every ordinary acknowledgement one turn's result pages owe. The guest PARKS its operation until each
  * lands, so a host that collects pages without answering them freezes the operation mid-flight. */
-export function typedOperationAcknowledgements(turn: { readonly effects: readonly WireVariant[] }): TypedOperationAckEvent[] {
+export function typedOperationAcknowledgements(turn: { readonly effects: readonly WireVariant[] }, admissions?: HostCancellationAdmissions): TypedOperationAckEvent[] {
   return turn.effects.flatMap((effect) => {
     const page = typedOperationResult(effect);
-    return page ? [page.acknowledgement] : [];
+    return page ? typedOperationPageAcknowledgements(page, admissions) : [];
   });
 }
 
@@ -343,7 +359,7 @@ export type TypedOperationPageScan = {
   readonly diagnosticFragments: readonly TypedOperationDiagnosticFragment[];
 };
 
-export function scanTypedOperationPages(effects: readonly WireVariant[]): TypedOperationPageScan {
+export function scanTypedOperationPages(effects: readonly WireVariant[], admissions?: HostCancellationAdmissions): TypedOperationPageScan {
   const kept: WireVariant[] = [];
   const pages: TypedOperationPage[] = [];
   const faults: string[] = [];
@@ -361,7 +377,7 @@ export function scanTypedOperationPages(effects: readonly WireVariant[]): TypedO
     if (page.lane === TYPED_OPERATION_LANE_FAULT) faults.push(new TextDecoder().decode(page.payload));
     if (page.lane === TYPED_OPERATION_LANE_TERMINAL) terminal = true;
   }
-  return { kept, pages, acknowledgements: pages.map((page) => page.acknowledgement), terminal, faults, diagnosticFragments };
+  return { kept, pages, acknowledgements: pages.flatMap(page => typedOperationPageAcknowledgements(page, admissions)), terminal, faults, diagnosticFragments };
 }
 
 /** 🖥️ What ONE typed-operation result page asks of the host driving an action turn: its acknowledgement — a fault
@@ -369,7 +385,7 @@ export function scanTypedOperationPages(effects: readonly WireVariant[]): TypedO
  * document's actor unable to take its next action — whether it is the guest's refusal of the action, and whether it
  * rides the artifact lane. Policy stays with the caller: it refuses the action only after the whole turn is answered. */
 export function typedOperationPageAnswerV1(page: TypedOperationPage): Readonly<{ acknowledgement: TypedOperationAckEvent; refused: boolean; artifact: boolean }> {
-  return { acknowledgement: page.acknowledgement, refused: page.lane === TYPED_OPERATION_LANE_FAULT, artifact: page.lane === TYPED_OPERATION_LANE_ARTIFACT };
+  return { acknowledgement: typedOperationGenericAcknowledgement(page), refused: page.lane === TYPED_OPERATION_LANE_FAULT, artifact: page.lane === TYPED_OPERATION_LANE_ARTIFACT };
 }
 
 type TypedOperationTurn = { readonly status: unknown; readonly nextWake: number | null };

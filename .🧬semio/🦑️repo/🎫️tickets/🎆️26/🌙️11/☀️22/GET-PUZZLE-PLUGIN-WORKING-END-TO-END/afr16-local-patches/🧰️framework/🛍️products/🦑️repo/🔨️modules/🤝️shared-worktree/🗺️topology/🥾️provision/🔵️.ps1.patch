@@ -1,0 +1,65 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🔵️.ps1
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🔵️.ps1
+@@ -12,7 +12,7 @@
+ # -ArchivePath is a directory with manifest.json and the archive it names (worktree-<16 hex>.tar) (default: <drive>\v1\bootstrap of the group store). A worktree that already holds a checkout skips the archive; one that is neither empty nor a checkout is refused. -FirstMachine is for the first machine of the fleet, which has no archive: a checkout is at the canonical path and the store is empty, and `seed` publishes it instead of `join` (refused when the store already has origins; never use it twice).
+ # Re-running is safe: when .cache\f\machine.json exists, its origin and group must equal the arguments (otherwise the script stops before it changes anything); `join` is then skipped, while the mounts, tasks and services are installed again.
+ # -Server marks the Windows group server (the topology names the platform and the protocol in its one file): no store mount; the script shares the store folder (Server for NFS `New-NfsShare` on Windows Server, or an SMB share when the topology says `smb`: Windows Server for NFS does not exist on Windows 10/11), opens the firewall for the group network and the peer servers, registers the remote cache and relay tasks next to the replica task, and its daily compaction passes --collect-blobs. It needs -ArchivePath (a peer group's bootstrap directory, a UNC path) when the worktree is empty, and the cache tokens file (never written here).
+-# The cache server needs no token file: the cache is a role of the replica and answers by the signature of the fleet identity.
++# Cache server tokens are not written here: the runbook says how to give the account SEMIO_REMOTE_CACHE_TOKEN.
+ # Saved as UTF-8 with BOM: Windows PowerShell 5.1 decodes a BOM-less script with the ANSI code page and would turn every emoji path literal below into a different path.
+ #
+ #endregion 🧲️Header
+@@ -473,8 +473,19 @@
+ Say "registered task $compactName (daily)"
+ 
+ if ($Server) {
+-    Say 'step 8b: group server share, firewall and relay (the remote cache runs inside the replica)'
++    Say 'step 8b: group server share, firewall, remote cache and relay'
+     function Get-ServerPart([string]$Part) { return (Invoke-Fleet @('server-plan', '--group', $GroupId, '--part', $Part)) -join "`n" }
++    $tokens = (Get-ServerPart 'cache-environment-target').Trim()
++    if (-not (Test-Path -LiteralPath $tokens)) { throw "$tokens does not exist: create it with the real tokens (lines of: server-plan --group $GroupId --part cache-environment), then run again." }
++    $tokenText = Get-Content -Raw -LiteralPath $tokens
++    foreach ($line in (Get-ServerPart 'cache-environment') -split "`n") {
++        $tokenName = $line.Split('=')[0]
++        if ($tokenText -notmatch "(?m)^$tokenName=[^<\r\n]") { throw "$tokens has no real value for $tokenName." }
++    }
++    & icacls $tokens /inheritance:r /grant:r "${User}:(R)" | Out-Null
++    if ($LASTEXITCODE -ne 0) { throw "icacls failed for $tokens" }
++    New-Item -ItemType Directory -Force -Path $FLEET_SERVER_CACHE_DIRECTORY | Out-Null
++    & icacls $FLEET_SERVER_CACHE_DIRECTORY /grant "${User}:(OI)(CI)M" | Out-Null
+     if ($Smb) {
+         foreach ($account in 'semio-fleet', 'semio-fleet-peer') {
+             if (-not (Get-LocalUser -Name $account -ErrorAction SilentlyContinue)) { throw "The local account $account does not exist: create it first (prepare part of the server plan)." }
+@@ -486,9 +497,11 @@
+         Invoke-Expression (Get-ServerPart $part)
+         Say "applied server part $part"
+     }
+-    $serverTask = (Get-ServerPart 'relay-target').Trim()
+-    Register-ScheduledTask -TaskName $serverTask -Xml (Get-ServerPart 'relay-unit') -User $User -Force | Out-Null
+-    Say "registered task $serverTask"
++    foreach ($part in 'cache', 'relay') {
++        $serverTask = (Get-ServerPart "$part-target").Trim()
++        Register-ScheduledTask -TaskName $serverTask -Xml (Get-ServerPart "$part-unit") -User $User -Force | Out-Null
++        Say "registered task $serverTask"
++    }
+ }
+ 
+ Say 'step 9: settle the extracted tree and join'
+@@ -499,7 +512,7 @@
+     Invoke-Replica @('seed', '--group', $GroupId, '--origin', $OriginId, '--store', $StoreRoot)
+ } elseif ($relocate) {
+     Say "relocating $OriginId from $RelocateFrom to ${Worktree}: the tasks stop, the identity moves (the origin id stays), the new tree joins the store"
+-    foreach ($stopTask in @('semio-fleet-replica', 'semio-fleet-compact', 'semio-fleet-relay')) { Stop-ScheduledTask -TaskName $stopTask -ErrorAction SilentlyContinue }
++    foreach ($stopTask in @('semio-fleet-replica', 'semio-fleet-compact', 'semio-fleet-relay', 'semio-fleet-cache')) { Stop-ScheduledTask -TaskName $stopTask -ErrorAction SilentlyContinue }
+     Invoke-Replica @('relocate', '--worktree', $RelocateFrom, '--to', $Worktree, '--phase', 'prepare')
+     Invoke-Replica @('relocate', '--worktree', $RelocateFrom, '--to', $Worktree, '--phase', 'move', '--wait', '60')
+ } elseif ($existing) {
+@@ -517,7 +530,7 @@
+ Say 'step 10: start the tasks'
+ $startTasks = @($taskName)
+ if (-not $Server) { $startTasks = @($mountName) + $startTasks }
+-if ($Server) { $startTasks += 'semio-fleet-relay' }
++if ($Server) { $startTasks += 'semio-fleet-cache'; $startTasks += 'semio-fleet-relay' }
+ foreach ($startTask in $startTasks) {
+     if ((Get-ScheduledTask -TaskName $startTask).State -eq 'Running') { Say "already running $startTask" } else {
+         Start-ScheduledTask -TaskName $startTask

@@ -1,0 +1,6 @@
+{
+  "generatedDirectory": "📤️dist",
+  "sourceDirectory": "source",
+  "linkName": "prototype",
+  "expected": { "generatedExcluded": true, "sourceExcluded": false }
+}

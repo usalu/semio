@@ -1,11 +1,13 @@
 import{afterAll,expect,test}from"bun:test";
 import{createHash}from"node:crypto";
+import{spawnSync}from"node:child_process";
 import{mkdirSync,mkdtempSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import vectors from "./🔣️.json" with {type:"json"};
 import schema from "../🔣️.json" with {type:"json"};
-import{runStoredGenerationV1,storedGenerationsV1}from"../🟨️.mjs";
+import{rescueModulePathV1,runStoredGenerationV1,storedGenerationsV1}from"../🟨️.mjs";
+import{readdirSync}from"node:fs";
 
 /** 🧯️ Contract: a door whose live sealed modules cannot load still answers from the newest intact stored generation, says so in English and German, and answers 75 when none is intact.
  * @see ../🟨️.mjs */
@@ -14,20 +16,73 @@ afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});}
 const store=(names:readonly string[],broken:readonly string[]):Readonly<{root:string;digests:Record<string,string>}>=>{
  const root=mkdtempSync(join(tmpdir(),"semio-fallback-")),directory=join(root,...schema.properties.storeDirectory.const.split("/"),sha(schema.properties.doorEntry.const).slice(0,16)),digests:Record<string,string>={};roots.push(root);mkdirSync(directory,{recursive:true});
  const loader="loader",loaderDigest=sha(loader);writeFileSync(join(directory,loaderDigest+".loader.js"),loader);
- for(const name of names){const text="snapshot "+name;digests[name]=sha(text);writeFileSync(join(directory,digests[name]+".json"),broken.includes(name)?text+" torn":text);writeFileSync(join(directory,digests[name]+".seal.json"),JSON.stringify({loader:loaderDigest}));}
+ for(const name of names){const text="snapshot "+name;digests[name]=sha(text);writeFileSync(join(directory,digests[name]+".json"),broken.includes(name)?text+" torn":text);writeFileSync(join(directory,digests[name]+".seal.json"),JSON.stringify({loader:loaderDigest,entry:schema.properties.doorEntry.const,digest:digests[name]}));}
  const[current,...previous]=names.map(name=>digests[name]!);
  writeFileSync(join(directory,"current.json"),JSON.stringify({version:1,entry:schema.properties.doorEntry.const,digest:current,loader:loaderDigest,previous}));
  return{root,digests};
 };
+test("generation selection agrees with an independent Python SHA-256 scan",()=>{
+ const check=`import hashlib,json,sys
+def pick(case):
+    for i,name in enumerate(case["generations"]):
+        data=("snapshot "+name).encode()
+        digest=hashlib.sha256(data).hexdigest()
+        stored=data+(b" torn" if name in case["broken"] else b"")
+        if hashlib.sha256(stored).hexdigest()==digest: return [digest,i]
+    return None
+print(json.dumps([pick(case) for case in json.load(sys.stdin)]))`;
+ const result=spawnSync("python3",["-I","-c",check],{input:JSON.stringify(vectors.cases),encoding:"utf8"});
+ expect(result.status,result.stderr).toBe(0);
+ expect(vectors.cases.map(vector=>{
+  const {root}=store(vector.generations,vector.broken),row=storedGenerationsV1(root)[0];
+  return row?[row.digest,row.rank]:null;
+ })).toEqual(JSON.parse(result.stdout));
+});
+
 for(const vector of vectors.cases)test(vector.name,async()=>{
  const{root,digests}=store(vector.generations,vector.broken),said:string[]=[],ran:string[]=[];
  const exit=await runStoredGenerationV1({root,argv:["status"],environment:{},error:Error("missing export"),say:(text:string)=>{said.push(text);},spawnDoor:async({generation}:{generation:{digest:string}})=>{ran.push(generation.digest);return 0;}});
  if(vector.runs===null){expect(ran).toEqual([]);expect(exit).toBe(vector.exit!);expect(said.join("")).toContain("no stored generation is intact");expect(said.join("")).toContain("keine gespeicherte Generation ist intakt");return;}
  expect(ran).toEqual([digests[vector.runs]!]);expect(exit).toBe(0);expect(storedGenerationsV1(root)[0]!.rank).toBe(vector.rank!);
- expect(said.join("")).toContain(digests[vector.runs]!.slice(0,12));expect(said.join("")).toContain("missing export");expect(said.join("")).toContain("gespeicherte Generation");
+ expect(said.join("")).toContain(digests[vector.runs]!.slice(0,12));expect(said.join("")).toContain("missing export");expect(said.join("")).toContain("Gespeicherte Generation");
 });
 test("a store of another entry is never used",()=>{
  const{root}=store(["c"],[]),directory=join(root,...schema.properties.storeDirectory.const.split("/"),sha(schema.properties.doorEntry.const).slice(0,16));
  writeFileSync(join(directory,"current.json"),JSON.stringify({entry:"other/🟦️.ts",digest:"x",loader:"y",previous:[]}));
  expect(storedGenerationsV1(root)).toEqual([]);
+});
+
+test("a current-release command orchestrates from the stored generation when the live tree cannot load",async()=>{
+ const{root,digests}=store(["c"],[]),ran:string[]=[];
+ const exit=await runStoredGenerationV1({root,argv:["repo","--tool=semio","run","repo-mcp:install"],environment:{},error:Error("test"),say:()=>{},spawnDoor:async({generation}:{generation:{digest:string}})=>{ran.push(generation.digest);return 0;}});
+ expect(exit).toBe(0);expect(ran).toEqual([digests.c!]);
+});
+test("inherited ownership and promotion cannot launch a fallback",async()=>{
+ const{root}=store(["c"],[]),spawnDoor=async()=>{throw Error("unexpected fallback spawn");},say=()=>{};
+ for(const [argv,environment] of [
+  [["repo","status"],{SEMIO_SEALED_PARTITION_PIN:"original"}],
+  [["repo","status"],{SEMIO_REPO_SEAL:"promote"}],
+ ]as const)expect(await runStoredGenerationV1({root,argv,environment,error:Error("test"),say,spawnDoor})).toBe(schema.properties.unavailableExit.const);
+});
+
+const PYTHON_LIST=["import json,sys,os","base=sys.argv[1]","v=sorted(d for d in os.listdir(os.path.join(base,'semio-rescue-probe')) if d.endswith('@@@1'))","print(json.dumps(v[-1][:-4]))"].join("\n");
+const cache=(root:string,packages:Readonly<Record<string,readonly string[]>>)=>{for(const[name,versions]of Object.entries(packages))for(const version of versions){const folder=join(root,...schema.properties.downloadsDirectory.const.split("/"),...name.split("/"),version+schema.properties.rescueVersionSuffix.const);mkdirSync(folder,{recursive:true});writeFileSync(join(folder,"package.json"),JSON.stringify({name,version}));writeFileSync(join(folder,"index.js"),"module.exports={version:"+JSON.stringify(version)+"}");}};
+test("a stored door resolves its external packages from the download cache while the dependency store dangles, agreeing with an independent resolver",()=>{
+ const root=mkdtempSync(join(tmpdir(),"semio-rescue-")),scratch=mkdtempSync(join(tmpdir(),"semio-rescue-tmp-"));roots.push(root,scratch);
+ cache(root,{"semio-rescue-probe":["2.2.4","2.2.5"],"left-pad":["1.0.0"]});
+ const directory=rescueModulePathV1(root,{temporary:scratch,packages:["semio-rescue-probe"]});expect(directory).toBeDefined();
+ expect(readdirSync(directory!)).toEqual(["semio-rescue-probe"]);
+ const probe=join(scratch,"probe.mjs");writeFileSync(probe,'import{createRequire}from"node:module";process.stdout.write(String(createRequire(import.meta.url)("semio-rescue-probe").version));');
+ const run=spawnSync(process.execPath,[probe],{env:{...process.env,NODE_PATH:directory!},encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);expect(run.stdout).toBe("2.2.5");
+ const node=spawnSync("python3",["-I","-c",PYTHON_LIST,join(root,...schema.properties.downloadsDirectory.const.split("/"))],{encoding:"utf8"});
+ expect(JSON.parse(node.stdout)).toBe("2.2.5");
+});
+test("the rescue directory is passed to the stored door and is absent when the cache holds nothing",async()=>{
+ const{root}=store(["c"],[]);let seen:Record<string,string|undefined>|undefined;
+ const spawnDoor=async({environment}:{environment:Record<string,string>})=>{seen=environment;return 0;};
+ await runStoredGenerationV1({root,argv:["status"],environment:{NODE_PATH:"/x"},error:Error("e"),say:()=>{},rescue:()=>"/rescue",spawnDoor});
+ expect(seen!.NODE_PATH?.startsWith("/rescue")).toBe(true);expect(seen!.NODE_PATH).toContain("/x");
+ await runStoredGenerationV1({root,argv:["status"],environment:{},error:Error("e"),say:()=>{},rescue:()=>undefined,spawnDoor});
+ expect(seen!.NODE_PATH).toBeUndefined();expect(rescueModulePathV1(root)).toBeUndefined();
 });

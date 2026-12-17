@@ -7,11 +7,11 @@ use semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentit
 
 /// 🎟️ Retains a completed donation and selects the one event this turn may serve under its retained grant, if any.
 pub(super) fn select_turn_event<PA: PluginApp>(runtime: &PluginRuntime<PA>, events: &mut Option<Event>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<Event>, semio_framework_job::OriginalTurnFailure> {
-    if matches!(events.as_ref(),Some(Event::Completed { .. })) {
+    if matches!(events.as_ref(),Some(Event::Completed { .. }|Event::DocumentOriginalCompleted { .. })) {
         original_receiving::retain_completed(runtime,events,cx)?;
     }
     if matches!(events.as_ref(),Some(Event::StagedFormRequested { .. })) {original_receiving::forms::retain(runtime,events,cx)?;}
-    let selected_event = if matches!(events.as_ref(),Some(Event::Completed { .. }|Event::StagedFormRequested { .. }|Event::OriginalMediaControl(_)|Event::NaturalSourcePrepare(_)|Event::NaturalSourceControl(_)|Event::FolderArchiveLoad(_))) {
+    let selected_event = if matches!(events.as_ref(),Some(Event::Completed { .. }|Event::DocumentOriginalCompleted { .. }|Event::StagedFormRequested { .. }|Event::OriginalMediaControl(_)|Event::NaturalSourcePrepare(_)|Event::NaturalSourceControl(_)|Event::FolderArchiveLoad(_))) {
         None
     } else if events.is_some() {
         let grant=cx.retained_grant();
@@ -101,7 +101,7 @@ pub(super) async fn dispatch_turn_event<PA: PluginApp>(runtime: &PluginRuntime<P
                 }
                 with_pending_patches(|pending| pending.borrow_mut().apply_issued_rejection(receipt, &surface, revision, |generation| PATCHES.with(|patches| patches.mark_rejected(&surface, generation))));
             }
-            Event::Completed { .. } => unreachable!("Completed source donation uses the original borrowed receiver"),
+            Event::Completed { .. } | Event::DocumentOriginalCompleted { .. } => unreachable!("Completed source donation uses the original borrowed receiver"),
             Event::HttpChunk { req, bytes, done } => {
                 if append_extension_response_page(req, &bytes) {
                     continue;

@@ -3711,28 +3711,37 @@
         }
       },
       "500": {
-        "status": "unavailable",
+        "status": "authored",
         "denominator": 500,
-        "cause": "below-printable-feature",
-        "reason": {
-          "en": "A balustrade end view is 0.30 x 1.10 m, i.e. 0.6 x 2.2 mm at 1:500; the 21.5 mm glass is 0.04 mm and the 42 mm handrail 0.08 mm thick, far below every printable stroke; a line would overstate the glass by a factor of three.",
-          "de": "Eine Brüstungs-Stirnansicht ist 0,30 x 1,10 m groß, bei 1:500 also 0,6 x 2,2 mm; das 21,5-mm-Glas ist 0,04 mm und der 42-mm-Handlauf 0,08 mm dick, weit unter jeder druckbaren Strichstärke; eine Linie würde das Glas um das Dreifache überzeichnen."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.13, "detail": null, "texture": null, "glazing": 0.1, "ground": 0.18},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "shoe-block", "bone": "shoe", "role": "body", "z": 2.0, "filled": true, "tone": 0.35, "region": "clamp-steel", "material": "steel", "kind": "poly", "points": [[0.0, -0.15], [0.0, 0.15], [0.015, 0.15], [0.015, 0.036], [0.125, 0.036], [0.125, -0.036], [0.015, -0.036], [0.015, -0.15]], "closed": true},
+            {"id": "glass-line", "bone": "panel", "role": "glazing", "z": 3.0, "filled": true, "tone": 0.92, "region": "panel-glass", "material": "glass", "kind": "poly", "points": [[0.05, -0.01075], [0.983, -0.01075], [0.983, 0.01075], [0.05, 0.01075]], "closed": true, "penMm": 0.2},
+            {"id": "handrail-disc", "bone": "panel", "role": "body", "z": 4.0, "filled": true, "tone": 0.35, "region": "handrail-steel", "material": "steel", "kind": "ellipse", "cx": 1.004, "cy": 0.0, "rx": 0.0215, "ry": 0.0215, "penMm": 0.2}
+          ],
+          "front": [
+            {"id": "shoe-front", "bone": "shoe", "role": "body", "z": 2.0, "filled": true, "tone": 0.35, "region": "clamp-steel", "material": "steel", "kind": "rect", "x": -1.0, "y": 0.0, "w": 2.0, "h": 0.125},
+            {"id": "glass-front", "bone": "panel", "role": "glazing", "z": 3.0, "filled": true, "tone": 0.92, "region": "panel-glass", "material": "glass", "kind": "rect", "x": -1.0, "y": 0.125, "w": 2.0, "h": 0.925},
+            {"id": "handrail-front", "bone": "panel", "role": "body", "z": 4.0, "filled": true, "tone": 0.35, "region": "handrail-steel", "material": "steel", "kind": "rect", "x": -1.0, "y": 1.05, "w": 2.0, "h": 0.05}
+          ],
+          "plan": [
+            {"id": "shoe-plan", "bone": "shoe", "role": "body", "z": 2.0, "filled": true, "tone": 0.35, "region": "clamp-steel", "material": "steel", "kind": "rect", "x": -0.15, "y": -1.0, "w": 0.3, "h": 2.0},
+            {"id": "handrail-plan", "bone": "panel", "role": "body", "z": 4.0, "filled": true, "tone": 0.35, "regions": ["handrail-steel", "panel-glass"], "material": "steel", "kind": "rect", "x": -0.025, "y": -1.0, "w": 0.05, "h": 2.0}
+          ]
         },
-        "limitingFeature": {
-          "en": "Laminated glass thickness 21.5 mm",
-          "de": "Verbundglasdicke 21,5 mm"
-        },
-        "limitingSizeM": 0.0215,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
-          },
-          {
-            "kind": "symbol",
-            "symbol": "glass-balustrade-symbol"
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "Across the run a base shoe, a hairline of glass and the handrail dot (0.6 x 2.2 mm on paper); along the run three bands 4 mm long.", "de": "Quer zum Lauf ein Fussschuh, ein Haarstrich Glas und der Handlaufpunkt (0,6 x 2,2 mm auf Papier); längs drei 4 mm lange Bänder."},
+          "retained": {"en": "Height, run length, base-plate width, the glass as the thinnest printable line, the handrail on top.", "de": "Höhe, Lauflänge, Fussplattenbreite, das Glas als dünnste druckbare Linie, der Handlauf obenauf."},
+          "merged": {"en": "Base plate and clamp are one shoe; both glass plies and the interlayer are one line; in the plan the clamp lies in the base plate.", "de": "Fussplatte und Klemmprofil sind ein Schuh; beide Glasscheiben und die Folie sind eine Linie; im Grundriss liegt das Klemmprofil in der Fussplatte."},
+          "omitted": {"en": "The clamp outline in the plan (14 mm on each side of the handrail).", "de": "Die Klemmprofilkontur im Grundriss (je 14 mm neben dem Handlauf)."},
+          "thinElements": {"en": "The 21.4 mm laminate is drawn with the 0.1 mm minimum stroke (50 mm at this scale); the 42 mm handrail is 0.085 mm plus its outline.", "de": "Das 21,4-mm-Verbundglas ist mit dem 0,1-mm-Mindeststrich gezeichnet (50 mm in diesem Massstab); der 42-mm-Handlauf misst 0,085 mm plus Kontur."},
+          "hatching": {"en": "No hatch.", "de": "Keine Schraffur."},
+          "styles": {"en": "Outline 0.13 mm, glass 0.1 mm.", "de": "Kontur 0,13 mm, Glas 0,1 mm."},
+          "overlays": {"en": "Shoe, glass and handrail are separate cells.", "de": "Schuh, Glas und Handlauf sind getrennte Zellen."}
+        }
       }
     },
     "symbols": [
@@ -7203,7 +7212,7 @@
             "role": "body",
             "tone": 0.38,
             "plane": "xy",
-            "profile": [[0.015, -0.03575], [0.125, -0.03575], [0.125, 0.03575], [0.015, 0.03575]],
+            "profile": [[0.015, -0.0375], [0.125, -0.0375], [0.125, 0.0375], [0.015, 0.0375]],
             "from": -1.0,
             "to": 1.0,
             "member": "shoe",

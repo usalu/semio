@@ -14,9 +14,9 @@
  * @see ../📍️placed/🟦️.tsx — the figure on a ground line
  */
 import { DrawingScaleField } from "../🎛️viewer/📐️scale/🟦️.tsx";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { CSS_PX_PER_MM, VIEWS, formatNumber, mmPerMetre } from "@teaching/staffage";
-import type { Asset, PlanarViewpoint, Styling, View } from "@teaching/staffage";
+import type { Asset, CategoryId, PlanarViewpoint, Styling, View } from "@teaching/staffage";
 import { StaffageClock } from "../⏱️clock/🟦️.ts";
 import { useArchive, useLocal, useRows } from "../🧭️context/🟦️.tsx";
 import { Bar, Button, ButtonLink, CheckField, Cell, Column, Note, Notice, NumberField, PageFrame, ProgressNotice, ScrollPane, Segmented, SelectField, Tag, TextField, cn } from "../🪟️chrome/🟦️.tsx";
@@ -31,7 +31,7 @@ import { fitGround } from "../⭐️collections/🧮️actions/🟦️.ts";
 import { BACKGROUNDS, MAX_GROUND_M, SECTION_VIEWPOINTS, TRACK_DEFAULTS, wrapYaw, type Background, type Placement, type Playground, type SectionViewpoint } from "../💾️persistence/🟦️.ts";
 import { addressProblems, formatAddress, navigate, playgroundFromParams, playgroundToParams, useAddress, type PlaygroundTab, PLAYGROUND_TABS } from "../🗺️routing/🟦️.ts";
 import { matches, NO_FILTERS, type Row } from "../🔎️search/🟦️.ts";
-import { useAssetLoading, useCatalog, usePlacedStyleLoading } from "../📚️catalog/🟦️.ts";
+import { useCatalog, usePlacedStyleLoading, useSelectedAssets } from "../📚️catalog/🟦️.ts";
 import { STYLES, renditionKey, stylingOf, styleName, styleReason, styleUnavailable, volumeScalesOf } from "../🎭️styles/🟦️.ts";
 import { SpatialPlayground } from "../🧊️spatial/🚪️gate/🟦️.tsx";
 import { AssetPanel } from "./🎛️asset/🟦️.tsx";
@@ -74,6 +74,10 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
   const tab: PlaygroundTab = view.opened && address.route.page === "playground" ? (address.route.tab ?? "section") : "section";
   const viewpoint: PlanarViewpoint = tab === "plan" ? "plan" : pg.viewpoint;
   const [attach, size] = useSize({ width: 1000, height: 600 });
+  const stageElement = useRef<HTMLDivElement | null>(null);
+  const cancelDrag = useRef<(() => void) | null>(null);
+  const pendingScroll = useRef<{ node: HTMLElement; x: number; y: number } | null>(null);
+  const attachStage = useCallback((node: HTMLDivElement | null) => { stageElement.current = node; attach(node); }, [attach]);
   const [selected, setSelected] = useState<string | null>(null);
   const [air, setAir] = useState<AirView>(DEFAULT_AIR);
   const [zoom, setZoom] = useState<"fit" | number>(() => {
@@ -92,6 +96,7 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
   const [reaction, setReaction] = useState<Reaction | null>(null);
   const [message, setMessage] = useState("");
   const [search, setSearch] = useState("");
+  const [category, setCategory] = useState<CategoryId | "">("");
   const [palettePage, setPalettePage] = useState(0);
   const [dismissed, setDismissed] = useState("");
   const [link, setLink] = useState<{ readonly href: string; readonly copied: boolean } | null>(null);
@@ -101,9 +106,12 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
   const byId = useMemo(() => new Map(rows.map((row) => [row.entry.id, row])), [rows]);
   const assets = useMemo(() => new Map<string, Asset | undefined>(pg.placements.map((placement) => [placement.asset, byId.get(placement.asset)?.asset])), [pg.placements, byId]);
   const readyAssets = useMemo(() => new Map(pg.placements.flatMap((placement) => (assets.get(placement.asset) === undefined ? [] : [[placement.asset, assets.get(placement.asset)!] as const]))), [pg.placements, assets]);
-  const categories = useMemo(() => [...new Set(pg.placements.flatMap((placement) => (byId.get(placement.asset) === undefined ? [] : [byId.get(placement.asset)!.entry.category])))], [pg.placements, byId]);
-  useAssetLoading(catalog, view.opened || view.revealed || address.route.page === "overview", categories, categories.join());
-  const everything = useAssetLoading(catalog, view.opened, "all");
+  const palette = useMemo(() => rows.filter((row) => matches(row, { ...NO_FILTERS, q: search, categories: category === "" ? [] : [category] })), [rows, search, category]);
+  const page = Math.min(palettePage, Math.max(0, Math.ceil(palette.length / ASSETS_PER_PAGE) - 1));
+  const start = page * ASSETS_PER_PAGE;
+  const pageRows = palette.slice(start, start + ASSETS_PER_PAGE);
+  const requested = [...new Set([...pg.placements.map((placement) => placement.asset), ...(view.opened ? pageRows.map((row) => row.entry.id) : [])])];
+  const everything = useSelectedAssets(catalog, view.opened || view.revealed || address.route.page === "overview", requested);
   const { renditions, styles: registry } = useCatalog(catalog);
   const placedEntries = useMemo(() => [...new Set(pg.placements.map((placement) => placement.asset))].flatMap((id) => (byId.get(id) === undefined ? [] : [byId.get(id)!.entry])), [pg.placements, byId]);
   const styleLoading = usePlacedStyleLoading(catalog, placedEntries, view.opened && tab === "model" && pg.style !== "realistic");
@@ -130,6 +138,78 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
   const heightForFit = size.height - GROUND_GAP_PX + PAD_PX;
   const zoomFit = Math.min(fitZoomOf(size.width, acrossM, k, CSS_PX_PER_MM), fitZoomOf(heightForFit, viewpoint === "plan" ? downM : tallestM, k, CSS_PX_PER_MM));
   const zoomValue = zoom === "fit" ? zoomFit : zoom;
+  const currentZoom = useRef(zoomValue);
+  currentZoom.current = zoomValue;
+  useLayoutEffect(() => {
+    const pending = pendingScroll.current;
+    if (pending) {
+      pending.node.scrollLeft = pending.x;
+      pending.node.scrollTop = pending.y;
+      pendingScroll.current = null;
+    }
+  }, [zoomValue]);
+  useEffect(() => {
+    const node = stageElement.current?.querySelector<HTMLElement>('[role="region"]');
+    if (!node || !view.opened || tab === "model") return;
+    const points = new Map<number, { x: number; y: number }>();
+    let drag: { x: number; y: number; left: number; top: number } | null = null;
+    let pinch: { distance: number; zoom: number } | null = null;
+    const zoomAt = (value: number, x: number, y: number): void => {
+      const next = Math.max(0.05, Math.min(64, value));
+      const rect = node.getBoundingClientRect();
+      const localX = x - rect.left;
+      const localY = y - rect.top;
+      const ratio = next / currentZoom.current;
+      pendingScroll.current = { node, x: (node.scrollLeft + localX - PAD_PX) * ratio + PAD_PX - localX, y: (node.scrollTop + localY - PAD_PX) * ratio + PAD_PX - localY };
+      setZoom(next);
+    };
+    const wheel = (event: WheelEvent): void => {
+      event.preventDefault();
+      zoomAt(currentZoom.current * Math.exp(-event.deltaY * 0.0015), event.clientX, event.clientY);
+    };
+    const down = (event: PointerEvent): void => {
+      if (event.button !== 0) return;
+      const placement = (event.target as Element).closest("[data-placement]");
+      if (placement && event.pointerType !== "touch") return;
+      points.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (points.size === 1 && placement) return;
+      if (points.size > 1) {
+        cancelDrag.current?.();
+        event.stopPropagation();
+      }
+      for (const id of points.keys()) node.setPointerCapture?.(id);
+      if (points.size === 1) drag = { x: event.clientX, y: event.clientY, left: node.scrollLeft, top: node.scrollTop };
+      if (points.size === 2) {
+        const [a, b] = [...points.values()];
+        pinch = { distance: Math.hypot(a.x - b.x, a.y - b.y), zoom: currentZoom.current };
+        drag = null;
+      }
+    };
+    const move = (event: PointerEvent): void => {
+      if (!points.has(event.pointerId)) return;
+      points.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pinch && points.size === 2) {
+        const [a, b] = [...points.values()];
+        zoomAt(pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y) / Math.max(1, pinch.distance), (a.x + b.x) / 2, (a.y + b.y) / 2);
+      } else if (drag) {
+        node.scrollLeft = drag.left - (event.clientX - drag.x);
+        node.scrollTop = drag.top - (event.clientY - drag.y);
+      }
+    };
+    const up = (event: PointerEvent): void => { points.delete(event.pointerId); drag = null; pinch = null; };
+    node.addEventListener("wheel", wheel, { passive: false });
+    node.addEventListener("pointerdown", down);
+    node.addEventListener("pointermove", move);
+    node.addEventListener("pointerup", up);
+    node.addEventListener("pointercancel", up);
+    return () => {
+      node.removeEventListener("wheel", wheel);
+      node.removeEventListener("pointerdown", down);
+      node.removeEventListener("pointermove", move);
+      node.removeEventListener("pointerup", up);
+      node.removeEventListener("pointercancel", up);
+    };
+  }, [tab, view.opened]);
   const pxPerMm = CSS_PX_PER_MM * zoomValue;
   const metrePx = k * pxPerMm;
   const sizes = { pxPerMm, metrePx, ...stageGeometry(viewpoint, pg, tallestM, metrePx) };
@@ -153,7 +233,7 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
   const react = (id: string): void => setReaction((previous) => ({ id, token: (previous?.token ?? 0) + 1 }));
   const add = (row: Row): void => {
     const placement: Placement = { id: newId(), asset: row.entry.id, xM: nextX(pg, byId), pick: null, offsetS: 0, mirrored: false, zM: 0, yawDeg: 0, ...TRACK_DEFAULTS };
-    const patch = fitGround(pg, placement.xM + (row.asset?.dimensions.widthM ?? 0.6) / 2 + 0.5, [row.asset?.dimensions.depthM ?? 0]);
+    const patch = fitGround(pg, placement.xM + (row.asset?.dimensions.widthM ?? row.entry.widthM) / 2 + 0.5, [row.asset?.dimensions.depthM ?? 0]);
     if (patch !== null) config(patch);
     act({ type: "placement-added", placement }, t("playground.said.added", { title: row.entry.title[language] }));
     setSelected(placement.id);
@@ -232,13 +312,9 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
     }
   };
   useEffect(() => () => job?.controller.abort(), []);
-  const palette = useMemo(() => rows.filter((row) => row.status === "ready" && matches(row, { ...NO_FILTERS, q: search })), [rows, search]);
-  const page = Math.min(palettePage, Math.max(0, Math.ceil(palette.length / ASSETS_PER_PAGE) - 1));
-  const start = page * ASSETS_PER_PAGE;
-  const pageRows = palette.slice(start, start + ASSETS_PER_PAGE);
   const interactive = view.opened;
   const unplaceable = pg.placements.filter((placement) => assets.get(placement.asset) === undefined);
-  const catalogBusy = snapshot.manifestState === "loading" || Object.values(snapshot.categories).some((category) => category.state === "loading");
+  const catalogBusy = everything.busy || snapshot.manifestState === "loading" || Object.values(snapshot.categories).some((category) => category.state === "loading");
   const tabLink = (next: PlaygroundTab): string => formatAddress({ page: "playground", tab: next }, new URLSearchParams(next === "model" || zoom === "fit" ? "" : { pz: String(Number((zoom as number).toFixed(3))) }));
   return (
     <PageFrame
@@ -268,18 +344,20 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
                   return { value: candidate, label: name, title: name, ...(why === null ? {} : { unavailable: styleReason(t, name, pg.scale, why) }) };
                 })} />
               ) : null}
-              <Segmented inline label={t("playground.background")} value={pg.background} onChange={(background) => config({ background })} options={BACKGROUNDS.map((b) => ({ value: b, label: t(`playground.background.${b}`) }))} />
+              <Segmented className="max-w-full" label={t("playground.background")} value={pg.background} onChange={(background) => config({ background })} options={BACKGROUNDS.map((b) => ({ value: b, label: t(`playground.background.${b}`) }))} />
               <NumberField label={t("playground.length")} unit="m" value={pg.lengthM} min={4} max={MAX_GROUND_M} step={1} onChange={(lengthM) => lengthM !== null && lengthM >= 4 && lengthM <= MAX_GROUND_M && config({ lengthM })} className="lg:max-w-40" />
               <NumberField label={t("playground.depth")} unit="m" value={pg.depthM} min={2} max={MAX_GROUND_M} step={1} onChange={(depthM) => depthM !== null && depthM >= 2 && depthM <= MAX_GROUND_M && config({ depthM })} className="lg:max-w-40" />
             </Bar>
-            {tab === "model" ? null : (
-              <Bar below="never" wrap>
-                <CheckField label={t("playground.printSize")} checked={zoom === 1} onChange={(on) => setZoom(on ? 1 : "fit")} />
-                <Button grouped onClick={() => setZoom("fit")} aria-pressed={zoom === "fit"} icon="maximize-2">{t("playground.fit")}</Button>
-                <Cell className="flex-1 py-single"><span className="font-mono text-xs text-muted-foreground">{t("playground.zoomNow", { percent: Math.round(zoomValue * 100) })}</span></Cell>
-              </Bar>
-            )}
           </details>
+          {tab === "model" ? null : (
+            <Bar below="never" wrap>
+              <CheckField label={t("playground.printSize")} checked={zoom === 1} onChange={(on) => setZoom(on ? 1 : "fit")} />
+              <Button grouped icon="minus" aria-label={t("viewer.zoomOut")} onClick={() => setZoom(Math.max(0.05, zoomValue / 1.25))} />
+              <Button grouped icon="plus" aria-label={t("viewer.zoomIn")} onClick={() => setZoom(Math.min(64, zoomValue * 1.25))} />
+              <Button grouped onClick={() => setZoom("fit")} aria-pressed={zoom === "fit"} icon="maximize-2">{t("playground.fit")}</Button>
+              <Cell className="flex-1 py-single"><span className="font-mono text-xs text-muted-foreground">{t("playground.zoomNow", { percent: Math.round(zoomValue * 100) })}</span></Cell>
+            </Bar>
+          )}
           {thermal ? (
             <details data-shared-border-cell="" data-playground-air="">
               <summary className="cursor-pointer px-double py-single text-sm font-medium">{t("playground.air")}</summary>
@@ -312,12 +390,12 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
               <SpatialPlayground placements={pg.placements} assets={readyAssets} scale={pg.scale} view={pg.view} style={pg.style} stylings={stylings} camera={pg.camera} surface={SURFACE_COLOUR[surface]} language={language} clock={clock} timelineS={timelineS} air={thermal ? air : null} flowTheme={flowTheme} reducedMotion={reducedMotion} onSelect={setSelected} onCamera={(camera) => camera !== pg.camera && config({ camera })} />
             </div>
           ) : (
-            <div ref={attach} data-shared-border-cell="" data-border-probe-art="" data-staffage-scroll-parent="" className={cn("relative min-h-40", SURFACE[surface])} data-surface={surface} data-stage={tab}>
-              <ScrollPane role="region" aria-label={t(`playground.tab.${tab}`)} tabIndex={interactive ? undefined : -1} className="absolute inset-0 overflow-auto overscroll-contain">
-                <PlanarStage pg={pg} viewpoint={viewpoint} byId={byId} sizes={sizes} interactive={interactive} selected={selected} reaction={reaction} playful={playful} clock={interactive ? clock : ambient} timelineS={timelineS} air={interactive && thermal ? air : null} flowTheme={flowTheme} onSelect={setSelected} onKey={onKey} onDrop={onDrop} />
+            <div ref={attachStage} data-shared-border-cell="" data-border-probe-art="" data-staffage-scroll-parent="" className={cn("relative min-h-40", SURFACE[surface])} data-surface={surface} data-stage={tab}>
+              <ScrollPane role="region" aria-label={t(`playground.tab.${tab}`)} tabIndex={interactive ? undefined : -1} className="absolute inset-0 overflow-auto overscroll-contain touch-none">
+                <PlanarStage cancelDrag={cancelDrag} pg={pg} viewpoint={viewpoint} byId={byId} sizes={sizes} interactive={interactive} selected={selected} reaction={reaction} playful={playful} clock={interactive ? clock : ambient} timelineS={timelineS} air={interactive && thermal ? air : null} flowTheme={flowTheme} onSelect={setSelected} onKey={onKey} onDrop={onDrop} />
               </ScrollPane>
               {pg.placements.length === 0 ? (
-                <div className="pointer-events-none absolute inset-x-0 top-0 p-4"><Notice kind="empty" plain title={t("playground.empty.title")}>{t(tab === "plan" ? "playground.empty.bodyPlan" : "playground.empty.body")}</Notice></div>
+                <div className="pointer-events-none absolute inset-x-0 top-0 p-double"><div data-empty-plan=""><Notice kind="empty" plain title={t("playground.empty.title")}>{t(tab === "plan" ? "playground.empty.bodyPlan" : "playground.empty.body")}</Notice></div></div>
               ) : null}
             </div>
           )}
@@ -325,8 +403,9 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
         {interactive ? (
           <Column as="aside" data-staffage-scroll-parent="" aria-label={t("playground.palette")} className="staffage-playground-picker">
             <Bar below="never"><TextField type="search" label={t("playground.paletteSearch")} value={search} onChange={value => { setSearch(value); setPalettePage(0); }} /></Bar>
-            <ScrollPane key={search + ":" + page} role="region" aria-label={t("playground.palette")} tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-              {palette.length === 0 ? <Notice kind="empty" compact title={t(everything.busy ? "state.loading.title" : "playground.paletteEmpty")} /> : (
+            <Bar below="never"><SelectField label={t("playground.paletteCategory")} value={category} onChange={(value) => { setCategory(value); setPalettePage(0); }} options={[{ value: "", label: t("playground.paletteAllCategories") }, ...(snapshot.manifest?.categories.map((entry) => ({ value: entry.id, label: entry.title[language] })) ?? [])]} /></Bar>
+            <ScrollPane key={category + ":" + search + ":" + page} role="region" aria-label={t("playground.palette")} tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              {palette.length === 0 ? <Notice kind="empty" compact title={t(everything.busy || snapshot.manifestState === "loading" ? "state.loading.title" : "playground.paletteEmpty")} /> : (
                 <Column as="ul" className="m-0 list-none p-0">
                   {pageRows.map(row => (
                     <li key={row.entry.id} data-shared-border-cell="">
@@ -354,6 +433,7 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
       {interactive && everything.cancelled ? (
         <Notice kind="info" compact title={t("state.cancelled.title")} actions={<Button onClick={everything.retry} icon="rotate-cw">{t("action.retry")}</Button>} />
       ) : null}
+      {interactive && !everything.busy && !everything.cancelled && requested.some((id) => byId.get(id)?.status === "failed") ? <Notice kind="error" compact title={t("state.failed.short")} actions={<Button onClick={everything.retry} icon="rotate-cw">{t("action.retry")}</Button>} /> : null}
       {unplaceable.length > 0 ? <Notice kind={catalogBusy ? "loading" : "unavailable"} compact title={t("playground.unavailable.title", { count: unplaceable.length })}>{t("playground.unavailable.body")}</Notice> : null}
       {interactive ? (
         <>

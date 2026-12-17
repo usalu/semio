@@ -21,4 +21,5 @@ semio-framework-repo-tool-process = { path = "../../../../../../⌨️cli/🧭�
 semio-framework-repo-typecheck-observations = { path = "../../../🏭️generated-inputs/📊️observations/📦️packages/🦀️rust" }
 semio-framework-repo-typecheck-planner = { path = "../../../📋️plan/📦️packages/🦀️rust" }
 semio-framework-schema-validator = { workspace = true }
+semio-framework-trace = { workspace = true }
 serde_json = { workspace = true }

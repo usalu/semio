@@ -13,7 +13,7 @@
         "reclaimBytes": null,
         "bytes": false,
         "store": "/tmp/x/u",
-        "flow": null,
+        "request": false,
         "sample": false
       }
     },
@@ -31,7 +31,7 @@
         "reclaimBytes": null,
         "bytes": true,
         "store": null,
-        "flow": null,
+        "request": false,
         "sample": false
       }
     },
@@ -48,7 +48,7 @@
         "reclaimBytes": 1048576,
         "bytes": false,
         "store": null,
-        "flow": null,
+        "request": false,
         "sample": false
       }
     },
@@ -67,7 +67,7 @@
         "reclaimBytes": 512,
         "bytes": false,
         "store": null,
-        "flow": null,
+        "request": false,
         "sample": false
       }
     },
@@ -82,7 +82,7 @@
         "reclaimBytes": null,
         "bytes": false,
         "store": null,
-        "flow": null,
+        "request": false,
         "sample": false
       }
     },
@@ -98,7 +98,7 @@
         "reclaimBytes": null,
         "bytes": false,
         "store": null,
-        "flow": null,
+        "request": false,
         "sample": false
       }
     },
@@ -114,7 +114,7 @@
         "reclaimBytes": null,
         "bytes": false,
         "store": null,
-        "flow": null,
+        "request": false,
         "sample": false
       }
     },
@@ -132,7 +132,7 @@
         "reclaimBytes": null,
         "bytes": false,
         "store": null,
-        "flow": null,
+        "request": false,
         "sample": false
       }
     },
@@ -180,19 +180,17 @@
         "reclaimBytes": null,
         "bytes": false,
         "store": null,
-        "flow": null,
+        "request": false,
         "sample": false
       }
     },
     {
-      "name": "a reclaim request with its image and mount point",
+      "name": "a reclaim request names its store",
       "args": [
         "gc",
         "--area=cargo-unit-hashes",
         "--request",
-        "--store=/m/u",
-        "--image=/r/fixed.dmg",
-        "--mount=/r/m"
+        "--store=/m/u"
       ],
       "expect": {
         "dryRun": false,
@@ -200,15 +198,12 @@
         "reclaimBytes": null,
         "bytes": false,
         "store": "/m/u",
-        "flow": {
-          "image": "/r/fixed.dmg",
-          "mount": "/r/m"
-        },
+        "request": true,
         "sample": false
       }
     },
     {
-      "name": "a reclaim request without an image has no kick",
+      "name": "a reclaim request without a store",
       "args": [
         "gc",
         "--area=cargo-unit-hashes",
@@ -220,10 +215,7 @@
         "reclaimBytes": null,
         "bytes": false,
         "store": null,
-        "flow": {
-          "image": null,
-          "mount": null
-        },
+        "request": true,
         "sample": false
       }
     },
@@ -241,7 +233,7 @@
         "reclaimBytes": null,
         "bytes": false,
         "store": "/m/u",
-        "flow": null,
+        "request": false,
         "sample": true
       }
     }
@@ -251,7 +243,12 @@
       "name": "unbounded sentinel refuses without measuring or reclaiming",
       "gate": 18446744073709551615,
       "free": 100,
-      "stages": [{ "id": "idle-lanes", "gain": 10 }],
+      "stages": [
+        {
+          "id": "idle-lanes",
+          "gain": 10
+        }
+      ],
       "ran": [],
       "met": false,
       "refused": true

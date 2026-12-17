@@ -7,7 +7,6 @@
     "charge",
     "policySha256",
     "capacityCases",
-    "partitionBirthCases",
     "quoteCases"
   ],
   "properties": {
@@ -21,28 +20,6 @@
     "policySha256": {
       "type": "string",
       "pattern": "^[a-f0-9]{64}$"
-    },
-    "partitionBirthCases": {
-      "type": "array",
-      "minItems": 3,
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "availableBytes",
-          "capacityBytes"
-        ],
-        "properties": {
-          "availableBytes": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "capacityBytes": {
-            "type": "integer",
-            "minimum": 1
-          }
-        }
-      }
     },
     "capacityCases": {
       "type": "array",

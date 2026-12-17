@@ -1,0 +1,8 @@
+[
+  {"case":"exact-owner","accepted":true},
+  {"case":"different-window","accepted":false},
+  {"case":"same-connection-duplicate-transaction","accepted":false},
+  {"case":"disconnect-retains-unsettled","accepted":true},
+  {"case":"terminal-acknowledgement-releases","accepted":true},
+  {"case":"seventeenth-owner","accepted":false}
+]

@@ -22,11 +22,11 @@ def memory(case):
     return {"value":reserved,"breaches":out}
 
 def disk(case):
-    total=sum(min(i["capacityBytes"], i["allocatedBytes"] + 4*2**30) for i in case["images"]);out=[]
-    for image in case["images"]:
+    total=sum(i["allocatedBytes"] for i in case["partitions"]);out=[]
+    for image in case["partitions"]:
         b=image["capacityBytes"]
-        if b%case["mebibyte"]!=0: out.append("image of %d bytes is not a whole number of mebibytes"%b)
-    if total*100>case["freeBytes"]*case["sharePercent"]: out.append("images of %d bytes exceed %d %% of %d free bytes"%(total,case["sharePercent"],case["freeBytes"]))
+        if b%case["mebibyte"]!=0: out.append("partition of %d bytes is not a whole number of mebibytes"%b)
+    if total*100>case["freeBytes"]*case["sharePercent"]: out.append("partitions of %d bytes exceed %d %% of %d free bytes"%(total,case["sharePercent"],case["freeBytes"]))
     return {"value":total,"breaches":out}
 
 def host(case):

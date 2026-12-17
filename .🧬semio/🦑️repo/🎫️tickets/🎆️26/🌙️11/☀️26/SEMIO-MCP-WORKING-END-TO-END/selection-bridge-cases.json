@@ -1,0 +1,12 @@
+{
+  "activeWindowId": "w1",
+  "focusTargetWindowId": "w2",
+  "instances": [
+    {"pluginId":"note","appId":"note","instanceId":"1","artifactRef":"semio://artifact/coverage-note-1","windowIds":["w1"]},
+    {"pluginId":"note","appId":"note","instanceId":"2","artifactRef":"semio://artifact/coverage-note-2","windowIds":["w2"]}
+  ],
+  "reads": [
+    {"uri":"semio://ui/selection","instanceId":"1","windowId":"w1","selectedId":"node-1"},
+    {"uri":"semio://ui/selection/w2","instanceId":"2","windowId":"w2","selectedId":"node-2"}
+  ]
+}

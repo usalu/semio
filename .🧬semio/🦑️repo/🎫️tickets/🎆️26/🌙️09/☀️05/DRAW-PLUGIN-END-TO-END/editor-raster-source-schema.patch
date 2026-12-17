@@ -1,0 +1,456 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🧪️tests/🧫️fixtures/🚚️canvas2d-scene-lanes/🔣️.json
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🧪️tests/🧫️fixtures/🚚️canvas2d-scene-lanes/🔣️.json
+@@ -22,6 +22,12 @@
+       "field": "layersJson",
+       "bodyKey": "framework.scene.canvas2d.layers",
+       "optional": false
++    },
++    {
++      "lane": "rasterSources",
++      "field": "rasterSourcesJson",
++      "bodyKey": "framework.scene.canvas2d.rasterSources",
++      "optional": true
+     }
+   ],
+   "roundTrip": {
+@@ -29,11 +35,14 @@
+       "cameraX": 1.5,
+       "cameraY": -2.0,
+       "zoom": 2.0,
+-      "layersJson": "[]",
+-      "toolRunTrace": "AAQBDQQBBAMCBCoDBAEECCAACBAYICgwOEBIUFhgaHB4gIiQmKCosLjAyNDY4Ojw-AICAwQCBAwCCEwABAENBAEEAwIEKgMEAQQIIAAIEBggKDA4QEhQWGBocHiAiJCYoKiwuMDI0Njg6PD4AgQAAwgCAQEECBABAAAAAAAAAAIAAAAAAAAACFsACAENBAEEAwIEKgMEAQQIIAAIEBggKDA4QEhQWGBocHiAiJCYoKiwuMDI0Njg6PD4AgQBAwgBAAQICAMAAAAAAAAABQgBAgYIAgkABwgBAgoICOsDAAAAAAAA"
++      "layersJson": "[{\"id\":\"seal\",\"image\":{\"assetId\":\"asset:seal\",\"width\":1,\"height\":1}}]",
++      "toolRunTrace": "AAQBDQQBBAMCBCoDBAEECCAACBAYICgwOEBIUFhgaHB4gIiQmKCosLjAyNDY4Ojw-AICAwQCBAwCCEwABAENBAEEAwIEKgMEAQQIIAAIEBggKDA4QEhQWGBocHiAiJCYoKiwuMDI0Njg6PD4AgQAAwgCAQEECBABAAAAAAAAAAIAAAAAAAAACFsACAENBAEEAwIEKgMEAQQIIAAIEBggKDA4QEhQWGBocHiAiJCYoKiwuMDI0Njg6PD4AgQBAwgBAAQICAMAAAAAAAAABQgBAgYIAgkABwgBAgoICOsDAAAAAAAA",
++      "rasterSourcesJson": "[[\"asset:seal\",\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR4nGN4riX0HwAFQgIjzK06fwAAAABJRU5ErkJggg==\"]]"
+     },
+     "laneTexts": {
+-      "framework.scene.canvas2d.toolRunTrace": "AAQBDQQBBAMCBCoDBAEECCAACBAYICgwOEBIUFhgaHB4gIiQmKCosLjAyNDY4Ojw-AICAwQCBAwCCEwABAENBAEEAwIEKgMEAQQIIAAIEBggKDA4QEhQWGBocHiAiJCYoKiwuMDI0Njg6PD4AgQAAwgCAQEECBABAAAAAAAAAAIAAAAAAAAACFsACAENBAEEAwIEKgMEAQQIIAAIEBggKDA4QEhQWGBocHiAiJCYoKiwuMDI0Njg6PD4AgQBAwgBAAQICAMAAAAAAAAABQgBAgYIAgkABwgBAgoICOsDAAAAAAAA"
++      "framework.scene.canvas2d.toolRunTrace": "AAQBDQQBBAMCBCoDBAEECCAACBAYICgwOEBIUFhgaHB4gIiQmKCosLjAyNDY4Ojw-AICAwQCBAwCCEwABAENBAEEAwIEKgMEAQQIIAAIEBggKDA4QEhQWGBocHiAiJCYoKiwuMDI0Njg6PD4AgQAAwgCAQEECBABAAAAAAAAAAIAAAAAAAAACFsACAENBAEEAwIEKgMEAQQIIAAIEBggKDA4QEhQWGBocHiAiJCYoKiwuMDI0Njg6PD4AgQBAwgBAAQICAMAAAAAAAAABQgBAgYIAgkABwgBAgoICOsDAAAAAAAA",
++      "framework.scene.canvas2d.layers": "[{\"id\":\"seal\",\"image\":{\"assetId\":\"asset:seal\",\"width\":1,\"height\":1}}]",
++      "framework.scene.canvas2d.rasterSources": "[[\"asset:seal\",\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR4nGN4riX0HwAFQgIjzK06fwAAAABJRU5ErkJggg==\"]]"
+     },
+     "spine": {
+       "cameraX": 1.5,
+@@ -45,6 +54,16 @@
+           "lane": "toolRunTrace",
+           "bytes": 304,
+           "hash": "83e0ab7ead42f955"
++        },
++        {
++          "lane": "layers",
++          "bytes": 69,
++          "hash": "abf5483178e5ceef"
++        },
++        {
++          "lane": "rasterSources",
++          "bytes": 165,
++          "hash": "8ded1e56d41bc5c0"
+         }
+       ]
+     },
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🔲️canvas2d-scene/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🔲️canvas2d-scene/🦀️.rs
+@@ -18,6 +18,9 @@
+     /// [`World3dScene::tool_run_trace`], carried outside the doc as [`Canvas2dSceneLane::ToolRunTrace`].
+     #[serde(default, skip_serializing_if = "Option::is_none")]
+     pub tool_run_trace: Option<String>,
++    /// 📸️ Sources referenced by image asset ID in the retained layer payload.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub raster_sources_json: Option<String>,
+     /// 🚚️ The spine's lane manifest — see [`World3dScene::lanes`].
+     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+     pub lanes: Vec<SceneLaneRef>,
+@@ -26,7 +29,7 @@
+ impl Canvas2dScene {
+     /** 🖼️ Builds a canvas-2d scene with every optional extension unset. */
+     pub fn base(camera_x: f64, camera_y: f64, zoom: f64, layers_json: String) -> Self {
+-        Self { camera_x, camera_y, zoom, layers_json, framing: None, snapshot: None, tool_run_trace: None, lanes: Vec::new() }
++        Self { camera_x, camera_y, zoom, layers_json, framing: None, snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() }
+     }
+ }
+ 
+@@ -38,6 +41,8 @@
+     framing: Option<Canvas2dFraming>,
+     snapshot: Option<Canvas2dSnapshotLease>,
+     tool_run_trace: Option<String>,
++    #[serde(default)]
++    raster_sources_json: Option<String>,
+     #[serde(default)]
+     lanes: Vec<SceneLaneRef>,
+ });
+@@ -83,6 +88,7 @@
+         value_push_option(&mut entries, "framing", &self.framing);
+         value_push_option(&mut entries, "snapshot", &self.snapshot);
+         value_push_option(&mut entries, "toolRunTrace", &self.tool_run_trace);
++        value_push_option(&mut entries, "rasterSourcesJson", &self.raster_sources_json);
+         value_push_if_nonempty(&mut entries, "lanes", &self.lanes);
+         DslValue::Object(entries)
+     }
+@@ -99,6 +105,7 @@
+             framing: value_decode_option(&entries, "framing")?,
+             snapshot: value_decode_option(&entries, "snapshot")?,
+             tool_run_trace: value_decode_option(&entries, "toolRunTrace")?,
++            raster_sources_json: value_decode_option(&entries, "rasterSourcesJson")?,
+             lanes: value_decode_default(&entries, "lanes", Vec::new)?,
+         })
+     }
+@@ -111,25 +118,26 @@
+ pub enum Canvas2dSceneLane {
+     ToolRunTrace,
+     Layers,
++    RasterSources,
+ }
+ 
+ /// 🔑️ Reserved carrier-key namespace of the canvas-2d lanes.
+ pub const CANVAS2D_SCENE_LANE_KEY_PREFIX: &str = "framework.scene.canvas2d.";
+ 
+ /// 📛️ Wire name of each [`Canvas2dSceneLane`], in `Canvas2dSceneLane::ALL` order.
+-pub const CANVAS2D_SCENE_LANE_NAMES: [&str; 2] = ["toolRunTrace", "layers"];
++pub const CANVAS2D_SCENE_LANE_NAMES: [&str; 3] = ["toolRunTrace", "layers", "rasterSources"];
+ 
+ /// 📋️ [`Canvas2dScene`] field each lane carries, spelled as its serialized (camelCase) name.
+-pub const CANVAS2D_SCENE_LANE_FIELDS: [&str; 2] = ["toolRunTrace", "layersJson"];
++pub const CANVAS2D_SCENE_LANE_FIELDS: [&str; 3] = ["toolRunTrace", "layersJson", "rasterSourcesJson"];
+ 
+ /// 🗝️ Reserved carrier key of each lane.
+-pub const CANVAS2D_SCENE_LANE_BODY_KEYS: [&str; 2] = ["framework.scene.canvas2d.toolRunTrace", "framework.scene.canvas2d.layers"];
++pub const CANVAS2D_SCENE_LANE_BODY_KEYS: [&str; 3] = ["framework.scene.canvas2d.toolRunTrace", "framework.scene.canvas2d.layers", "framework.scene.canvas2d.rasterSources"];
+ 
+ /// ❓️ Whether each lane's [`Canvas2dScene`] field is an `Option<String>`.
+-pub const CANVAS2D_SCENE_LANE_OPTIONAL: [bool; 2] = [true, false];
++pub const CANVAS2D_SCENE_LANE_OPTIONAL: [bool; 3] = [true, false, true];
+ 
+ impl Canvas2dSceneLane {
+-    pub const ALL: [Self; 2] = [Self::ToolRunTrace, Self::Layers];
++    pub const ALL: [Self; 3] = [Self::ToolRunTrace, Self::Layers, Self::RasterSources];
+ 
+     /// 🏷️ See [`CANVAS2D_SCENE_LANE_NAMES`].
+     pub fn name(self) -> &'static str {
+@@ -165,6 +173,7 @@
+     pub fn take(self, scene: &mut Canvas2dScene) -> Option<String> {
+         match self {
+             Self::ToolRunTrace => scene.tool_run_trace.take(),
++            Self::RasterSources => scene.raster_sources_json.take(),
+             Self::Layers if scene.layers_json.is_empty() || scene.layers_json == "[]" => None,
+             Self::Layers => Some(std::mem::replace(&mut scene.layers_json, "[]".into())),
+         }
+@@ -174,6 +183,7 @@
+     pub fn put(self, scene: &mut Canvas2dScene, payload: String) {
+         match self {
+             Self::ToolRunTrace => scene.tool_run_trace = Some(payload),
++            Self::RasterSources => scene.raster_sources_json = Some(payload),
+             Self::Layers => scene.layers_json = payload,
+         }
+     }
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/📄️documents/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/📄️documents/🟦️.ts
+@@ -10,6 +10,7 @@
+   readonly framing?: import("../📷️framing/🟦️.ts").Canvas2dFraming | null;
+   /** ⏯️ The base64url `ToolRunTraceDelta` paged to this window — see `World3dScene.toolRunTrace`. */
+   readonly toolRunTrace?: string | null;
++  readonly rasterSourcesJson?: string | null;
+   /** 🚚️ The spine's lane manifest — see `CANVAS2D_SCENE_LANES`. */
+   readonly lanes?: readonly SceneLaneRef[];
+ };
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🛤️lanes/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🛤️lanes/🟦️.ts
+@@ -69,6 +69,7 @@
+ export const CANVAS2D_SCENE_LANES: readonly SceneLane<Canvas2dScene>[] = [
+   { lane: "toolRunTrace", field: "toolRunTrace", bodyKey: "framework.scene.canvas2d.toolRunTrace", optional: true },
+   { lane: "layers", field: "layersJson", bodyKey: "framework.scene.canvas2d.layers", optional: false },
++  { lane: "rasterSources", field: "rasterSourcesJson", bodyKey: "framework.scene.canvas2d.rasterSources", optional: true },
+ ];
+ 
+ /** 🧷️ Resolves a retained node key back to the canvas-2d lane it carries. */
+--- a/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧵️retained/🎬️scene/🧾️typed/📇️catalog.json
++++ b/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧵️retained/🎬️scene/🧾️typed/📇️catalog.json
+@@ -118,6 +118,10 @@
+         ],
+         [
+           "toolRunTrace",
++          "?text"
++        ],
++        [
++          "rasterSourcesJson",
+           "?text"
+         ]
+       ]
+--- a/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🔀️reconcile/🖼️surface-scene-and-row-nodes/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🔀️reconcile/🖼️surface-scene-and-row-nodes/🦀️.rs
+@@ -24,6 +24,7 @@
+     match lane {
+         ui_scene::Canvas2dSceneLane::Layers => { let prior = std::mem::replace(&mut scene.layers_json, source.take()?); *source = Some(prior); }
+         ui_scene::Canvas2dSceneLane::ToolRunTrace => std::mem::swap(&mut scene.tool_run_trace, source),
++        ui_scene::Canvas2dSceneLane::RasterSources => std::mem::swap(&mut scene.raster_sources_json, source),
+     }
+     Some(semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, copied_bytes: copied, ..Default::default() })
+ }
+--- a/✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🎨️paint/🪟️windows/🖼️uv/🦀️.rs
++++ b/✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🎨️paint/🪟️windows/🖼️uv/🦀️.rs
+@@ -102,7 +102,7 @@
+ pub fn render(view: LowpolyView<'_>, loaded: Option<&LowpolyDocument>, texture_cache: &HashMap<String, String>, labels: &LowpolyLabels) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+     match loaded {
+         Some(loaded) => {
+-            scene_surface(LOWPOLY_PLAY_SURFACE_UV, semio_ui_contract::SurfaceKind::Canvas2d, &Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: uv_canvas_layers_json(loaded, view, texture_cache), snapshot: None, tool_run_trace: None, lanes: Vec::new() }, labels.surface_uv.as_str(), None)
++            scene_surface(LOWPOLY_PLAY_SURFACE_UV, semio_ui_contract::SurfaceKind::Canvas2d, &Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: uv_canvas_layers_json(loaded, view, texture_cache), snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() }, labels.surface_uv.as_str(), None)
+         }
+         None => semio_plugin::built_text_node(labels.failed_uv.into()).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "lowpoly uv window failed-load text admission failed")),
+     }
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs
+@@ -183,7 +183,7 @@
+     scene_surface(
+         DRAWING_PLAY_SURFACE_ID,
+         semio_ui_contract::SurfaceKind::Canvas2d,
+-        &Canvas2dScene { framing: (!config.framed).then(|| semio_plugin::Canvas2dFraming { revision,bounds: semio_s_artifact_draw_drawing_scene::view::bounds(document.artboard.as_ref(),&scene_nodes),padding: 48.0 }), camera_x: config.viewport.x, camera_y: config.viewport.y, zoom: config.viewport.zoom, layers_json: semio_framework_pack_json::to_json_string(&records), snapshot: None, tool_run_trace: None, lanes: Vec::new() },
++        &Canvas2dScene { framing: (!config.framed).then(|| semio_plugin::Canvas2dFraming { revision,bounds: semio_s_artifact_draw_drawing_scene::view::bounds(document.artboard.as_ref(),&scene_nodes),padding: 48.0 }), camera_x: config.viewport.x, camera_y: config.viewport.y, zoom: config.viewport.zoom, layers_json: semio_framework_pack_json::to_json_string(&records), snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() },
+         semio_plugin::surface_name(locale, "Drawing canvas", "Zeichenfläche"),
+         None,
+     )
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️canvas/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️canvas/🦀️.rs
+@@ -152 +152 @@
+-    let spine=Canvas2dScene { framing:(!config.framed).then(||semio_plugin::Canvas2dFraming{revision:0,bounds,padding:48.0}),camera_x:camera.x,camera_y:camera.y,zoom:camera.zoom,layers_json:"[]".into(),snapshot:None,tool_run_trace:None,lanes:Vec::new() };
++    let spine=Canvas2dScene { framing:(!config.framed).then(||semio_plugin::Canvas2dFraming{revision:0,bounds,padding:48.0}),camera_x:camera.x,camera_y:camera.y,zoom:camera.zoom,layers_json:"[]".into(),snapshot:None,tool_run_trace:None, raster_sources_json: None,lanes:Vec::new() };
+@@ -164 +164 @@
+-    scene_surface(SURFACE_ID, semio_ui_contract::SurfaceKind::Canvas2d, &Canvas2dScene { framing: (!config.framed).then(|| semio_plugin::Canvas2dFraming { revision: 0,bounds: layers.bounds,padding: 48.0 }), camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json: layers.json.clone(), snapshot: None, tool_run_trace: None, lanes: Vec::new() }, semio_plugin::surface_name(locale, "Drawing canvas", "Zeichenfläche"), None)
++    scene_surface(SURFACE_ID, semio_ui_contract::SurfaceKind::Canvas2d, &Canvas2dScene { framing: (!config.framed).then(|| semio_plugin::Canvas2dFraming { revision: 0,bounds: layers.bounds,padding: 48.0 }), camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json: layers.json.clone(), snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() }, semio_plugin::surface_name(locale, "Drawing canvas", "Zeichenfläche"), None)
+--- a/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/🦀️.rs
++++ b/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/🦀️.rs
+@@ -73,7 +73,7 @@
+ /// 🖼️ The results canvas under its DOM captions.
+ fn results_surface(layers: Vec<Value>, captions: Vec<String>, camera: &Viewport2d, window_instance_id: Option<&str>, active_utility: &str, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+     let layers_json = finish_results_layers(layers, window_instance_id, active_utility);
+-    let surface = semio_s_fem_app_surface::canvas_2d_surface(BODY_KEY, &Canvas2dScene { framing: None, camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json, snapshot: None, tool_run_trace: None, lanes: Vec::new() }, semio_plugin::surface_name(locale, "Results view", "Ergebnisansicht"))?;
++    let surface = semio_s_fem_app_surface::canvas_2d_surface(BODY_KEY, &Canvas2dScene { framing: None, camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json, snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() }, semio_plugin::surface_name(locale, "Results view", "Ergebnisansicht"))?;
+     with_captions(surface, captions)
+ }
+ 
+--- a/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🖼️structure-and-live-layers/🦀️.rs
++++ b/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🖼️structure-and-live-layers/🦀️.rs
+@@ -327,7 +327,7 @@
+         }));
+     }
+     let layers_json = semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::Array(layers));
+-    semio_s_fem_app_surface::canvas_2d_surface(BODY_KEY, &Canvas2dScene { framing: None, camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json, snapshot: None, tool_run_trace: None, lanes: Vec::new() }, semio_plugin::surface_name(locale, "Structure view", "Tragwerksansicht"))
++    semio_s_fem_app_surface::canvas_2d_surface(BODY_KEY, &Canvas2dScene { framing: None, camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json, snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() }, semio_plugin::surface_name(locale, "Structure view", "Tragwerksansicht"))
+ }
+ 
+ /// 👁️ Renders the document's own structure (nodes, members, supports, loads — a projection of the
+@@ -347,6 +347,6 @@
+     let layers = fem2d_structure_layers_with(doc, "#38bdf8", "#94a3b8", "#f97316", interaction);
+     let gumball_meta = semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::gumball::fem2d_gumball_meta_layer(doc, &interaction.selected_ids, active_utility, gumball);
+     let layers_json = semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::canvas_gesture::fem2d_finish_canvas_layers_json(layers, window_instance_id, active_utility, gumball_meta);
+-    semio_s_fem_app_surface::canvas_2d_surface(BODY_KEY, &Canvas2dScene { framing: None, camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json, snapshot: progress.map(Fem2dMountedVisualLease::snapshot), tool_run_trace: None, lanes: Vec::new() }, semio_plugin::surface_name(locale, "Structure view", "Tragwerksansicht"))
++    semio_s_fem_app_surface::canvas_2d_surface(BODY_KEY, &Canvas2dScene { framing: None, camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json, snapshot: progress.map(Fem2dMountedVisualLease::snapshot), tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() }, semio_plugin::surface_name(locale, "Structure view", "Tragwerksansicht"))
+ }
+ //#endregion 🔖️Render
+--- a/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧱️model/🦀️.rs
++++ b/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧱️model/🦀️.rs
+@@ -108,7 +108,7 @@
+     }
+     layers.insert(0, semio_s_fem_app_surface::canvas_2d_viewer_meta_layer());
+     let layers_json = semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::Array(layers));
+-    let surface = semio_s_fem_app_surface::canvas_2d_surface(BODY_KEY, &Canvas2dScene { framing: None, camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json, snapshot: None, tool_run_trace: None, lanes: Vec::new() }, semio_plugin::surface_name(locale, "Structure view", "Tragwerksansicht"))?;
++    let surface = semio_s_fem_app_surface::canvas_2d_surface(BODY_KEY, &Canvas2dScene { framing: None, camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json, snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() }, semio_plugin::surface_name(locale, "Structure view", "Tragwerksansicht"))?;
+     semio_s_fem_app_surface::with_viewer_caption(surface, doc.load_cases.first().map(|case| case.id.as_str()), locale)
+ }
+ //#endregion 🔖️Render
+--- a/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️blueprint/🦀️.rs
++++ b/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️blueprint/🦀️.rs
+@@ -54,7 +54,7 @@
+     semio_plugin::scene_surface(
+         LAYOUT_PLAY_SURFACE_BLUEPRINT,
+         semio_ui_contract::SurfaceKind::Canvas2d,
+-        &Canvas2dScene { framing: crate::modes::edit::windows::zoom::window_framing(doc, &config.active_page_id, &config.framing), camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json: canvas_layers(doc, app, &config.canvas(), Some(transient), interaction, active_tool), snapshot: None, tool_run_trace: None, lanes: Vec::new() },
++        &Canvas2dScene { framing: crate::modes::edit::windows::zoom::window_framing(doc, &config.active_page_id, &config.framing), camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json: canvas_layers(doc, app, &config.canvas(), Some(transient), interaction, active_tool), snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() },
+         canvas_name(locale),
+         None,
+     )
+--- a/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs
++++ b/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs
+@@ -58,7 +58,7 @@
+     semio_plugin::scene_surface(
+         LAYOUT_PLAY_SURFACE_PREVIEW,
+         semio_ui_contract::SurfaceKind::Canvas2d,
+-        &Canvas2dScene { framing: crate::modes::edit::windows::zoom::window_framing(doc, &config.active_page_id, &config.framing), camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json: canvas_layers(doc, app, &config.canvas(), None, interaction, active_tool), snapshot: None, tool_run_trace: None, lanes: Vec::new() },
++        &Canvas2dScene { framing: crate::modes::edit::windows::zoom::window_framing(doc, &config.active_page_id, &config.framing), camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json: canvas_layers(doc, app, &config.canvas(), None, interaction, active_tool), snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() },
+         canvas_name(locale),
+         None,
+     )
+--- a/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🦀️.rs
++++ b/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🦀️.rs
+@@ -46,7 +46,7 @@
+ 
+ /// 📷️ The selected page and camera belong to the addressed Preview window.
+ fn canvas_scene(doc: &LayoutSnapshot, config: &config::ViewerPageConfig) -> Canvas2dScene {
+-    Canvas2dScene { framing: None, camera_x: config.camera.x, camera_y: config.camera.y, zoom: config.camera.zoom, layers_json: viewer_canvas_layers(doc, config), snapshot: None, tool_run_trace: None, lanes: Vec::new() }
++    Canvas2dScene { framing: None, camera_x: config.camera.x, camera_y: config.camera.y, zoom: config.camera.zoom, layers_json: viewer_canvas_layers(doc, config), snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() }
+ }
+ 
+ pub fn canvas_name(locale: semio_plugin::Locale) -> &'static str {
+--- a/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️geometry/🦀️.rs
++++ b/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️geometry/🦀️.rs
+@@ -43,7 +43,7 @@
+     semio_plugin::scene_surface(
+         MATH_PLAY_BODY_GEOMETRY,
+         semio_plugin::plugin_app_close_prelude::SurfaceKind::Canvas2d,
+-        &Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: geometry_layers_json(geometry), snapshot: None, tool_run_trace: None, lanes: Vec::new() },
++        &Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: geometry_layers_json(geometry), snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() },
+         semio_plugin::surface_name(locale, "Geometry view", "Geometrieansicht"),
+         None,
+     )
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+@@ -230,7 +230,7 @@
+     semio_plugin::scene_surface(
+         surface_id,
+         semio_ui_contract::SurfaceKind::Canvas2d,
+-        &semio_plugin::Canvas2dScene { framing, camera_x: viewport.x, camera_y: viewport.y, zoom: viewport.zoom, layers_json, snapshot: None, tool_run_trace: None, lanes: Vec::new() },
++        &semio_plugin::Canvas2dScene { framing, camera_x: viewport.x, camera_y: viewport.y, zoom: viewport.zoom, layers_json, snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() },
+         name,
+         None,
+     )
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🦀️.rs
+@@ -106,7 +106,7 @@
+     let name = semio_plugin::surface_name(locale, "Section", "Schnitt");
+     match requests {
+         Some(requests) => {
+-            let scene = semio_plugin::Canvas2dScene { framing, camera_x: config.viewport.x, camera_y: config.viewport.y, zoom: config.viewport.zoom, layers_json: semio_framework_pack_json::to_json_string(&records), snapshot: None, tool_run_trace: None, lanes: Vec::new() };
++            let scene = semio_plugin::Canvas2dScene { framing, camera_x: config.viewport.x, camera_y: config.viewport.y, zoom: config.viewport.zoom, layers_json: semio_framework_pack_json::to_json_string(&records), snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() };
+             semio_plugin::scene_surface_with_resources(SURFACE_ID, semio_plugin::app::SurfaceKind::Canvas2d, &scene, name, None, requests)
+         }
+         None => canvas_surface(SURFACE_ID, config.viewport, framing, &records, name),
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs
+@@ -84,7 +84,7 @@
+     semio_s_procedural_core_semantic_ui::scene_surface(
+         GENERATION2D_PLAY_SURFACE_PREVIEW,
+         semio_plugin::plugin_app_close_prelude::SurfaceKind::Canvas2d,
+-        &Canvas2dScene { framing: None, camera_x: window_config.viewport.x, camera_y: window_config.viewport.y, zoom: window_config.viewport.zoom, layers_json: semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::from(layers)), snapshot: None, tool_run_trace: None, lanes: Vec::new() },
++        &Canvas2dScene { framing: None, camera_x: window_config.viewport.x, camera_y: window_config.viewport.y, zoom: window_config.viewport.zoom, layers_json: semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::from(layers)), snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() },
+         semio_plugin::surface_name(locale, "Preview", "Vorschau"),
+         None,
+     )
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🧬️generate/🪟️windows/👁️preview/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🧬️generate/🪟️windows/👁️preview/🦀️.rs
+@@ -53,7 +53,7 @@
+     semio_s_procedural_core_semantic_ui::scene_surface(
+         GENERATION2D_PLAY_SURFACE_GENERATE_PREVIEW,
+         semio_plugin::plugin_app_close_prelude::SurfaceKind::Canvas2d,
+-        &Canvas2dScene { framing: None, camera_x: config.viewport.x, camera_y: config.viewport.y, zoom: config.viewport.zoom, layers_json: layers, snapshot: None, tool_run_trace: None, lanes: Vec::new() },
++        &Canvas2dScene { framing: None, camera_x: config.viewport.x, camera_y: config.viewport.y, zoom: config.viewport.zoom, layers_json: layers, snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() },
+         semio_plugin::surface_name(locale, "Preview", "Vorschau"),
+         None,
+     )
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🦀️.rs
+@@ -75,7 +75,7 @@
+     semio_s_procedural_core_semantic_ui::scene_surface(
+         SURFACE_ID,
+         semio_plugin::plugin_app_close_prelude::SurfaceKind::Canvas2d,
+-        &Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::Array(layers)), snapshot: None, tool_run_trace: None, lanes: Vec::new() },
++        &Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::Array(layers)), snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() },
+         semio_plugin::surface_name(locale, "Preview", "Vorschau"),
+         None,
+     )
+--- a/✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🖊️main/🪟️windows/🖼️tile-editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🖊️main/🪟️windows/🖼️tile-editor/🦀️.rs
+@@ -82,7 +82,7 @@
+ //#region 🔖️Render
+ pub fn render(deck: &PresentationSnapshot, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+     let (camera_x, camera_y, zoom) = crate::presentation_canvas_camera(deck);
+-    let scene = Canvas2dScene { framing: None, camera_x, camera_y, zoom, layers_json: deck_to_canvas_layers(deck), snapshot: None, tool_run_trace: None, lanes: Vec::new() };
++    let scene = Canvas2dScene { framing: None, camera_x, camera_y, zoom, layers_json: deck_to_canvas_layers(deck), snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() };
+     semio_plugin::scene_surface(PRESENTATION_PLAY_SURFACE_MAIN, semio_ui_contract::SurfaceKind::Canvas2d, &scene, semio_plugin::surface_name(locale, "Slide canvas", "Folienfläche"), None)
+ }
+ //#endregion 🔖️Render
+--- a/✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️tile-editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️tile-editor/🦀️.rs
+@@ -99,7 +99,7 @@
+ //#region 🔖️Render
+ pub fn render(deck: &PresentationSnapshot, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+     let (camera_x, camera_y, zoom) = crate::presentation_canvas_camera(deck);
+-    let scene = Canvas2dScene { framing: None, camera_x, camera_y, zoom, layers_json: deck_to_canvas_layers(deck), snapshot: None, tool_run_trace: None, lanes: Vec::new() };
++    let scene = Canvas2dScene { framing: None, camera_x, camera_y, zoom, layers_json: deck_to_canvas_layers(deck), snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() };
+     semio_plugin::scene_surface(SURFACE_ID, semio_ui_contract::SurfaceKind::Canvas2d, &scene, semio_plugin::surface_name(locale, "Slide canvas", "Folienfläche"), None)
+ }
+ //#endregion 🔖️Render
+--- a/✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️canvas/🦀️.rs
++++ b/✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️canvas/🦀️.rs
+@@ -48,7 +48,7 @@
+     let camera_y = window.camera.y;
+     let zoom = window.camera.zoom;
+     let layers: Vec<Value> = crate::schema::wires_canvas_layers(board, wires).iter().map(semio_framework_pack_json::from_dsl_value).collect();
+-    semio_plugin::scene_surface(WIRES_PLAY_SURFACE_ID, semio_ui_contract::SurfaceKind::Canvas2d, &Canvas2dScene { framing: None, camera_x, camera_y, zoom, layers_json: semio_framework_pack_json::to_string(&Value::Array(layers)), snapshot: None, tool_run_trace: None, lanes: Vec::new() }, semio_plugin::surface_name(locale, "Wire canvas", "Leitungsfläche"), None)
++    semio_plugin::scene_surface(WIRES_PLAY_SURFACE_ID, semio_ui_contract::SurfaceKind::Canvas2d, &Canvas2dScene { framing: None, camera_x, camera_y, zoom, layers_json: semio_framework_pack_json::to_string(&Value::Array(layers)), snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() }, semio_plugin::surface_name(locale, "Wire canvas", "Leitungsfläche"), None)
+ }
+ //#endregion 🔖️Render
+ 
+--- a/✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🕸️canvas/🦀️.rs
++++ b/✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🕸️canvas/🦀️.rs
+@@ -57,7 +57,7 @@
+     semio_plugin::scene_surface(
+         WIRES_VIEW_CANVAS_SURFACE_ID,
+         semio_ui_contract::SurfaceKind::Canvas2d,
+-        &Canvas2dScene { framing: None, camera_x, camera_y, zoom, layers_json: semio_framework_pack_json::to_string(&Value::Array(layers)), snapshot: None, tool_run_trace: None, lanes: Vec::new() },
++        &Canvas2dScene { framing: None, camera_x, camera_y, zoom, layers_json: semio_framework_pack_json::to_string(&Value::Array(layers)), snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() },
+         semio_plugin::surface_name(locale, "Wire canvas", "Leitungsfläche"),
+         None,
+     )
+--- a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📷️capture/🪟️windows/🖼️frames/🦀️.rs
++++ b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📷️capture/🪟️windows/🖼️frames/🦀️.rs
+@@ -133,7 +133,7 @@
+ }
+ 
+ pub fn render(scene: &RemodelingSnapshot, config: &RemodelingFramesWindowConfig, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+-    let scene_2d = Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: frames_layers_json(scene, &config.frame_cursor), snapshot: None, tool_run_trace: None, lanes: Vec::new() };
++    let scene_2d = Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: frames_layers_json(scene, &config.frame_cursor), snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() };
+     semio_plugin::scene_surface(REMODELING_PLAY_SURFACE_FRAMES, ContractSurfaceKind::Canvas2d, &scene_2d, semio_plugin::surface_name(locale, "Frames", "Bilder"), None)
+ }
+ //#endregion 🔖️Scene
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/📷️wgpu-canvas2d-camera/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/📷️wgpu-canvas2d-camera/🦀️.rs
+@@ -19,7 +19,7 @@
+         pane_id: None,
+         binding_id: None,
+         presence: UiPresence::default(),
+-        canvas_2d: Some(semio_ui_scene_plane::Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json, snapshot: None, tool_run_trace: None, lanes: Vec::new() }),
++        canvas_2d: Some(semio_ui_scene_plane::Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json, snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() }),
+         world_3d: None,
+         node_graph: None,
+         text_editor: None,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-canvas2d/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-canvas2d/🦀️.rs
+@@ -94,7 +94,7 @@
+         pane_id: None,
+         binding_id: None,
+         presence: UiPresence::default(),
+-        canvas_2d: Some(semio_ui_scene_plane::Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json, snapshot: None, tool_run_trace: None, lanes: Vec::new() }),
++        canvas_2d: Some(semio_ui_scene_plane::Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json, snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() }),
+         world_3d: None,
+         node_graph: None,
+         text_editor: None,
+--- a/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-component-ui-ui-node-wire-format/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-component-ui-ui-node-wire-format/🦀️.rs
+@@ -405,7 +405,7 @@
+     #[semio_framework_async_macros::async_test]
+     async fn scene_records_serialize_to_golden_json() {
+         let scenes = (
+-            Canvas2dScene { framing: None, camera_x: 1.0, camera_y: 2.0, zoom: 1.5, layers_json: "[]".into(), snapshot: None, tool_run_trace: None, lanes: Vec::new() },
++            Canvas2dScene { framing: None, camera_x: 1.0, camera_y: 2.0, zoom: 1.5, layers_json: "[]".into(), snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new() },
+             TableScene::base("[]", "[]"),
+             Paint2dScene {
+                 document_sync_json: "{}".into(),
+--- a/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🌳️document-tree-reconcile/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🌳️document-tree-reconcile/🦀️.rs
+@@ -755,7 +755,7 @@
+     let authored = ui_scene::Canvas2dScene {
+         framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0,
+         layers_json: serde_json::to_string(&fixture["canvas2dLayers"]).unwrap(),
+-        snapshot: Some(local), tool_run_trace: None, lanes: Vec::new(),
++        snapshot: Some(local), tool_run_trace: None, raster_sources_json: None, lanes: Vec::new(),
+     };
+     let props = ui_scene::encode(ui_contract::SurfaceKind::Canvas2d, &authored).unwrap();
+     let mut root = engine_surface_root_record(0, "scene.foreign-canvas", "canvas-2d");

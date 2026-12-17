@@ -15,4 +15,4 @@ export function taskKeysV1(options:{graph:Pick<MemoStoreV1,"key"|"getMany">;task
 /** 🧾️ Reads and writes task-success pointers against the host content store. */
 export function createTaskRecorderV1(options:{directory:string;cas:Pick<CasStoreV1,"put"|"has"|"touch">;now?:()=>number;leased?:LeaseV1}):RecorderV1;
 /** 🏭️ Opens workspace task state under the graph image's shared lease. */
-export function createHostTaskStateV1(options:{cas:CasStoreV1}):(workspace:{root:string})=>Promise<Readonly<{graph:MemoStoreV1;recorder:RecorderV1;leased:LeaseV1}>>;
+export function createHostTaskStateV1(options:{cas:CasStoreV1;signal:AbortSignal;settle:(options:{workspaceRoot:string;cacheRoot:string;blobs:CasStoreV1})=>{graph:MemoStoreV1;releaseFiles():void}}):(workspace:{root:string})=>Promise<Readonly<{graph:MemoStoreV1;recorder:RecorderV1;leased:LeaseV1}>>;

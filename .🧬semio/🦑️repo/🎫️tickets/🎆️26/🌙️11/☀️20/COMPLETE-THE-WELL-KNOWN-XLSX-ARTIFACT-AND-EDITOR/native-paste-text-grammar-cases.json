@@ -1,0 +1,9 @@
+{
+  "valid": [
+    "\"alpha\tβ\"\t\"x\"\"y\"\r\nz\t\"\"\n",
+    "a\tb\r\n1\t2",
+    "🧮\t\"line\nbreak\"",
+    "\t\tend",
+    ""
+  ]
+}

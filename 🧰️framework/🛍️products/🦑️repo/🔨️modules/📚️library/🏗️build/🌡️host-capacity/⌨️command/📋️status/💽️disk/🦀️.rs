@@ -34,11 +34,6 @@ pub(super) fn lines(state:&Value,language:&str,now:u64,lines:&mut Vec<String>) {
         lines.push(say("statusLast",json!({"level":level(last),"seconds":seconds(now,&last["endedMs"]).max(0),
             "outcome":word(&format!("outcome.{}",text(&last["outcome"]))),"freed":fmt_bytes(&last["freedBytes"])})));
     }
-    for image in rows(&state["images"]){
-        lines.push(say("statusImage",json!({"id":image["id"],"free":fmt_bytes(&image["freeBytes"]),"capacity":fmt_bytes(&image["capacityBytes"]),
-            "soft":fmt_bytes(&image["softBytes"]),"hard":fmt_bytes(&image["hardBytes"]),"allocated":image.get("allocatedBytes").map(fmt_bytes).unwrap_or_else(||"?".into()),
-            "reclaimable":fmt_bytes(&image["reclaimableBytes"]),"level":level(image)})));
-    }
     let unmanaged=rows(&state["unmanaged"]);
     if !unmanaged.is_empty(){
         let total:f64=unmanaged.iter().filter_map(|row|row["bytes"].as_f64()).sum();

@@ -3,31 +3,23 @@
 use semio_framework_repo_graph_producer::{prepare, publish, seal_native, Error, Options, Report};
 use semio_framework_repo_library_build_graph::public_catalogue;
 use std::cell::RefCell;
-use std::io::Write;
+use semio_framework_process_stdio::WorkerOutput;
 use std::path::Path;
 
-fn value<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
-    let mut words = args.iter().map(String::as_str).take_while(|word| *word != "--");
-    while let Some(word) = words.next() {
-        if let Some(rest) = word.strip_prefix(flag) {
-            if let Some(found) = rest.strip_prefix('=') { return Some(found); }
-            if rest.is_empty() { return words.next(); }
-        }
-    }
-    None
-}
+#[path = "native_graph_output.rs"]
+mod output;
+/// 🌱️ Whether the arguments ask for the admitted native fresh graph stream.
+pub(super) fn requests_fresh(args: &[String], environment: &dyn Fn(&str) -> Option<String>) -> bool { output::accepts(args, environment) }
 
-fn language(args: &[String], env: &dyn Fn(&str) -> Option<String>) -> &'static str {
-    let chosen = value(args, "--language").map(str::to_owned).or_else(|| env("LANG"));
-    if chosen.is_some_and(|text| text.starts_with("de")) { "de" } else { "en" }
-}
-
-/// 🌱️ Whether the arguments ask for a fresh graph read.
-pub(super) fn requests_fresh(args: &[String]) -> bool { value(args, "--graph-policy") == Some("fresh") }
+/// 📄 Defers named reports to their storage owner before fresh graph publication.
+pub(super) fn reports_to_file(args: &[String]) -> bool { output::reports_to_file(args) }
 
 /// 🏭️ Seals the graph natively into the custody store of the repository (or the native directory when no store is admitted); the error is the exit code after it has been reported.
-pub(crate) fn seal(root: &Path, args: &[String], env: &dyn Fn(&str) -> Option<String>, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Report, i32> {
-    let language = language(args, env);
+pub(crate) fn seal(root: &Path, args: &[String], registry: &serde_json::Value, env: &dyn Fn(&str) -> Option<String>, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Report, i32> {
+    let language = super::message_language(root, registry, args, env).map_err(|error| {
+        eprintln!("{error}");
+        2
+    })?;
     let say = |line: &str| eprintln!("{line}");
     let inputs = public_catalogue::producer_identity(root, cancelled).ok();
     let options = Options { language: language.to_owned(), identity: inputs.as_ref().map(|row| row.0.clone()), implementation: inputs.as_ref().map(|row| row.1.clone()), registry_source: inputs.as_ref().map(|row| row.2.clone()), ..Options::default() };
@@ -58,13 +50,86 @@ pub(crate) fn seal(root: &Path, args: &[String], env: &dyn Fn(&str) -> Option<St
 }
 
 /// 🏭️ Seals the graph and prints its summary or document; exits 130 once cancelled.
-pub(super) fn serve_fresh(root: &Path, args: &[String], env: &dyn Fn(&str) -> Option<String>, cancelled: &(dyn Fn() -> bool + Sync)) -> Option<i32> {
-    let report = match seal(root, args, env, cancelled) { Ok(report) => report, Err(code) => return Some(code) };
-    let text = if args.iter().any(|word| word == "--json") || value(args, "--file").is_some() {
-        serde_json::to_string_pretty(&report.graph).ok()? + "\n"
+pub(super) fn serve_fresh(root: &Path, args: &[String], registry: &serde_json::Value, env: &dyn Fn(&str) -> Option<String>, cancelled: &(dyn Fn() -> bool + Sync)) -> i32 {
+    let report = match seal(root, args, registry, env, cancelled) { Ok(report) => report, Err(code) => return code };
+    if cancelled() { return 130; }
+    let written = if args.iter().any(|word| word == "--json") {
+        WorkerOutput::stdout(cancelled).and_then(|stream| output::json(stream, &report.graph, cancelled))
     } else {
-        format!("generation={} projects={} targets={} edges={}\n", report.generation, report.projects, report.targets, report.edges)
+        let line = format!("generation={} projects={} targets={} edges={}\n",
+            report.generation, report.projects, report.targets, report.edges).into_bytes();
+        WorkerOutput::stdout(cancelled).and_then(|stream| stream.send(line))
     };
-    if let Some(file) = value(args, "--file") { std::fs::write(root.join(file), text).ok()?; return Some(0); }
-    Some(if std::io::stdout().lock().write_all(text.as_bytes()).is_ok() { 0 } else { 1 })
+    output::exit(written, cancelled())
+}
+#[cfg(test)]
+mod tests {
+    use semio_framework_repo_graph_producer::seal::{self, Owner, Sealing};
+    use semio_framework_repo_library_build_graph::{projection::{current::HeadError, task_overlay}, run_many_request::pinned_plan::Plan};
+    use serde_json::{json, Value};
+
+    #[test]
+    fn private_task_overlay_renders_only_its_verified_cut() {
+        let cases: Value = serde_json::from_str(include_str!("../../../📚️library/🏗️build/🕸️graph/🔍️projection/🧪️tests/private-task-overlay.json")).unwrap();
+        let planning: Value = serde_json::from_str(include_str!("../../../📚️library/🏗️build/🕸️graph/🔍️projection/🧪️tests/task-plan.json")).unwrap();
+        let source = cases["source"].as_str().unwrap();
+        for case in cases["cases"].as_array().unwrap() {
+            let name = case["name"].as_str().unwrap();
+            let args = case["args"].as_array().unwrap().iter().map(|word| word.as_str().unwrap()).collect::<Vec<_>>();
+            let plan = Plan::parse_current(&args, None, &|| false).unwrap().unwrap();
+            let mut authority = json!({"version":1,"source":source,"selection":plan.admission,"owners":case["owners"],"providers":[],"externalInputs":[]});
+            let owners = case["owners"].as_array().unwrap().iter().map(|owner| {
+                let name = owner.as_str().unwrap();
+                let project = planning["graph"]["projects"][name].clone();
+                let edges = planning["graph"]["edges"].as_array().unwrap().iter()
+                    .filter(|edge| edge["source"] == name && plan.request["excludeDependencies"] != true).cloned().collect();
+                Owner {
+                    name: name.into(), root: project["root"].as_str().unwrap().into(),
+                    targets: project["targets"].as_object().unwrap().keys().cloned().collect(),
+                    node: project.clone(), project, edges, config: None, facts: Vec::new(),
+                }
+            }).collect();
+            let sealing = Sealing {
+                identity: source.into(), registry_source: Some(source.into()), implementation: source.into(), env: source.into(),
+                membership: source.into(), owners, global: json!({"edges":[],"externalNodes":{}}), unavailable: Vec::new(),
+            };
+            if name == "ownerClaim" { authority["owners"] = json!(["app"]); }
+            if name == "provider" { authority["providers"] = json!(["provider"]); }
+            if name == "external" { authority["externalInputs"] = json!(["nx"]); }
+            if name == "changedSelection" { authority["selection"]["roots"][0]["project"] = json!("lib"); }
+            if name == "cancel" {
+                assert!(matches!(seal::task_overlay(&sealing, &authority, &|| true), Err(semio_framework_repo_graph_producer::Error::Cancelled)));
+            }
+            let bundle = seal::task_overlay(&sealing, &authority, &|| false);
+            if matches!(name, "ownerClaim" | "provider" | "external") {
+                assert!(matches!(bundle, Err(semio_framework_repo_graph_producer::Error::Io(error)) if error.kind() == std::io::ErrorKind::InvalidInput));
+                continue;
+            }
+            let mut bundle = bundle.unwrap();
+            if name == "corruptFrames" { bundle.frames[0] ^= 1; }
+            let observed = std::cell::Cell::new(0);
+            let plan = task_overlay::read_task_plan(&bundle.manifest, &bundle.manifest_digest, &bundle.frames, &plan, &|found| {
+                observed.set(observed.get() + 1);
+                serde_json::from_slice::<Value>(found).is_ok_and(|found| found == authority) && (name != "changedSource" || observed.get() == 1)
+            }, &|| name == "cancel" || (name == "cancelAfterSource" && observed.get() > 0));
+            match case["verdict"].as_str().unwrap() {
+                "ok" => {
+                    let actual: Value = serde_json::from_str(&plan.unwrap()).unwrap();
+                    if let Some(expected) = case["expected"].as_str() {
+                        let expected = planning["cases"].as_array().unwrap().iter().find(|row| row["name"] == expected).unwrap();
+                        assert_eq!(actual, serde_json::from_str::<Value>(expected["expected"].as_str().unwrap()).unwrap(), "{name}");
+                    } else {
+                        assert_eq!(actual["selected"], case["selected"], "{name}");
+                        assert_eq!(actual["tasks"]["tasks"].as_object().unwrap().len(), 1, "{name}");
+                    }
+                    assert_eq!(observed.get(), 2, "{name}");
+                }
+                "changed" => assert!(matches!(plan, Err(HeadError::Changed)), "{name}: {plan:?}"),
+                "cancelled" => assert!(matches!(plan, Err(HeadError::Cancelled)), "{name}: {plan:?}"),
+                "corrupt" => assert!(matches!(plan, Err(HeadError::Corrupt)), "{name}: {plan:?}"),
+                "unsupported" => assert!(matches!(plan, Err(HeadError::Unsupported)), "{name}: {plan:?}"),
+                verdict => panic!("unknown verdict {verdict}"),
+            }
+        }
+    }
 }

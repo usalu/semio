@@ -40,6 +40,9 @@ fn directories_hashes_decisions_and_reloads_get_the_verdict_of_the_fixture() {
         let rows: Vec<(&str, u64, bool)> = case["snapshots"].as_array().unwrap().iter().map(|row| (row["digest"].as_str().unwrap(), row["createdMs"].as_u64().unwrap(), row["complete"].as_bool().unwrap())).collect();
         assert_eq!(channel_pick(&pins, &rows), case["expected"].as_str(), "{}", case["name"]);
     }
+    for case in fixture["deadRecovery"].as_array().unwrap() {
+        assert_eq!(dead_recovery_verdict(case["state"].as_str().unwrap(), case["atMs"].as_u64().unwrap(), case["deadlineMs"].as_u64(), case["nowMs"].as_u64().unwrap(), case["nativeSealedRun"].as_bool().unwrap()), case["expected"].as_str().unwrap(), "{}", case["name"]);
+    }
     for case in fixture["channelBackoff"].as_array().unwrap() { assert_eq!(channel_backoff(case["attempts"].as_u64().unwrap()), case["expectedMs"].as_u64().unwrap()); }
 }
 

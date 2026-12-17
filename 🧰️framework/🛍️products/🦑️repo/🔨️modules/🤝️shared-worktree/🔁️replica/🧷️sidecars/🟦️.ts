@@ -2,7 +2,7 @@ import {spawn,spawnSync,type ChildProcess} from "node:child_process";
 import {createHash,randomBytes} from "node:crypto";
 import {closeSync,fstatSync,mkdirSync,openSync,readFileSync,readSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {readdir,readFile} from "node:fs/promises";
-import {dirname,join,resolve} from "node:path";
+import {dirname,join,relative,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -63,9 +63,19 @@ export function sidecarFilesV1(worktree:string,name:string):Readonly<{record:str
  return {record:join(directory,`${name}.json`),lease:join(directory,`${name}.lease`)};
 }
 
-/** #️⃣ The sha256 of an entry script, the identity of the code a launcher was started from; `undefined` when the file cannot be read. */
+/** #️⃣ The sha256 of an entry script and of every file it reaches through relative `import`, `export … from` and `import()` specifiers (modules, schemas, JSON), the identity of the code a launcher was started from: an edit of a module the entry imports retires the running sidecar like an edit of the entry; `undefined` when the entry cannot be read. */
 export function sidecarEntryHashV1(file:string):string|undefined{
- try{return createHash("sha256").update(readFileSync(file)).digest("hex");}catch{return undefined;}
+ const seen=new Map<string,Buffer>(),pending=[resolve(file)],pattern=/(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.{1,2}\/[^"']+)["']/gu;
+ while(pending.length>0){
+  const path=pending.pop() as string;
+  if(seen.has(path))continue;
+  let bytes:Buffer;try{bytes=readFileSync(path);}catch{if(seen.size===0)return undefined;continue;}
+  seen.set(path,bytes);
+  if(/\.(?:mjs|js|ts|mts)$/u.test(path))for(const match of bytes.toString("utf8").matchAll(pattern))pending.push(resolve(dirname(path),match[1]));
+ }
+ const hash=createHash("sha256"),entry=resolve(file);
+ for(const path of [...seen.keys()].sort())hash.update(path===entry?"entry":relative(dirname(entry),path)).update("\0").update(seen.get(path) as Buffer).update("\0");
+ return hash.digest("hex");
 }
 
 function writeAtomicV1(file:string,text:string):void{

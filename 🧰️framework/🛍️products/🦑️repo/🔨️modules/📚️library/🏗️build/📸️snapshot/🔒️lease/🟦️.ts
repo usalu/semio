@@ -1,5 +1,5 @@
 import {randomBytes} from "node:crypto";
-import {mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {lstatSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync,type BigIntStats} from "node:fs";
 import {dirname,join,resolve} from "node:path";
 import {acquireResourceLease,ResourceLeaseTimeoutErrorV1} from "../../../../../../../🔨️modules/🏃️process/🔒️leases/🟦️.ts";
 
@@ -14,14 +14,27 @@ const ownerOf=(lock:string):number=>{try{return Number(readFileSync(join(lock,"o
 const startedAtOf=(lock:string):number|undefined=>{try{return Number(readFileSync(join(lock,"started-at"),"utf8"));}catch{return undefined;}};
 const generationOf=(lock:string):string|undefined=>{try{return readFileSync(join(lock,"generation"),"utf8");}catch{return undefined;}};
 const unique=(pid:number):string=>`${pid}.${randomBytes(8).toString("hex")}`;
-type LocalLease=Readonly<{pid:number;start:number;generation:string;releaseCustody:()=>void}>&{holders:number};
+const ownerFiles=["owner","started-at","generation"] as const;
+const identityOf=(path:string)=>lstatSync(path,{bigint:true,throwIfNoEntry:false});
+const sameIdentity=(left:BigIntStats,right:BigIntStats|undefined)=>right?.dev===left.dev&&right.ino===left.ino;
+type LocalLease=Readonly<{pid:number;start:number;generation:string;directory:BigIntStats;members:readonly BigIntStats[];releaseCustody:()=>void}>&{holders:number};
 const localLeases=new Map<string,LocalLease>();
+const directoryMatches=(lock:string,lease:LocalLease)=>{
+ const physical=identityOf(lock);
+ return !!physical?.isDirectory()&&sameIdentity(lease.directory,physical);
+};
+const membersMatch=(lock:string,lease:LocalLease)=>ownerFiles.every((name,index)=>{
+ const physical=identityOf(join(lock,name)),held=lease.members[index]!;
+ return !!physical?.isFile()&&physical.nlink===1n&&sameIdentity(held,physical)&&physical.ctimeNs===held.ctimeNs
+  &&physical.mtimeNs===held.mtimeNs&&physical.size===held.size;
+});
 const leaseProofs=new WeakMap<()=>void,{lock:string;lease:LocalLease;start:number;live:boolean}>();
 
 /** 🔐️ Requires the exact unreleased private lane lease, not an observed PID or copied release. */
-export function snapshotRequireLeaseV1(release:()=>void,base:string,name:string,suffix:string):void{
+export function snapshotRequireLeaseV1(release:()=>void,base:string,name:string,suffix:string){
  const proof=leaseProofs.get(release);
- if(!proof?.live||proof.lock!==resolve(base,name+suffix)||localLeases.get(proof.lock)!==proof.lease||ownerOf(proof.lock)!==proof.lease.pid||generationOf(proof.lock)!==proof.lease.generation||startedAtOf(proof.lock)!==proof.start||!processRecordAliveV1(proof.lease.pid,proof.start))throw refuseBuildV1("invalid","snapshot.actual-held-snapshot-lease-required");
+ if(!proof?.live||proof.lock!==resolve(base,name+suffix)||localLeases.get(proof.lock)!==proof.lease||!directoryMatches(proof.lock,proof.lease)||!membersMatch(proof.lock,proof.lease)||ownerOf(proof.lock)!==proof.lease.pid||generationOf(proof.lock)!==proof.lease.generation||startedAtOf(proof.lock)!==proof.start||!processRecordAliveV1(proof.lease.pid,proof.start))throw refuseBuildV1("invalid","snapshot.actual-held-snapshot-lease-required");
+ return Object.freeze({pid:proof.lease.pid,startMs:proof.start,generation:proof.lease.generation});
 }
 
 /** 🔐️ Serializes lane admission and base retirement through crash-recoverable external custody. */
@@ -39,7 +52,7 @@ function releaseOf(lock:string,lease:LocalLease):()=>void{
   released=true;proof.live=false;
   if(--lease.holders!==0)return;
   if(localLeases.get(lock)===lease)localLeases.delete(lock);
-  try{if(ownerOf(lock)===lease.pid&&generationOf(lock)===lease.generation)rmSync(lock,{recursive:true,force:true});}finally{lease.releaseCustody();}
+  try{if(directoryMatches(lock,lease)&&membersMatch(lock,lease)&&ownerOf(lock)===lease.pid&&generationOf(lock)===lease.generation)rmSync(lock,{recursive:true,force:true});}finally{lease.releaseCustody();}
  };
  leaseProofs.set(release,proof);return release;
 }
@@ -58,7 +71,7 @@ export async function snapshotLeaseTakeV1(base:string,name:string,suffix:string,
   if(!snapshotAliveV1(pid))return undefined;
   mkdirSync(base,{recursive:true});
   const lock=resolve(base,name+suffix),local=localLeases.get(lock);
-  if(local?.pid===pid&&ownerOf(lock)===pid&&generationOf(lock)===local.generation)return reentrant?releaseOf(lock,local):undefined;
+  if(local?.pid===pid&&directoryMatches(lock,local)&&membersMatch(lock,local)&&ownerOf(lock)===pid&&generationOf(lock)===local.generation)return reentrant?releaseOf(lock,local):undefined;
   let custody:Awaited<ReturnType<typeof acquireResourceLease>>;
   try{custody=await acquireResourceLease({directory:join(dirname(dirname(resolve(base))),".snapshot-leases"),resource:"lane:"+lock,mode:"exclusive",signal:new AbortController().signal,timeoutMs:0});}
   catch(error){if(error instanceof ResourceLeaseTimeoutErrorV1)return undefined;throw error;}
@@ -71,8 +84,9 @@ export async function snapshotLeaseTakeV1(base:string,name:string,suffix:string,
     writeFileSync(join(staging,"generation"),generation);
     writeFileSync(join(staging,"started-at"),String(start));
     try{
+     const directory=identityOf(staging)!,members=ownerFiles.map(file=>identityOf(join(staging,file))!);
      renameSync(staging,lock);
-     const lease={pid,start,generation,holders:0,releaseCustody:()=>custody.release()};
+     const lease={pid,start,generation,directory,members,holders:0,releaseCustody:()=>custody.release()};
      localLeases.set(lock,lease);handedOff=true;
      return releaseOf(lock,lease);
     }catch{rmSync(staging,{recursive:true,force:true});}

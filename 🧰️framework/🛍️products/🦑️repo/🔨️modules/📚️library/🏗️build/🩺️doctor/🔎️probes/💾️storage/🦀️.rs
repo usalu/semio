@@ -1,0 +1,62 @@
+//! 📁️ Reads directory partition and publication facts without opening the stores.
+
+use super::entry;
+use semio_framework_repo_doctor::{Json, Q};
+use std::{path::{Path, PathBuf}, sync::LazyLock, time::SystemTime};
+
+mod identity;
+
+static DIRECTORY: LazyLock<Json> = LazyLock::new(|| {
+    Json::parse(include_str!("../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🧬️schema/🔣️.json"))
+        .expect("authored directory storage schema")
+});
+
+fn protocol() -> &'static Json { DIRECTORY.g("definitions").g("Protocol").g("const") }
+
+/// 📂️ Finds the physical root of a declared directory partition for read-only observations.
+pub(super) fn root(directory: &Path) -> Option<PathBuf> {
+    identity::root(directory, protocol().g("anchor").s(), protocol().g("root").s())
+}
+
+fn publication(directory: &Path) -> Option<(&'static str, std::fs::Metadata)> {
+    entry(directory).filter(std::fs::Metadata::is_dir)?;
+    let file = |path: &Path| entry(path).filter(std::fs::Metadata::is_file);
+    if let Some(intent) = file(&directory.join(protocol().g("swap").g("intent").s())) {
+        return Some(("intent", intent));
+    }
+    let publication = directory.join(".publication");
+    entry(&publication).filter(std::fs::Metadata::is_dir)?;
+    ["intent", "receipt"].into_iter().find_map(|name| file(&publication.join(format!("{name}.json"))).map(|facts| (name, facts)))
+}
+
+fn published_backing_missing(directory: &Path) -> bool {
+    matches!(std::fs::symlink_metadata(directory.join(protocol().g("anchor").s())), Err(error) if error.kind() == std::io::ErrorKind::NotFound)
+        && entry(directory).is_some_and(|outer| outer.is_dir())
+        && entry(&directory.join(protocol().g("receipt").s())).is_some_and(|receipt| receipt.is_file())
+}
+
+/// ⛔️ Detects a published store whose backing is absent and whose owner is not publishing a replacement.
+pub(super) fn blocks_opening(directory: &Path) -> bool {
+    published_backing_missing(directory) && publication(directory).is_none()
+}
+
+/// 🧾️ Reports the closed directory partition record and age of any pending publication.
+pub(super) fn row(id: &str, directory: &Path, observed_at: SystemTime) -> Json {
+    let state = if root(directory).is_some() {
+        "directory"
+    } else if published_backing_missing(directory) {
+        "published-backing-missing"
+    } else {
+        "absent"
+    };
+    let (kind, age) = publication(directory).map_or(("none", None), |(kind, marker)| {
+        let age = marker.modified().ok().map(|time| observed_at.duration_since(time).unwrap_or_default().as_secs());
+        (kind, age.and_then(|seconds| i64::try_from(seconds).ok()))
+    });
+    Json::obj().with("id", Json::str(id)).with("state", Json::str(state))
+        .with("publication", Json::str(kind)).with("publicationAgeSeconds", age.map_or(Json::Null, Json::Int))
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

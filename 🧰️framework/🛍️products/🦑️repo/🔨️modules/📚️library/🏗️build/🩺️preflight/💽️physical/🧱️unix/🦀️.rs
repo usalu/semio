@@ -26,4 +26,4 @@ pub(super) use linux::{case_sensitive, exchange};
 #[cfg(target_os = "macos")]
 mod apfs;
 #[cfg(target_os = "macos")]
-pub(super) use apfs::apfs_volume_used_bytes;
+pub(super) use apfs::{apfs_mount_space,apfs_volume_used_bytes};

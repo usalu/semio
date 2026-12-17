@@ -67,6 +67,32 @@
             "order": 30
           }
         },
+        "symmetry": {
+          "type": "string",
+          "enum": [
+            "none",
+            "x",
+            "i",
+            "diagonal",
+            "t",
+            "l",
+            "f"
+          ],
+          "x-semio-ui": {
+            "widget": "select",
+            "role": "value",
+            "label": {
+              "en": "Symmetry",
+              "de": "Symmetrie"
+            },
+            "description": {
+              "en": "Symmetry class of the tile; rules are derived for the rotations and mirrors it allows.",
+              "de": "Symmetrieklasse der Kachel; Regeln werden für die damit erlaubten Drehungen und Spiegelungen abgeleitet."
+            },
+            "group": "solver",
+            "order": 35
+          }
+        },
         "media": {
           "title": "WfcTileMedia2d",
           "type": "object",

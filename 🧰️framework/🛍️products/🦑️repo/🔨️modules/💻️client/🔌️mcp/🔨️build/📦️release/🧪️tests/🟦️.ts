@@ -3,7 +3,7 @@ import {spawnSync} from "node:child_process";
 import {gunzipSync} from "node:zlib";
 import {releaseSnapshotLockScopeV1} from "../checkout.ts";
 import {settleSnapshotCargoLocksV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔒️lock-settle/🟦️.ts";
-import {createHash} from "node:crypto";
+import {createHash,generateKeyPairSync,sign,verify} from "node:crypto";
 import {chmod,mkdir,mkdtemp,readFile,rm,writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {dirname,join,relative,sep} from "node:path";
@@ -12,7 +12,7 @@ import fixture from "./🔣️.json" with {type:"json"};
 import {captureCheckoutSnapshotV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {nativeRepoPublicationV1} from "../../📍️publication/🟦️.ts";
-import {priorRepoReleaseForSourceVerificationV1,repoReleaseInputsV1,repoReleasePlacementV1,stageFrozenRepoReleaseV1,verifyFrozenRepoReleaseSourceV1} from "../🟦️.ts";
+import {observeFrozenRepoExecutablesV1,priorRepoReleaseForSourceVerificationV1,repoReleaseInputsV1,repoReleasePlacementV1,stageFrozenRepoReleaseV1,verifyFrozenRepoReleaseSourceV1} from "../🟦️.ts";
 import {nativeRepoExecutableEvidenceV1} from "../../../📥️installation/✅️verification/🟨️.mjs";
 import {machOSignatureDefectV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔏️signature/🟦️.ts";
 import {withNativeRepoInstallationArtifactV1} from "../../../📥️installation/✅️verification/📦️release/🟦️.ts";
@@ -29,6 +29,8 @@ import {readNativeRepoRecoveryPlanV1,runNativeRepoRecoveryV1} from "../../../../
 import recoverySchema from "../../../../../📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧬️schema/🔣️.json" with {type:"json"};
 import {nativeRepoRecoveryPortsV1} from "../../../../../📚️library/🏗️build/🚀️bootstrap/⌨️cli/🔌️ports/🟦️.ts";
 import {Database} from "bun:sqlite";
+import {greenReceiptOfBuildV1,greenReceiptTextV1,greenReceiptVerifiedV1,greenVerifiedV1} from "../../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts";
+import {GREEN_CONTRACTS_V1} from "../../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🟦️.ts";
 import {selectNativeSourceFileReaderV1} from "../../../../../📚️library/🏗️build/📥️source/🔬️observation/🟦️.ts";
 
 const digest=(bytes:string|Uint8Array)=>createHash("sha256").update(bytes).digest("hex");
@@ -55,6 +57,26 @@ test("the linked native fixtures pass release validation for all platforms",asyn
  }finally{await rm(scratch,{recursive:true,force:true});}
 });
 
+test("one live capture must contain exactly the frontend and dispatcher roles",async()=>{
+ const scratch=await mkdtemp(join(process.env.SEMIO_RELEASE_PROOF_DIRECTORY??tmpdir(),"fr-pair-"));
+ try{
+  for(const platform of ["darwin","linux","win32"] as const){
+   const suffix=platform==="win32"?".exe":"",name="repo"+suffix,dispatcherName="repo-dispatch"+suffix;
+   const frontend=join(scratch,name+"-front"),dispatcher=join(scratch,dispatcherName+"-thin");
+   const binary=fixtureBytes(platform),thin=Buffer.concat([binary,Buffer.from("separate")]);
+   await writeFile(frontend,binary,{mode:0o755});
+   await writeFile(dispatcher,thin,{mode:0o755});
+   const files=new Map([[name,frontend],[dispatcherName,dispatcher]]);
+   expect(observeFrozenRepoExecutablesV1(files,platform,()=>{})).toEqual([
+    {name,sha256:digest(binary),bytes:binary.length},{name:dispatcherName,sha256:digest(thin),bytes:thin.length},
+   ]);
+   expect(()=>observeFrozenRepoExecutablesV1(new Map([[name,frontend]]),platform,()=>{})).toThrow("exact release executable pair");
+   expect(()=>observeFrozenRepoExecutablesV1(new Map([...files,["extra",frontend]]),platform,()=>{})).toThrow("exact release executable pair");
+   expect(()=>observeFrozenRepoExecutablesV1(new Map([[name,frontend],[dispatcherName,frontend]]),platform,()=>{})).toThrow("distinct");
+  }
+ }finally{await rm(scratch,{recursive:true,force:true});}
+});
+
 test("freezes one actual source cut and publishes only matching binary and receipt bytes",async()=>{
  const parent=process.env.SEMIO_RELEASE_PROOF_DIRECTORY??tmpdir();
  const scratch=await mkdtemp(join(parent,"fr-")),workspace=join(scratch,"w"),state=join(scratch,"m");
@@ -75,7 +97,13 @@ test("freezes one actual source cut and publishes only matching binary and recei
     await expect(repoReleaseInputsV1(cut,manifest,{...evidence,invocationInputs:invocationInputs.map(row=>row.path===path?{...row,sha256:digest(fixture.mutation)}:row)})).rejects.toThrow(name);
    }
    await expect(repoReleaseInputsV1(cut,manifest,{...evidence,cwd:workspace})).rejects.toThrow("frozen checkout");
-   const {name,binary}=repoReleasePlacementV1(workspace,original,control);
+   const canonical=repoReleasePlacementV1(workspace,original,control);
+   const privateDestination=join(scratch,"private-release");
+   const {name,binary}=repoReleasePlacementV1(workspace,original,control,privateDestination);
+   expect(binary).toBe(join(privateDestination,canonical.name));
+   expect(binary).not.toBe(canonical.binary);
+   expect(()=>repoReleasePlacementV1(workspace,original,control,"relative-output")).toThrow("Bounded absolute release publication directory required");
+   expect(()=>repoReleasePlacementV1(workspace,original,control,join(scratch,"x".repeat(256)))).toThrow("Bounded absolute release publication directory required");
    const source=join(scratch,"source-"+name),destination=dirname(binary);
    const rustc=process.env.SEMIO_RELEASE_PROOF_RUSTC;
    let bytes=fixtureBytes(process.platform as keyof typeof fixture.nativeBinaries);
@@ -101,27 +129,29 @@ test("freezes one actual source cut and publishes only matching binary and recei
    expect(await readFile(join(workspace,"Cargo.lock"),"utf8")).toBe(fixture.mutation);
    expect(await readFile(join(cut.root,"Cargo.lock"),"utf8")).toBe(fixture.files["Cargo.lock"]);
    const releaseReceipt=join(destination,"release-source.json"),releaseBinary=join(destination,name),validReceipt=await readFile(releaseReceipt,"utf8");
+   await expect(readFile(canonical.binary)).rejects.toMatchObject({code:"ENOENT"});
    const published=JSON.parse(validReceipt);
    expect(new Ajv({strict:true}).validate(schema,published)).toBe(true);
-   expect(published).toEqual(facts);
-   expect(digest(await readFile(join(destination,name)))).toBe(facts.binary.sha256);
+   const releaseBytes=await readFile(releaseBinary),publishedDigest=digest(releaseBytes);
+   expect(published).toEqual({...facts,binary:{...facts.binary,sha256:publishedDigest,bytes:releaseBytes.length}});
+   expect(await readFile(source)).toEqual(bytes);
    if(rustc){
     const launched=Bun.spawn([join(destination,name)],{signal:control.signal,stdout:"pipe",stderr:"inherit"});
     expect(await new Response(launched.stdout).text()).toBe(fixture.files["Cargo.lock"]);
     expect(await launched.exited).toBe(0);
    }
-   const expectedRelease={binaryDigest:facts.binary.sha256,receiptDigest:digest(validReceipt)};
+   const expectedRelease={binaryDigest:publishedDigest,receiptDigest:digest(validReceipt)};
    const install={source:releaseBinary,mode:"release",platform:process.platform,leaseDirectory:stage.leaseDirectory,control,check:()=>control.signal.throwIfAborted()};
    let probed=0,publishedCount=0;
-   const probe=async(value:string)=>{expect(value).toBe(facts.binary.sha256);probed++;};
-   const publish=async(value:string)=>{expect(value).toBe(facts.binary.sha256);publishedCount++;};
+   const probe=async(value:string)=>{expect(value).toBe(publishedDigest);probed++;};
+   const publish=async(value:string)=>{expect(value).toBe(publishedDigest);publishedCount++;};
    await withNativeRepoInstallationArtifactV1({...install,expectedRelease},probe,publish);
    expect([probed,publishedCount]).toEqual([1,1]);
    for(const invalid of [
-    {...facts,binary:{...facts.binary,name:"unexpected"}},
-    {...facts,binary:{...facts.binary,bytes:facts.binary.bytes+1}},
-    {...facts,binary:{...facts.binary,sha256:digest("other binary")}},
-    {...facts,extra:true},
+    {...published,binary:{...published.binary,name:"unexpected"}},
+    {...published,binary:{...published.binary,bytes:published.binary.bytes+1}},
+    {...published,binary:{...published.binary,sha256:digest("other binary")}},
+    {...published,extra:true},
    ]){
     await writeFile(releaseReceipt,JSON.stringify(invalid)+"\n");
     await expect(withNativeRepoInstallationArtifactV1(install,probe,publish)).rejects.toThrow("Verified native release receipt");
@@ -139,37 +169,90 @@ test("freezes one actual source cut and publishes only matching binary and recei
    for(const pins of [{...expectedRelease,binaryDigest:digest("wrong candidate")},{...expectedRelease,receiptDigest:digest("wrong receipt")}]){
     await expect(withNativeRepoInstallationArtifactV1({...install,expectedRelease:pins},probe,publish)).rejects.toThrow("Verified native release receipt");
    }
-   const nextReceipt=JSON.stringify({...facts,observation:digest("different observation")})+"\n";
+   const nextReceipt=JSON.stringify({...published,observation:digest("different observation")})+"\n";
    await expect(withNativeRepoInstallationArtifactV1(install,async value=>{
     await probe(value);
     await writeFile(releaseReceipt,nextReceipt);
    },publish)).rejects.toThrow("Verified native release receipt");
    await writeFile(releaseReceipt,validReceipt);
-   const modified=Buffer.from(bytes);
+   const modified=Buffer.from(releaseBytes);
    modified[modified.length-1]^=1;
    await expect(withNativeRepoInstallationArtifactV1({...install,expectedRelease},async value=>{
     await probe(value);
     await writeFile(releaseBinary,modified);
    },publish)).rejects.toThrow("Verified native release receipt");
    expect([probed,publishedCount]).toEqual([4,2]);
-   await writeFile(releaseBinary,bytes);
+   await writeFile(releaseBinary,releaseBytes);
    const substitute=Buffer.from(bytes);
    substitute[substitute.length-1]^=1;
    await writeFile(source,substitute);
    await expect(stageFrozenRepoReleaseV1(stage)).rejects.toThrow("differ from verified compiler observation");
    await writeFile(source,bytes);
+   const dispatcherName=process.platform==="win32"?"repo-dispatch.exe":"repo-dispatch",dispatcherSource=join(scratch,"thin");
+   const dispatcherBytes=process.platform==="darwin"?await readFile("/usr/bin/false")
+    :Buffer.concat([fixtureBytes(process.platform as keyof typeof fixture.nativeBinaries),Buffer.from("dispatcher")]);
+   const dispatcher={name:dispatcherName,sha256:digest(dispatcherBytes),bytes:dispatcherBytes.length};
+   const releaseWithDispatcher={...stage,facts:{...facts,dispatcher},dispatcherSource,destination:join(scratch,"dual")};
+   const changedDispatcher=Buffer.from(dispatcherBytes);
+   changedDispatcher[changedDispatcher.length-1]^=1;
+   await writeFile(dispatcherSource,changedDispatcher,{mode:0o755});
+   await expect(stageFrozenRepoReleaseV1(releaseWithDispatcher)).rejects.toThrow("differ from verified compiler observation");
+   await writeFile(dispatcherSource,dispatcherBytes);
+   await stageFrozenRepoReleaseV1(releaseWithDispatcher);
+   const dualReceiptPath=join(releaseWithDispatcher.destination,schema.definitions.publication.const.filename);
+   const dualReceipt=await readFile(dualReceiptPath,"utf8"),dualPublished=JSON.parse(dualReceipt);
+   const installedDispatcher=join(releaseWithDispatcher.destination,dispatcherName),installedDispatcherBytes=await readFile(installedDispatcher);
+   const dispatcherDigest=digest(installedDispatcherBytes),alteredDispatcher=Buffer.from(installedDispatcherBytes);
+   alteredDispatcher[alteredDispatcher.length-1]^=1;
+   expect(dualPublished.dispatcher).toEqual({...dispatcher,sha256:dispatcherDigest,bytes:installedDispatcherBytes.length});
+   expect(await readFile(dispatcherSource)).toEqual(dispatcherBytes);
+   const outer=greenReceiptOfBuildV1({
+    manifest:{version:1,kind:"native-repo",name:"repo-release",sourceClosure:cut.digest,identity:facts.toolchainIdentity,artifacts:[
+     {path:name,sha256:dualPublished.binary.sha256,bytes:dualPublished.binary.bytes},
+     {path:schema.definitions.publication.const.filename,sha256:digest(dualReceipt),bytes:Buffer.byteLength(dualReceipt)},
+     {path:dispatcher.name,sha256:dispatcherDigest,bytes:installedDispatcherBytes.length},
+    ]},
+    contracts:Object.fromEntries(GREEN_CONTRACTS_V1.map(row=>[row.path,digest(row.path)])),releaseReceipt:dualPublished,
+    generation:digest("private-store activation"),triple:"darwin-arm64",publisher:"test-origin",nowMs:1,smoke:{help:true,toolDispatch:true},
+   });
+   expect(outer).toBeDefined();
+   if(!outer)throw Error("Green receipt fixture did not validate");
+   const {privateKey,publicKey}=generateKeyPairSync("ed25519");
+   const signature={origin:"test-origin",value:sign(null,Buffer.from(greenReceiptTextV1(outer)),privateKey).toString("base64")};
+   const verifySignature=async(origin:string,text:string,value:string)=>origin===signature.origin&&verify(null,Buffer.from(text),publicKey,Buffer.from(value,"base64"));
+   const signedOuter={...outer,signature};
+   expect(greenReceiptVerifiedV1(signedOuter,await greenVerifiedV1(verifySignature,[signedOuter]))).toBe(true);
+   const dual={...install,source:join(releaseWithDispatcher.destination,name),expectedRelease:{binaryDigest:outer.binary.sha256,receiptDigest:outer.release.sha256}};
+   const dualProbe=async(value:string)=>{expect(value).toBe(outer.binary.sha256);probed++;};
+   const dualPublish=async(value:string)=>{expect(value).toBe(outer.binary.sha256);publishedCount++;};
+   await withNativeRepoInstallationArtifactV1(dual,dualProbe,dualPublish);
+   const accepted=[probed,publishedCount];
+   await writeFile(installedDispatcher,alteredDispatcher);
+   await expect(withNativeRepoInstallationArtifactV1(dual,dualProbe,dualPublish)).rejects.toThrow("Verified native release receipt");
+   expect([probed,publishedCount]).toEqual(accepted);
+   await writeFile(installedDispatcher,installedDispatcherBytes);
+   await expect(withNativeRepoInstallationArtifactV1(dual,async value=>{await dualProbe(value);await rm(installedDispatcher);},dualPublish)).rejects.toThrow("Verified native release receipt");
+   expect(publishedCount).toBe(accepted[1]!);
+   await writeFile(installedDispatcher,alteredDispatcher,{mode:0o755});
+   const rewritten=JSON.stringify({...dualPublished,dispatcher:{...dualPublished.dispatcher,sha256:digest(alteredDispatcher)}})+"\n";
+   await writeFile(dualReceiptPath,rewritten);
+   const substituted={...outer,release:{...outer.release,sha256:digest(rewritten),bytes:Buffer.byteLength(rewritten)},signature};
+   const verified=await greenVerifiedV1(verifySignature,[signedOuter,substituted]);
+   expect(greenReceiptVerifiedV1(signedOuter,verified)).toBe(true);
+   expect(greenReceiptVerifiedV1(substituted,verified)).toBe(false);
+   await expect(withNativeRepoInstallationArtifactV1(dual,dualProbe,dualPublish)).rejects.toThrow("Verified native release receipt");
    const sealedLock=join(cut.root,"Cargo.lock");
    if(process.platform!=="win32"){
     await chmod(sealedLock,0o555);
     await expect(stageFrozenRepoReleaseV1(stage)).rejects.toThrow("Frozen release source changed");
-    expect(digest(await readFile(releaseBinary))).toBe(facts.binary.sha256);
+    expect(digest(await readFile(releaseBinary))).toBe(publishedDigest);
     expect(await readFile(releaseReceipt,"utf8")).toBe(validReceipt);
    }
    await chmod(sealedLock,0o644);
    await writeFile(sealedLock,fixture.mutation);
    await expect(stageFrozenRepoReleaseV1(stage)).rejects.toThrow("Frozen release source changed");
    expect(JSON.parse(await readFile(join(destination,"release-source.json"),"utf8"))).toEqual(published);
-   expect(digest(await readFile(join(destination,name)))).toBe(facts.binary.sha256);
+   expect(digest(await readFile(join(destination,name)))).toBe(publishedDigest);
   });
  }finally{await rm(scratch,{recursive:true,force:true});}
 },30000);
@@ -271,8 +354,9 @@ test("the configured public release reaches only the held original's Cargo publi
    const raw=await readFile(new URL("../../../📋️project.json",import.meta.url),"utf8"),database=new Database(":memory:");
    try{
     const projected=(path:string)=>relative(workspace,path).split(sep).join("/");
-    const row=database.query("SELECT count(*) n FROM json_each(json_extract(?1,'$.targets.build.outputs')) WHERE replace(replace(value,'{workspaceRoot}/',''),'{options.env.SEMIO_BUILD_MODE}','release') IN (?2,?3)").get(raw,projected(placement.binary),projected(join(dirname(placement.binary),"release-source.json"))) as {n:number};
-    expect(row.n).toBe(2);
+    const dispatcher=join(dirname(placement.binary),process.platform==="win32"?"repo-dispatch.exe":"repo-dispatch");
+    const row=database.query("SELECT count(*) n FROM json_each(json_extract(?1,'$.targets.build.outputs')) WHERE replace(replace(value,'{workspaceRoot}/',''),'{options.env.SEMIO_BUILD_MODE}','release') IN (?2,?3,?4)").get(raw,projected(placement.binary),projected(join(dirname(placement.binary),"release-source.json")),projected(dispatcher)) as {n:number};
+    expect(row.n).toBe(3);
    }finally{database.close();}
    expect(()=>repoReleasePlacementV1(plan!.owner,context.invocation,context.control)).toThrow("held original checkout");
    published++;

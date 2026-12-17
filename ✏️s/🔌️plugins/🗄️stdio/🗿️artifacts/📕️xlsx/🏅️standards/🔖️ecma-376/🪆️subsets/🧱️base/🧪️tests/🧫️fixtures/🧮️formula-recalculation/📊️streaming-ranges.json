@@ -1,0 +1,66 @@
+{
+  "generator": "LibreOffice via openpyxl",
+  "cases": [
+    {
+      "id": "sparse-full-height",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": 4,
+            "A500000": "=\"\"",
+            "A1048576": 6,
+            "B500000": 81,
+            "D1": "=SUM(A1:A1048576)",
+            "D2": "=COUNTBLANK(A1:A1048576)",
+            "D3": "=AVERAGE(A1:A1048576)",
+            "D4": "=PRODUCT(A1:A1048576)",
+            "D5": "=MIN(A1:A1048576)",
+            "D6": "=MAX(A1:A1048576)",
+            "D7": "=COUNT(A1:A1048576)"
+          }
+        }
+      ],
+      "expected": {
+        "S!D1": 10,
+        "S!D2": 1048574,
+        "S!D3": 5,
+        "S!D4": 24,
+        "S!D5": 4,
+        "S!D6": 6,
+        "S!D7": 2
+      }
+    },
+    {
+      "id": "boolean-range-order-and-errors",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": false,
+            "A2": "text",
+            "A3": true,
+            "A4": "=1/0",
+            "A5": "=NA()",
+            "B2": "=AND(A1:A3)",
+            "B3": "=OR(A1:A3)",
+            "B4": "=AND(A1:A5)",
+            "B5": "=OR(A1:A5)",
+            "B6": "=COUNTBLANK(A1:A8)"
+          }
+        }
+      ],
+      "expected": {
+        "S!B2": false,
+        "S!B3": true,
+        "S!B4": {
+          "error": "#DIV/0!"
+        },
+        "S!B5": {
+          "error": "#DIV/0!"
+        },
+        "S!B6": 3
+      }
+    }
+  ]
+}

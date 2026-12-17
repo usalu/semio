@@ -1,0 +1,9 @@
+{
+  "paintedQuery": "Fire",
+  "currentQuery": "Set Theme",
+  "paintedId": "command.app.test.test-app.app.fire",
+  "expectedStaleActivation": false,
+  "expectedCurrentActivation": true,
+  "currentItemId": "command.os.os.setThemeId",
+  "currentExpandedId": "os:os.setThemeId"
+}

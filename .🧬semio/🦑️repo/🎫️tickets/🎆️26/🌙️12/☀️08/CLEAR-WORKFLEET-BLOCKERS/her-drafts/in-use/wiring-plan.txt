@@ -1,0 +1,17 @@
+HER DRAFT, TRIAGE #8 item 1: one cut after FLIGHT 88 VIEW READY (no pending list, greenfield). Nothing here is in the live tree.
+
+Registry sources (one factory, `createRepositoryInUseRegistryV1(root)`, new file beside the module): live pins = 🛡️tool-pins + 🗄️cas/📌️pins + running compiler lanes; leases = the resource-lease table of the checkout; consumers = inUseSymlinkClaimsV1 over the workspace and every node_modules parent. Collectors receive the registry as a port (injected, fakeable) and call `await requireNotInUseV1(registry, target)` right before each deletion of anything that is not their own temporary.
+
+Scan roots (schema collectors.scan), deleting files per read-only scan:
+ - 🏗️build/🧹️cache-gc : 17 files (orphan-state-roots, reclaim, relink, idle/single, ...)
+ - ⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc : unit-cache gc (lane-units, temporaries, tree, supersession, incremental, growth)
+ - ⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane : 2 files (lane, 📤️retention)
+ - 🏗️build/🗄️cas : 13 files (store, sync, ledger, pins, ...)  [CAS collector]
+ - 🏗️build/🌡️host-capacity/🧹️disk-watermark (2) and 🧹️disk-recovery (3) : host disk relief [floor 22.8]
+ - 🏗️build/📸️snapshot/🧹️lanes (1) and 🪨️lane-store (1) : lane collectors
+ - 🏃️process/🦀️cargo/🛤️native/🛤️lanes/🦀️.rs : RUST deleter -> the Rust twin crate (draft in T/her-drafts/in-use, back in after LANDED) must be a dependency of that crate
+ - 🏗️build/🧰️tool-setup/💽️disk-preflight (1)
+Not confirmed (RCU/CLN please): the mesh disk collector with the 28 GiB floor (🕸️mesh sidecar deletes only its own staging and key files: exempt candidates, reasons needed) and the "products" collector (no directory by that name under 📚️library; likely the products partition inside unit-cache gc or cache gc).
+
+Exemptions (own temporaries) go into schema collectors.exempt as {file: {en, de}}: idle/single (holder files), relink discard (its own replacement copy), mesh staging/key files, gate-closure staging.
+Order of the cut: (1) schema collectors.scan/guard/exempt + factory + law, (2) guard calls in all non-exempt files, (3) Rust twin crate back into the members and the lanes crate, (4) rerun law + each touched collector test through the runner.

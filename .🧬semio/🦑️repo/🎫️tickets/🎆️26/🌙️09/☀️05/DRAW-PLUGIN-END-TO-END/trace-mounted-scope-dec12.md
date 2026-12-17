@@ -1,0 +1,7 @@
+# Mounted Trace Scope Wiring
+
+The isolated session and cache candidates in `🗑️generated/trace-mounted/` retain the combined selected asset indices and authored-node roster through transfer, publication, cancellation and controlled retirement. Cache lookup returns a roster node only for the exact snapshot revision. The session's selector transfer quote uses the combined scope size; builder and cache root transfer quotes derive from `size_of::<Roots>()`. Both destructors require each scope list's backing to be terminally empty before ordinary drop.
+
+The `base-0.rs` and `base-1.rs` files capture the two live source inputs read for this stage; `candidate-0.rs` and `candidate-1.rs` are isolated replacements. Respectively their SHA-256 values are `a3f1690258a0920350b3be59bc1592a06609c3dab39558e1c6c5f61516061d65`, `731e421fca6bb0d78d4b7cd0e6f0e215b3b5f626220bc039c67e8af1fa67a695`, `72b17989e7afc000954c243766fdfea06fc05f83c897ea02d55692ba4f1ab24e`, and `5f6cdccf823bad6d288229679476b8ccf5f4c2936d14cdb6146c5defa338d143`. No live files were edited.
+
+`test-trace-mounted-lookup.py` extracts the actual cache trait implementation and tests it with stand-ins under a 256 MB repo capacity reservation. Its single native Rust test passed, including out-of-range lookup and different issuer, generation and canonical revision. This test does not compile the full framework or exercise actual ownership effects. Full integration requires the coordinated selector and scene preparation changes; pinned nightly `rustfmt` is unavailable.

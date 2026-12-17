@@ -1,0 +1,423 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs
+@@ -1,11 +1,6 @@
+ //! 🧳️ Wasm program exchange: the document load cancellation constant and the native `wasm_program_exchange` module that hosts wasm C-ABI programs. See [`super`].
+ 
+ use super::*;
+-
+-/// ⏹️ The refusal of a whole-document load the guest cancelled (a person's Cancel in the history body): the previous document
+-/// stayed.
+-#[cfg(not(target_arch = "wasm32"))]
+-const DOCUMENT_LOAD_CANCELLED: &str = "document.load-cancelled: the load was cancelled; the previous document is unchanged";
+ 
+ #[cfg(not(target_arch = "wasm32"))]
+ #[path = "💾️save/🦀️.rs"]
+@@ -27,7 +22,7 @@
+     use store::pack_rt;
+ 
+     static SEQ: AtomicU64 = AtomicU64::new(1);
+-    pub(super) fn next_seq() -> u64 {
++    pub(crate) fn next_seq() -> u64 {
+         SEQ.fetch_add(1, Ordering::Relaxed)
+     }
+ 
+@@ -376,33 +371,18 @@
+     }
+ 
+     /// 🔭️ The same admit, poll, cancel and acknowledge drive with the caller's cancellation read before every step and every polled status handed to `progress`; answers the events the program holds that the archive lacks (`0` for a load).
+-    pub(crate) async fn drive_observed_archive(client: &KernelClient, instance_id: u32, mut host: protocol::DocumentArchiveLoadHost, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(&protocol::DocumentArchiveLoadStatus)) -> Result<u64, ProgramFault> {
+-        loop {
+-            if cancelled() {
+-                host.request_cancel();
+-            }
+-            let (seq, command) = match host.step(next_seq) {
+-                protocol::DocumentArchiveLoadStep::Send { seq, command } => (seq, command),
+-                protocol::DocumentArchiveLoadStep::Finished(protocol::DocumentArchiveLoadOutcome::Ready) => return Ok(host.ahead()),
+-                protocol::DocumentArchiveLoadStep::Finished(protocol::DocumentArchiveLoadOutcome::Cancelled) => return Err((DOCUMENT_LOAD_CANCELLED.to_string()).into()),
+-                protocol::DocumentArchiveLoadStep::Finished(protocol::DocumentArchiveLoadOutcome::Fault(fault)) => return Err((app_frame_error_message(&fault, &[])).into()),
+-            };
+-            let outcome = exchange(client, instance_id, vec![command]).await?;
+-            let answer = outcome.frames.iter().find(|frame| match frame {
+-                AppFrame::Done { in_reply_to } | AppFrame::DocumentArchiveLoad { in_reply_to, .. } => *in_reply_to == seq,
+-                AppFrame::Error { in_reply_to, .. } => *in_reply_to == Some(seq),
+-                _ => false,
+-            });
+-            match answer.map(|frame| host.answer(seq, frame)) {
+-                Some(Ok(status)) => {
+-                    if let Some(status) = status {
+-                        progress(&status);
+-                    }
+-                }
+-                Some(Err(protocol::DocumentArchiveLoadRefusal::Refused(fault))) => return Err((app_frame_error_message(&fault, &[])).into()),
+-                Some(Err(protocol::DocumentArchiveLoadRefusal::Unanswered)) | None => return Err((format!("document archive load: the plugin sent no answer for seq {seq}")).into()),
+-            }
+-        }
++    pub(crate) async fn drive_observed_archive(client: &KernelClient, instance_id: u32, host: protocol::DocumentArchiveLoadHost, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(&protocol::DocumentArchiveLoadStatus)) -> Result<u64, ProgramFault> {
++        run_native_archive(client, instance_id, host, cancelled, progress, None).await
++    }
++
++    pub(crate) async fn run_native_archive(
++        client: &KernelClient, instance: u32, host: protocol::DocumentArchiveLoadHost,
++        cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(&protocol::DocumentArchiveLoadStatus),
++        continuation: Option<semio_renderer_wgpu_kernel_pool::NativeArchiveContinuation<'_>>,
++    ) -> Result<u64, ProgramFault> {
++        client.drive_native_archive(instance, host, next_seq, cancelled, progress,
++            async |frames| observe_ephemeral(instance, frames).await,
++            |fault| app_frame_error_message(fault, &[]), continuation).await
+     }
+ 
+     /// 🎠️ H3-wgpu-native — now `async`: this is the plugin call `🐚️Shell/🎯️targets/🧊️wgpu/🦀️.rs`'s
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🎛️handle-doors.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🎛️handle-doors.rs
+@@ -68,6 +68,24 @@
+         native_handle_doors::take_media_export_chunk(self.client(), instance_id, handle).await
+     }
+ 
++    /// 📥️ Loads a chosen native archive through its original file and bounded page worker.
++    pub async fn load_native_archive_file(
++        &self, instance: u32, source: std::fs::File,
++        folder: std::sync::Arc<store::sync::FolderEventLogStorage>, cancel: &semio_framework_async::CancelToken,
++        canonical: impl FnMut(u64,u64) + Send + 'static,
++        closure: std::sync::Arc<dyn Fn(store::sync::BlobClosureImportProgress) + Send + Sync>,
++        mut progress: impl FnMut(&protocol::DocumentArchiveLoadStatus),
++    ) -> Result<(), ProgramFault> {
++        let sequence = wasm_program_exchange::next_seq();
++        let client = self.client();
++        let (owner, bytes) = client.prepare_native_archive_transfer(instance, sequence, source, folder, cancel, canonical).await?;
++        let archive = protocol::decode_document_archive_bytes(&bytes).await.map_err(|error| error.to_string())?;
++        drop(bytes);
++        let transfer = semio_renderer_wgpu_kernel_pool::NativeArchiveContinuation { owner, cancel, progress: closure };
++        wasm_program_exchange::run_native_archive(client, instance, protocol::DocumentArchiveLoadHost::new(archive),
++            &|| cancel.is_cancelled_now(), &mut progress, Some(transfer)).await.map(|_| ())
++    }
++
+     /// 🗃️ `loadAppDocumentArchive` with its cancellation and per-status progress.
+     pub async fn load_app_document_archive_observed(&self, instance_id: u32, archive: &protocol::DocumentArchivePack, cancelled: impl Fn() -> bool, mut progress: impl FnMut(&protocol::DocumentArchiveLoadStatus)) -> Result<(), ProgramFault> {
+         native_handle_doors::load_archive(self.client(), instance_id, archive, &cancelled, &mut progress).await
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/📥️document-archive.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/📥️document-archive.rs
+@@ -0,0 +1,78 @@
++//! 📥️ Keeps one native file and a fresh program until the portable archive is verified.
++use super::{native_file_open::{NativeOpenedFile, open_selected_file}, *};
++use std::path::PathBuf;
++use std::sync::{Arc, atomic::{AtomicU8, Ordering}};
++
++impl OpeningState {
++    pub fn start_native_archive_import(
++        &mut self, program: ProgramBridgeEntry, app: String, source_instance: u32, folder: PathBuf, label: String,
++    ) -> bool {
++        if self.document_opening.as_ref().is_some_and(ShellDocumentOpening::running) || self.native_media_save.is_some() {
++            return false;
++        }
++        let cancel = CancelToken::root_now();
++        let progress = Arc::new(AtomicU8::new(1));
++        let worker_cancel = cancel.clone();
++        let worker_progress = progress.clone();
++        let plugin_id = program.plugin_id.clone();
++        let app_id = app.clone();
++        let pending = ShellDetached::spawn(async move {
++            let result = open_native_archive(program, app, source_instance, folder, &worker_cancel, worker_progress).await;
++            if worker_cancel.is_cancelled_now() { return Ok(ShellDocumentOpenAnswer::NativeFile(None)); }
++            result.map(ShellDocumentOpenAnswer::NativeFile).map_err(ProgramFault::from)
++        });
++        let mut opening = ShellDocumentOpening::new(label, ShellDocumentOpenPhase::Instantiating,
++            plugin_id, app_id, None, Some(pending));
++        opening.cancel = Some(cancel);
++        opening.native_transfer_progress = progress;
++        self.document_opening = Some(opening);
++        true
++    }
++}
++
++fn report(progress: &AtomicU8, from: u8, span: u8, done: u64, total: u64) {
++    let fraction = u128::from(done.min(total)) * u128::from(span) / u128::from(total.max(1));
++    progress.fetch_max(from + fraction as u8, Ordering::Release);
++}
++
++async fn open_native_archive(
++    program: ProgramBridgeEntry, app: String, source_instance: u32, folder: PathBuf,
++    cancel: &CancelToken, progress: Arc<AtomicU8>,
++) -> Result<Option<NativeOpenedFile>, String> {
++    let picked = ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(["semio-archive"], false)).await;
++    let Some(path) = picked.into_iter().next() else { return Ok(None) };
++    if cancel.is_cancelled_now() { return Ok(None); }
++    let (source, _) = open_selected_file(&path, u64::MAX)?;
++    let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default().to_owned();
++    let instance = program.create_app(&app).await.map_err(|error| error.to_string())?;
++    let mut opened = NativeOpenedFile::kept(program, name, source_instance, instance, String::new(), folder);
++    let storage = Arc::new(store_sync::sync::FolderEventLogStorage::new(opened.folder.clone()));
++    let canonical = progress.clone();
++    let closure = progress.clone();
++    opened.program.load_native_archive_file(instance, source, storage.clone(), cancel,
++        move |done, total| report(&canonical, 1, 21, done, total),
++        Arc::new(move |step| match step {
++            store_sync::sync::BlobClosureImportProgress::Verifying { done, total } => report(&closure, 22, 27, done, total),
++            store_sync::sync::BlobClosureImportProgress::Persisting { done, total } => report(&closure, 49, 27, done, total),
++        }),
++        |status| report(&progress, 76, 20, status.completed, status.total),
++    ).await.map_err(|error| error.to_string())?;
++    if cancel.is_cancelled_now() { return Ok(None); }
++    let owner = opened.program.read_app_document_identity(instance).await.map_err(|error| error.to_string())?;
++    let document = owner.parent_document_id.as_deref().ok_or("archive-file.no-document-identity")?;
++    let schema = opened.program.manifest.apps.iter().find(|candidate| candidate.id == app)
++        .map(|candidate| candidate.io.artifact_schema.as_str()).ok_or("archive-file.document-schema-unavailable")?;
++    let archive = opened.program.read_app_document_archive(instance).await.map_err(|error| error.to_string())?;
++    let bytes = protocol::encode_document_archive_bytes(&archive).map_err(|error| error.to_string())?;
++    if cancel.is_cancelled_now() || opened.program.read_app_document_identity(instance).await.map_err(|error| error.to_string())? != owner {
++        return Ok(None);
++    }
++    storage.create_archive_if_absent(document, schema, &bytes).await.map_err(|error| error.to_string())?;
++    if !storage.archive_matches(document, &bytes, || cancel.is_cancelled_now()).map_err(|error| error.to_string())? {
++        return Err("archive-file.readback-mismatch".into());
++    }
++    if cancel.is_cancelled_now() { return Ok(None); }
++    opened.document_id = document.to_owned();
++    progress.store(101, Ordering::Release);
++    Ok(Some(opened))
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
+@@ -16,6 +16,9 @@
+ #[cfg(not(target_arch = "wasm32"))]
+ #[path = "📂️open.rs"]
+ mod native_file_open;
++#[cfg(not(target_arch = "wasm32"))]
++#[path = "📥️document-archive.rs"]
++mod native_document_archive;
+ #[cfg(not(target_arch = "wasm32"))]
+ pub use native_file_open::{native_local_documents, NativeOpenedFile};
+ #[path = "🗂️kept-open.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/📂️open.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/📂️open.rs
+@@ -171,7 +171,7 @@
+     }
+ }
+ 
+-fn open_selected_file(path: &Path, maximum_bytes: u64) -> Result<(std::fs::File, u64), String> {
++pub(super) fn open_selected_file(path: &Path, maximum_bytes: u64) -> Result<(std::fs::File, u64), String> {
+     let file = std::fs::File::open(path).map_err(|error| error.to_string())?;
+     let metadata = file.metadata().map_err(|error| error.to_string())?;
+     if !metadata.is_file() || metadata.len() == 0 || metadata.len() > maximum_bytes {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/📥️document-archive.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/📥️document-archive.rs
+@@ -0,0 +1,23 @@
++//! 📥️ Selects the original editor for a native document archive import.
++use super::*;
++
++impl<'ctx> ActionsCtx<'ctx> {
++    pub(super) fn start_native_archive_import(&mut self, action: &ActionDescriptor) -> Result<(), String> {
++        let session = self.docs.action_session(action, &self.plugins).ok_or("archive-file.no-owning-application")?;
++        if self.docs.session.as_ref().is_none_or(|current| current.instance_id != session.instance_id || current.plugin_id != session.plugin_id) {
++            return Err("archive-file.requires-current-editor".into());
++        }
++        if action.args.as_ref().and_then(|args| args.get("windowId")).and_then(semio_framework_value::DslValue::as_str)
++            .is_some_and(|window| !session.view_state.window_instances.iter().any(|candidate| candidate.id == window)) {
++            return Err("archive-file.window-unmounted".into());
++        }
++        let program = self.plugins.plugins.iter().find(|candidate| candidate.plugin_id == session.plugin_id)
++            .cloned().ok_or("archive-file.editor-unavailable")?;
++        let folder = semio_renderer_wgpu_shell_doc_open::native_local_documents().ok_or("archive-file.no-local-data-directory")?;
++        let label = shell_chrome_string("document.open.fileLabel", self.prefs.locale_id == "de").to_owned();
++        if !self.opening.start_native_archive_import(program, session.app.id.clone(), session.instance_id, folder, label) {
++            return Err("document.open-busy".into());
++        }
++        Ok(())
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🦀️.rs
+@@ -32,6 +32,9 @@
+ #[cfg(not(target_arch = "wasm32"))]
+ #[path = "📂️open.rs"]
+ mod native_file_open;
++#[cfg(not(target_arch = "wasm32"))]
++#[path = "📥️document-archive.rs"]
++mod native_document_archive;
+ 
+ #[cfg(target_arch = "wasm32")]
+ #[path = "🌐️open.rs"]
+@@ -108,6 +111,10 @@
+             }
+             if let Some(result) = self.as_session().apply_host_panel_selection(&action) {
+                 return result;
++            }
++            #[cfg(not(target_arch = "wasm32"))]
++            if action.action == semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID {
++                return self.start_native_archive_import(&action);
+             }
+             #[cfg(not(target_arch = "wasm32"))]
+             if action.action == semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/📎️local-folders/📥️restore.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/📎️local-folders/📥️restore.rs
+@@ -7,14 +7,15 @@
+ /// 📐 Native startup Folder archive wire capacity, distinct from mounted Pack and history decoding.
+ pub const NATIVE_FOLDER_ARCHIVE_REOPEN_MAXIMUM_BYTES: usize = 8 * 1024 * 1024;
+ 
+-pub async fn restore(
++pub async fn restore<S: Send>(
+     storage: &FolderEventLogStorage,
+     mut source: NativeFolderArchiveSource,
+     mut key: FolderArchiveLoadKey,
+     document: &str,
+     schema: &str,
+     cancelled: impl Fn() -> bool,
+-    mut exchange: impl for<'r> FnMut(Request<'r>) -> std::pin::Pin<Box<dyn Future<Output = Result<Reply, String>> + Send + 'r>>,
++    state: &mut S,
++    mut exchange: impl for<'r> FnMut(&'r mut S, Request<'r>) -> std::pin::Pin<Box<dyn Future<Output = Result<Reply, String>> + Send + 'r>>,
+ ) -> Result<(), String> {
+     let selected = source.seal();
+     let seal = DocumentArchiveIngressSeal { bytes: selected.extent, sha256: selected.sha256 };
+@@ -22,7 +23,7 @@
+         loop {
+             if cancelled() { return Err("folder archive reopen cancelled".into()); }
+             let request = Request { key, action: Action::Begin { seal, document, schema } };
+-            match exchange(request).await? {
++            match exchange(state, request).await? {
+                 Reply::Pending => continue,
+                 Reply::Admitted { activation, lifetime } => {
+                     key.activation = activation;
+@@ -44,7 +45,7 @@
+                 let request = Request { key, action: Action::Page {
+                     offset: (offset + consumed) as u32, bytes: &page[consumed..count],
+                 }};
+-                match exchange(request).await? {
++                match exchange(state, request).await? {
+                     Reply::Received { through } if (offset + consumed + 1..=offset + count).contains(&(through as usize)) => {
+                         consumed = through as usize - offset;
+                     }
+@@ -57,7 +58,7 @@
+ 
+         loop {
+             if cancelled() { return Err("folder archive reopen cancelled".into()); }
+-            match exchange(Request { key, action: Action::Finish }).await? {
++            match exchange(state, Request { key, action: Action::Finish }).await? {
+                 Reply::Pending => {}
+                 Reply::Verified => break,
+                 _ => return Err("folder archive reopen failed to verify its durable seal".into()),
+@@ -71,7 +72,7 @@
+         }
+         loop {
+             if cancelled() { return Err("folder archive reopen cancelled".into()); }
+-            match exchange(Request { key, action: Action::Publish }).await? {
++            match exchange(state, Request { key, action: Action::Publish }).await? {
+                 Reply::Pending => {}
+                 Reply::Submitted => return Ok(()),
+                 _ => return Err("folder archive could not publish its hydrated document".into()),
+@@ -80,7 +81,7 @@
+     }.await;
+     if result.is_err() && key.lifetime != 0 {
+         loop {
+-            match exchange(Request { key, action: Action::Cancel }).await {
++            match exchange(state, Request { key, action: Action::Cancel }).await {
+                 Ok(Reply::Pending) => {}
+                 Ok(Reply::Closed) => break,
+                 _ => break,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs
+@@ -502,34 +502,42 @@
+         }
+     }
+ 
+-    /// 📬 Sends one scoped folder record request on the native bounded event queue.
++    /// 🪪️ Reserves the exact native Folder archive operation through its final acknowledgement.
++    #[cfg(not(target_arch = "wasm32"))]
++    pub fn hold_native_folder_archive<'a>(
++        &self, instance: u32, operation: Option<u64>, folder: std::sync::Arc<protocol::sync::FolderEventLogStorage>,
++        cancel: &'a semio_framework_async::CancelToken,
++    ) -> Result<semio_renderer_wgpu_kernel_pool::NativeArchiveContinuation<'a>, ProgramFault> {
++        let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
++        let sequence = operation.unwrap_or_else(wasm_program_exchange::next_seq);
++        let owner = client.prepare_native_kept_archive_transfer(instance, sequence, folder)?;
++        Ok(semio_renderer_wgpu_kernel_pool::NativeArchiveContinuation { owner, cancel, progress: std::sync::Arc::new(|_| {}) })
++    }
++
++    /// 📬️ Returns a paged Folder response after all correlated original host effects settle.
+     #[cfg(not(target_arch = "wasm32"))]
+     pub async fn exchange_folder_archive(
+         &self, request: protocol::channel::archive_ingress::folder_archive_load::FolderArchiveLoadRequest<'_>,
++        transfer: &mut semio_renderer_wgpu_kernel_pool::NativeArchiveContinuation<'_>,
+     ) -> Result<protocol::channel::archive_ingress::folder_archive_load::FolderArchiveLoadReply, String> {
+-        use protocol::channel::archive_ingress::folder_archive_load::FolderArchiveLoadReply as Reply;
+-        use semio_framework::kernel::{Event, FolderArchiveLoadEvent, MessageEndpoint, PluginInstanceId};
+         let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
+-        let instance = request.key.instance.to_string();
+-        let payload = request.encode().ok_or("folder archive request exceeded its wire authority")?;
+-        let event = Event::FolderArchiveLoad(FolderArchiveLoadEvent { instance: request.key.instance, request: payload });
+-        let outcome = client.exchange_original_media(request.key.instance, event).await.map_err(|error| error.to_string())?;
+-        let mut answer = None;
+-        for effect in outcome.effects {
+-            if let Effect::SendMessage { target: MessageEndpoint::Shell { instance: target }, payload } = effect {
+-                if !Reply::is_wire(&payload) { continue; }
+-                if target.0 != instance || answer.is_some() { return Err("folder archive reply changed its Shell instance".into()); }
+-                answer = Some(Reply::decode(request, &payload).ok_or("folder archive reply changed its operation")?);
+-            }
+-        }
+-        Ok(answer.unwrap_or(Reply::Pending))
+-    }
+-
+-    /// 🧾 Uses the ordinary archive status and acknowledgment path after a verified page transfer.
+-    #[cfg(not(target_arch = "wasm32"))]
+-    pub async fn finish_paged_folder_archive(&self, instance: u32, operation: u64) -> Result<(), ProgramFault> {
++        client.exchange_native_kept_archive(request, transfer).await
++    }
++
++    /// 🧾️ Waits for the original Folder archive command or paged submission to publish and acknowledge.
++    #[cfg(not(target_arch = "wasm32"))]
++    pub async fn finish_native_folder_archive(
++        &self, transfer: semio_renderer_wgpu_kernel_pool::NativeArchiveContinuation<'_>,
++        bytes: Option<&[u8]>,
++    ) -> Result<(), ProgramFault> {
+         let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
+-        wasm_program_exchange::drive_app_document_archive(client, instance, protocol::DocumentArchiveLoadHost::admitted(operation)).await
++        let host = match bytes {
++            Some(bytes) => protocol::DocumentArchiveLoadHost::new(protocol::decode_document_archive_bytes(bytes).await.map_err(|error| error.to_string())?),
++            None => protocol::DocumentArchiveLoadHost::admitted(transfer.owner.operation()),
++        };
++        let cancel = transfer.cancel;
++        wasm_program_exchange::run_native_archive(client, transfer.owner.instance(), host,
++            &|| cancel.is_cancelled_now(), &mut |_| {}, Some(transfer)).await.map(|_| ())
+     }
+ 
+     pub async fn load_app_document_archive(&self, instance_id: u32, archive: &protocol::DocumentArchivePack) -> Result<(), ProgramFault> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/📎️local-folders/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/📎️local-folders/🦀️.rs
+@@ -37,9 +37,11 @@
+         static OPERATION: AtomicU64 = AtomicU64::new(1);
+         let session = self.docs.session.clone().ok_or("session missing")?;
+         let schema = &session.app.io.artifact_schema;
+-        let storage = store_sync::sync::FolderEventLogStorage::new(std::path::PathBuf::from(path));
++        let storage = std::sync::Arc::new(store_sync::sync::FolderEventLogStorage::new(std::path::PathBuf::from(path)));
++        let plugin = self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id).cloned().ok_or("plugin missing")?;
++        let cancel = semio_framework_async::CancelToken::root_now();
+         let limit = native_restore::NATIVE_FOLDER_ARCHIVE_REOPEN_MAXIMUM_BYTES;
+-        let cancelled = || false;
++        let cancelled = || cancel.is_cancelled_now();
+         let Some(mut source) = storage.open_archive_source(document_id, schema, limit, &cancelled).map_err(|error| error.to_string())? else {
+             return Ok(false);
+         };
+@@ -57,16 +59,20 @@
+             if !storage.archive_source_is_current(document_id, schema, seal, limit, &cancelled).map_err(|error| error.to_string())? {
+                 return Err("folder archive changed during restore".into());
+             }
+-            self.restore_document_archive_bytes(&bytes).await?;
++            let transfer = plugin.hold_native_folder_archive(session.instance_id, None, storage, &cancel).map_err(|error| error.to_string())?;
++            plugin.finish_native_folder_archive(transfer, Some(&bytes)).await.map_err(|error| error.to_string())?;
++            self.as_session().refresh_history_snapshot().await;
++            self.refresh_ui(UiDirtyScope::Full).await?;
+             return Ok(true);
+         }
+-        let plugin = self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id).cloned().ok_or("plugin missing")?;
+         let sequence = OPERATION.fetch_add(1, Ordering::Relaxed);
+         let key = FolderArchiveLoadKey { instance: session.instance_id, activation: 0, lifetime: 0, sequence };
+         let operation = key.operation().ok_or("folder archive operation authority exhausted")?;
+-        native_restore::restore(&storage, source, key, document_id, schema, cancelled,
+-            |request| { let plugin = plugin.clone(); Box::pin(async move { plugin.exchange_folder_archive(request).await }) }).await?;
+-        plugin.finish_paged_folder_archive(session.instance_id, operation).await.map_err(|error| error.to_string())?;
++        let transfer = plugin.hold_native_folder_archive(session.instance_id, Some(operation), storage.clone(), &cancel).map_err(|error| error.to_string())?;
++        let mut state = (plugin.clone(), transfer);
++        native_restore::restore(&storage, source, key, document_id, schema, cancelled, &mut state,
++            |(plugin, transfer), request| Box::pin(async move { plugin.exchange_folder_archive(request, transfer).await })).await?;
++        plugin.finish_native_folder_archive(state.1, None).await.map_err(|error| error.to_string())?;
+         self.as_session().refresh_history_snapshot().await;
+         self.refresh_ui(UiDirtyScope::Full).await?;
+         Ok(true)

@@ -77,3 +77,8 @@ Feature: Lazy, validated catalog
     And a stream that says the revision is stale has no findings
     And at most two streams are read at once
 
+
+  Scenario: Visible cards share a limited number of model requests
+    Given eight requested preview assets with the first four still pending
+    When the overview closes
+    Then at most four requests have started and queued requests do not start afterwards

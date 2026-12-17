@@ -1,0 +1,9 @@
+{
+  "base": {"doc": "original document", "old": "remove this", "keep": "unchanged"},
+  "changes": [
+    {"path": "doc", "base": "original document", "after": "staged document"},
+    {"path": "old", "base": "remove this", "after": null},
+    {"path": "new/fixture", "base": null, "after": "new drawing fixture"}
+  ],
+  "candidate": {"doc": "staged document", "keep": "unchanged", "new/fixture": "new drawing fixture"}
+}

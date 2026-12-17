@@ -51,7 +51,7 @@ fn run(cancelled: &dyn Fn()->bool) -> Result<(),i32> {
         .map_err(|_| if cancelled() { 130 } else if interrupted() { 75 } else { 2 })?;
     let text = |key:&str|row[key].as_str().unwrap();
     let bytes = |key: &str| row[key].as_f64().map(|number| number as u64).ok_or(2);
-    let request = GraphStoreRequest {backend:if text("backend")=="mounted" {GraphStoreBackend::Mounted} else {GraphStoreBackend::Directory},
+    let request = GraphStoreRequest {backend:GraphStoreBackend::Directory,
         image:Path::new(text("image")),namespace:Path::new(text("namespace")),capacity_bytes:bytes("capacityBytes")?,
         filesystem_bytes:bytes("filesystemBytes")?,artifact_bytes:bytes("artifactBytes")?};
     let input=&row["implementation"];
@@ -95,7 +95,7 @@ fn run(cancelled: &dyn Fn()->bool) -> Result<(),i32> {
         _=>return Err(2),
     };
     let registry = RegistryAuthority::capture(workspace,&interrupted).map_err(|_|missing())?;
-    let result = request.read(deadline,&interrupted,&|_|(),|store|store.with_generations(&interrupted,|files|{
+    let result = request.read_document(deadline,&interrupted,&|_|(),|store|store.with_generations(&interrupted,|files|{
         let read=if let Some(name)=project_name {
             let limit=limits["maximumProjectPackedBytes"].as_u64().unwrap();
             if let Some(expected)=expected {

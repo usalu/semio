@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "id": "unchanged",
+      "captured": 7,
+      "current": 7,
+      "owner": true,
+      "apply": true
+    },
+    {
+      "id": "intervening selection",
+      "captured": 7,
+      "current": 8,
+      "owner": true,
+      "apply": false
+    },
+    {
+      "id": "away and back",
+      "captured": 7,
+      "current": 9,
+      "owner": true,
+      "apply": false
+    },
+    {
+      "id": "retired owner",
+      "captured": 7,
+      "current": 7,
+      "owner": false,
+      "apply": false
+    }
+  ]
+}

@@ -20,20 +20,20 @@ pub type Runner<'a> = dyn Fn(&Path,&[&str],&str,&Path)->Result<(bool,String),i32
 fn policy()->&'static Value{&RULES["definitions"]["Python"]["const"]}
 
 pub struct CompilerPolicy{
-    pub command:&'static str,pub timeout:std::time::Duration,pub maximum_output:usize,
+    pub tool_alias:&'static str,pub timeout:std::time::Duration,pub maximum_output:usize,
     pub cache_variable:&'static str,pub epoch_variable:&'static str,pub epoch_value:&'static str,
 }
 
 pub fn compiler_policy()->CompilerPolicy{
     let policy=policy();
     let string=|key:&str|policy[key].as_str().unwrap();
-    CompilerPolicy{command:string("command"),timeout:std::time::Duration::from_millis(policy["maximumCompilerMilliseconds"].as_u64().unwrap()),
+    CompilerPolicy{tool_alias:string("toolAlias"),timeout:std::time::Duration::from_millis(policy["maximumCompilerMilliseconds"].as_u64().unwrap()),
         maximum_output:policy["maximumCompilerOutputBytes"].as_u64().unwrap() as usize,cache_variable:string("cacheVariable"),
         epoch_variable:string("epochVariable"),epoch_value:string("epochValue")}
 }
 
 pub fn compiler_arguments(sources:&[&str])->Vec<String>{
-    std::iter::once("-P").chain(texts(&policy()["argv"]).into_iter().skip(1))
+    std::iter::once("-P").chain(texts(&policy()["arguments"]))
         .chain(std::iter::once("--")).chain(sources.iter().copied()).map(str::to_owned).collect()
 }
 
@@ -48,7 +48,7 @@ pub(super) fn recognized(unit:&Value)->bool{
     env.len()==3&&env_value("cacheVariable")==policy["cacheValue"].as_str()
         &&env_value("epochVariable")==policy["epochValue"].as_str()&&env_value("moduleVariable").is_some()
         &&python.peek().is_some()&&sources.iter().all(|name|name.ends_with(".py")||name.ends_with(".pyi"))
-        &&texts(&unit["action"]["argv"]).into_iter().eq(texts(&policy["argv"]).into_iter().chain(python))
+        &&texts(&unit["action"]["argv"]).into_iter().eq(std::iter::once(policy["toolAlias"].as_str().unwrap()).chain(texts(&policy["arguments"])).chain(python))
         &&unit["toolchain"]["parts"]==json!([format!("unannotatedReturns={}",POLICY["python"]["unannotatedReturns"].as_str().unwrap())])
         &&unit["dependencies"].as_array().unwrap().iter().all(|dependency|dependency["use"]=="interface")
 }

@@ -1,3 +1,4 @@
+import compilerRoutes from "./compiler-route.json" with { type: "json" };
 import cacheKeys from "./cache-key.json" with { type: "json" };
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -6,15 +7,15 @@ import { describe, expect, test } from "../../../../🧪️test/🟦️.ts";
 import { RuntimeCapabilityMissingV1 } from "../../../../🗣️messages/🟦️.ts";
 import messages from "../../../../🧬️schema/🗣️messages.json" with { type: "json" };
 import schema from "../../🧬️schema/🔣️.json" with { type: "json" };
-import { ensureNodeNativeAddonV1, loadNodeNativeCoreV1, nodeNativeCacheRootV1, nodeNativeCompilerArgumentsV1, nodeNativeCompilerV1, nodeNativeTargetV1, planNodeNativeAddonV1, type NodeNativeHostV1, type NodeNativePortsV1, type NodeNativeRunV1 } from "../🟦️.ts";
+import { ensureNodeNativeAddonV1, loadNodeNativeCoreV1, nodeNativeCacheRootV1, nodeNativeCompilerArgumentsV1, nodeNativeCompilerV1, nodeNativeRepoV1, nodeNativeTargetV1, planNodeNativeAddonV1, type NodeNativeHostV1, type NodeNativePortsV1, type NodeNativeRunV1 } from "../🟦️.ts";
 
 const protocol = schema.definitions.Protocol.const;
 const source = Buffer.from("fn main() {}");
 const host = (overrides: Partial<NodeNativeHostV1> = {}): NodeNativeHostV1 => ({ platform: "linux", arch: "x64", env: {}, home: "/home/dev", source: "/repo/native/rs", ...overrides });
 
-type Script = { runs?: NodeNativeRunV1[]; lockHeld?: number; lockAge?: number; renameFails?: boolean; compiler?: string | undefined; appearsAfterSleeps?: number; clock?: number };
+type Script = { repoFiles?: string[]; repoInvalid?: string[]; runs?: NodeNativeRunV1[]; lockHeld?: number; lockAge?: number; renameFails?: boolean; compiler?: string | undefined; appearsAfterSleeps?: number; clock?: number };
 function ports(overrides: Partial<NodeNativeHostV1> = {}, script: Script = {}) {
-  const files = new Set<string>(), log: string[] = [], env: Record<string, string | undefined>[] = [];
+  const files = new Set<string>(), log: string[] = [], env: Record<string, string | undefined>[] = [], calls: (readonly string[])[] = [];
   let sleeps = 0, held = script.lockHeld ?? 0, time = 0;
   const runs = [...(script.runs ?? [{ status: 0, stderr: "" }])];
   const value: NodeNativePortsV1 = {
@@ -26,18 +27,41 @@ function ports(overrides: Partial<NodeNativeHostV1> = {}, script: Script = {}) {
     age: () => script.lockAge,
     remove: path => { log.push(`remove ${path}`); for (const file of [...files]) if (file === path || file.startsWith(`${path}/`)) files.delete(file); },
     rename: (from, to) => { if (script.renameFails) { files.add(join(to, protocol.addon.file)); throw new Error("EEXIST"); } log.push(`rename ${from} ${to}`); files.delete(from); files.add(to); files.add(join(to, protocol.addon.file)); },
+    repo: () => nodeNativeRepoV1(value.host, path => script.repoFiles?.includes(path) ? "executable" : script.repoInvalid?.includes(path) ? "invalid" : "missing"),
     compiler: () => "compiler" in script ? script.compiler : "/cargo/bin/rustc",
-    run: (program, arguments_, options) => { log.push(`run ${program}`); env.push({ ...options.env }); const output = arguments_[arguments_.indexOf("-o") + 1]!; const result = runs.shift() ?? { status: 0, stderr: "" }; if (result.status === 0) files.add(output); return result; },
+    run: (program, arguments_, options) => { log.push(`run ${program}`); calls.push([program, ...arguments_]); env.push({ ...options.env }); const output = arguments_[arguments_.indexOf("-o") + 1]!; const result = runs.shift() ?? { status: 0, stderr: "" }; if (result.status === 0) files.add(output); return result; },
     sleep: () => { sleeps++; if (script.appearsAfterSleeps !== undefined && sleeps >= script.appearsAfterSleeps) files.add(plan().file); },
     now: () => (time += script.clock ?? 1),
     staging: () => "t1",
     notice: text => { log.push(`notice ${text}`); },
   };
   const plan = () => planNodeNativeAddonV1(value.host, source);
-  return { value, files, log, env, plan, sleeps: () => sleeps };
+  return { value, files, log, env, calls, plan, sleeps: () => sleeps };
 }
 
 describe("Node native core preparation", () => {
+  test("addon compiler routes honor the selected Repo gate and confine standalone bootstrap", () => {
+    for (const row of compilerRoutes) {
+      const current = ports({ platform: row.platform, env: row.env }, { repoFiles: row.executables, repoInvalid: row.invalid, compiler: row.bootstrap ?? undefined, runs: row.refuse ? [{ status: null, stderr: "launcher unavailable" }] : undefined });
+      if (row.expected === null) {
+        expect(() => ensureNodeNativeAddonV1(current.value), row.id).toThrow(RuntimeCapabilityMissingV1);
+        expect(current.calls, row.id).toEqual([]);
+      } else {
+        if (row.refuse) expect(() => ensureNodeNativeAddonV1(current.value), row.id).toThrow(/launcher unavailable/u);
+        else expect(ensureNodeNativeAddonV1(current.value), row.id).toBe(current.plan().file);
+        expect(current.calls, row.id).toHaveLength(1);
+        expect(current.calls[0]?.slice(0, current.calls[0]?.indexOf("--edition")), row.id).toEqual(row.expected);
+      }
+    }
+  });
+
+  test("a managed compiler refusal stays inside the Repo gate", () => {
+    const current = ports({ env: { SEMIO_TOOL_REPO: "/chosen/repo" } }, { runs: [{ status: 1, stderr: "admission refused" }] });
+    expect(() => ensureNodeNativeAddonV1(current.value)).toThrow(/admission refused/u);
+    expect(current.calls.map(call => call[0])).toEqual(["/chosen/repo"]);
+    expect(current.files.has(current.plan().file)).toBe(false);
+  });
+
   test("every platform and architecture the POSIX consumers qualify has a declared target with a distinct triple", () => {
     for (const platform of ["darwin", "linux"]) for (const arch of ["arm64", "x64"]) expect(nodeNativeTargetV1(platform, arch).triple).toContain(arch === "x64" ? "x86_64" : "aarch64");
     expect(nodeNativeTargetV1("win32", "x64").triple).toBe("x86_64-pc-windows-msvc");
@@ -168,10 +192,13 @@ describe("Node native core preparation", () => {
   });
 
   test("macOS retries a license refusal once with the command line tools; other platforms and other failures do not", () => {
-    const retry = ports({ platform: "darwin", arch: "arm64" }, { runs: [{ status: 69, stderr: "You have not agreed to the Xcode license agreements" }, { status: 0, stderr: "" }] });
-    retry.files.add(protocol.compiler.licenseRetry.developerDirectory);
-    ensureNodeNativeAddonV1(retry.value);
-    expect(retry.env.map(row => row.DEVELOPER_DIR)).toEqual([undefined, protocol.compiler.licenseRetry.developerDirectory]);
+    for (const repo of [undefined, "/chosen/repo"]) {
+      const retry = ports({ platform: "darwin", arch: "arm64", env: { SEMIO_TOOL_REPO: repo } }, { runs: [{ status: 69, stderr: "You have not agreed to the Xcode license agreements" }, { status: 0, stderr: "" }] });
+      retry.files.add(protocol.compiler.licenseRetry.developerDirectory);
+      ensureNodeNativeAddonV1(retry.value);
+      expect(retry.env.map(row => row.DEVELOPER_DIR)).toEqual([undefined, protocol.compiler.licenseRetry.developerDirectory]);
+      expect(retry.calls.map(row => row.slice(0, row.indexOf("--edition")))).toEqual(repo === undefined ? [["/cargo/bin/rustc"], ["/cargo/bin/rustc"]] : [[repo, "tools", "exec", "rustc", "--"], [repo, "tools", "exec", "rustc", "--"]]);
+    }
     const linux = ports({}, { runs: [{ status: 69, stderr: "Xcode license" }] });
     linux.files.add(protocol.compiler.licenseRetry.developerDirectory);
     expect(() => ensureNodeNativeAddonV1(linux.value)).toThrow("compiler status 69");

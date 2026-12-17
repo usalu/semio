@@ -1,0 +1,80 @@
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🟦️.ts
+@@ -93,6 +93,25 @@
+ export interface OriginalJobBudgetWit {readonly input:OriginalTurnInputWit;readonly retainedPolicy:OriginalWireGrant;readonly fuel:bigint;readonly deadlineUs:bigint;readonly cancelled:boolean}
+ export interface OriginalTurnShape {readonly maxEffects:number;readonly maxPatchBytes:number;readonly maxFrames:number}
+ export interface OriginalGuestJobs {startJob(job:bigint,budget:OriginalJobBudgetWit):Promise<any>;stepJob(job:bigint,budget:OriginalJobBudgetWit):Promise<any>;readJobOutput(job:bigint,budget:OriginalJobBudgetWit):Promise<any>;acknowledgeJobOutput(job:bigint,budget:OriginalJobBudgetWit):Promise<any>;cancelJob(job:bigint,budget:OriginalJobBudgetWit):Promise<any>;closeJobs(budget:OriginalJobBudgetWit):Promise<any>}
++export interface OriginalTypedDownloadToken {
++ readonly receiver: number;
++ readonly operation: bigint;
++ readonly generation: bigint;
++ readonly sequence: number;
++ readonly attempt: number;
++}
++export interface OriginalTypedDownloadCall<Outcome> extends OriginalWireReceipt {
++ readonly workUnitsSpent: bigint;
++ readonly outcome: Outcome;
++ readonly refusal?: unknown;
++}
++export type OriginalTypedDownloadRead = { readonly tag: "chunk"; readonly val: Uint8Array }
++ | { readonly tag: "complete" | "pending" | "unknown" };
++export type OriginalTypedDownloadRetirement = "accepted" | "pending" | "unknown";
++export interface OriginalTypedDownloadGuestJobs {
++ readTypedDownload(origin: OriginalTypedDownloadToken, budget: OriginalJobBudgetWit): Promise<OriginalTypedDownloadCall<OriginalTypedDownloadRead>>;
++ retireTypedDownload(origin: OriginalTypedDownloadToken, budget: OriginalJobBudgetWit): Promise<OriginalTypedDownloadCall<OriginalTypedDownloadRetirement>>;
++}
+ export interface OriginalGuestReactor {admitActorContext(budget:OriginalContextBudgetWit):Promise<any>;admitActorInput(wire:Uint8Array,budget:OriginalContextBudgetWit):Promise<any>;poll(budget:OriginalContextBudgetWit):Promise<any>}
+ export interface OriginalGuestExports {readonly reactor:OriginalGuestReactor;readonly jobs:OriginalGuestJobs}
+ const ORIGINAL_SELF_ISSUED_GRANT:OriginalRetainedGrant=Object.freeze({maximumItems:1<<20,maximumCopyBytes:64<<20,maximumCapacityBytes:64<<20,maximumReleaseBytes:64<<20,maximumDepth:64});
+@@ -149,6 +168,14 @@
+   this.settle(reply,budget.retainedPolicy);
+   return reply;
+  }
++ /** 📥 Returns one typed download page only after authenticating the issued receipt. */
++ readTypedDownload(jobs: Pick<OriginalTypedDownloadGuestJobs, "readTypedDownload">, origin: OriginalTypedDownloadToken): Promise<OriginalTypedDownloadCall<OriginalTypedDownloadRead>> {
++  return this.#request(budget => jobs.readTypedDownload(origin, budget), true);
++ }
++ /** 🧺 Enrolls the exact original output using the cleanup crossing's retained grant. */
++ retireTypedDownload(jobs: Pick<OriginalTypedDownloadGuestJobs, "retireTypedDownload">, origin: OriginalTypedDownloadToken): Promise<OriginalTypedDownloadCall<OriginalTypedDownloadRetirement>> {
++  return this.#request(budget => jobs.retireTypedDownload(origin, budget));
++ }
+  async start(guest:OriginalGuestExports,job:bigint,kind:string,input:Uint8Array):Promise<void>{
+   let source:{job:bigint;kind:string;input:Uint8Array;checkpoint:null}|null={job,kind,input,checkpoint:null};
+   for(let pending=0;;pending++){
+@@ -207,6 +234,23 @@
+  async startJob(job:bigint,kind:string,input:Uint8Array):Promise<void>{await this.#context();return originalSourceJob(this.#source,()=>{},originalJobWallUs(),(funds)=>funds.start(this.#guest,job,kind,input))}
+  stepJob(job:bigint,budget:{readonly deadlineMs:number},control:OriginalJobControl={}):Promise<{status:string;progress?:Uint8Array;value?:Uint8Array}>{return originalSourceJob(this.#source,()=>{},originalJobWallUs(budget),(funds)=>funds.step(this.#guest.jobs,job,{...control,held:this.#held}))}
+  cancelJob(job:bigint):Promise<void>{return originalSourceJob(this.#source,()=>{},originalJobWallUs(),(funds)=>funds.cancel(this.#guest.jobs,job,{held:this.#held}),true)}
++ #typedDownloads(): OriginalTypedDownloadGuestJobs {
++  const jobs = this.#guest.jobs as OriginalGuestJobs & Partial<OriginalTypedDownloadGuestJobs>;
++  if (typeof jobs.readTypedDownload !== "function" || typeof jobs.retireTypedDownload !== "function") {
++   throw new Error("typed-download.guest-exports-missing");
++  }
++  return jobs as OriginalGuestJobs & OriginalTypedDownloadGuestJobs;
++ }
++ async readTypedDownload(origin: OriginalTypedDownloadToken): Promise<OriginalTypedDownloadCall<OriginalTypedDownloadRead>> {
++  const jobs = this.#typedDownloads();
++  await this.#context();
++  return originalSourceJob(this.#source, () => {}, originalJobWallUs(), funds => funds.readTypedDownload(jobs, origin));
++ }
++ async retireTypedDownload(origin: OriginalTypedDownloadToken): Promise<OriginalTypedDownloadCall<OriginalTypedDownloadRetirement>> {
++  const jobs = this.#typedDownloads();
++  await this.#context();
++  return originalSourceJob(this.#source, () => {}, originalJobWallUs(), funds => funds.retireTypedDownload(jobs, origin), true);
++ }
+ }
+ 
+ /** 📮️ The kernel route of one actor's receipts, held refusals and successor draws. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🧩️actor-module/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🧩️actor-module/🟦️.ts
+@@ -29,7 +29,9 @@
+   const active = new Set();
+   let phase = "open", closing, turns;
+   const driver = () => turns ??= new OriginalSelfIssuedTurns(pluginStagedGuest(component), () => { const now = port.operationClockUs(); if (typeof now !== "bigint") throw new Error("browser actor bundle: original operation clock required"); return now; });
+-  const driven = new Map([["reactor.poll", args => driver().poll(args[0], args[1])], ["jobs.startJob", args => driver().startJob(args[0], args[1], args[2])], ["jobs.stepJob", args => driver().stepJob(args[0], args[1], { signal: control.signal })], ["jobs.cancelJob", args => driver().cancelJob(args[0])]]);
++  const driven = new Map([["reactor.poll", args => driver().poll(args[0], args[1])], ["jobs.startJob", args => driver().startJob(args[0], args[1], args[2])], ["jobs.stepJob", args => driver().stepJob(args[0], args[1], { signal: control.signal })], ["jobs.cancelJob", args => driver().cancelJob(args[0])],
++    ["jobs.readTypedDownload", args => driver().readTypedDownload(args[0])],
++    ["jobs.retireTypedDownload", args => driver().retireTypedDownload(args[0])]]);
+   const close = () => {
+     if (closing) return closing;
+     phase = "closing";

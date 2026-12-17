@@ -72,6 +72,12 @@
         }
       }
     },
+    "BackingUnavailable": {
+      "const": {
+        "en": "The published {partition} partition is missing its directory backing. Run repo doctor --only=storage,dependencies for the owning storage diagnosis.",
+        "de": "Der veröffentlichten Partition {partition} fehlt ihr Speicherverzeichnis. Führen Sie repo doctor --only=storage,dependencies für die zuständige Speicherdiagnose aus."
+      }
+    },
     "Usage": {
       "const": {
         "en": "Expected repo dependencies sync|lock --all|--scope <owner>, sync with repeated --scope <owner>, or repo dependencies ensure",

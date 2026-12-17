@@ -1,0 +1,41 @@
+{
+  "sample": {
+    "outdoorMeanC": 20,
+    "operativeC": 24,
+    "occupiedFraction": 1
+  },
+  "sampleCount": 8760,
+  "cases": [
+    {
+      "name": "ascii",
+      "text": "hello"
+    },
+    {
+      "name": "unicode",
+      "text": "Grüße 東京 🏠"
+    },
+    {
+      "name": "split-codepoint",
+      "prefixLength": 4095,
+      "text": "🏠"
+    },
+    {
+      "name": "split-surrogate",
+      "prefixLength": 2047,
+      "text": "🏠"
+    },
+    {
+      "name": "unpaired",
+      "text": "\ud800x\udc00"
+    }
+  ],
+  "evidence": {
+    "simulationValidation": "validated",
+    "testReferenceYear": "TRY",
+    "referencePoint": "centre",
+    "temperatureStratified": false,
+    "referenceHeightM": 1.1,
+    "referenceHeightJustification": "seated",
+    "adjustableClothing": true
+  }
+}

@@ -1,0 +1,13 @@
+# Clipboard Text Ownership and Canonical Request Extent
+
+The new staged text cut separates bounded JSON UTF-8 block production from XLSX page authoring. Pack JSON continues using its current internal dependencies. The editor owns the paged-text dependency. The eight Cargo lockfiles that reference the XLSX base already contain this package, and parsing the staged locks confirms that each changes only the XLSX base dependency list. The consumer, paid formula reader, and two narrow formula relocation branches borrow the segmented owner directly.
+
+The staged canonical extent cursor drives the existing original-owned JSON measurement traversal. It stops before allocating a complete wire or serializing it a second time. It checks the byte limit, closes the traversal and returns a private extent receipt with the exact original action. The existing byte-producing cursor is still required by several other editors. The reserved request needs a per-artifact, per-tool selection between canonical bytes and canonical extent, plus an explicit no-wire route for donated natural and media sources. See [the admission audit](action-wire-extent-audit.md), [the opt-in audit](action-wire-opt-in-audit.md), and [the input custody audit](clipboard-paged-ingress-audit.md).
+
+Four independent SQLite JSON canonical roots passed the exact-limit and one-over cases, including a base64-encoded action larger than the continuation release grant. The language-neutral page, cancellation, and formula references also passed on the new text cut. The native extent law is staged for exact original allocation identity, denied handoff, overflow retirement and zero duplicate wire allocation. Neither staged cut has been compiled or mounted.
+
+Both text patches and the new extent patch passed a combined read-only apply check against their current workspace bases. The 29-member separated-text checkpoint has SHA-256 `edd0a64fe23bf8897ec9b50d414caffbdbe143a0d647ab332d3f5b91f62cd8b5`. The five-member canonical extent checkpoint has SHA-256 `12fb296a758e30716b59eb666429d36e8803d3684134df4cf61d6dc4519c46bc`. Both archives were reopened and matched against their member hashes.
+
+The current live XLSX clipboard unit suite was submitted through the repository test-file tool after the installation job gained capacity. At 06:32 UTC its nested compiler waiter PID 50061 was still waiting for its 1,024 MB reservation. This run covers the existing live clipboard code, while the new cuts are isolated in this ticket. Its result has not arrived.
+
+The later runtime cut keeps the original measured root inseparable from its extent and wires the explicit modes through reserved request assembly. See [the runtime record](clipboard-reserved-wire-runtime.md).

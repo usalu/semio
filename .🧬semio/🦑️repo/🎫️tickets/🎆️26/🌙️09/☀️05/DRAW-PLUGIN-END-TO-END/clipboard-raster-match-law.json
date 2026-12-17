@@ -1,0 +1,40 @@
+{
+  "roots": [
+    {
+      "byte": 1,
+      "size": 324,
+      "pages": 1
+    },
+    {
+      "byte": 2,
+      "size": 65481,
+      "pages": 2
+    }
+  ],
+  "cases": [
+    {
+      "byte": 1,
+      "size": 324,
+      "pages": 1,
+      "accepted": true
+    },
+    {
+      "byte": 2,
+      "size": 65481,
+      "pages": 2,
+      "accepted": true
+    },
+    {
+      "byte": 1,
+      "size": 325,
+      "pages": 1,
+      "accepted": false
+    },
+    {
+      "byte": 9,
+      "size": 324,
+      "pages": 1,
+      "accepted": false
+    }
+  ]
+}

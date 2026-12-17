@@ -1,0 +1,402 @@
+{
+  "cases": [
+    {
+      "name": "genesis",
+      "capture": {
+        "owner-session": "session-1",
+        "receipt": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "snapshot-pack": [
+          0,
+          1
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "edit",
+      "capture": {
+        "owner-session": "session-1",
+        "receipt": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "snapshot-pack": [
+          0,
+          2
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "undo",
+      "capture": {
+        "owner-session": "session-1",
+        "receipt": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "snapshot-pack": [
+          0,
+          1
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "redo",
+      "capture": {
+        "owner-session": "session-1",
+        "receipt": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "snapshot-pack": [
+          0,
+          2
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "replacement",
+      "capture": {
+        "owner-session": "session-2",
+        "receipt": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "snapshot-pack": [
+          0,
+          1
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "missing session",
+      "capture": {
+        "owner-session": "",
+        "receipt": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "snapshot-pack": [
+          0
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid byte",
+      "capture": {
+        "owner-session": "session-1",
+        "receipt": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          256
+        ],
+        "snapshot-pack": [
+          0
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "short receipt",
+      "capture": {
+        "owner-session": "session-1",
+        "receipt": [
+          1
+        ],
+        "snapshot-pack": [
+          0
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "long receipt",
+      "capture": {
+        "owner-session": "session-1",
+        "receipt": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "snapshot-pack": [
+          0
+        ]
+      },
+      "valid": false
+    }
+  ],
+  "comparisons": [
+    {
+      "left": "genesis",
+      "right": "genesis",
+      "same": true
+    },
+    {
+      "left": "genesis",
+      "right": "edit",
+      "same": false
+    },
+    {
+      "left": "genesis",
+      "right": "undo",
+      "same": false
+    },
+    {
+      "left": "edit",
+      "right": "redo",
+      "same": false
+    },
+    {
+      "left": "genesis",
+      "right": "replacement",
+      "same": false
+    }
+  ]
+}

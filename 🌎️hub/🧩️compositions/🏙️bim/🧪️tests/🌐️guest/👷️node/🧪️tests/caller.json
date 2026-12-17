@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "argv": [
+        "guest-retained-check"
+      ],
+      "tool": "nx",
+      "valid": true
+    },
+    {
+      "argv": [
+        "guest-retained-check"
+      ],
+      "tool": "bazel",
+      "valid": true
+    },
+    {
+      "argv": [],
+      "tool": "nx",
+      "valid": false
+    },
+    {
+      "argv": [
+        "guest-retained-check",
+        "extra"
+      ],
+      "tool": "nx",
+      "valid": false
+    },
+    {
+      "argv": [
+        "test"
+      ],
+      "tool": "nx",
+      "valid": false
+    }
+  ]
+}

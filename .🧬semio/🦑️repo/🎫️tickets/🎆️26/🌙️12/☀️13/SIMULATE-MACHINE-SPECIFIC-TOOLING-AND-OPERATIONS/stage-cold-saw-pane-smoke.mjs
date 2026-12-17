@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+const path="✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs";
+const before=await readFile(path,"utf8"), anchor=" | ProcessMeasure::DiamondWireCrosscut { .. } => return None,";
+assert.equal(before.split(anchor).length,2);
+const after=before.replace(anchor," | ProcessMeasure::DiamondWireCrosscut { .. } | ProcessMeasure::ColdSawCrosscut { .. } => return None,");
+export const plannedEdits=[[path,before,after]];
+const r=Bun.spawnSync(["/Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustfmt","--edition","2024","--config","skip_children=true","--emit","stdout"],{stdin:Buffer.from(after),stdout:"ignore",stderr:"pipe"});
+assert.equal(r.exitCode,0,r.stderr.toString());
+console.log("Cold saw pane-smoke exhaustive arm staged and parsed.");

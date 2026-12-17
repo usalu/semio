@@ -1,0 +1,12 @@
+--- a/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🦀️.rs
+@@ -6,6 +6,9 @@
+ #[path="🎟️work/🦀️.rs"]
+ mod original_work;
+ pub use original_work::PngEncodeWork;
++#[path="🎟️work/📄️paged.rs"]
++mod paged_original_work;
++pub use paged_original_work::PagedPngEncodeWork;
+ #[path="🎟️uri/🦀️.rs"]
+ mod uri_work;
+ pub use uri_work::PngUriWork;

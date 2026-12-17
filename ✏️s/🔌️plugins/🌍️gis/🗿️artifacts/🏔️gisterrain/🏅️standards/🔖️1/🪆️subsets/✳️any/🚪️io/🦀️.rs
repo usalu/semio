@@ -114,6 +114,14 @@ pub mod io_registry {
         Err(ComposeError { message: "GisTerrainComposer export: no native or json-bridge source provided".into(), diagnostics: Vec::new() })
     }
 
+    const EXPORT_TXT_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.txt", standard: StandardId("utf-8"), subset: SubsetId("*") };
+    fn compose_export_txt(sources: &[ErasedComposeSource]) -> semio_plugin::io::ComposeFuture<'_> {
+        Box::pin(async move {
+            let snapshot = rebuild_native_snapshot(sources)?;
+            let bytes = crate::standards::v1::subsets::any::io::export::serializers::artifacts::txt::v_utf_8::any::serialize_bytes(&snapshot).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
+            Ok(ComposedArtifact { dialect: EXPORT_TXT_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::High })
+        })
+    }
     const EXPORT_LAS_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.las", standard: StandardId("1.0"), subset: SubsetId("*") };
     fn compose_export_las(sources: &[ErasedComposeSource]) -> semio_plugin::io::ComposeFuture<'_> {
         Box::pin(async move {
@@ -160,11 +168,38 @@ pub mod io_registry {
     }
     //#endregion 🔖️ExportEntries
 
+    #[cfg(test)]
+    mod text_export_tests {
+        use super::*;
+        use std::future::Future;
+        use std::task::{Context, Poll, Waker};
+
+        #[test]
+        fn registered_text_export_serializes_the_original_snapshot() {
+            let snapshot = crate::GisTerrainSnapshot::default();
+            let source = [ErasedComposeSource { dialect: GISTERRAIN_DIALECT, payload: IoPayload::Binary(<crate::GisTerrainSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&snapshot)) }];
+            let matches: Vec<_> = entries().iter().filter(|entry| entry.writes == EXPORT_TXT_DIALECT && entry.reads == &[GISTERRAIN_DIALECT]).collect();
+            assert_eq!(matches.len(), 1);
+            let keys = store::io::composer_entries_by_key(entries().iter()).expect("GIS IO keys must not conflict");
+            let key = store::io::IoKey::from_owner_counterpart(GISTERRAIN_DIALECT, EXPORT_TXT_DIALECT, store::io::IoDirection::Export);
+            assert!(keys.contains_key(&key));
+            let mut future = (matches[0].compose)(&source);
+            let output = match future.as_mut().poll(&mut Context::from_waker(Waker::noop())) { Poll::Ready(Ok(value)) => value, _ => panic!("text exporter did not produce its result") };
+            assert_eq!(output.dialect, EXPORT_TXT_DIALECT);
+            let IoPayload::Binary(bytes) = output.payload else { panic!("text export requires bytes") };
+            let text = std::str::from_utf8(&bytes).expect("UTF-8 text export");
+            assert_eq!(text, <crate::GisTerrainSnapshot as pack::snapshot::ArtifactDsl>::print_dsl(&snapshot));
+            let decoded = <crate::GisTerrainSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text).expect("canonical GIS text");
+            assert_eq!(<crate::GisTerrainSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&decoded), <crate::GisTerrainSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&snapshot));
+        }
+    }
+
     pub fn entries() -> &'static [ComposerEntry] {
         ENTRIES
             .get_or_init(|| {
                 vec![
                     composer_entry_of::<GisTerrainAnyComposer>(),
+                    ComposerEntry { writes: EXPORT_TXT_DIALECT, reads: &[GISTERRAIN_DIALECT], compose: compose_export_txt },
                     ComposerEntry { writes: EXPORT_LAS_DIALECT, reads: &[GISTERRAIN_DIALECT], compose: compose_export_las },
                     ComposerEntry { writes: EXPORT_PLY_DIALECT, reads: &[GISTERRAIN_DIALECT], compose: compose_export_ply },
                     ComposerEntry { writes: EXPORT_STL_DIALECT, reads: &[GISTERRAIN_DIALECT], compose: compose_export_stl },

@@ -1,0 +1,5 @@
+file: S3/🧬️schema/🧬️mutations/✋️selection/🦀️.rs (base md5 in base.md5)
+line 117, one occurrence:
+  old: Some((_, id)) => Err(format!("targets must not repeat {id:?}")),
+  new: Some((_, id)) => Err(format!("targets must not repeat \"{id}\"")),
+Only {:?} on an id in the 3D cold messages; the id is a String, so Debug adds escapes, not a type name. The funded refusal must then print the same text (law compares the cold message).

@@ -1,0 +1,232 @@
+{
+  "targets": [
+    {
+      "name": "layer order follows first use",
+      "targets": [
+        [
+          "z",
+          3,
+          "anchor"
+        ],
+        [
+          "a",
+          3,
+          "anchor"
+        ],
+        [
+          "z",
+          1,
+          "control1"
+        ],
+        [
+          "é:子",
+          1,
+          "control2"
+        ]
+      ],
+      "order": [
+        "z",
+        "a",
+        "é:子"
+      ],
+      "duplicate": false
+    },
+    {
+      "name": "point slots remain distinct",
+      "targets": [
+        [
+          "x",
+          4,
+          "anchor"
+        ],
+        [
+          "x",
+          4,
+          "control1"
+        ],
+        [
+          "x",
+          4,
+          "control2"
+        ]
+      ],
+      "order": [
+        "x"
+      ],
+      "duplicate": false
+    },
+    {
+      "name": "exact duplicate across distant inputs",
+      "targets": [
+        [
+          "x",
+          4,
+          "anchor"
+        ],
+        [
+          "a",
+          4,
+          "anchor"
+        ],
+        [
+          "x",
+          4,
+          "control1"
+        ],
+        [
+          "x",
+          4,
+          "anchor"
+        ]
+      ],
+      "order": [
+        "x",
+        "a"
+      ],
+      "duplicate": true
+    },
+    {
+      "name": "same slot on different layers",
+      "targets": [
+        [
+          "x",
+          4,
+          "anchor"
+        ],
+        [
+          "a",
+          4,
+          "anchor"
+        ]
+      ],
+      "order": [
+        "x",
+        "a"
+      ],
+      "duplicate": false
+    },
+    {
+      "name": "empty drag",
+      "targets": [],
+      "order": [],
+      "duplicate": false
+    },
+    {
+      "name": "text identity compares by UTF-8 bytes",
+      "targets": [
+        [
+          "é",
+          0,
+          "anchor"
+        ],
+        [
+          "é",
+          0,
+          "anchor"
+        ],
+        [
+          "é",
+          0,
+          "anchor"
+        ]
+      ],
+      "order": [
+        "é",
+        "é"
+      ],
+      "duplicate": true
+    }
+  ],
+  "move": [
+    {
+      "name": "unconstrained",
+      "start": [
+        2,
+        1
+      ],
+      "cursor": [
+        12,
+        11
+      ],
+      "constrained": false,
+      "delta": [
+        10,
+        10
+      ]
+    },
+    {
+      "name": "tie keeps horizontal",
+      "start": [
+        2,
+        1
+      ],
+      "cursor": [
+        12,
+        11
+      ],
+      "constrained": true,
+      "delta": [
+        10,
+        0
+      ]
+    },
+    {
+      "name": "vertical negative",
+      "start": [
+        2,
+        1
+      ],
+      "cursor": [
+        5,
+        -9
+      ],
+      "constrained": true,
+      "delta": [
+        0,
+        -10
+      ]
+    },
+    {
+      "name": "stationary",
+      "start": [
+        0,
+        0
+      ],
+      "cursor": [
+        0,
+        0
+      ],
+      "constrained": false,
+      "delta": null
+    },
+    {
+      "name": "nonfinite vertical projected out",
+      "start": [
+        0,
+        "nan"
+      ],
+      "cursor": [
+        2,
+        1
+      ],
+      "constrained": true,
+      "delta": null
+    },
+    {
+      "name": "nonfinite horizontal projected out",
+      "start": [
+        "nan",
+        0
+      ],
+      "cursor": [
+        2,
+        1
+      ],
+      "constrained": true,
+      "delta": [
+        0,
+        1
+      ]
+    }
+  ]
+}

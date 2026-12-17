@@ -1,0 +1,7 @@
+# Installer Parent Capacity Audit
+
+Run `20261216T030559334Z-65166-z3as1e` failed a `proc_macro2` unit with a final parent-memory allowance of zero. The TypeScript admission helper returns zero when a declared parent grant has no readable matching plan, its identifier does not match the plan, or its live reservation cannot be read. The broker treats a unit above a zero parent allowance as a final refusal and its growth path does not grow a zero allowance. The log does not identify which of those conditions applied, so it does not prove the host actually had zero physical headroom.
+
+`repo capacity run --memory=<MB> -- <command>` documents a grant in the child's environment. Whether the nested install preserves the same plan and grant identity and the broker can read the matching live-format ledger is not established by that documentation; wrapping alone is not a verified repair for a mismatch or unreadable ledger.
+
+During a read-only inspection, a `repo tools exec node` attempt itself queued for capacity and was cancelled immediately. The format-9 gate reported three distinct unversioned older grant rows, two of 2,811 MB attributed to PID 68785 and one of 2,048 MB attributed to PID 68975, conservatively counted until those owners exit. Distinct grant IDs and a shared PID do not establish that rows are duplicate or removable. The same sample showed 7,011 MB available, 597 MB pressure charge, 3,276 MB floor, 542 MB unrealized reservations and a further 2,864 MB unavailable under the managed budget. No running work or ledger was changed by this audit.

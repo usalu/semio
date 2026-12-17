@@ -70,10 +70,11 @@ pub fn replay_log(file: &Path, generation: u32, tables: &mut Tables, memo: &mut 
     Ok(Replayed { size: data.len(), good: scan.good })
 }
 
-/// 🛟️ Replays the logs that extend the previous checkpoint of `generation`: `state.wal.prev` (generation G) and then `state.wal` (generation G, or G+1 after a rotation); a log of another generation is ignored and nothing after a torn log is applied (twin of `replayPrevious`).
-pub fn replay_previous(previous: &Path, newest: &Path, generation: u32, tables: &mut Tables, memo: &mut Memo) -> Result<(), LoadError> {
+/// ⏮️ Replays the logs that extend the previous checkpoint of `generation`: `state.wal.prev` of that generation, then `state.wal` of that generation or the next one; a torn log ends the replay, a corrupt one is corruption.
+/// @see ../../🟦️.ts `replayPrevious`
+pub fn replay_previous(previous: &Path, current: &Path, generation: u32, tables: &mut Tables, memo: &mut Memo) -> Result<(), LoadError> {
     let mut complete = true;
-    for (file, is_previous) in [(previous, true), (newest, false)] {
+    for (file, is_previous) in [(previous, true), (current, false)] {
         let Some((_, scan)) = wal::read(file)? else { continue };
         if scan.verdict == Verdict::Corrupt { return corrupt("log"); }
         let wanted = if is_previous || scan.generation == Some(generation) { generation } else { generation + 1 };

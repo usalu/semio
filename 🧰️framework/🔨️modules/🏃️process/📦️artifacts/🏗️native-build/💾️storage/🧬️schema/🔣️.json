@@ -428,47 +428,23 @@
         "journalCheckpointBytes": 524288,
         "journalCheckpointFile": "storage-checkpoint.jsonl",
         "journalProjectionCacheEntries": 8,
-        "informationMaximumBytes": 1048576,
-        "informationMaximumLines": 32768,
-        "informationAttempts": 8,
-        "informationBackoffMilliseconds": 75,
-        "attachAttempts": 4,
-        "attachBackoffMilliseconds": [
-          2000,
-          5000,
-          10000
-        ],
-        "attachBusyTexts": [
-          "Resource busy",
-          "resource busy",
-          "is busy",
-          "already attached",
-          "Device busy"
-        ],
-        "attachRetryableCodes": [
-          "attach-busy",
-          "attach-timeout"
-        ],
-        "recheckWindowMilliseconds": 500,
-        "recheckWindowMaximumMilliseconds": 5000,
         "publicationDirectory": ".publication",
-        "attachProgram": "/usr/sbin/diskutil",
-        "attachArguments": [
-          "image",
-          "attach",
-          "--nobrowse",
-          "--mountOptions",
-          "owners"
+        "reservedApplicationEntries": [
+          ".fseventsd",
+          ".metadata_never_index",
+          ".semio-reserve"
         ],
-        "attachMountPointFlag": "--mountPoint",
-        "attachFallbackProgram": "disk-image-utility",
-        "attachFallbackArguments": [
-          "attach",
-          "-nobrowse",
-          "-owners",
-          "on"
-        ],
-        "attachFallbackMountPointFlag": "-mountpoint",
+        "bootSession": {
+          "program": "/usr/sbin/sysctl",
+          "arguments": [
+            "-n",
+            "kern.bootsessionuuid"
+          ],
+          "linuxFile": "/proc/sys/kernel/random/boot_id",
+          "maximumBytes": 128,
+          "maximumAncestors": 64
+        },
+        "persistentNamespace": "persistent",
         "reclaim": {
           "version": 1,
           "description": "Freed blocks reach the host only when the image is attached through an UNMAP-capable stack. macOS: `diskutil image attach` (diskimagesd) forwards the APFS trim of a mounted volume to the raw file as hole punching, so a detached idle image is reclaimed by one attach and detach cycle; the legacy disk image utility attach stack never unmaps, which is why every image attaches through diskutil. Linux: the backing is a sparse loop file mounted with `discard` (or `fstrim`), which punches holes with FALLOC_FL_PUNCH_HOLE. Windows: the backing is a dynamic VHDX compacted with Optimize-VHD -Mode Full after the volume trimmed.",
@@ -509,26 +485,7 @@
               }
             }
           }
-        },
-        "mountProgram": "/sbin/mount",
-        "mountWithoutOwnersFlag": "noowners",
-        "reservedApplicationEntries": [
-          ".fseventsd",
-          ".metadata_never_index",
-          ".semio-reserve"
-        ],
-        "bootSession": {
-          "program": "/usr/sbin/sysctl",
-          "arguments": [
-            "-n",
-            "kern.bootsessionuuid"
-          ],
-          "linuxFile": "/proc/sys/kernel/random/boot_id",
-          "maximumBytes": 128,
-          "maximumAncestors": 64
-        },
-        "persistentNamespace": "persistent",
-        "publicationFormat": "ancestry-bound-v1"
+        }
       }
     },
     "ImageReceipt": {

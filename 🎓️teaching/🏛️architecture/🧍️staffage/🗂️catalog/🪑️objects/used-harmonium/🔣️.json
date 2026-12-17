@@ -18241,29 +18241,51 @@
     }
    },
    "500": {
-    "status": "unavailable",
-    "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "At 1:500 the harmonium is 2.4 mm wide, 1.1 mm deep and 2.3 mm high on paper, under the 3 mm a recognisable drawing needs, and its 22 mm side panels, the 30 mm keyboard and the 60 mm stop rail shrink to 0.04 to 0.12 mm, below the printable feature of 0.2 mm; draw it at 1:200 or larger.",
-     "de": "Bei 1:500 ist das Harmonium auf Papier 2,4 mm breit, 1,1 mm tief und 2,3 mm hoch, unter den 3 mm, die eine erkennbare Zeichnung braucht, und seine 22 mm starken Seitenwände, die 30 mm hohe Klaviatur und die 60 mm hohe Registerleiste schrumpfen auf 0,04 bis 0,12 mm, unter das druckbare Merkmal von 0,2 mm; bei 1:200 oder größer zeichnen."
-    },
-    "limitingFeature": {
-     "en": "Stop rail 60 mm high",
-     "de": "Registerleiste 60 mm hoch"
-    },
-    "limitingSizeM": 0.06,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
-     },
-     {
-      "kind": "scale",
-      "denominator": 100
-     }
-    ]
-   }
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.18, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "crest", "bone": "case", "role": "body", "z": 2.0, "filled": true, "tone": 0.38, "region": "case", "material": "veneered-softwood", "kind": "poly", "points": [[0, 0.98], [0.075, 0.98], [0.075, 1.15], [0, 1.15]], "closed": true},
+            {"id": "keys", "bone": "case", "role": "body", "z": 2.1, "filled": true, "tone": 0.88, "region": "keys", "material": "celluloid", "kind": "poly", "points": [[0.42, 0.655], [0.525, 0.655], [0.525, 0.735], [0.42, 0.735]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.525, "z1": 0.525}},
+            {"id": "treadle-left", "bone": "treadle-l", "role": "body", "z": 2.2, "filled": true, "tone": 0.5, "region": "treadles", "material": "beech", "kind": "poly", "points": [[0, -0.075], [0.34, -0.075], [0.34, 0], [0, 0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.025, "z1": 0.185}},
+            {"id": "treadle-right", "bone": "treadle-r", "role": "body", "z": 2.2, "filled": true, "tone": 0.5, "region": "treadles", "material": "beech", "kind": "poly", "points": [[0, -0.075], [0.34, -0.075], [0.34, 0], [0, 0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.185, "z1": -0.025}},
+            {"id": "case", "bone": "case", "role": "body", "z": 3.0, "filled": true, "tone": 0.42, "regions": ["case", "bellows"], "material": "veneered-softwood", "kind": "poly", "points": [[0, 0], [0.525, 0], [0.53, 0.745], [0.46, 0.765], [0.42, 0.825], [0.42, 0.98], [0, 0.98]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.6, "z1": 0.6}},
+            {"id": "desk", "bone": "desk", "role": "body", "z": 3.1, "filled": true, "tone": 0.44, "region": "case", "material": "veneered-softwood", "kind": "poly", "points": [[0, -0.085], [0.22, -0.085], [0.22, -0.01], [0, -0.01]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.35, "z1": 0.35}},
+            {"id": "lid", "bone": "lid", "role": "body", "z": 3.2, "filled": true, "tone": 0.4, "region": "case", "material": "veneered-softwood", "kind": "poly", "points": [[0, -0.065], [0.4, -0.065], [0.4, 0.01], [0, 0.01]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.6, "z1": 0.6}}
+          ],
+          "front": [
+            {"id": "crest", "bone": "case", "role": "body", "z": 2.0, "filled": true, "tone": 0.38, "region": "case", "material": "veneered-softwood", "kind": "poly", "points": [[-0.56, 0.98], [-0.56, 1.05], [0, 1.15], [0.56, 1.05], [0.56, 0.98]], "closed": true},
+            {"id": "desk", "bone": "desk", "role": "body", "z": 2.3, "filled": true, "tone": 0.44, "region": "case", "material": "veneered-softwood", "kind": "poly", "points": [[0, -0.085], [0.22, -0.085], [0.22, -0.01], [0, -0.01]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.35, "z1": 0.35}},
+            {"id": "lid", "bone": "lid", "role": "body", "z": 2.5, "filled": true, "tone": 0.4, "region": "case", "material": "veneered-softwood", "kind": "poly", "points": [[0, -0.065], [0.4, -0.065], [0.4, 0.01], [0, 0.01]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.6, "z1": 0.6}},
+            {"id": "case", "bone": "case", "role": "body", "z": 3.0, "filled": true, "tone": 0.42, "regions": ["case", "bellows"], "material": "veneered-softwood", "kind": "poly", "points": [[0, 0], [0.525, 0], [0.53, 0.745], [0.46, 0.765], [0.42, 0.825], [0.42, 0.98], [0, 0.98]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.6, "z1": 0.6}},
+            {"id": "treadle-left", "bone": "treadle-l", "role": "body", "z": 3.3, "filled": true, "tone": 0.5, "region": "treadles", "material": "beech", "kind": "poly", "points": [[0, -0.075], [0.34, -0.075], [0.34, 0], [0, 0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.025, "z1": 0.185}},
+            {"id": "treadle-right", "bone": "treadle-r", "role": "body", "z": 3.3, "filled": true, "tone": 0.5, "region": "treadles", "material": "beech", "kind": "poly", "points": [[0, -0.075], [0.34, -0.075], [0.34, 0], [0, 0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.185, "z1": -0.025}},
+            {"id": "keys", "bone": "case", "role": "body", "z": 3.4, "filled": true, "tone": 0.88, "region": "keys", "material": "celluloid", "kind": "poly", "points": [[0.42, 0.655], [0.525, 0.655], [0.525, 0.735], [0.42, 0.735]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.525, "z1": 0.525}}
+          ],
+          "plan": [
+            {"id": "treadle-left", "bone": "treadle-l", "role": "body", "z": 1.0, "filled": true, "tone": 0.5, "region": "treadles", "material": "beech", "kind": "poly", "points": [[0, -0.075], [0.34, -0.075], [0.34, 0], [0, 0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.025, "z1": 0.185}},
+            {"id": "treadle-right", "bone": "treadle-r", "role": "body", "z": 1.0, "filled": true, "tone": 0.5, "region": "treadles", "material": "beech", "kind": "poly", "points": [[0, -0.075], [0.34, -0.075], [0.34, 0], [0, 0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.185, "z1": -0.025}},
+            {"id": "case", "bone": "case", "role": "body", "z": 3.0, "filled": true, "tone": 0.42, "regions": ["case", "bellows"], "material": "veneered-softwood", "kind": "poly", "points": [[0, 0], [0.525, 0], [0.53, 0.745], [0.46, 0.765], [0.42, 0.825], [0.42, 0.98], [0, 0.98]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.6, "z1": 0.6}},
+            {"id": "keys", "bone": "case", "role": "body", "z": 3.1, "filled": true, "tone": 0.88, "region": "keys", "material": "celluloid", "kind": "poly", "points": [[0.42, 0.655], [0.525, 0.655], [0.525, 0.735], [0.42, 0.735]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.525, "z1": 0.525}},
+            {"id": "lid", "bone": "lid", "role": "body", "z": 3.5, "filled": true, "tone": 0.4, "region": "case", "material": "veneered-softwood", "kind": "poly", "points": [[0, -0.065], [0.4, -0.065], [0.4, 0.01], [0, 0.01]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.6, "z1": 0.6}},
+            {"id": "desk", "bone": "desk", "role": "body", "z": 3.7, "filled": true, "tone": 0.44, "region": "case", "material": "veneered-softwood", "kind": "poly", "points": [[0, -0.085], [0.22, -0.085], [0.22, -0.01], [0, -0.01]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.35, "z1": 0.35}},
+            {"id": "crest", "bone": "case", "role": "body", "z": 4.0, "filled": true, "tone": 0.38, "region": "case", "material": "veneered-softwood", "kind": "poly", "points": [[0, -0.56], [0.075, -0.56], [0.075, 0.56], [0, 0.56]], "closed": true}
+          ]
+        },
+        "decisions": {
+          "silhouette": {"en": "An upright block with a gable, 2.4 mm wide, 1.1 mm deep and 2.3 mm high on paper: the case as its side outline with the key shelf swept over the full 1200 mm, the lid slab and the music desk on it, the crest board as a low gable in the front view, the keys as one light band between the cheeks and the two treadles in the knee hole, the true views of the 1:500 body. Lid, desk and treadles are swept profiles on their own bones and turn in the three views alike.", "de": "Ein aufrechter Block mit Giebel, auf Papier 2,4 mm breit, 1,1 mm tief und 2,3 mm hoch: das Gehäuse als sein Seitenumriss mit dem Tastenvorsprung, über die vollen 1200 mm gezogen, darauf die Deckelplatte und das Notenpult, das Kopfbrett als flacher Giebel in der Vorderansicht, die Tasten als ein helles Band zwischen den Wangen und die zwei Tretschemel im Knieraum, die wahren Ansichten des 1:500-Körpers. Deckel, Pult und Schemel sind gezogene Profile an ihren eigenen Knochen und drehen in den drei Ansichten gleich."},
+          "retained": {"en": "Case, key band, lid, music desk, crest and both treadles.", "de": "Gehäuse, Tastenband, Deckel, Notenpult, Kopfbrett und beide Tretschemel."},
+          "merged": {"en": "Side cheeks, back, bottom, action, reservoir, knee board, cheek blocks and stop rail are one case block; the knee hole is closed; the keys are one band of 105 by 80 mm.", "de": "Seitenwangen, Rückwand, Boden, Spielwerk, Magazinbalg, Kniebrett, Backenklötze und Registerleiste sind ein Gehäuseblock; der Knieraum ist geschlossen; die Tasten sind ein Band von 105 mal 80 mm."},
+          "omitted": {"en": "The fall, the stop knobs, the exhausters with their straps, the knee hole and the mouldings.", "de": "Die Tastenklappe, die Registerknöpfe, die Schöpfbälge mit ihren Riemen, der Knieraum und die Profile."},
+          "thinElements": {"en": "Nothing is thickened: lid, desk, crest and treadles are 75 mm (0.15 mm on paper); the strips of the case and the crest that show beside the lid are 30 mm (0.06 mm) and are carried by the body pen of 0.18 mm.", "de": "Nichts ist verdickt: Deckel, Pult, Kopfbrett und Schemel messen 75 mm (0,15 mm auf Papier); die Streifen von Gehäuse und Kopfbrett, die neben dem Deckel sichtbar sind, messen 30 mm (0,06 mm) und werden vom Körperstift von 0,18 mm getragen."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Case 0.42, keys 0.88, treadles 0.5, lid 0.4, desk 0.44, crest 0.38; one body pen of 0.18 mm.", "de": "Gehäuse 0,42, Tasten 0,88, Schemel 0,5, Deckel 0,4, Pult 0,44, Kopfbrett 0,38; ein Körperstift von 0,18 mm."},
+          "overlays": {"en": "The case block carries case and bellows, the band the keys, the treadles their region.", "de": "Der Gehäuseblock trägt Gehäuse und Bälge, das Band die Tasten, die Schemel ihre Region."}
+        }
+      }
   },
   "symbols": [],
   "poses": [

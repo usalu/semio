@@ -1,0 +1,12 @@
+--- a/🧰️framework/🔨️modules/🌱️value/♻️retirement/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/♻️retirement/🦀️.rs
+@@ -881,1 +881,9 @@
++impl<T: RetireOwned, const N: usize> PagedListRetirement<T, N> {
++    /// 📦️ Retires an explicitly grouped plain sample owner a funded leaf at a time.
++    pub fn from_plain_pages(owner: crate::list::PagedList<T,N>) -> Result<Self, crate::list::PagedList<T,N>> {
++        if std::mem::needs_drop::<T>() || size_of::<T>() == 0 || T::retirement_element_copy_bytes() != size_of::<T>() { return Err(owner); }
++        Ok(Self { owner: ManuallyDrop::new(owner), released: false, octet_pages: true, pending: ManuallyDrop::new(None), detached: None })
++    }
++}
++
+ impl<T: RetireOwned, const N: usize> RetirementCursor for PagedListRetirement<T, N> {

@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "id": "exact",
+      "operation": "19",
+      "generation": "7",
+      "claimed": true
+    },
+    {
+      "id": "foreign-operation",
+      "operation": "20",
+      "generation": "7",
+      "claimed": false
+    },
+    {
+      "id": "foreign-generation",
+      "operation": "19",
+      "generation": "8",
+      "claimed": false
+    }
+  ]
+}

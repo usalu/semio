@@ -3,6 +3,11 @@
 use super::*;
 use std::ffi::OsString;
 
+#[path = "🏁️command/🦀️.rs"]
+mod command;
+
+pub use command::{InstalledDispatch, InstalledInvocation};
+
 struct Layout { root: PathBuf, executable: PathBuf, bootstrap: Option<PathBuf> }
 
 fn parts(key: &str) -> PathBuf {
@@ -350,14 +355,7 @@ pub fn active_installation() -> Option<(String, PathBuf)> {
 
 /// 🚀️ Returns the immutable frontend for a stable installed invocation.
 pub fn dispatch_installed() -> io::Result<Option<PathBuf>> {
-    let current = std::env::current_exe()?;
-    let Some(root) = installed_root(&current) else { return Ok(None); };
-    let store = match Store::open(&root, Platform::host()) {
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
-        other => other?,
-    };
-    if dispatcher(&store, "nativeDispatch")?.is_none() && dispatcher(&store, "dispatch")?.is_none() { return Ok(None); }
-    store.active()?.map(|selected| Some(selected.frontend)).ok_or_else(|| refused("Managed repository installation must have an active generation"))
+    InstalledDispatch::current().map(|plan| plan.map(|plan| plan.frontend().to_path_buf()))
 }
 
 #[cfg(test)]

@@ -11,7 +11,7 @@ pub struct Volume {
 pub enum Observation {
     Retained,
     Unmeasurable,
-    Measured { host: Volume, rust_image: Option<Volume> },
+    Measured { host: Volume },
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -45,13 +45,12 @@ pub fn wait(
         if cancelled() { return Outcome::Cancelled; }
         let observation=observe();
         if cancelled(){return Outcome::Cancelled;}
-        let (host, image) = match observation {
+        let host = match observation {
             Observation::Retained => return Outcome::Retained,
             Observation::Unmeasurable => return if last_report.is_some() { Outcome::Waited } else { Outcome::Clear },
-            Observation::Measured { host, rust_image } => (host, rust_image),
+            Observation::Measured { host } => host,
         };
-        let image_short = image.filter(|volume| volume.free < volume.minimum);
-        if host.free >= host.minimum && image_short.is_none() {
+        if host.free >= host.minimum {
             if last_report.is_none() { return Outcome::Clear; }
             report(Notice::Done(host));
             return Outcome::Waited;
@@ -68,7 +67,7 @@ pub fn wait(
         }
         if last_report.is_none_or(|last| now.saturating_sub(last) >= rules.progress_ms) {
             last_report = Some(now);
-            report(Notice::Waiting { volume: image_short.unwrap_or(host), progress, elapsed: now, maximum });
+            report(Notice::Waiting { volume: host, progress, elapsed: now, maximum });
         }
         poll(rules.poll_ms);
     }
@@ -143,7 +142,7 @@ pub fn hard_bytes(total:u64,alignment:u64,base:Rule,hard:Rule,soft:Rule)->u64 {
     if candidate<rule_bytes(soft,total,alignment){candidate}else{rule_bytes(base,total,alignment)}
 }
 
-/// 🧮️ Formats host and image bytes in the original binary units.
+/// 🧮️ Formats host bytes in the original binary units.
 pub fn format_bytes(value:f64)->String {
     let mut bytes=value.max(0.);
     let units=["B","KiB","MiB","GiB","TiB"];

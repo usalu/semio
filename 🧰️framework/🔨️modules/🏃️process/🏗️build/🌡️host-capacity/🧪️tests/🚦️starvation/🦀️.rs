@@ -53,7 +53,7 @@ fn play(fixture: &Value, head_of_line: bool) -> Option<u64> {
         }
         let used: f64 = ledger.iter().map(|row| row["reservedMegabytes"].as_f64().unwrap()).sum();
         let host = json!({"version": 1, "atMs": now, "platform": "darwin", "cores": 16, "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": fixture["totalMegabytes"].as_f64().unwrap() - fixture["foreignMegabytes"].as_f64().unwrap() - used,
-            "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760, "attachedImages": 0});
+            "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760});
         let evaluation = evaluate(&policy, &host, &ledger, &queue, now, &|| false).expect("evaluation");
         let admitted: Vec<(String, f64)> = evaluation["decisions"].as_array().unwrap().iter().filter(|row| row["verdict"] == "admit")
             .map(|row| (row["id"].as_str().unwrap().to_owned(), row["reservedMegabytes"].as_f64().unwrap())).collect();

@@ -1,0 +1,239 @@
+{
+  "units": "m",
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      1.2,
+      1,
+      0.12
+    ]
+  ],
+  "datum": [
+    0,
+    0.5,
+    0.12
+  ],
+  "machine": {
+    "radius": 0.35,
+    "kerf": 0.005,
+    "maxDepth": 0.27,
+    "exposure": 0.15,
+    "exitClearance": 0.02,
+    "feedTravel": 2,
+    "minimumSide": 0.25,
+    "guardWidth": 0.04,
+    "guardHeight": 0.56,
+    "axleRadius": 0.04,
+    "axleReach": 0.06,
+    "wheelRadius": 0.08,
+    "wheelWidth": 0.04,
+    "wheelTrack": 0.3,
+    "wheelbase": 0.5,
+    "motorSize": [
+      0.45,
+      0.24,
+      0.25
+    ],
+    "motorOffset": [
+      0,
+      -0.18,
+      0.3
+    ],
+    "supportLeft": [
+      [
+        -0.75,
+        0.17
+      ],
+      [
+        1.95,
+        0.23
+      ]
+    ],
+    "supportRight": [
+      [
+        -0.75,
+        0.77
+      ],
+      [
+        1.95,
+        0.83
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok"
+    },
+    {
+      "id": "translated",
+      "shift": [
+        4.1,
+        -3.3,
+        2
+      ],
+      "expect": "Ok"
+    },
+    {
+      "id": "fresh",
+      "material": "FreshConcrete",
+      "expect": "Material"
+    },
+    {
+      "id": "wrong-face",
+      "datum": [
+        0,
+        0.5,
+        0.11
+      ],
+      "expect": "Datum"
+    },
+    {
+      "id": "too-shallow",
+      "machine": {
+        "exposure": 0.13
+      },
+      "expect": "Exposure"
+    },
+    {
+      "id": "stock-too-thick",
+      "machine": {
+        "maxDepth": 0.1
+      },
+      "expect": "Exposure"
+    },
+    {
+      "id": "feed-short",
+      "machine": {
+        "feedTravel": 1.8
+      },
+      "expect": "Travel"
+    },
+    {
+      "id": "small-side",
+      "datum": [
+        0,
+        0.2,
+        0.12
+      ],
+      "expect": "Side"
+    },
+    {
+      "id": "off-support",
+      "machine": {
+        "supportLeft": [
+          [
+            -0.6,
+            0.17
+          ],
+          [
+            1.95,
+            0.23
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "short-guard",
+      "machine": {
+        "guardHeight": 0.4
+      },
+      "expect": "Guard"
+    },
+    {
+      "id": "wheel-obstacle",
+      "occupied": [
+        [
+          [
+            -0.5,
+            0.18,
+            0.13
+          ],
+          [
+            -0.45,
+            0.22,
+            0.2
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "upper-disc-obstacle",
+      "occupied": [
+        [
+          [
+            1.65,
+            0.498,
+            0.55
+          ],
+          [
+            1.68,
+            0.502,
+            0.59
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "motor-obstacle",
+      "occupied": [
+        [
+          [
+            0.5,
+            0.25,
+            0.35
+          ],
+          [
+            0.55,
+            0.3,
+            0.4
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "axle-obstacle",
+      "occupied": [
+        [
+          [
+            0.5,
+            0.54,
+            0.3
+          ],
+          [
+            0.53,
+            0.55,
+            0.34
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "member-stock-overlap",
+      "occupied": [
+        [
+          [
+            0.6,
+            0.9,
+            0.03
+          ],
+          [
+            0.65,
+            0.95,
+            0.08
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    }
+  ]
+}

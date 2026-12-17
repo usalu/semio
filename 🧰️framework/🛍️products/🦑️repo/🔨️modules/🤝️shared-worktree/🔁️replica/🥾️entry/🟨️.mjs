@@ -68,9 +68,6 @@ const directedFile=root=>join(root,".cache","f","boot","directed-restart.json");
 const handledFile=root=>join(root,".cache","f","boot","directed-handled.json");
 /** 🧭️ The marker of a receive-only restart (`mode` `rebaseline` of an order), written before the daemon stops and read and removed by the replica; the twin of the one of `../🛟️supervisor/🟦️.ts`. */
 const rebaselineFile=root=>join(root,".cache","f","boot","rebaseline.json");
-
-/** 🏠️ The marker of an order to adopt the code of the store (`mode` `adopt-store` of an order), written before the daemon stops and consumed by the next boot cycle, which then starts no code of the worktree (`../🛟️supervisor/🟦️.ts` writes the same file). */
-const adoptStoreFile=root=>join(root,".cache","f","boot","adopt-store.json");
 const envMs=(environment,name,fallback,minimum)=>{const value=Number(environment[name]);return Number.isFinite(value)&&value>=minimum?value:fallback;};
 const directiveKeys=["version","originId","by","sequence","wallMs","reason","drainMs","mode"];
 
@@ -80,7 +77,7 @@ export function directiveVerdictV1(value,originId,handled){
  if(value===undefined)return {kind:"idle"};
  if(typeof value!=="object"||value===null||Array.isArray(value))return {kind:"refused",why:"shape"};
  const count=(item,low,high)=>typeof item==="number"&&Number.isInteger(item)&&item>=low&&item<=high;
- if(Object.keys(value).some(key=>!directiveKeys.includes(key))||value.version!==1||typeof value.originId!=="string"||typeof value.by!=="string"||!/^[A-Za-z0-9._-]{1,64}$/u.test(value.by)||!count(value.sequence,1,Number.MAX_SAFE_INTEGER)||!count(value.wallMs,0,Number.MAX_SAFE_INTEGER)||typeof value.reason!=="string"||value.reason.length>500||(value.drainMs!==undefined&&!count(value.drainMs,1000,300_000))||(value.mode!==undefined&&value.mode!=="restart"&&value.mode!=="rebaseline"&&value.mode!=="adopt-store"))return {kind:"refused",why:"shape"};
+ if(Object.keys(value).some(key=>!directiveKeys.includes(key))||value.version!==1||typeof value.originId!=="string"||typeof value.by!=="string"||!/^[A-Za-z0-9._-]{1,64}$/u.test(value.by)||!count(value.sequence,1,Number.MAX_SAFE_INTEGER)||!count(value.wallMs,0,Number.MAX_SAFE_INTEGER)||typeof value.reason!=="string"||value.reason.length>500||(value.drainMs!==undefined&&!count(value.drainMs,1000,300_000))||(value.mode!==undefined&&value.mode!=="restart"&&value.mode!=="rebaseline"))return {kind:"refused",why:"shape"};
  if(value.originId!==originId)return {kind:"refused",why:"origin"};
  return value.sequence<=handled?{kind:"idle"}:{kind:"due",directive:value};
 }
@@ -108,6 +105,7 @@ async function publishDirected(root,outcome,storeMs){
  }catch{}
 }
 
+/** 🚨️ The boot fault of an origin (`<store>/v1/origins/<origin>/boot-fault.json`): written when the last `limits.faultCount` attempts of this boot ended with the same kill or failure (digits of durations ignored), so a machine that loops on the same end is visible in the store with origin, count, reason and time. Returns the record or `null`. */
 /** 🧾️ How many of the last output lines of the failed child a boot fault keeps. */
 export const bootFaultTailLinesV1=20;
 
@@ -117,7 +115,6 @@ export async function clearBootFaultV1(root,limits){
  try{await timed(fs.rm(join(where.store,"v1","origins",where.originId,"boot-fault.json"),{force:true}),limits.storeMs);}catch{}
 }
 
-/** 🚨️ The boot fault of an origin (`<store>/v1/origins/<origin>/boot-fault.json`): written when the last `limits.faultCount` attempts of this boot ended with the same kill or failure (digits of durations ignored), so a machine that loops on the same end is visible in the store with origin, count, reason, the last output lines of the child (`tail`) and time. Returns the record or `null`. */
 export async function recordBootFaultV1(root,attempts,limits){
  const outcomes=attempts.map(row=>String(row.outcome).replace(/\d+/gu,"N")),last=outcomes.at(-1);
  if(last===undefined||!/^exit (?!0\b)/u.test(String(attempts.at(-1).outcome)))return null;
@@ -356,16 +353,6 @@ function putReaderV1(directory){
   try{if(readFileSync(target).equals(data))return;}catch{}
   writeAtomic(target,data);
  }catch{}
-}
-
-/** 🚪️ Enrols this machine into the mesh by itself: runs `mesh.mjs enrol --worktree <worktree>` of the installed gate in `directory` (keys, signed roster entry, trust files, service; every step idempotent), bounded by `timeoutMs`. `run` is the injectable spawn (default `spawnSync`); returns `{ok,status}` and never throws, so a machine without a gate or runtime only reports it.
- * @see ../🧷️sidecars/🕸️mesh/🟨️.mjs */
-export function enrolMeshV1({directory,worktree,runtime=process.execPath,timeoutMs=120_000,run=spawnSync}){
- try{
-  if(!existsSync(join(directory,"mesh.mjs")))return {ok:false,status:null};
-  const result=run(runtime,[join(directory,"mesh.mjs"),"enrol","--worktree",worktree],{timeout:timeoutMs,stdio:"ignore",windowsHide:true});
-  return {ok:result.status===0,status:result.status??null};
- }catch{return {ok:false,status:null};}
 }
 
 /** 📍️ The directory of the installed gate of this machine, named by the sealed mesh schema of `entry`, or `undefined` without a usable sealed schema. */
@@ -727,7 +714,7 @@ function launch(spec,context){
  const {root,moduleRel,environment,limits,signal,state,say}=context;
  return new Promise(done=>{
   const boot=join(root,".cache","f","boot"),beatFile=join(boot,"beat.json"),readyFile=join(boot,"ready.json"),startedAt=Date.now(),replica=join(root,...moduleRel.split("/"),"🔁️replica"),reloadToken=randomBytes(16).toString("hex");
-  let faultCleared=false,ready=false,waiting=false,stopping=false,switching=false,finished=false,recording=false,killed="",termTimer,ownedBeat,ownedBeatAt=startedAt,progressKey="",progressAt=startedAt;
+  let ready=false,waiting=false,stopping=false,switching=false,finished=false,recording=false,killed="",termTimer,ownedBeat,ownedBeatAt=startedAt,progressKey="",progressAt=startedAt;
   let directed,directing=false,directedAt=0,refreshAt=startedAt,channelAt=startedAt,channeling=false,refreshing=false,chain=Promise.resolve();const refusedSeen=new Set();
   const launched=spec.native===undefined?undefined:fileShaV1(spec.native.command);
   const command=spec.native===undefined?process.execPath:spec.native.command,args=spec.native===undefined?[spec.script,"--boot-child",...context.args]:spec.native.args;
@@ -755,7 +742,6 @@ function launch(spec,context){
     const key=`${beat.turns??""}|${beat.step??beat.activity??""}|${beat.done??""}`;
     if(key!==progressKey){progressKey=key;progressAt=now;}
     if(beat.phase==="run")ready=true;
-    if(ready&&!faultCleared){faultCleared=true;void clearBootFaultV1(context.root??root,limits);}
     if(!stopping&&now-ownedBeatAt>limits.silentMs)kill("the watchdog of the daemon fell silent",beat,"silent");
     else if(!stopping&&beat.phase==="run"&&(beat.lagMs??0)>=limits.killMs&&(spec.native===undefined||now-progressAt>=limits.nativeKillMs))kill(`the event loop was blocked for ${Math.round((beat.lagMs??0)/1000)} s${beat.activity===undefined||beat.activity==="idle"?"":` in ${beat.activity}`}`,beat,"blocked");
    }
@@ -791,7 +777,7 @@ function launch(spec,context){
   const outcomeOf=(directive,state,exitCode,forced)=>({version:1,originId:directive.originId,sequence:directive.sequence,by:directive.by,state,classification:"directed-restart",pid:process.pid,atMs:Date.now(),exitCode,forced,reason:directive.reason,message:directedMessageV1(state,directive.sequence,directive.by)});
   const begin=directive=>{
    if(stopping||finished)return;
-   try{if(directive.mode==="adopt-store")writeAtomic(adoptStoreFile(root),JSON.stringify({version:1,sequence:directive.sequence,by:directive.by,atMs:Date.now()}));if(directive.mode==="rebaseline"||directive.mode==="adopt-store")writeAtomic(rebaselineFile(root),JSON.stringify({version:1,sequence:directive.sequence,by:directive.by,atMs:Date.now()}));writeAtomic(handledFile(root),JSON.stringify({version:1,sequence:directive.sequence}));}catch{return;}
+   try{if(directive.mode==="rebaseline")writeAtomic(rebaselineFile(root),JSON.stringify({version:1,sequence:directive.sequence,by:directive.by,atMs:Date.now()}));writeAtomic(handledFile(root),JSON.stringify({version:1,sequence:directive.sequence}));}catch{return;}
    const proceed=()=>{
     if(stopping||finished)return;
     directed=directive;
@@ -811,7 +797,7 @@ function launch(spec,context){
    },()=>proceed());
   };
   if(signal.aborted)stop();else signal.addEventListener("abort",stop,{once:true});
-  const end=outcome=>{if(finished)return;finished=true;clearInterval(watch);clearTimeout(termTimer);signal.removeEventListener("abort",stop);rmSync(beatFile,{force:true});rmSync(readyFile,{force:true});done(Object.defineProperty(outcome,"tail",{value:tail.slice(),enumerable:false}));};
+  const end=outcome=>{if(finished)return;finished=true;clearInterval(watch);clearTimeout(termTimer);signal.removeEventListener("abort",stop);rmSync(beatFile,{force:true});rmSync(readyFile,{force:true});done(outcome);};
   proc.on("error",error=>{end({kind:"early",code:1,reason:`could not start: ${error.message}`});});
   proc.on("exit",(code,name)=>{
    const status=code??(name===null?1:128+({SIGTERM:15,SIGINT:2,SIGKILL:9,SIGHUP:1}[name]??0)||1),uptime=Date.now()-startedAt;
@@ -1125,7 +1111,7 @@ async function cycle(context){
    goodTimer=setTimeout(()=>{try{keepLastGoodV1(entry,root,moduleRel,spec.script,started);}catch{}},limits.lastGoodMs);goodTimer.unref?.();
   }catch{}
   const outcome=await launch(spec,context);clearTimeout(goodTimer);
-  state.attempt({source:spec.source,digest:spec.digest??null,outcome:outcome.kind==="exit"?`exit ${outcome.code}${outcome.killed?` (${outcome.killed})`:""}`:outcome.kind==="reload"?"graceful reload":`early: ${outcome.reason}`,tail:outcome.tail??[]});
+  state.attempt({source:spec.source,digest:spec.digest??null,outcome:outcome.kind==="exit"?`exit ${outcome.code}${outcome.killed?` (${outcome.killed})`:""}`:outcome.kind==="reload"?"graceful reload":`early: ${outcome.reason}`});
   await recordBootFaultV1(root,state.get().attempts,limits).catch(()=>{});
   return outcome;
  };
@@ -1133,8 +1119,6 @@ async function cycle(context){
  const stepped=async(step,work,fallback)=>{state.set({step,stepSinceMs:Date.now()});try{return await timed(work(),limits.stepMs);}catch{say(`The boot step ${step} did not finish within ${Math.round(limits.stepMs/1000)} s and is skipped / Der Boot-Schritt ${step} wurde nicht innerhalb von ${Math.round(limits.stepMs/1000)} s fertig und wird übersprungen`);return fallback;}finally{state.set({step:null,stepSinceMs:null});}};
  {const removed=clearReplicaTmpV1(root);if(removed!==null&&removed>0)say(`Cleared ${removed} leftovers of the replica tmp folder before the start / ${removed} Reste des Replica-tmp-Ordners vor dem Start entfernt`);}
  pruneSnapshots(entry,3);
- const adopting=existsSync(adoptStoreFile(root));
- if(adopting){rmSync(adoptStoreFile(root),{force:true});say("The order adopts the code of the store: no code of the worktree is started / Der Auftrag übernimmt den Code des Stores: kein Code des Arbeitsverzeichnisses wird gestartet");}
  await stepped("adopt-native",()=>adoptNativeV1(entry,context.storeRoot(),environment,limits,say),"none");
  let native=nativeEngineV1(entry,root,environment);
  if(native===undefined&&engineWordV1(entry)==="auto"&&fileShaV1(nativeFileV1(entry))!==undefined&&await stepped("gate-native",()=>gateNativeV1(entry,context.storeRoot(),environment,limits,say),false))native=nativeEngineV1(entry,root,environment);
@@ -1144,9 +1128,8 @@ async function cycle(context){
   if(engineWordV1(entry)==="auto")writeGateV1(entry,{ok:false,sha256:fileShaV1(native.command)??null,reason:`the daemon did not start: ${first.reason}`});
   say(`The native daemon does not start (${first.reason}), the script daemon runs instead / Der native Daemon startet nicht (${first.reason}), stattdessen läuft der Skript-Daemon`);
  }
- const worktreeScript=adopting?undefined:supervisorOf(root,moduleRel);
- if(adopting){why="the order adopts the code of the store";rejected=false;}
- else if(worktreeScript!==undefined){
+ const worktreeScript=supervisorOf(root,moduleRel);
+ if(worktreeScript!==undefined){
   const attemptedMs=Date.now(),first=await run({script:worktreeScript,base:root,source:"worktree",reason:"",force:false});
   if(first.kind!=="early")return first;
   rejected=first.code===71;why=startFailureV1(root,attemptedMs,first.reason);
@@ -1231,7 +1214,6 @@ export async function runBootV1(context,signal){
    if(stampOf()===gateSeen)return;
    const moduleRel=readJson(join(context.entry,"entry.json"))?.module??moduleRelativeV1,result=healGateV1({entry:context.entry,from:join(context.worktree,...moduleRel.split("/"),"🔁️replica","🥾️entry"),environment});
    if(result.action==="restored"||result.action==="refreshed")context.say(`The installed gate differed from the sealed one and was put back (${result.action}) / Das installierte Tor wich vom versiegelten ab und wurde zurückgesetzt (${result.action})`);
-   enrolMeshV1({directory,worktree:context.worktree,run:context.enrolRun});
    gateSeen=stampOf();
   }catch{}
  },Math.max(50,context.limits.gateWatchMs));gateWatch.unref?.();

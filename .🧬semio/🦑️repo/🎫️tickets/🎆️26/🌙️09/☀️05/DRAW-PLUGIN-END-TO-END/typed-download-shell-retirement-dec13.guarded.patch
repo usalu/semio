@@ -1,0 +1,237 @@
+--- a/🧰️framework/🔨️modules/🎠️kernel/⚡️effect/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/⚡️effect/🟦️.ts
+@@ -16,6 +16,23 @@
+  * `requestFileOpen`/`requestMediaFrames`/`spawnPluginInstance`/`openDialog`/`dispatchAction` gained
+  * `req` now that they complete; `invokeExtension` lost `responseAction` and gained `req`.
+  */
++/** 🪪 The complete retained token carried inside the host adapter. */
++export type TypedDownloadOrigin = Readonly<{ receiver: number; operation: bigint; generation: bigint; sequence: number; attempt: number }>;
++export type TypedDownloadRead = { readonly tag: "chunk"; readonly val: Uint8Array } | { readonly tag: "complete" | "pending" | "unknown" };
++export type TypedDownloadRetirement = "accepted" | "pending" | "unknown";
++export type TypedDownloadPort = Readonly<{
++  read: (origin: TypedDownloadOrigin) => Promise<TypedDownloadRead>;
++  retire: (origin: TypedDownloadOrigin) => Promise<TypedDownloadRetirement>;
++  drive: () => Promise<void>;
++}>;
++type CapturedTypedDownload = Readonly<{
++  filename: string;
++  mimeType: string;
++  encoding: "identity" | "base64";
++  origin: TypedDownloadOrigin;
++  port: TypedDownloadPort;
++}>;
++
+ export type Effect =
+   | "requestSync"
+   | { readonly openWindow: { readonly req: number; readonly kind: string; readonly params: unknown } }
+@@ -27,6 +44,8 @@
+   | { readonly loadDocument: { readonly pack: readonly number[]; readonly spr: readonly number[] }; readonly operationOrigin?: { readonly receiver: number; readonly operation: bigint; readonly generation: bigint; readonly sequence: number; readonly attempt: number } }
+   | { readonly openExternalUrl: { readonly url: string } }
+   | { readonly setPanel: { readonly panelJson: string } }
++  /** 📥 The local typed-result adapter attaches the captured host port before acknowledgement. */
++  | { readonly downloadTypedOperation: CapturedTypedDownload }
+   | { readonly downloadMediaExport: { readonly filename: string; readonly mimeType: string; readonly data: string; readonly encoding?: string } }
+   | { readonly iconRenderExport: { readonly items: readonly { readonly filename: string; readonly request: unknown }[] } }
+   /** 🎥️ Asks the host to render `program` frame by frame, encode it as H.264 in an MP4 and download it as `filename`,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📤️SegmentedDownload/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📤️SegmentedDownload/🟦️.ts
+@@ -1,3 +1,4 @@
++import type { Effect } from "@semio-tech/framework";
+ // #region 🧲️Header
+ /** 🧵️ Bounded, operation-owned browser download streaming. */
+ // #endregion 🧲️Header
+@@ -146,14 +147,11 @@
+   }
+ }
+ 
+-export type TypedDownloadOrigin = Readonly<{ receiver: number; operation: bigint; generation: bigint; sequence: number; attempt: number }>;
+-export type TypedDownloadRead = { readonly tag: "chunk"; readonly val: Uint8Array } | { readonly tag: "complete" | "pending" | "unknown" };
+-export type TypedDownloadRetirement = "accepted" | "pending" | "unknown";
+-export type TypedDownloadPort = Readonly<{
+-  read: (origin: TypedDownloadOrigin) => Promise<TypedDownloadRead>;
+-  retire: (origin: TypedDownloadOrigin) => Promise<TypedDownloadRetirement>;
+-  drive: () => Promise<void>;
+-}>;
++type CapturedTypedDownload = Extract<Effect, Readonly<Record<"downloadTypedOperation", unknown>>>["downloadTypedOperation"];
++export type TypedDownloadOrigin = CapturedTypedDownload["origin"];
++export type TypedDownloadPort = CapturedTypedDownload["port"];
++export type TypedDownloadRead = Awaited<ReturnType<TypedDownloadPort["read"]>>;
++export type TypedDownloadRetirement = Awaited<ReturnType<TypedDownloadPort["retire"]>>;
+ 
+ export type TypedDownloadReceipt<T> = Readonly<{ outcome: T; refusal: unknown | null | undefined }>;
+ 
+@@ -210,11 +208,14 @@
+   }
+ }
+ 
++/** 🧹 Shares retained transfers with the actor lifecycle beyond a shell render. */
++export const typedDownloadRetirementOwner = new TypedDownloadRetirementOwner();
++
+ /** 🌊 Streams the exact typed result and transfers unfinished custody on every failure. */
+ export async function drainTypedDownload(
+   filename: string, mimeType: string, encoding: SegmentedDownloadEncoding, origin: TypedDownloadOrigin,
+   port: TypedDownloadPort, retirement: TypedDownloadRetirementOwner,
+-  options: { readonly signal?: AbortSignal; readonly sinkFactory?: SegmentedDownloadSinkFactory; readonly maximumBytes?: number; readonly pendingLimit?: number } = {},
++  options: { readonly signal?: AbortSignal; readonly sinkFactory?: SegmentedDownloadSinkFactory; readonly maximumBytes?: number; readonly pendingLimit?: number; readonly assertCurrent?: () => void } = {},
+ ): Promise<void> {
+   const captured = Object.freeze({ ...origin });
+   let sink: SegmentedDownloadSink | undefined, eof = false, sourceBytes = 0, taken = 0, tail = "", pending = 0;
+@@ -224,12 +225,15 @@
+     if (encoding !== "identity" && encoding !== "base64") throw new Error("segmented-download-marker-invalid");
+     const limit = options.pendingLimit ?? 8;
+     if (!Number.isSafeInteger(limit) || limit < 1) throw new Error("typed-download-pending-limit-invalid");
++    options.assertCurrent?.();
+     const initial = segmentedAbortReason(options.signal); if (initial !== undefined) throw initial;
+     sink = await (options.sinkFactory ?? createSegmentedDownloadSink)(filename, mimeType);
+     while (true) {
++      options.assertCurrent?.();
+       const before = segmentedAbortReason(options.signal); if (before !== undefined) throw before;
+       const result = await port.read(captured);
+       if (result.tag === "complete") { eof = true; retirement.retainDrive(captured, port); await retirement.retry(); break; }
++      options.assertCurrent?.();
+       const after = segmentedAbortReason(options.signal); if (after !== undefined) throw after;
+       if (result.tag === "pending") { if (++pending >= limit) throw new Error("typed-download-read-pending"); continue; }
+       if (result.tag === "unknown") throw new Error("typed-download-read-unknown");
+@@ -248,7 +252,9 @@
+       }
+     }
+     const aborted = segmentedAbortReason(options.signal); if (aborted !== undefined) throw aborted;
++    options.assertCurrent?.();
+     if (encoding === "base64" && tail.length > 0) await sink.write(decodeBase64Block(tail, true));
++    options.assertCurrent?.();
+     await sink.close();
+   } catch (error) {
+     if (!eof) { retirement.retain(captured, port); await retirement.retry(); }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🪟️retained-ui-patch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🪟️retained-ui-patch/🟦️.ts
+@@ -106,6 +106,20 @@
+   if (friendly === null || effect.operationOrigin === undefined) return friendly;
+   if (typeof friendly !== "object") throw new Error("host-effect.attributed-unit-unsupported");
+   return { ...friendly, operationOrigin: effect.operationOrigin } as Effect;
++}
++
++type FriendlyTypedDownload = Extract<Effect, Readonly<Record<"downloadTypedOperation", unknown>>>["downloadTypedOperation"];
++
++function capturedTypedDownload(value: Record<string, unknown>): value is FriendlyTypedDownload {
++  const { filename, mimeType, encoding, origin, port } = value;
++  if (typeof filename !== "string" || typeof mimeType !== "string" || (encoding !== "identity" && encoding !== "base64")
++    || origin === null || typeof origin !== "object" || port === null || typeof port !== "object") return false;
++  const token = origin as Record<string, unknown>;
++  const downloadPort = port as Record<string, unknown>;
++  const u32 = (part: unknown): part is number => typeof part === "number" && Number.isInteger(part) && part >= 0 && part <= 0xffffffff;
++  const u64 = (part: unknown): part is bigint => typeof part === "bigint" && part >= 0n && part <= 0xffffffffffffffffn;
++  return u32(token.receiver) && u64(token.operation) && u64(token.generation) && u32(token.sequence) && u32(token.attempt) && token.attempt <= 0xff
++    && typeof downloadPort.read === "function" && typeof downloadPort.retire === "function" && typeof downloadPort.drive === "function";
+ }
+ 
+ function wireEffectPayloadToFriendly(effect: WireVariant): Effect | null {
+@@ -131,7 +145,8 @@
+     case "load-document":
+       return { loadDocument: { pack: Array.from(coerceWireBytes(val.docPack)), spr: Array.from(coerceWireBytes(val.spr)) } };
+     case "download-typed-operation":
+-      throw new Error("typed-download-host-route-unavailable");
++      if (!capturedTypedDownload(val)) throw new Error("typed-download-host-port-invalid");
++      return { downloadTypedOperation: val };
+     case "download-media-export":
+       return wireDownloadMediaExport(effect);
+     case "icon-render-export":
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🟦️.ts
+@@ -6,10 +6,38 @@
+ import { type Effect } from "@semio-tech/framework";
+ import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+ import { downloadMediaExportBytes, downloadDataUrl, downloadMediaExport, mediaExportEncodingText, shellSegmentedDownloadSinkFactory } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+-import { drainSegmentedMediaExport, SEGMENTED_DOWNLOAD_MARKER_PREFIX } from "../../../📤️SegmentedDownload/🟦️.ts";
++import { drainSegmentedMediaExport, drainTypedDownload, SEGMENTED_DOWNLOAD_MARKER_PREFIX, typedDownloadRetirementOwner } from "../../../📤️SegmentedDownload/🟦️.ts";
+ import { browserVideoRenderEnvironmentV1, runVideoRenderExportV1 } from "../../../🎥️VideoRenderHost/🟦️.ts";
+ import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
+ import type { ShellEffectOwnerForward } from "../../🧩️shell-core-state/🟦️.ts";
++
++/** 📥 Streams a typed export through the port captured by its original result. */
++export async function applyDownloadTypedOperationEffect({ segmentedDownloadAbortRef, isCurrentEffectOwner, effect, effectOwner }: Pick<ShellCoreAfterSpawnedSession, "segmentedDownloadAbortRef" | "isCurrentEffectOwner"> & {
++  readonly effect: Extract<Effect, Readonly<Record<"downloadTypedOperation", unknown>>>;
++  readonly effectOwner: ShellEffectOwnerForward;
++}) {
++  const { filename, mimeType, encoding, origin, port } = effect.downloadTypedOperation;
++  await drainTypedDownload(filename, mimeType, encoding, origin, port, typedDownloadRetirementOwner, {
++    signal: segmentedDownloadAbortRef.current.signal,
++    sinkFactory: shellSegmentedDownloadSinkFactory,
++    assertCurrent: () => {
++      if (!isCurrentEffectOwner(effectOwner)) throw new Error("typed-download-owner-retired");
++    },
++  });
++}
++
++/** 🧺 Hands unpresented typed effects back to their original ports. */
++export async function retireDroppedTypedDownloads(effects: readonly Effect[], start = 0): Promise<void> {
++  let retained = false;
++  for (let index = start; index < effects.length; index += 1) {
++    const effect = effects[index];
++    if (typeof effect !== "object" || !("downloadTypedOperation" in effect)) continue;
++    const { origin, port } = effect.downloadTypedOperation;
++    typedDownloadRetirementOwner.retain(origin, port);
++    retained = true;
++  }
++  if (retained) await typedDownloadRetirementOwner.retry();
++}
+ 
+ /** 💾️ Delivers an inline or segmented media export as a download. */
+ export async function applyDownloadMediaExportEffect({ segmentedDownloadAbortRef, isCurrentEffectOwner, effect, baseSession, effectOwner }: Pick<ShellCoreAfterSpawnedSession, "segmentedDownloadAbortRef" | "isCurrentEffectOwner"> & {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
+@@ -61,7 +61,7 @@
+ import { applyLoadDocumentEffect, applyRequestFileOpenEffect } from "./📥️document-load-effects/🟦️.ts";
+ import { SelectedFileRegistryV1 } from "./🎟️selected-file-operations/🟦️.ts";
+ import type { OpenDocumentSession } from "../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
+-import { applyDownloadMediaExportEffect, applyIconRenderExportEffect, applyVideoRenderExportEffect } from "./📤️export-effects/🟦️.ts";
++import { applyDownloadMediaExportEffect, applyDownloadTypedOperationEffect, applyIconRenderExportEffect, applyVideoRenderExportEffect, retireDroppedTypedDownloads } from "./📤️export-effects/🟦️.ts";
+ import { applyDispatchActionEffect, applyInvokeExtensionEffect, applyRequestMediaFramesEffect } from "./🔁️dispatch-media-and-extension-effects/🟦️.ts";
+ import { applyReplayShellCommandEffect } from "./🎯️replay-shell-command-effect/🟦️.ts";
+ import { applyOpenPluginInstanceEffect, applySpawnPluginInstanceEffect } from "./🌱️spawn-and-open-instance-effects/🟦️.ts";
+@@ -92,15 +92,21 @@
+     async (effects: readonly Effect[], baseSession: ActiveSession, uiScope: UiDirtyScope | undefined, effectOwner: ReturnType<typeof captureEffectOwner>, windowViewInputBody?: string) => {
+       const effectOrigin = effectOwner.presentation;
+       if (effects.length === 0 && sealedInstancesRef.current.sealed(effectOwner.plugin, baseSession.pluginId, baseSession.instanceId)) return;
+-      if (dropForSealedInstance(effectOwner.plugin, baseSession, "host effects", `${effects.length} effect(s)`)) return;
++      if (dropForSealedInstance(effectOwner.plugin, baseSession, "host effects", `${effects.length} effect(s)`)) {
++        await retireDroppedTypedDownloads(effects);
++        return;
++      }
+       const applyDeferredResponse: EffectInvocationSink = async (response, target) => {
+         applyHistoryPatch(response.historyPatch, false, { pluginId: target.pluginId, instanceId: target.instanceId });
+         applyLeftoverInteractionView(response.output);
+         await applyHostEffects(response.requestedEffects ?? [], target, resolveUiDirtyScope(response.uiScope), effectOwner);
+       };
+       let nextViewState = baseSession.viewState;
+-      for (const effect of effects) {
+-        if (!isCurrentEffectOwner(effectOwner)) { reportDroppedHostEffectsV1(effects, uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code)); return; }
++      let nextEffect = 0;
++      try {
++      for (const [index, effect] of effects.entries()) {
++        nextEffect = index + 1;
++        if (!isCurrentEffectOwner(effectOwner)) { await retireDroppedTypedDownloads(effects, index); reportDroppedHostEffectsV1(effects, uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code)); return; }
+         if (effect === "requestSync") continue;
+         if ("notify" in effect) {
+           if (effect.notify.message) showTransientNoticeRef.current(effect.notify.message, "warning");
+@@ -143,6 +149,10 @@
+           window.open(effect.openExternalUrl.url, "_blank", "noopener,noreferrer");
+           continue;
+         }
++        if ("downloadTypedOperation" in effect) {
++          await applyDownloadTypedOperationEffect({ segmentedDownloadAbortRef, isCurrentEffectOwner, effect, effectOwner });
++          continue;
++        }
+         if ("downloadMediaExport" in effect) {
+           await applyDownloadMediaExportEffect({ segmentedDownloadAbortRef, isCurrentEffectOwner, effect, baseSession, effectOwner });
+           continue;
+@@ -191,6 +201,10 @@
+           nextViewState = nextViewStateNext;
+           continue;
+         }
++      }
++      } catch (error) {
++        await retireDroppedTypedDownloads(effects, nextEffect);
++        throw error;
+       }
+       const nextSession = { ...baseSession, viewState: nextViewState };
+       if (!isCurrentEffectOwner(effectOwner)) { reportDroppedHostEffectsV1(effects, uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code)); return; }

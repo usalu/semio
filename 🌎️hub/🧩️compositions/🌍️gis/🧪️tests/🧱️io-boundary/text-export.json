@@ -1,0 +1,20 @@
+{
+  "rows": [
+    {
+      "name": "map",
+      "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+      "domain": "GISMAP",
+      "kind": "s.stdio.txt",
+      "standard": "utf-8",
+      "definition": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🪪️artifact-declaration/🦀️.rs"
+    },
+    {
+      "name": "terrain",
+      "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+      "domain": "GISTERRAIN",
+      "kind": "s.stdio.txt",
+      "standard": "utf-8",
+      "definition": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🦀️.rs"
+    }
+  ]
+}

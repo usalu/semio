@@ -1,0 +1,157 @@
+{
+  "registry": {
+    "version": 1,
+    "owners": [
+      {
+        "name": "app",
+        "root": "apps/app",
+        "manifest": "apps/app/📋️project.json",
+        "packages": []
+      },
+      {
+        "name": "lib",
+        "root": "libs/lib",
+        "manifest": "libs/lib/📋️project.json",
+        "packages": []
+      },
+      {
+        "name": "neighbor",
+        "root": "libs/neighbor",
+        "manifest": "libs/neighbor/📋️project.json",
+        "packages": []
+      }
+    ],
+    "catalogProviders": [
+      {
+        "ownerRoot": "libs/neighbor",
+        "sourcePath": "libs/neighbor/catalog.json",
+        "consumerRoots": [
+          "libs/neighbor"
+        ]
+      }
+    ]
+  },
+  "declarations": {
+    "app": {
+      "name": "app",
+      "targets": {
+        "package": {
+          "executor": "repo:noop",
+          "cache": false,
+          "inputs": [],
+          "dependsOn": [
+            "verify",
+            "lib:prepare"
+          ]
+        },
+        "verify": {
+          "executor": "repo:noop",
+          "cache": false,
+          "inputs": []
+        }
+      }
+    },
+    "lib": {
+      "name": "lib",
+      "targets": {
+        "prepare": {
+          "executor": "repo:noop",
+          "cache": false,
+          "inputs": []
+        }
+      }
+    },
+    "neighbor": {
+      "name": "neighbor",
+      "targets": {
+        "prepare": {
+          "executor": "repo:noop",
+          "cache": false,
+          "inputs": []
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "closure",
+      "taskIds": [
+        "app:package:release",
+        "app:verify:release",
+        "lib:prepare:release"
+      ],
+      "edges": [
+        [
+          "app:package:release",
+          "app:verify:release"
+        ],
+        [
+          "app:package:release",
+          "lib:prepare:release"
+        ]
+      ],
+      "roots": [
+        "app:verify:release",
+        "lib:prepare:release"
+      ]
+    },
+    {
+      "name": "direct",
+      "taskIds": [
+        "app:package:release"
+      ],
+      "edges": [],
+      "roots": [
+        "app:package:release"
+      ]
+    },
+    {
+      "name": "neighborEdit",
+      "taskIds": [
+        "app:package:release",
+        "app:verify:release",
+        "lib:prepare:release"
+      ]
+    },
+    {
+      "name": "selectedEdit",
+      "error": "changed"
+    },
+    {
+      "name": "selectedSidecar",
+      "error": "changed"
+    },
+    {
+      "name": "cancel",
+      "error": "cancelled"
+    },
+    {
+      "name": "provider",
+      "error": "unsupported"
+    },
+    {
+      "name": "external",
+      "error": "unsupported"
+    },
+    {
+      "name": "caret",
+      "error": "unsupported"
+    },
+    {
+      "name": "missing",
+      "error": "unsupported"
+    },
+    {
+      "name": "selection",
+      "error": "unsupported"
+    },
+    {
+      "name": "taxonomyEdit",
+      "error": "changed"
+    },
+    {
+      "name": "generator",
+      "error": "unsupported"
+    }
+  ]
+}

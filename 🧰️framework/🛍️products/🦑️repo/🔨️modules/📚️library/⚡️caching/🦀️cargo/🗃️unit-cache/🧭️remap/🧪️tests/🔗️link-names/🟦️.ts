@@ -26,3 +26,12 @@ test("an independent Python model names the same files",()=>{
  expect(model.status,model.stderr).toBe(0);
  expect(JSON.parse(model.stdout)).toEqual(fixture.cases.map(row=>[...row.linked].sort()));
 });
+test("linking the same unit a second time leaves no temporary behind (a rename between two links of one file keeps the source)",()=>{
+ const root=realpathSync(mkdtempSync(join(tmpdir(),"lane-link-twice-")));
+ try{
+  writeFileSync(join(root,"libc-aa.rlib"),"bytes");
+  const input={directory:root,canonical:"-aa",cargo:"-bb",frame:root,cargoCwd:root};
+  linkCargoNamesV1(input);linkCargoNamesV1(input);
+  expect(readdirSync(root).sort()).toEqual(["libc-aa.rlib","libc-bb.rlib"]);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});

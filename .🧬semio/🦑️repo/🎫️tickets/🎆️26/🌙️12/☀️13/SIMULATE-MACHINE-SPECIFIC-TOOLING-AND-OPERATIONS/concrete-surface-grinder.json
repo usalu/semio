@@ -1,0 +1,430 @@
+{
+  "units": {
+    "length": "m",
+    "volume": "m3"
+  },
+  "material": "Concrete",
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      1.2,
+      0.8,
+      0.15
+    ]
+  ],
+  "start": [
+    0.3,
+    0.4,
+    0.15
+  ],
+  "end": [
+    0.9,
+    0.4,
+    0.15
+  ],
+  "axis": [
+    0,
+    0,
+    -1
+  ],
+  "tool": {
+    "padDiameter": 0.25,
+    "grindDepth": 0.005,
+    "maxPassDepth": 0.001,
+    "feedTravel": 0.8,
+    "minimumWeb": 0.04,
+    "shroudRadius": 0.15,
+    "shroudBottomOffset": 0.015,
+    "shroudHeight": 0.08,
+    "bodySize": [
+      0.42,
+      0.4,
+      0.55
+    ],
+    "bodyOffset": [
+      0,
+      0,
+      0.33
+    ],
+    "approach": 0.02,
+    "padHeight": 0.02
+  },
+  "support": {
+    "platform": [
+      [
+        -0.05,
+        -0.05,
+        -0.08
+      ],
+      [
+        1.25,
+        0.85,
+        0
+      ]
+    ],
+    "supported": true,
+    "extractionConfirmed": true
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok",
+      "reference": {
+        "passes": 5,
+        "area": 0.1990873852123405,
+        "volume": 0.0009954369260617025,
+        "remaining": 0.14300456307393827
+      }
+    },
+    {
+      "id": "translated",
+      "shift": [
+        4.1,
+        -3.3,
+        1.3
+      ],
+      "expect": "Ok",
+      "reference": {
+        "passes": 5,
+        "area": 0.1990873852123405,
+        "volume": 0.0009954369260617025,
+        "remaining": 0.14300456307393827
+      }
+    },
+    {
+      "id": "material",
+      "material": "FreshConcrete",
+      "expect": "Material"
+    },
+    {
+      "id": "bad-stock",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1.2,
+          0.8,
+          0
+        ]
+      ],
+      "expect": "Invalid"
+    },
+    {
+      "id": "tilted-axis",
+      "axis": [
+        0.01,
+        0,
+        -0.99995
+      ],
+      "expect": "Axis"
+    },
+    {
+      "id": "reversed-axis",
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "expect": "Axis"
+    },
+    {
+      "id": "off-top",
+      "start": [
+        0.3,
+        0.4,
+        0.149
+      ],
+      "expect": "Datum"
+    },
+    {
+      "id": "diagonal-feed",
+      "end": [
+        0.9,
+        0.41,
+        0.15
+      ],
+      "expect": "Feed"
+    },
+    {
+      "id": "reverse-feed",
+      "end": [
+        0.2,
+        0.4,
+        0.15
+      ],
+      "expect": "Feed"
+    },
+    {
+      "id": "short-feed",
+      "end": [
+        0.3,
+        0.4,
+        0.15
+      ],
+      "expect": "Feed"
+    },
+    {
+      "id": "travel-rating",
+      "tool": {
+        "feedTravel": 0.59
+      },
+      "expect": "Feed"
+    },
+    {
+      "id": "zero-depth",
+      "tool": {
+        "grindDepth": 0
+      },
+      "expect": "Invalid"
+    },
+    {
+      "id": "pad-small",
+      "tool": {
+        "padDiameter": 0.09
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "pad-large",
+      "tool": {
+        "padDiameter": 0.51
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "pass-cap-zero",
+      "tool": {
+        "maxPassDepth": 0
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "pass-too-deep",
+      "tool": {
+        "maxPassDepth": 0.006
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "excessive-total",
+      "tool": {
+        "grindDepth": 0.021
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "insufficient-web",
+      "tool": {
+        "minimumWeb": 0.147
+      },
+      "expect": "Web"
+    },
+    {
+      "id": "pad-overhang",
+      "start": [
+        0.1,
+        0.4,
+        0.15
+      ],
+      "expect": "Footprint"
+    },
+    {
+      "id": "shroud-overhang",
+      "start": [
+        0.14,
+        0.4,
+        0.15
+      ],
+      "expect": "Footprint"
+    },
+    {
+      "id": "shroud-too-small",
+      "tool": {
+        "shroudRadius": 0.12
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "shroud-collides",
+      "tool": {
+        "shroudBottomOffset": 0.004
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "missing-support",
+      "support": {
+        "supported": false
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "no-extraction",
+      "support": {
+        "extractionConfirmed": false
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "support-gap",
+      "support": {
+        "platform": [
+          [
+            -0.05,
+            -0.05,
+            -0.08
+          ],
+          [
+            1.25,
+            0.85,
+            -0.002
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "support-overhang",
+      "support": {
+        "platform": [
+          [
+            0.01,
+            -0.05,
+            -0.08
+          ],
+          [
+            1.25,
+            0.85,
+            0
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "shroud-obstruction",
+      "occupied": [
+        [
+          [
+            0.5,
+            0.53,
+            0.17
+          ],
+          [
+            0.52,
+            0.54,
+            0.18
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "body-obstruction",
+      "occupied": [
+        [
+          [
+            0.55,
+            0.56,
+            0.45
+          ],
+          [
+            0.57,
+            0.58,
+            0.47
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "clear-outside",
+      "occupied": [
+        [
+          [
+            0.55,
+            0.7,
+            0.45
+          ],
+          [
+            0.57,
+            0.72,
+            0.47
+          ]
+        ]
+      ],
+      "expect": "Ok",
+      "reference": {
+        "passes": 5,
+        "area": 0.1990873852123405,
+        "volume": 0.0009954369260617025,
+        "remaining": 0.14300456307393827
+      }
+    },
+    {
+      "id": "passes-rounded",
+      "tool": {
+        "grindDepth": 0.0055
+      },
+      "expect": "Ok",
+      "reference": {
+        "passes": 6,
+        "area": 0.1990873852123405,
+        "volume": 0.0010949806186678727,
+        "remaining": 0.14290501938133213
+      }
+    },
+    {
+      "id": "single-pass",
+      "tool": {
+        "grindDepth": 0.001
+      },
+      "expect": "Ok",
+      "reference": {
+        "passes": 1,
+        "area": 0.1990873852123405,
+        "volume": 0.00019908738521234051,
+        "remaining": 0.14380091261478764
+      }
+    },
+    {
+      "id": "nonunit-axis",
+      "axis": [
+        0,
+        0,
+        -2
+      ],
+      "expect": "Axis"
+    },
+    {
+      "id": "end-shroud-overhang",
+      "end": [
+        1.06,
+        0.4,
+        0.15
+      ],
+      "tool": {
+        "feedTravel": 1
+      },
+      "expect": "Footprint"
+    },
+    {
+      "id": "detached-body",
+      "tool": {
+        "bodyOffset": [
+          0,
+          0,
+          0.8
+        ]
+      },
+      "expect": "Tool"
+    }
+  ]
+}

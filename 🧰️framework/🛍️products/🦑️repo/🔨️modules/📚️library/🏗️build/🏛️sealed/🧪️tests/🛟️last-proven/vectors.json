@@ -1,0 +1,11 @@
+{
+ "description": "Language-agnostic vectors of the last-proven fallback. A file is `path -> [text, imports]`; the checks refuse a file whose text contains `BROKEN` and a file whose text says `needs X` while the file X does not contain `gives`. `held` are the paths that fall back; `files` the resulting closure (path -> text); null means no fallback exists.",
+ "cases": [
+  {"name": "a broken file falls back to its proven bytes", "proven": {"a": ["gives", []], "b": ["ok", ["a"]]}, "candidate": {"a": ["BROKEN", []], "b": ["ok2", ["a"]]}, "held": ["a"], "files": {"a": "gives", "b": "ok2"}},
+  {"name": "a new broken file leaves the closure and its importer falls back with it", "proven": {"b": ["ok", []]}, "candidate": {"b": ["ok2 needs n", ["n"]], "n": ["BROKEN", []]}, "held": ["b", "n"], "files": {"b": "ok"}},
+  {"name": "an importer that is consistent with the old bytes of a held file stays new (smallest hold-back)", "proven": {"a": ["gives", []], "b": ["ok", ["a"]]}, "candidate": {"a": ["BROKEN", []], "b": ["new needs a", ["a"]]}, "held": ["a"], "files": {"a": "gives", "b": "new needs a"}},
+  {"name": "a clean tree needs no fallback", "proven": {"a": ["gives", []]}, "candidate": {"a": ["gives2", []]}, "held": [], "files": {"a": "gives2"}},
+  {"name": "no proven snapshot means no fallback", "proven": {}, "candidate": {"a": ["BROKEN", []]}, "held": null, "files": null},
+  {"name": "proven bytes that still fail cannot be rescued", "proven": {"a": ["BROKEN", []]}, "candidate": {"a": ["BROKEN2", []]}, "held": null, "files": null}
+ ]
+}

@@ -1,0 +1,51 @@
+[
+  {
+    "id": "a:build",
+    "status": "executed",
+    "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+    "id": "b:build",
+    "status": "restored",
+    "key": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "source": "local"
+  },
+  {
+    "id": "c:build",
+    "status": "restored",
+    "key": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "source": "remote"
+  },
+  {
+    "id": "result:invalid",
+    "status": "restored",
+    "key": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  },
+  {
+    "id": "result:unknown",
+    "status": "restored",
+    "key": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "source": "invalid-source"
+  },
+  {
+    "id": "result:failed",
+    "status": "failed",
+    "key": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "reason": "sentinel-private-message"
+  },
+  {
+    "id": "result:uncached",
+    "status": "executed"
+  },
+  {
+    "id": "result:malformed",
+    "status": "executed",
+    "key": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+  },
+  {
+    "id": "result:stale",
+    "status": "executed",
+    "key": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "source": "local"
+  }
+]

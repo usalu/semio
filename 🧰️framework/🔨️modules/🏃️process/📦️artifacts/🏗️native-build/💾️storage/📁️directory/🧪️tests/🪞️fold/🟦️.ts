@@ -1,12 +1,11 @@
 /** 🪞️ Tests for storage directory fold. */
 import{test,expect}from"bun:test";
-import{spawnSync}from"node:child_process";
 import{existsSync,mkdirSync,mkdtempSync,readdirSync,realpathSync,rmSync,writeFileSync}from"node:fs";
 import{join}from"node:path";
 import{testScratchRootV1}from"../../../../../../🧪️testing/🏖️sandbox/🟦️.ts";
-import{createNativeImageVolumeSilenceSeedV1,nativeImageSeededCreateArgumentsV1}from"../../../🍎️image/🤫️silence/🟦️.ts";
-import{nativeImageAttachArgumentsV1,nativeImageAttachProgramV1}from"../../../🍎️image/👤️owners/🟦️.ts";
 import{allocateNativeDirectoryV1,nativeDirectoryCaseModeV1,nativeDirectoryFoldCollisionsV1,nativeDirectoryProtocolV1,readNativeDirectoryAnchorFileV1,type NativeDirectoryPlatformPortV1}from"../../🟦️.ts";
+import{requireNativeDirectoryFoldFreeNamesV1}from"../../🪞️fold/🟦️.ts";
+import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 const protocol=nativeDirectoryProtocolV1(),scratch=()=>realpathSync(mkdtempSync(join(testScratchRootV1("fold"),"fold-")));
 const port=(kind:"exchange"|"journaled",prepare:()=>void):NativeDirectoryPlatformPortV1=>({kind,swap:()=>{},flush:()=>{},pending:()=>false,recover:()=>"clean",prepareVolume:prepare});
 const place=(base:string,name:string)=>{const directory=join(base,name);mkdirSync(join(directory,protocol.root),{recursive:true});return directory;};
@@ -21,27 +20,20 @@ test("a Windows host without per-directory case sensitivity declares the partiti
    const directory=place(base,key);expect(()=>allocateNativeDirectoryV1({directory,...envelope},()=>false,port("journaled",()=>{throw Error((protocol.refusals as Record<string,string>)[key]);}))).toThrow();
    expect(existsSync(join(directory,protocol.volume)),key).toBe(false);expect(existsSync(join(directory,protocol.anchor)),key).toBe(false);
   }
-  const posix=place(base,"posix");expect(()=>allocateNativeDirectoryV1({directory:posix,...envelope},()=>false,port("exchange",()=>{}))).toThrow(protocol.refusals.caseInsensitive);
+  const posix=place(base,"posix");allocateNativeDirectoryV1({directory:posix,...envelope},()=>false,port("exchange",()=>{}));expect(nativeDirectoryCaseModeV1(posix)).toBe("fold-safe");
   const sensitive=place(base,"sensitive");allocateNativeDirectoryV1({directory:sensitive,...envelope},()=>true,port("journaled",()=>{}));expect(nativeDirectoryCaseModeV1(sensitive)).toBe("sensitive");expect(readNativeDirectoryAnchorFileV1(sensitive).caseFold).toBeUndefined();
  }finally{rmSync(base,{recursive:true,force:true});}
 });
 test("the collision census groups names that differ by case, normalization or script case, and leaves distinct names alone",()=>{
- expect(nativeDirectoryFoldCollisionsV1(["README.md","readme.md","Readme.MD","src","lib"])).toEqual([["README.md","Readme.MD","readme.md"]]);
- expect(nativeDirectoryFoldCollisionsV1(["caf\u00e9","cafe\u0301","CAF\u00c9"])).toEqual([["caf\u00e9","cafe\u0301","CAF\u00c9"].sort()]);
- expect(nativeDirectoryFoldCollisionsV1(["a","b","c"])).toEqual([]);
- expect(nativeDirectoryFoldCollisionsV1(["a","A","b","B","c"])).toEqual([["A","a"],["B","b"]]);
- expect(nativeDirectoryFoldCollisionsV1(["ß","ss"])).toEqual([]);
+ for(const row of fixture.census){expect(nativeDirectoryFoldCollisionsV1(row.names),row.id).toEqual(row.groups);const guard=()=>requireNativeDirectoryFoldFreeNamesV1("/virtual",row.names);if(row.groups.length)expect(guard,row.id).toThrow("Fold collision in /virtual");else expect(guard,row.id).not.toThrow();}
 });
-const run=(args:readonly string[])=>{const row=spawnSync("/usr/bin/hdiutil",[...args],{encoding:"utf8"});if(row.status!==0)throw Error("hdiutil "+args.join(" ")+": "+row.stderr);return row.stdout;};
-test.skipIf(process.platform!=="darwin")("every pair a real case-insensitive APFS volume merges is flagged by the census",()=>{
- const base=scratch(),seed=createNativeImageVolumeSilenceSeedV1();let mount="";
+test.skipIf(process.platform!=="darwin")("the directory census flags exclusive-create aliases on the Darwin host filesystem",()=>{
+ const base=scratch();
  try{
-  const image=join(base,"fold.dmg");mount=join(base,"m");mkdirSync(mount);
-  const create=[...nativeImageSeededCreateArgumentsV1(67108864,image,seed.directory)];create[create.indexOf("Case-sensitive APFS")]="APFS";run(create);spawnSync(nativeImageAttachProgramV1,[...nativeImageAttachArgumentsV1(mount,image)],{encoding:"utf8"});
-  const names=["a","A","Readme","README","readme","café","café","CAFÉ","Straße","STRASSE","strasse","İ","i","ǅ","ǆ","Ǆ","ω","Ω","ꙁ","Ꙁ","x","y"],survivors=new Map<string,string>();
-  for(const name of names){try{writeFileSync(join(mount,name),name,{flag:"wx"});survivors.set(name,name);}catch(error){if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;}}
-  const stored=readdirSync(mount).filter(name=>!name.startsWith("."));expect(stored.length).toBeLessThan(names.length);
-  const merged=names.filter(name=>!survivors.has(name)),groups=nativeDirectoryFoldCollisionsV1(names);
-  for(const name of merged)expect(groups.some(group=>group.includes(name)),name).toBe(true);
- }finally{seed.dispose();try{run(["detach",mount]);}catch{}rmSync(base,{recursive:true,force:true});}
-},60000);
+  for(const row of fixture.census){const directory=join(base,row.id);mkdirSync(directory);const aliases:string[]=[];
+   for(const name of row.names)try{writeFileSync(join(directory,name),name,{flag:"wx"});}catch(error){if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;aliases.push(name);}
+   expect(readdirSync(directory).length+aliases.length,row.id).toBe(row.names.length);
+   const groups=nativeDirectoryFoldCollisionsV1(row.names);for(const alias of aliases)expect(groups.some(group=>group.includes(alias)),alias).toBe(true);
+  }
+ }finally{rmSync(base,{recursive:true,force:true});}
+});

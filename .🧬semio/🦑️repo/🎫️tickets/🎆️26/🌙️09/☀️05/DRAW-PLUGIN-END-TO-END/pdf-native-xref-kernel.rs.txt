@@ -1,0 +1,58 @@
+use std::fmt::Write as _;
+type WriteResult<T> = Result<T, &'static str>;
+
+struct Body { pages: Vec<Vec<u8>>, length: usize }
+struct Owners { offsets: Vec<usize>, objects: Vec<Option<Body>>, output: Body, spare: Vec<u8> }
+struct Limits { max_output_bytes: usize }
+struct Storage<'a,'b> { copy_budget: usize, alloc: usize, carries: std::marker::PhantomData<(&'a (), &'b ())> }
+impl Storage<'_, '_> {
+    fn slot<T>(&mut self, _: &mut Vec<T>, _: &'static str) -> WriteResult<bool> { Ok(true) }
+    fn page(&mut self, page: &mut Vec<u8>, capacity: usize, _: &'static str) -> WriteResult<bool> {
+        if page.capacity() < capacity {
+            page.reserve_exact(capacity);
+            self.alloc += capacity;
+        }
+        Ok(true)
+    }
+    fn push<T>(&mut self,list:&mut Vec<T>,element:T)->Result<(),T> { list.push(element);Ok(()) }
+    fn copy(&mut self, count:usize)->bool { self.copy_budget.checked_sub(count).map(|left| self.copy_budget = left).is_some() }
+}
+struct PdfWriteJob {
+    owners: Owners, pending: Fragment, phase: u8, destination: usize, object: usize, xref: usize,
+    xref_record_at: usize, limits: Limits, bytes: usize
+}
+impl PdfWriteJob {
+    __PENDING__
+    __STEP__
+}
+fn main() {
+    let count = 535;
+    let prefix = PAGE - 13;
+    let output = Body { pages: vec![vec![b'_';prefix]], length: prefix };
+    let offsets = (0..count).map(|i| (123457 * i + 9999) % 67108864).collect();
+    let objects = (0..count).map(|i| if i % 11 == 0 { Some(Body { pages: vec![], length: 0 }) } else { None }).collect();
+    let mut job = PdfWriteJob {
+        owners: Owners {output,offsets,objects,spare:Vec::new()}, phase:51, pending:Fragment::default(),
+        destination:0,object:1,xref:0,xref_record_at:0,limits:Limits {max_output_bytes:1<<20},bytes:0
+    };
+    let mut storage = Storage { copy_budget:PAGE, alloc:0, carries:std::marker::PhantomData };
+    let (mut steps,mut blocked)=(0,0);
+    while !(job.phase == 60 && job.pending.len == job.pending.at) {
+        let before = (job.phase,job.pending.len,job.pending.at,job.owners.output.length,job.object,job.xref_record_at,storage.alloc);
+        storage.copy_budget = 0;
+        if job.step(&mut storage).unwrap() {
+            steps+=1;
+        } else {
+            blocked+=1;
+            assert_eq!(before,(job.phase,job.pending.len,job.pending.at,job.owners.output.length,job.object,job.xref_record_at,storage.alloc));
+            storage.copy_budget = PAGE;
+            assert!(job.step(&mut storage).unwrap());
+            steps+=1;
+        }
+        assert!(steps < 2 * count + 64);
+    }
+    assert!(job.owners.output.pages.iter().all(|page| page.len() <= PAGE));
+    let bytes = job.owners.output.pages.iter().flatten().copied().collect::<Vec<_>>();
+    std::fs::write(std::env::args().nth(1).unwrap(), &bytes[prefix..]).unwrap();
+    println!("writer steps={steps} copy-refusals={blocked} bytes={}",bytes.len()-prefix);
+}

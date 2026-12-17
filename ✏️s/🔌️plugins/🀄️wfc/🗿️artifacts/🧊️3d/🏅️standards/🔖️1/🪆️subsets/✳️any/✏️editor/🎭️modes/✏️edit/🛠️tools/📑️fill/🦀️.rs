@@ -216,7 +216,7 @@ impl FillRunReason {
 //#endregion 🔖️Vocabulary
 
 //#region 🧱️Payload
-#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned)]
 #[value(rename_all = "camelCase")]
 pub struct Wfc3dFillTraceEvent {
     pub slot_id: String,

@@ -1,0 +1,52 @@
+[
+  {
+    "name": "stored without an install record",
+    "claim": {
+      "status": 200,
+      "state": "stored"
+    },
+    "requests": [
+      "claim"
+    ]
+  },
+  {
+    "name": "install record stays absent after waiting",
+    "claim": {
+      "status": 409,
+      "state": "held"
+    },
+    "await": {
+      "status": 200,
+      "state": "stored"
+    },
+    "requests": [
+      "claim",
+      "await"
+    ]
+  },
+  {
+    "name": "unavailable claim endpoint",
+    "claim": {
+      "status": 503,
+      "state": "held"
+    },
+    "requests": [
+      "claim"
+    ]
+  },
+  {
+    "name": "unavailable wait endpoint",
+    "claim": {
+      "status": 409,
+      "state": "held"
+    },
+    "await": {
+      "status": 401,
+      "state": "timeout"
+    },
+    "requests": [
+      "claim",
+      "await"
+    ]
+  }
+]

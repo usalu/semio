@@ -1,0 +1,9 @@
+# Cargo Target Selection Stage
+
+The reproducible digest-bound stage is `stage-cargo-selection.py`. It generates a standalone framework TypeScript module and executable tests under `🗑️generated/cargo-selection`; its manifest binds the existing Cargo grant module SHA-256 and requires the new selection module not to exist. It does not publish shared source.
+
+The selector recognizes exactly one explicit integration test of one named workspace package from Cargo metadata. It returns Cargo's exact package ID, target name, test kind, and source path. It rejects ambiguous metadata and every unsupported argument, including target triples, profiles, workspace, multiple selectors and unknown options. Arguments after `--` are ignored. It performs no filename normalization. It is not connected to reservation or hints and cannot change admission.
+
+Node executable cases passed in run 20261212T221714093Z-45359-lc312i. The same actual selector resolved `mounted_store` for `semio-s-artifact-stdio-xlsx-base` from existing Cargo metadata `🗑️generated/latest-xlsx-metadata.json`, run 20261212T221737829Z-45812-w4oqp2. That third-party Cargo metadata supplies the package identity and target owner; it does not prove a live unit corresponds to the target. An attempted fresh offline metadata query queued behind the two 3005 MB jobs and was cancelled (run 20261212T221720279Z-45437-l7hvvx); no new build ran.
+
+This is foundational identity parsing, not a reservation fix. The stage lacks a Rust twin, authored shared schema and fixture, integration into the gate, broker unit attribution including rustc test mode, target-scoped atomic learning, profile/platform identity and forecast separation. Existing package hints and host floors remain authoritative. Do not publish or use this as a reason to lower the current reservation until those pieces and tests are complete.

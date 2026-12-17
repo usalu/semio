@@ -1,0 +1,24 @@
+/** 🧪 Drives the actual staged worker turn-effect ingress with production page framing. */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+const {typedOperationResult,typedOperationPageAnswerV1,TYPED_OPERATION_PAGE_MAGIC}=await import(resolve("🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts"));
+const source=readFileSync(resolve(".cache/rt1/tree/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🟦️.ts"),"utf8");
+const at=source.indexOf("export class ReservationTurnEffects");assert(at>=0);
+const code=source.slice(at).replace("export class","class")+"\nreturn ReservationTurnEffects;";
+const dependencies=["browserActorTurnResult","browserActorRecord","browserActorBytes","typedOperationResult","typedOperationPageAnswerV1","parseBrowserActorHostEffectBytesV1","BROWSER_ACTOR_ACTION_MUTATION_MAXIMUM","HISTORY_TRANSITION_DIFF_SCHEMA"];
+const factory=new Function(...dependencies,new Bun.Transpiler({loader:"ts"}).transformSync(code));
+const Class=factory((v:any)=>v,(v:any)=>v,(v:any)=>Uint8Array.from(v),typedOperationResult,typedOperationPageAnswerV1,(x:any)=>x,4096,"history");
+const hub={session:{localEffectTail:Promise.resolve(),localEffectFailure:null},links:{schedule:()=>{}},backbone:{}},instance=new Class(hub);
+const bytes=new Uint8Array(TYPED_OPERATION_PAGE_MAGIC.length+30+1);bytes.set(TYPED_OPERATION_PAGE_MAGIC);const h=new DataView(bytes.buffer,TYPED_OPERATION_PAGE_MAGIC.length,30);
+h.setUint32(0,0,true);h.setBigUint64(4,7n,true);h.setBigUint64(12,2n,true);h.setUint32(20,3,true);h.setUint8(24,1);h.setUint8(25,10);h.setUint32(26,1,true);bytes[bytes.length-1]=42;
+const turn={effects:[{tag:"send-message",val:{target:{tag:"shell",val:0},payload:bytes}}]};
+const mode=()=>({kind:"app-command",sequence:1,frames:0,commit:null,refusals:[],hostEffects:[],historyPatches:[]});
+const ordinary=await instance.routeTurnEffects(turn,mode());assert.equal(ordinary.acknowledgements.length,1);
+let held:any=null,calls=0;
+const range={observeFrame(){throw Error("unexpected frame")},observePage(page:any){calls++;held=page;return true},takeAcknowledgements(){const out=held?[held]:[];held=null;return out}};
+const active=await instance.routeTurnEffects(turn,{...mode(),range});assert.equal(calls,1);assert.equal(active.acknowledgements.length,1);
+assert.deepEqual([...active.acknowledgements[0].val.payload],[...ordinary.acknowledgements[0].val.payload]);
+let touched=false;const ignored={observeFrame(){touched=true},observePage(){touched=true;return true},takeAcknowledgements(){touched=true;return []}};
+const ui=await instance.routeTurnEffects(turn,{...mode(),kind:"ui-intent",range:ignored});assert.equal(touched,false);assert.equal(ui.acknowledgements.length,1);
+console.log("PASS actual staged worker page routing, opt-in and unchanged default ACK");

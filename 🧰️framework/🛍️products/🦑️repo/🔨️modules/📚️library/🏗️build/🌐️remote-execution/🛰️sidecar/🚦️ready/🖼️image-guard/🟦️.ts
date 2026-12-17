@@ -1,6 +1,5 @@
 import{closeSync,fstatSync,openSync,readSync,readdirSync,statSync}from"node:fs";
 import{join}from"node:path";
-import{nativeImageShardFoldV1,nativeImageShardLayoutsV1,nativeImageShardPartitionOfV1,readNativeImageShardLedgerV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
 const MB=1048576;
@@ -41,19 +40,12 @@ export function readyImageFactsV1(workspace:string,stage:string,facts:ReadyImage
   const row=facts(path);
   if(row===null||typeof row.freeBytes!=="number"||typeof row.totalBytes!=="number"||row.totalBytes<policy.minimumTotalMegabytes*MB)continue;
   rows.push(Object.freeze({partition:name,path,freeBytes:row.freeBytes,totalBytes:row.totalBytes,hostFreeBytes}));
-  let shards:readonly string[]=[];try{shards=nativeImageShardLayoutsV1(join(base,name),nativeImageShardFoldV1(readNativeImageShardLedgerV1(join(base,name)))).slice(1).map(layout=>layout.mountPoint);}catch{}
-  for(const shard of shards){
-   try{if(!ownVolume(shard,base))continue;}catch{continue;}
-   const shardRow=facts(shard);
-   if(shardRow===null||typeof shardRow.freeBytes!=="number"||typeof shardRow.totalBytes!=="number"||shardRow.totalBytes<policy.minimumTotalMegabytes*MB)continue;
-   rows.push(Object.freeze({partition:name,path:shard,freeBytes:shardRow.freeBytes,totalBytes:shardRow.totalBytes,hostFreeBytes}));
-  }
  }
  return Object.freeze(rows);
 }
 
-/** 🏠️ The home mount of the partition that holds a path: a path inside a lane shard answers the mount of the home image whose collectors manage every image of the partition, any other path answers itself. */
-export function readyImageStoreV1(path:string):string{const directory=nativeImageShardPartitionOfV1(path);return directory===undefined?path:join(directory,"m");}
+/** 🏠️ Returns the directory being collected. */
+export function readyImageStoreV1(path:string):string{return path;}
 
 /** 🌡️ Whether the free bytes of an image are those of the host volume: a thin image reports what its sparse backing file can still grow by, which is the free space of the host, so an image that shows at least the free bytes of the host (less a small tolerance) is only as roomy as the host. Pure and language-agnostic. */
 export function readyImageHostLimitedV1(image:Pick<ReadyImageFactV1,"freeBytes"|"hostFreeBytes">,policy=READY_IMAGE_POLICY_V1):boolean{

@@ -33,7 +33,7 @@ Feature: Apply every typed bitmap mutation twice — once in Rust, once in Pytho
   re-laid-out buffer explicitly, so a reader can reconstruct `after` from the diff alone instead of
   re-implementing the layout rule.
 
-  ✅️ ALL FOURTEEN KINDS ARE ADJUDICATED AND NONE IS REFUSED.
+  ✅️ ALL THIRTEEN KINDS ARE ADJUDICATED AND NONE IS REFUSED.
 
   📌️ ONE CEILING, stated rather than implied: the SUBJECT half does not link this subset's own
   codec — `🦀️.rs` beside this file replays the committed vectors — so today the comparison
@@ -77,8 +77,6 @@ Feature: Apply every typed bitmap mutation twice — once in Rust, once in Pytho
       | paint-input-stroke   | ✍️paint-input-stroke/⚠️clips          |
       | pin-solution         | 📌️pin-solution/📌️keeps             |
       | restore-pins         | ↩️restore-pins/↩️restores             |
-      | change-solver        | ⚙️change-solver/⚙️tightens               |
-      | change-solver        | ⚙️change-solver/⚙️relaxes                |
 
   @id-inverse
   @level-exhaustive
@@ -116,8 +114,6 @@ Feature: Apply every typed bitmap mutation twice — once in Rust, once in Pytho
       | paint-input-stroke   | ✍️paint-input-stroke/⚠️clips          |
       | pin-solution         | 📌️pin-solution/📌️keeps             |
       | restore-pins         | ↩️restore-pins/↩️restores             |
-      | change-solver        | ⚙️change-solver/⚙️tightens               |
-      | change-solver        | ⚙️change-solver/⚙️relaxes                |
 
   @id-identity-round-trip
   @level-long

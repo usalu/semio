@@ -1,0 +1,8 @@
+{
+  "worksheet": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\"><c r=\"A1\"><f t=\"shared\" si=\"0\">A1+1</f><v>6</v></c><c r=\"B1\"><f t=\"shared\" si=\"0\"/><v>7</v></c></row></sheetData></worksheet>",
+  "visibleFormula": "B1+1",
+  "visibleCached": 7,
+  "badNumber": "<c r=\"C1\"><v>not-a-number</v></c>",
+  "badSharedString": "<c r=\"C1\" t=\"s\"><v>9</v></c>",
+  "badAddress": "<c r=\"D2\"><v>1</v></c>"
+}

@@ -99,8 +99,7 @@
   "swapOutMegabytesPerSecond": 0,
   "load": 1,
   "openFiles": 100,
-  "openFilesMaximum": 245760,
-  "attachedImages": 0
+  "openFilesMaximum": 245760
  },
  "waiter": {
   "request": {

@@ -195,6 +195,15 @@
         "dependencyInputs": {
           "$ref": "#/$defs/ownerInputs"
         },
+        "dependencyGroups": {
+          "description": "Portable named inputs that propagate across the owner dependency edges.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
         "inputEffects": {
           "description": "Only the facts of an input half carry the effects of the input sets it answers; the facts of an owner never do.",
           "$ref": "#/$defs/ownerInputEffects"

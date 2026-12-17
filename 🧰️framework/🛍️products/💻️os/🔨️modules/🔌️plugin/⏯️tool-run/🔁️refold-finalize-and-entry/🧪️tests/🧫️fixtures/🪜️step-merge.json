@@ -1,0 +1,7 @@
+{
+  "rows": [
+    {"native": [1, 2], "framework": [1, 2], "expected": [1, 2, 3, 4]},
+    {"native": [], "framework": [1, 2], "expected": [1, 2]},
+    {"native": [4, 9], "framework": [1], "expected": [4, 9, 10]}
+  ]
+}

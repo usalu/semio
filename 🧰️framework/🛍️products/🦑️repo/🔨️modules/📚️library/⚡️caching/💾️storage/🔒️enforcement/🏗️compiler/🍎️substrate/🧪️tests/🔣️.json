@@ -1,0 +1,47 @@
+[
+  {
+    "id": "original case-sensitive Rust backing",
+    "fault": "none",
+    "accepted": true
+  },
+  {
+    "id": "another target root",
+    "fault": "root",
+    "accepted": false
+  },
+  {
+    "id": "another anchor directory",
+    "fault": "anchor",
+    "accepted": false
+  },
+  {
+    "id": "smaller reported filesystem",
+    "fault": "geometry",
+    "accepted": false
+  },
+  {
+    "id": "misaligned authored reservation",
+    "fault": "alignment",
+    "accepted": false
+  },
+  {
+    "id": "fold-safe Darwin target",
+    "fault": "case",
+    "accepted": false
+  },
+  {
+    "id": "substituted lease namespace",
+    "fault": "lease",
+    "accepted": false
+  },
+  {
+    "id": "coherent backing for another partition",
+    "fault": "role",
+    "accepted": false
+  },
+  {
+    "id": "coherent but foreign declared lease namespace",
+    "fault": "declared-lease",
+    "accepted": false
+  }
+]

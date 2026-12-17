@@ -2,6 +2,65 @@
 
 //#region 🧬️ComposedParentFixture
 #[semio_framework_async_macros::async_test]
+async fn checked_out_initializer_failure_retains_receipt_and_drains_without_another_callback() {
+    use semio_framework_job_worker::WorkerJobPoll;
+    use semio_plugin_document_media::{ActiveArtifactStoreReplacementState, ArtifactStoreReplacementRefusal};
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("orphan-outcome.json")).unwrap();
+    for row in vectors["cases"].as_array().unwrap() {
+        let mut scope = semio_plugin_testing_laws::OriginalFixtureScope::admit();
+        let mut app = live_composed_replacement_app().await;
+        let handle = composed_replacement_candidate(&mut app, 814, "checked-out-failure", 0, scope.cx()).await;
+        let grant = store::RetainedCloneGrant { maximum_items: 4, ..COMPOSITION_MAINTENANCE_GRANT };
+        for _ in 0..100_000 {
+            let active = app.ingest.store_replacement_jobs.get(handle.operation.0).unwrap();
+            if active.session.is_some() && active.session_rejected.is_none() { break; }
+            app.maintenance.maintenance_stage = 14;
+            semio_framework_job::testkit::renew_payload_page_grant(scope.cx());
+            let demand = app.maintenance_retirement_demands(grant.maximum_copy_bytes, scope.cx().fuel_remaining()).unwrap();
+            semio_plugin_ownership::bounded_ownership::original_lifecycle_step(scope.cx(), grant, demand, |same, paid| Ok((app.maintenance_step(same, paid)?, app.maintenance_terminal_is_empty()))).unwrap();
+            semio_framework_async::yield_once().await;
+        }
+        let mut checked_out = false;
+        for _ in 0..100_000 {
+            semio_framework_job::testkit::renew_payload_page_grant(scope.cx());
+            let active = app.ingest.store_replacement_jobs.get_mut(handle.operation.0).unwrap();
+            let current = active.replacement_identity();
+            let poll = scope.cx().with_replacement_current(current, |cx| active.session.as_mut().unwrap().pump_one_for_interactive_turn(cx)).unwrap();
+            if matches!(poll, WorkerJobPoll::Outcome | WorkerJobPoll::Terminal) { checked_out = true; break; }
+            semio_framework_async::yield_once().await;
+        }
+        assert!(checked_out);
+        let active = app.ingest.store_replacement_jobs.get_mut(handle.operation.0).unwrap();
+        let session = active.session.as_mut().unwrap();
+        assert!(session.checked_out_retained_step_receipt().is_some());
+        if row["receipt"] == "consumed" { assert!(session.take_checked_out_retained_step_receipt().is_some()); }
+        let current = active.replacement_identity();
+        let failure = scope.cx().with_replacement_current(current, |cx| active.session.as_mut().unwrap().pump_one_for_interactive_turn(cx)).expect_err("a second callback is refused");
+        assert!(format!("{failure:?}").contains("original worker outcome must be returned before another callback"));
+        close_composition_refusal(failure.into(), scope.cx());
+        let unfunded = store::RetainedCloneGrant { maximum_copy_bytes: 0, ..grant };
+        for _ in 0..2 { active.drive_initializer(scope.cx(), unfunded).unwrap(); }
+        assert!(active.terminal_target.is_none(), "unfunded handoff cannot write a terminal target");
+        assert_eq!(active.session.as_ref().unwrap().checked_out_retained_step_receipt().is_some(), row["receipt"] == "pending", "an unfunded handoff preserves original receipt custody");
+        let demand = active.initializer_demands_for_turn(grant.maximum_copy_bytes, false).unwrap();
+        assert!(demand.copy_bytes > 0, "the scheduler quotes the rejection handoff");
+        let full_grant = scope.cx().retained_grant();
+        let step = active.drive_initializer(scope.cx(), full_grant).unwrap();
+        assert!(matches!(step, semio_plugin_ownership::bounded_ownership::PluginLifecycleStep::Progress(progress) if progress.copied_items == 1 && progress.copied_bytes == demand.copy_bytes));
+        assert!(matches!(active.refusal, Some(ArtifactStoreReplacementRefusal::InitializerFailed(_))));
+        assert_eq!(active.terminal_target, Some(ActiveArtifactStoreReplacementState::RetiringRejectedMembers));
+        let mut terminal = false;
+        for _ in 0..100_000 {
+            let step = app.close_step(scope.cx(), COMPOSITION_CLEANUP_GRANT).unwrap();
+            let _ = app.take_constructor_receipt();
+            if matches!(step, semio_plugin_ownership::bounded_ownership::PluginLifecycleStep::Complete(_)) { terminal = true; break; }
+            semio_framework_async::yield_once().await;
+        }
+        assert!(terminal && PluginApp::close_terminal_is_empty(&app));
+    }
+}
+
+#[semio_framework_async_macros::async_test]
 async fn retained_composed_replacement_cancellation_during_open_closure_and_view_preparation_preserves_the_live_bundle() {
     let mut caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original composition caller input");let mut cx=caller.context();
     for (case, target) in [

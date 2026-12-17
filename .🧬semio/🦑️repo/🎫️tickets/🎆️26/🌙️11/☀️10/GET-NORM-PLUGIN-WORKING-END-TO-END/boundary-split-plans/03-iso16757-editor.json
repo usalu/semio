@@ -1,0 +1,44 @@
+{
+ "original": "semio-s-artifact-norm-iso16757-editor",
+ "originalDir": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
+ "created": [
+  {
+   "name": "semio-s-artifact-norm-iso16757-field-meta",
+   "dir": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/📦️packages/🦀️rust"
+  },
+  {
+   "name": "semio-s-artifact-norm-iso16757-handcrafted",
+   "dir": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/📦️packages/🦀️rust"
+  },
+  {
+   "name": "semio-s-artifact-norm-iso16757-spec-trace",
+   "dir": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/📦️packages/🦀️rust"
+  }
+ ],
+ "inserts": [
+  {
+   "file": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/Cargo.toml",
+   "anchor": "    \"🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust\",",
+   "lines": [
+    "    \"🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/📦️packages/🦀️rust\",",
+    "    \"🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/📦️packages/🦀️rust\",",
+    "    \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/📦️packages/🦀️rust\","
+   ]
+  },
+  {
+   "file": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/Cargo.toml",
+   "anchor": "path = \"🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust\"",
+   "lines": [
+    "",
+    "[workspace.dependencies.semio-s-artifact-norm-iso16757-field-meta]",
+    "path = \"🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/📦️packages/🦀️rust\"",
+    "",
+    "[workspace.dependencies.semio-s-artifact-norm-iso16757-handcrafted]",
+    "path = \"🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/📦️packages/🦀️rust\"",
+    "",
+    "[workspace.dependencies.semio-s-artifact-norm-iso16757-spec-trace]",
+    "path = \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/📦️packages/🦀️rust\""
+   ]
+  }
+ ]
+}

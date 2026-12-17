@@ -15,10 +15,10 @@ test("the corpus is schema-valid and the Windows path derives from SystemRoot, w
 });
 test("a missing program, a relative name and an invalid SystemRoot are refused in each language",()=>{
  const host={executable:()=>false};
- expect(()=>withLanguage("en",()=>pinNativeStorageProgramV1("/usr/bin/hdiutil",host))).toThrow("is required for native storage but is missing");
- expect(()=>withLanguage("de",()=>pinNativeStorageProgramV1("/usr/bin/hdiutil",host))).toThrow("Systemprogramm");
- for(const name of["hdiutil","./hdiutil","bin/codesign","powershell.exe"])expect(()=>withLanguage("en",()=>pinNativeStorageProgramV1(name,{executable:()=>true})),name).toThrow("absolute path");
- expect(pinNativeStorageProgramV1("/usr/bin/hdiutil",{executable:path=>path==="/usr/bin/hdiutil"})).toBe("/usr/bin/hdiutil");
+ expect(()=>withLanguage("en",()=>pinNativeStorageProgramV1("/usr/bin/codesign",host))).toThrow("is required for native storage but is missing");
+ expect(()=>withLanguage("de",()=>pinNativeStorageProgramV1("/usr/bin/codesign",host))).toThrow("Systemprogramm");
+ for(const name of["codesign","./codesign","bin/codesign","powershell.exe"])expect(()=>withLanguage("en",()=>pinNativeStorageProgramV1(name,{executable:()=>true})),name).toThrow("absolute path");
+ expect(pinNativeStorageProgramV1("/usr/bin/codesign",{executable:path=>path==="/usr/bin/codesign"})).toBe("/usr/bin/codesign");
  for(const root of[undefined,"","relative","C:","\\\\server\\share","C:\\bad|name","C:\\Windows\\"])expect(()=>nativeStorageWindowsProgramPathV1("powershell",root===undefined?{}:{SystemRoot:root}),String(root)).toThrow("SystemRoot");
 });
 test("no storage source starts a program by a bare name and no schema names one",()=>{
@@ -29,7 +29,7 @@ test("no storage source starts a program by a bare name and no schema names one"
  expect(offenders).toEqual([]);
 });
 test.skipIf(process.platform!=="darwin")("every macOS system program native storage runs exists and an independent python agrees that it is executable",()=>{
- const paths=["/usr/bin/hdiutil","/usr/bin/codesign","/usr/sbin/sysctl","/sbin/mount","/usr/sbin/lsof"].map(path=>pinNativeStorageProgramV1(path));
+ const paths=["/usr/bin/codesign","/usr/sbin/sysctl","/sbin/mount","/usr/sbin/lsof"].map(path=>pinNativeStorageProgramV1(path));
  const run=spawnSync("/usr/bin/python3",["-I",join(import.meta.dir,"🐍️.py"),...paths],{encoding:"utf8"});expect(run.status,run.stderr).toBe(0);
  expect(run.stdout.trim().split("\n")).toEqual(paths.map(path=>path+" ok"));
 });

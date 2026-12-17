@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://json.schemas.assets.semio-tech.com/norm/en1998/tank-shell-coverage.json",
+  "title": "EN 1998-4 steel tank shell section coverage",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "tankId", "scope", "heightM", "rosterSource", "sections"],
+  "properties": {
+    "id": {"type": "string", "minLength": 1},
+    "tankId": {"type": "string", "minLength": 1},
+    "scope": {"enum": ["unconfirmed", "cylindrical-steel"]},
+    "heightM": {"type": "number", "exclusiveMinimum": 0},
+    "rosterSource": {"type": "string"},
+    "sections": {"type": "array", "items": {"$ref": "#/$defs/section"}}
+  },
+  "$defs": {
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "bottomM", "topM", "source", "radiusM", "thicknessM", "modulusPa", "yieldPa", "minPressurePa", "maxPressurePa", "quality", "elasticDemandPa", "plasticDemandPa", "elasticCoverageSource"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1}, "bottomM": {"type": "number", "minimum": 0}, "topM": {"type": "number", "exclusiveMinimum": 0},
+        "source": {"type": "string"}, "radiusM": {"type": "number", "minimum": 0}, "thicknessM": {"type": "number", "minimum": 0},
+        "modulusPa": {"type": "number", "minimum": 0}, "yieldPa": {"type": "number", "minimum": 0}, "minPressurePa": {"type": "number", "minimum": 0},
+        "maxPressurePa": {"type": "number", "minimum": 0}, "quality": {"enum": ["unconfirmed", "normal", "quality", "very-high"]},
+        "elasticDemandPa": {"type": "number", "minimum": 0}, "plasticDemandPa": {"type": "number", "minimum": 0}, "elasticCoverageSource": {"type": "string"}
+      }
+    }
+  }
+}

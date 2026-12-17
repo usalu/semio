@@ -1,0 +1,51 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🫴️retained/🦀️.rs
+@@
+ pub(super) struct SharedRequestSender(Arc<Lock<Reply>>);
++
++/// 📏️ Quotes the shared reply allocation used by retained request admission.
++pub(super) fn pair_allocation_bytes() -> usize {
++    semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<Lock<Reply>>()
++}
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs
+@@
+ pub use retained::SharedRequestReceiver;
++/// ⏳️ Retains the exact request and wake on retryable or terminal admission refusal.
++pub enum OwnedRequestRefusal<T> { Deferred(Waker, T), Fault(Fault, Waker, T) }
++ 
+@@
+-    pub fn request_retained(&self, wake: Waker, build: impl FnOnce(RequestId) -> Effect) -> Result<SharedRequestReceiver, Fault> {
++    /// 📦️ Admits a retained request only after funding its reply; refusal returns the exact input and wake.
++    pub fn request_retained_owned_funded<T>(&self, wake: Waker, input: T, build: impl FnOnce(RequestId, T) -> Effect, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(SharedRequestReceiver, semio_framework_value::RetainedCloneProgress), OwnedRequestRefusal<T>> {
++        use semio_framework_value::{RetainedCloneProgress,RetirementDemand,retained_clone::retained_clone_grant_admits};
++        let fault = || Fault::new(semio_framework::FaultOrigin::Plugin, semio_framework::FaultCode::new("plugin.request-registry.capacity"), "fixed request authority is saturated or unfunded");
++        let Ok(mut inner) = self.inner.try_borrow_mut() else { return Err(OwnedRequestRefusal::Deferred(wake, input)); };
++        let raw = inner.next_id.saturating_add(1);
++        let bytes = retained::pair_allocation_bytes();
++        let demand = RetirementDemand { copy_bytes: std::mem::size_of::<T>() + std::mem::size_of::<SlotEntry>() + std::mem::size_of::<Effect>() + std::mem::size_of::<SharedRequestReceiver>(), capacity_bytes: bytes, depth: 1, ..Default::default() };
++        if effect.work_source_turn().is_none() { return Err(OwnedRequestRefusal::Fault(fault(), wake, input)); }
++        if !inner.allocation_admitted || inner.outbound.len() >= REQUEST_OUTBOUND_SLOTS || inner.occupied(Inner::index(raw)) || effect.actual().is_some() || !retained_clone_grant_admits(effect.grant(), demand) || !matches!(effect.remaining_work_units(), Ok(n) if n >= 1) { return Err(OwnedRequestRefusal::Deferred(wake, input)); }
++        if !matches!(effect.performed(1), Ok(true)) { return Err(OwnedRequestRefusal::Fault(fault(), wake, input)); }
++        *effect.actual() = Some(0);
++        let (sender, receiver) = retained::pair(wake);
++        *effect.actual() = Some(bytes);
++        let effect = build(RequestId(raw), input);
++        inner.next_id = raw;
++        inner.insert_admitted(SlotEntry { id: raw, instance: self.instance, value: Slot::Shared { sender, partial: Vec::new() } });
++        inner.outbound.push_back((self.instance, effect));
++        Ok((receiver, RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: bytes, ..Default::default() }))
++    }
++
++    pub fn request_retained(&self, wake: Waker, build: impl FnOnce(RequestId) -> Effect) -> Result<SharedRequestReceiver, Fault> {
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🦀️.rs
+@@
+     //#region 🔖️Blobs
++    /// 📦️ Returns a refused blob page and wake intact to their retained owner.
++    pub fn blob_write_retained_funded(&self, media_type: MediaType, bytes: Vec<u8>, wake: std::task::Waker, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(requests::SharedRequestReceiver, semio_framework_value::RetainedCloneProgress), requests::OwnedRequestRefusal<Vec<u8>>> {
++        match &self.backend {
++            HostBackend::Poll(registry) => registry.request_retained_owned_funded(wake, bytes, move |req, bytes| Effect::BlobWrite { req, media_type, bytes }, effect),
++        }
++    }
++
+     pub async fn blob_load(&self, hash: impl Into<String>) -> Result<Vec<u8>, Fault> {
+*** End Patch

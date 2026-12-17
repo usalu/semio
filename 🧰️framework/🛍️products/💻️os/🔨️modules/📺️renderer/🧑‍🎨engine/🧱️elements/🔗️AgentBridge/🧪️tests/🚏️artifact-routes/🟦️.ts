@@ -5,6 +5,7 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
+import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { type AgentBridgeConfig, useAgentBridge } from "../../🟦️.tsx";
@@ -52,6 +53,9 @@ describe("shell channel payload codec", () => {
 
   it("decodes every gateway→shell command in the shared fixture", () => {
     expect(decodeShellAppCommand(appPayloadBytes("readHistory"))).toEqual({ kind: "readHistory" });
+    expect(decodeShellAppCommand(appPayloadBytes("frameworkHistory"))).toEqual({ kind: "frameworkHistory", action: { kind: "createAlternative", name: "Study" } });
+    expect(decodeShellAppCommand(appPayloadBytes("frameworkCheckpoint"))).toEqual({ kind: "frameworkHistory", action: { kind: "commitCheckpoint", message: "Review α" } });
+    expect(() => decodeShellAppCommand(new TextEncoder().encode(JSON.stringify({version: 1, kind: "frameworkHistory", action: {kind: "unknown"}})))).toThrow();
     expect(decodeShellAppCommand(appPayloadBytes("readArtifact"))).toEqual({ kind: "readArtifact" });
     expect(decodeShellAppCommand(appPayloadBytes("pureCommand"))).toEqual({ kind: "pureCommand", capabilityId: "note.note.appendParagraph", input: { text: "hello" } });
     const prepare = decodeShellAppCommand(appPayloadBytes("transactionPrepare"));
@@ -93,7 +97,7 @@ describe("shell channel payload codec", () => {
 
 describe("answerAgentAppCommand", () => {
   it("matches the native shell's language-neutral missing-route refusal", async () => {
-    const fixture = JSON.parse(readFileSync(new URL("../🧫️fixtures/🗿️app-command-refusal/🔣️.json", import.meta.url), "utf8"));
+    const fixture = JSON.parse(readFileSync(resolve(import.meta.dirname, "../🧫️fixtures/🗿️app-command-refusal/🔣️.json"), "utf8"));
     const request = { seq: BigInt(fixture.request.seq), instanceId: fixture.request.instanceId, command: decodeShellAppCommand(new TextEncoder().encode(JSON.stringify(fixture.request.command))) };
     const answer = await answerAgentAppCommand(request, undefined);
     expect(answer.variant === "appFrames" && answer.inReplyTo).toBe(request.seq);
@@ -274,7 +278,7 @@ describe("agent artifact-bytes route", () => {
 });
 //#endregion 🔖️ArtifactBytesRoute
 
-const routeFixture = JSON.parse(readFileSync(new URL("../../../🏛️ShellHost/🌉️agent-artifact-route/🧪️fixtures/🔣️.json", import.meta.url), "utf8"));
+const routeFixture = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../../🏛️ShellHost/🌉️agent-artifact-route/🧪️fixtures/🔣️.json"), "utf8"));
 
 describe("live shell artifact transaction ownership", () => {
   const harness = () => {
@@ -300,6 +304,56 @@ describe("live shell artifact transaction ownership", () => {
       expect(decodeAgentDeferredPlanV1(JSON.stringify(row.value)) !== null).toBe(row.valid);
     }
     expect(decodeAgentDeferredPlanV1("malformed")).toBeNull();
+  });
+
+  it("reads the addressed instance selection through the local interaction port", async () => {
+    const { ports, send } = harness();
+    const capture = { identity: { appInstanceId: 2, generation: "1", revision: "a", documentRevision: "b", topologyRevision: "c" }, state: { selection: { nodes: { granularity: "object", ids: ["node-1"], anchorId: "node-1" } }, activeMode: {}, activeGranularity: {} } };
+    const read = vi.fn(async () => capture);
+    Object.assign(ports.loadedPluginsRef.current[0]!.handle, { readLocalInteraction: read });
+    const [frame] = await send("2", { kind: "readLocalInteraction" });
+    expect(read).toHaveBeenCalledWith(2n, expect.any(AbortSignal));
+    expect(frame).toEqual({ kind: "localInteraction", capture });
+    const schema = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../../🏛️ShellHost/🌉️agent-artifact-route/🧬️schema/selection.json"), "utf8"));
+    expect(new Ajv().validate(schema, shellAppFrameToJson(frame as ShellAppFrameV1))).toBe(true);
+  });
+
+  it("refuses a capture for another instance and an instance closed during read", async () => {
+    const { ports, send } = harness();
+    const capture = { identity: { appInstanceId: 3, generation: "1", revision: "a", documentRevision: "b", topologyRevision: "c" }, state: { selection: {}, activeMode: {}, activeGranularity: {} } };
+    Object.assign(ports.loadedPluginsRef.current[0]!.handle, { readLocalInteraction: async () => capture });
+    expect((await send("2", { kind: "readLocalInteraction" }))[0]).toMatchObject({ kind: "error" });
+    Object.assign(ports.loadedPluginsRef.current[0]!.handle, { readLocalInteraction: async () => { ports.spawnedAppsRef.current = []; return { ...capture, identity: { ...capture.identity, appInstanceId: 2 } }; } });
+    expect((await send("2", { kind: "readLocalInteraction" }))[0]).toMatchObject({ kind: "error" });
+  });
+
+  it("cancels the in-flight interaction capture", async () => {
+    const { ports, send } = harness();
+    let observed: AbortSignal | undefined;
+    Object.assign(ports.loadedPluginsRef.current[0]!.handle, { readLocalInteraction: (_id: number, signal: AbortSignal) => new Promise((_resolve, reject) => {
+      observed = signal;
+      signal.addEventListener("abort", () => reject(new Error("cancelled")), { once: true });
+    }) });
+    const pending = send("2", { kind: "readLocalInteraction" });
+    expect(observed?.aborted).toBe(false);
+    expect((await send("2", { kind: "cancel", cancelSeq: 1n }))[0]).toMatchObject({ kind: "error", code: "budget.exceeded" });
+    expect(observed?.aborted).toBe(true);
+    expect((await pending)[0]).toMatchObject({ kind: "error", code: "budget.exceeded" });
+  });
+
+  it("dispatches history to the addressed instance and reads its resulting revision", async () => {
+    const { send, dispatch } = harness();
+    const [frame] = await send("2", decodeShellAppCommand(appPayloadBytes("frameworkHistory")));
+    expect(frame).toMatchObject({ kind: "historySnapshot", cursor: "8", headEditId: "edit-8" });
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(dispatch.mock.calls[0]?.[0]).toMatchObject({ action: "createAlternative", args: { name: "Study" } });
+  });
+
+  it("passes the checkpoint message through to the history action", async () => {
+    const { send, dispatch } = harness();
+    const [frame] = await send("2", decodeShellAppCommand(appPayloadBytes("frameworkCheckpoint")));
+    expect(frame).toMatchObject({ kind: "historySnapshot", cursor: "8" });
+    expect(dispatch.mock.calls[0]?.[0]).toMatchObject({ action: "commitCheckpoint", args: { message: "Review α" } });
   });
 
   it("executes the fixture journey in the addressed editor while another editor owns focus", async () => {

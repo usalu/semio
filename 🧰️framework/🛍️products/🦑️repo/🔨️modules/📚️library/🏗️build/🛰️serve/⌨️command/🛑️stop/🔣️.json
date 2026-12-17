@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Private serve launch custody",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "name",
+    "startedAtMs",
+    "bootAtMs",
+    "supervisor"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "startedAtMs": {
+      "$ref": "#/definitions/epoch"
+    },
+    "bootAtMs": {
+      "$ref": "#/definitions/epoch"
+    },
+    "supervisor": {
+      "$ref": "#/definitions/birth"
+    },
+    "child": {
+      "$ref": "#/definitions/birth"
+    }
+  },
+  "definitions": {
+    "epoch": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "birth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pid",
+        "startMs"
+      ],
+      "properties": {
+        "pid": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "startMs": {
+          "$ref": "#/definitions/epoch"
+        }
+      }
+    },
+    "IntentPolicy": {
+      "const": {
+        "version": 1,
+        "maximumBytes": 4096
+      }
+    },
+    "Intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "receiptSha256"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "receiptSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@
 import{expect,test}from"bun:test";
 import{ADMISSION_POLICY_V1,admissionSiblingHistoryV1,compactUnitHistoryV1,siblingIndexBuildsV1,type UnitObservationV1}from"../../🟦️.ts";
 
-const row=(key:string,atMs:number,lines:number):UnitObservationV1=>({v:1,key,peakRssBytes:(atMs+1)*1048576,outputBytes:0,wallMs:1,atMs,lines}as unknown as UnitObservationV1);
+const row=(key:string,atMs:number,lines:number):UnitObservationV1=>({v:1,key,peakRssBytes:(atMs+1)*1048576,peakChargedBytes:(atMs+1)*1048576,pressured:false,outputBytes:0,wallMs:1,atMs,lines}as unknown as UnitObservationV1);
 
 test("many sibling lookups over one unchanged history build the index once and agree with a linear scan",()=>{
  const rows=Array.from({length:2000},(_,index)=>row(`pkg@crate${index%50}|host|${index%2?"dev":"release"}|lib|h${index}`,index+1,1000)),history=compactUnitHistoryV1(rows);

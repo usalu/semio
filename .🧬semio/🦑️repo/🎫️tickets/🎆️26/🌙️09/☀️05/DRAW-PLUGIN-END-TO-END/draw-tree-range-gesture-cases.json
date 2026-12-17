@@ -1,0 +1,75 @@
+{
+  "scope": {
+    "activation": "draw-a",
+    "bodyKey": "layers",
+    "treeKey": "layers-tree",
+    "documentRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "expansionRevision": 19,
+    "selectionRevision": 9
+  },
+  "anchor": "root␟nested␟row-1",
+  "focus": "root␟row-192",
+  "cases": [
+    {
+      "name": "offscreen anchor",
+      "commit": 1
+    },
+    {
+      "name": "folded during preparation",
+      "change": {
+        "expansionRevision": 20
+      },
+      "commit": 0
+    },
+    {
+      "name": "selection changes",
+      "change": {
+        "selectionRevision": 10
+      },
+      "commit": 0
+    },
+    {
+      "name": "document changes",
+      "change": {
+        "documentRevision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "commit": 0
+    },
+    {
+      "name": "activation changes",
+      "change": {
+        "activation": "draw-b"
+      },
+      "commit": 0
+    },
+    {
+      "name": "different body",
+      "change": {
+        "bodyKey": "other"
+      },
+      "commit": 0
+    },
+    {
+      "name": "different tree",
+      "change": {
+        "treeKey": "other"
+      },
+      "commit": 0
+    },
+    {
+      "name": "ordinary click supersedes",
+      "ordinary": true,
+      "commit": 0
+    },
+    {
+      "name": "dispose cancels",
+      "dispose": true,
+      "commit": 0
+    },
+    {
+      "name": "new Shift request supersedes",
+      "second": true,
+      "commit": 1
+    }
+  ]
+}

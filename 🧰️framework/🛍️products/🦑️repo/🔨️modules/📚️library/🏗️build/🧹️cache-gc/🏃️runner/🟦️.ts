@@ -1,21 +1,18 @@
 import {spawn,spawnSync} from "node:child_process";
 import {processPidExistsV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts"
-import {statSync} from "node:fs";
-import {nativeImageVolumeUsedBytesSyncV1,nativeImageVolumeUsedBytesV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/⚖️availability/🟦️.ts";
 import {chmod,lstat,mkdir,readdir,readFile,realpath,rename,rmdir,stat,unlink,utimes,writeFile} from "node:fs/promises";
 import {nativeDirectoryProtocolV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
-import {nativePartitionOfV1,nativeStatfsV1,nativeStorageBackendOfDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+import {nativeStatfsV1,nativeStorageBackendOfDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {INODE_PRESSURE_V1,inodePressureBoundaryV1,inodePressureFactsV1,inodePressurePlansV1,removeInodePressureUnitV1,type InodeBoundaryV1,type InodePressureV1} from "../🔢️inode-pressure/🟦️.ts";
 import {isAbsolute,join,relative,resolve,sep} from "node:path";
 import {CACHE_GC_LIMITS_V1} from "../🧬️schema/🟦️.ts";
 import {lstatEachV1} from "../../⚡️concurrent-stat/🟦️.ts";
-import {createNativeImageSharedReaderV1,type NativeImageSharedReaderV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
+import {createNativeDirectorySharedReaderV1,type NativeDirectorySharedReaderV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";
 import ticket from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🧬️schema/📜️ticket/🔣️json/🟦️.ts";
 import budgetPolicy from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
 import {CACHE_ROOT_IDS_V1,cacheRootIdsV1,CACHE_RUNTIME_V1,CACHE_SIZE_FILE_V1,cacheAreaBudgetBytesV1,cacheAreaDirectoryV1,cacheRootDirectoryV1,cacheStrayNamesV1,cacheTextV1,classifyCachePathV1,formatCacheBytesV1,cacheRecencyMsV1,formatCacheReasonV1,planCacheCollectionV1,readCacheSizeLedgerV1,type CacheAreaRowV1,type CacheEntryRowV1,type CacheLanguageV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CachePartitionRowV1,type CacheRemovalV1,type CacheReportV1,type CacheRootIdV1,type CacheSizeLedgerV1,type CacheSizeRecordV1,type CacheSourceV1,type CacheTargetPlanV1,type CacheTargetV1,type CacheUnitV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {formatMachinePlanV1,planMachineBudgetV1,splitMachineBudgetV1,type MachinePlanV1,type MachinePolicyV1,type MachineSourceV1,type MachineUseV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
 import { SqliteDatabaseV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
-import {measureNativeImageShardRootV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import {nativeFreeSpaceSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
@@ -41,7 +38,7 @@ export type CacheRunnerPortsV1=Readonly<{
 }>;
 
 /** 👓️ What the collector asks of the image a path lives in: `run` executes one short step under the shared lease of that image (a path outside every image runs the step as it is). */
-export type CacheImageReaderV1=Pick<NativeImageSharedReaderV1,"run">;
+export type CacheImageReaderV1=Pick<NativeDirectorySharedReaderV1,"run">;
 /** 🖼️ The shared readers of the cache images of a workspace, one per image, made on first use: `reader` answers the reader of the image a path lies in, `settle` gives every lease back and forgets the readers (before an owner takes an image exclusively, and at the end of a command). */
 export type CacheImagesV1=Readonly<{reader(path:string):CacheImageReaderV1;settle():Promise<void>}>;
 const direct:CacheImageReaderV1=Object.freeze({run:async<T>(body:()=>T|Promise<T>):Promise<T>=>body()});
@@ -51,13 +48,13 @@ export function cacheImageReaderOfV1(images:CacheImagesV1|undefined,path:string)
 
 /** 🏭️ Makes the readers of the images of the declared partitions: a step holds the shared lease of its image only while it runs, a hold ends after the idle release or the hold limit of the reader, and a wait behind a waiting exclusive writer ends after `timeoutMs`. The partition that holds the lease directory has no reader (a lease cannot guard its own directory). */
 export function createCacheImagesV1(input:Readonly<{workspace:string;partitions:CachePartitionBudgetsV1;leaseDirectory:string;signal:AbortSignal;timeoutMs:number}>):CacheImagesV1{
- const leases=resolve(input.leaseDirectory),directories=Object.values(input.partitions).map(partition=>join(input.workspace,partition.directory)).filter(directory=>!insideBase(resolve(directory),leases)),readers=new Map<string,NativeImageSharedReaderV1>();
+ const leases=resolve(input.leaseDirectory),directories=Object.values(input.partitions).map(partition=>join(input.workspace,partition.directory)).filter(directory=>!insideBase(resolve(directory),leases)),readers=new Map<string,NativeDirectorySharedReaderV1>();
  return Object.freeze({
   reader(path:string):CacheImageReaderV1{
    const target=resolve(path),image=directories.find(directory=>target===resolve(directory)||insideBase(resolve(directory),target));
    if(image===undefined)return direct;
    let reader=readers.get(image);
-   if(reader===undefined){reader=createNativeImageSharedReaderV1({leaseDirectory:input.leaseDirectory,imageDirectory:image,signal:input.signal,timeoutMs:input.timeoutMs});readers.set(image,reader);}
+   if(reader===undefined){reader=createNativeDirectorySharedReaderV1({leaseDirectory:input.leaseDirectory,imageDirectory:image,signal:input.signal,timeoutMs:input.timeoutMs});readers.set(image,reader);}
    return reader;
   },
   async settle():Promise<void>{const open=[...readers.values()];readers.clear();for(const reader of open)await reader.close();}
@@ -179,28 +176,13 @@ export async function probeCacheHeldV1(measure:CacheMeasureV1,ports:CacheRunnerP
 
 const exists=(path:string,reader:CacheImageReaderV1):Promise<boolean>=>reader.run(()=>lstat(path).then(()=>true,()=>false));
 
-/** 🧮️ Reads occupied volume bytes even when the mounted filesystem reports writable headroom limited by the host. */
-export function mountedPartitionUsageV1(mountPoint:string,volume:Parameters<typeof nativeImageVolumeUsedBytesSyncV1>[1],platform:NodeJS.Platform,readUsage=nativeImageVolumeUsedBytesSyncV1){
- const usedBytes=readUsage(mountPoint,volume,platform)??null;
- return{usedBytes,capacityBytes:volume.blocks*volume.bsize,partial:usedBytes===null};
-}
-
-/** ⏱️ How long a status that must answer quickly waits for the volume tool of one mounted partition before it reports that partition as partial. */
-const STATUS_USAGE_PROBE_MILLISECONDS_V1=3000;
-
-/** 🧮️ `mountedPartitionUsageV1` without blocking the event loop. */
-export async function mountedPartitionUsageAsyncV1(mountPoint:string,volume:Parameters<typeof nativeImageVolumeUsedBytesSyncV1>[1],platform:NodeJS.Platform,signal?:AbortSignal){
- const usedBytes=await nativeImageVolumeUsedBytesV1(mountPoint,volume,platform,undefined,signal)??null;
- return{usedBytes,capacityBytes:volume.blocks*volume.bsize,partial:usedBytes===null};
-}
-
 async function partitionStateV1(directory:string,ports:CacheRunnerPortsV1,deep:boolean):Promise<Readonly<{state:CachePartitionRowV1["state"];usedBytes:number|null;capacityBytes:number|null;partial:boolean;walked:boolean}>>{
  const reader=cacheImageReaderOfV1(ports.images,directory);
  let outer;try{outer=await reader.run(()=>lstat(directory));}catch(error){if(cacheLeaseRefusedV1(error))throw error;return{state:"absent",usedBytes:null,capacityBytes:null,partial:false,walked:false};}
  const inner=join(directory,mount);let child;try{child=await reader.run(()=>lstat(inner));}catch(error){if(cacheLeaseRefusedV1(error))throw error;child=undefined;}
- const platform=ports.platform??process.platform,declaration=nativeStorageBackendOfDirectoryV1(directory,{platform}),backing=declaration.backingFilename,mounted=declaration.capabilities.includes("mounted-volume")?child?.isDirectory()===true&&child.dev!==outer.dev:nativePartitionOfV1(inner,platform)?.attached===true;
- if(mounted){const row=await nativeStatfsV1(inner,{platform,...(deep?{}:{maximumAgeMilliseconds:nativeDirectoryProtocolV1().usage.statusMaximumAgeMilliseconds})});return{state:"mounted",...await mountedPartitionUsageAsyncV1(inner,row,platform,deep?ports.signal:AbortSignal.any([ports.signal,AbortSignal.timeout(STATUS_USAGE_PROBE_MILLISECONDS_V1)])),walked:false};}
- if(await exists(join(directory,backing),reader))return{state:"detached",usedBytes:null,capacityBytes:null,partial:false,walked:false};
+ const platform=ports.platform??process.platform,declaration=nativeStorageBackendOfDirectoryV1(directory,{platform}),mounted=declaration.capabilities.includes("mounted-volume")&&child?.isDirectory()===true&&child.dev!==outer.dev;
+ if(mounted){const row=await nativeStatfsV1(inner,{platform,...(deep?{}:{maximumAgeMilliseconds:nativeDirectoryProtocolV1().usage.statusMaximumAgeMilliseconds})}),usedBytes=(row.blocks-row.bfree)*row.bsize,capacityBytes=row.blocks*row.bsize;return{state:"mounted",usedBytes:Number.isSafeInteger(usedBytes)&&usedBytes>=0&&usedBytes<=capacityBytes?usedBytes:null,capacityBytes,partial:false,walked:false};}
+ if(await exists(join(directory,declaration.backingFilename),reader))return{state:"detached",usedBytes:null,capacityBytes:null,partial:false,walked:false};
  if(!child)return{state:"absent",usedBytes:null,capacityBytes:null,partial:false,walked:false};
  if(!deep)return{state:"directory",usedBytes:null,capacityBytes:null,partial:false,walked:false};
  const measure=await measureCacheTreeV1(inner,ports,runtime.statusEntriesPerTarget,"partition");
@@ -246,13 +228,6 @@ async function measureCollectionFleetV1(directory:string,id:string,record:CacheS
  }catch{ports.signal.throwIfAborted();return UNMEASURED_FLEET;}
 }
 
-/** 📐️ Whether an elastic partition's image has a size its rule admits (between its minimum and its maximum): such an image grew under pressure and stays that size, because only a size outside the range or an oversize birth recreates it, so the status never calls it a recreate pending. Pure; the TypeScript and Rust status share the range of the budget policy.
- * @see ../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts repositoryPartitionRegrowDueV1 */
-export function elasticImageSizeAdmittedV1(partition:string,envelopeBytes:number|null,elastic:Readonly<Record<string,Readonly<{minimumBytes:number;maximumBytes:number}>>>=budgetPolicy.elastic):boolean{
- const rule=elastic[partition];
- return rule!==undefined&&envelopeBytes!==null&&envelopeBytes>=rule.minimumBytes&&envelopeBytes<=rule.maximumBytes;
-}
-
 /** 📈️ Reads the ledger's status from the disk and, by default, without walking any tree and without taking any lease (it must never wait behind a writer of an image): partitions come from native filesystem measurements of their mounted image, every other size from the size ledger that collections and deep status write, existence from one lstat or readdir. `deep` walks everything under the shared lease of each image, with progress and cancellation, then records what it measured. */
 export async function reportCacheLedgerV1(workspace:string,ledger:CacheLedgerV1,given:CacheRunnerPortsV1,partitions:CachePartitionBudgetsV1=budgetPolicy.partitions,only?:ReadonlySet<string>,options:Readonly<{deep:boolean;measureFleetForCollection?:boolean}>={deep:false}):Promise<CacheReportV1>{
  const{images:_images,...quick}=given,ports:CacheRunnerPortsV1=options.deep?given:quick;
@@ -280,7 +255,7 @@ export async function reportCacheLedgerV1(workspace:string,ledger:CacheLedgerV1,
   if(area.kind==="partition"){
    const state=await(ahead.get(area.id)??partitionStateV1(directory,ports,deep));states.set(area.partition!,state);
    const envelope=await readImageEnvelopeV1(directory,ports.images);
-   rows.push({id:area.id,kind:"partition",directory,state:state.state,usedBytes:state.usedBytes,budgetBytes,capacityBytes:state.capacityBytes,partial:state.partial,owner:area.managed!.owner,source:state.usedBytes===null?"unknown":state.walked?"walked":"statfs",recordedAtMs:null,envelopeBytes:envelope,declaredBytes:partitions[area.partition!]!.capacityBytes,recreate:area.recreate==="derived"&&!elasticImageSizeAdmittedV1(area.partition!,envelope),...hostBlocksV1(directory,state)});
+   rows.push({id:area.id,kind:"partition",directory,state:state.state,usedBytes:state.usedBytes,budgetBytes,capacityBytes:state.capacityBytes,partial:state.partial,owner:area.managed!.owner,source:state.usedBytes===null?"unknown":state.walked?"walked":"statfs",recordedAtMs:null,envelopeBytes:envelope,declaredBytes:partitions[area.partition!]!.capacityBytes,recreate:false});
   }else{
    const size=area.managed!.owner==="fleet"&&options.measureFleetForCollection?await measureCollectionFleetV1(directory,area.id,sizes.records[area.id],ports):await sized(area.id,[directory],area.id);
    if(area.managed!.owner==="fleet"&&size.present)count(area.root,size);
@@ -389,24 +364,12 @@ async function rustCompilersActiveV1(workspace:string,ledger:CacheLedgerV1,parti
  return compilersActiveV1(join(directory,"m"));
 }
 
-/** 🕳️ What the host holds for a mounted image beyond what is in use inside it, for `repo cache status`: the backing blocks of the home image and of every live shard image against the bytes in use inside each, so a sparse image that kept blocks after files were freed shows how much only a compaction (`repo cache gc --idle`) gives back; nothing for an image that is not mounted or has no backing file. */
-export function hostBlocksV1(directory:string,state:Readonly<{state:string;usedBytes:number|null}>,shard:(path:string)=>Readonly<{allocatedBytes:number;slackBytes:number}>|undefined=measureNativeImageShardRootV1):Readonly<{hostAllocatedBytes:number;reclaimableBytes:number}>|Readonly<Record<string,never>>{
- if(state.state!=="mounted")return{};
- const sharded=shard(join(directory,"m"));
- if(sharded!==undefined)return{hostAllocatedBytes:sharded.allocatedBytes,reclaimableBytes:sharded.slackBytes};
- const allocated=hostAllocationV1(directory);
- return allocated===null||state.usedBytes===null?{}:{hostAllocatedBytes:allocated,reclaimableBytes:Math.max(0,allocated-state.usedBytes)};
-}
-
-/** 💽️ The bytes the host really holds for the fixed image of a partition directory (blocks, not size), null without an image file: raw images keep blocks freed inside them, so this is what the machine budget must count. */
-export function hostAllocationV1(directory:string):number|null{try{return statSync(join(directory,"fixed.dmg")).blocks*512;}catch{return null;}}
-
 const fleetControl=(row:CachePartitionRowV1):boolean=>row.kind==="control"&&row.owner==="fleet";
 function fleetStateBytesV1(report:CacheReportV1):number{return report.partitions.filter(fleetControl).reduce((bytes,row)=>bytes+(row.usedBytes??0),0);}
 
 /** 🏬️ Counts fixed images and loose usage, protecting recorded fleet state when status or a collection supplies loose bytes. */
 export function machineUsesV1(report:CacheReportV1,collection?:Readonly<{usedBytes:number;evictableBytes:number}>):readonly MachineUseV1[]{
- const uses:MachineUseV1[]=report.partitions.filter(row=>row.kind==="partition").map(row=>({id:row.id,usedBytes:row.usedBytes??0,envelopeBytes:row.envelopeBytes??row.capacityBytes,allocatedBytes:hostAllocationV1(row.directory),evictableBytes:null}));
+ const uses:MachineUseV1[]=report.partitions.filter(row=>row.kind==="partition").map(row=>({id:row.id,usedBytes:row.usedBytes??0,envelopeBytes:row.envelopeBytes??row.capacityBytes,evictableBytes:null}));
  const protectedBytes=fleetStateBytesV1(report),usedBytes=collection===undefined?report.roots.reduce((sum,root)=>sum+root.usedBytes,0):collection.usedBytes+protectedBytes,ordinaryBytes=Math.max(0,usedBytes-protectedBytes);
  uses.push({id:"loose",usedBytes,envelopeBytes:null,evictableBytes:Math.min(ordinaryBytes,collection?.evictableBytes??ordinaryBytes)});
  return uses;

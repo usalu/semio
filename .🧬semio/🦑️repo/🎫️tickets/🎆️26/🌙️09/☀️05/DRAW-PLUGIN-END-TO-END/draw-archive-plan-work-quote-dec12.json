@@ -1,0 +1,27 @@
+{
+  "shortWork": [
+    0,
+    17,
+    255
+  ],
+  "packetWork": 256,
+  "packets": [
+    {
+      "kind": "root",
+      "operation": 1,
+      "ordinal": 0,
+      "root": "1111111111111111111111111111111111111111111111111111111111111111",
+      "size": 32,
+      "pages": 1
+    },
+    {
+      "kind": "complete",
+      "operation": 1,
+      "roots": 1
+    },
+    {
+      "kind": "close",
+      "operation": 1
+    }
+  ]
+}

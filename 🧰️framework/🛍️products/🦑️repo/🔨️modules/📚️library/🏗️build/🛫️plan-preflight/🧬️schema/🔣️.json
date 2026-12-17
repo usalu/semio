@@ -1,0 +1,119 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:repo:plan-preflight",
+  "title": "Plan preflight / Plan-Vorprüfung",
+  "description": "Resources every task of a plan declares and that are already knowable before the first task starts; the verdict that refuses structural impossibility at once. / Ressourcen, die jede Aufgabe eines Plans deklariert und die vor dem Start der ersten Aufgabe bekannt sind; das Urteil, das Unmögliches sofort ablehnt.",
+  "definitions": {
+    "Resources": {
+      "description": "The optional `resources` key of a target of project.json. `lanes`: the cargo lanes its commands open (workspace directory relative to the repository, crate names, purpose); `requires`: produced artifacts (repository relative paths) it reads; `produces`: artifacts it writes; `hostMegabytes`: the least memory of the machine it needs.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lanes": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["crates"], "properties": {"workspace": {"type": "string", "minLength": 1}, "crates": {"type": "array", "items": {"type": "string", "minLength": 1}}, "purpose": {"enum": ["verify", "dev"]}}}},
+        "requires": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "produces": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "hostMegabytes": {"type": "integer", "minimum": 1}
+      }
+    },
+    "Bytes": {"type": "integer", "minimum": 0},
+    "Lane": {
+      "type": "object", "additionalProperties": false,
+      "required": ["lane", "image", "incremental", "laneBytes", "laneIncrementalBytes", "settledBytes", "peakBytes"],
+      "properties": {
+        "lane": {"type": "string"}, "image": {"type": "string"}, "incremental": {"enum": ["on", "off"]},
+        "laneBytes": {"$ref": "#/definitions/Bytes"}, "laneIncrementalBytes": {"$ref": "#/definitions/Bytes"},
+        "settledBytes": {"type": ["integer", "null"], "minimum": 0}, "peakBytes": {"type": ["integer", "null"], "minimum": 0}
+      }
+    },
+    "Image": {
+      "type": "object", "additionalProperties": false,
+      "required": ["volumeBytes", "freeBytes", "floorBytes", "reservedBytes", "idleBytes", "derivedBytes"],
+      "properties": {
+        "volumeBytes": {"$ref": "#/definitions/Bytes"}, "freeBytes": {"$ref": "#/definitions/Bytes"}, "floorBytes": {"$ref": "#/definitions/Bytes"},
+        "reservedBytes": {"$ref": "#/definitions/Bytes"}, "idleBytes": {"$ref": "#/definitions/Bytes"},
+        "derivedBytes": {"type": ["integer", "null"], "minimum": 0, "description": "What the dry-run of the derived-area reclaim plan frees at most for the largest shortfall of the image; null until asked, and only asked of the reclaim port when a lane is short."}
+      }
+    },
+    "Task": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "after", "hostMegabytes", "lanes", "requires", "produces"],
+      "properties": {
+        "id": {"type": "string"},
+        "after": {"type": ["array", "null"], "items": {"type": "string"}, "description": "The tasks that run before this one (its dependency closure); null when the closure cannot be resolved, then every other task of the plan counts as earlier."},
+        "hostMegabytes": {"type": "integer", "minimum": 0},
+        "lanes": {"type": "array", "items": {"$ref": "#/definitions/Lane"}},
+        "requires": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "present"], "properties": {"path": {"type": "string"}, "present": {"type": "boolean"}}}},
+        "produces": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "Input": {
+      "type": "object", "additionalProperties": false,
+      "required": ["marginBasisPoints", "budgetMegabytes", "images", "tasks"],
+      "properties": {
+        "marginBasisPoints": {"type": "integer", "minimum": 0},
+        "budgetMegabytes": {"type": ["integer", "null"], "minimum": 0},
+        "images": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Image"}},
+        "tasks": {"type": "array", "items": {"$ref": "#/definitions/Task"}}
+      }
+    },
+    "Refusal": {
+      "type": "object",
+      "required": ["kind", "task"],
+      "properties": {
+        "kind": {"enum": ["lane", "artifact", "host"]}, "task": {"type": "string"},
+        "lane": {"type": "string"}, "image": {"type": "string"}, "projectedBytes": {"$ref": "#/definitions/Bytes"}, "needBytes": {"$ref": "#/definitions/Bytes"}, "availableBytes": {"$ref": "#/definitions/Bytes"},
+        "shortfallBytes": {"$ref": "#/definitions/Bytes"}, "derivedBytes": {"$ref": "#/definitions/Bytes"}, "idleBytes": {"$ref": "#/definitions/Bytes"},
+        "path": {"type": "string"}, "needMegabytes": {"type": "integer"}, "budgetMegabytes": {"type": "integer"}
+      }
+    },
+    "Verdict": {
+      "type": "object", "additionalProperties": false,
+      "required": ["ok", "tasks", "lanes", "artifacts", "reclaiming", "refusals"],
+      "properties": {
+        "ok": {"type": "boolean"}, "tasks": {"type": "integer"}, "lanes": {"type": "integer"}, "artifacts": {"type": "integer"},
+        "reclaiming": {"type": "integer", "description": "Lanes that fit only after the derived areas are reclaimed."},
+        "refusals": {"type": "array", "items": {"$ref": "#/definitions/Refusal"}}
+      }
+    },
+    "Case": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "input", "verdict"],
+      "properties": {"name": {"type": "string"}, "input": {"$ref": "#/definitions/Input"}, "verdict": {"$ref": "#/definitions/Verdict"}}
+    },
+    "ClosureCase": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "projects", "dependencies", "roots", "after"],
+      "properties": {
+        "name": {"type": "string"},
+        "projects": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": {"type": "array"}}},
+        "dependencies": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["source", "target"], "properties": {"source": {"type": "string"}, "target": {"type": "string"}}}},
+        "roots": {"type": "array", "items": {"type": "string"}},
+        "after": {"type": "object", "additionalProperties": {"type": ["array", "null"], "items": {"type": "string"}}}
+      }
+    },
+    "Texts": {
+      "const": {
+        "lane": {
+          "en": "[repo preflight] task {task} cannot start: its cargo lane {lane} grew to about {projectedGib} GiB in earlier runs and needs about {needGib} GiB more, but image {image} has only {availableGib} GiB free above its floor and reservations, {shortfallGib} GiB are missing even after reclaiming {derivedGib} GiB of stale derived areas and {idleGib} GiB of other lanes. Remedy: wait for the running lanes, narrow the crate set or raise the rust partition in the budget policy",
+          "de": "[repo preflight] Aufgabe {task} kann nicht starten: ihre Cargo-Lane {lane} wuchs in früheren Läufen auf etwa {projectedGib} GiB und braucht etwa {needGib} GiB mehr, aber das Image {image} hat oberhalb von Untergrenze und Reservierungen nur {availableGib} GiB frei, {shortfallGib} GiB fehlen selbst nach dem Freigeben von {derivedGib} GiB veralteter abgeleiteter Bereiche und {idleGib} GiB anderer Lanes. Abhilfe: auf die laufenden Lanes warten, die Crate-Menge verkleinern oder die Rust-Partition in der Budget-Richtlinie vergrößern"
+        },
+        "artifact": {
+          "en": "[repo preflight] task {task} needs the produced artifact {path}, which is missing and which no earlier task of this plan produces. Remedy: add the producer to dependsOn of the task, or run the producer first",
+          "de": "[repo preflight] Aufgabe {task} braucht das erzeugte Artefakt {path}, das fehlt und das keine frühere Aufgabe dieses Plans erzeugt. Abhilfe: den Erzeuger in dependsOn der Aufgabe aufnehmen oder den Erzeuger zuerst ausführen"
+        },
+        "host": {
+          "en": "[repo preflight] task {task} needs at least {needMegabytes} MB of memory, but this machine may hold only {budgetMegabytes} MB for builds. Remedy: run it on a machine with more memory or on the fleet",
+          "de": "[repo preflight] Aufgabe {task} braucht mindestens {needMegabytes} MB Speicher, aber diese Maschine darf für Builds nur {budgetMegabytes} MB halten. Abhilfe: auf einer Maschine mit mehr Speicher oder auf der Flotte ausführen"
+        },
+        "summary": {
+          "en": "[repo preflight] ok: {tasks} tasks, {lanes} cargo lanes fit ({reclaiming} only after reclaiming derived areas), {artifacts} required artifacts present or produced earlier",
+          "de": "[repo preflight] ok: {tasks} Aufgaben, {lanes} Cargo-Lanes passen ({reclaiming} erst nach dem Freigeben abgeleiteter Bereiche), {artifacts} benötigte Artefakte vorhanden oder früher erzeugt"
+        },
+        "refused": {
+          "en": "[repo preflight] the plan was refused before any task started: {count} resource need(s) cannot be met",
+          "de": "[repo preflight] der Plan wurde abgelehnt, bevor eine Aufgabe startete: {count} Ressourcenbedarf/-bedarfe nicht erfüllbar"
+        }
+      }
+    }
+  }
+}

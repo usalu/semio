@@ -1,0 +1,3 @@
+# Indexed PNG Transparency in the React Editor
+
+Headed Chromium run `20261213T164914289Z-9393-dwdb7k` passed on port 6186. The public file chooser loaded a handcrafted 8 × 4, 2-bit indexed PNG with palette alpha values 255, 128, 32 and 0 in a tRNS chunk. Sharp independently decoded the input and both complete 512 × 512 exports. The first export and the export after reopening an editable archive matched every expected RGBA byte. Fully transparent output pixels had canonical zero RGB. Both PNGs had SHA-256 `e9d0bdd04124110608407fc1fb83fe6eb263a08a9a5d00a2db862a71a68abe8c`. The [fixture](raster-indexed-alpha.fixture.json) and [browser test](raster-indexed-alpha-browser.ts) contain the input and independent oracle.

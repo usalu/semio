@@ -1,0 +1,40 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
+@@ -401,6 +401,13 @@
+         result
+     }
+ 
++    /// 🔧️ The changer tools installed by successful steps through the replay cursor.
++    pub fn machine_tools(&mut self, scene: &ProcessWorkingScene, resolved_up_to: Option<usize>) -> Result<HashMap<String, InstalledTool>, BrepError> {
++        let result = replay_tree(&mut self.replay, scene, resolved_up_to).and_then(|replayed| replayed.require_no_failure().map(|()| replayed.machine_tools));
++        self.replay.retire_unreferenced();
++        result
++    }
++
+     /// 📐️ The summed volume of every leaf piece at the cursor, without tessellating anything.
+     pub fn volume(&mut self, scene: &ProcessWorkingScene, resolved_up_to: Option<usize>) -> Result<f64, BrepError> {
+         let result = replay_tree(&mut self.replay, scene, resolved_up_to).and_then(|replayed| replayed.require_no_failure().map(|()| replayed.leaves().map(|piece| piece.volume).sum()));
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs	
+@@ -317,6 +317,10 @@
+         (None, false, reason) if labels.is_de() => reason.map_or_else(|| "Vorschau fehlgeschlagen".into(), |reason| format!("Vorschau fehlgeschlagen: {reason}")),
+         (None, false, reason) => reason.map_or_else(|| "Preview failed".into(), |reason| format!("Preview failed: {reason}")),
+     };
++    let machine_readout = if snapshot.step_payloads.iter().take(cursor).any(|step| matches!(step.measure, semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ToolChange { .. })) {
++        let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(snapshot);
++        semio_s_artifact_process_process3d_inferences::ProcessPreviewReplay::shared(|replay| replay.machine_tools(&scene, Some(cursor))).ok().and_then(|tools| tools.get("toolChanger").copied()).map(|tool| format!(" · {} #{} · r {:.1} mm · L {:.1} mm", labels.tool_field.as_str(), tool.index, tool.radius * 1000.0, tool.calibrated_length * 1000.0)).unwrap_or_default()
++    } else { String::new() };
+     WindowEngagement {
+         session_active: Some(placement::is_placement_utility(active_utility)),
+         options: None,
+@@ -343,7 +347,7 @@
+             on_commit: None,
+         }),
+         controls: None,
+-        status: Some(vec![WindowEngagementStatus { id: "process3d-status".into(), text: format!("{cursor}/{len} {} · {outcome}", labels.steps.as_str()) }]),
++        status: Some(vec![WindowEngagementStatus { id: "process3d-status".into(), text: format!("{cursor}/{len} {} · {outcome}{machine_readout}", labels.steps.as_str()) }]),
+         possible_engagements: None,
+         requested_utility: None,
+     }

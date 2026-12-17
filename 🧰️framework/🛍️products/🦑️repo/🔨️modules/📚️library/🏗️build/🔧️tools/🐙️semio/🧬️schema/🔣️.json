@@ -3,6 +3,16 @@
   "title": "Semio Build Engine",
   "description": "Closed contracts of the in-house build engine: its authored policy, the cache entry it stores per action key and the run record it prints.",
   "definitions": {
+    "ActionReceiptPolicy": {"const": {"maximumBytes": 1048576,
+        "emptyOutputsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}},
+    "ActionReceiptRequest": {
+      "type": "object", "additionalProperties": false,
+      "required": ["key", "task"],
+      "properties": {
+        "key": {"$ref": "#/definitions/Sha256"},
+        "task": {"type": "string", "minLength": 1, "maxLength": 1024, "pattern": "^[^\\u0000-\\u001f\\u007f]+$"}
+      }
+    },
     "SchedulerCase": {
       "type": "object", "additionalProperties": false,
       "required": ["shape", "tasks", "parallel", "stop", "exitCode"],
@@ -65,7 +75,29 @@
         "digest": { "$ref": "#/definitions/Sha256" }
       }
     },
+    "CacheArchiveHeader": {
+      "type": "object", "additionalProperties": false, "required": ["entry", "blobs"],
+      "properties": {
+        "entry": {"$ref": "#/definitions/Entry"},
+        "blobs": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["sha256", "length"], "properties": {"sha256": {"$ref": "#/definitions/Sha256"}, "length": {"type": "integer", "minimum": 0}}}}
+      }
+    },
     "Status": { "enum": ["executed", "restored", "cached", "failed", "skipped", "cancelled"] },
+    "CacheSettlement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event", "task", "status", "key"],
+      "properties": {
+        "event": {"const": "semio-action"},
+        "task": {"type": "string", "minLength": 1, "maxLength": 1024},
+        "status": {"enum": ["executed", "restored"]},
+        "key": {"$ref": "#/definitions/Sha256"},
+        "source": {"enum": ["local", "remote"]}
+      },
+      "if": {"properties": {"status": {"const": "restored"}}},
+      "then": {"required": ["source"]},
+      "else": {"not": {"required": ["source"]}}
+    },
     "RecordTask": {
       "type": "object",
       "additionalProperties": false,

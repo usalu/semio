@@ -1,0 +1,11 @@
+{
+  "description": "Different mask RGB values with equal effective luminance remain connected after normalization.",
+  "width": 3,
+  "height": 1,
+  "rgba": [[255, 0, 0, 255], [54, 54, 54, 255], [0, 255, 0, 255]],
+  "normalizedCoverage": [54, 54, 182],
+  "seed": [0, 0],
+  "tolerance": 0,
+  "expectedFlood": [255, 255, 0],
+  "blankPixelExpectedFlood": [255, 255, 255]
+}

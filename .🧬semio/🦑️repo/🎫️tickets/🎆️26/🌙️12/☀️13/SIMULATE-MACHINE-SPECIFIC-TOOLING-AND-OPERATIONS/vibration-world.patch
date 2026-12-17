@@ -1,0 +1,21 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌍️world/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌍️world/🦀️.rs	
+@@ -190,6 +190,17 @@
+                 ProcessStep { id: next_step_id(fixture), label: capability.label.resolve(ctx.locale()).to_owned(), input: placement_input(fixture, &ctx.interaction.ids), enabled: true, origin: Some(origin), measure }
+             })
+         };
++        let step = step.and_then(|step| {
++            if !matches!(step.measure, ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ToolChange { .. }) { return Some(step); }
++            let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(fixture);
++            let cursor = semio_s_artifact_process_process3d_mutations::insert_step_index(fixture, &step, cfg.snapshot.resolved_up_to);
++            let result = if matches!(step.measure, ProcessMeasure::VibrateConcrete { .. }) {
++                semio_s_artifact_process_process3d_inferences::validate_vibration_at(&scene, cursor, &step.input, &step.measure)
++            } else {
++                semio_s_artifact_process_process3d_inferences::validate_tool_change_at(&scene, cursor, &step.input, &step.measure)
++            };
++            result.ok().map(|_| step)
++        });
+         let requests: Vec<Process3dConfigMutation> = utility_request_mutation(Some(ctx.view_state()?), cfg.snapshot, "select").into_iter().collect();
+         match step {
+             Some(step) => world_emit("worldPointerDown", doc, cfg, step, requests),

@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "id": "published",
+      "create": true,
+      "admitted": true
+    },
+    {
+      "id": "missing",
+      "create": false,
+      "admitted": false
+    }
+  ]
+}

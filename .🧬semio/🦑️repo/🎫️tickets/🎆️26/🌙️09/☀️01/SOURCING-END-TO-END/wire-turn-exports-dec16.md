@@ -1,0 +1,9 @@
+# Wire Turn Export Repair
+
+The active Sourcing Vite server reached HTTP 200 but esbuild rejected two imports of `TYPED_OPERATION_LANE_HOST_CANCEL` and `TYPED_OPERATION_LANE_HOST_RECEIPT` from the turn-result owner. The Rust `TypedOperationResultLane::renderer_tag` and the shared language-neutral lane fixture define contiguous result tags 0–16, ending at CommitWitness. Host cancellation and receipt use a separate host-receipt wire protocol; they are not result-page lanes.
+
+Removed the two nonexistent names from the parent wire-turn import and its in-source test registration, and from the public turn-result barrel. The lane maximum remains 16 and no wire tags or host-receipt protocol changed. A new small regression bundles both public source entries with esbuild and checks the shared lane maximum independently with SQLite against the Rust declaration. It reproduced the exact two missing exports before the fix and passed afterward in `20261215T234502864Z-84523-f9jvia` (1 test, 4 assertions). Browser reload and runtime journey remain separate verification; the server was not restarted.
+
+## Browser evidence
+
+The first English core journey ran in a browser context that loaded before the export fix. Its `console-en.txt` records the exact missing `TYPED_OPERATION_LANE_HOST_CANCEL` module export as a page error; its shell had four window containers but no Pool rows or Grid canvas. The Artifact tree did contain stock entries, so its rendering was not proof that the window guest mounted. The later cascade of missing controls is not independent evidence of a second failure. That stale context has been stopped and the browser agent is collecting a clean post-fix sample; no browser success is claimed here. The serving log had already reported four staged components matching their sources and activation receipt.

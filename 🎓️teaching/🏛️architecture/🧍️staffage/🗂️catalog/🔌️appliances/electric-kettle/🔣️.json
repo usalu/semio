@@ -2823,28 +2823,39 @@
         }
       },
       "500": {
-        "status": "unavailable",
+        "status": "authored",
         "denominator": 500,
-        "cause": "below-printable-feature",
-        "reason": {
-          "en": "At 1:500 the asset is only 0.5 mm wide on paper and its smallest part, the 15 mm lid and base rims, is far below every print profile.",
-          "de": "Bei 1:500 ist das Gerät nur 0.5 mm breit auf Papier und sein kleinstes Teil, die 15 mm hohen Deckel- und Sockelränder, liegt weit unter jedem Druckprofil."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.13, "detail": null, "texture": null, "glazing": null, "ground": 0.18},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "jug", "bone": "body", "role": "body", "filled": true, "material": "stainless", "z": 3.4, "tone": 0.4, "regions": ["plate", "shell", "water"], "kind": "poly", "points": [[0.09, -0.03], [0.09, 0.0], [0.075, 0.0], [0.069, 0.175], [-0.03, 0.175], [-0.074, 0.2], [-0.108, 0.137], [-0.072, 0.11], [-0.075, 0.0], [-0.09, 0.0], [-0.09, -0.03]], "closed": true},
+            {"id": "handle", "bone": "handle", "role": "body", "filled": true, "material": "pp-plastic", "z": 3.5, "tone": 0.2, "region": "handle", "kind": "poly", "points": [[-0.004, 0.085], [0.038, 0.083], [0.051, 0.068], [0.051, -0.043], [0.038, -0.06], [-0.004, -0.063], [-0.004, -0.033], [0.021, -0.03], [0.021, 0.05], [-0.004, 0.055]], "closed": true},
+            {"id": "lid", "bone": "lid", "role": "body", "filled": true, "material": "stainless", "z": 3.6, "tone": 0.45, "region": "lid", "penMm": 0.2, "kind": "poly", "points": [[0.066, 0.004], [0.132, 0.004], [0.086, -0.0102], [0.066, -0.0102]], "closed": true, "solid": {"kind": "revolved", "axisBone": "lid", "axis": "v", "axisX": -0.066, "axisZ": 0, "mirror": true}}
+          ],
+          "front": [
+            {"id": "jug", "bone": "body", "role": "body", "filled": true, "material": "stainless", "z": 3.4, "tone": 0.4, "regions": ["plate", "shell", "water"], "kind": "poly", "points": [[0.09, 0.0], [0.09, 0.03], [0.075, 0.03], [0.069, 0.205], [-0.069, 0.205], [-0.075, 0.03], [-0.09, 0.03], [-0.09, 0.0]], "closed": true},
+            {"id": "lid", "bone": "lid", "role": "body", "filled": true, "material": "stainless", "z": 3.6, "tone": 0.45, "region": "lid", "penMm": 0.2, "kind": "poly", "points": [[0.066, 0.004], [0.132, 0.004], [0.086, -0.0102], [0.066, -0.0102]], "closed": true, "solid": {"kind": "revolved", "axisBone": "lid", "axis": "v", "axisX": -0.066, "axisZ": 0, "mirror": true}},
+            {"id": "handle", "bone": "handle", "role": "body", "filled": true, "material": "pp-plastic", "z": 3.7, "tone": 0.2, "region": "handle", "kind": "rect", "x": -0.02, "y": 0.057, "w": 0.04, "h": 0.148}
+          ],
+          "plan": [
+            {"id": "jug", "bone": "body", "role": "body", "filled": true, "material": "stainless", "z": 1, "tone": 0.4, "regions": ["plate", "shell", "water"], "kind": "ellipse", "cx": 0, "cy": 0, "rx": 0.09, "ry": 0.09},
+            {"id": "spout", "bone": "body", "role": "body", "filled": true, "material": "stainless", "z": 2.5, "tone": 0.4, "region": "shell", "kind": "poly", "points": [[-0.05, -0.0375], [-0.11, -0.03], [-0.11, 0.03], [-0.05, 0.0375]], "closed": true},
+            {"id": "handle", "bone": "handle", "role": "body", "filled": true, "material": "pp-plastic", "z": 2.6, "tone": 0.2, "region": "handle", "kind": "rect", "x": 0.068, "y": -0.02, "w": 0.055, "h": 0.04},
+            {"id": "lid", "bone": "lid", "role": "body", "filled": true, "material": "stainless", "z": 3.6, "tone": 0.45, "region": "lid", "penMm": 0.2, "kind": "poly", "points": [[0.066, 0.004], [0.132, 0.004], [0.086, -0.0102], [0.066, -0.0102]], "closed": true, "solid": {"kind": "revolved", "axisBone": "lid", "axis": "v", "axisX": -0.066, "axisZ": 0, "mirror": true}}
+          ]
         },
-        "limitingFeature": {
-          "en": "The 15 mm lid and base rims",
-          "de": "Die 15 mm hohen Deckel- und Sockelränder"
-        },
-        "limitingSizeM": 0.015,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
-          },
-          {
-            "kind": "scale",
-            "denominator": 100
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "A jug 0.46 mm wide and 0.44 mm tall: base and cone with the beak in one outline, the C handle behind it and the lid cap on top. Front: the stepped cone with the handle bar before it. Plan: the base disc with the beak wedge, the handle block and the lid disc.", "de": "Ein Krug von 0,46 mm Breite und 0,44 mm Höhe: Sockel und Kegel mit der Schnaupe in einem Umriss, dahinter der C-Griff, obenauf die Deckelkappe. Vorderansicht: der gestufte Kegel mit dem Griffbalken davor. Draufsicht: die Sockelscheibe mit Schnaupenkeil, Griffblock und Deckelscheibe."},
+          "retained": {"en": "Overall 0.233 m by 0.219 m, the 0.18 m base step, the beak under the rim, the handle loop and the hinged lid.", "de": "Gesamtmaß 0,233 m mal 0,219 m, die Sockelstufe von 0,18 m, die Schnaupe unter dem Rand, die Griffschlaufe und der klappbare Deckel."},
+          "merged": {"en": "Power base, jug wall, water and beak share one outline in the side elevation; base and jug share one disc in plan.", "de": "Sockel, Krugwand, Wasser und Schnaupe teilen in der Seitenansicht einen Umriss; Sockel und Krug teilen in der Draufsicht eine Scheibe."},
+          "omitted": {"en": "Water window, switch, release button, hinge knuckle, foot skirt, rims and cord.", "de": "Wasserfenster, Schalter, Deckeltaste, Scharnierauge, Fußschürze, Ränder und Kabel."},
+          "thinElements": {"en": "The lid cap is 14 mm tall (0.03 mm) and is carried by a 0.2 mm line; the handle is 30 mm thick, its loop opening of 23 mm closes under the line.", "de": "Die Deckelkappe ist 14 mm hoch (0,03 mm) und wird von einer 0,2-mm-Linie getragen; der Griff ist 30 mm stark, seine Öffnung von 23 mm schließt sich unter der Linie."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Body pen 0.13 mm, the lid 0.2 mm; steel mid grey, handle dark.", "de": "Körperstift 0,13 mm, Deckel 0,2 mm; Stahl mittelgrau, Griff dunkel."},
+          "overlays": {"en": "The jug carries plate, shell and water (labelled merged); handle and lid keep their regions.", "de": "Der Krug trägt Platte, Hülle und Wasser (als zusammengefasst gekennzeichnet); Griff und Deckel behalten ihre Regionen."}
+        }
       }
     },
     "symbols": [],

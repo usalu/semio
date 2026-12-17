@@ -1,0 +1,88 @@
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/👆️placement/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/👆️placement/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/👆️placement/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/👆️placement/🦀️.rs
+@@ -12,1 +12,2 @@
+-    capability_id: Option<String>,
++    capability_id: Option<String>,
++    anchor: Option<[f64; 3]>,
+@@ -14,1 +15,1 @@
+-semio_framework_value::artifact_retire_struct!(PlacementHover { utility, position, machine_id, capability_id });
++semio_framework_value::artifact_retire_struct!(PlacementHover { utility, position, machine_id, capability_id, anchor });
+@@ -20,1 +21,1 @@
+-    fields: { utility: Option<String>, position: Option<[f64; 3]>, machine_id: Option<String>, capability_id: Option<String> },
++    fields: { utility: Option<String>, position: Option<[f64; 3]>, machine_id: Option<String>, capability_id: Option<String>, anchor: Option<[f64; 3]> },
+@@ -28,1 +29,3 @@
+-    pub(super) fn capability(&self) -> Option<(&str, &str)> {
++    pub(super) fn anchor(&self) -> Option<[f64; 3]> { self.anchor }
++
++    pub(super) fn capability(&self) -> Option<(&str, &str)> {
+@@ -78,1 +81,6 @@
+-            Process3dCommand::WorldPointerDown(_) if utility == chosen_utility && emit.artifact_mutations.is_empty() => {
++            Process3dCommand::WorldPointerDown(payload) if utility == chosen_utility && previous.anchor.is_none() && previous.capability().and_then(|(m, c)| semio_s_artifact_process_process3d_inferences::find_capability(&input.snapshot.workshop, m, c)).is_some_and(|(_, c)| matches!(c.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::RoutedPass { .. })) => {
++                let semio_s_artifact_process_process3d_model::snapshot::WorkingSolid::Box { height, .. } = &input.snapshot.stock_payload.solid else { return Ok(ArtifactCommandWorkStep::Complete(emit)); };
++                let anchor = [payload.position[0], payload.position[1], input.snapshot.stock_payload.pose.position[2] + height / 2.0];
++                PlacementHover { anchor: Some(anchor), position: Some(anchor), ..previous.clone() }
++            }
++            Process3dCommand::WorldPointerDown(_) if utility == chosen_utility && emit.artifact_mutations.is_empty() => {
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+@@ -159,1 +159,10 @@
+-        return world_pointer_down::handle_placement(payload, &doc, &cfg, &ctx, hover.capability());
++        if let Some((machine, capability)) = hover.capability() {
++            if semio_s_artifact_process_process3d_inferences::find_capability(&snapshot.workshop, machine, capability).is_some_and(|(_, c)| matches!(c.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::RoutedPass { .. })) {
++                let Some(anchor) = hover.anchor() else { return Ok(Emit::default()); };
++                let route = step::add_routed_pass::AddRoutedPass { machine_id: machine.into(), capability_id: capability.into(), position: anchor, path: [[0.0, 0.0], [payload.position[0] - anchor[0], payload.position[1] - anchor[1]]] };
++                let mut emit = step::add_routed_pass::handle(&route, &doc, &cfg, &mut ctx)?;
++                emit.config_mutations.extend(workpiece::utility_request_mutation(ctx.view_state().ok(), config, "select"));
++                return Ok(emit);
++            }
++        }
++        return world_pointer_down::handle_placement(payload, &doc, &cfg, &ctx, hover.capability());
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs
+@@ -25,1 +25,1 @@
+-            let node = workpiece::render_with_placement(doc, config, active_utility, selected_ids, hovered_ids, granularity, hover.position(active_utility), hover.capability(), view_state.locale)?;
++            let node = workpiece::render_with_route_placement(doc, config, active_utility, selected_ids, hovered_ids, granularity, hover.position(active_utility), hover.capability(), hover.anchor(), view_state.locale)?;
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs
+@@ -251,1 +251,6 @@
+-pub fn render_with_placement(snapshot: &Process3dSnapshot, config: &Process3dConfig, active_utility: &str, selected_ids: &[String], hovered_ids: &[String], granularity: &str, position: Option<[f64; 3]>, chosen: Option<(&str, &str)>, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
++pub fn render_with_placement(snapshot: &Process3dSnapshot, config: &Process3dConfig, active_utility: &str, selected_ids: &[String], hovered_ids: &[String], granularity: &str, position: Option<[f64; 3]>, chosen: Option<(&str, &str)>, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
++    render_with_route_placement(snapshot, config, active_utility, selected_ids, hovered_ids, granularity, position, chosen, None, locale)
++}
++
++/// 🛤️ Renders the live swept footprint of the captured routed-pass anchor and cursor.
++pub fn render_with_route_placement(snapshot: &Process3dSnapshot, config: &Process3dConfig, active_utility: &str, selected_ids: &[String], hovered_ids: &[String], granularity: &str, position: Option<[f64; 3]>, chosen: Option<(&str, &str)>, anchor: Option<[f64; 3]>, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
+@@ -258,1 +263,1 @@
+-    let ghost = assessment.and_then(|assessment| placement::ghost_json(snapshot, assessment));
++    let ghost = anchor.zip(position).and_then(|(anchor, end)| placement::routed_ghost_json(snapshot, chosen, selected_ids, anchor, end)).or_else(|| assessment.and_then(|assessment| placement::ghost_json(snapshot, assessment)));
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs
+@@ -54,1 +54,2 @@
+-        ProcessMeasure::Drill { radius, depth, .. } => Some([*radius, *radius, *depth]),
++        ProcessMeasure::Drill { radius, depth, .. } => Some([*radius, *radius, *depth]),
++        ProcessMeasure::RoutedPass { diameter, depth, .. } => Some([*diameter, *diameter, *depth]),
+@@ -129,1 +130,14 @@
+-/// 📐️ The ghost of the upcoming measure without evaluating a Boolean: the tool's own wireframe (box, cylinder, slot box, sphere), every segment stamped with the placement's `state` (`ok`, `warning`, `blocked`) the scene paints by.
++/// 🛤️ Resolves the selected stock route and draws the same kernel tool used by replay.
++pub fn routed_ghost_json(snapshot: &Process3dSnapshot, chosen: Option<(&str, &str)>, selected: &[String], anchor: [f64; 3], end: [f64; 3]) -> Option<String> {
++    let (machine, capability) = chosen?;
++    let (_, capability) = find_capability(&snapshot.workshop, machine, capability)?;
++    let input = semio_s_artifact_process_process3d_kit::piece_actions::placement_input(snapshot, selected);
++    let path = [[0.0, 0.0], [end[0] - anchor[0], end[1] - anchor[1]]];
++    let measure = semio_s_artifact_process_process3d_inferences::routed_measure_for_capability(capability, &snapshot.stock_payload, &input, anchor, &path).ok()?;
++    let segments = semio_s_artifact_process_process3d_inferences::routed_pass_wire_segments(&measure).ok()?;
++    let point = |p: [f64; 3]| DslValue::Array(p.into_iter().map(DslValue::float).collect());
++    let items = segments.into_iter().map(|(from, to)| DslValue::object([("kind".into(), DslValue::String("segment".into())), ("role".into(), DslValue::String("routedPass".into())), ("state".into(), DslValue::String("ok".into())), ("from".into(), point(from)), ("to".into(), point(to))])).collect::<Vec<_>>();
++    (!items.is_empty()).then(|| semio_framework_pack_json::to_json_string(&DslValue::Array(items)))
++}
++
++/// 📐️ The ghost of the upcoming measure without evaluating a Boolean: the tool's own wireframe (box, cylinder, slot box, sphere), every segment stamped with the placement's `state` (`ok`, `warning`, `blocked`) the scene paints by.
+@@ -144,1 +158,2 @@
+-        ProcessMeasure::Drill { radius, depth, pose } => (WorkingSolid::Cylinder { radius, height: depth }, pose),
++        ProcessMeasure::Drill { radius, depth, pose } => (WorkingSolid::Cylinder { radius, height: depth }, pose),
++        ProcessMeasure::RoutedPass { .. } => return None,

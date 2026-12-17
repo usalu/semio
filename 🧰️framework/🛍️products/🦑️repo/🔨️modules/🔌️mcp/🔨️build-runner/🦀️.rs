@@ -163,7 +163,26 @@ impl Runtime {
             super::process::Outcome { code: -1, ..Default::default() }
         });
         let _ = progress.report(context, (events + 1) as f64, None, &format!("finished: exit {}", outcome.code));
-        let ok = outcome.code == 0 && !outcome.cancelled;
+        let mut ok = outcome.code == 0 && !outcome.cancelled;
+        let typed_plan = tool.returns_plan();
+        let complete = outcome.stdout.total == outcome.stdout.head.len();
+        let mut data = if complete && (ok || !typed_plan) {
+            match serde_json::from_slice::<Value>(&outcome.stdout.head) {
+                Ok(data @ (Value::Object(_) | Value::Array(_))) => {
+                    let encoded = data.to_string();
+                    Some((data, encoded))
+                }
+                _ => None,
+            }
+        } else { None };
+        if ok && typed_plan && complete && data.as_ref().is_none_or(|(_, encoded)| {
+            encoded.len() <= policy.limits.data_bytes && !super::build_surface::valid_plan(encoded, context)
+        }) {
+            ok = false;
+            data = None;
+            hint.push_str(" The repo executable returned an invalid task plan. / Das repo-Programm gab einen ungültigen Taskplan zurück.");
+        }
+        if context.is_cancelled() { return Err(HandlerError::tool("request cancelled")); }
         let mut value = json!({
             "version":1,"tool":tool.schema.name,"operation":tool.operation,"ok":ok,"exitCode":outcome.code,
             "cancelled":outcome.cancelled,"durationMs":outcome.elapsed.as_millis() as u64,"command":command,
@@ -172,17 +191,14 @@ impl Runtime {
         });
         if !tool.subcommand.is_empty() { value["subcommand"] = json!(tool.subcommand); }
         if !plan.build_tool.is_empty() { value["buildTool"] = json!(plan.build_tool); }
-        if outcome.stdout.total == outcome.stdout.head.len() {
-            if let Ok(data @ (Value::Object(_) | Value::Array(_))) = serde_json::from_slice::<Value>(&outcome.stdout.head) {
-                let size = data.to_string().len();
-                if size <= policy.limits.data_bytes {
-                    value["data"] = data;
-                    value["stdout"] = json!("");
-                    value["truncated"]["stdout"] = json!(false);
-                } else {
-                    value["dataOmitted"] = json!(size);
-                    hint.push_str(" The result is larger than the data limit; pass file to write the report to a file.");
-                }
+        if let Some((data, encoded)) = data {
+            if encoded.len() <= policy.limits.data_bytes {
+                value["data"] = data;
+                value["stdout"] = json!("");
+                value["truncated"]["stdout"] = json!(false);
+            } else {
+                value["dataOmitted"] = json!(encoded.len());
+                hint.push_str(" The result is larger than the data limit; pass file to write the report to a file.");
             }
         }
         if !hint.is_empty() { value["hint"] = json!(hint.trim()); }

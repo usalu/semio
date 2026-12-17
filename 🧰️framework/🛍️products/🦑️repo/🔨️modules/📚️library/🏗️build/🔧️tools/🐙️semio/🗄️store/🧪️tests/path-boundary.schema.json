@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "inside"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "inside": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

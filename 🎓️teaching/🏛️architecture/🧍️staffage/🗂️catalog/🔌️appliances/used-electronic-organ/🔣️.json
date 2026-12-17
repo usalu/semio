@@ -12368,24 +12368,44 @@
     }
    },
    "500": {
-    "status": "unavailable",
+    "status": "authored",
     "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "At 1:500 the whole organ with dolly and bench is 2.2 mm on paper, under the 3 mm below which a component is not drawn; its manuals, cover and dolly cannot be told apart.",
-     "de": "Bei 1:500 ist die ganze Orgel mit Roller und Bank 2,2 mm auf dem Papier groß, unter den 3 mm, unter denen ein Bauteil nicht gezeichnet wird; Manuale, Klappe und Roller sind nicht zu unterscheiden."
+    "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+    "pens": {"body": 0.18, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+    "hatches": [],
+    "geometry": {
+     "elevation": [
+      {"id": "dolly", "bone": "dolly", "role": "body", "z": 1, "filled": true, "tone": 0.6, "material": "dolly-beech", "region": "dolly", "kind": "poly", "points": [[0, -0.111], [0.45, -0.111], [0.45, 0.014], [0, 0.014]], "closed": true},
+      {"id": "pedalboard", "bone": "pedalboard", "role": "body", "z": 2, "filled": true, "tone": 0.5, "material": "pedal-beech", "region": "pedals", "kind": "poly", "points": [[0, 0], [0.25, 0], [0.25, 0.085], [0, 0.085]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.42, "z1": 0.08}},
+      {"id": "bench", "bone": "bench", "role": "body", "z": 3, "filled": true, "tone": 0.4, "material": "bench-beech", "region": "bench", "kind": "poly", "points": [[0, -0.145], [0.45, -0.145], [0.45, -0.16], [0.575, -0.16], [0.575, 0.16], [0.45, 0.16], [0.45, 0.145], [0, 0.145], [0, 0.07], [0.45, 0.07], [0.45, -0.07], [0, -0.07]], "closed": true},
+      {"id": "console", "bone": "cabinet", "role": "body", "z": 4, "filled": true, "tone": 0.45, "material": "veneer-aged", "regions": ["cabinet-veneer", "back-panel", "control-panels", "grille-panel", "keys"], "kind": "poly", "points": [[0, 0.275], [0, -0.255], [0.05, -0.255], [0.09, -0.215], [0.6, -0.215], [0.6, -0.275], [0.735, -0.275], [0.983, 0.03], [0.983, 0.275]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.55, "z1": 0.55}}
+     ],
+     "front": [
+      {"id": "dolly", "bone": "dolly", "role": "body", "z": 1, "filled": true, "tone": 0.6, "material": "dolly-beech", "region": "dolly", "kind": "poly", "points": [[-0.3, 0], [0.3, 0], [0.3, 0.125], [-0.3, 0.125]], "closed": true},
+      {"id": "console", "bone": "cabinet", "role": "body", "z": 2, "filled": true, "tone": 0.45, "material": "veneer-aged", "regions": ["cabinet-veneer", "back-panel", "control-panels"], "kind": "poly", "points": [[0, 0.275], [0, -0.255], [0.05, -0.255], [0.09, -0.215], [0.6, -0.215], [0.6, -0.275], [0.735, -0.275], [0.983, 0.03], [0.983, 0.275]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.55, "z1": 0.55}},
+      {"id": "grille", "bone": "cabinet", "role": "body", "z": 3, "filled": true, "tone": 0.25, "material": "grille-cloth", "region": "grille-panel", "kind": "poly", "points": [[0.025, 0.031], [0.6, 0.031], [0.6, 0.05], [0.025, 0.05]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.475, "z1": 0.475}},
+      {"id": "keys", "bone": "cabinet", "role": "body", "z": 4, "filled": true, "tone": 0.85, "material": "key-acrylic-yellowed", "region": "keys", "kind": "poly", "points": [[0.6, -0.275], [0.735, -0.275], [0.735, -0.1], [0.6, -0.1]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.475, "z1": 0.475}},
+      {"id": "pedalboard", "bone": "pedalboard", "role": "body", "z": 5, "filled": true, "tone": 0.5, "material": "pedal-beech", "region": "pedals", "kind": "poly", "points": [[0, 0], [0.25, 0], [0.25, 0.085], [0, 0.085]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.42, "z1": 0.08}},
+      {"id": "bench", "bone": "bench", "role": "body", "z": 6, "filled": true, "tone": 0.4, "material": "bench-beech", "region": "bench", "kind": "poly", "points": [[-0.41, 0], [-0.335, 0], [-0.335, 0.45], [0.275, 0.45], [0.275, 0], [0.35, 0], [0.35, 0.45], [0.37, 0.45], [0.37, 0.575], [-0.43, 0.575], [-0.43, 0.45], [-0.41, 0.45]], "closed": true}
+     ],
+     "plan": [
+      {"id": "dolly", "bone": "dolly", "role": "body", "z": 1, "filled": true, "tone": 0.6, "material": "dolly-beech", "region": "dolly", "kind": "poly", "points": [[-0.345, -0.3], [0.105, -0.3], [0.105, 0.3], [-0.345, 0.3]], "closed": true},
+      {"id": "pedalboard", "bone": "pedalboard", "role": "body", "z": 2, "filled": true, "tone": 0.5, "material": "pedal-beech", "region": "pedals", "kind": "poly", "points": [[0, 0], [0.25, 0], [0.25, 0.085], [0, 0.085]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.42, "z1": 0.08}},
+      {"id": "bench", "bone": "bench", "role": "body", "z": 3, "filled": true, "tone": 0.4, "material": "bench-vinyl", "region": "bench", "kind": "poly", "points": [[0.33, -0.43], [0.65, -0.43], [0.65, 0.37], [0.33, 0.37]], "closed": true},
+      {"id": "console", "bone": "cabinet", "role": "body", "z": 4, "filled": true, "tone": 0.45, "material": "veneer-aged", "regions": ["cabinet-veneer", "back-panel", "control-panels", "grille-panel"], "kind": "poly", "points": [[0, 0.275], [0, -0.255], [0.05, -0.255], [0.09, -0.215], [0.6, -0.215], [0.6, -0.275], [0.735, -0.275], [0.983, 0.03], [0.983, 0.275]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.55, "z1": 0.55}},
+      {"id": "keys", "bone": "cabinet", "role": "body", "z": 5, "filled": true, "tone": 0.85, "material": "key-acrylic-yellowed", "region": "keys", "kind": "poly", "points": [[0.6, -0.275], [0.735, -0.275], [0.735, -0.1], [0.6, -0.1]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.475, "z1": 0.475}}
+     ]
     },
-    "limitingFeature": {
-     "en": "Overall height of 1.12 m on the dolly",
-     "de": "Gesamthöhe von 1,12 m auf dem Roller"
-    },
-    "limitingSizeM": 1.117,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
-     }
-    ]
+    "decisions": {
+     "silhouette": {"en": "Organ sign 2.0 x 2.2 mm: the console with its sloped top and the key desk overhanging the front, the dolly as a slab under it and the bench as a small portal before it; from above the light key band tells the organ from a cupboard.", "de": "Orgelzeichen 2,0 x 2,2 mm: die Konsole mit ihrer geneigten Oberseite und dem vorn überkragenden Spieltisch, der Rollwagen als Scheibe darunter und die Bank als kleines Portal davor; von oben unterscheidet das helle Tastenband die Orgel von einem Schrank."},
+     "retained": {"en": "Overall 0.995 x 1.10 x 1.108 m, console depth 0.55 m, key desk at 0.725 m, the grille field between the cheeks, the pedalboard folded up on its hinge, the bench 0.575 m high.", "de": "Gesamtmaß 0,995 x 1,10 x 1,108 m, Konsolentiefe 0,55 m, Spieltisch auf 0,725 m, das Grillfeld zwischen den Wangen, das an seinem Scharnier hochgeklappte Pedal, die Bank 0,575 m hoch."},
+     "merged": {"en": "Cabinet, cheeks, back and control panels into one console; both manuals into one key band; thirteen pedals into one board; bench top and four legs into one portal; dolly frame and castors into one slab.", "de": "Gehäuse, Wangen, Rückwand und Bedienfelder zu einer Konsole; beide Manuale zu einem Tastenband; dreizehn Pedale zu einem Brett; Bankplatte und vier Beine zu einem Portal; Rollwagenrahmen und Rollen zu einer Scheibe."},
+     "omitted": {"en": "Swell shoe, key cover, single keys, tabs, castors and every edge below 75 mm.", "de": "Schwelltritt, Tastendeckel, einzelne Tasten, Registerwippen, Rollen und jede Kante unter 75 mm."},
+     "thinElements": {"en": "The 75 mm bench legs and the 85 mm pedalboard (0.15 and 0.17 mm) print at 0.33 and 0.35 mm with the 0.18 mm outline; the 19 mm grille slab is seen on its 0.95 m face only.", "de": "Die 75-mm-Bankbeine und das 85-mm-Pedal (0,15 und 0,17 mm) drucken mit der 0,18-mm-Kontur mit 0,33 und 0,35 mm; die 19-mm-Grillscheibe ist nur auf ihrer 0,95-m-Fläche zu sehen."},
+     "hatching": {"en": "No hatches.", "de": "Keine Schraffuren."},
+     "styles": {"en": "Body pen 0.18 mm.", "de": "Körperstift 0,18 mm."},
+     "overlays": {"en": "Overlays colour the console with the area-weighted value of its merged regions (labelled merged); keys, grille, pedals, dolly and bench keep their own where they are drawn.", "de": "Überlagerungen färben die Konsole mit dem flächengewichteten Wert ihrer verschmolzenen Regionen (als verschmolzen bezeichnet); Tasten, Grill, Pedale, Rollwagen und Bank behalten ihren eigenen, wo sie gezeichnet sind."}
+    }
    }
   },
   "symbols": [],

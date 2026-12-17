@@ -1,0 +1,31 @@
+{
+  "cases": [
+    {
+      "id": "ninety-degree-rim",
+      "holeDiameter": 0.006,
+      "cutterDiameter": 0.012,
+      "depth": 0.001,
+      "includedAngle": 1.5707963267948966,
+      "bottomRadius": 0.003,
+      "topRadius": 0.004,
+      "removedVolume": 1.0471975511965985e-8,
+      "toolVolume": 3.874630939427412e-8
+    },
+    {
+      "id": "exceeds-cutter",
+      "holeDiameter": 0.01,
+      "cutterDiameter": 0.012,
+      "depth": 0.002,
+      "includedAngle": 1.5707963267948966,
+      "valid": false
+    },
+    {
+      "id": "angle-zero",
+      "holeDiameter": 0.006,
+      "cutterDiameter": 0.012,
+      "depth": 0.001,
+      "includedAngle": 0,
+      "valid": false
+    }
+  ]
+}

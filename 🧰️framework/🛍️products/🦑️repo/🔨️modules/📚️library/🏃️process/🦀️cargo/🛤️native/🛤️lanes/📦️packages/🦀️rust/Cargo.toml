@@ -19,6 +19,7 @@ maxActiveLines = 4000
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-runtime-language = { path = "../../../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
 semio-framework-hash.workspace = true
 semio-framework-repo-cargo-ledger = { path = "../../../⏱️ledger/📦️packages/🦀️rust" }
 semio-framework-process-identity = { path = "../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }

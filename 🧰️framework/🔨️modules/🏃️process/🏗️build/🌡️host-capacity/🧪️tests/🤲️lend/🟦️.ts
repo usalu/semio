@@ -74,7 +74,7 @@ test("A holder that does not ramp, waits in a queue, is not in the ledger, is qu
 });
 
 test("Law: a graph rebuild keeps its reservation for the whole rebuild: forty minutes in, its farm workers are still lent from the unused part, and a second rebuild of the same size waits instead of being admitted beside it",()=>{
- const nowMs=1800000000000,host={version:1,atMs:nowMs,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:27000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:8000,openFilesMaximum:245760,attachedImages:2} as HostSampleV1;
+ const nowMs=1800000000000,host={version:1,atMs:nowMs,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:27000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:8000,openFilesMaximum:245760} as HostSampleV1;
  const holder=(rampMilliseconds:number)=>({id:"showholder1",operation:"show",jobs:1,cpu:2,reservedMegabytes:14889,admittedAtMs:nowMs-2_400_000,resumedAtMs:nowMs-2_400_000,observedMegabytes:4000,priority:"interactive",pid:4242,bootAtMs:1700000000000,label:"projects",rampMilliseconds}) as HostGrantV1;
  const farm={request:{id:"farmreq0001",operation:"exec",priority:"batch",minimumJobs:1,preferredJobs:6,fixedMegabytes:0,perJobMegabytes:1536,cpuPerJob:1,elastic:true,label:"graph-farm",holder:"showholder1"},arrivedAtMs:nowMs-1000,pid:4243} as HostWaiterV1;
  const second={request:{id:"showsecond1",operation:"show",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:14889,perJobMegabytes:0,cpuPerJob:2,label:"projects"},arrivedAtMs:nowMs-2000,pid:4244} as HostWaiterV1;

@@ -1,0 +1,7 @@
+case	mode	peak_kw	factor	monthly_irradiation_kwh_m2	annual_export_kwh
+full-grid	fullGridExport	5	0.8	10,20,30,50,100,200,200,100,50,30,20,10	3280
+site-use	siteUse	5	0.8	10,20,30,50,100,200,200,100,50,30,20,10	no-row
+unspecified	-	0	0	0,0,0,0,0,0,0,0,0,0,0,0	no-row
+zero-yield	fullGridExport	5	0.8	0,0,0,0,0,0,0,0,0,0,0,0	0
+bad-month	fullGridExport	5	0.8	10,20,30,50,100,200,200,100,50,30,20,-1	unverified
+si-overflow	fullGridExport	5	0.8	1e305,1e305,1e305,1e305,1e305,1e305,1e305,1e305,1e305,1e305,1e305,1e305	unverified

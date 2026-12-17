@@ -1,0 +1,22 @@
+{
+  "statuses": [
+    "idle",
+    "more-work"
+  ],
+  "deferredCounts": [
+    2,
+    1,
+    0,
+    0
+  ],
+  "settle": {
+    "stale": 1,
+    "positive": [
+      2,
+      1,
+      0
+    ],
+    "requiredSurface": "1:required",
+    "mandatoryCrossings": 2
+  }
+}

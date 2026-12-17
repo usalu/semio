@@ -1,0 +1,314 @@
+{
+  "units": "m",
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0.2,
+      0.12,
+      0.08
+    ]
+  ],
+  "datum": [
+    0.1,
+    0.06,
+    0.08
+  ],
+  "pilot": {
+    "center": [
+      0.1,
+      0.06
+    ],
+    "radius": 0.0018,
+    "depth": 0.049,
+    "certified": true,
+    "tipDepth": 0.0501
+  },
+  "screw": {
+    "shaftRadius": 0.0025,
+    "length": 0.05,
+    "tipLength": 0.006,
+    "headRadius": 0.005,
+    "headDepth": 0.003,
+    "socketRadius": 0.0018,
+    "socketDepth": 0.0025
+  },
+  "driver": {
+    "bitRadius": 0.0015,
+    "bitEngagement": 0.002,
+    "bitLength": 0.018,
+    "noseRadius": 0.008,
+    "noseLength": 0.015,
+    "approach": 0.02,
+    "bodySize": [
+      0.05,
+      0.04,
+      0.12
+    ],
+    "bodyOffset": [
+      0,
+      0,
+      0.1
+    ],
+    "handleSize": [
+      0.025,
+      0.04,
+      0.07
+    ],
+    "handleOffset": [
+      0.045,
+      0,
+      0.055
+    ],
+    "minWeb": 0.01,
+    "minEdge": 0.02,
+    "table": [
+      [
+        -0.02,
+        -0.02,
+        -0.02
+      ],
+      [
+        0.22,
+        0.14,
+        0
+      ]
+    ],
+    "clamp": [
+      [
+        0.02,
+        0.02,
+        0.08
+      ],
+      [
+        0.04,
+        0.1,
+        0.095
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok"
+    },
+    {
+      "id": "translated",
+      "shift": [
+        4.1,
+        -3.2,
+        1.3
+      ],
+      "expect": "Ok"
+    },
+    {
+      "id": "uncertified-pilot",
+      "pilot": {
+        "certified": false
+      },
+      "expect": "Pilot"
+    },
+    {
+      "id": "off-axis-pilot",
+      "pilot": {
+        "center": [
+          0.101,
+          0.06
+        ]
+      },
+      "expect": "Pilot"
+    },
+    {
+      "id": "pilot-too-wide",
+      "pilot": {
+        "radius": 0.003
+      },
+      "expect": "Pilot"
+    },
+    {
+      "id": "pilot-too-shallow",
+      "pilot": {
+        "depth": 0.03
+      },
+      "expect": "Pilot"
+    },
+    {
+      "id": "wrong-stock",
+      "timber": false,
+      "expect": "Timber"
+    },
+    {
+      "id": "edge",
+      "datum": [
+        0.012,
+        0.06,
+        0.08
+      ],
+      "pilot": {
+        "center": [
+          0.012,
+          0.06
+        ]
+      },
+      "expect": "Web"
+    },
+    {
+      "id": "bottom-web",
+      "driver": {
+        "minWeb": 0.04
+      },
+      "expect": "Web"
+    },
+    {
+      "id": "socket-too-small",
+      "screw": {
+        "socketRadius": 0.001
+      },
+      "expect": "Engagement"
+    },
+    {
+      "id": "shallow-socket",
+      "screw": {
+        "socketDepth": 0.001
+      },
+      "expect": "Engagement"
+    },
+    {
+      "id": "bit-too-short",
+      "driver": {
+        "bitLength": 0.001
+      },
+      "expect": "Engagement"
+    },
+    {
+      "id": "no-support",
+      "support": false,
+      "expect": "Support"
+    },
+    {
+      "id": "floating-table",
+      "driver": {
+        "table": [
+          [
+            -0.02,
+            -0.02,
+            -0.04
+          ],
+          [
+            0.22,
+            0.14,
+            -0.02
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "nose-obstacle",
+      "obstacles": [
+        [
+          [
+            0.095,
+            0.055,
+            0.1
+          ],
+          [
+            0.105,
+            0.065,
+            0.105
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "body-obstacle",
+      "obstacles": [
+        [
+          [
+            0.09,
+            0.055,
+            0.16
+          ],
+          [
+            0.11,
+            0.065,
+            0.17
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "clamp-obstruction",
+      "driver": {
+        "clamp": [
+          [
+            0.095,
+            0.055,
+            0.08
+          ],
+          [
+            0.105,
+            0.065,
+            0.095
+          ]
+        ]
+      },
+      "expect": "Obstruction"
+    },
+    {
+      "id": "other-member-overlap",
+      "obstacles": [
+        [
+          [
+            0.19,
+            0.04,
+            0.04
+          ],
+          [
+            0.21,
+            0.06,
+            0.06
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "head-side-clamp",
+      "driver": {
+        "clamp": [
+          [
+            0.103,
+            0.057,
+            0.08
+          ],
+          [
+            0.106,
+            0.063,
+            0.095
+          ]
+        ]
+      },
+      "expect": "Obstruction"
+    },
+    {
+      "id": "pilot-tip-short",
+      "pilot": {
+        "tipDepth": 0.0495
+      },
+      "expect": "Pilot"
+    }
+  ],
+  "expected": {
+    "outerVolume": 9.817477042468105e-7,
+    "socketVolume": 2.5446900494077323e-8,
+    "screwVolume": 9.56300803752733e-7,
+    "pilotOverlap": 4.796231805074409e-7,
+    "displacedVolume": 5.021245237393696e-7
+  }
+}

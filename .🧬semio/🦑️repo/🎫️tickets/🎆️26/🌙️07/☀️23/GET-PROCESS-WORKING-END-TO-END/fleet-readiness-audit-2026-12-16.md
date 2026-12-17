@@ -1,0 +1,9 @@
+# Fleet Readiness Audit
+
+Read-only observation, 2026-12-16: `repo fleet why-not-ready` exited 1 and identified a blocker for every named worker: retirement, probation, memory guard, incomplete setup, or missing readiness record. `repo fleet status --section=offload` reported the active build as one local and zero fleet units. These observations are time-specific and do not rule out a later transition to ready.
+
+The earlier Remote Execution capabilities probe reported reachable once and then status observation failed twice. A capabilities response establishes protocol reachability, not that a compatible worker accepted or completed a particular compiler unit. Aggregate historical offload counters likewise do not prove this cut was compiled remotely.
+
+The documented managed native route uses the Cargo rustc wrapper and per-run admission broker; its unit, broker endpoint and pass must all be present for admission, otherwise the wrapper passes through. Remote placement additionally requires a ready compatible worker and successful eligible input offload. The held Hub path requires the exact retained compiler input, matching scheduler manifest and broker wire contract; see `retained-hub-scheduler-overlay.md`. A remote result would need evidence binding the accepted unit and output to that held input, not merely status. Existing custody notes identify gaps in complete cached/offloaded compiler coverage and signed placement. No presently verified route proves an actual eligible GIS viewer compile or the current retained Hub cut under these conditions. Continue the already admitted native run; no new compute, upload, secrets access, or fleet mutation was performed for this audit.
+
+Sources: `map-D-worker-broker-admission.md` in the Fleet Memory Watchdog ticket; `retained-hub-scheduler-overlay.md`, `signed-native-placement-audit.md`, and `full-feature-acceptance-2026-12-03.md` in this ticket.

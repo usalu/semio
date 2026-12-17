@@ -1,0 +1,19 @@
+{
+  "sampleCount": 8760,
+  "sample": {
+    "outdoorMeanC": 20,
+    "operativeC": 24,
+    "occupiedFraction": 1
+  },
+  "evidence": {
+    "simulationValidation": "validated",
+    "testReferenceYear": "TRY",
+    "referencePoint": "centre",
+    "temperatureStratified": false,
+    "referenceHeightM": 1.1,
+    "referenceHeightJustification": "seated",
+    "adjustableClothing": true
+  },
+  "turnCapacityBytes": 262144,
+  "sampleVectorBytes": 210240
+}

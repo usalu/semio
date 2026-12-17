@@ -1,7 +1,8 @@
 {
   "arguments": [
     "run",
-    "example:build"
+    "example:build",
+    "--exclude-dependencies"
   ],
   "selection": {
     "kind": "tasks",
@@ -10,9 +11,14 @@
         "project": "example",
         "target": "build"
       }
-    ]
+    ],
+    "excludeDependencies": true
   },
   "inputs": [
     "fixture-tool"
-  ]
+  ],
+  "heldSource": {
+    "root": "/fixture-held",
+    "refusal": "Fresh selected overlay invocation required"
+  }
 }

@@ -1,0 +1,24 @@
+# Managed checkout retention audit — 12 December 2026
+
+The candidate cuts `45e43efa3a6e` and `55cba1fee636` each list holder PID 25270, an active Structural parent. The live child PID 39181 holds `fdbd2ae74233`; no direct child holder of either candidate was observed. A holder is a protection, not proof the parent has released its interest. Neither cut was changed.
+
+Comparing the candidates’ immutable manifests with each other, `0ea79e7c1e1d`, `a23997af6840`, `fdbd2ae74233` and current live bytes found nine distinct historical path/hash pairs in 45e43 and one in 55cba; all ten candidate bytes matched their manifests. All candidate link targets are also represented in retained cuts. Live comparisons showed later changes in the same files rather than an identified missing feature; they do not preserve those exact older bytes. The two sets have distinct paths, but the checkout capture API takes a single workspace origin. Two minimal projections preserve both origins without constructing a composite source tree.
+
+| Cut | SHA-256 | Path |
+| --- | --- | --- |
+| 45e43efa3a6e | `31386c1d7f69811f96affd6c3d44a804d9fb15dc4cc5cf03a44a77165a374fb8` | `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts` |
+| 45e43efa3a6e | `141fed6ab1b44aab71937209a1237ff241c92ddf12ad26968bdf9a1692c40bfa` | `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json` |
+| 45e43efa3a6e | `a2fa42c8549e1d571aa170756f77ad8354681b45f622a4ac754945437665f48f` | `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🦀️.rs` |
+| 45e43efa3a6e | `f485db80069a9ee64e76dc394af825f5e618740fd23b7cf57d70f26107024054` | `✏️s/🔌️plugins/📕️norm/🧪️tests/🧬️schema-sync/🐍️check.py` |
+| 45e43efa3a6e | `3ed14e2c823afabe117269173c2e15ed99d9e3ff4262dc27a375484dcdd2e966` | `✏️s/🔌️plugins/📕️norm/🧪️tests/🧬️schema-sync/🟦️.ts` |
+| 45e43efa3a6e | `4d5772ea0e803332271e30d3c7a20c5de68811b72c9d1dbc00cd961a490bdd2d` | `✏️s/🔌️plugins/📕️norm/🧪️tests/🧬️schema-sync/🧫️fixtures/🔣️structured-default.json` |
+| 45e43efa3a6e | `c48163b56252aa5758e95add4378479cdc89d63e98c03736827d25140d6eeebd` | `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🔗️graphql/🟦️.ts` |
+| 45e43efa3a6e | `9a3e14119b8a4eba2b6c544a7564a692fb69ddceb73d8fb7fed768f3ec7d31a7` | `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🟦️typescript/🟦️.ts` |
+| 45e43efa3a6e | `1bee30b64eb1b3f0f9ac45a7a0981e7ecf944338b5cb7e314f120b66f7805791` | `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🧪️tests/🔗️graphql-refs/🟦️.test.ts` |
+| 55cba1fee636 | `4267247e07342d877e0779b4c558ef77704c0f74eb1384d1b44bd30a7a4f8c32` | `✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🗜️pack-twins/🦀️.rs` |
+
+The six-row projection reported by run `20261212T081232123Z-8210-k2kfwn` at `/Users/ueli/.lv/o/40da/c/02457d3838c6` is now absent, as is 40da itself. `.lv` is the actual mounted overlay device; `.l` is on another device and has no corresponding lane. The original 5cc cut is also gone. The prior comparison lists six path names but not their individual SHA-256 values, so no exact preimage identity can be established from that output. One local lost EN 1997 diff version and several coordinator candidates were found, but those match other retained cuts and therefore cannot be assumed to be the unmatched 5cc bytes.
+
+The capture helper records its process as holder unless explicitly given another PID. Holders count only while their PID exists, and prune may retire an unheld generation for its retention count, byte budget or free-space threshold; explicit retirement also obtains the exclusive generation lease and refuses live holders. The completed short-lived capture PID 8210 is no longer itself a valid holder. The stored command is truncated, so the owner actually passed and the deletion actor or trigger are unknown. The projection used the retired 5cc as its workspace origin, but no source evidence here proves that deleting 5cc automatically deleted 40da.
+
+For a managed same-machine preserve, capture a scoped projection and verify its digest and file rows, then keep it under `withExistingCheckoutSnapshotV1` for the whole body or bind `holdCheckoutSnapshotV1` to an identified long-lived owner and verify it remains live; neither mechanism is a permanent pin after its owner exits. Avoid treating a successful past capture as present custody. `repo cache gc --dry-run --resource=inodes --reclaim=10000 --language=en` was cancelled during a broad scan, so it yielded no complete plan. Before cancellation it reported four compiler lanes held and zero eligible stale compiler temporary/unit lanes; a dedupe estimate of 4.36 GiB is an upper bound, not observed free space. No recovery or deletion was performed.

@@ -1,0 +1,11 @@
+# Retained array diff settlement
+
+The staged worksheet diff now retains its original construction action, Work action, binding, output slot, and backing allocations at the time of framing. Store-facing availability, resulting-revision lookup and inverse admission stay gated until the original construction's accepted reply and the matching finished Work proof are observed. Validation and confirmation are constant-time relative to workbook size. A short grant leaves the exact frame eligible for retry. An identical copy, premature receipt, published refusal, unrelated action, mismatched binding and unfinished Work are rejected without advancing history. The caller retains the framed diff for typed retirement on refusal.
+
+Six joined Rust fixture laws passed in repo run `20261213T091521662Z-92867-sjs4df` using the staged production-shaped framing and history code, the mounted XML patch view and the actual retained XML clone owner with modeled construction and Work. The existing model fixture uses distinct clone and diff action identities. The verification script is in the staged directory.
+
+The separate mapped-row implementation now lends the live row through the authenticated original-to-live mapping and exercises exact donor rollback after refusal. Its 18 fixture laws passed. [Mapped row seat](store-mapped-seat-dec13.md)
+
+The normal Store route still needs its concrete bidirectional driver. The live framework's `RetainedMutationPreparation` borrows the reply port in `decide_reply` and transfers the typed decision in `take_decision`. The latter runs under the central paid owner after routed completion. Inversion is separately gated by `RetainedDiffAdmission` before the child reads the diff. The integration must place the framed diff inside that existing custody and either consume its real construction receipt at the embedded action boundary or use the central settled admission at transfer. A fixture-generated receipt cannot substitute for either. The close branch needs to hand any retained diff to typed retirement before releasing the overall preparation.
+
+Local managed storage remains under the hard guard and the latest audit found no exact warm native path. This checkpoint changed only ticket candidates and reports. The registered Store, current-cut native and browser workflows, and shared convergence still require verification.

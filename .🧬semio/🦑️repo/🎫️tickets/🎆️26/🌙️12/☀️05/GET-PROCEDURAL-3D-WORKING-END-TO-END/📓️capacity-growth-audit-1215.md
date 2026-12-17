@@ -1,0 +1,3 @@
+# Capacity Growth Admission Audit
+
+The observed final-link growth was admitted on retry. The inspected decision path reserves the unused light lane, applies the authored compressed-memory and swap pressure charge, and subtracts reservations not yet observed from the physical sample. A `unit-growth:<parent>` request receives its parent’s unrealized reservation as a physical-room credit; `Turn::fits` bypasses the managed-budget limit for growth but still requires physical observed room. The available evidence does not establish double counting or justify changing policy. No configuration or product code was changed.

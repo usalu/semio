@@ -10,9 +10,10 @@ static ROUTE: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(i
 fn text(name: &str) -> &'static str { ROUTE[name].as_str().unwrap_or_else(|| panic!("check route {name}")) }
 fn list(name: &str) -> impl Iterator<Item = &'static str> { ROUTE[name].as_array().unwrap_or_else(|| panic!("check route {name}")).iter().filter_map(Value::as_str) }
 
-/// 📍 Whether `workspace` names a directory below the checkout: relative, forward slashes, no empty, dot-dot or control part.
+/// 📍 Accepts checkout-relative workspace directories with forward slashes.
 fn below_checkout(workspace: &str) -> bool {
-    !workspace.starts_with('/') && !workspace.contains('\\') && !workspace.chars().any(char::is_control) && workspace.trim_end_matches('/').split('/').all(|part| !part.is_empty() && part != "..")
+    let drive = workspace.as_bytes().get(..2).is_some_and(|pair| pair[0].is_ascii_alphabetic() && pair[1] == b':');
+    !drive && !workspace.starts_with('/') && !workspace.starts_with('-') && !workspace.contains('\\') && !workspace.chars().any(char::is_control) && workspace.trim_end_matches('/').split('/').all(|part| !part.is_empty() && part != "..")
 }
 
 /// 🧭 The Cargo ingress request of a workspace check, `None` when `args` are no check request (another first word, an unknown or repeated option, no or several workspaces, a workspace outside the checkout): the ingress then reads them as they are. Without any of the declared switches every one of them is checked.
@@ -22,6 +23,12 @@ pub fn expand(args: &[&str]) -> Option<Vec<String>> {
     let (mut configuration, mut workspace, mut chosen): (Option<&str>, Option<&str>, Vec<&str>) = (None, None, Vec::new());
     let mut words = rest.iter().copied();
     while let Some(word) = words.next() {
+        if word == text("delimiter") {
+            let path = words.next().filter(|path| below_checkout(path))?;
+            if workspace.is_some() || words.next().is_some() { return None; }
+            workspace = Some(path.trim_end_matches('/'));
+            break;
+        }
         let (name, value) = word.split_once('=').map_or((word, None), |(name, value)| (name, Some(value)));
         if name == text("configurationFlag") {
             let value = value.or_else(|| words.next()).filter(|value| !value.is_empty() && !value.starts_with('-'))?;
@@ -29,7 +36,7 @@ pub fn expand(args: &[&str]) -> Option<Vec<String>> {
         } else if value.is_none() && list("switches").any(|switch| switch == name) {
             if chosen.contains(&name) { return None; }
             chosen.push(name);
-        } else if !word.starts_with('-') && workspace.is_none() && below_checkout(word) {
+        } else if workspace.is_none() && below_checkout(word) {
             workspace = Some(word.trim_end_matches('/'));
         } else {
             return None;

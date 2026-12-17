@@ -1,4 +1,3 @@
-import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {currentAgentSessionV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts";
 import {invocationPlanRequestV1,planHandoffEnvironmentV1,readSliceV1,requestInvocationPlanV1,PLAN_HANDOFF_V1} from "../🛰️plan/🟦️.ts";
 import {planFingerprintV1,runScheduledInvocationV1,runThroughBreaksV1} from "../🗓️schedule/🟦️.ts";
@@ -12,20 +11,6 @@ import {parseBuildInvocationV1} from "../🟦️.ts";
 import {withDriverWritersV1} from "../../../🧼️workspace-cleanup/🖊️driver-writers/🟦️.ts";
 import {buildBooleanOptionV1,planOnlyInvocationV1,repositoryTaskPlanOnlyV1} from "../../🧭️selection/🟦️.ts";
 import {buildOperationRequiresV1} from "../../⚙️operations/🟦️.ts";
-import {NATIVE_IMAGE_SHARED_READ_POLICY_V1,withNativeImageSharedReadV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
-
-/** 🧾️ The commands whose success means every task of their plan ran: their tasks are recorded with the key the plan computed. */
-const TASK_RECORDING_COMMANDS_V1:readonly string[]=Object.freeze(["run","run-many","affected"]);
-
-/** 🧾️ Records the keys of the tasks of a plan whose command succeeded in the host content store, so the next plan of an unchanged task reports it up to date; dry runs record nothing. */
-export async function recordPlanSuccessV1(options:Readonly<{root:string;args:readonly string[];keys:Readonly<Record<string,string>>;cas?:import("../../🗄️cas/🗃️store/🟦️.ts").CasStoreV1}>):Promise<number>{
- const{root,args,keys}=options;
- if(!TASK_RECORDING_COMMANDS_V1.includes(args[0]??"")||planOnlyInvocationV1(args)||Object.keys(keys).length===0)return 0;
- const[{createCasStoreV1},{createTaskRecorderV1},{workspaceIdV1}]=await Promise.all([import("../../🗄️cas/🗃️store/🟦️.ts"),import("../../🕸️graph/🧮️derived-nodes/🎯️task-state/🟨️.mjs"),import("../../🏡️resident/📨️protocol/📍️endpoint/🏠️host/🟨️.mjs")]);
- const wait=NATIVE_IMAGE_SHARED_READ_POLICY_V1.sampleWaitMilliseconds;
- try{await withNativeImageSharedReadV1({leaseDirectory:machinePathV1(root,".cache/b/l/m/data"),imageDirectory:machinePathV1(root,".cache/b/g"),signal:AbortSignal.timeout(wait*2),timeoutMs:wait},()=>createTaskRecorderV1({directory:machinePathV1(root,".cache/b/g/m/task-keys"),cas:options.cas??createCasStoreV1()}).record(workspaceIdV1(root),Object.entries(keys).map(([id,key])=>({id,key}))));}catch(error){if(/timed out/iu.test(String((error as Error)?.message)))return 0;throw error;}
- return Object.keys(keys).length;
-}
 
 export type RepoInvocationOptionsV1=Readonly<{root:string;args:readonly string[];signal?:AbortSignal;execute:(verifiedPlanBytes?:number,phase?:Readonly<{needsDependencies:boolean;verifiedTaskExecution:boolean;residentInputs?:Readonly<{source:string;hash:string;size:number;target:string}>}>)=>Promise<void>;verifiedInputs?:(graph:unknown,request:Readonly<{arguments:readonly string[];tool:string}>)=>Promise<void>;environment?:NodeJS.ProcessEnv;write?:(line:string)=>void;store?:SchedulerStoreV1;ports?:Parameters<typeof requestInvocationPlanV1>[0]["ports"]}>;
 
@@ -103,5 +88,8 @@ async function runInvocationV1(options:RepoInvocationOptionsV1):Promise<void>{
  if(request.arguments[0]==="watch"||planOnly){await run(plan);return;}
  const language=resolveLanguageV1(["en","de"] as const,request.arguments,environment).language;
  const outcome=await runThroughBreaksV1({policy:options.store?.policy??SCHEDULER_POLICY_V1,first:plan,fingerprintOf:planFingerprintV1,replan:()=>requestInvocationPlanV1({root,request,environment,agent,...signal?{signal}:{},write,...options.ports?{ports:options.ports}:{}}),run:async planned=>{const work=await plannedWorkV1(planned,environment);return runScheduledInvocationV1({args:request.arguments,fingerprint:planFingerprintV1(planned),workspace:root,environment,...work,...signal?{signal}:{},write,work:()=>run(planned),...options.store?{store:options.store}:{}});},language,write,...signal?{signal}:{}}).catch((error:unknown)=>{write(runFailureTextV1(request.arguments,plan,"failed",error,language,ownRunFailureV1(environment)));throw error;});
- if(outcome.exit!=="ok"){process.exitCode=1;write(runFailureTextV1(request.arguments,outcome.plan,outcome.exit,undefined,language,ownRunFailureV1(environment)));}else await recordPlanSuccessV1({root,args:request.arguments,keys:outcome.plan.keys});
+ if(outcome.exit!=="ok"){process.exitCode=1;write(runFailureTextV1(request.arguments,outcome.plan,outcome.exit,undefined,language,ownRunFailureV1(environment)));}else{
+  const {recordPlanSuccessV1}=await import("./🧾️success.ts");
+  await recordPlanSuccessV1({root,args:request.arguments,keys:outcome.plan.keys});
+ }
 }

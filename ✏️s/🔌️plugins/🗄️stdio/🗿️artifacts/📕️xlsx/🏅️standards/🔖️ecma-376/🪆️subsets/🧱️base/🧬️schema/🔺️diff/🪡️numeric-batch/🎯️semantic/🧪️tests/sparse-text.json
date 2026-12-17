@@ -1,0 +1,212 @@
+{
+  "worksheetXml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"2\"><c r=\"A2\"><v>002.00</v></c><c r=\"B2\"><v>003.25</v></c></row><row r=\"1\"><c r=\"A1\"><v>01.0</v></c></row><row r=\"3\"><c r=\"A3\"><v>not numeric</v></c></row></sheetData></worksheet>",
+  "edges": [
+    {
+      "id": "ordered",
+      "paths": [
+        [
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      ],
+      "values": [
+        "7.5",
+        "2"
+      ],
+      "leaves": [
+        [
+          [
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "003.25",
+          "7.5"
+        ],
+        [
+          [
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          "01.0",
+          "2"
+        ]
+      ],
+      "accepted": true
+    },
+    {
+      "id": "root-attributes",
+      "paths": [
+        [
+          0,
+          0,
+          1,
+          0,
+          0
+        ]
+      ],
+      "values": [
+        "7.5"
+      ],
+      "change": "metadata",
+      "leaves": [],
+      "accepted": false
+    },
+    {
+      "id": "added-child",
+      "paths": [
+        [
+          0,
+          0,
+          1,
+          0,
+          0
+        ]
+      ],
+      "values": [
+        "7.5"
+      ],
+      "change": "added",
+      "leaves": [],
+      "accepted": false
+    },
+    {
+      "id": "unqualified-original",
+      "paths": [
+        [
+          0,
+          0,
+          0,
+          0,
+          9
+        ]
+      ],
+      "values": [
+        "7.5"
+      ],
+      "leaves": [],
+      "accepted": false
+    },
+    {
+      "id": "short-replacement",
+      "paths": [
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "values": [
+        "7.5"
+      ],
+      "leaves": [],
+      "accepted": false
+    },
+    {
+      "id": "duplicate-branch",
+      "paths": [
+        [
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      ],
+      "values": [
+        "7.5",
+        "2"
+      ],
+      "change": "duplicate",
+      "leaves": [
+        [
+          [
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "003.25",
+          "7.5"
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "empty-diff-branch",
+      "paths": [
+        [
+          0,
+          0,
+          1,
+          0,
+          0
+        ]
+      ],
+      "values": [
+        "7.5"
+      ],
+      "change": "empty",
+      "leaves": [],
+      "accepted": false
+    },
+    {
+      "id": "nonfinite-replacement",
+      "paths": [
+        [
+          0,
+          0,
+          1,
+          0,
+          0
+        ]
+      ],
+      "values": [
+        "1e999"
+      ],
+      "leaves": [],
+      "accepted": false
+    },
+    {
+      "id": "nonnumeric-original",
+      "paths": [
+        [
+          0,
+          2,
+          0,
+          0,
+          0
+        ]
+      ],
+      "values": [
+        "2"
+      ],
+      "leaves": [],
+      "accepted": false
+    }
+  ]
+}

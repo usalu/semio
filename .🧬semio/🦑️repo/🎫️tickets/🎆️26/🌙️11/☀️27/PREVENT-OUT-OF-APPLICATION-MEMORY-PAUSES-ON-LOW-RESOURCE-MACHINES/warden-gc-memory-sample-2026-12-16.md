@@ -1,0 +1,15 @@
+# Warden GC Memory Sample, 2026-12-16
+
+The host was observed read-only from 19:35:38.797 to 19:37:28.759 UTC with 55 roughly two-second samples of Warden state and the process table. Every sampled state was calm, with at least 6,850 MiB available and zero swap-out; Warden reported zero suspensions and cancellations. Sampling can miss shorter events.
+
+The disk watermark state records automatic hard-host reclamation from 19:35:48.537 to 19:35:56.489 UTC. At 19:35:53.163 UTC, the process table showed Warden PID 96465 → `repo cache gc` door PID 41111 (251,008 KiB RSS) → door loader PID 41143 (519,088 KiB) → cache loader PID 41190 (349,648 KiB). Their summed RSS was 1,119,744 KiB; shared pages may be counted multiple times. The reclaim requested 31,675,383,808 bytes for scratch, nx-tmp, rust-tmp and test-sandbox. Warden's reclaim log recorded that the Cargo build held nx-tmp and rust-tmp, test-sandbox could not safely be pruned, and the run removed zero entries and freed zero bytes. The preceding futile run ended at 19:30:47.777 UTC; the following retry is scheduled for 19:40:56.489 UTC.
+
+The earlier 19:31:40 guard pulse and its separate cache-gc PID 35774 cannot be attributed to this observed later run. The previously reported 19:34:13 pulse likewise has no established single cause. At 19:34:41.985 UTC, the repo capacity status reported 6,867 MiB available, no swap-out and no Warden suspension or cancellation; the active Hub Cargo subject was 1,645 MiB and the replica tree was 2,835 MiB. No process was stopped, and no new admission was requested for this observation.
+
+Sources: local Warden `state.json`, `disk-watermark.json` and `disk-watermark.reclaim.log`, macOS `ps`, and read-only `repo capacity status`. The reusable observer is `observe-warden-gc.py` in this ticket.
+
+## Collector Route
+
+The Warden dispatcher record names the installed native `/Users/ueli/.local/bin/repo`. The disk-watermark real adapter resolves that verified dispatcher, supplies the workspace, starts it with a cancellation signal, publishes its PID for custody and forwards both output streams to progress and a bounded log. The native cache handler covers status, CAS and the `cargo-unit-hashes` area; its parser leaves the four observed scratch and temporary areas to the general command route. The observed command consequently ran the three Bun layers above. This does not establish how much unique memory a different launcher would save.
+
+The background collector environment suppresses optional detached refresh for cache GC. The sealed trampoline's retained-group-only branch is selected by `--idle`, which is not the observed hard-relief request and has different semantics; it is not established as a drop-in route. The native capacity runner also lacks the collector's child-PID custody and per-line progress ports, and a non-`repo` wrapper can wait at the hard disk watermark that its child is intended to relieve. No authenticated shortcut preserving the entire admission, custody, cancellation, progress and relief contract was established; no source or process was changed for this assessment.

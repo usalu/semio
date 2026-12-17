@@ -226,8 +226,8 @@
         "leases",
         "capacity",
         "host",
-        "diskArbitration",
         "eventDaemons",
+        "changeRate",
         "storage",
         "tools",
         "sessions",
@@ -369,9 +369,7 @@
             "swapOutWarnMegabytesPerSecond",
             "loadPerCoreWarn",
             "loadPerCoreError",
-            "openFilesWarnPercent",
-            "imagesWarn",
-            "imagesError"
+            "openFilesWarnPercent"
           ],
           "properties": {
             "lowMemoryHeadroomPercent": {
@@ -399,68 +397,6 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 100
-            },
-            "imagesWarn": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "imagesError": {
-              "type": "integer",
-              "minimum": 1
-            }
-          }
-        },
-        "diskArbitration": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "listProbeSeconds",
-            "inventorySeconds",
-            "hungAgeSeconds",
-            "hungProcessesWarn",
-            "orphanImageHelpersWarn",
-            "hungPrograms",
-            "helperProgram",
-            "recoveryCommand"
-          ],
-          "properties": {
-            "listProbeSeconds": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 60
-            },
-            "inventorySeconds": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 60
-            },
-            "hungAgeSeconds": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "hungProcessesWarn": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "orphanImageHelpersWarn": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "hungPrograms": {
-              "type": "array",
-              "minItems": 1,
-              "items": {
-                "type": "string",
-                "pattern": "^[a-z]+$"
-              }
-            },
-            "helperProgram": {
-              "type": "string",
-              "pattern": "^[a-z]+$"
-            },
-            "recoveryCommand": {
-              "type": "string",
-              "minLength": 1
             }
           }
         },
@@ -498,6 +434,47 @@
             "recoveryCommand": {
               "type": "string",
               "minLength": 1
+            }
+          }
+        },
+        "changeRate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "windowSeconds",
+            "replicaFreshSeconds",
+            "warnChangesPerMinute",
+            "walkEntries",
+            "walkMilliseconds",
+            "skipDirectories"
+          ],
+          "properties": {
+            "windowSeconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "replicaFreshSeconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "warnChangesPerMinute": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "walkEntries": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "walkMilliseconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "skipDirectories": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
             }
           }
         },
@@ -593,22 +570,49 @@
         "typecheck": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["areasShown", "freshSeconds", "staleSeconds"],
+          "required": [
+            "areasShown",
+            "freshSeconds",
+            "staleSeconds"
+          ],
           "properties": {
-            "areasShown": {"type": "integer", "minimum": 1, "maximum": 20},
-            "freshSeconds": {"type": "integer", "minimum": 0},
-            "staleSeconds": {"type": "integer", "minimum": 60}
+            "areasShown": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            "freshSeconds": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "staleSeconds": {
+              "type": "integer",
+              "minimum": 60
+            }
           }
         },
         "mesh": {
           "description": "Thresholds of the fleet mesh facts: the mesh service reports at least every serveStaleSeconds, the own roster entry is refreshed at least every rosterStaleSeconds, the published mesh state of this machine is trusted for stateStaleSeconds.",
           "type": "object",
           "additionalProperties": false,
-          "required": ["serveStaleSeconds", "rosterStaleSeconds", "stateStaleSeconds"],
+          "required": [
+            "serveStaleSeconds",
+            "rosterStaleSeconds",
+            "stateStaleSeconds"
+          ],
           "properties": {
-            "serveStaleSeconds": {"type": "integer", "minimum": 10},
-            "rosterStaleSeconds": {"type": "integer", "minimum": 600},
-            "stateStaleSeconds": {"type": "integer", "minimum": 120}
+            "serveStaleSeconds": {
+              "type": "integer",
+              "minimum": 10
+            },
+            "rosterStaleSeconds": {
+              "type": "integer",
+              "minimum": 600
+            },
+            "stateStaleSeconds": {
+              "type": "integer",
+              "minimum": 120
+            }
           }
         },
         "sessions": {
@@ -820,38 +824,38 @@
         }
       }
     },
-    "DiskArbitrationFacts": {
-      "description": "What a bounded `diskutil list` probe and the process table say about the macOS disk arbitration daemon; absent where the platform has none.",
+    "ChangeRateFacts": {
+      "description": "How many files of the worktree changed within the last window: the files whose modification time lies inside the window, counted by a bounded walk of the tree and scaled to one minute. It is the load the machine's file-event service has to log; `truncated` says the walk hit its entry or time bound and the rate is a lower bound.",
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "probe",
-        "probeSeconds",
-        "hungProcesses",
-        "orphanImageHelpers"
+        "changesPerMinute",
+        "source",
+        "windowSeconds",
+        "scanned",
+        "truncated"
       ],
       "properties": {
-        "probe": {
+        "changesPerMinute": {
+          "type": "number",
+          "minimum": 0
+        },
+        "source": {
           "enum": [
-            "answered",
-            "timedOut",
-            "failed"
+            "replica",
+            "walk"
           ]
         },
-        "probeSeconds": {
+        "windowSeconds": {
           "type": "integer",
           "minimum": 1
         },
-        "hungProcesses": {
+        "scanned": {
           "type": "integer",
           "minimum": 0
         },
-        "orphanImageHelpers": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 0
+        "truncated": {
+          "type": "boolean"
         }
       }
     },
@@ -869,7 +873,6 @@
         "load",
         "openFiles",
         "openFilesMaximum",
-        "attachedImages",
         "governor"
       ],
       "properties": {
@@ -931,13 +934,6 @@
           ],
           "minimum": 1
         },
-        "attachedImages": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 0
-        },
         "governor": {
           "enum": [
             "on",
@@ -952,13 +948,8 @@
       "required": [
         "id",
         "state",
-        "capacityBytes",
-        "freeBytes",
-        "imageBytes",
-        "backing",
         "publication",
-        "publicationAgeSeconds",
-        "image"
+        "publicationAgeSeconds"
       ],
       "properties": {
         "id": {
@@ -967,53 +958,9 @@
         },
         "state": {
           "enum": [
-            "mounted",
-            "detached",
-            "misplaced",
             "directory",
-            "absent"
-          ]
-        },
-        "attachedAt": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "maxLength": 1024
-        },
-        "device": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "pattern": "^/dev/disk[0-9]+$"
-        },
-        "capacityBytes": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 0
-        },
-        "freeBytes": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 0
-        },
-        "imageBytes": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 0
-        },
-        "backing": {
-          "enum": [
-            "present",
-            "missing",
-            "none"
+            "absent",
+            "published-backing-missing"
           ]
         },
         "publication": {
@@ -1029,20 +976,6 @@
             "null"
           ],
           "minimum": 0
-        },
-        "image": {
-          "enum": [
-            "ok",
-            "damaged",
-            "none"
-          ]
-        },
-        "needBytes": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 1
         }
       }
     },
@@ -1068,9 +1001,6 @@
             "null"
           ],
           "minimum": 0
-        },
-        "loaderBlocked": {
-          "type": "boolean"
         },
         "partitions": {
           "type": "array",
@@ -1574,25 +1504,200 @@
     "ReplicaFacts": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["over", "toolOutput"],
+      "required": [
+        "over",
+        "toolOutput"
+      ],
       "description": "The replication backlog and the ticket tool output of the group store: replicas behind the declared bound with the busiest source of the events they still have to read, and ticket files that look like tool output with size and rewrite count.",
       "properties": {
-        "over": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["origin", "events", "bound", "source", "share"], "properties": {"origin": {"type": "string", "minLength": 1}, "events": {"type": "integer", "minimum": 0}, "bound": {"type": "integer", "minimum": 0}, "source": {"type": "string", "minLength": 1}, "share": {"type": "integer", "minimum": 0, "maximum": 100}}}},
-        "toolOutput": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "bytes", "rewrites", "hours"], "properties": {"path": {"type": "string", "minLength": 1}, "bytes": {"type": "integer", "minimum": 0}, "rewrites": {"type": "integer", "minimum": 0}, "hours": {"type": "integer", "minimum": 1}}}},
-        "status": {"description": "Present when no fresh local status record served the reading and the store was walked: the reason, as the record names it.", "type": "object", "additionalProperties": false, "required": ["reason"], "properties": {"reason": {"enum": ["missing", "stale", "damaged"]}}},
-        "mesh": {"description": "The fleet SSH mesh of this machine: whether its mesh directory is provisioned, the age of the report of the mesh service, of the own roster entry in the store, the number of keys past their rotation and the peers the own healer could not reach in its last published state (empty when that state is stale).", "type": "object", "additionalProperties": false, "required": ["provisioned", "directory", "serveAgeSeconds", "rosterAgeSeconds", "overdueKeys", "unreachable"], "properties": {"provisioned": {"type": "boolean"}, "directory": {"type": "string", "minLength": 1}, "serveAgeSeconds": {"type": ["integer", "null"], "minimum": 0}, "rosterAgeSeconds": {"type": ["integer", "null"], "minimum": 0}, "overdueKeys": {"type": "integer", "minimum": 0}, "unreachable": {"type": "array", "items": {"type": "string", "minLength": 1}}}}
+        "over": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "origin",
+              "events",
+              "bound",
+              "source",
+              "share"
+            ],
+            "properties": {
+              "origin": {
+                "type": "string",
+                "minLength": 1
+              },
+              "events": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "bound": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "share": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          }
+        },
+        "toolOutput": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "bytes",
+              "rewrites",
+              "hours"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "rewrites": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "hours": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "status": {
+          "description": "Present when no fresh local status record served the reading and the store was walked: the reason, as the record names it.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "reason": {
+              "enum": [
+                "missing",
+                "stale",
+                "damaged"
+              ]
+            }
+          }
+        },
+        "mesh": {
+          "description": "The fleet SSH mesh of this machine: whether its mesh directory is provisioned, the age of the report of the mesh service, of the own roster entry in the store, the number of keys past their rotation and the peers the own healer could not reach in its last published state (empty when that state is stale).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "provisioned",
+            "directory",
+            "serveAgeSeconds",
+            "rosterAgeSeconds",
+            "overdueKeys",
+            "unreachable"
+          ],
+          "properties": {
+            "provisioned": {
+              "type": "boolean"
+            },
+            "directory": {
+              "type": "string",
+              "minLength": 1
+            },
+            "serveAgeSeconds": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "rosterAgeSeconds": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "overdueKeys": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unreachable": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
       }
     },
     "TypecheckFacts": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["errors", "product", "tests", "ageSeconds", "areas"],
+      "required": [
+        "errors",
+        "product",
+        "tests",
+        "ageSeconds",
+        "areas"
+      ],
       "properties": {
-        "errors": {"type": "integer", "minimum": 0},
-        "product": {"type": "integer", "minimum": 0},
-        "tests": {"type": "integer", "minimum": 0},
-        "ageSeconds": {"type": "integer", "minimum": 0},
-        "areas": {"type": "array", "maxItems": 60, "items": {"type": "object", "additionalProperties": false, "required": ["area", "errors", "product"], "properties": {"area": {"type": "string", "minLength": 1}, "errors": {"type": "integer", "minimum": 1}, "product": {"type": "integer", "minimum": 0}}}}
+        "errors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "product": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tests": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ageSeconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "areas": {
+          "type": "array",
+          "maxItems": 60,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "area",
+              "errors",
+              "product"
+            ],
+            "properties": {
+              "area": {
+                "type": "string",
+                "minLength": 1
+              },
+              "errors": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "product": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
       }
     },
     "SessionsFacts": {
@@ -1957,9 +2062,6 @@
         "host": {
           "$ref": "#/definitions/HostFacts"
         },
-        "diskArbitration": {
-          "$ref": "#/definitions/DiskArbitrationFacts"
-        },
         "eventDaemons": {
           "type": "array",
           "items": {
@@ -2001,6 +2103,9 @@
           "items": {
             "$ref": "#/definitions/ProcessFacts"
           }
+        },
+        "changeRate": {
+          "$ref": "#/definitions/ChangeRateFacts"
         }
       }
     },

@@ -1,0 +1,28 @@
+import { strict as assert } from "node:assert";
+import { createMailboxTreeRangeCapabilityV1 } from "../../../../../../../.cache/dradapter/tree/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔗️range-mailbox/🟦️.ts";
+const hash="a".repeat(64),scope={activation:"7",bodyKey:"drawing.play.layers",treeKey:"drawing-play-layers",documentRevision:hash,expansionRevision:2,selectionRevision:3};
+const request={kind:"prepare",version:1,requestId:11,scope,anchor:"drawing-play-layers␟a",focus:"drawing-play-layers␟z",expansion:{}};
+const ready={kind:"ready",version:1,requestId:11,scope,candidate:"candidate",targetCount:3};
+const ack=(sequence:number)=>({kind:"typed-operation-ack-settled-v1",receiver:0,operation:"4",generation:"9",sequence,attempt:0,accepted:true});
+const page=(lane:number,sequence:number)=>lane===10?{lane,sequence,attempt:0,settlement:ack(sequence),marker:"typed-operation-complete"}:{lane,sequence,attempt:0,settlement:ack(sequence)};
+function result(kind:string){const common={kind:`tree-range-${kind}-settled-v1`,actionSequence:8,receiver:0,operation:"4",generation:"9",reservation:{actionSequence:8,operation:"4",generation:"9"},terminal:page(10,2)};return {outcome:"guest-applied",actionSequence:8,rangeProof:kind==="ready"?{...common,ready:page(16,1),value:ready}:{...common,requestId:11,candidate:"candidate",scope}}}
+let next:any=result("ready"),calls:any[]=[];
+const snap:any={identity:{},receiver:0,descriptor:{treeRange:true},owner:{scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",activationGeneration:"7",appChannelVersion:25,instanceId:0,surfaceRevision:1},view:{windowId:"native-window"},pluginId:"draw",appId:"app",authority:{appInstanceId:0,generation:"5",revision:hash,documentRevision:hash,topologyRevision:hash},selectionRevision:3,current:()=>true,mailbox:{dispatchCommand:async(...args:any[])=>{calls.push(args);return next}}};
+let available=true;const options:any={snapshot:()=>available?snap:undefined,cancel:async()=>{},fail:()=>{}};
+const owner={},cap=createMailboxTreeRangeCapabilityV1(options),signal=new AbortController().signal;
+assert.equal(cap.revision(owner as any,"surface","tree")?.documentRevision,hash);
+assert.deepEqual(await cap.prepare(owner as any,"surface",request as any,signal),ready);
+assert.deepEqual(calls[0][1].address,{owner:{app:{pluginId:"draw",appId:"app"}},commandId:"prepareLayersRange"});
+assert.deepEqual(calls[0][1].arguments,{authority:snap.authority,request});
+assert.equal(calls[0][2],snap.view);
+snap.authority.generation="6";await assert.rejects(()=>cap.commit(owner as any,"surface",{kind:"commit",version:1,requestId:11,scope,candidate:"candidate"} as any,signal));snap.authority.generation="5";
+next=result("committed");await cap.commit(owner as any,"surface",{kind:"commit",version:1,requestId:11,scope,candidate:"candidate"} as any,signal);
+assert.equal(calls[1][1].address.commandId,"commitLayersRange");
+const bad=createMailboxTreeRangeCapabilityV1(options);next={outcome:"guest-applied",actionSequence:8};await assert.rejects(()=>bad.prepare(owner as any,"surface",request as any,signal));
+next=result("ready");next.rangeProof.ready.settlement.operation="5";await assert.rejects(()=>bad.prepare(owner as any,"surface",request as any,signal));
+next=result("ready");next.rangeProof.reservation.generation="10";await assert.rejects(()=>bad.prepare(owner as any,"surface",request as any,signal));
+next=result("ready");next.rangeProof.terminal.lane=16;await assert.rejects(()=>bad.prepare(owner as any,"surface",request as any,signal));
+snap.descriptor={};assert.equal(await bad.prepare(owner as any,"surface",request as any,signal),undefined);
+snap.descriptor={treeRange:true};next=result("ready");next.rangeProof.ready.sequence=3;next.rangeProof.ready.settlement=ack(3);await assert.rejects(()=>bad.prepare(owner as any,"surface",request as any,signal));
+let resolvePending:(value:any)=>void=()=>{};let cancelled=0;const deferred=new Promise(resolve=>{resolvePending=resolve});snap.mailbox.dispatchCommand=async(...args:any[])=>{calls.push(args);return await deferred};const late=createMailboxTreeRangeCapabilityV1({...options,cancel:async()=>{cancelled++}});const controller=new AbortController();const awaiting=late.prepare(owner as any,"surface",request as any,controller.signal);controller.abort();assert.equal(cancelled,1);resolvePending(result("ready"));const lateReady=await awaiting;assert.deepEqual(lateReady,ready);snap.mailbox.dispatchCommand=async(...args:any[])=>{calls.push(args);return result("retired")};available=false;await late.retire(owner as any,"surface",request as any,lateReady!);assert.equal(calls.at(-1)[1].address.commandId,"retireLayersRange");
+console.log("range mailbox adapter: 11 cases passed");

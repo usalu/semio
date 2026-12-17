@@ -1,0 +1,167 @@
+[
+  {
+    "label": "fresh",
+    "scope": "unconfirmed",
+    "reference": "",
+    "method": "unconfirmed",
+    "peak": null,
+    "justified": null,
+    "justification": "",
+    "status": "unverified",
+    "acceleration": null
+  },
+  {
+    "label": "other method",
+    "scope": "outside",
+    "reference": "",
+    "method": "unconfirmed",
+    "peak": null,
+    "justified": null,
+    "justification": "",
+    "status": "not-applicable",
+    "acceleration": null
+  },
+  {
+    "label": "support spectrum rule",
+    "scope": "lateral",
+    "reference": "Line A, abutment S1, transverse",
+    "method": "support-spectrum",
+    "peak": 2.4,
+    "justified": null,
+    "justification": "",
+    "status": "info",
+    "acceleration": 3.6
+  },
+  {
+    "label": "zero recorded peak",
+    "scope": "lateral",
+    "reference": "Line A, abutment S1, transverse",
+    "method": "support-spectrum",
+    "peak": 0,
+    "justified": null,
+    "justification": "",
+    "status": "info",
+    "acceleration": 0
+  },
+  {
+    "label": "support peak required",
+    "scope": "lateral",
+    "reference": "Line A, abutment S1, transverse",
+    "method": "support-spectrum",
+    "peak": null,
+    "justified": 2.4,
+    "justification": "Alternate analysis X",
+    "status": "unverified",
+    "acceleration": null
+  },
+  {
+    "label": "invalid negative peak",
+    "scope": "lateral",
+    "reference": "Line A, abutment S1, transverse",
+    "method": "support-spectrum",
+    "peak": -2.4,
+    "justified": null,
+    "justification": "",
+    "status": "unverified",
+    "acceleration": null
+  },
+  {
+    "label": "support reference required",
+    "scope": "lateral",
+    "reference": " ",
+    "method": "support-spectrum",
+    "peak": 2.4,
+    "justified": null,
+    "justification": "",
+    "status": "unverified",
+    "acceleration": null
+  },
+  {
+    "label": "different justified value",
+    "scope": "lateral",
+    "reference": "Line A, abutment S1, transverse",
+    "method": "project-justified",
+    "peak": 2.4,
+    "justified": 2.1,
+    "justification": "Specific design study X",
+    "status": "info",
+    "acceleration": 2.1
+  },
+  {
+    "label": "justified route needs rationale",
+    "scope": "lateral",
+    "reference": "Line A, abutment S1, transverse",
+    "method": "project-justified",
+    "peak": 2.4,
+    "justified": 3.8,
+    "justification": " ",
+    "status": "unverified",
+    "acceleration": null
+  },
+  {
+    "label": "justified route needs acceleration",
+    "scope": "lateral",
+    "reference": "Line A, abutment S1, transverse",
+    "method": "project-justified",
+    "peak": 2.4,
+    "justified": null,
+    "justification": "Specific design study X",
+    "status": "unverified",
+    "acceleration": null
+  },
+  {
+    "label": "justified route needs support reference",
+    "scope": "lateral",
+    "reference": "",
+    "method": "project-justified",
+    "peak": null,
+    "justified": 2.1,
+    "justification": "Specific design study X",
+    "status": "unverified",
+    "acceleration": null
+  },
+  {
+    "label": "negative acceleration magnitude invalid",
+    "scope": "lateral",
+    "reference": "Line A, abutment S1, transverse",
+    "method": "project-justified",
+    "peak": 2.4,
+    "justified": -2.1,
+    "justification": "Specific design study X",
+    "status": "unverified",
+    "acceleration": null
+  },
+  {
+    "label": "incomplete scope",
+    "scope": "unconfirmed",
+    "reference": "Line A, abutment S1, transverse",
+    "method": "support-spectrum",
+    "peak": 2.4,
+    "justified": null,
+    "justification": "",
+    "status": "unverified",
+    "acceleration": null
+  },
+  {
+    "label": "incomplete method",
+    "scope": "lateral",
+    "reference": "Line A, abutment S1, transverse",
+    "method": "unconfirmed",
+    "peak": 2.4,
+    "justified": 2.1,
+    "justification": "Specific design study X",
+    "status": "unverified",
+    "acceleration": null
+  },
+  {
+    "label": "support spectrum ignores inactive other value",
+    "scope": "lateral",
+    "reference": "Line A, abutment S1, transverse",
+    "method": "support-spectrum",
+    "peak": 4,
+    "justified": 9,
+    "justification": "Specific design study X",
+    "status": "info",
+    "acceleration": 6
+  }
+]

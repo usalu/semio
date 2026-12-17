@@ -1,0 +1,7 @@
+# Native and browser Canvas present results
+
+The current WGPU adapter in `🖍️draw/🎮️execution/🔌️device/📥️platform/🦀️.rs` receives an acquired image and invokes a void `SurfaceTexture::present`. The workspace's pinned wgpu 29.0.4 sets its presented flag before dispatch. Drop deliberately skips discard after that flag and while unwinding. The native backend calls wgpu-core surface present and discards every returned success status. Failure is routed to its error sink. The WebGPU backend implements present and discard as no-ops because the browser schedules swapchain presentation. A normal return from this call is insufficient evidence of visibility on both backends.
+
+Acquisition distinguishes success and suboptimal images, but the first-party adapter converts other outcomes into unavailability. Loss records a device-level condition. The device-lost callback ignores the generic Destroyed reason and supplies no authenticated event binding a lost surface to this image. The inspected WGPU target contained no WindowEvent::Destroyed or browser visibility event wired into Draw. A queue completion is evidence about submitted GPU work. It does not certify the old surface's lifetime or actual compositor visibility.
+
+The outstanding [Source custody failure](canvas-publication-uncertain-owner-dec13.md) therefore needs separate host ownership and backend result evidence. No additional managed present gate or live platform code was changed. The source inspection did not execute a native or browser present.

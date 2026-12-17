@@ -218,3 +218,33 @@ fn launcher_pointer_rows_follow_localized_description_layout() {
         assert_eq!(harness.state.screen().placeholder, row["expectedPlaceholder"].as_str().unwrap());
     }
 }
+
+#[test]
+fn the_selected_confirmation_row_can_be_clicked_in_short_viewports() {
+    let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!(
+        "../../../../🧪️tests/🧫️fixtures/🔎️launcher/pointer-confirm.json"
+    )).unwrap();
+    let command = &fixture["command"];
+    let activate = |harness: &mut Harness| harness.state.apply(&mut harness.widget, Input::Activate);
+    for case in fixture["viewportCases"].as_array().unwrap() {
+        let locale = case["locale"].as_str().unwrap();
+        let mut harness = launcher();
+        harness.state.set_locale(if locale == "de" { Locale::De } else { Locale::En });
+        harness.widget = WidgetState::Tree(harness.state.rebuild_tree(None));
+        harness.state.set_page(case["page"].as_u64().unwrap() as usize);
+        for character in command["query"].as_str().unwrap().chars() {
+            harness.state.apply(&mut harness.widget, Input::Char(character));
+        }
+        assert!(matches!(activate(&mut harness), Outcome::Idle));
+        assert!(matches!(activate(&mut harness), Outcome::Idle));
+        assert_eq!(harness.state.stage(), Stage::Confirm);
+        let screen = harness.state.screen();
+        let selected = &screen.items[screen.selected];
+        assert!(selected.contains(case["warning"].as_str().unwrap()), "{locale}: {selected}");
+        assert!(!matches!(harness.state.click(&mut harness.widget, usize::MAX), Outcome::Start(_)));
+        let pointer = harness.state.click(&mut harness.widget, screen.selected);
+        assert!(matches!(&pointer, Outcome::Start(start) if start.id == command["id"].as_str().unwrap()), "{locale}: {selected}");
+        assert!(selected.contains(case["button"].as_str().unwrap()), "{locale}: {selected}");
+        assert_eq!(describe(&pointer), describe(&activate(&mut harness)));
+    }
+}

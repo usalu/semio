@@ -1,0 +1,24 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
+@@ -443,12 +443,17 @@
+         self.cold_attachment.attach(input, self.operation, lifetime, live, resident, issuer, cx)
+     }
+     /// 🧷️ Returns the admission identity on its original Source before acknowledgement.
+-    pub fn release_cold_admission_seal(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+-        let Some(seal) = self.cold_admission_seal.as_mut() else { return Ok(true); };
+-        if !seal.close(cx)? { return Ok(false); }
++    pub fn release_cold_admission_seal(&mut self, proof: &semio_plugin_decl_app::ScopedTransfer<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
++        let Some(seal) = self.cold_admission_seal.as_ref() else { return Ok(true); };
++        let resident = self.mounted_activation.as_ref().ok_or_else(|| ValueError::invariant("cold seal resident is absent"))?;
++        if !self.terminal() || !self.inputs_are_empty() || !seal.accepts(proof, resident, self.operation, cx) {
++            return Err(ValueError::invariant("cold seal release requires its exact terminal admission and registry proof").into());
++        }
+         let progress = semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of::<Option<semio_plugin_decl_app::InstalledSeal>>(), ..Default::default() };
+         if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
+-        cx.consume_retained(progress)?; cx.consume_fuel(1); self.cold_admission_seal = None; Ok(true)
++        cx.consume_retained(progress)?; cx.consume_fuel(1);
++        if !self.cold_admission_seal.as_mut().expect("checked installed seal").close(cx)? { return Ok(false); }
++        self.cold_admission_seal = None; Ok(true)
+     }
+ 
+     /// 📤️ Moves a terminal fault only under the exact registry and admission identity.

@@ -1,0 +1,12 @@
+{
+  "length": 3,
+  "expectedHash": "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85",
+  "pages": [
+    {"offset": 1, "count": 1, "bytes": [99], "accepted": false},
+    {"offset": 0, "count": 2, "bytes": [97], "accepted": false},
+    {"offset": 0, "count": 2, "bytes": [97, 98], "accepted": true},
+    {"offset": 0, "count": 2, "bytes": [97, 98], "accepted": false},
+    {"offset": 2, "count": 2, "bytes": [99, 100], "accepted": false},
+    {"offset": 2, "count": 1, "bytes": [99], "accepted": true}
+  ]
+}

@@ -11,7 +11,7 @@ impl ArtifactEditor for BitmapEditor {
     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         use semio_ui_locale::LocalizedLabel;
-        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 29]> = std::sync::LazyLock::new(|| {
+        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 27]> = std::sync::LazyLock::new(|| {
             [
             ("wfc.bitmap.stroke.phase-invalid", LocalizedLabel::native("This stroke step is not known.", "Dieser Strichschritt ist unbekannt.")),
             ("wfc.bitmap.stroke.points-invalid", LocalizedLabel::native("The stroke's cells are not valid.", "Die Zellen des Strichs sind ungültig.")),
@@ -40,8 +40,6 @@ impl ArtifactEditor for BitmapEditor {
             ("wfc.bitmap.inference.unreachable-pin", LocalizedLabel::native("A pinned colour is not the anchor of any learned pattern, so it cannot be produced.", "Eine angeheftete Farbe ist der Anker keines gelernten Musters und lässt sich nicht erzeugen.")),
             ("wfc.bitmap.inference.unreachable-ground", LocalizedLabel::native("The ground colour is not the anchor of any learned pattern, so the ground cannot be applied.", "Die Bodenfarbe ist der Anker keines gelernten Musters, der Boden lässt sich nicht anwenden.")),
             ("wfc.bitmap.inference.cancelled", LocalizedLabel::native("The solve was cancelled.", "Die Berechnung wurde abgebrochen.")),
-            ("wfc-backtrack-budget-exhausted", LocalizedLabel::native("The solve used up its backtrack budget without finishing. Raise the budget or change the solver settings.", "Die Berechnung hat ihr Rücksprungbudget aufgebraucht, ohne fertig zu werden. Das Budget erhöhen oder die Solver-Einstellungen ändern.")),
-            ("wfc-attempts-exhausted", LocalizedLabel::native("Every attempt of the solve ended in a contradiction. Allow more attempts or change the solver settings.", "Jeder Versuch der Berechnung endete in einem Widerspruch. Mehr Versuche erlauben oder die Solver-Einstellungen ändern.")),
             ]
         });
         &*NOTICES
@@ -147,7 +145,6 @@ impl ArtifactEditor for BitmapEditor {
         contract: ToolExecutionContract::bounded_first_step(BITMAP_RETAINED_RAW_BYTES, BITMAP_RETAINED_WORK_ITEMS, pin_solution::BITMAP_PIN_WORK_UNITS_PER_TURN as u64, BITMAP_MUTATION_OUTPUT_MAXIMUM_BYTES, 7_500),
         tools: [
             "change-seed",
-            "change-solver",
             "resize-input",
             "set-input-pixels",
             "add-palette-color",
@@ -316,7 +313,6 @@ impl BitmapEditor {
     pub fn command_mutation(command: &BitmapEditorCommand) -> Option<BitmapMutation> {
         Some(match command {
             BitmapEditorCommand::ChangeSeed { seed } => change_seed(*seed),
-            BitmapEditorCommand::ChangeSolver { heuristic, max_backtracks, restart, restart_base, restart_factor, max_attempts } => change_solver(command_solver(heuristic, *max_backtracks, restart, *restart_base, *restart_factor, *max_attempts)),
             BitmapEditorCommand::ResizeInput { width, height } => resize_input(*width, *height),
             BitmapEditorCommand::SetInputPixels { x, y, width, height, pixels } => set_input_pixels(*x, *y, *width, *height, pixels.clone()),
             BitmapEditorCommand::AddPaletteColor { index, r, g, b, a } => add_palette_color(*index, BitmapColor { r: *r, g: *g, b: *b, a: *a }),

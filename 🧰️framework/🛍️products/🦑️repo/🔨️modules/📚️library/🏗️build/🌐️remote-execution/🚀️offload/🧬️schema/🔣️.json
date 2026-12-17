@@ -143,7 +143,6 @@
             "queueThresholdMilliseconds",
             "fanOutJobs",
             "roundTripMilliseconds",
-            "overheadHalfLifeMilliseconds",
             "unmeasuredWaitMilliseconds",
             "maximumInputFiles",
             "maximumInputBytes",
@@ -168,10 +167,6 @@
             "roundTripMilliseconds": {
               "type": "integer",
               "minimum": 0
-            },
-            "overheadHalfLifeMilliseconds": {
-              "type": "integer",
-              "minimum": 1
             },
             "unmeasuredWaitMilliseconds": {
               "type": "integer",
@@ -992,7 +987,6 @@
     "limits": {
       "fanOutJobs": 12,
       "roundTripMilliseconds": 8000,
-      "overheadHalfLifeMilliseconds": 600000,
       "unmeasuredWaitMilliseconds": 15000,
       "queueThresholdMilliseconds": 1500,
       "maximumInputFiles": 8192,

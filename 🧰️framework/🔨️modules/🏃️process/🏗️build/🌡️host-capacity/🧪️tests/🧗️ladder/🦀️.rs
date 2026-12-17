@@ -98,7 +98,7 @@ fn every_scenario_of_the_decision_equals_the_oracle() {
             if each["heavy"] == true { grant["heavy"] = json!(true); }
             grant
         }).collect();
-        let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["total"], "availableMegabytes": row["available"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760, "attachedImages": 0}), &ledger);
+        let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["total"], "availableMegabytes": row["available"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760}), &ledger);
         let queue: Vec<Value> = row["waiters"].as_array().unwrap().iter().enumerate().map(|(index, each)| {
             let class = each["class"].as_str().unwrap();
             let request = json!({"id": each["id"], "operation": "build", "priority": if class == "critical" { "top" } else { class }, "minimumJobs": each.get("minimumJobs").cloned().unwrap_or(json!(1)), "preferredJobs": each.get("preferredJobs").cloned().unwrap_or(json!(1)), "fixedMegabytes": each["fixed"], "perJobMegabytes": each.get("perJob").cloned().unwrap_or(json!(0)), "cpuPerJob": 1});

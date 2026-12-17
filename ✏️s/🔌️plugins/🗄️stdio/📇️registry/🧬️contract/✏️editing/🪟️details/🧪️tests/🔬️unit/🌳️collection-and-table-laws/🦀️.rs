@@ -354,3 +354,53 @@ fn revisioned_details_inputs_publish_the_exact_committed_document_revision() {
     assert_eq!(props.publication_revision, Some(ui_contract::UiPublicationRevision(u64::MAX)));
     assert_eq!(serde_json::to_value(props.publication_revision).expect("third-party serde oracle"), serde_json::Value::String(u64::MAX.to_string()));
 }
+/// 🔑️ LAW: a schema-keyed array exposes a JSON-pointer object-key rename address without changing its stored item path.
+#[test]
+fn schema_keyed_collection_exposes_escaped_rename_address() {
+    let _arena = ui_arena();
+    let schema = r#"{"type":"object","properties":{"entries":{"type":"array","x-semio-keyed-by":"key","items":{"type":"object","properties":{"key":{"type":"string"},"value":{"type":"string"}},"required":["key","value"]}}}}"#;
+    let value = DslValue::from(serde_json::json!({"entries":[{"key":"A/B~C","value":"retained"}]}));
+    let provider = DslSnapshotDetailsProvider::<NativeLazySnapshot>::from_value_and_schema(value, schema);
+    let path = vec![SnapshotDetailPathSegment::Key("entries".into()), SnapshotDetailPathSegment::Index(0)];
+    assert_eq!(provider.keyed_rename(&path), Some(("/entries/A~1B~0C".into(), "A/B~C".into())));
+    for locale in [Locale::En, Locale::De] {
+        let row = detail_tree_and_window::detail_node(&provider, &path, "Item 1", None, Some((0, 1)), labels(locale), "test.keyed#editor", &TreeWindows::unhosted(), Some(semio_ui_contract::UiPublicationRevision(1))).unwrap();
+        let input = find_key(&row, &format!("{}-key", path_id(&path))).expect("keyed rename control");
+        let binding = input.bindings.iter().find(|binding| binding.trigger == semio_ui_contract::Trigger::Commit).expect("rename commit");
+        assert_eq!(binding.action.name.as_str(), "renameSnapshotKey");
+        let Some(UiValue::Map(args)) = &binding.args else { panic!("rename arguments") };
+        assert!(args.iter().any(|(key, value)| key.as_str() == "path" && matches!(value, UiValue::Text(value) if value.as_str() == "/entries/A~1B~0C")));
+        let renamed = DslSnapshotDetailsProvider::<NativeLazySnapshot>::from_value_and_schema(DslValue::from(serde_json::json!({"entries":[{"key":"next","value":"retained"}]})), schema);
+        let next = detail_tree_and_window::detail_node(&renamed, &path, "Item 1", None, Some((0, 1)), labels(locale), "test.keyed#editor", &TreeWindows::unhosted(), Some(semio_ui_contract::UiPublicationRevision(2))).unwrap();
+        let next_input = find_key(&next, &format!("{}-key", path_id(&path))).expect("republished rename control");
+        let (semio_ui_contract::Component::Input(before), semio_ui_contract::Component::Input(after)) = (&input.component, &next_input.component) else { panic!("rename inputs") };
+        assert_eq!(before.draft_target, after.draft_target, "rename keeps the storage row's draft identity");
+        let next_binding = next_input.bindings.iter().find(|binding| binding.trigger == semio_ui_contract::Trigger::Commit).expect("new rename commit");
+        let Some(UiValue::Map(next_args)) = &next_binding.args else { panic!("new rename arguments") };
+        assert!(next_args.iter().any(|(key, value)| key.as_str() == "path" && matches!(value, UiValue::Text(value) if value.as_str() == "/entries/next")));
+    }
+    let ordinary = DslSnapshotDetailsProvider::<NativeLazySnapshot>::from_value_and_schema(DslValue::from(serde_json::json!({"entries":[{"key":"x","value":"y"}]})), &schema.replace("\"x-semio-keyed-by\":\"key\",", ""));
+    assert_eq!(ordinary.keyed_rename(&path), None);
+    let read_only = DslSnapshotDetailsProvider::<NativeLazySnapshot>::from_value_and_schema(DslValue::from(serde_json::json!({"entries":[{"key":"x","value":"y"}]})), &schema.replace("\"key\":{\"type\":\"string\"}", "\"key\":{\"type\":\"string\",\"readOnly\":true}"));
+    assert_eq!(read_only.keyed_rename(&path), None);
+}
+
+/// 🧱️ LAW: an unbindable virtual key suppresses only its rename control, not the Details row.
+#[test]
+fn oversized_keyed_rename_does_not_break_details_row() {
+    let _arena = ui_arena();
+    struct LongKey;
+    impl SnapshotDetailsProvider for LongKey {
+        fn value(&self, _path: &[SnapshotDetailPathSegment]) -> Option<SnapshotDetailValue> { Some(SnapshotDetailValue::String("value".into())) }
+        fn child_count(&self, _path: &[SnapshotDetailPathSegment]) -> usize { 0 }
+        fn object_key(&self, _path: &[SnapshotDetailPathSegment], _index: usize) -> Option<String> { None }
+        fn keyed_rename(&self, _path: &[SnapshotDetailPathSegment]) -> Option<(String, String)> {
+            let key = "a".repeat(semio_ui_contract::UI_TEXT_MAX_BYTES * semio_ui_contract::UI_VALUE_MAX_ITEMS + 1);
+            Some((format!("/entries/{key}"), key))
+        }
+    }
+    let path = vec![SnapshotDetailPathSegment::Index(0)];
+    let row = detail_tree_and_window::detail_node(&LongKey, &path, "Item", None, Some((0, 1)), labels(Locale::En), "test.keyed#editor", &TreeWindows::unhosted(), None).expect("ordinary row survives");
+    assert!(find_key(&row, &format!("{}-key", path_id(&path))).is_none());
+    assert!(find_key(&row, &format!("{}-text", path_id(&path))).is_some());
+}

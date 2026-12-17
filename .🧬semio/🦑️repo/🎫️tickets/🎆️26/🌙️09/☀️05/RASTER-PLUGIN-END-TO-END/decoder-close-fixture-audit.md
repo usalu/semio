@@ -1,0 +1,7 @@
+# Decoder Close Fixture Audit
+
+The full pixels run 20261213T075815633Z-95384-yk3gkt passed 96 tests and failed stalled_close_of_nested_record_owners_releases_every_level_without_panicking when one funded turn closed the whole small owner. The controlled retirement cold path quotes an untouched owner as one release when its total cold bytes do not exceed 65,536. The previous nested fixture contained five small vectors and legitimately closes in one turn, so denying the second turn is unreachable.
+
+The fixture now uses a 131,072-byte first vector, specified alongside the interrupted-turn counts in the shared language-neutral funding fixture. A fully funded control asserts the owner requires more turns than the largest interruption point and checks allocation/release balance. Each interruption still asserts the typed refusal and balanced allocation and release, and now confirms the denial was reached at the intended turn. The change is limited to the decoder test and fixture. Focused test run 20261213T080141307Z-774-gdccej passed with a 768 MB capacity reservation: one focused test passed, 96 filtered out, and the codecs test binary had no matching test.
+
+The full managed native validation after the fixture repair passed 100 tests (20261213T080449862Z-9119-yr4vdj). The decoder test and language-neutral fixture were copied out of the replica and read back with SHA-256 `ec2b7f0dfcbaefa9160420a93d6f4267383894be4c83c5e2970eb5feb5a8c087` and `039910dcfb84e376866504b0e0a6f37024b8dedc3684038548f5158deee891f2`.

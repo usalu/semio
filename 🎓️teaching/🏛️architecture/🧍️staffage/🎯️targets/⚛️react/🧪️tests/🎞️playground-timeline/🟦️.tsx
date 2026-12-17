@@ -188,6 +188,8 @@ describe("📐️ one position in three playgrounds", () => {
     expect(plan.groundPx).toBe(24 + 6 * 40);
     const side = stageGeometry("elevation", ground, 2, 40);
     expect(side.heightPx - side.groundPx).toBe(34);
+    const basement = stageGeometry("elevation", ground, 7, 40, 4.5);
+    expect(basement.heightPx - basement.groundPx).toBe(34 + 4.5 * 40);
   });
 
   it("drags along x in the side elevation, along z in the front elevation and both in the plan (up is the asset's left), snapped and kept on the ground", () => {

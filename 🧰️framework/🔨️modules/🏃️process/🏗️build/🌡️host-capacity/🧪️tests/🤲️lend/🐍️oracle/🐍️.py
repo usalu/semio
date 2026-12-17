@@ -58,7 +58,7 @@ def evaluate(policy,host,ledger,queue,now):
 
 NOW=1_800_000_000_000
 def host(total,available,**over):
-    return {"version":1,"atMs":NOW,"platform":"darwin","cores":10,"totalMegabytes":total,"availableMegabytes":available,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":2,"openFiles":8000,"openFilesMaximum":245760,"attachedImages":2,**over}
+    return {"version":1,"atMs":NOW,"platform":"darwin","cores":10,"totalMegabytes":total,"availableMegabytes":available,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":2,"openFiles":8000,"openFilesMaximum":245760,**over}
 def holder(reserved,observed,**over):
     return {"id":"showholder1","operation":"show","jobs":1,"cpu":1,"reservedMegabytes":reserved,"admittedAtMs":NOW-10000,"observedMegabytes":observed,"priority":"interactive","pid":4242,"bootAtMs":1_700_000_000_000,"label":"projects","rampMilliseconds":300000,**over}
 def child(identifier,reserved,observed,holder_id="showholder1",**over):

@@ -26,7 +26,6 @@ const NAVIGATION_ROLES: usize = 1;
 /// 🏁️ The annotation array resume marker of a page whose annotations are lifted after its content, in the reference lifter's order.
 const AFTER_CONTENT: usize = usize::MAX;
 const FONT_HEAD_ROLES: usize = 6;
-const INFO_KEYS: [&str; 9] = ["Title", "Author", "Subject", "Keywords", "Creator", "Producer", "CreationDate", "ModDate", "Trapped"];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ControlledLiftBarrier { Trailer, Catalog, Info, PageTree, Page, Resources, Roles, Program }
@@ -593,7 +592,7 @@ impl ControlledDocumentLiftCursor {
             return work(bytes, 0);
         }
         let extra = &self.snapshot.as_ref().expect("active typed PDF snapshot").info.extra;
-        let table = if extra.capacity() == 0 { dict.iter().filter(|entry| !INFO_KEYS.contains(&entry.key.as_str())).count() * size_of::<PdfDictEntry>() } else { 0 };
+        let table = if extra.capacity() == 0 { dict.iter().filter(|entry| !crate::standards::v1_7::subsets::base::schema::snapshot::PdfInfo::RESERVED_KEYS.contains(&entry.key.as_str())).count() * size_of::<PdfDictEntry>() } else { 0 };
         let bytes = table + entry.key.len() + direct_bytes(&entry.value);
         if let Some(denied) = budget(grant, bytes, 0) { return denied; }
         let extra = &mut self.snapshot_mut().info.extra;

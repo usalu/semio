@@ -95,6 +95,39 @@ import crossInputs from "../🧫️fixtures/↔️input-commits/🔣️.json";
 import { inputCommitLaneV1 } from "../../🧱️elements/🗣️Interpreter/🎯️commit-lane/🟦️.ts";
 import { LocalDocumentOwnerRegistryV1 } from "../../🧱️elements/🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 
+for (const order of ["publication-first", "completion-first"] as const) it(`keeps a keyed rename draft on its storage row with ${order}`, async () => {
+  const store = new UiDocumentStore("keyed-rename");
+  const owners = new LocalDocumentOwnerRegistryV1();
+  const owner = owners.acquire({ pluginId: "stdio", appId: "pdf", sessionInstanceId: 1, runtimeKey: "rename", clientInstanceId: "client" });
+  const intents: any[] = [];
+  const completions: ((outcome: InputOutcomeV1) => void)[] = [];
+  const target = "stdio-input.v1/pdf/renameSnapshotKey/info-extra-row-0";
+  const publish = (name: string, revision: string, ordinal: number) => store.loadSnapshot({ surface: "keyed-rename", revision: ordinal, root: 1, layoutEpoch: 0n, nodes: [{
+    id: 1, key: "info-extra-0-key", component: { type: "input", kind: "text", value: name, commit: "blur", draftTarget: target, publicationRevision: revision }, disabled: false, children: [], layout: { kind: "leaf", width: "hug", height: "hug" }, style: {}, accessibility: { label: "Key" }, bindings: [{ trigger: "commit", action: { scope: "pdf", name: "renameSnapshotKey", version: 1 }, args: { path: `/info/extra/${name}` } }],
+  }] } as any);
+  publish("Custom", "1", 1);
+  const view = render(createElement(UiNodeView, { store, id: 1, context: { store, localDocumentOwner: owner, onAction: () => {}, onIntent: (intent: unknown) => { intents.push(intent); return new Promise<InputOutcomeV1>(resolve => completions.push(resolve)); } } }));
+  const input = view.getByRole("textbox", { name: "Key" }) as HTMLInputElement;
+  fireEvent.change(input, { target: { value: "Renamed" } });
+  fireEvent.blur(input);
+  expect(intents.map(intent => [intent.action.name, intent.args.path, intent.input])).toEqual([["renameSnapshotKey", "/info/extra/Custom", "Renamed"]]);
+  await act(async () => {
+    const complete = () => completions.shift()!({ kind: "applied", inputSeq: 1, commit: { operation: "1", revision: "2" } });
+    if (order === "publication-first") { publish("Renamed", "2", 2); complete(); } else { complete(); await Promise.resolve(); publish("Renamed", "2", 2); }
+  });
+  expect(input.value).toBe("Renamed");
+  fireEvent.change(input, { target: { value: "Final" } });
+  fireEvent.blur(input);
+  expect(intents.map(intent => [intent.args.path, intent.input])).toEqual([["/info/extra/Custom", "Renamed"], ["/info/extra/Renamed", "Final"]]);
+  await act(async () => {
+    const complete = () => completions.shift()!({ kind: "applied", inputSeq: 2, commit: { operation: "2", revision: "3" } });
+    if (order === "publication-first") { publish("Final", "3", 3); complete(); } else { complete(); await Promise.resolve(); publish("Final", "3", 3); }
+  });
+  expect(input.value).toBe("Final");
+  expect(view.queryByRole("alert")).toBeNull();
+  owners.retireAll();
+});
+
 for (const order of ["publication-first", "completion-first"] as const) it(`serializes sibling windows and awaits their own publication with ${order}`, async () => {
   const law = crossInputs;
   const owners = new LocalDocumentOwnerRegistryV1();

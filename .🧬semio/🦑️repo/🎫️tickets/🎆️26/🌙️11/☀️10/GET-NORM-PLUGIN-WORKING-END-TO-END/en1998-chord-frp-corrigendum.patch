@@ -1,0 +1,86 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/🧱️retrofit/🧵️frp-effective/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/🧱️retrofit/🧵️frp-effective/🦀️.rs
+@@ -7,7 +7,8 @@
+     let rho = 2.0 * thickness / width;
+     let alpha = 1.0 - ((width - 2.0 * radius).powi(2) + (height - 2.0 * radius).powi(2)) / (3.0 * width * height);
+     let cap = strength.min(modulus * strain);
+-    let effective = cap * (1.0 - 0.7 * rho * cap / concrete).min(0.5);
++    let reduction = (0.7 * rho * cap / concrete).min(0.5);
++    let effective = cap * (1.0 - reduction);
+     let parameter = alpha * rho * effective / concrete;
+     ([alpha, rho, effective, parameter].into_iter().all(|v| v.is_finite() && v > 0.0) && alpha <= 1.0).then_some((alpha, rho, effective, parameter))
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/🦀️.rs
+@@ -1321,14 +1321,14 @@
+         if m.s_h <= 0.0 { 0.0 } else { m.a_sx / (m.b * m.s_h) }
+     }
+ 
+-    /// 🏛️ Ultimate chord rotation θ_um = (1/γ_el) 0.016 (0.3^ν) [max(0.01, ω')/max(0.01, ω) f_c]^0.225 (L_V/h)^0.35 25^(α ρ_sx f_yw/f_c) 1.25^(100 ρ_d) (EN 1998-3 A.1) with ν = N/(b h f_c), ω = ρ f_y/f_c and ω' = ρ' f_y/f_c.
++    /// 🏛️ Ultimate chord rotation θ_um = (1/γ_el) 0.016 (0.3^ν) [max(0.01, ω')/max(0.01, ω) f_c]^0.225 min(9, L_V/h)^0.35 25^(α ρ_sx f_yw/f_c) 1.25^(100 ρ_d) (EN 1998-3 A.1) with ν = N/(b h f_c), ω = ρ f_y/f_c and ω' = ρ' f_y/f_c.
+     pub fn chord_rotation_ultimate_rad(m: &RcMember, gamma_el: f64, k: &AnnexA) -> f64 {
+         if gamma_el <= 0.0 { return 0.0; }
+         let nu = (m.n / (m.b * m.h * m.f_c * 1.0e6)).max(0.0);
+         let omega = m.a_s1 / (m.b * m.d) * m.f_y / m.f_c;
+         let omega_c = m.a_s2 / (m.b * m.d) * m.f_y / m.f_c;
+         let confinement = confinement_effectiveness(m) * transverse_ratio(m) * m.f_yw / m.f_c;
+-        k.u_base / gamma_el * k.u_axial.powf(nu) * (omega_c.max(0.01) / omega.max(0.01) * m.f_c).powf(k.u_reinforcement) * (m.l_v / m.h).powf(k.u_shear_span) * k.u_confinement.powf(confinement) * k.u_diagonal.powf(100.0 * m.rho_d)
++        k.u_base / gamma_el * k.u_axial.powf(nu) * (omega_c.max(0.01) / omega.max(0.01) * m.f_c).powf(k.u_reinforcement) * (m.l_v / m.h).min(9.0).powf(k.u_shear_span) * k.u_confinement.powf(confinement) * k.u_diagonal.powf(100.0 * m.rho_d)
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+@@ -206,7 +206,7 @@
+     nu = m["n"] / (m["b"] * m["h"] * m["f_c"] * 1e6)
+     omega = m["a_s1"] / (m["b"] * m["d"]) * m["f_y"] / m["f_c"]
+     omega_c = m["a_s2"] / (m["b"] * m["d"]) * m["f_y"] / m["f_c"]
+-    theta_um = 0.016 / 1.5 * 0.3**nu * (max(0.01, omega_c) / max(0.01, omega) * m["f_c"]) ** 0.225 * (m["l_v"] / m["h"]) ** 0.35 * 25 ** (alpha * rho_sx * m["f_yw"] / m["f_c"]) * 1.25 ** (100 * m["rho_d"])
++    theta_um = 0.016 / 1.5 * 0.3**nu * (max(0.01, omega_c) / max(0.01, omega) * m["f_c"]) ** 0.225 * min(9, m["l_v"] / m["h"]) ** 0.35 * 25 ** (alpha * rho_sx * m["f_yw"] / m["f_c"]) * 1.25 ** (100 * m["rho_d"])
+     return {"rc_xi_y": xi, "rc_phi_y": phi_y, "rc_theta_y": theta_y, "rc_theta_y_elastic": chord_yield(phi_y), "rc_section_phi_y": section["phi_y"], "rc_section_m_y": section["m_y"], "rc_section_phi_u": section["phi_u"], "rc_section_m_u": section["m_u"], "rc_alpha": alpha, "rc_theta_um": theta_um, "rc_stress_ratio": ec * eps * xi / (1 - xi) / m["f_c"]}
+ 
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+@@ -2220,7 +2220,7 @@
+ 
+ 
+ #[test]
+-fn en1998_a1_caps_the_shear_span_before_the_rotation_capacity_and_verdict() {
++fn en1998_a1_caps_the_shear_span_in_the_rotation_capacity() {
+     let source = include_str!("../../../🧪️tests/🧫️fixtures/en1998-a1-shear-span-cap.json");
+     let vectors: Vec<serde_json::Value> = serde_json::from_str(source).unwrap();
+     let mut document = En1998Snapshot::full_showcase();
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
+@@ -1192,7 +1192,7 @@
+   },
+   {
+    "id": "AS-05",
+-   "clause": "A.3.2, A.1",
++   "clause": "EN 1998-3:2005+AC:2013 A.3.2, A.1",
+    "entity": "assessments",
+    "realisation": {
+     "kind": "check",
+@@ -1202,8 +1202,8 @@
+     ]
+    },
+    "description": {
+-    "en": "Ultimate chord rotation θ_um = (1/γ_el) 0.016 (0.3^ν) [max(0.01, ω')/max(0.01, ω) f_c]^0.225 (L_V/h)^0.35 25^(α ρ_sx f_yw/f_c) 1.25^(100 ρ_d) with the confinement effectiveness α, NC uses θ_um and SD the registry fraction 0.75 θ_um; the chord rotation check verifies θ_Ed against it (D/C = θ_Ed/θ_Rd)",
+-    "de": "Bruch-Sehnendrehwinkel θ_um = (1/γ_el) 0,016 (0,3^ν) [max(0,01; ω')/max(0,01; ω) f_c]^0,225 (L_V/h)^0,35 25^(α ρ_sx f_yw/f_c) 1,25^(100 ρ_d) mit der Umschnürungswirksamkeit α, NC verwendet θ_um und SD den Registeranteil 0,75 θ_um; der Sehnendrehwinkelnachweis prüft θ_Ed dagegen (D/C = θ_Ed/θ_Rd)"
++    "en": "Ultimate chord rotation θ_um = (1/γ_el) 0.016 (0.3^ν) [max(0.01, ω')/max(0.01, ω) f_c]^0.225 min(9, L_V/h)^0.35 25^(α ρ_sx f_yw/f_c) 1.25^(100 ρ_d) with the confinement effectiveness α, NC uses θ_um and SD the registry fraction 0.75 θ_um; the chord rotation check verifies θ_Ed against it (D/C = θ_Ed/θ_Rd)",
++    "de": "Bruch-Sehnendrehwinkel θ_um = (1/γ_el) 0,016 (0,3^ν) [max(0,01; ω')/max(0,01; ω) f_c]^0,225 min(9; L_V/h)^0,35 25^(α ρ_sx f_yw/f_c) 1,25^(100 ρ_d) mit der Umschnürungswirksamkeit α, NC verwendet θ_um und SD den Registeranteil 0,75 θ_um; der Sehnendrehwinkelnachweis prüft θ_Ed dagegen (D/C = θ_Ed/θ_Rd)"
+    }
+   },
+   {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
+@@ -64,7 +64,7 @@
+     SpecTrace::new("AS-02", "2.1 Table 2.1", "assessments", Realisation::Check(&["en1998.3.*.limitState", "en1998.3.*.capacity"]), SpecText::new("Limit states NC, SD and DL as typed enum `limitState` with the return periods 2475, 475 and 225 yr of the registry rows ndp.en1998.en3.return-period.* and a_g(T_R) = a_g(475) (T_R/475)^(1/k) with the registry exponent k = 3; the capacity check and the N2 target displacement read a_g per state", "Grenzzustände NC, SD und DL als typisierte Aufzählung `limitState` mit den Wiederkehrperioden 2475, 475 und 225 a aus den Registerzeilen ndp.en1998.en3.return-period.* und a_g(T_R) = a_g(475) (T_R/475)^(1/k) mit dem Registerexponenten k = 3; der Tragfähigkeitsnachweis und die N2-Zielverschiebung lesen a_g je Zustand")),
+     SpecTrace::new("AS-03", "4.3, 3.5", "assessments", Realisation::Check(&[".chordRotation.derivation", ".cyclicShear"]), SpecText::new("Material strengths from tests: ductile mechanisms use the mean strengths over CF (member strengths over CF in the Annex A derivation), brittle mechanisms use f_m/(CF γ_m) with γ_c and γ_s of the EN 1992 registry rows (cyclic shear check); kernel part_3_state::Mechanism::design_strength", "Materialfestigkeiten aus Versuchen: duktile Mechanismen verwenden die mittleren Festigkeiten über CF (Bauteilfestigkeiten über CF in der Herleitung nach Anhang A), spröde Mechanismen f_m/(CF γ_m) mit γ_c und γ_s aus den Registerzeilen von EN 1992 (Nachweis der zyklischen Querkraft); Kern part_3_state::Mechanism::design_strength")),
+     SpecTrace::new("AS-04", "A.3.2, A.10b", "assessments", Realisation::Check(&[".chordRotation.derivation"]), SpecText::new("Yield chord rotation θ_y = φ_y (L_V + a_V z)/3 + 0.0013 (1 + 1.5 h/L_V) + 0.13 φ_y d_b f_y/√f_c with φ_y from the fibre section moment-curvature (cracked elastic section as fallback), reported in the derivation check (constants unverified registry rows)", "Fließ-Sehnendrehwinkel θ_y = φ_y (L_V + a_V z)/3 + 0,0013 (1 + 1,5 h/L_V) + 0,13 φ_y d_b f_y/√f_c mit φ_y aus der Moment-Krümmungs-Beziehung des Faserquerschnitts (gerissener elastischer Querschnitt als Rückfall), ausgewiesen im Herleitungsnachweis (Konstanten ungeprüfte Registerzeilen)")),
+-    SpecTrace::new("AS-05", "A.3.2, A.1", "assessments", Realisation::Check(&[".chordRotation.derivation", ".chordRotation"]), SpecText::new("Ultimate chord rotation θ_um = (1/γ_el) 0.016 (0.3^ν) [max(0.01, ω')/max(0.01, ω) f_c]^0.225 (L_V/h)^0.35 25^(α ρ_sx f_yw/f_c) 1.25^(100 ρ_d) with the confinement effectiveness α, NC uses θ_um and SD the registry fraction 0.75 θ_um; the chord rotation check verifies θ_Ed against it (D/C = θ_Ed/θ_Rd)", "Bruch-Sehnendrehwinkel θ_um = (1/γ_el) 0,016 (0,3^ν) [max(0,01; ω')/max(0,01; ω) f_c]^0,225 (L_V/h)^0,35 25^(α ρ_sx f_yw/f_c) 1,25^(100 ρ_d) mit der Umschnürungswirksamkeit α, NC verwendet θ_um und SD den Registeranteil 0,75 θ_um; der Sehnendrehwinkelnachweis prüft θ_Ed dagegen (D/C = θ_Ed/θ_Rd)")),
++    SpecTrace::new("AS-05", "EN 1998-3:2005+AC:2013 A.3.2, A.1", "assessments", Realisation::Check(&[".chordRotation.derivation", ".chordRotation"]), SpecText::new("Ultimate chord rotation θ_um = (1/γ_el) 0.016 (0.3^ν) [max(0.01, ω')/max(0.01, ω) f_c]^0.225 min(9, L_V/h)^0.35 25^(α ρ_sx f_yw/f_c) 1.25^(100 ρ_d) with the confinement effectiveness α, NC uses θ_um and SD the registry fraction 0.75 θ_um; the chord rotation check verifies θ_Ed against it (D/C = θ_Ed/θ_Rd)", "Bruch-Sehnendrehwinkel θ_um = (1/γ_el) 0,016 (0,3^ν) [max(0,01; ω')/max(0,01; ω) f_c]^0,225 min(9; L_V/h)^0,35 25^(α ρ_sx f_yw/f_c) 1,25^(100 ρ_d) mit der Umschnürungswirksamkeit α, NC verwendet θ_um und SD den Registeranteil 0,75 θ_um; der Sehnendrehwinkelnachweis prüft θ_Ed dagegen (D/C = θ_Ed/θ_Rd)")),
+     SpecTrace::new("AS-06", "A.3.3", "assessments", Realisation::Check(&[".cyclicShear"]), SpecText::new("Cyclic shear capacity V_R = (1/γ_el)[(h − x)/(2 L_V) min(N; 0.55 A_c f_c) + (1 − 0.05 min(5; μ_pl)) (0.16 max(0.5; 100 ρ_tot)(1 − 0.16 min(5; L_V/h)) √f_c A_c + V_w)] degrading with the plastic ductility demand μ_pl = θ_Ed/θ_y − 1 (definition assumed, not a spec value), strengths f_m/(CF γ_m); x is the yield neutral axis depth, ρ_tot counts all longitudinal reinforcement, A_s1 + A_s2 + the input intermediateSteelAreaM2 (side and web bars), over b h, tension gives no axial term (all coefficients unverified registry rows ndp.en1998.en3.shear.*); E_d is the new input shearForceDemandN", "Zyklische Querkrafttragfähigkeit V_R = (1/γ_el)[(h − x)/(2 L_V) min(N; 0,55 A_c f_c) + (1 − 0,05 min(5; μ_pl)) (0,16 max(0,5; 100 ρ_tot)(1 − 0,16 min(5; L_V/h)) √f_c A_c + V_w)], abnehmend mit der plastischen Duktilitätsforderung μ_pl = θ_Ed/θ_y − 1 (Definition angenommen, kein Spezifikationswert), Festigkeiten f_m/(CF γ_m); x ist die Druckzonenhöhe beim Fließen, ρ_tot zählt die gesamte Längsbewehrung, A_s1 + A_s2 + die Eingabe intermediateSteelAreaM2 (Seiten- und Stegstäbe), über b h, Zug liefert keinen Normalkraftanteil (alle Koeffizienten ungeprüfte Registerzeilen ndp.en1998.en3.shear.*); E_d ist die neue Eingabe shearForceDemandN")),
+     SpecTrace::new("AS-07", "4.4", "assessments", Realisation::Check(&[".chordRotation", ".cyclicShear"]), SpecText::new("Verification rule: ductile mechanisms D/C = θ_Ed/θ_Rd ≤ 1 (chord rotation check with the limit state capacity), brittle mechanisms E_d ≤ R_d (cyclic shear check, strengths f_m/(CF γ_m)); kernel part_3_state::{demand_capacity_ratio, verified, member_ratios} also feeds the D/C colour of the 3D member and the diagram assessment-dc", "Nachweisregel: duktile Mechanismen D/C = θ_Ed/θ_Rd ≤ 1 (Sehnendrehwinkelnachweis mit der Kapazität des Grenzzustands), spröde Mechanismen E_d ≤ R_d (Nachweis der zyklischen Querkraft, Festigkeiten f_m/(CF γ_m)); die Kernfunktionen part_3_state::{demand_capacity_ratio, verified, member_ratios} speisen auch die D/C-Farbe des 3D-Bauteils und das Diagramm assessment-dc")),
+     SpecTrace::new("AS-08", "4.3.3", "assessments", Realisation::Check(&["en1998.3.*.analysisMethod"]), SpecText::new("Analysis methods lateral force, modal response spectrum, nonlinear static (N2 pushover with the equal displacement and short period rules) and nonlinear time history as typed kernel enum part_3_state::AnalysisMethod, gated by the knowledge level (analysis method check warns when the pushover is used at KL1); the N2 target displacement is checked at SD and NC; the nonlinear time history of EN 1998-3 is the accelerograms collection of EN 1998-1 and has no assessment-specific check; the method is the typed enum input `analysisMethod` (`derived` keeps the model-derived choice: pushover when every storey has a shear resistance), and a method the knowledge level does not permit warns with the remedies to raise the level or to choose a permitted method", "Berechnungsverfahren Ersatzkraft, modale Antwortspektren, nichtlinear statisch (N2-Pushover mit den Regeln gleicher Verschiebung und kurzer Perioden) und nichtlineare Zeitverlaufsberechnung als typisierte Kernaufzählung part_3_state::AnalysisMethod, begrenzt nach dem Kenntnisstand (der Nachweis des Berechnungsverfahrens warnt, wenn bei KL1 der Pushover verwendet wird); die N2-Zielverschiebung wird bei SD und NC nachgewiesen; die nichtlineare Zeitverlaufsberechnung ist die Akzelerogramm-Sammlung von EN 1998-1 ohne eigenen Bewertungsnachweis; das Verfahren ist die typisierte Aufzählungseingabe `analysisMethod` (`derived` behält die aus dem Modell abgeleitete Wahl: Pushover, wenn jedes Geschoss einen Schubwiderstand hat), und ein vom Kenntnisstand nicht erlaubtes Verfahren warnt mit den Abhilfen, die Stufe anzuheben oder ein erlaubtes Verfahren zu wählen")),

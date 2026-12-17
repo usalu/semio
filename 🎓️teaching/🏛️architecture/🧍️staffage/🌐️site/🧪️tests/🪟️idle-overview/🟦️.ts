@@ -1,4 +1,4 @@
-/** 🪟️ An idle desktop overview stays within a memory budget: measured in Chromium on the built site (or a running one), the live previews together weigh no more than the live budget, only the previews near the reader are live and the page holds a bounded number of DOM nodes.
+/** 🪟️ An idle desktop overview stays within a memory budget: measured in Chromium on the built site (or a running one), the live previews together weigh no more than the live budget, only the previews near the reader are live and the page retains a bounded number of DOM nodes after collection of discarded SVG frames.
  *
  * The site is `TEACHING_ARCHITECTURE_STAFFAGE_URL` when set, otherwise the build in `dist/<SEMIO_BUILD_MODE>` (release by default) served from loopback. `TEACHING_ARCHITECTURE_STAFFAGE_BROWSER_CHANNEL` names the Playwright browser channel (`chromium` by default, `chrome` for an installed Chrome), `TEACHING_ARCHITECTURE_STAFFAGE_IDLE_SECONDS` the idle time (40 s by default), `TEACHING_ARCHITECTURE_STAFFAGE_IDLE_OUT` a directory that receives the samples and a screenshot.
  * @see ./🥒️.feature — the scenarios
@@ -21,7 +21,7 @@ const out = process.env.TEACHING_ARCHITECTURE_STAFFAGE_IDLE_OUT;
 const release = resolve(import.meta.dirname, "../../📦️packages/🟦️typescript/dist", process.env.SEMIO_BUILD_MODE ?? "release");
 
 /** 📸️ What one sample reads from the page. */
-type Sample = { readonly s: number; readonly live: number; readonly still: number; readonly liveWeight: number; readonly drawn: number; readonly liveOutsideRow: readonly string[]; readonly domNodes: number };
+type Sample = { readonly s: number; readonly live: number; readonly still: number; readonly liveWeight: number; readonly drawn: number; readonly liveOutsideRow: readonly string[]; readonly allocatedNodes: number; readonly domNodes: number };
 
 async function serve(root: string): Promise<{ readonly base: string; readonly server: Server }> {
   const server = createServer(async (request, response) => {
@@ -36,7 +36,7 @@ async function serve(root: string): Promise<{ readonly base: string; readonly se
 }
 
 /** 🔬️ Runs in the page: the live and still previews, what the live ones weigh, the live ones of a card that lie further than one row from the window, and the figures drawn. */
-function read(): Omit<Sample, "s" | "domNodes"> {
+function read(): Omit<Sample, "s" | "allocatedNodes" | "domNodes"> {
   const previews = [...document.querySelectorAll<HTMLElement>("[data-preview-state]")];
   const live = previews.filter((element) => element.dataset.previewState === "live");
   const liveOutsideRow: string[] = [];
@@ -64,8 +64,9 @@ async function withSite<T>(use: (browser: Browser, base: string) => Promise<T>):
   try {
     if (base === "" && existsSync(join(release, "index.html"))) ({ base, server } = await serve(release));
     expect(base, `no site to measure: build it into ${release} or set TEACHING_ARCHITECTURE_STAFFAGE_URL`).not.toBe("");
-    browser = await (await loadPlaywrightV1(resolve(import.meta.dirname, "../../../../../.."))).chromium.launch({ channel: process.env.TEACHING_ARCHITECTURE_STAFFAGE_BROWSER_CHANNEL ?? "chromium", args: ["--disable-crash-reporter", "--disable-crashpad", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-    return await use(browser, base);
+    const launched: Browser = await (await loadPlaywrightV1(resolve(import.meta.dirname, "../../../../../.."))).chromium.launch({ channel: process.env.TEACHING_ARCHITECTURE_STAFFAGE_BROWSER_CHANNEL ?? "chromium", args: ["--disable-crash-reporter", "--disable-crashpad", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+    browser = launched;
+    return await use(launched, base);
   } finally {
     await browser?.close();
     server?.close();
@@ -107,8 +108,10 @@ export default defineTestAdapter({
           while ((Date.now() - started) / 1000 < IDLE_SECONDS) {
             await page.waitForTimeout(SAMPLE_MS);
             const state = await page.evaluate(read);
-            const counters = (await session.send("Memory.getDOMCounters")) as { readonly nodes: number };
-            samples.push({ s: Math.round((Date.now() - started) / 1000), ...state, domNodes: counters.nodes });
+            const allocatedNodes = (await session.send("Memory.getDOMCounters")).nodes;
+            await session.send("HeapProfiler.collectGarbage");
+            const counters = await session.send("Memory.getDOMCounters");
+            samples.push({ s: Math.round((Date.now() - started) / 1000), ...state, allocatedNodes, domNodes: counters.nodes });
           }
           if (out !== undefined) {
             mkdirSync(out, { recursive: true });

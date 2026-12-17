@@ -1,0 +1,253 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs
+@@ -58,6 +58,7 @@
+ use semio_plugin_job::TransactionProposalDraft;
+ use semio_plugin_job::TypedOperationCompletion;
+ use semio_plugin_job::TypedOperationResultPage;
++pub use semio_plugin_decl_media::{TypedDownloadRead, TypedDownloadRetirement, TypedDownloadToken};
+ use semio_plugin_job::TypedOperationResultToken;
+ use semio_plugin_job::TypedOperationUiProgress;
+ use semio_plugin_decl_app::DOCUMENT_LOAD_UNAVAILABLE_CODE;
+@@ -607,6 +608,16 @@
+     async fn retain_media_export_result(&mut self,_handle:semio_plugin_decl_media::ArtifactMediaExportHandleLoan<'_>,_source:&mut Option<ArtifactMediaExportPoll>,_status:&mut Option<semio_plugin_decl_media::ArtifactMediaExportPublishedStatus>,_cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"download publication has no original receiving port").into())}
+     async fn take_media_export_chunk(&mut self,_handle:semio_plugin_decl_media::ArtifactMediaExportHandleLoan<'_>,_receiver:&mut Option<Vec<u8>>,_terminal:&mut bool,_cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"media chunk has no original receiving port").into())}
+     /// 🧵️ Takes one bounded action-download chunk by its operation handle.
++    /// 📥 Reads one paid chunk from the exact published typed result.
++    fn take_typed_download_chunk(&mut self, _origin: TypedDownloadToken, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<TypedDownloadRead, semio_framework_job::OriginalTurnFailure> {
++        Ok(TypedDownloadRead::Unknown)
++    }
++
++    /// 🧺 Enrolls the exact unread output in funded maintenance.
++    fn retire_typed_download(&mut self, _origin: TypedDownloadToken, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<TypedDownloadRetirement, semio_framework_job::OriginalTurnFailure> {
++        Ok(TypedDownloadRetirement::Unknown)
++    }
++
+     async fn take_segmented_download_chunk(&mut self, _operation_id: u64) -> Result<Option<Vec<u8>>, Fault> {
+         Err(plugin_sdk_fault("segmented download not implemented"))
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+@@ -129,7 +129,10 @@
+ 
+     fn take_mounted_pending_effects_retry(&mut self,instance_id:u32)->bool{self.tools.live_runtime_instance_id==Some(instance_id)&&A::take_mounted_pending_effects_retry(instance_id)}
+ 
+-    fn mounted_deferred_retirement_pending(&self,instance_id:u32)->bool{self.tools.live_runtime_instance_id==Some(instance_id)&&A::mounted_deferred_retirement_pending(instance_id)}
++    fn mounted_deferred_retirement_pending(&self, instance_id: u32) -> bool {
++        self.tools.live_runtime_instance_id == Some(instance_id)
++            && (!self.media.segmented_closures.is_empty() || A::mounted_deferred_retirement_pending(instance_id))
++    }
+ 
+     fn fixture_app_definition(&self)->Option<&semio_framework::AppDefinition>{self.tools.registry.definition()}
+ 
+@@ -1089,6 +1092,14 @@
+ 
+     async fn take_media_export_chunk(&mut self,handle:semio_plugin_decl_media::ArtifactMediaExportHandleLoan<'_>,receiver:&mut Option<Vec<u8>>,terminal:&mut bool,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure> { self.media.take_media_export_chunk(handle, receiver, terminal, cx).await }
+ 
++    fn take_typed_download_chunk(&mut self, origin: semio_plugin_decl_media::TypedDownloadToken, cx: &mut StepContext<'_>) -> Result<semio_plugin_decl_media::TypedDownloadRead, OriginalTurnFailure> {
++        self.media.take_typed_download_chunk(origin, cx)
++    }
++
++    fn retire_typed_download(&mut self, origin: semio_plugin_decl_media::TypedDownloadToken, cx: &mut StepContext<'_>) -> Result<semio_plugin_decl_media::TypedDownloadRetirement, OriginalTurnFailure> {
++        self.media.retire_typed_download(origin, cx)
++    }
++
+     async fn take_segmented_download_chunk(&mut self, operation_id: u64) -> Result<Option<Vec<u8>>, Fault> { self.media.take_segmented_download_chunk(operation_id).await }
+ 
+     async fn import_media(&mut self,port:&str,media:&mut Option<Media>,meta:&ActionMeta,cx:&mut StepContext<'_>)->Result<Option<InvocationResult>,OriginalTurnFailure> { self.import_media(port, media, meta, cx).await }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️media/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️media/🦀️.rs
+@@ -69,6 +69,40 @@
+ pub async fn plugin_take_media_export_chunk<PA:PluginApp>(runtime:&PluginRuntime<PA>,instance_id:u32,handle:semio_plugin_decl_media::ArtifactMediaExportHandleLoan<'_>,receiver:&mut Option<Vec<u8>>,terminal:&mut bool,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+     let cell=runtime_instance_cell(runtime,instance_id)?;let mut instance=cell.host_instance().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"media chunk requires its original instance loan"))?;instance.app.take_media_export_chunk(handle,receiver,terminal,cx).await
+ }
++/// 📥 Delivers a paid chunk or enrolls the exhausted typed owner in deferred retirement.
++pub fn plugin_read_typed_download<PA: PluginApp>(
++    runtime: &PluginRuntime<PA>,
++    origin: semio_plugin_decl_media::TypedDownloadToken,
++    cx: &mut semio_framework_job::StepContext<'_>,
++) -> Result<semio_plugin_decl_media::TypedDownloadRead, semio_framework_job::OriginalTurnFailure> {
++    use semio_plugin_decl_media::TypedDownloadRead;
++    let cell = runtime_instance_cell(runtime, origin.receiver)?;
++    let mut instance = cell.host_instance().ok_or_else(|| plugin_internal_fault("typed download original instance is busy or poisoned"))?;
++    let outcome = instance.app.take_typed_download_chunk(origin, cx)?;
++    if matches!(outcome, TypedDownloadRead::Complete) {
++        cell.maintenance_starved.store(false, std::sync::atomic::Ordering::Relaxed);
++        cell.deferred_retirement.observe(true, true);
++    }
++    Ok(outcome)
++}
++
++/// 🧺 Transfers the exact typed output to the live original maintenance owner.
++pub fn plugin_retire_typed_download<PA: PluginApp>(
++    runtime: &PluginRuntime<PA>,
++    origin: semio_plugin_decl_media::TypedDownloadToken,
++    cx: &mut semio_framework_job::StepContext<'_>,
++) -> Result<semio_plugin_decl_media::TypedDownloadRetirement, semio_framework_job::OriginalTurnFailure> {
++    use semio_plugin_decl_media::TypedDownloadRetirement;
++    let cell = runtime_instance_cell(runtime, origin.receiver)?;
++    let mut instance = cell.host_instance().ok_or_else(|| plugin_internal_fault("typed download original instance is busy or poisoned"))?;
++    let outcome = instance.app.retire_typed_download(origin, cx)?;
++    if outcome == TypedDownloadRetirement::Accepted {
++        cell.maintenance_starved.store(false, std::sync::atomic::Ordering::Relaxed);
++        cell.deferred_retirement.observe(true, true);
++    }
++    Ok(outcome)
++}
++
+ /// 🧵️ Takes one already-produced bounded action-download chunk without blocking another instance.
+ pub async fn plugin_take_segmented_download_chunk<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32, operation_id: u64) -> Result<Option<Vec<u8>>, Fault> {
+     let cell = runtime_instance_cell(runtime, instance_id)?;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
+@@ -603,7 +603,7 @@
+     extension_activate, extension_cancel_close, extension_close_step, extension_deactivate, extension_invoke, extension_manifest, extension_retirement_demands, extension_resume_close, extension_terminal_is_empty, install_extension_bundle,
+     install_plugin_bundle, install_plugin_bundle_result, plugin_artifact_apply_ops, plugin_artifact_genesis, plugin_artifact_pack_schema_hash, plugin_artifact_print_mirror, plugin_artifact_replay_envelopes, plugin_attach_backbone,
+     plugin_cancel_media_export, plugin_detach_backbone, plugin_document_pack, plugin_ingest_operations, plugin_poll_media_export, plugin_retain_media_export_result, plugin_submit_media_export,
+-    plugin_take_media_export_chunk, plugin_take_segmented_download_chunk, ExtensionBundle, ExtensionManifest, ExtensionResourceOwner, ExtensionInvokeStep,
++    plugin_take_media_export_chunk, plugin_take_segmented_download_chunk, plugin_read_typed_download, plugin_retire_typed_download, ExtensionBundle, ExtensionManifest, ExtensionResourceOwner, ExtensionInvokeStep,
+ };
+ pub use semio_framework::*;
+ pub use semio_framework::{MediaForm, MediaPortDirection, MediaPortSpec};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️jobs.wit
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️jobs.wit
+@@ -14,6 +14,7 @@
+ /// `describe.wit`'s `describe()` payload instead of a callable export.
+ interface jobs {
+   use types.{plugin-error};
++  use effects.{typed-operation-result-token};
+   use reactor.{retained-turn-input, retained-grant, retained-progress, actor-call-failure, actor-failure-call-reference, actor-failure-publish-call, actor-failure-read-call, actor-failure-ack-call};
+ 
+   record job-budget {
+@@ -69,6 +70,25 @@
+   publish-actor-failure: async func(reference: actor-failure-call-reference) -> actor-failure-publish-call;
+   read-actor-failure: async func(reference: actor-failure-call-reference) -> actor-failure-read-call;
+   acknowledge-actor-failure: async func(reference: actor-failure-call-reference) -> actor-failure-ack-call;
++  /// 🧺 Accepted moves ownership to paid live maintenance. Pending keeps it resident.
++  enum typed-download-retirement { accepted, pending, unknown }
++  variant typed-download-read { chunk(list<u8>), complete, pending, unknown }
++  record typed-download-retire-call {
++    input: retained-turn-input,
++    spent: retained-progress,
++    work-units-spent: u64,
++    outcome: typed-download-retirement,
++    refusal: option<actor-call-failure>,
++  }
++  record typed-download-read-call {
++    input: retained-turn-input,
++    spent: retained-progress,
++    work-units-spent: u64,
++    outcome: typed-download-read,
++    refusal: option<actor-call-failure>,
++  }
++  read-typed-download: async func(origin: typed-operation-result-token) -> typed-download-read-call;
++  retire-typed-download: async func(origin: typed-operation-result-token) -> typed-download-retire-call;
+   /// 🧵 Takes one sealed operation-owned download segment. Every `some` is at most 4,096
+   /// bytes; the first `none` is the terminal observation and releases the operation authority.
+   take-segmented-download-chunk: async func(instance-id: u32, operation-id: u64) -> result<option<list<u8>>, plugin-error>;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/🎭️exports/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/🎭️exports/🦀️.rs
+@@ -221,6 +221,81 @@
+ }
+ /// ❌️ Failed actor entry closes the same original jobs and their terminal payloads before actor authority teardown.
+ pub fn close_jobs_original(budget:kernel::OriginalJobBudget)->kernel::OriginalJobCancelReply{let input=budget.input;ORIGINAL_CLOCK_BINDING.with(|slot|slot.set(input.work.clock_binding));let mut spent=Default::default();let result=with_entry(|entry|entry.close_jobs_step(input,budget.step_budget(),&mut spent,original_job_clock,&mut semio_plugin_reactor_jobs::RegisteredOriginalActorJobs::borrow_original(input.operation,input.generation)));match result{Ok(call)=>kernel::OriginalJobCancelReply{input:call.input,spent:call.receipt_spent,work_units_spent:call.work_units_spent,admitted:call.result.as_ref().is_ok_and(|closed|*closed),refusal:call.result.err().map(job_failure)},Err(error)=>kernel::OriginalJobCancelReply{input,spent,work_units_spent:0,admitted:false,refusal:Some(kernel::OriginalJobCallFailure::Authority(error.kind))}}}
++fn typed_download_origin(
++    origin: semio_plugin_abi::wasip2::semio::framework::effects::TypedOperationResultToken,
++) -> semio_plugin_reactor_app::TypedDownloadToken {
++    semio_plugin_reactor_app::TypedDownloadToken {
++        receiver: origin.receiver,
++        operation: origin.operation,
++        generation: origin.generation,
++        sequence: origin.sequence,
++        attempt: origin.attempt,
++    }
++}
++
++fn typed_download_wit_turn<T>(
++    budget: JobsWire::JobBudget,
++    retirement: bool,
++    run: impl FnOnce(&mut StepContext<'_>) -> Result<T, semio_framework_job::OriginalTurnFailure>,
++) -> (Wire::RetainedTurnInput, Wire::RetainedProgress, u64, Result<T, Wire::ActorCallFailure>) {
++    let wire_input = budget.input;
++    let mut spent = RetainedCloneProgress::default();
++    let result = job_budget(budget).and_then(|budget| {
++        with_entry(|entry| {
++            if retirement {
++                entry.dispatch_cleanup_value_step(budget.input, budget.step_budget(), &mut spent, original_job_clock, run)
++            } else {
++                entry.dispatch_value_step(budget.input, budget.step_budget(), &mut spent, original_job_clock, run)
++            }
++        })
++    });
++    match result {
++        Ok(call) => (wire_input, progress(call.receipt_spent), call.work_units_spent, call.result.map_err(job_failure).map_err(wire_job_failure)),
++        Err(error) => (wire_input, progress(spent), 0, Err(Wire::ActorCallFailure::Authority(kind(error.kind)))),
++    }
++}
++
++pub fn read_typed_download_wit<PA: semio_plugin_reactor_app::PluginApp>(
++    runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>,
++    origin: semio_plugin_abi::wasip2::semio::framework::effects::TypedOperationResultToken,
++    budget: JobsWire::JobBudget,
++) -> JobsWire::TypedDownloadReadCall {
++    use semio_plugin_reactor_app::TypedDownloadRead;
++    let cancelled = budget.cancelled;
++    let (input, spent, work_units_spent, result) = typed_download_wit_turn(budget, false, |cx| {
++        if cancelled || cx.is_cancelled() { return Ok(TypedDownloadRead::Pending); }
++        semio_plugin_runtime_ops::ops_media::plugin_read_typed_download(runtime, typed_download_origin(origin), cx)
++    });
++    let outcome = match result.as_ref() {
++        Ok(TypedDownloadRead::Complete) => JobsWire::TypedDownloadRead::Complete,
++        Ok(TypedDownloadRead::Unknown) => JobsWire::TypedDownloadRead::Unknown,
++        _ => JobsWire::TypedDownloadRead::Pending,
++    };
++    match result {
++        Ok(TypedDownloadRead::Chunk(bytes)) => JobsWire::TypedDownloadReadCall {
++            input, spent, work_units_spent, outcome: JobsWire::TypedDownloadRead::Chunk(bytes), refusal: None,
++        },
++        result => JobsWire::TypedDownloadReadCall { input, spent, work_units_spent, outcome, refusal: result.err() },
++    }
++}
++
++pub fn retire_typed_download_wit<PA: semio_plugin_reactor_app::PluginApp>(
++    runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>,
++    origin: semio_plugin_abi::wasip2::semio::framework::effects::TypedOperationResultToken,
++    budget: JobsWire::JobBudget,
++) -> JobsWire::TypedDownloadRetireCall {
++    use semio_plugin_reactor_app::TypedDownloadRetirement;
++    let (input, spent, work_units_spent, result) = typed_download_wit_turn(budget, true, |cx| {
++        semio_plugin_runtime_ops::ops_media::plugin_retire_typed_download(runtime, typed_download_origin(origin), cx)
++    });
++    let outcome = match result.as_ref() {
++        Ok(TypedDownloadRetirement::Accepted) => JobsWire::TypedDownloadRetirement::Accepted,
++        Ok(TypedDownloadRetirement::Unknown) => JobsWire::TypedDownloadRetirement::Unknown,
++        _ => JobsWire::TypedDownloadRetirement::Pending,
++    };
++    JobsWire::TypedDownloadRetireCall { input, spent, work_units_spent, outcome, refusal: result.err() }
++}
++
+ pub fn close_jobs_wit(budget:JobsWire::JobBudget)->JobsWire::JobCancelCall{let input=budget.input;ORIGINAL_CLOCK_BINDING.with(|slot|slot.set(input.work.clock_binding));match job_budget(budget){Ok(budget)=>{let reply=close_jobs_original(budget);JobsWire::JobCancelCall{input,spent:progress(reply.spent),work_units_spent:reply.work_units_spent,admitted:reply.admitted,refusal:reply.refusal.map(wire_job_failure)}},Err(error)=>JobsWire::JobCancelCall{input,spent:progress(Default::default()),work_units_spent:0,admitted:false,refusal:Some(Wire::ActorCallFailure::Authority(kind(error.kind)))}}}
+ pub fn start_job_wit(job:u64,budget:JobsWire::JobBudget)->JobsWire::JobStartCall{let input=budget.input;ORIGINAL_CLOCK_BINDING.with(|slot|slot.set(input.work.clock_binding));let refused=|original:ValueRefusalKind|JobsWire::JobStartCall{input,spent:progress(Default::default()),work_units_spent:0,admitted:false,refusal:Some(Wire::ActorCallFailure::Authority(kind(original)))};match job_budget(budget){Ok(budget)=>{let source=match ORIGINAL_WIT_INPUT.with(|slot|super::admitted_input::take(slot)){Ok(semio_plugin_abi::actor_input_wire::ActorInputWire::StartJob{source})if source.as_ref().is_some_and(|source|source.job==job)=>source,Ok(semio_plugin_abi::actor_input_wire::ActorInputWire::StartJob{source:None})if with_entry(|entry|entry.pending_start_job()==Some(job)).unwrap_or(false)=>None,Ok(_)=>return refused(ValueRefusalKind::InvalidValue),Err(error)=>{report_authority(&error);return refused(error.kind)}};let reply=start_job_original(source,budget);JobsWire::JobStartCall{input,spent:progress(reply.spent),work_units_spent:reply.work_units_spent,admitted:reply.admitted,refusal:reply.refusal.map(wire_job_failure)}},Err(error)=>refused(error.kind)}}
+ fn wire_job_outcome(outcome:kernel::OriginalJobOutcome)->JobsWire::JobOutcome{JobsWire::JobOutcome{job:outcome.job,operation:outcome.operation,generation:outcome.generation,state:match outcome.state{kernel::OriginalJobOutputState::Running=>JobsWire::JobOutputState::Running,kernel::OriginalJobOutputState::Done=>JobsWire::JobOutputState::Done,kernel::OriginalJobOutputState::Failed=>JobsWire::JobOutputState::Failed},byte_length:outcome.byte_length}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📣️macros/⚛️wp4-reactor/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📣️macros/⚛️wp4-reactor/🦀️.rs
+@@ -95,6 +95,20 @@
+                 let budget = $crate::reactor::original_actor_context::exports::staged_job_budget();
+                 $ensure();
+                 $crate::reactor::original_actor_context::exports::close_jobs_wit(budget)
++            }
++
++            async fn read_typed_download(origin: $crate::component::wasip2::semio::framework::effects::TypedOperationResultToken) -> $crate::component::wasip2::exports::semio::framework::jobs::TypedDownloadReadCall {
++                let _call = $crate::guest_fault::enter("jobs.read-typed-download");
++                let budget = $crate::reactor::original_actor_context::exports::staged_job_budget();
++                $ensure();
++                $runtime.with(|runtime| $crate::reactor::original_actor_context::exports::read_typed_download_wit(runtime, origin, budget))
++            }
++
++            async fn retire_typed_download(origin: $crate::component::wasip2::semio::framework::effects::TypedOperationResultToken) -> $crate::component::wasip2::exports::semio::framework::jobs::TypedDownloadRetireCall {
++                let _call = $crate::guest_fault::enter("jobs.retire-typed-download");
++                let budget = $crate::reactor::original_actor_context::exports::staged_job_budget();
++                $ensure();
++                $runtime.with(|runtime| $crate::reactor::original_actor_context::exports::retire_typed_download_wit(runtime, origin, budget))
+             }
+ 
+             async fn take_segmented_download_chunk(instance_id: u32, operation_id: u64) -> Result<Option<Vec<u8>>, $crate::component::wasip2::semio::framework::types::PluginError> {let _call=$crate::guest_fault::enter("jobs.take-segmented-download-chunk");

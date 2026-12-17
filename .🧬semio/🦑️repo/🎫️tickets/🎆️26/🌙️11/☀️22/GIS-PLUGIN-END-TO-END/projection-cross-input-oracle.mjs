@@ -1,0 +1,10 @@
+import Ajv2020 from "ajv/dist/2020.js";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+const base=resolve(process.env.SEMIO_PROJECTION_ROOT ?? ".","🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job");
+const schema=JSON.parse(readFileSync(resolve(base,"projection-cross-input.schema.json"),"utf8"));
+const row=JSON.parse(readFileSync(resolve(base,"projection-cross-input.json"),"utf8"));
+const validate=new Ajv2020({allErrors:true}).compile(schema);
+if(!validate(row))throw new Error(JSON.stringify(validate.errors));
+if(new Set([row.begin,row.earlyAck,row.foreignAck,row.poll,row.ack,row.cancelBegin,row.cancel]).size!==7 || row.foreignOperation===row.begin || row.expectedPoll!=="running" || row.ackTurns!==2 || row.cancelTurns!==2)throw new Error("cross-input sequence mismatch");
+console.log("Validated projection cross-input sequence");

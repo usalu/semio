@@ -1,5 +1,6 @@
 import {Database} from "bun:sqlite";
-import phaseBudget from "./phase-budget.json" with {type:"json"};
+import {isCompileProgramV1} from "../../../../../../../../🔨️modules/🏃️process/🪜️priority/🟦️.ts";
+import activeBudget from "./active-budget.json" with {type:"json"};
 import refreshOutcomeRows from "./refresh-outcomes.json" with {type:"json"};
 import {expect,test} from "bun:test";
 import {existsSync,mkdirSync,mkdtempSync,realpathSync,rmSync,utimesSync,writeFileSync} from "node:fs";
@@ -111,12 +112,23 @@ test.skipIf(!native||!artifacts)("default placement keeps delegated stats and ro
  }
 },60000);
 
-test("local planning time excludes host admission and compiler service time",()=>{
+test("local planning budget counts active cpu work and reports waiting separately",()=>{
  const db=new Database(":memory:");
  try{
-  const expired=db.query("SELECT max(0,?1-?2)>=?3 AS expired");
-  for(const row of phaseBudget)expect(Boolean((expired.get(row.wall,row.service,row.limit) as {expired:number}).expired)).toBe(row.expired);
+  const row=db.query("SELECT CASE WHEN ?3 IS NULL THEN max(0,?1-?2) ELSE ?3 END AS active, CASE WHEN ?3 IS NULL THEN 0 ELSE max(0,?1-?2-?3) END AS waiting");
+  for(const v of activeBudget){
+   const got=row.get(v.wall,v.service,v.cpu) as {active:number;waiting:number};
+   expect(Math.round(got.active/1000),v.name).toBe(v.activeSeconds);
+   expect(Math.round(got.waiting/1000),v.name).toBe(v.waitingSeconds);
+   expect(got.active>=v.limit,v.name).toBe(v.expired);
+  }
  }finally{db.close();}
+});
+
+test("the closure reader and the compiler host keep the class of their parent while cargo and rustc run in the background class",()=>{
+ const planner=process.env[contract.definitions.Port.const.environment]??"/usr/local/bin/repo";
+ for(const command of [planner,process.execPath,"bun","node","tsc","repo"])expect(isCompileProgramV1(command),command).toBe(false);
+ for(const command of ["cargo","rustc","/x/.cargo/bin/cargo","link.exe"])expect(isCompileProgramV1(command),command).toBe(true);
 });
 
 type RefreshOutcomeV1={name:string;answers:{unrefreshed:string[]}[];errors:number;drift:number;unrefreshed:string[];status:"passed"|"failed"};

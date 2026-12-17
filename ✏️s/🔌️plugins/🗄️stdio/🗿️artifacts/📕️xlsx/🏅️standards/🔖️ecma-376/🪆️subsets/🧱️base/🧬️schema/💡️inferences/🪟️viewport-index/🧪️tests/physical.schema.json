@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Physical Worksheet Index Fixture",
+  "type": "object",
+  "required": ["rows", "firstPhysical", "windows"],
+  "properties": {
+    "rows": {"type": "array", "items": {"type": "object", "required": ["cells"], "properties": {"r": {"type": "integer", "minimum": 1}, "cells": {"type": "array", "items": {"type": "object", "properties": {"r": {"type": "string"}}, "additionalProperties": false}}}, "additionalProperties": false}},
+    "firstPhysical": {"type": "array", "items": {"type": "object", "required": ["row", "col", "path"], "properties": {"row": {"type": "integer", "minimum": 1}, "col": {"type": "integer", "minimum": 1}, "path": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "integer", "minimum": 0}}}, "additionalProperties": false}},
+    "windows": {"type": "array", "items": {"type": "object", "required": ["rows", "cols", "expected"], "properties": {"rows": {"$ref": "#/$defs/pair"}, "cols": {"$ref": "#/$defs/pair"}, "expected": {"type": "array", "items": {"$ref": "#/$defs/pair"}}}, "additionalProperties": false}}
+  },
+  "$defs": {"pair": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 1}}},
+  "additionalProperties": false
+}

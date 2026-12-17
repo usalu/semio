@@ -60,7 +60,7 @@ test.skipIf(!executable||!output)("physical host facts are sampled without estab
  const base=mkdtempSync(join(output!,"read-")),directory=join(base,"missing");
  const actual=probe(directory);
  const oracle=await readHostCapacityStatusV1({directory,policy,control:control as never,environment:env});
- for(const field of ["version","platform","cores","totalMegabytes","openFilesMaximum","attachedImages"] as const)expect(actual.host[field],field).toBe(oracle.host[field]);
+ for(const field of ["version","platform","cores","totalMegabytes","openFilesMaximum"] as const)expect(actual.host[field],field).toBe(oracle.host[field]);
  expect(actual.host.availableMegabytes).toBeGreaterThanOrEqual(0);
  expect(actual.host.availableMegabytes).toBeLessThanOrEqual(actual.host.totalMegabytes);
  expect(actual.grants).toEqual([]);expect(actual.waiters).toEqual([]);

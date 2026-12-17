@@ -9,7 +9,7 @@ import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../🎛️control/🟦️.ts";
 
 test("interactive service owns an explicit retained interactive grant for its lifetime",async()=>{
  const directory=mkdtempSync(join(tmpdir(),"service-grant-"));
- const host={version:1 as const,atMs:Date.now(),platform:"darwin" as const,cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:0};
+ const host={version:1 as const,atMs:Date.now(),platform:"darwin" as const,cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760};
  let seen:ReturnType<typeof readHostWardenGrantsV1>=[];
  const context={onChildStart:()=>{seen=readHostWardenGrantsV1(join(directory,"warden"));},directory,environment:{LANG:"en_US.UTF-8"},write:()=>{},policy:BUILD_HOST_CAPACITY_POLICY_V1,sample:async()=>({host:{...host,atMs:Date.now()},swappedOutMegabytes:0})};
  const probe=`const fs=require('node:fs'),path=require('node:path');const g=JSON.parse(fs.readFileSync(path.join(process.argv[1],'grants',process.env.SEMIO_HOST_CAPACITY_GRANT+'.json'),'utf8'));process.exit(g.operation==='interactive-service'&&g.priority==='interactive'&&g.retainReservation===true&&g.reservedMegabytes===100&&g.startMs>0?0:3);`;

@@ -1,0 +1,17 @@
+[
+  {
+    "first": "complete",
+    "growthAborted": true,
+    "claims": ["claim", "claim", "release"]
+  },
+  {
+    "first": "cancel",
+    "growthAborted": true,
+    "claims": ["claim", "claim", "release"]
+  },
+  {
+    "first": "growth",
+    "growthAborted": false,
+    "claims": ["claim", "claim", "claim", "release"]
+  }
+]

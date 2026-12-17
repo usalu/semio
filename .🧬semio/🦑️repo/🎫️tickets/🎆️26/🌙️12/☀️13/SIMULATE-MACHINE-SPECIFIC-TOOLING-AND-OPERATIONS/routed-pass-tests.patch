@@ -1,0 +1,112 @@
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs
+@@ -77,2 +77,34 @@
+-#[test]
+-fn round_pocket_tool_removes_a_circular_footprint() {
++#[test]
++fn routed_pass_matches_independent_capsule_fixture() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️cases/routed-pass.json")).unwrap();
++    let diameter = fixture["diameter"].as_f64().unwrap();
++    let depth = fixture["depth"].as_f64().unwrap();
++    let path: [[f64; 2]; 2] = serde_json::from_value(fixture["path"].clone()).unwrap();
++    let pose: Pose = Pose { position: [0.0, 0.0, 0.05], ..Pose::default() };
++    let stock_min = [-0.1, -0.1, 0.0];
++    let stock_max = [0.2, 0.1, 0.05];
++    let bed_min = [-0.2, -0.2, 0.0];
++    let bed_max = [0.3, 0.2, 0.2];
++    assert!(validate_routed_pass(diameter, depth, &path, &pose, stock_min, stock_max, bed_min, bed_max).is_ok());
++    assert!(validate_routed_pass(diameter, depth, &[[0.0, 0.0], [0.0, 0.0]], &pose, stock_min, stock_max, bed_min, bed_max).is_err());
++    assert!(validate_routed_pass(diameter, depth, &[[0.0, 0.0], [0.2, 0.0]], &pose, stock_min, stock_max, bed_min, bed_max).is_err());
++    assert!(validate_routed_pass(diameter, 0.06, &path, &pose, stock_min, stock_max, bed_min, bed_max).is_err());
++    let scene = ProcessWorkingScene {
++        stock: Stock { id: "stock".into(), label: "Stock".into(), material: None, solid: WorkingSolid::Box { width: 0.3, depth: 0.2, height: 0.05 }, pose: Pose { position: [0.05, 0.0, 0.025], ..Pose::default() } },
++        steps: vec![ProcessStep { id: "route".into(), label: "Route".into(), input: "stock".into(), enabled: true, origin: None, measure: ProcessMeasure::RoutedPass { diameter, depth, path, pose } }],
++    };
++    let actual = processed_volume(&scene, None).unwrap();
++    let expected = 0.3 * 0.2 * 0.05 - fixture["expected"]["sweptVolume"].as_f64().unwrap();
++    assert!((actual - expected).abs() < 1e-8, "remaining volume {actual}, expected {expected}");
++    let wire = routed_pass_wire_segments(&scene.steps[0].measure).unwrap();
++    assert_eq!(wire.len(), 56);
++    for (from, to) in &wire { for point in [from, to] { assert!(point[0] >= -0.006 - 1e-12 && point[0] <= 0.106 + 1e-12 && point[1].abs() <= 0.006 + 1e-12 && point[2] >= 0.03 - 1e-12 && point[2] <= 0.05 + 1e-12); } }
++    let node = semio_s_artifact_process_process3d_model::snapshot::flow_node_from_process_step(&scene.steps[0], 0, None);
++    let restored = semio_s_artifact_process_process3d_model::snapshot::process_step_from_flow_node(&node).unwrap();
++    assert_eq!(restored.measure, scene.steps[0].measure);
++    let preview = ProcessPreviewReplay::shared(|session| session.volume(&scene, None)).unwrap();
++    assert!((preview - actual).abs() < 1e-12);
++}
++
++#[test]
++fn round_pocket_tool_removes_a_circular_footprint() {
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🧫️cases/routed-pass.json b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🧫️cases/routed-pass.json
+new file mode 100644
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🧫️cases/routed-pass.json
+@@ -0,0 +1,67 @@
++{
++  "description": "Flat-end routed pass on an axis-aligned stock top; all dimensions in meters.",
++  "diameter": 0.012,
++  "depth": 0.02,
++  "path": [
++    [
++      0,
++      0
++    ],
++    [
++      0.1,
++      0
++    ]
++  ],
++  "pose": {
++    "position": [
++      0,
++      0,
++      0.05
++    ],
++    "axis": [
++      0,
++      0,
++      1
++    ],
++    "angle": 0
++  },
++  "stock": {
++    "min": [
++      -0.1,
++      -0.1,
++      0
++    ],
++    "max": [
++      0.2,
++      0.1,
++      0.05
++    ]
++  },
++  "bed": {
++    "min": [
++      -0.2,
++      -0.2,
++      0
++    ],
++    "max": [
++      0.3,
++      0.2,
++      0.2
++    ]
++  },
++  "expected": {
++    "bounds": {
++      "min": [
++        -0.006,
++        -0.006,
++        0.03
++      ],
++      "max": [
++        0.106,
++        0.006,
++        0.05
++      ]
++    },
++    "sweptVolume": 0.000026261946710584653
++  }
++}

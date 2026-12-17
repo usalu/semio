@@ -15,7 +15,7 @@ import fixture from "./🧫️fixtures/🔣️.json";
 const now=1000000000,policy=readHostCapacityPolicyV1((buildPolicy as unknown as {hostCapacity:object}).hostCapacity);
 const setup=(row:(typeof fixture)["cases"][number])=>{
  const ledger:HostGrantV1[]=row.grants.map((grant,at)=>({id:`grant${at}xxxxxxxx`,operation:"command",jobs:1,cpu:1,reservedMegabytes:grant.reservedMegabytes,admittedAtMs:now-fixture.grantAgeSeconds*1000,observedMegabytes:null,priority:"batch",pid:1,startMs:1,bootAtMs:0}));
- const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0},ledger);
+ const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760},ledger);
  const queue:HostWaiterV1[]=row.waiters.map((entry,at)=>({request:{id:entry.id,operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:entry.megabytes,perJobMegabytes:0,cpuPerJob:1,...entry.install?{install:true}:{}},arrivedAtMs:now-entry.waitedSeconds*1000,pid:at+1,startMs:1}));
  return{ledger,host,queue};
 };
@@ -50,7 +50,7 @@ test("the request schema admits the install class marker",()=>{
 });
 
 test("a loaded host cuts an ordinary request to the jobs the load allows but never the install request, whose nested cargo would otherwise compile on one core",()=>{
- const row=fixture.loadCase,host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:row.cores,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:row.load,openFiles:1000,openFilesMaximum:245760,attachedImages:0},[]);
+ const row=fixture.loadCase,host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:row.cores,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:row.load,openFiles:1000,openFilesMaximum:245760},[]);
  const asks=(install:boolean):HostWaiterV1[]=>[{request:{id:install?"install":"ordinary",operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:row.jobs,fixedMegabytes:row.megabytes,perJobMegabytes:0,cpuPerJob:1,...install?{install:true}:{}},arrivedAtMs:now-1000,pid:1,startMs:1}];
  const jobsOf=(install:boolean)=>evaluateHostCapacityV1(policy,host,[],asks(install),now).decisions.find(decision=>decision.verdict==="admit")?.jobs;
  expect(jobsOf(false)).toBe(row.ordinaryJobs);

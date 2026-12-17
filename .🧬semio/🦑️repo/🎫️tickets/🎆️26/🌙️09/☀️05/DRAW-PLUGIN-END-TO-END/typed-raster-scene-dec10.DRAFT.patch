@@ -1,0 +1,113 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
+@@ -91,9 +91,27 @@
+  fn asset_count(&self)->usize;
+  fn asset_at(&self,index:usize)->Option<(&dyn Utf8Text,&semio_s_artifact_draw_drawing_model::DrawingImageAsset)>;
+  fn asset(&self,key:&str)->Option<&semio_s_artifact_draw_drawing_model::DrawingImageAsset>;
++ /// 🖼️ Borrows a raster authenticated to the exact ordered asset in this snapshot.
++ fn prepared_raster(&self,_index:usize)->Option<&Arc<semio_framework_pixels::PagedRaster>>{None}
+  fn root_visible(&self,_index:usize)->bool{true}
+  /// 🧭️ The index a root has in the complete document when this source shows only a subset of it.
+  fn root_origin(&self,index:usize)->usize{index}
++}
++/// 🪪️ Identifies the immutable read and its captured canonical event revision.
++#[derive(Clone,Copy,Debug,PartialEq,Eq)]
++pub struct SnapshotRasterRevision{pub issuer:usize,pub generation:u64,pub canonical:[u8;32],pub base:Option<semio_framework_job::RevisionId>}
++/// 🔐️ Looks up a published lease using its exact captured revision and complete blob reference.
++pub trait SnapshotRasterLookup{
++ fn raster(&self,revision:SnapshotRasterRevision,reference:&semio_s_artifact_draw_drawing_model::raster_blob_wire::DrawingRasterBlobReference)->Option<&Arc<semio_framework_pixels::PagedRaster>>;
++}
++struct SnapshotRasterSource<'a>{document:&'a DrawingSnapshot,lookup:&'a dyn SnapshotRasterLookup,revision:SnapshotRasterRevision}
++impl DrawingSceneSource for SnapshotRasterSource<'_>{
++ fn root_count(&self)->usize{self.document.root_count()}
++ fn root(&self,index:usize)->Option<&DrawingLayerNode>{self.document.root(index)}
++ fn asset_count(&self)->usize{self.document.asset_count()}
++ fn asset_at(&self,index:usize)->Option<(&dyn Utf8Text,&semio_s_artifact_draw_drawing_model::DrawingImageAsset)>{self.document.asset_at(index)}
++ fn asset(&self,key:&str)->Option<&semio_s_artifact_draw_drawing_model::DrawingImageAsset>{self.document.asset(key)}
++ fn prepared_raster(&self,index:usize)->Option<&Arc<semio_framework_pixels::PagedRaster>>{let (_,asset)=self.document.asset_at(index)?;self.lookup.raster(self.revision,asset.blob.as_ref()?)}
+ }
+ impl DrawingSceneSource for DrawingSnapshot{
+  fn root_count(&self)->usize{self.layers.len()}
+@@ -257,13 +275,22 @@
+  fn step(&mut self,document:&impl DrawingSceneSource,work:&mut semio_framework_2d_text_font::work::RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<bool,DocumentSceneError>{
+   match self.phase{
+    "assets"=>{
+-    let Some((key,asset))=document.asset_at(self.assets)else{if work.can_step(){self.transition("layers");}return Ok(true);};
++    if self.assets==document.asset_count(){if work.can_step(){self.transition("layers");}return Ok(true);}
++    let Some((key,asset))=document.asset_at(self.assets)else{return Ok(false);};
+     id(key)?;let count=(asset.width as usize).checked_mul(asset.height as usize).ok_or_else(||preparation_invalid("Scene image extent overflow"))?;
+-    if count==0||count>16_777_216||asset.samples.len()!=count||count.checked_mul(4).is_none_or(|bytes|bytes>self.limits.max_source_bytes.saturating_sub(self.source_bytes)){return Err(preparation_invalid("Invalid intrinsic image extent or sample byte limit"));}
++    if count==0||count>16_777_216||!asset.valid_storage()||count.checked_mul(4).is_none_or(|bytes|bytes>self.limits.max_source_bytes.saturating_sub(self.source_bytes)){return Err(preparation_invalid("Invalid intrinsic image extent or sample byte limit"));}
+     let(complete,semantic)=scene_text_copy(key,&mut self.asset_id,&mut self.text_chunk,work,effect)?;if !complete{return Ok(semantic);}self.asset_char=0;self.transition("samples");
+    },
+    "samples"=>{
+     let (_,asset)=document.asset_at(self.assets).ok_or_else(||preparation_invalid("Captured scene asset disappeared"))?;
++    if asset.blob.is_some(){
++     let Some(image)=document.prepared_raster(self.assets)else{return Ok(false);};
++     let count=(asset.width as usize).checked_mul(asset.height as usize).ok_or_else(||preparation_invalid("Scene image extent overflow"))?;
++     if self.asset_char!=0||!asset.valid_storage()||image.width!=asset.width||image.height!=asset.height||image.samples.len()!=count{return Err(preparation_invalid("Captured prepared raster changed"));}
++     if !scene_vector_slot(&mut self.plan.assets,work,effect)?||!work.copy_bytes(std::mem::size_of::<Arc<semio_framework_pixels::PagedRaster>>()){return Ok(false);}
++     let image=Arc::clone(image);
++     if let Err((error,asset))=work.vec_push(&mut self.plan.assets,RasterSceneAsset{id:std::mem::take(&mut self.asset_id),image}){self.pending_asset=Some(asset);return Err(preparation_invalid(error))}self.source_bytes+=count*4;self.assets+=1;self.transition("assets");return Ok(true);
++    }
+      if let Some(sample)=asset.samples.get(self.asset_char){if !work.slot(&mut self.asset_samples.samples,effect).map_err(|_|preparation_invalid("Scene sample page admission failed"))?{return Ok(false);}work.push(&mut self.asset_samples.samples,*sample).map_err(|_|preparation_invalid("Scene sample page placement failed"))?;self.asset_char+=1;self.source_bytes+=4;return Ok(true);}
+     if !scene_vector_slot(&mut self.plan.assets,work,effect)?||!work.arc_ready::<semio_framework_pixels::PagedRaster>().map_err(preparation_invalid)?{return Ok(false);}
+     let image=match work.arc_new(semio_framework_pixels::PagedRaster{width:asset.width,height:asset.height,samples:std::mem::take(&mut self.asset_samples.samples)},effect.actual()){Ok(image)=>image,Err((error,raster))=>{self.asset_samples=raster;return Err(preparation_invalid(error))}};
+@@ -538,6 +565,19 @@
+   }Ok(self.progress.clone())
+  }
+  pub fn advance(&mut self,budget:usize,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<DocumentVectorProgress,DocumentSceneError>{let source=self.source.take().ok_or_else(||DocumentSceneError::literal("Borrowed scene producer requires its real source each turn"))?;let roots=self.roots;let result=match &roots{Some(mask)=>self.advance_scene_source(&SceneRootSubset{document:source.document(),mask},budget,work,effect),None=>self.advance_scene_source(source.document(),budget,work,effect)};self.source=Some(source);result}
++ /// 🖼️ Advances under the held snapshot and a revision-bound raster cache view.
++ pub fn advance_with_rasters(&mut self,lookup:&dyn SnapshotRasterLookup,revision:SnapshotRasterRevision,budget:usize,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<DocumentVectorProgress,DocumentSceneError>{
++  let source=self.source.take().ok_or_else(||DocumentSceneError::literal("Borrowed scene producer requires its real source each turn"))?;
++  let roots=self.roots;
++  let result=match &roots{Some(mask)=>self.advance_scene_source(&SceneRootSubset{document:source.document(),mask},budget,work,effect),None=>self.advance_scene_source(&SnapshotRasterSource{document:source.document(),lookup,revision},budget,work,effect)};
++  self.source=Some(source);result
++ }
++ /// 🖼️ Applies the original work authority to a raster-aware scene turn.
++ pub fn advance_original_with_rasters(&mut self,lookup:&dyn SnapshotRasterLookup,revision:SnapshotRasterRevision,cx:&mut StepContext<'_>)->Result<DocumentVectorProgress,OriginalWorkFailure<DocumentSceneError>>{
++  self.last_turn_work=0;self.last_turn_semantic_work=0;let idle=self.progress.clone();
++  let turn=advance_original_scene(cx,idle,|work,effect|{let result=self.advance_with_rasters(lookup,revision,1,work,effect);SceneUnit::new(result,self.last_turn_work,self.last_turn_semantic_work,|progress|progress.done)});
++  turn.settle(&mut self.last_turn_work,&mut self.last_turn_semantic_work)
++ }
+  /// 👁️ The immutable snapshot this job reads.
+  pub fn document(&self)->Option<&DrawingSnapshot>{self.source.as_ref().map(DocumentVectorSource::document)}
+  /// 🎯️ Restricts a job that has not started to the given strictly ascending roots of its snapshot: only their subtrees are prepared, no assets are copied and node source paths keep the real root index.
+@@ -663,10 +703,10 @@
+  }
+  /// 🔍️ Maps the immutable artboard extent to the exact requested pixel extent.
+  pub fn set_pixel_scale(&mut self,x:f64,y:f64)->Result<(),DocumentSceneError>{if self.work!=0||![x,y].into_iter().all(|n|n.is_finite()&&n>0.0){return Err(invalid("Invalid document pixel scale"));}self.pixel_scale=[x,y];Ok(())}
+- fn step(&mut self,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<(),DocumentSceneError>{
++ fn step(&mut self,rasters:Option<(&dyn SnapshotRasterLookup,SnapshotRasterRevision)>,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<(),DocumentSceneError>{
+   if self.vector_retirement.is_some(){if self.handoff.is_some(){if !work.can_step(){return Ok(());}let plan=self.handoff.take().ok_or_else(DocumentSceneError::held)?;self.source=plan.nodes.into();self.assets=plan.assets;self.step_cpu=true;return Ok(());}}
+   
+-  if self.vector.is_some(){if self.prepared.done{let(close,plan)=self.vector.take().ok_or_else(DocumentSceneError::held)?.into_retirement();self.vector_retirement=Some(close);self.handoff=plan;self.phase="resolving";self.step_cpu=true;return Ok(());}let vector=self.vector.as_mut().ok_or_else(DocumentSceneError::held)?;let result=vector.advance(1,work,effect);self.last_turn_work+=vector.last_turn_work();self.last_turn_semantic_work+=vector.last_turn_semantic_work();self.prepared=result?;if !self.prepared.done{self.phase=self.prepared.phase;}return Ok(());}
++  if self.vector.is_some(){if self.prepared.done{let(close,plan)=self.vector.take().ok_or_else(DocumentSceneError::held)?.into_retirement();self.vector_retirement=Some(close);self.handoff=plan;self.phase="resolving";self.step_cpu=true;return Ok(());}let vector=self.vector.as_mut().ok_or_else(DocumentSceneError::held)?;let result=match rasters{Some((lookup,revision))=>vector.advance_with_rasters(lookup,revision,1,work,effect),None=>vector.advance(1,work,effect)};self.last_turn_work+=vector.last_turn_work();self.last_turn_semantic_work+=vector.last_turn_semantic_work();self.prepared=result?;if !self.prepared.done{self.phase=self.prepared.phase;}return Ok(());}
+   match self.phase{
+    "resolving"=>{
+     if let Some(n)=self.source.front(){
+@@ -693,14 +733,22 @@
+  pub fn next_work_demand(&self)->RetirementDemand{self.pending}
+  pub fn last_turn_work(&self)->u64{self.last_turn_work}
+  pub fn last_turn_semantic_work(&self)->u64{self.last_turn_semantic_work}
++ /// 🖼️ Applies the original work authority to a raster-aware PNG turn.
++ pub fn advance_original_with_rasters(&mut self,lookup:&dyn SnapshotRasterLookup,revision:SnapshotRasterRevision,cx:&mut StepContext<'_>)->Result<DocumentRasterProgress,OriginalWorkFailure<DocumentSceneError>>{
++  self.last_turn_work=0;self.last_turn_semantic_work=0;let idle=self.progress();
++  let turn=advance_original_scene(cx,idle,|work,effect|{let result=self.advance_rasters(Some((lookup,revision)),1,work,effect);SceneUnit::new(result,self.last_turn_work,self.last_turn_semantic_work,|progress|progress.done)});
++  turn.settle(&mut self.last_turn_work,&mut self.last_turn_semantic_work)
++ }
+  pub fn progress(&self)->DocumentRasterProgress{DocumentRasterProgress{phase:self.phase,preparation:self.prepared.preparation.clone(),tracing:self.prepared.tracing,resolution:self.prepared.resolution,raster:self.rendered.clone(),nodes:self.at,work:self.work,done:self.phase=="complete"}}
+- pub fn advance(&mut self,budget:usize,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<DocumentRasterProgress,DocumentSceneError>{
++ pub fn advance(&mut self,budget:usize,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<DocumentRasterProgress,DocumentSceneError>{self.advance_rasters(None,budget,work,effect)}
++ /// 🖼️ Advances PNG preparation using the exact revision's raster cache.
++ pub fn advance_rasters(&mut self,rasters:Option<(&dyn SnapshotRasterLookup,SnapshotRasterRevision)>,budget:usize,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<DocumentRasterProgress,DocumentSceneError>{
+   self.last_turn_work=0;self.last_turn_semantic_work=0;if budget==0||budget as u128>9_007_199_254_740_991{return Err(DocumentSceneError::literal("Invalid document work grant"));}if self.cancelled{return Err(DocumentSceneError::Cancelled);}if let Some(error)=&self.failure{return Err(error.clone());}
+   for _ in 0..budget{
+    if self.phase=="complete"||effect.actual().is_some(){break;}let d=self.pending;
+    if !work.admits_absolute(d){work.require_absolute(d);break;}
+    let settling=self.failure_pending();let before=work.receipt();let before_cpu=self.last_turn_work;let before_semantic=self.last_turn_semantic_work;self.step_semantic=false;self.step_cpu=false;let entered=work.enter();if entered.is_none(){self.pending=work.next_demand();break;}
+-   let exhausted=self.work>=self.max_work&&!settling&&!self.settlement_pending();let result=if exhausted{Err(DocumentSceneError::literal("Document raster work limit exceeded"))}else{self.step(work,effect)};let child_cpu=self.last_turn_work-before_cpu;let child_semantic=self.last_turn_semantic_work-before_semantic;let actual=child_cpu>0||work.receipt()!=before||self.step_cpu||result.is_err();
++   let exhausted=self.work>=self.max_work&&!settling&&!self.settlement_pending();let result=if exhausted{Err(DocumentSceneError::literal("Document raster work limit exceeded"))}else{self.step(rasters,work,effect)};let child_cpu=self.last_turn_work-before_cpu;let child_semantic=self.last_turn_semantic_work-before_semantic;let actual=child_cpu>0||work.receipt()!=before||self.step_cpu||result.is_err();
+    if actual{work.note_source(entered==Some(true));if child_cpu==0{self.last_turn_work+=1;}}if !settling&&!exhausted&&child_semantic==0&&(self.step_semantic||result.is_err()){self.last_turn_semantic_work+=1;}if !settling{self.work+=self.last_turn_semantic_work-before_semantic;}work.exit();self.pending=work.next_demand();if let Err(error)=result{self.failure=Some(error.clone());return Err(error);}if work.blocked()||!actual{break;}
+   }Ok(self.progress())
+  }

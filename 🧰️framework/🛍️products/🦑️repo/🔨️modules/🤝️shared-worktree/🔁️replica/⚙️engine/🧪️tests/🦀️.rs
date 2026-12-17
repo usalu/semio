@@ -1959,6 +1959,48 @@ fn the_content_compare_of_a_resync_is_bounded_resumable_after_a_restart_and_ends
     assert!(marker.exists(), "the marker is not lifted by the compare itself");
 }
 
+/// 🧱️ The content compare of a receive-only restart never looks at a row while a refold rebuilds the manifest (g1-m18 2026-12-16: the compare skipped every row because the manifest was empty or older than the head, ended at once, the marker was lifted and the register's claim of applied heads stood over stale bytes): once the refold ended every row is compared, the stale file goes under `lost/` and the head is installed.
+/// 🧹️ A receive-only restart ordered for a retired origin (not a join) puts every local-only file written before the marker under `lost/` and removes it before the marker is lifted, so no first put with base none of the stale tree is ever published (g1-m01, m08 and m13 were retired again after their lift on 16 Dec 2026); a file written after the marker is published.
+#[test]
+fn the_content_compare_sweeps_local_only_files_under_lost_and_publishes_none_of_them() {
+    let (_a, mut b, _sa, sb) = two_machines_with(60);
+    let seconds = (sb.now)() / 1_000;
+    for index in 0..40 { put(&sb.worktree, &format!("old/never-saw-{index}.txt"), "stale local only", seconds - 3_600); }
+    b.mark_rebaseline(serde_json::json!({"by": "order"}));
+    let before = b.manifest.values().filter(|entry| entry.hlc.ends_with("-b")).count();
+    let marker = sb.worktree.join(".cache").join("f").join("boot").join("rebaseline.json");
+    for _ in 0..80 { b.follow_once().unwrap(); b.publish_all().unwrap(); if !marker.exists() { break; } }
+    assert!(!marker.exists(), "the marker is lifted after the compare and the sweep");
+    for _ in 0..3 { b.follow_once().unwrap(); b.publish_all().unwrap(); }
+    for index in 0..40 { assert!(!sb.worktree.join(format!("old/never-saw-{index}.txt")).exists(), "the local-only file is removed"); }
+    assert_eq!(b.manifest.values().filter(|entry| entry.hlc.ends_with("-b")).count(), before, "none of them was published");
+    let (mut kept, mut pending) = (0, vec![sb.worktree.join(".cache").join("f").join("lost")]);
+    while let Some(directory) = pending.pop() { for item in fs::read_dir(&directory).into_iter().flatten().flatten() { if item.path().is_dir() { pending.push(item.path()); } else if fs::read_to_string(item.path()).is_ok_and(|text| text == "stale local only") { kept += 1; } } }
+    assert_eq!(kept, 40, "every one is kept under lost/");
+}
+
+#[test]
+fn the_content_compare_waits_for_a_refold_and_then_sets_every_stale_row_back() {
+    let (_a, mut b, _sa, sb) = two_machines_with(60);
+    let seconds = (sb.now)() / 1_000;
+    put(&sb.worktree, "d3/f3.txt", "stale bytes", seconds - 3_600);
+    b.mark_rebaseline(serde_json::json!({"by": "order"}));
+    b.memos.remove(semio_framework_replica_engine::PROOF_MEMO);
+    b.refold_delay_ms = 0;
+    b.begin_refold("a test of the compare during a refold".into()).unwrap();
+    assert!(b.refold_active() && !b.manifest_settled());
+    assert!(!b.compare_step(std::time::Duration::ZERO), "no row is looked at while the manifest is rebuilt");
+    assert_eq!(b.compare_progress().0, 0);
+    let marker = sb.worktree.join(".cache").join("f").join("boot").join("rebaseline.json");
+    for _ in 0..80 { b.follow_once().unwrap(); b.publish_all().unwrap(); if !marker.exists() { break; } }
+    assert!(!b.refold_active() && !marker.exists(), "the refold ended and the marker is lifted after the compare");
+    for _ in 0..3 { b.follow_once().unwrap(); }
+    assert_eq!(fs::read_to_string(sb.worktree.join("d3/f3.txt")).unwrap(), "body 3", "the stale file is set back to the head");
+    let (mut kept, mut pending) = (Vec::new(), vec![sb.worktree.join(".cache").join("f").join("lost")]);
+    while let Some(directory) = pending.pop() { for item in fs::read_dir(&directory).into_iter().flatten().flatten() { if item.path().is_dir() { pending.push(item.path()); } else { kept.push(fs::read_to_string(item.path()).unwrap_or_default()); } } }
+    assert!(kept.iter().any(|text| text == "stale bytes"), "the stale bytes are kept under lost/");
+}
+
 #[test]
 #[ignore = "release measurement: cargo test --release -- --ignored --nocapture measure_content_compare"]
 fn measure_content_compare() {

@@ -2721,28 +2721,810 @@
         }
       },
       "500": {
-        "status": "unavailable",
+        "status": "authored",
         "denominator": 500,
-        "cause": "below-printable-feature",
-        "reason": {
-          "en": "At 1:500 the pump is 0.44 mm by 0.25 mm on paper, well under the 3 mm a recognisable drawing needs, and its smallest drawn part, the status lamp of 9 mm, is 0.02 mm, below the 0.2 mm office-laser minimum feature; draw it at 1:200 or larger.",
-          "de": "Bei 1:500 ist die Pumpe 0,44 mm mal 0,25 mm groß auf Papier, deutlich unter den 3 mm, die eine erkennbare Zeichnung braucht, und ihr kleinstes gezeichnetes Teil, die Statusleuchte von 9 mm, misst 0,02 mm, unter dem Mindestmerkmal von 0,2 mm des Büro-Laserdrucks; bei 1:200 oder größer zeichnen."
+        "validRange": {
+          "minDenominator": 350,
+          "maxDenominator": 1000
         },
-        "limitingFeature": {
-          "en": "Status LED of 9 mm",
-          "de": "Status-LED von 9 mm"
+        "pens": {
+          "body": 0.2,
+          "detail": null,
+          "texture": null,
+          "glazing": null,
+          "ground": 0.25
         },
-        "limitingSizeM": 0.009,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {
+              "id": "pipes",
+              "bone": "housing",
+              "role": "body",
+              "z": 2.9,
+              "filled": true,
+              "tone": 0.5,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.006,
+                  -0.014
+                ],
+                [
+                  0.007,
+                  -0.014
+                ],
+                [
+                  0.007,
+                  -0.03
+                ],
+                [
+                  0.026,
+                  -0.03
+                ],
+                [
+                  0.026,
+                  -0.021
+                ],
+                [
+                  0.182,
+                  -0.021
+                ],
+                [
+                  0.182,
+                  -0.03
+                ],
+                [
+                  0.201,
+                  -0.03
+                ],
+                [
+                  0.201,
+                  -0.014
+                ],
+                [
+                  0.214,
+                  -0.014
+                ],
+                [
+                  0.214,
+                  0.014
+                ],
+                [
+                  0.201,
+                  0.014
+                ],
+                [
+                  0.201,
+                  0.03
+                ],
+                [
+                  0.182,
+                  0.03
+                ],
+                [
+                  0.182,
+                  0.021
+                ],
+                [
+                  0.026,
+                  0.021
+                ],
+                [
+                  0.026,
+                  0.03
+                ],
+                [
+                  0.007,
+                  0.03
+                ],
+                [
+                  0.007,
+                  0.014
+                ],
+                [
+                  -0.006,
+                  0.014
+                ]
+              ],
+              "closed": true,
+              "material": "brass",
+              "region": "casing"
+            },
+            {
+              "id": "casing",
+              "bone": "housing",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.42,
+              "kind": "ellipse",
+              "cx": 0.1055,
+              "cy": -0.003,
+              "rx": 0.047,
+              "ry": 0.048,
+              "material": "cast-iron",
+              "region": "casing"
+            },
+            {
+              "id": "flange",
+              "bone": "housing",
+              "role": "body",
+              "z": 1.35,
+              "filled": true,
+              "tone": 0.3,
+              "kind": "poly",
+              "points": [
+                [
+                  0.146,
+                  0.032
+                ],
+                [
+                  0.142,
+                  0.04
+                ],
+                [
+                  0.072,
+                  0.042
+                ],
+                [
+                  0.064,
+                  0.038
+                ],
+                [
+                  0.062,
+                  -0.032
+                ],
+                [
+                  0.066,
+                  -0.04
+                ],
+                [
+                  0.136,
+                  -0.042
+                ],
+                [
+                  0.144,
+                  -0.038
+                ]
+              ],
+              "closed": true,
+              "material": "cast-iron",
+              "region": "casing"
+            },
+            {
+              "id": "motor-head",
+              "bone": "motor",
+              "role": "body",
+              "z": 3.3,
+              "filled": true,
+              "tone": 0.62,
+              "kind": "ellipse",
+              "cx": 0,
+              "cy": 0,
+              "rx": 0.042,
+              "ry": 0.042,
+              "region": "motor",
+              "material": "aluminium"
+            },
+            {
+              "id": "window",
+              "bone": "motor",
+              "role": "body",
+              "z": 3.4,
+              "filled": true,
+              "tone": 0.18,
+              "kind": "ellipse",
+              "cx": 0,
+              "cy": 0,
+              "rx": 0.0265,
+              "ry": 0.0265,
+              "region": "rotor-window",
+              "material": "window-glass"
+            },
+            {
+              "id": "terminal",
+              "bone": "terminal",
+              "role": "body",
+              "z": 3.5,
+              "filled": true,
+              "tone": 0.78,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.012,
+                  0.031
+                ],
+                [
+                  -0.012,
+                  -0.031
+                ],
+                [
+                  0.035,
+                  -0.031
+                ],
+                [
+                  0.035,
+                  0.031
+                ]
+              ],
+              "closed": true,
+              "region": "terminal-box",
+              "material": "polyamide"
+            },
+            {
+              "id": "terminal-lid",
+              "bone": "terminal",
+              "role": "body",
+              "z": 3.55,
+              "filled": true,
+              "tone": 0.86,
+              "kind": "poly",
+              "points": [
+                [
+                  0.0215,
+                  0.031
+                ],
+                [
+                  0.0215,
+                  -0.031
+                ],
+                [
+                  0.035,
+                  -0.031
+                ],
+                [
+                  0.035,
+                  0.031
+                ]
+              ],
+              "closed": true,
+              "region": "terminal-box",
+              "material": "polyamide"
+            }
+          ],
+          "front": [
+            {
+              "id": "casing",
+              "bone": "housing",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.42,
+              "kind": "poly",
+              "points": [
+                [
+                  0.015,
+                  0.009
+                ],
+                [
+                  0.0225,
+                  0
+                ],
+                [
+                  0.057,
+                  0
+                ],
+                [
+                  0.067,
+                  0.015
+                ],
+                [
+                  0.067,
+                  0.081
+                ],
+                [
+                  0.057,
+                  0.096
+                ],
+                [
+                  0.0225,
+                  0.096
+                ],
+                [
+                  0.015,
+                  0.093
+                ]
+              ],
+              "closed": true,
+              "material": "cast-iron",
+              "region": "casing"
+            },
+            {
+              "id": "motor-head",
+              "bone": "motor",
+              "role": "body",
+              "z": 3.3,
+              "filled": true,
+              "tone": 0.62,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.06,
+                  0.009
+                ],
+                [
+                  0.015,
+                  0.009
+                ],
+                [
+                  0.015,
+                  0.093
+                ],
+                [
+                  -0.06,
+                  0.093
+                ],
+                [
+                  -0.06,
+                  0.08
+                ],
+                [
+                  -0.067,
+                  0.08
+                ],
+                [
+                  -0.067,
+                  0.022
+                ],
+                [
+                  -0.06,
+                  0.022
+                ]
+              ],
+              "closed": true,
+              "region": "motor",
+              "material": "aluminium"
+            },
+            {
+              "id": "flange",
+              "bone": "housing",
+              "role": "body",
+              "z": 3.35,
+              "filled": true,
+              "tone": 0.3,
+              "kind": "poly",
+              "points": [
+                [
+                  0.0085,
+                  0.009
+                ],
+                [
+                  0.015,
+                  0.009
+                ],
+                [
+                  0.015,
+                  0.093
+                ],
+                [
+                  0.0085,
+                  0.093
+                ]
+              ],
+              "closed": true,
+              "material": "cast-iron",
+              "region": "casing"
+            },
+            {
+              "id": "motor-flange",
+              "bone": "motor",
+              "role": "body",
+              "z": 3.36,
+              "filled": true,
+              "tone": 0.5,
+              "kind": "poly",
+              "points": [
+                [
+                  0.0005,
+                  0.009
+                ],
+                [
+                  0.008,
+                  0.009
+                ],
+                [
+                  0.008,
+                  0.093
+                ],
+                [
+                  0.0005,
+                  0.093
+                ]
+              ],
+              "closed": true,
+              "region": "motor",
+              "material": "aluminium"
+            },
+            {
+              "id": "terminal",
+              "bone": "terminal",
+              "role": "body",
+              "z": 3.5,
+              "filled": true,
+              "tone": 0.78,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.062,
+                  0.079
+                ],
+                [
+                  0.006,
+                  0.079
+                ],
+                [
+                  0.006,
+                  0.126
+                ],
+                [
+                  -0.062,
+                  0.126
+                ]
+              ],
+              "closed": true,
+              "region": "terminal-box",
+              "material": "polyamide"
+            },
+            {
+              "id": "terminal-lid",
+              "bone": "terminal",
+              "role": "body",
+              "z": 3.55,
+              "filled": true,
+              "tone": 0.86,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.062,
+                  0.1125
+                ],
+                [
+                  0.006,
+                  0.1125
+                ],
+                [
+                  0.006,
+                  0.126
+                ],
+                [
+                  -0.062,
+                  0.126
+                ]
+              ],
+              "closed": true,
+              "region": "terminal-box",
+              "material": "polyamide"
+            },
+            {
+              "id": "pipes",
+              "bone": "housing",
+              "role": "body",
+              "z": 3.8,
+              "filled": true,
+              "tone": 0.5,
+              "kind": "ellipse",
+              "cx": 0.035,
+              "cy": 0.051,
+              "rx": 0.028,
+              "ry": 0.03,
+              "material": "brass",
+              "region": "casing"
+            }
+          ],
+          "plan": [
+            {
+              "id": "pipes",
+              "bone": "housing",
+              "role": "body",
+              "z": 2.9,
+              "filled": true,
+              "tone": 0.5,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.11,
+                  0.021
+                ],
+                [
+                  -0.097,
+                  0.021
+                ],
+                [
+                  -0.097,
+                  0.009
+                ],
+                [
+                  -0.078,
+                  0.009
+                ],
+                [
+                  -0.078,
+                  0.013
+                ],
+                [
+                  0.078,
+                  0.013
+                ],
+                [
+                  0.078,
+                  0.009
+                ],
+                [
+                  0.097,
+                  0.009
+                ],
+                [
+                  0.097,
+                  0.021
+                ],
+                [
+                  0.11,
+                  0.021
+                ],
+                [
+                  0.11,
+                  0.049
+                ],
+                [
+                  0.097,
+                  0.049
+                ],
+                [
+                  0.097,
+                  0.061
+                ],
+                [
+                  0.078,
+                  0.061
+                ],
+                [
+                  0.078,
+                  0.057
+                ],
+                [
+                  -0.078,
+                  0.057
+                ],
+                [
+                  -0.078,
+                  0.061
+                ],
+                [
+                  -0.097,
+                  0.061
+                ],
+                [
+                  -0.097,
+                  0.049
+                ],
+                [
+                  -0.11,
+                  0.049
+                ]
+              ],
+              "closed": true,
+              "material": "brass",
+              "region": "casing"
+            },
+            {
+              "id": "casing",
+              "bone": "housing",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.42,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.046,
+                  0.015
+                ],
+                [
+                  0.05,
+                  0.015
+                ],
+                [
+                  0.05,
+                  0.057
+                ],
+                [
+                  0.035,
+                  0.067
+                ],
+                [
+                  -0.031,
+                  0.067
+                ],
+                [
+                  -0.046,
+                  0.057
+                ]
+              ],
+              "closed": true,
+              "material": "cast-iron",
+              "region": "casing"
+            },
+            {
+              "id": "motor-head",
+              "bone": "motor",
+              "role": "body",
+              "z": 3.3,
+              "filled": true,
+              "tone": 0.62,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.038,
+                  -0.06
+                ],
+                [
+                  -0.03,
+                  -0.06
+                ],
+                [
+                  -0.03,
+                  -0.067
+                ],
+                [
+                  0.03,
+                  -0.067
+                ],
+                [
+                  0.03,
+                  -0.06
+                ],
+                [
+                  0.038,
+                  -0.06
+                ],
+                [
+                  0.042,
+                  -0.056
+                ],
+                [
+                  0.042,
+                  0.015
+                ],
+                [
+                  -0.042,
+                  0.015
+                ],
+                [
+                  -0.042,
+                  -0.056
+                ]
+              ],
+              "closed": true,
+              "region": "motor",
+              "material": "aluminium"
+            },
+            {
+              "id": "flange",
+              "bone": "housing",
+              "role": "body",
+              "z": 3.35,
+              "filled": true,
+              "tone": 0.3,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.042,
+                  0.0085
+                ],
+                [
+                  0.042,
+                  0.0085
+                ],
+                [
+                  0.042,
+                  0.015
+                ],
+                [
+                  -0.042,
+                  0.015
+                ]
+              ],
+              "closed": true,
+              "material": "cast-iron",
+              "region": "casing"
+            },
+            {
+              "id": "motor-flange",
+              "bone": "motor",
+              "role": "body",
+              "z": 3.36,
+              "filled": true,
+              "tone": 0.5,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.042,
+                  0.0005
+                ],
+                [
+                  0.042,
+                  0.0005
+                ],
+                [
+                  0.042,
+                  0.008
+                ],
+                [
+                  -0.042,
+                  0.008
+                ]
+              ],
+              "closed": true,
+              "region": "motor",
+              "material": "aluminium"
+            },
+            {
+              "id": "terminal",
+              "bone": "terminal",
+              "role": "body",
+              "z": 3.5,
+              "filled": true,
+              "tone": 0.82,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.031,
+                  -0.062
+                ],
+                [
+                  0.031,
+                  -0.062
+                ],
+                [
+                  0.031,
+                  0.006
+                ],
+                [
+                  -0.031,
+                  0.006
+                ]
+              ],
+              "closed": true,
+              "region": "terminal-box",
+              "material": "polyamide"
+            }
+          ]
+        },
+        "decisions": {
+          "silhouette": {
+            "en": "Side, 0.44 mm by 0.25 mm on paper: the pipe run with its two union nuts as one bar through the round casing, the motor face with its dark window in front of it and the terminal box on top. Front, 0.27 mm by 0.25 mm: motor can and volute side by side under the terminal box, the pipe end as a disc. Plan, 0.44 mm by 0.27 mm: the pipe bar across the volute, the motor can ahead of it under the terminal box.",
+            "de": "Seite, 0,44 mm auf 0,25 mm auf Papier: der Rohrstrang mit seinen zwei Überwurfmuttern als ein Balken durch das runde Gehäuse, davor die Motorfront mit dem dunklen Fenster und obenauf der Klemmenkasten. Vorderansicht, 0,27 mm auf 0,25 mm: Motortopf und Spirale nebeneinander unter dem Klemmenkasten, das Rohrende als Scheibe. Grundriss, 0,44 mm auf 0,27 mm: der Rohrbalken quer durch die Spirale, davor der Motortopf unter dem Klemmenkasten."
           },
-          {
-            "kind": "scale",
-            "denominator": 100
+          "retained": {
+            "en": "Port to port 0.22 m, height 0.126 m with the terminal box, depth 0.134 m, casing 96 mm, motor 84 mm, window 53 mm, the steps of the union nuts.",
+            "de": "Stutzen zu Stutzen 0,22 m, Höhe 0,126 m mit Klemmenkasten, Tiefe 0,134 m, Gehäuse 96 mm, Motor 84 mm, Fenster 53 mm, die Stufen der Überwurfmuttern."
+          },
+          "merged": {
+            "en": "Pipe tails, union nuts and cast necks are one stepped bar; volute, crown and sump one casing; motor head and bezel one can; terminal neck, box and gland one box. The two flange plates between casing and motor (7 and 8 mm) and the terminal lid (14 mm) stay shapes of their own, as thin as the body keeps them.",
+            "de": "Rohrenden, Überwurfmuttern und Gussstutzen sind ein gestufter Balken; Spirale, Scheitel und Sumpf ein Gehäuse; Motorkopf und Blende ein Topf; die zwei Flanschplatten zwischen Gehäuse und Motor (7 und 8 mm) und der Klemmendeckel (14 mm) bleiben eigene Formen, so dünn wie der Körper sie führt; Klemmenhals, Kasten und Verschraubung ein Kasten."
+          },
+          "omitted": {
+            "en": "Rotor, impeller, bearings, suction plate, shaft end and pointer behind the window (the body keeps them as texture), the status lamp, screws and every section detail of the 1:200 front view and plan.",
+            "de": "Rotor, Laufrad, Lager, Saugplatte, Wellenende und Zeiger hinter dem Fenster (der Körper führt sie als Textur), die Statusleuchte, Schrauben und alle Schnittdetails von Vorderansicht und Grundriss 1:200."
+          },
+          "thinElements": {
+            "en": "The pipe tails of 28 mm (0.06 mm) print as their 0.2 mm line, as do the flange plates of 7 and 8 mm and the terminal lid of 14 mm; the window of 53 mm (0.11 mm) is the smallest round form.",
+            "de": "Die Rohrenden von 28 mm (0,06 mm) drucken als ihre Linie von 0,2 mm, ebenso die Flanschplatten von 7 und 8 mm und der Klemmendeckel von 14 mm; das Fenster von 53 mm (0,11 mm) ist die kleinste runde Form."
+          },
+          "hatching": {
+            "en": "None.",
+            "de": "Keine."
+          },
+          "styles": {
+            "en": "Pipes 0.5, casing 0.42, motor 0.62, window 0.18, terminal box 0.78 (0.82 from above) with its lid 0.86, flange plates 0.3 and 0.5; one body pen of 0.2 mm.",
+            "de": "Rohre 0,5, Gehäuse 0,42, Motor 0,62, Fenster 0,18, Klemmenkasten 0,78 (von oben 0,82) mit Deckel 0,86, Flanschplatten 0,3 und 0,5; ein Körperstift von 0,2 mm."
+          },
+          "overlays": {
+            "en": "Pipes and casing draw the casing region, the motor face the motor, the window the rotor window, the box the terminal box; the rotor is hidden.",
+            "de": "Rohre und Gehäuse zeichnen die Region Gehäuse, die Motorfront den Motor, das Fenster das Rotorfenster, der Kasten den Klemmenkasten; der Rotor ist verdeckt."
           }
-        ]
+        }
       }
     },
     "symbols": [],
@@ -7873,164 +8655,19 @@
             "axis": [0, 1, 0],
             "origin": [0.012, 0.03, -0.028]
           },
-          {
-            "id": "drive-shaft",
-            "kind": "revolve",
-            "bone": "rotor",
-            "material": "shaft-ceramic",
-            "role": "body",
-            "tone": 0.62,
-            "profile": [[-0.062, 0], [-0.062, 0.004], [0.024, 0.004], [0.024, 0]],
-            "axis": [0, 0, 1],
-            "origin": [0, 0, 0]
-          },
-          {
-            "id": "rotor-drum",
-            "kind": "revolve",
-            "bone": "rotor",
-            "material": "rotor-stainless",
-            "role": "body",
-            "tone": 0.43,
-            "profile": [[-0.05, 0.004], [-0.05, 0.017], [-0.008, 0.017], [-0.008, 0.004], [-0.05, 0.004]],
-            "axis": [0, 0, 1],
-            "origin": [0, 0, 0]
-          },
-          {
-            "id": "impeller-back",
-            "kind": "revolve",
-            "bone": "rotor",
-            "material": "polyamide",
-            "role": "body",
-            "tone": 0.42,
-            "profile": [[0.02, 0], [0.02, 0.031], [0.0225, 0.031], [0.0225, 0]],
-            "axis": [0, 0, 1],
-            "origin": [0, 0, 0]
-          },
-          {
-            "id": "impeller-vane",
-            "kind": "extrude",
-            "bone": "rotor",
-            "material": "polyamide",
-            "role": "body",
-            "tone": 0.47,
-            "plane": "xy",
-            "profile": [
-              [0.009972, -0.000745],
-              [0.015958, -0.00481],
-              [0.01944, -0.012904],
-              [0.018017, -0.023987],
-              [0.016379, -0.025134],
-              [0.018264, -0.014521],
-              [0.015267, -0.006686],
-              [0.009626, -0.002711]
-            ],
-            "from": 0.0225,
-            "to": 0.03,
-            "repeat": {
-              "count": 6,
-              "rotationAxis": [0, 0, 1],
-              "rotationRad": 1.04719755
-            }
-          },
-          {
-            "id": "impeller-eye",
-            "kind": "revolve",
-            "bone": "rotor",
-            "material": "polyamide",
-            "role": "body",
-            "tone": 0.48,
-            "profile": [[0.03, 0.01], [0.03, 0.031], [0.032, 0.031], [0.032, 0.014], [0.034, 0.012], [0.034, 0.01], [0.03, 0.01]],
-            "axis": [0, 0, 1],
-            "origin": [0, 0, 0]
-          },
-          {
-            "id": "suction-divider",
-            "bone": "housing",
-            "material": "cast-iron",
-            "role": "body",
-            "tone": 0.37,
-            "kind": "revolve",
-            "profile": [[-0.0025, 0], [-0.0025, 0.046], [0.0025, 0.046], [0.0025, 0]],
-            "axis": [-0.341251, 0, 0.939972],
-            "origin": [0.1055, -0.003, 0.0355]
-          },
-          {
-            "id": "wet-rotor-can",
-            "kind": "revolve",
-            "bone": "motor",
-            "material": "rotor-stainless",
-            "role": "detail",
-            "tone": 0.48,
-            "profile": [[-0.052, 0.0178], [-0.052, 0.0185], [0.003, 0.0185], [0.003, 0.0178], [-0.052, 0.0178]],
-            "axis": [0, 0, 1],
-            "origin": [0, 0, 0]
-          },
-          {
-            "id": "radial-front",
-            "kind": "revolve",
-            "bone": "motor",
-            "material": "shaft-ceramic",
-            "role": "detail",
-            "tone": 0.48,
-            "profile": [[-0.0595, 0.00405], [-0.0595, 0.009], [-0.052, 0.009], [-0.052, 0.00405], [-0.0595, 0.00405]],
-            "axis": [0, 0, 1],
-            "origin": [0, 0, 0]
-          },
-          {
-            "id": "seat-front",
-            "kind": "revolve",
-            "bone": "motor",
-            "material": "rotor-stainless",
-            "role": "detail",
-            "tone": 0.48,
-            "profile": [[-0.0595, 0.009], [-0.0595, 0.0185], [-0.052, 0.0185], [-0.052, 0.009], [-0.0595, 0.009]],
-            "axis": [0, 0, 1],
-            "origin": [0, 0, 0]
-          },
-          {
-            "id": "radial-rear",
-            "kind": "revolve",
-            "bone": "motor",
-            "material": "shaft-ceramic",
-            "role": "detail",
-            "tone": 0.48,
-            "profile": [[0.003, 0.00405], [0.003, 0.009], [0.0105, 0.009], [0.0105, 0.00405], [0.003, 0.00405]],
-            "axis": [0, 0, 1],
-            "origin": [0, 0, 0]
-          },
-          {
-            "id": "seat-rear",
-            "kind": "revolve",
-            "bone": "motor",
-            "material": "rotor-stainless",
-            "role": "detail",
-            "tone": 0.48,
-            "profile": [[0.003, 0.009], [0.003, 0.0185], [0.0105, 0.0185], [0.0105, 0.009], [0.003, 0.009]],
-            "axis": [0, 0, 1],
-            "origin": [0, 0, 0]
-          },
-          {
-            "id": "thrust-washer",
-            "kind": "revolve",
-            "bone": "motor",
-            "material": "thrust-carbon",
-            "role": "detail",
-            "tone": 0.48,
-            "profile": [[-0.00795, 0.00415], [-0.00795, 0.01], [-0.006, 0.01], [-0.006, 0.00415], [-0.00795, 0.00415]],
-            "axis": [0, 0, 1],
-            "origin": [0, 0, 0]
-          },
-          {
-            "id": "thrust-retainer",
-            "kind": "revolve",
-            "bone": "motor",
-            "material": "rotor-stainless",
-            "role": "detail",
-            "tone": 0.48,
-            "profile": [[-0.006, 0.0042], [-0.006, 0.01], [0.003, 0.01], [0.003, 0.0042], [-0.006, 0.0042]],
-            "axis": [0, 0, 1],
-            "origin": [0, 0, 0]
-          }
+          {"id": "drive-shaft", "kind": "revolve", "bone": "rotor", "material": "shaft-ceramic", "role": "body", "tone": 0.62, "profile": [[-0.062, 0], [-0.062, 0.004], [0.024, 0.004], [0.024, 0]], "axis": [0, 0, 1], "origin": [0, 0, 0], "texture": true},
+          {"id": "rotor-drum", "kind": "revolve", "bone": "rotor", "material": "rotor-stainless", "role": "body", "tone": 0.43, "profile": [[-0.05, 0.004], [-0.05, 0.017], [-0.008, 0.017], [-0.008, 0.004], [-0.05, 0.004]], "axis": [0, 0, 1], "origin": [0, 0, 0], "texture": true},
+          {"id": "impeller-back", "kind": "revolve", "bone": "rotor", "material": "polyamide", "role": "body", "tone": 0.42, "profile": [[0.02, 0], [0.02, 0.031], [0.0225, 0.031], [0.0225, 0]], "axis": [0, 0, 1], "origin": [0, 0, 0], "texture": true},
+          {"id": "impeller-vane", "kind": "extrude", "bone": "rotor", "material": "polyamide", "role": "body", "tone": 0.47, "plane": "xy", "profile": [[0.009972, -0.000745], [0.015958, -0.00481], [0.01944, -0.012904], [0.018017, -0.023987], [0.016379, -0.025134], [0.018264, -0.014521], [0.015267, -0.006686], [0.009626, -0.002711]], "from": 0.0225, "to": 0.03, "repeat": {"count": 6, "rotationAxis": [0, 0, 1], "rotationRad": 1.04719755}, "texture": true},
+          {"id": "impeller-eye", "kind": "revolve", "bone": "rotor", "material": "polyamide", "role": "body", "tone": 0.48, "profile": [[0.03, 0.01], [0.03, 0.031], [0.032, 0.031], [0.032, 0.014], [0.034, 0.012], [0.034, 0.01], [0.03, 0.01]], "axis": [0, 0, 1], "origin": [0, 0, 0], "texture": true},
+          {"id": "suction-divider", "bone": "housing", "material": "cast-iron", "role": "body", "tone": 0.37, "kind": "revolve", "profile": [[-0.0025, 0], [-0.0025, 0.046], [0.0025, 0.046], [0.0025, 0]], "axis": [-0.341251, 0, 0.939972], "origin": [0.1055, -0.003, 0.0355], "texture": true},
+          {"id": "wet-rotor-can", "kind": "revolve", "bone": "motor", "material": "rotor-stainless", "role": "detail", "tone": 0.48, "profile": [[-0.052, 0.0178], [-0.052, 0.0185], [0.003, 0.0185], [0.003, 0.0178], [-0.052, 0.0178]], "axis": [0, 0, 1], "origin": [0, 0, 0], "texture": true},
+          {"id": "radial-front", "kind": "revolve", "bone": "motor", "material": "shaft-ceramic", "role": "detail", "tone": 0.48, "profile": [[-0.0595, 0.00405], [-0.0595, 0.009], [-0.052, 0.009], [-0.052, 0.00405], [-0.0595, 0.00405]], "axis": [0, 0, 1], "origin": [0, 0, 0], "texture": true},
+          {"id": "seat-front", "kind": "revolve", "bone": "motor", "material": "rotor-stainless", "role": "detail", "tone": 0.48, "profile": [[-0.0595, 0.009], [-0.0595, 0.0185], [-0.052, 0.0185], [-0.052, 0.009], [-0.0595, 0.009]], "axis": [0, 0, 1], "origin": [0, 0, 0], "texture": true},
+          {"id": "radial-rear", "kind": "revolve", "bone": "motor", "material": "shaft-ceramic", "role": "detail", "tone": 0.48, "profile": [[0.003, 0.00405], [0.003, 0.009], [0.0105, 0.009], [0.0105, 0.00405], [0.003, 0.00405]], "axis": [0, 0, 1], "origin": [0, 0, 0], "texture": true},
+          {"id": "seat-rear", "kind": "revolve", "bone": "motor", "material": "rotor-stainless", "role": "detail", "tone": 0.48, "profile": [[0.003, 0.009], [0.003, 0.0185], [0.0105, 0.0185], [0.0105, 0.009], [0.003, 0.009]], "axis": [0, 0, 1], "origin": [0, 0, 0], "texture": true},
+          {"id": "thrust-washer", "kind": "revolve", "bone": "motor", "material": "thrust-carbon", "role": "detail", "tone": 0.48, "profile": [[-0.00795, 0.00415], [-0.00795, 0.01], [-0.006, 0.01], [-0.006, 0.00415], [-0.00795, 0.00415]], "axis": [0, 0, 1], "origin": [0, 0, 0], "texture": true},
+          {"id": "thrust-retainer", "kind": "revolve", "bone": "motor", "material": "rotor-stainless", "role": "detail", "tone": 0.48, "profile": [[-0.006, 0.0042], [-0.006, 0.01], [0.003, 0.01], [0.003, 0.0042], [-0.006, 0.0042]], "axis": [0, 0, 1], "origin": [0, 0, 0], "texture": true}
         ],
         "thermal": [
           {

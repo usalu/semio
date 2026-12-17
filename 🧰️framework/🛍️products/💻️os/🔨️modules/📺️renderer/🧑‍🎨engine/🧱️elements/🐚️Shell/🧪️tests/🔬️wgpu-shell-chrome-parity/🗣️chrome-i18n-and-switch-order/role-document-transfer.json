@@ -1,0 +1,1 @@
+{"document":{"id":"document-a","pixels":[0,127,255,42]},"other":{"id":"document-b","pixels":[3,2,1,0]},"success":["capture","create","restore","seal","retire","publish","refresh"],"restoreFailure":["capture","create","restore","release"],"expected":{"currentPreserved":true,"otherUnchanged":true,"predecessorAliveOnFailure":true}}

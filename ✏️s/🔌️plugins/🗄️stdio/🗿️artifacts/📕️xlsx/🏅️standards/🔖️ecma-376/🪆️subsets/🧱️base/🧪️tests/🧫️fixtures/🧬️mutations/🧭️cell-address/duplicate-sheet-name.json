@@ -1,0 +1,15 @@
+{
+  "sheets": [
+    {
+      "name": "Repeated",
+      "value": 11
+    },
+    {
+      "name": "Repeated",
+      "value": 22
+    }
+  ],
+  "selected": 1,
+  "expectedNameMatch": 0,
+  "expect": "worksheet part identity mismatch"
+}

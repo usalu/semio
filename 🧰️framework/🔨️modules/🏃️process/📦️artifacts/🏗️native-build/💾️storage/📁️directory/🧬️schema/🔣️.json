@@ -2,6 +2,67 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/framework/process/artifacts/native-build/storage/directory/component.json",
   "definitions": {
+    "WindowsCaseReadbackFixture": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "inherited",
+          "setStatus",
+          "queryStatus",
+          "returnedBytes",
+          "flags",
+          "closeOk",
+          "replaced",
+          "outcome"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "inherited": {
+            "type": "boolean"
+          },
+          "setStatus": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "queryStatus": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "returnedBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "flags": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "closeOk": {
+            "type": "boolean"
+          },
+          "replaced": {
+            "type": "boolean"
+          },
+          "outcome": {
+            "enum": [
+              "sensitive",
+              "fold-safe",
+              "refused"
+            ]
+          }
+        }
+      }
+    },
     "InheritedCaseCase": {
       "type": "object",
       "additionalProperties": false,
@@ -49,6 +110,13 @@
         "maximumAnchorBytes": 4096,
         "maximumEntries": 1048576,
         "maximumDepth": 64,
+        "foldGuard": {
+          "maximumGroups": 8,
+          "texts": {
+            "en": "Fold collision in {directory}: {groups}",
+            "de": "Faltungskollision in {directory}: {groups}"
+          }
+        },
         "probe": [
           "case-a",
           "CASE-A"
@@ -117,7 +185,8 @@
               "informationClass": 71,
               "flag": 1,
               "informationBytes": 4,
-              "statusBlockBytes": 16
+              "statusBlockBytes": 16,
+              "statusBlockInformationOffset": 8
             },
             "flush": {
               "tolerated": [
@@ -155,10 +224,11 @@
           "caseFeature": "The cache filesystem refused per-directory case sensitivity as unsupported. Check for local NTFS and check whether the Microsoft-Windows-Subsystem-Linux optional feature is available.",
           "caseNotEmpty": "Per-directory case sensitivity can only be set on an empty directory",
           "caseAccess": "Per-directory case sensitivity was refused (access denied) for the current Windows identity.",
-          "caseUnverified": "The directory still folds case after the per-directory case-sensitivity flag was set",
+          "caseUnverified": "Case-sensitive mode could not be verified for the directory",
           "windowsInUse": "Directory is held open by another process (Win32 sharing violation); close every user of the partition"
         },
         "foldSafeRefusals": [
+          "caseInsensitive",
           "caseFeature",
           "caseBuild",
           "caseAccess"

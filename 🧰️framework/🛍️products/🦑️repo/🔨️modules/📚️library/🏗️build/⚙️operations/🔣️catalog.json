@@ -352,6 +352,20 @@
       "description": { "en": "cache verify --remote: drop the partial and dangling action results (only the entries go; the blobs left are the host store's to reclaim).", "de": "cache verify --remote: verwirft die teilweisen und hängenden Aktionsergebnisse (nur die Einträge gehen; übrige Blobs räumt der Host-Speicher ab)." }
     },
     {
+      "name": "--action-key",
+      "value": "required",
+      "valueName": "sha256",
+      "operations": ["cache"],
+      "description": { "en": "Inspect the paired task and lowercase action key; cache status --tasks --json is required.", "de": "Prüft den zugehörigen Task und kleingeschriebenen Aktionsschlüssel; cache status --tasks --json ist erforderlich." }
+    },
+    {
+      "name": "--task",
+      "value": "required",
+      "valueName": "id",
+      "operations": ["cache"],
+      "description": { "en": "Task ID paired with the action key; cache status --tasks --json is required.", "de": "Zum Aktionsschlüssel gehörende Task-ID; cache status --tasks --json ist erforderlich." }
+    },
+    {
       "name": "--tasks",
       "value": "none",
       "operations": ["cache"],
@@ -785,7 +799,7 @@
     {
       "name": "--what",
       "value": "required",
-      "valueName": "unit-cache|content-store|ticket-output|overlays|leaked-images|leaked-processes|cache-images|implementation|stale-daemon|content-store-unreferenced",
+      "valueName": "unit-cache|content-store|ticket-output|overlays|leaked-images|leaked-processes|build-outputs|cache-images|implementation|stale-daemon|content-store-unreferenced",
       "operations": ["fleet"],
       "description": {
         "en": "fleet collect: the classes of collection the worker runs with its own collectors, a comma-separated list or repeated (default: the routine classes). content-store-unreferenced requires one cache host and --dry-run. Leaked images are disk image files below the ticket folders and the scratch root that are no declared cache image, not attached, held by no process and whose creator is gone or that were unchanged for 6 h. Leaked processes are trees of repository work (the processes the memory warden manages, never a foreign process) whose owner is gone (reparented to init or a reaper), that no live capacity grant covers and that are at least 15 min old and 64 MB big; they get SIGTERM, then SIGKILL after 5 s.",
@@ -1516,7 +1530,7 @@
       "effect": "query",
       "nativeGraphRequests": ["current-graph", "pinned-graph"],
       "kernel": "runtime",
-      "remote": {"mode": "allowed", "execution": "command", "capability": "graph", "memoryMegabytes": 12288, "seconds": 28800, "adopts": "graph-generation", "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "policy", "kind": "choice", "flag": "--graph-policy", "values": ["fresh", "current"]}]},
+      "remote": {"mode": "allowed", "execution": "command", "capability": "graph", "memoryMegabytes": 6144, "seconds": 28800, "adopts": "graph-generation", "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "policy", "kind": "choice", "flag": "--graph-policy", "values": ["fresh", "current"]}]},
       "requires": "dependencies",
       "synopsis": "graph",
       "summary": { "en": "Print the tool-neutral build graph.", "de": "Gibt den werkzeugneutralen Build-Graphen aus." },
@@ -1946,7 +1960,7 @@
       "effect": "command",
       "kernel": "runtime",
       "nativeHandlers": ["cargo_request::try_run"],
-      "remote": {"verb": "check", "mode": "allowed", "execution": "command", "capability": "cargo", "memoryMegabytes": 8192, "seconds": 3600, "arguments": [{"name": "configuration", "kind": "choice", "flag": "--configuration", "values": ["prototype", "release"]}, {"name": "lib", "kind": "flag", "flag": "--lib"}, {"name": "bins", "kind": "flag", "flag": "--bins"}, {"name": "tests", "kind": "flag", "flag": "--tests"}, {"name": "workspace", "kind": "paths", "min": 1, "max": 1}]},
+      "remote": {"verb": "check", "mode": "allowed", "execution": "command", "capability": "cargo", "memoryMegabytes": 6144, "seconds": 3600, "arguments": [{"name": "configuration", "kind": "choice", "flag": "--configuration", "values": ["prototype", "release"]}, {"name": "lib", "kind": "flag", "flag": "--lib"}, {"name": "bins", "kind": "flag", "flag": "--bins"}, {"name": "tests", "kind": "flag", "flag": "--tests"}, {"name": "workspace", "kind": "paths", "min": 1, "max": 1}]},
       "requires": "none",
       "synopsis": "cargo --store=shared|isolated --configuration=prototype|release [--parallelism=<cores>] [--fresh-lane] -- <cargo subcommand> <args> | cargo check [--configuration=prototype|release] [--lib] [--bins] [--tests] <workspace>",
       "summary": { "en": "Compile through the repository's Cargo ingress gate.", "de": "Kompiliert über das Cargo-Eingangstor des Repositorys." },
@@ -1983,7 +1997,7 @@
         {
           "name": "status",
           "effect": "query",
-          "synopsis": "cache status [--deep|--tasks] [--budget=<size>]", "flags": ["--area", "--budget", "--json", "--deep", "--tasks"],
+          "synopsis": "cache status [--deep|--tasks] [--budget=<size>] [--action-key=<sha256> --task=<id>]", "flags": ["--area", "--budget", "--json", "--deep", "--tasks", "--action-key", "--task"],
           "summary": {
             "en": "Print the cache ledger without walking any tree (statfs of each partition plus the recorded sizes; --deep walks everything): every partition and area with its use against its budget, the retired roots and undeclared entries still on disk; with --tasks, a CacheStatus of the selected tool instead.",
             "de": "Gibt die Cache-Bilanz ohne Ablaufen eines Baums aus (statfs jeder Partition plus erfasste Größen; --deep läuft alles ab): jede Partition und jeden Bereich mit Nutzung gegen Budget, die noch vorhandenen stillgelegten Wurzeln und nicht deklarierten Einträge; mit --tasks stattdessen einen CacheStatus des gewählten Werkzeugs."
@@ -2025,7 +2039,7 @@
         },
         { "name": "clear", "synopsis": "cache clear", "flags": [], "summary": { "en": "Empty the cache and print a CacheClear.", "de": "Leert den Cache und gibt einen CacheClear aus." } }
       ],
-      "flags": ["--json", "--dry-run", "--area", "--budget", "--reclaim", "--resource", "--deep", "--remote", "--repair", "--tasks", "--unreferenced"],
+      "flags": ["--json", "--dry-run", "--area", "--budget", "--reclaim", "--resource", "--deep", "--remote", "--repair", "--tasks", "--action-key", "--task", "--unreferenced"],
       "examples": [
         { "command": "repo cache status", "description": { "en": "Show every cache partition and area against its budget.", "de": "Zeigt jede Cache-Partition und jeden Bereich gegen sein Budget." } },
         { "command": "repo cache gc --dry-run", "description": { "en": "List what the collector would remove.", "de": "Listet auf, was der Sammler entfernen würde." } },
@@ -2033,6 +2047,7 @@
         { "command": "repo cache dedupe --dry-run", "description": { "en": "Report how many bytes identical files waste in the declared places.", "de": "Meldet, wie viele Bytes identische Dateien in den deklarierten Orten verschwenden." } },
         { "command": "repo cache verify --deep", "description": { "en": "Re-read and re-hash every indexed optional graph leaf and closure inventory.", "de": "Liest und hasht jedes indexierte optionale Graph-Blatt und Abschluss-Inventar erneut." } },
         { "command": "repo cache status --tasks --tool=bazel", "description": { "en": "Show the Bazel disk cache and build activity.", "de": "Zeigt den Bazel-Disk-Cache und die Build-Aktivität." } },
+        { "command": "repo cache status --tool=semio --tasks --json --action-key=0000000000000000000000000000000000000000000000000000000000000000 --task=@semio-tech/repo-launcher-go:test", "description": { "en": "Inspect a local Semio action receipt.", "de": "Prüft einen lokalen Semio-Aktionsbeleg." } },
         { "command": "repo cache clear", "description": { "en": "Empty the Nx task cache.", "de": "Leert den Nx-Task-Cache." } }
       ],
       "notes": [
@@ -2269,7 +2284,7 @@
       "nativeHandlers": ["rust_change::try_run", "fleet::try_run"],
       "remote": {"verb": "clean", "mode": "allowed", "execution": "command", "capability": "clean", "memoryMegabytes": 64, "seconds": 600, "arguments": [{"name": "names", "kind": "names", "min": 1, "max": 32}]},
       "requires": "none",
-      "synopsis": "fleet status|hostname|broken|schedule|collect|run",
+      "synopsis": "fleet status|hostname|broken|schedule|collect|run|why-not-ready|mesh",
       "summary": {
         "en": "Show one picture of the shared workspace: who runs what (phase, progress, age, priority, code freshness), the queues with waiting-time estimates, memory admitted against really used, the Bazel servers, storage against its budgets, the sealed implementation and the last graph generation.",
         "de": "Zeigt ein Gesamtbild des gemeinsamen Arbeitsbereichs: wer was ausführt (Phase, Fortschritt, Alter, Priorität, Aktualität des Codes), die Warteschlangen mit Wartezeitschätzungen, zugesagter gegen tatsächlich genutzten Speicher, die Bazel-Server, den Speicher auf dem Datenträger gegen seine Budgets, die versiegelte Implementierung und die letzte Graph-Generation."
@@ -2327,6 +2342,22 @@
             "en": "Ask workers to clean up after themselves: writes one signed request per worker into the fleet store, each worker's own role verifies it and runs its own collectors for the named classes of a closed set (unit cache, content store, ticket output, overlays, leaked images; never a command or a path), and answers with the bytes freed per class, what it kept and why, and a typed refusal when it is busy or does not know a class; the command waits for the answers within --wait with progress and Ctrl-C withdraws unfinished requests. --dry-run reports what would be freed, --no-wait prints the request ids, `status <id>` reads one answer.",
             "de": "Bittet Worker, hinter sich aufzuräumen: schreibt je Worker eine signierte Anfrage in den Flottenspeicher, die eigene Rolle jedes Workers prüft sie und führt ihre eigenen Sammler für die genannten Klassen einer geschlossenen Menge aus (Einheiten-Cache, Inhaltsspeicher, Ticket-Ausgabe, Overlays, verwaiste Images; nie ein Befehl oder ein Pfad) und antwortet mit den freigegebenen Bytes je Klasse, was sie behielt und warum, und einer typisierten Ablehnung, wenn sie beschäftigt ist oder eine Klasse nicht kennt; der Befehl wartet innerhalb von --wait mit Fortschritt auf die Antworten, Strg-C zieht unfertige Anfragen zurück. --dry-run meldet, was freigegeben würde, --no-wait gibt die Anfrage-Ids aus, `status <id>` liest eine Antwort."
           }
+        },
+        {
+          "name": "mesh",
+          "synopsis": "fleet mesh reach [--json] | fleet mesh call <origin> <verb> [args...] [--json] | fleet mesh probe [--json]",
+          "summary": {
+            "en": "Reach, ask and probe the machines of the fleet over the fleet SSH mesh with the mesh installed for this account, without knowing where it lives: reach prints the reach matrix of this machine (one row per origin with its cause and fix); call runs one verb of the closed gate verb set (ping, status, stopped, resume <pids>, restart-replica, rebaseline <cancel-word>, sync-on, sync-off, adopt <digest>, collect, reap, end-orphans, log) on one peer, prints its answer and exits with its status (a verb outside that set, a wrong argument or a shell is refused before anything starts); probe calls ping (else status) on every roster peer at once with progress and prints one verdict per peer. A machine without a provisioned mesh refuses in English and German (exit 2).",
+            "de": "Erreicht, befragt und prüft die Maschinen der Flotte über das SSH-Netz der Flotte mit dem für dieses Konto installierten Netz, ohne dessen Ort zu kennen: reach gibt die Erreichbarkeitsmatrix dieser Maschine aus (eine Zeile je Origin mit Ursache und Abhilfe); call führt ein Verb der geschlossenen Gate-Verbmenge (ping, status, stopped, resume <pids>, restart-replica, rebaseline <Abbruchwort>, sync-on, sync-off, adopt <Digest>, collect, reap, end-orphans, log) auf einem Peer aus, gibt dessen Antwort aus und endet mit dessen Status (ein Verb außerhalb der Menge, ein falsches Argument oder eine Shell wird abgelehnt, bevor etwas startet); probe ruft ping (sonst status) bei jedem Peer des Verzeichnisses gleichzeitig mit Fortschritt auf und gibt ein Urteil je Peer aus. Eine Maschine ohne eingerichtetes Netz lehnt auf Englisch und Deutsch ab (Exit 2)."
+          }
+        },
+        {
+          "name": "why-not-ready",
+          "synopsis": "fleet why-not-ready [<worker>]",
+          "summary": {
+            "en": "Name the first blocker of every worker (or of one, a short name such as m03 is accepted) from the fleet store: retired, probation, credential, no readiness record, launcher refusal, disk, memory or the stage it is working in with its fault. Exit 0 when all named workers are ready.",
+            "de": "Nennt das erste Hindernis jedes Workers (oder eines Workers, ein Kurzname wie m03 wird akzeptiert) aus dem Flottenspeicher: ausgemustert, Bewährung, Zugangsdaten, kein Bereitschaftseintrag, Launcher-Verweigerung, Datenträger, Speicher oder die Stufe, in der er arbeitet, mit ihrem Fehler. Exit 0, wenn alle genannten Worker bereit sind."
+          }
         }
       ],
       "flags": [
@@ -2365,12 +2396,31 @@
           "description": { "en": "Ask every worker to sweep its idle ticket output and old overlays and return at once with the request ids.", "de": "Bittet jeden Worker, seine ruhende Ticket-Ausgabe und alte Overlays zu bereinigen, und kehrt sofort mit den Anfrage-Ids zurück." }
         },
         {
+          "command": "repo fleet mesh reach",
+          "description": { "en": "See from this machine which origins the fleet SSH mesh reaches, why not, and the fix for each.", "de": "Zeigt von dieser Maschine aus, welche Origins das SSH-Netz der Flotte erreicht, warum nicht und die Abhilfe je Origin." }
+        },
+        {
+          "command": "repo fleet mesh call g1-m08 status",
+          "description": { "en": "Ask one peer for its gate status over the mesh and exit with the status of the call.", "de": "Fragt einen Peer über das Netz nach seinem Gate-Status und endet mit dem Status des Aufrufs." }
+        },
+        {
+          "command": "repo fleet mesh probe --json",
+          "description": { "en": "Ping every roster peer at once and read one verdict per peer as a document.", "de": "Pingt jeden Peer des Verzeichnisses gleichzeitig an und liefert ein Urteil je Peer als Dokument." }
+        },
+        {
           "command": "repo fleet status --json",
           "description": { "en": "The same summary as one machine-readable document for an agent.", "de": "Dieselbe Zusammenfassung als ein maschinenlesbares Dokument für einen Agenten." }
         },
         {
           "command": "repo fleet status --json --origin=g1-m01 --section=workers",
           "description": { "en": "The full worker record of one machine, as the schema-validated detail document.", "de": "Der vollständige Worker-Eintrag einer Maschine als schemageprüftes Detaildokument." }
+        },
+        {
+          "command": "repo fleet why-not-ready g1-m12",
+          "description": {
+            "en": "See why one worker takes no work: its first blocker, in English and German.",
+            "de": "Zeigt, warum ein Worker keine Arbeit annimmt: sein erstes Hindernis, auf Englisch und Deutsch."
+          }
         }
       ],
       "notes": [
@@ -2802,6 +2852,7 @@
     {
       "name": "serve",
       "effect": "command",
+      "nativeHandlers": ["serve_status::try_run"],
       "kernel": "runtime",
       "requires": "none",
       "synopsis": "serve start|wait|status|list|logs|stop",

@@ -98,6 +98,9 @@ pub struct PdfInfo {
 }
 
 impl PdfInfo {
+    /// 📇️ Standard dictionary names represented by dedicated fields rather than `extra`.
+    pub const RESERVED_KEYS: &'static [&'static str] = &["Title", "Author", "Subject", "Keywords", "Creator", "Producer", "CreationDate", "ModDate", "Trapped"];
+
     pub fn is_empty(&self) -> bool {
         self == &PdfInfo::default()
     }

@@ -1,0 +1,7 @@
+# Store handback and prepared candidate seam
+
+The isolated `🗑️generated/clipboard-store-handback-candidate.rs` captures the original resident `RetainedCloneSource` lease and issuer before native handback, then admits the actual returned `SnapshotRead` and `ArtifactStoreOneItemPrepared` together under a retained grant. Admission rechecks the live lease, owner, generation, revision, original Source issuer and the Store candidate’s native `validate_prepared` seal before moving either owner. Denial leaves all owners in place; a paid handback returns the same owners, and a drop guard requires handback. The linear semantic-edit string comparisons are charged by their lengths.
+
+`🗑️generated/clipboard-store-handback-bases.json` records exact source hashes. `clipboard-store-handback.json` contains five language-neutral identity cases; an independent JavaScript check passed all five. This is a staged, uncompiled seam, not a native execution test.
+
+The candidate stamp records the original source reference identity before the existing resumable handback, but numeric `NumericPublicationLoan` still must issue an exact post-root identity after the private mutable post is placed in its final `Arc`; the current private-post proof cannot safely be assumed to bind a relocated allocation. Wiring must also consume the returned owners through the Store publication protocol, validate the eventual publication receipt and handle stale/cancelled retirement. No Store CAS, publication, numeric proof join, or native test was performed.

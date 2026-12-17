@@ -1,0 +1,11 @@
+# Stdio Component Cost in the XLSX Playground
+
+The authenticated XLSX prototype cut `764d6db9ed12774bed97001fc1f824d81bcaf06fb60ddf4548208e1ad27dc562` contains 1,399 Cargo units across two Wasip2 roots. Reachability over the recorded unit graph gives 1,384 units for `stdio`, 820 for `stdio-office`, and 805 shared. The `stdio` root alone accounts for 579 units outside the Office root, including 156 SEMIO, 87 PDF, 42 glTF, and 27 DWG units. The Office root contributes 15 exclusive units. Counts identify the build graph, with build scripts and each target configuration counted as separate units.
+
+The production Stdio component imports its router, which builds the full hosted artifact registry and publishes the native openable catalog. The XLSX prototype supplies its own XLSX artifact declaration and the Stdio contract schema. Its package metadata and plugin descriptor both depend on `stdio`, so the sealed source cut currently prepares both components. The prototype selection and completion contracts currently authorize one package substitution per playground.
+
+A prototype-only Stdio component would need a declared dependency and descriptor contract, with tested behavior for app discovery and file opening. The cut planner, completion reader, and activation verifier would need to authenticate each substitution in the same source cut. The production plugin catalog and its dependency closure would continue to have their own acceptance tests. The 579 exclusive units establish the size of the opportunity. Browser startup and memory gains require measurements on a verified replacement cut.
+
+## Measured browser core modules
+
+The transpiled core modules of this exact cut measured 235.61 MiB for Stdio, including 210.73 MiB of Wasm code, and 178.86 MiB for the Office XLSX component, including 165.97 MiB of code. The previous authenticated Office prototype had a 141.1 MiB core. The dispatch split brought each of the six measured compiler units under its compilation budget and the linked Office prototype grew by about 37.8 MiB between the recorded cuts. These measurements came from the Wasm section lengths in the two core modules. Release output and browser startup require separate measurements.

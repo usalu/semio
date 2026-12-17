@@ -128,6 +128,14 @@ export async function awaitFleetSettlesV1():Promise<void>{
  if(settling.size>0)await Promise.allSettled([...settling]);
 }
 
+/** 🏁️ The ports of the end of a fleet hit: the hit is counted, the slot claims it started are settled, and only then is the placement recorded and the unit reported as served. */
+export type FleetHitEndV1=Readonly<{count():void;settle():Promise<void>;place():void}>;
+
+/** 🏁️ Ends a fleet hit in its causal order (count, settle, place) and returns the exit code of the served unit, `0`: the process may end only after the claims settled, so the fleet never keeps a claim of a unit that was already served. */
+export async function endFleetHitV1(ports:FleetHitEndV1):Promise<0>{
+ ports.count();await ports.settle();ports.place();return 0;
+}
+
 /** 🫀️ A claim this process holds at the fleet cache and keeps alive while it compiles. `park` gives the claim back while the unit waits for local admission (a unit that does not compile must not keep other machines waiting for it), `resume` takes it again once the unit is about to run: `"granted"`, or `"lost"` when another machine took it meanwhile (the unit then compiles without a claim and the first stored result wins). */
 export type FleetHoldV1=Readonly<{release():Promise<void>;stop():void;lost():boolean;park():Promise<void>;resume():Promise<"granted"|"lost">}>;
 

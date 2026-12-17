@@ -1,0 +1,45 @@
+{
+  "order": [
+    "width",
+    "length",
+    "embedment",
+    "baseInclinationDeg",
+    "settlementLimit",
+    "loadCases",
+    "baseInterfaceFrictionDeg",
+    "clearBaseInterfaceFrictionDeg",
+    "baseInterfaceReference",
+    "clearBaseInterfaceReference"
+  ],
+  "tags": {
+    "loadCases": 6,
+    "baseInterfaceFrictionDeg": 7,
+    "clearBaseInterfaceFrictionDeg": 8,
+    "baseInterfaceReference": 9,
+    "clearBaseInterfaceReference": 10
+  },
+  "cases": [
+    {},
+    {
+      "baseInterfaceFrictionDeg": null,
+      "clearBaseInterfaceFrictionDeg": null,
+      "baseInterfaceReference": null,
+      "clearBaseInterfaceReference": null
+    },
+    {
+      "baseInterfaceFrictionDeg": 0.5,
+      "clearBaseInterfaceFrictionDeg": true,
+      "baseInterfaceReference": "ref",
+      "clearBaseInterfaceReference": true
+    },
+    {
+      "loadCases": {
+        "removed": [],
+        "inserted": [],
+        "moved": [],
+        "modified": []
+      }
+    }
+  ],
+  "wireHex": "320039000000000000e03f40014a037265665001"
+}

@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "units": "metres",
+  "contract": "certified-through-pilot-ideal-v-thread",
+  "stock": {
+    "shape": "certifiedAlignedBox",
+    "material": "mildSteel",
+    "min": [
+      -0.04,
+      -0.03,
+      -0.01
+    ],
+    "max": [
+      0.04,
+      0.03,
+      0
+    ]
+  },
+  "pilot": {
+    "certificate": "liveThroughBore",
+    "center": [
+      0,
+      0
+    ],
+    "radius": 0.0025,
+    "axis": [
+      0,
+      0,
+      1
+    ]
+  },
+  "tool": {
+    "form": "symmetricV",
+    "hand": "right",
+    "flankAngle": 1.0471975511965976,
+    "minorRadius": 0.0025,
+    "majorRadius": 0.003,
+    "pitch": 0.001,
+    "threadDepth": 0.006,
+    "leadIn": 0.001,
+    "overtravel": 0.001,
+    "fluteLength": 0.02,
+    "maxStroke": 0.012,
+    "rpm": 120,
+    "colletRadius": 0.008,
+    "colletLength": 0.035
+  },
+  "entry": [
+    0,
+    0,
+    0
+  ],
+  "expected": {
+    "engagementTop": -0.001,
+    "engagementBottom": -0.007,
+    "fullTurns": 6,
+    "feedTravel": 0.009,
+    "spindleTurns": 9,
+    "feedSpeed": 0.002,
+    "removedVolume": 1.4510394913873742e-8,
+    "profileHalfWidth": 0.0002886751345948129
+  },
+  "cases": [
+    {
+      "id": "right-hand-reference",
+      "accept": true
+    },
+    {
+      "id": "left-hand-reference",
+      "tool": {
+        "hand": "left"
+      },
+      "accept": true
+    },
+    {
+      "id": "no-pilot",
+      "pilot": {
+        "certificate": "none"
+      },
+      "accept": false
+    },
+    {
+      "id": "blind-pilot",
+      "pilot": {
+        "certificate": "blindBore"
+      },
+      "accept": false
+    },
+    {
+      "id": "wrong-material",
+      "stock": {
+        "material": "timber"
+      },
+      "accept": false
+    },
+    {
+      "id": "wrong-shape",
+      "stock": {
+        "shape": "mesh"
+      },
+      "accept": false
+    },
+    {
+      "id": "pilot-mismatch",
+      "pilot": {
+        "radius": 0.0026
+      },
+      "accept": false
+    },
+    {
+      "id": "entry-offset",
+      "entry": [
+        0.001,
+        0,
+        0
+      ],
+      "accept": false
+    },
+    {
+      "id": "off-axis",
+      "pilot": {
+        "axis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "accept": false
+    },
+    {
+      "id": "major-too-small",
+      "tool": {
+        "majorRadius": 0.0025
+      },
+      "accept": false
+    },
+    {
+      "id": "intersecting-flanks",
+      "tool": {
+        "pitch": 0.0004
+      },
+      "accept": false
+    },
+    {
+      "id": "short-engagement",
+      "tool": {
+        "threadDepth": 0.0005
+      },
+      "accept": false
+    },
+    {
+      "id": "short-flute",
+      "tool": {
+        "fluteLength": 0.007
+      },
+      "accept": false
+    },
+    {
+      "id": "short-stroke",
+      "tool": {
+        "maxStroke": 0.008
+      },
+      "accept": false
+    },
+    {
+      "id": "collet-in-stock",
+      "tool": {
+        "fluteLength": 0.0075
+      },
+      "accept": false
+    },
+    {
+      "id": "collet-obstruction",
+      "obstacle": {
+        "min": [
+          -0.004,
+          -0.004,
+          0.02
+        ],
+        "max": [
+          0.004,
+          0.004,
+          0.03
+        ]
+      },
+      "accept": false
+    },
+    {
+      "id": "flute-obstruction",
+      "obstacle": {
+        "min": [
+          0.0028,
+          -0.001,
+          0.005
+        ],
+        "max": [
+          0.004,
+          0.001,
+          0.008
+        ]
+      },
+      "accept": false
+    },
+    {
+      "id": "bad-hand",
+      "tool": {
+        "hand": "unknown"
+      },
+      "accept": false
+    },
+    {
+      "id": "bad-form",
+      "tool": {
+        "form": "rounded"
+      },
+      "accept": false
+    },
+    {
+      "id": "pilot-wall-breach",
+      "tool": {
+        "majorRadius": 0.04
+      },
+      "accept": false
+    }
+  ]
+}

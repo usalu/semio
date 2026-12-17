@@ -1,0 +1,10 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml
+@@ -55,7 +55,6 @@
+ semio-framework-trace = { workspace = true }
+ semio-s-artifact-draw-drawing-examples = { workspace = true }
+ semio-s-artifact-draw-drawing-mutations = { workspace = true }
+-semio-s-artifact-stdio-pdf = { workspace = true }
+ serde_json = { workspace = true }
+ semio-s-artifact-draw-drawing-io = { workspace = true, features = ["testkit"] }
+ semio-s-artifact-draw-drawing-scene = { workspace = true, features = ["testkit"] }

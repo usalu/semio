@@ -1,0 +1,16 @@
+detail	observed	product	condition	days	limit	expected
+membrane	inspection		covered			Protected
+adhesive	inspection		other-protection			Protected
+membrane	inspection		planned			Unknown
+membrane			covered			Unknown
+	inspection		covered			Unknown
+membrane	exposure-log	product-guide	exposed	10	30	Within
+membrane	exposure-log	product-guide	exposed	30	30	Within
+membrane	exposure-log	product-guide	exposed	31	30	Exceeded
+membrane	exposure-log		exposed	31	30	Unknown
+membrane		product-guide	exposed	31	30	Unknown
+membrane	exposure-log	product-guide	exposed		30	Unknown
+membrane	exposure-log	product-guide	exposed	31		Unknown
+membrane	exposure-log	product-guide	exposed	-1	30	Unknown
+membrane	exposure-log	product-guide	exposed	31	NaN	Unknown
+membrane	exposure-log	product-guide	unknown	31	30	Unknown

@@ -1,0 +1,771 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
+@@ -15,6 +15,31 @@
+ use std::{cell::RefCell,rc::Rc};
+ use semio_framework_value::retirement::controlled::ControlledRetirement;
+ use semio_framework_value::{RetainedAllocationEffect,RetirementDemand,ValueError,ValueRefusalKind,retained_clone::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep}};
++#[path="🖼️candidate-raster/🦀️.rs"]
++mod candidate_raster;
++#[path="🖼️candidate-assets/🦀️.rs"]
++mod candidate_assets;
++use candidate_assets::CandidateAssets;
++#[path="🧮candidate-json/🦀️.rs"]
++mod candidate_json;
++#[path="🗺scene-bindings/🦀️.rs"]
++mod scene_bindings;
++#[path="📃scene-json-source/🦀️.rs"]
++mod scene_json_source;
++#[path="✍scene-json-turn/🦀️.rs"]
++mod scene_json_turn;
++#[path="📐artboard-work/🦀️.rs"]
++mod artboard_work;
++#[path="📦owned-lane/🦀️.rs"]
++mod owned_lane;
++use owned_lane::{OwnedLane,LaneSegment,LaneView};
++#[path="🖼framing-work/🦀️.rs"]
++mod framing_work;
++use framing_work::FramingWork;
++use artboard_work::ArtboardWork;
++use candidate_json::CandidateJson;
++use scene_json_source::{RasterText,SceneFrame};
++
+ const KIND:&str="semio.draw.mounted-vector";
+ const INSTANCES:usize=64;
+ const SHELLS:usize=256;
+@@ -28,18 +53,45 @@
+ pub fn paint_limits()->PaintedSceneLimits{PaintedSceneLimits{max_nodes:1024,max_segments:65536,max_points:262144,max_contours:65536,max_work:1000000000}}
+ struct State{
+  identity:SceneIdentity,job_id:u64,producer:Option<DocumentVectorJob<'static>>,cache:Option<ScenePaintJob>,paint_cleanup:Option<ScenePaintRetirement>,cleanup:Option<DocumentVectorRetirement<'static>>,returned:Option<ControlledRetirement<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>>,
++ raster:Option<CandidateAssets>,assets:Option<Vec<RasterText>>,assets_retire:Option<ControlledRetirement<Vec<RasterText>>>,retire_assets:bool,
++ lane_spare:Option<Vec<LaneSegment>>,lane_spare_retire:Option<ControlledRetirement<Vec<LaneSegment>>>,lane:Option<OwnedLane>,lane_retire:Option<ControlledRetirement<OwnedLane>>,
++ framing_work:Option<FramingWork>,framing:Option<[f64;4]>,artboard_work:Option<ArtboardWork>,json_stage:Option<CandidateJson>,frame:Option<SceneFrame>,json:Option<String>,json_retire:Option<ControlledRetirement<String>>,retire_json:bool,
+  visual:Option<PreparedScene>,discard:Option<PreparedSceneCloseJob>,raw_discard:Option<ScenePlanCloseJob>,cancelled:bool,work:u64,
+  scan:Option<SceneKeyScan>,keys:Option<SceneKeys>,delta:Option<SceneDelta>,decided:bool,staged:Option<DocumentScenePlan>,alias:Option<SceneIdentity>,
+ }
+ impl State{
+- fn new(identity:SceneIdentity,job_id:u64,read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>)->Self{Self{identity,job_id,producer:Some(DocumentVectorJob::from_snapshot_read(read,limits(),algorithms())),cache:None,paint_cleanup:None,cleanup:None,returned:None,visual:None,discard:None,raw_discard:None,cancelled:false,work:0,scan:Some(SceneKeyScan::new(limits().max_nodes,limits().max_references)),keys:None,delta:None,decided:false,staged:None,alias:None}}
+- fn transfer(&mut self,adopt:bool){if let Some(mut cache)=self.cache.take(){if !adopt{cache.cancel();}let(cleanup,output)=cache.into_retirement();self.paint_cleanup=Some(cleanup);if adopt{self.visual=Some(output.expect("only complete cache output may publish"));}else if let Some(scene)=output{self.discard=Some(PreparedSceneCloseJob::new(scene));}}if let Some(job)=self.producer.take(){let(cleanup,output)=job.into_retirement();self.cleanup=Some(cleanup);if let Some(plan)=output{self.raw_discard=Some(ScenePlanCloseJob::new(plan));}}if let Some(plan)=self.staged.take(){self.raw_discard=Some(ScenePlanCloseJob::new(plan));}}
+- fn cleanup_pending(&self)->bool{self.paint_cleanup.is_some()||self.discard.is_some()||self.raw_discard.is_some()||self.cleanup.is_some()||self.returned.is_some()}
++ fn new(identity:SceneIdentity,job_id:u64,read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>)->Self{Self{identity,job_id,producer:Some(DocumentVectorJob::from_snapshot_read(read,limits(),algorithms())),cache:None,paint_cleanup:None,cleanup:None,returned:None,raster:None,assets:None,assets_retire:None,retire_assets:false,lane_spare:None,lane_spare_retire:None,lane:None,lane_retire:None,framing_work:None,framing:None,artboard_work:None,json_stage:None,frame:None,json:None,json_retire:None,retire_json:false,visual:None,discard:None,raw_discard:None,cancelled:false,work:0,scan:Some(SceneKeyScan::new(limits().max_nodes,limits().max_references)),keys:None,delta:None,decided:false,staged:None,alias:None}}
++ fn transfer(&mut self,adopt:bool){if !adopt{self.cancelled=true;if let Some(stage)=self.json_stage.as_mut(){stage.cancel()}self.retire_json=true;if let Some(raster)=self.raster.as_mut(){raster.cancel();}self.retire_assets=true;}if let Some(mut cache)=self.cache.take(){if !adopt{cache.cancel();}let(cleanup,output)=cache.into_retirement();self.paint_cleanup=Some(cleanup);if adopt{self.visual=Some(output.expect("only complete cache output may publish"));}else if let Some(scene)=output{self.discard=Some(PreparedSceneCloseJob::new(scene));}}if let Some(job)=self.producer.take(){let(cleanup,output)=job.into_retirement();self.cleanup=Some(cleanup);if let Some(plan)=output{self.raw_discard=Some(ScenePlanCloseJob::new(plan));}}if let Some(plan)=self.staged.take(){self.raw_discard=Some(ScenePlanCloseJob::new(plan));}}
++ fn cleanup_pending(&self)->bool{self.paint_cleanup.is_some()||self.discard.is_some()||self.raw_discard.is_some()||self.cleanup.is_some()||self.returned.is_some()||self.cancelled&&self.raster.is_some()||self.assets_retire.is_some()||self.retire_assets&&self.assets.is_some()||self.retire_json&&(self.json_stage.is_some()||self.json.is_some())||self.json_retire.is_some()||self.retire_json&&(self.artboard_work.is_some()||self.frame.is_some()||self.framing_work.is_some()||self.framing.is_some()||self.lane.is_some()||self.lane_spare.is_some())||self.lane_retire.is_some()||self.lane_spare_retire.is_some()}
+  fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,PluginLifecycleFailure>{
+   let grant=effect.grant();
+   if grant.maximum_items==0||grant.maximum_depth==0{return Ok(RetainedCloneStep::Progress(Default::default()));}
+   let progress=RetainedCloneProgress{copied_items:1,..Default::default()};
+-  if let Some(child)=&mut self.returned{
++  if let Some(child)=&mut self.lane_retire{if !child.terminal_is_empty(){return plugin_settle_poll(child.step(body,effect))}plugin_pay_unit(effect)?;self.lane_retire=None;
++  }else if self.retire_json&&self.lane.is_some(){plugin_pay_unit(effect)?;self.lane_retire=Some(ControlledRetirement::retain(self.lane.take().unwrap()));
++  }else if let Some(child)=&mut self.lane_spare_retire{if !child.terminal_is_empty(){return plugin_settle_poll(child.step(body,effect))}plugin_pay_unit(effect)?;self.lane_spare_retire=None;
++  }else if self.retire_json&&self.lane_spare.is_some(){plugin_pay_unit(effect)?;self.lane_spare_retire=Some(ControlledRetirement::retain(self.lane_spare.take().unwrap()));
++  }else if self.retire_json&&self.json_stage.is_none()&&(self.artboard_work.is_some()||self.frame.is_some()||self.framing_work.is_some()||self.framing.is_some()){
++   plugin_pay_unit(effect)?;if self.artboard_work.is_some(){self.artboard_work=None}else if self.frame.is_some(){self.frame=None}else if self.framing_work.is_some(){self.framing_work=None}else{self.framing=None}
++  }else if self.retire_json&&self.json_stage.is_some(){
++   let child=self.json_stage.as_mut().unwrap();
++   if !child.terminal_is_empty(){return child.close_step(body,effect)}
++   plugin_pay_unit(effect)?;self.json_stage=None;
++  }else if let Some(child)=&mut self.json_retire{
++   if !child.terminal_is_empty(){return plugin_settle_poll(child.step(body,effect))}
++   plugin_pay_unit(effect)?;self.json_retire=None;
++  }else if self.retire_json&&self.json.is_some(){
++   plugin_pay_unit(effect)?;self.json_retire=Some(ControlledRetirement::retain(self.json.take().unwrap()));
++  }else if self.cancelled&&self.raster.is_some(){
++   let child=self.raster.as_mut().unwrap();
++   if !child.terminal_is_empty(){return child.close_step(body,effect)}
++   plugin_pay_unit(effect)?;self.raster=None;
++  }else if let Some(child)=&mut self.assets_retire{
++   if !child.terminal_is_empty(){return plugin_settle_poll(child.step(body,effect))}
++   plugin_pay_unit(effect)?;self.assets_retire=None;
++  }else if self.retire_assets&&self.assets.is_some(){
++   plugin_pay_unit(effect)?;self.assets_retire=Some(ControlledRetirement::retain(self.assets.take().unwrap()));
++  }else if let Some(child)=&mut self.returned{
+    if !child.terminal_is_empty(){return plugin_settle_poll(child.step(body,effect));}
+    plugin_pay_unit(effect)?;
+    self.returned=None;
+@@ -69,13 +121,22 @@
+  }
+  fn demands(&self,body:usize)->Result<[usize;4],ValueError>{
+   macro_rules! child{($child:expr)=>{if let Some(child)=$child{if child.terminal_is_empty(){return Ok([0,0,0,1]);}let demand=child.next_demand(body)?;return Ok([demand.copy_bytes,demand.capacity_bytes,demand.release_bytes,demand.depth]);}}}
++  child!(&self.lane_retire);if self.retire_json&&self.lane.is_some(){return Ok([0,0,0,1])}
++  child!(&self.lane_spare_retire);if self.retire_json&&self.lane_spare.is_some(){return Ok([0,0,0,1])}
++  if self.retire_json&&self.json_stage.is_none()&&(self.artboard_work.is_some()||self.frame.is_some()||self.framing_work.is_some()||self.framing.is_some()){return Ok([0,0,0,1])}
++  if self.retire_json{if let Some(child)=&self.json_stage{if child.terminal_is_empty(){return Ok([0,0,0,1])}let d=child.close_demand(body)?;return Ok([d.copy_bytes,d.capacity_bytes,d.release_bytes,d.depth]);}}
++  child!(&self.json_retire);
++  if self.retire_json&&self.json.is_some(){return Ok([0,0,0,1])}
++  if self.cancelled{if let Some(child)=&self.raster{if child.terminal_is_empty(){return Ok([0,0,0,1])}let d=child.close_demand(body)?;return Ok([d.copy_bytes,d.capacity_bytes,d.release_bytes,d.depth]);}}
++  child!(&self.assets_retire);
++  if self.retire_assets&&self.assets.is_some(){return Ok([0,0,0,1]);}
+   child!(&self.returned);
+   if self.cleanup.as_ref().is_some_and(DocumentVectorRetirement::source_pending){return Ok([0,0,0,1]);}
+   child!(&self.paint_cleanup);child!(&self.discard);child!(&self.raw_discard);child!(&self.cleanup);
+   Ok([0;4])
+  }
+  fn begin_close(&mut self){self.cancelled=true;self.transfer(false);if let Some(scene)=self.visual.take(){self.discard=Some(PreparedSceneCloseJob::new(scene));}}
+- fn empty(&self)->bool{self.producer.is_none()&&self.cache.is_none()&&self.paint_cleanup.is_none()&&self.cleanup.is_none()&&self.returned.is_none()&&self.visual.is_none()&&self.discard.is_none()&&self.raw_discard.is_none()&&self.staged.is_none()}
++ fn empty(&self)->bool{self.producer.is_none()&&self.cache.is_none()&&self.paint_cleanup.is_none()&&self.cleanup.is_none()&&self.returned.is_none()&&self.visual.is_none()&&self.discard.is_none()&&self.raw_discard.is_none()&&self.staged.is_none()&&self.raster.is_none()&&self.assets.is_none()&&self.assets_retire.is_none()&&self.json_stage.is_none()&&self.json.is_none()&&self.json_retire.is_none()&&self.artboard_work.is_none()&&self.frame.is_none()&&self.framing_work.is_none()&&self.framing.is_none()&&self.lane_spare.is_none()&&self.lane_spare_retire.is_none()&&self.lane.is_none()&&self.lane_retire.is_none()}
+ }
+ #[derive(Clone,Copy)]
+ struct Instance{identity:SceneIdentity,candidate:Option<usize>,visual:Option<usize>,pending:Option<usize>,failed:bool}
+@@ -98,7 +159,7 @@
+  let Some(old)=visual_shell(identity,slot)else{return Some(None)};
+  let Ok(mut owner)=old.try_borrow_mut()else{return None};
+  let Some(previous)=owner.as_mut().filter(|previous|previous.visual.as_ref().is_some_and(|scene|scene.flatness.to_bits()==CANVAS_FLATNESS.to_bits()))else{return Some(None)};
+- let delta=previous.keys.as_ref().and_then(|old|scene_delta(old,keys));
++ let delta=if previous.assets.is_some(){None}else{previous.keys.as_ref().and_then(|old|scene_delta(old,keys))};
+  if delta.as_ref().is_some_and(|delta|!delta.geometry){previous.alias=Some(identity);}
+  Some(delta)
+ }
+@@ -138,7 +199,8 @@
+    }
+    if !state.decided{
+     let Some(keys)=state.keys.as_ref()else{return abort(state,self.identity,self.slot,b"drawing.geometry.owner-missing")};
+-    let Some(delta)=decide(self.identity,self.slot,keys)else{return JobStep::Running(None)};
++     let has_assets=state.producer.as_ref().and_then(|producer|producer.document()).is_some_and(|document|!document.assets.is_empty());
++     let delta=if has_assets{None}else{let Some(delta)=decide(self.identity,self.slot,keys)else{return JobStep::Running(None)};delta};
+     if let Some(delta)=&delta{if state.producer.as_mut().is_none_or(|producer|producer.restrict(&delta.roots).is_err()){return abort(state,self.identity,self.slot,b"drawing.geometry.owner-missing")}}
+     state.delta=delta;state.decided=true;
+     continue;
+@@ -146,7 +208,8 @@
+    if state.cache.is_some()||state.staged.is_some(){
+     if !state.producer.as_ref().is_some_and(|producer|producer.snapshot_authority_matches(self.identity.generation,self.identity.revision)){state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.stale-source".to_vec());}
+     if state.cache.as_ref().is_some_and(|cache|cache.result().is_err()){
+-     let old=if state.delta.is_none(){visual_shell(self.identity,self.slot)}else{None};
++      let has_assets=state.producer.as_ref().and_then(|producer|producer.document()).is_some_and(|document|!document.assets.is_empty());
++      let old=if state.delta.is_none()&&!has_assets{visual_shell(self.identity,self.slot)}else{None};
+      let guard=old.as_ref().and_then(|shell|shell.try_borrow().ok());
+      let source=guard.as_ref().and_then(|owner|(**owner).as_ref()).and_then(|owner|owner.visual.as_ref());
+      let Some(cache)=state.cache.as_mut()else{return JobStep::Failed(b"drawing.geometry.owner-missing".to_vec())};let result=cache.advance_original_reusing(cx,source);let actual=cache.last_turn_work();state.work+=actual;match result{
+@@ -154,7 +217,8 @@
+       Err(error)=>{state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(error.domain_message().as_bytes().to_vec());}
+      }
+     }
+-    if state.cache.as_ref().is_some_and(|cache|cache.result().is_ok())||state.cache.is_none()&&state.staged.is_some(){
++     if state.cache.as_ref().and_then(|cache|cache.result().ok()).is_some_and(|scene|!scene.plan.assets.is_empty())&&(state.assets.is_none()||state.raster.is_some()||state.lane.as_ref().is_none_or(|lane|!lane.ready())){return JobStep::Running(None)}
++     if state.cache.as_ref().is_some_and(|cache|cache.result().is_ok())||state.cache.is_none()&&state.staged.is_some(){
+      let authority=state.producer.as_ref().is_some_and(|producer|producer.snapshot_authority_matches(self.identity.generation,self.identity.revision));
+      if authority&&state.delta.is_some(){match patch(self.identity,self.slot,state){None=>return JobStep::Running(None),Some(false)=>return abort(state,self.identity,self.slot,b"drawing.geometry.patch-lost"),Some(true)=>{}}}
+      else if authority{let Some(cache)=state.cache.as_mut()else{return JobStep::Failed(b"drawing.geometry.owner-missing".to_vec())};match adopt(self.identity,self.slot,cache){None=>return JobStep::Running(None),Some(false)=>{if cache.forgo_reuse(){continue;}state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.reuse-lost".to_vec());},Some(true)=>{}}}
+@@ -171,8 +235,77 @@
+   }JobStep::Running((state.work!=previous_work).then(||state.work.to_le_bytes().to_vec()))
+  }
+  }
++impl GeometryJob{
++ /// 🖼️ Prepares the complete URI table while the candidate scene remains private and stable.
++ fn raster_phase(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  let current=MOUNTED.with(|r|r.borrow().instances[self.identity.instance as usize%INSTANCES].is_some_and(|i|i.identity.matches(self.identity)&&i.candidate==Some(self.slot)));
++  if !current{return Ok(true)}
++  let mut shell=match self.shell.try_borrow_mut(){Ok(shell)=>shell,Err(_)=>return Ok(false)};
++  let Some(state)=shell.as_mut()else{return Ok(true)};
++  if state.cancelled||state.job_id!=self.job||!state.identity.matches(self.identity){return Ok(true)}
++  if !state.producer.as_ref().is_some_and(|producer|producer.snapshot_authority_matches(self.identity.generation,self.identity.revision)){return Ok(true)}
++  let Some(cache)=state.cache.as_ref()else{return Ok(true)};
++  let Ok(scene)=cache.result()else{return Ok(true)};
++  let plan=&scene.plan;
++  if plan.assets.is_empty(){return Ok(true)}
++  let result=(||->Result<bool,OriginalTurnFailure>{
++   if state.raster.is_none()&&state.assets.is_none(){
++    let grant=cx.retained_grant();let bytes=std::mem::size_of::<Option<CandidateAssets>>()+std::mem::size_of::<CandidateAssets>();
++    if cx.should_yield()||cx.fuel_remaining()==0||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Ok(false)}
++    state.raster=Some(CandidateAssets::new(self.identity,self.job,plan,67_108_864,89_478_488));
++    cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(false)
++   }
++   if let Some(stage)=state.raster.as_mut(){
++    if state.assets.is_none(){
++     if !stage.ready(self.identity,self.job,plan){stage.advance(self.identity,self.job,plan,cx)?;return Ok(false)}
++     let grant=cx.retained_grant();let extra=std::mem::size_of::<Option<Vec<RasterText>>>();
++     if cx.should_yield()||cx.fuel_remaining()==0||grant.maximum_items<2||grant.maximum_copy_bytes<extra||grant.maximum_depth==0{return Ok(false)}
++     let child=RetainedCloneGrant{maximum_items:grant.maximum_items-1,maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};
++     let Some((assets,mut progress))=stage.take(self.identity,self.job,plan,child)else{return Ok(false)};
++     state.assets=Some(assets);progress.copied_items+=1;progress.copied_bytes+=extra;
++     cx.consume_retained(progress)?;cx.consume_fuel(1);return Ok(false)
++    }
++    if !stage.terminal_is_empty(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"drawing.candidate-assets-not-closed").into())}
++    let grant=cx.retained_grant();let bytes=std::mem::size_of::<Option<CandidateAssets>>();
++    if cx.should_yield()||cx.fuel_remaining()==0||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Ok(false)}
++    state.raster=None;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);
++   }
++   if state.assets.is_none(){return Ok(false)}
++   if state.framing.is_none(){
++    if state.framing_work.is_none(){let document=state.producer.as_ref().and_then(|producer|producer.document()).ok_or_else(||ValueError::invariant("drawing.viewer.snapshot-missing"))?;let g=cx.retained_grant();let bytes=std::mem::size_of::<Option<FramingWork>>();if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(false)}state.framing_work=Some(FramingWork::new(document));cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(false)}
++    let work=state.framing_work.as_mut().unwrap();if !work.done(){let g=cx.retained_grant();let bytes=std::mem::size_of::<FramingWork>();if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(false)}let p=work.step(scene,g);cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++    let g=cx.retained_grant();let bytes=std::mem::size_of::<Option<FramingWork>>()+std::mem::size_of::<Option<[f64;4]>>();if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(false)}state.framing=work.result();state.framing_work=None;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(false)
++   }
++   if let Some(lane)=state.lane.as_mut(){if lane.ready(){return Ok(true)}let fuel=cx.fuel_remaining();if fuel==0||cx.should_yield(){return Ok(false)}let units=usize::try_from(fuel.min(1024)).unwrap_or(1024);let turn=lane.step(self.identity,self.job,units,cx.retained_grant());semio_framework_job::receive_original_retained_work(cx,turn)?;return Ok(false)}
++   if state.json.is_some(){
++    if state.lane_spare.is_none(){let g=cx.retained_grant();let bytes=std::mem::size_of::<Option<Vec<LaneSegment>>>();if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(false)}state.lane_spare=Some(Vec::new());cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(false)}
++    let spare=state.lane_spare.as_mut().unwrap();let count=state.json.as_ref().unwrap().len().div_ceil(semio_ui_contract::window_resource::WINDOW_RESOURCE_MAX_BYTES-3);
++    if spare.capacity()<count{let g=cx.retained_grant();let capacity=count.checked_mul(std::mem::size_of::<LaneSegment>()).ok_or_else(||ValueError::invariant("drawing.viewer.lane-capacity"))?;if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_capacity_bytes<capacity{return Ok(false)}let result=spare.try_reserve_exact(count);let p=RetainedCloneProgress{copied_items:1,retained_capacity_bytes:spare.capacity()*std::mem::size_of::<LaneSegment>(),..Default::default()};cx.consume_retained(p)?;cx.consume_fuel(1);if result.is_err(){return Err(ValueError::invariant("drawing.viewer.lane-allocation").into())}return Ok(false)}
++    let g=cx.retained_grant();let extra=std::mem::size_of::<Option<OwnedLane>>()+std::mem::size_of::<Option<String>>()+std::mem::size_of::<Option<Vec<LaneSegment>>>();if cx.should_yield()||cx.fuel_remaining()<2||g.maximum_items<2||g.maximum_depth==0||g.maximum_copy_bytes<extra{return Ok(false)}let child=RetainedCloneGrant{maximum_items:g.maximum_items-1,maximum_copy_bytes:g.maximum_copy_bytes-extra,..g};
++    let json=state.json.take().unwrap();let spare=state.lane_spare.take().unwrap();match OwnedLane::admit(self.identity,self.job,json,spare,child){Ok((lane,mut p))=>{state.lane=Some(lane);p.copied_items+=1;p.copied_bytes+=extra;cx.consume_retained(p)?;cx.consume_fuel(2);return Ok(false)},Err((json,spare))=>{state.json=Some(json);state.lane_spare=Some(spare);return Ok(false)}}
++   }
++   if state.frame.is_none(){
++    let document=state.producer.as_ref().and_then(|producer|producer.document()).ok_or_else(||ValueError::invariant("drawing.viewer.snapshot-missing"))?;
++    let dimensions=if let Some(a)=document.artboard.as_ref().filter(|a|a.width>0.0&&a.height>0.0){Some([a.width,a.height])}else{
++     if state.artboard_work.is_none(){let g=cx.retained_grant();let bytes=std::mem::size_of::<Option<ArtboardWork>>();if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(false)}state.artboard_work=Some(ArtboardWork::new());cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(false)}
++     let work=state.artboard_work.as_mut().unwrap();if !work.done(){let g=cx.retained_grant();let bytes=std::mem::size_of::<ArtboardWork>();if cx.should_yield()||cx.fuel_remaining()<64||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(false)}let progress=work.step(document,g);cx.consume_retained(progress)?;cx.consume_fuel(64);return Ok(false)}
++     Some(work.dimensions().ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"drawing.viewer.artboard-depth"))?)
++    };
++    let g=cx.retained_grant();let bytes=std::mem::size_of::<Option<SceneFrame>>()+std::mem::size_of::<Option<ArtboardWork>>();if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(false)}let [w,h]=dimensions.unwrap();state.frame=Some(SceneFrame::new(w,h));state.artboard_work=None;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(false)
++   }
++   if state.json_stage.is_none(){let g=cx.retained_grant();let bytes=std::mem::size_of::<Option<CandidateJson>>();if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(false)}state.json_stage=Some(CandidateJson::new(self.identity,self.job,plan));cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(false)}
++   let stage=state.json_stage.as_mut().ok_or_else(||ValueError::invariant("drawing.viewer.json-owner-missing"))?;
++   if !stage.ready(){stage.advance(self.identity,self.job,plan,state.assets.as_deref().unwrap_or(&[]),state.frame.as_ref().ok_or_else(||ValueError::invariant("drawing.viewer.frame-missing"))?,cx)?;return Ok(false)}
++   let grant=cx.retained_grant();let extra=std::mem::size_of::<Option<String>>();if cx.should_yield()||cx.fuel_remaining()==0||grant.maximum_items<2||grant.maximum_depth==0||grant.maximum_copy_bytes<extra{return Ok(false)}
++   let child=RetainedCloneGrant{maximum_items:grant.maximum_items-1,maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};let Some((json,mut p))=stage.take(self.identity,self.job,plan,child)else{return Ok(false)};
++   state.json=Some(json);p.copied_items+=1;p.copied_bytes+=extra;cx.consume_retained(p)?;cx.consume_fuel(1);Ok(false)
++  })();
++  if result.is_err(){state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);}
++  result
++ }
++}
+ impl BoundedJob for GeometryJob{
+- fn step(&mut self,_original:&mut IoRunControl<'_,'_>,_snapshot:&mut SqliteSnapshotControl<'_>,cx:&mut StepContext<'_>)->Result<JobStep,OriginalTurnFailure>{Ok(self.advance(cx))}
++ fn step(&mut self,_original:&mut IoRunControl<'_,'_>,_snapshot:&mut SqliteSnapshotControl<'_>,cx:&mut StepContext<'_>)->Result<JobStep,OriginalTurnFailure>{if !self.raster_phase(cx)?{return Ok(JobStep::Running(None))}Ok(self.advance(cx))}
+  /// 🧹️ The retained scene owners close through the registry ladder; this handle releases its two original input buffers and itself.
+  fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   let grant=cx.retained_grant();let demand=self.retirement_demands(0)?;
+@@ -220,6 +353,17 @@
+ })}
+ /// 👁️ Borrow the last complete picture while the current revision prepares its replacement.
+ pub fn with_visual<R>(render:Option<AppRenderOperationContext>,build:impl FnOnce(Option<&PreparedScene>,u32,bool)->R)->R{let shell=render.and_then(|render|MOUNTED.with(|r|{let r=r.borrow();let i=r.instances[render.app_instance_id as usize%INSTANCES]?;if i.identity.instance!=render.app_instance_id{return None;}Some(r.shells[i.visual?].clone())}));let Some(shell)=shell else{return build(None,0,false)};let Ok(owner)=shell.try_borrow()else{return build(None,0,false)};let Some(state)=owner.as_ref()else{return build(None,0,false)};build(state.visual.as_ref(),(state.job_id&COUNTER_MAX)as u32,render.is_some_and(|render|state.identity.matches(identity(render))))}
++/// 🖼️ An exact displayed scene and the raster sources prepared for that same build.
++pub struct MountedSceneRasters<'a>{pub scene:&'a PreparedScene,pub sources:&'a [RasterText],pub lane:Option<LaneView<'a>>,pub bounds:Option<[f64;4]>,pub source:SceneIdentity,pub build:u64}
++/// 🔐️ Borrows raster sources only while the matching current registry entry and visible shell are held.
++pub fn with_visual_rasters<R>(render:AppRenderOperationContext,build:impl FnOnce(MountedSceneRasters<'_>)->R)->Option<R>{
++ let captured=identity(render);
++ let shell=MOUNTED.with(|registry|{let registry=registry.borrow();let entry=registry.instances[captured.instance as usize%INSTANCES]?;if !entry.identity.matches(captured){return None}Some(registry.shells[entry.visual?].clone())})?;
++ let owner=shell.try_borrow().ok()?;let state=owner.as_ref()?;let scene=state.visual.as_ref()?;let sources=state.assets.as_deref().unwrap_or(&[]);
++ if state.identity.instance!=captured.instance||sources.len()!=scene.plan.assets.len(){return None}
++ Some(build(MountedSceneRasters{scene,sources,lane:state.lane.as_ref().and_then(|lane|lane.view(state.identity,state.job_id)),bounds:state.framing,source:state.identity,build:state.job_id}))
++}
++
+ /// 🎯️ Borrow geometry only while every captured source lane matches the mounted live revision.
+ pub struct MountedSceneQuery<'a>{pub scene:&'a PreparedScene,pub source:SceneIdentity,pub build:u64}
+ impl MountedSceneQuery<'_>{
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🖼️candidate-raster/🦀️.rs
+@@ -0,0 +1,41 @@
++//! 🎬 Candidate-scene raster stage held by the original geometry job.
++use semio_s_artifact_draw_drawing_scene::{asset::{PreparedRasterSourceWork,PreparedRasterUri},identity::SceneIdentity,preparation::DocumentScenePlan};
++use semio_framework_value::{OriginalRetirementPoll,RetainedAllocationEffect,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetirementDemand,ValueError,ValueRefusalKind};
++fn fault()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"drawing.candidate-raster-stale")}
++/// 🧷 The work retains its raster lease and exact plan/build until paid close.
++pub struct CandidateRasterSource{source:SceneIdentity,build:u64,index:usize,plan:usize,work:PreparedRasterSourceWork}
++impl CandidateRasterSource{
++ /// 🎟️ Admits one candidate asset with the source worker's original funded lease.
++ pub fn admit(source:SceneIdentity,build:u64,index:usize,plan:&DocumentScenePlan,png_limit:usize,uri_limit:usize,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(Self,RetainedCloneProgress)>>{
++  if !source.matches(source)||build==0{return RetainedWorkOutcome{result:Err(fault()),work:0}}
++  let Some(asset)=plan.assets.get(index)else{return RetainedWorkOutcome{result:Err(fault()),work:0}};
++  let bytes=PreparedRasterSourceWork::admission_copy_bytes()+std::mem::size_of::<Self>();
++  if grant.maximum_items<4||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return RetainedWorkOutcome{result:Ok(None),work:0}}
++  let turn=PreparedRasterSourceWork::admit(source,index,asset,png_limit,uri_limit,grant);
++  match turn.result{Err(e)=>RetainedWorkOutcome{result:Err(e),work:turn.work},Ok(None)=>RetainedWorkOutcome{result:Ok(None),work:turn.work},Ok(Some((work,mut progress)))=>{progress.copied_items+=1;progress.copied_bytes+=std::mem::size_of::<Self>();RetainedWorkOutcome{result:Ok(Some((Self{source,build,index,plan:std::ptr::from_ref(plan) as usize,work},progress))),work:turn.work+1}}}
++ }
++ fn current(&self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan)->bool{
++  self.source.matches(source)&&self.build==build&&self.plan==std::ptr::from_ref(plan) as usize&&plan.assets.get(self.index).is_some_and(|asset|self.work.source().is_some_and(|held|std::ptr::eq(held,asset.image.as_ref())))
++ }
++ pub fn output_ready(&self)->bool{self.work.output_ready()}
++ pub fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{self.work.demands(body)}
++ /// ▶️ The caller settles the returned retained progress and work on the original turn.
++ pub fn advance(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,body:usize,grant:RetainedCloneGrant)->RetainedWorkOutcome{
++  if !self.current(source,build,plan){return RetainedWorkOutcome{result:Err(fault()),work:0}}self.work.advance(body,grant)
++ }
++ /// ⛽️ Advances one original turn, debiting actual child work and its retained receipt.
++ pub fn advance_original(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,cx:&mut semio_framework_job::StepContext<'_>)->Result<RetainedCloneStep,semio_framework_job::OriginalTurnFailure>{
++  if cx.should_yield()||cx.fuel_remaining()<43{return Ok(RetainedCloneStep::Progress(Default::default()))}
++  let body=usize::try_from(cx.fuel_remaining().min(4096)).unwrap_or(4096);
++  let turn=self.advance(source,build,plan,body,cx.retained_grant());
++  semio_framework_job::receive_original_retained_work(cx,turn)
++ }
++ /// 📤️ The source must still be the same candidate before the funded URI moves.
++ pub fn take(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(PreparedRasterUri,RetainedCloneProgress)>>{
++  if !self.current(source,build,plan){return RetainedWorkOutcome{result:Err(fault()),work:0}}self.work.take_output(source,self.index,grant)
++ }
++ pub fn cancel(&mut self){self.work.cancel()}
++ pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{self.work.close_demands(body)}
++ pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{self.work.close_step(body,effect)}
++ pub fn terminal_is_empty(&self)->bool{self.work.terminal_is_empty()}
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🖼️candidate-assets/🦀️.rs
+@@ -0,0 +1,87 @@
++//! 🧮 Progressive candidate-owned image URI table for the mounted geometry job.
++use super::{candidate_raster::CandidateRasterSource,scene_json_source::RasterText};
++use semio_s_artifact_draw_drawing_scene::{identity::SceneIdentity,preparation::DocumentScenePlan};
++use semio_framework_job::{StepContext,OriginalTurnFailure,receive_original_retained_work};
++use semio_framework_value::{RetainedAllocationEffect,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError,ValueRefusalKind,retirement::controlled::ControlledRetirement};
++use semio_plugin::{PluginLifecycleFailure,app::{plugin_pay_unit,plugin_settle_poll}};
++fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"drawing.candidate-assets-invalid")}
++/// 🧺 Every partial URI and active source stays inside the candidate shell.
++pub struct CandidateAssets{
++ source:SceneIdentity,build:u64,plan:usize,maximum_png_bytes:usize,maximum_uri_bytes:usize,
++ slots:Option<Vec<RasterText>>,active:Option<CandidateRasterSource>,retiring:Option<ControlledRetirement<Vec<RasterText>>>,
++ next:usize,draining:bool,closing:bool,
++}
++impl CandidateAssets{
++ /// 🌱 Construction is allocation-free; the table grows only on a funded original turn.
++ pub fn new(source:SceneIdentity,build:u64,plan:&DocumentScenePlan,maximum_png_bytes:usize,maximum_uri_bytes:usize)->Self{
++  Self{source,build,plan:std::ptr::from_ref(plan) as usize,maximum_png_bytes,maximum_uri_bytes,slots:Some(Vec::new()),active:None,retiring:None,next:0,draining:false,closing:false}
++ }
++ fn valid(&self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan)->bool{self.source.matches(source)&&build!=0&&self.build==build&&self.plan==std::ptr::from_ref(plan) as usize}
++ pub fn ready(&self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan)->bool{!self.closing&&self.valid(source,build,plan)&&self.next==plan.assets.len()&&self.active.is_none()&&self.slots.is_some()}
++ /// ▶️ Executes at most one funded admission, encoding, take or close action.
++ pub fn advance(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  if self.closing||!self.valid(source,build,plan){return Err(invalid().into())}
++  if cx.should_yield(){return Ok(false)}
++  if self.draining{
++   let active=self.active.as_mut().ok_or_else(invalid)?;
++   if active.terminal_is_empty(){
++    let g=cx.retained_grant();let bytes=std::mem::size_of::<Option<CandidateRasterSource>>()+std::mem::size_of::<bool>();
++    if g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes||cx.fuel_remaining()==0{return Ok(false)}
++    self.active=None;self.draining=false;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(false)
++   }
++   let g=cx.retained_grant();let body=g.maximum_copy_bytes.min(4096).max(1);let demand=active.close_demands(body)?;
++   if cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth<demand.depth||g.maximum_copy_bytes<demand.copy_bytes||g.maximum_capacity_bytes<demand.capacity_bytes||g.maximum_release_bytes<demand.release_bytes{return Ok(false)}
++   let Some((poll,performed))=cx.with_original_effect(g,|_,effect|active.close_step(body,effect))?else{return Ok(false)};
++   let turn=match poll{RetainedWorkPoll::Complete(turn)=>turn,RetainedWorkPoll::Pending{work}=>RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work}};
++   if performed>turn.work{return Err(invalid().into())}
++   receive_original_retained_work(cx,turn)?;return Ok(false)
++  }
++  let slots=self.slots.as_mut().ok_or_else(invalid)?;
++  if slots.capacity()<plan.assets.len(){
++   let capacity=plan.assets.len().checked_mul(std::mem::size_of::<RasterText>()).ok_or_else(invalid)?;
++   let g=cx.retained_grant();if g.maximum_items==0||g.maximum_depth==0||g.maximum_capacity_bytes<capacity||cx.fuel_remaining()==0{return Ok(false)}
++   let result=slots.try_reserve_exact(plan.assets.len());
++   let progress=RetainedCloneProgress{copied_items:1,retained_capacity_bytes:slots.capacity()*std::mem::size_of::<RasterText>(),..Default::default()};
++   cx.consume_retained(progress)?;cx.consume_fuel(1);if result.is_err(){return Err(invalid().into())}return Ok(false)
++  }
++  if self.next==plan.assets.len(){return Ok(true)}
++  if self.active.is_none(){
++   let grant=cx.retained_grant();let overhead=std::mem::size_of::<Option<CandidateRasterSource>>();
++   if grant.maximum_items<5||grant.maximum_copy_bytes<overhead||grant.maximum_depth==0||cx.fuel_remaining()<5{return Ok(false)}
++   let child=RetainedCloneGrant{maximum_items:grant.maximum_items-1,maximum_copy_bytes:grant.maximum_copy_bytes-overhead,..grant};
++   let turn=CandidateRasterSource::admit(source,build,self.next,plan,self.maximum_png_bytes,self.maximum_uri_bytes,child);
++   let mut work=turn.work;let result=match turn.result{Err(e)=>Err(e),Ok(None)=>Ok(RetainedCloneStep::Progress(Default::default())),Ok(Some((owner,mut progress)))=>{self.active=Some(owner);progress.copied_items+=1;progress.copied_bytes+=overhead;work+=1;Ok(RetainedCloneStep::Progress(progress))}};
++   receive_original_retained_work(cx,RetainedWorkOutcome{result,work})?;return Ok(false)
++  }
++  let active=self.active.as_mut().ok_or_else(invalid)?;
++  if !active.output_ready(){active.advance_original(source,build,plan,cx)?;return Ok(false)}
++  let grant=cx.retained_grant();let overhead=std::mem::size_of::<RasterText>()+std::mem::size_of::<usize>()+std::mem::size_of::<bool>();
++  if grant.maximum_items<3||grant.maximum_copy_bytes<overhead||grant.maximum_depth==0||cx.fuel_remaining()<3{return Ok(false)}
++  let child=RetainedCloneGrant{maximum_items:grant.maximum_items-1,maximum_copy_bytes:grant.maximum_copy_bytes-overhead,..grant};
++  let turn=active.take(source,build,plan,child);
++  let mut work=turn.work;let result=match turn.result{Err(e)=>Err(e),Ok(None)=>Ok(RetainedCloneStep::Progress(Default::default())),Ok(Some((uri,mut progress)))=>{slots.push(RasterText{source,index:self.next,uri});active.cancel();self.next+=1;self.draining=true;progress.copied_items+=1;progress.copied_bytes+=overhead;work+=1;Ok(RetainedCloneStep::Progress(progress))}};
++  receive_original_retained_work(cx,RetainedWorkOutcome{result,work})?;Ok(false)
++ }
++ /// 📤️ The caller must retain the exact plan and settle the returned move on the original turn.
++ pub fn take(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,grant:RetainedCloneGrant)->Option<(Vec<RasterText>,RetainedCloneProgress)>{
++  let bytes=std::mem::size_of::<Option<Vec<RasterText>>>()+std::mem::size_of::<Vec<RasterText>>();
++  if !self.ready(source,build,plan)||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return None}
++  Some((self.slots.take()?,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
++ }
++ pub fn cancel(&mut self){self.closing=true;if let Some(work)=self.active.as_mut(){work.cancel()}}
++ pub fn terminal_is_empty(&self)->bool{self.active.as_ref().is_none_or(CandidateRasterSource::terminal_is_empty)&&self.slots.is_none()&&self.retiring.as_ref().is_none_or(ControlledRetirement::terminal_is_empty)}
++ /// 📏️ Quotes the next retirement item; the shell pays its separate wrapper movement.
++ pub fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
++  if let Some(active)=&self.active{if !active.terminal_is_empty(){return active.close_demands(body)}return Ok(RetirementDemand{depth:1,..Default::default()})}
++  if let Some(retiring)=&self.retiring{if !retiring.terminal_is_empty(){return retiring.next_demand(body)}return Ok(RetirementDemand{depth:1,..Default::default()})}
++  if self.slots.is_some(){return Ok(RetirementDemand{depth:1,..Default::default()})}Ok(Default::default())
++ }
++ /// ♻️ Returns one owned worker or table retirement step to the mounted lifecycle.
++ pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,PluginLifecycleFailure>{
++  if !self.closing{return Err(invalid().into())}
++  if let Some(active)=self.active.as_mut(){if !active.terminal_is_empty(){return plugin_settle_poll(active.close_step(body,effect))}plugin_pay_unit(effect)?;self.active=None;return Ok(RetainedCloneStep::Progress(Default::default()))}
++  if let Some(retiring)=self.retiring.as_mut(){if !retiring.terminal_is_empty(){return plugin_settle_poll(retiring.step(body,effect))}plugin_pay_unit(effect)?;self.retiring=None;return Ok(RetainedCloneStep::Progress(Default::default()))}
++  if self.slots.is_some(){plugin_pay_unit(effect)?;self.retiring=Some(ControlledRetirement::retain(self.slots.take().unwrap()));return Ok(RetainedCloneStep::Progress(Default::default()))}
++  Ok(RetainedCloneStep::Complete(Default::default()))
++ }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧮candidate-json/🦀️.rs
+@@ -0,0 +1,39 @@
++//! 🧮 Candidate-owned bindings and borrowed JSON writer.
++use super::{scene_bindings::{SceneBinding,SceneBindings},scene_json_source::{RasterText,SceneJsonSource,SceneFrame},scene_json_turn::advance_scene_json};
++use semio_s_artifact_draw_drawing_scene::{identity::SceneIdentity,preparation::DocumentScenePlan};
++use semio_framework_job::{StepContext,OriginalTurnFailure,receive_original_retained_work};
++use semio_framework_pack_json::JsonBorrowedWriteCursor;
++use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetirementDemand,ValueError,ValueRefusalKind,RetainedAllocationEffect,retirement::controlled::ControlledRetirement};
++use semio_plugin::{PluginLifecycleFailure,app::{plugin_pay_unit,plugin_settle_poll}};
++fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"drawing.candidate-json-invalid")}
++/// 🪢 Holds all partial owners until completion or controlled cancellation.
++pub struct CandidateJson{source:SceneIdentity,build:u64,plan:usize,spare:Option<Vec<SceneBinding>>,binder:Option<SceneBindings>,rows:Option<Vec<SceneBinding>>,cursor:Option<JsonBorrowedWriteCursor>,output:Option<String>,closing:bool,retire_spare:Option<ControlledRetirement<Vec<SceneBinding>>>,retire_binder:Option<ControlledRetirement<SceneBindings>>,retire_rows:Option<ControlledRetirement<Vec<SceneBinding>>>,retire_cursor:Option<ControlledRetirement<JsonBorrowedWriteCursor>>,retire_output:Option<ControlledRetirement<String>>}
++impl CandidateJson{
++ pub fn new(source:SceneIdentity,build:u64,plan:&DocumentScenePlan)->Self{Self{source,build,plan:std::ptr::from_ref(plan) as usize,spare:Some(Vec::new()),binder:None,rows:None,cursor:None,output:None,closing:false,retire_spare:None,retire_binder:None,retire_rows:None,retire_cursor:None,retire_output:None}}
++ fn valid(&self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan)->bool{!self.closing&&self.source.matches(source)&&self.build==build&&build!=0&&self.plan==std::ptr::from_ref(plan) as usize}
++ pub fn ready(&self)->bool{!self.closing&&self.output.is_some()}
++ pub fn advance(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,images:&[RasterText],frame:&SceneFrame,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  if !self.valid(source,build,plan){return Err(invalid().into())}if self.ready(){return Ok(true)}if cx.should_yield()||cx.fuel_remaining()==0{return Ok(false)}
++  if let Some(spare)=self.spare.as_mut(){
++   if spare.capacity()<plan.nodes.len(){let g=cx.retained_grant();let capacity=plan.nodes.len().checked_mul(std::mem::size_of::<SceneBinding>()).ok_or_else(invalid)?;if g.maximum_items==0||g.maximum_depth==0||g.maximum_capacity_bytes<capacity||cx.fuel_remaining()==0{return Ok(false)}let result=spare.try_reserve_exact(plan.nodes.len());let p=RetainedCloneProgress{copied_items:1,retained_capacity_bytes:spare.capacity()*std::mem::size_of::<SceneBinding>(),..Default::default()};cx.consume_retained(p)?;cx.consume_fuel(1);if result.is_err(){return Err(invalid().into())}return Ok(false)}
++   let grant=cx.retained_grant();let overhead=std::mem::size_of::<Option<SceneBindings>>()+std::mem::size_of::<Option<Vec<SceneBinding>>>();if grant.maximum_items<2||grant.maximum_depth==0||grant.maximum_copy_bytes<overhead||cx.fuel_remaining()<2{return Ok(false)}
++   let child=RetainedCloneGrant{maximum_items:grant.maximum_items-1,maximum_copy_bytes:grant.maximum_copy_bytes-overhead,..grant};let rows=self.spare.take().ok_or_else(invalid)?;match SceneBindings::admit(source,build,plan,rows,child){Ok((binder,mut p))=>{self.binder=Some(binder);p.copied_items+=1;p.copied_bytes+=overhead;cx.consume_retained(p)?;cx.consume_fuel(2);return Ok(false)},Err(rows)=>{self.spare=Some(rows);return Ok(false)}}
++  }
++  if self.rows.is_none(){let binder=self.binder.as_mut().ok_or_else(invalid)?;
++   if !binder.ready(){let turn=binder.step(source,build,plan,images,cx.retained_grant());receive_original_retained_work(cx,turn)?;return Ok(false)}
++   let grant=cx.retained_grant();let overhead=std::mem::size_of::<Option<Vec<SceneBinding>>>();if grant.maximum_items<2||grant.maximum_depth==0||grant.maximum_copy_bytes<overhead||cx.fuel_remaining()<2{return Ok(false)}let child=RetainedCloneGrant{maximum_items:grant.maximum_items-1,maximum_copy_bytes:grant.maximum_copy_bytes-overhead,..grant};
++   let Some((rows,mut p))=binder.take(source,build,plan,images,child)else{return Ok(false)};self.rows=Some(rows);p.copied_items+=1;p.copied_bytes+=overhead;cx.consume_retained(p)?;cx.consume_fuel(2);return Ok(false)
++  }
++  if self.cursor.is_none(){let grant=cx.retained_grant();let bytes=std::mem::size_of::<Option<JsonBorrowedWriteCursor>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||cx.fuel_remaining()==0{return Ok(false)}self.cursor=Some(JsonBorrowedWriteCursor::new());cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(false)}
++  let rows=self.rows.as_deref().ok_or_else(invalid)?;let input=SceneJsonSource{plan,rows,images,frame};advance_scene_json(&input,self.cursor.as_mut().ok_or_else(invalid)?,&mut self.output,cx)?;Ok(self.ready())
++ }
++ pub fn take(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,grant:RetainedCloneGrant)->Option<(String,RetainedCloneProgress)>{let bytes=2*std::mem::size_of::<Option<String>>();if !self.valid(source,build,plan)||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return None}Some((self.output.take()?,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))}
++ pub fn cancel(&mut self){self.closing=true}
++ pub fn terminal_is_empty(&self)->bool{self.spare.is_none()&&self.binder.is_none()&&self.rows.is_none()&&self.cursor.is_none()&&self.output.is_none()&&self.retire_spare.is_none()&&self.retire_binder.is_none()&&self.retire_rows.is_none()&&self.retire_cursor.is_none()&&self.retire_output.is_none()}
++ pub fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{macro_rules! quote{($x:expr)=>{if let Some(x)=$x{return if x.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{x.next_demand(body)}}}}quote!(&self.retire_spare);quote!(&self.retire_binder);quote!(&self.retire_rows);quote!(&self.retire_cursor);quote!(&self.retire_output);Ok(RetirementDemand{depth:1,..Default::default()})}
++ pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,PluginLifecycleFailure>{
++  if !self.closing{return Err(invalid().into())}
++  macro_rules! close{($owned:ident,$retire:ident)=>{if let Some(x)=self.$retire.as_mut(){if !x.terminal_is_empty(){return plugin_settle_poll(x.step(body,effect))}plugin_pay_unit(effect)?;self.$retire=None;return Ok(RetainedCloneStep::Progress(Default::default()))}if self.$owned.is_some(){plugin_pay_unit(effect)?;self.$retire=Some(ControlledRetirement::retain(self.$owned.take().unwrap()));return Ok(RetainedCloneStep::Progress(Default::default()))}}}
++  close!(spare,retire_spare);close!(binder,retire_binder);close!(rows,retire_rows);close!(cursor,retire_cursor);close!(output,retire_output);Ok(RetainedCloneStep::Complete(Default::default()))
++ }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🗺scene-bindings/🦀️.rs
+@@ -0,0 +1,58 @@
++//! 🗺️ Builds a funded, candidate-stamped map of visible scene records and their exact raster owners.
++use semio_s_artifact_draw_drawing_scene::{identity::SceneIdentity,preparation::{DocumentScenePlan,DocumentSceneContent}};
++use super::scene_json_source::RasterText;
++use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,ValueError,ValueRefusalKind,retirement::RetireOwned};
++fn fault()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"drawing.viewer.scene-binding-invalid")}
++/// 🧷 Each projected node names its original plan ordinal and optional exact asset ordinal.
++#[derive(Clone,Copy)]
++pub struct SceneBinding{pub node:usize,pub asset:Option<usize>}
++semio_framework_value::artifact_retire_leaf!(SceneBinding);
++/// 🧮 One byte comparison or one record transfer is performed per funded turn.
++pub struct SceneBindings{source:SceneIdentity,build:u64,plan:usize,rows:Vec<SceneBinding>,node:usize,asset:usize,byte:usize,scanning:bool,done:bool,taken:bool}
++impl SceneBindings{
++ /// 🎟️ Moves an already-funded empty table with enough capacity for the entire plan.
++ pub fn admit(source:SceneIdentity,build:u64,plan:&DocumentScenePlan,rows:Vec<SceneBinding>,grant:RetainedCloneGrant)->Result<(Self,RetainedCloneProgress),Vec<SceneBinding>>{
++  let bytes=std::mem::size_of::<Self>();
++  if !source.matches(source)||build==0||!rows.is_empty()||rows.capacity()<plan.nodes.len()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Err(rows)}
++  Ok((Self{source,build,plan:std::ptr::from_ref(plan) as usize,rows,node:0,asset:0,byte:0,scanning:false,done:false,taken:false},RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
++ }
++ fn valid(&self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,images:&[RasterText])->bool{
++  self.source.matches(source)&&self.build==build&&self.plan==std::ptr::from_ref(plan) as usize&&images.len()==plan.assets.len()
++ }
++ /// ▶️ Holds the same scene and URI table through every action and refuses stale ownership.
++ pub fn step(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,images:&[RasterText],grant:RetainedCloneGrant)->RetainedWorkOutcome{
++  if self.taken||self.done||!self.valid(source,build,plan,images){return RetainedWorkOutcome{result:Err(fault()),work:0}}
++  let bytes=std::mem::size_of::<SceneBinding>()+3*std::mem::size_of::<usize>()+2*std::mem::size_of::<bool>();
++  if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0}}
++  if self.node==plan.nodes.len(){self.done=true;return RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})),work:1}}
++  let node=&plan.nodes[self.node];
++  if self.scanning{
++   let DocumentSceneContent::Image{asset:id,..}=&node.content else{return RetainedWorkOutcome{result:Err(fault()),work:0}};
++   let Some(asset)=plan.assets.get(self.asset)else{return RetainedWorkOutcome{result:Err(fault()),work:0}};
++   if asset.id.len()!=id.len()||self.byte<id.len()&&asset.id.as_bytes()[self.byte]!=id.as_bytes()[self.byte]{self.asset+=1;self.byte=0}
++   else if self.byte<id.len(){self.byte+=1}
++   else if !images[self.asset].uri.matches_asset(source,self.asset,asset){return RetainedWorkOutcome{result:Err(fault()),work:0}}
++   else{self.rows.push(SceneBinding{node:self.node,asset:Some(self.asset)});self.node+=1;self.asset=0;self.byte=0;self.scanning=false}
++  }else{
++   match &node.content{
++    DocumentSceneContent::Group{..}=>self.node+=1,
++    DocumentSceneContent::Image{..}=>self.scanning=true,
++    DocumentSceneContent::Path{..}|DocumentSceneContent::Glyphs{..}=>{self.rows.push(SceneBinding{node:self.node,asset:None});self.node+=1},
++    _=>return RetainedWorkOutcome{result:Err(fault()),work:0},
++   }
++  }
++  RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})),work:1}
++ }
++ pub fn ready(&self)->bool{self.done}
++ /// 📤️ The map remains private until every original node and image was validated.
++ pub fn take(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,images:&[RasterText],grant:RetainedCloneGrant)->Option<(Vec<SceneBinding>,RetainedCloneProgress)>{
++  let bytes=2*std::mem::size_of::<Vec<SceneBinding>>();
++  if !self.done||!self.valid(source,build,plan,images)||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return None}
++  self.done=false;self.taken=true;Some((std::mem::take(&mut self.rows),RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
++ }
++}
++impl RetireOwned for SceneBindings{
++ type RetirementCursor=<Vec<SceneBinding> as RetireOwned>::RetirementCursor;
++ fn retirement_seed(self)->Self::RetirementCursor{self.rows.retirement_seed()}
++ fn controlled_retirement_supported()->bool{true}
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/📃scene-json-source/🦀️.rs
+@@ -0,0 +1,93 @@
++//! 👁️ Borrowed Viewer record projection over the exact prepared scene and URI table.
++use semio_framework_pack_json::{ArtifactCanonicalJsonNode as Canon,ArtifactCanonicalJsonText as CanonText,ArtifactCanonicalJsonTree,JsonWriteNode,JsonWriteSource};
++use semio_framework_value::{Number,ValueError,ValueRefusalKind,paged::Utf8Text};
++use semio_s_artifact_draw_drawing_scene::{asset::PreparedRasterUri,identity::SceneIdentity,preparation::{DocumentScenePlan,DocumentSceneContent}};
++use super::scene_bindings::SceneBinding;
++fn bad()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"drawing.viewer.borrowed-json-invalid")}
++/// 🧷 Keeps the exact prepared URI and its scene identity throughout writing.
++pub struct RasterText{pub source:SceneIdentity,pub index:usize,pub uri:PreparedRasterUri}
++impl semio_framework_value::retirement::RetireOwned for RasterText{
++ type RetirementCursor=<PreparedRasterUri as semio_framework_value::retirement::RetireOwned>::RetirementCursor;
++ fn retirement_seed(self)->Self::RetirementCursor{semio_framework_value::retirement::RetireOwned::retirement_seed(self.uri)}
++ fn controlled_retirement_supported()->bool{true}
++}
++impl Utf8Text for RasterText{
++ fn text_bytes(&self)->usize{self.uri.bytes(self.source,self.index).map_or(0,<[u8]>::len)}
++ fn text_chunk_count(&self)->usize{self.text_bytes().div_ceil(256)}
++ fn text_chunk(&self,index:usize)->Option<&str>{let bytes=self.uri.bytes(self.source,self.index)?;let start=index.checked_mul(256)?;if start>=bytes.len(){return None}std::str::from_utf8(&bytes[start..start.saturating_add(256).min(bytes.len())]).ok()}
++}
++/// 👁️ All source owners stay held by the original geometry job across writer turns.
++pub struct SceneJsonSource<'a>{pub plan:&'a DocumentScenePlan,pub rows:&'a [SceneBinding],pub images:&'a [RasterText],pub frame:&'a SceneFrame}
++fn number(value:f64)->JsonWriteNode<'static>{if value.is_finite(){JsonWriteNode::Number(Number::Float(value))}else{JsonWriteNode::Null}}
++fn canonical<'a>(mut node:&'a dyn ArtifactCanonicalJsonTree,path:&[usize])->Result<&'a dyn ArtifactCanonicalJsonTree,ValueError>{for &index in path{node=node.canonical_tree_child(index)?}Ok(node)}
++fn canon_node(node:&dyn ArtifactCanonicalJsonTree)->Result<JsonWriteNode<'_>,ValueError>{
++ Ok(match node.canonical_tree_node()?{
++  Canon::Null=>JsonWriteNode::Null,Canon::Bool(v)=>JsonWriteNode::Bool(v),Canon::I64(v)=>JsonWriteNode::Number(Number::Int(v)),Canon::U64(v)=>JsonWriteNode::Number(Number::UInt(v)),
++  Canon::F64(v)=>number(v),Canon::F32(v)=>JsonWriteNode::Float32(v),Canon::String(v)=>JsonWriteNode::String(v),
++  Canon::Text(CanonText::Contiguous(v))=>JsonWriteNode::String(v),Canon::Text(CanonText::Native(v))=>JsonWriteNode::NativeString(v),
++  Canon::Array(v)=>JsonWriteNode::Array(v),Canon::Object(v)=>JsonWriteNode::Object(v),_=>return Err(bad()),
++ })
++}
++fn canon_key(node:&dyn ArtifactCanonicalJsonTree,index:usize)->Result<&str,ValueError>{match node.canonical_tree_key(index)?{CanonText::Contiguous(v)=>Ok(v),_=>Err(bad())}}
++/// 🖼️ Fixed-size frame owned by the candidate, with no heap allocation.
++pub struct SceneFrame{segments:[semio_s_artifact_draw_drawing_model::PathSegment;5]}
++impl SceneFrame{
++ pub fn new(width:f64,height:f64)->Self{use semio_s_artifact_draw_drawing_model::PathSegment as P;let w=width.max(1.0);let h=height.max(1.0);Self{segments:[P::Move{to:[0.0,0.0]},P::Line{to:[w,0.0]},P::Line{to:[w,h]},P::Line{to:[0.0,h]},P::Close]}}
++}
++const FRAME_KEYS:[&str;10]=["id","role","transform","segments","fill","stroke","opacity","blendMode","visible","fillRule"];
++fn frame_node<'a>(frame:&'a SceneFrame,path:&[usize])->Result<JsonWriteNode<'a>,ValueError>{
++ match path{
++  []=>Ok(JsonWriteNode::Object(10)),[0]=>Ok(JsonWriteNode::String("artboard:frame")),[1]=>Ok(JsonWriteNode::String("overlay")),
++  [2]=>Ok(JsonWriteNode::Array(6)),[2,i]=>[1.0,0.0,0.0,1.0,0.0,0.0].get(*i).copied().map(number).ok_or_else(bad),
++  [3]=>Ok(JsonWriteNode::Array(5)),[3,i,tail @ ..]=>canon_node(canonical(frame.segments.get(*i).ok_or_else(bad)?,tail)?),
++  [4]=>Ok(JsonWriteNode::Object(2)),[4,0]=>Ok(JsonWriteNode::String("solid")),[4,1]=>Ok(JsonWriteNode::Array(4)),[4,1,i]=>[0.969,0.953,0.890,1.0].get(*i).copied().map(number).ok_or_else(bad),
++  [5]=>Ok(JsonWriteNode::Object(4)),[5,0]=>Ok(JsonWriteNode::Array(4)),[5,0,i]=>[0.198,0.223,0.205,0.55].get(*i).copied().map(number).ok_or_else(bad),[5,1]=>Ok(number(1.0)),[5,2]|[5,3]=>Ok(JsonWriteNode::String("round")),
++  [6]=>Ok(number(1.0)),[7]=>Ok(JsonWriteNode::String("normal")),[8]=>Ok(JsonWriteNode::Bool(true)),[9]=>Ok(JsonWriteNode::String("evenodd")),_=>Err(bad())
++ }
++}
++fn frame_key<'a>(frame:&'a SceneFrame,path:&[usize],index:usize)->Result<&'a str,ValueError>{match path{
++ []=>FRAME_KEYS.get(index).copied().ok_or_else(bad),[3,i,tail @ ..]=>canon_key(canonical(frame.segments.get(*i).ok_or_else(bad)?,tail)?,index),
++ [4]=>["kind","color"].get(index).copied().ok_or_else(bad),[5]=>["color","width","cap","join"].get(index).copied().ok_or_else(bad),_=>Err(bad())
++}}
++fn paint<'a>(node:&'a semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneNode)->(Option<&'a semio_s_artifact_draw_drawing_model::FillStyle>,Option<&'a semio_s_artifact_draw_drawing_model::StrokeStyle>,Option<&'static str>){
++ use semio_s_artifact_draw_drawing_model::fill_rule::FillRule;
++ match &node.content{DocumentSceneContent::Path{fill,stroke,fill_rule,..}|DocumentSceneContent::Glyphs{fill,stroke,fill_rule,..}=>(fill.as_ref(),stroke.as_ref(),Some(match fill_rule{FillRule::Evenodd=>"evenodd",FillRule::Nonzero=>"nonzero"})),_=>(None,None,None)}
++}
++fn field<'a>(node:&'a semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneNode,index:usize)->Option<&'static str>{
++ let(fill,stroke,rule)=paint(node);let mut fields=["id","groups","transform","segments","opacity","blendMode","visible", "","","",""];let mut count=7;
++ if fill.is_some(){fields[count]="fill";count+=1}if stroke.is_some(){fields[count]="stroke";count+=1}if rule.is_some(){fields[count]="fillRule";count+=1}if matches!(node.content,DocumentSceneContent::Image{..}){fields[count]="image";count+=1}
++ (index<count).then_some(fields[index])
++}
++fn segment<'a>(node:&'a semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneNode)->&'a [semio_s_artifact_draw_drawing_model::PathSegment]{match &node.content{DocumentSceneContent::Path{segments,..}|DocumentSceneContent::Glyphs{segments,..}=>segments,_=>&[]}}
++impl JsonWriteSource for SceneJsonSource<'_>{
++ fn node_at_path(&self,path:&[usize])->Result<JsonWriteNode<'_>,ValueError>{
++  if path.is_empty(){return Ok(JsonWriteNode::Array(self.rows.len()+1))}
++  if path[0]==0{return frame_node(self.frame,&path[1..])}
++  let row=self.rows.get(path[0]-1).ok_or_else(bad)?;let node=self.plan.nodes.get(row.node).ok_or_else(bad)?;
++  if path.len()==1{return Ok(JsonWriteNode::Object((0..11).take_while(|i|field(node,*i).is_some()).count()))}
++  let name=field(node,path[1]).ok_or_else(bad)?;let rest=&path[2..];let(fill,stroke,rule)=paint(node);
++  match(name,rest){
++   ("id",[])=>Ok(JsonWriteNode::String(&node.id)),("opacity",[])=>Ok(number(node.opacity)),("blendMode",[])=>Ok(JsonWriteNode::String(&node.blend_mode)),("visible",[])=>Ok(JsonWriteNode::Bool(node.visible)),
++   ("fillRule",[])=>Ok(JsonWriteNode::String(rule.ok_or_else(bad)?)),
++   ("transform",[])=>Ok(JsonWriteNode::Array(6)),("transform",[i])=>node.transform.get(*i).copied().map(number).ok_or_else(bad),
++   ("groups",[])=>Ok(JsonWriteNode::Array(node.groups.len())),("groups",[i])=>{node.groups.get(*i).ok_or_else(bad)?;Ok(JsonWriteNode::Object(3))},
++   ("groups",[i,j])=>{let group=node.groups.get(*i).ok_or_else(bad)?;match j{0=>Ok(JsonWriteNode::String(&group.id)),1=>Ok(number(group.opacity)),2=>Ok(JsonWriteNode::String(&group.blend_mode)),_=>Err(bad())}},
++   ("segments",[])=>Ok(JsonWriteNode::Array(segment(node).len())),
++   ("segments",[i,tail @ ..])=>canon_node(canonical(segment(node).get(*i).ok_or_else(bad)?,tail)?),
++   ("fill",tail)=>canon_node(canonical(fill.ok_or_else(bad)?,tail)?),
++   ("stroke",tail)=>canon_node(canonical(stroke.ok_or_else(bad)?,tail)?),
++   ("image",[])=>Ok(JsonWriteNode::Object(3)),
++   ("image",[i])=>{let DocumentSceneContent::Image{width,height,..}=&node.content else{return Err(bad())};match i{0=>Ok(JsonWriteNode::NativeString(self.images.get(row.asset.ok_or_else(bad)?).ok_or_else(bad)?)),1=>Ok(number(*width)),2=>Ok(number(*height)),_=>Err(bad())}},
++   _=>Err(bad()),
++  }
++ }
++ fn object_key_at_path(&self,path:&[usize],index:usize)->Result<&str,ValueError>{
++  if path.first()==Some(&0){return frame_key(self.frame,&path[1..],index)}
++  let row=self.rows.get(path.first().copied().ok_or_else(bad)?.checked_sub(1).ok_or_else(bad)?).ok_or_else(bad)?;let node=self.plan.nodes.get(row.node).ok_or_else(bad)?;
++  if path.len()==1{return field(node,index).ok_or_else(bad)}
++  let name=field(node,path[1]).ok_or_else(bad)?;let rest=&path[2..];let(fill,stroke,_)=paint(node);
++  match(name,rest){("groups",[_])=>["id","opacity","blendMode"].get(index).copied().ok_or_else(bad),("image",[])=>["src","width","height"].get(index).copied().ok_or_else(bad),
++   ("segments",[i,tail @ ..])=>canon_key(canonical(segment(node).get(*i).ok_or_else(bad)?,tail)?,index),
++   ("fill",tail)=>canon_key(canonical(fill.ok_or_else(bad)?,tail)?,index),("stroke",tail)=>canon_key(canonical(stroke.ok_or_else(bad)?,tail)?,index),_=>Err(bad())}
++ }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/✍scene-json-turn/🦀️.rs
+@@ -0,0 +1,34 @@
++//! 📝 Advances a borrowed scene JSON cursor under the original source receipt.
++use semio_framework_job::{OriginalTurnFailure,StepContext};
++use semio_framework_pack_json::{JsonBorrowedWriteCursor,JsonWriteSource};
++use semio_framework_value::{NativeEncodeControl,ValueError,ValueRefusalKind};
++
++/// 🪙 Keeps the completed string owned before settling the original turn.
++pub fn advance_scene_json<S:JsonWriteSource>(source:&S,cursor:&mut JsonBorrowedWriteCursor,output:&mut Option<String>,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
++ cx.original_source_parent()?.validate_borrowed_context(cx)?;
++ if output.is_some(){return Err(ValueError::invariant("drawing scene JSON already completed").into())}
++ let mut grant=cx.retained_grant();
++ let metadata=std::mem::size_of::<Option<String>>();
++ if cx.should_yield()||grant.maximum_copy_bytes<metadata{return Ok(())}
++ grant.maximum_copy_bytes-=metadata;
++ let total=cx.original_total_retained_grant();
++ let Some((result,performed))=cx.with_original_source_effect(grant,|cx,effect|{
++  let actions=256usize.min(effect.remaining_work_units()?.try_into().unwrap_or(usize::MAX));
++  let mut live=|_|!cx.is_cancelled();
++  let mut native=NativeEncodeControl::new_retained(&mut live);
++  let result=cursor.step_with_demand(source,actions,&mut native,effect.grant());
++  let mut progress=cursor.normal_step_progress();
++  if progress.retained_capacity_bytes!=0{*effect.actual()=Some(progress.retained_capacity_bytes)}
++  if !effect.performed(cursor.last_turn_work().max(1))?{return Err(ValueError::invariant("drawing scene JSON exceeded its admitted work"))}
++  let result=match result{
++   Ok((Some(json),_))=>{*output=Some(json);progress.copied_bytes+=metadata;Ok(())},
++   Ok((None,Some(demand))) if demand.copy_bytes>total.maximum_copy_bytes.saturating_sub(metadata)||demand.capacity_bytes>total.maximum_capacity_bytes||demand.depth>total.maximum_depth=>Err(ValueError::literal(ValueRefusalKind::WorkLimit,"drawing scene JSON cannot fund its next phase")),
++   Ok(_)=>Ok(()),Err(error)=>Err(error),
++  };
++  Ok::<_,ValueError>((result,progress))
++ })?else{return Ok(())};
++ let(body,progress)=result?;
++ cx.consume_retained(progress)?;
++ cx.consume_fuel(performed as u64);
++ Ok(body?)
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/📐artboard-work/🦀️.rs
+@@ -0,0 +1,32 @@
++//! 📏 Incremental exact implicit-artboard resolution over the retained snapshot.
++use semio_s_artifact_draw_drawing_model::{DrawingLayerNode,PathSegment,layer_base,affine::drawing_transform_to_matrix,snapshot::DrawingSnapshot};
++use semio_s_artifact_draw_drawing_geometry::{segment_bounds,shape_path_segment};
++use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,paged::Utf8Text};
++/// 🧮 Visits at most one source byte or one path segment per funded step.
++pub struct ArtboardWork{path:[usize;32],depth:usize,segment:usize,current:[f64;2],start:[f64;2],min:[f64;2],max:[f64;2],extent:[f64;2],chunk:usize,offset:usize,columns:usize,column:usize,lines:usize,carriage:bool,text_done:bool,done:bool,failed:bool}
++impl ArtboardWork{
++ pub fn new()->Self{Self{path:[0;32],depth:1,segment:0,current:[0.0;2],start:[0.0;2],min:[f64::INFINITY;2],max:[f64::NEG_INFINITY;2],extent:[0.0;2],chunk:0,offset:0,columns:0,column:0,lines:1,carriage:false,text_done:false,done:false,failed:false}}
++ fn node<'a>(&self,doc:&'a DrawingSnapshot)->Option<&'a DrawingLayerNode>{let mut node=doc.layers.get(self.path[0])?;for index in &self.path[1..self.depth]{let DrawingLayerNode::Group(group)=node else{return None};node=group.children.get(*index)?}Some(node)}
++ fn next(&mut self,doc:&DrawingSnapshot,descend:bool){
++  if descend{if let Some(DrawingLayerNode::Group(group))=self.node(doc){if !group.children.is_empty(){if self.depth==self.path.len(){self.failed=true;self.done=true;return}self.path[self.depth]=0;self.depth+=1;return}}}
++  self.path[self.depth-1]+=1;while self.node(doc).is_none(){if self.depth==1{self.done=true;return}self.depth-=1;self.path[self.depth-1]+=1}
++ }
++ fn clear(&mut self){self.segment=0;self.current=[0.0;2];self.start=[0.0;2];self.min=[f64::INFINITY;2];self.max=[f64::NEG_INFINITY;2];self.chunk=0;self.offset=0;self.columns=0;self.column=0;self.lines=1;self.carriage=false;self.text_done=false}
++ pub fn done(&self)->bool{self.done}
++ pub fn dimensions(&self)->Option<[f64;2]>{(self.done&&!self.failed).then_some(if self.extent[0]<=0.0||self.extent[1]<=0.0{[1024.0,1024.0]}else{self.extent})}
++ pub fn step(&mut self,doc:&DrawingSnapshot,grant:RetainedCloneGrant)->RetainedCloneProgress{
++  let bytes=std::mem::size_of::<Self>();if self.done||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Default::default()}
++  let Some(node)=self.node(doc)else{self.done=true;return RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}};
++  if matches!(node,DrawingLayerNode::Group(_)|DrawingLayerNode::Boolean(_)|DrawingLayerNode::Trace(_)){let group=matches!(node,DrawingLayerNode::Group(_));self.clear();self.next(doc,group);return RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}}
++  if let DrawingLayerNode::Text(text)=node{if !self.text_done{
++   if self.chunk<text.content.text_chunk_count(){let chunk=text.content.text_chunk(self.chunk).unwrap_or("").as_bytes();if self.offset<chunk.len(){let byte=chunk[self.offset];self.offset+=1;if byte==b'\n'&&self.carriage{self.carriage=false}else{if byte==b'\n'||byte==b'\r'{self.columns=self.columns.max(self.column);self.column=0;self.lines+=1}else if byte&0xc0!=0x80{self.column+=1}self.carriage=byte==b'\r'} }else{self.chunk+=1;self.offset=0}return RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}}
++   self.columns=self.columns.max(self.column);self.text_done=true;return RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}
++  }}
++  let rect=match node{DrawingLayerNode::Image(image)=>Some((0.0,0.0,image.width,image.height)),DrawingLayerNode::Text(text)=>Some((text.x,text.y,(self.columns as f64*text.size*0.6).max(8.0),(self.lines as f64*text.size*semio_framework_2d::text::DRAWING_TEXT_LINE_HEIGHT).max(8.0))),_=>None};
++  let segment=if let Some((x,y,w,h))=rect{[PathSegment::Move{to:[x,y]},PathSegment::Line{to:[x+w,y]},PathSegment::Line{to:[x+w,y+h]},PathSegment::Line{to:[x,y+h]},PathSegment::Close].get(self.segment).cloned()}else{match node{DrawingLayerNode::Path(path)=>path.segments.get(self.segment).cloned(),DrawingLayerNode::Shape(shape)=>shape_path_segment(shape,self.segment),_=>None}};
++  if let Some(segment)=segment{
++   self.segment+=1;if !matches!(segment,PathSegment::Close)||self.min[0].is_finite(){let matrix=drawing_transform_to_matrix(&layer_base(node).transform);let bounds=segment_bounds(&segment,self.current,self.start,matrix);match segment{PathSegment::Move{to}=>{self.current=to;self.start=to},PathSegment::Line{to}|PathSegment::Quad{to,..}|PathSegment::Cubic{to,..}|PathSegment::Arc{to,..}=>self.current=to,PathSegment::Close=>self.current=self.start}for axis in 0..2{self.min[axis]=self.min[axis].min(bounds[axis]);self.max[axis]=self.max[axis].max(bounds[axis]+bounds[axis+2])}}
++  }else{if self.min.iter().all(|n|n.is_finite()){for axis in 0..2{self.extent[axis]=self.extent[axis].max(self.min[axis]+(self.max[axis]-self.min[axis]))}}self.clear();self.next(doc,false)}
++  RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}
++ }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/📦owned-lane/🦀️.rs
+@@ -0,0 +1,53 @@
++//! 🚚 Candidate-owned window-independent scene lane.
++use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,ValueError,ValueRefusalKind};
++use semio_s_artifact_draw_drawing_scene::identity::SceneIdentity;
++use semio_ui_contract::window_resource::WINDOW_RESOURCE_MAX_BYTES;
++const OFFSET:u64=0xcbf2_9ce4_8422_2325;
++const PRIME:u64=0x0000_0100_0000_01b3;
++const QUANTUM:usize=1024;
++#[derive(Clone,Copy)]
++pub struct LaneSegment{pub start:usize,pub end:usize,pub digest:u64}
++semio_framework_value::artifact_retire_leaf!(LaneSegment);
++impl semio_plugin::ScenePageSegment for LaneSegment {
++ fn start(&self)->usize{self.start}
++ fn end(&self)->usize{self.end}
++ fn digest(&self)->u64{self.digest}
++}
++/// 🧺 Owns a funded lane and segment table until publication or controlled retirement.
++pub struct OwnedLane{source:SceneIdentity,build:u64,lane:String,segments:Vec<LaneSegment>,start:usize,at:usize,end:usize,whole:u64,part:u64}
++/// 👁️ A complete authenticated candidate lane, borrowed from its owner.
++pub struct LaneView<'a>{pub lane:&'a str,pub segments:&'a [LaneSegment],pub digest:u64}
++fn fault()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"drawing.viewer.lane-invalid")}
++impl OwnedLane{
++ /// 🎟️ Moves already funded owners; capacity covers all segments including UTF-8 boundaries.
++ pub fn admit(source:SceneIdentity,build:u64,lane:String,segments:Vec<LaneSegment>,grant:RetainedCloneGrant)->Result<(Self,RetainedCloneProgress),(String,Vec<LaneSegment>)>{
++  let minimum=WINDOW_RESOURCE_MAX_BYTES.saturating_sub(3);
++  let count=if lane.is_empty(){0}else{lane.len().div_ceil(minimum)};
++  let bytes=std::mem::size_of::<Self>();
++  if !source.matches(source)||build==0||minimum==0||lane.len()>u32::MAX as usize||count>semio_plugin::canvas2d_borrowed_page_segment_limit()||!segments.is_empty()||segments.capacity()<count||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Err((lane,segments))}
++  let mut end=lane.len().min(WINDOW_RESOURCE_MAX_BYTES);while !lane.is_char_boundary(end){end-=1}
++  Ok((Self{source,build,lane,segments,start:0,at:0,end,whole:OFFSET,part:OFFSET},RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
++ }
++ fn valid(&self,source:SceneIdentity,build:u64)->bool{build!=0&&self.build==build&&self.source.matches(source)}
++ /// ▶️ Pays at most 1024 byte folds, or one segment publication, per call.
++ pub fn step(&mut self,source:SceneIdentity,build:u64,units:usize,grant:RetainedCloneGrant)->RetainedWorkOutcome{
++  if !self.valid(source,build){return RetainedWorkOutcome{result:Err(fault()),work:0}}
++  if self.ready(){return RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(Default::default())),work:0}}
++  let bytes=std::mem::size_of::<LaneSegment>()+3*std::mem::size_of::<usize>()+2*std::mem::size_of::<u64>();
++  if units==0||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0}}
++  let work=if self.at<self.end{let n=units.min(QUANTUM).min(self.end-self.at);for byte in &self.lane.as_bytes()[self.at..self.at+n]{self.whole=(self.whole^u64::from(*byte)).wrapping_mul(PRIME);self.part=(self.part^u64::from(*byte)).wrapping_mul(PRIME)}self.at+=n;n}else{
++   self.segments.push(LaneSegment{start:self.start,end:self.end,digest:self.part});self.start=self.end;self.at=self.start;self.part=OFFSET;self.end=self.start.saturating_add(WINDOW_RESOURCE_MAX_BYTES).min(self.lane.len());while !self.lane.is_char_boundary(self.end){self.end-=1}1};
++  RetainedWorkOutcome{result:Ok(if self.ready(){RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})}else{RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})}),work:work as u128}
++ }
++ pub fn ready(&self)->bool{self.start==self.lane.len()}
++ /// 🔐 Refuses stale or partial output.
++ pub fn view(&self,source:SceneIdentity,build:u64)->Option<LaneView<'_>>{(self.ready()&&self.valid(source,build)).then_some(LaneView{lane:&self.lane,segments:&self.segments,digest:self.whole})}
++ /// ♻️ Returns both owners for separate controlled retirement.
++ pub fn into_parts(self)->(String,Vec<LaneSegment>){(self.lane,self.segments)}
++}
++
++impl semio_framework_value::retirement::RetireOwned for OwnedLane {
++ type RetirementCursor=<(String,Vec<LaneSegment>) as semio_framework_value::retirement::RetireOwned>::RetirementCursor;
++ fn retirement_seed(self)->Self::RetirementCursor{semio_framework_value::retirement::RetireOwned::retirement_seed((self.lane,self.segments))}
++ fn controlled_retirement_supported()->bool{true}
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🖼framing-work/🦀️.rs
+@@ -0,0 +1,24 @@
++//! 📐 Progressive viewer framing over candidate-painted geometry.
++use semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneContent;
++use semio_s_artifact_draw_drawing_scene_paint::scene::PreparedScene;
++use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
++use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress};
++/// 🧮 Visits at most one node or one group per paid step.
++pub struct FramingWork{index:usize,group:usize,eligible:bool,bounds:Option<[f64;4]>,done:bool}
++impl FramingWork{
++ pub fn new(document:&DrawingSnapshot)->Self{Self{index:0,group:0,eligible:true,bounds:document.artboard.as_ref().filter(|a|a.width>0.0&&a.height>0.0).map(|a|[0.0,0.0,a.width,a.height]),done:false}}
++ pub fn done(&self)->bool{self.done}
++ pub fn result(&self)->Option<[f64;4]>{self.done.then_some(self.bounds.unwrap_or([0.0,0.0,1024.0,1024.0]))}
++ pub fn step(&mut self,scene:&PreparedScene,grant:RetainedCloneGrant)->RetainedCloneProgress{
++  let bytes=std::mem::size_of::<Self>();if self.done||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Default::default()}
++  let Some(node)=scene.plan.nodes.get(self.index)else{self.done=true;return RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}};
++  if !node.visible||!(node.opacity>0.0){self.index+=1;self.group=0;self.eligible=true;return RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}}
++  if let Some(group)=node.groups.get(self.group){self.eligible&=group.opacity>0.0;self.group+=1;return RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}}
++  if self.eligible{if let Some(mut b)=scene.geometry.get(self.index).and_then(|g|g.geometry_bounds){
++   b[2]=b[0]+(b[2]-b[0]);b[3]=b[1]+(b[3]-b[1]);
++   let stroke=match &node.content{DocumentSceneContent::Path{stroke,..}|DocumentSceneContent::Glyphs{stroke,..}=>stroke.as_ref(),_=>None};let radius=stroke.map_or(0.0,|s|s.width*0.5);let dx=radius*node.transform[0].hypot(node.transform[2]);let dy=radius*node.transform[1].hypot(node.transform[3]);b=[b[0]-dx,b[1]-dy,b[2]+dx,b[3]+dy];
++   self.bounds=Some(self.bounds.map_or(b,|a|[a[0].min(b[0]),a[1].min(b[1]),a[2].max(b[2]),a[3].max(b[3])]));
++  }}
++  self.index+=1;self.group=0;self.eligible=true;RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}
++ }
++}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/📦️packages/🦀️rust/Cargo.toml
+@@ -18,6 +18,10 @@
+ [dependencies]
+ semio-framework = { workspace = true }
+ semio-framework-job = { workspace = true }
++semio-framework-pack-json = { workspace = true }
++semio-framework-2d = { workspace = true }
++semio-ui-contract = { workspace = true }
++semio-s-artifact-draw-drawing-geometry = { workspace = true }
+ semio-framework-value = { workspace = true }
+ semio-os-kernel = { workspace = true }
+ semio-plugin = { workspace = true }
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.lock
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.lock
+@@ -9450,19 +9450,23 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework",
++ "semio-framework-2d",
+  "semio-framework-async-macros",
+  "semio-framework-job",
++ "semio-framework-pack-json",
+  "semio-framework-test-fixtures",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-os-kernel",
+  "semio-plugin",
+  "semio-s-artifact-draw-drawing-editor-tool",
++ "semio-s-artifact-draw-drawing-geometry",
+  "semio-s-artifact-draw-drawing-model",
+  "semio-s-artifact-draw-drawing-mutations",
+  "semio-s-artifact-draw-drawing-scene",
+  "semio-s-artifact-draw-drawing-scene-paint",
+  "semio-s-artifact-draw-drawing-structure",
++ "semio-ui-contract",
+  "serde_json",
+ ]
+ 

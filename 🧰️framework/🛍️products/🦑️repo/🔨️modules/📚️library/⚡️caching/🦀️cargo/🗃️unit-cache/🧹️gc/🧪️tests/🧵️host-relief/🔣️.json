@@ -1,38 +1,43 @@
 {
  "policy": {
-  "hardHostFreeBytes": 21474836480,
-  "criticalHostFreeBytes": 8589934592,
-  "floorFreeBytes": 2147483648
+  "floorMinimumBytes": 17179869184,
+  "floorBasisPoints": 1000
  },
  "hostNeed": [
   {
-   "name": "5.5 GiB free is critical: up to the hard mark plus the floor",
-   "hostFreeBytes": 5905580032,
-   "expect": 17716740096
+   "name": "0.5 GiB free of 100 GiB: up to the floor of 16 GiB",
+   "hostFreeBytes": 536870912,
+   "hostTotalBytes": 107374182400,
+   "expect": 16642998272
   },
   {
-   "name": "exactly critical is hard",
-   "hostFreeBytes": 8589934592,
-   "expect": 15032385536
-  },
-  {
-   "name": "15 GiB free is hard",
-   "hostFreeBytes": 16106127360,
-   "expect": 7516192768
-  },
-  {
-   "name": "exactly hard is soft: nothing",
-   "hostFreeBytes": 21474836480,
+   "name": "exactly the floor: nothing",
+   "hostFreeBytes": 17179869184,
+   "hostTotalBytes": 107374182400,
    "expect": 0
   },
   {
-   "name": "25 GiB free is soft: nothing",
+   "name": "10 GiB free of 100 GiB: 6 GiB short",
+   "hostFreeBytes": 10737418240,
+   "hostTotalBytes": 107374182400,
+   "expect": 6442450944
+  },
+  {
+   "name": "30 GiB free of 500 GiB: the 10% share is the floor",
+   "hostFreeBytes": 32212254720,
+   "hostTotalBytes": 536870912000,
+   "expect": 21474836480
+  },
+  {
+   "name": "25 GiB free of 100 GiB: nothing",
    "hostFreeBytes": 26843545600,
+   "hostTotalBytes": 107374182400,
    "expect": 0
   },
   {
    "name": "plenty free: nothing",
-   "hostFreeBytes": 107374182400,
+   "hostFreeBytes": 429496729600,
+   "hostTotalBytes": 536870912000,
    "expect": 0
   }
  ],
@@ -409,32 +414,10 @@
    "expect": []
   }
  ],
- "deferral": [
-  {
-   "message": "busy",
-   "expect": "quiescent"
-  },
-  {
-   "message": "partial",
-   "expect": "quiescent"
-  },
-  {
-   "message": "held",
-   "expect": "quiescent"
-  },
-  {
-   "message": "journal",
-   "expect": "never"
-  },
-  {
-   "message": "linked",
-   "expect": "never"
-  }
- ],
  "image": [
   {
    "name": "nine lanes of 3 GiB, the host volume at 5.5 GiB free: the six oldest unheld lanes go, a live and a restart-held lane stay",
-   "hostFreeBytes": 5905580032,
+   "hostFreeBytes": 536870912,
    "laneBytes": 3221225472,
    "lanes": [
     {

@@ -108,6 +108,39 @@ impl RegistryAuthority {
         Ok((authority,manifest))
     }
 
+
+    /// 📂️ Reads the source coordinates of owners under the already authenticated registry revision.
+    pub fn declared_registry(&self, cancelled: &dyn Fn() -> bool) -> Result<(DeclaredRegistry, Workspace), RegistryError> {
+        self.recheck(cancelled)?;
+        let directory = Workspace::new(&self.root).map_err(observation_error)?;
+        if Some(&directory_facts(&directory,cancelled)?) != self.ancestry.first() { return Err(Changed); }
+        let mut bytes = Vec::with_capacity(self.file.byte_length() as usize);
+        let observation = directory.observe_entry_bytes(&LAW.file, LAW.maximum, &self.file, cancelled, &mut |part| bytes.extend_from_slice(part)).map_err(observation_error)?;
+        if observation != IndexedRead::Observed || semio_framework_hash::sha256_hex(&bytes) != self.source_digest { return Err(Changed); }
+        let text = std::str::from_utf8(&bytes).map_err(|_| Invalid)?;
+        let data = decode(text, LAW.maximum as usize, cancelled)?;
+        let mut provider_roots = BTreeSet::new();
+        for row in data["catalogProviders"].as_array().ok_or(Invalid)? {
+            checkpoint(cancelled)?;
+            provider_roots.insert(string(row,"ownerRoot")?.to_owned());
+            for root in row["consumerRoots"].as_array().ok_or(Invalid)? {
+                checkpoint(cancelled)?;
+                provider_roots.insert(root.as_str().ok_or(Invalid)?.to_owned());
+            }
+        }
+        let mut owners = BTreeMap::new();
+        for row in data["owners"].as_array().ok_or(Invalid)? {
+            checkpoint(cancelled)?;
+            let root = string(row,"root")?;
+            let manifest = string(row,"manifest")?;
+            if !manifest.ends_with("/📋️project.json") || !row["packages"].as_array().is_some_and(Vec::is_empty)
+                || row["nativeRoots"].as_array().is_some_and(|roots| !roots.is_empty()) { continue; }
+            owners.insert(string(row,"name")?.to_owned(), DeclaredOwner { root: root.into(), manifest: manifest.into() });
+        }
+        self.recheck(cancelled)?;
+        Ok((DeclaredRegistry { owners, provider_roots }, directory))
+    }
+
     /// 🪪️ Returns the digest shared with the retained owner's ordered provider identity.
     pub fn identity(&self) -> &str { &self.identity }
 
@@ -121,6 +154,26 @@ impl RegistryAuthority {
         let actual = file(&directory,cancelled)?;
         if actual != self.file || Some(&directory_facts(&directory,cancelled)?) != self.ancestry.first() { return Err(Changed); }
         checkpoint(cancelled)
+    }
+}
+
+
+/// 🧭️ Registry coordinates for the bounded declaration-only planning path.
+pub struct DeclaredRegistry {
+    owners: BTreeMap<String, DeclaredOwner>,
+    provider_roots: BTreeSet<String>,
+}
+
+/// 📄️ Identifies a declared owner and its workspace-relative project document.
+pub struct DeclaredOwner { pub root: String, pub manifest: String }
+
+impl DeclaredRegistry {
+    /// 🔎️ Selects a literal declared project outside provider-owned and consumer roots.
+    pub fn owner(&self, name: &str) -> Option<&DeclaredOwner> {
+        let row = self.owners.get(name)?;
+        if self.provider_roots.contains(".") || self.provider_roots.contains(&row.root)
+            || row.root.match_indices('/').any(|(at, _)| self.provider_roots.contains(&row.root[..at])) { return None; }
+        Some(row)
     }
 }
 

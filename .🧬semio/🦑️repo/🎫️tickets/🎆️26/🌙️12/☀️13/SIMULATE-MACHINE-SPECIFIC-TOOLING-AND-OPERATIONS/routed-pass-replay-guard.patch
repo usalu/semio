@@ -1,0 +1,25 @@
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs
+@@ -326,8 +326,13 @@
+-            let result = match session.tables.get(step_signature) {
+-                Some(result) => result,
+-                None => {
+-                    let result = Arc::new(run_step(session.kernel_mut(), &input_record, &scene.stock.pose, &step.measure).unwrap_or_else(|error| StepResult { outputs: Vec::new(), component: None, failure: Some(error) }));
+-                    session.tables.insert(step_signature, Arc::clone(&result));
+-                    result
+-                }
+-            };
++            let validation = semio_s_artifact_process_process3d_model::snapshot::validate_routed_step(&scene.stock, &step.input, &step.measure);
++            let result = if let Err(reason) = validation {
++                Arc::new(StepResult { outputs: Vec::new(), component: None, failure: Some(BrepError::InvalidInput(reason.into())) })
++            } else {
++                match session.tables.get(step_signature) {
++                    Some(result) => result,
++                    None => {
++                        let result = Arc::new(run_step(session.kernel_mut(), &input_record, &scene.stock.pose, &step.measure).unwrap_or_else(|error| StepResult { outputs: Vec::new(), component: None, failure: Some(error) }));
++                        session.tables.insert(step_signature, Arc::clone(&result));
++                        result
++                    }
++                }
++            };

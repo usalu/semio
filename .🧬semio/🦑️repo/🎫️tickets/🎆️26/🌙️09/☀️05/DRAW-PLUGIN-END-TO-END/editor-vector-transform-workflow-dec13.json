@@ -1,0 +1,100 @@
+{
+  "schema": "semio.draw.vector-transform-workflow.v1",
+  "viewport": [
+    96,
+    96
+  ],
+  "layers": [
+    {
+      "id": "lower",
+      "rect": [
+        10,
+        10,
+        20,
+        20
+      ],
+      "rgba": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "groups": [
+        "group",
+        "lower-group"
+      ]
+    },
+    {
+      "id": "upper",
+      "rect": [
+        40,
+        10,
+        20,
+        20
+      ],
+      "rgba": [
+        0,
+        0,
+        255,
+        255
+      ],
+      "groups": [
+        "group",
+        "upper-group"
+      ]
+    }
+  ],
+  "drag": {
+    "target": "lower",
+    "press": [
+      20,
+      20
+    ],
+    "intermediate": [
+      45,
+      20
+    ],
+    "release": [
+      50,
+      20
+    ]
+  },
+  "samples": [
+    {
+      "point": [
+        15,
+        15
+      ],
+      "baseline": "lower",
+      "partial": "background",
+      "overlap": "background"
+    },
+    {
+      "point": [
+        37,
+        15
+      ],
+      "baseline": "background",
+      "partial": "lower",
+      "overlap": "background"
+    },
+    {
+      "point": [
+        45,
+        15
+      ],
+      "baseline": "upper",
+      "partial": "upper",
+      "overlap": "upper"
+    },
+    {
+      "point": [
+        58,
+        15
+      ],
+      "baseline": "upper",
+      "partial": "upper",
+      "overlap": "upper"
+    }
+  ]
+}

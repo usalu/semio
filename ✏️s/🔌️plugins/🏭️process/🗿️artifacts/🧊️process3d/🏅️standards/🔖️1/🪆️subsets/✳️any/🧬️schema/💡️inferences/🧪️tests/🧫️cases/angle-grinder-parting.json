@@ -1,0 +1,358 @@
+{
+  "units": "metres",
+  "cases": [
+    {
+      "id": "full-parting",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.25,
+          0.1,
+          0.02
+        ]
+      ],
+      "material": "mildSteel",
+      "certified": true,
+      "station": 0.12,
+      "feed": [
+        -0.06,
+        0.16
+      ],
+      "tool": {
+        "wheelRadius": 0.0625,
+        "kerf": 0.0025,
+        "maxCutDepth": 0.038,
+        "exposure": 0.03,
+        "maxTravel": 0.25,
+        "minClamp": 0.05,
+        "minOffcut": 0.05,
+        "approachClearance": 0.005,
+        "guardThickness": 0.004,
+        "guardHalfWidth": 0.012,
+        "spindleRadius": 0.012,
+        "spindleReach": 0.05,
+        "bodySize": [
+          0.08,
+          0.06,
+          0.06
+        ],
+        "bodyOffset": [
+          0.085,
+          0,
+          0.04
+        ],
+        "handleSize": [
+          0.06,
+          0.025,
+          0.04
+        ],
+        "handleOffset": [
+          0.14,
+          0,
+          0.04
+        ],
+        "clampLength": 0.035,
+        "clampHeight": 0.025,
+        "clampOverhang": 0.01
+      },
+      "occupied": [],
+      "accepted": true,
+      "expected": {
+        "volumes": [
+          0.0002375,
+          0.0002575
+        ],
+        "removed": 0.000005
+      }
+    },
+    {
+      "id": "wrong-material",
+      "from": "full-parting",
+      "accepted": false,
+      "material": "timber"
+    },
+    {
+      "id": "uncertified",
+      "from": "full-parting",
+      "accepted": false,
+      "certified": false
+    },
+    {
+      "id": "unexposed-bottom",
+      "from": "full-parting",
+      "accepted": false,
+      "tool": {
+        "exposure": 0.019
+      }
+    },
+    {
+      "id": "thickness-rating",
+      "from": "full-parting",
+      "accepted": false,
+      "tool": {
+        "maxCutDepth": 0.019
+      }
+    },
+    {
+      "id": "clamp-too-short",
+      "from": "full-parting",
+      "accepted": false,
+      "station": 0.04
+    },
+    {
+      "id": "offcut-too-short",
+      "from": "full-parting",
+      "accepted": false,
+      "station": 0.21
+    },
+    {
+      "id": "approach-incomplete",
+      "from": "full-parting",
+      "accepted": false,
+      "feed": [
+        -0.052,
+        0.16
+      ]
+    },
+    {
+      "id": "exit-incomplete",
+      "from": "full-parting",
+      "accepted": false,
+      "feed": [
+        -0.06,
+        0.152
+      ]
+    },
+    {
+      "id": "travel-exceeded",
+      "from": "full-parting",
+      "accepted": false,
+      "tool": {
+        "maxTravel": 0.21
+      }
+    },
+    {
+      "id": "guard-too-narrow",
+      "from": "full-parting",
+      "accepted": false,
+      "tool": {
+        "guardHalfWidth": 0.001
+      }
+    },
+    {
+      "id": "spindle-hits-stock",
+      "from": "full-parting",
+      "accepted": false,
+      "tool": {
+        "spindleRadius": 0.034
+      }
+    },
+    {
+      "id": "body-hits-stock",
+      "from": "full-parting",
+      "accepted": false,
+      "tool": {
+        "bodyOffset": [
+          0.085,
+          0,
+          -0.01
+        ]
+      }
+    },
+    {
+      "id": "body-hits-guard",
+      "from": "full-parting",
+      "accepted": false,
+      "tool": {
+        "bodyOffset": [
+          0.035,
+          0,
+          0.04
+        ]
+      }
+    },
+    {
+      "id": "handle-detached",
+      "from": "full-parting",
+      "accepted": false,
+      "tool": {
+        "handleOffset": [
+          0.3,
+          0,
+          0.04
+        ]
+      }
+    },
+    {
+      "id": "spindle-detached",
+      "from": "full-parting",
+      "accepted": false,
+      "tool": {
+        "spindleReach": 0.035
+      }
+    },
+    {
+      "id": "wheel-obstruction",
+      "from": "full-parting",
+      "accepted": false,
+      "occupied": [
+        [
+          [
+            0.119,
+            0.04,
+            -0.01
+          ],
+          [
+            0.121,
+            0.05,
+            -0.005
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "guard-obstruction",
+      "from": "full-parting",
+      "accepted": false,
+      "occupied": [
+        [
+          [
+            0.117,
+            0.04,
+            0.09
+          ],
+          [
+            0.123,
+            0.05,
+            0.1
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "body-obstruction",
+      "from": "full-parting",
+      "accepted": false,
+      "occupied": [
+        [
+          [
+            0.18,
+            0.04,
+            0.09
+          ],
+          [
+            0.19,
+            0.05,
+            0.1
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "handle-obstruction",
+      "from": "full-parting",
+      "accepted": false,
+      "occupied": [
+        [
+          [
+            0.27,
+            0.04,
+            0.09
+          ],
+          [
+            0.28,
+            0.05,
+            0.1
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "clamp-obstruction",
+      "from": "full-parting",
+      "accepted": false,
+      "occupied": [
+        [
+          [
+            0,
+            0.04,
+            0.03
+          ],
+          [
+            0.01,
+            0.05,
+            0.04
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "stock-obstruction",
+      "from": "full-parting",
+      "accepted": false,
+      "occupied": [
+        [
+          [
+            0.05,
+            0.04,
+            0.005
+          ],
+          [
+            0.06,
+            0.05,
+            0.015
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "clear-neighbor",
+      "from": "full-parting",
+      "accepted": true,
+      "occupied": [
+        [
+          [
+            0.3,
+            0.04,
+            0.2
+          ],
+          [
+            0.31,
+            0.05,
+            0.21
+          ]
+        ]
+      ],
+      "expected": {
+        "volumes": [
+          0.0002375,
+          0.0002575
+        ],
+        "removed": 0.000005
+      }
+    },
+    {
+      "id": "spindle-obstruction",
+      "from": "full-parting",
+      "occupied": [
+        [
+          [
+            0.148,
+            0.04,
+            0.05
+          ],
+          [
+            0.151,
+            0.05,
+            0.055
+          ]
+        ]
+      ],
+      "accepted": false
+    }
+  ]
+}

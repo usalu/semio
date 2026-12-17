@@ -1,0 +1,16 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts
+@@ -298,10 +298,11 @@
+     },recovery);
+     if(reason!==undefined)return skip(reason);
+    }
+-   const port=existsSync(image)?createNativeImageReclaimPortV1(process.platform,{image,cwd:directory,mountPoint:nativeImageRootV1(directory),quiescent:true,run:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,directory,{...signal===undefined?{}:{signal},control,output:{maximumBytes:1048576,maximumLines:32768}}),cleanupRun:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,directory,{...signal===undefined?{}:{signal},output:{maximumBytes:1048576,maximumLines:32768}})}):null;
++   const commands=repositoryImageCommandPortsV1(control,directory,{maximumBytes:1048576,maximumLines:32768});
++   const port=existsSync(image)?createNativeImageReclaimPortV1(process.platform,{image,cwd:directory,mountPoint:nativeImageRootV1(directory),quiescent:true,...commands,signal:control.signal}):null;
+    if(port===null)return skip("backing-unavailable");
+    failure="reclaim-failed";
+-   const result=await reclaimNativeImageV1(port,{check:()=>checkResourceLeaseControl(control),progress});
++   const result=await reclaimNativeImageV1(port,{check:()=>checkResourceLeaseControl(control),progress}).finally(commands.settle);
+    checkResourceLeaseControl(control);
+    return {...receipt,outcome:"reclaimed",...result};
+   }finally{

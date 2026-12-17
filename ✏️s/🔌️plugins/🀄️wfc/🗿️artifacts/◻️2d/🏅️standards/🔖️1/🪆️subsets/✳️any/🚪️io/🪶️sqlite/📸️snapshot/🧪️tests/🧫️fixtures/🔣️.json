@@ -2,6 +2,32 @@
   "schema": "s.wfc.wfc2d",
   "seed": "18446744073709551615",
   "solver": "scanline;18446744073709551615;geometric;3;1.5;4294967295",
+  "solverText": {
+    "canonical": [
+      "weighted-entropy;;never;;;1",
+      "mrv;0;fixed;1;;2",
+      "scanline;18446744073709551615;luby;18446744073709551615;;4294967295",
+      "scanline;18446744073709551615;geometric;3;1.5;4294967295",
+      "mrv;;geometric;1;1000000000000000000000;2",
+      "mrv;;geometric;1;123456789012345.63;2",
+      "mrv;;geometric;1;1.0000000000000002;2",
+      "mrv;;geometric;1;1000000000000000100;2"
+    ],
+    "rejected": [
+      "weighted-entropy;;never;;;0",
+      "weighted-entropy;;never;;;01",
+      "scanline;18446744073709551616;luby;1;;1",
+      "scanline;;luby;18446744073709551616;;1",
+      "mrv;;geometric;1;1e+21;2",
+      "mrv;;geometric;1;1.50;2",
+      "mrv;;geometric;1;123456789012345.62;2",
+      "mrv;;geometric;1;1;2",
+      "mrv;;fixed;0;;2",
+      "mrv;;never;1;;2",
+      "other;;never;;;1",
+      "mrv;;other;;;1"
+    ]
+  },
   "tiles": [
     {
       "id": "",

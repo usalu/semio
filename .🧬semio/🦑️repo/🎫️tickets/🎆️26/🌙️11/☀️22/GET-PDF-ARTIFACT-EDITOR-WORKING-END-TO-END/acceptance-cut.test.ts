@@ -2,6 +2,7 @@ import {expect,test} from "bun:test";
 import {createHash} from "node:crypto";
 import {mkdir,mkdtemp,rm,writeFile} from "node:fs/promises";
 import {join} from "node:path";
+import {tmpdir} from "node:os";
 import snapshotSchema from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/🔣️.json" with {type:"json"};
 import {Database} from "bun:sqlite";
 import Ajv from "ajv";
@@ -34,3 +35,10 @@ test("retained bridge requires the anchored activation, proof, cut and exact byt
  const sha=(s:string)=>createHash("sha256").update(s).digest("hex"),bridge=sha("bridge"),proof=JSON.stringify({files:{"🌉️bridge.js":bridge},group:{sourceCutDigest:"cut"}}),evidence=JSON.stringify({pdfEvidence:{kind:"managed-pdf",module:"/repo/product",sourceRoot:"/cut",cut:"cut",sha256:sha(proof)}}),anchor=sha(evidence),db=new Database(":memory:");
  try{expect(new Ajv({strict:true}).validate({type:"array",items:{type:"object",required:["name","accepted"],additionalProperties:false,properties:{name:{enum:["exact","evidence","proof","bridge","cut","module","source","group"]},accepted:{type:"boolean"}}}},retainedCases)).toBe(true);for(const row of retainedCases){const changed=(name:string)=>row.name===name,oracle=Boolean((db.query("select ?1 = 'exact' as ok").get(row.name) as {ok:number}).ok);expect(oracle).toBe(row.accepted);expect(retainedPdfBridgeMatchesV1(Buffer.from(evidence+(changed("evidence")?" ":"")),Buffer.from(proof+(changed("proof")?" ":"")),anchor,{cut:changed("cut")?"wrong":"cut",module:changed("module")?"/other":"/repo/product",sourceRoot:changed("source")?"/other":"/cut",bridgeSha256:changed("bridge")?sha("other"):bridge,group:{sourceCutDigest:changed("group")?"wrong":"cut"}})).toBe(oracle);}}finally{db.close();}
 });
+
+ test("declared machine state confines exact cut products", async()=>{
+ const { acceptanceProductsRootV1 } = await import("./acceptance-cut.ts");
+ const { selectPdfModule } = await import("./activation-module.ts");
+ const before=process.env.SEMIO_MACHINE_STATE_DIRECTORY; const state=join(tmpdir(),"semio-pdf-state-test");
+ try { process.env.SEMIO_MACHINE_STATE_DIRECTORY=state; const root=acceptanceProductsRootV1("/workspace"); expect(root).toBe(join(state,"b/p/m")); const exact=join(root,"c","a".repeat(64),"browser/prototype/modules/📘️stdio-pdf"); const db=new Database(":memory:"); try { expect(Boolean((db.query("select ?1 = ?2 as ok").get(selectPdfModule(root,exact,true,"📘️stdio-pdf"),exact) as {ok:number}).ok)).toBe(true); expect(()=>selectPdfModule(root,join("/elsewhere",exact.slice(1)),true,"📘️stdio-pdf")).toThrow(); } finally {db.close();} } finally { if(before===undefined) delete process.env.SEMIO_MACHINE_STATE_DIRECTORY; else process.env.SEMIO_MACHINE_STATE_DIRECTORY=before; }
+ });

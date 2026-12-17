@@ -1,0 +1,144 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🔭️artifact-view/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🔭️artifact-view/🦀️.rs
+@@ -27,11 +27,11 @@
+ }
+ 
+ /// 🧵️ A poll borrows original committed inputs without materializing a renderer history projection.
+- pub struct ArtifactPendingView<'a,P>{pub snapshot:&'a P,pub children:&'a ChildContentView,pub(super) render_operation:AppRenderOperationContext,pub(super) parent_document_id:&'a str,snapshot_read:std::sync::Mutex<Option<store::os_store::snapshot_read::SnapshotRead<P>>>,tool_run:Option<crate::ToolRunPollView<'a>>,provisional_generation:u64,instance:&'a ArtifactInstanceOperationOwnerHandle}
++ pub struct ArtifactPendingView<'a,P>{pub snapshot:&'a P,pub children:&'a ChildContentView,pub(super) render_operation:AppRenderOperationContext,pub(super) parent_document_id:&'a str,snapshot_read:std::sync::Mutex<Option<store::os_store::snapshot_read::SnapshotRead<P>>>,tool_run:Option<crate::ToolRunPollView<'a>>,provisional_generation:u64,instance:&'a ArtifactInstanceOperationOwnerHandle,activation:Option<&'a semio_plugin_actor_host::requests::ActivationLease>,activation_taken:std::cell::Cell<bool>}
+ 
+  impl<'a,P> ArtifactPendingView<'a,P>{
+  /// 🌱️ Binds the original store, admitted read and live run for one mounted poll.
+- pub fn new(snapshot:&'a P,children:&'a ChildContentView,render_operation:AppRenderOperationContext,parent_document_id:&'a str,snapshot_read:Option<store::os_store::snapshot_read::SnapshotRead<P>>,tool_run:Option<crate::ToolRunPollView<'a>>,provisional_generation:u64,instance:&'a ArtifactInstanceOperationOwnerHandle)->Self{Self{snapshot,children,render_operation,parent_document_id,snapshot_read:std::sync::Mutex::new(snapshot_read),tool_run,provisional_generation,instance}}
++ pub fn new(snapshot:&'a P,children:&'a ChildContentView,render_operation:AppRenderOperationContext,parent_document_id:&'a str,snapshot_read:Option<store::os_store::snapshot_read::SnapshotRead<P>>,tool_run:Option<crate::ToolRunPollView<'a>>,provisional_generation:u64,instance:&'a ArtifactInstanceOperationOwnerHandle)->Self{Self{snapshot,children,render_operation,parent_document_id,snapshot_read:std::sync::Mutex::new(snapshot_read),tool_run,provisional_generation,instance,activation:None,activation_taken:std::cell::Cell::new(false)}}
+  pub fn render_operation(&self)->AppRenderOperationContext{self.render_operation}
+  pub fn parent_document_id(&self)->&str{self.parent_document_id}
+  pub fn instance(&self)->&ArtifactInstanceOperationOwnerHandle{self.instance}
+@@ -39,6 +39,13 @@
+  pub fn tool_run(&self)->Option<crate::ToolRunPollView<'a>>{self.tool_run}
+  pub fn source_version(&self)->semio_framework_value_registry::fixed_request_owners::RequestSourceVersion{semio_framework_value_registry::fixed_request_owners::RequestSourceVersion{base_revision:self.render_operation.base_revision.0,generation:self.render_operation.generation.0,canonical_revision:self.render_operation.canonical_base_revision}}
+  pub fn take_snapshot_read(&self)->Result<store::os_store::snapshot_read::SnapshotRead<P>,Fault>{let mut owner=self.snapshot_read.try_lock().map_err(|_|plugin_sdk_fault("original poll snapshot-read lease is busy"))?;owner.take().ok_or_else(||plugin_sdk_fault("original poll has no admitted snapshot-read lease"))}
++ /// 🪪️ Borrows the resident activation during this original pending-effects turn.
++ pub fn with_snapshot_activation(mut self,activation:Option<&'a semio_plugin_actor_host::requests::ActivationLease>)->Self{self.activation=activation;self}
++ /// 🤝️ Transfers the exact read and resident activation together.
++ pub fn take_snapshot_read_with_activation(&self)->Result<(store::os_store::snapshot_read::SnapshotRead<P>,Option<semio_plugin_actor_host::requests::ActivationLease>),Fault>{let mut owner=self.snapshot_read.try_lock().map_err(|_|plugin_sdk_fault("original poll snapshot-read lease is busy"))?;let read=owner.take().ok_or_else(||plugin_sdk_fault("original poll has no admitted snapshot-read lease"))?;let activation=self.activation.cloned();self.activation_taken.set(activation.is_some());Ok((read,activation))}
++ /// 🧾️ Reports the activation clone to its original funded caller.
++ pub fn snapshot_activation_was_taken(&self)->bool{self.activation_taken.get()}
++
+  }
+ 
+ impl<'a, P> ArtifactView<'a, P> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/📦️packages/🦀️rust/Cargo.toml
+@@ -26,6 +26,7 @@
+ media-turn-testing = []
+ 
+ [dependencies]
++semio-plugin-actor-host = { path = "../../../../🌐host/📦️packages/🦀️rust" }
+ semio-framework-io-ports = { path = "../../../../../../../../🔨️modules/🚪️io/🔌️ports/📦️packages/🦀️rust" }
+ semio-framework-tool-run-presentation = { workspace = true }
+ semio-plugin-interaction = { path = "../../../../🕹️interaction/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🪟️projections/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🪟️projections/🦀️.rs
+@@ -226,14 +226,18 @@
+             if !self.ingest.snapshot_read_headroom(&mut *self.stores,&mut *self.interaction,0,cx)? { return Ok(None); }
+             Some(self.stores.store.snapshot_read().map_err(|error| error.into_fault())?)
+         };
++        let activation=self.tools.mounted_activation_lease.as_ref();
++        let activation_progress=semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<semio_plugin_decl_app::ActivationLease>(),..Default::default()};
++        if snapshot_read.is_some() && activation.is_some() && (cx.should_yield()||cx.fuel_remaining()==0||!activation_progress.fits(cx.retained_grant())) {self.ingest.poll_snapshot_read=snapshot_read.map(|read|store::os_store::snapshot_read::FrontierRead::new(frontier.0,frontier.1,read));return Ok(None)}
+         let effects={
+             let(_,snapshot,config,_)=self.history.cache.as_ref().ok_or_else(||plugin_sdk_fault("pending poll cache unavailable"))?;
+-            let doc=semio_plugin_decl_views::ArtifactPendingView::new(snapshot.as_ref(),&self.child_composition.child_content_root,render_operation,&self.stores.store.envelope().id,snapshot_read,self.tool_runs.poll_view_for(view.and_then(|view|view.window_id.as_deref())),self.tool_machines.provisional_generation(),&self.tools.instance_operation_owner);
++            let doc=semio_plugin_decl_views::ArtifactPendingView::new(snapshot.as_ref(),&self.child_composition.child_content_root,render_operation,&self.stores.store.envelope().id,snapshot_read,self.tool_runs.poll_view_for(view.and_then(|view|view.window_id.as_deref())),self.tool_machines.provisional_generation(),&self.tools.instance_operation_owner).with_snapshot_activation(activation);
+             let cfg=ConfigView{snapshot:config.as_ref(),window:None};
+             let effects=A::pending_effects(&self.tools.instance_operation_owner,&doc,&cfg,view).await;
+-            (effects,doc.take_snapshot_read().ok())
++            (effects,doc.take_snapshot_read().ok(),doc.snapshot_activation_was_taken())
+         };
+-        let (effects,recovered)=effects;
++        let (effects,recovered,activation_taken)=effects;
++        if activation_taken {cx.consume_retained(activation_progress)?;cx.consume_fuel(1);}
+         self.ingest.poll_snapshot_read=recovered.map(|read|store::os_store::snapshot_read::FrontierRead::new(frontier.0,frontier.1,read));
+         Ok(Some(self.stores.stamp_polled_load_document_effects(effects)))
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/🦀️.rs
+@@ -45,3 +45,6 @@
+     pub use semio_plugin_actor_host::requests::{SharedRequestReceiver, RequestCancellationIdentity};
+     pub type ReservedBlobPageExchange = exchange::PageExchange<SharedRequestReceiver, RequestCancellationIdentity>;
+ }
++
++/// 🪪️ The exact resident mounted activation used with snapshot reads.
++pub use semio_plugin_decl_app::ActivationLease;
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
+@@ -60,6 +60,7 @@
+ #[derive(Clone,Copy)]
+ pub struct MountedEditorArtboard{pub dimensions:[f64;2],pub authored:Option<[f64;2]>}
+ struct State{
++ activation:Option<semio_plugin::ActivationLease>,
+  identity:SceneIdentity,job_id:u64,projection:SceneProjection,producer:Option<DocumentVectorJob<'static>>,cache:Option<ScenePaintJob>,paint_cleanup:Option<ScenePaintRetirement>,cleanup:Option<DocumentVectorRetirement<'static>>,returned:Option<ControlledRetirement<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>>,
+  raster:Option<CandidateAssets>,assets:Option<Vec<RasterText>>,assets_retire:Option<ControlledRetirement<Vec<RasterText>>>,retire_assets:bool,
+  lane_spare:Option<Vec<LaneSegment>>,lane_spare_retire:Option<ControlledRetirement<Vec<LaneSegment>>>,lane:Option<OwnedLane>,lane_retire:Option<ControlledRetirement<OwnedLane>>,
+@@ -68,7 +69,7 @@
+  scan:Option<SceneKeyScan>,keys:Option<SceneKeys>,delta:Option<SceneDelta>,decided:bool,staged:Option<DocumentScenePlan>,alias:Option<SceneIdentity>,
+ }
+ impl State{
+- fn new(identity:SceneIdentity,job_id:u64,projection:SceneProjection,read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>)->Self{Self{identity,job_id,projection,producer:Some(DocumentVectorJob::from_snapshot_read(read,limits(),algorithms())),cache:None,paint_cleanup:None,cleanup:None,returned:None,raster:None,assets:None,assets_retire:None,retire_assets:false,lane_spare:None,lane_spare_retire:None,lane:None,lane_retire:None,framing_work:None,framing:None,artboard_work:None,json_stage:None,frame:None,json:None,json_retire:None,retire_json:false,visual:None,discard:None,raw_discard:None,cancelled:false,work:0,scan:Some(SceneKeyScan::new(limits().max_nodes,limits().max_references)),keys:None,delta:None,decided:false,staged:None,alias:None}}
++ fn new(identity:SceneIdentity,job_id:u64,projection:SceneProjection,read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,activation:Option<semio_plugin::ActivationLease>)->Self{Self{activation,identity,job_id,projection,producer:Some(DocumentVectorJob::from_snapshot_read(read,limits(),algorithms())),cache:None,paint_cleanup:None,cleanup:None,returned:None,raster:None,assets:None,assets_retire:None,retire_assets:false,lane_spare:None,lane_spare_retire:None,lane:None,lane_retire:None,framing_work:None,framing:None,artboard_work:None,json_stage:None,frame:None,json:None,json_retire:None,retire_json:false,visual:None,discard:None,raw_discard:None,cancelled:false,work:0,scan:Some(SceneKeyScan::new(limits().max_nodes,limits().max_references)),keys:None,delta:None,decided:false,staged:None,alias:None}}
+  fn prepare_frame(&mut self,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
+     let document=self.producer.as_ref().and_then(|producer|producer.document()).ok_or_else(||ValueError::invariant("drawing.viewer.snapshot-missing"))?;
+     let authored=document.artboard.as_ref().filter(|a|a.width>0.0&&a.height>0.0).map(|a|[a.width,a.height]);let dimensions=if authored.is_some(){authored}else{
+@@ -131,6 +132,8 @@
+    if !child.private_is_empty(){return plugin_settle_poll(child.close_step(body,effect));}
+    plugin_pay_unit(effect)?;
+    self.cleanup=None;
++  }else if self.cancelled&&self.activation.is_some(){
++   plugin_pay_unit(effect)?;self.activation=None;
+   }else{
+    return Ok(RetainedCloneStep::Complete(Default::default()));
+   }
+@@ -153,7 +156,7 @@
+   Ok([0;4])
+  }
+  fn begin_close(&mut self){self.cancelled=true;self.transfer(SceneTransfer::Discard);if let Some(scene)=self.visual.take(){self.discard=Some(PreparedSceneCloseJob::new(scene));}}
+- fn empty(&self)->bool{self.producer.is_none()&&self.cache.is_none()&&self.paint_cleanup.is_none()&&self.cleanup.is_none()&&self.returned.is_none()&&self.visual.is_none()&&self.discard.is_none()&&self.raw_discard.is_none()&&self.staged.is_none()&&self.raster.is_none()&&self.assets.is_none()&&self.assets_retire.is_none()&&self.json_stage.is_none()&&self.json.is_none()&&self.json_retire.is_none()&&self.artboard_work.is_none()&&self.frame.is_none()&&self.framing_work.is_none()&&self.framing.is_none()&&self.lane_spare.is_none()&&self.lane_spare_retire.is_none()&&self.lane.is_none()&&self.lane_retire.is_none()}
++ fn empty(&self)->bool{self.activation.is_none()&&self.producer.is_none()&&self.cache.is_none()&&self.paint_cleanup.is_none()&&self.cleanup.is_none()&&self.returned.is_none()&&self.visual.is_none()&&self.discard.is_none()&&self.raw_discard.is_none()&&self.staged.is_none()&&self.raster.is_none()&&self.assets.is_none()&&self.assets_retire.is_none()&&self.json_stage.is_none()&&self.json.is_none()&&self.json_retire.is_none()&&self.artboard_work.is_none()&&self.frame.is_none()&&self.framing_work.is_none()&&self.framing.is_none()&&self.lane_spare.is_none()&&self.lane_spare_retire.is_none()&&self.lane.is_none()&&self.lane_retire.is_none()}
+ }
+ #[derive(Clone,Copy)]
+ struct Instance{identity:SceneIdentity,candidate:Option<usize>,visual:Option<usize>,pending:Option<usize>,pending_projection:SceneProjection,failed:bool}
+@@ -377,9 +380,9 @@
+ /// 🖱️ Reserve the current pointer source before the host supplies its genuine read.
+ pub fn prepare_query(source:SceneIdentity,document:&DrawingSnapshot)->bool{prepare_source(source,document,SceneProjection::Geometry)}
+ /// 🔁️ Start one revision job and cancel only its superseded private candidate.
+-pub fn reconcile(render:Option<AppRenderOperationContext>,take:impl FnOnce()->Result<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,Fault>)->Vec<Effect>{let Some(render)=render else{return Vec::new()};MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=render.app_instance_id as usize%INSTANCES;let Some(mut i)=r.instances[index].filter(|i|i.identity.matches(identity(render)))else{return Vec::new()};let Some(slot)=i.pending else{return Vec::new()};let Some(next)=r.counter.checked_add(1).filter(|next|*next<=COUNTER_MAX)else{return Vec::new()};let Ok(read)=take()else{return Vec::new()};r.counter=next;let job=TAG|next;let mut effects=Vec::with_capacity(2);
++pub fn reconcile(render:Option<AppRenderOperationContext>,take:impl FnOnce()->Result<(store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,Option<semio_plugin::ActivationLease>),Fault>)->Vec<Effect>{let Some(render)=render else{return Vec::new()};MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=render.app_instance_id as usize%INSTANCES;let Some(mut i)=r.instances[index].filter(|i|i.identity.matches(identity(render)))else{return Vec::new()};let Some(slot)=i.pending else{return Vec::new()};let Some(next)=r.counter.checked_add(1).filter(|next|*next<=COUNTER_MAX)else{return Vec::new()};let Ok((read,activation))=take()else{return Vec::new()};r.counter=next;let job=TAG|next;let mut effects=Vec::with_capacity(2);
+  if let Some(old)=i.candidate.filter(|old|Some(*old)!=i.visual){r.retiring[old]=true;if let Some(state)=r.shells[old].borrow_mut().as_mut(){state.cancelled=true;effects.push(Effect::CancelJob{job:state.job_id});}}
+- *r.shells[slot].borrow_mut()=Some(State::new(i.identity,job,i.pending_projection,read));i.pending=None;i.candidate=Some(slot);r.instances[index]=Some(i);effects.push(Effect::SpawnJob{job,kind:KIND.to_string(),input:input(slot,i.identity,job),placement:JobPlacement::Isolated});effects
++ *r.shells[slot].borrow_mut()=Some(State::new(i.identity,job,i.pending_projection,read,activation));i.pending=None;i.candidate=Some(slot);r.instances[index]=Some(i);effects.push(Effect::SpawnJob{job,kind:KIND.to_string(),input:input(slot,i.identity,job),placement:JobPlacement::Isolated});effects
+ })}
+ /// 👁️ Borrow the last complete picture while the current revision prepares its replacement.
+ pub fn with_visual<R>(render:Option<AppRenderOperationContext>,build:impl FnOnce(Option<&PreparedScene>,u32,bool,Option<LaneView<'_>>,Option<MountedEditorArtboard>)->R)->R{let shell=render.and_then(|render|MOUNTED.with(|r|{let r=r.borrow();let i=r.instances[render.app_instance_id as usize%INSTANCES]?;if i.identity.instance!=render.app_instance_id{return None;}Some(r.shells[i.visual?].clone())}));let Some(shell)=shell else{return build(None,0,false,None,None)};let Ok(owner)=shell.try_borrow()else{return build(None,0,false,None,None)};let Some(state)=owner.as_ref()else{return build(None,0,false,None,None)};
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -179,7 +179,7 @@
+     fn mounted_job_close_step(instance:u32,cx:&mut semio_framework_job::StepContext<'_>,grant:semio_framework_value::retained_clone::RetainedCloneGrant)->Result<semio_plugin::PluginLifecycleStep,semio_plugin::PluginLifecycleFailure>{semio_s_artifact_draw_drawing_scene_mounted::close(instance,cx,grant)}
+     fn mounted_jobs_terminal_is_empty(instance:u32)->bool{semio_s_artifact_draw_drawing_scene_mounted::terminal_is_empty(instance)}
+     fn pending_effects(_owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, doc: &semio_plugin::ArtifactPendingView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _view: Option<&semio_plugin::ViewModel>) -> Vec<semio_framework::kernel::Effect> {
+-        semio_s_artifact_draw_drawing_scene_mounted::reconcile(Some(doc.render_operation()), || doc.take_snapshot_read())
++        semio_s_artifact_draw_drawing_scene_mounted::reconcile(Some(doc.render_operation()), || doc.take_snapshot_read_with_activation())
+     }
+ 
+     fn build_instance_operation_owner() -> Box<dyn semio_plugin::ArtifactInstanceOperationOwner> {
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -340,7 +340,7 @@
+     fn mounted_job_close_step(instance: u32, cx: &mut semio_framework_job::StepContext<'_>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep, semio_plugin::PluginLifecycleFailure> { semio_s_artifact_draw_drawing_scene_mounted::close(instance,cx,grant) }
+     fn mounted_jobs_terminal_is_empty(instance: u32) -> bool { semio_s_artifact_draw_drawing_scene_mounted::terminal_is_empty(instance) }
+     fn pending_effects(_owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, doc: &semio_plugin::ArtifactPendingView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _view: Option<&semio_plugin::ViewModel>) -> Vec<semio_framework::kernel::Effect> {
+-        semio_s_artifact_draw_drawing_scene_mounted::reconcile(Some(doc.render_operation()), || doc.take_snapshot_read())
++        semio_s_artifact_draw_drawing_scene_mounted::reconcile(Some(doc.render_operation()), || doc.take_snapshot_read_with_activation())
+     }
+ 
+     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {

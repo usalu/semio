@@ -3,7 +3,7 @@ import {spawnSync} from "node:child_process";
 import {Database} from "bun:sqlite";
 import {chmodSync,copyFileSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {basename,dirname,extname,join,relative as relativePath,resolve,sep} from "node:path";
-import {nativePromotionProofV1,nativePromotionHoldsV1,promoteNativeV1,gateCompanionsV1,gateClosureV1,runBootV1,clearBootFaultV1,nativeUpgradeHoldV1,rebaseliningV1,bootChannelPolicyV1,diskPressureV1,freeDiskInBackgroundV1,lockHolderV1,clearReplicaTmpV1,startWatchdogV1,watchdogVerdictV1,gracefulReloadV1,bootProgressV1,selfTestScaleV1,pruneRunsV1,selectRunFoldersV1,restoreGateV1,pruneSnapshots,recordBootFaultV1,adoptNativeV1,bootChannelV1,gateNativeV1,refreshGateV1,limitsV1,nativeEngineV1,nativePublicationV1,nativeRecordsV1,nativeSourceDigestsV1,nativeUpgradeV1,publishBootstrapV1,publishNativeV1,stageNativeV1,upgradeNativeFromStoreV1} from "../🟨️.mjs";
+import {nativePromotionProofV1,nativePromotionHoldsV1,promoteNativeV1,gateCompanionsV1,gateClosureV1,runBootV1,nativeUpgradeHoldV1,rebaseliningV1,bootChannelPolicyV1,diskPressureV1,freeDiskInBackgroundV1,lockHolderV1,clearReplicaTmpV1,startWatchdogV1,watchdogVerdictV1,gracefulReloadV1,bootProgressV1,selfTestScaleV1,pruneRunsV1,selectRunFoldersV1,restoreGateV1,pruneSnapshots,recordBootFaultV1,adoptNativeV1,bootChannelV1,gateNativeV1,refreshGateV1,limitsV1,nativeEngineV1,nativePublicationV1,nativeRecordsV1,nativeSourceDigestsV1,nativeUpgradeV1,publishBootstrapV1,publishNativeV1,stageNativeV1,upgradeNativeFromStoreV1} from "../🟨️.mjs";
 import {admitEntryScriptV1,entryDirectoryV1,entryGuardedV1,entryScriptPathV1,maintainEntryV1,migrateAgentV1,readEntryStateV1,requireEntryShapeV1} from "../🟦️.ts";
 import {running,scratch,sandbox,startShim,until,ranOf,phaseOf,stopShim,put,relative,temp,fixture} from "./🧰️support.ts";
 
@@ -118,20 +118,6 @@ test("several identical kills in a row become a boot fault record of the origin 
  const written=JSON.parse(readFileSync(join(box.store,"v1","origins",record!.originId,"boot-fault.json"),"utf8"));
  expect(written).toMatchObject({version:1,count:3,originId:record!.originId});
  expect(await recordBootFaultV1(box.repo,[attempt(1),attempt(2),{source:"worktree",digest:null,outcome:"exit 0",atMs:1}],limits)).toBeNull();
-});
-
-test("a boot fault keeps the last output lines of the failed child and a start that reached its ready state clears the record",async()=>{
- const box=sandbox("fault-tail",{store:true}),limits={...limitsV1({}),faultCount:2};
- mkdirSync(join(box.store,"v1","origins","w1"),{recursive:true});
- const lines=Array.from({length:30},(_,index)=>`line ${index}`),attempt={source:"worktree",digest:null,outcome:"exit 101",atMs:1,tail:lines};
- const record=await recordBootFaultV1(box.repo,[attempt,attempt],limits);
- expect(record!.tail).toEqual(lines.slice(-20));
- const file=join(box.store,"v1","origins",record!.originId,"boot-fault.json");
- expect(JSON.parse(readFileSync(file,"utf8")).tail).toHaveLength(20);
- expect((await recordBootFaultV1(box.repo,[{...attempt,tail:undefined},{...attempt,tail:undefined}],limits))!.tail).toEqual([]);
- await clearBootFaultV1(box.repo,limits);
- expect(existsSync(file)).toBe(false);
- await clearBootFaultV1(box.repo,limits);
 });
 
 test("the self-test scale follows the load average per core, never above 10 and never below the floor that a caller sets for a burst of load the average does not show yet",()=>{

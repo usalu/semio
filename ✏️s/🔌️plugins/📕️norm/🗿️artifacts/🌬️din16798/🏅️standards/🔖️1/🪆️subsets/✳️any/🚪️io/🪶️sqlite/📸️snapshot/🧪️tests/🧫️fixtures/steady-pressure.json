@@ -1,0 +1,22 @@
+{
+  "zoneId": "zone-office",
+  "referenceTemperatureK": 293.15,
+  "referenceDensityKgM3": 1.2,
+  "outsideTemperatureK": 278.15,
+  "insideTemperatureK": 293.15,
+  "supplyKgH": 200,
+  "extractKgH": 180,
+  "paths": [
+    {
+      "id": "wall",
+      "kind": "envelopeLeakage",
+      "heightM": 2,
+      "windPressureCoefficient": 0.5,
+      "flowCoefficientM3HPaN": 5,
+      "pressureExponent": 0.65,
+      "reference": "test"
+    }
+  ],
+  "conditionReference": "design condition",
+  "siteWindWeatherReference": "Weather record"
+}

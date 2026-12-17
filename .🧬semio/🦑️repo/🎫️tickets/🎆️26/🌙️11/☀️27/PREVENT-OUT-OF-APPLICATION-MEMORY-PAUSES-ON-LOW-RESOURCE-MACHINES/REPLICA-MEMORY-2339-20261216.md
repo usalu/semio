@@ -1,0 +1,9 @@
+# Replica Memory Sample
+
+At 23:39:29 UTC the warden recorded the fleet boot group at 2,878 MiB across nine processes. Its largest listed child was native `repo replica run --handover` PID 76179 at 2,511 MiB, 5,496 seconds elapsed and 2,089.81 CPU seconds. The fleet health Bun child was 226 MiB. The host was normal with 7,798 MiB available.
+
+The fleet warm-restart report recorded 174 MiB after forced GC and a 544 MiB live daemon dominated by walks, journal and Git, without a profile. These are different samples and may use different measures or workloads. The current larger value warrants bounded time-series and native phase or allocator profiling; it does not alone establish retention or a leak. No process was signalled.
+
+Source: host-capacity `warden/state.json`; `SHARED-WORKTREE-FLEET-OVER-NFS/1113-result-warm-restart.md`.
+
+A second warden sample at 23:40:02 UTC recorded the same replica at 2,343 MiB and its group at 2,636 MiB, down from 2,511 and 2,878 MiB respectively; these are sampled footprints, not allocation profiles. The native daemon loop (`🏃️daemon/🦀️.rs`) slices a full-tree walk, retains `WalkRun.paths` until its publication cursor completes, follows journal events in time slices, and runs Git watch each turn. The Git glue runs health checks every 30 seconds and a shared Git sweep every 10 minutes or on fault (`🏃️daemon/🌿️git-glue/🦀️.rs`). The engine (`⚙️engine/🦀️.rs`) retains separate `files` and `manifest` maps and multiple path-indexed sets; `stored_put_paths` reads journal segment contents into temporary strings and collects event paths. These are concrete high-cardinality or transient candidates, but no observed collection growth or phase correlation establishes unbounded retention. A read-only phase/footprint time series is needed before a fix is selected.

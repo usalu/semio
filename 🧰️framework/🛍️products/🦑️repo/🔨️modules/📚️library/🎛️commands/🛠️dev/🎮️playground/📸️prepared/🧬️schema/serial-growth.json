@@ -6,6 +6,7 @@
       "const": {
         "jobs": "1",
         "offload": "never",
+        "independentVariants": [],
         "variants": [
           {
             "variant": "generation3d"

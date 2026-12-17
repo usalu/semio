@@ -31,8 +31,7 @@ fn disk_admission_wait_laws() {
         let notices = RefCell::new(Vec::new());
         let check_notices = &mut |notice: Notice| {
             let code = match &notice {
-                Notice::Waiting { volume, progress, .. } => match progress {
-                    Progress::Pending if volume.name == "image rust" => "image-pending",
+                Notice::Waiting { progress, .. } => match progress {
                     Progress::Pending => "pending",
                     Progress::Observing => "observing",
                     Progress::Cooling => "cooling",
@@ -52,7 +51,6 @@ fn disk_admission_wait_laws() {
             let volume = |name: &str, free| Volume { name: name.into(), free, minimum: 100 };
             case["host"][index].as_u64().map_or(Observation::Unmeasurable, |free| Observation::Measured {
                 host: volume("host", free),
-                rust_image: case["image"][index].as_u64().map(|free| volume("image rust", free)),
             })
         }, &|| {
             if mode == "gone-after-start" && step.get() > 0 { return Ok(None); }
@@ -117,7 +115,7 @@ fn disk_admission_physical_publication() {
 fn disk_admission_physical_marks() {
     for case in fixture()["marks"].as_array().unwrap(){
         let actual=physical::hard_mark(case["platform"].as_str().unwrap(),case["total"].as_u64().unwrap(),
-            case["image"]==true,case.get("override"));
+            case.get("override"));
         assert_eq!(json!(actual),case["expected"],"{case}");
     }
 }
@@ -133,11 +131,11 @@ fn disk_admission_physical_scope() {
         let cas=directory.join("cas");
         fs::create_dir(&cas).unwrap();
         let scope=physical::Scope::from_source(&source,&directory,cas,&|_|None).expect("authorized scope");
-        assert!(matches!(scope.observe(&||false,&mut |_|{}),Observation::Measured {rust_image:None,..}));
+        assert!(matches!(scope.observe(&||false,&mut |_|{}),Observation::Measured {..}));
         let budget=directory.join(".🧬semio/🦑️repo/⚡️cache");
         fs::create_dir_all(&budget).unwrap();
         fs::write(budget.join("🎚️machine-budget.json"), r#"{"diskWatermarks":{"hard":{"bytes":1048576}}}"#).unwrap();
-        let Observation::Measured{host,rust_image:None}=scope.observe(&||false,&mut |_|{}) else {panic!("host probe")};
+        let Observation::Measured{host}=scope.observe(&||false,&mut |_|{}) else {panic!("host probe")};
         assert_eq!(host.minimum,1048576);
         assert!(host.free>0&&!host.name.is_empty());
         let target=budget.join("🎚️machine-budget.json");
@@ -187,6 +185,52 @@ fn disk_admission_physical_image() {
     });
     assert_eq!(result,Outcome::Waited);
     assert_eq!(notices.into_inner(),["waiting","done"]);
+}
+
+#[test]
+fn disk_admission_routes_fresh_publication_through_live_contract() {
+    let artifacts = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let directory = artifacts.join(format!("disk-contract-{}", std::process::id()));
+    let capacity = directory.join("capacity");
+    let empty_source = directory.join("empty");
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors()
+        .find(|root| root.join(ROOT).is_dir()).expect("original disk policy checkout");
+    let warden = host_capacity::warden_directory(&capacity);
+    fs::create_dir_all(&warden).unwrap();
+    fs::create_dir(&empty_source).unwrap();
+    let result = std::panic::catch_unwind(|| {
+        let cases = fixture();
+        let publication = warden.join(POLICY["state"]["file"].as_str().unwrap());
+        for case in cases["contractSelection"].as_array().unwrap() {
+            let source = match case["contract"].as_str().unwrap() {
+                "matching" => source,
+                "absent" => &empty_source,
+                "tuned" => continue,
+                other => panic!("unexpected fixture contract {other}"),
+            };
+            let _ = fs::remove_file(&publication);
+            let now = match case["publication"].as_str().unwrap() {
+                "fresh" | "stale" => {
+                    fs::write(&publication, cases["state"].to_string()).unwrap();
+                    if case["publication"] == "fresh" { 40_000 } else { 70_001 }
+                }
+                "malformed" => {
+                    fs::write(&publication, b"{}").unwrap();
+                    40_000
+                }
+                "absent" => 40_000,
+                other => panic!("unexpected fixture publication {other}"),
+            };
+            let actual = match select(source, &capacity, OsStr::new(case["program"].as_str().unwrap()), case["hasStore"].as_bool().unwrap(), now) {
+                Selection::Proceed => "proceed",
+                Selection::Retained => "retained",
+                Selection::Wait(_) => "wait",
+            };
+            assert_eq!(json!(actual), case["expect"], "{}", case["id"]);
+        }
+    });
+    fs::remove_dir_all(&directory).unwrap();
+    if let Err(failure) = result { std::panic::resume_unwind(failure); }
 }
 
 #[test]

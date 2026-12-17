@@ -7,7 +7,8 @@
       "profile": "release",
       "jobs": "1",
       "offload": "never",
-      "enabled": true
+      "enabled": true,
+      "split": true
     },
     {
       "variant": "sourcing",
@@ -15,7 +16,8 @@
       "profile": "prototype",
       "jobs": "1",
       "offload": "never",
-      "enabled": true
+      "enabled": true,
+      "split": false
     },
     {
       "variant": "sourcing",
@@ -23,7 +25,8 @@
       "profile": "prototype",
       "jobs": "1",
       "offload": "never",
-      "enabled": false
+      "enabled": false,
+      "split": false
     },
     {
       "variant": "sourcing",
@@ -31,7 +34,8 @@
       "profile": "release",
       "jobs": "1",
       "offload": "never",
-      "enabled": false
+      "enabled": false,
+      "split": false
     },
     {
       "variant": "sourcing",
@@ -39,7 +43,8 @@
       "profile": "prototype",
       "jobs": "2",
       "offload": "never",
-      "enabled": false
+      "enabled": false,
+      "split": false
     },
     {
       "variant": "sourcing",
@@ -47,7 +52,8 @@
       "profile": "prototype",
       "jobs": "1",
       "offload": "auto",
-      "enabled": false
+      "enabled": false,
+      "split": false
     },
     {
       "variant": "raster",
@@ -55,7 +61,53 @@
       "profile": "prototype",
       "jobs": "1",
       "offload": "never",
-      "enabled": false
+      "enabled": false,
+      "split": false
+    },
+    {
+      "variant": "bim",
+      "renderer": "react",
+      "profile": "prototype",
+      "jobs": "1",
+      "offload": "never",
+      "enabled": true,
+      "split": false
+    },
+    {
+      "variant": "bim",
+      "renderer": "wgpu",
+      "profile": "prototype",
+      "jobs": "1",
+      "offload": "never",
+      "enabled": false,
+      "split": false
+    },
+    {
+      "variant": "bim",
+      "renderer": "react",
+      "profile": "release",
+      "jobs": "1",
+      "offload": "never",
+      "enabled": false,
+      "split": false
+    },
+    {
+      "variant": "bim",
+      "renderer": "react",
+      "profile": "prototype",
+      "jobs": "2",
+      "offload": "never",
+      "enabled": false,
+      "split": false
+    },
+    {
+      "variant": "bim",
+      "renderer": "react",
+      "profile": "prototype",
+      "jobs": "1",
+      "offload": "auto",
+      "enabled": false,
+      "split": false
     }
   ]
 }

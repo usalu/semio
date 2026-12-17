@@ -4737,28 +4737,733 @@
         }
       },
       "500": {
-        "status": "unavailable",
-        "cause": "below-printable-feature",
+        "status": "authored",
         "denominator": 500,
-        "reason": {
-          "en": "At 1:500 the rail is 0.04 mm wide and the head 0.2 mm long, below every print profile.",
-          "de": "Bei 1:500 ist die Stange 0,04 mm breit und der Kopf 0,2 mm lang, unter jedem Druckprofil."
+        "validRange": {
+          "minDenominator": 350,
+          "maxDenominator": 1000
         },
-        "limitingFeature": {
-          "en": "Rail of 22 mm and head of 27 mm thickness",
-          "de": "Stange von 22 mm und Kopf von 27 mm Dicke"
+        "pens": {
+          "body": 0.18,
+          "detail": null,
+          "texture": null,
+          "glazing": null,
+          "ground": 0.25
         },
-        "limitingSizeM": 0.022,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {
+              "id": "hose-rise",
+              "bone": "hose",
+              "role": "body",
+              "z": 2.9,
+              "filled": false,
+              "tone": 0.55,
+              "material": "epdm-hose",
+              "region": "hose",
+              "kind": "path",
+              "d": "M 0 0 C 0.05 -0.011 0.11 -0.009 0.146 -0.006 C 0.25 -0.003 0.45 0 0.821 -0.002",
+              "penMm": 0.12
+            },
+            {
+              "id": "hose",
+              "bone": "elbow",
+              "role": "body",
+              "z": 3,
+              "filled": false,
+              "tone": 0.55,
+              "material": "epdm-hose",
+              "region": "hose",
+              "kind": "path",
+              "d": "M 0.0835 -0.091 L 0.08 -0.24 C 0.076 -0.36 0.042 -0.36 0.04 -0.24 L 0.04 -0.04",
+              "penMm": 0.12
+            },
+            {
+              "id": "rail",
+              "bone": "rail",
+              "role": "body",
+              "z": 3.1,
+              "filled": true,
+              "tone": 0.8,
+              "material": "chrome",
+              "region": "rail",
+              "kind": "rect",
+              "x": 0.081,
+              "y": -0.073,
+              "w": 0.73,
+              "h": 0.028
+            },
+            {
+              "id": "elbow",
+              "bone": "elbow",
+              "role": "body",
+              "z": 3.3,
+              "filled": true,
+              "tone": 0.7,
+              "material": "chrome",
+              "region": "valve",
+              "kind": "poly",
+              "points": [
+                [
+                  0,
+                  0.03
+                ],
+                [
+                  0.02,
+                  0.03
+                ],
+                [
+                  0.06,
+                  0.02
+                ],
+                [
+                  0.06,
+                  -0.02
+                ],
+                [
+                  0.02,
+                  -0.03
+                ],
+                [
+                  0,
+                  -0.03
+                ]
+              ],
+              "closed": true
+            },
+            {
+              "id": "holder",
+              "bone": "holder",
+              "role": "body",
+              "z": 3.35,
+              "filled": true,
+              "tone": 0.7,
+              "material": "chrome",
+              "region": "rail",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.017,
+                  -0.018
+                ],
+                [
+                  0.06,
+                  -0.015
+                ],
+                [
+                  0.06,
+                  0.015
+                ],
+                [
+                  -0.017,
+                  0.018
+                ]
+              ],
+              "closed": true
+            },
+            {
+              "id": "handle",
+              "bone": "shower",
+              "role": "body",
+              "z": 3.5,
+              "filled": true,
+              "tone": 0.82,
+              "material": "abs-chrome",
+              "region": "handle",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.036,
+                  0.013
+                ],
+                [
+                  0.06,
+                  0.015
+                ],
+                [
+                  0.16,
+                  0.011
+                ],
+                [
+                  0.16,
+                  -0.011
+                ],
+                [
+                  0.06,
+                  -0.015
+                ],
+                [
+                  -0.036,
+                  -0.013
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "axisBone": "shower",
+                "kind": "revolved",
+                "axis": "u",
+                "axisX": 0,
+                "mirror": true
+              }
+            },
+            {
+              "id": "head",
+              "bone": "head",
+              "role": "body",
+              "z": 3.6,
+              "filled": true,
+              "tone": 0.9,
+              "material": "abs-chrome",
+              "region": "head",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.017,
+                  0.055
+                ],
+                [
+                  0.013,
+                  0.055
+                ],
+                [
+                  0.013,
+                  -0.055
+                ],
+                [
+                  -0.017,
+                  -0.055
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "axisBone": "head",
+                "kind": "revolved",
+                "axis": "u",
+                "axisX": 0,
+                "mirror": true
+              }
+            }
+          ],
+          "front": [
+            {
+              "id": "elbow",
+              "bone": "elbow",
+              "role": "body",
+              "z": 3.1,
+              "filled": true,
+              "tone": 0.7,
+              "material": "chrome",
+              "region": "valve",
+              "kind": "ellipse",
+              "cx": -0.1,
+              "cy": 0.04,
+              "rx": 0.03,
+              "ry": 0.03
+            },
+            {
+              "id": "rail",
+              "bone": "rail",
+              "role": "body",
+              "z": 3.2,
+              "filled": true,
+              "tone": 0.8,
+              "material": "chrome",
+              "region": "rail",
+              "kind": "rect",
+              "x": -0.014,
+              "y": 0.081,
+              "w": 0.028,
+              "h": 0.73
+            },
+            {
+              "id": "holder",
+              "bone": "holder",
+              "role": "body",
+              "z": 3.3,
+              "filled": true,
+              "tone": 0.7,
+              "material": "chrome",
+              "region": "rail",
+              "kind": "rect",
+              "x": -0.02,
+              "y": 0.605,
+              "w": 0.04,
+              "h": 0.03
+            },
+            {
+              "id": "hose-rise",
+              "bone": "hose",
+              "role": "body",
+              "z": 3.35,
+              "filled": false,
+              "tone": 0.55,
+              "material": "epdm-hose",
+              "region": "hose",
+              "kind": "path",
+              "d": "M 0 0.586 C -0.002 0.5 -0.012 0.1 -0.02 -0.233",
+              "penMm": 0.12
+            },
+            {
+              "id": "hose",
+              "bone": "elbow",
+              "role": "body",
+              "z": 3.36,
+              "filled": false,
+              "tone": 0.55,
+              "material": "epdm-hose",
+              "region": "hose",
+              "kind": "path",
+              "d": "M -0.014 -0.051 L -0.018 -0.2 C -0.022 -0.32 -0.098 -0.32 -0.1 -0.2 L -0.1 0",
+              "penMm": 0.12
+            },
+            {
+              "id": "handle",
+              "bone": "shower",
+              "role": "body",
+              "z": 3.5,
+              "filled": true,
+              "tone": 0.82,
+              "material": "abs-chrome",
+              "region": "handle",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.036,
+                  0.013
+                ],
+                [
+                  0.06,
+                  0.015
+                ],
+                [
+                  0.16,
+                  0.011
+                ],
+                [
+                  0.16,
+                  -0.011
+                ],
+                [
+                  0.06,
+                  -0.015
+                ],
+                [
+                  -0.036,
+                  -0.013
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "axisBone": "shower",
+                "kind": "revolved",
+                "axis": "u",
+                "axisX": 0,
+                "mirror": true
+              }
+            },
+            {
+              "id": "head",
+              "bone": "head",
+              "role": "body",
+              "z": 3.6,
+              "filled": true,
+              "tone": 0.9,
+              "material": "abs-chrome",
+              "region": "head",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.017,
+                  0.055
+                ],
+                [
+                  0.013,
+                  0.055
+                ],
+                [
+                  0.013,
+                  -0.055
+                ],
+                [
+                  -0.017,
+                  -0.055
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "axisBone": "head",
+                "kind": "revolved",
+                "axis": "u",
+                "axisX": 0,
+                "mirror": true
+              }
+            }
+          ],
+          "plan": [
+            {
+              "id": "hose-rise",
+              "bone": "hose",
+              "role": "body",
+              "z": 2.9,
+              "filled": true,
+              "tone": 0.55,
+              "material": "epdm-hose",
+              "region": "hose",
+              "kind": "poly",
+              "penMm": 0.2,
+              "points": [
+                [
+                  0.101,
+                  0
+                ],
+                [
+                  0.091,
+                  -0.022
+                ],
+                [
+                  0.08,
+                  -0.022
+                ],
+                [
+                  0.084,
+                  0
+                ]
+              ],
+              "closed": true
+            },
+            {
+              "id": "hose",
+              "bone": "elbow",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.55,
+              "material": "epdm-hose",
+              "region": "hose",
+              "kind": "poly",
+              "penMm": 0.2,
+              "points": [
+                [
+                  0.088,
+                  -0.014
+                ],
+                [
+                  0.085,
+                  -0.019
+                ],
+                [
+                  0.081,
+                  -0.025
+                ],
+                [
+                  0.045,
+                  -0.1
+                ],
+                [
+                  0.035,
+                  -0.1
+                ],
+                [
+                  0.073,
+                  -0.02
+                ],
+                [
+                  0.079,
+                  -0.014
+                ]
+              ],
+              "closed": true
+            },
+            {
+              "id": "elbow",
+              "bone": "elbow",
+              "role": "body",
+              "z": 3.1,
+              "filled": true,
+              "tone": 0.7,
+              "material": "chrome",
+              "region": "valve",
+              "kind": "poly",
+              "points": [
+                [
+                  0,
+                  -0.07
+                ],
+                [
+                  0.018,
+                  -0.07
+                ],
+                [
+                  0.06,
+                  -0.081
+                ],
+                [
+                  0.06,
+                  -0.119
+                ],
+                [
+                  0.018,
+                  -0.13
+                ],
+                [
+                  0,
+                  -0.13
+                ]
+              ],
+              "closed": true
+            },
+            {
+              "id": "holder",
+              "bone": "holder",
+              "role": "body",
+              "z": 3.3,
+              "filled": true,
+              "tone": 0.7,
+              "material": "chrome",
+              "region": "rail",
+              "kind": "poly",
+              "points": [
+                [
+                  0.043,
+                  -0.02
+                ],
+                [
+                  0.12,
+                  -0.02
+                ],
+                [
+                  0.12,
+                  0.02
+                ],
+                [
+                  0.043,
+                  0.02
+                ]
+              ],
+              "closed": true
+            },
+            {
+              "id": "rail",
+              "bone": "rail",
+              "role": "body",
+              "z": 3.36,
+              "filled": true,
+              "tone": 0.8,
+              "material": "chrome",
+              "region": "rail",
+              "kind": "loft",
+              "sections": [
+                {
+                  "at": [
+                    0.102,
+                    0,
+                    0
+                  ],
+                  "rx": 0.011,
+                  "ry": 0.011,
+                  "rotation": [
+                    -0.5,
+                    0.5,
+                    -0.5,
+                    -0.5
+                  ]
+                },
+                {
+                  "at": [
+                    0.102,
+                    -0.042,
+                    0
+                  ],
+                  "rx": 0.011,
+                  "ry": 0.011,
+                  "rotation": [
+                    -0.56731,
+                    0.42209,
+                    -0.56731,
+                    -0.42209
+                  ]
+                },
+                {
+                  "at": [
+                    0.12,
+                    -0.06,
+                    0
+                  ],
+                  "rx": 0.011,
+                  "ry": 0.011,
+                  "rotation": [
+                    -0.70704,
+                    0.00952,
+                    -0.70704,
+                    -0.00952
+                  ]
+                },
+                {
+                  "at": [
+                    0.77,
+                    -0.06,
+                    0
+                  ],
+                  "rx": 0.011,
+                  "ry": 0.011,
+                  "rotation": [
+                    0.70704,
+                    0.00952,
+                    0.70704,
+                    -0.00952
+                  ]
+                },
+                {
+                  "at": [
+                    0.788,
+                    -0.042,
+                    0
+                  ],
+                  "rx": 0.011,
+                  "ry": 0.011,
+                  "rotation": [
+                    0.56731,
+                    0.42209,
+                    0.56731,
+                    -0.42209
+                  ]
+                },
+                {
+                  "at": [
+                    0.788,
+                    0,
+                    0
+                  ],
+                  "rx": 0.011,
+                  "ry": 0.011,
+                  "rotation": [
+                    0.5,
+                    0.5,
+                    0.5,
+                    -0.5
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "handle",
+              "bone": "shower",
+              "role": "body",
+              "z": 3.5,
+              "filled": true,
+              "tone": 0.82,
+              "material": "abs-chrome",
+              "region": "handle",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.036,
+                  0.013
+                ],
+                [
+                  0.06,
+                  0.015
+                ],
+                [
+                  0.16,
+                  0.011
+                ],
+                [
+                  0.16,
+                  -0.011
+                ],
+                [
+                  0.06,
+                  -0.015
+                ],
+                [
+                  -0.036,
+                  -0.013
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "axisBone": "shower",
+                "kind": "revolved",
+                "axis": "u",
+                "axisX": 0,
+                "mirror": true
+              }
+            },
+            {
+              "id": "head",
+              "bone": "head",
+              "role": "body",
+              "z": 3.6,
+              "filled": true,
+              "tone": 0.9,
+              "material": "abs-chrome",
+              "region": "head",
+              "kind": "poly",
+              "points": [
+                [
+                  -0.016,
+                  0.055
+                ],
+                [
+                  0.014,
+                  0.055
+                ],
+                [
+                  0.014,
+                  -0.055
+                ],
+                [
+                  -0.016,
+                  -0.055
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "axisBone": "head",
+                "kind": "revolved",
+                "axis": "u",
+                "axisX": 0,
+                "mirror": true
+              }
+            }
+          ]
+        },
+        "decisions": {
+          "silhouette": {
+            "en": "The 1:500 model, 1.6 mm high on paper: the rail as one bar, the wall elbow as a wedge, the holder, the hand shower as a tapered bar with a disc and the hose as two 0.12 mm lines, the rising leg and the falling leg with its loop. Front view: the rail as a bar, the elbow as a circle beside it and the head as a disc. Top view: rail, holder, handle and the head on edge.",
+            "de": "Das Modell 1:500, auf Papier 1,6 mm hoch: die Stange als ein Balken, der Wandbogen als Keil, der Halter, die Handbrause als verjüngter Stab mit Scheibe und der Schlauch als zwei 0,12-mm-Linien, der steigende Strang und der fallende Strang mit seiner Schlaufe. Vorderansicht: die Stange als Balken, der Bogen als Kreis daneben und der Kopf als Scheibe. Draufsicht: Stange, Halter, Griff und der Kopf hochkant."
           },
-          {
-            "kind": "scale",
-            "denominator": 100
+          "retained": {
+            "en": "Rail of 0.73 m and its reach of 75 mm from the wall in the top view, the elbow 0.1 m beside the rail, the sliding holder, the handle on its tilting bone, the head of 110 mm and the hose loop that hangs 0.33 m below the elbow.",
+            "de": "Stange von 0,73 m und ihre Ausladung von 75 mm von der Wand in der Draufsicht, der Bogen 0,1 m neben der Stange, der Gleithalter, der Griff an seinem Kippknochen, der Kopf von 110 mm und die Schlauchschlaufe, die 0,33 m unter dem Bogen hängt."
+          },
+          "merged": {
+            "en": "The tube with its two bends is one bar of 0.73 m; the elbow with its valve is one wedge; the holder is a four-point block; the rising hose is one line of two curves on its own bone, the falling hose with its loop one line of one curve between two straights.",
+            "de": "Das Rohr mit seinen zwei Bögen ist ein Balken von 0,73 m; der Bogen mit seinem Ventil ist ein Keil; der Halter ist ein Block aus vier Punkten; der steigende Schlauch ist eine Linie aus zwei Kurven an seinem eigenen Knochen, der fallende Schlauch mit seiner Schlaufe eine Linie aus einer Kurve zwischen zwei Geraden."
+          },
+          "omitted": {
+            "en": "The two wall brackets in the side view (0.09 mm on paper), valve lever, the step of the elbow, the neck of the head and the nozzles.",
+            "de": "Die zwei Wandhalter in der Seitenansicht (0,09 mm auf Papier), Ventilhebel, der Absatz des Bogens, der Hals des Kopfes und die Düsen."
+          },
+          "thinElements": {
+            "en": "The 22 mm rail is drawn 28 mm thick (0.056 mm on paper) and carried by the 0.18 mm body pen to 0.24 mm; the 13 mm hose is drawn as lines of 0.12 mm instead of filled shapes; the head is 30 mm thick, 0.06 mm on paper, and reaches 0.24 mm with the pen.",
+            "de": "Die 22-mm-Stange ist 28 mm dick gezeichnet (0,056 mm auf Papier) und wird vom 0,18-mm-Körperstift auf 0,24 mm getragen; der 13-mm-Schlauch ist als Linien von 0,12 mm statt gefüllter Formen gezeichnet; der Kopf ist 30 mm dick, auf Papier 0,06 mm, und erreicht mit dem Stift 0,24 mm."
+          },
+          "hatching": {
+            "en": "None.",
+            "de": "Keine."
+          },
+          "styles": {
+            "en": "Rail 0.8, elbow and holder 0.7, handle 0.82, head 0.9, hose line 0.55; body pen 0.18 mm, hose 0.12 mm.",
+            "de": "Stange 0,8, Bogen und Halter 0,7, Griff 0,82, Kopf 0,9, Schlauchlinie 0,55; Körperstift 0,18 mm, Schlauch 0,12 mm."
+          },
+          "overlays": {
+            "en": "Rail and holder carry the rail region, the elbow the valve, and handle, head and hose their own regions.",
+            "de": "Stange und Halter tragen die Region der Stange, der Bogen das Ventil, und Griff, Kopf und Schlauch ihre eigenen Regionen."
           }
-        ]
+        }
       }
     },
     "symbols": [],
@@ -13584,7 +14289,8 @@
               0,
               0
             ],
-            "region": "spray"
+            "region": "spray",
+            "layer": "drops"
           },
           {
             "id": "th-spray-mist",
@@ -13625,7 +14331,8 @@
             "tags": [
               "emitter",
               "spray-mist"
-            ]
+            ],
+            "layer": "shell"
           },
           {
             "id": "th-steam-plume",
@@ -13650,7 +14357,8 @@
             "tags": [
               "emitter",
               "steam-plume"
-            ]
+            ],
+            "layer": "drops"
           }
         ],
         "structure": [
@@ -13673,24 +14381,7 @@
             "material": "chrome",
             "role": "body",
             "tone": 0.7,
-            "profile": [
-              [
-                0,
-                0
-              ],
-              [
-                0,
-                0.012
-              ],
-              [
-                0.052,
-                0.012
-              ],
-              [
-                0.052,
-                0
-              ]
-            ],
+            "profile": [[0, 0], [0, 0.03], [0.06, 0.03], [0.06, 0]],
             "axis": [
               1,
               0,
@@ -13762,24 +14453,7 @@
             "material": "chrome",
             "role": "ground",
             "tone": 0.3,
-            "profile": [
-              [
-                0,
-                0
-              ],
-              [
-                0,
-                0.014
-              ],
-              [
-                0.024,
-                0.0056
-              ],
-              [
-                0.024,
-                0
-              ]
-            ],
+            "profile": [[0, 0], [0, 0.0145], [0.029, 0.0145], [0.029, 0]],
             "axis": [
               0,
               -1,
@@ -13801,24 +14475,7 @@
             "material": "chrome",
             "role": "ground",
             "tone": 0.3,
-            "profile": [
-              [
-                -0.016,
-                0
-              ],
-              [
-                -0.016,
-                0.008
-              ],
-              [
-                0.016,
-                0.008
-              ],
-              [
-                0.016,
-                0
-              ]
-            ],
+            "profile": [[-0.016, 0], [-0.016, 0.0145], [0.016, 0.0145], [0.016, 0]],
             "axis": [
               0,
               0,
@@ -13840,24 +14497,7 @@
             "material": "chrome",
             "role": "ground",
             "tone": 0.3,
-            "profile": [
-              [
-                0,
-                0
-              ],
-              [
-                0,
-                0.014
-              ],
-              [
-                0.024,
-                0.0056
-              ],
-              [
-                0.024,
-                0
-              ]
-            ],
+            "profile": [[0, 0], [0, 0.03], [0.06, 0.03], [0.06, 0]],
             "axis": [
               1,
               0,
@@ -13901,11 +14541,7 @@
             "material": "abs-chrome",
             "role": "detail",
             "tone": 0.82,
-            "radii": [
-              0.014,
-              0.012,
-              0.012
-            ],
+            "radii": [0.0155, 0.0155, 0.0155],
             "transform": {
               "translation": [
                 0.12,

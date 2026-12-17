@@ -1,0 +1,9 @@
+# DIN 4108 thermal bridge evidence boundary
+
+The next bounded DIN 4108 catalogue feature is the minimum interior-surface temperature factor at the most unfavorable point of a thermal bridge. The existing D-03 calculation evaluates a planar opaque assembly. A separate evidence-backed result should consume a junction assessment with an exact edition, declared calculation method, reference boundary conditions and a traceable worst interior point. [DIN 4108 catalogue gap audit](din4108-next-catalogue-gap-2026-12-10.md)
+
+The public Niedersachsen specification for edition 2013-02 and BAFA’s technical FAQ confirm the scope and inclusive comparison at 0.70 under the edition’s stated reference conditions. The neutral boundary cases should cover 0.69, 0.70, 0.71 and missing or inconsistent evidence. An absent assessment should produce a missing-evidence result. [Niedersachsen DIN 4108-2 publication](https://www.niedersachsen.de/download/93781#page=30) · [BAFA technical FAQ](https://www.bafa.de/SharedDocs/Downloads/DE/Energie/beg_liste_technische_faq.pdf?__blob=publicationFile&v=7#page=13)
+
+DIN Media lists edition 2026-05 as the successor and documents changes to scope and surface-temperature assessment. Assign new 2026 assessments only after reviewing the complete applicable section, including its scope, reference conditions and exceptions. The public change summary establishes the edition boundary. [DIN Media 2026-05 catalogue](https://www.dinmedia.de/de/norm/din-4108-2/401017482)
+
+The shared tree already contains the edition-scoped imported comparison under DINM-03, with its D-44 trace and independent factor, temperature and location vectors. It uses the existing DesignCase field maps. The focused junction-tests target needs a current run. The 2026 revision and a numerical junction solver require their own source and verification.

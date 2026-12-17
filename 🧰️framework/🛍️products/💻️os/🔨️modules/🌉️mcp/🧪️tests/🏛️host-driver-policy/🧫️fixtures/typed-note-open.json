@@ -18,5 +18,10 @@
     "copyBytesSpent": 16753877,
     "copyBytesRequired": 29922
   },
-  "physicalWorkRefused": 1000000000
+  "physicalWorkRefused": 1000000000,
+  "afterRedoAndNoChange": {
+    "releaseBytesIssued": 2147483648,
+    "releaseBytesAvailable": 66403421,
+    "transportReserve": 67108864
+  }
 }

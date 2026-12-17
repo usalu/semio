@@ -37,6 +37,8 @@ semio-os-store-engine-replay = { path = "../../../../../../🏪️store/🕰️h
 semio-plugin-composition-publication = { path = "../../../../../🧩️composition/📬️publication/📦️packages/🦀️rust" }
 semio-plugin-publication-mounted = { path = "../../../../../🧩️composition/📬️publication/🤝️group/🪟️mounted/📦️packages/🦀️rust" }
 semio-plugin-decl-app = { path = "../../../../../📜️declaration/🧩️app/📦️packages/🦀️rust" }
+semio-plugin-decl-original-read = { path = "../../../../../📜️declaration/👷️job/📖️original-read/📦️packages/🦀️rust" }
+semio-plugin-decl-tool-records = { path = "../../../../../📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust" }
 semio-plugin-decl-emission = { path = "../../../../../📜️declaration/📨️emission/📦️packages/🦀️rust" }
 semio-plugin-decl-media = { path = "../../../../../📜️declaration/🎞️media/📦️packages/🦀️rust" }
 semio-plugin-decl-views = { path = "../../../../../📜️declaration/👁️view/📦️packages/🦀️rust" }

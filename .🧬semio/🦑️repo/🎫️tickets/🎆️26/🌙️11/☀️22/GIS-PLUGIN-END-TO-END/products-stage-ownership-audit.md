@@ -1,0 +1,3 @@
+# Products Stage Ownership Audit
+
+Bounded directory metadata shows `.cache/b/p/m/r4-course`, `r3-staffage`, `sil-hub`, and `border-os` each contain a `deps` directory with `_metadata.json`, JavaScript bundles and source maps. This does not establish a registered session owner, current lease state, or disposability. No canonical collector row was established for these exact paths; the ledger's session collector at `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json:738` specifically describes Bazel packages, not these directories. No deletion was performed or recommended.

@@ -1,0 +1,29 @@
+from pathlib import Path
+from difflib import unified_diff
+
+ticket = Path(__file__).parent
+path = Path('🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs')
+source = path.read_text()
+updated = source.replace('host.blob_write_retained_funded(media, bytes, std::task::Waker::noop().clone(), effect)', 'host.blob_write_retained_inert_funded(media, bytes, effect)')
+anchor = '\nimpl<A: ArtifactApp> ToolOperations<A> {\n'
+assert updated.count(anchor) == 1
+helper = '''\n/// ♻️ Advances cancellation for the marked page of this mounted original Source.\nfn cancel_reserved_blob_write<A: ArtifactApp>(operation: &MountedTypedCommandFullOperation<A>, instance: u32, cx: &mut semio_framework_job::StepContext<'_>) -> Result<RetainedCloneProgress, semio_framework_job::OriginalTurnFailure> {\n    use semio_plugin_reactor_tasks::tasks_extension_continuation::{SharedRequestReceiver, host_for_instance};\n    use semio_plugin_decl_app::reserved_blob_pages::exchange::PageExchange;\n    if operation.reserved_host_observer.is_none() { return Ok(RetainedCloneProgress::default()); }\n    if operation.meta.instance_id != instance { return Err(ValueError::invariant("original blob cancellation belongs to another mounted actor").into()); }\n    let grant = cx.retained_grant();\n    let Some((result, work)) = cx.with_original_source_effect(grant, |source, effect| {\n        operation.visit_reserved_host_port(source, |port| {\n            let Some(exchange) = (port as &dyn std::any::Any).downcast_ref::<PageExchange<SharedRequestReceiver>>() else { return Err(ValueError::invariant("original reserved host port is unrecognized").into()); };\n            if exchange.mounted_operation() != Some(operation.operation) { return Err(ValueError::invariant("original blob cancellation changed mounted operation").into()); }\n            exchange.actor_cancel_step(|scan| host_for_instance(instance).cancel_retained_step(&mut scan.index, &mut scan.scanned, &mut scan.drained, effect))\n                .transpose().map(|step| step.map_or(RetainedCloneProgress::default(), |step| step.progress())).map_err(Into::into)\n        })\n    })? else { return Ok(RetainedCloneProgress::default()); };\n    cx.consume_work(work);\n    let progress = result?.transpose()?.unwrap_or_default();\n    if progress != RetainedCloneProgress::default() { cx.consume_retained(progress)?; }\n    Ok(progress)\n}\n'''
+updated = updated.replace(anchor, helper + anchor)
+updated = updated.replace('use semio_plugin_reactor_tasks::tasks_extension_continuation::{SharedRequestReceiver, host_for_instance};', 'use semio_plugin_reactor_tasks::tasks_extension_continuation::{SharedRequestReceiver, RequestCancellationIdentity, host_for_instance};')
+updated = updated.replace('use semio_plugin_reactor_tasks::tasks_extension_continuation::{OwnedRequestRefusal, SharedRequestReceiver, host_for_instance};', 'use semio_plugin_reactor_tasks::tasks_extension_continuation::{OwnedRequestRefusal, SharedRequestReceiver, RequestCancellationIdentity, host_for_instance};')
+updated = updated.replace('downcast_ref::<PageExchange<SharedRequestReceiver>>()', 'downcast_ref::<PageExchange<SharedRequestReceiver,RequestCancellationIdentity>>()')
+updated = updated.replace('downcast_ref::<PageExchange<SharedRequestReceiver>>() else { return Err(ValueError::invariant("original reserved host port is unrecognized").into()); };\n            if exchange.mounted_operation()', 'downcast_ref::<PageExchange<SharedRequestReceiver,RequestCancellationIdentity>>() else { return Err(ValueError::invariant("original reserved host port is unrecognized").into()); };\n            if exchange.mounted_operation()')
+updated = updated.replace('cancel_retained_step(&mut scan.index, &mut scan.scanned, &mut scan.drained, effect)', 'cancel_retained_step(&scan.identity, &mut scan.drained, effect)')
+updated = updated.replace('.map_err(Into::into)\n        })\n    })? else', '.map_err(semio_framework_job::OriginalTurnFailure::from)\n        })\n    })? else')
+old = '''            } else {\n                cx.with_retained_loan(grant, |same| operation.drive_worker_step(same))\n            };'''
+new = '''            } else if let Some(instance) = self.live_runtime_instance_id.filter(|_| closing) {\n                cx.with_retained_loan(grant, |same| {\n                    let step = operation.drive_worker_step(same)?;\n                    if step.progress().unwrap_or_default() != RetainedCloneProgress::default() || operation.stage != MountedTypedCommandFullOperationStage::Worker { return Ok(step); }\n                    let progress = cancel_reserved_blob_write(operation, instance, same)?;\n                    if progress == RetainedCloneProgress::default() { Ok(step) } else { Ok(PluginLifecycleStep::Progress(progress)) }\n                })\n            } else {\n                cx.with_retained_loan(grant, |same| operation.drive_worker_step(same))\n            };'''
+assert updated.count(old) == 1
+updated = updated.replace(old, new)
+(ticket / 'mounted-cancel-driver.DRAFT.patch').write_text(''.join(unified_diff(source.splitlines(True), updated.splitlines(True), fromfile='a/'+str(path), tofile='b/'+str(path))))
+facade = Path('🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/⏲️tasks/🔗️extension-continuation/🦀️.rs')
+facade_source = facade.read_text()
+old = 'pub use requests::{OwnedRequestRefusal, SharedRequestReceiver};'
+new = 'pub use requests::{OwnedRequestRefusal, SharedRequestReceiver, RequestCancellationIdentity};'
+assert facade_source.count(old) == 1
+with (ticket / 'mounted-cancel-driver.DRAFT.patch').open('a') as output:
+    output.writelines(unified_diff(facade_source.splitlines(True), facade_source.replace(old, new).splitlines(True), fromfile='a/'+str(facade), tofile='b/'+str(facade)))

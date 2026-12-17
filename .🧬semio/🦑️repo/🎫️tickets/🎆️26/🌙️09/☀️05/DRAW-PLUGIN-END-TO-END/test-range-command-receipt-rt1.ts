@@ -1,0 +1,20 @@
+/** 🧪 Verifies opt-in command reservation decoding against real app-channel and Pack codecs. */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+const {decodeAppFrame,encodeAppFrame}=await import(resolve("🧰️framework/🔨️modules/🧾️app-channel/🎞️frame-codec/🟦️.ts"));
+const {decodePackValue,encodePackValue}=await import(resolve("🧰️framework/🔨️modules/🎁️packs/🟦️.ts"));
+const source=readFileSync(resolve(".cache/rt1/tree/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📤️publication/🟦️.ts"),"utf8");
+const start=source.indexOf("export function decodeCommandOperationReservationV1"),end=source.indexOf("/** 🌳️ Accepts one canonical ready",start);assert(start>=0&&end>start);
+const canonical=(a:Uint8Array,b:Uint8Array)=>{if(a.length!==b.length||a.some((x,i)=>x!==b[i]))throw Error("noncanonical")};
+const code=source.slice(start,end).replace("export function","function")+"\nreturn decodeCommandOperationReservationV1;";
+const decode=new Function("decodeAppFrame","encodeAppFrame","decodePackValue","encodePackValue","canonical","BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES",new Bun.Transpiler({loader:"ts"}).transformSync(code))(decodeAppFrame,encodeAppFrame,decodePackValue,encodePackValue,canonical,262144);
+const marker={kind:"typed-operation-accepted-v1",operationId:"91",generation:"6"};
+const frame=(output:unknown,seq=7)=>encodeAppFrame({Invocation:{in_reply_to:seq,output:encodePackValue(output as never),diagnostics:[],ui_scope:[],history_patch:[],messages:[],mutations:[],inverse_group:[]}});
+assert.deepEqual(decode(frame(marker),7),{operation:91n,generation:6n});
+assert.equal(decode(frame(marker,8),7),null);
+for(const value of [null,{operationId:"91",generation:"6"},{...marker,kind:"other"},{...marker,ids:["x"]},{...marker,operationId:"01"},{...marker,generation:"18446744073709551616"}])assert.equal(decode(frame(value),7),null);
+const emit=encodeAppFrame({Emit:{in_reply_to:0,document_ops:[],config_ops:[],draft_ops:[],output:encodePackValue(marker),diagnostics:[],child_ops:[]}});
+assert.equal(decode(emit,7),null);
+assert.throws(()=>decode(frame(marker),0));assert.throws(()=>decode(new Uint8Array([...frame(marker),0]),7));assert.throws(()=>decode(new Uint8Array(262145),7));
+console.log("PASS matched command Invocation reservation codec; foreign/legacy/malformed refused");

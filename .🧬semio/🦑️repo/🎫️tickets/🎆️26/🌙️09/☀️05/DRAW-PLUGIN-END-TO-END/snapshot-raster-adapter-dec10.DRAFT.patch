@@ -1,0 +1,42 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
+@@ -94,6 +94,19 @@
+  fn root_visible(&self,_index:usize)->bool{true}
+  /// 🧭️ The index a root has in the complete document when this source shows only a subset of it.
+  fn root_origin(&self,index:usize)->usize{index}
++}
++/// 🔐️ An immutable cache view authenticated for the held snapshot and ordered blob references.
++pub trait SnapshotRasterLookup{
++ fn raster(&self,index:usize,asset:&semio_s_artifact_draw_drawing_model::DrawingImageAsset)->Option<&Arc<semio_framework_pixels::PagedRaster>>;
++}
++struct SnapshotRasterSource<'a,L>{document:&'a DrawingSnapshot,lookup:&'a L}
++impl<L:SnapshotRasterLookup> DrawingSceneSource for SnapshotRasterSource<'_,L>{
++ fn root_count(&self)->usize{self.document.root_count()}
++ fn root(&self,index:usize)->Option<&DrawingLayerNode>{self.document.root(index)}
++ fn asset_count(&self)->usize{self.document.asset_count()}
++ fn asset_at(&self,index:usize)->Option<(&dyn Utf8Text,&semio_s_artifact_draw_drawing_model::DrawingImageAsset)>{self.document.asset_at(index)}
++ fn asset(&self,key:&str)->Option<&semio_s_artifact_draw_drawing_model::DrawingImageAsset>{self.document.asset(key)}
++ fn prepared_raster(&self,index:usize)->Option<&Arc<semio_framework_pixels::PagedRaster>>{let (_,asset)=self.document.asset_at(index)?;self.lookup.raster(index,asset)}
+ }
+ impl DrawingSceneSource for DrawingSnapshot{
+  fn root_count(&self)->usize{self.layers.len()}
+@@ -538,6 +551,19 @@
+   }Ok(self.progress.clone())
+  }
+  pub fn advance(&mut self,budget:usize,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<DocumentVectorProgress,DocumentSceneError>{let source=self.source.take().ok_or_else(||DocumentSceneError::literal("Borrowed scene producer requires its real source each turn"))?;let roots=self.roots;let result=match &roots{Some(mask)=>self.advance_scene_source(&SceneRootSubset{document:source.document(),mask},budget,work,effect),None=>self.advance_scene_source(source.document(),budget,work,effect)};self.source=Some(source);result}
++ /// 🖼️ Advances while borrowing authenticated raster custody alongside the owned read.
++ pub fn advance_with_rasters<L:SnapshotRasterLookup>(&mut self,lookup:&L,budget:usize,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<DocumentVectorProgress,DocumentSceneError>{
++  let source=self.source.take().ok_or_else(||DocumentSceneError::literal("Borrowed scene producer requires its real source each turn"))?;
++  let roots=self.roots;
++  let result=match &roots{Some(mask)=>self.advance_scene_source(&SceneRootSubset{document:source.document(),mask},budget,work,effect),None=>self.advance_scene_source(&SnapshotRasterSource{document:source.document(),lookup},budget,work,effect)};
++  self.source=Some(source);result
++ }
++ /// 🖼️ Applies the original work authority to the raster-aware scene turn.
++ pub fn advance_original_with_rasters<L:SnapshotRasterLookup>(&mut self,lookup:&L,cx:&mut StepContext<'_>)->Result<DocumentVectorProgress,OriginalWorkFailure<DocumentSceneError>>{
++  self.last_turn_work=0;self.last_turn_semantic_work=0;let idle=self.progress.clone();
++  let turn=advance_original_scene(cx,idle,|work,effect|{let result=self.advance_with_rasters(lookup,1,work,effect);SceneUnit::new(result,self.last_turn_work,self.last_turn_semantic_work,|progress|progress.done)});
++  turn.settle(&mut self.last_turn_work,&mut self.last_turn_semantic_work)
++ }
+  /// 👁️ The immutable snapshot this job reads.
+  pub fn document(&self)->Option<&DrawingSnapshot>{self.source.as_ref().map(DocumentVectorSource::document)}
+  /// 🎯️ Restricts a job that has not started to the given strictly ascending roots of its snapshot: only their subtrees are prepared, no assets are copied and node source paths keep the real root index.

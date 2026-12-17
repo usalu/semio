@@ -1,0 +1,87 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "purpose": "darwin-rust-compiler-substrate",
+        "platform": "darwin",
+        "partition": "rust",
+        "backend": "directory-partition",
+        "caseMode": "sensitive",
+        "resourcePrefix": "native-fixed-image:",
+        "allocationUnitBytes": 1048576
+      }
+    },
+    "Binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "purpose",
+        "partition",
+        "caseMode",
+        "workspace",
+        "directory",
+        "root",
+        "anchor",
+        "leaseDirectory",
+        "leaseResource",
+        "filesystemBytes",
+        "maximumPhysicalBytes"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "purpose": {
+          "const": "darwin-rust-compiler-substrate"
+        },
+        "partition": {
+          "const": "rust"
+        },
+        "caseMode": {
+          "const": "sensitive"
+        },
+        "workspace": {
+          "$ref": "#/definitions/Path"
+        },
+        "directory": {
+          "$ref": "#/definitions/Path"
+        },
+        "root": {
+          "$ref": "#/definitions/Path"
+        },
+        "anchor": {
+          "$ref": "#/definitions/Path"
+        },
+        "leaseDirectory": {
+          "$ref": "#/definitions/Path"
+        },
+        "leaseResource": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 275,
+          "pattern": "^native-fixed-image:"
+        },
+        "filesystemBytes": {
+          "$ref": "#/definitions/ReservationBytes"
+        },
+        "maximumPhysicalBytes": {
+          "$ref": "#/definitions/ReservationBytes"
+        }
+      }
+    },
+    "Path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "ReservationBytes": {
+      "type": "integer",
+      "minimum": 1048576,
+      "maximum": 9007199254740991,
+      "multipleOf": 1048576
+    }
+  }
+}

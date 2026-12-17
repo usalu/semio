@@ -1,0 +1,7 @@
+# Short Overlay Cleanup Protection
+
+The fleet overlay collector and host disk-recovery writer both use `remoteCleanProtectedNameV1`. Playground short overlays have exact `o-` plus twelve hexadecimal digit names and hold their lease under `<base>/s/<name>.lock`; these collectors previously could delete a live overlay because they did not hold that lease.
+
+The shared predicate in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts` now protects precisely that class, case-insensitively. Other overlay names remain eligible. The language-neutral `🧪️tests/short-overlay-ownership.json` and `🧪️tests/short-overlay-ownership.test.ts` check the predicate and cleaner against an independent SQLite grammar oracle. Test was red in `20261210T211518817Z-35333-mxwgjp` and passed 19 assertions in `20261210T211529714Z-35997-1o3xkr`; existing real snapshot and worker custody checks passed 23 assertions in `20261210T211541688Z-36648-6oy1rd`.
+
+The conservative rule retains stale short overlays as well as live ones; their normal owner-controlled disposal is unchanged. Disk recovery currently selects entries through a synchronous generic candidate callback and removes them later asynchronously, so it cannot hold the exact lease over a fresh age and filesystem identity recheck and deletion. Fleet cleanup similarly lacks a short-overlay ownership marker. Safe stale reclamation requires a shared asynchronous lease-and-identity custody operation before either collector can prove eligibility.

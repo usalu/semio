@@ -50,30 +50,7 @@ impl ArtifactBoundedFirstStepProof {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub enum ArtifactToolPublicationLane {
-    HostOnly,
-    Artifact,
-    Config,
-    Draft,
-    Presence,
-    Transient,
-    WindowConfig,
-    WindowTransient,
-    Child,
-    /// 🕹️ This tool's emit may carry [`InteractionWrite`]s — the framework-owned selection lane
-    /// (`interaction_store`, `HistoryLane::Interaction`). Never a document/config lane: it is
-    /// persisted-local and excluded from undo/redo by declaration.
-    Interaction,
-    /// 🪶️ This tool's emit may carry window-owned ephemeral writes: latest-wins transient replacements with no journal row and no persistence.
-    EphemeralWrite,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ArtifactToolPublicationContract {
-    pub tool_id: &'static str,
-    pub lanes: &'static [ArtifactToolPublicationLane],
-}
+pub use semio_plugin_decl_tool_records::{ArtifactToolPublicationLane, ArtifactToolPublicationContract, ArtifactToolRegistration, ArtifactToolPublicContract};
 
 /// 🔐️ A plugin factory's concrete owner is part of its Rust type, so a copied `ArtifactApp`
 /// cannot reuse the factory by copying controller/schema/tool constants.
@@ -93,38 +70,6 @@ pub trait ArtifactOwnedToolJobFactory: semio_framework::ToolJobFactory {
     }
 }
 
-#[derive(Clone)]
-pub struct ArtifactToolRegistration {
-    pub owner: ToolOwnerWitness,
-    pub key: semio_framework::ToolFactoryKey,
-    pub schema_id: String,
-    pub contract: semio_framework::ToolExecutionContract,
-    pub factory_type_id: std::any::TypeId,
-    pub factory_type_name: &'static str,
-    pub publication_lanes: &'static [ArtifactToolPublicationLane],
-    pub latest_wins_target: for<'a> fn(&'a dyn std::any::Any) -> Option<&'a str>,
-    pub latest_wins_command_disposer: fn() -> Option<Box<dyn std::any::Any + Send>>,
-    document_original_read: bool,
-}
-
-impl ArtifactToolRegistration {
-    /// 📥️ Reports the read authority explicitly declared by the exact registered factory.
-    pub fn permits_document_original_read(&self) -> bool { self.document_original_read }
-}
-
-/// 🧾️ Public predecode projection of one exact app-contributed registration. It contains no
-/// factory handle and therefore cannot grant execution authority by itself.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ArtifactToolPublicContract {
-    pub owner: ToolOwnerWitness,
-    pub controller_id: String,
-    pub tool_id: String,
-    pub schema_id: String,
-    pub max_raw_wire_bytes: usize,
-    pub publication_lanes: &'static [ArtifactToolPublicationLane],
-}
-
-/// 🧰️ Compiler-bound registration context passed only to `ArtifactApp`'s explicit hook.
 pub struct ArtifactToolFactoryRegistry<'a, A: ArtifactApp> {
     bus: &'a semio_framework::ActionBus,
     pub(super) controller_id: &'a str,
@@ -203,17 +148,6 @@ impl<'a, A: ArtifactApp> ArtifactToolFactoryRegistry<'a, A> {
     pub fn finish(self) -> BTreeMap<String, ArtifactToolRegistration> {
         self.registrations
     }
-}
-
-impl semio_framework_value::retirement::RetireOwned for ArtifactToolRegistration{
- type RetirementCursor=<(semio_framework::ToolFactoryKey,String) as semio_framework_value::retirement::RetireOwned>::RetirementCursor;
- fn retirement_seed(self)->Self::RetirementCursor{use semio_framework_value::retirement::RetireOwned;(self.key,self.schema_id).retirement_seed()}
- fn controlled_retirement_supported()->bool{true}
-}
-impl semio_framework_value::retirement::RetireOwned for ArtifactToolPublicContract{
- type RetirementCursor=<(String,String,String) as semio_framework_value::retirement::RetireOwned>::RetirementCursor;
- fn retirement_seed(self)->Self::RetirementCursor{use semio_framework_value::retirement::RetireOwned;(self.controller_id,self.tool_id,self.schema_id).retirement_seed()}
- fn controlled_retirement_supported()->bool{true}
 }
 
 /// 📣️ Constructs the bounded first-step catalog at its proof and factory type owner.

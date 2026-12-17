@@ -1,0 +1,89 @@
+{
+  "worksheetXml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:s=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:foreign=\"urn:test\"><sheetData><row r=\"1\"><c r=\"A1\"><v>-1.2E+2</v></c><c r=\"B1\" t=\"n\"><foreign:v>8</foreign:v><s:v>0</s:v></c><c r=\"C1\" t=\"s\"><v>0</v></c><c r=\"D1\"><v>1</v><f>2</f></c><c r=\"E1\"><v>1</v><v>2</v></c><c r=\"F1\"><v><![CDATA[1]]></v></c><c r=\"G1\"><v>1<![CDATA[2]]></v></c><c r=\"H1\"><v>1E999</v></c><c r=\"I1\"><foreign:v>1</foreign:v></c><c r=\"J1\"><v>0002</v><foreign:f>3</foreign:f></c><c r=\"K1\"><v>1</v></c><c r=\"L1\"><f t=\"array\" ref=\"L1:L2\">1</f><v>1</v></c></row></sheetData></worksheet>",
+  "cells": [
+    {
+      "column": 0,
+      "text": "-1.2E+2",
+      "path": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "column": 1,
+      "text": "0",
+      "path": [
+        0,
+        0,
+        1,
+        1,
+        0
+      ]
+    },
+    {
+      "column": 2,
+      "text": null,
+      "path": null
+    },
+    {
+      "column": 3,
+      "text": null,
+      "path": null
+    },
+    {
+      "column": 4,
+      "text": null,
+      "path": null
+    },
+    {
+      "column": 5,
+      "text": null,
+      "path": null
+    },
+    {
+      "column": 6,
+      "text": null,
+      "path": null
+    },
+    {
+      "column": 7,
+      "text": null,
+      "path": null
+    },
+    {
+      "column": 8,
+      "text": null,
+      "path": null
+    },
+    {
+      "column": 9,
+      "text": "0002",
+      "path": [
+        0,
+        0,
+        9,
+        0,
+        0
+      ]
+    },
+    {
+      "column": 10,
+      "text": "1",
+      "path": [
+        0,
+        0,
+        10,
+        0,
+        0
+      ]
+    },
+    {
+      "column": 11,
+      "text": null,
+      "path": null
+    }
+  ]
+}

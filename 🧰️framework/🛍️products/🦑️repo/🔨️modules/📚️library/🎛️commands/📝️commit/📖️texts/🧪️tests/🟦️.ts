@@ -9,7 +9,7 @@ import { COMMIT_TEXTS_V1 } from "../🟦️.ts";
 
 const LANGUAGE_NEUTRAL: readonly string[] = ["run.check-ok"];
 const owner = join(import.meta.dir, "..", "..");
-const sources = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? (["🧪️tests", "📖️texts", "node_modules", ".cache"].includes(entry.name) ? [] : sources(join(directory, entry.name))) : /\.(?:ts|mjs)$/u.test(entry.name) ? [join(directory, entry.name)] : []);
+const sources = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? (["🧪️tests", "📖️texts", "node_modules", ".cache"].includes(entry.name) ? [] : sources(join(directory, entry.name))) : /\.(?:ts|mjs|rs)$/u.test(entry.name) ? [join(directory, entry.name)] : []);
 
 test("the catalog satisfies the strict independent validator and the language contract", () => {
   const ajv = new Ajv({ strict: true, allErrors: true });

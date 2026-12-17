@@ -1,0 +1,7 @@
+# Drum Planer Flow and SQLite Stage
+
+The two no-pose variants are staged on the actual prospective sliding-miter prefix, not on live ordinals. `stage-drum-planer-flow.mjs` provides Flow encode/decode, finite signed authored coordinates and roller offsets, positive installed dimensions and ordered finite feed. `stage-drum-planer-flow-tests.mjs` stages neutral-fixture Flow round trips and refusal of zero cutter radius or reversed feed; its fixture path matches the replay owner's planned `drum-planer-pass.json`.
+
+`stage-drum-planer-sqlite.mjs` generates Rust and TypeScript projections and DDL: thicknesser measure/recipe tables 85/86, jointer 87/88. Names are explicitly asserted, and recipe encoder insertion is anchored within `fn recipe(out`. Every scalar, array component and feed coordinate carries its own binary64 word. `stage-drum-planer-tests.mjs` stages native binary/text round trips over the existing exact-word corpus and TypeScript neutral exact-word tests, plus archive and public census 89.
+
+All four staging scripts dry-run; pinned rustfmt parsed generated Rust and Bun parsed generated TypeScript. The independent Bun SQLite check `drum-planer-sqlite-oracle.mjs` executed the actual staged DDL and round-tripped every neutral field and signed IEEE-754 word for both variants. These are dry staging and isolated SQL tests, not a compiled native or full cross-language public suite. Compose after miter lands and rebase against the full miter composition if shared files have additional edits. No production edits or heavy Cargo job were made.

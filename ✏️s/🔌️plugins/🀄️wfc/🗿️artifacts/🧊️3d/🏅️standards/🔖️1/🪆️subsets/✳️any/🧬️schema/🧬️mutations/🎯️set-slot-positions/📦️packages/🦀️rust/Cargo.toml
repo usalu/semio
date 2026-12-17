@@ -45,6 +45,7 @@ semio-framework-value-derive = { workspace = true }
 semio-s-artifact-stdio-semio-mesh = { workspace = true }
 semio-s-artifact-stdio-txt = { workspace = true }
 semio-s-artifact-wfc-3d-schema = { path = "../../../../📦️packages/🦀️rust" }
+semio-s-artifact-wfc-3d-slot-connections = { path = "../../../🔗️connect-slots/📦️packages/🦀️rust" }
 semio-s-artifact-wfc-3d-snapshot = { path = "../../../../📸️snapshot/📦️packages/🦀️rust" }
 semio-s-plugin-wfc-engine = { workspace = true }
 serde = { workspace = true }

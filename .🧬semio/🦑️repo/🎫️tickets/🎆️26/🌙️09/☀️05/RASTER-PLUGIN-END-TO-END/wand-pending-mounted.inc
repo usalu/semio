@@ -1,0 +1,63 @@
+afterEach(()=>{delete (globalThis as any).__wandLocale;});
+for(const language of ["en","de"])for(const inputMethod of ["pointer","keyboard"])test(`pending Wand seed ${language} ${inputMethod}`,async()=>{
+  (globalThis as any).__wandLocale=language;
+  vi.stubGlobal("ResizeObserver",class {observe(){}unobserve(){}disconnect(){}});
+  const strokes:{style:string;path:unknown[][]}[]=[],path:unknown[][]=[];
+  const context={scale:()=>{},translate:()=>{strokes.length=0;},transform:()=>{},setLineDash:()=>{},beginPath:()=>{path.length=0;},moveTo:(...a:unknown[])=>path.push(["moveTo",...a]),lineTo:(...a:unknown[])=>path.push(["lineTo",...a]),closePath:()=>path.push(["closePath"]),stroke(){strokes.push({style:this.strokeStyle,path:[...path]});},strokeRect:()=>{},drawImage:vi.fn(),strokeStyle:""};
+  vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(context as never);
+  let finish!:(value:unknown)=>void;const receipt=new Promise(resolve=>{finish=resolve;}),cancel=vi.fn();
+  let admission:import("@semio-tech/framework").ActionDispatchLifecycleV1|undefined;
+  const admit=()=>admission?.started({operationId:"42",generation:"7",instanceId:4,windowId:"composite",actor:"user:a",cancel});
+  const dispatch=vi.fn((_a:string,_p?:Record<string,unknown>,lifecycle?:import("@semio-tech/framework").ActionDispatchLifecycleV1)=>{admission=lifecycle;if(inputMethod==="keyboard")admit();return receipt;});
+  const host=document.createElement("div");host.getBoundingClientRect=()=>new DOMRect(0,0,100,100);
+  const props={documentJson:'{"layers":[{"kind":"pixel","id":"p","width":8,"height":8}]}',assetsJson:"{}",assetExtentsJson:"{}",selectionJson:'["p"]',activeUtility:"selectWand",brushSize:1,brushOpacity:1,brushColor:"#000000",paintTarget:"pixels" as const,maskValue:255,camera:{current:{x:0,y:0,zoom:1}},container:{current:host},dispatch,onWheel:()=>{},onCameraChange:()=>{}};
+  const view=render(<ControlledPixelEditingOverlay {...props}/>),canvas=view.getByRole("application",{name:language==="en"?"Image editor":"Bildeditor"});canvas.setPointerCapture=()=>{};
+  if(inputMethod==="pointer")fireEvent.pointerDown(canvas,{pointerId:1,button:0,clientX:50,clientY:50});else fireEvent.keyDown(canvas,{key:"Enter"});
+  const seed=JSON.parse(dispatch.mock.calls[0]![1]!.path as string)[0];
+  const marker=strokes.find(s=>s.style==="#2878dc");expect(marker?.path).toEqual([["moveTo",seed[0]-5,seed[1]],["lineTo",seed[0]+5,seed[1]],["moveTo",seed[0],seed[1]-5],["lineTo",seed[0],seed[1]+5]]);
+  const witness=fixture.wandPendingTransform,{data}=await sharp(Buffer.from(witness.svg)).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  expect(data[(witness.inside[1]!*witness.width+witness.inside[0]!)*4+3]).toBeGreaterThan(0);expect(data[(witness.outside[1]!*witness.width+witness.outside[0]!)*4+3]).toBe(0);
+  expect(context.drawImage).not.toHaveBeenCalled();
+  const status=language==="en"?"Finding matching pixels":"Passende Pixel werden gesucht";
+  expect(view.container.textContent).toContain(status);
+  view.rerender(<ControlledPixelEditingOverlay {...props} selectionCancellation={{actor:"user:b",appInstanceId:4,windowId:"composite",operationId:"000000000000002a",generation:"0000000000000007",cancelling:true}}/>);
+  expect(view.container.textContent).toContain(status);
+  fireEvent.keyDown(canvas,{key:"Escape"});if(inputMethod==="pointer")admit();expect(cancel).toHaveBeenCalledTimes(1);expect(strokes.some(s=>s.style==="#2878dc")).toBe(false);expect(view.container.textContent).toContain(status);
+  await act(async()=>{finish({kind:"applied"});await receipt;});expect(view.container.textContent).not.toContain(status);
+  delete (globalThis as any).__wandLocale;
+});
+
+test("Wand seed arms remain screen sized under nonuniform shear",async()=>{
+  vi.stubGlobal("ResizeObserver",class {observe(){}unobserve(){}disconnect(){}});
+  const geometry=fixture.wandPendingTransform;
+  const paths:{style:string;points:number[][]}[]=[],points:number[][]=[];
+  const context={scale:()=>{},translate:()=>{paths.length=0;},transform:()=>{},setLineDash:()=>{},beginPath:()=>{points.length=0;},moveTo:(x:number,y:number)=>points.push([x,y]),lineTo:(x:number,y:number)=>points.push([x,y]),stroke(){paths.push({style:this.strokeStyle,points:[...points]});},strokeRect:()=>{},strokeStyle:""};
+  vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(context as never);
+  let finish!:(value:unknown)=>void;const receipt=new Promise(resolve=>{finish=resolve;}),dispatch=vi.fn((_action:string,_payload?:Record<string,unknown>)=>receipt);
+  const host=document.createElement("div");host.getBoundingClientRect=()=>new DOMRect(0,0,100,100);
+  const documentJson=JSON.stringify({layers:[{kind:"pixel",id:"p",width:8,height:8,transform:geometry.transform}]});
+  const view=render(<ControlledPixelEditingOverlay documentJson={documentJson} assetsJson="{}" assetExtentsJson="{}" selectionJson='["p"]' activeUtility="selectWand" brushSize={1} brushOpacity={1} brushColor="#000000" paintTarget="pixels" maskValue={255} camera={{current:{x:0,y:0,zoom:geometry.zoom}}} container={{current:host}} dispatch={dispatch} onWheel={()=>{}} onCameraChange={()=>{}}/>);
+  fireEvent.keyDown(view.getByRole("application",{name:"Image editor"}),{key:"Enter"});
+  const seed=JSON.parse(dispatch.mock.calls[0]![1]!.path as string)[0],marker=paths.find(path=>path.style==="#2878dc");
+  expect(marker).toBeDefined();
+  const {a,b,c,d}=geometry.transform;
+  marker!.points.forEach(([x,y],i)=>{const dx=x!-seed[0],dy=y!-seed[1];expect(geometry.zoom*(a*dx+c*dy)).toBeCloseTo(geometry.arms[i][0]);expect(geometry.zoom*(b*dx+d*dy)).toBeCloseTo(geometry.arms[i][1]);});
+  await act(async()=>{finish({kind:"applied"});await receipt;});
+});
+
+test("Wand preview follows token ownership and viewport cleanup",async()=>{
+  vi.stubGlobal("ResizeObserver",class {observe(){}unobserve(){}disconnect(){}});
+  const strokes:string[]=[],context={scale:()=>{},translate:()=>{strokes.length=0;},transform:()=>{},setLineDash:()=>{},beginPath:()=>{},moveTo:()=>{},lineTo:()=>{},stroke(){strokes.push(this.strokeStyle);},strokeRect:()=>{},strokeStyle:""};
+  vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(context as never);
+  const finish:((value:unknown)=>void)[]=[],receipts:Promise<unknown>[]=[],dispatch=vi.fn((_a:string,_p?:Record<string,unknown>,lifecycle?:import("@semio-tech/framework").ActionDispatchLifecycleV1)=>{const index=receipts.length;const receipt=new Promise(resolve=>{finish.push(resolve);});receipts.push(receipt);lifecycle?.started({operationId:String(42+index),generation:"7",instanceId:4,windowId:"composite",actor:"user:a",cancel:()=>{}});return receipt;});
+  const host=document.createElement("div");host.getBoundingClientRect=()=>new DOMRect(0,0,100,100);
+  const camera={current:{x:0,y:0,zoom:1}},props={documentJson:'{"layers":[{"kind":"pixel","id":"p","width":8,"height":8}]}',assetsJson:"{}",assetExtentsJson:"{}",selectionJson:'["p"]',activeUtility:"selectWand",brushSize:1,brushOpacity:1,brushColor:"#000000",paintTarget:"pixels" as const,maskValue:255,camera,container:{current:host},dispatch,onWheel:()=>{},onCameraChange:()=>{}};
+  const view=render(<ControlledPixelEditingOverlay {...props}/>),canvas=view.getByRole("application",{name:"Image editor"});canvas.setPointerCapture=()=>{};
+  fireEvent.keyDown(canvas,{key:"Enter"});expect(strokes).toContain("#2878dc");
+  camera.current.x=1;view.rerender(<ControlledPixelEditingOverlay {...props}/>);expect(strokes).not.toContain("#2878dc");expect(view.container.textContent).toContain("Finding matching pixels");
+  const witness={actor:"user:a",appInstanceId:4,windowId:"composite",operationId:"000000000000002a",generation:"0000000000000007",cancelling:true};
+  view.rerender(<ControlledPixelEditingOverlay {...props} selectionCancellation={witness}/>);expect(view.container.textContent).not.toContain("Finding matching pixels");
+  fireEvent.keyDown(canvas,{key:"Enter"});expect(strokes).toContain("#2878dc");
+  await act(async()=>{finish[0]!({kind:"applied"});await receipts[0];});expect(strokes).toContain("#2878dc");expect(view.container.textContent).toContain("Finding matching pixels");
+  await act(async()=>{finish[1]!({kind:"applied"});await receipts[1];});expect(strokes).not.toContain("#2878dc");
+});

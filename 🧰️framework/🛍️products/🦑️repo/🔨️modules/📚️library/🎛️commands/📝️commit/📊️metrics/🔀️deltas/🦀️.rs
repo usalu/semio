@@ -294,14 +294,11 @@ pub fn row_paths(rows: &[Row]) -> Vec<String> {
     rows.iter().flat_map(|row| paths_from_numstat_row(&row.path)).collect()
 }
 
-/// 🗂️ Staged byte deltas against HEAD.
-pub fn accumulate_staged_size(git: &Git) -> LangDeltas {
-    accumulate_size_from_paths(git, &row_paths(&cached_numstat(git)), "HEAD", ":0", None)
-}
-
-/// 🗂️ Staged uloc deltas against HEAD.
-pub fn accumulate_staged_uloc(git: &Git) -> Outcome<LangDeltas> {
-    accumulate_uloc_from_paths(git, &cached_numstat(git), "HEAD", ":0", None)
+/// 🗂️ Staged uloc and byte deltas against HEAD from one numstat pass over the index.
+pub fn accumulate_staged(git: &Git) -> Outcome<(LangDeltas, LangDeltas)> {
+    let rows = cached_numstat(git);
+    git.check()?;
+    Ok((accumulate_uloc_from_paths(git, &rows, "HEAD", ":0", None)?, accumulate_size_from_paths(git, &row_paths(&rows), "HEAD", ":0", None)))
 }
 
 /// 📈️ Byte deltas of a revision range.

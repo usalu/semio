@@ -1,0 +1,22 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/♻️guest-retirement/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/♻️guest-retirement/🟦️.ts
+@@ -87,6 +87,10 @@
+     this.session.documentBackboneReady = false;
+     if (this.session.artifact.browserActorReservation === this.hub.shell) this.session.artifact.browserActorReservation = null;
+     if (child === null || lifetime === null) {
++      if (this.session.typedDownloads.size !== 0) {
++        this.session.retirement = Promise.resolve("unconfirmed");
++        return;
++      }
+       const outcome = child === null ? "retired" as const : "unconfirmed" as const;
+       this.session.abort.abort();
+       child?.close(outcome === "retired" ? "retired" : "retirement unconfirmed");
+@@ -98,6 +102,8 @@
+     }
+     const bindingRetirement = this.session.documentBinding?.port.retire() ?? Promise.resolve();
+     this.session.retirement = bindingRetirement.then(() => this.hub.lanes.enqueueTurn(() => this.retireGuest(child, lifetime), true), () => "unconfirmed" as const).then(outcome => {
++      if (outcome !== "retired" && this.session.typedDownloads.size !== 0) return "unconfirmed" as const;
++      if (outcome === "retired" && !this.session.typedDownloads.retireOwner(child, lifetime)) return "unconfirmed" as const;
+       this.session.abort.abort();
+       child?.close(outcome === "retired" ? "retired" : "retirement unconfirmed");
+       this.session.child = null;

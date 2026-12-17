@@ -1,0 +1,238 @@
+{
+  "cases": [
+    {
+      "name": "watchdog leaves an admitted command visible and cancellable",
+      "events": [
+        {
+          "type": "start",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "2"
+        },
+        {
+          "type": "waiterTimedOut",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "2"
+        },
+        {
+          "type": "progress",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "2",
+          "completed": 7,
+          "total": null
+        },
+        {
+          "type": "cancel",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "2"
+        },
+        {
+          "type": "cancel",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "2"
+        }
+      ],
+      "expected": {
+        "tasks": [
+          "session-a#384@2:cancelling:7/?"
+        ],
+        "cancelCalls": [
+          "session-a#384@2"
+        ]
+      }
+    },
+    {
+      "name": "stale generations, cancelled neighbours and prior owners are isolated",
+      "events": [
+        {
+          "type": "start",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "2"
+        },
+        {
+          "type": "start",
+          "owner": "session-b",
+          "operation": "384",
+          "generation": "2"
+        },
+        {
+          "type": "start",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "3"
+        },
+        {
+          "type": "terminal",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "3"
+        },
+        {
+          "type": "cancel",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "1"
+        },
+        {
+          "type": "terminal",
+          "owner": "session-b",
+          "operation": "384",
+          "generation": "1"
+        },
+        {
+          "type": "cancel",
+          "owner": "session-b",
+          "operation": "384",
+          "generation": "2"
+        },
+        {
+          "type": "terminal",
+          "owner": "session-b",
+          "operation": "384",
+          "generation": "2"
+        }
+      ],
+      "expected": {
+        "tasks": [
+          "session-a#384@2:running:-"
+        ],
+        "cancelCalls": [
+          "session-b#384@2"
+        ]
+      }
+    },
+    {
+      "name": "owner retirement supersedes late admission events and an old terminal",
+      "events": [
+        {
+          "type": "start",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "2"
+        },
+        {
+          "type": "ownerRetired",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "2"
+        },
+        {
+          "type": "start",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "2"
+        },
+        {
+          "type": "start",
+          "owner": "session-b",
+          "operation": "384",
+          "generation": "2"
+        },
+        {
+          "type": "terminal",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "2"
+        }
+      ],
+      "expected": {
+        "tasks": [
+          "session-b#384@2:running:-"
+        ],
+        "cancelCalls": []
+      }
+    },
+    {
+      "name": "duplicate start preserves cancellation and reported progress",
+      "events": [
+        {
+          "type": "start",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "2"
+        },
+        {
+          "type": "progress",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "2",
+          "completed": 4,
+          "total": 12
+        },
+        {
+          "type": "cancel",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "2"
+        },
+        {
+          "type": "start",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "2"
+        },
+        {
+          "type": "progress",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "2",
+          "completed": 3,
+          "total": 12
+        },
+        {
+          "type": "cancelRefused",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "2"
+        },
+        {
+          "type": "cancel",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "2"
+        }
+      ],
+      "expected": {
+        "tasks": [
+          "session-a#384@2:cancelling:4/12"
+        ],
+        "cancelCalls": [
+          "session-a#384@2",
+          "session-a#384@2"
+        ]
+      }
+    },
+    {
+      "name": "immediate success leaves no running row or cancellation callback",
+      "events": [
+        {
+          "type": "start",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "2"
+        },
+        {
+          "type": "terminal",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "2"
+        },
+        {
+          "type": "cancel",
+          "owner": "session-a",
+          "operation": "384",
+          "generation": "2"
+        }
+      ],
+      "expected": {
+        "tasks": [],
+        "cancelCalls": []
+      }
+    }
+  ]
+}

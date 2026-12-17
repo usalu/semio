@@ -1,0 +1,5 @@
+# DIN 18599 Source and Play Dependency Audit
+
+A read-only comparison found 326 Rust source and Cargo manifest paths in the retained source-bf30dda1 DIN 18599 artifact; every corresponding live path existed and matched byte-for-byte, with no extra live Rust/manifests at that instant. The recovered PV implementation, bilingual evidence labels, cogeneration mount and stable-key helper were present. This is a current readback comparison, not compiler provenance or proof of future source stability.
+
+Managed Play release run 20261213T084540652Z-1878-bf20k5 remained running with an empty output.log. Capacity read 20261213T091429230Z-34168-tnbun2 showed its active process invoking the release build from source-bf30dda1. Its companion run 20261213T084602544Z-2249-8agpcp waits for that exact producer to finish successfully before release-verify, DIN 16798 routes, then all Norm routes. A separate active graph-plan process was observed in 20261213T091440644Z-34330-7qo6qj; its attribution to this Play run was not established from the available receipt. No new release or graph build was started by this audit.

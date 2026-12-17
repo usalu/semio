@@ -1,0 +1,17 @@
+{
+  "jobs": [
+    {
+      "keyDigit": "a",
+      "ageOverMs": 1,
+      "future": true,
+      "expires": true
+    },
+    {
+      "keyDigit": "b",
+      "ageOverMs": -60000,
+      "future": true,
+      "expires": false
+    }
+  ],
+  "bulkExpired": 12
+}

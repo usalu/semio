@@ -1,0 +1,10 @@
+{"version":1,"cases":[
+{"mode":null,"active":false,"session":true,"stem":"repo","operand":"rustc","permitted":true},
+{"mode":"distribute","active":false,"session":true,"stem":"repo","operand":"rustc","permitted":true},
+{"mode":"never","active":false,"session":true,"stem":"repo","operand":"rustc","permitted":false},
+{"mode":null,"active":true,"session":true,"stem":"repo","operand":"rustc","permitted":false},
+{"mode":null,"active":false,"session":false,"stem":"repo","operand":"rustc","permitted":false},
+{"mode":null,"active":false,"session":true,"stem":"semio-build-scheduler","operand":"rustc","permitted":false},
+{"mode":null,"active":false,"session":true,"stem":"repo","operand":"/x/📜️script.ts","permitted":false},
+{"mode":null,"active":false,"session":true,"stem":null,"operand":"rustc","permitted":false}
+]}

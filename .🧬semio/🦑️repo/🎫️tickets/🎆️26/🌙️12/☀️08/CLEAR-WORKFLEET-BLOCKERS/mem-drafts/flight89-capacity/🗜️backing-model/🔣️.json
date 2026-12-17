@@ -1,0 +1,1 @@
+{"total": 16384, "available": 9000, "cases": [{"name": "below", "compressed": 1000, "swap": 1000}, {"name": "guard", "compressed": 100, "swap": 5735}, {"name": "far", "compressed": 4000, "swap": 6000}]}

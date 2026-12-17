@@ -1,0 +1,32 @@
+[
+  {
+    "root": "/repo",
+    "file": "/repo/a/🌍️gis.ts",
+    "want": "a/🌍️gis.ts"
+  },
+  {
+    "root": "/repo",
+    "file": "/repo-neighbor/a",
+    "want": "../repo-neighbor/a"
+  },
+  {
+    "root": "/repo",
+    "file": "/repo/..value",
+    "want": "..value"
+  },
+  {
+    "root": "/repo",
+    "file": "/repo",
+    "want": ""
+  },
+  {
+    "root": "C:\\work\\repo",
+    "file": "c:\\work\\repo\\a\\gis.ts",
+    "want": "a/gis.ts"
+  },
+  {
+    "root": "C:\\work\\repo",
+    "file": "D:\\work\\repo\\a",
+    "want": null
+  }
+]

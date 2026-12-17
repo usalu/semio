@@ -1,0 +1,11 @@
+{
+  "recipe": { "recipe": "wetCure", "duration": "curingDuration", "width": "blanketWidth", "depth": "blanketDepth" },
+  "material": "concrete",
+  "measure": {
+    "measure": "wetCure",
+    "durationSeconds": 604800,
+    "blanketWidth": 2,
+    "blanketDepth": 2,
+    "pose": { "position": [0, 0, 0.3], "axis": [0, 0, 1], "angle": 0 }
+  }
+}

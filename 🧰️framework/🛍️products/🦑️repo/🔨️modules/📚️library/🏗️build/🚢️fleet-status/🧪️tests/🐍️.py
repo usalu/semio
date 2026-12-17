@@ -267,19 +267,23 @@ def summarize(facts,language):
         if recent("cache.skip.read-only")>0: say("unit-cache-read-only","warn",m["origin"],{"origin":m["origin"],"count":recent("cache.skip.read-only"),"window":window})
     for d in ((facts.get("fleet") or {}).get("keys") or {}).get("diffs",[]):
         if d["sameSource"]: say("unit-key-machine-dependent","warn",d["crate"],{"crate":d["crate"],"origins":",".join(d["origins"]),"components":",".join(d["differs"])})
+    crash_groups={}
     for w in (facts.get("workers") or {}).get("rows",[]):
         ages=[a for a in (w["recordAgeSeconds"],w["heartbeatAgeSeconds"]) if a is not None]
         values={"origin":w["origin"],"age":duration(language,min(ages) if ages else 0),"recorded":w["recorded"] if w["recorded"] is not None else "-","stage":w["stage"] if w["stage"] is not None else "-"}
         if w["liveness"]=="offline": say("worker-offline-"+offline_cause(w,((facts.get("memory") or {}).get("origins") or {}).get(w["origin"])),"alert" if (min(ages) if ages else INF)>=POLICY["findings"]["workerOfflineAlertSeconds"] else "warn",w["origin"],values)
-        elif w["liveness"]=="silent": say("worker-silent","warn",w["origin"],dict(values,age=duration(language,w["recordAgeSeconds"] or 0)))
+        elif w["liveness"]=="silent" and not w.get("crashLoops"): say("worker-silent","warn",w["origin"],dict(values,age=duration(language,w["recordAgeSeconds"] or 0)))
         elif w["liveness"]=="absent" and (w["heartbeatAgeSeconds"] is None or w["heartbeatAgeSeconds"]>=facts["workers"]["offlineSeconds"]): say("worker-absent","info",w["origin"],{"origin":w["origin"]})
         d=w.get("disk");dl=disk_level(d)
         if dl in ("low","critical"): say("worker-disk-low","alert" if dl=="critical" else "warn",w["origin"],{"origin":w["origin"],"free":disk_bytes(d["freeBytes"]),"total":disk_bytes(d["totalBytes"]),"threshold":disk_bytes(POLICY["findings"]["workerDiskCriticalBytes"] if dl=="critical" else POLICY["findings"]["workerDiskLowBytes"]),"images":disk_bytes(d["imagesBytes"]),"tickets":disk_bytes(d["ticketOutputBytes"]),"largest":"-" if d["largest"] is None else "%s %s"%(d["largest"]["name"],disk_bytes(d["largest"]["bytes"]))})
         rf=sum(((facts.get("rates") or {}).get("origins",{}).get(w["origin"],{}).get(i) or [0])[0] for i in ("cache.refused.unauthorized","cache.refused.forbidden"))
-        if rf>=POLICY["findings"]["workerCacheRefusedMinimum"]: say("worker-cache-refused","warn",w["origin"],{"origin":w["origin"],"refused":rf,"window":duration(language,facts["rates"]["windowsSeconds"][0])})
-        for lp in (w.get("crashLoops") or []): say("worker-sidecar-crash-loop","warn",w["origin"],{"origin":w["origin"],"role":lp["role"],"crashes":lp["crashes"],"code":lp["code"],"wait":duration(language,lp["seconds"]),"refusal":lp["refusal"] if lp["refusal"]!="" else "-"})
+        if rf>=POLICY["findings"]["workerCacheRefusedMinimum"]: say("worker-cache-refused-retired" if (w.get("tree") or {}).get("verdict")=="retired" else "worker-cache-refused","warn",w["origin"],{"origin":w["origin"],"refused":rf,"window":duration(language,facts["rates"]["windowsSeconds"][0])})
+        for lp in (w.get("crashLoops") or []): crash_groups.setdefault((lp["role"],lp["refusal"]),[]).append(w["origin"])
         h=w.get("hostName")
         if h and h["state"] in ("duplicate","named-as"): say("worker-host-name-"+h["state"],"warn",w["origin"],{"origin":w["origin"],"label":h["label"] if h["label"] is not None else "-","others":", ".join(h["others"])})
+    for (role,refusal),origins in sorted(crash_groups.items(),key=lambda kv:([ord(c) for c in kv[0][0]],[ord(c) for c in kv[0][1]])):
+        origins=sorted(origins,key=lambda x:[ord(c) for c in x]);shown=refusal if refusal!="" else "-"
+        say("worker-sidecar-crashloop","alert",role+": "+shown,{"role":role,"refusal":shown,"count":len(origins),"origins":", ".join(origins),"fix":text(language,"workers.crashloop.fix.policy" if "policy" in refusal.lower() else "workers.crashloop.fix.other")})
     rows=(facts.get("workers") or {}).get("rows",[]);gone=[w for w in rows if w["liveness"] in ("offline","silent")];here=len([w for w in rows if w["liveness"] in ("ready","working","idle")])
     if gone: say("workers-missing","alert" if any(w["liveness"]=="offline" and min([a for a in (w["recordAgeSeconds"],w["heartbeatAgeSeconds"]) if a is not None] or [INF])>=POLICY["findings"]["workerOfflineAlertSeconds"] for w in gone) else "warn","fleet",{"expected":len(gone)+here,"present":here,"missing":", ".join(sorted(w["origin"] for w in gone))})
     wardens={};stale=POLICY["findings"]["workerMemoryStaleSeconds"];mem=facts.get("memory");local=mem["local"] if mem else None
@@ -464,7 +468,7 @@ def generate(seed,count):
                 row["hostName"]={"state":kind,"label":None if kind=="unknown" else hr.choice(["uelis-mac-mini","semio-g1-m08","ueli-mac"]),"others":[] if kind in ("ok","unknown") else sorted(hr.sample(["g1-m08","g1-m10","g1-m13"],hr.randint(1,2)))}
             cr=random.Random(seed*32452843+index)
             for row in facts["workers"]["rows"]:
-                if cr.random()<0.3: row["crashLoops"]=[{"role":cr.choice(["cache","spool","agent","health"]),"crashes":cr.randint(3,9),"code":cr.choice([1,2,75]),"seconds":cr.choice([0,15,60,300,900]),"refusal":cr.choice(["","invalid native-build.storage.image-not-mounted"])} for _ in range(cr.randint(1,2))]
+                if cr.random()<0.3: row["crashLoops"]=[{"role":cr.choice(["cache","spool","agent","health"]),"crashes":cr.randint(3,9),"code":cr.choice([1,2,75]),"seconds":cr.choice([0,15,60,300,900]),"refusal":cr.choice(["","invalid native-build.storage.image-not-mounted","Closed remote execution policy required: /a is not allowed"])} for _ in range(cr.randint(1,2))]
             dr=random.Random(seed*49979687+index)
             for row in facts["workers"]["rows"]:
                 kind=dr.choice(["none","none","ok","low","critical","stale"]);quarter=2**28

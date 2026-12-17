@@ -29,7 +29,7 @@ test("policy and plans satisfy the closed schema under the repository validator 
  const check=validator("Policy");
  expect(check(policy),JSON.stringify(check.errors?.[0])).toBe(true);expect(validateDaemonDocumentV1("Policy",policy)).toEqual([]);
  const input:DaemonMemoryInputV1={clients:3,worktrees:[{id:"w",warmBytes:100*MiB,inFlight:0,lastUsedMilliseconds:0}],reads:[{id:"r",declaredBytes:MiB}],nowMilliseconds:5};
- const plan=planDaemonMemoryV1(input),handover=planDaemonHandoverV1("b",[{snapshot:"a",inFlight:1,idleMilliseconds:0}]);
+ const plan=planDaemonMemoryV1(input),handover=planDaemonHandoverV1("b",[{snapshot:"a",inFlight:1,clients:0,idleMilliseconds:0}]);
  for(const[name,value]of[["MemoryInput",input],["MemoryPlan",plan],["HandoverPlan",handover]]as const){expect(validator(name)(value),name).toBe(true);expect(validateDaemonDocumentV1(name,value),name).toEqual([]);}
  const mutations:Array<[string,unknown,string,(value:any)=>void]>=[
   ["Policy",policy,"extra",value=>{value.extra=1;}],["Policy",policy,"oneLanguage",value=>{value.languages=["en"];}],["Policy",policy,"budget0",value=>{value.budget.totalBytes=0;}],["Policy",policy,"noDe",value=>{delete value.texts.summary.de;}],["Policy",policy,"tag",value=>{value.identity.tagLength=4;}],
@@ -128,8 +128,8 @@ test("the client limit is enforced with both languages, and a reconnect of a kno
  try{small.open("c",{agent:"z",pid:3,worktree:"/"});throw Error("not refused");}catch(error){expect((error as DaemonRefusedErrorV1).code).toBe("too-many-clients");expect((error as DaemonRefusedErrorV1).text.de).toBe("Der Maschinen-Dienst bedient höchstens 2 Clients; 2 sind verbunden.");}
 });
 
-test("the hand-over equals the Python model: the daemon of the promoted snapshot stays, busy others drain, idle others stop, a new one starts when none runs it",()=>{
- const cases=[{wanted:"b",daemons:[{snapshot:"a",inFlight:2,idleMilliseconds:0},{snapshot:"b",inFlight:0,idleMilliseconds:5},{snapshot:"c",inFlight:0,idleMilliseconds:9}]},{wanted:"d",daemons:[{snapshot:"a",inFlight:0,idleMilliseconds:0}]},{wanted:"x",daemons:[]},{wanted:"a",daemons:[{snapshot:"a",inFlight:3,idleMilliseconds:0}]}];
+test("the hand-over equals the Python model: the daemon of the promoted snapshot stays, others with a client or a plan drain, others with neither stop, a new one starts when none runs it",()=>{
+ const cases=[{wanted:"b",daemons:[{snapshot:"a",inFlight:2,clients:0,idleMilliseconds:0},{snapshot:"b",inFlight:0,clients:0,idleMilliseconds:5},{snapshot:"c",inFlight:0,clients:0,idleMilliseconds:9}]},{wanted:"d",daemons:[{snapshot:"a",inFlight:0,clients:0,idleMilliseconds:0}]},{wanted:"x",daemons:[]},{wanted:"a",daemons:[{snapshot:"a",inFlight:3,clients:0,idleMilliseconds:0}]},{wanted:"b",daemons:[{snapshot:"a",inFlight:0,clients:2,idleMilliseconds:0}]}];
  const expected=oracle({handovers:cases}).handovers;
  cases.forEach((row,index)=>{const plan=planDaemonHandoverV1(row.wanted,row.daemons);expect(plan,String(index)).toEqual(expected[index] as never);expect(validateDaemonDocumentV1("HandoverPlan",plan)).toEqual([]);});
  expect(planDaemonHandoverV1("b",cases[0]!.daemons)).toEqual({start:false,rows:[{snapshot:"a",action:"drain"},{snapshot:"b",action:"retain"},{snapshot:"c",action:"stop"}]});

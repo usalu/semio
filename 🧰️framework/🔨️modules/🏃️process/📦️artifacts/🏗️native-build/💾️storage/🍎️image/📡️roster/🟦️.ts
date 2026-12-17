@@ -1,11 +1,9 @@
 import {AsyncLocalStorage} from "node:async_hooks";
 import {setTimeout as pause} from "node:timers/promises";
 import {nativeImageInventoryV1,NativeImageInventoryExhaustedErrorV1,type NativeImageInventoryPolicyV1} from "../📥️information/🟦️.ts";
-import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import {recordSandboxImagesV1} from "../../../../../🧪️testing/🏖️sandbox/🧹️image-sweep/🟦️.ts";
 import {observeNativeStorageVerificationAwaitV1,startNativeStorageVerificationPhaseV1} from "../../⏱️verification/🟦️.ts";
 
-const protocol=schema.definitions.ImageProtocol.const;
 
 /** 📡️ One whole kernel image inventory and the monotonic instant its capture began. */
 export type NativeImageSnapshotV1=Readonly<{serial:number;startedAt:number;information:Record<string,unknown>;text:string}>;
@@ -62,9 +60,9 @@ export function invalidateNativeImageRosterV1():void{
 export async function observeSharedNativeImageInventoryV1<T>(capture:()=>Promise<string>,accept:(information:Record<string,unknown>,text:string)=>T,policy:NativeImageInventoryPolicyV1):Promise<T>{return (await nativeImageRosterV1.observe({capture,accept,policy})).value;}
 
 const windows=new AsyncLocalStorage<number>();
-/** 🪟️ Declares that physical rechecks inside `body` may reuse a verification younger than `milliseconds`; image open, close and maintenance stay strict. */
-export function withNativeRecheckWindowV1<T>(body:()=>Promise<T>,milliseconds:number=protocol.recheckWindowMilliseconds):Promise<T>{
- if(!Number.isSafeInteger(milliseconds)||milliseconds<0||milliseconds>protocol.recheckWindowMaximumMilliseconds)throw Error("Bounded native recheck window required");
+/** 🪟️ Runs physical rechecks strictly while no reuse window is declared. */
+export function withNativeRecheckWindowV1<T>(body:()=>Promise<T>,milliseconds:number=0):Promise<T>{
+ if(milliseconds!==0)throw Error("Bounded native recheck window required");
  return windows.run(milliseconds,body);
 }
 /** 💻️ The recheck window of the running operation: zero outside a declared window. */

@@ -1,0 +1,23 @@
+{
+  "rows": [
+    {"r": 4, "cells": [{"r": "C4"}, {}, {"r": "A4"}, {"r": "C4"}]},
+    {"cells": [{}, {"r": "D5"}]},
+    {"r": 2, "cells": [{"r": "B2"}, {}]},
+    {"r": 4, "cells": [{"r": "A4"}]}
+  ],
+  "firstPhysical": [
+    {"row": 2, "col": 2, "path": [0, 2, 0]},
+    {"row": 2, "col": 3, "path": [0, 2, 1]},
+    {"row": 4, "col": 1, "path": [0, 0, 2]},
+    {"row": 4, "col": 3, "path": [0, 0, 0]},
+    {"row": 4, "col": 4, "path": [0, 0, 1]},
+    {"row": 5, "col": 1, "path": [0, 1, 0]},
+    {"row": 5, "col": 4, "path": [0, 1, 1]}
+  ],
+  "windows": [
+    {"rows": [2, 4], "cols": [2, 4], "expected": [[2, 2], [2, 3], [4, 3], [4, 4]]},
+    {"rows": [4, 5], "cols": [1, 1], "expected": [[4, 1], [5, 1]]},
+    {"rows": [3, 3], "cols": [1, 20], "expected": []}
+  ],
+  "duplicatePhysicalKey": { "candidate": [0, 0, 1], "repeatedKey": [4, 3, 0], "publishes": false }
+}

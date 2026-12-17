@@ -1,0 +1,31 @@
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🕹️interaction/♻️retirement/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🕹️interaction/♻️retirement/🦀️.rs
+@@ -69,6 +69,9 @@
+     fn owned(state: InteractionState) -> Self {
+         Self { owned: ManuallyDrop::new(RetirementState { state: Some(state), ..Default::default() }) }
+     }
++    fn selection(selection: DomainSelection) -> Self {
++        Self { owned: ManuallyDrop::new(RetirementState { selection: Some(selection), ..Default::default() }) }
++    }
+     fn shared(state: SharedOriginalStorage<InteractionState>) -> Self {
+         Self { owned: ManuallyDrop::new(RetirementState { shared: Some(state), ..Default::default() }) }
+     }
+@@ -266,6 +269,18 @@
+     fn recover_retire_owned<'reply>(&self, _: &mut Option<InteractionState>, _: &mut RetainedAllocationEffect<'_>, reply: FactoryProducerReply<'reply, dyn ErasedSnapshotRetirement, OriginalRetirementFailure>) -> FactoryProducerReplyComplete<'reply, OriginalRetirementFailure> { reply.pending() }
+ }
+ 
++/// ♻️ Paid retirement factory for a privately prepared selection.
++#[derive(semio_framework_value::FactoryPayloadRetirement)]
++pub struct PreparedSelectionRetirementFactory;
++
++impl ArtifactOwnedValueRetirementFactory<DomainSelection> for PreparedSelectionRetirementFactory {
++    fn retire_owned_work_demand(&self, _: &DomainSelection) -> Result<u64, ValueError> { Ok(1) }
++    fn retirement_birth_bytes(&self, _: &DomainSelection) -> usize { size_of::<InteractionRetirement>() }
++    fn retire_owned_demands(&self, _: &DomainSelection) -> Result<RetirementDemand, ValueError> { Ok(birth_demand()) }
++    fn retire_owned<'reply>(&self, root: &mut Option<DomainSelection>, effect: &mut RetainedAllocationEffect<'_>, reply: FactoryProducerReply<'reply, dyn ErasedSnapshotRetirement, OriginalRetirementFailure>) -> FactoryProducerReplyComplete<'reply, OriginalRetirementFailure> { factory_retire_framed(root, effect, reply, InteractionRetirement::selection) }
++    fn recover_retire_owned<'reply>(&self, _: &mut Option<DomainSelection>, _: &mut RetainedAllocationEffect<'_>, reply: FactoryProducerReply<'reply, dyn ErasedSnapshotRetirement, OriginalRetirementFailure>) -> FactoryProducerReplyComplete<'reply, OriginalRetirementFailure> { reply.pending() }
++}
++
+ impl ArtifactOwnedValueRetirementFactory<InteractionConfigMutation> for InteractionRetirementFactory {
+     fn retire_owned_work_demand(&self, _: &InteractionConfigMutation) -> Result<u64, ValueError> { Ok(1) }
+     fn retirement_birth_bytes(&self, _mutation: &InteractionConfigMutation) -> usize { size_of::<InteractionRetirement>() }

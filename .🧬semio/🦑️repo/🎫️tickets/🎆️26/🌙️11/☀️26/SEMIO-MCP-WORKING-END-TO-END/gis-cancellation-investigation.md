@@ -1,0 +1,3 @@
+# GIS Cancellation Investigation
+
+The GIS run accepted cancellation while activation was opening the guest. The job remained running through 30 polls over 62.48 seconds; the following cancel therefore succeeded instead of producing the expected terminal-state precondition failure. The operation itself has a 120-second maximum elapsed budget, and artifact creation took 78.25 seconds on this run. The fixture waited less than that budget. Its polling window is now 90 attempts at two seconds, leaving time beyond the operation budget while retaining the cancelled-state and repeated-cancellation assertions. This does not establish that activation responds promptly to cancellation; a live rerun must confirm the terminal state and repeated-cancel behavior.

@@ -1,0 +1,7 @@
+[
+  {"key":"preparedHandle","reply":{"isError":true,"structuredContent":{"code":"BUDGET_EXCEEDED"}},"expected":null},
+  {"key":"preparedHandle","reply":{"structuredContent":{"preparedHandle":"prep_1"}},"expected":"prep_1"},
+  {"key":"transactionHandle","reply":{"structuredContent":{"transactionHandle":""}},"expected":null},
+  {"key":"transactionHandle","reply":{"isError":true,"structuredContent":{"transactionHandle":"txn_1"}},"expected":null},
+  {"key":"transactionHandle","reply":{"structuredContent":{"transactionHandle":"txn_2"}},"expected":"txn_2"}
+]

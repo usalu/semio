@@ -1,0 +1,5 @@
+# Original SQO1 Job Donor
+
+The existing cold-job controller can now feed an `OriginalQueryWire` directly into its Source-funded compact Job donor. The donor receives the fixed SQO1 header and the four borrowed fields in bounded paid slices; no second contiguous SQO1 allocation is introduced. The input owner binds the original Source and each field's address and extent, rejects replacement across turns, and clears that binding during the existing paid retirement path.
+
+The language-neutral fixture passed an independent Ajv and DataView encoding oracle. A Rust fixture checks exact donor bytes, foreign Source and replacement refusal, and cancellation retirement, but has not run. The previously queued guest-contract Cargo test remains blocked by shared memory capacity, so neither the earlier actor lease nor this host controller seam has been compiled against its real dependencies. This work adds the actual controller input entry; it does not yet invoke the guest or connect the read socket.

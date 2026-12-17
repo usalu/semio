@@ -1,0 +1,9 @@
+# Idle Presentation for Editable Inputs
+
+The schema, native JSON projection and retained wire decoder carry an optional presentation string distinct from canonical input value. The editable table kit exposes `WindowedEditableTableCell::presentation`, including an explicit empty string. React renders the presentation while idle and switches to the canonical draft on focus; dirty, queued and conflicted drafts remain visible. Native WGPU propagates the presentation to paint and accessibility, seeds editing from the canonical value, and suppresses an unchanged blur.
+
+The editable-controls suite and typed-wire suite passed, including an independent Intl number formatter, an AJV typed-value oracle, and explicit empty presentation. Native WGPU events passed 121/121 after correcting two stale fixture assumptions (catalogue palette dragging and select scroll-button padding); the explicit-empty paint check and native typed-wire check passed. All six patch-page, four resident, five root-reservation and five refresh checks passed after updating size-dependent fixtures from native measurements. The latest React editable-controls suite passed 134/134, including empty display and placeholder suppression.
+
+The derived resident budget increased with the measured native record size: record 7,696 bytes, document 985,088, aggregate 63,045,632. The surface-ownership oracle passed 40 checks and the actor lifetime suite passed 8/8 with updated fixture thresholds.
+
+Read-only archive demand trace: `candidate_preflight_quote` calls `capture_metadata_quote`, which first asks `failure_transfer_quote`; that invokes `WorksheetMetadataDrive::stage` before `demand`. Neither demand path compares the current Source turn or effect binding. Its shared error can originate from inconsistent retired-owner or accepted-post state, so those branches need differentiated diagnostics before assigning a cause.

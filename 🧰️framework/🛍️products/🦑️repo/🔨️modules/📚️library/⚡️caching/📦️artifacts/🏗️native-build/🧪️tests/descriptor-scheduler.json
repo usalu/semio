@@ -1,0 +1,47 @@
+[
+  {
+    "name": "held ordinary",
+    "producer": "descriptor-emitter",
+    "verified": true,
+    "code": "/repo",
+    "workspace": "/repo",
+    "source": "/cut",
+    "host": true
+  },
+  {
+    "name": "held cut",
+    "producer": "descriptor-emitter",
+    "verified": true,
+    "code": "/repo",
+    "workspace": "/repo",
+    "source": "/cut",
+    "host": true
+  },
+  {
+    "name": "unverified",
+    "producer": "descriptor-emitter",
+    "verified": false,
+    "code": "/repo",
+    "workspace": "/repo",
+    "source": "/cut",
+    "host": false
+  },
+  {
+    "name": "other producer",
+    "producer": "artifact",
+    "verified": true,
+    "code": "/repo",
+    "workspace": "/repo",
+    "source": "/cut",
+    "host": false
+  },
+  {
+    "name": "different code",
+    "producer": "descriptor-emitter",
+    "verified": true,
+    "code": "/other",
+    "workspace": "/repo",
+    "source": "/cut",
+    "host": false
+  }
+]

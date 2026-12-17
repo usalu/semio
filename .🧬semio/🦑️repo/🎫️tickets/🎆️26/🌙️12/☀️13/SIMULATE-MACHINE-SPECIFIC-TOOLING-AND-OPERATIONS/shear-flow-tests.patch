@@ -1,0 +1,23 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
+@@ -541,3 +541,19 @@
+     malformed.params.retain(|parameter| parameter.key != "actionRadius");
+     assert!(process_step_from_flow_node(&malformed).is_err());
+ }
++
++/// ✂️ The flow retains all blade settings and placement for a sheet shear.
++#[test]
++fn shear_flow_round_trips_every_parameter() {
++    use semio_s_artifact_process_process3d_model::snapshot::{flow_node_from_process_step, process_step_from_flow_node};
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️cases/sheet-shear.json")).unwrap();
++    let op = &fixture["operation"];
++    let number = |name| op[name].as_f64().unwrap();
++    let pose = Pose { position: serde_json::from_value(op["pose"]["position"].clone()).unwrap(), ..Pose::default() };
++    let step = ProcessStep { id: "shear".into(), label: "Shear".into(), input: "stock".into(), enabled: true, origin: Some(StepOrigin { machine_id: "guillotineShear".into(), capability_id: "shear".into() }), measure: ProcessMeasure::ShearSheet { gap: number("gap"), length: number("length"), max_thickness: number("maxThickness"), rake: number("rake"), pose } };
++    let node = flow_node_from_process_step(&step, 0, None);
++    assert_eq!(process_step_from_flow_node(&node).unwrap(), step);
++    let mut malformed = node;
++    malformed.params.retain(|parameter| parameter.key != "rake");
++    assert!(process_step_from_flow_node(&malformed).is_err());
++}

@@ -1,0 +1,14 @@
+{
+ "rule": "a finished unit that is not yet in the shared unit cache is sealed into it before the collector evicts it from its lane; an unsealed finished unit is kept when the seal fails, unless the lane is in emergency (disk full), where it is evicted and the loss is reported",
+ "table": {
+  "columns": ["finished", "sharedHas", "seal", "emergency", "action", "reason"],
+  "rows": [
+   [true, true, "n/a", false, "evict", "already-shared"],
+   [true, false, "ok", false, "evict", "sealed-first"],
+   [true, false, "failed", false, "keep", "seal-failed"],
+   [true, false, "failed", true, "evict", "emergency-unsealed-loss"],
+   [false, false, "n/a", false, "evict", "unfinished"],
+   [false, false, "n/a", true, "evict", "unfinished"]
+  ]
+ }
+}

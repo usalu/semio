@@ -1,0 +1,70 @@
+//! 🧪️ Plays the language-agnostic ensure fixture (also played by `🟦️.ts` and `🐍️.py`) and runs the step end to end against a temporary store with a stub runtime: the notice texts, the stamp, the bounded retry and the hash check of the source snapshot.
+
+use super::*;
+
+fn fixture() -> Value { serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🛰️ensure.json")).unwrap() }
+
+#[test]
+fn the_ensure_rules_give_the_verdicts_of_the_fixture() {
+    let (fixture, policy) = (fixture(), policy());
+    for case in fixture["gateVersion"].as_array().unwrap() { assert_eq!(gate_version(case["text"].as_str().unwrap(), policy), case["expected"].as_i64().unwrap(), "{}", case["text"]); }
+    for case in fixture["decision"].as_array().unwrap() { assert_eq!(decision(&case["facts"], policy), case["expected"].as_str().unwrap(), "{}", case["name"]); }
+    for case in fixture["pick"].as_array().unwrap() { assert_eq!(pick(case["candidates"].as_array().unwrap(), policy), case["expected"].as_str().map(String::from), "{}", case["name"]); }
+}
+
+#[test]
+fn the_sha256_of_the_hash_crate_is_the_published_vector() {
+    assert_eq!(sha256_hex(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+}
+
+#[test]
+fn every_notice_has_both_languages_and_no_open_placeholder() {
+    for key in ["mesh.ensure-started", "mesh.ensure-no-source", "mesh.ensure-no-runtime", "mesh.ensure-failed"] {
+        let value = notice(key, &[("origin", "g1-m11".into()), ("digest", "d".into()), ("runtime", "r".into()), ("log", "l".into()), ("store", "s".into()), ("minutes", "10".into()), ("candidates", "c".into()), ("error", "e".into())]);
+        for language in ["en", "de"] { let text = value[language].as_str().unwrap(); assert!(text.contains("g1-m11") && !text.contains('{'), "{key} {language}"); }
+        assert_ne!(value["en"], value["de"]);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_machine_without_a_mesh_starts_the_enrolment_from_the_verified_snapshot_once_per_interval() {
+    use std::os::unix::fs::PermissionsExt;
+    let base = std::env::temp_dir().join(format!("semio-ensure-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&base);
+    let (home, store, root) = (base.join("home"), base.join("store"), base.join("worktree"));
+    let rule = &policy()["ensure"];
+    let (program, statfs) = (rule["program"].as_str().unwrap().to_string(), format!("{}x.mjs", rule["required"][1].as_str().unwrap()));
+    let digest = "a".repeat(64);
+    let snapshot = store.join("v1/bootstrap/code").join(&digest);
+    let rows: Vec<Value> = [(&program, "program"), (&statfs, "statfs")].iter().map(|(path, body)| {
+        let file = join(&snapshot.join("files"), &path.split('/').map(String::from).collect::<Vec<_>>());
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(&file, body).unwrap();
+        json!({"path": path, "sha256": sha256_hex(body.as_bytes()), "bytes": body.len()})
+    }).collect();
+    fs::write(snapshot.join("sealed.json"), json!({"version": 1, "digest": digest, "createdMs": 1, "moduleRoot": "m", "files": rows}).to_string()).unwrap();
+    fs::create_dir_all(root.join(".cache/f")).unwrap();
+    fs::write(root.join(".cache/f/machine.json"), json!({"originId": "g1-test", "storeRoot": store.display().to_string()}).to_string()).unwrap();
+    fs::create_dir_all(home.join(".bun/bin")).unwrap();
+    let stub = home.join(".bun/bin/bun");
+    fs::write(&stub, "#!/bin/sh\necho \"$@\" > \"$HOME/stub-arguments\"\n").unwrap();
+    fs::set_permissions(&stub, fs::Permissions::from_mode(0o755)).unwrap();
+    std::env::set_var("HOME", &home);
+    std::env::set_var("SEMIO_FLEET_MESH_DIR", home.join("fleet/mesh"));
+    let mut first = ensure(&root).expect("started");
+    for _ in 0..40 { if first["key"] != "mesh.ensure-failed" { break; } std::thread::sleep(Duration::from_millis(50)); let _ = fs::remove_file(home.join("fleet/ensure.json")); first = ensure(&root).expect("started"); }
+    assert_eq!(first["key"], "mesh.ensure-started");
+    assert!(first["de"].as_str().unwrap().contains("Store-Schnappschuss"));
+    for _ in 0..50 { if home.join("stub-arguments").exists() { break; } std::thread::sleep(Duration::from_millis(100)); }
+    let arguments = fs::read_to_string(home.join("stub-arguments")).unwrap();
+    assert!(arguments.contains("enrol --origin g1-test --store") && arguments.contains(&format!("--worktree {}", root.display())) && arguments.contains(&digest));
+    assert!(ensure(&root).is_none(), "the stamp bounds the next try");
+    let stamp: Value = serde_json::from_str(&fs::read_to_string(home.join("fleet/ensure.json")).unwrap()).unwrap();
+    assert_eq!(stamp["digest"], json!(digest));
+    fs::write(snapshot.join("files").join(&program), "tampered").unwrap();
+    fs::remove_file(home.join("fleet/ensure.json")).unwrap();
+    assert_eq!(ensure(&root).unwrap()["key"], "mesh.ensure-no-source", "a changed file disqualifies the snapshot");
+    assert!(fs::read_to_string(home.join("fleet/ensure.log")).unwrap().contains("mesh.ensure-no-source"));
+    let _ = fs::remove_dir_all(&base);
+}

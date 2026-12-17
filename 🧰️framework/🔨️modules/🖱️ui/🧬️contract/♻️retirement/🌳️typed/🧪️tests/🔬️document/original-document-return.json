@@ -1,0 +1,12 @@
+{
+  "nested": {
+    "values": [
+      "Grüße",
+      "paint"
+    ]
+  },
+  "expected": {
+    "liveAliasRetained": true,
+    "returnedRetired": true
+  }
+}

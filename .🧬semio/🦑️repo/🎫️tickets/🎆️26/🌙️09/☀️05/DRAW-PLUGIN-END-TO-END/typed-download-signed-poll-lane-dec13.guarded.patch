@@ -1,0 +1,53 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🛤️poll-lanes/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🛤️poll-lanes/🟦️.ts
+@@ -31,7 +31,7 @@
+     return work;
+   }
+ 
+-  private invokeJobs(child: DocumentBrowserActorChild, name: "startJob" | "stepJob" | "cancelJob" | "takeSegmentedDownloadChunk", args: BrowserActorChildValue[], assertCurrent: () => void): Promise<BrowserActorChildValue> {
++  private invokeJobs(child: DocumentBrowserActorChild, name: "startJob" | "stepJob" | "cancelJob" | "takeSegmentedDownloadChunk" | "readTypedDownload" | "retireTypedDownload", args: BrowserActorChildValue[], assertCurrent: () => void): Promise<BrowserActorChildValue> {
+     const work = this.session.pollTail.then(async () => {
+       if ((this.session.closed && name !== "cancelJob") || this.session.child !== child) throw new Error("document browser actor: closed poll lane");
+       assertCurrent();
+@@ -52,6 +52,11 @@
+     });
+     if (childRecord(value, ["tag"]) && value.tag === "none") return undefined;
+     return admitSegmentedDownloadChunk(childRecord(value, ["tag", "val"]) && value.tag === "some" ? value.val : value);
++  }
++
++  /** 🧾 Routes an exact typed token through the serialized funded guest driver. */
++  invokeTypedDownload(child: DocumentBrowserActorChild, action: "readTypedDownload" | "retireTypedDownload", origin: BrowserActorChildValue, assertCurrent: () => void): Promise<BrowserActorChildValue> {
++    return this.invokeJobs(child, action, [origin], assertCurrent);
+   }
+ 
+   /** 🧵️ Drives every spawned job to a terminal step through the shared {@link driveSpawnedJob} pump and returns the
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🧪️tests/🟦️.test.ts
+@@ -101,3 +101,27 @@
+   expect(mailbox.settle(response)).toBe(true);
+   expect(await pending).toEqual(Uint8Array.from(fixture.chunks[0]!));
+ });
++
++test("typed download crossings preserve the full token and serialize read before retirement", async () => {
++  const calls: string[] = [];
++  let release!: () => void;
++  const gate = new Promise<void>(resolve => { release = resolve; });
++  const origin = { receiver: 0, operation: 91n, generation: 7n, sequence: 2, attempt: 3 };
++  const child = { async invoke(path: string[], args: unknown[]) {
++    expect(args).toEqual([origin]);
++    calls.push(path[1]!);
++    if (path[1] === "readTypedDownload") await gate;
++    return { outcome: path[1] === "readTypedDownload" ? { tag: "pending" } : "accepted" };
++  } };
++  const session = { child, closed: false, pollTail: Promise.resolve() };
++  const hub = { session } as unknown as ConstructorParameters<typeof ReservationPollLanes>[0];
++  const lanes = new ReservationPollLanes(hub);
++  const read = lanes.invokeTypedDownload(child as never, "readTypedDownload", origin as never, () => {});
++  const retire = lanes.invokeTypedDownload(child as never, "retireTypedDownload", origin as never, () => {});
++  await Promise.resolve();
++  expect(calls).toEqual(["readTypedDownload"]);
++  release();
++  expect(await read).toEqual({ outcome: { tag: "pending" } });
++  expect(await retire).toEqual({ outcome: "accepted" });
++  expect(calls).toEqual(["readTypedDownload", "retireTypedDownload"]);
++});

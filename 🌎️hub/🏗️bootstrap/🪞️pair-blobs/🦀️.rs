@@ -259,3 +259,7 @@ mod blob_http_tests;
 
 //#endregion Blobs
 //#endregion 🔖️Rest
+
+#[path = "📤️upload/🦀️.rs"]
+mod upload;
+pub use upload::BlobUpload;

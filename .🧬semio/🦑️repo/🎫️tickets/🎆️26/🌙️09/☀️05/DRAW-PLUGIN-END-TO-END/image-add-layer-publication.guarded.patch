@@ -1,0 +1,22 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs
+@@ -98,7 +98,7 @@
+     semio_plugin::ArtifactToolPublicationContract { tool_id: "engagementInput", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowTransient] },
+ ];
+ 
+-const DRAWING_ADD_LAYER_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] = &[semio_plugin::ArtifactToolPublicationContract { tool_id: "addLayer", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] }];
++const DRAWING_ADD_LAYER_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] = &[semio_plugin::ArtifactToolPublicationContract { tool_id: "addLayer", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Interaction] }];
+ 
+ fn drawing_add_layer_contract() -> semio_framework::ToolExecutionContract {
+     semio_framework::ToolExecutionContract::bounded_first_step(DRAWING_BOUNDED_RAW_BYTES, DRAWING_BOUNDED_WORK_ITEMS, 2048, 262_144, 7_500)
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs
+@@ -231,6 +231,8 @@
+     assert_eq!(routes, declared, "every declared command owns exactly one retained route, and no route names a command that does not exist");
+     assert_eq!(routes.windows(2).filter(|pair| pair[0] == pair[1]).count(), 0, "a tool id may be owned by exactly one factory");
+ 
++    let image_add = DrawingAddLayerCommandJobFactory::PUBLICATION_CONTRACTS.iter().find(|contract| contract.tool_id == "addLayer").expect("addLayer owns its exact publication contract");
++    assert_eq!(image_add.lanes, &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Interaction], "image publication emits both drawing mutations and its atomic selection");
+     assert_eq!(DrawingGestureOperationJobFactory::PUBLICATION_CONTRACTS.len(), DRAWING_GESTURE_TOOL_IDS.len());
+     assert_eq!(DrawingBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len(), DRAWING_BOUNDED_TOOL_IDS.len());
+     for contract in DrawingGestureOperationJobFactory::PUBLICATION_CONTRACTS.iter().chain(DrawingBoundedCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingAddLayerCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingPathCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingImageCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingSvgCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingExportCommandJobFactory::PUBLICATION_CONTRACTS) {

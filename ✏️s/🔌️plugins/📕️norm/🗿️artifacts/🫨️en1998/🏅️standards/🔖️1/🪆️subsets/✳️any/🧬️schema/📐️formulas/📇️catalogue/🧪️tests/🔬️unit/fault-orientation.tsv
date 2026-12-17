@@ -1,0 +1,8 @@
+id	fault	selected_deg	practical_deg	strike_projection_m	angle_status	strike_status
+strike-tension	strike-slip	30	20	0.1	-	info
+strike-compression	strike-slip	30	20	-0.1	-	warning
+strike-neutral	strike-slip	30	20	0	-	warning
+reverse-minimum	reverse	20	20	0	info	-
+reverse-larger	reverse	30	20	0	warning	-
+reverse-strike	reverse-strike	20	20	0.1	info	info
+inconsistent	reverse	10	20	0	unverified	-

@@ -295,15 +295,11 @@
     },
     {
       "index": 19,
-      "target": "@semio-tech/framework-process:test-native-image-observation",
+      "target": "@semio-tech/framework-process:test-native-directory-observation",
       "typedCompiler": false,
-      "runtimeEntries": [
-        "{workspaceRoot}/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤫️silence/🧪️tests/🟦️.ts"
-      ],
+      "runtimeEntries": [],
       "dataEntries": [
-        "{projectRoot}/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🟦️.ts",
-        "{projectRoot}/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🟦️.ts",
-        "{projectRoot}/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts"
+        "{projectRoot}/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🟦️.ts"
       ],
       "dispatchOwners": [
         "🧰️framework/🔨️modules/🏃️process/📜️script.ts",

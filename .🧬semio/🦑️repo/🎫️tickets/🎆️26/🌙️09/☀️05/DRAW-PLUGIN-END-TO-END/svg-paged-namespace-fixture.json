@@ -1,0 +1,85 @@
+{
+  "schema": "semio.svg.namespace-href.v1",
+  "cases": [
+    {
+      "name": "default",
+      "decl": [
+        [
+          "",
+          "http://www.w3.org/2000/svg"
+        ]
+      ],
+      "prefix": "",
+      "target": "Svg",
+      "expected": true
+    },
+    {
+      "name": "default shadow",
+      "decl": [
+        [
+          "",
+          "http://www.w3.org/2000/svg"
+        ],
+        [
+          "",
+          "urn:foreign"
+        ]
+      ],
+      "prefix": "",
+      "target": "Svg",
+      "expected": false
+    },
+    {
+      "name": "xlink",
+      "decl": [
+        [
+          "xlink",
+          "http://www.w3.org/1999/xlink"
+        ]
+      ],
+      "prefix": "xlink",
+      "target": "Xlink",
+      "expected": true
+    },
+    {
+      "name": "alias",
+      "decl": [
+        [
+          "a",
+          "http://www.w3.org/1999/xlink"
+        ]
+      ],
+      "prefix": "a",
+      "target": "Xlink",
+      "expected": true
+    },
+    {
+      "name": "shadow",
+      "decl": [
+        [
+          "xlink",
+          "http://www.w3.org/1999/xlink"
+        ],
+        [
+          "xlink",
+          "urn:foreign"
+        ]
+      ],
+      "prefix": "xlink",
+      "target": "Xlink",
+      "expected": false
+    },
+    {
+      "name": "unbound",
+      "decl": [
+        [
+          "xlink",
+          "http://www.w3.org/1999/xlink"
+        ]
+      ],
+      "prefix": "absent",
+      "target": "Xlink",
+      "expected": false
+    }
+  ]
+}

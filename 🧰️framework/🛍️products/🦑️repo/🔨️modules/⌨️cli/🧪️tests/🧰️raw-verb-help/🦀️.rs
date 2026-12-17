@@ -48,3 +48,14 @@ fn the_language_flag_works_before_the_verb_too() {
     assert_page(&["--language=de", "lint", "--help"], &["Verwendung:", "Lint-Graphen"]);
 }
 
+
+#[test]
+fn root_hygiene_accepts_language_on_either_side_of_the_route() {
+    assert_page(&["verify", "root-hygiene", "--help", "--language", "en"], &["Usage:", "repo verify root-hygiene"]);
+    assert_page(&["--language=de", "verify", "root-hygiene", "-h"], &["Aufruf:", "repo verify root-hygiene"]);
+    assert_page(&["verify", "--language=de", "root-hygiene", "-h"], &["Aufruf:", "repo verify root-hygiene"]);
+
+    let (code, out, err) = help(&["verify", "root-hygiene", "--unknown", "--language=en"]);
+    assert_eq!(code, 2, "{out} {err}");
+    assert!(err.contains("Usage: repo verify root-hygiene"), "{err}");
+}

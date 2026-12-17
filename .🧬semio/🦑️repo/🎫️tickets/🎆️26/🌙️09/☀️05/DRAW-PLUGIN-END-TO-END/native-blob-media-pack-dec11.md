@@ -1,0 +1,5 @@
+# Native BlobWrite Media Pack
+
+The native WIT host has three BlobWrite entrances: the ordinary WIT conversion, the one-way async import conversion, and the direct async blob-write import. They decoded a Pack field as JSON and substituted Data/Value on failure. The staged guarded patch uses the shared WIT conversion decoder for all three and rejects invalid input via each entry point’s existing error channel. The direct import returns a typed fault before invoking its router.
+
+`native-blob-media-pack.DRAFT.patch` includes native tests for canonical Pack bytes independently emitted by TypeScript, a different valid type, malformed and JSON bytes, duplicate fields and trailing data, and both one-way conversions. Its three source entries pass the no-write guard. A source-extracted decoder and these fixture expressions typecheck against the existing qf3ff80 native metadata, including real framework and kernel types. The full native host crate and staged native tests have not been built or run; the retained qf3ff80 libraries are metadata-only, so they cannot provide a linked executable. No live source was changed.

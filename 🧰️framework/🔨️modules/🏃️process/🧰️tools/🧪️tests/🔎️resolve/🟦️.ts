@@ -87,7 +87,7 @@ describe("tool pins", () => {
 });
 
 describe("tool resolution", () => {
-  const git = findToolV1("git")!, bun = findToolV1("bun")!, tsc = findToolV1("tsc")!, go = findToolV1("go")!, hdiutil = findToolV1("hdiutil")!;
+  const git = findToolV1("git")!, bun = findToolV1("bun")!, tsc = findToolV1("tsc")!, go = findToolV1("go")!, micromamba = findToolV1("micromamba")!;
   test("tries the environment override first, then PATH, then the extra directories", () => {
     expect(resolveToolV1(git, host({ present: ["/over/git"], environment: { PATH: "/bin", SEMIO_TOOL_GIT: "/over/git" } })).command).toBe("/over/git");
     expect(resolveToolV1(git, host({ present: ["/bin/git"] })).source).toBe("path");
@@ -149,7 +149,7 @@ describe("tool resolution", () => {
     const found = resolveToolV1(tsc, host({ runtimeCommand: "bun", execPath: "/x/bun", present: ["/repo/node_modules/typescript/bin/tsc"] }));
     expect(found.command).toBe("/x/bun");
     expect(found.prefix).toEqual(["/repo/node_modules/typescript/bin/tsc"]);
-    expect(resolveToolV1(hdiutil, host({ platform: "linux", present: ["/usr/bin/hdiutil"] })).command).toBeNull();
+    expect(resolveToolV1(micromamba, host({ platform: "linux", present: ["/usr/bin/micromamba"] })).command).toBeNull();
   });
 });
 
@@ -160,7 +160,7 @@ describe("tool environment", () => {
     expect(env).toEqual({ BUN_JSC_x: "1", KEEP: "1", EXTRA: "2", SEMIO_TOOL_RUN: "bun" });
   });
   test("lets an allowlist tool keep only the base and its own variables", () => {
-    const env = toolEnvironmentV1(findToolV1("hdiutil")!, { PATH: "/bin", HOME: "/h", SEMIO_X: "1", BAZEL_FOO: "1", SECRET: "s", LC_ALL: "C" }, {}, context);
+    const env = toolEnvironmentV1(findToolV1("tar")!, { PATH: "/bin", HOME: "/h", SEMIO_X: "1", BAZEL_FOO: "1", SECRET: "s", LC_ALL: "C" }, {}, context);
     expect(Object.keys(env).sort()).toEqual(["HOME", "LC_ALL", "PATH", "SEMIO_TOOL_RUN", "SEMIO_X"]);
   });
   test("sets fixed values and cache directories without overriding what the environment already has", () => {

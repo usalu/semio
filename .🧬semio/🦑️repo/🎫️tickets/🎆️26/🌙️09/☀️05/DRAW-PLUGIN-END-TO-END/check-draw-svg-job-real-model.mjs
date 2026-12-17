@@ -1,0 +1,16 @@
+import {dirname,join,resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+import {readFile,writeFile} from "node:fs/promises";
+const ticket=dirname(fileURLToPath(import.meta.url)),lane=resolve(process.argv[2]??".cache/b/r/m/u/l/p2eb5c/debug/build"),out=join(ticket,"🗑️generated");
+const stage=Bun.spawn([process.execPath,join(ticket,"stage-draw-svg-root-probe.mjs")],{stdout:"inherit",stderr:"inherit"});if(await stage.exited)process.exit(1);const prep=Bun.spawn([process.execPath,join(ticket,"prepare-draw-svg-root-probe.mjs")],{stdout:"inherit",stderr:"inherit"});if(await prep.exited)process.exit(1);
+const path=Bun.spawn([process.execPath,join(ticket,"check-draw-svg-path-metadata.mjs"),lane],{stdout:"inherit",stderr:"inherit"});if(await path.exited)process.exit(1);
+let source=await readFile(join(out,"draw-svg-root-probe.rs"),"utf8");
+const once=(a,b)=>{if(source.split(a).length!==2)throw Error("model harness anchor changed: "+a);source=source.replace(a,b)};
+once("#[derive(semio_framework_value::RetireOwned)]\nstruct DrawingLayerBase;","use semio_s_artifact_draw_drawing_model::DrawingLayerBase;");
+once("#[derive(semio_framework_value::RetireOwned)] pub struct DrawingGroupBody { name:String }\n#[derive(semio_framework_value::RetireOwned)] struct DrawingSnapshot { title:String }","use semio_s_artifact_draw_drawing_model::{DrawingGroupBody,snapshot::DrawingSnapshot};");
+once("#[derive(semio_framework_value::RetireOwned)]\nstruct TestPathCursor;","use draw_svg_path_real::EditableSvgPathCursor as TestPathCursor;");
+const file=join(out,"draw-svg-job-real-model.rs");await writeFile(file,source);
+const dirs=new Set();for await(const file of new Bun.Glob("**/*.{rmeta,dylib}").scan(lane))dirs.add(dirname(join(lane,file)));
+const externs=[["semio_framework_value","semio-framework-value/8521061f396ea96a/out/libsemio_framework_value-8521061f396ea96a"],["semio_s_artifact_draw_drawing_model","semio-s-artifact-draw-drawing-model/0334b06959615d98/out/libsemio_s_artifact_draw_drawing_model-0334b06959615d98"]];
+const rust=join(process.env.HOME,".rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustc"),args=["--edition=2021","--crate-name","draw_svg_job_real_model","--crate-type=lib","--emit=metadata","-Awarnings",file,"-o",join(out,"libdraw_svg_job_real_model.rmeta"),"--extern","draw_svg_path_real="+join(out,"libdraw_svg_path_real.rmeta"),"-L","dependency="+out,...externs.flatMap(([n,p])=>["--extern",n+"="+join(lane,p+".rmeta")]),...[...dirs].flatMap(d=>["-L","dependency="+d])];
+const child=Bun.spawn([rust,...args],{stdout:"inherit",stderr:"inherit"});process.exit(await child.exited);

@@ -1,0 +1,11 @@
+method	system	gauge	gauge_findings	warning	warning_findings	reference	expected
+method1	central_mech	present	readable	present	functional	log	info
+method2	central_mech	present	readable	present	functional	log	info
+method2	decentral_mech	absent		absent		log	info
+method2	central_mech	inaccessible		present	functional	log	info
+method2	central_mech	present		present	functional	log	info
+method2	central_mech	present	readable	present	functional		info
+	central_mech	present	readable	present	functional	log	unverified
+method2	natural	present	readable	present	functional	log	absent
+method2	central_mech						absent
+method1	central_mech	present		present	functional	log	unverified

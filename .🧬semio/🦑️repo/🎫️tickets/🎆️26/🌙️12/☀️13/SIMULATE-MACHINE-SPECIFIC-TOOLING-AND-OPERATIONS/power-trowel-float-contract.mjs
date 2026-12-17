@@ -1,0 +1,11 @@
+import {readFile} from 'node:fs/promises';
+export const row=JSON.parse(await readFile(import.meta.dir+'/power-trowel-float.json','utf8'));
+export const settings={...row.machine},tool=Object.keys(settings);
+export const arrays={motorSize:3,motorOffset:3,handleSize:3,handleOffset:3,datum:3,substrateMin:3,substrateMax:3};
+export const signed=new Set(['motorOffset','handleOffset','datum','end','substrateMin','substrateMax']);
+export const booleans=new Set(['consolidated','surfaceReady']);
+export const authored=['datum','end','substrateMin','substrateMax',...booleans],fields=[...tool,...authored];
+export const paramUnit=k=>k==='bladeCount'?'Count':'Length',paramId=k=>k,term=(k,i)=>paramId(k)+(arrays[k]?['X','Y','Z'][i]:'');
+export const measure={measure:'powerTrowelFloat',...settings,datum:row.datum,end:row.end,substrateMin:row.fixture.substrate[0],substrateMax:row.fixture.substrate[1],consolidated:row.fixture.consolidated,surfaceReady:row.fixture.surfaceReady};
+export const recipe={recipe:'powerTrowelFloat',...Object.fromEntries(tool.map(k=>[k,arrays[k]?Array.from({length:arrays[k]},(_,i)=>term(k,i)):paramId(k)]))};
+export const snake=s=>s.replace(/[A-Z]/g,c=>'_'+c.toLowerCase());

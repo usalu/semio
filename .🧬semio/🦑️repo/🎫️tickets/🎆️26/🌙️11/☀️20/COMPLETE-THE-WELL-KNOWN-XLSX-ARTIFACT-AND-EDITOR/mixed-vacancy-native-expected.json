@@ -1,0 +1,51 @@
+{
+  "fixture": "mixed-vacancy-native-fixture.json",
+  "fixtureSha256": "4f46b2d3b9a907cc545ae4504c438e95c929b4c7dff41fcf0eb75c765bbeadff",
+  "expected": {
+    "after": [
+      {
+        "cell": "B1",
+        "kind": "number",
+        "value": 5
+      },
+      {
+        "cell": "B3",
+        "kind": "number",
+        "value": 9
+      },
+      {
+        "cell": "C3",
+        "kind": "formula",
+        "expression": "B3+$B$1",
+        "cached": 14
+      },
+      {
+        "cell": "B4",
+        "kind": "number",
+        "value": 12
+      },
+      {
+        "cell": "C4",
+        "kind": "number",
+        "value": 13
+      }
+    ],
+    "vacantBefore": [
+      "B4",
+      "C4"
+    ],
+    "occupiedBefore": [
+      "B3",
+      "C3"
+    ],
+    "oneHistoryEdit": true,
+    "undoEqualsInitial": true,
+    "redoEqualsAfter": true
+  },
+  "checks": {
+    "store": "one published document edit; no visible partial edit",
+    "calamine": "after values and formula text; cached C3 = 14",
+    "history": "one undo restores initial and one redo restores after",
+    "independent": "SQLite occupancy and arithmetic passed; openpyxl relocation pending"
+  }
+}

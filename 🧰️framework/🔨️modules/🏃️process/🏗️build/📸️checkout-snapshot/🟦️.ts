@@ -1,7 +1,7 @@
 import {createHash,randomBytes} from "node:crypto";
 import {CheckoutRowTableV1,compareUtf8PathsV1} from "./📦️row-table/🟦️.ts";
 import {constants,createReadStream,type BigIntStats} from "node:fs";
-import {chmod,copyFile,lstat,mkdir,open,readFile,readdir,readlink,realpath,rename,rm,stat,symlink,utimes,writeFile} from "node:fs/promises";
+import {chmod,copyFile,lstat,mkdir,open,opendir,readFile,readdir,readlink,realpath,rename,rm,stat,symlink,utimes,writeFile} from "node:fs/promises";
 import {lstatSync,readFileSync} from "node:fs";
 import {nativeStatfsSyncV1} from "../../📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {basename,dirname,join,relative,resolve,sep} from "node:path";
@@ -11,8 +11,11 @@ import {machinePathV1} from "../🏠️machine-state/🟦️.ts";
 import {checkoutSnapshotShortBaseV1} from "./🏠️short-base/🟦️.ts";
 import * as plainPath from "node:path";
 import {ownProcessIdentityV1,processIdentityOfV1,processPidExistsV1,type ProcessIdentityV1} from "../../🔖️identity/🟦️.ts";
+import {processPidLivenessV1} from "../../🔖️identity/🫀️pid-existence/🟦️.ts";
 import {acquireResourceLease,ResourceLeaseTimeoutErrorV1} from "../../🔒️leases/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import extentSchema from "./🧬️schema/extent.json" with {type:"json"};
+import {compileJsonSchemaSubset} from "../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {ensureHotVolumeSilenceV1,type HotVolumePortsV1} from "../🤫️hot-volume/🟦️.ts";
 import {settleSnapshotCargoLocksV1,type CheckoutSettlerV1} from "./🔒️lock-settle/🟦️.ts";
 import { refuseProcessV1 } from "../../📖️texts/🟦️.ts";
@@ -379,6 +382,7 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
   if(previous)return previous;
  }
  await pruneCheckoutSnapshotsV1({...request.retention,workspace:origin,state,environment,...request.onEvent?{onEvent:request.onEvent}:{}}).catch(()=>[]);
+ signal.throwIfAborted();
  await mkdir(stage,{recursive:true});
  let files=0,bytes=0;
  const progress=(phase:"copy"|"seal"):void=>{
@@ -394,7 +398,7 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
    return pending;
   };
   const consume=async(path:string):Promise<ConsumedV1>=>{
-   request.signal?.throwIfAborted();
+   signal.throwIfAborted();
    const destination=join(stage,relative(origin,path)),row=await lstat(path);
    const previouslyStaged=stagedLeaves.has(path);
    stagedLeaves.add(path);
@@ -409,9 +413,10 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
    }else{
     await copyFile(path,destination,constants.COPYFILE_FICLONE|constants.COPYFILE_EXCL);
     const copied=await lstat(destination);
-    value={kind:"file",sha256:await hashFileV1(destination,copied.size),bytes:copied.size,executable:executableMode(row.mode)};
+    value={kind:"file",sha256:await hashFileV1(destination,copied.size,signal),bytes:copied.size,executable:executableMode(row.mode)};
     bytes+=copied.size;
    }
+   signal.throwIfAborted();
    if(++files%protocol.progressEvery===0)progress("copy");
    await request.afterCopy?.(path);
    return value;
@@ -593,13 +598,14 @@ function checkoutRowsCollectorV1<FileValue>(fileValue:(sha256:string,executable:
  }};
 }
 
-async function readCheckoutRowLinesV1(chunks:AsyncIterable<Uint8Array>,collect:(line:string)=>void,hash?:ReturnType<typeof createHash>):Promise<void>{
+async function readCheckoutRowLinesV1(chunks:AsyncIterable<Uint8Array>,collect:(line:string)=>void,hash?:ReturnType<typeof createHash>,maximumLineUnits=Infinity):Promise<void>{
  const decoder=checkoutRowsDecoderV1();
  let partial="";
  for await(const chunk of chunks){
   hash?.update(chunk);
   const lines=(partial+decoder.decode(chunk,{stream:true})).split("\n");
   partial=lines.pop()!;
+  if(partial.length>maximumLineUnits||lines.some(line=>line.length>maximumLineUnits))throw refuseProcessV1("invalid","build.invalid-checkout-row");
   for(const line of lines)collect(line);
  }
  if(partial+decoder.decode()!=="")throw refuseProcessV1("invalid","build.terminated-checkout-rows-required");
@@ -628,11 +634,11 @@ export type CheckoutSnapshotFileObserverV1=Readonly<{maximumFiles:number;pending
 const sameFile=(before:BigIntStats,after:BigIntStats)=>after.isFile()&&before.dev===after.dev&&before.ino===after.ino
  &&before.mode===after.mode&&before.size===after.size&&before.nlink===after.nlink&&before.mtimeNs===after.mtimeNs&&before.ctimeNs===after.ctimeNs;
 
-async function observeCheckoutFile(path:string,canonical:string,buffer:Buffer,signal:AbortSignal):Promise<CheckoutSnapshotFileObservationV1|undefined>{
+async function observeCheckoutFile(path:string,canonical:string,buffer:Buffer,signal:AbortSignal,maximumBytes?:bigint):Promise<CheckoutSnapshotFileObservationV1|undefined>{
  try{
   signal.throwIfAborted();
   const original=await lstat(path,{bigint:true});
-  if(!original.isFile()||await realpath(path)!==canonical)return;
+  if(!original.isFile()||maximumBytes!==undefined&&original.size>maximumBytes||await realpath(path)!==canonical)return;
   const handle=await open(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0));
   try{
    const before=await handle.stat({bigint:true});
@@ -792,20 +798,195 @@ export function checkoutSnapshotBaseOfV1(workspace:string,id:string,environment:
  return bases.find(base=>{try{return lstatSync(join(base,id)).isDirectory();}catch{return false;}})??bases[0]!;
 }
 
-/** 🧷️ Retains an existing managed generation for the exact body lifetime. */
-export async function withExistingCheckoutSnapshotV1<T>(workspace:string,sourceRoot:string,signal:AbortSignal,body:(snapshot:Readonly<{root:string;origin:string;id:string;digest:string;files:number;bytes:number}>)=>Promise<T>):Promise<T>{
- const origin=resolve(workspace),root=resolve(sourceRoot),id=basename(root),base=checkoutSnapshotBaseOfV1(origin,id);
- if(!snapshotIdPattern.test(id)||dirname(root)!==base||typeof body!=="function")throw refuseProcessV1("invalid","build.exact-managed-checkout-generation-required");
+type RetainedCheckoutV1=Readonly<{root:string;origin:string;id:string;digest:string;files:number;bytes:number}>;
+
+/** 🧭️ Locates a claimed checkout generation in the exact store for its origin. */
+function retainedCheckoutLocation(workspace:string,sourceRoot:string){
+ const origin=resolve(workspace),root=resolve(sourceRoot),directory=dirname(root),id=basename(root);
+ if(basename(directory)!==protocol.directory)return;
+ const base=checkoutSnapshotBaseOfV1(origin,id);
+ if(!snapshotIdPattern.test(id)||directory!==base)throw refuseProcessV1("invalid","build.exact-managed-checkout-generation-required");
+ return {origin,root,id,base};
+}
+
+async function withRetainedCheckoutLedgerV1<T,V>({origin,root,id,base}:NonNullable<ReturnType<typeof retainedCheckoutLocation>>,signal:AbortSignal,readLedger:(chunks:AsyncIterable<Uint8Array>)=>Promise<Readonly<{digest:string;value:V}>>,body:(snapshot:RetainedCheckoutV1,ledger:V,ledgerInfo:BigIntStats,physical:string,facts:BigIntStats,holder:string)=>Promise<T>):Promise<T>{
  return withGenerationV1(base,id,"shared",signal,async()=>{
-  const facts=await lstat(root,{bigint:true});
-  if(!facts.isDirectory()||facts.isSymbolicLink()||await realpath(root)!==join(await realpath(base),id))throw refuseProcessV1("invalid","build.physical-checkout-generation-required");
-  const receipt=await readWarmReceipt(root,origin,id,signal),rows=await readCheckoutMetadata(join(root,protocol.rowsName),reusePolicy.maximumRowsBytes,signal);
-  if(!receipt||!rows||sha256Of(rows.bytes)!==receipt.digest)throw refuseProcessV1("invalid","build.exact-checkout-generation-receipt-required");
+  const facts=await lstat(root,{bigint:true}),physical=join(await realpath(base),id);
+  if(!facts.isDirectory()||facts.isSymbolicLink()||await realpath(root)!==physical)throw refuseProcessV1("invalid","build.physical-checkout-generation-required");
+  const receipt=await readWarmReceipt(root,origin,id,signal);
+  const rows=receipt&&await readPhysicalCheckoutMetadataV1(join(root,protocol.rowsName),reusePolicy.maximumRowsBytes,signal,readLedger);
+  if(!receipt||!rows||rows.value.digest!==receipt.digest)throw refuseProcessV1("invalid","build.exact-checkout-generation-receipt-required");
   const holder=String(process.pid)+"-"+randomBytes(protocol.scopedHolderTokenBytes).toString("hex");
   await recordHolderV1(base,id,holder);
-  try{signal.throwIfAborted();return await body(Object.freeze({root,origin,id,digest:receipt.digest,files:receipt.files,bytes:receipt.bytes}));}
-  finally{await rm(join(base,protocol.holdersName,id,holder),{force:true});}
+  try{
+   signal.throwIfAborted();
+   return await body(Object.freeze({root,origin,id,digest:receipt.digest,files:receipt.files,bytes:receipt.bytes}),rows.value.value,rows.info,physical,facts,holder);
+  }finally{await rm(join(base,protocol.holdersName,id,holder),{force:true});}
  });
+}
+
+/** 🧷️ Retains an existing managed generation for the exact body lifetime. */
+export async function withExistingCheckoutSnapshotV1<T>(workspace:string,sourceRoot:string,signal:AbortSignal,body:(snapshot:RetainedCheckoutV1)=>Promise<T>):Promise<T>{
+ const location=retainedCheckoutLocation(workspace,sourceRoot);
+ if(!location||typeof body!=="function")throw refuseProcessV1("invalid","build.exact-managed-checkout-generation-required");
+ return withRetainedCheckoutLedgerV1(location,signal,async chunks=>{
+  const hash=createHash("sha256");
+  for await(const chunk of chunks)hash.update(chunk);
+  return {digest:hash.digest("hex"),value:undefined};
+ },body);
+}
+
+type CheckoutExtentEntryV1=Readonly<{path:string;kind:"file"|"directory";required:boolean}>;
+type CheckoutExtentSelectionV1=Readonly<{version:1;entries:readonly CheckoutExtentEntryV1[]}>;
+type CheckoutExtentV1=RetainedCheckoutV1&Readonly<{entries:readonly CheckoutExtentEntryV1[];holder:string}>;
+type ExtentMember=CheckoutSnapshotFileObservationV1|"directory";
+type ExtentScope={check:()=>Promise<boolean>;pending?:Promise<boolean>};
+const extentPolicy=extentSchema.definitions.Policy.const,extentScopes=new WeakMap<object,ExtentScope>();
+const extentValidator=compileJsonSchemaSubset(extentSchema);
+const extentInside=(name:string,root:string)=>name.startsWith(root+"/");
+const extentCoordinate=(name:string)=>name.length<=extentPolicy.maximumPathUnits&&name.split("/").every(part=>part!==""&&part!=="."&&!part.endsWith(".")&&!part.endsWith(" ")&&!/[\x00-\x1f\x7f\\:<>|"*?]/u.test(part));
+const extentRefusal=()=>refuseProcessV1("invalid","build.exact-checkout-generation-receipt-required");
+
+async function readExtentLedger(chunks:AsyncIterable<Uint8Array>,entries:readonly CheckoutExtentEntryV1[],signal:AbortSignal){
+ const hash=createHash("sha256"),members=new Map<string,ExtentMember>();
+ let previous:string|undefined,eligible=true;
+ await readCheckoutRowLinesV1(chunks,line=>{
+  signal.throwIfAborted();
+  const row=checkoutRowFromLineV1(line,()=>false);
+  if(previous!==undefined&&compareUtf8PathsV1(previous,row.path)>=0)throw extentRefusal();
+  previous=row.path;
+  if(!eligible)return;
+  const entry=entries.find(entry=>entry.path===row.path||extentInside(row.path,entry.path));
+  if(!entry)return;
+  if(!extentCoordinate(row.path)||row.kind==="link"||(row.path===entry.path)===(entry.kind==="directory")){eligible=false;return;}
+  members.set(row.path,checkoutFileObservationV1(row.sha256,row.executable));
+  for(let parent=posix(dirname(row.path));entry.kind==="directory"&&(parent===entry.path||extentInside(parent,entry.path));parent=posix(dirname(parent))){
+   const present=members.get(parent);
+   if(present&&present!=="directory"){eligible=false;return;}
+   if(present)break;
+   members.set(parent,"directory");
+  }
+  if(members.size>extentPolicy.maximumMembers)eligible=false;
+ },hash,extentPolicy.maximumLineUnits);
+ return {digest:hash.digest("hex"),value:eligible?members:undefined};
+}
+
+const sameDirectoryIdentity=(before:BigIntStats,after:BigIntStats)=>after.isDirectory()&&before.dev===after.dev&&before.ino===after.ino;
+const sameDirectory=(before:BigIntStats,after:BigIntStats)=>sameDirectoryIdentity(before,after)&&before.mtimeNs===after.mtimeNs&&before.ctimeNs===after.ctimeNs;
+
+async function verifyExtent(root:string,physical:string,facts:BigIntStats,entries:readonly CheckoutExtentEntryV1[],members:ReadonlyMap<string,ExtentMember>,signal:AbortSignal,immutableFiles:boolean,ownerMatches:()=>boolean|Promise<boolean>):Promise<boolean>{
+ let bytes=BigInt(extentPolicy.maximumBytes),seen=0;
+ const buffer=Buffer.allocUnsafe(64*1024),directories=new Map<string,BigIntStats>(),files=new Map<string,BigIntStats>(),absences=new Set<string>();
+ const at=async(path:string)=>lstat(path,{bigint:true}).catch(error=>{signal.throwIfAborted();if(error.code!=="ENOENT")throw error;});
+ const rootMatches=async()=>sameDirectoryIdentity(facts,await lstat(root,{bigint:true}))&&await realpath(root)===physical&&await ownerMatches();
+ const visit=async(name:string,known?:BigIntStats):Promise<boolean>=>{
+  signal.throwIfAborted();
+  const path=join(root,...name.split("/")),expected=members.get(name),info=known??await at(path);
+  if(!info||!expected||!extentCoordinate(name)||path.length>extentPolicy.maximumPathUnits||await realpath(path)!==join(physical,...name.split("/")))return false;
+  seen++;
+  if(expected==="directory"){
+   if(!info.isDirectory())return false;
+   directories.set(path,info);
+   for await(const entry of await opendir(path))if(!await visit(name+"/"+entry.name))return false;
+   return true;
+  }
+  if(!info.isFile()||info.nlink!==1n||immutableFiles&&process.platform!=="win32"&&(info.mode&0o222n)!==0n||info.size>bytes||info.size>BigInt(extentPolicy.maximumFileBytes))return false;
+  bytes-=info.size;
+  files.set(path,info);
+  const observed=await observeCheckoutFile(path,join(physical,...name.split("/")),buffer,signal,info.size);
+  return observed?.sha256===expected.sha256&&observed.executable===expected.executable;
+ };
+ try{
+  if(!await rootMatches())return false;
+  for(const entry of entries){
+   signal.throwIfAborted();
+   const parts=entry.path.split("/"),leaf=parts.pop()!;
+   if(join(root,...parts,leaf).length>extentPolicy.maximumPathUnits)return false;
+   let parent=root,absent=false;
+   for(const part of parts){
+    parent=join(parent,part);
+    const info=await at(parent);
+    if(!info){absences.add(parent);absent=true;break;}
+    if(!info.isDirectory()||await realpath(parent)!==join(physical,relative(root,parent)))return false;
+    const previous=directories.get(parent);
+    if(previous&&!sameDirectory(previous,info))return false;
+    directories.set(parent,info);
+   }
+   const path=join(parent,leaf),info=absent?undefined:await at(path);
+   if(info===undefined){if(entry.required||members.has(entry.path))return false;if(!absent)absences.add(path);}
+   else if(!await visit(entry.path,info))return false;
+  }
+  if(seen!==members.size)return false;
+  for(const [path,before] of files){signal.throwIfAborted();if(!sameFile(before,await lstat(path,{bigint:true})))return false;}
+  for(const [path,before] of directories){signal.throwIfAborted();if(!sameDirectory(before,await lstat(path,{bigint:true})))return false;}
+  for(const path of absences){signal.throwIfAborted();if(await at(path))return false;}
+  const stillHeld=await rootMatches();
+  signal.throwIfAborted();
+  return stillHeld;
+ }catch(error){
+  signal.throwIfAborted();
+  if(!["ENOENT","ENOTDIR","ELOOP"].includes((error as NodeJS.ErrnoException).code??""))throw error;
+  return false;
+ }
+}
+
+type PhysicalExtentEntryV1=Readonly<{path:string;kind:CheckoutExtentEntryV1["kind"];present:boolean;files:readonly (CheckoutSnapshotFileObservationV1&Readonly<{path:string}>)[]}>;
+
+/** 🔬️ Compares bounded physical members with an independently authenticated manifest projection. */
+export async function comparePhysicalSourceExtentV1(root:string,physical:string,projection:readonly PhysicalExtentEntryV1[],signal:AbortSignal,requireOwner:()=>void):Promise<boolean>{
+ signal.throwIfAborted();requireOwner();
+ const facts=await lstat(root,{bigint:true,throwIfNoEntry:false});
+ if(!facts?.isDirectory()||!projection.length||projection.length>extentSchema.properties.entries.maxItems)return false;
+ const entries=projection.map(({path,kind,present})=>({path,kind,required:present})),members=new Map<string,ExtentMember>();
+ for(const entry of projection){
+  if(!extentCoordinate(entry.path)||entry.present!==(entry.files.length>0))return false;
+  for(const file of entry.files){
+   signal.throwIfAborted();
+   if(!extentCoordinate(file.path)||members.has(file.path)||!sha256Pattern.test(file.sha256)
+    ||(entry.kind==="file"?file.path!==entry.path:!extentInside(file.path,entry.path)))return false;
+   members.set(file.path,checkoutFileObservationV1(file.sha256,file.executable));
+   for(let parent=posix(dirname(file.path));entry.kind==="directory"&&(parent===entry.path||extentInside(parent,entry.path));parent=posix(dirname(parent))){
+    const present=members.get(parent);
+    if(present&&present!=="directory")return false;
+    if(present)break;
+    members.set(parent,"directory");
+   }
+   if(members.size>extentPolicy.maximumMembers)return false;
+  }
+ }
+ return verifyExtent(root,physical,facts,entries,members,signal,false,()=>{requireOwner();return true;});
+}
+
+/** 🗺️ Verifies selected checkout members under one retained physical ledger and declines an unsupported extent. */
+export async function withExistingCheckoutExtentV1<T>(workspace:string,sourceRoot:string,digest:string,selection:CheckoutExtentSelectionV1,signal:AbortSignal,body:(extent:CheckoutExtentV1)=>Promise<T>):Promise<T|undefined>{
+ signal.throwIfAborted();
+ if(typeof body!=="function"||!sha256Pattern.test(digest)||extentValidator.validate(selection).length)return;
+ const entries=Object.freeze(selection.entries.map(entry=>Object.freeze({...entry}))),keys=entries.map(({path})=>path.normalize("NFC").toLowerCase());
+ if(entries.some(({path},index)=>!extentCoordinate(path)||keys.some((other,i)=>i!==index&&(keys[index]===other||extentInside(keys[index]!,other)))))return;
+ const location=retainedCheckoutLocation(workspace,sourceRoot);
+ if(!location)return;
+ return withRetainedCheckoutLedgerV1(location,signal,chunks=>readExtentLedger(chunks,entries,signal),async(snapshot,members,ledgerInfo,physical,facts,holder)=>{
+  if(snapshot.digest!==digest)throw extentRefusal();
+  if(!members)return;
+  const check=()=>verifyExtent(snapshot.root,physical,facts,entries,members,signal,true,async()=>sameFile(ledgerInfo,await lstat(join(snapshot.root,protocol.rowsName),{bigint:true})));
+  if(!await check())return;
+  signal.throwIfAborted();
+  const extent=Object.freeze({...snapshot,entries,holder}),scope:ExtentScope={check};
+  extentScopes.set(extent,scope);
+  try{const result=await body(extent);signal.throwIfAborted();return result;}
+  finally{extentScopes.delete(extent);await scope.pending?.catch(()=>{});}
+ });
+}
+
+/** 🔏️ Rechecks an issued extent while its exact checkout holder is still live. */
+export async function requireCheckoutExtentV1(value:unknown):Promise<CheckoutExtentV1>{
+ const scope=value&&typeof value==="object"?extentScopes.get(value):undefined;
+ if(!scope)throw extentRefusal();
+ const pending=scope.pending??=scope.check();
+ try{
+  if(!await pending||extentScopes.get(value as object)!==scope)throw extentRefusal();
+  return value as CheckoutExtentV1;
+ }finally{if(scope.pending===pending)delete scope.pending;}
 }
 
 /** 🪪️ Whether the process now running under a recorded holder pid is the process that recorded it: the holder file was written after the process started (a start time later than the record means the pid was reused); an unreadable start time keeps the holder, because refusing to remove is the safe side. Pure and language-agnostic. */
@@ -839,6 +1020,28 @@ async function retireCheckoutSnapshotInV1(base:string,id:string):Promise<boolean
  return moved;
 }
 
+/** 🧹️ Removes abandoned checkout stages from the current managed base while the caller's backing observation still holds. */
+export async function pruneAbandonedCheckoutStagesV1(workspace:string,environment:Readonly<Record<string,string|undefined>>,matchesBacking:(base:string)=>boolean,signal?:AbortSignal):Promise<readonly string[]>{
+ const base=checkoutSnapshotBaseV1(workspace,environment),removed:string[]=[];
+ signal?.throwIfAborted();
+ if(!lstatSync(base,{throwIfNoEntry:false})?.isDirectory()||!matchesBacking(base))return removed;
+ for(const entry of await readdir(base,{withFileTypes:true}).catch(()=>[])){
+  signal?.throwIfAborted();
+  if(entry.isDirectory()&&entry.name.startsWith(".t")){
+   if(!matchesBacking(base))break;
+   if(await removeAbandonedCheckoutStageV1(base,entry.name))removed.push(entry.name);
+  }
+ }
+ signal?.throwIfAborted();
+ return removed;
+}
+
+async function removeAbandonedCheckoutStageV1(base:string,name:string):Promise<boolean>{
+ const owner=/^\.t([1-9][0-9]*)-[0-9a-f]{8}$/u.exec(name),pid=Number(owner?.[1]);
+ if(!Number.isSafeInteger(pid)||pid>2_147_483_647||processPidLivenessV1(pid)!=="absent")return false;
+ return removeTreeV1(join(base,name)).then(()=>true,()=>false);
+}
+
 /** 🧹️ Removes snapshots, oldest use first, while there are more than `retained`, their recorded bytes exceed `maximumTotalBytes` or the free space of the volume is below `minimumFreeBytes`. Only a snapshot a live process holds (see {@link holdCheckoutSnapshotV1}; the holder must still be the process that recorded it, pid and start time), one named in `keep` or one used within `quietMs` is protected: age protects nothing. With `quietMs` given (pressure retirement) the `retained` most recently used snapshots are protected as well, held or not, so a held old one never costs a newer one its place. Abandoned stage directories of dead captures are removed too. Returns the ids removed. */
 export async function pruneCheckoutSnapshotsV1(request:Readonly<{workspace:string;state?:string;keep?:readonly string[];retained?:number;maximumTotalBytes?:number;minimumFreeBytes?:number;quietMs?:number;free?:(path:string)=>number;onEvent?:(text:string)=>void;environment?:Readonly<Record<string,string|undefined>>}>):Promise<readonly string[]>{
  const environment=request.environment??process.env,state=request.state?resolve(request.state):machinePathV1(resolve(request.workspace),protocol.stateDirectory),removed=[...await pruneCheckoutBaseV1(checkoutSnapshotBaseV1(request.workspace,environment),request,environment)];
@@ -857,8 +1060,7 @@ async function pruneCheckoutBaseV1(base:string,request:Readonly<{keep?:readonly 
   }
   if(!entry.isDirectory())continue;
   if(entry.name.startsWith(".t")){
-   const owner=/^\.t(\d+)-/u.exec(entry.name);
-   if(owner===null||!alive(Number(owner[1])))await removeTreeV1(join(base,entry.name)).catch(()=>{});
+   await removeAbandonedCheckoutStageV1(base,entry.name);
    continue;
   }
   if(!snapshotIdPattern.test(entry.name))continue;

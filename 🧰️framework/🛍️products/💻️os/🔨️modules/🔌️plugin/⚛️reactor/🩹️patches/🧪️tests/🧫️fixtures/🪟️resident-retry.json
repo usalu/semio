@@ -1,0 +1,9 @@
+{
+  "surface": "74:resident-retry",
+  "firstText": "before",
+  "nextText": "after",
+  "groups": 4,
+  "childrenPerGroup": 8,
+  "fault": "ResidentCredit",
+  "heldSlackBytes": 0
+}

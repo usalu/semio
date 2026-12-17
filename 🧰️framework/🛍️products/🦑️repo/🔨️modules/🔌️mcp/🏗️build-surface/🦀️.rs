@@ -50,6 +50,9 @@ pub struct BuildTool {
 }
 
 impl BuildTool {
+    /// 📋️ Identifies the task plan selected by the authored dry-run binding.
+    pub fn returns_plan(&self) -> bool { self.operation == "run" && self.bound.get("--dry-run").and_then(Value::as_bool) == Some(true) }
+
     fn add(&mut self, input: BuildInput, schema: Schema, required: bool) -> Result<(), Error> {
         let schema_object = &mut self.schema.input_schema;
         if schema_object.properties.insert(input.name.clone(), schema).is_some() {
@@ -58,6 +61,15 @@ impl BuildTool {
         if required { schema_object.required.push(input.name.clone()); }
         self.inputs.push(input);
         Ok(())
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn task_plan_is_identified_by_its_bound_operation() {
+    let surface = BuildSurface::embedded().unwrap();
+    for (name, expected) in [("plan_task", true), ("run", false), ("units_plan", false)] {
+        assert_eq!(surface.tools.iter().find(|tool| tool.schema.name == name).unwrap().returns_plan(), expected, "{name}");
     }
 }
 
@@ -352,4 +364,36 @@ fn fleet_catalogue_changes_do_not_hide_the_reviewed_build_surface() {
     }
     assert!(!surface.tools.iter().any(|tool| tool.schema.name == fixture["existing"]["tool"]));
     assert!(surface.tools.iter().any(|tool| tool.schema.name == fixture["unchanged"]));
+}
+
+#[cfg(test)]
+#[test]
+fn build_report_schema_is_listed_and_serves_the_authored_document() {
+    let fixture: Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/build-report-resource.json")).unwrap();
+    let mut server = crate::repository_server(crate::RecordingRepository::new(), crate::Profile::Generic, crate::Limits::default()).unwrap();
+    BuildSurface::embedded().unwrap().register(&mut server, |_, _, _, _, _| panic!("the schema resource must not run a tool")).unwrap();
+    let session = Arc::new(server).connect("build-report-schema", None).unwrap();
+    let init = json!({
+        "jsonrpc": "2.0", "id": 0, "method": "initialize",
+        "params": {"protocolVersion": crate::PROTOCOL_VERSION, "capabilities": {}, "clientInfo": {"name": "schema-test", "version": "1"}}
+    });
+    session.dispatch(init.to_string().as_bytes()).unwrap();
+    session.dispatch(br#"{"jsonrpc":"2.0","method":"notifications/initialized","params":{}}"#).unwrap();
+
+    let dispatch = |request: &Value| -> Value {
+        let response = session.dispatch(request.to_string().as_bytes()).unwrap().unwrap();
+        serde_json::from_str(&response).unwrap()
+    };
+    let listing = dispatch(&fixture["list"]);
+    let resource = listing["result"]["resources"].as_array().unwrap().iter().find(|row| row["uri"] == fixture["read"]["params"]["uri"]).unwrap();
+    assert_eq!(resource["mimeType"], fixture["mimeType"]);
+
+    let data = dispatch(&fixture["read"]);
+    let content = &data["result"]["contents"][0];
+    assert_eq!(content["uri"], resource["uri"]);
+    assert_eq!(content["mimeType"], resource["mimeType"]);
+    let document: Value = serde_json::from_str(content["text"].as_str().unwrap()).unwrap();
+    let authored: Value = serde_json::from_str(include_str!("../../📚️library/🏗️build/🧾️ci-report/🧬️schema/🔣️.json")).unwrap();
+    assert_eq!(document, authored);
+    assert_eq!(document["definitions"]["DryRunPlan"]["required"], fixture["planRequired"]);
 }

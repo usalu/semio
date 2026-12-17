@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { createTwoFilesPatch } from "diff";
+const path="🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/⌨️typed-command/🦀️.rs";
+const sha=(s:string)=>new Bun.CryptoHasher("sha256").update(s).digest("hex");
+const original=await Bun.file(path).text();assert.equal(sha(original),"76cf451894261797eec0922d1228875bcc4d9ee4e3df5b4778dfe2d10c7e2c31");
+const before="let bytes=size_of::<semio_framework_job::Operation>()+size_of::<Option<u64>>()+if source.host_event{size_of::<Option<u64>>()}else{0};let p=RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};";
+const after="let bytes=size_of::<semio_framework_job::Operation>().checked_add(size_of::<Option<u64>>()).and_then(|bytes|bytes.checked_add(if source.host_event{size_of::<Option<u64>>()}else{0})).ok_or_else(||plugin_sdk_fault(\"typed operation reservation demand overflow\"))?;let p=RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};".replaceAll("\\\"","\"");
+assert.equal(original.split(before).length,2);let candidate=original.replace(before,after);
+const gate="if !cx.is_cancelled()&&!cx.should_yield()&&cx.fuel_remaining()>=1&&p.fits(cx.retained_grant()){cx.consume_retained(p)?;";
+assert.equal(candidate.split(gate).length,2);candidate=candidate.replace(gate,gate.replace("{cx.consume_retained(p)?;","{source.validate(cx)?;cx.consume_retained(p)?;"));
+await Bun.write(new URL("./🗑️generated/selection-intent-admission-structural.patch",import.meta.url),createTwoFilesPatch(path,path,original,candidate,"baseline","candidate"));
+console.log(JSON.stringify({path,base:sha(original),candidate:sha(candidate),scope:"checked reservation quote and exact source revalidation only; no capture"}));

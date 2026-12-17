@@ -1,0 +1,26 @@
+{
+  "cases": [
+    {
+      "key": "verdict.valid",
+      "fields": {
+        "used": 4
+      },
+      "expected": {
+        "en": "The graph used a planning snapshot whose 4 files still match the live checkout. The command ran in the live checkout.",
+        "de": "Der Projektgraph nutzte eine Quelltext-Momentaufnahme, deren 4 Dateien weiterhin mit der Arbeitskopie übereinstimmen. Der Befehl lief in der Arbeitskopie."
+      }
+    },
+    {
+      "key": "verdict.void",
+      "fields": {
+        "used": 4,
+        "changed": 1,
+        "first": "pkg/🟦️.ts"
+      },
+      "expected": {
+        "en": "The graph used a planning snapshot. During the run, 1 of its 4 files changed in the live checkout, starting with pkg/🟦️.ts. The command ran in the live checkout.",
+        "de": "Der Projektgraph nutzte eine Quelltext-Momentaufnahme. Während des Laufs gab es in der Arbeitskopie Änderungen an 1 der 4 Dateien, zuerst an pkg/🟦️.ts. Der Befehl lief in der Arbeitskopie."
+      }
+    }
+  ]
+}

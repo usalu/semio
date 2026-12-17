@@ -76,7 +76,7 @@ fn presence_publication_operation<A: ArtifactApp>(operation: semio_framework_job
                 output_chunks: None,
                 cancellation_lease: Some(lease),
                     identity:None,identity_progress:semio_framework_value::native_encoding::NativeEncodeProgress{completed:0,total:0,owned_bytes:0},
-                worker_semantic_pending: false, worker_outcome_pending: false, worker_fault_capture: None,
+                worker_semantic_pending: false, worker_outcome_pending: false, original_read_wake: None, original_read_wake_retirement: None, retain_composed_result: false, worker_fault_capture: None,
                 terminal_seen: true,
                 worker_resume_pending: false,
                 publication: Some(ArtifactToolCompletionValue::Emit(Ok(Emit::default()), EphemeralEmit::default())),

@@ -1,0 +1,5 @@
+# Held renderer Binaryen preflight
+
+The held renderer preflight prepared the Wasm and browser-Wasm dependencies, but repositoryWasmBuildPolicyV1 unconditionally checks the pinned Binaryen receipt in the prototype path. A cold tools store therefore failed before the renderer. The same admitted invocation and tooling-store owner now run prepareBinaryen before the held source cut and compiler lanes, so the existing pinned fetch, checksum, lease and cancellation rules apply.
+
+The focused SQLite-oracle preflight test covers all five WFC variants and passed 20261216T232531618Z-11497-39k1q5 (54 assertions); its red predecessor 20261216T232407995Z-11036-1kchp9 demonstrated the missing call. The actual warm APFSX installation was verified read-only by preparedBinaryen in repo tools exec (session 7517), validating the pinned receipt and file checksums. The broader GIS2D suite run 20261216T232435409Z-11205-9e5114 had 4 passes and one pre-existing unrelated ordering test failure: fixture.emitterBeforeRenderer is absent while production orders renderer first. No native build was started.

@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "name": "no cache",
+      "cache": false,
+      "rows": false,
+      "error": false,
+      "pending": false
+    },
+    {
+      "name": "empty cache",
+      "cache": true,
+      "rows": false,
+      "error": false,
+      "pending": false
+    },
+    {
+      "name": "retained row vector",
+      "cache": true,
+      "rows": true,
+      "error": false,
+      "pending": true
+    },
+    {
+      "name": "retained error",
+      "cache": true,
+      "rows": false,
+      "error": true,
+      "pending": true
+    },
+    {
+      "name": "row vector and error",
+      "cache": true,
+      "rows": true,
+      "error": true,
+      "pending": true
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+[{"id":"owned-selection","units":["member:m1","member:m3"],"first":"member:m1","late":"superseded"},{"id":"unknown-unit","units":["missing:unit"],"error":"evaluation-unknown-unit"},{"id":"wrong-source","units":["member:m1"],"error":"evaluation-document-stale"},{"id":"stale-source","units":["member:m1"],"error":"evaluation-document-stale"}]

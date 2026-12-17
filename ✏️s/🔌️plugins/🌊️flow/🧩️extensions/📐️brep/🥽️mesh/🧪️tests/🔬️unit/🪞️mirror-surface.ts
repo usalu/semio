@@ -7,7 +7,7 @@ test("Three reflects a mesh half and resolves shared normal and corner bindings"
   const reflection=new Matrix4().makeScale(-1,1,1);
   const inverseTranspose=new Matrix3().getNormalMatrix(reflection);
   const right=fixture.source.vertices.map(point=>new Vector3().fromArray(point).applyMatrix4(reflection));
-  expect(right[1]!.toArray()).toEqual(fixture.expected.vertices[3]!);
+  expect(right[1]!.toArray() as unknown).toEqual(fixture.expected.vertices[3]!);
   const normal=new Vector3().fromArray(fixture.source.surface[1]!.normal!);
   const offPlane=normal.clone().applyNormalMatrix(inverseTranspose);
   const seam=normal.clone().add(offPlane).normalize();

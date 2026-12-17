@@ -144,7 +144,7 @@ impl Lifter<'_> {
             creation_date: self.date(dict_get(dict, "CreationDate")),
             modification_date: self.date(dict_get(dict, "ModDate")),
             trapped: dict_name(dict, "Trapped").map(str::to_string),
-            extra: extra_entries(dict, &["Title", "Author", "Subject", "Keywords", "Creator", "Producer", "CreationDate", "ModDate", "Trapped"]),
+            extra: extra_entries(dict, crate::standards::v1_7::subsets::base::schema::snapshot::PdfInfo::RESERVED_KEYS),
         }
     }
 

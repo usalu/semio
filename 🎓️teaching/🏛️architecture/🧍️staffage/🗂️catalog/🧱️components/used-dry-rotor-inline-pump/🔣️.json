@@ -13217,29 +13217,342 @@
     }
    },
    "500": {
-    "status": "unavailable",
-    "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "At 1:500 the pump on its pallet is 1.6 mm long, 1.2 mm wide and 1.8 mm high on paper, under the 3 mm a recognisable drawing needs, and the 22 mm flanges, the 16 mm motor flange and the 12 mm blanking plates shrink below 0.05 mm; draw it at 1:200 or larger.",
-     "de": "Bei 1:500 ist die Pumpe auf ihrer Palette auf Papier 1,6 mm lang, 1,2 mm breit und 1,8 mm hoch, unter den 3 mm, die eine erkennbare Zeichnung braucht, und die 22 mm Flansche, der 16 mm Motorflansch und die 12 mm Blindscheiben schrumpfen unter 0,05 mm; bei 1:200 oder größer zeichnen."
-    },
-    "limitingFeature": {
-     "en": "Port flange 22 mm thick",
-     "de": "Stutzenflansch 22 mm dick"
-    },
-    "limitingSizeM": 0.022,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
-     },
-     {
-      "kind": "scale",
-      "denominator": 100
-     }
-    ]
-   }
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {
+          "minDenominator": 350,
+          "maxDenominator": 1000
+        },
+        "pens": {
+          "body": 0.13,
+          "detail": null,
+          "texture": null,
+          "glazing": null,
+          "ground": 0.18
+        },
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {
+              "id": "pallet",
+              "bone": "pallet",
+              "role": "body",
+              "z": 5.3,
+              "filled": true,
+              "tone": 0.6,
+              "region": "pallet",
+              "material": "softwood",
+              "kind": "rect",
+              "x": 0,
+              "y": 0,
+              "w": 0.8,
+              "h": 0.144
+            },
+            {
+              "id": "flanges",
+              "bone": "pump",
+              "role": "body",
+              "z": 5.1,
+              "filled": true,
+              "tone": 0.28,
+              "regions": [
+                "casing",
+                "blanking-plates"
+              ],
+              "material": "cast-iron",
+              "kind": "rect",
+              "x": 0.19,
+              "y": 0.06,
+              "w": 0.42,
+              "h": 0.188,
+              "penMm": 0.23
+            },
+            {
+              "id": "volute",
+              "bone": "pump",
+              "role": "body",
+              "z": 5.138,
+              "filled": true,
+              "tone": 0.32,
+              "region": "casing",
+              "material": "cast-iron",
+              "kind": "rect",
+              "x": 0.262,
+              "y": 0,
+              "w": 0.276,
+              "h": 0.248
+            },
+            {
+              "id": "lantern",
+              "bone": "pump",
+              "role": "body",
+              "z": 5.085,
+              "filled": true,
+              "tone": 0.36,
+              "region": "lantern",
+              "material": "cast-iron",
+              "kind": "rect",
+              "x": 0.315,
+              "y": 0.248,
+              "w": 0.17,
+              "h": 0.114
+            },
+            {
+              "id": "motor",
+              "bone": "pump",
+              "role": "body",
+              "z": 5.1,
+              "filled": true,
+              "tone": 0.5,
+              "regions": [
+                "motor",
+                "fan-cowl"
+              ],
+              "material": "painted-aluminium",
+              "kind": "rect",
+              "x": 0.3,
+              "y": 0.362,
+              "w": 0.2,
+              "h": 0.414,
+              "penMm": 0.23
+            },
+            {
+              "id": "terminal-box",
+              "bone": "pump",
+              "role": "body",
+              "z": 5.165,
+              "filled": true,
+              "tone": 0.46,
+              "region": "terminal-box",
+              "material": "painted-aluminium",
+              "kind": "rect",
+              "x": 0.34,
+              "y": 0.456,
+              "w": 0.12,
+              "h": 0.12,
+              "penMm": 0.16
+            }
+          ],
+          "front": [
+            {
+              "id": "pallet",
+              "bone": "pallet",
+              "role": "body",
+              "z": 5.8,
+              "filled": true,
+              "tone": 0.6,
+              "region": "pallet",
+              "material": "softwood",
+              "kind": "rect",
+              "x": -0.3,
+              "y": 0,
+              "w": 0.6,
+              "h": 0.144
+            },
+            {
+              "id": "flanges",
+              "bone": "pump",
+              "role": "body",
+              "z": 5.61,
+              "filled": true,
+              "tone": 0.28,
+              "regions": [
+                "casing",
+                "blanking-plates"
+              ],
+              "material": "cast-iron",
+              "kind": "ellipse",
+              "cx": 0,
+              "cy": 0.304,
+              "rx": 0.1,
+              "ry": 0.1
+            },
+            {
+              "id": "volute",
+              "bone": "pump",
+              "role": "body",
+              "z": 5.538,
+              "filled": true,
+              "tone": 0.32,
+              "region": "casing",
+              "material": "cast-iron",
+              "kind": "rect",
+              "x": -0.138,
+              "y": 0.144,
+              "w": 0.276,
+              "h": 0.248
+            },
+            {
+              "id": "lantern",
+              "bone": "pump",
+              "role": "body",
+              "z": 5.485,
+              "filled": true,
+              "tone": 0.36,
+              "region": "lantern",
+              "material": "cast-iron",
+              "kind": "rect",
+              "x": -0.085,
+              "y": 0.392,
+              "w": 0.17,
+              "h": 0.114
+            },
+            {
+              "id": "motor",
+              "bone": "pump",
+              "role": "body",
+              "z": 5.5,
+              "filled": true,
+              "tone": 0.5,
+              "regions": [
+                "motor",
+                "fan-cowl"
+              ],
+              "material": "painted-aluminium",
+              "kind": "rect",
+              "x": -0.1,
+              "y": 0.506,
+              "w": 0.2,
+              "h": 0.414
+            },
+            {
+              "id": "terminal-box",
+              "bone": "pump",
+              "role": "body",
+              "z": 5.46,
+              "filled": true,
+              "tone": 0.46,
+              "region": "terminal-box",
+              "material": "painted-aluminium",
+              "kind": "rect",
+              "x": -0.165,
+              "y": 0.6,
+              "w": 0.08,
+              "h": 0.12,
+              "penMm": 0.16
+            }
+          ],
+          "plan": [
+            {
+              "id": "pallet",
+              "bone": "pallet",
+              "role": "body",
+              "z": 5.144,
+              "filled": true,
+              "tone": 0.6,
+              "region": "pallet",
+              "material": "softwood",
+              "kind": "rect",
+              "x": 0,
+              "y": -0.3,
+              "w": 0.8,
+              "h": 0.6
+            },
+            {
+              "id": "flanges",
+              "bone": "pump",
+              "role": "body",
+              "z": 5.392,
+              "filled": true,
+              "tone": 0.28,
+              "regions": [
+                "casing",
+                "blanking-plates"
+              ],
+              "material": "cast-iron",
+              "kind": "rect",
+              "x": 0.19,
+              "y": -0.1,
+              "w": 0.42,
+              "h": 0.2
+            },
+            {
+              "id": "volute",
+              "bone": "pump",
+              "role": "body",
+              "z": 5.392,
+              "filled": true,
+              "tone": 0.32,
+              "region": "casing",
+              "material": "cast-iron",
+              "kind": "ellipse",
+              "cx": 0.4,
+              "cy": 0,
+              "rx": 0.138,
+              "ry": 0.138
+            },
+            {
+              "id": "motor",
+              "bone": "pump",
+              "role": "body",
+              "z": 5.92,
+              "filled": true,
+              "tone": 0.5,
+              "regions": [
+                "motor",
+                "fan-cowl",
+                "lantern"
+              ],
+              "material": "painted-aluminium",
+              "kind": "ellipse",
+              "cx": 0.4,
+              "cy": 0,
+              "rx": 0.1,
+              "ry": 0.1
+            },
+            {
+              "id": "terminal-box",
+              "bone": "pump",
+              "role": "body",
+              "z": 5.72,
+              "filled": true,
+              "tone": 0.46,
+              "region": "terminal-box",
+              "material": "painted-aluminium",
+              "kind": "rect",
+              "x": 0.34,
+              "y": -0.165,
+              "w": 0.12,
+              "h": 0.08,
+              "penMm": 0.16
+            }
+          ]
+        },
+        "decisions": {
+          "silhouette": {
+            "en": "The upright motor on the volute with the flanged pipe run across, on its pallet (1.6 x 1.8 mm on paper).",
+            "de": "Der stehende Motor auf dem Spiralgehäuse mit dem geflanschten Rohrstrang quer, auf seiner Palette (1,6 x 1,8 mm auf Papier)."
+          },
+          "retained": {
+            "en": "Overall height, the 420 mm flange-to-flange length, the volute wider than the motor, the terminal box at the side.",
+            "de": "Gesamthöhe, die 420 mm Baulänge von Flansch zu Flansch, das Gehäuse breiter als der Motor, der Klemmenkasten an der Seite."
+          },
+          "merged": {
+            "en": "Necks, flanges and blanking plates are one bar; motor flange, motor and fan cowl are one cylinder; the pallet is one slab.",
+            "de": "Stutzen, Flansche und Blinddeckel sind ein Balken; Motorflansch, Motor und Lüfterhaube sind ein Zylinder; die Palette ist eine Platte."
+          },
+          "omitted": {
+            "en": "The foot, the chocks, the cooling fins and the 25 mm step of the motor flange.",
+            "de": "Der Fuss, die Keile, die Kühlrippen und der 25-mm-Absatz des Motorflansches."
+          },
+          "thinElements": {
+            "en": "None; the visible flange ends are 72 mm.",
+            "de": "Keine; die sichtbaren Flanschenden messen 72 mm."
+          },
+          "hatching": {
+            "en": "No hatch.",
+            "de": "Keine Schraffur."
+          },
+          "styles": {
+            "en": "Outline 0.13 mm.",
+            "de": "Kontur 0,13 mm."
+          },
+          "overlays": {
+            "en": "Casing, lantern, motor, terminal box and pallet are separate cells; the blanking plates share the flange bar.",
+            "de": "Gehäuse, Laterne, Motor, Klemmenkasten und Palette sind getrennte Zellen; die Blinddeckel teilen den Flanschbalken."
+          }
+        }
+      }
   },
   "symbols": [],
   "poses": [

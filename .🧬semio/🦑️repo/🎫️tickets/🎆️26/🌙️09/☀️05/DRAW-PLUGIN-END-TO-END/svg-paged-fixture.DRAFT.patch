@@ -1,0 +1,135 @@
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🦀️.rs
+@@
+- let samples = law["rgba"].as_array().unwrap().iter().map(|n| n.as_u64().unwrap() as u8).collect();
+- let image = std::sync::Arc::new(semio_framework_pixels::RasterImage { width, height, pixels: samples });
+- let pointer = image.pixels.as_ptr();
+- let plan = || DocumentScenePlan {
+-  assets: vec![RasterSceneAsset { id: "image".into(), image: image.clone() }],
+-  nodes: vec![DocumentSceneNode { source_path: vec![0], locked_ancestors: 0, id: law["id"].as_str().unwrap().into(), groups: Vec::new(), transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], opacity: 1.0, blend_mode: "normal".into(), visible: true, content: DocumentSceneContent::Image { asset: "image".into(), width: f64::from(width), height: f64::from(height) } }],
+- };
+- let mut standalone = SvgWriteJob::new(plan(), limits());
+- let expected = finish(&mut standalone, 1);
+- let (retired, pages) = standalone.into_retirement();
+- close(retired);
+- close(pages.unwrap());
+-
+- let mut job = SvgWriteJob::new(plan(), limits());
+- let stock = RetainedCloneGrant { maximum_items: 1 << 16, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 256 };
+- let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(41), semio_framework_job::Generation(1), stock, || Some(0), u64::MAX, 1 << 20);
+- let png_demand = Encoder::birth_demand(&image, limits().max_output_bytes).unwrap();
+- let mut tested_png_denial = false;
+- let fuel = law["fuel"].as_u64().unwrap();
+- use semio_framework_trace::observe_heap_allocations_on_this_thread as observe;
+- for _ in 0..10000 {
+-  if !tested_png_denial && matches!(job.phase, 11 | 20) && job.next_demand().unwrap().capacity_bytes == png_demand.capacity_bytes {
+-   tested_png_denial = true;
+-   let before = job.progress();
+-   caller.bare_turn(RetainedCloneGrant { maximum_capacity_bytes: png_demand.capacity_bytes - 1, ..stock }, |cx| {
+-    let posted = cx.retained_progress();
+-    let (result, heap) = observe(|| job.advance_original(cx));
+-    let after = result.unwrap();
+-    assert_eq!((after.work, after.bytes), (before.work, before.bytes));
+-    assert_eq!(cx.retained_progress(), posted);
+-    assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
+-    Ok(())
+-   }).unwrap();
+-  }
+-  let done = caller.bare_turn(stock, |cx| cx.with_original_work_loan(fuel, u64::MAX, |cx| {
+-   let before = cx.retained_progress();
+-   let (result, heap) = observe(|| job.advance_original(cx));
+-   let after = cx.retained_progress();
+-   assert!(!heap.overflowed);
+-   assert_eq!((heap.requested_bytes, heap.released_bytes), (after.retained_capacity_bytes - before.retained_capacity_bytes, after.released_bytes - before.released_bytes));
+-   Ok(result.unwrap().done)
+-  })).unwrap();
+-  if done { break; }
+- }
+- assert!(tested_png_denial);
+- caller.retire_exact();
+- let bytes: Vec<_> = job.result().unwrap().iter().flatten().copied().collect();
+- let svg = String::from_utf8(bytes).unwrap();
+- assert_eq!(svg, expected);
+- assert!(svg.contains(law["escapedId"].as_str().unwrap()));
+- let body = svg.split("data:image/png;base64,").nth(1).unwrap().split('"').next().unwrap();
+- let data = base64_codec::base64_standard_decode(body).unwrap();
+- let mut reader = png::Decoder::new(std::io::Cursor::new(data)).read_info().unwrap();
+- let mut pixels = vec![0; reader.output_buffer_size()];
+- let frame = reader.next_frame(&mut pixels).unwrap();
+- assert_eq!(&pixels[..frame.buffer_size()], &image.pixels);
+- let (retired, pages) = job.into_retirement();
+- close(retired);
+- close(pages.unwrap());
+- assert_eq!(std::sync::Arc::strong_count(&image), 1);
+- assert_eq!(image.pixels.as_ptr(), pointer);
+- close(RasterLease(image));
++ let samples: Vec<u8> = law["rgba"].as_array().unwrap().iter().map(|n| n.as_u64().unwrap() as u8).collect();
++ let image = semio_s_artifact_draw_drawing_scene::preparation::testkit::paged_raster_fixture(semio_framework_pixels::RasterImage { width, height, pixels: samples.clone() });
++ let pointer = image.samples.get(0).unwrap() as *const [u8;4];
++ let plan = || DocumentScenePlan {
++  assets: vec![RasterSceneAsset { id: "image".into(), image: image.clone() }],
++  nodes: vec![DocumentSceneNode { source_path: vec![0], locked_ancestors: 0, id: law["id"].as_str().unwrap().into(), groups: Vec::new(), transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], opacity: 1.0, blend_mode: "normal".into(), visible: true, content: DocumentSceneContent::Image { asset: "image".into(), width: f64::from(width), height: f64::from(height) } }],
++ };
++ for stop in [0,1,7,40] {
++  let mut partial=SvgWriteJob::new(plan(),limits());
++  for _ in 0..10000 { if partial.phase==21 { break; } partial.advance(1).unwrap(); }
++  assert_eq!(partial.phase,21);
++  for _ in 0..stop { if partial.progress().done { break; } partial.advance(1).unwrap(); }
++  partial.cancel();let (retired,pages)=partial.into_retirement();assert!(pages.is_none());close(retired);
++ }
++ let mut standalone = SvgWriteJob::new(plan(), limits());
++ let expected = finish(&mut standalone, 1);
++ let (retired, pages) = standalone.into_retirement();
++ close(retired);
++ close(pages.unwrap());
++
++ let mut job = SvgWriteJob::new(plan(), limits());
++ let stock = RetainedCloneGrant { maximum_items: 1 << 16, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 256 };
++ let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(41), semio_framework_job::Generation(1), stock, || Some(0), u64::MAX, 1 << 20);
++ let mut tested_png_denial = false;
++ let fuel = law["fuel"].as_u64().unwrap();
++ use semio_framework_trace::observe_heap_allocations_on_this_thread as observe;
++ for _ in 0..10000 {
++  let png_demand = job.next_demand().unwrap();
++  if !tested_png_denial && job.phase == 21 && png_demand.capacity_bytes > 0 {
++   tested_png_denial = true;
++   let before = job.progress();
++   caller.bare_turn(RetainedCloneGrant { maximum_capacity_bytes: png_demand.capacity_bytes - 1, ..stock }, |cx| {
++    let posted = cx.retained_progress();
++    let (result, heap) = observe(|| job.advance_original(cx));
++    let after = result.unwrap();
++    assert_eq!((after.work, after.bytes), (before.work, before.bytes));
++    assert_eq!(cx.retained_progress(), posted);
++    assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
++    Ok(())
++   }).unwrap();
++  }
++  let done = caller.bare_turn(stock, |cx| cx.with_original_work_loan(fuel, u64::MAX, |cx| {
++   let before = cx.retained_progress();
++   let (result, heap) = observe(|| job.advance_original(cx));
++   let after = cx.retained_progress();
++   assert!(!heap.overflowed);
++   assert_eq!((heap.requested_bytes, heap.released_bytes), (after.retained_capacity_bytes - before.retained_capacity_bytes, after.released_bytes - before.released_bytes));
++   Ok(result.unwrap().done)
++  })).unwrap();
++  if done { break; }
++ }
++ assert!(tested_png_denial);
++ caller.retire_exact();
++ let bytes: Vec<_> = job.result().unwrap().iter().flatten().copied().collect();
++ let svg = String::from_utf8(bytes).unwrap();
++ assert_eq!(svg, expected);
++ assert!(svg.contains(law["escapedId"].as_str().unwrap()));
++ let body = svg.split("data:image/png;base64,").nth(1).unwrap().split('"').next().unwrap();
++ let data = base64_codec::base64_standard_decode(body).unwrap();
++ let mut reader = png::Decoder::new(std::io::Cursor::new(data)).read_info().unwrap();
++ let mut pixels = vec![0; reader.output_buffer_size()];
++ let frame = reader.next_frame(&mut pixels).unwrap();
++ assert_eq!(&pixels[..frame.buffer_size()], &samples);
++ let (retired, pages) = job.into_retirement();
++ close(retired);
++ close(pages.unwrap());
++ assert_eq!(std::sync::Arc::strong_count(&image), 1);
++ assert_eq!(image.samples.get(0).unwrap() as *const [u8;4], pointer);
++ close(PagedRasterLease(image));
+*** End Patch

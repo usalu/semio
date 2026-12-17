@@ -1,0 +1,6 @@
+{
+  "law": "a parse pump runs until its grant ends and charges its capture once; the import counts work, not time",
+  "pumpsPerImportCeiling": 100000,
+  "stopsNeverAllowed": ["Refused", "Idle", "Yielded"],
+  "spentItemsAtMostGrantedItems": true
+}

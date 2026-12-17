@@ -1,1 +1,10 @@
-{"schema":"semio.host.retained-request/1","instance":73,"body":"immutable weather source","maximumCloseTurns":128}
+{
+  "schema": "semio.host.retained-request/1",
+  "instance": 73,
+  "body": "immutable weather source",
+  "maximumCloseTurns": 128,
+  "completionKinds": [
+    "gateway",
+    "document-original"
+  ]
+}

@@ -27,7 +27,7 @@ fn a_failed_source_is_its_error() {
 fn an_empty_store_reads_as_two_empty_lists() {
     let root = std::env::temp_dir().join(format!("dr-replica-{}", std::process::id()));
     std::fs::create_dir_all(root.join("v1").join("origins")).unwrap();
-    let ctx = Ctx { root: root.clone(), cancelled: Arc::new(|| false), progress: Arc::new(|_| {}), images: Arc::new(crate::repo_cli::doctor::ports::Hdiutil) };
+    let ctx = Ctx { root: root.clone(), cancelled: Arc::new(|| false), progress: Arc::new(|_| {}) };
     let input = Input { known: vec![], deadline_ms: crate::repo_cli::session_store::now() + 20_000, requested: None };
     let Ok(Outcome::Sections(rows)) = read(&ctx, &input, &root) else { panic!("the empty store must read") };
     assert_eq!(Json::obj().with("over", rows[0].1.g("over").clone()).with("toolOutput", rows[0].1.g("toolOutput").clone()).pretty(), Json::obj().with("over", Json::Arr(vec![])).with("toolOutput", Json::Arr(vec![])).pretty());

@@ -1,0 +1,25 @@
+# Viewer JSON Paged Output Investigation — 10 December
+
+The active candidate still produces a contiguous String. No implementation or validation was completed in this investigation.
+
+The framework already has JsonBorrowedSinkCursor, which yields bounded octets using the same canonical source traversal and supports cancellation and funded frontier closure. Its existing sink tests compare JSON fixtures to serde_json, exercise seven-byte splits and cancellation, and verify physical allocation receipts. These tests do not establish paged-output composition.
+
+PagedBytes<{usize::MAX}> exposes retained_bytes().contiguous_at for bounded transport borrowing and byte_backing_demand plus retained_bytes_mut().reserve_one(effect) for original funded page admission. Its reserve_byte_backing method is cold; it cannot alone prove an original effect receipt. A composition must reserve each page before advancing the sink, account both sink-to-buffer and buffer-to-page copy, settle the sink frontier separately before dropping it, preserve partial bytes and all owners on refusal or cancellation, and retire the page owner under the original receipt. UTF-8 scalar bytes may cross backing pages; transport must split only at valid lexical and UTF-8 boundaries. The existing sink advances by canonical atom, so large URI throughput and work budgets need measurement.
+
+CandidateJson::take can return PagedBytes<{usize::MAX}> once the adapter and lifecycle are implemented; the current code returns String. Mounted State and OwnedLane must change atomically with that candidate contract. Neutral language-agnostic fixtures and a serde_json canonical oracle must cover escaped text, non-ASCII scalar splits, cancellation at every allocation/flush/closure frontier, denied grants, real source wallet and physical page retirement.
+
+## Current draft and validation
+
+An experimental reusable page adapter and EffectBank harness were drafted under `🗑️generated`; they have not compiled or run and are not production changes. The first real JSON-core Cargo build failed during workspace resolution because Cargo reported permission denied reading the framework 2D manifest, although a later direct metadata read succeeded. A retry is queued. The original repo test-rust request timed out awaiting capacity. The native compiler stores used by a parallel proof were removed by concurrent cache collection.
+
+The standalone extracted native test now passes both the finite-wallet/serde_json paged-sink law (including adaptive item, byte, capacity and depth denials) and the ordered text-pair array law. Both are included in the guarded patch with language-neutral fixtures. The pair source preserves supplied order and borrows native text; the caller must sort and deduplicate. Picker reviewed the paged URI projection and confirmed default 4,096-byte leaf alignment. No composite Draw build or Viewer paint is claimed.
+
+## Bounded runs and original-effect batching
+
+`bounded-json-plain-runs.patch` stages a bounded 64-byte unescaped ASCII run inside the actual borrowed sink. Escapes, controls and non-ASCII fall back to the existing canonical scalar traversal. Each run checks cancellation at the existing action checkpoint; no text owner is flattened. The JSON integration patch now batches up to 256 sink actions inside one original Source effect, stopping at an allocation, exhausted currency or work, completion, cancellation or scheduler yield.
+
+A native harness extracted the actual live sink and its shared traversal into compiler stdin, applied the guarded patch in memory, and used the newly authored paged adapter. Its genuine EffectBank source wallet compared the independently Sharp-verified 1600 × 1600 producer URI bytes (13,672,246 bytes) against serde_json. The full projection used 16,917 effects, 213,629 instrumented plain spans, 500,925 step attempts and 707,879 paid work units; the native debug run took 1.050 seconds with an atomic span counter (0.664 seconds without it). The fixture was loaded into a new paged source for this proof; it was not the original producer allocation. Cancellation after 0, 1, 50 and 1,000 effects and pagewise retirement under 1 MiB release grants passed. These are native test measurements, not mounted Wasm or scheduler timing.
+
+The same source-extracted sink and adapter passed three native laws covering cancellation and two-action yields, serde_json escapes and Unicode boundary splits, denied physical grants, and ordered tuple-array projection. Full guarded Draw composition, production cursor retirement, Picker bridge integration and an actual Viewer/Editor run remain unverified.
+
+A subsequent 256-byte bounded-run variant passed the same three extracted semantic laws and real 13,672,246-byte URI wallet proof: 10,241 effects, 53,408 plain spans, 173,807 action attempts, 227,216 paid work units and 0.419 seconds native debug with atomic span instrumentation. This supersedes the earlier 64-byte trial; it remains a native extracted-source measurement, not mounted timing.

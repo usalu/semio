@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Reserved Projection Capture Route",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["toolId", "schemaId", "rawBytes", "decodedItems", "workPerStep", "outputBytes", "lane"],
+  "properties": {
+    "toolId": { "const": "projection-capture" },
+    "schemaId": { "const": "framework.reserved.projection-capture.v1" },
+    "rawBytes": { "const": 1 },
+    "decodedItems": { "const": 8192 },
+    "workPerStep": { "const": 4096 },
+    "outputBytes": { "const": 4194304 },
+    "lane": { "const": "HostOnly" }
+  }
+}

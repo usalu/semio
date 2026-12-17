@@ -46,8 +46,6 @@ def soft_stop(policy, host):
         return "pressure-warn"
     if host["openFiles"] is not None and host["openFilesMaximum"] is not None and host["openFiles"] * 10000 > host["openFilesMaximum"] * policy["files"]["ceilingBasisPoints"]:
         return "files"
-    if host["attachedImages"] is not None and host["attachedImages"] >= policy["attaches"]["maximum"]:
-        return "attaches"
     return None
 
 

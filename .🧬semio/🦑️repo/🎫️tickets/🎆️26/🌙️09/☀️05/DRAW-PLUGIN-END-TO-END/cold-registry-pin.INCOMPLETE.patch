@@ -1,0 +1,219 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🦀️.rs
+@@ -22,6 +22,8 @@
+ pub mod body;
+ #[path = "📮️requests/🦀️.rs"]
+ pub mod requests;
++#[path = "🔐️registry-seal.rs"]
++pub mod registry_seal;
+ pub use semio_plugin_original_job_ownership::{cold_authority, cold_fault, cold_terminal, cold_early};
+ #[path = "🧊️cold-attachment.rs"]
+ pub mod cold_attachment;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🔐️registry-seal.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🔐️registry-seal.rs
+@@ -0,0 +1,126 @@
++//! 🔐️ Funded Source-bound identity for one resident archive admission.
++use crate::requests::ActivationLease;
++use semio_framework_job::{OriginalSourceBinding, OriginalTurnFailure, StepContext};
++use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, ValueError};
++use std::mem::size_of;
++use std::rc::Rc;
++use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
++
++pub struct RegistrySeal {
++    gate: Option<Arc<AtomicBool>>,
++    binding: Option<OriginalSourceBinding>,
++    operation: u64,
++    pending: Option<InstalledSeal>,
++}
++pub struct InstalledSeal {
++    gate: Option<Arc<AtomicBool>>,
++    binding: Option<OriginalSourceBinding>,
++    operation: u64,
++}
++pub struct ScopedTransfer<'a> { issuer: &'a RegistrySeal, resident: &'a ActivationLease }
++impl RegistrySeal {
++    pub const fn empty() -> Self {
++        Self { gate: None, binding: None, operation: 0, pending: None }
++    }
++    fn check(&self, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++        cx.original_source_parent()?;
++        if self.binding.is_some_and(|binding| !binding.matches(cx)) {
++            return Err(ValueError::invariant("registry seal requires its issuing Source").into());
++        }
++        Ok(())
++    }
++    pub fn issue(&mut self, operation: u64, resident: &ActivationLease, cx: &mut StepContext<'_>) -> Result<Option<InstalledSeal>, OriginalTurnFailure> {
++        self.check(cx)?;
++        if let Some(pending) = self.pending.as_ref() {
++            if operation != self.operation || !resident.matches(resident) || !pending.binding.is_some_and(|binding| binding.matches(cx)) {
++                return Err(ValueError::invariant("registry seal admission changed").into());
++            }
++            let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<InstalledSeal>>(), ..Default::default() };
++            if cx.should_yield() || cx.fuel_remaining() == 0 || !progress.fits(cx.retained_grant()) { return Ok(None); }
++            cx.consume_retained(progress)?; cx.consume_fuel(1);
++            return Ok(self.pending.take());
++        }
++        if self.gate.is_some() || self.binding.is_some() || operation == 0 || !resident.matches(resident) {
++            return Err(ValueError::invariant("registry seal requires one live resident admission").into());
++        }
++        let binding = OriginalSourceBinding::borrow(cx);
++        let grant = cx.retained_grant();
++        let Some((result, work)) = cx.with_original_source_effect(grant, |_, effect| -> Result<Option<RetainedCloneProgress>, ValueError> {
++            let bytes = size_of::<Self>() + size_of::<InstalledSeal>();
++            let capacity = semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<AtomicBool>();
++            let g = effect.grant();
++            if effect.actual().is_some() || g.maximum_items == 0 || g.maximum_depth == 0 || g.maximum_copy_bytes < bytes || g.maximum_capacity_bytes < capacity || !effect.performed(1)? { return Ok(None); }
++            *effect.actual() = Some(0);
++            let gate = Arc::try_new(AtomicBool::new(true)).map_err(|_| ValueError::literal(semio_framework_value::ValueRefusalKind::AllocationFailed, "registry seal allocation failed"))?;
++            *effect.actual() = Some(capacity);
++            self.pending = Some(InstalledSeal { gate: Some(Arc::clone(&gate)), binding: Some(binding), operation });
++            self.gate = Some(gate); self.binding = Some(binding); self.operation = operation;
++            Ok(Some(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: capacity, ..Default::default() }))
++        })? else { return Ok(None); };
++        cx.consume_work(work);
++        if let Some(progress) = result? { cx.consume_retained(progress)?; Ok(self.pending.take()) } else { Ok(None) }
++    }
++    pub fn with_transfer<T, R>(&self, stored: &Rc<T>, candidate: &Rc<T>, resident: &ActivationLease, expected: &ActivationLease, cx: &mut StepContext<'_>, apply: impl for<'a> FnOnce(ScopedTransfer<'a>, &mut StepContext<'_>) -> R) -> Option<R> {
++        if self.check(cx).is_err() || !Rc::ptr_eq(stored, candidate) || !expected.matches(resident) || !self.gate.as_ref().is_some_and(|gate| gate.load(Ordering::Acquire)) { return None; }
++        Some(apply(ScopedTransfer { issuer: self, resident: expected }, cx))
++    }
++    pub fn revoke(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.check(cx)?;
++        if self.gate.is_none() { return Ok(true); }
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<bool>(), ..Default::default() };
++        if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1); self.gate.as_ref().unwrap().store(false, Ordering::Release); Ok(true)
++    }
++    pub fn close(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.check(cx)?;
++        if self.pending.is_some() { return Err(ValueError::invariant("return pending registry seal before issuer").into()); }
++        if self.gate.as_ref().is_some_and(|gate| Arc::strong_count(gate) != 1) { return Ok(false); }
++        if !self.revoke(cx)? { return Ok(false); }
++        if self.gate.is_none() { return Ok(true); }
++        let grant = cx.retained_grant();
++        let extra = size_of::<Option<OriginalSourceBinding>>() + size_of::<u64>();
++        if grant.maximum_copy_bytes < extra { return Ok(false); }
++        let child = semio_framework_value::RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes - extra, ..grant };
++        let Some((result, work)) = cx.with_original_effect(child, |_, effect| release(&mut self.gate, effect))? else { return Ok(false); };
++        cx.consume_work(work);
++        if let Some(mut progress) = result? {
++            progress.copied_bytes += extra;
++            cx.consume_retained(progress)?; self.binding = None; self.operation = 0; Ok(true)
++        } else { Ok(false) }
++    }
++}
++impl InstalledSeal {
++    /// 🧷️ Checks the admission turn before transferring this identity.
++    pub fn admission_matches(&self, operation: u64, resident: &ActivationLease, cx: &StepContext<'_>) -> bool {
++        self.binding.is_some_and(|binding| binding.matches(cx)) && self.operation == operation && resident.matches(resident) && self.gate.as_ref().is_some_and(|gate| gate.load(Ordering::Acquire))
++    }
++    pub fn accepts(&self, transfer: &ScopedTransfer<'_>, resident: &ActivationLease, operation: u64, cx: &StepContext<'_>) -> bool {
++        self.binding.is_some_and(|binding| binding.matches(cx)) && operation == self.operation && operation == transfer.issuer.operation
++            && transfer.resident.matches(resident)
++            && self.gate.as_ref().zip(transfer.issuer.gate.as_ref()).is_some_and(|(a,b)| Arc::ptr_eq(a,b) && a.load(Ordering::Acquire))
++    }
++    pub fn close(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        cx.original_source_parent()?;
++        if self.gate.is_none() && self.binding.is_none() { return Ok(true); }
++        if !self.binding.is_some_and(|binding| binding.matches(cx)) { return Err(ValueError::invariant("installed seal requires its issuing Source").into()); }
++        if self.gate.as_ref().is_some_and(|gate| Arc::strong_count(gate) < 2) { return Err(ValueError::invariant("registry seal issuer must outlive installed seal").into()); }
++        let grant = cx.retained_grant();
++        let extra = size_of::<Option<OriginalSourceBinding>>() + size_of::<u64>();
++        if grant.maximum_copy_bytes < extra { return Ok(false); }
++        let child = semio_framework_value::RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes - extra, ..grant };
++        let Some((result, work)) = cx.with_original_effect(child, |_, effect| release(&mut self.gate, effect))? else { return Ok(false); };
++        cx.consume_work(work);
++        if let Some(mut progress) = result? { progress.copied_bytes += extra; cx.consume_retained(progress)?; self.binding = None; self.operation = 0; Ok(true) } else { Ok(false) }
++    }
++}
++fn release(gate: &mut Option<Arc<AtomicBool>>, effect: &mut RetainedAllocationEffect<'_>) -> Result<Option<RetainedCloneProgress>, ValueError> {
++    let Some(source) = gate.as_ref() else { return Ok(Some(Default::default())); };
++    let bytes = size_of_val(gate);
++    let freed = if Arc::strong_count(source) == 1 { semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<AtomicBool>() } else { 0 };
++    let grant = effect.grant();
++    if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < bytes || grant.maximum_release_bytes < freed || !effect.performed(1)? { return Ok(None); }
++    gate.take();
++    Ok(Some(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, released_bytes: freed, ..Default::default() }))
++}
++impl Drop for RegistrySeal { fn drop(&mut self) { assert!(std::thread::panicking() || self.gate.is_none() && self.pending.is_none(), "registry seal requires funded retirement"); } }
++impl Drop for InstalledSeal { fn drop(&mut self) { assert!(std::thread::panicking() || self.gate.is_none(), "installed seal requires funded retirement"); } }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🦀️.rs
+@@ -5,6 +5,7 @@
+ extern crate semio_os_kernel as store;
+ pub use semio_plugin_actor_host::requests::{ActivationLease,ActivationOwner};
+ pub use semio_plugin_actor_host::{cold_attachment::ColdArchiveAttachment,cold_authority::ColdPairLoadingLease};
++pub use semio_plugin_actor_host::registry_seal::{InstalledSeal,RegistrySeal,ScopedTransfer};
+ pub use semio_plugin_actor_host::document_blob;
+ 
+ #[path="🌱️original/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
+@@ -248,6 +248,7 @@
+     pub operation: u64,
+     pub mounted_activation: Option<semio_plugin_decl_app::ActivationLease>,
+     pub cold_attachment: semio_plugin_decl_app::ColdArchiveAttachment,
++    pub cold_admission_seal: Option<semio_plugin_decl_app::InstalledSeal>,
+     cold_fault_taken: bool,
+     blob_source: Option<semio_framework_job::OriginalSourceBinding>,
+     pub archive: Option<Box<protocol::DocumentArchivePack>>,
+@@ -358,6 +359,7 @@
+             operation,
+             mounted_activation: None,
+             cold_attachment: semio_plugin_decl_app::ColdArchiveAttachment::empty(),
++            cold_admission_seal: None,
+             cold_fault_taken: false,
+             blob_source: None,
+             archive: Some(Box::new(archive)),
+@@ -440,6 +442,15 @@
+         let resident = self.mounted_activation.as_ref().ok_or_else(|| ValueError::invariant("archive has no resident activation"))?;
+         self.cold_attachment.attach(input, self.operation, lifetime, live, resident, issuer, cx)
+     }
++    /// 🧷️ Returns the admission identity on its original Source before acknowledgement.
++    pub fn release_cold_admission_seal(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
++        let Some(seal) = self.cold_admission_seal.as_mut() else { return Ok(true); };
++        if !seal.close(cx)? { return Ok(false); }
++        let progress = semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of::<Option<semio_plugin_decl_app::InstalledSeal>>(), ..Default::default() };
++        if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1); self.cold_admission_seal = None; Ok(true)
++    }
++
+     pub fn status(&self) -> protocol::DocumentArchiveLoadStatus {
+         self.status_with_decoded(0)
+     }
+@@ -722,7 +733,7 @@
+                     && self.blob_emitter.is_none()
+                     && self.cold_attachment.is_empty()
+                     && self.replacement.is_none()
+-                    && self.fault.capacity() == 0),
++                    && self.fault.capacity() == 0 && self.cold_admission_seal.is_none()),
+             "recursive document archive operation reached Drop before its retained input owner was terminal empty",
+         );
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🗃️document-load/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🗃️document-load/🦀️.rs
+@@ -35,14 +35,21 @@
+     }
+ 
+     pub fn begin_document_archive_load(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,merge:bool,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
++        self.begin_document_archive_load_with_seal(operation,archive,admission,merge,&mut None,cx)
++    }
++    pub fn begin_document_archive_load_with_seal(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,merge:bool,seal:&mut Option<semio_plugin_decl_app::InstalledSeal>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+         if admission.completed(){admission.validate_step(operation,archive,cx)?;return if self.ingest.document_archive_loads.get(operation).is_some_and(|entry|entry.merge==merge){Ok(true)}else{Err(plugin_sdk_fault("completed archive admission lost its actual registry recipient").into())}}
+         if !self.ingest.document_archive_loads.can_insert(operation){return Err(document_load_fault(DOCUMENT_LOAD_BUSY_CODE,"document archive operation identity is already live or its fixed slot is occupied").into())}
+         if !admission.validate_step(operation,archive,cx)?{return Ok(false)}
+-        let capacity=std::mem::size_of::<protocol::DocumentArchivePack>();let bytes=std::mem::size_of::<ActiveDocumentArchiveLoad<A::Snapshot,A::Mutation>>()+capacity+std::mem::size_of::<u64>();
++        if let Some(seal)=seal.as_ref(){
++            let resident=self.tools.mounted_activation_lease.as_ref().ok_or_else(||plugin_sdk_fault("cold admission requires the resident activation"))?;
++            if !seal.admission_matches(operation,resident,cx){return Err(plugin_sdk_fault("cold admission identity does not match the resident Source").into())}
++        }
++        let capacity=std::mem::size_of::<protocol::DocumentArchivePack>();let bytes=std::mem::size_of::<ActiveDocumentArchiveLoad<A::Snapshot,A::Mutation>>()+capacity+std::mem::size_of::<u64>()+std::mem::size_of::<Option<semio_plugin_decl_app::InstalledSeal>>();
+         let grant=cx.retained_grant();if cx.should_yield()||grant.maximum_items<2||grant.maximum_copy_bytes<bytes+std::mem::size_of_val(admission)||grant.maximum_capacity_bytes<capacity||grant.maximum_release_bytes<capacity||grant.maximum_depth<2||cx.fuel_remaining()<2{return Ok(false)}
+         admission.transfer_step(cx,|cx|{
+             let history=document_archive_history_decoder(archive.parent_spr.len()).map_err(|error|document_load_fault(DOCUMENT_LOAD_HISTORY_INVALID_CODE,error.to_string()))?;
+-            let mut active=ActiveDocumentArchiveLoad::new(operation,std::mem::take(archive),history);active.merge=merge;active.mounted_activation=self.tools.mounted_activation_lease.clone();
++            let mut active=ActiveDocumentArchiveLoad::new(operation,std::mem::take(archive),history);active.merge=merge;active.mounted_activation=self.tools.mounted_activation_lease.clone();active.cold_admission_seal=seal.take();
+             self.ingest.document_archive_loads.insert_admitted(operation,active);
+             cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,retained_capacity_bytes:capacity,..Default::default()})?;cx.consume_fuel(1);Ok(())
+         })

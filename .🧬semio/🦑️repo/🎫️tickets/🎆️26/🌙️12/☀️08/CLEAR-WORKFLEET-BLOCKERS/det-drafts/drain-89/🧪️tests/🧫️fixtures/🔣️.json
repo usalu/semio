@@ -1,0 +1,55 @@
+{
+ "description": "Language-agnostic vectors of the drain rule, read by the TS and the Rust implementation and by the independent Python oracle. Every vector names the worker complaint it covers.",
+ "drainVerdict": [
+  {"name": "a run between two requests keeps its old service (complaint: promotion killed in-flight builds)", "wanted": "g2", "stallMs": 1800000, "services": [{"generation": "g1", "clients": 1, "inFlight": 0, "stalledMs": 0}, {"generation": "g2", "clients": 0, "inFlight": 0, "stalledMs": 0}], "expect": [{"generation": "g1", "action": "drain", "reason": "clients", "stuck": false}, {"generation": "g2", "action": "retain", "reason": "wanted", "stuck": false}]},
+  {"name": "a plan in flight drains", "wanted": "g2", "stallMs": 1800000, "services": [{"generation": "g1", "clients": 1, "inFlight": 2, "stalledMs": 5}], "expect": [{"generation": "g1", "action": "drain", "reason": "in-flight", "stuck": false}]},
+  {"name": "no client and no plan stops", "wanted": "g2", "stallMs": 1800000, "services": [{"generation": "g1", "clients": 0, "inFlight": 0, "stalledMs": 99999999}], "expect": [{"generation": "g1", "action": "stop", "reason": "unused", "stuck": false}]},
+  {"name": "ten idle hours never end a service that still has a client; it is only reported", "wanted": "g2", "stallMs": 1800000, "services": [{"generation": "g1", "clients": 1, "inFlight": 0, "stalledMs": 36000000}], "expect": [{"generation": "g1", "action": "drain", "reason": "clients", "stuck": true}]},
+  {"name": "the wanted generation is retained whatever its load, rows sorted by generation", "wanted": "g3", "stallMs": 1800000, "services": [{"generation": "g3", "clients": 4, "inFlight": 3, "stalledMs": 99999999}, {"generation": "g1", "clients": 0, "inFlight": 0, "stalledMs": 0}], "expect": [{"generation": "g1", "action": "stop", "reason": "unused", "stuck": false}, {"generation": "g3", "action": "retain", "reason": "wanted", "stuck": false}]}
+ ],
+ "runGeneration": [
+  {"name": "a new run meets the current generation", "started": null, "current": "g2", "expect": "g2", "reads": 1},
+  {"name": "a started run keeps its generation and never reads current", "started": "g1", "current": "g2", "expect": "g1", "reads": 0}
+ ],
+ "killScope": [
+  {"name": "the service a run spawned is not in the run's kill scope (complaint: killing a run killed the service it owned)", "runId": "run-a", "rootPid": 100, "table": [
+    {"pid": 100, "ppid": 1, "owner": "run-a", "kind": "run"},
+    {"pid": 101, "ppid": 100, "owner": "run-a", "kind": "tool"},
+    {"pid": 102, "ppid": 100, "owner": "run-a", "kind": "tool"},
+    {"pid": 103, "ppid": 102, "owner": "run-a", "kind": "tool"},
+    {"pid": 200, "ppid": 100, "owner": "run-a", "kind": "service"},
+    {"pid": 201, "ppid": 200, "owner": "run-a", "kind": "tool"},
+    {"pid": 300, "ppid": 1, "owner": "run-b", "kind": "run"}], "expect": {"pids": [103, 101, 102, 100], "unknown": false}},
+  {"name": "an untagged process in the middle does not hide a tagged descendant, and is not ended itself", "runId": "run-a", "rootPid": 100, "table": [
+    {"pid": 100, "ppid": 1, "owner": "run-a", "kind": "run"},
+    {"pid": 110, "ppid": 100, "owner": null, "kind": "tool"},
+    {"pid": 111, "ppid": 110, "owner": "run-a", "kind": "tool"}], "expect": {"pids": [111, 100], "unknown": false}},
+  {"name": "another run's child below this run is not ended", "runId": "run-a", "rootPid": 100, "table": [
+    {"pid": 100, "ppid": 1, "owner": "run-a", "kind": "run"},
+    {"pid": 120, "ppid": 100, "owner": "run-b", "kind": "tool"}], "expect": {"pids": [100], "unknown": false}},
+  {"name": "an unreadable process table means an unknown scope: only the recorded root", "runId": "run-a", "rootPid": 100, "table": null, "expect": {"pids": [100], "unknown": true}}
+ ],
+ "retention": [
+  {"name": "a snapshot a live run names survives a promotion under a tight budget", "current": "g2", "keepPrevious": 0, "quietMs": 600000, "snapshots": [{"digest": "g1", "promotedAtMs": 100, "unusedMs": 99999999}, {"digest": "g2", "promotedAtMs": 200, "unusedMs": 0}, {"digest": "g0", "promotedAtMs": 50, "unusedMs": 99999999}], "runs": [{"generation": "g1"}], "clients": [], "expect": {"keep": [{"digest": "g1", "reason": "run"}, {"digest": "g2", "reason": "current"}], "remove": ["g0"]}},
+  {"name": "a service client keeps its snapshot; the newest unreferenced previous one stays; a young one stays", "current": "g4", "keepPrevious": 1, "quietMs": 600000, "snapshots": [{"digest": "g4", "promotedAtMs": 400, "unusedMs": 0}, {"digest": "g3", "promotedAtMs": 300, "unusedMs": 99999999}, {"digest": "g2", "promotedAtMs": 200, "unusedMs": 1000}, {"digest": "g1", "promotedAtMs": 100, "unusedMs": 99999999}, {"digest": "g0", "promotedAtMs": 50, "unusedMs": 99999999}], "runs": [], "clients": [{"generation": "g1"}], "expect": {"keep": [{"digest": "g1", "reason": "client"}, {"digest": "g2", "reason": "young"}, {"digest": "g3", "reason": "previous"}, {"digest": "g4", "reason": "current"}], "remove": ["g0"]}}
+ ],
+ "stop": [
+  {"name": "no client stops", "clients": [], "force": false, "expect": {"action": "stop", "clients": []}},
+  {"name": "clients refuse, named sorted and unique", "clients": ["r2", "r1", "r1"], "force": false, "expect": {"action": "refuse", "clients": ["r1", "r2"]}},
+  {"name": "force stops", "clients": ["r1"], "force": true, "expect": {"action": "stop", "clients": ["r1"]}}
+ ],
+ "predecessor": [
+  {"name": "a busy older generation is waited for", "busy": 2, "clients": 1, "progressAgeMs": 1000, "staleMs": 60000, "expect": {"action": "wait", "stuck": false}},
+  {"name": "a busy older generation without a progress stamp is reported, not ended (complaint: a younger generation reaped a busy predecessor)", "busy": 2, "clients": 1, "progressAgeMs": 120000, "staleMs": 60000, "expect": {"action": "wait", "stuck": true}},
+  {"name": "an idle older generation without clients is ignored", "busy": 0, "clients": 0, "progressAgeMs": 999999, "staleMs": 60000, "expect": {"action": "ignore", "stuck": false}}
+ ],
+ "abandon": [
+  {"name": "no other client: the starter may end the booting service", "others": 0, "expect": "abandon"},
+  {"name": "another client keeps it", "others": 1, "expect": "keep"},
+  {"name": "unknown keeps it", "others": null, "expect": "keep"}
+ ],
+ "texts": [
+  {"key": "stopRefused", "values": {"count": 2, "clients": "r1, r2"}, "expect": "Not stopping the graph service: 2 client(s) still use it (r1, r2). Wait for them to end, or run `repo service host stop --force`.\nDer Graphdienst wird nicht beendet: 2 Client(s) nutzen ihn noch (r1, r2). Warten Sie, bis sie enden, oder führen Sie `repo service host stop --force` aus."},
+  {"key": "scopeUnknown", "values": {"pid": 100}, "expect": "The process table could not be read, so the scope of the run is unknown: only its recorded root process 100 is ended.\nDie Prozesstabelle war nicht lesbar, daher ist der Umfang des Laufs unbekannt: nur sein aufgezeichneter Wurzelprozess 100 wird beendet."}
+ ]
+}

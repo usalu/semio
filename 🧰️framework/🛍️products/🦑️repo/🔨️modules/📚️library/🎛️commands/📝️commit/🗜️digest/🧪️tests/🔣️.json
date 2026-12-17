@@ -1,0 +1,615 @@
+{
+ "version": 1,
+ "constants": {
+  "excerptChurnLimit": 400
+ },
+ "tally": [
+  {
+   "changes": [
+    {
+     "status": "A",
+     "path": "a/x/1.ts",
+     "added": 10,
+     "removed": 0,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "a/x/2.ts",
+     "added": 5,
+     "removed": 5,
+     "binary": false
+    },
+    {
+     "status": "D",
+     "path": "a/y/3.ts",
+     "added": 0,
+     "removed": 30,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "b/4.md",
+     "added": 1,
+     "removed": 1,
+     "binary": false
+    },
+    {
+     "status": "A",
+     "path": "c.png",
+     "added": 0,
+     "removed": 0,
+     "binary": true
+    }
+   ],
+   "expected": {
+    "files": 5,
+    "added": 16,
+    "removed": 36,
+    "created": 2,
+    "modified": 2,
+    "deleted": 1
+   },
+   "rendered": "×5 +16 -36 A2 M2 D1"
+  },
+  {
+   "changes": [],
+   "expected": {
+    "files": 0,
+    "added": 0,
+    "removed": 0,
+    "created": 0,
+    "modified": 0,
+    "deleted": 0
+   },
+   "rendered": "×0 +0 -0"
+  }
+ ],
+ "tree": [
+  {
+   "changes": [
+    {
+     "status": "A",
+     "path": "a/x/1.ts",
+     "added": 10,
+     "removed": 0,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "a/x/2.ts",
+     "added": 5,
+     "removed": 5,
+     "binary": false
+    },
+    {
+     "status": "D",
+     "path": "a/y/3.ts",
+     "added": 0,
+     "removed": 30,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "b/4.md",
+     "added": 1,
+     "removed": 1,
+     "binary": false
+    },
+    {
+     "status": "A",
+     "path": "c.png",
+     "added": 0,
+     "removed": 0,
+     "binary": true
+    }
+   ],
+   "limit": 3,
+   "expected": [
+    "a/  ×3 +15 -35 A1 M1 D1",
+    "b/4.md  ×1 +1 -1 M1",
+    "c.png  ×1 +0 -0 A1"
+   ]
+  },
+  {
+   "changes": [
+    {
+     "status": "A",
+     "path": "a/x/1.ts",
+     "added": 10,
+     "removed": 0,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "a/x/2.ts",
+     "added": 5,
+     "removed": 5,
+     "binary": false
+    },
+    {
+     "status": "D",
+     "path": "a/y/3.ts",
+     "added": 0,
+     "removed": 30,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "b/4.md",
+     "added": 1,
+     "removed": 1,
+     "binary": false
+    },
+    {
+     "status": "A",
+     "path": "c.png",
+     "added": 0,
+     "removed": 0,
+     "binary": true
+    }
+   ],
+   "limit": 5,
+   "expected": [
+    "a/x/1.ts  ×1 +10 -0 A1",
+    "a/x/2.ts  ×1 +5 -5 M1",
+    "a/y/3.ts  ×1 +0 -30 D1",
+    "b/4.md  ×1 +1 -1 M1",
+    "c.png  ×1 +0 -0 A1"
+   ]
+  },
+  {
+   "changes": [
+    {
+     "status": "A",
+     "path": "a/x/1.ts",
+     "added": 10,
+     "removed": 0,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "a/x/2.ts",
+     "added": 5,
+     "removed": 5,
+     "binary": false
+    },
+    {
+     "status": "D",
+     "path": "a/y/3.ts",
+     "added": 0,
+     "removed": 30,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "b/4.md",
+     "added": 1,
+     "removed": 1,
+     "binary": false
+    },
+    {
+     "status": "A",
+     "path": "c.png",
+     "added": 0,
+     "removed": 0,
+     "binary": true
+    }
+   ],
+   "limit": 4,
+   "expected": [
+    "a/x/  ×2 +15 -5 A1 M1",
+    "a/y/3.ts  ×1 +0 -30 D1",
+    "b/4.md  ×1 +1 -1 M1",
+    "c.png  ×1 +0 -0 A1"
+   ]
+  },
+  {
+   "changes": [
+    {
+     "status": "A",
+     "path": "a/x/1.ts",
+     "added": 10,
+     "removed": 0,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "a/x/2.ts",
+     "added": 5,
+     "removed": 5,
+     "binary": false
+    },
+    {
+     "status": "D",
+     "path": "a/y/3.ts",
+     "added": 0,
+     "removed": 30,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "b/4.md",
+     "added": 1,
+     "removed": 1,
+     "binary": false
+    },
+    {
+     "status": "A",
+     "path": "c.png",
+     "added": 0,
+     "removed": 0,
+     "binary": true
+    }
+   ],
+   "limit": 1,
+   "expected": [
+    "a/  ×3 +15 -35 A1 M1 D1",
+    "b/  ×1 +1 -1 M1",
+    "c.png  ×1 +0 -0 A1"
+   ]
+  },
+  {
+   "changes": [
+    {
+     "status": "A",
+     "path": "p/1",
+     "added": 1,
+     "removed": 0,
+     "binary": false
+    },
+    {
+     "status": "A",
+     "path": "p/2",
+     "added": 1,
+     "removed": 0,
+     "binary": false
+    },
+    {
+     "status": "A",
+     "path": "q/3",
+     "added": 1,
+     "removed": 0,
+     "binary": false
+    },
+    {
+     "status": "A",
+     "path": "q/4",
+     "added": 1,
+     "removed": 0,
+     "binary": false
+    }
+   ],
+   "limit": 3,
+   "expected": [
+    "p/1  ×1 +1 -0 A1",
+    "p/2  ×1 +1 -0 A1",
+    "q/  ×2 +2 -0 A2"
+   ]
+  },
+  {
+   "changes": [
+    {
+     "status": "M",
+     "path": "🧰.ts",
+     "added": 1,
+     "removed": 0,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "ﬀ.ts",
+     "added": 1,
+     "removed": 0,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "z.ts",
+     "added": 1,
+     "removed": 0,
+     "binary": false
+    }
+   ],
+   "limit": 10,
+   "expected": [
+    "z.ts  ×1 +1 -0 M1",
+    "ﬀ.ts  ×1 +1 -0 M1",
+    "🧰.ts  ×1 +1 -0 M1"
+   ]
+  },
+  {
+   "changes": [
+    {
+     "status": "M",
+     "path": "deep/one/two/three/f.rs",
+     "added": 2,
+     "removed": 1,
+     "binary": false
+    }
+   ],
+   "limit": 1,
+   "expected": [
+    "deep/one/two/three/f.rs  ×1 +2 -1 M1"
+   ]
+  }
+ ],
+ "excerpts": [
+  {
+   "changes": [
+    {
+     "status": "M",
+     "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/T1/x.plan.md",
+     "added": 50,
+     "removed": 2,
+     "binary": false
+    },
+    {
+     "status": "A",
+     "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/T1/notes.md",
+     "added": 20,
+     "removed": 0,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "lib/README.md",
+     "added": 3,
+     "removed": 1,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "lib/🧬️schema/a.json",
+     "added": 5,
+     "removed": 0,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "lib/src/deep/x/a.rs",
+     "added": 30,
+     "removed": 10,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "lib/src/deep/x/b.rs",
+     "added": 100,
+     "removed": 0,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "lib/src/big.rs",
+     "added": 401,
+     "removed": 0,
+     "binary": false
+    },
+    {
+     "status": "D",
+     "path": "lib/old.rs",
+     "added": 0,
+     "removed": 20,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "img.png",
+     "added": 0,
+     "removed": 0,
+     "binary": true
+    },
+    {
+     "status": "M",
+     "path": "Cargo.lock",
+     "added": 10,
+     "removed": 10,
+     "binary": false
+    },
+    {
+     "status": "A",
+     "path": "t/🗑️generated/out.txt",
+     "added": 5,
+     "removed": 0,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "lib/src/zero.rs",
+     "added": 0,
+     "removed": 0,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "docs/a.feature",
+     "added": 2,
+     "removed": 0,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "lib/x.rs",
+     "added": 5,
+     "removed": 0,
+     "binary": false
+    }
+   ],
+   "max": 10,
+   "expected": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/T1/x.plan.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/T1/notes.md",
+    "lib/README.md",
+    "docs/a.feature",
+    "lib/🧬️schema/a.json",
+    "lib/src/deep/x/b.rs",
+    "lib/x.rs"
+   ]
+  },
+  {
+   "changes": [
+    {
+     "status": "M",
+     "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/T1/x.plan.md",
+     "added": 50,
+     "removed": 2,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "lib/README.md",
+     "added": 3,
+     "removed": 1,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "lib/x.rs",
+     "added": 5,
+     "removed": 0,
+     "binary": false
+    }
+   ],
+   "max": 2,
+   "expected": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/T1/x.plan.md",
+    "lib/README.md"
+   ]
+  },
+  {
+   "changes": [
+    {
+     "status": "M",
+     "path": "a/b/c/d/e/1.rs",
+     "added": 1,
+     "removed": 0,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "a/b/c/d/f/2.rs",
+     "added": 9,
+     "removed": 0,
+     "binary": false
+    },
+    {
+     "status": "M",
+     "path": "a/b/c/3.rs",
+     "added": 1,
+     "removed": 1,
+     "binary": false
+    }
+   ],
+   "max": 5,
+   "expected": [
+    "a/b/c/d/f/2.rs",
+    "a/b/c/3.rs"
+   ]
+  }
+ ],
+ "clip": [
+  {
+   "patch": "a\nbb\nccc\n",
+   "bytes": 5,
+   "kept": "a\nbb\n",
+   "dropped": 1
+  },
+  {
+   "patch": "abc",
+   "bytes": 10,
+   "kept": "abc",
+   "dropped": 0
+  },
+  {
+   "patch": "abc\ndef",
+   "bytes": 2,
+   "kept": "",
+   "dropped": 2
+  },
+  {
+   "patch": "é\nx\n",
+   "bytes": 1,
+   "kept": "",
+   "dropped": 2
+  },
+  {
+   "patch": "x\né\n",
+   "bytes": 3,
+   "kept": "x\n",
+   "dropped": 1
+  }
+ ],
+ "parse": [
+  {
+   "raw": ":100644 100644 aaa bbb M\u0000a.ts\u0000:000000 100644 000 ccc A\u0000b.png\u0000:100644 000000 ddd 000 D\u0000c d.md\u00003\t1\ta.ts\u0000-\t-\tb.png\u00000\t7\tc d.md\u0000",
+   "expected": [
+    {
+     "status": "M",
+     "path": "a.ts",
+     "added": 3,
+     "removed": 1,
+     "binary": false
+    },
+    {
+     "status": "A",
+     "path": "b.png",
+     "added": 0,
+     "removed": 0,
+     "binary": true
+    },
+    {
+     "status": "D",
+     "path": "c d.md",
+     "added": 0,
+     "removed": 7,
+     "binary": false
+    }
+   ]
+  },
+  {
+   "raw": "",
+   "expected": []
+  }
+ ],
+ "areas": [
+  {
+   "staged": [
+    "x/framework/a.ts",
+    ".agents/skills/x/SKILL.md",
+    ".agents/rules/r.md",
+    "🧰️framework/🛍️products/🦑️repo/x.rs",
+    "random.txt",
+    ".🧬semio/🦑️repo/🎫️tickets/a/b.plan.md"
+   ],
+   "expected": [
+    [
+     "ticket plans",
+     1
+    ],
+    [
+     ".agents",
+     1
+    ],
+    [
+     "repo",
+     2
+    ],
+    [
+     "product",
+     2
+    ],
+    [
+     "other staged paths",
+     1
+    ]
+   ]
+  },
+  {
+   "staged": [
+    "a/SKILL.md"
+   ],
+   "expected": []
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{
+  "_comment": "Hand-authored inputs for what a host could give out once every run of ours ended: available memory, the compressor's pages, the pressure, the floor and the authored shares. 2026-12-14: a 16 GB Mac with 62 percent of its memory free by the kernel's own reading refused every cargo run as unreachable because its pressure was not normal, which withholds the compressor share from the sample. The settled machine gets that share back. `possible` and `foreign` are derived by the independent Python oracle (`🐍️.py`), never by the code.",
+  "reclaimBasisPoints": 5000,
+  "budgetBasisPoints": 8500,
+  "cases": [
+    {"name": "normal-pressure-counts-nothing-twice", "total": 16384, "floor": 2048, "available": 3954, "compressed": 3632, "pressure": "normal", "ours": 0},
+    {"name": "warn-pressure-gets-the-compressor-share-back", "total": 16384, "floor": 2048, "available": 3954, "compressed": 3632, "pressure": "warn", "ours": 0},
+    {"name": "critical-pressure-too", "total": 16384, "floor": 2048, "available": 1000, "compressed": 8000, "pressure": "critical", "ours": 500},
+    {"name": "the-budget-share-still-caps", "total": 16384, "floor": 2048, "available": 12000, "compressed": 8000, "pressure": "warn", "ours": 0},
+    {"name": "no-compressor-reading-adds-nothing", "total": 16384, "floor": 2048, "available": 3954, "compressed": null, "pressure": "warn", "ours": 0}
+  ]
+}

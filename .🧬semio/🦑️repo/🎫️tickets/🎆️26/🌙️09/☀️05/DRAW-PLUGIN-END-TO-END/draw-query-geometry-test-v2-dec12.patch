@@ -1,0 +1,124 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🧪️tests/🔬️unit/🦀️.rs
+@@ -295,3 +295,67 @@
+  caller.bare_turn(grant,|cx|{cx.restore_clock_stride(semio_framework_job::ClockStride::new());DEADLINE_AT.store(READS.load(Ordering::Relaxed)+4,Ordering::Relaxed);let before=cx.fuel_remaining();job.advance_original(cx).unwrap();let spent=before-cx.fuel_remaining();assert!(spent>0&&spent<limit);assert!(cx.deadline_exceeded());Ok(())}).unwrap();
+  DEADLINE_AT.store(u64::MAX,Ordering::Relaxed);job.cancel();caller.bare_turn(grant,|cx|{let before=cx.fuel_remaining();assert!(job.advance_original(cx).is_err());assert_eq!(before,cx.fuel_remaining());Ok(())}).unwrap();close_raster(job);caller.retire_exact();
+ }
++
++
++#[semio_framework_async_macros::async_test]
++async fn geometry_query_prepares_image_quads_before_raster_samples_arrive() {
++    use semio_s_artifact_draw_drawing_scene_paint::scene::{
++        PaintedSceneLimits, PreparedPaint, PreparedSceneCloseJob, ScenePaintJob,
++        query::{PreparedSceneIdentity, PreparedScenePick, PreparedScenePickJob},
++    };
++    let fixture: Value = serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🎯️query/🔣️.json")).unwrap();
++    let rows: Vec<Value> = serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🎬️vector/🔣️.json")).unwrap();
++    let row = rows.iter().find(|row| row["name"] == fixture["source"]).unwrap();
++    let mut document = row["document"].clone();
++    document["assets"]["shared"]["samples"] = json!([]);
++    document["assets"]["shared"]["blob"] = fixture["asset"].clone();
++    let document: DrawingSnapshot = serde_json::from_value(document).unwrap();
++    assert!(document.assets.get("shared").unwrap().valid_storage());
++    let mut store = store::ArtifactStore::new::<::semio_os_kernel::os_store::ArtifactSnapshotPublication>(
++        store::os_store::document_materialize::create_document_envelope::<DrawingSnapshot, semio_s_artifact_draw_drawing_mutations::DrawingMutation>(
++            "drawing.drawing", "geometry-query-snapshot", document, None,
++            &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer,
++        ),
++        protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()),
++    ).await.unwrap();
++    store.install_document_store_owners_exact(::semio_os_kernel::os_store::document_store_owners::funded_bounded_artifact_store_owners().unwrap());
++    let authority = SceneIdentity { instance: 1, base: 1, generation: store.generation(), revision: store.content_revision() };
++    let read = store.snapshot_read().unwrap();
++    let mut job = DocumentVectorJob::from_snapshot_read_for_query(read, limits(&row["limits"]), resolution_limits());
++    let mut wallet = scene_test_work();
++    assert!((0..1024).any(|_| scene_turn!(job, 7, wallet).unwrap().done));
++    let plan = job.result().unwrap();
++    assert!(plan.assets.is_empty());
++    assert_eq!(output(&plan)["nodes"], neutral_value(&row["expected"]["nodes"]));
++
++    let mut paint = ScenePaintJob::new(plan, 0.001, PaintedSceneLimits {
++        max_nodes: 4, max_segments: 64, max_points: 128, max_contours: 8, max_work: 10_000,
++    });
++    assert!((0..1024).any(|_| scene_turn!(paint, 7, wallet).unwrap().done));
++    let painted = paint.result().unwrap();
++    let PreparedPaint::Image(quad) = &painted.geometry[0].paint else { panic!("image geometry is required") };
++    assert_eq!(neutral_value(&json!(quad)), neutral_value(&fixture["quad"]));
++    let identity = PreparedSceneIdentity { source: authority, build: 1, flatness: painted.flatness };
++    let points: Vec<[f64; 2]> = serde_json::from_value(fixture["points"].clone()).unwrap();
++    let hits: Vec<bool> = points.into_iter().map(|point| {
++        let mut pick = PreparedScenePickJob::new(identity, PreparedScenePick::Point {
++            point, tolerance: 0.0, required_flatness: painted.flatness,
++        }, 4).unwrap();
++        assert!((0..32).any(|_| pick.advance(painted, identity, 1).unwrap().done));
++        !pick.result(identity).unwrap().is_empty()
++    }).collect();
++    assert_eq!(json!(hits), fixture["hits"]);
++
++    let (mut paint_close, prepared) = paint.into_retirement();
++    semio_s_artifact_draw_drawing_scene::draw_scene_physical_close!(paint_close, 7);
++    let mut prepared = PreparedSceneCloseJob::new(prepared.unwrap());
++    semio_s_artifact_draw_drawing_scene::draw_scene_physical_close!(prepared, 7);
++    let (mut job_close, output) = job.into_retirement();
++    assert!(output.is_none());
++    while !job_close.private_is_empty() {
++        semio_s_artifact_draw_drawing_scene::draw_scene_physical_turn!(job_close, 7);
++    }
++    let returned = job_close.take_snapshot_read().unwrap().return_to_registry_witness().unwrap();
++    assert!(job_close.terminal_is_empty());
++    close_store(&mut store, returned);
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🎯️query/🔣️.json
+@@ -0,0 +1,51 @@
++{
++  "source": "affine image selection",
++  "asset": {
++    "width": 1,
++    "height": 1,
++    "format": "rgba8",
++    "blob": {
++      "version": 1,
++      "root": "2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a",
++      "size": 4,
++      "pages": 1
++    }
++  },
++  "quad": [
++    [
++      5,
++      7
++    ],
++    [
++      9,
++      7
++    ],
++    [
++      10,
++      10
++    ],
++    [
++      6,
++      10
++    ]
++  ],
++  "points": [
++    [
++      7.5,
++      8.5
++    ],
++    [
++      5.2,
++      9.5
++    ],
++    [
++      9.8,
++      7.2
++    ]
++  ],
++  "hits": [
++    true,
++    false,
++    false
++  ]
++}

@@ -41,7 +41,8 @@
           "lock": "bun.lock",
           "manifest": "package.json",
           "patch": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🩹️preview2-shim-patches/🟦️.ts",
-          "wasi": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🌐️wasi/🟦️.ts"
+          "wasi": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🌐️wasi/🟦️.ts",
+          "formats": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/📖️formats/🟦️.ts"
         },
         "dependencies": {
           "@bytecodealliance/jco-node-fs": "0.3.2"
@@ -59,6 +60,7 @@
         "archiveIntegrity",
         "patchSha256",
         "wasiSha256",
+        "formatsSha256",
         "outputs"
       ],
       "properties": {
@@ -89,6 +91,7 @@
           "type": "string",
           "pattern": "^[0-9a-f]{64}$"
         },
+        "formatsSha256": {"type":"string","pattern":"^[0-9a-f]{64}$"},
         "outputs": {
           "type": "array",
           "minItems": 15,

@@ -1,0 +1,99 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📖️archive-readback.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📖️archive-readback.rs
+@@ -30,15 +30,18 @@
+     Archive { start: u64, length: u64, schema_matches: bool },
+ }
+ 
++pub(super) enum BlobRecord { Put { start: u64, length: u64 }, Deleted }
+ pub(super) struct FolderScan {
+     pub valid_end: u64,
+     pub latest: Option<DocumentRecord>,
++    pub blob: Option<BlobRecord>,
+ }
+ 
+ pub(super) fn scan_folder(
+     file: &mut (impl Read + Seek), file_len: u64, document_id: &str, schema: Option<&str>, cancelled: &impl Fn() -> bool,
+ ) -> io::Result<FolderScan> {
+     let mut latest = None;
++    let mut blob = None;
+     let mut offset = 0;
+     let mut page = [0; PAGE];
+     while offset < file_len {
+@@ -84,10 +87,13 @@
+                 DocumentRecord::Archive { start: primary_offset, length: primary_length, schema_matches }
+             } else { DocumentRecord::Pair });
+         }
++        if matches_key && matches!(kind, BLOB_PUT_EVENT | BLOB_DELETE_EVENT) {
++            blob = Some(if kind == BLOB_PUT_EVENT { BlobRecord::Put { start: primary_offset, length: primary_length } } else { BlobRecord::Deleted });
++        }
+         offset = end;
+     }
+     check_cancelled(cancelled)?;
+-    Ok(FolderScan { valid_end: offset, latest })
++    Ok(FolderScan { valid_end: offset, latest, blob })
+ }
+ 
+ struct Record<'a, R> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📖️archive-source.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📖️archive-source.rs
+@@ -1,5 +1,5 @@
+ //! 📖 Selects the durable folder record and lends its exact bytes through bounded reads.
+-use super::{FolderEventLogStorage, archive_readback::{DocumentRecord, read_pages, scan_folder}};
++use super::{FolderEventLogStorage, archive_readback::{BlobRecord, DocumentRecord, read_pages, scan_folder}};
+ use std::fs::File;
+ use std::io::{self, ErrorKind, Read, Seek, SeekFrom};
+ 
+@@ -75,6 +75,53 @@
+         Ok(Some(NativeFolderArchiveSource { file, seal, offered: 0 }))
+     }
+ 
++    /// 📥️ Persists one authenticated page through the folder's existing durable blob event path.
++    pub async fn put_blob_page(&self, hash: &str, bytes: &[u8], cancelled: &impl Fn() -> bool) -> io::Result<()> {
++        if cancelled() { return Err(io::Error::new(ErrorKind::Interrupted, "blob page publication cancelled")); }
++        if bytes.len() > 65536 || semio_framework_hash::hash_bytes(bytes) != hash {
++            return Err(io::Error::new(ErrorKind::InvalidInput, "blob page content or extent does not match its identity"));
++        }
++        let stored = semio_os_store_space_member::lifted_store::BlobStore::put(self, bytes, "application/vnd.semio.blob-page").await
++            .map_err(|error| io::Error::other(error.to_string()))?;
++        if stored.hash != hash || stored.size != bytes.len() as u64 { return Err(io::Error::new(ErrorKind::InvalidData, "blob store returned a different identity")); }
++        if cancelled() { return Err(io::Error::new(ErrorKind::Interrupted, "blob page publication cancelled")); }
++        Ok(())
++    }
++
++    /// 📦️ Opens one verified bounded immutable blob event without materializing the event log.
++    pub fn open_blob_page_source(&self, hash: &str, cancelled: &impl Fn() -> bool) -> io::Result<Option<NativeFolderArchiveSource>> {
++        const MAXIMUM_PAGE: usize = 65536;
++        if hash.len() != 64 || !hash.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) {
++            return Err(io::Error::new(ErrorKind::InvalidInput, "blob page requires a canonical BLAKE3 hash"));
++        }
++        let _guard = self.writer.try_lock().map_err(|_| io::Error::new(ErrorKind::WouldBlock, "folder event writer busy"))?;
++        let mut file = match File::open(self.event_path()) {
++            Ok(file) => file,
++            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
++            Err(error) => return Err(error),
++        };
++        file.try_lock_shared().map_err(|error| io::Error::new(ErrorKind::WouldBlock, error))?;
++        let length = file.metadata()?.len();
++        let scan = scan_folder(&mut file, length, hash, None, cancelled)?;
++        let Some(BlobRecord::Put { start, length }) = scan.blob else { return Ok(None); };
++        let extent = usize::try_from(length).ok().filter(|length| *length <= MAXIMUM_PAGE)
++            .ok_or_else(|| io::Error::new(ErrorKind::InvalidData, "stored blob exceeds the bounded page limit"))?;
++        file.seek(SeekFrom::Start(start))?;
++        let mut page = [0; FOLDER_ARCHIVE_PAGE_BYTES];
++        let mut digest = semio_framework_hash::Hasher::new();
++        let mut sha = semio_framework_hash::Sha256::new();
++        read_pages(&mut file, length, &mut page, cancelled, |part| { digest.update(part); sha.update(part); Ok(()) })?;
++        if digest.finalize().to_hex() != hash { return Err(io::Error::new(ErrorKind::InvalidData, "stored blob content hash mismatch")); }
++        let seal = NativeFolderArchiveSeal { start, extent, sha256: sha.finalize() };
++        file.unlock()?;
++        Ok(Some(NativeFolderArchiveSource { file, seal, offered: 0 }))
++    }
++
++    /// 🪪️ Checks that the same authenticated page record is still the latest live version.
++    pub fn blob_page_source_is_current(&self, hash: &str, seal: NativeFolderArchiveSeal, cancelled: &impl Fn() -> bool) -> io::Result<bool> {
++        Ok(self.open_blob_page_source(hash, cancelled)?.is_some_and(|source| source.seal() == seal))
++    }
++
+     /// 🪪 A superseding record, changed schema, or changed bytes invalidates the previous record seal.
+     pub fn archive_source_is_current(
+         &self, document: &str, schema: &str, seal: NativeFolderArchiveSeal, maximum_bytes: usize, cancelled: &impl Fn() -> bool,

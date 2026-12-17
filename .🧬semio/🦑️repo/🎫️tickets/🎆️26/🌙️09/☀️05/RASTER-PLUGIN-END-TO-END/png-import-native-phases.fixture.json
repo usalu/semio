@@ -1,0 +1,56 @@
+[
+  {
+    "name": "receiving",
+    "started": false,
+    "bytes": false,
+    "pngStarted": false,
+    "pngReady": false,
+    "decoded": false,
+    "phase": "receiving"
+  },
+  {
+    "name": "base64",
+    "started": true,
+    "bytes": false,
+    "pngStarted": false,
+    "pngReady": false,
+    "decoded": false,
+    "phase": "base64"
+  },
+  {
+    "name": "png-before-constructor",
+    "started": true,
+    "bytes": true,
+    "pngStarted": false,
+    "pngReady": false,
+    "decoded": false,
+    "phase": "png"
+  },
+  {
+    "name": "png-active",
+    "started": true,
+    "bytes": false,
+    "pngStarted": true,
+    "pngReady": false,
+    "decoded": false,
+    "phase": "png"
+  },
+  {
+    "name": "candidate",
+    "started": true,
+    "bytes": false,
+    "pngStarted": true,
+    "pngReady": true,
+    "decoded": false,
+    "phase": "candidate"
+  },
+  {
+    "name": "publication",
+    "started": true,
+    "bytes": false,
+    "pngStarted": true,
+    "pngReady": true,
+    "decoded": true,
+    "phase": "publication"
+  }
+]

@@ -1,0 +1,9 @@
+# Restore group selection through the Store reply
+
+The staged restore group decision now advances on the Store's original reply port. It reprojects the sealed worksheet root and saved sheetData under the same Work issuer. It checks the virtual restored worksheet first and checks the current worksheet only after a valid restored scan misses. The result remains private to the decision owner until the later Store turn uses it. Both branches share one bounded scanner and return its scratch storage before the underlying worksheet and saved-payload aliases retire. The group proof is shaped for the existing restore qualifier. The independent exterior and returned-owner proofs remain separate requirements.
+
+An exact-grant run exposed a restore-specific stall. The scanner narrows its grant for the virtual worksheet header, but the prior selection quote omitted that header and its Work unit. The shared quote now includes both, allowing the scan to advance with the announced grant. Forward selection continues through the same scan implementation.
+
+Eleven joined Rust fixture laws passed in `20261213T094946118Z-18169-k9jbgm`. They cover forward and restored inputs, saved-first selection, fallback after a genuine miss, malformed overlap, short grants, a substituted saved source and cancellation with live aliases. The staged scanner and gate run directly with modeled source projection, relation input and Store transport. The SQLite implementation independently agreed on all eight language-neutral restore-group cases in `20261213T095006137Z-18447-jzukpt`.
+
+The live registered Store still needs the composite array preparation through exterior comparison, group validation, worksheet writing, history and close. Latest host sampling shows the local volume remains under its hard disk floor, the fleet has zero ready workers, and existing browser captures cover earlier cuts. No shared product files changed.

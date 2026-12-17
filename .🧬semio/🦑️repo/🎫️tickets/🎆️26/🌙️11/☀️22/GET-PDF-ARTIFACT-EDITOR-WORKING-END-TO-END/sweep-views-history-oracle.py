@@ -1,6 +1,6 @@
 """🔮️ Third-party oracle of the views-and-history sweep: reads a saved PDF with pymupdf and pypdf and checks facts.
 
-Usage: `uv run --offline --with pymupdf==1.26.7 --with pypdf python -I sweep-views-history-oracle.py <pdf> [title=X] [has=X] [lacks=X] [pages=N] [rotation=P:D] [box=P:l,b,r,t] [info=Key:Value] [pagehas=P:Text] [pagelacks=P:Text] [position=P:X,Y:Text]`
+Usage: `uv run --offline --with pymupdf==1.26.7 --with pypdf python -I sweep-views-history-oracle.py <pdf> [title=X] [has=X] [lacks=X] [pages=N] [rotation=P:D] [box=P:l,b,r,t] [info=Key:Value] [info-missing=Key] [pagehas=P:Text] [pagelacks=P:Text] [position=P:X,Y:Text]`
 Reports one JSON line and exits 1 when any check fails. Page indexes are zero-based and positions use PDF user space.
 """
 import json
@@ -40,6 +40,11 @@ for check in sys.argv[2:]:
         name, _, expected = value.partition(":")
         if facts["info"].get("/" + name) != expected:
             failures.append(f"info {name} {facts['info'].get('/' + name)!r} != {expected!r}")
+        if name.lower() in mu.metadata and mu.metadata[name.lower()] != expected:
+            failures.append(f"PyMuPDF info {name} {mu.metadata[name.lower()]!r} != {expected!r}")
+    elif key == "info-missing":
+        if "/" + value in facts["info"] or mu.metadata.get(value.lower()) not in (None, ""):
+            failures.append(f"info {value} remains: {facts['info'].get('/' + value)!r}/{mu.metadata.get(value.lower())!r}")
     elif key == "crop":
         page, _, box = value.partition(":")
         pdf_box = [round(float(v)) for v in py.pages[int(page)].cropbox]

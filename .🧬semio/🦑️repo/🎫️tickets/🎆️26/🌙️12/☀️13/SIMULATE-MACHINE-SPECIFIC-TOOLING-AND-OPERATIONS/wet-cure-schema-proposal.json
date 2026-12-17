@@ -1,0 +1,73 @@
+{
+  "measure": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "measure",
+      "durationSeconds",
+      "blanketWidth",
+      "blanketDepth",
+      "pose"
+    ],
+    "properties": {
+      "measure": {
+        "const": "wetCure"
+      },
+      "durationSeconds": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "blanketWidth": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "blanketDepth": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "pose": {
+        "$ref": "#/$defs/Process3dPose"
+      }
+    }
+  },
+  "recipe": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "recipe",
+      "duration",
+      "width",
+      "depth"
+    ],
+    "properties": {
+      "recipe": {
+        "const": "wetCure"
+      },
+      "duration": {
+        "type": "string",
+        "minLength": 1
+      },
+      "width": {
+        "type": "string",
+        "minLength": 1
+      },
+      "depth": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "state": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "moistCuringSeconds"
+    ],
+    "properties": {
+      "moistCuringSeconds": {
+        "type": "number",
+        "minimum": 0
+      }
+    }
+  }
+}

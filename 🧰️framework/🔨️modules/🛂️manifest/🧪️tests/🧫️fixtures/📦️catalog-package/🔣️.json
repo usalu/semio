@@ -4,7 +4,10 @@
   "role": "plugin",
   "manifest": {
     "pluginId": "contract-test",
-    "label": "Contract Test",
+    "label": {
+      "native": { "en": "Contract Test", "de": "Vertragstest" },
+      "reuse": { "en": "Contract Test", "de": "Vertragstest" }
+    },
     "version": "0.1.0",
     "apps": [],
     "examples": []

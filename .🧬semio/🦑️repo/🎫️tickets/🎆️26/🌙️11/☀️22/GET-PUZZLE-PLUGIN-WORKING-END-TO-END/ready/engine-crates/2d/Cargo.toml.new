@@ -1,0 +1,132 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-s-artifact-puzzle-2d-mutations"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Component crate of semio-s-artifact-puzzle-2d: mutations"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+machine = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🔄️machine/📦️packages/🦀️rust", package = "semio-framework-machine" }
+pack = { workspace = true }
+semio-framework = { workspace = true }
+semio-framework-2d = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📦️packages/🦀️rust" }
+semio-framework-action-bus = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎯️action-bus/📦️packages/🦀️rust" }
+semio-framework-artifact-reference = { workspace = true }
+semio-framework-async = { workspace = true }
+semio-framework-canvas = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖼️canvas/📦️packages/🦀️rust" }
+semio-framework-diagnostic = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
+semio-framework-dsl = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/📦️packages/🦀️rust" }
+semio-framework-dsl-record = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
+semio-framework-geometry = { workspace = true }
+semio-framework-graph-drawing = { workspace = true }
+semio-framework-graph-manifest = { workspace = true }
+semio-framework-hash = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-os-command = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/📦️packages/🦀️rust" }
+semio-os-infinite = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-os-store-one-item = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📦️packages/🦀️rust" }
+semio-framework-pack-json = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-plugin = { workspace = true }
+semio-framework-schema = { workspace = true }
+semio-framework-schema-composition = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📦️packages/🦀️rust" }
+semio-framework-schema-registry = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust" }
+semio-framework-schema-state = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
+semio-framework-tool-machine = { workspace = true }
+semio-framework-tool-run = { workspace = true }
+semio-framework-tool-run-actions = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏯️tool-run/🕹️actions/📦️packages/🦀️rust" }
+semio-framework-trace = { workspace = true }
+semio-ui-contract = { workspace = true }
+semio-ui-locale = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+semio-ui-scene = { workspace = true }
+semio-framework-value = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-persistent = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
+semio-framework-value-derive = { workspace = true }
+semio-s-artifact-puzzle-2d-mut-any = { path = "../../../../../🧬️mutations/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-2d-mut-any-2 = { path = "../../../../../🧬️mutations/🟢️node/🔒change-node-locked/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-2d-mut-any-3 = { path = "../../../../../🧬️mutations/📚️catalog/🆔change-manifest-id/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-2d-mut-any-4 = { path = "../../../../../🧬️mutations/🔌️handle/🪢️connect-handles/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-2d-records = { path = "../../../../../🧱️records/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-2d-schema = { path = "../../../../../📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-2d-diff = { path = "../../../../../🔺️diff/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-2d-snapshot = { path = "../../../../📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-3d-inferences = { workspace = true }
+semio-s-artifact-stdio-dxf = { workspace = true }
+semio-s-artifact-stdio-json = { workspace = true }
+semio-s-artifact-stdio-png = { workspace = true }
+semio-s-artifact-stdio-semio-drawing = { workspace = true }
+semio-s-artifact-stdio-svg = { workspace = true }
+semio-s-artifact-stdio-txt = { workspace = true }
+semio-s-plugin-puzzle-board-scene = { workspace = true }
+semio-s-plugin-puzzle-jobs = { workspace = true }
+semio-s-plugin-puzzle-retained = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+semio-s-artifact-puzzle-2d-records = { path = "../../../../../🧱️records/📦️packages/🦀️rust", features = ["testkit"] }
+geo = { version = "0.31.0", default-features = false }
+semio-framework-async-macros = { workspace = true }
+semio-framework-canvas = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖼️canvas/📦️packages/🦀️rust", features = ["testkit"] }
+semio-framework-dispatch-macros = { workspace = true }
+semio-framework-job-worker = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧵️job/👷️worker/📦️packages/🦀️rust", features = ["testkit"] }
+semio-framework-job-worker-authority = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧵️job/👷️worker/🎟️authority/📦️packages/🦀️rust", features = ["testkit"] }
+semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
+semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
+semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
+semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
+semio-framework-test-original-snapshot-owners = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
+semio-s-plugin-puzzle-jobs = { workspace = true, features = ["testing"] }
+semio-s-plugin-puzzle-retained = { workspace = true, features = ["testing"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+semio-s-artifact-puzzle-2d-mut-any-10 = { path = "../../../../../🧬️mutations/✋️selection/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-2d-mut-any = { path = "../../../../../🧬️mutations/📦️packages/🦀️rust", features = ["testkit"] }
+semio-s-artifact-puzzle-2d-mut-any-2 = { path = "../../../../../🧬️mutations/🟢️node/🔒change-node-locked/📦️packages/🦀️rust", features = ["testkit"] }
+semio-s-artifact-puzzle-2d-mut-any-3 = { path = "../../../../../🧬️mutations/📚️catalog/🆔change-manifest-id/📦️packages/🦀️rust", features = ["testkit"] }
+semio-s-artifact-puzzle-2d-mut-any-4 = { path = "../../../../../🧬️mutations/🔌️handle/🪢️connect-handles/📦️packages/🦀️rust", features = ["testkit"] }
+semio-s-artifact-puzzle-2d-schema = { path = "../../../../../📦️packages/🦀️rust", features = ["testkit"] }
+semio-s-artifact-puzzle-2d-snapshot = { path = "../../../../📦️packages/🦀️rust", features = ["testkit"] }
+
+[target.'cfg(all(target_arch = "wasm32", not(target_env = "p2")))'.dependencies]
+wasm-bindgen = { workspace = true }
+js-sys = { workspace = true }
+web-sys = { version = "0.3.98", features = ["HtmlCanvasElement"] }
+
+[features]
+testkit = ["semio-s-artifact-puzzle-2d-mut-any/testkit", "semio-s-artifact-puzzle-2d-mut-any-2/testkit", "semio-s-artifact-puzzle-2d-mut-any-3/testkit", "semio-s-artifact-puzzle-2d-mut-any-4/testkit", "semio-s-artifact-puzzle-2d-records/testkit", "semio-s-artifact-puzzle-2d-schema/testkit", "semio-s-artifact-puzzle-2d-snapshot/testkit"]
+
+[[test]]
+name = "typed-json"
+path = "../../../../../🧬️mutations/🧪️tests/📝️typed-json/🦀️.rs"
+
+[[test]]
+name = "retained-mutation"
+required-features = ["testkit"]
+path = "../../../../../🧬️mutations/🧳️retained/🧪️tests/🦀️.rs"
+
+[[test]]
+name = "retained-clone"
+required-features = ["testkit"]
+path = "../../🦀️.rs"
+
+[[test]]
+name = "wire-format-guard"
+required-features = ["testkit"]
+path = "../../../../../../🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️wire-format-guard/🦀️.rs"
+
+[[test]]
+name = "unit"
+required-features = ["testkit"]
+path = "../../../../../🧬️mutations/🧪️tests/🔬️unit/🦀️.rs"

@@ -1,0 +1,35 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-puzzle-2d-literal-id-inverse"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Component crate of semio-s-artifact-puzzle-2d: literal-id inverse preparation"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-framework-value = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-persistent = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
+semio-os-kernel = { workspace = true }
+semio-s-artifact-puzzle-2d-diff = { path = "../../../../🔺️diff/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-2d-mutations = { path = "../../../../📸️snapshot/🧪️tests/🧬️retained-clone/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-2d-records = { path = "../../../../🧱️records/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-2d-schema = { path = "../../../../📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-2d-snapshot = { path = "../../../../📸️snapshot/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-s-artifact-puzzle-2d-records = { path = "../../../../🧱️records/📦️packages/🦀️rust", features = ["testkit"] }
+semio-s-artifact-puzzle-2d-schema = { path = "../../../../📦️packages/🦀️rust", features = ["testkit"] }
+semio-s-artifact-puzzle-2d-snapshot = { path = "../../../../📸️snapshot/📦️packages/🦀️rust", features = ["testkit"] }
+semio-s-artifact-puzzle-2d-mutations = { path = "../../../../📸️snapshot/🧪️tests/🧬️retained-clone/📦️packages/🦀️rust", features = ["testkit"] }
+
+[features]
+testkit = ["semio-s-artifact-puzzle-2d-records/testkit", "semio-s-artifact-puzzle-2d-schema/testkit", "semio-s-artifact-puzzle-2d-snapshot/testkit", "semio-s-artifact-puzzle-2d-mutations/testkit"]

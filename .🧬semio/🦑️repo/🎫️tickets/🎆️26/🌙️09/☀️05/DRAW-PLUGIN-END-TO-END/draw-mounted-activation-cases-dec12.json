@@ -1,0 +1,22 @@
+[
+  [
+    "exact-live",
+    true,
+    true
+  ],
+  [
+    "foreign-live",
+    false,
+    false
+  ],
+  [
+    "exact-revoked",
+    true,
+    false
+  ],
+  [
+    "exact-dropped",
+    true,
+    false
+  ]
+]

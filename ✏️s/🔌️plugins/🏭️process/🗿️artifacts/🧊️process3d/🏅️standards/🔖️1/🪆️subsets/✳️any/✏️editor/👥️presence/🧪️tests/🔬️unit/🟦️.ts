@@ -30,7 +30,7 @@ test("the shared presence fixture conforms to the generated schema and the gener
   }
   for (const state of states) {
     expect(validate(state), JSON.stringify(validate.errors)).toBe(true);
-    expect(parseProcess3dPresence(state)).toEqual(state);
+    expect(parseProcess3dPresence(state) as unknown).toEqual(state);
   }
   expect(validate({ ...fixture.default, activeUtilityId: "cut" })).toBe(false);
   expect(validate({ engagementInput: "" })).toBe(false);

@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "phase": "root",
+      "changes": false
+    },
+    {
+      "phase": "a",
+      "changes": true
+    },
+    {
+      "phase": "b",
+      "changes": false
+    }
+  ],
+  "dependency": {
+    "before": "first",
+    "after": "second",
+    "changes": true
+  }
+}

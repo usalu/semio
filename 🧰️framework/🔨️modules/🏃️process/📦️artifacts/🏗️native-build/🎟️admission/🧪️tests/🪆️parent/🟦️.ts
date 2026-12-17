@@ -17,7 +17,7 @@ const MiB=1<<20,base=requests.requests.valid[0]! as unknown as AdmitRequestV1,pa
 const unit=(crate:string):AdmitRequestV1=>({...base,crate,package:crate,crateTypes:["lib"],target:"host",externs:[],pid:1});
 const history=(units:Readonly<Record<string,number>>)=>new Map<string,readonly UnitObservationV1[]>(Object.entries(units).map(([crate,peak])=>{
  const key=unitKeyV1(unit(crate),pass.profile);
- return [key,[{v:1,key,peakRssBytes:peak*MiB,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]];
+ return [key,[{v:1,key,peakRssBytes:peak*MiB,peakChargedBytes:peak*MiB,pressured:false,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]];
 }));
 const connect=(endpoint:string,request:CachedRequestV1|Omit<AdmitRequestV1,"op">&{op:"admit"|"probe"})=>{
  const socket=createConnection(endpoint),queue:Record<string,unknown>[]=[],readers:((reply:Record<string,unknown>)=>void)[]=[];

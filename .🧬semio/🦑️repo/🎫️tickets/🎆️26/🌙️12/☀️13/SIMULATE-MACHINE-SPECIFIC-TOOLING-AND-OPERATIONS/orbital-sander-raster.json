@@ -1,0 +1,166 @@
+{
+  "units": "metres",
+  "cases": [
+    {
+      "id": "flat-face",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.24,
+          0.16,
+          0.02
+        ]
+      ],
+      "certifiedTimber": true,
+      "tool": {
+        "padRadius": 0.04,
+        "orbitRadius": 0.0025,
+        "abrasionDepth": 0.0003,
+        "minRemaining": 0.003,
+        "rowPitch": 0.04,
+        "headRadius": 0.055,
+        "headHeight": 0.1,
+        "grit": 120,
+        "grainAngle": 0,
+        "orbitHz": 100,
+        "feedSpeed": 0.04
+      },
+      "occupied": [],
+      "accepted": true,
+      "expected": {
+        "passes": 5,
+        "remaining": 0.0197,
+        "maximumRemoval": 0.00001152
+      }
+    },
+    {
+      "id": "thin-stock",
+      "from": "flat-face",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.24,
+          0.16,
+          0.0032
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "unsupported-material",
+      "from": "flat-face",
+      "certifiedTimber": false,
+      "accepted": false
+    },
+    {
+      "id": "open-raster-gap",
+      "from": "flat-face",
+      "tool": {
+        "rowPitch": 0.08
+      },
+      "accepted": false
+    },
+    {
+      "id": "eccentric-exceeds-pad",
+      "from": "flat-face",
+      "tool": {
+        "orbitRadius": 0.04
+      },
+      "accepted": false
+    },
+    {
+      "id": "head-collision",
+      "from": "flat-face",
+      "occupied": [
+        [
+          [
+            0.1,
+            0.1,
+            0.07
+          ],
+          [
+            0.11,
+            0.11,
+            0.08
+          ]
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "pad-edge-collision",
+      "from": "flat-face",
+      "occupied": [
+        [
+          [
+            0.255,
+            0.05,
+            0.019
+          ],
+          [
+            0.265,
+            0.06,
+            0.021
+          ]
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "clear-neighbor",
+      "from": "flat-face",
+      "occupied": [
+        [
+          [
+            0.4,
+            0.4,
+            0.02
+          ],
+          [
+            0.41,
+            0.41,
+            0.03
+          ]
+        ]
+      ],
+      "accepted": true,
+      "expected": {
+        "passes": 5,
+        "remaining": 0.0197,
+        "maximumRemoval": 0.00001152
+      }
+    },
+    {
+      "id": "bad-grit",
+      "from": "flat-face",
+      "tool": {
+        "grit": 0
+      },
+      "accepted": false
+    },
+    {
+      "id": "excessive-passes",
+      "from": "flat-face",
+      "tool": {
+        "rowPitch": 0.00001
+      },
+      "accepted": false
+    },
+    {
+      "id": "invalid-orbit-frequency",
+      "from": "flat-face",
+      "tool": {
+        "orbitHz": 0
+      },
+      "accepted": false
+    }
+  ]
+}

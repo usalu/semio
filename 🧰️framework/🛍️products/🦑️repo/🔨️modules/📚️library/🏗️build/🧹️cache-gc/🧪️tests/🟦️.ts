@@ -371,6 +371,13 @@ test("the command refuses unknown, repeated and misplaced options in both langua
  expect(existsSync(join(workspace,"r/cache/old/a.bin"))).toBe(true);
 });
 
+test("scoped idle gc accepts its option through the complete ledger command",async()=>{
+ reset();const path=file("r/cache/t1/old/a",100,30*DAY),output:string[]=[],context={workspace,environment:{SEMIO_LANGUAGE:"en"},write:(line:string)=>output.push(line),ledger,partitions};
+ expect(cacheArgumentsV1(["gc","--idle","--dry-run","--area=t1"],ledger)).toMatchObject({operation:"gc",dryRun:true,only:new Set(["t1"])});
+ expect(await runCacheLedgerCommandV1(["gc","--idle","--dry-run","--area=t1"],context,ports())).toBe(0);expect(existsSync(path)).toBe(true);
+ for(const args of [["status","--idle"],["verify","--idle"],["dedupe","--idle"],["gc","--idle=1"],["gc","--idle","--idle"]])expect(()=>cacheArgumentsV1(args,ledger),args.join(" ")).toThrow();
+});
+
 test("the default status walks nothing: unmeasured sizes are unknown, recorded ones carry their age, and only deep walks and records",async()=>{
  reset();
  mkdirSync(join(workspace,".cache/b/a/m"),{recursive:true});

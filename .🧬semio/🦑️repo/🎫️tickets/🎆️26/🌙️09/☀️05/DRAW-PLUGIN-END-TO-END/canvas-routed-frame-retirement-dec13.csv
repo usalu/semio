@@ -1,0 +1,7 @@
+case,frame_token,target_token,append_steps,scene_owners,node_steps,draw_steps,has_grant,draw_error,expected,steps,target_kept
+active_append,7,7,2,1,1,2,1,0,ready,7,0
+foreign_append,7,9,2,1,0,1,1,0,ready,4,9
+no_append,0,0,0,2,0,1,1,0,ready,4,0
+no_append_grant,7,7,2,0,0,1,0,0,pending,1,7
+no_scene_grant,0,0,0,1,0,1,0,0,pending,1,0
+draw_fault,0,0,0,1,1,0,1,1,fault,3,0

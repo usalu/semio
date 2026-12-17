@@ -1,0 +1,476 @@
+{
+ "$comment": "💾️ Authored disk admissions: the lanes of a pool (`bytes` the recorded size, `claimed` a running build), the lane a build asks for (`chosen` a warm lane, none a new one), its flavour and the free bytes of the image, with the deferral that makes it wait (`null` admits). Read by the TypeScript test, the independent Python oracle and the native Rust test.",
+ "gib": 1073741824,
+ "declaredFootprintBytes": 4294967296,
+ "admission": [
+  {
+   "id": "the first build is never held, however little the image has free",
+   "lanes": [
+    {
+     "id": "b",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 12884901888,
+     "flavour": "r",
+     "held": true
+    }
+   ],
+   "chosen": null,
+   "flavour": "r",
+   "freeBytes": 1073741824,
+   "expect": null
+  },
+  {
+   "id": "an unknown volume admits",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": null,
+     "flavour": "r"
+    },
+    {
+     "id": "b",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 12884901888,
+     "flavour": "r",
+     "held": true
+    }
+   ],
+   "chosen": null,
+   "flavour": "r",
+   "freeBytes": null,
+   "expect": null
+  },
+  {
+   "id": "a new lane beside one still growing waits when the image cannot hold both",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": null,
+     "flavour": "r"
+    },
+    {
+     "id": "b",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 12884901888,
+     "flavour": "r",
+     "held": true
+    }
+   ],
+   "chosen": null,
+   "flavour": "r",
+   "freeBytes": 21474836480,
+   "expect": {
+    "needBytes": 12884901888,
+    "reservedBytes": 12884901888,
+    "freeBytes": 21474836480,
+    "reclaimableBytes": 0
+   }
+  },
+  {
+   "id": "the same lane is admitted once the image holds both footprints",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": null,
+     "flavour": "r"
+    },
+    {
+     "id": "b",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 12884901888,
+     "flavour": "r",
+     "held": true
+    }
+   ],
+   "chosen": null,
+   "flavour": "r",
+   "freeBytes": 25769803776,
+   "expect": null
+  },
+  {
+   "id": "a warm lane that is already full needs no growth and is admitted beside a running build",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": null,
+     "flavour": "r"
+    },
+    {
+     "id": "b",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 12884901888,
+     "flavour": "r"
+    }
+   ],
+   "chosen": "b",
+   "flavour": "r",
+   "freeBytes": 12884901888,
+   "expect": null
+  },
+  {
+   "id": "a warm lane that is half grown needs only the rest",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": null,
+     "flavour": "r"
+    },
+    {
+     "id": "b",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 6442450944,
+     "flavour": "r"
+    },
+    {
+     "id": "c",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kc",
+     "bytes": 12884901888,
+     "flavour": "r",
+     "held": true
+    }
+   ],
+   "chosen": "b",
+   "flavour": "r",
+   "freeBytes": 18253611008,
+   "expect": {
+    "needBytes": 6442450944,
+    "reservedBytes": 12884901888,
+    "freeBytes": 18253611008,
+    "reclaimableBytes": 0
+   }
+  },
+  {
+   "id": "a running build that reached its footprint reserves nothing",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": 12884901888,
+     "flavour": "r"
+    },
+    {
+     "id": "b",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 12884901888,
+     "flavour": "r",
+     "held": true
+    }
+   ],
+   "chosen": null,
+   "flavour": "r",
+   "freeBytes": 1073741824,
+   "expect": null
+  },
+  {
+   "id": "without evidence the declared default footprint is reserved",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": null,
+     "flavour": null
+    }
+   ],
+   "chosen": null,
+   "flavour": null,
+   "freeBytes": 7516192768,
+   "expect": {
+    "needBytes": 4294967296,
+    "reservedBytes": 4294967296,
+    "freeBytes": 7516192768,
+    "reclaimableBytes": 0
+   }
+  },
+  {
+   "id": "the declared default is covered at exactly twice its size",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": null,
+     "flavour": null
+    }
+   ],
+   "chosen": null,
+   "flavour": null,
+   "freeBytes": 8589934592,
+   "expect": null
+  },
+  {
+   "id": "idle lanes that could go count as room",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": null,
+     "flavour": "r"
+    },
+    {
+     "id": "b",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 12884901888,
+     "flavour": "r"
+    }
+   ],
+   "chosen": null,
+   "flavour": "r",
+   "freeBytes": 21474836480,
+   "expect": null
+  },
+  {
+   "id": "held, product and retained idle lanes are no room",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": null,
+     "flavour": "r"
+    },
+    {
+     "id": "b",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 12884901888,
+     "flavour": "r",
+     "held": true
+    },
+    {
+     "id": "c",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kc",
+     "bytes": 3221225472,
+     "flavour": "r",
+     "product": true
+    },
+    {
+     "id": "d",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kd",
+     "bytes": 3221225472,
+     "flavour": "r",
+     "retained": true
+    }
+   ],
+   "chosen": null,
+   "flavour": "r",
+   "freeBytes": 21474836480,
+   "expect": {
+    "needBytes": 12884901888,
+    "reservedBytes": 12884901888,
+    "freeBytes": 21474836480,
+    "reclaimableBytes": 0
+   }
+  },
+  {
+   "id": "the footprint is learned per flavour",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": 2147483648,
+     "flavour": "p"
+    },
+    {
+     "id": "b",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 8589934592,
+     "flavour": "p"
+    }
+   ],
+   "chosen": null,
+   "flavour": "r",
+   "freeBytes": 9663676416,
+   "expect": {
+    "needBytes": 4294967296,
+    "reservedBytes": 6442450944,
+    "freeBytes": 9663676416,
+    "reclaimableBytes": 0
+   }
+  },
+  {
+   "id": "the footprint of another flavour is covered at its own sum",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": 2147483648,
+     "flavour": "p"
+    },
+    {
+     "id": "b",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 8589934592,
+     "flavour": "p"
+    }
+   ],
+   "chosen": null,
+   "flavour": "r",
+   "freeBytes": 10737418240,
+   "expect": null
+  },
+  {
+   "id": "every running build reserves its own growth",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": null,
+     "flavour": "r"
+    },
+    {
+     "id": "e",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ke",
+     "bytes": null,
+     "flavour": "r"
+    },
+    {
+     "id": "b",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 12884901888,
+     "flavour": "r",
+     "held": true
+    }
+   ],
+   "chosen": null,
+   "flavour": "r",
+   "freeBytes": 32212254720,
+   "expect": {
+    "needBytes": 12884901888,
+    "reservedBytes": 25769803776,
+    "freeBytes": 32212254720,
+    "reclaimableBytes": 0
+   }
+  },
+  {
+   "id": "every running build is covered by a free image of the sum",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": null,
+     "flavour": "r"
+    },
+    {
+     "id": "e",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ke",
+     "bytes": null,
+     "flavour": "r"
+    },
+    {
+     "id": "b",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 12884901888,
+     "flavour": "r",
+     "held": true
+    }
+   ],
+   "chosen": null,
+   "flavour": "r",
+   "freeBytes": 38654705664,
+   "expect": null
+  }
+ ],
+ "demand": [
+  {
+   "id": "a lane that failed as disk full demands the whole image although it held less when it was cut short",
+   "full": true,
+   "capacityBytes": 33285996544,
+   "observedBytes": 18253611008,
+   "expect": 33285996544
+  },
+  {
+   "id": "a lane that held more than the image reports keeps what it held",
+   "full": true,
+   "capacityBytes": 33285996544,
+   "observedBytes": 38654705664,
+   "expect": 38654705664
+  },
+  {
+   "id": "a lane that ended normally demands what it held",
+   "full": false,
+   "capacityBytes": 33285996544,
+   "observedBytes": 18253611008,
+   "expect": 18253611008
+  },
+  {
+   "id": "a failed lane that held nothing yet still demands the image",
+   "full": true,
+   "capacityBytes": 17179869184,
+   "observedBytes": 0,
+   "expect": 17179869184
+  },
+  {
+   "id": "a normal lane on a bigger image demands only what it held",
+   "full": false,
+   "capacityBytes": 68719476736,
+   "observedBytes": 5368709120,
+   "expect": 5368709120
+  }
+ ]
+}

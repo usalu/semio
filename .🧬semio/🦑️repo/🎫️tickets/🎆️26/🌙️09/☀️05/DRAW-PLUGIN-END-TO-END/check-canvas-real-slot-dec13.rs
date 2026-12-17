@@ -1,0 +1,9 @@
+use semio_ui_retained_tree_tree::{AcceptedLayout,Node,NodeKey,UiTree,WidgetSpec};
+use semio_ui_declaration::ui::{UiNode,UiPresence,UiImageNode,UiComponentSceneNode};
+use semio_ui_arena::NodeId;
+use semio_ui_theme::geometry::Rect;
+mod semio_ui_retained_tree { pub mod tree {pub use semio_ui_retained_tree_tree::*;} pub use semio_ui_action::UiIntentBindings; }
+// SLOT_SOURCE
+fn image(src:&str)->Node {Node::new(NodeKey::Positional(0,0),WidgetSpec(UiNode::Image(UiImageNode{id:"image".into(),src:src.into(),source_page:None,alt:None,presence:UiPresence::default(),menu:None})))}
+fn accepted(src:&str)->(UiTree,NodeId){let mut tree=UiTree::new();tree.try_admit_incarnation().unwrap();let id=tree.insert_child(None,image(src));assert!(tree.write_inactive_layout(id,1,AcceptedLayout{x:2.0,y:3.0,width:20.0,height:10.0,inline_suffix_width:0.0}));assert!(tree.commit_inactive_layout(1));(tree,id)}
+#[test] fn actual_slots_preserve_distinct_tree_sources(){let (presented,pid)=accepted("presented");let (mut candidate,cid)=accepted("candidate");assert_eq!(pid,cid);let old=scene_slot_for_node(&presented,pid,0.0,0.0).unwrap();let new=scene_slot_for_node(&candidate,cid,0.0,0.0).unwrap();assert_ne!(old.tree_incarnation,new.tree_incarnation);assert_eq!(old.source_stamp,new.source_stamp);assert!(matches!(old.content,SlotContent::Image(image) if image.src=="presented"));assert!(matches!(new.content,SlotContent::Image(image) if image.src=="candidate"));let old_stamp=old.source_stamp;let old_inc=old.tree_incarnation;let new_stamp=new.source_stamp;*candidate.node_mut(cid).unwrap()=image("candidate-2");let updated=scene_slot_for_node(&candidate,cid,0.0,0.0).unwrap();assert_ne!(updated.source_stamp,new_stamp);let still=scene_slot_for_node(&presented,pid,0.0,0.0).unwrap();assert_eq!((still.tree_incarnation,still.source_stamp),(old_inc,old_stamp));assert!(matches!(still.content,SlotContent::Image(image) if image.src=="presented"));}

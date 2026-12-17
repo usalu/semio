@@ -1,0 +1,29 @@
+[
+  {
+    "owner": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🛡️guard/🟦️.ts",
+    "computed": 0,
+    "literals": [
+      "./🍞️bun/🔌️preload/🟦️.ts"
+    ]
+  },
+  {
+    "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🎛️dashboard/📦️installation/🟦️.ts",
+    "computed": 1,
+    "literals": []
+  },
+  {
+    "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts",
+    "computed": 2,
+    "literals": []
+  },
+  {
+    "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts",
+    "computed": 0,
+    "literals": [
+      "../🟦️.ts",
+      "../🧬️jco-module-rewrites/🟦️.ts",
+      "../🧾️contract/🟦️.ts",
+      "../🦀️native-transpile/🟦️.ts"
+    ]
+  }
+]

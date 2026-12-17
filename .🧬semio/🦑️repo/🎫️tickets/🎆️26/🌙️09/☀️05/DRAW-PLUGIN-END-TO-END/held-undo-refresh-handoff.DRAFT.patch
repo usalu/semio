@@ -1,0 +1,129 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
+@@ -602,7 +602,7 @@
+    * stopping the instant the actor reports anything other than `more-work`, and re-armed by the next
+    * command turn that ends `more-work` again. It shares `serializeCommandIngressForActor` with every
+    * other caller, so a real command always wins the actor and this poll waits behind it. */
+-  const pendingSnapshotReads = new Map<string, object>();
++  const pendingSnapshotReads = new Map<string, { readonly instanceId: number; readonly generation: bigint; readonly binding: ReturnType<typeof documentBindings.get>; readonly current: () => boolean }>();
+   const publishDrainTurn = (instanceId: number, settled: WireTurnResult, documentPort: ActorDocumentMessagePortV1 | undefined): void => {
+     const frames: Uint8Array[] = [];
+     const leftover = pendingCompletionEffects.get(instanceId) ?? [];
+@@ -623,14 +623,14 @@
+         return () => {
+           if (pendingSnapshotReads.has(actorId) || !prepared.lease.current() || prepared.lease.signal.aborted) return false;
+           activation.assertActive();
+-          const token = {};
+           const signal = prepared.lease.signal;
+           let failed = false;
+-          pendingSnapshotReads.set(actorId, token);
+           const live = () => {
+             if (state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId || documentBindings.get(instanceId) !== binding) return false;
+             try { activation.assertActive(); return true; } catch { return false; }
+           };
++          const token = { instanceId, generation: activation.activationGeneration, binding, current: () => live() && !signal.aborted && prepared.lease.current() };
++          pendingSnapshotReads.set(actorId, token);
+           void Promise.resolve().then(() => {
+             signal.throwIfAborted();
+             activation.assertActive();
+@@ -800,6 +800,11 @@
+       },
+     };
+   };
+-  return { runQueuedTurn, drainTypedOperations, openOriginalMediaIngress };
++  const hasPendingSnapshotRead = (instanceId: number, activation: ReturnType<typeof shardClient.captureActorActivation>, binding: ReturnType<typeof documentBindings.get>): boolean => {
++    const pending = pendingSnapshotReads.get(activation.actorId);
++    if (!pending || pending.instanceId !== instanceId || pending.generation !== activation.activationGeneration || pending.binding !== binding) return false;
++    try { activation.assertActive(); return pending.current(); } catch { return false; }
++  };
++  return { runQueuedTurn, drainTypedOperations, openOriginalMediaIngress, hasPendingSnapshotRead };
+ }
+ //#endregion 🔖️plugin-runtime
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔁️turn-settle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔁️turn-settle/🟦️.ts
+@@ -273,7 +273,7 @@
+  * by `refresh.turn`'s span detail so "the refresh returned before its own surface was ready" is a
+  * measurement instead of an inference. `owed` is the one that names the defect: a settle that returned
+  * while a surface it asked for was still reconciling. */
+-type SettleOutcomeV1 = Readonly<{ readonly stop: "idle" | "quiesced" | "sliced" | "ceiling"; readonly continuations: number; readonly patches: number; readonly owed: boolean }>;
++type SettleOutcomeV1 = Readonly<{ readonly stop: "idle" | "quiesced" | "sliced" | "ceiling" | "snapshot-wait"; readonly continuations: number; readonly patches: number; readonly owed: boolean }>;
+ 
+ export type PluginPatchAcceptance = Readonly<{
+   acknowledgements: readonly ShardEventEnvelope[];
+@@ -395,7 +395,7 @@
+  * the actor has nothing left to hand this turn. Accepted patches are acknowledged between turns to
+  * release bounded publication capacity. See {@link PLUGIN_UI_QUIESCENT_CONTINUATIONS} for the two
+  * outcomes of a publication-free streak. */
+-export async function settlePluginTurn(actorId: string, initial: WireTurnResult, lane: Lane, requiredSurfaceIds?: ReadonlySet<string>, acceptPatches?: (result: WireTurnResult) => readonly ShardEventEnvelope[] | PluginPatchAcceptance | Promise<readonly ShardEventEnvelope[] | PluginPatchAcceptance>, drainOperations = false, activation?: ShardActorActivationLease, call?: TypedOperationCall, requestedSurfaceIds?: ReadonlySet<string>, report?: (outcome: SettleOutcomeV1) => void, cancellation?: Readonly<{signal:AbortSignal;events:readonly ShardEventEnvelope[]}>, park?: { parked: boolean; prepare(effect: WireVariant): (() => boolean) | undefined }): Promise<WireTurnResult> {
++export async function settlePluginTurn(actorId: string, initial: WireTurnResult, lane: Lane, requiredSurfaceIds?: ReadonlySet<string>, acceptPatches?: (result: WireTurnResult) => readonly ShardEventEnvelope[] | PluginPatchAcceptance | Promise<readonly ShardEventEnvelope[] | PluginPatchAcceptance>, drainOperations = false, activation?: ShardActorActivationLease, call?: TypedOperationCall, requestedSurfaceIds?: ReadonlySet<string>, report?: (outcome: SettleOutcomeV1) => void, cancellation?: Readonly<{signal:AbortSignal;events:readonly ShardEventEnvelope[]}>, park?: { parked: boolean; prepare(effect: WireVariant): (() => boolean) | undefined }, snapshotWait?: () => boolean): Promise<WireTurnResult> {
+   const results: WireTurnResult[] = [initial];
+   let cancellationSent=false;
+   const cancelled=()=>cancellation?.signal.aborted===true;
+@@ -453,7 +453,8 @@
+   const owed = () => !cancelled()&&settleOwesRequestedSurfacesV1(results, requestedSurfaceIds);
+   let acknowledgements = await hopTrace.timeAsync("turn.accept", { actorId, patches: initial.uiPatches.length }, () => acknowledge(initial));
+   let quiesced = false;
+-  let sliced = park?.parked === true;
++  let snapshotWaiting = !cancellation && snapshotWait?.() === true && !outstanding() && acknowledgements.length === 0 && !deferredPending();
++  let sliced = park?.parked === true || snapshotWaiting;
+   let zeroProgress = 0;
+   const startedMs = performance.now();
+   let continuations = 0;
+@@ -473,7 +474,8 @@
+     const ingressOwed = acknowledgements.length > 0 || deferredPending();
+     if (zeroProgress >= PLUGIN_UI_QUIESCENT_CONTINUATIONS && !ingressOwed && !outstanding() && !cancelled()) quiesced = true;
+     else if (zeroProgress >= PLUGIN_UI_ZERO_PROGRESS_CONTINUATION_LIMIT) { closeDecide(); throw pluginTurnStalledError(actorId, results, requiredSurfaceIds, zeroProgress, continuation + 1, call); }
+-    sliced = park?.parked === true || (!cancelled() && drainOperations && !quiesced && (settleYieldsToQueuedCommandV1(ingressOwed, commandIngressQueuedV1(actorId)) || settleYieldsToRefreshV1(results, startedMs, performance.now(), ingressOwed, outstanding(), owed())));
++    snapshotWaiting = !quiesced && !cancellation && snapshotWait?.() === true && !outstanding() && !ingressOwed;
++    sliced = park?.parked === true || snapshotWaiting || (!cancelled() && drainOperations && !quiesced && (settleYieldsToQueuedCommandV1(ingressOwed, commandIngressQueuedV1(actorId)) || settleYieldsToRefreshV1(results, startedMs, performance.now(), ingressOwed, outstanding(), owed())));
+     const yielding = !quiesced && !sliced && (continuation + 1) % PLUGIN_UI_CONTINUATION_BATCH_SIZE === 0 && (hasWork() || ingressOwed);
+     closeDecide();
+     await drainIngressBoundaryRunsV1(actorId);
+@@ -495,7 +497,7 @@
+   activation?.assertActive();
+   if(cancelled())throw cancellation!.signal.reason??new Error("staging.cancelled");
+   report?.({
+-    stop: quiesced ? "quiesced" : sliced ? "sliced" : hasWork() ? "ceiling" : "idle",
++    stop: snapshotWaiting ? "snapshot-wait" : quiesced ? "quiesced" : sliced ? "sliced" : hasWork() ? "ceiling" : "idle",
+     continuations,
+     patches: results.reduce((count, result) => count + result.uiPatches.length, 0),
+     owed: owed(),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
+@@ -235,7 +235,7 @@
+ }
+ 
+ /** 🔁️ Phase 9 of {@link loadPluginModule}: window-body refresh through `Event::SurfaceVisible` on the instance's actor. */
+-export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<typeof createInstanceTable>, ui: ReturnType<typeof createRetainedUiIntake>, jobs: ReturnType<typeof createSpawnedJobDriver>, drainTypedOperations: (instanceId: number) => Promise<void>) {
++export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<typeof createInstanceTable>, ui: ReturnType<typeof createRetainedUiIntake>, jobs: ReturnType<typeof createSpawnedJobDriver>, drainTypedOperations: (instanceId: number) => Promise<void>, hasPendingSnapshotRead: ReturnType<typeof createTurnPump>["hasPendingSnapshotRead"] = () => false) {
+   const { shardClient, state, documentBindings, uiSurfaceByInstance,appIdByInstance,manifest } = scope;
+   const { requireActorId, submitTurn } = instances;
+   const { acceptUiPatches, explainUiIntakeFailure, ownedUiRefreshResponse } = ui;
+@@ -258,7 +258,8 @@
+     if (events.length === 0) return {};
+     const actorId = requireActorId(instanceId);
+     const activation = shardClient.captureActorActivation(actorId);
+-    const documentPort = documentBindings.get(instanceId)?.port;
++    const binding = documentBindings.get(instanceId);
++    const documentPort = binding?.port;
+     state.eventSeq += 1;
+     const requestedSurfaceIds = new Set(events.map(event=>event.kind==="staged-form-requested"?(event.payload as {readonly surface:string}).surface:retainedSurfaceId(instanceId,(event.payload as {readonly surface:{readonly surface:string}}).surface.surface)));
+     const pending = new Set(requestedSurfaceIds);
+@@ -304,6 +305,8 @@
+                   patches += outcome.patches;
+                 },
+                 cancellation,
++                undefined,
++                () => !control && hasPendingSnapshotRead(instanceId, activation, binding),
+               );
+               effects.push(...settled.effects);
+               unfinished = wireTurnStatusTag(settled.status) === "more-work";
+@@ -597,7 +600,7 @@
+     }
+   });
+ 
+-  const refreshUi = createRefreshUi(scope, instances, ui, jobs, turns.drainTypedOperations);
++  const refreshUi = createRefreshUi(scope, instances, ui, jobs, turns.drainTypedOperations, turns.hasPendingSnapshotRead);
+   const captureExtensionCompletion = createExtensionCompletionCapture(scope, instances, ui, jobs, turns.drainTypedOperations);
+   const { invoke } = inbound;
+   const bindDocumentPort = createDocumentPortBinder(scope, instances, ui, jobs);

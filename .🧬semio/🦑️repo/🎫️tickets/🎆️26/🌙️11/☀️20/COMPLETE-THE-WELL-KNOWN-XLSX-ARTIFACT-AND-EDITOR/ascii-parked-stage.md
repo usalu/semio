@@ -1,0 +1,7 @@
+# ASCII Parked Source Stage
+
+`🗑️generated/ascii-parked/value.rs` stages the original string cursor over source SHA-256 `fe2a68f5136478e5811cbd17dc02c86beed49206365d567a00f6e63eac6b2a5a`, candidate `b9cd59c2d6b502a4aaf797fdc60eab880147777e28bf88b3d970882b27db630c`. With a fully funded wide grant it retains the existing block path. Otherwise it authenticates and parks one original octet under its paid source quote, then classifies it and updates the offset or returns to the character cursor in a separate paid turn. Non-ASCII bytes and JSON delimiters remain at the original offset for canonical decoding.
+
+`numeric_quote_with_budget(source, available, grant)` selects the same wide width as the actual effect or quotes the one-byte parked path; callers must pass the exact child effect bounds after outer overhead and preserve those bounds for execution. Existing callers retain the original quote interface. The actual numeric-source specialization has not been native compiled and requires integration into the ingress driver.
+
+The staged generic string compiled in the transient fixture and passed 379 clipped driver cases with both normal and numeric-cost modeled providers. The focused `original_json_value::parked_law::numeric_cost_park_publish_and_cancel` test confirmed Work 6 denial, Work 7 parked receipt, denied publication, Work 1 classification, preservation of a non-ASCII byte, and cancellation. The fixture models source/effect accounting and is not a native runtime measurement.

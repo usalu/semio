@@ -1,0 +1,7 @@
+boundary	3	100	100	-	-	-	pass
+missing	3	100	101	-	-	-	unverified
+adequate	3	100	101	report	review	adequate	pass
+inadequate	3	100	101	report	review	inadequate	fail
+negative	3	100	-101	report	review	inadequate	fail
+partial	3	100	101	report	-	adequate	unverified
+no-resultant	3	0	101	report	review	adequate	unverified

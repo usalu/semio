@@ -1,0 +1,9 @@
+# Aligned cadence real-worker fixture attempt
+
+The companion test module uses real TestApp, ArtifactRetainedCommandJob, OriginalJobFixtureCaller, OriginalJobReturnOrigin and funded decoder/close. The ticket-only aligned-worker-regression.rs and aligned-worker.fixture.json stage a narrow 32 Progress and cancel test for this existing module: 32 nonempty previews, actual checkpoints 16/32, cancellation and terminal paid close. It is an uncompiled draft and may require adjustment for exact fixture lifecycle; no GREEN is claimed. It deliberately omits Pending and Replay.
+
+The existing fixture instantiates ArtifactRetainedCommandJob::new from a payload, so it has no admitted ToolExecutionContract. The draft calls test_set_aligned_checkpoint_steps(16), which does not exist: a feature-gated setter in the in-memory job test overlay would be needed. That establishes worker behavior only, not the actual producer admission of the contract; a separate original ArtifactOwnedToolJobRequest fixture is required for end-to-end admission. Do not expose a production setter.
+
+The retained p35e9b native release cache is insufficient for this companion: the 59 direct dev-dependency names include 51 without host rmeta/rlib/dylib, including semio_plugin_retained_command and its test support. The Wasm release cache lacks at least semio_plugin_testing_caller, semio_plugin_testing_fixtures, semio_plugin_testing_fixtures_publication, semio_plugin_testing_instance_laws, semio_plugin_testing_laws, semio_plugin_tests_03, semio_plugin_tests_05, and semio_plugin_tests_05_4. Host procedural macros may be available separately, but the testkit-featured production graph and original caller authority also need compatible test-feature artifacts. No Cargo build was started.
+
+The earlier extracted guard check and release library metadata checks remain valid only for their documented narrow scope.

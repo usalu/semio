@@ -1,0 +1,184 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
+@@ -332,3 +332,39 @@
+     }
+     assert_eq!(hashes.len(), independent_keys.len());
+ }
++
++/// 🔧️ A tool change calibrates against actual contact and preserves the workpiece through replay.
++#[test]
++fn tool_change_replays_verified_contact_without_cutting() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️cases/tool-change.json")).unwrap();
++    let mut replay = ProcessKernelReplay::new();
++    for case in fixture["cases"].as_array().unwrap() {
++        let values = |key| serde_json::from_value::<[f64; 3]>(case[key].clone()).unwrap();
++        let center = values("probeCenter");
++        let flange = values("flange");
++        let scalar = |key| case[key].as_f64().unwrap();
++        let mut scene = ProcessWorkingScene::default();
++        scene.stock.solid = WorkingSolid::Box { width: 1.0, depth: 1.0, height: 0.5 };
++        scene.stock.pose.position = [0.0, 0.0, 0.25];
++        scene.steps = vec![ProcessStep { id: "change".into(), label: "Change tool".into(), input: scene.stock.id.clone(), enabled: true, origin: Some(StepOrigin { machine_id: "toolChanger".into(), capability_id: "toolChange".into() }), measure: ProcessMeasure::ToolChange { tool_index: scalar("toolIndex"), probe_radius: scalar("probeRadius"), flange_offset: flange[2] - center[2], change_seconds: scalar("changeTime"), reach: scalar("reach"), pose: Pose { position: [center[0], center[1], center[2] - scalar("probeRadius")], ..Pose::default() } } }];
++        let before = replay_tree(&mut replay, &scene, Some(0)).unwrap();
++        let original_volume = before.leaves().next().unwrap().volume;
++        assert!(before.machine_tools.is_empty());
++        let after = replay_tree(&mut replay, &scene, None).unwrap();
++        if case["accepted"].as_bool().unwrap() {
++            after.require_no_failure().unwrap();
++            assert_eq!(after.leaves().next().unwrap().volume, original_volume);
++            let installed = after.machine_tools.get("toolChanger").unwrap();
++            assert_eq!(installed.index, 2);
++            assert_eq!(installed.radius, 0.08);
++            assert!((installed.calibrated_length - scalar("calibratedLength")).abs() < 1e-8);
++            scene.steps[0].enabled = false;
++            assert!(replay_tree(&mut replay, &scene, None).unwrap().machine_tools.is_empty());
++            scene.steps[0].enabled = true;
++            assert_eq!(replay_tree(&mut replay, &scene, None).unwrap().machine_tools.get("toolChanger"), Some(installed));
++        } else {
++            assert!(after.require_no_failure().is_err());
++            assert!(after.machine_tools.is_empty());
++        }
++    }
++}
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🧫️cases/tool-change.json	
+@@ -0,0 +1,137 @@
++{
++  "units": "m, s",
++  "stock": {
++    "min": [
++      -0.5,
++      -0.5,
++      0
++    ],
++    "max": [
++      0.5,
++      0.5,
++      0.5
++    ]
++  },
++  "initial": {
++    "toolIndex": 1,
++    "radius": 0.04,
++    "calibratedLength": 0.15
++  },
++  "cases": [
++    {
++      "id": "center",
++      "probeCenter": [
++        0,
++        0,
++        0.502
++      ],
++      "flange": [
++        0,
++        0,
++        0.702
++      ],
++      "probeRadius": 0.002,
++      "toolIndex": 2,
++      "toolRadius": 0.08,
++      "changeTime": 12,
++      "reach": 2,
++      "accepted": true,
++      "calibratedLength": 0.202
++    },
++    {
++      "id": "missing-contact",
++      "probeCenter": [
++        0,
++        0,
++        0.51
++      ],
++      "flange": [
++        0,
++        0,
++        0.71
++      ],
++      "probeRadius": 0.002,
++      "toolIndex": 2,
++      "toolRadius": 0.08,
++      "changeTime": 12,
++      "reach": 2,
++      "accepted": false
++    },
++    {
++      "id": "edge-overhang",
++      "probeCenter": [
++        0.499,
++        0,
++        0.502
++      ],
++      "flange": [
++        0.499,
++        0,
++        0.702
++      ],
++      "probeRadius": 0.002,
++      "toolIndex": 2,
++      "toolRadius": 0.08,
++      "changeTime": 12,
++      "reach": 2,
++      "accepted": false
++    },
++    {
++      "id": "unreachable",
++      "probeCenter": [
++        0,
++        0,
++        0.502
++      ],
++      "flange": [
++        0,
++        0,
++        0.702
++      ],
++      "probeRadius": 0.002,
++      "toolIndex": 2,
++      "toolRadius": 0.08,
++      "changeTime": 12,
++      "reach": 0.6,
++      "accepted": false
++    },
++    {
++      "id": "jammed",
++      "probeCenter": [
++        0,
++        0,
++        0.502
++      ],
++      "flange": [
++        0,
++        0,
++        0.702
++      ],
++      "probeRadius": 0.002,
++      "toolIndex": 2,
++      "toolRadius": 0.08,
++      "changeTime": 31,
++      "reach": 2,
++      "accepted": false
++    },
++    {
++      "id": "unknown-rack-tool",
++      "probeCenter": [
++        0,
++        0,
++        0.502
++      ],
++      "flange": [
++        0,
++        0,
++        0.702
++      ],
++      "probeRadius": 0.002,
++      "toolIndex": 4,
++      "toolRadius": 0.16,
++      "changeTime": 12,
++      "reach": 2,
++      "accepted": false
++    }
++  ]
++}

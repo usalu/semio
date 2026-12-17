@@ -28,8 +28,17 @@ export const TYPED_OPERATION_TERMINAL_SEEN = "typed-operation-terminal-seen";
  * renderer's own. */
 export const typedOperationResult = wireTypedOperationResult;
 
+/** 🛑️ Per-instance owners that admit a host-cancel page's exact effect token; the page is acknowledged only once its owner returns `true`. */
+export const hostCancellationAdmissions = new Map<number, (payload: Uint8Array) => boolean>();
+
+/** 🛑️ Registers `admit` as the receiver's cancellation owner and returns the retirement that drops it, only if it is still the registered owner. */
+export function registerHostCancellation(receiver: number, admit: (payload: Uint8Array) => boolean): () => void {
+  hostCancellationAdmissions.set(receiver, admit);
+  return () => { if (hostCancellationAdmissions.get(receiver) === admit) hostCancellationAdmissions.delete(receiver); };
+}
+
 export function typedOperationAcknowledgements(result: WireTurnResult): ShardEventEnvelope[] {
-  return wireTypedOperationAcknowledgements(result);
+  return wireTypedOperationAcknowledgements(result, hostCancellationAdmissions);
 }
 
 /** 🚨️ Real fault code a typed-operation fault page is surfaced under when no host call may be

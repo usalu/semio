@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+const p="✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",before=globalThis.rotaryHammerPrefix?.get(p)??await Bun.file(p).text();let s=before;
+const once=(a,b)=>{assert(a);assert.equal(s.split(a).length,2,a);s=s.replace(a,b)};
+let line=s.split("\n").find(x=>x.includes('"armScrewGunDrive" => ToolExecutionContract'));
+once(line,line+'\n            "addRotaryHammerAnchorBore" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),\n            "armRotaryHammerAnchorBore" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),');
+line=s.split("\n").find(x=>x.includes('.action_with(ActionDefinition::new("armScrewGunDrive"'));
+once(line,line+'\n            .mutation_command("addRotaryHammerAnchorBore", LocalizedLabel::native("Drill Concrete Anchor Hole", "Betonankerloch bohren"), "document")\n            .action_with(ActionDefinition::new("armRotaryHammerAnchorBore", LocalizedLabel::native("Set Rotary Hammer Fixture", "Bohrhammer-Aufspannung setzen"), ActionKind::View, "placement"))');
+const common=['ActionArgDef::text("machineId",LocalizedLabel::native("Machine","Maschine")).required()','ActionArgDef::text("capabilityId",LocalizedLabel::native("Capability","Fähigkeit")).required()',...([["tableMin","Table Minimum","Tischminimum"],["tableMax","Table Maximum","Tischmaximum"],["clampMin","Clamp Minimum","Spannminimum"],["clampMax","Clamp Maximum","Spannmaximum"]].map(([k,en,de])=>'ActionArgDef::vector("'+k+'",LocalizedLabel::native("'+en+'","'+de+'"),3).required()')),'ActionArgDef::toggle("dustExtractionConfirmed",LocalizedLabel::native("Dust Extraction Confirmed","Staubabsaugung bestätigt")).required()'];
+line=s.split("\n").find(x=>x.includes('.action_args("armScrewGunDrive"'));
+once(line,line+'\n            .command_args("addRotaryHammerAnchorBore", vec!['+[...common,'ActionArgDef::vector("position",LocalizedLabel::native("Concrete Top Position","Position auf Beton"),3).required()'].join(",")+'])\n            .action_args("armRotaryHammerAnchorBore", vec!['+common.join(",")+'])');
+export const plannedEdits=[[p,before,s]];console.log("Rotary Hammer localized accessible actions staged.");

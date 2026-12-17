@@ -128,19 +128,21 @@ export const ensureStagedCargoLockV1:SnapshotLockEnsureV1=async input=>{
  catch(error){if(!input.signal.aborted)input.report(snapshotCargoHomeDiagnosticV1(dirname(input.manifest),environment));throw error;}
 };
 
-export type SnapshotLockSettleInputV1=Readonly<{stage:string;files:readonly string[];signal:AbortSignal;onEvent?:(text:string)=>void;ensure?:SnapshotLockEnsureV1;strict?:boolean;language?:CargoLockLanguageV1;memo?:SnapshotLockMemoV1|false;scope?:Readonly<{manifests:readonly string[];workspaceManifest:(stage:string,manifest:string)=>string|undefined|Promise<string|undefined>}>}>;
+export type SnapshotLockSettleInputV1=Readonly<{stage:string;files:readonly string[];signal:AbortSignal;onEvent?:(text:string)=>void;ensure?:SnapshotLockEnsureV1;concurrency?:number;strict?:boolean;language?:CargoLockLanguageV1;memo?:SnapshotLockMemoV1|false;scope?:Readonly<{manifests:readonly string[];workspaceManifest:(stage:string,manifest:string)=>string|undefined|Promise<string|undefined>}>}>;
 
 /** 🔒️ Settles the lockfiles of a staged copy before it is sealed so the snapshot is self-consistent: a lockfile that lags its manifests is refreshed offline inside the copy and its relative path is returned; one that cannot be settled stays as captured and is reported, or, when `strict`, refuses the capture before any expensive grant is waited for. The live tree is never written.
  * @see ./🧪️tests/🟦️.ts
  * @see https://doc.rust-lang.org/cargo/commands/cargo-update.html */
 export async function settleSnapshotCargoLocksV1(input:SnapshotLockSettleInputV1):Promise<readonly string[]>{
+ const concurrency=input.concurrency===undefined?policy.concurrency:input.concurrency;
+ if(!Number.isSafeInteger(concurrency)||concurrency<schema.definitions.Concurrency.minimum||concurrency>schema.definitions.Concurrency.maximum||concurrency>policy.concurrency)throw new RangeError("Snapshot lock settlement concurrency outside policy");
  const{stage,files,signal,onEvent,ensure=ensureStagedCargoLockV1,strict=false}=input,language=input.language??resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=(line:string)=>onEvent?.(line);
  const roots=input.scope?await scopedSnapshotLockRootsV1({...input.scope,stage,files,signal}):snapshotLockRootsV1(files),changed:string[]=[],failures:Error[]=[];
  const memo=input.memo===false?undefined:input.memo??(input.ensure?undefined:{directory:join(dirname(stage),".lock-memo")});
  const staged=(path:string):string|undefined=>{try{return readFileSync(join(stage,...path.split("/")),"utf8");}catch{return undefined;}};
  const toolchain=memo?await(memo.toolchain??cargoToolchainV1)():"";
  let next=0;
- await Promise.all(Array.from({length:Math.min(policy.concurrency,roots.length)},async()=>{
+ await Promise.all(Array.from({length:Math.min(concurrency,roots.length)},async()=>{
   while(next<roots.length){
    signal.throwIfAborted();
    const root=roots[next++]!,label=root===""?".":root,lock=join(stage,...(root===""?[]:root.split("/")),policy.lockName),manifest=join(dirname(lock),policy.manifestName),before=digestOf(lock);

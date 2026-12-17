@@ -1,0 +1,5 @@
+# WGPU Close Transport Probe Review
+
+The earlier scalar probe routed the frame Worker and observed console lines but tracked Worker events only inside the top frame, and dispatched pagehide immediately after the ready attribute and a fixed delay. The new ticket-only transport probe uses context routing, records every Worker constructor, posted and received message kind, worker errors, pagehide listener registration and pagehide dispatch in every frame. It waits for a frame with both a registered pagehide listener and the actual frame Worker, dispatches there, and prints complete before/after snapshots even on timeout. Worker console and page errors are printed alongside native diagnostics.
+
+The two generated Worker close instrumentation markers are each unique in the checked generated bundle. A managed Bun validation attempt was cancelled while waiting for machine capacity; no browser was launched and execution of this revised probe remains unverified. Run the new probe against the held endpoint after resource coordination, setting RASTER_WGPU_CLOSE_AT_BOOT=1 for the boot variant.

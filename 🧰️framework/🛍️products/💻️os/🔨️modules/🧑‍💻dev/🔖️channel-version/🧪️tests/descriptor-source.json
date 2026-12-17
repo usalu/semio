@@ -1,0 +1,13 @@
+{
+  "component": "[package]\nname = \"example\"\n[package.metadata.component]\npackage = \"semio:example\"\n[package.metadata.semio]\ncomponent-kind = \"plugin\"",
+  "ordinary": "[package]\nname = \"example\"",
+  "cases": [
+    ["z/🧩️component", "🦀️rust", true, "file"],
+    ["a/🧩️component", "🦀️rust", true, "file"],
+    ["missing/🧩️component", "🦀️rust", true, null],
+    ["other/🧩️component", "🦀️rust", false, "file"],
+    ["typed/🧩️component", "🟦️typescript", true, "file"],
+    ["outside", "🦀️rust", true, "file"]
+  ],
+  "expected": ["a/🧩️component/🔣️.json", "z/🧩️component/🔣️.json"]
+}

@@ -23,7 +23,7 @@ for(const row of corpus.cases)test(`bounds: ${row.name}`,()=>{
 
 const base=requests.requests.valid[0]! as unknown as AdmitRequestV1,pass={id:"wasm-release-00",profile:"release",target:"host"};
 const unit=(crate:string,pid:number):AdmitRequestV1=>({...base,crate,package:crate,crateTypes:["lib"],target:"host",externs:[],pid});
-const history=(units:Readonly<Record<string,number>>)=>new Map<string,readonly UnitObservationV1[]>(Object.entries(units).map(([crate,peak])=>{const key=unitKeyV1(unit(crate,1),pass.profile);return [key,[{v:1,key,peakRssBytes:peak*MiB,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]];}));
+const history=(units:Readonly<Record<string,number>>)=>new Map<string,readonly UnitObservationV1[]>(Object.entries(units).map(([crate,peak])=>{const key=unitKeyV1(unit(crate,1),pass.profile);return [key,[{v:1,key,peakRssBytes:peak*MiB,peakChargedBytes:peak*MiB,pressured:false,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]];}));
 const local:GrowthHostV1={origin:"g1",totalMegabytes:32768,floorMegabytes:4096,interactiveReserveMegabytes:8192,budgetBasisPoints:10000,availableMegabytes:16000};
 const connect=(endpoint:string,request:AdmitRequestV1)=>{const socket=createConnection(endpoint),replies:Record<string,unknown>[]=[];let partial="";socket.on("error",()=>undefined);socket.on("connect",()=>socket.write(JSON.stringify(request)+"\n"));socket.on("data",chunk=>{partial+=chunk;let next:number;while((next=partial.indexOf("\n"))>=0){replies.push(JSON.parse(partial.slice(0,next)));partial=partial.slice(next+1);}});return {socket,replies};};
 

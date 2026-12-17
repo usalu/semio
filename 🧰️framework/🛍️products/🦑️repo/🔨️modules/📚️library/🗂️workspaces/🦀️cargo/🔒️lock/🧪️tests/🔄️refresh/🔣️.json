@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "owners": ["a/Cargo.toml", "b/Cargo.toml"],
+  "refreshed": ["a/Cargo.toml", "b/Cargo.toml"]
+}

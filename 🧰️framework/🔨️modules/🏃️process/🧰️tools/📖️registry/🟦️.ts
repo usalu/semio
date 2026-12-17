@@ -35,7 +35,7 @@ export type ToolLocatorV1 =
 /** 🌿️ The environment policy of one tool. */
 export type ToolEnvironmentSpecV1 = Readonly<{ mode: "inherit" | "allowlist"; pass: readonly string[]; deny: readonly string[]; set: Readonly<Record<string, string>>; rootVariables?: readonly string[]; cacheDirectories?: Readonly<Record<string, readonly string[]>> }>;
 /** 🎟️ How a tool takes part in machine capacity admission. */
-export type ToolCapacitySpecV1 = Readonly<{ mode: "none" | "inherit" | "admit"; operation?: string; kind?: "test" | "check" | "generate" | "build" | "script" | "service"; rules?: readonly Readonly<{ command: string; argumentsPrefix: readonly string[]; operation: string; kind: "test" | "check" | "generate" | "build" | "script" | "service"; lightExempt?: boolean }>[] }>;
+export type ToolCapacitySpecV1 = Readonly<{ mode: "none" | "inherit" | "admit"; operation?: string; kind?: "test" | "check" | "generate" | "build" | "script" | "service"; rules?: readonly Readonly<{ command: string; argumentsPrefix: readonly string[]; exactArguments?: true; operation: string; kind: "test" | "check" | "generate" | "build" | "script" | "service"; lightExempt?: boolean }>[] }>;
 /** 🧩️ One registered external tool. */
 export type ToolEntryV1 = Readonly<{
   id: string; kind: string; summary: ToolTextV1; capabilities: readonly string[]; commands: readonly string[]; platforms: readonly ToolPlatformV1[];

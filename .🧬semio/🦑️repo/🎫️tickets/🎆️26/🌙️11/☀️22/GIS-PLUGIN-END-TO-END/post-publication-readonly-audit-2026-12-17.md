@@ -1,0 +1,9 @@
+# Post-Publication Read-Only Audit
+
+The isolated native probe launches the supplied MCP executable with prototype GIS and Stdio component models. It checks component receipts, source witnesses, and exact Wasm digests when source witness arguments are supplied; it then exercises initialization, creation, open, snapshot, validation, export, inference discovery, capability invocation, undo and redo for Map and Terrain. `--semantic-history` adds Map export checks after edits and history operations. Terrain's exported scene is checked for mesh topology and finite coordinates. These are actual runtime checks, not a result of a metadata or browser build.
+
+The probe has historical defaults for the host and Stdio model. The default host path was absent at inspection; the documented relocated prototype component-models directory was also absent. Supply the newly qualified host and both current prototype model directories explicitly, plus witnesses for both components, after their publishers finish. Release-mode signed component receipts do not substitute for prototype receipts. An absent model now does not prove a later publisher will fail.
+
+Root Playwright and the system Chrome app were present at inspection. The signed shell and standalone browser scripts still require their respective live origins and real assertions; their presence does not establish a passing browser run. Prior whole-file remote Rust attempts had no verdict, and their local fallback can compile locally. Reserving disk for the active GIS3D route is therefore warranted; do not treat fleet placement or Cargo metadata as a native test result.
+
+This audit read the current probe and ticket route notes and inspected only named paths. It launched no builds, tests, servers or processes that modify caches. No definite additional source defect was established.

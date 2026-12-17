@@ -1,0 +1,6 @@
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧪️tests/🦀️.rs
+@@
+-   let asset=fixture_admit(ImageDecodeInput{mime:source["mime"].as_str().unwrap(),data,max_source_bytes:number("maxSourceBytes"),max_bytes:number("maxBytes"),max_pixels:number("maxPixels"),max_chunks:number("maxChunks")},grant).map_err(|error|error.to_string())?;let image=semio_s_artifact_draw_drawing_model::drawing_image_samples(&asset).ok_or("Invalid admitted sample extent")?;assets.push(RasterSceneAsset{id:source["id"].as_str().unwrap().into(),image:std::sync::Arc::new(image)});
++   let asset=fixture_admit(ImageDecodeInput{mime:source["mime"].as_str().unwrap(),data,max_source_bytes:number("maxSourceBytes"),max_bytes:number("maxBytes"),max_pixels:number("maxPixels"),max_chunks:number("maxChunks")},grant).map_err(|error|error.to_string())?;let image=semio_s_artifact_draw_drawing_model::drawing_image_samples(&asset).ok_or("Invalid admitted sample extent")?;assets.push(RasterSceneAsset{id:source["id"].as_str().unwrap().into(),image:semio_s_artifact_draw_drawing_scene::preparation::testkit::paged_raster_fixture(image)});
+*** End Patch

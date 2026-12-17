@@ -128,7 +128,8 @@ export function PlacedFigure(props: PlacedFigureProps): ReactElement | null {
     let last: { readonly query: EvaluationQuery; readonly drawing: Drawing } | null = null;
     const run = runFigure({
       element, clock, asset, options, wrapLoops: true, liveness: preview ? "budgeted" : "always",
-      time: () => latest.current.track === undefined && latest.current.travel !== undefined ? absoluteFrameTime(clock.state) : clock.state.frame / clock.state.fps,
+      fromStart: preview,
+      time: () => preview || latest.current.track === undefined && latest.current.travel !== undefined ? absoluteFrameTime(clock.state) : clock.state.frame / clock.state.fps,
       query: (timeS) => trackedQuery(latest.current, timeS),
       animated: () => latest.current.selection?.kind !== "pose",
       paint: (drawing, query) => {

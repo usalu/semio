@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","title":"Original Query Actor Lease Cases","type":"object","required":["cases"],"additionalProperties":false,"properties":{"cases":{"type":"array","items":{"type":"object","required":["actor","accepted"],"additionalProperties":false,"properties":{"actor":{"type":"string"},"accepted":{"type":"boolean"}}}}}}

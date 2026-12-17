@@ -1,0 +1,63 @@
+[
+  {
+    "keys": [
+      "prepare",
+      "read"
+    ],
+    "bound": 64,
+    "accept": true,
+    "state": {
+      "prepare": 64,
+      "read": 64
+    }
+  },
+  {
+    "keys": [
+      "prepare",
+      "read"
+    ],
+    "bound": 64,
+    "accept": true,
+    "state": {
+      "prepare": 64,
+      "read": 64
+    }
+  },
+  {
+    "keys": [
+      "other",
+      "prepare"
+    ],
+    "bound": 128,
+    "accept": false,
+    "state": {
+      "prepare": 64,
+      "read": 64
+    }
+  },
+  {
+    "keys": [
+      "prepare",
+      "prepare"
+    ],
+    "bound": 64,
+    "accept": false,
+    "state": {
+      "prepare": 64,
+      "read": 64
+    }
+  },
+  {
+    "keys": [
+      "prepare",
+      "next"
+    ],
+    "bound": 64,
+    "accept": true,
+    "state": {
+      "next": 64,
+      "prepare": 64,
+      "read": 64
+    }
+  }
+]

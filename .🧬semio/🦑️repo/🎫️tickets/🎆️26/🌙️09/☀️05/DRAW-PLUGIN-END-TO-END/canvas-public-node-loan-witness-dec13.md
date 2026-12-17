@@ -1,0 +1,9 @@
+# Public Node Loan Witness Stage
+
+The guarded patch targets the tree source at SHA-256 `13fce2d17c2b1e0b3f2966ab752e858caf04d6eaeb02e20b2a4a2947b9f590c7` and the parent candidate at SHA-256 `32d377e74944b8c7753e8db0380dd8e4b0159f47907fd7ac32d0dc215938d717`. The parent does not overlay that tree source. The patch is not applied to product files and must not be activated as a Canvas content witness.
+
+It conservatively increments a private tree-owned counter before returning an existing public whole-node mutable loan. Thus replacement, same-length mutation and panic after the loan advance the counter, while an invalid id or counter exhaustion returns no loan. The checked counter never wraps. The serial is tree-wide, so ordinary interaction and layout loans also advance it and can cause starvation if used as a Canvas validity test. It is not a per-slot counter.
+
+This only covers the public `node_mut` route. Internal direct arena mutation, insertion/removal and slot reuse, whole-tree replacement and a unique tree incarnation, interior or external source mutation, witness propagation, final publication authority and paid cancellation remain unaddressed. State-scoped access needs a separate field audit; adding an unstamped state loan without proving all its effects would create a new invalidation gap. At exhaustion existing callers may interpret `None` as a missing node. That behavior requires an explicit error and caller migration before use.
+
+No Rust compilation or native test has been established for this patch. The scenario list is a proposed language-neutral contract, not executed tests or third-party parity. The repository project query failed because no sealed graph is published; native linked validation, exact candidate integration and state-only progress measurements remain open. No source claim was changed to consume the serial.

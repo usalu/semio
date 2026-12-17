@@ -59,6 +59,7 @@
                     "input-ready",
                     "start-pending",
                     "start-ready",
+                    "step-pending",
                     "running",
                     "done",
                     "chunk",

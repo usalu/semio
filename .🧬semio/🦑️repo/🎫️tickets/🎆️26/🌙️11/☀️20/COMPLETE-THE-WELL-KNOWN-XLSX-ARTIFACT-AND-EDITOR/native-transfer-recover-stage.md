@@ -1,0 +1,9 @@
+# Interrupted Native Transfer Recovery
+
+The isolated `🗑️generated/native-transfer-recover/transfer.rs` corrects a concrete predecessor error: `recover` called nonexistent `self.check`; it now checks the same frozen source/output slots as `receive` and the exact original Work binding. It deliberately remains pending rather than replaying or manufacturing a result. Its exact staged predecessor hashes are in `inputs.json`.
+
+The actual `transfer_into` performs one Work unit, drops a finished proof, drains the original frame through `take_assembled`, writes the destination, then completes the reply. A recorded reply is recovered automatically by `OriginalEffectAuthority` without reinvoking the producer. With no recorded reply, source-ready/empty-destination does not establish whether the performed-work callback already charged before interruption. Conversely an empty frame and populated output do not alone authenticate the contents: the staged context publicly exposes both mutable slots and does not freeze their contents across turns. Thus neither branch can safely replay nor infer success from slot shape under the current API. Interruption inside `take_assembled` may additionally leave partial child ownership.
+
+The narrow exact next step is a producer-owned, paid action marker and destination custody gate tied to the same original effect invocation, with recoverable phases around performed Work and publication. The framework must preserve its copy receipt alongside the child result and support its required item grant, or move capture into a separately funded existing acknowledgment path; cancellation must settle that marker and every typed failure. No such proof is implemented or claimed by this stage.
+
+Rustfmt parsed the candidate (`--check` run `20261213T003210938Z-16138-pphc6t` reported formatting differences); no native typecheck or fault/cancellation fixture was run. No live or FE files changed.

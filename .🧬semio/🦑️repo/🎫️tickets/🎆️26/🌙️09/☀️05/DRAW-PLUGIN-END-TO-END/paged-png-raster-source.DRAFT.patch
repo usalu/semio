@@ -1,0 +1,52 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🎟️work/📄️paged.rs
+@@
+  fn byte_at(&self,index:usize)->Option<u8>;
+ }
++impl PagedPngRasterSource for crate::PagedRaster{
++ fn width(&self)->u32{self.width}fn height(&self)->u32{self.height}
++ fn byte_len(&self)->usize{self.samples.len().saturating_mul(4)}fn byte_at(&self,index:usize)->Option<u8>{self.samples.get(index/4).map(|pixel|pixel[index%4])}
++}
+ impl PagedPngRasterSource for RasterImage{
+  fn width(&self)->u32{self.width}fn height(&self)->u32{self.height}
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs
+@@
+ use semio_plugin::Fault;
+ use semio_framework_job::OriginalDomainFailure;
++use semio_framework_pixels::{PagedRaster, png_encoding::PagedPngEncodeWork};
+-use semio_framework_pixels::{RasterImage, png_encoding::PagedPngEncodeWork};
+ use semio_framework_value::retirement::{RetireOwned,RetirementCursor,RetirementStep};
+ use semio_framework_value::RetirementDemand;
+@@
+ #[derive(semio_framework_value::RetireOwned)]
+ #[value(send_only)]
++struct OutputOwners{title:Option<String>,semio_styles:Vec<semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawStyle>,semio_nodes:Vec<semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawNode>,semio_drawing:Option<semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot>,pdf:Option<PdfWriteJob>,pdf_close:Option<PdfWriteRetirement>,svg:Option<SvgWriteJob>,svg_close:Option<SvgWriteRetirement>,paint:Option<ScenePaintJob>,paint_close:Option<ScenePaintRetirement>,painted:Option<PreparedScene>,plan:Option<DocumentScenePlan>,image:Option<PagedRaster>,encoder:Option<PngEncoder>,raw:Option<OwnedSerializerOutput>,failure:Option<String>}
+-struct OutputOwners{title:Option<String>,semio_styles:Vec<semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawStyle>,semio_nodes:Vec<semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawNode>,semio_drawing:Option<semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot>,pdf:Option<PdfWriteJob>,pdf_close:Option<PdfWriteRetirement>,svg:Option<SvgWriteJob>,svg_close:Option<SvgWriteRetirement>,paint:Option<ScenePaintJob>,paint_close:Option<ScenePaintRetirement>,painted:Option<PreparedScene>,plan:Option<DocumentScenePlan>,image:Option<RasterImage>,encoder:Option<PngEncoder>,raw:Option<OwnedSerializerOutput>,failure:Option<String>}
+ #[derive(Default)]
+ struct ExportDiagnostic{calls:u64,work:u64,semantic:u64,silent:u64,phase:Option<(&'static str,&'static str)>}
+@@
+ pub struct ExportProducer{diagnostic:ExportDiagnostic,vector_diagnostic:ExportDiagnostic,canvas:(u32,u32),title_chunk:usize,title_offset:usize,project_at:usize,vector:Option<DocumentVectorJob<'static>>,vector_close:Option<DocumentVectorRetirement<'static>>,view_box:Option<[f64;4]>,bounds:Option<[f64;4]>,bound_at:usize,raster:Option<DocumentRasterJob<'static>>,raster_close:Option<DocumentRasterRetirement<'static>>,read:Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>,read_close:Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,output:ControlledRetirement<OutputOwners>,pub phase:&'static str,pixel:usize,options:ExportOptions,transparent:bool,complete:bool,closing:bool}
+ fn held()->Fault{Fault::from("Drawing export lost its working state")}
++struct PngEncoder(PagedPngEncodeWork<PagedRaster>);
++struct PngEncoderClose(PagedPngEncodeWork<PagedRaster>);
+-struct PngEncoder(PagedPngEncodeWork<RasterImage>);
+-struct PngEncoderClose(PagedPngEncodeWork<RasterImage>);
+ impl RetireOwned for PngEncoder{
+  type RetirementCursor=PngEncoderClose;
+@@
+  }
+ }
++fn admit_png_encoder(cx:&mut StepContext<'_>,image:&mut Option<PagedRaster>,encoder:&mut Option<PngEncoder>)->Result<bool,Fault>{
++ let demand=RetirementDemand{copy_bytes:size_of::<PngEncoder>()+size_of::<PagedRaster>(),depth:1,..Default::default()};
+-fn admit_png_encoder(cx:&mut StepContext<'_>,image:&mut Option<RasterImage>,encoder:&mut Option<PngEncoder>)->Result<bool,Fault>{
+- let demand=RetirementDemand{copy_bytes:size_of::<PngEncoder>()+size_of::<RasterImage>(),depth:1,..Default::default()};
+  if !cx.admit_work_step(demand).map_err(|error|Fault::from(error.to_string()))?{cx.note_silent_gate("draw:png-encoder-birth",None);return Ok(false)}
+  let candidate=match PagedPngEncodeWork::new(image.take().ok_or_else(held)?,RAW_OUTPUT_LIMIT){Ok(candidate)=>candidate,Err((error,source))=>{*image=Some(source);return Err(Fault::from(error.to_string()))}};
+@@
+         }
+     },
++    "background"=>{if !self.transparent&&self.pixel<owners.image.as_ref().unwrap().samples.len(){let demand=RetirementDemand{copy_bytes:4,depth:1,..Default::default()};if !cx.admit_work_step(demand).map_err(|error|Fault::from(error.to_string()))?{return Ok(false)}let pixel=owners.image.as_mut().unwrap().samples.get_mut(self.pixel).ok_or_else(held)?;let alpha=f64::from(pixel[3]);for channel in 0..3{pixel[channel]=(f64::from(pixel[channel])*alpha/255.0+255.0-alpha).round()as u8;}pixel[3]=255;self.pixel+=1;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:4,..Default::default()}).map_err(|error|Fault::from(error.to_string()))?;cx.consume_fuel(1);continue;}if !admit_png_encoder(cx,&mut owners.image,&mut owners.encoder)?{return Ok(false);}self.phase="encode";},
+-    "background"=>{if !self.transparent&&self.pixel<owners.image.as_ref().unwrap().pixels.len(){let image=owners.image.as_mut().unwrap();let at=self.pixel;let alpha=f64::from(image.pixels[at+3]);for channel in 0..3{image.pixels[at+channel]=(f64::from(image.pixels[at+channel])*alpha/255.0+255.0-alpha).round()as u8;}image.pixels[at+3]=255;self.pixel+=4;cx.consume_fuel(1);continue;}if !admit_png_encoder(cx,&mut owners.image,&mut owners.encoder)?{return Ok(false);}self.phase="encode";},
+     "encode"=>{let encoder=owners.encoder.as_mut().unwrap();let Some(done)=advance_png_encoder(cx,encoder)? else{return Ok(false);};if done{let demand=RetirementDemand{copy_bytes:size_of::<semio_framework_value::paged::PagedBytes<{usize::MAX}>>(),depth:1,..Default::default()};if !cx.admit_work_step(demand).map_err(|error|Fault::from(error.to_string()))?{return Ok(false)}let turn=encoder.0.take_output(cx.retained_grant());let Some((pages,progress))=turn.result.map_err(|error|Fault::from(error.to_string()))?else{return Ok(false)};owners.raw.as_mut().unwrap().paged=pages;cx.consume_retained(progress).map_err(|error|Fault::from(error.to_string()))?;cx.consume_fuel(u64::try_from(turn.work).unwrap_or(u64::MAX));self.phase="output";}},
+     "output"=>{self.complete=true;cx.consume_fuel(1);return Ok(true);},
+*** End Patch

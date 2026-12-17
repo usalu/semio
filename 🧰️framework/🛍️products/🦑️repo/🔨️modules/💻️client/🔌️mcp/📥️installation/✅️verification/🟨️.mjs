@@ -125,14 +125,22 @@ function record(file, definition) {
 
 /** 🧾️ Binds closed retained release provenance to the exact compiler executable bytes. */
 export function verifyNativeReleaseReceiptV1(text, platform, binaryDigest, bytes) {
-    const value = JSON.parse(text), binary = value?.binary;
-    const closed = (object, required, optional = 0) => object && typeof object === "object" && !Array.isArray(object)
-        && Object.keys(object).length === required.length + optional && required.every(key => Object.hasOwn(object, key));
+    const value = JSON.parse(text);
+    const closed = (object, required, optional = []) => object && typeof object === "object" && !Array.isArray(object)
+        && required.every(key => Object.hasOwn(object, key))
+        && Object.keys(object).every(key => required.includes(key) || optional.includes(key));
+    const binary = value?.binary, dispatcher = value?.dispatcher;
+    const artifact = (object, role, stem) => closed(object, release.properties[role].required)
+        && object.name === name(platform, stem) && digest(object.sha256) && Number.isSafeInteger(object.bytes) && object.bytes > 0;
     const hashes = release.required.filter(key => release.properties[key].$ref === "#/definitions/digest");
-    if (!closed(value, release.required, Object.hasOwn(value ?? {}, "grantFormat") ? 1 : 0) || (Object.hasOwn(value, "grantFormat") && !(Number.isSafeInteger(value.grantFormat) && value.grantFormat >= release.properties.grantFormat.minimum)) || value.version !== release.properties.version.const || text !== JSON.stringify(value) + "\n"
-        || !hashes.every(key => digest(value[key])) || !closed(binary, release.properties.binary.required)
-        || binary.name !== name(platform, layout.binaryName) || binary.sha256 !== binaryDigest || !digest(binary.sha256)
-        || !Number.isSafeInteger(binary.bytes) || binary.bytes < 1 || binary.bytes !== bytes) throw refused("release source receipt binding");
+    if (!closed(value, release.required, ["grantFormat", "dispatcher"])
+        || (Object.hasOwn(value, "grantFormat") && !(Number.isSafeInteger(value.grantFormat) && value.grantFormat >= release.properties.grantFormat.minimum))
+        || value.version !== release.properties.version.const || text !== JSON.stringify(value) + "\n"
+        || !hashes.every(key => digest(value[key])) || !artifact(binary, "binary", layout.binaryName)
+        || binary.sha256 !== binaryDigest || binary.bytes !== bytes
+        || (Object.hasOwn(value, "dispatcher") && (!artifact(dispatcher, "dispatcher", releasePolicy.dispatcherStem) || dispatcher.sha256 === binaryDigest))) {
+        throw refused("release source receipt binding");
+    }
     return value;
 }
 
@@ -152,13 +160,18 @@ function pair(root, id, platform) {
         throw refused("generation receipt");
     }
     const releaseFile = join(directory, releasePolicy.filename);
+    let dispatcher;
     if (withRelease) {
         const source = physicalBytes(releaseFile, releasePolicy.maximumReceiptBytes);
         if (createHash("sha256").update(source).digest("hex") !== receipt.release) throw refused("retained release source digest");
         const size = facts(join(directory, name(platform, layout.binaryName)))?.size;
-        verifyNativeReleaseReceiptV1(new TextDecoder("utf-8", {fatal:true}).decode(source), platform, receipt.frontend, size);
+        dispatcher = verifyNativeReleaseReceiptV1(new TextDecoder("utf-8", {fatal:true}).decode(source), platform, receipt.frontend, size).dispatcher;
+        if (dispatcher) {
+            const artifact = nativeRepoExecutableEvidenceV1(join(directory, dispatcher.name), () => {}, platform);
+            if (artifact.digest !== dispatcher.sha256 || artifact.bytes !== dispatcher.bytes) throw refused("retained release dispatcher binding");
+        }
     } else if (facts(releaseFile)) throw refused("unexpected release source receipt");
-    return { directory, ...receipt };
+    return { directory, ...receipt, dispatcher };
 }
 
 function verifiedBinary(file, expected, platform) {
@@ -201,7 +214,7 @@ function verifiedNativeSelection({platform = process.platform, home = homedir(),
         const marker = record(dispatcher, "Dispatch");
         if (marker.digest !== actual) continue;
         const first = marker.generation === selected.generation ? active : pair(root, marker.generation, platform);
-        if (first.frontend === actual) {
+        if ((first.dispatcher?.sha256 ?? first.frontend) === actual) {
             if (selected.mode === "release" && !active.release) return undefined;
             return {dispatcher:executable,frontend,digest:active.frontend,releaseDigest:active.release};
         }
@@ -222,26 +235,38 @@ export function verifiedInstalledNativeReleaseV1(options) {
 }
 
 /** 🤝️ Whether the installed command refuses the registry handoff of this checkout (the launcher it carries was built for another runtime pin or registry entries): the same bound handoff the native frontend sends before every pinned entry, so a command that passes its digest receipt but refuses every verb is rebuilt instead of reused. */
-export function registryHandoffRefusedV1(executable, root, environment = process.env) {
+export function registryHandoffRefusedV1(executable, root, environment = process.env, probe = "--help") {
     const registry = join(root, launcher.registry);
     const proof = createHash("sha256").update(physicalBytes(registry, 1 << 20)).digest("hex");
     const flag = "--semio-repo-registry-handoff=" + JSON.stringify({ root, sha256: proof });
     try {
-        execFileSync(executable, [flag, "--help"], { cwd: root, env: { ...environment, SEMIO_WORKSPACE_ROOT: root }, stdio: ["ignore", "ignore", "pipe"], timeout: 120000, windowsHide: true });
+        execFileSync(executable, [flag, probe], { cwd: root, env: { ...environment, SEMIO_WORKSPACE_ROOT: root }, stdio: ["ignore", "ignore", "pipe"], timeout: 120000, windowsHide: true });
         return false;
     } catch (error) {
         return /registry handoff refused|Übergabe der Repo-Laufzeitregistratur verweigert/.test(String(error?.stderr ?? ""));
     }
 }
 
+/** 🚀️ Whether the published launcher at `published` (the retained seed every native `repo` hands the build verbs to, replaced only by `launcher` setup, never by the installed generation) refuses the registry handoff of this checkout: a launcher built for another runtime pin or entries is refreshed instead of left to refuse every later verb. */
+export function launcherHandoffRefusedV1(published, root, environment = process.env) {
+    return facts(published)?.isFile() === true && registryHandoffRefusedV1(published, root, environment, "--semio-seed-verify");
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     try {
-        const [bootstrap, ...extra] = process.argv.slice(2);
-        if (extra.length) throw refused("exact setup arguments");
-        const warm = verifiedNativeRepoV1({bootstrap}), root = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../../.."));
-        const stale = warm !== "" && registryHandoffRefusedV1(warm, root);
-        if (stale) console.error("The installed native repository command refuses the registry handoff of this checkout; it is rebuilt from the checkout.");
-        process.stdout.write((stale ? "" : warm) + "\n");
+        const [first, ...rest] = process.argv.slice(2), root = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../../.."));
+        if (first === "--launcher") {
+            if (rest.length !== 1) throw refused("exact setup arguments");
+            const stale = launcherHandoffRefusedV1(rest[0], root);
+            if (stale) console.error("The published launcher refuses the registry handoff of this checkout; it is rebuilt from the checkout.");
+            process.stdout.write((stale ? "stale" : "current") + "\n");
+        } else {
+            if (rest.length) throw refused("exact setup arguments");
+            const warm = verifiedNativeRepoV1({bootstrap: first});
+            const stale = warm !== "" && registryHandoffRefusedV1(warm, root);
+            if (stale) console.error("The installed native repository command refuses the registry handoff of this checkout; it is rebuilt from the checkout.");
+            process.stdout.write((stale ? "" : warm) + "\n");
+        }
     } catch (error) {
         console.error(error instanceof Error ? error.message : String(error));
         process.exitCode = 1;

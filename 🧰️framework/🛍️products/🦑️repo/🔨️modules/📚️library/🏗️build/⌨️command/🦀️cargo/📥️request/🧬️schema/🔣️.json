@@ -7,7 +7,7 @@
       "additionalProperties": false,
       "required": [
         "version",
-        "command",
+        "repoVerb",
         "options",
         "delimiter",
         "stores",
@@ -32,7 +32,7 @@
         "version": {
           "const": 1
         },
-        "command": {
+        "repoVerb": {
           "const": "cargo"
         },
         "options": {
@@ -588,7 +588,7 @@
     "Configuration": {
       "const": {
         "version": 1,
-        "command": "cargo",
+        "repoVerb": "cargo",
         "options": {
           "store": "--store",
           "configuration": "--configuration",

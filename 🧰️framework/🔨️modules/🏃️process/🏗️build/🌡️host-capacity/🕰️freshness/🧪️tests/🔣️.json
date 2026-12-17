@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"now":100000,"sample":70000,"fresh":true},{"now":100001,"sample":70000,"fresh":false},{"now":70000,"sample":70001,"fresh":false},{"now":70000,"sample":70000,"fresh":true}]}

@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "blocks": 0,
+      "bytes": 0
+    },
+    {
+      "blocks": 1,
+      "bytes": 512
+    },
+    {
+      "blocks": 8,
+      "bytes": 4096
+    },
+    {
+      "blocks": 123456,
+      "bytes": 63209472
+    }
+  ]
+}

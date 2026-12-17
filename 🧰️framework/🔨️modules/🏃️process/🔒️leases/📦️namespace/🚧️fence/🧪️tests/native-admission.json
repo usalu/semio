@@ -1,0 +1,8 @@
+[
+  {"id": "initial", "state": "absent", "result": "open"},
+  {"id": "pending", "state": "pending", "result": "pending"},
+  {"id": "reopened", "state": "open", "result": "open"},
+  {"id": "interrupted", "state": "staged", "result": "pending"},
+  {"id": "other-generation", "state": "changed", "result": "changed"},
+  {"id": "bad-record", "state": "malformed", "result": "invalid"}
+]

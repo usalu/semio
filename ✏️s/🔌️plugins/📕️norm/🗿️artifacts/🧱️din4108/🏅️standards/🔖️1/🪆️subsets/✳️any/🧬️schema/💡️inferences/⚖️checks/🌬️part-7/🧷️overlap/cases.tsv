@@ -1,0 +1,12 @@
+detail	inspection	method	method_detail	finding	expected
+M1	photo	tape		complete	Pass
+M1	photo	adhesive		complete	Pass
+M1	photo	weld		complete	Pass
+M1	photo	other	custom	complete	Pass
+M1	photo	tape		incomplete	Fail
+M1	photo	unknown		complete	Unknown
+M1		tape		complete	Unknown
+	photo	tape		complete	Unknown
+M1	photo	tape		planned	Unknown
+M1	photo	unknown		incomplete	Fail
+M1	photo	other		complete	Unknown

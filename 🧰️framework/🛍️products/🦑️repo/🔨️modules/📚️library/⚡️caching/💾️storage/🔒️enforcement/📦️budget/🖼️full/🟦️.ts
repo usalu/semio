@@ -1,10 +1,10 @@
 import{freeSpaceSyncV1}from"../../../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
 import{machinePathV1}from"../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
-import{nativeImageGenerationCurrentDirectoryV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧭️generation/🟦️.ts";
 import{execFileSync}from"node:child_process";
 import{statSync,statfsSync}from"node:fs";
 import{join,resolve,sep}from"node:path";
 import policy from"../🔣️policy.json"with{type:"json"};
+import{rustPartitionPlacementV1}from"../📂️paths/📍️placement.ts";
 
 /** 🖼️ A cache image that cannot take a write: its partition id, directory, size, bytes used and free inside it, the free bytes of the host volume below it and what fills it most. */
 export type FullImageV1=Readonly<{id:string;directory:string;sizeBytes:number;usedBytes:number;freeBytes:number;hostFreeBytes:number|undefined;filledBy:string}>;
@@ -23,7 +23,7 @@ export function imageFilledByV1(mount:string,count:number=3):string{
 export function fullImageOfV1(workspace:string,options:Readonly<{paths?:readonly string[];measure?:(mount:string)=>string;space?:(path:string)=>Readonly<{sizeBytes:number;usedBytes:number;freeBytes:number}>|undefined;mounted?:(directory:string,mount:string)=>boolean}>={}):FullImageV1|undefined{
  const root=resolve(workspace),rows:FullImageV1[]=[],host=freeSpaceSyncV1(root)?.availableBytes;
  for(const[id,declared]of Object.entries(policy.partitions) as [string,{directory:string}][]){
-  const directory=nativeImageGenerationCurrentDirectoryV1(machinePathV1(root,declared.directory)),mount=join(directory,"m");
+  const directory=id==="rust"?(rustPartitionPlacementV1()??machinePathV1(root,declared.directory)):machinePathV1(root,declared.directory),mount=join(directory,"m");
   try{
    if(!(options.mounted??((folder,at)=>statSync(at).dev!==statSync(folder).dev))(directory,mount))continue;
    const space=(options.space??(path=>{const image=statfsSync(path);return{sizeBytes:image.blocks*image.bsize,usedBytes:(image.blocks-image.bfree)*image.bsize,freeBytes:image.bavail*image.bsize};}))(mount);

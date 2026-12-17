@@ -35,6 +35,9 @@ export function laneImageHostRoomBytesV1(ports:Pick<LaneImagePortsV1,"hostCommit
 export type LaneImageWorldV1=Readonly<{exists(path:string):boolean;entries(path:string):readonly string[];mounted(path:string):boolean;available?(path:string):number|undefined}>;
 const REAL_WORLD:LaneImageWorldV1=Object.freeze({exists:existsSync,entries:path=>{try{return readdirSync(path);}catch{return[];}},mounted:nativeImageShardMountedV1,available:path=>{try{const row=nativeStatfsSyncV1(path);return Number(row.bavail)*row.bsize;}catch{return undefined;}}});
 
+/** 🏠️ The free bytes inside the mounted home image of the lane pool, `undefined` while it is not mounted or cannot be measured: what a lane the host cannot give its own image lives on instead. */
+export function laneHomeFreeBytesV1(ports:Pick<LaneImagePortsV1,"directory">,world:LaneImageWorldV1=REAL_WORLD):number|undefined{const mount=nativeImageShardHomeLayoutV1(ports.directory).mountPoint;return world.mounted(mount)?world.available?.(mount):undefined;}
+
 const relocations=new Map<string,Promise<readonly string[]>>();
 /** 🚚️ Starts the relocation of the idle home lanes of a cache root in the background, one run per root at a time in this process (a second call while one runs answers the same promise); cancelled by `check`, never raises except through the promise it returns, which a caller may ignore.
  * @see ../📍️placement/🔣️.json */
@@ -67,10 +70,12 @@ async function ensureLaneImageCoreV1(root:string,id:string,ports:LaneImagePortsV
   };
   let birthNow=birthRule,measuredNow=measuredBirth;
   const cutBirth=():boolean=>{
-   const percent=ports.rule.hostFreeReservePercent;
-   if(percent===undefined||shardId!==undefined)return true;
+   const percent=ports.rule.hostFreeReservePercent,learned=sizing?.needBytes;
+   if(shardId!==undefined||(percent===undefined&&learned===undefined))return true;
    const at=nativeImageShardKeyV1(birthRule,path)?.root??0,measured=measuredBirth?.(),wanted=nativeImageShardSizedBytesV1(ports.platform,birthRule,{needBytes:birthRule.roots[at]?.needBytes??0,...measured===undefined?{}:{measuredBytes:measured}});
-   const fitted=laneBirthCapacityV1({wantedBytes:wanted,hostFreeBytes:ports.hostFreeBytes(),hostKeepBytes:ports.hostFreeFloorBytes?.()??0,reservePercent:percent,alignBytes:NATIVE_IMAGE_SHARD_V1.alignBytes,...minimumCapacity>0?{requiredBytes:minimumCapacity}:{}});
+   const hostKeepBytes=Math.max(ports.hostFreeFloorBytes?.()??0,nativeImageHostFloorBytesV1(birthRule.volumeBytes));
+   const requiredBytes=Math.max(minimumCapacity,learned??0);
+   const fitted=laneBirthCapacityV1({wantedBytes:wanted,hostFreeBytes:ports.hostFreeBytes(),hostKeepBytes,reservePercent:percent??100,alignBytes:NATIVE_IMAGE_SHARD_V1.alignBytes,requiredBytes});
    if(fitted.kind==="short")return false;
    if(fitted.capacityBytes<wanted){birthNow={...birthRule,headroomPercent:0,roots:birthRule.roots.map((row,index)=>index===at?{...row,needBytes:fitted.capacityBytes}:row)};measuredNow=undefined;}
    return true;

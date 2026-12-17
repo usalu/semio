@@ -1,0 +1,9 @@
+{
+  "shallowBoxes": 4,
+  "deepBoxes": 64,
+  "maximumDepth": 1024,
+  "maximumFramesPerTurn": 12,
+  "maximumDeepToShallowRatio": 2,
+  "advance": {"maximumItems": 4, "maximumCopyBytes": 4096},
+  "cancelAtTurn": "half"
+}

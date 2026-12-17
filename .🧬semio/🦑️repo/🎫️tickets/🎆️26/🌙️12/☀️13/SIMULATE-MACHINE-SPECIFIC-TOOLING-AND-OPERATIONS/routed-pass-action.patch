@@ -1,0 +1,30 @@
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs
+@@ -324,1 +324,7 @@
+-            "addStep" => Ok(Process3dCommand::AddStep(add_step::AddStep {
++            "addRoutedPass" => Ok(Process3dCommand::AddRoutedPass(add_routed_pass::AddRoutedPass {
++                machine_id: required_text(&["machineId"])?,
++                capability_id: required_text(&["capabilityId"])?,
++                position: vec3_field("position").ok_or_else(|| process3d_action_fault(action, "requires position"))?,
++                path: <[[f64; 2]; 2] as semio_framework_value::FromValue>::from_value(field("path").cloned().ok_or_else(|| process3d_action_fault(action, "requires path"))?).map_err(|error| process3d_action_fault(action, format!("invalid path: {error}")))?,
++            })),
++            "addStep" => Ok(Process3dCommand::AddStep(add_step::AddStep {
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+@@ -22,1 +22,2 @@
+-    "addStep",
++    "addStep",
++    "addRoutedPass",
+@@ -358,1 +359,2 @@
+-        semio_plugin::ArtifactToolPublicationContract { tool_id: "addStep", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config] },
++        semio_plugin::ArtifactToolPublicationContract { tool_id: "addStep", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config] },
++        semio_plugin::ArtifactToolPublicationContract { tool_id: "addRoutedPass", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config] },
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -322,1 +322,2 @@
+-            .command(internal_command("addStep", LocalizedLabel::native("Add Step", "Schritt hinzufügen"), "document", ActionKind::Mutation))
++            .command(internal_command("addStep", LocalizedLabel::native("Add Step", "Schritt hinzufügen"), "document", ActionKind::Mutation))
++            .command(internal_command("addRoutedPass", LocalizedLabel::native("Add Routed Pass", "Fräsbahn hinzufügen"), "document", ActionKind::Mutation))

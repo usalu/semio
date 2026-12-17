@@ -81,6 +81,7 @@ pub fn schemas() -> Vec<(&'static str, serde_json::Value)> {
     ];
     for (_, schema) in entries.iter_mut() {
         normalize_boolean_subschemas(schema);
+        resolve_schemars_number_formats(schema);
     }
     entries
 }
@@ -100,9 +101,6 @@ pub fn schema_mirror_document() -> serde_json::Value {
             defs.entry(definition_name).or_insert(definition);
         }
         defs.insert((*name).to_string(), entry);
-    }
-    for entry in defs.values_mut() {
-        resolve_schemars_number_formats(entry);
     }
     serde_json::json!({
         "$schema": "http://json-schema.org/draft-07/schema#",

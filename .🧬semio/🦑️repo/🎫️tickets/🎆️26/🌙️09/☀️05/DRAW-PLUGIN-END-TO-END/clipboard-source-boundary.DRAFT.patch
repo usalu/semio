@@ -1,0 +1,221 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/snapshot-blob-owner.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/snapshot-blob-owner.ts
+@@ -1,6 +1,6 @@
+ /** 🖼️ Owns the lazy snapshot raster read scope of one enrolled browser actor. */
+ import { ARCHIVE_BLOB_PLAN_MAXIMUM_ROOTS, beginArchiveBlobPlan } from "../../../../../📡️spr/🧵️channel/📦️archive/📦️portable/🗺️blob-plan/🟦️.ts";
+-import { beginBlobPageRead, type PagedBlobReference, type PagedBlobStore } from "../../../../../🏪️store/📦️blob/📄️pages/🟦️.ts";
++import { beginBlobPageRead, validPagedBlobReference, type PagedBlobReference, type PagedBlobStore } from "../../../../../🏪️store/📦️blob/📄️pages/🟦️.ts";
+ import { browserBlobPageStore } from "../../../../../🏪️store/📦️blob/📄️pages/http.ts";
+ 
+ export const SNAPSHOT_BLOB_PLAN_CAPABILITY = "snapshot-raster.blob-plan";
+@@ -111,3 +111,47 @@
+   if (!scope.reader) throw new Error("snapshot.blob-plan.unknown-root");
+   return scope.reader.read(hash, signal);
+ }
++
++/** 🪪️ Captures only exact receipts registered by the original live actor. */
++export function captureSnapshotClipboardRoster(actorId: string, value: unknown) {
++  const actor = actors.get(actorId);
++  if (!actor?.current() || !value || typeof value !== "object" || Array.isArray(value)) throw new Error("clipboard.roster.actor");
++  const roster = value as { kind?: unknown; roots?: unknown };
++  if (Object.keys(roster).sort().join(",") !== "kind,roots" || roster.kind !== "SBR1" || !Array.isArray(roster.roots) || !roster.roots.length || roster.roots.length > ARCHIVE_BLOB_PLAN_MAXIMUM_ROOTS) throw new Error("clipboard.roster.invalid");
++  const roots: PagedBlobReference[] = roster.roots.map((value: unknown) => {
++    if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).sort().join(",") !== "pages,root,size,version") throw new Error("clipboard.roster.reference");
++    const reference = value as PagedBlobReference;
++    if (!validPagedBlobReference(reference)) throw new Error("clipboard.roster.reference");
++    return Object.freeze({ version: reference.version, root: reference.root, size: reference.size, pages: reference.pages });
++  });
++  if (new Set(roots.map(root => root.root)).size !== roots.length) throw new Error("clipboard.roster.duplicate");
++  Object.freeze(roots);
++  const current = () => actors.get(actorId) === actor && actor.current() && roots.every(root => {
++    const known = actor.known.get(root.root);
++    return known?.version === root.version && known.size === root.size && known.pages === root.pages;
++  });
++  if (!current()) throw new Error("clipboard.roster.unknown-root");
++  return Object.freeze({
++    current,
++    async verify(signal: AbortSignal, destinationCurrent: () => boolean, progress: (completed: number, total: number) => void) {
++      const valid = () => current() && destinationCurrent();
++      signal.throwIfAborted();
++      if (!valid()) throw new Error("clipboard.roster.retired");
++      const reader = beginBlobPageRead(roots, actor.store ?? browserBlobPageStore(globalThis.location.origin), signal, valid);
++      const total = roots.reduce((sum, root) => sum + root.pages, 0);
++      let completed = 0;
++      for (const root of roots) {
++        let hash = root.root;
++        for (let index = 0; index < root.pages; index++) {
++          const page = await reader.read(hash, signal);
++          hash = Array.from(page.subarray(24, 56), byte => byte.toString(16).padStart(2, "0")).join("");
++          progress(++completed, total);
++          signal.throwIfAborted();
++          if (!valid()) throw new Error("clipboard.roster.retired");
++        }
++      }
++      if (!reader.complete() || !valid()) throw new Error("clipboard.roster.incomplete");
++      return roots;
++    },
++  });
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/workspace-clipboard.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/workspace-clipboard.ts
+@@ -1,9 +1,44 @@
+ /** 📋️ Delivers clipboard effects to their active workspace at the actor crossing. */
+ import type { WireTurnResult } from "../🪝️wire-codec/🟦️.ts";
+ import { wireEffectToFriendly } from "../🪟️retained-ui-patch/🟦️.ts";
++import { captureSnapshotClipboardRoster } from "../🛰️runtime-singletons/snapshot-blob-owner.ts";
++import type { PagedBlobReference } from "../../../../../🏪️store/📦️blob/📄️pages/🟦️.ts";
++import { wireHostEffect } from "@semio-tech/framework/actor/wire-turn";
+ 
+ type ClipboardWriter = (fragment: unknown) => boolean;
+ const writersByActor = new Map<string, Set<ClipboardWriter>>();
++const rasterSources = new WeakMap<object, ReturnType<typeof captureSnapshotClipboardRoster>>();
++
++function clipboardRasterRoster(fragment: unknown): unknown | undefined {
++  if (!fragment || typeof fragment !== "object" || !("packBytes" in fragment)) return undefined;
++  const raw = fragment.packBytes;
++  if (!(raw instanceof Uint8Array) && !Array.isArray(raw)) return undefined;
++  if (raw.length < 4 || raw[0] !== 83 || raw[1] !== 66 || raw[2] !== 82 || raw[3] !== 49) return undefined;
++  if (raw.length < 6 || raw.length > 38918 || (Array.isArray(raw) && !raw.every(byte => Number.isInteger(byte) && byte >= 0 && byte <= 255))) throw new Error("clipboard.roster.bytes");
++  const bytes = Uint8Array.from(raw);
++  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
++  const count = view.getUint16(4);
++  if (!count || count > 1024 || bytes.length !== 6 + count * 38) throw new Error("clipboard.roster.bytes");
++  const roots = Array.from({length: count}, (_, index) => {
++    const offset = 6 + index * 38;
++    return {version: 1, root: Array.from(bytes.subarray(offset, offset + 32), byte => byte.toString(16).padStart(2, "0")).join(""), size: view.getUint32(offset + 32), pages: view.getUint16(offset + 36)};
++  });
++  return {kind: "SBR1", roots};
++}
++
++/** 🔗️ Associates a trusted actor effect roster with the exact retained fragment. */
++function retainWorkspaceClipboardRaster(fragment: unknown, source: ReturnType<typeof captureSnapshotClipboardRoster>): void {
++  if (!fragment || typeof fragment !== "object") throw new Error("clipboard.roster.fragment");
++  rasterSources.set(fragment, source);
++}
++
++/** 📥️ Verifies the complete actor-authorized pages while the exact entry and operation remain current. */
++export async function verifyWorkspaceClipboardRaster(fragment: unknown, current: () => boolean, signal: AbortSignal, progress: (completed: number, total: number) => void) {
++  if (!fragment || typeof fragment !== "object") throw new Error("clipboard.roster.fragment");
++  const source = rasterSources.get(fragment);
++  if (!source) throw new Error("clipboard.roster.unavailable");
++  return source.verify(signal, () => rasterSources.get(fragment) === source && current(), progress);
++}
+ 
+ /** ✍️ Receives this actor's workspace write while its copy or cut owns the clipboard. */
+ export function subscribeWorkspaceClipboardWrites(actorId: string, write: ClipboardWriter): () => void {
+@@ -24,8 +59,87 @@
+     if (effect.tag !== "clipboard-write") return true;
+     const decoded = wireEffectToFriendly(effect);
+     if (!decoded || typeof decoded !== "object" || !("clipboardWrite" in decoded)) return true;
+-    for (const write of writers) if (write(decoded.clipboardWrite.fragment)) return false;
++    const payload = decoded.clipboardWrite as { fragment: unknown };
++    const roster = clipboardRasterRoster(payload.fragment);
++    const source = roster === undefined ? undefined : captureSnapshotClipboardRoster(actorId, roster);
++    for (const write of writers) if (write(payload.fragment)) {
++      if (source) retainWorkspaceClipboardRaster(payload.fragment, source);
++      return false;
++    }
+     return true;
+   });
+   return remaining.length === turn.effects.length ? turn : { ...turn, effects: remaining };
+ }
++
++/** 🎟️ Binds verified roots to one exact retained entry and admitted destination operation. */
++export function beginWorkspaceClipboardRasterPaste(fragment: object, destination: object, operation: object,
++  current: (entry: object, destination: object, operation: object) => boolean, signal: AbortSignal) {
++  const source = rasterSources.get(fragment);
++  if (!source || !current(fragment, destination, operation)) throw new Error("clipboard.paste.owner");
++  let started = false, consumed = false;
++  const valid = () => rasterSources.get(fragment) === source && source.current() && current(fragment, destination, operation);
++  return Object.freeze({
++    async verify(progress: (completed: number, total: number) => void) {
++      signal.throwIfAborted();
++      if (started || !valid()) throw new Error("clipboard.paste.owner");
++      started = true;
++      const roots = await source.verify(signal, valid, progress);
++      signal.throwIfAborted();
++      if (!valid()) throw new Error("clipboard.paste.owner");
++      return Object.freeze({
++        consume(expectedDestination: object, expectedOperation: object) {
++          signal.throwIfAborted();
++          if (consumed || expectedDestination !== destination || expectedOperation !== operation || !valid()) throw new Error("clipboard.paste.owner");
++          consumed = true;
++          return roots;
++        },
++      });
++    },
++  });
++}
++
++/** 🧭️ Preflights the queued retained entry, then binds only the original admitted operation receipt. */
++export async function prepareQueuedClipboardRasterPaste(fragment: object, destination: object, actorId: string, receiver: number,
++  current: (entry: object, destination: object) => boolean, signal: AbortSignal,
++  progress: (completed: number, total: number) => void) {
++  const operationMarker = Object.freeze({});
++  const lease = beginWorkspaceClipboardRasterPaste(fragment, destination, operationMarker,
++    (entry, target) => current(entry, target), signal);
++  const verified = await lease.verify(progress);
++  let phase: "prepared" | "bound" | "replied" | "closed" = "prepared";
++  let receipt: Readonly<{operationId: string; generation: string}> | undefined;
++  const live = () => !signal.aborted && current(fragment, destination);
++  const decimal = (value: string) => /^(0|[1-9][0-9]*)$/.test(value) && value.length <= 20 && BigInt(value) <= 0xffffffffffffffffn;
++  return Object.freeze({
++    bindStarted(started: Readonly<{operationId: string; generation: string}>) {
++      signal.throwIfAborted();
++      if (phase !== "prepared" || !live() || !decimal(started.operationId) || !decimal(started.generation)) throw new Error("clipboard.paste.admission");
++      receipt = Object.freeze({operationId: started.operationId, generation: started.generation});
++      phase = "bound";
++    },
++    reply(origin: Readonly<{actorId: string; receiver: number; operationId: string; generation: string}>, publish: (roots: readonly PagedBlobReference[]) => void) {
++      signal.throwIfAborted();
++      if (phase !== "bound" || !live() || origin.actorId !== actorId || origin.receiver !== receiver || origin.operationId !== receipt?.operationId || origin.generation !== receipt.generation) throw new Error("clipboard.paste.origin");
++      const roots = verified.consume(destination, operationMarker);
++      if (!live()) throw new Error("clipboard.paste.retired");
++      phase = "replied";
++      publish(roots);
++    },
++    close() { phase = "closed"; },
++  });
++}
++
++/** 📨️ Replies only to a framework-attributed request from the bound original operation. */
++export function completeQueuedClipboardRasterRequest(actorId: string, raw: unknown,
++  gate: Awaited<ReturnType<typeof prepareQueuedClipboardRasterPaste>>) {
++  const effect = wireHostEffect(raw);
++  if (effect.tag !== "clipboard-raster-request" || !effect.operationOrigin || !effect.val || typeof effect.val !== "object") throw new Error("clipboard.paste.request");
++  const req = (effect.val as {req?: unknown}).req;
++  if (typeof req !== "bigint" || req <= 0n) throw new Error("clipboard.paste.request");
++  let reply: {kind: "completed"; payload: {req: bigint; outcome: {tag: "ok"; val: number[]}}} | undefined;
++  gate.reply({actorId, receiver: effect.operationOrigin.receiver, operationId: String(effect.operationOrigin.operation), generation: String(effect.operationOrigin.generation)}, () => {
++    reply = {kind: "completed", payload: {req, outcome: {tag: "ok", val: []}}};
++  });
++  if (!reply) throw new Error("clipboard.paste.reply");
++  return reply;
++}
+--- a/🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts
+@@ -41,7 +41,7 @@
+ export function wireHostEffect(raw: unknown): WireVariant {
+   if (!raw || typeof raw !== "object") throw new Error("host-effect.invalid");
+   const row = raw as Record<string, unknown>;
+-  if (row.tag !== "load-operation-document") return row as WireVariant;
++  if (row.tag !== "load-operation-document" && row.tag !== "clipboard-raster-request") return row as WireVariant;
+   if (!row.val || typeof row.val !== "object") throw new Error("host-effect.effect-invalid");
+   const { origin, ...payload } = row.val as Record<string, unknown>;
+   if (!origin || typeof origin !== "object") throw new Error("host-effect.origin-invalid");
+@@ -57,7 +57,14 @@
+   };
+   const attempt = small(token.attempt, 0xff);
+   if (attempt === 0) throw new Error("host-effect.origin-invalid");
+-  return { tag: "load-document", val: payload, operationOrigin: { receiver: small(token.receiver, 0xffffffff), operation: wide(token.operation), generation: wide(token.generation), sequence: small(token.sequence, 0xffffffff), attempt } };
++  const operationOrigin = { receiver: small(token.receiver, 0xffffffff), operation: wide(token.operation), generation: wide(token.generation), sequence: small(token.sequence, 0xffffffff), attempt };
++  if (row.tag === "clipboard-raster-request") {
++    if (Object.keys(payload).join(",") !== "req" || Object.keys(token).sort().join(",") !== "attempt,generation,operation,receiver,sequence") throw new Error("clipboard.paste.request");
++    const req = wide(payload.req);
++    if (req === 0n) throw new Error("clipboard.paste.request");
++    return {tag: "clipboard-raster-request", val: {req}, operationOrigin};
++  }
++  return { tag: "load-document", val: payload, operationOrigin };
+ }
+ 
+ export type WireUiPatch = {

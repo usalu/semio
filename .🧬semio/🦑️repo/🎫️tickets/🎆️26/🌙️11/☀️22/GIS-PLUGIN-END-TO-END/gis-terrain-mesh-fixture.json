@@ -1,0 +1,115 @@
+{
+  "document": {
+    "schema": "mesh.document",
+    "mesh": {
+      "positions": [
+        0,
+        0,
+        10,
+        2,
+        0,
+        11,
+        0,
+        2,
+        12
+      ],
+      "normals": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1
+      ],
+      "colors": [],
+      "indices": [
+        0,
+        1,
+        2
+      ],
+      "uvs": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        1
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "authored triangle",
+      "vertices": 3,
+      "triangles": 1
+    },
+    {
+      "name": "mismatched normals",
+      "mesh": {
+        "normals": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "name": "mismatched UVs",
+      "mesh": {
+        "uvs": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "index beyond vertex count",
+      "mesh": {
+        "indices": [
+          0,
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "name": "fractional index",
+      "mesh": {
+        "indices": [
+          0,
+          1,
+          2.4
+        ]
+      }
+    },
+    {
+      "name": "no triangles",
+      "mesh": {
+        "indices": []
+      }
+    },
+    {
+      "name": "boolean position",
+      "mesh": {
+        "positions": [
+          true,
+          0,
+          10,
+          2,
+          0,
+          11,
+          0,
+          2,
+          12
+        ]
+      }
+    },
+    {
+      "name": "wrong media schema",
+      "schema": "terrain.document"
+    }
+  ]
+}

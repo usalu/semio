@@ -412,7 +412,7 @@ export function componentPassPeakMegabytesV1(recorded:ReadonlyMap<string,readonl
  for(const[key,rows]of history){
   if(!componentFinalKeyV1(key,pass.profile))continue;
   const identity=key.split("|")[0]??"",crate=identity.slice(identity.indexOf("@")+1);
-  crates.set(crate,[...crates.get(crate)??[],...rows.map(row=>row.peakRssBytes)]);
+  crates.set(crate,[...crates.get(crate)??[],...rows.filter(row=>row.pressured===false).map(row=>row.peakRssBytes)]);
  }
  const unmeasured=family.length<ADMISSION_POLICY_V1.componentColdMinimumRows?historyProfileLtoV1(pass.profile)!==undefined?ADMISSION_POLICY_V1.componentLeanFinalBytes:ADMISSION_POLICY_V1.componentFinalBytes:Math.max(Math.ceil(ADMISSION_POLICY_V1.headroom*quantileR7V1(family,policy.unmeasuredQuantile)),ADMISSION_POLICY_V1.floorBytes);
  const peaks=pass.packages.map(row=>{const recorded=crates.get(row.name.replaceAll("-","_"));return recorded?.length?predictPeakBytesV1(recorded,{kloc:0,component:family}):unmeasured;}).sort((left,right)=>right-left);

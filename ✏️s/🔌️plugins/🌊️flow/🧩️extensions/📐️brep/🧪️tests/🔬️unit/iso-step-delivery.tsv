@@ -1,0 +1,4 @@
+release-denied	pending
+limit-exceeded	refused
+complete	transferred
+cancel	closed

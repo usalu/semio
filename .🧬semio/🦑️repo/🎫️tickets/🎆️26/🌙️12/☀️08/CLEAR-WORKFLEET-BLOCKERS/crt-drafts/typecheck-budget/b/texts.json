@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "id": "typecheck",
+  "languages": ["en", "de"],
+  "messages": {
+    "usage": {
+      "en": "Expected: repo typecheck [--json] [--dry-run] [--no-importers] [--all-errors] [--declarations] [--local] [--] <path>... (source files or folders)",
+      "de": "Erwartet: repo typecheck [--json] [--dry-run] [--no-importers] [--all-errors] [--declarations] [--local] [--] <Pfad>... (Quelldateien oder Ordner)"
+    },
+    "option.unknown": {
+      "en": "Unknown option for typecheck: {option}",
+      "de": "Unbekannte Option für typecheck: {option}"
+    },
+    "option.value": {
+      "en": "Option {option} needs a value",
+      "de": "Option {option} braucht einen Wert"
+    },
+    "language.unknown": {
+      "en": "Unknown language: {value} (en|de)",
+      "de": "Unbekannte Sprache: {value} (en|de)"
+    },
+    "files.too-many": {
+      "en": "At most {maximum} files per call, got {count}",
+      "de": "Höchstens {maximum} Dateien pro Aufruf, erhalten {count}"
+    },
+    "path.missing": {
+      "en": "No such file or folder: {path}",
+      "de": "Datei oder Ordner nicht gefunden: {path}"
+    },
+    "path.outside": {
+      "en": "Path is outside the checkout: {path}",
+      "de": "Pfad liegt außerhalb des Checkouts: {path}"
+    },
+    "path.nothing": {
+      "en": "No TypeScript or declaration source below: {path}",
+      "de": "Keine TypeScript- oder Deklarationsquelle unterhalb von: {path}"
+    },
+    "compiler.missing": {
+      "en": "The TypeScript compiler is not installed at {script} and could not be restored; run repo dependencies ensure",
+      "de": "Der TypeScript-Compiler fehlt unter {script} und konnte nicht wiederhergestellt werden; repo dependencies ensure ausführen"
+    },
+    "compiler.ensuring": {
+      "en": "The TypeScript compiler is missing at {script}; restoring the dependencies (repo dependencies ensure)",
+      "de": "Der TypeScript-Compiler fehlt unter {script}; die Abhängigkeiten werden wiederhergestellt (repo dependencies ensure)"
+    },
+    "compiler.ensure-failed": {
+      "en": "Restoring the TypeScript compiler failed: {reason}; run repo dependencies ensure",
+      "de": "Die Wiederherstellung des TypeScript-Compilers schlug fehl: {reason}; repo dependencies ensure ausführen"
+    },
+    "planner.timeout": {
+      "en": "Planning the type check exceeded {seconds} s of active work; {waiting} s of waiting for the host were not counted",
+      "de": "Die Planung der Typprüfung überschritt {seconds} s aktive Arbeitszeit; {waiting} s Warten auf den Rechner wurden nicht gezählt"
+    },
+    "compiler.timeout": {
+      "en": "The type check exceeded {seconds} s and was stopped",
+      "de": "Die Typprüfung überschritt {seconds} s und wurde gestoppt"
+    },
+    "compiler.failed": {
+      "en": "The compiler could not run: {reason}",
+      "de": "Der Compiler konnte nicht laufen: {reason}"
+    },
+    "cancelled": {
+      "en": "The type check was cancelled",
+      "de": "Die Typprüfung wurde abgebrochen"
+    },
+    "result.invalid": {
+      "en": "The result does not satisfy its schema: {details}",
+      "de": "Das Ergebnis erfüllt sein Schema nicht: {details}"
+    },
+    "path.read": {
+      "en": "Could not read the source: {path}",
+      "de": "Quelle konnte nicht gelesen werden: {path}"
+    },
+    "path.bound": {
+      "en": "Source exceeds {maximum} bytes: {path}",
+      "de": "Quelle überschreitet {maximum} Bytes: {path}"
+    },
+    "progress.plan": {
+      "en": "typecheck: reading workspace importers",
+      "de": "typecheck: lese Importeure im Workspace"
+    },
+    "plan.row": {
+      "en": "{kind}  {file}",
+      "de": "{kind}  {file}"
+    },
+    "progress.index": {
+      "en": "typecheck: reading imports of {count} files",
+      "de": "typecheck: lese Importe von {count} Dateien"
+    },
+    "progress.run": {
+      "en": "typecheck: checking {files} files ({touched} touched, {importers} importers) in project {project}",
+      "de": "typecheck: prüfe {files} Dateien ({touched} geändert, {importers} Importeure) im Projekt {project}"
+    },
+    "progress.wasm": {
+      "en": "typecheck: looking for owners of unresolved WASM imports",
+      "de": "typecheck: suche Besitzer von nicht auflösbaren WASM-Importen"
+    },
+    "progress.generate": {
+      "en": "typecheck: producing {count} generated inputs through their owners: {targets}",
+      "de": "typecheck: erzeuge {count} generierte Eingaben durch ihre Besitzer: {targets}"
+    },
+    "progress.stale": {
+      "en": "typecheck: {count} generated outputs are older than their inputs, asking their owners: {targets}",
+      "de": "typecheck: {count} generierte Ausgaben sind älter als ihre Eingaben, frage ihre Besitzer: {targets}"
+    },
+    "progress.unrefreshed": {
+      "en": "typecheck: {count} stale generated outputs not refreshed ({reason}), counting against the outputs as they are: {targets}",
+      "de": "typecheck: {count} veraltete generierte Ausgaben nicht aktualisiert ({reason}), gezählt wird gegen die vorhandenen Ausgaben: {targets}"
+    },
+    "reason.bound": {
+      "en": "no answer within {seconds} s",
+      "de": "keine Antwort innerhalb von {seconds} s"
+    },
+    "row.unrefreshed": {
+      "en": "typecheck: generated output of {target} is older than its inputs and was not refreshed; the last output is used as it is",
+      "de": "typecheck: generierte Ausgabe von {target} ist älter als ihre Eingaben und wurde nicht aktualisiert; die letzte Ausgabe wird unverändert verwendet"
+    },
+    "progress.imported": {
+      "en": "typecheck: asking the owners of {count} generated outputs that failing sources import whether they are stale: {targets}",
+      "de": "typecheck: frage die Besitzer von {count} generierten Ausgaben, die fehlerhafte Quellen importieren, ob sie veraltet sind: {targets}"
+    },
+    "generate.failed": {
+      "en": "typecheck: a generated input could not be produced: {reason}",
+      "de": "typecheck: eine generierte Eingabe konnte nicht erzeugt werden: {reason}"
+    },
+    "progress.library": {
+      "en": "typecheck: checking the whole project {project}; this takes minutes",
+      "de": "typecheck: prüfe das ganze Projekt {project}; das dauert Minuten"
+    },
+    "progress.truncated": {
+      "en": "typecheck: {count} importers found, only the touched files are checked (limit {maximum})",
+      "de": "typecheck: {count} Importeure gefunden, nur die geänderten Dateien werden geprüft (Grenze {maximum})"
+    },
+    "row.error": {
+      "en": "{file}({line},{column}): error {code}: {message}",
+      "de": "{file}({line},{column}): Fehler {code}: {message}"
+    },
+    "row.drift.undeclared": {
+      "en": "{declaration}: export {name} is not declared",
+      "de": "{declaration}: Export {name} ist nicht deklariert"
+    },
+    "row.drift.phantom": {
+      "en": "{declaration}: {name} is declared but {script} does not export it",
+      "de": "{declaration}: {name} ist deklariert, aber {script} exportiert es nicht"
+    },
+    "row.drift.arity": {
+      "en": "{declaration}: {name} takes {found} parameters there but {expected} in {script}",
+      "de": "{declaration}: {name} hat dort {found} Parameter, aber {expected} in {script}"
+    },
+    "totals.passedStale": {
+      "en": "typecheck: passed, {files} files ({importers} importers), {elsewhere} errors elsewhere not counted, {seconds} s; {stale} stale generated outputs were used as they are (not a proof against their regenerated form)",
+      "de": "typecheck: bestanden, {files} Dateien ({importers} Importeure), {elsewhere} Fehler anderswo nicht gezählt, {seconds} s; {stale} veraltete generierte Ausgaben wurden unverändert verwendet (kein Beweis gegen ihre neu erzeugte Form)"
+    },
+    "totals.passed": {
+      "en": "typecheck: passed, {files} files ({importers} importers), {elsewhere} errors elsewhere not counted, {seconds} s",
+      "de": "typecheck: bestanden, {files} Dateien ({importers} Importeure), {elsewhere} Fehler anderswo nicht gezählt, {seconds} s"
+    },
+    "totals.failed": {
+      "en": "typecheck: FAILED, {errors} errors, {drift} declaration drifts, {files} files ({importers} importers), {elsewhere} errors elsewhere not counted, {seconds} s",
+      "de": "typecheck: FEHLGESCHLAGEN, {errors} Fehler, {drift} Deklarationsabweichungen, {files} Dateien ({importers} Importeure), {elsewhere} Fehler anderswo nicht gezählt, {seconds} s"
+    }
+  }
+}

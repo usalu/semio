@@ -1,0 +1,164 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🟦️.ts
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🟦️.ts
+@@ -11,6 +11,8 @@
+  STORE_USER="semio",
+  STORE_HOME="/var/lib/semio",
+  STORE_ID=1500,
++ CACHE_BYTES=214748364800,
++ CACHE_DIRECTORY="/var/lib/semio-remote-cache",
+  LINUX_OPTIONS="vers=4.2,hard,noatime,actimeo=1,lookupcache=none,nconnect=4",
+  PEER_OPTIONS="vers=4.2,ro,hard,noatime,actimeo=1,lookupcache=none,nconnect=4,_netdev,nofail",
+  MACOS_ATTRIBUTES="acregmin=1,acregmax=1,acdirmin=0,acdirmax=0,nonegnamecache",
+@@ -94,10 +96,15 @@
+  WINDOWS_SMB_CACHE:Readonly<Record<string,number>>={DirectoryCacheLifetime:0,FileInfoCacheLifetime:0,FileNotFoundCacheLifetime:0},
+  WINDOWS_NFS_KEY="HKLM:\\SOFTWARE\\Microsoft\\ClientForNFS\\CurrentVersion\\Users\\Default\\Cache",
+  WINDOWS_NFS_CACHE:Readonly<Record<string,number>>={RemoteWriteCache:0,FileAttributeCache:0},
++ MACOS_CACHE_LABEL="tech.semio.fleet.cache",
+ 
+  MACOS_RELAY_LABEL="tech.semio.fleet.relay",
+  MACOS_PEERS_LABEL="tech.semio.fleet.peer-mounts",
++ WINDOWS_CACHE_TASK="semio-fleet-cache",
+  WINDOWS_RELAY_TASK="semio-fleet-relay",
++ WINDOWS_CACHE_DIRECTORY="C:\\semio-remote-cache",
++ WINDOWS_TOKENS="C:\\ProgramData\\semio\\remote-cache.env",
++ TOKENS="/etc/semio/remote-cache.env",
+  SMB_USER="semio-fleet",
+  SMB_PEER_USER="semio-fleet-peer",
+  SYSCTL_PATH="/etc/sysctl.d/90-semio-fleet.conf",
+@@ -121,6 +128,7 @@
+  }
+  return [...found].sort();
+ }
++const networkVariable=(server:FleetServerV1):string=>server.network===undefined?"":`export SEMIO_FLEET_NETWORK=${server.network}; `;
+ const maskOf=(network:string):string=>{
+  const bits=Number(network.split("/")[1]),value=bits===0?0:(0xFFFFFFFF<<(32-bits))>>>0;
+  return [24,16,8,0].map(shift=>(value>>>shift)&255).join(".");
+@@ -272,7 +280,7 @@
+ }
+ 
+ const linuxServerV1=(topology:FleetTopologyV1,group:FleetGroupV1):Record<string,string>=>{
+- const store=group.nfs.export,mount=topology.storeMount.linux,peers=peersOf(topology,group),
++ const store=group.nfs.export,mount=topology.storeMount.linux,peers=peersOf(topology,group),names=buildPolicy.remoteCache.server.tokenEnvironment,port=portOf(group),
+   worktree=worktreePathV1(topology,"linux"),directory=replicaDirectory(topology,"linux"),entry=entryDirectoryPathV1("linux"),replica=`semio-fleet-replica@${STORE_USER}.service`,archive=peers.length>0?` --archive ${archiveOf(peers,"linux")}`:"";
+  const peerLine=(peer:FleetPeerV1):string=>{
+   const {nfs,server}=peer.group;
+@@ -282,14 +290,14 @@
+  return {
+   prepare:[
+    `sudo useradd --system --uid ${STORE_ID} --user-group --create-home --home-dir ${STORE_HOME} --shell /bin/bash ${STORE_USER}`,
+-   `sudo install -d -o ${STORE_USER} -g ${STORE_USER} ${store}`,
++   `sudo install -d -o ${STORE_USER} -g ${STORE_USER} ${store} ${CACHE_DIRECTORY}`,
+    `sudo install -d -m 0750 -o root -g ${STORE_USER} /etc/semio`,
+    `sudo mkdir -p ${[mount,...peers.map(peer=>peer.path)].join(" ")}`
+   ].join("\n"),
+   provision:`sudo bash ${MODULE}/${TOPOLOGY_FOLDER}/${PROVISION} ${group.id} ${group.id}-server --user ${STORE_USER}${archive} --server`,
+   start:[
+    "sudo systemctl daemon-reload",
+-   `sudo systemctl enable --now ${replica} semio-fleet-relay.service`
++   `sudo systemctl enable --now ${replica} semio-fleet-cache.service semio-fleet-relay.service`
+   ].join("\n"),
+   "exports-target":"/etc/exports.d/semio-fleet.exports",
+   exports:`${store} ${(group.server.machines??serverNetworksV1(group.server)).map(client=>`${client}(rw,sync,no_subtree_check,all_squash,anonuid=${STORE_ID},anongid=${STORE_ID})`).join(" ")}${peers.map(peer=>` ${peerHost(peer.group)}(ro,sync,no_subtree_check)`).join("")}`,
+@@ -297,6 +305,17 @@
+   sysctl:SERVER_SYSCTL,
+   fstab:[`${store} ${mount} none bind 0 0`,...peers.map(peerLine)].join("\n"),
+   "relay-peers":peerList(peers),
++  "cache-environment-target":TOKENS,
++  "cache-environment":`${names.read}=<read-token>\n${names.write}=<write-token>`,
++  "cache-target":"/etc/systemd/system/semio-fleet-cache.service",
++  "cache-unit":[
++   "[Unit]",`Description=semio fleet remote cache (${group.id})`,"After=network-online.target","Wants=network-online.target",UNLIMITED_STARTS,"",
++   "[Service]",`User=${STORE_USER}`,`Group=${STORE_USER}`,...bootstrapOf(entry,"cache"),
++   "Restart=always","RestartSec=2","LimitNOFILE=65536","",
++   "[Install]","WantedBy=multi-user.target"
++  ].join("\n"),
++  "cache-launch-target":launchTargetOf(entry,"cache"),
++  "cache-launch":launchOf("cache",[`set -a; . ${TOKENS}; set +a`,"export SEMIO_LANGUAGE=en",...(group.server.network===undefined?[]:[`export SEMIO_FLEET_NETWORK=${group.server.network}`]),`cd "${worktree}" && exec ${REPO} remote-cache serve --host fleet --port ${port} --directory ${CACHE_DIRECTORY} --max-bytes ${CACHE_BYTES}`]),
+   "replica-unit":workerPartsV1(topology,group.id,"linux")["definition"]!,
+   "relay-launch-target":launchTargetOf(entry,"relay"),
+   "relay-launch":launchOf("relay",[`cd "${directory}" && exec ${REPO} ${SCRIPT} relay`]),
+@@ -311,13 +330,13 @@
+ };
+ 
+ const macosServerV1=(topology:FleetTopologyV1,group:FleetGroupV1):Record<string,string>=>{
+- const store=group.nfs.export,peers=peersOf(topology,group),user=FLEET_WORKER_USER_PLACEHOLDER_V1,
++ const store=group.nfs.export,peers=peersOf(topology,group),names=buildPolicy.remoteCache.server.tokenEnvironment,port=portOf(group),user=FLEET_WORKER_USER_PLACEHOLDER_V1,
+   worktree=worktreePathV1(topology,"macos"),directory=replicaDirectory(topology,"macos"),archive=peers.length>0?` --archive ${archiveOf(peers,"macos")}`:"",
+   mountOptions=(peer:FleetPeerV1):string=>peer.group.server.platform==="linux"?`vers=4,ro,hard,nobrowse,${MACOS_ATTRIBUTES}`:`vers=3,ro,hard,nobrowse,${MACOS_ATTRIBUTES},nolocks`,
+   mounts=peers.length===0?"/usr/bin/true":peers.map(peer=>`/sbin/mount | /usr/bin/grep -q ' on ${peer.path} ' || { /bin/mkdir -p ${peer.path}; /sbin/mount_nfs -o ${mountOptions(peer)} ${source("macos",{...peer.group.nfs,host:peerHost(peer.group)})} ${peer.path}; }`).join("; ");
+  return {
+   prepare:[
+-   `sudo install -d -o ${user} ${store}`,
++   `sudo install -d -o ${user} ${store} ${CACHE_DIRECTORY}`,
+    `sudo install -d -m 0750 -o ${user} /etc/semio`,
+    `sudo mkdir -p ${MACOS_PEERS}`
+   ].join("\n"),
+@@ -325,7 +344,7 @@
+   start:[
+    "sudo nfsd enable","sudo nfsd update",
+    `sudo launchctl bootstrap system /Library/LaunchDaemons/${MACOS_PEERS_LABEL}.plist`,
+-   ...[MACOS_RELAY_LABEL,MACOS_REPLICA_LABEL].map(label=>`launchctl bootstrap gui/$(id -u) ${MACOS_AGENTS}/${label}.plist`)
++   ...[MACOS_CACHE_LABEL,MACOS_RELAY_LABEL,MACOS_REPLICA_LABEL].map(label=>`launchctl bootstrap gui/$(id -u) ${MACOS_AGENTS}/${label}.plist`)
+   ].join("\n"),
+   "exports-target":"/etc/exports",
+   exports:[
+@@ -337,6 +356,10 @@
+   "peer-mount-target":`/Library/LaunchDaemons/${MACOS_PEERS_LABEL}.plist`,
+   "peer-mount-unit":[...PLIST_HEAD,`<key>Label</key><string>${MACOS_PEERS_LABEL}</string>`,`<key>ProgramArguments</key><array><string>/bin/sh</string><string>-c</string><string>${xml(mounts)}</string></array>`,"<key>RunAtLoad</key><true/>","<key>StartInterval</key><integer>60</integer>","</dict>","</plist>"].join("\n"),
+   "relay-peers":peerList(peers),
++  "cache-environment-target":TOKENS,
++  "cache-environment":`${names.read}=<read-token>\n${names.write}=<write-token>`,
++  "cache-target":`${MACOS_AGENTS}/${MACOS_CACHE_LABEL}.plist`,
++  "cache-unit":agentOf(MACOS_CACHE_LABEL,"cache",worktree,["/bin/sh","-c",`set -a; . ${TOKENS}; set +a; ${networkVariable(group.server)}exec ${REPO} remote-cache serve --host fleet --port ${port} --directory ${CACHE_DIRECTORY} --max-bytes ${CACHE_BYTES}`],KEEP_ALIVE,`${MACOS_LOGS}/semio-fleet-cache.log`),
+   "replica-unit":workerPartsV1(topology,group.id,"macos")["definition"]!,
+   "relay-target":`${MACOS_AGENTS}/${MACOS_RELAY_LABEL}.plist`,
+   "relay-unit":agentOf(MACOS_RELAY_LABEL,"relay",directory,[REPO,SCRIPT,"relay",...peers.length>0?["--peers",peerList(peers)]:[]],KEEP_ALIVE,`${MACOS_LOGS}/semio-fleet-relay.log`)
+@@ -346,17 +369,17 @@
+ const NFS_CLIENT="if(Get-Command Install-WindowsFeature -ErrorAction SilentlyContinue){Install-WindowsFeature NFS-Client | Out-Null}else{Enable-WindowsOptionalFeature -Online -FeatureName ServicesForNFS-ClientOnly,ClientForNFS-Infrastructure -All -NoRestart | Out-Null}";
+ 
+ const windowsServerV1=(topology:FleetTopologyV1,group:FleetGroupV1):Record<string,string>=>{
+- const {nfs,server}=group,share=nfs.export.slice(1),directory=server.directory!,peers=peersOf(topology,group),port=portOf(group),
++ const {nfs,server}=group,share=nfs.export.slice(1),directory=server.directory!,peers=peersOf(topology,group),names=buildPolicy.remoteCache.server.tokenEnvironment,port=portOf(group),
+   worktree=worktreePathV1(topology,"windows"),workdir=replicaDirectory(topology,"windows"),archive=peers.length>0?` -ArchivePath ${archiveOf(peers,"windows")}`:"",
+   smb=server.protocol==="smb",ports=smb?"445":"2049,111,1048",
+   rule=(name:string,address:string,list:string)=>`Get-NetFirewallRule -DisplayName ${name} -ErrorAction SilentlyContinue | Remove-NetFirewallRule; New-NetFirewallRule -DisplayName ${name} -Direction Inbound -Action Allow -Protocol TCP -LocalPort ${list} -RemoteAddress ${address} | Out-Null`;
+  return {
+   prepare:[
+-   `New-Item -ItemType Directory -Force -Path ${directory} | Out-Null`,
++   `New-Item -ItemType Directory -Force -Path ${directory},${WINDOWS_CACHE_DIRECTORY},${WINDOWS_TOKENS.replace(/\\[^\\]*$/u,"")} | Out-Null`,
+    ...smb?[SMB_USER,SMB_PEER_USER].map(name=>`New-LocalUser -Name ${name} -Password (Read-Host -AsSecureString 'password for ${name}') -PasswordNeverExpires`):["Install-WindowsFeature FS-NFS-Service -IncludeManagementTools"]
+   ].join("\n"),
+   provision:`powershell -NoProfile -ExecutionPolicy Bypass -File "${worktree}\\${MODULE.replaceAll("/","\\")}\\${TOPOLOGY_FOLDER}\\${PROVISION_POWERSHELL.replaceAll("/","\\")}" ${group.id} ${group.id}-server -Server${archive}`,
+-  start:[WINDOWS_REPLICA_TASK,WINDOWS_RELAY_TASK].map(task=>`Start-ScheduledTask -TaskName ${task}`).join("\n"),
++  start:[WINDOWS_REPLICA_TASK,WINDOWS_CACHE_TASK,WINDOWS_RELAY_TASK].map(task=>`Start-ScheduledTask -TaskName ${task}`).join("\n"),
+   feature:[smb?"Set-SmbServerConfiguration -EnableSMB2Protocol $true -Force":"Install-WindowsFeature FS-NFS-Service -IncludeManagementTools",...peers.some(peer=>peer.group.server.protocol==="nfs")?[NFS_CLIENT]:[]].join("\n"),
+   share:smb?[
+    `if(-not (Get-SmbShare -Name ${share} -ErrorAction SilentlyContinue)){New-SmbShare -Name ${share} -Path ${directory} -ChangeAccess ${SMB_USER} -ReadAccess ${SMB_PEER_USER} | Out-Null}`,
+@@ -371,13 +394,17 @@
+    rule("semio-fleet-cache",server.network??"LocalSubnet",port)
+   ].join("\n"),
+   "relay-peers":peerList(peers),
++  "cache-environment-target":WINDOWS_TOKENS,
++  "cache-environment":`${names.read}=<read-token>\n${names.write}=<write-token>`,
++  "cache-target":WINDOWS_CACHE_TASK,
++  "cache-unit":taskOf(`semio fleet remote cache (${group.id})`,LOGON,FOREVER+priorityOf("cache"),worktree,"powershell.exe",`-NoProfile -ExecutionPolicy Bypass -Command "Get-Content ${WINDOWS_TOKENS} | ForEach-Object { $n,$v = $_ -split '=',2; Set-Item -Path ('Env:'+$n) -Value $v }; ${group.server.network===undefined?"":`$env:SEMIO_FLEET_NETWORK='${group.server.network}'; `}& repo remote-cache serve --host fleet --port ${port} --directory ${WINDOWS_CACHE_DIRECTORY} --max-bytes ${CACHE_BYTES}"`),
+   "replica-unit":workerPartsV1(topology,group.id,"windows")["definition"]!,
+   "relay-target":WINDOWS_RELAY_TASK,
+   "relay-unit":taskOf(`semio fleet relay (${group.id})`,LOGON,FOREVER+priorityOf("relay"),workdir,"repo",`${SCRIPT} relay${relayArguments(peers)}`)
+  };
+ };
+ 
+-/** 🏭️ The named pieces of the group server plan, which follow the operating system that `server.platform` of the group names. Every platform has `prepare` (account or folders), `provision` (the provisioning of the server as a replica of its own group: it joins and starts the services first and runs the native bootstrap last, and its exit code 3 means that the server is ready and only the native build is pending, so run it again to retry), `start`, `relay-peers` (the `--peers` value of the relay: `g2=<path>,...`), `replica-unit` (the cache is a role of the replica: no unit of its own, no token file), `relay-target` and `relay-unit`. Linux adds `exports-target`, `exports`, `sysctl-target` and `sysctl` (`fs.leases-enable=0`: no NFSv4 delegations, because a macOS client stalls for 4 s on every head that another client holds a delegation on, measured) and `fstab` (bind mount of the export at the store mount, read-only mounts of the peers: `nfs4` of a Linux peer, `nfs` v3 of other peers, `cifs` of an SMB peer); macOS adds `exports-target`, `exports`, `nfs-conf-target`, `nfs-conf`, `peer-mount-target` and `peer-mount-unit` (LaunchDaemon that mounts the peers at /Volumes/semio-peers); Windows adds `feature`, `share` (Server for NFS `New-NfsShare`, or `New-SmbShare` when the group is `smb`) and `firewall`; its relay reads the peers by UNC path. */
++/** 🏭️ The named pieces of the group server plan, which follow the operating system that `server.platform` of the group names. Every platform has `prepare` (account or folders), `provision` (the provisioning of the server as a replica of its own group: it joins and starts the services first and runs the native bootstrap last, and its exit code 3 means that the server is ready and only the native build is pending, so run it again to retry), `start`, `relay-peers` (the `--peers` value of the relay: `g2=<path>,...`), `cache-environment-target`, `cache-environment`, `cache-target`, `cache-unit`, `replica-unit`, `relay-target` and `relay-unit`. Linux adds `exports-target`, `exports`, `sysctl-target` and `sysctl` (`fs.leases-enable=0`: no NFSv4 delegations, because a macOS client stalls for 4 s on every head that another client holds a delegation on, measured) and `fstab` (bind mount of the export at the store mount, read-only mounts of the peers: `nfs4` of a Linux peer, `nfs` v3 of other peers, `cifs` of an SMB peer); macOS adds `exports-target`, `exports`, `nfs-conf-target`, `nfs-conf`, `peer-mount-target` and `peer-mount-unit` (LaunchDaemon that mounts the peers at /Volumes/semio-peers); Windows adds `feature`, `share` (Server for NFS `New-NfsShare`, or `New-SmbShare` when the group is `smb`) and `firewall`; its relay reads the peers by UNC path. */
+ export function serverPartsV1(topology:FleetTopologyV1,groupId:string):Readonly<Record<string,string>>{
+  const group=groupV1(topology,groupId),{platform}=group.server;
+  return Object.freeze(platform==="linux"?linuxServerV1(topology,group):platform==="macos"?macosServerV1(topology,group):windowsServerV1(topology,group));
+@@ -400,7 +427,7 @@
+   GROUP:group.id,PLATFORM:platform,WORKTREE:worktreePathV1(topology,platform,home),WORKTREE_TEMPLATE:topology.worktree[platform],STORE_MOUNT:mount,PROTOCOL:protocol,
+   NFS_HOST:hostOf(group.nfs),NFS_EXPORT:group.nfs.export,NFS_SOURCE:source(platform,group.nfs),MOUNT_OPTIONS:optionsOf(group,platform),
+   FSTAB_LINE:platform==="linux"?mountPartsV1(topology,groupId,platform)["fstab"]!:"",DRIVE:platform==="windows"?mount.slice(0,2):"",
+-  SERVER_PLATFORM:server.platform,SERVER_PROTOCOL:server.protocol,SERVER_NETWORK:server.network??"",SERVER_DIRECTORY:server.directory??group.nfs.export,
++  SERVER_PLATFORM:server.platform,SERVER_PROTOCOL:server.protocol,SERVER_NETWORK:server.network??"",SERVER_DIRECTORY:server.directory??group.nfs.export,SERVER_CACHE_DIRECTORY:server.platform==="windows"?WINDOWS_CACHE_DIRECTORY:CACHE_DIRECTORY,
+   SMB_CACHE:listOf(WINDOWS_SMB_CACHE),NFS_CACHE:listOf(WINDOWS_NFS_CACHE),NFS_CACHE_KEY:WINDOWS_NFS_KEY,
+   CACHE_ENDPOINT:group.cache.endpoint??"",REPLICA_DIRECTORY:replicaDirectory(topology,platform,home),TOPOLOGY_DIRECTORY:topologyDirectory(topology,platform,home),ARCHIVE_DIRECTORY:archiveDirectory(topology,platform)
+  });

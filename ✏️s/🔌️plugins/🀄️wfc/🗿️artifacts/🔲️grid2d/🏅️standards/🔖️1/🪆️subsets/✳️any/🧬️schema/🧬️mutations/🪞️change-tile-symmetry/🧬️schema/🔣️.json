@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/grid2d/1/any/mutation/change-tile-symmetry/schema.json",
+  "title": "ChangeTileSymmetry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "symmetry"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Tile",
+          "de": "Kachel"
+        },
+        "ref": {
+          "kind": "tile"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "symmetry": {
+      "type": "string",
+      "enum": [
+        "none",
+        "x",
+        "i",
+        "diagonal",
+        "t",
+        "l",
+        "f"
+      ],
+      "description": "Symmetry class of the tile's appearance; adjacency rules also hold under every rotation or mirror the tiles of a rule share.",
+      "x-semio-ui": {
+        "widget": "select",
+        "role": "value",
+        "label": {
+          "en": "Symmetry",
+          "de": "Symmetrie"
+        },
+        "description": {
+          "en": "Symmetry class of the tile (X, I, diagonal, T, L, F); rules are derived for the rotations and mirrors it allows.",
+          "de": "Symmetrieklasse der Kachel (X, I, Diagonale, T, L, F); Regeln werden für die damit erlaubten Drehungen und Spiegelungen abgeleitet."
+        },
+        "group": "identity",
+        "order": 20
+      }
+    }
+  }
+}

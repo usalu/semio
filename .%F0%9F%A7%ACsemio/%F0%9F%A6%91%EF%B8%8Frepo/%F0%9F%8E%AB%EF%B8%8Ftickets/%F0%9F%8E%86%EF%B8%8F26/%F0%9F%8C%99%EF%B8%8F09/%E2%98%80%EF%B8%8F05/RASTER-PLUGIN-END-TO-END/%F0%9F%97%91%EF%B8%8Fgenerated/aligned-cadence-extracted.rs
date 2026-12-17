@@ -1,0 +1,3 @@
+struct State { aligned_checkpoint_steps:Option<u32>,work_progress:u64 }
+impl State { fn due(&self)->bool { self.aligned_checkpoint_steps.is_none_or(|steps| self.work_progress == u64::MAX || self.work_progress % u64::from(steps) == 0) } }
+fn main(){ for (steps,value) in [(Some(16),1u64),(Some(16),15u64),(Some(16),16u64),(Some(16),17u64),(Some(16),32u64),(Some(16),63u64),(Some(16),64u64),(None,1u64),(None,15u64),(Some(2),2u64),(Some(2),3u64)] { let s=State {aligned_checkpoint_steps:steps,work_progress:value};println!("{}",s.due()); } }

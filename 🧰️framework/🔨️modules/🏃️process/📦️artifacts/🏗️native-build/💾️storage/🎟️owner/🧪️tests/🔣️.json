@@ -1,0 +1,17 @@
+{
+  "owner": "repository:nx-store",
+  "kind": "artifact-publication",
+  "bytes": 512,
+  "held": [
+    {"id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "owner": "repository:nx-store", "kind": "artifact-publication", "bytes": 512, "phase": "committed"},
+    {"id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "owner": "other", "kind": "artifact-publication", "bytes": 3, "phase": "committed"}
+  ],
+  "cases": [
+    {"id": "no-quote-selects-owner", "owners": ["a"], "expected": null, "outcome": "selected:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+    {"id": "exact-quote", "owners": ["a"], "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "outcome": "selected:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+    {"id": "other-allocation-quote", "owners": ["a"], "expected": "cccccccccccccccccccccccccccccccc", "outcome": "disagrees"},
+    {"id": "retired-generation-quote", "owners": [], "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "outcome": "retired"},
+    {"id": "retired-generation-without-quote", "owners": [], "expected": null, "outcome": "none"},
+    {"id": "ambiguous", "owners": ["a", "a2"], "expected": null, "outcome": "ambiguous"}
+  ]
+}

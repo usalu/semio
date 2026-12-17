@@ -1,4 +1,4 @@
-import {existsSync,mkdirSync,readdirSync,readFileSync,renameSync,statSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,readdirSync,readFileSync,renameSync,writeFileSync} from "node:fs";
 import {dirname,isAbsolute,join} from "node:path";
 import {randomBytes} from "node:crypto";
 import {availableParallelism} from "node:os";
@@ -269,23 +269,16 @@ export function writeUnitPeakV1(root:string,crate:string,megabytes:number,thread
   mkdirSync(join(root,"c"),{recursive:true});writeFileSync(temporary,JSON.stringify({...samples,[String(threads)]:next}));renameSync(temporary,path);
  }catch{}
 }
-/** 🎯️ What a round trip costs a unit beyond its own compile, in milliseconds: the average of the measured overheads of the units that ran on a worker (the whole round trip minus the compile time the worker reports, so queue, input fetch, output upload, download and token waits are in it), else the authored floor `roundTripMilliseconds`. A measurement that no offload refreshed decays toward the floor with the half-life `overheadHalfLifeMilliseconds` (by the age of its file): the estimate is only learned from offloaded units, so an estimate above the cost of every unit would otherwise stop all offloading and never be corrected.
- * @see ../🧪️tests/🚪️gate/🟦️.ts */
-export function readOffloadOverheadV1(root:string,nowMs:number=Date.now()):number{
- try{
-  const path=join(root,"offload-overhead"),value=Number(readFileSync(path,"utf8"));
-  if(Number.isFinite(value)&&value>=0){
-   const floor=limits.roundTripMilliseconds,age=Math.max(0,nowMs-statSync(path).mtimeMs);
-   return value<=floor?value:floor+(value-floor)*Math.pow(0.5,age/limits.overheadHalfLifeMilliseconds);
-  }
- }catch{}
+/** 🎯️ What a round trip costs a unit beyond its own compile, in milliseconds: the average of the measured overheads of the units that ran on a worker (the whole round trip minus the compile time the worker reports, so queue, input fetch, output upload, download and token waits are in it), else the authored floor `roundTripMilliseconds`. */
+export function readOffloadOverheadV1(root:string):number{
+ try{const value=Number(readFileSync(join(root,"offload-overhead"),"utf8"));if(Number.isFinite(value)&&value>=0)return value;}catch{}
  return limits.roundTripMilliseconds;
 }
-/** 🖊️ Records the overhead of one offloaded unit: the estimate (as it reads now, decayed) moves halfway to the new measurement, so a fleet that gets slower or faster is followed within a few units. */
-export function writeOffloadOverheadV1(root:string,milliseconds:number,nowMs:number=Date.now()):void{
+/** 🖊️ Records the overhead of one offloaded unit: the estimate moves halfway to the new measurement, so a fleet that gets slower or faster is followed within a few units. */
+export function writeOffloadOverheadV1(root:string,milliseconds:number):void{
  try{
   if(!Number.isFinite(milliseconds)||milliseconds<0)return;
-  let before:number|undefined;try{statSync(join(root,"offload-overhead"));before=readOffloadOverheadV1(root,nowMs);}catch{}
+  let before:number|undefined;try{const value=Number(readFileSync(join(root,"offload-overhead"),"utf8"));if(Number.isFinite(value)&&value>=0)before=value;}catch{}
   const next=before===undefined?Math.round(milliseconds):Math.round((before+milliseconds)/2),path=join(root,"offload-overhead"),temporary=path+"."+randomBytes(3).toString("hex");
   mkdirSync(root,{recursive:true});writeFileSync(temporary,String(next));renameSync(temporary,path);
  }catch{}
@@ -293,8 +286,8 @@ export function writeOffloadOverheadV1(root:string,milliseconds:number,nowMs:num
 /** 🎯️ The answer of the round trip test. */
 export type OffloadWorthV1="worth"|"cheap"|"unmeasured";
 /** 🎯️ Whether a unit is worth a round trip: `worth` when its recorded local compile time (`readUnitCostV1`, the run of the compiler without any wait for a slot, times the load per core of this host when that is above one: a saturated host compiles slower than recorded) is not below the expected overhead of a round trip (`readOffloadOverheadV1`), `cheap` when it is, `unmeasured` when none was recorded (the unit compiles here first, which teaches the cost). */
-export function worthARoundTripV1(root:string,crate:string,loadPerCore:number=0,nowMs:number=Date.now()):OffloadWorthV1{
- const cost=readUnitCostV1(root,crate);return cost===undefined?"unmeasured":cost*Math.max(1,loadPerCore)>=readOffloadOverheadV1(root,nowMs)?"worth":"cheap";
+export function worthARoundTripV1(root:string,crate:string,loadPerCore:number=0):OffloadWorthV1{
+ const cost=readUnitCostV1(root,crate);return cost===undefined?"unmeasured":cost*Math.max(1,loadPerCore)>=readOffloadOverheadV1(root)?"worth":"cheap";
 }
 /** 🧮️ The overhead one offloaded unit paid beyond its own compile: the whole round trip minus the worker's compile time minus the time it queued at the fleet (waiting for a worker is the fleet's load, not the price of a round trip, and counting it made the threshold grow with every busy hour until nothing was worth a trip). */
 export const offloadOverheadSampleV1=(row:Readonly<{totalMilliseconds:number;executeMilliseconds:number;queuedMilliseconds:number}>):number=>Math.max(0,row.totalMilliseconds-row.executeMilliseconds-row.queuedMilliseconds);

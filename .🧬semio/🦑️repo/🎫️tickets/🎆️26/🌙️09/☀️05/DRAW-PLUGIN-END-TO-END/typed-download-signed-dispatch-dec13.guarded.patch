@@ -1,0 +1,40 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🟦️.ts
+@@ -55,7 +55,7 @@
+           request.actionSequence <= this.session.lastActionSequence
+         ) throw new Error("action-owner-mismatch");
+         if (
+-          payload.kind !== "segmented-download" && documentCatchingUpV1({
++          payload.kind !== "segmented-download" && payload.kind !== "typed-download" && documentCatchingUpV1({
+             bound: this.session.documentBinding !== null,
+             backboneReady: this.session.documentBackboneReady,
+             bootstrap: this.session.artifact.artifactBootstrap !== null,
+@@ -68,6 +68,28 @@
+         const child = this.session.child;
+         if (child === null) throw new Error("action-child-unavailable");
+         this.session.lastActionSequence = request.actionSequence;
++        if (payload.kind === "typed-download") {
++          if (payload.origin.receiver !== request.instanceId) throw new Error("action-owner-mismatch");
++          const origin = { ...payload.origin, operation: BigInt(payload.origin.operation), generation: BigInt(payload.origin.generation) };
++          const value = await this.hub.lanes.invokeTypedDownload(child, payload.action === "read" ? "readTypedDownload" : "retireTypedDownload", origin as never, () => this.hub.backbone.assertDocumentOwnerCurrent());
++          if (!value || typeof value !== "object" || !("outcome" in value) || !("refusal" in value)) throw new Error("typed-download.receipt-invalid");
++          const receipt = value as { outcome: unknown; refusal: unknown };
++          if (receipt.refusal != null && !(typeof receipt.refusal === "object" && "tag" in receipt.refusal && receipt.refusal.tag === "none")) throw new Error("typed-download.receipt-refused");
++          let result: unknown;
++          if (payload.action === "read") {
++            if (!receipt.outcome || typeof receipt.outcome !== "object" || !("tag" in receipt.outcome)) throw new Error("typed-download.read-invalid");
++            const outcome = receipt.outcome as { tag: string; val?: unknown };
++            if (outcome.tag === "chunk") {
++              if (!(outcome.val instanceof Uint8Array) || outcome.val.length === 0 || outcome.val.length > 4096) throw new Error("typed-download.chunk-invalid");
++              result = { tag: "chunk", bytes: Array.from(outcome.val) };
++            } else if (outcome.tag === "complete" || outcome.tag === "pending" || outcome.tag === "unknown") result = { tag: outcome.tag };
++            else throw new Error("typed-download.read-invalid");
++          } else {
++            if (receipt.outcome !== "accepted" && receipt.outcome !== "pending" && receipt.outcome !== "unknown") throw new Error("typed-download.retirement-invalid");
++            result = { tag: receipt.outcome };
++          }
++          return { ...browserActorActionDisposition(request, "guest-applied", 0, null), typedDownload: { action: payload.action, origin: payload.origin, result } } as BrowserActorActionResultV1;
++        }
+         if (payload.kind === "segmented-download") {
+           const bytes = await this.hub.lanes.invokeSegmentedDownloadChunk(child, request.instanceId, BigInt(payload.operationId), () => this.hub.backbone.assertDocumentOwnerCurrent());
+           return {

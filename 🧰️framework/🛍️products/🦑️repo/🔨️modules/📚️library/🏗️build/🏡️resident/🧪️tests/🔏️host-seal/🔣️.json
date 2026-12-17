@@ -1,0 +1,19 @@
+{
+  "schema": {
+    "type": "object",
+    "required": ["SEMIO_SEALED_PARTITION_PIN", "SEMIO_SEALED_PARTITION_DIGEST"],
+    "properties": {
+      "SEMIO_SEALED_PARTITION_PIN": { "type": "string", "minLength": 1 },
+      "SEMIO_SEALED_PARTITION_DIGEST": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+    }
+  },
+  "cases": [
+    { "name": "valid", "environment": { "SEMIO_SEALED_PARTITION_PIN": "token", "SEMIO_SEALED_PARTITION_DIGEST": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" }, "seal": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" },
+    { "name": "missing pin", "environment": { "SEMIO_SEALED_PARTITION_DIGEST": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" }, "seal": null },
+    { "name": "empty pin", "environment": { "SEMIO_SEALED_PARTITION_PIN": "", "SEMIO_SEALED_PARTITION_DIGEST": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" }, "seal": null },
+    { "name": "invalid digest", "environment": { "SEMIO_SEALED_PARTITION_PIN": "token", "SEMIO_SEALED_PARTITION_DIGEST": "nothex" }, "seal": null },
+    { "name": "uppercase digest", "environment": { "SEMIO_SEALED_PARTITION_PIN": "token", "SEMIO_SEALED_PARTITION_DIGEST": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC" }, "seal": null },
+    { "name": "missing digest", "environment": { "SEMIO_SEALED_PARTITION_PIN": "token" }, "seal": null },
+    { "name": "empty environment", "environment": {}, "seal": null }
+  ]
+}

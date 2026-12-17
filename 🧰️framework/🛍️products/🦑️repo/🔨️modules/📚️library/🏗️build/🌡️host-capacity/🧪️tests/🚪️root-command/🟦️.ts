@@ -4,18 +4,20 @@ import {afterAll,expect,test} from "bun:test";
 import {mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {readHostCapacityPolicyV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
+import {readHostCapacityPolicyV1,readHostEstimateStoreV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import buildPolicy from "../../../🔣️policy.json" with {type:"json"};
-import {createGrantGrowthPortV1,withRootCommandCapacityV1} from "../../🟦️.ts";
+import {createGrantGrowthPortV1,withLazyRootCommandCapacityV1,withRootCommandCapacityV1} from "../../🟦️.ts";
 import "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🔼️upgrade/🟦️.ts";
 import {manualHostScheduleV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/⏱️manual-schedule/🟦️.ts";
-import {residentBuildReservationV1} from "../../🛰️resident-servers/🟦️.ts";
+import {residentBuildReservationV1,residentRootPhaseLearningV1} from "../../🛰️resident-servers/🟦️.ts";
 import admissionCases from "./🦺️admission.json" with {type:"json"};
+import phaseLearning from "./🔣️phase-learning.json" with {type:"json"};
+import {Database} from "bun:sqlite";
 
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"rootcmd-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const policy=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0}});
-const host=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:245760,attachedImages:0});
+const host=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:245760});
 const grants=(directory:string)=>{try{return readdirSync(join(directory,"grants")).filter(name=>name.endsWith(".json")).map(name=>JSON.parse(readFileSync(join(directory,"grants",name),"utf8")));}catch{return[];}};
 
 const manual=manualHostScheduleV1;
@@ -117,6 +119,29 @@ test("background work waits for its root grant without delaying dispatch",async(
  const {createScriptProcessEnvelope,readScriptPolicy,withScriptProcessEnvelope,withScriptInvocationCapacityV1,withScriptInvocationCapacityReadyV1,scriptInvocationEnvironment}=await import("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
  const run=withRootCommandCapacityV1("root:dev playground",async(admitted,pending)=>{started=true;await withScriptProcessEnvelope(createScriptProcessEnvelope(readScriptPolicy({version:1,owner:"background-capacity",maximumElapsedMilliseconds:0}),{},Date.now()),invocation=>withScriptInvocationCapacityV1(invocation,admitted,()=>withScriptInvocationCapacityReadyV1(invocation,async()=>{entered=true;const child=scriptInvocationEnvironment(invocation,environment);expect(grants(directory).map(row=>row.id)).toContain(child.SEMIO_HOST_CAPACITY_GRANT);}),pending));},{environment,directory,policy,write:()=>undefined,sample,background:true});
  await Promise.resolve();expect(started).toBe(true);expect(entered).toBe(false);release();await run;expect(entered).toBe(true);expect(grants(directory)).toEqual([]);
+});
+
+test("lazy playground root admits an independently funded stage before requesting its own grant",async()=>{
+ const directory=fresh(),environment={SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en_US.UTF-8"},sample=async()=>({host:host(9000),swappedOutMegabytes:0});let samples=0;
+ const {createScriptProcessEnvelope,readScriptPolicy,withScriptProcessEnvelope,withScriptInvocationCapacityV1,withScriptInvocationCapacityReadyV1,scriptInvocationEnvironment}=await import("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
+ await withLazyRootCommandCapacityV1("root:dev playground",(admitted,pending)=>withScriptProcessEnvelope(createScriptProcessEnvelope(readScriptPolicy({version:1,owner:"lazy-capacity",maximumElapsedMilliseconds:0}),{},Date.now()),invocation=>withScriptInvocationCapacityV1(invocation,admitted,async()=>{
+  expect(samples).toBe(0);expect(grants(directory)).toEqual([]);
+  await withRootCommandCapacityV1("stage:generated",async()=>{expect(grants(directory).map(row=>row.label)).toEqual(["stage:generated"]);},{environment,directory,policy,megabytes:512,write:()=>undefined,sample});
+  expect(samples).toBe(0);expect(grants(directory)).toEqual([]);
+  await Promise.all([withScriptInvocationCapacityReadyV1(invocation,async()=>{expect(scriptInvocationEnvironment(invocation,environment).SEMIO_HOST_CAPACITY_GRANT).toBeTruthy();}),withScriptInvocationCapacityReadyV1(invocation,async()=>undefined)]);
+  expect(grants(directory).map(row=>row.label)).toEqual(["root:dev playground"]);
+ },pending)),{environment,directory,policy,megabytes:1024,write:()=>undefined,sample:async()=>{samples++;return sample();}});
+ expect(samples).toBeGreaterThan(0);expect(grants(directory)).toEqual([]);
+});
+
+test("an unused lazy root never reserves capacity",async()=>{
+ let samples=0;await withLazyRootCommandCapacityV1("root:dev playground",async()=>undefined,{sample:async()=>{samples++;return {host:host(9000),swappedOutMegabytes:0};}});expect(samples).toBe(0);
+});
+
+test("completed admitted playground phase records its observed peak separately; failure teaches nothing",async()=>{
+ const directory=fresh(),environment={SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en_US.UTF-8"},learn=residentRootPhaseLearningV1(["dev","playground","layout","react","prototype"],policy,1024,environment),peak=phaseLearning.observedMegabytes,options={environment,directory,policy,megabytes:1024,write:()=>undefined,sample:async()=>({host:host(9000),swappedOutMegabytes:0}),observe:async()=>peak,learn};
+ const run=async(fail:boolean)=>withLazyRootCommandCapacityV1("root:dev playground",async(_environment,pending)=>{await pending();for(let i=0;i<200&&grants(directory)[0]?.observedMegabytes!==peak;i++)await Bun.sleep(10);expect(grants(directory)[0]?.observedMegabytes).toBe(peak);if(fail)throw Error("cancelled phase");},options);
+ const db=new Database(":memory:"),key="dev-playground-layout:post-admission-v1";try{for(const [index,row] of phaseLearning.outcomes.entries()){if(row.completed)await run(false);else await expect(run(true)).rejects.toThrow("cancelled phase");const store=readHostEstimateStoreV1(directory);expect(store.classes[key]?.samples.map(sample=>sample.peakMegabytes)).toEqual(Array(row.samples).fill(peak));expect(store.classes["dev-playground-layout"]).toBeUndefined();const oracle=db.query<{n:number},[string,number]>("select count(*) n from json_each(?1) where key<=?2 and json_extract(value,'$.completed')=1").get(JSON.stringify(phaseLearning.outcomes),index);expect(oracle?.n).toBe(row.samples);}}finally{db.close();}
 });
 
 test("background dispatch retains an inherited admitted grant",async()=>{

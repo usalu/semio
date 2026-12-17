@@ -17,7 +17,7 @@ const request=(id:string,priority:"batch"|"interactive",megabytes:number,minimum
 const world=(item:Case)=>{
  const ledger=item.lenders.map(([reserved,observed,age],at)=>({id:`lender${at}xx`,operation:"command",jobs:1,cpu:1,reservedMegabytes:reserved,admittedAtMs:now-age,arrivedAtMs:now-age,observedMegabytes:observed,pid:1,bootAtMs:0,retainReservation:true,priority:"batch"}) as HostGrantV1);
  const queue:HostWaiterV1[]=[{request:request("headxxxx","batch",fixture.headMegabytes),arrivedAtMs:now-120000,pid:1,startMs:1},{request:request("stagexxx",item.stage as "batch"|"interactive",fixture.stage.fixedMegabytes,fixture.stage.minimumMegabytes),arrivedAtMs:now,pid:1,startMs:1},...item.small?[{request:request("smallxxx","batch",fixture.smallBatchMegabytes),arrivedAtMs:now,pid:1,startMs:1}]:[]];
- const resident=item.lenders.reduce((sum,row)=>sum+row[1],0),host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-fixture.foreignMegabytes-resident,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0} as never;
+ const resident=item.lenders.reduce((sum,row)=>sum+row[1],0),host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-fixture.foreignMegabytes-resident,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760} as never;
  return {ledger,queue,host};
 };
 const decide=(item:Case)=>{const {ledger,queue,host}=world(item);return evaluateHostCapacityV1(policy,host,ledger,queue,now).decisions;};

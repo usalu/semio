@@ -1,0 +1,19 @@
+# Base replay process split
+
+The 2026-12-12 Base replay `20261212T155050114Z-1732-6lpq8s` verified its exact served component, then the combined Bun browser suite exceeded its 3072 MiB ceiling; its browser result was incomplete. The live Nov10 `grouped-norm-replay.ts` now runs each selected route in a separate sequential Bun child against the same owned host. It retains the first nonzero child exit, continues later route children and closes the host. Full-gate batching and retry are unchanged. The actual stored Base replay imports that live helper directly; the separate pinned loader is not used by that stored entry.
+
+DIN16798's six hourly cases, ISO16757's six Type5/symbolic/IFC cases, and DIN4108's keyboard case are each gated by their matching route ID; the per-route split schedules all 13 once. The existing external strict tracker must distinguish other-route filtered skips from actual results when aggregating multiple children. Delivery verification remains owned by the outer replay.
+
+The test-first witness failed before the split in `20261212T155554438Z-39453-oeqff1`. Existing injected lifecycle and full-gate tests then passed 22/22, 71 assertions in `20261212T155613250Z-40715-cbeakj`; after extracting a language-neutral four-route fixture, its focused child/failure test passed in `20261212T155651076Z-44222-nivu3n`. Independent SQLite verified ordered children and first failure against that fixture in `20261212T155647931Z-43874-9nok8l`. No browser was launched by this change; native process memory and the resulting hosted cases require the next actual replay.
+
+
+## DIN4108 Catalogue re-entry
+
+The prior exact hosted run selected wall-north and reached Inspection, then timed out waiting for D-02 after returning to Catalogue for roof. Source shows the section starts closed and its rows are windowed, but the UI can preserve controlled open state on remount; neither condition was observed directly in the failed run. The test now shares one `ensureClause` path for both entries: open Catalogue when needed, wait and scroll the exact section row, expand only when its live `aria-expanded` says closed, wait and scroll D-02, and expand the clause if needed. The two Enter actions and exact Inspection IDs are unchanged. Guarded change `20261212T155835950Z-62737-dzgg82` produced SHA-256 `77d9b213a3a01852dd2d40010b38a3de1fd1b19b44c56f43140d1e68e927c79d`. The no-host source suite passed 2 tests, 42 assertions in `20261212T155849501Z-64690-53fxda`; this does not establish a hosted pass. Current split replay remains the required live witness.
+
+
+## Individual hosted interactions
+
+The next Base replay `20261212T155640055Z-42882-bla082` still exceeded the 3072 MiB child ceiling on the first DIN16798 hourly workflow. The live helper now gives each DIN16798 and ISO16757 route one general child and six individually named hosted children; the other two routes keep one child each. The general pattern excludes the six hosted names while leaving static, route and overview tests. Each hosted pattern is anchored to one exact existing test name. All children still share one managed host, keep first failure and continue. The strict outer tracker remains responsible for requiring each expected actual pass.
+
+Bun accepted the negative-lookahead filter in `20261212T160726693Z-47271-iqucvj`; the actual source suite discovered precisely one expected DIN test with no host and reported it skipped in `20261212T160822038Z-56997-fm58o4`. Replay and full-gate injected tests passed 25/25, 97 assertions in `20261212T160815298Z-55578-xkly9k`. Independent Python plus SQLite matched all 12 individual names to actual source templates and confirmed uniqueness in `20261212T160834060Z-58791-0exq74`. These are scheduling/discovery witnesses, not hosted passes or proof of lower measured memory. No live browser was launched by this change.

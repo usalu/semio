@@ -28,13 +28,33 @@ fn wallet(grant: semio_framework_value::RetainedCloneGrant) -> semio_framework_v
 
 std::thread_local! { static COPY_OVERRIDE: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) }; }
 
-/// 🎟️ The fixture's caller grant, whose copy bytes the measuring test may lower on its own thread to find the smallest grant every encode law admits.
+/// 🎟️ The fixture's caller grant with its copy bytes derived by measurement: the smallest value every encode law admits plus the fixture's percentage; the measuring bisection lowers it on its own thread through the override.
 fn caller_grant() -> semio_framework_value::RetainedCloneGrant {
-    let mut grant: semio_framework_value::RetainedCloneGrant = serde_json::from_value(crate::fixture_json(file!(), "🧫️fixtures/🔣️.json")["callerGrant"].clone()).unwrap();
-    if let Some(copy) = COPY_OVERRIDE.with(std::cell::Cell::get) {
-        grant.maximum_copy_bytes = copy;
-    }
+    let mut declared = crate::fixture_json(file!(), "🧫️fixtures/🔣️.json")["callerGrant"].clone();
+    declared["maximumCopyBytes"] = 0.into();
+    let mut grant: semio_framework_value::RetainedCloneGrant = serde_json::from_value(declared).unwrap();
+    grant.maximum_copy_bytes = match COPY_OVERRIDE.with(std::cell::Cell::get) {
+        Some(copy) => copy,
+        None => {
+            let need = measured_copy_need();
+            need + need * crate::fixture_json(file!(), "🧫️fixtures/🔣️.json")["callerGrantMarginPercent"].as_u64().unwrap() as usize / 100
+        }
+    };
     grant
+}
+
+/// 📏️ The smallest copy-byte grant every encode law admits, found once by bisection.
+fn measured_copy_need() -> usize {
+    static NEED: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *NEED.get_or_init(|| {
+        let (mut refused, mut admitted) = (0usize, 1usize << 26);
+        assert!(encode_laws_hold_with_copy_bytes(admitted), "a generous grant must admit every encode law");
+        while admitted - refused > 1 {
+            let middle = refused + (admitted - refused) / 2;
+            if encode_laws_hold_with_copy_bytes(middle) { admitted = middle } else { refused = middle }
+        }
+        admitted
+    })
 }
 
 #[derive(semio_framework_value::RetireOwned)]
@@ -813,13 +833,9 @@ fn encode_laws_hold_with_copy_bytes(copy: usize) -> bool {
 
 #[test]
 fn sqlite_snapshot_encoding_caller_grant_covers_the_measured_need_with_the_documented_margin() {
-    let fixture: serde_json::Value = crate::fixture_json(file!(), "🧫️fixtures/🔣️.json");
-    let margin = fixture["callerGrantMarginPercent"].as_u64().unwrap() as usize;
-    let (mut refused, mut admitted) = (0usize, 1usize << 26);
-    assert!(encode_laws_hold_with_copy_bytes(admitted), "a generous grant must admit every encode law");
-    while admitted - refused > 1 {
-        let middle = refused + (admitted - refused) / 2;
-        if encode_laws_hold_with_copy_bytes(middle) { admitted = middle } else { refused = middle }
-    }
-    assert_eq!(caller_grant().maximum_copy_bytes, admitted + admitted * margin / 100, "callerGrant.maximumCopyBytes must equal the measured need {admitted} plus {margin}%");
+    let need = measured_copy_need();
+    let grant = caller_grant();
+    assert!(need > 0 && !encode_laws_hold_with_copy_bytes(need - 1), "the measured need {need} must be the smallest admitted grant");
+    assert!(encode_laws_hold_with_copy_bytes(need) && encode_laws_hold_with_copy_bytes(grant.maximum_copy_bytes), "the need and the derived grant must admit every encode law");
+    assert!(grant.maximum_copy_bytes > need, "the derived grant must exceed the measured need");
 }

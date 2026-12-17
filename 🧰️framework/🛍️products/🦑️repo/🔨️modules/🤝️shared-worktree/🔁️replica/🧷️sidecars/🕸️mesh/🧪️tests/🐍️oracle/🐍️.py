@@ -1,10 +1,13 @@
-"""🐍️ Independent oracle of the pure mesh rules: plays the language-agnostic fixture (gate verdict, rotation, authorized_keys, known_hosts, fingerprints) with the standard library only and prints every mismatch and a final count line `N checks, M mismatches`; exit 1 on any mismatch or when nothing was checked.
+"""🐍️ Independent oracle of the pure mesh rules: plays the language-agnostic fixture (gate verdict, rotation, authorized_keys, known_hosts, fingerprints, binary candidate order, the directory of the pinned OpenSSH, the places of the repo command, ACL arguments) with the standard library only and prints every mismatch and a final count line `N checks, M mismatches`; exit 1 on any mismatch or when nothing was checked.
 @see ../🧫️fixtures/🔣️.json
 """
 import base64,hashlib,json,os,re,sys
 HERE=os.path.dirname(os.path.abspath(__file__))
 FIXTURE=json.load(open(os.path.join(HERE,"..","🧫️fixtures","🔣️.json"),encoding="utf-8"))
 POLICY=json.load(open(os.path.join(HERE,"..","..","🧬️schema","🔣️.json"),encoding="utf-8"))["definitions"]["Policy"]["const"]
+IDENTITY=json.load(open(os.path.join(HERE,"..","🧫️fixtures","🪪️identity.json"),encoding="utf-8"))
+BINARIES=json.load(open(os.path.join(HERE,"..","🧫️fixtures","🧰️binaries.json"),encoding="utf-8"))
+MANAGED=POLICY["managed"]
 DAY=86400000
 
 def verdict(command):
@@ -26,7 +29,7 @@ def usable(now):
     live=lambda k:k["fingerprint"] not in keys and (k["retiresMs"] is None or k["retiresMs"]>now)
     out=[]
     for e in sorted(FIXTURE["roster"],key=lambda e:e["originId"]):
-        if e["originId"] in origins or now-e["wallMs"]>POLICY["rosterStaleDays"]*DAY: continue
+        if e["originId"] in origins or now-e["wallMs"]>POLICY["rosterStaleDays"]*DAY or "signature" not in e: continue
         out.append((e,[k for k in e["userKeys"] if live(k) and k["activeFromMs"]<=now],[k for k in e["hostKeys"] if live(k)]))
     return out
 
@@ -70,6 +73,38 @@ def hardware(platform,text,device):
         return None
     return clean(text.split("\n")[0])
 
+def candidates(kind,platform,managed):
+    out=list(POLICY["binaries"][kind][platform]);exe=MANAGED["executables"].get(kind,{}).get(platform)
+    if managed is not None and exe is not None: out.append(managed.rstrip("\\/")+("\\" if platform=="windows" else "/")+exe)
+    return out
+
+def managed_directory(listing):
+    rows=listing if isinstance(listing,list) else (listing or {}).get("data")
+    if not isinstance(rows,list): return None
+    command=next((r.get("command") for r in rows if isinstance(r,dict) and r.get("id")==MANAGED["tool"]),None)
+    if not isinstance(command,str): return None
+    cut=max(command.rfind("/"),command.rfind("\\"))
+    return command[:cut] if cut>0 else None
+
+def repo_candidates(platform,environment,entry):
+    bases={"home":environment.get("HOME",environment.get("USERPROFILE")),"localAppData":environment.get("LOCALAPPDATA")}
+    sep="\\" if platform=="windows" else "/"
+    out=[sep.join([bases[r["base"]].rstrip("\\/")]+r["segments"]) for r in MANAGED["repoCandidates"][platform] if bases[r["base"]] is not None]
+    return out+[sep.join([entry.rstrip("\\/"),"native","repo.exe" if platform=="windows" else "repo"]),"repo"]
+
+def identity_path(worktree,environment):
+    own=os.path.normpath(worktree+"/.cache/f/identity/origin.key")
+    named=environment.get("SEMIO_MACHINE_STATE_DIRECTORY","")
+    if not named.startswith("/") or len(named)>120: return own
+    base=os.path.normpath(named); root=os.path.normpath(worktree)
+    if root==base or base==root+"/.cache" or root.startswith(base+"/"): return own
+    return base+"/f/identity/origin.key"
+
+def reason_summary(reasons):
+    counts={}
+    for r in reasons: counts[r]=counts.get(r,0)+1
+    return ", ".join("%s %d"%(r,c) for r,c in counts.items()) or "none"
+
 failures=[];checks=[0]
 def same(got,want,label):
     checks[0]+=1
@@ -87,6 +122,12 @@ for case in FIXTURE["route"]:
     same(None if device is None else hardware(case["platform"],case["hardwareText"],device),case["expected"],"route hardware "+case["platform"])
 same(authorized(now,FIXTURE["gateCommand"]),FIXTURE["authorized"],"authorized_keys")
 same(known(now),FIXTURE["known"],"known_hosts")
+for case in BINARIES["candidates"]: same(candidates(case["kind"],case["platform"],case["managedDirectory"]),case["expected"],"candidates %s %s"%(case["kind"],case["platform"]))
+for case in BINARIES["managedDirectory"]: same(managed_directory(case["listing"]),case["expected"],"managed directory %r"%(case["listing"],))
+for case in BINARIES["repoCandidates"]: same(repo_candidates(case["platform"],case["environment"],case["entryDirectory"]),case["expected"],"repo candidates "+case["platform"])
+for case in BINARIES["acl"]: same([case["file"],"/inheritance:r","/grant:r",case["user"]+":(F)","/grant:r","*S-1-5-18:(F)"],case["expected"],"acl "+case["file"])
+for case in IDENTITY["identityPaths"]: same(identity_path(case["worktree"],case["environment"]),case["expected"],"identity "+case["name"])
+for case in IDENTITY["reasonSummaries"]: same(reason_summary(case["reasons"]),case["expected"],"reason summary %r"%(case["reasons"],))
 for line in failures: print(line)
 print("%d checks, %d mismatches"%(checks[0],len(failures)))
 sys.exit(1 if failures or checks[0]==0 else 0)

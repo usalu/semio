@@ -1,0 +1,15 @@
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs
+@@ -79,9 +79,9 @@
+         ProcessMeasure::Cut { tool, .. } => process3d_solid_bytes(tool),
+         ProcessMeasure::Attach { component, .. } => process3d_solid_bytes(component),
+         ProcessMeasure::SpotWeld { lower_input, .. } => process3d_text_bytes(lower_input),
+         ProcessMeasure::BlindRivet { lower_input, .. } => process3d_text_bytes(lower_input),
+-        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::TwistDrill { .. } => Ok(0),
++        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } => Ok(0),
+     }
+ }
+ 
+ fn process3d_origin_bytes(origin: Option<&StepOrigin>) -> Result<usize, semio_framework_value::ValueError> {

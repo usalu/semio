@@ -1,0 +1,60 @@
+{
+  "operations": [
+    {
+      "stage": "rustc",
+      "reserved": 4294967296,
+      "available": 3325714432,
+      "measured": 1063256064,
+      "eligible": false
+    },
+    {
+      "stage": "model",
+      "reserved": 4294967296,
+      "available": 3325714432,
+      "measured": 1063256064,
+      "eligible": true
+    },
+    {
+      "stage": "transpile",
+      "reserved": 4294967296,
+      "available": 3325714432,
+      "measured": 1063256064,
+      "eligible": true
+    },
+    {
+      "stage": "optimize",
+      "reserved": 4294967296,
+      "available": 3325714432,
+      "measured": 1063256064,
+      "eligible": true
+    },
+    {
+      "stage": "browser",
+      "reserved": 4294967296,
+      "available": 3325714432,
+      "measured": 1063256064,
+      "eligible": true
+    },
+    {
+      "stage": "complete",
+      "reserved": 4294967296,
+      "available": 3325714432,
+      "measured": 1063256064,
+      "eligible": true
+    },
+    {
+      "stage": "complete",
+      "reserved": 4294967296,
+      "available": 524288000,
+      "measured": 1063256064,
+      "eligible": false
+    },
+    {
+      "stage": "rustc",
+      "reserved": 4294967296,
+      "available": 5368709120,
+      "measured": 1063256064,
+      "eligible": true
+    }
+  ]
+}

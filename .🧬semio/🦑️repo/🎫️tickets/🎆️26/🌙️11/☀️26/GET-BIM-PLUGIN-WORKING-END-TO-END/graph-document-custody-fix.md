@@ -1,0 +1,7 @@
+# Graph document custody fix
+
+Managed native launcher `20261217T022558822Z-12537-ugg2f1` failed E0599 because the graph generation reader calls `GraphStoreRequest::read_document` and the custody request type did not define it. The same method was absent in the held 5885 source before the earlier mounted-to-directory edit; that edit did not remove it.
+
+The new document operation uses the existing graph charge and append-only journal snapshot path. The shared implementation retains the image and mapping grants, checks physical attachment and reservation, and rechecks after the callback. Its behavior matches the existing graph generation budget reader; it avoids blocking a sealed document read behind a journal writer. Existing directory-backed Rust regressions now invoke this public operation in the real writer-held and retired-allocation cases. New language-neutral `document-custody.json` records both expected outcomes. Independent in-memory SQLite checked those two fixture outcomes; no compiled Rust test has run. The attempted governed light Python oracle unexpectedly triggered implementation promotion and was immediately interrupted (`20261217T024537985Z-68545-t4eiqv`, exit 130) before any Rust build.
+
+The static source scan found the graph generation worker as the only graph custody `read_document` caller. Other graph budget readers already use the same snapshot custody branch. This does not substitute for the guarded launcher retry or an actual graph worker run.

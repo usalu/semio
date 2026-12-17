@@ -1,0 +1,21 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🌿️ui-tree-core-and-layout/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🌿️ui-tree-core-and-layout/🦀️.rs
+@@ -15,4 +15,5 @@
+ #[derive(Default)]
+ pub struct UiTree {
+     pub(super) arena: Arena<Node>,
++    node_mutation_serial: u64,
+     pub root: Option<NodeId>,
+@@ -99,5 +100,12 @@
+     }
+ 
++    /// 🪪 Returns the serial of public whole-node mutable loans in this tree.
++    pub fn node_mutation_serial(&self) -> u64 {
++        self.node_mutation_serial
++    }
++
+     pub fn node_mut(&mut self, id: NodeId) -> Option<&mut Node> {
++        self.arena.get(id)?;
++        self.node_mutation_serial = self.node_mutation_serial.checked_add(1)?;
+         self.arena.get_mut(id)
+     }

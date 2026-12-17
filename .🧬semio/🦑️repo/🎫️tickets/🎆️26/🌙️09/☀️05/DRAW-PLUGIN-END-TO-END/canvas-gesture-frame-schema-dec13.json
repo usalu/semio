@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Canvas 2D Gesture Frame",
+  "description": "An ephemeral frame bound to the exact admitted Layers text. Invalid frames leave committed layers intact. Patches modify existing records in place.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "baseHash",
+    "leading",
+    "patches",
+    "trailing"
+  ],
+  "properties": {
+    "kind": {
+      "const": "canvas-frame-v1"
+    },
+    "baseHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "leading": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/record"
+      }
+    },
+    "trailing": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/record"
+      }
+    },
+    "patches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "transform"
+            ]
+          },
+          {
+            "required": [
+              "segments"
+            ]
+          }
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "transform": {
+            "type": "array",
+            "minItems": 6,
+            "maxItems": 6,
+            "items": {
+              "type": "number"
+            }
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "record": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

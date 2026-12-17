@@ -4,7 +4,7 @@ import schema from"../🧬️schema/🔣️.json" with{type:"json"};
 const protocol=Object.freeze({...schema.definitions.Protocol.const});
 
 /** 📋️ Names one persisted record family whose recovery decision is a pure function of finite facts. */
-export type NativeBootFamilyV1="publication-residue"|"lease-ticket"|"lease-claims"|"tool-server"|"directory-swap"|"persistent-record"|"creator-claim"|"image-receipt"|"leaked-image";
+export type NativeBootFamilyV1="publication-residue"|"lease-ticket"|"lease-claims"|"tool-server"|"directory-swap"|"persistent-record"|"creator-claim"|"image-receipt";
 
 /** 🧾️ Carries only closed observed facts of one scope; it holds no path authority and no live handle. */
 export type NativeBootFactV1=Readonly<Record<string,unknown>&{family:NativeBootFamilyV1;scope:string}>;
@@ -13,7 +13,7 @@ export type NativeBootFactV1=Readonly<Record<string,unknown>&{family:NativeBootF
 export type NativeBootObservationV1=Readonly<{version:1;bootSession:string;bootEpochMs:number;facts:readonly NativeBootFactV1[]}>;
 
 /** 🪜️ Orders one idempotent recovery effect inside the closed phase table. */
-export type NativeBootStepV1=Readonly<{index:number;phase:number;family:"publication-residue"|"lease-ticket"|"lease-claims"|"tool-server"|"directory-swap"|"leaked-image";scope:string;action:"remove-file"|"remove-directory"|"retire-ticket"|"retire-settled-claims"|"recover-directory-swap"|"detach-image";target:string;reason:string}>;
+export type NativeBootStepV1=Readonly<{index:number;phase:number;family:"publication-residue"|"lease-ticket"|"lease-claims"|"tool-server"|"directory-swap";scope:string;action:"remove-file"|"remove-directory"|"retire-ticket"|"retire-settled-claims"|"recover-directory-swap";target:string;reason:string}>;
 
 /** 🔒️ Records a decision that deliberately changes nothing: live owners, owner-resumed records and refusals. */
 export type NativeBootRetainedV1=Readonly<{family:NativeBootFamilyV1;scope:string;verdict:"keep"|"refuse";reason:string}>;
@@ -51,14 +51,6 @@ function decideRecord(f:Record<string,any>):Verdict{
  if(a.state==="present"&&b.state==="absent")return a.links===1?keep("published"):refuse("unknown-links");
  return a.links===2&&b.links===2&&f.pair==="same-inode"?keep("owner-resumes-link"):refuse("unpaired-transaction");
 }
-function decideLeak(f:Record<string,any>):Verdict{
- if(f.backing==="absent")return act("backing-removed",[{action:"detach-image",target:f.key}]);
- const stale=f.location==="workspace"&&f.attachment!==undefined;
- if(f.location!=="scratch"&&!stale)return keep("owned");
- if(!f.idle)return keep("live");
- if(f.lease==="unavailable")return keep("unleased");
- return f.lease==="free"?act(stale?"stale-attachment":"abandoned",[{action:"detach-image",target:f.key}]):keep("live");
-}
 const bound=(binding:string,ok:string):Verdict=>binding==="mismatch"?refuse("identity-mismatch"):keep(binding==="not-applicable"?"settled":ok);
 
 /** ⚖️ Decides one fact; the decision never reads the filesystem, a clock or a process table. */
@@ -72,12 +64,11 @@ export function decideNativeBootFactV1(fact:NativeBootFactV1,observation:NativeB
   case"directory-swap":return !f.writerFree?keep("live-writer"):f.intent==="present"?act("pending-swap",[{action:"recover-directory-swap",target:"."}]):keep("settled");
   case"persistent-record":return decideRecord(f);
   case"creator-claim":return f.sidecar==="absent"?keep("settled"):bound(f.binding,f.binding==="rebound"?"owner-retires-rebound":"owner-retires");
-  case"leaked-image":return decideLeak(f);
   case"image-receipt":return f.state==="unreadable"?refuse("unreadable-receipt"):f.state==="absent"?keep("unpublished"):bound(f.binding,f.binding==="rebound"?"bound-at-open":"current");
  }
 }
 
-const familyOrder:Readonly<Record<string,number>>={"lease-ticket":protocol.phases["lease-ticket"],"lease-claims":protocol.phases["lease-catalog"],"publication-residue":protocol.phases["publication-residue"],"directory-swap":protocol.phases["directory-swap"],"tool-server":protocol.phases["tool-server"],"leaked-image":protocol.phases["leaked-image"]};
+const familyOrder:Readonly<Record<string,number>>={"lease-ticket":protocol.phases["lease-ticket"],"lease-claims":protocol.phases["lease-catalog"],"publication-residue":protocol.phases["publication-residue"],"directory-swap":protocol.phases["directory-swap"],"tool-server":protocol.phases["tool-server"]};
 
 /** 🗺️ Plans the ordered idempotent effects and the retained decisions of one observation. */
 export function planNativeBootRecoveryV1(value:unknown):NativeBootPlanV1{

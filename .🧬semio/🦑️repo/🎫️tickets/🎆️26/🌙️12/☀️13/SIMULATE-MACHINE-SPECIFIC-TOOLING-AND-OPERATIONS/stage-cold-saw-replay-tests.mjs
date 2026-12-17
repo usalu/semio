@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';const base='✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/',contract=Bun.TOML.parse(await readFile(import.meta.dir+'/cold-saw-contract.toml','utf8')),snake=s=>s.replace(/[A-Z]/g,x=>'_'+x.toLowerCase()),fields=[...contract.bindings.positive_lengths,...contract.bindings.signed_lengths,...contract.bindings.angles],special={jawLength:'cut["clampTo"].as_f64().unwrap()-min[1]',pivotHeight:'pivot[1]-min[2]',pivotOffsetX:'pivot[0]-(min[0]+max[0])*0.5',startAngle:'cut["startAngle"].as_f64().unwrap()',endAngle:'cut["endAngle"].as_f64().unwrap()'},assign=fields.map(x=>snake(x)+':'+(special[x]??'setting("'+x+'")')).join(','),path=base+'🧪️tests/🔬️unit/🦀️.rs',before=await readFile(path,'utf8'),anchor='#[path = "⛓️chain-bar/replay/🦀️.rs"]\nmod chain_bar_replay;';assert.equal(before.split(anchor).length,2);const after=before.replace(anchor,anchor+'\n#[path = "🪚️cold-saw/replay/🦀️.rs"]\nmod cold_saw_replay;');let test=`use semio_s_artifact_process_process3d_inferences::{ProcessKernelReplay,cold_saw_placement_at,cold_saw_rule_context,replay_tree};
+use semio_s_artifact_process_process3d_model::snapshot::{piece_id,Pose,ProcessMeasure,ProcessStep,ProcessWorkingScene,Stock,StockMaterial,WorkingSolid};
+
+/// 🪚️ Replays the neutral pivoting saw, preserves both steel pieces and refuses unsafe placement.
+#[test]
+fn cold_saw_replays_certified_bar_and_refuses_obstruction() {
+ let contract:serde_json::Value=serde_json::from_str(include_str!("../../../🧫️cases/cold-saw-square-cut.json")).unwrap();
+ let min:[f64;3]=serde_json::from_value(contract["stock"]["min"].clone()).unwrap();let max:[f64;3]=serde_json::from_value(contract["stock"]["max"].clone()).unwrap();
+ let [width,depth,height]=std::array::from_fn(|i|max[i]-min[i]);let steel=StockMaterial::MildSteel;
+ let mut scene=ProcessWorkingScene {stock:Stock {id:"bar".into(),material:Some(steel),solid:WorkingSolid::Box {width,depth,height},pose:Pose {position:std::array::from_fn(|i|min[i]+(max[i]-min[i])*0.5),..Pose::default()},..Stock::default()},steps:vec![]};
+ let machine=&contract["machine"];let cut=&contract["cut"];let setting=|key|machine[key].as_f64().unwrap();let pivot:[f64;2]=serde_json::from_value(machine["pivot"].clone()).unwrap();let slot:[f64;2]=serde_json::from_value(machine["slotX"].clone()).unwrap();
+ let request=ProcessMeasure::ColdSawCrosscut {${assign},pivot_size:serde_json::from_value(machine["pivotSize"].clone()).unwrap(),slot_x:[slot[0]-pivot[0],slot[1]-pivot[0]],station:0.0};
+ let pointer=[min[0]+width*0.5,cut["station"].as_f64().unwrap(),max[2]];
+ let (measure,plan)=cold_saw_placement_at(&scene,0,"bar",request.clone(),pointer).unwrap();assert!((cold_saw_rule_context(&plan).stock_height-height).abs()<1e-12);
+ let step=|id:&str,input:&str,measure|ProcessStep {id:id.into(),label:id.into(),input:input.into(),enabled:true,origin:None,measure};
+ scene.steps.push(step("cut","bar",measure));let mut replay=ProcessKernelReplay::new();let tree=replay_tree(&mut replay,&scene,None).unwrap();tree.require_no_failure().unwrap();let pieces=tree.leaves().collect::<Vec<_>>();assert_eq!(pieces.len(),2);
+ for (i,piece) in pieces.iter().enumerate(){assert_eq!(piece.declared_material(),Some(steel));assert!((piece.volume-contract["expected"]["volumes"][i].as_f64().unwrap()).abs()<1e-12);}
+ let prior=replay_tree(&mut replay,&scene,Some(0)).unwrap();prior.require_no_failure().unwrap();assert_eq!(prior.leaves().count(),1);
+ scene.steps.clear();scene.stock.material=Some(StockMaterial::Timber);assert!(cold_saw_placement_at(&scene,0,"bar",request.clone(),pointer).is_err());scene.stock.material=Some(steel);scene.stock.pose.angle=0.1;assert!(cold_saw_placement_at(&scene,0,"bar",request.clone(),pointer).is_err());scene.stock.pose.angle=0.0;
+ scene.steps.push(step("fixture","bar",ProcessMeasure::PlaceMember {width:0.01,depth:0.01,height:0.01,material:steel,pose:Pose {position:[0.02,0.14,max[2]],..Pose::default()}}));let with_fixture=replay_tree(&mut replay,&scene,None).unwrap();with_fixture.require_no_failure().unwrap();let retained=piece_id("fixture",0);assert!(cold_saw_placement_at(&scene,1,&retained,request,pointer).is_err());
+}
+`;const testPath=base+'🧪️tests/🔬️unit/🪚️cold-saw/replay/🦀️.rs';assert(!(await Bun.file(testPath).exists()));assert(!Bun.argv.includes('--apply'));export const plannedEdits=[[path,before,after]],plannedFiles=[[testPath,test]];console.log('Cold saw replay fixture law staged; no production writes.');

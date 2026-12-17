@@ -15,7 +15,6 @@ pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.gram
 use crate::schema::mutations::change_edge_relation::ChangeEdgeRelation;
 use crate::schema::mutations::change_rule::ChangeRule;
 use crate::schema::mutations::change_seed::ChangeSeed;
-use crate::schema::mutations::change_solver::ChangeSolver;
 use crate::schema::mutations::change_tile_label::ChangeTileLabel;
 use crate::schema::mutations::change_tile_media::ChangeTileMedia;
 use crate::schema::mutations::change_tile_weight::ChangeTileWeight;
@@ -34,7 +33,7 @@ use crate::schema::mutations::resize_slot::ResizeSlot;
 use crate::schema::mutations::set_slot_positions::{SetSlotPositions, Wfc2dSlotPosition};
 use crate::schema::mutations::unpin_slot::UnpinSlot;
 use crate::schema::mutations::Wfc2dMutation;
-use crate::schema::snapshot::{Wfc2dSolver, Wfc2dTileMedia};
+use crate::schema::snapshot::Wfc2dTileMedia;
 use crate::standards::v1::subsets::any::io::text::snapshot::{
     edge_from_dsl, edge_to_dsl, rule_from_dsl, rule_to_dsl, slot_from_dsl, slot_to_dsl, tile_from_dsl, tile_to_dsl, Wfc2dRuleDsl, Wfc2dSlotDsl, Wfc2dSlotEdgeDsl, Wfc2dTileDsl,
 };
@@ -123,14 +122,6 @@ pub enum Wfc2dOperationDsl {
         id: String,
         relation: String,
     },
-    ChangeSolver {
-        heuristic: String,
-        max_backtracks: Option<u64>,
-        restart_kind: String,
-        restart_base: Option<u64>,
-        restart_factor: Option<f64>,
-        max_attempts: u64,
-    },
 }
 
 pub fn operation_to_dsl(operation: &Wfc2dMutation) -> Wfc2dOperationDsl {
@@ -159,14 +150,6 @@ pub fn operation_to_dsl(operation: &Wfc2dMutation) -> Wfc2dOperationDsl {
         Wfc2dMutation::ChangeTileLabel(ChangeTileLabel { tile_id, label }) => Wfc2dOperationDsl::ChangeTileLabel { tile_id: tile_id.clone(), label: label.clone() },
         Wfc2dMutation::ChangeRule(ChangeRule { id, tile_a_id, tile_b_id, relation, allowed }) => Wfc2dOperationDsl::ChangeRule { id: id.clone(), tile_a_id: tile_a_id.clone(), tile_b_id: tile_b_id.clone(), relation: relation.clone(), allowed: *allowed },
         Wfc2dMutation::ChangeEdgeRelation(ChangeEdgeRelation { id, relation }) => Wfc2dOperationDsl::ChangeEdgeRelation { id: id.clone(), relation: relation.clone() },
-        Wfc2dMutation::ChangeSolver(ChangeSolver { solver }) => Wfc2dOperationDsl::ChangeSolver {
-            heuristic: solver.heuristic.as_str().into(),
-            max_backtracks: solver.max_backtracks,
-            restart_kind: solver.restart.kind.as_str().into(),
-            restart_base: solver.restart.base,
-            restart_factor: solver.restart.factor,
-            max_attempts: u64::from(solver.max_attempts),
-        },
     }
 }
 
@@ -204,11 +187,6 @@ pub fn operation_from_dsl(operation: Wfc2dOperationDsl) -> Result<Wfc2dMutation,
         Wfc2dOperationDsl::ChangeTileLabel { tile_id, label } => Wfc2dMutation::ChangeTileLabel(ChangeTileLabel { tile_id, label }),
         Wfc2dOperationDsl::ChangeRule { id, tile_a_id, tile_b_id, relation, allowed } => Wfc2dMutation::ChangeRule(ChangeRule { id, tile_a_id, tile_b_id, relation, allowed }),
         Wfc2dOperationDsl::ChangeEdgeRelation { id, relation } => Wfc2dMutation::ChangeEdgeRelation(ChangeEdgeRelation { id, relation }),
-        Wfc2dOperationDsl::ChangeSolver { heuristic, max_backtracks, restart_kind, restart_base, restart_factor, max_attempts } => {
-            let solver = Wfc2dSolver::from_parts(&heuristic, max_backtracks, &restart_kind, restart_base, restart_factor, max_attempts)
-                .map_err(|reason| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, reason.to_string(), semio_framework_diagnostic::TextSpan::at(1, 1)))?;
-            Wfc2dMutation::ChangeSolver(ChangeSolver { solver })
-        }
     })
 }
 //#endregion 🔖️OpTextMirror
@@ -271,7 +249,6 @@ use crate::schema::snapshot::Wfc2dSnapshot;
 use protocol::Mutation;
 use semio_framework_value_derive::{FromValue, ToValue};
 use crate::standards::v1::subsets::any::schema::mutations::change_seed::change_seed;
-use crate::standards::v1::subsets::any::schema::mutations::change_solver::change_solver;
 use crate::standards::v1::subsets::any::schema::mutations::change_tile_media::change_tile_media;
 use crate::standards::v1::subsets::any::schema::mutations::change_tile_weight::change_tile_weight;
 use crate::standards::v1::subsets::any::schema::mutations::connect_slots::connect_slots;

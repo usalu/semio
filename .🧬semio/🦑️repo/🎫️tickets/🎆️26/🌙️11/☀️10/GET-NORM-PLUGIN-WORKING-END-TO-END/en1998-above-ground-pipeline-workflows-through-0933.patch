@@ -1,0 +1,3758 @@
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
+@@ -148,7 +148,14 @@
+     "de": "Oberirdische Rohrleitungen"
+    },
+    "specIds": [
+-    "ST-22"
++    "ST-29",
++    "ST-24",
++    "ST-28",
++    "ST-26",
++    "ST-23",
++    "ST-27",
++    "ST-22",
++    "ST-25"
+    ]
+   },
+   {
+@@ -281,7 +288,14 @@
+   "ST-19",
+   "ST-20",
+   "ST-21",
+-  "ST-22"
++  "ST-22",
++  "ST-23",
++  "ST-24",
++  "ST-25",
++  "ST-26",
++  "ST-27",
++  "ST-28",
++  "ST-29"
+  ],
+  "items": [
+   {
+@@ -1710,6 +1724,97 @@
+     "en": "Verify the selected q for a non-isolated welded steel pipeline using the strict radius-to-thickness bands, then amplify the corresponding support force before comparing it with the design resistance.",
+     "de": "Den gewählten Wert q für eine geschweißte Stahlrohrleitung ohne seismische Isolierung mit strengen Radius-Wanddicken-Grenzen prüfen und die zugehörige Auflagerkraft vor dem Vergleich mit dem Bemessungswiderstand überhöhen."
+    }
++  },
++  {
++   "id": "ST-23",
++   "clause": "EN 1998-4:2006 §5.4.2(4)P–(5)P",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-44"
++   },
++   "description": {
++    "en": "Document separate orthogonal seismic directions and their maximum combined response. Check whether pipeline length or the route requires spatially variable ground motion.",
++    "de": "Getrennte orthogonale Erdbebenrichtungen und ihre maximale kombinierte Antwort dokumentieren. Prüfen, ob Rohrleitungslänge oder Trasse eine räumlich veränderliche Bodenbewegung erfordern."
++   }
++  },
++  {
++   "id": "ST-24",
++   "clause": "EN 1998-4:2006 §5.3.3(1)–(2)",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-45"
++   },
++   "description": {
++    "en": "Determine the differential movement for a documented support pair. Use assessed ground movement where required or an applicable structural-response calculation or envelope for supports on different structures.",
++    "de": "Die Relativbewegung für ein dokumentiertes Auflagerpaar bestimmen. Erforderlichenfalls bewertete Baugrundbewegungen oder für Auflager auf unterschiedlichen Tragwerken eine geeignete Antwortberechnung oder Einhüllende verwenden."
++   }
++  },
++  {
++   "id": "ST-25",
++   "clause": "EN 1998-4:2006 §5.6(2)P",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-46"
++   },
++   "description": {
++    "en": "Verify joint tightness using evidence for the governing combination of axial deformation and rotation at the minimum operating seismic level.",
++    "de": "Dichtheit der Rohrverbindung anhand eines Nachweises für die maßgebende Kombination aus axialer Verformung und Verdrehung beim seismischen Mindestbetriebsniveau prüfen."
++   }
++  },
++  {
++   "id": "ST-26",
++   "clause": "EN 1998-4:2006 §5.4.2(3)",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-47"
++   },
++   "description": {
++    "en": "Determine the applied acceleration for the linear-elastic lateral-force method from 1.5 times the peak of the spectrum at the identified support, or retain an independently justified project value.",
++    "de": "Die beim linear-elastischen Ersatzkraftverfahren angesetzte Beschleunigung aus dem 1,5-fachen Spektralhöchstwert am bezeichneten Auflager bestimmen oder einen gesondert begründeten Projektwert erfassen."
++   }
++  },
++  {
++   "id": "ST-27",
++   "clause": "EN 1998-4:2006 §5.4.2(4)P and EN 1998-1:2004 §4.3.3.5.1(2)–(3)",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-48"
++   },
++   "description": {
++    "en": "Combine separately assessed effects from two orthogonal seismic directions for the same response component. Calculate SRSS or the governing 100% plus 30% combination.",
++    "de": "Getrennt ermittelte Effekte aus zwei orthogonalen Erdbebenrichtungen für dieselbe Antwortkomponente kombinieren. Die quadratische Summe oder die maßgebende Kombination aus 100 % und 30 % berechnen."
++   }
++  },
++  {
++   "id": "ST-28",
++   "clause": "EN 1998-4:2006 §5.4.1(1)P",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-49"
++   },
++   "description": {
++    "en": "Review stiffness, damping, mass properties and dynamic degrees of freedom in the pipeline model. Record how applicable foundation, fluid, support, connection and joint effects are represented.",
++    "de": "Steifigkeit, Dämpfung, Masseneigenschaften und dynamische Freiheitsgrade des Rohrleitungsmodells überprüfen. Die Berücksichtigung der einschlägigen Einflüsse von Gründung, Fluid, Tragkonstruktion und Verbindungen dokumentieren."
++   }
++  },
++  {
++   "id": "ST-29",
++   "clause": "EN 1998-4:2006 §5.2.1(1)P and (2)",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-50"
++   },
++   "description": {
++    "en": "Review minimum operating system supply separately from global deformation, buckling risk and active equipment loads under the same seismic action.",
++    "de": "Für dieselbe Erdbebeneinwirkung die Versorgung beim Mindestbetriebsniveau getrennt von Gesamtverformung, Stabilitätsgefährdung und Beanspruchung aktiver Betriebsmittel überprüfen."
++   }
+   }
+  ]
+ }
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
+@@ -2,10 +2,10 @@
+ 
+ use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
+ 
+-/// 🧭️ Traceability of the EN 1998 target spec: 97 ids, each with its clause, entity and realisation.
++/// 🧭️ Traceability of the EN 1998 target spec: 104 ids, each with its clause, entity and realisation.
+ pub const TABLE: SpecTraceTable = SpecTraceTable { code: "en1998", standard: "EN 1998", spec: "📐️specs/en1997-en1998-target.md", spec_ids: SPEC_IDS, items: ITEMS };
+ 
+-const SPEC_IDS: &[&str] = &["SEI-01", "SEI-02", "SEI-03", "SEI-04", "SEI-05", "SEI-06", "SEI-10", "SEI-11", "SEI-20", "SEI-30", "SEI-35", "SEI-40", "SEI-41", "SEI-42", "SEI-43", "SEI-44", "SEI-45", "SEI-46", "SEI-47", "SEI-48", "SEI-49", "SEI-50", "SEI-51", "SEI-52", "SEI-53", "SEI-54", "GE-01", "GE-02", "GE-03", "GE-04", "GE-05", "GE-06", "GE-07", "GE-08", "GE-09", "GE-10", "GE-11", "GE-12", "BR-01", "BR-02", "BR-03", "BR-04", "BR-05", "BR-06", "BR-07", "BR-08", "BR-09", "BR-10", "BR-11", "BR-12", "BR-15", "BR-16", "AS-01", "AS-02", "AS-03", "AS-04", "AS-05", "AS-06", "AS-07", "AS-08", "AS-09", "AS-10", "AS-11", "AS-12", "AS-13", "AS-14", "AS-15", "ST-01", "ST-02", "ST-03", "ST-04", "ST-05", "ST-06", "ST-07", "ST-08", "ST-09", "ST-10", "ST-11", "TW-01", "TW-02", "TW-03", "TW-04", "TW-05", "ST-12", "AS-16", "AS-17", "AS-18", "ST-13", "ST-14", "ST-15", "ST-16", "ST-17", "ST-18", "ST-19", "ST-20", "ST-21", "ST-22"];
++const SPEC_IDS: &[&str] = &["SEI-01", "SEI-02", "SEI-03", "SEI-04", "SEI-05", "SEI-06", "SEI-10", "SEI-11", "SEI-20", "SEI-30", "SEI-35", "SEI-40", "SEI-41", "SEI-42", "SEI-43", "SEI-44", "SEI-45", "SEI-46", "SEI-47", "SEI-48", "SEI-49", "SEI-50", "SEI-51", "SEI-52", "SEI-53", "SEI-54", "GE-01", "GE-02", "GE-03", "GE-04", "GE-05", "GE-06", "GE-07", "GE-08", "GE-09", "GE-10", "GE-11", "GE-12", "BR-01", "BR-02", "BR-03", "BR-04", "BR-05", "BR-06", "BR-07", "BR-08", "BR-09", "BR-10", "BR-11", "BR-12", "BR-15", "BR-16", "AS-01", "AS-02", "AS-03", "AS-04", "AS-05", "AS-06", "AS-07", "AS-08", "AS-09", "AS-10", "AS-11", "AS-12", "AS-13", "AS-14", "AS-15", "ST-01", "ST-02", "ST-03", "ST-04", "ST-05", "ST-06", "ST-07", "ST-08", "ST-09", "ST-10", "ST-11", "TW-01", "TW-02", "TW-03", "TW-04", "TW-05", "ST-12", "AS-16", "AS-17", "AS-18", "ST-13", "ST-14", "ST-15", "ST-16", "ST-17", "ST-18", "ST-19", "ST-20", "ST-21", "ST-22", "ST-23", "ST-24", "ST-25", "ST-26", "ST-27", "ST-28", "ST-29"];
+ 
+ const ITEMS: &[SpecTrace] = &[
+     SpecTrace::new("SEI-01", "3.1.2", "", Realisation::Check(&[".groundClass", ".profile.siteResponse"]), SpecText::new("Table 3.1 ground type A to E, S1 and S2 from the site's v_s,30, N_SPT, c_u, soft clay, liquefiable and alluvium inputs and from the layered soil profile (threshold rows unverified); S1 and S2 need a special study", "Tabelle 3.1 Baugrundklasse A bis E, S1 und S2 aus den Eingaben v_s,30, N_SPT, c_u, weicher Ton, verflüssigbar und Alluvium des Standorts sowie aus dem geschichteten Bodenprofil (Schwellenwertzeilen ungeprüft); S1 und S2 erfordern eine Sonderuntersuchung")),
+@@ -105,6 +105,13 @@
+     SpecTrace::new("ST-20", "EN 1998-4:2006 Annex A.10.1", "CaseRow", Realisation::DesignCase("C98-41"), SpecText::new("Record both seismic stress and strain assessments at the identified wall-to-bottom corner of an anchored or unanchored steel tank, using the documented project acceptance criteria.", "Für den bezeichneten Wand-Boden-Anschluss eines verankerten oder unverankerten Stahltanks die seismische Spannungs- und Dehnungsbewertung anhand dokumentierter projektbezogener Kriterien erfassen.")),
+     SpecTrace::new("ST-21", "EN 1998-4:2006 Annex A.9.4 (A.60)", "CaseRow", Realisation::DesignCase("C98-42"), SpecText::new("Estimate the radial membrane stress for documented partial uplift with membrane-dominated behaviour. Route governing plate bending to finite-element analysis.", "Die radiale Membranspannung bei dokumentiertem teilweisem Abheben und überwiegender Membranbeanspruchung schätzen. Maßgebende Plattenbiegung mit der Finite-Elemente-Methode untersuchen.")),
+     SpecTrace::new("ST-22", "EN 1998-4:2006 §5.5(3)–(4) and §5.6(1)P", "CaseRow", Realisation::DesignCase("C98-43"), SpecText::new("Verify the selected q for a non-isolated welded steel pipeline using the strict radius-to-thickness bands, then amplify the corresponding support force before comparing it with the design resistance.", "Den gewählten Wert q für eine geschweißte Stahlrohrleitung ohne seismische Isolierung mit strengen Radius-Wanddicken-Grenzen prüfen und die zugehörige Auflagerkraft vor dem Vergleich mit dem Bemessungswiderstand überhöhen.")),
++    SpecTrace::new("ST-23", "EN 1998-4:2006 §5.4.2(4)P–(5)P", "CaseRow", Realisation::DesignCase("C98-44"), SpecText::new("Document separate orthogonal seismic directions and their maximum combined response. Check whether pipeline length or the route requires spatially variable ground motion.", "Getrennte orthogonale Erdbebenrichtungen und ihre maximale kombinierte Antwort dokumentieren. Prüfen, ob Rohrleitungslänge oder Trasse eine räumlich veränderliche Bodenbewegung erfordern.")),
++    SpecTrace::new("ST-24", "EN 1998-4:2006 §5.3.3(1)–(2)", "CaseRow", Realisation::DesignCase("C98-45"), SpecText::new("Determine the differential movement for a documented support pair. Use assessed ground movement where required or an applicable structural-response calculation or envelope for supports on different structures.", "Die Relativbewegung für ein dokumentiertes Auflagerpaar bestimmen. Erforderlichenfalls bewertete Baugrundbewegungen oder für Auflager auf unterschiedlichen Tragwerken eine geeignete Antwortberechnung oder Einhüllende verwenden.")),
++    SpecTrace::new("ST-25", "EN 1998-4:2006 §5.6(2)P", "CaseRow", Realisation::DesignCase("C98-46"), SpecText::new("Verify joint tightness using evidence for the governing combination of axial deformation and rotation at the minimum operating seismic level.", "Dichtheit der Rohrverbindung anhand eines Nachweises für die maßgebende Kombination aus axialer Verformung und Verdrehung beim seismischen Mindestbetriebsniveau prüfen.")),
++    SpecTrace::new("ST-26", "EN 1998-4:2006 §5.4.2(3)", "CaseRow", Realisation::DesignCase("C98-47"), SpecText::new("Determine the applied acceleration for the linear-elastic lateral-force method from 1.5 times the peak of the spectrum at the identified support, or retain an independently justified project value.", "Die beim linear-elastischen Ersatzkraftverfahren angesetzte Beschleunigung aus dem 1,5-fachen Spektralhöchstwert am bezeichneten Auflager bestimmen oder einen gesondert begründeten Projektwert erfassen.")),
++    SpecTrace::new("ST-27", "EN 1998-4:2006 §5.4.2(4)P and EN 1998-1:2004 §4.3.3.5.1(2)–(3)", "CaseRow", Realisation::DesignCase("C98-48"), SpecText::new("Combine separately assessed effects from two orthogonal seismic directions for the same response component. Calculate SRSS or the governing 100% plus 30% combination.", "Getrennt ermittelte Effekte aus zwei orthogonalen Erdbebenrichtungen für dieselbe Antwortkomponente kombinieren. Die quadratische Summe oder die maßgebende Kombination aus 100 % und 30 % berechnen.")),
++    SpecTrace::new("ST-28", "EN 1998-4:2006 §5.4.1(1)P", "CaseRow", Realisation::DesignCase("C98-49"), SpecText::new("Review stiffness, damping, mass properties and dynamic degrees of freedom in the pipeline model. Record how applicable foundation, fluid, support, connection and joint effects are represented.", "Steifigkeit, Dämpfung, Masseneigenschaften und dynamische Freiheitsgrade des Rohrleitungsmodells überprüfen. Die Berücksichtigung der einschlägigen Einflüsse von Gründung, Fluid, Tragkonstruktion und Verbindungen dokumentieren.")),
++    SpecTrace::new("ST-29", "EN 1998-4:2006 §5.2.1(1)P and (2)", "CaseRow", Realisation::DesignCase("C98-50"), SpecText::new("Review minimum operating system supply separately from global deformation, buckling risk and active equipment loads under the same seismic action.", "Für dieselbe Erdbebeneinwirkung die Versorgung beim Mindestbetriebsniveau getrennt von Gesamtverformung, Stabilitätsgefährdung und Beanspruchung aktiver Betriebsmittel überprüfen.")),
+ ];
+ 
+ /// 📑️ Ordered overview sections and their associated trace rows.
+@@ -115,7 +122,7 @@
+     SpecTraceSection { id: "spec-trace-assessment", designation: None, title: SpecText::new("Assessment and retrofitting", "Beurteilung und Ertüchtigung"), rows: &[52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 84, 85, 86] },
+     SpecTraceSection { id: "spec-trace-silos", designation: None, title: SpecText::new("Silos", "Silobauwerke"), rows: &[67, 75, 83] },
+     SpecTraceSection { id: "spec-trace-tank-systems", designation: None, title: SpecText::new("Tank systems", "Tankbauwerke"), rows: &[87, 89, 90, 91, 68, 95, 93, 94, 92] },
+-    SpecTraceSection { id: "spec-trace-above-ground-pipelines", designation: None, title: SpecText::new("Above-ground pipelines", "Oberirdische Rohrleitungen"), rows: &[96] },
++    SpecTraceSection { id: "spec-trace-above-ground-pipelines", designation: None, title: SpecText::new("Above-ground pipelines", "Oberirdische Rohrleitungen"), rows: &[103, 98, 102, 100, 97, 101, 96, 99] },
+     SpecTraceSection { id: "spec-trace-buried-pipelines", designation: None, title: SpecText::new("Buried pipelines", "Erdverlegte Rohrleitungen"), rows: &[69, 70, 73, 72, 71, 88, 77, 74, 76] },
+     SpecTraceSection { id: "spec-trace-towers", designation: None, title: SpecText::new("Towers, masts and chimneys", "Türme, Masten und Schornsteine"), rows: &[78, 79, 80, 81, 82] },
+ ];
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -117,7 +117,7 @@
+         for (section, first, last) in [
+             ("spec-trace-silos", "ST-01", "ST-12"),
+             ("spec-trace-tank-systems", "ST-13", "ST-18"),
+-            ("spec-trace-above-ground-pipelines", "ST-22", "ST-22"),
++            ("spec-trace-above-ground-pipelines", "ST-29", "ST-25"),
+             ("spec-trace-buried-pipelines", "ST-03", "ST-10"),
+         ] {
+             let table = tables.iter().find(|table| table.id == section).unwrap();
+@@ -133,7 +133,7 @@
+         assert!(tables[0].rows.iter().any(|row| row.id == "GE-01"));
+         assert!(tables[1].rows.iter().any(|row| row.id == "BR-11"));
+         assert!(tables[2].rows.iter().any(|row| row.id == "BR-11"));
+-        assert_eq!(tables[5].id, "spec-trace-towers");
++        assert!(tables.windows(2).any(|pair| pair[0].id == "spec-trace-buried-pipelines" && pair[1].id == "spec-trace-towers"));
+     }
+ }
+ //#endregion 🧪️Tests
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
+@@ -68,6 +68,13 @@
+     Entry { id: "C98-41", part: "EN 1998-4:2006", clause: "A.10.1", en: "Tank wall-to-bottom corner integrity", de: "Integrität des Tankwand-Boden-Anschlusses", inputs: &["tank_corner_anchorage", "tank_corner_location", "tank_corner_analysis", "tank_corner_criteria", "tank_corner_stress", "tank_corner_strain"], eval: evaluators::tank_corner_integrity },
+     Entry { id: "C98-42", part: "EN 1998-4:2006", clause: "A.9.4 (A.60)", en: "Radial membrane stress in the tank floor", de: "Radiale Membranspannung im Tankboden", inputs: &["tank_plate_membrane_basis", "tank_plate_membrane_source", "tank_plate_membrane_radius", "tank_plate_membrane_separation", "tank_plate_membrane_thickness", "tank_plate_membrane_modulus", "tank_plate_membrane_poisson", "tank_plate_membrane_pressure"], eval: evaluators::tank_base_plate_membrane },
+     Entry { id: "C98-43", part: "EN 1998-4:2006", clause: "5.5(3)–(4) and 5.6(1)P", en: "Pipeline behaviour factor and support resistance", de: "Verhaltensbeiwert der Rohrleitung und Auflagertragfähigkeit", inputs: &["pipe_seismic_support_scope", "pipe_seismic_support_source", "pipe_seismic_support_radius", "pipe_seismic_support_thickness", "pipe_seismic_support_q", "pipe_seismic_support_force", "pipe_seismic_support_resistance"], eval: evaluators::pipe_support_seismic_factor },
++    Entry { id: "C98-44", part: "EN 1998-4:2006", clause: "5.4.2(4)P–(5)P", en: "Pipeline seismic analysis", de: "Erdbebenberechnung für Rohrleitungen", inputs: &["pipe_seismic_analysis_scope", "pipe_seismic_analysis_reference", "pipe_seismic_analysis_length", "pipe_seismic_analysis_geology", "pipe_seismic_analysis_topography", "pipe_seismic_analysis_directions", "pipe_seismic_analysis_variability"], eval: evaluators::pipe_seismic_analysis },
++    Entry { id: "C98-45", part: "EN 1998-4:2006", clause: "5.3.3(1)–(2)", en: "Pipeline support differential movement", de: "Relativbewegung von Rohrleitungsauflagern", inputs: &["pipe_differential_support", "pipe_differential_ground", "pipe_differential_reference", "pipe_differential_method", "pipe_differential_relative", "pipe_differential_first_peak", "pipe_differential_second_peak"], eval: evaluators::pipe_support_differential_movement },
++    Entry { id: "C98-46", part: "EN 1998-4:2006", clause: "5.6(2)P", en: "Pipeline joint tightness", de: "Dichtheit von Rohrverbindungen", inputs: &["above_ground_joint_scope", "above_ground_joint_id", "above_ground_joint_analysis", "above_ground_joint_basis", "above_ground_joint_axial", "above_ground_joint_rotation", "above_ground_joint_qualification", "above_ground_joint_finding"], eval: evaluators::pipe_joint_tightness },
++    Entry { id: "C98-47", part: "EN 1998-4:2006", clause: "5.4.2(3)", en: "Pipeline lateral-force acceleration", de: "Beschleunigung für das Ersatzkraftverfahren der Rohrleitung", inputs: &["pipe_lateral_force_scope", "pipe_lateral_force_reference", "pipe_lateral_force_method", "pipe_lateral_force_peak", "pipe_lateral_force_justified", "pipe_lateral_force_justification"], eval: evaluators::pipe_lateral_force_acceleration },
++    Entry { id: "C98-48", part: "EN 1998-4:2006", clause: "5.4.2(4)P", en: "Pipeline orthogonal response envelope", de: "Einhüllende der orthogonalen Rohrleitungsantwort", inputs: &["pipe_orthogonal_method", "pipe_orthogonal_reference", "pipe_orthogonal_force_x", "pipe_orthogonal_force_y", "pipe_orthogonal_moment_x", "pipe_orthogonal_moment_y", "pipe_orthogonal_displacement_x", "pipe_orthogonal_displacement_y", "pipe_orthogonal_stress_x", "pipe_orthogonal_stress_y", "pipe_orthogonal_strain_x", "pipe_orthogonal_strain_y"], eval: evaluators::pipe_orthogonal_response },
++    Entry { id: "C98-49", part: "EN 1998-4:2006", clause: "5.4.1(1)P", en: "Pipeline dynamic model review", de: "Überprüfung des dynamischen Rohrleitungsmodells", inputs: &["pipe_dynamic_model_scope", "pipe_dynamic_model_reference", "pipe_dynamic_model_stiffness", "pipe_dynamic_model_damping", "pipe_dynamic_model_mass", "pipe_dynamic_model_degrees_of_freedom", "pipe_dynamic_model_foundation", "pipe_dynamic_model_foundation_reason", "pipe_dynamic_model_fluid", "pipe_dynamic_model_fluid_reason", "pipe_dynamic_model_supports", "pipe_dynamic_model_supports_reason", "pipe_dynamic_model_connections", "pipe_dynamic_model_connections_reason", "pipe_dynamic_model_joints", "pipe_dynamic_model_joints_reason"], eval: evaluators::pipe_dynamic_model_review },
++    Entry { id: "C98-50", part: "EN 1998-4:2006", clause: "5.2.1(1)P and (2)", en: "Pipeline minimum operating level", de: "Mindestbetriebsniveau der Rohrleitung", inputs: &["pipe_operating_level_scope", "pipe_operating_level_reference", "pipe_operating_level_basis", "pipe_operating_level_deformation", "pipe_operating_level_yield", "pipe_operating_level_buckling", "pipe_operating_level_equipment", "pipe_operating_level_supply"], eval: evaluators::pipe_minimum_operating_level },
+ ];
+ 
+ fn case_entry(e: &'static Entry) -> CaseEntry {
+@@ -148,6 +155,13 @@
+         }
+         if entry.id == "C98-32" { case.values = design_case::CaseValues::default().with_text("effective_frp_basis", "unconfirmed"); }
+         if entry.id == "C98-43" { case.values = design_case::CaseValues::default().with_text("pipe_seismic_support_scope", "unconfirmed"); }
++        if entry.id == "C98-44" { case.values = design_case::CaseValues::default().with_text("pipe_seismic_analysis_scope", "unconfirmed"); }
++        if entry.id == "C98-45" { case.values = design_case::CaseValues::default().with_text("pipe_differential_support", "unconfirmed"); }
++        if entry.id == "C98-46" { case.values = design_case::CaseValues::default().with_text("above_ground_joint_scope", "unconfirmed"); }
++        if entry.id == "C98-47" { case.values = design_case::CaseValues::default().with_text("pipe_lateral_force_scope", "unconfirmed"); }
++        if entry.id == "C98-48" { case.values = design_case::CaseValues::default().with_text("pipe_orthogonal_method", "unconfirmed"); }
++        if entry.id == "C98-49" { case.values = design_case::CaseValues::default().with_text("pipe_dynamic_model_scope", "unconfirmed"); }
++        if entry.id == "C98-50" { case.values = design_case::CaseValues::default().with_text("pipe_operating_level_scope", "unconfirmed"); }
+         if entry.id == "C98-42" { case.values = design_case::CaseValues::default().with_text("tank_plate_membrane_basis", "unconfirmed"); }
+         if entry.id == "C98-41" { case.values = design_case::CaseValues::default().with_text("tank_corner_anchorage", "unconfirmed"); }
+         if entry.id == "C98-40" { case.values = design_case::CaseValues::default().with_text("tank_base_plate_basis", "unconfirmed"); }
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
+@@ -332,4 +332,68 @@
+     InputSpec::number("pipe_seismic_support_q", "Pipeline behaviour factor q used in the analysis", "In der Berechnung verwendeter Verhaltensbeiwert q der Rohrleitung", UnitId::One).example(2.0).scope("C98-43"),
+     InputSpec::number("pipe_seismic_support_force", "Seismic support force from the same analysis", "Seismische Auflagerkraft aus derselben Berechnung", UnitId::Newton).example(10000.0).scope("C98-43"),
+     InputSpec::number("pipe_seismic_support_resistance", "Design resistance for that support force", "Bemessungswiderstand für diese Auflagerkraft", UnitId::Newton).example(16000.0).scope("C98-43"),
++    InputSpec::choice("pipe_seismic_analysis_scope", "Pipeline location", "Lage der Rohrleitung", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("above-ground", "Above-ground pipeline", "Oberirdische Rohrleitung"), InputChoice::new("outside", "Outside above-ground pipeline scope", "Außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen")]).example_text("above-ground").scope("C98-44"),
++    InputSpec::text("pipe_seismic_analysis_reference", "Seismic analysis and route evidence reference", "Nachweisquelle für Erdbebenberechnung und Trasse").example_text("Line A-1, seismic analysis and route survey").scope("C98-44"),
++    InputSpec::number("pipe_seismic_analysis_length", "Length of the pipeline", "Länge der Rohrleitung", UnitId::Metre).example(601.0).scope("C98-44"),
++    InputSpec::choice("pipe_seismic_analysis_geology", "Geological discontinuities", "Geologische Diskontinuitäten", &[InputChoice::new("unknown", "Unverified", "Ungeprüft"), InputChoice::new("absent", "Absent", "Nicht vorhanden"), InputChoice::new("present", "Present", "Vorhanden")]).example_text("absent").scope("C98-44"),
++    InputSpec::choice("pipe_seismic_analysis_topography", "Marked topographical changes", "Ausgeprägte Geländeänderungen", &[InputChoice::new("unknown", "Unverified", "Ungeprüft"), InputChoice::new("absent", "Absent", "Nicht vorhanden"), InputChoice::new("present", "Present", "Vorhanden")]).example_text("absent").scope("C98-44"),
++    InputSpec::choice("pipe_seismic_analysis_directions", "Orthogonal directions and maximum combined response", "Orthogonale Richtungen und maximale kombinierte Antwort", &[InputChoice::new("unreviewed", "Unreviewed", "Nicht bewertet"), InputChoice::new("included", "Both directions assessed separately and maximum combined", "Beide Richtungen getrennt untersucht und Maximalantwort kombiniert"), InputChoice::new("omitted", "Separate directions or combination omitted", "Getrennte Richtungen oder Kombination fehlen")]).example_text("included").scope("C98-44"),
++    InputSpec::choice("pipe_seismic_analysis_variability", "Spatial variability of seismic ground motion", "Räumliche Veränderlichkeit der seismischen Bodenbewegung", &[InputChoice::new("unreviewed", "Unreviewed", "Nicht bewertet"), InputChoice::new("included", "Included in the seismic analysis", "In der Erdbebenberechnung berücksichtigt"), InputChoice::new("omitted", "Omitted from the seismic analysis", "In der Erdbebenberechnung nicht berücksichtigt")]).example_text("included").scope("C98-44"),
++    InputSpec::choice("pipe_differential_support", "Support arrangement", "Anordnung der Auflager", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("ground", "Both supports directly on ground", "Beide Auflager unmittelbar auf dem Baugrund"), InputChoice::new("structures", "Supports on different structures", "Auflager auf unterschiedlichen Tragwerken"), InputChoice::new("outside", "Outside this support scope", "Außerhalb dieses Auflager-Anwendungsbereichs")]).example_text("structures").scope("C98-45"),
++    InputSpec::choice("pipe_differential_ground", "Likely ground failure or permanent deformation", "Wahrscheinliches Bodenversagen oder bleibende Verformung", &[InputChoice::new("unknown", "Unverified", "Ungeprüft"), InputChoice::new("unlikely", "Both assessed as unlikely", "Beides als unwahrscheinlich bewertet"), InputChoice::new("likely", "At least one is likely", "Mindestens eines davon ist wahrscheinlich")]).example_text("unknown").scope("C98-45"),
++    InputSpec::text("pipe_differential_reference", "Support pair, direction and assessment reference", "Auflagerpaar, Richtung und Nachweisquelle").example_text("Supports A and B, longitudinal, analysis G-5").scope("C98-45"),
++    InputSpec::choice("pipe_differential_method", "Relative movement evaluation method", "Verfahren zur Ermittlung der Relativbewegung", &[InputChoice::new("unverified", "Unverified", "Ungeprüft"), InputChoice::new("ground-evaluation", "Ground displacement assessment", "Bewertung der Baugrundverschiebung"), InputChoice::new("relative-response", "Relative movement from seismic response analysis", "Relativbewegung aus der Erdbebenberechnung"), InputChoice::new("absolute-envelope", "Sum of peak absolute support displacements", "Summe der größten absoluten Auflagerverschiebungen")]).example_text("absolute-envelope").scope("C98-45"),
++    InputSpec::number("pipe_differential_relative", "Evaluated relative movement magnitude", "Ermittelte Größe der Relativbewegung", UnitId::Metre).example(0.15).scope("C98-45"),
++    InputSpec::number("pipe_differential_first_peak", "Peak absolute seismic displacement of the first support", "Größte absolute seismische Verschiebung des ersten Auflagers", UnitId::Metre).example(0.12).scope("C98-45"),
++    InputSpec::number("pipe_differential_second_peak", "Peak absolute seismic displacement of the second support", "Größte absolute seismische Verschiebung des zweiten Auflagers", UnitId::Metre).example(0.08).scope("C98-45"),
++    InputSpec::choice("above_ground_joint_scope", "Pipeline location", "Lage der Rohrleitung", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("above-ground", "Above-ground pipeline", "Oberirdische Rohrleitung"), InputChoice::new("outside", "Outside above-ground pipeline scope", "Außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen")]).example_text("above-ground").scope("C98-46"),
++    InputSpec::text("above_ground_joint_id", "Joint identification", "Kennzeichnung der Rohrverbindung").example_text("A-1 / joint J-4").scope("C98-46"),
++    InputSpec::text("above_ground_joint_analysis", "Analysis reference for the governing joint deformation", "Berechnungsnachweis der maßgebenden Verformung der Rohrverbindung").example_text("Line A-1, design situation M1").scope("C98-46"),
++    InputSpec::choice("above_ground_joint_basis", "Seismic joint deformation basis", "Grundlage der seismischen Verformung der Rohrverbindung", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("combined-minimum-operating-level", "Governing combined motion at the minimum operating level", "Maßgebende kombinierte Verformung beim Mindestbetriebsniveau"), InputChoice::new("separate-or-other", "Separate effects or a different operating level", "Getrennte Einwirkungen oder anderes Betriebsniveau")]).example_text("combined-minimum-operating-level").scope("C98-46"),
++    InputSpec::number("above_ground_joint_axial", "Signed axial deformation at the joint", "Vorzeichenbehaftete axiale Verformung der Rohrverbindung", UnitId::Metre).example(-0.013).scope("C98-46"),
++    InputSpec::number("above_ground_joint_rotation", "Simultaneous rotation magnitude at the joint", "Betrag der gleichzeitigen Verdrehung der Rohrverbindung", UnitId::Radian).example(0.07).scope("C98-46"),
++    InputSpec::text("above_ground_joint_qualification", "Tightness evidence at the combined deformation", "Dichtheitsnachweis bei kombinierter Verformung").example_text("Applicable coupled deformation test Q-4").scope("C98-46"),
++    InputSpec::choice("above_ground_joint_finding", "Potential loss of tightness", "Möglicher Dichtheitsverlust", &[InputChoice::new("unreviewed", "Unreviewed", "Nicht bewertet"), InputChoice::new("retained", "No damage that could cause loss of tightness", "Keine Schäden, die zu Dichtheitsverlust führen können"), InputChoice::new("damage", "Damage could cause loss of tightness", "Schäden können zu Dichtheitsverlust führen")]).example_text("retained").scope("C98-46"),
++    InputSpec::choice("pipe_lateral_force_scope", "Pipeline and analysis method", "Rohrleitung und Berechnungsverfahren", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("lateral", "Above-ground pipeline with linear-elastic lateral-force analysis", "Oberirdische Rohrleitung mit linear-elastischem Ersatzkraftverfahren"), InputChoice::new("outside", "Other pipeline or analysis method", "Andere Rohrleitung oder anderes Berechnungsverfahren")]).example_text("lateral").scope("C98-47"),
++    InputSpec::text("pipe_lateral_force_reference", "Pipeline support, direction and seismic analysis reference", "Auflager der Rohrleitung, Richtung und Erdbebenberechnungsnachweis").example_text("Line A, abutment S1, transverse").scope("C98-47"),
++    InputSpec::choice("pipe_lateral_force_method", "Acceleration basis", "Grundlage der Beschleunigung", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("support-spectrum", "1.5 times the peak of the support response spectrum", "1,5-facher Höchstwert des Antwortspektrums am Auflager"), InputChoice::new("project-justified", "Separately justified project acceleration", "Gesondert begründete projektbezogene Beschleunigung")]).example_text("support-spectrum").scope("C98-47"),
++    InputSpec::number("pipe_lateral_force_peak", "Peak of the response spectrum applying at the support", "Höchstwert des am Auflager maßgebenden Antwortspektrums", UnitId::MetrePerSecondSquared).example(2.4).scope("C98-47"),
++    InputSpec::number("pipe_lateral_force_justified", "Separately justified applied acceleration", "Gesondert begründete angesetzte Beschleunigung", UnitId::MetrePerSecondSquared).example(2.1).scope("C98-47"),
++    InputSpec::text("pipe_lateral_force_justification", "Project justification for the applied acceleration", "Projektbezogene Begründung der angesetzten Beschleunigung").example_text("Support-specific seismic analysis S-3").scope("C98-47"),
++    InputSpec::choice("pipe_orthogonal_method", "Above-ground pipeline response combination", "Kombination der Antwort der oberirdischen Rohrleitung", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("srss", "Square root of the sum of squares", "Quadratwurzel aus der Summe der Quadrate"), InputChoice::new("hundred-thirty", "Envelope of both 100% and 30% combinations", "Einhüllende beider Kombinationen aus 100 % und 30 %"), InputChoice::new("outside", "Outside the scope of separate horizontal response combination", "Außerhalb des Anwendungsbereichs für die getrennte horizontale Antwortkombination")]).example_text("srss").scope("C98-48"),
++    InputSpec::text("pipe_orthogonal_reference", "Location, response components and matched analyses for both seismic directions", "Ort, Antwortkomponenten und zugehörige Berechnungen für beide Erdbebenrichtungen").example_text("Support S1, same component in analyses R-X and R-Y").scope("C98-48"),
++    InputSpec::number("pipe_orthogonal_force_x", "Force from direction X", "Kraft aus Richtung X", UnitId::Newton).example(3000.0).scope("C98-48"),
++    InputSpec::number("pipe_orthogonal_force_y", "Force from direction Y", "Kraft aus Richtung Y", UnitId::Newton).example(4000.0).scope("C98-48"),
++    InputSpec::number("pipe_orthogonal_moment_x", "Moment from direction X", "Moment aus Richtung X", UnitId::NewtonMetre).example(3000.0).scope("C98-48"),
++    InputSpec::number("pipe_orthogonal_moment_y", "Moment from direction Y", "Moment aus Richtung Y", UnitId::NewtonMetre).example(4000.0).scope("C98-48"),
++    InputSpec::number("pipe_orthogonal_displacement_x", "Displacement from direction X", "Verschiebung aus Richtung X", UnitId::Metre).example(0.03).scope("C98-48"),
++    InputSpec::number("pipe_orthogonal_displacement_y", "Displacement from direction Y", "Verschiebung aus Richtung Y", UnitId::Metre).example(0.04).scope("C98-48"),
++    InputSpec::number("pipe_orthogonal_stress_x", "Stress from direction X", "Spannung aus Richtung X", UnitId::Pascal).example(3000000.0).scope("C98-48"),
++    InputSpec::number("pipe_orthogonal_stress_y", "Stress from direction Y", "Spannung aus Richtung Y", UnitId::Pascal).example(4000000.0).scope("C98-48"),
++    InputSpec::number("pipe_orthogonal_strain_x", "Strain from direction X", "Dehnung aus Richtung X", UnitId::One).example(0.003).scope("C98-48"),
++    InputSpec::number("pipe_orthogonal_strain_y", "Strain from direction Y", "Dehnung aus Richtung Y", UnitId::One).example(0.004).scope("C98-48"),
++    InputSpec::choice("pipe_dynamic_model_scope", "Pipeline location", "Lage der Rohrleitung", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("above-ground", "Above-ground pipeline", "Oberirdische Rohrleitung"), InputChoice::new("outside", "Outside above-ground pipeline scope", "Außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen")]).example_text("above-ground").scope("C98-49"),
++    InputSpec::text("pipe_dynamic_model_reference", "Pipeline identification and dynamic model revision", "Kennzeichnung der Rohrleitung und Stand des dynamischen Modells").example_text("Pipeline P-1, seismic model revision M5").scope("C98-49"),
++    InputSpec::choice("pipe_dynamic_model_stiffness", "System stiffness", "Steifigkeit des Systems", &[InputChoice::new("unreviewed", "Unreviewed", "Nicht bewertet"), InputChoice::new("included", "Represented in the model", "Im Modell berücksichtigt"), InputChoice::new("omitted", "Required and omitted", "Erforderlich und nicht berücksichtigt")]).example_text("included").scope("C98-49"),
++    InputSpec::choice("pipe_dynamic_model_damping", "System damping", "Dämpfung des Systems", &[InputChoice::new("unreviewed", "Unreviewed", "Nicht bewertet"), InputChoice::new("included", "Represented in the model", "Im Modell berücksichtigt"), InputChoice::new("omitted", "Required and omitted", "Erforderlich und nicht berücksichtigt")]).example_text("included").scope("C98-49"),
++    InputSpec::choice("pipe_dynamic_model_mass", "System mass properties", "Masseneigenschaften des Systems", &[InputChoice::new("unreviewed", "Unreviewed", "Nicht bewertet"), InputChoice::new("included", "Represented in the model", "Im Modell berücksichtigt"), InputChoice::new("omitted", "Required and omitted", "Erforderlich und nicht berücksichtigt")]).example_text("included").scope("C98-49"),
++    InputSpec::choice("pipe_dynamic_model_degrees_of_freedom", "Dynamic degrees of freedom", "Dynamische Freiheitsgrade", &[InputChoice::new("unreviewed", "Unreviewed", "Nicht bewertet"), InputChoice::new("included", "Represented in the model", "Im Modell berücksichtigt"), InputChoice::new("omitted", "Required and omitted", "Erforderlich und nicht berücksichtigt")]).example_text("included").scope("C98-49"),
++    InputSpec::choice("pipe_dynamic_model_foundation", "Foundation and ground flexibility", "Nachgiebigkeit von Gründung und Baugrund", &[InputChoice::new("unreviewed", "Unreviewed", "Nicht bewertet"), InputChoice::new("included", "Represented in the model", "Im Modell berücksichtigt"), InputChoice::new("omitted", "Required and omitted", "Erforderlich und nicht berücksichtigt"), InputChoice::new("not-needed", "Documented as inapplicable", "Nachweislich nicht anwendbar")]).example_text("included").scope("C98-49"),
++    InputSpec::text("pipe_dynamic_model_foundation_reason", "Ground and foundation basis for exclusion", "Begründung zur Nichtanwendbarkeit für Gründung und Baugrund").example_text("").scope("C98-49"),
++    InputSpec::choice("pipe_dynamic_model_fluid", "Mass of fluid in the pipe", "Masse des Fluids in der Rohrleitung", &[InputChoice::new("unreviewed", "Unreviewed", "Nicht bewertet"), InputChoice::new("included", "Represented in the model", "Im Modell berücksichtigt"), InputChoice::new("omitted", "Required and omitted", "Erforderlich und nicht berücksichtigt"), InputChoice::new("not-needed", "Documented as inapplicable", "Nachweislich nicht anwendbar")]).example_text("included").scope("C98-49"),
++    InputSpec::text("pipe_dynamic_model_fluid_reason", "Fluid mass basis for exclusion", "Begründung für die Nichtberücksichtigung der Fluidmasse").example_text("").scope("C98-49"),
++    InputSpec::choice("pipe_dynamic_model_supports", "Dynamic properties of the supporting structures", "Dynamische Eigenschaften der Tragkonstruktionen", &[InputChoice::new("unreviewed", "Unreviewed", "Nicht bewertet"), InputChoice::new("included", "Represented in the model", "Im Modell berücksichtigt"), InputChoice::new("omitted", "Required and omitted", "Erforderlich und nicht berücksichtigt"), InputChoice::new("not-needed", "Documented as inapplicable", "Nachweislich nicht anwendbar")]).example_text("included").scope("C98-49"),
++    InputSpec::text("pipe_dynamic_model_supports_reason", "Support dynamics basis for exclusion", "Begründung für die Nichtberücksichtigung der Auflagerdynamik").example_text("").scope("C98-49"),
++    InputSpec::choice("pipe_dynamic_model_connections", "Pipe-to-support connection type", "Verbindungsart zwischen Rohrleitung und Tragkonstruktion", &[InputChoice::new("unreviewed", "Unreviewed", "Nicht bewertet"), InputChoice::new("included", "Represented in the model", "Im Modell berücksichtigt"), InputChoice::new("omitted", "Required and omitted", "Erforderlich und nicht berücksichtigt"), InputChoice::new("not-needed", "Documented as inapplicable", "Nachweislich nicht anwendbar")]).example_text("included").scope("C98-49"),
++    InputSpec::text("pipe_dynamic_model_connections_reason", "Connection basis for exclusion", "Begründung für die Nichtberücksichtigung der Auflagerverbindungen").example_text("").scope("C98-49"),
++    InputSpec::choice("pipe_dynamic_model_joints", "Joints in the pipe and between supports", "Rohrverbindungen und Verbindungen zwischen den Auflagern", &[InputChoice::new("unreviewed", "Unreviewed", "Nicht bewertet"), InputChoice::new("included", "Represented in the model", "Im Modell berücksichtigt"), InputChoice::new("omitted", "Required and omitted", "Erforderlich und nicht berücksichtigt"), InputChoice::new("not-needed", "Documented as inapplicable", "Nachweislich nicht anwendbar")]).example_text("included").scope("C98-49"),
++    InputSpec::text("pipe_dynamic_model_joints_reason", "Joint basis for exclusion", "Begründung für die Nichtberücksichtigung der Verbindungen").example_text("").scope("C98-49"),
++    InputSpec::choice("pipe_operating_level_scope", "Pipeline location", "Lage der Rohrleitung", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("above-ground", "Above-ground pipeline", "Oberirdische Rohrleitung"), InputChoice::new("outside", "Outside above-ground pipeline scope", "Außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen")]).example_text("above-ground").scope("C98-50"),
++    InputSpec::text("pipe_operating_level_reference", "Pipeline, seismic analysis and operating criteria reference", "Nachweisquelle für Rohrleitung, Erdbebenberechnung und Betriebskriterien").example_text("Pipeline P-1, design situation M1, operating criteria O-1").scope("C98-50"),
++    InputSpec::choice("pipe_operating_level_basis", "Minimum operating seismic action", "Seismische Einwirkung beim Mindestbetriebsniveau", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("confirmed", "Minimum operating seismic action documented", "Seismische Einwirkung beim Mindestbetriebsniveau dokumentiert")]).example_text("confirmed").scope("C98-50"),
++    InputSpec::number("pipe_operating_level_deformation", "Piping global deformation magnitude", "Betrag der Gesamtverformung der Rohrleitung", UnitId::Metre).example(0.125).scope("C98-50"),
++    InputSpec::number("pipe_operating_level_yield", "Yield deformation for the same global response", "Fließverformung für dieselbe Gesamtantwort", UnitId::Metre).example(0.125).scope("C98-50"),
++    InputSpec::choice("pipe_operating_level_buckling", "Buckling under the documented seismic action", "Stabilitätsversagen bei dokumentierter seismischer Einwirkung", &[InputChoice::new("unreviewed", "Unreviewed", "Nicht bewertet"), InputChoice::new("no-risk", "No buckling risk identified", "Keine Gefahr eines Stabilitätsversagens festgestellt"), InputChoice::new("risk", "Buckling risk identified", "Gefahr eines Stabilitätsversagens festgestellt")]).example_text("no-risk").scope("C98-50"),
++    InputSpec::choice("pipe_operating_level_equipment", "Loads on active equipment", "Beanspruchung aktiver Betriebsmittel", &[InputChoice::new("unreviewed", "Unreviewed", "Nicht bewertet"), InputChoice::new("within", "Within the documented operating range", "Innerhalb des dokumentierten Betriebsbereichs"), InputChoice::new("outside-range", "Outside the documented operating range", "Außerhalb des dokumentierten Betriebsbereichs"), InputChoice::new("no-equipment", "No active equipment in the documented scope", "Keine aktiven Betriebsmittel im dokumentierten Umfang")]).example_text("within").scope("C98-50"),
++    InputSpec::choice("pipe_operating_level_supply", "System supply after the seismic event", "Versorgung durch das System nach dem Erdbeben", &[InputChoice::new("unreviewed", "Unreviewed", "Nicht bewertet"), InputChoice::new("retained", "Supply maintained as a system despite assessed local damage", "Versorgung durch das Gesamtsystem trotz bewerteter örtlicher Schäden aufrechterhalten"), InputChoice::new("lost", "System supply is lost", "Versorgung durch das Gesamtsystem fällt aus")]).example_text("retained").scope("C98-50"),
+ ];
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
+@@ -4409,6 +4409,1155 @@
+       "example": 16000.0,
+       "scope": "C98-43",
+       "confidence": "high"
++    },
++    {
++      "key": "pipe_seismic_analysis_scope",
++      "kind": "choice",
++      "en": "Pipeline location",
++      "de": "Lage der Rohrleitung",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "above-ground",
++          "en": "Above-ground pipeline",
++          "de": "Oberirdische Rohrleitung"
++        },
++        {
++          "value": "outside",
++          "en": "Outside above-ground pipeline scope",
++          "de": "Außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen"
++        }
++      ],
++      "example": "above-ground",
++      "scope": "C98-44",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_seismic_analysis_reference",
++      "kind": "text",
++      "en": "Seismic analysis and route evidence reference",
++      "de": "Nachweisquelle für Erdbebenberechnung und Trasse",
++      "example": "Line A-1, seismic analysis and route survey",
++      "scope": "C98-44",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_seismic_analysis_length",
++      "kind": "number",
++      "en": "Length of the pipeline",
++      "de": "Länge der Rohrleitung",
++      "unit": "m",
++      "unitId": "Metre",
++      "example": 601.0,
++      "scope": "C98-44",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_seismic_analysis_geology",
++      "kind": "choice",
++      "en": "Geological discontinuities",
++      "de": "Geologische Diskontinuitäten",
++      "choices": [
++        {
++          "value": "unknown",
++          "en": "Unverified",
++          "de": "Ungeprüft"
++        },
++        {
++          "value": "absent",
++          "en": "Absent",
++          "de": "Nicht vorhanden"
++        },
++        {
++          "value": "present",
++          "en": "Present",
++          "de": "Vorhanden"
++        }
++      ],
++      "example": "absent",
++      "scope": "C98-44",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_seismic_analysis_topography",
++      "kind": "choice",
++      "en": "Marked topographical changes",
++      "de": "Ausgeprägte Geländeänderungen",
++      "choices": [
++        {
++          "value": "unknown",
++          "en": "Unverified",
++          "de": "Ungeprüft"
++        },
++        {
++          "value": "absent",
++          "en": "Absent",
++          "de": "Nicht vorhanden"
++        },
++        {
++          "value": "present",
++          "en": "Present",
++          "de": "Vorhanden"
++        }
++      ],
++      "example": "absent",
++      "scope": "C98-44",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_seismic_analysis_directions",
++      "kind": "choice",
++      "en": "Orthogonal directions and maximum combined response",
++      "de": "Orthogonale Richtungen und maximale kombinierte Antwort",
++      "choices": [
++        {
++          "value": "unreviewed",
++          "en": "Unreviewed",
++          "de": "Nicht bewertet"
++        },
++        {
++          "value": "included",
++          "en": "Both directions assessed separately and maximum combined",
++          "de": "Beide Richtungen getrennt untersucht und Maximalantwort kombiniert"
++        },
++        {
++          "value": "omitted",
++          "en": "Separate directions or combination omitted",
++          "de": "Getrennte Richtungen oder Kombination fehlen"
++        }
++      ],
++      "example": "included",
++      "scope": "C98-44",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_seismic_analysis_variability",
++      "kind": "choice",
++      "en": "Spatial variability of seismic ground motion",
++      "de": "Räumliche Veränderlichkeit der seismischen Bodenbewegung",
++      "choices": [
++        {
++          "value": "unreviewed",
++          "en": "Unreviewed",
++          "de": "Nicht bewertet"
++        },
++        {
++          "value": "included",
++          "en": "Included in the seismic analysis",
++          "de": "In der Erdbebenberechnung berücksichtigt"
++        },
++        {
++          "value": "omitted",
++          "en": "Omitted from the seismic analysis",
++          "de": "In der Erdbebenberechnung nicht berücksichtigt"
++        }
++      ],
++      "example": "included",
++      "scope": "C98-44",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_differential_support",
++      "kind": "choice",
++      "en": "Support arrangement",
++      "de": "Anordnung der Auflager",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "ground",
++          "en": "Both supports directly on ground",
++          "de": "Beide Auflager unmittelbar auf dem Baugrund"
++        },
++        {
++          "value": "structures",
++          "en": "Supports on different structures",
++          "de": "Auflager auf unterschiedlichen Tragwerken"
++        },
++        {
++          "value": "outside",
++          "en": "Outside this support scope",
++          "de": "Außerhalb dieses Auflager-Anwendungsbereichs"
++        }
++      ],
++      "example": "structures",
++      "scope": "C98-45",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_differential_ground",
++      "kind": "choice",
++      "en": "Likely ground failure or permanent deformation",
++      "de": "Wahrscheinliches Bodenversagen oder bleibende Verformung",
++      "choices": [
++        {
++          "value": "unknown",
++          "en": "Unverified",
++          "de": "Ungeprüft"
++        },
++        {
++          "value": "unlikely",
++          "en": "Both assessed as unlikely",
++          "de": "Beides als unwahrscheinlich bewertet"
++        },
++        {
++          "value": "likely",
++          "en": "At least one is likely",
++          "de": "Mindestens eines davon ist wahrscheinlich"
++        }
++      ],
++      "example": "unknown",
++      "scope": "C98-45",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_differential_reference",
++      "kind": "text",
++      "en": "Support pair, direction and assessment reference",
++      "de": "Auflagerpaar, Richtung und Nachweisquelle",
++      "example": "Supports A and B, longitudinal, analysis G-5",
++      "scope": "C98-45",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_differential_method",
++      "kind": "choice",
++      "en": "Relative movement evaluation method",
++      "de": "Verfahren zur Ermittlung der Relativbewegung",
++      "choices": [
++        {
++          "value": "unverified",
++          "en": "Unverified",
++          "de": "Ungeprüft"
++        },
++        {
++          "value": "ground-evaluation",
++          "en": "Ground displacement assessment",
++          "de": "Bewertung der Baugrundverschiebung"
++        },
++        {
++          "value": "relative-response",
++          "en": "Relative movement from seismic response analysis",
++          "de": "Relativbewegung aus der Erdbebenberechnung"
++        },
++        {
++          "value": "absolute-envelope",
++          "en": "Sum of peak absolute support displacements",
++          "de": "Summe der größten absoluten Auflagerverschiebungen"
++        }
++      ],
++      "example": "absolute-envelope",
++      "scope": "C98-45",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_differential_relative",
++      "kind": "number",
++      "en": "Evaluated relative movement magnitude",
++      "de": "Ermittelte Größe der Relativbewegung",
++      "unit": "m",
++      "unitId": "Metre",
++      "example": 0.15,
++      "scope": "C98-45",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_differential_first_peak",
++      "kind": "number",
++      "en": "Peak absolute seismic displacement of the first support",
++      "de": "Größte absolute seismische Verschiebung des ersten Auflagers",
++      "unit": "m",
++      "unitId": "Metre",
++      "example": 0.12,
++      "scope": "C98-45",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_differential_second_peak",
++      "kind": "number",
++      "en": "Peak absolute seismic displacement of the second support",
++      "de": "Größte absolute seismische Verschiebung des zweiten Auflagers",
++      "unit": "m",
++      "unitId": "Metre",
++      "example": 0.08,
++      "scope": "C98-45",
++      "confidence": "high"
++    },
++    {
++      "key": "above_ground_joint_scope",
++      "kind": "choice",
++      "en": "Pipeline location",
++      "de": "Lage der Rohrleitung",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "above-ground",
++          "en": "Above-ground pipeline",
++          "de": "Oberirdische Rohrleitung"
++        },
++        {
++          "value": "outside",
++          "en": "Outside above-ground pipeline scope",
++          "de": "Außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen"
++        }
++      ],
++      "example": "above-ground",
++      "scope": "C98-46",
++      "confidence": "high"
++    },
++    {
++      "key": "above_ground_joint_id",
++      "kind": "text",
++      "en": "Joint identification",
++      "de": "Kennzeichnung der Rohrverbindung",
++      "example": "A-1 / joint J-4",
++      "scope": "C98-46",
++      "confidence": "high"
++    },
++    {
++      "key": "above_ground_joint_analysis",
++      "kind": "text",
++      "en": "Analysis reference for the governing joint deformation",
++      "de": "Berechnungsnachweis der maßgebenden Verformung der Rohrverbindung",
++      "example": "Line A-1, design situation M1",
++      "scope": "C98-46",
++      "confidence": "high"
++    },
++    {
++      "key": "above_ground_joint_basis",
++      "kind": "choice",
++      "en": "Seismic joint deformation basis",
++      "de": "Grundlage der seismischen Verformung der Rohrverbindung",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "combined-minimum-operating-level",
++          "en": "Governing combined motion at the minimum operating level",
++          "de": "Maßgebende kombinierte Verformung beim Mindestbetriebsniveau"
++        },
++        {
++          "value": "separate-or-other",
++          "en": "Separate effects or a different operating level",
++          "de": "Getrennte Einwirkungen oder anderes Betriebsniveau"
++        }
++      ],
++      "example": "combined-minimum-operating-level",
++      "scope": "C98-46",
++      "confidence": "high"
++    },
++    {
++      "key": "above_ground_joint_axial",
++      "kind": "number",
++      "en": "Signed axial deformation at the joint",
++      "de": "Vorzeichenbehaftete axiale Verformung der Rohrverbindung",
++      "unit": "m",
++      "unitId": "Metre",
++      "example": -0.013,
++      "scope": "C98-46",
++      "confidence": "high"
++    },
++    {
++      "key": "above_ground_joint_rotation",
++      "kind": "number",
++      "en": "Simultaneous rotation magnitude at the joint",
++      "de": "Betrag der gleichzeitigen Verdrehung der Rohrverbindung",
++      "unit": "rad",
++      "unitId": "Radian",
++      "example": 0.07,
++      "scope": "C98-46",
++      "confidence": "high"
++    },
++    {
++      "key": "above_ground_joint_qualification",
++      "kind": "text",
++      "en": "Tightness evidence at the combined deformation",
++      "de": "Dichtheitsnachweis bei kombinierter Verformung",
++      "example": "Applicable coupled deformation test Q-4",
++      "scope": "C98-46",
++      "confidence": "high"
++    },
++    {
++      "key": "above_ground_joint_finding",
++      "kind": "choice",
++      "en": "Potential loss of tightness",
++      "de": "Möglicher Dichtheitsverlust",
++      "choices": [
++        {
++          "value": "unreviewed",
++          "en": "Unreviewed",
++          "de": "Nicht bewertet"
++        },
++        {
++          "value": "retained",
++          "en": "No damage that could cause loss of tightness",
++          "de": "Keine Schäden, die zu Dichtheitsverlust führen können"
++        },
++        {
++          "value": "damage",
++          "en": "Damage could cause loss of tightness",
++          "de": "Schäden können zu Dichtheitsverlust führen"
++        }
++      ],
++      "example": "retained",
++      "scope": "C98-46",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_lateral_force_scope",
++      "kind": "choice",
++      "en": "Pipeline and analysis method",
++      "de": "Rohrleitung und Berechnungsverfahren",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "lateral",
++          "en": "Above-ground pipeline with linear-elastic lateral-force analysis",
++          "de": "Oberirdische Rohrleitung mit linear-elastischem Ersatzkraftverfahren"
++        },
++        {
++          "value": "outside",
++          "en": "Other pipeline or analysis method",
++          "de": "Andere Rohrleitung oder anderes Berechnungsverfahren"
++        }
++      ],
++      "example": "lateral",
++      "scope": "C98-47",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_lateral_force_reference",
++      "kind": "text",
++      "en": "Pipeline support, direction and seismic analysis reference",
++      "de": "Auflager der Rohrleitung, Richtung und Erdbebenberechnungsnachweis",
++      "example": "Line A, abutment S1, transverse",
++      "scope": "C98-47",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_lateral_force_method",
++      "kind": "choice",
++      "en": "Acceleration basis",
++      "de": "Grundlage der Beschleunigung",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "support-spectrum",
++          "en": "1.5 times the peak of the support response spectrum",
++          "de": "1,5-facher Höchstwert des Antwortspektrums am Auflager"
++        },
++        {
++          "value": "project-justified",
++          "en": "Separately justified project acceleration",
++          "de": "Gesondert begründete projektbezogene Beschleunigung"
++        }
++      ],
++      "example": "support-spectrum",
++      "scope": "C98-47",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_lateral_force_peak",
++      "kind": "number",
++      "en": "Peak of the response spectrum applying at the support",
++      "de": "Höchstwert des am Auflager maßgebenden Antwortspektrums",
++      "unit": "m/s²",
++      "unitId": "MetrePerSecondSquared",
++      "example": 2.4,
++      "scope": "C98-47",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_lateral_force_justified",
++      "kind": "number",
++      "en": "Separately justified applied acceleration",
++      "de": "Gesondert begründete angesetzte Beschleunigung",
++      "unit": "m/s²",
++      "unitId": "MetrePerSecondSquared",
++      "example": 2.1,
++      "scope": "C98-47",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_lateral_force_justification",
++      "kind": "text",
++      "en": "Project justification for the applied acceleration",
++      "de": "Projektbezogene Begründung der angesetzten Beschleunigung",
++      "example": "Support-specific seismic analysis S-3",
++      "scope": "C98-47",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_orthogonal_method",
++      "kind": "choice",
++      "en": "Above-ground pipeline response combination",
++      "de": "Kombination der Antwort der oberirdischen Rohrleitung",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "srss",
++          "en": "Square root of the sum of squares",
++          "de": "Quadratwurzel aus der Summe der Quadrate"
++        },
++        {
++          "value": "hundred-thirty",
++          "en": "Envelope of both 100% and 30% combinations",
++          "de": "Einhüllende beider Kombinationen aus 100 % und 30 %"
++        },
++        {
++          "value": "outside",
++          "en": "Outside the scope of separate horizontal response combination",
++          "de": "Außerhalb des Anwendungsbereichs für die getrennte horizontale Antwortkombination"
++        }
++      ],
++      "example": "srss",
++      "scope": "C98-48",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_orthogonal_reference",
++      "kind": "text",
++      "en": "Location, response components and matched analyses for both seismic directions",
++      "de": "Ort, Antwortkomponenten und zugehörige Berechnungen für beide Erdbebenrichtungen",
++      "example": "Support S1, same component in analyses R-X and R-Y",
++      "scope": "C98-48",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_orthogonal_force_x",
++      "kind": "number",
++      "en": "Force from direction X",
++      "de": "Kraft aus Richtung X",
++      "unit": "N",
++      "unitId": "Newton",
++      "example": 3000.0,
++      "scope": "C98-48",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_orthogonal_force_y",
++      "kind": "number",
++      "en": "Force from direction Y",
++      "de": "Kraft aus Richtung Y",
++      "unit": "N",
++      "unitId": "Newton",
++      "example": 4000.0,
++      "scope": "C98-48",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_orthogonal_moment_x",
++      "kind": "number",
++      "en": "Moment from direction X",
++      "de": "Moment aus Richtung X",
++      "unit": "N·m",
++      "unitId": "NewtonMetre",
++      "example": 3000.0,
++      "scope": "C98-48",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_orthogonal_moment_y",
++      "kind": "number",
++      "en": "Moment from direction Y",
++      "de": "Moment aus Richtung Y",
++      "unit": "N·m",
++      "unitId": "NewtonMetre",
++      "example": 4000.0,
++      "scope": "C98-48",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_orthogonal_displacement_x",
++      "kind": "number",
++      "en": "Displacement from direction X",
++      "de": "Verschiebung aus Richtung X",
++      "unit": "m",
++      "unitId": "Metre",
++      "example": 0.03,
++      "scope": "C98-48",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_orthogonal_displacement_y",
++      "kind": "number",
++      "en": "Displacement from direction Y",
++      "de": "Verschiebung aus Richtung Y",
++      "unit": "m",
++      "unitId": "Metre",
++      "example": 0.04,
++      "scope": "C98-48",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_orthogonal_stress_x",
++      "kind": "number",
++      "en": "Stress from direction X",
++      "de": "Spannung aus Richtung X",
++      "unit": "Pa",
++      "unitId": "Pascal",
++      "example": 3000000.0,
++      "scope": "C98-48",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_orthogonal_stress_y",
++      "kind": "number",
++      "en": "Stress from direction Y",
++      "de": "Spannung aus Richtung Y",
++      "unit": "Pa",
++      "unitId": "Pascal",
++      "example": 4000000.0,
++      "scope": "C98-48",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_orthogonal_strain_x",
++      "kind": "number",
++      "en": "Strain from direction X",
++      "de": "Dehnung aus Richtung X",
++      "unit": "1",
++      "unitId": "One",
++      "example": 0.003,
++      "scope": "C98-48",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_orthogonal_strain_y",
++      "kind": "number",
++      "en": "Strain from direction Y",
++      "de": "Dehnung aus Richtung Y",
++      "unit": "1",
++      "unitId": "One",
++      "example": 0.004,
++      "scope": "C98-48",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_dynamic_model_scope",
++      "kind": "choice",
++      "en": "Pipeline location",
++      "de": "Lage der Rohrleitung",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "above-ground",
++          "en": "Above-ground pipeline",
++          "de": "Oberirdische Rohrleitung"
++        },
++        {
++          "value": "outside",
++          "en": "Outside above-ground pipeline scope",
++          "de": "Außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen"
++        }
++      ],
++      "example": "above-ground",
++      "scope": "C98-49",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_dynamic_model_reference",
++      "kind": "text",
++      "en": "Pipeline identification and dynamic model revision",
++      "de": "Kennzeichnung der Rohrleitung und Stand des dynamischen Modells",
++      "example": "Pipeline P-1, seismic model revision M5",
++      "scope": "C98-49",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_dynamic_model_stiffness",
++      "kind": "choice",
++      "en": "System stiffness",
++      "de": "Steifigkeit des Systems",
++      "choices": [
++        {
++          "value": "unreviewed",
++          "en": "Unreviewed",
++          "de": "Nicht bewertet"
++        },
++        {
++          "value": "included",
++          "en": "Represented in the model",
++          "de": "Im Modell berücksichtigt"
++        },
++        {
++          "value": "omitted",
++          "en": "Required and omitted",
++          "de": "Erforderlich und nicht berücksichtigt"
++        }
++      ],
++      "example": "included",
++      "scope": "C98-49",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_dynamic_model_damping",
++      "kind": "choice",
++      "en": "System damping",
++      "de": "Dämpfung des Systems",
++      "choices": [
++        {
++          "value": "unreviewed",
++          "en": "Unreviewed",
++          "de": "Nicht bewertet"
++        },
++        {
++          "value": "included",
++          "en": "Represented in the model",
++          "de": "Im Modell berücksichtigt"
++        },
++        {
++          "value": "omitted",
++          "en": "Required and omitted",
++          "de": "Erforderlich und nicht berücksichtigt"
++        }
++      ],
++      "example": "included",
++      "scope": "C98-49",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_dynamic_model_mass",
++      "kind": "choice",
++      "en": "System mass properties",
++      "de": "Masseneigenschaften des Systems",
++      "choices": [
++        {
++          "value": "unreviewed",
++          "en": "Unreviewed",
++          "de": "Nicht bewertet"
++        },
++        {
++          "value": "included",
++          "en": "Represented in the model",
++          "de": "Im Modell berücksichtigt"
++        },
++        {
++          "value": "omitted",
++          "en": "Required and omitted",
++          "de": "Erforderlich und nicht berücksichtigt"
++        }
++      ],
++      "example": "included",
++      "scope": "C98-49",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_dynamic_model_degrees_of_freedom",
++      "kind": "choice",
++      "en": "Dynamic degrees of freedom",
++      "de": "Dynamische Freiheitsgrade",
++      "choices": [
++        {
++          "value": "unreviewed",
++          "en": "Unreviewed",
++          "de": "Nicht bewertet"
++        },
++        {
++          "value": "included",
++          "en": "Represented in the model",
++          "de": "Im Modell berücksichtigt"
++        },
++        {
++          "value": "omitted",
++          "en": "Required and omitted",
++          "de": "Erforderlich und nicht berücksichtigt"
++        }
++      ],
++      "example": "included",
++      "scope": "C98-49",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_dynamic_model_foundation",
++      "kind": "choice",
++      "en": "Foundation and ground flexibility",
++      "de": "Nachgiebigkeit von Gründung und Baugrund",
++      "choices": [
++        {
++          "value": "unreviewed",
++          "en": "Unreviewed",
++          "de": "Nicht bewertet"
++        },
++        {
++          "value": "included",
++          "en": "Represented in the model",
++          "de": "Im Modell berücksichtigt"
++        },
++        {
++          "value": "omitted",
++          "en": "Required and omitted",
++          "de": "Erforderlich und nicht berücksichtigt"
++        },
++        {
++          "value": "not-needed",
++          "en": "Documented as inapplicable",
++          "de": "Nachweislich nicht anwendbar"
++        }
++      ],
++      "example": "included",
++      "scope": "C98-49",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_dynamic_model_foundation_reason",
++      "kind": "text",
++      "en": "Ground and foundation basis for exclusion",
++      "de": "Begründung zur Nichtanwendbarkeit für Gründung und Baugrund",
++      "example": "",
++      "scope": "C98-49",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_dynamic_model_fluid",
++      "kind": "choice",
++      "en": "Mass of fluid in the pipe",
++      "de": "Masse des Fluids in der Rohrleitung",
++      "choices": [
++        {
++          "value": "unreviewed",
++          "en": "Unreviewed",
++          "de": "Nicht bewertet"
++        },
++        {
++          "value": "included",
++          "en": "Represented in the model",
++          "de": "Im Modell berücksichtigt"
++        },
++        {
++          "value": "omitted",
++          "en": "Required and omitted",
++          "de": "Erforderlich und nicht berücksichtigt"
++        },
++        {
++          "value": "not-needed",
++          "en": "Documented as inapplicable",
++          "de": "Nachweislich nicht anwendbar"
++        }
++      ],
++      "example": "included",
++      "scope": "C98-49",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_dynamic_model_fluid_reason",
++      "kind": "text",
++      "en": "Fluid mass basis for exclusion",
++      "de": "Begründung für die Nichtberücksichtigung der Fluidmasse",
++      "example": "",
++      "scope": "C98-49",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_dynamic_model_supports",
++      "kind": "choice",
++      "en": "Dynamic properties of the supporting structures",
++      "de": "Dynamische Eigenschaften der Tragkonstruktionen",
++      "choices": [
++        {
++          "value": "unreviewed",
++          "en": "Unreviewed",
++          "de": "Nicht bewertet"
++        },
++        {
++          "value": "included",
++          "en": "Represented in the model",
++          "de": "Im Modell berücksichtigt"
++        },
++        {
++          "value": "omitted",
++          "en": "Required and omitted",
++          "de": "Erforderlich und nicht berücksichtigt"
++        },
++        {
++          "value": "not-needed",
++          "en": "Documented as inapplicable",
++          "de": "Nachweislich nicht anwendbar"
++        }
++      ],
++      "example": "included",
++      "scope": "C98-49",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_dynamic_model_supports_reason",
++      "kind": "text",
++      "en": "Support dynamics basis for exclusion",
++      "de": "Begründung für die Nichtberücksichtigung der Auflagerdynamik",
++      "example": "",
++      "scope": "C98-49",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_dynamic_model_connections",
++      "kind": "choice",
++      "en": "Pipe-to-support connection type",
++      "de": "Verbindungsart zwischen Rohrleitung und Tragkonstruktion",
++      "choices": [
++        {
++          "value": "unreviewed",
++          "en": "Unreviewed",
++          "de": "Nicht bewertet"
++        },
++        {
++          "value": "included",
++          "en": "Represented in the model",
++          "de": "Im Modell berücksichtigt"
++        },
++        {
++          "value": "omitted",
++          "en": "Required and omitted",
++          "de": "Erforderlich und nicht berücksichtigt"
++        },
++        {
++          "value": "not-needed",
++          "en": "Documented as inapplicable",
++          "de": "Nachweislich nicht anwendbar"
++        }
++      ],
++      "example": "included",
++      "scope": "C98-49",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_dynamic_model_connections_reason",
++      "kind": "text",
++      "en": "Connection basis for exclusion",
++      "de": "Begründung für die Nichtberücksichtigung der Auflagerverbindungen",
++      "example": "",
++      "scope": "C98-49",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_dynamic_model_joints",
++      "kind": "choice",
++      "en": "Joints in the pipe and between supports",
++      "de": "Rohrverbindungen und Verbindungen zwischen den Auflagern",
++      "choices": [
++        {
++          "value": "unreviewed",
++          "en": "Unreviewed",
++          "de": "Nicht bewertet"
++        },
++        {
++          "value": "included",
++          "en": "Represented in the model",
++          "de": "Im Modell berücksichtigt"
++        },
++        {
++          "value": "omitted",
++          "en": "Required and omitted",
++          "de": "Erforderlich und nicht berücksichtigt"
++        },
++        {
++          "value": "not-needed",
++          "en": "Documented as inapplicable",
++          "de": "Nachweislich nicht anwendbar"
++        }
++      ],
++      "example": "included",
++      "scope": "C98-49",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_dynamic_model_joints_reason",
++      "kind": "text",
++      "en": "Joint basis for exclusion",
++      "de": "Begründung für die Nichtberücksichtigung der Verbindungen",
++      "example": "",
++      "scope": "C98-49",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_operating_level_scope",
++      "kind": "choice",
++      "en": "Pipeline location",
++      "de": "Lage der Rohrleitung",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "above-ground",
++          "en": "Above-ground pipeline",
++          "de": "Oberirdische Rohrleitung"
++        },
++        {
++          "value": "outside",
++          "en": "Outside above-ground pipeline scope",
++          "de": "Außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen"
++        }
++      ],
++      "example": "above-ground",
++      "scope": "C98-50",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_operating_level_reference",
++      "kind": "text",
++      "en": "Pipeline, seismic analysis and operating criteria reference",
++      "de": "Nachweisquelle für Rohrleitung, Erdbebenberechnung und Betriebskriterien",
++      "example": "Pipeline P-1, design situation M1, operating criteria O-1",
++      "scope": "C98-50",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_operating_level_basis",
++      "kind": "choice",
++      "en": "Minimum operating seismic action",
++      "de": "Seismische Einwirkung beim Mindestbetriebsniveau",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "confirmed",
++          "en": "Minimum operating seismic action documented",
++          "de": "Seismische Einwirkung beim Mindestbetriebsniveau dokumentiert"
++        }
++      ],
++      "example": "confirmed",
++      "scope": "C98-50",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_operating_level_deformation",
++      "kind": "number",
++      "en": "Piping global deformation magnitude",
++      "de": "Betrag der Gesamtverformung der Rohrleitung",
++      "unit": "m",
++      "unitId": "Metre",
++      "example": 0.125,
++      "scope": "C98-50",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_operating_level_yield",
++      "kind": "number",
++      "en": "Yield deformation for the same global response",
++      "de": "Fließverformung für dieselbe Gesamtantwort",
++      "unit": "m",
++      "unitId": "Metre",
++      "example": 0.125,
++      "scope": "C98-50",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_operating_level_buckling",
++      "kind": "choice",
++      "en": "Buckling under the documented seismic action",
++      "de": "Stabilitätsversagen bei dokumentierter seismischer Einwirkung",
++      "choices": [
++        {
++          "value": "unreviewed",
++          "en": "Unreviewed",
++          "de": "Nicht bewertet"
++        },
++        {
++          "value": "no-risk",
++          "en": "No buckling risk identified",
++          "de": "Keine Gefahr eines Stabilitätsversagens festgestellt"
++        },
++        {
++          "value": "risk",
++          "en": "Buckling risk identified",
++          "de": "Gefahr eines Stabilitätsversagens festgestellt"
++        }
++      ],
++      "example": "no-risk",
++      "scope": "C98-50",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_operating_level_equipment",
++      "kind": "choice",
++      "en": "Loads on active equipment",
++      "de": "Beanspruchung aktiver Betriebsmittel",
++      "choices": [
++        {
++          "value": "unreviewed",
++          "en": "Unreviewed",
++          "de": "Nicht bewertet"
++        },
++        {
++          "value": "within",
++          "en": "Within the documented operating range",
++          "de": "Innerhalb des dokumentierten Betriebsbereichs"
++        },
++        {
++          "value": "outside-range",
++          "en": "Outside the documented operating range",
++          "de": "Außerhalb des dokumentierten Betriebsbereichs"
++        },
++        {
++          "value": "no-equipment",
++          "en": "No active equipment in the documented scope",
++          "de": "Keine aktiven Betriebsmittel im dokumentierten Umfang"
++        }
++      ],
++      "example": "within",
++      "scope": "C98-50",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_operating_level_supply",
++      "kind": "choice",
++      "en": "System supply after the seismic event",
++      "de": "Versorgung durch das System nach dem Erdbeben",
++      "choices": [
++        {
++          "value": "unreviewed",
++          "en": "Unreviewed",
++          "de": "Nicht bewertet"
++        },
++        {
++          "value": "retained",
++          "en": "Supply maintained as a system despite assessed local damage",
++          "de": "Versorgung durch das Gesamtsystem trotz bewerteter örtlicher Schäden aufrechterhalten"
++        },
++        {
++          "value": "lost",
++          "en": "System supply is lost",
++          "de": "Versorgung durch das Gesamtsystem fällt aus"
++        }
++      ],
++      "example": "retained",
++      "scope": "C98-50",
++      "confidence": "high"
+     }
+   ]
+ }
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
+@@ -774,3 +774,256 @@
+         }
+     }
+ }
++
++#[test]
++fn above_ground_pipeline_requires_spatial_variability_only_for_confirmed_triggers() {
++    let entry = design_case::entry::<En1998Cases>("C98-44").expect("pipeline seismic analysis");
++    let empty = En1998Cases::new_document_case(&entry, "pipeline");
++    assert!(evaluate_design_case(&empty, AnnexChoice::En).iter().all(|result| result.status == CheckStatus::UnverifiedBasis));
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/pipe-seismic-analysis.json")).unwrap();
++    let status = |key| match key {
++        "pass" => CheckStatus::Pass,
++        "fail" => CheckStatus::Fail,
++        "not-applicable" => CheckStatus::NotApplicable,
++        "unverified" => CheckStatus::UnverifiedBasis,
++        _ => panic!("unexpected fixture state"),
++    };
++    for row in vectors {
++        let mut case = empty.clone();
++        for field in ["scope", "reference", "geology", "topography", "directions", "variability"] {
++            case.values = case.values.with_text(&format!("pipe_seismic_analysis_{field}"), row[field].as_str().unwrap());
++        }
++        if let Some(length) = row["lengthM"].as_f64() {
++            case.values = case.values.with_number("pipe_seismic_analysis_length", length);
++        }
++        let results = evaluate_design_case(&case, AnnexChoice::En);
++        assert!(results.iter().all(|result| result.evidence_only));
++        assert_eq!(results.len(), 2);
++        assert_eq!(results[0].status, status(row["directionStatus"].as_str().unwrap()), "{row}");
++        assert_eq!(results[1].status, status(row["variabilityStatus"].as_str().unwrap()), "{row}");
++    }
++}
++
++#[test]
++fn above_ground_support_movement_respects_the_documented_support_arrangement() {
++    let entry = design_case::entry::<En1998Cases>("C98-45").expect("pipeline support differential movement");
++    let empty = En1998Cases::new_document_case(&entry, "pipeline");
++    assert_eq!(evaluate_design_case(&empty, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/pipe-support-differential-movement.json")).unwrap();
++    for row in vectors {
++        let mut case = empty.clone();
++        for field in ["support", "ground", "reference", "method"] {
++            case.values = case.values.with_text(&format!("pipe_differential_{field}"), row[field].as_str().unwrap());
++        }
++        for (field, key) in [("relative", "relativeM"), ("first_peak", "firstPeakM"), ("second_peak", "secondPeakM")] {
++            if let Some(value) = row[key].as_f64() {
++                case.values = case.values.with_number(&format!("pipe_differential_{field}"), value);
++            }
++        }
++        let expected = match row["status"].as_str().unwrap() {
++            "info" => CheckStatus::Info,
++            "not-applicable" => CheckStatus::NotApplicable,
++            "unverified" => CheckStatus::UnverifiedBasis,
++            _ => panic!("unexpected fixture state"),
++        };
++        let results = evaluate_design_case(&case, AnnexChoice::En);
++        assert_eq!(results.len(), 1);
++        assert_eq!(results[0].status, expected, "{row}");
++        if let Some(movement) = row["movementM"].as_f64() {
++            assert_eq!(results[0].computed.kind, QuantityKind::Length);
++            assert!((results[0].computed.value - movement).abs() < 1e-12, "{row}");
++        } else {
++            assert!(results[0].evidence_only, "{row}");
++        }
++    }
++}
++
++#[test]
++fn above_ground_joint_tightness_requires_a_matched_combined_operating_case() {
++    let entry = design_case::entry::<En1998Cases>("C98-46").expect("pipeline joint tightness");
++    let empty = En1998Cases::new_document_case(&entry, "pipeline");
++    assert_eq!(evaluate_design_case(&empty, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/pipe-joint-tightness.json")).unwrap();
++    for row in vectors {
++        let mut case = empty.clone();
++        for (field, key) in [("scope", "scope"), ("id", "joint"), ("analysis", "analysis"), ("basis", "basis"), ("qualification", "qualification"), ("finding", "finding")] {
++            case.values = case.values.with_text(&format!("above_ground_joint_{field}"), row[key].as_str().unwrap());
++        }
++        for (field, key) in [("axial", "axialM"), ("rotation", "rotationRad")] {
++            if let Some(value) = row[key].as_f64() {
++                case.values = case.values.with_number(&format!("above_ground_joint_{field}"), value);
++            }
++        }
++        let expected = match row["status"].as_str().unwrap() {
++            "pass" => CheckStatus::Pass,
++            "fail" => CheckStatus::Fail,
++            "not-applicable" => CheckStatus::NotApplicable,
++            "unverified" => CheckStatus::UnverifiedBasis,
++            _ => panic!("unexpected fixture state"),
++        };
++        let results = evaluate_design_case(&case, AnnexChoice::En);
++        assert_eq!(results.len(), 1);
++        assert_eq!(results[0].status, expected, "{row}");
++        assert!(results[0].evidence_only, "{row}");
++    }
++}
++
++#[test]
++fn above_ground_lateral_force_acceleration_uses_the_selected_justified_basis() {
++    let entry = design_case::entry::<En1998Cases>("C98-47").expect("pipeline lateral-force acceleration");
++    let empty = En1998Cases::new_document_case(&entry, "pipeline");
++    assert_eq!(evaluate_design_case(&empty, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/pipe-lateral-force-acceleration.json")).unwrap();
++    for row in vectors {
++        let mut case = empty.clone();
++        for field in ["scope", "reference", "method", "justification"] {
++            case.values = case.values.with_text(&format!("pipe_lateral_force_{field}"), row[field].as_str().unwrap());
++        }
++        for field in ["peak", "justified"] {
++            if let Some(value) = row[field].as_f64() {
++                case.values = case.values.with_number(&format!("pipe_lateral_force_{field}"), value);
++            }
++        }
++        let expected = match row["status"].as_str().unwrap() {
++            "info" => CheckStatus::Info,
++            "not-applicable" => CheckStatus::NotApplicable,
++            "unverified" => CheckStatus::UnverifiedBasis,
++            _ => panic!("unexpected fixture state"),
++        };
++        let results = evaluate_design_case(&case, AnnexChoice::En);
++        assert_eq!(results.len(), 1);
++        assert_eq!(results[0].status, expected, "{row}");
++        if let Some(acceleration) = row["acceleration"].as_f64() {
++            assert_eq!(results[0].computed.kind, QuantityKind::Acceleration);
++            assert!((results[0].computed.value - acceleration).abs() < 1e-12, "{row}");
++        } else {
++            assert!(results[0].evidence_only, "{row}");
++        }
++    }
++}
++
++#[test]
++fn above_ground_orthogonal_response_combines_the_same_component_in_both_directions() {
++    let entry = design_case::entry::<En1998Cases>("C98-48").expect("pipeline orthogonal response");
++    let empty = En1998Cases::new_document_case(&entry, "pipeline");
++    assert_eq!(evaluate_design_case(&empty, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/pipe-orthogonal-response.json")).unwrap();
++    for row in vectors {
++        let mut case = empty.clone();
++        let quantity = row["quantity"].as_str().unwrap();
++        for field in ["method", "reference"] {
++            case.values = case.values.with_text(&format!("pipe_orthogonal_{field}"), row[field].as_str().unwrap());
++        }
++        for axis in ["x", "y"] {
++            if let Some(value) = row[axis].as_f64() {
++                case.values = case.values.with_number(&format!("pipe_orthogonal_{quantity}_{axis}"), value);
++            }
++        }
++        let expected = match row["status"].as_str().unwrap() {
++            "info" => CheckStatus::Info,
++            "not-applicable" => CheckStatus::NotApplicable,
++            "unverified" => CheckStatus::UnverifiedBasis,
++            _ => panic!("unexpected fixture state"),
++        };
++        let results = evaluate_design_case(&case, AnnexChoice::En);
++        assert_eq!(results.len(), 1);
++        assert_eq!(results[0].status, expected, "{row}");
++        if let Some(combined) = row["combined"].as_f64() {
++            let kind = match quantity {
++                "force" => QuantityKind::Force,
++                "moment" => QuantityKind::Moment,
++                "displacement" => QuantityKind::Length,
++                "stress" => QuantityKind::Stress,
++                "strain" => QuantityKind::Dimensionless,
++                _ => panic!("unexpected response quantity"),
++            };
++            assert_eq!(results[0].computed.kind, kind, "{row}");
++            assert!((results[0].computed.value - combined).abs() <= 1e-12 * combined.abs().max(1.0), "{row}");
++        } else {
++            assert!(results[0].evidence_only, "{row}");
++        }
++    }
++
++    let mut case = empty.clone();
++    case.values = case.values.with_text("pipe_orthogonal_method", "srss")
++        .with_text("pipe_orthogonal_reference", "Matched force and moment components at support S-1")
++        .with_number("pipe_orthogonal_force_x", 3000.0).with_number("pipe_orthogonal_force_y", 4000.0)
++        .with_number("pipe_orthogonal_moment_x", 2000.0);
++    let results = evaluate_design_case(&case, AnnexChoice::En);
++    assert_eq!(results.len(), 2);
++    assert_eq!(results[0].computed.value, 5000.0);
++    assert_eq!(results[1].status, CheckStatus::UnverifiedBasis);
++}
++
++#[test]
++fn above_ground_dynamic_model_reviews_mandatory_and_conditional_properties_separately() {
++    let entry = design_case::entry::<En1998Cases>("C98-49").expect("pipeline dynamic model review");
++    let empty = En1998Cases::new_document_case(&entry, "pipeline");
++    assert_eq!(evaluate_design_case(&empty, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/pipe-dynamic-model-review.json")).unwrap();
++    for row in vectors {
++        let mut case = empty.clone();
++        let factor = row["factor"].as_str().unwrap();
++        let suffix = factor.replace('-', "_");
++        case.values = case.values.with_text("pipe_dynamic_model_scope", row["scope"].as_str().unwrap())
++            .with_text("pipe_dynamic_model_reference", row["reference"].as_str().unwrap());
++        if factor != "basis" {
++            case.values = case.values.with_text(&format!("pipe_dynamic_model_{suffix}"), row["finding"].as_str().unwrap());
++            if ["foundation", "fluid", "supports", "connections", "joints"].contains(&factor) {
++                case.values = case.values.with_text(&format!("pipe_dynamic_model_{suffix}_reason"), row["reason"].as_str().unwrap());
++            }
++        }
++        let expected = match row["status"].as_str().unwrap() {
++            "pass" => CheckStatus::Pass,
++            "fail" => CheckStatus::Fail,
++            "not-applicable" => CheckStatus::NotApplicable,
++            "unverified" => CheckStatus::UnverifiedBasis,
++            _ => panic!("unexpected fixture state"),
++        };
++        let results = evaluate_design_case(&case, AnnexChoice::En);
++        assert_eq!(results.len(), if factor == "basis" { 1 } else { 9 });
++        let result = results.iter().find(|result| result.id == format!("en1998.c98-49.{factor}.pipeline")).expect("matching factor check");
++        assert_eq!(result.status, expected, "{row}");
++        assert!(result.evidence_only, "{row}");
++    }
++}
++
++#[test]
++fn above_ground_minimum_operating_level_keeps_global_supply_and_local_criteria_independent() {
++    let entry = design_case::entry::<En1998Cases>("C98-50").expect("pipeline minimum operating level");
++    let empty = En1998Cases::new_document_case(&entry, "pipeline");
++    assert_eq!(evaluate_design_case(&empty, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/pipe-minimum-operating-level.json")).unwrap();
++    let status = |key| match key {
++        "pass" => CheckStatus::Pass,
++        "fail" => CheckStatus::Fail,
++        "not-applicable" => CheckStatus::NotApplicable,
++        "unverified" => CheckStatus::UnverifiedBasis,
++        _ => panic!("unexpected fixture state"),
++    };
++    for row in vectors {
++        let mut case = empty.clone();
++        for (field, key) in [("scope", "scope"), ("reference", "reference"), ("basis", "operatingBasis"), ("buckling", "buckling"), ("equipment", "equipment"), ("supply", "supply")] {
++            case.values = case.values.with_text(&format!("pipe_operating_level_{field}"), row[key].as_str().unwrap());
++        }
++        for (field, key) in [("deformation", "deformationM"), ("yield", "yieldM")] {
++            if let Some(value) = row[key].as_f64() {
++                case.values = case.values.with_number(&format!("pipe_operating_level_{field}"), value);
++            }
++        }
++        let results = evaluate_design_case(&case, AnnexChoice::En);
++        if results.len() == 1 {
++            assert_eq!(results[0].id, "en1998.c98-50.basis.pipeline");
++            assert_eq!(results[0].status, status(row["deformationStatus"].as_str().unwrap()), "{row}");
++        } else {
++            assert_eq!(results.len(), 4);
++            for (result, key) in results.iter().zip(["deformationStatus", "bucklingStatus", "equipmentStatus", "supplyStatus"]) {
++                assert_eq!(result.status, status(row[key].as_str().unwrap()), "{row}");
++            }
++            if !results[0].evidence_only {
++                assert_eq!(results[0].computed.kind, QuantityKind::Length);
++                assert_eq!(results[0].limit.value, 1.5 * row["yieldM"].as_f64().unwrap(), "{row}");
++            }
++        }
++    }
++}
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs
+@@ -31,6 +31,27 @@
+ 
+ #[path = "pipe-support-seismic-factor.rs"]
+ mod pipe_support_seismic_factor;
++
++#[path = "pipe-seismic-analysis.rs"]
++mod pipe_seismic_analysis;
++
++#[path = "pipe-support-differential-movement.rs"]
++mod pipe_support_differential_movement;
++
++#[path = "pipe-joint-tightness.rs"]
++mod pipe_joint_tightness;
++
++#[path = "pipe-lateral-force-acceleration.rs"]
++mod pipe_lateral_force_acceleration;
++
++#[path = "pipe-orthogonal-response.rs"]
++mod pipe_orthogonal_response;
++
++#[path = "pipe-dynamic-model-review.rs"]
++mod pipe_dynamic_model_review;
++
++#[path = "pipe-minimum-operating-level.rs"]
++mod pipe_minimum_operating_level;
+ 
+ use semio_s_artifact_norm_en1998_schema_formulas::tank_shell as tank_shell_buckling;
+ 
+@@ -893,3 +914,282 @@
+     rows.push(support);
+     Ok(rows)
+ }
++
++/// 🧭️ EN 1998-4 §5.4.2(4)P–(5)P requires direction combination and conditionally requires spatially varying ground motion.
++pub fn pipe_seismic_analysis(q: &Inputs<'_>) -> Outcome {
++    use pipe_seismic_analysis::Finding;
++
++    let read = |key| q.t(key).unwrap_or("");
++    let reference = read("pipe_seismic_analysis_reference").trim();
++    let (directions, variability) = pipe_seismic_analysis::assess(
++        read("pipe_seismic_analysis_scope"), reference, q.n("pipe_seismic_analysis_length").ok(),
++        read("pipe_seismic_analysis_geology"), read("pipe_seismic_analysis_topography"),
++        read("pipe_seismic_analysis_directions"), read("pipe_seismic_analysis_variability"),
++    );
++    let row = |key, en, de, finding, rule_en, rule_de| {
++        let (status, evidence_en, evidence_de) = match finding {
++            Finding::Included => (CheckStatus::Pass, "Documented in the referenced analysis.", "In der angegebenen Berechnung dokumentiert."),
++            Finding::Omitted => (CheckStatus::Fail, "The referenced analysis omits the required assessment.", "Die vorgeschriebene Untersuchung fehlt in der angegebenen Berechnung."),
++            Finding::Unreviewed => (CheckStatus::UnverifiedBasis, "The required assessment has not been reviewed.", "Die vorgeschriebene Untersuchung wurde noch nicht bewertet."),
++            Finding::UnconfirmedRoute => (CheckStatus::UnverifiedBasis, "Confirm pipeline length and both route conditions.", "Rohrleitungslänge und beide Trassenmerkmale bestätigen."),
++            Finding::MissingBasis => (CheckStatus::UnverifiedBasis, "Identify the above-ground pipeline and its analysis and route evidence.", "Die oberirdische Rohrleitung und ihre Berechnungs- und Trassennachweise bezeichnen."),
++            Finding::OutsideScope => (CheckStatus::NotApplicable, "The pipeline is outside the above-ground scope.", "Die Rohrleitung liegt außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen."),
++            Finding::NoTrigger => (CheckStatus::NotApplicable, "Length is at most 600 m and both route triggers are absent.", "Die Länge beträgt höchstens 600 m, und beide Trassenmerkmale liegen nicht vor."),
++        };
++        let source = if reference.is_empty() { String::new() } else { format!(" ({reference})") };
++        Row::evidence(key, en, de, status, LocalizedCopy::new(
++            format!("{rule_en} {evidence_en}{source}"),
++            format!("{rule_de} {evidence_de}{source}"),
++        ))
++    };
++    Ok(vec![
++        row("directions", "Orthogonal directions and combined response", "Orthogonale Richtungen und kombinierte Antwort", directions,
++            "Apply the seismic action separately in two orthogonal directions and combine the maximum response according to EN 1998-1 §4.3.3.5.1(2)–(3).",
++            "Die Erdbebeneinwirkung getrennt in zwei orthogonalen Richtungen ansetzen und die maximale Antwort nach EN 1998-1 §4.3.3.5.1(2)–(3) kombinieren."),
++        row("variability", "Spatial variability of ground motion", "Räumliche Veränderlichkeit der Bodenbewegung", variability,
++            "Consider spatial variation when the pipeline exceeds 600 m, crosses a geological discontinuity or encounters marked topographical changes.",
++            "Räumliche Veränderungen berücksichtigen, wenn die Rohrleitung länger als 600 m ist, geologische Diskontinuitäten kreuzt oder ausgeprägte Geländeänderungen aufweist."),
++    ])
++}
++
++/// 🧷️ Reports the differential seismic movement of an identified above-ground pipeline support pair.
++pub fn pipe_support_differential_movement(q: &Inputs<'_>) -> Outcome {
++    use pipe_support_differential_movement::Assessment;
++
++    let read = |key| q.t(key).unwrap_or("");
++    let reference = read("pipe_differential_reference").trim();
++    let number = |key| q.n(key).ok();
++    let assessment = pipe_support_differential_movement::assess(
++        read("pipe_differential_support"), read("pipe_differential_ground"), reference, read("pipe_differential_method"),
++        number("pipe_differential_relative"), number("pipe_differential_first_peak").zip(number("pipe_differential_second_peak")),
++    );
++    let (status, values, steps) = match assessment {
++        Assessment::OutsideScope => (CheckStatus::NotApplicable, None, LocalizedCopy::new(
++            "The pair is outside the support scope of this assessment.", "Das Auflagerpaar liegt außerhalb des Anwendungsbereichs dieses Nachweises.")),
++        Assessment::NoGroundTrigger => (CheckStatus::NotApplicable, None, LocalizedCopy::new(
++            format!("The supports bear directly on the ground. Ground failure and permanent deformation are documented as unlikely ({reference})."),
++            format!("Die Auflager liegen unmittelbar auf dem Baugrund. Bodenversagen und bleibende Verformungen wurden als unwahrscheinlich bewertet ({reference})."))),
++        Assessment::Unverified => (CheckStatus::UnverifiedBasis, None, LocalizedCopy::new(
++            "Identify the supports, assessed direction and reference. For ground supports, assess ground failure and permanent deformation. For separate structures, give the relative response or both absolute peaks in the same direction.",
++            "Auflager, bewertete Richtung und Nachweisquelle angeben. Bei Auflagern auf dem Baugrund Bodenversagen und bleibende Verformungen bewerten. Bei unterschiedlichen Tragwerken die Relativantwort oder beide absoluten Höchstwerte derselben Richtung angeben.")),
++        Assessment::GroundMovement(value) => (CheckStatus::Info, Some(value), LocalizedCopy::new(
++            format!("Differential movement from the ground displacement assessment ({reference})."),
++            format!("Relativbewegung aus der Bewertung der Baugrundverschiebung ({reference})."))),
++        Assessment::SeismicResponse(value) => (CheckStatus::Info, Some(value), LocalizedCopy::new(
++            format!("Differential movement from the matched seismic response analysis ({reference})."),
++            format!("Relativbewegung aus der zugehörigen Erdbebenberechnung ({reference})."))),
++        Assessment::AbsoluteEnvelope(value) => (CheckStatus::Info, Some(value), LocalizedCopy::new(
++            format!("Upper bound for the relative component from the sum of the two absolute displacement peaks in the same direction ({reference})."),
++            format!("Obere Schranke der Relativkomponente aus der Summe der beiden absoluten Verschiebungshöchstwerte derselben Richtung ({reference})."))),
++    };
++    Ok(vec![Row {
++        key: "movement", en: "Relative support movement", de: "Relativbewegung der Auflager",
++        values: values.map(|value| (QuantityKind::Length, value, value)), steps, status: Some(status),
++    }])
++}
++
++/// 💧️ Records joint tightness at the governing combined deformation of the minimum operating seismic case.
++pub fn pipe_joint_tightness(q: &Inputs<'_>) -> Outcome {
++    use pipe_joint_tightness::Assessment;
++
++    let read = |key| q.t(key).unwrap_or("").trim();
++    let references = [read("above_ground_joint_id"), read("above_ground_joint_analysis"), read("above_ground_joint_qualification")];
++    let deformation = q.n("above_ground_joint_axial").ok().zip(q.n("above_ground_joint_rotation").ok());
++    let assessment = pipe_joint_tightness::assess(read("above_ground_joint_scope"), read("above_ground_joint_basis"),
++        references, deformation, read("above_ground_joint_finding"));
++    let (status, evidence_en, evidence_de) = match assessment {
++        Assessment::OutsideScope => (CheckStatus::NotApplicable, "The pipeline is outside the above-ground scope.", "Die Rohrleitung liegt außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen."),
++        Assessment::MissingCombinedBasis => (CheckStatus::UnverifiedBasis,
++            "Identify the joint and document the governing signed axial displacement and simultaneous rotation, the minimum operating seismic analysis, and the matching tightness evidence.",
++            "Rohrverbindung bezeichnen und die maßgebende vorzeichenbehaftete Axialverschiebung und gleichzeitige Verdrehung, die Erdbebenberechnung für das Mindestbetriebsniveau und den zugehörigen Dichtheitsnachweis dokumentieren."),
++        Assessment::Unreviewed => (CheckStatus::UnverifiedBasis,
++            "Review whether joint damage under the documented combined motion could lead to loss of tightness.",
++            "Bewerten, ob Schäden bei der dokumentierten kombinierten Verformung zu Dichtheitsverlust führen können."),
++        Assessment::Retained => (CheckStatus::Pass, "The referenced evidence confirms that joint tightness is retained.", "Der angegebene Nachweis bestätigt, dass die Rohrverbindung dicht bleibt."),
++        Assessment::Damage => (CheckStatus::Fail, "The referenced evidence identifies damage that could cause loss of tightness.", "Der angegebene Nachweis weist Schäden aus, die zu Dichtheitsverlust führen können."),
++    };
++    let mut explanation = LocalizedCopy::new(evidence_en, evidence_de);
++    if matches!(assessment, Assessment::Unreviewed | Assessment::Retained | Assessment::Damage) {
++        if let Some((axial, rotation)) = deformation {
++            let [joint, analysis, qualification] = references;
++            explanation = LocalizedCopy::new(
++                format!("{evidence_en} {joint} ({analysis}, {qualification}), Δ = {axial:.6} m, |θ| = {rotation:.6} rad."),
++                format!("{evidence_de} {joint} ({analysis}, {qualification}), Δ = {axial:.6} m, |θ| = {rotation:.6} rad."),
++            );
++        }
++    }
++    Ok(vec![Row::evidence("tightness", "Tightness under combined deformation", "Dichtheit bei kombinierter Verformung", status, explanation)])
++}
++
++/// 📈️ Reports the applied acceleration for the linear-elastic lateral-force method at a pipeline support.
++pub fn pipe_lateral_force_acceleration(q: &Inputs<'_>) -> Outcome {
++    use pipe_lateral_force_acceleration::Assessment;
++
++    let read = |key| q.t(key).unwrap_or("").trim();
++    let reference = read("pipe_lateral_force_reference");
++    let justification = read("pipe_lateral_force_justification");
++    let assessment = pipe_lateral_force_acceleration::assess(read("pipe_lateral_force_scope"), reference,
++        read("pipe_lateral_force_method"), q.n("pipe_lateral_force_peak").ok(),
++        q.n("pipe_lateral_force_justified").ok(), justification);
++    let (status, values, steps) = match assessment {
++        Assessment::OutsideScope => (CheckStatus::NotApplicable, None, LocalizedCopy::new(
++            "The case uses a different pipeline scope or analysis method.", "Für den Fall gilt ein anderer Rohrleitungsbereich oder ein anderes Berechnungsverfahren.")),
++        Assessment::Unverified => (CheckStatus::UnverifiedBasis, None, LocalizedCopy::new(
++            "Identify the analyzed support and direction, then provide the governing support spectrum peak or the separately justified project acceleration and its basis.",
++            "Untersuchtes Auflager und Richtung bezeichnen. Dann den maßgebenden Spektralhöchstwert am Auflager oder die gesondert begründete projektbezogene Beschleunigung mit ihrer Grundlage angeben.")),
++        Assessment::SupportSpectrum { peak, applied } => (CheckStatus::Info, Some(applied), LocalizedCopy::new(
++            format!("The accepted support-spectrum value is 1.5 × {peak:.3} m/s² = {applied:.3} m/s² ({reference})."),
++            format!("Der zulässige Spektralwert am Auflager beträgt 1,5 × {peak:.3} m/s² = {applied:.3} m/s² ({reference})."))),
++        Assessment::ProjectJustified(applied) => (CheckStatus::Info, Some(applied), LocalizedCopy::new(
++            format!("Applied project acceleration from the separate justification ({reference}, {justification})."),
++            format!("Angesetzte Projektbeschleunigung aus der gesonderten Begründung ({reference}, {justification})."))),
++    };
++    Ok(vec![Row {
++        key: "applied-acceleration", en: "Applied lateral acceleration", de: "Angesetzte Horizontalbeschleunigung",
++        values: values.map(|value| (QuantityKind::Acceleration, value, value)), steps, status: Some(status),
++    }])
++}
++
++/// 🧮️ Calculates the envelope for each documented, matching horizontal response component.
++pub fn pipe_orthogonal_response(q: &Inputs<'_>) -> Outcome {
++    use pipe_orthogonal_response::Method;
++
++    let basis = |status, steps| Row::evidence("basis", "Horizontal response basis", "Grundlage der horizontalen Antwort", status, steps);
++    let unknown = || basis(CheckStatus::UnverifiedBasis, LocalizedCopy::new(
++        "Identify the response location and component, the two orthogonal analysis directions, and a combination rule. Enter both effects for at least one component.",
++        "Antwortort und -komponente, beide orthogonalen Berechnungsrichtungen und eine Kombinationsregel angeben. Für mindestens eine Komponente beide Effekte eingeben."));
++    let reference = q.t("pipe_orthogonal_reference").unwrap_or("").trim();
++    let method = match q.t("pipe_orthogonal_method").unwrap_or("") {
++        "outside" => return Ok(vec![basis(CheckStatus::NotApplicable, LocalizedCopy::new(
++            "The case is outside the scope of separate horizontal pipeline response combination.",
++            "Der Fall liegt außerhalb des Anwendungsbereichs für die getrennte horizontale Antwortkombination der Rohrleitung."))]),
++        "srss" if !reference.is_empty() => Method::Srss,
++        "hundred-thirty" if !reference.is_empty() => Method::HundredThirty,
++        _ => return Ok(vec![unknown()]),
++    };
++    let components = [
++        ("force", "Combined force", "Kombinierte Kraft", QuantityKind::Force, "pipe_orthogonal_force_x", "pipe_orthogonal_force_y"),
++        ("moment", "Combined moment", "Kombiniertes Moment", QuantityKind::Moment, "pipe_orthogonal_moment_x", "pipe_orthogonal_moment_y"),
++        ("displacement", "Combined displacement", "Kombinierte Verschiebung", QuantityKind::Length, "pipe_orthogonal_displacement_x", "pipe_orthogonal_displacement_y"),
++        ("stress", "Combined stress", "Kombinierte Spannung", QuantityKind::Stress, "pipe_orthogonal_stress_x", "pipe_orthogonal_stress_y"),
++        ("strain", "Combined strain", "Kombinierte Dehnung", QuantityKind::Dimensionless, "pipe_orthogonal_strain_x", "pipe_orthogonal_strain_y"),
++    ];
++    let (method_en, method_de) = method.name();
++    let mut rows: Vec<_> = components.into_iter().filter_map(|(key, en, de, kind, x_key, y_key)| {
++        let (x, y) = (q.n(x_key).ok(), q.n(y_key).ok());
++        if x.is_none() && y.is_none() {
++            return None;
++        }
++        let values = x.zip(y).and_then(|(x, y)| method.combine(x, y));
++        Some(match values {
++            Some(value) => Row {
++                key, en, de, values: Some((kind, value, value)), status: Some(CheckStatus::Info),
++                steps: LocalizedCopy::new(format!("{method_en} ({reference})."), format!("{method_de} ({reference}).")),
++            },
++            None => Row::evidence(key, en, de, CheckStatus::UnverifiedBasis, LocalizedCopy::new(
++                "Both finite, separate directional effects are needed for this response component.",
++                "Für diese Antwortkomponente sind beide endlichen, getrennt ermittelten Richtungseffekte erforderlich.")),
++        })
++    }).collect();
++    if rows.is_empty() {
++        rows.push(unknown());
++    }
++    Ok(rows)
++}
++
++/// 🏗️ Reviews separately the dynamic model capabilities and the applicable pipeline modelling effects.
++pub fn pipe_dynamic_model_review(q: &Inputs<'_>) -> Outcome {
++    use pipe_dynamic_model_review::Assessment;
++
++    let read = |key| q.t(key).unwrap_or("").trim();
++    let scope = read("pipe_dynamic_model_scope");
++    let reference = read("pipe_dynamic_model_reference");
++    let basis = |status, steps| Row::evidence("basis", "Dynamic model basis", "Grundlage des dynamischen Modells", status, steps);
++    if scope == "outside" {
++        return Ok(vec![basis(CheckStatus::NotApplicable, LocalizedCopy::new(
++            "The pipeline is outside the above-ground scope.", "Die Rohrleitung liegt außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen."))]);
++    }
++    if scope != "above-ground" || reference.is_empty() {
++        return Ok(vec![basis(CheckStatus::UnverifiedBasis, LocalizedCopy::new(
++            "Identify the above-ground pipeline and the reviewed revision of its dynamic model.",
++            "Oberirdische Rohrleitung und überprüften Stand des dynamischen Modells bezeichnen."))]);
++    }
++    let factors = [
++        ("stiffness", "System stiffness", "Steifigkeit des Systems", "pipe_dynamic_model_stiffness", None),
++        ("damping", "System damping", "Dämpfung des Systems", "pipe_dynamic_model_damping", None),
++        ("mass", "System mass properties", "Masseneigenschaften des Systems", "pipe_dynamic_model_mass", None),
++        ("degrees-of-freedom", "Dynamic degrees of freedom", "Dynamische Freiheitsgrade", "pipe_dynamic_model_degrees_of_freedom", None),
++        ("foundation", "Foundation and ground flexibility", "Nachgiebigkeit von Gründung und Baugrund", "pipe_dynamic_model_foundation", Some("pipe_dynamic_model_foundation_reason")),
++        ("fluid", "Mass of fluid in the pipe", "Masse des Fluids in der Rohrleitung", "pipe_dynamic_model_fluid", Some("pipe_dynamic_model_fluid_reason")),
++        ("supports", "Dynamic properties of the supporting structures", "Dynamische Eigenschaften der Tragkonstruktionen", "pipe_dynamic_model_supports", Some("pipe_dynamic_model_supports_reason")),
++        ("connections", "Pipe-to-support connection type", "Verbindungsart zwischen Rohrleitung und Tragkonstruktion", "pipe_dynamic_model_connections", Some("pipe_dynamic_model_connections_reason")),
++        ("joints", "Joints in the pipe and between supports", "Rohrverbindungen und Verbindungen zwischen den Auflagern", "pipe_dynamic_model_joints", Some("pipe_dynamic_model_joints_reason")),
++    ];
++    Ok(factors.into_iter().map(|(key, en, de, finding_key, reason_key)| {
++        let factor = pipe_dynamic_model_review::factor(read(finding_key), reason_key.map(read));
++        let (status, evidence_en, evidence_de) = match factor {
++            Assessment::Included => (CheckStatus::Pass, "Represented in the reviewed model.", "Im überprüften Modell berücksichtigt."),
++            Assessment::Omitted => (CheckStatus::Fail, "The reviewed model omits this required aspect.", "Dieser erforderliche Aspekt fehlt im überprüften Modell."),
++            Assessment::Unreviewed => (CheckStatus::UnverifiedBasis, "Confirm how the model represents this aspect.", "Bestätigen, wie das Modell diesen Aspekt berücksichtigt."),
++            Assessment::MissingRationale => (CheckStatus::UnverifiedBasis, "Document why the aspect is inapplicable before excluding it.", "Vor dem Ausschluss begründen, warum dieser Aspekt nicht anwendbar ist."),
++            Assessment::Inapplicable(_) => (CheckStatus::NotApplicable, "The reviewed assessment documents why this aspect is inapplicable.", "Der überprüfte Nachweis begründet, warum dieser Aspekt nicht anwendbar ist."),
++        };
++        let details = match factor {
++            Assessment::Inapplicable(reason) => format!(" ({reference}, {reason})"),
++            _ => format!(" ({reference})"),
++        };
++        Row::evidence(key, en, de, status, LocalizedCopy::new(
++            format!("{evidence_en}{details}"), format!("{evidence_de}{details}"),
++        ))
++    }).collect())
++}
++
++/// 🏭️ Reports the global operating requirement and its separate local acceptance criteria.
++pub fn pipe_minimum_operating_level(q: &Inputs<'_>) -> Outcome {
++    let read = |key| q.t(key).unwrap_or("").trim();
++    let scope = read("pipe_operating_level_scope");
++    let reference = read("pipe_operating_level_reference");
++    let basis = |status, steps| Row::evidence("basis", "Minimum operating assessment basis", "Nachweisgrundlage für das Mindestbetriebsniveau", status, steps);
++    if scope == "outside" {
++        return Ok(vec![basis(CheckStatus::NotApplicable, LocalizedCopy::new(
++            "The pipeline is outside the above-ground scope.", "Die Rohrleitung liegt außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen."))]);
++    }
++    if scope != "above-ground" || reference.is_empty() || read("pipe_operating_level_basis") != "confirmed" {
++        return Ok(vec![basis(CheckStatus::UnverifiedBasis, LocalizedCopy::new(
++            "Identify the pipeline, the minimum operating seismic action and the operating criteria applied in the assessment.",
++            "Rohrleitung, seismische Einwirkung beim Mindestbetriebsniveau und im Nachweis verwendete Betriebskriterien bezeichnen."))]);
++    }
++    let echo = |en, de| LocalizedCopy::new(format!("{en} ({reference})."), format!("{de} ({reference})."));
++    let deformation = q.n("pipe_operating_level_deformation").ok().zip(q.n("pipe_operating_level_yield").ok())
++        .and_then(|(demand, yielding)| pipe_minimum_operating_level::deformation_limit(demand, yielding));
++    let deformation_row = match deformation {
++        Some((demand, limit)) => Row {
++            key: "deformation", en: "Global deformation against 1.5 times yield", de: "Gesamtverformung gegenüber der 1,5-fachen Fließverformung",
++            values: Some((QuantityKind::Length, demand, limit)), status: Some(if demand <= limit { CheckStatus::Pass } else { CheckStatus::Fail }),
++            steps: echo("The global deformation criterion is conditional on buckling and equipment operating range", "Das Kriterium für die Gesamtverformung setzt ausreichende Stabilität und die Einhaltung der Betriebsbereiche voraus"),
++        },
++        None => Row::evidence("deformation", "Global deformation against 1.5 times yield", "Gesamtverformung gegenüber der 1,5-fachen Fließverformung",
++            CheckStatus::UnverifiedBasis, echo("Provide corresponding global demand and positive yield deformation", "Zugehörige Gesamtbeanspruchung und positive Fließverformung angeben")),
++    };
++    let (b_status, b_en, b_de) = match read("pipe_operating_level_buckling") {
++        "no-risk" => (CheckStatus::Pass, "The referenced assessment identifies no buckling risk", "Der angegebene Nachweis weist keine Gefahr eines Stabilitätsversagens aus"),
++        "risk" => (CheckStatus::Fail, "The referenced assessment identifies buckling risk", "Der angegebene Nachweis weist eine Gefahr des Stabilitätsversagens aus"),
++        _ => (CheckStatus::UnverifiedBasis, "Document the buckling assessment", "Stabilitätsnachweis dokumentieren"),
++    };
++    let (e_status, e_en, e_de) = match read("pipe_operating_level_equipment") {
++        "within" => (CheckStatus::Pass, "The loads are within the equipment operating range", "Die Beanspruchungen liegen im Betriebsbereich der Betriebsmittel"),
++        "outside-range" => (CheckStatus::Fail, "The loads exceed the equipment operating range", "Die Beanspruchungen überschreiten den Betriebsbereich der Betriebsmittel"),
++        "no-equipment" => (CheckStatus::NotApplicable, "There is no active equipment in the documented scope", "Im dokumentierten Umfang sind keine aktiven Betriebsmittel vorhanden"),
++        _ => (CheckStatus::UnverifiedBasis, "Document equipment loads and their operating ranges", "Beanspruchungen und Betriebsbereiche der Betriebsmittel dokumentieren"),
++    };
++    let (s_status, s_en, s_de) = match read("pipe_operating_level_supply") {
++        "retained" => (CheckStatus::Pass, "The pipeline system maintains supply despite the assessed local damage", "Das Rohrleitungssystem hält die Versorgung trotz der bewerteten örtlichen Schäden aufrecht"),
++        "lost" => (CheckStatus::Fail, "The pipeline system loses its supplying capability", "Das Rohrleitungssystem verliert seine Versorgungsfähigkeit"),
++        _ => (CheckStatus::UnverifiedBasis, "Document supply at system level after the assessed seismic event", "Versorgung durch das Gesamtsystem nach dem bewerteten Erdbeben dokumentieren"),
++    };
++    Ok(vec![deformation_row,
++        Row::evidence("buckling", "Buckling risk", "Gefahr eines Stabilitätsversagens", b_status, echo(b_en, b_de)),
++        Row::evidence("equipment", "Operating range of active equipment", "Betriebsbereich aktiver Betriebsmittel", e_status, echo(e_en, e_de)),
++        Row::evidence("supply", "Post-seismic system supply", "Versorgung durch das Gesamtsystem nach dem Erdbeben", s_status, echo(s_en, s_de)),
++    ])
++}
+--- ✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts
++++ ✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts
+@@ -75,7 +75,7 @@
+     { row: "D-50", entry: "DINA-12" },
+   ],
+   en1993: [{ row: "V-505", entry: "C93-31" }, { row: "V-609b", entry: "C93-35" }, { row: "V-609c", entry: "C93-36" }],
+-  en1998: [{ row: "ST-11", entry: "C98-29" }, { row: "AS-18", entry: "C98-33" }, { row: "ST-15", entry: "C98-36" }, { row: "ST-16", entry: "C98-37" }, { row: "ST-17", entry: "C98-38" }, { row: "ST-21", entry: "C98-42" }, { row: "ST-19", entry: "C98-40" }, { row: "ST-20", entry: "C98-41" }, { row: "ST-18", entry: "C98-39" }, { row: "ST-22", entry: "C98-43" }],
++  en1998: [{ row: "ST-11", entry: "C98-29" }, { row: "AS-18", entry: "C98-33" }, { row: "ST-15", entry: "C98-36" }, { row: "ST-16", entry: "C98-37" }, { row: "ST-17", entry: "C98-38" }, { row: "ST-21", entry: "C98-42" }, { row: "ST-19", entry: "C98-40" }, { row: "ST-20", entry: "C98-41" }, { row: "ST-18", entry: "C98-39" }, { row: "ST-22", entry: "C98-43" }, { row: "ST-23", entry: "C98-44" }, { row: "ST-24", entry: "C98-45" }, { row: "ST-25", entry: "C98-46" }, { row: "ST-26", entry: "C98-47" }, { row: "ST-27", entry: "C98-48" }, { row: "ST-28", entry: "C98-49" }, { row: "ST-29", entry: "C98-50" }],
+ };
+ 
+ function inputSequence(page: Page): Promise<number> {
+@@ -432,6 +432,169 @@
+   expect(await shell.locator(rowSelector("norm-inspection.check.computed")).count()).toBe(0);
+ }
+ 
++async function exercisePipelineSeismicAnalysis(page: Page, shell: import("playwright").Locator, locale: Locale): Promise<void> {
++  const language = (en: string, de: string) => locale === "en" ? en : de;
++  const inputs = await caseControls(page, shell, "en1998", "case-c98-44");
++  await inputs.choose("pipe_seismic_analysis_scope", language("Pipeline location", "Lage der Rohrleitung"),
++    language("Above-ground pipeline", "Oberirdische Rohrleitung"));
++  await inputs.write("pipe_seismic_analysis_reference", language("Seismic analysis and route evidence reference", "Nachweisquelle für Erdbebenberechnung und Trasse"), "Line A-1");
++  await inputs.writeNumber("pipe_seismic_analysis_length", { m: "600", mm: "600000" });
++  await inputs.choose("pipe_seismic_analysis_geology", language("Geological discontinuities", "Geologische Diskontinuitäten"), language("Absent", "Nicht vorhanden"));
++  await inputs.choose("pipe_seismic_analysis_topography", language("Marked topographical changes", "Ausgeprägte Geländeänderungen"), language("Absent", "Nicht vorhanden"));
++  await inputs.choose("pipe_seismic_analysis_directions", language("Orthogonal directions and maximum combined response", "Orthogonale Richtungen und maximale kombinierte Antwort"),
++    language("Both directions assessed separately and maximum combined", "Beide Richtungen getrennt untersucht und Maximalantwort kombiniert"));
++  const result = {
++    artifact: "en1998", clause: "ST-23", check: "en1998.c98-44.variability.case-c98-44",
++    label: language("Spatial variability of ground motion", "Räumliche Veränderlichkeit der Bodenbewegung"),
++  } as const;
++  const explanation = shell.locator(rowSelector("norm-inspection.check.explanation"));
++  await inspectCaseResult(page, shell, locale, result);
++  await explanation.getByText(language("both route triggers are absent", "beide Trassenmerkmale liegen nicht vor"), { exact: false }).waitFor({ timeout: policy.actionWaitMs });
++  const properties = await caseControls(page, shell, "en1998", "case-c98-44");
++  await properties.writeNumber("pipe_seismic_analysis_length", { m: "601", mm: "601000" });
++  await properties.choose("pipe_seismic_analysis_variability", language("Spatial variability of seismic ground motion", "Räumliche Veränderlichkeit der seismischen Bodenbewegung"),
++    language("Omitted from the seismic analysis", "In der Erdbebenberechnung nicht berücksichtigt"));
++  await inspectCaseResult(page, shell, locale, result);
++  await explanation.getByText(language("omits the required assessment", "Die vorgeschriebene Untersuchung fehlt"), { exact: false }).waitFor({ timeout: policy.actionWaitMs });
++}
++
++async function exercisePipelineSupportDifferentialMovement(page: Page, shell: import("playwright").Locator, locale: Locale): Promise<void> {
++  const language = (en: string, de: string) => locale === "en" ? en : de;
++  const inputs = await caseControls(page, shell, "en1998", "case-c98-45");
++  await inputs.choose("pipe_differential_support", language("Support arrangement", "Anordnung der Auflager"),
++    language("Supports on different structures", "Auflager auf unterschiedlichen Tragwerken"));
++  await inputs.write("pipe_differential_reference", language("Support pair, direction and assessment reference", "Auflagerpaar, Richtung und Nachweisquelle"), "A and B, longitudinal, analysis G-5");
++  await inputs.choose("pipe_differential_method", language("Relative movement evaluation method", "Verfahren zur Ermittlung der Relativbewegung"),
++    language("Sum of peak absolute support displacements", "Summe der größten absoluten Auflagerverschiebungen"));
++  await inputs.writeNumber("pipe_differential_first_peak", { m: language("0.12", "0,12"), mm: "120" });
++  await inputs.writeNumber("pipe_differential_second_peak", { m: language("0.08", "0,08"), mm: "80" });
++  await inspectCaseResult(page, shell, locale, {
++    artifact: "en1998", clause: "ST-24", check: "en1998.c98-45.movement.case-c98-45",
++    label: language("Relative support movement", "Relativbewegung der Auflager"),
++    computed: /^(?:0[.,]20*\s*m|200(?:[.,]0+)?\s*mm)$/u,
++  });
++}
++
++async function exercisePipelineJointTightness(page: Page, shell: import("playwright").Locator, locale: Locale): Promise<void> {
++  const language = (en: string, de: string) => locale === "en" ? en : de;
++  const inputs = await caseControls(page, shell, "en1998", "case-c98-46");
++  await inputs.choose("above_ground_joint_scope", language("Pipeline location", "Lage der Rohrleitung"),
++    language("Above-ground pipeline", "Oberirdische Rohrleitung"));
++  await inputs.write("above_ground_joint_id", language("Joint identification", "Kennzeichnung der Rohrverbindung"), "J-4");
++  await inputs.write("above_ground_joint_analysis", language("Analysis reference for the governing joint deformation", "Berechnungsnachweis der maßgebenden Verformung der Rohrverbindung"), "Line A-1, design situation M1");
++  await inputs.choose("above_ground_joint_basis", language("Seismic joint deformation basis", "Grundlage der seismischen Verformung der Rohrverbindung"),
++    language("Governing combined motion at the minimum operating level", "Maßgebende kombinierte Verformung beim Mindestbetriebsniveau"));
++  await inputs.writeNumber("above_ground_joint_axial", { m: language("-0.013", "-0,013"), mm: "-13" });
++  await inputs.writeNumber("above_ground_joint_rotation", { rad: language("0.07", "0,07"), "°": language("4.01", "4,01") });
++  await inputs.write("above_ground_joint_qualification", language("Tightness evidence at the combined deformation", "Dichtheitsnachweis bei kombinierter Verformung"), "Coupled test Q-4");
++  await inputs.choose("above_ground_joint_finding", language("Potential loss of tightness", "Möglicher Dichtheitsverlust"),
++    language("Damage could cause loss of tightness", "Schäden können zu Dichtheitsverlust führen"));
++  await inspectCaseResult(page, shell, locale, {
++    artifact: "en1998", clause: "ST-25", check: "en1998.c98-46.tightness.case-c98-46",
++    label: language("Tightness under combined deformation", "Dichtheit bei kombinierter Verformung"),
++  });
++  const explanation = shell.locator(rowSelector("norm-inspection.check.explanation"));
++  await explanation.getByText(language("identifies damage that could cause loss of tightness", "weist Schäden aus, die zu Dichtheitsverlust führen können"), { exact: false }).waitFor({ timeout: policy.actionWaitMs });
++}
++
++async function exercisePipelineLateralForceAcceleration(page: Page, shell: import("playwright").Locator, locale: Locale): Promise<void> {
++  const language = (en: string, de: string) => locale === "en" ? en : de;
++  const inputs = await caseControls(page, shell, "en1998", "case-c98-47");
++  await inputs.choose("pipe_lateral_force_scope", language("Pipeline and analysis method", "Rohrleitung und Berechnungsverfahren"),
++    language("Above-ground pipeline with linear-elastic lateral-force analysis", "Oberirdische Rohrleitung mit linear-elastischem Ersatzkraftverfahren"));
++  await inputs.write("pipe_lateral_force_reference", language("Pipeline support, direction and seismic analysis reference", "Auflager der Rohrleitung, Richtung und Erdbebenberechnungsnachweis"), "Line A, abutment S1, transverse");
++  const basis = language("Acceleration basis", "Grundlage der Beschleunigung");
++  await inputs.choose("pipe_lateral_force_method", basis,
++    language("1.5 times the peak of the support response spectrum", "1,5-facher Höchstwert des Antwortspektrums am Auflager"));
++  await inputs.writeNumber("pipe_lateral_force_peak", { "m/s²": language("2.4", "2,4"), "mm/s²": "2400" });
++  const result = {
++    artifact: "en1998", clause: "ST-26", check: "en1998.c98-47.applied-acceleration.case-c98-47",
++    label: language("Applied lateral acceleration", "Angesetzte Horizontalbeschleunigung"),
++  } as const;
++  await inspectCaseResult(page, shell, locale, { ...result, computed: /^(?:3[.,]60*\s*m\/s²|3[\s,.]?600(?:[.,]0+)?\s*mm\/s²)$/u });
++  const properties = await caseControls(page, shell, "en1998", "case-c98-47");
++  await properties.choose("pipe_lateral_force_method", basis,
++    language("Separately justified project acceleration", "Gesondert begründete projektbezogene Beschleunigung"));
++  await properties.writeNumber("pipe_lateral_force_justified", { "m/s²": language("2.1", "2,1"), "mm/s²": "2100" });
++  await properties.write("pipe_lateral_force_justification", language("Project justification for the applied acceleration", "Projektbezogene Begründung der angesetzten Beschleunigung"), "Support-specific study S-3");
++  await inspectCaseResult(page, shell, locale, { ...result, computed: /^(?:2[.,]10*\s*m\/s²|2[\s,.]?100(?:[.,]0+)?\s*mm\/s²)$/u });
++}
++
++async function exercisePipelineOrthogonalResponse(page: Page, shell: import("playwright").Locator, locale: Locale): Promise<void> {
++  const language = (en: string, de: string) => locale === "en" ? en : de;
++  const inputs = await caseControls(page, shell, "en1998", "case-c98-48");
++  const method = language("Above-ground pipeline response combination", "Kombination der Antwort der oberirdischen Rohrleitung");
++  await inputs.choose("pipe_orthogonal_method", method, language("Square root of the sum of squares", "Quadratwurzel aus der Summe der Quadrate"));
++  await inputs.write("pipe_orthogonal_reference", language("Location, response components and matched analyses for both seismic directions", "Ort, Antwortkomponenten und zugehörige Berechnungen für beide Erdbebenrichtungen"), "Support S1, axial force, analyses X and Y");
++  await inputs.writeNumber("pipe_orthogonal_force_x", { N: "3000", kN: "3" });
++  await inputs.writeNumber("pipe_orthogonal_force_y", { N: "-4000", kN: "-4" });
++  const result = {
++    artifact: "en1998", clause: "ST-27", check: "en1998.c98-48.force.case-c98-48",
++    label: language("Combined force", "Kombinierte Kraft"),
++  } as const;
++  await inspectCaseResult(page, shell, locale, { ...result, computed: /^(?:5(?:[.,]0+)?\s*kN|5[\s,.]?000(?:[.,]0+)?\s*N)$/u });
++  const properties = await caseControls(page, shell, "en1998", "case-c98-48");
++  await properties.choose("pipe_orthogonal_method", method,
++    language("Envelope of both 100% and 30% combinations", "Einhüllende beider Kombinationen aus 100 % und 30 %"));
++  await inspectCaseResult(page, shell, locale, { ...result, computed: /^(?:4[.,]90*\s*kN|4[\s,.]?900(?:[.,]0+)?\s*N)$/u });
++}
++
++async function exercisePipelineDynamicModelReview(page: Page, shell: import("playwright").Locator, locale: Locale): Promise<void> {
++  const language = (en: string, de: string) => locale === "en" ? en : de;
++  const inputs = await caseControls(page, shell, "en1998", "case-c98-49");
++  await inputs.choose("pipe_dynamic_model_scope", language("Pipeline location", "Lage der Rohrleitung"),
++    language("Above-ground pipeline", "Oberirdische Rohrleitung"));
++  await inputs.write("pipe_dynamic_model_reference", language("Pipeline identification and dynamic model revision", "Kennzeichnung der Rohrleitung und Stand des dynamischen Modells"), "Pipeline P-1, seismic model revision M5");
++  await inputs.choose("pipe_dynamic_model_damping", language("System damping", "Dämpfung des Systems"),
++    language("Required and omitted", "Erforderlich und nicht berücksichtigt"));
++  await inputs.choose("pipe_dynamic_model_fluid", language("Mass of fluid in the pipe", "Masse des Fluids in der Rohrleitung"),
++    language("Documented as inapplicable", "Nachweislich nicht anwendbar"));
++  const explanation = shell.locator(rowSelector("norm-inspection.check.explanation"));
++  await inspectCaseResult(page, shell, locale, {
++    artifact: "en1998", clause: "ST-28", check: "en1998.c98-49.damping.case-c98-49",
++    label: language("System damping", "Dämpfung des Systems"),
++  });
++  await explanation.getByText(language("omits this required aspect", "Dieser erforderliche Aspekt fehlt"), { exact: false }).waitFor({ timeout: policy.actionWaitMs });
++  const result = {
++    artifact: "en1998", clause: "ST-28", check: "en1998.c98-49.fluid.case-c98-49",
++    label: language("Mass of fluid in the pipe", "Masse des Fluids in der Rohrleitung"),
++  } as const;
++  await inspectCaseResult(page, shell, locale, result);
++  await explanation.getByText(language("before excluding it", "Vor dem Ausschluss begründen"), { exact: false }).waitFor({ timeout: policy.actionWaitMs });
++  const properties = await caseControls(page, shell, "en1998", "case-c98-49");
++  await properties.write("pipe_dynamic_model_fluid_reason", language("Fluid mass basis for exclusion", "Begründung für die Nichtberücksichtigung der Fluidmasse"), "Dry line for operating case D-1");
++  await inspectCaseResult(page, shell, locale, result);
++  await explanation.getByText("Dry line for operating case D-1", { exact: false }).waitFor({ timeout: policy.actionWaitMs });
++}
++
++async function exercisePipelineMinimumOperatingLevel(page: Page, shell: import("playwright").Locator, locale: Locale): Promise<void> {
++  const language = (en: string, de: string) => locale === "en" ? en : de;
++  const inputs = await caseControls(page, shell, "en1998", "case-c98-50");
++  await inputs.choose("pipe_operating_level_scope", language("Pipeline location", "Lage der Rohrleitung"),
++    language("Above-ground pipeline", "Oberirdische Rohrleitung"));
++  await inputs.write("pipe_operating_level_reference", language("Pipeline, seismic analysis and operating criteria reference", "Nachweisquelle für Rohrleitung, Erdbebenberechnung und Betriebskriterien"), "P-1, design situation M1, operating criteria O-1");
++  await inputs.choose("pipe_operating_level_basis", language("Minimum operating seismic action", "Seismische Einwirkung beim Mindestbetriebsniveau"),
++    language("Minimum operating seismic action documented", "Seismische Einwirkung beim Mindestbetriebsniveau dokumentiert"));
++  await inputs.writeNumber("pipe_operating_level_deformation", { m: language("0.1875", "0,1875"), mm: language("187.5", "187,5") });
++  await inputs.writeNumber("pipe_operating_level_yield", { m: language("0.125", "0,125"), mm: "125" });
++  await inputs.choose("pipe_operating_level_supply", language("System supply after the seismic event", "Versorgung durch das System nach dem Erdbeben"), language("System supply is lost", "Versorgung durch das Gesamtsystem fällt aus"));
++  await inspectCaseResult(page, shell, locale, {
++    artifact: "en1998", clause: "ST-29", check: "en1998.c98-50.deformation.case-c98-50",
++    label: language("Global deformation against 1.5 times yield", "Gesamtverformung gegenüber der 1,5-fachen Fließverformung"),
++  });
++  const resultValue = shell.locator(rowSelector("norm-inspection.check.computed"));
++  const limitValue = shell.locator(rowSelector("norm-inspection.check.limit"));
++  const expected = /^(?:0[.,](?:18750*|1880*)\s*m|187[.,]50*\s*mm|188(?:[.,]0+)?\s*mm)$/u;
++  await resultValue.getByText(expected, { exact: true }).waitFor({ timeout: policy.actionWaitMs });
++  await limitValue.getByText(expected, { exact: true }).waitFor({ timeout: policy.actionWaitMs });
++  await inspectCaseResult(page, shell, locale, {
++    artifact: "en1998", clause: "ST-29", check: "en1998.c98-50.supply.case-c98-50",
++    label: language("Post-seismic system supply", "Versorgung durch das Gesamtsystem nach dem Erdbeben"),
++  });
++  await shell.locator(rowSelector("norm-inspection.check.explanation")).getByText(
++    language("loses its supplying capability", "verliert seine Versorgungsfähigkeit"), { exact: false }).waitFor({ timeout: policy.actionWaitMs });
++}
++
+ async function inspectCaseResult(
+   page: Page, shell: import("playwright").Locator, locale: Locale,
+   result: Readonly<{ artifact: string; clause: string; check: string; label: string; computed?: string | RegExp }>,
+@@ -486,6 +649,7 @@
+     ["VE-44-ACCESS-LIMITATIONS", "din16798-17.access-limitations."],
+     ["VE-45-MAINTENANCE-SCOPE", "din16798-17.maintenance-scope."],
+     ["VE-46-TERMINAL-SELECTION", "din16798-17.terminal-selection."],
++    ["VE-47-METHOD2-LEVEL1", "din16798-17.method2-level1."],
+   ]) {
+     expect(trace.sections.find(section => section.id === "inspection")?.specIds).toContain(id);
+     expect(trace.items.find(item => item.id === id)?.realisation).toEqual({ kind: "check", checks: [check] });
+@@ -738,6 +902,13 @@
+             if (id === "en1998" && directCase.entry === "C98-41") await exerciseTankCornerIntegrity(page, shell, locale);
+             if (id === "en1998" && directCase.entry === "C98-42") await exerciseTankBasePlateMembrane(page, shell, locale);
+             if (id === "en1998" && directCase.entry === "C98-43") await exercisePipelineSupportFactor(page, shell, locale);
++            if (id === "en1998" && directCase.entry === "C98-44") await exercisePipelineSeismicAnalysis(page, shell, locale);
++            if (id === "en1998" && directCase.entry === "C98-45") await exercisePipelineSupportDifferentialMovement(page, shell, locale);
++            if (id === "en1998" && directCase.entry === "C98-46") await exercisePipelineJointTightness(page, shell, locale);
++            if (id === "en1998" && directCase.entry === "C98-47") await exercisePipelineLateralForceAcceleration(page, shell, locale);
++            if (id === "en1998" && directCase.entry === "C98-48") await exercisePipelineOrthogonalResponse(page, shell, locale);
++            if (id === "en1998" && directCase.entry === "C98-49") await exercisePipelineDynamicModelReview(page, shell, locale);
++            if (id === "en1998" && directCase.entry === "C98-50") await exercisePipelineMinimumOperatingLevel(page, shell, locale);
+           }
+         } finally {
+           await page.close();
+--- /dev/null
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/pipe-seismic-analysis.rs
+@@ -0,0 +1,39 @@
++//! 🧭️ Above-ground pipeline seismic analysis evidence under EN 1998-4 §5.4.2.
++
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++pub(super) enum Finding {
++    Included,
++    Omitted,
++    Unreviewed,
++    UnconfirmedRoute,
++    MissingBasis,
++    OutsideScope,
++    NoTrigger,
++}
++
++fn reported(value: &str) -> Finding {
++    match value {
++        "included" => Finding::Included,
++        "omitted" => Finding::Omitted,
++        _ => Finding::Unreviewed,
++    }
++}
++
++/// 🚧️ Determines the direction and ground-motion evidence independently for an identified pipeline.
++pub(super) fn assess(scope: &str, reference: &str, length_m: Option<f64>, geology: &str, topography: &str, directions: &str, variability: &str) -> (Finding, Finding) {
++    if scope == "outside" {
++        return (Finding::OutsideScope, Finding::OutsideScope);
++    }
++    if scope != "above-ground" || reference.trim().is_empty() {
++        return (Finding::MissingBasis, Finding::MissingBasis);
++    }
++    let valid_length = length_m.filter(|length| length.is_finite() && *length > 0.0);
++    let spatial = if valid_length.is_some_and(|length| length > 600.0) || geology == "present" || topography == "present" {
++        reported(variability)
++    } else if valid_length.is_some() && geology == "absent" && topography == "absent" {
++        Finding::NoTrigger
++    } else {
++        Finding::UnconfirmedRoute
++    };
++    (reported(directions), spatial)
++}
+--- /dev/null
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/pipe-support-differential-movement.rs
+@@ -0,0 +1,37 @@
++//! ↔️ Relative movement of above-ground pipeline supports under EN 1998-4 §5.3.3.
++
++#[derive(Debug, PartialEq)]
++pub(super) enum Assessment {
++    OutsideScope,
++    NoGroundTrigger,
++    Unverified,
++    GroundMovement(f64),
++    SeismicResponse(f64),
++    AbsoluteEnvelope(f64),
++}
++
++fn magnitude(value: f64) -> bool {
++    value.is_finite() && value >= 0.0
++}
++
++/// 🪢️ Resolves the documented motion by arrangement and bounds the relative component with the sum of absolute peaks.
++pub(super) fn assess(support: &str, ground: &str, reference: &str, method: &str, relative: Option<f64>, peaks: Option<(f64, f64)>) -> Assessment {
++    if support == "outside" {
++        return Assessment::OutsideScope;
++    }
++    if reference.trim().is_empty() {
++        return Assessment::Unverified;
++    }
++    let measured = relative.filter(|value| magnitude(*value));
++    match (support, ground, method, measured) {
++        ("ground", "unlikely", _, _) => Assessment::NoGroundTrigger,
++        ("ground", "likely", "ground-evaluation", Some(value)) => Assessment::GroundMovement(value),
++        ("structures", _, "relative-response", Some(value)) => Assessment::SeismicResponse(value),
++        ("structures", _, "absolute-envelope", _) => peaks
++            .filter(|(first, second)| magnitude(*first) && magnitude(*second))
++            .map(|(first, second)| first + second)
++            .filter(|sum| magnitude(*sum))
++            .map_or(Assessment::Unverified, Assessment::AbsoluteEnvelope),
++        _ => Assessment::Unverified,
++    }
++}
+--- /dev/null
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/pipe-joint-tightness.rs
+@@ -0,0 +1,27 @@
++//! 💧️ Documented tightness of above-ground pipeline joints under EN 1998-4 §5.6(2)P.
++
++#[derive(Debug, PartialEq, Eq)]
++pub(super) enum Assessment {
++    OutsideScope,
++    MissingCombinedBasis,
++    Unreviewed,
++    Retained,
++    Damage,
++}
++
++/// 🧪️ Admits a tightness finding only for matching combined deformation and qualification evidence.
++pub(super) fn assess(scope: &str, basis: &str, references: [&str; 3], deformation: Option<(f64, f64)>, finding: &str) -> Assessment {
++    if scope == "outside" {
++        return Assessment::OutsideScope;
++    }
++    let valid_deformation = deformation.is_some_and(|(axial, rotation)| axial.is_finite() && rotation.is_finite() && rotation >= 0.0);
++    if scope != "above-ground" || basis != "combined-minimum-operating-level" ||
++        references.into_iter().any(|reference| reference.trim().is_empty()) || !valid_deformation {
++        return Assessment::MissingCombinedBasis;
++    }
++    match finding {
++        "retained" => Assessment::Retained,
++        "damage" => Assessment::Damage,
++        _ => Assessment::Unreviewed,
++    }
++}
+--- /dev/null
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/pipe-lateral-force-acceleration.rs
+@@ -0,0 +1,32 @@
++//! 📈️ Applied lateral acceleration under EN 1998-4 §5.4.2(3).
++
++#[derive(Debug, PartialEq)]
++pub(super) enum Assessment {
++    OutsideScope,
++    Unverified,
++    SupportSpectrum { peak: f64, applied: f64 },
++    ProjectJustified(f64),
++}
++
++fn magnitude(value: f64) -> bool {
++    value.is_finite() && value >= 0.0
++}
++
++/// 🎚️ Resolves the selected basis for the specified support and direction.
++pub(super) fn assess(scope: &str, reference: &str, method: &str, peak: Option<f64>, justified: Option<f64>, justification: &str) -> Assessment {
++    if scope == "outside" {
++        return Assessment::OutsideScope;
++    }
++    if scope != "lateral" || reference.trim().is_empty() {
++        return Assessment::Unverified;
++    }
++    match method {
++        "support-spectrum" => peak.filter(|value| magnitude(*value)).map_or(Assessment::Unverified, |peak| {
++            let applied = 1.5 * peak;
++            if applied.is_finite() { Assessment::SupportSpectrum { peak, applied } } else { Assessment::Unverified }
++        }),
++        "project-justified" if !justification.trim().is_empty() =>
++            justified.filter(|value| magnitude(*value)).map_or(Assessment::Unverified, Assessment::ProjectJustified),
++        _ => Assessment::Unverified,
++    }
++}
+--- /dev/null
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/pipe-orthogonal-response.rs
+@@ -0,0 +1,31 @@
++//! 🧭️ Combination of independently evaluated horizontal pipeline actions.
++
++use crate::part_1::horizontal_component_envelope;
++
++#[derive(Clone, Copy)]
++pub(super) enum Method {
++    Srss,
++    HundredThirty,
++}
++
++impl Method {
++    /// 🧮️ Combines signed effects for the same response component and refuses nonfinite results.
++    pub(super) fn combine(self, x: f64, y: f64) -> Option<f64> {
++        if !x.is_finite() || !y.is_finite() {
++            return None;
++        }
++        let value = match self {
++            Self::Srss => x.hypot(y),
++            Self::HundredThirty => horizontal_component_envelope(x, y),
++        };
++        value.is_finite().then_some(value)
++    }
++
++    /// 🏷️ Describes the calculation selected for the component.
++    pub(super) fn name(self) -> (&'static str, &'static str) {
++        match self {
++            Self::Srss => ("Square root of the sum of squares", "Quadratwurzel aus der Summe der Quadrate"),
++            Self::HundredThirty => ("Envelope of both 100% and 30% combinations", "Einhüllende beider Kombinationen aus 100 % und 30 %"),
++        }
++    }
++}
+--- /dev/null
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/pipe-dynamic-model-review.rs
+@@ -0,0 +1,21 @@
++//! 🧱️ Pipeline dynamic model evidence under EN 1998-4 §5.4.1(1)P.
++
++#[derive(Debug, PartialEq, Eq)]
++pub(super) enum Assessment<'a> {
++    Included,
++    Omitted,
++    Unreviewed,
++    MissingRationale,
++    Inapplicable(&'a str),
++}
++
++/// 📋️ Recognizes exclusions only for factors with an applicable rationale field and documented reason.
++pub(super) fn factor<'a>(finding: &str, reason: Option<&'a str>) -> Assessment<'a> {
++    match (finding, reason) {
++        ("included", _) => Assessment::Included,
++        ("omitted", _) => Assessment::Omitted,
++        ("not-needed", Some(reason)) if !reason.trim().is_empty() => Assessment::Inapplicable(reason.trim()),
++        ("not-needed", Some(_)) => Assessment::MissingRationale,
++        _ => Assessment::Unreviewed,
++    }
++}
+--- /dev/null
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/pipe-minimum-operating-level.rs
+@@ -0,0 +1,10 @@
++//! 📏️ Global pipeline deformation criterion under EN 1998-4 §5.2.1(2).
++
++/// 🔧️ Returns the bounded deformation limit for a positive governing yield displacement.
++pub(super) fn deformation_limit(demand: f64, yielding: f64) -> Option<(f64, f64)> {
++    if !demand.is_finite() || demand < 0.0 || !yielding.is_finite() || yielding <= 0.0 {
++        return None;
++    }
++    let limit = 1.5 * yielding;
++    limit.is_finite().then_some((demand, limit))
++}
+--- /dev/null
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/pipe-seismic-analysis.json
+@@ -0,0 +1,194 @@
++[
++  {
++    "label": "fresh",
++    "scope": "unconfirmed",
++    "reference": "",
++    "lengthM": null,
++    "geology": "unknown",
++    "topography": "unknown",
++    "directions": "unreviewed",
++    "variability": "unreviewed",
++    "directionStatus": "unverified",
++    "variabilityStatus": "unverified"
++  },
++  {
++    "label": "other",
++    "scope": "outside",
++    "reference": "",
++    "lengthM": null,
++    "geology": "unknown",
++    "topography": "unknown",
++    "directions": "unreviewed",
++    "variability": "unreviewed",
++    "directionStatus": "not-applicable",
++    "variabilityStatus": "not-applicable"
++  },
++  {
++    "label": "no source",
++    "scope": "above-ground",
++    "reference": " ",
++    "lengthM": 700,
++    "geology": "present",
++    "topography": "present",
++    "directions": "included",
++    "variability": "included",
++    "directionStatus": "unverified",
++    "variabilityStatus": "unverified"
++  },
++  {
++    "label": "exact boundary",
++    "scope": "above-ground",
++    "reference": "A-1",
++    "lengthM": 600,
++    "geology": "absent",
++    "topography": "absent",
++    "directions": "included",
++    "variability": "unreviewed",
++    "directionStatus": "pass",
++    "variabilityStatus": "not-applicable"
++  },
++  {
++    "label": "below boundary",
++    "scope": "above-ground",
++    "reference": "A-1",
++    "lengthM": 599.9,
++    "geology": "absent",
++    "topography": "absent",
++    "directions": "omitted",
++    "variability": "omitted",
++    "directionStatus": "fail",
++    "variabilityStatus": "not-applicable"
++  },
++  {
++    "label": "above boundary",
++    "scope": "above-ground",
++    "reference": "A-1",
++    "lengthM": 600.1,
++    "geology": "absent",
++    "topography": "absent",
++    "directions": "included",
++    "variability": "included",
++    "directionStatus": "pass",
++    "variabilityStatus": "pass"
++  },
++  {
++    "label": "long varied motion omitted",
++    "scope": "above-ground",
++    "reference": "A-1",
++    "lengthM": 601,
++    "geology": "absent",
++    "topography": "unknown",
++    "directions": "included",
++    "variability": "omitted",
++    "directionStatus": "pass",
++    "variabilityStatus": "fail"
++  },
++  {
++    "label": "long varied motion unknown",
++    "scope": "above-ground",
++    "reference": "A-1",
++    "lengthM": 601,
++    "geology": "unknown",
++    "topography": "unknown",
++    "directions": "included",
++    "variability": "unreviewed",
++    "directionStatus": "pass",
++    "variabilityStatus": "unverified"
++  },
++  {
++    "label": "geological trigger without length",
++    "scope": "above-ground",
++    "reference": "A-1",
++    "lengthM": null,
++    "geology": "present",
++    "topography": "unknown",
++    "directions": "unreviewed",
++    "variability": "included",
++    "directionStatus": "unverified",
++    "variabilityStatus": "pass"
++  },
++  {
++    "label": "terrain trigger without valid length",
++    "scope": "above-ground",
++    "reference": "A-1",
++    "lengthM": 0,
++    "geology": "unknown",
++    "topography": "present",
++    "directions": "omitted",
++    "variability": "omitted",
++    "directionStatus": "fail",
++    "variabilityStatus": "fail"
++  },
++  {
++    "label": "unknown geological survey",
++    "scope": "above-ground",
++    "reference": "A-1",
++    "lengthM": 10,
++    "geology": "unknown",
++    "topography": "absent",
++    "directions": "included",
++    "variability": "included",
++    "directionStatus": "pass",
++    "variabilityStatus": "unverified"
++  },
++  {
++    "label": "unknown topographic survey",
++    "scope": "above-ground",
++    "reference": "A-1",
++    "lengthM": 10,
++    "geology": "absent",
++    "topography": "unknown",
++    "directions": "included",
++    "variability": "included",
++    "directionStatus": "pass",
++    "variabilityStatus": "unverified"
++  },
++  {
++    "label": "unknown length",
++    "scope": "above-ground",
++    "reference": "A-1",
++    "lengthM": null,
++    "geology": "absent",
++    "topography": "absent",
++    "directions": "included",
++    "variability": "omitted",
++    "directionStatus": "pass",
++    "variabilityStatus": "unverified"
++  },
++  {
++    "label": "negative length",
++    "scope": "above-ground",
++    "reference": "A-1",
++    "lengthM": -1,
++    "geology": "absent",
++    "topography": "absent",
++    "directions": "unreviewed",
++    "variability": "included",
++    "directionStatus": "unverified",
++    "variabilityStatus": "unverified"
++  },
++  {
++    "label": "terrain at boundary",
++    "scope": "above-ground",
++    "reference": "A-1",
++    "lengthM": 600,
++    "geology": "absent",
++    "topography": "present",
++    "directions": "included",
++    "variability": "included",
++    "directionStatus": "pass",
++    "variabilityStatus": "pass"
++  },
++  {
++    "label": "directions omitted only",
++    "scope": "above-ground",
++    "reference": "A-1",
++    "lengthM": 601,
++    "geology": "absent",
++    "topography": "absent",
++    "directions": "omitted",
++    "variability": "included",
++    "directionStatus": "fail",
++    "variabilityStatus": "pass"
++  }
++]
+--- /dev/null
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/pipe-support-differential-movement.json
+@@ -0,0 +1,206 @@
++[
++  {
++    "label": "fresh",
++    "support": "unconfirmed",
++    "ground": "unknown",
++    "reference": "",
++    "method": "unverified",
++    "relativeM": null,
++    "firstPeakM": null,
++    "secondPeakM": null,
++    "status": "unverified",
++    "movementM": null
++  },
++  {
++    "label": "outside",
++    "support": "outside",
++    "ground": "unknown",
++    "reference": "",
++    "method": "unverified",
++    "relativeM": null,
++    "firstPeakM": null,
++    "secondPeakM": null,
++    "status": "not-applicable",
++    "movementM": null
++  },
++  {
++    "label": "ground documented no likely failure or permanent deformation",
++    "support": "ground",
++    "ground": "unlikely",
++    "reference": "Ground review G-1",
++    "method": "unverified",
++    "relativeM": null,
++    "firstPeakM": null,
++    "secondPeakM": null,
++    "status": "not-applicable",
++    "movementM": null
++  },
++  {
++    "label": "ground case has no route evidence",
++    "support": "ground",
++    "ground": "unlikely",
++    "reference": "  ",
++    "method": "unverified",
++    "relativeM": null,
++    "firstPeakM": null,
++    "secondPeakM": null,
++    "status": "unverified",
++    "movementM": null
++  },
++  {
++    "label": "unknown ground conditions",
++    "support": "ground",
++    "ground": "unknown",
++    "reference": "Ground review G-1",
++    "method": "ground-evaluation",
++    "relativeM": 0.15,
++    "firstPeakM": null,
++    "secondPeakM": null,
++    "status": "unverified",
++    "movementM": null
++  },
++  {
++    "label": "ground method result",
++    "support": "ground",
++    "ground": "likely",
++    "reference": "Ground movement G-2",
++    "method": "ground-evaluation",
++    "relativeM": 0.15,
++    "firstPeakM": null,
++    "secondPeakM": null,
++    "status": "info",
++    "movementM": 0.15
++  },
++  {
++    "label": "ground evaluated zero",
++    "support": "ground",
++    "ground": "likely",
++    "reference": "Ground movement G-2",
++    "method": "ground-evaluation",
++    "relativeM": 0,
++    "firstPeakM": null,
++    "secondPeakM": null,
++    "status": "info",
++    "movementM": 0
++  },
++  {
++    "label": "ground requires correct analysis",
++    "support": "ground",
++    "ground": "likely",
++    "reference": "Ground movement G-2",
++    "method": "relative-response",
++    "relativeM": 0.15,
++    "firstPeakM": null,
++    "secondPeakM": null,
++    "status": "unverified",
++    "movementM": null
++  },
++  {
++    "label": "ground no evaluated movement",
++    "support": "ground",
++    "ground": "likely",
++    "reference": "Ground movement G-2",
++    "method": "ground-evaluation",
++    "relativeM": null,
++    "firstPeakM": null,
++    "secondPeakM": null,
++    "status": "unverified",
++    "movementM": null
++  },
++  {
++    "label": "different structures actual relative response",
++    "support": "structures",
++    "ground": "unknown",
++    "reference": "Matched response R-4",
++    "method": "relative-response",
++    "relativeM": 0.12,
++    "firstPeakM": null,
++    "secondPeakM": null,
++    "status": "info",
++    "movementM": 0.12
++  },
++  {
++    "label": "different structures absolute bound",
++    "support": "structures",
++    "ground": "unlikely",
++    "reference": "Pair R-4 same axis",
++    "method": "absolute-envelope",
++    "relativeM": 0.02,
++    "firstPeakM": 0.12,
++    "secondPeakM": 0.08,
++    "status": "info",
++    "movementM": 0.2
++  },
++  {
++    "label": "one fixed support",
++    "support": "structures",
++    "ground": "unknown",
++    "reference": "Pair R-4 same axis",
++    "method": "absolute-envelope",
++    "relativeM": null,
++    "firstPeakM": 0,
++    "secondPeakM": 0.08,
++    "status": "info",
++    "movementM": 0.08
++  },
++  {
++    "label": "one absolute peak missing",
++    "support": "structures",
++    "ground": "unknown",
++    "reference": "Pair R-4 same axis",
++    "method": "absolute-envelope",
++    "relativeM": null,
++    "firstPeakM": 0.12,
++    "secondPeakM": null,
++    "status": "unverified",
++    "movementM": null
++  },
++  {
++    "label": "absolute values cannot be signed",
++    "support": "structures",
++    "ground": "unknown",
++    "reference": "Pair R-4 same axis",
++    "method": "absolute-envelope",
++    "relativeM": null,
++    "firstPeakM": -0.01,
++    "secondPeakM": 0.08,
++    "status": "unverified",
++    "movementM": null
++  },
++  {
++    "label": "ground evaluation cannot substitute support response",
++    "support": "structures",
++    "ground": "unknown",
++    "reference": "Ground G-2",
++    "method": "ground-evaluation",
++    "relativeM": 0.04,
++    "firstPeakM": 0.12,
++    "secondPeakM": 0.08,
++    "status": "unverified",
++    "movementM": null
++  },
++  {
++    "label": "relative movement magnitude cannot be signed",
++    "support": "structures",
++    "ground": "unknown",
++    "reference": "Pair R-4 same axis",
++    "method": "relative-response",
++    "relativeM": -0.1,
++    "firstPeakM": null,
++    "secondPeakM": null,
++    "status": "unverified",
++    "movementM": null
++  },
++  {
++    "label": "envelope requires a matched named source",
++    "support": "structures",
++    "ground": "unknown",
++    "reference": "",
++    "method": "absolute-envelope",
++    "relativeM": null,
++    "firstPeakM": 0.12,
++    "secondPeakM": 0.08,
++    "status": "unverified",
++    "movementM": null
++  }
++]
+--- /dev/null
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/pipe-joint-tightness.json
+@@ -0,0 +1,182 @@
++[
++  {
++    "label": "fresh",
++    "scope": "unconfirmed",
++    "joint": "",
++    "analysis": "",
++    "basis": "unconfirmed",
++    "axialM": null,
++    "rotationRad": null,
++    "qualification": "",
++    "finding": "unreviewed",
++    "status": "unverified"
++  },
++  {
++    "label": "out of scope",
++    "scope": "outside",
++    "joint": "",
++    "analysis": "",
++    "basis": "unconfirmed",
++    "axialM": null,
++    "rotationRad": null,
++    "qualification": "",
++    "finding": "unreviewed",
++    "status": "not-applicable"
++  },
++  {
++    "label": "opening tight",
++    "scope": "above-ground",
++    "joint": "J-4",
++    "analysis": "Analysis A-1",
++    "basis": "combined-minimum-operating-level",
++    "axialM": 0.013,
++    "rotationRad": 0.07,
++    "qualification": "Coupled test Q-4",
++    "finding": "retained",
++    "status": "pass"
++  },
++  {
++    "label": "closing tight",
++    "scope": "above-ground",
++    "joint": "J-4",
++    "analysis": "Analysis A-1",
++    "basis": "combined-minimum-operating-level",
++    "axialM": -0.013,
++    "rotationRad": 0.07,
++    "qualification": "Coupled test Q-4",
++    "finding": "retained",
++    "status": "pass"
++  },
++  {
++    "label": "risk of loss",
++    "scope": "above-ground",
++    "joint": "J-4",
++    "analysis": "Analysis A-1",
++    "basis": "combined-minimum-operating-level",
++    "axialM": -0.018,
++    "rotationRad": 0.1,
++    "qualification": "Coupled test Q-4",
++    "finding": "damage",
++    "status": "fail"
++  },
++  {
++    "label": "qualification unreviewed",
++    "scope": "above-ground",
++    "joint": "J-4",
++    "analysis": "Analysis A-1",
++    "basis": "combined-minimum-operating-level",
++    "axialM": -0.018,
++    "rotationRad": 0.1,
++    "qualification": "Coupled test Q-4",
++    "finding": "unreviewed",
++    "status": "unverified"
++  },
++  {
++    "label": "qualification missing",
++    "scope": "above-ground",
++    "joint": "J-4",
++    "analysis": "Analysis A-1",
++    "basis": "combined-minimum-operating-level",
++    "axialM": 0.013,
++    "rotationRad": 0.07,
++    "qualification": "",
++    "finding": "retained",
++    "status": "unverified"
++  },
++  {
++    "label": "analysis missing",
++    "scope": "above-ground",
++    "joint": "J-4",
++    "analysis": " ",
++    "basis": "combined-minimum-operating-level",
++    "axialM": 0.013,
++    "rotationRad": 0.07,
++    "qualification": "Coupled test Q-4",
++    "finding": "retained",
++    "status": "unverified"
++  },
++  {
++    "label": "joint missing",
++    "scope": "above-ground",
++    "joint": "",
++    "analysis": "Analysis A-1",
++    "basis": "combined-minimum-operating-level",
++    "axialM": 0.013,
++    "rotationRad": 0.07,
++    "qualification": "Coupled test Q-4",
++    "finding": "retained",
++    "status": "unverified"
++  },
++  {
++    "label": "independent effects only",
++    "scope": "above-ground",
++    "joint": "J-4",
++    "analysis": "Analysis A-1",
++    "basis": "separate-or-other",
++    "axialM": 0.013,
++    "rotationRad": 0.07,
++    "qualification": "Coupled test Q-4",
++    "finding": "retained",
++    "status": "unverified"
++  },
++  {
++    "label": "minimum operating analysis not established",
++    "scope": "above-ground",
++    "joint": "J-4",
++    "analysis": "Analysis A-1",
++    "basis": "unconfirmed",
++    "axialM": 0.013,
++    "rotationRad": 0.07,
++    "qualification": "Coupled test Q-4",
++    "finding": "damage",
++    "status": "unverified"
++  },
++  {
++    "label": "axial movement missing",
++    "scope": "above-ground",
++    "joint": "J-4",
++    "analysis": "Analysis A-1",
++    "basis": "combined-minimum-operating-level",
++    "axialM": null,
++    "rotationRad": 0.07,
++    "qualification": "Coupled test Q-4",
++    "finding": "retained",
++    "status": "unverified"
++  },
++  {
++    "label": "rotation missing",
++    "scope": "above-ground",
++    "joint": "J-4",
++    "analysis": "Analysis A-1",
++    "basis": "combined-minimum-operating-level",
++    "axialM": 0.013,
++    "rotationRad": null,
++    "qualification": "Coupled test Q-4",
++    "finding": "retained",
++    "status": "unverified"
++  },
++  {
++    "label": "negative rotation magnitude",
++    "scope": "above-ground",
++    "joint": "J-4",
++    "analysis": "Analysis A-1",
++    "basis": "combined-minimum-operating-level",
++    "axialM": 0.013,
++    "rotationRad": -0.07,
++    "qualification": "Coupled test Q-4",
++    "finding": "retained",
++    "status": "unverified"
++  },
++  {
++    "label": "documented zero motion",
++    "scope": "above-ground",
++    "joint": "J-4",
++    "analysis": "Analysis A-1",
++    "basis": "combined-minimum-operating-level",
++    "axialM": 0,
++    "rotationRad": 0,
++    "qualification": "Coupled test Q-4",
++    "finding": "retained",
++    "status": "pass"
++  }
++]
+--- /dev/null
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/pipe-lateral-force-acceleration.json
+@@ -0,0 +1,167 @@
++[
++  {
++    "label": "fresh",
++    "scope": "unconfirmed",
++    "reference": "",
++    "method": "unconfirmed",
++    "peak": null,
++    "justified": null,
++    "justification": "",
++    "status": "unverified",
++    "acceleration": null
++  },
++  {
++    "label": "other method",
++    "scope": "outside",
++    "reference": "",
++    "method": "unconfirmed",
++    "peak": null,
++    "justified": null,
++    "justification": "",
++    "status": "not-applicable",
++    "acceleration": null
++  },
++  {
++    "label": "support spectrum rule",
++    "scope": "lateral",
++    "reference": "Line A, abutment S1, transverse",
++    "method": "support-spectrum",
++    "peak": 2.4,
++    "justified": null,
++    "justification": "",
++    "status": "info",
++    "acceleration": 3.6
++  },
++  {
++    "label": "zero recorded peak",
++    "scope": "lateral",
++    "reference": "Line A, abutment S1, transverse",
++    "method": "support-spectrum",
++    "peak": 0,
++    "justified": null,
++    "justification": "",
++    "status": "info",
++    "acceleration": 0
++  },
++  {
++    "label": "support peak required",
++    "scope": "lateral",
++    "reference": "Line A, abutment S1, transverse",
++    "method": "support-spectrum",
++    "peak": null,
++    "justified": 2.4,
++    "justification": "Alternate analysis X",
++    "status": "unverified",
++    "acceleration": null
++  },
++  {
++    "label": "invalid negative peak",
++    "scope": "lateral",
++    "reference": "Line A, abutment S1, transverse",
++    "method": "support-spectrum",
++    "peak": -2.4,
++    "justified": null,
++    "justification": "",
++    "status": "unverified",
++    "acceleration": null
++  },
++  {
++    "label": "support reference required",
++    "scope": "lateral",
++    "reference": " ",
++    "method": "support-spectrum",
++    "peak": 2.4,
++    "justified": null,
++    "justification": "",
++    "status": "unverified",
++    "acceleration": null
++  },
++  {
++    "label": "different justified value",
++    "scope": "lateral",
++    "reference": "Line A, abutment S1, transverse",
++    "method": "project-justified",
++    "peak": 2.4,
++    "justified": 2.1,
++    "justification": "Specific design study X",
++    "status": "info",
++    "acceleration": 2.1
++  },
++  {
++    "label": "justified route needs rationale",
++    "scope": "lateral",
++    "reference": "Line A, abutment S1, transverse",
++    "method": "project-justified",
++    "peak": 2.4,
++    "justified": 3.8,
++    "justification": " ",
++    "status": "unverified",
++    "acceleration": null
++  },
++  {
++    "label": "justified route needs acceleration",
++    "scope": "lateral",
++    "reference": "Line A, abutment S1, transverse",
++    "method": "project-justified",
++    "peak": 2.4,
++    "justified": null,
++    "justification": "Specific design study X",
++    "status": "unverified",
++    "acceleration": null
++  },
++  {
++    "label": "justified route needs support reference",
++    "scope": "lateral",
++    "reference": "",
++    "method": "project-justified",
++    "peak": null,
++    "justified": 2.1,
++    "justification": "Specific design study X",
++    "status": "unverified",
++    "acceleration": null
++  },
++  {
++    "label": "negative acceleration magnitude invalid",
++    "scope": "lateral",
++    "reference": "Line A, abutment S1, transverse",
++    "method": "project-justified",
++    "peak": 2.4,
++    "justified": -2.1,
++    "justification": "Specific design study X",
++    "status": "unverified",
++    "acceleration": null
++  },
++  {
++    "label": "incomplete scope",
++    "scope": "unconfirmed",
++    "reference": "Line A, abutment S1, transverse",
++    "method": "support-spectrum",
++    "peak": 2.4,
++    "justified": null,
++    "justification": "",
++    "status": "unverified",
++    "acceleration": null
++  },
++  {
++    "label": "incomplete method",
++    "scope": "lateral",
++    "reference": "Line A, abutment S1, transverse",
++    "method": "unconfirmed",
++    "peak": 2.4,
++    "justified": 2.1,
++    "justification": "Specific design study X",
++    "status": "unverified",
++    "acceleration": null
++  },
++  {
++    "label": "support spectrum ignores inactive other value",
++    "scope": "lateral",
++    "reference": "Line A, abutment S1, transverse",
++    "method": "support-spectrum",
++    "peak": 4,
++    "justified": 9,
++    "justification": "Specific design study X",
++    "status": "info",
++    "acceleration": 6
++  }
++]
+--- /dev/null
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/pipe-orthogonal-response.json
+@@ -0,0 +1,182 @@
++[
++  {
++    "label": "fresh",
++    "method": "unconfirmed",
++    "reference": "",
++    "quantity": "force",
++    "x": null,
++    "y": null,
++    "status": "unverified",
++    "combined": null
++  },
++  {
++    "label": "different analysis",
++    "method": "outside",
++    "reference": "",
++    "quantity": "force",
++    "x": null,
++    "y": null,
++    "status": "not-applicable",
++    "combined": null
++  },
++  {
++    "label": "SRSS force",
++    "method": "srss",
++    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
++    "quantity": "force",
++    "x": 3000.0,
++    "y": 4000.0,
++    "status": "info",
++    "combined": 5000.0
++  },
++  {
++    "label": "SRSS signed force",
++    "method": "srss",
++    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
++    "quantity": "force",
++    "x": -3000.0,
++    "y": 4000.0,
++    "status": "info",
++    "combined": 5000.0
++  },
++  {
++    "label": "SRSS y zero",
++    "method": "srss",
++    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
++    "quantity": "force",
++    "x": 3000.0,
++    "y": 0.0,
++    "status": "info",
++    "combined": 3000.0
++  },
++  {
++    "label": "SRSS zero cases",
++    "method": "srss",
++    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
++    "quantity": "force",
++    "x": 0.0,
++    "y": 0.0,
++    "status": "info",
++    "combined": 0.0
++  },
++  {
++    "label": "SRSS scaled to avoid needless overflow",
++    "method": "srss",
++    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
++    "quantity": "force",
++    "x": 3e+200,
++    "y": 4e+200,
++    "status": "info",
++    "combined": 5e+200
++  },
++  {
++    "label": "100/30 higher absolute X",
++    "method": "hundred-thirty",
++    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
++    "quantity": "force",
++    "x": -4000.0,
++    "y": 3000.0,
++    "status": "info",
++    "combined": 4900.0
++  },
++  {
++    "label": "100/30 higher absolute Y",
++    "method": "hundred-thirty",
++    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
++    "quantity": "force",
++    "x": 3000.0,
++    "y": -4000.0,
++    "status": "info",
++    "combined": 4900.0
++  },
++  {
++    "label": "100/30 equal absolute effects",
++    "method": "hundred-thirty",
++    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
++    "quantity": "force",
++    "x": -4000.0,
++    "y": 4000.0,
++    "status": "info",
++    "combined": 5200.0
++  },
++  {
++    "label": "100/30 signed negative moment effects",
++    "method": "hundred-thirty",
++    "reference": "Pipe bend, torsion response in both analyses",
++    "quantity": "moment",
++    "x": -3500.0,
++    "y": -1000.0,
++    "status": "info",
++    "combined": 3800.0
++  },
++  {
++    "label": "SRSS same displacement component",
++    "method": "srss",
++    "reference": "Pipe support transverse displacement in both analyses",
++    "quantity": "displacement",
++    "x": 0.03,
++    "y": -0.04,
++    "status": "info",
++    "combined": 0.05
++  },
++  {
++    "label": "100/30 same stress component",
++    "method": "hundred-thirty",
++    "reference": "Pipe section S1, longitudinal normal stress",
++    "quantity": "stress",
++    "x": 2000000.0,
++    "y": -4000000.0,
++    "status": "info",
++    "combined": 4600000.0
++  },
++  {
++    "label": "SRSS same strain component",
++    "method": "srss",
++    "reference": "Pipe section S1, longitudinal strain",
++    "quantity": "strain",
++    "x": 0.003,
++    "y": -0.004,
++    "status": "info",
++    "combined": 0.005
++  },
++  {
++    "label": "missing x contribution",
++    "method": "srss",
++    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
++    "quantity": "force",
++    "x": null,
++    "y": 4000.0,
++    "status": "unverified",
++    "combined": null
++  },
++  {
++    "label": "missing y contribution",
++    "method": "hundred-thirty",
++    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
++    "quantity": "force",
++    "x": 3000.0,
++    "y": null,
++    "status": "unverified",
++    "combined": null
++  },
++  {
++    "label": "support and directional reference absent",
++    "method": "srss",
++    "reference": " ",
++    "quantity": "force",
++    "x": 3000.0,
++    "y": 4000.0,
++    "status": "unverified",
++    "combined": null
++  },
++  {
++    "label": "method unresolved with pair",
++    "method": "unconfirmed",
++    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
++    "quantity": "force",
++    "x": 3000.0,
++    "y": 4000.0,
++    "status": "unverified",
++    "combined": null
++  }
++]
+--- /dev/null
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/pipe-dynamic-model-review.json
+@@ -0,0 +1,137 @@
++[
++  {
++    "label": "fresh",
++    "scope": "unconfirmed",
++    "reference": "",
++    "factor": "basis",
++    "finding": "unreviewed",
++    "reason": "",
++    "status": "unverified"
++  },
++  {
++    "label": "scope excluded",
++    "scope": "outside",
++    "reference": "",
++    "factor": "basis",
++    "finding": "unreviewed",
++    "reason": "",
++    "status": "not-applicable"
++  },
++  {
++    "label": "model reference missing",
++    "scope": "above-ground",
++    "reference": " ",
++    "factor": "basis",
++    "finding": "included",
++    "reason": "",
++    "status": "unverified"
++  },
++  {
++    "label": "stiffness represented",
++    "scope": "above-ground",
++    "reference": "P-1 M5",
++    "factor": "stiffness",
++    "finding": "included",
++    "reason": "",
++    "status": "pass"
++  },
++  {
++    "label": "damping omitted",
++    "scope": "above-ground",
++    "reference": "P-1 M5",
++    "factor": "damping",
++    "finding": "omitted",
++    "reason": "",
++    "status": "fail"
++  },
++  {
++    "label": "structural mass unreviewed",
++    "scope": "above-ground",
++    "reference": "P-1 M5",
++    "factor": "mass",
++    "finding": "unreviewed",
++    "reason": "",
++    "status": "unverified"
++  },
++  {
++    "label": "degrees of freedom cannot be excluded",
++    "scope": "above-ground",
++    "reference": "P-1 M5",
++    "factor": "degrees-of-freedom",
++    "finding": "not-needed",
++    "reason": "Rigid connection",
++    "status": "unverified"
++  },
++  {
++    "label": "foundation included",
++    "scope": "above-ground",
++    "reference": "P-1 M5",
++    "factor": "foundation",
++    "finding": "included",
++    "reason": "",
++    "status": "pass"
++  },
++  {
++    "label": "foundation omitted despite relevance",
++    "scope": "above-ground",
++    "reference": "P-1 M5",
++    "factor": "foundation",
++    "finding": "omitted",
++    "reason": "",
++    "status": "fail"
++  },
++  {
++    "label": "empty operating pipe with basis",
++    "scope": "above-ground",
++    "reference": "P-1 M5",
++    "factor": "fluid",
++    "finding": "not-needed",
++    "reason": "No retained fluid in this operating case",
++    "status": "not-applicable"
++  },
++  {
++    "label": "fluid omitted without applicability rationale",
++    "scope": "above-ground",
++    "reference": "P-1 M5",
++    "factor": "fluid",
++    "finding": "not-needed",
++    "reason": " ",
++    "status": "unverified"
++  },
++  {
++    "label": "support dynamics documented",
++    "scope": "above-ground",
++    "reference": "P-1 M5",
++    "factor": "supports",
++    "finding": "included",
++    "reason": "",
++    "status": "pass"
++  },
++  {
++    "label": "connection not yet reviewed",
++    "scope": "above-ground",
++    "reference": "P-1 M5",
++    "factor": "connections",
++    "finding": "unreviewed",
++    "reason": "",
++    "status": "unverified"
++  },
++  {
++    "label": "joint absence documented",
++    "scope": "above-ground",
++    "reference": "P-1 M5",
++    "factor": "joints",
++    "finding": "not-needed",
++    "reason": "Continuous run across assessed support span",
++    "status": "not-applicable"
++  },
++  {
++    "label": "joint omitted",
++    "scope": "above-ground",
++    "reference": "P-1 M5",
++    "factor": "joints",
++    "finding": "omitted",
++    "reason": "Joints are present",
++    "status": "fail"
++  }
++]
+--- /dev/null
++++ ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/pipe-minimum-operating-level.json
+@@ -0,0 +1,227 @@
++[
++  {
++    "label": "fresh",
++    "scope": "unconfirmed",
++    "reference": "",
++    "operatingBasis": "unconfirmed",
++    "deformationM": null,
++    "yieldM": null,
++    "buckling": "unreviewed",
++    "equipment": "unreviewed",
++    "supply": "unreviewed",
++    "deformationStatus": "unverified",
++    "bucklingStatus": "unverified",
++    "equipmentStatus": "unverified",
++    "supplyStatus": "unverified"
++  },
++  {
++    "label": "other scope",
++    "scope": "outside",
++    "reference": "",
++    "operatingBasis": "unconfirmed",
++    "deformationM": null,
++    "yieldM": null,
++    "buckling": "unreviewed",
++    "equipment": "unreviewed",
++    "supply": "unreviewed",
++    "deformationStatus": "not-applicable",
++    "bucklingStatus": "not-applicable",
++    "equipmentStatus": "not-applicable",
++    "supplyStatus": "not-applicable"
++  },
++  {
++    "label": "exact 1.5 boundary",
++    "scope": "above-ground",
++    "reference": "Pipeline P-1, design situation M1, operating criteria O-1",
++    "operatingBasis": "confirmed",
++    "deformationM": 0.1875,
++    "yieldM": 0.125,
++    "buckling": "no-risk",
++    "equipment": "within",
++    "supply": "retained",
++    "deformationStatus": "pass",
++    "bucklingStatus": "pass",
++    "equipmentStatus": "pass",
++    "supplyStatus": "pass"
++  },
++  {
++    "label": "beyond permitted deformation",
++    "scope": "above-ground",
++    "reference": "Pipeline P-1, design situation M1, operating criteria O-1",
++    "operatingBasis": "confirmed",
++    "deformationM": 0.1876,
++    "yieldM": 0.125,
++    "buckling": "no-risk",
++    "equipment": "within",
++    "supply": "retained",
++    "deformationStatus": "fail",
++    "bucklingStatus": "pass",
++    "equipmentStatus": "pass",
++    "supplyStatus": "pass"
++  },
++  {
++    "label": "just beyond the stated limit",
++    "scope": "above-ground",
++    "reference": "Pipeline P-1, design situation M1, operating criteria O-1",
++    "operatingBasis": "confirmed",
++    "deformationM": 0.18750000001,
++    "yieldM": 0.125,
++    "buckling": "no-risk",
++    "equipment": "within",
++    "supply": "retained",
++    "deformationStatus": "fail",
++    "bucklingStatus": "pass",
++    "equipmentStatus": "pass",
++    "supplyStatus": "pass"
++  },
++  {
++    "label": "buckling risk despite deformation within range",
++    "scope": "above-ground",
++    "reference": "Pipeline P-1, design situation M1, operating criteria O-1",
++    "operatingBasis": "confirmed",
++    "deformationM": 0.125,
++    "yieldM": 0.125,
++    "buckling": "risk",
++    "equipment": "within",
++    "supply": "retained",
++    "deformationStatus": "pass",
++    "bucklingStatus": "fail",
++    "equipmentStatus": "pass",
++    "supplyStatus": "pass"
++  },
++  {
++    "label": "equipment beyond operating range",
++    "scope": "above-ground",
++    "reference": "Pipeline P-1, design situation M1, operating criteria O-1",
++    "operatingBasis": "confirmed",
++    "deformationM": 0.125,
++    "yieldM": 0.125,
++    "buckling": "no-risk",
++    "equipment": "outside-range",
++    "supply": "retained",
++    "deformationStatus": "pass",
++    "bucklingStatus": "pass",
++    "equipmentStatus": "fail",
++    "supplyStatus": "pass"
++  },
++  {
++    "label": "documented no active equipment",
++    "scope": "above-ground",
++    "reference": "Pipeline P-1, design situation M1, operating criteria O-1",
++    "operatingBasis": "confirmed",
++    "deformationM": 0,
++    "yieldM": 0.125,
++    "buckling": "no-risk",
++    "equipment": "no-equipment",
++    "supply": "retained",
++    "deformationStatus": "pass",
++    "bucklingStatus": "pass",
++    "equipmentStatus": "not-applicable",
++    "supplyStatus": "pass"
++  },
++  {
++    "label": "system supply lost despite local criteria",
++    "scope": "above-ground",
++    "reference": "Pipeline P-1, design situation M1, operating criteria O-1",
++    "operatingBasis": "confirmed",
++    "deformationM": 0.125,
++    "yieldM": 0.125,
++    "buckling": "no-risk",
++    "equipment": "within",
++    "supply": "lost",
++    "deformationStatus": "pass",
++    "bucklingStatus": "pass",
++    "equipmentStatus": "pass",
++    "supplyStatus": "fail"
++  },
++  {
++    "label": "incomplete supply evidence",
++    "scope": "above-ground",
++    "reference": "Pipeline P-1, design situation M1, operating criteria O-1",
++    "operatingBasis": "confirmed",
++    "deformationM": 0.125,
++    "yieldM": 0.125,
++    "buckling": "unreviewed",
++    "equipment": "within",
++    "supply": "unreviewed",
++    "deformationStatus": "pass",
++    "bucklingStatus": "unverified",
++    "equipmentStatus": "pass",
++    "supplyStatus": "unverified"
++  },
++  {
++    "label": "invalid negative deformation magnitude",
++    "scope": "above-ground",
++    "reference": "Pipeline P-1, design situation M1, operating criteria O-1",
++    "operatingBasis": "confirmed",
++    "deformationM": -0.125,
++    "yieldM": 0.125,
++    "buckling": "no-risk",
++    "equipment": "within",
++    "supply": "retained",
++    "deformationStatus": "unverified",
++    "bucklingStatus": "pass",
++    "equipmentStatus": "pass",
++    "supplyStatus": "pass"
++  },
++  {
++    "label": "invalid zero yield deformation",
++    "scope": "above-ground",
++    "reference": "Pipeline P-1, design situation M1, operating criteria O-1",
++    "operatingBasis": "confirmed",
++    "deformationM": 0,
++    "yieldM": 0,
++    "buckling": "no-risk",
++    "equipment": "within",
++    "supply": "retained",
++    "deformationStatus": "unverified",
++    "bucklingStatus": "pass",
++    "equipmentStatus": "pass",
++    "supplyStatus": "pass"
++  },
++  {
++    "label": "missing yield value",
++    "scope": "above-ground",
++    "reference": "Pipeline P-1, design situation M1, operating criteria O-1",
++    "operatingBasis": "confirmed",
++    "deformationM": 0.125,
++    "yieldM": null,
++    "buckling": "no-risk",
++    "equipment": "within",
++    "supply": "retained",
++    "deformationStatus": "unverified",
++    "bucklingStatus": "pass",
++    "equipmentStatus": "pass",
++    "supplyStatus": "pass"
++  },
++  {
++    "label": "minimum operating level unknown",
++    "scope": "above-ground",
++    "reference": "Pipeline P-1, design situation M1, operating criteria O-1",
++    "operatingBasis": "unconfirmed",
++    "deformationM": 0.125,
++    "yieldM": 0.125,
++    "buckling": "no-risk",
++    "equipment": "within",
++    "supply": "retained",
++    "deformationStatus": "unverified",
++    "bucklingStatus": "unverified",
++    "equipmentStatus": "unverified",
++    "supplyStatus": "unverified"
++  },
++  {
++    "label": "no matched analysis record",
++    "scope": "above-ground",
++    "reference": " ",
++    "operatingBasis": "confirmed",
++    "deformationM": 0.125,
++    "yieldM": 0.125,
++    "buckling": "no-risk",
++    "equipment": "within",
++    "supply": "retained",
++    "deformationStatus": "unverified",
++    "bucklingStatus": "unverified",
++    "equipmentStatus": "unverified",
++    "supplyStatus": "unverified"
++  }
++]

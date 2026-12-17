@@ -1,0 +1,20 @@
+# Rust Image Growth Admission — 2026-12-12
+
+Read-only audit. No resize, reclaim, lease operation, build, or configuration change was performed.
+
+The repository has an authored non-destructive in-place Rust growth owner. The recovery CLI schema declares `repo-cache-reset:cache-grow-rust`; the ingress verifies the exact project manifest and dispatches to `runRepositoryElasticGrowV1`. Its required environment is `SEMIO_IMAGE_GROW_MINIMUM_FREE_BYTES`, a positive safe integer. The authored invocation shape, for a later authorized operation, is `SEMIO_IMAGE_GROW_MINIMUM_FREE_BYTES=1073741824 repo run repo-cache-reset:cache-grow-rust`. This is not a recommendation to run it under current pressure; it changes storage and has not been run or end-to-end validated here. Its reported outcomes are grown, held, and declined.
+
+The owner checks issued control and exact original checkout, obtains the fixed image capability and an exclusive non-waiting `native-fixed-image:<directory>` lease, measures the mounted image and host, applies storage growth admission and maximum, then detaches/resizes/reattaches and commits the image receipt. The exclusive lease is held until completion. A failed acquisition returns held; a lease failure is not proof of exclusive ownership, and a process or owner listing is not a writer proof. The separate queued reclaim implementation captures and repeatedly checks an explicit lease writer proof plus backing identity; it is a different operation and should not be confused with grow. Do not remove lease records or stop another owner to obtain admission.
+
+The Rust grow host reserve is the greater of 24 GiB and 5% of measured backing-volume size, and maximum elastic image size is 32 GiB; growth admission also needs enough space beyond this reserve for the requested increase. The read-only `repo capacity status --language=en` observation reported 3.47 GiB free on the host and 0 B inside the 26 GiB Rust image, with hard pressure and a separate reclaim already running. Values change. At this observation even the reserve alone excludes the grow, independently of whether the exclusive lease is obtainable. The registered grow path is explicitly excluded from the special disk-recovery admission in the CLI; ordinary capacity admission may also stop it before its own decision.
+
+`repo cargo --help --language=en` documents `--store=isolated` as selecting an isolated Cargo target store, not a private target directory override. This audit did not establish its exact physical placement or prove that it escapes the full parent Rust image. Capacity status reports Rust child images with host-backed available space, but this alone does not establish which exact target store would be used. Treat an isolated retry as unverified, not as a recovery route.
+
+Code references relative to repository root:
+
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧬️schema/🔣️.json` and adjacent `🟦️.ts`: target, exact manifest check and disk-recovery admission.
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/📜️script.ts` and `🧰️maintenance/🟦️.ts`: argument, capability, lease, admission, and receipt.
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json`: reserve and maximum.
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📈️grow/🟦️.ts`: guarded native image stretch and reattach.
+
+The native Cargo implementation at `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs:15,74–90` resolves every compile-scope isolated store below the same `.cache/b/r/m/u/isolated` mount. It creates the target, build and temporary directories there and binds them to the child. `repo stage cargo --store=isolated` forwards that selection into the same ingress. It cannot provide off-image compiler space while the Rust mount remains full. No compile was attempted for this confirmation.

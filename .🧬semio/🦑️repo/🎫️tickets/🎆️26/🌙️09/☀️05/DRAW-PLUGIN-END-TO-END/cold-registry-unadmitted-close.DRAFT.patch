@@ -1,0 +1,31 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/🦀️.rs
+@@ -255,6 +255,28 @@
+         Ok(Some((kind,output)))
+     }
+ 
++    /// ♻️ Returns a never-installed admission identity on its original Source.
++    pub fn close_unadmitted_registry_seal(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
++        self.validate_cold_turn(cx)?;
++        if self.admitted { return Err(semio_framework_value::ValueError::invariant("admitted seal requires its Active return").into()); }
++        if self.cold_seal_issued && self.cold_admission_seal.is_none() {
++            return Err(semio_framework_value::ValueError::invariant("transferred seal requires exact Active recovery").into());
++        }
++        if let Some(seal)=self.cold_admission_seal.as_mut() {
++            if !seal.close(cx)? { return Ok(false); }
++            let progress=semio_framework_value::RetainedCloneProgress { copied_items:1,copied_bytes:std::mem::size_of::<Option<semio_plugin_actor_host::registry_seal::InstalledSeal>>()+std::mem::size_of::<bool>(),..Default::default() };
++            if cx.retirement_should_yield() || cx.fuel_remaining()==0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++            cx.consume_retained(progress)?;cx.consume_fuel(1);self.cold_admission_seal=None;self.cold_seal_issued=false;return Ok(false);
++        }
++        if !self.cold_registry_seal.close(cx)? { return Ok(false); }
++        if self.cold_seal_issued {
++            let progress=semio_framework_value::RetainedCloneProgress { copied_items:1,copied_bytes:std::mem::size_of::<bool>(),..Default::default() };
++            if cx.retirement_should_yield() || cx.fuel_remaining()==0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++            cx.consume_retained(progress)?;cx.consume_fuel(1);self.cold_seal_issued=false;
++        }
++        Ok(true)
++    }
++
+     /// 🌀️ Records one poll's progress reading and answers whether the load has now sat unmoved for [`COLD_PAIR_LOAD_IDLE_POLL_CEILING`] polls.
+     pub fn observe_progress(&mut self, completed: u64, total: u64) -> bool {
+         if self.observed == Some((completed, total)) {

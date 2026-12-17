@@ -1,0 +1,102 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases",
+    "classifications"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "protected",
+          "expected"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "protected": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unrelated": {
+            "type": "boolean"
+          },
+          "unreadable": {
+            "type": "boolean"
+          },
+          "unready": {
+            "type": "boolean"
+          },
+          "staleActive": {
+            "type": "string"
+          },
+          "pinnedUnready": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "classifications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "generation",
+          "current",
+          "pins",
+          "status"
+        ],
+        "properties": {
+          "generation": {
+            "type": "string"
+          },
+          "current": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pins": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "active",
+              "protected",
+              "inactive"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

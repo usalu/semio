@@ -6,7 +6,7 @@ import {wfc2dMediaEqual} from "../📸️snapshot/🟦️.ts";
 // sparse delta, the same diagnostics and the same inverse as Rust, from the same JSON.
 
 import { applyWfc2dDiff, edgePatch, emptyWfc2dDiff, rulePatch, slotPatch, tilePatch, wfc2dRows, type Wfc2dDiff } from "../🔺️diff/🟦️.ts";
-import { wfc2dSolverRefusal, wfc2dSolverToText, type Wfc2dRule, type Wfc2dSlot, type Wfc2dSlotEdge, type Wfc2dSnapshot, type Wfc2dSolver, type Wfc2dTile, type Wfc2dTileMedia } from "../📸️snapshot/🟦️.ts";
+import { type Wfc2dRule, type Wfc2dSlot, type Wfc2dSlotEdge, type Wfc2dSnapshot, type Wfc2dTile, type Wfc2dTileMedia } from "../📸️snapshot/🟦️.ts";
 
 /** 🏷️ Every kind, in the Rust enum's declaration order — the binary tag order too. */
 export const WFC_2D_MUTATION_KINDS = [
@@ -30,7 +30,6 @@ export const WFC_2D_MUTATION_KINDS = [
   "change-tile-label",
   "change-rule",
   "change-edge-relation",
-  "change-solver",
 ] as const;
 
 /** 🧬️ Externally tagged, exactly as the Rust enum encodes: one variant key per object. */
@@ -54,8 +53,7 @@ export type Wfc2dMutation =
   | { readonly SetSlotPositions: { readonly positions: readonly Wfc2dSlotPosition[] } }
   | { readonly ChangeTileLabel: { readonly tileId: string; readonly label?: string } }
   | { readonly ChangeRule: { readonly id: string; readonly tileAId: string; readonly tileBId: string; readonly relation?: string; readonly allowed: boolean } }
-  | { readonly ChangeEdgeRelation: { readonly id: string; readonly relation: string } }
-  | { readonly ChangeSolver: { readonly solver: Wfc2dSolver } };
+  | { readonly ChangeEdgeRelation: { readonly id: string; readonly relation: string } };
 
 /** 📌️ One slot's absolute lower corner, in document units. */
 export type Wfc2dSlotPosition = { readonly id: string; readonly x: Binary64; readonly y: Binary64 };
@@ -182,11 +180,6 @@ export function wfc2dDiff(mutation: Wfc2dMutation, base: Wfc2dSnapshot): Wfc2dOu
     if (relation.trim().length === 0) return refuse("fatal", "mutation.invariant");
     if (edge.relation === relation) return noop();
     return ok({ edges: wfc2dRows(base.edges, { patched: [edgePatch(edge.id, { relation })] }) });
-  }
-  if ("ChangeSolver" in mutation) {
-    const { solver } = mutation.ChangeSolver;
-    if (wfc2dSolverRefusal(solver) !== null) return refuse("fatal", "mutation.invariant");
-    return wfc2dSolverToText(base.solver) === wfc2dSolverToText(solver) ? noop() : ok({ solver });
   }
   if ("ChangeSeed" in mutation) {
     return base.seed === mutation.ChangeSeed.seed ? noop() : ok({ seed: mutation.ChangeSeed.seed });
@@ -330,7 +323,6 @@ export function wfc2dInverse(mutation: Wfc2dMutation, base: Wfc2dSnapshot): read
     return edge ? [{ ChangeEdgeRelation: { id: edge.id, relation: edge.relation } }] : [];
   }
   if ("ChangeSeed" in mutation) return [{ ChangeSeed: { seed: base.seed } }];
-  if ("ChangeSolver" in mutation) return [{ ChangeSolver: { solver: base.solver } }];
   if ("CreateSlot" in mutation) return [{ DeleteSlot: { id: mutation.CreateSlot.slot.id } }];
   if ("DeleteSlot" in mutation) {
     const id = mutation.DeleteSlot.id;

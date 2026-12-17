@@ -1,0 +1,69 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📤️SegmentedDownload/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📤️SegmentedDownload/🟦️.ts
+@@ -39,19 +39,13 @@
+   return signal.reason ?? new Error("segmented-download-cancelled");
+ }
+ 
+-function asciiChunk(chunk: Uint8Array): string {
+-  let value = "";
+-  for (const byte of chunk) {
+-    if (byte > 0x7f) throw new Error("segmented-download-base64-invalid");
+-    value += String.fromCharCode(byte);
+-  }
+-  return value;
+-}
+-
+ function decodeBase64Block(value: string, final: boolean): Uint8Array {
+   const pattern = final ? /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/ : /^(?:[A-Za-z0-9+/]{4})*$/;
+   if (!pattern.test(value)) throw new Error("segmented-download-base64-invalid");
+-  return Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
++  const decoded = atob(value);
++  const bytes = new Uint8Array(decoded.length);
++  for (let index = 0; index < decoded.length; index += 1) bytes[index] = decoded.charCodeAt(index);
++  return bytes;
+ }
+ 
+ /** 🌊 Opens a real browser file stream and fails closed where that streaming authority is absent. */
+@@ -135,12 +129,14 @@
+         await sink.write(admitted);
+         continue;
+       }
+-      const available = base64Tail + asciiChunk(admitted);
++      const available = base64Tail + String.fromCharCode(...admitted);
+       const completeBytes = Math.max(0, available.length - (available.length % 4) - 4);
+       if (completeBytes > 0) await sink.write(decodeBase64Block(available.slice(0, completeBytes), false));
+       base64Tail = available.slice(completeBytes);
+     }
+     if (encoding === "base64" && base64Tail.length > 0) await sink.write(decodeBase64Block(base64Tail, true));
++    const beforeCloseAbort = segmentedAbortReason(options.signal);
++    if (beforeCloseAbort !== undefined) throw beforeCloseAbort;
+     await sink.close();
+   } catch (error) {
+     await sink.abort(error);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🧩️component/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🧩️component/🟦️.ts
+@@ -102,6 +102,24 @@
+     }, { signal: controller.signal, sinkFactory: async () => fakeSink(events, []) })).rejects.toThrow("cancelled-by-test");
+     expect(reads).toBe(1);
+     expect(events).toEqual(["abort"]);
++  });
++
++  it("aborts before closing if a final base64 write is cancelled", async () => {
++    const controller = new AbortController();
++    const events: string[] = [];
++    const sink = fakeSink(events, []);
++    const chunks = [bytes("YQ=="), undefined];
++    await expect(drainSegmentedMediaExport("x.bin", "application/octet-stream", "9", "semio-segmented-handle-v1:base64", async () => chunks.shift(), {
++      signal: controller.signal,
++      sinkFactory: async () => ({
++        ...sink,
++        write: async chunk => {
++          await sink.write(chunk);
++          controller.abort(new Error("cancelled-during-final-write"));
++        },
++      }),
++    })).rejects.toThrow("cancelled-during-final-write");
++    expect(events).toEqual(["write:1", "abort"]);
+   });
+ 
+   it("rejects an unknown-operation error before the required None terminator", async () => {

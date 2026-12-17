@@ -7,7 +7,7 @@ import {ORPHAN_STATE_ROOT_POLICY_V1,orphanStateRootVerdictV1} from "../🟦️.t
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 const python=testPythonV1()??"python3",minimum=schema.policy.minimumAgeMilliseconds,counts=[null,0,1],bools=[false,true];
-const facts=bools.flatMap(own=>bools.flatMap(table=>bools.flatMap(referenced=>[null,0,3].flatMap(links=>counts.flatMap(pointers=>[0,1].flatMap(leases=>counts.flatMap(holders=>[0,minimum-1,minimum].map(ageMs=>({own,table,referenced,links,pointers,leases,holders,ageMs})))))))));
+const facts=bools.flatMap(own=>bools.flatMap(table=>bools.flatMap(referenced=>[null,0,3].flatMap(links=>counts.flatMap(pointers=>[0,1].flatMap(leases=>[0,minimum-1,minimum].map(ageMs=>({own,table,referenced,links,pointers,leases,ageMs}))))))));
 
 test("the policy equals the schema",()=>{expect(ORPHAN_STATE_ROOT_POLICY_V1).toEqual(schema.policy);});
 
@@ -22,8 +22,6 @@ def verdict(f):
     if f["links"]>0: return ["keep","linked"]
     if f["pointers"]>0: return ["keep","pointed"]
     if f["leases"]>0: return ["keep","leased"]
-    if f["holders"] is None: return ["keep","holders-unknown"]
-    if f["holders"]>0: return ["keep","held"]
     if f["ageMs"]<minimum: return ["keep","young"]
     return ["remove","stale"]
 print(json.dumps([verdict(row) for row in json.load(sys.stdin)]))

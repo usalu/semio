@@ -45,7 +45,9 @@ pub(super) fn run(root:&Path,directory:&Path,prepared:&Prepared,record:&Value,sc
     };
     let key=identity::key(&args,&fingerprint);
     let log=task_log::path(cwd,&key);
-    let follower=Mutex::new(task_log::Follower::new(log.clone(),semio_framework_repo_scheduler_ticket::policy()["taskLogTailLines"].as_u64().ok_or("Missing task log tail")? as usize));
+    let run_directory=std::env::var_os("SEMIO_RUN_DIRECTORY");
+    let run_directory=run_directory.as_deref().map(Path::new);
+    let follower=Mutex::new(task_log::Follower::new(log.clone(),semio_framework_repo_scheduler_ticket::policy()["taskLogTailLines"].as_u64().ok_or("Missing task log tail")? as usize,run_directory));
     let request=TicketRequest::parse(&json!({"id":id,"agent":scheduling["agent"],"workspace":cwd.to_str().ok_or("Unicode workspace required")?,
         "class":class,"priority":"agent","depth":0,"key":key,
         "weight":record["weight"],"estimate":estimate}).to_string()).map_err(|e|e.to_string())?;
@@ -74,7 +76,7 @@ pub(super) fn run(root:&Path,directory:&Path,prepared:&Prepared,record:&Value,sc
     };
     let result=scheduler::run_ticket(&scheduler_directory,&env,request,TicketPorts{cancelled:&cancelled,notice:&notice},|context|{
         use super::super::disk_admission::{self,Child};
-        task_log::open(&log,env("SEMIO_RUN_DIRECTORY").as_deref().map(Path::new)).map_err(io::Error::other)?;
+        task_log::open(&log,run_directory).map_err(io::Error::other)?;
         let code=match disk_admission::wait_for_child(root,directory,cwd,program.as_os_str(),language,context.cancelled){
             Child::Proceed=>execute(Some(context.job_id),context.cancelled).map_err(io::Error::other)?,
             Child::Cancelled=>130,

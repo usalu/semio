@@ -1,0 +1,242 @@
+{
+  "floor": [
+    {
+      "id": "small-disk-takes-minimum",
+      "volumeBytes": 107374182400,
+      "minimumBytes": 17179869184,
+      "volumePercent": 10,
+      "expected": 17179869184
+    },
+    {
+      "id": "exact-crossover",
+      "volumeBytes": 171798691840,
+      "minimumBytes": 17179869184,
+      "volumePercent": 10,
+      "expected": 17179869184
+    },
+    {
+      "id": "large-disk-takes-percent",
+      "volumeBytes": 994284929024,
+      "minimumBytes": 17179869184,
+      "volumePercent": 10,
+      "expected": 99428492903
+    },
+    {
+      "id": "one-above-crossover",
+      "volumeBytes": 171798691841,
+      "minimumBytes": 17179869184,
+      "volumePercent": 10,
+      "expected": 17179869185
+    },
+    {
+      "id": "odd-percent-rounds-up",
+      "volumeBytes": 1000000007,
+      "minimumBytes": 1048576,
+      "volumePercent": 3,
+      "expected": 30000001
+    },
+    {
+      "id": "zero-volume-takes-minimum",
+      "volumeBytes": 0,
+      "minimumBytes": 17179869184,
+      "volumePercent": 10,
+      "expected": 17179869184
+    }
+  ],
+  "admission": [
+    {
+      "id": "fits-everywhere",
+      "budgetBytes": 8589934592,
+      "meteredBytes": 2147483648,
+      "incomingBytes": 1073741824,
+      "freeBytes": 107374182400,
+      "floorBytes": 17179869184,
+      "expected": "admitted"
+    },
+    {
+      "id": "exact-budget",
+      "budgetBytes": 8589934592,
+      "meteredBytes": 7516192768,
+      "incomingBytes": 1073741824,
+      "freeBytes": 107374182400,
+      "floorBytes": 17179869184,
+      "expected": "admitted"
+    },
+    {
+      "id": "one-over-budget",
+      "budgetBytes": 8589934592,
+      "meteredBytes": 7516192768,
+      "incomingBytes": 1073741825,
+      "freeBytes": 107374182400,
+      "floorBytes": 17179869184,
+      "expected": "budget"
+    },
+    {
+      "id": "exact-floor",
+      "budgetBytes": 8589934592,
+      "meteredBytes": 0,
+      "incomingBytes": 1073741824,
+      "freeBytes": 18253611008,
+      "floorBytes": 17179869184,
+      "expected": "admitted"
+    },
+    {
+      "id": "one-under-floor",
+      "budgetBytes": 8589934592,
+      "meteredBytes": 0,
+      "incomingBytes": 1073741824,
+      "freeBytes": 18253611007,
+      "floorBytes": 17179869184,
+      "expected": "floor"
+    },
+    {
+      "id": "both-floor-wins",
+      "budgetBytes": 8589934592,
+      "meteredBytes": 8589934592,
+      "incomingBytes": 1073741824,
+      "freeBytes": 10737418240,
+      "floorBytes": 17179869184,
+      "expected": "floor"
+    },
+    {
+      "id": "zero-incoming",
+      "budgetBytes": 8589934592,
+      "meteredBytes": 8589934592,
+      "incomingBytes": 0,
+      "freeBytes": 17179869184,
+      "floorBytes": 17179869184,
+      "expected": "admitted"
+    },
+    {
+      "id": "below-floor-without-incoming",
+      "budgetBytes": 8589934592,
+      "meteredBytes": 0,
+      "incomingBytes": 0,
+      "freeBytes": 17179869183,
+      "floorBytes": 17179869184,
+      "expected": "floor"
+    }
+  ],
+  "relief": [
+    {
+      "id": "first-write-ok",
+      "attempt": 0,
+      "reliefAttempts": 1,
+      "outcome": "written",
+      "freedBytes": 0,
+      "expected": "done"
+    },
+    {
+      "id": "enospc-first-reclaims",
+      "attempt": 0,
+      "reliefAttempts": 1,
+      "outcome": "enospc",
+      "freedBytes": 1073741824,
+      "expected": "reclaim-retry"
+    },
+    {
+      "id": "enospc-nothing-reclaimed",
+      "attempt": 0,
+      "reliefAttempts": 1,
+      "outcome": "enospc",
+      "freedBytes": 0,
+      "expected": "refuse"
+    },
+    {
+      "id": "enospc-after-retry-refuses",
+      "attempt": 1,
+      "reliefAttempts": 1,
+      "outcome": "enospc",
+      "freedBytes": 1073741824,
+      "expected": "refuse"
+    },
+    {
+      "id": "other-error-throws",
+      "attempt": 0,
+      "reliefAttempts": 1,
+      "outcome": "failed",
+      "freedBytes": 1073741824,
+      "expected": "throw"
+    },
+    {
+      "id": "no-relief-configured",
+      "attempt": 0,
+      "reliefAttempts": 0,
+      "outcome": "enospc",
+      "freedBytes": 1073741824,
+      "expected": "refuse"
+    },
+    {
+      "id": "retry-ok",
+      "attempt": 1,
+      "reliefAttempts": 1,
+      "outcome": "written",
+      "freedBytes": 0,
+      "expected": "done"
+    },
+    {
+      "id": "second-relief-allowed",
+      "attempt": 1,
+      "reliefAttempts": 2,
+      "outcome": "enospc",
+      "freedBytes": 5,
+      "expected": "reclaim-retry"
+    }
+  ],
+  "lanes": [
+    {
+      "id": "empty",
+      "lanes": 0,
+      "accountedBytes": 0,
+      "maximumLanes": 16,
+      "maximumBytes": 34359738368,
+      "captureBytes": 2147483648,
+      "expected": "admitted"
+    },
+    {
+      "id": "last-lane-slot",
+      "lanes": 15,
+      "accountedBytes": 32212254720,
+      "maximumLanes": 16,
+      "maximumBytes": 34359738368,
+      "captureBytes": 2147483648,
+      "expected": "admitted"
+    },
+    {
+      "id": "lane-limit",
+      "lanes": 16,
+      "accountedBytes": 0,
+      "maximumLanes": 16,
+      "maximumBytes": 34359738368,
+      "captureBytes": 2147483648,
+      "expected": "lanes"
+    },
+    {
+      "id": "exact-bytes",
+      "lanes": 3,
+      "accountedBytes": 32212254720,
+      "maximumLanes": 16,
+      "maximumBytes": 34359738368,
+      "captureBytes": 2147483648,
+      "expected": "admitted"
+    },
+    {
+      "id": "one-over-bytes",
+      "lanes": 3,
+      "accountedBytes": 32212254721,
+      "maximumLanes": 16,
+      "maximumBytes": 34359738368,
+      "captureBytes": 2147483648,
+      "expected": "bytes"
+    },
+    {
+      "id": "lane-limit-wins",
+      "lanes": 16,
+      "accountedBytes": 34359738368,
+      "maximumLanes": 16,
+      "maximumBytes": 34359738368,
+      "captureBytes": 2147483648,
+      "expected": "lanes"
+    }
+  ]
+}

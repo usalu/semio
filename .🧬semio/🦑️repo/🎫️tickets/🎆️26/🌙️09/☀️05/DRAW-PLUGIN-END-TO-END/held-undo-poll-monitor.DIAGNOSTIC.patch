@@ -1,0 +1,29 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
+@@ -686,16 +686,24 @@
+           const binding = documentBindings.get(instanceId);
+           const documentPort = binding?.port;
+           const park = makeDrainPark(instanceId, actorId, activation, binding);
++          if (pendingSnapshotReads.has(actorId)) console.debug("[snapshot-park] drain-queue");
+           const settled = await withTypedOperationCall(actorId, `operation-drain#${instanceId}`, (call) =>
+             serializeCommandIngressForActor(actorId, async () => {
+               activation.assertActive();
+-              return settlePluginTurn(actorId, await submitTurn(actorId, [], { lane: "UserVisible", activation }), "UserVisible", new Set(), (turn) => acceptUiPatches(instanceId, turn), false, activation, call, undefined, undefined, undefined, park);
++              if (pendingSnapshotReads.has(actorId)) console.debug("[snapshot-park] drain-admitted");
++              const initialTurn = await submitTurn(actorId, [], { lane: "UserVisible", activation });
++              if (pendingSnapshotReads.has(actorId)) console.debug("[snapshot-park] drain-initial", wireTurnStatusTag(initialTurn.status), initialTurn.effects.map(effect => effect.tag));
++              return settlePluginTurn(actorId, initialTurn, "UserVisible", new Set(), (turn) => acceptUiPatches(instanceId, turn), false, activation, call, undefined, undefined, undefined, park);
+             }, "UserVisible"), false,
+           );
+           if (pendingSnapshotReads.has(actorId)) console.debug("[snapshot-park] bounded-drain", wireTurnStatusTag(settled.status), settled.effects.map(effect => effect.tag), park.parked);
+           publishDrainTurn(instanceId, settled, documentPort);
+           return { status: park.parked ? "idle" : settled.status, nextWake: settled.nextWake };
+-        }, yieldPluginUiContinuation);
++        }, async () => {
++          if (live() && pendingSnapshotReads.has(requireActorId(instanceId))) console.debug("[snapshot-park] drain-yield-start");
++          await yieldPluginUiContinuation();
++          if (live() && pendingSnapshotReads.has(requireActorId(instanceId))) console.debug("[snapshot-park] drain-yield-end");
++        });
+       } while (rearmedDrains.has(instanceId) && live());
+     } catch (error) {
+       if (error instanceof SemioFaultError) publishOperationFault(instanceId, error);

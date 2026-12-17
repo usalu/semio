@@ -1,0 +1,9 @@
+{
+  "appId": "s.bim.model@1/*#editor",
+  "actions": [
+    "gestureTurn", "gestureTurnBack", "gestureQuarter", "gestureMirror", "gestureNext",
+    "gesturePrevious", "gestureRaise", "gestureLower", "gestureSystem"
+  ],
+  "audience": "input",
+  "inPalette": false
+}

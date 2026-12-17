@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import treeSchema from "../../🧬️schema/🔣️.json" with {type:"json"};
-import {readyStallTrackerV1,readyParseUnixTableV1,readyParseWindowsTableV1,readyReadTableV1,readyReadTreeV1,readyTaskkillArgumentsV1,readyWriteTreeV1,type ReadyKnownV1,type ReadyProcessV1} from "../../🟦️.ts";
+import {readyStallTrackerV1,readyParseUnixTableV1,readyParseWindowsTableV1,readyReadRowsV1,readyReadTreeV1,readyTaskkillArgumentsV1,readyWriteTreeV1,type ReadyKnownV1,type ReadyProcessV1} from "../../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
 import {LEASE_OWNER_ENVIRONMENT_V1,leaseRegistryRootV1} from "../../../../../../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🗂️registry/🟦️.ts";
@@ -96,7 +96,7 @@ posix("real processes: a root with a detached grandchild whose parent exited is 
  const orphan=await new Promise<number>(done=>{let out="";child.stdout.on("data",chunk=>{out+=String(chunk);if(out.includes("\n"))done(Number(out.trim()));});});
  try{
   await wait(300);
-  const table=await readyReadTableV1(),row=table.find(each=>each.pid===orphan)!;
+  const table=await readyReadRowsV1(),row=table.find(each=>each.pid===orphan)!;
   expect(row.name).toBe("sleep");
   const stuck=await readyStopV1({root:{pid:orphan,startMs:row.startMs},kill:()=>undefined,sleep:async()=>undefined});
   expect(stuck.survivors.map(member=>[member.pid,member.name])).toEqual([[orphan,"sleep"]]);expect(stuck.passes).toBe(C.stopAttempts);expect(alive(orphan)).toBe(true);
@@ -113,7 +113,7 @@ posix("real processes: the roster an earlier try left behind is stopped before t
  const directory=temp("roster"),sleeper=spawn("sleep",["300"],{stdio:"ignore",detached:true});sleeper.unref();
  try{
   await wait(200);
-  const row=(await readyReadTableV1()).find(each=>each.pid===sleeper.pid)!;
+  const row=(await readyReadRowsV1()).find(each=>each.pid===sleeper.pid)!;
   readyWriteTreeV1(directory,"dependencies",{pid:1_999_999,startMs:1},[{pid:row.pid,startMs:row.startMs,name:"sleep"}],Date.now());
   const said:string[]=[],kept=await readySweepRostersV1({directory,kill:()=>undefined,sleep:async()=>undefined,say:line=>said.push(line)});
   expect(kept.survivors.map(member=>member.pid)).toEqual([sleeper.pid!]);expect(readyReadTreeV1(directory,"dependencies")!.processes.map(member=>member.pid)).toEqual([sleeper.pid!]);expect(alive(sleeper.pid!)).toBe(true);
@@ -127,14 +127,14 @@ posix("real processes: the roster an earlier try left behind is stopped before t
 
 posix("a resident host is spared by its own descriptor even without a registry entry: the live pid that started no later than the descriptor says, not a stopping host, a reused pid or a damaged descriptor",async()=>{
  const directory=temp("hosts"),spawned:number[]=[];
- const launch=async():Promise<{pid:number;startMs:number}>=>{const child=spawn("sleep",["300"],{stdio:"ignore",detached:true});child.unref();spawned.push(child.pid!);await wait(150);const row=(await readyReadTableV1()).find(each=>each.pid===child.pid)!;return{pid:row.pid,startMs:row.startMs};};
+ const launch=async():Promise<{pid:number;startMs:number}>=>{const child=spawn("sleep",["300"],{stdio:"ignore",detached:true});child.unref();spawned.push(child.pid!);await wait(150);const row=(await readyReadRowsV1()).find(each=>each.pid===child.pid)!;return{pid:row.pid,startMs:row.startMs};};
  try{
   const live=await launch(),stopping=await launch(),old=await launch(),late=await launch();
   const write=(tag:string,value:unknown)=>writeFileSync(join(directory,`host-${tag}.json`),typeof value==="string"?value:JSON.stringify(value));
   write("aa01",{v:1,pid:live.pid,startedAt:live.startMs+9000});write("aa02",{v:1,pid:stopping.pid,startedAt:live.startMs+9000,stopping:true});
   write("aa03",{v:1,pid:old.pid,startedAt:old.startMs+C.hostStartWindowMilliseconds+60000});write("aa04",{v:1,pid:late.pid,startedAt:late.startMs-60000});
   write("aa05","{not json");write("aa06",{v:1,pid:2147483000,startedAt:Date.now()});writeFileSync(join(directory,"other.json"),JSON.stringify({pid:live.pid,startedAt:live.startMs}));
-  const table=await readyReadTableV1();
+  const table=await readyReadRowsV1();
   expect(readyHostPidsV1(table,[directory,join(directory,"missing")])).toEqual(new Set([live.pid]));
   expect(readySharedPidsV1([],table,C,undefined,[directory])).toEqual(new Set([live.pid]));
   expect(readyHostDirectoriesV1("/tmp/x","501","darwin")).toEqual(["/tmp/x/semio-repo/501","/tmp/x/sr501"]);expect(readyHostDirectoriesV1("C:\\t","501","win32")).toEqual([]);
@@ -146,7 +146,7 @@ posix("real processes: only the registry orphan that carries the owner token of 
  const spawned:number[]=[],started=Date.now(),token=readyOwnerTokenV1(root,"tools",started-30000),other=readyOwnerTokenV1(root,"workspace",started-30000);
  const launch=async():Promise<{pid:number;startMs:number}>=>{
   const child=spawn("sleep",["300"],{stdio:"ignore",detached:true});child.unref();spawned.push(child.pid!);await wait(150);
-  const row=(await readyReadTableV1()).find(each=>each.pid===child.pid)!;return{pid:row.pid,startMs:row.startMs};
+  const row=(await readyReadRowsV1()).find(each=>each.pid===child.pid)!;return{pid:row.pid,startMs:row.startMs};
  };
  const repo="fed0aa7c7c00cedaa8abc3ae7c9a032a8655b5ef9d0d37095feddf0e08b75442";
  const register=(who:{pid:number;startMs:number},options:{owner?:string;command?:string;startMs?:number}={})=>writeFileSync(join(folder,`${who.pid}-${who.startMs}.json`),JSON.stringify({version:1,pid:who.pid,startedAtMs:options.startMs??who.startMs,updatedAtMs:Date.now(),command:options.command??`${repo} show projects`,directory:join(root,".cache","b","l","m","data"),...options.owner===undefined?{}:{owner:options.owner},holds:[{resource:"native-fixed-image:x",mode:"shared",sinceMs:who.startMs,task:1}],waits:[]}));
@@ -154,11 +154,13 @@ posix("real processes: only the registry orphan that carries the owner token of 
   const orphan=await launch(),second=await launch(),agent=await launch(),service=await launch(),elsewhere=await launch(),reused=await launch();
   register(orphan,{owner:token});register(second,{owner:token});register(agent);register(service,{owner:token,command:`${repo} service host run`});register(elsewhere,{owner:other});register(reused,{owner:token,startMs:reused.startMs-3_600_000});
   const windows=[{stage:"tools",startedMs:started-30000,endedMs:Date.now()+1000}],say:string[]=[],explained:string[]=[];
-  expect(readySharedPidsV1(readyRegistryEntriesV1(registry),await readyReadTableV1(),C,undefined,[])).toEqual(new Set([service.pid]));
+  expect(readySharedPidsV1(readyRegistryEntriesV1(registry),await readyReadRowsV1(),C,undefined,[])).toEqual(new Set([service.pid]));
   const none=await readyReapOrphansV1({registryRoot:registry,root,windows:[],human:null,stage:null,stageName:"tools",kind:"registry"});
   expect(none.reaped,"no stopped try, nothing is reaped").toEqual([]);
   const human=await readyReapOrphansV1({registryRoot:registry,root,windows,human:{startedMs:started-1000},stage:null,stageName:"tools",kind:"registry"});
   expect(human.reaped,"inside the working window of a person nothing is reaped").toEqual([]);
+  const lost:string[]=[],blind=await readyReapOrphansV1({registryRoot:registry,root,windows,human:{startedMs:started-9_000_000},stage:null,stageName:"tools",kind:"registry",say:line=>lost.push(line),table:async()=>({state:"unknown",reason:"timeout",seconds:20})});
+  expect([blind.reaped,blind.survivors,lost.length,lost[0]?.includes(" / ")],"an unknown table reaps nothing and says why in both languages").toEqual([[],[],1,true]);
   const result=await readyReapOrphansV1({registryRoot:registry,root,windows,human:{startedMs:started-9_000_000},stage:null,stageName:"tools",kind:"registry",directory,say:line=>say.push(line),explain:lines=>explained.push(...lines)});
   expect(result.reaped.map(row=>row.pid).sort((a,b)=>a-b)).toEqual([orphan.pid,second.pid].sort((a,b)=>a-b));
   for(let waited=0;waited<3000&&alive(orphan.pid);waited+=50)await wait(50);
@@ -177,7 +179,7 @@ posix("real processes: a stop asks with SIGTERM and waits, a process that ends b
  const directory=temp("grace"),spawned:number[]=[];
  const launch=async(script:string):Promise<{pid:number;startMs:number}>=>{
   const child=spawn("sh",["-c",script],{stdio:"ignore",detached:true});child.unref();spawned.push(child.pid!);await wait(300);
-  const row=(await readyReadTableV1()).find(each=>each.pid===child.pid)!;return{pid:row.pid,startMs:row.startMs};
+  const row=(await readyReadRowsV1()).find(each=>each.pid===child.pid)!;return{pid:row.pid,startMs:row.startMs};
  };
  try{
   const polite=await launch("exec sleep 300"),stubborn=await launch('trap "" TERM; while :; do sleep 1; done');
@@ -197,7 +199,7 @@ posix("real processes: a spared service and everything below it survives a stop 
  const child=spawn("sh",["-c","sleep 300 & sleep 301 & wait"],{stdio:"ignore",detached:true}),spawned:number[]=[child.pid!];child.unref();
  try{
   await wait(400);
-  const rows=await readyReadTableV1(),root=rows.find(each=>each.pid===child.pid)!,below=rows.filter(each=>each.ppid===root.pid);
+  const rows=await readyReadRowsV1(),root=rows.find(each=>each.pid===child.pid)!,below=rows.filter(each=>each.ppid===root.pid);
   expect(below.length).toBe(2);spawned.push(...below.map(each=>each.pid));
   const result=await readyStopV1({root:{pid:root.pid,startMs:root.startMs},spare:()=>new Set([below[0]!.pid]),policy:{...C,settleMilliseconds:0},group:root.pid});
   expect(alive(below[0]!.pid),"the spared child lives, and the group is not signalled").toBe(true);
@@ -245,4 +247,10 @@ test("the input staging and verification of a native artifact publish a growing 
  expect(fresh).toEqual([true,true,true,true]);
  const standing=readyStallTrackerV1(),old=(k:number)=>`[script] {"owner":"repository:build","command":"repository:command","stage":"running","activity":{"resource":"native-artifact-input-stage","mode":"exclusive","elapsedMs":${k}}}`;
  expect([1,2,3].map(k=>standing.observe([old(k)]))).toEqual([true,false,false]);
+});
+
+test("a stop on an unknown table signals nobody and is not verified, and an unknown read is not an empty one",async()=>{
+ const start=Date.now()-60000,signalled:number[]=[];
+ const result=await readyStopV1({self:99,sleep:async()=>undefined,table:async()=>({state:"unknown",reason:"timeout",seconds:20}),kill:pid=>{signalled.push(pid);},root:{pid:500,startMs:start}});
+ expect([signalled,result.verified,result.stopped,result.survivors]).toEqual([[],false,[],[]]);
 });

@@ -1,0 +1,11 @@
+annex	area_m2	rate_l_s_m2	total_m3_h	status
+en	100	0.12	43.2	pass
+en	100	0.12	43	fail
+en	100	0	43.2	unverified
+de	100	0.12	43.2	unverified
+en	100	0.10	36	pass
+en	100	0.15	54	pass
+en	100	0.099	54	unverified
+en	100	0.151	54	unverified
+en	100	0.12	0	fail
+en	0	0.12	43.2	unverified

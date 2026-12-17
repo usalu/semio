@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "single",
+      "directory": false,
+      "links": 1,
+      "sameDevice": true,
+      "result": "admit"
+    },
+    {
+      "name": "replaced",
+      "directory": false,
+      "links": 0,
+      "sameDevice": true,
+      "result": "conflict"
+    },
+    {
+      "name": "hardlink",
+      "directory": false,
+      "links": 2,
+      "sameDevice": true,
+      "result": "boundary"
+    },
+    {
+      "name": "wrong-volume",
+      "directory": false,
+      "links": 1,
+      "sameDevice": false,
+      "result": "boundary"
+    },
+    {
+      "name": "wrong-volume-unlinked",
+      "directory": false,
+      "links": 0,
+      "sameDevice": false,
+      "result": "boundary"
+    },
+    {
+      "name": "directory",
+      "directory": true,
+      "links": 0,
+      "sameDevice": true,
+      "result": "boundary"
+    }
+  ]
+}

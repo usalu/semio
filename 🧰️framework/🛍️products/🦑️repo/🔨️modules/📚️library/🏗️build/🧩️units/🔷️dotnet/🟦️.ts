@@ -3,7 +3,14 @@ import {join} from "node:path";
 import actionSchema from "./🏃️execution/🔣️.json" with {type:"json"};
 import {sha256V1} from "../🔏️key/🟦️.ts";
 import {compareCodePointsV1, sortedCodePointsV1, type UnitDependencyV1, type UnitGraphV1, type UnitsPolicyV1, type UnitV1} from "../🕸️graph/🟦️.ts";
+import type {runToolV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import type {ExecuteOutcomeV1, ExecuteRequestV1} from "../🏃️engine/🟦️.ts";
+
+/** 🛂️ Runs the .NET unit alias through its registered provider under the language adapter's caller identity. */
+export async function runDotnetUnitToolV1(args: readonly string[], options: Omit<NonNullable<Parameters<typeof runToolV1>[2]>, "caller">) {
+  const {runToolV1} = await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts");
+  return runToolV1("dotnet", args, {...options, caller: import.meta.url});
+}
 
 /** 🔷️ What the planner reads from one SDK-style project file. */
 export type CsprojFactsV1 = {
@@ -101,7 +108,7 @@ export function planDotnetUnitsV1(snapshot: DotnetWorkspaceSnapshotV1, options: 
       dependencies: [...dependencies.values()].sort((a, b) => compareCodePointsV1(a.unit, b.unit)), externals: sortedCodePointsV1(project.packageReferences.map(row => "nuget:" + row)),
       interface: library ? {kind: "dotnet-reference-assembly"} : null, outputs: [`${project.assemblyName}.dll`], toolchain: {id: options.toolchain, parts: [`frameworks=${project.frameworks.join(";")}`, `configuration=${configuration}`, `nullable=${project.facts.properties.Nullable ?? ""}`, `lang=${project.facts.properties.LangVersion ?? ""}`]},
       action: {
-        argv: ["dotnet", project.test ? "test" : "build", project.csproj, "-c", configuration, "--nologo", "-p:ProduceReferenceAssembly=true", "-p:Deterministic=true", "-p:DeterministicSourcePaths=false", "-p:DebugType=none", "-p:UseSharedCompilation=false", "-p:BaseIntermediateOutputPath={out}/obj/", "-p:OutDir={out}/bin/"],
+        argv: [actionSchema.definitions.Rules.const.toolAlias, project.test ? "test" : "build", project.csproj, "-c", configuration, "--nologo", "-p:ProduceReferenceAssembly=true", "-p:Deterministic=true", "-p:DeterministicSourcePaths=false", "-p:DebugType=none", "-p:UseSharedCompilation=false", "-p:BaseIntermediateOutputPath={out}/obj/", "-p:OutDir={out}/bin/"],
         env: {DOTNET_CLI_TELEMETRY_OPTOUT: "1", DOTNET_NOLOGO: "1", MSBUILDDISABLENODEREUSE: "1", SEMIO_DOTNET_ASSEMBLY: project.assemblyName, SEMIO_BAZEL_INPUTS: "sources"},
       },
     };

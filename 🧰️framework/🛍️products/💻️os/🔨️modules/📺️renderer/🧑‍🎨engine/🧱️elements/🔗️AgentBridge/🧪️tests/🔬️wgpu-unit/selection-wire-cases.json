@@ -1,0 +1,12 @@
+{
+  "valid": [
+    {"instanceId": "23", "payload": {"version":1,"kind":"readLocalInteraction","ownerPluginId":"note","ownerWindowId":"paper"}},
+    {"instanceId": "23", "payload": {"version":1,"kind":"readLocalInteraction","ownerPluginId":"draw","ownerWindowId":"drawing"}}
+  ],
+  "invalid": [
+    {"instanceId": "023", "payload": {"version":1,"kind":"readLocalInteraction","ownerPluginId":"note","ownerWindowId":"paper"}},
+    {"instanceId": "23", "payload": {"version":1,"kind":"readLocalInteraction","ownerPluginId":"note","ownerWindowId":""}},
+    {"instanceId": "23", "payload": {"version":1,"kind":"command","ownerPluginId":"note","ownerWindowId":"paper"}},
+    {"instanceId": "23", "payload": {"version":2,"kind":"readLocalInteraction","ownerPluginId":"note","ownerWindowId":"paper"}}
+  ]
+}

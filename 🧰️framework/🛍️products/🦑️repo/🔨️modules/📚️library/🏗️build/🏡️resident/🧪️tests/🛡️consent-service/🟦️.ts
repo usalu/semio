@@ -91,7 +91,7 @@ test("a service whose forked child (the process a slice load runs in) is refused
 
 test("the mount boundary: a launchd service whose own sample meets EPERM at the reset marker of a cache image directory never binds, and the exit row names that marker; the same tree with ENOENT for it serves",async()=>{
   const root=join(home,"Documents","semio"),info=(directory:boolean)=>({isDirectory:()=>directory});
-  const tree:Record<string,string[]>={[root]:[".cache"],[root+"/.cache"]:["b"],[root+"/.cache/b"]:["fixed.dmg","image.json","m"],[root+"/.cache/b/m"]:[]};
+  const tree:Record<string,string[]>={[root]:[".cache"],[root+"/.cache"]:["b"],[root+"/.cache/b"]:["fixed.dir","image.json","m"],[root+"/.cache/b/m"]:[]};
   const list=async(path:string)=>{if(!tree[path])throw Object.assign(new Error("gone"),{code:"ENOENT"});return tree[path];};
   const stat=(code:string)=>async(path:string)=>{if(path.endsWith("/.reset.json"))throw Object.assign(new Error(path.endsWith("/b/.reset.json")?code:"ENOENT"),{code:path.endsWith("/b/.reset.json")?code:"ENOENT"});return info(Boolean(tree[path]));};
   const env={...environment("mount"),SEMIO_SERVICE_ROUTE:"launchd"},implementation=digest("impl-mount"),runtime=hostEndpointsV1(implementation,env),receipts=join(base,"receipts-mount");

@@ -1,0 +1,114 @@
+{
+  "binaryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "binaryBytes": 1024,
+  "cases": [
+    {
+      "title": "single binary",
+      "dispatcher": null,
+      "schema": true,
+      "verified": true
+    },
+    {
+      "title": "separate signed executable",
+      "dispatcher": {
+        "name": "repo-dispatch",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "bytes": 233
+      },
+      "schema": true,
+      "verified": true
+    },
+    {
+      "title": "missing extent",
+      "dispatcher": {
+        "name": "repo-dispatch",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "schema": false,
+      "verified": false
+    },
+    {
+      "title": "file path escape",
+      "dispatcher": {
+        "name": "../repo-dispatch",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "bytes": 233
+      },
+      "schema": false,
+      "verified": false
+    },
+    {
+      "title": "invalid digest",
+      "dispatcher": {
+        "name": "repo-dispatch",
+        "sha256": "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+        "bytes": 233
+      },
+      "schema": false,
+      "verified": false
+    },
+    {
+      "title": "nonpositive extent",
+      "dispatcher": {
+        "name": "repo-dispatch",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "bytes": 0
+      },
+      "schema": false,
+      "verified": false
+    },
+    {
+      "title": "wrong host suffix",
+      "dispatcher": {
+        "name": "repo-dispatch.exe",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "bytes": 233
+      },
+      "schema": true,
+      "verified": false
+    },
+    {
+      "title": "same bytes as frontend",
+      "dispatcher": {
+        "name": "repo-dispatch",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 1024
+      },
+      "schema": true,
+      "verified": false
+    },
+    {
+      "title": "Windows native pair",
+      "platform": "win32",
+      "dispatcher": {
+        "name": "repo-dispatch.exe",
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "bytes": 273
+      },
+      "schema": true,
+      "verified": true
+    },
+    {
+      "title": "Windows dispatcher missing executable suffix",
+      "platform": "win32",
+      "dispatcher": {
+        "name": "repo-dispatch",
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "bytes": 273
+      },
+      "schema": true,
+      "verified": false
+    },
+    {
+      "title": "Linux native pair",
+      "platform": "linux",
+      "dispatcher": {
+        "name": "repo-dispatch",
+        "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "bytes": 279
+      },
+      "schema": true,
+      "verified": true
+    }
+  ]
+}

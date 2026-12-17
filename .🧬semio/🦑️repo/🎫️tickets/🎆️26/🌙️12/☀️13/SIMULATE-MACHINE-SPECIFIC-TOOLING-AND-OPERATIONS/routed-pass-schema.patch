@@ -1,0 +1,76 @@
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs
+@@ -166,31 +166,41 @@
+-pub enum ProcessMeasure {
+-    /// ✂️ Subtractive: subtracts an arbitrary tool solid (e.g. a thin box as a saw blade).
+-    Cut { tool: WorkingSolid, pose: Pose },
+-    /// 🕳️ Subtractive: a cylinder of `radius`×`depth` subtracted at `pose` (axis = drill direction).
+-    Drill {
+-        #[dsl(unit = "m")]
+-        radius: f64,
+-        #[dsl(unit = "m")]
+-        depth: f64,
+-        pose: Pose,
+-    },
+-    /// 🔩️ Additive: fuses another component solid at `pose`.
+-    Attach { component: WorkingSolid, pose: Pose },
+-}
+-
+-impl ProcessMeasure {
+-    pub fn kind_slug(&self) -> &'static str {
+-        match self {
+-            ProcessMeasure::Cut { .. } => "cut",
+-            ProcessMeasure::Drill { .. } => "drill",
+-            ProcessMeasure::Attach { .. } => "attach",
+-        }
+-    }
+-
+-    pub fn pose(&self) -> &Pose {
+-        match self {
+-            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } => pose,
+-        }
+-    }
+-}
+-
++pub enum ProcessMeasure {
++    /// 🛤️ A vertical flat-end cutter following an authored planar centerline on the stock top.
++    RoutedPass {
++        #[dsl(unit = "m")]
++        diameter: f64,
++        #[dsl(unit = "m")]
++        depth: f64,
++        path: [[f64; 2]; 2],
++        pose: Pose,
++    },
++    /// ✂️ Subtractive: subtracts an arbitrary tool solid (e.g. a thin box as a saw blade).
++    Cut { tool: WorkingSolid, pose: Pose },
++    /// 🕳️ Subtractive: a cylinder of `radius`×`depth` subtracted at `pose` (axis = drill direction).
++    Drill {
++        #[dsl(unit = "m")]
++        radius: f64,
++        #[dsl(unit = "m")]
++        depth: f64,
++        pose: Pose,
++    },
++    /// 🔩️ Additive: fuses another component solid at `pose`.
++    Attach { component: WorkingSolid, pose: Pose },
++}
++
++impl ProcessMeasure {
++    pub fn kind_slug(&self) -> &'static str {
++        match self {
++            ProcessMeasure::RoutedPass { .. } => "routedPass",
++            ProcessMeasure::Cut { .. } => "cut",
++            ProcessMeasure::Drill { .. } => "drill",
++            ProcessMeasure::Attach { .. } => "attach",
++        }
++    }
++
++    pub fn pose(&self) -> &Pose {
++        match self {
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } => pose,
++        }
++    }
++}
++

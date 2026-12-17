@@ -137,7 +137,7 @@ fn run_view<B: TerminalBackend>(
         let sources = dash.poll_source_suggestions();
         let documents = dash.poll_documents(tui);
         let mut effect_changed=false;
-        for effect in std::mem::take(&mut dash.effects) { match effect { Effect::Copy(text) => { if let Err(error)=term.copy(&text){dash.record_io(dashboard_feedback::Operation::Copy,error);effect_changed=true;} }, Effect::OpenReady(url) => dash.begin_open_ready(&url) } }
+        for effect in std::mem::take(&mut dash.effects) { match effect { Effect::Copy(text) => { if let Err(error)=term.copy(&text){dash.record_io(dashboard_feedback::Operation::Copy,error);effect_changed=true;} }, Effect::OpenReady(request) => dash.begin_open_ready(&request, dashboard_cli::browser::Job::start) } }
         let expired = dash.expire_prefix(std::time::Instant::now());
         let agent_activity = dash.tick_agent_jobs();
         let ticked = tui.tick(now());
@@ -201,7 +201,7 @@ pub mod testing {
     pub use crate::controls::{connect, Controls};
     pub use dashboard_terminal_core::panes::{PreferenceJob, RowAction};
     pub use dashboard_terminal_core::sessions::Link;
-    pub use dashboard_terminal_core::windows::{stack_of, Body, Dashboard, Effect, Kind, LinkState, Place};
+    pub use dashboard_terminal_core::windows::{stack_of, Body, Dashboard, Effect, Kind, LinkState, Place, ReadyRequest};
     pub use dashboard_terminal_core::plane::{AgentRow, ClaimRow, Claims, ClaimsView, Conflict, GoalsView, TicketScope, TicketsView, Work};
 
     /// 🏃️ Runs the view loop on a backend the law owns, so no real terminal is needed.

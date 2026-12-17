@@ -6,12 +6,11 @@ use crate::mutations::{ordered_index, Wfc2dMutation, KINDS};
 /// what keeps the catalog, the grammar keyword list and the binary tag order honest against it.
 #[test]
 fn kinds_are_the_declared_roster() {
-    assert_eq!(KINDS.len(), 21);
+    assert_eq!(KINDS.len(), 20);
     assert_eq!(KINDS[0], "change-seed");
     assert_eq!(KINDS[14], "delete-rule");
     assert_eq!(KINDS[16], "set-slot-positions");
     assert_eq!(KINDS[19], "change-edge-relation");
-    assert_eq!(KINDS[20], "change-solver");
     let mut sorted = KINDS.to_vec();
     sorted.sort_unstable();
     sorted.dedup();
@@ -54,7 +53,6 @@ fn every_mutation_round_trips_through_both_op_codecs() {
         crate::mutations::change_tile_label("room".into(), Some("Room".into())),
         crate::mutations::change_rule("rule-room-room".into(), "room".into(), "room".into(), Some("above".into()), false),
         crate::mutations::change_edge_relation("edge-a-corridor".into(), "above".into()),
-        crate::mutations::change_solver(crate::schema::snapshot::Wfc2dSolver { heuristic: crate::schema::snapshot::Wfc2dHeuristic::Scanline, max_backtracks: Some(64), restart: crate::schema::snapshot::Wfc2dRestart { kind: crate::schema::snapshot::Wfc2dRestartKind::Geometric, base: Some(2), factor: Some(1.5) }, max_attempts: 4 }),
     ];
     assert_eq!(mutations.len(), KINDS.len());
     for mutation in &mutations {

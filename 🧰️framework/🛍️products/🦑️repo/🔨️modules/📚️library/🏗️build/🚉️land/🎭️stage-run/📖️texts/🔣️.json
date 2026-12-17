@@ -42,6 +42,10 @@
       "en": "stage lock takes no files: it regenerates every Cargo.lock the staged manifests affect",
       "de": "stage lock nimmt keine Dateien: es erzeugt jede Cargo.lock neu, die die vorbereiteten Manifeste betrifft"
     },
+    "cargo.source-changed": {
+      "en": "[stage] The stage or its Cargo overlay changed during the check.",
+      "de": "[stage] Die Stage oder ihr Cargo-Overlay hat sich während der Prüfung geändert."
+    },
     "cargo.arguments": {
       "en": "stage cargo needs the Cargo command after --, for example: repo stage cargo ./stage -- check -p <crate>",
       "de": "stage cargo braucht den Cargo-Befehl nach --, zum Beispiel: repo stage cargo ./stage -- check -p <Crate>"

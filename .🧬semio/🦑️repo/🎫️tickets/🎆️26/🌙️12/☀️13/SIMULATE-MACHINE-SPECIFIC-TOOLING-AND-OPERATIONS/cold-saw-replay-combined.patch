@@ -1,0 +1,756 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs	
+@@ -292,6 +292,8 @@
+     ChainBarCrosscut { family:ChainBarFamily, kerf:f64, bar_length:f64, max_cut_depth:f64, bar_width:f64, nose_radius:f64, upper_clearance:f64, lower_clearance:f64, housing:[f64;3], handle:[f64;3], station:f64, feed:[f64;2] },
+     /// 💎️ Separates certified concrete with a descending tangent-continuous wire.
+     DiamondWireCrosscut { wire_diameter: f64, wire_span: f64, max_section: f64, guide_offset: f64, return_offset: f64, approach_clearance: f64, exit_clearance: f64, guide_pitch_radius: f64, drive_pitch_radius: f64, guide_width: f64, drive_width: f64, side_clearance: f64, rail_half_width: f64, drive_housing: [f64; 3], station: f64 },
++    /// 🪚️ Crosscuts certified steel by a zero-miter pivoting cold saw.
++    ColdSawCrosscut { blade_radius:f64, kerf:f64, arm_length:f64, spindle_radius:f64, spindle_width:f64, guard_width:f64, guard_height:f64, arm_width:f64, max_width:f64, max_height:f64, min_clamp_length:f64, min_offcut_length:f64, vise_clearance:f64, jaw_thickness:f64, jaw_length:f64, slot_width:f64, slot_clearance:f64, pivot_height:f64, pivot_offset_x:f64, start_angle:f64, end_angle:f64, pivot_size:[f64;3], slot_x:[f64;2], station:f64 },
+     /// 🪚️ Crosscuts an aligned steel member at a world X station.
+     HorizontalBandCrosscut { kerf:f64, blade_width:f64, throat_depth:f64, max_cut_height:f64, minimum_clamp_length:f64, minimum_offcut_length:f64, approach_clearance:f64, station:f64 },
+     /// ↔️ Translates one live member along world axes.
+@@ -340,6 +342,7 @@
+             ProcessMeasure::DadoCut { .. } => "dadoCut",
+             ProcessMeasure::PlungeGroove { .. } => "plungeGroove",
+             ProcessMeasure::ChainBarCrosscut { .. } => "chainBarCrosscut",
++            ProcessMeasure::ColdSawCrosscut { .. } => "coldSawCrosscut",
+             ProcessMeasure::DiamondWireCrosscut { .. } => "diamondWireCrosscut",
+             ProcessMeasure::HorizontalBandCrosscut { .. } => "horizontalBandCrosscut",
+             ProcessMeasure::TwistDrill { .. } => "twistDrill",
+@@ -351,7 +354,7 @@
+     pub fn pose(&self) -> Option<&Pose> {
+         match self {
+             ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } | ProcessMeasure::AnnularDrill { pose, .. } | ProcessMeasure::ThroughProfile { pose, .. } | ProcessMeasure::PlaceMember { pose, .. } | ProcessMeasure::SpotWeld { pose, .. } | ProcessMeasure::BlindRivet { pose, .. } | ProcessMeasure::TwistDrill { pose, .. } => Some(pose),
+-            ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } | ProcessMeasure::ChainBarCrosscut { .. } | ProcessMeasure::DiamondWireCrosscut { .. } => None,
++            ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } | ProcessMeasure::ChainBarCrosscut { .. } | ProcessMeasure::DiamondWireCrosscut { .. } | ProcessMeasure::ColdSawCrosscut { .. } => None,
+         }
+     }
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs	
+@@ -72,6 +72,7 @@
+     DadoCut,
+     PlungeGroove,
+     ChainBarCrosscut,
++    ColdSawCrosscut,
+     DiamondWireCrosscut,
+     HorizontalBandCrosscut,
+     BandSawCurve,
+@@ -355,6 +356,8 @@
+     ChainBarCrosscut { family:ChainBarFamily, kerf:String, bar_length:String, max_cut_depth:String, bar_width:String, nose_radius:String, upper_clearance:String, lower_clearance:String, housing:[String;3], handle:[String;3] },
+     /// 💠️ Installed wire, pitch circles, guides, drive, and support bindings.
+     DiamondWireCrosscut { wire_diameter: String, wire_span: String, max_section: String, guide_offset: String, return_offset: String, approach_clearance: String, exit_clearance: String, guide_pitch_radius: String, drive_pitch_radius: String, guide_width: String, drive_width: String, side_clearance: String, rail_half_width: String, drive_housing: [String; 3] },
++    /// 🪚️ Installed pivoting saw, clamp and table-slot parameter bindings.
++    ColdSawCrosscut { blade_radius:String, kerf:String, arm_length:String, spindle_radius:String, spindle_width:String, guard_width:String, guard_height:String, arm_width:String, max_width:String, max_height:String, min_clamp_length:String, min_offcut_length:String, vise_clearance:String, jaw_thickness:String, jaw_length:String, slot_width:String, slot_clearance:String, pivot_height:String, pivot_offset_x:String, start_angle:String, end_angle:String, pivot_size:[String;3], slot_x:[String;2] },
+     /// 🪚️ Horizontal band, vise, and travel capability bindings.
+     HorizontalBandCrosscut { kerf:String, blade_width:String, throat_depth:String, max_cut_height:String, minimum_clamp_length:String, minimum_offcut_length:String, approach_clearance:String },
+     /// 🔥 Process, ignition mode, nozzle and pass-capacity parameter ids.
+@@ -395,6 +398,7 @@
+             Self::DadoCut { radius,width,exposure,remaining_web,travel } => vec![(radius,Length),(width,Length),(exposure,Length),(remaining_web,Length),(travel,Length)],
+             Self::PlungeGroove { radius,kerf,depth,min_web,travel } => vec![(radius,Length),(kerf,Length),(depth,Length),(min_web,Length),(travel,Length)],
+             Self::ChainBarCrosscut { kerf,bar_length,max_cut_depth,bar_width,nose_radius,upper_clearance,lower_clearance,housing,handle,.. } => vec![(kerf,Length),(bar_length,Length),(max_cut_depth,Length),(bar_width,Length),(nose_radius,Length),(upper_clearance,Length),(lower_clearance,Length),(&housing[0],Length),(&housing[1],Length),(&housing[2],Length),(&handle[0],Length),(&handle[1],Length),(&handle[2],Length)],
++            Self::ColdSawCrosscut { blade_radius,kerf,arm_length,spindle_radius,spindle_width,guard_width,guard_height,arm_width,max_width,max_height,min_clamp_length,min_offcut_length,vise_clearance,jaw_thickness,jaw_length,slot_width,slot_clearance,pivot_height,pivot_offset_x,start_angle,end_angle,pivot_size,slot_x } => vec![(blade_radius,Length),(kerf,Length),(arm_length,Length),(spindle_radius,Length),(spindle_width,Length),(guard_width,Length),(guard_height,Length),(arm_width,Length),(max_width,Length),(max_height,Length),(min_clamp_length,Length),(min_offcut_length,Length),(vise_clearance,Length),(jaw_thickness,Length),(jaw_length,Length),(slot_width,Length),(slot_clearance,Length),(pivot_height,Length),(pivot_offset_x,Length),(start_angle,Angle),(end_angle,Angle),(&pivot_size[0],Length),(&pivot_size[1],Length),(&pivot_size[2],Length),(&slot_x[0],Length),(&slot_x[1],Length)],
+             Self::DiamondWireCrosscut { wire_diameter, wire_span, max_section, guide_offset, return_offset, approach_clearance, exit_clearance, guide_pitch_radius, drive_pitch_radius, guide_width, drive_width, side_clearance, rail_half_width, drive_housing } => vec![(wire_diameter, Length), (wire_span, Length), (max_section, Length), (guide_offset, Length), (return_offset, Length), (approach_clearance, Length), (exit_clearance, Length), (guide_pitch_radius, Length), (drive_pitch_radius, Length), (guide_width, Length), (drive_width, Length), (side_clearance, Length), (rail_half_width, Length), (&drive_housing[0], Length), (&drive_housing[1], Length), (&drive_housing[2], Length)],
+             Self::HorizontalBandCrosscut { kerf,blade_width,throat_depth,max_cut_height,minimum_clamp_length,minimum_offcut_length,approach_clearance } => vec![(kerf,Length),(blade_width,Length),(throat_depth,Length),(max_cut_height,Length),(minimum_clamp_length,Length),(minimum_offcut_length,Length),(approach_clearance,Length)],
+             Self::ThroughProfile { kerf, nozzle_diameter, standoff, max_standoff, max_thickness, max_length, .. } => vec![(kerf, Length), (nozzle_diameter, Length), (standoff, Length), (max_standoff, Length), (max_thickness, Length), (max_length, Length)],
+@@ -420,6 +424,7 @@
+             MeasureRecipe::DadoCut { .. } => MeasureKind::DadoCut,
+             MeasureRecipe::PlungeGroove { .. } => MeasureKind::PlungeGroove,
+             MeasureRecipe::ChainBarCrosscut { .. } => MeasureKind::ChainBarCrosscut,
++            MeasureRecipe::ColdSawCrosscut { .. } => MeasureKind::ColdSawCrosscut,
+             MeasureRecipe::DiamondWireCrosscut { .. } => MeasureKind::DiamondWireCrosscut,
+             MeasureRecipe::HorizontalBandCrosscut { .. } => MeasureKind::HorizontalBandCrosscut,
+             MeasureRecipe::BandSawCurve { .. } => MeasureKind::BandSawCurve,
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
+@@ -35,7 +35,7 @@
+ #[path = "🌀️twist-drill-planning/🦀️.rs"]
+ pub mod twist_drill;
+ pub use semio_s_artifact_process_process3d_machine_planning::move_member;
+-pub use semio_s_artifact_process_process3d_machine_planning::{chain_bar,dado,diamond_wire,horizontal_band,plunge_groove};
++pub use semio_s_artifact_process_process3d_machine_planning::{chain_bar,cold_saw,dado,diamond_wire,horizontal_band,plunge_groove};
+ #[path = "."]
+ pub mod bounds {
+     #[path = "📦bounds/🦀️.rs"]
+@@ -50,7 +50,7 @@
+ }
+ #[path = "🌳tree/🧮️evaluation/🦀️.rs"]
+ mod evaluation;
+-pub use evaluation::{chain_crosscut_placement_at,diamond_wire_placement_at,horizontal_band_placement_at,plunge_placement_at,dado_placement_at, move_member_bounds_at, twist_drill_plan_at, blind_rivet_plan_at, blind_rivet_preview_at, RivetJoint, preview_spot_weld_at, validate_spot_weld_at, SpotJoint, validate_member_placement_at, through_profile_plan_at, validate_through_profile_at, snap_profile_edge_at, profile_stock_supported, annular_drill_plan_at, validate_annular_drill_at, band_saw_plan_at, validate_band_saw_at, snap_band_saw_edge_at, air_bend_plan_at, validate_air_bend_at, shear_plan_at, validate_shear_at, validate_vibration_at, validate_countersink_at, InstalledTool, validate_tool_change_at, process_tree, processed_mesh, processed_pieces, processed_volume, replay_tree, ProcessKernelReplay, ProcessPreviewReplay, ProcessTreeReplay, ProcessedPiece, ReplayedPiece};
++pub use evaluation::{cold_saw_placement_at,chain_crosscut_placement_at,diamond_wire_placement_at,horizontal_band_placement_at,plunge_placement_at,dado_placement_at, move_member_bounds_at, twist_drill_plan_at, blind_rivet_plan_at, blind_rivet_preview_at, RivetJoint, preview_spot_weld_at, validate_spot_weld_at, SpotJoint, validate_member_placement_at, through_profile_plan_at, validate_through_profile_at, snap_profile_edge_at, profile_stock_supported, annular_drill_plan_at, validate_annular_drill_at, band_saw_plan_at, validate_band_saw_at, snap_band_saw_edge_at, air_bend_plan_at, validate_air_bend_at, shear_plan_at, validate_shear_at, validate_vibration_at, validate_countersink_at, InstalledTool, validate_tool_change_at, process_tree, processed_mesh, processed_pieces, processed_volume, replay_tree, ProcessKernelReplay, ProcessPreviewReplay, ProcessTreeReplay, ProcessedPiece, ReplayedPiece};
+ #[path = "."]
+ pub mod standards {
+     #[path = "."]
+@@ -231,7 +231,7 @@
+         ProcessMeasure::Cut { tool, pose } => solid_for_spec(kernel, tool, pose),
+         ProcessMeasure::Drill { radius, depth, pose } => solid_for_spec(kernel, &WorkingSolid::Cylinder { radius: *radius, height: *depth }, pose),
+         ProcessMeasure::Attach { component, pose } => solid_for_spec(kernel, component, pose),
+-        ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::ChainBarCrosscut { .. } | ProcessMeasure::DiamondWireCrosscut { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } =>
++        ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::ChainBarCrosscut { .. } | ProcessMeasure::DiamondWireCrosscut { .. } | ProcessMeasure::ColdSawCrosscut { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } =>
+             Err(BrepError::Operation("operation requires a stock-dependent cutter plan".into())),
+         ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } => Err(BrepError::Operation("operation has no material tool solid".into())),
+     }
+@@ -346,6 +346,11 @@
+     selected_stock_rule_context([plan.pieces[0][0], plan.pieces[1][1]])
+ }
+ 
++/// 📏️ Applies installed cold-saw rules to the complete certified input section.
++pub fn cold_saw_rule_context(plan: &cold_saw::ColdSawPlan) -> ValidationContext {
++    selected_stock_rule_context([plan.pieces[0][0],plan.pieces[1][1]])
++}
++
+ fn selected_stock_rule_context([min,max]:[[f64;3];2]) -> ValidationContext {
+     let [stock_width,stock_depth,stock_height] = std::array::from_fn(|axis| max[axis]-min[axis]);
+     ValidationContext { stock_width,stock_depth,stock_height,placement:None }
+@@ -572,7 +577,7 @@
+         }
+         ProcessMeasure::Attach { component, .. } => solid_volume(component),
+         ProcessMeasure::DadoCut { width, exposure, feed: [start,end], .. } => width * exposure * (end-start).max(0.0),
+-        ProcessMeasure::MoveMember { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::ChainBarCrosscut { .. } | ProcessMeasure::DiamondWireCrosscut { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } => 0.0,
++        ProcessMeasure::MoveMember { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::ChainBarCrosscut { .. } | ProcessMeasure::DiamondWireCrosscut { .. } | ProcessMeasure::ColdSawCrosscut { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } => 0.0,
+     }
+ }
+ 
+@@ -710,6 +715,7 @@
+         MeasureRecipe::DadoCut { radius,width,exposure,remaining_web,travel } => ProcessMeasure::DadoCut { radius:value(radius),width:value(width),exposure:value(exposure),remaining_web:value(remaining_web),travel:value(travel),feed:[0.0,0.0],fence:0.0 },
+         MeasureRecipe::PlungeGroove { radius,kerf,depth,min_web,travel } => ProcessMeasure::PlungeGroove { radius:value(radius),kerf:value(kerf),depth:value(depth),min_web:value(min_web),travel:value(travel),start:[0.0;3],end:[0.0;3] },
+         MeasureRecipe::ChainBarCrosscut { family,kerf,bar_length,max_cut_depth,bar_width,nose_radius,upper_clearance,lower_clearance,housing,handle } => ProcessMeasure::ChainBarCrosscut { family:*family,kerf:value(kerf),bar_length:value(bar_length),max_cut_depth:value(max_cut_depth),bar_width:value(bar_width),nose_radius:value(nose_radius),upper_clearance:value(upper_clearance),lower_clearance:value(lower_clearance),housing:housing.each_ref().map(|id|value(id)),handle:handle.each_ref().map(|id|value(id)),station:0.0,feed:[0.0;2] },
++        MeasureRecipe::ColdSawCrosscut { blade_radius,kerf,arm_length,spindle_radius,spindle_width,guard_width,guard_height,arm_width,max_width,max_height,min_clamp_length,min_offcut_length,vise_clearance,jaw_thickness,jaw_length,slot_width,slot_clearance,pivot_height,pivot_offset_x,start_angle,end_angle,pivot_size,slot_x } => ProcessMeasure::ColdSawCrosscut { blade_radius:value(blade_radius),kerf:value(kerf),arm_length:value(arm_length),spindle_radius:value(spindle_radius),spindle_width:value(spindle_width),guard_width:value(guard_width),guard_height:value(guard_height),arm_width:value(arm_width),max_width:value(max_width),max_height:value(max_height),min_clamp_length:value(min_clamp_length),min_offcut_length:value(min_offcut_length),vise_clearance:value(vise_clearance),jaw_thickness:value(jaw_thickness),jaw_length:value(jaw_length),slot_width:value(slot_width),slot_clearance:value(slot_clearance),pivot_height:value(pivot_height),pivot_offset_x:value(pivot_offset_x),start_angle:value(start_angle),end_angle:value(end_angle),pivot_size:pivot_size.each_ref().map(|id|value(id)),slot_x:slot_x.each_ref().map(|id|value(id)),station:0.0 },
+         MeasureRecipe::DiamondWireCrosscut { wire_diameter, wire_span, max_section, guide_offset, return_offset, approach_clearance, exit_clearance, guide_pitch_radius, drive_pitch_radius, guide_width, drive_width, side_clearance, rail_half_width, drive_housing } => ProcessMeasure::DiamondWireCrosscut { wire_diameter: value(wire_diameter), wire_span: value(wire_span), max_section: value(max_section), guide_offset: value(guide_offset), return_offset: value(return_offset), approach_clearance: value(approach_clearance), exit_clearance: value(exit_clearance), guide_pitch_radius: value(guide_pitch_radius), drive_pitch_radius: value(drive_pitch_radius), guide_width: value(guide_width), drive_width: value(drive_width), side_clearance: value(side_clearance), rail_half_width: value(rail_half_width), drive_housing: drive_housing.each_ref().map(|id| value(id)), station: 0.0 },
+         MeasureRecipe::HorizontalBandCrosscut { kerf,blade_width,throat_depth,max_cut_height,minimum_clamp_length,minimum_offcut_length,approach_clearance } => ProcessMeasure::HorizontalBandCrosscut { kerf:value(kerf),blade_width:value(blade_width),throat_depth:value(throat_depth),max_cut_height:value(max_cut_height),minimum_clamp_length:value(minimum_clamp_length),minimum_offcut_length:value(minimum_offcut_length),approach_clearance:value(approach_clearance),station:0.0 },
+         MeasureRecipe::ThroughProfile { process, edge_start, kerf, nozzle_diameter, standoff, max_standoff, max_thickness, max_length } => ProcessMeasure::ThroughProfile { process: *process, edge_start: *edge_start, kerf: value(kerf), nozzle_diameter: value(nozzle_diameter), standoff: value(standoff), max_standoff: value(max_standoff), max_thickness: value(max_thickness), max_length: value(max_length), path: [[0.0; 2]; 2], pose: Pose::default() },
+@@ -719,7 +725,7 @@
+     if let Some(position) = position {
+         let pose = match &mut measure {
+             ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } | ProcessMeasure::AnnularDrill { pose, .. } | ProcessMeasure::ThroughProfile { pose, .. } | ProcessMeasure::PlaceMember { pose, .. } | ProcessMeasure::SpotWeld { pose, .. } | ProcessMeasure::BlindRivet { pose, .. } | ProcessMeasure::TwistDrill { pose, .. } => Some(pose),
+-            ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::ChainBarCrosscut { .. } | ProcessMeasure::DiamondWireCrosscut { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } => None,
++            ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::ChainBarCrosscut { .. } | ProcessMeasure::DiamondWireCrosscut { .. } | ProcessMeasure::ColdSawCrosscut { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } => None,
+         };
+         if let Some(pose)=pose {pose.position = position;}
+     }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs	
+@@ -80,7 +80,7 @@
+         ProcessMeasure::Attach { component, .. } => process3d_solid_bytes(component),
+         ProcessMeasure::SpotWeld { lower_input, .. } => process3d_text_bytes(lower_input),
+         ProcessMeasure::BlindRivet { lower_input, .. } => process3d_text_bytes(lower_input),
+-        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } | ProcessMeasure::ChainBarCrosscut { .. } | ProcessMeasure::DiamondWireCrosscut { .. } => Ok(0),
++        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } | ProcessMeasure::ChainBarCrosscut { .. } | ProcessMeasure::DiamondWireCrosscut { .. } | ProcessMeasure::ColdSawCrosscut { .. } => Ok(0),
+     }
+ }
+ 
+@@ -127,6 +127,7 @@
+         MeasureRecipe::DadoCut { radius,width,exposure,remaining_web,travel } => [radius,width,exposure,remaining_web,travel,"",""],
+         MeasureRecipe::PlungeGroove { radius,kerf,depth,min_web,travel } => [radius,kerf,depth,min_web,travel,"",""],
+         MeasureRecipe::ChainBarCrosscut { kerf,bar_length,max_cut_depth,bar_width,nose_radius,upper_clearance,lower_clearance,housing,handle,.. } => return [kerf,bar_length,max_cut_depth,bar_width,nose_radius,upper_clearance,lower_clearance,&housing[0],&housing[1],&housing[2],&handle[0],&handle[1],&handle[2]].iter().try_fold(0usize, |bytes, part| Ok(bytes.saturating_add(process3d_text_bytes(part)?))),
++        MeasureRecipe::ColdSawCrosscut { blade_radius,kerf,arm_length,spindle_radius,spindle_width,guard_width,guard_height,arm_width,max_width,max_height,min_clamp_length,min_offcut_length,vise_clearance,jaw_thickness,jaw_length,slot_width,slot_clearance,pivot_height,pivot_offset_x,start_angle,end_angle,pivot_size,slot_x } => return [blade_radius,kerf,arm_length,spindle_radius,spindle_width,guard_width,guard_height,arm_width,max_width,max_height,min_clamp_length,min_offcut_length,vise_clearance,jaw_thickness,jaw_length,slot_width,slot_clearance,pivot_height,pivot_offset_x,start_angle,end_angle,&pivot_size[0],&pivot_size[1],&pivot_size[2],&slot_x[0],&slot_x[1]].iter().try_fold(0usize, |bytes, part| Ok(bytes.saturating_add(process3d_text_bytes(part)?))),
+         MeasureRecipe::DiamondWireCrosscut { wire_diameter, wire_span, max_section, guide_offset, return_offset, approach_clearance, exit_clearance, guide_pitch_radius, drive_pitch_radius, guide_width, drive_width, side_clearance, rail_half_width, drive_housing } => return [wire_diameter, wire_span, max_section, guide_offset, return_offset, approach_clearance, exit_clearance, guide_pitch_radius, drive_pitch_radius, guide_width, drive_width, side_clearance, rail_half_width, &drive_housing[0], &drive_housing[1], &drive_housing[2]].iter().try_fold(0usize, |bytes, part| Ok(bytes.saturating_add(process3d_text_bytes(part)?))),
+         MeasureRecipe::HorizontalBandCrosscut { kerf,blade_width,throat_depth,max_cut_height,minimum_clamp_length,minimum_offcut_length,approach_clearance } => [kerf,blade_width,throat_depth,max_cut_height,minimum_clamp_length,minimum_offcut_length,approach_clearance],
+         MeasureRecipe::ThroughProfile { kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length,.. } => [kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length,""],
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs	
+@@ -43,7 +43,7 @@
+     steps.iter().map(|step| match &step.measure {
+         ProcessMeasure::Cut { tool, .. } => Some(tool),
+         ProcessMeasure::Attach { component, .. } => Some(component),
+-        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } | ProcessMeasure::ChainBarCrosscut { .. } | ProcessMeasure::DiamondWireCrosscut { .. } => None,
++        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } | ProcessMeasure::ChainBarCrosscut { .. } | ProcessMeasure::DiamondWireCrosscut { .. } | ProcessMeasure::ColdSawCrosscut { .. } => None,
+     })
+ }
+ 
+@@ -122,6 +122,7 @@
+                 params.push(FlowParam { key: key.into(), value: value.to_string() });
+             }
+         }
++        ProcessMeasure::ColdSawCrosscut { blade_radius,kerf,arm_length,spindle_radius,spindle_width,guard_width,guard_height,arm_width,max_width,max_height,min_clamp_length,min_offcut_length,vise_clearance,jaw_thickness,jaw_length,slot_width,slot_clearance,pivot_height,pivot_offset_x,start_angle,end_angle,pivot_size,slot_x,station } => { for (key,value) in [("bladeRadius",blade_radius),("kerf",kerf),("armLength",arm_length),("spindleRadius",spindle_radius),("spindleWidth",spindle_width),("guardWidth",guard_width),("guardHeight",guard_height),("armWidth",arm_width),("maxWidth",max_width),("maxHeight",max_height),("minClampLength",min_clamp_length),("minOffcutLength",min_offcut_length),("viseClearance",vise_clearance),("jawThickness",jaw_thickness),("jawLength",jaw_length),("slotWidth",slot_width),("slotClearance",slot_clearance),("pivotHeight",pivot_height),("pivotOffsetX",pivot_offset_x),("startAngle",start_angle),("endAngle",end_angle),("station",station)] {params.push(FlowParam {key:key.into(),value:value.to_string()});}for (key,value) in [("pivotSizeX",pivot_size[0]),("pivotSizeY",pivot_size[1]),("pivotSizeZ",pivot_size[2]),("slotMin",slot_x[0]),("slotMax",slot_x[1])] {params.push(FlowParam {key:key.into(),value:value.to_string()});} }
+         ProcessMeasure::ChainBarCrosscut { family,kerf,bar_length,max_cut_depth,bar_width,nose_radius,upper_clearance,lower_clearance,housing,handle,station,feed } => { params.push(FlowParam {key:"family".into(),value:family.key().into()});for (key,value) in [("kerf",kerf),("barLength",bar_length),("maxCutDepth",max_cut_depth),("barWidth",bar_width),("noseRadius",nose_radius),("upperClearance",upper_clearance),("lowerClearance",lower_clearance),("station",station)] {params.push(FlowParam {key:key.into(),value:value.to_string()});}for (key,value) in [("housingX",housing[0]),("housingY",housing[1]),("housingZ",housing[2]),("handleX",handle[0]),("handleY",handle[1]),("handleZ",handle[2]),("feedStart",feed[0]),("feedEnd",feed[1])] {params.push(FlowParam {key:key.into(),value:value.to_string()});} }
+         ProcessMeasure::PlungeGroove { radius,kerf,depth,min_web,travel,start,end } => {
+             for (key,value) in [("radius",radius),("kerf",kerf),("depth",depth),("minWeb",min_web),("travel",travel)] {params.push(FlowParam {key:key.into(),value:value.to_string()});}for (key,value) in [("startX",start[0]),("startY",start[1]),("startZ",start[2]),("endX",end[0]),("endY",end[1]),("endZ",end[2])] {params.push(FlowParam {key:key.into(),value:value.to_string()});}
+@@ -231,6 +232,7 @@
+             if node.params.iter().any(|p| p.key.starts_with("pose")) { return Err("diamond-wire crosscut has no pose".into()); }
+             ProcessMeasure::DiamondWireCrosscut { wire_diameter: required_positive("wireDiameter")?, wire_span: required_positive("wireSpan")?, max_section: required_positive("maxSection")?, guide_offset: required_positive("guideOffset")?, return_offset: required_positive("returnOffset")?, approach_clearance: required_positive("approachClearance")?, exit_clearance: required_positive("exitClearance")?, guide_pitch_radius: required_positive("guidePitchRadius")?, drive_pitch_radius: required_positive("drivePitchRadius")?, guide_width: required_positive("guideWidth")?, drive_width: required_positive("driveWidth")?, side_clearance: required_positive("sideClearance")?, rail_half_width: required_positive("railHalfWidth")?, drive_housing: [required_positive("driveHousingX")?, required_positive("driveHousingY")?, required_positive("driveHousingZ")?], station: required_finite("station")? }
+         }
++        "coldSawCrosscut" => {if node.params.iter().any(|p|p.key.starts_with("pose")) {return Err("cold saw has no pose".into());}let start=required_finite("startAngle")?;let end=required_finite("endAngle")?;let slot_min=required_finite("slotMin")?;let slot_max=required_finite("slotMax")?;if start< -std::f64::consts::FRAC_PI_2||end>0.0||start>=end||slot_min>=slot_max{return Err("invalid cold saw setup".into());}ProcessMeasure::ColdSawCrosscut {blade_radius:required_positive("bladeRadius")?,kerf:required_positive("kerf")?,arm_length:required_positive("armLength")?,spindle_radius:required_positive("spindleRadius")?,spindle_width:required_positive("spindleWidth")?,guard_width:required_positive("guardWidth")?,guard_height:required_positive("guardHeight")?,arm_width:required_positive("armWidth")?,max_width:required_positive("maxWidth")?,max_height:required_positive("maxHeight")?,min_clamp_length:required_positive("minClampLength")?,min_offcut_length:required_positive("minOffcutLength")?,vise_clearance:required_positive("viseClearance")?,jaw_thickness:required_positive("jawThickness")?,jaw_length:required_positive("jawLength")?,slot_width:required_positive("slotWidth")?,slot_clearance:required_positive("slotClearance")?,pivot_height:required_positive("pivotHeight")?,pivot_offset_x:required_finite("pivotOffsetX")?,start_angle:start,end_angle:end,pivot_size:[required_positive("pivotSizeX")?,required_positive("pivotSizeY")?,required_positive("pivotSizeZ")?],slot_x:[slot_min,slot_max],station:required_finite("station")?} }
+         "chainBarCrosscut" => {if node.params.iter().any(|p|p.key.starts_with("pose")) {return Err("chain cut has no pose".into());}let mut families=node.params.iter().filter(|p|p.key=="family");let family=ChainBarFamily::from_key(families.next().ok_or("missing family")?.value.as_str()).ok_or("invalid family")?;if families.next().is_some(){return Err("duplicate family".into());}let start=required_finite("feedStart")?;let end=required_finite("feedEnd")?;if end<=start{return Err("invalid chain feed".into());}ProcessMeasure::ChainBarCrosscut {family,kerf:required_positive("kerf")?,bar_length:required_positive("barLength")?,max_cut_depth:required_positive("maxCutDepth")?,bar_width:required_positive("barWidth")?,nose_radius:required_positive("noseRadius")?,upper_clearance:required_positive("upperClearance")?,lower_clearance:required_positive("lowerClearance")?,housing:[required_positive("housingX")?,required_positive("housingY")?,required_positive("housingZ")?],handle:[required_positive("handleX")?,required_positive("handleY")?,required_positive("handleZ")?],station:required_finite("station")?,feed:[start,end]} }
+         "plungeGroove" => {if node.params.iter().any(|p|p.key.starts_with("pose")) {return Err("groove has no pose".into());}ProcessMeasure::PlungeGroove {radius:required_positive("radius")?,kerf:required_positive("kerf")?,depth:required_positive("depth")?,min_web:required_positive("minWeb")?,travel:required_positive("travel")?,start:[required_finite("startX")?,required_finite("startY")?,required_finite("startZ")?],end:[required_finite("endX")?,required_finite("endY")?,required_finite("endZ")?]} }
+         "moveMember" => { if node.params.iter().any(|p| p.key.starts_with("pose")) {return Err("move member has no pose".into());} ProcessMeasure::MoveMember {offset:[required_finite("offsetX")?,required_finite("offsetY")?,required_finite("offsetZ")?]} }
+@@ -344,7 +346,7 @@
+         let solid = match &step.measure {
+             ProcessMeasure::Cut { tool, .. } => Some(tool),
+             ProcessMeasure::Attach { component, .. } => Some(component),
+-            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } | ProcessMeasure::ChainBarCrosscut { .. } | ProcessMeasure::DiamondWireCrosscut { .. } => None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } | ProcessMeasure::ChainBarCrosscut { .. } | ProcessMeasure::DiamondWireCrosscut { .. } | ProcessMeasure::ColdSawCrosscut { .. } => None,
+         };
+         if let Some(solid) = solid {
+             let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/🦀️.rs	
+@@ -35,6 +35,11 @@
+ pub mod horizontal_band;
+ #[path = "⛓️chain-bar/🦀️.rs"]
+ pub mod chain_bar;
++#[path = "🪚️cold-saw/🦀️.rs"]
++pub mod cold_saw;
++#[cfg(test)]
++#[path = "../🧪️tests/🔬️unit/🪚️cold-saw/🦀️.rs"]
++mod cold_saw_tests;
+ #[path = "💎️diamond-wire/🦀️.rs"]
+ pub mod diamond_wire;
+ #[cfg(test)]
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🦀️.rs	
+@@ -57,6 +57,7 @@
+     PlungeGroove,
+     HorizontalBandCrosscut,
+     ChainBarCrosscut,
++    ColdSawCrosscut,
+     DiamondWireCrosscut,
+     ToolChange,
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
+@@ -18,6 +18,7 @@
+ use crate::move_member::translated_member_bounds;
+ use crate::dado::{DadoPass, DadoPlan, DadoTool, dado_shape, dado_travel_is_clear, plan_dado};
+ use crate::chain_bar::{ChainFamily,ChainPlan,ChainStock,ChainTool,plan_chain_crosscut};
++use crate::cold_saw::{ColdSawCut,ColdSawPlan,ColdSawSettings,plan_cold_saw};
+ use crate::diamond_wire::{DiamondWirePlan, DiamondWireRig, plan_diamond_wire};
+ use crate::horizontal_band::{MetalBandsawCut, MetalBandsawPlan, MetalBandsawSettings, plan_metal_bandsaw};
+ use crate::plunge_groove::{PlungePlan,PlungeTool,plan_plunge_groove,plunge_shape,plunge_travel_is_clear};
+@@ -468,6 +469,18 @@
+         .ok_or("the chain cut exceeds the installed reach or clear travel")
+ }
+ 
++fn certified_cold_saw(
++    stock:Option<(StockMaterial,[[f64;3];2])>,measure:&ProcessMeasure,occupied:impl IntoIterator<Item=[[f64;3];2]>,
++)->Result<ColdSawPlan,&'static str>{
++    let ProcessMeasure::ColdSawCrosscut {blade_radius,kerf,arm_length,spindle_radius,spindle_width,guard_width,guard_height,arm_width,max_width,max_height,min_clamp_length,min_offcut_length,vise_clearance,jaw_thickness,jaw_length,slot_width,slot_clearance,pivot_height,pivot_offset_x,start_angle,end_angle,pivot_size,slot_x,station}=measure else{return Err("expected a cold saw crosscut")};
++    let (material,[min,max])=stock.ok_or("cold saw needs a certified aligned steel bar")?;
++    let pivot_x=min[0]+(max[0]-min[0])*0.5+*pivot_offset_x;
++    let settings=ColdSawSettings { blade_radius:*blade_radius,kerf:*kerf,pivot:[pivot_x,min[2]+*pivot_height],arm_length:*arm_length,spindle_radius:*spindle_radius,spindle_width:*spindle_width,guard_width:*guard_width,guard_height:*guard_height,arm_width:*arm_width,pivot_size:*pivot_size,max_width:*max_width,max_height:*max_height,min_clamp_length:*min_clamp_length,min_offcut_length:*min_offcut_length,vise_clearance:*vise_clearance,jaw_thickness:*jaw_thickness,slot_y:*station,slot_width:*slot_width,slot_x:[pivot_x+slot_x[0],pivot_x+slot_x[1]],slot_clearance:*slot_clearance };
++    let cut=ColdSawCut {station:*station,clamp_to:min[1]+*jaw_length,start_angle:*start_angle,end_angle:*end_angle,miter_angle:0.0};
++    let occupied:Vec<_>=occupied.into_iter().collect();
++    plan_cold_saw([min,max],material==StockMaterial::MildSteel,settings,cut,&occupied,Brep::annular_drill_tolerance()).ok_or("the cold saw stroke, vise, table slot, or clearance is invalid")
++}
++
+ fn certified_horizontal_band(
+     stock: Option<(StockMaterial, [[f64; 3]; 2])>,
+     measure: &ProcessMeasure,
+@@ -604,6 +617,11 @@
+             .map_err(|reason|BrepError::InvalidInput(reason.into()))?;
+         return certified_box_outputs(kernel,input,plan.pieces);
+     }
++    if matches!(measure, ProcessMeasure::ColdSawCrosscut { .. }) {
++        let stock=input.certified_stock.map(|material|(material,[input.bounds.min,input.bounds.max]));
++        let plan=certified_cold_saw(stock,measure,std::iter::empty()).map_err(|reason|BrepError::InvalidInput(reason.into()))?;
++        return certified_box_outputs(kernel,input,plan.pieces);
++    }
+     if matches!(measure, ProcessMeasure::HorizontalBandCrosscut { .. }) {
+         let stock = input.certified_stock.map(|material| (material, [input.bounds.min,input.bounds.max]));
+         let plan = certified_horizontal_band(stock, measure, std::iter::empty())
+@@ -860,6 +878,7 @@
+         ProcessMeasure::PlungeGroove { .. } => TreeMeasureKind::PlungeGroove,
+         ProcessMeasure::HorizontalBandCrosscut { .. } => TreeMeasureKind::HorizontalBandCrosscut,
+         ProcessMeasure::ChainBarCrosscut { .. } => TreeMeasureKind::ChainBarCrosscut,
++        ProcessMeasure::ColdSawCrosscut { .. } => TreeMeasureKind::ColdSawCrosscut,
+         ProcessMeasure::DiamondWireCrosscut { .. } => TreeMeasureKind::DiamondWireCrosscut,
+         ProcessMeasure::ToolChange { .. } => TreeMeasureKind::ToolChange,
+     }
+@@ -1074,6 +1093,12 @@
+                     .map(|slot| [slot.record.bounds.min, slot.record.bounds.max]);
+                 certified_diamond_wire(stock, &step.measure, occupied).map(|_| ())
+             });
++            let validation=validation.and_then(|()| {
++                if !matches!(step.measure,ProcessMeasure::ColdSawCrosscut { .. }) {return Ok(());}
++                let stock=input_record.certified_stock.map(|material|(material,[input_record.bounds.min,input_record.bounds.max]));
++                let occupied=assembly.slots.iter().filter(|slot|slot.consumer.is_none()).map(|slot|[slot.record.bounds.min,slot.record.bounds.max]);
++                certified_cold_saw(stock,&step.measure,occupied).map(|_|())
++            });
+             let result = if let Err(reason) = validation {
+                 Arc::new(StepResult { outputs: Vec::new(), component: None, failure: Some(BrepError::InvalidInput(reason.into())) })
+             } else {
+@@ -1309,6 +1334,24 @@
+     })
+ }
+ 
++/// 🪚️ Fits the installed cold saw at a square station on the selected live bar.
++pub fn cold_saw_placement_at(scene:&ProcessWorkingScene,cursor:usize,input:&str,mut measure:ProcessMeasure,pointer:[f64;3])->Result<(ProcessMeasure,ColdSawPlan),BrepError>{
++    ProcessPreviewReplay::shared(|preview| {
++        let result=replay_tree(&mut preview.replay,scene,Some(cursor)).and_then(|tree| {
++            tree.require_no_failure()?;
++            let piece=tree.leaves().find(|piece|piece.id==input).ok_or_else(||BrepError::InvalidInput("cold saw input is not a live piece".into()))?;
++            let ProcessMeasure::ColdSawCrosscut {station,..}=&mut measure else{return Err(BrepError::InvalidInput("expected a cold saw crosscut".into()))};
++            let [minimum,maximum]=piece.bounds;let z=maximum[2];let pick_tolerance=(8.0*f32::EPSILON as f64*z.abs().max(1.0)).min((z-minimum[2])*0.001);
++            if !pointer.into_iter().all(f64::is_finite)||(pointer[2]-z).abs()>pick_tolerance||pointer[0]<minimum[0]||pointer[0]>maximum[0] {return Err(BrepError::InvalidInput("pick the crosscut station on the selected top face".into()));}
++            *station=pointer[1];
++            let occupied=tree.leaves().filter(|other|other.id!=input).map(|other|other.bounds);
++            let plan=certified_cold_saw(piece.certified_stock,&measure,occupied).map_err(|reason|BrepError::InvalidInput(reason.into()))?;
++            Ok((measure,plan))
++        });
++        preview.replay.retire_unreferenced();result
++    })
++}
++
+ /// 📏️ Fits the installed horizontal band at a square station on the live selected bar.
+ pub fn horizontal_band_placement_at(
+     scene: &ProcessWorkingScene, cursor: usize, input: &str,
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
+@@ -47,6 +47,8 @@
+ mod horizontal_band_replay;
+ #[path = "⛓️chain-bar/replay/🦀️.rs"]
+ mod chain_bar_replay;
++#[path = "🪚️cold-saw/replay/🦀️.rs"]
++mod cold_saw_replay;
+ #[path = "💎️diamond-wire/replay/🦀️.rs"]
+ mod diamond_wire_replay;
+ 
+@@ -1146,3 +1148,10 @@
+   for (key,value) in [("feedEnd","NaN"),("feedStart","999"),("housingX","0"),("family","unknown")] {let mut invalid=node.clone();invalid.params.iter_mut().find(|p|p.key==key).unwrap().value=value.into();assert!(process_step_from_flow_node(&invalid).is_err(),"{key}");}
+  }
+ }
++
++/// 🪚️ Round-trips the neutral pivoting saw event and rejects invalid stroke.
++#[test]
++fn cold_saw_flow_round_trips_the_fixture() {
++ use semio_s_artifact_process_process3d_model::snapshot::{flow_node_from_process_step,process_step_from_flow_node};
++ let step=ProcessStep {id:"cold".into(),label:"Cold".into(),input:"stock".into(),enabled:true,origin:None,measure:ProcessMeasure::ColdSawCrosscut {blade_radius:0.1425,kerf:0.0025,arm_length:0.25,spindle_radius:0.025,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,max_width:0.095,max_height:0.095,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,jaw_length:0.12,slot_width:0.012,slot_clearance:0.001,pivot_height:0.38,pivot_offset_x:0.0,start_angle:-1.0,end_angle:0.0,pivot_size:[0.06,0.06,0.06],slot_x:[-0.38999999999999996,0.16],station:0.15}};let node=flow_node_from_process_step(&step,0,None);assert!(!node.params.iter().any(|p|p.key.starts_with("pose")));assert_eq!(process_step_from_flow_node(&node).unwrap(),step);let mut invalid=node;invalid.params.iter_mut().find(|p|p.key=="endAngle").unwrap().value="-2".into();assert!(process_step_from_flow_node(&invalid).is_err());
++}
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
+@@ -199,6 +199,7 @@
+             ProcessMeasure::TwistDrill {radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance,..} => {for value in [radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance] {assert_eq!(value.to_bits(),w);}}
+             ProcessMeasure::MoveMember {offset} => {for value in offset {assert_eq!(value.to_bits(),w);}}
+             ProcessMeasure::DadoCut {radius,width,exposure,remaining_web,travel,feed,fence} => {for value in [radius,width,exposure,remaining_web,travel,&feed[0],&feed[1],fence] {assert_eq!(value.to_bits(),w);}}
++            ProcessMeasure::ColdSawCrosscut {blade_radius,kerf,arm_length,spindle_radius,spindle_width,guard_width,guard_height,arm_width,max_width,max_height,min_clamp_length,min_offcut_length,vise_clearance,jaw_thickness,jaw_length,slot_width,slot_clearance,pivot_height,pivot_offset_x,start_angle,end_angle,pivot_size,slot_x,station} => {for value in [blade_radius,kerf,arm_length,spindle_radius,spindle_width,guard_width,guard_height,arm_width,max_width,max_height,min_clamp_length,min_offcut_length,vise_clearance,jaw_thickness,jaw_length,slot_width,slot_clearance,pivot_height,pivot_offset_x,start_angle,end_angle,&pivot_size[0],&pivot_size[1],&pivot_size[2],&slot_x[0],&slot_x[1],station] {assert_eq!(value.to_bits(),w);}}
+             ProcessMeasure::ChainBarCrosscut {kerf,bar_length,max_cut_depth,bar_width,nose_radius,upper_clearance,lower_clearance,housing,handle,station,feed,..} => {for value in [kerf,bar_length,max_cut_depth,bar_width,nose_radius,upper_clearance,lower_clearance,&housing[0],&housing[1],&housing[2],&handle[0],&handle[1],&handle[2],station,&feed[0],&feed[1]] {assert_eq!(value.to_bits(),w);}}
+             ProcessMeasure::HorizontalBandCrosscut {kerf,blade_width,throat_depth,max_cut_height,minimum_clamp_length,minimum_offcut_length,approach_clearance,station} => { for value in [kerf,blade_width,throat_depth,max_cut_height,minimum_clamp_length,minimum_offcut_length,approach_clearance,station] { assert_eq!(value.to_bits(),w); } },
+             ProcessMeasure::PlungeGroove {radius,kerf,depth,min_web,travel,start,end} => {for value in [radius,kerf,depth,min_web,travel,&start[0],&start[1],&start[2],&end[0],&end[1],&end[2]] {assert_eq!(value.to_bits(),w);}}
+@@ -364,7 +365,7 @@
+             let mut exported = None;
+             assert!(original_owners::with_decoding(|native_owner|(capability.export)(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA, &dialect, &input, &mut exported, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).result.is_ok(), "native export turn");
+             let database = exported.expect("export output").unwrap().value;
+-            assert_eq!(database.tables.len(), 77);
++            assert_eq!(database.tables.len(), 79);
+             assert_eq!(database.table("process3_document").unwrap().single_row().unwrap().text(1).unwrap(), expected.stock_id);
+             assert_eq!(database.table("process3_stock_payload").unwrap().single_row().unwrap().text(2).unwrap(), expected.stock_payload.id);
+             let mut imported = None;
+@@ -619,6 +620,13 @@
+ }
+ 
+ #[test]
++fn sqlite_snapshot_cold_saw_both_native_encodings() {
++ use store::sqlite_snapshot::*;
++ let codec=store::bare_artifact_codec::<Process3dSnapshot,semio_s_artifact_process_process3d_mutations::Process3dMutation>(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA);
++ let capability=codec.snapshot_sqlite.unwrap();let dialect=semio_framework_artifact_reference::ArtifactDialect {artifact_kind:"s.process.process3d".into(),standard:"1".into(),subset:"*".into()};
++ for word in words() {let mut expected=full(word);let f=f64::from_bits(word);expected.workshop.machines[0].capabilities[0].recipe=MeasureRecipe::ColdSawCrosscut {blade_radius:"blade_radius".into(),kerf:"kerf".into(),arm_length:"arm_length".into(),spindle_radius:"spindle_radius".into(),spindle_width:"spindle_width".into(),guard_width:"guard_width".into(),guard_height:"guard_height".into(),arm_width:"arm_width".into(),max_width:"max_width".into(),max_height:"max_height".into(),min_clamp_length:"min_clamp_length".into(),min_offcut_length:"min_offcut_length".into(),vise_clearance:"vise_clearance".into(),jaw_thickness:"jaw_thickness".into(),jaw_length:"jaw_length".into(),slot_width:"slot_width".into(),slot_clearance:"slot_clearance".into(),pivot_height:"pivot_height".into(),pivot_offset_x:"pivot_offset_x".into(),start_angle:"start_angle".into(),end_angle:"end_angle".into(),pivot_size:["px".into(),"py".into(),"pz".into()],slot_x:["min".into(),"max".into()]};expected.step_payloads.push(ProcessStep {id:"cold".into(),label:String::new(),input:"stock".into(),enabled:true,origin:None,measure:ProcessMeasure::ColdSawCrosscut {blade_radius:f,kerf:f,arm_length:f,spindle_radius:f,spindle_width:f,guard_width:f,guard_height:f,arm_width:f,max_width:f,max_height:f,min_clamp_length:f,min_offcut_length:f,vise_clearance:f,jaw_thickness:f,jaw_length:f,slot_width:f,slot_clearance:f,pivot_height:f,pivot_offset_x:f,start_angle:f,end_angle:f,pivot_size:[f;3],slot_x:[f;2],station:f}});
++ for encoding in [SnapshotEncoding::Binary,SnapshotEncoding::Text] {let input=match encoding {SnapshotEncoding::Binary=>store::io_schema::IoPayload::Binary(expected.encode_pack_with(&store::PackEncodeOptions::default()).unwrap()),SnapshotEncoding::Text=>store::io_schema::IoPayload::Text(expected.print_dsl())};let mut exported=None;assert!(original_owners::with_decoding(|owner|(capability.export)(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA,&dialect,&input,&mut exported,&mut SqliteSnapshotControl::new(&mut |_| true,SqliteDatabaseLimits::default()),owner)).result.is_ok());let database=exported.unwrap().unwrap().value;assert!(database.table("process3_measure_cold_saw_crosscut").unwrap().single_row().is_ok());let mut imported=None;assert!(original_owners::with_encoding(|owner|(capability.import)(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA,&dialect,&mut Some(database),encoding,&mut imported,&mut SqliteSnapshotControl::new(&mut |_| true,SqliteDatabaseLimits::default()),owner)).result.is_ok());let actual=match imported.unwrap().unwrap().value {store::io_schema::IoPayload::Text(v)=>Process3dSnapshot::parse_dsl(&v).unwrap(),store::io_schema::IoPayload::Binary(v)=>Process3dSnapshot::decode_pack(&v).unwrap()};assert_full(&actual,&expected,word);}}}
++#[test]
+ fn sqlite_snapshot_chain_bar_both_native_encodings() {
+  use store::sqlite_snapshot::*;use semio_s_artifact_process_process3d_model::snapshot::ChainBarFamily;
+  let codec=store::bare_artifact_codec::<Process3dSnapshot,semio_s_artifact_process_process3d_mutations::Process3dMutation>(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA);
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/🪚️cold-saw/🦀️.rs	
+@@ -0,0 +1,47 @@
++//! 🪚️ Zero-miter pivoting cold saw on a certified aligned steel bar.
++#[derive(Clone, Copy, Debug)]
++pub struct ColdSawSettings {
++ pub blade_radius:f64,pub kerf:f64,pub pivot:[f64;2],pub arm_length:f64,
++ pub spindle_radius:f64,pub spindle_width:f64,pub guard_width:f64,pub guard_height:f64,
++ pub arm_width:f64,pub pivot_size:[f64;3],pub max_width:f64,pub max_height:f64,
++ pub min_clamp_length:f64,pub min_offcut_length:f64,pub vise_clearance:f64,pub jaw_thickness:f64,
++ pub slot_y:f64,pub slot_width:f64,pub slot_x:[f64;2],pub slot_clearance:f64,
++}
++#[derive(Clone, Copy, Debug)]
++pub struct ColdSawCut {pub station:f64,pub clamp_to:f64,pub start_angle:f64,pub end_angle:f64,pub miter_angle:f64}
++#[derive(Clone, Copy, Debug)]
++pub struct ColdSawPlan {
++ pub pieces:[[[f64;3];2];2],pub blade_centers:[[f64;3];2],pub wheel:[[f64;3];2],
++ pub spindle:[[f64;3];2],pub guard:[[f64;3];2],pub arm:[[f64;3];2],pub pivot:[[f64;3];2],
++ pub jaws:[[[f64;3];2];2],pub removed_volume:f64,
++}
++/// 🪚️ Proves an entire rectangular section lies inside the final blade disk, and clears all machine envelopes.
++pub fn plan_cold_saw(stock:[[f64;3];2],certified_mild_steel_box:bool,m:ColdSawSettings,c:ColdSawCut,occupied:&[[[f64;3];2]],tolerance:f64)->Option<ColdSawPlan> {
++ let [lo,hi]=stock;
++ if !certified_mild_steel_box||!tolerance.is_finite()||tolerance<=0.0
++  || !lo.into_iter().chain(hi).chain(m.pivot).chain(m.pivot_size).chain(m.slot_x).chain([m.slot_y,c.station,c.clamp_to,c.start_angle,c.end_angle,c.miter_angle]).all(f64::is_finite)
++  || (0..3).any(|i|hi[i]<=lo[i]||!(hi[i]-lo[i]).is_finite())
++  || ![m.blade_radius,m.kerf,m.arm_length,m.spindle_radius,m.spindle_width,m.guard_width,m.guard_height,m.arm_width,m.max_width,m.max_height,m.min_clamp_length,m.min_offcut_length,m.vise_clearance,m.jaw_thickness,m.slot_width,m.slot_clearance].into_iter().chain(m.pivot_size).all(|v|v.is_finite()&&v>tolerance)
++  || m.spindle_radius>=m.blade_radius||hi[0]-lo[0]>m.max_width||hi[2]-lo[2]>m.max_height
++  || c.miter_angle!=0.0||c.start_angle< -std::f64::consts::FRAC_PI_2||c.end_angle>0.0||c.start_angle>=c.end_angle {return None;}
++ let left=c.station-m.kerf/2.0;let right=c.station+m.kerf/2.0;
++ if left<=lo[1]+tolerance||right>=hi[1]-tolerance||right<=left||c.clamp_to-lo[1]<m.min_clamp_length||c.clamp_to>left-m.vise_clearance||hi[1]-right<m.min_offcut_length {return None;}
++ let center=|a:f64|[m.pivot[0]+m.arm_length*a.sin(),m.pivot[1]-m.arm_length*a.cos()];let start=center(c.start_angle);let end=center(c.end_angle);
++ if !start.into_iter().chain(end).all(f64::is_finite){return None;}
++ let dx=start[0]-start[0].clamp(lo[0],hi[0]);let dz=start[1]-start[1].clamp(lo[2],hi[2]);
++ if dx.hypot(dz)<=m.blade_radius+tolerance||[[lo[0],lo[2]],[lo[0],hi[2]],[hi[0],lo[2]],[hi[0],hi[2]]].into_iter().any(|q|(q[0]-end[0]).hypot(q[1]-end[1])>=m.blade_radius-tolerance){return None;}
++ let [x0,z1]=start;let [x1,z0]=end;let r=m.blade_radius;let y=c.station;
++ let wheel=[[x0-r,left,z0-r],[x1+r,right,z1+r]];
++ if m.slot_x[0]>x0-r||m.slot_x[1]<x1+r||m.slot_y-m.slot_width/2.0>left-m.slot_clearance||m.slot_y+m.slot_width/2.0<right+m.slot_clearance{return None;}
++ let spindle=[[x0-m.spindle_radius,y-m.spindle_width/2.0,z0-m.spindle_radius],[x1+m.spindle_radius,y+m.spindle_width/2.0,z1+m.spindle_radius]];
++ let guard=[[x0-r,y-m.guard_width/2.0,z0],[x1+r,y+m.guard_width/2.0,z1+r+m.guard_height]];
++ let arm=[[x0-m.arm_width/2.0,y-m.arm_width/2.0,z0-m.arm_width/2.0],[m.pivot[0]+m.arm_width/2.0,y+m.arm_width/2.0,m.pivot[1]]];
++ let pivot=[[m.pivot[0]-m.pivot_size[0]/2.0,y-m.pivot_size[1]/2.0,m.pivot[1]-m.pivot_size[2]/2.0],[m.pivot[0]+m.pivot_size[0]/2.0,y+m.pivot_size[1]/2.0,m.pivot[1]+m.pivot_size[2]/2.0]];
++ let jaws=[[[lo[0]-m.jaw_thickness,lo[1],lo[2]],[lo[0],c.clamp_to,hi[2]]],[[hi[0],lo[1],lo[2]],[hi[0]+m.jaw_thickness,c.clamp_to,hi[2]]]];
++ let valid=|[a,b]:[[f64;3];2]|a.into_iter().chain(b).all(f64::is_finite)&&(0..3).all(|i|a[i]<b[i]);
++ let hits=|[a,b]:[[f64;3];2],[c,d]:[[f64;3];2]|(0..3).all(|i|a[i]<=d[i]+tolerance&&b[i]>=c[i]-tolerance);
++ let parts=[wheel,spindle,guard,arm,pivot,jaws[0],jaws[1]];
++ if parts.iter().any(|v|!valid(*v))||[spindle,guard,arm,pivot].iter().any(|v|hits(*v,stock))||jaws.iter().any(|j|hits(wheel,*j))||occupied.iter().any(|v|!valid(*v)||parts.iter().any(|p|hits(*p,*v))){return None;}
++ let removed_volume=(hi[0]-lo[0])*m.kerf*(hi[2]-lo[2]);if !removed_volume.is_finite()||removed_volume<=0.0{return None;}
++ Some(ColdSawPlan {pieces:[[lo,[hi[0],left,hi[2]]],[[lo[0],right,lo[2]],hi]],blade_centers:[[start[0],y,start[1]],[end[0],y,end[1]]],wheel,spindle,guard,arm,pivot,jaws,removed_volume})
++}
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🧫️cases/cold-saw-square-cut.json	
+@@ -0,0 +1,254 @@
++{
++  "version": 1,
++  "units": "metres",
++  "contract": "zero-miter-pivot-disc-crosscut",
++  "stock": {
++    "shape": "certifiedAlignedBox",
++    "material": "mildSteel",
++    "min": [
++      0,
++      0,
++      0
++    ],
++    "max": [
++      0.08,
++      0.3,
++      0.08
++    ]
++  },
++  "machine": {
++    "bladeRadius": 0.1425,
++    "kerf": 0.0025,
++    "pivot": [
++      0.04,
++      0.38
++    ],
++    "armLength": 0.25,
++    "spindleRadius": 0.025,
++    "spindleWidth": 0.03,
++    "guardWidth": 0.03,
++    "guardHeight": 0.04,
++    "armWidth": 0.03,
++    "pivotSize": [
++      0.06,
++      0.06,
++      0.06
++    ],
++    "maxWidth": 0.095,
++    "maxHeight": 0.095,
++    "minClampLength": 0.04,
++    "minOffcutLength": 0.04,
++    "viseClearance": 0.01,
++    "jawThickness": 0.015,
++    "slotY": 0.15,
++    "slotWidth": 0.012,
++    "slotX": [
++      -0.35,
++      0.2
++    ],
++    "slotClearance": 0.001
++  },
++  "cut": {
++    "station": 0.15,
++    "clampTo": 0.12,
++    "startAngle": -1,
++    "endAngle": 0,
++    "miterAngle": 0
++  },
++  "expected": {
++    "pieces": [
++      [
++        [
++          0,
++          0,
++          0
++        ],
++        [
++          0.08,
++          0.14875,
++          0.08
++        ]
++      ],
++      [
++        [
++          0,
++          0.15125,
++          0
++        ],
++        [
++          0.08,
++          0.3,
++          0.08
++        ]
++      ]
++    ],
++    "volumes": [
++      0.000952,
++      0.000952
++    ],
++    "removed": 0.000016
++  },
++  "cases": [
++    {
++      "id": "reference",
++      "accept": true
++    },
++    {
++      "id": "wrong-material",
++      "stock": {
++        "material": "timber"
++      },
++      "accept": false
++    },
++    {
++      "id": "uncertified",
++      "stock": {
++        "shape": "mesh"
++      },
++      "accept": false
++    },
++    {
++      "id": "height-capacity",
++      "machine": {
++        "maxHeight": 0.07
++      },
++      "accept": false
++    },
++    {
++      "id": "width-capacity",
++      "machine": {
++        "maxWidth": 0.07
++      },
++      "accept": false
++    },
++    {
++      "id": "insufficient-vise",
++      "cut": {
++        "clampTo": 0.03
++      },
++      "accept": false
++    },
++    {
++      "id": "vise-near-blade",
++      "cut": {
++        "clampTo": 0.145
++      },
++      "accept": false
++    },
++    {
++      "id": "insufficient-offcut",
++      "cut": {
++        "station": 0.28
++      },
++      "accept": false
++    },
++    {
++      "id": "miter-not-zero",
++      "cut": {
++        "miterAngle": 0.1
++      },
++      "accept": false
++    },
++    {
++      "id": "bad-stroke-order",
++      "cut": {
++        "startAngle": 0,
++        "endAngle": -1
++      },
++      "accept": false
++    },
++    {
++      "id": "start-intersects-stock",
++      "cut": {
++        "startAngle": -0.2
++      },
++      "accept": false
++    },
++    {
++      "id": "incomplete-crosscut",
++      "cut": {
++        "endAngle": -0.6
++      },
++      "accept": false
++    },
++    {
++      "id": "oversize-spindle",
++      "machine": {
++        "spindleRadius": 0.055
++      },
++      "accept": false
++    },
++    {
++      "id": "blade-obstacle",
++      "obstacle": {
++        "min": [
++          -0.21,
++          0.149,
++          0.1
++        ],
++        "max": [
++          -0.2,
++          0.151,
++          0.11
++        ]
++      },
++      "accept": false
++    },
++    {
++      "id": "guard-obstacle",
++      "obstacle": {
++        "min": [
++          -0.21,
++          0.145,
++          0.42
++        ],
++        "max": [
++          -0.2,
++          0.155,
++          0.425
++        ]
++      },
++      "accept": false
++    },
++    {
++      "id": "pivot-obstacle",
++      "obstacle": {
++        "min": [
++          0.035,
++          0.17,
++          0.405
++        ],
++        "max": [
++          0.045,
++          0.175,
++          0.41
++        ]
++      },
++      "accept": false
++    },
++    {
++      "id": "slot-too-narrow",
++      "machine": {
++        "slotWidth": 0.003
++      },
++      "accept": false
++    },
++    {
++      "id": "slot-misaligned",
++      "machine": {
++        "slotY": 0.18
++      },
++      "accept": false
++    },
++    {
++      "id": "slot-too-short",
++      "machine": {
++        "slotX": [
++          -0.2,
++          0.2
++        ]
++      },
++      "accept": false
++    }
++  ]
++}
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🪚️cold-saw/replay/🦀️.rs	
+@@ -0,0 +1,21 @@
++use semio_s_artifact_process_process3d_inferences::{ProcessKernelReplay,cold_saw_placement_at,cold_saw_rule_context,replay_tree};
++use semio_s_artifact_process_process3d_model::snapshot::{piece_id,Pose,ProcessMeasure,ProcessStep,ProcessWorkingScene,Stock,StockMaterial,WorkingSolid};
++
++/// 🪚️ Replays the neutral pivoting saw, preserves both steel pieces and refuses unsafe placement.
++#[test]
++fn cold_saw_replays_certified_bar_and_refuses_obstruction() {
++ let contract:serde_json::Value=serde_json::from_str(include_str!("../../../🧫️cases/cold-saw-square-cut.json")).unwrap();
++ let min:[f64;3]=serde_json::from_value(contract["stock"]["min"].clone()).unwrap();let max:[f64;3]=serde_json::from_value(contract["stock"]["max"].clone()).unwrap();
++ let [width,depth,height]=std::array::from_fn(|i|max[i]-min[i]);let steel=StockMaterial::MildSteel;
++ let mut scene=ProcessWorkingScene {stock:Stock {id:"bar".into(),material:Some(steel),solid:WorkingSolid::Box {width,depth,height},pose:Pose {position:std::array::from_fn(|i|min[i]+(max[i]-min[i])*0.5),..Pose::default()},..Stock::default()},steps:vec![]};
++ let machine=&contract["machine"];let cut=&contract["cut"];let setting=|key|machine[key].as_f64().unwrap();let pivot:[f64;2]=serde_json::from_value(machine["pivot"].clone()).unwrap();let slot:[f64;2]=serde_json::from_value(machine["slotX"].clone()).unwrap();
++ let request=ProcessMeasure::ColdSawCrosscut {blade_radius:setting("bladeRadius"),kerf:setting("kerf"),arm_length:setting("armLength"),spindle_radius:setting("spindleRadius"),spindle_width:setting("spindleWidth"),guard_width:setting("guardWidth"),guard_height:setting("guardHeight"),arm_width:setting("armWidth"),max_width:setting("maxWidth"),max_height:setting("maxHeight"),min_clamp_length:setting("minClampLength"),min_offcut_length:setting("minOffcutLength"),vise_clearance:setting("viseClearance"),jaw_thickness:setting("jawThickness"),jaw_length:cut["clampTo"].as_f64().unwrap()-min[1],slot_width:setting("slotWidth"),slot_clearance:setting("slotClearance"),pivot_height:pivot[1]-min[2],pivot_offset_x:pivot[0]-(min[0]+max[0])*0.5,start_angle:cut["startAngle"].as_f64().unwrap(),end_angle:cut["endAngle"].as_f64().unwrap(),pivot_size:serde_json::from_value(machine["pivotSize"].clone()).unwrap(),slot_x:[slot[0]-pivot[0],slot[1]-pivot[0]],station:0.0};
++ let pointer=[min[0]+width*0.5,cut["station"].as_f64().unwrap(),max[2]];
++ let (measure,plan)=cold_saw_placement_at(&scene,0,"bar",request.clone(),pointer).unwrap();assert!((cold_saw_rule_context(&plan).stock_height-height).abs()<1e-12);
++ let step=|id:&str,input:&str,measure|ProcessStep {id:id.into(),label:id.into(),input:input.into(),enabled:true,origin:None,measure};
++ scene.steps.push(step("cut","bar",measure));let mut replay=ProcessKernelReplay::new();let tree=replay_tree(&mut replay,&scene,None).unwrap();tree.require_no_failure().unwrap();let pieces=tree.leaves().collect::<Vec<_>>();assert_eq!(pieces.len(),2);
++ for (i,piece) in pieces.iter().enumerate(){assert_eq!(piece.declared_material(),Some(steel));assert!((piece.volume-contract["expected"]["volumes"][i].as_f64().unwrap()).abs()<1e-12);}
++ let prior=replay_tree(&mut replay,&scene,Some(0)).unwrap();prior.require_no_failure().unwrap();assert_eq!(prior.leaves().count(),1);
++ scene.steps.clear();scene.stock.material=Some(StockMaterial::Timber);assert!(cold_saw_placement_at(&scene,0,"bar",request.clone(),pointer).is_err());scene.stock.material=Some(steel);scene.stock.pose.angle=0.1;assert!(cold_saw_placement_at(&scene,0,"bar",request.clone(),pointer).is_err());scene.stock.pose.angle=0.0;
++ scene.steps.push(step("fixture","bar",ProcessMeasure::PlaceMember {width:0.01,depth:0.01,height:0.01,material:steel,pose:Pose {position:[0.02,0.14,max[2]],..Pose::default()}}));let with_fixture=replay_tree(&mut replay,&scene,None).unwrap();with_fixture.require_no_failure().unwrap();let retained=piece_id("fixture",0);assert!(cold_saw_placement_at(&scene,1,&retained,request,pointer).is_err());
++}
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🪚️cold-saw/🦀️.rs	
+@@ -0,0 +1,57 @@
++use super::cold_saw::*;
++
++#[test] fn fixture_admission_and_exact_box_volumes() {
++{let p=plan_cold_saw([[0.0,0.0,0.0],[0.08,0.3,0.08]],true,ColdSawSettings {blade_radius:0.1425,kerf:0.0025,pivot:[0.04,0.38],arm_length:0.25,spindle_radius:0.025,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,pivot_size:[0.06,0.06,0.06],max_width:0.095,max_height:0.095,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,slot_y:0.15,slot_width:0.012,slot_x:[-0.35,0.2],slot_clearance:0.001},ColdSawCut {station:0.15,clamp_to:0.12,start_angle:-1.0,end_angle:0.0,miter_angle:0.0},&[],1e-9);assert_eq!(p.is_some(),true,"reference");let p=p.unwrap();let expected=[[[0.0,0.0,0.0],[0.08,0.14875,0.08]],[[0.0,0.15125,0.0],[0.08,0.3,0.08]]];for i in 0..2 {for j in 0..2 {for k in 0..3 {assert!((p.pieces[i][j][k]-expected[i][j][k]).abs()<1e-12);}}}assert!((p.removed_volume-0.000016).abs()<1e-12);for (piece,expected) in p.pieces.into_iter().zip([0.000952,0.000952]){let volume=(0..3).map(|i|piece[1][i]-piece[0][i]).product::<f64>();assert!((volume-expected).abs()<1e-12);}}
++{let p=plan_cold_saw([[0.0,0.0,0.0],[0.08,0.3,0.08]],false,ColdSawSettings {blade_radius:0.1425,kerf:0.0025,pivot:[0.04,0.38],arm_length:0.25,spindle_radius:0.025,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,pivot_size:[0.06,0.06,0.06],max_width:0.095,max_height:0.095,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,slot_y:0.15,slot_width:0.012,slot_x:[-0.35,0.2],slot_clearance:0.001},ColdSawCut {station:0.15,clamp_to:0.12,start_angle:-1.0,end_angle:0.0,miter_angle:0.0},&[],1e-9);assert_eq!(p.is_some(),false,"wrong-material");}
++{let p=plan_cold_saw([[0.0,0.0,0.0],[0.08,0.3,0.08]],false,ColdSawSettings {blade_radius:0.1425,kerf:0.0025,pivot:[0.04,0.38],arm_length:0.25,spindle_radius:0.025,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,pivot_size:[0.06,0.06,0.06],max_width:0.095,max_height:0.095,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,slot_y:0.15,slot_width:0.012,slot_x:[-0.35,0.2],slot_clearance:0.001},ColdSawCut {station:0.15,clamp_to:0.12,start_angle:-1.0,end_angle:0.0,miter_angle:0.0},&[],1e-9);assert_eq!(p.is_some(),false,"uncertified");}
++{let p=plan_cold_saw([[0.0,0.0,0.0],[0.08,0.3,0.08]],true,ColdSawSettings {blade_radius:0.1425,kerf:0.0025,pivot:[0.04,0.38],arm_length:0.25,spindle_radius:0.025,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,pivot_size:[0.06,0.06,0.06],max_width:0.095,max_height:0.07,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,slot_y:0.15,slot_width:0.012,slot_x:[-0.35,0.2],slot_clearance:0.001},ColdSawCut {station:0.15,clamp_to:0.12,start_angle:-1.0,end_angle:0.0,miter_angle:0.0},&[],1e-9);assert_eq!(p.is_some(),false,"height-capacity");}
++{let p=plan_cold_saw([[0.0,0.0,0.0],[0.08,0.3,0.08]],true,ColdSawSettings {blade_radius:0.1425,kerf:0.0025,pivot:[0.04,0.38],arm_length:0.25,spindle_radius:0.025,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,pivot_size:[0.06,0.06,0.06],max_width:0.07,max_height:0.095,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,slot_y:0.15,slot_width:0.012,slot_x:[-0.35,0.2],slot_clearance:0.001},ColdSawCut {station:0.15,clamp_to:0.12,start_angle:-1.0,end_angle:0.0,miter_angle:0.0},&[],1e-9);assert_eq!(p.is_some(),false,"width-capacity");}
++{let p=plan_cold_saw([[0.0,0.0,0.0],[0.08,0.3,0.08]],true,ColdSawSettings {blade_radius:0.1425,kerf:0.0025,pivot:[0.04,0.38],arm_length:0.25,spindle_radius:0.025,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,pivot_size:[0.06,0.06,0.06],max_width:0.095,max_height:0.095,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,slot_y:0.15,slot_width:0.012,slot_x:[-0.35,0.2],slot_clearance:0.001},ColdSawCut {station:0.15,clamp_to:0.03,start_angle:-1.0,end_angle:0.0,miter_angle:0.0},&[],1e-9);assert_eq!(p.is_some(),false,"insufficient-vise");}
++{let p=plan_cold_saw([[0.0,0.0,0.0],[0.08,0.3,0.08]],true,ColdSawSettings {blade_radius:0.1425,kerf:0.0025,pivot:[0.04,0.38],arm_length:0.25,spindle_radius:0.025,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,pivot_size:[0.06,0.06,0.06],max_width:0.095,max_height:0.095,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,slot_y:0.15,slot_width:0.012,slot_x:[-0.35,0.2],slot_clearance:0.001},ColdSawCut {station:0.15,clamp_to:0.145,start_angle:-1.0,end_angle:0.0,miter_angle:0.0},&[],1e-9);assert_eq!(p.is_some(),false,"vise-near-blade");}
++{let p=plan_cold_saw([[0.0,0.0,0.0],[0.08,0.3,0.08]],true,ColdSawSettings {blade_radius:0.1425,kerf:0.0025,pivot:[0.04,0.38],arm_length:0.25,spindle_radius:0.025,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,pivot_size:[0.06,0.06,0.06],max_width:0.095,max_height:0.095,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,slot_y:0.15,slot_width:0.012,slot_x:[-0.35,0.2],slot_clearance:0.001},ColdSawCut {station:0.28,clamp_to:0.12,start_angle:-1.0,end_angle:0.0,miter_angle:0.0},&[],1e-9);assert_eq!(p.is_some(),false,"insufficient-offcut");}
++{let p=plan_cold_saw([[0.0,0.0,0.0],[0.08,0.3,0.08]],true,ColdSawSettings {blade_radius:0.1425,kerf:0.0025,pivot:[0.04,0.38],arm_length:0.25,spindle_radius:0.025,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,pivot_size:[0.06,0.06,0.06],max_width:0.095,max_height:0.095,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,slot_y:0.15,slot_width:0.012,slot_x:[-0.35,0.2],slot_clearance:0.001},ColdSawCut {station:0.15,clamp_to:0.12,start_angle:-1.0,end_angle:0.0,miter_angle:0.1},&[],1e-9);assert_eq!(p.is_some(),false,"miter-not-zero");}
++{let p=plan_cold_saw([[0.0,0.0,0.0],[0.08,0.3,0.08]],true,ColdSawSettings {blade_radius:0.1425,kerf:0.0025,pivot:[0.04,0.38],arm_length:0.25,spindle_radius:0.025,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,pivot_size:[0.06,0.06,0.06],max_width:0.095,max_height:0.095,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,slot_y:0.15,slot_width:0.012,slot_x:[-0.35,0.2],slot_clearance:0.001},ColdSawCut {station:0.15,clamp_to:0.12,start_angle:0.0,end_angle:-1.0,miter_angle:0.0},&[],1e-9);assert_eq!(p.is_some(),false,"bad-stroke-order");}
++{let p=plan_cold_saw([[0.0,0.0,0.0],[0.08,0.3,0.08]],true,ColdSawSettings {blade_radius:0.1425,kerf:0.0025,pivot:[0.04,0.38],arm_length:0.25,spindle_radius:0.025,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,pivot_size:[0.06,0.06,0.06],max_width:0.095,max_height:0.095,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,slot_y:0.15,slot_width:0.012,slot_x:[-0.35,0.2],slot_clearance:0.001},ColdSawCut {station:0.15,clamp_to:0.12,start_angle:-0.2,end_angle:0.0,miter_angle:0.0},&[],1e-9);assert_eq!(p.is_some(),false,"start-intersects-stock");}
++{let p=plan_cold_saw([[0.0,0.0,0.0],[0.08,0.3,0.08]],true,ColdSawSettings {blade_radius:0.1425,kerf:0.0025,pivot:[0.04,0.38],arm_length:0.25,spindle_radius:0.025,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,pivot_size:[0.06,0.06,0.06],max_width:0.095,max_height:0.095,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,slot_y:0.15,slot_width:0.012,slot_x:[-0.35,0.2],slot_clearance:0.001},ColdSawCut {station:0.15,clamp_to:0.12,start_angle:-1.0,end_angle:-0.6,miter_angle:0.0},&[],1e-9);assert_eq!(p.is_some(),false,"incomplete-crosscut");}
++{let p=plan_cold_saw([[0.0,0.0,0.0],[0.08,0.3,0.08]],true,ColdSawSettings {blade_radius:0.1425,kerf:0.0025,pivot:[0.04,0.38],arm_length:0.25,spindle_radius:0.055,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,pivot_size:[0.06,0.06,0.06],max_width:0.095,max_height:0.095,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,slot_y:0.15,slot_width:0.012,slot_x:[-0.35,0.2],slot_clearance:0.001},ColdSawCut {station:0.15,clamp_to:0.12,start_angle:-1.0,end_angle:0.0,miter_angle:0.0},&[],1e-9);assert_eq!(p.is_some(),false,"oversize-spindle");}
++{let p=plan_cold_saw([[0.0,0.0,0.0],[0.08,0.3,0.08]],true,ColdSawSettings {blade_radius:0.1425,kerf:0.0025,pivot:[0.04,0.38],arm_length:0.25,spindle_radius:0.025,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,pivot_size:[0.06,0.06,0.06],max_width:0.095,max_height:0.095,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,slot_y:0.15,slot_width:0.012,slot_x:[-0.35,0.2],slot_clearance:0.001},ColdSawCut {station:0.15,clamp_to:0.12,start_angle:-1.0,end_angle:0.0,miter_angle:0.0},&[[[-0.21,0.149,0.1],[-0.2,0.151,0.11]]],1e-9);assert_eq!(p.is_some(),false,"blade-obstacle");}
++{let p=plan_cold_saw([[0.0,0.0,0.0],[0.08,0.3,0.08]],true,ColdSawSettings {blade_radius:0.1425,kerf:0.0025,pivot:[0.04,0.38],arm_length:0.25,spindle_radius:0.025,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,pivot_size:[0.06,0.06,0.06],max_width:0.095,max_height:0.095,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,slot_y:0.15,slot_width:0.012,slot_x:[-0.35,0.2],slot_clearance:0.001},ColdSawCut {station:0.15,clamp_to:0.12,start_angle:-1.0,end_angle:0.0,miter_angle:0.0},&[[[-0.21,0.145,0.42],[-0.2,0.155,0.425]]],1e-9);assert_eq!(p.is_some(),false,"guard-obstacle");}
++{let p=plan_cold_saw([[0.0,0.0,0.0],[0.08,0.3,0.08]],true,ColdSawSettings {blade_radius:0.1425,kerf:0.0025,pivot:[0.04,0.38],arm_length:0.25,spindle_radius:0.025,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,pivot_size:[0.06,0.06,0.06],max_width:0.095,max_height:0.095,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,slot_y:0.15,slot_width:0.012,slot_x:[-0.35,0.2],slot_clearance:0.001},ColdSawCut {station:0.15,clamp_to:0.12,start_angle:-1.0,end_angle:0.0,miter_angle:0.0},&[[[0.035,0.17,0.405],[0.045,0.175,0.41]]],1e-9);assert_eq!(p.is_some(),false,"pivot-obstacle");}
++{let p=plan_cold_saw([[0.0,0.0,0.0],[0.08,0.3,0.08]],true,ColdSawSettings {blade_radius:0.1425,kerf:0.0025,pivot:[0.04,0.38],arm_length:0.25,spindle_radius:0.025,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,pivot_size:[0.06,0.06,0.06],max_width:0.095,max_height:0.095,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,slot_y:0.15,slot_width:0.003,slot_x:[-0.35,0.2],slot_clearance:0.001},ColdSawCut {station:0.15,clamp_to:0.12,start_angle:-1.0,end_angle:0.0,miter_angle:0.0},&[],1e-9);assert_eq!(p.is_some(),false,"slot-too-narrow");}
++{let p=plan_cold_saw([[0.0,0.0,0.0],[0.08,0.3,0.08]],true,ColdSawSettings {blade_radius:0.1425,kerf:0.0025,pivot:[0.04,0.38],arm_length:0.25,spindle_radius:0.025,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,pivot_size:[0.06,0.06,0.06],max_width:0.095,max_height:0.095,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,slot_y:0.18,slot_width:0.012,slot_x:[-0.35,0.2],slot_clearance:0.001},ColdSawCut {station:0.15,clamp_to:0.12,start_angle:-1.0,end_angle:0.0,miter_angle:0.0},&[],1e-9);assert_eq!(p.is_some(),false,"slot-misaligned");}
++{let p=plan_cold_saw([[0.0,0.0,0.0],[0.08,0.3,0.08]],true,ColdSawSettings {blade_radius:0.1425,kerf:0.0025,pivot:[0.04,0.38],arm_length:0.25,spindle_radius:0.025,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,pivot_size:[0.06,0.06,0.06],max_width:0.095,max_height:0.095,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,slot_y:0.15,slot_width:0.012,slot_x:[-0.2,0.2],slot_clearance:0.001},ColdSawCut {station:0.15,clamp_to:0.12,start_angle:-1.0,end_angle:0.0,miter_angle:0.0},&[],1e-9);assert_eq!(p.is_some(),false,"slot-too-short");}
++}
++#[test] fn numeric_and_source_refusals() {let stock=[[0.0,0.0,0.0],[0.08,0.3,0.08]];let m=ColdSawSettings {blade_radius:0.1425,kerf:0.0025,pivot:[0.04,0.38],arm_length:0.25,spindle_radius:0.025,spindle_width:0.03,guard_width:0.03,guard_height:0.04,arm_width:0.03,pivot_size:[0.06,0.06,0.06],max_width:0.095,max_height:0.095,min_clamp_length:0.04,min_offcut_length:0.04,vise_clearance:0.01,jaw_thickness:0.015,slot_y:0.15,slot_width:0.012,slot_x:[-0.35,0.2],slot_clearance:0.001};let c=ColdSawCut {station:0.15,clamp_to:0.12,start_angle:-1.0,end_angle:0.0,miter_angle:0.0};assert!(plan_cold_saw(stock,true,m,c,&[],1e-9).is_some());assert!(plan_cold_saw(stock,false,m,c,&[],1e-9).is_none());assert!(plan_cold_saw(stock,true,ColdSawSettings {blade_radius:f64::NAN,..m},c,&[],1e-9).is_none());assert!(plan_cold_saw(stock,true,ColdSawSettings {kerf:0.0,..m},c,&[],1e-9).is_none());assert!(plan_cold_saw(stock,true,m,ColdSawCut {station:f64::INFINITY,..c},&[],1e-9).is_none());assert!(plan_cold_saw(stock,true,m,c,&[[[f64::NAN,0.0,0.0],[1.0,1.0,1.0]]],1e-9).is_none());}
++mod preview {
++// Cold saw preview.
++
++use super::ColdSawPlan;
++
++/// 🖼️ One visible machine or guarded travel segment.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct ColdSawPreviewSegment {pub from:[f64;3],pub to:[f64;3],pub role:&'static str}
++
++fn edge(from:[f64;3],to:[f64;3],role:&'static str,out:&mut Vec<ColdSawPreviewSegment>){out.push(ColdSawPreviewSegment {from,to,role});}
++fn box_edges([lo,hi]:[[f64;3];2],role:&'static str,out:&mut Vec<ColdSawPreviewSegment>){
++    let v:[[f64;3];8]=std::array::from_fn(|i|[if i&1==0 {lo[0]} else {hi[0]},if i&2==0 {lo[1]} else {hi[1]},if i&4==0 {lo[2]} else {hi[2]}]);
++    for (a,b) in [(0,1),(0,2),(0,4),(1,3),(1,5),(2,3),(2,6),(3,7),(4,5),(4,6),(5,7),(6,7)] {edge(v[a],v[b],role,out);}
++}
++
++/// 🪚️ Shows the real circular blade at both pivot stations and distinct certified envelopes.
++pub fn cold_saw_preview_segments(plan:&ColdSawPlan,radius:f64,kerf:f64)->Option<Vec<ColdSawPreviewSegment>> {
++    if !radius.is_finite()||radius<=0.0||!kerf.is_finite()||kerf<=0.0{return None;}
++    let pivot=std::array::from_fn(|i|plan.pivot[0][i]+(plan.pivot[1][i]-plan.pivot[0][i])*0.5);
++    let mut out=Vec::new();
++    for center in plan.blade_centers {
++        if !center.into_iter().all(f64::is_finite){return None;}
++        let point=|side:f64,i:u32|{let a=std::f64::consts::TAU*f64::from(i)/24.0;[center[0]+radius*a.cos(),center[1]+side,center[2]+radius*a.sin()]};
++        for side in [-kerf/2.0,kerf/2.0] {for i in 0..24 {edge(point(side,i),point(side,i+1),"coldSawBlade",&mut out);}}
++        for i in (0..24).step_by(6){edge(point(-kerf/2.0,i),point(kerf/2.0,i),"coldSawBlade",&mut out);}
++        edge(center,pivot,"coldSawArm",&mut out);
++    }
++    for (bounds,role) in [(plan.wheel,"coldSawBladeSweep"),(plan.spindle,"coldSawSpindleSweep"),(plan.guard,"coldSawGuardSweep"),(plan.arm,"coldSawArmSweep"),(plan.pivot,"coldSawPivot"),(plan.jaws[0],"coldSawJaw"),(plan.jaws[1],"coldSawJaw")] {box_edges(bounds,role,&mut out);}
++    Some(out)
++}
++
++}
++#[test] fn preview_has_physical_roles() {let box3=[[0.0,0.0,0.0],[1.0,1.0,1.0]];let p=ColdSawPlan {pieces:[box3,box3],blade_centers:[[0.0,0.0,0.0],[0.2,0.0,0.1]],wheel:box3,spindle:box3,guard:box3,arm:box3,pivot:box3,jaws:[box3,box3],removed_volume:1.0};let s=preview::cold_saw_preview_segments(&p,0.1,0.002).unwrap();for r in ["coldSawBlade","coldSawArm","coldSawGuardSweep","coldSawJaw"] {assert!(s.iter().any(|e|e.role==r));}assert!(s.iter().flat_map(|e|e.from.into_iter().chain(e.to)).all(f64::is_finite));}

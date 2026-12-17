@@ -446,6 +446,49 @@
           "simplified": {"en": "7 intake strips.", "de": "7 Einlassstege."},
           "omitted": {"en": "Small port legends are omitted.", "de": "Kleine Anschlussbeschriftungen entfallen."}
         }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "geometry": {
+          "elevation": [
+            {"id": "foot-front", "bone": "case", "role": "body", "z": 1.01, "filled": true, "tone": 0.1, "swatch": "brown-black", "penMm": 0.0016, "kind": "poly", "points": [[0.0, -0.16], [0.0, -0.2], [0.014, -0.2], [0.014, -0.16]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.09, "z1": 0.09}},
+            {"id": "foot-rear", "bone": "case", "role": "body", "z": 1.01, "filled": true, "tone": 0.1, "swatch": "brown-black", "penMm": 0.0016, "kind": "poly", "points": [[0.0, 0.199], [0.0, 0.159], [0.014, 0.159], [0.014, 0.199]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.09, "z1": 0.09}},
+            {"id": "floor", "bone": "case", "role": "body", "z": 1.04, "filled": true, "tone": 0.1, "swatch": "brown-black", "penMm": 0.0016, "kind": "poly", "points": [[0.012, 0.213], [0.012, -0.2], [0.02, -0.2], [0.02, 0.213]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.09, "z1": 0.1}},
+            {"id": "far-wall", "bone": "case", "role": "body", "z": 1.08, "filled": true, "tone": 0.4, "swatch": "teal-flat", "penMm": 0.0016, "kind": "poly", "points": [[0.014, 0.213], [0.014, -0.2], [0.44, -0.2], [0.44, 0.213]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.092, "z1": 0.1}},
+            {"id": "back-panel", "bone": "case", "role": "body", "z": 1.13, "filled": true, "tone": 0.4, "swatch": "teal-flat", "penMm": 0.0016, "kind": "poly", "points": [[0.012, 0.225], [0.012, 0.213], [0.45, 0.213], [0.45, 0.225]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.1, "z1": 0.1}},
+            {"id": "top", "bone": "case", "role": "body", "z": 1.17, "filled": true, "tone": 0.4, "swatch": "teal-flat", "penMm": 0.0016, "kind": "poly", "points": [[0.44, 0.213], [0.44, -0.2], [0.45, -0.2], [0.45, 0.213]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.1, "z1": 0.1}},
+            {"id": "lift-off-cover", "bone": "cover", "role": "body", "z": 1.19, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.0016, "kind": "poly", "points": [[0.0, 0.0], [0.413, 0.0], [0.413, 0.428], [0.0, 0.428]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.1, "z1": -0.09}},
+            {"id": "front-bezel", "bone": "case", "role": "body", "z": 1.2, "filled": true, "tone": 0.5, "swatch": "burnt-orange-flat", "penMm": 0.0016, "kind": "poly", "points": [[0.012, -0.2], [0.012, -0.225], [0.45, -0.225], [0.45, -0.2]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.1, "z1": 0.1}}
+          ],
+          "front": [
+            {"id": "foot-front", "bone": "case", "role": "body", "z": 1.01, "filled": true, "tone": 0.1, "swatch": "brown-black", "penMm": 0.0016, "kind": "poly", "points": [[0.0, -0.16], [0.0, -0.2], [0.014, -0.2], [0.014, -0.16]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.09, "z1": 0.09}},
+            {"id": "foot-rear", "bone": "case", "role": "body", "z": 1.01, "filled": true, "tone": 0.1, "swatch": "brown-black", "penMm": 0.0016, "kind": "poly", "points": [[0.0, 0.199], [0.0, 0.159], [0.014, 0.159], [0.014, 0.199]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.09, "z1": 0.09}},
+            {"id": "floor", "bone": "case", "role": "body", "z": 1.04, "filled": true, "tone": 0.1, "swatch": "brown-black", "penMm": 0.0016, "kind": "poly", "points": [[0.012, 0.213], [0.012, -0.2], [0.02, -0.2], [0.02, 0.213]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.09, "z1": 0.1}},
+            {"id": "far-wall", "bone": "case", "role": "body", "z": 1.08, "filled": true, "tone": 0.4, "swatch": "teal-flat", "penMm": 0.0016, "kind": "poly", "points": [[0.014, 0.213], [0.014, -0.2], [0.44, -0.2], [0.44, 0.213]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.092, "z1": 0.1}},
+            {"id": "back-panel", "bone": "case", "role": "body", "z": 1.13, "filled": true, "tone": 0.4, "swatch": "teal-flat", "penMm": 0.0016, "kind": "poly", "points": [[0.012, 0.225], [0.012, 0.213], [0.45, 0.213], [0.45, 0.225]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.1, "z1": 0.1}},
+            {"id": "top", "bone": "case", "role": "body", "z": 1.17, "filled": true, "tone": 0.4, "swatch": "teal-flat", "penMm": 0.0016, "kind": "poly", "points": [[0.44, 0.213], [0.44, -0.2], [0.45, -0.2], [0.45, 0.213]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.1, "z1": 0.1}},
+            {"id": "lift-off-cover", "bone": "cover", "role": "body", "z": 1.19, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.0016, "kind": "poly", "points": [[0.0, 0.0], [0.413, 0.0], [0.413, 0.428], [0.0, 0.428]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.1, "z1": -0.09}},
+            {"id": "front-bezel", "bone": "case", "role": "body", "z": 1.2, "filled": true, "tone": 0.5, "swatch": "burnt-orange-flat", "penMm": 0.0016, "kind": "poly", "points": [[0.012, -0.2], [0.012, -0.225], [0.45, -0.225], [0.45, -0.2]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.1, "z1": 0.1}}
+          ],
+          "plan": [
+            {"id": "foot-front", "bone": "case", "role": "body", "z": 1.01, "filled": true, "tone": 0.1, "swatch": "brown-black", "penMm": 0.0016, "kind": "poly", "points": [[0.0, -0.16], [0.0, -0.2], [0.014, -0.2], [0.014, -0.16]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.09, "z1": 0.09}},
+            {"id": "foot-rear", "bone": "case", "role": "body", "z": 1.01, "filled": true, "tone": 0.1, "swatch": "brown-black", "penMm": 0.0016, "kind": "poly", "points": [[0.0, 0.199], [0.0, 0.159], [0.014, 0.159], [0.014, 0.199]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.09, "z1": 0.09}},
+            {"id": "floor", "bone": "case", "role": "body", "z": 1.04, "filled": true, "tone": 0.1, "swatch": "brown-black", "penMm": 0.0016, "kind": "poly", "points": [[0.012, 0.213], [0.012, -0.2], [0.02, -0.2], [0.02, 0.213]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.09, "z1": 0.1}},
+            {"id": "far-wall", "bone": "case", "role": "body", "z": 1.08, "filled": true, "tone": 0.4, "swatch": "teal-flat", "penMm": 0.0016, "kind": "poly", "points": [[0.014, 0.213], [0.014, -0.2], [0.44, -0.2], [0.44, 0.213]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.092, "z1": 0.1}},
+            {"id": "back-panel", "bone": "case", "role": "body", "z": 1.13, "filled": true, "tone": 0.4, "swatch": "teal-flat", "penMm": 0.0016, "kind": "poly", "points": [[0.012, 0.225], [0.012, 0.213], [0.45, 0.213], [0.45, 0.225]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.1, "z1": 0.1}},
+            {"id": "lift-off-cover", "bone": "cover", "role": "body", "z": 1.19, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.0016, "kind": "poly", "points": [[0.0, 0.0], [0.413, 0.0], [0.413, 0.428], [0.0, 0.428]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.1, "z1": -0.09}},
+            {"id": "front-bezel", "bone": "case", "role": "body", "z": 1.2, "filled": true, "tone": 0.5, "swatch": "burnt-orange-flat", "penMm": 0.0016, "kind": "poly", "points": [[0.012, -0.2], [0.012, -0.225], [0.45, -0.225], [0.45, -0.2]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.1, "z1": 0.1}},
+            {"id": "top", "bone": "case", "role": "body", "z": 1.3, "filled": true, "tone": 0.4, "swatch": "teal-flat", "penMm": 0.0016, "kind": "poly", "points": [[0.44, 0.213], [0.44, -0.2], [0.45, -0.2], [0.45, 0.213]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.1, "z1": 0.1}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A cut-out: a teal box with a mustard side and an orange front on two dark feet.", "de": "Ein Scherenschnitt: ein petrolfarbener Kasten mit senfgelber Seite und oranger Front auf zwei dunklen Füßen."},
+          "proportions": {"en": "Mustard lift-off cover 0.413 by 0.428 m, orange bezel 25 mm deep over the full height, feet 40 mm long and 14 mm high.", "de": "Senfgelber Abnehmdeckel 0,413 mal 0,428 m, orange Blende 25 mm tief über die ganze Höhe, Füße 40 mm lang und 14 mm hoch."},
+          "simplified": {"en": "The shell alone: eight shapes, four inks; the open service pose shows the teal far wall and nothing inside.", "de": "Nur die Hülle: acht Formen, vier Farben; die offene Wartungspose zeigt die petrolfarbene Rückwand und nichts im Inneren."},
+          "omitted": {"en": "Louvres, inlet with its slits, optical drive, tray, button, port, power supply, mainboard, disk bays and the fan.", "de": "Lamellen, Einlass mit seinen Schlitzen, Laufwerk, Lade, Knopf, Buchse, Netzteil, Hauptplatine, Laufwerksschächte und der Lüfter."}
+        }
       }
     },
     "volumes": {

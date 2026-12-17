@@ -30,11 +30,7 @@
     {
       "wire": {
         "kind": "str",
-        "value": [
-          0,
-          255,
-          37
-        ]
+        "value": "AP8l"
       }
     },
     {
@@ -52,7 +48,7 @@
           },
           {
             "kind": "str",
-            "value": []
+            "value": ""
           }
         ]
       }

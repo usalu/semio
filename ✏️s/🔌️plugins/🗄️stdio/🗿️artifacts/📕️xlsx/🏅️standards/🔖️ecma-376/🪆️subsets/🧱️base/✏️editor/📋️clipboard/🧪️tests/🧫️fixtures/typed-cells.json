@@ -1,0 +1,6 @@
+{
+  "error": "#N/A",
+  "source": ["rId1!A1", "rId1!A2"],
+  "nativePacket": { "sheet": "Source", "row": 1, "column": 0, "cells": [[{ "error": "#N/A" }], ["#N/A"]], "arrays": [] },
+  "plainText": "#N/A\n#N/A"
+}

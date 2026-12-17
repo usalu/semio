@@ -1,0 +1,95 @@
+--- a/🧰️framework/🔨️modules/🌱️value/✨️derive/🧬️retained-clone/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/✨️derive/🧬️retained-clone/🦀️.rs
+@@ -160,10 +160,12 @@
+     };
+     let components = field_types(input);
+     let mut recursive = false;
++    let mut always_ready = false;
++    let mut no_cold = false;
+     for attribute in input.attrs.iter().filter(|attribute| attribute.path().is_ident("retire_owned")) {
+-        attribute.parse_nested_meta(|meta| if meta.path.is_ident("recursive") { recursive = true; Ok(()) } else { Err(meta.error("expected `recursive`")) })?;
++        attribute.parse_nested_meta(|meta| if meta.path.is_ident("recursive") { recursive = true; Ok(()) } else if meta.path.is_ident("always_ready") { always_ready = true; Ok(()) } else if meta.path.is_ident("no_cold") { no_cold = true; Ok(()) } else { Err(meta.error("expected `recursive`, `always_ready` or `no_cold`")) })?;
+     }
+-    let ready = if recursive { quote! { true } } else { match &input.data {
++    let ready = if recursive || always_ready { quote! { true } } else { match &input.data {
+         Data::Struct(data) => {
+             let fields = data.fields.iter().enumerate().map(|(index,_)| field_access(&data.fields,index));
+             quote! { true #(&& #value_crate::retirement::RetireOwned::retirement_ready(&self.#fields))* }
+@@ -193,7 +195,7 @@
+         }
+         Data::Union(_) => unreachable!(),
+     };
+-    let cold = if recursive { quote! {
++    let cold = if no_cold { quote! { None } } else if recursive { quote! {
+         thread_local! { static DEPTH: ::std::cell::Cell<usize> = const { ::std::cell::Cell::new(0) }; }
+         struct Guard;
+         impl Drop for Guard { fn drop(&mut self) { DEPTH.with(|depth| depth.set(depth.get() - 1)); } }
+@@ -233,6 +235,7 @@
+             fn retirement_cold_release(self)->Result<usize,Self>{ if self.retirement_cold_bytes().is_none(){return Err(self)} let mut sum=0usize; #release Ok(sum) }
+             #shared_methods
+             #boxed_methods
++            fn retirement_always_ready() -> bool { #always_ready }
+             fn controlled_retirement_supported() -> bool { #value_crate::retirement::support::controlled_retirement_supported::<Self>() }
+             fn controlled_retirement_supported_in(path: &#value_crate::retirement::RetirementSupport<'_>) -> bool { true #(&& path.supports::<#components>())* }
+             fn retirement_element_copy_bytes() -> usize {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🦀️.rs
+@@ -11,6 +11,7 @@
+ #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, Default, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::RetainedEquality)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[value(rename_all = "camelCase", equality = "::semio_framework_value_equality")]
++#[retire_owned(always_ready)]
+ pub struct XmlAttr {
+     pub name: String,
+     pub value: String,
+@@ -22,7 +23,7 @@
+ /// real SVG `<style>`/`<script>` elements) re-emits as CDATA, not as entity-escaped text, and a
+ /// `<!--comment-->` between siblings survives instead of being silently dropped.
+ #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::RetainedEquality)]
+-#[retire_owned(recursive)]
++#[retire_owned(recursive, always_ready, no_cold)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[value(tag = "kind", rename_all = "camelCase", equality = "::semio_framework_value_equality")]
+ pub enum XmlNode {
+@@ -105,6 +106,7 @@
+ #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[value(tag = "kind", rename_all = "camelCase")]
++#[retire_owned(always_ready)]
+ pub enum XmlDtdDeclaration {
+     Entity { parameter: bool, name: String, value: String },
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️document-cursor/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️document-cursor/🦀️.rs
+@@ -4,7 +4,7 @@
+ use crate::standards::v1_0::subsets::base::schema::snapshot::lexemes::xml_decode_entity;
+ use crate::schema::snapshot::{validate_xml_boundary_parts, XmlAttr, XmlDeclaration, XmlDoctype, XmlDocument, XmlNode};
+ 
+-#[derive(Clone, Copy, PartialEq, Eq)]
++#[derive(Clone, Copy, PartialEq, Eq, semio_framework_value::RetireOwned)]
+ enum Phase {
+     TrimStart,
+     TrimEnd,
+@@ -14,10 +14,14 @@
+     Done,
+ }
+ 
++#[derive(semio_framework_value::RetireOwned)]
+ struct BoundaryComment { start: usize, end: Option<usize>, copy: usize, text: String }
+ 
++#[derive(semio_framework_value::RetireOwned)]
+ struct ContentText { start: usize, entity: Option<usize>, text: String }
+ 
++#[derive(semio_framework_value::RetireOwned)]
++#[retire_owned(always_ready, no_cold)]
+ struct OpenElement {
+     name: String,
+     attrs: Vec<XmlAttr>,
+@@ -31,6 +35,7 @@
+ }
+ 
+ /// 🌊️ Owns one XML text and parses it resumably: outer whitespace advances by UTF-8 scalar and character data is consumed in bounded spans.
++#[derive(semio_framework_value::RetireOwned)]
+ pub struct XmlDocumentCursor {
+     text: String,
+     start: usize,

@@ -24,7 +24,7 @@ describe("forest brep seed budget", () => {
   });
   it("keeps every row receiver below its size before the shared frame", () => {
     const rows = budget.recordReceiver;
-    for (const name of Object.keys(rows.beforeBytes)) expect(rows.ceilingBytes[name]).toBeLessThan(rows.beforeBytes[name] * 0.8);
+    for (const name of Object.keys(rows.beforeBytes) as (keyof typeof rows.beforeBytes)[]) expect(rows.ceilingBytes[name]).toBeLessThan(rows.beforeBytes[name] * 0.8);
     expect(rows.ceilingBytes.BrepCoedge).toBeLessThan(rows.beforeBytes.BrepCoedge / 5);
   });
 });

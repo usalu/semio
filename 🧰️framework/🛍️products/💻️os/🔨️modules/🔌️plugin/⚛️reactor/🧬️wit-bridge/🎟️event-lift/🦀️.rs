@@ -263,6 +263,7 @@ pub fn event_from_value(value: &DslValue) -> Lift<ev::Event> {
         "patch-ack" => ev::Event::PatchAck(ev::PatchAckEvent { receipt: patch_receipt(field(val, "receipt")?)?, surface: surface(field(val, "surface")?)?, revision: word64(val, "revision")? }),
         "patch-rejected" => ev::Event::PatchRejected(ev::PatchRejectedEvent { receipt: patch_receipt(field(val, "receipt")?)?, surface: surface(field(val, "surface")?)?, revision: word64(val, "revision")?, reason: text(val, "reason")? }),
         "completed" => ev::Event::Completed(ev::CompletedEvent { req: word64(val, "req")?, outcome: completion(field(val, "outcome")?)? }),
+        "document-original-completed" => ev::Event::DocumentOriginalCompleted(ev::CompletedEvent { req: word64(val, "req")?, outcome: completion(field(val, "outcome")?)? }),
         "http-chunk" => {
             let params = field(val, "params")?;
             ev::Event::HttpChunk(ev::HttpChunkEvent { req: word64(val, "req")?, params: ev::HttpChunkParams { bytes: pack(params, "bytes")?, done: flag(params, "done")? } })

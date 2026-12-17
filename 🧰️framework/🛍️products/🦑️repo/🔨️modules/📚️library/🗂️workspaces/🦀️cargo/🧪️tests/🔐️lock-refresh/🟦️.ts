@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { discoverCargoWorkspaces, refreshCargoLockBeforeAdmissionV1 } from "../../🟦️.ts";
 import { cargoLockAffectedOwnersV1, refreshCargoLocksAfterDependencyEditV1 } from "../../🔒️lock/🟦️.ts";
+import explicitSelection from "./explicit-selection.json" with {type:"json"};
 
 const artifactRoot = process.env.SEMIO_TEST_ARTIFACT_DIR;
 if (!artifactRoot) throw Error("SEMIO_TEST_ARTIFACT_DIR is required");
@@ -28,7 +29,7 @@ const build = (): string => {
 };
 const control = { signal: new AbortController().signal } as never;
 const oracle = (root: string, owner: string, name: string): boolean => {
-  const run = Bun.spawnSync([registeredToolExecutableV1("cargo"), "metadata", "--offline", "--format-version", "1", "--manifest-path", join(root, owner, "Cargo.toml")], { cwd: root, stdout: "pipe", stderr: "pipe" });
+  const run = Bun.spawnSync([registeredToolExecutableV1("cargo"), "metadata", "--offline", "--format-version", "1", "--manifest-path", join(root, owner, "Cargo.toml")], { cwd: root, env:{...process.env,RUSTC:"rustc",RUSTC_WRAPPER:"",RUSTC_WORKSPACE_WRAPPER:""}, stdout: "pipe", stderr: "pipe" });
   if (run.exitCode !== 0) throw Error(run.stderr.toString());
   return (JSON.parse(run.stdout.toString()).packages as { name: string }[]).some(row => row.name === name);
 };
@@ -58,4 +59,10 @@ test("a build refreshes the lock of its selected workspace before admission, and
   expect(await refreshCargoLockBeforeAdmissionV1(root, ["metadata", "--no-deps", "--manifest-path", join(root, "Cargo.toml")], root, {}, control, ports)).toEqual([]);
   expect(await refreshCargoLockBeforeAdmissionV1(root, ["generate-lockfile", "--locked", "--offline", "--manifest-path", join(root, "Cargo.toml")], root, {}, control, ports)).toEqual([]);
   expect(seen).toEqual(["standalone/Cargo.toml"]);
+});
+
+test("an explicit manifest and named package refresh only that Cargo workspace",async()=>{
+ const root=build(),seen:string[]=[],ports={lock:async(owner:{manifest:string})=>{seen.push(owner.manifest);}};
+ expect(oracle(root,"","a")).toBe(true);expect(oracle(root,"","lone")).toBe(false);
+ for(const row of explicitSelection.cases){seen.length=0;const args=row.args.map(arg=>arg.replace("{manifest}",join(root,"Cargo.toml"))),selected=[...await refreshCargoLockBeforeAdmissionV1(root,args,root,{},control,ports)].sort();expect(selected).toEqual(row.owners);expect([...seen].sort()).toEqual(row.owners);}
 });

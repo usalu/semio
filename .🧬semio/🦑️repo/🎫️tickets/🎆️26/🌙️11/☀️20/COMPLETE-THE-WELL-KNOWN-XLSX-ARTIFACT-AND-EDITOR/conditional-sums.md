@@ -1,0 +1,11 @@
+# Conditional spreadsheet sums
+
+The XLSX evaluator uses the same typed comparisons and wildcard parser for COUNTIF, COUNTIFS, SUMIF and SUMIFS. SUMIF expands the supplied value reference from its top-left cell to the shape of the criteria range. The unchanged-dependency check follows that expanded area, including value cells outside the written reference. SUMIFS rejects different range shapes.
+
+Conditional sums iterate stored values and look up the relative criteria positions in the worksheet index. Implicit blanks contribute zero, so a whole-column sum does not enumerate 1,048,576 positions. The neutral fixture covers blank criteria, wildcard matching and escaping, omitted and expanded value ranges, mixed case, shifted cross-sheet criteria, shape errors, Boolean output, and a whole-column sum. LibreOffice calculated all 12 results, and OpenPyxl checked the saved caches. The project fixture additionally checks that editing a cell beyond SUMIF's written single-cell value reference refreshes that formula and its dependent.
+
+[Microsoft SUMIF reference](https://support.microsoft.com/en-us/excel/functions/sumif-function?nochrome=true) · [Microsoft SUMIFS reference](https://support.microsoft.com/en-us/excel/functions/sumifs-function?nochrome=true)
+
+The four focused native conditional calculation tests passed, including the neutral SUMIF and SUMIFS caches. The expanded-value-reference edit regression runs with the full native calculation suite.
+
+The shared sparse calculation path also supports AVERAGEIF and AVERAGEIFS. It counts only values eligible for the selected function, returns the division error for an empty qualifying set, and follows the same expanded single-criterion range and exact multi-criterion shape rules. LibreOffice matched all 12 average fixture results, including the whole-column and mixed criteria examples. The updated native calculation suite passed all 50 laws, including the expanded-range recalculation and the conditional-average fixture. [Microsoft AVERAGEIF reference](https://support.microsoft.com/en-us/excel/functions/averageif-function) · [Microsoft AVERAGEIFS reference](https://support.microsoft.com/en-us/excel/functions/averageifs-function)

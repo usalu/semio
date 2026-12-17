@@ -2,7 +2,6 @@
  "_comment": "A live capacity status of g1-server (32 GB, 10 cores) read at 2026-12-10 04:20 CET with `repo capacity status --json`: 11 grants reserved 23372 MB while their trees held 3761 MB, 4 cargo grants were never measured (their trees sit inside another grant), 6 requests waited (memory, ramp, queue-order). Inputs only; every expected value is computed by the independent Python model (🐍️.py).",
  "host": {
   "atMs": 1796872597169,
-  "attachedImages": 16,
   "availableMegabytes": 14711,
   "compressedMegabytes": 5978,
   "cores": 10,

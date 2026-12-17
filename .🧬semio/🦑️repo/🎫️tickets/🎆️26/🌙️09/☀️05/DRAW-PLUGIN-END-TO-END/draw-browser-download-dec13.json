@@ -1,0 +1,17 @@
+{
+  "valid": [
+    { "pages": ["Y", "WJ", "j", "Z", "A=", "="], "decodedHex": "61626364" },
+    { "pages": ["SG", "Vs", "bG8="], "decodedHex": "48656c6c6f" },
+    { "pages": ["AA", "EC", "/w=="], "decodedHex": "000102ff" }
+  ],
+  "invalid": [
+    { "pages": ["YQ==\n"], "reason": "segmented-download-base64-invalid" },
+    { "pages": ["YQ==", "AAAA"], "reason": "segmented-download-base64-invalid" },
+    { "pages": ["Yé=="], "reason": "segmented-download-base64-invalid" }
+  ],
+  "cancelDuringFinalWrite": {
+    "pages": ["YQ=="],
+    "events": ["write:1", "abort"],
+    "reason": "final-write-cancelled"
+  }
+}

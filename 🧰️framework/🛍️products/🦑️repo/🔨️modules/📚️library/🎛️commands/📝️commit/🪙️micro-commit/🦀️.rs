@@ -1,10 +1,12 @@
-//! 🪙️ The micro-commit workflow: stage, diff, prepare, commit and push of one small change.
+//! 🪙️ The micro-commit workflow: stage, digest, metrics, prepare, commit and push of one checkpoint, bounded in output whatever the size of the index.
 
-use super::bullets::{list_cached_paths, normalize_bullet_lines, validate_bullet_emojis, validate_bullet_spacing, validate_bullets_against_staged, write_prepared_bullets};
+use super::bullets::{list_cached_paths, normalize_bullet_lines, staged_area_counts, ticket_bullets, validate_bullet_emojis, validate_bullet_spacing, validate_bullets_against_staged, write_prepared_bullets};
 use super::contributor::{branch_validation_error, current_branch, find_contributor, load_level};
+use super::digest::{clip, excerpt_picks, parse_raw_numstat, render_row, render_tally, tally, tree_rows, Change};
 use super::git::{Git, Said};
 use super::hooks::install_micro_commit_git_hooks;
 use super::metrics::scan::ScanRunner;
+use super::metrics::summary::{build_commit_metrics, format_commit_metrics_lines};
 use super::prepared_message::{build_micro_commit_message, clear_stale_templates_before_prepare, handle_prepare_commit_msg, wipe_after_commit, write_micro_commit_templates};
 use super::session::Session;
 use super::texts::Outcome;
@@ -38,6 +40,133 @@ fn stage_micro_commit_changes(git: &Git) -> Outcome<Said> {
     }
 }
 
+const DIGEST_ROWS: usize = 80;
+const DIGEST_BYTES: usize = 48_000;
+const EXCERPT_PICKS: usize = 24;
+const EXCERPT_FLOOR: usize = 1_500;
+
+struct DiffRequest {
+    rows: usize,
+    bytes: usize,
+    patch: bool,
+    paths: Vec<String>,
+}
+
+fn diff_request(segments: &[String]) -> Option<DiffRequest> {
+    let mut request = DiffRequest { rows: DIGEST_ROWS, bytes: DIGEST_BYTES, patch: false, paths: Vec::new() };
+    let mut rest = segments.iter().skip(1);
+    while let Some(segment) = rest.next() {
+        match segment.as_str() {
+            "--rows" => request.rows = rest.next()?.parse().ok().filter(|rows| *rows > 0)?,
+            "--bytes" => request.bytes = rest.next()?.parse().ok()?,
+            "--patch" => request.patch = true,
+            "--" => {
+                request.paths.extend(rest.by_ref().cloned());
+                break;
+            }
+            _ => return None,
+        }
+    }
+    Some(request)
+}
+
+fn with_paths<'a>(mut args: Vec<&'a str>, paths: &'a [String]) -> Vec<&'a str> {
+    if !paths.is_empty() {
+        args.push("--");
+        args.extend(paths.iter().map(String::as_str));
+    }
+    args
+}
+
+fn staged_changes(git: &Git, paths: &[String]) -> Result<Vec<Change>, String> {
+    let run = git.raw(&with_paths(vec!["diff", "--cached", "--no-renames", "--no-ext-diff", "--raw", "--numstat", "-z"], paths), None);
+    if run.status != 0 { return Err(String::from_utf8_lossy(&run.stderr).trim().to_owned()); }
+    Ok(parse_raw_numstat(&run.stdout))
+}
+
+fn excerpt(git: &Git, path: &str) -> String {
+    let literal = format!(":(literal){path}");
+    let run = git.raw(&["diff", "--cached", "--no-renames", "--no-ext-diff", "--no-color", "-U3", "--", &literal], None);
+    String::from_utf8_lossy(&run.stdout).into_owned()
+}
+
+fn digest_lines(session: &Session<'_>, changes: &[Change], request: &DiffRequest) -> Result<Vec<String>, super::texts::Failure> {
+    let git = session.git.clone();
+    let language = session.language;
+    let say = |key: &str, values: &[(&str, String)]| super::texts::text(key, language, values);
+    let mut lines = vec![say("micro.digest-total", &[("tally", render_tally(&tally(changes)))]), say("micro.digest-legend", &[])];
+    let paths: Vec<String> = if request.paths.is_empty() { list_cached_paths(&git) } else { changes.iter().map(|change| change.path.clone()).collect() };
+    let areas = staged_area_counts(&paths);
+    if !areas.is_empty() {
+        lines.push(say("micro.digest-areas", &[("areas", areas.iter().map(|(id, count)| format!("{id} \u{D7}{count}")).collect::<Vec<_>>().join(", "))]));
+    }
+    if request.paths.is_empty() {
+        lines.extend(ticket_bullets(&git).iter().map(|bullet| say("micro.digest-ticket", &[("bullet", bullet.clone())])));
+    }
+    let rows = tree_rows(changes, request.rows);
+    lines.push(String::new());
+    lines.push(say("micro.digest-tree", &[("rows", rows.len().to_string())]));
+    lines.extend(rows.iter().map(render_row));
+    let picks = excerpt_picks(changes, EXCERPT_PICKS);
+    let share = (request.bytes / picks.len().max(1)).max(EXCERPT_FLOOR);
+    let (mut left, mut shown, mut body) = (request.bytes, 0, Vec::new());
+    for path in &picks {
+        git.check()?;
+        if left < EXCERPT_FLOOR.min(request.bytes) || request.bytes == 0 { break; }
+        let patch = excerpt(&git, path);
+        if patch.is_empty() { continue; }
+        let (kept, dropped) = clip(&patch, share.min(left));
+        if kept.is_empty() { continue; }
+        left -= kept.len();
+        shown += 1;
+        body.push(kept.trim_end().to_owned());
+        if dropped > 0 { body.push(say("micro.digest-clipped", &[("lines", dropped.to_string())])); }
+    }
+    lines.push(String::new());
+    lines.push(say("micro.digest-excerpts", &[("shown", shown.to_string()), ("picked", picks.len().to_string()), ("bytes", request.bytes.to_string())]));
+    lines.extend(body);
+    lines.push(String::new());
+    lines.push(say("micro.digest-drill", &[]));
+    Ok(lines)
+}
+
+fn diff(session: &mut Session<'_>, segments: &[String]) -> Result<i32, super::texts::Failure> {
+    let Some(request) = diff_request(segments) else {
+        session.say("micro.usage", &[]);
+        return Ok(1);
+    };
+    let git = session.git.clone();
+    if request.patch {
+        if request.paths.is_empty() {
+            session.say("micro.patch-needs-paths", &[]);
+            return Ok(1);
+        }
+        let run = git.raw(&with_paths(vec!["diff", "--cached", "--no-ext-diff", "--no-color"], &request.paths), None);
+        if run.status != 0 { return Ok(session.git_failure(&run, "git diff --cached failed")); }
+        let _ = std::io::Write::write_all(session.out, &run.stdout);
+        return Ok(0);
+    }
+    let changes = match staged_changes(&git, &request.paths) {
+        Ok(changes) => changes,
+        Err(error) => {
+            session.say("micro.diff-failed", &[("error", error)]);
+            return Ok(1);
+        }
+    };
+    git.check()?;
+    if changes.is_empty() { return Ok(0); }
+    let lines = digest_lines(session, &changes, &request)?;
+    session.emit(&lines.join("\n"));
+    Ok(0)
+}
+
+fn metrics(session: &mut Session<'_>) -> Result<i32, super::texts::Failure> {
+    let runner = ScanRunner { progress: session.progress.clone() };
+    let bundle = build_commit_metrics(&session.git, &runner)?;
+    session.emit(&format_commit_metrics_lines(&bundle).join("\n"));
+    Ok(0)
+}
+
 fn prepare(session: &mut Session<'_>, segments: &[String], contributor: &super::contributor::Contributor) -> Result<i32, super::texts::Failure> {
     let git = session.git.clone();
     let dash = segments.iter().position(|segment| segment == "--");
@@ -67,10 +196,9 @@ fn prepare(session: &mut Session<'_>, segments: &[String], contributor: &super::
     };
     let bullets = normalize_bullet_lines(&input);
     if bullets.is_empty() {
-        for path in &staged { session.line(path); }
-        session.line("");
-        let patch = git.git(&["diff", "--cached"]);
-        if !patch.out.is_empty() { session.line(&patch.out); }
+        let changes = staged_changes(&git, &[]).unwrap_or_default();
+        let lines = digest_lines(session, &changes, &DiffRequest { rows: DIGEST_ROWS, bytes: DIGEST_BYTES, patch: false, paths: Vec::new() })?;
+        session.line(&lines.join("\n"));
         session.say("micro.analyze-the-staged-paths-and", &[]);
         return Ok(1);
     }
@@ -139,16 +267,8 @@ pub fn run_micro_commit(session: &mut Session<'_>, segments: &[String]) -> i32 {
                 }
             })
         }
-        "diff" => {
-            let patch = git.git(&["diff", "--cached"]);
-            if patch.ok {
-                if !patch.out.is_empty() { let _ = std::io::Write::write_all(session.out, format!("{}\n", patch.out).as_bytes()); }
-                Ok(0)
-            } else {
-                session.line(if patch.out.is_empty() { "git diff --cached failed" } else { &patch.out });
-                Ok(1)
-            }
-        }
+        "diff" => diff(session, segments),
+        "metrics" => metrics(session),
         "prepare" => prepare(session, segments, &contributor),
         _ => {
             session.say("micro.usage", &[]);

@@ -1,0 +1,10 @@
+[
+ {"id":"one-funded","remaining":100,"slots":20,"copy":2,"work":3,"cancelled":false,"expected":1},
+ {"id":"copy-bound","remaining":100,"slots":100,"copy":10,"work":200,"cancelled":false,"expected":5},
+ {"id":"work-bound","remaining":100,"slots":100,"copy":200,"work":12,"cancelled":false,"expected":4},
+ {"id":"backing-frontier","remaining":100,"slots":7,"copy":200,"work":300,"cancelled":false,"expected":7},
+ {"id":"wire-end","remaining":3,"slots":20,"copy":200,"work":300,"cancelled":false,"expected":3},
+ {"id":"bounded","remaining":1000,"slots":1000,"copy":2000,"work":3000,"cancelled":false,"expected":64},
+ {"id":"cancelled","remaining":100,"slots":100,"copy":200,"work":300,"cancelled":true,"expected":0},
+ {"id":"insufficient","remaining":100,"slots":100,"copy":1,"work":3,"cancelled":false,"expected":0}
+]

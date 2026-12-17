@@ -1,0 +1,9 @@
+# Bounded fleet installer wait
+
+Two distinct native scheduler helper builds for Play waited on fleet claims before locally building and publishing keys `59ad8e2f6993` and `f8872c7037df`. The held producer logged more than 350,000 repeated wait lines before both prerequisites resolved. The original acquisition retried after every non-stored await response. The server can return a lapsed or timeout reply well before the requested wait, including when its waiters are saturated. The old producer did not record reply states or holder identity, so its specific server condition is unresolved.
+
+The live installer checks the HTTP result and structured claim state before waiting or accepting custody. It only waits on a described conflicting holder, only releases a verified claim owned by this invocation, and bounds each await by the remaining deadline. Repeated lapses or early timeouts lead to the existing native local path after three consecutive interruptions, with at least 250 ms between rapid retries. A normal completed wait resets the interruption count. Setup progress now includes the scheduler helper key and claim holder in English and German.
+
+Existing neutral claim vectors are executed by Bun and checked by Ajv. A new vector exercises three alternating early timeout/lapse replies. The unauthenticated held response reproduced the old extra requests in `20261213T195859576Z-65396-gxoicz`. The focused installer and setup suite passed 4 tests and 51 assertions in `20261213T200218976Z-84958-5oivbi`, including a real two-client server case with one install. The separate setup classification issue passed the full setup suite in `20261213T200229209Z-85335-6ii105`.
+
+These source changes postdate the held Play invocation. The old invocation resumed using the original code, and neither a runner activation nor source publication was performed. [Prior source custody](fleet-install-custody-20261213.md)

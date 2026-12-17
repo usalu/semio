@@ -1,0 +1,160 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🪣️packet-image-and-blend/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🪣️packet-image-and-blend/🦀️.rs
+@@ -91,6 +91,83 @@
+ 
+ pub fn queue_canvas_image_upload(surface_id: &str, layer_id: &str, data_url: &str) -> Option<String> {
+     queue_canvas_image_upload_sized(surface_id, layer_id, data_url).0.ok()
++}
++
++/// 🧺 Owns bounded raster requests until the containing frame is committed.
++#[derive(Default)]
++pub struct CanvasRasterRequests {
++    requests: std::collections::VecDeque<CanvasRasterRequest>,
++    source_bytes: usize,
++    max_requests: usize,
++    max_source_bytes: usize,
++}
++
++struct CanvasRasterRequest {
++    surface_id: String,
++    layer_id: String,
++    source: String,
++    key: String,
++}
++
++/// 🚫 Refuses collection without changing the existing private requests.
++#[derive(Debug, PartialEq, Eq)]
++pub enum CanvasRasterRequestError {
++    Capacity,
++    Invalid,
++    DuplicateKey,
++}
++
++impl CanvasRasterRequests {
++    pub fn new(max_requests: usize, max_source_bytes: usize) -> Self {
++        Self { requests: std::collections::VecDeque::new(), source_bytes: 0, max_requests, max_source_bytes }
++    }
++
++    pub fn collect(&mut self, surface_id: &str, layer_id: &str, source: &str) -> Result<String, CanvasRasterRequestError> {
++        if !source.starts_with("data:") || surface_id.len().saturating_add(layer_id.len()).saturating_add(32) > RASTER_UPLOAD_KEY_BYTE_CAPACITY || source.len() > RASTER_UPLOAD_BYTE_CAPACITY.saturating_mul(2) {
++            return Err(CanvasRasterRequestError::Invalid);
++        }
++        let bytes = surface_id.len().checked_add(layer_id.len()).and_then(|n| n.checked_add(source.len())).ok_or(CanvasRasterRequestError::Capacity)?;
++        let total = self.source_bytes.checked_add(bytes).ok_or(CanvasRasterRequestError::Capacity)?;
++        if self.requests.len() >= self.max_requests || total > self.max_source_bytes {
++            return Err(CanvasRasterRequestError::Capacity);
++        }
++        let mut key = String::new();
++        key.try_reserve("canvas-image:".len().saturating_add(surface_id.len()).saturating_add(1).saturating_add(layer_id.len())).map_err(|_| CanvasRasterRequestError::Capacity)?;
++        key.push_str("canvas-image:");
++        key.push_str(surface_id);
++        key.push(':');
++        key.push_str(layer_id);
++        if self.requests.iter().any(|request| request.key == key) {
++            return Err(CanvasRasterRequestError::DuplicateKey);
++        }
++        fn owned(value: &str) -> Result<String, CanvasRasterRequestError> {
++            let mut result = String::new();
++            result.try_reserve_exact(value.len()).map_err(|_| CanvasRasterRequestError::Capacity)?;
++            result.push_str(value);
++            Ok(result)
++        }
++        let request = CanvasRasterRequest { surface_id: owned(surface_id)?, layer_id: owned(layer_id)?, source: owned(source)?, key: owned(&key)? };
++        self.requests.try_reserve(1).map_err(|_| CanvasRasterRequestError::Capacity)?;
++        self.requests.push_back(request);
++        self.source_bytes = total;
++        Ok(key)
++    }
++
++    pub fn publish_next(&mut self) -> Result<bool, RasterUploadRefusal> {
++        let Some(request) = self.requests.front() else { return Ok(false) };
++        match queue_canvas_image_upload_sized(&request.surface_id, &request.layer_id, &request.source).0 {
++            Err(RasterUploadRefusal::Busy) => Err(RasterUploadRefusal::Busy),
++            result => {
++                let request = self.requests.pop_front().expect("front request remains owned");
++                self.source_bytes -= request.surface_id.len() + request.layer_id.len() + request.source.len();
++                match result {
++                    Ok(key) if key == request.key => Ok(true),
++                    Ok(_) => Err(RasterUploadRefusal::Invalid("raster upload returned a different key")),
++                    Err(error) => Err(error),
++                }
++            }
++        }
++    }
+ }
+ 
+ pub fn draw_checkerboard(draw: &mut semio_ui_draw_contract::DrawList, viewport: &Viewport, inner: Rect, theme: &Theme, extent: f32) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🦀️.rs
+@@ -11,7 +11,7 @@
+ pub use packet_image_and_blend::{
+     canvas_apply_blend_mode, canvas_gradient_color_at, canvas_layer_should_render,
+     draw_checkerboard, queue_canvas_image_upload, queue_canvas_image_upload_sized,
+-    CANVAS2D_SELECTION_GLOW, CANVAS2D_SELECTION_RING,
++    CanvasRasterRequests, CanvasRasterRequestError, CANVAS2D_SELECTION_GLOW, CANVAS2D_SELECTION_RING,
+ };
+ 
+ #[path = "🔷️shape-fills-and-render/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🖼️scene-nodes-and-image-upload/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🖼️scene-nodes-and-image-upload/🦀️.rs
+@@ -55,14 +55,22 @@
+ /// text lines (`◻️2d` line law, sized with the map) and the `image.src` raster at the node origin. Approximations of this
+ /// renderer: group opacity is applied per piece and a stroke is at least one pixel wide.
+ pub(super) fn render_canvas_scene_node(scene: &UiComponentSceneNode, layer: &CanvasLayer, image_source: Option<&str>, viewport: &Viewport, inner: Rect, order: &mut CanvasPaintOrder, ctx: &mut FrameworkWidgetContext<'_>) {
++    let _ = render_canvas_scene_node_impl(scene, layer, image_source, viewport, inner, order, ctx, None, false);
++}
++
++pub(super) fn render_canvas_scene_node_staged(scene: &UiComponentSceneNode, layer: &CanvasLayer, image_source: Option<&str>, viewport: &Viewport, inner: Rect, order: &mut CanvasPaintOrder, ctx: &mut FrameworkWidgetContext<'_>, requests: &mut CanvasRasterRequests, isolated_node: bool) -> Result<(), CanvasRasterRequestError> {
++    render_canvas_scene_node_impl(scene, layer, image_source, viewport, inner, order, ctx, Some(requests), isolated_node)
++}
++
++fn render_canvas_scene_node_impl(scene: &UiComponentSceneNode, layer: &CanvasLayer, image_source: Option<&str>, viewport: &Viewport, inner: Rect, order: &mut CanvasPaintOrder, ctx: &mut FrameworkWidgetContext<'_>, mut requests: Option<&mut CanvasRasterRequests>, isolated_node: bool) -> Result<(), CanvasRasterRequestError> {
+     use crate::canvas2d_paint::{affine_stroke_polygons, flatten, Affine, FillRule, LineCap, LineJoin, StrokeGeometry};
+     let backdrop = ctx.theme.canvas_clear;
+-    let opacity = layer.opacity.unwrap_or(1.0).clamp(0.0, 1.0);
+-    let blend = layer.blend_mode.as_deref();
++    let opacity = if isolated_node { 1.0 } else { layer.opacity.unwrap_or(1.0).clamp(0.0, 1.0) };
++    let blend = if isolated_node { None } else { layer.blend_mode.as_deref() };
+     let camera = Affine::camera(f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom), f64::from(inner.x), f64::from(inner.y), f64::from(inner.w), f64::from(inner.h));
+     let clip_rect = if let Some([x, y, width, height]) = layer.clip_rect {
+         if ![x, y, width, height].into_iter().all(f64::is_finite) || width <= 0.0 || height <= 0.0 {
+-            return;
++            return Ok(());
+         }
+         let [left, top] = camera.apply([x, y]);
+         let [right, bottom] = camera.apply([x + width, y + height]);
+@@ -93,7 +101,7 @@
+         }
+     });
+     if clip_bands.as_ref().is_some_and(Vec::is_empty) {
+-        return;
++        return Ok(());
+     }
+     let mut clipped = clip_rect.or_else(|| clip_bands.as_ref().map(|_| inner)).map(|rect| CanvasPaintOrder::open(ctx.draw, rect));
+     if let Some(bands) = clip_bands.as_deref() {
+@@ -102,7 +110,7 @@
+                 clipped.close(ctx.draw);
+                 order.vectors = false;
+             }
+-            return;
++            return if requests.is_some() { Err(CanvasRasterRequestError::Capacity) } else { Ok(()) };
+         }
+     }
+     let layer_order = clipped.as_mut().unwrap_or(&mut *order);
+@@ -154,7 +162,7 @@
+         }
+     }
+     if let Some(src) = image_source.filter(|src| src.starts_with("data:")) {
+-        if let Some(key) = queue_canvas_image_upload(&scene.host_id, &layer.id, src) {
++        if let Some(key) = match requests.as_deref_mut() { Some(requests) => Some(requests.collect(&scene.host_id, &layer.id, src)?), None => queue_canvas_image_upload(&scene.host_id, &layer.id, src) } {
+             let image = layer.image.as_ref();
+             let width = image.and_then(|image| image.width).or((layer.width != 0.0).then_some(layer.width)).unwrap_or(CANVAS_SCENE_IMAGE_EXTENT);
+             let height = image.and_then(|image| image.height).or((layer.height != 0.0).then_some(layer.height)).unwrap_or(CANVAS_SCENE_IMAGE_EXTENT);
+@@ -169,6 +177,7 @@
+         clipped.close(ctx.draw);
+         order.vectors = false;
+     }
++    Ok(())
+ }
+ 
+ /// 🪣️ Pushes a scene node's path fill (`fillStyleToPaint`): a solid colour as one fan per trapezoid; a linear or radial

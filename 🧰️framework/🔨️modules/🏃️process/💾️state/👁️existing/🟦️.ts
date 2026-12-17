@@ -49,7 +49,7 @@ async function observeBinding(journal:NativeStorageExistingSnapshotV1,root:strin
  if(bound.allocation!==row.id||bound.owner!==chargeOwner||bound.bytes!==policy.chargeBytes||bound.directory!==layout.directory||bound.policy!==policyDigest)throw Error("Persistent state binding differs from its parent charge");
  const receipt=await readPersistentStateRecordV1(join(layout.directory,"image.json"),control);
  if(!receipt||hash(receipt)!==bound.receipt)throw Error("Persistent state receipt differs from its binding");
- const file=await lstat(join(layout.directory,"fixed.dmg"));
+ const file=await lstat(join(layout.directory,"fixed.dir"));
  if(!file.isFile()||file.isSymbolicLink()||file.nlink!==1||file.ino!==bound.ino||file.size!==bound.size||file.size>policy.maximumBackingBytes)throw Error("Persistent state backing differs from its binding");
  checkResourceLeaseControl(control);
  return Object.freeze({binding:bound,ino:file.ino,size:file.size,receipt:bound.receipt});
@@ -65,7 +65,7 @@ export function captureNativePersistentStateExistingBackingContentV1(request:Req
 /** 🪣️ Streams the detached original State backing in order to a sink and returns its content evidence. */
 export function streamNativePersistentStateExistingBackingV1(request:Request,sink?:(chunk:Uint8Array,position:number)=>Promise<void>|void,progress?:(bytes:number,totalBytes:number)=>void):Promise<NativePersistentStateExistingBackingContentV1>{
  return bindParent(request,async(facts,_journal,proof,actual)=>{
-  const{read}=request,layout=persistentStateLayoutV1(read.root),path=join(layout.directory,"fixed.dmg");
+  const{read}=request,layout=persistentStateLayoutV1(read.root),path=join(layout.directory,"fixed.dir");
   if(await mountedState(read.root,path))throw Error("Detached persistent state backing required");
   const before=await lstat(path),handle=await open(path,constants.O_RDONLY|constants.O_NOFOLLOW);
   try{
@@ -90,7 +90,7 @@ export function streamNativePersistentStateExistingBackingV1(request:Request,sin
 /** 🔐️ Holds the original State backing bound under its mounted parent and child journals for one body. */
 export function withNativePersistentStateExistingMountedBoundBackingV1<T>(request:Request,body:(proof:NativePersistentStateExistingBoundBackingV1,actual:ResourceLeaseControl)=>Promise<T>):Promise<T>{
  return bindParent(request,async(facts,journal,parentProof,actual)=>{
-  const{read,parentPolicy,invocation}=request,layout=persistentStateLayoutV1(read.root),backing=join(layout.directory,"fixed.dmg");
+  const{read,parentPolicy,invocation}=request,layout=persistentStateLayoutV1(read.root),backing=join(layout.directory,"fixed.dir");
   if(!await mountedState(read.root,backing))throw Error("Mounted persistent state backing required");
   return withNativePlatformExistingImageReadV1({directory:layout.directory,leaseDirectory:parentPolicy.leaseDirectory,filesystemBytes:policy.filesystemBytes,maximumPhysicalBytes:policy.maximumBackingBytes,control:actual},async child=>{
    if(child.root!==layout.root)throw Error("Exact persistent state child root required");

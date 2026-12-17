@@ -51,7 +51,7 @@
   ],
   [
     "/$defs/ProducerConfigurationProtocol/const/text",
-    "[install]\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\n"
+    "[install]\nauto = \"disable\"\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\n"
   ],
   [
     "/$defs/ProducerRecipeProtocol/const",

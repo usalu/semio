@@ -1,0 +1,275 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🏟️arena/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🏟️arena/🦀️.rs
+@@ -18,8 +18,16 @@
+ }
+ 
+ enum Slot<T> {
+-    Occupied { generation: u32, value: T },
++    Occupied { generation: u32, stamp: u64, value: T },
+     Free { generation: u32, next_free: Option<u32> },
++}
++
++/// 🧩 Projects only explicitly selected interaction fields.
++pub trait ArenaStateProjection {
++    type State;
++    type Flags;
++    fn state_mut(&mut self) -> &mut Self::State;
++    fn flags_mut(&mut self) -> &mut Self::Flags;
+ }
+ 
+ /// 🌳️ Generational-index arena: O(1) insert/remove/get, freed slots recycled via an intrusive free
+@@ -27,11 +35,12 @@
+ pub struct Arena<T> {
+     slots: Vec<Slot<T>>,
+     free_head: Option<u32>,
++    serial: u64,
+ }
+ 
+ impl<T> Default for Arena<T> {
+     fn default() -> Self {
+-        Self { slots: Vec::new(), free_head: None }
++        Self { slots: Vec::new(), free_head: None, serial: 0 }
+     }
+ }
+ 
+@@ -41,22 +50,29 @@
+     }
+ 
+     pub fn insert(&mut self, value: T) -> NodeId {
+-        match self.free_head {
++        self.try_insert(value).unwrap_or_else(|_| panic!("arena mutation stamp exhausted"))
++    }
++
++    /// 🪪 Inserts only when a fresh mutation stamp is available.
++    pub fn try_insert(&mut self, value: T) -> Result<NodeId, T> {
++        let Some(stamp) = self.serial.checked_add(1) else { return Err(value) };
++        self.serial = stamp;
++        Ok(match self.free_head {
+             Some(index) => {
+                 let (generation, next_free) = match &self.slots[index as usize] {
+                     Slot::Free { generation, next_free } => (*generation, *next_free),
+                     Slot::Occupied { .. } => unreachable!("free list points at an occupied slot"),
+                 };
+                 self.free_head = next_free;
+-                self.slots[index as usize] = Slot::Occupied { generation, value };
++                self.slots[index as usize] = Slot::Occupied { generation, stamp, value };
+                 NodeId { index, generation }
+             }
+             None => {
+                 let index = self.slots.len() as u32;
+-                self.slots.push(Slot::Occupied { generation: 0, value });
++                self.slots.push(Slot::Occupied { generation: 0, stamp, value });
+                 NodeId { index, generation: 0 }
+             }
+-        }
++        })
+     }
+ 
+     pub fn remove(&mut self, id: NodeId) -> Option<T> {
+@@ -78,14 +94,41 @@
+ 
+     pub fn get(&self, id: NodeId) -> Option<&T> {
+         match self.slots.get(id.index as usize)? {
+-            Slot::Occupied { generation, value } if *generation == id.generation => Some(value),
++            Slot::Occupied { generation, value, .. } if *generation == id.generation => Some(value),
++            _ => None,
++        }
++    }
++
++    /// 🪪 Returns the current stamp of a live slot.
++    pub fn mutation_stamp(&self, id: NodeId) -> Option<u64> {
++        match self.slots.get(id.index as usize)? {
++            Slot::Occupied { generation, stamp, .. } if *generation == id.generation => Some(*stamp),
+             _ => None,
+         }
+     }
+ 
+     pub fn get_mut(&mut self, id: NodeId) -> Option<&mut T> {
++        self.get(id)?;
++        let stamp = self.serial.checked_add(1)?;
++        self.serial = stamp;
+         match self.slots.get_mut(id.index as usize)? {
+-            Slot::Occupied { generation, value } if *generation == id.generation => Some(value),
++            Slot::Occupied { stamp: current, value, .. } => { *current = stamp; Some(value) },
++            _ => unreachable!(),
++        }
++    }
++
++    /// 🧩 Borrows the value’s interaction state without exposing the value.
++    pub fn state_mut(&mut self, id: NodeId) -> Option<&mut T::State> where T: ArenaStateProjection {
++        match self.slots.get_mut(id.index as usize)? {
++            Slot::Occupied { generation, value, .. } if *generation == id.generation => Some(value.state_mut()),
++            _ => None,
++        }
++    }
++
++    /// 🚩 Borrows the value’s flags without exposing the value.
++    pub fn flags_mut(&mut self, id: NodeId) -> Option<&mut T::Flags> where T: ArenaStateProjection {
++        match self.slots.get_mut(id.index as usize)? {
++            Slot::Occupied { generation, value, .. } if *generation == id.generation => Some(value.flags_mut()),
+             _ => None,
+         }
+     }
+@@ -97,7 +140,7 @@
+     pub fn last(&self) -> Option<(NodeId, &T)> {
+         let index = self.slots.len().checked_sub(1)?;
+         match &self.slots[index] {
+-            Slot::Occupied { generation, value } => Some((NodeId { index: index as u32, generation: *generation }, value)),
++            Slot::Occupied { generation, value, .. } => Some((NodeId { index: index as u32, generation: *generation }, value)),
+             Slot::Free { .. } => None,
+         }
+     }
+@@ -123,7 +166,7 @@
+     /// 🚶️ Iterates every live `(NodeId, &T)` pair; freed slots are skipped.
+     pub fn iter(&self) -> impl Iterator<Item = (NodeId, &T)> {
+         self.slots.iter().enumerate().filter_map(|(index, slot)| match slot {
+-            Slot::Occupied { generation, value } => Some((NodeId { index: index as u32, generation: *generation }, value)),
++            Slot::Occupied { generation, value, .. } => Some((NodeId { index: index as u32, generation: *generation }, value)),
+             Slot::Free { .. } => None,
+         })
+     }
+--- a/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🌿️ui-tree-core-and-layout/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🌿️ui-tree-core-and-layout/🦀️.rs
+@@ -53,6 +53,13 @@
+ /// room for a handful of simultaneously open ones without ever being unbounded.
+ pub const UI_COMPOSITE_ROWS: usize = 1_024;
+ 
++impl semio_ui_arena::ArenaStateProjection for Node {
++    type State = WidgetState;
++    type Flags = NodeFlags;
++    fn state_mut(&mut self) -> &mut WidgetState { &mut self.state }
++    fn flags_mut(&mut self) -> &mut NodeFlags { &mut self.flags }
++}
++
+ impl UiTree {
+     pub fn new() -> Self {
+         Self::default()
+@@ -96,6 +103,21 @@
+ 
+     pub fn node(&self, id: NodeId) -> Option<&Node> {
+         self.arena.get(id)
++    }
++
++    /// 🪪 Returns the mutation stamp of a live retained node.
++    pub fn node_mutation_stamp(&self, id: NodeId) -> Option<u64> {
++        self.arena.mutation_stamp(id)
++    }
++
++    /// 🧩 Borrows interaction state without lending the retained node.
++    pub fn node_state_mut(&mut self, id: NodeId) -> Option<&mut WidgetState> {
++        self.arena.state_mut(id)
++    }
++
++    /// 🚩 Borrows flags without lending the retained node.
++    pub fn node_flags_mut(&mut self, id: NodeId) -> Option<&mut NodeFlags> {
++        self.arena.flags_mut(id)
+     }
+ 
+     pub fn node_mut(&mut self, id: NodeId) -> Option<&mut Node> {
+@@ -182,10 +204,10 @@
+             return None;
+         }
+         let open = !self.disclosure_open(id)?;
+-        self.node_mut(id)?.state.disclosure_open = Some(open);
++        self.node_state_mut(id)?.disclosure_open = Some(open);
+         self.mark_dirty(id, NodeFlags::DIRTY_LAYOUT);
+-        if let Some(root) = self.root.and_then(|root| self.node_mut(root)) {
+-            root.flags.set(NodeFlags::DISCLOSURE_CHANGED, true);
++        if let Some(root) = self.root.and_then(|root| self.node_flags_mut(root)) {
++            root.set(NodeFlags::DISCLOSURE_CHANGED, true);
+         }
+         Some(open)
+     }
+@@ -193,15 +215,15 @@
+     /// 📏️ Asks for a fresh layout pass because `id`'s own size changed (a refusal row appeared under a field).
+     pub fn request_layout(&mut self, id: NodeId) {
+         self.mark_dirty(id, NodeFlags::DIRTY_LAYOUT);
+-        if let Some(root) = self.root.and_then(|root| self.node_mut(root)) {
+-            root.flags.set(NodeFlags::DISCLOSURE_CHANGED, true);
++        if let Some(root) = self.root.and_then(|root| self.node_flags_mut(root)) {
++            root.set(NodeFlags::DISCLOSURE_CHANGED, true);
+         }
+     }
+ 
+     pub fn take_disclosure_changed(&mut self) -> bool {
+-        let Some(root) = self.root.and_then(|root| self.node_mut(root)) else { return false };
+-        let changed = root.flags.contains(NodeFlags::DISCLOSURE_CHANGED);
+-        root.flags.set(NodeFlags::DISCLOSURE_CHANGED, false);
++        let Some(root) = self.root.and_then(|root| self.node_flags_mut(root)) else { return false };
++        let changed = root.contains(NodeFlags::DISCLOSURE_CHANGED);
++        root.set(NodeFlags::DISCLOSURE_CHANGED, false);
+         changed
+     }
+ 
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/✍️drag-scroll-and-edit-api/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/✍️drag-scroll-and-edit-api/🦀️.rs
+@@ -126,7 +126,7 @@
+ 
+     fn place_text_press(&mut self, tree: &mut UiTree, press: PendingTextPress) -> bool {
+         let Some(byte) = Self::text_byte_at(tree, press.node, press.x, press.y) else { return false };
+-        let Some(edit) = tree.node_mut(press.node).and_then(|node| node.state.edit.as_mut()) else { return false };
++        let Some(edit) = tree.node_state_mut(press.node).and_then(|state| state.edit.as_mut()) else { return false };
+         let origin = match press.unit {
+             2 => word_range_at(&edit.text, byte),
+             3 => (line_start(&edit.text, byte), line_end(&edit.text, byte)),
+@@ -146,7 +146,7 @@
+     /// ✋️ A held press moving over its text field drags the caret end of the selection to the pointer, by the unit its click began with: by character, or by word or line with the clicked span kept selected.
+     pub(super) fn drag_text_pointer(&mut self, tree: &mut UiTree, drag: TextDrag, x: f32, y: f32) {
+         let Some(byte) = Self::text_byte_at(tree, drag.node, x, y) else { return };
+-        let Some(edit) = tree.node_mut(drag.node).and_then(|node| node.state.edit.as_mut()) else { return };
++        let Some(edit) = tree.node_state_mut(drag.node).and_then(|state| state.edit.as_mut()) else { return };
+         let (anchor, caret) = match drag.unit {
+             1 => (edit.anchor, byte),
+             unit => {
+@@ -628,7 +628,7 @@
+             _ => return out,
+         }
+         if mutated {
+-            if witness_changed { if let Some(node) = tree.node_mut(id) { node.state.submitted_edit = false; } }
++            if witness_changed { if let Some(state) = tree.node_state_mut(id) { state.submitted_edit = false; } }
+             self.normalize_stepper_edit(tree, id);
+         }
+         tree.mark_dirty(id, NodeFlags::DIRTY_PAINT);
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🔬️reference/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🔬️reference/🦀️.rs
+@@ -50,8 +50,8 @@
+ }
+ 
+ pub fn clear_dirty_paint(tree: &mut UiTree, id: NodeId) {
+-    if let Some(node) = tree.node_mut(id) {
+-        node.flags.set(NodeFlags::DIRTY_PAINT, false);
++    if let Some(flags) = tree.node_flags_mut(id) {
++        flags.set(NodeFlags::DIRTY_PAINT, false);
+     }
+     let children: Vec<NodeId> = tree.children(id).collect();
+     for child in children {
+--- a/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🔗️tree-structure-edits/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🔗️tree-structure-edits/🦀️.rs
+@@ -90,21 +90,16 @@
+             flags.set(NodeFlags::DIRTY_PAINT, true);
+         }
+         let root_layout_dirty = self.root.and_then(|root| self.arena.get(root)).is_some_and(|root| root.flags.contains(NodeFlags::DIRTY_LAYOUT) || root.flags.contains(NodeFlags::SUBTREE_DIRTY));
+-        let parent = match self.arena.get_mut(id) {
+-            Some(node) => {
+-                node.flags.set(flags, true);
+-                node.parent
+-            }
+-            None => return,
+-        };
++        let Some(parent) = self.arena.get(id).map(|node| node.parent) else { return };
++        self.arena.flags_mut(id).expect("node remains live").set(flags, true);
+         let mut cursor = parent;
+         while let Some(ancestor_id) = cursor {
+-            let Some(ancestor) = self.arena.get_mut(ancestor_id) else { break };
+-            if root_layout_dirty && ancestor.flags.contains(NodeFlags::SUBTREE_DIRTY) {
++            let Some((parent, subtree_dirty)) = self.arena.get(ancestor_id).map(|node| (node.parent, node.flags.contains(NodeFlags::SUBTREE_DIRTY))) else { break };
++            if root_layout_dirty && subtree_dirty {
+                 break;
+             }
+-            ancestor.flags.set(NodeFlags::SUBTREE_DIRTY, true);
+-            cursor = ancestor.parent;
++            self.arena.flags_mut(ancestor_id).expect("ancestor remains live").set(NodeFlags::SUBTREE_DIRTY, true);
++            cursor = parent;
+         }
+     }
+ 

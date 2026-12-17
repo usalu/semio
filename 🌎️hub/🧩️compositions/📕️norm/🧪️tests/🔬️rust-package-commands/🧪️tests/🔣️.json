@@ -1,0 +1,9 @@
+[
+  {"artifact":"🏛️en1992","kind":"change-member-width","paths":["members[].width"],"source":"📚️table/🦀️.rs"},
+  {"artifact":"🏛️en1992","kind":"change-member-order","paths":["members"],"source":"📚️table/🦀️.rs"},
+  {"artifact":"🔩️en1993","kind":"change-case-label-en","paths":["cases[].labelEn"],"source":"📚️table/🦀️.rs"},
+  {"artifact":"🧩️en1994","kind":"change-beam-transverse-as","paths":["beams[].transverseAsM2PerM"],"source":"📚️table/🦀️.rs"},
+  {"artifact":"🌍️en1997","kind":"change-footing-interface","paths":["footings[].baseInterfaceFrictionDeg","footings[].baseInterfaceReference"],"source":"🧭️edit-rules/🦀️.rs"},
+  {"artifact":"🌍️en1997","kind":"change-load-case-precautions","paths":["footings[].loadCases[].precautionReference","footings[].loadCases[].precautionAssessment","footings[].loadCases[].precautionConclusion"],"source":"🧭️edit-rules/🦀️.rs"},
+  {"artifact":"🏭️vdi3805","kind":"change-curve-points","paths":["curves[].points","curves[].points[].y"],"source":"🧭️edit-rules/🦀️.rs"}
+]

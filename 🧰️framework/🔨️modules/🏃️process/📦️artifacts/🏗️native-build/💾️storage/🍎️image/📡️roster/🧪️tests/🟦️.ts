@@ -118,9 +118,10 @@ test("native physical gate: a failed cheap check is never skipped by the window"
  expect(gate.fulls()).toBe(1);
 });
 
-test("native recheck window: zero outside, bounded inside, strict contexts stay outside",async()=>{
+test("native recheck window remains strict without an authored reuse bound",async()=>{
  expect(nativeRecheckWindowV1()).toBe(0);
- await withNativeRecheckWindowV1(async()=>{expect(nativeRecheckWindowV1()).toBe(500);},500);
+ await withNativeRecheckWindowV1(async()=>{const gate=createNativePhysicalGateV1(()=>0);expect(nativeRecheckWindowV1()).toBe(0);await gate.run(nativeRecheckWindowV1(),()=>{},async()=>{});await gate.run(nativeRecheckWindowV1(),()=>{},async()=>{});expect(gate.fulls()).toBe(2);});
+ expect(()=>withNativeRecheckWindowV1(async()=>undefined,500)).toThrow("Bounded native recheck window required");
  expect(()=>withNativeRecheckWindowV1(async()=>undefined,-1)).toThrow("Bounded native recheck window required");
  expect(nativeRecheckWindowV1()).toBe(0);
 });

@@ -13,7 +13,7 @@ export type TestSandboxProtocolV1 = Readonly<typeof protocol>;
 export function readTestSandboxProtocolV1(value: unknown = protocol): TestSandboxProtocolV1 {
   const row = value as TestSandboxProtocolV1;
   if (row?.version !== 1 || !row.environment || !row.layout || !row.ports || !row.guard || !Array.isArray(row.rules)) throw Error("Complete test sandbox protocol required");
-  for (const name of ["sandbox", "artifacts", "images", "cache", "guard", "report", "checkout"] as const) if (!/^SEMIO_TEST_[A-Z_]+$/u.test(row.environment[name] ?? "")) throw Error("Test sandbox environment names required");
+  for (const name of ["sandbox", "artifacts", "cache", "guard", "report", "checkout"] as const) if (!/^SEMIO_TEST_[A-Z_]+$/u.test(row.environment[name] ?? "")) throw Error("Test sandbox environment names required");
   if (!(row.ports.minimum >= 1024 && row.ports.maximum > row.ports.minimum && row.ports.maximum <= 65535 && row.ports.attempts >= 1)) throw Error("Finite test port range required");
   return row;
 }

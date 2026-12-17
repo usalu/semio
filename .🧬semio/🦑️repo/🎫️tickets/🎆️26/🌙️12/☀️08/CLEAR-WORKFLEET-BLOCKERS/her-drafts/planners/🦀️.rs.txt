@@ -1,0 +1,56 @@
+//! 🧮️ DRAFT (uncompiled, not in the live tree): Rust twin of the HER planners, same vectors as ./vectors.json.
+//! @see ./🟦️.ts
+
+/// 🧹️ The orphaned `*.rcgu.o` names of a lane once no rustc of it runs.
+pub fn rcgu_orphans<'a>(files: &[&'a str], lane_rustc_running: bool) -> Vec<&'a str> {
+    if lane_rustc_running { return Vec::new(); }
+    files.iter().copied().filter(|name| name.ends_with(".rcgu.o") && name.len() > ".rcgu.o".len()).collect()
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Seal { Ok, Failed, NotAttempted }
+
+/// 🔏️ `(action, reason)` for a finished or unfinished unit before eviction.
+pub fn seal_decision(finished: bool, shared_has: bool, seal: Seal, emergency: bool) -> (&'static str, &'static str) {
+    if !finished { return ("evict", "unfinished"); }
+    if shared_has { return ("evict", "already-shared"); }
+    if seal == Seal::Ok { return ("evict", "sealed-first"); }
+    if emergency { ("evict", "emergency-unsealed-loss") } else { ("keep", "seal-failed") }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Class { Temporary, Sealed, Image }
+
+#[derive(Clone, Debug)]
+pub struct Candidate { pub path: String, pub class: Class, pub bytes: u64, pub rebuild_cost_ms: u64, pub last_use_ms: u64, pub claimed: bool }
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Plan { Ok, Evict(Vec<String>), Blocked { missing_bytes: u64 } }
+
+/// 🧭️ The eviction plan: class, then rebuild cost per byte (u128 cross-multiplication), then older use, then path; claimed candidates never appear.
+pub fn arbiter_plan(host_free: u64, floor: u64, reserves: &[u64], candidates: &[Candidate]) -> Plan {
+    let need = floor as i128 + reserves.iter().map(|r| *r as i128).sum::<i128>() - host_free as i128;
+    if need <= 0 { return Plan::Ok; }
+    let mut order: Vec<&Candidate> = candidates.iter().filter(|row| !row.claimed).collect();
+    order.sort_by(|a, b| a.class.cmp(&b.class)
+        .then_with(|| (a.rebuild_cost_ms as u128 * b.bytes as u128).cmp(&(b.rebuild_cost_ms as u128 * a.bytes as u128)))
+        .then_with(|| a.last_use_ms.cmp(&b.last_use_ms))
+        .then_with(|| a.path.cmp(&b.path)));
+    let (mut got, mut plan) = (0i128, Vec::new());
+    for row in order { if got >= need { break; } plan.push(row.path.clone()); got += row.bytes as i128; }
+    if got >= need { Plan::Evict(plan) } else { Plan::Blocked { missing_bytes: (need - got) as u64 } }
+}
+
+pub const IMAGE_INITIAL_BYTES: u64 = 67_108_864;
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum ImageFinding { Silent, NeedUnknown, BelowNeed { short_bytes: u64, host_bytes_needed: u64, host_short: bool } }
+
+/// 📏️ Exact shortfall of an image against its declared minimum.
+pub fn image_minimum(image_bytes: u64, need_bytes: Option<u64>, host_free: u64) -> ImageFinding {
+    let Some(need) = need_bytes else { return ImageFinding::NeedUnknown };
+    let short = need.saturating_sub(image_bytes);
+    if short == 0 { return ImageFinding::Silent; }
+    let host = (need + IMAGE_INITIAL_BYTES).saturating_sub(image_bytes);
+    ImageFinding::BelowNeed { short_bytes: short, host_bytes_needed: host, host_short: host_free < host }
+}

@@ -111,10 +111,8 @@ pub fn entry_body(entry: &Value) -> String {
     canonical(&body)
 }
 
-/// 🛂️ Whether a roster entry may be used, exactly as `meshEntryAdmittedV1`: a bad signature never, no signature only before `signature.requiredFromMs`.
-pub fn entry_admitted(signed: bool, verified: bool, now_ms: i64, policy: &Value) -> bool {
-    if signed { verified } else { now_ms < policy["signature"]["requiredFromMs"].as_i64().unwrap_or(0) }
-}
+/// 🛂️ Whether a roster entry may be used, exactly as `meshEntryAdmittedV1`: only a signed entry whose signature verified.
+pub fn entry_admitted(signed: bool, verified: bool) -> bool { signed && verified }
 
 /// 🩹️ The paths of `wanted` that `present` lacks, exactly as `meshClosureMissingPathsV1`.
 pub fn closure_missing_paths(wanted: &[String], present: &[String]) -> Vec<String> { wanted.iter().filter(|path| !present.contains(path)).cloned().collect() }

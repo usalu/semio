@@ -1790,6 +1790,9 @@ dependencies = [
 name = "semio-framework-2d-text"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
  "semio-framework-value",
 ]
 
@@ -8807,6 +8810,7 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-tool-typing-edit",
  "semio-framework-value",
+ "semio-os-kernel",
  "semio-plugin-ownership",
 ]
 
@@ -15938,6 +15942,7 @@ dependencies = [
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-drawing",
  "semio-s-artifact-stdio-semio-drawing-png-export",
+ "semio-s-artifact-stdio-semio-drawing-svg-export",
  "semio-s-artifact-stdio-svg",
  "semio-s-artifact-stdio-xml",
 ]
@@ -16152,6 +16157,21 @@ dependencies = [
  "semio-ui-locale",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-semio-drawing-svg-export"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-artifact-reference",
+ "semio-framework-async",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-stdio-semio-base",
+ "semio-s-artifact-stdio-semio-drawing",
+ "semio-s-artifact-stdio-svg",
+ "semio-s-artifact-stdio-xml",
 ]
 
 [[package]]

@@ -108,6 +108,70 @@ pub fn execution(bytes: &[u8]) -> Option<&'static Value> {
     Some(merged)
 }
 
+/// 📸️ The execution decision for one physical edition of the tool registry.
+pub enum ExecutionObservation {
+    Trusted(&'static Value),
+    Changed,
+    Unavailable,
+}
+
+/// 🔐 Classifies the same bytes used for execution authorization before deciding whether a reinstall applies.
+pub fn observe_execution(bytes: &[u8]) -> ExecutionObservation {
+    match execution(bytes) {
+        Some(official) => ExecutionObservation::Trusted(official),
+        None if serde_json::from_slice::<Value>(bytes).is_ok_and(|value| value.is_object()) => ExecutionObservation::Changed,
+        None => ExecutionObservation::Unavailable,
+    }
+}
+
+fn selected_tool<'a>(registry: &'a Value, command: &str) -> Option<&'a Value> {
+    let tools = rows(&registry["tools"]);
+    tools.iter().find(|row| row["id"] == command)
+        .or_else(|| tools.iter().find(|row| rows(&row["commands"]).iter().any(|name| name == command)))
+}
+
+fn scoped_query(bytes: &[u8], name: &str, arguments: &[String]) -> Option<&'static Value> {
+    let compiled = authored();
+    let owner = selected_tool(compiled, name)?;
+    let command = if owner["id"] == name { owner["commands"][0].as_str()? } else { name };
+    if rows(&owner["invocations"]).iter().any(|entry| entry["command"] == command)
+        || rows(&owner["locate"]).iter().any(|locator| !matches!(locator["kind"].as_str(), Some("environment" | "path")))
+    {
+        return None;
+    }
+    let rule = rows(&owner["capacity"]["rules"]).iter().find(|rule| {
+        let prefix = rows(&rule["argumentsPrefix"]);
+        rule["command"] == command && prefix.len() <= arguments.len()
+            && (rule["exactArguments"] != true || prefix.len() == arguments.len())
+            && prefix.iter().zip(arguments).all(|(expected, actual)| expected == actual.as_str())
+    })?;
+    if rule["exactArguments"] != true || rule["lightExempt"] != true
+        || rule["operation"] != "tool-query" || rule["kind"] != "script"
+    {
+        return None;
+    }
+    let mut live = read(std::str::from_utf8(bytes).ok()?)?;
+    let mut selected = selected_tool(&live, name)?.clone();
+    selected["summary"] = owner["summary"].clone();
+    if selected != *owner {
+        return None;
+    }
+    live["messages"]["execUsage"] = compiled["messages"]["execUsage"].clone();
+    let (active, authority) = (live.as_object()?, compiled.as_object()?);
+    (active.len() == authority.len()
+        && authority.iter().all(|(key, value)| key == "tools" || active.get(key) == Some(value)))
+        .then_some(compiled)
+}
+
+/// 🪪️ Allows an exact compiled native query when its tool and shared execution authority are unchanged.
+pub fn observe_query_execution(bytes: &[u8], command: &str, arguments: &[String]) -> ExecutionObservation {
+    if bytes == SOURCE.as_bytes() {
+        return ExecutionObservation::Trusted(authored());
+    }
+    scoped_query(bytes, command, arguments).map(ExecutionObservation::Trusted)
+        .unwrap_or_else(|| observe_execution(bytes))
+}
+
 #[cfg(test)]
 #[test]
 fn live_registry_mutations_agree_with_the_authored_contract() {
@@ -180,5 +244,79 @@ fn execution_registry_keeps_the_compiled_authority() {
         }
         assert_eq!(actual, (case["allow"] == true).then_some(compiled), "{}", case["id"]);
         if let Some(policy) = actual { assert!(std::ptr::eq(policy, compiled)); }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn execution_observation_preserves_the_compiled_trust_boundary() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!("../🧪️tests/📖️registry/observation.json")).unwrap();
+    for row in cases {
+        let changed;
+        let bytes = match row["input"].as_str().unwrap() {
+            "authored" => SOURCE.as_bytes(),
+            "formatting" => { changed = authored().to_string(); changed.as_bytes() }
+            "operational" => {
+                let mut live = authored().clone();
+                live["tools"][0]["commands"][0] = "uncompiled-command".into();
+                changed = live.to_string();
+                changed.as_bytes()
+            }
+            "literal" => row["text"].as_str().unwrap().as_bytes(),
+            input => panic!("unknown registry observation {input}"),
+        };
+        let observed = match observe_execution(bytes) {
+            ExecutionObservation::Trusted(registry) => {
+                assert!(std::ptr::eq(registry, authored()));
+                "trusted"
+            }
+            ExecutionObservation::Changed => "changed",
+            ExecutionObservation::Unavailable => "unavailable",
+        };
+        assert_eq!(observed, row["expected"].as_str().unwrap(), "{}", row["id"]);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn exact_queries_require_their_own_compiled_authority() {
+    let cases: Vec<(String, String, String, Vec<String>, bool)> =
+        serde_json::from_str(include_str!("../🧪️tests/📖️registry/query-observation.json")).unwrap();
+    for (name, edit, command, arguments, expected) in cases {
+        let mut live = authored().clone();
+        match edit.as_str() {
+            "remove-other" => live["tools"].as_array_mut().unwrap().retain(|row| row["id"] != "ffmpeg"),
+            "reverse" => live["tools"].as_array_mut().unwrap().reverse(),
+            "other-environment" => {
+                let other = live["tools"].as_array_mut().unwrap().iter_mut().find(|row| row["id"] == "git").unwrap();
+                other["environment"]["set"]["FIXTURE_QUERY"] = "changed".into();
+            }
+            "owner-environment" => {
+                let owner = live["tools"].as_array_mut().unwrap().iter_mut().find(|row| row["id"] == "cargo").unwrap();
+                owner["environment"]["set"]["FIXTURE_QUERY"] = "changed".into();
+            }
+            "global-environment" => live["environment"]["base"].as_array_mut().unwrap().push("FIXTURE_QUERY".into()),
+            "owner-capacity" => {
+                let owner = live["tools"].as_array_mut().unwrap().iter_mut().find(|row| row["id"] == "cargo").unwrap();
+                owner["capacity"]["rules"][0]["lightExempt"] = true.into();
+                live["tools"].as_array_mut().unwrap().reverse();
+            }
+            "owner-id" => {
+                let other = live["tools"].as_array_mut().unwrap().iter_mut().find(|row| row["id"] == "git").unwrap();
+                other["id"] = "rustc".into();
+            }
+            "duplicate" => {
+                let first = live["tools"][0].clone();
+                live["tools"].as_array_mut().unwrap().push(first);
+            }
+            _ => panic!("unknown query registry edit: {edit}"),
+        }
+        let source = live.to_string();
+        assert!(matches!(observe_execution(source.as_bytes()), ExecutionObservation::Changed), "{name}");
+        let selected = observe_query_execution(source.as_bytes(), &command, &arguments);
+        assert_eq!(matches!(selected, ExecutionObservation::Trusted(_)), expected, "{name}");
+        if let ExecutionObservation::Trusted(policy) = selected {
+            assert!(std::ptr::eq(policy, authored()), "{name}");
+        }
     }
 }

@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"code":"ENOSPC","volume":"products","available":0,"expected":true},{"code":"EDQUOT","volume":"products","available":100,"expected":false},{"code":"EACCES","volume":"products","available":0,"expected":false},{"code":"ENOSPC","volume":"rust","available":0,"expected":false}]}

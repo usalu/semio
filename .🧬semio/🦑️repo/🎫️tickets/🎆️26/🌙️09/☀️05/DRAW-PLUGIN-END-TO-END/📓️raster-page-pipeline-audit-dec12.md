@@ -1,0 +1,9 @@
+# Raster Page Pipeline Audit
+
+`OwnedPageCursor` builds each SPB1 page in descending order; its header includes the next page digest. A preceding page can start after its successor digest is finalized, without waiting for successor durability, but cannot start before that digest exists. `OwnedChain::record` currently advances its sole index only after the current cursor has a matching durable acknowledgement, returned raster lease, and retired page. `DrawBlobFlow` runs one producer, copy, transfer, acknowledgment and retirement before repeating. The owner has only one page, cursor, host page, copy and returned lease.
+
+The active `PageExchange` is single-slot (Empty, Queued, Waiting, Awaiting), and browser `beginBlobPagePublication.accept` rejects concurrent accepts and updates the expected link only after durable put. Consequently no existing four-page capacity can by itself create concurrent commits; per-page scope and actor exchange plus browser publication must be extended first.
+
+The smallest independent slice is a paid speculative digest frontier with two distinct page slots: once page N has completed hashing, retain its immutable bytes, cursor, transfer and raster lease and admit N-1 using N digest, while preserving a separate acknowledged commit frontier. Keep the port sequential initially: prepare N-1 during N host wait; do not claim parallel submission or root until all exact receipts and paid retirement complete. Extend cancellation to drain both slots and every receiver/lease. Verify 1, 2 and 5 page chains, reverse digest links, held/delayed/failed/out-of-order receipts, insufficient grants, cancellation at every transition and original source identity; independently decode the full raster and compare the prior root.
+
+At inspection the host reported 158,990,336 bytes available and the dedicated RAM scratch was not mounted; no build was started.

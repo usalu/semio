@@ -1,0 +1,269 @@
+{
+  "units": "m",
+  "stock": {
+    "material": "Concrete",
+    "bounds": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0.4,
+        0.3,
+        0.2
+      ]
+    ]
+  },
+  "datum": [
+    0.2,
+    0.15,
+    0.2
+  ],
+  "cut": {
+    "radius": 0.006,
+    "depth": 0.08,
+    "tipLength": 0.004
+  },
+  "machine": {
+    "maxDrillDepth": 0.16,
+    "usableBitLength": 0.12,
+    "stopDepth": 0.08,
+    "approach": 0.1,
+    "minimumWeb": 0.04,
+    "minimumEdge": 0.05,
+    "collarRadius": 0.025,
+    "collarHeight": 0.035,
+    "guardRadius": 0.04,
+    "guardHeight": 0.045,
+    "bodySize": [
+      0.14,
+      0.08,
+      0.12
+    ],
+    "bodyOffset": [
+      0.03,
+      0,
+      0.095
+    ]
+  },
+  "fixture": {
+    "table": [
+      [
+        -0.02,
+        -0.02,
+        -0.02
+      ],
+      [
+        0.42,
+        0.32,
+        0
+      ]
+    ],
+    "clamp": [
+      [
+        0.01,
+        0.04,
+        0.2
+      ],
+      [
+        0.04,
+        0.1,
+        0.22
+      ]
+    ],
+    "dustExtractionConfirmed": true
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok"
+    },
+    {
+      "id": "translated",
+      "shift": [
+        4.1,
+        -3.3,
+        1.3
+      ],
+      "expect": "Ok"
+    },
+    {
+      "id": "fresh-concrete",
+      "stock": {
+        "material": "FreshConcrete"
+      },
+      "expect": "Material"
+    },
+    {
+      "id": "timber",
+      "stock": {
+        "material": "Timber"
+      },
+      "expect": "Material"
+    },
+    {
+      "id": "wrong-face",
+      "datum": [
+        0.2,
+        0.15,
+        0.199
+      ],
+      "expect": "Datum"
+    },
+    {
+      "id": "excess-rated-depth",
+      "cut": {
+        "depth": 0.17
+      },
+      "expect": "Stroke"
+    },
+    {
+      "id": "short-bit",
+      "machine": {
+        "usableBitLength": 0.07
+      },
+      "expect": "Stroke"
+    },
+    {
+      "id": "stop-does-not-match",
+      "machine": {
+        "stopDepth": 0.075
+      },
+      "expect": "Stroke"
+    },
+    {
+      "id": "tip-too-long",
+      "cut": {
+        "tipLength": 0.09
+      },
+      "expect": "Cut"
+    },
+    {
+      "id": "insufficient-web",
+      "cut": {
+        "depth": 0.17
+      },
+      "machine": {
+        "maxDrillDepth": 0.2,
+        "usableBitLength": 0.2,
+        "stopDepth": 0.17,
+        "approach": 0.2
+      },
+      "expect": "Web"
+    },
+    {
+      "id": "near-edge",
+      "datum": [
+        0.04,
+        0.15,
+        0.2
+      ],
+      "expect": "Edge"
+    },
+    {
+      "id": "no-dust-witness",
+      "fixture": {
+        "dustExtractionConfirmed": false
+      },
+      "expect": "Extraction"
+    },
+    {
+      "id": "unsupported",
+      "fixture": {
+        "table": [
+          [
+            -0.02,
+            -0.02,
+            -0.02
+          ],
+          [
+            0.2,
+            0.32,
+            0
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "clamp-in-guard",
+      "fixture": {
+        "clamp": [
+          [
+            0.16,
+            0.13,
+            0.2
+          ],
+          [
+            0.19,
+            0.17,
+            0.22
+          ]
+        ]
+      },
+      "expect": "Obstruction"
+    },
+    {
+      "id": "body-obstacle",
+      "occupied": [
+        [
+          [
+            0.23,
+            0.12,
+            0.32
+          ],
+          [
+            0.25,
+            0.16,
+            0.34
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "stock-obstacle",
+      "occupied": [
+        [
+          [
+            0.01,
+            0.2,
+            0.1
+          ],
+          [
+            0.02,
+            0.21,
+            0.11
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "guard-too-small",
+      "machine": {
+        "guardRadius": 0.02
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "disconnected-body",
+      "machine": {
+        "bodyOffset": [
+          0.3,
+          0,
+          0.095
+        ]
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "incomplete-withdrawal",
+      "machine": {
+        "approach": 0.02
+      },
+      "expect": "Stroke"
+    }
+  ]
+}

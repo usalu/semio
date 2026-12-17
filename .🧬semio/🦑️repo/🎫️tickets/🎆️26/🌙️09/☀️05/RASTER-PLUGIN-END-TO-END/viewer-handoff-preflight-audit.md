@@ -1,0 +1,9 @@
+# Edited Raster Role Handoff Preflight
+
+The headed smoke wgpu-raster-viewer-smoke-2026-12-10.ts selects the Backdrop with a physical click, applies a brush stroke, and requires the Composite and Navigator backdrop imageKey to converge on a value different from the original. It records that key and switches through the actual viewer role control. Viewer Image and Navigator must both be present and have that exact backdrop key. Each screenshot must have at least two saturated colors quantized to 16-level RGB buckets in common with its corresponding Editor pane, and no captured faults. In edited mode the smoke switches back to Editor and requires both identical keys and the same two-bucket overlap. This is a coarse palette witness, not pixel-exact equality.
+
+The actual WGPU path is framework OS renderer engine Shell WGPU staging actions command-dispatch dispatch-app-switch/🦀️.rs run_session_app_switch, lines 401–445: read outgoing archive, create successor, load it, seal outgoing documents, destroy previous instance, publish successor and refresh. Optional RASTER_WGPU_VIEWER_TRANSFER_TRACE=1 instruments bridge and archive load admission, poll and acknowledgement with wgpu-viewer-transfer-trace-2026-12-10.ts; shell switch tracing shows create/seal/retire/publish/refresh. Inspect these boundaries first for missing or incorrect keys.
+
+Editor Composite and Navigator Rust render functions are in Raster artifact editor edit windows composite/🦀️.rs and navigator/🦀️.rs. Both call raster_scene with the document; shared scene generation is editor/🧰️scene-helpers/🦀️.rs. Viewer assembly is viewer/🦀️.rs and viewer view windows navigator/🦀️.rs. If matching keys are visible in both Viewer scene observations but palette assertions fail, inspect scene/asset resolution and GPU texture publication. If the scene hit is absent, inspect switch refresh and presentation/close state before archive content.
+
+Read-only inspection; no production edits or tests.

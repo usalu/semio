@@ -18,15 +18,6 @@ test("bitmap sparse owned native state has literal independent SQL fields",async
 test("bitmap all native widths and independent relational query/edit",async()=>{expect(WFC_BITMAP_SQLITE_SCHEMA).toBe(await Bun.file(new URL("../🗄️.sql",import.meta.url)).text());const original=await bitmapSnapshotToSqliteDatabase(input);const db=Database.deserialize(await exportSqliteDatabase(original));try{expect(db.query("PRAGMA integrity_check").get()).toEqual({integrity_check:"ok"});expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);expect(db.query("SELECT red,palette_indices FROM wfc_bitmap_palette JOIN wfc_bitmap_input ON document_id=wfc_bitmap_input.id ORDER BY ordinal").all()).toEqual([{red:4294967295,palette_indices:Uint8Array.from([0,1])},{red:2,palette_indices:Uint8Array.from([0,1])}]);expect(await bitmapSnapshotFromSqliteDatabase(await importSqliteDatabase(db.serialize()))).toEqual(input);db.query("UPDATE wfc_bitmap_pin SET x=7 WHERE ordinal=1").run();const edited=structuredClone(input);edited.pinned[1]!.x=7;expect(await bitmapSnapshotFromSqliteDatabase(await importSqliteDatabase(db.serialize()))).toEqual(edited);}finally{db.close();}});
 test("bitmap malformed relations and before-allocation control laws",async()=>{const db=await bitmapSnapshotToSqliteDatabase(input);for(const edit of [(d:any)=>d.tables[5].rows[0].values[1]=2n,(d:any)=>d.tables[2].rows[0].values[2]=9n,(d:any)=>d.tables[3].rows[0].values[3]=2n,(d:any)=>d.tables[0].rows[0].values[2]="01",(d:any)=>d.tables[6].rows[0].values[1]="bogus"]){const malformed=structuredClone(db);edit(malformed);await expect(bitmapSnapshotFromSqliteDatabase(malformed)).rejects.toThrow();}await expect(bitmapSnapshotToSqliteDatabase({...input,seed:18446744073709551616n})).rejects.toThrow();await expect(bitmapSnapshotToSqliteDatabase(input,{maxRows:1})).rejects.toThrow();await expect(bitmapSnapshotFromSqliteDatabase(db,{maxValueBytes:1})).rejects.toThrow();const c=new AbortController();c.abort();await expect(bitmapSnapshotToSqliteDatabase(input,{signal:c.signal})).rejects.toThrow();const arbitrary={...input,input:{...input.input,palette:[],pixels:new TextEncoder().encode("invalid native scalar 🧬")},model:{...input.model,ground:null}};expect(await bitmapSnapshotFromSqliteDatabase(await bitmapSnapshotToSqliteDatabase(arbitrary))).toEqual(arbitrary);});
 
-test("unlinked public artifact resolves its own exports in independent Bun runtime",async () => {
-  const root=fileURLToPath(new URL("../../../../../../../../📦️packages/🟦️typescript",import.meta.url));
-  const code="const artifact=await import(Bun.resolveSync(process.argv[1],process.argv[2]));if(typeof artifact.bitmapSnapshotToSqliteDatabase!==\"function\"||artifact.WFC_BITMAP_DOCUMENT_SCHEMA!==\"s.wfc.bitmap\")throw Error(\"public facet\");console.log(\"owned-package-self-reference\");";
-  const child=Bun.spawn([process.execPath,"-e",code,"@semio-tech/wfc-bitmap",root],{stdout:"pipe",stderr:"pipe"});
-  const [status, output, error] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()]);
-  expect(status, error).toBe(0);
-  expect(output).toBe("owned-package-self-reference\n");
-});
-
 
 test("bitmap controlled native example has independent collection and text extents",async()=>{const d=new Database(":memory:");try{const result=d.query("WITH RECURSIVE items(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM items WHERE n<?) SELECT count(*) AS total,sum(n<=?) AS canceled FROM items").get(fixture.controlledAdmission.collectionItems,fixture.controlledAdmission.cancelAfter);expect(result).toEqual({total:1024,canceled:256});expect(d.query("SELECT length(CAST(? AS BLOB)) AS bytes").get("x".repeat(fixture.controlledAdmission.largeTextBytes))).toEqual({bytes:100000});}finally{d.close();}});
 
@@ -44,4 +35,41 @@ import byteFields from "../../../📝️text/📸️snapshot/🧪️tests/🧫�
 test("bitmap intrinsic bytes and physical base64 agree with independent Buffer",()=>{
  for(const vector of byteFields.vectors){const bytes=Uint8Array.from(vector.bytes);expect(Buffer.from(bytes).toString("base64")).toBe(vector.base64);expect(encodeBase64(bytes)).toBe(vector.base64);expect(decodeBase64(vector.base64)).toEqual(bytes);expect(bitmapJsonBind<{pixels:Uint8Array}>({pixels:vector.base64}).pixels).toEqual(bytes);expect(bitmapJsonValue({pixels:bytes})).toEqual({pixels:vector.base64});}
  for(const text of byteFields.refused)expect(()=>decodeBase64(text)).toThrow();
+});
+
+test("bitmap SQLite accepts exactly the authored restart shapes", async () => {
+  const projection = await bitmapSnapshotToSqliteDatabase(input);
+  for (const row of fixture.solverCases) {
+    const solver: BitmapSolver = {
+      heuristic: row.heuristic as BitmapSolver["heuristic"],
+      maxBacktracks: null,
+      restart: {
+        kind: row.kind as BitmapSolver["restart"]["kind"],
+        base: row.base === undefined ? null : BigInt(row.base),
+        factor: row.factor ?? null,
+      },
+      maxAttempts: row.maxAttempts,
+    };
+    if (row.valid) {
+      const encoded = await bitmapSnapshotToSqliteDatabase({ ...input, solver });
+      const db = Database.deserialize(await exportSqliteDatabase(encoded));
+      try {
+        expect(db.query("SELECT heuristic, restart_kind FROM wfc_bitmap_solver").get(), row.id).toEqual({ heuristic: row.heuristic, restart_kind: row.kind });
+        const restored = await bitmapSnapshotFromSqliteDatabase(await importSqliteDatabase(db.serialize()));
+        expect(restored.solver, row.id).toEqual(solver);
+      } finally {
+        db.close();
+      }
+    } else {
+      await expect(bitmapSnapshotToSqliteDatabase({ ...input, solver }), row.id).rejects.toThrow();
+      const tables = projection.tables.map(table => table.name !== "wfc_bitmap_solver" ? table : {
+        ...table,
+        rows: table.rows.map(current => ({
+          ...current,
+          values: [current.values[0]!, row.heuristic, null, row.kind, row.base ?? null, row.factor ?? null, BigInt(row.maxAttempts)],
+        })),
+      });
+      await expect(bitmapSnapshotFromSqliteDatabase({ tables }), row.id).rejects.toThrow();
+    }
+  }
 });

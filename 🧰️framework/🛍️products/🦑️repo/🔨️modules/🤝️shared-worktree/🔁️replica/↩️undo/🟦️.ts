@@ -1,3 +1,4 @@
+import{renderMessageV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {randomBytes} from "node:crypto";
 import {link,lstat,mkdir,rename,rm,symlink} from "node:fs/promises";
 import {tmpdir} from "node:os";
@@ -21,9 +22,7 @@ const progressEvery=schema.definitions.Policy.const.progressEvery,dotted=/(?:^|\
 
 /** 💬️ Renders one catalogue message in one language. */
 export function undoTextV1(language:"en"|"de",key:string,variables:Readonly<Record<string,string|number>>={}):string{
- const message=(texts.messages as Readonly<Record<string,Readonly<Record<"en"|"de",string>>>>)[key];
- if(message===undefined)throw Error(`Declared undo message required: ${key}`);
- return message[language].replace(/\{([a-z0-9]+)\}/gu,(_,name:string)=>{const value=variables[name];if(value===undefined)throw Error(`Undo message variable missing: ${name}`);return String(value);});
+ return renderMessageV1((texts.messages as Readonly<Record<string,Readonly<Record<"en"|"de",string>>>>),key,language,variables);
 }
 
 async function blocked(worktree:string,path:string):Promise<boolean>{

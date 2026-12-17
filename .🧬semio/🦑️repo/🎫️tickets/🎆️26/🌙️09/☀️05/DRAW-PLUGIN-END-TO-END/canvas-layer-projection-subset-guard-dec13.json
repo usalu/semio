@@ -1,0 +1,12 @@
+{
+  "peer_stage": "wgpu-group-scopes-dec13",
+  "bases": {
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/✍️editor-ink-gumball-and-canvas-layer-wire/🦀️.rs": "41d7070c9cd546d97b60f1f344e9011ae6cce9066e245945e694fde795441ff8",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🦀️.rs": "7223f5c1b6f70143da43960325f29bd2a55c2ae90d4e7f1372ee81bfde0178ce"
+  },
+  "peer_hashes": {
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/✍️editor-ink-gumball-and-canvas-layer-wire/🦀️.rs": "2ae9d6d5f37b35b47cce45f56685b1d97be25b42f3bb91abd9d10546d49eb57c",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🦀️.rs": "bd474f9f4976aa97b19aed0f65d362a1836ee1d818592cb0f64b6cf8df780fad"
+  },
+  "patch_sha256": "8252cdc341df559b6e514933f987c3abd80aa28c60f7d0db4fa830d72a77446e"
+}

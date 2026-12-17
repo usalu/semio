@@ -1,0 +1,9 @@
+{
+  "step": "cut",
+  "shown": [
+    "cut-long#0",
+    "cut#12",
+    "cut#9"
+  ],
+  "expected": "cut#9"
+}

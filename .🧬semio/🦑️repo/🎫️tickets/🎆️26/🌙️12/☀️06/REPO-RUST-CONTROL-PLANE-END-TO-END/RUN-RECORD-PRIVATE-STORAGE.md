@@ -1,0 +1,19 @@
+# Owner-Only Machine Run Records
+
+The machine-local run directory can contain unfiltered child output. The previous implementations used the POSIX process defaults for the run leaf and `output.log`. Rust explicitly published `run.json` as 0644. TypeScript used the process default for each temporary record before renaming it to `run.json`. A terminal diagnostic showed 0755 on its new directory and 0644 on both files.
+
+The shared run-record policy now declares 0700 for the run leaf and 0600 for output and record publications. On POSIX, Rust requests those modes at creation and passes the file mode through its existing exclusive, atomic record writer. TypeScript creates the leaf separately from its parent so an existing run ID is refused. It uses exclusive opens for output and each temporary record before the atomic rename. Failure and abandonment append paths request the same file mode when a file needs to be created. Ticket references still contain only the run ID, path, and timestamp. There is no permission migration or traversal of existing runs.
+
+The Windows standard filesystem ports use inherited DACLs. Node numeric modes do not set a Windows DACL, and the audited filesystem and platform owners have no exposed shared ACL creation operation. This patch makes creation exclusive on Windows and leaves Windows storage ACL policy in force. It does not establish owner-only Windows ACLs.
+
+The independent Python filesystem oracle failed before the policy change and passed after it. It exercised exclusive creation and atomic replacement under umasks 000, 022, and 077. All 34 existing run-record vectors also passed. Runs `20261216T062615135Z-13263-2sb003` and `20261216T062656652Z-13736-61lud3`. Seven scoped Bun tests passed with 68 assertions, including permissions before and after settlement, collision refusal, abandoned updates, machine-state routing, and ticket references. Run `20261216T062740306Z-14419-jmq2v4`. The scoped diff check passed. Run `20261216T062706644Z-13852-miriw4`.
+
+The same neutral permission fixture is connected to the native Rust run-record test. Rust compilation remains deferred for the ongoing frozen-release replay. No production run records were changed by this patch.
+
+The bounded exact-source Rust probe is `run-record-private-probe.py`. It extracts the production mode selectors and publication functions and the existing shared atomic writer, checks the authored schema and three neutral umask vectors, and has an explicit compiler switch. Its no-compile preparation found eight retained prototype link directories and one serde_json build. Run `20261216T063306981Z-19180-2t2hu5`. The old q6 lane no longer exists at its original path. Pass `--dependency-root <retained q6 release/deps>` if a preserved q6 dependency directory is available, or use the verified prototype cache directory. The explicit `--execute` switch remains unused while the fresh release is prepared.
+
+## Native Rust package run
+
+All 12 Rust run-record tests passed on macOS `20261216T073852940Z-34328-r7yhr9`. The current package compiled against the frozen lane's exact dependency family, selected using recorded Rust metadata. The tests include owner-only directory and file modes, log publication and settlement, child and terminal handling, cancellation, and shared checkout routing.
+
+The first complete harness run `20261216T073342316Z-25049-okireu` exposed a fixture assumption. The ticket workspace's generated directory already consumes 120 UTF-16 units, so its nested machine-state declaration exceeds the authored maximum and correctly resolves to the lane fallback. The neutral route fixture now records the expected fallback and checks the valid short declaration through the same resolver without writing outside the ticket. The runtime limit and routing behavior are unchanged.

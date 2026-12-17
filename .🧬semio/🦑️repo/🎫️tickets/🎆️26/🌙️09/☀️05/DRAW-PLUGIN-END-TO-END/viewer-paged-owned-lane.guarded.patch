@@ -1,0 +1,133 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/📦owned-lane/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/📦owned-lane/🦀️.rs
+@@ -2,9 +2,12 @@
+ use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,ValueError,ValueRefusalKind};
+ use semio_s_artifact_draw_drawing_scene::identity::SceneIdentity;
+ use semio_ui_contract::window_resource::WINDOW_RESOURCE_MAX_BYTES;
++use semio_plugin::ScenePageSource;
++use semio_framework_value::paged::PagedBytes;
+ const OFFSET:u64=0xcbf2_9ce4_8422_2325;
+ const PRIME:u64=0x0000_0100_0000_01b3;
+ const QUANTUM:usize=1024;
++pub type SceneLaneBytes = PagedBytes<{usize::MAX}>;
+ #[derive(Clone,Copy)]
+ pub struct LaneSegment{pub start:usize,pub end:usize,pub digest:u64}
+ semio_framework_value::artifact_retire_leaf!(LaneSegment);
+@@ -14,18 +17,23 @@
+  fn digest(&self)->u64{self.digest}
+ }
+ /// 🧺 Owns a funded lane and segment table until publication or controlled retirement.
+-pub struct OwnedLane{source:SceneIdentity,build:u64,lane:String,segments:Vec<LaneSegment>,start:usize,at:usize,end:usize,whole:u64,part:u64}
++pub struct OwnedLane{source:SceneIdentity,build:u64,lane:SceneLaneBytes,segments:Vec<LaneSegment>,start:usize,at:usize,end:usize,whole:u64,part:u64}
+ /// 👁️ A complete authenticated candidate lane, borrowed from its owner.
+-pub struct LaneView<'a>{pub lane:&'a str,pub segments:&'a [LaneSegment],pub digest:u64}
++pub struct LaneView<'a>{pub lane:&'a SceneLaneBytes,pub segments:&'a [LaneSegment],pub digest:u64}
+ fn fault()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"drawing.viewer.lane-invalid")}
++
++fn segment_end(lane: &SceneLaneBytes, start: usize) -> Option<usize> {
++    let end = start.saturating_add(WINDOW_RESOURCE_MAX_BYTES).min(lane.len());
++    (end.saturating_sub(3).max(start)..=end).rev().find(|&at| lane.is_text_boundary(at))
++}
+ impl OwnedLane{
+  /// 🎟️ Moves already funded owners; capacity covers all segments including UTF-8 boundaries.
+- pub fn admit(source:SceneIdentity,build:u64,lane:String,segments:Vec<LaneSegment>,grant:RetainedCloneGrant)->Result<(Self,RetainedCloneProgress),(String,Vec<LaneSegment>)>{
++ pub fn admit(source:SceneIdentity,build:u64,lane:SceneLaneBytes,segments:Vec<LaneSegment>,grant:RetainedCloneGrant)->Result<(Self,RetainedCloneProgress),(SceneLaneBytes,Vec<LaneSegment>)>{
+   let minimum=WINDOW_RESOURCE_MAX_BYTES.saturating_sub(3);
+   let count=if lane.is_empty(){0}else{lane.len().div_ceil(minimum)};
+   let bytes=std::mem::size_of::<Self>();
+   if !source.matches(source)||build==0||minimum==0||lane.len()>u32::MAX as usize||count>semio_plugin::canvas2d_borrowed_page_segment_limit()||!segments.is_empty()||segments.capacity()<count||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Err((lane,segments))}
+-  let mut end=lane.len().min(WINDOW_RESOURCE_MAX_BYTES);while !lane.is_char_boundary(end){end-=1}
++  let Some(end) = segment_end(&lane, 0) else { return Err((lane, segments)); };
+   Ok((Self{source,build,lane,segments,start:0,at:0,end,whole:OFFSET,part:OFFSET},RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
+  }
+  fn valid(&self,source:SceneIdentity,build:u64)->bool{build!=0&&self.build==build&&self.source.matches(source)}
+@@ -35,19 +43,36 @@
+   if self.ready(){return RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(Default::default())),work:0}}
+   let bytes=std::mem::size_of::<LaneSegment>()+3*std::mem::size_of::<usize>()+2*std::mem::size_of::<u64>();
+   if units==0||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0}}
+-  let work=if self.at<self.end{let n=units.min(QUANTUM).min(self.end-self.at);for byte in &self.lane.as_bytes()[self.at..self.at+n]{self.whole=(self.whole^u64::from(*byte)).wrapping_mul(PRIME);self.part=(self.part^u64::from(*byte)).wrapping_mul(PRIME)}self.at+=n;n}else{
+-   self.segments.push(LaneSegment{start:self.start,end:self.end,digest:self.part});self.start=self.end;self.at=self.start;self.part=OFFSET;self.end=self.start.saturating_add(WINDOW_RESOURCE_MAX_BYTES).min(self.lane.len());while !self.lane.is_char_boundary(self.end){self.end-=1}1};
++  let work = if self.at < self.end {
++   let Some(chunk) = self.lane.retained_bytes().contiguous_at(self.at) else { return RetainedWorkOutcome{result:Err(fault()),work:0}; };
++   let count = units.min(QUANTUM).min(self.end - self.at).min(chunk.len());
++   debug_assert!(count > 0);
++   for &byte in &chunk[..count] {
++    self.whole = (self.whole ^ u64::from(byte)).wrapping_mul(PRIME);
++    self.part = (self.part ^ u64::from(byte)).wrapping_mul(PRIME);
++   }
++   self.at += count;
++   count
++  } else {
++   let Some(end) = segment_end(&self.lane, self.end) else { return RetainedWorkOutcome{result:Err(fault()),work:0}; };
++   self.segments.push(LaneSegment{start:self.start,end:self.end,digest:self.part});
++   self.start = self.end;
++   self.at = self.start;
++   self.part = OFFSET;
++   self.end = end;
++   1
++  };
+   RetainedWorkOutcome{result:Ok(if self.ready(){RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})}else{RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})}),work:work as u128}
+  }
+  pub fn ready(&self)->bool{self.start==self.lane.len()}
+  /// 🔐 Refuses stale or partial output.
+  pub fn view(&self,source:SceneIdentity,build:u64)->Option<LaneView<'_>>{(self.ready()&&self.valid(source,build)).then_some(LaneView{lane:&self.lane,segments:&self.segments,digest:self.whole})}
+  /// ♻️ Returns both owners for separate controlled retirement.
+- pub fn into_parts(self)->(String,Vec<LaneSegment>){(self.lane,self.segments)}
++ pub fn into_parts(self)->(SceneLaneBytes,Vec<LaneSegment>){(self.lane,self.segments)}
+ }
+ 
+ impl semio_framework_value::retirement::RetireOwned for OwnedLane {
+- type RetirementCursor=<(String,Vec<LaneSegment>) as semio_framework_value::retirement::RetireOwned>::RetirementCursor;
++ type RetirementCursor=<(SceneLaneBytes,Vec<LaneSegment>) as semio_framework_value::retirement::RetireOwned>::RetirementCursor;
+  fn retirement_seed(self)->Self::RetirementCursor{semio_framework_value::retirement::RetireOwned::retirement_seed((self.lane,self.segments))}
+  fn controlled_retirement_supported()->bool{true}
+ }
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
+@@ -32,7 +32,7 @@
+ mod artboard_work;
+ #[path="📦owned-lane/🦀️.rs"]
+ mod owned_lane;
+-use owned_lane::{OwnedLane,LaneSegment,LaneView};
++use owned_lane::{OwnedLane,LaneSegment,LaneView,SceneLaneBytes};
+ #[path="🖼framing-work/🦀️.rs"]
+ mod framing_work;
+ use framing_work::FramingWork;
+@@ -55,7 +55,7 @@
+  identity:SceneIdentity,job_id:u64,viewer:bool,producer:Option<DocumentVectorJob<'static>>,cache:Option<ScenePaintJob>,paint_cleanup:Option<ScenePaintRetirement>,cleanup:Option<DocumentVectorRetirement<'static>>,returned:Option<ControlledRetirement<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>>,
+  raster:Option<CandidateAssets>,assets:Option<Vec<RasterText>>,assets_retire:Option<ControlledRetirement<Vec<RasterText>>>,retire_assets:bool,
+  lane_spare:Option<Vec<LaneSegment>>,lane_spare_retire:Option<ControlledRetirement<Vec<LaneSegment>>>,lane:Option<OwnedLane>,lane_retire:Option<ControlledRetirement<OwnedLane>>,
+- framing_work:Option<FramingWork>,framing:Option<[f64;4]>,artboard_work:Option<ArtboardWork>,json_stage:Option<CandidateJson>,frame:Option<SceneFrame>,json:Option<String>,json_retire:Option<ControlledRetirement<String>>,retire_json:bool,
++ framing_work:Option<FramingWork>,framing:Option<[f64;4]>,artboard_work:Option<ArtboardWork>,json_stage:Option<CandidateJson>,frame:Option<SceneFrame>,json:Option<SceneLaneBytes>,json_retire:Option<ControlledRetirement<SceneLaneBytes>>,retire_json:bool,
+  visual:Option<PreparedScene>,discard:Option<PreparedSceneCloseJob>,raw_discard:Option<ScenePlanCloseJob>,cancelled:bool,work:u64,
+  scan:Option<SceneKeyScan>,keys:Option<SceneKeys>,delta:Option<SceneDelta>,decided:bool,staged:Option<DocumentScenePlan>,alias:Option<SceneIdentity>,
+ }
+@@ -279,7 +279,7 @@
+     if state.lane_spare.is_none(){let g=cx.retained_grant();let bytes=std::mem::size_of::<Option<Vec<LaneSegment>>>();if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(false)}state.lane_spare=Some(Vec::new());cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(false)}
+     let length=state.json.as_ref().unwrap().len();let count=length.div_ceil(semio_ui_contract::window_resource::WINDOW_RESOURCE_MAX_BYTES-3);if length>u32::MAX as usize||count>semio_plugin::canvas2d_borrowed_page_segment_limit(){return Err(ValueError::invariant("drawing.viewer.lane-capacity").into())}let spare=state.lane_spare.as_mut().unwrap();
+     if spare.capacity()<count{let g=cx.retained_grant();let capacity=count.checked_mul(std::mem::size_of::<LaneSegment>()).ok_or_else(||ValueError::invariant("drawing.viewer.lane-capacity"))?;if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_capacity_bytes<capacity{return Ok(false)}let result=spare.try_reserve_exact(count);let p=RetainedCloneProgress{copied_items:1,retained_capacity_bytes:spare.capacity()*std::mem::size_of::<LaneSegment>(),..Default::default()};cx.consume_retained(p)?;cx.consume_fuel(1);if result.is_err(){return Err(ValueError::invariant("drawing.viewer.lane-allocation").into())}return Ok(false)}
+-    let g=cx.retained_grant();let extra=std::mem::size_of::<Option<OwnedLane>>()+std::mem::size_of::<Option<String>>()+std::mem::size_of::<Option<Vec<LaneSegment>>>();if cx.should_yield()||cx.fuel_remaining()<2||g.maximum_items<2||g.maximum_depth==0||g.maximum_copy_bytes<extra{return Ok(false)}let child=RetainedCloneGrant{maximum_items:g.maximum_items-1,maximum_copy_bytes:g.maximum_copy_bytes-extra,..g};
++    let g=cx.retained_grant();let extra=std::mem::size_of::<Option<OwnedLane>>()+std::mem::size_of::<Option<SceneLaneBytes>>()+std::mem::size_of::<Option<Vec<LaneSegment>>>();if cx.should_yield()||cx.fuel_remaining()<2||g.maximum_items<2||g.maximum_depth==0||g.maximum_copy_bytes<extra{return Ok(false)}let child=RetainedCloneGrant{maximum_items:g.maximum_items-1,maximum_copy_bytes:g.maximum_copy_bytes-extra,..g};
+     let json=state.json.take().unwrap();let spare=state.lane_spare.take().unwrap();match OwnedLane::admit(self.identity,self.job,json,spare,child){Ok((lane,mut p))=>{state.lane=Some(lane);p.copied_items+=1;p.copied_bytes+=extra;cx.consume_retained(p)?;cx.consume_fuel(2);return Ok(false)},Err((json,spare))=>{state.json=Some(json);state.lane_spare=Some(spare);return Ok(false)}}
+    }
+    if state.frame.is_none(){
+@@ -294,7 +294,7 @@
+    if state.json_stage.is_none(){let g=cx.retained_grant();let bytes=std::mem::size_of::<Option<CandidateJson>>();if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(false)}state.json_stage=Some(CandidateJson::new(self.identity,self.job,plan));cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(false)}
+    let stage=state.json_stage.as_mut().ok_or_else(||ValueError::invariant("drawing.viewer.json-owner-missing"))?;
+    if !stage.ready(){stage.advance(self.identity,self.job,plan,state.assets.as_deref().unwrap_or(&[]),state.frame.as_ref().ok_or_else(||ValueError::invariant("drawing.viewer.frame-missing"))?,cx)?;return Ok(false)}
+-   let grant=cx.retained_grant();let extra=std::mem::size_of::<Option<String>>();if cx.should_yield()||cx.fuel_remaining()==0||grant.maximum_items<2||grant.maximum_depth==0||grant.maximum_copy_bytes<extra{return Ok(false)}
++   let grant=cx.retained_grant();let extra=std::mem::size_of::<Option<SceneLaneBytes>>();if cx.should_yield()||cx.fuel_remaining()==0||grant.maximum_items<2||grant.maximum_depth==0||grant.maximum_copy_bytes<extra{return Ok(false)}
+    let child=RetainedCloneGrant{maximum_items:grant.maximum_items-1,maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};let Some((json,mut p))=stage.take(self.identity,self.job,plan,child)else{return Ok(false)};
+    state.json=Some(json);p.copied_items+=1;p.copied_bytes+=extra;cx.consume_retained(p)?;cx.consume_fuel(1);Ok(false)
+   })();
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️canvas/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️canvas/🦀️.rs
+@@ -146,7 +146,7 @@
+ }
+ 
+ /// 🚚 Projects the exact mounted lane through the window's bounded page receiver.
+-pub fn render_mounted_pages<S: semio_plugin::ScenePageSegment>(payload:&str,digest:u64,segments:&[S],bounds:[f64;4],config:&config::DrawingViewerCanvasWindowConfig,view:&semio_plugin::ViewModel) -> UiAssemblyResult<BuiltNode> {
++pub fn render_mounted_pages<S: semio_plugin::ScenePageSegment, P: semio_plugin::ScenePageSource + ?Sized>(payload:&P,digest:u64,segments:&[S],bounds:[f64;4],config:&config::DrawingViewerCanvasWindowConfig,view:&semio_plugin::ViewModel) -> UiAssemblyResult<BuiltNode> {
+     let requests=semio_plugin::WindowResourceRequests::scene(view,BODY_KEY).ok_or_else(||semio_plugin::PluginAssemblyError::new("drawing.viewer.page-receiver","the window has not advertised a scene page receiver"))?;
+     let camera=config.viewport;
+     let spine=Canvas2dScene { framing:(!config.framed).then(||semio_plugin::Canvas2dFraming{revision:0,bounds,padding:48.0}),camera_x:camera.x,camera_y:camera.y,zoom:camera.zoom,layers_json:"[]".into(),snapshot:None,tool_run_trace:None,lanes:Vec::new() };

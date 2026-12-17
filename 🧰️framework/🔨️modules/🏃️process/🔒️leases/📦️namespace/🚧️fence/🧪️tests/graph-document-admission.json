@@ -1,0 +1,6 @@
+[
+  {"id": "pending-before-document", "situation": "pre", "outcome": "busy"},
+  {"id": "closed-after-document-precheck", "situation": "race", "outcome": "busy"},
+  {"id": "writer-holds-document-guard", "situation": "contention", "outcome": "busy"},
+  {"id": "foreign-graph-on-canonical-namespace", "situation": "foreign", "outcome": "invalid"}
+]

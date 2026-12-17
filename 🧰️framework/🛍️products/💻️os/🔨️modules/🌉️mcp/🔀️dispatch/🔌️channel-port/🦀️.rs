@@ -90,9 +90,44 @@ pub struct ActionTarget {
     pub mode_id: Option<String>,
 }
 
+/// 🌳️ A framework-owned history change, separate from reversible document operations.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum FrameworkHistoryAction {
+    CreateAlternative { name: String },
+    CommitCheckpoint {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        message: Option<String>,
+    },
+}
+
+impl FrameworkHistoryAction {
+    pub fn from_request(id: &str, input: &serde_json::Value) -> Result<Option<Self>, GatewayError> {
+        Ok(match id {
+            "framework.createAlternative" => {
+                let name = match input.get("name") {
+                    None => "Alternative",
+                    Some(value) => value.as_str().filter(|name| !name.trim().is_empty())
+                        .ok_or_else(|| GatewayError::new(GatewayErrorCode::InputInvalid, "alternative name must be nonempty text"))?,
+                };
+                Some(Self::CreateAlternative { name: name.into() })
+            }
+            "framework.commitCheckpoint" => {
+                let message = match input.get("message") {
+                    None => None,
+                    Some(value) => Some(value.as_str().ok_or_else(|| GatewayError::new(GatewayErrorCode::InputInvalid, "checkpoint message must be text"))?.to_owned()),
+                };
+                Some(Self::CommitCheckpoint { message })
+            },
+            _ => None,
+        })
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum AppCommand {
     ReadHistory,
+    FrameworkHistory { action: FrameworkHistoryAction },
     PureCommand { capability_id: String, input: serde_json::Value, view_state: Option<ViewModel> },
     TransactionPrepare { txn_id: String, ops: PreparedOps, origin: MutationOrigin },
     TransactionCommit { txn_id: String },
@@ -594,6 +629,10 @@ impl MockInstanceState {
     pub fn handle(&mut self, command: AppCommand) -> AppFrame {
         match command {
             AppCommand::ReadHistory => AppFrame::HistorySnapshot(self.revision()),
+            AppCommand::FrameworkHistory { .. } => {
+                self.generation += 1;
+                AppFrame::HistorySnapshot(self.revision())
+            }
             AppCommand::PureCommand { .. } if self.empty_preview => AppFrame::Emit { ops: PreparedOps::default(), warnings: Vec::new(), output: self.preview_output.clone() },
             AppCommand::PureCommand { .. } if self.child_preview.is_some() => AppFrame::Emit { ops: PreparedOps { children: self.child_preview.clone().unwrap_or_default(), ..PreparedOps::default() }, warnings: Vec::new(), output: self.preview_output.clone() },
             AppCommand::PureCommand { capability_id, input, .. } => {
@@ -673,6 +712,7 @@ struct MockChannelState {
     pub log: Vec<(u32, AppCommand)>,
     pub guests: BTreeMap<String, (String, String)>,
     pub blocking_inference: bool,
+    pub after_exchange: Option<Arc<dyn Fn(&AppCommand) + Send + Sync>>,
 }
 
 /// 🧪️ A fully-scripted in-memory artifact store — every generation/revision/prepared-transaction [Design notes](README.md#source-notes-673).
@@ -685,7 +725,11 @@ pub struct MockArtifactChannel {
 #[cfg(any(test, feature = "testkit"))]
 impl MockArtifactChannel {
     pub fn new() -> Self {
-        Self { state: Arc::new(Mutex::new(MockChannelState { instances: BTreeMap::new(), log: Vec::new(), guests: BTreeMap::new(), blocking_inference: false })) }
+        Self { state: Arc::new(Mutex::new(MockChannelState { instances: BTreeMap::new(), log: Vec::new(), guests: BTreeMap::new(), blocking_inference: false, after_exchange: None })) }
+    }
+
+    pub fn after_exchange(&self, callback: impl Fn(&AppCommand) + Send + Sync + 'static) {
+        self.state.lock().expect("mock channel lock poisoned").after_exchange = Some(Arc::new(callback));
     }
 
     /// ⏳️ Every later inference runs until its cancel token fires, as a long guest run only the token can stop.
@@ -779,8 +823,11 @@ impl ArtifactChannel for MockArtifactChannel {
         let mut frames = Vec::with_capacity(commands.len());
         for command in commands {
             state.log.push((instance, command.clone()));
+            let callback = state.after_exchange.clone();
+            let observed = command.clone();
             let instance_state = state.instances.entry(instance).or_insert_with(|| MockInstanceState::new(instance));
             frames.push(instance_state.handle(command));
+            if let Some(callback) = callback { callback(&observed); }
         }
         Ok(frames)
     }
@@ -937,3 +984,15 @@ pub struct UndoRedoReport {
 }
 
 //#endregion 🔖️PublicReports
+
+#[cfg(test)]
+mod framework_history_input_tests {
+    use super::*;
+
+    #[test]
+    fn checkpoint_message_is_preserved_and_non_text_is_refused() {
+        assert_eq!(FrameworkHistoryAction::from_request("framework.commitCheckpoint", &serde_json::json!({"message":"Review α"})).unwrap(), Some(FrameworkHistoryAction::CommitCheckpoint { message: Some("Review α".into()) }));
+        assert_eq!(FrameworkHistoryAction::from_request("framework.commitCheckpoint", &serde_json::json!({})).unwrap(), Some(FrameworkHistoryAction::CommitCheckpoint { message: None }));
+        assert!(FrameworkHistoryAction::from_request("framework.commitCheckpoint", &serde_json::json!({"message":9})).is_err());
+    }
+}

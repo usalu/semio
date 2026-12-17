@@ -13,7 +13,7 @@ function fake(free:number,log:string[],lru:Lru):GraphReclaimPortsV1{
   closures:async()=>{log.push("closures");return{candidates:0,removed:0,bytes:0,busy:0,unvouched:0,cancelled:false};},
   free:async()=>{log.push("free");return free;},
   selected:async()=>{log.push("selected");},
-  optional:async()=>{log.push("optional");},
+  optional:async()=>{log.push("optional");return{consumed:true as const,acquired:false as const};},
   lru:async(_image,dryRun)=>{log.push("lru:"+dryRun);return lru;}
  };
 }

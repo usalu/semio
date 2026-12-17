@@ -1,0 +1,8 @@
+[
+  {"paths":["art/New/a","art/new/b"],"accepted":false},
+  {"paths":["art/accenté","art/accenté"],"accepted":false},
+  {"paths":["art/CON.txt"],"accepted":false},
+  {"paths":["art/name:stream"],"accepted":false},
+  {"paths":["art/root","art/root/sub"],"accepted":false},
+  {"paths":["art/nested/a","art/nested/b"],"accepted":true}
+]

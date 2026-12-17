@@ -1,0 +1,51 @@
+import { plugin } from "bun";
+import { readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import assert from "node:assert/strict";
+
+const target=join(import.meta.dir,"🔬️raster-browser-workflow.ts");
+let source=await readFile(target,"utf8");
+const anchor='  await page.mouse.click(bucketPoint.x, bucketPoint.y);\n  const filled =';
+assert.equal(source.split(anchor).length,2,"Workflow anchor changed");
+source=source.replace(anchor,`
+  assert.deepEqual([source.info.width,source.info.height],[32,32]);
+  const layer=async()=>surface.evaluate(element=>(JSON.parse(element.getAttribute("data-layers-json")??"[]") as Array<{name:string;imageKey?:string;width?:number;height?:number;transform?:{x?:number;y?:number}}>).find(item=>item.name==="Imported Image"));
+  const initial=await layer(); assert(initial,"Imported layer is missing");
+  const initialX=initial.transform?.x??0, initialY=initial.transform?.y??0;
+  const at=async(x:number,y:number)=>page.waitForFunction(({selector,x,y})=>{
+    const item=JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json")??"[]").find((row:{name:string})=>row.name==="Imported Image");
+    return item&&Math.abs((item.transform?.x??0)-x)<1e-8&&Math.abs((item.transform?.y??0)-y)<1e-8;
+  },{selector:composite,x,y},{timeout:90000});
+  const inspection=page.getByRole("button",{name:"Inspection",exact:true}).filter({visible:true}).first();
+  await inspection.click();
+  const xInput=page.locator('input[id$=".transformX.input"]:visible').first();
+  const yInput=page.locator('input[id$=".transformY.input"]:visible').first();
+  await xInput.fill(String(initialX+13)); await xInput.press("Tab"); await at(initialX+13,initialY);
+  await yInput.fill(String(initialY-7)); await yInput.press("Tab"); await at(initialX+13,initialY-7);
+  await page.getByRole("button",{name:"Inspection",exact:true,pressed:true}).click();
+  const moved=await layer(); assert(moved);
+  assert.equal(moved.imageKey,originalAsset,"Moving the layer must retain its source image");
+  assert.deepEqual([moved.width,moved.height],[initial.width,initial.height]);
+  const translated=Buffer.alloc(before.data.length);
+  for(let row=0;row<source.info.height;row++) source.data.copy(translated,((top-7+row)*before.info.width+left+13)*4,row*source.info.width*4,(row+1)*source.info.width*4);
+  assert.deepEqual((await png(page)).data,translated,"Two-axis translation must match every independently decoded PNG pixel");
+  const onlyX=Buffer.alloc(before.data.length);
+  for(let row=0;row<source.info.height;row++) source.data.copy(onlyX,((top+row)*before.info.width+left+13)*4,row*source.info.width*4,(row+1)*source.info.width*4);
+  await action(page,"undo"); await at(initialX+13,initialY);
+  assert.deepEqual((await png(page)).data,onlyX,"Undo Y must preserve exactly the X translation");
+  await action(page,"undo"); await at(initialX,initialY);
+  assert.deepEqual((await png(page)).data,before.data,"Undo X must restore every source pixel");
+  await action(page,"redo"); await at(initialX+13,initialY);
+  assert.deepEqual((await png(page)).data,onlyX,"Redo X must restore the exact intermediate image");
+  await action(page,"redo"); await at(initialX+13,initialY-7);
+  assert.deepEqual((await png(page)).data,translated,"Redo Y must restore the exact translated image");
+  assert.equal((await layer())?.imageKey,originalAsset);
+  console.log("[TRANSLATION] exact X/Y image, intermediate undo and redo passed");
+  await browser.close(); await rm(downloadsPath,{recursive:true,force:true}); process.exit(0);
+`+anchor);
+new Bun.Transpiler({loader:"tsx"}).transformSync(source);
+if(process.argv.includes("--check")){console.log("[TRANSLATION] workflow anchor and transformed syntax verified");process.exit(0);}
+assert(process.argv[2]&&!process.argv[2].startsWith("--"),"Pass the React server URL");
+process.env.RASTER_WORKFLOW_IMPORT_SIZE="32";
+await plugin({name:"layer-translation-exact",setup(build){build.onLoad({filter:/raster-browser-workflow[.]ts$/},()=>({contents:source,loader:"ts",resolveDir:dirname(target)}));}});
+await import(target);

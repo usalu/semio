@@ -1,0 +1,17 @@
+{
+  "publication": { "version": 1, "outputRoot": "catalog" },
+  "catalog": [{
+    "variant": "raster",
+    "pluginId": "raster",
+    "cratePath": "🌎️hub/🧩️compositions/🖨️raster/🧩️component/📦️packages/🦀️rust",
+    "app": "s.raster.raster@1/*#editor",
+    "aliases": [],
+    "ports": { "react": 6060, "wgpu": 6160 }
+  }],
+  "command": {
+    "id": "playground:raster",
+    "search": ["dev", "raster"],
+    "words": ["repo", "dev", "playground", "raster", "react", "prototype"],
+    "port": 6060
+  }
+}

@@ -1,0 +1,42 @@
+--- a/🧰️framework/🔨️modules/🌱️value/♻️retirement/🔐️mutex/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/♻️retirement/🔐️mutex/🦀️.rs
+@@ -10,6 +10,16 @@
+  fn retirement_cold_release(self)->Result<usize,Self>{if self.retirement_cold_bytes().is_none(){return Err(self)}match self.into_inner().unwrap_or_else(|poisoned|poisoned.into_inner()).retirement_cold_release(){Ok(bytes)=>Ok(bytes),Err(_)=>unreachable!("a cold quote covers the guarded value")}}fn retirement_seed(self)->Self::RetirementCursor{let original=self.into_inner().unwrap_or_else(|poisoned|poisoned.into_inner());Cursor{owner:ControlledRetirement::retain(original)}}
+  fn retirement_birth_bytes(&self)->Option<usize>{T::controlled_retirement_supported().then_some(size_of::<Cursor<T>>())}
+  fn controlled_retirement_supported()->bool{crate::retirement::support::controlled_retirement_supported::<Self>()}fn controlled_retirement_supported_in(path:&crate::retirement::RetirementSupport<'_>)->bool{path.supports::<T>()}
++}
++impl<T:RetireOwned> RetireOwned for super::controlled::RetainedOwnerGate<T>{
++ type RetirementCursor=Cursor<T>;
++ fn retirement_cold_bytes(&self)->Option<usize>{self.try_lock().ok()?.retirement_cold_bytes()}
++ fn retirement_cold_release(self)->Result<usize,Self>{if self.retirement_cold_bytes().is_none(){return Err(self)}match self.into_inner().retirement_cold_release(){Ok(bytes)=>Ok(bytes),Err(_)=>unreachable!("a cold quote covers the gated value")}}
++ fn retirement_seed(self)->Self::RetirementCursor{Cursor{owner:ControlledRetirement::retain(self.into_inner())}}
++ fn retirement_ready(&self)->bool{self.try_lock().is_ok_and(|value|value.retirement_ready())}
++ fn retirement_birth_bytes(&self)->Option<usize>{T::controlled_retirement_supported().then_some(size_of::<Cursor<T>>())}
++ fn controlled_retirement_supported()->bool{crate::retirement::support::controlled_retirement_supported::<Self>()}
++ fn controlled_retirement_supported_in(path:&crate::retirement::RetirementSupport<'_>)->bool{path.supports::<T>()}
+ }
+ impl<T:RetireOwned> RetireOwned for std::cell::Cell<T>{
+  type RetirementCursor=Cursor<T>;fn retirement_seed(self)->Self::RetirementCursor{Cursor{owner:ControlledRetirement::retain(self.into_inner())}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛠️tool-machine/🖐️gesture/🎟️issuer/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛠️tool-machine/🖐️gesture/🎟️issuer/🧪️tests/🦀️.rs
+@@ -76,3 +76,20 @@
+  }}
+  let(detached,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(GestureCapture::<()>::detached);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let(born,released)=drain(detached);assert_eq!(born,released);
+ }
++
++#[test]
++fn gated_original_refuses_reentrant_access_and_retires_with_exact_bank_accounting(){
++ use semio_framework_value::retirement::controlled::RetainedOwnerGate;
++ let(gate,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||RetainedOwnerGate::new(String::from("gesture-original")));
++ let original=heap.requested_bytes-heap.released_bytes;
++ let guard=gate.try_lock().unwrap();let pointer=guard.as_ptr();
++ assert!(gate.try_lock().is_err());assert!(gate.retirement_cold_bytes().is_none());
++ assert_eq!(guard.as_ptr(),pointer);drop(guard);
++ let mut owner=ControlledRetirement::new(gate).unwrap_or_else(|_|panic!("gate admission refused"));
++ let mut born=0;let mut released=0;
++ for _ in 0..128{if owner.terminal_is_empty(){break}let d=owner.next_demand(4096).unwrap();let grant=RetainedCloneGrant{maximum_items:1<<10,maximum_copy_bytes:d.copy_bytes.max(1<<16),maximum_capacity_bytes:d.capacity_bytes.max(1<<20),maximum_release_bytes:d.release_bytes.max(1<<20),maximum_depth:d.depth.max(1<<10)};
++  let(denied,heap)=settle(RetainedCloneGrant{maximum_items:0,..grant},|effect|effect::settled(owner.step(4096,effect)));assert_eq!(heap,(0,0));if let Ok(step)=denied{assert_eq!(step.progress(),Default::default())}assert_eq!(owner.next_demand(4096).unwrap(),d);
++  let(step,heap)=settle(grant,|effect|effect::settled(owner.step(4096,effect)));let progress=step.unwrap().progress();assert_eq!(heap,(progress.retained_capacity_bytes,progress.released_bytes));born+=heap.0;released+=heap.1;
++ }
++ assert!(owner.terminal_is_empty());assert_eq!(original+born,released);
++}

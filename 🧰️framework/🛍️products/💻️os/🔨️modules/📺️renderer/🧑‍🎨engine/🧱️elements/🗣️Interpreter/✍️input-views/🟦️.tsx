@@ -226,6 +226,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
   const shownText = (stored: number): string => (factor == null ? (component.precision == null ? formatUiNumber(stored) : formatUiNumberFixed(stored, component.precision)) : uiNumberDisplayText(stored, factor, component.precision));
   const published = factor != null && value.trim() !== "" && Number.isFinite(storedNumber) ? shownText(storedNumber) : textForPublication(value);
   const [refusal, setRefusal] = useState<{ readonly message: string | null } | null>(null);
+  const [focused, setFocused] = useState(false);
   const lane = useContinuousTriggerLane(context, record);
   /** 🚧️ The stored number a typed text means, or the refusal it earns: unreadable text, or a value crossing a hard bound (the
    * field's `limits`, else its inclusive `min`/`max`) — a refused value is never dispatched and the draft is kept. */
@@ -264,8 +265,6 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
   const picker = continuous && component.kind === "color";
   const pickerRef = usePickerRelease(picker, lane);
   const committedByEnterRef = useRef<string | null>(null);
-  const [focused, setFocused] = useState(false);
-  const idlePresentation = commitOnBlur && !focused && !refusal && draft === published && component.kind !== "file" && component.kind !== "color" ? component.presentation ?? null : null;
   const commitValue = (raw: string) => {
     if (decimalQuad) {
       const canonical = uiDecimalQuad(raw);
@@ -327,6 +326,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); lane.abort("blur"); }
   };
   const draftConflictId = `${controlDomId(context, record)}-draft-conflict`;
+  const idlePresentation = !focused && (!commitOnBlur || draft === published) ? component.presentation : null;
   const recovery = draftConflict ? <>
     <span id={draftConflictId} role="alert" className="sr-only">{draftConflictLabel}</span>
     <Popover>
@@ -350,11 +350,12 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
         aria-describedby={[context.field?.describedBy, draftConflict ? draftConflictId : undefined].filter(Boolean).join(" ") || undefined}
         disabled={context.controls.disabled(record)}
         className="min-h-[4.5rem] w-full min-w-0"
-        value={commitOnBlur ? draft : published}
-        placeholder={component.placeholder ?? undefined}
+        value={idlePresentation ?? (commitOnBlur ? draft : published)}
+        placeholder={idlePresentation != null ? undefined : component.placeholder ?? undefined}
+        onFocus={() => setFocused(true)}
         onChange={commitOnBlur ? (event) => setDraft(event.target.value) : (event) => commitValue(event.target.value)}
         onKeyDown={commitOnBlur ? draftKey : undefined}
-        onBlur={commitOnBlur ? (event) => { if (blurCommitsV1(committedByEnterRef.current, event.target.value)) commitValue(event.target.value); committedByEnterRef.current = null; } : undefined}
+        onBlur={(event) => { setFocused(false); if (commitOnBlur && blurCommitsV1(committedByEnterRef.current, event.target.value)) commitValue(event.target.value); committedByEnterRef.current = null; }}
       />
       {recovery}
     </>);
@@ -373,10 +374,11 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       aria-errormessage={context.field?.invalid ? context.field.error : undefined}
       aria-describedby={[context.field?.describedBy, refusal?.message ? refusalId : null, draftConflict ? draftConflictId : null].filter(Boolean).join(" ") || undefined}
       disabled={context.controls.disabled(record)}
-      type={idlePresentation !== null ? "text" : inputType}
+      type={inputType}
       className="h-[var(--tree-inline-control-height,var(--size-medium))] w-full min-w-0"
-      value={idlePresentation !== null ? idlePresentation : component.kind === "file" ? undefined : component.kind === "color" && !/^#[0-9a-fA-F]{6}$/.test(String(commitOnBlur ? draft : published)) ? "#000000" : commitOnBlur ? draft : published}
-      placeholder={idlePresentation !== null ? undefined : component.placeholder ?? undefined}
+      value={component.kind === "file" ? undefined : idlePresentation ?? (component.kind === "color" && !/^#[0-9a-fA-F]{6}$/.test(String(commitOnBlur ? draft : published)) ? "#000000" : commitOnBlur ? draft : published)}
+      placeholder={idlePresentation != null ? undefined : component.placeholder ?? undefined}
+      onFocus={() => setFocused(true)}
       min={shown(component.min)}
       max={shown(component.max)}
       step={shown(component.step) ?? (component.kind === "number" && component.precision != null ? 10 ** -component.precision : undefined)}
@@ -384,8 +386,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       onChange={commitOnBlur && component.kind !== "file" ? (event) => setDraft(event.target.value) : pressNumber ? () => undefined : (event) => commitValue(component.kind === "file" ? (event.target.files?.[0]?.name ?? "") : event.target.value)}
       onInput={pressNumber ? (event) => commitValue(event.currentTarget.value) : undefined}
       onKeyDown={(event) => { if (lawKey(event)) return; if (commitOnBlur) draftKey(event); else if (pressNumber) pressKey(event); }}
-      onFocus={commitOnBlur ? () => setFocused(true) : undefined}
-      onBlur={commitOnBlur ? (event) => { setFocused(false); const text = component.kind === "file" ? (event.target.files?.[0]?.name ?? "") : event.target.value; if (blurCommitsV1(committedByEnterRef.current, text)) commitValue(text); committedByEnterRef.current = null; } : continuous ? () => lane.commit() : undefined}
+      onBlur={(event) => { setFocused(false); if (commitOnBlur) { const text = component.kind === "file" ? (event.target.files?.[0]?.name ?? "") : event.target.value; if (blurCommitsV1(committedByEnterRef.current, text)) commitValue(text); committedByEnterRef.current = null; } else if (continuous) lane.commit(); }}
     />
   );
   const field = (

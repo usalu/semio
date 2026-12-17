@@ -1,0 +1,78 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📖️archive-source.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📖️archive-source.rs
+@@ -186,30 +186,28 @@
+         check(cancelled)
+     }
+ 
+-    /// 📥️ Verifies an exact bounded closure against its ordered authorized roots before reporting them.
+-    pub async fn read_blob_closure(&self, input: &mut impl std::io::Read, expected: &[BlobClosureRef<'_>], cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(u64), complete: &mut impl FnMut(&str, u64, u32)) -> io::Result<()> {
+-        const PAGE: usize = 65536; const HEADER: usize = 56; const PAYLOAD: u64 = (PAGE - HEADER) as u64;
+-        fn invalid() -> io::Error { io::Error::new(ErrorKind::InvalidData, "invalid blob closure") }
+-        fn check(cancelled: &impl Fn() -> bool) -> io::Result<()> { if cancelled() { Err(io::Error::new(ErrorKind::Interrupted, "blob closure cancelled")) } else { Ok(()) } }
+-        if expected.len()>1024{return Err(invalid())}for root in expected{if root.size>268435456||u64::from(root.pages)!=root.size.div_ceil(PAYLOAD).max(1)||root.root.len()!=64||!root.root.bytes().all(|b|b.is_ascii_digit()||(b'a'..=b'f').contains(&b)){return Err(invalid())}}
+-        let mut magic = [0; 8]; input.read_exact(&mut magic)?; if &magic != b"SEMIOBP1" { return Err(invalid()); }
+-        let mut word = [0; 4]; input.read_exact(&mut word)?; let count = u32::from_be_bytes(word); if count as usize != expected.len() { return Err(invalid()); }
+-        let mut page = vec![0u8; PAGE]; let mut done = 0u64;
+-        for expected_root in expected {
+-            check(cancelled)?; let mut extent = [0; 8]; input.read_exact(&mut extent)?; let size = u64::from_be_bytes(extent);
+-            input.read_exact(&mut word)?; let pages = u32::from_be_bytes(word); let mut root = [0u8; 64]; input.read_exact(&mut root)?;
+-            let root = std::str::from_utf8(&root).map_err(|_| invalid())?;
+-            if size != expected_root.size || pages != expected_root.pages || root != expected_root.root { return Err(invalid()); }
+-            let mut hash = root.to_owned();
+-            for index in 0..pages {
+-                check(cancelled)?; input.read_exact(&mut word)?; let length = u32::from_be_bytes(word) as usize;
+-                if !(HEADER..=PAGE).contains(&length) { return Err(invalid()); } input.read_exact(&mut page[..length])?;
+-                let body = &page[..length]; let expected = (size - u64::from(index) * PAYLOAD).min(PAYLOAD) as usize;
+-                if &body[..4] != b"SPB1" || u32::from_be_bytes(body[4..8].try_into().unwrap()) != index || u32::from_be_bytes(body[8..12].try_into().unwrap()) != pages || u64::from_be_bytes(body[12..20].try_into().unwrap()) != size || u32::from_be_bytes(body[20..24].try_into().unwrap()) as usize != expected || length != HEADER + expected || semio_framework_hash::hash_bytes(body) != hash { return Err(invalid()); }
+-                let next = &body[24..56]; if (index + 1 == pages) != next.iter().all(|b| *b == 0) { return Err(invalid()); }
+-                self.put_blob_page(&hash, body, cancelled).await?; hash = semio_framework_hash::hex_lower(next); done += expected as u64; progress(done);
+-            }
+-        }
+-        check(cancelled)?;let mut trailing=[0;1];if input.read(&mut trailing)?!=0{return Err(invalid())}check(cancelled)?;for root in expected{complete(root.root,root.size,root.pages)}Ok(())
++    /// 📥️ Validates an exact seekable closure before one locked, synced page batch.
++    pub async fn read_blob_closure(&self,input:&mut (impl Read+Seek),expected:&[BlobClosureRef<'_>],cancelled:&impl Fn()->bool,progress:&mut impl FnMut(BlobClosureImportProgress),complete:&mut impl FnMut(&str,u64,u32))->io::Result<()>{
++        if expected.len()>1024{return Err(invalid_closure())}let mut total=0u64;for root in expected{if root.size>268435456||u64::from(root.pages)!=root.size.div_ceil(65480).max(1)||root.root.len()!=64||!root.root.bytes().all(|b|b.is_ascii_digit()||(b'a'..=b'f').contains(&b)){return Err(invalid_closure())}total=total.checked_add(root.size).ok_or_else(invalid_closure)?;}
++        let start=input.stream_position()?;let first=read_closure_pass(input,expected,cancelled,&mut |done|progress(BlobClosureImportProgress::Verifying{done,total}),None,0)?;
++        input.seek(SeekFrom::Start(start))?;let timestamp=super::now_ms().await;let mut batch=self.begin_blob_batch(cancelled)?;
++        let second=read_closure_pass(input,expected,cancelled,&mut |done|progress(BlobClosureImportProgress::Persisting{done,total}),Some(&mut batch),timestamp)?;
++        if first!=second{return Err(invalid_closure())}batch.finish(cancelled)?;for root in expected{complete(root.root,root.size,root.pages)}Ok(())
+     }
+ }
++
++/// 📈️ Two-pass import reports authentication and durable page transfer separately.
++pub enum BlobClosureImportProgress{Verifying{done:u64,total:u64},Persisting{done:u64,total:u64}}
++fn invalid_closure()->io::Error{io::Error::new(ErrorKind::InvalidData,"invalid blob closure")}
++struct ClosureReader<'a,R:Read>{inner:&'a mut R,hash:semio_framework_hash::Hasher}
++impl<R:Read> Read for ClosureReader<'_,R>{fn read(&mut self,out:&mut[u8])->io::Result<usize>{let n=self.inner.read(out)?;self.hash.update(&out[..n]);Ok(n)}}
++fn read_closure_pass(input:&mut impl Read,expected:&[BlobClosureRef<'_>],cancelled:&impl Fn()->bool,progress:&mut impl FnMut(u64),mut batch:Option<&mut super::NativeFolderBlobBatch<'_>>,timestamp:u64)->io::Result<[u8;32]>{
++ const PAGE:usize=65536;const HEADER:usize=56;const PAYLOAD:u64=(PAGE-HEADER)as u64;
++ fn check(cancelled:&impl Fn()->bool)->io::Result<()>{if cancelled(){Err(io::Error::new(ErrorKind::Interrupted,"blob closure cancelled"))}else{Ok(())}}
++ let mut input=ClosureReader{inner:input,hash:semio_framework_hash::Hasher::new()};let mut magic=[0;8];input.read_exact(&mut magic)?;if &magic!=b"SEMIOBP1"{return Err(invalid_closure())}let mut word=[0;4];input.read_exact(&mut word)?;if u32::from_be_bytes(word)as usize!=expected.len(){return Err(invalid_closure())}let mut page=vec![0u8;PAGE];let mut done=0u64;
++ for expected_root in expected{check(cancelled)?;let mut extent=[0;8];input.read_exact(&mut extent)?;let size=u64::from_be_bytes(extent);input.read_exact(&mut word)?;let pages=u32::from_be_bytes(word);let mut root=[0u8;64];input.read_exact(&mut root)?;let root=std::str::from_utf8(&root).map_err(|_|invalid_closure())?;if size!=expected_root.size||pages!=expected_root.pages||root!=expected_root.root{return Err(invalid_closure())}let mut hash=root.to_owned();
++  for index in 0..pages{check(cancelled)?;input.read_exact(&mut word)?;let length=u32::from_be_bytes(word)as usize;if !(HEADER..=PAGE).contains(&length){return Err(invalid_closure())}for chunk in page[..length].chunks_mut(4096){check(cancelled)?;input.read_exact(chunk)?}let body=&page[..length];let payload=(size-u64::from(index)*PAYLOAD).min(PAYLOAD)as usize;if &body[..4]!=b"SPB1"||u32::from_be_bytes(body[4..8].try_into().unwrap())!=index||u32::from_be_bytes(body[8..12].try_into().unwrap())!=pages||u64::from_be_bytes(body[12..20].try_into().unwrap())!=size||u32::from_be_bytes(body[20..24].try_into().unwrap())as usize!=payload||length!=HEADER+payload||semio_framework_hash::hash_bytes(body)!=hash{return Err(invalid_closure())}let next=&body[24..56];if(index+1==pages)!=next.iter().all(|b|*b==0){return Err(invalid_closure())}if let Some(batch)=batch.as_deref_mut(){batch.append_page(&hash,body,timestamp,cancelled)?}hash=semio_framework_hash::hex_lower(next);done+=payload as u64;progress(done);
++  }
++ }
++ check(cancelled)?;let mut trailing=[0;1];if input.read(&mut trailing)?!=0{return Err(invalid_closure())}check(cancelled)?;Ok(*input.hash.finalize().as_bytes())
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/🦀️.rs
+@@ -9,7 +9,7 @@
+ #[path = "📖️archive-source.rs"]
+ mod archive_source;
+ #[cfg(not(target_arch = "wasm32"))]
+-pub use archive_source::{BlobClosureProgress, BlobClosureRef, NativeFolderArchiveSource, NativeFolderArchiveSeal, FOLDER_ARCHIVE_PAGE_BYTES};
++pub use archive_source::{BlobClosureImportProgress, BlobClosureProgress, BlobClosureRef, NativeFolderArchiveSource, NativeFolderArchiveSeal, FOLDER_ARCHIVE_PAGE_BYTES};
+ #[cfg(not(target_arch = "wasm32"))]
+ #[path = "📖️archive-readback.rs"]
+ mod archive_readback;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🦀️.rs
+@@ -9,7 +9,7 @@
+ pub mod lifted_sync;
+ #[cfg(not(target_arch = "wasm32"))]
+ pub use native_actor::{ArtifactActorRunnerHandle, ArtifactActorRunnerTicket, ArtifactActorTerminalJob, ArtifactActorTerminalReason, ArtifactActorTerminalState, ArtifactChannels, ArtifactHost, DocumentSocketReactor, DocumentSocketReactorError, DocumentSocketReactorScope};
+-pub use lifted_sync::{BlobClosureProgress, BlobClosureRef, FOLDER_EVENT_MAGIC, FolderEventLogStorage, FolderTextStorage, NativeFolderArchiveSource, NativeFolderArchiveSeal, FOLDER_ARCHIVE_PAGE_BYTES};
++pub use lifted_sync::{BlobClosureImportProgress, BlobClosureProgress, BlobClosureRef, FOLDER_EVENT_MAGIC, FolderEventLogStorage, FolderTextStorage, NativeFolderArchiveSource, NativeFolderArchiveSeal, FOLDER_ARCHIVE_PAGE_BYTES};
+ #[cfg(test)]
+ #[path = "🧪️tests/🔬️unit/🦀️.rs"]
+ mod unit_tests;

@@ -1,0 +1,47 @@
+[
+  {
+    "name": "issued artifact cut",
+    "producer": "artifact",
+    "verified": true,
+    "code": "/repo",
+    "workspace": "/repo",
+    "source": "/cut",
+    "host": true
+  },
+  {
+    "name": "unverified",
+    "producer": "artifact",
+    "verified": false,
+    "code": "/repo",
+    "workspace": "/repo",
+    "source": "/cut",
+    "host": false
+  },
+  {
+    "name": "wrong producer",
+    "producer": "descriptor-emitter",
+    "verified": true,
+    "code": "/repo",
+    "workspace": "/repo",
+    "source": "/cut",
+    "host": false
+  },
+  {
+    "name": "foreign code",
+    "producer": "artifact",
+    "verified": true,
+    "code": "/other",
+    "workspace": "/repo",
+    "source": "/cut",
+    "host": false
+  },
+  {
+    "name": "live source",
+    "producer": "artifact",
+    "verified": true,
+    "code": "/repo",
+    "workspace": "/repo",
+    "source": "/repo",
+    "host": false
+  }
+]

@@ -255,8 +255,7 @@ impl Controls for Dashboard {
                     let line = self.windows[index].pane.offset + row;
                     if line < self.windows[index].pane.rows.len() {
                         let again = self.windows[index].pane.selected == line;
-                        self.windows[index].pane.follow_session_end = false;
-                        self.windows[index].pane.selected = line;
+                        self.windows[index].pane.select_row(line);
                         if again { self.activate_row(tui, index); }
                         if self.windows.get(index).is_some_and(|window| class_of(&window.body) == Class::Pane) { self.refresh_pane(tui, index); }
                     }

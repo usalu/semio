@@ -1,0 +1,9 @@
+# Native paste ingress recovery
+
+The isolated recovery candidate adds a typed return for the original native receiving failure and a separate receiving-side close state machine. Bootstrap cancellation can return unstarted admission, recover an active child using its exact original retained recovery quote, and settle the resulting outcome before releasing receiving state. The original native failure preserves the secondary source refusal and is distinct from `ActionPacketFailure`. Packet, source payload and outstanding error-envelope retirement still need their own paid close path.
+
+- `20261213T035307851Z-51700-h1q36t` passed the exact staged orphan-return source fixture. It checks wrong work, a short grant, retained allocation identity and the secondary cause.
+- `20261213T035457074Z-53186-fo2r77` passed two exact staged owner fixtures with modeled context and children. They exercise normal order plus cancellation before admission, before the first native poll, after readiness and after a typed failure.
+- At `20261213T035526103Z-53534-ittbr9`, the FE source showed `OriginalWorkBindingIdentity` includes the scope and issuer. `StepContext::with_original_source_effect` creates a new authority and empty original work per call. The actual scope and issuer are unique. The fixture lends a stable binding, so the existing staged cross-dispatch calls cannot use their current wrapper to perform exact settlement. This affects bootstrap settlement, round success and fault settlement, and the orphan return. The registered product path still uses the synchronous planner.
+
+The persistent native work owner must lend its genuine effect with the current paid grant. Prove successful settlement across two real dispatch turns and rejection of a newly minted authority before integrating the staged owner. The exact candidate and manifest remain under the ticket generated folder. No shared product files were changed.

@@ -4,6 +4,11 @@ import { type AppFrameValue, type WindowConfigPackEntry } from "@semio-tech/fram
 import { decodeInvocationResultPacks, decodePackValue, decodePackWire, encodePackValue } from "@semio-tech/framework/packs";
 import { leftoverShellInvocationFrames, scanTypedOperationPages, type TypedOperationAckEvent, type WireTurnResult, wireTurnStatusTag, type WireVariant } from "../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
 import { pendingTurnEffects, wgpuHostEffect } from "../🎛️contributions-and-effects/🟦️.ts";
+import { turnDiagnosticsEnabled } from "../../⏱️turn-budget/🟦️.ts";
+import { TypedOperationRouter, TYPED_OPERATION_DOWNLOAD_CAPACITY } from "../../../../🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts";
+import { typedOperationResult } from "@semio-tech/framework/actor/wire-turn";
+import { wgpuCancellationAdmissions } from "../📥️operation-document-load/🟦️.ts";
+import type { WgpuAttributedDocumentEffect } from "../🔌️plugin-module-loader/🖼️render-and-turn-drivers/attributed-document-effect.ts";
 import type { MediaTransportPort } from "@semio-tech/framework-os/modules/renderer/engine/media/lifecycle";
 import type { ActorCodecRequest, ActorCodecSuccess } from "../../../../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/🧬️codec/🟦️.ts";
 
@@ -37,6 +42,43 @@ export const WGPU_TYPED_OPERATION_DRAIN_BUDGET = 4_096;
  * otherwise grow without bound; exceeding it fails closed. */
 export const WGPU_TYPED_OPERATION_EFFECT_CAPACITY = 4_096;
 
+const wgpuDownloadRouters = new Map<number, TypedOperationRouter>();
+const wgpuDownloadOwners = new Map<number, Map<bigint, bigint>>();
+const wgpuCompletedDownloads = new Map<number, { operation: bigint; effect: WireVariant }[]>();
+
+function wgpuDownloadRouter(instanceId: number): TypedOperationRouter {
+  let router = wgpuDownloadRouters.get(instanceId);
+  if (!router) { router = new TypedOperationRouter(); wgpuDownloadRouters.set(instanceId, router); }
+  return router;
+}
+
+export function completeWgpuDownload(instanceId: number, operation: bigint): boolean {
+  const router = wgpuDownloadRouters.get(instanceId);
+  if (!router) return false;
+  const queue = wgpuCompletedDownloads.get(instanceId) ?? [];
+  if (queue.length >= TYPED_OPERATION_DOWNLOAD_CAPACITY) throw new Error("wgpu-download.completion-capacity");
+  const effect = router.takeDownload(instanceId, operation);
+  if (!effect) return false;
+  queue.push({ operation, effect });
+  wgpuCompletedDownloads.set(instanceId, queue);
+  return true;
+}
+
+export function takeWgpuDownloads(instanceId: number): { operation: bigint; effect: WireVariant }[] {
+  const queue = wgpuCompletedDownloads.get(instanceId) ?? [];
+  wgpuCompletedDownloads.delete(instanceId);
+  const owners = wgpuDownloadOwners.get(instanceId);
+  for (const entry of queue) owners?.delete(entry.operation);
+  return queue;
+}
+
+export function retireWgpuDownloads(instanceId: number): void {
+  wgpuDownloadRouters.get(instanceId)?.closeAll();
+  wgpuDownloadRouters.delete(instanceId);
+  wgpuDownloadOwners.delete(instanceId);
+  wgpuCompletedDownloads.delete(instanceId);
+}
+
 /** 📬️ The wgpu host's half of the typed-operation result exchange.
  *
  * ⚖️ `route_exchange_output` (`⚛️reactor/🔄️turn/🦀️.rs`) publishes a mounted operation's result pages as
@@ -52,22 +94,47 @@ export class WgpuTypedOperationDrive {
   #deferredEvents = 0;
   #pages = 0;
   #terminal = false;
+  #observations = 0;
+  #status = "";
   readonly #hostEffects = new WeakMap<WireTurnResult, readonly WireVariant[]>();
 
-  constructor(private readonly instanceId: number) {}
+  readonly instanceId: number;
+
+  constructor(instanceId: number) { this.instanceId = instanceId; }
 
   /** 📬️ Scans one submitted turn and its native acknowledgement replies, retaining only the submitted turn's deferred count. */
-  observe(turns: readonly WireTurnResult[]): void {
+  async observe(turns: readonly WireTurnResult[]): Promise<void> {
     const submitted = turns[0];
     if (submitted && !this.#hostEffects.has(submitted)) this.#deferredEvents = submitted.deferredEvents ?? 0;
     for (const turn of turns) {
       if (this.#hostEffects.has(turn)) continue;
-      const scan = scanTypedOperationPages(turn.effects);
+      const scan = scanTypedOperationPages(turn.effects, wgpuCancellationAdmissions);
+      const downloads = turn.effects.filter(effect => { const page = typedOperationResult(effect); return page?.lane === 9 || page?.lane === 11; });
+      if (downloads.some(effect => typedOperationResult(effect)?.token.receiver !== this.instanceId)) throw new Error("wgpu-download.receiver-mismatch");
+      if (downloads.length) {
+        const owners = wgpuDownloadOwners.get(this.instanceId) ?? new Map<bigint, bigint>();
+        const next = new Map(owners);
+        for (const effect of downloads) {
+          const page = typedOperationResult(effect)!;
+          if (page.lane === 9) {
+            const generation = next.get(page.token.operation);
+            if (generation !== undefined && generation !== page.token.generation) throw new Error("wgpu-download.generation-conflict");
+            if (generation === undefined && next.size >= TYPED_OPERATION_DOWNLOAD_CAPACITY) throw new Error("wgpu-download.custody-capacity");
+            next.set(page.token.operation, page.token.generation);
+          } else if (next.get(page.token.operation) === page.token.generation) next.delete(page.token.operation);
+        }
+        const call = wgpuDownloadRouter(this.instanceId).open("wgpu-download", false);
+        try { await call.accept(downloads); } finally { call.close(); }
+        wgpuDownloadOwners.set(this.instanceId, next);
+      }
       this.#hostEffects.set(turn, scan.kept);
       this.#acknowledgements.push(...scan.acknowledgements);
       this.#pages += scan.pages.length;
       this.#terminal ||= scan.terminal;
     }
+    this.#observations += 1;
+    this.#status = wireTurnStatusTag(turns.at(-1)?.status) === "more-work" ? "more-work" : "other";
+    if (this.#observations % 256 === 0) this.report("heartbeat");
   }
 
   /** 📬️ The acknowledgements the NEXT submitted turn owes, handed over exactly once. */
@@ -94,7 +161,9 @@ export class WgpuTypedOperationDrive {
     return this.#deferredEvents > 0 || this.#acknowledgements.length > 0 || turns.some((turn) => turn.uiPatches.length > 0 || turn.effects.length > 0);
   }
 
-  report(_phase: string): void {}
+  report(phase: string): void {
+    if (turnDiagnosticsEnabled()) console.debug(`[TRACE] wgpu typed-operation drive ${JSON.stringify({ instance: this.instanceId, phase, observations: this.#observations, status: this.#status, deferred: this.#deferredEvents, pages: this.#pages, acknowledgements: this.#acknowledgements.length, terminal: this.#terminal })}`);
+  }
 }
 
 /** 🏁️ One guest publication that answers NO host call, as the shell takes it between two dispatches.
@@ -285,6 +354,7 @@ export interface WgpuPluginHandle extends MediaTransportPort {
   readonly readWindowConfigPacks: (instanceId: number) => Promise<readonly WindowConfigPackEntry[]>;
   readonly loadWindowConfigPack: (instanceId: number, entry: WindowConfigPackEntry) => Promise<void>;
   readonly captureExtensionCompletion: (instanceId: number, req: bigint) => WgpuPluginExtensionCompletion;
+  readonly captureDocumentOriginalCompletion: (instanceId: number, req: bigint) => WgpuPluginExtensionCompletion;
   /** 📥️ Calls INTO this program — the wgpu counterpart of `PluginRuntime`'s own `invoke`, driving the
    * SAME `Event::Request`/`respond` protocol through the SAME `driveInboundRequest` so the two
    * renderer targets cannot diverge into two inbound-call ABIs. */
@@ -301,7 +371,21 @@ export interface WgpuPluginHandle extends MediaTransportPort {
   readonly applyMutations: (instanceId: number, operations: Uint8Array) => Promise<void>;
   /** 🗃️ Restores one encoded document archive — the one whole-document load (a plain document is an archive without members):
    * stepped admit, poll and acknowledge through `AppChannelClient.loadDocumentArchive`, so a long history folds across turns. */
-  readonly loadAppDocumentArchive: (instanceId: number, archive: Uint8Array, signal?: AbortSignal) => Promise<void>;
+  readonly subscribeWgpuDownloads: (listener: (instanceId: number) => void) => () => void;
+  readonly takeWgpuDownloads: (instanceId: number) => { operation: bigint; effect: WireVariant }[];
+  readonly takeSegmentedDownloadChunk: (instanceId: number, operationId: bigint) => Promise<Uint8Array | undefined>;
+  readonly retireSegmentedDownload: (instanceId: number, operationId: bigint) => Promise<void>;
+  readonly loadAppDocumentArchive: (instanceId: number, archive: Uint8Array, signal?: AbortSignal, progress?: (status: { readonly completed: number }) => void) => Promise<void>;
+  /** 🪪️ Takes custody of one attributed document effect, so its outcome and progress are owned by its exact identity. */
+  readonly adoptHostDocumentEffect: (instanceId: number, operation: bigint, generation: bigint, sequence: number, attempt: number) => void;
+  /** 📦️ The next attributed document effect the guest published, as bytes with its exact origin, or `null`. */
+  readonly takeAttributedDocumentEffect: (instanceId: number) => WgpuAttributedDocumentEffect | null;
+  /** 🤝️ Delivers one host outcome to its guest; settles (`true`) only once the guest's exact receipt page is acknowledged. */
+  readonly acknowledgeHostDocumentOutcome: (instanceId: number, receipt: Uint8Array) => Promise<boolean>;
+  /** 📈️ Reports absolute host load progress for one adopted effect; best effort and coalesced while the actor is busy. */
+  readonly notifyHostDocumentProgress: (instanceId: number, progress: Uint8Array) => void;
+  /** 🧹️ Releases every adopted effect of one instance and aborts what is still running. */
+  readonly retireHostDocumentEffects: (instanceId: number) => void;
   /** 📂️ Delivers declared media (`AppCommand::MediaIn`) and waits for its mutation commit: how a picked natural file enters a fresh instance. */
   readonly importAppMedia: (instanceId: number, port: string, descriptor: unknown, data: Uint8Array) => Promise<void>;
   /** 📚️ Captures the complete drawing, history and owned members before a surface transfer. */

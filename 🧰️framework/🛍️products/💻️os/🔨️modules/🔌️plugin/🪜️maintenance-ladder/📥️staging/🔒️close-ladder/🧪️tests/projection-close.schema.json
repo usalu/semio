@@ -1,0 +1,1 @@
+{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["mounted","projection","next"],"properties":{"mounted":{"type":"boolean"},"projection":{"type":"boolean"},"next":{"enum":["MountedJobs","ProjectionCapture","later"]}}}}

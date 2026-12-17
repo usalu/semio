@@ -1,0 +1,25 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/♻️guest-retirement/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/♻️guest-retirement/🟦️.ts
+@@ -34,7 +34,13 @@
+         true,
+       );
+       const maximumTurns = DOCUMENT_BROWSER_ACTOR_RENDER_TURN_LIMIT * (this.session.typedDownloads.size !== 0 ? 3 : 1);
+-      for (let turn = 0; turn < maximumTurns; turn += 1) {
++      for (let turn = 0; ; turn += 1) {
++        if (turn === maximumTurns) {
++          if (this.session.typedDownloads.size === 0) return "unconfirmed";
++          await new Promise<void>(resolve => setTimeout(resolve, 1_000));
++          assertRetained();
++          turn = 0;
++        }
+         receipt = browserActorCloseReceipt(result, request, accepted);
+         if (this.hub.patches.captureUiPatch(result, lifetime) !== null || ((browserActorTurnResult(result).effects as readonly unknown[] | undefined)?.length ?? 0) !== 0) throw new Error("document browser actor: close emitted work");
+         if (receipt?.kind === "retired") {
+@@ -58,7 +64,6 @@
+           assertRetained();
+         }
+       }
+-      return "unconfirmed";
+     } catch {
+       return "unconfirmed";
+     } finally {

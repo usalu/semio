@@ -1,0 +1,44 @@
+[
+  {
+    "id": "iso-terminal",
+    "route": "iso16757",
+    "text": "[os-shell] window topology refresh failed Error: PluginRuntime: actor norm#1 stopped without publishing requested UI surfaces (missing=[\"1:norm-iso16757-geometry\"], status=idle, faults=[\"ui.surface-render: DuplicateSiblingKey\"])",
+    "terminal": true
+  },
+  {
+    "id": "other-route",
+    "route": "din4108",
+    "text": "[os-shell] window topology refresh failed Error: PluginRuntime: actor norm#1 stopped without publishing requested UI surfaces (missing=[\"1:norm-iso16757-geometry\"], status=idle)",
+    "terminal": false
+  },
+  {
+    "id": "recoverable",
+    "route": "iso16757",
+    "text": "[os-shell] window topology refresh failed Error: temporary refresh, missing=[\"1:norm-iso16757-geometry\"]",
+    "terminal": false
+  },
+  {
+    "id": "unscoped",
+    "route": "iso16757",
+    "text": "PluginRuntime: actor norm#1 stopped without publishing requested UI surfaces",
+    "terminal": false
+  },
+  {
+    "id": "other-actor",
+    "route": "iso16757",
+    "text": "[os-shell] window topology refresh failed Error: PluginRuntime: actor other#1 stopped without publishing requested UI surfaces (missing=[\"1:norm-iso16757-geometry\"], status=idle)",
+    "terminal": false
+  },
+  {
+    "id": "energy-properties-terminal",
+    "route": "din18599",
+    "text": "PluginRuntime: actor norm-energy#1 stopped without publishing requested UI surfaces (missing=[\"1:norm-din18599-properties\"], status=idle, faults=[\"ui.surface-render: 1:norm-din18599-properties [producer]: DuplicateSiblingKey parent=#0 key=#0\"])",
+    "terminal": true
+  },
+  {
+    "id": "energy-other-route",
+    "route": "din4108",
+    "text": "PluginRuntime: actor norm-energy#1 stopped without publishing requested UI surfaces (missing=[\"1:norm-din18599-properties\"], status=idle, faults=[\"ui.surface-render: 1:norm-din18599-properties [producer]: DuplicateSiblingKey parent=#0 key=#0\"])",
+    "terminal": false
+  }
+]

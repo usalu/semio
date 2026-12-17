@@ -79,6 +79,10 @@
         {
           "kind": "prefix",
           "value": "descriptor-emitter-handoff:"
+        },
+        {
+          "kind": "prefix",
+          "value": "product-producer:"
         }
       ]
     },

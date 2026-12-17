@@ -1,0 +1,325 @@
+{
+  "units": "metres",
+  "cases": [
+    {
+      "id": "full-rip",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.55,
+          0.24,
+          0.046
+        ]
+      ],
+      "timber": true,
+      "certified": true,
+      "station": 0.15,
+      "fence": 0.24,
+      "feed": [
+        -0.14,
+        0.74
+      ],
+      "tool": {
+        "radius": 0.1575,
+        "kerf": 0.0032,
+        "exposure": 0.062,
+        "maximumCutHeight": 0.102,
+        "fenceCapacity": 0.8,
+        "maxTravel": 1.2,
+        "minimumStrip": 0.035,
+        "knifeThickness": 0.0024,
+        "knifeGap": 0.004,
+        "knifeLength": 0.032,
+        "guardClearance": 0.005,
+        "guardThickness": 0.004,
+        "fenceThickness": 0.018,
+        "slotLength": 0.34,
+        "slotWidth": 0.018,
+        "slotClearance": 0.002,
+        "knifeHeight": 0.05,
+        "tableLength": 1.5,
+        "tableWidth": 0.3
+      },
+      "occupied": [],
+      "accepted": true,
+      "expected": {
+        "volumes": [
+          0.00375452,
+          0.00223652
+        ],
+        "removed": 0.00008096
+      }
+    },
+    {
+      "from": "full-rip",
+      "accepted": false,
+      "id": "not-timber",
+      "timber": false
+    },
+    {
+      "from": "full-rip",
+      "accepted": false,
+      "id": "uncertified",
+      "certified": false
+    },
+    {
+      "from": "full-rip",
+      "accepted": false,
+      "id": "no-fence-contact",
+      "fence": 0.241
+    },
+    {
+      "from": "full-rip",
+      "accepted": false,
+      "id": "fence-side-too-narrow",
+      "station": 0.215
+    },
+    {
+      "from": "full-rip",
+      "accepted": false,
+      "id": "offcut-too-narrow",
+      "station": 0.028
+    },
+    {
+      "from": "full-rip",
+      "accepted": false,
+      "id": "no-full-approach",
+      "feed": [
+        -0.118,
+        0.74
+      ]
+    },
+    {
+      "from": "full-rip",
+      "accepted": false,
+      "id": "knife-does-not-exit",
+      "feed": [
+        -0.14,
+        0.705
+      ]
+    },
+    {
+      "from": "full-rip",
+      "accepted": false,
+      "id": "travel-limit",
+      "tool": {
+        "maxTravel": 0.87
+      }
+    },
+    {
+      "from": "full-rip",
+      "accepted": false,
+      "id": "knife-too-thick",
+      "tool": {
+        "knifeThickness": 0.0034
+      }
+    },
+    {
+      "from": "full-rip",
+      "accepted": false,
+      "id": "blade-not-through",
+      "tool": {
+        "exposure": 0.043
+      }
+    },
+    {
+      "from": "full-rip",
+      "accepted": false,
+      "id": "stock-too-wide",
+      "tool": {
+        "fenceCapacity": 0.22
+      }
+    },
+    {
+      "from": "full-rip",
+      "accepted": false,
+      "id": "blade-sweep-interference",
+      "occupied": [
+        [
+          [
+            0.25,
+            0.148,
+            -0.025
+          ],
+          [
+            0.26,
+            0.152,
+            -0.015
+          ]
+        ]
+      ]
+    },
+    {
+      "from": "full-rip",
+      "accepted": false,
+      "id": "upper-guard-interference",
+      "occupied": [
+        [
+          [
+            0.25,
+            0.147,
+            0.068
+          ],
+          [
+            0.26,
+            0.153,
+            0.069
+          ]
+        ]
+      ]
+    },
+    {
+      "from": "full-rip",
+      "accepted": false,
+      "id": "fence-interference",
+      "occupied": [
+        [
+          [
+            0.25,
+            0.248,
+            0.01
+          ],
+          [
+            0.26,
+            0.253,
+            0.03
+          ]
+        ]
+      ]
+    },
+    {
+      "from": "full-rip",
+      "accepted": false,
+      "id": "oblique-box-foreign",
+      "occupied": [
+        [
+          [
+            0.25,
+            0.249,
+            0.01
+          ],
+          [
+            0.24,
+            0.253,
+            0.03
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "short-table-opening",
+      "from": "full-rip",
+      "accepted": false,
+      "tool": {
+        "slotLength": 0.28
+      }
+    },
+    {
+      "id": "narrow-table-opening",
+      "from": "full-rip",
+      "accepted": false,
+      "tool": {
+        "slotWidth": 0.006
+      }
+    },
+    {
+      "id": "no-fence-side-table-support",
+      "from": "full-rip",
+      "accepted": false,
+      "tool": {
+        "slotWidth": 0.13
+      },
+      "station": 0.196
+    },
+    {
+      "from": "full-rip",
+      "accepted": true,
+      "id": "clear-neighbor",
+      "occupied": [
+        [
+          [
+            0.25,
+            0.17,
+            0.07
+          ],
+          [
+            0.26,
+            0.18,
+            0.08
+          ]
+        ]
+      ],
+      "expected": {
+        "volumes": [
+          0.00375452,
+          0.00223652
+        ],
+        "removed": 0.00008096
+      }
+    },
+    {
+      "from": "full-rip",
+      "id": "guard-fence-overlap",
+      "accepted": false,
+      "tool": {
+        "guardClearance": 0.1
+      }
+    },
+    {
+      "from": "full-rip",
+      "id": "knife-too-low",
+      "accepted": false,
+      "tool": {
+        "knifeHeight": 0.04
+      }
+    },
+    {
+      "from": "full-rip",
+      "id": "knife-hits-guard",
+      "accepted": false,
+      "tool": {
+        "knifeHeight": 0.07
+      }
+    },
+    {
+      "from": "full-rip",
+      "id": "short-table",
+      "accepted": false,
+      "tool": {
+        "tableLength": 1.42
+      }
+    },
+    {
+      "from": "full-rip",
+      "id": "narrow-table",
+      "accepted": false,
+      "tool": {
+        "tableWidth": 0.23
+      }
+    },
+    {
+      "from": "full-rip",
+      "id": "occupied-stock",
+      "accepted": false,
+      "tool": {},
+      "occupied": [
+        [
+          [
+            0.25,
+            0.02,
+            0.01
+          ],
+          [
+            0.26,
+            0.03,
+            0.02
+          ]
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts
+@@ -200,8 +200,20 @@
+  });
+ }
+ 
+-/** 📬️ Removes the parent-verified CAD emitter option from the held child request. */
+-export function preparedPlaygroundChildArgumentsV1(argv:readonly string[],hasDemand:boolean):readonly string[]{const child=rootDevPlaygroundPreparedChildV1(argv);if(child===undefined)return [...argv];if(!hasDemand)throw Error("Issued prepared CAD demand required");return child;}
++/** 📬️ Projects the exact held parent request for its source-cut channel child. */
++export function preparedPlaygroundChildArgumentsV1(argv:readonly string[],hasDemand:boolean):readonly string[]{
++ const request=rootDevPlaygroundRequestV1(argv);
++ if(request?.guardedStage){
++  if(!hasDemand)throw Error("Issued guarded playground demand required");
++  const child=["dev","playground",request.variant,request.renderer,request.profile,"--source-cut"];
++  if(!rootDevPlaygroundRequestV1(child)?.sourceCut)throw Error("Exact guarded playground child request required");
++  return Object.freeze(child);
++ }
++ const child=rootDevPlaygroundPreparedChildV1(argv);
++ if(child===undefined)return [...argv];
++ if(!hasDemand)throw Error("Issued prepared CAD demand required");
++ return child;
++}
+ 
+ /** 🚸️ Runs the original request in the exact held copied overlay. */
+ type DemandCheckV1=typeof import("../🎮️playground/🧩️demand/🏭️producer/🟦️.ts").requirePreparedComponentDemandChannelV1;
+@@ -233,6 +245,7 @@
+ export async function withOwnedPlaygroundCutChildV1<T>(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,control:ResourceLeaseControl,body:(channel:OwnedCommandChannelV1)=>Promise<T>){
+  requireOwnedPlaygroundSourceCutV1(invocation,cut);
+  const owner=cuts.get(cut)!;requireIssuedResourceControlRefinementV1(owner.control,control);
++ if(rootDevPlaygroundRequestV1(owner.argv)?.guardedStage)throw Error("Guarded playground requires its prepared overlay child");
+  const original=readOwnedBuildInvocationV1(owner.workspace,invocation,owner.argv);
+  const proof=await requireCheckoutSnapshotRootV1(cut.sourceRoot,owner.workspace);
+  if(proof.digest!==cut.sourceDigest)throw refuseDevV1("failed","cut.held-playground-source-proof-changed");
+@@ -252,7 +265,7 @@
+  const capabilities=invocation.capabilities as {workspaceRoot?:unknown};
+  if(typeof capabilities.workspaceRoot!=="string")throw refuseDevV1("invalid","cut.original-playground-workspace-required");
+  const request=rootDevPlaygroundRequestV1(argv),original=readOwnedBuildInvocationV1(capabilities.workspaceRoot,invocation,argv);
+- if(!request?.sourceCut||request.profile!==original.buildMode)throw refuseDevV1("invalid","cut.exact-original-react-playground-source-cut-request");
++ if(!request?.sourceCut||request.guardedStage||request.profile!==original.buildMode)throw refuseDevV1("invalid","cut.exact-original-react-playground-source-cut-request");
+  const nonce=randomBytes(32).toString("hex");process.stdout.write(JSON.stringify({version:1,kind:"hello",pid:process.pid,nonce})+"\n");
+  const line=await new Promise<string>((accept,reject)=>{
+   let bytes=Buffer.alloc(0);const clean=()=>{process.stdin.off("data",data);process.stdin.off("end",end);process.stdin.off("error",fail);invocation.control.signal.removeEventListener("abort",abort);process.stdin.pause();};
+@@ -263,7 +276,7 @@
+  const frame=JSON.parse(line) as {parent:number;nonce:string;cut:PlaygroundSourceCutV1;overlayRoot?:string;demand?:Readonly<{name:string;endpoint:string;secret:string}>};
+  if(validateJsonSchemaSubset(wireSchema.definitions.Cut,frame).length||frame.parent!==process.ppid||frame.nonce!==nonce)throw refuseDevV1("invalid","cut.actual-playground-parent-cut-required");
+  const proof=await requireCheckoutSnapshotRootV1(frame.cut.sourceRoot,original.workspaceRoot);
+- if(proof.digest!==frame.cut.sourceDigest)throw refuseDevV1("failed","cut.playground-child-source-proof-changed");
++ if(proof.digest!==frame.cut.sourceDigest||(request.sourceCutDigest!==undefined&&request.sourceCutDigest!==frame.cut.sourceDigest))throw refuseDevV1("failed","cut.playground-child-source-proof-changed");
+  const cut=Object.freeze({...frame.cut});
+  if(frame.overlayRoot!==undefined){
+   const root=await realpath(frame.overlayRoot),cwd=await realpath(process.cwd()),entry=await realpath(process.argv[1]??""),expected=await realpath(join(root,"📜️script.ts"));

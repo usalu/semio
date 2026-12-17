@@ -1,0 +1,11 @@
+{
+  "directStorageBytes": 1,
+  "relativeDisplacementTolerance": 1e-8,
+  "referenceTolerance": 1e-12,
+  "maximumRelativeResidual": 1e-9,
+  "requiredStages": [
+    "Direct",
+    "PreparePcg",
+    "Pcg"
+  ]
+}

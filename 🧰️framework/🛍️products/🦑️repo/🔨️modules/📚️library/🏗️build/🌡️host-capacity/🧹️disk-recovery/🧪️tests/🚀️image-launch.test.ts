@@ -1,21 +1,6 @@
 import {expect,test} from "bun:test";
-import {imageRecoveryCommandV1,runLedgerCollectorV1} from "../🔌️real/🟦️.ts";
-import project from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/📋️project.json" with {type:"json"};
+import {runLedgerCollectorV1} from "../🔌️real/🟦️.ts";
 import {DISK_RECOVERY_POLICY_V1} from "../🟦️.ts";
-
-test("image recovery launches declared build targets with a clean workspace environment",async()=>{
- for(const action of ["regrow","reclaim"] as const)for(const deferred of [false,true]){
-  const target=`cache-${action}-rust`;
-  expect(project.targets).toHaveProperty(target);
-  const [command,args,env]=await imageRecoveryCommandV1("/live",action,"rust",{SEMIO_REPO_BINARY:"repo",SEMIO_SOURCE_SNAPSHOT_ROOT:"/snapshot",SEMIO_WORKSPACE_ROOT:"/wrong",REPO_ROOT:"/wrong",[DISK_RECOVERY_POLICY_V1.environmentDeferred]:"foreign"},undefined,deferred);
-  expect(command).toBe("repo");expect(args).toEqual(["run",`repo-cache-reset:${target}`]);
-  expect(env.SEMIO_WORKSPACE_ROOT).toBe("/live");expect(env.REPO_ROOT).toBe("/live");
-  expect(env.SEMIO_SOURCE_SNAPSHOT_ROOT).toBeUndefined();expect(env[DISK_RECOVERY_POLICY_V1.environmentChild]).toBe("1");
-  const deferredFlag=env[DISK_RECOVERY_POLICY_V1.environmentDeferred];
-  if(deferred)expect(deferredFlag).toBe("1");
-  else expect(deferredFlag).toBeUndefined();
- }
-});
 
  test("ledger recovery launches cache collection in the workspace",async()=>{
   const {mkdtempSync,writeFileSync,readFileSync,rmSync}=await import("node:fs"),{tmpdir}=await import("node:os"),{join}=await import("node:path"),root=mkdtempSync(join(tmpdir(),"disk-ledger-")),script=join(root,"child.js"),receipt=join(root,"receipt.json");

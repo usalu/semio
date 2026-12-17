@@ -28,6 +28,10 @@ pub use writer::LeaseWriteTransaction;
 mod lease;
 pub use lease::Lease;
 
+#[path = "../📦️namespace/🚧️fence/🦀️.rs"]
+mod namespace_fence;
+pub use namespace_fence::{NamespaceFenceError, namespace_data_path, require_namespace_open};
+
 static SCHEMA: LazyLock<serde_json::Value> = LazyLock::new(||
     serde_json::from_str(include_str!("../🧬️schema/📜️ticket.json")).expect("resource lease schema"));
 

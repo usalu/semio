@@ -1,0 +1,11 @@
+{
+  "recipe": { "recipe": "pocketCut", "diameter": "diameter", "depth": "depth" },
+  "cases": [
+    { "parameters": [["diameter", "length", 0.06], ["depth", "length", 0.02]], "errors": [] },
+    { "parameters": [["diameter", "length", 0.06]], "errors": ["depth"] },
+    { "parameters": [["diameter", "length", 0.06], ["depth", "angle", 0.02]], "errors": ["depth"] },
+    { "parameters": [["diameter", "length", 0.06], ["depth", "length", 0]], "errors": ["depth"] },
+    { "parameters": [["diameter", "length", 0.06], ["depth", "length", 0.02], ["depth", "length", 0.03]], "errors": ["depth"] },
+    { "parameters": [["diameter", "length", 0.06], ["depth", "length", 0.02], ["passes", "count", 0.5]], "errors": ["passes"] }
+  ]
+}

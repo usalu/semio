@@ -1,0 +1,23 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-replica-gate"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The mass-delete breaker of a replica engine: own deletes judged and paused, foreign deletes quarantined"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-gate"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-replica-delete-breaker = { path = "../../../../🧯️delete-breaker/📦️packages/🦀️rust" }
+semio-framework-replica-journal = { path = "../../../../../📒️journal/📦️packages/🦀️rust" }
+semio-framework-replica-model = { path = "../../../🧱️model/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

@@ -1,33 +1,27 @@
-/** 🧵️ Contract: a volume under its hard or critical host free-space mark is relieved by the idle, unheld lanes of the unit cache, oldest first, however recent they are and wherever their image lives; live lanes and lanes held for a restart stay. The rules are written in production and in the independent Python oracle below; the vectors of `./🔣️.json` are language-agnostic. */
+/** 🧵️ Contract: a volume under its host free-space floor is relieved by the idle, unheld lanes of the unit cache, oldest first, however recent they are; live lanes and lanes held for a restart stay. The rules are written in production and in the independent Python oracle below; the vectors of `./🔣️.json` are language-agnostic. */
 import {spawnSync} from "node:child_process";
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,truncateSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {expect,test} from "bun:test";
 import {testPythonV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import {NATIVE_IMAGE_RELIEF_V1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪫️relief/🟦️.ts";
 import {enterLaneV1,lanePathsV1,laneIdsV1} from "../../../🧵️lane/🟦️.ts";
 import {hostReliefNeedBytesV1,laneReliefOrderV1,planGcV1,type GcInputV1,type GcLaneV1} from "../../🟦️.ts";
 import {collectIdleLanesV1} from "../../🧵️lanes/🟦️.ts";
 import {collectRustImageV1} from "../../♻️auto-reclaim/🟦️.ts";
-import {oversizeRetirementDeferralV1} from "../../../../../../🏗️build/🧹️cache-gc/🛌️idle/🟦️.ts";
 import corpus from "./🔣️.json";
 const noNative=async()=>({code:0,stdout:"bytes=0\n"});
 
 const python=(program:string,input:unknown):unknown=>{const run=spawnSync(testPythonV1()??"python3",["-I","-c",program],{input:JSON.stringify(input),encoding:"utf8"});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout);};
 
-test("the corpus marks are the authored host marks of the image relief",()=>{
- expect(corpus.policy).toEqual({hardHostFreeBytes:NATIVE_IMAGE_RELIEF_V1.hardHostFreeBytes,criticalHostFreeBytes:NATIVE_IMAGE_RELIEF_V1.criticalHostFreeBytes,floorFreeBytes:NATIVE_IMAGE_RELIEF_V1.floorFreeBytes});
-});
-
 test("the host need equals the vectors and a Python oracle",()=>{
  const oracle=python(`
 import json,sys
 v=json.load(sys.stdin);p=v["policy"]
-print(json.dumps([p["hardHostFreeBytes"]-r["hostFreeBytes"]+p["floorFreeBytes"] if r["hostFreeBytes"]<p["hardHostFreeBytes"] else 0 for r in v["rows"]]))
+print(json.dumps([max(0,max(p["floorMinimumBytes"],r["hostTotalBytes"]*p["floorBasisPoints"]//10000)-r["hostFreeBytes"]) for r in v["rows"]]))
 `,{policy:corpus.policy,rows:corpus.hostNeed}) as number[];
- corpus.hostNeed.forEach((row,index)=>{expect(hostReliefNeedBytesV1(row.hostFreeBytes),row.name).toBe(row.expect);expect(oracle[index],row.name).toBe(row.expect);});
- expect(hostReliefNeedBytesV1(Infinity)).toBe(0);
+ corpus.hostNeed.forEach((row,index)=>{expect(hostReliefNeedBytesV1(row.hostFreeBytes,row.hostTotalBytes),row.name).toBe(row.expect);expect(oracle[index],row.name).toBe(row.expect);});
+ expect(hostReliefNeedBytesV1(Infinity,1)).toBe(0);
 });
 
 test("the relief order is oldest first, the non-retained before the retained, never a live or held lane",()=>{
@@ -83,11 +77,7 @@ test("a lane a running compiler uses is kept even without a live marker",async()
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test("only a busy, partial or held oversize image retires at a quiescent moment: a journal that does not admit retirement never does",()=>{
- for(const row of corpus.deferral)expect(oversizeRetirementDeferralV1(row.message),row.message).toBe(row.expect as "quiescent"|"never");
-});
-
-test("the image collector of `repo cache gc` and the automatic reclaim removes idle lanes oldest first while the host volume is under its relief mark, and none above it",async()=>{
+test("the lane collector of `repo cache gc` and the automatic reclaim removes idle lanes oldest first while the host volume is under its relief mark, and none above it",async()=>{
  const base=process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir();mkdirSync(base,{recursive:true});
  for(const row of corpus.image){
   const store=mkdtempSync(join(base,"host-image-")),root=join(store,"u"),now=Date.now(),hour=3600000,holders:Array<{release():void}>=[];
@@ -100,7 +90,7 @@ test("the image collector of `repo cache gc` and the automatic reclaim removes i
     writeFileSync(paths.metadata,JSON.stringify({...record,usedMs:at.getTime(),...lane.kind==="restart"?{holdUntilMs:now+hour}:{}}));utimesSync(paths.metadata,at,at);
    }
    const lines:string[]=[];
-   await collectRustImageV1(store,{native:noNative,dryRun:false,language:"en",demandBytes:0,quotaBytes:0,measure:()=>({volumeBytes:10**13,freeBytes:10**13}),host:()=>row.hostFreeBytes,control:()=>({}),write:line=>lines.push(line)});
+   await collectRustImageV1(store,{native:noNative,dryRun:false,language:"en",demandBytes:0,quotaBytes:0,measure:()=>({volumeBytes:100*1024**3,freeBytes:90*1024**3}),host:()=>row.hostFreeBytes,control:()=>({}),write:line=>lines.push(line)});
    expect(laneIdsV1(root).sort(),row.name).toEqual(row.lanes.map(lane=>lane.id).filter(id=>!row.expect.includes(id)).sort());
    expect(lines.filter(line=>line.includes("removed idle lane")).length,row.name).toBe(row.expect.length);
   }finally{for(const held of holders)held.release();rmSync(store,{recursive:true,force:true});}

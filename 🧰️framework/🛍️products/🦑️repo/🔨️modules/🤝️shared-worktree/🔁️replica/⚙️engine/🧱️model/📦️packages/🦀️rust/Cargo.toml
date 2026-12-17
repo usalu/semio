@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-replica-model"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The model of a replica engine: policy, errors, settings, known files and kill points"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-model"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-replica-journal = { path = "../../../../../📒️journal/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

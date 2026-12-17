@@ -109,6 +109,48 @@ pub fn build(sealing: &Sealing, threads: usize) -> io::Result<Built> {
     Ok(Built { leaves, manifest })
 }
 
+
+const TASK_OVERLAY_MAX_OWNERS: usize = 64;
+
+/// 🧷️ The authenticated bytes of one privately assembled task cut.
+pub struct TaskOverlay {
+    pub manifest: Vec<u8>,
+    pub manifest_digest: String,
+    pub frames: Vec<u8>,
+}
+
+/// 🫧️ Assembles a bounded, already selected cut with no store or pointer writer.
+pub fn task_overlay(sealing: &Sealing, authority: &Value, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<TaskOverlay, super::Error> {
+    let unsupported = || io::Error::new(io::ErrorKind::InvalidInput, "unsupported private task overlay authority");
+    if cancelled() { return Err(super::Error::Cancelled); }
+    let source = sealing.registry_source.as_deref().ok_or_else(unsupported)?;
+    if sealing.owners.is_empty() || sealing.owners.len() > TASK_OVERLAY_MAX_OWNERS
+        || authority["providers"].as_array().is_none_or(|rows| !rows.is_empty())
+        || authority["externalInputs"].as_array().is_none_or(|rows| !rows.is_empty())
+        || sealing.global["externalNodes"].as_object().is_none_or(|rows| !rows.is_empty())
+        || !sealing.unavailable.is_empty() {
+        return Err(unsupported().into());
+    }
+    let mut owners = Map::new();
+    let mut members = Vec::new();
+    for owner in &sealing.owners {
+        if cancelled() { return Err(super::Error::Cancelled); }
+        let (row, leaf) = owner_leaf(owner)?;
+        if owners.insert(owner.name.clone(), row).is_some() { return Err(unsupported().into()); }
+        members.push((owner, leaf.name));
+    }
+    let members: Vec<_> = members.iter().map(|(owner, leaf)| assembly::Member {
+        name: &owner.name, fragment: leaf.strip_suffix(".json.br").unwrap_or(leaf), project: &owner.project, edges: &owner.edges,
+    }).collect();
+    let mut manifest = json!({"version":1,"taskOverlay":authority,"owners":owners});
+    let edges = sealing.global["edges"].as_array().ok_or_else(unsupported)?;
+    let assembled = assembly::assemble(&members, edges, &[], &sealing.identity, source, serde_json::to_vec(&manifest).map_err(io::Error::from)?.len()).ok_or_else(unsupported)?;
+    if cancelled() { return Err(super::Error::Cancelled); }
+    manifest["assembly"] = assembled.receipt;
+    let (manifest_digest, manifest) = manifest_bytes(&manifest)?;
+    Ok(TaskOverlay { manifest, manifest_digest, frames: assembled.leaf.bytes })
+}
+
 fn comparable(manifest: &Value) -> Value { json!([manifest["identity"], manifest["implementation"], manifest["env"], manifest["membership"], manifest["global"], manifest["owners"], manifest["catalogueUnavailable"], manifest["assembly"]]) }
 
 /// 🔢️ Places the built manifest above the head: the unchanged head when nothing differs, otherwise the next generation with its delta provenance; a tombstone only raises the generation.

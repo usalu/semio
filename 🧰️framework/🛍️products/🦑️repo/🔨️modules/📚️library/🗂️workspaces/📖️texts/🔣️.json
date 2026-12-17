@@ -10,13 +10,13 @@
       "en": "Captured Cargo lock required",
       "de": "Erfasste Cargo-Sperrdatei erforderlich"
     },
-    "cargo.prepared-lock-changed-during-held-callback": {
-      "en": "Prepared lock changed during held callback",
-      "de": "Vorbereitete Sperrdatei während gehaltenem Callback geändert"
-    },
     "cargo.prepared-lock-required": {
       "en": "Prepared lock required",
       "de": "Vorbereitete Sperrdatei erforderlich"
+    },
+    "cargo.prepared-lock-changed-during-held-callback": {
+      "en": "Prepared Cargo lock changed during the held callback",
+      "de": "Vorbereitete Cargo-Sperrdatei wurde während des gehaltenen Rückrufs geändert"
     },
     "cargo.exact-live-retained-cargo-batch-required": {
       "en": "Exact live retained Cargo batch required",

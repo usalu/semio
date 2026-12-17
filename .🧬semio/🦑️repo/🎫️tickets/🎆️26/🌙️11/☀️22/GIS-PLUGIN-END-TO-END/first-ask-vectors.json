@@ -1,0 +1,44 @@
+{
+  "maximumAge": 30,
+  "cases": [
+    {
+      "at": 100,
+      "key": "a",
+      "want": 100
+    },
+    {
+      "at": 105,
+      "key": "a",
+      "restart": true,
+      "want": 100
+    },
+    {
+      "at": 110,
+      "key": "b",
+      "want": 110
+    },
+    {
+      "at": 129,
+      "key": "a",
+      "restart": true,
+      "want": 100
+    },
+    {
+      "at": 130,
+      "key": "a",
+      "want": 130
+    },
+    {
+      "at": 131,
+      "key": "a",
+      "release": true,
+      "want": 131
+    },
+    {
+      "at": 120,
+      "key": "a",
+      "restart": true,
+      "want": 120
+    }
+  ]
+}

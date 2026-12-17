@@ -1,0 +1,208 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🦀️.rs
+@@ -96,3 +96,12 @@
+ pub mod lifted_app;
+ pub use lifted_app::*;
+ 
++
++#[path = "📄️blob-request.rs"]
++pub mod archive_blob_request;
++#[path = "📄️blob-response.rs"]
++pub mod archive_blob_response;
++#[path = "📄️blob-page-read.rs"]
++pub mod archive_blob_page_read;
++#[path = "📄️blob-root-read.rs"]
++pub mod archive_blob_root_read;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📄️blob-request.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📄️blob-request.rs
+@@ -0,0 +1,41 @@
++//! 📮️ Original-owned request and response for one archive blob packet.
++use semio_framework_job::{OriginalSourceBinding,OriginalTurnFailure,StepContext};
++use semio_framework_value::{RetainedCloneProgress,RetainedWorkPoll,ValueError,retirement::controlled::ControlledRetirement};
++use semio_plugin_decl_app::{RequestCancellationIdentity,Host,OwnedRequestRefusal,SharedRequestReceiver};
++
++/// 📬️ Holds the exact request, actor receiver and response until original retirement finishes.
++pub struct ArchiveBlobRequest{instance:u32,binding:OriginalSourceBinding,request:Option<String>,request_close:Option<ControlledRetirement<String>>,receiver:Option<SharedRequestReceiver>,cancel:Option<RequestCancellationIdentity>,cancel_marked:bool,cancel_drained:bool,response:Option<Result<Vec<u8>,semio_framework::Fault>>,response_close:Option<ControlledRetirement<Result<Vec<u8>,semio_framework::Fault>>>}
++impl ArchiveBlobRequest{
++    /// 🪪️ Binds a caller-funded request to its actual Source, operation, generation and instance.
++    pub fn new(instance:u32,digest:[u8;32],request:String,cx:&StepContext<'_>)->Result<Self,(ValueError,String)>{if let Err(error)=cx.original_source_parent(){return Err((error,request))}let hex=b"0123456789abcdef";if request.len()!=64||request.as_bytes().chunks_exact(2).zip(digest).any(|(pair,byte)|pair[0]!=hex[(byte>>4)as usize]||pair[1]!=hex[(byte&15)as usize]){return Err((ValueError::invariant("archive blob digest mismatch"),request))}Ok(Self{instance,binding:OriginalSourceBinding::borrow(cx),request:Some(request),request_close:None,receiver:None,cancel:None,cancel_marked:false,cancel_drained:false,response:None,response_close:None})}
++    fn validate(&self,cx:&StepContext<'_>)->Result<(),ValueError>{cx.original_source_parent()?;if !self.binding.matches(cx){return Err(ValueError::invariant("archive blob request has another original Source"))}Ok(())}
++    /// 📤️ Admits the exact original request or retains it unchanged on a retryable refusal.
++    pub fn send(&mut self,host:&Host,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++        self.validate(cx)?;if host.scoped_instance()!=self.instance{return Err(ValueError::invariant("archive blob host has another instance").into())}if self.receiver.is_some(){return Ok(true)}if self.request.is_none(){return Err(ValueError::invariant("archive blob request source is absent").into())}
++        let grant=cx.retained_grant();let Some((answer,work))=cx.with_original_source_effect(grant,|_,effect|{let input=self.request.take().expect("request checked");host.blob_load_retained_inert_funded(input,effect)})?else{return Ok(false)};cx.consume_work(work);
++        match answer{Ok((receiver,progress))=>{self.receiver=Some(receiver);cx.consume_retained(progress)?;Ok(true)},Err(OwnedRequestRefusal::Deferred(_,request))=>{self.request=Some(request);Ok(false)},Err(OwnedRequestRefusal::Fault(fault,_,request))=>{self.request=Some(request);Err(fault.into())}}
++    }
++    /// 📥️ Captures only the registered original reply; empty success is the sole acknowledgement.
++    pub fn receive(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++        self.validate(cx)?;if self.response.is_some()||self.response_close.is_some(){return Ok(true)}let bytes=std::mem::size_of::<Option<Result<Vec<u8>,semio_framework::Fault>>>();let grant=cx.retained_grant();if cx.should_yield()||grant.maximum_items<2||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes+std::mem::size_of::<Option<Result<Vec<u8>,semio_framework::Fault>>>()||cx.fuel_remaining()<2{return Ok(false)}let receiver=self.receiver.as_mut().ok_or_else(||ValueError::invariant("archive blob receiver is absent"))?;let Some(result)=receiver.take_original(cx)?else{return Ok(false)};self.response=Some(result);cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)
++    }
++    /// ♻️ Releases request, response and receiver through their exact original retirement owners.
++    pub fn close(&mut self,host:&Host,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++        self.validate(cx)?;let grant=cx.retained_grant();
++        if host.scoped_instance()!=self.instance{return Err(ValueError::invariant("archive blob cancellation Host has another instance").into())}
++        if self.receiver.as_ref().is_some_and(|receiver|receiver.is_pending())&&!self.cancel_marked{let extra=std::mem::size_of::<bool>();if grant.maximum_items<2||grant.maximum_copy_bytes<extra||cx.fuel_remaining()<2{return Ok(false)}let child=semio_framework_value::RetainedCloneGrant{maximum_items:grant.maximum_items-1,maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};let receiver=self.receiver.as_ref().expect("pending receiver checked");let Some((answer,work))=cx.with_original_source_effect(child,|_,effect|receiver.request_cancel(effect))?else{return Ok(false)};cx.consume_work(work);let step=answer?;let complete=matches!(step,semio_framework_value::RetainedCloneStep::Complete(_));cx.consume_retained(step.progress())?;if complete{self.cancel_marked=true;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:extra,..Default::default()})?;cx.consume_fuel(1)}return Ok(false)}
++        if self.cancel_marked&&self.cancel.is_none()&&!self.cancel_drained{let receiver=self.receiver.as_ref().ok_or_else(||ValueError::invariant("marked request lost receiver"))?;match receiver.cancellation_requested(){None=>return Ok(false),Some(false)=>{let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<bool>(),..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.cancel_drained=true;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)},Some(true)=>{}}let extra=std::mem::size_of::<Option<RequestCancellationIdentity>>();if grant.maximum_copy_bytes<extra{return Ok(false)}let child=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};let Some((answer,work))=cx.with_original_source_effect(child,|_,effect|receiver.cancellation_identity(effect))?else{return Ok(false)};cx.consume_work(work);if let Some((identity,mut progress))=answer?{self.cancel=Some(identity);progress.copied_bytes+=extra;cx.consume_retained(progress)?}return Ok(false)}
++        if let Some(identity)=self.cancel.as_ref(){if !self.cancel_drained{let Some((answer,work))=cx.with_original_source_effect(grant,|_,effect|host.cancel_retained_step(identity,&mut self.cancel_drained,effect))?else{return Ok(false)};cx.consume_work(work);cx.consume_retained(answer?.progress())?;return Ok(false)}let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Option<RequestCancellationIdentity>>(),..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.cancel=None;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++        if self.request_close.as_ref().is_some_and(|owner|owner.terminal_is_empty()){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Option<ControlledRetirement<String>>>(),..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.request_close=None;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++        if let Some(owner)=self.request_close.as_mut(){let Some((poll,work))=cx.with_original_effect(grant,|_,effect|owner.step(grant.maximum_copy_bytes,effect))?else{return Ok(false)};cx.consume_work(work);if let RetainedWorkPoll::Complete(turn)=poll{cx.consume_retained(turn.result?.progress())?}return Ok(false)}
++        if self.request.is_some(){let bytes=std::mem::size_of::<Option<String>>()+std::mem::size_of::<Option<ControlledRetirement<String>>>();let p=RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.request_close=self.request.take().map(ControlledRetirement::retain);cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++        if self.response_close.as_ref().is_some_and(|owner|owner.terminal_is_empty()){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Option<ControlledRetirement<Result<Vec<u8>,semio_framework::Fault>>>>(),..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.response_close=None;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++        if let Some(owner)=self.response_close.as_mut(){let Some((poll,work))=cx.with_original_effect(grant,|_,effect|owner.step(grant.maximum_copy_bytes,effect))?else{return Ok(false)};cx.consume_work(work);if let RetainedWorkPoll::Complete(turn)=poll{cx.consume_retained(turn.result?.progress())?}return Ok(false)}
++        if self.response.is_some(){let bytes=std::mem::size_of::<Option<Result<Vec<u8>,semio_framework::Fault>>>()+std::mem::size_of::<Option<ControlledRetirement<Result<Vec<u8>,semio_framework::Fault>>>>();let p=RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.response_close=self.response.take().map(ControlledRetirement::retain);cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++        if let Some(receiver)=self.receiver.as_mut(){if receiver.terminal_is_empty(){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Option<SharedRequestReceiver>>(),..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.receiver=None;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}let Some((answer,work))=cx.with_original_effect(grant,|_,effect|receiver.close_step(effect))?else{return Ok(false)};cx.consume_work(work);cx.consume_retained(answer?.progress())?;return Ok(false)}
++        Ok(true)
++    }
++    pub fn response(&self)->Option<Result<&[u8],&semio_framework::Fault>>{self.response.as_ref().map(|value|value.as_ref().map(Vec::as_slice))}
++    pub fn terminal_is_empty(&self)->bool{self.request.is_none()&&self.request_close.is_none()&&self.receiver.is_none()&&self.cancel.is_none()&&self.response.is_none()&&self.response_close.is_none()}
++}
++impl Drop for ArchiveBlobRequest{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"archive blob request reached Drop before original retirement")}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📄️blob-response.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📄️blob-response.rs
+@@ -0,0 +1,53 @@
++//! 🔐️ Original-owned bounded verification of one blob response.
++use crate::protocol;
++use semio_framework_job::{OriginalSourceBinding,OriginalTurnFailure,StepContext};
++use semio_framework_value::{RetainedCloneProgress,ValueError,paged::PagedBytes};
++use semio_plugin_decl_app::ActivationLease;
++use protocol::channel::archive_ingress::blob_page::{BlobPageLoan,session::{BlobPageIngress,VerifiedOwnedBlobPage}};
++
++/// 📄️ Verifies one host response under its exact mounted activation and original worker.
++pub struct ArchiveBlobResponse {
++    activation: ActivationLease,
++    source: OriginalSourceBinding,
++    ingress: BlobPageIngress,
++    expected: usize,
++    cancelled: bool,
++    terminal: bool,
++}
++impl ArchiveBlobResponse {
++    /// 🌱️ Admits a caller-owned verified-page builder under the original worker grant.
++    pub fn admit(loan: BlobPageLoan, activation: &ActivationLease, cx: &mut StepContext<'_>) -> Result<Option<Self>, OriginalTurnFailure> {
++        cx.original_source_parent()?;
++        if !activation.matches(activation) { return Err(ValueError::invariant("blob response activation is not live").into()); }
++        let progress=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Self>(),..Default::default()};
++        if cx.should_yield()||cx.fuel_remaining()==0||!progress.fits(cx.retained_grant()){return Ok(None)}
++        let ingress=BlobPageIngress::new(loan)?;
++        let expected=56+(loan.size-u64::from(loan.index)*65480).min(65480) as usize;
++        let owner=Self{activation:activation.clone(),source:OriginalSourceBinding::borrow(cx),ingress,expected,cancelled:false,terminal:false};
++        cx.consume_retained(progress)?;cx.consume_fuel(1);Ok(Some(owner))
++    }
++    fn validate(&self, activation:&ActivationLease,cx:&StepContext<'_>)->Result<(),ValueError>{
++        cx.original_source_parent()?;
++        if !self.activation.matches(activation)||!self.source.matches(cx){return Err(ValueError::invariant("blob response source or activation mismatch"))}Ok(())
++    }
++    /// ▶️ Copies or verifies a bounded slice, or hands off the authenticated page.
++    pub fn step(&mut self,activation:&ActivationLease,input:&[u8],cx:&mut StepContext<'_>)->Result<Option<VerifiedOwnedBlobPage>,OriginalTurnFailure>{
++        self.validate(activation,cx)?;
++        if self.cancelled||self.terminal||input.len()!=self.expected{return Err(ValueError::invariant("blob response size or state mismatch").into())}
++        if cx.should_yield(){return Ok(None)}
++        let offset=self.ingress.accepted();let grant=cx.retained_grant();
++        if offset<input.len(){let end=(offset+4096).min(input.len());let Some((answer,work))=cx.with_original_effect(grant,|_,effect|self.ingress.push(offset,&input[offset..end],effect))?else{return Ok(None)};cx.consume_work(work);cx.consume_retained(answer?)?;return Ok(None)}
++        if !self.ingress.ready(){let Some((answer,work))=cx.with_original_effect(grant,|_,effect|self.ingress.verify(effect))?else{return Ok(None)};cx.consume_work(work);cx.consume_retained(answer?)?;return Ok(None)}
++        let Some((answer,work))=cx.with_original_effect(grant,|_,effect|self.ingress.take(effect))?else{return Ok(None)};cx.consume_work(work);if let Some((page,progress))=answer?{cx.consume_retained(progress)?;self.terminal=true;return Ok(Some(page))}Ok(None)
++    }
++    /// 🪹️ The ingress has transferred its entire page backing.
++    pub fn terminal_is_empty(&self)->bool { self.terminal }
++    /// 🛑️ Cancels and transfers unverified page backing to its original retirement owner.
++    pub fn cancel(&mut self,activation:&ActivationLease,cx:&mut StepContext<'_>)->Result<Option<PagedBytes<{isize::MAX as usize}>>,OriginalTurnFailure>{
++        cx.original_source_parent()?;
++        if !self.activation.same_owner(activation)||!self.source.matches(cx){return Err(ValueError::invariant("blob response retirement source or owner mismatch").into())}
++        if self.terminal{return Ok(None)}
++        if !self.cancelled{let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<bool>(),..Default::default()};if cx.retirement_should_yield()||cx.fuel_remaining()==0||!p.fits(cx.retained_grant()){return Ok(None)}self.ingress.cancel();self.cancelled=true;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(None)}
++        let grant=cx.retained_grant();let Some((answer,work))=cx.with_original_effect(grant,|_,effect|self.ingress.take_unverified(effect))?else{return Ok(None)};cx.consume_work(work);if let Some((bytes,progress))=answer?{cx.consume_retained(progress)?;self.terminal=true;return Ok(Some(bytes))}Ok(None)
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📄️blob-page-read.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📄️blob-page-read.rs
+@@ -0,0 +1,42 @@
++//! 📨️ One source-bound BlobLoad, retained response, and authenticated page.
++use crate::{archive_blob_request::ArchiveBlobRequest,archive_blob_response::ArchiveBlobResponse,protocol};
++use semio_framework_job::{OriginalTurnFailure,StepContext};
++use semio_framework_value::{RetainedCloneProgress,RetainedWorkPoll,ValueError,paged::PagedBytes,retirement::controlled::ControlledRetirement};
++use semio_plugin_decl_app::{ActivationLease,Host};
++use protocol::channel::archive_ingress::blob_page::{BlobPageLoan,session::VerifiedOwnedBlobPage};
++
++/// 🔒️ Keeps the request and original response alive until verifier handoff and paid close.
++pub struct ArchiveBlobPageRead {
++    activation:ActivationLease,loan:BlobPageLoan,request:ArchiveBlobRequest,
++    response:Option<ArchiveBlobResponse>,unverified:Option<ControlledRetirement<PagedBytes<{isize::MAX as usize}>>>,delivered:bool,
++}
++impl ArchiveBlobPageRead {
++    /// 🌱️ Binds an already funded lowercase digest address to the current load turn.
++    pub fn new(instance:u32,loan:BlobPageLoan,address:String,activation:ActivationLease,cx:&StepContext<'_>)->Result<Self,(ValueError,String)>{
++        let request=ArchiveBlobRequest::new(instance,loan.digest,address,cx)?;
++        Ok(Self{activation,loan,request,response:None,unverified:None,delivered:false})
++    }
++    /// ▶️ Advances one original request, response, verifier, or authenticated page handoff.
++    pub fn step(&mut self,host:&Host,activation:&ActivationLease,cx:&mut StepContext<'_>)->Result<Option<VerifiedOwnedBlobPage>,OriginalTurnFailure>{
++        if !self.activation.matches(activation)||self.delivered{return Err(ValueError::invariant("blob page activation or state mismatch").into())}
++        if !self.request.send(host,cx)?||!self.request.receive(cx)?{return Ok(None)}
++        if self.response.is_none(){self.response=ArchiveBlobResponse::admit(self.loan,activation,cx)?;return Ok(None)}
++        let bytes=match self.request.response(){Some(Ok(bytes))=>bytes,Some(Err(fault))=>return Err(fault.clone().into()),None=>return Err(ValueError::invariant("blob page response missing").into())};
++        let page=self.response.as_mut().expect("response admitted").step(activation,bytes,cx)?;
++        if page.is_some(){self.delivered=true}Ok(page)
++    }
++    /// ♻️ Returns cancelled ingress backing and retires the original host request and response.
++    pub fn close(&mut self,host:&Host,activation:&ActivationLease,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++        if !self.activation.same_owner(activation){return Err(ValueError::invariant("blob page retirement activation mismatch").into())}
++        let grant=cx.retained_grant();
++        if let Some(owner)=self.unverified.as_mut(){
++            if owner.terminal_is_empty(){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&self.unverified),..Default::default()};if cx.retirement_should_yield()||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.unverified=None;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++            let Some((poll,work))=cx.with_original_effect(grant,|_,effect|owner.step(grant.maximum_copy_bytes,effect))?else{return Ok(false)};cx.consume_work(work);if let RetainedWorkPoll::Complete(turn)=poll{cx.consume_retained(turn.result?.progress())?}return Ok(false)
++        }
++        if let Some(response)=self.response.as_mut(){
++            if !response.terminal_is_empty(){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&self.unverified),..Default::default()};let need=p.copied_bytes+2*std::mem::size_of::<PagedBytes<{isize::MAX as usize}>>();if grant.maximum_items<2||grant.maximum_copy_bytes<need||cx.fuel_remaining()<2{return Ok(false)}if let Some(bytes)=response.cancel(activation,cx)?{self.unverified=Some(ControlledRetirement::retain(bytes));cx.consume_retained(p)?;cx.consume_fuel(1)}return Ok(false)}
++            let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&self.response),..Default::default()};if cx.retirement_should_yield()||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.response=None;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)
++        }
++        self.request.close(host,cx)
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📄️blob-root-read.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📄️blob-root-read.rs
+@@ -0,0 +1,45 @@
++//! 🔗️ One bounded original worker walking one authenticated blob chain.
++use crate::{archive_blob_page_read::ArchiveBlobPageRead,protocol};
++use semio_framework_job::{OriginalConstructionAdmission,OriginalConstructionDemand,OriginalSourceBinding,OriginalTurnFailure,StepContext,admit_original_construction_settled};
++use semio_framework_value::{RetainedCloneProgress,RetainedWorkOutcome,RetainedWorkPoll,ValueError,retirement::controlled::ControlledRetirement};
++use semio_plugin_decl_app::{ActivationLease,Host};
++use protocol::channel::archive_ingress::blob_page::{BlobPageLoan,session::VerifiedOwnedBlobPage};
++
++/// 🔗️ Retains one page, its request and original Source until the chain is authenticated.
++pub struct ArchiveBlobRootRead {
++ activation:ActivationLease,source:OriginalSourceBinding,root:[u8;32],size:u64,pages:u32,index:u32,digest:[u8;32],next:Option<[u8;32]>,
++ hash:Option<String>,hash_close:Option<ControlledRetirement<String>>,birth:OriginalConstructionAdmission,read:Option<ArchiveBlobPageRead>,page:Option<VerifiedOwnedBlobPage>,page_delivered:bool,page_close:Option<ControlledRetirement<VerifiedOwnedBlobPage>>,done:bool,cancelled:bool,
++}
++impl ArchiveBlobRootRead {
++ /// 🌱️ Binds a caller-funded root worker to its resident and actual original Source.
++ pub fn new(root:[u8;32],size:u64,pages:u32,activation:ActivationLease,cx:&StepContext<'_>)->Result<Self,ValueError>{cx.original_source_parent()?;if !activation.matches(&activation)||size>268435456||u64::from(pages)!=size.div_ceil(65480).max(1){return Err(ValueError::invariant("invalid archive blob root"))}Ok(Self{activation,source:OriginalSourceBinding::borrow(cx),root,size,pages,index:0,digest:root,next:None,hash:None,hash_close:None,birth:Default::default(),read:None,page:None,page_delivered:false,page_close:None,done:false,cancelled:false})}
++ fn validate(&self,activation:&ActivationLease,cx:&StepContext<'_>,live:bool)->Result<(),ValueError>{cx.original_source_parent()?;if !self.source.matches(cx)||if live{!self.activation.matches(activation)}else{!self.activation.same_owner(activation)}{return Err(ValueError::invariant("blob root source or activation mismatch"))}Ok(())}
++ /// ▶️ Advances one bounded request, verification, page retirement, or chain handoff.
++ pub fn step(&mut self,host:&Host,instance:u32,activation:&ActivationLease,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.step_with(host,instance,activation,cx,|_,_|Ok(true))}
++ /// 🤝️ Holds each verified page until the original consumer confirms bounded handoff.
++ pub fn step_with(&mut self,host:&Host,instance:u32,activation:&ActivationLease,cx:&mut StepContext<'_>,mut accept:impl FnMut(&VerifiedOwnedBlobPage,&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>)->Result<bool,OriginalTurnFailure>{
++  self.validate(activation,cx,true)?;if self.cancelled{return Err(ValueError::invariant("cancelled blob root").into())}if self.done{return Ok(true)}let grant=cx.retained_grant();
++  if let Some(owner)=self.page_close.as_mut(){if owner.terminal_is_empty(){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&self.page_close),..Default::default()};if cx.should_yield()||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.page_close=None;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}let Some((poll,work))=cx.with_original_effect(grant,|_,effect|owner.step(grant.maximum_copy_bytes,effect))?else{return Ok(false)};cx.consume_work(work);if let RetainedWorkPoll::Complete(turn)=poll{cx.consume_retained(turn.result?.progress())?}return Ok(false)}
++  if self.page.is_some()&&!self.page_delivered{if !accept(self.page.as_ref().expect("page checked"),cx)?{return Ok(false)}let p=RetainedCloneProgress{copied_items:1,copied_bytes:1,..Default::default()};if cx.should_yield()||!p.fits(cx.retained_grant())||cx.fuel_remaining()==0{return Ok(false)}self.page_delivered=true;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++  if self.page.is_some(){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&self.page)+std::mem::size_of_val(&self.page_close)+std::mem::size_of_val(&self.next),..Default::default()};if cx.should_yield()||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}let page=self.page.take().expect("page checked");self.next=Some(page.next());self.page_close=Some(ControlledRetirement::retain(page));cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++  if let Some(read)=self.read.as_mut(){if self.next.is_none(){self.page=read.step(host,activation,cx)?;return Ok(false)}if !read.close(host,activation,cx)?{return Ok(false)}let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&self.read)+std::mem::size_of::<u32>()+std::mem::size_of::<[u8;32]>()+1,..Default::default()};if cx.should_yield()||!p.fits(cx.retained_grant())||cx.fuel_remaining()==0{return Ok(false)}self.read=None;let next=self.next.take().expect("verified next");self.index+=1;self.page_delivered=false;if self.index==self.pages{if next!=[0;32]{return Err(ValueError::invariant("nonterminal final blob page").into())}self.done=true}else{if next==[0;32]{return Err(ValueError::invariant("early terminal blob page").into())}self.digest=next}cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(self.done)}
++  if self.hash.is_none(){let digest=self.digest;let demand=OriginalConstructionDemand{items:1,copy_bytes:64+std::mem::size_of::<String>(),capacity_bytes:64,release_bytes:0,depth:1};admit_original_construction_settled(cx,&mut self.birth,&mut self.hash,demand,1,|_,reported|{let result=(||{let mut text=String::new();text.try_reserve_exact(64).map_err(|_|ValueError::invariant("blob address allocation failed"))?;const HEX:&[u8;16]=b"0123456789abcdef";for b in digest{text.push(HEX[(b>>4)as usize]as char);text.push(HEX[(b&15)as usize]as char)}let progress=RetainedCloneProgress{copied_items:1,copied_bytes:64+std::mem::size_of::<String>(),retained_capacity_bytes:text.capacity(),..Default::default()};*reported=Some(text.capacity());Ok((text,progress))})();RetainedWorkOutcome{result,work:1}})?;return Ok(false)}
++  if !self.birth.terminal_is_empty(){self.birth.close_step(cx)?;return Ok(false)}
++  let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&self.hash)+std::mem::size_of_val(&self.read),..Default::default()};if cx.should_yield()||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}let loan=BlobPageLoan{root:self.root,digest:self.digest,size:self.size,pages:self.pages,index:self.index};let hash=self.hash.take().expect("hash checked");match ArchiveBlobPageRead::new(instance,loan,hash,activation.clone(),cx){Ok(read)=>self.read=Some(read),Err((error,hash))=>{self.hash=Some(hash);return Err(error.into())}}cx.consume_retained(p)?;cx.consume_fuel(1);Ok(false)
++ }
++ /// 🏁️ Every page and its response have passed authenticated retirement.
++ pub fn is_done(&self)->bool { self.done }
++ /// 🛑️ Cancels and retires every private page, request, address and original constructor.
++ pub fn close(&mut self,host:&Host,activation:&ActivationLease,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  self.validate(activation,cx,false)?;let grant=cx.retained_grant();
++  if !self.cancelled{let p=RetainedCloneProgress{copied_items:1,copied_bytes:1,..Default::default()};if cx.retirement_should_yield()||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.cancelled=true;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++  if let Some(owner)=self.page_close.as_mut(){if owner.terminal_is_empty(){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&self.page_close),..Default::default()};if cx.retirement_should_yield()||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.page_close=None;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}let Some((poll,work))=cx.with_original_effect(grant,|_,effect|owner.step(grant.maximum_copy_bytes,effect))?else{return Ok(false)};cx.consume_work(work);if let RetainedWorkPoll::Complete(turn)=poll{cx.consume_retained(turn.result?.progress())?}return Ok(false)}
++  if self.page.is_some(){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&self.page)+std::mem::size_of_val(&self.page_close),..Default::default()};if cx.retirement_should_yield()||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.page_close=Some(ControlledRetirement::retain(self.page.take().expect("page checked")));cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++  if let Some(read)=self.read.as_mut(){if !read.close(host,activation,cx)?{return Ok(false)}let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&self.read),..Default::default()};if cx.retirement_should_yield()||!p.fits(cx.retained_grant())||cx.fuel_remaining()==0{return Ok(false)}self.read=None;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++  if !self.birth.terminal_is_empty(){self.birth.close_step(cx)?;return Ok(false)}
++  if let Some(owner)=self.hash_close.as_mut(){if owner.terminal_is_empty(){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&self.hash_close),..Default::default()};if cx.retirement_should_yield()||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.hash_close=None;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}let Some((poll,work))=cx.with_original_effect(grant,|_,effect|owner.step(grant.maximum_copy_bytes,effect))?else{return Ok(false)};cx.consume_work(work);if let RetainedWorkPoll::Complete(turn)=poll{cx.consume_retained(turn.result?.progress())?}return Ok(false)}
++  if self.hash.is_some(){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&self.hash)+std::mem::size_of_val(&self.hash_close),..Default::default()};if cx.retirement_should_yield()||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.hash_close=Some(ControlledRetirement::retain(self.hash.take().expect("hash checked")));cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++  Ok(true)
++ }
++
++}

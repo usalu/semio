@@ -6,9 +6,9 @@ import fixture from "../🧫️fixtures/🪡️cut-surface.json";
 test("Three checks UV interpolation across each side of an authored cut seam",()=>{
   const authored=(index:number)=>fixture.source.surface.find(row=>row.kind==="cornerUv"&&row.index===index)!.uv!;
   const uv=(i:number,j:number)=>new Vector2().fromArray(authored(i)).lerp(new Vector2().fromArray(authored(j)),0.5);
-  expect(uv(1,2).toArray()).toEqual(fixture.expected.leftUv);
-  expect(uv(4,7).toArray()).toEqual(fixture.expected.rightUv);
-  expect(uv(0,1).lerp(uv(2,3),0.5).toArray()).toEqual(fixture.expected.centerUv);
+  expect(uv(1,2).toArray() as unknown).toEqual(fixture.expected.leftUv);
+  expect(uv(4,7).toArray() as unknown).toEqual(fixture.expected.rightUv);
+  expect(uv(0,1).lerp(uv(2,3),0.5).toArray() as unknown).toEqual(fixture.expected.centerUv);
   const path=process.env.SEMIO_TEST_CUT_SURFACE;
   if(!path)return;
   const native=JSON.parse(readFileSync(path,"utf8"));

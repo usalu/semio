@@ -1,0 +1,2132 @@
+{
+ "cases": [
+  {
+   "name": "a name that is no run stays",
+   "facts": {
+    "present": [
+     {
+      "name": "notes",
+      "ageMs": 777600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "wABC",
+      "ageMs": 777600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "wabcdefg",
+      "ageMs": 777600000,
+      "state": "settled",
+      "trimmable": true
+     }
+    ]
+   },
+   "expected": {
+    "retire": [],
+    "trim": [],
+    "keep": {
+     "notes": "foreign",
+     "wABC": "foreign",
+     "wabcdefg": "foreign"
+    }
+   }
+  },
+  {
+   "name": "a live owner keeps its run whatever its age",
+   "facts": {
+    "present": [
+     {
+      "name": "wLive01",
+      "ageMs": 2592000000,
+      "state": "live",
+      "trimmable": true
+     }
+    ]
+   },
+   "expected": {
+    "retire": [],
+    "trim": [],
+    "keep": {
+     "wLive01": "live"
+    }
+   }
+  },
+  {
+   "name": "a live owner wins over a young directory",
+   "facts": {
+    "present": [
+     {
+      "name": "wLive02",
+      "ageMs": 0,
+      "state": "live",
+      "trimmable": true
+     }
+    ]
+   },
+   "expected": {
+    "retire": [],
+    "trim": [],
+    "keep": {
+     "wLive02": "live"
+    }
+   }
+  },
+  {
+   "name": "a settled run written within the age stays",
+   "facts": {
+    "present": [
+     {
+      "name": "wYoung1",
+      "ageMs": 599999,
+      "state": "settled",
+      "trimmable": true
+     }
+    ]
+   },
+   "expected": {
+    "retire": [],
+    "trim": [],
+    "keep": {
+     "wYoung1": "young"
+    }
+   }
+  },
+  {
+   "name": "an ownerless run written within the age stays",
+   "facts": {
+    "present": [
+     {
+      "name": "wYoung2",
+      "ageMs": 599999,
+      "state": "unknown",
+      "trimmable": true
+     }
+    ]
+   },
+   "expected": {
+    "retire": [],
+    "trim": [],
+    "keep": {
+     "wYoung2": "young"
+    }
+   }
+  },
+  {
+   "name": "a settled run with work beyond its report is trimmed once the age passed",
+   "facts": {
+    "present": [
+     {
+      "name": "wDead01",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     }
+    ]
+   },
+   "expected": {
+    "retire": [],
+    "trim": [
+     "wDead01"
+    ],
+    "keep": {}
+   }
+  },
+  {
+   "name": "a settled run with only its report stays within the retention",
+   "facts": {
+    "present": [
+     {
+      "name": "wDead02",
+      "ageMs": 86399999,
+      "state": "settled",
+      "trimmable": false
+     }
+    ]
+   },
+   "expected": {
+    "retire": [],
+    "trim": [],
+    "keep": {
+     "wDead02": "report"
+    }
+   }
+  },
+  {
+   "name": "a settled run with only its report is removed after the retention",
+   "facts": {
+    "present": [
+     {
+      "name": "wDead03",
+      "ageMs": 86400000,
+      "state": "settled",
+      "trimmable": false
+     }
+    ]
+   },
+   "expected": {
+    "retire": [
+     "wDead03"
+    ],
+    "trim": [],
+    "keep": {}
+   }
+  },
+  {
+   "name": "a settled run with work is removed whole after the retention",
+   "facts": {
+    "present": [
+     {
+      "name": "wDead04",
+      "ageMs": 86400000,
+      "state": "settled",
+      "trimmable": true
+     }
+    ]
+   },
+   "expected": {
+    "retire": [
+     "wDead04"
+    ],
+    "trim": [],
+    "keep": {}
+   }
+  },
+  {
+   "name": "an ownerless run stays within the retention",
+   "facts": {
+    "present": [
+     {
+      "name": "wFree01",
+      "ageMs": 86399999,
+      "state": "unknown",
+      "trimmable": true
+     }
+    ]
+   },
+   "expected": {
+    "retire": [],
+    "trim": [],
+    "keep": {
+     "wFree01": "unowned"
+    }
+   }
+  },
+  {
+   "name": "an ownerless run is removed after the retention",
+   "facts": {
+    "present": [
+     {
+      "name": "wFree02",
+      "ageMs": 86400000,
+      "state": "unknown",
+      "trimmable": true
+     }
+    ]
+   },
+   "expected": {
+    "retire": [
+     "wFree02"
+    ],
+    "trim": [],
+    "keep": {}
+   }
+  },
+  {
+   "name": "an ownerless run with only its report is removed after the retention",
+   "facts": {
+    "present": [
+     {
+      "name": "wFree03",
+      "ageMs": 86400000,
+      "state": "unknown",
+      "trimmable": false
+     }
+    ]
+   },
+   "expected": {
+    "retire": [
+     "wFree03"
+    ],
+    "trim": [],
+    "keep": {}
+   }
+  },
+  {
+   "name": "the names are handled in order and the decision is per run",
+   "facts": {
+    "present": [
+     {
+      "name": "wZ00001",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "wA00001",
+      "ageMs": 86400000,
+      "state": "unknown",
+      "trimmable": true
+     },
+     {
+      "name": "wM00001",
+      "ageMs": 600000,
+      "state": "live",
+      "trimmable": true
+     },
+     {
+      "name": "wB00001",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": false
+     }
+    ]
+   },
+   "expected": {
+    "retire": [
+     "wA00001"
+    ],
+    "trim": [
+     "wZ00001"
+    ],
+    "keep": {
+     "wM00001": "live",
+     "wB00001": "report"
+    }
+   }
+  },
+  {
+   "name": "at most the declared number is handled per run",
+   "facts": {
+    "present": [
+     {
+      "name": "w000000",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000001",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000002",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000003",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000004",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000005",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000006",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000007",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000008",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000009",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000010",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000011",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000012",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000013",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000014",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000015",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000016",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000017",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000018",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000019",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000020",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000021",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000022",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000023",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000024",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000025",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000026",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000027",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000028",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000029",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000030",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000031",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000032",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000033",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000034",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000035",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000036",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000037",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000038",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000039",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000040",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000041",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000042",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000043",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000044",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000045",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000046",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000047",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000048",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000049",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000050",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000051",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000052",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000053",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000054",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000055",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000056",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000057",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000058",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000059",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000060",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000061",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000062",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000063",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000064",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000065",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000066",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000067",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000068",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000069",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000070",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000071",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000072",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000073",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000074",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000075",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000076",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000077",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000078",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000079",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000080",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000081",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000082",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000083",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000084",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000085",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000086",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000087",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000088",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000089",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000090",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000091",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000092",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000093",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000094",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000095",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000096",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000097",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000098",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000099",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000100",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000101",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000102",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000103",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000104",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000105",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000106",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000107",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000108",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000109",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000110",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000111",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000112",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000113",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000114",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000115",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000116",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000117",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000118",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000119",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000120",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000121",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000122",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000123",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000124",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000125",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000126",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000127",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000128",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000129",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000130",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000131",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000132",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000133",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000134",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000135",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000136",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000137",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000138",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000139",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000140",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000141",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000142",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000143",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000144",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000145",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000146",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000147",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000148",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000149",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000150",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000151",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000152",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000153",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000154",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000155",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000156",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000157",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000158",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000159",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000160",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000161",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000162",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000163",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000164",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000165",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000166",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000167",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000168",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000169",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000170",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000171",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000172",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000173",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000174",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000175",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000176",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000177",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000178",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000179",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000180",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000181",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000182",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000183",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000184",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000185",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000186",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000187",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000188",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000189",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000190",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000191",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000192",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000193",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000194",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000195",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000196",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000197",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000198",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000199",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000200",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000201",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000202",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000203",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000204",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000205",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000206",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000207",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000208",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000209",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000210",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000211",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000212",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000213",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000214",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000215",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000216",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000217",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000218",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000219",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000220",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000221",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000222",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000223",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000224",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000225",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000226",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000227",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000228",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000229",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000230",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000231",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000232",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000233",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000234",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000235",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000236",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000237",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000238",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000239",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000240",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000241",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000242",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000243",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000244",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000245",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000246",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000247",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000248",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000249",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000250",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000251",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000252",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000253",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000254",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000255",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000256",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     },
+     {
+      "name": "w000257",
+      "ageMs": 600000,
+      "state": "settled",
+      "trimmable": true
+     }
+    ]
+   },
+   "expected": {
+    "retire": [],
+    "trim": [
+     "w000000",
+     "w000001",
+     "w000002",
+     "w000003",
+     "w000004",
+     "w000005",
+     "w000006",
+     "w000007",
+     "w000008",
+     "w000009",
+     "w000010",
+     "w000011",
+     "w000012",
+     "w000013",
+     "w000014",
+     "w000015",
+     "w000016",
+     "w000017",
+     "w000018",
+     "w000019",
+     "w000020",
+     "w000021",
+     "w000022",
+     "w000023",
+     "w000024",
+     "w000025",
+     "w000026",
+     "w000027",
+     "w000028",
+     "w000029",
+     "w000030",
+     "w000031",
+     "w000032",
+     "w000033",
+     "w000034",
+     "w000035",
+     "w000036",
+     "w000037",
+     "w000038",
+     "w000039",
+     "w000040",
+     "w000041",
+     "w000042",
+     "w000043",
+     "w000044",
+     "w000045",
+     "w000046",
+     "w000047",
+     "w000048",
+     "w000049",
+     "w000050",
+     "w000051",
+     "w000052",
+     "w000053",
+     "w000054",
+     "w000055",
+     "w000056",
+     "w000057",
+     "w000058",
+     "w000059",
+     "w000060",
+     "w000061",
+     "w000062",
+     "w000063",
+     "w000064",
+     "w000065",
+     "w000066",
+     "w000067",
+     "w000068",
+     "w000069",
+     "w000070",
+     "w000071",
+     "w000072",
+     "w000073",
+     "w000074",
+     "w000075",
+     "w000076",
+     "w000077",
+     "w000078",
+     "w000079",
+     "w000080",
+     "w000081",
+     "w000082",
+     "w000083",
+     "w000084",
+     "w000085",
+     "w000086",
+     "w000087",
+     "w000088",
+     "w000089",
+     "w000090",
+     "w000091",
+     "w000092",
+     "w000093",
+     "w000094",
+     "w000095",
+     "w000096",
+     "w000097",
+     "w000098",
+     "w000099",
+     "w000100",
+     "w000101",
+     "w000102",
+     "w000103",
+     "w000104",
+     "w000105",
+     "w000106",
+     "w000107",
+     "w000108",
+     "w000109",
+     "w000110",
+     "w000111",
+     "w000112",
+     "w000113",
+     "w000114",
+     "w000115",
+     "w000116",
+     "w000117",
+     "w000118",
+     "w000119",
+     "w000120",
+     "w000121",
+     "w000122",
+     "w000123",
+     "w000124",
+     "w000125",
+     "w000126",
+     "w000127",
+     "w000128",
+     "w000129",
+     "w000130",
+     "w000131",
+     "w000132",
+     "w000133",
+     "w000134",
+     "w000135",
+     "w000136",
+     "w000137",
+     "w000138",
+     "w000139",
+     "w000140",
+     "w000141",
+     "w000142",
+     "w000143",
+     "w000144",
+     "w000145",
+     "w000146",
+     "w000147",
+     "w000148",
+     "w000149",
+     "w000150",
+     "w000151",
+     "w000152",
+     "w000153",
+     "w000154",
+     "w000155",
+     "w000156",
+     "w000157",
+     "w000158",
+     "w000159",
+     "w000160",
+     "w000161",
+     "w000162",
+     "w000163",
+     "w000164",
+     "w000165",
+     "w000166",
+     "w000167",
+     "w000168",
+     "w000169",
+     "w000170",
+     "w000171",
+     "w000172",
+     "w000173",
+     "w000174",
+     "w000175",
+     "w000176",
+     "w000177",
+     "w000178",
+     "w000179",
+     "w000180",
+     "w000181",
+     "w000182",
+     "w000183",
+     "w000184",
+     "w000185",
+     "w000186",
+     "w000187",
+     "w000188",
+     "w000189",
+     "w000190",
+     "w000191",
+     "w000192",
+     "w000193",
+     "w000194",
+     "w000195",
+     "w000196",
+     "w000197",
+     "w000198",
+     "w000199",
+     "w000200",
+     "w000201",
+     "w000202",
+     "w000203",
+     "w000204",
+     "w000205",
+     "w000206",
+     "w000207",
+     "w000208",
+     "w000209",
+     "w000210",
+     "w000211",
+     "w000212",
+     "w000213",
+     "w000214",
+     "w000215",
+     "w000216",
+     "w000217",
+     "w000218",
+     "w000219",
+     "w000220",
+     "w000221",
+     "w000222",
+     "w000223",
+     "w000224",
+     "w000225",
+     "w000226",
+     "w000227",
+     "w000228",
+     "w000229",
+     "w000230",
+     "w000231",
+     "w000232",
+     "w000233",
+     "w000234",
+     "w000235",
+     "w000236",
+     "w000237",
+     "w000238",
+     "w000239",
+     "w000240",
+     "w000241",
+     "w000242",
+     "w000243",
+     "w000244",
+     "w000245",
+     "w000246",
+     "w000247",
+     "w000248",
+     "w000249",
+     "w000250",
+     "w000251",
+     "w000252",
+     "w000253",
+     "w000254",
+     "w000255"
+    ],
+    "keep": {
+     "w000256": "deferred",
+     "w000257": "deferred"
+    }
+   }
+  },
+  {
+   "name": "nothing present decides nothing",
+   "facts": {
+    "present": []
+   },
+   "expected": {
+    "retire": [],
+    "trim": [],
+    "keep": {}
+   }
+  }
+ ]
+}

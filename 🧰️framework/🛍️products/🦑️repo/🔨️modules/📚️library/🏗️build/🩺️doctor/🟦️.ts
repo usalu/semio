@@ -25,8 +25,9 @@ export type DoctorPolicyV1=Readonly<{
  version:1;probe:Readonly<{timeoutMilliseconds:number;timeoutOverrides:Readonly<Record<string,number>>;parallelism:number;toolParallelism:number;toolMemoryMilliseconds:number}>;
  leases:Readonly<{waitWarnSeconds:number;waitErrorSeconds:number;holdWarnSeconds:number;holdErrorSeconds:number;queueDepthWarn:number;registryOrphanFoldersWarn:number;violationsLimit:number}>;
  capacity:Readonly<{waitWarnSeconds:number;waitErrorSeconds:number;idleGrantSeconds:number;idleObservedPercent:number}>;
- host:Readonly<{lowMemoryHeadroomPercent:number;swapWarnMegabytes:number;swapOutWarnMegabytesPerSecond:number;loadPerCoreWarn:number;loadPerCoreError:number;openFilesWarnPercent:number;imagesWarn:number;imagesError:number}>;
+ host:Readonly<{lowMemoryHeadroomPercent:number;swapWarnMegabytes:number;swapOutWarnMegabytesPerSecond:number;loadPerCoreWarn:number;loadPerCoreError:number;openFilesWarnPercent:number}>;
  eventDaemons:Readonly<{programs:readonly string[];rssWarnMegabytes:number;rssErrorMegabytes:number;cpuWarnPercent:number;recoveryCommand:string}>;
+ changeRate:Readonly<{windowSeconds:number;replicaFreshSeconds:number;warnChangesPerMinute:number;walkEntries:number;walkMilliseconds:number;skipDirectories:readonly string[]}>;
  storage:Readonly<{freePercentWarn:number;freePercentError:number;floorBytes:Readonly<Record<string,number>>;hostFreeWarnBytes:number;hostFreeErrorBytes:number;publicationErrorSeconds:number;imageTrailerBytes:number;imageUnitBytes:number}>;
  tools:Readonly<{essential:readonly string[];nativeVolumes:readonly string[];pathShadowed:readonly string[]}>;sessions:Readonly<{crowdedLive:number}>;typecheck:Readonly<{areasShown:number;freshSeconds:number;staleSeconds:number}>;
  graph:Readonly<{implementationRoots:readonly string[];implementationSkip:readonly string[];walkEntries:number}>;
@@ -38,9 +39,9 @@ export type DoctorPolicyV1=Readonly<{
 
 export type DoctorProbeStatusV1="ok"|"unavailable"|"failed"|"timeout"|"skipped";
 export type DoctorProbeRowV1=Readonly<{area:DoctorAreaV1;status:DoctorProbeStatusV1;durationMs:number;reason?:string}>;
-export type HostFactsV1=Readonly<{cores:number;totalMegabytes:number;availableMegabytes:number;floorMegabytes:number;pressure:"normal"|"warn"|"critical";swapUsedMegabytes:number|null;swapOutMegabytesPerSecond:number|null;load:number|null;openFiles:number|null;openFilesMaximum:number|null;attachedImages:number|null;governor:"on"|"off"}>;
-export type PartitionFactsV1=Readonly<{id:string;state:"mounted"|"detached"|"misplaced"|"directory"|"absent";attachedAt?:string|null;device?:string|null;capacityBytes:number|null;freeBytes:number|null;imageBytes:number|null;backing:"present"|"missing"|"none";publication:"none"|"intent"|"receipt";publicationAgeSeconds:number|null;image:"ok"|"damaged"|"none";needBytes?:number|null}>;
-export type StorageFactsV1=Readonly<{hostFreeBytes:number|null;hostTotalBytes:number|null;loaderBlocked?:boolean;partitions:readonly PartitionFactsV1[]}>;
+export type HostFactsV1=Readonly<{cores:number;totalMegabytes:number;availableMegabytes:number;floorMegabytes:number;pressure:"normal"|"warn"|"critical";swapUsedMegabytes:number|null;swapOutMegabytesPerSecond:number|null;load:number|null;openFiles:number|null;openFilesMaximum:number|null;governor:"on"|"off"}>;
+export type PartitionFactsV1=Readonly<{id:string;state:"directory"|"absent"|"published-backing-missing";publication:"none"|"intent"|"receipt";publicationAgeSeconds:number|null}>;
+export type StorageFactsV1=Readonly<{hostFreeBytes:number|null;hostTotalBytes:number|null;partitions:readonly PartitionFactsV1[]}>;
 export type ToolRowFactsV1=Readonly<{id:string;state:"ok"|"missing"|"drift"|"unprobed";pin:string|null;found:string|null}>;
 /** 🔒️ One lockfile a wasm build resolves against: the `wasm-bindgen` crate version it locks (null when unreadable) and the version of the pinned binding generator. */
 export type WasmLockFactsV1=Readonly<{path:string;version:string|null;pinned:string}>;
@@ -73,12 +74,13 @@ export type TypecheckFactsV1=Readonly<{errors:number;product:number;tests:number
 export type ReplicaFactsV1=Readonly<{over:readonly Readonly<{origin:string;events:number;bound:number;source:string;share:number}>[];toolOutput:readonly Readonly<{path:string;bytes:number;rewrites:number;hours:number}>[]}>;
 /** 🔔️ One macOS event or metadata daemon with the resident memory and the CPU share of the process table. */
 export type EventDaemonFactsV1=Readonly<{program:string;pid:number;rssMegabytes:number;cpuPercent:number}>;
+export type ChangeRateFactsV1=Readonly<{changesPerMinute:number;source:"replica"|"walk";windowSeconds:number;scanned:number;truncated:boolean}>;
 export type ProcessFactsV1=Readonly<{pid:number;parent:number;ageSeconds:number;rssMegabytes:number;cpuPercent:number;command:string}>;
 
 /** 📸️ Everything a probe run read from one machine; a section is absent when its probe had nothing to read. */
 export type DoctorFactsV1=Readonly<{
  version:1;atMs:number;platform:"darwin"|"linux"|"win32";probes:readonly DoctorProbeRowV1[];
- host?:HostFactsV1;eventDaemons?:readonly EventDaemonFactsV1[];storage?:StorageFactsV1;tools?:ToolsFactsV1;leases?:LeasesFactsV1;capacity?:CapacityFactsV1;sessions?:SessionsFactsV1;typecheck?:TypecheckFactsV1;replica?:ReplicaFactsV1;graph?:GraphFactsV1;dependencies?:DependenciesFactsV1;caches?:CachesFactsV1;processes?:readonly ProcessFactsV1[];
+ host?:HostFactsV1;eventDaemons?:readonly EventDaemonFactsV1[];changeRate?:ChangeRateFactsV1;storage?:StorageFactsV1;tools?:ToolsFactsV1;leases?:LeasesFactsV1;capacity?:CapacityFactsV1;sessions?:SessionsFactsV1;typecheck?:TypecheckFactsV1;replica?:ReplicaFactsV1;graph?:GraphFactsV1;dependencies?:DependenciesFactsV1;caches?:CachesFactsV1;processes?:readonly ProcessFactsV1[];
 }>;
 
 export type DoctorFindingV1=Readonly<{id:string;area:DoctorAreaV1;owner:string;severity:DoctorSeverityV1;subject:string;data:DoctorDataV1;title:DoctorTextV1;detail:DoctorTextV1;fix:DoctorFixV1}>;
@@ -107,7 +109,7 @@ export function validateDoctorV1(definition:keyof typeof schema.definitions,valu
 /** 🧾️ Reads the policy: closed shape, ordered thresholds and repairs that name catalogued rules. */
 export function readDoctorPolicyV1(value:unknown=policyDocument,rules:Readonly<Record<string,DoctorRuleV1>>=rulesDocument as never):DoctorPolicyV1{
  const errors=validateDoctorV1("Policy",value);if(errors.length)throw Error("Closed doctor policy required: "+errors.slice(0,3).join("; "));
- const policy=value as DoctorPolicyV1,order:[string,number,number][]=[["leases.wait",policy.leases.waitWarnSeconds,policy.leases.waitErrorSeconds],["leases.hold",policy.leases.holdWarnSeconds,policy.leases.holdErrorSeconds],["capacity.wait",policy.capacity.waitWarnSeconds,policy.capacity.waitErrorSeconds],["host.load",policy.host.loadPerCoreWarn,policy.host.loadPerCoreError],["host.images",policy.host.imagesWarn,policy.host.imagesError],["storage.free",policy.storage.freePercentError,policy.storage.freePercentWarn],["storage.host",policy.storage.hostFreeErrorBytes,policy.storage.hostFreeWarnBytes]];
+ const policy=value as DoctorPolicyV1,order:[string,number,number][]=[["leases.wait",policy.leases.waitWarnSeconds,policy.leases.waitErrorSeconds],["leases.hold",policy.leases.holdWarnSeconds,policy.leases.holdErrorSeconds],["capacity.wait",policy.capacity.waitWarnSeconds,policy.capacity.waitErrorSeconds],["host.load",policy.host.loadPerCoreWarn,policy.host.loadPerCoreError],["storage.free",policy.storage.freePercentError,policy.storage.freePercentWarn],["storage.host",policy.storage.hostFreeErrorBytes,policy.storage.hostFreeWarnBytes]];
  for(const [name,low,high] of order)if(low>=high)throw Error("Doctor policy thresholds must rise from warn to error: "+name);
  const seen=new Set<string>();
  for(const repair of policy.repairs){

@@ -1,0 +1,592 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🪣️packet-image-and-blend/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🪣️packet-image-and-blend/🦀️.rs
+@@ -93,6 +93,568 @@
+     queue_canvas_image_upload_sized(surface_id, layer_id, data_url).0.ok()
+ }
+ 
++/// 🧺 Owns bounded raster requests until the containing frame is committed.
++#[derive(Default, semio_framework_value::RetireOwned)]
++pub struct CanvasRasterRequests {
++    requests: std::collections::VecDeque<CanvasRasterRequest>,
++    source_bytes: usize,
++    max_requests: usize,
++    max_source_bytes: usize,
++}
++
++#[derive(semio_framework_value::RetireOwned)]
++pub struct CanvasRasterRequest {
++    surface_id: String,
++    layer_id: String,
++    source: String,
++    key: String,
++}
++
++/// 🚫 Refuses collection without changing the existing private requests.
++#[derive(Debug, PartialEq, Eq)]
++pub enum CanvasRasterRequestError {
++    Capacity,
++    Invalid,
++    DuplicateKey,
++}
++
++impl CanvasRasterRequests {
++    pub fn new(max_requests: usize, max_source_bytes: usize) -> Self {
++        Self { requests: std::collections::VecDeque::new(), source_bytes: 0, max_requests, max_source_bytes }
++    }
++
++    pub fn collect(&mut self, surface_id: &str, layer_id: &str, source: &str) -> Result<String, CanvasRasterRequestError> {
++        if !source.starts_with("data:") || surface_id.len().saturating_add(layer_id.len()).saturating_add(32) > RASTER_UPLOAD_KEY_BYTE_CAPACITY || source.len() > RASTER_UPLOAD_BYTE_CAPACITY.saturating_mul(2) {
++            return Err(CanvasRasterRequestError::Invalid);
++        }
++        let bytes = surface_id.len().checked_add(layer_id.len()).and_then(|n| n.checked_add(source.len())).ok_or(CanvasRasterRequestError::Capacity)?;
++        let total = self.source_bytes.checked_add(bytes).ok_or(CanvasRasterRequestError::Capacity)?;
++        if self.requests.len() >= self.max_requests || total > self.max_source_bytes {
++            return Err(CanvasRasterRequestError::Capacity);
++        }
++        let mut key = String::new();
++        key.try_reserve("canvas-image:".len().saturating_add(surface_id.len()).saturating_add(1).saturating_add(layer_id.len())).map_err(|_| CanvasRasterRequestError::Capacity)?;
++        key.push_str("canvas-image:");
++        key.push_str(surface_id);
++        key.push(':');
++        key.push_str(layer_id);
++        if self.requests.iter().any(|request| request.key == key) {
++            return Err(CanvasRasterRequestError::DuplicateKey);
++        }
++        fn owned(value: &str) -> Result<String, CanvasRasterRequestError> {
++            let mut result = String::new();
++            result.try_reserve_exact(value.len()).map_err(|_| CanvasRasterRequestError::Capacity)?;
++            result.push_str(value);
++            Ok(result)
++        }
++        let request = CanvasRasterRequest { surface_id: owned(surface_id)?, layer_id: owned(layer_id)?, source: owned(source)?, key: owned(&key)? };
++        self.requests.try_reserve(1).map_err(|_| CanvasRasterRequestError::Capacity)?;
++        self.requests.push_back(request);
++        self.source_bytes = total;
++        Ok(key)
++    }
++
++    pub fn restore_next_owned(&mut self, request: CanvasRasterRequest) {
++        self.source_bytes += request.surface_id.len() + request.layer_id.len() + request.source.len();
++        self.requests.push_front(request);
++    }
++
++    pub fn has_requests(&self) -> bool { !self.requests.is_empty() }
++
++    pub fn take_next_owned(&mut self) -> Option<CanvasRasterRequest> {
++        let request = self.requests.pop_front()?;
++        self.source_bytes -= request.surface_id.len() + request.layer_id.len() + request.source.len();
++        Some(request)
++    }
++
++    pub fn publish_next(&mut self) -> Result<bool, RasterUploadRefusal> {
++        let Some(request) = self.requests.front() else { return Ok(false) };
++        match queue_canvas_image_upload_sized(&request.surface_id, &request.layer_id, &request.source).0 {
++            Err(RasterUploadRefusal::Busy) => Err(RasterUploadRefusal::Busy),
++            result => {
++                let request = self.requests.pop_front().expect("front request remains owned");
++                self.source_bytes -= request.surface_id.len() + request.layer_id.len() + request.source.len();
++                match result {
++                    Ok(key) if key == request.key => Ok(true),
++                    Ok(_) => Err(RasterUploadRefusal::Invalid("raster upload returned a different key")),
++                    Err(error) => Err(error),
++                }
++            }
++        }
++    }
++}
++
++/// 🧺 Retains a request, decoder and paid finalizer under one frame generation.
++pub struct CanvasRasterConversion {
++    frame_generation: u64,
++    request: semio_framework_value::retirement::controlled::ControlledRetirement<CanvasRasterRequest>,
++    decoder: Option<semio_framework_value::retirement::controlled::ControlledRetirement<semio_framework_pixels::image_decoding::ImageDecodeJob>>,
++    image: Option<semio_framework_value::retirement::controlled::ControlledRetirement<semio_framework_pixels::RasterImage>>,
++    reservation: Option<semio_ui_prepared::PreparedRasterReservation>,
++    initial_claimed: bool,
++    rejected: Option<semio_ui_prepared::PreparedRasterRejected>,
++    finalizer: Option<semio_ui_prepared::PreparedRasterFinalize>,
++    identity: Option<semio_ui_prepared::PreparedRasterGeneration>,
++    fault: Option<&'static str>,
++    cleaning: bool,
++    closing: bool,
++    unreconciled: bool,
++}
++
++/// 🚥 Advances one private conversion boundary.
++pub enum CanvasRasterConversionStep {
++    Pending(semio_framework_value::RetainedCloneProgress),
++    Cleanup,
++    Unreconciled(semio_framework_value::RetainedCloneProgress, u128),
++    Fault(&'static str, semio_framework_value::RetainedCloneProgress),
++}
++
++impl CanvasRasterConversion {
++    pub fn new(request: CanvasRasterRequest, frame_generation: u64, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(Self, semio_framework_value::RetainedCloneProgress), CanvasRasterRequest> {
++        let grant = effect.grant();
++        let copy = std::mem::size_of::<Self>() + std::mem::size_of::<CanvasRasterRequest>();
++        if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < copy || effect.remaining_work_units().unwrap_or(0) == 0 { return Err(request) }
++        if !matches!(effect.performed(1), Ok(true)) { return Err(request) }
++        let mime = if request.source.starts_with("data:image/png;") { Some("image/png") } else { None };
++        let decoder = mime.and_then(|mime| semio_framework_pixels::image_decoding::ImageDecodeJob::new(semio_framework_pixels::image_decoding::ImageDecodeInput { mime, data: &request.source, max_source_bytes: RASTER_UPLOAD_BYTE_CAPACITY, max_bytes: RASTER_UPLOAD_BYTE_CAPACITY, max_pixels: RASTER_UPLOAD_BYTE_CAPACITY / 4, max_chunks: 4096 }).ok()).map(semio_framework_value::retirement::controlled::ControlledRetirement::retain);
++        let fault = if decoder.is_none() { Some("raster decoder admission refused") } else { None };
++        Ok((Self { frame_generation, request: semio_framework_value::retirement::controlled::ControlledRetirement::retain(request), decoder, image: None, reservation: None, initial_claimed: false, rejected: None, finalizer: None, identity: None, fault, cleaning: false, closing: false, unreconciled: false }, semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() }))
++    }
++
++    pub fn step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> CanvasRasterConversionStep {
++        if self.unreconciled { return CanvasRasterConversionStep::Unreconciled(Default::default(), 0) }
++        if self.cleaning { return CanvasRasterConversionStep::Cleanup }
++        if let Some(fault) = self.fault { return CanvasRasterConversionStep::Fault(fault, Default::default()) }
++        if let Some(finalizer) = self.finalizer.as_mut() {
++            return match finalizer.step(effect) {
++                semio_ui_prepared::PreparedRasterFinalizeStep::Pending(progress) => CanvasRasterConversionStep::Pending(progress),
++                semio_ui_prepared::PreparedRasterFinalizeStep::Ready(progress) => { self.cleaning = true; CanvasRasterConversionStep::Pending(progress) },
++                semio_ui_prepared::PreparedRasterFinalizeStep::Fault(fault, progress) => { self.fault = Some(fault); CanvasRasterConversionStep::Fault(fault, progress) },
++            };
++        }
++        if self.reservation.is_none() {
++            let grant = effect.grant();
++            let copy = std::mem::size_of::<String>() + std::mem::size_of::<semio_ui_prepared::PreparedRasterReservation>();
++            if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < copy || effect.remaining_work_units().unwrap_or(0) == 0 { return CanvasRasterConversionStep::Pending(Default::default()) }
++            let Some(request) = self.request.original_mut() else { self.fault = Some("raster request owner missing"); return CanvasRasterConversionStep::Fault("raster request owner missing", Default::default()) };
++            if !matches!(effect.performed(1), Ok(true)) { self.fault = Some("raster reservation work refused"); return CanvasRasterConversionStep::Fault("raster reservation work refused", Default::default()) }
++            let key = std::mem::take(&mut request.key);
++            let progress = semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() };
++            return match semio_ui_prepared::PreparedRasterReservation::try_reserve_source_step(key, request.source.len()) {
++                semio_ui_prepared::PreparedRasterReserveStep::Pending(key) => { request.key = key; CanvasRasterConversionStep::Pending(progress) },
++                semio_ui_prepared::PreparedRasterReserveStep::Ready(reservation) => { self.reservation = Some(reservation); CanvasRasterConversionStep::Pending(progress) },
++                semio_ui_prepared::PreparedRasterReserveStep::Rejected(rejected) => { self.rejected = Some(rejected); self.fault = Some("raster credits refused"); CanvasRasterConversionStep::Fault("raster credits refused", progress) },
++            }
++        }
++        if !self.initial_claimed {
++            let grant = effect.grant();
++            let copy = std::mem::size_of::<semio_ui_prepared::PreparedRasterReservation>();
++            if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < copy || effect.remaining_work_units().unwrap_or(0) == 0 { return CanvasRasterConversionStep::Pending(Default::default()) }
++            if !matches!(effect.performed(1), Ok(true)) { self.fault = Some("raster initial claim work refused"); return CanvasRasterConversionStep::Fault("raster initial claim work refused", Default::default()) }
++            let reservation = self.reservation.take().expect("retained raster reservation");
++            let progress = semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() };
++            return match reservation.try_claim_step(512, 512) {
++                semio_ui_prepared::PreparedRasterClaimStep::Pending(reservation) => { self.reservation = Some(reservation); CanvasRasterConversionStep::Pending(progress) },
++                semio_ui_prepared::PreparedRasterClaimStep::Ready(reservation) => { self.reservation = Some(reservation); self.initial_claimed = true; CanvasRasterConversionStep::Pending(progress) },
++                semio_ui_prepared::PreparedRasterClaimStep::Rejected(rejected) => { self.rejected = Some(rejected); self.fault = Some("raster initial claim refused"); CanvasRasterConversionStep::Fault("raster initial claim refused", progress) },
++            }
++        }
++        if self.image.is_none() {
++            let Some(request) = self.request.original() else { self.fault = Some("raster source owner missing"); return CanvasRasterConversionStep::Fault("raster source owner missing", Default::default()) };
++            let Some(decoder) = self.decoder.as_mut().and_then(|owner| owner.original_mut()) else { self.fault = Some("raster decoder owner missing"); return CanvasRasterConversionStep::Fault("raster decoder owner missing", Default::default()) };
++            if !decoder.progress().done {
++                let mut grant = effect.grant();
++                grant.maximum_items = grant.maximum_items.min(1);
++                let mut nested = effect.nested(grant);
++                let turn = decoder.advance_one(&request.source, &mut nested);
++                if !turn.reconciled {
++                    self.unreconciled = true;
++                    return CanvasRasterConversionStep::Unreconciled(turn.progress, turn.work);
++                }
++                return match turn.result {
++                    Ok(_) => CanvasRasterConversionStep::Pending(turn.progress),
++                    Err(_) => { self.fault = Some("raster decode failed"); CanvasRasterConversionStep::Fault("raster decode failed", turn.progress) },
++                };
++            }
++            let grant = effect.grant();
++            if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < std::mem::size_of::<semio_framework_pixels::RasterImage>() || effect.remaining_work_units().unwrap_or(0) == 0 { return CanvasRasterConversionStep::Pending(Default::default()) }
++            if !matches!(effect.performed(1), Ok(true)) { self.fault = Some("raster result work refused"); return CanvasRasterConversionStep::Fault("raster result work refused", Default::default()) }
++            return match decoder.take_result(grant) {
++                Ok(Some((image, progress))) => { self.image = Some(semio_framework_value::retirement::controlled::ControlledRetirement::retain(image)); CanvasRasterConversionStep::Pending(progress) },
++                Ok(None) => CanvasRasterConversionStep::Pending(Default::default()),
++                Err(_) => { self.fault = Some("raster result handoff failed"); CanvasRasterConversionStep::Fault("raster result handoff failed", Default::default()) },
++            };
++        }
++        let grant = effect.grant();
++        let copy = std::mem::size_of::<semio_ui_prepared::PreparedRasterFinalize>() + std::mem::size_of::<semio_framework_pixels::RasterImage>();
++        if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < copy || effect.remaining_work_units().unwrap_or(0) == 0 { return CanvasRasterConversionStep::Pending(Default::default()) }
++        let Some(image) = self.image.as_ref().and_then(|owner| owner.original()) else { self.fault = Some("raster image owner missing"); return CanvasRasterConversionStep::Fault("raster image owner missing", Default::default()) };
++        let Some(reservation) = self.reservation.take() else { self.fault = Some("raster reservation owner missing"); return CanvasRasterConversionStep::Fault("raster reservation owner missing", Default::default()) };
++        if !matches!(effect.performed(1), Ok(true)) { self.reservation = Some(reservation); self.fault = Some("raster claim work refused"); return CanvasRasterConversionStep::Fault("raster claim work refused", Default::default()) }
++        let reservation = match reservation.try_claim_step(image.width, image.height) {
++            semio_ui_prepared::PreparedRasterClaimStep::Ready(value) => value,
++            semio_ui_prepared::PreparedRasterClaimStep::Pending(value) => { self.reservation = Some(value); return CanvasRasterConversionStep::Pending(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() }) },
++            semio_ui_prepared::PreparedRasterClaimStep::Rejected(value) => { self.rejected = Some(value); self.fault = Some("raster exact claim refused"); return CanvasRasterConversionStep::Fault("raster exact claim refused", semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() }) },
++        };
++        let Some(image) = self.image.as_mut().and_then(|owner| owner.take_original()) else { self.reservation = Some(reservation); self.fault = Some("raster image transfer refused"); return CanvasRasterConversionStep::Fault("raster image transfer refused", Default::default()) };
++        let finalizer = semio_ui_prepared::PreparedRasterFinalize::new(reservation, image.pixels, Vec::new(), image.width, image.height);
++        self.identity = finalizer.identity();
++        self.finalizer = Some(finalizer);
++        CanvasRasterConversionStep::Pending(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })
++    }
++
++    pub fn preallocated_source_demand(&self) -> Option<(semio_framework_pixels::image_decoding::BinarySourceStorageRequest, semio_framework_value::RetirementDemand)> {
++        if self.cleaning || self.fault.is_some() || self.unreconciled || !self.initial_claimed { return None }
++        self.decoder.as_ref()?.original()?.preallocated_source_demand(self.frame_generation)
++    }
++
++    pub fn install_preallocated_source(&mut self, storage: &mut Option<semio_framework_pixels::image_decoding::BinarySourceStorage>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<semio_framework_value::RetainedCloneProgress>, semio_framework_value::ValueError> {
++        if self.cleaning || self.fault.is_some() || self.unreconciled || !self.initial_claimed { return Ok(None) }
++        let Some(decoder) = self.decoder.as_mut().and_then(|owner| owner.original_mut()) else { return Ok(None) };
++        decoder.install_preallocated_source(self.frame_generation, storage, effect).map_err(|_| semio_framework_value::ValueError::invariant("canvas source storage handoff refused"))
++    }
++
++    pub fn next_decode_turn_quote(&self) -> Result<Option<(semio_framework_value::RetirementDemand, u64)>, semio_framework_value::ValueError> {
++        if self.cleaning || self.fault.is_some() || self.unreconciled || !self.initial_claimed || self.image.is_some() || self.finalizer.is_some() { return Ok(None) }
++        let Some(decoder) = self.decoder.as_ref().and_then(|owner| owner.original()) else { return Err(semio_framework_value::ValueError::invariant("canvas decoder owner missing")) };
++        if decoder.progress().done { return Ok(None) }
++        let copy_bytes = decoder.next_copy_byte_demand().map_err(|_| semio_framework_value::ValueError::invariant("canvas decoder copy quote refused"))?;
++        let capacity_bytes = decoder.next_capacity_byte_demand().map_err(|_| semio_framework_value::ValueError::invariant("canvas decoder capacity quote refused"))?;
++        let depth = decoder.next_depth_demand().map_err(|_| semio_framework_value::ValueError::invariant("canvas decoder depth quote refused"))?;
++        let work = decoder.next_canvas_work_demand().map_err(|_| semio_framework_value::ValueError::invariant("canvas decoder work quote refused"))?;
++        Ok(Some((semio_framework_value::RetirementDemand { copy_bytes, capacity_bytes, release_bytes: 0, depth }, work)))
++    }
++
++    pub fn is_unreconciled(&self) -> bool { self.unreconciled }
++
++    pub fn begin_close(&mut self) {
++        if self.closing { return }
++        self.closing = true;
++        self.cleaning = true;
++        if self.unreconciled { return }
++        if let Some(owner) = self.decoder.as_mut() {
++            if owner.original_is_untouched() { if let Some(decoder) = owner.original_mut() { decoder.cancel(); } }
++        }
++        if self.rejected.is_none() { if let Some(reservation) = self.reservation.take() { self.rejected = Some(reservation.reject("private raster conversion cancelled", Vec::new())); } }
++        if let Some(finalizer) = self.finalizer.as_mut() { finalizer.begin_close(); }
++    }
++
++    pub fn decoder_retirement(&mut self) -> Option<&mut semio_framework_value::retirement::controlled::ControlledRetirement<semio_framework_pixels::image_decoding::ImageDecodeJob>> {
++        if !self.cleaning || self.unreconciled { return None }
++        self.decoder.as_mut()
++    }
++
++    pub fn image_retirement(&mut self) -> Option<&mut semio_framework_value::retirement::controlled::ControlledRetirement<semio_framework_pixels::RasterImage>> {
++        if !self.cleaning || self.unreconciled { return None }
++        self.image.as_mut()
++    }
++
++    pub fn request_retirement(&mut self) -> Option<&mut semio_framework_value::retirement::controlled::ControlledRetirement<CanvasRasterRequest>> {
++        if !self.cleaning || self.unreconciled || self.decoder.as_ref().is_some_and(|owner| !owner.terminal_is_empty()) { return None }
++        Some(&mut self.request)
++    }
++
++    pub fn rejected(&mut self) -> Option<&mut semio_ui_prepared::PreparedRasterRejected> { if self.cleaning && !self.unreconciled { self.rejected.as_mut() } else { None } }
++    pub fn finalizer(&mut self) -> Option<&mut semio_ui_prepared::PreparedRasterFinalize> { if self.cleaning && !self.unreconciled { self.finalizer.as_mut() } else { None } }
++
++    pub fn terminal_is_empty(&self) -> bool {
++        self.cleaning && !self.unreconciled && self.request.terminal_is_empty()
++            && self.decoder.as_ref().is_none_or(|owner| owner.terminal_is_empty())
++            && self.image.as_ref().is_none_or(|owner| owner.terminal_is_empty())
++            && self.reservation.is_none()
++            && self.rejected.as_ref().is_none_or(|owner| owner.terminal_is_empty())
++            && self.finalizer.as_ref().is_none_or(|owner| owner.terminal_is_empty())
++    }
++
++    pub fn reap(&mut self, grant: semio_framework_value::RetainedCloneGrant) -> Option<semio_framework_value::RetainedCloneProgress> {
++        if !self.terminal_is_empty() { return None }
++        let copy = std::mem::size_of_val(&self.decoder) + std::mem::size_of_val(&self.image) + std::mem::size_of_val(&self.rejected) + std::mem::size_of_val(&self.finalizer);
++        if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < copy { return None }
++        self.decoder = None;
++        self.image = None;
++        self.rejected = None;
++        self.finalizer = None;
++        Some(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })
++    }
++
++    pub fn take_ready(&mut self, frame_generation: u64, grant: semio_framework_value::RetainedCloneGrant) -> Option<(semio_ui_prepared::PreparedRasterProducer, semio_framework_value::RetainedCloneProgress)> {
++        if !self.cleaning || self.closing || self.unreconciled || self.fault.is_some() || self.frame_generation != frame_generation || !self.request.terminal_is_empty() || self.decoder.as_ref().is_some_and(|owner| !owner.terminal_is_empty()) || self.image.as_ref().is_some_and(|owner| !owner.terminal_is_empty()) || self.reservation.is_some() || self.rejected.is_some() { return None }
++        self.finalizer.as_mut()?.take_result(self.identity?, grant)
++    }
++}
++
++use semio_framework_value::{RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetainedWorkPoll, RetirementDemand, ValueError};
++use semio_framework_value::retirement::{RetireOwned, controlled::ControlledRetirement};
++
++/// 🖼️ Owns one frame's collector and its private raster conversion until admission or retirement.
++pub struct FrameCanvasRasterConversion {
++    generation: u64,
++    requests: ControlledRetirement<CanvasRasterRequests>,
++    pending_request: Option<CanvasRasterRequest>,
++    conversion: Option<CanvasRasterConversion>,
++    producer: Option<semio_ui_prepared::PreparedRasterProducer>,
++    fault: Option<&'static str>,
++    closing: bool,
++    conversion_closing: bool,
++    unreconciled: bool,
++}
++
++/// 🚥 Reports one effect-accounted turn without handing ownership to the caller.
++pub enum FrameCanvasRasterStep {
++    Pending(RetainedCloneProgress),
++    Complete,
++    Fault(&'static str, RetainedCloneProgress),
++    Unreconciled(RetainedCloneProgress, u128),
++}
++
++/// 🚦 Keeps a validated source allocation off the frame turn until its exact backing arrives.
++pub enum FrameCanvasPreallocatedStep {
++    NeedSourceStorage(semio_framework_pixels::image_decoding::BinarySourceStorageRequest, RetirementDemand),
++    Step(FrameCanvasRasterStep),
++}
++
++fn frame_canvas_copy(effect: &mut RetainedAllocationEffect<'_>, bytes: usize) -> bool {
++    let grant = effect.grant();
++    grant.maximum_items > 0 && grant.maximum_depth > 0 && grant.maximum_copy_bytes >= bytes
++        && effect.remaining_work_units().unwrap_or(0) > 0 && matches!(effect.performed(1), Ok(true))
++}
++
++fn frame_canvas_progress(bytes: usize) -> RetainedCloneProgress {
++    RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() }
++}
++
++fn frame_canvas_retire<T: RetireOwned>(owner: &mut ControlledRetirement<T>, effect: &mut RetainedAllocationEffect<'_>, unreconciled: &mut bool) -> FrameCanvasRasterStep {
++    if owner.terminal_is_empty() { return FrameCanvasRasterStep::Complete }
++    match owner.step(effect.grant().maximum_copy_bytes, effect) {
++        RetainedWorkPoll::Pending { .. } => FrameCanvasRasterStep::Pending(Default::default()),
++        RetainedWorkPoll::Complete(turn) => match turn.result {
++            Ok(step) => FrameCanvasRasterStep::Pending(step.progress()),
++            Err(_) => { *unreconciled = true; FrameCanvasRasterStep::Unreconciled(Default::default(), turn.work) },
++        },
++    }
++}
++
++fn frame_canvas_quote(effect: &mut RetainedAllocationEffect<'_>, quote: RetainedCloneGrant) -> bool {
++    let grant = effect.grant();
++    grant.maximum_items > 0 && grant.maximum_depth >= quote.maximum_depth && grant.maximum_copy_bytes >= quote.maximum_copy_bytes
++        && grant.maximum_capacity_bytes >= quote.maximum_capacity_bytes && grant.maximum_release_bytes >= quote.maximum_release_bytes
++        && effect.remaining_work_units().unwrap_or(0) > 0 && matches!(effect.performed(1), Ok(true))
++}
++
++fn frame_canvas_close_result(result: Result<semio_framework_job::InteractiveJobCloseStep, ValueError>, unreconciled: &mut bool) -> FrameCanvasRasterStep {
++    match result { Ok(step) => FrameCanvasRasterStep::Pending(step.progress()), Err(_) => { *unreconciled = true; FrameCanvasRasterStep::Unreconciled(Default::default(), 0) } }
++}
++
++impl FrameCanvasRasterConversion {
++    pub fn new(requests: CanvasRasterRequests, generation: u64) -> Self {
++        Self { generation, requests: ControlledRetirement::retain(requests), pending_request: None, conversion: None, producer: None, fault: None, closing: false, conversion_closing: false, unreconciled: false }
++    }
++
++    pub fn preallocated_source_demand(&self) -> Option<(semio_framework_pixels::image_decoding::BinarySourceStorageRequest, RetirementDemand)> {
++        if self.closing || self.unreconciled { return None }
++        self.conversion.as_ref()?.preallocated_source_demand()
++    }
++
++    pub fn install_preallocated_source(&mut self, storage: &mut Option<semio_framework_pixels::image_decoding::BinarySourceStorage>, effect: &mut RetainedAllocationEffect<'_>) -> Result<Option<RetainedCloneProgress>, ValueError> {
++        if self.closing || self.unreconciled { return Ok(None) }
++        let Some(owner) = self.conversion.as_mut() else { return Ok(None) };
++        owner.install_preallocated_source(storage, effect)
++    }
++
++    pub fn begin_close(&mut self) { self.closing = true; }
++
++    pub fn terminal_is_empty(&self) -> bool {
++        !self.unreconciled && self.requests.terminal_is_empty() && self.pending_request.is_none() && self.conversion.is_none() && self.producer.is_none()
++    }
++
++    pub fn step_preallocated(&mut self, input: &mut semio_ui_prepared::PreparedRenderInput, effect: &mut RetainedAllocationEffect<'_>) -> FrameCanvasPreallocatedStep {
++        if let Some((request, demand)) = self.preallocated_source_demand() { return FrameCanvasPreallocatedStep::NeedSourceStorage(request, demand) }
++        FrameCanvasPreallocatedStep::Step(self.step(input, effect))
++    }
++
++    pub fn step(&mut self, input: &mut semio_ui_prepared::PreparedRenderInput, effect: &mut RetainedAllocationEffect<'_>) -> FrameCanvasRasterStep {
++        if self.unreconciled { return FrameCanvasRasterStep::Unreconciled(Default::default(), 0) }
++        if self.closing { return self.close_step(effect) }
++        if let Some(fault) = self.fault { return FrameCanvasRasterStep::Fault(fault, Default::default()) }
++        if self.producer.is_some() {
++            if !input.frame_raster_page_ready() {
++                return match input.prepare_frame_raster_page(effect) {
++                    Ok(Some(progress)) => FrameCanvasRasterStep::Pending(progress),
++                    Ok(None) => FrameCanvasRasterStep::Pending(Default::default()),
++                    Err(_) => { self.fault = Some("frame raster metadata admission refused"); FrameCanvasRasterStep::Fault("frame raster metadata admission refused", Default::default()) },
++                };
++            }
++            let bytes = std::mem::size_of::<Option<semio_ui_prepared::PreparedRasterProducer>>();
++            if !frame_canvas_copy(effect, bytes) { return FrameCanvasRasterStep::Pending(Default::default()) }
++            let producer = self.producer.take().expect("owned producer");
++            if let Err((producer, fault)) = input.try_admit_preallocated_frame_raster_producer(producer) {
++                self.producer = Some(producer); self.fault = Some(fault);
++                return FrameCanvasRasterStep::Fault(fault, frame_canvas_progress(bytes));
++            }
++            return FrameCanvasRasterStep::Pending(frame_canvas_progress(bytes));
++        }
++        if let Some(owner) = self.conversion.as_mut() {
++            match owner.step(effect) {
++                CanvasRasterConversionStep::Pending(progress) => return FrameCanvasRasterStep::Pending(progress),
++                CanvasRasterConversionStep::Fault(fault, progress) => { self.fault = Some(fault); return FrameCanvasRasterStep::Fault(fault, progress) },
++                CanvasRasterConversionStep::Unreconciled(progress, work) => { self.unreconciled = true; return FrameCanvasRasterStep::Unreconciled(progress, work) },
++                CanvasRasterConversionStep::Cleanup => {}
++            }
++            if let Some(child) = owner.decoder_retirement() { if !child.terminal_is_empty() { return frame_canvas_retire(child, effect, &mut self.unreconciled) } }
++            if let Some(child) = owner.request_retirement() { if !child.terminal_is_empty() { return frame_canvas_retire(child, effect, &mut self.unreconciled) } }
++            if let Some(child) = owner.image_retirement() { if !child.terminal_is_empty() { return frame_canvas_retire(child, effect, &mut self.unreconciled) } }
++            let bytes = std::mem::size_of::<CanvasRasterConversion>() + std::mem::size_of::<Option<semio_ui_prepared::PreparedRasterProducer>>();
++            if !frame_canvas_copy(effect, bytes) { return FrameCanvasRasterStep::Pending(Default::default()) }
++            if let Some((producer, progress)) = owner.take_ready(self.generation, effect.grant()) { self.producer = Some(producer); return FrameCanvasRasterStep::Pending(progress) }
++            if owner.terminal_is_empty() {
++                if owner.reap(effect.grant()).is_none() { return FrameCanvasRasterStep::Fault("canvas conversion reap refused", frame_canvas_progress(bytes)) }
++                self.conversion = None;
++                return FrameCanvasRasterStep::Pending(frame_canvas_progress(bytes))
++            }
++            return FrameCanvasRasterStep::Fault("canvas producer not ready after cleanup", frame_canvas_progress(bytes));
++        }
++        if self.pending_request.is_some() {
++            let request = self.pending_request.take().expect("owned request");
++            return match CanvasRasterConversion::new(request, self.generation, effect) {
++                Ok((owner, progress)) => { self.conversion = Some(owner); FrameCanvasRasterStep::Pending(progress) },
++                Err(request) => { self.pending_request = Some(request); FrameCanvasRasterStep::Pending(Default::default()) },
++            }
++        }
++        if self.requests.original().is_some_and(CanvasRasterRequests::has_requests) {
++            let bytes = std::mem::size_of::<Option<CanvasRasterRequest>>();
++            if !frame_canvas_copy(effect, bytes) { return FrameCanvasRasterStep::Pending(Default::default()) }
++            self.pending_request = self.requests.original_mut().and_then(CanvasRasterRequests::take_next_owned);
++            return FrameCanvasRasterStep::Pending(frame_canvas_progress(bytes));
++        }
++        if !self.requests.terminal_is_empty() { return frame_canvas_retire(&mut self.requests, effect, &mut self.unreconciled) }
++        FrameCanvasRasterStep::Complete
++    }
++
++    pub fn next_demand(&mut self, input: &semio_ui_prepared::PreparedRenderInput, body: usize) -> Result<Option<RetirementDemand>, ValueError> {
++        if self.unreconciled { return Err(ValueError::invariant("canvas child receipt remains unreconciled")) }
++        if self.closing { return self.next_close_demand(body).map(Some) }
++        if self.producer.is_some() {
++            return if input.frame_raster_page_ready() { Ok(Some(RetirementDemand { copy_bytes: std::mem::size_of::<Option<semio_ui_prepared::PreparedRasterProducer>>(), depth: 1, ..Default::default() })) } else { input.next_frame_raster_page_demand().map(Some) };
++        }
++        if let Some(owner) = self.conversion.as_mut() {
++            if owner.cleaning {
++                if let Some(child) = owner.decoder_retirement() { if !child.terminal_is_empty() { return child.next_demand(body).map(|mut demand| { demand.copy_bytes = demand.copy_bytes.max(body); Some(demand) }) } }
++                if let Some(child) = owner.request_retirement() { if !child.terminal_is_empty() { return child.next_demand(body).map(|mut demand| { demand.copy_bytes = demand.copy_bytes.max(body); Some(demand) }) } }
++                if let Some(child) = owner.image_retirement() { if !child.terminal_is_empty() { return child.next_demand(body).map(|mut demand| { demand.copy_bytes = demand.copy_bytes.max(body); Some(demand) }) } }
++                return Ok(Some(RetirementDemand { copy_bytes: std::mem::size_of::<CanvasRasterConversion>() + std::mem::size_of::<Option<semio_ui_prepared::PreparedRasterProducer>>(), depth: 1, ..Default::default() }));
++            }
++            if !owner.initial_claimed {
++                let copy_bytes = std::mem::size_of::<semio_ui_prepared::PreparedRasterReservation>() + if owner.reservation.is_none() { std::mem::size_of::<String>() } else { 0 };
++                return Ok(Some(RetirementDemand { copy_bytes, depth: 1, ..Default::default() }));
++            }
++            if let Some(finalizer) = owner.finalizer.as_ref() { return finalizer.next_demand().map(Some) }
++            if owner.image.is_some() { return Ok(Some(RetirementDemand { copy_bytes: std::mem::size_of::<semio_ui_prepared::PreparedRasterFinalize>() + std::mem::size_of::<semio_framework_pixels::RasterImage>(), depth: 1, ..Default::default() })) }
++            if owner.decoder.as_ref().and_then(|decoder| decoder.original()).is_some_and(|decoder| decoder.progress().done) { return Ok(Some(RetirementDemand { copy_bytes: std::mem::size_of::<semio_framework_pixels::RasterImage>(), depth: 1, ..Default::default() })) }
++            return owner.next_decode_turn_quote().map(|quote| quote.map(|(demand, _)| demand))
++        }
++        if self.pending_request.is_some() {
++            return Ok(Some(RetirementDemand { copy_bytes: std::mem::size_of::<CanvasRasterConversion>() + std::mem::size_of::<CanvasRasterRequest>(), depth: 1, ..Default::default() }));
++        }
++        if self.requests.original().is_some_and(CanvasRasterRequests::has_requests) {
++            return Ok(Some(RetirementDemand { copy_bytes: std::mem::size_of::<Option<CanvasRasterRequest>>(), depth: 1, ..Default::default() }));
++        }
++        if !self.requests.terminal_is_empty() { return self.requests.next_demand(body).map(|mut demand| { demand.copy_bytes = demand.copy_bytes.max(body); Some(demand) }) }
++        Ok(Some(Default::default()))
++    }
++
++    pub fn next_turn_work(&mut self, body: usize) -> Result<u64, ValueError> {
++        if self.unreconciled { return Err(ValueError::invariant("canvas child receipt remains unreconciled")) }
++        if self.producer.is_some() || self.pending_request.is_some() { return Ok(1) }
++        if let Some(owner) = self.conversion.as_mut() {
++            if self.closing && !self.conversion_closing { return Ok(1) }
++            if owner.cleaning {
++                if let Some(child) = owner.decoder_retirement() { if !child.terminal_is_empty() { return child.next_computational_work(body) } }
++                if let Some(child) = owner.request_retirement() { if !child.terminal_is_empty() { return child.next_computational_work(body) } }
++                if let Some(child) = owner.image_retirement() { if !child.terminal_is_empty() { return child.next_computational_work(body) } }
++                return Ok(1)
++            }
++            if let Some((_, work)) = owner.next_decode_turn_quote()? { return Ok(work) }
++            return Ok(1)
++        }
++        if self.requests.original().is_some_and(CanvasRasterRequests::has_requests) && !self.closing { return Ok(1) }
++        if !self.requests.terminal_is_empty() { return self.requests.next_computational_work(body) }
++        Ok(0)
++    }
++
++    pub fn next_close_demand(&mut self, body: usize) -> Result<RetirementDemand, ValueError> {
++        if self.unreconciled { return Err(ValueError::invariant("canvas child receipt remains unreconciled")) }
++        fn copy(bytes: usize) -> RetirementDemand { RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() } }
++        fn quote(grant: RetainedCloneGrant) -> RetirementDemand { RetirementDemand { copy_bytes: grant.maximum_copy_bytes, capacity_bytes: grant.maximum_capacity_bytes, release_bytes: grant.maximum_release_bytes, depth: grant.maximum_depth } }
++        if let Some(producer) = self.producer.as_ref() {
++            return if producer.terminal_is_empty() { Ok(copy(std::mem::size_of::<Option<semio_ui_prepared::PreparedRasterProducer>>())) } else { producer.next_close_demands(body).map(quote) };
++        }
++        if let Some(owner) = self.conversion.as_mut() {
++            if owner.is_unreconciled() { return Err(ValueError::invariant("canvas decoder receipt remains unreconciled")) }
++            if !self.conversion_closing { return Ok(copy(std::mem::size_of::<CanvasRasterConversion>())) }
++            if let Some(child) = owner.decoder_retirement() { if !child.terminal_is_empty() { return child.next_demand(body).map(|mut demand| { demand.copy_bytes = demand.copy_bytes.max(body); demand }) } }
++            if let Some(child) = owner.request_retirement() { if !child.terminal_is_empty() { return child.next_demand(body).map(|mut demand| { demand.copy_bytes = demand.copy_bytes.max(body); demand }) } }
++            if let Some(child) = owner.image_retirement() { if !child.terminal_is_empty() { return child.next_demand(body).map(|mut demand| { demand.copy_bytes = demand.copy_bytes.max(body); demand }) } }
++            if let Some(child) = owner.rejected() { if !child.terminal_is_empty() { return child.next_close_demands(body).map(quote) } }
++            if let Some(child) = owner.finalizer() { if !child.terminal_is_empty() { return child.next_close_demands(body).map(quote) } }
++            return Ok(copy(std::mem::size_of::<CanvasRasterConversion>()));
++        }
++        if self.pending_request.is_some() { return Ok(copy(std::mem::size_of::<Option<CanvasRasterRequest>>())) }
++        if !self.requests.terminal_is_empty() { return self.requests.next_demand(body).map(|mut demand| { demand.copy_bytes = demand.copy_bytes.max(body); demand }) }
++        Ok(Default::default())
++    }
++
++    pub fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> FrameCanvasRasterStep {
++        self.closing = true;
++        if self.unreconciled { return FrameCanvasRasterStep::Unreconciled(Default::default(), 0) }
++        if let Some(producer) = self.producer.as_mut() {
++            if !producer.terminal_is_empty() {
++                let Ok(quote) = producer.next_close_demands(effect.grant().maximum_copy_bytes) else { return FrameCanvasRasterStep::Fault("canvas producer close quote failed", Default::default()) };
++                if !frame_canvas_quote(effect, quote) { return FrameCanvasRasterStep::Pending(Default::default()) }
++                producer.begin_close(); return frame_canvas_close_result(producer.close_step(quote), &mut self.unreconciled);
++            }
++            let bytes = std::mem::size_of::<Option<semio_ui_prepared::PreparedRasterProducer>>();
++            if !frame_canvas_copy(effect, bytes) { return FrameCanvasRasterStep::Pending(Default::default()) }
++            self.producer = None; return FrameCanvasRasterStep::Pending(frame_canvas_progress(bytes));
++        }
++        if let Some(owner) = self.conversion.as_mut() {
++            if owner.is_unreconciled() { return FrameCanvasRasterStep::Unreconciled(Default::default(), 0) }
++            if !self.conversion_closing {
++                let bytes = std::mem::size_of::<CanvasRasterConversion>();
++                if !frame_canvas_copy(effect, bytes) { return FrameCanvasRasterStep::Pending(Default::default()) }
++                owner.begin_close(); self.conversion_closing = true;
++                return FrameCanvasRasterStep::Pending(frame_canvas_progress(bytes));
++            }
++            if let Some(child) = owner.decoder_retirement() { if !child.terminal_is_empty() { return frame_canvas_retire(child, effect, &mut self.unreconciled) } }
++            if let Some(child) = owner.request_retirement() { if !child.terminal_is_empty() { return frame_canvas_retire(child, effect, &mut self.unreconciled) } }
++            if let Some(child) = owner.image_retirement() { if !child.terminal_is_empty() { return frame_canvas_retire(child, effect, &mut self.unreconciled) } }
++            if let Some(child) = owner.rejected() { if !child.terminal_is_empty() {
++                let Ok(quote) = child.next_close_demands(effect.grant().maximum_copy_bytes) else { return FrameCanvasRasterStep::Fault("canvas rejected close quote failed", Default::default()) };
++                if !frame_canvas_quote(effect, quote) { return FrameCanvasRasterStep::Pending(Default::default()) }
++                return frame_canvas_close_result(child.close_step(quote), &mut self.unreconciled);
++            } }
++            if let Some(child) = owner.finalizer() { if !child.terminal_is_empty() {
++                let Ok(quote) = child.next_close_demands(effect.grant().maximum_copy_bytes) else { return FrameCanvasRasterStep::Fault("canvas finalizer close quote failed", Default::default()) };
++                if !frame_canvas_quote(effect, quote) { return FrameCanvasRasterStep::Pending(Default::default()) }
++                return frame_canvas_close_result(child.close_step(quote), &mut self.unreconciled);
++            } }
++            let bytes = std::mem::size_of::<CanvasRasterConversion>();
++            if !frame_canvas_copy(effect, bytes) { return FrameCanvasRasterStep::Pending(Default::default()) }
++            if owner.reap(effect.grant()).is_none() { return FrameCanvasRasterStep::Fault("canvas conversion close reap refused", frame_canvas_progress(bytes)) }
++            self.conversion = None; self.conversion_closing = false;
++            return FrameCanvasRasterStep::Pending(frame_canvas_progress(bytes));
++        }
++        if self.pending_request.is_some() {
++            let Some(requests) = self.requests.original_mut() else { return FrameCanvasRasterStep::Fault("canvas request owner unavailable", Default::default()) };
++            let bytes = std::mem::size_of::<Option<CanvasRasterRequest>>();
++            if !frame_canvas_copy(effect, bytes) { return FrameCanvasRasterStep::Pending(Default::default()) }
++            requests.restore_next_owned(self.pending_request.take().expect("owned request"));
++            return FrameCanvasRasterStep::Pending(frame_canvas_progress(bytes));
++        }
++        if !self.requests.terminal_is_empty() { return frame_canvas_retire(&mut self.requests, effect, &mut self.unreconciled) }
++        FrameCanvasRasterStep::Complete
++    }
++}
++
+ pub fn draw_checkerboard(draw: &mut semio_ui_draw_contract::DrawList, viewport: &Viewport, inner: Rect, theme: &Theme, extent: f32) {
+     let cell = 16.0;
+     let half = extent * 0.5;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🦀️.rs
+@@ -11,7 +11,7 @@
+ pub use packet_image_and_blend::{
+     canvas_apply_blend_mode, canvas_gradient_color_at, canvas_layer_should_render,
+     draw_checkerboard, queue_canvas_image_upload, queue_canvas_image_upload_sized,
+-    CANVAS2D_SELECTION_GLOW, CANVAS2D_SELECTION_RING,
++    CanvasRasterRequests, CanvasRasterRequest, CanvasRasterRequestError, CanvasRasterConversion, CanvasRasterConversionStep, FrameCanvasRasterConversion, FrameCanvasRasterStep, FrameCanvasPreallocatedStep, CANVAS2D_SELECTION_GLOW, CANVAS2D_SELECTION_RING,
+ };
+ 
+ #[path = "🔷️shape-fills-and-render/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎨️scene-canvas2d/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎨️scene-canvas2d/📦️packages/🦀️rust/Cargo.toml
+@@ -34,6 +34,7 @@
+ semio-framework-pixels = { path = "../../../../../../../../../../🔨️modules/🔲️pixels/📦️packages/🦀️rust" }
+ resvg = "0.45.1"
+ semio-framework-2d = { workspace = true }
++semio-framework-value = { workspace = true }
+ serde_json = "1.0.140"
+ tiny-skia = "0.11.4"
+ semio-ui-declaration = { path = "../../../../../../../../../../🔨️modules/🖱️ui/📜️declaration/📦️packages/🦀️rust" }

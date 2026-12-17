@@ -1,0 +1,5 @@
+[
+ {"id":"absolute-bun-script","argv":["repo","capacity","run","--memory=128","--","/registered/bun","reader.ts"],"want":["all"]},
+ {"id":"nested-repo-example","argv":["repo","capacity","run","--memory=6144","--","repo","tools","exec","bun","--","test","example.test.ts"],"want":["all"]},
+ {"id":"capacity-status","argv":["repo","capacity","status"],"want":["all"]}
+]

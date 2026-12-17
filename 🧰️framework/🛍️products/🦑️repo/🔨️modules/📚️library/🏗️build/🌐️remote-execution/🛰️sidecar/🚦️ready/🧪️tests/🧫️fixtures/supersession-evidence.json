@@ -1,0 +1,32 @@
+[
+  {
+    "id": "missing-payload",
+    "mutation": "none",
+    "payload": false,
+    "expected": false
+  },
+  {
+    "id": "tampered-body",
+    "mutation": "body",
+    "payload": true,
+    "expected": false
+  },
+  {
+    "id": "forged-signature",
+    "mutation": "signature",
+    "payload": true,
+    "expected": false
+  },
+  {
+    "id": "untrusted-origin",
+    "mutation": "origin",
+    "payload": true,
+    "expected": false
+  },
+  {
+    "id": "verified-payload",
+    "mutation": "none",
+    "payload": true,
+    "expected": true
+  }
+]

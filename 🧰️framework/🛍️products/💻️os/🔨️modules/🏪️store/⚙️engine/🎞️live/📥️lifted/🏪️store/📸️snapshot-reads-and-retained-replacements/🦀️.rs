@@ -75,8 +75,13 @@ where
         Ok(SnapshotRead::new(owner,lease))
     }
 
+    /// 🪞️ Borrows the authoritative snapshot owner without changing its shared count.
+    pub fn snapshot_owner_ref<'a>(&'a self, store_wire: &'a StoreWire<P, Mutation>) -> &'a Arc<P> {
+        store_wire.durable_group_read_root().map_or_else(|| &*self.current, |root| root.current.as_ref().expect("unadopted durable group root retains its current snapshot"))
+    }
+
     pub fn snapshot_owner(&self, store_wire: &StoreWire<P, Mutation>) -> Arc<P> {
-        store_wire.durable_group_read_root().map_or_else(|| Arc::clone(&*self.current), |root| Arc::clone(root.current.as_ref().expect("unadopted durable group root retains its current snapshot")))
+        Arc::clone(self.snapshot_owner_ref(store_wire))
     }
 
     /// 🧵️ Captures the immutable event-maintained snapshot root in O(1).

@@ -20,6 +20,7 @@
       ],
       "properties": {
         "kind": {
+          "$comment": "unrendered: lock, module, derive, debug (findings render under `<kind>.<code>`, not `row.<kind>`)",
           "enum": [
             "lines",
             "crate",

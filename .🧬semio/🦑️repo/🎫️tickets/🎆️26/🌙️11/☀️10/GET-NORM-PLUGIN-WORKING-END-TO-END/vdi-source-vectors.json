@@ -1,0 +1,72 @@
+{
+  "limits": {
+    "maxFileBytes": 64,
+    "maxRecords": 8,
+    "maxFieldBytes": 16
+  },
+  "cases": [
+    {
+      "id": "mixed",
+      "hex": "3031303b33353b3230303830313b41434d453b0d0a3130303b410a0a3939393bff",
+      "sheet": "3335",
+      "edition": "323030383031",
+      "supplier": "41434d45",
+      "rows": [
+        "3031303b33353b3230303830313b41434d453b0d0a",
+        "3130303b410a",
+        "0a",
+        "3939393bff"
+      ]
+    },
+    {
+      "id": "no-final-newline",
+      "hex": "3031303b32393b3230323030373b55",
+      "sheet": "3239",
+      "edition": "323032303037",
+      "supplier": "55",
+      "rows": [
+        "3031303b32393b3230323030373b55"
+      ]
+    },
+    {
+      "id": "wrong-header",
+      "hex": "3130303b33353b3230303830313b41",
+      "error": "header"
+    },
+    {
+      "id": "short-header",
+      "hex": "3031303b33353b323030383031",
+      "error": "header"
+    },
+    {
+      "id": "file-limit",
+      "hex": "3031303b33353b3230303830313b41",
+      "limits": {
+        "maxFileBytes": 4,
+        "maxRecords": 8,
+        "maxFieldBytes": 16
+      },
+      "error": "file-limit"
+    },
+    {
+      "id": "field-limit",
+      "hex": "3031303b33353b3230303830313b4c4f4e47",
+      "limits": {
+        "maxFileBytes": 64,
+        "maxRecords": 8,
+        "maxFieldBytes": 3
+      },
+      "error": "field-limit"
+    },
+    {
+      "id": "record-limit",
+      "hex": "3031303b33353b3230303830313b410a3130303b410a",
+      "limits": {
+        "maxFileBytes": 64,
+        "maxRecords": 1,
+        "maxFieldBytes": 16
+      },
+      "error": "record-limit"
+    }
+  ]
+}

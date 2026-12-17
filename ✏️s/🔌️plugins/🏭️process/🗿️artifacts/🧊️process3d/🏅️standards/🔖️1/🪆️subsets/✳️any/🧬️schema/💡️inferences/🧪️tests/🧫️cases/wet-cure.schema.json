@@ -1,0 +1,140 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "machineId",
+    "capabilityId",
+    "cases",
+    "timeline"
+  ],
+  "properties": {
+    "machineId": {
+      "const": "curingSystem"
+    },
+    "capabilityId": {
+      "const": "wetCure"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "durationSeconds",
+          "enabled",
+          "stockVolume",
+          "expectedVolume",
+          "expectedMoistCuringSeconds",
+          "stockWidth",
+          "stockDepth",
+          "blanketWidth",
+          "blanketDepth",
+          "coverageAccepted"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "durationSeconds": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "stockVolume": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "expectedVolume": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "expectedMoistCuringSeconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "stockWidth": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "stockDepth": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "blanketWidth": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "blanketDepth": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "coverageAccepted": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "timeline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "steps",
+        "cursors"
+      ],
+      "properties": {
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "durationSeconds",
+              "enabled",
+              "index"
+            ],
+            "properties": {
+              "durationSeconds": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "cursors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "index",
+              "expectedMoistCuringSeconds"
+            ],
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "expectedMoistCuringSeconds": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

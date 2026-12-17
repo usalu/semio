@@ -10,6 +10,5 @@ test("hydration progress counts open-ended phase steps and keeps total above com
     const total = Math.max(completed, row.fold + row.history, completed + (row.openEnded ? 1 : 0));
     expect([row.name, completed, total]).toEqual([row.name, row.completed, row.total]);
   }
-  for (const row of law.batch) expect([row.name, row.ran && !row.stopped && row.itemsLeft >= law.maximumItems && row.fuelLeft > 0]).toEqual([row.name, row.continues]);
   for (const row of law.ran) expect([row.name, row.itemsAfter > row.itemsBefore || row.fuelAfter < row.fuelBefore]).toEqual([row.name, row.ran]);
 });

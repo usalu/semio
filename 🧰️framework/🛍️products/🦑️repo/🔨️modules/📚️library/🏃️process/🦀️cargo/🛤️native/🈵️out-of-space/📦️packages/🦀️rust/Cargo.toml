@@ -1,0 +1,26 @@
+[package]
+name = "semio-framework-repo-cargo-out-of-space"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+workspace = "../../../../../../../../../../.."
+description = "The recovery of a Cargo launch from a full disk: the disk-full detection, the retries of a full command and the critical free bytes of the host volume."
+
+[package.metadata.semio]
+role = "framework"
+id = "repo-cargo-out-of-space"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-cargo-lanes = { path = "../../../🛤️lanes/📦️packages/🦀️rust" }
+serde_json.workspace = true
+
+[dev-dependencies]
+regex = "1"

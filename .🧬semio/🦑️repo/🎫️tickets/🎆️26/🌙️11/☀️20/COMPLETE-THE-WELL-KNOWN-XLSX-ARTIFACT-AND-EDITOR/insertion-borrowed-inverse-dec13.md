@@ -1,0 +1,7 @@
+# Borrowed Insertion Inverse Source
+
+The isolated `🗑️generated/insertion-view` fragments stage the next authority boundary. `target.rs` adapts target admission and issuer checks to a `WorksheetReadView`, retaining the original methods as delegates. `proof.rs` defines a reserved revision output with private owner fields, authenticated inverse source and a paid retirement handback of its exact target, pinned snapshot alias, node, control and result. The inverse requires a published successful revision, the same reserved snapshot and current Store view, matching generation, revision, lease, binding and owner. `transfer.rs` stages corresponding paid reserved creation receipt, authentication and borrowed finish by adapting existing transfer logic and preserving formula pointer, length and capacity checks.
+
+The reserved output has no public constructor or publisher. It is not yet issued: the actual revision future and driver must create it from the exact selected target, snapshot alias, node and control, verify their identities, publish only in the existing funded transition, and return the alias for its controlled release. The staging does not change the existing owned insertion output and is not a finished reserved path.
+
+Run `20261213T025802274Z-99370-h6qz2s` passed a light structural check for identity, publication, digest, paid transfer and retirement gates. This is not a Rust typecheck, execution, or native proof. Integration, driver wiring, result and cancellation tests remain required. No live product source changed.

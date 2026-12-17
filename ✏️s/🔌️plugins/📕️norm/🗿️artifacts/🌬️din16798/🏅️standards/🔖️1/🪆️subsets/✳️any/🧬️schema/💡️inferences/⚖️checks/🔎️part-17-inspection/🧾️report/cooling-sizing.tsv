@@ -1,0 +1,10 @@
+method	applicability	scope	assessmentMethod	factors	conclusion	uncertainty	inspector	reference	expected
+method2	applicable	Building A	Design review	Load and inventory	Suitable	Estimated load	Engineer	Review	info
+method2	applicable	Building A	Design review	Load and inventory	Suitable		Engineer	Review	unverified
+method2	applicable	Building A		Load and inventory	Suitable	Estimate	Engineer	Review	unverified
+method2	applicable	Building A	Design review		Suitable	Estimate	Engineer	Review	unverified
+method2	notApplicable	Building A	Site review	No cooling	Not applicable	No uncertainty stated	Engineer	Review	info
+method2	inaccessible	Building A		No access		Unknown	Engineer	Review	unverified
+method2	unknown								unverified
+method1	applicable	Building A	Design review	Load	Suitable	Estimate	Engineer	Review	absent
+	applicable	Building A	Design review	Load	Suitable	Estimate	Engineer	Review	absent

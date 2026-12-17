@@ -1,0 +1,5 @@
+# Energy Draft Selector Preflight
+
+The Energy monthly PV and extended thermal-bridge tests previously addressed fixed textarea IDs derived from the authored draft key. The current surface bridge uses the owning window's surface for the TextEditor DOM ID and retains the authored draft ID as the UI node key. Both tests now find the textbox by role within their respective `data-ui-node-key`; bridge value polling uses the same authored scope. The bilingual value, save, result and remove assertions remain intact.
+
+The current bridge parser accepts the test's localized category, coverage, decimal and unlisted evidence; the PV codec recognizes its bilingual presets and emits its canonical monthly draft. This is a source review, not a workflow result. Discovery run `20261212T144657060Z-81014-bl12za` loaded both files and enumerated four cases, all skipped because no hosted URL was supplied. The test runner exited 1 because zero tests executed. A fresh Energy host is required; shared TextEditor dirty-state behavior remains under separate investigation.

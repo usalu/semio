@@ -1,0 +1,14 @@
+{
+  "seeds": [
+    { "style": "reverse", "nodes": 1024, "prefixBytes": 4090, "references": [1023, 0, 511, 5] },
+    { "style": "permuted", "nodes": 1023, "prefixBytes": 6, "references": [0, 1022, 777, 5], "additionalLookups": { "count": 8192, "stride": 17 } },
+    { "style": "ascending", "nodes": 257, "prefixBytes": 0, "references": [1, 0, 256, 200] },
+    { "style": "same-prefix", "nodes": 11, "prefixBytes": 0, "references": [0, 1, 8, 10] },
+    { "style": "ascending", "nodes": 1, "prefixBytes": 1, "references": [0] },
+    { "style": "ascending", "nodes": 0, "prefixBytes": 0, "references": [] }
+  ],
+  "explicit": [
+    { "ids": ["z", "zä", "é", "é", "é", "ä", "é😀", "😀", "😀a"], "references": ["é", "missing", "zä", "😀a"] },
+    { "ids": ["short", "shorter", "shortest", "longer", "long", "short"], "references": ["short", "long", "lo", ""] }
+  ]
+}

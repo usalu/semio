@@ -8,7 +8,7 @@
     "Policy": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "limits", "budget", "headroom", "cancel", "registry", "clean", "capabilities", "faults"],
+      "required": ["version", "limits", "budget", "headroom", "cancel", "registry", "clean", "capabilities", "faults", "fallback"],
       "properties": {
         "version": {"const": 1},
         "limits": {
@@ -51,7 +51,8 @@
           "properties": {"namePattern": {"type": "string", "minLength": 1}, "maximumNames": {"type": "integer", "minimum": 1}}
         },
         "capabilities": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$"}},
-        "faults": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z-]{0,31}$"}}
+        "faults": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z-]{0,31}$"}},
+        "fallback": {"description": "EN: The faults after which `repo fleet run --on any` runs the operation on this machine instead (no worker could take it; a worker named by the caller is never replaced by this machine); every other fault stays a refusal. The environment variable switches it off with `off`. DE: Die Fehler, nach denen `repo fleet run --on any` die Operation stattdessen auf dieser Maschine ausführt (kein Worker konnte sie annehmen; ein vom Aufrufer genannter Worker wird nie durch diese Maschine ersetzt); jeder andere Fehler bleibt eine Ablehnung. Die Umgebungsvariable schaltet es mit `off` ab.", "type": "object", "additionalProperties": false, "required": ["faults", "variable", "off", "worker"], "properties": {"faults": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "variable": {"type": "string"}, "off": {"type": "string"}, "worker": {"type": "string"}}}
       }
     },
     "Value": {
@@ -208,7 +209,8 @@
     "registry": {"directory": "f/remote-operations", "maximumAgeSeconds": 172800, "watchKind": "remote-operation"},
     "clean": {"namePattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", "maximumNames": 32},
     "capabilities": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "cargo", "clean"],
-    "faults": ["refused-operation", "refused-argument", "refused-overlay", "no-capability", "no-headroom", "not-ready", "behind", "base", "failed", "result-identity", "cancelled", "timeout", "too-large", "adoption", "upload-timeout", "fleet-store-full", "unavailable", "worker-observation-missing", "worker-observation-timeout", "worker-registration-missing", "worker-registration-ambiguous", "worker-platform-invalid", "worker-checkout-unavailable", "worker-claimed", "worker-unknown"]
+    "faults": ["refused-operation", "refused-argument", "refused-overlay", "no-capability", "no-headroom", "not-ready", "behind", "base", "failed", "result-identity", "cancelled", "timeout", "too-large", "adoption", "upload-timeout", "fleet-store-full", "unavailable", "worker-observation-missing", "worker-observation-timeout", "worker-registration-missing", "worker-registration-ambiguous", "worker-platform-invalid", "worker-checkout-unavailable", "worker-claimed", "worker-unknown"],
+    "fallback": {"faults": ["worker-checkout-unavailable"], "variable": "SEMIO_FLEET_RUN_FALLBACK", "off": "off", "worker": "local"}
   },
   "messages": {
     "en": {
@@ -252,6 +254,7 @@
       "line.rate": ", {rate} per minute",
       "line.eta": ", about {eta} left",
       "line.done": "{operation} finished on {worker} in {seconds} s.",
+      "line.fallback-local": "{operation}: no worker could take it ({reason}); running locally instead.",
       "line.test-receipt-unverified": "Could not verify the test result from {worker}.",
       "line.adopted": "Sealed graph generation {generation} ({owners} owners) adopted from {worker} by digest {digest}.",
       "line.cleaned": "Removed {count} folder(s) of {base}: {names}.",
@@ -303,6 +306,7 @@
       "line.rate": ", {rate} pro Minute",
       "line.eta": ", noch etwa {eta}",
       "line.done": "{operation} auf {worker} in {seconds} s beendet.",
+      "line.fallback-local": "{operation}: kein Worker konnte sie annehmen ({reason}); läuft stattdessen lokal.",
       "line.test-receipt-unverified": "Das Testergebnis von {worker} konnte nicht verifiziert werden.",
       "line.adopted": "Versiegelte Graph-Generation {generation} ({owners} Owner) von {worker} über den Digest {digest} übernommen.",
       "line.cleaned": "{count} Ordner von {base} entfernt: {names}.",

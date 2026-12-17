@@ -1,0 +1,56 @@
+[
+  {
+    "name": "live frame",
+    "requested": true,
+    "live": true,
+    "cancel_alias": false,
+    "generation": false,
+    "receipt": false,
+    "retire": true
+  },
+  {
+    "name": "cancel alias held",
+    "requested": true,
+    "live": false,
+    "cancel_alias": true,
+    "generation": false,
+    "receipt": false,
+    "retire": true
+  },
+  {
+    "name": "stale presentation generation",
+    "requested": true,
+    "live": false,
+    "cancel_alias": false,
+    "generation": true,
+    "receipt": false,
+    "retire": true
+  },
+  {
+    "name": "refused receipt held",
+    "requested": true,
+    "live": false,
+    "cancel_alias": false,
+    "generation": false,
+    "receipt": true,
+    "retire": true
+  },
+  {
+    "name": "frame custody empty",
+    "requested": true,
+    "live": false,
+    "cancel_alias": false,
+    "generation": false,
+    "receipt": false,
+    "retire": false
+  },
+  {
+    "name": "no pending component close",
+    "requested": false,
+    "live": true,
+    "cancel_alias": false,
+    "generation": true,
+    "receipt": false,
+    "retire": false
+  }
+]

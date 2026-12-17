@@ -1,0 +1,11 @@
+--- 🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs
++++ 🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs
+@@ -124,7 +124,7 @@
+    return Ok((self.progress(),receipt));
+   }
+   let mut receipt=RetainedCloneProgress::default();let mut charged=0u64;let budget=effect.remaining_work_units().unwrap_or(0);
+-  for _ in 0..grant.maximum_items{if matches!(self.phase,"complete"|"transferred")||charged>=budget{break;}let copy=self.next_copy_byte_demand();let capacity=self.next_capacity_byte_demand();if grant.maximum_depth<1||copy>grant.maximum_copy_bytes.saturating_sub(receipt.copied_bytes)||capacity>grant.maximum_capacity_bytes.saturating_sub(receipt.retained_capacity_bytes){break;}let needed=match self.phase{"entropy"=>1024,"transform"=>64,"markers"=>32,"tables"=>2,_=>1};if budget-charged<needed{break}let work=match self.step(budget-charged){Ok(work)=>work,Err(error)=>{self.failure=Some(error);let _=effect.performed(charged+1);return Err(error);}};charged+=work;self.work+=work;receipt.copied_items+=1;receipt.copied_bytes+=copy;receipt.retained_capacity_bytes+=capacity;}
++  for _ in 0..grant.maximum_items{if matches!(self.phase,"complete"|"transferred")||charged>=budget{break;}let copy=self.next_copy_byte_demand();let capacity=self.next_capacity_byte_demand();if grant.maximum_depth<1||copy>grant.maximum_copy_bytes.saturating_sub(receipt.copied_bytes)||capacity>grant.maximum_capacity_bytes.saturating_sub(receipt.retained_capacity_bytes){break;}let needed=match self.phase{"entropy"=>1024,"transform"=>64,"markers"=>32,"tables"=>2,_=>1};if budget-charged<needed{break}let work=match self.step(budget-charged){Ok(work)=>work,Err(error)=>{self.failure=Some(error);let _=effect.performed(charged+1);return Err(error);}};charged+=work;self.work+=work;receipt.copied_items+=1;receipt.copied_bytes+=copy;receipt.retained_capacity_bytes+=capacity;if matches!(self.phase,"allocate"|"initialize"){break;}}
+   if charged>0{if let Err(error)=Self::record(effect,charged){self.failure=Some(error);return Err(error);}}
+   Ok((self.progress(),receipt))
+  }

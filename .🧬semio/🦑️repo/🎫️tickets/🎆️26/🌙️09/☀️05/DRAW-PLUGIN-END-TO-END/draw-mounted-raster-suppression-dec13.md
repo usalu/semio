@@ -1,0 +1,29 @@
+# Mounted Raster Suppression and Content Discard
+
+The current staged candidate `wgpu-mounted-canvas-raster-content-discard-dec13.zip` has SHA-256 `2c4a86d5ff4eb52caa681f1f26c8b8a16f611858645a1bbb5ca57428021dcf85`. The coordinator journal at `1797191318621-000000-g1-m12` and 1,241 subsequent events verified 237 guarded sources and eight supplemental sources. It preserved 24 local divergences. The retired worktree was left untouched.
+
+## Draw and texture ownership
+
+A stable asset key may be used by several draws and may resolve to a texture from an earlier frame. Dropping only the new producer leaves the old texture drawable. The staged pass removes each matching raster instance from the primary and overlay draw lists, including both raster lanes in each draw list. Removal happens before render packet construction, so existing packet execution and retention enumerate the same surviving entries. The pass compacts each lane in order and pays for one tail removal at a time. It allocates no storage, keeps vector backing in place, and returns the dropped keys’ allocation bytes in the original receipt. Comparison is capped at 32 bytes per turn and verifies the actual Work wallet before recording work.
+
+The original regression failed because rejected keys remained in the exact archived draw and keep paths. The current native fixture passed five tests with the original retained effect and thin vector-backed draw owners. The tests cover repeated keys, overlay, common-prefix comparisons, independent order, one-below-quote Work and retained grants, and pause/resume before and after the first actual removal. Run `20261213T200001421Z-11690-s90y95` records the results. [Suppression fixture report](mounted-raster-suppression-stage-dec13.md)
+
+## Conversion and scheduler
+
+The mounted patch borrows the active request’s key throughout suppression. It then admits a local discard under freshly checked Work and copy credits and retires only that conversion. Normal collection resumes with later requests still owned. Infrastructure and unreconciled accounting failures continue to fail the frame. The standalone conversion fixture passed seven tests for this intermediate classifier, including valid requests on both sides of an unsupported source and normal cancellation during local discard. Run `20261213T195831443Z-10203-f8duxb` records the results.
+
+This candidate classifies unsupported source as content. The image decode API still collapses malformed data and infrastructure under the same error variant, so malformed PNG and JPEG still follow the frame-failure path. The guarded mounted patch and proven draw and conversion areas need a combined test, including stale texture retirement after commit. Product JPEG admission remains disabled and no source-matched runtime or mounted GPU test has completed.
+
+Live native caller code gives a fresh default operation 67,108,864 Work units and reserves 8,388,608 for cleanup. The initial business offer exceeds JPEG’s 1,024-unit block quote. Near lifetime exhaustion and under a constrained caller, the mounted worker still needs a way to make progress or terminate when an indivisible child quote remains unaffordable. The browser offer is independently supplied by its caller.
+
+The local capacity sample recorded normal memory pressure and about 8.6 GiB available. The managed Rust image reported zero free and zero reclaimable bytes while capacity maintenance was running. This distinguishes the current build restriction from the earlier memory stall. The existing broker’s memory and process guard and the remaining held-admission logging question are documented in the [fleet admission audit](fleet-admission-readonly-2026-12-13.md).
+
+A late decode failure can occur after the request’s key has moved into its prepared raster reservation. The intermediate stage’s borrowed-key test covers failures before that move. The classifier follow-up must borrow the reservation’s actual key for late failures before malformed-source suppression can be admitted.
+
+## Canonical JPEG admission and malformed replacements
+
+The successor `wgpu-mounted-canvas-raster-jpeg-admitted-dec13.zip` has SHA-256 `2cea99c1ee868c2a93cd5790f76611f1c8265228e093b5c66e07bb282f6d7b56`. It includes typed codec errors, a borrowed reservation key for late failures, canonical JPEG admission, and the two exhaustive PNG error adaptations for GLB textures and reserved raster imports. The adaptations preserve their existing invalid-content projections. Coordinator replay applied 2,430 later events and verified 239 source bases and eight supplemental sources, with no mismatch and all 24 divergent local files preserved.
+
+The exact archived mounted scheduler and conversion passed four native sequence tests with the candidate’s JPEG admission in place. The tests covered an unsupported source, corrupt PNG between valid PNGs, corrupt PNG followed by valid JPEG, and truncated JPEG followed by valid JPEG. They checked that bad keys were absent from both draw owners before local discard, the preceding producer remained, the following valid producer was admitted, and the lease was acknowledged. JPEG pixels matched the Sharp oracle. Run `20261213T200900028Z-19283-u1r759` records the results. The test reuses the real original job wallet, mounted scheduling, source decoders and frame conversion with structural draw, prepared input and lease fixtures. It does not execute WGPU presentation. [Mounted sequence fixture](mounted-raster-content-sequence-dec13.md)
+
+Unclassified binary-source failures and ambiguous inflater failures remain infrastructure refusals. The source-matched runtime build still has no verified route. Local memory was normal with 8,335 MiB available, the managed Rust image still reported zero free bytes, and the remote execution probe returned Unauthorized. The candidate is staged in the ticket and has not been applied to the live replica.

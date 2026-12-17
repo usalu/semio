@@ -1,0 +1,23 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs	
+@@ -255,7 +255,18 @@
+ 
+ /// 🛤️ Renders the live swept footprint of the captured routed-pass anchor and cursor.
+ pub fn render_with_route_placement(snapshot: &Process3dSnapshot, config: &Process3dConfig, active_utility: &str, selected_ids: &[String], hovered_ids: &[String], granularity: &str, position: Option<[f64; 3]>, chosen: Option<(&str, &str)>, anchor: Option<[f64; 3]>, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
+-    let assessment = position.and_then(|position| placement::assess_placement(snapshot, active_utility, chosen, position));
++    let mut assessment = position.and_then(|position| placement::assess_placement(snapshot, active_utility, chosen, position));
++    if let Some(assessment) = assessment.as_mut().filter(|assessment| matches!(assessment.measure, semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ToolChange { .. })) {
++        let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(snapshot);
++        let input = semio_s_artifact_process_process3d_kit::piece_actions::placement_input(snapshot, selected_ids);
++        let after_producer = semio_s_artifact_process_process3d_model::snapshot::piece_producer(&input).and_then(|(producer, _)| snapshot.step_payloads.iter().position(|step| step.id == producer)).map_or(0, |index| index + 1);
++        let cursor = config.resolved_up_to.unwrap_or(scene.steps.len()).min(scene.steps.len()).max(after_producer);
++        if semio_s_artifact_process_process3d_inferences::validate_tool_change_at(&scene, cursor, &input, &assessment.measure).is_err() {
++            use semio_s_artifact_process_process3d_model::snapshot::{CatalogText, Comparison, ParameterUnit, RuleSeverity};
++            assessment.preview.state = semio_s_artifact_process_process3d_panels::preview::PreviewState::Blocked;
++            assessment.preview.outcomes.push(semio_s_artifact_process_process3d_inferences::RuleOutcome { rule_id: "probe-contact".into(), severity: RuleSeverity::Error, passed: false, has_comparison: false, actual: 0.0, required: 0.0, comparison: Comparison::AtLeast, unit: ParameterUnit::Length, message: CatalogText::new("The probe cannot contact this face or the changer cannot reach it.", "Die Tastkugel kann diese Fläche nicht berühren oder der Wechsler erreicht sie nicht.") });
++        }
++    }
+     let labels = <semio_s_artifact_process_process3d_kit::editor::process3d::terminology::Process3dLabels as semio_ui_locale::AppLabels>::labels(locale, semio_ui_locale::Terminology::Native);
+     let mut notice = assessment.as_ref().and_then(|assessment| placement::notice_of(assessment, labels));
+     let active_tool = chosen.filter(|_| placement::is_placement_utility(active_utility))

@@ -1,0 +1,14 @@
+# Dense Replacement Mutation Page and Store Boundaries
+
+The registered Store needs a resumable preparation for `ReplaceArrayCells`. Generic typed pages and `Emit.artifact_mutation_pages` carry the original leaves. They do not calculate the worksheet replacement, its inverse or its recalculation. The registered array-publication route currently covers array creation and cache updates. Dense replacement currently uses the cold preparation factory. It has no resumable Store preparation.
+
+The synchronous `replace_array_cells_plan` validates the worksheet address and revision, the exact existing group, and one distinct value per coordinate including vacant cells. It preserves styled blanks, removes unstyled blanks as needed and avoids redundant writes. Publication consists of the worksheet replacement and the inverse with the exact original worksheet XML and resulting worksheet revision. No-op replacement produces no inverse. These are the expected results for a paid implementation under the same Store semantics. The cold planner's whole-worksheet clones and scans need bounded work if called through the reserved route.
+
+The unfinished handoff between authoring and Store has two distinct checks:
+
+1. The occupied paste mutation page currently pairs `SetCell` leaves with authenticated logical points. Its scalar receipt binds the donated cell address. A dense group leaf requires its own receipt from the original issuer, binding the exact output slot, source scope, complete rectangle, worksheet address and vector, with a matching group position in the authored prefix. Recalculation must be able to visit exact group cells within grants. The group should use its existing vector and bounds so the position sidecar never allocates a duplicate coordinate array.
+2. Keep the pair pending if payment completion is refused after a move. Recover settlement before advancing. On cancellation, return the position pages and mutation pages under the original source and retire the actual holder of the mutation. The generic `WorksheetMutationEmission` allocator and `ArtifactMutationPages` own the page storage. The existing scalar pair observer provides the tested retry pattern.
+
+The next acceptance case needs registered paste, successful and cancelled Store preparation, atomic forward and inverse publication, independent reopen, and undo and redo. Use the existing sparse-array law cases and independent Calamine output to compare the resulting cells and cache values. A typed page move alone cannot satisfy that case.
+
+Source evidence is in staged `paste-edit-positions/positioned-emission.rs`, `occupied-edit-joined/page-append.rs` and `paste-dense-scalar-donation/mutation-transfer.rs` under the ticket generated folder. The canonical product paths are `🧬️mutations/🧭️canonical-edit/🦀️.rs`, `🧬️mutations/🧮️replace-array-cells/🦀️.rs`, and `✏️editor/🧵️retained-source/array-publication.rs` in the isolated overlay.

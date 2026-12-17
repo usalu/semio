@@ -17,6 +17,12 @@ export function buildBooleanOptionV1(args:readonly string[],name:string|readonly
   return selected;
 }
 
+/** 🔭️ A task request that only produces the plan and never executes task arguments. */
+export function planOnlyInvocationV1(args:readonly string[]):boolean {
+  const boundary=args.indexOf("--"),head=boundary<0?args:args.slice(0,boundary);
+  return buildBooleanOptionV1(head,"dry-run")===true||head.some(argument=>argument==="--graph"||argument.startsWith("--graph="));
+}
+
 /** 🧺️ Retains repeatable option occurrences in order without reading literal task arguments. */
 export function buildOptionsV1(args:readonly string[],names:readonly string[]):string[] {
   const selected:string[]=[];

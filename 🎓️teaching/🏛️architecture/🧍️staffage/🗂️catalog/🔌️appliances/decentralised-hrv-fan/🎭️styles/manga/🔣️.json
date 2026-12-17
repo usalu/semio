@@ -235,6 +235,170 @@
           "proportions": {"en": "Five curved blades stand in front of a ceramic storage core inside the wall sleeve.", "de": "Fünf gebogene Schaufeln liegen vor dem keramischen Speicherkern in der Wandhülse."},
           "omitted": {"en": "Fine wear marks.", "de": "Feine Gebrauchsspuren."}
         }
+      },
+      "500": {
+       "status": "authored",
+       "denominator": 500,
+       "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+       "geometry": {
+        "elevation": [
+         {
+          "id": "tray",
+          "bone": "plate",
+          "role": "body",
+          "z": 4.462,
+          "filled": true,
+          "tone": 0.97,
+          "kind": "poly",
+          "points": [[-0.13, -0.13], [0.13, -0.13], [0.13, 0.13], [-0.13, 0.13]],
+          "closed": true,
+          "swatch": "white"
+         },
+         {
+          "id": "sleeve",
+          "bone": "ring",
+          "role": "body",
+          "z": 4.511,
+          "filled": true,
+          "tone": 0.8,
+          "kind": "ellipse",
+          "cx": 0.0,
+          "cy": 0.0,
+          "rx": 0.098,
+          "ry": 0.098,
+          "swatch": "tone-light"
+         },
+         {
+          "id": "opening",
+          "bone": "ring",
+          "role": "body",
+          "z": 5.43,
+          "filled": true,
+          "tone": 0.04,
+          "kind": "ellipse",
+          "cx": 0.0,
+          "cy": 0.0,
+          "rx": 0.075,
+          "ry": 0.075,
+          "swatch": "black"
+         }
+        ],
+        "front": [
+         {
+          "id": "tray",
+          "bone": "plate",
+          "role": "body",
+          "z": 5.0,
+          "filled": true,
+          "tone": 0.97,
+          "kind": "poly",
+          "points": [[-0.12, -0.13], [-0.111, -0.13], [-0.111, 0.13], [-0.12, 0.13]],
+          "closed": true,
+          "swatch": "white"
+         },
+         {
+          "id": "sleeve",
+          "bone": "ring",
+          "role": "body",
+          "z": 5.003,
+          "filled": true,
+          "tone": 0.8,
+          "kind": "poly",
+          "points": [[-0.112, -0.098], [0.108, -0.098], [0.108, 0.098], [-0.112, 0.098]],
+          "closed": true,
+          "swatch": "tone-light"
+         },
+         {
+          "id": "shadow",
+          "bone": "ring",
+          "role": "body",
+          "z": 6,
+          "filled": true,
+          "tone": 0.04,
+          "kind": "poly",
+          "points": [[-0.112, -0.098], [0.108, -0.098], [0.108, -0.03], [-0.112, -0.052]],
+          "closed": true,
+          "swatch": "black"
+         },
+         {
+          "id": "blades",
+          "bone": "rotor",
+          "role": "body",
+          "z": 5.023,
+          "filled": true,
+          "tone": 0.97,
+          "kind": "poly",
+          "points": [[0.103, -0.071], [0.127, -0.071], [0.127, 0.075], [0.103, 0.075]],
+          "closed": true,
+          "swatch": "white"
+         }
+        ],
+        "plan": [
+         {
+          "id": "tray",
+          "bone": "plate",
+          "role": "body",
+          "z": 5.0,
+          "filled": true,
+          "tone": 0.97,
+          "kind": "poly",
+          "points": [[-0.13, -0.12], [0.13, -0.12], [0.13, -0.111], [-0.13, -0.111]],
+          "closed": true,
+          "swatch": "white"
+         },
+         {
+          "id": "sleeve",
+          "bone": "ring",
+          "role": "body",
+          "z": 5.003,
+          "filled": true,
+          "tone": 0.8,
+          "kind": "poly",
+          "points": [[-0.098, -0.112], [0.098, -0.112], [0.098, 0.108], [-0.098, 0.108]],
+          "closed": true,
+          "swatch": "tone-light"
+         },
+         {
+          "id": "shadow",
+          "bone": "ring",
+          "role": "body",
+          "z": 6,
+          "filled": true,
+          "tone": 0.04,
+          "kind": "poly",
+          "points": [[0.03, -0.112], [0.098, -0.112], [0.098, 0.108], [0.052, 0.108]],
+          "closed": true,
+          "swatch": "black"
+         },
+         {
+          "id": "blades",
+          "bone": "rotor",
+          "role": "body",
+          "z": 5.017,
+          "filled": true,
+          "tone": 0.97,
+          "kind": "poly",
+          "points": [[-0.07, 0.103], [0.077, 0.103], [0.077, 0.127], [-0.07, 0.127]],
+          "closed": true,
+          "swatch": "white"
+         }
+        ]
+       },
+       "decisions": {
+        "essence": {
+         "en": "A white square with a toned ring and a black hole: the sign of a wall fan.",
+         "de": "Ein weißes Quadrat mit gerastertem Ring und schwarzem Loch: das Zeichen eines Wandlüfters."
+        },
+        "proportions": {
+         "en": "Extents of the styled body; from the side the sleeve carries a black shadow plane on its lower third.",
+         "de": "Maße des Stilkörpers; von der Seite trägt die Hülse eine schwarze Schattenfläche im unteren Drittel."
+        },
+        "simplified": {
+         "en": "Blades and heels are one white block behind the sleeve; core face and hub merge into the black opening.",
+         "de": "Schaufeln und Fersen sind ein weißer Block hinter der Hülse; Kernfläche und Nabe gehen in der schwarzen Öffnung auf."
+        },
+        "omitted": {"en": "Single blades, glints, hatching.", "de": "Einzelne Schaufeln, Glanzlichter, Schraffur."}
+       }
       }
     },
     "volumes": {

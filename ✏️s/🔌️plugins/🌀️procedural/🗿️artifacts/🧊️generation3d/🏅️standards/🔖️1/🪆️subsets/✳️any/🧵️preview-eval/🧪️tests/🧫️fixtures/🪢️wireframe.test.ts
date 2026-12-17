@@ -11,8 +11,8 @@ test("wireframe keeps isolated points and matches the indexed surface edges", ()
         pointGeometry.setAttribute("position", new Float32BufferAttribute(fixture.point.positions, 3));
         const point = new Points(pointGeometry, pointMaterial);
         point.geometry.computeBoundingBox();
-        expect(point.geometry.boundingBox?.min.toArray()).toEqual(fixture.point.positions);
-        expect(point.geometry.boundingBox?.max.toArray()).toEqual(fixture.point.positions);
+        expect(point.geometry.boundingBox?.min.toArray() as unknown).toEqual(fixture.point.positions);
+        expect(point.geometry.boundingBox?.max.toArray() as unknown).toEqual(fixture.point.positions);
         expect(fixture.point.componentRefs.vertex.map(value => BigInt(value).toString())).toEqual(fixture.point.componentRefs.vertex);
         surface.setAttribute("position", new Float32BufferAttribute(fixture.positions, 3));
         surface.setIndex(fixture.indices);

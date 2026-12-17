@@ -1,0 +1,83 @@
+{
+  "toolName": "plan_task",
+  "target": "fixture:build",
+  "expectedArgv": [
+    "run",
+    "fixture:build",
+    "--dry-run"
+  ],
+  "dataCases": [
+    {
+      "valid": true,
+      "data": {
+        "tasks": {
+          "roots": [
+            "fixture:build"
+          ],
+          "tasks": {
+            "fixture:build": {
+              "id": "fixture:build",
+              "target": {
+                "project": "fixture",
+                "target": "build"
+              }
+            }
+          },
+          "dependencies": {
+            "fixture:build": []
+          }
+        }
+      }
+    },
+    {
+      "valid": true,
+      "data": {
+        "tasks": {
+          "roots": [],
+          "tasks": {},
+          "dependencies": {}
+        }
+      }
+    },
+    {
+      "valid": false,
+      "data": {
+        "tasks": {
+          "roots": [],
+          "tasks": {
+            "key": {
+              "id": "key",
+              "target": {
+                "project": "fixture"
+              }
+            }
+          },
+          "dependencies": {}
+        }
+      }
+    },
+    {
+      "valid": false,
+      "data": {
+        "tasks": {
+          "roots": [],
+          "tasks": {},
+          "dependencies": {
+            "key": [
+              ""
+            ]
+          }
+        }
+      }
+    },
+    {
+      "valid": false,
+      "data": {
+        "tasks": {
+          "roots": [],
+          "tasks": {}
+        }
+      }
+    }
+  ]
+}

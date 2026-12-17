@@ -496,6 +496,17 @@
    "expected": null
   }
  ],
+ "deadRecovery": [
+ {"name": "a recovery inside its deadline is kept", "state": "recovering", "atMs": 1000, "deadlineMs": 61000, "nowMs": 100000, "nativeSealedRun": false, "expected": "keep"},
+ {"name": "a recovery past its deadline but inside the grace is kept", "state": "recovering", "atMs": 1000, "deadlineMs": 61000, "nowMs": 120999, "nativeSealedRun": false, "expected": "keep"},
+ {"name": "a recovery past deadline and grace is abandoned", "state": "recovering", "atMs": 1000, "deadlineMs": 61000, "nowMs": 121000, "nativeSealedRun": false, "expected": "abandon"},
+ {"name": "a recovery without a deadline is abandoned after the legacy deadline plus grace", "state": "recovering", "atMs": 1000, "deadlineMs": null, "nowMs": 961000, "nativeSealedRun": false, "expected": "abandon"},
+ {"name": "a recovery without a deadline is kept before it", "state": "recovering", "atMs": 1000, "deadlineMs": null, "nowMs": 960999, "nativeSealedRun": false, "expected": "keep"},
+ {"name": "a recovering record at the restart step with a native engine and a waiting request is abandoned at once", "state": "recovering", "atMs": 1000, "deadlineMs": 61000, "nowMs": 2000, "nativeSealedRun": true, "expected": "abandon"},
+ {"name": "an exhausted record is never touched", "state": "exhausted", "atMs": 1000, "deadlineMs": null, "nowMs": 9999999, "nativeSealedRun": true, "expected": "keep"},
+ {"name": "a recovered record is never touched", "state": "recovered", "atMs": 1000, "deadlineMs": null, "nowMs": 9999999, "nativeSealedRun": false, "expected": "keep"},
+ {"name": "a waiting record is never touched", "state": "waiting", "atMs": 1000, "deadlineMs": null, "nowMs": 9999999, "nativeSealedRun": true, "expected": "keep"}
+ ],
  "channelBackoff": [
   {
    "attempts": 1,

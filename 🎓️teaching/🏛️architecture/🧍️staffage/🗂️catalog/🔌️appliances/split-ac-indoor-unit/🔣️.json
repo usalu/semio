@@ -1214,28 +1214,35 @@
         }
       },
       "500": {
-        "status": "unavailable",
-        "cause": "below-printable-feature",
+        "status": "authored",
         "denominator": 500,
-        "reason": {
-          "en": "At 1:500 the unit is 0.58 mm tall and 0.42 mm deep and its 8 mm discharge flap 0.016 mm thick; its form shrinks to a dot below every print profile.",
-          "de": "Bei 1:500 ist das Gerät 0,58 mm hoch und 0,42 mm tief und seine 8 mm dicke Ausblasklappe 0,016 mm; seine Form schrumpft unter jedem Druckprofil zu einem Punkt."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.18, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "casing", "bone": "unit", "role": "body", "z": 1, "filled": true, "tone": 0.88, "material": "abs-white", "regions": ["casing", "intake-grille"], "kind": "poly", "points": [[0.0, 0.0], [0.095, 0.0], [0.11, 0.001], [0.136, 0.017], [0.16, 0.031], [0.179, 0.0505], [0.199, 0.066], [0.207, 0.09], [0.21, 0.115], [0.21, 0.255], [0.2053, 0.2725], [0.1925, 0.2853], [0.175, 0.29], [0.0, 0.29]], "closed": true},
+            {"id": "vane", "bone": "vane", "role": "body", "z": 2, "filled": true, "tone": 0.6, "material": "abs-grey", "region": "discharge-vane", "kind": "poly", "points": [[0.0, -0.011], [0.04, -0.013], [0.078, -0.008], [0.079, 0.006], [0.04, 0.007], [0.0, 0.009]], "closed": true}
+          ],
+          "front": [
+            {"id": "casing", "bone": "unit", "role": "body", "z": 1, "filled": true, "tone": 0.88, "material": "abs-white", "region": "casing", "kind": "rect", "x": -0.425, "y": 0.0, "w": 0.85, "h": 0.29},
+            {"id": "discharge-vane", "bone": "vane", "role": "body", "z": 2, "filled": true, "tone": 0.6, "material": "abs-grey", "region": "discharge-vane", "kind": "poly", "points": [[0.0, -0.011], [0.04, -0.013], [0.078, -0.008], [0.079, 0.006], [0.04, 0.007], [0.0, 0.009]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.392, "z1": 0.392}}
+          ],
+          "plan": [
+            {"id": "plan-casing", "bone": "unit", "role": "body", "z": 1, "filled": true, "tone": 0.88, "material": "abs-white", "region": "casing", "kind": "rect", "x": 0.0, "y": -0.425, "w": 0.21, "h": 0.85},
+            {"id": "plan-grille", "bone": "unit", "role": "body", "z": 2, "filled": true, "tone": 0.3, "material": "abs-grey", "region": "intake-grille", "kind": "rect", "x": 0.03, "y": -0.395, "w": 0.105, "h": 0.79}
+          ]
         },
-        "limitingFeature": {
-          "en": "Discharge flap thickness of 0.008 m",
-          "de": "Dicke der Ausblasklappe von 0,008 m"
-        },
-        "limitingSizeM": 0.008,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
-          },
-          {
-            "kind": "scale",
-            "denominator": 100
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "The 1:500 model, 0.42 mm by 0.58 mm from the side and 1.7 mm long: the casing D with the flap as a grey sliver under its belly in the side elevation, a plain bar with the flap band along its lower edge in front and the outline with the dark grille field in plan.", "de": "Das Modell 1:500, von der Seite 0,42 mm mal 0,58 mm und 1,7 mm lang: das Gehäuse-D mit der Klappe als grauem Span unter dem Bauch in der Seitenansicht, ein schlichter Balken mit dem Klappenband an der Unterkante in der Vorderansicht und die Kontur mit dem dunklen Gitterfeld in der Draufsicht."},
+          "retained": {"en": "Casing with flat back and top, the 115 mm lower radius in five steps, the flap on its hinge and the grille field on top.", "de": "Gehäuse mit flacher Rück- und Oberseite, der untere Radius von 115 mm in fünf Schritten, die Klappe an ihrem Gelenk und das Gitterfeld obenauf."},
+          "merged": {"en": "Panel, rims, side covers and the seat of the flap merge into the casing outline; the grille bars are one field.", "de": "Blende, Ränder, Seitendeckel und der Sitz der Klappe gehen in der Gehäusekontur auf; die Gitterstäbe sind ein Feld."},
+          "omitted": {"en": "Panel line, display, rims and louvres; the top view omits the flap under the casing.", "de": "Blendenlinie, Anzeige, Ränder und Lamellen; die Draufsicht lässt die Klappe unter dem Gehäuse weg."},
+          "thinElements": {"en": "The 8 to 5 mm flap is drawn 20 mm thick (0.04 mm on paper) so that fill and the 0.18 mm pen reach the 0.2 mm feature width.", "de": "Die 8 bis 5 mm dicke Klappe ist 20 mm dick gezeichnet (0,04 mm auf Papier), damit Füllung und 0,18-mm-Stift die Merkmalsbreite von 0,2 mm erreichen."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Casing 0.88, flap 0.6, grille 0.3; outline 0.18 mm.", "de": "Gehäuse 0,88, Klappe 0,6, Gitter 0,3; Kontur 0,18 mm."},
+          "overlays": {"en": "Casing, grille and flap carry their regions.", "de": "Gehäuse, Gitter und Klappe tragen ihre Regionen."}
+        }
       }
     },
     "symbols": [],

@@ -76,7 +76,7 @@ export function isArtifactCompilerTempfailV1(error:unknown):boolean{
 
 /** 🔁️ A failed Cargo pass that ended only on units that waited too long for compiler admission or memory (`[admission-tempfail]`): its `cause` is the typed evidence, so the run is entered again by the progress policy of `retryArtifactCompilerTempfailV1`; recognized through `isArtifactCompilerTempfailV1` like every other carrier of the evidence. */
 export class AdmissionTempfailErrorV1 extends Error{
- constructor(message:string){super(message,{cause:cargoAdmissionTempfailEvidenceV1()});this.name="AdmissionTempfailErrorV1";}
+ constructor(message:string,readonly original?:unknown){super(message,{cause:cargoAdmissionTempfailEvidenceV1()});this.name="AdmissionTempfailErrorV1";}
 }
 
 /** 🧮️ Collects the failure facts of the output lines of one Cargo run (`failureLineV1`, plus any plain compiler error line): `only` once a unit waited too long and nothing else failed. */

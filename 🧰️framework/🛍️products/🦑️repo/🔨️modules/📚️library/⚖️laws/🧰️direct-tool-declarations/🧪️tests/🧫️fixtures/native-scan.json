@@ -1,0 +1,63 @@
+{
+ "files": [
+  {
+   "path": "a.sh",
+   "text": "﻿# comment\r\ncargo test; bun run x\r\n"
+  },
+  {
+   "path": ".devcontainer/Dockerfile",
+   "text": "RUN node test.js\nRUN bun test\n"
+  },
+  {
+   "path": "x/🧫️fixtures/example.sh",
+   "text": "cargo test\n"
+  },
+  {
+   "path": "ignore.rs",
+   "text": "cargo test\n"
+  }
+ ],
+ "listing": [
+  ".devcontainer/Dockerfile",
+  "absent.sh",
+  "x/🧫️fixtures/example.sh",
+  "a.sh",
+  "ignore.rs"
+ ],
+ "expected": {
+  "scanned": 2,
+  "findings": [
+   {
+    "path": ".devcontainer/Dockerfile",
+    "line": 2,
+    "tool": "bun",
+    "word": "bun",
+    "command": "bun test",
+    "kind": "container-file",
+    "context": "line",
+    "allowed": null
+   },
+   {
+    "path": "a.sh",
+    "line": 2,
+    "tool": "cargo",
+    "word": "cargo",
+    "command": "cargo test; bun run x",
+    "kind": "shell-script",
+    "context": "line",
+    "allowed": null
+   },
+   {
+    "path": "a.sh",
+    "line": 2,
+    "tool": "bun",
+    "word": "bun",
+    "command": "cargo test; bun run x",
+    "kind": "shell-script",
+    "context": "line",
+    "allowed": null
+   }
+  ],
+  "allowed": 1
+ }
+}

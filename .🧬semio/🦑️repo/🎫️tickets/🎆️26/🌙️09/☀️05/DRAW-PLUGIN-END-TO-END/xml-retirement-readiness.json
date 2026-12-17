@@ -1,0 +1,1 @@
+{"cases":[{"size":0,"fail_at":null,"visits":0,"ready":true},{"size":1,"fail_at":null,"visits":1,"ready":true},{"size":10000,"fail_at":null,"visits":10000,"ready":true},{"size":10000,"fail_at":3,"visits":4,"ready":false}]}

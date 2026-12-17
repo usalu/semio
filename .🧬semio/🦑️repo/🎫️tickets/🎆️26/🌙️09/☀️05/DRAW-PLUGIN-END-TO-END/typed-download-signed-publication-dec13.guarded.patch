@@ -1,0 +1,42 @@
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📤️publication/🟦️.ts
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📤️publication/🟦️.ts
+@@ -33,7 +33,7 @@
+   | "setPanel" | "setActiveUtility" | "setActiveTool" | "notify" | "clipboardWrite" | "openDialog" | "requestFileOpen" | "downloadMediaExport";
+ export type BrowserActorHostEffectV1 = {
+   [Key in BrowserActorHostEffectKeyV1]: Extract<Effect, Readonly<Record<Key, unknown>>>;
+-}[BrowserActorHostEffectKeyV1];
++}[BrowserActorHostEffectKeyV1] | { readonly downloadTypedOperation: Readonly<{ filename:string; mimeType:string; encoding:"identity"|"base64"; origin:Readonly<{receiver:number;operation:string;generation:string;sequence:number;attempt:number}> }> };
+ 
+ function record(value: unknown): Readonly<Record<string, unknown>> {
+   if (value === null || typeof value !== "object" || Array.isArray(value) || Object.getPrototypeOf(value) !== Object.prototype) throw new Error("browser-actor-publication: invalid object");
+@@ -183,6 +183,14 @@
+         ...(args === undefined ? {} : { args }),
+         ...(maxFileBytes === undefined ? {} : { maxFileBytes: integer(maxFileBytes, 0xffffffff) }),
+       } };
++    }
++    case "downloadTypedOperation": {
++      const row = exact(data, ["filename", "mimeType", "encoding", "origin"]);
++      const origin = exact(row.origin, ["receiver", "operation", "generation", "sequence", "attempt"]);
++      const u64 = (value: unknown) => { if (typeof value !== "string" || !/^(0|[1-9][0-9]{0,19})$/u.test(value) || BigInt(value)>0xffffffffffffffffn) throw new Error("signed-download-origin-invalid"); return value; };
++      const operation = u64(origin.operation), generation = u64(origin.generation);
++      if (operation === "0" || (row.encoding !== "identity" && row.encoding !== "base64")) throw new Error("signed-download-origin-invalid");
++      return { downloadTypedOperation: { filename:text(row.filename),mimeType:text(row.mimeType),encoding:row.encoding,origin:{receiver:integer(origin.receiver,0xffffffff),operation,generation,sequence:integer(origin.sequence,0xffffffff),attempt:integer(origin.attempt,255)} } };
+     }
+     case "downloadMediaExport": {
+       const { filename, mimeType, data: contents, encoding } = exact(data, ["filename", "mimeType", "data"], ["encoding"]);
+@@ -385,6 +393,15 @@
+   }
+ }
+ 
++/** 🧾 Encodes a token-only signed notification; the captured local port never crosses Pack. */
++export function encodeSignedTypedDownloadV1(row: { readonly token: { readonly receiver:number; readonly operation:bigint; readonly generation:bigint; readonly sequence:number; readonly attempt:number }; readonly metadata: { readonly filename:string; readonly mimeType:string; readonly encoding:"identity"|"base64" } }): readonly number[] {
++  const {token,metadata}=row;
++  const effect=projection({downloadTypedOperation:{filename:metadata.filename,mimeType:metadata.mimeType,encoding:metadata.encoding,origin:{...token,operation:token.operation.toString(),generation:token.generation.toString()}}});
++  const encoded=encodePackValue(effect);
++  if (encoded.length>BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES) throw new Error("signed-download-notification-too-large");
++  return Array.from(encoded);
++}
++
+ /** 💡️ Converts exact WIT intents into host effects without guest callback or document authority. */
+ export function encodeBrowserActorHostEffectV1(value: unknown): readonly number[] {
+   const effect = projection(projectWireEffect(value));

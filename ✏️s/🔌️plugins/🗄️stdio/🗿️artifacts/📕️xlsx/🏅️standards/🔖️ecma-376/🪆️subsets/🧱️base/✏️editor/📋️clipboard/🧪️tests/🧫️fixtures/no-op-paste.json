@@ -1,0 +1,7 @@
+{
+  "unchanged": "Name\t10\n\t20\n\t=SUM(B1:B2)",
+  "changed": "Name\t10\n\t50\n\t=SUM(B1:B2)",
+  "input": 50,
+  "formula": "SUM(B1:B2)",
+  "cache": 60
+}

@@ -329,11 +329,10 @@ impl LauncherState {
         outcome
     }
 
-    /// 🖱️ Selects the line `item` of the form; a second click on the start line starts.
+    /// 🖱️ Selects a form line or activates the visible Start control.
     pub fn click(&mut self, widget: &mut WidgetState, item: usize) -> Outcome {
         if self.stage == Stage::Confirm {
-            let start = self.form.as_ref().map(|form| self.form_layout(form, labels(self.locale)).1[form.start_slot()] + 1);
-            return if start == Some(self.offset + item) { self.apply(widget, Input::Activate) } else { Outcome::Idle };
+            return if item == 0 { self.apply(widget, Input::Activate) } else { Outcome::Idle };
         }
         if self.stage != Stage::Configure { return Outcome::Idle; }
         let line = self.offset + item;
@@ -549,9 +548,11 @@ impl LauncherState {
                 self.window(lines, focus, input, placeholder, caption)
             }
             (Stage::Confirm, Some(form)) => {
-                let (mut lines, _) = self.form_lines(form, text);
+                let (mut lines, slots) = self.form_layout(form, text);
+                lines.remove(slots[form.start_slot()]);
                 let command = self.registry.as_ref().and_then(|registry| registry.entries().get(form.entry)).and_then(|entry| entry.title.as_ref()).map(|title| title.get(self.locale).to_string()).unwrap_or_else(|| self.preview(form).map_or_else(|_| form.id.clone(), |launch| dashboard_labels::window_title(&launch.label, self.locale)));
-                lines.insert(0, text.confirm_prompt.fill(&[("command", &command)]).into_string());
+                let prompt = text.confirm_prompt.fill(&[("command", &command)]);
+                lines.insert(0, format!("[ {} ] · {}", text.form_start.as_str(), prompt.as_str()));
                 self.window(lines, 0, String::new(), String::new(), text.form_mutating.as_str().to_string())
             }
             _ => Screen::default(),

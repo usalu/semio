@@ -1,0 +1,5 @@
+{
+  "interactions": 70,
+  "maxReservationsAfterEach": 0,
+  "followupCommand": "shell.windowActivate"
+}

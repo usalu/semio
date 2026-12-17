@@ -1283,7 +1283,8 @@
         "🧪️tests/🎯️source-roster",
         "🧪️tests/🏗️native",
         "🧪️tests/🏭️generate-class",
-        "🧪️tests/🧬️policy-literals"
+        "🧪️tests/🧬️policy-literals",
+        "🧪️tests/🔣️policy-files"
       ],
       "platforms": [
         "darwin",

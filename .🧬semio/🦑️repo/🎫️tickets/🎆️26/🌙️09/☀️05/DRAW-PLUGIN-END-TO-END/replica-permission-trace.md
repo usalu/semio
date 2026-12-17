@@ -1,0 +1,9 @@
+# Replica Permission Trace
+
+On 2026-12-10, the Draw verification watcher observed three source directories revert simultaneously to mode 0666 at approximately 13:19:33, 13:20:35 and 13:21:56. This trace did not capture the responsible chmod syscall or prove its process identity.
+
+`repo replica status --json` reported a running native replica daemon PID 47197 from snapshot code `e1bd80397be8`, with pending code `07d3ac0ae911` refused previously and not adopted automatically. The status reported shared-source trust lost, blocked health and 370,719 incoming events. Source changes therefore do not establish that the running daemon contains the fix. Fleet source status also reported scheduler 401 and several reader timeouts.
+
+The current TypeScript replica materialise sweep calls `unlinkOwnedLeafV1` for displaced entries; that helper tries unlink first and only changes a proven single-link regular file through a checked descriptor. The ticket regression `replica-displaced-mode.test.ts` exercises a displaced directory symlink and verifies that the target retains mode 0755. This is relevant evidence for the symlink-following failure mode, not proof that the currently running native daemon issued these chmods. Other replica TypeScript cleanup paths in `packgate` and `consolidate` still contain `chmod(file, 0o666)`; their path and file-type guarantees must be inspected before attributing these changes to them.
+
+Next: correlate the next mode change with a permitted macOS filesystem audit or syscall trace, determine the actual running executable and version, and inspect its cleanup path and candidate staging symlinks. Fix the active writer at source with unlink-first and no-follow regular-file checks, validate against a directory symlink and hardlinks, then deploy through the normal replica update process and verify the adopted version and stable directory modes. Do not restart or replace the daemon while the active verification is running.

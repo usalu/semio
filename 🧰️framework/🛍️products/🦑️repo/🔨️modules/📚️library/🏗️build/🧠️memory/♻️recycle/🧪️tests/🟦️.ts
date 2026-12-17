@@ -3,7 +3,7 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import schema from "../🧬️schema/🔣️.json";
-import {SLICE_RECYCLE_POLICY_V1 as policy,sliceRecycleCarriedV1,sliceRecycleDecisionV1,sliceRecycleEnvironmentV1,sliceRecycleErrorV1,sliceRecycleHeapMegabytesV1,sliceRecycleOfV1} from "../🟨️.mjs";
+import {SLICE_RECYCLE_POLICY_V1 as policy,sliceRecycleCarriedV1,sliceRecycleDecisionV1,sliceRecycleEnvironmentV1,sliceRecycleErrorV1,sliceRecycleHeapMegabytesV1,sliceRecycleOfV1,sliceFootprintBytesV1,sliceFootprintRecycleDecisionV1} from "../🟨️.mjs";
 
 const MiB=1048576,environment=sliceRecycleEnvironmentV1(undefined);
 
@@ -98,4 +98,23 @@ test("the handover message states the scaled limit that ended the worker, not th
  expect(decision.limitMegabytes).toBe(1638);
  const error=sliceRecycleErrorV1({decision,round:1,passes:1,owners:1});
  expect(error.message).toContain("above 1638 MB");expect(error.recycle.limitMegabytes).toBe(1638);
+});
+
+test("footprint recycle: a worker above its own budget after a collection hands the remaining owners over, otherwise it stays",()=>{
+ const budgetBytes=2850*MiB,base={environment,budgetBytes,remaining:600};
+ expect(sliceFootprintBytesV1({heapUsed:1540*MiB,external:1100*MiB})).toBe(2640*MiB);
+ expect(sliceFootprintRecycleDecisionV1({...base,footprintBytes:2640*MiB})).toBeUndefined();
+ expect(sliceFootprintRecycleDecisionV1({...base,footprintBytes:3158*MiB})).toEqual({heapMegabytes:3158,limitMegabytes:2850,recycles:1});
+ expect(sliceFootprintRecycleDecisionV1({...base,footprintBytes:3158*MiB,remaining:0})).toBeUndefined();
+ expect(sliceFootprintRecycleDecisionV1({...base,environment:{},footprintBytes:3158*MiB})).toBeUndefined();
+ expect(sliceFootprintRecycleDecisionV1({...base,footprintBytes:Number.NaN})).toBeUndefined();
+});
+
+test("footprint recycle: bounded by the maximum and never repeated by a fresh worker that is not smaller",()=>{
+ const base={budgetBytes:2850*MiB,remaining:10,footprintBytes:3100*MiB},spent={...environment,...sliceRecycleEnvironmentV1({recycles:policy.maximumRecycles,round:0,passes:0,owners:5,heapMegabytes:4000})};
+ expect(sliceFootprintRecycleDecisionV1({...base,environment:spent})).toBeUndefined();
+ const once={...environment,...sliceRecycleEnvironmentV1({recycles:1,round:0,passes:0,owners:5,heapMegabytes:3200})};
+ expect(sliceFootprintRecycleDecisionV1({...base,environment:once})).toBeUndefined();
+ expect(sliceFootprintRecycleDecisionV1({...base,environment:once,footprintBytes:2860*MiB})).toEqual({heapMegabytes:2860,limitMegabytes:2850,recycles:2});
+ expect(policy.footprintEveryOwners).toBeGreaterThan(0);
 });

@@ -46,7 +46,7 @@ A provenance pass (`📜️provenance.py`) found 27 local-work rows with no line
 |---|---|---|
 | take-local | 300 | written |
 | merged (diff3, clean) | 12 | written |
-| delete (WFC-END-TO-END ticket renamed fleet-wide) | 160 | deleted |
+| delete (WFC-END-TO-END ticket renamed fleet-wide) | 160 | deleted locally, superseded: g1-server re-put the folder at 19:39, so the replica restored it (see Follow-up) |
 | conflict | 28 | resolved by hand or agent (below) |
 | contained | 14 | nothing to do |
 | review-fleet-absent | 4 | dropped: the adopt module was deleted fleet-wide |
@@ -100,7 +100,25 @@ Results:
 
 The full list of applied paths is in `🔣️merge-applied.tsv`. For a while the job context facade lacked the `LawHygiene` / `register_law_reset` exports. I added them temporarily; the owning agent then added them itself, and I removed my duplicate. The hub workspace cannot resolve its targets on this worker until the `🗄️stdio/🤖️generated/🧪️editor-laws` generator runs; nothing in the merge touched that.
 
+## Follow-up Audit (2026-12-15)
+
+**All merged paths match the fleet.** `🔣️merge-applied.tsv` was checked against the store journal and the newest folded snapshot.
+- Take-local: 300. 284 are g1-m20's own latest puts; on the other 16, another origin built on top.
+- Merged: 12.
+- Conflicts: 28. 13 kept the fleet version, so nothing was published.
+- Lockfiles: 13. The wfc `Cargo.lock` equals g1-server's snapshot put `a2e5b9af…`. The older g1-m02 segment event, whose blob is compacted, does not apply.
+
+**The 160 WFC-END-TO-END deletes never reached the fleet.** g1-server re-put the folder at 19:39 CET on Dec 14, before my local deletes at about 20:00, and the replica restored all 160 byte-identical. The fleet keeps both `WFC-END-TO-END` and `WFC-PRODUCTION-READY-END-TO-END`. Removing the old folder is the WFC ticket owner's decision.
+
+**Peer deletes: there is nothing to confirm.** `repo replica confirm --origin=g1-m07` and `--origin=g1-m13` both report that nothing is paused or quarantined.
+- The 66 held g1-m07 deletes in `.cache/f/held-stale.jsonl` were stale. g1-server and g1-m14/m15/m12/m03 re-put every one of those paths within seconds of the delete. Applying them would remove live files, so they correctly stay held.
+- The g1-m13 `publish-held` finding is limited to `.git/objects` puts from a retired machine running code below the fleet's publish floor (level 0, floor 3). It clears when g1-m13 runs newer code, or once it is decommissioned.
+
+**Replica drain.** After the handover restarts, the daemon re-applies the fleet tree at about 30 changes/s. The incoming queue went from 436,516 to 267,241 between 16:15 and 18:20 CET. The tree walk grows by about 22k paths every 18 minutes. The boot-program `refused-same-version` errors in the replica log come from another origin's unfinished `boot.mjs` edit, which did not raise `bootVersionV1`; they are not related to this ticket.
+
+**Build verification.** A `check --tests` on the wfc workspace waited 2 hours in the capacity gate and never got memory: the graph service (1.5 GB) and gc hold this 16 GB worker below the 3.3 GB floor. The run was cancelled. Whole-tree builds are re-run after the drain (below).
+
 ## Open Points
 
-- **Quarantined peer deletes** need `repo replica confirm`: 26 from g1-m13 and 1 from g1-m07.
+- **Peer deletes:** resolved. Nothing to confirm; the held g1-m07 deletes are stale and must stay held (see Follow-up Audit).
 - **The engine fix** needs a coordinator native publish.

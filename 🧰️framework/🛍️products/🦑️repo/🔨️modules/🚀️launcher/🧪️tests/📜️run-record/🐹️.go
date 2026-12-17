@@ -12,12 +12,52 @@ import (
 	"encoding/json"
 	"io"
 	"os"
-	"runtime"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
 )
+
+// 🔐️TestWindowsRunACLFixture applies the shared owner and ACE policy without requiring Windows.
+func TestWindowsRunACLFixture(t *testing.T) {
+	raw, err := os.ReadFile("../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🧪️tests/🧫️fixtures/windows-storage.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []struct {
+		Name     string
+		Facts    runWindowsPrivateFacts
+		Admitted bool
+	}
+	if err := json.Unmarshal(raw, &cases); err != nil || len(cases) == 0 {
+		t.Fatalf("Windows run-storage fixture unreadable: %v", err)
+	}
+	for _, row := range cases {
+		if got := runPrivateACLAdmitted(row.Facts); got != row.Admitted {
+			t.Errorf("%s: got %v, want %v", row.Name, got, row.Admitted)
+		}
+	}
+}
+
+// 🪟️TestWindowsRunRefusesUnprotectedRecords checks that an inherited directory receives no settlement write.
+func TestWindowsRunRefusesUnprotectedRecords(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		return
+	}
+	path := t.TempDir()
+	record := filepath.Join(path, runRecordFile)
+	original := []byte("{\"version\":1,\"state\":\"running\"}\n")
+	if err := os.WriteFile(record, original, runPrivateFileMode); err != nil {
+		t.Fatal(err)
+	}
+	if err := FinishRun(path, 0, time.Now); err != nil {
+		t.Fatal(err)
+	}
+	if stored, err := os.ReadFile(record); err != nil || string(stored) != string(original) {
+		t.Fatalf("unprotected record changed: %v", err)
+	}
+}
 
 func runEnvironment(values map[string]string) Environment {
 	return func(name string) string { return values[name] }
@@ -75,6 +115,10 @@ func TestRunPolicyEqualsTheSchema(t *testing.T) {
 					MaximumCommand       int      `json:"maximumCommandCharacters"`
 					MaximumOutput        int64    `json:"maximumOutputBytes"`
 					TruncatedLine        string   `json:"truncatedLine"`
+					PrivateStorage       struct {
+						DirectoryMode uint32 `json:"directoryMode"`
+						FileMode      uint32 `json:"fileMode"`
+					} `json:"privateStorage"`
 				} `json:"const"`
 			} `json:"Policy"`
 			Messages struct {
@@ -88,6 +132,9 @@ func TestRunPolicyEqualsTheSchema(t *testing.T) {
 		t.Fatal("schema unreadable")
 	}
 	p := schema.Definitions.Policy.Const
+	if p.PrivateStorage.DirectoryMode != runPrivateDirectoryMode || p.PrivateStorage.FileMode != runPrivateFileMode {
+		t.Fatalf("declared private modes %+v differ from Go", p.PrivateStorage)
+	}
 	if strings.Join(p.Directory, "/") != strings.Join(runsDirectory, "/") || p.RecordFile != runRecordFile || p.OutputFile != runOutputFile || p.TicketDirectory != runTicketDirectory || p.TicketReferenceFile != runTicketReferenceFile || p.EnvironmentID != runEnvironmentID || p.EnvironmentDirectory != runEnvironmentDirectory || p.IDPattern != runIDPattern.String() || p.RandomCharacters != runRandomCharacters || p.MaximumCommand != runMaximumCommand || p.MaximumOutput != runMaximumOutput || p.TruncatedLine != runTruncatedLine {
 		t.Fatalf("declared %+v differs from the Go spelling", p)
 	}
@@ -134,6 +181,33 @@ func TestStartRunWritesTheCentralRecord(t *testing.T) {
 	}
 	if err := FinishRun(run.Directory, 3, func() time.Time { return at.Add(5 * time.Second) }); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := StartRun(env, checkout, "replacement", 4242, func() time.Time { return at }, func() string { return "k3j9x1" }, ticket); !os.IsExist(err) {
+		t.Fatalf("existing run must be refused: %v", err)
+	}
+	if runtime.GOOS == "windows" {
+		owned, err := openRunStorage(run.Directory)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer owned.close()
+		if _, err := owned.readRecord(); err != nil {
+			t.Fatal(err)
+		}
+		output, err := owned.openOutput()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := output.Close(); err != nil {
+			t.Fatal(err)
+		}
+	} else {
+		for path, mode := range map[string]os.FileMode{run.Directory: runPrivateDirectoryMode, run.OutputPath: runPrivateFileMode, filepath.Join(run.Directory, runRecordFile): runPrivateFileMode} {
+			info, err := os.Stat(path)
+			if err != nil || info.Mode().Perm() != mode {
+				t.Fatalf("private storage mode for %s: %v (%v)", path, info, err)
+			}
+		}
 	}
 	if record := read(); record["state"] != "finished" || record["exitCode"] != float64(3) || record["finishedAtMs"] != float64(1796000005123) {
 		t.Fatalf("finished record %v", record)
@@ -198,6 +272,35 @@ func TestRunChildOutputLandsInTheLog(t *testing.T) {
 	}
 	if err := FinishRun(run.Directory, 0, time.Now); err != nil {
 		t.Fatal(err)
+	}
+	stored, err := os.ReadFile(filepath.Join(run.Directory, runRecordFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile("../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🧪️tests/🧫️fixtures/capture.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var record RunRecord
+	var fixture struct {
+		Cases []struct {
+			Expected RunCapture `json:"expected"`
+		} `json:"cases"`
+	}
+	if json.Unmarshal(stored, &record) != nil || json.Unmarshal(raw, &fixture) != nil || record.Capture == nil {
+		t.Fatal("run capture evidence is missing")
+	}
+	cases := 0
+	for _, row := range fixture.Cases {
+		if row.Expected.Stdout.Route == "process-writer" {
+			cases++
+			if *record.Capture != row.Expected {
+				t.Fatalf("capture %+v, expected %+v", *record.Capture, row.Expected)
+			}
+		}
+	}
+	if cases != 1 {
+		t.Fatalf("expected one process-writer fixture, got %d", cases)
 	}
 	if out, _, closeLog := RunOutputWriters(environ, os.Getpid(), os.Stdout, os.Stderr); out != io.Writer(os.Stdout) {
 		t.Fatal("a finished run must not be copied into")

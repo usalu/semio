@@ -1,0 +1,9 @@
+case,source,present,width,height,queued
+outside_width,1,1,0,20,0
+outside_height,1,1,20,0,0
+empty_both,1,1,0,0,0
+visible_edge,1,1,1,1,1
+unclipped,1,0,0,0,1
+missing_image,0,0,0,0,0
+unsupported_source,2,1,5,5,0
+reentered,1,1,120,54,1

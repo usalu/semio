@@ -1,0 +1,213 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs
+@@ -197,7 +197,23 @@
+   cx.consume_fuel(1);
+   Ok(())
+  }
+- fn download_demands() -> RetirementDemand {
++ fn advance_output_batch(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++  let start = cx.retained_progress();
++  loop {
++   if self.phase != "output" || cx.should_yield() || cx.is_cancelled() { break; }
++   let before = cx.retained_progress();
++   if let Err(mut failure) = self.advance_output(cx) {
++    failure.effects.copied_items += before.copied_items - start.copied_items;
++    failure.effects.copied_bytes += before.copied_bytes - start.copied_bytes;
++    failure.effects.retained_capacity_bytes += before.retained_capacity_bytes - start.retained_capacity_bytes;
++    failure.effects.released_bytes += before.released_bytes - start.released_bytes;
++    return Err(failure);
++   }
++   if cx.retained_progress() == before || cx.semantic_step_limit().is_some() { break; }
++  }
++  Ok(cx.retained_progress() != start)
++ }
++ fn download_demands() -> RetirementDemand {
+   RetirementDemand { copy_bytes: size_of::<ArtifactDownloadOutput>() + ENCODING.len(), capacity_bytes: ENCODING.len(), depth: 1, ..Default::default() }
+  }
+  fn source_authority_matches(&self,generation:u64,revision:[u8;32])->bool{self.read.as_ref().is_some_and(|read|read.commit_authority_matches(generation,revision))||self.request.as_ref().is_some_and(|request|request.source.commit_authority_matches(generation,revision))||self.job.as_ref().is_some_and(|job|job.source_authority_matches(generation,revision))}
+@@ -261,17 +277,16 @@
+             });
+         }
+         if matches!(self.phase, "handoff-output" | "handoff-fault") { return self.handoff(cx); }
+-        if self.phase == "output" {
+-            let before = cx.retained_progress();
+-            self.advance_output(cx)?;
+-            let stage = self.phase;
+-            return Ok(if cx.retained_progress() == before {
+-                cx.note_silent_gate(stage, None);
+-                ArtifactCommandWorkStep::Pending { stage, preview: b"" }
+-            } else {
+-                ArtifactCommandWorkStep::Progress { stage, preview: b"" }
+-            });
+-        }
++        if self.phase == "output" {
++            let advanced = self.advance_output_batch(cx)?;
++            let stage = self.phase;
++            return Ok(if advanced {
++                ArtifactCommandWorkStep::Progress { stage, preview: b"" }
++            } else {
++                cx.note_silent_gate(stage, None);
++                ArtifactCommandWorkStep::Pending { stage, preview: b"" }
++            });
++        }
+         if self.phase == "publish" {
+             let demand = Self::download_demands();
+             if !cx.retained_work_can_enter(demand) {
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🧪️testkit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🧪️testkit/🦀️.rs
+@@ -65,6 +65,10 @@
+     work.output_demands()
+ }
+ 
+-pub fn advance_output(work: &mut Work, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++pub fn advance_output_batch(work: &mut Work, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++    work.advance_output_batch(cx)
++}
++
++pub fn advance_output(work: &mut Work, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+     work.advance_output(cx)
+ }
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🧪️tests/🔬️unit/🦀️.rs
+@@ -26,8 +26,139 @@
+         maximum_capacity_bytes: demand.capacity_bytes,
+         maximum_release_bytes: demand.release_bytes,
+         maximum_depth: demand.depth,
+-    }
+-}
++    }
++}
++#[test]
++fn export_batches_original_output_within_the_caller_grant() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📦️transport/🔣️.json")).unwrap();
++    let full = law["fullWord"].as_str().unwrap().repeat(law["fullWordCount"].as_u64().unwrap() as usize).into_bytes();
++    let tail = law["tail"].as_str().unwrap().as_bytes().to_vec();
++    let expected = format!("{}{}", law["encodedFullWord"].as_str().unwrap().repeat(law["fullWordCount"].as_u64().unwrap() as usize * 4), law["encodedTail"].as_str().unwrap());
++    let stock = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 26, maximum_capacity_bytes: 1 << 26, maximum_release_bytes: 1 << 26, maximum_depth: 128 };
++    let turn = RetainedCloneGrant { maximum_items: 128, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 24, maximum_depth: 128 };
++    let mut caller = OriginalJobFixtureCaller::admit(OperationId(0x4452455b), Generation(1), stock, || Some(0), u64::MAX, 1 << 24);
++    let mut crossings = Vec::new();
++    for batch in [false, true] {
++        let mut raw = OwnedSerializerOutput::empty();
++        raw.pages = [full.clone(), full.clone(), full.clone(), full.clone(), tail.clone()].into_iter().collect();
++        let mut work = testkit::work_with_output(raw);
++        let mut turns = 0;
++        while testkit::state(&work).stage != "publish" && turns < 100 {
++            caller.turn(turn, |cx| {
++                let before = cx.retained_progress();
++                if batch { assert!(testkit::advance_output_batch(&mut work, cx)?); }
++                else { testkit::advance_output(&mut work, cx)?; }
++                assert_ne!(cx.retained_progress(), before);
++                Ok(())
++            }).unwrap();
++            turns += 1;
++        }
++        assert_eq!(testkit::state(&work).stage, "publish");
++        crossings.push(turns);
++        let chunks = testkit::state(&work).chunks.unwrap();
++        let mut encoded = Vec::new();
++        while let Some(chunk) = chunks.take_chunk().unwrap() { encoded.extend(chunk); }
++        assert_eq!(encoded, expected.as_bytes());
++        begin_close(&mut work);
++        for _ in 0..100_000 {
++            if terminal_is_empty(&work) { break; }
++            let selected = grant(work.close_demands(4096).unwrap());
++            caller.turn(selected, |cx| cx.with_original_retirement(|cx| close_step(&mut work, cx))).unwrap();
++        }
++        assert!(terminal_is_empty(&work));
++    }
++    assert!(crossings[1] < crossings[0]);
++
++    let work_law: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📦️transport/⏱️work.json")).unwrap();
++    let fuel = work_law["cases"].as_array().unwrap().iter().find(|row| row["hostUnits"] == 7).unwrap()["fundedUnits"].as_u64().unwrap();
++    let mut raw = OwnedSerializerOutput::empty();
++    raw.pages = [full.clone(), full.clone(), full.clone(), full.clone(), tail.clone()].into_iter().collect();
++    let mut fueled = testkit::work_with_output(raw);
++    caller.turn(turn, |cx| cx.with_original_work_loan(fuel, u64::MAX, |cx| {
++        let before = cx.retained_progress();
++        assert!(testkit::advance_output_batch(&mut fueled, cx)?);
++        assert_eq!(cx.fuel_remaining(), 0);
++        assert_eq!(cx.retained_progress().copied_items - before.copied_items, fuel as usize);
++        assert_eq!(testkit::state(&fueled).stage, "output");
++        Ok(())
++    })).unwrap();
++    caller.turn(turn, |cx| cx.with_original_work_loan(fuel, u64::MAX, |cx| {
++        assert!(testkit::advance_output_batch(&mut fueled, cx)?);
++        assert_eq!(testkit::state(&fueled).stage, "publish");
++        Ok(())
++    })).unwrap();
++    let chunks = testkit::state(&fueled).chunks.unwrap();
++    let mut encoded = Vec::new();
++    while let Some(chunk) = chunks.take_chunk().unwrap() { encoded.extend(chunk); }
++    assert_eq!(encoded, expected.as_bytes());
++    begin_close(&mut fueled);
++    for _ in 0..100_000 {
++        if terminal_is_empty(&fueled) { break; }
++        let selected = grant(fueled.close_demands(4096).unwrap());
++        caller.turn(selected, |cx| cx.with_original_retirement(|cx| close_step(&mut fueled, cx))).unwrap();
++    }
++    assert!(terminal_is_empty(&fueled));
++
++    let mut raw = OwnedSerializerOutput::empty();
++    raw.pages = [full.clone(), tail.clone()].into_iter().collect();
++    let mut stepped = testkit::work_with_output(raw);
++    caller.turn(turn, |cx| cx.with_original_work_loan_for_step(fuel, u64::MAX, 0, |cx| {
++        let before = cx.retained_progress();
++        assert!(testkit::advance_output_batch(&mut stepped, cx)?);
++        assert_eq!(cx.retained_progress().copied_items - before.copied_items, 1);
++        assert!(testkit::state(&stepped).chunks.is_some());
++        assert!(testkit::state(&stepped).pending_page.is_none());
++        Ok(())
++    })).unwrap();
++    begin_close(&mut stepped);
++    for _ in 0..100_000 {
++        if terminal_is_empty(&stepped) { break; }
++        let selected = grant(stepped.close_demands(4096).unwrap());
++        caller.turn(selected, |cx| cx.with_original_retirement(|cx| close_step(&mut stepped, cx))).unwrap();
++    }
++    assert!(terminal_is_empty(&stepped));
++
++    let mut raw = OwnedSerializerOutput::empty();
++    raw.pages = [full.clone(), tail.clone()].into_iter().collect();
++    let mut limited = testkit::work_with_output(raw);
++    caller.turn(RetainedCloneGrant { maximum_items: 2, ..turn }, |cx| {
++        let before = cx.retained_progress();
++        assert!(testkit::advance_output_batch(&mut limited, cx)?);
++        assert_eq!(cx.retained_progress().copied_items - before.copied_items, 2);
++        assert!(testkit::state(&limited).pending_page.is_some());
++        assert_eq!(testkit::state(&limited).stage, "output");
++        Ok(())
++    }).unwrap();
++    begin_close(&mut limited);
++    for _ in 0..100_000 {
++        if terminal_is_empty(&limited) { break; }
++        let selected = grant(limited.close_demands(4096).unwrap());
++        caller.turn(selected, |cx| cx.with_original_retirement(|cx| close_step(&mut limited, cx))).unwrap();
++    }
++    assert!(terminal_is_empty(&limited));
++
++    let mut raw = OwnedSerializerOutput::empty();
++    raw.pages = [full, vec![0; semio_plugin::app::ArtifactOutputChunks::CHUNK_BYTES]].into_iter().collect();
++    let mut work = testkit::work_with_output(raw);
++    caller.turn(turn, |cx| {
++        let before = cx.retained_progress();
++        let failure = testkit::advance_output_batch(&mut work, cx).unwrap_err();
++        let after = cx.retained_progress();
++        assert!(after.copied_items > before.copied_items);
++        assert_eq!(failure.effects.copied_items, after.copied_items - before.copied_items);
++        assert_eq!(failure.effects.copied_bytes, after.copied_bytes - before.copied_bytes);
++        assert_eq!(failure.effects.retained_capacity_bytes, after.retained_capacity_bytes - before.retained_capacity_bytes);
++        Ok(())
++    }).unwrap();
++    begin_close(&mut work);
++    for _ in 0..100_000 {
++        if terminal_is_empty(&work) { break; }
++        let selected = grant(work.close_demands(4096).unwrap());
++        caller.turn(selected, |cx| cx.with_original_retirement(|cx| close_step(&mut work, cx))).unwrap();
++    }
++    assert!(terminal_is_empty(&work));
++    caller.retire_exact();
++}
+ 
+ fn effect_turn<T>(grant: RetainedCloneGrant, run: impl FnOnce(&mut RetainedAllocationEffect<'_>) -> T) -> T {
+     let mut turn = OriginalRetirementPump::new().turn(1 << 24, u64::MAX, || Some(0), grant).unwrap();

@@ -1,0 +1,12 @@
+import {readFileSync,mkdirSync,writeFileSync} from "node:fs";
+import {join} from "node:path";
+const [source,store]=process.argv.slice(2);
+const {inventory,monitor}=await import(join(process.cwd(),source,"🟦️.ts"));
+const hosts=new Map([...readFileSync(join(import.meta.dir,"inventory.md"),"utf8").matchAll(/Device ID: (\S+); private IPv4: ([\d.]+)\./g)].map(m=>[m[1],m[2]]));
+const outlets=JSON.parse(readFileSync(join(import.meta.dir,"devices.json"),"utf8")).map(o=>({...o,host:hosts.get(o.id)}));
+const config=inventory({observers:["g1-server","g1-m15","g1-m12"],outlets});
+const root=join(store,"v1","fleet","power");
+mkdirSync(root,{recursive:true});
+writeFileSync(join(root,"inventory.json"),JSON.stringify(config),{flag:"wx",mode:0o600});
+const result=await monitor(store,"g1-server",join(import.meta.dir,"unarmed"))(AbortSignal.timeout(20000));
+console.log(JSON.stringify(result));

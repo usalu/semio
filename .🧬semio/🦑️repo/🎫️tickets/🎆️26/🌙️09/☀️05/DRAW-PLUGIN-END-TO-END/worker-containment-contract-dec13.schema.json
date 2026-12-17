@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:semio:worker:containment-supervision:1",
+  "title": "Worker Containment Supervision",
+  "$defs": {
+    "backend": {
+      "type": "object",
+      "required": ["id", "establishedBeforeExecution", "preventsEscape", "provesEmpty"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "establishedBeforeExecution": { "type": "boolean" },
+        "preventsEscape": { "type": "boolean" },
+        "provesEmpty": { "type": "boolean" }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "required": ["id", "generation"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "generation": { "type": "string", "minLength": 1 }
+      }
+    },
+    "receipt": {
+      "type": "object",
+      "required": ["identity", "empty"],
+      "additionalProperties": false,
+      "properties": {
+        "identity": { "$ref": "#/$defs/identity" },
+        "empty": { "const": true }
+      }
+    },
+    "custody": {
+      "enum": ["owned", "transferred", "released"]
+    }
+  }
+}

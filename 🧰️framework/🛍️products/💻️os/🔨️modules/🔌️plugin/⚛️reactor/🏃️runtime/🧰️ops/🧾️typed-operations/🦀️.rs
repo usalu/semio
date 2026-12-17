@@ -39,6 +39,11 @@ impl PluginExchangeOutput{
         if self.constructor_receipt.is_none()&&self.preparation_receipt.is_none()&&self.retirement_receipt.is_none()&&self.history_command_receipt.is_none(){self.tool_run_receipt=app.take_tool_run_receipt();}
         pending_admission
     }
+    fn collect_projection_receipt<PA: PluginApp>(&mut self, app: &mut PA, cx: &semio_framework_job::StepContext<'_>) {
+        if let Some((operation, grant, progress, retiring)) = app.take_projection_capture_receipt(cx) {
+            if retiring { self.retirement_receipt = Some((operation.0, grant, progress)); } else { self.preparation_receipt = Some((operation.0, grant, progress)); }
+        }
+    }
     /// 🧾️ Binds what one publication window posted straight into its recipient to the one family receipt it served; a History receipt is its own producer's progress (sources closed, previews stepped), never what the window posted, so it binds nothing; a window with no pending receipt owes no receiving, so control-metadata claims such as the command-scope lease stay direct and uncounted here. See `ops/🧪️tests/🦀️.rs`.
     pub(crate) fn bind_window_posting(&mut self,before:RetainedCloneProgress,after:RetainedCloneProgress,reserved:RetainedCloneProgress,grant:semio_framework_value::RetainedCloneGrant,recipient:usize,pending_admission:bool)->Result<(),semio_framework_value::ValueError>{
         if pending_admission || !self.ownership_receipt_pending(){return Ok(())}
@@ -104,30 +109,52 @@ mod slot_trace_tests {
 }
 #[doc(hidden)]
 pub fn advance_typed_operation_output_with_leftover<PA: PluginApp>(app: &mut PA, instance: u32, pages: &mut semio_plugin_reactor_lifecycle::result_publication::NativeResultPages, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(PluginExchangeOutput, Option<TypedOperationLeftover>), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
-    advance_typed_operation_output_inner(app, instance, Some(pages), identity, cx)
+    advance_typed_operation_output_inner(app, instance, Some(pages), identity, cx, false)
 }
 
 /// 📨️ Advances the original media command's operation while routing ordinary effects and receipts; its pages reach the shell through the instance's result pages, and the command acknowledges a page only after that presentation.
 pub fn advance_original_media_operation_output<PA: PluginApp>(app: &mut PA, instance: u32, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<PluginExchangeOutput, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
-    advance_typed_operation_output_inner(app, instance, None, identity, cx).map(|(output, _)| output)
+    advance_typed_operation_output_inner(app, instance, None, identity, cx, false).map(|(output, _)| output)
 }
 
-fn advance_typed_operation_output_inner<PA: PluginApp>(app: &mut PA, instance: u32, pages: Option<&mut semio_plugin_reactor_lifecycle::result_publication::NativeResultPages>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(PluginExchangeOutput, Option<TypedOperationLeftover>), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
-    let mut output=PluginExchangeOutput::default();output.collect_original_receipts(app);if output.ownership_receipt_pending(){return Ok((output,None))}
+/// 🪞️ Advances only the selected projection worker and returns its original ownership receipts.
+pub fn advance_original_projection_operation_output<PA: PluginApp>(app: &mut PA, instance: u32, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<PluginExchangeOutput, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+    advance_typed_operation_output_inner(app, instance, None, identity, cx, true).map(|(output, _)| output)
+}
+
+/// 📨️ Advances paid projection acknowledgement and returns its exact worker receipt before completion.
+pub fn advance_original_projection_close_output<PA: PluginApp>(app: &mut PA, operation: u64, cancel: bool, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(PluginExchangeOutput, bool), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+    let mut output = PluginExchangeOutput::default();
+    output.collect_projection_receipt(app, cx);
+    if output.ownership_receipt_pending() { return Ok((output, false)); }
+    let before = cx.retained_progress(); let reserved_before = cx.reserved_return_progress(); let grant = cx.retained_grant(); let recipient = cx.original_recipient_identity();
+    let done = if cancel { app.cancel_projection_capture(operation, identity, cx)? } else { app.acknowledge_projection_capture(operation, identity, cx)? };
+    output.collect_projection_receipt(app, cx);
+    if output.ownership_receipt_pending() {
+        let reserved = semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(reserved_before, cx.reserved_return_progress())?;
+        output.bind_window_posting(before, cx.retained_progress(), reserved, grant, recipient, false)?;
+        return Ok((output, false));
+    }
+    Ok((output, done))
+}
+
+fn advance_typed_operation_output_inner<PA: PluginApp>(app: &mut PA, instance: u32, pages: Option<&mut semio_plugin_reactor_lifecycle::result_publication::NativeResultPages>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>, projection: bool) -> Result<(PluginExchangeOutput, Option<TypedOperationLeftover>), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+    let mut output=PluginExchangeOutput::default();if projection { output.collect_projection_receipt(app, cx); } else { output.collect_original_receipts(app); } if output.ownership_receipt_pending(){return Ok((output,None))}
     let before=cx.retained_progress();let reserved_before=cx.reserved_return_progress();let original=cx.retained_grant();let recipient=cx.original_recipient_identity();
-    ::semio_framework_async::poll::resolve_ready(app.advance_typed_operation_publication(identity,cx))?;
-    if let Some((grant,progress))=app.take_local_interaction_query_receipt(){
+    if projection { app.advance_projection_capture_worker(identity, cx)?; } else { ::semio_framework_async::poll::resolve_ready(app.advance_typed_operation_publication(identity,cx))?; }
+    if let Some((grant,progress))=(!projection).then(|| app.take_local_interaction_query_receipt()).flatten(){
         let remaining=cx.retained_grant();let covered=progress.fits(grant)&&progress.fits(remaining);cx.consume_retained(progress)?;
         if !covered{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original interaction receipt exceeds its caller grant").with_retained_progress(progress).into())}
         return Ok((PluginExchangeOutput::default(),None));
     }
     trace_typed_operation_slot_occupancy(app, instance);
-    let pending_admission = output.collect_original_receipts(app);
+    let pending_admission = if projection { output.collect_projection_receipt(app, cx); false } else { output.collect_original_receipts(app) };
     if output.ownership_receipt_pending() {
         let reserved = semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(reserved_before, cx.reserved_return_progress())?;
         output.bind_window_posting(before,cx.retained_progress(),reserved,original,recipient,pending_admission)?;
         return Ok((output, None));
     }
+    if projection { return Ok((output, None)); }
     match app.take_reserved_commit_outcome().or_else(|| app.take_task_resume_outcome()) {
         Some(Ok(result)) => {
             output.frames.push(::semio_framework_async::poll::resolve_ready(protocol::encode_app_frame(&protocol::AppFrame::Invocation {

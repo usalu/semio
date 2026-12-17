@@ -1,0 +1,8 @@
+import fs from 'node:fs/promises';import {createPatch} from 'diff';
+const root='/Users/ueli/Documents/semio/',name='✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧮️semantic/🦀️.rs',fields='shank_radius body_length min_grip max_grip min_radial_clearance max_radial_clearance head_radius head_height upset_radius upset_height nose_radius nose_length mandrel_radius'.split(' '),names=fields.join(','),rep=(s,a,b)=>{if(s.split(a).length!==2)throw Error('anchor: '+a);return s.replace(a,b)};let old=await fs.readFile(root+name,'utf8'),s=old;
+s=rep(s,'MeasureRecipe::ThroughProfile{process','MeasureRecipe::BlindRivet{'+names+'}=>s.texts(['+fields.map(x=>x+'.as_str()').join(',')+'])?,MeasureRecipe::ThroughProfile{process');
+s=rep(s,'ProcessMeasure::PlaceMember{width','ProcessMeasure::BlindRivet{lower_input,'+names+',..}=>{s.add(104)?;s.text(lower_input)?;for value in ['+fields.map(x=>'*'+x).join(',')+']{s.float(value)?;}},ProcessMeasure::PlaceMember{width');
+s=rep(s,'"through-profile"=>("throughProfile",0),','"blind-rivet"=>("blindRivet",13),"through-profile"=>("throughProfile",0),');
+s=rep(s,'"spot-weld"=>"spotWeld",_=>tag','"spot-weld"=>"spotWeld","blind-rivet"=>"blindRivet",_=>tag');
+s=rep(s,'"place-member"=>{pose(&mut s,record(field(m,4)?)?)?', '"blind-rivet"=>{pose(&mut s,record(field(m,14)?)?)?;s.add(104)?;texts(&mut s,m,&[0])?;for id in 1..14{float(&mut s,field(m,id)?)?;}},"place-member"=>{pose(&mut s,record(field(m,4)?)?)?');
+await fs.writeFile(new URL('./blind-rivet-semantic.patch',import.meta.url),createPatch(name,old,s));console.log('Staged rivet semantic census');

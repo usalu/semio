@@ -156,9 +156,7 @@ pub use artifact_app_trait::*;
 
 pub use semio_plugin_decl_natural_file_media::*;
 
-#[path = "🛡️viewer-actions-and-transaction-outcomes/🦀️.rs"]
-mod viewer_actions_and_transaction_outcomes;
-pub use viewer_actions_and_transaction_outcomes::*;
+pub use semio_plugin_decl_viewer_actions::{EphemeralSnapshot, TransactionPrepareOutcome, VIEWER_REJECTED_ACTION_IDS, is_time_travel_action_id, viewer_rejects_action};
 
 //#endregion 🔖️Limits
 

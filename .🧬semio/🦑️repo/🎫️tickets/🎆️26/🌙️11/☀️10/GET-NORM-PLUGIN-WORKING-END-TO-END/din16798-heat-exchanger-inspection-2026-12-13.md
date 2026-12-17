@@ -1,0 +1,7 @@
+# DIN EN 16798-17 Heat Exchanger Inspection
+
+[SmartLivingEPC D2.1, Table 17](https://www.smartlivingepc.eu/en/Project%20Results%20%20Documents/Deliverables/D2.1.pdf#page=96) identifies heat exchanger condition and cleanliness under §6.4.2.5 for both inspection methods. [European Commission guidance](https://www.afec.es/documentos/english/communication-2025-6438.pdf#page=273) also lists exchangers among mechanical ventilation inspection components.
+
+The typed optional record stores status, component scope or reason for absence, condition, cleanliness and the inspection reference. Both mechanically ventilated system types receive an informational report only when the relevant fields are documented; unknown, incomplete or inaccessible evidence is unverified. The check neither declares a component defective nor asserts performance. The bilingual editor exposes each absent field in a heat-exchanger section. Wire schema, TypeScript, GraphQL, Proto, SQLite (including native retained admission) and mutation fixtures carry the fields.
+
+The neutral `heat-exchanger.tsv` includes present, absent, inaccessible, unknown and incomplete cases for the report. An independent SQLite/Ajv suite passed 41/41 tests and 245 assertions in `20261213T060600397Z-65596-wcrjqu`. All-family stock trace verified, including VE-36, in `20261213T060726899Z-68271-m103q8`; ten edited Rust sources parsed in `20261213T060726904Z-68272-nvtydh`. Native report, mutation and UI tests and hosted browser verification remain pending storage-gated native build; parsing is not a type check.

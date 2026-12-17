@@ -1,0 +1,47 @@
+import { plugin } from "bun";
+import { readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import assert from "node:assert/strict";
+
+const target=join(import.meta.dir,"🔬️raster-browser-workflow.ts");
+let source=await readFile(target,"utf8");
+const anchor='  await page.mouse.click(bucketPoint.x, bucketPoint.y);\n  const filled =';
+assert.equal(source.split(anchor).length,2,"Workflow anchor changed");
+source=source.replace(anchor,`
+  assert.deepEqual([source.info.width,source.info.height],[32,32]);
+  await seatLocale(page,"de");
+  const tool=page.getByRole("button",{name:"Werkzeug",exact:true});
+  await tool.waitFor({state:"visible",timeout:30000});
+  if(await tool.getAttribute("aria-pressed")!=="true") await tool.click();
+  const bucket=page.getByRole("tab",{name:"Farbeimer",exact:true});
+  await bucket.waitFor({state:"visible",timeout:15000});
+  const germanEditor=surface.getByRole("application").first();
+  await germanEditor.focus(); await page.keyboard.press("b");
+  await surface.and(page.locator('[data-scene-utility="paintBrush"]')).waitFor({timeout:15000});
+  await page.keyboard.press("g");
+  await surface.and(page.locator('[data-scene-utility="paintBucket"]')).waitFor({timeout:15000});
+  await bucket.and(page.locator('[aria-selected="true"]')).waitFor({timeout:15000});
+  if(await tool.getAttribute("aria-pressed")==="true") await tool.click();
+  assert(await germanEditor.evaluate((element,at)=>element.contains(document.elementFromPoint(at.x,at.y)),bucketPoint),"Bucket point is obscured");
+  await page.mouse.click(bucketPoint.x,bucketPoint.y);
+  const changed=await waitForImportedAsset(page,originalAsset,true);
+  console.log("[GERMAN] Bucket status",JSON.stringify(await surface.getByRole("status").allTextContents()));
+  const germanExpected=Buffer.from(before.data);
+  for(let y=top;y<top+32;y++) for(let x=left;x<left+32;x++) germanExpected.set([40,120,220,255],(y*before.info.width+x)*4);
+  await seatLocale(page,"en");
+  assert.deepEqual((await png(page)).data,germanExpected,"German Bucket must fill every source pixel and preserve the rest");
+  await seatLocale(page,"de"); await germanEditor.focus(); await page.keyboard.press("ControlOrMeta+z");
+  await waitForImportedAsset(page,originalAsset);
+  await seatLocale(page,"en"); assert.deepEqual((await png(page)).data,before.data,"German Undo must restore all source pixels");
+  await seatLocale(page,"de"); await germanEditor.focus(); await page.keyboard.press("ControlOrMeta+Shift+z");
+  await waitForImportedAsset(page,changed);
+  await seatLocale(page,"en"); assert.deepEqual((await png(page)).data,germanExpected,"German Redo must restore the exact Bucket output");
+  console.log("[GERMAN] localized Bucket shortcut, exact export and localized Undo/Redo passed");
+  await browser.close(); await rm(downloadsPath,{recursive:true,force:true}); process.exit(0);
+`+anchor);
+new Bun.Transpiler({loader:"tsx"}).transformSync(source);
+if(process.argv.includes("--check")){console.log("[GERMAN] workflow anchor and transformed syntax verified");process.exit(0);}
+assert(process.argv[2]&&!process.argv[2].startsWith("--"),"Pass the React server URL");
+process.env.RASTER_WORKFLOW_IMPORT_SIZE="32";
+await plugin({name:"german-edit-exact",setup(build){build.onLoad({filter:/raster-browser-workflow[.]ts$/},()=>({contents:source,loader:"ts",resolveDir:dirname(target)}));}});
+await import(target);

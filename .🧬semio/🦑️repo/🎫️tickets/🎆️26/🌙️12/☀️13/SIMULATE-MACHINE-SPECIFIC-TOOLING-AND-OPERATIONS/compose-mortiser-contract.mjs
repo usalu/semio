@@ -1,0 +1,3 @@
+import assert from 'node:assert/strict';
+const initial=new Map(globalThis.mortiserPredecessorPrefix??[]),files=new Map(initial),orig=new Map();globalThis.mortiserPrefix=files;for(const name of ['wire','records','catalogue']){const {plannedEdits}=await import('./stage-mortiser-'+name+'.mjs');for(const [p,b,a] of plannedEdits){if(!orig.has(p))orig.set(p,b);assert.deepEqual(files.get(p)??b,b,p);files.set(p,a)}}
+export const plannedEdits=[...files].filter(([p,a])=>initial.get(p)!==a).map(([p,a])=>[p,orig.get(p),a]);console.log('Mortiser contract/catalogue dry-composed: '+plannedEdits.length+' paths.');

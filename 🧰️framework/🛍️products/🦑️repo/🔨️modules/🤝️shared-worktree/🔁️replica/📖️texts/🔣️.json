@@ -301,6 +301,14 @@
       "en": "  {origin} differs in {field} at a common checkpoint: {value} instead of {expected} (#n = bucket n of 256 of the paths, value = its digest)",
       "de": "  {origin} weicht in {field} an einem gemeinsamen Prüfpunkt ab: {value} statt {expected} (#n = Fach n von 256 der Pfade, Wert = dessen Digest)"
     },
+    "fleet.warning.manifest-heads": {
+      "en": "  warning: {origin} holds other manifest heads than the fleet ({detail}): its next attestation settles them, else run `status` on that machine",
+      "de": "  Warnung: {origin} hält andere Manifest-Köpfe als die Flotte ({detail}): die nächste Bescheinigung gleicht sie an, sonst auf dieser Maschine `status` ausführen"
+    },
+    "fleet.warning.manifest-unproven": {
+      "en": "  warning: {origin} could not prove its manifest ({detail}): it is compared as it is now until its next attestation carries a proven basis",
+      "de": "  Warnung: {origin} konnte sein Manifest nicht beweisen ({detail}): es wird so verglichen, wie es jetzt ist, bis die nächste Bescheinigung eine bewiesene Grundlage trägt"
+    },
     "fleet.warning.git-version": {
       "en": "  warning: {origin} runs git {detail}, other machines run another version",
       "de": "  Warnung: {origin} verwendet git {detail}, andere Maschinen eine andere Version"
@@ -416,10 +424,6 @@
     "fleet.warning.apply-stalled": {
       "en": "  warning: {origin} stopped applying the events of its peers (no progress of its cursors for a long time while the heads moved, {detail} report(s)); the daemon wrote origins/{origin}/apply-stall.json with the await it stood in and restarted",
       "de": "  Warnung: {origin} hat aufgehört, die Ereignisse seiner Peers anzuwenden (lange kein Fortschritt der Cursor, während die Köpfe vorrückten, {detail} Meldung(en)); der Daemon schrieb origins/{origin}/apply-stall.json mit dem Await, in dem er stand, und startete neu"
-    },
-    "fleet.warning.storagekit-wedged": {
-      "en": "  warning: {origin} cannot attach disk images through diskutil: the StorageKit daemon (storagekitd) did not answer for {detail} probe(s); UDRW images attach through hdiutil, ASIF images (the overlay) cannot until an admin runs `sudo killall storagekitd` or reboots the machine",
-      "de": "  Warnung: {origin} kann Disk-Images nicht über diskutil anhängen: der StorageKit-Daemon (storagekitd) antwortete bei {detail} Sonde(n) nicht; UDRW-Images hängen über hdiutil an, ASIF-Images (das Overlay) erst, wenn ein Admin `sudo killall storagekitd` ausführt oder den Rechner neu startet"
     },
     "status.disk.short": {
       "en": "APPLY BLOCKED: only {free} free on the volume, {reserve} must stay free; {waiting} incoming files wait (changes of existing files and deletions still apply) and are written by themselves once the volume has {reserve} free.",
@@ -864,6 +868,10 @@
     "verify.kind.target": {
       "en": "link target differs",
       "de": "Linkziel weicht ab"
+    },
+    "verify.kind.torn": {
+      "en": "torn by a crash (only NUL bytes), restored from the store",
+      "de": "durch einen Absturz zerrissen (nur NUL-Bytes), aus dem Store wiederhergestellt"
     },
     "verify.kind.state": {
       "en": "state differs",

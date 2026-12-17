@@ -1,0 +1,177 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/💡️inferences/🪟️viewport-index/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/💡️inferences/🪟️viewport-index/🦀️.rs
+@@ -144,3 +144,111 @@
+ #[cfg(test)]
+ #[path="🧪️tests/physical-owner.rs"]
+ mod tests;
++
++/// 🪪 Labels one selected part of one committed or provisional source.
++#[derive(Clone, Copy, PartialEq, Eq, semio_framework_value::RetireOwned)]
++pub struct PhysicalIndexKey {
++ pub revision: [u8; 32],
++ pub generation: u64,
++ pub provisional: Option<u64>,
++ pub part: usize,
++}
++
++/// 🧳 Keeps a complete physical index in the mounted instance's inference registry.
++#[derive(Default, semio_framework_value::RetireOwned)]
++pub struct PhysicalIndexSession {
++ key: Option<PhysicalIndexKey>,
++ index: Option<PhysicalWorksheetIndex>,
++}
++
++impl PhysicalIndexSession {
++ /// 📏 Quotes the transfer of an index into or out of this session.
++ pub fn transfer_demand() -> RetirementDemand {
++  RetirementDemand { copy_bytes: size_of::<Option<PhysicalWorksheetIndex>>() + size_of::<Option<PhysicalIndexKey>>(), depth: 1, ..Default::default() }
++ }
++
++ /// 📥 Admits only a complete index for the exact snapshot and authenticated part.
++ pub fn publish(&mut self, key: PhysicalIndexKey, source: &Arc<XlsxSnapshot>, candidate: &mut Option<PhysicalWorksheetIndex>, effect: &mut RetainedAllocationEffect<'_>) -> Result<bool, ValueError> {
++  if self.index.is_some() || self.key.is_some() { return Err(invalid("physical session is occupied")); }
++  let index = candidate.as_ref().ok_or_else(|| invalid("physical candidate is absent"))?;
++  if !index.physical_complete() || !index.matches_source(source, key.generation) || index.state.part != key.part {
++   return Err(invalid("physical candidate identity or completion changed"));
++  }
++  let demand = Self::transfer_demand();
++  if !retained_clone_grant_admits(effect.grant(), demand) || effect.remaining_work_units()? < 1 || !effect.performed(1)? { return Ok(false); }
++  self.key = Some(key);
++  self.index = candidate.take();
++  Ok(true)
++ }
++
++ /// 🔎 Borrows a complete index only for its original source and full invalidation label.
++ pub fn current(&self, key: PhysicalIndexKey, source: &Arc<XlsxSnapshot>) -> Option<&PhysicalWorksheetIndex> {
++  self.index.as_ref().filter(|index| self.key == Some(key) && index.matches_source(source, key.generation) && index.state.part == key.part && index.physical_complete())
++ }
++
++ /// 📤 Transfers stale custody to the caller's controlled retirement frontier.
++ pub fn take(&mut self, output: &mut Option<PhysicalWorksheetIndex>, effect: &mut RetainedAllocationEffect<'_>) -> Result<bool, ValueError> {
++  if output.is_some() { return Err(invalid("physical retirement output is occupied")); }
++  if self.index.is_none() {
++   if self.key.is_some() { return Err(invalid("physical session key has no index")); }
++   return Ok(true);
++  }
++  if self.key.is_none() { return Err(invalid("physical session index has no key")); }
++  let demand = Self::transfer_demand();
++  if !retained_clone_grant_admits(effect.grant(), demand) || effect.remaining_work_units()? < 1 || !effect.performed(1)? { return Ok(false); }
++  *output = self.index.take();
++  self.key = None;
++  Ok(true)
++ }
++}
++
++/// 🧵 Keeps an unpublished candidate under the originating render work.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct PhysicalIndexProducer {
++ key: PhysicalIndexKey,
++ candidate: Option<PhysicalWorksheetIndex>,
++}
++
++impl PhysicalIndexProducer {
++ /// 📥 Transfers a pre-authorized candidate without cloning its source or address.
++ pub fn receive(key: PhysicalIndexKey, source: &Arc<XlsxSnapshot>, donor: &mut Option<PhysicalWorksheetIndex>, output: &mut Option<Self>, effect: &mut RetainedAllocationEffect<'_>) -> Result<bool, ValueError> {
++  if output.is_some() { return Err(invalid("physical producer output is occupied")); }
++  let candidate = donor.as_ref().ok_or_else(|| invalid("physical producer candidate is absent"))?;
++  if !candidate.matches_source(source, key.generation) || candidate.state.part != key.part {
++   return Err(invalid("physical producer identity changed"));
++  }
++  let demand = Self::receive_demand();
++  if !retained_clone_grant_admits(effect.grant(), demand) || effect.remaining_work_units()? < 1 || !effect.performed(1)? { return Ok(false); }
++  *output = Some(Self { key, candidate: donor.take() });
++  Ok(true)
++ }
++
++ /// 📏 Quotes producer birth and ownership transfer.
++ pub fn receive_demand() -> RetirementDemand {
++  RetirementDemand { copy_bytes: size_of::<Option<Self>>() + size_of::<Option<PhysicalWorksheetIndex>>(), depth: 1, ..Default::default() }
++ }
++
++ /// 📏 Quotes the next index action or its publication transfer.
++ pub fn next_demand(&self, body: usize) -> Result<(RetirementDemand, u64), ValueError> {
++  let index = self.candidate.as_ref().ok_or_else(|| invalid("physical producer already published"))?;
++  if index.physical_complete() { Ok((PhysicalIndexSession::transfer_demand(), 1)) } else { index.next_demand(body) }
++ }
++
++ /// ⏭ Advances the original index under the scheduler's exact source loan.
++ pub fn advance_into<'r>(&mut self, source: &Arc<XlsxSnapshot>, key: PhysicalIndexKey, body: usize, effect: &mut RetainedAllocationEffect<'_>, reply: StepReply<'r>, recover: bool) -> Result<StepComplete<'r>, ValueError> {
++  if self.key != key { return Err(invalid("physical producer label changed")); }
++  let index = self.candidate.as_mut().ok_or_else(|| invalid("physical producer already published"))?;
++  if !index.matches_source(source, key.generation) { return Err(invalid("physical producer source changed")); }
++  if index.physical_complete() { return Err(invalid("physical producer is ready to publish")); }
++  index.advance_into(source, key.generation, body, effect, reply, recover)
++ }
++
++ /// 📤 Publishes only the completed candidate into the mounted session.
++ pub fn publish(&mut self, session: &mut PhysicalIndexSession, source: &Arc<XlsxSnapshot>, key: PhysicalIndexKey, effect: &mut RetainedAllocationEffect<'_>) -> Result<bool, ValueError> {
++  if self.key != key { return Err(invalid("physical producer label changed")); }
++  session.publish(key, source, &mut self.candidate, effect)
++ }
++
++ /// ✅ Reports transfer without treating physical completion as semantic validation.
++ pub fn published(&self) -> bool { self.candidate.is_none() }
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/💡️inferences/🪟️viewport-index/🧪️tests/physical-owner.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/💡️inferences/🪟️viewport-index/🧪️tests/physical-owner.rs
+@@ -117,3 +117,60 @@
+     assert_eq!(owner.physical_complete(), case["publishes"].as_bool().unwrap());
+     retire(owner, body);
+ }
++
++#[test]
++fn retained_physical_producer_publishes_only_exact_complete_source() {
++ let source = workbook();
++ let other = Arc::new((*source).clone());
++ let authority = authority(&source);
++ let part = authority.bound_parts(&source).unwrap().1;
++ let key = PhysicalIndexKey { revision: [1; 32], generation: 4, provisional: None, part };
++ let mut input = Some(Arc::clone(&source));
++ let mut proof = Some(authority);
++ let mut candidate = None;
++ run(PhysicalWorksheetIndex::birth_demand(), 1, |effect, reply, _| {
++  let progress = PhysicalWorksheetIndex::birth(&mut input, &mut proof, key.generation, &mut candidate, effect)?.unwrap();
++  Ok(reply.complete(Ok(RetainedCloneStep::Progress(progress))))
++ });
++ let mut producer = None;
++ run(PhysicalIndexProducer::receive_demand(), 1, |effect, reply, _| {
++  assert!(PhysicalIndexProducer::receive(key, &source, &mut candidate, &mut producer, effect)?);
++  Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))
++ });
++ let mut producer = producer.unwrap();
++ let mut session = PhysicalIndexSession::default();
++ let mut denied = None;
++ run(PhysicalIndexSession::transfer_demand(), 1, |effect, reply, _| {
++  denied = Some(producer.publish(&mut session, &source, key, effect).is_err());
++  Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))
++ });
++ assert_eq!(denied, Some(true));
++ for turn in 0..100_000 {
++  if producer.candidate.as_ref().unwrap().physical_complete() { break; }
++  let (demand, work) = producer.next_demand(4096).unwrap();
++  run(demand, work, |effect, reply, recover| producer.advance_into(&source, key, 4096, effect, reply, recover));
++  assert!(turn < 99_999);
++ }
++ run(PhysicalIndexSession::transfer_demand(), 1, |effect, reply, _| {
++  assert!(producer.publish(&mut session, &source, key, effect)?);
++  Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))
++ });
++ assert!(producer.published());
++ assert!(session.current(key, &source).is_some());
++ assert!(session.current(key, &other).is_none());
++ assert!(session.current(PhysicalIndexKey { revision: [2; 32], ..key }, &source).is_none());
++ assert!(session.current(PhysicalIndexKey { provisional: Some(1), ..key }, &source).is_none());
++ assert!(session.current(PhysicalIndexKey { part: part + 1, ..key }, &source).is_none());
++ let mut stale = None;
++ run(PhysicalIndexSession::transfer_demand(), 0, |effect, reply, _| {
++  assert!(!session.take(&mut stale, effect)?);
++  Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))
++ });
++ assert!(session.current(key, &source).is_some());
++ run(PhysicalIndexSession::transfer_demand(), 1, |effect, reply, _| {
++  assert!(session.take(&mut stale, effect)?);
++  Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))
++ });
++ assert!(session.current(key, &source).is_none());
++ retire(stale.unwrap(), 4096);
++}

@@ -38,6 +38,8 @@ pub trait StepContextReturnOrigin{
  #[allow(clippy::too_many_arguments)]
  fn birth_stage_action(&mut self,stage:OriginalReturnBirthStage,origin:&Accepted<'_>,table:Option<&Accepted<'_>>,birth:Option<&Accepted<'_>>,publisher:Option<&Accepted<'_>>,binding:&NativeReceivingConstructionBinding,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>;
  /// ↩️ Releases one partially filled table or publisher backing through the paid Source effect.
+ /// 📏️ Quotes cancellation of the partially initialized backing.
+ fn cancel_return_birth_demand(&self)->Result<RetirementDemand,ValueError>;
  fn cancel_return_birth(&mut self,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<RetainedCloneProgress>,ValueError>;
 }
 impl StepContextReturnOrigin for StepContext<'_>{
@@ -90,8 +92,9 @@ impl StepContextReturnOrigin for StepContext<'_>{
   birth_guard(self,binding,effect)?;self.return_budget_mut().ok_or_else(||refused("original return budget loan is absent"))?.get_mut().birth_action(stage,origin,table,birth,publisher,binding,effect)
  }
  /// ↩️ Releases one partially filled table or publisher backing through the paid Source effect.
+ fn cancel_return_birth_demand(&self)->Result<RetirementDemand,ValueError>{Ok(self.return_budget_ref().ok_or_else(||refused("original return budget loan is absent"))?.get().cancel_birth_demand())}
  fn cancel_return_birth(&mut self,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<RetainedCloneProgress>,ValueError>{
-  use semio_framework_value_control_contract::OriginalEffectReply;let fail=|error|RetainedWorkOutcome{result:Err(error),work:0};let Some(budget)=self.return_budget_mut()else{return fail(refused("original return budget loan is absent"))};let budget=budget.get_mut();let mut slot=None;
+  use semio_framework_value_control_contract::OriginalEffectReply;let fail=|error|RetainedWorkOutcome{result:Err(error),work:0};let Some(budget)=self.return_budget_mut()else{return fail(refused("original return budget loan is absent"))};let budget=budget.get_mut();if budget.publisher_phase()==OriginalReturnBirthPhase::Staged{return budget.cancel_staged_publisher(effect)}let mut slot=None;
   let reply=match OriginalEffectReply::borrow(&mut slot){Ok(reply)=>reply,Err(error)=>return fail(error)};
   if budget.table_phase()==OriginalReturnBirthPhase::Building{drop(budget.cancel_table_birth(effect,reply))}else if budget.publisher_phase()==OriginalReturnBirthPhase::Building{drop(budget.cancel_publisher_birth(effect,reply))}else{return RetainedWorkOutcome{result:Ok(None),work:0}}
   match slot.take(){Some(Ok(step))=>RetainedWorkOutcome{result:Ok(Some(step.progress())),work:1},Some(Err(error))=>fail(error),None=>RetainedWorkOutcome{result:Ok(None),work:0}}

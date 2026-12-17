@@ -1,5 +1,6 @@
 //! 🚀️ Executes registry tools through their selected native admission and child custody.
-use super::{array, text, trusted_registry, valid_build_options, tool_resolver, Host, REGISTRY_PATH};
+use super::{array, text, observe_registry, valid_build_options, tool_resolver, Host, REGISTRY_PATH};
+use semio_framework_tool_registry::ExecutionObservation;
 #[cfg(test)]
 use super::{document, REGISTRY};
 use crate::repo_cli::{capacity_observation, owned_child as process, run_record::Run, script_runtime::{namespace, path_with_runtime, prepare_workspace, runtime_executable}, version::{self, native_registry, runtime_environment_supported}};
@@ -22,6 +23,8 @@ fn at(step:&'static str){STEP.set(step);}
 
 #[path = "capture.rs"]
 mod capture;
+#[path = "missing.rs"]
+mod missing;
 
 fn direct_bun_command(command:&str,args:&[String])->bool{
     tool_policy::direct_bun_command(command,args,crate::repo_cli::entrypoint::script_index)
@@ -43,13 +46,15 @@ struct Prepared {
 fn prepare(parsed: &Arguments<'_>, args: &[String], root: &Path, env: version::Environment<'_>, mode:Preparation, completed:&mut Option<i32>)->Option<Prepared> {
     at("registry");
     if env("SEMIO_KILL_LEDGER").is_some_and(|value| !value.is_empty()) { return deny("killLedger", root, "SEMIO_KILL_LEDGER"); }
-    let Some(registry) = trusted_registry(root) else {
-        if super::registry_is_newer(root) {
+    let query = (mode == Preparation::Public && parsed.light && !parsed.capture).then_some((parsed.tool, parsed.tail));
+    let registry = match observe_registry(root, query) {
+        ExecutionObservation::Trusted(registry) => registry,
+        ExecutionObservation::Changed => {
             let _: Option<()> = capacity_observation::deny_stale_binary_contract("registryChanged", root.join(REGISTRY_PATH), parsed.tool);
             if let Some(code) = crate::repo_cli::build_request::reinstall::heal(args) { *completed = Some(code); }
             return None;
         }
-        return deny("toolRegistry", root.join(REGISTRY_PATH), parsed.tool);
+        ExecutionObservation::Unavailable => return deny("toolRegistry", root.join(REGISTRY_PATH), parsed.tool),
     };
     let launcher = native_registry(root).or_else(|| deny("launcherRegistry", root.join(version::REGISTRY_PATH), parsed.tool))?;
     if !runtime_environment_supported(&launcher["cache"]) { return deny("runtimeEnvironment", root.join(version::REGISTRY_PATH), "cache environment variables"); }
@@ -112,7 +117,39 @@ fn prepare(parsed: &Arguments<'_>, args: &[String], root: &Path, env: version::E
     let lookup = |key: &str| ambient.get(&variable_name(key, windows)).and_then(|v| v.to_str().map(str::to_owned));
     at("tool-resolution");
     let resolver = tool_resolver(root, registry, Host::current(executable.as_deref(), &lookup));
-    let resolution = resolver.command(known, Some(requested)).command.or_else(|| deny("toolUnresolved", root, requested))?;
+    let resolution = match resolver.command(known, Some(requested)).command {
+        Some(command) => command,
+        None if mode == Preparation::Public && !parsed.capture && executable.is_some() && known["id"] != runtime_name
+            && missing::direct_system_tool(known, parsed.tool, platform) => {
+            let interrupt = version::PreparationInterrupt::new().or_else(|| deny("cancellationUnobservable", root, parsed.tool))?;
+            let (inspected, tried) = resolver.inspect(known, Some(requested));
+            if interrupt.interrupted() {
+                #[cfg(unix)]
+                let signal = interrupt.signal().unwrap_or(2);
+                #[cfg(windows)]
+                let signal = 2;
+                *completed = Some(128 + signal);
+                return None;
+            }
+            match inspected.command {
+                Some(command) => command,
+                None => {
+                    let line = missing::diagnostic(registry, known, platform, language, &tried)
+                        .or_else(|| deny("toolUnresolved", root, requested))?;
+                    let record = Run::start_build(root, args, env);
+                    eprintln!("{line}");
+                    if let Some(mut record) = record {
+                        record.copy(format!("{line}\n").as_bytes());
+                        record.finish(1);
+                    }
+                    semio_framework_repo_profile::mark("tools.exec.native-missing", Some(requested));
+                    *completed = Some(1);
+                    return None;
+                }
+            }
+        }
+        None => return deny("toolUnresolved", root, requested),
+    };
     let program = Path::new(&resolution.path);
     if !program.is_absolute() || (cfg!(windows) && !program.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("exe")))
         || (Some(program) == executable.as_deref() && known["id"] != runtime_name) {
@@ -174,7 +211,11 @@ pub fn try_light_exec(args: &[String]) -> Option<i32> {
     let mut completed = None;
     let prepared = prepare(&parsed,args,root,&env,Preparation::Public,&mut completed);
     if completed.is_some() { return completed; }
-    let Prepared{mut command,cargo,launcher,guarded,workspace,capture:receipt,admission}=prepared.or_else(|| deny("preparationUnreasoned", root, format!("{} after {}", parsed.tool, STEP.get())))?;
+    let Prepared{mut command,cargo,launcher,guarded,workspace,capture:receipt,admission}=prepared.or_else(|| {
+        let _: Option<()> = deny("preparationUnreasoned", root, format!("{} after {}", parsed.tool, STEP.get()));
+        semio_framework_repo_profile::mark("tools.exec.native-refusal", capacity_observation::refusal_code());
+        None
+    })?;
     if workspace { if let Err(code) = prepare_workspace(root, &launcher, args, &env, false).or_else(|| deny("workspaceUnprepared", root, parsed.tool))? { return Some(code); } }
     let mut record=if admission.is_some()||receipt.is_some(){Run::start_build(root,args,&env)}else{Run::start(root,args,&env)};
     if let Some((_,notice))=&admission{

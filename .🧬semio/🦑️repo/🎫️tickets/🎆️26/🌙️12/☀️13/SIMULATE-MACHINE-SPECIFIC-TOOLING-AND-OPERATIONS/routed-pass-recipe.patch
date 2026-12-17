@@ -1,0 +1,33 @@
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs
+@@ -303,1 +303,3 @@
+-    PocketCut { diameter: String, depth: String },
++    PocketCut { diameter: String, depth: String },
++    /// 🛤️ A vertical end mill following an explicitly authored planar route.
++    RoutedPass { diameter: String, depth: String },
+@@ -328,1 +330,1 @@
+-            Self::PocketCut { diameter, depth } => vec![(diameter, Length), (depth, Length)],
++            Self::PocketCut { diameter, depth } | Self::RoutedPass { diameter, depth } => vec![(diameter, Length), (depth, Length)],
+@@ -339,1 +341,1 @@
+-            MeasureRecipe::DiscCut { .. } | MeasureRecipe::BladeCut { .. } | MeasureRecipe::PocketCut { .. } | MeasureRecipe::SlotCut { .. } | MeasureRecipe::SphereCut { .. } => MeasureKind::Cut,
++            MeasureRecipe::DiscCut { .. } | MeasureRecipe::BladeCut { .. } | MeasureRecipe::PocketCut { .. } | MeasureRecipe::RoutedPass { .. } | MeasureRecipe::SlotCut { .. } | MeasureRecipe::SphereCut { .. } => MeasureKind::Cut,
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+@@ -492,1 +492,2 @@
+-        MeasureRecipe::PocketCut { diameter, depth } => ProcessMeasure::Cut { tool: WorkingSolid::Cylinder { radius: value(diameter) / 2.0, height: value(depth) }, pose: Pose::default() },
++        MeasureRecipe::PocketCut { diameter, depth } => ProcessMeasure::Cut { tool: WorkingSolid::Cylinder { radius: value(diameter) / 2.0, height: value(depth) }, pose: Pose::default() },
++        MeasureRecipe::RoutedPass { diameter, depth } => ProcessMeasure::RoutedPass { diameter: value(diameter), depth: value(depth), path: [[0.0, 0.0]; 2], pose: Pose::default() },
+@@ -502,1 +503,1 @@
+-            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } => pose,
+diff --git a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🦀️.rs
+@@ -182,1 +182,1 @@
+-            capability("pocket", ("Pocket", "Tasche"), ("Clears a round pocket with an end mill.", "Fräst eine runde Tasche mit einem Schaftfräser aus."),
++            capability("pocket", ("Routed Pass", "Fräsbahn"), ("Routes an authored path with an end mill.", "Fräst eine vorgegebene Bahn mit einem Schaftfräser."),
+@@ -183,1 +183,1 @@
+-                MeasureRecipe::PocketCut { diameter: s("endmillDiameter"), depth: s("pocketDepth") },
++                MeasureRecipe::RoutedPass { diameter: s("endmillDiameter"), depth: s("pocketDepth") },

@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "width",
+    "height",
+    "seed",
+    "maxBytes",
+    "cancelPage",
+    "loan"
+  ],
+  "properties": {
+    "width": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "maxBytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "cancelPage": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "loan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operationId",
+        "generation",
+        "instanceId",
+        "documentId",
+        "baseRevision"
+      ],
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "generation": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "instanceId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "baseRevision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+import {expect,test} from "bun:test";
+import {makeRegistration} from "./registration.ts";
+test("real registration captures one activation and rejects wrong receiver and successor",async()=>{const h=makeRegistration(),t={receiver:7,operation:11n,generation:12n,sequence:2,attempt:1};const port=h.capture(t);await port.read(t);await port.retire(t);await port.drive();expect(h.calls().map((c:any)=>c[0])).toEqual(["readTypedDownload","retireTypedDownload","wake"]);for(const c of h.calls())expect(c[1]).toBe(h.lease);expect(()=>h.capture({...t,receiver:8})).toThrow("wrong-receiver");h.retire();expect(()=>h.capture(t)).toThrow("stale");});

@@ -17,7 +17,7 @@ type Row={unmanaged:number;headroom:number;binding:"budget"|"available";admits:b
 const python=testPythonV1()??Bun.which("python3")??"python3",oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url));
 const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle],{env:{...process.env,POLICY:pinnedPolicyFileV1()}});if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as Row[];})();
 const policy=readHostCapacityPolicyV1((buildPolicy as unknown as {hostCapacity:unknown}).hostCapacity),now=1000000000;
-const hostOf=(total:number,available:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:fixture.host.cores,totalMegabytes:total,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:fixture.host.load,openFiles:1000,openFilesMaximum:245760,attachedImages:0});
+const hostOf=(total:number,available:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:fixture.host.cores,totalMegabytes:total,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:fixture.host.load,openFiles:1000,openFilesMaximum:245760});
 const ledgerOf=(rows:number[][]):HostGrantV1[]=>rows.map(([reserved,observed],at)=>({id:`grant${at}xxxxxxxx`,operation:"command",jobs:1,cpu:1,reservedMegabytes:reserved!,admittedAtMs:now-fixture.grantAgeSeconds*1000,observedMegabytes:observed!,priority:"batch",pid:1,startMs:1,bootAtMs:0}));
 const waiterOf=(megabytes:number,at:number):HostWaiterV1=>({request:{id:`request${at}xxxxxx`,operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:now-1000,pid:1,startMs:1});
 

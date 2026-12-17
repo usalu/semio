@@ -1,0 +1,6 @@
+{
+  "cells": 32,
+  "settle": 1,
+  "nextSerial": 33,
+  "waitingForHost": [false, true, true, false]
+}

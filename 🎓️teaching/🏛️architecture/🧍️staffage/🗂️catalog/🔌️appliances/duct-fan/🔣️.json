@@ -1789,28 +1789,198 @@
         }
       },
       "500": {
-        "status": "unavailable",
+        "status": "authored",
         "denominator": 500,
-        "cause": "below-printable-feature",
-        "reason": {
-          "en": "At 1:500 the fan is 0.44 mm by 0.44 mm on paper, well under the 3 mm a recognisable drawing needs, and its smallest drawn part, the mounting plate of 12 mm, is 0.02 mm, below the 0.2 mm office-laser minimum feature; draw it at 1:200 or larger.",
-          "de": "Bei 1:500 ist der Ventilator 0,44 mm mal 0,44 mm groß auf Papier, deutlich unter den 3 mm, die eine erkennbare Zeichnung braucht, und sein kleinstes gezeichnetes Teil, die Montageplatte von 12 mm, misst 0,02 mm, unter dem Mindestmerkmal von 0,2 mm des Büro-Laserdrucks; bei 1:200 oder größer zeichnen."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.2, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {
+              "id": "plate",
+              "bone": "plate",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.88,
+              "kind": "path",
+              "d": "M-0.096,-0.11 L0.096,-0.11 L0.11,-0.096 L0.11,0.096 L0.096,0.11 L-0.096,0.11 L-0.11,0.096 L-0.11,-0.096Z M0.1,0 L0.0924,0.0383 L0.0707,0.0707 L0.0383,0.0924 L0,0.1 L-0.0383,0.0924 L-0.0707,0.0707 L-0.0924,0.0383 L-0.1,0 L-0.0924,-0.0383 L-0.0707,-0.0707 L-0.0383,-0.0924 L0,-0.1 L0.0383,-0.0924 L0.0707,-0.0707 L0.0924,-0.0383Z",
+              "region": "casing",
+              "material": "abs-plastic"
+            },
+            {
+              "id": "ring",
+              "bone": "ring",
+              "role": "body",
+              "z": 3.05,
+              "filled": true,
+              "tone": 0.7,
+              "kind": "path",
+              "d": "M0.104,0 L0.1005,0.0269 L0.0901,0.052 L0.0735,0.0735 L0.052,0.0901 L0.0269,0.1005 L0,0.104 L-0.0269,0.1005 L-0.052,0.0901 L-0.0735,0.0735 L-0.0901,0.052 L-0.1005,0.0269 L-0.104,0 L-0.1005,-0.0269 L-0.0901,-0.052 L-0.0735,-0.0735 L-0.052,-0.0901 L-0.0269,-0.1005 L0,-0.104 L0.0269,-0.1005 L0.052,-0.0901 L0.0735,-0.0735 L0.0901,-0.052 L0.1005,-0.0269Z M0.088,0 L0.0813,0.0337 L0.0622,0.0622 L0.0337,0.0813 L0,0.088 L-0.0337,0.0813 L-0.0622,0.0622 L-0.0813,0.0337 L-0.088,0 L-0.0813,-0.0337 L-0.0622,-0.0622 L-0.0337,-0.0813 L0,-0.088 L0.0337,-0.0813 L0.0622,-0.0622 L0.0813,-0.0337Z",
+              "region": "casing",
+              "material": "abs-plastic"
+            },
+            {
+              "id": "struts",
+              "bone": "ring",
+              "role": "body",
+              "z": 3.15,
+              "filled": true,
+              "tone": 0.6,
+              "kind": "poly",
+              "points": [[-0.004, -0.099], [0.004, -0.099], [0.004, -0.004], [0.099, -0.004], [0.099, 0.004], [0.004, 0.004], [0.004, 0.099], [-0.004, 0.099], [-0.004, 0.004], [-0.099, 0.004], [-0.099, -0.004], [-0.004, -0.004]],
+              "closed": true,
+              "region": "casing",
+              "material": "abs-plastic"
+            },
+            {
+              "id": "rotor",
+              "bone": "rotor",
+              "role": "body",
+              "z": 3.3,
+              "filled": true,
+              "tone": 0.82,
+              "kind": "poly",
+              "points": [
+                [0.0071, -0.0333],
+                [0.0178, -0.0489],
+                [0.0548, -0.0676],
+                [0.0848, -0.0196],
+                [0.0467, -0.0228],
+                [0.0315, -0.0127],
+                [0.0338, -0.0036],
+                [0.052, 0.0018],
+                [0.0812, 0.0312],
+                [0.0448, 0.0746],
+                [0.0361, 0.0374],
+                [0.0219, 0.026],
+                [0.0138, 0.0311],
+                [0.0143, 0.05],
+                [-0.0046, 0.0869],
+                [-0.0571, 0.0657],
+                [-0.0244, 0.0459],
+                [-0.018, 0.0288],
+                [-0.0253, 0.0228],
+                [-0.0431, 0.0291],
+                [-0.084, 0.0225],
+                [-0.0801, -0.034],
+                [-0.0512, -0.009],
+                [-0.033, -0.0082],
+                [-0.0294, -0.017],
+                [-0.041, -0.032],
+                [-0.0474, -0.073],
+                [0.0076, -0.0867],
+                [-0.0072, -0.0515],
+                [-0.0024, -0.0339]
+              ],
+              "closed": true,
+              "region": "blades",
+              "material": "abs-plastic"
+            },
+            {
+              "id": "hub",
+              "bone": "rotor",
+              "role": "body",
+              "z": 3.4,
+              "filled": true,
+              "tone": 0.55,
+              "kind": "ellipse",
+              "cx": 0.0,
+              "cy": 0.0,
+              "rx": 0.034,
+              "ry": 0.034,
+              "region": "hub",
+              "material": "motor-housing"
+            }
+          ],
+          "front": [
+            {
+              "id": "ring",
+              "bone": "ring",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.8,
+              "kind": "poly",
+              "points": [[-0.045, -0.102], [0.045, -0.102], [0.045, 0.102], [-0.045, 0.102]],
+              "closed": true,
+              "region": "casing",
+              "material": "abs-plastic"
+            },
+            {
+              "id": "plate",
+              "bone": "plate",
+              "role": "body",
+              "z": 3.05,
+              "filled": true,
+              "tone": 0.88,
+              "kind": "poly",
+              "points": [[-0.045, -0.11], [-0.033, -0.11], [-0.033, 0.11], [-0.045, 0.11]],
+              "closed": true,
+              "region": "casing",
+              "material": "abs-plastic"
+            }
+          ],
+          "plan": [
+            {
+              "id": "ring",
+              "bone": "ring",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.8,
+              "kind": "poly",
+              "points": [[-0.102, -0.045], [0.102, -0.045], [0.102, 0.045], [-0.102, 0.045]],
+              "closed": true,
+              "region": "casing",
+              "material": "abs-plastic"
+            },
+            {
+              "id": "plate",
+              "bone": "plate",
+              "role": "body",
+              "z": 3.05,
+              "filled": true,
+              "tone": 0.88,
+              "kind": "poly",
+              "points": [[-0.11, -0.045], [0.11, -0.045], [0.11, -0.033], [-0.11, -0.033]],
+              "closed": true,
+              "region": "casing",
+              "material": "abs-plastic"
+            }
+          ]
         },
-        "limitingFeature": {
-          "en": "Mounting plate of 12 mm",
-          "de": "Montageplatte von 12 mm"
-        },
-        "limitingSizeM": 0.012,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
+        "decisions": {
+          "silhouette": {
+            "en": "Side (the room face), 0.44 mm on paper: the plate with clipped corners, the ring of the spigot, the five blades as one rotor star behind it and the hub as a dark centre, on the cross of the four struts. Front and plan, 0.18 mm by 0.44 mm: the spigot as one short bar with the plate as a line across its room end.",
+            "de": "Seite (die Raumseite), 0,44 mm auf Papier: die Platte mit gekappten Ecken, der Ring des Stutzens, die fünf Schaufeln als ein Rotorstern dahinter und die Nabe als dunkle Mitte, auf dem Kreuz der vier Streben. Vorderansicht und Grundriss, 0,18 mm auf 0,44 mm: der Stutzen als kurzer Balken mit der Platte als Linie quer vor seinem Raumende."
           },
-          {
-            "kind": "scale",
-            "denominator": 100
+          "retained": {
+            "en": "Plate 0.22 m with 14 mm clipped corners, spigot 0.2 m across and 90 mm deep, hub 68 mm.",
+            "de": "Platte 0,22 m mit 14 mm gekappten Ecken, Stutzen 0,2 m im Durchmesser und 90 mm tief, Nabe 68 mm."
+          },
+          "merged": {
+            "en": "Ring, spigot and lip are one tube; the five blades are one star of six points each; the four struts one cross; shaft, bearing and flange join the hub.",
+            "de": "Ring, Stutzen und Lippe sind ein Rohr; die fünf Schaufeln sind ein Stern aus je sechs Punkten; die vier Streben ein Kreuz; Welle, Lager und Flansch gehen in der Nabe auf."
+          },
+          "omitted": {
+            "en": "Blade pitch and camber, the lip of 4 mm and the shaft section of the front view and plan.",
+            "de": "Schaufelanstellung und Wölbung, die Lippe von 4 mm und der Wellenschnitt von Vorderansicht und Grundriss."
+          },
+          "thinElements": {
+            "en": "The plate is 12 mm thick (0.02 mm) and prints as its 0.2 mm line, as do the struts of 8 mm and the plate rim of 10 mm; the opening between the blades stays paper.",
+            "de": "Die Platte ist 12 mm dick (0,02 mm) und druckt als ihre Linie von 0,2 mm, ebenso die Streben von 8 mm und der Plattenrand von 10 mm; die Öffnung zwischen den Schaufeln bleibt Papier."
+          },
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {
+            "en": "Plate 0.88, ring 0.7 (0.8 from the side), struts 0.6, rotor 0.82, hub 0.55; one body pen of 0.2 mm.",
+            "de": "Platte 0,88, Ring 0,7 (seitlich 0,8), Streben 0,6, Rotor 0,82, Nabe 0,55; ein Körperstift von 0,2 mm."
+          },
+          "overlays": {
+            "en": "Plate, ring and struts draw the casing, the rotor star the blades, the centre disc the hub.",
+            "de": "Platte, Ring und Streben zeichnen das Gehäuse, der Rotorstern die Schaufeln, die Mittelscheibe die Nabe."
           }
-        ]
+        }
       }
     },
     "symbols": [],

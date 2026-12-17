@@ -10,7 +10,7 @@ import fixture from "./🔣️.json" with {type:"json"};
 import decisionFixture from "../🧫️fixtures/🔣️.json" with {type:"json"};
 
 const policy=readHostCapacityPolicyV1({...decisionFixture.policy,wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
-const host=()=>({version:1 as const,atMs:Date.now(),platform:"darwin" as const,cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:0});
+const host=()=>({version:1 as const,atMs:Date.now(),platform:"darwin" as const,cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760});
 const control=(signal:AbortSignal)=>({signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined});
 const request=()=>({id:newHostCapacityIdV1(),operation:"command" as const,priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:128,perJobMegabytes:0,cpuPerJob:1});
 

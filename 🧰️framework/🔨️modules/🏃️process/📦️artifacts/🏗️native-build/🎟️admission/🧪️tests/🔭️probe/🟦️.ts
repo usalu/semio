@@ -5,6 +5,8 @@ import vectors from "./🔣️.json" with { type: "json" };
 import requests from "../🧫️fixtures/🔣️.json" with { type: "json" };
 import schema from "../../🧬️schema/🔣️.json" with { type: "json" };
 import Ajv from "ajv";
+import {Database} from "bun:sqlite";
+import growthVectors from "./growth.json" with {type:"json"};
 
 test("the probe decision follows the language-neutral vectors", () => {
   for (const row of vectors.cases) expect(admissionWouldWaitV1(row.state, row.waiting, row.candidate), row.name).toBe(row.wait);
@@ -14,6 +16,26 @@ test("the headroom reply is schema-first", () => {
   const check = new Ajv({ strict: true }).addSchema(schema).getSchema(`${schema.$id}#/definitions/HeadroomV1`)!;
   expect(check({ v: 1, op: "headroom", wait: true, predictedBytes: 6 * 1024 ** 3 })).toBe(true);
   expect(check({ v: 1, op: "headroom", wait: "yes" })).toBe(false);
+});
+
+test("probe reports grant growth without acquiring or queueing", async()=>{
+ const db=new Database(":memory:"),GB=1024**3;
+ try{for(const row of growthVectors){
+  const oracle=db.query("select ?1=1 and ?2=0 and 6+?3>?4 as growth").get(Number(row.port),Number(row.fleetOnly),row.overheadGiB,row.parentGiB) as {growth:number};
+  expect(Boolean(oracle.growth),row.name).toBe(row.growth);
+  let acquisitions=0;
+  const growth={local:()=>undefined,fleet:()=>[],acquire:async()=>{acquisitions++;return {granted:false as const,reason:"timeout" as const};}};
+  const broker=await startAdmissionBrokerV1({physicalBytes:15*GB,totalBytes:16*GB,parentMemoryAllowanceBytes:row.parentGiB*GB,...row.port?{growth}:{},available:()=>16*GB,warden:()=>"calm",cancels:()=>[],history:new Map()});
+  try{
+   broker.registerPass({id:"wasm-release-00",profile:"release",target:"wasm32-wasip2",...row.fleetOnly?{placement:"fleet-only" as const}:{}});
+   broker.observe({nonRustcBytes:row.overheadGiB*GB,swapOutBytesPerSecond:0});
+   const reply=(await exchange(broker.endpoint,{...requests.requests.valid[0]!,op:"probe",crateTypes:["cdylib"],target:"wasm32-wasip2"})).row;
+   expect(reply.growthRequired===true,row.name).toBe(row.growth);
+   if(row.growth)expect(reply.wait,row.name).toBe(true);
+   expect(acquisitions,row.name).toBe(0);
+   expect(broker.stats(),row.name).toMatchObject({running:0,waiting:0});
+  }finally{await broker.close();}
+ }}finally{db.close();}
 });
 
 const exchange = (endpoint: string, message: object, keepOpen = false): Promise<{ row: Record<string, unknown>; close: () => void }> => new Promise((done, fail) => {

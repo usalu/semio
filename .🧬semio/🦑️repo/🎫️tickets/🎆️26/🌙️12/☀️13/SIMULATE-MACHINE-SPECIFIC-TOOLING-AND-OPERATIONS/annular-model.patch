@@ -1,0 +1,106 @@
+Index: 🧬️schema/📸️snapshot/📐️document-records/🦀️.rs
+===================================================================
+--- 🧬️schema/📸️snapshot/📐️document-records/🦀️.rs
++++ 🧬️schema/📸️snapshot/📐️document-records/🦀️.rs
+@@ -239,8 +239,10 @@
+     /// ✂️ Separates mild-steel sheet along a straight guillotine stroke.
+     ShearSheet { gap: f64, length: f64, max_thickness: f64, rake: f64, pose: Pose },
+     /// 📐️ Forms a constant-thickness mild-steel sheet in an idealized press brake.
+     AirBend { die_opening: f64, bend_length: f64, max_stroke: f64, bend_radius: f64, bend_angle: f64, max_thickness: f64, table_length: f64, pose: Pose },
++    /// 🕳️ An annular cutter extracts a cylindrical core through a declared material.
++    AnnularDrill { outer_radius: f64, wall_thickness: f64, stroke_depth: f64, required_material: StockMaterial, pose: Pose },
+     /// 🪚️ A band blade following three authored points on the stock top.
+     BandSawCurve { kerf: f64, blade_width: f64, minimum_radius: f64, throat_depth: f64, max_cut_height: f64, path: [[f64; 2]; 3], pose: Pose },
+     /// 🛤️ A vertical flat-end cutter following two authored planar endpoints on the stock top.
+     RoutedPass {
+@@ -266,14 +268,15 @@
+             ProcessMeasure::VibrateConcrete { .. } => "vibrateConcrete",
+             ProcessMeasure::ShearSheet { .. } => "shearSheet",
+             ProcessMeasure::AirBend { .. } => "airBend",
+             ProcessMeasure::BandSawCurve { .. } => "bandSawCurve",
++            ProcessMeasure::AnnularDrill { .. } => "annularDrill",
+         }
+     }
+ 
+     pub fn pose(&self) -> &Pose {
+         match self {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } | ProcessMeasure::AnnularDrill { pose, .. } => pose,
+         }
+     }
+ }
+ 
+Index: 🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs
+===================================================================
+--- 🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs
++++ 🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🪚️ Machines and catalogs of the process3d snapshot: the localized catalog text, the stock quantity, parameter unit, rule operands, comparison and severity, the measure kind and recipe, the capability rules, parameters and duration, the workshop machine with its patch, the workshop, the machine catalog trait with its closed dispatch enum (closed in the module of the trait because of macro textual scoping), the contributed catalog and the machines topic payload. See [`super`].
+ 
+-use super::document_records::{ProcessMeasure, WorkingSolid};
++use super::document_records::{ProcessMeasure, StockMaterial, WorkingSolid};
+ use protocol::{Identified, Patchable};
+ use semio_framework_dispatch_macros::dyn_enum;
+ use semio_framework_value_derive::{FromValue, ToValue};
+ 
+@@ -63,8 +63,9 @@
+     ToolChange,
+     VibrateConcrete,
+     ShearSheet,
+     AirBend,
++    AnnularDrill,
+     BandSawCurve,
+ }
+ 
+ /// 🌐️ One catalog-sourced text in every supported language, with no default language: machine, capability and parameter labels, descriptions and rule messages.
+@@ -330,8 +331,10 @@
+     /// ✂️ Blade clearance, length, rating and rake parameter ids.
+     ShearSheet { gap: String, length: String, max_thickness: String, rake: String },
+     /// 📐️ Press tooling, capacity and measured finished bend parameter ids.
+     AirBend { die_opening: String, bend_length: String, max_stroke: String, bend_radius: String, bend_angle: String, max_thickness: String, table_length: String },
++    /// 🕳️ Cutter diameter, wall and stroke parameters for an exact declared material.
++    AnnularDrill { diameter: String, wall_thickness: String, stroke_depth: String, required_material: StockMaterial },
+     /// 🪚️ Blade and saw capacity parameter ids for a three-point contour.
+     BandSawCurve { kerf: String, blade_width: String, minimum_radius: String, throat_depth: String, max_cut_height: String },
+     /// 🛤️ A vertical end mill following an explicitly authored planar route.
+     RoutedPass { diameter: String, depth: String },
+@@ -358,8 +361,9 @@
+             Self::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![(tool_index, ParameterUnit::Count), (probe_radius, Length), (flange_offset, Length), (change_time, Duration), (reach, Length)],
+             Self::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => vec![(needle_radius, Length), (needle_length, Length), (immersion_depth, Length), (action_radius, Length), (duration, Duration)],
+             Self::ShearSheet { gap, length, max_thickness, rake } => vec![(gap, Length), (length, Length), (max_thickness, Length), (rake, Angle)],
+             Self::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => vec![(die_opening, Length), (bend_length, Length), (max_stroke, Length), (bend_radius, Length), (bend_angle, Angle), (max_thickness, Length), (table_length, Length)],
++            Self::AnnularDrill { diameter, wall_thickness, stroke_depth, .. } => vec![(diameter, Length), (wall_thickness, Length), (stroke_depth, Length)],
+             Self::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height } => vec![(kerf, Length), (blade_width, Length), (minimum_radius, Length), (throat_depth, Length), (max_cut_height, Length)],
+         }
+     }
+ 
+@@ -371,8 +375,9 @@
+             MeasureRecipe::ToolChange { .. } => MeasureKind::ToolChange,
+             MeasureRecipe::VibrateConcrete { .. } => MeasureKind::VibrateConcrete,
+             MeasureRecipe::ShearSheet { .. } => MeasureKind::ShearSheet,
+             MeasureRecipe::AirBend { .. } => MeasureKind::AirBend,
++            MeasureRecipe::AnnularDrill { .. } => MeasureKind::AnnularDrill,
+             MeasureRecipe::BandSawCurve { .. } => MeasureKind::BandSawCurve,
+             MeasureRecipe::CylinderAttach { .. } | MeasureRecipe::BoxAttach { .. } | MeasureRecipe::SphereAttach { .. } => MeasureKind::Attach,
+         }
+     }
+Index: 🧬️schema/💡️inferences/🦀️.rs
+===================================================================
+--- 🧬️schema/💡️inferences/🦀️.rs
++++ 🧬️schema/💡️inferences/🦀️.rs
+@@ -646,13 +646,14 @@
+         MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => ProcessMeasure::ToolChange { tool_index: value(tool_index), probe_radius: value(probe_radius), flange_offset: value(flange_offset), change_seconds: value(change_time), reach: value(reach), pose: Pose::default() },
+         MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => ProcessMeasure::VibrateConcrete { needle_radius: value(needle_radius), needle_length: value(needle_length), immersion_depth: value(immersion_depth), action_radius: value(action_radius), duration_seconds: value(duration), pose: Pose::default() },
+         MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => ProcessMeasure::ShearSheet { gap: value(gap), length: value(length), max_thickness: value(max_thickness), rake: value(rake), pose: Pose::default() },
+         MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => ProcessMeasure::AirBend { die_opening: value(die_opening), bend_length: value(bend_length), max_stroke: value(max_stroke), bend_radius: value(bend_radius), bend_angle: value(bend_angle), max_thickness: value(max_thickness), table_length: value(table_length), pose: Pose::default() },
++        MeasureRecipe::AnnularDrill { diameter, wall_thickness, stroke_depth, required_material } => ProcessMeasure::AnnularDrill { outer_radius: value(diameter) / 2.0, wall_thickness: value(wall_thickness), stroke_depth: value(stroke_depth), required_material: *required_material, pose: Pose::default() },
+         MeasureRecipe::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height } => ProcessMeasure::BandSawCurve { kerf: value(kerf), blade_width: value(blade_width), minimum_radius: value(minimum_radius), throat_depth: value(throat_depth), max_cut_height: value(max_cut_height), path: [[0.0; 2]; 3], pose: Pose::default() },
+     };
+     if let Some(position) = position {
+         let pose = match &mut measure {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } | ProcessMeasure::AnnularDrill { pose, .. } => pose,
+         };
+         pose.position = position;
+     }
+     measure

@@ -15,7 +15,7 @@ pub struct Request<'a> { pub file:Option<&'a str>, pub project:Option<&'a str>, 
 
 /// 🧾️ Describes the effect that follows a verified current assembly read.
 #[derive(Clone, Copy)]
-pub enum OutputScope<'a> { WholeStdout, WholeReport, Project { name:&'a str, report:bool }, Frames { names:&'a [&'a str] } }
+pub enum OutputScope<'a> { WholeStdout, WholeReport, Project { name:&'a str, report:bool }, Frames { names:&'a [&'a str], manifest:&'a std::cell::OnceCell<String> } }
 
 impl<'a> OutputScope<'a> {
     fn accepts(self, stale:bool, held_publication:bool) -> bool {
@@ -24,6 +24,13 @@ impl<'a> OutputScope<'a> {
 
     fn project(self) -> Option<&'a str> {
         match self { Self::Project {name,..}=>Some(name), _=>None }
+    }
+
+    fn require_manifest(self, digest: &str) -> Result<(), HeadError> {
+        if let Self::Frames { manifest, .. } = self {
+            if manifest.get_or_init(|| digest.to_owned()).as_str() != digest { return Err(HeadError::Changed); }
+        }
+        Ok(())
     }
 }
 
@@ -54,6 +61,7 @@ pub fn read(workspace:&Path, budget:&Path, backend:GraphStoreBackend, output:Out
     let (mut answer, moved) = public_catalogue::admitted(workspace, budget, backend, deadline, cancelled, progress, |files, registry, implementation, cancelled, source_holds| {
         let mut visit = reserved_visit(files);
         let mut head = read_head(registry.identity(), implementation, cancelled, &mut visit)?;
+        output.require_manifest(&head.digest)?;
         progress("graph-head");
         let receipt = head.document.get("assembly").ok_or_else(||crate::unsupported("assembly-absent"))?;
         head.stale = public_catalogue::sealed_before(head.stale, receipt["registrySource"].as_str(), registry.source_digest());
@@ -73,7 +81,7 @@ pub fn read(workspace:&Path, budget:&Path, backend:GraphStoreBackend, output:Out
         let unavailable = head.document.get("catalogueUnavailable").ok_or_else(||crate::unsupported("catalogue-unavailable-absent"))?;
         let scope=project.map(|name|project_scope::select(&head.document,name,bytes as usize,cancelled)).transpose()?;
         let frames=match output {
-            OutputScope::Frames {names}=>Some(closure_scope::select(&head.document,names,bytes as usize,cancelled)?),
+            OutputScope::Frames {names,..}=>Some(closure_scope::select(&head.document,names,bytes as usize,cancelled)?),
             _=>None,
         };
         let path=format!("{}/{digest}{suffix}",POLICY.fragments);
@@ -222,5 +230,20 @@ fn current_assembly_preserves_the_scope_of_a_stale_read() {
             _=>panic!("current assembly output"),
         };
         assert_eq!(output.accepts(row["stale"].as_bool().unwrap(),row["heldPublication"]==true),row["accept"].as_bool().unwrap(),"{row}");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn frame_reads_share_one_authenticated_manifest() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/frame-manifest-identity.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let manifest = std::cell::OnceCell::new();
+        if let Some(sealed) = row["sealed"].as_str() { manifest.set(sealed.to_owned()).unwrap(); }
+        let output = OutputScope::Frames { names: &[], manifest: &manifest };
+        for (head, admitted) in row["heads"].as_array().unwrap().iter().zip(row["admitted"].as_array().unwrap()) {
+            let expected = if admitted == true { Ok(()) } else { Err(HeadError::Changed) };
+            assert_eq!(output.require_manifest(head.as_str().unwrap()), expected, "{row}");
+        }
     }
 }

@@ -11,7 +11,7 @@ export{scanListingV1}from"./🔌️ports/📋️listing/🟨️.mjs";
 export{dirtySetFromRowsV1,dirtyIndexV1,advanceFrontierByDirtySetV1,classifyChangesV1,renderGraphHooksNoticeV1,GRAPH_HOOKS_POLICY_V1}from"./🕰️graph-hooks/🟨️.mjs";
 export{journalGraphSeamsV1,relativeFactPathV1}from"./🕰️graph-hooks/🔌️host/🟨️.mjs";
 export{runResidentCommandV1,RESIDENT_EXCLUDES_V1,RESIDENT_FENCE_DIRECTORY_V1}from"./⌨️command/🟨️.mjs";
-export{createHostServiceV1,HostRunningErrorV1,olderBusyServiceV1,reapStalePredecessorV1,liveGenerationsV1}from"./🏛️service/🌐️host/🟨️.mjs";
+export{createHostServiceV1,HostRunningErrorV1,olderBusyServiceV1,liveGenerationsV1}from"./🏛️service/🌐️host/🟨️.mjs";
 export{createIndexPoolV1}from"./🏛️service/🌐️host/🧊️pool/🟨️.mjs";
 export{createGraphPlannerPortV1,graphDigestV1,UnknownTargetErrorV1}from"./🔌️ports/🧭️plan/🟨️.mjs";
 export{requestPlanV1,requestHostStatusV1,retireHostServiceV1,lastAccessDenialV1,withRestartOwnerV1,holdHostV1,connectHostV1,resolvePlanV1,HostUnavailableErrorV1,PlanRefusedErrorV1}from"./🚪️client/🛰️plan/🟨️.mjs";

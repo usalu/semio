@@ -1,0 +1,4627 @@
+{
+ "base": {
+  "domain": "puzzle",
+  "label": "L",
+  "meta": {
+   "description": "d"
+  },
+  "parts": [
+   {
+    "id": "p1",
+    "partKind": "a",
+    "2d": {
+     "x": 1,
+     "y": 2,
+     "shape": "circle",
+     "radius": 3,
+     "text": "t",
+     "iconKind": "i",
+     "hidden": true,
+     "locked": false
+    },
+    "3d": {
+     "origin": [
+      1,
+      2,
+      3
+     ],
+     "meshUrl": "m",
+     "orientation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": 2,
+     "label": "l"
+    },
+    "grips": [
+     {
+      "id": "g",
+      "gripKind": "gk",
+      "2d": {
+       "angle": 0.5,
+       "gripKind": "k2",
+       "radius": 1.5
+      },
+      "3d": {
+       "position": [
+        1,
+        2,
+        3
+       ],
+       "label": "gl"
+      }
+     },
+     {
+      "id": "k"
+     }
+    ]
+   },
+   {
+    "id": "p2"
+   }
+  ],
+  "targetVolumes": [
+   {
+    "id": "v1",
+    "origin": [
+     1,
+     2,
+     3
+    ],
+    "orientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ],
+    "hidden": false,
+    "locked": false
+   }
+  ],
+  "kindCompatibility": [
+   {
+    "source": "a",
+    "target": "b",
+    "bidirectional": false,
+    "important": true,
+    "specificity": "grip"
+   }
+  ],
+  "fasteners": [
+   {
+    "id": "f1",
+    "source": "p1:g",
+    "target": "p2:g",
+    "fastenerKind": "k",
+    "gap": 1,
+    "shift": 0,
+    "rise": 0,
+    "rotation": 0,
+    "turn": 0,
+    "tilt": 0,
+    "x": 0,
+    "y": 0
+   },
+   {
+    "id": "fz1",
+    "source": "a:x",
+    "target": "b:y",
+    "gap": 1
+   },
+   {
+    "id": "f3",
+    "source": "p2:z",
+    "target": "p1:g",
+    "gap": 2
+   },
+   {
+    "id": "fz3",
+    "source": "a:x",
+    "target": "b:y",
+    "gap": 3
+   },
+   {
+    "id": "f5",
+    "source": "p1:k",
+    "target": "p2:z",
+    "gap": 4
+   }
+  ]
+ },
+ "cases": [
+  {
+   "id": "domain-changes",
+   "mutation": {
+    "mutation": "changeDomain",
+    "newDomain": "other"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "doc": {
+     "domain": "other"
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeDomain",
+     "newDomain": "puzzle"
+    }
+   ]
+  },
+  {
+   "id": "domain-long-text",
+   "mutation": {
+    "mutation": "changeDomain",
+    "newDomain": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "doc": {
+     "domain": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeDomain",
+     "newDomain": "puzzle"
+    }
+   ]
+  },
+  {
+   "id": "domain-same",
+   "mutation": {
+    "mutation": "changeDomain",
+    "newDomain": "puzzle"
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "description-changes",
+   "mutation": {
+    "mutation": "changeDescription",
+    "newDescription": "e"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "doc": {
+     "description": "e"
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeDescription",
+     "newDescription": "d"
+    }
+   ]
+  },
+  {
+   "id": "description-same",
+   "mutation": {
+    "mutation": "changeDescription",
+    "newDescription": "d"
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "rename-changes",
+   "mutation": {
+    "mutation": "renamePuzzle5d",
+    "newLabel": "M"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "doc": {
+     "label": "M"
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "renamePuzzle5d",
+     "newLabel": "L"
+    }
+   ]
+  },
+  {
+   "id": "rename-clears",
+   "mutation": {
+    "mutation": "renamePuzzle5d"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "doc": {
+     "label": null
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "renamePuzzle5d",
+     "newLabel": "L"
+    }
+   ]
+  },
+  {
+   "id": "rename-same",
+   "mutation": {
+    "mutation": "renamePuzzle5d",
+    "newLabel": "L"
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "part-kind-changes",
+   "mutation": {
+    "mutation": "changePartKind",
+    "id": "p1",
+    "newPartKind": "b"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "partKind": "b"
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changePartKind",
+     "id": "p1",
+     "newPartKind": "a"
+    }
+   ]
+  },
+  {
+   "id": "part-kind-clears",
+   "mutation": {
+    "mutation": "changePartKind",
+    "id": "p1"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {}
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changePartKind",
+     "id": "p1",
+     "newPartKind": "a"
+    }
+   ]
+  },
+  {
+   "id": "part-kind-long-text",
+   "mutation": {
+    "mutation": "changePartKind",
+    "id": "p2",
+    "newPartKind": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p2": {
+      "partKind": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changePartKind",
+     "id": "p2"
+    }
+   ]
+  },
+  {
+   "id": "part-kind-same",
+   "mutation": {
+    "mutation": "changePartKind",
+    "id": "p1",
+    "newPartKind": "a"
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "part-kind-missing-row",
+   "mutation": {
+    "mutation": "changePartKind",
+    "id": "nope",
+    "newPartKind": "b"
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "part-anchor-changes",
+   "mutation": {
+    "mutation": "changePartAnchor",
+    "id": "p1",
+    "newAnchor": "derived"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "anchor": "derived"
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changePartAnchor",
+     "id": "p1",
+     "newAnchor": "fixed"
+    }
+   ]
+  },
+  {
+   "id": "part-anchor-same",
+   "mutation": {
+    "mutation": "changePartAnchor",
+    "id": "p1",
+    "newAnchor": "fixed"
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "volume-moves",
+   "mutation": {
+    "mutation": "moveTargetVolume",
+    "id": "v1",
+    "newOrigin": [
+     4,
+     5,
+     6
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "targetVolumes": {
+     "v1": {
+      "origin": [
+       4,
+       5,
+       6
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "moveTargetVolume",
+     "id": "v1",
+     "newOrigin": [
+      1,
+      2,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "id": "volume-move-same",
+   "mutation": {
+    "mutation": "moveTargetVolume",
+    "id": "v1",
+    "newOrigin": [
+     1,
+     2,
+     3
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "volume-missing-row",
+   "mutation": {
+    "mutation": "moveTargetVolume",
+    "id": "nope",
+    "newOrigin": [
+     4,
+     5,
+     6
+    ]
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "volume-rotates",
+   "mutation": {
+    "mutation": "rotateTargetVolume",
+    "id": "v1",
+    "newOrientation": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "targetVolumes": {
+     "v1": {
+      "orientation": [
+       1,
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "rotateTargetVolume",
+     "id": "v1",
+     "newOrientation": [
+      0,
+      0,
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "id": "volume-rotation-clears",
+   "mutation": {
+    "mutation": "rotateTargetVolume",
+    "id": "v1"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "targetVolumes": {
+     "v1": {}
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "rotateTargetVolume",
+     "id": "v1",
+     "newOrientation": [
+      0,
+      0,
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "id": "volume-scales",
+   "mutation": {
+    "mutation": "scaleTargetVolume",
+    "id": "v1",
+    "newScale": 3
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "targetVolumes": {
+     "v1": {
+      "scale": 3
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "scaleTargetVolume",
+     "id": "v1",
+     "newScale": [
+      1,
+      1,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "id": "volume-hides",
+   "mutation": {
+    "mutation": "changeTargetVolumeHidden",
+    "id": "v1",
+    "newHidden": true
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "targetVolumes": {
+     "v1": {
+      "hidden": true
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeTargetVolumeHidden",
+     "id": "v1",
+     "newHidden": false
+    }
+   ]
+  },
+  {
+   "id": "volume-hidden-same",
+   "mutation": {
+    "mutation": "changeTargetVolumeHidden",
+    "id": "v1",
+    "newHidden": false
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "volume-locks",
+   "mutation": {
+    "mutation": "changeTargetVolumeLocked",
+    "id": "v1",
+    "newLocked": true
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "targetVolumes": {
+     "v1": {
+      "locked": true
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeTargetVolumeLocked",
+     "id": "v1",
+     "newLocked": false
+    }
+   ]
+  },
+  {
+   "id": "fastener-kind-changes",
+   "mutation": {
+    "mutation": "changeFastenerKind",
+    "id": "f1",
+    "newFastenerKind": "j"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "fasteners": {
+     "f1": {
+      "fastenerKind": "j"
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeFastenerKind",
+     "id": "f1",
+     "newFastenerKind": "k"
+    }
+   ]
+  },
+  {
+   "id": "fastener-kind-clears",
+   "mutation": {
+    "mutation": "changeFastenerKind",
+    "id": "f1"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "fasteners": {
+     "f1": {}
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeFastenerKind",
+     "id": "f1",
+     "newFastenerKind": "k"
+    }
+   ]
+  },
+  {
+   "id": "fastener-missing-row",
+   "mutation": {
+    "mutation": "changeFastenerKind",
+    "id": "nope",
+    "newFastenerKind": "j"
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "fastener-geometry-changes",
+   "mutation": {
+    "mutation": "replaceFastenerGeometry",
+    "id": "f1",
+    "newGap": 2,
+    "newShift": 0,
+    "newRise": 0,
+    "newRotation": 0,
+    "newTurn": 0,
+    "newTilt": 0,
+    "newX": 0,
+    "newY": 7
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "fasteners": {
+     "f1": {
+      "gap": 2,
+      "y": 7
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "replaceFastenerGeometry",
+     "id": "f1",
+     "newGap": 1,
+     "newShift": 0,
+     "newRise": 0,
+     "newRotation": 0,
+     "newTurn": 0,
+     "newTilt": 0,
+     "newX": 0,
+     "newY": 0
+    }
+   ]
+  },
+  {
+   "id": "fastener-geometry-same",
+   "mutation": {
+    "mutation": "replaceFastenerGeometry",
+    "id": "f1",
+    "newGap": 1,
+    "newShift": 0,
+    "newRise": 0,
+    "newRotation": 0,
+    "newTurn": 0,
+    "newTilt": 0,
+    "newX": 0,
+    "newY": 0
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "part2d-moves",
+   "mutation": {
+    "mutation": "movePart2d",
+    "id": "p1",
+    "newX": 9,
+    "newY": 2
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "2d": {
+       "x": 9,
+       "y": 2
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "movePart2d",
+     "id": "p1",
+     "newX": 1,
+     "newY": 2
+    }
+   ]
+  },
+  {
+   "id": "part2d-move-same",
+   "mutation": {
+    "mutation": "movePart2d",
+    "id": "p1",
+    "newX": 1,
+    "newY": 2
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "part2d-missing-row",
+   "mutation": {
+    "mutation": "movePart2d",
+    "id": "nope",
+    "newX": 9,
+    "newY": 2
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "part2d-geometry-changes",
+   "mutation": {
+    "mutation": "replacePart2dGeometry",
+    "id": "p1",
+    "newShape": "box",
+    "newRadius": 4,
+    "newWidth": 5,
+    "newHeight": 6
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "2d": {
+       "shape": "box",
+       "radius": 4,
+       "width": 5,
+       "height": 6
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "replacePart2dGeometry",
+     "id": "p1",
+     "newShape": "circle",
+     "newRadius": 3
+    }
+   ]
+  },
+  {
+   "id": "part2d-geometry-clears-shape",
+   "mutation": {
+    "mutation": "replacePart2dGeometry",
+    "id": "p1",
+    "newRadius": 3
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "2d": {
+       "radius": 3
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "replacePart2dGeometry",
+     "id": "p1",
+     "newShape": "circle",
+     "newRadius": 3
+    }
+   ]
+  },
+  {
+   "id": "part2d-text-changes",
+   "mutation": {
+    "mutation": "editPart2dText",
+    "id": "p1",
+    "newText": "u"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "2d": {
+       "text": "u"
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "editPart2dText",
+     "id": "p1",
+     "newText": "t"
+    }
+   ]
+  },
+  {
+   "id": "part2d-text-long",
+   "mutation": {
+    "mutation": "editPart2dText",
+    "id": "p2",
+    "newText": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p2": {
+      "2d": {
+       "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "editPart2dText",
+     "id": "p2"
+    }
+   ]
+  },
+  {
+   "id": "part2d-text-clears",
+   "mutation": {
+    "mutation": "editPart2dText",
+    "id": "p1"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "2d": {}
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "editPart2dText",
+     "id": "p1",
+     "newText": "t"
+    }
+   ]
+  },
+  {
+   "id": "part2d-text-same",
+   "mutation": {
+    "mutation": "editPart2dText",
+    "id": "p1",
+    "newText": "t"
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "part2d-icon-changes",
+   "mutation": {
+    "mutation": "changePart2dIcon",
+    "id": "p1",
+    "newIconKind": "j"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "2d": {
+       "iconKind": "j"
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changePart2dIcon",
+     "id": "p1",
+     "newIconKind": "i"
+    }
+   ]
+  },
+  {
+   "id": "part2d-hidden-changes",
+   "mutation": {
+    "mutation": "changePart2dHidden",
+    "id": "p1",
+    "newHidden": false
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "2d": {
+       "hidden": false
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changePart2dHidden",
+     "id": "p1",
+     "newHidden": true
+    }
+   ]
+  },
+  {
+   "id": "part2d-hidden-clears",
+   "mutation": {
+    "mutation": "changePart2dHidden",
+    "id": "p1"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {}
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changePart2dHidden",
+     "id": "p1",
+     "newHidden": true
+    }
+   ]
+  },
+  {
+   "id": "part2d-locked-changes",
+   "mutation": {
+    "mutation": "changePart2dLocked",
+    "id": "p1",
+    "newLocked": true
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "2d": {
+       "locked": true
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changePart2dLocked",
+     "id": "p1",
+     "newLocked": false
+    }
+   ]
+  },
+  {
+   "id": "part3d-moves",
+   "mutation": {
+    "mutation": "movePart3d",
+    "id": "p1",
+    "newOrigin": [
+     7,
+     8,
+     9
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "3d": {
+       "origin": [
+        7,
+        8,
+        9
+       ]
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "movePart3d",
+     "id": "p1",
+     "newOrigin": [
+      1,
+      2,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "id": "part3d-move-same",
+   "mutation": {
+    "mutation": "movePart3d",
+    "id": "p1",
+    "newOrigin": [
+     1,
+     2,
+     3
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "part3d-rotates",
+   "mutation": {
+    "mutation": "rotatePart3d",
+    "id": "p1",
+    "newOrientation": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "3d": {
+       "orientation": [
+        1,
+        0,
+        0,
+        0
+       ]
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "rotatePart3d",
+     "id": "p1",
+     "newOrientation": [
+      0,
+      0,
+      0,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "id": "part3d-scales",
+   "mutation": {
+    "mutation": "scalePart3d",
+    "id": "p1",
+    "newScale": [
+     2,
+     2,
+     2
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "3d": {
+       "scale": [
+        2,
+        2,
+        2
+       ]
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "scalePart3d",
+     "id": "p1",
+     "newScale": 2
+    }
+   ]
+  },
+  {
+   "id": "part3d-mesh-changes",
+   "mutation": {
+    "mutation": "changePart3dMesh",
+    "id": "p1",
+    "newMeshUrl": "n"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "3d": {
+       "meshUrl": "n"
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changePart3dMesh",
+     "id": "p1",
+     "newMeshUrl": "m"
+    }
+   ]
+  },
+  {
+   "id": "part3d-mesh-clears",
+   "mutation": {
+    "mutation": "changePart3dMesh",
+    "id": "p1"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "3d": {}
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changePart3dMesh",
+     "id": "p1",
+     "newMeshUrl": "m"
+    }
+   ]
+  },
+  {
+   "id": "part3d-label-changes",
+   "mutation": {
+    "mutation": "editPart3dLabel",
+    "id": "p1",
+    "newLabel": "k"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "3d": {
+       "label": "k"
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "editPart3dLabel",
+     "id": "p1",
+     "newLabel": "l"
+    }
+   ]
+  },
+  {
+   "id": "part3d-label-same",
+   "mutation": {
+    "mutation": "editPart3dLabel",
+    "id": "p1",
+    "newLabel": "l"
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "part-creates",
+   "mutation": {
+    "mutation": "createPart",
+    "part": {
+     "id": "p3",
+     "partKind": "k"
+    }
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p3": {
+      "partKind": "k"
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deletePart",
+     "id": "p3"
+    }
+   ]
+  },
+  {
+   "id": "part-creates-at-index",
+   "mutation": {
+    "mutation": "createPart",
+    "part": {
+     "id": "p4",
+     "2d": {
+      "x": 5
+     }
+    },
+    "index": 0
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p4": {
+      "2d": {
+       "x": 5
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deletePart",
+     "id": "p4"
+    }
+   ]
+  },
+  {
+   "id": "part-creates-long-text",
+   "mutation": {
+    "mutation": "createPart",
+    "part": {
+     "id": "p5",
+     "partKind": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p5": {
+      "partKind": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deletePart",
+     "id": "p5"
+    }
+   ]
+  },
+  {
+   "id": "part-create-duplicate",
+   "mutation": {
+    "mutation": "createPart",
+    "part": {
+     "id": "p1"
+    }
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "volume-creates",
+   "mutation": {
+    "mutation": "createTargetVolume",
+    "targetVolume": {
+     "id": "v2",
+     "origin": [
+      1,
+      1,
+      1
+     ]
+    }
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "targetVolumes": {
+     "v2": {
+      "origin": [
+       1,
+       1,
+       1
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteTargetVolume",
+     "id": "v2"
+    }
+   ]
+  },
+  {
+   "id": "volume-create-duplicate",
+   "mutation": {
+    "mutation": "createTargetVolume",
+    "targetVolume": {
+     "id": "v1"
+    }
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "grips-connect",
+   "mutation": {
+    "mutation": "connectGrips",
+    "id": "f2",
+    "source": "p1:g",
+    "target": "p2:h",
+    "fastenerKind": "j",
+    "gap": 0,
+    "shift": 0,
+    "rise": 0,
+    "rotation": 0,
+    "turn": 0,
+    "tilt": 0,
+    "x": 0,
+    "y": 0
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "fasteners": {
+     "f2": {
+      "source": "p1:g",
+      "target": "p2:h",
+      "fastenerKind": "j"
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "disconnectGrips",
+     "id": "f2"
+    }
+   ]
+  },
+  {
+   "id": "grips-connect-without-kind",
+   "mutation": {
+    "mutation": "connectGrips",
+    "id": "f9",
+    "source": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "target": "p2:h",
+    "gap": 0,
+    "shift": 0,
+    "rise": 0,
+    "rotation": 0,
+    "turn": 0,
+    "tilt": 0,
+    "x": 0,
+    "y": 0
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "fasteners": {
+     "f9": {
+      "source": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "disconnectGrips",
+     "id": "f9"
+    }
+   ]
+  },
+  {
+   "id": "grips-connect-existing",
+   "mutation": {
+    "mutation": "connectGrips",
+    "id": "f1",
+    "source": "p1:g",
+    "target": "p2:g",
+    "gap": 0,
+    "shift": 0,
+    "rise": 0,
+    "rotation": 0,
+    "turn": 0,
+    "tilt": 0,
+    "x": 0,
+    "y": 0
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "compat-connect",
+   "mutation": {
+    "mutation": "connectKindCompatibility",
+    "source": "c",
+    "target": "d",
+    "bidirectional": true,
+    "important": false,
+    "specificity": "grip"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "kindCompatibility": {
+     "c|d": {
+      "bidirectional": true
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "disconnectKindCompatibility",
+     "source": "c",
+     "target": "d"
+    }
+   ]
+  },
+  {
+   "id": "compat-connect-existing",
+   "mutation": {
+    "mutation": "connectKindCompatibility",
+    "source": "a",
+    "target": "b",
+    "bidirectional": true,
+    "important": false,
+    "specificity": "grip"
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "volume-deletes",
+   "mutation": {
+    "mutation": "deleteTargetVolume",
+    "id": "v1"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "targetVolumes": {
+     "v1": null
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "createTargetVolume",
+     "targetVolume": {
+      "id": "v1",
+      "origin": [
+       1,
+       2,
+       3
+      ],
+      "orientation": [
+       0,
+       0,
+       0,
+       1
+      ],
+      "scale": [
+       1,
+       1,
+       1
+      ]
+     },
+     "index": 0
+    }
+   ]
+  },
+  {
+   "id": "volume-delete-missing",
+   "mutation": {
+    "mutation": "deleteTargetVolume",
+    "id": "nope"
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "grips-disconnect",
+   "mutation": {
+    "mutation": "disconnectGrips",
+    "id": "f1"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "fasteners": {
+     "f1": null
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "connectGrips",
+     "index": 0,
+     "id": "f1",
+     "source": "p1:g",
+     "target": "p2:g",
+     "fastenerKind": "k",
+     "gap": 1,
+     "shift": 0,
+     "rise": 0,
+     "rotation": 0,
+     "turn": 0,
+     "tilt": 0,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "id": "grips-disconnect-missing",
+   "mutation": {
+    "mutation": "disconnectGrips",
+    "id": "nope"
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "compat-disconnect",
+   "mutation": {
+    "mutation": "disconnectKindCompatibility",
+    "source": "a",
+    "target": "b"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "kindCompatibility": {
+     "a|b": null
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "connectKindCompatibility",
+     "source": "a",
+     "target": "b",
+     "bidirectional": false,
+     "important": true,
+     "specificity": "grip",
+     "index": 0
+    }
+   ]
+  },
+  {
+   "id": "compat-disconnect-missing",
+   "mutation": {
+    "mutation": "disconnectKindCompatibility",
+    "source": "x",
+    "target": "y"
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "grip-adds",
+   "mutation": {
+    "mutation": "addPartGrip",
+    "partId": "p1",
+    "grip": {
+     "id": "h",
+     "gripKind": "x"
+    }
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "grips": [
+       {
+        "id": "g",
+        "gripKind": "gk",
+        "2d": {
+         "angle": 0.5,
+         "gripKind": "k2",
+         "radius": 1.5
+        },
+        "3d": {
+         "position": [
+          1,
+          2,
+          3
+         ],
+         "label": "gl"
+        }
+       },
+       {
+        "id": "k"
+       },
+       {
+        "id": "h",
+        "gripKind": "x"
+       }
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "removePartGrip",
+     "partId": "p1",
+     "gripId": "h"
+    }
+   ],
+   "exactMessages": true
+  },
+  {
+   "id": "grip-adds-at-index",
+   "mutation": {
+    "mutation": "addPartGrip",
+    "partId": "p1",
+    "grip": {
+     "id": "h",
+     "gripKind": "x"
+    },
+    "index": 0
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "grips": [
+       {
+        "id": "h",
+        "gripKind": "x"
+       },
+       {
+        "id": "g",
+        "gripKind": "gk",
+        "2d": {
+         "angle": 0.5,
+         "gripKind": "k2",
+         "radius": 1.5
+        },
+        "3d": {
+         "position": [
+          1,
+          2,
+          3
+         ],
+         "label": "gl"
+        }
+       },
+       {
+        "id": "k"
+       }
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "removePartGrip",
+     "partId": "p1",
+     "gripId": "h"
+    }
+   ],
+   "exactMessages": true
+  },
+  {
+   "id": "grip-adds-long-text",
+   "mutation": {
+    "mutation": "addPartGrip",
+    "partId": "p1",
+    "grip": {
+     "id": "h",
+     "gripKind": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "grips": [
+       {
+        "id": "g",
+        "gripKind": "gk",
+        "2d": {
+         "angle": 0.5,
+         "gripKind": "k2",
+         "radius": 1.5
+        },
+        "3d": {
+         "position": [
+          1,
+          2,
+          3
+         ],
+         "label": "gl"
+        }
+       },
+       {
+        "id": "k"
+       },
+       {
+        "id": "h",
+        "gripKind": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       }
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "removePartGrip",
+     "partId": "p1",
+     "gripId": "h"
+    }
+   ],
+   "exactMessages": true
+  },
+  {
+   "id": "grip-add-exists",
+   "mutation": {
+    "mutation": "addPartGrip",
+    "partId": "p1",
+    "grip": {
+     "id": "g",
+     "gripKind": "gk",
+     "2d": {
+      "angle": 0.5,
+      "gripKind": "k2",
+      "radius": 1.5
+     },
+     "3d": {
+      "position": [
+       1,
+       2,
+       3
+      ],
+      "label": "gl"
+     }
+    }
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "grip-add-missing-part",
+   "mutation": {
+    "mutation": "addPartGrip",
+    "partId": "nope",
+    "grip": {
+     "id": "h",
+     "gripKind": "x"
+    }
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "grip-replaces",
+   "mutation": {
+    "mutation": "replacePartGrip",
+    "partId": "p1",
+    "gripId": "g",
+    "newGrip": {
+     "id": "g",
+     "gripKind": "gk2",
+     "2d": {
+      "angle": 0.75,
+      "gripKind": "k3",
+      "radius": 2.5
+     },
+     "3d": {
+      "position": [
+       4,
+       5,
+       6
+      ],
+      "label": "gl2"
+     }
+    }
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "grips": [
+       {
+        "id": "g",
+        "gripKind": "gk2",
+        "2d": {
+         "angle": 0.75,
+         "gripKind": "k3",
+         "radius": 2.5
+        },
+        "3d": {
+         "position": [
+          4,
+          5,
+          6
+         ],
+         "label": "gl2"
+        }
+       },
+       {
+        "id": "k"
+       }
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "replacePartGrip",
+     "partId": "p1",
+     "gripId": "g",
+     "newGrip": {
+      "id": "g",
+      "gripKind": "gk",
+      "2d": {
+       "angle": 0.5,
+       "gripKind": "k2",
+       "radius": 1.5
+      },
+      "3d": {
+       "position": [
+        1,
+        2,
+        3
+       ],
+       "label": "gl"
+      }
+     }
+    }
+   ],
+   "exactMessages": true
+  },
+  {
+   "id": "grip-replace-kind-only",
+   "mutation": {
+    "mutation": "replacePartGrip",
+    "partId": "p1",
+    "gripId": "g",
+    "newGrip": {
+     "id": "g",
+     "gripKind": "gk3",
+     "2d": {
+      "angle": 0.5,
+      "gripKind": "k2",
+      "radius": 1.5
+     },
+     "3d": {
+      "position": [
+       1,
+       2,
+       3
+      ],
+      "label": "gl"
+     }
+    }
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "grips": [
+       {
+        "id": "g",
+        "gripKind": "gk3",
+        "2d": {
+         "angle": 0.5,
+         "gripKind": "k2",
+         "radius": 1.5
+        },
+        "3d": {
+         "position": [
+          1,
+          2,
+          3
+         ],
+         "label": "gl"
+        }
+       },
+       {
+        "id": "k"
+       }
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "replacePartGrip",
+     "partId": "p1",
+     "gripId": "g",
+     "newGrip": {
+      "id": "g",
+      "gripKind": "gk",
+      "2d": {
+       "angle": 0.5,
+       "gripKind": "k2",
+       "radius": 1.5
+      },
+      "3d": {
+       "position": [
+        1,
+        2,
+        3
+       ],
+       "label": "gl"
+      }
+     }
+    }
+   ],
+   "exactMessages": true
+  },
+  {
+   "id": "grip-replace-clears-kind",
+   "mutation": {
+    "mutation": "replacePartGrip",
+    "partId": "p1",
+    "gripId": "g",
+    "newGrip": {
+     "id": "g",
+     "2d": {
+      "angle": 0.5,
+      "gripKind": "k2",
+      "radius": 1.5
+     },
+     "3d": {
+      "position": [
+       1,
+       2,
+       3
+      ],
+      "label": "gl"
+     }
+    }
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "grips": [
+       {
+        "id": "g",
+        "2d": {
+         "angle": 0.5,
+         "gripKind": "k2",
+         "radius": 1.5
+        },
+        "3d": {
+         "position": [
+          1,
+          2,
+          3
+         ],
+         "label": "gl"
+        }
+       },
+       {
+        "id": "k"
+       }
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "replacePartGrip",
+     "partId": "p1",
+     "gripId": "g",
+     "newGrip": {
+      "id": "g",
+      "gripKind": "gk",
+      "2d": {
+       "angle": 0.5,
+       "gripKind": "k2",
+       "radius": 1.5
+      },
+      "3d": {
+       "position": [
+        1,
+        2,
+        3
+       ],
+       "label": "gl"
+      }
+     }
+    }
+   ],
+   "exactMessages": true
+  },
+  {
+   "id": "grip-replace-long-text",
+   "mutation": {
+    "mutation": "replacePartGrip",
+    "partId": "p1",
+    "gripId": "g",
+    "newGrip": {
+     "id": "g",
+     "gripKind": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "2d": {
+      "angle": 0.5,
+      "gripKind": "k2",
+      "radius": 1.5
+     },
+     "3d": {
+      "position": [
+       1,
+       2,
+       3
+      ],
+      "label": "gl"
+     }
+    }
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "grips": [
+       {
+        "id": "g",
+        "gripKind": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "2d": {
+         "angle": 0.5,
+         "gripKind": "k2",
+         "radius": 1.5
+        },
+        "3d": {
+         "position": [
+          1,
+          2,
+          3
+         ],
+         "label": "gl"
+        }
+       },
+       {
+        "id": "k"
+       }
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "replacePartGrip",
+     "partId": "p1",
+     "gripId": "g",
+     "newGrip": {
+      "id": "g",
+      "gripKind": "gk",
+      "2d": {
+       "angle": 0.5,
+       "gripKind": "k2",
+       "radius": 1.5
+      },
+      "3d": {
+       "position": [
+        1,
+        2,
+        3
+       ],
+       "label": "gl"
+      }
+     }
+    }
+   ],
+   "exactMessages": true
+  },
+  {
+   "id": "grip-replace-same",
+   "mutation": {
+    "mutation": "replacePartGrip",
+    "partId": "p1",
+    "gripId": "g",
+    "newGrip": {
+     "id": "g",
+     "gripKind": "gk",
+     "2d": {
+      "angle": 0.5,
+      "gripKind": "k2",
+      "radius": 1.5
+     },
+     "3d": {
+      "position": [
+       1,
+       2,
+       3
+      ],
+      "label": "gl"
+     }
+    }
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "grip-replace-id-mismatch",
+   "mutation": {
+    "mutation": "replacePartGrip",
+    "partId": "p1",
+    "gripId": "g",
+    "newGrip": {
+     "id": "z",
+     "gripKind": "gk",
+     "2d": {
+      "angle": 0.5,
+      "gripKind": "k2",
+      "radius": 1.5
+     },
+     "3d": {
+      "position": [
+       1,
+       2,
+       3
+      ],
+      "label": "gl"
+     }
+    }
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "grip-replace-missing-grip",
+   "mutation": {
+    "mutation": "replacePartGrip",
+    "partId": "p1",
+    "gripId": "nope",
+    "newGrip": {
+     "id": "nope",
+     "gripKind": "gk",
+     "2d": {
+      "angle": 0.5,
+      "gripKind": "k2",
+      "radius": 1.5
+     },
+     "3d": {
+      "position": [
+       1,
+       2,
+       3
+      ],
+      "label": "gl"
+     }
+    }
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "grip-replace-missing-part",
+   "mutation": {
+    "mutation": "replacePartGrip",
+    "partId": "nope",
+    "gripId": "g",
+    "newGrip": {
+     "id": "g",
+     "gripKind": "gk",
+     "2d": {
+      "angle": 0.5,
+      "gripKind": "k2",
+      "radius": 1.5
+     },
+     "3d": {
+      "position": [
+       1,
+       2,
+       3
+      ],
+      "label": "gl"
+     }
+    }
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "grip-removes-and-severs",
+   "mutation": {
+    "mutation": "removePartGrip",
+    "partId": "p1",
+    "gripId": "g"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "grips": [
+       {
+        "id": "k"
+       }
+      ]
+     }
+    },
+    "fasteners": {
+     "f1": null,
+     "f3": null,
+     "fz1": {},
+     "fz3": {},
+     "f5": {}
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "connectGrips",
+     "index": 2,
+     "gap": 2,
+     "shift": 0,
+     "rise": 0,
+     "rotation": 0,
+     "turn": 0,
+     "tilt": 0,
+     "x": 0,
+     "y": 0,
+     "id": "f3",
+     "source": "p2:z",
+     "target": "p1:g"
+    },
+    {
+     "mutation": "connectGrips",
+     "index": 0,
+     "gap": 1,
+     "shift": 0,
+     "rise": 0,
+     "rotation": 0,
+     "turn": 0,
+     "tilt": 0,
+     "x": 0,
+     "y": 0,
+     "id": "f1",
+     "source": "p1:g",
+     "target": "p2:g",
+     "fastenerKind": "k"
+    },
+    {
+     "mutation": "addPartGrip",
+     "partId": "p1",
+     "grip": {
+      "id": "g",
+      "gripKind": "gk",
+      "2d": {
+       "angle": 0.5,
+       "gripKind": "k2",
+       "radius": 1.5
+      },
+      "3d": {
+       "position": [
+        1,
+        2,
+        3
+       ],
+       "label": "gl"
+      }
+     },
+     "index": 0
+    }
+   ],
+   "exactMessages": true
+  },
+  {
+   "id": "grip-removes-and-severs-last",
+   "mutation": {
+    "mutation": "removePartGrip",
+    "partId": "p1",
+    "gripId": "k"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "grips": [
+       {
+        "id": "g",
+        "gripKind": "gk",
+        "2d": {
+         "angle": 0.5,
+         "gripKind": "k2",
+         "radius": 1.5
+        },
+        "3d": {
+         "position": [
+          1,
+          2,
+          3
+         ],
+         "label": "gl"
+        }
+       }
+      ]
+     }
+    },
+    "fasteners": {
+     "f5": null,
+     "f1": {},
+     "f3": {}
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "connectGrips",
+     "index": 4,
+     "gap": 4,
+     "shift": 0,
+     "rise": 0,
+     "rotation": 0,
+     "turn": 0,
+     "tilt": 0,
+     "x": 0,
+     "y": 0,
+     "id": "f5",
+     "source": "p1:k",
+     "target": "p2:z"
+    },
+    {
+     "mutation": "addPartGrip",
+     "partId": "p1",
+     "grip": {
+      "id": "k"
+     },
+     "index": 1
+    }
+   ],
+   "exactMessages": true
+  },
+  {
+   "id": "grip-remove-missing-grip",
+   "mutation": {
+    "mutation": "removePartGrip",
+    "partId": "p1",
+    "gripId": "nope"
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "grip-remove-missing-part",
+   "mutation": {
+    "mutation": "removePartGrip",
+    "partId": "nope",
+    "gripId": "g"
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "part-deletes-and-severs",
+   "mutation": {
+    "mutation": "deletePart",
+    "id": "p1"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": null
+    },
+    "fasteners": {
+     "f1": null,
+     "f3": null,
+     "f5": null,
+     "fz1": {},
+     "fz3": {}
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "connectGrips",
+     "index": 4,
+     "gap": 4,
+     "shift": 0,
+     "rise": 0,
+     "rotation": 0,
+     "turn": 0,
+     "tilt": 0,
+     "x": 0,
+     "y": 0,
+     "id": "f5",
+     "source": "p1:k",
+     "target": "p2:z"
+    },
+    {
+     "mutation": "connectGrips",
+     "index": 2,
+     "gap": 2,
+     "shift": 0,
+     "rise": 0,
+     "rotation": 0,
+     "turn": 0,
+     "tilt": 0,
+     "x": 0,
+     "y": 0,
+     "id": "f3",
+     "source": "p2:z",
+     "target": "p1:g"
+    },
+    {
+     "mutation": "connectGrips",
+     "index": 0,
+     "gap": 1,
+     "shift": 0,
+     "rise": 0,
+     "rotation": 0,
+     "turn": 0,
+     "tilt": 0,
+     "x": 0,
+     "y": 0,
+     "id": "f1",
+     "source": "p1:g",
+     "target": "p2:g",
+     "fastenerKind": "k"
+    },
+    {
+     "mutation": "createPart",
+     "part": {
+      "id": "p1",
+      "partKind": "a",
+      "2d": {
+       "x": 1,
+       "y": 2,
+       "shape": "circle",
+       "radius": 3,
+       "text": "t",
+       "iconKind": "i",
+       "hidden": true,
+       "locked": false
+      },
+      "3d": {
+       "origin": [
+        1,
+        2,
+        3
+       ],
+       "meshUrl": "m",
+       "orientation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "scale": 2,
+       "label": "l"
+      },
+      "grips": [
+       {
+        "id": "g",
+        "gripKind": "gk",
+        "2d": {
+         "angle": 0.5,
+         "gripKind": "k2",
+         "radius": 1.5
+        },
+        "3d": {
+         "position": [
+          1,
+          2,
+          3
+         ],
+         "label": "gl"
+        }
+       },
+       {
+        "id": "k"
+       }
+      ]
+     },
+     "index": 0
+    }
+   ],
+   "exactMessages": true
+  },
+  {
+   "id": "part-deletes-without-fastener",
+   "mutation": {
+    "mutation": "deletePart",
+    "id": "p2"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p2": null
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "createPart",
+     "part": {
+      "id": "p2"
+     },
+     "index": 1
+    }
+   ],
+   "exactMessages": true
+  },
+  {
+   "id": "part-delete-missing",
+   "mutation": {
+    "mutation": "deletePart",
+    "id": "nope"
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "catalogs-unchanged",
+   "mutation": {
+    "mutation": "replaceKindCatalogs"
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "splice-inserts-part",
+   "mutation": {
+    "mutation": "spliceSceneRows",
+    "table": "parts",
+    "start": 1,
+    "deleteCount": 0,
+    "parts": [
+     {
+      "id": "p3"
+     }
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p3": {}
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "spliceSceneRows",
+     "table": "parts",
+     "start": 1,
+     "deleteCount": 1
+    }
+   ],
+   "exactMessages": true
+  },
+  {
+   "id": "splice-inserts-part-long",
+   "mutation": {
+    "mutation": "spliceSceneRows",
+    "table": "parts",
+    "start": 2,
+    "deleteCount": 0,
+    "parts": [
+     {
+      "id": "p3",
+      "partKind": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p3": {
+      "partKind": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "spliceSceneRows",
+     "table": "parts",
+     "start": 2,
+     "deleteCount": 1
+    }
+   ],
+   "exactMessages": true
+  },
+  {
+   "id": "splice-replaces-part",
+   "mutation": {
+    "mutation": "spliceSceneRows",
+    "table": "parts",
+    "start": 1,
+    "deleteCount": 1,
+    "parts": [
+     {
+      "id": "p4",
+      "partKind": "k"
+     }
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p2": null,
+     "p4": {
+      "partKind": "k"
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "spliceSceneRows",
+     "table": "parts",
+     "start": 1,
+     "deleteCount": 1,
+     "parts": [
+      {
+       "id": "p2"
+      }
+     ]
+    }
+   ],
+   "exactMessages": true
+  },
+  {
+   "id": "splice-replaces-part-keeping-grips",
+   "mutation": {
+    "mutation": "spliceSceneRows",
+    "table": "parts",
+    "start": 0,
+    "deleteCount": 1,
+    "parts": [
+     {
+      "id": "p1",
+      "partKind": "b",
+      "2d": {
+       "x": 1,
+       "y": 2,
+       "shape": "circle",
+       "radius": 3,
+       "text": "t",
+       "iconKind": "i",
+       "hidden": true,
+       "locked": false
+      },
+      "3d": {
+       "origin": [
+        1,
+        2,
+        3
+       ],
+       "meshUrl": "m",
+       "orientation": [
+        0,
+        0,
+        0,
+        1
+       ],
+       "scale": 2,
+       "label": "l"
+      },
+      "grips": [
+       {
+        "id": "g",
+        "gripKind": "gk",
+        "2d": {
+         "angle": 0.5,
+         "gripKind": "k2",
+         "radius": 1.5
+        },
+        "3d": {
+         "position": [
+          1,
+          2,
+          3
+         ],
+         "label": "gl"
+        }
+       },
+       {
+        "id": "k"
+       }
+      ]
+     }
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": {
+      "partKind": "b"
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "spliceSceneRows",
+     "table": "parts",
+     "start": 0,
+     "deleteCount": 1,
+     "parts": [
+      {
+       "id": "p1",
+       "partKind": "a",
+       "2d": {
+        "x": 1,
+        "y": 2,
+        "shape": "circle",
+        "radius": 3,
+        "text": "t",
+        "iconKind": "i",
+        "hidden": true,
+        "locked": false
+       },
+       "3d": {
+        "origin": [
+         1,
+         2,
+         3
+        ],
+        "meshUrl": "m",
+        "orientation": [
+         0,
+         0,
+         0,
+         1
+        ],
+        "scale": 2,
+        "label": "l"
+       },
+       "grips": [
+        {
+         "id": "g",
+         "gripKind": "gk",
+         "2d": {
+          "angle": 0.5,
+          "gripKind": "k2",
+          "radius": 1.5
+         },
+         "3d": {
+          "position": [
+           1,
+           2,
+           3
+          ],
+          "label": "gl"
+         }
+        },
+        {
+         "id": "k"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "exactMessages": true
+  },
+  {
+   "id": "splice-removes-part-without-grips",
+   "mutation": {
+    "mutation": "spliceSceneRows",
+    "table": "parts",
+    "start": 1,
+    "deleteCount": 1
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p2": null
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "spliceSceneRows",
+     "table": "parts",
+     "start": 1,
+     "deleteCount": 0,
+     "parts": [
+      {
+       "id": "p2"
+      }
+     ]
+    }
+   ],
+   "exactMessages": true
+  },
+  {
+   "id": "splice-removes-part-with-grips-refused",
+   "mutation": {
+    "mutation": "spliceSceneRows",
+    "table": "parts",
+    "start": 0,
+    "deleteCount": 1
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "splice-empty",
+   "mutation": {
+    "mutation": "spliceSceneRows",
+    "table": "parts",
+    "start": 1,
+    "deleteCount": 0
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "splice-replaces-fasteners",
+   "mutation": {
+    "mutation": "spliceSceneRows",
+    "table": "fasteners",
+    "start": 1,
+    "deleteCount": 2,
+    "fasteners": [
+     {
+      "id": "fn1",
+      "source": "a:x",
+      "target": "b:y"
+     }
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "fasteners": {
+     "fz1": null,
+     "f3": null,
+     "fn1": {}
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "spliceSceneRows",
+     "table": "fasteners",
+     "start": 1,
+     "deleteCount": 1,
+     "fasteners": [
+      {
+       "id": "fz1",
+       "source": "a:x",
+       "target": "b:y",
+       "gap": 1
+      },
+      {
+       "id": "f3",
+       "source": "p2:z",
+       "target": "p1:g",
+       "gap": 2
+      }
+     ]
+    }
+   ],
+   "exactMessages": true
+  },
+  {
+   "id": "splice-replaces-compat",
+   "mutation": {
+    "mutation": "spliceSceneRows",
+    "table": "kindCompatibility",
+    "start": 0,
+    "deleteCount": 1,
+    "kindCompatibility": [
+     {
+      "source": "c",
+      "target": "d"
+     }
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "kindCompatibility": {
+     "a|b": null,
+     "c|d": {}
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "spliceSceneRows",
+     "table": "kindCompatibility",
+     "start": 0,
+     "deleteCount": 1,
+     "kindCompatibility": [
+      {
+       "source": "a",
+       "target": "b",
+       "bidirectional": false,
+       "important": true,
+       "specificity": "grip"
+      }
+     ]
+    }
+   ],
+   "exactMessages": true
+  },
+  {
+   "id": "splice-payload-mismatch",
+   "mutation": {
+    "mutation": "spliceSceneRows",
+    "table": "parts",
+    "start": 0,
+    "deleteCount": 0,
+    "fasteners": [
+     {
+      "id": "fx",
+      "source": "a:x",
+      "target": "b:y"
+     }
+    ]
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "splice-unknown-table",
+   "mutation": {
+    "mutation": "spliceSceneRows",
+    "table": "grips",
+    "start": 0,
+    "deleteCount": 0
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "splice-extent",
+   "mutation": {
+    "mutation": "spliceSceneRows",
+    "table": "parts",
+    "start": 0,
+    "deleteCount": 65
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "splice-overflow",
+   "mutation": {
+    "mutation": "spliceSceneRows",
+    "table": "parts",
+    "start": 18446744073709551615,
+    "deleteCount": 1
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "splice-outside",
+   "mutation": {
+    "mutation": "spliceSceneRows",
+    "table": "parts",
+    "start": 3,
+    "deleteCount": 0
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "splice-duplicate-key",
+   "mutation": {
+    "mutation": "spliceSceneRows",
+    "table": "parts",
+    "start": 0,
+    "deleteCount": 0,
+    "parts": [
+     {
+      "id": "p2"
+     }
+    ]
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "splice-duplicate-inserted",
+   "mutation": {
+    "mutation": "spliceSceneRows",
+    "table": "parts",
+    "start": 2,
+    "deleteCount": 0,
+    "parts": [
+     {
+      "id": "p3"
+     },
+     {
+      "id": "p3"
+     }
+    ]
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "splice-duplicate-compat",
+   "mutation": {
+    "mutation": "spliceSceneRows",
+    "table": "kindCompatibility",
+    "start": 1,
+    "deleteCount": 0,
+    "kindCompatibility": [
+     {
+      "source": "a",
+      "target": "b",
+      "bidirectional": false,
+      "important": true,
+      "specificity": "grip"
+     }
+    ]
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "batch-two-inserts",
+   "mutation": {
+    "mutation": "spliceSceneRowBatch",
+    "edits": [
+     {
+      "table": "parts",
+      "start": 2,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "p3"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 3,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "p4"
+       }
+      ]
+     }
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p3": {},
+     "p4": {}
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "spliceSceneRowBatch",
+     "edits": [
+      {
+       "table": "parts",
+       "start": 3,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 2,
+       "deleteCount": 1
+      }
+     ]
+    }
+   ],
+   "exactMessages": true,
+   "docOnly": true
+  },
+  {
+   "id": "batch-insert-then-remove",
+   "mutation": {
+    "mutation": "spliceSceneRowBatch",
+    "edits": [
+     {
+      "table": "parts",
+      "start": 2,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "p3",
+        "partKind": "z"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 2,
+      "deleteCount": 1
+     }
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p3": null
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "spliceSceneRowBatch",
+     "edits": [
+      {
+       "table": "parts",
+       "start": 2,
+       "deleteCount": 0,
+       "parts": [
+        {
+         "id": "p3",
+         "partKind": "z"
+        }
+       ]
+      },
+      {
+       "table": "parts",
+       "start": 2,
+       "deleteCount": 1
+      }
+     ]
+    }
+   ],
+   "exactMessages": true,
+   "docOnly": true
+  },
+  {
+   "id": "batch-overlapping-replace",
+   "mutation": {
+    "mutation": "spliceSceneRowBatch",
+    "edits": [
+     {
+      "table": "parts",
+      "start": 1,
+      "deleteCount": 1,
+      "parts": [
+       {
+        "id": "x1"
+       },
+       {
+        "id": "x2"
+       },
+       {
+        "id": "x3"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 2,
+      "deleteCount": 1,
+      "parts": [
+       {
+        "id": "y"
+       }
+      ]
+     }
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p2": null,
+     "x1": {},
+     "x2": null,
+     "x3": {},
+     "y": {}
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "spliceSceneRowBatch",
+     "edits": [
+      {
+       "table": "parts",
+       "start": 2,
+       "deleteCount": 1,
+       "parts": [
+        {
+         "id": "x2"
+        }
+       ]
+      },
+      {
+       "table": "parts",
+       "start": 1,
+       "deleteCount": 3,
+       "parts": [
+        {
+         "id": "p2"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "exactMessages": true,
+   "docOnly": true
+  },
+  {
+   "id": "batch-across-tables",
+   "mutation": {
+    "mutation": "spliceSceneRowBatch",
+    "edits": [
+     {
+      "table": "parts",
+      "start": 1,
+      "deleteCount": 1,
+      "parts": [
+       {
+        "id": "p5"
+       }
+      ]
+     },
+     {
+      "table": "fasteners",
+      "start": 4,
+      "deleteCount": 1
+     },
+     {
+      "table": "kindCompatibility",
+      "start": 1,
+      "deleteCount": 0,
+      "kindCompatibility": [
+       {
+        "source": "c",
+        "target": "d"
+       }
+      ]
+     }
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p2": null,
+     "p5": {}
+    },
+    "fasteners": {
+     "f5": null
+    },
+    "kindCompatibility": {
+     "c|d": {}
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "spliceSceneRowBatch",
+     "edits": [
+      {
+       "table": "kindCompatibility",
+       "start": 1,
+       "deleteCount": 1
+      },
+      {
+       "table": "fasteners",
+       "start": 4,
+       "deleteCount": 0,
+       "fasteners": [
+        {
+         "id": "f5",
+         "source": "p1:k",
+         "target": "p2:z",
+         "gap": 4
+        }
+       ]
+      },
+      {
+       "table": "parts",
+       "start": 1,
+       "deleteCount": 1,
+       "parts": [
+        {
+         "id": "p2"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "exactMessages": true,
+   "docOnly": true
+  },
+  {
+   "id": "batch-disconnect-then-remove",
+   "mutation": {
+    "mutation": "spliceSceneRowBatch",
+    "edits": [
+     {
+      "table": "fasteners",
+      "start": 0,
+      "deleteCount": 5
+     },
+     {
+      "table": "parts",
+      "start": 0,
+      "deleteCount": 1
+     }
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "p1": null
+    },
+    "fasteners": {
+     "f1": null,
+     "f3": null,
+     "f5": null,
+     "fz1": null,
+     "fz3": null
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "spliceSceneRowBatch",
+     "edits": [
+      {
+       "table": "parts",
+       "start": 0,
+       "deleteCount": 0,
+       "parts": [
+        {
+         "id": "p1",
+         "partKind": "a",
+         "2d": {
+          "x": 1,
+          "y": 2,
+          "shape": "circle",
+          "radius": 3,
+          "text": "t",
+          "iconKind": "i",
+          "hidden": true,
+          "locked": false
+         },
+         "3d": {
+          "origin": [
+           1,
+           2,
+           3
+          ],
+          "meshUrl": "m",
+          "orientation": [
+           0,
+           0,
+           0,
+           1
+          ],
+          "scale": 2,
+          "label": "l"
+         },
+         "grips": [
+          {
+           "id": "g",
+           "gripKind": "gk",
+           "2d": {
+            "angle": 0.5,
+            "gripKind": "k2",
+            "radius": 1.5
+           },
+           "3d": {
+            "position": [
+             1,
+             2,
+             3
+            ],
+            "label": "gl"
+           }
+          },
+          {
+           "id": "k"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "table": "fasteners",
+       "start": 0,
+       "deleteCount": 0,
+       "fasteners": [
+        {
+         "id": "f1",
+         "source": "p1:g",
+         "target": "p2:g",
+         "fastenerKind": "k",
+         "gap": 1,
+         "shift": 0,
+         "rise": 0,
+         "rotation": 0,
+         "turn": 0,
+         "tilt": 0,
+         "x": 0,
+         "y": 0
+        },
+        {
+         "id": "fz1",
+         "source": "a:x",
+         "target": "b:y",
+         "gap": 1
+        },
+        {
+         "id": "f3",
+         "source": "p2:z",
+         "target": "p1:g",
+         "gap": 2
+        },
+        {
+         "id": "fz3",
+         "source": "a:x",
+         "target": "b:y",
+         "gap": 3
+        },
+        {
+         "id": "f5",
+         "source": "p1:k",
+         "target": "p2:z",
+         "gap": 4
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "exactMessages": true,
+   "docOnly": true
+  },
+  {
+   "id": "batch-no-change",
+   "mutation": {
+    "mutation": "spliceSceneRowBatch",
+    "edits": [
+     {
+      "table": "parts",
+      "start": 1,
+      "deleteCount": 0
+     }
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {},
+   "inverse": [
+    {
+     "mutation": "spliceSceneRowBatch",
+     "edits": [
+      {
+       "table": "parts",
+       "start": 1,
+       "deleteCount": 0
+      }
+     ]
+    }
+   ],
+   "exactMessages": true,
+   "docOnly": true
+  },
+  {
+   "id": "batch-32-inserts",
+   "mutation": {
+    "mutation": "spliceSceneRowBatch",
+    "edits": [
+     {
+      "table": "parts",
+      "start": 2,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n0"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 3,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n1"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 4,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n2"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 5,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n3"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 6,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n4"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 7,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n5"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 8,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n6"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 9,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n7"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 10,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n8"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 11,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n9"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 12,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n10"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 13,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n11"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 14,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n12"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 15,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n13"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 16,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n14"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 17,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n15"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 18,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n16"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 19,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n17"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 20,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n18"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 21,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n19"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 22,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n20"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 23,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n21"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 24,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n22"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 25,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n23"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 26,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n24"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 27,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n25"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 28,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n26"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 29,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n27"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 30,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n28"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 31,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n29"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 32,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n30"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 33,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n31"
+       }
+      ]
+     }
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "parts": {
+     "n0": {},
+     "n31": {}
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "spliceSceneRowBatch",
+     "edits": [
+      {
+       "table": "parts",
+       "start": 33,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 32,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 31,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 30,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 29,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 28,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 27,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 26,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 25,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 24,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 23,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 22,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 21,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 20,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 19,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 18,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 17,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 16,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 15,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 14,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 13,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 12,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 11,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 10,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 9,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 8,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 7,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 6,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 5,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 4,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 3,
+       "deleteCount": 1
+      },
+      {
+       "table": "parts",
+       "start": 2,
+       "deleteCount": 1
+      }
+     ]
+    }
+   ],
+   "exactMessages": true,
+   "docOnly": true
+  },
+  {
+   "id": "batch-33-edits",
+   "mutation": {
+    "mutation": "spliceSceneRowBatch",
+    "edits": [
+     {
+      "table": "parts",
+      "start": 2,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n0"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 3,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n1"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 4,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n2"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 5,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n3"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 6,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n4"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 7,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n5"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 8,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n6"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 9,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n7"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 10,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n8"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 11,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n9"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 12,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n10"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 13,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n11"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 14,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n12"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 15,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n13"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 16,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n14"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 17,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n15"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 18,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n16"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 19,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n17"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 20,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n18"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 21,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n19"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 22,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n20"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 23,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n21"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 24,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n22"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 25,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n23"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 26,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n24"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 27,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n25"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 28,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n26"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 29,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n27"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 30,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n28"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 31,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n29"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 32,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n30"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 33,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n31"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 34,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "n32"
+       }
+      ]
+     }
+    ]
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "batch-empty",
+   "mutation": {
+    "mutation": "spliceSceneRowBatch",
+    "edits": []
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "batch-duplicate-across-edits",
+   "mutation": {
+    "mutation": "spliceSceneRowBatch",
+    "edits": [
+     {
+      "table": "parts",
+      "start": 2,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "p3"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 3,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "p3"
+       }
+      ]
+     }
+    ]
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "batch-disconnect-refused",
+   "mutation": {
+    "mutation": "spliceSceneRowBatch",
+    "edits": [
+     {
+      "table": "parts",
+      "start": 0,
+      "deleteCount": 1
+     }
+    ]
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "batch-outside-after-first",
+   "mutation": {
+    "mutation": "spliceSceneRowBatch",
+    "edits": [
+     {
+      "table": "parts",
+      "start": 2,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "p3"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 4,
+      "deleteCount": 0
+     }
+    ]
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  },
+  {
+   "id": "batch-extent",
+   "mutation": {
+    "mutation": "spliceSceneRowBatch",
+    "edits": [
+     {
+      "table": "parts",
+      "start": 0,
+      "deleteCount": 65
+     }
+    ]
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": [],
+   "exactMessages": true
+  }
+ ],
+ "catalogue": [
+  {
+   "id": "dragSelection2d",
+   "mutation": {
+    "mutation": "dragSelection2d",
+    "targets": [
+     "p1"
+    ],
+    "dx": 1,
+    "dy": 1
+   }
+  },
+  {
+   "id": "dragSelection3d",
+   "mutation": {
+    "mutation": "dragSelection3d",
+    "targets": [
+     "p1"
+    ],
+    "offset": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "id": "rotateSelection3d",
+   "mutation": {
+    "mutation": "rotateSelection3d",
+    "targets": [
+     "p1"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "angle": 1
+   }
+  },
+  {
+   "id": "scaleSelection3d",
+   "mutation": {
+    "mutation": "scaleSelection3d",
+    "targets": [
+     "p1"
+    ],
+    "factors": [
+     2,
+     2,
+     2
+    ]
+   }
+  }
+ ]
+}

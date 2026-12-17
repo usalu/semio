@@ -32,6 +32,8 @@ mod list;
 mod exec;
 #[path = "✅️verify/🦀️.rs"]
 pub(super) mod verify;
+#[path = "native-warm-setup.rs"]
+pub(super) mod setup_warm;
 pub use exec::try_light_exec;
 pub(crate) use exec::{prepare_light_probe,prepare_inherited_tool,prepare_admitted_go_test,prepare_owned_cargo};
 
@@ -71,9 +73,12 @@ fn registry_bytes(root: &Path) -> Option<Vec<u8>> {
     super::script_runtime::namespace::bounded_file(&root.join(REGISTRY_PATH), 16 << 20)
 }
 
-/// 🆕️ Whether the registry of the checkout is a well-formed JSON document that the compiled authority does not admit: a newer registry than this binary was built with, which no repair of the registry cures but a reinstall does.
-pub(crate) fn registry_is_newer(root: &Path) -> bool {
-    registry_bytes(root).is_some_and(|bytes| serde_json::from_slice::<Value>(&bytes).is_ok_and(|live| live.is_object()) && trusted_registry(root).is_none())
+/// 📸️ Reads one physical tool registry for the execution and reinstall decisions.
+fn observe_registry(root: &Path, query: Option<(&str, &[String])>) -> inventory_registry::ExecutionObservation {
+    registry_bytes(root).as_deref().map(|bytes| match query {
+        Some((command, arguments)) => inventory_registry::observe_query_execution(bytes, command, arguments),
+        None => inventory_registry::observe_execution(bytes),
+    }).unwrap_or(inventory_registry::ExecutionObservation::Unavailable)
 }
 
 /// 🔒️ Admits formatting and tool summaries while supplying the compiled execution declaration.
@@ -242,15 +247,15 @@ mod tests {
         let file = workspace.join(REGISTRY_PATH);
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(&file, REGISTRY).unwrap();
-        assert!(!registry_is_newer(&workspace), "the compiled registry is trusted");
+        assert!(matches!(observe_registry(&workspace, None), inventory_registry::ExecutionObservation::Trusted(_)));
         let mut newer: Value = serde_json::from_str(REGISTRY).unwrap();
         newer["tools"][0]["capacity"] = json!({"rules": [{"command": "x", "lightExempt": true}]});
         fs::write(&file, newer.to_string()).unwrap();
-        assert!(trusted_registry(&workspace).is_none() && registry_is_newer(&workspace));
+        assert!(matches!(observe_registry(&workspace, None), inventory_registry::ExecutionObservation::Changed));
         fs::write(&file, "{ not json").unwrap();
-        assert!(!registry_is_newer(&workspace), "unreadable stays a repair case");
+        assert!(matches!(observe_registry(&workspace, None), inventory_registry::ExecutionObservation::Unavailable), "unreadable stays a repair case");
         fs::remove_file(&file).unwrap();
-        assert!(!registry_is_newer(&workspace), "missing stays a repair case");
+        assert!(matches!(observe_registry(&workspace, None), inventory_registry::ExecutionObservation::Unavailable), "missing stays a repair case");
         let _ = fs::remove_dir_all(&workspace);
     }
 

@@ -1,0 +1,26 @@
+[
+  {
+    "renderer": "react",
+    "profile": "prototype",
+    "digest": "b936e117c30ed5370db65672912f97267d7688975eb857cc2cea49abac9c30bd",
+    "valid": true
+  },
+  {
+    "renderer": "wgpu",
+    "profile": "prototype",
+    "digest": "b936e117c30ed5370db65672912f97267d7688975eb857cc2cea49abac9c30bd",
+    "valid": false
+  },
+  {
+    "renderer": "react",
+    "profile": "release",
+    "digest": "b936e117c30ed5370db65672912f97267d7688975eb857cc2cea49abac9c30bd",
+    "valid": false
+  },
+  {
+    "renderer": "react",
+    "profile": "prototype",
+    "digest": "invalid",
+    "valid": false
+  }
+]

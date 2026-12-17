@@ -1,0 +1,28 @@
+use plane::JpegPagedPlane;
+use semio_framework_value::{RetainedCloneGrant,retirement::controlled::ControlledRetirement};
+#[path="effect.rs"] mod effect;
+fn main(){
+ let mut owner=ControlledRetirement::new(JpegPagedPlane::<[i32;64],16777216>::default()).unwrap_or_else(|_|panic!("owner unsupported"));
+ let mut largest=0;
+ for i in 0..40000 {
+  loop {
+   let p=owner.original_mut().unwrap();let demand=p.next_demand().unwrap();
+   assert!(demand.capacity_bytes<=16777216);assert!(demand.copy_bytes<=1048576);
+   let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1048576,maximum_capacity_bytes:16777216,maximum_release_bytes:1048576,maximum_depth:4096};
+   let receipt=effect::with_effect(g,4096,&mut None,|e|p.reserve(e)).unwrap();
+   assert!(receipt.fits(g));largest=largest.max(receipt.retained_capacity_bytes);
+   let placed=effect::with_effect(g,4096,&mut None,|e|p.push([i;64],e)).unwrap();assert!(placed.fits(g));if placed.copied_items!=0{break}
+  }
+ }
+ assert_eq!(owner.original().unwrap().get(0).unwrap()[0],0);
+ assert_eq!(owner.original().unwrap().get(39999).unwrap()[63],39999);
+ let mut max_release=0;
+ for _ in 0..200000{
+  if owner.terminal_is_empty(){break}
+  let body=1048576;let d=owner.next_demand(body).unwrap();max_release=max_release.max(d.release_bytes);assert!(d.release_bytes<=1048576,"unfundable {}",d.release_bytes);
+  let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:body.max(d.copy_bytes),maximum_capacity_bytes:16777216,maximum_release_bytes:1048576,maximum_depth:4096};
+  effect::with_effect(g,4096,&mut None,|e|{let _=owner.step(body,e);});
+ }
+ assert!(owner.terminal_is_empty());
+ println!("40000 coefficient blocks funded; max page birth {largest}, max close {max_release}");
+}

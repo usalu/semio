@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "required": [
+      "name",
+      "change",
+      "expected"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "change": {
+        "enum": [
+          "none",
+          "owner",
+          "document",
+          "generation",
+          "revision",
+          "seq",
+          "page",
+          "extent"
+        ]
+      },
+      "expected": {
+        "enum": [
+          "accepted",
+          "foreign"
+        ]
+      }
+    }
+  }
+}

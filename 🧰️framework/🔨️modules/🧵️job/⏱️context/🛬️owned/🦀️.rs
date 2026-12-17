@@ -4,7 +4,8 @@ use semio_framework_job_return_budget as stock;
 use crate::original_job_continuation::source::OriginalReturnSourceInput as Input;
 use semio_framework_job_receiving::{OriginalDecodeState as State,OriginalReceivingOperation as Operation};
 use semio_framework_value_retained_clone::{ValueError,RetirementDemand,RetainedCloneGrant as G,RetainedCloneProgress as P};
-use semio_framework_value_native_owned::native_decoding::{NativeDecodeProgress,NativeRetirementDecodeControl as Recovery};
+use semio_framework_value_native_owned::native_decoding::NativeDecodeProgress;
+use semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl as Recovery;
 use semio_framework_job_receiving::OriginalJobWorkRecipient;
 use semio_framework_value_call::NativeCallFailure;
 type ScopeLoan=stock::OriginalReturnScopeLoan<Input>;
@@ -267,7 +268,11 @@ impl StepContext<'_>{
   let reserved_receipt=typed||plan.recovering_pending;
   if !plan.recovering_pending&&plan.ready&&quote.is_some(){let limit=self.native_scope_quantum();let limit=if limit.maximum_depth==0{self.retained_grant()}else{limit};if plan.quantum.restricted_by(limit)!=plan.quantum{return exit.refuse(self,"receiving:quantum-restricted-by-limit")}if plan.quantum_work>self.fuel_remaining{return exit.refuse(self,"receiving:quantum-over-fuel")}}
   if retirement&&plan.ready&&!reserved_receipt{self.receiving.open(self.retained_grant())?}
-  let claiming=!owner_loaned;let epoch=self.original_source_epoch().unwrap_or(0);let mut admitted={let Self{original_decoder,return_budget,..}=self;return_budget.as_mut().unwrap().get_mut().admit_scope(&mut original_decoder.as_deref_mut().unwrap().scope,plan.wanted,epoch)?};let mut reclaimed=false;if admitted.is_none()&&self.reclaim_original_escrow_slot()?{reclaimed=true;admitted={let Self{original_decoder,return_budget,..}=self;return_budget.as_mut().unwrap().get_mut().admit_scope(&mut original_decoder.as_deref_mut().unwrap().scope,plan.wanted,epoch)?}}let Some((progress,work))=admitted else{if reclaimed{return exit.refuse(self,"receiving:escrow-reclaimed")}return Err(ValueError::literal(semio_framework_value_retained_clone::ValueRefusalKind::OwnershipLimit,"original return escrow table has no free slot for a new receiving scope").into())};let posted=self.consume_retained(progress);self.consume_fuel(work);posted?;if claiming{self.pay_original_scope_control(plan.control,plan.control_work)?}if !plan.ready{return exit.refuse(self,"receiving:plan-not-ready")}
+  let claiming=!owner_loaned;let epoch=self.original_source_epoch().unwrap_or(0);let mut admitted={let Self{original_decoder,return_budget,..}=self;return_budget.as_mut().unwrap().get_mut().admit_scope(&mut original_decoder.as_deref_mut().unwrap().scope,plan.wanted,epoch)?};let mut reclaimed=false;if admitted.is_none()&&self.reclaim_original_escrow_slot()?{reclaimed=true;admitted={let Self{original_decoder,return_budget,..}=self;return_budget.as_mut().unwrap().get_mut().admit_scope(&mut original_decoder.as_deref_mut().unwrap().scope,plan.wanted,epoch)?}}let Some((progress,work))=admitted else{if reclaimed{return exit.refuse(self,"receiving:escrow-reclaimed")}
+   if !local&&self.original_return_budget().and_then(|budget|budget.get().table()).is_some_and(|table|table.awaits_handback()){
+    return exit.refuse(self,"receiving:escrow-awaiting-handback")
+   }
+   return Err(ValueError::literal(semio_framework_value_retained_clone::ValueRefusalKind::OwnershipLimit,"original return escrow table has no free slot for a new receiving scope").into())};let posted=self.consume_retained(progress);self.consume_fuel(work);posted?;if claiming{self.pay_original_scope_control(plan.control,plan.control_work)?}if !plan.ready{return exit.refuse(self,"receiving:plan-not-ready")}
   if !plan.recovering_pending {
    let limit=self.native_scope_quantum();let limit=if limit.maximum_depth==0{self.retained_grant()}else{limit};let grant = plan.quantum.restricted_by(limit);
    let work = plan.quantum_work.min(self.fuel_remaining);

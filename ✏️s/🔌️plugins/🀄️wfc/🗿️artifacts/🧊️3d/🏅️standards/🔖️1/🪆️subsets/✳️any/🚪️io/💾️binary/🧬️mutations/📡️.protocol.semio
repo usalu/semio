@@ -51,5 +51,3 @@ record change-rule tag=18
 field body bytes
 record change-edge tag=19
 field body bytes
-record change-solver tag=20
-field body bytes

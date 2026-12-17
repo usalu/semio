@@ -1,0 +1,26 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx
+@@ -113,12 +113,20 @@
+     }
+   }, [metadataJson]);
+   const contextMenuTitleLabel = useLabel(contextMenu?.titleKey ?? "ui.surfaceContextMenu.canvas");
++  const dispatchOwnerRef = useRef({ windowInstanceId, controllerId: node.controllerId, surfaceId: node.surfaceId, onAction });
++  const heldDispatch = dispatchOwnerRef.current;
++  if (heldDispatch.windowInstanceId !== windowInstanceId || heldDispatch.controllerId !== node.controllerId || heldDispatch.surfaceId !== node.surfaceId) {
++    dispatchOwnerRef.current = { windowInstanceId, controllerId: node.controllerId, surfaceId: node.surfaceId, onAction };
++  } else {
++    heldDispatch.onAction = onAction;
++  }
++  const dispatchOwner = dispatchOwnerRef.current;
+   const dispatch = useCallback(
+     (action: string, args?: Record<string, unknown>, origin?: "tick" | "gesture"): void | Promise<unknown> => {
+-      const ownedArgs = { surfaceId: node.surfaceId, ...args };
+-      return onAction({ controllerId: node.controllerId, action, args: ownedArgs, ...(origin ? { provenance: { windowId: null, causedBy: null, origin } } : {}) });
++      const ownedArgs = { surfaceId: dispatchOwner.surfaceId, ...args };
++      return dispatchOwner.onAction({ controllerId: dispatchOwner.controllerId, action, args: ownedArgs, ...(origin ? { provenance: { windowId: null, causedBy: null, origin } } : {}) });
+     },
+-    [node.controllerId, node.surfaceId, onAction],
++    [dispatchOwner],
+   );
+   const mapContextMenu = useMapContextMenuSpecs(dispatch);
+   const shellContextMenuFallback = useShellContextMenuFallback();

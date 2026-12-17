@@ -102,7 +102,7 @@ async function world(){
 const watch=(patches:Record<string,unknown>[])=>({update(patch:Record<string,unknown>){patches.push({...patch});},flush(){},current:()=>({})});
 
 const retainedView=(row:typeof retained.cases[number])=>({
- host:{version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:retained.hostMegabytes,availableMegabytes:row.available,pressure:"normal",load:null,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,openFiles:100,openFilesMaximum:100000,attachedImages:0},
+ host:{version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:retained.hostMegabytes,availableMegabytes:row.available,pressure:"normal",load:null,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,openFiles:100,openFilesMaximum:100000},
  ...row.grants===undefined?{}:{grants:row.grants.map(({reserved,observed,...grant})=>({...grant,jobs:1,cpu:1,reservedMegabytes:reserved,observedMegabytes:observed,admittedAtMs:1,pid:1,bootAtMs:0}))},
  waiters:[]
 });

@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { parsePlaygroundBlock } from '../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🔎️discovery/🟦️.ts';
+const require=createRequire(process.cwd()+'/package.json'), TOML=require('@iarna/toml');
+const path='🌎️hub/🧩️compositions/🔋️energy/🧩️component/📦️packages/🦀️rust/Cargo.toml';
+const source=readFileSync(path,'utf8'), rows=TOML.parse(source).package.metadata.semio.playground, row=rows.find(r=>r.variant==='stdio-idf');
+assert.deepEqual(row.ports,{react:6500,wgpu:6600});
+assert.equal(row.app,'s.energy.model@1/*#editor');
+const block=source.split('[[package.metadata.semio.playground]]').find(s=>s.includes('variant = "stdio-idf"')).split('[package.metadata.semio.sources]')[0];
+const parsed=parsePlaygroundBlock(block,'energy',path.slice(0,-11));
+assert.equal(parsed.variant,row.variant); assert.equal(parsed.app,row.app); assert.deepEqual(parsed.ports,row.ports);
+const all=JSON.parse(readFileSync('✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🚀️playgrounds.json','utf8'));
+for(const p of Object.values(row.ports)) assert.equal(all.filter(r=>r.variant!=='stdio-idf').flatMap(r=>Object.values(r.ports ?? {}).flat()).filter(q=>q===p).length,0,'port collision');
+console.log('TOML and registry parser agree; ports unique in published catalog');

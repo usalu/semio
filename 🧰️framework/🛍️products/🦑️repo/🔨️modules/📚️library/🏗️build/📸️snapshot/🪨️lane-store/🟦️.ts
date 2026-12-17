@@ -7,6 +7,7 @@ import policy from "../🔣️.json" with {type:"json"};
 import {machinePathV1,machineStateUnindexedV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {preparePersistentPhysicalLockV1} from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
 import {snapshotLeaseOwnerV1,snapshotLeaseSweepV1,snapshotLeaseTakeV1,withSnapshotLeaseMutationV1} from "../🔒️lease/🟦️.ts";
+import {snapshotIncrementalDirectoryV1} from "../🧹️lanes/🗂️names.ts";
 
 /** 📐️ The closed policy of the source snapshot: which commands run on it, the roots it copies, the capture bounds and where it lives.
  * @see ../🧬️schema/🔣️.json */
@@ -21,9 +22,9 @@ export function snapshotLaneNameV1(lane:string):string{
  return name.toLowerCase().endsWith(SNAPSHOT_OWN_BACKUP_SUFFIX_V1)?name+"-lane":name;
 }
 
-/** 🗂️ The short folder that holds the snapshots of one checkout (below the root of the `repo land` overlays, so a socket path in it stays short): `<overlay base>/s`; `home` is the home whose overlay volume is looked up (default: the home of the user), so a caller with its own home never meets the volume of this machine. */
-export async function snapshotBaseV1(root:string,environment:NodeJS.ProcessEnv=process.env,limits:SnapshotPolicyV1=rules,home?:string):Promise<string>{
- const {landOverlayBaseV1}=await import("../../🚉️land/🏠️overlay-base/🟦️.ts"),overlay=landOverlayBaseV1(root,environment,home);
+/** 🗂️ The short folder that holds the snapshots of one checkout (below the root of the `repo land` overlays, so a socket path in it stays short): `<overlay base>/s`. */
+export async function snapshotBaseV1(root:string,environment:NodeJS.ProcessEnv=process.env,limits:SnapshotPolicyV1=rules):Promise<string>{
+ const {landOverlayBaseV1}=await import("../../🚉️land/🏠️overlay-base/🟦️.ts"),overlay=landOverlayBaseV1(root,environment);
  machineStateUnindexedV1(overlay);
  return join(overlay,limits.storage.directory);
 }
@@ -81,7 +82,7 @@ export async function snapshotPruneV1(base:string,nowMs:number,limits:SnapshotPo
  snapshotLeaseSweepV1(base,nowMs);
  const physical=(name:string)=>lstatSync(join(base,name),{throwIfNoEntry:false});
  const touched=(name:string,modified:number)=>Math.max(0,...files.map(file=>lstatSync(join(base,name+"."+file),{throwIfNoEntry:false})?.mtimeMs??0))||modified;
- const lanes=names.filter(name=>name!==limits.incremental.lane&&!name.startsWith(".")&&!name.endsWith(suffix)&&!name.toLowerCase().endsWith(SNAPSHOT_OWN_BACKUP_SUFFIX_V1)&&!name.endsWith(".json")&&physical(name)?.isDirectory());
+ const lanes=names.filter(name=>!snapshotIncrementalDirectoryV1(name,limits.incremental)&&!name.startsWith(".")&&!name.endsWith(suffix)&&!name.toLowerCase().endsWith(SNAPSHOT_OWN_BACKUP_SUFFIX_V1)&&!name.endsWith(".json")&&physical(name)?.isDirectory());
  const rows=lanes.filter(name=>snapshotLeaseOwnerV1(base,name,suffix)===undefined)
   .map(name=>({name,at:touched(name,physical(name)?.mtimeMs??nowMs)})).sort((a,b)=>a.at-b.at);
  const surplus=Math.max(0,lanes.length-limits.storage.maximumLanes),{pressure}=options,mountPoints=options.mountPoints??snapshotMountsV1;

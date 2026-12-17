@@ -15,7 +15,7 @@ type Environment=Readonly<Record<string,string|undefined>>;
 export type SpoolSweepV1=Readonly<{roots:number;waiting:number;started:number;skipped:number;forgotten:number}>;
 
 /** 🧹️ One look at every registered spool of the machine (none while `yielding`: a release build runs on the machine and the uploads wait): a root that is gone, or whose spool has been empty for `uploader.registryRetentionMilliseconds`, is forgotten; a root whose spool holds jobs gets an upload worker when none lives (the worker is a detached process of its own, so a restart of this sidecar never interrupts an upload; the build that queued the jobs needs to be neither alive nor ever run again). The cache identity decides whether the sidecar may drain a root: the registration holds no secret, so a spool queued under a token is drained only when this process names the same token. */
-export function sweepSpoolsV1(environment:Environment,yielding:boolean=false):SpoolSweepV1{
+export function sweepSpoolsV1(environment:Environment,yielding:boolean=false,now:number=Date.now()):SpoolSweepV1{
  const policy=FLEET_POLICY_V1.uploader;
  if(yielding)return Object.freeze({roots:0,waiting:0,started:0,skipped:0,forgotten:0});
  let roots=0,waiting=0,started=0,skipped=0,forgotten=0;
@@ -27,7 +27,7 @@ export function sweepSpoolsV1(environment:Environment,yielding:boolean=false):Sp
   waiting+=depth;
   const token=environment.SEMIO_REMOTE_CACHE_TOKEN,effective={...registration.environment,...token===undefined||token===""?{}:{SEMIO_REMOTE_CACHE_TOKEN:token}},settings=readFleetSettingsV1(registration.root,effective);
   if(settings===undefined||!settings.upload||settings.identity!==registration.identity){skipped++;continue;}
-  if(createFleetOutageCheckV1(join(settings.stateDirectory,FLEET_POLICY_V1.layout.down),FLEET_POLICY_V1.breaker.downFaults,FLEET_POLICY_V1.breaker.downMilliseconds)()){skipped++;continue;}
+  if(createFleetOutageCheckV1(join(settings.stateDirectory,FLEET_POLICY_V1.layout.down),FLEET_POLICY_V1.breaker.downFaults,FLEET_POLICY_V1.breaker.downMilliseconds)(now)){skipped++;continue;}
   if(startUploaderV1(registration.root,effective,{parent:process.pid}))started++;
  }
  return Object.freeze({roots,waiting,started,skipped,forgotten});

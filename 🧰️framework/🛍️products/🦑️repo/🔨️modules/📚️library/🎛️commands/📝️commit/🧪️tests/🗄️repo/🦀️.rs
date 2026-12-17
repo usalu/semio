@@ -7,7 +7,7 @@ use semio_framework_repo_commit::clock::Moment;
 use semio_framework_repo_commit::contributor::Contributor;
 use semio_framework_repo_commit::git::{Git, SystemGit};
 use semio_framework_repo_commit::metrics::format::Kind;
-use semio_framework_repo_commit::metrics::scan::ScanRunner;
+use semio_framework_repo_commit::metrics::scan::{fold, scan_files, ScanRunner, Tree};
 use semio_framework_repo_commit::micro_commit::run_micro_commit;
 use semio_framework_repo_commit::path_prefixes::{assign_changed_paths_to_bundles, build_bundle_path_prefix_sets, infer_path_prefixes_for_bundle_label, path_matches_bundle_index, resolve_bundle_indices_for_numstat_row};
 use semio_framework_repo_commit::prepared_message::build_micro_commit_message;
@@ -299,6 +299,10 @@ fn micro_commit_reports_unreadable_bullet_input() {
     assert!(err.contains("missing.txt"), "{err}");
 }
 
+fn fixture_path(case: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join("\u{1F9EA}\u{FE0F}tests").join("\u{1F9EB}\u{FE0F}fixtures").join(case).join("\u{1F523}\u{FE0F}.json")
+}
+
 fn lines_of(text: &str) -> Vec<String> {
     let mut lines: Vec<String> = text.lines().map(|line| line.trim_end().to_owned()).filter(|line| !line.is_empty()).collect();
     lines.sort();
@@ -307,7 +311,7 @@ fn lines_of(text: &str) -> Vec<String> {
 
 #[test]
 fn micro_commit_prepare_keeps_the_existing_index() {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..").join("\u{1F9EA}\u{FE0F}tests").join("\u{1F9EB}\u{FE0F}fixtures").join("\u{1F52C}\u{FE0F}micro-commit-staged-index").join("\u{1F523}\u{FE0F}.json");
+    let path = fixture_path("\u{1F52C}\u{FE0F}micro-commit-staged-index");
     let fixture: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))).unwrap();
     for item in fixture["cases"].as_array().unwrap() {
         let repo = Repo::new("fixture-\u{26F3}\u{FE0F}wip");
@@ -357,4 +361,66 @@ fn micro_commit_prepare_keeps_the_existing_index() {
             assert!(err.contains("nothing is staged"), "{err}");
         }
     }
+}
+
+fn counts(value: &Value) -> BTreeMap<String, i64> {
+    value.as_object().unwrap().iter().map(|(lang, n)| (lang.clone(), n.as_i64().unwrap())).collect()
+}
+
+#[test]
+fn micro_commit_metrics_count_the_index_once_per_blob() {
+    let fixture: Value = serde_json::from_str(&std::fs::read_to_string(fixture_path("\u{1F52C}\u{FE0F}micro-commit-metrics-cache")).unwrap()).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let repo = Repo::new("main");
+        repo.put(&case["base"]);
+        repo.commit("base", None);
+        let git = repo.open();
+        scan_files(&git, &Tree::Revision("HEAD".to_owned()), None).expect("head scan");
+        let cache = repo.root.join(".git/compose-metrics-blobs");
+        assert!(std::fs::read_to_string(&cache).unwrap().starts_with("semio-metrics-blobs 1\n"));
+        repo.put(&case["staged"]);
+        for path in case["removed"].as_array().unwrap() { repo.git(&["rm", "-q", "--cached", s(path)]); }
+        let staged: Vec<&str> = case["staged"].as_object().unwrap().keys().map(String::as_str).collect();
+        let mut add = vec!["add", "--"];
+        add.extend(staged);
+        repo.git(&add);
+        repo.put(&case["unstaged"]);
+        let warm = fold(&scan_files(&git, &Tree::Index, None).expect("warm scan"), &[]);
+        std::fs::remove_file(&cache).unwrap();
+        let cold = fold(&scan_files(&git, &Tree::Index, None).expect("cold scan"), &[]);
+        assert_eq!((&warm.uloc, &warm.size), (&cold.uloc, &cold.size), "{}", s(&case["id"]));
+        assert_eq!((warm.uloc, warm.size.clone()), (counts(&case["uloc"]), counts(&case["size"])), "{}", s(&case["id"]));
+        let listed = repo.git(&["ls-files", "-z"]);
+        let git_bytes: i64 = listed.split('\0').filter(|path| !path.is_empty()).map(|path| repo.git(&["cat-file", "-s", &format!(":{path}")]).parse::<i64>().unwrap()).sum();
+        assert_eq!(warm.size.values().sum::<i64>(), git_bytes, "sizes agree with git cat-file -s");
+    }
+}
+
+#[test]
+fn micro_commit_diff_prints_a_bounded_digest() {
+    let o = oracle();
+    let plan = ".\u{1F9EC}semio/\u{1F991}\u{FE0F}repo/\u{1F3AB}\u{FE0F}tickets/x/a.plan.md";
+    let mut files = serde_json::Map::new();
+    for index in 0..300 { files.insert(format!("framework/m{}/s{}/f{index}.ts", index % 9, index % 17), Value::from(format!("export const v{index} = {index};\n"))); }
+    files.insert(plan.to_owned(), Value::from("# Plan\nDecide the digest.\n"));
+    o.repo.put(&Value::Object(files));
+    o.repo.git(&["add", "-A", "--force"]);
+    let (code, out, err) = session_run(&o, "", run_micro_commit, &["diff"], false);
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains("\u{D7}301 +302 -0 A301") && out.contains("ticket plans \u{D7}1") && out.contains("+Decide the digest."), "{out}");
+    let tree: Vec<&str> = out.lines().skip_while(|line| !line.starts_with("tree")).skip(1).take_while(|line| !line.is_empty()).collect();
+    assert!(!tree.is_empty() && tree.len() <= 80, "{tree:?}");
+    let (code, out, _) = session_run(&o, "", run_micro_commit, &["diff", "--rows", "3", "--bytes", "0", "--", "framework"], false);
+    let tree: Vec<&str> = out.lines().skip_while(|line| !line.starts_with("tree")).skip(1).take_while(|line| !line.is_empty()).collect();
+    assert!(code == 0 && tree.len() <= 3 && out.contains("\u{D7}300 ") && !out.contains("+export"), "{out}");
+    let (code, _, err) = session_run(&o, "", run_micro_commit, &["diff", "--patch"], false);
+    assert!(code == 1 && err.contains("--patch"), "{err}");
+    let (code, out, _) = session_run(&o, "", run_micro_commit, &["diff", "--patch", "--", "framework/m0/s0/f0.ts"], false);
+    assert!(code == 0 && out.starts_with("diff --git") && out.contains("+export const v0 = 0;"), "{out}");
+    let (code, _, err) = session_run(&o, "", run_micro_commit, &["diff", "--rows"], false);
+    assert!(code == 1 && err.contains("usage"), "{err}");
+    let (code, out, err) = session_run(&o, "", run_micro_commit, &["metrics"], false);
+    assert!(code == 0 && out.contains("\u{1F4CA}\u{FE0F}metric"), "{out}{err}");
+    let (code, _, err) = session_run(&o, "", run_micro_commit, &["prepare"], false);
+    assert!(code == 1 && err.contains("tree") && err.contains("drill down"), "{err}");
 }

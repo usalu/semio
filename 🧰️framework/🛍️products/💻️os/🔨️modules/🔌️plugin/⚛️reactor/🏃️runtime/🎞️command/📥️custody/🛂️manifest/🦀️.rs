@@ -303,7 +303,7 @@ impl OriginalDecodedPluginCommand{
     if receiving.begin_dispatch(){let refused=with_instances_turn_mut(runtime,|list|{let instance=find_instance(list,instance_id)?;Ok(instance.app.input_refusal(&receiving.action.as_ref().unwrap().action_id))}).await?;if let Some(fault)=refused{receiving.finish_refusal(fault);return Ok(None)}}
     if let Some((key,view))=receiving.metadata.as_mut().and_then(|metadata|metadata.share_view_with_cache()){with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,instance_id)?;instance.surface_contexts.put_view_cache(key,view);Ok(())}).await?}
     let mode_active=receiving.action_mode_active;let(address,args,fault,meta)=receiving.action_parts();
-    with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,instance_id)?;drive_self_waking_ready(instance.app.handle_action_invocation(address,args,fault,mode_active.then_some(address.mode_id.as_str()),meta,identity,cx))}).await?
+    with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,instance_id)?;drive_self_waking_ready(instance.app.handle_action_invocation(address,args,fault,mode_active.then_some(address.mode_id.as_str()),false,meta,identity,cx))}).await?
    }else{
     if !receiving.context_ready{if let ManifestCommandOwnerAddress::Mode{mode_id,..}=&receiving.address.as_ref().unwrap().owner{if receiving.metadata.as_ref().unwrap().meta.as_ref().and_then(|meta|meta.view_state.as_deref()).and_then(|view|view.active_mode_id.as_deref())!=Some(mode_id.as_str()){return Err(refusal("original command mode is inactive"))}}receiving.context_ready=true;}
     if matches!(receiving.address.as_ref().unwrap().owner,ManifestCommandOwnerAddress::App{..}|ManifestCommandOwnerAddress::Mode{..})&&!receiving.advance_surface_refresh(runtime,instance_id,cx).await?{cx.note_silent_gate("manifest#command-surface-refresh-pending",None);return Ok(None)}
@@ -314,7 +314,7 @@ impl OriginalDecodedPluginCommand{
      ManifestCommandOwnerAddress::Plugin{..}=>{let program=runtime.plugin.borrow();let program=program.as_ref().ok_or_else(||refusal("original command plugin is unavailable"))?;let args=args.as_ref().ok_or_else(||refusal("original plugin command arguments are absent"))?;Some(program.handle_plugin_command(&semio_framework::manifest::CommandInvocationView{address,arguments:args},meta.as_ref().ok_or_else(||refusal("original plugin metadata is absent"))?)?)},
      ManifestCommandOwnerAddress::App{plugin_id,..}|ManifestCommandOwnerAddress::Mode{plugin_id,..}=>{
       if !runtime.plugin.borrow().as_ref().is_some_and(|program|program.manifest.plugin_id==*plugin_id){return Err(refusal("original command plugin owner is foreign"))}
-      with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,instance_id)?;drive_self_waking_ready(instance.app.handle_command(address,args,fault,active,meta,identity,cx))}).await?
+      with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,instance_id)?;drive_self_waking_ready(instance.app.handle_command(address,args,fault,active,false,meta,identity,cx))}).await?
      }
     }
    };if let Some(result)=result{receiving.finish_dispatch(result)}else{cx.note_silent_gate("manifest#dispatch-pending",None);}return Ok(None)

@@ -5,7 +5,7 @@ import { casesOf, loadFixture, type BrepCase } from "../../../⏱️phased-job/�
 const fixture = loadFixture(import.meta.url);
 
 test("live analytic transform cases agree with Three.js affine maps", () => {
-  for (const row of fixture.analyticTransforms as {name:string;vector?:number[];origin?:number[];angle?:number;expected:number[]}[]) {
+  for (const row of (fixture as unknown as {analyticTransforms:{name:string;vector?:number[];origin?:number[];angle?:number;expected:number[]}[]}).analyticTransforms) {
     const p = new Vector3(2, 1, 0);
     const axis = new Vector3(...row.vector ?? [0,0,1]);
     const origin = new Vector3(...row.origin ?? [0,0,0]);
@@ -97,7 +97,7 @@ test("the datum plane preview has two triangles and four boundary edges", () => 
   const { origin } = source.inputs.surface as { origin: [number, number, number] };
   const plane = new PlaneGeometry(...preview.size).translate(...origin);
   plane.computeBoundingBox();
-  expect([plane.boundingBox!.min.toArray(), plane.boundingBox!.max.toArray()]).toEqual(preview.bbox);
+  expect([plane.boundingBox!.min.toArray(), plane.boundingBox!.max.toArray()] as unknown).toEqual(preview.bbox);
   expect(plane.index!.count / 3).toBe(preview.triangles);
   expect(new EdgesGeometry(plane).getAttribute("position").count / 2).toBe(preview.edges);
 });

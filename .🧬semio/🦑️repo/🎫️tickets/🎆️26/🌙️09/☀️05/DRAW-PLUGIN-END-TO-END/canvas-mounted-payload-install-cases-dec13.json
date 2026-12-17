@@ -1,0 +1,84 @@
+{
+  "columns": [
+    "binding",
+    "sealed",
+    "occupied",
+    "duplicate",
+    "spare",
+    "items"
+  ],
+  "cases": [
+    [
+      "missing spare",
+      1,
+      0,
+      0,
+      0,
+      0,
+      2
+    ],
+    [
+      "stale generation",
+      0,
+      0,
+      0,
+      0,
+      1,
+      2
+    ],
+    [
+      "stale slot",
+      0,
+      0,
+      0,
+      0,
+      1,
+      2
+    ],
+    [
+      "short item grant",
+      1,
+      0,
+      0,
+      0,
+      1,
+      1
+    ],
+    [
+      "first payload",
+      1,
+      0,
+      0,
+      0,
+      1,
+      2
+    ],
+    [
+      "duplicate slot",
+      1,
+      0,
+      1,
+      1,
+      0,
+      2
+    ],
+    [
+      "second named slot",
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ],
+    [
+      "sealed output",
+      1,
+      1,
+      2,
+      1,
+      0,
+      2
+    ]
+  ]
+}

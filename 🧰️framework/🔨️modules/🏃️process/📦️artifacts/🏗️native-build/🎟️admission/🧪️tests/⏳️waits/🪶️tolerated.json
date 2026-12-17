@@ -1,0 +1,7 @@
+{
+  "grantMegabytes": 1597,
+  "peakMegabytes": 544,
+  "foreignMegabytes": 1000,
+  "availableMegabytes": 7000,
+  "timeoutMilliseconds": 1000
+}

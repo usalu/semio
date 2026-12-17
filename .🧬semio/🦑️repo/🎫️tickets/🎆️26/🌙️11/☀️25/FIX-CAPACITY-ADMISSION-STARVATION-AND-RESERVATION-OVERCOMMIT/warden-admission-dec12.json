@@ -1,0 +1,26 @@
+[
+  {
+    "name": "impossible",
+    "minimum": 20000,
+    "heldPolls": 5,
+    "elapsedPerPoll": 0,
+    "expected": "memoryNeverFits",
+    "body": 0
+  },
+  {
+    "name": "recovers",
+    "minimum": 6004,
+    "heldPolls": 1,
+    "elapsedPerPoll": 1,
+    "expected": "admitted",
+    "body": 1
+  },
+  {
+    "name": "persistent",
+    "minimum": 6004,
+    "heldPolls": 5,
+    "elapsedPerPoll": 1000000,
+    "expected": "memoryWardenWaitedOut",
+    "body": 0
+  }
+]

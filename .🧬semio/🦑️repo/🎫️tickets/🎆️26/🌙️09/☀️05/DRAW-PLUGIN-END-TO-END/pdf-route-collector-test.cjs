@@ -1,0 +1,18 @@
+const fs = require('fs');
+const assert = require('assert/strict');
+const path = require('path');
+const base = __dirname;
+const script = fs.readFileSync(path.join(base, 'pdf-route-collector-stage.cjs'), 'utf8');
+const changes = JSON.parse(script.split('const replacements = ')[1].split(';\nconst files')[0]);
+const source = changes[0][2], worker = changes[1][2];
+const fixture = JSON.parse(fs.readFileSync(path.join(base, 'pdf-route-collector-fixture.json'), 'utf8'));
+const prelude = 'let nativePdf = {count:0,samples:[]}, report = {errors:[]};\n' + source;
+const run = new Function('messages', prelude + '\nlet callback; const worker = {on: (_, handler) => callback = handler};\n' + worker + '\nfor (const row of messages) callback({text:()=>row.text,type:()=>row.type}); return {nativePdf,report};');
+const {nativePdf,report} = run(fixture.messages);
+assert.equal(nativePdf.count, fixture.expected.serializer);
+for (const stage of ['work-demand','work','vector']) assert.equal(nativePdf.stages[stage].count, fixture.expected[stage]);
+assert.equal(report.errors.length, 0);
+const direct = new Function('messages', prelude + '\nfor (const row of messages) observeConsole({text:()=>row.text,type:()=>row.type}); return {nativePdf,report};')(fixture.messages);
+assert.equal(direct.report.errors.length, fixture.expected.errors);
+assert.deepEqual(direct.nativePdf, nativePdf);
+console.log('Collector fixture passed: serializer and route counts, duplicate suppression, worker forwarding and error handling');

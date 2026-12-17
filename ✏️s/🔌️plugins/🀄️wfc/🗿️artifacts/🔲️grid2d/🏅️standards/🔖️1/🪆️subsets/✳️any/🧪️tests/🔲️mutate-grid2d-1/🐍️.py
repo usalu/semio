@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """🐍️ `s.wfc.grid2d` reference — an INDEPENDENT second implementation of the document model and of all
-seventeen mutations' diff/apply/inverse semantics, and the replay the `🥒️.feature` scenarios are
+sixteen mutations' diff/apply/inverse semantics, and the replay the `🥒️.feature` scenarios are
 measured against.
 
 Nothing here reads the Rust crate: the shapes are transcribed from the normative JSON Schema leaves
@@ -26,11 +26,6 @@ from typing import Any, Callable
 
 SCHEMA = "s.wfc.grid2d"
 DIRECTIONS = ("LEFT", "RIGHT", "TOP", "BOTTOM")
-HEURISTICS = ("weighted-entropy", "mrv", "scanline")
-RESTART_KINDS = ("never", "fixed", "geometric", "luby")
-DEFAULT_SOLVER = {"heuristic": "weighted-entropy", "restart": {"kind": "never"}, "maxAttempts": 1}
-U64_MAX = 2**64 - 1
-U32_MAX = 2**32 - 1
 
 
 #region 🔢 canonical floats
@@ -138,11 +133,10 @@ def cell(x: int, y: int) -> dict:
     return {"x": x, "y": y}
 
 
-def snapshot(*, seed: int, solver: dict | None = None, width: int, height: int, cell_width: float, cell_height: float, periodic_x: bool, periodic_y: bool, tiles: list[dict], rules: list[dict], pins: list[dict], masks: list[dict]) -> dict:
+def snapshot(*, seed: int, width: int, height: int, cell_width: float, cell_height: float, periodic_x: bool, periodic_y: bool, tiles: list[dict], rules: list[dict], pins: list[dict], masks: list[dict]) -> dict:
     return {
         "schema": SCHEMA,
         "seed": seed,
-        "solver": copy.deepcopy(solver if solver is not None else DEFAULT_SOLVER),
         "width": width,
         "height": height,
         "cellWidth": Float(cell_width),
@@ -168,7 +162,6 @@ def rows(removed=None, inserted=None, moved=None, modified=None) -> dict:
 EMPTY_DIFF = {
     "schema": None,
     "seed": None,
-    "solver": None,
     "width": None,
     "height": None,
     "cellWidth": None,
@@ -262,33 +255,6 @@ def _find_cell(items: list[dict], x: int, y: int) -> dict | None:
     return next((item for item in items if item["x"] == x and item["y"] == y), None)
 
 
-def solver_refusal(solver: dict) -> str | None:
-    """🛡️ Why a solver record is inadmissible — `maxAttempts >= 1`, and the restart parameters match its kind: `never` takes none, `fixed`/`luby` a `base >= 1` and no `factor`, `geometric` a `base >= 1` and a finite `factor > 1`."""
-    if solver["heuristic"] not in HEURISTICS:
-        return "heuristic"
-    budget = solver.get("maxBacktracks")
-    if budget is not None and not (isinstance(budget, int) and 0 <= budget <= U64_MAX):
-        return "max-backtracks"
-    attempts = solver["maxAttempts"]
-    if not (isinstance(attempts, int) and 1 <= attempts <= U32_MAX):
-        return "max-attempts"
-    restart = solver["restart"]
-    kind, base, factor = restart["kind"], restart.get("base"), restart.get("factor")
-    if kind not in RESTART_KINDS:
-        return "restart-kind"
-    if base is not None and not (isinstance(base, int) and 0 <= base <= U64_MAX):
-        return "restart-base"
-    if kind == "never":
-        return None if base is None and factor is None else "restart-never"
-    if base is None or base < 1:
-        return "restart-base"
-    if kind in ("fixed", "luby"):
-        return None if factor is None else "restart-factor"
-    if factor is None or isinstance(factor, bool) or not isinstance(factor, (int, float)) or factor != factor or factor in (float("inf"), float("-inf")) or factor <= 1:
-        return "restart-factor"
-    return None
-
-
 def build(base: dict, mutation: dict) -> Outcome:
     """🦠 The diff builder — one branch per `Grid2dMutation` variant, mirroring the Rust leaves."""
     (variant, payload), = mutation.items()
@@ -296,12 +262,6 @@ def build(base: dict, mutation: dict) -> Outcome:
         if base["seed"] == payload["seed"]:
             return no_op()
         return applied(diff(seed=payload["seed"]))
-    if variant == "ChangeSolver":
-        if solver_refusal(payload) is not None:
-            return fatal("mutation.invariant")
-        if base["solver"] == payload:
-            return no_op()
-        return applied(diff(solver=copy.deepcopy(payload)))
     if variant == "ResizeGrid":
         if payload["width"] == 0 or payload["height"] == 0 or payload["width"] > 128 or payload["height"] > 128:
             return fatal("mutation.invariant")
@@ -465,7 +425,7 @@ def _apply_collection(base: list[dict], delta: dict, key: Callable[[dict], str],
 
 def apply(base: dict, delta: dict) -> dict:
     out = copy.deepcopy(base)
-    for scalar in ("schema", "seed", "solver", "width", "height", "cellWidth", "cellHeight", "periodicX", "periodicY"):
+    for scalar in ("schema", "seed", "width", "height", "cellWidth", "cellHeight", "periodicX", "periodicY"):
         if delta[scalar] is not None:
             out[scalar] = delta[scalar]
     out["tiles"] = _apply_collection(out["tiles"], delta["tiles"], lambda row: row["id"], ("weight", "media"), ("label",))
@@ -480,8 +440,6 @@ def inverse(base: dict, mutation: dict) -> list[dict]:
     (variant, payload), = mutation.items()
     if variant == "ChangeSeed":
         return [{"ChangeSeed": {"seed": base["seed"]}}]
-    if variant == "ChangeSolver":
-        return [{"ChangeSolver": copy.deepcopy(base["solver"])}]
     if variant == "ResizeGrid":
         if base["width"] == payload["width"] and base["height"] == payload["height"]:
             return []
@@ -609,7 +567,7 @@ def adapter() -> Any:
 
 
 #region 🔁️ replay
-FIXTURES = pathlib.Path(__file__).resolve().parents[1] / "🧫️fixtures/🧬️mutations"
+FIXTURES = pathlib.Path(__file__).resolve().parents[2] / "🧫️fixtures/🧬️mutations"
 
 VECTORS = [
     ("change-seed", "🎲️change-seed", "🎲️reseeds"),
@@ -628,58 +586,12 @@ VECTORS = [
     ("unmask-cell", "🔳️unmask-cell", "🔳️puts"),
     ("change-tile-label", "📛️change-tile-label", "📛️relabels"),
     ("change-rule", "🔀️change-rule", "🔀️forbids"),
-    ("change-solver", "🎛️change-solver", "🎛️retunes-the-solve"),
+
 ]
 
 
 def load(root: pathlib.Path, *parts: str) -> object:
     return json.loads((root.joinpath(*parts)).read_text(encoding="utf-8"))
-
-
-SOLVER_MATRIX = [
-    (DEFAULT_SOLVER, None),
-    ({"heuristic": "mrv", "maxBacktracks": 0, "restart": {"kind": "never"}, "maxAttempts": 3}, None),
-    ({"heuristic": "scanline", "restart": {"kind": "fixed", "base": 1}, "maxAttempts": U32_MAX}, None),
-    ({"heuristic": "mrv", "maxBacktracks": U64_MAX, "restart": {"kind": "luby", "base": U64_MAX}, "maxAttempts": 2}, None),
-    ({"heuristic": "weighted-entropy", "restart": {"kind": "geometric", "base": 2, "factor": 1.5}, "maxAttempts": 2}, None),
-    ({"heuristic": "weighted-entropy", "restart": {"kind": "never"}, "maxAttempts": 0}, "max-attempts"),
-    ({"heuristic": "weighted-entropy", "restart": {"kind": "never", "base": 1}, "maxAttempts": 1}, "restart-never"),
-    ({"heuristic": "weighted-entropy", "restart": {"kind": "fixed", "base": 0}, "maxAttempts": 1}, "restart-base"),
-    ({"heuristic": "weighted-entropy", "restart": {"kind": "luby"}, "maxAttempts": 1}, "restart-base"),
-    ({"heuristic": "weighted-entropy", "restart": {"kind": "fixed", "base": 2, "factor": 2.0}, "maxAttempts": 1}, "restart-factor"),
-    ({"heuristic": "weighted-entropy", "restart": {"kind": "geometric", "base": 2, "factor": 1.0}, "maxAttempts": 1}, "restart-factor"),
-    ({"heuristic": "weighted-entropy", "restart": {"kind": "geometric", "base": 2}, "maxAttempts": 1}, "restart-factor"),
-    ({"heuristic": "weighted-entropy", "restart": {"kind": "geometric", "base": 0, "factor": 2.0}, "maxAttempts": 1}, "restart-base"),
-]
-
-
-def replay_solver_matrix() -> int:
-    """🎛️ Every solver record of the matrix is judged by `solver_refusal`; an admissible one installs and inverts exactly, a refused one is a fatal `mutation.invariant` that changes nothing."""
-    failures = 0
-    base = load(FIXTURES / "🎲️change-seed" / "🎲️reseeds", "📸️snapshot/⬅️before/🔣️.json")
-    for solver, refusal in SOLVER_MATRIX:
-        if solver_refusal(solver) != refusal:
-            print(f"FAIL solver matrix: {solver!r} expected refusal {refusal!r}, got {solver_refusal(solver)!r}")
-            failures += 1
-            continue
-        mutation = {"ChangeSolver": copy.deepcopy(solver)}
-        outcome = build(base, mutation)
-        if refusal is not None:
-            if outcome.status != "rejected" or outcome.delta != EMPTY_DIFF or outcome.messages != [{"level": "fatal", "code": "mutation.invariant"}]:
-                print(f"FAIL solver matrix: {solver!r} was not refused")
-                failures += 1
-            continue
-        after = apply(base, outcome.delta)
-        if after["solver"] != solver and not (solver == base["solver"] and outcome.status == "no-op"):
-            print(f"FAIL solver matrix: {solver!r} was not installed")
-            failures += 1
-        restored = after
-        for step in inverse(base, mutation):
-            restored = apply(restored, build(restored, step).delta)
-        if restored != base:
-            print(f"FAIL solver matrix: {solver!r} did not invert")
-            failures += 1
-    return failures
 
 
 def replay() -> int:
@@ -708,7 +620,6 @@ def replay() -> int:
         if restored != before:
             print(f"FAIL {kind}/{case}: inverse did not restore the before-snapshot")
             failures += 1
-    failures += replay_solver_matrix()
     print(f"{len(VECTORS)} vectors replayed, {failures} failure(s)")
     return failures
 #endregion

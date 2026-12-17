@@ -1,11 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { validateReseedEvidence } from "./activation-reseed-check.mjs";
 import cases from "./activation-reseed-cases.json" with { type: "json" };
+import evidence from "./activation-reseed-evidence.json" with { type: "json" };
 
-test("reseed requires the exact retained roster, custody and installed identities", async () => {
- const evidence = JSON.parse(await readFile(new URL("./🗑️generated/s-local-ofStnd/evidence.json", import.meta.url), "utf8"));
+test("reseed requires the exact retained roster, custody and installed identities", () => {
  for (const row of cases) {
   const value=structuredClone(evidence),custody=Object.fromEntries(value.compiled.map(item=>[item.pluginId,item.componentSha256])),installed=Object.fromEntries(value.activated.map(item=>[item.pluginId,item.artifactSha256]));
   if(row.change==="missing") value.activated.pop();

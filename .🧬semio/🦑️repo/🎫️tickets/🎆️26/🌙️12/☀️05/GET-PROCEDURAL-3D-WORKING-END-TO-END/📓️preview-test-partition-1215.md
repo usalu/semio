@@ -1,0 +1,9 @@
+# Preview evaluation test partition
+
+The host test target was reported at 4,289 active lines against 4,000. The three mounted tick laws and the public chain, stall, and unchanged-revision pacing laws can move to an integration target using existing public exports, but together provide only roughly 200–230 active lines, short of the required 289. The remaining repeat/debt and run-effect laws use private link state or methods; exporting those internals solely for test placement would alter the production interface.
+
+Pure channel geometry, graph targeting and projection now live in `semio-s-artifact-procedural-3d-preview-geometry`; session-owned retention and tessellation remain in preview-eval. Preview-eval re-exports the existing public surface, and the session lookup calls an explicit history lookup across the boundary. Root synchronized the workspace and consuming locks after the staged export snapshot was sealed.
+
+Scoped `repo limits` passed: the preview-eval host test is 3,503 of 4,000 active lines, down from 4,289; the geometry package also has no near or over limits. Both moved Rust files passed rustfmt parsing and all new manifest paths resolve. An independent SQLite check confirmed all four existing plane-normal fixture validity cases. The existing channel-geometry integration test exercises the public re-export, but it and Cargo compilation remain unrun while native lanes are occupied.
+
+After replica overwrite restored the monolith, the split was reapplied using the then-current monolith's session tail, preserving incoming behavior and the response-wire re-export. A static re-read confirmed the boundaries. A fresh rustfmt check could not start because repo bootstrap currently fails on the missing host-capacity ladder module; the earlier parser result predates this restoration.

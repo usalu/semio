@@ -1,0 +1,46 @@
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs
+@@ -46,1 +46,1 @@
+-        ProcessMeasure::Drill { .. } => None,
++        ProcessMeasure::Drill { .. } | ProcessMeasure::RoutedPass { .. } => None,
+@@ -86,1 +86,6 @@
+-        ProcessMeasure::Drill { radius, depth, .. } => {
++        ProcessMeasure::RoutedPass { diameter, depth, path, .. } => {
++            params.push(FlowParam { key: "diameter".into(), value: diameter.to_string() });
++            params.push(FlowParam { key: "depth".into(), value: depth.to_string() });
++            params.push(FlowParam { key: "path".into(), value: path.iter().map(|p| format!("{},{}", p[0], p[1])).collect::<Vec<_>>().join(";") });
++        }
++        ProcessMeasure::Drill { radius, depth, .. } => {
+@@ -104,1 +109,1 @@
+-pub fn process_step_from_flow_node(node: &FlowNode) -> ProcessStep {
++pub fn process_step_from_flow_node(node: &FlowNode) -> Result<ProcessStep, &'static str> {
+@@ -115,1 +120,9 @@
+-        "drill" => ProcessMeasure::Drill { radius: f("radius"), depth: f("depth"), pose },
++        "routedPass" => {
++            let path: [[f64; 2]; 2] = param("path").and_then(|path| path.split(';').map(|point| { let (x, y) = point.split_once(',')?; Some([x.parse().ok()?, y.parse().ok()?]) }).collect::<Option<Vec<[f64; 2]>>>()).and_then(|path| path.try_into().ok()).ok_or("invalid routed path")?;
++            if ["diameter", "depth", "posePositionX", "posePositionY", "posePositionZ", "poseAxisX", "poseAxisY", "poseAxisZ", "poseAngle"].iter().any(|key| param(key).and_then(|value| value.parse::<f64>().ok()).is_none()) { return Err("invalid routed parameters"); }
++            let diameter = f("diameter");
++            let depth = f("depth");
++            if !diameter.is_finite() || diameter <= 0.0 || !depth.is_finite() || depth <= 0.0 || !path.iter().flatten().all(|v| v.is_finite()) || path[0] == path[1] || !(path[1][0] - path[0][0]).hypot(path[1][1] - path[0][1]).is_finite() || !pose.position.iter().chain(pose.axis.iter()).all(|v| v.is_finite()) || !pose.angle.is_finite() || pose.angle != 0.0 { return Err("invalid routed pass"); }
++            ProcessMeasure::RoutedPass { diameter, depth, path, pose }
++        }
++        "drill" => ProcessMeasure::Drill { radius: f("radius"), depth: f("depth"), pose },
+@@ -119,1 +131,1 @@
+-    ProcessStep { id: node.id.clone(), label: node.label.clone(), input, enabled, origin, measure }
++    Ok(ProcessStep { id: node.id.clone(), label: node.label.clone(), input, enabled, origin, measure })
+@@ -148,1 +160,1 @@
+-pub fn process_steps_from_flow_snapshot(flow: &SemioFlowSnapshot) -> Vec<ProcessStep> {
++pub fn process_steps_from_flow_snapshot(flow: &SemioFlowSnapshot) -> Result<Vec<ProcessStep>, &'static str> {
+@@ -184,1 +196,1 @@
+-            ProcessMeasure::Drill { .. } => None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::RoutedPass { .. } => None,
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🧪️tests/🔬️unit/🦀️.rs
+@@ -198,1 +198,1 @@
+-    let back = process_step_from_flow_node(&node);
++    let back = process_step_from_flow_node(&node).unwrap();
+@@ -215,1 +215,1 @@
+-    let recovered = process_steps_from_flow_snapshot(&flow);
++    let recovered = process_steps_from_flow_snapshot(&flow).unwrap();

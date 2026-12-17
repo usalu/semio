@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "name": "accepted", "capacity": 64, "failAfterAllocation": false },
+    { "name": "retained-on-failure", "capacity": 64, "failAfterAllocation": true }
+  ],
+  "mismatch": { "charged": 17, "reportedCapacity": 0 }
+}

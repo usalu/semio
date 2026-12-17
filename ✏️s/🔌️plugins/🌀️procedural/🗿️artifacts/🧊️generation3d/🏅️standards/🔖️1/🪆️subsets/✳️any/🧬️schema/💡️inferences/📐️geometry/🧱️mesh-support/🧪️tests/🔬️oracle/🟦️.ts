@@ -73,7 +73,7 @@ function within(actual: number, expected: any, tolerance: number): boolean {
 }
 
 /** ⚖️ The differences between measured values and the stated expectation keys, for the keys `only` allows. */
-function differences(measured: Measures, stated: Record<string, any>, tolerance: number, only: readonly string[]): string[] {
+function differences(measured: Partial<Measures> | { readonly area: number; readonly volume: number }, stated: Record<string, any>, tolerance: number, only: readonly string[]): string[] {
   const out: string[] = [];
   for (const key of only) {
     if (!(key in stated) || stated[key] === undefined) continue;

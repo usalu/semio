@@ -3,7 +3,6 @@
     "platform": "linux",
     "exchange": "supported",
     "caseSensitive": "yes",
-    "imageTool": true,
     "paths": [
       {
         "label": "workspace",
@@ -67,19 +66,6 @@
         "caseSensitive": "unprobed"
       },
       "refusals": [],
-      "warnings": []
-    },
-    {
-      "id": "darwin-image-tool-missing",
-      "patch": {
-        "platform": "darwin",
-        "exchange": "unprobed",
-        "imageTool": false,
-        "caseSensitive": "unprobed"
-      },
-      "refusals": [
-        "/usr/bin/hdiutil is missing"
-      ],
       "warnings": []
     },
     {
@@ -234,9 +220,6 @@
     },
     {
       "paths": []
-    },
-    {
-      "imageTool": "yes"
     },
     {
       "caseSensitive": "maybe"

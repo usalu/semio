@@ -60,3 +60,7 @@ mod native_poll;
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "🔀️extension-router/🦀️.rs"]
 pub mod extension_router;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📏️document-load-report/🦀️.rs"]
+mod document_load_report;

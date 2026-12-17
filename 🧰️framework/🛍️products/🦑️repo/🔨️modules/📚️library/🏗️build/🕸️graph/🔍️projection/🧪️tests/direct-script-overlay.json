@@ -1,0 +1,233 @@
+{
+  "version": 1,
+  "registry": {
+    "version": 1,
+    "owners": [
+      {
+        "name": "@semio-tech/repo-launcher-go",
+        "root": "packages/launcher-go",
+        "manifest": "packages/launcher-go/📋️project.json",
+        "packages": []
+      },
+      {
+        "name": "neighbor",
+        "root": "packages/neighbor",
+        "manifest": "packages/neighbor/📋️project.json",
+        "packages": []
+      }
+    ],
+    "catalogProviders": []
+  },
+  "declaration": {
+    "name": "@semio-tech/repo-launcher-go",
+    "$schema": "project.schema.json",
+    "projectType": "library",
+    "namedInputs": {
+      "testEnv": [
+        {
+          "env": "SEMIO_TEST_LEVEL"
+        },
+        {
+          "env": "SEMIO_TEST_BUDGET_MS"
+        },
+        {
+          "env": "SEMIO_BUILD_BUDGET_MS"
+        }
+      ],
+      "goToolchain": [
+        "{workspaceRoot}/go.work",
+        "{workspaceRoot}/go.work.sum"
+      ]
+    },
+    "targets": {
+      "test": {
+        "executor": "repo:script",
+        "cache": true,
+        "inputs": [
+          "default",
+          "^default",
+          "testEnv",
+          "goToolchain"
+        ],
+        "outputs": [],
+        "options": {
+          "cwd": "packages/launcher-go",
+          "command": "repo ./📜️script.ts test"
+        }
+      }
+    }
+  },
+  "goModule": "module example.org/launcher\n\ngo 1.25\n",
+  "script": "throw new Error('the task planner must never execute this script');\n",
+  "expected": {
+    "prototype": {
+      "tasks": {
+        "roots": [
+          "@semio-tech/repo-launcher-go:test:prototype"
+        ],
+        "tasks": {
+          "@semio-tech/repo-launcher-go:test:prototype": {
+            "id": "@semio-tech/repo-launcher-go:test:prototype",
+            "target": {
+              "project": "@semio-tech/repo-launcher-go",
+              "target": "test",
+              "configuration": "prototype"
+            }
+          }
+        },
+        "dependencies": {
+          "@semio-tech/repo-launcher-go:test:prototype": []
+        },
+        "continuousDependencies": {
+          "@semio-tech/repo-launcher-go:test:prototype": []
+        }
+      },
+      "selected": [
+        "@semio-tech/repo-launcher-go:test:prototype"
+      ]
+    },
+    "release": {
+      "tasks": {
+        "roots": [
+          "@semio-tech/repo-launcher-go:test:release"
+        ],
+        "tasks": {
+          "@semio-tech/repo-launcher-go:test:release": {
+            "id": "@semio-tech/repo-launcher-go:test:release",
+            "target": {
+              "project": "@semio-tech/repo-launcher-go",
+              "target": "test",
+              "configuration": "release"
+            }
+          }
+        },
+        "dependencies": {
+          "@semio-tech/repo-launcher-go:test:release": []
+        },
+        "continuousDependencies": {
+          "@semio-tech/repo-launcher-go:test:release": []
+        }
+      },
+      "selected": [
+        "@semio-tech/repo-launcher-go:test:release"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "implicitMode",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "mode": "prototype"
+    },
+    {
+      "name": "explicitPrototype",
+      "selection": "@semio-tech/repo-launcher-go:test:prototype",
+      "mode": "prototype"
+    },
+    {
+      "name": "explicitRelease",
+      "selection": "@semio-tech/repo-launcher-go:test:release",
+      "mode": "release"
+    },
+    {
+      "name": "neighborEdit",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "mode": "prototype"
+    },
+    {
+      "name": "scriptEdit",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "error": "changed"
+    },
+    {
+      "name": "goModuleEdit",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "error": "changed"
+    },
+    {
+      "name": "goModuleRemoved",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "error": "changed"
+    },
+    {
+      "name": "missingScript",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "error": "unsupported"
+    },
+    {
+      "name": "missingGoModule",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "error": "unsupported"
+    },
+    {
+      "name": "goRequire",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "error": "unsupported"
+    },
+    {
+      "name": "goReplace",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "error": "unsupported"
+    },
+    {
+      "name": "unknownInput",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "error": "unsupported"
+    },
+    {
+      "name": "runtimeInput",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "error": "unsupported"
+    },
+    {
+      "name": "externalInput",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "error": "unsupported"
+    },
+    {
+      "name": "dynamicCommand",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "error": "unsupported"
+    },
+    {
+      "name": "continuous",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "error": "unsupported"
+    },
+    {
+      "name": "configurationOverride",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "error": "unsupported"
+    },
+    {
+      "name": "provider",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "error": "unsupported"
+    },
+    {
+      "name": "sourceGenerator",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "error": "unsupported"
+    },
+    {
+      "name": "closure",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "error": "unsupported"
+    },
+    {
+      "name": "execution",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "error": "unsupported"
+    },
+    {
+      "name": "forwardedArgument",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "error": "unsupported"
+    },
+    {
+      "name": "cancel",
+      "selection": "@semio-tech/repo-launcher-go:test",
+      "error": "cancelled"
+    }
+  ]
+}

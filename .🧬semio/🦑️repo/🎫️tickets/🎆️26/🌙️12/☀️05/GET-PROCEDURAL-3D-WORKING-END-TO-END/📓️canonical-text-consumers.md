@@ -1,0 +1,43 @@
+# Canonical Drawing Text Consumers
+
+Paths are relative to `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing`. These Rust files explicitly reference `DrawNode::Text`; schema surfaces and indirect uses are also described in 📓️text-fixture-preparation.md.
+
+- `✏️editor/🌳️node-edits/🦀️.rs`
+- `✏️editor/🧪️tests/🔬️unit/🦀️.rs`
+- `🚪️io/📝️text/📸️snapshot/🦀️.rs`
+- `🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs`
+- `🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/🦀️.rs`
+- `🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/🧪️tests/🔬️unit/🦀️.rs`
+- `🚪️io/📤️export/🧵️serializers/🗿️artifacts/📷️png/🔖️1.2/✳️any/🦀️.rs`
+- `🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🦀️.rs`
+- `🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🧪️tests/🔬️unit/🦀️.rs`
+- `🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs`
+- `🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🧪️tests/🔬️unit/🦀️.rs`
+- `🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs`
+- `🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧪️tests/🔬️unit/🦀️.rs`
+- `🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/🦀️.rs`
+- `🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/🧪️tests/🔬️unit/🦀️.rs`
+- `🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🦀️.rs`
+- `🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs`
+- `🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🧪️tests/🔬️unit/🦀️.rs`
+- `🚪️io/🦀️.rs`
+- `🚪️io/🧪️tests/🔬️derived-composition-unit/🦀️.rs`
+- `🚪️io/🪶️sqlite/📸️snapshot/💰️reconstruction/🦀️.rs`
+- `🚪️io/🪶️sqlite/📸️snapshot/🛫️native/🦀️.rs`
+- `🚪️io/🪶️sqlite/📸️snapshot/🛬️native/🦀️.rs`
+- `🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs`
+- `🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs`
+- `🧬️schema/💡️inferences/🎛️flattened-scene/🦀️.rs`
+- `🧬️schema/💡️inferences/🎛️flattened-scene/🧪️tests/🔬️unit/🦀️.rs`
+- `🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs`
+- `🧬️schema/📸️snapshot/🦀️.rs`
+- `🧬️schema/📸️snapshot/🧩️component/🌳️nodes/🦀️.rs`
+- `🧬️schema/📸️snapshot/🧩️component/🌳️nodes/🧾️original/🦀️.rs`
+- `🧬️schema/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs`
+- `🧬️schema/🔺️diff/🦀️.rs`
+- `🧬️schema/🧬️mutations/➕create-node/🧪️tests/🔤️appends/🦀️.rs`
+- `🧬️schema/🧬️mutations/➖delete-node/🧪️tests/🚫️removes/🦀️.rs`
+- `🧬️schema/🧬️mutations/📍move-node/🧪️tests/📍️moves/🦀️.rs`
+- `🧬️schema/🧬️mutations/🖐️drag-nodes/🧪️tests/🖐️drags/🦀️.rs`
+- `🧬️schema/🧬️mutations/🦀️.rs`
+- `🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs`

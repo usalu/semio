@@ -1,0 +1,26 @@
+{
+  "fixture": "ifc-box",
+  "geometry": "geom-ifc-box",
+  "filename": "geometry.step",
+  "expectedBoundsMetres": [
+    0,
+    0,
+    0,
+    0.15,
+    0.1,
+    0.2
+  ],
+  "expectedVolumeCubicMetres": 0.003,
+  "locales": [
+    {
+      "locale": "en",
+      "example": "IFC box",
+      "action": "Download STEP geometry"
+    },
+    {
+      "locale": "de",
+      "example": "IFC-Quader",
+      "action": "STEP-Geometrie herunterladen"
+    }
+  ]
+}

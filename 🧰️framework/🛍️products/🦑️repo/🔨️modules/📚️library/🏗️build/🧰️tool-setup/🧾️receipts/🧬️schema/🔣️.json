@@ -5,6 +5,10 @@
       "description": "The receipt rule of the tool setup: a tool that matched its pin leaves a receipt below the tools partition (`directory`), keyed by the identity of what was verified (tool id, pin and a fingerprint of the located copy, for a hook tool of its script). A later run of the stage skips the verification of a tool whose receipt is current: same id, same pin, same fingerprint and not older than `maximumAgeMilliseconds`. So a stage that was stopped (a hold of the memory guard, a bound, a landing) resumes at the tool that did not finish instead of starting at zero. The queue marker of a hook that waits for host capacity keeps the first moment of its wait across attempts.",
       "const": {"version": 1, "directory": "receipts", "maximumAgeMilliseconds": 86400000}
     },
+    "NativeWarm": {
+      "description": "A verified, read-only setup answer for one explicitly selected pinned archive tool, with no pending temporary cleanup.",
+      "const": {"arguments": ["tools", "setup", "toolchains", "go"], "maximumReceiptBytes": 16384, "maximumProgramBytes": 67108864}
+    },
     "Receipt": {
       "type": "object",
       "additionalProperties": false,

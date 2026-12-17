@@ -1,0 +1,24 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-typecheck-command"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The native typecheck command: the public dry run, the local and the compiler-hosted typecheck."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { workspace = true }
+semio-framework-process-lease-status = { path = "../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📋️status/📦️packages/🦀️rust" }
+semio-framework-repo-cli-launcher-context = { path = "../../../../../../⌨️cli/🧭️repo-cli/🔖️version/📦️packages/🦀️rust" }
+semio-framework-repo-launcher-workspaces = { path = "../../../../../../🚀️launcher/📦️workspaces/📦️packages/🦀️rust" }
+semio-framework-repo-tool-process = { path = "../../../../../../⌨️cli/🧭️repo-cli/🧰️tools/🚀️exec/🧒️process/📦️packages/🦀️rust" }
+semio-framework-repo-typecheck-observations = { path = "../../../🏭️generated-inputs/📊️observations/📦️packages/🦀️rust" }
+semio-framework-repo-typecheck-planner = { path = "../../../📋️plan/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+serde_json = { workspace = true }

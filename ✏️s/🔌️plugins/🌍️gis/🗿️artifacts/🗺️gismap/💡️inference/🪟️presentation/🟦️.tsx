@@ -49,7 +49,7 @@ export function InferencePortPanel({
       {overlay ? (
         <svg data-semio-inference-overlay={overlay.regionId} viewBox={overlay.viewBox} role="img" aria-label={control.overlay[locale]}>
           <title>{control.overlay[locale]}</title>
-          <path d={overlay.path} fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="1.5" />
+          {overlay.point ? <circle cx={overlay.point[0]} cy={overlay.point[1]} r="2" fill="currentColor" /> : <path d={overlay.path} fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="1.5" />}
         </svg>
       ) : null}
       <SharedBorderRow orientation="vertical">

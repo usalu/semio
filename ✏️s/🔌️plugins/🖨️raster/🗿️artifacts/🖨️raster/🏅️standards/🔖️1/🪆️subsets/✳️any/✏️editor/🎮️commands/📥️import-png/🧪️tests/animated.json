@@ -1,0 +1,8 @@
+{
+  "faultCode": "raster.import.animated-png",
+  "notices": {"en": "Animated PNG files are not supported. Choose a still PNG.", "de": "Animierte PNG-Dateien werden nicht unterstützt. Eine Einzelbild-PNG-Datei wählen."},
+  "cases": [
+    {"name": "two-frame APNG is refused", "payload": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACGFjVEwAAAACAAAAAPONk3AAAAAaZmNUTAAAAAAAAAACAAAAAgAAAAAAAAAAAAEACgAA6FTcAAAAABFJREFUeJxj+M/A8B+EGWAMAEfKB/lnWW63AAAAGmZjVEwAAAABAAAAAgAAAAIAAAAAAAAAAAABAAoAAHMnNtQAAAAUZmRBVAAAAAJ4nGNgYPj/H4KhDAA/0gf51gDBTQAAAABJRU5ErkJggg==", "outcome": "refused"},
+    {"name": "static PNG still imports", "payload": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGP4z8DwH4QZYAwAR8oH+WdZbrcAAAAASUVORK5CYII=", "outcome": "imported", "width": 2, "height": 2, "pixels": [255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255]}
+  ]
+}

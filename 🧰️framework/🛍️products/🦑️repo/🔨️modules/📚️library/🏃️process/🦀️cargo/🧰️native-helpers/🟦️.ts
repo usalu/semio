@@ -1,7 +1,9 @@
 import {schedulerAvailableDirectoriesV1,schedulerIdentityV1,schedulerSelectedManifestV1,schedulerSourceDigestV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️scheduler/🟦️.ts";
 import {repositoryCargoNetworkV1,withRepositoryCargoInputsV1} from "../📥️dependencies/🟦️.ts";
 import {existsSync} from "node:fs";
-import {resolve} from "node:path";
+import {isAbsolute,relative,resolve,sep} from "node:path";
+import {nativeBuildSchedulerSelectionV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts";
+import {requireAdmissionProtocolAtManifestV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔏️protocol/🟦️.ts";
 import {requireSnapshotOnlyRootsV1,type SnapshotOnlyLawV1} from "./🔒️snapshot-only/🟦️.ts";
 import {readNativeCallerAuthorityV1} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import {withNativeRecheckWindowV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📡️roster/🟦️.ts";
@@ -41,12 +43,21 @@ export function schedulerSourceRootV1(workspace:string,options:Readonly<{sourceR
  return options.sourceRoot!==undefined&&options.liveSourceOrigin===undefined?resolve(options.sourceRoot):workspace;
 }
 
+/** 🧭️ Selects the running scheduler in its admitted source root, preserving ordinary live selections. */
+export function repositorySchedulerSelectionV1(selection:Readonly<{manifest:string;args:readonly string[]}>,sourceRoot:string,read?:(path:string)=>string):Readonly<{manifest:string;args:readonly string[]}>{
+ const distance=relative(resolve(sourceRoot),resolve(selection.manifest));
+ if(distance!==".."&&!distance.startsWith(".."+sep)&&!isAbsolute(distance))return selection;
+ const projected=nativeBuildSchedulerSelectionV1(selection,{cwd:sourceRoot,schedulerFromPreparedCut:true});
+ requireAdmissionProtocolAtManifestV1(projected.manifest,read);
+ return projected;
+}
+
 const SCHEDULER_PORTS_V1=Object.freeze({buildSchedulerV1,existsSync,readBuildMode,readNativeCallerAuthorityV1,readNativeStorageReservationPolicyV1,readSchedulerExecutablesV1,refuseProcessV1,repositoryCargoNetworkV1,requireIssuedResourceControlInvocationV1,requireSnapshotOnlyRootsV1,schedulerAvailableDirectoriesV1,schedulerCargoSelectionV1,schedulerIdentityV1,schedulerSelectedManifestV1,schedulerSourceDigestV1,shareSchedulerBuildV1,withCompilerCapacityConsumptionV1,withCompilerWorkspaceSharedWriteV1,withRepositoryCargoInputsV1});
 export type PrepareRepositoryCargoSchedulerPortsV1=Partial<typeof SCHEDULER_PORTS_V1>;
 /** 🏗️ Fetches the original scheduler resolve before CPU admission and retains its configuration and registry custody through compilation; `sourceRoot` is the checkout whose scheduler sources it reads (the workspace unless the build is snapshot-only, see `schedulerSourceRootV1`). */
 export function prepareRepositoryCargoSchedulerV1(invocation:ScriptInvocation,control:ResourceLeaseControl,workspace:string,store:RepositoryCompilerStoreV1,sourceRoot:string=workspace,law?:SnapshotOnlyLawV1,ports:PrepareRepositoryCargoSchedulerPortsV1={}):Promise<string>{const {buildSchedulerV1,existsSync,readBuildMode,readNativeCallerAuthorityV1,readNativeStorageReservationPolicyV1,readSchedulerExecutablesV1,refuseProcessV1,repositoryCargoNetworkV1,requireIssuedResourceControlInvocationV1,requireSnapshotOnlyRootsV1,schedulerAvailableDirectoriesV1,schedulerCargoSelectionV1,schedulerIdentityV1,schedulerSelectedManifestV1,schedulerSourceDigestV1,shareSchedulerBuildV1,withCompilerCapacityConsumptionV1,withCompilerWorkspaceSharedWriteV1,withRepositoryCargoInputsV1}={...SCHEDULER_PORTS_V1,...ports};
  requireIssuedResourceControlInvocationV1(control,invocation);
- const selection=schedulerCargoSelectionV1(false,readBuildMode(store.environment.SEMIO_BUILD_MODE!)),leaseDirectory=readNativeStorageReservationPolicyV1(store.storage,store.control).leaseDirectory;
+ const selection=repositorySchedulerSelectionV1(schedulerCargoSelectionV1(false,readBuildMode(store.environment.SEMIO_BUILD_MODE!)),sourceRoot),leaseDirectory=readNativeStorageReservationPolicyV1(store.storage,store.control).leaseDirectory;
  return withRepositoryCargoInputsV1({invocation,workspace,sourceRoot:sourceRoot===workspace?readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot:sourceRoot,cwd:sourceRoot,...selection,environment:store.environment,control,storage:store.storage,network:repositoryCargoNetworkV1(invocation,workspace),consumption:{kind:"compiler",producer:"artifact",operation:"build"}},input=>{const manifest=schedulerSelectedManifestV1(input.selections[0]!.arguments,sourceRoot);requireSnapshotOnlyRootsV1(law,{"scheduler-cwd":sourceRoot});const directories=schedulerAvailableDirectoriesV1(store.environment.CARGO_TARGET_DIR!,store.buildDirectory,schedulerSourceDigestV1(manifest),schedulerIdentityV1(store.toolchain.digest,input.environment),readBuildMode(store.environment.SEMIO_BUILD_MODE!)),held=readSchedulerExecutablesV1(directories.target,store.toolchain.digest,input.environment)?.get("semio-build-scheduler");if(held)return Promise.resolve(held);return withCompilerWorkspaceSharedWriteV1(store.storage,leaseDirectory,input.control,writer=>withCompilerCapacityConsumptionV1({directory:leaseDirectory,control:writer,environment:input.environment,request:{kind:"exact",parallelism:1}},async(_capacity,cpuControl)=>{
   const built=(await shareSchedulerBuildV1({workspace,targetDirectory:directories.target,toolchain:store.toolchain.digest,environment:input.environment,mode:readBuildMode(store.environment.SEMIO_BUILD_MODE!),manifest,say:line=>console.log(line),build:()=>buildSchedulerV1({cwd:sourceRoot,targetDirectory:directories.target,buildDirectory:directories.build,environment:input.environment,arguments:input.selections[0]!.arguments,toolchain:store.toolchain.digest,control:cpuControl,storage:store.storage,sourceBoundary:store.sourceBoundary})})).get("semio-build-scheduler");
   if(built===undefined||!existsSync(built))throw refuseProcessV1("failed","nativeHelpers.scheduler-absent",{path:built??""});return async()=>built;

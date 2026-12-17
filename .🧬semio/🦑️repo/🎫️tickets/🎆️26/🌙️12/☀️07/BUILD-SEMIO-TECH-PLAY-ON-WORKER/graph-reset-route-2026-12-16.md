@@ -1,0 +1,7 @@
+# Graph Reset Route
+
+The live `repo-cache-reset:cache-reset-graph` target declares no dependencies and the native recovery dispatcher explicitly recognizes it before generic graph admission. Its source tests assert the recovery route reaches only the fixed owner without a graph import. This establishes the intended graph-free route in current source; the installed e5d binary was not inspected or executed, so its exact implementation is not independently proven.
+
+The reset is a whole inactive graph cache retirement, not a non-destructive hint collection. Its owner opens the partition, requires exclusive maintenance and the native recomputable retirement verdict, then obtains the graph store reservation through `repositoryCacheStoreReservationV1(..., false)`. That calls `acquireNativeStorageOwnerV1`, whose first physical measurement is a recheck. The directory backend refuses a measured partition above its physical ceiling. Thus the current source path can refuse on over-capacity before retirement; no successful over-capacity reset was demonstrated. Busy or uncertain custody is refused.
+
+The bootstrap schema mentions `cache-reclaim-graph`, but the current reset project's target list has no such target. That schema mention and old fixture are insufficient to establish an available supported command. The separately implemented `repo cache gc --area=graph-inference` is the scoped optional collector, whose real ability to recover an over-capacity partition must be established by its result; it is not the reset target.

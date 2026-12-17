@@ -1,0 +1,49 @@
+{
+  "variants": [
+    {
+      "kind": "ThicknesserPass",
+      "slug": "thicknesserPass",
+      "fixtureId": "thicknesser-pass",
+      "measureTag": 29,
+      "recipeTag": 32,
+      "measureTable": 85,
+      "recipeTable": 86,
+      "authored": [
+        "axisX"
+      ],
+      "vectorSettings": {
+        "rollerOffsets": [
+          "outfeedRollerOffset",
+          "infeedRollerOffset"
+        ]
+      },
+      "signed": [
+        "rollerOffsets"
+      ]
+    },
+    {
+      "kind": "JointerPass",
+      "slug": "jointerPass",
+      "fixtureId": "jointer-pass",
+      "measureTag": 30,
+      "recipeTag": 33,
+      "measureTable": 87,
+      "recipeTable": 88,
+      "authored": [
+        "axisX",
+        "fenceX"
+      ],
+      "vectorSettings": {
+        "tableLengths": [
+          "outfeedTableLength",
+          "infeedTableLength"
+        ]
+      },
+      "signed": []
+    }
+  ],
+  "identicalPlacement": [
+    "feed"
+  ],
+  "units": "metres"
+}

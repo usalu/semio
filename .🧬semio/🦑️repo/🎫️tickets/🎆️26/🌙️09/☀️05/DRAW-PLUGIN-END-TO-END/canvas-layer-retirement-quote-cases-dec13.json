@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "id": "empty",
+      "strings": 0,
+      "vectorElements": 0,
+      "vectorAllocations": 0,
+      "bytes": 0,
+      "units": 1
+    },
+    {
+      "id": "three-numbers",
+      "strings": 0,
+      "vectorElements": 3,
+      "vectorAllocations": 1,
+      "bytes": 24,
+      "units": 5
+    },
+    {
+      "id": "nested-groups",
+      "strings": 3,
+      "vectorElements": 2,
+      "vectorAllocations": 1,
+      "bytes": 96,
+      "units": 7
+    }
+  ]
+}

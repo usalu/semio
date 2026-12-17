@@ -1,0 +1,56 @@
+[
+  {
+    "name": "first",
+    "progress": 0,
+    "flags": 0,
+    "present": true
+  },
+  {
+    "name": "normal below cadence",
+    "progress": 1,
+    "flags": 0,
+    "present": false
+  },
+  {
+    "name": "cancellation starts",
+    "progress": 1,
+    "flags": 1,
+    "present": true
+  },
+  {
+    "name": "cancellation remains",
+    "progress": 2,
+    "flags": 1,
+    "present": false
+  },
+  {
+    "name": "cancellation reaches cadence",
+    "progress": 17,
+    "flags": 1,
+    "present": true
+  },
+  {
+    "name": "terminal starts",
+    "progress": 17,
+    "flags": 3,
+    "present": true
+  },
+  {
+    "name": "terminal remains",
+    "progress": 18,
+    "flags": 3,
+    "present": false
+  },
+  {
+    "name": "effect handoff starts",
+    "progress": 18,
+    "flags": 7,
+    "present": true
+  },
+  {
+    "name": "effect handoff remains",
+    "progress": 19,
+    "flags": 7,
+    "present": false
+  }
+]

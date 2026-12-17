@@ -1,0 +1,288 @@
+[
+  {
+    "name": "same mounted owner",
+    "request": {
+      "image": "/cache/owned.dmg",
+      "mount": "/mount/owned",
+      "force": "never"
+    },
+    "before": [
+      {
+        "image-path": "/cache/owned.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk5",
+            "mount-point": "/mount/owned"
+          }
+        ]
+      }
+    ],
+    "after": [],
+    "detach": [
+      "/dev/disk5"
+    ],
+    "reason": null
+  },
+  {
+    "name": "already empty",
+    "request": {
+      "image": "/cache/owned.dmg",
+      "mount": "/mount/owned",
+      "force": "never"
+    },
+    "before": [],
+    "after": [],
+    "detach": [],
+    "reason": null
+  },
+  {
+    "name": "foreign owner",
+    "request": {
+      "image": "/cache/owned.dmg",
+      "mount": "/mount/owned",
+      "force": "never"
+    },
+    "before": [
+      {
+        "image-path": "/cache/foreign.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk5",
+            "mount-point": "/mount/owned"
+          }
+        ]
+      }
+    ],
+    "after": [],
+    "detach": [],
+    "reason": "ownership"
+  },
+  {
+    "name": "nested mount",
+    "request": {
+      "image": "/cache/owned.dmg",
+      "mount": "/mount/owned",
+      "force": "never"
+    },
+    "before": [
+      {
+        "image-path": "/cache/owned.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk5",
+            "mount-point": "/mount/owned"
+          }
+        ]
+      },
+      {
+        "image-path": "/cache/foreign.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk6",
+            "mount-point": "/mount/owned/nested"
+          }
+        ]
+      }
+    ],
+    "after": [],
+    "detach": [],
+    "reason": "ownership"
+  },
+  {
+    "name": "rebound mount",
+    "request": {
+      "image": "/cache/owned.dmg",
+      "mount": "/mount/owned",
+      "force": "never"
+    },
+    "before": [
+      {
+        "image-path": "/cache/owned.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk5",
+            "mount-point": "/mount/owned"
+          }
+        ]
+      }
+    ],
+    "after": [
+      {
+        "image-path": "/cache/foreign.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk6",
+            "mount-point": "/mount/owned"
+          }
+        ]
+      }
+    ],
+    "detach": [
+      "/dev/disk5"
+    ],
+    "reason": "unverified"
+  },
+  {
+    "name": "unmounted stale device",
+    "request": {
+      "image": "/cache/owned.dmg",
+      "device": "/dev/disk5",
+      "force": "direct",
+      "deviceAttachedByCaller": true
+    },
+    "before": [
+      {
+        "image-path": "/cache/owned.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk5"
+          }
+        ]
+      }
+    ],
+    "after": [],
+    "holdersEmpty": true,
+    "detach": [
+      "-force",
+      "/dev/disk5"
+    ],
+    "reason": null
+  },
+  {
+    "name": "live device holder",
+    "request": {
+      "image": "/cache/owned.dmg",
+      "device": "/dev/disk5",
+      "force": "direct",
+      "deviceAttachedByCaller": true
+    },
+    "before": [
+      {
+        "image-path": "/cache/owned.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk5"
+          }
+        ]
+      }
+    ],
+    "after": [],
+    "holdersEmpty": false,
+    "detach": [],
+    "reason": "holders"
+  },
+  {
+    "name": "force permission unavailable",
+    "request": {
+      "image": "/cache/owned.dmg",
+      "device": "/dev/disk5",
+      "force": "direct",
+      "deviceAttachedByCaller": true
+    },
+    "before": [
+      {
+        "image-path": "/cache/owned.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk5"
+          }
+        ]
+      }
+    ],
+    "after": [],
+    "holdersEmpty": true,
+    "holderError": "permission denied",
+    "detach": [],
+    "reason": "holders"
+  },
+  {
+    "name": "rebound device before force",
+    "request": {
+      "image": "/cache/owned.dmg",
+      "device": "/dev/disk5",
+      "force": "direct",
+      "deviceAttachedByCaller": true
+    },
+    "before": [
+      {
+        "image-path": "/cache/owned.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk5"
+          }
+        ]
+      }
+    ],
+    "checked": [
+      {
+        "image-path": "/cache/owned.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk6"
+          }
+        ]
+      }
+    ],
+    "after": [],
+    "holdersEmpty": true,
+    "detach": [],
+    "reason": "ownership"
+  },
+  {
+    "name": "unsupported mounted force",
+    "request": {
+      "image": "/cache/owned.dmg",
+      "device": "/dev/disk5",
+      "force": "direct",
+      "deviceAttachedByCaller": true
+    },
+    "before": [
+      {
+        "image-path": "/cache/owned.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk5",
+            "mount-point": "/mount/owned"
+          }
+        ]
+      }
+    ],
+    "after": [],
+    "holdersEmpty": true,
+    "detach": [],
+    "reason": "ownership"
+  },
+  {
+    "name": "device remains attached",
+    "request": {
+      "image": "/cache/owned.dmg",
+      "mount": "/mount/owned",
+      "force": "never"
+    },
+    "before": [
+      {
+        "image-path": "/cache/owned.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk5",
+            "mount-point": "/mount/owned"
+          }
+        ]
+      }
+    ],
+    "after": [
+      {
+        "image-path": "/cache/owned.dmg",
+        "system-entities": [
+          {
+            "dev-entry": "/dev/disk5"
+          }
+        ]
+      }
+    ],
+    "detach": [
+      "/dev/disk5"
+    ],
+    "reason": "unverified"
+  }
+]

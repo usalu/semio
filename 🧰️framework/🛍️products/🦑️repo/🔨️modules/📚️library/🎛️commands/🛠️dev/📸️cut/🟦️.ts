@@ -217,7 +217,7 @@ async function withRetainedPreparationOverlayV1<T>(workspace:string,invocation:S
 }
 
 /** 📬️ Removes the parent-verified CAD emitter option from the held child request. */
-export function preparedPlaygroundChildArgumentsV1(argv:readonly string[],hasDemand:boolean):readonly string[]{const child=rootDevPlaygroundPreparedChildV1(argv);if(child===undefined)return [...argv];if(!hasDemand)throw Error("Issued prepared CAD demand required");return child;}
+export function preparedPlaygroundChildArgumentsV1(argv:readonly string[],hasDemand:boolean):readonly string[]{const child=rootDevPlaygroundPreparedChildV1(argv);if(child===undefined)return [...argv];if(!hasDemand)throw Error("Issued prepared playground demand required");return child;}
 
 /** 🌱️ Names the child's own checkout as its workspace while every shared machine store stays under the original checkout. */
 export function playgroundChildEnvironmentV1(environment:Readonly<Record<string,string|undefined>>,root:string,original:string):Readonly<Record<string,string|undefined>>{

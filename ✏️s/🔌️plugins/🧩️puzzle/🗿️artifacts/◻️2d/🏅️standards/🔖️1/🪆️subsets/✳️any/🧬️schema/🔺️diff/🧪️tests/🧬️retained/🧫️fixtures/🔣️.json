@@ -1,0 +1,642 @@
+{
+  "control": {
+    "maximumItems": 1,
+    "maximumCopyBytes": 4096,
+    "maximumCapacityBytes": 4096,
+    "maximumReleaseBytes": 4096,
+    "maximumDepth": 64,
+    "maximumTurnBytes": 4096
+  },
+  "meta": [
+    {
+      "id": "manifest-set",
+      "base": {
+        "manifestId": "old"
+      },
+      "patch": {
+        "manifestId": "new"
+      },
+      "admitted": true,
+      "expected": {
+        "manifestId": "new"
+      }
+    },
+    {
+      "id": "manifest-clear",
+      "base": {
+        "manifestId": "old"
+      },
+      "patch": {
+        "manifestId": null
+      },
+      "admitted": true,
+      "expected": {}
+    },
+    {
+      "id": "manifest-set-on-empty",
+      "base": {},
+      "patch": {
+        "manifestId": "first"
+      },
+      "admitted": true,
+      "expected": {
+        "manifestId": "first"
+      }
+    },
+    {
+      "id": "manifest-large",
+      "base": {
+        "manifestId": "old"
+      },
+      "patch": {
+        "manifestIdRepeat": [
+          "ab",
+          5000
+        ]
+      },
+      "admitted": true,
+      "expected": {
+        "manifestIdRepeat": [
+          "ab",
+          5000
+        ]
+      }
+    },
+    {
+      "id": "catalogs-replace",
+      "base": {},
+      "patch": {
+        "kindCatalogs": {
+          "nodes": [
+            {
+              "id": "n",
+              "name": "N",
+              "label": "N",
+              "description": "",
+              "icon": "",
+              "image": "",
+              "unit": ""
+            }
+          ]
+        }
+      },
+      "admitted": true,
+      "expected": {
+        "kindCatalogs": {
+          "nodes": [
+            {
+              "id": "n",
+              "name": "N",
+              "label": "N",
+              "description": "",
+              "icon": "",
+              "image": "",
+              "unit": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "catalogs-clear",
+      "base": {
+        "kindCatalogs": {
+          "nodes": [
+            {
+              "id": "n",
+              "name": "N",
+              "label": "N",
+              "description": "",
+              "icon": "",
+              "image": "",
+              "unit": ""
+            }
+          ]
+        }
+      },
+      "patch": {
+        "kindCatalogs": null
+      },
+      "admitted": true,
+      "expected": {}
+    },
+    {
+      "id": "both-fields",
+      "base": {
+        "manifestId": "old"
+      },
+      "patch": {
+        "manifestId": "new",
+        "kindCatalogs": {
+          "nodes": [
+            {
+              "id": "m",
+              "name": "M",
+              "label": "M",
+              "description": "",
+              "icon": "",
+              "image": "",
+              "unit": ""
+            }
+          ]
+        }
+      },
+      "admitted": true,
+      "expected": {
+        "manifestId": "new",
+        "kindCatalogs": {
+          "nodes": [
+            {
+              "id": "m",
+              "name": "M",
+              "label": "M",
+              "description": "",
+              "icon": "",
+              "image": "",
+              "unit": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "empty-patch",
+      "base": {
+        "manifestId": "keep"
+      },
+      "patch": {},
+      "admitted": true,
+      "expected": {
+        "manifestId": "keep"
+      }
+    },
+    {
+      "id": "kind-compatibility-remove",
+      "base": {
+        "manifestId": "keep",
+        "kindCompatibility": [
+          { "source": "a", "target": "b", "specificity": "general" },
+          { "source": "c", "target": "d", "specificity": "general" }
+        ]
+      },
+      "patch": {
+        "manifestId": "new",
+        "kindCompatibilityRemove": ["a", "b"]
+      },
+      "admitted": true,
+      "expected": {
+        "manifestId": "new",
+        "kindCompatibility": [
+          { "source": "c", "target": "d", "specificity": "general" }
+        ]
+      }
+    },
+    {
+      "id": "kind-compatibility-remove-absent-pair-refused",
+      "base": {
+        "manifestId": "keep",
+        "kindCompatibility": [
+          { "source": "c", "target": "d", "specificity": "general" }
+        ]
+      },
+      "patch": {
+        "manifestId": "new",
+        "kindCompatibilityRemove": ["a", "b"]
+      },
+      "admitted": false,
+      "expected": {
+        "manifestId": "keep",
+        "kindCompatibility": [
+          { "source": "c", "target": "d", "specificity": "general" }
+        ]
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "scalars",
+      "base": {
+        "id": "n",
+        "nodeKind": "a",
+        "x": 1,
+        "y": 2,
+        "radius": 3
+      },
+      "patch": {
+        "x": 5,
+        "radius": null,
+        "nodeKind": "b",
+        "text": "hello",
+        "anchor": "derived",
+        "locked": true
+      },
+      "expected": {
+        "id": "n",
+        "nodeKind": "b",
+        "x": 5,
+        "y": 2,
+        "text": "hello",
+        "anchor": "derived",
+        "locked": true
+      }
+    },
+    {
+      "id": "clear-optionals",
+      "base": {
+        "id": "n",
+        "shape": "circle",
+        "x": 0,
+        "y": 0,
+        "width": 4,
+        "height": 5,
+        "iconKind": "i",
+        "root": true,
+        "scale": 2,
+        "visible": false
+      },
+      "patch": {
+        "shape": null,
+        "width": null,
+        "height": null,
+        "iconKind": null,
+        "root": null,
+        "scale": null,
+        "visible": null
+      },
+      "expected": {
+        "id": "n",
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "text-large",
+      "base": {
+        "id": "n",
+        "x": 1,
+        "y": 1,
+        "text": "old"
+      },
+      "patch": {
+        "text": {
+          "repeat": [
+            "ab",
+            5000
+          ]
+        }
+      },
+      "expected": {
+        "id": "n",
+        "x": 1,
+        "y": 1,
+        "text": {
+          "repeat": [
+            "ab",
+            5000
+          ]
+        }
+      }
+    },
+    {
+      "id": "empty-patch",
+      "base": {
+        "id": "n",
+        "x": 1,
+        "y": 2,
+        "text": "keep"
+      },
+      "patch": {},
+      "expected": {
+        "id": "n",
+        "x": 1,
+        "y": 2,
+        "text": "keep"
+      }
+    },
+    {
+      "id": "handles-remove",
+      "base": {"id": "n", "x": 1, "y": 2, "handles": [{"id": "h", "angle": 1}, {"id": "i", "angle": 2}]},
+      "patch": {"x": 9, "handlesRemove": "h"},
+      "expected": {"id": "n", "x": 9, "y": 2, "handles": [{"id": "i", "angle": 2}]}
+    },
+    {
+      "id": "handles-remove-absent-refused",
+      "base": {"id": "n", "x": 1, "y": 2, "handles": [{"id": "i", "angle": 2}]},
+      "patch": {"x": 9, "handlesRemove": "h"},
+      "admitted": false,
+      "expected": {"id": "n", "x": 1, "y": 2, "handles": [{"id": "i", "angle": 2}]}
+    }
+  ],
+  "handles": [
+    {
+      "id": "scalars",
+      "base": {"id": "h", "handleKind": "k", "angle": 1, "radius": 3, "color": "red"},
+      "patch": {"angle": 2, "radius": null, "color": "blue", "iconKind": "dot", "scale": 0.5, "visible": false, "locked": true},
+      "expected": {"id": "h", "handleKind": "k", "angle": 2, "color": "blue", "iconKind": "dot", "scale": 0.5, "visible": false, "locked": true}
+    },
+    {
+      "id": "kind-cleared",
+      "base": {"id": "h", "handleKind": "k", "angle": 1},
+      "patch": {"handleKind": null},
+      "expected": {"id": "h", "angle": 1}
+    },
+    {
+      "id": "large-text",
+      "base": {"id": "h", "angle": 0, "color": "red"},
+      "patch": {"handleKind": {"repeat": ["ab", 5000]}, "color": {"repeat": ["cd", 5000]}},
+      "expected": {"id": "h", "angle": 0, "handleKind": {"repeat": ["ab", 5000]}, "color": {"repeat": ["cd", 5000]}}
+    },
+    {
+      "id": "empty-patch",
+      "base": {"id": "h", "angle": 4},
+      "patch": {},
+      "expected": {"id": "h", "angle": 4}
+    }
+  ],
+  "edges": [
+    {
+      "id": "geometry",
+      "base": {
+        "id": "e",
+        "source": "a",
+        "target": "b",
+        "gap": 1,
+        "x": 2,
+        "edgeKind": "k",
+        "targetTip": "t"
+      },
+      "patch": {
+        "gap": 3,
+        "rotation": 0.5,
+        "sourceTip": "arrow",
+        "targetTip": null,
+        "visible": false,
+        "target": "c"
+      },
+      "expected": {
+        "id": "e",
+        "source": "a",
+        "target": "c",
+        "gap": 3,
+        "rotation": 0.5,
+        "x": 2,
+        "edgeKind": "k",
+        "sourceTip": "arrow",
+        "visible": false
+      }
+    },
+    {
+      "id": "source-rewrite",
+      "base": {
+        "id": "e",
+        "source": "a",
+        "target": "b"
+      },
+      "patch": {
+        "source": "c",
+        "gap": 1
+      },
+      "expected": {
+        "id": "e",
+        "source": "c",
+        "target": "b",
+        "gap": 1
+      }
+    },
+    {
+      "id": "source-and-target-large",
+      "base": {
+        "id": "e",
+        "source": "a",
+        "target": "b"
+      },
+      "patch": {
+        "source": {
+          "repeat": ["ab", 5000]
+        },
+        "target": {
+          "repeat": ["cd", 5000]
+        }
+      },
+      "expected": {
+        "id": "e",
+        "source": {
+          "repeat": ["ab", 5000]
+        },
+        "target": {
+          "repeat": ["cd", 5000]
+        }
+      }
+    },
+    {
+      "id": "kind-and-flags",
+      "base": {
+        "id": "e",
+        "source": "a",
+        "target": "b"
+      },
+      "patch": {
+        "edgeKind": "wire",
+        "locked": true,
+        "shift": 1,
+        "rise": 2,
+        "turn": 3,
+        "tilt": 4,
+        "x": 5,
+        "y": 6,
+        "target": "z"
+      },
+      "expected": {
+        "id": "e",
+        "source": "a",
+        "target": "z",
+        "edgeKind": "wire",
+        "locked": true,
+        "shift": 1,
+        "rise": 2,
+        "turn": 3,
+        "tilt": 4,
+        "x": 5,
+        "y": 6
+      }
+    },
+    {
+      "id": "target-large",
+      "base": {
+        "id": "e",
+        "source": "a",
+        "target": "b"
+      },
+      "patch": {
+        "target": {
+          "repeat": [
+            "cd",
+            5000
+          ]
+        }
+      },
+      "expected": {
+        "id": "e",
+        "source": "a",
+        "target": {
+          "repeat": [
+            "cd",
+            5000
+          ]
+        }
+      }
+    },
+    {
+      "id": "empty-patch",
+      "base": {
+        "id": "e",
+        "source": "a",
+        "target": "b",
+        "gap": 7
+      },
+      "patch": {},
+      "expected": {
+        "id": "e",
+        "source": "a",
+        "target": "b",
+        "gap": 7
+      }
+    }
+  ],
+  "targetRegions": [
+    {
+      "id": "geometry",
+      "base": {
+        "id": "r",
+        "x": 1,
+        "y": 2,
+        "width": 3,
+        "height": 4,
+        "label": "L"
+      },
+      "patch": {
+        "x": 9,
+        "width": 8,
+        "label": null,
+        "hidden": true
+      },
+      "expected": {
+        "id": "r",
+        "x": 9,
+        "y": 2,
+        "width": 8,
+        "height": 4,
+        "hidden": true
+      }
+    },
+    {
+      "id": "label-and-lock",
+      "base": {
+        "id": "r"
+      },
+      "patch": {
+        "label": "new",
+        "locked": true,
+        "y": 3,
+        "height": 6
+      },
+      "expected": {
+        "id": "r",
+        "label": "new",
+        "locked": true,
+        "y": 3,
+        "height": 6
+      }
+    },
+    {
+      "id": "label-large",
+      "base": {
+        "id": "r",
+        "label": "old"
+      },
+      "patch": {
+        "label": {
+          "repeat": [
+            "xy",
+            5000
+          ]
+        }
+      },
+      "expected": {
+        "id": "r",
+        "label": {
+          "repeat": [
+            "xy",
+            5000
+          ]
+        }
+      }
+    },
+    {
+      "id": "empty-patch",
+      "base": {
+        "id": "r",
+        "x": 4
+      },
+      "patch": {},
+      "expected": {
+        "id": "r",
+        "x": 4
+      }
+    }
+  ],
+  "kindCompatibility": [
+    {
+      "id": "flags",
+      "base": {
+        "source": "a",
+        "target": "b",
+        "specificity": "general"
+      },
+      "patch": {
+        "bidirectional": true,
+        "important": true
+      },
+      "expected": {
+        "source": "a",
+        "target": "b",
+        "bidirectional": true,
+        "important": true,
+        "specificity": "general"
+      }
+    },
+    {
+      "id": "specificity",
+      "base": {
+        "source": "a",
+        "target": "b",
+        "bidirectional": true,
+        "specificity": "general"
+      },
+      "patch": {
+        "specificity": "wire",
+        "bidirectional": false
+      },
+      "expected": {
+        "source": "a",
+        "target": "b",
+        "bidirectional": false,
+        "specificity": "wire"
+      }
+    },
+    {
+      "id": "empty-patch",
+      "base": {
+        "source": "a",
+        "target": "b",
+        "specificity": "node"
+      },
+      "patch": {},
+      "expected": {
+        "source": "a",
+        "target": "b",
+        "specificity": "node"
+      }
+    }
+  ]
+}

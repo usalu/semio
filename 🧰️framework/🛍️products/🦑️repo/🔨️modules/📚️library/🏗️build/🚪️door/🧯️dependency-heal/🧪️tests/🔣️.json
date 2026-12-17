@@ -1,0 +1,117 @@
+{
+  "lock": "{\n  \"lockfileVersion\": 1,\n  \"packages\": {\n    \"@iarna/toml\": [\n      \"@iarna/toml@2.2.5\",\n      \"\",\n      {},\n      \"sha512-x\",\n    ],\n\n    \"typescript\": [\n      \"typescript@5.9.3\",\n      \"\",\n      {},\n      \"sha512-y\",\n    ],\n  }\n}\n",
+  "locked": {
+    "typescript": "5.9.3",
+    "@iarna/toml": "2.2.5"
+  },
+  "install": [
+    "install",
+    "--ignore-scripts"
+  ],
+  "scopes": [
+    {
+      "directory": ".",
+      "hash": "aaaaaaaaaaaaaaaaaaaa",
+      "manifest": {
+        "name": "fixture",
+        "workspaces": [
+          "pkg/a",
+          "pkg/b"
+        ]
+      }
+    },
+    {
+      "directory": "extra",
+      "hash": "bbbbbbbbbbbbbbbbbbbb",
+      "manifest": {
+        "name": "extra",
+        "workspaces": [
+          "m"
+        ]
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "vanished",
+      "trees": {
+        ".": "vanished",
+        "extra": "vanished"
+      },
+      "status": "damaged",
+      "targets": 5,
+      "foreign": 0,
+      "plan": [
+        "typescript@5.9.3",
+        "@iarna/toml@2.2.5"
+      ],
+      "result": "healed"
+    },
+    {
+      "id": "version-drift",
+      "trees": {
+        ".": "drifted",
+        "extra": "intact"
+      },
+      "status": "damaged",
+      "targets": 0,
+      "foreign": 0,
+      "plan": [
+        "typescript@5.9.3",
+        "@iarna/toml@2.2.5"
+      ],
+      "result": "healed"
+    },
+    {
+      "id": "other-scope-vanished",
+      "trees": {
+        ".": "intact",
+        "extra": "vanished"
+      },
+      "status": "damaged",
+      "targets": 2,
+      "foreign": 0,
+      "plan": [],
+      "result": "deferred"
+    },
+    {
+      "id": "intact",
+      "trees": {
+        ".": "intact",
+        "extra": "intact"
+      },
+      "status": "ok",
+      "targets": 0,
+      "foreign": 0,
+      "plan": [],
+      "result": "ok"
+    },
+    {
+      "id": "cold",
+      "trees": {
+        ".": "cold",
+        "extra": "cold"
+      },
+      "status": "cold",
+      "targets": 0,
+      "foreign": 0,
+      "plan": [],
+      "result": "cold"
+    },
+    {
+      "id": "foreign-link",
+      "trees": {
+        ".": "foreign",
+        "extra": "intact"
+      },
+      "status": "damaged",
+      "targets": 0,
+      "foreign": 2,
+      "plan": [
+        "typescript@5.9.3",
+        "@iarna/toml@2.2.5"
+      ],
+      "result": "healed"
+    }
+  ]
+}

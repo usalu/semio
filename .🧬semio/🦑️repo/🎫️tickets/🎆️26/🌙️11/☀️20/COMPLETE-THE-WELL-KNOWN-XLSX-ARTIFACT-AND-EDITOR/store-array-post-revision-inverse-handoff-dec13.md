@@ -1,0 +1,9 @@
+# Store handoff from the admitted array diff to inverse creation
+
+The staged Store bridge reissues the exact authored worksheet address and the exact admitted diff on each paid turn. It drives the budgeted resulting revision over the replacement XML and hands that completed revision to the existing inverse owner. A copied diff is refused even when its XML matches. Short grants yield before entering the traversal or inverse birth. The bridge keeps the Store reply in progress until the appropriate parent callback can continue. Revision scratch and the controller retire in order when cancelled, independently of the original worksheet loan.
+
+The isolated FE overlay now carries the compatible worksheet revision and controller changes. Both preimage hashes matched the staged source before the update. The two reversible patches and bridge sources are under `🗑️generated/store-array-post-revision-reply`. The shared product tree stayed untouched.
+
+Five focused tests passed on those mounted sources in `20261213T103744909Z-66816-igf1oy`. They exercise exact diff identity, premature and underfunded inverse admission, inverse birth against the real staged controller, cancellation at several points, and changes to shared-string dependencies. The fixture runs the staged revision and inverse code with modeled Store, scratch, and clone transport. A second check parsed all three language-neutral XML cases with libxml2 and independently reproduced the digest values in `20261213T103528648Z-63773-0ggab6`.
+
+The array mutation's registered Store owner still needs a single lifecycle covering forward row authoring, restore clone custody, publication, inverse transfer, and recovery. The clone adapter and forward parent custody have new fixture-tested pieces, but both still have unverified native ownership transitions. Native Store, save and reopen, and English/German platform acceptance therefore remain open.

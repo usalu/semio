@@ -12,6 +12,8 @@ export function inferReadOnlyBuildProjectSourcesV1(json:unknown,root:string,work
 /** 🔁️ Opens the answer of derived facts (the command walks a project record named) against the live files. */
 export function openGenerationDeriverV1(host:{workspaceRoot:string;registry:unknown}):Promise<(row:{kind:string;path:string;fact:unknown},signal?:AbortSignal)=>Promise<{fact:unknown;rows:readonly {kind:string;path:string;fact:unknown}[]}>>;
 export function discoverBuildOwnerAdmissionFactsV1(owner:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1["owners"][number],targets:readonly string[],registry:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1,context:BuildInferenceContextV1,inputNames?:readonly string[],mode?:"split"|"inputs"|"commands"|"targets"|"whole",effects?:import("../🚪️admission/🟦️.ts").BuildOwnerInputEffectsV1,commands?:import("../🚪️admission/🟦️.ts").BuildOwnerCommandResourcesV1):Promise<import("../🚪️admission/🟦️.ts").BuildOwnerAdmissionFactsV1&{project:GeneratedProjectV1&{name:string}}>;
+/** 🏷️ Names the targets one owner declares without discovering anything else; `complete` is false when a catalog provider may contribute more. */
+export function ownerDeclaredTargetNamesV1(owner:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1["owners"][number],registry:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1,context:Readonly<{workspaceRoot:string}>):Promise<Readonly<{names:readonly string[];complete:boolean}>>;
 /** 🧪️ Observes one owner in a single pass, the reference the split observation is proven equal to. */
 export function discoverBuildOwnerAdmissionFactsUnsplitV1(owner:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1["owners"][number],targets:readonly string[],registry:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1,context:BuildInferenceContextV1,inputNames?:readonly string[]):Promise<import("../🚪️admission/🟦️.ts").BuildOwnerAdmissionFactsV1&{project:GeneratedProjectV1&{name:string}}>;
 /** 🧬️ Joins the target half of an owner with its input half and its command halves. */
@@ -131,7 +133,4 @@ export function unclassifiedImplementationCodeV1(rows:readonly ImplementationRow
 export function inferenceProtocolV1():InferenceProtocolV1;
 export const loadedImplementationRowsV1:readonly {readonly kind:"digest";readonly path:string;readonly fact:{readonly sha256:string;readonly size:number;readonly mtimeMs:number}}[];
 export { ownerBoundaryFailureV1 } from "./📦️project-nodes/🚧️source-failure/🟨️.mjs";
-export {adoptHalfV1,storeHalfV1} from "../💽️persist/🟨️.mjs";
-export {fetchFleetHalfV1,publishAfterReadV1} from "../💽️persist/📤️publish/🟦️.ts";
-export {fleetFetchContextV1} from "../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts";
 export {flushClosureGraphsV1} from "./🧭️script-inputs/🟨️.mjs";

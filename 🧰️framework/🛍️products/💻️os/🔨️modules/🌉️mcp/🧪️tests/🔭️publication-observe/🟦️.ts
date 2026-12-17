@@ -52,7 +52,7 @@ const journey = async (steps: readonly Record<string, unknown>[]): Promise<{ ser
       options.onStop();
       return 0;
     };
-    const actual = extractPortedFunctionSyncV1({ module: mcpModule, name: "servePublishedMcpStdioV1", source, ports: { withAdmittedPublishedCargoExecutableV1: reader, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", process: { platform: "linux" }, withMcpComponentEnvironmentV1: components } });
+    const actual = extractPortedFunctionSyncV1({ module: mcpModule, name: "servePublishedMcpStdioV1", source, ports: { MCP_BINARY_NAME: binaryName, MCP_COMPONENT_MODELS_ENV: "SEMIO_MCP_COMPONENT_MODELS", mcpStagingTargetV1: (target: string, mode: string) => target + ":" + mode, withAdmittedPublishedCargoExecutableV1: reader, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", process: { platform: "linux" }, withMcpComponentEnvironmentV1: components } });
     expect(await actual("repo", [], {}, {}, {}, undefined, async () => 0, undefined, probe)).toBe(0);
     return { served, restarted, log, oracle };
   } finally { rmSync(directory, { recursive: true, force: true }); }

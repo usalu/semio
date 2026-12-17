@@ -48,6 +48,48 @@
       "pin": true,
       "digest": true,
       "selected": false
+    },
+    {
+      "variant": "bim",
+      "profile": "prototype",
+      "pin": true,
+      "digest": true,
+      "selected": true
+    },
+    {
+      "variant": "bim",
+      "profile": "prototype",
+      "pin": true,
+      "digest": false,
+      "selected": false
+    },
+    {
+      "variant": "bim",
+      "profile": "prototype",
+      "pin": false,
+      "digest": false,
+      "selected": true
+    },
+    {
+      "variant": "bim",
+      "profile": "release",
+      "pin": true,
+      "digest": true,
+      "selected": false
+    },
+    {
+      "variant": "stdio-pdf-1-7",
+      "profile": "prototype",
+      "pin": true,
+      "digest": true,
+      "selected": true
+    },
+    {
+      "variant": "stdio-pdf-1-7",
+      "profile": "prototype",
+      "pin": true,
+      "digest": false,
+      "selected": false
     }
   ]
 }

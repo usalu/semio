@@ -39,8 +39,8 @@ export function schedulerDirectoryV1(environment:Readonly<Record<string,string|u
 
 /** 🌡️ Job budget of the host: the memory the host-capacity gate may give out at all (the memory above its free-memory floor, one rule for both gates), and the memory that is really available now.
  * @see ../../🌡️host-capacity/🟦️.ts */
-export function defaultSchedulerHostV1():SchedulerHostV1{
- const totalMegabytes=Math.floor(totalmem()/2**20),available=hostAvailableBytesV1(),availableMegabytes=available===undefined?totalMegabytes:Math.floor(available/2**20);
+export function defaultSchedulerHostV1(sampleAvailableBytes:()=>number|undefined=hostAvailableBytesV1):SchedulerHostV1{
+ const totalMegabytes=Math.floor(totalmem()/2**20),available=sampleAvailableBytes(),availableMegabytes=available===undefined?null:Math.floor(available/2**20);
  return{budgetMegabytes:Math.max(1,totalMegabytes-hostFloorMegabytesV1(readHostCapacityPolicyV1(buildPolicy.hostCapacity),{totalMegabytes})),availableMegabytes,loadPerCore:hostLoadPerCoreV1,pauseFor:wardenPauseFor,shedding:wardenShedding()};
 }
 

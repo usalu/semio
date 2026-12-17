@@ -408,6 +408,16 @@ export const EMPTY_OWNER_INPUT_EFFECTS_V1=Object.freeze({requested:false,names:O
 
 /** 🚪️ Observes one canonical owner and only its selected executable source closures. The `split` mode (the default) answers it from its two halves; `inputs` answers what the requested input sets of the closure add (their effects on the target half and the files their patterns match), `targets` answers everything the selected targets and the `effects` need, and `whole` answers both in one pass (the reference the two halves are proven against).
  * @see ../../🧬️schema/🚪️admission.json `ownerInputEffects` */
+/** 🏷️ Names the targets one owner declares from its own manifest, native and component declarations alone, without discovering its inputs, dependencies or any other owner; `complete` is false when a catalog provider may contribute more targets, so a name missing from an incomplete list proves nothing.
+ * @see ../../../🧭️selection/🛂️names/🟦️.ts the fast refusal of unknown names */
+export async function ownerDeclaredTargetNamesV1(owner,registry,context){
+ await libraryBootstrap;const {workspaceRoot}=context,path=join(workspaceRoot,owner.manifest),cargoOwner=owner.manifest.endsWith("Cargo.toml"),declaration=cargoOwner?readToml(path):JSON.parse(readPhysicalSource(path).toString("utf8"));
+ const scripts=createScriptInputCache(context),nativeDeclarations=await cargoTargets(owner.root,workspaceRoot,undefined,scripts),json=cargoOwner?{name:declaration.package?.name,root:owner.root,targets:nativeDeclarations}:{...declaration,root:owner.root};
+ if(json.name!==owner.name)throw Error("Admitted canonical build owner differs: "+owner.manifest);
+ const targets={...nativeDeclarations,...json.targets,...componentBuildTargets(owner.root,workspaceRoot),...await printDocumentTargets(json,owner.root,workspaceRoot,scripts)};
+ return {names:Object.keys(targets).sort(),complete:!registry.catalogProviders.some(provider=>provider.consumerRoots.some(root=>owned(owner.root,root)))};
+}
+
 export async function discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,context,inputNames=[],mode="split",effects,commands){
  if(mode==="split"){
   const input=inputNames.length>0?await discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,context,inputNames,"inputs"):undefined,command=[];
@@ -526,8 +536,9 @@ export async function discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,
  for(const dependency of dependencies)for(const input of caretInputs)addInput(dependency,input);
  for(const producer of catalogProducers)dependencies.add(producer);
  const inputsOwned=ownerInputsV1(dependencyInputs);
- if(commandsHalf)return {project:{name:json.name,targets:{}},files:[...files].sort(),dependencies:[...dependencies].sort(),...(Object.keys(generatedDependencies).length?{generatedDependencies:sortedGeneratedV1(generatedDependencies)}:{}),dependencyInputs:inputsOwned,commandEffects:{resources:commandEffects.resources,generated:commandEffects.generated,closures:commandEffects.closures,declarations}};
- return {project:json,files:[...files].sort(),...(observedFiles.size?{observedFiles:[...observedFiles].filter(file=>!files.has(file)).sort()}:{}),dependencies:[...dependencies].sort(),...(Object.keys(generatedDependencies).length?{generatedDependencies:sortedGeneratedV1(generatedDependencies)}:{}),dependencyInputs:inputsOwned,...(mode==="targets"?{crossing:{carets:[...caretInputs].sort()}}:{})};
+ const groups=[...caretInputs].sort(),groupFacts=groups.length?{dependencyGroups:groups}:{};
+ if(commandsHalf)return {project:{name:json.name,targets:{}},files:[...files].sort(),dependencies:[...dependencies].sort(),...(Object.keys(generatedDependencies).length?{generatedDependencies:sortedGeneratedV1(generatedDependencies)}:{}),dependencyInputs:inputsOwned,...groupFacts,commandEffects:{resources:commandEffects.resources,generated:commandEffects.generated,closures:commandEffects.closures,declarations}};
+ return {project:json,files:[...files].sort(),...(observedFiles.size?{observedFiles:[...observedFiles].filter(file=>!files.has(file)).sort()}:{}),dependencies:[...dependencies].sort(),...(Object.keys(generatedDependencies).length?{generatedDependencies:sortedGeneratedV1(generatedDependencies)}:{}),dependencyInputs:inputsOwned,...(mode==="targets"?{crossing:{carets:groups}}:groupFacts)};
 }
 
 /** 🗂️ The named inputs of the dependencies of an owner as the facts carry them: owners and inputs in code point order. */
@@ -542,7 +553,9 @@ export function discoverBuildOwnerAdmissionFactsUnsplitV1(owner,targets,registry
 /** 🧬️ Joins the target half with the files the input half matched and the command halves: the files of the target half are never also observed files, the dependencies of the commands take the caret inputs of the targets as the dependencies of the targets do, and a command that imports a declaration is refused unless the compile of the targets reads that module (it is then no runtime source alone).
  * @see ../../🧬️schema/🚪️admission.json `ownerCrossing` */
 export function mergeOwnerAdmissionFactsV1(base,input,commands=[]){
- if(input===undefined&&commands.length===0)return stripHalfV1(base);
+ const carets=base.crossing?.carets??[],groups=[...new Set([...base.dependencyGroups??[],...carets,...commands.flatMap(half=>half.dependencyGroups??[])])].sort();
+ const groupFacts=groups.length?{dependencyGroups:groups}:{};
+ if(input===undefined&&commands.length===0)return {...stripHalfV1(base),...groupFacts};
  const read=new Set([...base.files,...base.observedFiles??[]]);
  for(const half of commands)for(const [importer,specifier] of half.commandEffects.declarations)if(!read.has(importer))throw Error("Runtime source cannot be a declaration: "+importer+" -> "+specifier);
  const files=new Set([...base.files,...commands.flatMap(half=>half.files)]),matched=base.observedFiles!==undefined||input?.observedFiles!==undefined?[...new Set([...base.observedFiles??[],...input?.observedFiles??[]])].filter(file=>!files.has(file)).sort():undefined;
@@ -551,11 +564,11 @@ export function mergeOwnerAdmissionFactsV1(base,input,commands=[]){
  for(const [name,rows] of Object.entries(base.generatedDependencies??{}))generated[name]=[...rows];
  for(const half of commands){
   for(const [name,list] of Object.entries(half.dependencyInputs))add(name,list);
-  for(const dependency of half.dependencies)add(dependency,base.crossing?.carets??[]);
+  for(const dependency of half.dependencies)add(dependency,carets);
   for(const [name,rows] of Object.entries(half.generatedDependencies??{}))generated[name]=[...new Set([...generated[name]??[],...rows])];
  }
  for(const [name,list] of [...inputs])if(list.size===0)inputs.delete(name);
- return {project:base.project,files:[...files].sort(),...matched===undefined?{}:{observedFiles:matched},dependencies:[...dependencies].sort(),...Object.keys(generated).length?{generatedDependencies:sortedGeneratedV1(generated)}:{},dependencyInputs:ownerInputsV1(inputs)};
+ return {project:base.project,files:[...files].sort(),...matched===undefined?{}:{observedFiles:matched},dependencies:[...dependencies].sort(),...Object.keys(generated).length?{generatedDependencies:sortedGeneratedV1(generated)}:{},dependencyInputs:ownerInputsV1(inputs),...groupFacts};
 }
 
 const stripHalfV1=({crossing,...facts})=>facts;

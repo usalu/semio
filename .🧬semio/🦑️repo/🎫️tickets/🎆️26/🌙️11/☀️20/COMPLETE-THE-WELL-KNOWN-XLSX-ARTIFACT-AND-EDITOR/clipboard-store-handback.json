@@ -1,0 +1,112 @@
+[
+  {
+    "name": "same lease and authority",
+    "stamp": [
+      7,
+      "r",
+      "owner",
+      "lease",
+      "issuer"
+    ],
+    "read": [
+      7,
+      "r",
+      "owner",
+      "lease",
+      "issuer"
+    ],
+    "candidate": [
+      7,
+      "r"
+    ],
+    "admit": true
+  },
+  {
+    "name": "stale generation",
+    "stamp": [
+      7,
+      "r",
+      "owner",
+      "lease",
+      "issuer"
+    ],
+    "read": [
+      8,
+      "r",
+      "owner",
+      "lease",
+      "issuer"
+    ],
+    "candidate": [
+      7,
+      "r"
+    ],
+    "admit": false
+  },
+  {
+    "name": "foreign lease",
+    "stamp": [
+      7,
+      "r",
+      "owner",
+      "lease",
+      "issuer"
+    ],
+    "read": [
+      7,
+      "r",
+      "owner",
+      "other",
+      "issuer"
+    ],
+    "candidate": [
+      7,
+      "r"
+    ],
+    "admit": false
+  },
+  {
+    "name": "wrong candidate revision",
+    "stamp": [
+      7,
+      "r",
+      "owner",
+      "lease",
+      "issuer"
+    ],
+    "read": [
+      7,
+      "r",
+      "owner",
+      "lease",
+      "issuer"
+    ],
+    "candidate": [
+      7,
+      "x"
+    ],
+    "admit": false
+  },
+  {
+    "name": "wrong issuer",
+    "stamp": [
+      7,
+      "r",
+      "owner",
+      "lease",
+      "issuer"
+    ],
+    "read": [
+      7,
+      "r",
+      "owner",
+      "lease",
+      "other"
+    ],
+    "candidate": [
+      7,
+      "r"
+    ],
+    "admit": false
+  }
+]

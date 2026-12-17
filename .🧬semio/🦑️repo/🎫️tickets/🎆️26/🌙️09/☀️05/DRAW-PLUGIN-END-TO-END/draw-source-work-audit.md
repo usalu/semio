@@ -1,0 +1,7 @@
+# Draw Source Work Audit
+
+The staged archive `draw-hidden-trace-selector-integrated-dec12.zip` has `AuthoredPreorder::step` charging only `depth` despite reborrowing a paged root and each paged child in `next_child`. `GraphShape::layer` follows paged parent rows and reborrows the authored path; `name_work` estimates all accesses from one row depth without proving the ancestor and child list depths.
+
+Use the concrete paged list `get_source_work_demand(index)` for each actual lookup and checked additions; fund the matching lookup before it happens. A resumable path cursor that performs one funded lookup per step avoids pretending that unexamined child lists have the same depth. Determining a child list demand still requires reaching its parent, and every reborrow must itself be funded.
+
+To test a step, use the existing funded scene-test wallet and a purpose-built deep, wide paged fixture. Test one turn with less than the source demand and assert no advancement, then with the exact demand assert the selected node and reported work; also test multi-page parent rows and siblings so demand varies. Invoke the single Rust test through `repo test-rust <crate>::<module>::<test>` or stage equivalent; avoid building all changes. The existing scene unit test helper `scene_test_work` and `Wallet::turn_effect` illustrate the effect and bounded-work assertions. This is a recommended test design, not an executed verification.

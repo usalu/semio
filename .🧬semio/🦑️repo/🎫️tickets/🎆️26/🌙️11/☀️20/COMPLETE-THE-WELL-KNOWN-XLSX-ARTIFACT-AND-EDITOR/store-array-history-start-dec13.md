@@ -1,0 +1,11 @@
+# Restore History Admission
+
+The staged restore decision now lends its publication witness to history only after Store takes the exact finished diff. The history owner reuses the authenticated worksheet prelude to compute the resulting digest from the admitted diff, then admits the canonical inverse frame under the same Work authority. Its separate paid handoff rejects a substituted diff reference and transfers the frame once. The result remains progress until a later owner captures the old address and XML and emits the inverse row.
+
+Cancellation before handoff returns any untransferred inverse frame, then closes the revision controller and scratch. Once the handoff occurs, the receiving owner must return the inverse before history closes the resulting revision and before the publication and ingress retire. The original Store retains the admitted diff and snapshot loans while these owners depend on them.
+
+The mounted history suite passed six tests in `20261213T114257384Z-45984-zstwov`. Its new test checks cancellation before revision work, during digest traversal, and after inverse admission, as well as insufficient handoff grant, substituted diff, and one-time transfer. It uses the mounted resulting revision controller and staged inverse frame with modeled ingress and publication loan boundaries. The mounted publication fixture separately passed seven tests in `20261213T114321741Z-46331-5fk5tj`, including refusal to expose history until the original diff is taken.
+
+The native frame probe passed in `20261213T114321755Z-46330-yyadvh`. It runs the actual framing and locating definitions under native Framework Work with current source-extracted XML, XLSX and OPC declarations, including the expanded list delta structures. Its fixture recompiles declarations without serialization derives and models authorization and Store transport; it does not establish cross-crate layout or registered Store behavior. The adjacent forward work verified the close bridge under native Work for both a String and a recursive XML cell in `20261213T114257394Z-45985-j51u9z`.
+
+No shared source or replica state was changed. The complete inverse capture and output chain, registered Store integration, and native workbook and browser acceptance remain open.

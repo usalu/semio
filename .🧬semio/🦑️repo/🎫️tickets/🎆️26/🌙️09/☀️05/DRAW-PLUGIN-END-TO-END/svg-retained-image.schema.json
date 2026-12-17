@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://semio.tech/draw/svg-retained-image.v1.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "assetId",
+    "x",
+    "y",
+    "width",
+    "height",
+    "transform",
+    "encodedPng"
+  ],
+  "properties": {
+    "kind": {
+      "const": "embeddedPng"
+    },
+    "assetId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "x": {
+      "type": "number"
+    },
+    "y": {
+      "type": "number"
+    },
+    "width": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "height": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "transform": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "number"
+      }
+    },
+    "encodedPng": {
+      "type": "array",
+      "minItems": 8,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    }
+  }
+}

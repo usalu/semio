@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "verb",
+      "window",
+      "owner",
+      "requiresCurrentSnapshot"
+    ],
+    "properties": {
+      "verb": {
+        "type": "string",
+        "minLength": 1
+      },
+      "window": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "owner": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "requiresCurrentSnapshot": {
+        "type": "boolean"
+      }
+    }
+  }
+}

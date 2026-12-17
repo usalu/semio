@@ -724,5 +724,16 @@
   {"lastMs": 0, "nowMs": 300000, "intervalMs": 300000, "expected": true},
   {"lastMs": 1000, "nowMs": 1000, "intervalMs": 0, "expected": true},
   {"lastMs": 5000, "nowMs": 4000, "intervalMs": 300000, "expected": false}
+ ],
+ "exhaustedEscalation": [
+  {"state": "exhausted", "atMs": 0, "escalatedMs": null, "nowMs": 1800000, "afterMs": 1800000, "everyMs": 21600000, "expected": true},
+  {"state": "exhausted", "atMs": 0, "escalatedMs": null, "nowMs": 1799999, "afterMs": 1800000, "everyMs": 21600000, "expected": false},
+  {"state": "exhausted", "atMs": 0, "escalatedMs": 1000000, "nowMs": 22600000, "afterMs": 1800000, "everyMs": 21600000, "expected": true},
+  {"state": "exhausted", "atMs": 0, "escalatedMs": 1000000, "nowMs": 22599999, "afterMs": 1800000, "everyMs": 21600000, "expected": false},
+  {"state": "waiting", "atMs": 0, "escalatedMs": null, "nowMs": 99999999, "afterMs": 1800000, "everyMs": 21600000, "expected": false},
+  {"state": "recovering", "atMs": 0, "escalatedMs": null, "nowMs": 99999999, "afterMs": 1800000, "everyMs": 21600000, "expected": false},
+  {"state": "recovered", "atMs": 0, "escalatedMs": null, "nowMs": 99999999, "afterMs": 1800000, "everyMs": 21600000, "expected": false},
+  {"state": "cancelled", "atMs": 0, "escalatedMs": null, "nowMs": 99999999, "afterMs": 1800000, "everyMs": 21600000, "expected": false},
+  {"state": "exhausted", "atMs": 5000, "escalatedMs": null, "nowMs": 4000, "afterMs": 1800000, "everyMs": 21600000, "expected": false}
  ]
 }

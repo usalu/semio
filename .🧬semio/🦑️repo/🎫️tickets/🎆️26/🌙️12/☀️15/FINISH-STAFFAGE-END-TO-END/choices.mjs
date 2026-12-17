@@ -1,0 +1,40 @@
+import {chromium} from "playwright";
+import assert from "node:assert/strict";
+import {join} from "node:path";
+const browser=await chromium.launch({channel:'chrome'});
+const base=process.argv[2]??'http://127.0.0.1:6072/';
+const page=await browser.newPage({locale:"en-US",viewport:{width:280,height:640}});
+page.setDefaultTimeout(16000);
+const errors=[];
+const models=[];
+page.on("request",r=>{if(/staffage-asset|\/🔣️?\.json-.*\.js/.test(decodeURIComponent(r.url())))models.push(r.url())});
+page.on("pageerror",error=>errors.push(error.message));
+try {
+ await page.goto(base+"#/compare");
+ await page.locator('[data-compare-figure] svg').nth(1).waitFor();
+ const choices=page.locator("select").filter({has:page.locator('option[value="hedgehog"]')}).first();
+ console.log("initial models",models.length);
+ assert.ok(models.length>0&&models.length<=4);
+ console.log("choices",await choices.locator("option").count());
+ await choices.selectOption("hedgehog");
+ await page.locator('[data-compare-figure] svg title').filter({hasText:/Hedgehog/}).first().waitFor({state:'attached'});
+ await page.goto(base+"#/animals/hedgehog");
+ await page.getByRole("button",{name:/Add .* to favorites/i}).first().click();
+ models.length=0;
+ await page.goto(base+"#/collections");
+ const name="Staffage".repeat(10);
+ await page.getByLabel("Name of a new collection").fill(name);
+ await page.getByRole("button",{name:"Save favorites as collection"}).click();
+ const heading=page.locator("[data-saved-collection] h3").first();
+ await heading.scrollIntoViewIfNeeded();
+ const bounds=await heading.evaluate(e=>[e.clientWidth,e.scrollWidth,e.getBoundingClientRect().right]);
+ console.log("saved",bounds);
+ assert.ok(bounds[1]<=bounds[0]+1&&bounds[2]<=280);
+ console.log("collection models",models.length);
+ assert.ok(models.length<390);
+ assert.deepEqual(errors,[]);
+ console.log("passed");
+}finally{
+ await page.screenshot({path:join(import.meta.dirname,"🗑️generated","choice.png")}).catch(()=>{});
+ await browser.close();
+}

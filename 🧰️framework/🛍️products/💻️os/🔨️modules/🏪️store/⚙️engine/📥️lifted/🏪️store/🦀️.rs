@@ -74,6 +74,10 @@ use semio_os_store_engine_core::lifted_store::fold_history;
 
 #[path = "🗒️draft-config-store-and-checkpoint-identity/🦀️.rs"]
 mod draft_config_store_and_checkpoint_identity;
+
+#[path = "projection-pack.rs"]
+mod projection_pack;
+pub use projection_pack::{ProjectionPackWitness, ProjectionReceiptAuthority, PreparedProjectionReceipt, ProjectionReceiptRegistry, ProjectionPackCapture, ProjectionPackJob};
 pub use draft_config_store_and_checkpoint_identity::{config_store_from_initialized_runtime_with_owners, ArtifactStore, ConfigStore, DraftStore};
 
 #[path = "🌱️runtime-seed-construction-and-owned-close/🦀️.rs"]

@@ -50,3 +50,11 @@ Feature: A release build keeps catalog payloads out of the bundler until the chu
     Then both builds fail with a message naming the rendition file
     And the deferred output folder holds the unfinished mark and a chunk that still has its marker
     And no temporary file is left
+
+  @id-changed-input
+  @level-quick
+  @mode-differential
+  Scenario: A concurrent catalog edit cannot replace an already checked module
+    Given a valid asset and a rendition imported by a release
+    When either file changes between loading and writing the payload
+    Then no completed release contains the replacement bytes under the original module identity

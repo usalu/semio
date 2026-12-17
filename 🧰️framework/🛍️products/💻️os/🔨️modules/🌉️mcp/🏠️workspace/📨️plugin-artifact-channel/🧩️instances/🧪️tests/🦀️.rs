@@ -44,3 +44,18 @@ fn guest_instances_start_at_the_mounted_owner_schema_minimum() {
         assert_eq!(PluginArtifactChannel::guest_instance_refusal(instance).is_some(), row["refused"].as_bool().unwrap(), "instance {instance}");
     }
 }
+
+#[test]
+fn continuation_retains_lifecycle_receipt_until_acknowledgment_is_admitted() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    let request: ActorInstanceOpenRequest = serde_json::from_value(corpus["request"].clone()).unwrap();
+    let captured: ActorInstanceLifecycleReceipt = serde_json::from_value(corpus["captured"].clone()).unwrap();
+    let mut owed = None;
+    retain_open_continuation(request, &mut owed, None).unwrap();
+    assert!(owed.is_none());
+    retain_open_continuation(request, &mut owed, Some(captured)).unwrap();
+    assert!(matches!(owed, Some(Event::InstanceLifecycleAck(_))));
+    retain_open_continuation(request, &mut owed, None).unwrap();
+    assert!(matches!(owed, Some(Event::InstanceLifecycleAck(_))));
+    assert!(retain_open_continuation(request, &mut owed, Some(captured)).is_err());
+}

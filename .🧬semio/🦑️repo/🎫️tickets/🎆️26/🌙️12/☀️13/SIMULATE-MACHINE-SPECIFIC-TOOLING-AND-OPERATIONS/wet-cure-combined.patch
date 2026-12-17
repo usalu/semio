@@ -1,0 +1,2244 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs	
+@@ -137,8 +137,26 @@
+         WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }
+     }
+ }
+ 
++/// 🧱️ The declared material of a workpiece; absence means it is unspecified.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, semio_framework_value::CanonicalJsonTree)]
++#[canonical_json(owner = semio_framework_pack_json)]
++pub enum StockMaterial { Concrete }
++
++impl semio_framework_value::ToValue for StockMaterial {
++    fn to_value(&self) -> semio_framework_value::DslValue { semio_framework_value::DslValue::String("concrete".into()) }
++}
++
++impl semio_framework_value::FromValue for StockMaterial {
++    fn from_value(value: semio_framework_value::DslValue) -> Result<Self, semio_framework_value::ValueError> {
++        match value {
++            semio_framework_value::DslValue::String(name) if name == "concrete" => Ok(Self::Concrete),
++            _ => Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "unknown stock material")),
++        }
++    }
++}
++
+ /// 🪵️ The raw workpiece the process starts from — ephemeral working-scene counterpart of the
+ /// persisted `stock_id`/`stock_label`/`stock_pose`/`stock_solid` fields on `Process3dSnapshot`.
+ #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, semio_framework_value::CanonicalJsonTree)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+@@ -147,13 +165,15 @@
+     pub id: String,
+     pub label: String,
+     pub solid: WorkingSolid,
+     pub pose: Pose,
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    pub material: Option<StockMaterial>,
+ }
+ 
+ impl Default for Stock {
+     fn default() -> Self {
+-        Self { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::default(), pose: Pose::default() }
++        Self { id: "stock".into(), label: "Stock".into(), material: None, solid: WorkingSolid::default(), pose: Pose::default() }
+     }
+ }
+ 
+ /// 🪚️ One processing measure: subtractive (cut/drill via `cut_sync`) or additive (attach via `fuse_sync`).
+@@ -175,22 +195,25 @@
+         pose: Pose,
+     },
+     /// 🔩️ Additive: fuses another component solid at `pose`.
+     Attach { component: WorkingSolid, pose: Pose },
++    /// 💧️ Keeps concrete moist without adding material.
++    WetCure { duration_seconds: f64, blanket_width: f64, blanket_depth: f64, pose: Pose },
+ }
+ 
+ impl ProcessMeasure {
+     pub fn kind_slug(&self) -> &'static str {
+         match self {
+             ProcessMeasure::Cut { .. } => "cut",
+             ProcessMeasure::Drill { .. } => "drill",
+             ProcessMeasure::Attach { .. } => "attach",
++            ProcessMeasure::WetCure { .. } => "wetCure",
+         }
+     }
+ 
+     pub fn pose(&self) -> &Pose {
+         match self {
+-            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } => pose,
++            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
+         }
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs	
+@@ -58,8 +58,9 @@
+ pub enum MeasureKind {
+     Cut,
+     Drill,
+     Attach,
++    WetCure,
+ }
+ 
+ /// 🌐️ One catalog-sourced text in every supported language, with no default language: machine, capability and parameter labels, descriptions and rule messages.
+ #[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, semio_framework_value::CanonicalJsonTree)]
+@@ -312,13 +313,15 @@
+     /// 🔩️ A box-shaped additive component sized from `width`, `depth`, and `height`.
+     BoxAttach { width: String, depth: String, height: String },
+     /// 🔩️ A spherical additive component sized from `radius`.
+     SphereAttach { radius: String },
++    /// 💧️ Wet-curing duration and blanket footprint parameter ids.
++    WetCure { duration: String, width: String, depth: String },
+ }
+ 
+ impl MeasureRecipe {
+     pub fn parameter_requirements(&self) -> Vec<(&str, ParameterUnit)> {
+-        use ParameterUnit::{Angle, Length};
++        use ParameterUnit::{Angle, Duration, Length};
+         match self {
+             Self::DiscCut { diameter, kerf, orientation } => {
+                 let mut values = vec![(diameter.as_str(), Length), (kerf.as_str(), Length)];
+                 if let DiscOrientation::Bevel { angle } | DiscOrientation::Miter { angle } = orientation { values.push((angle.as_str(), Angle)); }
+@@ -330,15 +333,17 @@
+             Self::SphereCut { radius } | Self::SphereAttach { radius } => vec![(radius, Length)],
+             Self::BoreDrill { radius, depth } => vec![(radius, Length), (depth, Length)],
+             Self::CylinderAttach { radius, length } => vec![(radius, Length), (length, Length)],
+             Self::BoxAttach { width, depth, height } => vec![(width, Length), (depth, Length), (height, Length)],
++            Self::WetCure { duration, width, depth } => vec![(duration, Duration), (width, Length), (depth, Length)],
+         }
+     }
+ 
+     pub fn measure_kind(&self) -> MeasureKind {
+         match self {
+             MeasureRecipe::DiscCut { .. } | MeasureRecipe::BladeCut { .. } | MeasureRecipe::PocketCut { .. } | MeasureRecipe::SlotCut { .. } | MeasureRecipe::SphereCut { .. } => MeasureKind::Cut,
+             MeasureRecipe::BoreDrill { .. } => MeasureKind::Drill,
++            MeasureRecipe::WetCure { .. } => MeasureKind::WetCure,
+             MeasureRecipe::CylinderAttach { .. } | MeasureRecipe::BoxAttach { .. } | MeasureRecipe::SphereAttach { .. } => MeasureKind::Attach,
+         }
+     }
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs	
+@@ -42,9 +42,9 @@
+ fn step_tool_solids(steps: &[ProcessStep]) -> impl Iterator<Item = Option<&WorkingSolid>> {
+     steps.iter().map(|step| match &step.measure {
+         ProcessMeasure::Cut { tool, .. } => Some(tool),
+         ProcessMeasure::Attach { component, .. } => Some(component),
+-        ProcessMeasure::Drill { .. } => None,
++        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } => None,
+     })
+ }
+ 
+ /// 🧬️ The bounded projection of this snapshot's composed child handles (`stockSolid`, `steps`, every
+@@ -86,8 +86,13 @@
+         ProcessMeasure::Drill { radius, depth, .. } => {
+             params.push(FlowParam { key: "radius".into(), value: radius.to_string() });
+             params.push(FlowParam { key: "depth".into(), value: depth.to_string() });
+         }
++        ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => {
++            params.push(FlowParam { key: "durationSeconds".into(), value: duration_seconds.to_string() });
++            params.push(FlowParam { key: "blanketWidth".into(), value: blanket_width.to_string() });
++            params.push(FlowParam { key: "blanketDepth".into(), value: blanket_depth.to_string() });
++        }
+         ProcessMeasure::Cut { .. } | ProcessMeasure::Attach { .. } => {
+             if let Some(child_id) = tool_child_id {
+                 params.push(FlowParam { key: "toolChildId".into(), value: child_id.to_string() });
+             }
+@@ -100,11 +105,16 @@
+ /// pose/radius/depth); `Cut`/`Attach`'s tool/component solid is a documented gap
+ /// (`working_solid_from_brep_snapshot`'s own doc comment — a `toolChildId` param names WHICH child
+ /// holds the resolved geometry, but resolving that handle to real content needs a `LinkResolver`
+ /// this ticket doesn't add).
+-pub fn process_step_from_flow_node(node: &FlowNode) -> ProcessStep {
++pub fn process_step_from_flow_node(node: &FlowNode) -> Result<ProcessStep, String> {
+     let param = |key: &str| node.params.iter().find(|p| p.key == key).map(|p| p.value.as_str());
+     let f = |key: &str| -> f64 { param(key).and_then(|v| v.parse().ok()).unwrap_or(0.0) };
++    let required_positive = |key: &str| -> Result<f64, String> {
++        let values = node.params.iter().filter(|parameter| parameter.key == key).collect::<Vec<_>>();
++        if values.len() != 1 { return Err(format!("expected one {key} parameter")); }
++        values[0].value.parse::<f64>().ok().filter(|value| value.is_finite() && *value > 0.0).ok_or_else(|| format!("invalid {key} parameter"))
++    };
+     let input = param("input").unwrap_or_default().to_string();
+     let enabled = param("enabled").is_none_or(|v| v == "true");
+     let origin = match (param("originMachineId"), param("originCapabilityId")) {
+         (Some(machine_id), Some(capability_id)) => Some(StepOrigin { machine_id: machine_id.into(), capability_id: capability_id.into() }),
+@@ -113,11 +123,13 @@
+     let pose = Pose { position: [f("posePositionX"), f("posePositionY"), f("posePositionZ")], axis: [f("poseAxisX"), f("poseAxisY"), f("poseAxisZ")], angle: f("poseAngle") };
+     let measure = match node.kind.as_str() {
+         "drill" => ProcessMeasure::Drill { radius: f("radius"), depth: f("depth"), pose },
+         "attach" => ProcessMeasure::Attach { component: WorkingSolid::default(), pose },
+-        _ => ProcessMeasure::Cut { tool: WorkingSolid::default(), pose },
++        "wetCure" => ProcessMeasure::WetCure { duration_seconds: required_positive("durationSeconds")?, blanket_width: required_positive("blanketWidth")?, blanket_depth: required_positive("blanketDepth")?, pose },
++        "cut" => ProcessMeasure::Cut { tool: WorkingSolid::default(), pose },
++        other => return Err(format!("unknown process measure {other}")),
+     };
+-    ProcessStep { id: node.id.clone(), label: node.label.clone(), input, enabled, origin, measure }
++    Ok(ProcessStep { id: node.id.clone(), label: node.label.clone(), input, enabled, origin, measure })
+ }
+ 
+ /// 🪪️ Mint a deterministic, content-addressed `s.stdio.semio.flow` CHILD HANDLE from `content`.
+ pub fn flow_child_handle(content: &SemioFlowSnapshot) -> store::os_store::artifact_child::ArtifactChild<SemioFlowSnapshot> {
+@@ -144,9 +156,9 @@
+ 
+ /// 🌉️ READ direction: node order in `SemioFlowSnapshot.nodes` IS the step order (matches
+ /// `flow_snapshot_for_steps`'s construction — the `position.x` synthetic layout is display-only,
+ /// never re-derived from).
+-pub fn process_steps_from_flow_snapshot(flow: &SemioFlowSnapshot) -> Vec<ProcessStep> {
++pub fn process_steps_from_flow_snapshot(flow: &SemioFlowSnapshot) -> Result<Vec<ProcessStep>, String> {
+     flow.nodes.iter().map(process_step_from_flow_node).collect()
+ }
+ //#endregion 🔖️FlowConverters
+ //#endregion 🔖️WorkingScene
+@@ -180,9 +192,9 @@
+     for step in &scene.steps {
+         let solid = match &step.measure {
+             ProcessMeasure::Cut { tool, .. } => Some(tool),
+             ProcessMeasure::Attach { component, .. } => Some(component),
+-            ProcessMeasure::Drill { .. } => None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } => None,
+         };
+         if let Some(solid) = solid {
+             let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);
+             tool_child_ids.insert(step.id.clone(), handle.child_id.clone());
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs	
+@@ -72,9 +72,9 @@
+ };
+ 
+ #[path = "📐️document-records/🦀️.rs"]
+ mod document_records;
+-pub use document_records::{attachment_id, piece_id, piece_producer, Pose, ProcessMeasure, ProcessStep, ProcessStepPatch, ProcessWorkingScene, StepOrigin, Stock, WorkingSolid};
++pub use document_records::{attachment_id, piece_id, piece_producer, Pose, ProcessMeasure, ProcessStep, ProcessStepPatch, ProcessWorkingScene, StepOrigin, Stock, StockMaterial, WorkingSolid};
+ 
+ #[path = "🧱️brep-converters/🦀️.rs"]
+ mod brep_converters;
+ pub use brep_converters::{capture_imported_brep, decode_process3d_model_data_url, pack_imported_brep, restore_imported_brep, PROCESS3D_IMPORTED_BREP_PACK_BYTES, PROCESS3D_MODEL_DATA_URL_BYTES, PROCESS3D_MODEL_FILE_BYTES, brep_child_handle, brep_snapshot_for_working_solid, reference_solid, working_solid_child_handle, working_solid_from_brep_snapshot, ReferenceSolid, REFERENCE_SOLIDS, REFERENCE_SOLID_CONCRETE_FOREST_LEFT};
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
+@@ -188,8 +188,9 @@
+     match measure {
+         ProcessMeasure::Cut { tool, pose } => solid_for_spec(kernel, tool, pose),
+         ProcessMeasure::Drill { radius, depth, pose } => solid_for_spec(kernel, &WorkingSolid::Cylinder { radius: *radius, height: *depth }, pose),
+         ProcessMeasure::Attach { component, pose } => solid_for_spec(kernel, component, pose),
++        ProcessMeasure::WetCure { .. } => Err(BrepError::Operation("wet cure has no material tool solid".into())),
+     }
+ }
+ 
+ fn mesh_from_handle(kernel: &Brep, handle: &GeometryHandle) -> Result<semio_plugin::MeshData, BrepError> {
+@@ -425,16 +426,27 @@
+     match measure {
+         ProcessMeasure::Cut { tool, .. } => solid_volume(tool),
+         ProcessMeasure::Drill { radius, depth, .. } => std::f64::consts::PI * radius * radius * depth,
+         ProcessMeasure::Attach { component, .. } => solid_volume(component),
++        ProcessMeasure::WetCure { .. } => 0.0,
+     }
+ }
+ 
+ /// ⏱️ The capability's step duration estimate: setup plus the per-cubic-meter rate times the tool volume.
+ pub fn estimate_duration_seconds(capability: &Capability, measure: &ProcessMeasure) -> f64 {
+-    capability.duration.setup_seconds + capability.duration.seconds_per_cubic_meter * tool_volume(measure)
++    capability.duration.setup_seconds + match measure { ProcessMeasure::WetCure { duration_seconds, .. } => *duration_seconds, _ => capability.duration.seconds_per_cubic_meter * tool_volume(measure) }
+ }
+ 
++/// 📐️ Conservatively requires the aligned blanket to cover the authored stock footprint.
++pub fn wet_cure_covers_stock(stock: &semio_s_artifact_process_process3d_model::snapshot::Stock, measure: &ProcessMeasure) -> bool {
++    let ProcessMeasure::WetCure { blanket_width, blanket_depth, pose, .. } = measure else { return true; };
++    let Some(extent) = stock_extent(&stock.solid) else { return false; };
++    stock.pose.angle == 0.0 && pose.angle == 0.0 && crate::curing::covers_aligned_footprint(
++        [stock.pose.position[0], stock.pose.position[1]], [extent[0], extent[1]],
++        [pose.position[0], pose.position[1]], [*blanket_width, *blanket_depth],
++    )
++}
++
+ /// 📐️ Returns local stock dimensions for capability checks.
+ pub fn stock_extent(solid: &WorkingSolid) -> Option<[f64; 3]> {
+     Some(match solid {
+         WorkingSolid::Box { width, depth, height } => [*width, *depth, *height],
+@@ -495,12 +507,13 @@
+         MeasureRecipe::BoreDrill { radius, depth } => ProcessMeasure::Drill { radius: value(radius), depth: value(depth), pose: Pose::default() },
+         MeasureRecipe::CylinderAttach { radius, length } => ProcessMeasure::Attach { component: WorkingSolid::Cylinder { radius: value(radius), height: value(length) }, pose: Pose::default() },
+         MeasureRecipe::BoxAttach { width, depth, height } => ProcessMeasure::Attach { component: WorkingSolid::Box { width: value(width), depth: value(depth), height: value(height) }, pose: Pose::default() },
+         MeasureRecipe::SphereAttach { radius } => ProcessMeasure::Attach { component: WorkingSolid::Sphere { radius: value(radius) }, pose: Pose::default() },
++        MeasureRecipe::WetCure { duration, width, depth } => ProcessMeasure::WetCure { duration_seconds: value(duration), blanket_width: value(width), blanket_depth: value(depth), pose: Pose::default() },
+     };
+     if let Some(position) = position {
+         let pose = match &mut measure {
+-            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } => pose,
++            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
+         };
+         pose.position = position;
+     }
+     measure
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🦀️.rs	
+@@ -40,8 +40,9 @@
+ pub enum TreeMeasureKind {
+     Cut,
+     Drill,
+     Attach,
++    WetCure,
+ }
+ 
+ /// 🧱️ One piece: the stock or one output of a step, with the step that processes it further.
+ #[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
+@@ -14,8 +14,9 @@
+ struct PieceRecord {
+     handle: GeometryHandle,
+     volume: f64,
+     bounds: BoundingBox,
++    curing: Option<crate::curing::ConcreteCuringState>,
+ }
+ 
+ /// 🪜️ What a step did to its input piece: its output pieces in order, the component an attach fused on, or why the kernel refused it.
+ pub(crate) struct StepResult {
+@@ -122,23 +123,41 @@
+ 
+ fn record_of(kernel: &Brep, handle: GeometryHandle) -> Result<PieceRecord, BrepError> {
+     let volume = kernel.volume(&handle)?;
+     let bounds = kernel.bounds_sync(&handle)?;
+-    Ok(PieceRecord { handle, volume, bounds: BoundingBox { min: bounds.min, max: bounds.max } })
++    Ok(PieceRecord { handle, volume, bounds: BoundingBox { min: bounds.min, max: bounds.max }, curing: None })
+ }
+ 
+-fn run_step(kernel: &mut Brep, input: &GeometryHandle, measure: &ProcessMeasure) -> Result<StepResult, BrepError> {
++fn run_step(kernel: &mut Brep, input: &PieceRecord, stock_pose: &Pose, measure: &ProcessMeasure) -> Result<StepResult, BrepError> {
++    if let ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, pose } = measure {
++        if !stock_pose.angle.is_finite() || stock_pose.angle != 0.0 || !pose.angle.is_finite() || pose.angle != 0.0 { return Err(BrepError::Operation("wet-cure coverage requires aligned stock and blanket".into())); }
++        if !blanket_width.is_finite() || *blanket_width <= 0.0 || !blanket_depth.is_finite() || *blanket_depth <= 0.0 { return Err(BrepError::Operation("invalid wet-cure blanket dimensions".into())); }
++        for x in [input.bounds.min[0], input.bounds.max[0]] {
++            for y in [input.bounds.min[1], input.bounds.max[1]] {
++                for z in [input.bounds.min[2], input.bounds.max[2]] {
++                    let local = point_in_pose([x, y, z], pose);
++                    if !local.into_iter().all(f64::is_finite) || local[0].abs() > *blanket_width / 2.0 || local[1].abs() > *blanket_depth / 2.0 {
++                        return Err(BrepError::Operation("wet-cure blanket does not cover the input".into()));
++                    }
++                }
++            }
++        }
++        let curing = crate::curing::advance_wet_cure(input.curing.ok_or_else(|| BrepError::Operation("wet curing requires concrete material evidence".into()))?, *duration_seconds, true).ok_or_else(|| BrepError::Operation("invalid wet-cure duration".into()))?;
++        return Ok(StepResult { outputs: vec![PieceRecord { curing: Some(curing), ..input.clone() }], component: None, failure: None });
++    }
+     let tool = tool_solid_for_measure(kernel, measure)?;
+     if matches!(measure, ProcessMeasure::Attach { .. }) {
+-        let fused = kernel.fuse(input, &tool)?;
+-        return Ok(StepResult { outputs: vec![record_of(kernel, fused)?], component: Some(record_of(kernel, tool)?), failure: None });
++        let fused = kernel.fuse(&input.handle, &tool)?;
++        let mut output = record_of(kernel, fused)?;
++        output.curing = input.curing;
++        return Ok(StepResult { outputs: vec![output], component: Some(record_of(kernel, tool)?), failure: None });
+     }
+-    let remainder = match kernel.cut(input, &tool) {
++    let remainder = match kernel.cut(&input.handle, &tool) {
+         Ok(solid) => kernel.lumps(&solid)?,
+         Err(BrepError::EmptyResult) => Vec::new(),
+         Err(error) => return Err(error),
+     };
+-    let outputs = remainder.into_iter().map(|lump| record_of(kernel, lump)).collect::<Result<Vec<_>, _>>()?;
++    let outputs = remainder.into_iter().map(|lump| { let mut record = record_of(kernel, lump)?; record.curing = input.curing; Ok(record) }).collect::<Result<Vec<_>, BrepError>>()?;
+     Ok(StepResult { outputs, component: None, failure: None })
+ }
+ //#endregion 🔖️Memo
+ 
+@@ -150,8 +169,9 @@
+     pub signature: u64,
+     pub handle: GeometryHandle,
+     pub volume: f64,
+     pub attachment: bool,
++    pub curing: Option<crate::curing::ConcreteCuringState>,
+ }
+ 
+ /// 🌳️ A replayed tree with the live kernel handle of every leaf piece and attachment, in tree order.
+ #[derive(Clone, Debug)]
+@@ -205,8 +225,9 @@
+     match measure {
+         ProcessMeasure::Cut { .. } => TreeMeasureKind::Cut,
+         ProcessMeasure::Drill { .. } => TreeMeasureKind::Drill,
+         ProcessMeasure::Attach { .. } => TreeMeasureKind::Attach,
++        ProcessMeasure::WetCure { .. } => TreeMeasureKind::WetCure,
+     }
+ }
+ 
+ impl Assembly<'_> {
+@@ -222,9 +243,9 @@
+             Some(evaluated) => (evaluated.state, evaluated.outputs, evaluated.attachment),
+             None => (fallback, Vec::new(), None),
+         };
+         let attachment = attachment.map(|(node, signature, handle)| {
+-            self.pieces.push(ReplayedPiece { id: node.id.clone(), signature, handle, volume: node.volume, attachment: true });
++            self.pieces.push(ReplayedPiece { id: node.id.clone(), signature, handle, volume: node.volume, attachment: true, curing: None });
+             node
+         });
+         let outputs = outputs.into_iter().map(|slot| self.piece_node(slot)).collect();
+         let step = &self.scene.steps[index];
+@@ -237,9 +258,9 @@
+         let evaluated_consumer = consumer.filter(|step| *step < self.limit);
+         let state = if self.slots[slot].placeholder { PieceState::Pending } else if evaluated_consumer.is_some() { PieceState::Consumed } else { PieceState::Leaf };
+         if state == PieceState::Leaf {
+             let record = &self.slots[slot].record;
+-            self.pieces.push(ReplayedPiece { id: id.clone(), signature: self.slots[slot].signature, handle: record.handle.clone(), volume: record.volume, attachment: false });
++            self.pieces.push(ReplayedPiece { id: id.clone(), signature: self.slots[slot].signature, handle: record.handle.clone(), volume: record.volume, attachment: false, curing: record.curing });
+         }
+         let step = consumer.map(|step| Box::new(self.step_node(step, StepState::Pending)));
+         let Slot { record, producer, index, .. } = &self.slots[slot];
+         PieceNode { id, producer: producer.map(|step| self.scene.steps[step].id.clone()), index: *index as u64, state, volume: record.volume, bounds: record.bounds, step }
+@@ -262,9 +283,10 @@
+     let stock = match session.tables.get(stock_signature) {
+         Some(result) => result.outputs[0].clone(),
+         None => {
+             let handle = solid_for_spec(session.kernel_mut(), &scene.stock.solid, &scene.stock.pose)?;
+-            let record = record_of(session.kernel(), handle)?;
++            let mut record = record_of(session.kernel(), handle)?;
++            if scene.stock.material == Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete) { record.curing = Some(crate::curing::ConcreteCuringState::default()); }
+             session.tables.insert(stock_signature, Arc::new(StepResult { outputs: vec![record.clone()], component: None, failure: None }));
+             record
+         }
+     };
+@@ -303,9 +325,9 @@
+             let step_signature = combine(input_signature, hash_value(&step.measure));
+             let result = match session.tables.get(step_signature) {
+                 Some(result) => result,
+                 None => {
+-                    let result = Arc::new(run_step(session.kernel_mut(), &input_record.handle, &step.measure).unwrap_or_else(|error| StepResult { outputs: Vec::new(), component: None, failure: Some(error) }));
++                    let result = Arc::new(run_step(session.kernel_mut(), &input_record, &scene.stock.pose, &step.measure).unwrap_or_else(|error| StepResult { outputs: Vec::new(), component: None, failure: Some(error) }));
+                     session.tables.insert(step_signature, Arc::clone(&result));
+                     result
+                 }
+             };
+@@ -343,8 +365,9 @@
+     pub signature: u64,
+     pub mesh: semio_plugin::MeshData,
+     pub volume: f64,
+     pub attachment: bool,
++    pub curing: Option<crate::curing::ConcreteCuringState>,
+ }
+ 
+ /// 📦️ Evaluates editor previews without exposing temporary kernel geometry. Keeps the kernel step memo and the tessellation of recently
+ /// shown pieces by piece signature, so undo, redo and checkout of an already shown state, and an edit of one branch, cost lookups.
+@@ -422,9 +445,9 @@
+                 }
+                 mesh
+             }
+         };
+-        Ok(ProcessedPiece { id: piece.id.clone(), signature: piece.signature, mesh, volume: piece.volume, attachment: piece.attachment })
++        Ok(ProcessedPiece { id: piece.id.clone(), signature: piece.signature, mesh, volume: piece.volume, attachment: piece.attachment, curing: piece.curing })
+     }
+ }
+ 
+ /// 🌳️ The derivation tree of `scene` at the cursor, served from the process-wide replay memo ([`ProcessPreviewReplay::shared`]).
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs	
+@@ -35,24 +35,33 @@
+         return None;
+     }
+     let (machine_id, capability_id) = chosen?;
+     let (machine, capability) = find_capability(&snapshot.workshop, machine_id, capability_id)?;
++    if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::WetCure { .. }) && snapshot.stock_payload.material != Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete) { return None; }
+     let stock = validation_context_for_stock(&snapshot.stock_payload)?.with_world_placement(&snapshot.stock_payload.pose, position);
+     let measure = measure_for_capability(capability, Some(position));
+-    Some(PlacementAssessment { machine_id: machine.id.clone(), preview: assess(capability, Some(&stock)), capability: capability.clone(), measure })
++    let mut preview = assess(capability, Some(&stock));
++    if !semio_s_artifact_process_process3d_inferences::wet_cure_covers_stock(&snapshot.stock_payload, &measure) {
++        use semio_s_artifact_process_process3d_model::snapshot::{CatalogText, Comparison, ParameterUnit, RuleSeverity};
++        preview.state = PreviewState::Blocked;
++        preview.outcomes.push(semio_s_artifact_process_process3d_inferences::RuleOutcome { rule_id: "wet-cure-coverage".into(), severity: RuleSeverity::Error, passed: false, has_comparison: false, actual: 0.0, required: 0.0, comparison: Comparison::AtLeast, unit: ParameterUnit::Length, message: CatalogText::new("The blanket must cover aligned concrete stock.", "Die Matte muss den ausgerichteten Beton vollständig abdecken.") });
++    }
++    Some(PlacementAssessment { machine_id: machine.id.clone(), preview, capability: capability.clone(), measure })
+ }
+ 
+ /// 🧲️ Validates an installed tool against stock before a pointer position is available.
+ pub fn can_arm_placement(snapshot: &Process3dSnapshot, machine_id: &str, capability_id: &str) -> bool {
+     let Some((_, capability)) = find_capability(&snapshot.workshop, machine_id, capability_id) else { return false; };
++    if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::WetCure { .. }) && snapshot.stock_payload.material != Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete) { return false; }
+     let Some(stock) = validation_context_for_stock(&snapshot.stock_payload) else { return false; };
+     assess(capability, Some(&stock)).state != PreviewState::Blocked && valid_tool_dimensions(&measure_for_capability(capability, None))
+ }
+ 
+ fn valid_tool_dimensions(measure: &ProcessMeasure) -> bool {
+     let dimensions = match measure {
+         ProcessMeasure::Cut { tool, .. } | ProcessMeasure::Attach { component: tool, .. } => stock_extent(tool),
+         ProcessMeasure::Drill { radius, depth, .. } => Some([*radius, *radius, *depth]),
++        ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => Some([*duration_seconds, *blanket_width, *blanket_depth]),
+     };
+     dimensions.is_some_and(|dimensions| dimensions.into_iter().all(|dimension| dimension.is_finite() && dimension > 0.0))
+ }
+ 
+@@ -137,15 +146,20 @@
+         return None;
+     }
+     let state = assessment.preview.state.slug();
+     let role = assessment.measure.kind_slug();
+-    let (solid, pose) = match assessment.measure {
+-        ProcessMeasure::Cut { tool, pose } => (tool, pose),
+-        ProcessMeasure::Attach { component, pose } => (component, pose),
+-        ProcessMeasure::Drill { radius, depth, pose } => (WorkingSolid::Cylinder { radius, height: depth }, pose),
++    let (segments, pose) = match assessment.measure {
++        ProcessMeasure::Cut { tool, pose } => (ghost_segments(&tool), pose),
++        ProcessMeasure::Attach { component, pose } => (ghost_segments(&component), pose),
++        ProcessMeasure::Drill { radius, depth, pose } => (ghost_segments(&WorkingSolid::Cylinder { radius, height: depth }), pose),
++        ProcessMeasure::WetCure { blanket_width, blanket_depth, pose, .. } => {
++            let (x, y) = (blanket_width / 2.0, blanket_depth / 2.0);
++            let corners = [[-x, -y, 0.0], [x, -y, 0.0], [x, y, 0.0], [-x, y, 0.0]];
++            ((0..4).map(|i| (corners[i], corners[(i + 1) % 4])).collect(), pose)
++        }
+     };
+     let point = |value: [f64; 3]| DslValue::Array(value.into_iter().map(DslValue::float).collect());
+-    let items: Vec<DslValue> = ghost_segments(&solid)
++    let items: Vec<DslValue> = segments
+         .into_iter()
+         .map(|(from, to)| (point_at_pose(from, &pose), point_at_pose(to, &pose)))
+         .filter(|(from, to)| from.iter().chain(to.iter()).all(|coordinate| coordinate.is_finite()))
+         .map(|(from, to)| {
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🦀️.rs	
+@@ -89,17 +89,21 @@
+     }
+     let number = inspector_number(value)?;
+     let mut measure = step.measure.clone();
+     let pose = match &mut measure {
+-        ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } => pose,
++        ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
+     };
+     if !apply_pose_patch(pose, field, number) {
+         let dimension = match &mut measure {
+             ProcessMeasure::Cut { tool, .. } => tool.dimension_mut(field),
+             ProcessMeasure::Attach { component, .. } => component.dimension_mut(field),
+             ProcessMeasure::Drill { radius, .. } if field == "radius" => Some(radius),
+             ProcessMeasure::Drill { depth, .. } if field == "depth" => Some(depth),
+             ProcessMeasure::Drill { .. } => None,
++            ProcessMeasure::WetCure { duration_seconds, .. } if field == "durationSeconds" => Some(duration_seconds),
++            ProcessMeasure::WetCure { blanket_width, .. } if field == "blanketWidth" => Some(blanket_width),
++            ProcessMeasure::WetCure { blanket_depth, .. } if field == "blanketDepth" => Some(blanket_depth),
++            ProcessMeasure::WetCure { .. } => None,
+         }?;
+         if number <= 0.0 {
+             return None;
+         }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs	
+@@ -60,10 +60,16 @@
+                 return Err(stock_limit(outcome_reason(&outcomes, locale)));
+             }
+         }
+         let (machine, capability) = (machine.clone(), capability.clone());
++        if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::WetCure { .. }) && fixture.stock_payload.material != Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete) { return Ok(Emit::default()); }
++        let measure = measure_for_capability(&capability, payload.position);
++        if !semio_s_artifact_process_process3d_inferences::wet_cure_covers_stock(&fixture.stock_payload, &measure) {
++            let message = semio_s_artifact_process_process3d_model::snapshot::CatalogText::new("The blanket must cover aligned concrete stock.", "Die Matte muss den ausgerichteten Beton vollständig abdecken.");
++            return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("process3d.capability.coverage"), message.resolve(locale).to_owned()));
++        }
+         let origin = StepOrigin { machine_id: machine.id, capability_id: capability.id.clone() };
+-        let step = ProcessStep { id: next_step_id(fixture), label: capability.label.resolve(locale).to_owned(), input, enabled: true, origin: Some(origin), measure: measure_for_capability(&capability, payload.position) };
++        let step = ProcessStep { id: next_step_id(fixture), label: capability.label.resolve(locale).to_owned(), input, enabled: true, origin: Some(origin), measure };
+         insert_step_emit(fixture, cfg.snapshot, step)
+     }
+ }
+ 
+@@ -256,15 +262,15 @@
+     pub const PASTE_OFFSET: f64 = 0.02;
+ 
+     fn pose_of(measure: &ProcessMeasure) -> &semio_s_artifact_process_process3d_model::snapshot::Pose {
+         match measure {
+-            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } => pose,
++            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
+         }
+     }
+ 
+     fn pose_of_mut(measure: &mut ProcessMeasure) -> &mut semio_s_artifact_process_process3d_model::snapshot::Pose {
+         match measure {
+-            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } => pose,
++            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
+         }
+     }
+ 
+     pub use semio_s_artifact_process_process3d_model::clipboard::media_type;
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🦀️.rs	
+@@ -188,8 +188,9 @@
+ pub fn tool_summary(measure: &ProcessMeasure, labels: &Process3dLabels) -> String {
+     match measure {
+         ProcessMeasure::Cut { tool: solid, .. } | ProcessMeasure::Attach { component: solid, .. } => solid_summary(solid).unwrap_or_default(),
+         ProcessMeasure::Drill { radius, depth, .. } => format!("Ø {} mm, {} {} mm", millimetres(radius * 2.0), labels.field_depth.as_str(), millimetres(*depth)),
++        ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => format!("{} × {} mm, {} s", millimetres(*blanket_width), millimetres(*blanket_depth), duration_seconds),
+     }
+ }
+ 
+ /// 📝️ The row description: catalog description, tool size and duration estimate.
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	
+@@ -176,14 +176,15 @@
+         .build()
+ }
+ 
+ /// 🪵️ Id, label, `WorkingSolid` dimensions and `Pose` of the selected stock.
+-fn render_stock(snapshot: &Process3dSnapshot, labels: &Process3dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
++fn render_stock(snapshot: &Process3dSnapshot, curing_seconds: Option<f64>, labels: &Process3dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+     let mut fields = Vec::new();
+     push_field(&mut fields, "process3d-play-inspector.stock.id", labels.id_field.as_str(), &snapshot.stock_id);
+     push_editable(&mut fields, "process3d-play-inspector.stock.label", labels.label_field.as_str(), &snapshot.stock_label, "label", InputKind::Text);
+     push_working_solid_fields(&mut fields, "process3d-play-inspector.stock.solid", &snapshot.stock_payload.solid, labels);
+     push_pose_fields(&mut fields, "process3d-play-inspector.stock.pose", &snapshot.stock_pose, labels);
++    if let Some(seconds) = curing_seconds { push_field(&mut fields, "process3d-play-inspector.stock.curing", labels.moist_curing_time.as_str(), duration_text(seconds)); }
+     PanelTreeBuilder::new("process3d-play-inspector")?
+         .window_section(windows, "process3d-play-inspector.stock", Some(ui_label(labels.stock.as_str())?), true, &fields, |field| field_control_row(field, &snapshot.stock_id))?
+         .build()
+ }
+@@ -234,8 +235,14 @@
+         ProcessMeasure::Attach { component, pose } => {
+             push_working_solid_fields(&mut fields, "process3d-play-inspector.step.component", component, labels);
+             push_pose_fields(&mut fields, "process3d-play-inspector.step.pose", pose, labels);
+         }
++        ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, pose } => {
++            push_editable(&mut fields, "process3d-play-inspector.step.duration", labels.duration_field.as_str(), duration_seconds, "durationSeconds", InputKind::Number);
++            push_editable(&mut fields, "process3d-play-inspector.step.blanket-width", labels.field_width.as_str(), blanket_width, "blanketWidth", InputKind::Number);
++            push_editable(&mut fields, "process3d-play-inspector.step.blanket-depth", labels.field_depth.as_str(), blanket_depth, "blanketDepth", InputKind::Number);
++            push_pose_fields(&mut fields, "process3d-play-inspector.step.pose", pose, labels);
++        }
+     }
+     if index > 0 {
+         fields.push(move_field("process3d-play-inspector.step.move-earlier", labels.move_earlier.as_str(), index - 1));
+     }
+@@ -248,9 +255,9 @@
+ }
+ 
+ fn step_position(measure: &ProcessMeasure) -> [f64; 3] {
+     match measure {
+-        ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } => pose.position,
++        ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose.position,
+     }
+ }
+ 
+ /// 🏷️ The origin's machine and capability as localized labels, falling back to the raw ids once the workshop no longer holds them.
+@@ -306,14 +313,17 @@
+ //#region 🔖️Render
+ /// 🔍️ Resolves `selected_ids.first()` against `snapshot` (stock, then a workshop machine's
+ /// `"machine:{id}"`, then a step) and renders that selection's real fields; an empty or
+ /// unresolvable selection renders the empty state.
+-pub fn render(snapshot: &Process3dSnapshot, selected_ids: &[String], labels: &Process3dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
++pub fn render(snapshot: &Process3dSnapshot, selected_ids: &[String], cursor: Option<usize>, labels: &Process3dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+     let Some(selected_id) = selected_ids.first() else {
+         return empty_state(labels, windows);
+     };
+     if semio_s_artifact_process_process3d_kit::piece_actions::is_piece(snapshot, semio_s_artifact_process_process3d_kit::piece_actions::target_object(selected_id)) {
+-        return render_stock(snapshot, labels, windows);
++        let selected_piece = semio_s_artifact_process_process3d_kit::piece_actions::target_object(selected_id);
++        let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(snapshot);
++        let curing = semio_s_artifact_process_process3d_inferences::ProcessPreviewReplay::shared(|replay| replay.pieces(&scene, cursor).ok().and_then(|pieces| pieces.into_iter().find(|piece| piece.id == selected_piece).and_then(|piece| piece.curing).map(|state| state.moist_seconds)));
++        return render_stock(snapshot, curing, labels, windows);
+     }
+     if let Some(machine_id) = selected_id.strip_prefix("machine:") {
+         if let Some(machine) = snapshot.workshop.machines.iter().find(|machine| machine.id == machine_id) {
+             return render_machine(snapshot, machine, labels, windows);
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs	
+@@ -68,8 +68,9 @@
+         let kind = match step.measure {
+             ProcessMeasure::Cut { .. } => TreeMeasureKind::Cut,
+             ProcessMeasure::Drill { .. } => TreeMeasureKind::Drill,
+             ProcessMeasure::Attach { .. } => TreeMeasureKind::Attach,
++            ProcessMeasure::WetCure { .. } => TreeMeasureKind::WetCure,
+         };
+         let attachment = matches!(step.measure, ProcessMeasure::Attach { .. }).then(|| AttachmentNode { id: attachment_id(&step.id), step: step.id.clone(), volume: 0.0, bounds: BoundingBox::default() });
+         StepNode { id: step.id.clone(), label: step.label.clone(), kind, input: step.input.clone(), enabled: step.enabled, state, attachment, outputs: outputs.into_iter().map(|id| piece(snapshot, cursor, id)).collect() }
+     }
+@@ -120,8 +121,9 @@
+     match kind {
+         TreeMeasureKind::Cut => "scissors",
+         TreeMeasureKind::Drill => "circle-dot",
+         TreeMeasureKind::Attach => "plus",
++        TreeMeasureKind::WetCure => "layers",
+     }
+ }
+ fn admission(scope: &'static str) -> PluginAssemblyError {
+     PluginAssemblyError::new("ui.fixed-capacity", scope)
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	
+@@ -21,8 +21,10 @@
+         provenance: native_en "Made By", native_de "Erstellt von", reuse_en "Made By", reuse_de "Erstellt von";
+         validation_warning: native_en "Warning", native_de "Warnung", reuse_en "Warning", reuse_de "Warnung";
+         source: native_en "Source", native_de "Quelle", reuse_en "Source", reuse_de "Quelle";
+         window_main: native_en "Workpiece", native_de "Werkstück", reuse_en "Workpiece", reuse_de "Werkstück";
++        moist_curing_time: native_en "Moist curing time", native_de "Feuchtnachbehandlungszeit", reuse_en "Moist curing time", reuse_de "Feuchtnachbehandlungszeit";
++        wet_cure: native_en "Wet Curing", native_de "Feuchtnachbehandlung", reuse_en "Wet Curing", reuse_de "Feuchtnachbehandlung";
+         field_width: native_en "Width", native_de "Breite", reuse_en "Width", reuse_de "Breite";
+         field_depth: native_en "Depth", native_de "Tiefe", reuse_en "Depth", reuse_de "Tiefe";
+         field_height: native_en "Height", native_de "Höhe", reuse_en "Height", reuse_de "Höhe";
+         field_radius: native_en "Radius", native_de "Radius", reuse_en "Radius", reuse_de "Radius";
+@@ -103,8 +105,9 @@
+     match measure {
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::Cut { .. } => "scissors",
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::Drill { .. } => "circle-dot",
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::Attach { .. } => "plus",
++        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::WetCure { .. } => "layers",
+     }
+ }
+ 
+ /// 🗣️ The localized label a process measure's kind renders with, used by the inspector's step group title.
+@@ -112,8 +115,9 @@
+     match measure {
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::Cut { .. } => labels.cut,
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::Drill { .. } => labels.drill,
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::Attach { .. } => labels.attach,
++        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::WetCure { .. } => labels.wet_cure,
+     }
+ }
+ //#endregion 🔖️Resolvers
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🧪️tests/🔬️unit/🦀️.rs	
+@@ -194,26 +194,40 @@
+ #[semio_framework_async_macros::async_test]
+ async fn process_step_flow_round_trips_scalar_fields() {
+     let step = sample_step("s1", ProcessMeasure::Drill { radius: 0.02, depth: 0.3, pose: Pose { position: [1.0, 2.0, 3.0], axis: [0.0, 1.0, 0.0], angle: 0.5 } });
+     let node = flow_node_from_process_step(&step, 0, None);
+-    let back = process_step_from_flow_node(&node);
++    let back = process_step_from_flow_node(&node).expect("valid flow node");
+     assert_eq!(back.id, step.id);
+     assert_eq!(back.label, step.label);
+     assert_eq!(back.input, step.input);
+     assert_eq!(back.enabled, step.enabled);
+     assert_eq!(back.origin, step.origin);
+     assert_eq!(back.measure, step.measure);
+ }
+ 
++/// 💧️ Wet-cure authored scalars survive the flow and missing or duplicate values are refused.
+ #[semio_framework_async_macros::async_test]
++async fn wet_cure_flow_round_trips_and_rejects_malformed_parameters() {
++    let step = ProcessStep { origin: Some(StepOrigin { machine_id: "curingSystem".into(), capability_id: "wetCure".into() }), ..sample_step("cure", ProcessMeasure::WetCure { duration_seconds: 604800.0, blanket_width: 2.0, blanket_depth: 2.0, pose: Pose::default() }) };
++    let node = flow_node_from_process_step(&step, 0, None);
++    assert_eq!(process_step_from_flow_node(&node).unwrap(), step);
++    let mut missing = node.clone();
++    missing.params.retain(|parameter| parameter.key != "durationSeconds");
++    assert!(process_step_from_flow_node(&missing).is_err());
++    let mut duplicate = node.clone();
++    duplicate.params.push(duplicate.params.iter().find(|parameter| parameter.key == "durationSeconds").unwrap().clone());
++    assert!(process_step_from_flow_node(&duplicate).is_err());
++}
++
++#[semio_framework_async_macros::async_test]
+ async fn flow_snapshot_for_steps_is_a_real_linear_chain() {
+     let steps = vec![sample_step("a", ProcessMeasure::Drill { radius: 0.1, depth: 0.1, pose: Pose::default() }), sample_step_on("b", "a#0", ProcessMeasure::Drill { radius: 0.1, depth: 0.1, pose: Pose::default() })];
+     let flow = flow_snapshot_for_steps(&steps, &Default::default());
+     assert_eq!(flow.nodes.len(), 2);
+     assert_eq!(flow.edges.len(), 1);
+     assert_eq!(flow.edges[0].from.node, "a");
+     assert_eq!(flow.edges[0].to.node, "b");
+-    let recovered = process_steps_from_flow_snapshot(&flow);
++    let recovered = process_steps_from_flow_snapshot(&flow).expect("valid flow");
+     assert_eq!(recovered.iter().map(|s| s.id.clone()).collect::<Vec<_>>(), vec!["a".to_string(), "b".to_string()]);
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs	
+@@ -77,9 +77,9 @@
+ fn process3d_measure_bytes(measure: &ProcessMeasure) -> Result<usize, semio_framework_value::ValueError> {
+     match measure {
+         ProcessMeasure::Cut { tool, .. } => process3d_solid_bytes(tool),
+         ProcessMeasure::Attach { component, .. } => process3d_solid_bytes(component),
+-        ProcessMeasure::Drill { .. } => Ok(0),
++        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } => Ok(0),
+     }
+ }
+ 
+ fn process3d_origin_bytes(origin: Option<&StepOrigin>) -> Result<usize, semio_framework_value::ValueError> {
+@@ -107,8 +107,9 @@
+ fn process3d_recipe_bytes(recipe: &MeasureRecipe) -> Result<usize, semio_framework_value::ValueError> {
+     let parts: [&str; 3] = match recipe {
+         MeasureRecipe::SlotCut { width, length, depth } => [width, length, depth],
+         MeasureRecipe::SphereCut { radius } | MeasureRecipe::SphereAttach { radius } => [radius, "", ""],
++        MeasureRecipe::WetCure { duration, width, depth } => [duration, width, depth],
+         MeasureRecipe::DiscCut { diameter, kerf, orientation } => [diameter, kerf, match orientation { semio_s_artifact_process_process3d_model::snapshot::DiscOrientation::Bevel { angle } | semio_s_artifact_process_process3d_model::snapshot::DiscOrientation::Miter { angle } => angle, _ => "" }],
+         MeasureRecipe::BladeCut { kerf, length, depth } => [kerf, length, depth],
+         MeasureRecipe::PocketCut { diameter, depth } => [diameter, depth, ""],
+         MeasureRecipe::BoreDrill { radius, depth } => [radius, depth, ""],
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🦀️.rs	
+@@ -105,8 +105,9 @@
+                     .expect("small owned B-Rep fixture"),
+                 pose: pose.clone(),
+             },
+         }),
++        Process3dMutation::ReplaceStepMeasure(ReplaceStepMeasure { id: "deep-step".into(), new_measure: ProcessMeasure::WetCure { duration_seconds: 604800.0, blanket_width: 2.0, blanket_depth: 2.0, pose: pose.clone() } }),
+         Process3dMutation::ReorderSteps(ReorderSteps { id: "deep-step".into(), to_index: 0 }),
+         Process3dMutation::CreateMachine(CreateMachine { index: 1, machine }),
+         Process3dMutation::DeleteMachine(DeleteMachine { id: "transient-machine".into() }),
+         Process3dMutation::RenameMachine(RenameMachine { id: "machine".into(), new_label: CatalogText::new("Renamed Machine", "Umbenannte Maschine") }),
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧪️tests/🔬️unit/🦀️.rs	
+@@ -11,8 +11,9 @@
+         MeasureRecipe::SphereCut { radius } | MeasureRecipe::SphereAttach { radius } => vec![radius],
+         MeasureRecipe::BoreDrill { radius, depth } => vec![radius, depth],
+         MeasureRecipe::CylinderAttach { radius, length } => vec![radius, length],
+         MeasureRecipe::BoxAttach { width, depth, height } => vec![width, depth, height],
++        MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
+     }
+ }
+ 
+ fn operand_parameter(operand: &RuleOperand) -> Option<&str> {
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧪️tests/🔬️unit/🦀️.rs	
+@@ -11,8 +11,9 @@
+         MeasureRecipe::SphereCut { radius } | MeasureRecipe::SphereAttach { radius } => vec![radius],
+         MeasureRecipe::BoreDrill { radius, depth } => vec![radius, depth],
+         MeasureRecipe::CylinderAttach { radius, length } => vec![radius, length],
+         MeasureRecipe::BoxAttach { width, depth, height } => vec![width, depth, height],
++        MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
+     }
+ }
+ 
+ fn operand_parameter(operand: &RuleOperand) -> Option<&str> {
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧪️tests/🔬️unit/🦀️.rs	
+@@ -11,8 +11,9 @@
+         MeasureRecipe::SphereCut { radius } | MeasureRecipe::SphereAttach { radius } => vec![radius],
+         MeasureRecipe::BoreDrill { radius, depth } => vec![radius, depth],
+         MeasureRecipe::CylinderAttach { radius, length } => vec![radius, length],
+         MeasureRecipe::BoxAttach { width, depth, height } => vec![width, depth, height],
++        MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
+     }
+ }
+ 
+ fn operand_parameter(operand: &RuleOperand) -> Option<&str> {
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧪️tests/🔬️unit/🦀️.rs	
+@@ -11,8 +11,9 @@
+         MeasureRecipe::SphereCut { radius } | MeasureRecipe::SphereAttach { radius } => vec![radius],
+         MeasureRecipe::BoreDrill { radius, depth } => vec![radius, depth],
+         MeasureRecipe::CylinderAttach { radius, length } => vec![radius, length],
+         MeasureRecipe::BoxAttach { width, depth, height } => vec![width, depth, height],
++        MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
+     }
+ }
+ 
+ fn operand_parameter(operand: &RuleOperand) -> Option<&str> {
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql	
+@@ -1,7 +1,7 @@
+ CREATE TABLE process3_document (id INTEGER PRIMARY KEY, stock_id TEXT NOT NULL, stock_label TEXT NOT NULL);
+ CREATE TABLE process3_stock_pose (id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL REFERENCES process3_document(id), position_x REAL, position_y REAL, position_z REAL, axis_x REAL, axis_y REAL, axis_z REAL, angle REAL, position_x_ieee754_bits INTEGER NOT NULL, position_x_numeric_class TEXT NOT NULL, position_y_ieee754_bits INTEGER NOT NULL, position_y_numeric_class TEXT NOT NULL, position_z_ieee754_bits INTEGER NOT NULL, position_z_numeric_class TEXT NOT NULL, axis_x_ieee754_bits INTEGER NOT NULL, axis_x_numeric_class TEXT NOT NULL, axis_y_ieee754_bits INTEGER NOT NULL, axis_y_numeric_class TEXT NOT NULL, axis_z_ieee754_bits INTEGER NOT NULL, axis_z_numeric_class TEXT NOT NULL, angle_ieee754_bits INTEGER NOT NULL, angle_numeric_class TEXT NOT NULL);
+-CREATE TABLE process3_stock_payload (id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL REFERENCES process3_document(id), native_id TEXT NOT NULL, label TEXT NOT NULL);
++CREATE TABLE process3_stock_payload (id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL REFERENCES process3_document(id), native_id TEXT NOT NULL, label TEXT NOT NULL, material TEXT);
+ CREATE TABLE process3_stock_payload_pose (id INTEGER PRIMARY KEY, stock_payload_id INTEGER NOT NULL REFERENCES process3_stock_payload(id), position_x REAL, position_y REAL, position_z REAL, axis_x REAL, axis_y REAL, axis_z REAL, angle REAL, position_x_ieee754_bits INTEGER NOT NULL, position_x_numeric_class TEXT NOT NULL, position_y_ieee754_bits INTEGER NOT NULL, position_y_numeric_class TEXT NOT NULL, position_z_ieee754_bits INTEGER NOT NULL, position_z_numeric_class TEXT NOT NULL, axis_x_ieee754_bits INTEGER NOT NULL, axis_x_numeric_class TEXT NOT NULL, axis_y_ieee754_bits INTEGER NOT NULL, axis_y_numeric_class TEXT NOT NULL, axis_z_ieee754_bits INTEGER NOT NULL, axis_z_numeric_class TEXT NOT NULL, angle_ieee754_bits INTEGER NOT NULL, angle_numeric_class TEXT NOT NULL);
+ CREATE TABLE process3_solid (id INTEGER PRIMARY KEY, variant TEXT NOT NULL);
+ CREATE TABLE process3_solid_box (id INTEGER PRIMARY KEY, solid_id INTEGER NOT NULL REFERENCES process3_solid(id), width REAL, depth REAL, height REAL, width_ieee754_bits INTEGER NOT NULL, width_numeric_class TEXT NOT NULL, depth_ieee754_bits INTEGER NOT NULL, depth_numeric_class TEXT NOT NULL, height_ieee754_bits INTEGER NOT NULL, height_numeric_class TEXT NOT NULL);
+ CREATE TABLE process3_solid_cylinder (id INTEGER PRIMARY KEY, solid_id INTEGER NOT NULL REFERENCES process3_solid(id), radius REAL, height REAL, radius_ieee754_bits INTEGER NOT NULL, radius_numeric_class TEXT NOT NULL, height_ieee754_bits INTEGER NOT NULL, height_numeric_class TEXT NOT NULL);
+@@ -34,4 +34,6 @@
+ CREATE TABLE process3_recipe_sphere_cut (id INTEGER PRIMARY KEY, capability_id INTEGER NOT NULL REFERENCES process3_capability(id), radius_parameter TEXT NOT NULL);
+ CREATE TABLE process3_recipe_sphere_attach (id INTEGER PRIMARY KEY, capability_id INTEGER NOT NULL REFERENCES process3_capability(id), radius_parameter TEXT NOT NULL);
+ CREATE TABLE process3_rule_operand (id INTEGER PRIMARY KEY, rule_id INTEGER NOT NULL REFERENCES process3_rule(id), ordinal INTEGER NOT NULL, variant TEXT NOT NULL, name TEXT NOT NULL);
+ CREATE TABLE process3_rule_operand_constant (id INTEGER PRIMARY KEY, operand_id INTEGER NOT NULL REFERENCES process3_rule_operand(id), value REAL, value_ieee754_bits INTEGER NOT NULL, value_numeric_class TEXT NOT NULL);
++CREATE TABLE process3_measure_wet_cure (id INTEGER PRIMARY KEY, measure_id INTEGER NOT NULL REFERENCES process3_measure(id), duration_seconds REAL, blanket_width REAL, blanket_depth REAL, duration_seconds_ieee754_bits INTEGER NOT NULL, duration_seconds_numeric_class TEXT NOT NULL, blanket_width_ieee754_bits INTEGER NOT NULL, blanket_width_numeric_class TEXT NOT NULL, blanket_depth_ieee754_bits INTEGER NOT NULL, blanket_depth_numeric_class TEXT NOT NULL);
++CREATE TABLE process3_recipe_wet_cure (id INTEGER PRIMARY KEY, capability_id INTEGER NOT NULL REFERENCES process3_capability(id), duration TEXT NOT NULL, width TEXT NOT NULL, depth TEXT NOT NULL);
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs	
+@@ -15,12 +15,12 @@
+     artifact::{insert_ieee754, read_binary64, Cell, FloatColumn, Projection, Reconstruction},
+     SqliteDatabase, SqliteRow, SqliteSnapshotControl, SqliteSnapshotPhase,
+ };
+ const SQL: &str = include_str!("🗄️.sql");
+-const TABLES: [(&str, usize); 37] = [
++const TABLES: [(&str, usize); 39] = [
+     ("process3_document", 3),
+     ("process3_stock_pose", 23),
+-    ("process3_stock_payload", 4),
++    ("process3_stock_payload", 5),
+     ("process3_stock_payload_pose", 23),
+     ("process3_solid", 2),
+     ("process3_solid_box", 11),
+     ("process3_solid_cylinder", 8),
+@@ -53,8 +53,10 @@
+     ("process3_recipe_sphere_cut", 3),
+     ("process3_recipe_sphere_attach", 3),
+     ("process3_rule_operand", 5),
+     ("process3_rule_operand_constant", 5),
++    ("process3_measure_wet_cure", 11),
++    ("process3_recipe_wet_cure", 5),
+ ];
+ const POSE: [FloatColumn; 7] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3), FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6), FloatColumn::Binary64(7), FloatColumn::Binary64(8)];
+ const THREE: [FloatColumn; 3] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3), FloatColumn::Binary64(4)];
+ const TWO: [FloatColumn; 2] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3)];
+@@ -64,9 +66,9 @@
+ const RULE: [FloatColumn; 2] = [FloatColumn::Binary64(6), FloatColumn::Binary64(7)];
+ fn columns(table: usize) -> &'static [FloatColumn] {
+     match table {
+         1 | 3 | 28 => &POSE,
+-        5 => &THREE,
++        5 | 37 => &THREE,
+         6 | 26 => &TWO,
+         7 | 36 => &ONE,
+         13 => &CAPABILITY,
+         20 => &PARAMETER,
+@@ -90,8 +92,9 @@
+         MeasureRecipe::BoreDrill { .. } => "boreDrill",
+         MeasureRecipe::CylinderAttach { .. } => "cylinderAttach",
+         MeasureRecipe::BoxAttach { .. } => "boxAttach",
+         MeasureRecipe::SphereAttach { .. } => "sphereAttach",
++        MeasureRecipe::WetCure { .. } => "wetCure",
+     }
+ }
+ fn operand_variant(value: &RuleOperand) -> &'static str {
+     match value {
+@@ -167,9 +170,9 @@
+     }
+     for step in &value.step_payloads {
+         add(4)?;
+         add(usize::from(step.origin.is_some()))?;
+-        if !matches!(&step.measure, ProcessMeasure::Drill { .. }) {
++        if matches!(&step.measure, ProcessMeasure::Cut { .. } | ProcessMeasure::Attach { .. }) {
+             add(2)?;
+         }
+     }
+     c.checkpoint(phase, units, units)?;
+@@ -266,8 +269,11 @@
+         }
+         MeasureRecipe::SphereAttach { radius } => {
+             put(out, 34, &[Cell::Integer(owner), Cell::Text(radius)])?;
+         }
++        MeasureRecipe::WetCure { duration, width, depth } => {
++            put(out, 38, &[Cell::Integer(owner), Cell::Text(duration), Cell::Text(width), Cell::Text(depth)])?;
++        }
+     }
+     Ok(())
+ }
+ fn operand(out: &mut Projection<'_, '_>, rule: i64, order: usize, value: &RuleOperand) -> Result<(), ValueError> {
+@@ -287,9 +293,9 @@
+     let total = forecast(value, c, SqliteSnapshotPhase::ProjectSnapshot)?;
+     let mut out = Projection::new(SQL, c)?;
+     let doc = put(&mut out, 0, &[Cell::Text(&value.stock_id), Cell::Text(&value.stock_label)])?;
+     pose(&mut out, 1, doc, &value.stock_pose)?;
+-    let stock = put(&mut out, 2, &[Cell::Integer(doc), Cell::Text(&value.stock_payload.id), Cell::Text(&value.stock_payload.label)])?;
++    let stock = put(&mut out, 2, &[Cell::Integer(doc), Cell::Text(&value.stock_payload.id), Cell::Text(&value.stock_payload.label), match value.stock_payload.material { Some(crate::snapshot::StockMaterial::Concrete) => Cell::Text("concrete"), None => Cell::Null }])?;
+     pose(&mut out, 3, stock, &value.stock_payload.pose)?;
+     let stock_solid = solid(&mut out, &value.stock_payload.solid)?;
+     put(&mut out, 11, &[Cell::Integer(stock), Cell::Integer(stock_solid)])?;
+     child(&mut out, 29, doc, &value.stock_solid, None)?;
+@@ -328,8 +334,11 @@
+             ProcessMeasure::Attach { component, .. } => {
+                 let solid = solid(&mut out, component)?;
+                 put(&mut out, 27, &[Cell::Integer(measure), Cell::Integer(solid)])?;
+             }
++            ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => {
++                put(&mut out, 37, &[Cell::Integer(measure), Cell::Real(*duration_seconds), Cell::Real(*blanket_width), Cell::Real(*blanket_depth)])?;
++            }
+         }
+         out.checkpoint_total(total)?;
+     }
+     for (order, tool) in value.tool_solids.iter().enumerate() {
+@@ -419,8 +428,12 @@
+         "sphereAttach" => {
+             let row = rows.one(34, parent, c)?;
+             MeasureRecipe::SphereAttach { radius: text(row, 2, c)? }
+         }
++        "wetCure" => {
++            let row = rows.one(38, parent, c)?;
++            MeasureRecipe::WetCure { duration: text(row, 2, c)?, width: text(row, 3, c)?, depth: text(row, 4, c)? }
++        }
+         _ => return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Process3d unknown recipe")),
+     })
+ }
+ fn read_quantity(value: &str) -> Result<StockQuantity, ValueError> {
+@@ -496,9 +509,10 @@
+     let id = ownership::field(text(stock, 2, c)?);
+     let label = ownership::field(text(stock, 3, c)?);
+     let pose = read_pose(rows.one(3, stock.rowid, c)?, c)?;
+     let solid_id = rows.one(11, stock.rowid, c)?.integer(2)?;
+-    let stock_payload = ownership::field(crate::snapshot::Stock { id: id.take(), label: label.take(), pose, solid: read_solid(solid_id, &mut rows, c)? });
++    let material = match stock.optional_text(4)? { None => None, Some("concrete") => Some(crate::snapshot::StockMaterial::Concrete), _ => return Err(ValueError::new(ValueRefusalKind::InvalidValue, "unknown stock material")) };
++    let stock_payload = ownership::field(crate::snapshot::Stock { id: id.take(), label: label.take(), pose, material, solid: read_solid(solid_id, &mut rows, c)? });
+     let machines_rows = rows.children(12, document.rowid, true, c)?;
+     let mut machines = ownership::guarded_collection::<crate::snapshot::WorkshopMachine>(machines_rows.len(), c)?;
+     for machine in machines_rows {
+         let id = ownership::field(text(machine, 3, c)?);
+@@ -572,8 +586,12 @@
+             "attach" => {
+                 let id = rows.one(27, measure.rowid, c)?.integer(2)?;
+                 ProcessMeasure::Attach { component: read_solid(id, &mut rows, c)?, pose }
+             }
++            "wetCure" => {
++                let row = rows.one(37, measure.rowid, c)?;
++                ProcessMeasure::WetCure { duration_seconds: scalar(row, 2, &THREE, c)?, blanket_width: scalar(row, 3, &THREE, c)?, blanket_depth: scalar(row, 4, &THREE, c)?, pose }
++            }
+             _ => return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Process3d unknown measure")),
+         };
+         step_payloads.as_mut().push(crate::snapshot::ProcessStep { id: id.take(), label: label.take(), input: input.take(), enabled, origin: origin.take(), measure });
+     }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts	
+@@ -4,9 +4,9 @@
+ import {encodeIeee754Cells,readBinary64,type Ieee754Cell,type Ieee754Column} from "@semio-tech/framework/io/sqlite-snapshot/ieee754";
+ import {parseBinary64,type Binary64} from "@semio-tech/framework/value/ieee754";
+ import type{Process3dSnapshot,Process3dPose,Process3dWorkingSolid,Process3dMeasureRecipe,Process3dMeasure,Process3dStep,Process3dCapability,Process3dCatalogText,Process3dRuleOperand,Process3dParameterUnit,Process3dComparison,Process3dRuleSeverity,Process3dPlacementQuantity,ArtifactChildHandle,StockQuantity}from"../../../🧬️schema/📸️snapshot/🟦️.ts";
+ import sql from"./🗄️.sql"with{type:"text"};
+-const tables=["process3_document","process3_stock_pose","process3_stock_payload","process3_stock_payload_pose","process3_solid","process3_solid_box","process3_solid_cylinder","process3_solid_sphere","process3_solid_imported_mesh","process3_solid_imported_solid","process3_solid_reference","process3_stock_payload_solid","process3_machine","process3_capability","process3_recipe_disc_cut","process3_recipe_blade_cut","process3_recipe_pocket_cut","process3_recipe_bore_drill","process3_recipe_cylinder_attach","process3_recipe_box_attach","process3_parameter","process3_rule","process3_step","process3_step_origin","process3_measure","process3_measure_cut","process3_measure_drill","process3_measure_attach","process3_measure_pose","process3_stock_solid_child","process3_steps_child","process3_tool_solid_child","process3_recipe_slot_cut","process3_recipe_sphere_cut","process3_recipe_sphere_attach","process3_rule_operand","process3_rule_operand_constant"]as const;
++const tables=["process3_document","process3_stock_pose","process3_stock_payload","process3_stock_payload_pose","process3_solid","process3_solid_box","process3_solid_cylinder","process3_solid_sphere","process3_solid_imported_mesh","process3_solid_imported_solid","process3_solid_reference","process3_stock_payload_solid","process3_machine","process3_capability","process3_recipe_disc_cut","process3_recipe_blade_cut","process3_recipe_pocket_cut","process3_recipe_bore_drill","process3_recipe_cylinder_attach","process3_recipe_box_attach","process3_parameter","process3_rule","process3_step","process3_step_origin","process3_measure","process3_measure_cut","process3_measure_drill","process3_measure_attach","process3_measure_pose","process3_stock_solid_child","process3_steps_child","process3_tool_solid_child","process3_recipe_slot_cut","process3_recipe_sphere_cut","process3_recipe_sphere_attach","process3_rule_operand","process3_rule_operand_constant","process3_measure_wet_cure","process3_recipe_wet_cure"]as const;
+ const widths=[3,23,4,23,2,11,8,5,3,3,3,3,10,16,6,5,4,4,4,5,19,14,6,4,3,3,8,3,23,7,7,8,5,3,3,5,5];
+ const poseColumns:readonly Ieee754Column[]=[{index:2,width:64},{index:3,width:64},{index:4,width:64},{index:5,width:64},{index:6,width:64},{index:7,width:64},{index:8,width:64}];
+ const columns:Readonly<Record<number,readonly Ieee754Column[]>>={1:poseColumns,3:poseColumns,28:poseColumns,5:[{index:2,width:64},{index:3,width:64},{index:4,width:64}],6:[{index:2,width:64},{index:3,width:64}],7:[{index:2,width:64}],36:[{index:2,width:64}],13:[{index:10,width:64},{index:11,width:64}],20:[{index:6,width:64},{index:8,width:64},{index:9,width:64},{index:10,width:64}],21:[{index:6,width:64},{index:7,width:64}],26:[{index:2,width:64},{index:3,width:64}]};
+ function bits(v:Binary64):Binary64{return parseBinary64(v)}
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧮️semantic/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧮️semantic/🦀️.rs	
+@@ -23,16 +23,16 @@
+  fn child<S>(&mut self,v:&store::os_store::artifact_child::ArtifactChild<S>,ordered:bool)->Result<(),ValueError>{self.add(if ordered{24}else{16})?;let t=&v.target;self.texts([v.child_id.as_str(),t.artifact_id.as_str(),t.dialect.artifact_kind.as_str(),t.dialect.standard.as_str(),t.dialect.subset.as_str()])}
+ }
+ pub(super) fn owned(v:&Process3dSnapshot,c:&mut SqliteSnapshotControl<'_>)->Result<(),ValueError>{
+  let maximum=c.limits().max_value_bytes;let mut encode=Encode(c);let mut s=Cells{control:&mut encode,bytes:0,maximum};
+- s.add(8)?;s.texts([v.stock_id.as_str(),v.stock_label.as_str()])?;s.pose(&v.stock_pose)?;s.add(16)?;s.texts([v.stock_payload.id.as_str(),v.stock_payload.label.as_str()])?;s.pose(&v.stock_payload.pose)?;s.solid(&v.stock_payload.solid)?;s.add(24)?;s.child(&v.stock_solid,false)?;s.child(&v.steps,false)?;
++ s.add(8)?;s.texts([v.stock_id.as_str(),v.stock_label.as_str()])?;s.pose(&v.stock_pose)?;s.add(16)?;s.texts([v.stock_payload.id.as_str(),v.stock_payload.label.as_str()])?;s.pose(&v.stock_payload.pose)?;s.solid(&v.stock_payload.solid)?;if v.stock_payload.material.is_some(){s.text("concrete")?;}s.add(24)?;s.child(&v.stock_solid,false)?;s.child(&v.steps,false)?;
+  for m in &v.workshop.machines{s.add(24)?;s.texts([m.id.as_str(),m.label.en.as_str(),m.label.de.as_str(),m.description.en.as_str(),m.description.de.as_str(),m.icon_id.as_str()])?;if let Some(v)=&m.catalog_id{s.text(v)?;}for cap in &m.capabilities{
+   s.add(40)?;s.texts([cap.id.as_str(),cap.label.en.as_str(),cap.label.de.as_str(),cap.description.en.as_str(),cap.description.de.as_str(),cap.icon_id.as_str(),recipe_variant(&cap.recipe)])?;s.float(cap.duration.setup_seconds)?;s.float(cap.duration.seconds_per_cubic_meter)?;
+-  match &cap.recipe{MeasureRecipe::DiscCut{diameter,kerf,orientation}=>{s.texts([diameter.as_str(),kerf.as_str()])?;match orientation{crate::snapshot::DiscOrientation::Axial{}=>s.text("axial")?,crate::snapshot::DiscOrientation::EdgeOn{}=>s.text("edgeOn")?,crate::snapshot::DiscOrientation::Bevel{angle}=>s.texts(["bevel",angle])?,crate::snapshot::DiscOrientation::Miter{angle}=>s.texts(["miter",angle])?}},MeasureRecipe::BladeCut{kerf,length,depth}=>s.texts([kerf.as_str(),length.as_str(),depth.as_str()])?,MeasureRecipe::PocketCut{diameter,depth}=>s.texts([diameter.as_str(),depth.as_str()])?,MeasureRecipe::SlotCut{width,length,depth}=>s.texts([width.as_str(),length.as_str(),depth.as_str()])?,MeasureRecipe::SphereCut{radius}|MeasureRecipe::SphereAttach{radius}=>s.text(radius)?,MeasureRecipe::BoreDrill{radius,depth}=>s.texts([radius.as_str(),depth.as_str()])?,MeasureRecipe::CylinderAttach{radius,length}=>s.texts([radius.as_str(),length.as_str()])?,MeasureRecipe::BoxAttach{width,depth,height}=>s.texts([width.as_str(),depth.as_str(),height.as_str()])?}
++  match &cap.recipe{MeasureRecipe::DiscCut{diameter,kerf,orientation}=>{s.texts([diameter.as_str(),kerf.as_str()])?;match orientation{crate::snapshot::DiscOrientation::Axial{}=>s.text("axial")?,crate::snapshot::DiscOrientation::EdgeOn{}=>s.text("edgeOn")?,crate::snapshot::DiscOrientation::Bevel{angle}=>s.texts(["bevel",angle])?,crate::snapshot::DiscOrientation::Miter{angle}=>s.texts(["miter",angle])?}},MeasureRecipe::BladeCut{kerf,length,depth}=>s.texts([kerf.as_str(),length.as_str(),depth.as_str()])?,MeasureRecipe::PocketCut{diameter,depth}=>s.texts([diameter.as_str(),depth.as_str()])?,MeasureRecipe::SlotCut{width,length,depth}=>s.texts([width.as_str(),length.as_str(),depth.as_str()])?,MeasureRecipe::SphereCut{radius}|MeasureRecipe::SphereAttach{radius}=>s.text(radius)?,MeasureRecipe::BoreDrill{radius,depth}=>s.texts([radius.as_str(),depth.as_str()])?,MeasureRecipe::CylinderAttach{radius,length}=>s.texts([radius.as_str(),length.as_str()])?,MeasureRecipe::BoxAttach{width,depth,height}=>s.texts([width.as_str(),depth.as_str(),height.as_str()])?,MeasureRecipe::WetCure{duration,width,depth}=>s.texts([duration.as_str(),width.as_str(),depth.as_str()])?}
+   for p in &cap.parameters{s.add(24)?;s.texts([p.id.as_str(),p.label.en.as_str(),p.label.de.as_str(),unit_name(p.unit)])?;for f in[p.value,p.min,p.max,p.step]{s.float(f)?;}}
+   for r in &cap.rules{s.add(24)?;s.texts([r.id.as_str(),comparison_name(r.comparison),severity_name(r.severity),r.message.en.as_str(),r.message.de.as_str()])?;s.float(r.factor)?;s.float(r.margin)?;for o in[&r.left,&r.right]{s.add(24)?;s.text(operand_variant(o))?;match o{RuleOperand::Stock{quantity:q}=>s.text(quantity(*q))?,RuleOperand::Parameter{id}=>s.text(id)?,RuleOperand::Placement{quantity:q}=>s.text(placement_quantity(*q))?,RuleOperand::Constant{value}=>{s.add(16)?;s.float(*value)?;}}}}
+  }}
+- for p in &v.step_payloads{s.add(32)?;s.texts([p.id.as_str(),p.label.as_str(),p.input.as_str()])?;if let Some(o)=&p.origin{s.add(16)?;s.texts([o.machine_id.as_str(),o.capability_id.as_str()])?;}s.add(16)?;s.text(p.measure.kind_slug())?;s.pose(p.measure.pose())?;match &p.measure{ProcessMeasure::Cut{tool,..}=>{s.add(24)?;s.solid(tool)?;},ProcessMeasure::Attach{component,..}=>{s.add(24)?;s.solid(component)?;},ProcessMeasure::Drill{radius,depth,..}=>{s.add(16)?;s.float(*radius)?;s.float(*depth)?;}}}
++ for p in &v.step_payloads{s.add(32)?;s.texts([p.id.as_str(),p.label.as_str(),p.input.as_str()])?;if let Some(o)=&p.origin{s.add(16)?;s.texts([o.machine_id.as_str(),o.capability_id.as_str()])?;}s.add(16)?;s.text(p.measure.kind_slug())?;s.pose(p.measure.pose())?;match &p.measure{ProcessMeasure::Cut{tool,..}=>{s.add(24)?;s.solid(tool)?;},ProcessMeasure::Attach{component,..}=>{s.add(24)?;s.solid(component)?;},ProcessMeasure::Drill{radius,depth,..}=>{s.add(16)?;s.float(*radius)?;s.float(*depth)?;},ProcessMeasure::WetCure{duration_seconds,blanket_width,blanket_depth,..}=>{s.add(24)?;s.float(*duration_seconds)?;s.float(*blanket_width)?;s.float(*blanket_depth)?;}}}
+  for t in &v.tool_solids{s.child(t,true)?;}Ok(())
+ }
+ fn en<T:semio_framework_dsl_record::DslField>(v:&F)->Result<T,ValueError>{T::from_value(v).map_err(|_|invalid())}
+ fn invalid()->ValueError{ValueError::new(ValueRefusalKind::InvalidValue,"Process3d literal semantic field differs")}
+@@ -49,12 +49,12 @@
+ fn texts<C:Check>(s:&mut Cells<'_,C>,r:&R,ids:&[u16])->Result<(),ValueError>{for id in ids{s.text(text(field(r,*id)?)?)?;}Ok(())}
+ fn solid<C:Check>(s:&mut Cells<'_,C>,v:&F)->Result<(),ValueError>{let(tag,r)=tagged(v)?;s.add(24)?;let(sql,count)=match tag{"box"=>("box",3),"cylinder"=>("cylinder",2),"sphere"=>("sphere",1),"imported-mesh"=>("importedMesh",0),"imported-solid"=>("importedSolid",0),"reference"=>("reference",0),_=>return Err(invalid())};s.text(sql)?;if count==0{texts(s,r,&[0])?;}else{for id in 0..count{float(s,field(r,id)?)?;}}Ok(())}
+ fn child<C:Check>(s:&mut Cells<'_,C>,r:&R,ordered:bool)->Result<(),ValueError>{s.add(if ordered{24}else{16})?;texts(s,r,&[0])?;texts(s,record(field(r,1)?)?,&[0,1,2,3])}
+ pub(super) fn borrowed(r:&R,maximum:usize,native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<(),ValueError>{native.scoped_stage(|native|{
+- native.begin_stage(0)?;let mut s=Cells{control:native,bytes:0,maximum};s.add(8)?;texts(&mut s,r,&[1,2])?;pose(&mut s,record(field(r,3)?)?)?;let stock=record(field(r,4)?)?;s.add(16)?;texts(&mut s,stock,&[0,1])?;pose(&mut s,record(field(stock,3)?)?)?;solid(&mut s,field(stock,2)?)?;s.add(24)?;child(&mut s,record(field(r,5)?)?,false)?;child(&mut s,record(field(r,6)?)?,false)?;
+- for m in list(record(field(r,0)?)?.get(0))?{let m=record(m)?;s.add(24)?;text_pair(&mut s,field(m,1)?)?;text_pair(&mut s,field(m,2)?)?;texts(&mut s,m,&[0,3])?;if let Some(v)=m.get(4).filter(|v|!matches!(v,F::Absent)){s.text(text(v)?)?;}for cap in list(m.get(5))?{let cap=record(cap)?;s.add(40)?;text_pair(&mut s,field(cap,1)?)?;text_pair(&mut s,field(cap,2)?)?;texts(&mut s,cap,&[0,3])?;let dur=record(field(cap,7)?)?;float(&mut s,field(dur,0)?)?;float(&mut s,field(dur,1)?)?;let(tag,recipe)=tagged(field(cap,4)?)?;let(sql,count)=match tag{"disc-cut"=>("discCut",2),"blade-cut"=>("bladeCut",3),"pocket-cut"=>("pocketCut",2),"slot-cut"=>("slotCut",3),"sphere-cut"=>("sphereCut",1),"bore-drill"=>("boreDrill",2),"cylinder-attach"=>("cylinderAttach",2),"box-attach"=>("boxAttach",3),"sphere-attach"=>("sphereAttach",1),_=>return Err(invalid())};s.text(sql)?;for id in 0..count{texts(&mut s,recipe,&[id])?;}if tag=="disc-cut"{let(kind,orientation)=tagged(field(recipe,2)?)?;let sql=match kind{"axial"=>"axial","edge-on"=>"edgeOn","bevel"=>"bevel","miter"=>"miter",_=>return Err(invalid())};s.text(sql)?;if kind=="bevel"||kind=="miter"{texts(&mut s,orientation,&[0])?;}}
++ native.begin_stage(0)?;let mut s=Cells{control:native,bytes:0,maximum};s.add(8)?;texts(&mut s,r,&[1,2])?;pose(&mut s,record(field(r,3)?)?)?;let stock=record(field(r,4)?)?;s.add(16)?;texts(&mut s,stock,&[0,1])?;pose(&mut s,record(field(stock,3)?)?)?;solid(&mut s,field(stock,2)?)?;if let Some(v)=stock.get(4).filter(|v|!matches!(v,F::Absent)){let material=en::<crate::snapshot::StockMaterial>(v)?;match material{crate::snapshot::StockMaterial::Concrete=>s.text("concrete")?,}}s.add(24)?;child(&mut s,record(field(r,5)?)?,false)?;child(&mut s,record(field(r,6)?)?,false)?;
++ for m in list(record(field(r,0)?)?.get(0))?{let m=record(m)?;s.add(24)?;text_pair(&mut s,field(m,1)?)?;text_pair(&mut s,field(m,2)?)?;texts(&mut s,m,&[0,3])?;if let Some(v)=m.get(4).filter(|v|!matches!(v,F::Absent)){s.text(text(v)?)?;}for cap in list(m.get(5))?{let cap=record(cap)?;s.add(40)?;text_pair(&mut s,field(cap,1)?)?;text_pair(&mut s,field(cap,2)?)?;texts(&mut s,cap,&[0,3])?;let dur=record(field(cap,7)?)?;float(&mut s,field(dur,0)?)?;float(&mut s,field(dur,1)?)?;let(tag,recipe)=tagged(field(cap,4)?)?;let(sql,count)=match tag{"disc-cut"=>("discCut",2),"blade-cut"=>("bladeCut",3),"pocket-cut"=>("pocketCut",2),"slot-cut"=>("slotCut",3),"sphere-cut"=>("sphereCut",1),"bore-drill"=>("boreDrill",2),"cylinder-attach"=>("cylinderAttach",2),"box-attach"=>("boxAttach",3),"sphere-attach"=>("sphereAttach",1),"wet-cure"=>("wetCure",3),_=>return Err(invalid())};s.text(sql)?;for id in 0..count{texts(&mut s,recipe,&[id])?;}if tag=="disc-cut"{let(kind,orientation)=tagged(field(recipe,2)?)?;let sql=match kind{"axial"=>"axial","edge-on"=>"edgeOn","bevel"=>"bevel","miter"=>"miter",_=>return Err(invalid())};s.text(sql)?;if kind=="bevel"||kind=="miter"{texts(&mut s,orientation,&[0])?;}}
+   for p in list(cap.get(5))?{let p=record(p)?;s.add(24)?;texts(&mut s,p,&[0])?;text_pair(&mut s,field(p,1)?)?;s.text(unit_name(en::<ParameterUnit>(field(p,3)?)?))?;for id in[2,4,5,6]{float(&mut s,field(p,id)?)?;}}
+   for r in list(cap.get(6))?{let r=record(r)?;s.add(24)?;texts(&mut s,r,&[0])?;text_pair(&mut s,field(r,7)?)?;s.texts([comparison_name(en::<Comparison>(field(r,2)?)?),severity_name(en::<RuleSeverity>(field(r,6)?)?)])?;float(&mut s,field(r,4)?)?;float(&mut s,field(r,5)?)?;for id in[1,3]{operand(&mut s,field(r,id)?)?;}}
+  }}
+- for p in list(r.get(7))?{let p=record(p)?;s.add(32)?;texts(&mut s,p,&[0,1,2])?;if let Some(v)=p.get(4).filter(|v|!matches!(v,F::Absent)){s.add(16)?;texts(&mut s,record(v)?,&[0,1])?;}let(tag,m)=tagged(field(p,5)?)?;s.add(16)?;s.text(tag)?;match tag{"cut"|"attach"=>{pose(&mut s,record(field(m,1)?)?)?;s.add(24)?;solid(&mut s,field(m,0)?)?;},"drill"=>{pose(&mut s,record(field(m,2)?)?)?;s.add(16)?;float(&mut s,field(m,0)?)?;float(&mut s,field(m,1)?)?;},_=>return Err(invalid())}}
++ for p in list(r.get(7))?{let p=record(p)?;s.add(32)?;texts(&mut s,p,&[0,1,2])?;if let Some(v)=p.get(4).filter(|v|!matches!(v,F::Absent)){s.add(16)?;texts(&mut s,record(v)?,&[0,1])?;}let(tag,m)=tagged(field(p,5)?)?;s.add(16)?;s.text(if tag=="wet-cure"{"wetCure"}else{tag})?;match tag{"cut"|"attach"=>{pose(&mut s,record(field(m,1)?)?)?;s.add(24)?;solid(&mut s,field(m,0)?)?;},"drill"=>{pose(&mut s,record(field(m,2)?)?)?;s.add(16)?;float(&mut s,field(m,0)?)?;float(&mut s,field(m,1)?)?;},"wet-cure"=>{pose(&mut s,record(field(m,3)?)?)?;s.add(24)?;for id in 0..3{float(&mut s,field(m,id)?)?;}},_=>return Err(invalid())}}
+  for t in list(r.get(8))?{child(&mut s,record(t)?,true)?;}Ok(())
+ })}
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🧪️tests/🔬️unit/🦀️.rs	
+@@ -144,9 +144,9 @@
+     let pose = Pose { position: [1.0, 2.0, 0.0], axis: [0.0, 0.0, 1.0], angle: std::f64::consts::FRAC_PI_2 };
+     let local = point_in_pose([1.0, 2.5, 0.3], &pose);
+     assert!((local[0] - 0.5).abs() < 1e-12 && local[1].abs() < 1e-12 && (local[2] - 0.3).abs() < 1e-12, "{local:?}");
+     assert_eq!(point_in_pose([1.5, 0.25, 0.1], &Pose { position: [1.0, 0.0, 0.0], ..Pose::default() }), [0.5, 0.25, 0.1]);
+-    let stock = Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 0.5, depth: 0.5, height: 0.2 }, pose: Pose::default() };
++    let stock = Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 0.5, depth: 0.5, height: 0.2 }, pose: Pose::default() };
+     let centre = stock_context(0.2).with_world_placement(&stock.pose, [0.0, 0.0, 0.1]);
+     let edge = stock_context(0.2).with_world_placement(&stock.pose, [0.24, 0.0, 0.1]);
+     assert!((centre.placement.unwrap().edge_distance - 0.25).abs() < 1e-12);
+     assert!((edge.placement.unwrap().edge_distance - 0.01).abs() < 1e-12);
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🦀️.rs	
+@@ -149,9 +149,9 @@
+             workshop: Workshop { machines: Vec::new() },
+             stock_id: String::new(),
+             stock_label: String::new(),
+             stock_pose: Pose::default(),
+-            stock_payload: Stock { id: String::new(), label: String::new(), solid: WorkingSolid::Box { width: 0.0, depth: 0.0, height: 0.0 }, pose: Pose::default() },
++            stock_payload: Stock { material: None, id: String::new(), label: String::new(), solid: WorkingSolid::Box { width: 0.0, depth: 0.0, height: 0.0 }, pose: Pose::default() },
+             stock_solid: process3d_empty_child(),
+             steps: process3d_empty_child(),
+             step_payloads: Vec::new(),
+             tool_solids: Vec::new(),
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs	
+@@ -36,10 +36,10 @@
+         measure: ProcessMeasure::Attach { component: WorkingSolid::Sphere { radius: 0.05 }, pose: Pose { position: [0.1, -0.2, 0.3], axis: [0.0, 1.0, 0.0], angle: 1.2 } },
+     }
+ }
+ 
+-fn imported_mesh_stock() -> Stock {
+-    Stock { id: "stock".into(), label: "Imported GLB".into(), solid: WorkingSolid::ImportedMesh { mesh_url: "data:model/gltf-binary;base64,AAAA".into() }, pose: Pose::default() }
++fn imported_mesh_stock() -> Stock { material: None,
++    Stock { material: None, id: "stock".into(), label: "Imported GLB".into(), solid: WorkingSolid::ImportedMesh { mesh_url: "data:model/gltf-binary;base64,AAAA".into() }, pose: Pose::default() }
+ }
+ 
+ fn circular_saw_machine() -> WorkshopMachine {
+     WorkshopMachine {
+@@ -69,9 +69,9 @@
+ /// grammar. Real composed children minted from a literal `ProcessWorkingScene`
+ /// (`process_working_scene_to_snapshot`), never a bare/hand-built handle.
+ fn sample_document() -> Process3dSnapshot {
+     let scene = ProcessWorkingScene {
+-        stock: Stock { id: "beam".into(), label: "Timber Beam".into(), solid: WorkingSolid::Box { width: 2.4, depth: 0.12, height: 0.24 }, pose: Pose { position: [0.0, 0.0, 0.12], axis: [0.0, 0.0, 1.0], angle: 0.0 } },
++        stock: Stock { material: None, id: "beam".into(), label: "Timber Beam".into(), solid: WorkingSolid::Box { width: 2.4, depth: 0.12, height: 0.24 }, pose: Pose { position: [0.0, 0.0, 0.12], axis: [0.0, 0.0, 1.0], angle: 0.0 } },
+         steps: chained("beam", vec![cut_step("cut-1"), drill_step("drill-1"), attach_step("attach-1")]),
+     };
+     process_working_scene_to_snapshot(&scene, Workshop { machines: vec![circular_saw_machine()] })
+ }
+@@ -123,9 +123,9 @@
+ /// outside that box is a silent no-op and the step would leave the rendered mesh unchanged.
+ fn timber_beam_joinery_scene() -> ProcessWorkingScene {
+     let beam_top_z = 0.30;
+     ProcessWorkingScene {
+-        stock: Stock { id: "beam".into(), label: "Timber Beam".into(), solid: WorkingSolid::Box { width: 3.0, depth: 0.2, height: 0.3 }, pose: Pose { position: [0.0, 0.0, 0.15], ..Pose::default() } },
++        stock: Stock { material: None, id: "beam".into(), label: "Timber Beam".into(), solid: WorkingSolid::Box { width: 3.0, depth: 0.2, height: 0.3 }, pose: Pose { position: [0.0, 0.0, 0.15], ..Pose::default() } },
+         steps: chained("beam", vec![
+             ProcessStep {
+                 id: "crosscut".into(),
+                 label: "Crosscut To Length".into(),
+@@ -172,9 +172,9 @@
+         origin: Some(StepOrigin { machine_id: "drill".into(), capability_id: "drill".into() }),
+         measure: ProcessMeasure::Drill { radius: 0.008, depth: 0.06, pose: Pose { position: [x, y, z], ..Pose::default() } },
+     };
+     ProcessWorkingScene {
+-        stock: Stock { id: "plate".into(), label: "Plate".into(), solid: WorkingSolid::Box { width: 1.2, depth: 0.8, height: 0.02 }, pose: Pose { position: [0.0, 0.0, z], ..Pose::default() } },
++        stock: Stock { material: None, id: "plate".into(), label: "Plate".into(), solid: WorkingSolid::Box { width: 1.2, depth: 0.8, height: 0.02 }, pose: Pose { position: [0.0, 0.0, z], ..Pose::default() } },
+         steps: chained("plate", vec![hole("drill-1", "Drill Corner 1", -0.45, -0.28), hole("drill-2", "Drill Corner 2", 0.45, -0.28), hole("drill-3", "Drill Corner 3", -0.45, 0.28), hole("drill-4", "Drill Corner 4", 0.45, 0.28)]),
+     }
+ }
+ 
+@@ -196,9 +196,9 @@
+     let offset = [-5.0, -2.0, 0.0];
+     let at = |x: f64, y: f64, z: f64| Pose { position: [x + offset[0], y + offset[1], z + offset[2]], ..Pose::default() };
+     let step = |id: &str, label: &str, machine_id: &str, capability_id: &str, measure: ProcessMeasure| ProcessStep { id: id.into(), label: label.into(), input: "stock".into(), enabled: true, origin: Some(StepOrigin { machine_id: machine_id.into(), capability_id: capability_id.into() }), measure };
+     ProcessWorkingScene {
+-        stock: Stock { id: semio_s_artifact_process_process3d_model::snapshot::REFERENCE_SOLID_CONCRETE_FOREST_LEFT.into(), label: "Hexagonal Cut Concrete Forest Left".into(), solid: WorkingSolid::Reference { reference_id: semio_s_artifact_process_process3d_model::snapshot::REFERENCE_SOLID_CONCRETE_FOREST_LEFT.into() }, pose: Pose { position: offset, ..Pose::default() } },
++        stock: Stock { material: Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete), id: semio_s_artifact_process_process3d_model::snapshot::REFERENCE_SOLID_CONCRETE_FOREST_LEFT.into(), label: "Hexagonal Cut Concrete Forest Left".into(), solid: WorkingSolid::Reference { reference_id: semio_s_artifact_process_process3d_model::snapshot::REFERENCE_SOLID_CONCRETE_FOREST_LEFT.into() }, pose: Pose { position: offset, ..Pose::default() } },
+         steps: chained(semio_s_artifact_process_process3d_model::snapshot::REFERENCE_SOLID_CONCRETE_FOREST_LEFT, vec![
+             step("wall-saw-cut", "Wall Saw Slab Cut", "wallSaw", "wallCut", ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.0045, depth: 6.0, height: 0.32 }, pose: at(5.4, 2.3385, 2.84) }),
+             step("beam-relief-cut", "Diamond Saw Beam Relief", "diamondSaw", "crosscut", ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.004, depth: 0.5, height: 0.125 }, pose: at(5.4, 2.338, 2.3475) }),
+             step("column-wire-cut", "Wire Saw Column Cut", "wireSaw", "wireCut", ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 0.011 }, pose: at(8.1, 2.338, 1.2) }),
+@@ -242,8 +242,9 @@
+         let expected = match capability.recipe.measure_kind() {
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::Cut => "cut",
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::Drill => "drill",
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::Attach => "attach",
++            semio_s_artifact_process_process3d_model::snapshot::MeasureKind::WetCure => "wetCure",
+         };
+         assert_eq!(step.measure.kind_slug(), expected, "step {} measure matches its capability's recipe kind", step.id);
+     }
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
+@@ -51,8 +51,9 @@
+         MeasureRecipe::BoreDrill { radius: String::new(), depth: literal.into() },
+         MeasureRecipe::CylinderAttach { radius: literal.into(), length: String::new() },
+         MeasureRecipe::BoxAttach { width: String::new(), depth: literal.into(), height: String::new() },
+         MeasureRecipe::SphereAttach { radius: String::new() },
++        MeasureRecipe::WetCure { duration: literal.into(), width: literal.into(), depth: literal.into() },
+     ];
+     let text = |en: &str, de: &str| CatalogText { en: en.into(), de: de.into() };
+     let rule = |id: &str, left: RuleOperand, comparison: Comparison, right: RuleOperand, severity: RuleSeverity, message: CatalogText| CapabilityRule { id: id.into(), left, comparison, right, factor: f, margin: f, severity, message };
+     let mut rules = Vec::new();
+@@ -89,8 +90,9 @@
+         steps.push(ProcessStep { id: String::new(), label: literal.into(), input: String::new(), enabled: false, origin: Some(StepOrigin { machine_id: String::new(), capability_id: literal.into() }), measure: ProcessMeasure::Cut { tool: solid.clone(), pose: pose(f) } });
+         steps.push(ProcessStep { id: String::new(), label: literal.into(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::Attach { component: solid, pose: pose(f) } });
+     }
+     steps.push(ProcessStep { id: literal.into(), label: String::new(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::Drill { radius: f, depth: f, pose: pose(f) } });
++    steps.push(ProcessStep { id: "wet-cure".into(), label: String::new(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::WetCure { duration_seconds: f, blanket_width: f, blanket_depth: f, pose: pose(f) } });
+     let mut input: String = l["rootStock"]["id"].as_str().unwrap().into();
+     for (index, step) in steps.iter_mut().enumerate() {
+         if step.id.is_empty() {
+             step.id = format!("step-{index}");
+@@ -106,9 +108,9 @@
+         },
+         stock_id: l["rootStock"]["id"].as_str().unwrap().into(),
+         stock_label: l["rootStock"]["label"].as_str().unwrap().into(),
+         stock_pose: pose(f),
+-        stock_payload: Stock { id: l["payloadStock"]["id"].as_str().unwrap().into(), label: l["payloadStock"]["label"].as_str().unwrap().into(), solid: WorkingSolid::Box { width: f, depth: f, height: f }, pose: pose(f) },
++        stock_payload: Stock { material: Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete), id: l["payloadStock"]["id"].as_str().unwrap().into(), label: l["payloadStock"]["label"].as_str().unwrap().into(), solid: WorkingSolid::Box { width: f, depth: f, height: f }, pose: pose(f) },
+         stock_solid: child(0),
+         steps: child(1),
+         step_payloads: steps,
+         tool_solids: vec![child(0), child(0)],
+@@ -139,8 +141,9 @@
+     assert_eq!(actual.stock_id, expected.stock_id);
+     assert_eq!(actual.stock_label, expected.stock_label);
+     assert_eq!(actual.stock_payload.id, expected.stock_payload.id);
+     assert_eq!(actual.stock_payload.label, expected.stock_payload.label);
++    assert_eq!(actual.stock_payload.material, expected.stock_payload.material);
+     assert_ne!(actual.stock_id, actual.stock_payload.id);
+     assert_pose(&actual.stock_pose, w);
+     assert_pose(&actual.stock_payload.pose, w);
+     assert_solid(&actual.stock_payload.solid, w);
+@@ -176,8 +179,11 @@
+             ProcessMeasure::Drill { radius, depth, .. } => {
+                 assert_eq!(radius.to_bits(), w);
+                 assert_eq!(depth.to_bits(), w);
+             }
++            ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => {
++                for value in [duration_seconds, blanket_width, blanket_depth] { assert_eq!(value.to_bits(), w); }
++            }
+         }
+     }
+ }
+ #[test]
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/📦️prefix-memo/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/📦️prefix-memo/🦀️.rs	
+@@ -11,10 +11,10 @@
+     let [width, depth, height] = std::array::from_fn(|index| fixture[name][index].as_f64().unwrap());
+     WorkingSolid::Box { width, depth, height }
+ }
+ 
+-fn stock(fixture: &serde_json::Value) -> Stock {
+-    Stock { id: "stock".into(), label: "Stock".into(), solid: solid(fixture, "stockSize"), pose: Pose::default() }
++fn stock(fixture: &serde_json::Value) -> Stock { material: None,
++    Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: solid(fixture, "stockSize"), pose: Pose::default() }
+ }
+ 
+ fn step(id: &str, input: &str, measure: ProcessMeasure) -> ProcessStep {
+     ProcessStep { id: id.into(), label: id.into(), input: input.into(), enabled: true, origin: None, measure }
+@@ -101,9 +101,28 @@
+     assert_eq!(sibling, sibling_after, "the sibling branch is served from the memo");
+     assert_eq!(session.tables.results.len(), entries + 1, "only the edited step is evaluated again");
+ }
+ 
++/// 🌿️ A cure changes only the selected branch and carries no extra material.
+ #[test]
++fn wet_cure_keeps_sibling_branch_and_volume() {
++    let fixture = fixture();
++    let mut concrete = stock(&fixture);
++    concrete.material = Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete);
++    let split = step("split", "stock", ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.5, depth: 4.0, height: 4.0 }, pose: Pose::default() });
++    let cure = step("cure", "split#0", ProcessMeasure::WetCure { duration_seconds: 604800.0, blanket_width: 2.0, blanket_depth: 2.0, pose: Pose::default() });
++    let scene = ProcessWorkingScene { stock: concrete, steps: vec![split, cure] };
++    let mut session = ProcessKernelReplay::new();
++    let before = replay_tree(&mut session, &scene, Some(1)).unwrap();
++    let volume: f64 = before.leaves().map(|piece| piece.volume).sum();
++    let after = replay_tree(&mut session, &scene, None).unwrap();
++    after.require_no_failure().unwrap();
++    assert_eq!(after.leaves().map(|piece| piece.volume).sum::<f64>(), volume);
++    assert_eq!(after.pieces.iter().find(|piece| piece.id == "cure#0").unwrap().curing.unwrap().moist_seconds, 604800.0);
++    assert_eq!(after.pieces.iter().find(|piece| piece.id == "split#1").unwrap().curing.unwrap().moist_seconds, 0.0);
++}
++
++#[test]
+ fn preview_replay_retires_transient_operands_and_memoizes_pieces() {
+     let fixture = fixture();
+     let scene = chain_scene(&fixture);
+     let mut preview = ProcessPreviewReplay::default();
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
+@@ -32,8 +32,30 @@
+     assert_eq!(Process3dInference::infer(&snapshot).expect("valid materialized inference fixture").step_count, 1);
+ }
+ //#endregion 🧪️InferenceLaws
+ 
++/// 💧️ Wet curing passes the input geometry through and advances only a concrete lineage at the cursor.
++#[semio_framework_async_macros::async_test]
++async fn wet_cure_replay_preserves_volume_and_requires_concrete() {
++    use semio_s_artifact_process_process3d_model::snapshot::StockMaterial;
++    let mut scene = ProcessWorkingScene::default();
++    scene.stock.material = Some(StockMaterial::Concrete);
++    scene.steps = vec![ProcessStep { id: "cure".into(), label: "Wet Cure".into(), input: scene.stock.id.clone(), enabled: true, origin: Some(StepOrigin { machine_id: "curingSystem".into(), capability_id: "wetCure".into() }), measure: ProcessMeasure::WetCure { duration_seconds: 604800.0, blanket_width: 2.0, blanket_depth: 2.0, pose: Pose::default() } }];
++    let mut replay = ProcessKernelReplay::new();
++    let before = replay_tree(&mut replay, &scene, Some(0)).unwrap();
++    let before_piece = before.leaves().next().unwrap();
++    let original_volume = before_piece.volume;
++    assert_eq!(before_piece.curing.unwrap().moist_seconds, 0.0);
++    let after = replay_tree(&mut replay, &scene, Some(1)).unwrap();
++    after.require_no_failure().unwrap();
++    let after_piece = after.leaves().next().unwrap();
++    assert_eq!(after_piece.volume, original_volume);
++    assert_eq!(after_piece.curing.unwrap().moist_seconds, 604800.0);
++    scene.stock.material = None;
++    let refused = replay_tree(&mut replay, &scene, Some(1)).unwrap();
++    assert!(refused.require_no_failure().is_err());
++}
++
+ //#region 🧪️KernelReplay
+ fn drill_step(id: &str, radius: f64, depth: f64, pose: Pose) -> ProcessStep {
+     ProcessStep { id: id.into(), label: "Drill".into(), input: "stock".into(), enabled: true, origin: Some(StepOrigin { machine_id: "drill".into(), capability_id: "drill".into() }), measure: ProcessMeasure::Drill { radius, depth, pose } }
+ }
+@@ -62,9 +84,9 @@
+             rules: Vec::new(), duration: CapabilityDuration { setup_seconds: 1.0, seconds_per_cubic_meter: 1.0 },
+         };
+         let remaining = |at| {
+             let scene = ProcessWorkingScene {
+-                stock: Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: stock, depth: stock, height: stock }, pose: Pose::default() },
++                stock: Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: stock, depth: stock, height: stock }, pose: Pose::default() },
+                 steps: vec![ProcessStep { id: "saw".into(), label: machine.into(), input: "stock".into(), enabled: true, origin: None, measure: measure_for_capability(&capability, Some(at)) }],
+             };
+             processed_volume(&scene, None).unwrap()
+         };
+@@ -91,9 +113,9 @@
+     };
+     let stock = number("stockSize");
+     let measure = measure_for_capability(&capability, Some(serde_json::from_value(fixture["position"].clone()).unwrap()));
+     let scene = ProcessWorkingScene {
+-        stock: Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: stock, depth: stock, height: stock }, pose: Pose::default() },
++        stock: Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: stock, depth: stock, height: stock }, pose: Pose::default() },
+         steps: vec![ProcessStep { id: "pocket".into(), label: "Counterbore".into(), input: "stock".into(), enabled: true, origin: None, measure }],
+     };
+     let removed = stock.powi(3) - processed_volume(&scene, None).unwrap();
+     assert!((removed - number("removedVolume")).abs() < number("volumeTolerance"), "expected round pocket volume, got {removed}");
+@@ -143,9 +165,9 @@
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn drill_reduces_volume_below_stock() {
+-    let mut scene = ProcessWorkingScene { stock: Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
++    let mut scene = ProcessWorkingScene { stock: Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
+     let stock_volume = processed_volume(&scene, None).expect("stock volume");
+     scene.steps.push(ProcessStep {
+         id: "drill-1".into(),
+         label: "Drill".into(),
+@@ -159,9 +181,9 @@
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn attach_increases_volume_above_stock() {
+     for _ in 0..32 {
+-        let mut scene = ProcessWorkingScene { stock: Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
++        let mut scene = ProcessWorkingScene { stock: Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
+         let stock_volume = processed_volume(&scene, None).expect("stock volume");
+         scene.steps.push(ProcessStep {
+             id: "attach-1".into(),
+             label: "Attach".into(),
+@@ -176,9 +198,9 @@
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn disabled_step_is_skipped_on_replay() {
+     let mut session = ProcessKernelReplay::new();
+-    let mut scene = ProcessWorkingScene { stock: Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
++    let mut scene = ProcessWorkingScene { stock: Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
+     let stock_volume = session_volume(&mut session, &scene, None);
+     scene.steps.push(ProcessStep { id: "drill-1".into(), label: "Drill".into(), input: "stock".into(), enabled: false, origin: None, measure: ProcessMeasure::Drill { radius: 0.2, depth: 1.0, pose: Pose::default() } });
+     let volume_with_disabled_step = session_volume(&mut session, &scene, None);
+     assert!((volume_with_disabled_step - stock_volume).abs() < 1e-6);
+@@ -186,9 +208,9 @@
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn cursor_zero_yields_stock_volume() {
+     let mut session = ProcessKernelReplay::new();
+-    let mut scene = ProcessWorkingScene { stock: Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
++    let mut scene = ProcessWorkingScene { stock: Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
+     let stock_volume = session_volume(&mut session, &scene, None);
+     scene.steps.push(drill_step("drill-1", 0.2, 1.0, Pose::default()));
+     let volume_at_cursor_zero = session_volume(&mut session, &scene, Some(0));
+     assert!((volume_at_cursor_zero - stock_volume).abs() < 1e-6);
+@@ -236,9 +258,9 @@
+     let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(&snapshot);
+     let expected = ProcessWorkingScene::from_value(exact["scene"].clone()).expect("neutral typed working scene");
+     assert_eq!(scene, expected, "the complete authored demo retains every neutral stock, pose, origin and measure");
+     for row in fixture["poseScalarBits"].as_array().unwrap() {
+-        let position = match &scene.steps[row["step"].as_u64().unwrap() as usize].measure { ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } => &pose.position };
++        let position = match &scene.steps[row["step"].as_u64().unwrap() as usize].measure { ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => &pose.position };
+         assert_eq!(format!("{:016x}", position[row["coordinate"].as_u64().unwrap() as usize].to_bits()), row["bits"].as_str().unwrap());
+     }
+     assert_eq!(scene.steps.len(), 4, "timber fixture steps: {:?}", scene.steps.iter().map(|step| step.id.as_str()).collect::<Vec<_>>());
+     let mut session = ProcessKernelReplay::new();
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/🦀️.rs	
+@@ -80,9 +80,9 @@
+ //#region 🔖️DocumentHelpers
+ fn timeline_fixture() -> semio_s_artifact_process_process3d_model::snapshot::Process3dSnapshot {
+     use semio_s_artifact_process_process3d_model::{snapshot::Pose, snapshot::ProcessMeasure, snapshot::ProcessStep, snapshot::ProcessWorkingScene, snapshot::Stock, snapshot::WorkingSolid, snapshot::Workshop};
+     let step = |id: &str, input: &str| ProcessStep { id: id.into(), label: id.into(), input: input.into(), enabled: true, origin: None, measure: ProcessMeasure::Drill { radius: 0.01, depth: 0.05, pose: Pose::default() } };
+-    let scene = ProcessWorkingScene { stock: Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 0.5, height: 0.25 }, pose: Pose::default() }, steps: vec![step("a", "stock"), step("b", "a#0"), step("c", "b#0"), step("d", "c#0")] };
++    let scene = ProcessWorkingScene { stock: Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 0.5, height: 0.25 }, pose: Pose::default() }, steps: vec![step("a", "stock"), step("b", "a#0"), step("c", "b#0"), step("d", "c#0")] };
+     semio_s_artifact_process_process3d_model::snapshot::process_working_scene_to_snapshot(&scene, Workshop::default())
+ }
+ 
+ fn new_step() -> ProcessStep {
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪵️stock/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪵️stock/🦀️.rs	
+@@ -14,8 +14,9 @@
+     #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+     #[dsl(keyword = "stock")]
+     pub struct SetStock {
+         pub kind: String,
++        pub material: Option<semio_s_artifact_process_process3d_model::snapshot::StockMaterial>,
+     }
+ 
+     /// 🪵️ Swapping the stock kind resets the whole process timeline (steps + cursor), which is a
+     /// whole-document replace, not a targeted edit — no in-history mutation exists for that (see
+@@ -27,9 +28,9 @@
+             "cylinder" => WorkingSolid::Cylinder { radius: 0.3, height: 1.0 },
+             "sphere" => WorkingSolid::Sphere { radius: 0.5 },
+             _ => WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 },
+         };
+-        let stock = Stock { id: fixture.stock_id.clone(), label: process3d_labels(ctx.view_state()?).stock.into(), solid, pose: Pose::default() };
++        let stock = Stock { material: payload.material, id: fixture.stock_id.clone(), label: process3d_labels(ctx.view_state()?).stock.into(), solid, pose: Pose::default() };
+         let scene = ProcessWorkingScene { stock, steps: Vec::new() };
+         let snapshot = process_working_scene_to_snapshot(&scene, fixture.workshop.clone());
+         Ok(Emit { effects: vec![semio_s_artifact_process_process3d_kit::reset_process3d_document_effect(&snapshot)], ..Default::default() })
+     }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️catalogue/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️catalogue/🧪️tests/🔬️unit/🦀️.rs	
+@@ -47,9 +47,9 @@
+             capability
+         }).collect())],
+     };
+     for solid in [box_solid, imported_solid] {
+-        fixture.stock_payload = Stock { id: "stock".into(), label: "Stock".into(), solid, pose: Default::default() };
++        fixture.stock_payload = Stock { material: None, id: "stock".into(), label: "Stock".into(), solid, pose: Default::default() };
+         let rendered = project(&fixture, &TreeWindows::unhosted());
+         let projection: serde_json::Value = serde_json::from_str(&rendered).unwrap();
+         let rows = projection["children"][0]["children"].as_array().unwrap();
+         for (expected, row) in capabilities.iter().zip(rows) {
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs	
+@@ -393,9 +393,9 @@
+         WorkingSolid::ImportedMesh { mesh_url: data_url.into() }
+     } else {
+         return Err(Process3dImportError::MissingSolid);
+     };
+-    let stock = Stock { id: "stock".into(), label: label.into(), solid, pose: Pose::default() };
++    let stock = Stock { material: None, id: "stock".into(), label: label.into(), solid, pose: Pose::default() };
+     Ok(semio_s_artifact_process_process3d_model::snapshot::process_working_scene_to_snapshot(&ProcessWorkingScene { stock, steps: Vec::new() }, Default::default()))
+ }
+ 
+ /// 📥️ Imports a whole process document from its JSON or DSL text, refusing one that does not parse or does not replay;
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json	
+@@ -37,9 +37,10 @@
+     "sphereCut",
+     "boreDrill",
+     "cylinderAttach",
+     "boxAttach",
+-    "sphereAttach"
++    "sphereAttach",
++    "wetCure"
+   ],
+   "solidVariants": [
+     "box",
+     "cylinder",
+@@ -50,9 +51,10 @@
+   ],
+   "measureVariants": [
+     "cut",
+     "drill",
+-    "attach"
++    "attach",
++    "wetCure"
+   ],
+   "stockQuantities": [
+     "width",
+     "depth",
+@@ -78,9 +80,9 @@
+   ],
+   "tableWidths": {
+     "process3_document": 3,
+     "process3_stock_pose": 23,
+-    "process3_stock_payload": 4,
++    "process3_stock_payload": 5,
+     "process3_stock_payload_pose": 23,
+     "process3_solid": 2,
+     "process3_solid_box": 11,
+     "process3_solid_cylinder": 8,
+@@ -112,9 +114,11 @@
+     "process3_recipe_slot_cut": 5,
+     "process3_recipe_sphere_cut": 3,
+     "process3_recipe_sphere_attach": 3,
+     "process3_rule_operand": 5,
+-    "process3_rule_operand_constant": 5
++    "process3_rule_operand_constant": 5,
++    "process3_measure_wet_cure": 11,
++    "process3_recipe_wet_cure": 5
+   },
+   "operandVariants": [
+     "stock",
+     "parameter",
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json	
+@@ -427,8 +427,10 @@
+               "type": "string"
+             }
+           }
+         }
++      ,
++        {"type":"object","additionalProperties":false,"required":["recipe","duration","width","depth"],"properties":{"recipe":{"const":"wetCure"},"duration":{"type":"string","minLength":1},"width":{"type":"string","minLength":1},"depth":{"type":"string","minLength":1}}}
+       ]
+     },
+     "Process3dCapabilityParameter": {
+       "title": "Process3dCapabilityParameter",
+@@ -663,8 +665,10 @@
+         },
+         "pose": {
+           "$ref": "#/$defs/Process3dPose"
+         }
++      ,
++        "material": {"type":"string","enum":["concrete"]}
+       }
+     },
+     "Process3dStepOrigin": {
+       "title": "Process3dStepOrigin",
+@@ -733,8 +737,10 @@
+               "$ref": "#/$defs/Process3dPose"
+             }
+           }
+         }
++      ,
++        {"type":"object","additionalProperties":false,"required":["measure","durationSeconds","blanketWidth","blanketDepth","pose"],"properties":{"measure":{"const":"wetCure"},"durationSeconds":{"type":"number","exclusiveMinimum":0},"blanketWidth":{"type":"number","exclusiveMinimum":0},"blanketDepth":{"type":"number","exclusiveMinimum":0},"pose":{"$ref":"#/$defs/Process3dPose"}}}
+       ]
+     },
+     "Process3dStep": {
+       "title": "Process3dStep",
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🦀️.rs	
+@@ -258,9 +258,9 @@
+                 error("formworkContact", edge(), AtLeast, param("needleRadius"), 1.0, ("The needle would touch the formwork and mark the surface.", "Die Flasche würde die Schalung berühren und die Oberfläche zeichnen.")), warning("formworkDistance", edge(), AtMost, param("insertSpacing"), 0.5, ("The first insertion should be within half the spacing of the formwork.", "Der erste Einstich sollte höchstens den halben Einstichabstand von der Schalung entfernt sein."))],
+             (60.0, 1.0e4))]),
+         machine("curingSystem", ("Curing System", "Nachbehandlungssystem"), ("Wet blankets and curing compound that keep the surface moist while the concrete gains strength.", "Nasse Abdeckungen und Nachbehandlungsmittel, die die Oberfläche feucht halten, während der Beton an Festigkeit gewinnt."), "layers", vec![
+             capability("wetCure", ("Wet Curing Cover", "Feuchthalteabdeckung"), ("Covers the surface with a wet blanket for the curing period; early drying cuts the strength.", "Deckt die Oberfläche für die Nachbehandlungsdauer mit einer nassen Matte ab; frühes Austrocknen mindert die Festigkeit."),
+-                MeasureRecipe::BoxAttach { width: s("blanketWidth"), depth: s("blanketDepth"), height: s("blanketThickness") },
++                MeasureRecipe::WetCure { duration: s("curingDuration"), width: s("blanketWidth"), depth: s("blanketDepth") },
+                 vec![length("blanketWidth", ("Blanket Width", "Mattenbreite"), 2.0, 0.5, 8.0, 0.5), length("blanketDepth", ("Blanket Depth", "Mattentiefe"), 2.0, 0.5, 8.0, 0.5), length("blanketThickness", ("Blanket Thickness", "Mattendicke"), 0.01, 0.002, 0.05, 0.002), parameter("curingDuration", ("Curing Duration", "Nachbehandlungsdauer"), 604800.0, ParameterUnit::Duration, 86400.0, 2419200.0, 21600.0)],
+                 vec![error("curingMinimum", param("curingDuration"), AtLeast, constant(259200.0), 1.0, ("The curing lasts less than 3 days; the surface layer stays weak and dusty.", "Die Nachbehandlung dauert weniger als 3 Tage; die Randzone bleibt schwach und staubig.")), warning("curingRecommended", param("curingDuration"), AtLeast, constant(604800.0), 1.0, ("The curing lasts less than 7 days; slow-hardening cements and cold weather need longer.", "Die Nachbehandlung dauert weniger als 7 Tage; langsam erhärtende Zemente und kaltes Wetter brauchen länger.")), error("coverWidth", param("blanketWidth"), AtLeast, stock(Width), 1.0, ("The blanket is narrower than the element; the edges dry out.", "Die Matte ist schmaler als das Bauteil; die Kanten trocknen aus.")), error("coverDepth", param("blanketDepth"), AtLeast, stock(Depth), 1.0, ("The blanket is shorter than the element; the ends dry out.", "Die Matte ist kürzer als das Bauteil; die Enden trocknen aus.")), warning("thinBlanket", param("blanketThickness"), AtLeast, constant(0.005), 1.0, ("A blanket thinner than 5 mm dries out quickly in wind.", "Eine Matte unter 5 mm trocknet im Wind schnell aus."))],
+                 (120.0, 1.0e3)),
+             capability("curingCompound", ("Curing Compound", "Nachbehandlungsmittel"), ("Sprays a membrane that seals the surface; apply it after the bleed water has gone but before the surface dries.", "Sprüht eine Membran, die die Oberfläche versiegelt; nach dem Verschwinden des Bluten-Wassers, aber vor dem Abtrocknen auftragen."),
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌲️concrete-forest/🗣️.dsl.semio	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌲️concrete-forest/🗣️.dsl.semio	
+@@ -57,9 +57,9 @@
+   parameter id=minGrindDimension
+ }
+ message=en="Stock smallest dimension is below the min grind dimension" de="Werkstück-kleinste Abmessung unterschreitet Minimale Schleifabmessung" } ] duration=setup-seconds=20 seconds-per-cubic-meter=600
+ disc-cut diameter=padDiameter kerf=grindDepth
+-axial } ] } ] stock-pose=position=@-5,-2,0 axis=^0,0,1 angle=0rad stock-payload=id=hexagonal-cut-concrete-forest-left label="Hexagonal Cut Concrete Forest Left" pose=position=@-5,-2,0 axis=^0,0,1 angle=0rad
++axial } ] } ] stock-pose=position=@-5,-2,0 axis=^0,0,1 angle=0rad stock-payload=id=hexagonal-cut-concrete-forest-left material=concrete label="Hexagonal Cut Concrete Forest Left" pose=position=@-5,-2,0 axis=^0,0,1 angle=0rad
+ reference reference-id=hexagonal-cut-concrete-forest-left stock-solid=child_id=stock-brep-64359fd53f3a56a0 target=artifact-id=stock-brep-64359fd53f3a56a0 artifact-kind=s.stdio.semio standard=v1 subset=brep steps=child_id=steps-flow-f110328b651361c7 target=artifact-id=steps-flow-f110328b651361c7 artifact-kind=s.stdio.semio standard=v1 subset=flow step-payloads=[ { id=wall-saw-cut label="Wall Saw Slab Cut" input=hexagonal-cut-concrete-forest-left enabled=true origin=machine-id=wallSaw capability-id=wallCut
+ cut pose=position=@0.40000000000000036,0.3384999999999998,2.84 axis=^0,0,1 angle=0rad
+ box width=0.0045m depth=6m height=0.32m } { id=beam-relief-cut label="Diamond Saw Beam Relief" input="wall-saw-cut#0" enabled=true origin=machine-id=diamondSaw capability-id=crosscut
+ cut pose=position=@0.40000000000000036,0.3380000000000001,2.3475 axis=^0,0,1 angle=0rad
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs	
+@@ -64,9 +64,9 @@
+     let tool_ids = scene.steps.iter().filter_map(|step| {
+         let solid = match &step.measure {
+             ProcessMeasure::Cut { tool, .. } => tool,
+             ProcessMeasure::Attach { component, .. } => component,
+-            ProcessMeasure::Drill { .. } => return None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } => return None,
+         };
+         let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);
+         assert!(loaded.tool_solids.contains(&handle));
+         Some((step.id.clone(), handle.child_id))
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱create-step/🧬️schema/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱create-step/🧬️schema/🔣️.json	
+@@ -1160,8 +1160,170 @@
+                   "en": "Attach",
+                   "de": "Anbau"
+                 }
+               }
++            },
++            {
++              "type": "object",
++              "additionalProperties": false,
++              "required": [
++                "measure",
++                "durationSeconds",
++                "blanketWidth",
++                "blanketDepth",
++                "pose"
++              ],
++              "properties": {
++                "measure": {
++                  "const": "wetCure",
++                  "x-semio-ui": {
++                    "widget": "hidden",
++                    "role": "discriminator",
++                    "label": {
++                      "en": "Operation type",
++                      "de": "Bearbeitungsart"
++                    }
++                  }
++                },
++                "durationSeconds": {
++                  "type": "number",
++                  "exclusiveMinimum": 0,
++                  "x-semio-ui": {
++                    "widget": "stepper",
++                    "role": "value",
++                    "label": {
++                      "en": "Curing duration",
++                      "de": "Nachbehandlungsdauer"
++                    },
++                    "unit": "s"
++                  }
++                },
++                "blanketWidth": {
++                  "type": "number",
++                  "exclusiveMinimum": 0,
++                  "x-semio-ui": {
++                    "widget": "stepper",
++                    "role": "value",
++                    "label": {
++                      "en": "Blanket width",
++                      "de": "Mattenbreite"
++                    },
++                    "unit": "m"
++                  }
++                },
++                "blanketDepth": {
++                  "type": "number",
++                  "exclusiveMinimum": 0,
++                  "x-semio-ui": {
++                    "widget": "stepper",
++                    "role": "value",
++                    "label": {
++                      "en": "Blanket depth",
++                      "de": "Mattentiefe"
++                    },
++                    "unit": "m"
++                  }
++                },
++                "pose": {
++                  "title": "Pose",
++                  "type": "object",
++                  "additionalProperties": false,
++                  "required": [
++                    "position",
++                    "axis",
++                    "angle"
++                  ],
++                  "properties": {
++                    "position": {
++                      "type": "array",
++                      "items": {
++                        "type": "number"
++                      },
++                      "minItems": 3,
++                      "maxItems": 3,
++                      "x-semio-ui": {
++                        "widget": "vector",
++                        "role": "value",
++                        "label": {
++                          "en": "Position",
++                          "de": "Position"
++                        },
++                        "description": {
++                          "en": "Origin of the tool in stock coordinates, in metres.",
++                          "de": "Ursprung des Werkzeugs in Rohteilkoordinaten, in Metern."
++                        },
++                        "unit": "m",
++                        "step": 0.001
++                      }
++                    },
++                    "axis": {
++                      "type": "array",
++                      "items": {
++                        "type": "number"
++                      },
++                      "minItems": 3,
++                      "maxItems": 3,
++                      "x-semio-ui": {
++                        "widget": "vector",
++                        "role": "value",
++                        "label": {
++                          "en": "Rotation Axis",
++                          "de": "Drehachse"
++                        },
++                        "description": {
++                          "en": "Direction the tool rotates about.",
++                          "de": "Richtung, um die sich das Werkzeug dreht."
++                        }
++                      }
++                    },
++                    "angle": {
++                      "type": "number",
++                      "x-semio-ui": {
++                        "widget": "dial",
++                        "role": "value",
++                        "label": {
++                          "en": "Angle",
++                          "de": "Winkel"
++                        },
++                        "description": {
++                          "en": "Counter-clockwise rotation about the axis.",
++                          "de": "Drehung gegen den Uhrzeigersinn um die Achse."
++                        },
++                        "unit": "rad",
++                        "displayUnit": "deg",
++                        "displayFactor": 57.29577951308232,
++                        "step": 0.017453292519943295,
++                        "softMin": -3.141592653589793,
++                        "softMax": 3.141592653589793,
++                        "snaps": [
++                          -3.141592653589793,
++                          -1.5707963267948966,
++                          0,
++                          1.5707963267948966,
++                          3.141592653589793
++                        ]
++                      }
++                    }
++                  },
++                  "x-semio-ui": {
++                    "role": "value",
++                    "label": {
++                      "en": "Pose",
++                      "de": "Lage"
++                    },
++                    "description": {
++                      "en": "Position and axis-angle rotation of the tool.",
++                      "de": "Position und Achse-Winkel-Drehung des Werkzeugs."
++                    }
++                  }
++                }
++              },
++              "x-semio-ui": {
++                "label": {
++                  "en": "Wet curing",
++                  "de": "Feuchtnachbehandlung"
++                }
++              }
+             }
+           ],
+           "x-semio-ui": {
+             "role": "value",
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📐replace-step-measure/🧬️schema/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📐replace-step-measure/🧬️schema/🔣️.json	
+@@ -1082,8 +1082,170 @@
+               "en": "Attach",
+               "de": "Anbau"
+             }
+           }
++        },
++        {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "measure",
++            "durationSeconds",
++            "blanketWidth",
++            "blanketDepth",
++            "pose"
++          ],
++          "properties": {
++            "measure": {
++              "const": "wetCure",
++              "x-semio-ui": {
++                "widget": "hidden",
++                "role": "discriminator",
++                "label": {
++                  "en": "Operation type",
++                  "de": "Bearbeitungsart"
++                }
++              }
++            },
++            "durationSeconds": {
++              "type": "number",
++              "exclusiveMinimum": 0,
++              "x-semio-ui": {
++                "widget": "stepper",
++                "role": "value",
++                "label": {
++                  "en": "Curing duration",
++                  "de": "Nachbehandlungsdauer"
++                },
++                "unit": "s"
++              }
++            },
++            "blanketWidth": {
++              "type": "number",
++              "exclusiveMinimum": 0,
++              "x-semio-ui": {
++                "widget": "stepper",
++                "role": "value",
++                "label": {
++                  "en": "Blanket width",
++                  "de": "Mattenbreite"
++                },
++                "unit": "m"
++              }
++            },
++            "blanketDepth": {
++              "type": "number",
++              "exclusiveMinimum": 0,
++              "x-semio-ui": {
++                "widget": "stepper",
++                "role": "value",
++                "label": {
++                  "en": "Blanket depth",
++                  "de": "Mattentiefe"
++                },
++                "unit": "m"
++              }
++            },
++            "pose": {
++              "title": "Pose",
++              "type": "object",
++              "additionalProperties": false,
++              "required": [
++                "position",
++                "axis",
++                "angle"
++              ],
++              "properties": {
++                "position": {
++                  "type": "array",
++                  "items": {
++                    "type": "number"
++                  },
++                  "minItems": 3,
++                  "maxItems": 3,
++                  "x-semio-ui": {
++                    "widget": "vector",
++                    "role": "value",
++                    "label": {
++                      "en": "Position",
++                      "de": "Position"
++                    },
++                    "description": {
++                      "en": "Origin of the tool in stock coordinates, in metres.",
++                      "de": "Ursprung des Werkzeugs in Rohteilkoordinaten, in Metern."
++                    },
++                    "unit": "m",
++                    "step": 0.001
++                  }
++                },
++                "axis": {
++                  "type": "array",
++                  "items": {
++                    "type": "number"
++                  },
++                  "minItems": 3,
++                  "maxItems": 3,
++                  "x-semio-ui": {
++                    "widget": "vector",
++                    "role": "value",
++                    "label": {
++                      "en": "Rotation Axis",
++                      "de": "Drehachse"
++                    },
++                    "description": {
++                      "en": "Direction the tool rotates about.",
++                      "de": "Richtung, um die sich das Werkzeug dreht."
++                    }
++                  }
++                },
++                "angle": {
++                  "type": "number",
++                  "x-semio-ui": {
++                    "widget": "dial",
++                    "role": "value",
++                    "label": {
++                      "en": "Angle",
++                      "de": "Winkel"
++                    },
++                    "description": {
++                      "en": "Counter-clockwise rotation about the axis.",
++                      "de": "Drehung gegen den Uhrzeigersinn um die Achse."
++                    },
++                    "unit": "rad",
++                    "displayUnit": "deg",
++                    "displayFactor": 57.29577951308232,
++                    "step": 0.017453292519943295,
++                    "softMin": -3.141592653589793,
++                    "softMax": 3.141592653589793,
++                    "snaps": [
++                      -3.141592653589793,
++                      -1.5707963267948966,
++                      0,
++                      1.5707963267948966,
++                      3.141592653589793
++                    ]
++                  }
++                }
++              },
++              "x-semio-ui": {
++                "role": "value",
++                "label": {
++                  "en": "Pose",
++                  "de": "Lage"
++                },
++                "description": {
++                  "en": "Position and axis-angle rotation of the tool.",
++                  "de": "Position und Achse-Winkel-Drehung des Werkzeugs."
++                }
++              }
++            }
++          },
++          "x-semio-ui": {
++            "label": {
++              "en": "Wet curing",
++              "de": "Feuchtnachbehandlung"
++            }
++          }
+         }
+       ],
+       "x-semio-ui": {
+         "role": "value",
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏭create-machine/🧬️schema/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏭create-machine/🧬️schema/🔣️.json	
+@@ -806,8 +806,35 @@
+                         "en": "Sphere attach",
+                         "de": "Kugelanbau"
+                       }
+                     }
++                  },
++                  {
++                    "type": "object",
++                    "additionalProperties": false,
++                    "required": [
++                      "recipe",
++                      "duration",
++                      "width",
++                      "depth"
++                    ],
++                    "properties": {
++                      "recipe": {
++                        "const": "wetCure"
++                      },
++                      "duration": {
++                        "type": "string",
++                        "minLength": 1
++                      },
++                      "width": {
++                        "type": "string",
++                        "minLength": 1
++                      },
++                      "depth": {
++                        "type": "string",
++                        "minLength": 1
++                      }
++                    }
+                   }
+                 ],
+                 "x-semio-ui": {
+                   "role": "value",
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁replace-machine/🧬️schema/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁replace-machine/🧬️schema/🔣️.json	
+@@ -722,8 +722,35 @@
+                     "en": "Sphere attach",
+                     "de": "Kugelanbau"
+                   }
+                 }
++              },
++              {
++                "type": "object",
++                "additionalProperties": false,
++                "required": [
++                  "recipe",
++                  "duration",
++                  "width",
++                  "depth"
++                ],
++                "properties": {
++                  "recipe": {
++                    "const": "wetCure"
++                  },
++                  "duration": {
++                    "type": "string",
++                    "minLength": 1
++                  },
++                  "width": {
++                    "type": "string",
++                    "minLength": 1
++                  },
++                  "depth": {
++                    "type": "string",
++                    "minLength": 1
++                  }
++                }
+               }
+             ],
+             "x-semio-ui": {
+               "role": "value",
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs	
+@@ -34,9 +34,9 @@
+         },
+         PROCESS_3D_PLAY_BODY_ARTIFACT => document_panel::render(doc, config.resolved_up_to, config.isolated_piece.as_deref(), labels, &windows, document.parent_document_id()).map(semio_plugin::built_to_component_tree),
+         PROCESS_3D_PLAY_BODY_CATALOGUE => catalogue::render(doc, &config.contributions_json, labels, &windows).map(semio_plugin::built_to_component_tree),
+         PROCESS_3D_PLAY_BODY_WORKSHOP => workshop_panel::render(doc, &config.contributions_json, labels, &windows).map(semio_plugin::built_to_component_tree),
+-        PROCESS_3D_PLAY_BODY_INSPECTION => inspection::render(doc, selected_ids, labels, &windows).map(semio_plugin::built_to_component_tree),
++        PROCESS_3D_PLAY_BODY_INSPECTION => inspection::render(doc, selected_ids, config.resolved_up_to, labels, &windows).map(semio_plugin::built_to_component_tree),
+         _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
+     }
+ }
+ 
+@@ -356,9 +356,16 @@
+             "setStepEnabled" => Ok(Process3dCommand::SetStepEnabled(set_step_enabled::SetStepEnabled {
+                 id: required_text(&["id"])?,
+                 enabled: field("enabled").and_then(DslValue::as_bool).ok_or_else(|| process3d_action_fault(action, "requires the boolean 'enabled' it sets"))?,
+             })),
+-            "setStock" => Ok(Process3dCommand::SetStock(set_stock::SetStock { kind: string_field("kind").or_else(|| string_field("value")).unwrap_or_else(|| "box".into()) })),
++            "setStock" => {
++                let material = match string_field("material").as_deref() {
++                    None | Some("unspecified") => None,
++                    Some("concrete") => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete),
++                    Some(_) => return Err(process3d_action_fault(action, "unknown stock material")),
++                };
++                Ok(Process3dCommand::SetStock(set_stock::SetStock { kind: string_field("kind").or_else(|| string_field("value")).unwrap_or_else(|| "box".into()), material }))
++            },
+             "patchInspector" => Ok(Process3dCommand::PatchInspector(patch_inspector::PatchInspector {
+                 target: required_text(&["target"])?,
+                 field: required_text(&["field"])?,
+                 number: number_field("number").or_else(|| number_field("value")),
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	
+@@ -385,8 +385,12 @@
+                     ActionArgOption::new("box", LocalizedLabel::native("Box", "Quader")),
+                     ActionArgOption::new("cylinder", LocalizedLabel::native("Cylinder", "Zylinder")),
+                     ActionArgOption::new("sphere", LocalizedLabel::native("Sphere", "Kugel")),
+                 ]).default_value(&"box"),
++                ActionArgDef::select("material", LocalizedLabel::native("Material", "Material"), vec![
++                    ActionArgOption::new("unspecified", LocalizedLabel::native("Unspecified", "Nicht angegeben")),
++                    ActionArgOption::new("concrete", LocalizedLabel::native("Concrete", "Beton")),
++                ]).default_value(&"unspecified"),
+             ])
+             .command_args("setActiveExample", vec![
+                 ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![
+                     ActionArgOption::new(PROCESS3D_EXAMPLE_DEMO, LocalizedLabel::native("Timber Beam Joinery", "Holzbalkenverbindung")),
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎮️interaction-behavior/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎮️interaction-behavior/🦀️.rs	
+@@ -61,9 +61,9 @@
+ /// publishes a typed document load, which the in-process harness does not apply to its own store.
+ #[semio_framework_async_macros::async_test]
+ async fn arg_form_set_stock_emits_ops_reading_kind_arg() {
+     let mut app = app();
+-    let result = dispatch(&mut app, Process3dCommand::SetStock(set_stock::SetStock { kind: "cylinder".into() }));
++    let result = dispatch(&mut app, Process3dCommand::SetStock(set_stock::SetStock { kind: "cylinder".into(), material: None }));
+     assert!(result.mutations.is_empty(), "setStock replaces the whole document via an effect, not in-history mutations");
+     let (pack, origin) = result.requested_effects.iter().find_map(|effect| match effect {
+         Effect::LoadOperationDocument { pack, origin, .. } => Some((pack, origin)),
+         _ => None,
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧵️command-surface/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧵️command-surface/🦀️.rs	
+@@ -83,9 +83,19 @@
+         }
+     }
+ }
+ 
++/// 🧱️ Stock creation accepts explicit concrete and refuses unknown material names.
++fn stock_action_selects_declared_material() {
++    let args = DslValue::from(&serde_json::json!({"kind":"box", "material":"concrete"}));
++    let command = Process3dPlayApp::command_from_action("setStock", &mut Some(args), &mut None).unwrap();
++    assert!(matches!(command, Process3dCommand::SetStock(set_stock::SetStock { material: Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete), .. })));
++    let invalid = DslValue::from(&serde_json::json!({"kind":"box", "material":"unknown"}));
++    assert!(Process3dPlayApp::command_from_action("setStock", &mut Some(invalid), &mut None).is_err());
++}
++
+ #[test]
++#[test]
+ fn retained_route_dispositions_are_exact_and_exhaustive() {
+     use semio_framework::{ToolCancellationPolicy, ToolExecutionShape};
+ 
+     let mut ids = PROCESS3D_BOUNDED_TOOL_IDS.iter().chain(PROCESS3D_MODEL_IMPORT_TOOL_IDS).chain(PROCESS3D_RESUMABLE_TOOL_IDS).copied().collect::<Vec<_>>();
+@@ -394,9 +404,9 @@
+                 measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.1, depth: 0.1, height: 0.1 }, pose: semio_s_artifact_process_process3d_model::snapshot::Pose::default() },
+             }),
+         }),
+         Process3dCommand::SetStepEnabled(set_step_enabled::SetStepEnabled { id: "cut-1".into(), enabled: false }),
+-        Process3dCommand::SetStock(set_stock::SetStock { kind: "cylinder".into() }),
++        Process3dCommand::SetStock(set_stock::SetStock { kind: "cylinder".into(), material: None }),
+         Process3dCommand::PatchInspector(patch_inspector::PatchInspector { target: "beam".into(), field: "width".into(), number: Some(1.5), text: None }),
+         Process3dCommand::SetCursor(set_cursor::SetCursor { value: Some(3) }),
+         Process3dCommand::StepCursor(step_cursor::StepCursor { delta: -1 }),
+         Process3dCommand::StepCursorBack(step_cursor_back::StepCursorBack {}),
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧪️tests/🔬️retained-mounted-laws/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧪️tests/🔬️retained-mounted-laws/🦀️.rs	
+@@ -54,14 +54,16 @@
+                     capability("box", MeasureRecipe::BoxAttach { width: "first".into(), depth: "second".into(), height: "third".into() }),
+                     capability("slot", MeasureRecipe::SlotCut { width: "first".into(), length: "second".into(), depth: "third".into() }),
+                     capability("sphere-cut", MeasureRecipe::SphereCut { radius: "first".into() }),
+                     capability("sphere-attach", MeasureRecipe::SphereAttach { radius: "first".into() }),
++                    capability("wet-cure", MeasureRecipe::WetCure { duration: "first".into(), width: "second".into(), depth: "third".into() }),
+                 ],
+             },
+             WorkshopMachine { id: "bare".into(), label: text("Bare"), description: text("Bare description"), icon_id: "plus".into(), catalog_id: None, capabilities: Vec::new() },
+         ],
+     };
+     snapshot.stock_payload.solid = WorkingSolid::ImportedMesh { mesh_url: "mesh.glb".into() };
++    snapshot.stock_payload.material = Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete);
+     snapshot.stock_label = "Stock ünïcode".into();
+     snapshot.step_payloads = vec![
+         ProcessStep {
+             id: "box".into(),
+@@ -74,8 +76,9 @@
+         ProcessStep { id: "sphere".into(), label: "Sphere".into(), input: "stock".into(), enabled: true, origin: None, measure: ProcessMeasure::Attach { component: WorkingSolid::Sphere { radius: 1.0 }, pose: Pose::default() } },
+         ProcessStep { id: "solid".into(), label: "Solid".into(), input: "stock".into(), enabled: false, origin: None, measure: ProcessMeasure::Attach { component: semio_s_artifact_process_process3d_model::snapshot::pack_imported_brep(&semio_s_artifact_process_process3d_model::snapshot::brep_snapshot_for_working_solid(&WorkingSolid::Sphere { radius: 0.5 })).expect("exact sphere fixture"), pose: Pose::default() } },
+         ProcessStep { id: "reference".into(), label: "Reference".into(), input: "stock".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Reference { reference_id: "ref-1".into() }, pose: Pose::default() } },
+         ProcessStep { id: "drill".into(), label: "Drill".into(), input: "stock".into(), enabled: true, origin: None, measure: ProcessMeasure::Drill { radius: 0.2, depth: 0.4, pose: Pose::default() } },
++        ProcessStep { id: "wet-cure".into(), label: "Wet Cure".into(), input: "stock".into(), enabled: true, origin: Some(StepOrigin { machine_id: "curingSystem".into(), capability_id: "wetCure".into() }), measure: ProcessMeasure::WetCure { duration_seconds: 604800.0, blanket_width: 2.0, blanket_depth: 2.0, pose: Pose::default() } },
+     ];
+     let mut input = snapshot.stock_id.clone();
+     for step in &mut snapshot.step_payloads {
+         step.input = std::mem::replace(&mut input, piece_id(&step.id, 0));
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs	
+@@ -171,9 +171,9 @@
+     let fixture = saw_fixture(0.05);
+     let labels = semio_s_artifact_process_process3d_kit::editor::process3d::terminology::process3d_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
+     let section = "process3d-play-inspector.capability.cut";
+     let project = |windows: &TreeWindows<'_>| {
+-        let node = render(&fixture, &["machine:saw".to_string()], labels, windows).expect("inspector renders");
++        let node = render(&fixture, &["machine:saw".to_string()], None, labels, windows).expect("inspector renders");
+         semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("inspector projection")
+     };
+ 
+     let closed = project(&TreeWindows::unhosted());
+@@ -336,9 +336,9 @@
+         tree_windows: vec![TreeWindowRequest { body_key: PROCESS_3D_PLAY_BODY_INSPECTION.into(), node_key: "process3d-play-inspector.capability.cut".into(), open: Some(open), offset: 0, rows: 64 }],
+         ..ViewModel::new(locale, semio_ui_locale::Terminology::Native)
+     };
+     let labels = semio_s_artifact_process_process3d_kit::editor::process3d::terminology::process3d_labels(&view);
+-    let node = render(fixture, &[selected.to_string()], labels, &TreeWindows::for_body(&view, PROCESS_3D_PLAY_BODY_INSPECTION)).expect("inspector renders");
++    let node = render(fixture, &[selected.to_string()], None, labels, &TreeWindows::for_body(&view, PROCESS_3D_PLAY_BODY_INSPECTION)).expect("inspector renders");
+     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("inspector projection");
+     serde_json::from_str(&json).expect("inspector projection json")
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔧️capability-recipes/🧩️law/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔧️capability-recipes/🧩️law/🦀️.rs	
+@@ -87,9 +87,10 @@
+         for machine in machines {
+             for capability in &machine.capabilities {
+                 let name = format!("{catalog_id} | {} | {}", machine.id, capability.id);
+                 let [width, depth, height] = stock_satisfying_rules(capability);
+-                let stock = Stock { solid: WorkingSolid::Box { width, depth, height }, ..Stock::default() };
++                let material = matches!(&capability.recipe, MeasureRecipe::WetCure { .. }).then_some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete);
++                let stock = Stock { material, solid: WorkingSolid::Box { width, depth, height }, ..Stock::default() };
+                 let context = validation_context_for_stock(&stock).expect("box stock extent");
+                 let mut outcomes = parameter_range_outcomes(capability);
+                 outcomes.extend(evaluate_capability(capability, &context));
+                 if blocks(&outcomes) {
+@@ -97,21 +98,22 @@
+                     continue;
+                 }
+                 let measure = measure_for_capability(capability, Some([0.0, 0.0, height / 2.0]));
+                 let additive = matches!(measure, ProcessMeasure::Attach { .. });
++                let curing = matches!(measure, ProcessMeasure::WetCure { .. });
+                 let scene = ProcessWorkingScene { stock, steps: vec![ProcessStep { id: "step".into(), label: "Step".into(), input: "stock".into(), enabled: true, origin: None, measure }] };
+                 let (before, after, mesh) = (processed_volume(&scene, Some(0)), processed_volume(&scene, Some(1)), processed_mesh(&scene, None));
+                 let (Ok(before), Ok(after), Ok(Some(_))) = (&before, &after, &mesh) else {
+                     failures.push(format!("{name}: preview failed: before {before:?}, after {after:?}, mesh {:?}", mesh.map(|mesh| mesh.is_some())));
+-                    table.push(format!("| {catalog_id} | {} | {} | {} | FAIL preview | |", machine.id, capability.id, if additive { "increase" } else { "decrease" }));
++                    table.push(format!("| {catalog_id} | {} | {} | {} | FAIL preview | |", machine.id, capability.id, if curing { "unchanged" } else if additive { "increase" } else { "decrease" }));
+                     continue;
+                 };
+                 let delta = after - before;
+-                let correct = if additive { delta > before * 1e-9 } else { delta < -before * 1e-9 };
++                let correct = if curing { delta.abs() <= before * 1e-9 } else if additive { delta > before * 1e-9 } else { delta < -before * 1e-9 };
+                 if !correct {
+-                    failures.push(format!("{name}: expected {}, volume {before} -> {after}", if additive { "increase" } else { "decrease" }));
++                    failures.push(format!("{name}: expected {}, volume {before} -> {after}", if curing { "unchanged" } else if additive { "increase" } else { "decrease" }));
+                 }
+-                table.push(format!("| {catalog_id} | {} | {} | {} | {} stock {width}x{depth}x{height}, {before:.6e} -> {after:.6e}, delta {delta:.3e} | |", machine.id, capability.id, if additive { "increase" } else { "decrease" }, if correct { "ok" } else { "FAIL" }));
++                table.push(format!("| {catalog_id} | {} | {} | {} | {} stock {width}x{depth}x{height}, {before:.6e} -> {after:.6e}, delta {delta:.3e} | |", machine.id, capability.id, if curing { "unchanged" } else if additive { "increase" } else { "decrease" }, if correct { "ok" } else { "FAIL" }));
+             }
+         }
+     }
+     for row in &table {
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛠️workshop/🧪️tests/🔬️unit/🧩️contributions/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛠️workshop/🧪️tests/🔬️unit/🧩️contributions/🦀️.rs	
+@@ -203,8 +203,10 @@
+ 
+     let (pack, extensions) = shipped_extension_inputs();
+     let mut app = context::unseeded_app_with_registry();
+     context::install_contributions(&mut app, pack);
++    settled_action(&mut app, "setStock", Some(&DslValue::object([("kind".into(), DslValue::String("box".into())), ("material".into(), DslValue::String("concrete".into()))])));
++    assert_eq!(app.snapshot().expect("concrete stock").stock_payload.material, Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete));
+     let stock_id = app.snapshot().expect("document").stock_id.clone();
+     let patch = |app: &mut context::Process3dApp, target: &str, field: &str, value: f64| {
+         let args = DslValue::object([("target".into(), DslValue::String(target.into())), ("field".into(), DslValue::String(field.into())), ("value".into(), DslValue::float(value))]);
+         settled_action(app, "patchInspector", Some(&args));
+@@ -244,17 +246,17 @@
+                 let scene = ProcessWorkingScene { stock: full.stock.clone(), steps: vec![full.steps[before_steps].clone()] };
+                 let removal = DslValue::object([("id".into(), DslValue::String(full.steps[before_steps].id.clone()))]);
+                 settled_action(&mut app, "removeStep", Some(&removal));
+                 let (expected, before, after) = match (processed_volume(&scene, Some(0)), processed_volume(&scene, Some(1)), processed_mesh(&scene, None)) {
+-                    (Ok(before), Ok(after), Ok(Some(_))) => (if matches!(scene.steps[0].measure, ProcessMeasure::Attach { .. }) { "increase" } else { "decrease" }, before, after),
++                    (Ok(before), Ok(after), Ok(Some(_))) => (if matches!(scene.steps[0].measure, ProcessMeasure::WetCure { .. }) { "unchanged" } else if matches!(scene.steps[0].measure, ProcessMeasure::Attach { .. }) { "increase" } else { "decrease" }, before, after),
+                     (before, after, mesh) => {
+                         failures.push(format!("{name}: preview failed: before {before:?}, after {after:?}, mesh {:?}", mesh.map(|mesh| mesh.is_some())));
+                         table.push(format!("| {catalog_id} | {} | {} | preview | FAIL preview {before:?} {after:?} | |", machine.id, capability.id));
+                         continue;
+                     }
+                 };
+                 let delta = after - before;
+-                let correct = if expected == "increase" { delta > before * 1e-9 } else { delta < -before * 1e-9 };
++                let correct = if expected == "unchanged" { delta.abs() <= before * 1e-9 } else if expected == "increase" { delta > before * 1e-9 } else { delta < -before * 1e-9 };
+                 if !correct {
+                     failures.push(format!("{name}: expected {expected}, volume {before} -> {after}"));
+                 }
+                 table.push(format!("| {catalog_id} | {} | {} | {expected} | {} {before:.6e} -> {after:.6e} | |", machine.id, capability.id, if correct { "ok" } else { "FAIL" }));
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs	
+@@ -182,8 +182,9 @@
+             && stock.id == snapshot.stock_id
+             && stock.label == snapshot.stock_label
+             && stock.pose == snapshot.stock_pose
+             && stock.solid == snapshot.stock_payload.solid
++            && stock.material == snapshot.stock_payload.material
+             && entry.scene.steps == snapshot.step_payloads
+     }) {
+         return read(&entry);
+     }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️curing/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️curing/🦀️.rs	
+@@ -5,8 +5,15 @@
+ pub struct ConcreteCuringState {
+     pub moist_seconds: f64,
+ }
+ 
++/// 📐️ Tests a centered axis-aligned blanket against the input footprint.
++pub fn covers_aligned_footprint(input_center: [f64; 2], input_extent: [f64; 2], blanket_center: [f64; 2], blanket_extent: [f64; 2]) -> bool {
++    input_center.into_iter().chain(input_extent).chain(blanket_center).chain(blanket_extent).all(f64::is_finite)
++        && input_extent.into_iter().chain(blanket_extent).all(|value| value > 0.0)
++        && (0..2).all(|axis| (input_center[axis] - blanket_center[axis]).abs() + input_extent[axis] / 2.0 <= blanket_extent[axis] / 2.0)
++}
++
+ /// ⏱️ Applies an enabled wet-curing duration without inferring strength or changing geometry.
+ pub fn advance_wet_cure(state: ConcreteCuringState, duration_seconds: f64, enabled: bool) -> Option<ConcreteCuringState> {
+     if !state.moist_seconds.is_finite() || state.moist_seconds < 0.0 || !duration_seconds.is_finite() || duration_seconds <= 0.0 {
+         return None;
+@@ -44,8 +51,10 @@
+         let steps: Vec<WetCureStep> = fixture["timeline"]["steps"].as_array().unwrap().iter().map(|step| WetCureStep { index: step["index"].as_u64().unwrap() as usize, duration_seconds: step["durationSeconds"].as_f64().unwrap(), enabled: step["enabled"].as_bool().unwrap() }).collect();
+         for cursor in fixture["timeline"]["cursors"].as_array().unwrap() {
+             assert_eq!(replay_lineage_wet_curing(ConcreteCuringState::default(), &steps, cursor["index"].as_u64().unwrap() as usize).unwrap().moist_seconds, cursor["expectedMoistCuringSeconds"].as_f64().unwrap());
+         }
++        assert!(covers_aligned_footprint([0.0, 0.0], [1.0, 1.0], [0.0, 0.0], [2.0, 2.0]));
++        assert!(!covers_aligned_footprint([0.0, 0.0], [1.0, 1.0], [1.0, 0.0], [2.0, 2.0]));
+         assert!(advance_wet_cure(ConcreteCuringState::default(), f64::NAN, true).is_none());
+         assert!(advance_wet_cure(ConcreteCuringState::default(), 0.0, true).is_none());
+         assert!(advance_wet_cure(ConcreteCuringState { moist_seconds: -1.0 }, 1.0, true).is_none());
+         assert!(advance_wet_cure(ConcreteCuringState { moist_seconds: f64::MAX }, f64::MAX, true).is_none());

@@ -1,0 +1,26 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️xml-input/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️xml-input/🦀️.rs
+@@ -61,7 +61,6 @@
+         if self.cancelled { return Err("SVG XML input cancelled".into()); }
+         if let Some(error) = &self.failure { return Err(error.clone()); }
+         let document = self.binding.as_mut().ok_or("SVG binding has not started")?.take()?;
+-        self.binding = None;
+         Ok(document)
+     }
+     /// 🎨️ Binds the completed XML tree to SVG in one synchronous operation.
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️xml-input/🧪️binding.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️xml-input/🧪️binding.rs
+@@ -50,3 +50,13 @@
+     assert!(input.advance_binding(1).is_err());
+     assert!(input.take_bound().is_err());
+ }
++
++#[test]
++fn bound_document_handoff_retains_binder_for_owned_close(){
++    let mut input=super::SvgXmlInput::new("<svg/>".into());
++    while !input.advance(8).unwrap().ready {}
++    input.begin_binding().unwrap();while !input.advance_binding(1).unwrap() {}
++    let document=input.take_bound().unwrap();
++    assert!(document.root.is_some());assert!(input.binding.is_some());
++    assert!(input.take_bound().is_err());
++}

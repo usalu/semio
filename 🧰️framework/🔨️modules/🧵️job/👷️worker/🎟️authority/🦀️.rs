@@ -192,6 +192,12 @@ impl<J> OriginalWorkerJobAuthority<J>{
 }
 impl<J:InteractiveJob> OriginalWorkerJobAuthority<J>{
  pub fn outcome(&self)->Result<Option<JobOutcomeView<'_>>,ValueError>{self.original.outcome()}
+ /// 📦️ Transfers the still-unacknowledged completed payload from its exact checked-out producer.
+ pub fn take_completed_payload(&mut self, output: &mut Option<RetainedJobPayload>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+  self.validate_original_caller(cx)?;
+  if output.is_some() || !matches!(self.original.outcome()?, Some(JobOutcomeView::Complete { output: Some(_), .. })) { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "original completed payload requires its unacknowledged outcome").into()); }
+  self.original.job.original_mut().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "original completed producer is absent"))?.take_completed_payload(output, cx)
+ }
  pub fn register_close_wake(&self,waker:&Waker)->bool{self.original.register_close_wake(waker)}
  pub fn validate_original_caller(&self,cx:&StepContext<'_>)->Result<(),ValueError>{let original=self.original.params.as_ref().expect("admitted authority retains original parameters");if original.operation!=cx.operation()||original.generation!=cx.generation()||!original.cancel.is_same_node(cx.original_cancel_token())||!std::ptr::fn_addr_eq(original.now_us,cx.clock_source()){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original callback requires its admitted business identity, cancellation and issuer clock"))}if self.original.retained_receipt_pending{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original callback receipt still belongs to its prior recipient"))}Ok(())}
  pub fn step_on_original_caller(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.original.step_on_original_caller(cx)}

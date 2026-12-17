@@ -1,0 +1,55 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧪️tests/🔬️unit/🦀️.rs	
+@@ -12,6 +12,7 @@
+         MeasureRecipe::BoreDrill { radius, depth } => vec![radius, depth],
+         MeasureRecipe::CylinderAttach { radius, length } => vec![radius, length],
+         MeasureRecipe::BoxAttach { width, depth, height } => vec![width, depth, height],
++        MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧪️tests/🔬️unit/🦀️.rs	
+@@ -12,6 +12,7 @@
+         MeasureRecipe::BoreDrill { radius, depth } => vec![radius, depth],
+         MeasureRecipe::CylinderAttach { radius, length } => vec![radius, length],
+         MeasureRecipe::BoxAttach { width, depth, height } => vec![width, depth, height],
++        MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧪️tests/🔬️unit/🦀️.rs	
+@@ -12,6 +12,7 @@
+         MeasureRecipe::BoreDrill { radius, depth } => vec![radius, depth],
+         MeasureRecipe::CylinderAttach { radius, length } => vec![radius, length],
+         MeasureRecipe::BoxAttach { width, depth, height } => vec![width, depth, height],
++        MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧪️tests/🔬️unit/🦀️.rs	
+@@ -12,6 +12,7 @@
+         MeasureRecipe::BoreDrill { radius, depth } => vec![radius, depth],
+         MeasureRecipe::CylinderAttach { radius, length } => vec![radius, length],
+         MeasureRecipe::BoxAttach { width, depth, height } => vec![width, depth, height],
++        MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs	
+@@ -108,6 +108,7 @@
+     let parts: [&str; 3] = match recipe {
+         MeasureRecipe::SlotCut { width, length, depth } => [width, length, depth],
+         MeasureRecipe::SphereCut { radius } | MeasureRecipe::SphereAttach { radius } => [radius, "", ""],
++        MeasureRecipe::WetCure { duration, width, depth } => [duration, width, depth],
+         MeasureRecipe::DiscCut { diameter, kerf, orientation } => [diameter, kerf, match orientation { semio_s_artifact_process_process3d_model::snapshot::DiscOrientation::Bevel { angle } | semio_s_artifact_process_process3d_model::snapshot::DiscOrientation::Miter { angle } => angle, _ => "" }],
+         MeasureRecipe::BladeCut { kerf, length, depth } => [kerf, length, depth],
+         MeasureRecipe::PocketCut { diameter, depth } => [diameter, depth, ""],

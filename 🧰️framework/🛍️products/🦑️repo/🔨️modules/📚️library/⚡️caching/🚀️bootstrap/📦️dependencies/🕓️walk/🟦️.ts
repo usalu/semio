@@ -33,6 +33,10 @@ export function ownershipWalkTickV1(state:OwnershipWalkStateV1,input:Readonly<{n
  return{state:next,...report===undefined?{}:{report},...checkpoint?{checkpoint:true as const}:{}};
 }
 
+/** ⏱️ Decides whether the continuation of the walk pays for its custody check, its progress publication and its yield to the event loop: the first call and then at most once per `advanceMilliseconds`, because a callback at every 64 steps made each step wait for a busy event loop (544 steps per second lately against 10 000 on an idle one) while the walk itself already stops at once when cancelled. A pure function.
+ * @see ./🧪️tests/🐍️.py */
+export const ownershipWalkAdvanceDueV1=(lastMs:number|null,nowMs:number,policy:typeof OWNERSHIP_WALK_POLICY_V1=OWNERSHIP_WALK_POLICY_V1):boolean=>lastMs===null||nowMs-lastMs>=policy.advanceMilliseconds;
+
 /** 🗣️ The report as a human line in the language of the user. */
 export function ownershipWalkLineV1(report:OwnershipWalkReportV1,language:"en"|"de"):string{
  return OWNERSHIP_WALK_TEXTS_V1[language].report.replace("{count}",String(report.completedOperations)).replace("{seconds}",String(report.elapsedSeconds)).replace("{rate}",String(report.perSecond)).replace("{recent}",String(report.recentPerSecond)).replace("{operation}",report.operation);

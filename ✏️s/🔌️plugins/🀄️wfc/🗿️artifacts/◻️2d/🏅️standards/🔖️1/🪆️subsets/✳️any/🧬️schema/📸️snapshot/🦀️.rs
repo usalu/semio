@@ -223,6 +223,20 @@ pub enum Wfc2dRestartKind {
     Luby,
 }
 
+impl Wfc2dHeuristic {
+    /// 🔤️ The canonical token used by the text and sqlite codecs.
+    pub const fn as_str(self) -> &'static str { match self { Self::Mrv => "mrv", Self::WeightedEntropy => "weighted-entropy", Self::Scanline => "scanline" } }
+    /// 🛬️ Resolves one canonical solver token.
+    pub fn from_token(value: &str) -> Result<Self, &'static str> { match value { "mrv" => Ok(Self::Mrv), "weighted-entropy" => Ok(Self::WeightedEntropy), "scanline" => Ok(Self::Scanline), _ => Err("wfc2d solver heuristic differs") } }
+}
+
+impl Wfc2dRestartKind {
+    /// 🔤️ The canonical token used by the text and sqlite codecs.
+    pub const fn as_str(self) -> &'static str { match self { Self::Never => "never", Self::Fixed => "fixed", Self::Geometric => "geometric", Self::Luby => "luby" } }
+    /// 🛬️ Resolves one canonical restart token.
+    pub fn from_token(value: &str) -> Result<Self, &'static str> { match value { "never" => Ok(Self::Never), "fixed" => Ok(Self::Fixed), "geometric" => Ok(Self::Geometric), "luby" => Ok(Self::Luby), _ => Err("wfc2d solver restart kind differs") } }
+}
+
 /// 🔁️ The restart schedule: `base` is the budget unit of `fixed`/`geometric`/`luby`, `factor` the growth of `geometric`.
 #[derive(Clone, Copy, Debug, PartialEq, Default, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -255,6 +269,13 @@ impl Default for Wfc2dSolver {
 }
 
 impl Wfc2dSolver {
+    /// 🧩️ Builds a validated solver from the flat document fields.
+    pub fn from_parts(heuristic: &str, max_backtracks: Option<u64>, kind: &str, base: Option<u64>, factor: Option<f64>, max_attempts: u64) -> Result<Self, &'static str> {
+        let solver = Self { heuristic: Wfc2dHeuristic::from_token(heuristic)?, max_backtracks, restart: Wfc2dRestart { kind: Wfc2dRestartKind::from_token(kind)?, base, factor }, max_attempts: u32::try_from(max_attempts).map_err(|_| "wfc2d solver maxAttempts exceeds u32")? };
+        solver.validate()?;
+        Ok(solver)
+    }
+
     /// ✅ `maxAttempts >= 1`; `never` carries no `base`/`factor`; `fixed`/`luby` carry `base >= 1` only; `geometric` carries `base >= 1` and a finite `factor > 1`.
     pub fn validate(&self) -> Result<(), &'static str> {
         if self.max_attempts == 0 {
@@ -271,69 +292,34 @@ impl Wfc2dSolver {
         }
     }
 
-    /// 🧩 Assembles settings from their flat wire parts (`heuristic`, `maxBacktracks`, restart `kind`/`base`/`factor`, `maxAttempts`) and validates them — the one constructor the text, binary and sqlite carriers share.
-    pub fn from_parts(heuristic: &str, max_backtracks: Option<u64>, kind: &str, base: Option<u64>, factor: Option<f64>, max_attempts: u64) -> Result<Self, &'static str> {
-        let solver = Self {
-            heuristic: Wfc2dHeuristic::parse(heuristic).ok_or("wfc2d solver heuristic differs")?,
-            max_backtracks,
-            restart: Wfc2dRestart { kind: Wfc2dRestartKind::parse(kind).ok_or("wfc2d solver restart kind differs")?, base, factor },
-            max_attempts: u32::try_from(max_attempts).map_err(|_| "wfc2d solver maxAttempts exceeds unsigned32")?,
-        };
-        solver.validate()?;
-        Ok(solver)
-    }
-
     /// 🧾 The single-line canonical text `heuristic;maxBacktracks;kind;base;factor;maxAttempts` (absent parts empty) the sqlite projection stores.
     pub fn to_canonical_text(&self) -> String {
+        let heuristic = self.heuristic.as_str();
+        let kind = self.restart.kind.as_str();
         let part = |value: Option<String>| value.unwrap_or_default();
-        format!("{};{};{};{};{};{}", self.heuristic.as_str(), part(self.max_backtracks.map(|v| v.to_string())), self.restart.kind.as_str(), part(self.restart.base.map(|v| v.to_string())), part(self.restart.factor.map(|v| v.to_string())), self.max_attempts)
+        format!("{heuristic};{};{kind};{};{};{}", part(self.max_backtracks.map(|v| v.to_string())), part(self.restart.base.map(|v| v.to_string())), part(self.restart.factor.map(|v| v.to_string())), self.max_attempts)
     }
 
     /// 📜️ Parses [`Self::to_canonical_text`]; refuses anything that is not exactly its canonical, valid form.
     pub fn from_canonical_text(text: &str) -> Result<Self, &'static str> {
         let parts: Vec<&str> = text.split(';').collect();
         let [heuristic, max_backtracks, kind, base, factor, max_attempts] = parts.as_slice() else { return Err("wfc2d solver text needs six fields") };
+        let heuristic = Wfc2dHeuristic::from_token(heuristic)?;
+        let kind = Wfc2dRestartKind::from_token(kind)?;
         fn optional<T: std::str::FromStr>(text: &str) -> Result<Option<T>, &'static str> {
             if text.is_empty() { Ok(None) } else { text.parse().map(Some).map_err(|_| "wfc2d solver number differs") }
         }
-        let solver = Self::from_parts(heuristic, optional(max_backtracks)?, kind, optional(base)?, optional(factor)?, max_attempts.parse().map_err(|_| "wfc2d solver maxAttempts differs")?)?;
+        let solver = Self {
+            heuristic,
+            max_backtracks: optional(max_backtracks)?,
+            restart: Wfc2dRestart { kind, base: optional(base)?, factor: optional(factor)? },
+            max_attempts: max_attempts.parse().map_err(|_| "wfc2d solver maxAttempts differs")?,
+        };
+        solver.validate()?;
         if solver.to_canonical_text() != text {
             return Err("wfc2d solver text is not canonical");
         }
         Ok(solver)
-    }
-}
-
-impl Wfc2dHeuristic {
-    /// 🔤 The kebab-case wire spelling.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Mrv => "mrv",
-            Self::WeightedEntropy => "weighted-entropy",
-            Self::Scanline => "scanline",
-        }
-    }
-
-    /// 🔤 The heuristic a wire spelling names.
-    pub fn parse(text: &str) -> Option<Self> {
-        [Self::Mrv, Self::WeightedEntropy, Self::Scanline].into_iter().find(|kind| kind.as_str() == text)
-    }
-}
-
-impl Wfc2dRestartKind {
-    /// 🏷 The kebab-case wire spelling.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Never => "never",
-            Self::Fixed => "fixed",
-            Self::Geometric => "geometric",
-            Self::Luby => "luby",
-        }
-    }
-
-    /// 🔤 The restart kind a wire spelling names.
-    pub fn parse(text: &str) -> Option<Self> {
-        [Self::Never, Self::Fixed, Self::Geometric, Self::Luby].into_iter().find(|kind| kind.as_str() == text)
     }
 }
 //#endregion 🔖️Solver
@@ -433,5 +419,25 @@ impl semio_os_kernel::list_delta::Keyed for Wfc2dRule {
     type Key = String;
     fn key(&self) -> String {
         self.id.clone()
+    }
+}
+
+#[cfg(test)]
+mod solver_token_tests {
+    use super::*;
+
+    #[test]
+    fn canonical_solver_tokens_round_trip_and_refuse_invalid_fields() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("solver-tokens.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let text = row["text"].as_str().unwrap();
+            let parsed = Wfc2dSolver::from_canonical_text(text);
+            assert_eq!(parsed.is_ok(), row["valid"].as_bool().unwrap(), "{text}");
+            if let Ok(solver) = parsed {
+                assert_eq!(solver.to_canonical_text(), text);
+                assert_eq!(Wfc2dSolver::from_parts(solver.heuristic.as_str(), solver.max_backtracks, solver.restart.kind.as_str(), solver.restart.base, solver.restart.factor, u64::from(solver.max_attempts)).unwrap(), solver);
+            }
+        }
+        assert!(Wfc2dSolver::from_parts("mrv", None, "never", None, None, u64::from(u32::MAX) + 1).is_err());
     }
 }

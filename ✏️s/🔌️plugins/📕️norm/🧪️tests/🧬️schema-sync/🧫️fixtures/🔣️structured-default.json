@@ -1,0 +1,84 @@
+{
+  "schema": "norm.structured-default/v1",
+  "cases": [
+    {
+      "name": "omitted",
+      "input": {},
+      "normalized": {
+        "loadCases": {
+          "removed": [],
+          "inserted": [],
+          "moved": [],
+          "modified": []
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "explicit-empty",
+      "input": {
+        "loadCases": {
+          "removed": [],
+          "inserted": [],
+          "moved": [],
+          "modified": []
+        }
+      },
+      "normalized": {
+        "loadCases": {
+          "removed": [],
+          "inserted": [],
+          "moved": [],
+          "modified": []
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "nonempty",
+      "input": {
+        "loadCases": {
+          "removed": [
+            {
+              "id": "lc-1",
+              "index": 0
+            }
+          ],
+          "inserted": [],
+          "moved": [],
+          "modified": []
+        }
+      },
+      "normalized": {
+        "loadCases": {
+          "removed": [
+            {
+              "id": "lc-1",
+              "index": 0
+            }
+          ],
+          "inserted": [],
+          "moved": [],
+          "modified": []
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "explicit-null",
+      "input": {
+        "loadCases": null
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid-shape",
+      "input": {
+        "loadCases": {
+          "removed": []
+        }
+      },
+      "valid": false
+    }
+  ]
+}

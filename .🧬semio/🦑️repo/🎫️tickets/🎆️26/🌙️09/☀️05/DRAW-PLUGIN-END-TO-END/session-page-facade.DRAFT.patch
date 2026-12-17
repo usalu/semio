@@ -1,0 +1,11 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🚪️lifetime/🦀️.rs
+@@
+ #[path = "📥️folder-blob.rs"]
+ mod folder_blob;
++pub use folder_blob::SessionVerifiedBlobPage;
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
+@@
+ pub use semio_plugin_reactor_turn::ReactorTurnState;
++pub use semio_plugin_reactor_lifecycle::instance_lifetime::SessionVerifiedBlobPage;
+*** End Patch

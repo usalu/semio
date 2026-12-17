@@ -53,8 +53,8 @@
         "table": "process",
         "suite": "native-storage",
         "proves": {
-          "en": "The native cache storage of this platform (sparse images on macOS, directory partitions on Linux and Windows) and, on Windows, the in-process boot clock against PowerShell.",
-          "de": "Der native Cache-Speicher dieser Plattform (Sparse-Images unter macOS, Verzeichnispartitionen unter Linux und Windows) und unter Windows die prozessinterne Boot-Uhr gegen PowerShell."
+          "en": "The native cache storage of this platform (directory partitions on every platform) and, on Windows, the in-process boot clock against PowerShell.",
+          "de": "Der native Cache-Speicher dieser Plattform (Verzeichnispartitionen auf jeder Plattform) und unter Windows die prozessinterne Boot-Uhr gegen PowerShell."
         }
       },
       {
@@ -69,18 +69,10 @@
     "darwin": [
       {
         "table": "process",
-        "suite": "native-image-observation",
+        "suite": "native-directory-observation",
         "proves": {
-          "en": "The mounted sparse images of macOS are observed silently and tolerate a vanished image (hdiutil on a real image).",
-          "de": "Die eingehängten Sparse-Images von macOS werden still beobachtet und vertragen ein verschwundenes Image (hdiutil an einem echten Image)."
-        }
-      },
-      {
-        "table": "caching",
-        "suite": "nx-bounded-image",
-        "proves": {
-          "en": "The bounded Nx storage lives and is recovered on a real mounted image.",
-          "de": "Der begrenzte Nx-Speicher lebt und wird auf einem echten eingehängten Image wiederhergestellt."
+          "en": "The directory anchors and their physical usage are observed on macOS.",
+          "de": "Die Verzeichnis-Anker und ihre physische Belegung werden unter macOS beobachtet."
         }
       }
     ],

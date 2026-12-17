@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "manifest": "set.json",
+  "plans": [
+    {
+      "name": "older builds of a set go at once, however recent, and the newest stays",
+      "nowMs": 1000000000,
+      "target": {"id": "b", "kind": "area", "budgetBytes": null, "unusedAgeMs": 604800000, "quietMs": 7200000, "units": [
+        {"name": "aaaaaaa", "bytes": 5, "recencyMs": 999000000, "family": "s1", "startedMs": 1},
+        {"name": "bbbbbbb", "bytes": 7, "recencyMs": 999500000, "family": "s1", "startedMs": 2},
+        {"name": "ccccccc", "bytes": 11, "recencyMs": 999900000, "family": "s1", "startedMs": 3}
+      ]},
+      "removed": ["aaaaaaa", "bbbbbbb"],
+      "kept": []
+    },
+    {
+      "name": "each set keeps its own newest build and units without a set follow the age rules",
+      "nowMs": 1000000000,
+      "target": {"id": "b", "kind": "area", "budgetBytes": null, "unusedAgeMs": 604800000, "quietMs": 7200000, "units": [
+        {"name": "aaaaaaa", "bytes": 5, "recencyMs": 999999000, "family": "s1", "startedMs": 5},
+        {"name": "bbbbbbb", "bytes": 5, "recencyMs": 999999000, "family": "s2", "startedMs": 1},
+        {"name": "ccccccc", "bytes": 5, "recencyMs": 999999000, "family": "s1", "startedMs": 9},
+        {"name": "ddddddd", "bytes": 5, "recencyMs": 999999000},
+        {"name": "eeeeeee", "bytes": 5, "recencyMs": 100}
+      ]},
+      "removed": ["aaaaaaa", "eeeeeee"],
+      "kept": []
+    },
+    {
+      "name": "a superseded build with a live holder stays and says so, its holder never loses it",
+      "nowMs": 1000000000,
+      "target": {"id": "b", "kind": "area", "budgetBytes": null, "unusedAgeMs": 604800000, "quietMs": 7200000, "units": [
+        {"name": "aaaaaaa", "bytes": 5, "recencyMs": 999000000, "family": "s1", "startedMs": 1, "held": "lease:x"},
+        {"name": "bbbbbbb", "bytes": 5, "recencyMs": 999000000, "family": "s1", "startedMs": 2},
+        {"name": "ccccccc", "bytes": 5, "recencyMs": 999000000, "family": "s1", "startedMs": 3}
+      ]},
+      "removed": ["bbbbbbb"],
+      "kept": [{"name": "aaaaaaa", "reason": "held"}]
+    },
+    {
+      "name": "equal starts are ordered by name, and superseding needs no age",
+      "nowMs": 1000000000,
+      "target": {"id": "b", "kind": "area", "budgetBytes": null, "unusedAgeMs": null, "quietMs": 7200000, "units": [
+        {"name": "aaaaaaa", "bytes": 5, "recencyMs": 1, "family": "s1", "startedMs": 4},
+        {"name": "bbbbbbb", "bytes": 5, "recencyMs": 1, "family": "s1", "startedMs": 4}
+      ]},
+      "removed": ["aaaaaaa"],
+      "kept": []
+    },
+    {
+      "name": "an area held by a running holder removes no superseded build",
+      "nowMs": 1000000000,
+      "target": {"id": "b", "kind": "area", "budgetBytes": null, "unusedAgeMs": 604800000, "quietMs": 7200000, "heldBy": "cargo build", "units": [
+        {"name": "aaaaaaa", "bytes": 5, "recencyMs": 1, "family": "s1", "startedMs": 1},
+        {"name": "bbbbbbb", "bytes": 5, "recencyMs": 1, "family": "s1", "startedMs": 2}
+      ]},
+      "removed": [],
+      "kept": [{"name": "aaaaaaa", "reason": "held"}, {"name": "bbbbbbb", "reason": "held"}]
+    }
+  ],
+  "manifests": [
+    {"name": "a well formed manifest", "text": "{\"version\":1,\"set\":\"0123456789abcdef\",\"startedMs\":1765760000000}", "family": "0123456789abcdef", "startedMs": 1765760000000},
+    {"name": "not json", "text": "{", "family": null},
+    {"name": "wrong version", "text": "{\"version\":2,\"set\":\"abc\",\"startedMs\":1}", "family": null},
+    {"name": "empty set", "text": "{\"version\":1,\"set\":\"\",\"startedMs\":1}", "family": null},
+    {"name": "fractional start", "text": "{\"version\":1,\"set\":\"abc\",\"startedMs\":1.5}", "family": null},
+    {"name": "extra member", "text": "{\"version\":1,\"set\":\"abc\",\"startedMs\":1,\"x\":0}", "family": null},
+    {"name": "an array", "text": "[]", "family": null}
+  ],
+  "scenarios": [
+    {
+      "name": "the failed older build and the older successful one of the same set are removed, the other set and the unmarked build stay",
+      "now": "now",
+      "units": [
+        {"name": "fUk5mX6", "set": "cad", "startedAgoMs": 90000000, "ageMs": 3600000},
+        {"name": "fduXXKy", "set": "cad", "startedAgoMs": 20000000, "ageMs": 10800000},
+        {"name": "fAAAAAA", "set": "cad", "startedAgoMs": 60000000, "ageMs": 3600000},
+        {"name": "fOther1", "set": "hub", "startedAgoMs": 80000000, "ageMs": 3600000},
+        {"name": "fNoMark", "set": null, "ageMs": 3600000},
+        {"name": "runs", "set": null, "ageMs": 3600000}
+      ],
+      "removed": ["fAAAAAA", "fUk5mX6"]
+    },
+    {
+      "name": "a lone build is never superseded",
+      "now": "now",
+      "units": [{"name": "fOnly11", "set": "cad", "startedAgoMs": 1000, "ageMs": 1000}],
+      "removed": []
+    }
+  ]
+}

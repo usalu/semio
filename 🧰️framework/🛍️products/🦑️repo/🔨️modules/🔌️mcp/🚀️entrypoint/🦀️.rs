@@ -8,8 +8,9 @@ use std::path::{Path, PathBuf};
 
 //#region 🦀️Entrypoint
 
-/// 🪪️ The environment variable that selects the profile.
-pub const PROFILE_ENVIRONMENT: &str = "SEMIO_REPO_MCP_CLIENT";
+#[path = "🪪️profile/🦀️.rs"]
+mod profile;
+pub use profile::PROFILE_ENVIRONMENT;
 
 /// 🧺️ The queue every handler thread of one served peer pulls its next payload from: the pending
 /// payloads, the condition the readers wait on, and the flag that closes the queue.

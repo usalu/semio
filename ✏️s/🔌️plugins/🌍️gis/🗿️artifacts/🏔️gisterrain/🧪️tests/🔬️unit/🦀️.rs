@@ -24,3 +24,8 @@ async fn terrain_mesh_exaggeration_changes_only_vertex_heights() {
         assert_eq!([position.x, position.y, position.z * 2.0], [raised.x, raised.y, raised.z]);
     }
 }
+
+#[test]
+fn terrain_declaration_accepts_its_text_export_route() {
+    assert!(crate::declaration().is_ok());
+}

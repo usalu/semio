@@ -1,0 +1,228 @@
+{
+  "units": "m",
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      1.2,
+      0.3,
+      0.12
+    ]
+  ],
+  "station": [
+    0.1,
+    0.15,
+    0.12
+  ],
+  "cut": {
+    "width": 0.03,
+    "length": 1,
+    "depth": 0.03
+  },
+  "machine": {
+    "radius": 0.065,
+    "kerf": 0.003,
+    "maxDepth": 0.04,
+    "feedTravel": 1.05,
+    "edgeWeb": 0.02,
+    "bottomWeb": 0.06,
+    "shoeLength": 0.09,
+    "shoeWidth": 0.025,
+    "shoeOffset": 0.035,
+    "guardWidth": 0.045,
+    "guardHeight": 0.13,
+    "motorSize": [
+      0.12,
+      0.08,
+      0.07
+    ],
+    "motorOffset": [
+      0,
+      0.09,
+      0.06
+    ],
+    "dustSize": [
+      0.06,
+      0.05,
+      0.04
+    ],
+    "dustOffset": [
+      0,
+      -0.09,
+      0.05
+    ]
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok"
+    },
+    {
+      "id": "translated",
+      "shift": [
+        4.1,
+        -3.3,
+        2
+      ],
+      "expect": "Ok"
+    },
+    {
+      "id": "wrong-material",
+      "material": "FreshConcrete",
+      "expect": "Material"
+    },
+    {
+      "id": "too-deep",
+      "cut": {
+        "depth": 0.05
+      },
+      "expect": "Depth"
+    },
+    {
+      "id": "insufficient-feed",
+      "machine": {
+        "feedTravel": 0.9
+      },
+      "expect": "Travel"
+    },
+    {
+      "id": "disc-overlap",
+      "cut": {
+        "width": 0.002
+      },
+      "expect": "Discs"
+    },
+    {
+      "id": "edge",
+      "station": [
+        0.01,
+        0.15,
+        0.12
+      ],
+      "expect": "Edge"
+    },
+    {
+      "id": "shoe-off-panel",
+      "machine": {
+        "shoeOffset": 0.15
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "wrong-face",
+      "station": [
+        0.1,
+        0.15,
+        0.11
+      ],
+      "expect": "Face"
+    },
+    {
+      "id": "short-guard",
+      "machine": {
+        "guardWidth": 0.02
+      },
+      "expect": "Guard"
+    },
+    {
+      "id": "motor-obstacle",
+      "obstacles": [
+        [
+          [
+            0.4,
+            0.23,
+            0.17
+          ],
+          [
+            0.42,
+            0.26,
+            0.19
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "dust-obstacle",
+      "obstacles": [
+        [
+          [
+            0.4,
+            0.045,
+            0.16
+          ],
+          [
+            0.42,
+            0.065,
+            0.18
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "blade-obstacle",
+      "obstacles": [
+        [
+          [
+            0.4,
+            0.135,
+            0.1
+          ],
+          [
+            0.42,
+            0.14,
+            0.115
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "wheel-upper-outside-chord",
+      "obstacles": [
+        [
+          [
+            0.041,
+            0.136,
+            0.2
+          ],
+          [
+            0.043,
+            0.139,
+            0.21
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "member-intersects-stock",
+      "obstacles": [
+        [
+          [
+            0.7,
+            0.27,
+            0.05
+          ],
+          [
+            0.72,
+            0.28,
+            0.06
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "guard-too-low",
+      "machine": {
+        "guardHeight": 0.04
+      },
+      "expect": "Guard"
+    }
+  ]
+}

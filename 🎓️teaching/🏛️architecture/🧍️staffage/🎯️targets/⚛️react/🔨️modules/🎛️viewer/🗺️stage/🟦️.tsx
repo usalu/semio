@@ -39,7 +39,7 @@ export type StageProps = {
   readonly anchor: SceneFrame | undefined;
   readonly zoom: "fit" | number;
   readonly pan: { readonly xMm: number; readonly yMm: number };
-  readonly onZoom: (zoom: "fit" | number) => void;
+  readonly onZoom: (zoom: "fit" | number, pan?: StageProps["pan"]) => void;
   readonly onPan: (pan: { readonly xMm: number; readonly yMm: number }) => void;
   readonly label: string;
   readonly help: string;
@@ -71,6 +71,8 @@ export function Stage(props: StageProps): ReactElement {
   const [drag, setDrag] = useState<{ readonly xMm: number; readonly yMm: number } | null>(null);
   const start = useRef<{ x: number; y: number; pan: { xMm: number; yMm: number } } | null>(null);
   const element = useRef<HTMLDivElement | null>(null);
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ distance: number; zoom: number } | null>(null);
   const widthMm = props.sheet?.widthMm ?? (frame === undefined ? 100 : frame.maxX - frame.minX);
   const heightMm = props.sheet?.heightMm ?? (frame === undefined ? 100 : frame.maxY - frame.minY);
   const fit = Math.max(MIN_ZOOM, Math.min((size.width - 24) / (widthMm * CSS_PX_PER_MM), (size.height - 24) / (heightMm * CSS_PX_PER_MM), MAX_ZOOM));
@@ -79,17 +81,23 @@ export function Stage(props: StageProps): ReactElement {
   const shift = zoom === "fit" || props.sheet !== undefined ? { x: 0, y: 0 } : { x: centre(frame).x - centre(props.anchor).x, y: centre(frame).y - centre(props.anchor).y };
   const shown = drag ?? pan;
   const px = CSS_PX_PER_MM * effective;
-  const latest = useRef({ effective, onZoom });
-  latest.current = { effective, onZoom };
+  const planar = props.viewpoint === "plan" || props.sheet !== undefined;
+  const zoomAt = (value: number, x: number, y: number): void => {
+    const next = Number(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value)).toFixed(3));
+    const box = element.current!.getBoundingClientRect();
+    const factor = (1 / next - 1 / effective) / CSS_PX_PER_MM;
+    onZoom(next, { xMm: pan.xMm + (x - box.left - box.width / 2) * factor, yMm: pan.yMm + (y - box.top - box.height / 2) * factor });
+  };
+  const latest = useRef({ effective, zoomAt });
+  latest.current = { effective, zoomAt };
   useEffect(() => props.onFit?.(fit), [fit]);
   useEffect(() => {
     const node = element.current;
     if (node === null) return;
     const wheel = (event: WheelEvent): void => {
-      if (!event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
       const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, latest.current.effective * Math.exp(-event.deltaY * 0.0015)));
-      latest.current.onZoom(Number(next.toFixed(3)));
+      latest.current.zoomAt(next, event.clientX, event.clientY);
     };
     node.addEventListener("wheel", wheel, { passive: false });
     return () => node.removeEventListener("wheel", wheel);
@@ -103,10 +111,28 @@ export function Stage(props: StageProps): ReactElement {
   );
   const down = (event: PointerEvent<HTMLDivElement>): void => {
     if (event.button !== 0) return;
+    if (planar && event.pointerType === "touch") {
+      touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (touches.current.size === 2) {
+        const [a, b] = [...touches.current.values()];
+        pinch.current = { distance: Math.hypot(a.x - b.x, a.y - b.y), zoom: effective };
+        start.current = null;
+        setDrag(null);
+      }
+    }
     event.currentTarget.setPointerCapture(event.pointerId);
+    if (pinch.current) return;
     start.current = { x: event.clientX, y: event.clientY, pan };
   };
   const move = (event: PointerEvent<HTMLDivElement>): void => {
+    if (touches.current.has(event.pointerId)) {
+      touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pinch.current && touches.current.size === 2) {
+        const [a, b] = [...touches.current.values()];
+        zoomAt(pinch.current.zoom * Math.hypot(a.x - b.x, a.y - b.y) / Math.max(1, pinch.current.distance), (a.x + b.x) / 2, (a.y + b.y) / 2);
+        return;
+      }
+    }
     const origin = start.current;
     if (origin === null) return;
     setDrag({ xMm: origin.pan.xMm + (event.clientX - origin.x) / px, yMm: origin.pan.yMm + (event.clientY - origin.y) / px });
@@ -115,7 +141,9 @@ export function Stage(props: StageProps): ReactElement {
     start.current = null;
     setDrag(null);
   };
-  const up = (): void => {
+  const up = (event: PointerEvent<HTMLDivElement>): void => {
+    touches.current.delete(event.pointerId);
+    pinch.current = null;
     if (start.current !== null && drag !== null) onPan({ xMm: drag.xMm, yMm: drag.yMm });
     cancelDrag();
   };
@@ -142,14 +170,14 @@ export function Stage(props: StageProps): ReactElement {
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
-      onPointerCancel={cancelDrag}
+      onPointerCancel={(event) => { touches.current.delete(event.pointerId); pinch.current = null; cancelDrag(); }}
       onKeyDown={key}
       data-stage=""
       data-shared-border-cell=""
       data-border-probe-art=""
       data-zoom={effective.toFixed(3)}
       className={cn("relative h-[clamp(22rem,64vh,42rem)] w-full select-none overflow-hidden", ground === "transparent" && "staffage-checker", start.current === null ? "cursor-grab" : "cursor-grabbing", props.className)}
-      style={{ backgroundColor: colour, touchAction: "pan-y pinch-zoom" }}
+      style={{ backgroundColor: colour, touchAction: planar ? "none" : "pan-y pinch-zoom" }}
     >
       <span id={helpId} className="sr-only">
         {props.help}

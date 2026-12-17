@@ -9,6 +9,15 @@ use super::*;
 pub enum Wfc3dEditorCommand {
     #[dsl(key = "change-seed")]
     ChangeSeed { seed: u64 },
+    #[dsl(key = "change-solver")]
+    ChangeSolver {
+        heuristic: String,
+        max_backtracks: Option<u64>,
+        restart: String,
+        restart_base: Option<u64>,
+        restart_factor: Option<f64>,
+        max_attempts: u64,
+    },
     #[dsl(key = "create-slot")]
     CreateSlot { id: String, x: f64, y: f64, z: f64, width: f64, height: f64, depth: f64 },
     #[dsl(key = "delete-slot")]
@@ -50,9 +59,6 @@ pub enum Wfc3dEditorCommand {
     /// 🔀️ Rewrites an existing adjacency edge's endpoints and relation in one edit.
     #[dsl(key = "change-edge")]
     ChangeEdge { id: String, from_slot_id: String, to_slot_id: String, relation: String },
-    /// ⚙️ The persisted solver settings in flat form: `heuristic` and `restart` are the kebab-case wire spellings, an absent `max_backtracks` means unlimited and `restart_base`/`restart_factor` belong to the restart kinds that need them.
-    #[dsl(key = "change-solver")]
-    ChangeSolver { heuristic: String, max_backtracks: Option<u64>, restart: String, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u64 },
     #[dsl(key = "change-camera")]
     ChangeCamera { x: f64, y: f64, zoom: f64 },
     /// 🧭️ The 3d preview pane's orbit pose; a `distance` of `0` returns the pane to framing the document.
@@ -96,6 +102,7 @@ impl protocol::OpBinary for Wfc3dEditorCommand {
 pub fn wfc3d_command_id(command: &Wfc3dEditorCommand) -> &'static str {
     match command {
         Wfc3dEditorCommand::ChangeSeed { .. } => "change-seed",
+        Wfc3dEditorCommand::ChangeSolver { .. } => "change-solver",
         Wfc3dEditorCommand::CreateSlot { .. } => "create-slot",
         Wfc3dEditorCommand::DeleteSlot { .. } => "delete-slot",
         Wfc3dEditorCommand::MoveSlot { .. } => "move-slot",
@@ -111,7 +118,6 @@ pub fn wfc3d_command_id(command: &Wfc3dEditorCommand) -> &'static str {
         Wfc3dEditorCommand::ChangeTileMedia { .. } => "change-tile-media",
         Wfc3dEditorCommand::ChangeRule { .. } => "change-rule",
         Wfc3dEditorCommand::ChangeEdge { .. } => "change-edge",
-        Wfc3dEditorCommand::ChangeSolver { .. } => "change-solver",
         Wfc3dEditorCommand::ChangeOrbit { .. } => "change-orbit",
         Wfc3dEditorCommand::CreateRule { .. } => "create-rule",
         Wfc3dEditorCommand::DeleteRule { .. } => "delete-rule",

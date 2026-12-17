@@ -1978,13 +1978,25 @@
       "en": "Protected maintenance publication precondition changed",
       "de": "Vorbedingung der geschützten Wartungsveröffentlichung geändert"
     },
+    "storage.cache-partition-holds-the-runtime-of-the-launcher-and-has-a-mount": {
+      "en": "Cache partition {directory} holds the runtime the installed launcher starts from and has a mount of another device at {root}; it cannot be set aside until the launcher is installed again (repo install) and the mount is gone after a restart",
+      "de": "Cache-Partition {directory} enthält die Laufzeit, mit der der installierte Starter startet, und hat unter {root} einen Mount eines anderen Geräts; sie kann erst beiseitegelegt werden, wenn der Starter neu installiert (repo install) und der Mount nach einem Neustart verschwunden ist"
+    },
+    "storage.cache-partition-with-a-foreign-mount-was-retained-aside-the-mount-ends": {
+      "en": "Cache partition {directory} had a mount of another device at its root; it was set aside whole as {retained} and a fresh partition was born; the old mount disappears at the next restart and {retained} is then collected (caches are rebuildable)",
+      "de": "Cache-Partition {directory} hatte an ihrer Wurzel einen Mount eines anderen Geräts; sie wurde als {retained} ganz beiseitegelegt und eine neue Partition angelegt; der alte Mount verschwindet beim nächsten Neustart, {retained} wird danach eingesammelt (Caches sind wiederherstellbar)"
+    },
+    "storage.cache-partition-was-not-in-the-current-format-moved-to-a": {
+      "en": "Cache partition {directory} was not in the current format; moved to {retained} and born anew (caches are rebuildable)",
+      "de": "Cache-Partition {directory} hatte nicht das aktuelle Format; nach {retained} verschoben und neu angelegt (Caches sind wiederherstellbar)"
+    },
     "storage.stranded-native-root-entries-remain-after-quarantine": {
       "en": "Stranded Native root entries remain after quarantine: {root}",
       "de": "Verwaiste Native-Root-Einträge nach Quarantäne verblieben: {root}"
     },
-    "storage.native-receiver-has-neither-fixed-dmg-nor": {
-      "en": "Native receiver {directory} has neither fixed.dmg nor image.json but is not an empty shell: {detail}; content written there was never published inside an image, so inspect it and remove {directory} (or only the listed entries) manually, then retry",
-      "de": "Native-Empfänger {directory} enthält weder fixed.dmg noch image.json, ist aber keine leere Hülle: {detail}; dort geschriebener Inhalt wurde nie in einem Image veröffentlicht. Inhalt prüfen und {directory} (oder nur die aufgeführten Einträge) manuell entfernen, dann erneut versuchen"
+    "storage.native-receiver-has-neither-fixed-dir-nor": {
+      "en": "Native receiver {directory} has neither fixed.dir nor image.json but is not an empty shell: {detail}; content written there was never published inside an image, so inspect it and remove {directory} (or only the listed entries) manually, then retry",
+      "de": "Native-Empfänger {directory} enthält weder fixed.dir noch image.json, ist aber keine leere Hülle: {detail}; dort geschriebener Inhalt wurde nie in einem Image veröffentlicht. Inhalt prüfen und {directory} (oder nur die aufgeführten Einträge) manuell entfernen, dann erneut versuchen"
     },
     "storage.original-unique-maintenance-parent-and-descendant-mappin": {
       "en": "Original unique maintenance parent and descendant mappings required",

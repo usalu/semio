@@ -152,11 +152,7 @@ export const cosDefinitions = {
             "const": "str"
           },
           "value": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 0
-            }
+            "$ref": "#/$defs/PdfNativeOctets"
           }
         },
         "required": [
@@ -246,11 +242,7 @@ export const cosDefinitions = {
             }
           },
           "data": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 0
-            }
+            "$ref": "#/$defs/PdfNativeOctets"
           },
           "filters": {
             "type": "array",
@@ -433,11 +425,7 @@ export const cosDefinitions = {
           "globals": {
             "anyOf": [
               {
-                "type": "array",
-                "items": {
-                  "type": "integer",
-                  "minimum": 0
-                }
+                "$ref": "#/$defs/PdfNativeOctets"
               },
               {
                 "type": "null"

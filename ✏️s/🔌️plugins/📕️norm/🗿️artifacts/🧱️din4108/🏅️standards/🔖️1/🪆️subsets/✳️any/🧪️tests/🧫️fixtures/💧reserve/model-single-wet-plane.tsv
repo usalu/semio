@@ -1,0 +1,7 @@
+id	panel	interior_mu	exterior_mu	site	exposure	status	reserve_kg_m2
+wet-wall-pass	wall	10.0	2.5	yes	wall	Pass	3.8764680260419655
+wet-wall-negative	wall	1.0	10.0	yes	wall	Fail	-1.7463546627076738
+wet-wall-small-surplus	wall	600.0	150.0	yes	wall	Fail	0.06460780043403275
+wet-wall-no-site	wall	10.0	2.5	no	wall	UnverifiedBasis	-
+wet-roof-pass	roof	10.0	2.5	yes	dark	Pass	6.209268026041966
+wet-roof-no-exposure	roof	10.0	2.5	yes	unknown	UnverifiedBasis	-

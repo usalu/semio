@@ -29,7 +29,7 @@ test("the actual data preparation retains the original directory on the admitted
 test("the actual private issuer accepts only a verified original child across boots",async()=>{
  const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),start=source.indexOf("async function withPersistentRemountV1"),end=source.indexOf("\ntype Binding=",start),code=new Bun.Transpiler({loader:"ts"}).transformSync(source.slice(start,end)),db=new Database(":memory:");
  try{for(const row of proofCases){
-  const bytes=new TextEncoder().encode(JSON.stringify({dev:1,ino:42,size:100,bootSession:"old"})),digest=createHash("sha256").update(bytes).digest("hex"),original={receipt:row.receipt?digest:"bad",dev:1,ino:42,size:100},parent={root:"/parent",recheck:async()=>{}},child={root:"/child",image:"/parent/child/fixed.dmg",maximumPhysicalBytes:1000,recheck:async()=>{}},control={signal:new AbortController().signal};let entered=false;
+  const bytes=new TextEncoder().encode(JSON.stringify({dev:1,ino:42,size:100,bootSession:"old"})),digest=createHash("sha256").update(bytes).digest("hex"),original={receipt:row.receipt?digest:"bad",dev:1,ino:42,size:100},parent={root:"/parent",recheck:async()=>{}},child={root:"/child",image:"/parent/child/fixed.dir",maximumPhysicalBytes:1000,recheck:async()=>{}},control={signal:new AbortController().signal};let entered=false;
   const witness={initialState:row.state,receiptSha256:digest,backing:{dev:"2",ino:row.backing?"42":"43",size:100},root:{dev:"3",ino:"5"}};
   const names=["requireNativePlatformChildV1","checkResourceLeaseControl","createHash","readNativeBootSessionV1","dirname","captureMountedNativeImagePublicationV1","lstat","remountScopes"];
   const scopes=new WeakMap<object,{live:boolean}>();let token:object|undefined;

@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/hub/tests/two-client-document/scenario-harness/budgets/schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["frameMilliseconds", "welcomeMilliseconds", "socketOpenMilliseconds", "socketCloseMilliseconds", "fetchMilliseconds", "creationDeadlineMilliseconds", "maximumFrames", "keptFrames", "droppableFrameKinds"],
+  "properties": {
+    "frameMilliseconds": {"type": "integer", "minimum": 1000},
+    "welcomeMilliseconds": {"type": "integer", "minimum": 1000},
+    "socketOpenMilliseconds": {"type": "integer", "minimum": 1000},
+    "socketCloseMilliseconds": {"type": "integer", "minimum": 1000},
+    "fetchMilliseconds": {"type": "integer", "minimum": 1000},
+    "creationDeadlineMilliseconds": {"type": "integer", "minimum": 1000},
+    "maximumFrames": {"type": "integer", "minimum": 2},
+    "keptFrames": {"type": "integer", "minimum": 1},
+    "droppableFrameKinds": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+  }
+}

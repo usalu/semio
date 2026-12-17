@@ -1,0 +1,30 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs	
+@@ -58,6 +58,7 @@
+             }
+         }
+         let (machine, capability) = (machine.clone(), capability.clone());
++        if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::WetCure { .. }) && fixture.stock_payload.material != Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete) { return Ok(Emit::default()); }
+         let origin = StepOrigin { machine_id: machine.id, capability_id: capability.id.clone() };
+         let step = ProcessStep { id: next_step_id(fixture), label: capability.label.resolve(locale).to_owned(), input, enabled: true, origin: Some(origin), measure: measure_for_capability(&capability, payload.position) };
+         insert_step_emit(fixture, cfg.snapshot, step)
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs	
+@@ -36,6 +36,7 @@
+     }
+     let (machine_id, capability_id) = chosen?;
+     let (machine, capability) = find_capability(&snapshot.workshop, machine_id, capability_id)?;
++    if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::WetCure { .. }) && snapshot.stock_payload.material != Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete) { return None; }
+     let stock = validation_context_for_stock(&snapshot.stock_payload)?.with_world_placement(&snapshot.stock_payload.pose, position);
+     let measure = measure_for_capability(capability, Some(position));
+     Some(PlacementAssessment { machine_id: machine.id.clone(), preview: assess(capability, Some(&stock)), capability: capability.clone(), measure })
+@@ -44,6 +45,7 @@
+ /// 🧲️ Validates an installed tool against stock before a pointer position is available.
+ pub fn can_arm_placement(snapshot: &Process3dSnapshot, machine_id: &str, capability_id: &str) -> bool {
+     let Some((_, capability)) = find_capability(&snapshot.workshop, machine_id, capability_id) else { return false; };
++    if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::WetCure { .. }) && snapshot.stock_payload.material != Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete) { return false; }
+     let Some(stock) = validation_context_for_stock(&snapshot.stock_payload) else { return false; };
+     assess(capability, Some(&stock)).state != PreviewState::Blocked && valid_tool_dimensions(&measure_for_capability(capability, None))
+ }

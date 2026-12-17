@@ -1,0 +1,5 @@
+model	winter_c	summer_c	winter_status	summer_status
+fixed_hvac	19	27	unverified	unverified
+fixed_hvac_seasonal_operating	19	26	fail	pass
+fixed_hvac_seasonal_operating	20	27	pass	fail
+fixed_hvac_seasonal_operating	20	26	pass	pass

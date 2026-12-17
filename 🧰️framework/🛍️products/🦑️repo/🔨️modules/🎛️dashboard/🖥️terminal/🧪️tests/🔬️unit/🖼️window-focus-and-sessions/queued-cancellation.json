@@ -1,0 +1,65 @@
+{
+  "languages": [
+    "en",
+    "de"
+  ],
+  "command": "quiz build",
+  "cases": [
+    {
+      "name": "same stop is harmless after cancellation",
+      "initial": "queued",
+      "actions": [
+        "stop",
+        "stop"
+      ],
+      "settled": true,
+      "wire": []
+    },
+    {
+      "name": "kill does not escape a canceled queue entry",
+      "initial": "queued",
+      "actions": [
+        "stop",
+        "kill",
+        "kill"
+      ],
+      "settled": true,
+      "wire": []
+    },
+    {
+      "name": "kill can withdraw the local start first",
+      "initial": "queued",
+      "actions": [
+        "kill",
+        "stop"
+      ],
+      "settled": true,
+      "wire": []
+    },
+    {
+      "name": "still-owned process sends one scoped stop",
+      "initial": "running",
+      "actions": [
+        "stop",
+        "stop"
+      ],
+      "settled": false,
+      "wire": [
+        "guarded_stop"
+      ]
+    },
+    {
+      "name": "still-owned process can be escalated",
+      "initial": "running",
+      "actions": [
+        "stop",
+        "kill"
+      ],
+      "settled": false,
+      "wire": [
+        "guarded_stop",
+        "kill"
+      ]
+    }
+  ]
+}

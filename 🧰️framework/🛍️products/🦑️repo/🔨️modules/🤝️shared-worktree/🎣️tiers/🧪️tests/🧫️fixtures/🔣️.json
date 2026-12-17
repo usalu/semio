@@ -2612,12 +2612,12 @@
    "verdict": "hold"
   },
   {
-   "name": "a caught-up replica publishes a path the mesh never saw",
+   "name": "a caught-up replica restores a path the mesh never saw to lost",
    "active": true,
    "caughtUp": true,
    "head": "none",
    "same": false,
-   "verdict": "publish"
+   "verdict": "restore"
   },
   {
    "name": "a file equal to its put head is nothing to restore",

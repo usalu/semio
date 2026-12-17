@@ -1,0 +1,8 @@
+{
+  "catalog": { "/mesh/a.glb": "/emitted/a.glb", "/mesh/b.glb": "/emitted/b.glb" },
+  "items": [{ "id": "1", "meshUrl": "/mesh/a.glb" }, { "id": "2", "meshUrl": "/mesh/a.glb" }, { "id": "3", "meshUrl": "/mesh/b.glb" }, { "id": "4", "meshUrl": "/mesh/missing.glb" }, { "id": "5" }],
+  "meshes": [{ "id": "puzzle-mesh-0", "url": "/emitted/a.glb" }, { "id": "puzzle-mesh-1", "url": "/emitted/b.glb" }, { "id": "puzzle-neutral" }],
+  "meshIds": ["puzzle-mesh-0", "puzzle-mesh-0", "puzzle-mesh-1", "puzzle-neutral", "puzzle-neutral"],
+  "unresolved": ["/mesh/missing.glb"],
+  "allResolvedMeshes": [{ "id": "puzzle-mesh-0", "url": "/emitted/a.glb" }]
+}

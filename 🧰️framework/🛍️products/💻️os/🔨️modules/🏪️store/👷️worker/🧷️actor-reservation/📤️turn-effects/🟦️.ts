@@ -28,7 +28,7 @@ export class ReservationTurnEffects {
    * `unsupported host effect publish-event`, hub 7800, ticket 26/09/23 C10). An app command's invocation projects the
    * OPERATION envelopes it sent; history transitions (undo, redo, checkpoint commit — `HISTORY_TRANSITION_DIFF_SCHEMA`)
    * are framework records no invocation projects, so a checkpoint's transition is routed without a projection. */
-  async routeTurnEffects(value: BrowserActorChildValue, mode: "ordinary" | "control" | BrowserActorActionPublication = "ordinary", receiveReply?: (payload: Uint8Array) => boolean): Promise<Readonly<{ receipts: readonly Uint8Array[]; mutations: number; publications: number; refusals: readonly string[]; hostEffects: readonly (readonly number[])[]; historyPatches: readonly (readonly number[])[]; jobs: readonly BrowserActorSpawnedJob[]; acknowledgements: readonly BrowserActorChildValue[]; controlOutbound: readonly Uint8Array[] }>> {
+  async routeTurnEffects(value: BrowserActorChildValue, mode: "ordinary" | "control" | BrowserActorActionPublication = "ordinary", receiveReply?: (payload: Uint8Array) => boolean, retiring = false): Promise<Readonly<{ receipts: readonly Uint8Array[]; mutations: number; publications: number; refusals: readonly string[]; hostEffects: readonly (readonly number[])[]; historyPatches: readonly (readonly number[])[]; jobs: readonly BrowserActorSpawnedJob[]; acknowledgements: readonly BrowserActorChildValue[]; controlOutbound: readonly Uint8Array[] }>> {
     const result = browserActorTurnResult(value),
       effects = result.effects;
     if (effects !== undefined && !Array.isArray(effects)) throw new Error("document browser actor: invalid effects");
@@ -50,6 +50,13 @@ export class ReservationTurnEffects {
       const effect = browserActorRecord(raw, "document browser actor: invalid effect");
       if (effect.tag === "publish-event") continue;
       if (effect.tag === "link-resolve") { this.hub.links.schedule(effect.val); continue; }
+      if (typeof effect.tag === "string" && effect.tag.startsWith("document-original-")) {
+        if (retiring && effect.tag.startsWith("document-original-upload-")) throw new Error("document browser actor: retirement upload refused");
+        const receipt = effect.tag.startsWith("document-original-upload-") ? await this.hub.uploads.handle(raw) : await this.hub.originals.handle(raw, retiring);
+        if (receipt === null) throw new Error("document browser actor: unknown original effect");
+        acknowledgements.push(receipt);
+        continue;
+      }
       if (effect.tag === "spawn-job" && mode !== "control") {
         const { job, kind, input } = wireSpawnJob({ tag: effect.tag, val: effect.val }).spawnJob;
         jobs.push({ job, kind, input: input.slice() });

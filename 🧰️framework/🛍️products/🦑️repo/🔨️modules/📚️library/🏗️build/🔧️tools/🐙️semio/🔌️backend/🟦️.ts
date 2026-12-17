@@ -3,6 +3,7 @@ import {withBuildOrchestrationTaskEnvironmentV1} from "../../../📥️caller/�
 import {repositoryCacheStorePartitionRootV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 import {createHash} from "node:crypto";
 import {repoProfileV1} from "../../../⏱️profile/🟨️.mjs";
+import {diagnosticsV1} from "../../../🩺️diagnostics/🟨️.mjs";
 import {join,resolve} from "node:path";
 import {advanceScriptInvocation,readIssuedScriptProcessEnvelopeV1,withRequestedIssuedResourceControlV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {checkResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -27,7 +28,7 @@ import {nativeSemioCacheInputsV1} from "../📥️cache-inputs/🟦️.ts";
 import {withNativeSemioCacheSelectionsV1,type SemioCacheSelectionPortV1} from "../📥️cache-inputs/🔍️selection/🟦️.ts";
 import {withNativeSemioActionKeysV1,type SemioActionKeyPortV1} from "../🔑️action-key/🟦️.ts";
 import {runPlannedSemioTasksV1,semioInventoryV1} from "../🏁️scheduler/🟦️.ts";
-import {SEMIO_POLICY_V1 as policy} from "../🟦️.ts";
+import {SEMIO_POLICY_V1 as policy,semioCacheSettlementsV1} from "../🟦️.ts";
 import{formatStampProtocolV1}from"../../../🧷️format-stamps/🟨️.mjs";
 import{staleImplementationV1}from"../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 
@@ -63,6 +64,10 @@ const cache:BuildCacheToolV1=Object.freeze({
  tool:"semio",
  async status(context:BuildCacheContextV1){
   await context.progress("measuring");
+  if(context.action){
+   const action=context.action;
+   return await openExistingStore({root:context.root,invocation:context.invocation,phase:context.phaseControl,args:[],tool:"semio"},store=>store.actionReceipt(action,context.phaseControl.signal))??{version:1 as const,tool:"semio" as const,...action,status:"missing" as const};
+  }
   return await openExistingStore({root:context.root,invocation:context.invocation,phase:context.phaseControl,args:[],tool:"semio"},async store=>{const usage=await store.status();return Object.freeze({version:1 as const,tool:"semio",available:true,directory:store.directory,entries:usage.entries,bytes:usage.bytes});})??Object.freeze({version:1 as const,tool:"semio",available:false,directory:null,entries:0,bytes:0});
  },
  async clear(context:BuildCacheContextV1){const {resetSemioProductsV1}=await import("../🗄️store/🗑️reset/🟦️.ts");await resetSemioProductsV1(context.root,context.invocation,context.phaseControl);}
@@ -153,6 +158,8 @@ async function run(context:BackendExecutionContextV1,request:BuildTaskRequestV1,
    if(event.kind==="end")console.log(`[semio] ${event.status} ${event.task} (${event.done}/${event.total})`);
   },...(startWatch?{onSettled:startWatch}:{})});
   const record=authorized.skipCache?await schedule():await withNativeSemioCacheSelectionsV1(root,invocation,phase,selection=>withNativeSemioActionKeysV1(root,invocation,phase,key=>schedule(key,selection)));
+  const diagnostics=diagnosticsV1();
+  if(diagnostics.enabled("cache"))for(const settlement of semioCacheSettlementsV1(record.tasks))diagnostics.diagnose("cache",()=>settlement);
   const yielded=record.exitCode===0?undefined:record.tasks.find(task=>task.status==="failed"&&task.exitCode===formatStampProtocolV1().exitCode);
   if(yielded)throw staleImplementationV1(both(`Task ${yielded.id} yielded: its process needs a fresh start (exit ${yielded.exitCode})`,`Task ${yielded.id} gab ab: ihr Prozess braucht einen frischen Start (Exit ${yielded.exitCode})`));
   if(record.exitCode!==0){for(const detail of semioFailureDetailsV1(record))console.error(detail);throw Error(both(`Build invocation failed (${record.exitCode}): ${record.tasks.filter(task=>task.status==="failed").map(task=>task.id).join(", ")||"cancelled"}`,`Build-Aufruf fehlgeschlagen (${record.exitCode}): ${record.tasks.filter(task=>task.status==="failed").map(task=>task.id).join(", ")||"abgebrochen"}`));}

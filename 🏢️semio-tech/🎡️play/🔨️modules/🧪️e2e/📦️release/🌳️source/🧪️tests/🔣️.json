@@ -1,0 +1,46 @@
+[
+  {
+    "name": "same held source and recorded absence",
+    "held": "correct",
+    "expected": true
+  },
+  {
+    "name": "changed live source keeps the held source valid",
+    "held": "correct",
+    "live": "new",
+    "expected": true
+  },
+  {
+    "name": "changed held source",
+    "held": "different",
+    "expected": false,
+    "reason": "Component provenance differs from checkout"
+  },
+  {
+    "name": "missing required held source",
+    "held": null,
+    "expected": false,
+    "reason": "Component provenance differs from checkout"
+  },
+  {
+    "name": "appeared held absence",
+    "held": "correct",
+    "absent": "appeared",
+    "expected": false,
+    "reason": "Component provenance differs from checkout"
+  },
+  {
+    "name": "wrong original workspace",
+    "held": "correct",
+    "wrongOriginal": true,
+    "expected": false,
+    "reason": "Held build source authority required"
+  },
+  {
+    "name": "missing held authority",
+    "held": "correct",
+    "omitReceipt": true,
+    "expected": false,
+    "reason": "Held build source authority required"
+  }
+]

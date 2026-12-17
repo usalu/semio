@@ -1,0 +1,10 @@
+[
+ {"name":"two distinct steps, identical timelines","before":[],"a":[{"index":0,"id":"step-a","kind":"Cut"},{"index":1,"id":"step-b","kind":"Cut"}],"b":[{"index":0,"id":"step-a","kind":"Cut"},{"index":1,"id":"step-b","kind":"Cut"}],"pass":true},
+ {"name":"the peers fold the concurrent steps in opposite order","before":[],"a":[{"index":0,"id":"step-a","kind":"Cut"},{"index":1,"id":"step-b","kind":"Cut"}],"b":[{"index":0,"id":"step-b","kind":"Cut"},{"index":1,"id":"step-a","kind":"Cut"}],"pass":false},
+ {"name":"only one of the two edits survived","before":[],"a":[{"index":0,"id":"step-a","kind":"Cut"}],"b":[{"index":0,"id":"step-a","kind":"Cut"}],"pass":false},
+ {"name":"one edit overwrote the other under one id","before":[],"a":[{"index":0,"id":"step-a","kind":"Cut"},{"index":1,"id":"step-a","kind":"Cut"}],"b":[{"index":0,"id":"step-a","kind":"Cut"},{"index":1,"id":"step-a","kind":"Cut"}],"pass":false},
+ {"name":"the earlier step stays and both new steps follow it","before":[{"index":0,"id":"step-seed","kind":"Cut"}],"a":[{"index":0,"id":"step-seed","kind":"Cut"},{"index":1,"id":"step-a","kind":"Cut"},{"index":2,"id":"step-b","kind":"Cut"}],"b":[{"index":0,"id":"step-seed","kind":"Cut"},{"index":1,"id":"step-a","kind":"Cut"},{"index":2,"id":"step-b","kind":"Cut"}],"pass":true},
+ {"name":"a concurrent edit replaced the earlier step","before":[{"index":0,"id":"step-seed","kind":"Cut"}],"a":[{"index":0,"id":"step-a","kind":"Cut"},{"index":1,"id":"step-b","kind":"Cut"},{"index":2,"id":"step-c","kind":"Cut"}],"b":[{"index":0,"id":"step-a","kind":"Cut"},{"index":1,"id":"step-b","kind":"Cut"},{"index":2,"id":"step-c","kind":"Cut"}],"pass":false},
+ {"name":"a drill is not a cut","before":[],"a":[{"index":0,"id":"step-a","kind":"Cut"},{"index":1,"id":"step-b","kind":"Drill"}],"b":[{"index":0,"id":"step-a","kind":"Cut"},{"index":1,"id":"step-b","kind":"Drill"}],"pass":false},
+ {"name":"a reader that lags behind the author","before":[],"a":[{"index":0,"id":"step-a","kind":"Cut"},{"index":1,"id":"step-b","kind":"Cut"}],"b":[{"index":0,"id":"step-a","kind":"Cut"}],"pass":false}
+]

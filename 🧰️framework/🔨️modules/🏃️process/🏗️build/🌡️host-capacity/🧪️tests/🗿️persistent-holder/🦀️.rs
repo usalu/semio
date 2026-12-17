@@ -30,7 +30,7 @@ fn played(policy: &Value, fixture: &Value, row: &Value) -> Value {
         "id": format!("grant{at}xxxxxxxx"), "operation": grant["operation"], "jobs": 1, "cpu": 1, "reservedMegabytes": grant["megabytes"], "admittedAtMs": NOW - 900_000., "observedMegabytes": grant["megabytes"], "pid": 1, "startMs": 1, "bootAtMs": 0})).collect();
     let held: u64 = fixture["grants"].as_array().unwrap().iter().map(|grant| grant["megabytes"].as_u64().unwrap()).sum();
     let available = fixture["totalMegabytes"].as_u64().unwrap() - fixture["unmanagedMegabytes"].as_u64().unwrap() - held;
-    let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": available, "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760, "attachedImages": 0}), &ledger);
+    let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": available, "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760}), &ledger);
     let request = |id: &str, megabytes: u64| json!({"operation": "command", "minimumJobs": 1, "cpuPerJob": 1, "id": id, "priority": "batch", "preferredJobs": 1, "fixedMegabytes": megabytes, "perJobMegabytes": 0});
     let waited = row["headWaitedSeconds"].as_f64().unwrap();
     let head = row["headMegabytes"].as_u64().unwrap_or_else(|| fixture["headMegabytes"].as_u64().unwrap());

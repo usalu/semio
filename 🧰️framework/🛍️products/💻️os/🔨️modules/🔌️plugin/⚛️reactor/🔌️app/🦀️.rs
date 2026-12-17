@@ -53,7 +53,7 @@ use semio_plugin_job::reserved_jobs::FrameworkReservedCommitProgress;
 use semio_plugin_decl_app::tool_contract::ToolOwnerWitness;
 use semio_plugin_ownership::sdk_fault::plugin_sdk_fault;
 use semio_plugin_composition_publication::ComposedGestureResult;
-use semio_plugin_decl_app::tool_contract::ArtifactToolPublicContract;
+use semio_plugin_decl_tool_records::ArtifactToolPublicContract;
 use semio_plugin_job::EmitWire;
 use semio_plugin_job::TransactionProposalDraft;
 use semio_plugin_job::TypedOperationCompletion;
@@ -61,20 +61,34 @@ use semio_plugin_job::TypedOperationResultPage;
 use semio_plugin_job::TypedOperationResultToken;
 use semio_plugin_job::TypedOperationUiProgress;
 use semio_plugin_decl_app::DOCUMENT_LOAD_UNAVAILABLE_CODE;
-use semio_plugin_decl_app::EphemeralSnapshot;
+use semio_plugin_decl_viewer_actions::EphemeralSnapshot;
 use semio_plugin_document_media::lifted_app::MediaArtifact;
 use semio_plugin_decl_app::MediaArtifactError;
 use semio_plugin_decl_app::MediaConsumption;
-use semio_plugin_decl_app::TransactionPrepareOutcome;
+use semio_plugin_decl_viewer_actions::TransactionPrepareOutcome;
 use semio_plugin_decl_app::document_load_fault;
 use semio_plugin_decl_app::whole_document_archive;
 use semio_plugin_document_media::lifted_app::whole_document_media;
+
+/// 🚦️ State of one mounted projection capture.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
+#[value(crate="::semio_framework_value")]
+pub enum ProjectionCaptureState { Pending, Running, Ready, Cancelled, Fault }
+
+/// 📊️ Retained status and receipt for one projection capture.
+#[derive(Debug, semio_framework_value::RetireOwned)]
+#[value(crate="::semio_framework_value")]
+pub struct ProjectionCaptureStatus { pub operation: u64, pub state: ProjectionCaptureState, pub completed: u64, pub total: u64, pub receipt: Vec<u8>, pub fault: Vec<u8> }
+
+/// 📄️ Completion of a bounded page transfer.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ProjectionCapturePageProgress { pub complete: bool, pub terminal: bool }
 
 /// 🎞️ Retains the exact media operation and its terminal publication while the input command stays open.
 #[derive(Default)]
 pub struct OriginalMediaImport {
     pub operation: Option<semio_framework_job::Operation>,
-    pub terminal: Option<Result<(), semio_plugin_decl_app::tool_contract::ArtifactBoundedToolFault>>,
+    pub terminal: Option<Result<(), semio_plugin_decl_tool_records::ArtifactBoundedToolFault>>,
     pub complete: bool,
 }
 
@@ -296,13 +310,13 @@ pub trait PluginApp: Send + 'static {
         None
     }
     /// 📍️ Validates and dispatches a window-instance-owned action invocation.
-    async fn handle_action_invocation(&mut self, address: &semio_framework::manifest::ActionAddress, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, active_mode_id: Option<&str>, meta: &mut Option<ActionMeta>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>;
+    async fn handle_action_invocation(&mut self, address: &semio_framework::manifest::ActionAddress, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, active_mode_id: Option<&str>, commit_witness:bool, meta: &mut Option<ActionMeta>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>;
     /// 🎯️ Dispatches the manifest protocol's structurally addressed app- or mode-owned
     /// command. This is deliberately `ManifestCommandInvocation`, not the kernel execution envelope
     /// re-exported under the same unqualified name; the active mode is mandatory for mode ownership.
     /// 📨️ Borrows the original continuation arguments and whole fault through deferred app-command admission.
     async fn handle_response_action(&mut self, action: &str, args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, meta:&mut Option<ActionMeta>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>, semio_framework_job::OriginalTurnFailure>;
-    async fn handle_command(&mut self, address: &semio_framework::manifest::CommandAddress, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, active_mode_id: Option<&str>, meta: &mut Option<ActionMeta>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>;
+    async fn handle_command(&mut self, address: &semio_framework::manifest::CommandAddress, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, active_mode_id: Option<&str>, commit_witness:bool, meta: &mut Option<ActionMeta>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>;
     /// 🎯️ The single dispatch point `plugin_runtime::plugin_exchange` calls for every
     /// `AppCommand::Command` frame: recognizes a framework-reserved `{kind,name,args}` wire-value
     /// action envelope (routed through `handle_action` above) and otherwise decodes
@@ -468,6 +482,32 @@ pub trait PluginApp: Send + 'static {
     fn acknowledge_document_archive_load(&mut self, _operation: u64) -> Result<(), Fault> {
         Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "recursive document archive loading is unavailable for this app"))
     }
+    /// 🎟️ Admits one bounded projection capture for this mounted owner.
+    fn begin_projection_capture(&mut self, _operation: u64, _receipt: [u8; 32], _maximum_bytes: usize, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> { Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "projection capture is unavailable for this app").into()) }
+    /// 🏃️ Selects the accepted capture continuation only on its original Source.
+    fn projection_capture_continuation(&self, _operation: u64, _receipt: &[u8; 32], _cx: &semio_framework_job::StepContext<'_>) -> bool { false }
+    /// 🏃️ Selects a poll continuation on the accepted request and original Source.
+    fn projection_capture_poll_continuation(&self, _operation: u64, _cx: &semio_framework_job::StepContext<'_>) -> bool { false }
+    /// ⏭️ Advances the selected projection worker under its original host turn.
+    fn advance_projection_capture_worker(&mut self, _identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> { Ok(()) }
+    /// 🧾️ Takes only the selected projection worker's original receipt; the flag denotes retirement.
+    fn take_projection_capture_receipt(&mut self, _cx: &semio_framework_job::StepContext<'_>) -> Option<(semio_framework_job::OperationId, RetainedCloneGrant, RetainedCloneProgress, bool)> { None }
+    /// 🛂️ Checks whether an acknowledgement may begin or resume on this Source.
+    fn projection_capture_ack_allowed(&self, _operation: u64, _cx: &semio_framework_job::StepContext<'_>) -> bool { false }
+    /// ♻️ Advances an acknowledged projection and returns true only after its original owners retire.
+    fn advance_projection_capture_ack(&mut self, _operation: u64, _identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> { Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "projection capture is unavailable for this app").into()) }
+    /// ⏭️ Advances and reports the retained owner operation.
+    fn poll_projection_capture(&mut self, _operation: u64, _output: &mut Option<ProjectionCaptureStatus>, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> { Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "projection capture is unavailable for this app").into()) }
+    /// 📄️ Copies at most the requested page into a caller-owned bounded receiver.
+    fn read_projection_capture_page(&mut self, _operation: u64, _offset: u64, _maximum_bytes: u32, _output: &mut Vec<u8>, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<ProjectionCapturePageProgress, semio_framework_job::OriginalTurnFailure> { Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "projection capture is unavailable for this app").into()) }
+    /// 🛑️ Requests cancellation while retaining every owner for paid close.
+    fn projection_capture_cancel_allowed(&self, _operation: u64, _cx: &semio_framework_job::StepContext<'_>) -> bool { false }
+    /// ♻️ Requests cancellation and returns true only after original owners retire.
+    fn cancel_projection_capture(&mut self, _operation: u64, _identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> { Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "projection capture is unavailable for this app").into()) }
+    /// 🧹️ Retires a possibly uncommitted begin on its exact original Source.
+    fn cancel_partial_projection_capture(&mut self, _operation: u64, _receipt: &[u8; 32], _identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> { Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "partial projection cancellation is unavailable for this app").into()) }
+    /// 📨️ Advances the paid terminal acknowledgement.
+    fn acknowledge_projection_capture(&mut self, operation: u64, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> { self.advance_projection_capture_ack(operation, identity, cx) }
     /// 🛬️ The archive (`members: []`) a whole-document load of `files` into THIS instance admits: the pair stamped with the
     /// live store's identity, exactly like an `Effect::LoadDocument` leaving the instance (`📓️api-stepped-document-load.md` §4).
     fn document_load_archive(&self, _files: &store::os_store::serialization::ArtifactPackFiles) -> Result<protocol::DocumentArchivePack, Fault> {
@@ -610,6 +650,8 @@ pub trait PluginApp: Send + 'static {
     async fn take_segmented_download_chunk(&mut self, _operation_id: u64) -> Result<Option<Vec<u8>>, Fault> {
         Err(plugin_sdk_fault("segmented download not implemented"))
     }
+    /// 🛑️ Retires one operation-owned segmented download.
+    async fn retire_segmented_download(&mut self, _operation_id: u64) -> Result<(), Fault> { Err(plugin_sdk_fault("segmented download retirement not implemented")) }
     /// 🎟️ Borrows the live document identity and exact revision for the picker lease.
     fn original_media_live_document(&self) -> Option<semio_plugin_decl_media::original_media::runtime::RawLiveDocument<'_>> { None }
     /// 🚪️ Whether the app has returned all owners of a picker format operation.

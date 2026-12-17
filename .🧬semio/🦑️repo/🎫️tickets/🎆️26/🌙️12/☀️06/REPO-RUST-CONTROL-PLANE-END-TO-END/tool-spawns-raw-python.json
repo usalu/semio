@@ -1,0 +1,7 @@
+[
+  {
+    "id": "arrays-literals-and-aliases",
+    "path": "src/tests/raw.py",
+    "text": "\"\"\"subprocess.run([\"hidden\"])\"\"\"\nprogram = \"git\"\ndynamic = builder(\"cargo\")\nsubprocess.run([program, \"status\"])\nsubprocess.Popen([dynamic])\nsubprocess.call({\"cmd\": [\"whoami\"]})\nsubprocess.run(\"cargo check && whoami\")\nsubprocess.run(\"\")\nsubprocess.run([\"sh\", \"-c\", \"git status\"])\nos.system(command)\nos.system(\"\")\nos.system(\"env FLAG=1 git status | whoami\")\n"
+  }
+]

@@ -8,9 +8,11 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {Database} from "bun:sqlite";
 import {newHostCapacityIdV1,readHostCapacityPolicyV1,readHostCapacityStatusV1,withHostCapacityV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
-import {acquireQueuedResourceLease,acquireResourceLease,onLeaseQueueNoticeV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import {acquireQueuedResourceLease,acquireResourceLease,captureResourceLeaseWriterProofV1,onLeaseQueueNoticeV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {createIssuedResourceControlV1,createRequestedIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import {nativeImageSharedReadResourceV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
+import {applyResourceLeaseNamespaceFenceV1,ResourceLeaseNamespacePendingErrorV1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/📦️namespace/🚧️fence/🟦️.ts";
+import {repositoryCacheBudgetV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
+import {nativeDirectorySharedReadResourceV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";
 import {repositoryCachePartitionDirectoryV1,repositoryLeaseDirectoryV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 import buildPolicy from "../../../🔣️policy.json" with {type:"json"};
 import {admitPlannedTaskExecutionV1} from "../../../🧭️invocation/🏃️run/🎫️admission/🟦️.ts";
@@ -20,7 +22,7 @@ import cases from "./🧫️fixtures/🔣️.json" with {type:"json"};
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"pg-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const policy=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0}});
-const host=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:cases.host.cores,totalMegabytes:cases.host.totalMegabytes,availableMegabytes:cases.host.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10});
+const host=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:cases.host.cores,totalMegabytes:cases.host.totalMegabytes,availableMegabytes:cases.host.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760});
 const sample=async()=>({host:host(),swappedOutMegabytes:0});
 const strip=(args:readonly string[])=>args.filter(argument=>!argument.startsWith("--tool")&&!argument.startsWith("--workers"));
 const control=()=>({signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined});
@@ -32,9 +34,10 @@ for(const item of cases.dependencyWait.cases)test(`planned dependency phase: ${i
  database.close();
  expect([Boolean(oracle.waits),Boolean(oracle.upgrades)]).toEqual([item.waits,item.upgrades]);
  const workspace=fresh(),directory=fresh(),environment:NodeJS.ProcessEnv={SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en_US.UTF-8"};
- const leaseDirectory=repositoryLeaseDirectoryV1(workspace);
+ const leasePartition=repositoryCachePartitionDirectoryV1(workspace,"leases"),leaseDirectory=repositoryLeaseDirectoryV1(workspace);
  mkdirSync(leaseDirectory,{recursive:true});
- const access={directory:leaseDirectory,resource:nativeImageSharedReadResourceV1(repositoryCachePartitionDirectoryV1(workspace,"dependencies")),mode:"exclusive" as const,signal:AbortSignal.timeout(10000)};
+ mkdirSync(join(leasePartition,"fixed.dir"));
+ const access={directory:leaseDirectory,resource:nativeDirectorySharedReadResourceV1(repositoryCachePartitionDirectoryV1(workspace,"dependencies")),mode:"exclusive" as const,signal:AbortSignal.timeout(10000)};
  const writer=await acquireQueuedResourceLease({...access,owner:"dependency-fixture"});
  const queued=Promise.withResolvers<void>();
  let waited=false,held=true;
@@ -90,6 +93,49 @@ for(const item of cases.dependencyWait.cases)test(`planned dependency phase: ${i
   });
   expect(waited).toBe(item.waits);
  }finally{unregister();release();releasePeer.resolve();peerCancellation.abort();await peer?.catch(()=>undefined);}
+},15000);
+
+for(const item of cases.dependencyFence)test("planned dependency fence: "+item.phase,async()=>{
+ const oracle=new Database(":memory:");
+ expect(oracle.query("select (?1 = 'raced') as outerQueued, 0 as dependencyQueued, 1 as quietAfter").get(item.phase)).toEqual({outerQueued:Number(item.outerQueued),dependencyQueued:Number(item.dependencyQueued),quietAfter:Number(item.quietAfter)});
+ oracle.close();
+ const workspace=fresh(),directory=fresh(),budget=repositoryCacheBudgetV1(workspace),partition=budget.partitions.leases.directory,
+  environment:NodeJS.ProcessEnv={SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en_US.UTF-8"},data=repositoryLeaseDirectoryV1(workspace),
+  resource=nativeDirectorySharedReadResourceV1(partition),dependency=nativeDirectorySharedReadResourceV1(budget.partitions.dependencies.directory),
+  binding={directory:budget.controlDirectory,partition},transition="1".repeat(32);
+ await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"planned-capacity-fence",maximumElapsedMilliseconds:10000},{},Date.now()),async original=>{
+  const take=createIssuedResourceControlV1(original,"fixture:writer",0);
+  mkdirSync(data,{recursive:true});
+  mkdirSync(join(partition,"fixed.dir"));
+  mkdirSync(binding.directory,{recursive:true});
+  const outer=await acquireQueuedResourceLease({directory:binding.directory,resource,owner:"namespace-fixture",mode:"exclusive",signal:take.signal,control:take});
+  const inner=await acquireQueuedResourceLease({directory:data,resource:dependency,owner:"dependency-fixture",mode:"exclusive",signal:take.signal,control:take});
+  let outerHeld=true,outerQueued=false,dependencyQueued=false;
+  const release=()=>{if(outerHeld){outer.release();outerHeld=false;}};
+  const begin=()=>applyResourceLeaseNamespaceFenceV1(binding,{version:1,kind:"begin",expectedRevision:0,transition},captureResourceLeaseWriterProofV1(outer,binding.directory,resource,take),take);
+  const noticed=Promise.withResolvers<string>();
+  const unregister=onLeaseQueueNoticeV1(notice=>{
+   if(notice.resource===resource){outerQueued=true;noticed.resolve(resource);}
+   if(notice.resource===dependency){dependencyQueued=true;noticed.resolve(dependency);}
+  });
+  try{
+   if(item.phase==="pending"){begin();release();}
+   const ports={directory,policy,strip,sample,plannedByService:true,observe:async()=>45,write:()=>undefined,exitCode:()=>0};
+   const reader=createIssuedResourceControlV1(original,"repository:command",0);
+   await withBuildCapacityV1(cases.runs[1]!.args,environment,async granted=>{
+    const verdict=admitPlannedTaskExecutionV1(workspace,reader,true,environment).catch(error=>error);
+    const first=await Promise.race([verdict,noticed.promise]);
+    if(item.phase==="raced"){expect(first).toBe(resource);begin();release();}
+    else expect(first).toBeInstanceOf(ResourceLeaseNamespacePendingErrorV1);
+    expect(await verdict).toBeInstanceOf(ResourceLeaseNamespacePendingErrorV1);
+    expect((await rowOf(directory,granted.handle!.id)).quiet).toBe(item.quietAfter);
+   },ports);
+   expect(outerQueued).toBe(item.outerQueued);
+   expect(dependencyQueued).toBe(item.dependencyQueued);
+   const successor=await acquireResourceLease({directory:binding.directory,resource,mode:"exclusive",signal:take.signal,timeoutMs:0});
+   successor.release();
+  }finally{unregister();release();inner.release();}
+ });
 },15000);
 
 for(const item of cases.runs)test(`planned run: ${item.name}`,async()=>{

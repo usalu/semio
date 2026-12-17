@@ -3,7 +3,7 @@
 use super::{place, store_of, Placed};
 use semio_framework_repo_cargo_capture::CapacityObserver;
 use semio_framework_repo_cargo_generated_sources as generated;
-use semio_framework_repo_cargo_image_shards as shards;
+use semio_framework_repo_cargo_out_of_space as space;
 use semio_framework_repo_cargo_lanes as lanes;
 use semio_framework_repo_cargo_lock as lock;
 use semio_framework_repo_cargo_unit_hashes as unit_hashes;
@@ -43,7 +43,7 @@ pub(in super::super) struct Context<'a> {
 /// 🔄️ One run of the Cargo child: its exit status and whether the output said that the disk is full.
 struct Run { code: i32, full: bool }
 
-impl shards::Execution for Run { fn full(&self) -> bool { self.full } }
+impl space::Execution for Run { fn full(&self) -> bool { self.full } }
 
 #[derive(Default)]
 struct Watch { capacity: CapacityObserver, full: bool, tempfail: bool, foreign: bool, started: u32 }
@@ -97,7 +97,7 @@ fn observer(watch: Arc<Mutex<Watch>>) -> crate::repo_cli::owned_child::OutputObs
             let text = text.trim_end_matches(['\n', '\r']);
             let mut seen = watch.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             seen.capacity.line(text);
-            if !seen.full && shards::disk_full_text(text) { seen.full = true; }
+            if !seen.full && space::disk_full_text(text) { seen.full = true; }
             if unit_start(text) { seen.started += 1; }
             match failure_line(text) { Some(true) => seen.tempfail = true, Some(false) => seen.foreign = true, None => {} }
         }
@@ -162,8 +162,28 @@ fn generated_sources(context: &Context<'_>, store: &Path) -> Result<(), i32> {
     generated::prepare(&source, &manifest, &environment, Some(&executable), Some(&contracts), &generated::scope_of(context.words), Some(&records), &runner, context.stop, &|why| eprintln!("[repo cargo] {why}")).map(|_| ()).map_err(failed)
 }
 
-/// 🔒️ Brings `Cargo.lock` up to date with the manifests and, when the Cargo child runs offline, makes the shared registry hold every package of the locked graph just before Cargo starts: only the network grant (`CARGO_NET_OFFLINE`) forbids fetching what is missing, never the `--offline` of the child itself.
+fn lock_preparation(words: &[String], barred: bool) -> (bool, bool) {
+    let (mut refresh, mut registry) = (true, barred);
+    for word in words.iter().take_while(|word| word.as_str() != "--") {
+        match word.as_str() {
+            "--locked" => refresh = false,
+            "--offline" => registry = true,
+            "--frozen" => { refresh = false; registry = true; }
+            _ => {}
+        }
+    }
+    (refresh, registry)
+}
+
+/// 🔒️ Leaves an explicit lock constraint to Cargo and prepares the registry when the child runs offline.
 fn ensure_lock(context: &Context<'_>, store: &Path) -> Result<(), i32> {
+    let barred = std::env::var("CARGO_NET_OFFLINE").is_ok_and(|value| value == "true");
+    let (refresh, registry) = lock_preparation(context.words, barred);
+    if refresh { ensure_mutable_lock(context, store, barred)?; }
+    if registry { ensure_registry(context, store) } else { Ok(()) }
+}
+
+fn ensure_mutable_lock(context: &Context<'_>, store: &Path, barred: bool) -> Result<(), i32> {
     let Some(command) = cargo_tool(context) else { eprintln!("{}", super::super::unadmitted("cargo.hooks.ensure_lock")); return Err(2) };
     let program = command.get_program().to_string_lossy().into_owned();
     let environment: Vec<(String, String)> = command.get_envs().filter_map(|(name, value)| Some((name.to_string_lossy().into_owned(), value?.to_string_lossy().into_owned()))).collect();
@@ -171,19 +191,15 @@ fn ensure_lock(context: &Context<'_>, store: &Path) -> Result<(), i32> {
     let directory = store.join("u").join("lock");
     let leases = directory.join("leases");
     let _ = std::fs::create_dir_all(&leases);
-    let barred = std::env::var("CARGO_NET_OFFLINE").is_ok_and(|value| value == "true");
-    let offline_child = barred || context.words.iter().any(|word| word == "--offline" || word == "--frozen");
     let request = lock::Request { workspace_root: &source_of(context), manifest: &manifest, receipt_directory: Some(&directory), offline: barred, force: false, immutable: false };
     let sink = |line: &str| eprintln!("{line}");
     let port = lock::ProcessPort { program: &program, prefix: &[], cwd: context.cwd, environment: &environment, lease_directory: &leases, cancelled: context.stop, sink: &sink };
     let refused = |refused: lock::Refused| refusal(&refused.en, &refused.de, context);
     match lock::ensure(&request, &port) {
-        Ok(_) => {}
-        Err(lock::Failure::Cancelled) => return Err(130),
-        Err(lock::Failure::Refused(error)) => return Err(refused(*error)),
+        Ok(_) => Ok(()),
+        Err(lock::Failure::Cancelled) => Err(130),
+        Err(lock::Failure::Refused(error)) => Err(refused(*error)),
     }
-    if !offline_child { return Ok(()); }
-    ensure_registry(context, store)
 }
 
 /// 📥️ Prepares the locked registry without changing the source workspace or its lockfile.
@@ -206,17 +222,8 @@ pub(in super::super) fn ensure_registry(context: &Context<'_>, store: &Path) -> 
     }
 }
 
-/// 🖼️ The free bytes the gates judge from the host free bytes and the image's own: the host's while the image is at or above its declared gate (`approachImageFreeBytes`), else the lower of both, so a full fixed image trips every gate although its host volume has room. Pure.
-pub(in super::super) fn effective_free(host_free: u64, image_free: u64, image_gate: u64) -> u64 {
-    if image_free < image_gate { host_free.min(image_free) } else { host_free }
-}
-
-/// 💽️ The free bytes the admission gate judges: those of the partition behind the cache root (else the root's own volume), lowered to the image's own free bytes while the image is short (see [`effective_free`]).
-fn free_bytes(cache: &Path) -> u64 {
-    let host = shards::partition_of(cache.parent().unwrap_or(cache)).unwrap_or_else(|| cache.to_path_buf());
-    let free = |path: &Path| lanes::volume_bytes(path).map_or(u64::MAX, |(_, free)| free);
-    effective_free(free(&host), free(cache), unit_policy::image_gate_bytes())
-}
+/// 💽️ The free bytes the admission gate judges: those of the volume under the cache root.
+fn free_bytes(cache: &Path) -> u64 { lanes::volume_bytes(cache).map_or(u64::MAX, |(_, free)| free) }
 
 /// 🗑️ Removes the compiler temporaries no running compiler reads (the idle and holder rules apply: the volume is short of space) and says in both languages what went.
 fn reclaim_temporaries(cache: &Path, gate: u64, cancelled: &dyn Fn() -> bool) {
@@ -264,27 +271,26 @@ fn approach(store: &Path, cancelled: &dyn Fn() -> bool) {
     let cache = store.join("u");
     let free = free_bytes(&cache);
     if free >= unit_policy::approach_bytes() { return; }
-    eprintln!("{}", unit_policy::say("approach", "both", &[("free", unit_policy::size(free)), ("gate", unit_policy::size(shards::critical_host_free_bytes()))]));
+    eprintln!("{}", unit_policy::say("approach", "both", &[("free", unit_policy::size(free)), ("gate", unit_policy::size(space::critical_host_free_bytes()))]));
     reclaim_hashes(&cache, cancelled);
     reclaim_lanes(&cache, unit_policy::approach_bytes(), cancelled);
 }
 
-/// 📸️ The world of the critical-watermark guard: collection is the pool trim; the snapshot prune of the backing is owned by the TypeScript snapshot store and not reachable from here, so the guard refuses after one collection.
+/// 🌍️ The world of the critical-watermark guard: collection is the pool trim and the host free bytes are those of the volume under the store.
 struct World<'a> { store: &'a Path, stop: &'a (dyn Fn() -> bool + Sync) }
 
-impl shards::SnapshotWorld for World<'_> {
-    fn collect_after_out_of_space(&mut self) -> Result<(), String> { collect(&self.store.join("u"), shards::critical_host_free_bytes(), &|| (self.stop)()); Ok(()) }
-    fn check(&mut self) -> Result<(), String> { if (self.stop)() { Err("cancelled".to_owned()) } else { Ok(()) } }
-    fn host_free(&mut self) -> i64 { let host = shards::partition_of(self.store).unwrap_or_else(|| self.store.to_path_buf()); lanes::volume_bytes(&host).map_or(i64::MAX, |(_, free)| i64::try_from(free).unwrap_or(i64::MAX)) }
-    fn partition(&mut self) -> Option<PathBuf> { shards::partition_of(self.store) }
-    fn quiet_milliseconds(&mut self) -> Option<u64> { None }
-    fn prune(&mut self, _backing: &Path, _target_available_bytes: i64, _quiet_milliseconds: u64) -> Result<(), String> { Err("source snapshots are pruned by the TypeScript snapshot store".to_owned()) }
+impl space::CriticalPorts for World<'_> {
+    fn host_free(&mut self) -> i64 { lanes::volume_bytes(self.store).map_or(i64::MAX, |(_, free)| i64::try_from(free).unwrap_or(i64::MAX)) }
+    fn collect(&mut self) -> Result<(), String> {
+        collect(&self.store.join("u"), space::critical_host_free_bytes(), &|| (self.stop)());
+        if (self.stop)() { Err("cancelled".to_owned()) } else { Ok(()) }
+    }
 }
 
 fn host_guard(context: &Context<'_>, store: &Path) -> Result<(), i32> {
     let partition = store.display().to_string();
     approach(store, context.stop);
-    shards::require_host_above_critical(&partition, &mut shards::SnapshotRecovery(World { store, stop: context.stop })).map(|_| ()).map_err(|critical| { eprintln!("{critical}"); 75 })
+    space::require_host_above_critical(&partition, &mut World { store, stop: context.stop }).map(|_| ()).map_err(|critical| { eprintln!("{critical}"); 75 })
 }
 
 fn shared_build(store: &Path, configuration: &str) -> PathBuf { store.join("b").join(if configuration == "release" { "r" } else { "p" }) }
@@ -292,16 +298,18 @@ fn shared_build(store: &Path, configuration: &str) -> PathBuf { store.join("b").
 /// 🈵️ The exit status of a launch whose lane ran out of space after every collection and retry: the lane id and the bytes are named in both languages (a cache-capacity fault, never a compile error), the capacity the lane reached is recorded as the peak of its crate set so the next lane of it is born larger, and the status is `75` (temporary failure) like the critical host guard.
 fn capacity_fault(cache: &Path, id: &str, placed: &Placed, store: &Path) -> i32 {
     let (capacity, free) = lanes::volume_bytes(&placed.build).unwrap_or((0, 0));
-    let host = shards::partition_of(store).and_then(|partition| lanes::volume_bytes(&partition)).map_or(0, |(_, free)| free);
+    let host = lanes::volume_bytes(store).map_or(0, |(_, free)| free);
     lanes::record_lane_peak(cache, id, capacity);
     let gib = |bytes: u64| format!("{:.1}", bytes as f64 / (1u64 << 30) as f64);
     eprintln!("{}", message("laneCapacityFault", &[("lane", id.to_owned()), ("usedGib", gib(capacity.saturating_sub(free))), ("capacityGib", gib(capacity)), ("freeGib", gib(host))]));
     75
 }
 
+#[path = "🤝️hold/🦀️.rs"]
+mod hold_decision;
+
 /// ▶️ Runs the Cargo child once in a held lane: the lock check, the child, the capacity verdict; the lane outputs are retained before the lane is released.
-fn attempt(context: &Context<'_>, store: &Path, invocation: &(dyn Fn() -> Option<i32> + Sync), remaining: bool, round: &Round) -> Run {
-    let retire = Cell::new(false);
+fn attempt(context: &Context<'_>, store: &Path, invocation: &(dyn Fn() -> Option<i32> + Sync), round: &Round) -> Run {
     let held = if context.shared { place(store, context.root, context.words, context.fresh, context.configuration, context.stop) } else { None };
     if held.is_none() && (context.shared || (context.stop)()) { return Run { code: if (context.stop)() { 130 } else { 75 }, full: false }; }
     let lane = held.as_ref().map(|held| held.id().to_owned());
@@ -320,12 +328,12 @@ fn attempt(context: &Context<'_>, store: &Path, invocation: &(dyn Fn() -> Option
             round.started.store(seen.started, std::sync::atomic::Ordering::Relaxed);
             Run { code, full: code != 0 && seen.full }
         };
-        let result = shards::retry_when_full(run, |failed| {
-            collect(&store.join("u"), shards::critical_host_free_bytes(), context.stop);
+        let result = space::retry_when_full(run, |failed| {
+            collect(&store.join("u"), space::critical_host_free_bytes(), context.stop);
             if (context.stop)() { return Err(Run { code: 130, full: false }); }
             if context.compile {
                 if let Some(placed) = placed.as_ref() {
-                    let required = shards::critical_host_free_bytes();
+                    let required = space::critical_host_free_bytes();
                     for (kind, path) in [("target", &placed.target), ("build", &placed.build), ("temporary", &placed.temporaries)] {
                         match lanes::volume_bytes(path) {
                             Some((_, free)) if free >= required => {},
@@ -338,8 +346,7 @@ fn attempt(context: &Context<'_>, store: &Path, invocation: &(dyn Fn() -> Option
             if (context.stop)() { return Err(Run { code: 130, full: false }); }
             Ok(())
         }, || { tries.set(tries.get() + 1); eprintln!("{}", message("fullRetry", &[("attempt", tries.get().to_string())])); }, None);
-        retire.set(shards::require_lane_growth(result.full, context.shared, context.fresh, context.shared, "capped", remaining).is_err());
-        if context.hold && !result.full { super::hold(result.code, lane.as_deref(), store, context.stop); }
+        if hold_decision::serve(context.hold, result.full, round.tempfail.load(std::sync::atomic::Ordering::Relaxed)) { super::hold(result.code, lane.as_deref(), store, context.stop); }
         if result.full { if let (Some(id), Some(placed)) = (lane.as_deref(), placed.as_ref()) { return Ok(Run { code: capacity_fault(&store.join("u"), id, placed, store), full: true }); } }
         Ok(result)
     };
@@ -350,7 +357,7 @@ fn attempt(context: &Context<'_>, store: &Path, invocation: &(dyn Fn() -> Option
     for name in ["TMPDIR", "TMP", "TEMP"] { std::env::set_var(name, &placed.temporaries); }
     let (id, shared) = (held.id().to_owned(), shared_build(store, context.configuration));
     let mut report = |line: &str| eprintln!("{line}");
-    match lanes::retention::with_lane_retention(&placed.target, &placed.build, &id, &shared, &mut report, || held.release(retire.get()), body) {
+    match lanes::retention::with_lane_retention(&placed.target, &placed.build, &id, &shared, &mut report, || held.release(false), body) {
         Ok(run) => run,
         Err(lanes::retention::Failure::Body(())) => Run { code: 2, full: false },
         Err(lanes::retention::Failure::Retention(error) | lanes::retention::Failure::Both((), error)) => {
@@ -368,11 +375,10 @@ pub(in super::super) fn drive(context: &Context<'_>, invocation: &(dyn Fn() -> O
         if let Err(code) = generated_sources(context, &store) { return code; }
         if let Err(code) = host_guard(context, &store) { return code; }
     }
-    let attempts = shards::relief()["attempts"].as_i64().unwrap_or(0);
     let (round_state, origin, mut began, mut started_before, mut round) = (Round::default(), std::time::Instant::now(), 0u64, 0u32, 0u32);
     loop {
         round_state.tempfail.store(false, std::sync::atomic::Ordering::Relaxed);
-        let code = shards::retry_lane_growth(attempts, |run| run(), |remaining| attempt(context, &store, invocation, remaining, &round_state)).code;
+        let code = attempt(context, &store, invocation, &round_state).code;
         if code == 0 || (context.stop)() || !round_state.tempfail.load(std::sync::atomic::Ordering::Relaxed) { return code; }
         let (now, started) = (origin.elapsed().as_millis() as u64, round_state.started.load(std::sync::atomic::Ordering::Relaxed));
         began = retry_budget_start(began, now, started_before, started);
@@ -383,6 +389,17 @@ pub(in super::super) fn drive(context: &Context<'_>, invocation: &(dyn Fn() -> O
         eprintln!("{}", message("tempfailRetry", &[("round", round.to_string()), ("seconds", pause.as_secs().to_string())]));
         let until = std::time::Instant::now() + pause;
         while std::time::Instant::now() < until { if (context.stop)() { return 130; } std::thread::sleep(std::time::Duration::from_millis(250)); }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn explicit_cargo_lock_flags_follow_the_shared_preparation_cases() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/lock-preparation.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let words: Vec<String> = serde_json::from_value(row["words"].clone()).unwrap();
+        let expected = (row["refresh"].as_bool().unwrap(), row["registry"].as_bool().unwrap());
+        assert_eq!(lock_preparation(&words, row["barred"].as_bool().unwrap()), expected, "{}", row["name"]);
     }
 }
 
@@ -444,17 +461,6 @@ fn a_snapshot_receipt_selects_the_snapshot_root_only_when_it_is_genuine() {
     }
     assert!(snapshot_root(Path::new("/live"), Path::new("/live"), None).is_none());
     let _ = std::fs::remove_dir_all(&base);
-}
-
-#[cfg(test)]
-#[test]
-fn the_gates_judge_the_lower_of_the_host_and_the_short_image() {
-    let cases: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/effective-free.json")).unwrap();
-    assert_eq!(cases["imageGateBytes"].as_u64().unwrap(), unit_policy::image_gate_bytes());
-    for row in cases["rows"].as_array().unwrap() {
-        let got = effective_free(row["hostFreeBytes"].as_u64().unwrap(), row["imageFreeBytes"].as_u64().unwrap(), cases["imageGateBytes"].as_u64().unwrap());
-        assert_eq!(got, row["expected"].as_u64().unwrap(), "{}", row["name"]);
-    }
 }
 
 #[cfg(test)]

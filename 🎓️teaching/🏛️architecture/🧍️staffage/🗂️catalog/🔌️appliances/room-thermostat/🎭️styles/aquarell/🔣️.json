@@ -105,6 +105,62 @@
           "simplified": {"en": "A red lamp indicates the heat call", "de": "Ein roter Punkt zeigt die Wärmeanforderung"},
           "omitted": {"en": "Small legends turn into short strokes", "de": "Kleine Legenden werden zu kurzen Strichen"}
         }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "validRange": {"minDenominator": 150, "maxDenominator": 350},
+        "geometry": {
+          "elevation": [
+            {"id": "wall-case", "bone": "housing", "role": "body", "z": 3, "filled": true, "tone": 0.91, "swatch": "paper", "kind": "loft", "sections": [{"at": [-0.015, 0.0, 0.0], "rx": 0.041, "ry": 0.012, "exponent": 9, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [-0.011, 0.0, 0.0], "rx": 0.045, "ry": 0.0135, "exponent": 10, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.071, 0.0, 0.0], "rx": 0.045, "ry": 0.0135, "exponent": 10, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.075, 0.0, 0.0], "rx": 0.041, "ry": 0.012, "exponent": 9, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "setpoint-dial", "bone": "dial", "role": "body", "z": 5, "filled": true, "tone": 0.77, "swatch": "shadow-blue", "kind": "loft", "sections": [{"at": [-0.019, 0.0, -0.011], "rx": 0.001, "ry": 0.001, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [-0.0159, 0.0, -0.011], "rx": 0.0101, "ry": 0.0017, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [-0.01, 0.0, -0.011], "rx": 0.0157, "ry": 0.0026, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [-0.001, 0.0, -0.011], "rx": 0.018, "ry": 0.003, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.0076, 0.0, -0.011], "rx": 0.0158, "ry": 0.0026, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.0138, 0.0, -0.011], "rx": 0.0103, "ry": 0.0017, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.017, 0.0, -0.011], "rx": 0.001, "ry": 0.001, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "ground-pool", "bone": "housing", "role": "ground", "z": 0, "filled": true, "tone": 0.8, "swatch": "shadow-blue", "groundProjection": true, "kind": "path", "d": "M0.03,0.04C0.0306,0.012 0.0303,-0.016 0.03,-0.04C0.0291,-0.014 0.029,0.014 0.03,0.04Z"}
+          ],
+          "front": [
+            {"id": "wall-case", "bone": "housing", "role": "body", "z": 3, "filled": true, "tone": 0.91, "swatch": "paper", "kind": "loft", "sections": [{"at": [-0.015, 0.0, 0.0], "rx": 0.041, "ry": 0.012, "exponent": 9, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [-0.011, 0.0, 0.0], "rx": 0.045, "ry": 0.0135, "exponent": 10, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.071, 0.0, 0.0], "rx": 0.045, "ry": 0.0135, "exponent": 10, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.075, 0.0, 0.0], "rx": 0.041, "ry": 0.012, "exponent": 9, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "setpoint-dial", "bone": "dial", "role": "body", "z": 5, "filled": true, "tone": 0.77, "swatch": "shadow-blue", "kind": "loft", "sections": [{"at": [-0.019, 0.0, -0.011], "rx": 0.001, "ry": 0.001, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [-0.0159, 0.0, -0.011], "rx": 0.0101, "ry": 0.0017, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [-0.01, 0.0, -0.011], "rx": 0.0157, "ry": 0.0026, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [-0.001, 0.0, -0.011], "rx": 0.018, "ry": 0.003, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.0076, 0.0, -0.011], "rx": 0.0158, "ry": 0.0026, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.0138, 0.0, -0.011], "rx": 0.0103, "ry": 0.0017, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.017, 0.0, -0.011], "rx": 0.001, "ry": 0.001, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "ground-pool", "bone": "housing", "role": "ground", "z": 0, "filled": true, "tone": 0.8, "swatch": "shadow-blue", "groundProjection": true, "kind": "path", "d": "M-0.013,0.0C-0.004,0.0005 0.005,0.0003 0.013,0.0C0.004,-0.001 -0.006,-0.0011 -0.013,0.0Z"}
+          ],
+          "plan": [
+            {"id": "wall-case", "bone": "housing", "role": "body", "z": 3, "filled": true, "tone": 0.91, "swatch": "paper", "kind": "loft", "sections": [{"at": [-0.015, 0.0, 0.0], "rx": 0.041, "ry": 0.012, "exponent": 9, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [-0.011, 0.0, 0.0], "rx": 0.045, "ry": 0.0135, "exponent": 10, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.071, 0.0, 0.0], "rx": 0.045, "ry": 0.0135, "exponent": 10, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.075, 0.0, 0.0], "rx": 0.041, "ry": 0.012, "exponent": 9, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "setpoint-dial", "bone": "dial", "role": "body", "z": 5, "filled": true, "tone": 0.77, "swatch": "shadow-blue", "kind": "loft", "sections": [{"at": [-0.019, 0.0, -0.011], "rx": 0.001, "ry": 0.001, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [-0.0159, 0.0, -0.011], "rx": 0.0101, "ry": 0.0017, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [-0.01, 0.0, -0.011], "rx": 0.0157, "ry": 0.0026, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [-0.001, 0.0, -0.011], "rx": 0.018, "ry": 0.003, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.0076, 0.0, -0.011], "rx": 0.0158, "ry": 0.0026, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.0138, 0.0, -0.011], "rx": 0.0103, "ry": 0.0017, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.017, 0.0, -0.011], "rx": 0.001, "ry": 0.001, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "ground-pool", "bone": "housing", "role": "ground", "z": 0, "filled": true, "tone": 0.8, "swatch": "shadow-blue", "groundProjection": true, "kind": "path", "d": "M-0.041,-0.003C-0.03,-0.0125 0.0,-0.0145 0.02,-0.0101C0.034,-0.007 0.0425,-0.003 0.041,0.0016C0.034,0.0115 0.0,0.0145 -0.028,0.0084C-0.037,0.005 -0.0435,0.001 -0.041,-0.003Z"}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A square of bare paper in its pencil line with one blue drop for the dial.", "de": "Ein Quadrat blankes Papier in seiner Bleistiftlinie mit einem blauen Tropfen für den Drehknopf."},
+          "proportions": {"en": "Case 90 mm square and 27 mm deep, the drop 36 mm across.", "de": "Gehäuse 90 mm im Quadrat und 27 mm tief, der Tropfen 36 mm breit."},
+          "simplified": {"en": "The drop is a pebble of seven sections; the blue stroke below is a dash of three placed points.", "de": "Der Tropfen ist ein Kiesel aus sieben Schnitten; der blaue Strich darunter ist ein Strich aus drei gesetzten Punkten."},
+          "omitted": {"en": "The display wash with its three segments, the red lamp, the marker and every graphite stroke: the realistic drawing of this scale has dropped display and lamp too.", "de": "Die Anzeigelasur mit ihren drei Segmenten, die rote Lampe, die Marke und jeder Graphitstrich: auch die realistische Zeichnung dieses Maßstabs hat Anzeige und Lampe weggelassen."}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "geometry": {
+          "elevation": [
+            {"id": "wall-case", "bone": "housing", "role": "body", "z": 3, "filled": true, "tone": 0.91, "swatch": "paper", "kind": "loft", "sections": [{"at": [-0.015, 0.0, 0.0], "rx": 0.043, "ry": 0.0128, "exponent": 10, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.075, 0.0, 0.0], "rx": 0.043, "ry": 0.0128, "exponent": 10, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "setpoint-dial", "bone": "dial", "role": "body", "z": 5, "filled": true, "tone": 0.77, "swatch": "shadow-blue", "kind": "loft", "sections": [{"at": [-0.019, 0.0, -0.011], "rx": 0.001, "ry": 0.001, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [-0.0136, 0.0, -0.011], "rx": 0.0129, "ry": 0.0021, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [-0.001, 0.0, -0.011], "rx": 0.018, "ry": 0.003, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.0116, 0.0, -0.011], "rx": 0.0129, "ry": 0.0021, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.017, 0.0, -0.011], "rx": 0.001, "ry": 0.001, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "ground-pool", "bone": "housing", "role": "ground", "z": 0, "filled": true, "tone": 0.8, "swatch": "shadow-blue", "groundProjection": true, "kind": "path", "d": "M0.03,0.04C0.0305,0.0 0.0302,-0.02 0.03,-0.04C0.0292,-0.01 0.029,0.02 0.03,0.04Z"}
+          ],
+          "front": [
+            {"id": "wall-case", "bone": "housing", "role": "body", "z": 3, "filled": true, "tone": 0.91, "swatch": "paper", "kind": "loft", "sections": [{"at": [-0.015, 0.0, 0.0], "rx": 0.043, "ry": 0.0128, "exponent": 10, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.075, 0.0, 0.0], "rx": 0.043, "ry": 0.0128, "exponent": 10, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "setpoint-dial", "bone": "dial", "role": "body", "z": 5, "filled": true, "tone": 0.77, "swatch": "shadow-blue", "kind": "loft", "sections": [{"at": [-0.019, 0.0, -0.011], "rx": 0.001, "ry": 0.001, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [-0.0136, 0.0, -0.011], "rx": 0.0129, "ry": 0.0021, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [-0.001, 0.0, -0.011], "rx": 0.018, "ry": 0.003, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.0116, 0.0, -0.011], "rx": 0.0129, "ry": 0.0021, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.017, 0.0, -0.011], "rx": 0.001, "ry": 0.001, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "ground-pool", "bone": "housing", "role": "ground", "z": 0, "filled": true, "tone": 0.8, "swatch": "shadow-blue", "groundProjection": true, "kind": "path", "d": "M-0.013,0.0C0.0,0.0005 0.008,0.0003 0.013,0.0C0.002,-0.001 -0.008,-0.0011 -0.013,0.0Z"}
+          ],
+          "plan": [
+            {"id": "wall-case", "bone": "housing", "role": "body", "z": 3, "filled": true, "tone": 0.91, "swatch": "paper", "kind": "loft", "sections": [{"at": [-0.015, 0.0, 0.0], "rx": 0.043, "ry": 0.0128, "exponent": 10, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.075, 0.0, 0.0], "rx": 0.043, "ry": 0.0128, "exponent": 10, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "setpoint-dial", "bone": "dial", "role": "body", "z": 5, "filled": true, "tone": 0.77, "swatch": "shadow-blue", "kind": "loft", "sections": [{"at": [-0.019, 0.0, -0.011], "rx": 0.001, "ry": 0.001, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [-0.0136, 0.0, -0.011], "rx": 0.0129, "ry": 0.0021, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [-0.001, 0.0, -0.011], "rx": 0.018, "ry": 0.003, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.0116, 0.0, -0.011], "rx": 0.0129, "ry": 0.0021, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.017, 0.0, -0.011], "rx": 0.001, "ry": 0.001, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "ground-pool", "bone": "housing", "role": "ground", "z": 0, "filled": true, "tone": 0.8, "swatch": "shadow-blue", "groundProjection": true, "kind": "path", "d": "M-0.041,-0.003C-0.02,-0.014 0.02,-0.012 0.041,0.0016C0.03,0.013 -0.01,0.014 -0.028,0.0084C-0.038,0.005 -0.0435,0.001 -0.041,-0.003Z"}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A square of bare paper in its pencil line with one blue drop for the dial.", "de": "Ein Quadrat blankes Papier in seiner Bleistiftlinie mit einem blauen Tropfen für den Drehknopf."},
+          "proportions": {"en": "Case 90 mm square and 27 mm deep, the drop 36 mm across.", "de": "Gehäuse 90 mm im Quadrat und 27 mm tief, der Tropfen 36 mm breit."},
+          "simplified": {"en": "The drop is a pebble of five sections; the blue stroke below is a dash of three placed points.", "de": "Der Tropfen ist ein Kiesel aus fünf Schnitten; der blaue Strich darunter ist ein Strich aus drei gesetzten Punkten."},
+          "omitted": {"en": "The display wash with its three segments, the red lamp, the marker and every graphite stroke: the realistic drawing of this scale has dropped display and lamp too.", "de": "Die Anzeigelasur mit ihren drei Segmenten, die rote Lampe, die Marke und jeder Graphitstrich: auch die realistische Zeichnung dieses Maßstabs hat Anzeige und Lampe weggelassen."}
+        }
       }
     },
     "volumes": {

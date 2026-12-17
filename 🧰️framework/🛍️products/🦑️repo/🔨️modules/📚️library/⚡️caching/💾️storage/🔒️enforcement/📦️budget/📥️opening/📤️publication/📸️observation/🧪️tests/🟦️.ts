@@ -35,5 +35,5 @@ test("maintenance parent observation uses actual canonical backing and bounded e
 });
 
 test("backing selection refuses missing ambiguous and foreign entries without a host default",()=>{
- const select=sourceFunction("selectObservedRepositoryDependencyBackingV1",{nativeStorageBackendsV1}),db=new Database(":memory:");try{for(const row of fixture.backings){let result:string|null=null;try{result=select(row.names).backingFilename;}catch{}expect(result).toBe(row.expected);const decision=db.query("select json_array_length(?1)=1 and (select value from json_each(?1) limit 1) in (?2,?3) accepted").get(JSON.stringify(row.names),"fixed.dmg","fixed.dir")as{accepted:number};expect(result!==null).toBe(Boolean(decision.accepted));}}finally{db.close();}
+ const select=sourceFunction("selectObservedRepositoryDependencyBackingV1",{nativeStorageBackendsV1}),db=new Database(":memory:");try{for(const row of fixture.backings){let result:string|null=null;try{result=select(row.names).backingFilename;}catch{}expect(result).toBe(row.expected);const decision=db.query("select json_array_length(?1)=1 and (select value from json_each(?1) limit 1) in (?2) accepted").get(JSON.stringify(row.names),"fixed.dir")as{accepted:number};expect(result!==null).toBe(Boolean(decision.accepted));}}finally{db.close();}
 });

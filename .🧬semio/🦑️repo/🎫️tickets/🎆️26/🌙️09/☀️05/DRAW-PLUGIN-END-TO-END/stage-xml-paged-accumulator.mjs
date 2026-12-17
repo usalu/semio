@@ -1,0 +1,6 @@
+import {readFile,writeFile} from "node:fs/promises";import {dirname,join} from "node:path";import {fileURLToPath} from "node:url";const ticket=dirname(fileURLToPath(import.meta.url)),out=join(ticket,"🗑️generated");let run=Bun.spawn([process.execPath,join(ticket,"stage-xml-paged-tag.mjs")],{stdout:"inherit",stderr:"inherit"});if(await run.exited)process.exit(1);const file=join(out,"paged-xml-cursor.rs");let s=await readFile(file,"utf8");function r(a,b,n=1){if(s.split(a).length-1!==n)throw Error("XML paged accumulator anchor changed: "+a);s=s.replaceAll(a,b)}
+r("    entity_number: Option<(u32, u32, bool)>,\n", "    entity_number: Option<(u32, u32, bool)>,\n    paged_mask: u8,\n    paged_len: usize,\n",2);
+r("entity_number: None, end: None", "entity_number: None, paged_mask: 0, paged_len: 0, end: None");
+r("pending, pos, entity, entity_number, end, source_identity, name_done, last", "pending, pos, entity, entity_number, paged_mask, paged_len, end, source_identity, name_done, last",2);
+r("entity_number: _, end: _", "entity_number: _, paged_mask: _, paged_len: _, end: _");
+r("impl XmlTagAccumulator {", "impl XmlTagAccumulator {\n"+await readFile(join(ticket,"xml-paged-accumulator-methods.rs"),"utf8"));await writeFile(file,s);console.log("Prepared real XML accumulator with paged scalar turns");

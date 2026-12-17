@@ -1,0 +1,176 @@
+{
+ "cases": [
+  {
+   "name": "the grant of the nearest ancestor wins over a larger one further up",
+   "ancestors": [
+    10,
+    20,
+    30
+   ],
+   "ledger": [
+    {
+     "id": "far00001",
+     "pid": 30,
+     "reservedMegabytes": 3219
+    },
+    {
+     "id": "near0001",
+     "pid": 20,
+     "reservedMegabytes": 1024
+    }
+   ],
+   "expect": "near0001"
+  },
+  {
+   "name": "a process that holds two grants lends the larger",
+   "ancestors": [
+    10,
+    20
+   ],
+   "ledger": [
+    {
+     "id": "small001",
+     "pid": 20,
+     "reservedMegabytes": 512
+    },
+    {
+     "id": "large001",
+     "pid": 20,
+     "reservedMegabytes": 2304
+    }
+   ],
+   "expect": "large001"
+  },
+  {
+   "name": "equal grants of one process fall to the smaller id",
+   "ancestors": [
+    10
+   ],
+   "ledger": [
+    {
+     "id": "bbbb0001",
+     "pid": 10,
+     "reservedMegabytes": 1024
+    },
+    {
+     "id": "aaaa0001",
+     "pid": 10,
+     "reservedMegabytes": 1024
+    }
+   ],
+   "expect": "aaaa0001"
+  },
+  {
+   "name": "a lent grant lends nothing: the next ancestor does",
+   "ancestors": [
+    10,
+    20
+   ],
+   "ledger": [
+    {
+     "id": "lent0001",
+     "pid": 10,
+     "reservedMegabytes": 4096,
+     "lentSinceMs": 5
+    },
+    {
+     "id": "hold0001",
+     "pid": 20,
+     "reservedMegabytes": 1024
+    }
+   ],
+   "expect": "hold0001"
+  },
+  {
+   "name": "a grant that leases from an ancestor lends nothing",
+   "ancestors": [
+    10,
+    20
+   ],
+   "ledger": [
+    {
+     "id": "leas0001",
+     "pid": 10,
+     "reservedMegabytes": 512,
+     "nestedIn": "hold0001"
+    },
+    {
+     "id": "hold0001",
+     "pid": 20,
+     "reservedMegabytes": 1024
+    }
+   ],
+   "expect": "hold0001"
+  },
+  {
+   "name": "a quiet planning grant lends nothing",
+   "ancestors": [
+    10
+   ],
+   "ledger": [
+    {
+     "id": "quie0001",
+     "pid": 10,
+     "reservedMegabytes": 512,
+     "quiet": true
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "a foreign row lends nothing",
+   "ancestors": [
+    10
+   ],
+   "ledger": [
+    {
+     "id": "fore0001",
+     "pid": 10,
+     "reservedMegabytes": 512,
+     "foreign": {
+      "format": 9,
+      "relation": "newer",
+      "declared": true
+     }
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "the grant of a process that is no ancestor is never borrowed",
+   "ancestors": [
+    10,
+    20
+   ],
+   "ledger": [
+    {
+     "id": "othe0001",
+     "pid": 99,
+     "reservedMegabytes": 8192
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "an empty ledger lends nothing",
+   "ancestors": [
+    10,
+    20
+   ],
+   "ledger": [],
+   "expect": null
+  },
+  {
+   "name": "a process without ancestors borrows nothing",
+   "ancestors": [],
+   "ledger": [
+    {
+     "id": "hold0001",
+     "pid": 10,
+     "reservedMegabytes": 1024
+    }
+   ],
+   "expect": null
+  }
+ ]
+}

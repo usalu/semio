@@ -236,7 +236,7 @@ for case in FIXTURE["rebaselineVerdicts"]:
     elif not case["caughtUp"]:
         got="hold"
     else:
-        got="publish" if case["head"]=="none" or case["same"] else "restore"
+        got="publish" if case["same"] else "restore"
     check(got==case["verdict"],"rebaseline: "+case["name"])
 POLICY=FIXTURE["setLimits"]
 def guard(c):

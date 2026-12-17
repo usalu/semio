@@ -1,0 +1,13 @@
+{
+  "guidance": "iso16757.type5.guidance",
+  "attestation": "iso16757.type5.attestation",
+  "locales": [
+    "en",
+    "de"
+  ],
+  "tracks": [
+    3,
+    2
+  ],
+  "draftKey": "iso16757.type5.draft"
+}

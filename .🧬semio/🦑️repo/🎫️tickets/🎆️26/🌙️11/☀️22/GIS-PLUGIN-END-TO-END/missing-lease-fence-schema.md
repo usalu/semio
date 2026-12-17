@@ -1,0 +1,5 @@
+# Missing Lease Fence Schema Evidence
+
+The `2026/12/06/REPO-RUST-CONTROL-PLANE-END-TO-END/canonical-lease-namespace-transition-audit.md:25` identifies `process/🔒️leases/📦️namespace/🚧️fence` as the closed schema and durable state owner. That ticket records successful cross-runtime proof runs and retains `native-lease-fence-cross-runtime.ts` and `native-lease-fence-rust-proof.py`; the latter consumes the live fence implementation and `🧪️tests/native-admission.json`, rather than embedding a schema. This audit did not locate an authoritative schema copy and cannot reconstruct one from the report.
+
+The proof script builds binaries under a `TemporaryDirectory` in its ticket's generated folder, and that folder is absent. Its named producer archive `.cache/b/r/m/u/l/q606e72/release`, producer log `.cache/f/runs/20261216T125239814Z-19071-sbxc0a/output.log`, and documented proof run directories `20261217T020302137Z-9529-2hs3tw` and `20261217T021451569Z-21898-qspa5o` are absent; the corresponding checked relocated GIS paths are absent too. No binary was found in these named locations.

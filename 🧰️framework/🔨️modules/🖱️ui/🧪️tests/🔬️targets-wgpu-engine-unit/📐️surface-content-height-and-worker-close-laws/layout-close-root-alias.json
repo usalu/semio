@@ -1,0 +1,19 @@
+{
+  "operation": 27,
+  "generation": 2,
+  "maximumTurns": 512,
+  "cases": [
+    {
+      "name": "surface close returns its live original alias",
+      "seedAlias": true,
+      "closeTerminal": true,
+      "callerStayedLive": true
+    },
+    {
+      "name": "surface close without pending admission",
+      "seedAlias": false,
+      "closeTerminal": true,
+      "callerStayedLive": true
+    }
+  ]
+}

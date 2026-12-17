@@ -1,7 +1,7 @@
 import{lstatSync,openSync,closeSync,writeSync,fsyncSync,readFileSync,unlinkSync,constants}from"node:fs";
 import{join,dirname,basename}from"node:path";
 import{nativeDirectoryProtocolV1,nativeDirectorySchemaV1,observeNativeDirectoryIdentityV1,sameNativeDirectoryIdentityV1,type NativeDirectoryIdentityV1,type NativeDirectoryPlatformPortV1,type NativeDirectoryRecoveryV1}from"../📋️contract/🟦️.ts";
-import{requireNativeWindowsCaseStatusV1,type NativeWindowsHostPortV1,type NativeWindowsResultV1}from"../🪟️host/🟦️.ts";
+import type{NativeWindowsHostPortV1,NativeWindowsResultV1}from"../🪟️host/🟦️.ts";
 import{validateJsonSchemaSubset}from"../../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 const protocol=nativeDirectoryProtocolV1(),schema=nativeDirectorySchemaV1,errors=protocol.windowsErrors;
 type Intent=Readonly<{version:1;kind:"directory-swap";first:string;second:string;temporary:string;identities:Readonly<{first:NativeDirectoryIdentityV1;second:NativeDirectoryIdentityV1}>}>;
@@ -63,6 +63,6 @@ export function createNativeDirectoryJournaledPortV1(host:NativeWindowsHostPortV
   flush:flushDirectory,
   pending:directory=>exists(intentPath(directory)),
   recover,
-  prepareVolume:directory=>requireNativeWindowsCaseStatusV1(host.setCaseSensitive(directory))
+  prepareVolume:(directory,inherited=false)=>host.prepareCaseSensitiveVolume(directory,inherited)
  });
 }

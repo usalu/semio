@@ -1,0 +1,258 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🚚️window-resource/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🚚️window-resource/🦀️.rs
+@@ -83,21 +83,23 @@
+         (index <= resource.pages()).then_some(Self { resource, index })
+     }
+ 
+-    /// ✂️ Borrows one page without cutting a UTF-8 scalar.
+-    pub fn text(self, source: &str) -> Option<&str> {
+-        if self.index == 0 || self.index > self.resource.pages() || source.len() != self.resource.bytes as usize {
++    /// ✂️ Selects an exact bounded page without splitting a UTF-8 scalar.
++    pub fn text_range(self, source_len: usize, is_char_boundary: impl Fn(usize) -> bool) -> Option<std::ops::Range<usize>> {
++        if self.index == 0 || self.index > self.resource.pages() || source_len != self.resource.bytes as usize {
+             return None;
+         }
+         let boundary = |index: usize| {
+-            let mut end = index.min(source.len());
+-            while !source.is_char_boundary(end) {
+-                end -= 1;
+-            }
+-            end
++            let end = index.min(source_len);
++            (end.saturating_sub(3)..=end).rev().find(|&at| is_char_boundary(at))
+         };
+-        let start = boundary((self.index - 1) as usize * WINDOW_RESOURCE_PAGE_BYTES);
+-        let end = boundary(self.index as usize * WINDOW_RESOURCE_PAGE_BYTES);
+-        source.get(start..end)
++        let start = boundary((self.index - 1) as usize * WINDOW_RESOURCE_PAGE_BYTES)?;
++        let end = boundary((self.index as usize).saturating_mul(WINDOW_RESOURCE_PAGE_BYTES))?;
++        (start < end).then_some(start..end)
++    }
++
++    /// 🧵️ Borrows the selected page of a contiguous UTF-8 source.
++    pub fn text(self, source: &str) -> Option<&str> {
++        source.get(self.text_range(source.len(), |at| source.is_char_boundary(at))?)
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🦀️.rs
+@@ -353,6 +353,51 @@
+     fn digest(&self) -> u64;
+ }
+ 
++/// 📚️ Immutable scene text with bounded random access to one requested resource page.
++pub trait ScenePageSource {
++    fn byte_len(&self) -> usize;
++    fn is_text_boundary(&self, index: usize) -> bool;
++    fn page_text(&self, range: std::ops::Range<usize>) -> Option<std::borrow::Cow<'_, str>>;
++}
++
++impl ScenePageSource for str {
++    fn byte_len(&self) -> usize { self.len() }
++    fn is_text_boundary(&self, index: usize) -> bool { self.is_char_boundary(index) }
++    fn page_text(&self, range: std::ops::Range<usize>) -> Option<std::borrow::Cow<'_, str>> {
++        self.get(range).map(std::borrow::Cow::Borrowed)
++    }
++}
++
++impl ScenePageSource for String {
++    fn byte_len(&self) -> usize { self.len() }
++    fn is_text_boundary(&self, index: usize) -> bool { self.is_char_boundary(index) }
++    fn page_text(&self, range: std::ops::Range<usize>) -> Option<std::borrow::Cow<'_, str>> {
++        self.as_str().page_text(range)
++    }
++}
++
++impl<const N: usize> ScenePageSource for semio_framework_value::paged::PagedBytes<N> {
++    fn byte_len(&self) -> usize { self.len() }
++    fn is_text_boundary(&self, index: usize) -> bool {
++        index == self.len() || self.retained_bytes().get(index).is_some_and(|byte| byte & 0xC0 != 0x80)
++    }
++    fn page_text(&self, range: std::ops::Range<usize>) -> Option<std::borrow::Cow<'_, str>> {
++        if range.is_empty() || range.end > self.len() || range.len() > window_resource::WINDOW_RESOURCE_PAGE_BYTES + 3 {
++            return None;
++        }
++        let mut bytes = Vec::with_capacity(range.len());
++        let mut index = range.start;
++        while index < range.end {
++            let chunk = self.retained_bytes().contiguous_at(index)?;
++            let length = chunk.len().min(range.end - index);
++            if length == 0 { return None; }
++            bytes.extend_from_slice(&chunk[..length]);
++            index += length;
++        }
++        String::from_utf8(bytes).ok().map(std::borrow::Cow::Owned)
++    }
++}
++
+ /// 📏 Maximum segment count admitted by the bounded Canvas2d page tree.
+ pub fn canvas2d_borrowed_page_segment_limit() -> usize {
+     TREE_WINDOW_BODY_NODE_BUDGET.saturating_sub(2 + WindowResourceRequests::image_page_nodes()).min(UI_BUILT_CHILDREN_MAX)
+@@ -360,24 +405,35 @@
+ 
+ /// 🚚 Publishes one bounded page of an already authenticated, borrowed Canvas2d lane.
+ /// The caller retains the exact immutable lane and its original segment digests until the returned tree is consumed.
+-pub fn canvas2d_surface_from_borrowed_pages<S: ScenePageSegment>(id: &str, mut spine: semio_ui_scene::Canvas2dScene, payload: &str, digest: u64, segments: &[S], name: &str, description: Option<&str>, requests: &WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
+-    let lane = semio_ui_scene::Canvas2dSceneLane::Layers;
++pub fn canvas2d_surface_from_borrowed_pages<S: ScenePageSegment, P: ScenePageSource + ?Sized>(id: &str, mut spine: semio_ui_scene::Canvas2dScene, lane: semio_ui_scene::Canvas2dSceneLane, payload: &P, digest: u64, segments: &[S], name: &str, description: Option<&str>, requests: &WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
+     let key = lane.body_key();
+-    if id.is_empty() || requests.window_id.is_empty() || id.len() > UI_TEXT_MAX_BYTES || requests.window_id.len() > UI_TEXT_MAX_BYTES || payload.is_empty() || spine.tool_run_trace.is_some() || !spine.lanes.is_empty() || !(spine.layers_json.is_empty() || spine.layers_json == "[]") {
++    if id.is_empty() || requests.window_id.is_empty() || id.len() > UI_TEXT_MAX_BYTES || requests.window_id.len() > UI_TEXT_MAX_BYTES || payload.byte_len() == 0 || spine.tool_run_trace.is_some() || spine.raster_sources_json.is_some() || !spine.lanes.is_empty() {
+         return Err(ui_assembly_error("scene-resource.borrowed-owner"));
+     }
+-    let length = u32::try_from(payload.len()).map_err(|_| ui_assembly_error("scene-resource.size"))?;
+-    if segments.is_empty() || segments.len() > canvas2d_borrowed_page_segment_limit() { return Err(ui_assembly_error("scene-resource.metadata-capacity")); }
++    let length = u32::try_from(payload.byte_len()).map_err(|_| ui_assembly_error("scene-resource.size"))?;
++    let inline_layers = !(spine.layers_json.is_empty() || spine.layers_json == "[]");
++    if inline_layers && lane == semio_ui_scene::Canvas2dSceneLane::Layers { return Err(ui_assembly_error("scene-resource.borrowed-owner")); }
++    let inline_nodes = if inline_layers { paged_text_carrier_nodes(&spine.layers_json) } else { 0 };
++    if segments.is_empty() || segments.len().saturating_add(inline_nodes) > canvas2d_borrowed_page_segment_limit() {
++        return Err(ui_assembly_error("scene-resource.metadata-capacity"));
++    }
+     let mut previous = 0;
+     for segment in segments {
+         let start = segment.start(); let end = segment.end();
+-        if start != previous || end <= start || end > payload.len() || end - start > window_resource::WINDOW_RESOURCE_MAX_BYTES || !payload.is_char_boundary(start) || !payload.is_char_boundary(end) {
++        if start != previous || end <= start || end > payload.byte_len() || end - start > window_resource::WINDOW_RESOURCE_MAX_BYTES || !payload.is_text_boundary(start) || !payload.is_text_boundary(end) {
+             return Err(ui_assembly_error("scene-resource.segment"));
+         }
+         previous = end;
+     }
+-    if previous != payload.len() { return Err(ui_assembly_error("scene-resource.segment")); }
+-    spine.layers_json = "[]".into();
++    if previous != payload.byte_len() { return Err(ui_assembly_error("scene-resource.segment")); }
++    let mut carriers = Vec::with_capacity(2);
++    let inline = std::mem::replace(&mut spine.layers_json, "[]".into());
++    if inline_layers {
++        let inline_lane = semio_ui_scene::Canvas2dSceneLane::Layers;
++        let bytes = u32::try_from(inline.len()).map_err(|_| ui_assembly_error("scene-resource.size"))?;
++        spine.lanes.push(semio_ui_scene::SceneLaneRef { lane: inline_lane.name().into(), bytes, hash: semio_ui_scene::scene_lane_hash(&inline) });
++        carriers.push(paged_text_carrier(inline_lane.body_key(), &inline)?);
++    }
+     spine.lanes.push(semio_ui_scene::SceneLaneRef { lane: lane.name().into(), bytes: length, hash: format!("{digest:016x}") });
+     let props = semio_ui_scene::encode(SurfaceKind::Canvas2d, &spine).map_err(|error| ui_assembly_error_because("scene-surface.encode", error))?;
+     let resource = |index:usize, segment:&S| {
+@@ -392,7 +448,12 @@
+         let resource = resource(index, segment);
+         let page = window_resource::WindowResourcePage { resource, index: if active.0 == index { active.1.clamp(1, resource.pages()) } else { 1 } };
+         let child = if active.0 == index {
+-            paged_text_carrier(&page.key(), page.text(&payload[segment.start()..segment.end()]).ok_or_else(|| ui_assembly_error("scene-resource.page"))?)?
++            let start = segment.start();
++            let range = page.text_range(segment.end() - start, |offset| payload.is_text_boundary(start + offset))
++                .ok_or_else(|| ui_assembly_error("scene-resource.page"))?;
++            let text = payload.page_text(start + range.start..start + range.end)
++                .ok_or_else(|| ui_assembly_error("scene-resource.page"))?;
++            paged_text_carrier(&page.key(), &text)?
+         } else {
+             column().try_id(page.key()).map_err(|_| ui_assembly_error("scene-resource.id"))?.try_build().map_err(|_| ui_assembly_error("scene-resource.build"))?
+         };
+@@ -401,7 +462,8 @@
+     let carrier = column().try_id(key).map_err(|_| ui_assembly_error("scene-resource.lane"))?.try_children(children).map_err(|_| ui_assembly_error("scene-resource.segments"))?.try_build().map_err(|_| ui_assembly_error("scene-resource.build"))?;
+     let surface = surface(props).try_id(id).map_err(|_| ui_assembly_error("scene-surface.id"))?.try_label(name).map_err(|_| ui_assembly_error("scene-surface.label"))?;
+     let surface = match description { Some(description) => surface.try_describe(description).map_err(|_| ui_assembly_error("scene-surface.description"))?, None => surface };
+-    surface.try_children(vec![carrier]).map_err(|_| ui_assembly_error("scene-surface.lanes"))?.try_build().map_err(|_| ui_assembly_error("scene-surface.build"))
++    carriers.push(carrier);
++    surface.try_children(carriers).map_err(|_| ui_assembly_error("scene-surface.lanes"))?.try_build().map_err(|_| ui_assembly_error("scene-surface.build"))
+ }
+ /// 🏷️ The accessible name of a surface in `locale`: English and German are both required, so a canvas can never ship unnamed
+ /// in one language. The exhaustive match means adding a locale breaks every caller until it is translated.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
+@@ -321,6 +321,7 @@
+     canvas2d_surface_from_borrowed_pages,
+     canvas2d_borrowed_page_segment_limit,
+     ScenePageSegment,
++    ScenePageSource,
+     prepare_scene_pages,
+     scene_surface,
+     scene_surface_from_pages,
+@@ -631,7 +632,7 @@
+ /// from their owner `semio-ui-scene`.
+ pub use semio_plugin_operation::ArtifactOperationProgress;
+ pub use semio_ui_scene::{
+-    BlockListBlock, BlockListPaletteEntry, BlockListScene, BlockListSelectionTarget, BlockListStep, Board2dScene, Canvas2dFrameInsets, Canvas2dFraming, Canvas2dScene, IconRenderScene, InkCanvasInteractionDomain, InkCanvasScene,
++    BlockListBlock, BlockListPaletteEntry, BlockListScene, BlockListSelectionTarget, BlockListStep, Board2dScene, Canvas2dFrameInsets, Canvas2dFraming, Canvas2dScene, Canvas2dSceneLane, IconRenderScene, InkCanvasInteractionDomain, InkCanvasScene,
+     NodeGraphEdgeRecord, NodeGraphHover, NodeGraphNodeRecord, NodeGraphPortRecord, NodeGraphScene, Paint2dScene, Paint2dSelectionCancellation, Paint2dEditingOptions, Paint2dImageGrid, TableScene, TextEditorScene, TextSplice, TextSpliceComposition, TiledMapScene, TEXT_SPLICE_CONTEXT_SCALARS,
+ };
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/🦀️.rs
+@@ -172,7 +172,7 @@
+     let segment=Segment{start:0,end:source.len(),digest:window_resource::WindowResource::new("window","scene/framework.scene.canvas2d.layers/0",&source).unwrap().digest};
+     let digest=u64::from_str_radix(&semio_ui_scene::scene_lane_hash(&source),16).unwrap();
+     let requests=WindowResourceRequests{window_id:"window",body_key:"body",requests:&[]};
+-    let first=canvas2d_surface_from_borrowed_pages("scene",blank(),&source,digest,std::slice::from_ref(&segment),"Page",None,&requests).unwrap();
++    let first=canvas2d_surface_from_borrowed_pages("scene",blank(),semio_ui_scene::Canvas2dSceneLane::Layers,&source,digest,std::slice::from_ref(&segment),"Page",None,&requests).unwrap();
+     let lane=&first.children[0];
+     let resource=window_resource::WindowResourcePage::parse(lane.children[0].key.as_str()).unwrap().resource;
+     assert!(resource.matches_owner("window","scene/framework.scene.canvas2d.layers/0"));
+@@ -180,7 +180,7 @@
+     while let Some(index)=reader.next(){
+         let request=semio_framework::TreeWindowRequest{body_key:"body".into(),node_key:resource.request_key(),open:None,offset:index,rows:1};
+         let requests=WindowResourceRequests{window_id:"window",body_key:"body",requests:&[request]};
+-        let actual=canvas2d_surface_from_borrowed_pages("scene",blank(),&source,digest,std::slice::from_ref(&segment),"Page",None,&requests).unwrap();
++        let actual=canvas2d_surface_from_borrowed_pages("scene",blank(),semio_ui_scene::Canvas2dSceneLane::Layers,&source,digest,std::slice::from_ref(&segment),"Page",None,&requests).unwrap();
+         let expected=scene_surface_with_resources("scene",SurfaceKind::Canvas2d,&reference,"Page",None,&requests).unwrap();
+         assert_eq!(shape(&actual),shape(&expected));
+         let node=&actual.children[0].children[0];let mut text=String::new();payload(node,&mut text);
+@@ -188,9 +188,52 @@
+     }
+     assert_eq!(reader.complete(),Some(source.as_str()));
+     let bad=Segment{start:1,end:source.len(),digest:segment.digest};
+-    assert!(canvas2d_surface_from_borrowed_pages("scene",blank(),&source,digest,&[bad],"Page",None,&requests).is_err());
++    assert!(canvas2d_surface_from_borrowed_pages("scene",blank(),semio_ui_scene::Canvas2dSceneLane::Layers,&source,digest,&[bad],"Page",None,&requests).is_err());
+     let foreign=WindowResourceRequests{window_id:"other",body_key:"body",requests:&[]};
+-    let other=canvas2d_surface_from_borrowed_pages("scene",blank(),&source,digest,&[segment],"Page",None,&foreign).unwrap();
++    let other=canvas2d_surface_from_borrowed_pages("scene",blank(),semio_ui_scene::Canvas2dSceneLane::Layers,&source,digest,&[segment],"Page",None,&foreign).unwrap();
+     let other=window_resource::WindowResourcePage::parse(other.children[0].children[0].key.as_str()).unwrap().resource;
+     assert_ne!(other,resource);
+ }
++
++#[test]
++fn addressed_raster_pages_keep_the_same_inline_layers_and_scene_manifest() {
++    struct Segment { bytes: usize, digest: u64 }
++    impl ScenePageSegment for Segment {
++        fn start(&self) -> usize { 0 }
++        fn end(&self) -> usize { self.bytes }
++        fn digest(&self) -> u64 { self.digest }
++    }
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("canvas.json")).unwrap();
++    let id = fixture["rasterAssetId"].as_str().unwrap();
++    let layers = serde_json::json!([{"id":"layer","image":{"assetId":id}}]).to_string();
++    let text = fixture["text"].as_str().unwrap().repeat(fixture["repetitions"].as_u64().unwrap() as usize);
++    let source = serde_json::json!([[id,text]]).to_string();
++    let lane = semio_ui_scene::Canvas2dSceneLane::RasterSources;
++    let resource = window_resource::WindowResource::new("window", "scene/framework.scene.canvas2d.rasterSources/0", &source).unwrap();
++    let segment = Segment { bytes: source.len(), digest: resource.digest };
++    let digest = u64::from_str_radix(&semio_ui_scene::scene_lane_hash(&source), 16).unwrap();
++    let mut reader = window_resource::WindowResourceReader::new(resource);
++    while let Some(index) = reader.next() {
++        let request = semio_framework::TreeWindowRequest { body_key:"body".into(), node_key:resource.request_key(), open:None, offset:index, rows:1 };
++        let requests = WindowResourceRequests { window_id:"window", body_key:"body", requests:&[request] };
++        let scene = semio_ui_scene::Canvas2dScene::base(0.0, 0.0, 1.0, layers.clone());
++        let sealed = canvas2d_surface_from_borrowed_pages("scene", scene, lane, &source, digest, std::slice::from_ref(&segment), "Drawing", None, &requests).unwrap();
++        assert!(nodes(&sealed) <= TREE_WINDOW_BODY_NODE_BUDGET);
++        let Component::Surface(props) = &sealed.component else { panic!("expected scene surface") };
++        let spine: semio_ui_scene::Canvas2dScene = semio_ui_scene::decode(props).unwrap();
++        assert_eq!(spine.layers_json, "[]");
++        assert!(spine.raster_sources_json.is_none());
++        assert_eq!(spine.lanes.iter().map(|lane| lane.lane.as_str()).collect::<Vec<_>>(), ["layers","rasterSources"]);
++        assert_eq!(spine.lanes[1].bytes as usize, source.len());
++        assert_eq!(spine.lanes[1].hash, format!("{digest:016x}"));
++        let mut inline = String::new();
++        payload(&sealed.children[0], &mut inline);
++        assert_eq!(inline, layers);
++        let active = &sealed.children[1].children[0];
++        let mut page = String::new();
++        payload(active, &mut page);
++        reader.accept(window_resource::WindowResourcePage::parse(active.key.as_str()).unwrap(), &page).unwrap();
++    }
++    let assembled: Vec<(String, String)> = serde_json::from_str(reader.complete().unwrap()).unwrap();
++    assert_eq!(assembled, [(id.to_string(), text)]);
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/canvas.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🧪️tests/🚚️scene-resources/canvas.json
+@@ -1 +1 @@
+-{"text":"Page ä 🌍 ","repetitions":20000}
++{"text":"Page ä 🌍 ","repetitions":20000,"rasterAssetId":"asset:seal"}

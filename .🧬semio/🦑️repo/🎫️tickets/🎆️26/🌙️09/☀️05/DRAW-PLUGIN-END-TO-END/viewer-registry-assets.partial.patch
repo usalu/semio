@@ -1,0 +1,308 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
+@@ -15,6 +15,12 @@
+ use std::{cell::RefCell,rc::Rc};
+ use semio_framework_value::retirement::controlled::ControlledRetirement;
+ use semio_framework_value::{RetainedAllocationEffect,RetirementDemand,ValueError,ValueRefusalKind,retained_clone::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep}};
++#[path="🖼️candidate-raster/🦀️.rs"]
++mod candidate_raster;
++#[path="🖼️candidate-assets/🦀️.rs"]
++mod candidate_assets;
++use candidate_assets::CandidateAssets;
++use semio_s_artifact_draw_drawing_scene::asset::PreparedRasterUri;
+ const KIND:&str="semio.draw.mounted-vector";
+ const INSTANCES:usize=64;
+ const SHELLS:usize=256;
+@@ -28,18 +34,28 @@
+ pub fn paint_limits()->PaintedSceneLimits{PaintedSceneLimits{max_nodes:1024,max_segments:65536,max_points:262144,max_contours:65536,max_work:1000000000}}
+ struct State{
+  identity:SceneIdentity,job_id:u64,producer:Option<DocumentVectorJob<'static>>,cache:Option<ScenePaintJob>,paint_cleanup:Option<ScenePaintRetirement>,cleanup:Option<DocumentVectorRetirement<'static>>,returned:Option<ControlledRetirement<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>>,
++ raster:Option<CandidateAssets>,assets:Option<Vec<PreparedRasterUri>>,assets_retire:Option<ControlledRetirement<Vec<PreparedRasterUri>>>,retire_assets:bool,
+  visual:Option<PreparedScene>,discard:Option<PreparedSceneCloseJob>,raw_discard:Option<ScenePlanCloseJob>,cancelled:bool,work:u64,
+  scan:Option<SceneKeyScan>,keys:Option<SceneKeys>,delta:Option<SceneDelta>,decided:bool,staged:Option<DocumentScenePlan>,alias:Option<SceneIdentity>,
+ }
+ impl State{
+- fn new(identity:SceneIdentity,job_id:u64,read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>)->Self{Self{identity,job_id,producer:Some(DocumentVectorJob::from_snapshot_read(read,limits(),algorithms())),cache:None,paint_cleanup:None,cleanup:None,returned:None,visual:None,discard:None,raw_discard:None,cancelled:false,work:0,scan:Some(SceneKeyScan::new(limits().max_nodes,limits().max_references)),keys:None,delta:None,decided:false,staged:None,alias:None}}
+- fn transfer(&mut self,adopt:bool){if let Some(mut cache)=self.cache.take(){if !adopt{cache.cancel();}let(cleanup,output)=cache.into_retirement();self.paint_cleanup=Some(cleanup);if adopt{self.visual=Some(output.expect("only complete cache output may publish"));}else if let Some(scene)=output{self.discard=Some(PreparedSceneCloseJob::new(scene));}}if let Some(job)=self.producer.take(){let(cleanup,output)=job.into_retirement();self.cleanup=Some(cleanup);if let Some(plan)=output{self.raw_discard=Some(ScenePlanCloseJob::new(plan));}}if let Some(plan)=self.staged.take(){self.raw_discard=Some(ScenePlanCloseJob::new(plan));}}
+- fn cleanup_pending(&self)->bool{self.paint_cleanup.is_some()||self.discard.is_some()||self.raw_discard.is_some()||self.cleanup.is_some()||self.returned.is_some()}
++ fn new(identity:SceneIdentity,job_id:u64,read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>)->Self{Self{identity,job_id,producer:Some(DocumentVectorJob::from_snapshot_read(read,limits(),algorithms())),cache:None,paint_cleanup:None,cleanup:None,returned:None,raster:None,assets:None,assets_retire:None,retire_assets:false,visual:None,discard:None,raw_discard:None,cancelled:false,work:0,scan:Some(SceneKeyScan::new(limits().max_nodes,limits().max_references)),keys:None,delta:None,decided:false,staged:None,alias:None}}
++ fn transfer(&mut self,adopt:bool){if !adopt{if let Some(raster)=self.raster.as_mut(){raster.cancel();}self.retire_assets=true;}if let Some(mut cache)=self.cache.take(){if !adopt{cache.cancel();}let(cleanup,output)=cache.into_retirement();self.paint_cleanup=Some(cleanup);if adopt{self.visual=Some(output.expect("only complete cache output may publish"));}else if let Some(scene)=output{self.discard=Some(PreparedSceneCloseJob::new(scene));}}if let Some(job)=self.producer.take(){let(cleanup,output)=job.into_retirement();self.cleanup=Some(cleanup);if let Some(plan)=output{self.raw_discard=Some(ScenePlanCloseJob::new(plan));}}if let Some(plan)=self.staged.take(){self.raw_discard=Some(ScenePlanCloseJob::new(plan));}}
++ fn cleanup_pending(&self)->bool{self.paint_cleanup.is_some()||self.discard.is_some()||self.raw_discard.is_some()||self.cleanup.is_some()||self.returned.is_some()||self.cancelled&&self.raster.is_some()||self.assets_retire.is_some()||self.retire_assets&&self.assets.is_some()}
+  fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,PluginLifecycleFailure>{
+   let grant=effect.grant();
+   if grant.maximum_items==0||grant.maximum_depth==0{return Ok(RetainedCloneStep::Progress(Default::default()));}
+   let progress=RetainedCloneProgress{copied_items:1,..Default::default()};
+-  if let Some(child)=&mut self.returned{
++  if self.cancelled&&self.raster.is_some(){
++   let child=self.raster.as_mut().unwrap();
++   if !child.terminal_is_empty(){return child.close_step(body,effect)}
++   plugin_pay_unit(effect)?;self.raster=None;
++  }else if let Some(child)=&mut self.assets_retire{
++   if !child.terminal_is_empty(){return plugin_settle_poll(child.step(body,effect))}
++   plugin_pay_unit(effect)?;self.assets_retire=None;
++  }else if self.retire_assets&&self.assets.is_some(){
++   plugin_pay_unit(effect)?;self.assets_retire=Some(ControlledRetirement::retain(self.assets.take().unwrap()));
++  }else if let Some(child)=&mut self.returned{
+    if !child.terminal_is_empty(){return plugin_settle_poll(child.step(body,effect));}
+    plugin_pay_unit(effect)?;
+    self.returned=None;
+@@ -69,13 +85,16 @@
+  }
+  fn demands(&self,body:usize)->Result<[usize;4],ValueError>{
+   macro_rules! child{($child:expr)=>{if let Some(child)=$child{if child.terminal_is_empty(){return Ok([0,0,0,1]);}let demand=child.next_demand(body)?;return Ok([demand.copy_bytes,demand.capacity_bytes,demand.release_bytes,demand.depth]);}}}
++  if self.cancelled{if let Some(child)=&self.raster{if child.terminal_is_empty(){return Ok([0,0,0,1])}let d=child.close_demand(body)?;return Ok([d.copy_bytes,d.capacity_bytes,d.release_bytes,d.depth]);}}
++  child!(&self.assets_retire);
++  if self.retire_assets&&self.assets.is_some(){return Ok([0,0,0,1]);}
+   child!(&self.returned);
+   if self.cleanup.as_ref().is_some_and(DocumentVectorRetirement::source_pending){return Ok([0,0,0,1]);}
+   child!(&self.paint_cleanup);child!(&self.discard);child!(&self.raw_discard);child!(&self.cleanup);
+   Ok([0;4])
+  }
+  fn begin_close(&mut self){self.cancelled=true;self.transfer(false);if let Some(scene)=self.visual.take(){self.discard=Some(PreparedSceneCloseJob::new(scene));}}
+- fn empty(&self)->bool{self.producer.is_none()&&self.cache.is_none()&&self.paint_cleanup.is_none()&&self.cleanup.is_none()&&self.returned.is_none()&&self.visual.is_none()&&self.discard.is_none()&&self.raw_discard.is_none()&&self.staged.is_none()}
++ fn empty(&self)->bool{self.producer.is_none()&&self.cache.is_none()&&self.paint_cleanup.is_none()&&self.cleanup.is_none()&&self.returned.is_none()&&self.visual.is_none()&&self.discard.is_none()&&self.raw_discard.is_none()&&self.staged.is_none()&&self.raster.is_none()&&self.assets.is_none()&&self.assets_retire.is_none()}
+ }
+ #[derive(Clone,Copy)]
+ struct Instance{identity:SceneIdentity,candidate:Option<usize>,visual:Option<usize>,pending:Option<usize>,failed:bool}
+@@ -98,7 +117,7 @@
+  let Some(old)=visual_shell(identity,slot)else{return Some(None)};
+  let Ok(mut owner)=old.try_borrow_mut()else{return None};
+  let Some(previous)=owner.as_mut().filter(|previous|previous.visual.as_ref().is_some_and(|scene|scene.flatness.to_bits()==CANVAS_FLATNESS.to_bits()))else{return Some(None)};
+- let delta=previous.keys.as_ref().and_then(|old|scene_delta(old,keys));
++ let delta=if previous.assets.is_some(){None}else{previous.keys.as_ref().and_then(|old|scene_delta(old,keys))};
+  if delta.as_ref().is_some_and(|delta|!delta.geometry){previous.alias=Some(identity);}
+  Some(delta)
+ }
+@@ -138,7 +157,8 @@
+    }
+    if !state.decided{
+     let Some(keys)=state.keys.as_ref()else{return abort(state,self.identity,self.slot,b"drawing.geometry.owner-missing")};
+-    let Some(delta)=decide(self.identity,self.slot,keys)else{return JobStep::Running(None)};
++     let has_assets=state.producer.as_ref().and_then(|producer|producer.document()).is_some_and(|document|!document.assets.is_empty());
++     let delta=if has_assets{None}else{let Some(delta)=decide(self.identity,self.slot,keys)else{return JobStep::Running(None)};delta};
+     if let Some(delta)=&delta{if state.producer.as_mut().is_none_or(|producer|producer.restrict(&delta.roots).is_err()){return abort(state,self.identity,self.slot,b"drawing.geometry.owner-missing")}}
+     state.delta=delta;state.decided=true;
+     continue;
+@@ -146,7 +166,8 @@
+    if state.cache.is_some()||state.staged.is_some(){
+     if !state.producer.as_ref().is_some_and(|producer|producer.snapshot_authority_matches(self.identity.generation,self.identity.revision)){state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.stale-source".to_vec());}
+     if state.cache.as_ref().is_some_and(|cache|cache.result().is_err()){
+-     let old=if state.delta.is_none(){visual_shell(self.identity,self.slot)}else{None};
++      let has_assets=state.producer.as_ref().and_then(|producer|producer.document()).is_some_and(|document|!document.assets.is_empty());
++      let old=if state.delta.is_none()&&!has_assets{visual_shell(self.identity,self.slot)}else{None};
+      let guard=old.as_ref().and_then(|shell|shell.try_borrow().ok());
+      let source=guard.as_ref().and_then(|owner|(**owner).as_ref()).and_then(|owner|owner.visual.as_ref());
+      let Some(cache)=state.cache.as_mut()else{return JobStep::Failed(b"drawing.geometry.owner-missing".to_vec())};let result=cache.advance_original_reusing(cx,source);let actual=cache.last_turn_work();state.work+=actual;match result{
+@@ -154,7 +175,8 @@
+       Err(error)=>{state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(error.domain_message().as_bytes().to_vec());}
+      }
+     }
+-    if state.cache.as_ref().is_some_and(|cache|cache.result().is_ok())||state.cache.is_none()&&state.staged.is_some(){
++     if state.cache.as_ref().and_then(|cache|cache.result().ok()).is_some_and(|scene|!scene.plan.assets.is_empty())&&(state.assets.is_none()||state.raster.is_some()){return JobStep::Running(None)}
++     if state.cache.as_ref().is_some_and(|cache|cache.result().is_ok())||state.cache.is_none()&&state.staged.is_some(){
+      let authority=state.producer.as_ref().is_some_and(|producer|producer.snapshot_authority_matches(self.identity.generation,self.identity.revision));
+      if authority&&state.delta.is_some(){match patch(self.identity,self.slot,state){None=>return JobStep::Running(None),Some(false)=>return abort(state,self.identity,self.slot,b"drawing.geometry.patch-lost"),Some(true)=>{}}}
+      else if authority{let Some(cache)=state.cache.as_mut()else{return JobStep::Failed(b"drawing.geometry.owner-missing".to_vec())};match adopt(self.identity,self.slot,cache){None=>return JobStep::Running(None),Some(false)=>{if cache.forgo_reuse(){continue;}state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.reuse-lost".to_vec());},Some(true)=>{}}}
+@@ -171,8 +193,49 @@
+   }JobStep::Running((state.work!=previous_work).then(||state.work.to_le_bytes().to_vec()))
+  }
+  }
++impl GeometryJob{
++ /// 🖼️ Prepares the complete URI table while the candidate scene remains private and stable.
++ fn raster_phase(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  let current=MOUNTED.with(|r|r.borrow().instances[self.identity.instance as usize%INSTANCES].is_some_and(|i|i.identity.matches(self.identity)&&i.candidate==Some(self.slot)));
++  if !current{return Ok(true)}
++  let mut shell=match self.shell.try_borrow_mut(){Ok(shell)=>shell,Err(_)=>return Ok(false)};
++  let Some(state)=shell.as_mut()else{return Ok(true)};
++  if state.cancelled||state.job_id!=self.job||!state.identity.matches(self.identity){return Ok(true)}
++  if !state.producer.as_ref().is_some_and(|producer|producer.snapshot_authority_matches(self.identity.generation,self.identity.revision)){return Ok(true)}
++  let Some(cache)=state.cache.as_ref()else{return Ok(true)};
++  let Ok(scene)=cache.result()else{return Ok(true)};
++  let plan=&scene.plan;
++  if plan.assets.is_empty(){return Ok(true)}
++  let result=(||->Result<bool,OriginalTurnFailure>{
++   if state.raster.is_none()&&state.assets.is_none(){
++    let grant=cx.retained_grant();let bytes=std::mem::size_of::<Option<CandidateAssets>>()+std::mem::size_of::<CandidateAssets>();
++    if cx.should_yield()||cx.fuel_remaining()==0||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Ok(false)}
++    state.raster=Some(CandidateAssets::new(self.identity,self.job,plan,67_108_864,89_478_488));
++    cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(false)
++   }
++   if let Some(stage)=state.raster.as_mut(){
++    if state.assets.is_none(){
++     if !stage.ready(self.identity,self.job,plan){stage.advance(self.identity,self.job,plan,cx)?;return Ok(false)}
++     let grant=cx.retained_grant();let extra=std::mem::size_of::<Option<Vec<PreparedRasterUri>>>();
++     if cx.should_yield()||cx.fuel_remaining()==0||grant.maximum_items<2||grant.maximum_copy_bytes<extra||grant.maximum_depth==0{return Ok(false)}
++     let child=RetainedCloneGrant{maximum_items:grant.maximum_items-1,maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};
++     let Some((assets,mut progress))=stage.take(self.identity,self.job,plan,child)else{return Ok(false)};
++     state.assets=Some(assets);progress.copied_items+=1;progress.copied_bytes+=extra;
++     cx.consume_retained(progress)?;cx.consume_fuel(1);return Ok(false)
++    }
++    if !stage.terminal_is_empty(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"drawing.candidate-assets-not-closed").into())}
++    let grant=cx.retained_grant();let bytes=std::mem::size_of::<Option<CandidateAssets>>();
++    if cx.should_yield()||cx.fuel_remaining()==0||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Ok(false)}
++    state.raster=None;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);
++   }
++   Ok(state.assets.is_some())
++  })();
++  if result.is_err(){state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);}
++  result
++ }
++}
+ impl BoundedJob for GeometryJob{
+- fn step(&mut self,_original:&mut IoRunControl<'_,'_>,_snapshot:&mut SqliteSnapshotControl<'_>,cx:&mut StepContext<'_>)->Result<JobStep,OriginalTurnFailure>{Ok(self.advance(cx))}
++ fn step(&mut self,_original:&mut IoRunControl<'_,'_>,_snapshot:&mut SqliteSnapshotControl<'_>,cx:&mut StepContext<'_>)->Result<JobStep,OriginalTurnFailure>{if !self.raster_phase(cx)?{return Ok(JobStep::Running(None))}Ok(self.advance(cx))}
+  /// 🧹️ The retained scene owners close through the registry ladder; this handle releases its two original input buffers and itself.
+  fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   let grant=cx.retained_grant();let demand=self.retirement_demands(0)?;
+@@ -220,6 +283,17 @@
+ })}
+ /// 👁️ Borrow the last complete picture while the current revision prepares its replacement.
+ pub fn with_visual<R>(render:Option<AppRenderOperationContext>,build:impl FnOnce(Option<&PreparedScene>,u32,bool)->R)->R{let shell=render.and_then(|render|MOUNTED.with(|r|{let r=r.borrow();let i=r.instances[render.app_instance_id as usize%INSTANCES]?;if i.identity.instance!=render.app_instance_id{return None;}Some(r.shells[i.visual?].clone())}));let Some(shell)=shell else{return build(None,0,false)};let Ok(owner)=shell.try_borrow()else{return build(None,0,false)};let Some(state)=owner.as_ref()else{return build(None,0,false)};build(state.visual.as_ref(),(state.job_id&COUNTER_MAX)as u32,render.is_some_and(|render|state.identity.matches(identity(render))))}
++/// 🖼️ An exact displayed scene and the raster sources prepared for that same build.
++pub struct MountedSceneRasters<'a>{pub scene:&'a PreparedScene,pub sources:&'a [PreparedRasterUri],pub source:SceneIdentity,pub build:u64}
++/// 🔐️ Borrows raster sources only while the matching current registry entry and visible shell are held.
++pub fn with_visual_rasters<R>(render:AppRenderOperationContext,build:impl FnOnce(MountedSceneRasters<'_>)->R)->Option<R>{
++ let captured=identity(render);
++ let shell=MOUNTED.with(|registry|{let registry=registry.borrow();let entry=registry.instances[captured.instance as usize%INSTANCES]?;if !entry.identity.matches(captured){return None}Some(registry.shells[entry.visual?].clone())})?;
++ let owner=shell.try_borrow().ok()?;let state=owner.as_ref()?;let scene=state.visual.as_ref()?;let sources=state.assets.as_deref().unwrap_or(&[]);
++ if state.identity.instance!=captured.instance||sources.len()!=scene.plan.assets.len(){return None}
++ Some(build(MountedSceneRasters{scene,sources,source:state.identity,build:state.job_id}))
++}
++
+ /// 🎯️ Borrow geometry only while every captured source lane matches the mounted live revision.
+ pub struct MountedSceneQuery<'a>{pub scene:&'a PreparedScene,pub source:SceneIdentity,pub build:u64}
+ impl MountedSceneQuery<'_>{
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🖼️candidate-raster/🦀️.rs
+@@ -0,0 +1,41 @@
++//! 🎬 Candidate-scene raster stage held by the original geometry job.
++use semio_s_artifact_draw_drawing_scene::{asset::{PreparedRasterSourceWork,PreparedRasterUri},identity::SceneIdentity,preparation::DocumentScenePlan};
++use semio_framework_value::{OriginalRetirementPoll,RetainedAllocationEffect,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetirementDemand,ValueError,ValueRefusalKind};
++fn fault()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"drawing.candidate-raster-stale")}
++/// 🧷 The work retains its raster lease and exact plan/build until paid close.
++pub struct CandidateRasterSource{source:SceneIdentity,build:u64,index:usize,plan:usize,work:PreparedRasterSourceWork}
++impl CandidateRasterSource{
++ /// 🎟️ Admits one candidate asset with the source worker's original funded lease.
++ pub fn admit(source:SceneIdentity,build:u64,index:usize,plan:&DocumentScenePlan,png_limit:usize,uri_limit:usize,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(Self,RetainedCloneProgress)>>{
++  if !source.matches(source)||build==0{return RetainedWorkOutcome{result:Err(fault()),work:0}}
++  let Some(asset)=plan.assets.get(index)else{return RetainedWorkOutcome{result:Err(fault()),work:0}};
++  let bytes=PreparedRasterSourceWork::admission_copy_bytes()+std::mem::size_of::<Self>();
++  if grant.maximum_items<4||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return RetainedWorkOutcome{result:Ok(None),work:0}}
++  let turn=PreparedRasterSourceWork::admit(source,index,asset,png_limit,uri_limit,grant);
++  match turn.result{Err(e)=>RetainedWorkOutcome{result:Err(e),work:turn.work},Ok(None)=>RetainedWorkOutcome{result:Ok(None),work:turn.work},Ok(Some((work,mut progress)))=>{progress.copied_items+=1;progress.copied_bytes+=std::mem::size_of::<Self>();RetainedWorkOutcome{result:Ok(Some((Self{source,build,index,plan:std::ptr::from_ref(plan) as usize,work},progress))),work:turn.work+1}}}
++ }
++ fn current(&self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan)->bool{
++  self.source.matches(source)&&self.build==build&&self.plan==std::ptr::from_ref(plan) as usize&&plan.assets.get(self.index).is_some_and(|asset|self.work.source().is_some_and(|held|std::ptr::eq(held,asset.image.as_ref())))
++ }
++ pub fn output_ready(&self)->bool{self.work.output_ready()}
++ pub fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{self.work.demands(body)}
++ /// ▶️ The caller settles the returned retained progress and work on the original turn.
++ pub fn advance(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,body:usize,grant:RetainedCloneGrant)->RetainedWorkOutcome{
++  if !self.current(source,build,plan){return RetainedWorkOutcome{result:Err(fault()),work:0}}self.work.advance(body,grant)
++ }
++ /// ⛽️ Advances one original turn, debiting actual child work and its retained receipt.
++ pub fn advance_original(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,cx:&mut semio_framework_job::StepContext<'_>)->Result<RetainedCloneStep,semio_framework_job::OriginalTurnFailure>{
++  if cx.should_yield()||cx.fuel_remaining()<43{return Ok(RetainedCloneStep::Progress(Default::default()))}
++  let body=usize::try_from(cx.fuel_remaining().min(4096)).unwrap_or(4096);
++  let turn=self.advance(source,build,plan,body,cx.retained_grant());
++  semio_framework_job::receive_original_retained_work(cx,turn)
++ }
++ /// 📤️ The source must still be the same candidate before the funded URI moves.
++ pub fn take(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(PreparedRasterUri,RetainedCloneProgress)>>{
++  if !self.current(source,build,plan){return RetainedWorkOutcome{result:Err(fault()),work:0}}self.work.take_output(source,self.index,grant)
++ }
++ pub fn cancel(&mut self){self.work.cancel()}
++ pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{self.work.close_demands(body)}
++ pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{self.work.close_step(body,effect)}
++ pub fn terminal_is_empty(&self)->bool{self.work.terminal_is_empty()}
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🖼️candidate-assets/🦀️.rs
+@@ -0,0 +1,87 @@
++//! 🧮 Progressive candidate-owned image URI table for the mounted geometry job.
++use super::candidate_raster::CandidateRasterSource;
++use semio_s_artifact_draw_drawing_scene::{asset::PreparedRasterUri,identity::SceneIdentity,preparation::DocumentScenePlan};
++use semio_framework_job::{StepContext,OriginalTurnFailure,receive_original_retained_work};
++use semio_framework_value::{RetainedAllocationEffect,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError,ValueRefusalKind,retirement::controlled::ControlledRetirement};
++use semio_plugin::{PluginLifecycleFailure,app::{plugin_pay_unit,plugin_settle_poll}};
++fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"drawing.candidate-assets-invalid")}
++/// 🧺 Every partial URI and active source stays inside the candidate shell.
++pub struct CandidateAssets{
++ source:SceneIdentity,build:u64,plan:usize,maximum_png_bytes:usize,maximum_uri_bytes:usize,
++ slots:Option<Vec<PreparedRasterUri>>,active:Option<CandidateRasterSource>,retiring:Option<ControlledRetirement<Vec<PreparedRasterUri>>>,
++ next:usize,draining:bool,closing:bool,
++}
++impl CandidateAssets{
++ /// 🌱 Construction is allocation-free; the table grows only on a funded original turn.
++ pub fn new(source:SceneIdentity,build:u64,plan:&DocumentScenePlan,maximum_png_bytes:usize,maximum_uri_bytes:usize)->Self{
++  Self{source,build,plan:std::ptr::from_ref(plan) as usize,maximum_png_bytes,maximum_uri_bytes,slots:Some(Vec::new()),active:None,retiring:None,next:0,draining:false,closing:false}
++ }
++ fn valid(&self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan)->bool{self.source.matches(source)&&build!=0&&self.build==build&&self.plan==std::ptr::from_ref(plan) as usize}
++ pub fn ready(&self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan)->bool{!self.closing&&self.valid(source,build,plan)&&self.next==plan.assets.len()&&self.active.is_none()&&self.slots.is_some()}
++ /// ▶️ Executes at most one funded admission, encoding, take or close action.
++ pub fn advance(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  if self.closing||!self.valid(source,build,plan){return Err(invalid().into())}
++  if cx.should_yield(){return Ok(false)}
++  if self.draining{
++   let active=self.active.as_mut().ok_or_else(invalid)?;
++   if active.terminal_is_empty(){
++    let g=cx.retained_grant();let bytes=std::mem::size_of::<Option<CandidateRasterSource>>()+std::mem::size_of::<bool>();
++    if g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes||cx.fuel_remaining()==0{return Ok(false)}
++    self.active=None;self.draining=false;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(false)
++   }
++   let g=cx.retained_grant();let body=g.maximum_copy_bytes.min(4096).max(1);let demand=active.close_demands(body)?;
++   if cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth<demand.depth||g.maximum_copy_bytes<demand.copy_bytes||g.maximum_capacity_bytes<demand.capacity_bytes||g.maximum_release_bytes<demand.release_bytes{return Ok(false)}
++   let Some((poll,performed))=cx.with_original_effect(g,|_,effect|active.close_step(body,effect))?else{return Ok(false)};
++   let turn=match poll{RetainedWorkPoll::Complete(turn)=>turn,RetainedWorkPoll::Pending{work}=>RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work}};
++   if performed>turn.work{return Err(invalid().into())}
++   receive_original_retained_work(cx,turn)?;return Ok(false)
++  }
++  let slots=self.slots.as_mut().ok_or_else(invalid)?;
++  if slots.capacity()<plan.assets.len(){
++   let capacity=plan.assets.len().checked_mul(std::mem::size_of::<PreparedRasterUri>()).ok_or_else(invalid)?;
++   let g=cx.retained_grant();if g.maximum_items==0||g.maximum_depth==0||g.maximum_capacity_bytes<capacity||cx.fuel_remaining()==0{return Ok(false)}
++   let result=slots.try_reserve_exact(plan.assets.len());
++   let progress=RetainedCloneProgress{copied_items:1,retained_capacity_bytes:slots.capacity()*std::mem::size_of::<PreparedRasterUri>(),..Default::default()};
++   cx.consume_retained(progress)?;cx.consume_fuel(1);if result.is_err(){return Err(invalid().into())}return Ok(false)
++  }
++  if self.next==plan.assets.len(){return Ok(true)}
++  if self.active.is_none(){
++   let grant=cx.retained_grant();let overhead=std::mem::size_of::<Option<CandidateRasterSource>>();
++   if grant.maximum_items<5||grant.maximum_copy_bytes<overhead||grant.maximum_depth==0||cx.fuel_remaining()<5{return Ok(false)}
++   let child=RetainedCloneGrant{maximum_items:grant.maximum_items-1,maximum_copy_bytes:grant.maximum_copy_bytes-overhead,..grant};
++   let turn=CandidateRasterSource::admit(source,build,self.next,plan,self.maximum_png_bytes,self.maximum_uri_bytes,child);
++   let mut work=turn.work;let result=match turn.result{Err(e)=>Err(e),Ok(None)=>Ok(RetainedCloneStep::Progress(Default::default())),Ok(Some((owner,mut progress)))=>{self.active=Some(owner);progress.copied_items+=1;progress.copied_bytes+=overhead;work+=1;Ok(RetainedCloneStep::Progress(progress))}};
++   receive_original_retained_work(cx,RetainedWorkOutcome{result,work})?;return Ok(false)
++  }
++  let active=self.active.as_mut().ok_or_else(invalid)?;
++  if !active.output_ready(){active.advance_original(source,build,plan,cx)?;return Ok(false)}
++  let grant=cx.retained_grant();let overhead=std::mem::size_of::<PreparedRasterUri>()+std::mem::size_of::<usize>()+std::mem::size_of::<bool>();
++  if grant.maximum_items<3||grant.maximum_copy_bytes<overhead||grant.maximum_depth==0||cx.fuel_remaining()<3{return Ok(false)}
++  let child=RetainedCloneGrant{maximum_items:grant.maximum_items-1,maximum_copy_bytes:grant.maximum_copy_bytes-overhead,..grant};
++  let turn=active.take(source,build,plan,child);
++  let mut work=turn.work;let result=match turn.result{Err(e)=>Err(e),Ok(None)=>Ok(RetainedCloneStep::Progress(Default::default())),Ok(Some((uri,mut progress)))=>{slots.push(uri);active.cancel();self.next+=1;self.draining=true;progress.copied_items+=1;progress.copied_bytes+=overhead;work+=1;Ok(RetainedCloneStep::Progress(progress))}};
++  receive_original_retained_work(cx,RetainedWorkOutcome{result,work})?;Ok(false)
++ }
++ /// 📤️ The caller must retain the exact plan and settle the returned move on the original turn.
++ pub fn take(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,grant:RetainedCloneGrant)->Option<(Vec<PreparedRasterUri>,RetainedCloneProgress)>{
++  let bytes=std::mem::size_of::<Option<Vec<PreparedRasterUri>>>()+std::mem::size_of::<Vec<PreparedRasterUri>>();
++  if !self.ready(source,build,plan)||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return None}
++  Some((self.slots.take()?,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
++ }
++ pub fn cancel(&mut self){self.closing=true;if let Some(work)=self.active.as_mut(){work.cancel()}}
++ pub fn terminal_is_empty(&self)->bool{self.active.as_ref().is_none_or(CandidateRasterSource::terminal_is_empty)&&self.slots.is_none()&&self.retiring.as_ref().is_none_or(ControlledRetirement::terminal_is_empty)}
++ /// 📏️ Quotes the next retirement item; the shell pays its separate wrapper movement.
++ pub fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
++  if let Some(active)=&self.active{if !active.terminal_is_empty(){return active.close_demands(body)}return Ok(RetirementDemand{depth:1,..Default::default()})}
++  if let Some(retiring)=&self.retiring{if !retiring.terminal_is_empty(){return retiring.next_demand(body)}return Ok(RetirementDemand{depth:1,..Default::default()})}
++  if self.slots.is_some(){return Ok(RetirementDemand{depth:1,..Default::default()})}Ok(Default::default())
++ }
++ /// ♻️ Returns one owned worker or table retirement step to the mounted lifecycle.
++ pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,PluginLifecycleFailure>{
++  if !self.closing{return Err(invalid().into())}
++  if let Some(active)=self.active.as_mut(){if !active.terminal_is_empty(){return plugin_settle_poll(active.close_step(body,effect))}plugin_pay_unit(effect)?;self.active=None;return Ok(RetainedCloneStep::Progress(Default::default()))}
++  if let Some(retiring)=self.retiring.as_mut(){if !retiring.terminal_is_empty(){return plugin_settle_poll(retiring.step(body,effect))}plugin_pay_unit(effect)?;self.retiring=None;return Ok(RetainedCloneStep::Progress(Default::default()))}
++  if self.slots.is_some(){plugin_pay_unit(effect)?;self.retiring=Some(ControlledRetirement::retain(self.slots.take().unwrap()));return Ok(RetainedCloneStep::Progress(Default::default()))}
++  Ok(RetainedCloneStep::Complete(Default::default()))
++ }
++}

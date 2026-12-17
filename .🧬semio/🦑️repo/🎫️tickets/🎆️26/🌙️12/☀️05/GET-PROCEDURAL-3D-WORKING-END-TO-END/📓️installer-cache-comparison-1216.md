@@ -1,0 +1,5 @@
+# Installer cache comparison
+
+The active installer `20261216T182511574Z-20280-q41uj4` compiles from cut `e9fd75773937` in lane `q20a3df`. A process sample showed its actual compiler invocation goes through the sealed Bun unit-cache wrapper. Lane events and lookup records show misses with absent local entries, followed by ordinary publication; the cache is not simply bypassed.
+
+Against same-codegen local-hit records from prior lane `qd21297`, `semio_framework_trace` differs only in the source component. The matching `semio_framework_value_native_owned` records differ in 19 dependency digests, and other sampled misses differ by one dependency digest. This supports a cascading cache-key change, though it does not prove which edit changed trace: the old `75cbf05caac0` source snapshot had already been retired. Identical selected rlib names and profiles do not establish equal authenticated unit inputs. The evidence does not establish a safe mid-build remedy or a reason to bypass admission or cache checks; the active build was left running.

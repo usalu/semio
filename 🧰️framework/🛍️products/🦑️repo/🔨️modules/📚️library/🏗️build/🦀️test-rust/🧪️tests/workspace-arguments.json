@@ -1,0 +1,120 @@
+{
+  "target": {
+    "kind": "lib"
+  },
+  "packages": [
+    {
+      "package": "root-unit",
+      "lib": "root_unit",
+      "tests": []
+    },
+    {
+      "package": "nested-one",
+      "lib": "nested_one",
+      "tests": [],
+      "workspace": "framework/Cargo.toml"
+    },
+    {
+      "package": "nested-two",
+      "lib": "nested_two",
+      "tests": [],
+      "workspace": "framework/Cargo.toml"
+    },
+    {
+      "package": "other-unit",
+      "lib": "other_unit",
+      "tests": [],
+      "workspace": "other/Cargo.toml"
+    }
+  ],
+  "parts": [
+    {
+      "package": "nested-one",
+      "binary": "nested_one",
+      "filters": [
+        "tests::first"
+      ]
+    },
+    {
+      "package": "root-unit",
+      "binary": "root_unit",
+      "filters": [
+        "tests::root"
+      ]
+    },
+    {
+      "package": "nested-two",
+      "binary": "nested_two",
+      "filters": [
+        "tests::second"
+      ]
+    },
+    {
+      "package": "other-unit",
+      "binary": "other_unit",
+      "filters": [
+        "tests::other"
+      ]
+    }
+  ],
+  "expected": [
+    {
+      "workspace": "framework/Cargo.toml",
+      "args": [
+        "cargo",
+        "--store=shared",
+        "--configuration=prototype",
+        "--",
+        "test",
+        "--manifest-path",
+        "framework/Cargo.toml",
+        "-p",
+        "nested-one",
+        "-p",
+        "nested-two",
+        "--lib",
+        "--no-fail-fast",
+        "--",
+        "tests::first",
+        "tests::second",
+        "--exact"
+      ]
+    },
+    {
+      "workspace": "Cargo.toml",
+      "args": [
+        "cargo",
+        "--store=shared",
+        "--configuration=prototype",
+        "--",
+        "test",
+        "-p",
+        "root-unit",
+        "--lib",
+        "--no-fail-fast",
+        "--",
+        "tests::root",
+        "--exact"
+      ]
+    },
+    {
+      "workspace": "other/Cargo.toml",
+      "args": [
+        "cargo",
+        "--store=shared",
+        "--configuration=prototype",
+        "--",
+        "test",
+        "--manifest-path",
+        "other/Cargo.toml",
+        "-p",
+        "other-unit",
+        "--lib",
+        "--no-fail-fast",
+        "--",
+        "tests::other",
+        "--exact"
+      ]
+    }
+  ]
+}

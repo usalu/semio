@@ -184,12 +184,6 @@
   ],
   "backends": [
     {
-      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts",
-      "creator": "createPersistentImage",
-      "facts": "verifyPersistentFacts",
-      "control": "actual"
-    },
-    {
       "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🟦️.ts",
       "creator": "createFixedReceiverImage",
       "facts": "captureFixedReceiverFacts",

@@ -53,7 +53,7 @@ pub(super) fn lines(report:&Value,language:&str,now:u64,cancelled:&dyn Fn()->boo
     let mut lines=vec![say("status",json!({"available":host["availableMegabytes"],"total":host["totalMegabytes"],
         "floor":evaluation["floorMegabytes"],"spare":evaluation["headroomMegabytes"],"pressure":host["pressure"],
         "swap":present(&host["swapUsedMegabytes"],"n/a"),"load":present(&host["load"],"n/a"),"files":present(&host["openFiles"],"n/a"),
-        "images":present(&host["attachedImages"],"n/a"),"grants":grants.len(),"waiters":waiters.len()}))];
+        "grants":grants.len(),"waiters":waiters.len()}))];
     if host["counters"]=="partial" {
         lines.push(say("countersPartial",json!({"platform":host["platform"],"reason":if language=="de"{"Probe fehlgeschlagen"}else{"probe failed"}})));
     }

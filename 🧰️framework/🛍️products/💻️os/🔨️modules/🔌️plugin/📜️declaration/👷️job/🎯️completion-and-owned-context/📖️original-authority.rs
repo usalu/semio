@@ -2,13 +2,14 @@
 #[cfg(test)]
 #[path = "original-authority-test.rs"]
 mod tests;
-use super::{ArtifactToolRegistration, DocumentOriginalReadWake};
+use super::DocumentOriginalReadWake;
+use semio_plugin_decl_tool_records::ArtifactToolRegistration;
 use semio_plugin_decl_views::AppOperationContext;
 use semio_framework_job::{Operation, StepContext};
 use semio_plugin_actor_host::{Host, RetainedOriginalHost};
 
 /// 🔗️ The current mount's source coordinates before they enter the paid context.
-pub(crate) struct DocumentOriginalReadAdmission<'a> {
+pub struct DocumentOriginalReadAdmission<'a> {
     host: &'a Host,
     wake: Option<&'a DocumentOriginalReadWake>,
     document: &'a str,
@@ -29,7 +30,7 @@ pub struct DocumentOriginalReadAuthority {
 }
 
 impl<'a> DocumentOriginalReadAdmission<'a> {
-    pub(crate) fn for_tool(
+    pub fn for_tool(
         registration: &ArtifactToolRegistration, instance: u32, host: &'a Host,
         document: &'a str, operation: Operation, revision: [u8; 32], wake: Option<&'a DocumentOriginalReadWake>,
     ) -> Option<Self> {
@@ -37,7 +38,7 @@ impl<'a> DocumentOriginalReadAdmission<'a> {
             .then_some(Self { host, wake, document, operation, revision })
     }
 
-    pub(crate) fn capture(self) -> DocumentOriginalReadAuthority {
+    pub fn capture(self) -> DocumentOriginalReadAuthority {
         let host = self.host.retained_original_host();
         let length = self.document.len();
         let mut document = [0; 256];
@@ -49,7 +50,7 @@ impl<'a> DocumentOriginalReadAdmission<'a> {
 }
 
 impl DocumentOriginalReadAuthority {
-    pub(crate) fn matches(&self, operation: &AppOperationContext) -> bool {
+    pub fn matches(&self, operation: &AppOperationContext) -> bool {
         self.host.instance_id() == operation.app_instance_id
             && self.operation == operation.operation_id
             && self.generation == operation.generation

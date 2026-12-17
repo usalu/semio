@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "width": 1024,
+  "height": 1024,
+  "rgba": [
+    17,
+    63,
+    121,
+    128
+  ],
+  "maxPngBytes": 1258291,
+  "tests": [
+    "compressible-fit",
+    "exact-rgba",
+    "incompressible-refusal",
+    "cancel-before-output",
+    "tiny-grants"
+  ]
+}

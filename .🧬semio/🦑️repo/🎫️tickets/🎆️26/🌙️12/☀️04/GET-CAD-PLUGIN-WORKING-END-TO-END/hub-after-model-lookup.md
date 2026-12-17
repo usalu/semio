@@ -1,0 +1,10 @@
+# Retained model continuation look-ahead
+
+Read-only inspection of current physical stage after the retained-selection shadow correction. No further definite owner, source-path or shadow defect was established. The selected model is read under the retained claim, its bytes and descriptor are compared with the committed pair from the retained source root, and freshComponentCompilerManifestV1 requires that same source root and digest and an exactly selected recorded output. The prior 6749/firQnmw sample passed the equivalent byte and manifest comparisons; details are in hub-prior-component-binding.md.
+
+Following model selection, the continuation verifies both component and descriptor-emitter compiler packets, obtains component WIT via the declared jco binary, stages the verified component and pack, then publishes compiler packets and derives catalog codecs, actor and module. The jco binary exists in the staged dependency tree and its launcher is a Node-style JavaScript CLI; the exact owned scenario runs under Bun, so its process.execPath invokes Bun. No actual jco runtime failure has been observed, and no claim of compatibility or failure is inferred without execution. A genuine WIT smoke on the already-published model would exercise this edge, but the model is about 308 MB and the issued resource-controlled route still needs its live owner, so it was not treated as a cheap proof or launched alongside the current run.
+
+The observed 308292427-byte component is below the shipped component maximum; the downstream document execution target reuses that same maximum. The later socket/client behavior is documented separately in hub-auth-runtime-diagnostics.md.
+
+
+A bounded launch of the stage's declared inspector through its actual Bun runner printed `jco wit` usage with the component path and output option and exited 0 (`20261213T151800752Z-97176-hhovvc`). That covers CLI launch and argument registration. Full extraction from the 308 MB component remains part of the issued consumer acceptance.

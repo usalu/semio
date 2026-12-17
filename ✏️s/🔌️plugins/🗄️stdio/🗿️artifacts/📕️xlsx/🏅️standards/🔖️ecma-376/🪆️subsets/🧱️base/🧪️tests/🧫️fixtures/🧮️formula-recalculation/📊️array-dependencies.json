@@ -1,0 +1,73 @@
+{
+  "sheet": "Sheet1",
+  "range": "A2:A4",
+  "array": "B2:B4",
+  "formula": "A2:A4*2",
+  "before": {
+    "A2": 1,
+    "A4": 3,
+    "C2": 4
+  },
+  "beforeResult": [
+    2,
+    0,
+    6
+  ],
+  "cases": [
+    {
+      "id": "outside-column",
+      "address": "C2",
+      "value": 8,
+      "affected": false,
+      "result": [
+        2,
+        0,
+        6
+      ]
+    },
+    {
+      "id": "outside-row",
+      "address": "A5",
+      "value": 8,
+      "affected": false,
+      "result": [
+        2,
+        0,
+        6
+      ]
+    },
+    {
+      "id": "range-insertion",
+      "address": "A3",
+      "value": 2,
+      "affected": true,
+      "result": [
+        2,
+        4,
+        6
+      ]
+    },
+    {
+      "id": "range-removal",
+      "address": "A4",
+      "value": null,
+      "affected": true,
+      "result": [
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "range-replacement",
+      "address": "A2",
+      "value": 7,
+      "affected": true,
+      "result": [
+        14,
+        0,
+        6
+      ]
+    }
+  ]
+}

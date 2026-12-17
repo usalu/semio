@@ -1,0 +1,26 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧪️tests/🔬️retained-mounted-laws/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧪️tests/🔬️retained-mounted-laws/🦀️.rs	
+@@ -55,12 +55,14 @@
+                     capability("slot", MeasureRecipe::SlotCut { width: "first".into(), length: "second".into(), depth: "third".into() }),
+                     capability("sphere-cut", MeasureRecipe::SphereCut { radius: "first".into() }),
+                     capability("sphere-attach", MeasureRecipe::SphereAttach { radius: "first".into() }),
++                    capability("wet-cure", MeasureRecipe::WetCure { duration: "first".into(), width: "second".into(), depth: "third".into() }),
+                 ],
+             },
+             WorkshopMachine { id: "bare".into(), label: text("Bare"), description: text("Bare description"), icon_id: "plus".into(), catalog_id: None, capabilities: Vec::new() },
+         ],
+     };
+     snapshot.stock_payload.solid = WorkingSolid::ImportedMesh { mesh_url: "mesh.glb".into() };
++    snapshot.stock_payload.material = Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete);
+     snapshot.stock_label = "Stock ünïcode".into();
+     snapshot.step_payloads = vec![
+         ProcessStep {
+@@ -75,6 +77,7 @@
+         ProcessStep { id: "solid".into(), label: "Solid".into(), input: "stock".into(), enabled: false, origin: None, measure: ProcessMeasure::Attach { component: semio_s_artifact_process_process3d_model::snapshot::pack_imported_brep(&semio_s_artifact_process_process3d_model::snapshot::brep_snapshot_for_working_solid(&WorkingSolid::Sphere { radius: 0.5 })).expect("exact sphere fixture"), pose: Pose::default() } },
+         ProcessStep { id: "reference".into(), label: "Reference".into(), input: "stock".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Reference { reference_id: "ref-1".into() }, pose: Pose::default() } },
+         ProcessStep { id: "drill".into(), label: "Drill".into(), input: "stock".into(), enabled: true, origin: None, measure: ProcessMeasure::Drill { radius: 0.2, depth: 0.4, pose: Pose::default() } },
++        ProcessStep { id: "wet-cure".into(), label: "Wet Cure".into(), input: "stock".into(), enabled: true, origin: Some(StepOrigin { machine_id: "curingSystem".into(), capability_id: "wetCure".into() }), measure: ProcessMeasure::WetCure { duration_seconds: 604800.0, blanket_width: 2.0, blanket_depth: 2.0, pose: Pose::default() } },
+     ];
+     let mut input = snapshot.stock_id.clone();
+     for step in &mut snapshot.step_payloads {

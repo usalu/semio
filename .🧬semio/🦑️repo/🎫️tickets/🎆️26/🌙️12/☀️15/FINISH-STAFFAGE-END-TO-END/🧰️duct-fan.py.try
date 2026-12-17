@@ -1,0 +1,61 @@
+"""🌀️ duct-fan at 1:500: the realistic drawing and the five styled drawings, every number typed by hand for this asset.
+Rest-pose metres: side elevation (ahead x, up y), front (left z, up y), plan (ahead x, left z). `python3 <this> [write]`."""
+import importlib.util
+import math
+import os
+
+_s = importlib.util.spec_from_file_location("b08_sheet", os.path.dirname(os.path.abspath(__file__)) + "/🧰️b08_sheet.py")
+sheet = importlib.util.module_from_spec(_s)
+_s.loader.exec_module(sheet)
+kit, T2 = sheet.kit, sheet.T2
+P, E, W, C, PH = kit.P, kit.E, kit.W, kit.C, kit.PH
+PENS = {"body": 0.2, "detail": None, "texture": None, "glazing": None, "ground": 0.25}
+
+
+def R(x0, x1, y0, y1):
+    return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+
+
+def real(b):
+    cas = {"region": "casing", "material": "abs-plastic"}
+    octagon = [[-0.096, -0.11], [0.096, -0.11], [0.11, -0.096], [0.11, 0.096], [0.096, 0.11], [-0.096, 0.11], [-0.11, 0.096], [-0.11, -0.096]]
+    # one blade typed in polar form (radius, degrees) from root to tip and back; the five blades stand 72 degrees apart
+    lobe = [(0.034, -78), (0.052, -70), (0.087, -51), (0.087, -13), (0.052, -26), (0.034, -22)]
+    rotor = [[r * math.cos(math.radians(a - 36 + 72 * i)), r * math.sin(math.radians(a - 36 + 72 * i))] for i in range(5) for r, a in lobe]
+    ring = lambda r, n: [[r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n)] for i in range(n)]
+    g = {
+        "elevation": [
+            PH(b, "elevation", "plate", "plate", 3, 0.88, octagon, ring(0.1, 16), **cas),
+            PH(b, "elevation", "ring", "ring", 3.05, 0.7, ring(0.104, 24), ring(0.088, 16), **cas),
+            P(b, "elevation", "struts", "ring", 3.15, 0.6, [[-0.004, -0.099], [0.004, -0.099], [0.004, -0.004], [0.099, -0.004], [0.099, 0.004], [0.004, 0.004], [0.004, 0.099], [-0.004, 0.099], [-0.004, 0.004], [-0.099, 0.004], [-0.099, -0.004], [-0.004, -0.004]], **cas),
+            P(b, "elevation", "rotor", "rotor", 3.3, 0.82, rotor, region="blades", material="abs-plastic"),
+            E(b, "elevation", "hub", "rotor", 3.4, 0.55, 0, 0, 0.034, 0.034, region="hub", material="motor-housing"),
+        ],
+        "front": [
+            P(b, "front", "ring", "ring", 3, 0.8, R(-0.045, 0.045, -0.102, 0.102), **cas),
+            P(b, "front", "plate", "plate", 3.05, 0.88, R(-0.045, -0.033, -0.11, 0.11), **cas),
+        ],
+        "plan": [
+            P(b, "plan", "ring", "ring", 3, 0.8, R(-0.102, 0.102, -0.045, 0.045), **cas),
+            P(b, "plan", "plate", "plate", 3.05, 0.88, R(-0.11, 0.11, -0.045, -0.033), **cas),
+        ],
+    }
+    d = {
+        "silhouette": T2("Side (the room face), 0.44 mm on paper: the plate with clipped corners, the ring of the spigot, the five blades as one rotor star behind it and the hub as a dark centre, on the cross of the four struts. Front and plan, 0.18 mm by 0.44 mm: the spigot as one short bar with the plate as a line across its room end.", "Seite (die Raumseite), 0,44 mm auf Papier: die Platte mit gekappten Ecken, der Ring des Stutzens, die fünf Schaufeln als ein Rotorstern dahinter und die Nabe als dunkle Mitte, auf dem Kreuz der vier Streben. Vorderansicht und Grundriss, 0,18 mm auf 0,44 mm: der Stutzen als kurzer Balken mit der Platte als Linie quer vor seinem Raumende."),
+        "retained": T2("Plate 0.22 m with 14 mm clipped corners, spigot 0.2 m across and 90 mm deep, hub 68 mm.", "Platte 0,22 m mit 14 mm gekappten Ecken, Stutzen 0,2 m im Durchmesser und 90 mm tief, Nabe 68 mm."),
+        "merged": T2("Ring, spigot and lip are one tube; the five blades are one star of six points each; the four struts one cross; shaft, bearing and flange join the hub.", "Ring, Stutzen und Lippe sind ein Rohr; die fünf Schaufeln sind ein Stern aus je sechs Punkten; die vier Streben ein Kreuz; Welle, Lager und Flansch gehen in der Nabe auf."),
+        "omitted": T2("Blade pitch and camber, the lip of 4 mm and the shaft section of the front view and plan.", "Schaufelanstellung und Wölbung, die Lippe von 4 mm und der Wellenschnitt von Vorderansicht und Grundriss."),
+        "thinElements": T2("The plate is 12 mm thick (0.02 mm) and prints as its 0.2 mm line, as do the struts of 8 mm and the plate rim of 10 mm; the opening between the blades stays paper.", "Die Platte ist 12 mm dick (0,02 mm) und druckt als ihre Linie von 0,2 mm, ebenso die Streben von 8 mm und der Plattenrand von 10 mm; die Öffnung zwischen den Schaufeln bleibt Papier."),
+        "hatching": T2("None.", "Keine."),
+        "styles": T2("Plate 0.88, ring 0.7 (0.8 from the side), struts 0.6, rotor 0.82, hub 0.55; one body pen of 0.2 mm.", "Platte 0,88, Ring 0,7 (seitlich 0,8), Streben 0,6, Rotor 0,82, Nabe 0,55; ein Körperstift von 0,2 mm."),
+        "overlays": T2("Plate, ring and struts draw the casing, the rotor star the blades, the centre disc the hub.", "Platte, Ring und Streben zeichnen das Gehäuse, der Rotorstern die Schaufeln, die Mittelscheibe die Nabe."),
+    }
+    return sheet.representation(dict(PENS), g, d)
+
+
+def styled(b):
+    return {}
+
+
+if __name__ == "__main__":
+    sheet.run("duct-fan", real, styled)

@@ -1,0 +1,18 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🔣️.json
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🔣️.json
+@@ -11,10 +11,10 @@
+  ],
+  "replica": {"pollMilliseconds": 250, "scanSeconds": 90, "debounceMilliseconds": 150, "retentionDays": 14, "bootstrapMinutes": 60, "reload": {"quietSeconds": 60, "minimumIntervalSeconds": 1800, "maximumDeferSeconds": 600, "jitterSeconds": 60, "fullWalkAfterGapSeconds": 900}, "compaction": {"automatic": true, "snapshotEvents": 100000, "safetyHours": 3, "staleHours": 12, "catchUpEvents": 20000}},
+  "sidecars": {"enabled": true, "startAfterSeconds": 30, "graceSeconds": 10, "restart": {"initialMilliseconds": 1000, "maximumMilliseconds": 60000, "stableMilliseconds": 60000}, "children": [
+-  {"name": "build-agent", "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts", "arguments": ["agent"], "roles": ["member", "server"], "requires": "none", "enabled": true, "root": "worktree", "onRetired": "execute-only", "outlives": false},
+-  {"name": "build-scheduler", "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts", "arguments": ["scheduler"], "roles": ["server"], "requires": "none", "enabled": true, "root": "worktree", "onRetired": "stop", "outlives": true},
+-  {"name": "build-cache", "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts", "arguments": ["cache"], "roles": ["server"], "requires": "none", "enabled": true, "root": "worktree", "onRetired": "stop", "outlives": true},
+-  {"name": "compile-health", "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts", "arguments": ["health"], "roles": ["member", "server"], "requires": "none", "enabled": true, "root": "worktree", "onRetired": "stop", "outlives": false},
+-  {"name": "fleet-mesh", "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs", "arguments": ["sidecar"], "roles": ["member", "server"], "requires": "none", "enabled": true, "root": "code", "onRetired": "run", "outlives": false}
++  {"name": "build-agent", "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts", "arguments": ["agent"], "roles": ["member", "server"], "requires": "none", "enabled": true, "root": "worktree", "onRetired": "stop"},
++  {"name": "build-scheduler", "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts", "arguments": ["scheduler"], "roles": ["server"], "requires": "none", "enabled": true, "root": "worktree", "onRetired": "stop"},
++  {"name": "build-cache", "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts", "arguments": ["cache"], "roles": ["server"], "requires": "none", "enabled": true, "root": "worktree", "onRetired": "stop"},
++  {"name": "compile-health", "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts", "arguments": ["health"], "roles": ["member", "server"], "requires": "none", "enabled": true, "root": "worktree", "onRetired": "stop"},
++  {"name": "fleet-mesh", "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs", "arguments": ["sidecar"], "roles": ["member", "server"], "requires": "none", "enabled": true, "root": "code", "onRetired": "run"}
+  ]}
+ }

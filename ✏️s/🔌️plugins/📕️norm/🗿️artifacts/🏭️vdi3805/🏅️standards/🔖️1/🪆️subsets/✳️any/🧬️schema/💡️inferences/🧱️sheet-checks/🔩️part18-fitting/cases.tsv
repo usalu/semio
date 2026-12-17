@@ -1,0 +1,12 @@
+sheet	current	year	month	family	designation	expected
+18	1	2019	4	710.12	DN	Nominal
+18	1	2026	12	710.12	DA	Outside
+18	1	2019	3	710.12	DN	Scope
+18	1	2020	0	710.12	DN	Scope
+18	1	2020	13	710.12	DN	Scope
+18	0	2020	1	710.12	DN	Scope
+20	1	2020	1	710.12	DN	Scope
+18	1	2020	1	710.02	DN	Scope
+18	1	2020	1	710.12		Unverified
+18	1	2020	1	710.12	dn	Unverified
+18	1	2020	1	710.12	XX	Unverified

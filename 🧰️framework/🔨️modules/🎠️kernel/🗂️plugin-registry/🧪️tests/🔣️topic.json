@@ -1,0 +1,10 @@
+{
+  "cases": [
+    {"name": "matching", "consumes": ["forms.questionKind"], "contributes": ["forms.questionKind"], "events": ["on-artifact-kind:s.playbook.procedural", "on-consumed-topic:forms.questionKind"], "selected": true},
+    {"name": "other topic", "consumes": ["forms.other"], "contributes": ["forms.questionKind"], "events": ["on-consumed-topic:forms.questionKind"], "selected": false},
+    {"name": "unadvertised", "consumes": ["forms.questionKind"], "contributes": ["forms.other"], "events": ["on-consumed-topic:forms.questionKind"], "selected": false},
+    {"name": "artifact deferral", "consumes": ["forms.questionKind"], "contributes": ["forms.questionKind"], "events": ["on-artifact-kind:s.playbook.procedural"], "selected": false},
+    {"name": "node deferral", "consumes": ["flow.extension"], "contributes": ["flow.extension"], "events": ["on-node-kind:brep"], "selected": false},
+    {"name": "ordinary eager", "consumes": ["sourcing.module"], "contributes": ["sourcing.module"], "events": [], "selected": true}
+  ]
+}

@@ -1,0 +1,43 @@
+import { useLayoutEffect, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
+import { Button, SharedBorderRow, SharedBorderRowCell, useShellScopeOptional } from "@semio-tech/ui-react";
+import type { createOperationDocumentLoadsV1 } from "../🟦️.ts";
+
+type Loads = ReturnType<typeof createOperationDocumentLoadsV1>;
+
+/** 📥️ Keeps the handed-off operation cancellable until its actual archive owner settles. */
+export function OperationDocumentLoadBand({ loads, locale }: { readonly loads: Loads; readonly locale: "en" | "de" }) {
+  const rows = useSyncExternalStore(loads.subscribe, loads.snapshot, loads.snapshot);
+  const scope = useShellScopeOptional();
+  const [guestIds, setGuestIds] = useState<ReadonlySet<string>>(() => new Set());
+  const watched = JSON.stringify(rows.map((row) => ({ key: JSON.stringify([row.pluginId, row.operation.instanceId, row.operation.operation.toString(), row.operation.generation.toString()]), plugin: row.pluginId, instance: String(row.operation.instanceId), id: `framework.operation.${row.operation.operation.toString(16).padStart(16, "0")}.cancel` })));
+  useLayoutEffect(() => {
+    const root = scope?.rootRef.current;
+    const entries: { key: string; plugin: string; instance: string; id: string }[] = JSON.parse(watched);
+    if (!root || entries.length === 0) { setGuestIds((previous) => previous.size === 0 ? previous : new Set()); return; }
+    const selector = [...new Set(entries.map((entry) => `[id="${entry.id}"]`))].join(",");
+    const update = () => {
+      const found = new Set<string>();
+      for (const element of root.querySelectorAll(selector)) {
+        if (element.closest("[data-operation-handoff]")) continue;
+        const owner = element.closest<HTMLElement>("[data-surface-plugin-id][data-surface-session-instance-id]");
+        if (!owner) continue;
+        for (const entry of entries) if (element.id === entry.id && owner.dataset.surfacePluginId === entry.plugin && owner.dataset.surfaceSessionInstanceId === entry.instance) found.add(entry.key);
+      }
+      setGuestIds((previous) => previous.size === found.size && [...found].every((id) => previous.has(id)) ? previous : found);
+    };
+    const relevant = (node: Node) => node instanceof Element && !node.closest("[data-operation-handoff]") && (node.matches(selector) || node.querySelector(selector) !== null);
+    update();
+    const observer = new MutationObserver((records) => { if (records.some((record) => [...record.addedNodes, ...record.removedNodes].some(relevant))) update(); });
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [scope, watched]);
+  return <>{rows.map((row) => {
+    const id = `framework.operation.${row.operation.operation.toString(16).padStart(16, "0")}`;
+    if (guestIds.has(JSON.stringify([row.pluginId, row.operation.instanceId, row.operation.operation.toString(), row.operation.generation.toString()]))) return null;
+    const text = locale === "de" ? `Dokument wird geladen: ${row.completed}${row.total === null ? "" : ` / ${row.total}`}` : `Loading document: ${row.completed}${row.total === null ? "" : ` / ${row.total}`}`;
+    return <SharedBorderRow key={`${row.pluginId}:${row.operation.instanceId}:${id}:${row.operation.generation}`} data-operation-handoff="" role="status" aria-live="polite">
+      <SharedBorderRowCell><span id={`${id}.status`}>{row.label}: {text}</span></SharedBorderRowCell>
+      <SharedBorderRowCell><Button id={`${id}.cancel`} disabled={row.cancelling} onClick={() => { void loads.cancel(row.pluginId, row.operation); }}>{locale === "de" ? "Abbrechen" : "Cancel"}</Button></SharedBorderRowCell>
+    </SharedBorderRow>;
+  })}</>;
+}

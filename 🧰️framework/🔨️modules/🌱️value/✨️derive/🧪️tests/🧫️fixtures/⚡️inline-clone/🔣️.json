@@ -1,0 +1,35 @@
+{
+  "bodyBytes": 4096,
+  "maximumWork": 1048576,
+  "labels": [
+    "alpha",
+    "beta",
+    "gamma",
+    "delta",
+    "epsilon",
+    "zeta",
+    "eta",
+    "theta"
+  ],
+  "mixed": {
+    "id": "node-7",
+    "kind": "circle",
+    "x": 1.5,
+    "y": -2.25,
+    "radius": 3.5,
+    "hidden": null,
+    "visible": true
+  },
+  "turns": {
+    "labels": 2,
+    "mixed": 2,
+    "paged": 2
+  },
+  "maximumTurns": 64,
+  "paged": {
+    "id": "node!@/",
+    "kind": "unresolved",
+    "text": "😀\u0000世界",
+    "empty": ""
+  }
+}

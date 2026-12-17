@@ -619,7 +619,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             let demand = semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of_val(&mounted.terminal_fault), depth: 1, ..Default::default() };
             cx.with_original_retirement(|cx| {
                 semio_framework_job::close_original_retained_step(cx, demand, |_| {
-                    mounted.terminal_fault = Some(semio_plugin_decl_app::borrowed_report(
+                    mounted.terminal_fault = Some(semio_plugin_decl_app::completion_fault::borrowed_report(
                         FaultOrigin::Framework, "interactive-job.stale", semio_framework::Severity::Error,
                         message, false,
                     ));
@@ -634,7 +634,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             return Ok(());
     }
     fn advance_mounted_genesis_replacement(&mut self,mounted:&mut MountedTypedCommandFullOperation<A>,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
-        use semio_plugin_decl_app::tool_contract::ArtifactBoundedToolFault;
+        use semio_plugin_decl_tool_records::ArtifactBoundedToolFault;
         use semio_plugin_instance_docs::docs_ingress::{ArtifactEnvelopeDecodeOperationHandle as Handle, ArtifactEnvelopeDecodeOperationPoll as Poll};
         let Some(ArtifactToolCompletionValue::Genesis(None,Some((operation,generation))))=mounted.publication.as_ref() else {
             return Err(plugin_sdk_fault("mounted genesis replacement lost its exact handle").into());

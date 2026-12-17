@@ -1,0 +1,44 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
+@@ -185,7 +185,7 @@
+  fn empty(&self)->bool{self.hydration.is_none()&&self.hydration_read.is_none()&&self.hydration_candidate.is_none()&&self.deferred_transfer.is_none()&&self.activation.is_none()&&self.raster_cache.is_none()&&self.producer.is_none()&&self.cache.is_none()&&self.paint_cleanup.is_none()&&self.cleanup.is_none()&&self.returned.is_none()&&self.visual.is_none()&&self.discard.is_none()&&self.raw_discard.is_none()&&self.staged.is_none()&&self.raster.is_none()&&self.assets.is_none()&&self.assets_retire.is_none()&&self.json_stage.is_none()&&self.json.is_none()&&self.json_retire.is_none()&&self.artboard_work.is_none()&&self.frame.is_none()&&self.framing_work.is_none()&&self.framing.is_none()&&self.lane_spare.is_none()&&self.lane_spare_retire.is_none()&&self.lane.is_none()&&self.lane_retire.is_none()}
+ }
+ #[derive(Clone,Copy)]
+-struct Instance{identity:SceneIdentity,candidate:Option<usize>,visual:Option<usize>,pending:Option<usize>,pending_projection:SceneProjection,failed:bool}
++struct Instance{identity:SceneIdentity,candidate:Option<usize>,visual:Option<usize>,pending:Option<usize>,pending_projection:SceneProjection,failed:bool,query_wake:bool}
+ struct Registry{instances:[Option<Instance>;INSTANCES],shells:[Rc<RefCell<Option<State>>>;SHELLS],retiring:[bool;SHELLS],counter:u64,cursor:usize}
+ impl Registry{fn new()->Self{Self{instances:[None;INSTANCES],shells:std::array::from_fn(|_|Rc::new(RefCell::new(None))),retiring:[false;SHELLS],counter:0,cursor:0}}}
+ thread_local!{static MOUNTED:RefCell<Registry>=RefCell::new(Registry::new());}
+@@ -444,7 +444,7 @@
+ fn prepare_source(id:SceneIdentity,document:&DrawingSnapshot,projection:SceneProjection)->bool{
+  initialize();
+  if id.instance==0||document.layers.len()>1024||document.assets.len()>1024{return false;}
+- MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=id.instance as usize%INSTANCES;let mut i=match r.instances[index]{Some(i)if i.identity.instance!=id.instance=>return false,Some(mut i)if i.identity.matches(id)=>{i.pending_projection=i.pending_projection.max(projection);let pending=i.pending.is_some();r.instances[index]=Some(i);return pending},Some(i)=>i,None=>Instance{identity:id,candidate:None,visual:None,pending:None,pending_projection:SceneProjection::Geometry,failed:false}};
++ MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=id.instance as usize%INSTANCES;let mut i=match r.instances[index]{Some(i)if i.identity.instance!=id.instance=>return false,Some(mut i)if i.identity.matches(id)=>{i.pending_projection=i.pending_projection.max(projection);let pending=i.pending.is_some();r.instances[index]=Some(i);return pending},Some(i)=>i,None=>Instance{identity:id,candidate:None,visual:None,pending:None,pending_projection:SceneProjection::Geometry,failed:false,query_wake:false}};
+   if let Some(old)=i.pending.take(){r.retiring[old]=false;}
+   let Some(slot)=r.shells.iter().enumerate().find_map(|(slot,shell)|(!r.retiring[slot]&&shell.try_borrow().is_ok_and(|owner|owner.is_none())&&!r.instances.iter().flatten().any(|i|i.pending==Some(slot))).then_some(slot))else{return false};
+   i.identity=id;i.pending=Some(slot);i.pending_projection=projection;i.failed=false;r.instances[index]=Some(i);true
+@@ -510,8 +510,12 @@
+ }
+ fn demand_of(demands:[usize;4])->RetirementDemand{RetirementDemand{copy_bytes:demands[0],capacity_bytes:demands[1],release_bytes:demands[2],depth:demands[3]}}
+ fn lifecycle(step:RetainedCloneStep)->PluginLifecycleStep{match step{RetainedCloneStep::Complete(progress)=>PluginLifecycleStep::Complete(progress),RetainedCloneStep::Progress(progress)=>PluginLifecycleStep::Progress(progress)}}
++/// 🔔️ Retains one pending-effects poll when a query reservation is created.
++fn request_query_wake(id:SceneIdentity){MOUNTED.with(|registry|{if let Some(entry)=registry.borrow_mut().instances[id.instance as usize%INSTANCES].as_mut().filter(|entry|entry.identity.matches(id)){entry.query_wake=true;}})}
++/// 🔔️ Transfers one query wake to the runtime pending-effects owner.
++pub fn take_query_wake(instance:u32)->bool{MOUNTED.with(|registry|{let mut registry=registry.borrow_mut();let Some(entry)=registry.instances[instance as usize%INSTANCES].as_mut().filter(|entry|entry.identity.instance==instance)else{return false};std::mem::take(&mut entry.query_wake)})}
+ /// 🧹️ True while any retained scene shell of the instance still owns cleanup work, including its store read lease.
+-pub fn maintenance_pending(instance:u32)->bool{sweep(instance);MOUNTED.with(|r|r.borrow().shells.iter().any(|shell|shell.try_borrow().is_ok_and(|owner|owner.as_ref().is_some_and(|state|state.identity.instance==instance&&state.cleanup_pending()))))}
++pub fn maintenance_pending(instance:u32)->bool{sweep(instance);MOUNTED.with(|r|{let r=r.borrow();r.instances[instance as usize%INSTANCES].is_some_and(|entry|entry.identity.instance==instance&&entry.query_wake)||r.shells.iter().any(|shell|shell.try_borrow().is_ok_and(|owner|owner.as_ref().is_some_and(|state|state.identity.instance==instance&&state.cleanup_pending())))})}
+ /// 🧹️ Closes every superseded picture whose publication-time close was refused because its shell was borrowed.
+ fn sweep(instance:u32){MOUNTED.with(|r|{let r=r.borrow();for(slot,shell) in r.shells.iter().enumerate(){if r.retiring[slot]{if let Ok(mut owner)=shell.try_borrow_mut(){if let Some(state)=owner.as_mut().filter(|state|state.identity.instance==instance&&state.visual.is_some()&&state.discard.is_none()){state.begin_close();}}}}})}
+ /// 📏️ Quotes the next retained scene cleanup turn from the source owner.
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -193,6 +193,7 @@
+     fn mounted_job_prepare_snapshot_read(operation: semio_plugin::AppRenderOperationContext, snapshot: &Self::Snapshot, _windows: &semio_plugin::WindowConfigOwnerRegistry, _view: Option<&semio_plugin::ViewModel>, _grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> semio_plugin::MountedSnapshotReadPreparation {
+         semio_plugin::MountedSnapshotReadPreparation { ready: semio_s_artifact_draw_drawing_scene_mounted::prepare(operation, snapshot), progress: Default::default() }
+     }
++    fn take_mounted_pending_effects_retry(instance:u32)->bool{semio_s_artifact_draw_drawing_scene_mounted::take_query_wake(instance)}
+     fn mounted_job_maintenance_phase(instance: u32) -> Option<semio_plugin::MountedOwnerPhaseV1> { semio_s_artifact_draw_drawing_scene_mounted::maintenance_pending(instance).then_some(semio_plugin::MountedOwnerPhaseV1::Maintenance) }
+     fn mounted_job_maintenance_demands(instance:u32,body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{semio_s_artifact_draw_drawing_scene_mounted::maintenance_demands(instance,body)}
+     fn mounted_job_maintenance_step(instance:u32,cx:&mut semio_framework_job::StepContext<'_>,grant:semio_framework_value::retained_clone::RetainedCloneGrant)->Result<semio_plugin::PluginLifecycleStep,semio_plugin::PluginLifecycleFailure>{semio_s_artifact_draw_drawing_scene_mounted::maintenance(instance,cx,grant)}

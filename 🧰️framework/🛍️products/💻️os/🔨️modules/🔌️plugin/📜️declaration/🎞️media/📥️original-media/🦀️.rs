@@ -1,6 +1,8 @@
 //! 📥️ Receives a picked original file under the exact mounted command Source.
 #[path = "🎟️loan.rs"]
 pub(crate) mod ingress;
+#[path = "📥️document-collector.rs"]
+pub mod document_collector;
 #[path = "📥️receiver.rs"]
 pub(crate) mod receiver;
 #[path = "🌉️fixed-page.rs"]

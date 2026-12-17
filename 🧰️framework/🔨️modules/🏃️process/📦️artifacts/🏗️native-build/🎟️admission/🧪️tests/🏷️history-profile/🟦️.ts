@@ -9,7 +9,7 @@ import {passHistoryProfileV1} from "../../../🧩️component-pass/🟦️.ts";
 import corpus from "./🔣️.json";
 import corpusSchema from "./🧬️schema/🔣️.json";
 
-const MB=1048576,policy=ADMISSION_POLICY_V1,row=(key:string,megabytes:number,atMs:number):UnitObservationV1=>({v:1,key,peakRssBytes:megabytes*MB,outputBytes:1,wallMs:1,cpuMs:1,remainingMs:0,atMs,lines:10});
+const MB=1048576,policy=ADMISSION_POLICY_V1,row=(key:string,megabytes:number,atMs:number):UnitObservationV1=>({v:1,key,peakRssBytes:megabytes*MB,peakChargedBytes:megabytes*MB,pressured:false,outputBytes:1,wallMs:1,cpuMs:1,remainingMs:0,atMs,lines:10});
 const history=()=>new Map(corpus.finals.history.map((item,atMs)=>[item.key,[row(item.key,item.megabytes,atMs)]] as const));
 
 test("the corpus is closed by its schema",()=>{

@@ -16,11 +16,11 @@ repo dev mcp stdio os --catalog ✏️s/🧑‍💻dev/🧩️catalog/🤖️gen
 The root `📋️project.json` declaration `tool:workspace/os-mcp-stdio` owns this command.
 The client configuration writer derives both client files from that declaration.
 The launcher answers the cold handshake immediately, prepares the native executable and catalog through their owning build and generation interfaces, then forwards requests to the native server.
-A handshake whose `serverInfo.version` is `warming` means preparation is still running. While it runs, discovery (`tools/list`, `resources/list`, `resources/templates/list`, `prompts/list`) answers empty lists immediately and tool requests wait for the native server; once the native server is ready the launcher sends `list_changed` notifications for tools, resources and prompts so clients refetch its actual catalog. A preparation failure returns a JSON-RPC error for every request. Native discovery and successful tool calls are the readiness checks.
+A handshake with `serverInfo.version` set to `warming` means the gateway is ready. It answers `initialize` and `ping` while the native server waits for capacity. Tool requests queue until the native server can serve them. Discovery requests can wait up to the gateway policy's `DiscoveryHold` limit when a publication is expected or a handshake is underway. If no server can serve discovery in time, the gateway returns empty lists. Clients should subscribe to `list_changed` notifications for tools, resources and prompts and fetch those lists again when notified.
 
-When a previously published native server already exists (its executable admits and the `--catalog` publication holds `🦀️catalog.json` and `🔌️plugins.json`), the launcher serves from it at once and revalidates behind it: the build and catalog targets refresh in the background without holding the publication they replace, then the refreshed publication is admitted for the rest of the session.
-If the refresh changed the executable (size, modification time, inode) or the catalog content, the launcher starts a new native server, handshakes it with the client's original `initialize` parameters, routes new requests to it and sends the `tools`, `resources` and `prompts` `list_changed` notifications. The replaced server finishes the requests it already holds, its other frames are dropped and logged, and it is then ended.
-An unchanged refresh does nothing. A failed refresh logs `[semio-os-mcp] refresh failed: …` on stderr and the session keeps serving. A cold launch with nothing usable behaves as described above.
+The launcher can serve a previous executable while the build and catalog targets refresh in the background. The catalog directory must contain `🦀️catalog.json` and `🔌️plugins.json`. The launcher watches complete publications for changes and also checks periodically in case a filesystem event is missed. It keeps a private copy of the serving executable while another publication is incomplete.
+
+A change to the executable, catalog content or staged component models triggers a fresh native handshake with the client's original parameters. The new server receives subsequent requests. The replaced server finishes outstanding requests before shutdown. A failed refresh reports the error on stderr and keeps the working session available.
 
 ### Native server supervision
 
@@ -32,11 +32,19 @@ Typed plugin mutations, exports and inference need the retained component model 
 Builds run one at a time through the owning component driver (`buildComponentClosureV1`, facet `model`) under the session's cancellation, with progress on stderr (`[semio-os-mcp] building the component model of plugin …`). When the build published a model set that differs from the one the child carries, the launcher admits the models again (its readers stay held, a new reader group is added for the new child), updates the child environment, and swaps a freshly handshaken server in behind the client through the refresh path above, announcing `list_changed`; the client retries its call and the new child sees the model. A build that fails logs `[semio-os-mcp] component model failed for plugin …`; the next refusal retries it. A model that appears while the background refresh runs (for example built by another session) also marks the refresh as changed, because the refresh fingerprint includes the model manifest.
 Only missing models are requested, never a model a running child already holds, so the exclusive publication writer does not wait on the launcher's own readers of other models.
 
-For development choose **New Task**, search `mcp http` or `mcp inspector`, complete
-its form and choose **Start**. Inspect output and readiness in Task overview;
-**Open ready address** (`Ctrl+B u`) opens a ready service. The task menu provides
-restart, stop and cancellation. Agent client configuration consumes these
-registered declarations; it does not own developer operations.
+### Debug the server in MCP Inspector
+
+From the checkout run:
+
+```text
+repo dev mcp inspector os
+```
+
+The command provisions the pinned MCP Inspector and opens its local web UI with the Semio stdio target loaded from `.mcp.json`. In a devcontainer, use the URL printed in the terminal through the forwarded port. Connect to the preloaded target to start the gateway. The same command is available as **Semio MCP Inspector** in the workspace task list.
+
+Use **Tools**, **Resources** and **Prompts** to browse the exposed surface and send requests. Use **Protocol** for JSON-RPC requests, responses and notifications, and the connection diagnostics for startup and server errors. A cold connection can show the gateway's warming handshake before the tools appear. Watch for `notifications/tools/list_changed`, then list tools again. Native build, catalog refresh and component loading messages go to stderr.
+
+The web UI uses port 6274 and the Inspector sandbox uses port 6275. Set `CLIENT_PORT` and `MCP_SANDBOX_PORT` to use other local ports. Set `MCP_AUTO_OPEN_ENABLED=false` for a terminal-only launch. Disconnect to stop the Semio session and use Ctrl+C to stop the Inspector.
 
 A developer who wants the Streamable HTTP server starts it as a daemon task, on port 8792 (build target
 `@semio-tech/framework-os-mcp-rs:dev`):
@@ -409,9 +417,10 @@ did not mint is `INVALID_PARAMS`, and a cursor past the end is a legal empty fin
 always terminates. The default page is 100 entries, so today's twenty-seven tools and the current
 resource roster are still one page for every existing client.
 
-The list tools `capabilities_search` and `inference_list` page with the same cursor (`limit` 1 to 100,
-default 20; `total` and `nextCursor` in the result); a cursor this server did not mint is a typed
-`INPUT_INVALID`. `inference_list` returns metadata only unless it is narrowed by `artifactId` or
+The list tools `capabilities_search` and `inference_list` accept `limit` 1 to 100 (default 20) and
+return `total` and `nextCursor`. Search cursors are bound to the query, filters and catalog hash.
+restart pagination if any of these change. A mismatched cursor is a typed `INPUT_INVALID`.
+A blank search enumerates the filtered catalog in capability ID order. `inference_list` returns metadata only unless it is narrowed by `artifactId` or
 `inferenceSchema`; the payload contract (input and output schema) of one service rides in that
 narrowed answer, never in the roster-wide page.
 

@@ -1,0 +1,5 @@
+# Selected Hub Native Closure
+
+Current ordinary development owner calls `buildAdmittedCargoArtifactsV1` for the Hub manifest with `--bin os-hub`, in the release build mode, before materializing the selected trusted catalog. The package manifest declares only the `integration-fixtures` feature and unconditional native dependencies; no supported selected-product Cargo feature is present. Both the production bootstrap and catalog publication command still construct `NativeCodecProviderSetV1::linked()`.
+
+The requested `--packages stdio,stdio-text,gis,sourcing,space` controls the later selection and materialization of release components and their trusted catalog, not the native executable's linked Cargo closure. The independent provider analysis in `hub-provider-selection-seam-dec12.md` explains why a reduced provider would require matching descriptors, native factories, receipts and hosted contributions. No ready-made supported exclusion preserving that exact catalog acceptance was identified. A transient process-list sample at 17:49:05 UTC did not show a running matching Hub Cargo command; it does not establish its outcome.

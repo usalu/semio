@@ -1,0 +1,41 @@
+[
+  {
+    "id": "embedded byte identity",
+    "input": "authored",
+    "expected": "trusted"
+  },
+  {
+    "id": "validated formatting-only change",
+    "input": "formatting",
+    "expected": "trusted"
+  },
+  {
+    "id": "different command",
+    "input": "operational",
+    "expected": "changed"
+  },
+  {
+    "id": "unrecognized object",
+    "input": "literal",
+    "text": "{\"new\":true}",
+    "expected": "changed"
+  },
+  {
+    "id": "truncated registry",
+    "input": "literal",
+    "text": "{\"tools\":",
+    "expected": "unavailable"
+  },
+  {
+    "id": "array is not a registry",
+    "input": "literal",
+    "text": "[]",
+    "expected": "unavailable"
+  },
+  {
+    "id": "empty read",
+    "input": "literal",
+    "text": "",
+    "expected": "unavailable"
+  }
+]

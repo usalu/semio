@@ -2058,24 +2058,38 @@
         }
       },
       "500": {
-        "status": "unavailable",
-        "cause": "below-printable-feature",
+        "status": "authored",
         "denominator": 500,
-        "reason": {
-          "en": "A toaster is 0.30 m x 0.20 m = 0.6 x 0.4 mm on paper at 1:500: the bread dome (0.012 m = 0.02 mm), the feet and the lever are far below the 0.2 mm feature width, so only an anonymous speck would print.",
-          "de": "Ein Toaster misst 0,30 m x 0,20 m = 0,6 x 0,4 mm auf dem Papier bei 1:500: Brotkuppe (0,012 m = 0,02 mm), Füße und Hebel liegen weit unter der Merkmalsbreite von 0,2 mm, es würde nur ein namenloser Fleck drucken."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.18, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "slice", "bone": "slices", "role": "body", "z": 2.5, "filled": true, "tone": 0.78, "material": "bread-crust", "region": "bread", "kind": "poly", "points": [[0.053, 0.04], [0.057, 0.09], [0.047, 0.109], [0.0, 0.115], [-0.047, 0.109], [-0.057, 0.09], [-0.053, 0.04]], "closed": true},
+            {"id": "casing", "bone": "base", "role": "body", "z": 3, "filled": true, "tone": 0.82, "material": "chrome-steel", "regions": ["casing", "top-plate", "feet"], "kind": "poly", "points": [[0.134, 0.0], [0.134, 0.15], [0.1277, 0.172], [0.1, 0.188], [-0.1, 0.188], [-0.1277, 0.172], [-0.134, 0.15], [-0.134, 0.0]], "closed": true},
+            {"id": "lever", "bone": "lever", "role": "body", "z": 3.5, "filled": true, "tone": 0.2, "material": "pp-black", "region": "control", "kind": "rect", "x": -0.02, "y": -0.0375, "w": 0.036, "h": 0.075, "r": 0.008}
+          ],
+          "front": [
+            {"id": "slice", "bone": "slices", "role": "body", "z": 2.5, "filled": true, "tone": 0.78, "material": "bread-crust", "region": "bread", "kind": "rect", "x": -0.045, "y": 0.13, "w": 0.09, "h": 0.07, "r": 0.01},
+            {"id": "casing", "bone": "base", "role": "body", "z": 3, "filled": true, "tone": 0.82, "material": "chrome-steel", "regions": ["casing", "top-plate", "feet"], "kind": "poly", "points": [[0.085, 0.0], [0.085, 0.15], [0.0842, 0.172], [0.063, 0.188], [-0.063, 0.188], [-0.0842, 0.172], [-0.085, 0.15], [-0.085, 0.0]], "closed": true},
+            {"id": "lever", "bone": "lever", "role": "body", "z": 3.5, "filled": true, "tone": 0.2, "material": "pp-black", "region": "control", "kind": "rect", "x": -0.0375, "y": 0.1025, "w": 0.075, "h": 0.075, "r": 0.01}
+          ],
+          "plan": [
+            {"id": "lever", "bone": "lever", "role": "body", "z": 2.7, "filled": true, "tone": 0.2, "material": "pp-black", "region": "control", "kind": "rect", "x": 0.11, "y": -0.0375, "w": 0.04, "h": 0.075},
+            {"id": "casing", "bone": "base", "role": "body", "z": 3, "filled": true, "tone": 0.82, "material": "chrome-steel", "regions": ["casing", "top-plate", "feet"], "kind": "poly", "points": [[0.134, 0.0], [0.131, 0.06], [0.118, 0.0765], [0.09, 0.0835], [0.0, 0.085], [-0.09, 0.0835], [-0.118, 0.0765], [-0.131, 0.06], [-0.134, 0.0], [-0.131, -0.06], [-0.118, -0.0765], [-0.09, -0.0835], [0.0, -0.085], [0.09, -0.0835], [0.118, -0.0765], [0.131, -0.06]], "closed": true},
+            {"id": "slice", "bone": "slices", "role": "body", "z": 3.4, "filled": true, "tone": 0.78, "material": "bread-crust", "region": "bread", "kind": "rect", "x": -0.067, "y": -0.045, "w": 0.114, "h": 0.09, "r": 0.012}
+          ]
         },
-        "limitingFeature": {
-          "en": "Bread dome, feet and lever (0.012-0.03 m = 0.02-0.06 mm)",
-          "de": "Brotkuppe, Füße und Hebel (0,012-0,03 m = 0,02-0,06 mm)"
-        },
-        "limitingSizeM": 0.012,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "A toaster 0.54 mm long and 0.4 mm high: one block with round shoulders standing on the worktop, the bread as one dome rising 0.02 mm out of its top and the lever as a dark lug on the narrow end. Front view: the 0.17 m deep block with the lug across its middle and the bread above it. Top view: the rounded outline with the bread on top and the lug in front of the narrow end.", "de": "Ein Toaster, 0,54 mm lang und 0,4 mm hoch: ein Block mit runden Schultern auf der Arbeitsplatte, das Brot als eine Kuppe, die 0,02 mm aus seiner Oberseite ragt, und der Hebel als dunkle Nase an der schmalen Stirn. Vorderansicht: der 0,17 m tiefe Block mit der Nase quer über seiner Mitte und dem Brot darüber. Draufsicht: der gerundete Umriss mit dem Brot obenauf und der Nase vor der schmalen Stirn."},
+          "retained": {"en": "Wrap length 0.268 m, height 0.188 m, depth 0.17 m, the shoulders of the cap, the bread above the top edge and the lever lug 16 mm proud of the narrow end.", "de": "Mantellänge 0,268 m, Höhe 0,188 m, Tiefe 0,17 m, die Schultern der Haube, das Brot über der Oberkante und die Hebelnase 16 mm vor der schmalen Stirn."},
+          "merged": {"en": "Wrap, plinth, cap and feet are one block (its shape lists the three regions); the two slices are one bread block 90 mm thick; lever, slot and dial are one lug 75 mm square.", "de": "Mantel, Sockel, Haube und Füße sind ein Block (seine Form listet die drei Regionen); die zwei Scheiben sind ein Brotblock von 90 mm Dicke; Hebel, Schlitz und Drehknopf sind eine Nase von 75 mm im Quadrat."},
+          "omitted": {"en": "Feet, plinth, dial, buttons, lever slot, bread slots, the gap between the slices, seam, cord and every line.", "de": "Füße, Sockel, Drehknopf, Tasten, Hebelschlitz, Brotschlitze, der Spalt zwischen den Scheiben, Fuge, Kabel und jede Linie."},
+          "thinElements": {"en": "The lever paddle of 17 mm is drawn as a lug 75 mm high and 16 mm proud (0.15 mm by 0.03 mm), the two 13 mm slices as one 90 mm block; the bread above the cap is 12 mm = 0.024 mm and is carried by the 0.18 mm body pen.", "de": "Der 17 mm große Hebelgriff ist als Nase von 75 mm Höhe und 16 mm Vorstand gezeichnet (0,15 mm mal 0,03 mm), die zwei 13 mm dicken Scheiben als ein Block von 90 mm; das Brot über der Haube misst 12 mm = 0,024 mm und wird vom 0,18-mm-Körperstift getragen."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Block 0.82, bread 0.78 and lug 0.2; one body pen of 0.18 mm.", "de": "Block 0,82, Brot 0,78 und Nase 0,2; ein Körperstift von 0,18 mm."},
+          "overlays": {"en": "The block lists casing, top plate and feet, so the thermal overlay paints it with their area-weighted value; the bread block keeps the bread and the lug the controls.", "de": "Der Block listet Gehäuse, Deckplatte und Füße, die Thermalansicht färbt ihn mit deren flächengewichtetem Wert; der Brotblock behält das Brot und die Nase die Bedienung."}
+        }
       }
     },
     "symbols": [],

@@ -1,0 +1,851 @@
+{
+ "version": 1,
+ "description": "Language-neutral vectors of the fleet-first placement of one compile unit: workers with idle slots, local memory pressure or spare memory or a large build send a unit to the fleet, except a unit cheaper than the round trip plus shipping its inputs; the worker with the largest idle fraction takes it (ties: more idle slots, then origin). `expect` is `[place, reason, trigger, worker]`.",
+ "cases": [
+  {
+   "name": "a calm machine with a small build keeps the unit",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m03",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m04",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m05",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m06",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "normal",
+   "spareMegabytes": 9000,
+   "buildUnits": 3,
+   "expect": [
+    "local",
+    "calm",
+    null,
+    null
+   ]
+  },
+  {
+   "name": "memory pressure warn sends the unit to the first of six idle workers",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m03",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m04",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m05",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m06",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "warn",
+   "spareMegabytes": 9000,
+   "buildUnits": 3,
+   "expect": [
+    "remote",
+    "fleet-first",
+    "pressure",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "critical pressure sends it too",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m03",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m04",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m05",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m06",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "critical",
+   "expect": [
+    "remote",
+    "fleet-first",
+    "pressure",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "spare memory below the authored floor",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m03",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m04",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m05",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m06",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "normal",
+   "spareMegabytes": 4095,
+   "expect": [
+    "remote",
+    "fleet-first",
+    "spare",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "spare memory at the floor is calm",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m03",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m04",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m05",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m06",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "normal",
+   "spareMegabytes": 4096,
+   "expect": [
+    "local",
+    "calm",
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a unit peak with its margin raises the floor: 4000 MB peak needs 6000 MB spare",
+   "peakMegabytes": 4000,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m03",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m04",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m05",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m06",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "normal",
+   "spareMegabytes": 5999,
+   "expect": [
+    "remote",
+    "fleet-first",
+    "spare",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "a unit peak with its margin at the spare is calm",
+   "peakMegabytes": 4000,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m03",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m04",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m05",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m06",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "normal",
+   "spareMegabytes": 6000,
+   "expect": [
+    "local",
+    "calm",
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a large build sends units even on a calm machine",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m03",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m04",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m05",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m06",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "normal",
+   "spareMegabytes": 9000,
+   "buildUnits": 64,
+   "expect": [
+    "remote",
+    "fleet-first",
+    "large",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "one unit short of a large build is calm",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m03",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m04",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m05",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m06",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "normal",
+   "spareMegabytes": 9000,
+   "buildUnits": 63,
+   "expect": [
+    "local",
+    "calm",
+    null,
+    null
+   ]
+  },
+  {
+   "name": "unknown local signals are calm",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m03",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m04",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m05",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m06",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "expect": [
+    "local",
+    "calm",
+    null,
+    null
+   ]
+  },
+  {
+   "name": "no idle worker slot keeps the unit",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 0,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 0,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "critical",
+   "expect": [
+    "local",
+    "no-headroom",
+    null,
+    null
+   ]
+  },
+  {
+   "name": "no workers at all keeps the unit",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [],
+   "pressure": "critical",
+   "expect": [
+    "local",
+    "no-headroom",
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a cheap unit stays although the host is pressured",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m03",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m04",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m05",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m06",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "warn",
+   "costMilliseconds": 7999,
+   "expect": [
+    "local",
+    "cheap",
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a unit at the round trip cost goes",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m03",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m04",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m05",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m06",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "warn",
+   "costMilliseconds": 8000,
+   "expect": [
+    "remote",
+    "fleet-first",
+    "pressure",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "heavy inputs make a mid unit cheap: 100 MB ships in 5 s",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m03",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m04",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m05",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m06",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "warn",
+   "costMilliseconds": 12999,
+   "inputBytes": 100000000,
+   "expect": [
+    "local",
+    "cheap",
+    null,
+    null
+   ]
+  },
+  {
+   "name": "heavy inputs of an expensive unit still go",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m03",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m04",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m05",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m06",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "warn",
+   "costMilliseconds": 13000,
+   "inputBytes": 100000000,
+   "expect": [
+    "remote",
+    "fleet-first",
+    "pressure",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "an unmeasured unit goes so that it is measured",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m03",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m04",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m05",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m06",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "warn",
+   "inputBytes": 100000000,
+   "expect": [
+    "remote",
+    "fleet-first",
+    "pressure",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "the worker with the largest idle fraction takes the unit",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 3,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 5,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m03",
+     "idleSlots": 9,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m04",
+     "idleSlots": 2,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "warn",
+   "expect": [
+    "remote",
+    "fleet-first",
+    "pressure",
+    "g1-m03"
+   ]
+  },
+  {
+   "name": "fractions, not counts: 2 of 2 beats 5 of 10",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 5,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m09",
+     "idleSlots": 2,
+     "concurrency": 2
+    }
+   ],
+   "pressure": "warn",
+   "expect": [
+    "remote",
+    "fleet-first",
+    "pressure",
+    "g1-m09"
+   ]
+  },
+  {
+   "name": "equal fractions prefer more idle slots",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 1,
+     "concurrency": 2
+    },
+    {
+     "origin": "g1-m09",
+     "idleSlots": 5,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "warn",
+   "expect": [
+    "remote",
+    "fleet-first",
+    "pressure",
+    "g1-m09"
+   ]
+  },
+  {
+   "name": "full ties break by origin",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m02",
+     "idleSlots": 4,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m01",
+     "idleSlots": 4,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "warn",
+   "expect": [
+    "remote",
+    "fleet-first",
+    "pressure",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "a full worker is never chosen",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 0,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 1,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "warn",
+   "expect": [
+    "remote",
+    "fleet-first",
+    "pressure",
+    "g1-m02"
+   ]
+  }
+ ]
+}

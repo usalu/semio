@@ -1,0 +1,386 @@
+[
+  {
+    "input": {
+      "belowReserve": false,
+      "due": false,
+      "tooSoon": false,
+      "hostFree": false,
+      "compilersRunning": false
+    },
+    "action": "skip",
+    "onlineOnly": false,
+    "reason": "not-due"
+  },
+  {
+    "input": {
+      "belowReserve": false,
+      "due": false,
+      "tooSoon": false,
+      "hostFree": false,
+      "compilersRunning": true
+    },
+    "action": "skip",
+    "onlineOnly": false,
+    "reason": "not-due"
+  },
+  {
+    "input": {
+      "belowReserve": false,
+      "due": false,
+      "tooSoon": false,
+      "hostFree": true,
+      "compilersRunning": false
+    },
+    "action": "skip",
+    "onlineOnly": false,
+    "reason": "not-due"
+  },
+  {
+    "input": {
+      "belowReserve": false,
+      "due": false,
+      "tooSoon": false,
+      "hostFree": true,
+      "compilersRunning": true
+    },
+    "action": "skip",
+    "onlineOnly": false,
+    "reason": "not-due"
+  },
+  {
+    "input": {
+      "belowReserve": false,
+      "due": false,
+      "tooSoon": true,
+      "hostFree": false,
+      "compilersRunning": false
+    },
+    "action": "skip",
+    "onlineOnly": false,
+    "reason": "not-due"
+  },
+  {
+    "input": {
+      "belowReserve": false,
+      "due": false,
+      "tooSoon": true,
+      "hostFree": false,
+      "compilersRunning": true
+    },
+    "action": "skip",
+    "onlineOnly": false,
+    "reason": "not-due"
+  },
+  {
+    "input": {
+      "belowReserve": false,
+      "due": false,
+      "tooSoon": true,
+      "hostFree": true,
+      "compilersRunning": false
+    },
+    "action": "skip",
+    "onlineOnly": false,
+    "reason": "not-due"
+  },
+  {
+    "input": {
+      "belowReserve": false,
+      "due": false,
+      "tooSoon": true,
+      "hostFree": true,
+      "compilersRunning": true
+    },
+    "action": "skip",
+    "onlineOnly": false,
+    "reason": "not-due"
+  },
+  {
+    "input": {
+      "belowReserve": false,
+      "due": true,
+      "tooSoon": false,
+      "hostFree": false,
+      "compilersRunning": false
+    },
+    "action": "skip",
+    "onlineOnly": false,
+    "reason": "host-busy"
+  },
+  {
+    "input": {
+      "belowReserve": false,
+      "due": true,
+      "tooSoon": false,
+      "hostFree": false,
+      "compilersRunning": true
+    },
+    "action": "skip",
+    "onlineOnly": false,
+    "reason": "host-busy"
+  },
+  {
+    "input": {
+      "belowReserve": false,
+      "due": true,
+      "tooSoon": false,
+      "hostFree": true,
+      "compilersRunning": false
+    },
+    "action": "run",
+    "onlineOnly": false,
+    "reason": null
+  },
+  {
+    "input": {
+      "belowReserve": false,
+      "due": true,
+      "tooSoon": false,
+      "hostFree": true,
+      "compilersRunning": true
+    },
+    "action": "run",
+    "onlineOnly": true,
+    "reason": "compilers-running"
+  },
+  {
+    "input": {
+      "belowReserve": false,
+      "due": true,
+      "tooSoon": true,
+      "hostFree": false,
+      "compilersRunning": false
+    },
+    "action": "skip",
+    "onlineOnly": false,
+    "reason": "too-soon"
+  },
+  {
+    "input": {
+      "belowReserve": false,
+      "due": true,
+      "tooSoon": true,
+      "hostFree": false,
+      "compilersRunning": true
+    },
+    "action": "skip",
+    "onlineOnly": false,
+    "reason": "too-soon"
+  },
+  {
+    "input": {
+      "belowReserve": false,
+      "due": true,
+      "tooSoon": true,
+      "hostFree": true,
+      "compilersRunning": false
+    },
+    "action": "skip",
+    "onlineOnly": false,
+    "reason": "too-soon"
+  },
+  {
+    "input": {
+      "belowReserve": false,
+      "due": true,
+      "tooSoon": true,
+      "hostFree": true,
+      "compilersRunning": true
+    },
+    "action": "skip",
+    "onlineOnly": false,
+    "reason": "too-soon"
+  },
+  {
+    "input": {
+      "belowReserve": true,
+      "due": false,
+      "tooSoon": false,
+      "hostFree": false,
+      "compilersRunning": false
+    },
+    "action": "queue",
+    "onlineOnly": false,
+    "reason": null
+  },
+  {
+    "input": {
+      "belowReserve": true,
+      "due": false,
+      "tooSoon": false,
+      "hostFree": false,
+      "compilersRunning": true
+    },
+    "action": "queue",
+    "onlineOnly": true,
+    "reason": "compilers-running"
+  },
+  {
+    "input": {
+      "belowReserve": true,
+      "due": false,
+      "tooSoon": false,
+      "hostFree": true,
+      "compilersRunning": false
+    },
+    "action": "run",
+    "onlineOnly": false,
+    "reason": null
+  },
+  {
+    "input": {
+      "belowReserve": true,
+      "due": false,
+      "tooSoon": false,
+      "hostFree": true,
+      "compilersRunning": true
+    },
+    "action": "run",
+    "onlineOnly": true,
+    "reason": "compilers-running"
+  },
+  {
+    "input": {
+      "belowReserve": true,
+      "due": false,
+      "tooSoon": true,
+      "hostFree": false,
+      "compilersRunning": false
+    },
+    "action": "queue",
+    "onlineOnly": false,
+    "reason": null
+  },
+  {
+    "input": {
+      "belowReserve": true,
+      "due": false,
+      "tooSoon": true,
+      "hostFree": false,
+      "compilersRunning": true
+    },
+    "action": "queue",
+    "onlineOnly": true,
+    "reason": "compilers-running"
+  },
+  {
+    "input": {
+      "belowReserve": true,
+      "due": false,
+      "tooSoon": true,
+      "hostFree": true,
+      "compilersRunning": false
+    },
+    "action": "run",
+    "onlineOnly": false,
+    "reason": null
+  },
+  {
+    "input": {
+      "belowReserve": true,
+      "due": false,
+      "tooSoon": true,
+      "hostFree": true,
+      "compilersRunning": true
+    },
+    "action": "run",
+    "onlineOnly": true,
+    "reason": "compilers-running"
+  },
+  {
+    "input": {
+      "belowReserve": true,
+      "due": true,
+      "tooSoon": false,
+      "hostFree": false,
+      "compilersRunning": false
+    },
+    "action": "queue",
+    "onlineOnly": false,
+    "reason": null
+  },
+  {
+    "input": {
+      "belowReserve": true,
+      "due": true,
+      "tooSoon": false,
+      "hostFree": false,
+      "compilersRunning": true
+    },
+    "action": "queue",
+    "onlineOnly": true,
+    "reason": "compilers-running"
+  },
+  {
+    "input": {
+      "belowReserve": true,
+      "due": true,
+      "tooSoon": false,
+      "hostFree": true,
+      "compilersRunning": false
+    },
+    "action": "run",
+    "onlineOnly": false,
+    "reason": null
+  },
+  {
+    "input": {
+      "belowReserve": true,
+      "due": true,
+      "tooSoon": false,
+      "hostFree": true,
+      "compilersRunning": true
+    },
+    "action": "run",
+    "onlineOnly": true,
+    "reason": "compilers-running"
+  },
+  {
+    "input": {
+      "belowReserve": true,
+      "due": true,
+      "tooSoon": true,
+      "hostFree": false,
+      "compilersRunning": false
+    },
+    "action": "queue",
+    "onlineOnly": false,
+    "reason": null
+  },
+  {
+    "input": {
+      "belowReserve": true,
+      "due": true,
+      "tooSoon": true,
+      "hostFree": false,
+      "compilersRunning": true
+    },
+    "action": "queue",
+    "onlineOnly": true,
+    "reason": "compilers-running"
+  },
+  {
+    "input": {
+      "belowReserve": true,
+      "due": true,
+      "tooSoon": true,
+      "hostFree": true,
+      "compilersRunning": false
+    },
+    "action": "run",
+    "onlineOnly": false,
+    "reason": null
+  },
+  {
+    "input": {
+      "belowReserve": true,
+      "due": true,
+      "tooSoon": true,
+      "hostFree": true,
+      "compilersRunning": true
+    },
+    "action": "run",
+    "onlineOnly": true,
+    "reason": "compilers-running"
+  }
+]

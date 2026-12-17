@@ -1,0 +1,273 @@
+{
+  "ledger": [
+    {
+      "id": "absent",
+      "record": null,
+      "baseOnly": true,
+      "status": "base"
+    },
+    {
+      "id": "empty",
+      "record": "",
+      "baseOnly": true,
+      "status": "base"
+    },
+    {
+      "id": "two-retired",
+      "record": "{\"type\":\"born\",\"id\":\"q001\",\"key\":\"q001\",\"root\":0,\"path\":\"u/l/q001\",\"capacityBytes\":6442450944,\"atMs\":1}\n{\"type\":\"retired\",\"id\":\"q001\",\"atMs\":2}\n{\"type\":\"born\",\"id\":\"q002\",\"key\":\"q002\",\"root\":0,\"path\":\"u/l/q002\",\"capacityBytes\":6442450944,\"atMs\":1}\n{\"type\":\"retired\",\"id\":\"q002\",\"atMs\":2}\n",
+      "baseOnly": true,
+      "status": "base"
+    },
+    {
+      "id": "interleaved",
+      "record": "{\"type\":\"born\",\"id\":\"q001\",\"key\":\"q001\",\"root\":0,\"path\":\"u/l/q001\",\"capacityBytes\":6442450944,\"atMs\":1}\n{\"type\":\"born\",\"id\":\"q002\",\"key\":\"q002\",\"root\":0,\"path\":\"u/l/q002\",\"capacityBytes\":6442450944,\"atMs\":1}\n{\"type\":\"grown\",\"id\":\"q001\",\"atMs\":2,\"capacityBytes\":7516192768}\n{\"type\":\"shrunk\",\"id\":\"q002\",\"atMs\":2,\"capacityBytes\":7516192768}\n{\"type\":\"retired\",\"id\":\"q001\",\"atMs\":2}\n{\"type\":\"retired\",\"id\":\"q002\",\"atMs\":2}\n",
+      "baseOnly": true,
+      "status": "base"
+    },
+    {
+      "id": "live",
+      "record": "{\"type\":\"born\",\"id\":\"q001\",\"key\":\"q001\",\"root\":0,\"path\":\"u/l/q001\",\"capacityBytes\":6442450944,\"atMs\":1}\n",
+      "baseOnly": false,
+      "status": "live"
+    },
+    {
+      "id": "one-still-live",
+      "record": "{\"type\":\"born\",\"id\":\"q001\",\"key\":\"q001\",\"root\":0,\"path\":\"u/l/q001\",\"capacityBytes\":6442450944,\"atMs\":1}\n{\"type\":\"born\",\"id\":\"q002\",\"key\":\"q002\",\"root\":0,\"path\":\"u/l/q002\",\"capacityBytes\":6442450944,\"atMs\":1}\n{\"type\":\"retired\",\"id\":\"q001\",\"atMs\":2}\n",
+      "baseOnly": false,
+      "status": "live"
+    },
+    {
+      "id": "retired-unknown",
+      "record": "{\"type\":\"retired\",\"id\":\"q001\",\"atMs\":2}\n",
+      "baseOnly": false,
+      "status": "retained"
+    },
+    {
+      "id": "grown-unknown",
+      "record": "{\"type\":\"grown\",\"id\":\"q001\",\"atMs\":2,\"capacityBytes\":7516192768}\n",
+      "baseOnly": false,
+      "status": "retained"
+    },
+    {
+      "id": "conflicting-birth",
+      "record": "{\"type\":\"born\",\"id\":\"q001\",\"key\":\"q001\",\"root\":0,\"path\":\"u/l/q001\",\"capacityBytes\":6442450944,\"atMs\":1}\n{\"type\":\"born\",\"id\":\"q001\",\"key\":\"r002\",\"root\":0,\"path\":\"u/l/r002\",\"capacityBytes\":6442450944,\"atMs\":1}\n{\"type\":\"retired\",\"id\":\"q001\",\"atMs\":2}\n",
+      "baseOnly": false,
+      "status": "retained"
+    },
+    {
+      "id": "duplicate-same-birth",
+      "record": "{\"type\":\"born\",\"id\":\"q001\",\"key\":\"q001\",\"root\":0,\"path\":\"u/l/q001\",\"capacityBytes\":6442450944,\"atMs\":1}\n{\"type\":\"born\",\"id\":\"q001\",\"key\":\"q001\",\"root\":0,\"path\":\"u/l/q001\",\"capacityBytes\":6442450944,\"atMs\":1}\n{\"type\":\"retired\",\"id\":\"q001\",\"atMs\":2}\n",
+      "baseOnly": true,
+      "status": "base"
+    },
+    {
+      "id": "extra-event-field",
+      "record": "{\"type\":\"born\",\"id\":\"q001\",\"key\":\"q001\",\"root\":0,\"path\":\"u/l/q001\",\"capacityBytes\":6442450944,\"atMs\":1}\n{\"type\":\"retired\",\"id\":\"q001\",\"atMs\":2,\"extra\":true}\n",
+      "baseOnly": false,
+      "status": "retained"
+    },
+    {
+      "id": "invalid-root",
+      "record": "{\"type\":\"born\",\"id\":\"q001\",\"key\":\"q001\",\"root\":8,\"path\":\"u/l/q001\",\"capacityBytes\":6442450944,\"atMs\":1}\n{\"type\":\"retired\",\"id\":\"q001\",\"atMs\":2}\n",
+      "baseOnly": false,
+      "status": "retained"
+    },
+    {
+      "id": "truncated",
+      "record": "{\"type\": \"born\", \"id\": \"q001\", \"key\": \"q001\", \"root\": 0, \"path\": \"u/l/q001\", \"capacityBytes\": 6442450944, \"atMs\": 1}\n{\"type\": \"retired\", \"id\": \"q001\", \"atMs\": 2}",
+      "baseOnly": false,
+      "status": "retained"
+    },
+    {
+      "id": "empty-lines",
+      "record": "\n{\"type\": \"born\", \"id\": \"q001\", \"key\": \"q001\", \"root\": 0, \"path\": \"u/l/q001\", \"capacityBytes\": 6442450944, \"atMs\": 1}\n\n{\"type\": \"retired\", \"id\": \"q001\", \"atMs\": 2}\n",
+      "baseOnly": true,
+      "status": "base"
+    },
+    {
+      "id": "overlong",
+      "record": "                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                {\"type\": \"born\", \"id\": \"q001\", \"key\": \"q001\", \"root\": 0, \"path\": \"u/l/q001\", \"capacityBytes\": 6442450944, \"atMs\": 1}\n{\"type\": \"retired\", \"id\": \"q001\", \"atMs\": 2}\n",
+      "baseOnly": false,
+      "status": "retained"
+    },
+    {
+      "id": "one-byte-line",
+      "record": "{\n",
+      "baseOnly": false,
+      "status": "retained"
+    }
+  ],
+  "race": [
+    {
+      "id": "stable-absent",
+      "initial": "absent",
+      "during": "stable",
+      "expect": true
+    },
+    {
+      "id": "stable-retired",
+      "initial": "two-retired",
+      "during": "stable",
+      "expect": true
+    },
+    {
+      "id": "new-ledger",
+      "initial": "absent",
+      "during": "born",
+      "expect": false
+    },
+    {
+      "id": "append-born",
+      "initial": "two-retired",
+      "during": "born",
+      "expect": false
+    },
+    {
+      "id": "replace-same-bytes",
+      "initial": "two-retired",
+      "during": "replace",
+      "expect": false
+    },
+    {
+      "id": "remove",
+      "initial": "two-retired",
+      "during": "remove",
+      "expect": false
+    },
+    {
+      "id": "schema-drift",
+      "initial": "two-retired",
+      "during": "schema",
+      "expect": false
+    },
+    {
+      "id": "live",
+      "initial": "live",
+      "during": "stable",
+      "expect": true,
+      "sharded": true
+    },
+    {
+      "id": "append-sharded",
+      "initial": "live",
+      "during": "born",
+      "expect": false,
+      "sharded": true
+    },
+    {
+      "id": "no-sharded-geometry",
+      "initial": "live",
+      "during": "unknown",
+      "expect": false,
+      "sharded": true
+    },
+    {
+      "id": "cancelled",
+      "initial": "two-retired",
+      "during": "cancel",
+      "expect": false
+    }
+  ],
+  "fixedSharded": [
+    {
+      "id": "clear-below-host-hard",
+      "mountBytes": 34359738368,
+      "mountFree": 2147483648,
+      "hostHard": 8589934592,
+      "hostFree": 4294967296,
+      "hostApfs": true,
+      "authoredOverride": false,
+      "accept": true
+    },
+    {
+      "id": "host-hard-below-emergency",
+      "mountBytes": 34359738368,
+      "mountFree": 2147483648,
+      "hostHard": 3221225472,
+      "hostFree": 3221225472,
+      "hostApfs": true,
+      "authoredOverride": false,
+      "accept": true
+    },
+    {
+      "id": "host-one-below-emergency",
+      "mountBytes": 34359738368,
+      "mountFree": 2147483648,
+      "hostHard": 8589934592,
+      "hostFree": 4294967295,
+      "hostApfs": true,
+      "authoredOverride": false,
+      "accept": false
+    },
+    {
+      "id": "host-one-below-smaller-hard",
+      "mountBytes": 34359738368,
+      "mountFree": 2147483648,
+      "hostHard": 3221225472,
+      "hostFree": 3221225471,
+      "hostApfs": true,
+      "authoredOverride": false,
+      "accept": false
+    },
+    {
+      "id": "image-one-below-hard",
+      "mountBytes": 34359738368,
+      "mountFree": 1879048191,
+      "hostHard": 8589934592,
+      "hostFree": 8589934592,
+      "hostApfs": true,
+      "authoredOverride": false,
+      "accept": false
+    },
+    {
+      "id": "image-exact-boundary",
+      "mountBytes": 34359738368,
+      "mountFree": 1879048192,
+      "hostHard": 8589934592,
+      "hostFree": 8589934592,
+      "hostApfs": true,
+      "authoredOverride": false,
+      "accept": true
+    },
+    {
+      "id": "image-free-clamped-to-size",
+      "mountBytes": 34359738368,
+      "mountFree": 51539607552,
+      "hostHard": 8589934592,
+      "hostFree": 8589934592,
+      "hostApfs": true,
+      "authoredOverride": false,
+      "accept": true
+    },
+    {
+      "id": "no-mount-geometry",
+      "mountBytes": 0,
+      "mountFree": 2147483648,
+      "hostHard": 8589934592,
+      "hostFree": 8589934592,
+      "hostApfs": true,
+      "authoredOverride": false,
+      "accept": false
+    },
+    {
+      "id": "inode-host-unsupported",
+      "mountBytes": 34359738368,
+      "mountFree": 2147483648,
+      "hostHard": 8589934592,
+      "hostFree": 8589934592,
+      "hostApfs": false,
+      "authoredOverride": false,
+      "accept": false
+    },
+    {
+      "id": "machine-overrides-retained",
+      "mountBytes": 34359738368,
+      "mountFree": 2147483648,
+      "hostHard": 8589934592,
+      "hostFree": 8589934592,
+      "hostApfs": true,
+      "authoredOverride": true,
+      "accept": false
+    }
+  ]
+}

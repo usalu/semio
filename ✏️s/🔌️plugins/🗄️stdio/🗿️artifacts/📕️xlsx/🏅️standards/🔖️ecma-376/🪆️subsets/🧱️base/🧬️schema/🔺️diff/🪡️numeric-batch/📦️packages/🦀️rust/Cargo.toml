@@ -1,0 +1,41 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-stdio-xlsx-base-numeric-batch"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "🔢️ Source-bound private worksheet numeric text journal."
+
+[package.metadata.semio]
+role = "artifact"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-value = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xml-snapshot-document = { path = "../../../../../../../../../../📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📃️document/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-worksheet-root = { path = "../../../../🌳️worksheet-root/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-value-control-contract = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust" }
+semio-framework-value-native-decoding = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
+semio-framework-value-native-decode-handoff = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️handoff/📦️packages/🦀️rust" }
+semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+
+[[test]]
+name = "original_numeric_journal"
+path = "../../🧪️tests/🦀️.rs"
+
+[[test]]
+name = "original_numeric_receipt"
+path = "../../🧪️tests/receipt-law.rs"
+
+[[test]]
+name = "original_numeric_lexeme"
+path = "../../🧪️tests/lexeme-law.rs"
+

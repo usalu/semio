@@ -1,0 +1,228 @@
+{
+  "valid": {
+    "fragment": {
+      "schema": "semio.clipboard.png.v1",
+      "mediaType": {
+        "class": "twoD",
+        "form": "raster"
+      },
+      "dslText": "",
+      "packBytes": [
+        137,
+        80,
+        78,
+        71,
+        13,
+        10,
+        26,
+        10,
+        0,
+        0,
+        0,
+        13,
+        73,
+        72,
+        68,
+        82,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        2,
+        8,
+        6,
+        0,
+        0,
+        0,
+        157,
+        116,
+        102,
+        26,
+        0,
+        0,
+        0,
+        9,
+        112,
+        72,
+        89,
+        115,
+        0,
+        0,
+        3,
+        232,
+        0,
+        0,
+        3,
+        232,
+        1,
+        181,
+        123,
+        82,
+        107,
+        0,
+        0,
+        0,
+        34,
+        73,
+        68,
+        65,
+        84,
+        120,
+        156,
+        99,
+        224,
+        181,
+        61,
+        255,
+        255,
+        132,
+        6,
+        103,
+        3,
+        231,
+        51,
+        55,
+        6,
+        134,
+        80,
+        110,
+        221,
+        231,
+        140,
+        76,
+        204,
+        255,
+        147,
+        157,
+        20,
+        29,
+        0,
+        118,
+        45,
+        8,
+        70,
+        189,
+        183,
+        84,
+        122,
+        0,
+        0,
+        0,
+        0,
+        73,
+        69,
+        78,
+        68,
+        174,
+        66,
+        96,
+        130
+      ],
+      "sourceApp": "system-clipboard",
+      "label": ""
+    },
+    "width": 3,
+    "height": 2,
+    "rgba": [
+      13,
+      61,
+      207,
+      255,
+      200,
+      40,
+      9,
+      128,
+      9,
+      230,
+      70,
+      0,
+      85,
+      11,
+      45,
+      231,
+      1,
+      2,
+      3,
+      255,
+      99,
+      66,
+      33,
+      64
+    ],
+    "originalRawAffine": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ]
+  },
+  "refusals": [
+    {
+      "id": "wrong-schema",
+      "changes": {
+        "schema": "semio.clipboard.svg.v1"
+      }
+    },
+    {
+      "id": "wrong-media",
+      "changes": {
+        "mediaType": {
+          "class": "twoD",
+          "form": "vector"
+        }
+      }
+    },
+    {
+      "id": "nonempty-dsl",
+      "changes": {
+        "dslText": "{}"
+      }
+    },
+    {
+      "id": "missing-payload",
+      "changes": {
+        "packBytes": null
+      }
+    },
+    {
+      "id": "non-byte",
+      "changes": {
+        "packBytes": [
+          137,
+          80,
+          78,
+          71,
+          13,
+          10,
+          26,
+          256
+        ]
+      }
+    },
+    {
+      "id": "truncated",
+      "changes": {
+        "packBytes": [
+          137,
+          80,
+          78,
+          71,
+          13,
+          10,
+          26,
+          10
+        ]
+      }
+    }
+  ],
+  "inputSizing": {
+    "maximumWireBytes": 6307840,
+    "maximumMetadataWireBytes": 16384,
+    "maximumEncodedBytes": 1258291
+  }
+}

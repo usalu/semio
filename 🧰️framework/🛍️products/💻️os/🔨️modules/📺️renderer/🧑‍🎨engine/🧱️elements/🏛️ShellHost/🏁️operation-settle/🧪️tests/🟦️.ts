@@ -1,0 +1,32 @@
+import {afterEach,expect,test,vi} from "vitest";
+import fixture from "./🔣️.json";
+import {createOperationSettleV1} from "../🟦️.ts";
+
+afterEach(()=>vi.useRealTimers());
+const completion=()=>({instanceId:fixture.instanceId,operation:BigInt(fixture.operation),revision:BigInt(fixture.revision)});
+
+test("ready completion belongs to its exact plugin handle",async()=>{
+  const ring=createOperationSettleV1(),a={} as never,b={} as never,row=completion();
+  ring.settle(a,row as never);
+  const other=ring.wait(b,fixture.instanceId,row.operation);let otherFinished=false;void other.then(()=>{otherFinished=true;});
+  await Promise.resolve();expect(otherFinished).toBe(false);
+  expect(await ring.wait(a,fixture.instanceId,row.operation)).toBe(row);
+  const second=completion();ring.settle(b,second as never);expect(await other).toBe(second);
+});
+
+test("waiting operations with identical numeric identities remain independent",async()=>{
+  const ring=createOperationSettleV1(),a={} as never,b={} as never,row=completion();
+  const first=ring.wait(a,fixture.instanceId,row.operation),second=ring.wait(b,fixture.instanceId,row.operation);let finished=false;void second.then(()=>{finished=true;});
+  ring.settle(a,row as never);expect(await first).toBe(row);await Promise.resolve();expect(finished).toBe(false);
+  const next=completion();ring.settle(b,next as never);expect(await second).toBe(next);
+});
+
+test("limits and watchdog remain global across handles",async()=>{
+  vi.useFakeTimers();const ring=createOperationSettleV1(),row=completion(),handles=Array.from({length:fixture.waiterLimit+1},()=>({} as never));
+  const waiting=handles.slice(0,-1).map(handle=>ring.wait(handle,fixture.instanceId,row.operation));
+  expect(await ring.wait(handles.at(-1)!,fixture.instanceId,row.operation)).toBeNull();
+  await vi.advanceTimersByTimeAsync(fixture.watchdogMs);expect(await Promise.all(waiting)).toEqual(Array(fixture.waiterLimit).fill(null));
+  const owners=Array.from({length:fixture.ringLimit+1},()=>({} as never));for(const owner of owners)ring.settle(owner,row as never);
+  const evicted=ring.wait(owners[0]!,fixture.instanceId,row.operation);await vi.advanceTimersByTimeAsync(fixture.watchdogMs);expect(await evicted).toBeNull();
+  expect(await ring.wait(owners[1]!,fixture.instanceId,row.operation)).toBe(row);
+});

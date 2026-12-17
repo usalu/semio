@@ -1,0 +1,5 @@
+[
+ {"selected":["member:m3","member:m1"],"generation":7,"steps":[{"generation":7,"cancel":false,"result":"member:m1"},{"generation":7,"cancel":false,"result":"member:m3"},{"generation":7,"cancel":false,"result":"finished"}]},
+ {"selected":["member:m1","member:m3"],"generation":7,"steps":[{"generation":7,"cancel":false,"result":"member:m1"},{"generation":8,"cancel":false,"result":"superseded"},{"generation":7,"cancel":false,"result":"superseded"}]},
+ {"selected":["member:m1","member:m3"],"generation":7,"steps":[{"generation":7,"cancel":false,"result":"member:m1"},{"generation":7,"cancel":true,"result":"cancelled"},{"generation":7,"cancel":false,"result":"cancelled"}]}
+]

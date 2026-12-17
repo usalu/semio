@@ -1,0 +1,108 @@
+{
+  "$schema": "./🧬️schema/🔣️.json",
+  "version": 1,
+  "bypassVariable": "SEMIO_DEPENDENCIES_HEAL",
+  "bypassValue": "off",
+  "lockFile": "bun.lock",
+  "manifestFile": "package.json",
+  "linkDirectory": "node_modules",
+  "linkRoot": [
+    ".cache",
+    "b",
+    "d",
+    "m",
+    "j"
+  ],
+  "scopeDepth": 2,
+  "keyPackages": [
+    "typescript",
+    "@iarna/toml"
+  ],
+  "lock": {
+    "directory": [
+      ".cache",
+      "b",
+      "c"
+    ],
+    "name": "dependency-heal.lock",
+    "waitMilliseconds": 900000,
+    "pollMilliseconds": 250
+  },
+  "progressMilliseconds": 10000,
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "damaged": {
+      "en": "The sealed front door cannot import its packages ({reason}); bootstrapping them before the tool starts. The normal dependencies ensure repairs the rest.",
+      "de": "Die versiegelte Eingangstür kann ihre Pakete nicht laden ({reason}); sie werden vor dem Start des Werkzeugs bereitgestellt. Das normale dependencies ensure repariert den Rest."
+    },
+    "reasonTargets": {
+      "en": "{count} link targets are missing",
+      "de": "{count} Link-Ziele fehlen"
+    },
+    "reasonPackage": {
+      "en": "{name} is {state}, locked {locked}",
+      "de": "{name} ist {state}, gesperrt auf {locked}"
+    },
+    "stateMissing": {
+      "en": "missing",
+      "de": "nicht vorhanden"
+    },
+    "stateVersion": {
+      "en": "version {installed}",
+      "de": "Version {installed}"
+    },
+    "installing": {
+      "en": "Installing {packages} ({command}); progress every {seconds} s, Ctrl+C cancels.",
+      "de": "{packages} werden installiert ({command}); Fortschritt alle {seconds} s, Strg+C bricht ab."
+    },
+    "progress": {
+      "en": "Still installing the front door packages ({seconds} s)…",
+      "de": "Pakete der Eingangstür werden noch installiert ({seconds} s)…"
+    },
+    "waiting": {
+      "en": "Another process repairs the dependency tree; waiting for it.",
+      "de": "Ein anderer Prozess repariert den Abhängigkeitsbaum; es wird auf ihn gewartet."
+    },
+    "healed": {
+      "en": "Dependency tree repaired in {seconds} s.",
+      "de": "Abhängigkeitsbaum in {seconds} s repariert."
+    },
+    "foreign": {
+      "en": "The link {link} points outside {root}; it is left untouched.",
+      "de": "Der Link {link} zeigt außerhalb von {root}; er bleibt unberührt."
+    },
+    "runtime": {
+      "en": "The pinned Bun runtime must run the repair; start the command through repo.",
+      "de": "Die festgelegte Bun-Laufzeit muss die Reparatur ausführen; starte den Befehl über repo."
+    },
+    "failed": {
+      "en": "Repairing the dependency tree failed: {reason}",
+      "de": "Die Reparatur des Abhängigkeitsbaums ist fehlgeschlagen: {reason}"
+    },
+    "incomplete": {
+      "en": "The dependency tree is still damaged after the install ({reason}).",
+      "de": "Der Abhängigkeitsbaum ist nach der Installation noch beschädigt ({reason})."
+    },
+    "cancelled": {
+      "en": "Repairing the dependency tree was cancelled.",
+      "de": "Die Reparatur des Abhängigkeitsbaums wurde abgebrochen."
+    },
+    "lockTimeout": {
+      "en": "Waiting for another repair of the dependency tree timed out.",
+      "de": "Das Warten auf eine andere Reparatur des Abhängigkeitsbaums ist abgelaufen."
+    }
+  },
+  "bootstrap": {
+    "directory": [
+      ".cache",
+      "b",
+      "c",
+      "dependency-heal"
+    ],
+    "name": "semio-dependency-heal",
+    "digestLength": 20
+  }
+}

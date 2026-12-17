@@ -452,7 +452,7 @@
         "digest": {"$ref": "#/definitions/Hex"},
         "ready": {"type": "boolean"},
         "stage": {"type": ["string", "null"]},
-        "stageIndex": {"type": "integer", "minimum": 0},
+        "stageIndex": {"type": "integer", "minimum": 0, "description": "One-based ordinal of the selected stage. Zero means no stage is selected. | Einsbasierte Position der ausgewählten Stufe. Null bedeutet, dass keine Stufe ausgewählt ist."},
         "stageCount": {"type": "integer", "minimum": 0},
         "attempts": {"type": "integer", "minimum": 0},
         "exit": {"type": ["integer", "null"]},

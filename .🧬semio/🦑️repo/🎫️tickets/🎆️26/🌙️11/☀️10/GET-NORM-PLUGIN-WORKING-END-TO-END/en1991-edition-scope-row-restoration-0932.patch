@@ -1,0 +1,42 @@
+--- /Users/ueli/Documents/semio/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
++++ /Users/ueli/Documents/semio/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
+@@ -1358,18 +1358,20 @@
+   },
+   {
+    "id": "E17.10",
+-   "clause": "EN 1991-1-7 Annex E",
+-   "entity": "",
+-   "realisation": {
+-    "kind": "not-modelled",
++   "clause": "EN 1991-1-7:2006 Scope",
++   "entity": "",
++   "realisation": {
++    "kind": "out-of-scope",
++    "edition": "EN 1991-1-7:2006 + AC:2010",
++    "source": "https://www.dinmedia.de/en/standard/din-en-1991-1-7/134861761",
+     "reason": {
+-     "en": "The spec states that Annex E is not used; the catalogue id E17.10 (external explosion overpressure) drifted from the spec and is a different quantity.",
+-     "de": "Die Spezifikation besagt, dass Anhang E nicht verwendet wird; die Katalogkennung E17.10 (Überdruck aus Außenexplosion) ist von der Spezifikation abgewichen und bezeichnet eine andere Größe."
++     "en": "The project excludes external explosions from this edition's scope. Its annexes run from A to D. The catalogue entry for external overpressure is a separate quantity.",
++     "de": "Das Projekt schließt Außenexplosionen für diese Ausgabe aus. Die Ausgabe enthält die Anhänge A bis D. Der Katalogeintrag zum Überdruck aus Außenexplosion bezeichnet eine eigenständige Größe."
+     }
+    },
+    "description": {
+-    "en": "Annex E external explosions are not used by the spec and not modelled",
+-    "de": "Außenexplosionen (Anhang E) werden von der Spezifikation nicht verwendet und sind nicht modelliert"
++    "en": "External explosions fall outside this project’s accidental-action scope.",
++    "de": "Außenexplosionen liegen außerhalb des Projektumfangs für außergewöhnliche Einwirkungen."
+    }
+   },
+   {
+--- /Users/ueli/Documents/semio/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
++++ /Users/ueli/Documents/semio/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
+@@ -79,7 +79,7 @@
+     SpecTrace::new("E17.07", "Annex B", "cases", Realisation::DesignCase("E17.07"), SpecText::new("Risk analysis with event tree and acceptance criterion (Annex B), realised as a design case", "Risikoanalyse mit Ereignisbaum und Akzeptanzkriterium (Anhang B), umgesetzt als Bemessungsfall")),
+     SpecTrace::new("E17.08", "EN 1991-1-7 Annex C", "impactActions", Realisation::Check(&["en1991.1-7.impact-force.", "en1991.1-7.impact."]), SpecText::new("elastic force F = v sqrt(k m) per impact action; the energy method stays a catalogue entry", "elastische Kraft F = v sqrt(k m) je Anpralleinwirkung; das Energieverfahren bleibt ein Katalogeintrag")),
+     SpecTrace::new("E17.09", "EN 1991-1-7 Annex D", "internalExplosions", Realisation::Check(&["en1991.1-7.gas-explosion.", "en1991.1-7.explosion."]), SpecText::new("p_d of D.1 and D.2 per internal explosion room, larger governs (unverified rule)", "p_d aus D.1 und D.2 je Raum mit Innenexplosion, der größere Wert maßgebend (ungeprüfte Regel)")),
+-    SpecTrace::new("E17.10", "EN 1991-1-7 Annex E", "", Realisation::NotModelled(SpecText::new("The spec states that Annex E is not used; the catalogue id E17.10 (external explosion overpressure) drifted from the spec and is a different quantity.", "Die Spezifikation besagt, dass Anhang E nicht verwendet wird; die Katalogkennung E17.10 (Überdruck aus Außenexplosion) ist von der Spezifikation abgewichen und bezeichnet eine andere Größe.")), SpecText::new("Annex E external explosions are not used by the spec and not modelled", "Außenexplosionen (Anhang E) werden von der Spezifikation nicht verwendet und sind nicht modelliert")),
++    SpecTrace::new("E17.10", "EN 1991-1-7:2006 Scope", "", Realisation::OutOfScope { edition: "EN 1991-1-7:2006 + AC:2010", source: "https://www.dinmedia.de/en/standard/din-en-1991-1-7/134861761", reason: SpecText::new("The project excludes external explosions from this edition's scope. Its annexes run from A to D. The catalogue entry for external overpressure is a separate quantity.", "Das Projekt schließt Außenexplosionen für diese Ausgabe aus. Die Ausgabe enthält die Anhänge A bis D. Der Katalogeintrag zum Überdruck aus Außenexplosion bezeichnet eine eigenständige Größe.") }, SpecText::new("External explosions fall outside this project’s accidental-action scope.", "Außenexplosionen liegen außerhalb des Projektumfangs für außergewöhnliche Einwirkungen.")),
+     SpecTrace::new("E2.01", "EN 1991-2 4.2.2 Table 4.1", "bridgeLanes", Realisation::Check(&["en1991.2.notional-lanes", "en1991.2.lane-width.", "en1991.2.lane-inside."]), SpecText::new("Notional lanes from the carriageway width (Table 4.1): the selected lane exists, each lane is at most 3 m wide and lies inside the carriageway", "Ideelle Fahrstreifen aus der Fahrbahnbreite (Tabelle 4.1): der gewählte Fahrstreifen existiert, jeder Fahrstreifen ist höchstens 3 m breit und liegt innerhalb der Fahrbahn")),
+     SpecTrace::new("E2.02", "EN 1991-2 4.3.2 Table 4.2", "bridgeLanes", Realisation::Check(&["en1991.2.lm1-tandem", "en1991.2.lm1-tandem-position", "en1991.2.lm1-udl", "en1991.2.lm1-lane.", "en1991.2.lm1-lane-udl.", "en1991.2.lm1-remaining"]), SpecText::new("LM1: tandem system of two axles at 1.20 m and uniformly distributed load per lane and on the remaining area; the assumed loads must cover alpha_Qi Q_ik and alpha_qi q_ik, the tandem stands on the deck (adjustment factors unverified for the NA)", "LM1: Tandemsystem aus zwei Achsen im Abstand 1,20 m und Gleichlast je Fahrstreifen und auf der Restfläche; die angenommenen Lasten müssen alpha_Qi Q_ik und alpha_qi q_ik abdecken, das Tandem steht auf dem Überbau (Anpassungsbeiwerte für das NA ungeprüft)")),
+     SpecTrace::new("E2.03", "EN 1991-2 4.3.3 Table 4.2", "assumedBridgeLm2", Realisation::Check(&["en1991.2.lm2"]), SpecText::new("LM2 single axle beta_Q Q_ak = 400 kN beta_Q for short-element verification", "LM2 Einzelachse beta_Q Q_ak = 400 kN beta_Q für den Nachweis kurzer Bauteile")),

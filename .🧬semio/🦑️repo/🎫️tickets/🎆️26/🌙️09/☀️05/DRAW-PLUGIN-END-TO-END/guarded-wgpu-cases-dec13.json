@@ -1,0 +1,6 @@
+[
+  {"variant":"draw","renderer":"wgpu","guarded":true,"expected":true},
+  {"variant":"draw","renderer":"wgpu","guarded":false,"expected":false},
+  {"variant":"s","renderer":"wgpu","guarded":true,"expected":false},
+  {"variant":"draw","renderer":"react","guarded":true,"expected":true}
+]

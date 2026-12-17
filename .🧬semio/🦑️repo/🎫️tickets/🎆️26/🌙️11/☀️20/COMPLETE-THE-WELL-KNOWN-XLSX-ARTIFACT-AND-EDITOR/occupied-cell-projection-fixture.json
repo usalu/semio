@@ -1,0 +1,50 @@
+[
+  {
+    "id": "ordinary-formula",
+    "cell": "<c xmlns=\"urn:x\"><f>A1+2</f><v>7</v></c>",
+    "kind": "formula",
+    "value": "A1+2"
+  },
+  {
+    "id": "formula-priority-over-error",
+    "cell": "<c xmlns=\"urn:x\" t=\"e\"><f>1/0</f><v>#DIV/0!</v></c>",
+    "kind": "formula",
+    "value": "1/0"
+  },
+  {
+    "id": "error",
+    "cell": "<c xmlns=\"urn:x\" t=\"e\"><v>#DIV/0!</v></c>",
+    "kind": "error",
+    "value": "#DIV/0!"
+  },
+  {
+    "id": "empty-error",
+    "cell": "<c xmlns=\"urn:x\" t=\"e\"/>",
+    "kind": "error",
+    "value": ""
+  },
+  {
+    "id": "namespace-shadow",
+    "cell": "<c xmlns=\"urn:x\" t=\"e\"><v xmlns=\"urn:y\">wrong</v><v>#N/A</v></c>",
+    "kind": "error",
+    "value": "#N/A"
+  },
+  {
+    "id": "prefixed",
+    "cell": "<s:c xmlns:s=\"urn:x\"><s:f>SUM(A1:B2)</s:f></s:c>",
+    "kind": "formula",
+    "value": "SUM(A1:B2)"
+  },
+  {
+    "id": "foreign-formula",
+    "cell": "<c xmlns=\"urn:x\" t=\"e\"><f xmlns=\"urn:y\">wrong</f><v>#N/A</v></c>",
+    "kind": "error",
+    "value": "#N/A"
+  },
+  {
+    "id": "cdata-split",
+    "cell": "<c xmlns=\"urn:x\"><f>A1<![CDATA[+B2]]></f></c>",
+    "kind": "formula",
+    "value": "A1+B2"
+  }
+]

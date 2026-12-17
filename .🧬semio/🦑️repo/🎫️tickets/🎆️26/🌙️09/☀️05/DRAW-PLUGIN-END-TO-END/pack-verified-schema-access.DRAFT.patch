@@ -1,0 +1,11 @@
+--- a/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/📦️document/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/📦️document/🦀️.rs
+@@ -48,6 +48,8 @@
+   self.anchor.close_step();self.event=None;self.document_byte=None;self.pending_id=None;self.superblock=None;self.verified=None;self.closed=true;Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:grant.maximum_items.min(1),..Default::default()}))
+  }
+  pub(crate) fn last_turn_work(&self)->u64{self.last_work}
++ /// 🪪️ Borrows the manifest schema hash only after catalog and Pack verification.
++ pub fn verified_schema_hash(&self)->Option<[u8;32]>{self.verified.as_ref().map(|catalog|catalog.manifest.schema_hash)}
+  /// 📦️ Keeps full Pack verification and chunk replay while selecting an ordinary Record root.
+  pub fn record(limits:PackLimits,length:usize,maximum:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<Self,PackRefusal>{Self::declared(limits,length,maximum,false,effect)}
+  fn declared(limits:PackLimits,length:usize,maximum:usize,intrinsic:bool,effect:&mut RetainedAllocationEffect<'_>)->Result<Self,PackRefusal>{

@@ -26,6 +26,7 @@ path = "🦀️.rs"
 testkit = ["semio-framework-async/testkit", "semio-framework-job-receiving/testkit", "semio-framework-job-failure/testkit"]
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-value-native-outcome = { path = "../../../../../🌱️value/🛬️decode/📬️outcome/📦️packages/🦀️rust" }
 semio-framework-value-native-receiving-frame = { path = "../../../../../🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/📦️packages/🦀️rust" }
 semio-framework-job-return-book = { path = "../../../../📬️outcome/⏸️continuation/🎟️source/📒️book/📦️packages/🦀️rust" }

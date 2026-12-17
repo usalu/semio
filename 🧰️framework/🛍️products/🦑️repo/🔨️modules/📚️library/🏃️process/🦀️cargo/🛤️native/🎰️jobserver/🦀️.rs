@@ -111,6 +111,10 @@ pub fn closed_pool_environment(environment: &dyn Fn(&str) -> Option<String>, emp
     patch
 }
 
+#[path = "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎰️jobserver/🦀️.rs"]
+mod local_limit;
+pub use local_limit::local_cargo_limit;
+
 fn is_jobs_word(word: &str) -> bool {
     word.strip_prefix("-j").is_some_and(|digits| digits.bytes().all(|byte| byte.is_ascii_digit()))
 }

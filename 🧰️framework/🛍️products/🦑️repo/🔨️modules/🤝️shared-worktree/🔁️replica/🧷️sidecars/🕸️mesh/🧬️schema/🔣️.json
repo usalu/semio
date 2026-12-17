@@ -41,9 +41,9 @@
    ]
   },
   "Policy": {
-   "description": "EN: The mesh policy. `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `log` bounds the read-only verb `log` (the last `tailLines` whole lines, at most `tailBytes` bytes and `lineCharacters` characters a line, of the service log of the platform, the files of the entry directory and the small state files of `.cache/f` of the worktree, a closed list of names); `verbs` is the closed set of the gate with the kind of arguments each takes and whether it is allowed (`shell` is off: no blanket shell); `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform; the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname. EN: `reach` holds the rules of the reach matrix (`entryStaleMilliseconds`: a roster entry its own sidecar did not refresh for that long is `stale-entry`; `fix` maps every cause to the fix the product orders), the addresses tried per peer (`addressLimit`), the back-off of a failed probe (`backoffBaseMilliseconds`, doubling up to the probe period) and the connect timeout that doubles per round (`rounds`, up to `connectTimeoutMaxSeconds`); `selfCheck` the loopback handshake of the own listener (every `intervalMilliseconds`, `failuresToRestart` bad ones restart the sshd child, `restartsToEscalate` restarts within `windowMilliseconds` restart the service) and the interval of the closure check of the serve loop; `priority` the scheduling class of the service and the nice value of builds; `signature.requiredFromMs` the wall time from which a roster entry without a valid signature of its origin key is ignored. DE: `reach` die Regeln der Erreichbarkeitsmatrix, `selfCheck` der Selbsttest des eigenen Listeners, `priority` die Planungsklasse des Dienstes, `signature` der Zeitpunkt, ab dem Einträge ohne gültige Signatur ihrer Herkunft ignoriert werden.",
+   "description": "EN: The mesh policy. `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `log` bounds the read-only verb `log` (the last `tailLines` whole lines, at most `tailBytes` bytes and `lineCharacters` characters a line, of the service log of the platform, the files of the entry directory and the small state files of `.cache/f` of the worktree, a closed list of names); `verbs` is the closed set of the gate with the kind of arguments each takes and whether it is allowed (`shell` is off: no blanket shell); `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform (`binaries`, the system ones first) and the pinned user-level OpenSSH of the repo tool system as the last candidate (`managed`: the `tool` id, the `executables` below its directory per kind and platform, the repo commands that list and set it up, the `repoCandidates` where the repo command lives, how often (`retryMilliseconds`) the setup is started again while no sshd exists and the `stamp` file that records it); the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname. EN: `reach` holds the rules of the reach matrix (`entryStaleMilliseconds`: a roster entry its own sidecar did not refresh for that long is `stale-entry`; `fix` maps every cause to the fix the product orders), the addresses tried per peer (`addressLimit`), the back-off of a failed probe (`backoffBaseMilliseconds`, doubling up to the probe period) and the connect timeout that doubles per round (`rounds`, up to `connectTimeoutMaxSeconds`); `selfCheck` the loopback handshake of the own listener (every `intervalMilliseconds`, `failuresToRestart` bad ones restart the sshd child, `restartsToEscalate` restarts within `windowMilliseconds` restart the service) and the interval of the closure check of the serve loop; `priority` the scheduling class of the service and the nice value of builds; a roster entry without a valid signature of its origin key is always ignored. DE: `reach` die Regeln der Erreichbarkeitsmatrix, `selfCheck` der Selbsttest des eigenen Listeners, `priority` die Planungsklasse des Dienstes, Einträge ohne gültige Signatur ihrer Herkunft werden immer ignoriert.",
    "const": {
-    "gateVersion": 9,
+    "gateVersion": 11,
     "port": 22977,
     "mac": {
      "placeholders": [
@@ -82,42 +82,8 @@
      "timeoutSeconds": 12
     },
     "virtualInterfaces": {
-     "names": [
-      "^vEthernet",
-      "^VMware",
-      "^VirtualBox",
-      "^vboxnet",
-      "^Hyper-V",
-      "^WSL",
-      "^docker",
-      "^br-",
-      "^veth",
-      "^virbr",
-      "^vmnet",
-      "^bridge",
-      "^utun",
-      "^awdl",
-      "^llw",
-      "^tun\\d",
-      "^tap\\d",
-      "^ap\\d",
-      "^anpi",
-      "^gif",
-      "^stf",
-      "^Loopback",
-      "^Bluetooth"
-     ],
-     "macPrefixes": [
-      "00:50:56",
-      "00:0c:29",
-      "00:05:69",
-      "08:00:27",
-      "0a:00:27",
-      "00:15:5d",
-      "02:42:",
-      "00:1c:42",
-      "00:16:3e"
-     ]
+     "names": ["^vEthernet", "^VMware", "^VirtualBox", "^vboxnet", "^Hyper-V", "^WSL", "^docker", "^br-", "^veth", "^virbr", "^vmnet", "^bridge", "^utun", "^awdl", "^llw", "^tun\\d", "^tap\\d", "^ap\\d", "^anpi", "^gif", "^stf", "^Loopback", "^Bluetooth"],
+     "macPrefixes": ["00:50:56", "00:0c:29", "00:05:69", "08:00:27", "0a:00:27", "00:15:5d", "02:42:", "00:1c:42", "00:16:3e"]
     },
     "provisionMilliseconds": 60000,
     "connectTimeoutSeconds": 6,
@@ -185,22 +151,10 @@
      "tailLines": 120,
      "lineCharacters": 500,
      "service": {
-      "macos": [
-       "Library",
-       "Logs",
-       "semio-fleet-replica.log"
-      ]
+      "macos": ["Library", "Logs", "semio-fleet-replica.log"]
      },
-     "entryFiles": [
-      "shim.txt"
-     ],
-     "worktreeFiles": [
-      "sync.json",
-      "health.json",
-      "replica-status.json",
-      "activity.json",
-      "boot/beat.json"
-     ]
+     "entryFiles": ["shim.txt"],
+     "worktreeFiles": ["sync.json", "health.json", "replica-status.json", "activity.json", "boot/beat.json"]
     },
     "agentNames": [
      "claude",
@@ -227,11 +181,7 @@
      ],
      "minimumAgeSeconds": 600,
      "graceMilliseconds": 3000,
-     "uploader": {
-      "marker": "--semio-unit-cache fleet-upload",
-      "parentFlag": "--parent",
-      "maximumAgeSeconds": 14400
-     }
+     "uploader": {"marker": "--semio-unit-cache fleet-upload", "parentFlag": "--parent", "maximumAgeSeconds": 14400}
     },
     "binaries": {
      "sshd": {
@@ -275,6 +225,25 @@
       ]
      }
     },
+    "managed": {
+     "tool": "openssh",
+     "executables": {
+      "sshd": {"windows": "sshd.exe"},
+      "ssh": {"windows": "ssh.exe"},
+      "keygen": {"windows": "ssh-keygen.exe"}
+     },
+     "listCommand": ["tools", "list", "--json"],
+     "setupCommand": ["tools", "setup", "openssh"],
+     "environment": {"SEMIO_LANGUAGE": "en"},
+     "repoCandidates": {
+      "macos": [{"base": "home", "segments": [".local", "bin", "repo"]}],
+      "linux": [{"base": "home", "segments": [".local", "bin", "repo"]}],
+      "windows": [{"base": "localAppData", "segments": ["semio", "launcher", "bin", "repo.exe"]}, {"base": "home", "segments": [".local", "bin", "repo.exe"]}]
+     },
+     "retryMilliseconds": 600000,
+     "timeoutSeconds": 60,
+     "stamp": "tool-setup.json"
+    },
     "directory": {
      "macos": "Library/Application Support/semio/fleet/mesh",
      "linux": ".local/share/semio/fleet/mesh",
@@ -303,24 +272,31 @@
      "collectMilliseconds": 300000,
      "reclaimTriggerMarginBytes": 4294967296,
      "reclaimTargetMarginBytes": 8589934592,
-     "cacheLedger": [
-      "🧰️framework",
-      "🛍️products",
-      "🦑️repo",
-      "🔨️modules",
-      "📚️library",
-      "⚡️caching",
-      "💾️storage",
-      "🧾️ledger",
-      "🔣️policy.json"
-     ],
+     "cacheLedger": ["🧰️framework", "🛍️products", "🦑️repo", "🔨️modules", "📚️library", "⚡️caching", "💾️storage", "🧾️ledger", "🔣️policy.json"],
      "imageQuietMilliseconds": 900000,
+     "repositoryOwnedImages": ["l", "p"],
      "imageDetachMilliseconds": 60000,
+     "retainedBirthPrefix": "birth-",
+     "retainedBirthAgeMilliseconds": 3600000,
      "partsMilliseconds": 25000,
      "mountsMilliseconds": 5000,
      "kindMilliseconds": 3000,
      "openMilliseconds": 2000,
-     "wardenStaleMilliseconds": 30000
+     "wardenStaleMilliseconds": 30000,
+     "buildOutputs": {
+      "ageMilliseconds": 43200000,
+      "logBytes": 67108864,
+      "logNames": ["*.log", "*.log.*", "*.jsonl"],
+      "names": ["dist", "cargo-artifacts-*"],
+      "besideManifest": [{"name": "pkg", "manifest": "Cargo.toml"}],
+      "nested": [[".lake", "build"]],
+      "pruned": [".git", ".cache", "node_modules"],
+      "generatedNames": ["🗑️generated", "🗑generated"],
+      "discoverMilliseconds": 60000,
+      "sizeMilliseconds": 30000,
+      "collectMilliseconds": 240000,
+      "maximumRows": 40
+     }
     },
     "reach": {
      "entryStaleMilliseconds": 600000,
@@ -356,16 +332,17 @@
      "timeoutMilliseconds": 10000,
      "closureMilliseconds": 30000
     },
-    "priority": {
-     "macos": "Interactive",
-     "linuxCpuWeight": 1000,
-     "linuxIoWeight": 1000,
-     "buildNice": 10
-    },
-    "signature": {
-     "requiredFromMs": 1797465600000
-    },
-    "lastGoodFile": "last-ok.json"
+    "priority": {"macos": "Interactive", "linuxCpuWeight": 1000, "linuxIoWeight": 1000, "buildNice": 10},
+    "lastGoodFile": "last-ok.json",
+    "ensure": {
+     "stampFile": "ensure.json", "logFile": "ensure.log", "intervalMilliseconds": 600000, "runningMilliseconds": 900000, "connectMilliseconds": 400, "loopback": "127.0.0.1",
+     "machineFile": [".cache", "f", "machine.json"], "rosterDirectory": ["v1", "fleet", "mesh", "roster"],
+     "snapshotDirectory": ["v1", "bootstrap", "code"], "filesDirectory": "files", "sealedFile": "sealed.json", "snapshotLimit": 24, "maximumSealedBytes": 16777216, "maximumFileBytes": 4194304,
+     "program": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs", "required": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/", "🧰️framework/🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/"], "excluded": ["/🧪️tests/", "/🧫️fixtures/"], "arguments": ["enrol"],
+     "gateVersionPattern": "export const meshGateVersionV1=",
+     "runtimes": {"macos": ["bun", "node"], "linux": ["bun", "node"], "windows": ["bun.exe", "node.exe"]},
+     "searchDirectories": {"macos": [".bun/bin", ".local/bin", "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"], "linux": [".bun/bin", ".local/bin", "/usr/local/bin", "/usr/bin"], "windows": [".bun\\bin", ".local\\bin", "AppData\\Local\\Programs\\nodejs"]}
+    }
    }
   },
   "Key": {
@@ -1042,41 +1019,18 @@
         "sample"
        ],
        "properties": {
-        "rounds": {
-         "type": "integer",
-         "minimum": 0
-        },
-        "files": {
-         "type": "integer",
-         "minimum": 0
-        },
-        "bytes": {
-         "type": "integer",
-         "minimum": 0
-        },
-        "truncated": {
-         "type": "boolean"
-        },
+        "rounds": {"type": "integer", "minimum": 0},
+        "files": {"type": "integer", "minimum": 0},
+        "bytes": {"type": "integer", "minimum": 0},
+        "truncated": {"type": "boolean"},
         "sample": {
          "type": "array",
          "maxItems": 20,
          "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-           "path",
-           "bytes"
-          ],
-          "properties": {
-           "path": {
-            "type": "string",
-            "maxLength": 240
-           },
-           "bytes": {
-            "type": "integer",
-            "minimum": 0
-           }
-          }
+          "required": ["path", "bytes"],
+          "properties": {"path": {"type": "string", "maxLength": 240}, "bytes": {"type": "integer", "minimum": 0}}
          }
         }
        }
@@ -1573,48 +1527,15 @@
      "additionalProperties": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-       "atMs",
-       "ok",
-       "reason"
-      ],
+      "required": ["atMs", "ok", "reason"],
       "properties": {
-       "atMs": {
-        "type": "integer",
-        "minimum": 0
-       },
-       "ok": {
-        "type": "boolean"
-       },
-       "reason": {
-        "enum": [
-         "login",
-         "refused",
-         "timeout",
-         "no-route",
-         "denied",
-         "host-key",
-         "no-ssh",
-         "no-address",
-         "error"
-        ]
-       },
-       "address": {
-        "type": "string",
-        "maxLength": 64
-       },
-       "error": {
-        "type": "string",
-        "maxLength": 300
-       },
-       "failures": {
-        "type": "integer",
-        "minimum": 0
-       },
-       "nextMs": {
-        "type": "integer",
-        "minimum": 0
-       }
+       "atMs": {"type": "integer", "minimum": 0},
+       "ok": {"type": "boolean"},
+       "reason": {"$comment": "unrendered: login (only failed probes render a reason)", "enum": ["login", "refused", "timeout", "no-route", "denied", "host-key", "no-ssh", "no-address", "error"]},
+       "address": {"type": "string", "maxLength": 64},
+       "error": {"type": "string", "maxLength": 300},
+       "failures": {"type": "integer", "minimum": 0},
+       "nextMs": {"type": "integer", "minimum": 0}
       }
      }
     },
@@ -1658,6 +1579,14 @@
        "$ref": "#/definitions/Notice"
       }
      ]
+    },
+    "diagnosis": {
+     "description": "EN: The typed notices of this round that say why the machine is out of the mesh (`mesh.entry-unsigned`, `mesh.store-rejected`, `mesh.roster-unusable`); empty while it is healthy. DE: Die typisierten Hinweise dieser Runde, warum die Maschine nicht im Netz ist; leer, solange sie gesund ist.",
+     "type": "array",
+     "maxItems": 8,
+     "items": {
+      "$ref": "#/definitions/Notice"
+     }
     }
    }
   },
@@ -1695,6 +1624,18 @@
      "en": "Mesh of {origin} ready: sshd on port {port}, {accepted} peer keys accepted, {known} peer hosts known.",
      "de": "Netz von {origin} bereit: sshd auf Port {port}, {accepted} Peer-Schlüssel angenommen, {known} Peer-Rechner bekannt."
     },
+    "mesh.tool-provisioning": {
+     "en": "No sshd on {platform}: started the pinned user-level OpenSSH ({command}); the next mesh round starts the sshd.",
+     "de": "Kein sshd auf {platform}: das gepinnte OpenSSH auf Benutzerebene wird bereitgestellt ({command}); die nächste Netzrunde startet den sshd."
+    },
+    "mesh.tool-unavailable": {
+     "en": "No sshd on {platform} and the repo command that provisions the pinned OpenSSH was not found (looked for {candidates}).",
+     "de": "Kein sshd auf {platform} und der repo-Befehl, der das gepinnte OpenSSH bereitstellt, wurde nicht gefunden (gesucht: {candidates})."
+    },
+    "mesh.acl-failed": {
+     "en": "Could not restrict the permissions of {file} to the account ({error}); sshd may refuse the key.",
+     "de": "Die Rechte von {file} konnten nicht auf das Konto beschränkt werden ({error}); sshd könnte den Schlüssel ablehnen."
+    },
     "mesh.sshd-missing": {
      "en": "No sshd found on {platform} (looked for {candidates}); the mesh cannot accept connections here.",
      "de": "Kein sshd auf {platform} gefunden (gesucht: {candidates}); das Netz kann hier keine Verbindungen annehmen."
@@ -1714,6 +1655,26 @@
     "mesh.service-installed": {
      "en": "Installed the mesh service {service}.",
      "de": "Netzdienst {service} eingerichtet."
+    },
+    "mesh.ensure-started": {
+     "en": "Mesh of {origin} was missing or stopped: started its enrolment from the store snapshot {digest} with {runtime} (log {log}).",
+     "de": "Das Netz von {origin} fehlte oder stand still: seine Einrichtung wurde aus dem Store-Schnappschuss {digest} mit {runtime} gestartet (Protokoll {log})."
+    },
+    "mesh.ensure-no-source": {
+     "en": "Mesh of {origin} is missing or stopped, but no store snapshot in {store} carries a complete, hash-verified mesh program; the next try is in {minutes} min.",
+     "de": "Das Netz von {origin} fehlt oder steht still, aber kein Store-Schnappschuss in {store} trägt ein vollständiges, hashgeprüftes Netzprogramm; der nächste Versuch folgt in {minutes} Min."
+    },
+    "mesh.ensure-no-runtime": {
+     "en": "Mesh of {origin} is missing or stopped, but neither bun nor node was found (looked in {candidates}); the next try is in {minutes} min.",
+     "de": "Das Netz von {origin} fehlt oder steht still, aber weder bun noch node wurde gefunden (gesucht in {candidates}); der nächste Versuch folgt in {minutes} Min."
+    },
+    "mesh.ensure-failed": {
+     "en": "Mesh of {origin} is missing or stopped and its enrolment could not be started: {error}; the next try is in {minutes} min.",
+     "de": "Das Netz von {origin} fehlt oder steht still und seine Einrichtung ließ sich nicht starten: {error}; der nächste Versuch folgt in {minutes} Min."
+    },
+    "mesh.service-detached": {
+     "en": "No user manager runs for this account, so the mesh service {service} runs as a detached serve loop until one does.",
+     "de": "Für dieses Konto läuft kein Benutzerdienstverwalter, daher läuft der Netzdienst {service} als losgelöste Serve-Schleife, bis einer läuft."
     },
     "mesh.service-failed": {
      "en": "Could not install the mesh service {service}: {error}",
@@ -1747,6 +1708,18 @@
      "en": "Retiring build image {name} ({size}, last written {age} h ago); free space {free} below the reclaim trigger {floor} (the hard floor plus its margin).",
      "de": "Build-Image {name} wird zurückgezogen ({size}, zuletzt vor {age} h beschrieben); freier Platz {free} unter der Rückgewinnungsschwelle {floor} (harte Untergrenze plus Spielraum)."
     },
+    "mesh.build-output-removed": {
+     "en": "Removed build output {path}: {size} freed; it is ignored by the replica, not tracked, unchanged for {age} h and held by nothing, and a build makes it again.",
+     "de": "Build-Ausgabe {path} entfernt: {size} freigegeben; sie wird vom Replikat ignoriert, ist nicht versioniert, seit {age} Std. unverändert und von nichts gehalten, und ein Build erzeugt sie neu."
+    },
+    "mesh.build-output-kept": {
+     "en": "Kept build output {path} ({size}): {reason}.",
+     "de": "Build-Ausgabe {path} ({size}) behalten: {reason}."
+    },
+    "mesh.build-output-failed": {
+     "en": "Could not remove build output {path} ({size}): {error}.",
+     "de": "Build-Ausgabe {path} ({size}) ließ sich nicht entfernen: {error}."
+    },
     "mesh.image-removed": {
      "en": "Retired build image {name}: {size} freed; it is a cache and is rebuilt or fetched again.",
      "de": "Build-Image {name} zurückgezogen: {size} freigegeben; es ist ein Cache und wird neu gebaut oder wieder geholt."
@@ -1754,6 +1727,10 @@
     "mesh.image-held": {
      "en": "Kept build image {name} ({size}): {holder} holds it.",
      "de": "Build-Image {name} ({size}) behalten: {holder} hält es."
+    },
+    "mesh.image-repo-managed": {
+     "en": "Kept build image {name} ({size}) for the repository cache owner and its leases.",
+     "de": "Build-Image {name} ({size}) für die Repository-Cache-Verwaltung und ihre Sperren behalten."
     },
     "mesh.image-quiet": {
      "en": "Kept build image {name} ({size}): written {age} min ago, so a build may still use it.",
@@ -1766,6 +1743,14 @@
     "mesh.image-cancelled": {
      "en": "Build image retirement cancelled before {name}; images retired so far stay retired.",
      "de": "Rückzug der Build-Images vor {name} abgebrochen; bisher zurückgezogene bleiben zurückgezogen."
+    },
+    "mesh.retained-birth-removed": {
+     "en": "Removed retired cache partition {name}: {size} freed; it was set aside by the cache opener and nothing uses it.",
+     "de": "Zurückgestelltes Cache-Partitionsverzeichnis {name} entfernt: {size} freigegeben; der Cache-Öffner hatte es beiseitegelegt und nichts nutzt es."
+    },
+    "mesh.retained-birth-kept": {
+     "en": "Kept retired cache partition {name} ({size}): {reason}.",
+     "de": "Zurückgestelltes Cache-Partitionsverzeichnis {name} ({size}) behalten: {reason}."
     },
     "mesh.image-timed-out": {
      "en": "Build image retirement ran out of time before {name}; the next collect continues.",
@@ -1840,8 +1825,16 @@
      "de": "{origin} im Netz eingeschrieben: Schritte {steps}, {accepted} Peer-Schlüssel angenommen, {known} Peer-Rechner bekannt."
     },
     "mesh.entry-unsigned": {
-     "en": "The roster entry of {origin} is not signed with its origin key and is ignored from {from}.",
-     "de": "Der Verzeichniseintrag von {origin} ist nicht mit seinem Herkunftsschlüssel signiert und wird ab {from} ignoriert."
+     "en": "The roster entry of {origin} is not signed and peers ignore it: no origin key was found at {path}.",
+     "de": "Der Verzeichniseintrag von {origin} ist nicht signiert und wird von Peers ignoriert: unter {path} wurde kein Herkunftsschlüssel gefunden."
+    },
+    "mesh.store-rejected": {
+     "en": "{origin} skipped {count} roster rows of the store ({reasons}); first: {first}.",
+     "de": "{origin} hat {count} Verzeichniszeilen des Stores übersprungen ({reasons}); erste: {first}."
+    },
+    "mesh.roster-unusable": {
+     "en": "{origin} accepts no peer: {rows} roster rows read, verdicts {reasons}.",
+     "de": "{origin} nimmt keinen Peer an: {rows} Verzeichniszeilen gelesen, Urteile {reasons}."
     }
    }
   },
@@ -1878,7 +1871,8 @@
     "known",
     "mac",
     "route",
-    "rebaseline"
+    "rebaseline",
+    "originKeys"
    ],
    "properties": {
     "version": {
@@ -1889,18 +1883,8 @@
      "items": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-       "atMs",
-       "marker"
-      ],
-      "properties": {
-       "atMs": {
-        "type": "integer"
-       },
-       "marker": {
-        "type": "string"
-       }
-      }
+      "required": ["atMs", "marker"],
+      "properties": {"atMs": {"type": "integer"}, "marker": {"type": "string"}}
      }
     },
     "nowMs": {
@@ -2017,6 +2001,11 @@
     },
     "known": {
      "type": "string"
+    },
+    "originKeys": {
+     "type": "object",
+     "additionalProperties": {"type": "string"},
+     "description": "EN: The public origin key (SPKI, base64url) per origin of the roster, with which its signed entry verifies. DE: Der öffentliche Herkunftsschlüssel je Herkunft des Verzeichnisses, mit dem sein signierter Eintrag gilt."
     }
    }
   },
@@ -2106,47 +2095,15 @@
     "stuck": {
      "type": "object",
      "additionalProperties": false,
-     "required": [
-      "level",
-      "sinceMs",
-      "passes",
-      "nextMs",
-      "helpKind",
-      "helpBytes",
-      "notice"
-     ],
+     "required": ["level", "sinceMs", "passes", "nextMs", "helpKind", "helpBytes", "notice"],
      "properties": {
-      "level": {
-       "enum": [
-        "soft",
-        "hard"
-       ]
-      },
-      "sinceMs": {
-       "type": "integer",
-       "minimum": 0
-      },
-      "passes": {
-       "type": "integer",
-       "minimum": 1
-      },
-      "nextMs": {
-       "type": "integer",
-       "minimum": 0
-      },
-      "helpKind": {
-       "enum": [
-        "build-images",
-        "none"
-       ]
-      },
-      "helpBytes": {
-       "type": "integer",
-       "minimum": 0
-      },
-      "notice": {
-       "$ref": "#/definitions/Notice"
-      }
+      "level": {"enum": ["soft", "hard"]},
+      "sinceMs": {"type": "integer", "minimum": 0},
+      "passes": {"type": "integer", "minimum": 1},
+      "nextMs": {"type": "integer", "minimum": 0},
+      "helpKind": {"enum": ["build-images", "none"]},
+      "helpBytes": {"type": "integer", "minimum": 0},
+      "notice": {"$ref": "#/definitions/Notice"}
      },
      "description": "EN: Present only while the disk warden of the machine reports that its last reclaim found nothing it may remove and nothing changed since; names the one thing that helps. DE: Nur vorhanden, solange der Platten-Wächter der Maschine meldet, dass seine letzte Rückgewinnung nichts fand, was er entfernen darf, und sich seither nichts änderte; nennt das eine, was hilft."
     }
@@ -2168,44 +2125,38 @@
     "images"
    ],
    "properties": {
+    "outputs": {
+     "type": "array",
+     "description": "EN: One row per build output (`dist`, `cargo-artifacts-*`, `pkg`, `.lake/build`, oversized aged logs) that collect looked at below the reclaim trigger, oldest first, at most `buildOutputs.maximumRows`: the worktree-relative path, its bytes and files, the state and, for a kept row, why. DE: Eine Zeile je Build-Ausgabe, die collect unter der Rückgewinnungsschwelle ansah, die älteste zuerst, höchstens `buildOutputs.maximumRows`.",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rel", "kind", "bytes", "files", "state"],
+      "properties": {
+       "rel": {"type": "string"},
+       "kind": {"enum": ["directory", "log"]},
+       "bytes": {"type": "integer", "minimum": 0},
+       "files": {"type": "integer", "minimum": 0},
+       "state": {"enum": ["removed", "would-remove", "kept", "failed"]},
+       "reason": {"enum": ["young", "held", "holders-unknown", "link", "remove-failed"]},
+       "holders": {"type": "array", "items": {"type": "integer"}},
+       "error": {"type": "string"}
+      }
+     }
+    },
     "images": {
      "type": "array",
      "description": "EN: One row per build image that collect looked at below the hard floor, least recently used first: its size, the bytes it freed (0 unless removed) and the state; the notice carries both languages. DE: Eine Zeile je Build-Image, das collect unter der harten Untergrenze ansah, die am längsten ungenutzten zuerst.",
      "items": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-       "name",
-       "bytes",
-       "freedBytes",
-       "state",
-       "notice"
-      ],
+      "required": ["name", "bytes", "freedBytes", "state", "notice"],
       "properties": {
-       "name": {
-        "type": "string"
-       },
-       "bytes": {
-        "type": "integer",
-        "minimum": 0
-       },
-       "freedBytes": {
-        "type": "integer",
-        "minimum": 0
-       },
-       "state": {
-        "enum": [
-         "removed",
-         "held",
-         "quiet",
-         "failed",
-         "cancelled",
-         "timed-out"
-        ]
-       },
-       "notice": {
-        "$ref": "#/definitions/Notice"
-       }
+       "name": {"type": "string"},
+       "bytes": {"type": "integer", "minimum": 0},
+       "freedBytes": {"type": "integer", "minimum": 0},
+       "state": {"enum": ["removed", "held", "quiet", "failed", "cancelled", "timed-out"]},
+       "notice": {"$ref": "#/definitions/Notice"}
       }
      }
     },
@@ -2296,7 +2247,8 @@
          "not-aged",
          "newest-seals-kept",
          "young",
-         "image-held"
+         "image-held",
+         "build-output-held"
         ]
        }
       }
@@ -2329,182 +2281,317 @@
    }
   },
   "ReachCause": {
-   "enum": [
-    "parked",
-    "never-enrolled",
-    "not-in-roster",
-    "stale-entry",
-    "unprobed",
-    "reachable",
-    "gate-crash",
-    "sshd-off",
-    "key-not-authorized",
-    "host-key",
-    "host-down",
-    "sshd-overloaded",
-    "sshd-wedged",
-    "address-stale",
-    "no-address",
-    "error"
-   ]
+   "enum": ["parked", "never-enrolled", "not-in-roster", "stale-entry", "unprobed", "reachable", "gate-crash", "sshd-off", "key-not-authorized", "host-key", "host-down", "sshd-overloaded", "sshd-wedged", "address-stale", "no-address", "error"]
   },
   "ReachFix": {
-   "enum": [
-    "none",
-    "enrol",
-    "restart-mesh",
-    "reinstall-gate",
-    "wait",
-    "operator"
-   ]
+   "enum": ["none", "enrol", "restart-mesh", "reinstall-gate", "wait", "operator"]
   },
   "EnrolStep": {
-   "enum": [
-    "install-runtime",
-    "heal-closure",
-    "make-keys",
-    "write-entry",
-    "write-trust",
-    "start-service",
-    "sign-entry"
-   ]
+   "enum": ["install-runtime", "heal-closure", "make-keys", "write-entry", "write-trust", "start-service", "sign-entry"]
   },
   "SelfCheckAction": {
-   "enum": [
-    "none",
-    "restart-sshd",
-    "restart-service"
-   ]
+   "enum": ["none", "restart-sshd", "restart-service"]
   },
   "ReachRow": {
    "description": "EN: One row of the reach matrix of a machine: the peer, why it is (not) reachable from here and the fix the product orders. DE: Eine Zeile der Erreichbarkeitsmatrix.",
    "type": "object",
    "additionalProperties": false,
-   "required": [
-    "originId",
-    "cause",
-    "fix"
-   ],
+   "required": ["originId", "cause", "fix"],
    "properties": {
-    "originId": {
-     "$ref": "#/definitions/Origin"
-    },
-    "cause": {
-     "$ref": "#/definitions/ReachCause"
-    },
-    "fix": {
-     "$ref": "#/definitions/ReachFix"
-    }
+    "originId": {"$ref": "#/definitions/Origin"},
+    "cause": {"$ref": "#/definitions/ReachCause"},
+    "fix": {"$ref": "#/definitions/ReachFix"}
    }
   },
   "ReachFixture": {
    "description": "EN: The language-agnostic cases of the reach rules (cause, address union with the last good address first, probe back-off, doubling timeout, enrol plan, loopback banner, self-check escalation, service priority, roster entry signature and admission, closure paths), played by `🧭️reach/🟨️.mjs` and its Rust twin. DE: Die sprachunabhängigen Fälle der Erreichbarkeitsregeln.",
    "type": "object",
-   "required": [
-    "nowMs",
-    "policy",
-    "cause",
-    "union",
-    "next",
-    "timeout",
-    "enrol",
-    "banner",
-    "selfCheck",
-    "priority",
-    "entryBody",
-    "admit",
-    "closure",
-    "rfc8032",
-    "signed"
-   ],
+   "required": ["nowMs", "policy", "cause", "union", "next", "timeout", "enrol", "banner", "selfCheck", "priority", "entryBody", "admit", "closure", "rfc8032", "signed"],
    "properties": {
-    "nowMs": {
-     "type": "integer"
-    },
-    "policy": {
-     "type": "object"
-    },
+    "nowMs": {"type": "integer"},
+    "policy": {"type": "object"},
     "cause": {
      "type": "array",
      "items": {
       "type": "object",
-      "required": [
-       "name",
-       "row",
-       "expected"
-      ],
+      "required": ["name", "row", "expected"],
       "properties": {
-       "name": {
-        "type": "string"
-       },
-       "row": {
-        "type": "object"
-       },
-       "expected": {
-        "$ref": "#/definitions/ReachCause"
-       }
+       "name": {"type": "string"},
+       "row": {"type": "object"},
+       "expected": {"$ref": "#/definitions/ReachCause"}
       }
      }
     },
-    "union": {
-     "type": "array"
-    },
-    "next": {
-     "type": "array"
-    },
-    "timeout": {
-     "type": "array"
-    },
+    "union": {"type": "array"},
+    "next": {"type": "array"},
+    "timeout": {"type": "array"},
     "enrol": {
      "type": "array",
      "items": {
       "type": "object",
+      "required": ["name", "facts", "expected"],
+      "properties": {
+       "name": {"type": "string"},
+       "facts": {"type": "object"},
+       "expected": {
+        "type": "array",
+        "items": {"$ref": "#/definitions/EnrolStep"}
+       }
+      }
+     }
+    },
+    "banner": {"type": "array"},
+    "selfCheck": {"type": "array"},
+    "priority": {"type": "array"},
+    "entryBody": {"type": "array"},
+    "admit": {"type": "array"},
+    "closure": {"type": "array"},
+    "rfc8032": {"type": "object"},
+    "signed": {"type": "object"}
+   }
+  },
+  "EnsureFixture": {
+   "description": "EN: The language-agnostic cases of the ensure rules of the mesh (whether a machine must start its enrolment, which store snapshot is the source), played by `🛰️ensure/🧪️tests` in TypeScript, Rust and Python. DE: Die sprachunabhängigen Fälle der Sicherungsregeln des Netzes (ob eine Maschine ihre Einrichtung starten muss, welcher Store-Schnappschuss die Quelle ist).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "decision", "pick", "gateVersion"],
+   "properties": {
+    "version": {"const": 1},
+    "gateVersion": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["text", "expected"], "properties": {"text": {"type": "string"}, "expected": {"type": "integer"}}}},
+    "decision": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "facts", "expected"], "properties": {"name": {"type": "string"}, "facts": {"type": "object"}, "expected": {"enum": ["unknown", "ready", "recent", "running", "run"]}}}},
+    "pick": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "candidates", "expected"], "properties": {"name": {"type": "string"}, "candidates": {"type": "array", "items": {"type": "object"}}, "expected": {"type": ["string", "null"]}}}}
+   }
+  },
+  "IdentityFixture": {
+   "description": "EN: The language-agnostic cases of where the origin key of a checkout lies for a process with an environment (the relocation of the machine state `SEMIO_MACHINE_STATE_DIRECTORY` as `machinePathV1` spells it) and of the summary of verdict reasons, played by `🟨️.mjs`, the Rust twin and the Python oracle. DE: Die sprachunabhängigen Fälle, wo der Herkunftsschlüssel eines Checkouts liegt, und der Zusammenfassung der Urteilsgründe.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "identityPaths",
+    "reasonSummaries"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "identityPaths": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
       "required": [
        "name",
-       "facts",
+       "worktree",
+       "environment",
        "expected"
       ],
       "properties": {
        "name": {
         "type": "string"
        },
-       "facts": {
-        "type": "object"
+       "worktree": {
+        "type": "string"
+       },
+       "environment": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "expected": {
-        "type": "array",
-        "items": {
-         "$ref": "#/definitions/EnrolStep"
-        }
+        "type": "string"
        }
       }
      }
     },
-    "banner": {
-     "type": "array"
-    },
-    "selfCheck": {
-     "type": "array"
-    },
-    "priority": {
-     "type": "array"
-    },
-    "entryBody": {
-     "type": "array"
-    },
-    "admit": {
-     "type": "array"
-    },
-    "closure": {
-     "type": "array"
-    },
-    "rfc8032": {
-     "type": "object"
-    },
-    "signed": {
-     "type": "object"
+    "reasonSummaries": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "reasons",
+       "expected"
+      ],
+      "properties": {
+       "reasons": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "expected": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  "BinaryFixture": {
+  "description": "EN: The language-agnostic cases of the binary resolution of the mesh (candidate order, the directory of the pinned OpenSSH in the tool listing, the places of the repo command, the ACL arguments and the Windows sshd configuration), played by `🟨️.mjs`, the Rust twin and the Python oracle. DE: Die sprachunabhängigen Fälle der Binärauflösung des Netzes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "version",
+   "candidates",
+   "managedDirectory",
+   "repoCandidates",
+   "acl",
+   "sshdConfig"
+  ],
+  "properties": {
+   "version": {
+    "const": 1
+   },
+   "candidates": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "kind",
+      "platform",
+      "managedDirectory",
+      "expected"
+     ],
+     "properties": {
+      "kind": {
+       "enum": [
+        "sshd",
+        "ssh",
+        "keygen"
+       ]
+      },
+      "platform": {
+       "$ref": "#/definitions/Platform"
+      },
+      "managedDirectory": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "expected": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   },
+   "managedDirectory": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "listing",
+      "expected"
+     ],
+     "properties": {
+      "listing": {},
+      "expected": {
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     }
+    }
+   },
+   "repoCandidates": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "platform",
+      "environment",
+      "entryDirectory",
+      "expected"
+     ],
+     "properties": {
+      "platform": {
+       "$ref": "#/definitions/Platform"
+      },
+      "environment": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "string"
+       }
+      },
+      "entryDirectory": {
+       "type": "string"
+      },
+      "expected": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   },
+   "acl": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "file",
+      "user",
+      "expected"
+     ],
+     "properties": {
+      "file": {
+       "type": "string"
+      },
+      "user": {
+       "type": "string"
+      },
+      "expected": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   },
+   "sshdConfig": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "platform",
+     "input",
+     "lines",
+     "absent"
+    ],
+    "properties": {
+     "platform": {
+      "$ref": "#/definitions/Platform"
+     },
+     "input": {
+      "type": "object"
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "absent": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
     }
    }
   }
+ }
  }
 }

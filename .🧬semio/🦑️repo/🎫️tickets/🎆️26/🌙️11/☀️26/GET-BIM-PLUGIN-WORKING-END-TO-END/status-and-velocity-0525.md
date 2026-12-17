@@ -55,3 +55,34 @@ Run 4 (`repo cargo … test -p semio-s-artifact-bim-model`, debug info and incre
 6. **Pin the source while a long build runs.** Peer edits in the shared worktree kept invalidating stdio crates mid-build. `repo cargo --source=snapshot` (which `repo run` already supports) would make long test builds converge.
 7. **Avoid lease deadlocks:** a process waiting for room must not hold the lease of the image whose compaction would create that room. The waiting playground should drop its dependencies-image lease while it waits.
 8. **Fleet readiness:** `worker-checkout-unavailable` on every worker means remote offload of disk-heavy builds isn't usable. A worker with a large disk (g1-m04 Linux has 148 GB free) should be kept ready for jobs that are too big for a 16 GiB lane.
+
+## Update 10:06: resource saturation
+
+- CPU 72% idle, load 2.6 of 10 cores. Not saturated, and more parallel compiles won't fix that.
+- Memory is the binding constraint: 15 of 16 GiB in use, 0.8 GiB of swap free. The holders are outside the build: Claude app 3.7 GiB, replica daemon 2 GiB, git fsmonitor 1.4 GiB, git status scans 2.5 GiB. The memory gate refuses or throttles compile units (admission tempfail after 120 s, then capacity exit 3, then refusal exit 2). The remedy is to run cargo with `--parallelism=4` and retry after capacity refusals.
+- Disk: 31 GiB free on the host. The release build fits the 16 GiB rust image (about 5 GiB used).
+- Blocker since 08:19: the installed `repo` binary is older than the checkout's tool registry, so every `repo cargo` call is refused. The reinstall failed three times on compile errors in replica crates that peer overwrites left behind; all three are fixed:
+  - `replica/🔄️native` `build.rs` was missing `[build-dependencies]` for hash and serde_json;
+  - `replay_previous` was missing from the book load module;
+  - `write_checkpoint_kept` was missing from the state checkpoint module.
+- Agents: one Haiku read-only audit is scanning the BIM, framework and stdio trees for other definitions lost the same way (HEAD vs. live), so the build doesn't discover them one failed compile at a time.
+- Long-term:
+  - (a) a pre-build check that diffs exported Rust items against the last green seal and flags removals that are still referenced;
+  - (b) `repo` should keep the previous binary usable for `cargo` when only the tool registry moved, instead of a hard refusal;
+  - (c) cap the memory of the git status scans and file monitors the app spawns.
+
+## Update 12:08: resource saturation
+
+- Local machine is now saturated:
+  - CPU is 78% busy (38% user, 40% sys; the high sys share is memory compression and swap).
+  - 14 of 16 GiB of RAM in use, with 0.67 GiB of swap free.
+  - The BIM test build (attempt 1 since the 10:57 reinstall) runs at `--parallelism=4`. It has compiled 803 crates; the memory gate retried 10 of them.
+- Fleet: **0 of 20 workers ready**. 8 are working on their own bootstrap stages (dependencies or workspace), 8 are silent with faults, 3 are offline and 1 is absent. Remote offload is not possible.
+  - Faults seen:
+    - concrete captured workspace path required (m02, m13);
+    - unowned Cargo compiler flag (m07);
+    - EACCES on a Cargo.toml (m10);
+    - repo-cli compile error (m19).
+  - Several workers are at critical memory pressure and their wardens are cancelling playground or browser runs.
+- Agents: none are running now. Subagents run in the Claude app process on this machine, so they would add memory pressure on the build; the read-only audit is done.
+- Machines with 32+ GiB of RAM, or a fleet worker ready for `cargo test` offload, would cut the wall-clock time most.

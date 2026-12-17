@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "kind": "opened",
+      "german": false,
+      "file": "Budget.xlsx",
+      "code": "shell.documentTransfer.file-opened",
+      "text": "Opened “Budget.xlsx”."
+    },
+    {
+      "kind": "opened",
+      "german": true,
+      "file": "Budget.xlsx",
+      "code": "shell.documentTransfer.file-opened",
+      "text": "„Budget.xlsx“ geöffnet."
+    },
+    {
+      "kind": "failed",
+      "german": false,
+      "file": "Budget.xlsx",
+      "code": "shell.documentTransfer.file-open-failed",
+      "text": "Could not open “Budget.xlsx”."
+    },
+    {
+      "kind": "failed",
+      "german": true,
+      "file": "Budget.xlsx",
+      "code": "shell.documentTransfer.file-open-failed",
+      "text": "„Budget.xlsx“ konnte nicht geöffnet werden."
+    }
+  ]
+}

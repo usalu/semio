@@ -1,0 +1,53 @@
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs
+@@ -42,9 +42,9 @@
+ fn step_tool_solids(steps: &[ProcessStep]) -> impl Iterator<Item = Option<&WorkingSolid>> {
+     steps.iter().map(|step| match &step.measure {
+         ProcessMeasure::Cut { tool, .. } => Some(tool),
+         ProcessMeasure::Attach { component, .. } => Some(component),
+-        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } => None,
++        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } => None,
+     })
+ }
+ 
+ /// 🧬️ The bounded projection of this snapshot's composed child handles (`stockSolid`, `steps`, every
+@@ -103,8 +103,12 @@
+         ProcessMeasure::SpotWeld { lower_input,electrode_radius,nugget_radius,lower_penetration,upper_penetration,stroke,max_stack,throat_reach,.. } => {
+             params.push(FlowParam {key:"lowerInput".into(),value:lower_input.clone()});
+             for (key,value) in [("electrodeRadius",electrode_radius),("nuggetRadius",nugget_radius),("lowerPenetration",lower_penetration),("upperPenetration",upper_penetration),("stroke",stroke),("maxStack",max_stack),("throatReach",throat_reach)] {params.push(FlowParam {key:key.into(),value:value.to_string()});}
+         }
++        ProcessMeasure::BlindRivet { lower_input,shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius,.. } => {
++            params.push(FlowParam {key:"lowerInput".into(),value:lower_input.clone()});
++            for (key,value) in [("shankRadius",shank_radius),("bodyLength",body_length),("minGrip",min_grip),("maxGrip",max_grip),("minRadialClearance",min_radial_clearance),("maxRadialClearance",max_radial_clearance),("headRadius",head_radius),("headHeight",head_height),("upsetRadius",upset_radius),("upsetHeight",upset_height),("noseRadius",nose_radius),("noseLength",nose_length),("mandrelRadius",mandrel_radius)] {params.push(FlowParam {key:key.into(),value:value.to_string()});}
++        }
+         ProcessMeasure::PlaceMember { width,depth,height,material,.. } => {
+             for (key,value) in [("width",width),("depth",depth),("height",height)] {params.push(FlowParam {key:key.into(),value:value.to_string()});}
+             params.push(FlowParam {key:"material".into(),value:material.key().into()});
+         }
+@@ -191,8 +195,13 @@
+             if lower.len()!=1 || lower[0].value.is_empty() {return Err("invalid lower weld input".into());}
+             ProcessMeasure::SpotWeld {lower_input:lower[0].value.clone(),electrode_radius:required_positive("electrodeRadius")?,nugget_radius:required_positive("nuggetRadius")?,lower_penetration:required_positive("lowerPenetration")?,upper_penetration:required_positive("upperPenetration")?,stroke:required_positive("stroke")?,max_stack:required_positive("maxStack")?,throat_reach:required_positive("throatReach")?,
+                 pose:Pose {position:[required_finite("posePositionX")?,required_finite("posePositionY")?,required_finite("posePositionZ")?],axis:[required_finite("poseAxisX")?,required_finite("poseAxisY")?,required_finite("poseAxisZ")?],angle:required_finite("poseAngle")?} }
+         }
++        "blindRivet" => {
++            let lower:Vec<_>=node.params.iter().filter(|p|p.key=="lowerInput").collect();
++            if lower.len()!=1 || lower[0].value.is_empty() {return Err("invalid lower rivet input".into());}
++            ProcessMeasure::BlindRivet {lower_input:lower[0].value.clone(),shank_radius:required_positive("shankRadius")?,body_length:required_positive("bodyLength")?,min_grip:required_positive("minGrip")?,max_grip:required_positive("maxGrip")?,min_radial_clearance:required_positive("minRadialClearance")?,max_radial_clearance:required_positive("maxRadialClearance")?,head_radius:required_positive("headRadius")?,head_height:required_positive("headHeight")?,upset_radius:required_positive("upsetRadius")?,upset_height:required_positive("upsetHeight")?,nose_radius:required_positive("noseRadius")?,nose_length:required_positive("noseLength")?,mandrel_radius:required_positive("mandrelRadius")?,pose:Pose {position:[required_finite("posePositionX")?,required_finite("posePositionY")?,required_finite("posePositionZ")?],axis:[required_finite("poseAxisX")?,required_finite("poseAxisY")?,required_finite("poseAxisZ")?],angle:required_finite("poseAngle")?} }
++        }
+         "placeMember" => {
+             let materials:Vec<_>=node.params.iter().filter(|p|p.key=="material").collect();
+             if materials.len()!=1 {return Err("expected one member material".into());}
+             let material=StockMaterial::from_key(&materials[0].value).ok_or("invalid member material")?;
+@@ -301,9 +310,9 @@
+     for step in &scene.steps {
+         let solid = match &step.measure {
+             ProcessMeasure::Cut { tool, .. } => Some(tool),
+             ProcessMeasure::Attach { component, .. } => Some(component),
+-            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } => None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } => None,
+         };
+         if let Some(solid) = solid {
+             let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);
+             tool_child_ids.insert(step.id.clone(), handle.child_id.clone());

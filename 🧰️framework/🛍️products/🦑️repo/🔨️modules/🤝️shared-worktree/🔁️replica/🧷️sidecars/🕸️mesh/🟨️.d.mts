@@ -1,4 +1,5 @@
 /** 🕸️ Declares the mesh script for its TypeScript consumers (tests, healer and the sidecar host); the script itself stays a plain `.mjs` so it runs without a type step. */
+import type { BuildOutputsPortsV1 } from "./🧹️build-outputs/🟨️.mjs";
 export type MeshRowV1 = Readonly<Record<string, any>>;
 /** 🖥️ The platform names of the mesh. */
 export type MeshPlatformV1 = "macos" | "windows" | "linux";
@@ -37,11 +38,24 @@ export function meshDirectoryV1(environment?: Readonly<Record<string, string | u
 /** 📂️ The installed entry directory of the mesh. */
 export function meshEntryDirectoryV1(environment?: Readonly<Record<string, string | undefined>>, platform?: MeshPlatformV1): string;
 /** 🧰️ The first existing binary of a kind on a platform. */
-export const meshBinaryV1: (kind: string, platform?: MeshPlatformV1) => string | undefined;
+export function meshBinaryCandidatesV1(kind: string, platform?: MeshPlatformV1, managedDirectory?: string | null, policy?: MeshRowV1): string[];
+/** 🧰️ The directory of the pinned OpenSSH in the answer of `repo tools list --json`, `null` without one. */
+export function meshManagedDirectoryV1(listing: unknown, policy?: MeshRowV1): string | null;
+/** 🧭️ The files the repo command is looked for, in order. */
+export function meshRepoCandidatesV1(platform?: MeshPlatformV1, environment?: Readonly<Record<string, string | undefined>>, policy?: MeshRowV1, entryDirectory?: string): string[];
+/** 🔐️ The `icacls` arguments that leave a file to the account and SYSTEM. */
+export function meshAclArgumentsV1(file: string, user: string): string[];
+/** 🧰️ Asks the repo tool system where the pinned OpenSSH lives. */
+export function meshManagedDirectoryReadV1(platform?: MeshPlatformV1, input?: {policy?: MeshRowV1; environment?: Readonly<Record<string, string | undefined>>; nowMs?: number; worktree?: string; execute?: (command: string, args: string[]) => Readonly<{status: number | null; stdout: string}>}): string | null;
+/** 🧰️ Starts the provisioning of the pinned OpenSSH when no sshd exists. */
+export function meshEnsureToolV1(input: {directory: string; platform?: MeshPlatformV1; policy?: MeshRowV1; nowMs?: number; worktree?: string; environment?: Readonly<Record<string, string | undefined>>; ports?: {repo?: (candidates: readonly string[]) => string | undefined; start?: (command: string, args: readonly string[], cwd: string | undefined) => void}}): MeshRowV1 | undefined;
+/** 🔐️ Restricts the key files of the mesh directory to the account on Windows. */
+export function meshHardenWindowsV1(directory: string, files: readonly string[], user: string, platform?: MeshPlatformV1, execute?: (command: string, args: string[]) => Readonly<{status: number | null; stdout?: string; stderr?: string}>): MeshRowV1[];
+export function meshBinaryV1(kind: string, platform?: MeshPlatformV1, managed?: () => string | null): string | undefined;
 /** 🗂️ The store paths of the mesh. */
 export function meshStorePathsV1(storeRoot: string): Readonly<Record<string, any>>;
 /** 📇️ The roster, the revocations and the state rows of the store, validated by `validate`. */
-export function meshReadStoreV1(storeRoot: string, validate?: (definition: string, value: unknown) => boolean): Readonly<{ roster: readonly MeshRowV1[]; revocations: MeshRowV1; originKeys: MeshRowV1 }>;
+export function meshReadStoreV1(storeRoot: string, validate?: (definition: string, value: unknown) => boolean): Readonly<{ roster: readonly MeshRowV1[]; revocations: MeshRowV1; originKeys: MeshRowV1; refused: ReadonlyArray<Readonly<{ name: string; reason: string; error?: string }>> }>;
 /** 🚫️ Appends one revocation row. */
 export function meshRevokeV1(storeRoot: string, row: MeshRowV1): MeshRowV1;
 /** 🔑️ Ensures the keys of one kind exist and rotate in time. */
@@ -89,7 +103,7 @@ export function meshPathFlagsV1(path: string, platform?: MeshPlatformV1): string
 /** 🚪️ Whether the first byte of `path` can be read, asked in a killable child. */
 export function meshPathOpenV1(path: string): "opens" | "denied" | "missing" | "error" | "blocked";
 /** 📊️ The sizes of the disk categories, largest first. */
-export function meshDiskCensusV1(platform?: MeshPlatformV1, environment?: Readonly<Record<string, string | undefined>>, budgetMs?: number): MeshRowV1[];
+export function meshDiskCensusV1(platform?: MeshPlatformV1, environment?: Readonly<Record<string, string | undefined>>, budgetMs?: number, outputPorts?: Partial<BuildOutputsPortsV1>): MeshRowV1[];
 /** 🧮️ The disk block of `status`. */
 export function meshDiskStatusV1(directory: string, platform?: MeshPlatformV1, nowMs?: number, environment?: Readonly<Record<string, string | undefined>>): Readonly<{ categories: MeshRowV1[]; [key: string]: any }>;
 /** 🧯️ The text of a failed command. */
@@ -125,9 +139,11 @@ export function meshAdoptV1(digest: string, stream: AsyncIterable<Uint8Array> | 
 /** 🖼️ One build image of a retirement round and what became of it. */
 export type MeshImageRowV1 = Readonly<{ name: string; bytes: number; freedBytes: number; state: string; notice: MeshRowV1 }>;
 /** 🗑️ What a collect round did. */
-export type MeshCollectResultV1 = Readonly<{ floorBytes: number; freeBeforeBytes: number | null; freeAfterBytes: number | null; freedBytes: number; reached: boolean; cancelled?: boolean; steps: MeshRowV1[]; remaining: MeshRowV1[]; blocked: MeshRowV1[]; images: MeshImageRowV1[] }>;
+export type MeshCollectResultV1 = Readonly<{ floorBytes: number; freeBeforeBytes: number | null; freeAfterBytes: number | null; freedBytes: number; reached: boolean; cancelled?: boolean; steps: MeshRowV1[]; remaining: MeshRowV1[]; blocked: MeshRowV1[]; images: MeshImageRowV1[]; outputs?: MeshBuildOutputRowV1[] }>;
 /** 🖼️ The seams of the build image retirement of collect: free bytes, mounted, open holders, plain detach, cancellation and the spent time budget; each defaults to the system. */
+export type MeshBuildOutputRowV1 = Readonly<{ rel: string; kind: "directory" | "log"; bytes: number; files: number; state: "removed" | "would-remove" | "kept" | "failed"; reason?: string; holders?: number[]; error?: string }>;
 export interface MeshImagePortsV1 {
+  outputs?: Partial<BuildOutputsPortsV1>;
   free?(): number | null;
   mounted?(mount: string): boolean;
   open?(mount: string): readonly number[];
@@ -143,6 +159,8 @@ export function meshReclaimV1(floorBytes?: number, policy?: MeshRowV1): Readonly
 export function meshLedgerTreesV1(worktree: string, ledger?: readonly string[]): MeshRowV1[];
 /** 🗂️ Removes the unheld, aged, rebuildable entries of the ledger trees; stops when cancelled or the deadline passes. */
 export function meshCollectLedgerV1(directory: string, worktree: string, nowMs: number, deadline: number, ports: MeshImagePortsV1, cancelled: () => boolean): Readonly<{ bytes: number; files: number; note?: string }>;
+/** 🗑️ Removes the `birth-*` partitions the cache opener set aside once they are unmounted and quiet for the declared age. */
+export function meshCollectRetainedBirthsV1(directory: string, roots: readonly string[], nowMs: number, deadline: number, ports: MeshImagePortsV1, cancelled: () => boolean): Readonly<{ bytes: number; files: number; note?: string }>;
 /** 🖼️ Retires build images below the reclaim trigger, least recently written first, never a held or recently written one. */
 export function meshRetireImagesV1(directory: string, category: Readonly<{ roots: readonly string[] }>, floorBytes: number, nowMs: number, deadline: number, ports: MeshImagePortsV1): MeshImageRowV1[];
 /** 🗑️ Collects the disk of this machine. */
@@ -164,13 +182,23 @@ export function meshProbeRoundV1(input: MeshRowV1): Promise<Readonly<Record<stri
 /** 🩻️ What the files of the worktree say about the daemon child while it hangs or loads, structured and without log text; null when `worktree` is not a string. */
 export function meshDaemonFactsV1(worktree: string, nowMs?: number, alive?: (pid: number) => boolean): MeshRowV1 | null;
 /** 🗂️ The categories of disk use the semio account of this machine owns, cheapest to rebuild first. */
-export function meshDiskPlanV1(platform?: string, environment?: Readonly<Record<string, string | undefined>>): MeshRowV1[];
+export function meshDiskPlanV1(platform?: string, environment?: Readonly<Record<string, string | undefined>>, outputPorts?: Partial<BuildOutputsPortsV1>, discoverMs?: number): MeshRowV1[];
 /** 🛖️ What the disk warden says about a stuck disk (level, futile passes, the one thing that helps), or undefined when it says nothing recent. */
 export function meshDiskStuckV1(platform?: string, nowMs?: number, environment?: Readonly<Record<string, string | undefined>>): MeshRowV1 | undefined;
 /** 📏️ The disk use of a tree or one file in bytes and files; it stops at `deadlineMs` and says `partial`. */
 export function meshTreeSizeV1(root: string, deadlineMs?: number, skip?: readonly string[]): Readonly<{ bytes: number; files: number; partial: boolean }>;
-/** 🪪️ The private origin key of the fleet identity of a worktree, or `undefined`. */
-export function meshIdentityKeyV1(worktree?: string): string | undefined;
+/** 🧭️ Where the origin key of a worktree lies for a process with `environment`, as `machinePathV1` of the machine state spells it. */
+export function meshIdentityPathV1(worktree?: string, environment?: Readonly<Record<string, string | undefined>>): string | undefined;
+/** 🪪️ The places the origin key of a worktree is looked for, in order. */
+export function meshIdentityPathsV1(worktree?: string, environment?: Readonly<Record<string, string | undefined>>): string[];
+/** 🪪️ The private origin key of the fleet identity of a worktree (matching `expectedPublic` when given), or `undefined`. */
+export function meshIdentityKeyV1(worktree?: string, environment?: Readonly<Record<string, string | undefined>>, expectedPublic?: string): string | undefined;
+/** 🔬️ Why each roster entry is used or not: `revoked`, `stale`, `unsigned`, `no-origin-key`, `bad-signature` or `usable`. */
+export function meshRosterVerdictsV1(roster: readonly MeshRowV1[], revocations: MeshRowV1, nowMs: number, policy?: MeshRowV1, originKeys?: Readonly<Record<string, string>>): Array<Readonly<{ originId: string; verdict: string }>>;
+/** 🧮️ `reason count` words of the reasons, in order of first appearance. */
+export function meshReasonSummaryV1(reasons: readonly string[]): string;
+/** 🩻️ The typed notices that say why a machine is out of the mesh. */
+export function meshDiagnosisV1(input: MeshRowV1): MeshRowV1[];
 /** 📮️ The addresses a peer published in its store row, or `undefined`. */
 export function meshStoreAddressesV1(storeRoot: string, originId: string, policy?: MeshRowV1): Readonly<{ observedAtMs: number; addresses: string[] }> | undefined;
 /** 🔊️ The first bytes the listener of a port sends on loopback. */
@@ -182,3 +210,7 @@ export function meshReachReadV1(input: MeshRowV1): MeshRowV1[];
 /** 🩹️ Installs what the gate closure lacks in a mesh directory from a source folder. */
 export function meshClosureHealV1(input: Readonly<{ directory: string; source: string }>): Readonly<{ action: string; installed: string[] }>;
 export { meshReachCauseV1, meshReachMatrixV1, meshAddressUnionV1, meshProbeNextV1, meshConnectTimeoutV1, meshEnrolPlanV1, meshBannerOkV1, meshSelfCheckStepV1, meshServicePriorityV1, meshEntryBodyV1, meshEntrySignV1, meshEntryVerifyV1, meshEntryAdmittedV1, meshClosureMissingPathsV1 } from "./🧭️reach/🟨️.d.mts";
+/** 🧰️ The file name of the managed executable of `kind` for `platform`, `undefined` without a managed tool for it or without a `managed` block. */
+export function meshManagedExecutableV1(policy: unknown, kind: string, platform: string): string | undefined;
+/** 🚌️ The environment in which `systemctl --user` reaches the user manager of this account, `undefined` without a running user manager. */
+export function meshUserBusEnvironmentV1(environment?: NodeJS.ProcessEnv, uid?: number, exists?: (path: string) => boolean): NodeJS.ProcessEnv | undefined;

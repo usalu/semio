@@ -1,0 +1,145 @@
+{
+  "sessionId": "api",
+  "initial": {
+    "pid": 42,
+    "startedMs": 100,
+    "ready": "http://127.0.0.1:6061/",
+    "status": "running"
+  },
+  "cases": [
+    {
+      "name": "the same running incarnation and URL",
+      "changes": [
+        {
+          "id": "api",
+          "session": {
+            "pid": 42,
+            "startedMs": 100,
+            "ready": "http://127.0.0.1:6061/",
+            "status": "running"
+          }
+        }
+      ],
+      "opens": "http://127.0.0.1:6061/"
+    },
+    {
+      "name": "exit with a retained ready URL",
+      "changes": [
+        {
+          "id": "api",
+          "session": {
+            "pid": 42,
+            "startedMs": 100,
+            "ready": "http://127.0.0.1:6061/",
+            "status": "exited"
+          }
+        }
+      ],
+      "opens": null
+    },
+    {
+      "name": "session removal",
+      "changes": [
+        {
+          "id": "api",
+          "session": null
+        }
+      ],
+      "opens": null
+    },
+    {
+      "name": "same URL on a replacement process",
+      "changes": [
+        {
+          "id": "api",
+          "session": {
+            "pid": 43,
+            "startedMs": 101,
+            "ready": "http://127.0.0.1:6061/",
+            "status": "running"
+          }
+        }
+      ],
+      "opens": null
+    },
+    {
+      "name": "same URL after the PID was reused",
+      "changes": [
+        {
+          "id": "api",
+          "session": {
+            "pid": 42,
+            "startedMs": 101,
+            "ready": "http://127.0.0.1:6061/",
+            "status": "running"
+          }
+        }
+      ],
+      "opens": null
+    },
+    {
+      "name": "ready address withdrawn",
+      "changes": [
+        {
+          "id": "api",
+          "session": {
+            "pid": 42,
+            "startedMs": 100,
+            "ready": null,
+            "status": "running"
+          }
+        }
+      ],
+      "opens": null
+    },
+    {
+      "name": "a different ready address",
+      "changes": [
+        {
+          "id": "api",
+          "session": {
+            "pid": 42,
+            "startedMs": 100,
+            "ready": "http://127.0.0.1:6080/admin",
+            "status": "running"
+          }
+        }
+      ],
+      "opens": null
+    },
+    {
+      "name": "an unrelated task announces the same URL",
+      "changes": [
+        {
+          "id": "worker",
+          "session": {
+            "pid": 88,
+            "startedMs": 200,
+            "ready": "http://127.0.0.1:6061/",
+            "status": "running"
+          }
+        }
+      ],
+      "opens": "http://127.0.0.1:6061/"
+    },
+    {
+      "name": "an unrelated task still has the URL after the owner leaves",
+      "changes": [
+        {
+          "id": "worker",
+          "session": {
+            "pid": 88,
+            "startedMs": 200,
+            "ready": "http://127.0.0.1:6061/",
+            "status": "running"
+          }
+        },
+        {
+          "id": "api",
+          "session": null
+        }
+      ],
+      "opens": null
+    }
+  ]
+}

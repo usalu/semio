@@ -1,0 +1,5 @@
+# Flat Process3D Recipe Ownership Stage
+
+The ticket-only seven-path stage moves the existing MeasureRecipe, MeasureKind, ParameterUnit and DiscOrientation declarations, inherent implementations and controlled native-field ownership into p3d-recipes. Catalogue records re-export those exact types and continue owning Capability and measure_for_capability. The new owner depends on document-records for existing physical enum fields, so no reverse dependency is introduced. Actual moved definitions are included in canonical published Rust source.
+
+The stage checks exact original declaration chunks, TOML parsing and pinned rustfmt. Composed after the separately staged measure-owner carve, the native source analyzer measures records 55,174 bytes, recipe 47,401 and artifact-sources 230,806; the longest new absolute path is 234 UTF-8 bytes. The local Cargo lock entries are staged text and require independent Cargo verification. Peak compiler memory, native type checking and wire/owned lifecycle parity remain unverified. No production files were changed.

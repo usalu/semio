@@ -1,0 +1,7 @@
+# Deburring Machine Edge Chamfer Editor
+
+The editor candidate retains the installed recipe and requires one selected certified mild-steel member, explicit support and travel bounds, locking, guard and extraction. Fixture state is bound to the selected revision, insertion cursor, machine, capability and current settings; invalid re-arming clears it. Both direct insertion and the retained one-click action call the same selected-edge placement and capability validation. The placement helper snaps to one exterior top edge and rejects corners.
+
+The preview displays both full-length chamfer section triangles, the selected stock, support, travel and guard envelopes, feed and a tilted abrasive wheel at both feed endpoints. A Three.js basis oracle independently verifies perpendicularity, handedness, radius and thickness for all four exterior sides. The isolated `process3d_edge_chamfer_app` target stages valid direct and pointer paths and refusals for each missing witness, wrong machine, changed revision, cancellation and corner.
+
+`compose-deburring-machine-edge-chamfer-editor.mjs` includes Face Mill and Chisel editors, the Edge replay, UI and pane-smoke arm, then the cumulative placement command and state owner splits. Guarded composition, rustfmt, closed grouped-fixture AJV and the four-side Three.js preview oracle pass. Native App execution, native BRep validation and final source-census approval remain pending. No source was mounted.

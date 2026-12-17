@@ -1,0 +1,15 @@
+{
+  "code": "gpu.unavailable",
+  "classified": ["no WebGPU adapter", "No available adapters.", "`navigator.gpu` is undefined", "Error creating WebGL context.", "WebGPU is unavailable", "webgpu unavailable"],
+  "unclassified": ["attach refused", "out of memory", ""],
+  "probe": [
+    { "gpu": null, "code": "gpu.unavailable" },
+    { "gpu": "null-adapter", "code": "gpu.unavailable" },
+    { "gpu": "refused", "code": "gpu.unavailable" },
+    { "gpu": "adapter", "code": null }
+  ],
+  "texts": {
+    "en": { "title": "No graphics device available", "adviceMentions": "WebGPU" },
+    "de": { "title": "Kein Grafikgerät verfügbar", "adviceMentions": "WebGPU" }
+  }
+}

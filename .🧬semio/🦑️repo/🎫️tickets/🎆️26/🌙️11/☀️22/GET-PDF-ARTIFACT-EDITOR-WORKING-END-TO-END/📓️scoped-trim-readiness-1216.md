@@ -1,0 +1,7 @@
+# Scoped Rust trim readiness
+
+After the retained e246 owner ended, a read-only capacity sample reported 24,412,065,792 bytes free on the host. The memory warden was in guard with admissions held for `swap-ceiling`, with 6,765 MB swap in use; the lease status reported negative admission headroom and live interactive services and a separate maintenance collector. Rust's shared image lease was visible in one sample and absent in the next, so a quiescent window was not established. The prior 4.4 GiB Rust host-reclaimable number is an estimate, not a guarantee of returned space.
+
+The scoped idle fix remains live source and previously passed its focused tests; the last installed dry run used an older sealed implementation and skipped maintenance. A normal verified promotion could be memory-intensive: the independently observed background promoter previously grew to several GiB. Under the current guard hold no promotion or further dry run was started.
+
+After pressure subsides, a normally promoted implementation and a successful `repo cache gc --idle --dry-run --area=rust` must establish Rust-only selection before a real collection is considered. The existing maintenance owner rechecks whether reclaim is due and attempts a nonwaiting exclusive image lease with a file-holder census for a quiescent cycle; when a compiler runs it takes the online-only path instead, which can return less. No lease should be bypassed and a reported slack estimate does not promise a successful or complete reclaim. No image or process was changed in this audit.

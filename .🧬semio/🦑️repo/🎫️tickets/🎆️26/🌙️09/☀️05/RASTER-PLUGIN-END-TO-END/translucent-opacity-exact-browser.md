@@ -1,0 +1,3 @@
+# Translucent Layer Opacity in the React Editor
+
+Headed Chromium run `20261213T170305970Z-20432-lqkk3h` passed on 6186. The public Inspector set the upper of two distinct translucent PNG layers to 0.5 opacity. Direct source-over arithmetic predicted [134, 121, 0, 194] and matched every composited pixel exactly. An independent Sharp composite gave [134, 120, 0, 193]. Every channel agreed within one code point, and exterior RGBA, Undo and Redo matched exactly. The new image PNG SHA-256 was `ddb7a2d606b08608b80bef81ecd6b06ba302945b6ee74113061a6b0d8bee03df`. [Browser fixture](translucent-opacity-exact-browser.ts).

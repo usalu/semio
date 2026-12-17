@@ -53,6 +53,10 @@ impl OwnedRuntime{
   let (pointer,length)=match decode(word as u64)?{
    OwnedReturn::Bytes{pointer,length}=>(pointer,length),
    OwnedReturn::Refusal(kind)=>{
+    if std::env::var_os("SEMIO_MCP_POLL_TRACE").is_some_and(|enabled|enabled=="1")&&!state.diagnostics().is_empty(){
+     let bytes=state.diagnostics();
+     eprintln!("guest refusal {kind:?} diagnostics={:?}",String::from_utf8_lossy(&bytes[bytes.len().saturating_sub(2048)..]));
+    }
     let message=match owner.export{
      OwnedSemioExport::AdmitActorContext=>"guest refused actor context admission before framing its header",
      OwnedSemioExport::CloseActorContext=>"guest refused actor context retirement before framing its header",

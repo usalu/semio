@@ -1,0 +1,182 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/📨️scene_slots/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/📨️scene_slots/🦀️.rs
+@@ -38,6 +38,7 @@
+     pub key: &'tree semio_ui_retained_tree::tree::NodeKey,
+     pub component_generation: u64,
+     pub content_revision: u64,
++    pub source_stamp: u64,
+     pub rect: Rect,
+     pub content: SlotContent<'tree>,
+     /// 🧷️ The dispatch contract of the leaf's document node: the actions (and authored arguments) it binds per trigger, for a host that dispatches them from its own pointer pipeline.
+@@ -262,11 +263,12 @@
+ 
+ pub fn scene_slot_for_node<'tree>(tree: &'tree UiTree, id: NodeId, origin_x: f32, origin_y: f32) -> Option<SceneSlot<'tree>> {
+     let node = tree.node(id)?;
++    let source_stamp = tree.node_mutation_stamp(id)?;
+     let layout = tree.accepted_layout(id)?;
+     let rect = Rect::new(origin_x + layout.x, origin_y + layout.y, layout.width, layout.height);
+     match &node.spec.0 {
+-        UiNode::ComponentScene(scene) => Some(SceneSlot { node: id, document_id: tree.document_id(id), key: &node.key, component_generation: node.component_generation(), content_revision: node.content_revision, rect, content: SlotContent::Scene(scene), intent: node.intent.as_ref() }),
+-        UiNode::Image(image) => Some(SceneSlot { node: id, document_id: tree.document_id(id), key: &node.key, component_generation: 0, content_revision: node.content_revision, rect, content: SlotContent::Image(image), intent: node.intent.as_ref() }),
++        UiNode::ComponentScene(scene) => Some(SceneSlot { node: id, document_id: tree.document_id(id), key: &node.key, component_generation: node.component_generation(), content_revision: node.content_revision, source_stamp, rect, content: SlotContent::Scene(scene), intent: node.intent.as_ref() }),
++        UiNode::Image(image) => Some(SceneSlot { node: id, document_id: tree.document_id(id), key: &node.key, component_generation: 0, content_revision: node.content_revision, source_stamp, rect, content: SlotContent::Image(image), intent: node.intent.as_ref() }),
+         _ => None,
+     }
+ }
+@@ -274,13 +276,14 @@
+ #[cfg(any(test, feature = "testkit"))]
+ fn collect_scene_slots_node<'tree>(tree: &'tree UiTree, id: NodeId, origin_x: f32, origin_y: f32, out: &mut Vec<SceneSlot<'tree>>) {
+     let Some(node) = tree.node(id) else { return };
++    let Some(source_stamp) = tree.node_mutation_stamp(id) else { return };
+     let Some(layout) = tree.accepted_layout(id) else { return };
+     let abs_x = origin_x + layout.x;
+     let abs_y = origin_y + layout.y;
+     let rect = Rect::new(abs_x, abs_y, layout.width, layout.height);
+     match &node.spec.0 {
+-        UiNode::ComponentScene(scene) => out.push(SceneSlot { node: id, document_id: tree.document_id(id), key: &node.key, component_generation: node.component_generation(), content_revision: node.content_revision, rect, content: SlotContent::Scene(scene), intent: node.intent.as_ref() }),
+-        UiNode::Image(image) => out.push(SceneSlot { node: id, document_id: tree.document_id(id), key: &node.key, component_generation: 0, content_revision: node.content_revision, rect, content: SlotContent::Image(image), intent: node.intent.as_ref() }),
++        UiNode::ComponentScene(scene) => out.push(SceneSlot { node: id, document_id: tree.document_id(id), key: &node.key, component_generation: node.component_generation(), content_revision: node.content_revision, source_stamp, rect, content: SlotContent::Scene(scene), intent: node.intent.as_ref() }),
++        UiNode::Image(image) => out.push(SceneSlot { node: id, document_id: tree.document_id(id), key: &node.key, component_generation: 0, content_revision: node.content_revision, source_stamp, rect, content: SlotContent::Image(image), intent: node.intent.as_ref() }),
+         _ => {}
+     }
+     for child in tree.children(id) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📥️source-acquire/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📥️source-acquire/🦀️.rs
+@@ -22,6 +22,7 @@
+     pub document_generation:u64,
+     pub component_generation:u64,
+     pub content_revision:u64,
++    pub source_stamp:u64,
+ }
+ 
+ /// 📦 Carries one candidate claim with its separate immutable source owners.
+@@ -35,7 +36,7 @@
+ /// 🪪 Pins the mounted slot and its scene-content revision for the original frame session.
+ pub struct CanvasMountedSourceAcquire {
+     node:semio_ui_arena::NodeId, document:ui_contract::UiNodeId, window_generation:u64,document_generation:u64,
+-    component_generation:u64,content_revision:u64,lengths:[Option<usize>;3],index:usize,
++    component_generation:u64,content_revision:u64,source_stamp:u64,lengths:[Option<usize>;3],index:usize,
+     active:ManuallyDrop<Option<Vec<u8>>>,outputs:ManuallyDrop<[Option<String>;3]>,phase:Phase,
+ }
+ fn sources<'a>(slot:&'a SceneSlot<'_>)->Option<[Option<&'a str>;3]>{
+@@ -47,15 +48,15 @@
+ 
+ impl CanvasMountedSourceAcquire {
+     pub fn ready_claim(&self)->Option<CanvasMountedSourceClaim>{
+-        (self.phase==Phase::Ready).then_some(CanvasMountedSourceClaim{node:self.node,document:self.document,window_generation:self.window_generation,document_generation:self.document_generation,component_generation:self.component_generation,content_revision:self.content_revision})
++        (self.phase==Phase::Ready).then_some(CanvasMountedSourceClaim{node:self.node,document:self.document,window_generation:self.window_generation,document_generation:self.document_generation,component_generation:self.component_generation,content_revision:self.content_revision,source_stamp:self.source_stamp})
+     }
+     pub fn begin_original(slot:&SceneSlot<'_>,window_generation:u64,document_generation:u64,maximum_bytes:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{
+         let Some(document)=slot.document_id else{return Ok(None)};let Some(source)=sources(slot)else{return Ok(None)};let lengths=source.map(|s|s.map(str::len));
+         let Some(total)=lengths.into_iter().flatten().try_fold(0usize,usize::checked_add)else{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"mounted source extent overflow"))};if total>maximum_bytes{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"mounted source exceeds admitted limit"))}let bytes=size_of::<Self>();if !pay(effect,bytes,1)?{return Ok(None)}
+-        Ok(Some((Self{node:slot.node,document,window_generation,document_generation,component_generation:slot.component_generation,content_revision:slot.content_revision,lengths,index:0,active:ManuallyDrop::new(None),outputs:ManuallyDrop::new([None,None,None]),phase:Phase::Copy},receipt(bytes))))
++        Ok(Some((Self{node:slot.node,document,window_generation,document_generation,component_generation:slot.component_generation,content_revision:slot.content_revision,source_stamp:slot.source_stamp,lengths,index:0,active:ManuallyDrop::new(None),outputs:ManuallyDrop::new([None,None,None]),phase:Phase::Copy},receipt(bytes))))
+     }
+     fn current<'a>(&self,slot:&'a SceneSlot<'_>,window_generation:u64,document_generation:u64)->Option<[Option<&'a str>;3]>{
+-        if slot.node!=self.node||slot.document_id!=Some(self.document)||slot.component_generation!=self.component_generation||slot.content_revision!=self.content_revision||window_generation!=self.window_generation||document_generation!=self.document_generation{return None}
++        if slot.node!=self.node||slot.document_id!=Some(self.document)||slot.component_generation!=self.component_generation||slot.content_revision!=self.content_revision||slot.source_stamp!=self.source_stamp||window_generation!=self.window_generation||document_generation!=self.document_generation{return None}
+         let source=sources(slot)?;if source.map(|s|s.map(str::len))!=self.lengths{return None}Some(source)
+     }
+     pub fn step_original(&mut self,slot:&SceneSlot<'_>,window_generation:u64,document_generation:u64,effect:&mut RetainedAllocationEffect<'_>)->Result<(CanvasSourceAcquireStep,RetainedCloneProgress),ValueError>{
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📥️source-acquire/📤️custody/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📥️source-acquire/📤️custody/🦀️.rs
+@@ -50,6 +50,7 @@
+                     let current = slot.node == claim.node && slot.document_id == Some(claim.document)
+                         && slot.component_generation == claim.component_generation
+                         && slot.content_revision == claim.content_revision
++            && slot.source_stamp == claim.source_stamp
+                         && window_generation == claim.window_generation
+                         && candidate_document_generation == claim.document_generation
+                         && super::sources(slot).is_some();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📥️source-acquire/🪪️pointer/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📥️source-acquire/🪪️pointer/🦀️.rs
+@@ -25,7 +25,7 @@
+ ) -> Option<&'a UiComponentSceneNode> {
+     if slot.node != claim.node || slot.document_id != Some(claim.document)
+         || slot.component_generation != claim.component_generation
+-        || slot.content_revision != claim.content_revision || window_generation != claim.window_generation
++        || slot.content_revision != claim.content_revision || slot.source_stamp != claim.source_stamp || window_generation != claim.window_generation
+         || candidate_document_generation != claim.document_generation
+     {
+         return None;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🏗️producer/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🏗️producer/🦀️.rs
+@@ -170,7 +170,7 @@
+ 
+     fn claim_matches(&self,slot:&SceneSlot<'_>,window_generation:u64,document_generation:u64)->bool {
+         self.claim.is_none_or(|claim|claim.node==slot.node && Some(claim.document)==slot.document_id
+-            && claim.component_generation==slot.component_generation && claim.content_revision==slot.content_revision
++            && claim.component_generation==slot.component_generation && claim.content_revision==slot.content_revision && claim.source_stamp==slot.source_stamp
+             && claim.window_generation==window_generation && claim.document_generation==document_generation)
+     }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🤝️handoff/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🤝️handoff/🦀️.rs
+@@ -74,7 +74,7 @@
+             };
+             let slot=target.slot;
+             if claim.node!=slot.node || Some(claim.document)!=slot.document_id
+-                || claim.component_generation!=slot.component_generation || claim.content_revision!=slot.content_revision
++                || claim.component_generation!=slot.component_generation || claim.content_revision!=slot.content_revision || claim.source_stamp!=slot.source_stamp
+                 || claim.window_generation!=target.window_generation || claim.document_generation!=target.document_generation
+             {
+                 return Ok((Stale,Default::default()));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🎬️canvas-frame-acceptance/🧰️preparation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🎬️canvas-frame-acceptance/🧰️preparation/🦀️.rs
+@@ -29,6 +29,7 @@
+ pub struct CanvasScenePrepareStamp {
+     pub document_generation: u64,
+     pub content_revision: u64,
++    pub source_stamp: u64,
+ }
+ 
+ const PREPARE_FIELDS: u8 = 10;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📥️source-acquire/🪪️pointer/📷️camera/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📥️source-acquire/🪪️pointer/📷️camera/🦀️.rs
+@@ -20,7 +20,7 @@
+ 
+ impl CanvasMountedCameraSource<'_> {
+     fn stamp(&self) -> CanvasScenePrepareStamp {
+-        CanvasScenePrepareStamp { document_generation: self.claim.document_generation, content_revision: self.claim.content_revision }
++        CanvasScenePrepareStamp { document_generation: self.claim.document_generation, content_revision: self.claim.content_revision, source_stamp: self.claim.source_stamp }
+     }
+ 
+     fn scene(&self, owner: &ScenePointerTarget) -> Option<&UiComponentSceneNode> {
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🏁️ui-state-and-presented-input/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🏁️ui-state-and-presented-input/🦀️.rs
+@@ -228,14 +228,14 @@
+     /// 🪪 Checks the mounted source against the sealed candidate tree itself.
+     pub fn candidate_component_scene_content_matches(
+         &self, input_witness: u64, source: &UiComponentSceneWitness<'_>,
+-        node_id: NodeId, document_revision: u64, content_revision: u64,
++        node_id: NodeId, document_revision: u64, content_revision: u64, source_stamp: u64,
+     ) -> bool {
+         let Some(window) = self.windows.get(source.window_id).filter(|window|
+             window.closing.is_none() && window.accessibility_generation == source.window_generation
+             && window.revision == document_revision
+             && window.sealed_input_candidate.is_some_and(|(candidate, base)|
+                 candidate == input_witness && base == window.presented_interaction_epoch)) else { return false };
+-        if window.tree.document_node(source.document_id) != Some(node_id) { return false }
++        if window.tree.document_node(source.document_id) != Some(node_id) || window.tree.node_mutation_stamp(node_id) != Some(source_stamp) { return false }
+         let Some(node) = window.tree.node(node_id) else { return false };
+         let UiNode::ComponentScene(scene) = &node.spec.0 else { return false };
+         node.key.borrowed() == source.key && node.component_generation() == source.component_generation
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🦀️.rs
+@@ -943,7 +943,7 @@
+                 window_generation: owner.window_generation, component_generation: owner.component_generation,
+                 key: owner.key.borrowed(), kind: owner.kind, surface_id: &owner.surface_id,
+             };
+-            if !engine.candidate_component_scene_content_matches(witness, &source, claim.node, claim.document_generation, claim.content_revision) { return false }
++            if !engine.candidate_component_scene_content_matches(witness, &source, claim.node, claim.document_generation, claim.content_revision, claim.source_stamp) { return false }
+         }
+     }
+     true
+@@ -1186,6 +1186,7 @@
+             && slot.key == &owner.key
+             && slot.component_generation == owner.component_generation
+             && slot.content_revision == self.source_claim.content_revision
++            && slot.source_stamp == self.source_claim.source_stamp
+             && slot.rect == self.bounds
+     }
+ 

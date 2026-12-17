@@ -1,0 +1,7 @@
+# Fleet File Event Policy Repair
+
+The uploader and sidecar both read `FLEET_POLICY_V1.fileEvents`, but the fleet schema omitted that row. The focused event-budget tests reproduced two failures before the repair. Restored a schema-owned budget of 600 events per 60 seconds, matching the sidecar spool role's declared rate, with rewrite cost 2 (temporary write and rename), remove cost 1, and marker cost 1. These values are reconstructed from current role policy and operations; no historical value was established. The uploader's claim and spool implementation was not altered.
+
+The existing language-neutral random-step fixture with independent Python oracle and closed-row Ajv validation passed all three event-budget tests after the change. An isolated uploader retry test was attempted, but the CAS low-space guard refused its fixture write at 540.44 MiB free before reaching the uploader. The subsequent live drain started under the repaired policy and deferred work because the configured cache was returning HTTP 503. The drain did not establish successful upload or retry behavior.
+
+After the host regained 19.8 GB, the repository-managed light Bun command ran the two uploader regression tests with 35 assertions. They passed on the actual uploader implementation using a local fixture server. They exercised retry after PUT 500, eventual successful upload after an outage, permanent PUT 413 refusal, and age-based expiry. The actual configured fleet cache continued to return HTTP 503.

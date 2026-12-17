@@ -1,0 +1,11 @@
+# Host capacity policy drift during BIM verification
+
+The governed detached-overlay preview and retirement commands reported that the live build tool could not load because closed host capacity policy rejected `/attaches`. Both scoped actions completed through stored generation `f02423012b51`.
+
+The native launcher's retained checkout `52465d0c05e8` included `hostCapacity.attaches = { maximum: 32 }` in the repo build policy while the closed host capacity policy schema in that checkout had no such property. The mismatch was also briefly visible in the live tree. On the next live read, the previous schema and decision directories had moved. The stored generation's successful actions and the retained snapshot's mismatched pair are independently observed. This audit makes no source changes while the live capacity owner is changing.
+
+The real fresh BIM request `20261217T004636848Z-84902-c1azu1` then failed with the same host-policy refusal before source preparation. The shared regression fixture already specifies that the attachment ceiling is rejected. I removed the obsolete `attaches` field from the published policy. Ajv validated the corrected declaration and rejected reintroducing the field. The next actual run `20261217T004730991Z-85908-qbk3wa` advanced into source admission, then failed at the next closed declaration in `readRepositoryCacheBudgetV1`.
+
+Ajv reproduced that separate cache budget mismatch. The current directory declaration publishes `hostFloor`, `budget` and `laneBudget` and allows 96 GiB for Rust. The schema still required `reclaim`, rejected all three directory policy keys and forced an image shard for capacities above 32 GiB. The floor owner already consumes the three new policy keys. The short state has authentic Rust, tools, dependency and lease receipts, and graph and products have yet to provision. The schema repair is being verified against the existing portable directory ledger fixture.
+
+The managed directory budget test passed in 20261217T005032378Z-90014-yaz7ki with one test and 40 assertions. It checks the closed policy against Ajv and ledger totals against SQLite. The ordinary directory budget path does not require the former image reclaim declaration.

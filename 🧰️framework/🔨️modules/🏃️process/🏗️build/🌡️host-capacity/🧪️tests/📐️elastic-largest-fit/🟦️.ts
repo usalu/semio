@@ -11,13 +11,12 @@ import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {evaluateHostCapacityV1,readHostCapacityPolicyV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
 import {newHostCapacityIdV1,withHostCapacityV1} from "../../🟦️.ts";
-import {fullLaneHostPolicyV1} from "../📌️policy/🟦️.ts";
 import shipped from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 
 const python=testPythonV1()??Bun.which("python3")??"python3",oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url));
 const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle]);if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as number[][];})();
-const now=1_000_000_000,policy=readHostCapacityPolicyV1(fullLaneHostPolicyV1);
+const now=1_000_000_000,policy=readHostCapacityPolicyV1(shipped.hostCapacity);
 
 const decide=(row:(typeof fixture.cases)[number])=>{
  const host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes,compressedMegabytes:fixture.compressedMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0};
@@ -26,7 +25,7 @@ const decide=(row:(typeof fixture.cases)[number])=>{
 };
 
 test("the shipped policy declares the lane that admits the elastic request and the charge ceiling the vectors rely on",()=>{
- expect(fullLaneHostPolicyV1.lightLane).toEqual({megabytes:2048,maximumRequestMegabytes:1024});
+ expect(shipped.hostCapacity.lightLane).toEqual({megabytes:2048,maximumRequestMegabytes:1024});
  expect(shipped.hostCapacity.memory.pressureCharge.maximumBasisPoints).toBe(750);
 });
 

@@ -1,0 +1,95 @@
+--- 🧰️framework/🔨️modules/🚪️io/🔢️binary/📥️source/🦀️.rs
++++ 🧰️framework/🔨️modules/🚪️io/🔢️binary/📥️source/🦀️.rs
+@@ -6,10 +6,11 @@
+ #[derive(Clone,Copy,Debug,PartialEq,Eq)]
+ pub struct BinarySourceProgress{pub phase:&'static str,pub source_completed:usize,pub source_total:usize,pub bytes:usize,pub total_bytes:usize,pub work:u64,pub done:bool}
+ #[derive(Clone,Debug,PartialEq,Eq,semio_framework_value::RetireOwned)]
+-pub enum BinarySourceError{Invalid(&'static str),Incomplete,Cancelled}
+-impl std::fmt::Display for BinarySourceError{fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result{match self{Self::Invalid(v)=>f.write_str(v),Self::Incomplete=>f.write_str("Binary source is incomplete"),Self::Cancelled=>f.write_str("Binary source cancelled")}}}
++pub enum BinarySourceError{Content(&'static str),Invalid(&'static str),Incomplete,Cancelled}
++impl std::fmt::Display for BinarySourceError{fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result{match self{Self::Content(v)|Self::Invalid(v)=>f.write_str(v),Self::Incomplete=>f.write_str("Binary source is incomplete"),Self::Cancelled=>f.write_str("Binary source cancelled")}}}
+ impl std::error::Error for BinarySourceError{}
+ fn invalid(v:&'static str)->BinarySourceError{BinarySourceError::Invalid(v)}
++fn content(v:&'static str)->BinarySourceError{BinarySourceError::Content(v)}
+ fn hex(v:u8)->Option<u8>{match v{b'0'..=b'9'=>Some(v-b'0'),b'A'..=b'F'=>Some(v-b'A'+10),b'a'..=b'f'=>Some(v-b'a'+10),_=>None}}
+ fn safe(v:u8)->bool{v.is_ascii_alphanumeric()||b";/?:@&=+$,-_.!~*'()".contains(&v)}
+ fn mime(v:&str)->bool{v.split_once('/').is_some_and(|(a,b)|!a.is_empty()&&!b.is_empty()&&a.bytes().chain(b.bytes()).all(|c|c.is_ascii_alphanumeric()||b"!#$&^_.+~-".contains(&c)))}
+@@ -29,42 +30,42 @@
+  }
+  fn check(&self)->Result<(),BinarySourceError>{if self.cancelled{return Err(BinarySourceError::Cancelled);}if self.phase=="transferred"{return Err(BinarySourceError::Incomplete);}if let Some(e)=&self.failed{return Err(e.clone());}Ok(())}
+  fn header_step(&mut self,text:&str)->Result<(),BinarySourceError>{
+-  if self.at>=self.source_length||self.at>=4096{return Err(invalid("Missing or excessive data URL header"));}
++  if self.at>=self.source_length{return Err(content("Missing data URL header"));}if self.at>=4096{return Err(invalid("Data URL header limit exceeded"));}
+   let value=text.as_bytes()[self.at];self.at+=1;self.read+=1;
+-  if value!=b','{if !(33..=126).contains(&value)||value==b'#'{return Err(invalid("Invalid data URL header"));}return Ok(());}
++  if value!=b','{if !(33..=126).contains(&value)||value==b'#'{return Err(content("Invalid data URL header"));}return Ok(());}
+   let mut parts=text[5..self.at-1].split(';').peekable();
+-  if !parts.next().unwrap().as_bytes().eq_ignore_ascii_case(&self.mime[..self.mime_length]){return Err(invalid("Data URL media type does not match its declared MIME"));}
++  if !parts.next().unwrap().as_bytes().eq_ignore_ascii_case(&self.mime[..self.mime_length]){return Err(content("Data URL media type does not match its declared MIME"));}
+   self.base64=false;
+   while let Some(part)=parts.next(){
+-   if part.eq_ignore_ascii_case("base64"){if self.base64||parts.peek().is_some(){return Err(invalid("Invalid base64 flag placement"));}self.base64=true;continue;}
+-   let Some((key,value))=part.split_once('=')else{return Err(invalid("Invalid data URL parameter"));};
+-   if key.is_empty()||value.is_empty()||!key.bytes().all(|v|v.is_ascii_alphanumeric()||v==96||b"!$&'*+.^_|~-".contains(&v)){return Err(invalid("Invalid data URL parameter"));}
++   if part.eq_ignore_ascii_case("base64"){if self.base64||parts.peek().is_some(){return Err(content("Invalid base64 flag placement"));}self.base64=true;continue;}
++   let Some((key,value))=part.split_once('=')else{return Err(content("Invalid data URL parameter"));};
++   if key.is_empty()||value.is_empty()||!key.bytes().all(|v|v.is_ascii_alphanumeric()||v==96||b"!$&'*+.^_|~-".contains(&v)){return Err(content("Invalid data URL parameter"));}
+    let bytes=value.as_bytes();let mut at=0;
+-   while at<bytes.len(){if bytes[at]==b'%'{if at+2>=bytes.len()||hex(bytes[at+1]).is_none()||hex(bytes[at+2]).is_none(){return Err(invalid("Invalid parameter escape"));}at+=3;}else{if !safe(bytes[at]){return Err(invalid("Invalid parameter value"));}at+=1;}}
++   while at<bytes.len(){if bytes[at]==b'%'{if at+2>=bytes.len()||hex(bytes[at+1]).is_none()||hex(bytes[at+2]).is_none(){return Err(content("Invalid parameter escape"));}at+=3;}else{if !safe(bytes[at]){return Err(content("Invalid parameter value"));}at+=1;}}
+   }
+   self.body_start=self.at;self.source_total=self.source_length*2-self.body_start;self.phase="validate";Ok(())
+  }
+  fn token(&mut self,text:&str)->Result<u8,BinarySourceError>{
+   let source=text.as_bytes();let mut value=source[self.at];self.at+=1;self.read+=1;
+   if self.url&&value==b'%'{
+-   if self.at+2>self.source_length{return Err(invalid("Truncated source escape"));}
+-   let (Some(a),Some(b))=(hex(source[self.at]),hex(source[self.at+1]))else{return Err(invalid("Invalid source escape"));};self.at+=2;self.read+=2;value=a*16+b;
+-  }else if value>127||!self.base64&&!safe(value){return Err(invalid("Invalid source byte"));}
++   if self.at+2>self.source_length{return Err(content("Truncated source escape"));}
++   let (Some(a),Some(b))=(hex(source[self.at]),hex(source[self.at+1]))else{return Err(content("Invalid source escape"));};self.at+=2;self.read+=2;value=a*16+b;
++  }else if value>127||!self.base64&&!safe(value){return Err(content("Invalid source byte"));}
+   Ok(value)
+  }
+  fn source_step(&mut self,text:&str,actual:&mut Option<usize>)->Result<(),BinarySourceError>{
+   let validating=self.phase=="validate";
+   if self.at==self.source_length{
+-   if self.quad_at!=0{return Err(invalid("Invalid base64 length"));}
+-   if validating{if self.total_bytes<self.min_bytes{return Err(invalid("Encoded source is too short"));}if self.binary.capacity()<self.total_bytes{if actual.is_some(){return Err(invalid("Binary source allocation marker occupied"));}*actual=Some(0);let reserved=self.binary.try_reserve_exact(self.total_bytes);*actual=Some(self.binary.capacity());reserved.map_err(|_|invalid("Encoded source allocation refused"))?;}self.at=self.body_start;self.phase="decode";}
++   if self.quad_at!=0{return Err(content("Invalid base64 length"));}
++   if validating{if self.total_bytes<self.min_bytes{return Err(content("Encoded source is too short"));}if self.binary.capacity()<self.total_bytes{if actual.is_some(){return Err(invalid("Binary source allocation marker occupied"));}*actual=Some(0);let reserved=self.binary.try_reserve_exact(self.total_bytes);*actual=Some(self.binary.capacity());reserved.map_err(|_|invalid("Encoded source allocation refused"))?;}self.at=self.body_start;self.phase="decode";}
+    else{self.output=std::mem::take(&mut self.binary);self.phase="complete";}
+    return Ok(());
+   }
+   let value=self.token(text)?;
+   if self.base64{
+-   if value>127{return Err(invalid("Invalid base64 byte"));}
++   if value>127{return Err(content("Invalid base64 byte"));}
+    self.quad[self.quad_at]=value;self.quad_at+=1;
+-   if self.quad_at==4{let (bytes,count)=decode_standard_quad(self.quad,self.at-4,self.at==self.source_length).map_err(|_|invalid("Invalid base64 quartet"))?;self.quad_at=0;if validating{self.total_bytes+=count;}else{self.binary.extend_from_slice(&bytes[..count]);self.bytes+=count;}}
++   if self.quad_at==4{let (bytes,count)=decode_standard_quad(self.quad,self.at-4,self.at==self.source_length).map_err(|_|content("Invalid base64 quartet"))?;self.quad_at=0;if validating{self.total_bytes+=count;}else{self.binary.extend_from_slice(&bytes[..count]);self.bytes+=count;}}
+   }else if validating{self.total_bytes+=1;}else{self.binary.push(value);self.bytes+=1;}
+   if self.total_bytes>self.max_bytes{return Err(invalid("Encoded source byte limit exceeded"));}Ok(())
+  }
+--- 🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🦀️.rs
++++ 🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🦀️.rs
+@@ -59,7 +59,7 @@
+    "jpeg"=>{let(progress,receipt)=self.jpeg_mut().ok_or(ImageDecodeError::Invalid("JPEG decoder is absent"))?.advance(&mut effect.nested(grant)).map_err(|error|match error{JpegDecodeError::Content(reason)|JpegDecodeError::Unsupported(reason)=>ImageDecodeError::Content(reason),JpegDecodeError::WorkLimit=>ImageDecodeError::WorkLimit,JpegDecodeError::Cancelled=>ImageDecodeError::Cancelled,_=>ImageDecodeError::Invalid("JPEG reconstruction refused")})?;self.pixels=progress.pixels;self.total_pixels=progress.total_pixels;if progress.done{self.phase="image-handoff";}Ok(receipt)},
+    "png"=>{let(progress,receipt)=self.png_mut().ok_or(ImageDecodeError::Invalid("PNG decoder is absent"))?.advance(&mut effect.nested(grant)).map_err(|error|match error{super::png_decoding::PngDecodeError::Content(reason)=>ImageDecodeError::Content(reason),super::png_decoding::PngDecodeError::WorkLimit=>ImageDecodeError::WorkLimit,super::png_decoding::PngDecodeError::AllocationFailed=>ImageDecodeError::AllocationFailed,super::png_decoding::PngDecodeError::Cancelled=>ImageDecodeError::Cancelled,_=>ImageDecodeError::Invalid("PNG reconstruction refused")})?;self.pixels=progress.pixels;self.total_pixels=progress.total_pixels;if progress.done{self.phase="image-handoff";}Ok(receipt)},
+    "image-handoff"=>{let output=if self.jpeg_source{self.jpeg_mut().ok_or(ImageDecodeError::Invalid("JPEG decoder is absent"))?.take_result(&mut effect.nested(grant)).map_err(|error|match error{JpegDecodeError::WorkLimit=>ImageDecodeError::WorkLimit,_=>ImageDecodeError::Invalid("JPEG image handoff refused")})?}else{let output=self.png_mut().ok_or(ImageDecodeError::Invalid("PNG decoder is absent"))?.take_result(grant).map_err(|_|ImageDecodeError::Invalid("PNG image handoff refused"))?;if output.is_some(){record(effect,1)?;}output};let Some((image,receipt))=output else{return Ok(Default::default());};self.output=image;self.phase="complete";Ok(receipt)},
+-   _=>{let (advanced,receipt)=self.source.advance_one_effect(source,&mut effect.nested(grant));let progress=advanced.map_err(|_|ImageDecodeError::Invalid("Encoded image source refused"))?;self.source_progress=progress;self.phase=if progress.done{"source-handoff"}else{progress.phase};Ok(receipt)},
++   _=>{let (advanced,receipt)=self.source.advance_one_effect(source,&mut effect.nested(grant));let progress=advanced.map_err(|error|match error{semio_framework_io_binary_source::BinarySourceError::Content(reason)=>ImageDecodeError::Content(reason),_=>ImageDecodeError::Invalid("Encoded image source refused")})?;self.source_progress=progress;self.phase=if progress.done{"source-handoff"}else{progress.phase};Ok(receipt)},
+   }
+  }
+  pub fn advance(&mut self,source:&str,effect:&mut RetainedAllocationEffect<'_>)->Result<(ImageDecodeProgress,RetainedCloneProgress),ImageDecodeError>{
+--- 🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🦀️.rs
++++ 🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🦀️.rs
+@@ -182,7 +182,7 @@
+  fn chunk_step(&mut self,grant:RetainedCloneGrant,effect:&mut RetainedAllocationEffect<'_>)->Result<usize,PngDecodeError>{
+   let source=&self.source;
+   if self.chunk.is_none(){
+-   self.chunks+=1;if self.at+12>self.total_bytes||self.chunks>self.max_chunks{return Err(content("Truncated PNG or chunk limit exceeded"));}
++   self.chunks+=1;if self.at+12>self.total_bytes{return Err(content("Truncated PNG chunk"));}if self.chunks>self.max_chunks{return Err(invalid("PNG chunk limit exceeded"));}
+    let length=u32::from_be_bytes(read_array(source,self.at)?)as usize;if length>2147483647{return Err(content("Invalid chunk length"));}let end=self.at+8+length;
+    if length>2147483647||end+4>self.total_bytes{return Err(content("Invalid chunk length"));}
+    let kind:[u8;4]=read_array(source,self.at+4)?;if !kind.iter().all(u8::is_ascii_alphabetic){return Err(content("Invalid chunk type"));}

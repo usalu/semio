@@ -25801,28 +25801,38 @@
     }
    },
    "500": {
-    "status": "unavailable",
-    "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "The whole lot is 1.6 x 1.7 mm at 1:500 and the line set itself 0.07 mm thick: its 35.5 mm tubes, the turns of the coil and the 130 mm segments that carry it cannot be drawn or modelled at the 75 mm smallest feature, so the 1:200 drawing stands in.",
-     "de": "Der ganze Posten misst bei 1:500 1,6 x 1,7 mm und das Leitungspaar selbst ist 0,07 mm dick: seine Rohre von 35,5 mm, die Windungen der Rolle und die Abschnitte von 130 mm, die sie tragen, lassen sich mit der kleinsten Einzelheit von 75 mm weder zeichnen noch modellieren; daher tritt die Zeichnung 1:200 an ihre Stelle."
-    },
-    "limitingFeature": {
-     "en": "Insulated suction line (35.5 mm)",
-     "de": "Gedämmte Saugleitung (35,5 mm)"
-    },
-    "limitingSizeM": 0.03552,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
+     "status": "authored",
+     "denominator": 500,
+     "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+     "pens": {"body": 0.13, "detail": null, "texture": null, "glazing": null, "ground": 0.18},
+     "hatches": [],
+     "geometry": {
+       "elevation": [
+         {"id": "coil", "bone": "seg-00", "role": "body", "z": 5.03757, "filled": true, "tone": 0.18, "regions": ["liquid-line", "suction-line", "copper-ends"], "material": "elastomer-foam", "kind": "path", "d": "M 0.43 0.332 L 0.42705 0.37703 L 0.41824 0.42129 L 0.40374 0.46403 L 0.38378 0.5045 L 0.35871 0.54202 L 0.32895 0.57595 L 0.29502 0.60571 L 0.2575 0.63078 L 0.21703 0.65074 L 0.17429 0.66524 L 0.13003 0.67405 L 0.085 0.677 L 0.03997 0.67405 L -0.00429 0.66524 L -0.04703 0.65074 L -0.0875 0.63078 L -0.12502 0.60571 L -0.15895 0.57595 L -0.18871 0.54202 L -0.21378 0.5045 L -0.23374 0.46403 L -0.24824 0.42129 L -0.25705 0.37703 L -0.26 0.332 L -0.25705 0.28697 L -0.24824 0.24271 L -0.23374 0.19997 L -0.21378 0.1595 L -0.18871 0.12198 L -0.15895 0.08805 L -0.12502 0.05829 L -0.0875 0.03322 L -0.04703 0.01326 L -0.00429 -0.00124 L 0.03997 -0.01005 L 0.085 -0.013 L 0.13003 -0.01005 L 0.17429 -0.00124 L 0.21703 0.01326 L 0.2575 0.03322 L 0.29502 0.05829 L 0.32895 0.08805 L 0.35871 0.12198 L 0.38378 0.1595 L 0.40374 0.19997 L 0.41824 0.24271 L 0.42705 0.28697 Z M 0.285 0.332 L 0.28329 0.35811 L 0.27819 0.38376 L 0.26978 0.40854 L 0.25821 0.432 L 0.24367 0.45375 L 0.22642 0.47342 L 0.20675 0.49067 L 0.185 0.50521 L 0.16154 0.51678 L 0.13676 0.52519 L 0.11111 0.53029 L 0.085 0.532 L 0.05889 0.53029 L 0.03324 0.52519 L 0.00846 0.51678 L -0.015 0.50521 L -0.03675 0.49067 L -0.05642 0.47342 L -0.07367 0.45375 L -0.08821 0.432 L -0.09978 0.40854 L -0.10819 0.38376 L -0.11329 0.35811 L -0.115 0.332 L -0.11329 0.30589 L -0.10819 0.28024 L -0.09978 0.25546 L -0.08821 0.232 L -0.07367 0.21025 L -0.05642 0.19058 L -0.03675 0.17333 L -0.015 0.15879 L 0.00846 0.14722 L 0.03324 0.13881 L 0.05889 0.13371 L 0.085 0.132 L 0.11111 0.13371 L 0.13676 0.13881 L 0.16154 0.14722 L 0.185 0.15879 L 0.20675 0.17333 L 0.22642 0.19058 L 0.24367 0.21025 L 0.25821 0.232 L 0.26978 0.25546 L 0.27819 0.28024 L 0.28329 0.30589 Z"},
+         {"id": "cradle", "bone": "pallet", "role": "body", "z": 5.07604, "filled": true, "tone": 0.66, "region": "pallet", "material": "pallet-spruce", "kind": "poly", "points": [[0.25, 0.144], [0.55, 0.144], [0.55, 0.219], [0.25, 0.219]], "closed": true},
+         {"id": "pallet-slab", "bone": "pallet", "role": "body", "z": 5.30001, "filled": true, "tone": 0.6, "region": "pallet", "material": "pallet-spruce", "kind": "poly", "points": [[0.0, 0.0], [0.8, 0.0], [0.8, 0.144], [0.0, 0.144]], "closed": true}
+       ],
+       "front": [
+         {"id": "cradle", "bone": "pallet", "role": "body", "z": 5.55005, "filled": true, "tone": 0.66, "region": "pallet", "material": "pallet-spruce", "kind": "poly", "points": [[0.25, 0.144], [0.55, 0.144], [0.55, 0.219], [0.25, 0.219]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.076, "z1": 0.072}},
+         {"id": "coil", "bone": "seg-00", "role": "body", "z": 5.76508, "filled": true, "tone": 0.18, "regions": ["liquid-line", "suction-line", "copper-ends"], "material": "elastomer-foam", "kind": "path", "d": "M 0.43 0.332 L 0.42705 0.37703 L 0.41824 0.42129 L 0.40374 0.46403 L 0.38378 0.5045 L 0.35871 0.54202 L 0.32895 0.57595 L 0.29502 0.60571 L 0.2575 0.63078 L 0.21703 0.65074 L 0.17429 0.66524 L 0.13003 0.67405 L 0.085 0.677 L 0.03997 0.67405 L -0.00429 0.66524 L -0.04703 0.65074 L -0.0875 0.63078 L -0.12502 0.60571 L -0.15895 0.57595 L -0.18871 0.54202 L -0.21378 0.5045 L -0.23374 0.46403 L -0.24824 0.42129 L -0.25705 0.37703 L -0.26 0.332 L -0.25705 0.28697 L -0.24824 0.24271 L -0.23374 0.19997 L -0.21378 0.1595 L -0.18871 0.12198 L -0.15895 0.08805 L -0.12502 0.05829 L -0.0875 0.03322 L -0.04703 0.01326 L -0.00429 -0.00124 L 0.03997 -0.01005 L 0.085 -0.013 L 0.13003 -0.01005 L 0.17429 -0.00124 L 0.21703 0.01326 L 0.2575 0.03322 L 0.29502 0.05829 L 0.32895 0.08805 L 0.35871 0.12198 L 0.38378 0.1595 L 0.40374 0.19997 L 0.41824 0.24271 L 0.42705 0.28697 Z M 0.285 0.332 L 0.28329 0.35811 L 0.27819 0.38376 L 0.26978 0.40854 L 0.25821 0.432 L 0.24367 0.45375 L 0.22642 0.47342 L 0.20675 0.49067 L 0.185 0.50521 L 0.16154 0.51678 L 0.13676 0.52519 L 0.11111 0.53029 L 0.085 0.532 L 0.05889 0.53029 L 0.03324 0.52519 L 0.00846 0.51678 L -0.015 0.50521 L -0.03675 0.49067 L -0.05642 0.47342 L -0.07367 0.45375 L -0.08821 0.432 L -0.09978 0.40854 L -0.10819 0.38376 L -0.11329 0.35811 L -0.115 0.332 L -0.11329 0.30589 L -0.10819 0.28024 L -0.09978 0.25546 L -0.08821 0.232 L -0.07367 0.21025 L -0.05642 0.19058 L -0.03675 0.17333 L -0.015 0.15879 L 0.00846 0.14722 L 0.03324 0.13881 L 0.05889 0.13371 L 0.085 0.132 L 0.11111 0.13371 L 0.13676 0.13881 L 0.16154 0.14722 L 0.185 0.15879 L 0.20675 0.17333 L 0.22642 0.19058 L 0.24367 0.21025 L 0.25821 0.232 L 0.26978 0.25546 L 0.27819 0.28024 L 0.28329 0.30589 Z", "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0375, "z1": 0.0375}},
+         {"id": "pallet-slab", "bone": "pallet", "role": "body", "z": 5.80002, "filled": true, "tone": 0.6, "region": "pallet", "material": "pallet-spruce", "kind": "poly", "points": [[0.0, 0.0], [0.8, 0.0], [0.8, 0.144], [0.0, 0.144]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}}
+       ],
+       "plan": [
+         {"id": "pallet-slab", "bone": "pallet", "role": "body", "z": 5.14403, "filled": true, "tone": 0.6, "region": "pallet", "material": "pallet-spruce", "kind": "poly", "points": [[0.0, 0.0], [0.8, 0.0], [0.8, 0.144], [0.0, 0.144]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+         {"id": "cradle", "bone": "pallet", "role": "body", "z": 5.21906, "filled": true, "tone": 0.66, "region": "pallet", "material": "pallet-spruce", "kind": "poly", "points": [[0.25, 0.144], [0.55, 0.144], [0.55, 0.219], [0.25, 0.219]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.076, "z1": 0.072}},
+         {"id": "coil", "bone": "seg-00", "role": "body", "z": 5.83885, "filled": true, "tone": 0.18, "regions": ["liquid-line", "suction-line", "copper-ends"], "material": "elastomer-foam", "kind": "path", "d": "M 0.43 0.332 L 0.42705 0.37703 L 0.41824 0.42129 L 0.40374 0.46403 L 0.38378 0.5045 L 0.35871 0.54202 L 0.32895 0.57595 L 0.29502 0.60571 L 0.2575 0.63078 L 0.21703 0.65074 L 0.17429 0.66524 L 0.13003 0.67405 L 0.085 0.677 L 0.03997 0.67405 L -0.00429 0.66524 L -0.04703 0.65074 L -0.0875 0.63078 L -0.12502 0.60571 L -0.15895 0.57595 L -0.18871 0.54202 L -0.21378 0.5045 L -0.23374 0.46403 L -0.24824 0.42129 L -0.25705 0.37703 L -0.26 0.332 L -0.25705 0.28697 L -0.24824 0.24271 L -0.23374 0.19997 L -0.21378 0.1595 L -0.18871 0.12198 L -0.15895 0.08805 L -0.12502 0.05829 L -0.0875 0.03322 L -0.04703 0.01326 L -0.00429 -0.00124 L 0.03997 -0.01005 L 0.085 -0.013 L 0.13003 -0.01005 L 0.17429 -0.00124 L 0.21703 0.01326 L 0.2575 0.03322 L 0.29502 0.05829 L 0.32895 0.08805 L 0.35871 0.12198 L 0.38378 0.1595 L 0.40374 0.19997 L 0.41824 0.24271 L 0.42705 0.28697 Z M 0.285 0.332 L 0.28329 0.35811 L 0.27819 0.38376 L 0.26978 0.40854 L 0.25821 0.432 L 0.24367 0.45375 L 0.22642 0.47342 L 0.20675 0.49067 L 0.185 0.50521 L 0.16154 0.51678 L 0.13676 0.52519 L 0.11111 0.53029 L 0.085 0.532 L 0.05889 0.53029 L 0.03324 0.52519 L 0.00846 0.51678 L -0.015 0.50521 L -0.03675 0.49067 L -0.05642 0.47342 L -0.07367 0.45375 L -0.08821 0.432 L -0.09978 0.40854 L -0.10819 0.38376 L -0.11329 0.35811 L -0.115 0.332 L -0.11329 0.30589 L -0.10819 0.28024 L -0.09978 0.25546 L -0.08821 0.232 L -0.07367 0.21025 L -0.05642 0.19058 L -0.03675 0.17333 L -0.015 0.15879 L 0.00846 0.14722 L 0.03324 0.13881 L 0.05889 0.13371 L 0.085 0.132 L 0.11111 0.13371 L 0.13676 0.13881 L 0.16154 0.14722 L 0.185 0.15879 L 0.20675 0.17333 L 0.22642 0.19058 L 0.24367 0.21025 L 0.25821 0.232 L 0.26978 0.25546 L 0.27819 0.28024 L 0.28329 0.30589 Z", "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0375, "z1": 0.0375}}
+       ]
      },
-     {
-      "kind": "scale",
-      "denominator": 100
+     "decisions": {
+       "silhouette": {"en": "Side elevation 1.6 x 1.7 mm: one dark ring of 1.4 mm with a 0.8 mm eye standing in a cradle block on the pallet slab; front and plan: the coil edge-on as a 0.15 mm bar across the 1.2 mm slab.", "de": "Seitenansicht 1,6 x 1,7 mm: ein dunkler Ring von 1,4 mm mit einem 0,8-mm-Auge, stehend in einem Lagerklotz auf der Palettenplatte; Vorderansicht und Draufsicht: der Ring in Kantenansicht als 0,15-mm-Balken über der 1,2 mm breiten Platte."},
+       "retained": {"en": "The ring with its eye, the cradle and the pallet.", "de": "Der Ring mit seinem Auge, das Lager und die Palette."},
+       "merged": {"en": "The two insulated lines and all their turns are one ring of the coil's outer and inner diameter, 75 mm wide; the two cradle battens are one block; deck, blocks and runners are one 144 mm slab.", "de": "Die zwei gedämmten Leitungen und alle ihre Windungen sind ein Ring mit Außen- und Innendurchmesser des Bunds, 75 mm breit; die zwei Lagerleisten sind ein Block; Deck, Klötze und Kufen sind eine 144-mm-Platte."},
+       "omitted": {"en": "Single turns, the pair split, the bare copper ends, the tape and the runner gaps.", "de": "Einzelne Windungen, die Paartrennung, die blanken Kupferenden, das Band und die Kufenlücken."},
+       "thinElements": {"en": "The 32 and 36 mm lines cannot print apart (0.07 mm): they are one 75 mm ring, as in the body; the cradle is 75 mm high.", "de": "Die 32 und 36 mm starken Leitungen sind getrennt nicht druckbar (0,07 mm): sie sind ein 75-mm-Ring, wie im Körper; das Lager ist 75 mm hoch."},
+       "hatching": {"en": "None.", "de": "Keine."},
+       "styles": {"en": "The black foam ring is the darkest tone, the spruce mid grey; body pen 0.13 mm, ground 0.18 mm.", "de": "Der schwarze Schaumring ist der dunkelste Ton, die Fichte mittelgrau; Körperstift 0,13 mm, Boden 0,18 mm."},
+       "overlays": {"en": "Liquid line, suction line and copper ends are one merged ring; cradle and slab share the pallet region.", "de": "Flüssigkeitsleitung, Saugleitung und Kupferenden sind ein verschmolzener Ring; Lager und Platte teilen die Region Palette."}
      }
-    ]
    }
   },
   "symbols": [],

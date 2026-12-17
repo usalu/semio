@@ -1,0 +1,19 @@
+# Learned Peaks Missing Exports
+
+At 23:44 Berlin the native admission owner imported four functions absent from its current `📒️learned-peaks/🟦️.ts`: `olderObservationShapeV1`, `trustedObservationV1`, `unitPressuredV1`, and `forwardProgressBytesV1`. A bounded native-build scan found no alternative definition of `olderObservationShapeV1`. Its owner calls it while admitting ledger rows. The trusted-observation predicate filters historic peaks for prediction and final units; forward-progress bounds are called during admission; the pressure predicate is used in completion records.
+
+The current observation schema has no pressure field and forbids extra properties. Merely supplying arbitrary same-named exports would not establish correct schema or safety semantics. The admission owner was modified at 23:44:25 Berlin during this inspection, while the learned-peaks module was dated December 8. This source change may have come from the current repair effort; its ownership and intent were not established by this inspection. No build or product edits were performed.
+
+## Safety Evidence
+
+The new `unitObservationV1` only produces an observation for an uncached successful or ceiling-cancelled unit if both charged peak and pressure classification are present. Old rows lack that classification and do not establish that their measurements are trusted. `unitPeakBytesV1` defines the charged peak as max(RSS, charged), and the existing charged-peak test cross-checks this with Python and expects the broker completion's `peakRssBytes` to carry that maximum. The current completion instead records raw RSS alongside a separate charged value, so that assertion requires reconciliation with the new representation.
+
+The current `forecastHistoryV1` filters source size but not trust; `admissionSiblingHistoryV1` passes sized rows directly into it. Trust filtering only at other call sites would leave this path open. No located local fixture defines the proposed pressure threshold or exact forward-progress formula. Preserving the original predicted estimate is conservative with respect to downsizing; this static review does not prove a specific new formula.
+
+## Focused Fixture Inventory
+
+Under `🎟️admission/🧪️tests`, old-shape observation constructors appear in root `🟦️.ts:46,50` and its JSON store/history/forecast vectors; `🧬️sibling:11`, `📇️sibling-index:5`, `🏷️history-profile:12`, `🧭️cold-external:34`, `🧊️cold-class:68,106`, `🧢️unit-ceiling:77,239`, and `🧯️available/🎫️broker:20,282,445`. `🪓️ceiling-cancel:14` constructs a record without the new metadata. Repeated history helpers occur in `🐕️watchdog:15`, `🔁️overhead-livelock:12`, `⏳️waits:16`, `🪦️holder:11`, `🪆️parent:18`, `⌛️deadlines:17,149`, `🧱️bounds:26`, and `📈️growth:22`. The charged-peak test is a live broker assertion rather than an observation-row constructor. Preserve explicit older-shape negative cases when updating fixture inputs.
+
+## Later Live Recheck
+
+At 00:19 UTC December 17, the live learned-peaks module lacked `observationPeakBytesV1` while the broker imported and called it at nine sites. Its current trust predicate accepted missing pressure metadata, its pressure rule did not classify unavailable zero peaks, and learned ranking used resident bytes alone. Current forward progress returned the trusted estimate rather than the capacity. The previously passing ticket vectors require complete positive unpressured observations, max of resident and charged peaks, pressure on an unavailable peak, and a capacity result when a positive trusted forecast fits an otherwise over-capacity prediction. See `learned-peaks-vectors.json` and `learned-peaks.test.ts`. Existing admission-root `unitPeakBytesV1` computes the maximum but importing it into its own dependency may create a cycle; the owning implementation must be reread before repair because the source is shared and changing.

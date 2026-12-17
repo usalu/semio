@@ -155,6 +155,125 @@
           "simplified": {"en": "Five wider blades.", "de": "Fünf breitere Schaufeln."},
           "omitted": {"en": "Fine surface textures.", "de": "Feine Oberflächentexturen."}
         }
+      },
+      "500": {
+       "status": "authored",
+       "denominator": 500,
+       "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+       "geometry": {
+        "elevation": [
+         {"id": "plate", "bone": "plate", "tone": 0.95, "swatch": "cream", "role": "body", "filled": true, "z": 1.0, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, -0.11, 0.012], "rx": 0.1067, "ry": 0.0116, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, -0.0748, 0.012], "rx": 0.11, "ry": 0.012, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.0748, 0.012], "rx": 0.11, "ry": 0.012, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.11, 0.012], "rx": 0.1067, "ry": 0.0116, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}]},
+         {"id": "bell", "bone": "ring", "tone": 0.7, "swatch": "sky", "role": "body", "filled": true, "z": 1.08, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.0, -0.041], "rx": 0.092, "ry": 0.092, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.0, -0.035], "rx": 0.096, "ry": 0.096, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.0, 0.013], "rx": 0.08, "ry": 0.08, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.0, 0.045], "rx": 0.074, "ry": 0.074, "rotation": [0.0, 0.0, 0.0, -1.0]}]},
+         {"id": "throat", "bone": "ring", "tone": 0.4, "swatch": "shade", "role": "body", "filled": true, "z": 1.16, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.0, -0.043], "rx": 0.082, "ry": 0.082, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.0, -0.041], "rx": 0.083, "ry": 0.083, "rotation": [0.0, 0.0, 0.0, -1.0]}]},
+         {
+          "id": "blade-0",
+          "bone": "rotor",
+          "role": "body",
+          "z": 1.24,
+          "filled": true,
+          "tone": 0.5,
+          "kind": "ellipse",
+          "cx": 0.0534,
+          "cy": 0.0133,
+          "rx": 0.026,
+          "ry": 0.026,
+          "swatch": "cherry",
+          "penMm": 0.04
+         },
+         {
+          "id": "blade-1",
+          "bone": "rotor",
+          "role": "body",
+          "z": 1.32,
+          "filled": true,
+          "tone": 0.5,
+          "kind": "ellipse",
+          "cx": 0.0038,
+          "cy": 0.0548,
+          "rx": 0.026,
+          "ry": 0.026,
+          "swatch": "cherry",
+          "penMm": 0.04
+         },
+         {
+          "id": "blade-2",
+          "bone": "rotor",
+          "role": "body",
+          "z": 1.4,
+          "filled": true,
+          "tone": 0.5,
+          "kind": "ellipse",
+          "cx": -0.051,
+          "cy": 0.0206,
+          "rx": 0.026,
+          "ry": 0.026,
+          "swatch": "cherry",
+          "penMm": 0.04
+         },
+         {
+          "id": "blade-3",
+          "bone": "rotor",
+          "role": "body",
+          "z": 1.48,
+          "filled": true,
+          "tone": 0.5,
+          "kind": "ellipse",
+          "cx": -0.0353,
+          "cy": -0.0422,
+          "rx": 0.026,
+          "ry": 0.026,
+          "swatch": "cherry",
+          "penMm": 0.04
+         },
+         {
+          "id": "blade-4",
+          "bone": "rotor",
+          "role": "body",
+          "z": 1.56,
+          "filled": true,
+          "tone": 0.5,
+          "kind": "ellipse",
+          "cx": 0.0292,
+          "cy": -0.0466,
+          "rx": 0.026,
+          "ry": 0.026,
+          "swatch": "cherry",
+          "penMm": 0.04
+         },
+         {
+          "id": "motor",
+          "bone": "rotor",
+          "role": "body",
+          "z": 1.6400000000000001,
+          "filled": true,
+          "tone": 0.85,
+          "kind": "ellipse",
+          "cx": 0.0,
+          "cy": 0.0,
+          "rx": 0.022,
+          "ry": 0.022,
+          "swatch": "sunflower",
+          "penMm": 0.04
+         }
+        ],
+        "front": [{"id": "plate", "bone": "plate", "tone": 0.95, "swatch": "cream", "role": "body", "filled": true, "z": 1.0, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, -0.11, 0.012], "rx": 0.1067, "ry": 0.0116, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, -0.0748, 0.012], "rx": 0.11, "ry": 0.012, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.0748, 0.012], "rx": 0.11, "ry": 0.012, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.11, 0.012], "rx": 0.1067, "ry": 0.0116, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}]}, {"id": "bell", "bone": "ring", "tone": 0.7, "swatch": "sky", "role": "body", "filled": true, "z": 1.08, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.0, -0.041], "rx": 0.092, "ry": 0.092, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.0, -0.035], "rx": 0.096, "ry": 0.096, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.0, 0.013], "rx": 0.08, "ry": 0.08, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.0, 0.045], "rx": 0.074, "ry": 0.074, "rotation": [0.0, 0.0, 0.0, -1.0]}]}, {"id": "throat", "bone": "ring", "tone": 0.4, "swatch": "shade", "role": "body", "filled": true, "z": 1.16, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.0, -0.043], "rx": 0.082, "ry": 0.082, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.0, -0.041], "rx": 0.083, "ry": 0.083, "rotation": [0.0, 0.0, 0.0, -1.0]}]}, {"bone": "rotor", "tone": 0.5, "role": "body", "swatch": "cherry", "filled": true, "penMm": 0.04, "id": "rotor-sweep", "z": 1.5, "kind": "loft", "sections": [{"at": [0, 0, -0.06], "rx": 0.02, "ry": 0.02, "rotation": [0, 0, 0, 1]}, {"at": [0, 0, -0.058], "rx": 0.061, "ry": 0.061, "rotation": [0, 0, 0, 1]}, {"at": [0, 0, -0.054], "rx": 0.073, "ry": 0.073, "rotation": [0, 0, 0, 1]}, {"at": [0, 0, -0.043], "rx": 0.08, "ry": 0.08, "rotation": [0, 0, 0, 1]}]}],
+        "plan": [{"id": "plate", "bone": "plate", "tone": 0.95, "swatch": "cream", "role": "body", "filled": true, "z": 1.0, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, -0.11, 0.012], "rx": 0.1067, "ry": 0.0116, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, -0.0748, 0.012], "rx": 0.11, "ry": 0.012, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.0748, 0.012], "rx": 0.11, "ry": 0.012, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.11, 0.012], "rx": 0.1067, "ry": 0.0116, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}]}, {"id": "bell", "bone": "ring", "tone": 0.7, "swatch": "sky", "role": "body", "filled": true, "z": 1.08, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.0, -0.041], "rx": 0.092, "ry": 0.092, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.0, -0.035], "rx": 0.096, "ry": 0.096, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.0, 0.013], "rx": 0.08, "ry": 0.08, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.0, 0.045], "rx": 0.074, "ry": 0.074, "rotation": [0.0, 0.0, 0.0, -1.0]}]}, {"id": "throat", "bone": "ring", "tone": 0.4, "swatch": "shade", "role": "body", "filled": true, "z": 1.16, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.0, -0.043], "rx": 0.082, "ry": 0.082, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.0, -0.041], "rx": 0.083, "ry": 0.083, "rotation": [0.0, 0.0, 0.0, -1.0]}]}, {"bone": "rotor", "tone": 0.5, "role": "body", "swatch": "cherry", "filled": true, "penMm": 0.04, "id": "rotor-sweep", "z": 1.5, "kind": "loft", "sections": [{"at": [0, 0, -0.06], "rx": 0.02, "ry": 0.02, "rotation": [0, 0, 0, 1]}, {"at": [0, 0, -0.058], "rx": 0.061, "ry": 0.061, "rotation": [0, 0, 0, 1]}, {"at": [0, 0, -0.054], "rx": 0.073, "ry": 0.073, "rotation": [0, 0, 0, 1]}, {"at": [0, 0, -0.043], "rx": 0.08, "ry": 0.08, "rotation": [0, 0, 0, 1]}]}]
+       },
+       "decisions": {
+        "essence": {
+         "en": "A cream button with a sky-blue bell and five cherry dots spinning round a sunflower motor.",
+         "de": "Ein cremefarbener Knopf mit himmelblauer Glocke und fünf kirschroten Punkten um einen sonnengelben Motor."
+        },
+        "proportions": {
+         "en": "Extents of the styled body: 0.22 m across, 0.105 m deep with the blades 15 mm proud; pen of 0.04 mm.",
+         "de": "Maße des Stilkörpers: 0,22 m im Durchmesser, 0,105 m tief mit 15 mm vorstehenden Schaufeln; Stift von 0,04 mm."
+        },
+        "simplified": {
+         "en": "Ellipses and capsules only; each blade one dot of 52 mm.",
+         "de": "Nur Ellipsen und Kapseln; jede Schaufel ein Punkt von 52 mm."
+        },
+        "omitted": {"en": "Blade sweep and the throat lip.", "de": "Schaufelschwung und die Lippe der Düse."}
+       }
       }
     },
     "volumes": {

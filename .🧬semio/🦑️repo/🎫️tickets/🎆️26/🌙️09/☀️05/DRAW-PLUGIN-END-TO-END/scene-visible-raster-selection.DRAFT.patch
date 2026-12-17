@@ -1,0 +1,42 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
+@@ -93,6 +93,7 @@
+  fn asset(&self,key:&str)->Option<&semio_s_artifact_draw_drawing_model::DrawingImageAsset>;
+  /// 🖼️ Borrows a raster authenticated to the exact ordered asset in this snapshot.
+  fn prepared_raster(&self,_index:usize)->Option<&Arc<semio_framework_pixels::PagedRaster>>{None}
++ fn omit_unselected_blob(&self,_index:usize)->bool{false}
+  fn root_visible(&self,_index:usize)->bool{true}
+  /// 🧭️ The index a root has in the complete document when this source shows only a subset of it.
+  fn root_origin(&self,index:usize)->usize{index}
+@@ -102,6 +103,7 @@
+ pub struct SnapshotRasterRevision{pub issuer:usize,pub generation:u64,pub canonical:[u8;32],pub base:Option<semio_framework_job::RevisionId>}
+ /// 🔐️ Looks up a published lease using its exact captured revision and complete blob reference.
+ pub trait SnapshotRasterLookup{
++ fn covers(&self,revision:SnapshotRasterRevision)->bool;
+  fn raster(&self,revision:SnapshotRasterRevision,reference:&semio_s_artifact_draw_drawing_model::raster_blob_wire::DrawingRasterBlobReference)->Option<&Arc<semio_framework_pixels::PagedRaster>>;
+ }
+ struct SnapshotRasterSource<'a>{document:&'a DrawingSnapshot,lookup:&'a dyn SnapshotRasterLookup,revision:SnapshotRasterRevision}
+@@ -112,6 +114,7 @@
+  fn asset_at(&self,index:usize)->Option<(&dyn Utf8Text,&semio_s_artifact_draw_drawing_model::DrawingImageAsset)>{self.document.asset_at(index)}
+  fn asset(&self,key:&str)->Option<&semio_s_artifact_draw_drawing_model::DrawingImageAsset>{self.document.asset(key)}
+  fn prepared_raster(&self,index:usize)->Option<&Arc<semio_framework_pixels::PagedRaster>>{let (_,asset)=self.document.asset_at(index)?;self.lookup.raster(self.revision,asset.blob.as_ref()?)}
++ fn omit_unselected_blob(&self,index:usize)->bool{self.lookup.covers(self.revision)&&self.document.asset_at(index).and_then(|(_,asset)|asset.blob.as_ref()).is_some_and(|reference|self.lookup.raster(self.revision,reference).is_none())}
+ }
+ impl DrawingSceneSource for DrawingSnapshot{
+  fn root_count(&self)->usize{self.layers.len()}
+@@ -277,6 +280,7 @@
+    "assets"=>{
+     if self.assets==document.asset_count(){if work.can_step(){self.transition("layers");}return Ok(true);}
+     let Some((key,asset))=document.asset_at(self.assets)else{return Ok(false);};
++    if asset.blob.is_some()&&document.omit_unselected_blob(self.assets){if !work.can_step(){return Ok(false)}self.assets+=1;return Ok(true)}
+     id(key)?;let count=(asset.width as usize).checked_mul(asset.height as usize).ok_or_else(||preparation_invalid("Scene image extent overflow"))?;
+     if count==0||count>16_777_216||!asset.valid_storage()||count.checked_mul(4).is_none_or(|bytes|bytes>self.limits.max_source_bytes.saturating_sub(self.source_bytes)){return Err(preparation_invalid("Invalid intrinsic image extent or sample byte limit"));}
+     let(complete,semantic)=scene_text_copy(key,&mut self.asset_id,&mut self.text_chunk,work,effect)?;if !complete{return Ok(semantic);}self.asset_char=0;self.transition("samples");
+@@ -304,6 +308,7 @@
+     if !work.can_step(){return Ok(false);}
+     self.parent=f;self.path=f.path;self.path[f.depth]=f.at;self.depth=f.depth+1;self.frames[self.frame_count-1].at+=1;
+     if self.depth==1{self.parent.visible&=document.root_visible(f.at);}
++    let layer=scene_layer_at(document,&self.path[..self.depth])?;if !(self.parent.visible&&layer_base(layer).visible)&&matches!(layer,DrawingLayerNode::Image(_)|DrawingLayerNode::Trace(_)){return Ok(true)}
+     self.begin(document)?;
+    },
+    "nodeIdentity"|"nodeBlend"|"nodeContent"=>{

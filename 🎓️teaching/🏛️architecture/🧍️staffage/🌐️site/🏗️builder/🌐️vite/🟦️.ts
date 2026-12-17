@@ -12,6 +12,7 @@ import { semioReferencedAssetsVitePlugin } from "../../../../../../🧰️framew
 import { semioServeCloseVitePlugin, semioServeUpgradeVitePlugin } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🚦️status-serve/🟦️.ts";
 import { STAFFAGE_MODULE_PREFIXES, staffageAssetVitePlugin } from "../../../🎯️targets/⚛️react/🌐️vite/🟦️.ts";
 // #endregion 🔌️Adapters
+import { overviewStills } from "./🖼️stills/🟦️.ts";
 import { STALE_CHUNK_BOOT_SCRIPT, STALE_CHUNK_ENTRY_ID } from "../../🛟️recovery/🟦️.ts";
 
 const siteRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -100,6 +101,18 @@ export function staffageReleaseHtml(html: string): string {
   return armed.replace(/<meta charset="[^"]*" \/>/u, (charset) => `${charset}\n    <meta http-equiv="Content-Security-Policy" content="${staffageContentSecurityPolicy(armed)}" />`);
 }
 
+/** 🖼️ Inline the overview drawings once per build or development server. */
+function firstFrames(): OwnedBuildPlugin {
+  let symbols: string | undefined;
+  return {
+    name: "staffage-first-frames",
+    transformIndexHtml(html) {
+      symbols ??= overviewStills(resolve(staffage, "🗂️catalog"));
+      return html.replace('<div id="root">', () => symbols + '<div id="root">');
+    },
+  };
+}
+
 /** 📦️ Vite: seals the release document and writes `robots.txt`, `manifest.webmanifest` and `_headers`. */
 function staffageReleaseDocumentVitePlugin(): OwnedBuildPlugin {
   let outDir = resolve(bundleRoot, "dist");
@@ -164,6 +177,7 @@ export default defineOwnedBuildConfigFactory(({ command, mode }) => ({
     ...semioReferencedAssetsVitePlugin(repoRoot),
     ...uiTailwindBuildPlugins(),
     uiReactBuildPlugin(),
+    firstFrames(),
     staffageReleaseDocumentVitePlugin(),
     ...(command === "build" && readBuildMode(mode) === "release" ? [uiNoBrowserExternalBuildPlugin(), uiMinifyBuildPlugin(staffageDataModule)] : []),
   ],

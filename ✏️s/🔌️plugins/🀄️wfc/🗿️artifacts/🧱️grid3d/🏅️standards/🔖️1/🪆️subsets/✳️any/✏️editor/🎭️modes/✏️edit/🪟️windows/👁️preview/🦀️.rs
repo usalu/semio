@@ -58,26 +58,13 @@ pub fn select_fill_payload<R:std::io::Read>(tool_id:&str,state:semio_framework_t
     let payload:Grid3dFillPayload=serde_json::from_reader(reader).ok()?;
     ((state!=semio_framework_tool_run::ToolRunState::Finalized||payload.done)&&source_matches(&payload.source_revision,revision)).then_some(payload)
 }
-/// 🪣️ The live tick with its instance lane: a delta is resolved through the run's local fold and carries the lane that fold last applied; a keyframe carries one only when the fold sits at that very tick.
-pub fn live_fill(tool_run:Option<semio_plugin::OriginalToolRunView<'_>>,revision:Option<&[u8;32]>)->Option<(Grid3dFillPayload,Option<fill::Grid3dFillLane>)>{
-    let run=tool_run?;
-    let tick=select_fill_payload(run.tool_id,run.state,&run.identity.base_revision,run.payload?.reader()?,revision)?;
-    fill::Grid3dFillFolds::resolve(run.identity.id,tick)
-}
 pub fn live_fill_payload(tool_run:Option<semio_plugin::OriginalToolRunView<'_>>,revision:Option<&[u8;32]>)->Option<Grid3dFillPayload>{
-    live_fill(tool_run,revision).map(|(payload,_)|payload)
+    let run=tool_run?;select_fill_payload(run.tool_id,run.state,&run.identity.base_revision,run.payload?.reader()?,revision)
 }
 
 /// 🏁️ Completed fills live in the app transient; an unsolved or stale document remains empty.
 pub fn paint_assignments(transient:&Grid3dTransient,tool_run:Option<semio_plugin::OriginalToolRunView<'_>>,revision:Option<&[u8;32]>)->(Vec<Grid3dAssignment>,bool){
     paint_assignments_from_payload(transient,live_fill_payload(tool_run,revision),revision)
-}
-/// 🚚️ The instance-lane JSON of one paint: the folded tick's own `changed` and `removed` while a live fill supplies a lane, else one full generation.
-pub fn lane_json(document:&Grid3dSnapshot,lane:Option<&fill::Grid3dFillLane>,assignments:&[Grid3dAssignment])->String{
-    use crate::standards::v1::subsets::any::io::text::inferences::scene_projection::{preview_instances_delta_json,preview_instances_lane_json};
-    let Some(lane)=lane else{return preview_instances_delta_json(document,&[],assignments,1)};
-    let changed:Vec<Grid3dAssignment>=lane.changed.iter().map(|((x,y,z),tile)|Grid3dAssignment{x:*x,y:*y,z:*z,tile_id:tile.clone()}).collect();
-    preview_instances_lane_json(document,lane.base,lane.revision,lane.count,&changed,&lane.removed)
 }
 pub fn paint_assignments_from_payload(transient:&Grid3dTransient,live:Option<Grid3dFillPayload>,revision:Option<&[u8;32]>)->(Vec<Grid3dAssignment>,bool){
     let payload=live.or_else(||Grid3dFillPayload::decode(transient.payload_json.as_bytes()).filter(|payload|payload.done&&source_matches(&payload.source_revision,revision)));
@@ -97,13 +84,11 @@ pub fn paint_assignments_from_payload(transient:&Grid3dTransient,live:Option<Gri
 /// rather than failing the surface.
 pub fn render(document: &Grid3dSnapshot, config: &Grid3dWindowConfig, transient:&Grid3dTransient, tool_run: Option<semio_plugin::OriginalToolRunView<'_>>, revision:Option<&[u8;32]>, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
     let (position, target) = super::grid::framed_camera(document, config);
-    let live=live_fill(tool_run,revision);
-    let lane=live.as_ref().and_then(|(_,lane)|lane.clone());
-    let (assignments,satisfiable)=paint_assignments_from_payload(transient,live.map(|(payload,_)|payload),revision);
+    let (assignments,satisfiable)=paint_assignments(transient,tool_run,revision);
     let instances=crate::standards::v1::subsets::any::io::text::inferences::scene_projection::preview_instances_json(document,&assignments);
     let status = status_json(document, satisfiable, &instances);
     let scene = semio_ui_declaration::ui::World3dScene {
-        instances_delta_json: Some(lane_json(document,lane.as_ref(),&assignments)),
+        instances_delta_json: Some(crate::standards::v1::subsets::any::io::text::inferences::scene_projection::preview_instances_delta_json(document,&[],&assignments,1)),
         status_json: Some(status),
         ..world3d_scene(
             world3d_camera_json(position, target, 45.0),

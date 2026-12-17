@@ -1,0 +1,39 @@
+{
+  "order": [
+    "zero",
+    "high",
+    "low"
+  ],
+  "numbers": {
+    "zero": 0,
+    "low": 3,
+    "high": 7
+  },
+  "invalid": [
+    {
+      "zero": 0,
+      "low": 3
+    },
+    {
+      "zero": 0,
+      "low": 3,
+      "high": 3
+    },
+    {
+      "zero": 0,
+      "low": 3,
+      "high": 1.5
+    },
+    {
+      "zero": 1,
+      "low": 3,
+      "high": 7
+    },
+    {
+      "zero": 0,
+      "low": 3,
+      "high": 7,
+      "extra": 9
+    }
+  ]
+}

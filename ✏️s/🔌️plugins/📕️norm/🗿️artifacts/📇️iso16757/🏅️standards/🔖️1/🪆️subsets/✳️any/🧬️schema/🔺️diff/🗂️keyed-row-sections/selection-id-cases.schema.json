@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "id",
+      "base",
+      "remove",
+      "insert",
+      "accepted"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "base": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "remove": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "insert": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "index",
+            "id"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "index": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "id": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "accepted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

@@ -2,6 +2,7 @@
  * @see ../../🟦️.ts (`startAdmissionBrokerV1`, `Policy.bounds.runningSilenceMilliseconds`, `rescueStalled`)
  * @see ../../🦀️.rs (the scheduler reports `rss` every second) */
 import Ajv from "ajv";
+import compilerHeartbeat from "./🔣️compiler-heartbeat.json" with {type:"json"};
 import expiryCases from "./🔣️final-expiry.json" with {type:"json"};
 import {spawn} from "node:child_process";
 import {createConnection} from "node:net";
@@ -14,7 +15,7 @@ const MiB=1<<20,base=requests.requests.valid[0]! as unknown as AdmitRequestV1,pa
 const unit=(crate:string):AdmitRequestV1=>({...base,crate,package:crate,crateTypes:["lib"],target:"host",externs:[],pid:1});
 const history=(units:Readonly<Record<string,number>>)=>new Map<string,readonly UnitObservationV1[]>(Object.entries(units).map(([crate,peak])=>{
  const key=unitKeyV1(unit(crate),pass.profile);
- return [key,[{v:1,key,peakRssBytes:peak*MiB,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]];
+ return [key,[{v:1,key,peakRssBytes:peak*MiB,peakChargedBytes:peak*MiB,pressured:false,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]];
 }));
 const connect=(endpoint:string,request:Record<string,unknown>)=>{
  const socket=createConnection(endpoint),replies:Record<string,unknown>[]=[];let partial="",closed=false;
@@ -27,6 +28,12 @@ const connect=(endpoint:string,request:Record<string,unknown>)=>{
 const eventually=async(check:()=>boolean,limit=6000)=>{const started=Date.now();while(!check()&&Date.now()-started<limit)await new Promise(done=>setTimeout(done,10));return check();};
 const common={available:()=>undefined,warden:()=>"calm" as const,cancels:()=>[]};
 const host:GrowthHostV1={origin:"g1-server",totalMegabytes:32768,availableMegabytes:20000,floorMegabytes:2048,interactiveReserveMegabytes:4096,budgetBasisPoints:9000};
+
+test("the shared heartbeat has no memory or unknown fields",()=>{
+ const ajv=new Ajv({strict:true}),heartbeat=ajv.compile(schema.definitions.HeartbeatV1),rss=ajv.compile(schema.definitions.RssReportV1);
+ for(const row of compilerHeartbeat.samples)expect((row.sample===null?heartbeat:rss)(row.frame)).toBe(true);
+ for(const frame of compilerHeartbeat.invalid)expect(heartbeat(frame)).toBe(false);
+});
 
 test("the policy names the silence bound and both languages have its text with the same placeholders",()=>{
  expect(ADMISSION_POLICY_V1.bounds.runningSilenceMilliseconds).toBeGreaterThan(ADMISSION_POLICY_V1.bounds.stallMilliseconds);
@@ -51,9 +58,12 @@ test("a running unit whose scheduler goes silent is dropped at the bound, its bo
   expect(await eventually(()=>broker.stats().running===0)).toBe(true);
   const alive=connect(broker.endpoint,unit("alive"));
   expect(await eventually(()=>alive.replies.some(reply=>reply.admitted===true))).toBe(true);
-  const beat=setInterval(()=>{if(!alive.closed())alive.socket.write(JSON.stringify({v:1,op:"rss",bytes:50*MiB,chargedBytes:50*MiB})+"\n");},50);
+  const [heartbeat,memory]=compilerHeartbeat.samples.map(row=>row.frame);
+  alive.socket.write(JSON.stringify(memory)+"\n");
+  expect(await eventually(()=>broker.stats().chargedRunningBytes===memory!.chargedBytes)).toBe(true);
+  const beat=setInterval(()=>{if(!alive.closed())alive.socket.write(JSON.stringify(heartbeat)+"\n");},50);
   await new Promise(done=>setTimeout(done,900));clearInterval(beat);
-  expect(alive.closed()).toBe(false);expect(broker.stats().running).toBe(1);
+  expect(alive.closed()).toBe(false);expect(broker.stats()).toMatchObject({running:1,actualRunningBytes:memory!.bytes,chargedRunningBytes:memory!.chargedBytes});
   alive.socket.destroy();
  }finally{lost.socket.destroy();await broker.close();}
 });
@@ -173,7 +183,7 @@ test.skipIf(process.platform==="win32")("a process stopped by SIGSTOP reads as s
 test("a strict final of a broker without a grant that fits the machine is never refused at the queue bound for room that is only not free now: it holds the door and compiles once the free memory reaches its estimate",async()=>{
  for(const row of expiryCases){
   const request={...unit("final"),target:row.target,crateTypes:row.crateTypes,primary:true,emitsLink:true};
-  const key=unitKeyV1(request,pass.profile), observation={v:1 as const,key,peakRssBytes:500*MiB,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0};
+  const key=unitKeyV1(request,pass.profile), observation={v:1 as const,key,peakRssBytes:500*MiB,peakChargedBytes:500*MiB,pressured:false,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0};
   let availableNow=0;const lines:string[]=[];
   const broker=await startAdmissionBrokerV1({physicalBytes:8192*MiB,reserveBytes:0,strictFinals:true,history:new Map([[key,[observation]]]),...common,available:()=>availableNow*MiB,log:line=>lines.push(line),waits:{publishMilliseconds:20,progressMilliseconds:60000},bounds:{queueMilliseconds:150}});
   broker.registerPass(pass); const client=connect(broker.endpoint,request);

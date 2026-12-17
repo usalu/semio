@@ -1,0 +1,1 @@
+import assert from "node:assert/strict";import {readFile,writeFile} from "node:fs/promises";import {plannedEdits} from "./stage-table-rip-mounted-test.mjs";const [path,before,after]=plannedEdits[0];assert.equal(await readFile(path,"utf8"),before);await writeFile(path,after);console.log("Mounted isolated table-rip workshop test.");

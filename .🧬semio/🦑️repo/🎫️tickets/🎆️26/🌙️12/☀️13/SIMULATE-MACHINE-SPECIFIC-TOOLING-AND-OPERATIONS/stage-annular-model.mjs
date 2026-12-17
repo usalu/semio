@@ -1,0 +1,16 @@
+import fs from 'node:fs/promises';import {createPatch} from '/Users/ueli/Documents/semio/node_modules/diff/libesm/index.js';
+const base='/Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/';let patches=[];
+const rep=(s,a,b)=>{if(s.split(a).length!==2)throw Error('anchor: '+a);return s.replace(a,b)};async function edit(p,f){let s=await fs.readFile(base+p,'utf8');patches.push(createPatch(p,s,f(s)));}
+await edit('🧬️schema/📸️snapshot/📐️document-records/🦀️.rs',s=>{
+ s=rep(s,'    /// 🪚️ A band blade following three authored points on the stock top.','    /// 🕳️ An annular cutter extracts a cylindrical core through a declared material.\n    AnnularDrill { outer_radius: f64, wall_thickness: f64, stroke_depth: f64, required_material: StockMaterial, pose: Pose },\n    /// 🪚️ A band blade following three authored points on the stock top.');
+ s=rep(s,'            ProcessMeasure::BandSawCurve { .. } => "bandSawCurve",','            ProcessMeasure::BandSawCurve { .. } => "bandSawCurve",\n            ProcessMeasure::AnnularDrill { .. } => "annularDrill",');return rep(s,' | ProcessMeasure::BandSawCurve { pose, .. } => pose,',' | ProcessMeasure::BandSawCurve { pose, .. } | ProcessMeasure::AnnularDrill { pose, .. } => pose,');
+});
+await edit('🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs',s=>{
+ s=rep(s,'use super::document_records::{ProcessMeasure, WorkingSolid};','use super::document_records::{ProcessMeasure, StockMaterial, WorkingSolid};');
+ s=rep(s,'    /// 🪚️ Blade and saw capacity parameter ids for a three-point contour.','    /// 🕳️ Cutter diameter, wall and stroke parameters for an exact declared material.\n    AnnularDrill { diameter: String, wall_thickness: String, stroke_depth: String, required_material: StockMaterial },\n    /// 🪚️ Blade and saw capacity parameter ids for a three-point contour.');
+ let a='            Self::BandSawCurve { kerf';let i=s.indexOf(a);if(i<0)throw Error('requirements');s=s.slice(0,i)+'            Self::AnnularDrill { diameter, wall_thickness, stroke_depth, .. } => vec![(diameter, Length), (wall_thickness, Length), (stroke_depth, Length)],\n'+s.slice(i);
+ s=rep(s,'    AirBend,\n', '    AirBend,\n    AnnularDrill,\n');
+ return rep(s,'            MeasureRecipe::AirBend { .. } => MeasureKind::AirBend,','            MeasureRecipe::AirBend { .. } => MeasureKind::AirBend,\n            MeasureRecipe::AnnularDrill { .. } => MeasureKind::AnnularDrill,');
+});
+await edit('🧬️schema/💡️inferences/🦀️.rs',s=>{let a='        MeasureRecipe::BandSawCurve { kerf';let i=s.indexOf(a);if(i<0)throw Error('builder');s=s.slice(0,i)+'        MeasureRecipe::AnnularDrill { diameter, wall_thickness, stroke_depth, required_material } => ProcessMeasure::AnnularDrill { outer_radius: value(diameter) / 2.0, wall_thickness: value(wall_thickness), stroke_depth: value(stroke_depth), required_material: *required_material, pose: Pose::default() },\n'+s.slice(i);return rep(s,' | ProcessMeasure::BandSawCurve { pose, .. } => pose,',' | ProcessMeasure::BandSawCurve { pose, .. } | ProcessMeasure::AnnularDrill { pose, .. } => pose,');});
+await fs.writeFile(new URL('./annular-model.patch',import.meta.url),patches.join(''));console.log('annular model staged');

@@ -1,0 +1,11 @@
+{
+  "keypresses": 3,
+  "appCallsPerKeypress": [
+    1,
+    1,
+    1
+  ],
+  "paletteMatches": 0,
+  "trustedPasteEvents": 3,
+  "commandAndUndoStepsPassed": true
+}

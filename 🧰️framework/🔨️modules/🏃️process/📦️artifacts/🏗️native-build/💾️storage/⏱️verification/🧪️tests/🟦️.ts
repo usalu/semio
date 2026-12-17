@@ -2,7 +2,6 @@ import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {Database} from "bun:sqlite";
 import {AsyncResource} from "node:async_hooks";
-import {createNativePhysicalGateV1} from "../../🍎️image/📡️roster/🟦️.ts";
 import {bindNativeStorageVerificationObservationV1,createNativeStorageVerificationTimingsV1,observeNativeStorageVerificationAwaitV1,withNativeStorageVerificationObservationV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import vectors from "./🔣️.json" with {type:"json"};
@@ -26,24 +25,6 @@ test("verification timing isolates retained asynchronous readers and preserves c
   await first;expect(await rejected).toBe(reason);await late!();
   expect({...mounted.stats(),...fixed.stats()}).toEqual(vectors.settled);
  }finally{a.resolve();b.resolve();db.close();}
-});
-
-test("native gate reports existing full, joined and cached checks without extra calls",async()=>{
- let now=0,cheap=0,full=0;const timing=createNativeStorageVerificationTimingsV1(()=>now),gate=createNativePhysicalGateV1(()=>now),deferred=Promise.withResolvers<void>();
- await withNativeStorageVerificationObservationV1("mounted-image",timing.observe,async()=>{
-  const call=()=>gate.run(500,()=>{cheap++;},()=>{full++;return deferred.promise;});
-  const first=call();now=9;const joined=call();
-  try{
-   const during=timing.stats()["mounted-image"]!;
-   expect(during.physicalGateVerify).toEqual({started:1,active:1,milliseconds:9});
-   expect(during.physicalGateJoin).toEqual({started:1,active:1,milliseconds:0});
-  }finally{now=10;deferred.resolve();await first;await joined;}
-  await call();
- });
- const stats=timing.stats()["mounted-image"]!;
- expect(verify(timing.stats())).toBe(true);
- expect(Object.fromEntries(Object.keys(vectors.gate).map(phase=>[phase,stats[phase]!.started]))).toEqual(vectors.gate);
- expect(full).toBe(1);expect(cheap).toBe(3);
 });
 
 test("a diagnostic refusal cannot alter the verified result or replace a primary error",async()=>{

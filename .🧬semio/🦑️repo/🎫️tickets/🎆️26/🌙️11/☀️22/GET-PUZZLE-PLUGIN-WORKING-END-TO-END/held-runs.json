@@ -1,0 +1,72 @@
+[
+ {
+  "name": "im12-3d-14.log",
+  "args": [
+   "bash",
+   "/home/deck/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/nat-native-tests.sh",
+   "/home/deck/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/🗑️generated/im12-3d-14.log",
+   "5000",
+   "--manifest-path",
+   "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/Cargo.toml",
+   "-p",
+   "semio-s-artifact-puzzle-3d-editor",
+   "--test",
+   "editor-budgets",
+   "a_large_import_streams",
+   "--",
+   "--nocapture"
+  ],
+  "cwd": "/home/deck/semio",
+  "jobs": "2"
+ },
+ {
+  "name": "split13-t5d.log",
+  "args": [
+   "bash",
+   "./nat-native-tests.sh",
+   "/home/deck/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/🗑️generated/split13-t5d.log",
+   "3500",
+   "--manifest-path",
+   "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/Cargo.toml",
+   "--no-fail-fast",
+   "-p",
+   "semio-s-artifact-puzzle-5d-interaction",
+   "-p",
+   "semio-s-artifact-puzzle-5d-v1-unit-tests"
+  ],
+  "cwd": "/home/deck/semio",
+  "jobs": null
+ },
+ {
+  "name": "split13-t2d.log",
+  "args": [
+   "bash",
+   "./nat-native-tests.sh",
+   "/home/deck/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/🗑️generated/split13-t2d.log",
+   "3500",
+   "--manifest-path",
+   "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.toml",
+   "--no-fail-fast",
+   "-p",
+   "semio-s-artifact-puzzle-2d-literal-id-inverse",
+   "-p",
+   "semio-s-artifact-puzzle-2d-node-preparation",
+   "-p",
+   "semio-s-artifact-puzzle-2d-edge-preparation",
+   "-p",
+   "semio-s-artifact-puzzle-2d-kit",
+   "-p",
+   "semio-s-artifact-puzzle-2d-selection-tests",
+   "-p",
+   "semio-s-artifact-puzzle-2d-mut-any-10",
+   "-p",
+   "semio-s-artifact-puzzle-2d-text-inverse",
+   "-p",
+   "semio-s-artifact-puzzle-2d-connect-handles-preparation",
+   "-p",
+   "semio-s-artifact-puzzle-2d-tests"
+  ],
+  "cwd": "/home/deck/semio",
+  "jobs": null
+ }
+]

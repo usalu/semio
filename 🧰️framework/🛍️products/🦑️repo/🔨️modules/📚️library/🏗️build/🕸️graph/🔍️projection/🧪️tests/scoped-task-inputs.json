@@ -1,0 +1,223 @@
+{
+  "rows": [
+    {
+      "name": "literalAndEnvironment",
+      "inputs": [
+        "{projectRoot}/input.txt",
+        {
+          "env": "MODE"
+        },
+        {
+          "fileset": "!{workspaceRoot}/ignored/**/*"
+        }
+      ],
+      "expected": [
+        {
+          "kind": "file",
+          "exclude": false,
+          "pattern": "app/input.txt"
+        },
+        {
+          "kind": "environment",
+          "name": "MODE"
+        },
+        {
+          "kind": "file",
+          "exclude": true,
+          "pattern": "ignored/**/*"
+        }
+      ]
+    },
+    {
+      "name": "localNamed",
+      "inputs": [
+        "local"
+      ],
+      "ownerGroups": {
+        "local": [
+          "leaf",
+          {
+            "input": "leaf"
+          }
+        ],
+        "leaf": [
+          "{projectRoot}/nested/**/*"
+        ]
+      },
+      "globalGroups": {
+        "leaf": [
+          "{workspaceRoot}/shadowed"
+        ]
+      },
+      "expected": [
+        {
+          "kind": "file",
+          "exclude": false,
+          "pattern": "app/nested/**/*"
+        },
+        {
+          "kind": "file",
+          "exclude": false,
+          "pattern": "app/nested/**/*"
+        }
+      ]
+    },
+    {
+      "name": "empty",
+      "inputs": [],
+      "expected": []
+    },
+    {
+      "name": "defaultInputs",
+      "expected": [{"kind":"file","exclude":false,"pattern":"app/**/*"}]
+    },
+    {
+      "name": "globalNamed",
+      "inputs": [
+        "global"
+      ],
+      "globalGroups": {
+        "global": [
+          "{workspaceRoot}/configuration"
+        ]
+      },
+      "expected": [{"kind":"file","exclude":false,"pattern":"configuration"}]
+    },
+    {
+      "name": "globalLiteralCollision",
+      "inputs": [
+        "{projectRoot}/input.txt"
+      ],
+      "globalGroups": {
+        "{projectRoot}/input.txt": [
+          "{workspaceRoot}/configuration"
+        ]
+      },
+      "expected": [{"kind":"file","exclude":false,"pattern":"configuration"}]
+    },
+    {
+      "name": "globalNestedOwnerShadow",
+      "inputs": [{"input":"workspace"}, "workspace", {"input":"default"}],
+      "ownerGroups": {"leaf":[{"env":"MODE"}]},
+      "globalGroups": {"workspace":["leaf"],"leaf":[{"runtime":"opaque global declaration"}]},
+      "expected": [
+        {"kind":"environment","name":"MODE"},
+        {"kind":"environment","name":"MODE"},
+        {"kind":"file","exclude":false,"pattern":"app/**/*"}
+      ]
+    },
+    {
+      "name": "globalCrossOwner",
+      "inputs": ["workspace"],
+      "globalGroups": {"workspace":[{"input":"default","projects":["lib"]}]},
+      "fallback": true
+    },
+    {
+      "name": "globalLocalCycle",
+      "inputs": ["workspace"],
+      "ownerGroups": {"leaf":["workspace"]},
+      "globalGroups": {"workspace":["leaf"]},
+      "fallback": true
+    },
+    {
+      "name": "outsideOwner",
+      "inputs": [
+        {
+          "input": "default",
+          "projects": [
+            "lib"
+          ]
+        }
+      ],
+      "fallback": true
+    },
+    {
+      "name": "caret",
+      "inputs": [
+        "^default"
+      ],
+      "fallback": true
+    },
+    {
+      "name": "closure",
+      "inputs": [
+        "local"
+      ],
+      "ownerGroups": {
+        "local": [
+          {
+            "closureRef": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "fallback": true
+    },
+    {
+      "name": "dependencyOutputs",
+      "inputs": [
+        {
+          "dependentTasksOutputFiles": "**/*"
+        }
+      ],
+      "expected": [{"kind":"dependency-outputs"}]
+    },
+    {
+      "name": "external",
+      "inputs": [
+        {
+          "externalDependencies": [
+            "zeta",
+            "@scope/package",
+            "alpha"
+          ]
+        }
+      ],
+      "expected": [{"kind":"external","names":["@scope/package","alpha","zeta"]}]
+    },
+    {
+      "name": "runtime",
+      "inputs": [
+        {
+          "runtime": "irrelevant command"
+        }
+      ],
+      "expected": [{"kind":"runtime","command":"irrelevant command"}]
+    },
+    {
+      "name": "localCycle",
+      "inputs": [
+        "local"
+      ],
+      "ownerGroups": {
+        "local": [
+          "local"
+        ]
+      },
+      "fallback": true
+    },
+    {
+      "name": "cancelled",
+      "inputs": [
+        "{projectRoot}/input.txt"
+      ],
+      "cancelled": true
+    }
+  ],
+  "live": {
+    "generation": 19,
+    "head": "d57a9895b167c47a54102b5d223f603e9af329c24e6c3d73d1692cd4bf0f8a62",
+    "manifest": "660e41a41adc5c492ba25d634f64070a0e84db46c900badd1fb4fda0438c91bf",
+    "assembly": "793bdb60787d68c16a5f81e6b3cfb235de195a91ea06d51d170ca33bbb367850",
+    "owner": "@semio-tech/framework-process",
+    "target": "test-agent-sessions",
+    "configuration": "release",
+    "frame": "2b6c9ac47d510a812d14d83ef524cab9c3886f0cb51aebcf8ffd563be6fadf3d",
+    "expected": [
+      {
+        "kind": "file",
+        "exclude": false,
+        "pattern": "🧰️framework/🔨️modules/🏃️process/**/*"
+      }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "policy"],
+  "properties": {
+    "version": {"const": 1},
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["progressMilliseconds", "stageDeadlineMilliseconds", "queueDeadlineMilliseconds"],
+      "properties": {
+        "progressMilliseconds": {"type": "integer", "minimum": 1},
+        "stageDeadlineMilliseconds": {"type": "integer", "minimum": 1},
+        "queueDeadlineMilliseconds": {"type": "integer", "minimum": 1}
+      }
+    }
+  },
+  "const": {
+    "version": 1,
+    "policy": {
+      "progressMilliseconds": 60000,
+      "stageDeadlineMilliseconds": 21600000,
+      "queueDeadlineMilliseconds": 1800000
+    }
+  }
+}

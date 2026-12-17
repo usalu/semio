@@ -10,7 +10,7 @@ use semio_framework_job::InteractiveJob;
 use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcCell2d, WfcDirection2d, WfcHeuristic2d, WfcPinnedCell2d, WfcRestart2d, WfcRestartKind2d, WfcSolver2d, WfcTile2d, WfcTileMedia2d};
 
 fn tile(id: &str, weight: f64) -> WfcTile2d {
-    WfcTile2d { id: id.into(), label: None, weight, media: WfcTileMedia2d::default() }
+    WfcTile2d { id: id.into(), label: None, weight, media: WfcTileMedia2d::default(), symmetry: Default::default() }
 }
 
 /// 🧩️ Two tiles that may sit beside each other in either canonical direction — always solvable.

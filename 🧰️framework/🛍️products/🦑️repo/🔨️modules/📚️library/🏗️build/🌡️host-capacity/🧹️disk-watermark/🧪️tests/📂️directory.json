@@ -1,0 +1,5 @@
+[
+  {"free": 150, "need": 50, "outcome": "clear"},
+  {"free": 149, "need": 50, "outcome": "no-controller"},
+  {"free": 99, "need": 0, "outcome": "no-controller"}
+]

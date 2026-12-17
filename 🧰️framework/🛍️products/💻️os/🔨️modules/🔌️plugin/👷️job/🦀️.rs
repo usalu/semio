@@ -552,6 +552,17 @@ pub fn agent_lane_uncarried_lanes(publication: &AgentLanePublication<'_>) -> Vec
         | Effect::DocumentRead { .. }
         | Effect::DocumentWrite { .. }
         | Effect::LinkResolve { .. }
+        | Effect::HostRequestCompletionAck { .. }
+        | Effect::DocumentOriginalOpen { .. }
+        | Effect::DocumentOriginalPoll { .. }
+        | Effect::DocumentOriginalRead { .. }
+        | Effect::DocumentOriginalClose { .. }
+        | Effect::DocumentOriginalAbandon { .. }
+        | Effect::DocumentOriginalUploadOpen { .. }
+        | Effect::DocumentOriginalUploadPoll { .. }
+        | Effect::DocumentOriginalUploadPage { .. }
+        | Effect::DocumentOriginalUploadCommit { .. }
+        | Effect::DocumentOriginalUploadCancel { .. }
         | Effect::RegistryQuery { .. }
         | Effect::IoCompose { .. }
         | Effect::CacheDerive { .. }

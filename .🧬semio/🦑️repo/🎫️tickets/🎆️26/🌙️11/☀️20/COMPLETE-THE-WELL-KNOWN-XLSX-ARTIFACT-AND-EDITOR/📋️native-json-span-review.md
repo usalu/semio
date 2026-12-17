@@ -1,0 +1,7 @@
+# Native JSON Span Review
+
+In the staged `🗑️generated/native-json/source-spans.rs:125–128`, the number path calls only `syntax_step`, with no finite numeric conversion during the full-document scan. The cold `serde_json::Value` decoder rejects overflow such as `1e9999` even in an overwritten duplicate field. The staged header validates only winning origin spans, so an overflow in a discarded root value can pass. Every number needs serde-equivalent validation, including ignored and overwritten subtrees, and winning cell numbers need finite conversion before publication; any conversion work must be funded.
+
+In staged `source-grammar.rs:82–90`, a child lexer refusal sets `self.refused = true` while returning the child failure unchanged. The non-pending grammar demand reserves the pending token slot but not the grammar refusal flag; the failure progress therefore omits the grammar’s own metadata write. The header’s separate flag charge is a different write. Reserve and report that flag on the grammar error path, preserving any child progress.
+
+The original source check in `source-spans.rs:67–69, 91–94` binds only pointer and length. It cannot detect mutation or replacement at the same address and length between calls. The surrounding owner must guarantee immutable original bytes for the cursor’s entire lifetime, or provide an independently validated content/generation authority. `IssuedCells` ties the subslice to the header’s pointer, length and offset but inherits the same requirement.

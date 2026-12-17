@@ -7,10 +7,12 @@ def decide(case,policy):
         return {"facts":None,"finding":None}
     hung=sum(1 for p in case["processes"] if p["ageSeconds"]>=policy["hungAgeSeconds"] and program(p["command"]) in policy["hungPrograms"])
     helpers=sum(1 for p in case["processes"] if program(p["command"])==policy["helperProgram"])
-    images=case["attachedImages"]
+    cancelled=case.get("cancelled",False)
+    probe="failed" if cancelled else case["list"]
+    images=None if cancelled else case["attachedImages"]
     orphans=None if images is None else max(0,helpers-images)
-    facts={"probe":case["list"],"probeSeconds":policy["listProbeSeconds"],"hungProcesses":hung,"orphanImageHelpers":orphans}
-    if case["list"]=="timedOut":
+    facts={"probe":probe,"probeSeconds":policy["listProbeSeconds"],"hungProcesses":hung,"orphanImageHelpers":orphans}
+    if probe=="timedOut":
         finding=["host.disk-arbitration-wedged","error"]
     elif hung>=policy["hungProcessesWarn"] or (orphans is not None and orphans>=policy["orphanImageHelpersWarn"]):
         finding=["host.disk-arbitration-hung-processes","warn"]

@@ -355,8 +355,8 @@ pub fn set_component_compile_worker(program: PathBuf) {
 /// 🧪️ A unit-test binary is not `semio-os-mcp` and has no `compile-component` subcommand, so under
 /// `cfg(test)` the worker is this test binary running exactly [`ISOLATED_COMPILE_TEST_ENTRY`], which
 /// reads the worker inputs from its environment.
-#[cfg(test)]
-pub(crate) const ISOLATED_COMPILE_TEST_ENTRY: &str = "workspace::quick::isolated_compile_worker_entry";
+#[cfg(feature = "testkit")]
+pub(crate) const ISOLATED_COMPILE_TEST_ENTRY: &str = "workspace_quick::isolated_compile_worker_entry";
 
 #[cfg(any(test, feature = "testkit"))]
 pub const ISOLATED_COMPILE_TEST_ENGINE: &str = "SEMIO_ISOLATED_COMPILE_ENGINE";
@@ -478,10 +478,17 @@ impl CompileFlight {
         if let Some(system_root) = std::env::var_os("SYSTEMROOT") {
             command.env("SYSTEMROOT", system_root);
         }
-        #[cfg(not(test))]
-        command.arg("compile-component").arg("--engine").arg(&target.engine).arg("--out").arg(&target.cache_path).arg("--component-bytes").arg(bytes.len().to_string());
-        #[cfg(test)]
-        command.args([ISOLATED_COMPILE_TEST_ENTRY, "--exact", "--test-threads=1"]).env(ISOLATED_COMPILE_TEST_ENGINE, &target.engine).env(ISOLATED_COMPILE_TEST_OUT, &target.cache_path).env(ISOLATED_COMPILE_TEST_BYTES, bytes.len().to_string());
+        #[cfg(feature = "testkit")]
+        let use_test_worker = COMPONENT_COMPILE_WORKER.get().is_none();
+        #[cfg(not(feature = "testkit"))]
+        let use_test_worker = false;
+        #[cfg(feature = "testkit")]
+        if use_test_worker {
+            command.args([ISOLATED_COMPILE_TEST_ENTRY, "--exact", "--test-threads=1"]).env(ISOLATED_COMPILE_TEST_ENGINE, &target.engine).env(ISOLATED_COMPILE_TEST_OUT, &target.cache_path).env(ISOLATED_COMPILE_TEST_BYTES, bytes.len().to_string());
+        }
+        if !use_test_worker {
+            command.arg("compile-component").arg("--engine").arg(&target.engine).arg("--out").arg(&target.cache_path).arg("--component-bytes").arg(bytes.len().to_string());
+        }
         let mut worker = command
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::null())

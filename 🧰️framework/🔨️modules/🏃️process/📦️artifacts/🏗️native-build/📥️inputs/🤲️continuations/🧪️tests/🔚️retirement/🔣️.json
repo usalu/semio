@@ -1,0 +1,6 @@
+{"settleMilliseconds":1500,"cases":[
+{"name":"closing every continuation transaction lets the retained frame of the plan owner settle","retire":["inputs","plan"],"inputsFail":false,"settles":true},
+{"name":"closing only the pass transaction leaves the plan owner frame and its lifetime parked forever","retire":["inputs"],"inputsFail":false,"settles":false},
+{"name":"a failing pass transaction still releases the plan owner and rethrows its failure","retire":["inputs","plan"],"inputsFail":true,"settles":true},
+{"name":"closing only the plan transaction settles when no pass owner exists","retire":["plan"],"inputsFail":false,"settles":true}
+]}

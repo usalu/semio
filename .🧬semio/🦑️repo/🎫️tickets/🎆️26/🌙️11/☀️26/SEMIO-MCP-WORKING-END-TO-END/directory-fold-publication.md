@@ -1,0 +1,5 @@
+# Directory Fold Publication
+
+Publication consults the partition's recorded case mode and scans a fold-safe tree with the current bounded, cancellable fold owner before measuring it. The public TypeScript barrel exports the current fold functions directly and no longer names removed partition helpers. The existing fold fixture test now uses the current name guard and tests the actual backend publication and cancellation.
+
+The test initially failed to import the removed publication helper. After the change, the neutral collision census and tree fixtures agree with the independent Python oracle, and the publication and cancellation test passes: three tests, 45 assertions. The public barrel also imports successfully. Running the entire existing fold suite produces two additional failures: its Linux allocation expectations require refusal on a folding exchange host, while the current allocator returns fold-safe. Those allocation policy discrepancies are outside this importer repair. No Rust build was run.

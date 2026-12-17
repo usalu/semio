@@ -1,0 +1,32 @@
+[
+  {
+    "verb": "cancelEvaluation",
+    "window": "norm-en1990-checks",
+    "owner": "window:norm-en1990-checks",
+    "requiresCurrentSnapshot": true
+  },
+  {
+    "verb": "cancelEvaluation",
+    "window": "norm-en1990-viewport",
+    "owner": "window:norm-en1990-viewport",
+    "requiresCurrentSnapshot": true
+  },
+  {
+    "verb": "cancelEvaluation",
+    "window": null,
+    "owner": "instance:main",
+    "requiresCurrentSnapshot": true
+  },
+  {
+    "verb": "evaluateUnits",
+    "window": "norm-en1990-checks",
+    "owner": null,
+    "requiresCurrentSnapshot": true
+  },
+  {
+    "verb": "setSelectedCheckId",
+    "window": "norm-en1990-checks",
+    "owner": null,
+    "requiresCurrentSnapshot": false
+  }
+]

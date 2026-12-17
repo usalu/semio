@@ -39,7 +39,7 @@ for(const vector of cases)test("inventory receipt "+vector.mode,async()=>{
   readForgottenPathsV1:()=>({paths:new Map(),listings:new Map()}),rowsForgottenV1:()=>false,forgetPersistedPathsV1:async()=>true,readAdmissionMemoV1:async()=>{sample("memo-read");return{admission,observations:[1,2],owners:[],close:async()=>{}};},
   selectedAdmissionFactsV1:{entries:()=>[],suffixes:()=>[],seed:()=>undefined},ownersOfAdmissionMemoV1:()=>[],
   observation:{sourceAnalysisCountersV1:()=>({}),captureObservedSourceInputsV1:async(read:()=>Promise<unknown>)=>({value:await read(),observations:[3]}),settleObservedComputationV1:async(run:()=>Promise<unknown>)=>{sample("scoped-discovery");return run();}},
-  closeBuildOwnerAdmissionV1:async(_selection:unknown,_registry:unknown,observe:(owner:unknown,targets:unknown,inputs:unknown)=>Promise<unknown>)=>{
+  admitSelectedBuildOwnersV1:async(_selection:unknown,_registry:unknown,observe:(owner:unknown,targets:unknown,inputs:unknown)=>Promise<unknown>)=>{
    await observe(owner,[],[]);
    if(vector.mode==="write-completed"){
     expect(describeSliceReadStepV1()?.phase).toContain("1 completed owner checks");
@@ -49,7 +49,7 @@ for(const vector of cases)test("inventory receipt "+vector.mode,async()=>{
    return admission;
   },
   observeOwnerFactsMemoizedV1:async(input:{observe:()=>Promise<unknown>;outcome?:(kind:string)=>void})=>{if(vector.mode==="hit"){input.outcome?.("memo");return {};}input.outcome?.("discovery");return input.observe();},isOwnerRegistryInvalidationV1:()=>false,checkScriptInvocation:()=>signals.signal.throwIfAborted(),
-  writeAdmissionMemoV1:async()=>{sample("memo-publish");if(vector.mode==="memo-over-size")return false;if(vector.mode==="write-completed")return true;if(vector.mode==="cancel")signals.abort(cause);throw Error("write refused");},
+  writeAdmissionMemoV1:async(_path:unknown,_memo:unknown,_limit:unknown,signal:unknown)=>{expect(signal).toBe(signals.signal);sample("memo-publish");if(vector.mode==="memo-over-size")return false;if(vector.mode==="write-completed")return true;if(vector.mode==="cancel")signals.abort(cause);throw Error("write refused");},
   packAdmissionMemoV1:(v:unknown)=>v,sharedPackedRowStoreV1:()=>undefined,graphSnapshotPolicyV1:{maximumSnapshotBytes:4096},timing:()=>undefined,
   workspaceBuildFilesV1:async()=>{sample("catalog");return admission.files;},buildGraphMembersV1:(files:string[])=>files,inventoryDirectoriesV1:new WeakMap(),
   buildGraphMembershipV1:async()=>{sample("membership-hash");return "digest";},buildGraphSourceFactsHoldV1:async()=>false,
@@ -112,7 +112,7 @@ for(const vector of owners)test("active admission lookup "+vector.mode,async()=>
    memoAttempt++;await Promise.resolve();now=vector.discoveryAt;return vector.mode==="memo-hit";
   },
   observation:{sourceAnalysisCountersV1:()=>({}),captureObservedSourceInputsV1:async(read:()=>Promise<unknown>)=>({value:await read(),observations:[3]}),settleObservedComputationV1:(run:()=>Promise<unknown>)=>run(),retainObservedRowsV1:()=>undefined},
-  closeBuildOwnerAdmissionV1:async(_selection:unknown,_registry:unknown,observe:(owner:unknown,targets:unknown,inputs:unknown)=>Promise<unknown>)=>{const value=await observe({name:owner},[],[]);expect(read()?.activeOwner).toBeUndefined();expect(read()?.active.completedOwners).toBe(1);if(vector.verified)await observe({name:owner},[],[]);return value;},
+  admitSelectedBuildOwnersV1:async(_selection:unknown,_registry:unknown,observe:(owner:unknown,targets:unknown,inputs:unknown)=>Promise<unknown>)=>{const value=await observe({name:owner},[],[]);expect(read()?.activeOwner).toBeUndefined();expect(read()?.active.completedOwners).toBe(1);if(vector.verified)await observe({name:owner},[],[]);return value;},
   ownerFactsMemoV1:new Map([[scope+"\0v\0"+ownerQuestionSuffixV1(owner,[],{half:"targets",effects:{requested:false,names:[],carets:[],projects:[],entries:[]},commands:{resources:{},generated:{},closures:{}}}),{facts,rows:[{kind:"file",path:"kept.ts",fact:{}}]}]]),rememberOwnerFactsV1:()=>undefined,
   isOwnerRegistryInvalidationV1:()=>false,checkScriptInvocation:()=>signal.signal.throwIfAborted(),
   writeAdmissionMemoV1:async()=>{expect(read()?.activeOwner).toBeUndefined();return true;},packAdmissionMemoV1:(v:unknown)=>v,sharedPackedRowStoreV1:()=>undefined,graphSnapshotPolicyV1:{maximumSnapshotBytes:4096},timing:()=>undefined,

@@ -10,6 +10,7 @@ import{nativeWindowsSystemHostPortV1}from"./🪟️host/🟦️.ts";
 import type{NativeWindowsHostPortV1}from"./🪟️host/🟦️.ts";
 import{measureNativeDirectoryUsageV1,measureNativeDirectoryUsageAsyncV1,nativeDirectoryEntryBoundV1,nativeDirectoryUsageV1,createNativeDirectoryUsageV1,type NativeDirectoryUsageV1}from"./📏️usage/🟦️.ts";
 export{nativeDirectoryProtocolV1,observeNativeDirectoryIdentityV1,readNativeDirectoryIdentityV1,measureNativeDirectoryUsageV1,measureNativeDirectoryUsageAsyncV1,nativeDirectoryEntryBoundV1,nativeDirectoryUsageV1,createNativeDirectoryUsageV1};
+export{nativeDirectoryFoldCollisionsV1}from"./🪞️fold/🟦️.ts";
 export type{NativeDirectoryUsageV1};
 export type{NativeDirectoryIdentityV1,NativeDirectoryLayoutV1,NativeDirectoryPlatformPortV1,NativeDirectoryRecoveryV1,NativeDirectoryStateV1};
 const schema=nativeDirectorySchemaV1,protocol=nativeDirectoryProtocolV1(),same=sameNativeDirectoryIdentityV1;
@@ -58,26 +59,17 @@ export function exchangeNativeDirectoriesV1(first:string,second:string,port:Nati
  return Object.freeze(after);
 }
 
-/** 🔠️ Reports whether a partition holds case-sensitive content or was declared fold-safe because its Windows host cannot set the per-directory flag without the optional WSL feature. */
+/** 🔠️ Reports whether a partition holds case-sensitive content or was declared fold-safe because its host cannot make it case sensitive (a case-insensitive APFS volume, or Windows without the optional WSL feature). */
 export function nativeDirectoryCaseModeV1(directory:string):"sensitive"|"fold-safe"{return readNativeDirectoryAnchorFileV1(directory).caseFold?"fold-safe":"sensitive";}
-const foldKey=(name:string,map:(text:string)=>string)=>[...name.normalize("NFC")].map(char=>{const folded=map(char);return[...folded].length===1?folded:char;}).join("");
-/** 🪞️ Groups the names a case-folding filesystem would merge: names equal after Unicode normalization and simple lower or upper case mapping; deliberately a superset of what NTFS or APFS merges, so a fold-safe partition never admits a pair that could alias. */
-export function nativeDirectoryFoldCollisionsV1(names:readonly string[]):readonly(readonly string[])[]{
- const classes=new Map<string,Set<string>>(),parent=new Map<string,string>(),find=(name:string):string=>{let root=name;while(parent.get(root)!==root)root=parent.get(root)!;return root;};
- for(const name of names)parent.set(name,name);
- for(const map of[(text:string)=>text.toLowerCase(),(text:string)=>text.toUpperCase()])for(const name of names){const key=foldKey(name,map),seen=classes.get(key)??new Set<string>();for(const other of seen)parent.set(find(name),find(other));seen.add(name);classes.set(key,seen);}
- const groups=new Map<string,string[]>();for(const name of names){const root=find(name),group=groups.get(root)??[];if(!group.includes(name))group.push(name);groups.set(root,group);}
- return Object.freeze([...groups.values()].filter(group=>group.length>1).map(group=>Object.freeze([...group].sort())).sort((a,b)=>a[0]!<b[0]!?-1:1));
-}
 /** 🔠️ Proves that two names differing only by case stay distinct beneath the directory. */
 export function probeNativeDirectoryCaseSensitivityV1(directory:string):boolean{
  const base=join(directory,".case-"+randomBytes(4).toString("hex"));mkdirSync(base,{mode:0o700});
  try{writeFileSync(join(base,protocol.probe[0]!),"");try{writeFileSync(join(base,protocol.probe[1]!),"",{flag:"wx"});}catch(error){if((error as NodeJS.ErrnoException).code==="EEXIST")return false;throw error;}return readdirSync(base).length===2;}finally{rmSync(base,{recursive:true,force:true});}
 }
 function prepareCaseVolume(directory:string,port:NativeDirectoryPlatformPortV1,probe:(directory:string)=>boolean):boolean{
- if(port.kind==="journaled"&&probe(directory))return true;
- port.prepareVolume(directory);
- return probe(directory);
+ const inherited=port.kind==="journaled"&&probe(directory);
+ port.prepareVolume(directory,inherited);
+ return inherited||probe(directory);
 }
 /** 📂️ Proves that a fresh volume can hold case-sensitive content through inheritance or native preparation. */
 export function probeNativeDirectoryCaseCapabilityV1(directory:string,port:NativeDirectoryPlatformPortV1=nativeDirectorySystemPortV1()):boolean{
@@ -96,7 +88,7 @@ export function nativeDirectoryCapacityRefusalV1():Error{return Object.assign(Er
 export function admitNativeDirectoryCapacityV1(value:unknown):Readonly<{remainingBytes:number}>{
  if(validateJsonSchemaSubset(schema.definitions.Admission,value,schema).length)throw Error("Closed directory capacity request required");
  const row=value as Readonly<{filesystemBytes:number;maximumPhysicalBytes:number;reservedBytes:number;usedBytes:number;requestBytes:number}>;
- if(row.requestBytes>row.filesystemBytes||row.usedBytes+row.requestBytes>row.maximumPhysicalBytes||row.reservedBytes+row.requestBytes>row.maximumPhysicalBytes)throw nativeDirectoryCapacityRefusalV1();
+ if(row.requestBytes>row.filesystemBytes||row.usedBytes+row.requestBytes>row.maximumPhysicalBytes||row.reservedBytes+row.requestBytes>row.maximumPhysicalBytes)throw Object.assign(nativeDirectoryCapacityRefusalV1(),{cause:Object.freeze({...row})});
  return Object.freeze({remainingBytes:Math.min(row.maximumPhysicalBytes-row.usedBytes,row.maximumPhysicalBytes-row.reservedBytes)-row.requestBytes});
 }
 
@@ -163,7 +155,14 @@ export function allocateNativeDirectoryV1(input:Readonly<{directory:string;files
  const layout=nativeDirectoryLayoutV1(input.directory),underlying=observeNativeDirectoryIdentityV1(layout.root);let caseFold:"insensitive"|undefined;
  if(readdirSync(layout.root).length)throw Error("Empty original placeholder directory required");
  mkdirSync(layout.volume,{mode:underlying.mode&0o7777});
- try{if(!prepareCaseVolume(layout.volume,port,probe))throw Error(port.kind==="journaled"?protocol.refusals.caseUnverified:protocol.refusals.caseInsensitive);}catch(error){if(port.kind==="journaled"&&(protocol.foldSafeRefusals as readonly string[]).some(key=>(protocol.refusals as Readonly<Record<string,string>>)[key]===(error as Error)?.message))caseFold="insensitive";else{rmSync(layout.volume,{recursive:true,force:true});throw error;}}
+ const volume=port.kind==="journaled"?observeNativeDirectoryIdentityV1(layout.volume):undefined;
+ let caseFailure:{error:unknown}|undefined;
+ try{if(!prepareCaseVolume(layout.volume,port,probe))throw Error(port.kind==="journaled"?protocol.refusals.caseUnverified:protocol.refusals.caseInsensitive);}catch(error){caseFailure={error};}
+ if(volume!==undefined&&!same(observeNativeDirectoryIdentityV1(layout.volume),volume))throw Error(protocol.refusals.caseUnverified,{cause:caseFailure?.error});
+ if(caseFailure){
+  if((protocol.foldSafeRefusals as readonly string[]).some(key=>(protocol.refusals as Readonly<Record<string,string>>)[key]===(caseFailure.error as Error)?.message))caseFold="insensitive";
+  else{rmSync(layout.volume,{recursive:true,force:true});throw caseFailure.error;}
+ }
  const bytes=nativeDirectoryAnchorBytesV1({filesystemBytes:input.filesystemBytes,maximumPhysicalBytes:input.maximumPhysicalBytes,underlying,...(caseFold?{caseFold}:{})}),descriptor=openSync(layout.anchor,constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|(constants.O_NOFOLLOW??0),0o600);let failed=false,failure:unknown;
  try{if(writeSync(descriptor,bytes)!==bytes.length)throw Error("Complete anchor write required");fsyncSync(descriptor);}catch(error){failed=true;failure=error;}
  try{closeSync(descriptor);}catch(error){if(!failed)throw error;}if(failed)throw failure;

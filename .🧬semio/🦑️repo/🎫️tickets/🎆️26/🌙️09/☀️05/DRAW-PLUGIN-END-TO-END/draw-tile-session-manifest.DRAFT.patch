@@ -1,0 +1,32 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts
+@@
+ import { drawSceneNode, paintCompositedLayers, isDecodedImage } from "../🎨️paint/🟦️.ts";
++import { parseCanvas2dRasterSources } from "../🧩️raster-tiles/🟦️.ts";
+@@
+-  private rasterSources(json: string): ReadonlyMap<string, string> {
+-    if (this.parsedRasterSources?.json === json) return this.parsedRasterSources.sources;
+-    const sources = new Map<string, string>();
+-    try {
+-      const pairs: unknown = JSON.parse(json);
+-      if (Array.isArray(pairs)) {
+-        for (const pair of pairs) {
+-          if (!Array.isArray(pair) || pair.length !== 2 || typeof pair[0] !== "string" || typeof pair[1] !== "string" || sources.has(pair[0])) {
+-            sources.clear();
+-            break;
+-          }
+-          sources.set(pair[0], pair[1]);
+-        }
+-      }
+-    } catch {}
+-    this.parsedRasterSources = { json, sources };
+-    return sources;
+-  }
++  private rasterSources(json: string): ReadonlyMap<string, string> {
++    if (this.parsedRasterSources?.json === json) return this.parsedRasterSources.sources;
++    let sources: ReadonlyMap<string, string> = new Map();
++    try { sources = parseCanvas2dRasterSources(json).sources; } catch {}
++    this.parsedRasterSources = { json, sources };
++    return sources;
++  }
+*** End Patch

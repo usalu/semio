@@ -1,0 +1,7 @@
+# Array restore source admission through the Store reply
+
+The earlier isolated authority candidate called three projection-admission methods that do not exist on the repository's `RetainedOwnedProjectionAdmission`. This candidate uses the current demand and work quotes, `admit` with the original effect reply, and the controlled close and recovery paths. The selected source is the exact original worksheet XML and, for restore, the settled inverse draft. A cancellation retires the draft alias before the worksheet alias and leaves the owner available while release is pending. A settled source admission returns Store progress and leaves the authority resident for the next operation.
+
+The pinned Rust fixture passed all 10 tests in run `20261213T095906859Z-25037-ywrfvt`. It includes the mounted exterior comparison, the projected worksheet address after preceding metadata, one-item admission, wrong-issuer handling, cancellation after acquiring one alias, and controlled close recovery. It executes the staged prelude and production XML modules with modeled framework receipts. The isolated fixture model needed its generic projection bounds corrected before the green run. The registered product route still requires an end-to-end native run with the actual receipt implementation.
+
+The source, contract stubs, and runner are under `🗑️generated/store-array-restore-source-reply`. The current clean run used the same stubs and harness carried in the repo tool invocation. No shared product file was changed.

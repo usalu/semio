@@ -1,4 +1,5 @@
 import {rmSync} from "node:fs";
+import {resolve} from "node:path";
 import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
 import {incrementalDirectoriesV1,laneAffinityV1,lanePathsV1,measureLaneSizeV1,readLaneV1,recordLaneSizeV1} from "../../🧵️lane/🟦️.ts";
 import type {LaneIncrementalModeV1} from "../../🧵️lane/🌱️incremental-mode/🟦️.ts";
@@ -41,12 +42,12 @@ export async function admitLaneGrowthV1(options:Readonly<{root:string;lane:strin
  let size=measureForecastV1(paths.base,options.signal);
  const forecast=affinity===undefined?undefined:readForecastV1(options.root,affinity),settled=forecast?.settled,peak=forecast?.peak;
  const ledger=options.ledger??growthReservationDirectoryV1();
- const peers=(volume:ReturnType<typeof measureVolumeV1>)=>{const base=options.raw?.(options.root,options.capacityBytes),hostBound=base!==undefined&&!volume.unmeasured&&!base.unmeasured&&volume.freeBytes<base.freeBytes,at=options.nowMs??Date.now();return{hostBound,...reservedByPeersV1({rows:readGrowthReservationsV1(ledger,at),image:options.root,lane:options.lane,hostBound,nowMs:at})};};
+ const peers=(volume:ReturnType<typeof measureVolumeV1>)=>{const base=options.raw?.(options.root,options.capacityBytes),hostBound=base!==undefined&&!volume.unmeasured&&!base.unmeasured&&volume.freeBytes<base.freeBytes,at=options.nowMs??Date.now();return{hostBound,...reservedByPeersV1({rows:readGrowthReservationsV1(ledger,at),image:resolve(options.root),lane:options.lane,hostBound,nowMs:at})};};
  const state=()=>{const volume=measure(options.root,options.capacityBytes);return{volume,floorBytes:headroomFloorBytesV1(volume.volumeBytes),reserved:peers(volume)};};
  const decide=(now:ReturnType<typeof state>)=>planLaneGrowthV1({volumeBytes:now.volume.volumeBytes,freeBytes:now.volume.freeBytes,floorBytes:now.floorBytes,reservedBytes:now.reserved.reservedBytes,laneBytes:size.bytes,laneIncrementalBytes:size.incrementalBytes,incremental:options.incremental,settledBytes:settled??null,peakBytes:peak??null});
  const commit=async():Promise<boolean>=>{
   const claim=await claimGrowthLedgerV1(ledger,milliseconds=>sleep(milliseconds,options.signal));
-  if(claim===undefined)return true;
+  if(claim===undefined)throw Error("Lane growth reservation ledger is busy / Ledger für Lane-Wachstum ist belegt");
   try{
    const now=state(),verdict=decide(now);
    if(verdict.verdict==="short"){plan=verdict;return false;}

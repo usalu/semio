@@ -2,7 +2,7 @@ import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {chmodSync,copyFileSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {basename,dirname,extname,join,relative as relativePath,resolve,sep} from "node:path";
-import {gateClosureMissingV1,healGateV1,nativePromotionProofV1,nativePromotionHoldsV1,promoteNativeV1,gateCompanionsV1,gateClosureV1,runBootV1,nativeUpgradeHoldV1,rebaseliningV1,bootChannelPolicyV1,diskPressureV1,freeDiskInBackgroundV1,lockHolderV1,clearReplicaTmpV1,startWatchdogV1,bootProgressV1,selfTestScaleV1,pruneRunsV1,selectRunFoldersV1,restoreGateV1,pruneSnapshots,recordBootFaultV1,adoptNativeV1,bootChannelV1,gateNativeV1,refreshGateV1,limitsV1,nativeEngineV1,nativePublicationV1,nativeRecordsV1,nativeSourceDigestsV1,nativeUpgradeV1,publishBootstrapV1,publishNativeV1,stageNativeV1,upgradeNativeFromStoreV1} from "../🟨️.mjs";
+import {gateClosureMissingV1,healGateV1,nativePromotionProofV1,nativePromotionHoldsV1,promoteNativeV1,gateCompanionsV1,gateClosureV1,runBootV1,nativeUpgradeHoldV1,rebaseliningV1,bootChannelPolicyV1,diskPressureV1,freeDiskInBackgroundV1,lockHolderV1,clearReplicaTmpV1,startWatchdogV1,bootProgressV1,selfTestScaleV1,pruneRunsV1,selectRunFoldersV1,restoreGateV1,pruneSnapshots,recordBootFaultV1,adoptNativeV1,bootChannelV1,gateNativeV1,refreshGateV1,sweepRefreshCandidatesV1,limitsV1,nativeEngineV1,nativePublicationV1,nativeRecordsV1,nativeSourceDigestsV1,nativeUpgradeV1,publishBootstrapV1,publishNativeV1,stageNativeV1,upgradeNativeFromStoreV1} from "../🟨️.mjs";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {running,scratch,sourceDirectory,temp,cleanEnvironment,program,readerInstalled,readerSource,fixture} from "./🧰️support.ts";
 
@@ -159,20 +159,30 @@ test("the gate closure equals the import graph of Bun's bundler on the real mesh
  expect(closure(fixture)).toEqual(["a/b.mjs","a/e.mjs","c/d.mjs"]);
  expect(closure(fixture)).toEqual(await graph(fixture));
 });
-/** 🩹️ Pins the self-heal of a dead gate: the closure of the sealed gate is checked by existence on every pass, a missing companion is put back from the sealed gate, and a sealed gate that predates the closure is refreshed from the source of the worktree, so a machine whose gate lost `🛡️detach/🟨️.mjs` heals itself with no operator. */
+/** 🩹️ Pins the self-heal of a dead gate: the closure of the sealed gate is checked by existence on every pass, a missing companion is put back from the sealed gate, and a sealed gate that predates the closure is refreshed from the source of the worktree, so a machine whose gate lost `🧩️gate-closure/🟨️.mjs` heals itself with no operator. */
 test("a gate whose closure lost a companion heals itself: the existence check names the missing file, the sealed gate puts it back and a sealed gate without the closure is refreshed from the source",()=>{
  const meshReal=join(sourceDirectory,"..","🧷️sidecars","🕸️mesh"),from=temp("gate-heal-from"),entry=temp("gate-heal-entry"),mesh=temp("gate-heal-mesh"),environment=cleanEnvironment({SEMIO_FLEET_MESH_DIR:mesh,SEMIO_FLEET_ENTRY_DIR:entry}),bundled=join(from,"mesh-source");
  mkdirSync(join(bundled,"🧬️schema"),{recursive:true});writeFileSync(join(bundled,"🧬️schema","🔣️.json"),readFileSync(join(meshReal,"🧬️schema","🔣️.json")));writeFileSync(join(bundled,"🟨️.mjs"),readFileSync(join(meshReal,"🟨️.mjs")));copyGateCompanions(meshReal,bundled);
  writeFileSync(join(mesh,"mesh.mjs"),"// old\n");writeFileSync(join(mesh,"mesh-schema.json"),"{}\n");
  expect(refreshGateV1({from,environment,entry}).action).toBe("refreshed");
  expect(gateClosureMissingV1({entry,environment})).toEqual({missing:[]});
- rmSync(join(mesh,"🛡️detach"),{recursive:true});
- expect(gateClosureMissingV1({entry,environment})).toEqual({missing:["🛡️detach/🟨️.mjs"]});
+ rmSync(join(mesh,"🧩️gate-closure"),{recursive:true});
+ expect(gateClosureMissingV1({entry,environment})).toEqual({missing:["🧩️gate-closure/🟨️.mjs"]});
  expect(healGateV1({entry,from,environment}).action).toBe("restored");
- expect(existsSync(join(mesh,"🛡️detach","🟨️.mjs"))).toBe(true);expect(gateClosureMissingV1({entry,environment})).toEqual({missing:[]});
- rmSync(join(mesh,"🛡️detach"),{recursive:true});rmSync(join(entry,"gate","🛡️detach"),{recursive:true});
+ expect(existsSync(join(mesh,"🧩️gate-closure","🟨️.mjs"))).toBe(true);expect(gateClosureMissingV1({entry,environment})).toEqual({missing:[]});
+ rmSync(join(mesh,"🧩️gate-closure"),{recursive:true});rmSync(join(entry,"gate","🧩️gate-closure"),{recursive:true});
  expect(gateClosureMissingV1({entry,environment})).toEqual({missing:null});
  expect(healGateV1({entry,from,environment}).action).toBe("refreshed");
- expect(existsSync(join(mesh,"🛡️detach","🟨️.mjs"))).toBe(true);expect(gateClosureMissingV1({entry,environment})).toEqual({missing:[]});
+ expect(existsSync(join(mesh,"🧩️gate-closure","🟨️.mjs"))).toBe(true);expect(gateClosureMissingV1({entry,environment})).toEqual({missing:[]});
  expect(healGateV1({entry,from,environment}).action).toBe("current");
+});
+
+test("the refresh sweep removes only the old .refresh-<12 hex> candidates and leaves fresh and unrelated directories",()=>{
+ const directory=temp("gate-sweep"),now=Date.now(),old=".refresh-0123456789ab",fresh=".refresh-ba9876543210",odd=".refresh-short",other="keep-me";
+ for(const name of [old,fresh,odd,other]){mkdirSync(join(directory,name));writeFileSync(join(directory,name,"f"),"x");}
+ const age=(name:string,ms:number)=>utimesSync(join(directory,name),new Date(now-ms),new Date(now-ms));
+ age(old,600_000);age(fresh,1_000);age(odd,600_000);age(other,600_000);
+ expect(sweepRefreshCandidatesV1(directory,300_000,now)).toBe(1);
+ expect(readdirSync(directory).sort()).toEqual([fresh,other,odd].sort());
+ expect(sweepRefreshCandidatesV1(join(directory,"missing"),1,now)).toBe(0);
 });

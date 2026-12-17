@@ -1,0 +1,11 @@
+{
+ "description": "Whole-image retirement must see every user of the dependency image: links of retained snapshot roots into it count, links elsewhere and dangling names do not. Each case lists snapshot roots (name, node_modules link target relative to the temp base, or null for no link) and the expected users.",
+ "image": "w/.cache/b/d",
+ "cases": [
+  {"id": "sealed-source-snapshot-reads-through-the-image", "roots": [{"name": "s/source-1", "link": "w/.cache/b/d/m/j/412e0d7ffe81bbf15e7a/node_modules"}], "users": ["s/source-1"], "reason": "in use by snapshot-link"},
+  {"id": "link-into-another-image-is-no-user", "roots": [{"name": "s/source-2", "link": "w/.cache/b/o/m/j/aa/node_modules"}], "users": [], "reason": null},
+  {"id": "sibling-name-sharing-the-prefix-is-no-user", "roots": [{"name": "c/abc", "link": "w/.cache/b/dd/m/node_modules"}], "users": [], "reason": null},
+  {"id": "root-without-node-modules-is-no-user", "roots": [{"name": "s/source-3", "link": null}], "users": [], "reason": null},
+  {"id": "two-roots-count-once-per-kind", "roots": [{"name": "s/source-4", "link": "w/.cache/b/d/m/j/x/node_modules"}, {"name": "c/abc", "link": "w/.cache/b/d/m/j/y/node_modules"}], "users": ["s/source-4", "c/abc"], "reason": "in use by snapshot-link"}
+ ]
+}

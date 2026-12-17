@@ -54,3 +54,11 @@ Feature: Styles are a schema-first dimension of the archive
     Given a realistic bounding box and a styled one, and a catalog folder with one style and one rendition
     When the largest relative deviation of an edge is measured and the registry, the rendition and the styles of an asset are read
     Then the deviation is that edge divided by the realistic extent of its axis, the missing rendition is null and the asset is offered in realistic and the style
+
+  @id-complete-matrix
+  @level-quick
+  @mode-differential
+  Scenario: Every catalog asset has every style at every scale
+    Given every manifest asset and its five rendition files
+    When their drawings and volumes are checked at 1:50, 1:100, 1:200 and 1:500
+    Then the manifest offers all six styles and all four scales and each cell has three authored views and a nonempty 3D body

@@ -1,0 +1,133 @@
+{
+  "cases": [
+    {
+      "name": "nothing to reclaim",
+      "plans": [],
+      "expected": {
+        "freedBytes": 0,
+        "consumers": []
+      }
+    },
+    {
+      "name": "sums the removals and ranks the three biggest consumers",
+      "plans": [
+        {
+          "id": "rust-target",
+          "kind": "area",
+          "totalBytes": 32212254720,
+          "retainedBytes": 32212254720,
+          "budgetBytes": null,
+          "overBudgetBytes": 0,
+          "removals": [
+            {
+              "bytes": 2147483648
+            },
+            {
+              "bytes": 1073741824
+            }
+          ],
+          "kept": []
+        },
+        {
+          "id": "deps",
+          "kind": "area",
+          "totalBytes": 5368709120,
+          "retainedBytes": 5368709120,
+          "budgetBytes": null,
+          "overBudgetBytes": 0,
+          "removals": [],
+          "kept": []
+        },
+        {
+          "id": "cas",
+          "kind": "area",
+          "totalBytes": 12884901888,
+          "retainedBytes": 12884901888,
+          "budgetBytes": null,
+          "overBudgetBytes": 0,
+          "removals": [
+            {
+              "bytes": 4294967296
+            }
+          ],
+          "kept": []
+        },
+        {
+          "id": "empty",
+          "kind": "area",
+          "totalBytes": 0,
+          "retainedBytes": 0,
+          "budgetBytes": null,
+          "overBudgetBytes": 0,
+          "removals": [],
+          "kept": []
+        },
+        {
+          "id": "logs",
+          "kind": "area",
+          "totalBytes": 1073741824,
+          "retainedBytes": 1073741824,
+          "budgetBytes": null,
+          "overBudgetBytes": 0,
+          "removals": [],
+          "kept": []
+        }
+      ],
+      "expected": {
+        "freedBytes": 7516192768,
+        "consumers": [
+          {
+            "id": "rust-target",
+            "bytes": 32212254720
+          },
+          {
+            "id": "cas",
+            "bytes": 12884901888
+          },
+          {
+            "id": "deps",
+            "bytes": 5368709120
+          }
+        ]
+      }
+    },
+    {
+      "name": "equal consumers rank by id",
+      "plans": [
+        {
+          "id": "b",
+          "kind": "area",
+          "totalBytes": 1073741824,
+          "retainedBytes": 1073741824,
+          "budgetBytes": null,
+          "overBudgetBytes": 0,
+          "removals": [],
+          "kept": []
+        },
+        {
+          "id": "a",
+          "kind": "area",
+          "totalBytes": 1073741824,
+          "retainedBytes": 1073741824,
+          "budgetBytes": null,
+          "overBudgetBytes": 0,
+          "removals": [],
+          "kept": []
+        }
+      ],
+      "expected": {
+        "freedBytes": 0,
+        "consumers": [
+          {
+            "id": "a",
+            "bytes": 1073741824
+          },
+          {
+            "id": "b",
+            "bytes": 1073741824
+          }
+        ]
+      }
+    }
+  ]
+}

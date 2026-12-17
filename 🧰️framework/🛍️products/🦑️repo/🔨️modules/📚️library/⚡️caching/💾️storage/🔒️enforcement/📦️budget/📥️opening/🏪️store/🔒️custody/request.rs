@@ -2,7 +2,7 @@
 
 use crate::{GraphStoreLeaseKeys,GraphStoreRead};
 use semio_framework_repo_cache_store::{named_entry,observation_error,read_charge_record,Charge,GraphReservationError};
-use semio_framework_process_lease_transaction::{LeaseTransactionError,QueueRegistration,QueuedRead};
+use semio_framework_process_lease_transaction::{LeaseTransactionError,NamespaceFenceError,QueueRegistration,QueuedRead,require_namespace_open};
 use std::path::Path;
 use std::sync::atomic::{AtomicU64,Ordering};
 use std::time::{Duration,Instant};
@@ -11,17 +11,13 @@ static SERIAL: AtomicU64 = AtomicU64::new(0);
 
 /// 💽️ Selects the declared native partition backend.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum GraphStoreBackend { Directory, Mounted }
+pub enum GraphStoreBackend { Directory }
 
 impl GraphStoreBackend {
     fn observe(self, grants: &crate::GraphImageReadLeases<'_>, filesystem: u64, capacity: u64,
         _deadline: Instant, cancelled: &dyn Fn() -> bool) -> Result<crate::GraphAttachment, GraphReservationError> {
         match self {
             Self::Directory => grants.observe_directory(filesystem, capacity, cancelled),
-            #[cfg(target_os = "macos")]
-            Self::Mounted => grants.observe_mounted(filesystem, capacity, _deadline, cancelled),
-            #[cfg(not(target_os = "macos"))]
-            Self::Mounted => Err(GraphReservationError::Unsupported),
         }
     }
 }
@@ -46,6 +42,16 @@ fn refusal(error: LeaseTransactionError) -> GraphReservationError {
         LeaseTransactionError::Cancelled => GraphReservationError::Cancelled,
         LeaseTransactionError::Busy => GraphReservationError::LeaseBusy,
         LeaseTransactionError::Unavailable => GraphReservationError::Unavailable(semio_framework_repo_cache_store::UnavailableCheck::LeaseTransaction),
+    }
+}
+
+fn namespace_refusal(error: NamespaceFenceError) -> GraphReservationError {
+    match error {
+        NamespaceFenceError::Pending => GraphReservationError::LeaseBusy,
+        NamespaceFenceError::Changed => GraphReservationError::Changed,
+        NamespaceFenceError::Cancelled => GraphReservationError::Cancelled,
+        NamespaceFenceError::Invalid => GraphReservationError::Invalid,
+        NamespaceFenceError::Unavailable => GraphReservationError::Unavailable(crate::UnavailableCheck::LeaseNamespaceDirectory),
     }
 }
 
@@ -141,6 +147,12 @@ impl GraphStoreRequest<'_> {
         self.read_charge(Charge::Graph,JournalCustody::Held,deadline,cancelled,progress,body)
     }
 
+    /// 📖️ Reads a sealed graph document under image and mapping custody with an append-only journal snapshot.
+    pub fn read_document<R>(&self, deadline: Instant, cancelled: &dyn Fn()->bool, progress: &dyn Fn(&str),
+        body: impl FnOnce(&GraphStoreRead<'_>)->Result<R,GraphReservationError>) -> Result<R,GraphReservationError> {
+        self.read_charge(Charge::Graph,JournalCustody::Snapshot,deadline,cancelled,progress,body)
+    }
+
     pub(crate) fn read_charge<R>(&self, charge:Charge, journal:JournalCustody, deadline:Instant, cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str),
         body: impl FnOnce(&GraphStoreRead<'_>)->Result<R,GraphReservationError>) -> Result<R,GraphReservationError> {
         let cancelled = || cancelled() || Instant::now() >= deadline;
@@ -188,8 +200,11 @@ impl LeaseNamespaceRequest<'_> {
         if cancelled() { return Err(GraphReservationError::Cancelled); }
         if self.filesystem_bytes == 0 || self.filesystem_bytes > self.capacity_bytes { return Err(GraphReservationError::Invalid); }
         let keys = GraphStoreLeaseKeys::for_image(self.image)?;
+        let check_admission = || require_namespace_open(self.control_directory, self.image, &cancelled).map_err(namespace_refusal);
+        check_admission()?;
         let queue = Queue { directory: self.control_directory, owner: format!("lease-{}", SERIAL.fetch_add(1, Ordering::Relaxed)), cancelled: &cancelled, progress };
         with_namespace_identity(self.control_directory, &cancelled, || queue.with_read(keys.image(), |image| {
+            check_admission()?;
             let attachment = queue.with_read(keys.mapping(), |mapping| {
                 let grants = keys.bind(self.control_directory, image.reborrow(), mapping)?;
                 self.backend.observe(&grants, self.filesystem_bytes, self.capacity_bytes, deadline, &cancelled)
@@ -225,15 +240,8 @@ pub(crate) fn read_budgeted_repository_charge<R>(budget: &semio_framework_repo_c
         filesystem_bytes: leases.filesystem_bytes, capacity_bytes: leases.capacity_bytes };
     lease.read(deadline, cancelled, progress, |namespace| {
         let boot = if settled_boot { Some(crate::boot::BootAuthority::observe(namespace, cancelled)?) } else { None };
-        let artifact_bytes = if matches!(charge, Charge::Products) {
-            let schema = include_str!("../../../../../../../../../../../🔨️modules/🏃️process/💾️state/🧬️schema/🔣️.json");
-            let policy = semio_framework_schema_validator::parse_bounded_buffer(schema, semio_framework_schema_validator::JsonBufferBounds::for_bytes(schema.len()), cancelled)
-                .map_err(|_| if cancelled() { GraphReservationError::Cancelled } else { GraphReservationError::Invalid })?;
-            let charge = policy["definitions"]["Policy"]["const"]["chargeBytes"].as_u64().ok_or(GraphReservationError::Invalid)?;
-            graph.filesystem_bytes.checked_sub(charge).filter(|bytes| *bytes > 0).ok_or(GraphReservationError::Invalid)?
-        } else { graph.maximum_artifact_bytes };
         let store = GraphStoreRequest { backend, image: &graph_image, namespace, filesystem_bytes: graph.filesystem_bytes,
-            capacity_bytes: graph.capacity_bytes, artifact_bytes };
+            capacity_bytes: graph.capacity_bytes, artifact_bytes: graph.maximum_artifact_bytes };
         let result = store.read_charge(charge, journal, deadline, cancelled, progress, body)?;
         if let Some(boot) = boot { boot.recheck(cancelled)?; }
         Ok(result)
@@ -249,7 +257,7 @@ pub(crate) fn read_compiler_partition<R>(budget_root:&Path,backend:GraphStoreBac
     let cancelled=||cancelled()||Instant::now()>=deadline;
     let budget=Workspace::new(budget_root).map_err(observation_error)?;
     let partition=|selected:&str|{
-        let (_,directory)=semio_framework_repo_cache_budget::RepositoryBudget::image_directories().find(|(id,_)|*id==selected).ok_or(Invalid)?;
+        let (_,directory)=semio_framework_repo_cache_budget::RepositoryBudget::partition_directories().find(|(id,_)|*id==selected).ok_or(Invalid)?;
         let relative=directory.strip_prefix(".cache/b/").ok_or(Invalid)?;
         let path=format!("{relative}/image.json");
         let facts=budget.entry_facts(&path,&cancelled).map_err(observation_error)?.ok_or(Unavailable(semio_framework_repo_cache_store::UnavailableCheck::CompilerPartitionReceipt))?;

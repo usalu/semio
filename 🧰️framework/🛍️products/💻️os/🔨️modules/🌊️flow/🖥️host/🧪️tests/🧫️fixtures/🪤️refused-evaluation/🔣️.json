@@ -1,0 +1,48 @@
+{
+  "schema": "flow.refused-evaluation-settlement/v1",
+  "window": "preview-1",
+  "cases": [
+    {
+      "name": "a resume refused after a cancel crossed a partial answer re-evaluates instead of waiting forever",
+      "ops": [
+        { "op": "arm", "expect": { "armed": true } },
+        { "op": "begin" },
+        { "op": "inflight", "count": 1 },
+        { "op": "outcome", "unfinished": true, "expect": { "inFlight": 1, "owed": false, "armed": false } },
+        { "op": "partial", "hash": "17", "expect": { "progress": { "17": true } } },
+        { "op": "cancel" },
+        { "op": "drain", "expect": { "inFlight": 0, "progress": { "17": false } } },
+        { "op": "partial", "hash": "17", "expect": { "progress": { "17": true } } },
+        { "op": "resume", "expect": { "owed": true } },
+        { "op": "arm", "expect": { "armed": true } },
+        { "op": "begin" },
+        { "op": "inflight", "count": 1 },
+        { "op": "outcome", "unfinished": true, "expect": { "inFlight": 1, "owed": false, "armed": false } },
+        { "op": "refuse", "hash": "17", "expect": { "inFlight": 0, "owed": true, "armed": false, "progress": { "17": false } } }
+      ]
+    },
+    {
+      "name": "a refused answer of a two-wide wave leaves its sibling outstanding",
+      "ops": [
+        { "op": "arm" },
+        { "op": "begin" },
+        { "op": "inflight", "count": 2 },
+        { "op": "outcome", "unfinished": true },
+        { "op": "partial", "hash": "5" },
+        { "op": "partial", "hash": "9" },
+        { "op": "refuse", "hash": "5", "expect": { "inFlight": 1, "owed": false, "progress": { "5": false, "9": true } } },
+        { "op": "refuse", "hash": "9", "expect": { "inFlight": 0, "owed": true, "progress": { "5": false, "9": false } } }
+      ]
+    },
+    {
+      "name": "a refusal naming no ledger row only settles its window",
+      "ops": [
+        { "op": "arm" },
+        { "op": "begin" },
+        { "op": "inflight", "count": 1 },
+        { "op": "outcome", "unfinished": true },
+        { "op": "refuse", "hash": "404", "expect": { "inFlight": 0, "owed": true, "progress": { "404": false } } }
+      ]
+    }
+  ]
+}

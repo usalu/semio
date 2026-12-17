@@ -1,0 +1,15 @@
+import {dirname,join,resolve} from "node:path";
+const d=import.meta.dir,lane=resolve(".cache/b/r/m/u/l/pbdb95/debug/build"),out=join(d,"🗑️generated","jpeg-paged");
+const dirs=new Set<string>();for await(const file of new Bun.Glob("**/*.{rmeta,dylib}").scan(lane))dirs.add(dirname(join(lane,file)));
+const libs=[["semio_framework_value","semio-framework-value/9f5d6c6211a97714/out/libsemio_framework_value-9f5d6c6211a97714"],["semio_framework_value_persistent","semio-framework-value-persistent/0c7d8edb8bfee0d9/out/libsemio_framework_value_persistent-0c7d8edb8bfee0d9"]];
+for(const [n,p] of libs)if(!await Bun.file(join(lane,p+".rmeta")).exists())throw Error("missing "+n);
+const scene="✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/";
+const identity=await Bun.file(scene+"🪪️identity/🦀️.rs").text(),raster=await Bun.file(scene+"📷️raster/🦀️.rs").text();
+const id=identity.slice(0,identity.indexOf('#[path="🚦️admission/🦀️.rs"]'));
+const begin=raster.indexOf("#[derive(Clone,Debug)]\npub struct RasterSceneAsset"),end=raster.indexOf("#[derive(Clone,Debug)]\npub enum RasterSceneContent",begin);if(begin<0||end<0)throw Error("raster asset anchor changed");
+let root='extern crate self as semio_framework_pixels;\n'+await Bun.file(join(out,"root-bridge.rs")).text();
+root+='\npub mod png_encoding{pub use crate::{PagedPngEncodeWork,PagedPngUriWork,PagedPngDataUri};pub use crate::bridge::PagedRasterUriWork;}\nmod identity{'+id+'}\nmod raster{use crate::{RasterImage,RasterLease};use semio_framework_value::retirement::RetireOwned;use std::sync::Arc;'+raster.slice(begin,end)+'}\n#[path="prepared-paged.rs"] mod prepared;\n';
+await Bun.write(join(out,"root-prepared.rs"),root);
+const compiler=process.env.DRAW_VIEWER_RUSTC;if(!compiler)throw Error("missing pinned compiler");
+const args=["--edition=2021","-Awarnings","--crate-type=lib","--crate-name","paged_prepared_check","--emit=metadata",join(out,"root-prepared.rs"),"-o",join(out,"libpaged_prepared_check.rmeta"),...[...dirs].map(p=>"-Ldependency="+p),...libs.flatMap(([n,p])=>["--extern",n+"="+join(lane,p+".rmeta")])];
+const build=Bun.spawnSync([compiler,...args],{stdout:"inherit",stderr:"inherit"});if(build.exitCode!==0)process.exit(build.exitCode??1);console.log("actual scene identity, asset, prepared worker and paged bridge metadata passed");

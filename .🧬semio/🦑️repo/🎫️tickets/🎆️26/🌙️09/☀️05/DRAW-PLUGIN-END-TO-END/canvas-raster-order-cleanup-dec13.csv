@@ -1,0 +1,9 @@
+case,source,request,nested_scissor,nested_mask,vector_prior,result,events
+unclipped_image,1,1,0,0,0,1,raster
+raster_above_vector,1,1,0,0,1,1,pop_scissor push_scissor raster
+refused_without_clip,1,0,0,0,1,0,
+mask_accept,1,1,1,1,1,1,pop_scissor push_scissor raster pop_mask pop_scissor
+mask_refusal,1,0,1,1,1,0,pop_mask pop_scissor
+scissor_refusal,1,0,1,0,1,0,pop_scissor
+no_image,0,0,0,0,1,1,
+mask_without_image,0,0,1,1,0,1,pop_mask pop_scissor

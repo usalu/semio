@@ -1,0 +1,9 @@
+# Signed Hub Protocol Alignment
+
+The failed signed supervisor used the bare `--source-cut` route. Its stack reaches `withCheckoutSnapshotV1` in the live owner; the retained child is entered only for an explicit digest. The failure compared running broker `85301744de4f` to scheduler manifest `9dc0003d115f` before Hub readiness.
+
+The current live TypeScript canonical digest is `85301744de4ff077960e15deee9817f8bcccf92b56e1395b4dc950fffd32dd84`, obtained by executing `admissionProtocolDigestV1` through `repo tools exec --light bun`. The current scheduler Cargo manifest declares `9dc0003d115f0f66fe43e9dc8a7f1ac15261aa00ed17708f24b62bc374cc9e12`. Existing protocol tests assert manifest equality and compare digest vectors with an independent oracle.
+
+The live tree also contains a headroom fixture identifying `8530…` as prior and `9455871f95dcafc6946edcabeab3d9cd5b35151c7ebf6cb7800f1896e030f6e4` as a planned digest with `growthRequired`. An offload-hook test expects that field in Rust, but a search of the current native-build Rust and admission schema and broker found no such field. These observations indicate an incomplete concurrent protocol change, so changing the declaration alone is not justified. The existing digest guard remains intact.
+
+The fresh source-cut route now retains its captured snapshot while passing its exact digest to the existing owned overlay child. The original invocation remains unchanged; only the child request is qualified with the captured digest. Explicit retained requests retain their existing route, and a bare request in a child is refused to prevent recursion. The language-neutral handoff vectors and independent AJV request-schema check passed five focused tests in run `20261216T194806276Z-3249-r3xkqp`. This isolated test does not establish a full held overlay or signed Hub session. A cut containing divergent schema and manifest still cannot pass the unchanged compatibility guard.

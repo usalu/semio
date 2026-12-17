@@ -4,7 +4,7 @@ import library from "../../../../../../🛍️products/🦑️repo/🔨️module
 import fixture from "./🧫️fixtures/🔣️.json";
 
 const policy=readHostCapacityPolicyV1(library.hostCapacity);
-const sample=(over:Partial<HostSampleV1>):HostSampleV1=>({version:1,atMs:1_800_000_000_000,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10,...over});
+const sample=(over:Partial<HostSampleV1>):HostSampleV1=>({version:1,atMs:1_800_000_000_000,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,...over});
 
 test("The floor and the cap of every host size equal the Python oracle",()=>{
  for(const row of fixture.floors){const floor=hostFloorMegabytesV1(policy,{totalMegabytes:row.totalMegabytes});expect(floor,String(row.totalMegabytes)).toBe(row.floorMegabytes);expect(row.totalMegabytes-floor).toBe(row.capMegabytes);}

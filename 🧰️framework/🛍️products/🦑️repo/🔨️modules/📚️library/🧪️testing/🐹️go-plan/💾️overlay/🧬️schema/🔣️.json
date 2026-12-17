@@ -53,7 +53,9 @@
         "ownerPrefix": "go-overlay-",
         "runPrefix": "run-",
         "randomSuffixUnits": 6,
-        "overlayFile": "overlay.json"
+        "overlayFile": "overlay.json",
+        "planningBatchEntries": 128,
+        "planningProgressMilliseconds": 1000
       }
     },
     "PathCase": {

@@ -16,7 +16,8 @@ pub enum Language { En, De }
 
 /// 💬️ One message of the catalogue in one language.
 pub fn text(language: Language, key: &str) -> String {
-    serde_json::from_str::<Value>(TEXTS).expect("undo texts")["messages"][key][match language { Language::En => "en", Language::De => "de" }].as_str().unwrap_or_else(|| panic!("declared undo message required: {key}")).to_owned()
+    let texts = serde_json::from_str::<Value>(TEXTS).expect("undo texts");
+    semio_framework_runtime_language::render(texts["messages"][key][match language { Language::En => "en", Language::De => "de" }].as_str(), key, &[])
 }
 
 /// ↩️ The request of an undo.

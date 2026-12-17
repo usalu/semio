@@ -1,0 +1,8 @@
+[
+  {"name":"identity only","identity":true,"cancel":false,"ack":false,"source":true,"operation":true,"allowed":true},
+  {"name":"close paused after identity","identity":false,"cancel":true,"ack":false,"source":true,"operation":true,"allowed":true},
+  {"name":"foreign source","identity":true,"cancel":false,"ack":false,"source":false,"operation":true,"allowed":false},
+  {"name":"foreign operation","identity":true,"cancel":false,"ack":false,"source":true,"operation":false,"allowed":false},
+  {"name":"acknowledging","identity":true,"cancel":false,"ack":true,"source":true,"operation":true,"allowed":false},
+  {"name":"empty","identity":false,"cancel":false,"ack":false,"source":true,"operation":true,"allowed":false}
+]

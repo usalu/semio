@@ -1,0 +1,23 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
+@@ -128,8 +128,18 @@
+ }
+ 
+ fn run_step(kernel: &mut Brep, input: &PieceRecord, measure: &ProcessMeasure) -> Result<StepResult, BrepError> {
+-    if let ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } = measure {
++    if let ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, pose } = measure {
+         if !blanket_width.is_finite() || *blanket_width <= 0.0 || !blanket_depth.is_finite() || *blanket_depth <= 0.0 { return Err(BrepError::Operation("invalid wet-cure blanket dimensions".into())); }
++        for x in [input.bounds.min[0], input.bounds.max[0]] {
++            for y in [input.bounds.min[1], input.bounds.max[1]] {
++                for z in [input.bounds.min[2], input.bounds.max[2]] {
++                    let local = point_in_pose([x, y, z], pose);
++                    if !local.into_iter().all(f64::is_finite) || local[0].abs() > *blanket_width / 2.0 || local[1].abs() > *blanket_depth / 2.0 {
++                        return Err(BrepError::Operation("wet-cure blanket does not cover the input".into()));
++                    }
++                }
++            }
++        }
+         let curing = crate::curing::advance_wet_cure(input.curing.ok_or_else(|| BrepError::Operation("wet curing requires concrete material evidence".into()))?, *duration_seconds, true).ok_or_else(|| BrepError::Operation("invalid wet-cure duration".into()))?;
+         return Ok(StepResult { outputs: vec![PieceRecord { curing: Some(curing), ..input.clone() }], component: None, failure: None });
+     }

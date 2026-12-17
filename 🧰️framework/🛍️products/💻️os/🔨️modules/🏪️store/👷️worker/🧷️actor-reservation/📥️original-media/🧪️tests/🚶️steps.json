@@ -1,6 +1,6 @@
 [
- {"kind":"begin","name":"sample.png","mediaType":"image/png","byteLength":4097},
- {"kind":"page","index":0,"bytes":[1,2]},
- {"kind":"complete"},
- {"kind":"cancel"}
+ {"phase":"begin","extent":4097,"name":"sample.png","mediaType":"image/png"},
+ {"phase":"page","index":0,"bytes":[1,2]},
+ {"phase":"complete"},
+ {"phase":"cancel"}
 ]

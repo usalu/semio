@@ -112,7 +112,8 @@
     ],
     "selected": null,
     "wholeAllocationRetired": false,
-    "publicationRetirementDispatches": 0
+    "publicationRetirementDispatches": 0,
+    "pins": []
   },
   "cases": [
     {

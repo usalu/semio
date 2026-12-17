@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "id": "scene-paint-dirty-clear",
+      "expect": "paint flag clears while source stamp stays unchanged"
+    },
+    {
+      "id": "scene-root-layout-flags",
+      "expect": "layout flags clear and paint flag sets while source stamp stays unchanged"
+    },
+    {
+      "id": "same-slot-source-replacement",
+      "expect": "source stamp changes"
+    }
+  ]
+}

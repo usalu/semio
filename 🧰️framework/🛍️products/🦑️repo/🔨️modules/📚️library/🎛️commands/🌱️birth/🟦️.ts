@@ -3,6 +3,12 @@ import { rootDevPlaygroundRequestV1 } from "../🛠️dev/🌱️birth/📨️pl
 import { rootTestBuildArgumentsV1, rootTestFreshCapabilitiesV1 } from "../🧪️test/🌱️birth/🟦️.ts";
 import type { NativeBuildCallerCapabilitiesV1 } from "../../🏗️build/📥️caller/📋️contract/🟦️.ts";
 import { refuseBirthV1 } from "./📖️texts/🟦️.ts";
+import { SCRIPT_PROCESS_INVOCATION_ENV } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+
+/** 🌱️ Resolves a fresh playground's first stage before its root capacity request. */
+export async function prepareRootPlaygroundBirthV1<T>(argv:readonly string[],environment:NodeJS.ProcessEnv,resolve:()=>Promise<T>):Promise<T|undefined>{
+  return environment[SCRIPT_PROCESS_INVOCATION_ENV] === undefined && rootDevPlaygroundRequestV1(argv) !== null ? await resolve() : undefined;
+}
 
 /** 🧭️ Composes owned command birth declarations only for genuinely fresh invocations. */
 export async function rootCommandFreshCapabilitiesV1(root: string, argv: readonly string[], environment: Record<string, string | undefined>): Promise<Readonly<Record<string, unknown>> | NativeBuildCallerCapabilitiesV1> {

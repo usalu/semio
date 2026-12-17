@@ -1,0 +1,1 @@
+[{"name":"o-012345abcdef","active":true,"claimed":false,"candidate":false,"removed":false},{"name":"o-012345abcdef","active":false,"claimed":true,"candidate":true,"removed":true},{"name":"o-012345abcdef","active":false,"claimed":false,"candidate":true,"removed":false},{"name":"ordinary","active":false,"claimed":false,"candidate":true,"removed":true}]

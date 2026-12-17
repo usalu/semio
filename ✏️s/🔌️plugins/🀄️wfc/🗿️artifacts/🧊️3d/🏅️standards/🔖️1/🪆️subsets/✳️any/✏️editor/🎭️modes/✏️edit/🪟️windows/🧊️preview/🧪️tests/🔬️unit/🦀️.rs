@@ -74,7 +74,7 @@ fn an_unsatisfiable_document_places_no_instances_and_says_so() {
     let transient = solved_preview(&document);
     assert!(transient.contradiction, "clearing every rule leaves an allow-list that admits nothing");
     assert!(array(&instances_json(&document, &transient)).is_empty(), "an unsolved slot is omitted, never placeholder-drawn");
-    let delta: Value = serde_json::from_str(&instances_delta_json(&document, &transient, None)).expect("delta json");
+    let delta: Value = serde_json::from_str(&instances_delta_json(&document, &transient)).expect("delta json");
     assert_eq!(delta["count"].as_u64(), Some(0));
     let status: Value = serde_json::from_str(&status_json(&document, &transient, semio_ui_locale::Locale::En)).expect("status json");
     assert!(status["message"].as_str().unwrap_or_default().contains("Contradiction"), "the verdict must be visible: {status}");
@@ -100,7 +100,7 @@ fn a_solved_slot_whose_tile_has_no_geometry_borrows_the_placeholder() {
 fn the_delta_lane_agrees_with_the_authoritative_instance_set() {
     let document = document();
     let transient = solved_preview(&document);
-    let delta: Value = serde_json::from_str(&instances_delta_json(&document, &transient, None)).expect("delta json");
+    let delta: Value = serde_json::from_str(&instances_delta_json(&document, &transient)).expect("delta json");
     assert_eq!(delta["count"].as_u64().expect("count"), transient.assignments.len() as u64);
     assert_eq!(delta["changed"].as_array().expect("changed").len(), transient.assignments.len());
     assert!(delta["removed"].as_array().expect("removed").is_empty());
@@ -198,75 +198,9 @@ fn a_partial_fill_preview_differs_from_empty_and_finished() {
         }
         assignments.insert(slot_id.clone(), Some(tile_id.clone()));
     }
-    let partial = Wfc3dFillTickPayload { source_revision: Vec::new(), assignments, contradiction: false, done: false, trace: Vec::new(), ..Default::default() };
+    let partial = Wfc3dFillTickPayload { source_revision: Vec::new(), assignments, contradiction: false, done: false , trace: Vec::new() };
     assert!(partial.decided_count() > 0 && partial.decided_count() < oracle.assignments.len());
     let mid = instances_json(&document, &partial.into_transient());
     assert_ne!(mid, empty, "a partial board must not look empty");
     assert_ne!(mid, finished, "a partial board must not look finished");
-}
-
-/// 🚚️ A chained lane carries only the records its tick changed, on the revision it extends; a reopened slot is a removal, a reopened pinned slot a change to the pin.
-#[test]
-fn a_chained_lane_publishes_only_the_changed_records() {
-    use crate::editor::wfc3d::modes::edit::tools::fill::Wfc3dFillLane;
-    let document = document();
-    let transient = solved_preview(&document);
-    let all = array(&instances_json(&document, &transient));
-    let first = all[0]["id"].as_str().unwrap().to_string();
-    let lane = Wfc3dFillLane { base: 41, revision: 42, count: all.len() as u64, changed: vec![(first.clone(), "unused".into())], removed: vec!["no-such-slot".into()] };
-    let delta: Value = serde_json::from_str(&instances_delta_json(&document, &transient, Some(&lane))).expect("delta json");
-    assert_eq!((delta["base"].as_u64(), delta["revision"].as_u64(), delta["count"].as_u64()), (Some(41), Some(42), Some(all.len() as u64)));
-    assert_eq!(delta["changed"], Value::Array(vec![all[0].clone()]));
-    assert_eq!(delta["removed"], serde_json::json!(["no-such-slot"]));
-    let key = Wfc3dFillLane { base: 0, revision: 43, ..lane.clone() };
-    let full: Value = serde_json::from_str(&instances_delta_json(&document, &transient, Some(&key))).expect("delta json");
-    assert_eq!((full["base"].as_u64(), full["revision"].as_u64()), (Some(0), Some(43)));
-    assert_eq!(full["changed"].as_array().map(Vec::len), Some(all.len()));
-    let (instances, rendered) = instance_lanes(&document, &transient, Some(&lane));
-    assert_eq!(array(&instances).len(), all.len());
-    assert_eq!(serde_json::from_str::<Value>(&rendered).unwrap(), delta);
-}
-
-/// 🚚️ Every lane the fold publishes over a whole run extends the one before it, and merging the lanes rebuilds the authoritative set.
-#[test]
-fn the_lanes_of_a_run_chain_and_merge_into_the_authoritative_set() {
-    use crate::editor::wfc3d::modes::edit::tools::fill::{Wfc3dFillFold, Wfc3dFillLedger};
-    let document = document();
-    let slots: Vec<String> = document.slots.iter().map(|slot| slot.id.clone()).collect();
-    let tiles: Vec<String> = document.tiles.iter().map(|tile| tile.id.clone()).collect();
-    let mut ledger = Wfc3dFillLedger::new(slots.clone(), tiles.clone(), 1, 3);
-    let mut fold = Wfc3dFillFold::default();
-    let mut merged: std::collections::BTreeMap<String, Value> = std::collections::BTreeMap::new();
-    let mut revision = 0;
-    for (step, node) in (0..slots.len() as u32).enumerate() {
-        assert!(ledger.flip(node, node % tiles.len() as u32, false));
-        if step % 2 == 1 {
-            assert!(ledger.flip(node, node % tiles.len() as u32, true));
-        }
-        let tick = ledger.next_tick(false, step + 1 == slots.len());
-        assert!(fold.apply(&tick));
-        let mut transient = fold.as_payload().into_transient();
-        if !fold.done {
-            for event in &fold.trace {
-                transient.assignments.retain(|assignment| assignment.slot_id != event.slot_id);
-                transient.assignments.push(crate::editor::wfc3d::transient::Wfc3dAssignment { slot_id: event.slot_id.clone(), tile_id: event.tile_id.clone() });
-            }
-        }
-        let lane = serde_json::from_str::<Value>(&instances_delta_json(&document, &transient, Some(&fold.lane))).expect("lane json");
-        if lane["base"].as_u64() == Some(0) {
-            merged.clear();
-        } else {
-            assert_eq!(lane["base"].as_u64(), Some(revision), "a delta extends the lane before it");
-        }
-        revision = lane["revision"].as_u64().unwrap();
-        for record in lane["changed"].as_array().unwrap() {
-            merged.insert(record["id"].as_str().unwrap().to_string(), record.clone());
-        }
-        for slot in lane["removed"].as_array().unwrap() {
-            merged.remove(slot.as_str().unwrap());
-        }
-        let authoritative: std::collections::BTreeMap<String, Value> = array(&instances_json(&document, &transient)).into_iter().map(|record| (record["id"].as_str().unwrap().to_string(), record)).collect();
-        assert_eq!(merged, authoritative, "step {step}");
-        assert_eq!(lane["count"].as_u64(), Some(authoritative.len() as u64));
-    }
 }

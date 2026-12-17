@@ -1,0 +1,42 @@
+{
+  "measure": "orbitalSand",
+  "padRadius": 0.04,
+  "orbitRadius": 0.0025,
+  "abrasionDepth": 0.0003,
+  "minRemaining": 0.003,
+  "rowPitch": 0.04,
+  "headRadius": 0.055,
+  "headHeight": 0.1,
+  "grit": 120,
+  "grainAngle": 0,
+  "orbitHz": 100,
+  "feedSpeed": 0.04,
+  "hold": {
+    "centers": [
+      [
+        0.06,
+        0.08
+      ],
+      [
+        0.18,
+        0.08
+      ]
+    ],
+    "cupRadius": 0.025,
+    "pressureDelta": 50000,
+    "friction": 0.5,
+    "lateralLoad": 15,
+    "upwardLoad": 10,
+    "safetyFactor": 2
+  },
+  "coverage": [
+    [
+      0.042500001,
+      0.042500001
+    ],
+    [
+      0.19749999899999998,
+      0.117499999
+    ]
+  ]
+}

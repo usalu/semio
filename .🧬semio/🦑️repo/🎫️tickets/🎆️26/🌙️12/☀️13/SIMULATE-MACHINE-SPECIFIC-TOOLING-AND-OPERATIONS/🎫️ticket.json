@@ -1,0 +1,19 @@
+{
+  "title": "Simulate Machine Specific Tooling and Operations",
+  "emoji": "🛠️",
+  "status": "open",
+  "description": "Implement and verify machine-specific capabilities, physical tools, previews, validation, and digital simulation across all Process3D machine catalogs. Prove the editor and simulation end to end.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-PROCESS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-13 05:28:58",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0aa7575882253e15f2430b9b0c2a8c17cb64b465",
+      "prompt": "Implement and verify machine-specific capabilities, physical tools, previews, validation, and digital simulation across all Process3D machine catalogs. Prove the editor and simulation end to end.",
+      "effort": "medium"
+    }
+  ]
+}

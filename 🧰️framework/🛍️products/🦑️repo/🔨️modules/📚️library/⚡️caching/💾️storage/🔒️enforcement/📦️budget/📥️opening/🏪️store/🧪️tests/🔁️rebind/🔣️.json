@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "rows": [
+    {"id": "unchanged", "change": "none", "proof": "holds", "outcome": "bound", "proofCalls": 0},
+    {"id": "mount-re-attached-by-a-reclaim", "change": "replace-root", "proof": "holds", "outcome": "rebound", "proofCalls": 1},
+    {"id": "backing-stretched-by-a-regrow", "change": "grow-backing", "proof": "holds", "outcome": "rebound", "proofCalls": 1},
+    {"id": "backing-replaced-and-allocation-gone", "change": "replace-backing", "proof": "fails", "outcome": "unserved", "proofCalls": 1},
+    {"id": "backing-removed-by-a-retirement", "change": "remove-backing", "proof": "fails", "outcome": "unserved", "proofCalls": 1},
+    {"id": "proof-cancelled-by-the-caller", "change": "grow-backing", "proof": "cancelled", "outcome": "cancelled", "proofCalls": 1}
+  ]
+}

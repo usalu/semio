@@ -1,0 +1,34 @@
+{
+  "sequence": 11,
+  "result": "fixture-committed",
+  "cases": [
+    {
+      "code": "ui.surface-reconcile-unadmitted",
+      "reply": null,
+      "includeResult": true,
+      "invocation": true,
+      "refresh": true
+    },
+    {
+      "code": "ui.surface-reconcile-unadmitted",
+      "reply": 11,
+      "includeResult": true,
+      "invocation": false,
+      "refresh": false
+    },
+    {
+      "code": "ui.surface-reconcile-unadmitted",
+      "reply": null,
+      "includeResult": false,
+      "invocation": false,
+      "refresh": true
+    },
+    {
+      "code": "ui.dirty-surface-deferred-capacity",
+      "reply": null,
+      "includeResult": true,
+      "invocation": false,
+      "refresh": false
+    }
+  ]
+}

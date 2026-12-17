@@ -1,0 +1,51 @@
+[
+  {
+    "id": "shell-1",
+    "tankId": "tank-id",
+    "scope": "cylindrical-steel",
+    "heightM": 10,
+    "rosterSource": "drawing",
+    "sections": [
+      {
+        "id": "base",
+        "bottomM": 0,
+        "topM": 5,
+        "source": "analysis A",
+        "radiusM": 10,
+        "thicknessM": 0.01,
+        "modulusPa": 210000000000,
+        "yieldPa": 235000000,
+        "minPressurePa": 0,
+        "maxPressurePa": 50000,
+        "quality": "normal",
+        "elasticDemandPa": 30000000,
+        "plasticDemandPa": 50000000,
+        "elasticCoverageSource": "full course"
+      },
+      {
+        "id": "upper",
+        "bottomM": 5,
+        "topM": 10,
+        "source": "analysis B",
+        "radiusM": 10,
+        "thicknessM": 0.01,
+        "modulusPa": 210000000000,
+        "yieldPa": 235000000,
+        "minPressurePa": 0,
+        "maxPressurePa": 50000,
+        "quality": "normal",
+        "elasticDemandPa": 30000000,
+        "plasticDemandPa": 50000000,
+        "elasticCoverageSource": "full course"
+      }
+    ]
+  },
+  {
+    "id": "shell-2",
+    "tankId": "tank-id",
+    "scope": "unconfirmed",
+    "heightM": 10,
+    "rosterSource": "",
+    "sections": []
+  }
+]

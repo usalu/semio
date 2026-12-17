@@ -16,11 +16,11 @@
       }
     },
     "Python": {"const": {
-      "command": "python3",
+      "toolAlias": "python3",
       "maximumCompilerMilliseconds": 120000,
       "maximumCompilerOutputBytes": 4194304,
       "maximumCacheFiles": 4096,
-      "argv": ["python3", "-m", "py_compile"],
+      "arguments": ["-m", "py_compile"],
       "cacheVariable": "PYTHONPYCACHEPREFIX",
       "cacheValue": "{out}/pyc",
       "epochVariable": "SOURCE_DATE_EPOCH",

@@ -1,0 +1,122 @@
+--- a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs
+@@ -1,5 +1,34 @@
+ //! 📸️ Caller-funded JPEG reconstruction owns source, coefficients, samples and private output.
+-use crate::PagedRaster;
++use crate::{RasterImage,PagedRaster};
++/// 🖼️ Selects the native output owner without changing JPEG reconstruction.
++pub trait JpegRaster:Default+semio_framework_value::retirement::RetireOwned{
++ fn prepare(&mut self,width:usize,height:usize)->Result<(),JpegDecodeError>;
++ fn allocation_demand(&self,width:usize,height:usize)->usize;
++ fn empty(&self)->bool;
++ fn needs_initialization(&self,width:usize,height:usize)->bool;
++ fn initialization_demand(&self,width:usize,height:usize)->semio_framework_value::RetirementDemand;
++ fn initialize(&mut self,width:usize,height:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,JpegDecodeError>;
++ fn write(&mut self,index:usize,pixel:[u8;4]);
++}
++impl JpegRaster for RasterImage{
++ fn prepare(&mut self,width:usize,height:usize)->Result<(),JpegDecodeError>{self.width=width as u32;self.height=height as u32;self.pixels.try_reserve_exact(width*height*4).map_err(|_|invalid("JPEG output allocation refused"))}
++ fn allocation_demand(&self,width:usize,height:usize)->usize{width*height*4}
++ fn empty(&self)->bool{self.pixels.is_empty()}
++ fn needs_initialization(&self,width:usize,height:usize)->bool{self.pixels.len()<width*height*4}
++ fn initialization_demand(&self,width:usize,height:usize)->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{copy_bytes:256.min(width*height*4-self.pixels.len()),depth:1,..Default::default()}}
++ fn initialize(&mut self,width:usize,height:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,JpegDecodeError>{let count=256.min(width*height*4-self.pixels.len()).min(effect.grant().maximum_copy_bytes).min(usize::try_from(effect.remaining_work_units().map_err(|_|JpegDecodeError::WorkLimit)?).unwrap_or(usize::MAX));if count==0||effect.grant().maximum_items==0||effect.grant().maximum_depth==0{return Ok(Default::default())}JpegDecodeJob::<Vec<u8>,RasterImage>::record(effect,count as u64)?;self.pixels.resize(self.pixels.len()+count,0);Ok(RetainedCloneProgress{copied_items:1,copied_bytes:count,..Default::default()})}
++ fn write(&mut self,index:usize,pixel:[u8;4]){self.pixels[index*4..index*4+4].copy_from_slice(&pixel)}
++}
++impl JpegRaster for PagedRaster{
++ fn prepare(&mut self,width:usize,height:usize)->Result<(),JpegDecodeError>{self.width=width as u32;self.height=height as u32;Ok(())}
++ fn allocation_demand(&self,_:usize,_:usize)->usize{0}
++ fn empty(&self)->bool{self.samples.is_empty()}
++ fn needs_initialization(&self,width:usize,height:usize)->bool{self.samples.len()<width*height}
++ fn initialization_demand(&self,width:usize,height:usize)->semio_framework_value::RetirementDemand{plane::rgba_demand(&self.samples,width*height-self.samples.len()).unwrap_or(semio_framework_value::RetirementDemand{copy_bytes:usize::MAX,..Default::default()})}
++ fn initialize(&mut self,width:usize,height:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,JpegDecodeError>{let remaining=width*height-self.samples.len();plane::rgba_fill(&mut self.samples,remaining,effect).map_err(|_|invalid("JPEG raster page refused"))}
++ fn write(&mut self,index:usize,pixel:[u8;4]){self.samples[index]=pixel}
++}
++
+ #[path="📄️plane.rs"] mod plane;
+ use plane::JpegPagedPlane;
+ use semio_framework_value::retained_clone::RetainedCloneProgress;
+@@ -42,22 +71,23 @@
+ impl Default for Huffman {fn default()->Self{Self{symbols:[0;256],minimum:[0;17],maximum:[-1;17],offset:[0;17],valid:false}}}
+ /// 🧾️ Every work transition quotes independent copy/capacity/depth before changing original custody.
+ #[derive(semio_framework_value::RetireOwned)]
+-pub struct JpegDecodeJob<S=Vec<u8>> {
++pub struct JpegDecodeJob<S=Vec<u8>,Output=RasterImage> {
+  #[doc(hidden)] pub input:JpegDecodeInput<S>,#[doc(hidden)] pub phase:&'static str,#[doc(hidden)] pub at:usize,consumed:usize,#[doc(hidden)] pub work:u64,blocks:usize,#[doc(hidden)] pub pixels:usize,segments:usize,#[doc(hidden)] pub width:usize,#[doc(hidden)] pub height:usize,progressive:bool,framed:bool,scanned:bool,cancelled:bool,failure:Option<JpegDecodeError>,
+- marker:u8,end:usize,table:Option<usize>,table_at:usize,table_count:usize,table_symbols:usize,table_code:i32,precision:u8,quant:[[u16;64];4],quant_valid:[bool;4],huffman:[Huffman;8],components:[Component;4],component_count:usize,hmax:usize,vmax:usize,mcus_x:usize,mcus_y:usize,allocate_at:usize,initialize_at:usize,working_bytes:usize,#[doc(hidden)] pub image:PagedRaster,
++ marker:u8,end:usize,table:Option<usize>,table_at:usize,table_count:usize,table_symbols:usize,table_code:i32,precision:u8,quant:[[u16;64];4],quant_valid:[bool;4],huffman:[Huffman;8],components:[Component;4],component_count:usize,hmax:usize,vmax:usize,mcus_x:usize,mcus_y:usize,allocate_at:usize,initialize_at:usize,working_bytes:usize,#[doc(hidden)] pub image:Output,
+  scan:[usize;4],scan_count:usize,dc:[usize;4],ac:[usize;4],spectral_start:usize,spectral_end:usize,successive_high:u8,successive_low:u8,unit:usize,scan_component:usize,sub_block:usize,units:usize,bits:u8,bit_count:u8,eob_run:usize,restart_interval:usize,restart_index:u8,restart_units:usize,transform_component:usize,transform_block:usize,adobe:i8,jfif:bool,natural:[f64;64],temporary:[f64;64]
+ }
+-impl<S:JpegByteSource> JpegDecodeJob<S> {
+- pub fn new(input:JpegDecodeInput<S>)->Result<Self,(JpegDecodeError,JpegDecodeInput<S>)>{
++impl<S:JpegByteSource> JpegDecodeJob<S,RasterImage>{pub fn new(input:JpegDecodeInput<S>)->Result<Self,(JpegDecodeError,JpegDecodeInput<S>)>{Self::new_with_output(input)}}
++impl<S:JpegByteSource,Output:JpegRaster> JpegDecodeJob<S,Output> {
++ pub fn new_with_output(input:JpegDecodeInput<S>)->Result<Self,(JpegDecodeError,JpegDecodeInput<S>)>{
+   if !(1..=16777216).contains(&input.max_pixels)||!(4..=67108864).contains(&input.max_bytes)||!(1..=65536).contains(&input.max_segments)||!(256..=536870912).contains(&input.max_working_bytes)||input.data.byte_len()<4||input.data.byte_len()>input.max_bytes||!input.data.matches_at(0,&[255,216]){return Err((invalid("Invalid JPEG input contract"),input));}
+-  Ok(Self{input,phase:"markers",at:2,consumed:2,work:0,blocks:0,pixels:0,segments:0,width:0,height:0,progressive:false,framed:false,scanned:false,cancelled:false,failure:None,marker:0,end:0,table:None,table_at:0,table_count:0,table_symbols:0,table_code:0,precision:0,quant:[[0;64];4],quant_valid:[false;4],huffman:std::array::from_fn(|_|Huffman::default()),components:std::array::from_fn(|_|Component::default()),component_count:0,hmax:1,vmax:1,mcus_x:0,mcus_y:0,allocate_at:0,initialize_at:0,working_bytes:0,image:PagedRaster::default(),scan:[0;4],scan_count:0,dc:[0;4],ac:[0;4],spectral_start:0,spectral_end:63,successive_high:0,successive_low:0,unit:0,scan_component:0,sub_block:0,units:0,bits:0,bit_count:0,eob_run:0,restart_interval:0,restart_index:0,restart_units:0,transform_component:0,transform_block:0,adobe:-1,jfif:false,natural:[0.;64],temporary:[0.;64]})
++  Ok(Self{input,phase:"markers",at:2,consumed:2,work:0,blocks:0,pixels:0,segments:0,width:0,height:0,progressive:false,framed:false,scanned:false,cancelled:false,failure:None,marker:0,end:0,table:None,table_at:0,table_count:0,table_symbols:0,table_code:0,precision:0,quant:[[0;64];4],quant_valid:[false;4],huffman:std::array::from_fn(|_|Huffman::default()),components:std::array::from_fn(|_|Component::default()),component_count:0,hmax:1,vmax:1,mcus_x:0,mcus_y:0,allocate_at:0,initialize_at:0,working_bytes:0,image:Output::default(),scan:[0;4],scan_count:0,dc:[0;4],ac:[0;4],spectral_start:0,spectral_end:63,successive_high:0,successive_low:0,unit:0,scan_component:0,sub_block:0,units:0,bits:0,bit_count:0,eob_run:0,restart_interval:0,restart_index:0,restart_units:0,transform_component:0,transform_block:0,adobe:-1,jfif:false,natural:[0.;64],temporary:[0.;64]})
+  }
+  pub fn source(&self)->&S{&self.input.data}
+  pub fn progress(&self)->JpegDecodeProgress{JpegDecodeProgress{phase:self.phase,bytes:self.consumed,total_bytes:self.input.data.byte_len(),blocks:self.blocks,pixels:self.pixels,total_pixels:self.width*self.height,work:self.work,done:self.phase=="complete"}}
+- pub fn next_copy_byte_demand(&self)->usize{match self.phase{"complete"|"transferred"=>0,"allocate"=>size_of::<Vec<u8>>(),"initialize"=>{if self.initialize_at<self.component_count*2{let c=&self.components[self.initialize_at/2];if self.initialize_at%2==0{c.coefficients.next_demand().map_or(usize::MAX,|d|d.copy_bytes)}else if c.samples.has_reserved_slot(){64.min(c.cols*c.rows*64-c.samples.len())}else{c.samples.next_demand().map_or(usize::MAX,|d|d.copy_bytes)}}else{plane::rgba_demand(&self.image.samples,self.width*self.height-self.image.samples.len()).map_or(usize::MAX,|d|d.copy_bytes)}},"entropy"=>256,"transform"=>64,"pixels"=>4,_=>32}}
+- pub fn next_capacity_byte_demand(&self)->usize{if self.phase=="initialize"&&self.initialize_at<self.component_count*2{let c=&self.components[self.initialize_at/2];if self.initialize_at%2==0&&c.coefficients.len()<c.cols*c.rows{return c.coefficients.next_demand().map_or(usize::MAX,|d|d.capacity_bytes)}if self.initialize_at%2==1&&c.samples.len()<c.cols*c.rows*64{return c.samples.next_demand().map_or(usize::MAX,|d|d.capacity_bytes)}}if self.phase=="initialize"&&self.initialize_at>=self.component_count*2&&self.image.samples.len()<self.width*self.height{return plane::rgba_demand(&self.image.samples,self.width*self.height-self.image.samples.len()).map_or(usize::MAX,|d|d.capacity_bytes)}0}
++ pub fn next_copy_byte_demand(&self)->usize{match self.phase{"complete"|"transferred"=>0,"allocate"=>size_of::<Vec<u8>>(),"initialize"=>{if self.initialize_at<self.component_count*2{let c=&self.components[self.initialize_at/2];if self.initialize_at%2==0{c.coefficients.next_demand().map_or(usize::MAX,|d|d.copy_bytes)}else if c.samples.has_reserved_slot(){64.min(c.cols*c.rows*64-c.samples.len())}else{c.samples.next_demand().map_or(usize::MAX,|d|d.copy_bytes)}}else{self.image.initialization_demand(self.width,self.height).copy_bytes}},"entropy"=>256,"transform"=>64,"pixels"=>4,_=>32}}
++ pub fn next_capacity_byte_demand(&self)->usize{if self.phase=="initialize"&&self.initialize_at<self.component_count*2{let c=&self.components[self.initialize_at/2];if self.initialize_at%2==0&&c.coefficients.len()<c.cols*c.rows{return c.coefficients.next_demand().map_or(usize::MAX,|d|d.capacity_bytes)}if self.initialize_at%2==1&&c.samples.len()<c.cols*c.rows*64{return c.samples.next_demand().map_or(usize::MAX,|d|d.capacity_bytes)}}if self.phase=="initialize"&&self.initialize_at>=self.component_count*2&&self.image.needs_initialization(self.width,self.height){return self.image.initialization_demand(self.width,self.height).capacity_bytes}if self.phase=="allocate"&&self.allocate_at>=self.component_count*2{return self.image.allocation_demand(self.width,self.height)}0}
+  pub fn next_release_byte_demand(&self)->usize{0}
+- pub fn next_depth_demand(&self)->usize{if self.phase=="initialize"&&self.initialize_at<self.component_count*2{let c=&self.components[self.initialize_at/2];if self.initialize_at%2==0&&c.coefficients.len()<c.cols*c.rows{return c.coefficients.next_demand().map_or(usize::MAX,|d|d.depth)}if self.initialize_at%2==1&&c.samples.len()<c.cols*c.rows*64{return c.samples.next_demand().map_or(usize::MAX,|d|d.depth)}}if self.phase=="initialize"&&self.initialize_at>=self.component_count*2&&self.image.samples.len()<self.width*self.height{return plane::rgba_demand(&self.image.samples,self.width*self.height-self.image.samples.len()).map_or(usize::MAX,|d|d.depth)}usize::from(self.phase!="complete"&&self.phase!="transferred")}
++ pub fn next_depth_demand(&self)->usize{if self.phase=="initialize"&&self.initialize_at<self.component_count*2{let c=&self.components[self.initialize_at/2];if self.initialize_at%2==0&&c.coefficients.len()<c.cols*c.rows{return c.coefficients.next_demand().map_or(usize::MAX,|d|d.depth)}if self.initialize_at%2==1&&c.samples.len()<c.cols*c.rows*64{return c.samples.next_demand().map_or(usize::MAX,|d|d.depth)}}if self.phase=="initialize"&&self.initialize_at>=self.component_count*2&&self.image.needs_initialization(self.width,self.height){return self.image.initialization_demand(self.width,self.height).depth}usize::from(self.phase!="complete"&&self.phase!="transferred")}
+  fn check(&self)->Result<(),JpegDecodeError>{if self.cancelled{Err(JpegDecodeError::Cancelled)}else if let Some(error)=self.failure{Err(error)}else{Ok(())}}
+  /// ⛽️ Runs funded actions and records the actions' honest work (source bytes read, samples produced, pixels converted) once per turn on the caller's effect.
+  pub fn advance(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<(JpegDecodeProgress,RetainedCloneProgress),JpegDecodeError>{
+@@ -80,9 +110,9 @@
+     return Ok((self.progress(),receipt));
+    }
+   }
+-  if self.phase=="initialize"&&self.initialize_at>=self.component_count*2&&self.image.samples.len()<self.width*self.height{
+-   let remaining=self.width*self.height-self.image.samples.len();let before=effect.performed_work();
+-   let receipt=plane::rgba_fill(&mut self.image.samples,remaining,effect).map_err(|_|invalid("JPEG raster page refused"))?;
++  if self.phase=="initialize"&&self.initialize_at>=self.component_count*2&&self.image.needs_initialization(self.width,self.height){
++   let before=effect.performed_work();
++   let receipt=self.image.initialize(self.width,self.height,effect)?;
+    let work=effect.performed_work().saturating_sub(before);self.work=self.work.saturating_add(work as u64);
+    return Ok((self.progress(),receipt));
+   }
+@@ -92,8 +122,8 @@
+   Ok((self.progress(),receipt))
+  }
+  pub fn cancel(&mut self){self.cancelled=true;}
+- pub fn result(&self)->Result<&PagedRaster,JpegDecodeError>{self.check()?;if self.phase!="complete"{return Err(JpegDecodeError::Incomplete);}Ok(&self.image)}
+- pub fn take_result(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<(PagedRaster,RetainedCloneProgress)>,JpegDecodeError>{let grant=effect.grant();self.result()?;if grant.maximum_items<1||grant.maximum_copy_bytes<size_of::<PagedRaster>()||grant.maximum_depth<1{return Ok(None);}Self::record(effect,1)?;self.work+=1;let image=std::mem::take(&mut self.image);self.phase="transferred";Ok(Some((image,RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<PagedRaster>(),..Default::default()})))}
++ pub fn result(&self)->Result<&Output,JpegDecodeError>{self.check()?;if self.phase!="complete"{return Err(JpegDecodeError::Incomplete);}Ok(&self.image)}
++ pub fn take_result(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<(Output,RetainedCloneProgress)>,JpegDecodeError>{let grant=effect.grant();self.result()?;if grant.maximum_items<1||grant.maximum_copy_bytes<size_of::<Output>()||grant.maximum_depth<1{return Ok(None);}Self::record(effect,1)?;self.work+=1;let image=std::mem::take(&mut self.image);self.phase="transferred";Ok(Some((image,RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Output>(),..Default::default()})))}
+  fn byte(&mut self)->Result<u8,JpegDecodeError>{let value=self.input.data.byte_at(self.at).ok_or_else(||invalid("Truncated JPEG source"))?;self.at+=1;self.consumed=self.consumed.max(self.at);Ok(value)}
+  fn u16(&mut self)->Result<usize,JpegDecodeError>{Ok(usize::from(self.byte()?)*256+usize::from(self.byte()?))}
+  /// ⛽️ Records performed work; only an exhausted authority is a work limit, any other receipt fault stays its own refusal.
+@@ -126,15 +156,15 @@
+   self.scan_count=count;self.spectral_start=usize::from(self.byte()?);self.spectral_end=usize::from(self.byte()?);let approximation=self.byte()?;self.successive_high=approximation>>4;self.successive_low=approximation&15;
+   if self.progressive{if self.spectral_start>self.spectral_end||self.spectral_end>63||self.spectral_start==0&&self.spectral_end!=0||self.spectral_start!=0&&count!=1||self.successive_low>13||self.successive_high>13||self.successive_high!=0&&self.successive_high!=self.successive_low+1{return Err(invalid("Invalid progressive JPEG scan"));}}else if self.spectral_start!=0||self.spectral_end!=63||approximation!=0{return Err(invalid("Invalid sequential JPEG scan"));}
+   for &index in &self.scan[..count]{let c=&mut self.components[index];if !self.quant_valid[c.quant]{return Err(invalid("Missing JPEG quantization table"));}for k in self.spectral_start..=self.spectral_end{if c.bands[k]!=if self.successive_high==0{-1}else{self.successive_high as i8}{return Err(invalid("Invalid JPEG coefficient scan order"));}c.bands[k]=self.successive_low as i8;}c.predictor=0;}
+-  self.unit=0;self.scan_component=0;self.sub_block=0;self.eob_run=0;self.bits=0;self.bit_count=0;self.restart_units=0;self.restart_index=0;let first=&self.components[self.scan[0]];self.units=if count==1{first.actual_cols*first.actual_rows}else{self.mcus_x*self.mcus_y};self.scanned=true;self.phase=if self.image.samples.is_empty(){"allocate"}else{"entropy"};Ok(())
++  self.unit=0;self.scan_component=0;self.sub_block=0;self.eob_run=0;self.bits=0;self.bit_count=0;self.restart_units=0;self.restart_index=0;let first=&self.components[self.scan[0]];self.units=if count==1{first.actual_cols*first.actual_rows}else{self.mcus_x*self.mcus_y};self.scanned=true;self.phase=if self.image.empty(){"allocate"}else{"entropy"};Ok(())
+  }
+  fn allocate_step(&mut self)->Result<(),JpegDecodeError>{
+   if self.allocate_at<self.component_count*2{let c=&mut self.components[self.allocate_at/2];self.allocate_at+=1;return Ok(());}
+-  self.image.width=self.width as u32;self.image.height=self.height as u32;self.phase="initialize";Ok(())
++  self.image.prepare(self.width,self.height)?;self.phase="initialize";Ok(())
+  }
+  fn initialize_step(&mut self)->u64{
+   if self.initialize_at<self.component_count*2{let c=&mut self.components[self.initialize_at/2];if self.initialize_at%2==0{if c.coefficients.len()<c.cols*c.rows{return 0;}}else if c.samples.len()<c.cols*c.rows*64{return 0;}self.initialize_at+=1;return 1;}
+-  if self.image.samples.len()<self.width*self.height{return 0;}self.phase="entropy";1
++  if self.image.needs_initialization(self.width,self.height){return 0;}self.phase="entropy";1
+  }
+  fn read_bit(&mut self)->Result<i32,JpegDecodeError>{if self.bit_count==0{self.bits=self.byte()?;if self.bits==255&&self.byte()?!=0{return Err(invalid("Unexpected JPEG entropy marker"));}self.bit_count=8;}self.bit_count-=1;Ok(i32::from(self.bits>>self.bit_count&1))}
+  fn read_bits(&mut self,count:u8)->Result<i32,JpegDecodeError>{let mut value=0;for _ in 0..count{value=value*2+self.read_bit()?;}Ok(value)}
+@@ -162,7 +192,7 @@
+   self.transform_block+=1;if self.transform_block==c.cols*c.rows{self.transform_block=0;self.transform_component+=1;}Ok(64)
+  }
+  fn pixel_step(&mut self){
+-  if self.pixels==self.width*self.height{self.phase="complete";return;}let x=self.pixels%self.width;let y=self.pixels/self.width;let mut values=[0.;3];for (index,c)in self.components[..self.component_count].iter().enumerate(){values[index]=f64::from(c.samples[y*c.v/self.vmax*c.cols*8+x*c.h/self.hmax]);}let [mut r,mut g,mut b]=values;if self.component_count==1{g=r;b=r;}else if self.adobe==1||self.adobe!=0&&(self.jfif||self.components[0].id!=b'R'||self.components[1].id!=b'G'||self.components[2].id!=b'B'){let cb=g-128.;let cr=b-128.;g=r-0.344136*cb-0.714136*cr;b=r+1.772*cb;r+=1.402*cr;}self.image.samples[self.pixels]=[r.round().clamp(0.,255.)as u8,g.round().clamp(0.,255.)as u8,b.round().clamp(0.,255.)as u8,255];self.pixels+=1;
++  if self.pixels==self.width*self.height{self.phase="complete";return;}let x=self.pixels%self.width;let y=self.pixels/self.width;let mut values=[0.;3];for (index,c)in self.components[..self.component_count].iter().enumerate(){values[index]=f64::from(c.samples[y*c.v/self.vmax*c.cols*8+x*c.h/self.hmax]);}let [mut r,mut g,mut b]=values;if self.component_count==1{g=r;b=r;}else if self.adobe==1||self.adobe!=0&&(self.jfif||self.components[0].id!=b'R'||self.components[1].id!=b'G'||self.components[2].id!=b'B'){let cb=g-128.;let cr=b-128.;g=r-0.344136*cb-0.714136*cr;b=r+1.772*cb;r+=1.402*cr;}self.image.write(self.pixels,[r.round().clamp(0.,255.)as u8,g.round().clamp(0.,255.)as u8,b.round().clamp(0.,255.)as u8,255]);self.pixels+=1;
+  }
+ }
+ 

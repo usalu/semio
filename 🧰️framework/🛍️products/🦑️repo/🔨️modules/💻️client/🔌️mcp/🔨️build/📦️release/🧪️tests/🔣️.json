@@ -131,11 +131,28 @@
       "captures": 1
     },
     {
-      "arguments": [
-        "run",
-        "repo-mcp:install:release"
-      ],
+      "arguments": ["run", "repo-mcp:install"],
       "environment": {},
+      "captures": 0
+    },
+    {
+      "arguments": ["run", "repo-mcp:install:release"],
+      "environment": {},
+      "captures": 0
+    },
+    {
+      "arguments": ["run", "repo-mcp:install", "--parallel=1", "--output=stream"],
+      "environment": {"SEMIO_BUILD_MODE": "release"},
+      "captures": 0
+    },
+    {
+      "arguments": ["run", "repo-mcp:install:prototype"],
+      "environment": {},
+      "captures": 1
+    },
+    {
+      "arguments": ["run", "repo-mcp:install:release"],
+      "environment": {"SEMIO_SOURCE_SNAPSHOT_MODE": "digest"},
       "captures": 1
     },
     {

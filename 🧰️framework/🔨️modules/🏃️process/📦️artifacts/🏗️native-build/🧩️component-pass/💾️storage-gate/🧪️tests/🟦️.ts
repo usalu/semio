@@ -12,8 +12,7 @@ import { testPythonV1 } from "../../../../../🧪️testing/🧰️toolchain/�
 import { componentBatchesV1, NATIVE_BUILD_DRIVER_POLICY_V1 } from "../../🟦️.ts";
 import fixture from "../../🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
 import scenarios from "./🧫️fixtures/🔣️.json" with { type: "json" };
-import cachePolicy from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with { type: "json" };
-import { admitPassStorageV1, NativeBuildStorageShortfallV1, laneStorageShortfallDeviceV1, mountHeadroomV1, measureWriteMountsV1, batchAdditionsV1, COMPONENT_STORAGE_GATE_POLICY_V1 as policy, describeStorageGateV1, learnedBatchBytesV1, readStorageGrowthV1, recordStorageGrowthV1, storageChargeBytesV1, storageGateV1, storageGrowDecisionV1, storageGrowthKeyV1, type StorageGatePortsV1, type StorageRunV1 } from "../🟦️.ts";
+import { admitPassStorageV1, NativeBuildStorageShortfallV1, laneStorageShortfallDeviceV1, mountHeadroomV1, measureWriteMountsV1, batchAdditionsV1, COMPONENT_STORAGE_GATE_POLICY_V1 as policy, describeStorageGateV1, learnedBatchBytesV1, readStorageGrowthV1, recordStorageGrowthV1, storageChargeBytesV1, storageGateV1, storageGrowthKeyV1, type StorageGatePortsV1, type StorageRunV1 } from "../🟦️.ts";
 
 const oracle = fileURLToPath(new URL("./🐍️oracle/🐍️.py", import.meta.url));
 const python = (cases: unknown): unknown[] => { const result = spawnSync(testPythonV1() ?? "python3", ["-I", oracle], { input: JSON.stringify(cases), encoding: "utf8", maxBuffer: 1 << 26 }); expect(result.status, result.stderr).toBe(0); return JSON.parse(result.stdout); };
@@ -96,10 +95,10 @@ test("a tracked storage refusal permits the same Original to reopen the lane",as
  expect(attempts).toEqual([oracle.initial??undefined,oracle.reopened]);
 });
 
-test("the real warden and generic full-image wrappers preserve a runtime reserve refusal",async()=>{
- const {retryNativeBuildLaneStorageV1,NativeBuildReserveShortfallV1}=await import("../🟦️.ts"),{retryOnImageFullV1}=await import("../../../💾️storage/🍎️image/🪫️relief/🟦️.ts"),{retryComponentPassWardenV1}=await import("../../../🧯️warden-retry/🟦️.ts");
+test("the real warden and generic full-disk wrappers preserve a runtime reserve refusal",async()=>{
+ const {retryNativeBuildLaneStorageV1,NativeBuildReserveShortfallV1}=await import("../🟦️.ts"),{withEnospcReliefV1}=await import("../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🛡️floor/🟦️.ts"),{retryComponentPassWardenV1}=await import("../../../🧯️warden-retry/🟦️.ts");
  for(const device of [undefined,"lane"]){const failure=new NativeBuildReserveShortfallV1(3,4,device),signal=new AbortController().signal;let runs=0,reclaims=0,growths=0;
-  const run=()=>retryComponentPassWardenV1(()=>retryOnImageFullV1(async()=>{runs++;throw failure;},{image:"lane",facts:()=>undefined,reclaim:async()=>{reclaims++;return 0;},sleep:async()=>{},retryable:error=>!(error instanceof NativeBuildReserveShortfallV1)}),{signal,report:()=>{}});
+  const run=()=>retryComponentPassWardenV1(()=>withEnospcReliefV1(async()=>{runs++;throw failure;},async()=>{reclaims++;return 0;},{needBytes:1}),{signal,report:()=>{}});
   const result=await retryNativeBuildLaneStorageV1(run,{signal,laneDevice:()=>"lane",recover:async()=>{growths++;return true;}}).catch(error=>error);
   expect(result).toBe(failure);expect(reclaims).toBe(0);expect(growths).toBe(device?1:0);expect(runs).toBe(device?2:1);
  }
@@ -119,8 +118,8 @@ test("only a quiet owned lane that uniquely constrains the pass can request grow
   db.close();
 });
 
-type World = { headroom: number; running: StorageRunV1[]; settled: Promise<void>[]; log: string[]; slept: number; grown: number[]; reclaimed: number[]; clock: number; held: number; cancelled: boolean; hostFree: number | undefined; imageBytes: number };
-function world(over: Partial<World> = {}): World { return { headroom: 0, running: [], settled: [], log: [], slept: 0, grown: [], reclaimed: [], clock: 0, held: 0, cancelled: false, hostFree: undefined, imageBytes: 80 * GiB, ...over }; }
+type World = { headroom: number; running: StorageRunV1[]; settled: Promise<void>[]; log: string[]; slept: number; reclaimed: number[]; clock: number; held: number; cancelled: boolean };
+function world(over: Partial<World> = {}): World { return { headroom: 0, running: [], settled: [], log: [], slept: 0, reclaimed: [], clock: 0, held: 0, cancelled: false, ...over }; }
 function ports(state: World, over: Partial<StorageGatePortsV1> & Pick<StorageGatePortsV1, "predictedBytes">): StorageGatePortsV1 {
   return { pass: "release-00-b1", measured: true, reserveBytes: 2 * GiB, headroom: () => state.headroom, running: () => state.running, settled: () => state.settled, reconcile: () => undefined, hold: () => { state.held++; }, check: () => { if (state.cancelled) throw new Error("cancelled"); }, log: (line) => state.log.push(line), now: () => state.clock, sleep: async (ms) => { state.slept++; state.clock += ms; }, pollMilliseconds: 5, progressMilliseconds: 100, ...over };
 }
@@ -137,10 +136,7 @@ test("the gate laws are the ones of the Python model for every state of a genera
   expect(storageGateV1({ headroomBytes: 10, reserveBytes: 2, predictedBytes: 8, running: [] })).toEqual({ admitted: true, neededBytes: 10, chargedBytes: 0, freeBytes: 10, shortBytes: 0 });
   expect(storageGateV1({ headroomBytes: 10, reserveBytes: 2, predictedBytes: 9, running: [{ id: "a", predictedBytes: 5, writtenBytes: 1 }] })).toEqual({ admitted: false, neededBytes: 11, chargedBytes: 4, freeBytes: 6, shortBytes: 5 });
   const cases: unknown[] = [];
-  for (const headroom of [-5, 0, 7, 10, 40, 100]) for (const reserve of [0, 2]) for (const predicted of [0, 8, 30, 60]) for (const running of [[], [{ id: "a", predicted: 50, written: 0 }], [{ id: "a", predicted: 50, written: 50 }, { id: "b", predicted: 20, written: 30 }], [{ id: "a", predicted: 50, written: 20 }, { id: "b", predicted: 20, written: 5 }, { id: "c", predicted: 10, written: 10 }]]) cases.push({ kind: "gate", headroom, reserve, predicted, running });
-  const gates = cases.length;
-  for (const running of [0, 1, 3]) for (const hostFree of [undefined, 0, 50, 90, 150, 400]) for (const need of [1, 3, 20, 70]) for (const hostReserve of [0, 72]) cases.push({ kind: "grow", running, hostFree: hostFree === undefined ? null : hostFree, need, hostReserve, image: 80, align: 1, initial: 1 });
-  const grows = cases.length - gates;
+  for (const headroom of [-5, -1, 0, 1, 7, 10, 29, 40, 60, 100]) for (const reserve of [0, 2]) for (const predicted of [0, 8, 30, 60]) for (const running of [[], [{ id: "a", predicted: 50, written: 0 }], [{ id: "a", predicted: 50, written: 50 }, { id: "b", predicted: 20, written: 30 }], [{ id: "a", predicted: 50, written: 20 }, { id: "b", predicted: 20, written: 5 }, { id: "c", predicted: 10, written: 10 }]]) cases.push({ kind: "gate", headroom, reserve, predicted, running });
   for (const rows of [null, [], [40], [30, 50], [10, 20, 30, 40, 100], [7, 7, 7]]) for (const measured of [true, false]) cases.push({ kind: "learned", rows, bytes: 99, measured });
   cases.push({ kind: "additions", present: ["a", "b"], identities: ["b", "c", "d"] }, { kind: "additions", present: [], identities: ["x"] });
   const expected = python(cases.map((row: any) => row.kind === "gate" ? { ...row, running: row.running.map((r: any) => ({ id: r.id, predicted: r.predicted, written: r.written })) } : row));
@@ -148,11 +144,9 @@ test("the gate laws are the ones of the Python model for every state of a genera
   cases.forEach((row: any, index) => {
     const answer = expected[index] as any;
     if (row.kind === "gate") expect(storageGateV1({ headroomBytes: row.headroom, reserveBytes: row.reserve, predictedBytes: row.predicted, running: row.running.map((r: any) => ({ id: r.id, predictedBytes: r.predicted, writtenBytes: r.written })) }), JSON.stringify(row)).toEqual(answer);
-    else if (row.kind === "grow") expect(storageGrowDecisionV1({ needBytes: row.need, running: row.running, imageBytes: row.image, hostFreeBytes: row.hostFree ?? undefined, hostReserveBytes: row.hostReserve, alignBytes: row.align, initialBytes: row.initial }), JSON.stringify(row)).toEqual(answer);
     else if (row.kind === "learned") expect(learnedBatchBytesV1({ bytes: row.bytes, measured: row.measured }, row.rows ?? undefined), JSON.stringify(row)).toEqual(answer);
     else { const present = new Set<string>(row.present); expect({ added: [...batchAdditionsV1(new Set<string>(row.identities), present)].sort(), present: [...present].sort() }).toEqual(answer); }
   });
-  expect(grows).toBe(144);
 });
 
 test("the play case: a second pass starts while the first runs because only what the first still has to write is charged, not its whole prediction", async () => {
@@ -207,8 +201,7 @@ test("a pass the room cannot hold parks, says needed, charged, free and what rel
   expect(line).toContain("(10240 MiB so far)");
   expect(line).toContain("it starts when 20480 MiB more are free");
   expect(line).toContain("release-00-b1 wartet auf Speicher: es braucht 10240 MiB (8192 MiB noch zu schreiben + 2048 MiB Reserve)");
-  expect(line).toContain("das Image wächst nur, solange kein Durchgang darauf läuft");
-  expect(describeStorageGateV1("waiting", { pass: "p", needed: 1, predicted: 1, reserve: 1, free: 1, charged: 1, short: 1, running: 1, written: 1, unmeasured: 1 }, { key: "busy", values: {} })).toContain("unmeasured units estimated by kind");
+  expect(describeStorageGateV1("waiting", { pass: "p", needed: 1, predicted: 1, reserve: 1, free: 1, charged: 1, short: 1, running: 1, written: 1, unmeasured: 1 })).toContain("unmeasured units estimated by kind");
 });
 
 test("the wait line is printed once per progress interval, not at every poll, and cancellation ends a parked wait", async () => {
@@ -221,39 +214,13 @@ test("the wait line is printed once per progress interval, not at every poll, an
   expect(state.held).toBe(0);
 });
 
-test("with nothing running the gate asks the collector once, then grows the image when the host keeps its reserve, and admits", async () => {
-  const state = world({ headroom: 20 * GiB, hostFree: 400 * GiB });
-  const grow = { facts: () => ({ imageBytes: state.imageBytes, hostFreeBytes: state.hostFree }), run: async (target: number) => { state.grown.push(target); state.headroom += target - state.imageBytes; state.imageBytes = target; } };
-  const gate = await admitPassStorageV1(ports(state, { predictedBytes: 40 * GiB, reclaim: async ({ needBytes }) => { state.reclaimed.push(needBytes); }, grow }));
-  expect(gate.admitted).toBe(true);
-  expect(state.reclaimed).toEqual([22 * GiB]);
-  expect(state.grown).toEqual([102 * GiB]);
-  expect(state.held).toBe(1);
-  expect(state.log.some((line) => line.includes("the image grew by 22528 MiB to 104448 MiB") && line.includes("das Image wuchs um 22528 MiB auf 104448 MiB"))).toBe(true);
-  expect(state.log.some((line) => line.includes("short of its predicted footprint") && line.includes("fehlen zum vorhergesagten Platzbedarf"))).toBe(true);
-});
 
-test("the image never grows into the host reserve: a refusal names what the host would keep, in both languages", async () => {
-  const state = world({ headroom: 20 * GiB, hostFree: 90 * GiB });
-  const grow = { facts: () => ({ imageBytes: state.imageBytes, hostFreeBytes: state.hostFree }), run: async () => { state.grown.push(1); } };
-  await expect(admitPassStorageV1(ports(state, { predictedBytes: 40 * GiB, grow }))).rejects.toThrow(/Native build storage refused: release-00-b1 needs 43008 MiB \(40960 MiB predicted \+ 2048 MiB reserve\), 20480 MiB remain after 0 MiB charged to 0 running pass\(es\) settled.*growing by 22528 MiB would leave the host 69568 MiB free, below its 73728 MiB reserve.*Speicher des Native-Builds abgelehnt.*unter seiner Reserve von 73728 MiB/su);
-  expect(state.grown).toEqual([]);
-  expect(state.held).toBe(0);
-  expect(storageGrowDecisionV1({ needBytes: 1, running: 1, imageBytes: 80 * GiB, hostFreeBytes: 900 * GiB, hostReserveBytes: policy.growHostReserveBytes, alignBytes: policy.growAlignBytes, initialBytes: policy.growInitialBytes }).kind).toBe("busy");
-  expect(storageGrowDecisionV1({ needBytes: 1, running: 0, imageBytes: 80 * GiB, hostFreeBytes: undefined, hostReserveBytes: policy.growHostReserveBytes, alignBytes: policy.growAlignBytes, initialBytes: policy.growInitialBytes }).kind).toBe("host-unknown");
-});
 
-test("a failed grow is stated and the pass is refused, the image is not assumed bigger", async () => {
-  const state = world({ headroom: 20 * GiB, hostFree: 400 * GiB });
-  const grow = { facts: () => ({ imageBytes: state.imageBytes, hostFreeBytes: state.hostFree }), run: async () => { throw new Error("hdiutil: resize failed\nsecond line"); } };
-  await expect(admitPassStorageV1(ports(state, { predictedBytes: 40 * GiB, grow }))).rejects.toThrow(/the grow failed: hdiutil: resize failed.*das Wachsen schlug fehl: hdiutil: resize failed/su);
-  expect(state.held).toBe(0);
-});
 
-test("with no grower the refusal still states why, and a pass the room holds is admitted at once without any wait line", async () => {
+test("a refusal states why, and a pass the room holds is admitted at once without any wait line", async () => {
   const state = world({ headroom: 10 * GiB });
   const refusal = admitPassStorageV1(ports(state, { predictedBytes: 40 * GiB }));
-  await expect(refusal).rejects.toThrow(/no image grow is available here.*hier ist kein Wachsen des Images verfügbar/su);
+  await expect(refusal).rejects.toThrow(/Native build storage refused.*Speicher des Native-Builds abgelehnt/su);
   await expect(refusal).rejects.toMatchObject({ minimumFreeBytes: 42 * GiB });
   const fits = world({ headroom: 50 * GiB });
   expect((await admitPassStorageV1(ports(fits, { predictedBytes: 40 * GiB }))).admitted).toBe(true);
@@ -310,19 +277,6 @@ test("unverified old output never reduces a batch prediction", () => {
   }
 });
 
-test("the refused stdio component build is admitted by growing the image by what is short, while the host keeps its reserve, and the Python model agrees", async () => {
-  const row = scenarios.stdioComponent, tight = scenarios.hostTight;
-  for (const [scenario, host] of [[row, row], [tight, tight]] as const) {
-    const model = python([{ kind: "admit", predicted: scenario.predictedMiB * MiB, reserve: scenario.reserveMiB * MiB, remain: scenario.remainMiB * MiB, running: scenario.running, hostFree: scenario.hostFreeGiB * GiB, image: scenario.imageGiB * GiB, align: policy.growAlignBytes, initial: policy.growInitialBytes, hostReserve: policy.growHostReserveBytes }])[0] as any;
-    const state = world({ headroom: scenario.remainMiB * MiB, hostFree: host.hostFreeGiB * GiB, imageBytes: scenario.imageGiB * GiB });
-    const grow = { facts: () => ({ imageBytes: state.imageBytes, hostFreeBytes: state.hostFree }), run: async (target: number) => { state.grown.push(target); state.headroom += target - state.imageBytes; state.imageBytes = target; } };
-    const attempt = admitPassStorageV1(ports(state, { pass: "prototype-00", measured: false, predictedBytes: scenario.predictedMiB * MiB, grow }));
-    if (model.admitted) { await attempt; expect(state.grown.length).toBe(1); expect(state.grown[0]! - scenario.imageGiB * GiB).toBe(model.addedBytes); expect(model.addedBytes / MiB).toBe((scenario as typeof row).expected.addedMiB); }
-    else { await expect(attempt).rejects.toThrow(/Native build storage refused: prototype-00 needs 30271 MiB/u); expect(state.grown).toEqual([]); }
-    expect(model.how).toBe(scenario.expected.how === "grow" ? "grow" : scenario.expected.how);
-    expect(model.admitted).toBe(scenario.expected.admitted);
-  }
-});
 
 test("unmeasured units are estimated by the median of their kind, so a heavy-tailed pool of crates does not inflate a build of a thousand small ones, and the Python model agrees", () => {
   const vector = JSON.parse(JSON.stringify(fixture.batches).replaceAll("path+file:///w", "path+" + pathToFileURL(resolve("/w")).href)), pool = scenarios.poolEstimate;
@@ -338,11 +292,6 @@ test("unmeasured units are estimated by the median of their kind, so a heavy-tai
   expect(bytes(pool.poolQuantile)).toBeLessThan(bytes(0.95));
 });
 
-test("the Rust image may grow past the size it is created at: the in-place grower refuses a target above the elastic maximum, so that maximum must hold the image and its headroom", () => {
-  const { minimumBytes, needBytes, maximumBytes } = cachePolicy.elastic.rust;
-  expect(maximumBytes).toBeGreaterThanOrEqual(Math.max(minimumBytes, needBytes) + NATIVE_BUILD_DRIVER_POLICY_V1.storageReserveBytes);
-  expect(maximumBytes).toBeLessThanOrEqual(cachePolicy.partitions.rust.capacityBytes);
-});
 
 test("each distinct write mount bounds the corrected root and host headroom",()=>{
  const validate=new Ajv({strict:true}).compile({...schema,$ref:"#/definitions/MountHeadroomCase"});

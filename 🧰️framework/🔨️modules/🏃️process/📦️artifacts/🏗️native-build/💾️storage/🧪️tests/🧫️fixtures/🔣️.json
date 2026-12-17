@@ -2,7 +2,7 @@
   "imageInformationCapture": {
     "images": 128,
     "paddingBytes": 768,
-    "imagePath": "/repository/cache space/fixed.dmg",
+    "imagePath": "/repository/cache space/fixed.dir",
     "mountPoint": "/repository/cache space/m",
     "description": "Original & <finite> image",
     "maximumBytes": 1048576,

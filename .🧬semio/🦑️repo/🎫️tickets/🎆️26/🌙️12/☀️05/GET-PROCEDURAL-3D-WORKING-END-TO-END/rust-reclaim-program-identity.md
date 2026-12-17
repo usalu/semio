@@ -1,0 +1,5 @@
+# Rust Reclaim Program Identity
+
+Managed reclaim compared the first inventory command's executable to `detachProgram`, the schema's logical ID `disk-image-utility`. The reclaim port actually invokes the owner's resolved executable `/usr/bin/hdiutil` with `info -plist`. The gate now resolves the logical ID using `nativeImageProgramV1` before comparing. The command shape, physical image and mount mapping validation, writer lease proof, backing rechecks and pre-mutation ordering remain intact.
+
+The managed schema-driven fixture was updated for the current native statfs and command-port APIs. With fake commands and a private model image, the law failed at inventory before the fix in run `20261216T070805019Z-28559-vs7ooi` and passed 308 assertions across its lease, mapping, pressure, cancellation and failure scenarios in `20261216T070933004Z-29804-sjtz7u`. Its command-control boundary is stubbed for fault isolation; the writer lease and mapping proofs are real fixture operations. No actual image was modified.

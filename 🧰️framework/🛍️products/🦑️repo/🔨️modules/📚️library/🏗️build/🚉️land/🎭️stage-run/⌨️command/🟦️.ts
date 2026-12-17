@@ -1,5 +1,4 @@
 import {resolve} from "node:path";
-import {lowerBuildChildV1,realBuildPriorityPortsV1} from "../../../../../../../../🔨️modules/🏃️process/🪜️priority/🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {writeDiagnosticLineV1,writeResultLineV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
 import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
@@ -44,12 +43,11 @@ export function stageArgumentsV1(args:readonly string[]):Readonly<{command:Stage
 /** 🖨️ Renders a result: the lines of the gate and the verdict. */
 export const renderStageResultV1=(result:StageRunResultV1,language:StageRunLanguageV1):string=>[...result.lines,stageRunTextV1(language,`verdict.${result.status}` as "verdict.passed",{command:result.command,seconds:result.seconds})].join("\n");
 
-/** ▶️ Runs `repo stage test|typecheck|lock|cargo <stage>` in the build priority class (`🪜️priority`); Ctrl-C and SIGTERM cancel between files. Exit code: 0 passed, 1 failed, 2 refused, 3 not verified, 130 cancelled. */
+/** ▶️ Runs `repo stage test|typecheck|lock|cargo <stage>`; it keeps the class of its parent and only the compilers it spawns run in the build class (`🪜️priority`); Ctrl-C and SIGTERM cancel between files. Exit code: 0 passed, 1 failed, 2 refused, 3 not verified, 130 cancelled. */
 export async function runStageCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void=writeResultLineV1,ports:StageCommandPortsV1={}):Promise<number>{
  const language=resolveLanguageV1(["en","de"] as const,args,environment).language as StageRunLanguageV1,notice=ports.notice??writeDiagnosticLineV1,controller=new AbortController(),abort=():void=>controller.abort();
  try{
   const options=stageArgumentsV1(args),shown=options.language??language;
-  lowerBuildChildV1(realBuildPriorityPortsV1(process.pid));
   process.once("SIGINT",abort);process.once("SIGTERM",abort);
   let result:StageRunResultV1;
   try{

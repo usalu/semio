@@ -4,6 +4,7 @@ import { unfoldActionsRail, clickUncovered, consoleVerdict, fixture, fixtures, l
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { resolveManifestActionSets, type ManifestWithActionSets } from "../../../../../../../🧰️framework/🔨️modules/🛂️manifest/🧺️action-sets/🟦️.ts";
+import { detailsControlId, detailsControlSelector } from "../../../../../../../✏️s/🔌️plugins/🗄️stdio/🧪️tests/🎯️artifact-acceptance/🏃️browser/🎯️details/🟦️.ts";
 
 /** 🔭️ Sweep of the page window view actions, undo/redo, history, details, object edits and shell features of the PDF 1.7 pane (port 6260).
  * Usage: `PDF_JOURNEY_OUT=<name> bun sweep-views-history.ts [list|...]` from the repo root. */
@@ -819,6 +820,123 @@ const fillAndRun = async (pane: Awaited<ReturnType<typeof session>>, id: string,
   return { id, values, submitted, notices: (await pane.notices()).slice(cursor), alerts: (await pane.alerts()).filter(line => !/^(Viewport|local only|Ansicht|nur lokal)$/u.test(line)).slice(0, 3) };
 };
 
+/** 🗂️ Details-tree subject insertion and removal, independently checked in saved PDFs. */
+async function detailsSubject(pane: Awaited<ReturnType<typeof session>>, language: "en" | "de", tag: string) {
+  const subject = `Details Subject ${language}`;
+  const initial = check(fixture, "pages=2", "info-missing=Subject", "info=Title:Original Title");
+  if (!initial.ok) throw new Error(`Fixture does not have the expected metadata: ${initial.output}`);
+  await pane.page.getByRole("tab", { name: "Details", exact: true }).first().click();
+  const details = pane.page.locator('[data-window-id="s.stdio.window.snapshot-details"]').first();
+  const infoId = detailsControlId("/info", "text").replace(/-text$/u, "");
+  const info = details.locator(`[role="treeitem"][id$="/${infoId}"]`).first();
+  await info.waitFor({ state: "visible", timeout: 60_000 });
+  if (await info.getAttribute("aria-expanded") === "false") await info.click();
+  const addSection = details.locator(`[id$="/${infoId}-missing-properties"][role="button"]`).first();
+  await addSection.waitFor({ state: "visible", timeout: 30_000 });
+  if (await addSection.getAttribute("aria-expanded") === "false") await addSection.click();
+  const addSubject = details.getByRole("treeitem", { name: /\[subject\]$/u }).first();
+  await addSubject.waitFor({ state: "visible", timeout: 30_000 });
+  await addSubject.click();
+  const input = details.locator(detailsControlSelector("/info/subject", "text")).first();
+  await input.waitFor({ state: "visible", timeout: 30_000 });
+  const inserted = await input.inputValue();
+  await input.fill(subject);
+  await input.blur();
+  await pane.page.waitForFunction(value => (document.getElementById("window:pdf.object/pdf-page-subject") as HTMLInputElement | null)?.value === value, subject, { timeout: 30_000 });
+  const added = await saveOrEmpty(pane, `${tag}-subject.pdf`);
+  const addedOracle = added.bytes.byteLength ? check(added.path, "pages=2", "info=Title:Original Title", `info=Subject:${subject}`) : undefined;
+  verdicts.push({ step: `${tag}: Details adds and edits subject, saves and independently verifies it`, pass: inserted === "" && addedOracle?.ok === true, evidence: { initial: initial.output, inserted, bytes: added.bytes.byteLength, oracle: addedOracle?.output } });
+  const removeId = detailsControlId("/info/subject", "text").replace(/-text$/u, "-remove");
+  const remove = details.locator(`[data-ui-node-key="${removeId}"]`).first();
+  await remove.click({ timeout: 30_000 });
+  await input.waitFor({ state: "detached", timeout: 30_000 });
+  await pane.page.waitForFunction(() => (document.getElementById("window:pdf.object/pdf-page-subject") as HTMLInputElement | null)?.value === "", undefined, { timeout: 30_000 });
+  const removed = await saveOrEmpty(pane, `${tag}-subject-removed.pdf`);
+  const removedOracle = removed.bytes.byteLength ? check(removed.path, "pages=2", "info=Title:Original Title", "info-missing=Subject") : undefined;
+  const reopened = removed.bytes.byteLength ? await pane.open(removed.path) : undefined;
+  await pane.page.waitForFunction(() => (document.getElementById("window:pdf.object/pdf-page-subject") as HTMLInputElement | null)?.value === "", undefined, { timeout: 30_000 });
+  verdicts.push({ step: `${tag}: Details removes subject, saves and independently verifies it`, pass: removedOracle?.ok === true && reopened?.notice.startsWith("shell.documentTransfer.file-opened|") === true, evidence: { bytes: removed.bytes.byteLength, oracle: removedOracle?.output, reopened: reopened?.notice } });
+}
+
+/** 🔑️ Edits the typed key field of a retained PDF dictionary entry through the Details tree. */
+async function detailsDictionaryKey(pane: Awaited<ReturnType<typeof session>>, language: "en" | "de", tag: string) {
+  const navigation = "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🧭️navigation/navigation.pdf";
+  const before = check(navigation, "pages=4", "title=Prüfbericht", "info=Custom:/Value", "info-missing=RenamedCustom");
+  if (!before.ok) throw new Error(`Dictionary fixture differs: ${before.output}`);
+  const opened = await pane.open(navigation);
+  if (!opened.notice.startsWith("shell.documentTransfer.file-opened|")) throw new Error(opened.notice);
+  await pane.page.getByRole("tab", { name: language === "en" ? "Source" : "Quelle", exact: true }).first().click();
+  const source = pane.page.locator('[data-ui-node-key="stdio-snapshot-source-draft"] .semio-text-editor-host textarea').first();
+  await source.waitFor({ state: "visible", timeout: 60_000 });
+  const snapshot = JSON.parse(await source.inputValue()) as { info?: { extra?: { key: string }[] } };
+  const index = snapshot.info?.extra?.findIndex(entry => entry.key === "Custom") ?? -1;
+  if (index < 0) throw new Error("Source snapshot does not contain the fixture's Custom entry");
+  await pane.page.getByRole("tab", { name: "Details", exact: true }).first().click();
+  const details = pane.page.locator('[data-window-id="s.stdio.window.snapshot-details"]').first();
+  for (const path of ["/info", "/info/extra", `/info/extra/${index}`]) {
+    const id = detailsControlId(path, "text").replace(/-text$/u, "");
+    const row = details.locator(`[role="treeitem"][id$="/${id}"]`).first();
+    await row.waitFor({ state: "visible", timeout: 60_000 });
+    if (await row.getAttribute("aria-expanded") === "false") await row.click();
+  }
+  const field = details.locator(detailsControlSelector(`/info/extra/${index}/key`, "text")).first();
+  await field.waitFor({ state: "visible", timeout: 30_000 });
+  const original = await field.inputValue();
+  if (original !== "Custom") throw new Error(`Expected Custom entry, got ${original}`);
+  await field.fill("RenamedCustom");
+  await field.blur();
+  await pane.page.waitForTimeout(1000);
+  const saved = await saveOrEmpty(pane, `${tag}-dictionary-key.pdf`);
+  const result = saved.bytes.byteLength ? check(saved.path, "pages=4", "title=Prüfbericht", "info=RenamedCustom:/Value", "info-missing=Custom") : undefined;
+  const reopened = saved.bytes.byteLength ? await pane.open(saved.path) : undefined;
+  verdicts.push({ step: `${tag}: Details edits an existing dictionary entry key and independently verifies the saved PDF`, pass: result?.ok === true && reopened?.notice.startsWith("shell.documentTransfer.file-opened|") === true, evidence: { index, original, bytes: saved.bytes.byteLength, oracle: result?.output, reopened: reopened?.notice } });
+}
+
+/** 🔑️ Exercises the keyed collection's dedicated RenameKey control and checks the saved document. */
+async function detailsRenameKey(pane: Awaited<ReturnType<typeof session>>, language: "en" | "de", tag: string) {
+  const navigation = "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🧭️navigation/navigation.pdf";
+  const before = check(navigation, "pages=4", "title=Prüfbericht", "info=Custom:/Value", "info-missing=RenamedCustom", "info-missing=FinalCustom");
+  if (!before.ok) throw new Error(`Rename fixture differs: ${before.output}`);
+  const opened = await pane.open(navigation);
+  if (!opened.notice.startsWith("shell.documentTransfer.file-opened|")) throw new Error(opened.notice);
+  const sourceTab = pane.page.getByRole("tab", { name: language === "en" ? "Source" : "Quelle", exact: true }).first();
+  const source = pane.page.locator('[data-ui-node-key="stdio-snapshot-source-draft"] .semio-text-editor-host textarea').first();
+  await sourceTab.click();
+  await source.waitFor({ state: "visible", timeout: 60_000 });
+  const snapshot = JSON.parse(await source.inputValue()) as { info?: { extra?: { key: string }[] } };
+  const initialKeys = snapshot.info?.extra?.map(entry => entry.key) ?? [];
+  const index = initialKeys.indexOf("Custom");
+  if (index < 0 || initialKeys.filter(key => key === "Custom").length !== 1) throw new Error("Source snapshot lacks a unique Custom entry");
+  await pane.page.getByRole("tab", { name: "Details", exact: true }).first().click();
+  const details = pane.page.locator('[data-window-id="s.stdio.window.snapshot-details"]').first();
+  for (const path of ["/info", "/info/extra", `/info/extra/${index}`]) {
+    const id = detailsControlId(path, "text").replace(/-text$/u, "");
+    const row = details.locator(`[role="treeitem"][id$="/${id}"]`).first();
+    await row.waitFor({ state: "visible", timeout: 60_000 });
+    if (await row.getAttribute("aria-expanded") === "false") await row.click();
+  }
+  const keyId = detailsControlId(`/info/extra/${index}`, "text").replace(/-text$/u, "-key");
+  const scalarId = detailsControlId(`/info/extra/${index}/key`, "text");
+  const key = details.locator(`[data-ui-node-key="${keyId}"]`).first();
+  await key.waitFor({ state: "visible", timeout: 30_000 });
+  const original = await key.inputValue();
+  if (original !== "Custom") throw new Error(`Expected RenameKey control for Custom, got ${original}`);
+  for (const name of ["RenamedCustom", "FinalCustom"]) {
+    await key.fill(name);
+    await key.blur();
+    await pane.page.waitForFunction(({ id, value }) => (document.querySelector(`[data-ui-node-key="${id}"]`) as HTMLInputElement | null)?.value === value, { id: scalarId, value: name }, { timeout: 30_000 });
+  }
+  const saved = await saveOrEmpty(pane, `${tag}-rename.pdf`);
+  const result = saved.bytes.byteLength ? check(saved.path, "pages=4", "title=Prüfbericht", "info=FinalCustom:/Value", "info-missing=Custom", "info-missing=RenamedCustom") : undefined;
+  const reopened = saved.bytes.byteLength ? await pane.open(saved.path) : undefined;
+  await sourceTab.click();
+  await source.waitFor({ state: "visible", timeout: 60_000 });
+  const after = JSON.parse(await source.inputValue()) as { info?: { extra?: { key: string }[] } };
+  const afterKeys = after.info?.extra?.map(entry => entry.key) ?? [];
+  const expectedKeys = initialKeys.map((name, at) => at === index ? "FinalCustom" : name);
+  verdicts.push({ step: `${tag}: Details renames a dictionary key and independently verifies the saved PDF`, pass: result?.ok === true && reopened?.notice.startsWith("shell.documentTransfer.file-opened|") === true && JSON.stringify(afterKeys) === JSON.stringify(expectedKeys), evidence: { index, keyId, original, initialKeys, afterKeys, bytes: saved.bytes.byteLength, oracle: result?.output, reopened: reopened?.notice, binding: "RenameKey control; dispatch contract covered by mounted renderer test" } });
+}
+
 /** 🗂️ Details-window actions and the page box on the fixture, saved and read back by the oracle. */
 async function detailsAndBoxes(browser: Browser, language: "en" | "de") {
   const tag = `det-${language}`;
@@ -827,32 +945,32 @@ async function detailsAndBoxes(browser: Browser, language: "en" | "de") {
   try {
     await pane.open(fixture);
     await pane.page.waitForTimeout(3000);
-    const mutation = async (id: string, args: Record<string, string>, fields: Record<string, string>) => {
-      const result = await fillAndRun(pane, id, args);
-      steps.push(result);
-      const applied = await pane.page.waitForFunction(expected => Object.entries(expected).every(([key, value]) => (document.getElementById(`window:pdf.object/pdf-page-${key}`) as HTMLInputElement | null)?.value === value), fields, { timeout: 10_000 }).then(() => true, () => false);
-      verdicts.push({ step: `${tag}: ${id} updates the expected metadata fields`, pass: applied, evidence: { fields, result } });
-    };
-    await mutation("setSnapshotValue", { path: "/info/author", value: "Det Author" }, { author: "Det Author" });
-    await mutation("insertSnapshotValue", { path: "/info/subject", value: "Det Subject" }, { subject: "Det Subject" });
-    await mutation("renameSnapshotKey", { path: "/info/subject", value: "keywords" }, { subject: "", keywords: "Det Subject" });
-    await mutation("moveSnapshotValue", { from: "/info/keywords", path: "/info/producer" }, { keywords: "", producer: "Det Subject" });
-    await mutation("removeSnapshotValue", { path: "/info/author" }, { author: "" });
+    await detailsSubject(pane, language, tag);
     steps.push(await pane.act("set-page-box", { page: "1", text: "crop", x: "10", y: "20", width: "500", height: "700" }));
     const cropBox = "10 20 510 720";
     const crop = pane.page.locator('[id$="/pdf-page-crop-box"]').first();
     const applied = await pane.page.waitForFunction(value => (document.getElementById("window:pdf.object/pdf-page-crop-box") as HTMLInputElement | null)?.value === value, cropBox, { timeout: 20_000 }).then(() => true, () => false);
     await pane.shot(`${tag}-1-edited`);
     const saved = await saveOrEmpty(pane, `${tag}.pdf`);
-    const result = saved.bytes.byteLength > 0 ? check(saved.path, "pages=2", "crop=0:10,20,510,720", "info=Producer:Det Subject", "info=Title:Original Title") : undefined;
-    verdicts.push({ step: `${tag}: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader`, pass: applied && result?.ok === true, evidence: { applied, steps, oracle: result?.output } });
+    const result = saved.bytes.byteLength > 0 ? check(saved.path, "pages=2", "crop=0:10,20,510,720", "info=Title:Original Title") : undefined;
+    verdicts.push({ step: `${tag}: Set Page Box, Save, third-party reader`, pass: applied && result?.ok === true, evidence: { applied, steps, oracle: result?.output } });
     const again = saved.bytes.byteLength > 0 ? await pane.open(saved.path) : undefined;
     await pane.page.waitForTimeout(2000);
     await pane.shot(`${tag}-2-reopened`);
     const reopenedCrop = await crop.inputValue();
     verdicts.push({ step: `${tag}: reopen shows the box change`, pass: again?.notice.startsWith("shell.documentTransfer.file-opened|") === true && reopenedCrop === cropBox, evidence: { notice: again?.notice, reopenedCrop } });
+    await detailsDictionaryKey(pane, language, tag);
+    await detailsRenameKey(pane, language, tag);
     consoleVerdict(tag, pane);
   } finally { await pane.context.close(); }
+}
+
+/** 🎯️ Runs the RenameKey witness independently of the broader Details sweep. */
+async function renameKeyJourney(browser: Browser, language: "en" | "de") {
+  const tag = `det-${language}`;
+  const pane = await session(browser, loc(language), `rename-${language}`);
+  try { await detailsRenameKey(pane, language, tag); consoleVerdict(tag, pane); }
+  finally { await pane.context.close(); }
 }
 
 /** 🐚️ Shell: Editor/Viewer toggle keeps the document, the Command palette lists actions, the Tasks panel opens. */
@@ -1086,15 +1204,18 @@ async function detailsInline(browser: Browser, language: "en" | "de") {
   const pane = await session(browser, loc(language), tag);
   const log: Record<string, unknown> = {};
   const root = pane.page.locator('[id="framework.window.sStdioWindowSnapshotDetails"]');
-  const source = root.locator('textarea[id$=".editor"]');
+  const source = pane.page.locator('[data-ui-node-key="stdio-snapshot-source-draft"] .semio-text-editor-host textarea').first();
   const expectedCrop = "10 20 510 720";
   const expectedBox = [10, 20, 510, 720];
   const title = `Replaced ${tag}`;
-  const readSource = async () => JSON.parse(await source.inputValue({ timeout: 5000 })) as { info?: Record<string, unknown>; pages: { cropBox?: number[] }[] };
   const revealSource = async () => {
-    const toggle = root.locator('[id$="stdio-snapshot-details-source"][role="button"]');
-    if (await toggle.getAttribute("aria-expanded", { timeout: 5000 }) === "false") await toggle.click({ timeout: 5000 });
-    await source.waitFor({ state: "attached", timeout: 20_000 });
+    await pane.page.getByRole("tab", { name: language === "en" ? "Source" : "Quelle", exact: true }).first().click();
+    await source.waitFor({ state: "visible", timeout: 30_000 });
+  };
+  const revealDetails = async () => pane.page.getByRole("tab", { name: "Details", exact: true }).first().click();
+  const readSource = async () => {
+    await revealSource();
+    return JSON.parse(await source.inputValue({ timeout: 5000 })) as { info?: Record<string, unknown>; pages: { cropBox?: number[] }[] };
   };
   try {
     await pane.open(fixture);
@@ -1102,18 +1223,40 @@ async function detailsInline(browser: Browser, language: "en" | "de") {
     await pane.page.waitForFunction(value => (document.getElementById("window:pdf.object/pdf-page-crop-box") as HTMLInputElement | null)?.value === value, expectedCrop, { timeout: 20_000 });
     await revealSource();
     const before = await readSource();
-    log.replace = await pane.act("replaceSnapshotSource", { value: JSON.stringify({ ...before, info: { ...before.info, title } }) });
+    const replacement = JSON.stringify({ ...before, info: { ...before.info, title } }, null, 2);
+    const inputId = await source.getAttribute("id");
+    if (inputId?.endsWith(".textbox")) {
+      await source.focus();
+      await source.press("ControlOrMeta+A");
+      await source.evaluate((node, value) => {
+        const clipboard = new DataTransfer();
+        clipboard.setData("text/plain", value);
+        node.dispatchEvent(new ClipboardEvent("paste", { clipboardData: clipboard, bubbles: true, cancelable: true }));
+      }, replacement);
+    } else if (inputId?.endsWith(".editor")) {
+      await source.fill(replacement);
+      await source.blur();
+    } else throw new Error(`Unknown Source textarea: ${inputId}`);
+    await pane.page.waitForFunction(({ id, value }) => {
+      const field = document.getElementById(id) as HTMLTextAreaElement | null;
+      return field?.value === value && field.closest('[data-dirty="true"]') !== null;
+    }, { id: inputId, value: replacement }, { timeout: 30_000 });
+    await pane.page.getByRole("button", { name: language === "en" ? "Apply" : "Anwenden", exact: true }).first().click();
+    await revealDetails();
+    await pane.page.waitForFunction(value => [...document.querySelectorAll("input,textarea")].some(element => (element as HTMLInputElement).value === value), title, { timeout: 60_000 });
     const applied = await pane.page.getByRole("textbox", { name: labels[language].title, exact: true }).first().evaluate(element => (element as HTMLInputElement).value);
     const saved = await saveOrEmpty(pane, `${tag}.pdf`);
     const result = saved.bytes.byteLength > 0 ? check(saved.path, `title=${title}`, "crop=0:10,20,510,720") : undefined;
     const reopened = saved.bytes.byteLength > 0 ? await pane.open(saved.path) : undefined;
     const titleAgain = await pane.titleValue(language);
-    verdicts.push({ step: `${tag}: Details Replace Source then Save, third-party reader and reopen`, pass: result?.ok === true && titleAgain === title, evidence: { replace: log.replace, applied, titleAgain, notice: reopened?.notice, oracle: result?.output.slice(0, 500) } });
+    verdicts.push({ step: `${tag}: Source Apply then Save, third-party reader and reopen`, pass: result?.ok === true && titleAgain === title, evidence: { applied, titleAgain, notice: reopened?.notice, oracle: result?.output.slice(0, 500) } });
 
     await revealSource();
     const initialBoxes = (await readSource()).pages.map(page => page.cropBox ?? null);
+    await revealDetails();
     const up = root.getByRole("button", { name: language === "en" ? "Move up" : "Nach oben", exact: true }).first();
     await up.click({ timeout: 5000 });
+    await revealSource();
     await pane.page.waitForFunction(({ id, box }) => {
       const field = document.getElementById(id) as HTMLTextAreaElement | null;
       if (!field) return false;
@@ -1128,6 +1271,7 @@ async function detailsInline(browser: Browser, language: "en" | "de") {
     const reordered = JSON.stringify(initialBoxes) === JSON.stringify([expectedBox, null]) && JSON.stringify(movedBoxes) === JSON.stringify([null, expectedBox]);
     verdicts.push({ step: `${tag}: inline Move up changes the order of the marked and unmarked pages`, pass: reordered, evidence: { initialBoxes, movedBoxes } });
 
+    await revealDetails();
     const addMenu = root.locator('[id$="stdio-snapshot-details-root-add-untyped"][role="button"]');
     if (await addMenu.getAttribute("aria-expanded", { timeout: 5000 }) === "false") await addMenu.press("Enter");
     await pane.page.waitForFunction(() => document.querySelector('[id$="stdio-snapshot-details-root-add-untyped"][role="button"]')?.getAttribute("aria-expanded") === "true", undefined, { timeout: 20_000 });
@@ -1138,6 +1282,7 @@ async function detailsInline(browser: Browser, language: "en" | "de") {
     log.addRanges = ranges;
     for (let index = 0; index < 7; index++) {
       const before = Object.keys(await readSource());
+      await revealDetails();
       const button = root.locator(`[id$="stdio-snapshot-details-root-add-${index}"]`).first();
       let found = false;
       let lastRange: unknown;
@@ -1185,4 +1330,4 @@ async function detailsInline(browser: Browser, language: "en" | "de") {
 }
 
 await runSteps(["undo-rail-en", "undo-rail-de", "undo-keys-en", "fail-en"], { ...Object.fromEntries(["en", "de"].map(code => [`view-${code}`, (browser: Browser) => viewControls(browser, code as "en" | "de")])), ...Object.fromEntries(["en", "de"].map(code => [`obj-${code}`, (browser: Browser) => objectButtons(browser, code as "en" | "de")])), cancel: cancelOpen, "cancel-de": browser => cancelOpen(browser, "de"), ...Object.fromEntries(["en", "de"].map(code => [`deti-${code}`, (browser: Browser) => detailsInline(browser, code as "en" | "de")])), probeDetailsInline, webgpu: webgpuProbe, ...Object.fromEntries(["en", "de"].map(code => [`rev-${code}`, (browser: Browser) => revertToCommand(browser, code as "en" | "de")])), ...Object.fromEntries(["en", "de"].map(code => [`pal-${code}`, (browser: Browser) => palette(browser, code as "en" | "de")])), shell: shellFeatures, ...Object.fromEntries(["en", "de"].map(code => [`det-${code}`, (browser: Browser) => detailsAndBoxes(browser, code as "en" | "de")])), probeMisc, ...Object.fromEntries(["en", "de"].flatMap(code => ["new", "overwrite", "back"].map(choice => [`tedit-${choice}-${code}`, (browser: Browser) => titleHistoryEdit(browser, code as "en" | "de", choice as "new")]))), ...Object.fromEntries(["en", "de"].flatMap(code => [["history-filter-" + code, (browser: Browser) => historyFilter(browser, code as "en" | "de")], ["history-withdraw-" + code, (browser: Browser) => historyWithdrawRestore(browser, code as "en" | "de")], ["history-replay-" + code, (browser: Browser) => historyCancelRerun(browser, code as "en" | "de")]])), ckpt: (browser: Browser) => checkpoints(browser, "en"), "ckpt-de": (browser: Browser) => checkpoints(browser, "de"), probeSingle, "history-opened": (browser: Browser) => probeSingle(browser, true), "history-discard-band": browser => historyWithdrawRestore(browser, "en", true), probeView, probeHistory, probeHistory2, probeHistory3, probeHistory4, "hedit-en": browser => historyEdit(browser, "en"), "hedit-de": browser => historyEdit(browser, "de"),
-  ...Object.fromEntries(["en", "de"].flatMap(code => [[`undo-rail-${code}`, (browser: Browser) => undoRedo(browser, code as "en" | "de", "rail")], [`undo-keys-${code}`, (browser: Browser) => undoRedo(browser, code as "en" | "de", "keys")], [`fail-${code}`, (browser: Browser) => failures(browser, code as "en" | "de")]])) });
+  ...Object.fromEntries(["en", "de"].flatMap(code => [[`undo-rail-${code}`, (browser: Browser) => undoRedo(browser, code as "en" | "de", "rail")], [`undo-keys-${code}`, (browser: Browser) => undoRedo(browser, code as "en" | "de", "keys")], [`fail-${code}`, (browser: Browser) => failures(browser, code as "en" | "de")], [`rename-${code}`, (browser: Browser) => renameKeyJourney(browser, code as "en" | "de")]])) });

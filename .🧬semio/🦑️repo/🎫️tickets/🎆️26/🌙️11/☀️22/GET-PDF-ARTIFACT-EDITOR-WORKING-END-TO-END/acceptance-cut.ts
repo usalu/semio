@@ -1,3 +1,4 @@
+import {machinePathV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {createHash} from "node:crypto";
 import {lstat,readFile,realpath} from "node:fs/promises";
 import {isAbsolute,join,relative,resolve} from "node:path";
@@ -29,6 +30,9 @@ import {MODULE_BRIDGE_FILE} from "../../../../../../../🧰️framework/🛍️p
 import modelSchema from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️model/🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../../🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import completionSchema from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/🧬️schema/🔣️.json" with {type:"json"};
+
+/** 🏠️ Resolves the repository-owned products root under the declared machine state. */
+export const acceptanceProductsRootV1=(root:string):string=>machinePathV1(root,".cache/b/p/m");
 
 const directory="📘️stdio-pdf",cratePath="🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️component/📦️packages/🦀️rust",packageName="semio-hub-stdio-pdf-component";
 type Proof={files:Record<string,string>;receipt?:unknown;group?:unknown};
@@ -96,6 +100,6 @@ export async function verifyManagedPdfProductV1(products:string,requested:string
 }
 
 /** 🔐️ Joins verified managed bytes, independent staged evidence and the official served copy. */
-export async function verifyAcceptanceCut(products:string,requested:string,proof:Proof,instance:string,repositoryRoot:string,signal?:AbortSignal,retained?:RetainedPdfQualificationV1):Promise<string>{
- const product=await verifyManagedPdfProductV1(products,requested,process.env.PDF_OFFICIAL_SOURCE_ROOT,repositoryRoot,signal,retained),servedPath=join(instance,"modules",directory),served=await productFingerprint(servedPath),servedFiles=artifactFiles(servedPath);servedFiles.delete(".semio-artifact.json");signal?.throwIfAborted();if(!managedPdfProofMatchesV1(proof,product)||!isDeepStrictEqual(product.fingerprint,served)||!await verifyBrowserReceiptV1(servedFiles,product.receipt,product.receipt.identity,signal))throw Error("Managed PDF cut evidence differs");return product.module;
+export async function verifyAcceptanceCut(products:string,requested:string,sourceRoot:string,proof:Proof,instance:string,repositoryRoot:string,signal?:AbortSignal):Promise<string>{
+ const product=await verifyManagedPdfProductV1(products,requested,sourceRoot,repositoryRoot,signal),servedPath=join(instance,"modules",directory),served=await productFingerprint(servedPath),servedFiles=artifactFiles(servedPath);servedFiles.delete(".semio-artifact.json");signal?.throwIfAborted();if(!managedPdfProofMatchesV1(proof,product)||!isDeepStrictEqual(product.fingerprint,served)||!await verifyBrowserReceiptV1(servedFiles,product.receipt,product.receipt.identity,signal))throw Error("Managed PDF cut evidence differs");return product.module;
 }

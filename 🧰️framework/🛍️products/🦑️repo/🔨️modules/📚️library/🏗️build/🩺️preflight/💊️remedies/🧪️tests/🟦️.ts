@@ -12,7 +12,7 @@ import {buildPreflightProblemsV1,readBuildPreflightPolicyV1} from "../../🟦️
 
 /** 💊️ Every refused requirement of the preflight names what to do, in English and German: the texts pass their closed schema, an independent Python selection (same texts, own rules) agrees with the code on the whole grid of platforms, probe results, tools and container context, and the container markers are read without a process start. */
 const python=testPythonV1()??Bun.which("python3")??"python3",policy=readBuildPreflightPolicyV1();
-const platforms=["linux","darwin","win32"] as const,exchanges=["supported","unsupported","unprobed"] as const,cases=["yes","no","unprobed"] as const,toolPool=["cc","pkg-config","hdiutil","rust","developer-tools","msvc-linker"];
+const platforms=["linux","darwin","win32"] as const,exchanges=["supported","unsupported","unprobed"] as const,cases=["yes","no","unprobed"] as const,toolPool=["cc","pkg-config","rust","developer-tools","msvc-linker"];
 
 test("the texts pass the closed schema, have both languages everywhere and keep their placeholders",()=>{
  const ajv=new Ajv({strict:true,allErrors:true});ajv.addSchema(schema,"remedies");
@@ -24,7 +24,7 @@ test("the texts pass the closed schema, have both languages everywhere and keep 
 
 test("the remedy selection equals the independent Python selection over the whole grid",()=>{
  const grid:{facts:Record<string,unknown>;requiredExchange:boolean;requiredTools:string[];container:boolean}[]=[];
- for(const platform of platforms)for(const exchange of exchanges)for(const caseSensitive of cases)for(const container of [false,true])for(const missing of [[],["cc"],["cc","pkg-config","hdiutil"],["rust"],["developer-tools","rust"],["msvc-linker","rust"],toolPool])
+ for(const platform of platforms)for(const exchange of exchanges)for(const caseSensitive of cases)for(const container of [false,true])for(const missing of [[],["cc"],["cc","pkg-config"],["rust"],["developer-tools","rust"],["msvc-linker","rust"],toolPool])
   grid.push({facts:{platform,architecture:"x64",availableBytes:1,exchange,caseSensitive,tools:toolPool.filter(tool=>!missing.includes(tool))},requiredExchange:policy.platforms[platform].exchange,requiredTools:toolPool,container});
  for(const platform of platforms)grid.push({facts:{platform,exchange:"supported",caseSensitive:"yes"},requiredExchange:policy.platforms[platform].exchange,requiredTools:toolPool,container:false});
  const directory=mkdtempSync(join(tmpdir(),"semio-remedies-")),textsFile=join(directory,"texts.json"),casesFile=join(directory,"cases.json");

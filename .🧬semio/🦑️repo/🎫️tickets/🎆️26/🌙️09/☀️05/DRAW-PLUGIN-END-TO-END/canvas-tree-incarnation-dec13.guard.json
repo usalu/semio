@@ -1,0 +1,24 @@
+{
+  "parent_sha256": "8f2ca02bc89f823d3cd784f903bbc0794c11ebdb7fd27c79cd3a5c731a45c7d6",
+  "requires": [
+    "6500d36ee23c852395f06d20ed1906ed9ce12f816817f8d3514ada295bc06690",
+    "489b0ae4d9e79f359914031bdc1c78fedf24f83764bda5506c8f413fafe42d49"
+  ],
+  "bases": {
+    "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/📨️scene_slots/🦀️.rs": "0afc54338ec361474bf58160fa22840b18c05bbf746811fe89028a4e3d700afc",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📥️source-acquire/🦀️.rs": "2475db0fc9543817f07a8228a3fca56d9ab754b8d20773455d0e6ff5ffdbfbf6",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📥️source-acquire/📤️custody/🦀️.rs": "395bcc04f3c7c8e464d02490713e2e1bb51b8f5b5eed3d76b8ec7b42e37c28a1",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📥️source-acquire/🪪️pointer/🦀️.rs": "59d3691cf13d1afeda2174508c2268e47938be7567a739f98a04ca170ea48fdb",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🏗️producer/🦀️.rs": "4bb603613a5fa5710d30eee6cd122b9c233b1fdf3d4c01242bc336afd18c0338",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🤝️handoff/🦀️.rs": "1200b1a3eb15fcbee931290aa04487965e4c302f31c12b33b9eb568126c7c115",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🎬️canvas-frame-acceptance/🧰️preparation/🦀️.rs": "6064dbd14358f202f89ec5d454f9e207f74c032f81b36283f2df6b65341036d6",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📥️source-acquire/🪪️pointer/📷️camera/🦀️.rs": "f0b20f033e73f72486c8cb791ed665c18e90d75504ddbc3dbcc2dd33f83e8c29",
+    "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🏁️ui-state-and-presented-input/🦀️.rs": "f9f18782a93f2df05fe1f30b59b5030d0186092409ed8ee7e45e72f3309708b2",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🦀️.rs": "2e9c50784f88b77644b7c4654151eabcb89d01912a43b09236ea9e5371fd5a49",
+    "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🌿️ui-tree-core-and-layout/🦀️.rs": "b51cf1881e9eb8fedba740a80e669612629dc1be550ac9e85933f5a957b48201",
+    "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🦀️.rs": "40db263c6aec53991da91887137499f5de5ddc7b6d01a23db0cffe6ac8787876",
+    "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🪟️surfaces/📍️window-and-tooltips/🦀️.rs": "6929d0471dadb6e6cc6e62b8c994a9ea326931be98549235c4e7092e51616bf2",
+    "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🪟️surfaces/🗂️surface-registry-ingress-and-lanes/🦀️.rs": "9d8a7a51368e64981c5d6c8f83406416d35655d2ccfa89e6774a8593b7712c7c"
+  },
+  "status": "experimental; full native integration required"
+}

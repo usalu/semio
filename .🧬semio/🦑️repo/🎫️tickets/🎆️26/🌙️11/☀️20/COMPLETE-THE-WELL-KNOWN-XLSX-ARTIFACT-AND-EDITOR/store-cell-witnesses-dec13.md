@@ -1,0 +1,9 @@
+# Original-cell semantic and absence witnesses
+
+The isolated `🗑️generated/store-cell-unchanged` candidate contains both source witnesses. Its adapted CellProof runs the existing native worksheet cursor to completion in one-unit turns, checks row and column order, projects the exact original sheetData, and settles the terminal construction and Work action before reporting absence for the matching ready DenseSlot. The witness rejects an existing cell, a foreign sheet lease and use before settlement.
+
+BooleanEqual projects the exact original cell through the settled CellProof and exact incoming value through the ready DenseSlot. It scans at most one original attribute per paid turn and accepts only a narrowly defined unprefixed direct boolean cell with one unprefixed value child and a matching single 0 or 1 text node. The exact final comparison action must settle before equality can be observed. It rejects a different boolean and a foreign cell proof. This is a semantic equality witness, not a complete unchanged disposition: the caller must still prove the cell is not the array anchor and that its parent-owned candidate row has not changed.
+
+The direct Rust fixture passed 18 tests in run `20261213T104521046Z-77299-dkuvdv`. It compiles the staged production-shaped owners and mounted worksheet cursor with modeled effect, receipt and retirement facilities; it is not a full native Store integration test. The tests exercise matching and differing booleans and exact missing coordinate within the same mapped worksheet scenario.
+
+These witnesses deliberately cover only a restricted boolean shape and original-sheet absence. General numeric, text, shared-string, formula and namespace-aware equality, candidate-seat binding, native receipt refusal recovery and parent disposition consumption remain open. No whole-sheet publication proof is minted.

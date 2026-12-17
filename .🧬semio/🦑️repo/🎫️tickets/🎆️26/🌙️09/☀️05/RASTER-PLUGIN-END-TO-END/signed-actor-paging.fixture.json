@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "owner": {
+    "verifiedSurfaceId": "raster-editor",
+    "appChannelVersion": 25,
+    "activationGeneration": "1",
+    "instanceId": 0,
+    "surfaceRevision": 1,
+    "actionSequence": 7,
+    "clientInstanceId": "client-a",
+    "scope": {
+      "spaceId": "space-a",
+      "documentId": "doc-a"
+    }
+  },
+  "extent": {
+    "pageBytes": 4096,
+    "maximumBytes": 8388608,
+    "exampleBytes": 351278
+  },
+  "cases": [
+    {
+      "name": "zero extent",
+      "kind": "begin",
+      "totalBytes": 0,
+      "valid": false
+    },
+    {
+      "name": "maximum extent",
+      "kind": "begin",
+      "totalBytes": 8388608,
+      "valid": true
+    },
+    {
+      "name": "too large",
+      "kind": "begin",
+      "totalBytes": 8388609,
+      "valid": false
+    },
+    {
+      "name": "empty page",
+      "kind": "page",
+      "offset": 0,
+      "length": 0,
+      "valid": false
+    },
+    {
+      "name": "one byte",
+      "kind": "page",
+      "offset": 0,
+      "length": 1,
+      "valid": true
+    },
+    {
+      "name": "full page",
+      "kind": "page",
+      "offset": 0,
+      "length": 4096,
+      "valid": true
+    },
+    {
+      "name": "oversized page",
+      "kind": "page",
+      "offset": 0,
+      "length": 4097,
+      "valid": false
+    }
+  ]
+}

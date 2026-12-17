@@ -1,4 +1,5 @@
 import Ajv from "ajv";
+import {cargoTargetRecipeSlotV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎯️recipe/🟦️.ts";
 import{Database}from"bun:sqlite";
 import fixture from "./🔣️.json";
 import fixtureSchema from "./🧬️.json";
@@ -86,3 +87,8 @@ test("a release-sized lane with more directories than ledger files still settles
   expect(trimPoolV1(cache,everything,Date.now()).removed).toBe(1);
  }finally{rmSync(root,{recursive:true,force:true});}
 },60000);
+
+test("recipe target receives custody before production and old outputs cannot acquire it",async()=>{
+ const cases=JSON.parse(readFileSync(join(here,"recipe-custody.json"),"utf8")) as {cases:{state:string;allowed:boolean}[];slotDigest:string;slot:string},db=new Database(":memory:"),oracle=db.query("SELECT CASE WHEN ? = 'new' THEN 1 ELSE 0 END AS allowed");
+ try{expect(new Ajv({strict:true}).validate(JSON.parse(readFileSync(join(here,"recipe-custody.schema.json"),"utf8")),cases)).toBe(true);for(const row of cases.cases){const root=scratch(),cache=join(root,"u"),shared=join(root,"b","p");try{const lane=await acquirePooledLaneV1(cache,{crates:["x"],quotaBytes:Number.MAX_SAFE_INTEGER}),target=join(lane.paths.base,"t","a".repeat(32));mkdirSync(target,{recursive:true});writeFileSync(join(target,".cargo-store.json"),JSON.stringify({version:1,buildDirectory:lane.paths.build,targetDirectory:target})+"\n");writeFileSync(join(target,"recipe.json"),'[1,"root"]\n');if(row.state==="produced")writeFileSync(join(target,"output"),"old");let stale:(target:string)=>boolean=()=>false;await withLaneRetentionV1({lane,shared,language:"en"},async register=>{stale=register;expect(Boolean((oracle.get(row.state) as {allowed:number}).allowed)).toBe(row.allowed);if(row.allowed){register(target);expect(JSON.parse(readFileSync(join(target,layout.destination),"utf8"))).toEqual({version:1,targetDirectory:target,sharedBuild:shared});writeFileSync(join(target,"output"),"new");register(target);}else{expect(register(target)).toBe(false);expect(existsSync(join(target,layout.destination))).toBe(false);const replacement=join(lane.paths.base,"t",cargoTargetRecipeSlotV1(cases.slotDigest,true));expect(replacement.endsWith(cases.slot)).toBe(true);mkdirSync(replacement,{recursive:true});writeFileSync(join(replacement,".cargo-store.json"),JSON.stringify({version:1,buildDirectory:lane.paths.build,targetDirectory:replacement})+"\n");writeFileSync(join(replacement,"recipe.json"),'[1,"root"]\n');expect(register(replacement)).toBe(true);expect(existsSync(join(replacement,layout.destination))).toBe(true);}});expect(()=>stale(target)).toThrow();}finally{rmSync(root,{recursive:true,force:true});}}}finally{db.close();}
+});

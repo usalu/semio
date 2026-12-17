@@ -1,0 +1,7 @@
+[
+  {"name":"measured pressure on the 16 GiB laptop","cores":10,"spareMegabytes":-1002,"workers":1},
+  {"name":"16 GiB laptop with competing grants","cores":10,"spareMegabytes":3557,"workers":1},
+  {"name":"16 GiB laptop with room for two captures","cores":10,"spareMegabytes":5850,"workers":2},
+  {"name":"small CPU quota even with ample memory","cores":2,"spareMegabytes":40000,"workers":1},
+  {"name":"high memory and CPU never exceed policy cap","cores":32,"spareMegabytes":40000,"workers":4}
+]

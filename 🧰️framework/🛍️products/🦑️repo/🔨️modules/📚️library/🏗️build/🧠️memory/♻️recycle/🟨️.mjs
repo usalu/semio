@@ -52,6 +52,19 @@ export function sliceRecycleDecisionV1({environment=process.env,heapBytes,kept,e
  return pays||ceiling?Object.freeze({heapMegabytes:heap,limitMegabytes:limit,recycles:carried.recycles+1}):undefined;
 }
 
+/** 🪫 Whether an in-process worker hands the rest of the owners to a fresh worker now: only with a threshold in the environment, a recycle left, owners left, and a footprint (heap plus external memory, measured after a collection) still above the worker's own memory budget; never when the fresh worker of a recycled read is not smaller than the one it replaced (`futileBasisPoints`).
+ * @see ./🧬️schema/🔣️.json */
+export function sliceFootprintRecycleDecisionV1({environment=process.env,footprintBytes,budgetBytes,remaining,carried=sliceRecycleCarriedV1(environment)},policy=SLICE_RECYCLE_POLICY_V1){
+ const limit=Number(environment[policy.heapEnvironment]);
+ if(!Number.isFinite(limit)||limit<=0||!Number.isFinite(footprintBytes)||!Number.isFinite(budgetBytes)||!(remaining>0)||carried.recycles>=policy.maximumRecycles||footprintBytes<=budgetBytes)return undefined;
+ const footprint=Math.round(footprintBytes/1048576);
+ if(carried.recycles>0&&carried.heapMegabytes>0&&footprint*10000>=carried.heapMegabytes*policy.futileBasisPoints)return undefined;
+ return Object.freeze({heapMegabytes:footprint,limitMegabytes:Math.round(budgetBytes/1048576),recycles:carried.recycles+1});
+}
+
+/** 🧮 The footprint a worker holds: its live heap plus its external memory, the measure the memory guard of the slice uses. */
+export const sliceFootprintBytesV1=({heapUsed,external})=>heapUsed+external;
+
 /** 🤝 The error that ends a worker at a pass boundary: both texts, the counters the next worker continues from. */
 export function sliceRecycleErrorV1({decision,round,passes,owners,carried=sliceRecycleCarriedV1()},policy=SLICE_RECYCLE_POLICY_V1){
  const fields={heap:decision.heapMegabytes,limit:decision.limitMegabytes,round,recycles:decision.recycles,maximum:policy.maximumRecycles},render=template=>template.replace(/\{([a-z]+)\}/gu,(_token,name)=>String(fields[name]??""));

@@ -1,0 +1,11 @@
+use std::alloc::{GlobalAlloc,Layout,System};
+use std::sync::atomic::{AtomicBool,AtomicUsize,Ordering};
+struct Meter; static TRACK:AtomicBool=AtomicBool::new(false); static ALLOCS:AtomicUsize=AtomicUsize::new(0);
+unsafe impl GlobalAlloc for Meter {unsafe fn alloc(&self,l:Layout)->*mut u8 {if TRACK.load(Ordering::Relaxed){ALLOCS.fetch_add(1,Ordering::Relaxed);} unsafe{System.alloc(l)}} unsafe fn dealloc(&self,p:*mut u8,l:Layout){unsafe{System.dealloc(p,l)}}}
+#[global_allocator] static ALLOCATOR:Meter=Meter;
+#[derive(Clone,Copy,Debug,PartialEq)] pub enum LineCap{Butt,Round,Square}
+#[derive(Clone,Copy,Debug,PartialEq)] pub enum LineJoin{Miter,Round,Bevel}
+#[derive(Clone,Copy,Debug,PartialEq)] pub struct RectangleStroke{pub color:[f64;4],pub width:f64,pub cap:LineCap,pub join:LineJoin}
+#[derive(Clone,Copy,Debug,PartialEq)] pub struct RectangleView{pub x:f64,pub y:f64,pub width:f64,pub height:f64,pub transform:[f64;6],pub opacity:f64,pub stroke:Option<RectangleStroke>}
+#[path="../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🔣️wire/🦀️.rs"] mod wire;
+fn main(){let view=RectangleView{x:0.0,y:0.0,width:30.0,height:10.0,transform:[1.0,0.0,0.0,1.0,0.0,0.0],opacity:1.0,stroke:Some(RectangleStroke{color:[0.0,0.0,0.0,1.0],width:1.0,cap:LineCap::Butt,join:LineJoin::Miter})};let text=wire::encode_rectangle_projection(Some(view));assert_eq!(text,"v1|1|0e0|0e0|3e1|1e1|1e0|0e0|0e0|1e0|0e0|0e0|1e0|0e0|0e0|0e0|1e0|1e0");TRACK.store(true,Ordering::SeqCst);let decoded=wire::decode_rectangle_projection(&text);TRACK.store(false,Ordering::SeqCst);assert_eq!(decoded,Some(view));assert_eq!(ALLOCS.load(Ordering::SeqCst),0);assert!(wire::decode_rectangle_projection("unsupported").is_none());assert!(wire::decode_rectangle_projection(&"x".repeat(513)).is_none());let extreme=format!("v1|1|{}|0|0|0|1|0|0|1|0|0|1|0|0|0|1|1","9".repeat(400));TRACK.store(true,Ordering::SeqCst);let invalid=wire::decode_rectangle_projection(&extreme);TRACK.store(false,Ordering::SeqCst);assert!(invalid.is_none());assert_eq!(ALLOCS.load(Ordering::SeqCst),0);let mut unsupported=view;unsupported.stroke.as_mut().unwrap().cap=LineCap::Round;assert_eq!(wire::encode_rectangle_projection(Some(unsupported)),"unsupported");println!("portable rectangle roundtrip, style refusal, and bounded allocation-free decode verified");}

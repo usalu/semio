@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Viewer implicit artboard bounds",
+  "type": "object",
+  "required": [
+    "explicit",
+    "nested",
+    "text",
+    "expected"
+  ],
+  "properties": {
+    "explicit": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "nested": {
+      "type": "object",
+      "required": [
+        "parentTranslation",
+        "localTranslation",
+        "image"
+      ],
+      "properties": {
+        "parentTranslation": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "localTranslation": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "image": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "text": {
+      "type": "object",
+      "required": [
+        "content",
+        "size",
+        "origin"
+      ],
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "size": {
+          "type": "number"
+        },
+        "origin": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "expected": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    }
+  }
+}

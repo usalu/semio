@@ -1,0 +1,34 @@
+[
+  {
+    "id": "portable-boundaries",
+    "path": "example/🧪️tests/commands.sh",
+    "shellOracleLines": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "text": "# Git is mentioned only\ncargo check && git status || node -v\n\"cargo\" check | 'git' status\n./bun --version; env MODE=fast cargo check\nnice -n 2 cargo check\n\"tools/bin/git\" status\n"
+  },
+  {
+    "id": "authored-exclusions",
+    "path": "example/commands.sh",
+    "text": "echo cargo check | git status\nprintf \"cargo\" && git status\nWrite-Host cargo && git status\nWrite-Output cargo && git status\nlog cargo; git status\ndie cargo; git status\nwarn cargo; git status\nif command -v cargo; then\nif ! command -v git; then cargo check; fi\nelif which node; then bun run; fi\n# cargo check\ncargo check # git status\n"
+  },
+  {
+    "id": "powershell-and-command",
+    "path": "example/controls.ps1",
+    "text": "REM cargo check & git status\r\n:: git status\r\nrEm bun --version\r\nWrite-Host cargo\r\nif test -x git; then git status; fi\r\nwhile git status; do cargo check; done\r\n"
+  },
+  {
+    "id": "shell-lexical-policy",
+    "path": "example/commands.zsh",
+    "text": "echo \"left; cargo x\" && git status\ncargo \"left # inside\"; git status\ncargo \"$(git status)\"\n`bun --version`\n'/usr/bin/git' status\nx & git status\nx || git status\nbun repo verify\n"
+  },
+  {
+    "id": "line-breaks",
+    "path": "example/commands.cmd",
+    "text": "git status\r\ncargo check\ngit status # not a CRLF break\n"
+  }
+]

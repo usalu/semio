@@ -1,0 +1,80 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🔧️pipeline/🎬️execution/🎨️world-material-and-effect-encoding/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🔧️pipeline/🎬️execution/🎨️world-material-and-effect-encoding/🦀️.rs
+@@ -553,4 +553,59 @@
+     }
+ 
++    /// 🎨 Copies the admitted parent crop to scratch and replaces the same pixels with the blended group.
++    #[allow(clippy::too_many_arguments, reason = "one fixed owner per GPU boundary")]
++    pub fn encode_prepared_group_blend(
++        &self,
++        device: &gpu_device::Device,
++        queue: &gpu_device::Queue,
++        encoder: &mut gpu_device::CommandEncoder,
++        group: &PreparedGroupTarget,
++        parent_texture: &gpu_device::Texture,
++        parent_view: &gpu_device::TextureView,
++        scratch_texture: &gpu_device::Texture,
++        scratch_view: &gpu_device::TextureView,
++        layout: &gpu_device::BindGroupLayout,
++        pipeline: &gpu_device::RenderPipeline,
++        parameters: &gpu_device::Buffer,
++        physical: ScissorRect,
++        scratch_size: [u32; 2],
++        opacity: f32,
++        mode: u32,
++    ) -> Result<(), &'static str> {
++        let parameters_bits = prepared_group_copy_parameters(physical, [group.width, group.height], scratch_size, opacity, mode)
++            .ok_or("prepared group copy exceeded its admitted attachment")?;
++        if parent_texture.format() != group.texture.format() || scratch_texture.format() != parent_texture.format() {
++            return Err("prepared group attachment formats differ");
++        }
++        queue.write_buffer(parameters, 0, bytemuck::bytes_of(&parameters_bits));
++        encoder.copy_texture_to_texture(
++            gpu_device::TexelCopyTextureInfo { texture: parent_texture, mip_level: 0, origin: gpu_device::Origin3d { x: physical.x, y: physical.y, z: 0 }, aspect: gpu_device::TextureAspect::All },
++            gpu_device::TexelCopyTextureInfo { texture: scratch_texture, mip_level: 0, origin: gpu_device::Origin3d::ZERO, aspect: gpu_device::TextureAspect::All },
++            gpu_device::Extent3d { width: physical.w, height: physical.h, depth_or_array_layers: 1 },
++        );
++        let bind_group = device.create_bind_group(&gpu_device::BindGroupDescriptor {
++            label: Some("prepared_group_blend"),
++            layout,
++            entries: &[
++                gpu_device::BindGroupEntry { binding: 0, resource: gpu_device::BindingResource::TextureView(&group.view) },
++                gpu_device::BindGroupEntry { binding: 1, resource: gpu_device::BindingResource::TextureView(scratch_view) },
++                gpu_device::BindGroupEntry { binding: 2, resource: parameters.as_entire_binding() },
++            ],
++        });
++        let mut pass = encoder.begin_render_pass(&gpu_device::RenderPassDescriptor {
++            label: Some("prepared_group_blend"),
++            color_attachments: &[Some(gpu_device::RenderPassColorAttachment { view: parent_view, resolve_target: None, ops: gpu_device::Operations { load: gpu_device::LoadOp::Load, store: gpu_device::StoreOp::Store }, depth_slice: None })],
++            depth_stencil_attachment: None,
++            timestamp_writes: None,
++            occlusion_query_set: None,
++            multiview_mask: None,
++        });
++        pass.set_scissor_rect(physical.x, physical.y, physical.w, physical.h);
++        pass.set_pipeline(pipeline);
++        pass.set_bind_group(0, &bind_group, &[]);
++        pass.draw(0..3, 0..1);
++        Ok(())
++    }
++
+     /// 🫥️ Ends a group: composites the group target over `target` inside the group's logical `scissor` at `alpha` (premultiplied source-over, so overlapping children were already merged and fade once).
+     #[allow(clippy::too_many_arguments, reason = "one fixed owner per GPU boundary")]
+@@ -581,2 +636,17 @@
+ 
+ }
++
++/// 📐 Checks that the copy, scissor and shader origin refer to the same admitted pixels.
++fn prepared_group_copy_parameters(
++    bounds: ScissorRect, surface: [u32; 2], scratch: [u32; 2], opacity: f32, mode: u32,
++) -> Option<[u32; 4]> {
++    if bounds.w == 0 || bounds.h == 0
++        || bounds.x.checked_add(bounds.w)? > surface[0]
++        || bounds.y.checked_add(bounds.h)? > surface[1]
++        || bounds.w > scratch[0] || bounds.h > scratch[1]
++        || !(0.0..=1.0).contains(&opacity) || mode > 15
++    {
++        return None;
++    }
++    Some([opacity.to_bits(), mode, bounds.x, bounds.y])
++}

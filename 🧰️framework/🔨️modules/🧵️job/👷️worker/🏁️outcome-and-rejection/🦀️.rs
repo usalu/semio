@@ -43,6 +43,10 @@ impl<J> WorkerJobOutcome<J> {
     /// 🪪️ Borrows original semantic metadata while its payload remains in this worker authority.
     pub fn outcome_descriptor(&self)->Option<&JobOutcomeDescriptor>{self.authority.as_ref().and_then(OriginalWorkerJobAuthority::outcome_descriptor)}
     pub fn outcome(&self)->Result<Option<JobOutcomeView<'_>>,ValueError>where J:InteractiveJob{self.authority.as_ref().expect("original outcome retains its authority").outcome()}
+    /// 📦️ Transfers the original completed payload before descriptor acknowledgement.
+    pub fn take_completed_payload(&mut self, output: &mut Option<RetainedJobPayload>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> where J: InteractiveJob {
+        self.authority.as_mut().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "original outcome retains its authority"))?.take_completed_payload(output, cx)
+    }
     pub fn acknowledge_outcome(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.authority.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original outcome retains its authority"))?.acknowledge_outcome(cx)}
 
     #[expect(clippy::result_large_err, reason = "Refused resumption returns the checked-out job authority and retained outcome without allocation or ownership loss.")]

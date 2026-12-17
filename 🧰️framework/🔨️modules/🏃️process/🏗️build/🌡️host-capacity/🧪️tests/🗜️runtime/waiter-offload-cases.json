@@ -1,0 +1,83 @@
+{
+  "cases": [
+    {
+      "name": "offloadable cargo",
+      "waiter": {
+        "request": {
+          "id": "test-cargo-1234",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 1,
+          "fixedMegabytes": 512,
+          "perJobMegabytes": 512,
+          "cpuPerJob": 1,
+          "offloadable": true
+        },
+        "arrivedAtMs": 1000,
+        "pid": 123,
+        "startMs": 900
+      },
+      "accepted": true
+    },
+    {
+      "name": "non-offloadable cargo",
+      "waiter": {
+        "request": {
+          "id": "test-cargo-1234",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 1,
+          "fixedMegabytes": 512,
+          "perJobMegabytes": 512,
+          "cpuPerJob": 1
+        },
+        "arrivedAtMs": 1000,
+        "pid": 123,
+        "startMs": 900
+      },
+      "accepted": true
+    },
+    {
+      "name": "invalid request id path",
+      "waiter": {
+        "request": {
+          "id": "../escape",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 1,
+          "fixedMegabytes": 512,
+          "perJobMegabytes": 512,
+          "cpuPerJob": 1,
+          "offloadable": true
+        },
+        "arrivedAtMs": 1000,
+        "pid": 123,
+        "startMs": 900
+      },
+      "accepted": false
+    },
+    {
+      "name": "invalid offload flag",
+      "waiter": {
+        "request": {
+          "id": "test-cargo-1234",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 1,
+          "fixedMegabytes": 512,
+          "perJobMegabytes": 512,
+          "cpuPerJob": 1,
+          "offloadable": "yes"
+        },
+        "arrivedAtMs": 1000,
+        "pid": 123,
+        "startMs": 900
+      },
+      "accepted": false
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Matched app-command reservation decoder
+
+Preserved the pre-edit guarded `.cache/rt1` and ticket rt1 fixtures in `🗑️generated/rt1-preserve-0900.zip` (18 entries, SHA-256 `1d6055731b1c78ce2de5fc87e2855433ca5ddca73678ae7ff3f5902f8daa5d13`). The dormant staged `decodeCommandOperationReservationV1` reads only a canonical Invocation frame matching the exact positive action sequence, and accepts only the schema-marked exact reservation with bounded decimal u64 fields. It is not connected to the worker or a caller, so ordinary dispatch stays unchanged.
+
+`test-range-command-receipt-rt1.ts` passed against production AppFrame and Pack codecs for exact match, wrong sequence and frame, ordinary unmarked output, malformed fields, overflow, trailing data and size bounds. The prior reservation test passed after its extraction boundary was adjusted. These are isolated staged syntax/codec checks, not a full typecheck or authenticated worker integration; action eligibility, live actor authority, output ownership and result ACK remain separate requirements. No product file was edited.

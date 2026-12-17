@@ -1,0 +1,9 @@
+{"cases":[
+ {"name":"baseline only","present":[],"ids":["step-seed"],"parents":{},"accept":true},
+ {"name":"A edit","present":["step-a"],"ids":["step-seed","step-a"],"parents":{"step-a":"step-seed#0"},"accept":true},
+ {"name":"both edits","present":["step-a","step-b"],"ids":["step-seed","step-a","step-b"],"parents":{"step-a":"step-seed#0","step-b":"step-seed#1"},"accept":true},
+ {"name":"A undone preserves B","present":["step-b"],"ids":["step-seed","step-b"],"parents":{"step-b":"step-seed#1"},"accept":true},
+ {"name":"B lost while A undo","present":["step-b"],"ids":["step-seed","step-a"],"parents":{"step-a":"step-seed#0"},"accept":false},
+ {"name":"B on wrong output","present":["step-a","step-b"],"ids":["step-seed","step-a","step-b"],"parents":{"step-a":"step-seed#0","step-b":"step-seed#0"},"accept":false},
+ {"name":"baseline vanished","present":["step-b"],"ids":["step-b"],"parents":{"step-b":"step-seed#1"},"accept":false}
+]}

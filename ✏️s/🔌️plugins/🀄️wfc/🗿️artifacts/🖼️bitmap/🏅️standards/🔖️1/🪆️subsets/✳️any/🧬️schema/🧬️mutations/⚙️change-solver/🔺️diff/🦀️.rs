@@ -10,5 +10,5 @@ pub fn diff(payload: &super::ChangeSolver, base: &BitmapSnapshot) -> protocol::M
     if base.solver == payload.solver {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", "The solver already holds those settings.".to_string());
     }
-    protocol::MutationOutcome::new(BitmapDiff { solver: Some(payload.solver), ..Default::default() })
+    protocol::MutationOutcome::new(BitmapDiff { solver: Some(payload.solver.clone()), ..Default::default() })
 }

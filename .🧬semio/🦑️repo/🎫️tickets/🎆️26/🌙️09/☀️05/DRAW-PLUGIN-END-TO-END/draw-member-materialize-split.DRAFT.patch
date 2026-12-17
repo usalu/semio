@@ -1,0 +1,257 @@
+--- a/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🦀️.rs
+@@ -5,7 +5,7 @@
+ use semio_framework_value::retained_clone::{OriginalEffectAction,OriginalEffectReply,OriginalProjectionFrame};
+ use semio_framework_value_native_owned::owned::{NativeReceivingChild, NativeLocalAuthority, NativeLocalProducer, NativeLocalOperation};
+ use semio_framework_value_native_owned::NativeAllocationIdentity;
+-use semio_framework_value_native_receiving_original::NativeReceivingOriginal;
++pub use semio_framework_value_native_receiving_original::NativeReceivingOriginal;
+ use semio_framework_value_factory::owned::FactoryOwnedSourceAuthority;
+ use std::{mem::{ManuallyDrop,size_of},sync::Arc};
+ 
+@@ -15,6 +15,9 @@
+ 
+ #[derive(Clone,Copy,Debug,PartialEq,Eq)]
+ pub enum Phase{Header,Parse,Source,Shell,Receive,TakeReceived,CloseReceived,Authority,TypedSource,TypedProjection,CanonicalProjection,CanonicalBirth,Canonical,Ready}
++
++/// 🧩️ A typed recipient can advance in its owning compilation unit without changing the original turn.
++pub type JsonTypedAdvance<M> = for<'a,'b,'c,'d> fn(&'a mut NativeReceivingOriginal<DslValue,M>, &'b mut NativeDecodeControl<'c>, semio_framework_value::native_decoding::owned::OriginalSourceTurnWitness<'d>, usize, u64, RetainedCloneGrant) -> RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>;
+ 
+ pub struct OriginalJsonReceiving<M:NativeReceive<DslValue>+Sync>{
+  ledger:NativeAllocationIdentity,recipient:Option<u64>,header:&'static[u8],pub wire:ManuallyDrop<Option<RetainedOwnedProjection<Vec<u8>>>>,
+@@ -100,7 +103,11 @@
+   self.receiver.as_ref().ok_or_else(||invalid("original JSON receiver absent"))?.minimum_advance_items(body,maximum_work_units)
+  }
+  pub fn advance(&mut self,control:&mut NativeDecodeControl<'_>,witness:semio_framework_value::native_decoding::owned::OriginalSourceTurnWitness<'_>,body:usize,maximum_work_units:u64,g:RetainedCloneGrant)->RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>{
+-  let poll=match self.advance_turn(control,witness,body,maximum_work_units,g){Ok(poll)=>poll,Err(error)=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})};
++  self.advance_with(control,witness,body,maximum_work_units,g,NativeReceivingOriginal::<DslValue,M>::advance)
++ }
++ /// 🧷️ Advances the same state machine with a first-party typed receiving boundary.
++ pub fn advance_with(&mut self,control:&mut NativeDecodeControl<'_>,witness:semio_framework_value::native_decoding::owned::OriginalSourceTurnWitness<'_>,body:usize,maximum_work_units:u64,g:RetainedCloneGrant,typed:JsonTypedAdvance<M>)->RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>{
++  let poll=match self.advance_turn(control,witness,body,maximum_work_units,g,typed){Ok(poll)=>poll,Err(error)=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})};
+   if self.faulted&&self.fault.is_none(){if let RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(NativeReceivingFailure::Primary(failure)),..})=&poll{self.fault=failure.primary.clone();}}
+   poll
+  }
+@@ -108,7 +115,7 @@
+   action.tag=tag;let authority=authority.as_mut().ok_or_else(||invalid("original JSON local authority is absent"))?;
+   Ok(action.poll(control,d,g,q,maximum_work_units,authority,|control,effect,authority,action|authority.drive(&mut NativeLocalOperation::Poll(&mut |effect|op(control,effect)),effect,action)))
+  }
+- fn advance_turn(&mut self,control:&mut NativeDecodeControl<'_>,witness:semio_framework_value::native_decoding::owned::OriginalSourceTurnWitness<'_>,body:usize,maximum_work_units:u64,g:RetainedCloneGrant)->Result<RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>,ValueError>{
++ fn advance_turn(&mut self,control:&mut NativeDecodeControl<'_>,witness:semio_framework_value::native_decoding::owned::OriginalSourceTurnWitness<'_>,body:usize,maximum_work_units:u64,g:RetainedCloneGrant,typed:JsonTypedAdvance<M>)->Result<RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>,ValueError>{
+   use RetainedWorkPoll::{Complete,Pending};
+   if control.ledger_identity()!=self.ledger||control.retirement_recipient_identity()!=self.recipient{return Err(invalid("original JSON receiving changed its decoder ledger"));}
+   if self.closing{return Err(invalid("original JSON receiving closes through its close step"));}
+@@ -140,7 +147,7 @@
+     let poll=Self::local(&mut self.action,&mut self.local_authority,control,d,g,q,maximum_work_units,if projecting{16}else if ready{9}else{2},|_,effect|{let turn=if projecting{admission.project_owned(&mut effect.nested(child))}else if ready{admission.take_output(parsed,&mut effect.nested(child))}else{admission.advance(&mut effect.nested(child))};Complete(RetainedWorkOutcome{result:turn.result.map(|step|RetainedCloneStep::Progress(step.progress())),work:turn.work})})?;
+     if ready{if let Complete(turn)=&poll{if turn.result.is_ok()&&self.source_admission.as_ref().is_some_and(RetainedCloneSourceAdmission::terminal_is_empty){self.source_admission.take();self.phase=Phase::Shell;}}}poll},
+    Phase::Shell=>{let source=self.parsed_source.take().ok_or_else(||invalid("original JSON parsed source is absent"))?;*self.receiver=Some(NativeReceivingOriginal::new(source));self.phase=Phase::Receive;let mut p=unit();p.copied_bytes-=size_of::<Phase>();pure(p)},
+-   Phase::Receive=>{let owner=self.receiver.as_mut().ok_or_else(||ValueError::invariant("receiver absent"))?;let poll=owner.advance(control,witness,body,maximum_work_units,g);if owner.output_ready()&&!owner.advance_pending()&&matches!(&poll,Complete(turn) if turn.result.is_ok()){self.phase=Phase::TakeReceived;}poll},
++   Phase::Receive=>{let owner=self.receiver.as_mut().ok_or_else(||ValueError::invariant("receiver absent"))?;let poll=typed(owner,control,witness,body,maximum_work_units,g);if owner.output_ready()&&!owner.advance_pending()&&matches!(&poll,Complete(turn) if turn.result.is_ok()){self.phase=Phase::TakeReceived;}poll},
+    Phase::TakeReceived=>{let receiver=self.receiver.as_mut().ok_or_else(||ValueError::invariant("receiver absent"))?;let typed=&mut self.typed;let poll=Self::local(&mut self.action,&mut self.local_authority,control,d,g,q,maximum_work_units,3,|_,effect|receiver.take(typed,&mut effect.nested(child)).map_err(refused))?;
+     if matches!(&poll,Complete(turn) if turn.result.is_ok())&&self.typed.is_some(){self.phase=Phase::CloseReceived;}poll},
+    Phase::CloseReceived=>{if self.receiver.as_ref().ok_or_else(||ValueError::invariant("receiver absent"))?.terminal_is_empty(){self.receiver.take();self.phase=Phase::Authority;let mut p=unit();p.copied_bytes-=size_of::<Phase>();pure(p)}else{let receiver=self.receiver.as_mut().ok_or_else(||ValueError::invariant("receiver absent"))?;Self::local(&mut self.action,&mut self.local_authority,control,d,g,q,maximum_work_units,4,|_,effect|close_native_receiver(receiver,body,&mut effect.nested(child)))?}},
+--- a/🧰️framework/🔨️modules/🎒️pack/🔤️json/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎒️pack/🔤️json/🦀️.rs
+@@ -4,7 +4,7 @@
+ 
+ #[path="📥️decode/🧳️receiving/🦀️.rs"]
+ pub mod original_receiving;
+-pub use original_receiving::{OriginalJsonReceiving,JsonInputPolicy,close_native_receiver};
++pub use original_receiving::{OriginalJsonReceiving,JsonInputPolicy,JsonTypedAdvance,NativeReceivingOriginal,close_native_receiver};
+ 
+ #[macro_export]
+ macro_rules! json {
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📥️decode/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📥️decode/🦀️.rs
+@@ -18,5 +18,5 @@
+     work: u64,
+     grant: RetainedCloneGrant,
+ ) -> RetainedWorkPoll<RetainedCloneStep, NativeReceivingFailure> {
+-    receiver.advance(context, witness, body, work, grant)
++    receiver.advance_with(context, witness, body, work, grant, semio_draw_member_materialize::advance)
+ }
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📥️decode/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📥️decode/📦️packages/🦀️rust/Cargo.toml
+@@ -16,6 +16,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-draw-member-materialize = { workspace = true }
+ semio-framework-pack-json = { workspace = true }
+ semio-framework-value = { workspace = true }
+ semio-framework-value-native-owned = { workspace = true }
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📥️decode/🧬️native/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📥️decode/🧬️native/🦀️.rs
+@@ -0,0 +1,12 @@
++//! 🧬️ Draw member native materialization advances under its original decoder turn.
++
++use semio_framework_pack_json::NativeReceivingOriginal;
++use semio_framework_value::{DslValue,RetainedCloneGrant,RetainedCloneStep,RetainedWorkPoll,native_decoding::owned::OriginalSourceTurnWitness};
++use semio_framework_value_native_owned::native_decoding::{NativeDecodeControl,NativeReceivingFailure};
++use semio_s_artifact_draw_drawing_mutations::DrawingMutation;
++
++/// 🪜️ Advances only the typed recipient under the caller's existing Source and grants.
++#[inline(never)]
++pub fn advance(receiver:&mut NativeReceivingOriginal<DslValue,DrawingMutation>,control:&mut NativeDecodeControl<'_>,witness:OriginalSourceTurnWitness<'_>,body:usize,work:u64,grant:RetainedCloneGrant)->RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>{
++    receiver.advance(control,witness,body,work,grant)
++}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📥️decode/🧬️native/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📥️decode/🧬️native/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,22 @@
++[package]
++workspace = "../../../../../../../../../../../.."
++name = "semio-draw-member-materialize"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "Draw member native mutation materialization"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-pack-json = { workspace = true }
++semio-framework-value = { workspace = true }
++semio-framework-value-native-owned = { workspace = true }
++semio-s-artifact-draw-drawing-mutations = { workspace = true }
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.toml
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.toml
+@@ -8,6 +8,7 @@
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-2/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📥️decode/📦️packages/🦀️rust",
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📥️decode/🧬️native/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
+@@ -237,6 +238,9 @@
+ [workspace.dependencies.semio-draw-member-decode]
+ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📥️decode/📦️packages/🦀️rust"
+ 
++[workspace.dependencies.semio-draw-member-materialize]
++path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📥️decode/🧬️native/📦️packages/🦀️rust"
++
+ [workspace.dependencies.semio-s-artifact-draw-drawing-editor-member-wire]
+ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📦️packages/🦀️rust"
+ 
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.lock
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.lock
+@@ -481,6 +481,17 @@
+ 
+ [[package]]
+ name = "semio-draw-member-decode"
++version = "0.1.0"
++dependencies = [
++ "semio-draw-member-materialize",
++ "semio-framework-pack-json",
++ "semio-framework-value",
++ "semio-framework-value-native-owned",
++ "semio-s-artifact-draw-drawing-mutations",
++]
++
++[[package]]
++name = "semio-draw-member-materialize"
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pack-json",
+--- a/📋️build-owners.json
++++ b/📋️build-owners.json
+@@ -10547,6 +10547,12 @@
+       "name": "semio-draw-member-decode",
+       "root": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📥️decode/📦️packages/🦀️rust",
+       "manifest": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📥️decode/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
++      "name": "semio-draw-member-materialize",
++      "root": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📥️decode/🧬️native/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📥️decode/🧬️native/📦️packages/🦀️rust/Cargo.toml",
+       "packages": []
+     },
+     {
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -4515,6 +4515,17 @@
+ 
+ [[package]]
+ name = "semio-draw-member-decode"
++version = "0.1.0"
++dependencies = [
++ "semio-draw-member-materialize",
++ "semio-framework-pack-json",
++ "semio-framework-value",
++ "semio-framework-value-native-owned",
++ "semio-s-artifact-draw-drawing-mutations",
++]
++
++[[package]]
++name = "semio-draw-member-materialize"
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pack-json",
+--- a/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock
++++ b/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock
+@@ -3758,6 +3758,17 @@
+ 
+ [[package]]
+ name = "semio-draw-member-decode"
++version = "0.1.0"
++dependencies = [
++ "semio-draw-member-materialize",
++ "semio-framework-pack-json",
++ "semio-framework-value",
++ "semio-framework-value-native-owned",
++ "semio-s-artifact-draw-drawing-mutations",
++]
++
++[[package]]
++name = "semio-draw-member-materialize"
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pack-json",
+--- a/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/Cargo.lock
++++ b/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/Cargo.lock
+@@ -2490,6 +2490,17 @@
+ 
+ [[package]]
+ name = "semio-draw-member-decode"
++version = "0.1.0"
++dependencies = [
++ "semio-draw-member-materialize",
++ "semio-framework-pack-json",
++ "semio-framework-value",
++ "semio-framework-value-native-owned",
++ "semio-s-artifact-draw-drawing-mutations",
++]
++
++[[package]]
++name = "semio-draw-member-materialize"
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pack-json",
+--- a/✏️s/🔌️plugins/📏️layout/🏭️bridge/Cargo.lock
++++ b/✏️s/🔌️plugins/📏️layout/🏭️bridge/Cargo.lock
+@@ -1288,6 +1288,17 @@
+ 
+ [[package]]
+ name = "semio-draw-member-decode"
++version = "0.1.0"
++dependencies = [
++ "semio-draw-member-materialize",
++ "semio-framework-pack-json",
++ "semio-framework-value",
++ "semio-framework-value-native-owned",
++ "semio-s-artifact-draw-drawing-mutations",
++]
++
++[[package]]
++name = "semio-draw-member-materialize"
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pack-json",

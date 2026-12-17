@@ -1,0 +1,9 @@
+import fs from 'node:fs/promises';import {createPatch} from '/Users/ueli/Documents/semio/node_modules/diff/libesm/index.js';
+const file='/Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧮️semantic/🦀️.rs';let old=await fs.readFile(file,'utf8'),s=old;
+const rep=(s,a,b)=>{if(s.split(a).length!==2)throw Error('anchor: '+a);return s.replace(a,b)};
+s=rep(s,'MeasureRecipe::AirBend{die_opening', 'MeasureRecipe::BandSawCurve{kerf,blade_width,minimum_radius,throat_depth,max_cut_height}=>s.texts([kerf.as_str(),blade_width.as_str(),minimum_radius.as_str(),throat_depth.as_str(),max_cut_height.as_str()])?,MeasureRecipe::AirBend{die_opening');
+s=rep(s,'ProcessMeasure::AirBend{die_opening','ProcessMeasure::BandSawCurve{kerf,blade_width,minimum_radius,throat_depth,max_cut_height,path,..}=>{s.add(88)?;for value in [*kerf,*blade_width,*minimum_radius,*throat_depth,*max_cut_height,path[0][0],path[0][1],path[1][0],path[1][1],path[2][0],path[2][1]]{s.float(value)?;}},ProcessMeasure::AirBend{die_opening');
+s=rep(s,'"air-bend"=>("airBend",7),','"air-bend"=>("airBend",7),"band-saw-curve"=>("bandSawCurve",5),');
+s=rep(s,'"air-bend"=>"airBend",_=>tag','"air-bend"=>"airBend","band-saw-curve"=>"bandSawCurve",_=>tag');
+s=rep(s,'"air-bend"=>{pose(&mut s,record(field(m,7)?)?)?', '"band-saw-curve"=>{pose(&mut s,record(field(m,6)?)?)?;s.add(88)?;for id in 0..5{float(&mut s,field(m,id)?)?;}let F::Tuple(points)=field(m,5)? else{return Err(invalid())};if points.len()!=3{return Err(invalid())}for point in points{let F::Tuple(point)=point else{return Err(invalid())};if point.len()!=2{return Err(invalid())}float(&mut s,&point[0])?;float(&mut s,&point[1])?;}},"air-bend"=>{pose(&mut s,record(field(m,7)?)?)?');
+await fs.writeFile(new URL('./band-semantic.patch',import.meta.url),createPatch(file,old,s));console.log('semantic census staged');

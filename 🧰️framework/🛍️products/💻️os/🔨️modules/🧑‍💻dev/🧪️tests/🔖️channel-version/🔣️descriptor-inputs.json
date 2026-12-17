@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔖️channel-version/🏃️execution/🟦️.ts",
+      "included": true
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔖️channel-version/📌️pin/🔣️.json",
+      "included": true
+    },
+    {
+      "path": "✏️s/🔌️plugins/📐️cad/🧩️component/🔣️.json",
+      "included": true
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🪝️host-ports/🕸️wasm-bindings/🟦️.ts",
+      "included": false
+    },
+    {
+      "path": "✏️s/🔌️plugins/📐️cad/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+      "included": true
+    },
+    {
+      "path": "✏️s/🔌️plugins/📐️cad/📦️packages/🟦️typescript/package.json",
+      "included": true
+    },
+    {
+      "path": "✏️s/🔌️plugins/📐️cad/📦️packages/🐹️go/📋️project.json",
+      "included": true
+    },
+    {
+      "path": "✏️s/🔌️plugins/📐️cad/📦️packages/🐍️python/pyproject.toml",
+      "included": true
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json",
+      "included": true
+    }
+  ]
+}

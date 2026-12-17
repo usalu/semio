@@ -368,8 +368,8 @@ impl protocol::ColdMutationDiff<BitmapSnapshot> for BitmapDiff {
         if let Some(seed) = self.seed {
             next.seed = seed;
         }
-        if let Some(solver) = self.solver {
-            next.solver = solver;
+        if let Some(solver) = &self.solver {
+            next.solver.clone_from(solver);
         }
         let base_buffer = base.input.indices().ok_or_else(|| protocol::MutationApplyError::new("mutation.apply.malformed-pixels", "the base input pixel buffer does not decode").at(["input", "pixels"]))?;
         let (width, height) = self.input.size.map_or((base.input.width, base.input.height), |size| (size.width, size.height));
@@ -425,7 +425,7 @@ impl protocol::ColdDiffAlgebra<BitmapSnapshot> for BitmapDiff {
         Self {
             schema: self.schema.as_ref().map(|_| base.schema.clone()),
             seed: self.seed.map(|_| base.seed),
-            solver: self.solver.map(|_| base.solver),
+            solver: self.solver.as_ref().map(|_| base.solver.clone()),
             input: inverse_input_patch(&self.input, &base.input),
             palette: self.palette.inverse(&base.input.palette),
             output: self.output.map(|_| base.output),

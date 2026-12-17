@@ -1,0 +1,33 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️document-cursor/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️document-cursor/🦀️.rs
+@@ -4,7 +4,7 @@
+ use crate::standards::v1_0::subsets::base::schema::snapshot::lexemes::xml_decode_entity;
+ use crate::schema::snapshot::{validate_xml_boundary_parts, XmlAttr, XmlDeclaration, XmlDoctype, XmlDocument, XmlNode};
+ 
+-#[derive(Clone, Copy, PartialEq, Eq)]
++#[derive(Clone, Copy, PartialEq, Eq, semio_framework_value::RetireOwned)]
+ enum Phase {
+     TrimStart,
+     TrimEnd,
+@@ -14,10 +14,13 @@
+     Done,
+ }
+ 
++#[derive(semio_framework_value::RetireOwned)]
+ struct BoundaryComment { start: usize, end: Option<usize>, copy: usize, text: String }
+ 
++#[derive(semio_framework_value::RetireOwned)]
+ struct ContentText { start: usize, entity: Option<usize>, text: String }
+ 
++#[derive(semio_framework_value::RetireOwned)]
+ struct OpenElement {
+     name: String,
+     attrs: Vec<XmlAttr>,
+@@ -31,6 +34,7 @@
+ }
+ 
+ /// 🌊️ Owns one XML text and parses it resumably: outer whitespace advances by UTF-8 scalar and character data is consumed in bounded spans.
++#[derive(semio_framework_value::RetireOwned)]
+ pub struct XmlDocumentCursor {
+     text: String,
+     start: usize,

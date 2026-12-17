@@ -59,7 +59,6 @@
      "required": [
       "sandbox",
       "artifacts",
-      "images",
       "cache",
       "guard",
       "report",
@@ -71,10 +70,6 @@
        "pattern": "^SEMIO_TEST_[A-Z_]+$"
       },
       "artifacts": {
-       "type": "string",
-       "pattern": "^SEMIO_TEST_[A-Z_]+$"
-      },
-      "images": {
        "type": "string",
        "pattern": "^SEMIO_TEST_[A-Z_]+$"
       },
@@ -223,9 +218,7 @@
       "writeTargets",
       "openFunctions",
       "sqliteTargets",
-      "kernelPrograms",
       "killPrograms",
-      "kernelVerbs",
       "protectedCheckoutPrefixes",
       "allowedCheckoutPrefixes",
       "scratchRoots"
@@ -279,21 +272,7 @@
         }
        }
       },
-      "kernelPrograms": {
-       "type": "array",
-       "items": {
-        "type": "string",
-        "minLength": 1
-       }
-      },
       "killPrograms": {
-       "type": "array",
-       "items": {
-        "type": "string",
-        "minLength": 1
-       }
-      },
-      "kernelVerbs": {
        "type": "array",
        "items": {
         "type": "string",
@@ -1022,7 +1001,6 @@
        },
        "expected": {
         "enum": [
-         "kernel-image",
          "process-kill",
          null
         ]
@@ -1191,7 +1169,6 @@
      "enum": [
       "checkout-write",
       "protected-write",
-      "kernel-image",
       "process-kill",
       "fixed-port"
      ]

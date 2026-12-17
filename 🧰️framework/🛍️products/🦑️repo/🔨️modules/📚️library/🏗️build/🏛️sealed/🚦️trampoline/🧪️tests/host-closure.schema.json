@@ -1,0 +1,35 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "argv",
+      "want",
+      "inherited"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "argv": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "want": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "string"
+        }
+      },
+      "inherited": {
+        "type": "boolean"
+      }
+    }
+  }
+}

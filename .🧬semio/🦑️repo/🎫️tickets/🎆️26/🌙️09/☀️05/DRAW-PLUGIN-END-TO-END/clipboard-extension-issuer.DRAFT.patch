@@ -1,0 +1,12 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/⏲️tasks/🔗️extension-continuation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/⏲️tasks/🔗️extension-continuation/🦀️.rs
+@@ -23,6 +23,9 @@
+ /// `turn-result.effects` by `poll` later in the SAME turn).
+ #[doc(hidden)]
+ pub fn queue_extension_invocation(instance: u32, invocation: &semio_plugin_decl_emission::ExtensionInvocation) -> Result<semio_framework::kernel::RequestId, semio_framework::Fault> {
++    if invocation.extension_id == "semio.framework" && invocation.capability == "clipboard-raster.grant" {
++        return Err(semio_framework::Fault::new(semio_framework::FaultOrigin::Framework, semio_framework::FaultCode::new("clipboard.reserved-capability"), "clipboard raster authority belongs to the reserved operation"));
++    }
+     let registry = REGISTRY.with(|registry| registry.for_instance(instance));
+     let extension_id = invocation.extension_id.clone();
+     let capability = invocation.capability.clone();

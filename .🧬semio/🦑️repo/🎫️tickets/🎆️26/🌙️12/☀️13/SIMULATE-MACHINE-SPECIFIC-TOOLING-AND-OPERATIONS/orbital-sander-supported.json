@@ -1,0 +1,131 @@
+{
+  "units": "metres, newtons, pascals",
+  "cases": [
+    {
+      "id": "supported-interior",
+      "base": "flat-face",
+      "hold": {
+        "centers": [
+          [
+            0.06,
+            0.08
+          ],
+          [
+            0.18,
+            0.08
+          ]
+        ],
+        "cupRadius": 0.025,
+        "pressureDelta": 50000,
+        "friction": 0.5,
+        "lateralLoad": 15,
+        "upwardLoad": 10,
+        "safetyFactor": 2
+      },
+      "accepted": true
+    },
+    {
+      "id": "loss-of-vacuum",
+      "from": "supported-interior",
+      "hold": {
+        "pressureDelta": 1000
+      },
+      "accepted": false
+    },
+    {
+      "id": "side-load-too-high",
+      "from": "supported-interior",
+      "hold": {
+        "lateralLoad": 60
+      },
+      "accepted": false
+    },
+    {
+      "id": "overlapping-cups",
+      "from": "supported-interior",
+      "hold": {
+        "centers": [
+          [
+            0.1,
+            0.08
+          ],
+          [
+            0.11,
+            0.08
+          ]
+        ]
+      },
+      "accepted": false
+    },
+    {
+      "id": "cup-over-edge",
+      "from": "supported-interior",
+      "hold": {
+        "centers": [
+          [
+            0.01,
+            0.08
+          ],
+          [
+            0.18,
+            0.08
+          ]
+        ]
+      },
+      "accepted": false
+    },
+    {
+      "id": "invalid-friction",
+      "from": "supported-interior",
+      "hold": {
+        "friction": 1.2
+      },
+      "accepted": false
+    },
+    {
+      "id": "small-face",
+      "from": "supported-interior",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.08,
+          0.08,
+          0.02
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "head-obstruction",
+      "from": "supported-interior",
+      "occupied": [
+        [
+          [
+            0.12,
+            0.08,
+            0.04
+          ],
+          [
+            0.13,
+            0.09,
+            0.05
+          ]
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "combined-uplift-and-shear",
+      "from": "supported-interior",
+      "hold": {
+        "upwardLoad": 90,
+        "lateralLoad": 30
+      },
+      "accepted": false
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧲️adopt/🟦️.ts
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧲️adopt/🟦️.ts
+@@ -474,7 +474,7 @@
+    if(folded.hlc!==""){try{replica.clock=mergeClockV1(replica.clock,folded.hlc,settings.now());}catch{}}
+    const {ignore,localText}=await ignoreOf(worktree,manifest,storeRoot);
+    replica.ignore=guarded(ignore);replica.ignoreHash=createHash("sha256").update(localText).digest("hex");
+-   await normaliseNamesV1(worktree,replica.ignore,signal,tap);
++   await normaliseNamesV1(worktree,replica.ignore,signal,tap,"adopt");
+    plan=await survey(worktree,storeRoot,manifest,replica.ignore,adopt.sample,settings.concurrency,settings.modeless,sink,signal);
+    if(!reached("planned")){
+     marker={...marker,fleetTip:plan.plan.git.fleetTip,counts:plan.plan.counts as Record<AdoptCategoryV1,number>,nested:[...plan.plan.nested]};

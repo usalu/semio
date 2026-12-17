@@ -2401,28 +2401,38 @@
         }
       },
       "500": {
-        "status": "unavailable",
+        "status": "authored",
         "denominator": 500,
-        "cause": "below-printable-feature",
-        "reason": {
-          "en": "At 1:500 the asset is only 0.5 mm wide on paper and its smallest part, the 0.8 mm pot wall, is far below every print profile.",
-          "de": "Bei 1:500 ist das Gerät nur 0.5 mm breit auf Papier und sein kleinstes Teil, die 0,8 mm starke Topfwand, liegt weit unter jedem Druckprofil."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.13, "detail": null, "texture": null, "glazing": null, "ground": 0.18},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "handles", "bone": "handles", "role": "body", "z": 5.02505, "filled": true, "tone": 0.2, "region": "handle", "material": "stainless", "penMm": 0.2, "kind": "path", "d": "M 0 -0.006 L 0.0477 -0.006 L 0.0477 0.004 L 0 0.004 Z M 0.2023 -0.006 L 0.25 -0.006 L 0.25 0.004 L 0.2023 0.004 Z"},
+            {"id": "water", "bone": "water", "role": "body", "z": 5.07981, "filled": true, "tone": 0.45, "region": "water", "material": "water", "penMm": 0.2, "kind": "poly", "points": [[0.0002, -0.0798], [0.05, -0.0798], [0.05, 0.0798], [0.0002, 0.0798]], "closed": true},
+            {"id": "pot", "bone": "pot", "role": "body", "z": 5.08083, "filled": true, "tone": 0.4, "regions": ["wall", "base"], "material": "stainless", "penMm": 0.2, "kind": "poly", "points": [[0.0, -0.0808], [0.1, -0.0808], [0.1, 0.0808], [0.0, 0.0808]], "closed": true}
+          ],
+          "front": [
+            {"id": "handles", "bone": "handles", "role": "body", "z": 4.92276, "filled": true, "tone": 0.2, "region": "handle", "material": "stainless", "penMm": 0.2, "kind": "path", "d": "M 0 -0.006 L 0.0477 -0.006 L 0.0477 0.004 L 0 0.004 Z M 0.2023 -0.006 L 0.25 -0.006 L 0.25 0.004 L 0.2023 0.004 Z", "solid": {"kind": "extruded", "sweep": "w", "z0": -0.025, "z1": 0.025}},
+            {"id": "water", "bone": "water", "role": "body", "z": 5.07982, "filled": true, "tone": 0.45, "region": "water", "material": "water", "penMm": 0.2, "kind": "poly", "points": [[0.0002, -0.0798], [0.05, -0.0798], [0.05, 0.0798], [0.0002, 0.0798]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0798, "z1": 0.0798}},
+            {"id": "pot", "bone": "pot", "role": "body", "z": 5.08084, "filled": true, "tone": 0.4, "regions": ["wall", "base"], "material": "stainless", "penMm": 0.2, "kind": "poly", "points": [[0.0, -0.0808], [0.1, -0.0808], [0.1, 0.0808], [0.0, 0.0808]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0808, "z1": 0.0808}}
+          ],
+          "plan": [
+            {"id": "handles", "bone": "handles", "role": "body", "z": 5.09007, "filled": true, "tone": 0.2, "region": "handle", "material": "stainless", "penMm": 0.2, "kind": "path", "d": "M 0 -0.006 L 0.0477 -0.006 L 0.0477 0.004 L 0 0.004 Z M 0.2023 -0.006 L 0.25 -0.006 L 0.25 0.004 L 0.2023 0.004 Z", "solid": {"kind": "extruded", "sweep": "w", "z0": -0.025, "z1": 0.025}},
+            {"id": "pot", "bone": "pot", "role": "body", "z": 5.10008, "filled": true, "tone": 0.4, "regions": ["wall", "base"], "material": "stainless", "penMm": 0.2, "kind": "ellipse", "cx": 0, "cy": 0, "rx": 0.0808, "ry": 0.0808},
+            {"id": "water", "bone": "water", "role": "body", "z": 5.11009, "filled": true, "tone": 0.45, "region": "water", "material": "water", "penMm": 0.2, "kind": "ellipse", "cx": 0, "cy": 0, "rx": 0.0798, "ry": 0.0798}
+          ]
         },
-        "limitingFeature": {
-          "en": "The 0.8 mm pot wall",
-          "de": "Die 0,8 mm starke Topfwand"
-        },
-        "limitingSizeM": 0.0008,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
-          },
-          {
-            "kind": "scale",
-            "denominator": 100
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "A mark of 0.34 x 0.2 mm: the pot as one rectangle in side and front view with a lug stub at each side of the rim, a 0.32 mm disc with two lug squares in plan.", "de": "Ein Zeichen von 0,34 x 0,2 mm: der Topf in Seiten- und Vorderansicht als ein Rechteck mit je einem Griffstummel am Rand, in der Draufsicht eine 0,32-mm-Scheibe mit zwei Griffquadraten."},
+          "retained": {"en": "The pot cylinder, the water in it for the heating overlay, the two lugs as one bar across the rim.", "de": "Der Topfzylinder, das Wasser darin für die Erwärmungsüberlagerung, die zwei Griffe als ein Balken über den Rand."},
+          "merged": {"en": "Wall, base and rolled rim are one pot shape; the two lugs are one shape of two 48 x 50 mm blocks.", "de": "Wand, Boden und Rollrand sind eine Topfform; die zwei Griffe sind eine Form aus zwei Blöcken von 48 x 50 mm."},
+          "omitted": {"en": "The cut-away of the wall, the rim roll, the lug curve, the water surface line, steam and bubbles.", "de": "Der Aufschnitt der Wand, die Randrolle, die Griffkrümmung, die Wasserlinie, Dampf und Blasen."},
+          "thinElements": {"en": "Every shape is below the 0.2 mm feature limit in at least one direction (lugs 0.02 mm thick) and carries the 0.2 mm pen of the shape, as the 1:200 drawing does for its thin parts.", "de": "Jede Form liegt in mindestens einer Richtung unter der Merkmalsgrenze von 0,2 mm (Griffe 0,02 mm stark) und trägt den 0,2-mm-Stift der Form, wie es die Zeichnung 1:200 für ihre dünnen Teile tut."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Mid grey steel, the lugs darkest, the water slightly lighter; body pen 0.13 mm, ground 0.18 mm, shapes 0.2 mm.", "de": "Mittelgrauer Stahl, die Griffe am dunkelsten, das Wasser etwas heller; Körperstift 0,13 mm, Boden 0,18 mm, Formen 0,2 mm."},
+          "overlays": {"en": "Wall and base are one merged shape; water and handle keep their own, the water behind the wall in the two elevations and open in plan.", "de": "Wand und Boden sind eine verschmolzene Form; Wasser und Griff behalten eigene, das Wasser in den zwei Ansichten hinter der Wand und in der Draufsicht offen."}
+        }
       }
     },
     "symbols": [],

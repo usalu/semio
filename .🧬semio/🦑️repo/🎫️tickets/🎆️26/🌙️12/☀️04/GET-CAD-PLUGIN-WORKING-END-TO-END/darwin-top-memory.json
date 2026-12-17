@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "pid": 103,
+      "text": "PID  COMMAND   MEM   CMPRS\n103  fseventsd 8309M 7755M\n",
+      "footprint": 8309,
+      "compressed": 7755,
+      "name": "fseventsd"
+    },
+    {
+      "pid": 7,
+      "text": "PID COMMAND MEM CMPRS\n7 fseventsd 1.5G 512K\n",
+      "footprint": 1536,
+      "compressed": 0.5,
+      "name": "fseventsd"
+    },
+    {
+      "pid": 7,
+      "text": "PID COMMAND MEM CMPRS\n8 fseventsd 1G 1G\n",
+      "footprint": null,
+      "compressed": null,
+      "name": "fseventsd"
+    },
+    {
+      "pid": 7,
+      "text": "PID COMMAND MEM CMPRS\n7 fseventsd 1G 1G\n7 fseventsd 2G 2G\n",
+      "footprint": null,
+      "compressed": null,
+      "name": "fseventsd"
+    },
+    {
+      "pid": 7,
+      "text": "PID COMMAND MEM CMPRS\n7 fseventsd nope 8M\n",
+      "footprint": null,
+      "compressed": 8,
+      "name": "fseventsd"
+    },
+    {
+      "pid": 7,
+      "text": "PID COMMAND MEM CMPRS\n7 fseventsd 8M -\n",
+      "footprint": 8,
+      "compressed": null,
+      "name": "fseventsd"
+    },
+    {
+      "pid": 103,
+      "name": "fseventsd",
+      "text": "PID COMMAND MEM CMPRS\n103 other 8309M 7755M\n",
+      "footprint": null,
+      "compressed": null
+    },
+    {
+      "pid": 103,
+      "name": "fseventsd",
+      "text": "PID COMMAND MEM CMPRS\n103 fseventsd - 7755M\n",
+      "footprint": null,
+      "compressed": 7755
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+absent	0	0	none
+unbound	1	0	error
+bound-unavailable	1	1	error

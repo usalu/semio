@@ -18,11 +18,16 @@ use std::collections::VecDeque;
 use std::future::Future;
 use std::pin::Pin;
 use std::rc::Rc;
+use std::sync::{Arc, atomic::{AtomicU64, Ordering}};
 use std::task::{Context, Poll, Waker};
 
 #[path = "🫴️retained/🦀️.rs"]
 mod retained;
 pub use retained::SharedRequestReceiver;
+#[path = "📨️original-ingress/🦀️.rs"]
+mod original_ingress;
+pub(crate) use original_ingress::{OriginalRequest, RetainedRegistryScope};
+use original_ingress::OriginalRegistry;
 
 enum Slot {
     Shared { sender: retained::SharedRequestSender, partial: Vec<u8> },
@@ -57,15 +62,31 @@ enum Slot {
 pub const REQUEST_SLOTS: usize = 1_024;
 const REQUEST_OUTBOUND_SLOTS: usize = 1_024;
 const REQUEST_SLOT_WORDS: usize = REQUEST_SLOTS / u64::BITS as usize;
+static NEXT_REGISTRY_ID: AtomicU64 = AtomicU64::new(1);
+
+/// 🪪️ An open request allocated by one exact actor registry and app instance.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OriginalOpenIdentity {
+    registry: u64,
+    instance: u32,
+    request: RequestId,
+    epoch: u64,
+}
+
+impl OriginalOpenIdentity {
+    /// 🧾️ Compares a host reconciliation receipt to the issued open request number.
+    pub fn matches_receipt(self, open_req: u64) -> bool { self.request.0 == open_req }
+}
 
 struct SlotEntry {
     id: u64,
     instance: u32,
+    document_original: bool,
     value: Slot,
 }
 
 struct Inner {
-    next_id: u64,
+    identity: u64,
     slots: Box<[std::mem::MaybeUninit<SlotEntry>]>,
     occupied: [u64; REQUEST_SLOT_WORDS],
     /// 📤️ Effects allocated via `request()` since the last `drain()` — `reactor::poll` moves these
@@ -84,7 +105,8 @@ impl Inner {
         }
         let mut outbound = VecDeque::new();
         let outbound_admitted = outbound.try_reserve_exact(REQUEST_OUTBOUND_SLOTS).is_ok();
-        Self { next_id: 0, slots: slots.into_boxed_slice(), occupied: [0; REQUEST_SLOT_WORDS], outbound: std::mem::ManuallyDrop::new(outbound), allocation_admitted: slots_admitted && outbound_admitted }
+        let identity = NEXT_REGISTRY_ID.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |id| id.checked_add(1)).expect("request registry identity exhausted");
+        Self { identity, slots: slots.into_boxed_slice(), occupied: [0; REQUEST_SLOT_WORDS], outbound: std::mem::ManuallyDrop::new(outbound), allocation_admitted: slots_admitted && outbound_admitted }
     }
 
     fn index(id: u64) -> usize {
@@ -151,13 +173,11 @@ impl Inner {
     /// had, rather than a second hand-rolled copy.
     /// 🚫️async: E1 pure in-memory slot mutation consumed by `RequestRegistry`'s sync API below — R9.
     fn complete(&mut self, id: u64, result: Result<Vec<u8>, Fault>) -> Option<Waker> {
-        match self.get_mut(id).map(|entry| &mut entry.value) {
+        match self.get_mut(id).filter(|entry| !entry.document_original).map(|entry| &mut entry.value) {
             Some(Slot::Shared { sender, partial }) if partial.is_empty() => {
-                let mut original=Some(result);
-                if sender.receive(&mut original) {
-                    self.take(id);
-                }
-                None
+                let wake = sender.receive_deferred(&mut Some(result))?;
+                self.take(id);
+                wake
             }
             Some(slot @ Slot::Pending { .. }) => {
                 let Slot::Pending { waker, .. } = std::mem::replace(slot, Slot::Ready { result }) else { unreachable!() };
@@ -182,12 +202,15 @@ impl Drop for Inner {
 #[derive(Clone)]
 pub struct RequestRegistry {
     inner: Rc<RefCell<Inner>>,
+    retained: Arc<OriginalRegistry>,
     instance: u32,
 }
 
 impl Default for RequestRegistry {
     fn default() -> Self {
-        Self { inner: Rc::new(RefCell::new(Inner::new())), instance: 0 }
+        let inner = Inner::new();
+        let retained = Arc::new(OriginalRegistry::new(inner.identity));
+        Self { inner: Rc::new(RefCell::new(inner)), retained, instance: 0 }
     }
 }
 
@@ -242,6 +265,7 @@ pub struct RequestCloseCursor {
     pub index: usize,
     outbound_remaining: usize,
     outbound_initialized: bool,
+    retained_epoch: u64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -255,14 +279,19 @@ impl RequestRegistry {
         Self::default()
     }
 
+    /// 🏷️ Returns the actor instance whose requests this handle allocates.
+    pub fn instance_id(&self) -> u32 { self.instance }
+
     /// 🧵️ A handle over the SAME underlying queue/slots (ids stay globally unique — there is still
     /// only one counter), but every request IT allocates is tagged as belonging to `instance`. See
     /// the struct doc for why this exists instead of a per-request `instance` parameter on
     /// `request()` itself: `request()`'s signature is a live cross-crate contract
     /// (`🌐host/🦀️.rs`'s `Host::call`) this packet must not break.
     pub fn for_instance(&self, instance: u32) -> Self {
-        Self { inner: self.inner.clone(), instance }
+        Self { inner: self.inner.clone(), retained: self.retained.clone(), instance }
     }
+
+    pub(crate) fn retained_scope(&self) -> RetainedRegistryScope { self.retained.scope(self.instance) }
 
     /// 🔮️ Allocates a `RequestId`, calls `build(id)` to construct the `Effect` (every completable
     /// variant embeds its own `req: RequestId`), queues it for the next `turn-result.effects`
@@ -271,27 +300,28 @@ impl RequestRegistry {
     /// 📨️ Mints one actor-owned request whose reply can be received by a Send retained job.
     pub fn request_retained(&self, wake: Waker, build: impl FnOnce(RequestId) -> Effect) -> Result<SharedRequestReceiver, Fault> {
         let mut inner = self.inner.borrow_mut();
-        inner.next_id = inner.next_id.saturating_add(1);
-        let raw = inner.next_id;
-        if !inner.allocation_admitted || inner.outbound.len() >= REQUEST_OUTBOUND_SLOTS || inner.occupied(Inner::index(raw)) {
+        let raw = self.retained.next_request();
+        if raw == 0 || !inner.allocation_admitted || inner.outbound.len() >= REQUEST_OUTBOUND_SLOTS || inner.occupied(Inner::index(raw)) {
             return Err(Fault::new(semio_framework::FaultOrigin::Plugin, semio_framework::FaultCode::new("plugin.request-registry.capacity"), "fixed request authority is saturated"));
         }
         let effect = build(RequestId(raw));
-        let (sender, receiver) = retained::pair(wake);
-        inner.insert_admitted(SlotEntry { id: raw, instance: self.instance, value: Slot::Shared { sender, partial: Vec::new() } });
+        let document_original = matches!(effect, Effect::DocumentOriginalOpen { .. } | Effect::DocumentOriginalPoll { .. } | Effect::DocumentOriginalRead { .. } | Effect::DocumentOriginalClose { .. } | Effect::DocumentOriginalAbandon { .. });
+        let open = matches!(effect, Effect::DocumentOriginalOpen { .. })
+            .then_some(OriginalOpenIdentity { registry: inner.identity, instance: self.instance, request: RequestId(raw), epoch: 0 });
+        let (sender, receiver) = retained::pair(wake, open, open);
+        inner.insert_admitted(SlotEntry { id: raw, instance: self.instance, document_original, value: Slot::Shared { sender, partial: Vec::new() } });
         inner.outbound.push_back((self.instance, effect));
         Ok(receiver)
     }
 
     pub fn request(&self, build: impl FnOnce(RequestId) -> Effect) -> RequestFuture {
         let mut inner = self.inner.borrow_mut();
-        inner.next_id = inner.next_id.saturating_add(1);
-        let raw = inner.next_id;
-        if !inner.allocation_admitted || inner.outbound.len() >= REQUEST_OUTBOUND_SLOTS || inner.occupied(Inner::index(raw)) {
+        let raw = self.retained.next_request();
+        if raw == 0 || !inner.allocation_admitted || inner.outbound.len() >= REQUEST_OUTBOUND_SLOTS || inner.occupied(Inner::index(raw)) {
             return RequestFuture { registry: self.inner.clone(), id: 0, admission_failed: true };
         }
         let effect = build(RequestId(raw));
-        inner.insert_admitted(SlotEntry { id: raw, instance: self.instance, value: Slot::Pending { waker: None, partial: Vec::new() } });
+        inner.insert_admitted(SlotEntry { id: raw, instance: self.instance, document_original: false, value: Slot::Pending { waker: None, partial: Vec::new() } });
         inner.outbound.push_back((self.instance, effect));
         RequestFuture { registry: self.inner.clone(), id: raw, admission_failed: false }
     }
@@ -313,13 +343,12 @@ impl RequestRegistry {
     /// an operator id) merged with the outcome — see `reactor::extension_response_args`.
     pub fn request_continuation(&self, response_action: String, request_json: String, build: impl FnOnce(RequestId) -> Effect) -> Result<RequestId, Fault> {
         let mut inner = self.inner.borrow_mut();
-        inner.next_id = inner.next_id.saturating_add(1);
-        let raw = inner.next_id;
-        if !inner.allocation_admitted || inner.outbound.len() >= REQUEST_OUTBOUND_SLOTS || inner.occupied(Inner::index(raw)) {
+        let raw = self.retained.next_request();
+        if raw == 0 || !inner.allocation_admitted || inner.outbound.len() >= REQUEST_OUTBOUND_SLOTS || inner.occupied(Inner::index(raw)) {
             return Err(Fault::new(semio_framework::FaultOrigin::Plugin, semio_framework::FaultCode::new("plugin.request-registry.capacity"), "fixed request authority is saturated"));
         }
         let effect = build(RequestId(raw));
-        inner.insert_admitted(SlotEntry { id: raw, instance: self.instance, value: Slot::Continuation { response_action, request_json, partial: Ok(Vec::new()) } });
+        inner.insert_admitted(SlotEntry { id: raw, instance: self.instance, document_original: false, value: Slot::Continuation { response_action, request_json, partial: Ok(Vec::new()) } });
         inner.outbound.push_back((self.instance, effect));
         Ok(RequestId(raw))
     }
@@ -382,27 +411,85 @@ impl RequestRegistry {
 
     /// 🧾️ Quotes a parked request without consuming its original prologue or waker.
     #[doc(hidden)]
-    pub fn pending_instance(&self,id:RequestId)->Option<u32>{self.inner.borrow().get(id.0).filter(|entry|matches!(entry.value,Slot::Pending{..}|Slot::Shared{..})).map(|entry|entry.instance)}
+    pub fn pending_instance(&self,id:RequestId)->Option<u32>{self.inner.borrow().get(id.0).filter(|entry|!entry.document_original&&matches!(entry.value,Slot::Pending{..}|Slot::Shared{..})).map(|entry|entry.instance)}
 
     /// 📥️ Transfers only the admitted request prologue while its original slot remains occupied.
     #[doc(hidden)]
-    pub fn take_pending_partial(&self,id:RequestId)->Option<Vec<u8>>{match &mut self.inner.borrow_mut().get_mut(id.0)?.value{Slot::Pending{partial,..}|Slot::Shared{partial,..}=>Some(std::mem::take(partial)),_=>None}}
+    pub fn take_pending_partial(&self,id:RequestId)->Option<Vec<u8>>{match &mut self.inner.borrow_mut().get_mut(id.0).filter(|entry| !entry.document_original)?.value{Slot::Pending{partial,..}|Slot::Shared{partial,..}=>Some(std::mem::take(partial)),_=>None}}
 
     /// 📨️ Hands the funded result to the same parked request without consuming a refused donor.
     #[doc(hidden)]
-    pub fn resolve_original(&self,id:RequestId,result:&mut Option<Result<Vec<u8>,Fault>>)->bool{let shared = {
-        let mut inner=self.inner.borrow_mut();
-        let Some(entry)=inner.get_mut(id.0)else{return false};
-        if let Slot::Shared{sender,partial}=&mut entry.value {
-            if !partial.is_empty() || !sender.receive(result) { return false; }
-            entry.value=Slot::Receiving;
-            true
-        } else { false }
-    }; if shared { return true; }let waker={let mut inner=self.inner.borrow_mut();let Some(entry)=inner.get_mut(id.0)else{return false};if !matches!(&entry.value,Slot::Pending{partial,..}if partial.is_empty()){return false}let Some(result)=result.take()else{return false};let Slot::Pending{waker,..}=std::mem::replace(&mut entry.value,Slot::Ready{result})else{unreachable!()};waker};if let Some(waker)=waker{waker.wake()}true}
+    pub fn resolve_original(&self, id: RequestId, result: &mut Option<Result<Vec<u8>, Fault>>) -> bool {
+        let wake = {
+            let mut inner = self.inner.borrow_mut();
+            let Some(entry) = inner.get_mut(id.0).filter(|entry| !entry.document_original) else { return false };
+            match &mut entry.value {
+                Slot::Shared { sender, partial } if partial.is_empty() => {
+                    let Some(wake) = sender.receive_deferred(result) else { return false };
+                    entry.value = Slot::Receiving;
+                    wake
+                }
+                Slot::Pending { partial, waker } if partial.is_empty() => {
+                    let Some(result) = result.take() else { return false };
+                    let wake = waker.take();
+                    entry.value = Slot::Ready { result };
+                    wake
+                }
+                _ => return false,
+            }
+        };
+        if let Some(wake) = wake { wake.wake(); }
+        true
+    }
 
     /// ♻️ Releases the original redispatch occupancy after decoder, publication and source return.
     #[doc(hidden)]
-    pub fn release_completed(&self,id:RequestId){let mut inner=self.inner.borrow_mut();if inner.get(id.0).is_some_and(|entry|matches!(entry.value,Slot::Receiving)){inner.take(id.0);}}
+    pub fn release_completed(&self,id:RequestId){let mut inner=self.inner.borrow_mut();if inner.get(id.0).is_some_and(|entry|!entry.document_original&&matches!(entry.value,Slot::Receiving)){inner.take(id.0);}}
+
+    /// 📖️ Identifies the instance awaiting a document-original completion.
+    pub fn original_pending_instance(&self, id: RequestId) -> Option<u32> {
+        self.retained.instance(id, true).or_else(|| {
+            self.inner.borrow().get(id.0).filter(|entry| entry.document_original && matches!(entry.value, Slot::Shared { .. })).map(|entry| entry.instance)
+        })
+    }
+
+    /// 📄️ Transfers the prologue held by the exact document-original slot.
+    pub fn take_original_pending_partial(&self, id: RequestId) -> Option<Vec<u8>> {
+        if self.retained.instance(id, true).is_some() { return Some(Vec::new()); }
+        let mut inner = self.inner.borrow_mut();
+        let entry = inner.get_mut(id.0).filter(|entry| entry.document_original)?;
+        let Slot::Shared { partial, .. } = &mut entry.value else { return None };
+        Some(std::mem::take(partial))
+    }
+
+    /// 🧾️ Moves an original receipt to its exact parked worker and returns its deferred wake.
+    pub fn accept_document_original(&self, id: RequestId, result: &mut Option<Result<Vec<u8>, Fault>>) -> Result<Option<Waker>, Fault> {
+        if let Some(wake) = self.retained.accept(id, result) { return Ok(wake); }
+        let refused = || Fault::new(semio_framework::FaultOrigin::Plugin, semio_framework::FaultCode::new("plugin.document-original.receipt-refused"), "document original reply has no accepting request");
+        let mut inner = self.inner.borrow_mut();
+        let entry = inner.get_mut(id.0).filter(|entry| entry.document_original).ok_or_else(refused)?;
+        let Slot::Shared { sender, partial } = &entry.value else { return Err(refused()); };
+        if !partial.is_empty() { return Err(refused()); }
+        let wake = sender.receive_deferred(result).ok_or_else(refused)?;
+        entry.value = Slot::Receiving;
+        Ok(wake)
+    }
+
+    /// 🔔️ Delivers an original receipt and wakes its exact parked worker.
+    pub fn resolve_document_original(&self, id: RequestId, result: &mut Option<Result<Vec<u8>, Fault>>) -> bool {
+        let Ok(wake) = self.accept_document_original(id, result) else { return false; };
+        if let Some(wake) = wake { wake.wake(); }
+        true
+    }
+
+    /// ♻️ Returns the completed original slot when its donated input is retired.
+    pub fn release_document_original(&self, id: RequestId) {
+        self.retained.release(id);
+        let mut inner = self.inner.borrow_mut();
+        if inner.get(id.0).is_some_and(|entry| entry.document_original && matches!(entry.value, Slot::Receiving)) {
+            inner.take(id.0);
+        }
+    }
 
     /// ✅️ Called from `poll`'s event-routing step when `Event::Completed{req, result}` (or an
     /// equivalent streaming completion) arrives. Wakes the parked task if one was already polled
@@ -462,7 +549,7 @@ impl RequestRegistry {
     /// owning instance's `QuotaSchema.message_bytes` cap. `None` once the slot is gone (already
     /// resolved or cancelled), same lifetime as every other per-id lookup here.
     pub fn instance_of(&self, id: RequestId) -> Option<u32> {
-        self.inner.borrow().get(id.0).map(|entry| entry.instance)
+        self.retained.instance(id, false).or_else(|| self.inner.borrow().get(id.0).map(|entry| entry.instance))
     }
 
     /// 🔥️ Fire-and-forget: queues `effect` (a variant with no `req`/no completion — `Notify`,
@@ -477,7 +564,9 @@ impl RequestRegistry {
     /// 📤️ Drains and returns every effect queued since the last drain, in request order —
     /// `reactor::poll` calls this once per turn after the executor idles.
     pub fn drain(&self) -> Vec<Effect> {
-        self.inner.borrow_mut().outbound.drain(..).map(|(_, effect)| effect).collect()
+        let mut output = self.inner.borrow_mut().outbound.drain(..).map(|(_, effect)| effect).collect();
+        self.retained.drain(&mut output);
+        output
     }
 
     /// 📸️ `⚛️reactor/📸️checkpoint`'s `pending_requests`: the ids still `Pending` — carried in the
@@ -485,7 +574,9 @@ impl RequestRegistry {
     /// (see design-abi.md §4: async tasks are never serialised, only marked re-run-on-restore).
     pub fn pending_ids(&self) -> Vec<RequestId> {
         let inner = self.inner.borrow();
-        (0..REQUEST_SLOTS).filter_map(|index| inner.get_at(index)).filter(|entry| matches!(entry.value, Slot::Pending { .. } | Slot::Shared { .. })).map(|entry| RequestId(entry.id)).collect()
+        let mut output = (0..REQUEST_SLOTS).filter_map(|index| inner.get_at(index)).filter(|entry| matches!(entry.value, Slot::Pending { .. } | Slot::Shared { .. })).map(|entry| RequestId(entry.id)).collect();
+        self.retained.pending_ids(&mut output);
+        output
     }
 
     /// 🚫️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME (design-abi.md §4): `Event::InstanceClose`
@@ -497,7 +588,7 @@ impl RequestRegistry {
     /// of slots removed (diagnostic only). Idempotent: an instance with no pending requests removes
     /// nothing.
     pub fn begin_cancel_instance(&self, instance: u32) -> RequestCloseCursor {
-        RequestCloseCursor { instance, index: 0, outbound_remaining: 0, outbound_initialized: false }
+        RequestCloseCursor { instance, index: 0, outbound_remaining: 0, outbound_initialized: false, retained_epoch: self.retained.begin_close(instance) }
     }
 
     pub fn cancel_instance_step(&self, cursor: &mut RequestCloseCursor) -> RequestCloseStep {
@@ -538,7 +629,7 @@ impl RequestRegistry {
             drop(detached);
             return RequestCloseStep::Pending;
         }
-        RequestCloseStep::Complete
+        if self.retained.close_step(cursor.instance, cursor.retained_epoch) { RequestCloseStep::Complete } else { RequestCloseStep::Pending }
     }
 }
 
@@ -564,7 +655,7 @@ impl Future for RequestFuture {
         match inner.take(self.id) {
             Some(SlotEntry { value: Slot::Ready { result }, .. }) => Poll::Ready(result),
             Some(SlotEntry { instance, value: Slot::Pending { partial, .. }, .. }) => {
-                inner.insert_admitted(SlotEntry { id: self.id, instance, value: Slot::Pending { waker: Some(cx.waker().clone()), partial } });
+                inner.insert_admitted(SlotEntry { id: self.id, instance, document_original: false, value: Slot::Pending { waker: Some(cx.waker().clone()), partial } });
                 Poll::Pending
             }
             Some(entry @ SlotEntry { value: Slot::Continuation { .. } | Slot::Shared { .. }, .. }) => {

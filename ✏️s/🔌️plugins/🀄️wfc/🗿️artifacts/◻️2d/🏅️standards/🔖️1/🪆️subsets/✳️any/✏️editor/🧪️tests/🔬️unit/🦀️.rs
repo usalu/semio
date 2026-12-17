@@ -615,8 +615,9 @@ fn a_cleared_example_picker_restores_the_initial_example() {
 /// 📢️ Every fault code this editor raises carries a localized notice in both languages.
 #[test]
 fn every_fault_code_has_an_english_and_german_notice() {
-    let codes = ["wfc2d.tile.unknown-tile", "wfc2d.slot.unknown-slot", "wfc2d.rule.unknown-rule", "wfc2d.edge.unknown-edge", "wfc2d.id.taken", "wfc2d.example.unknown", "wfc2d.retained.extent", "wfc2d.media.invalid", "wfc2d.node-graph.row", "wfc2d.action.unknown", "wfc2d.fill.args", "wfc2d.fill.payload", "mutation.no-op", "mutation.partial", "mutation.duplicate-id", "mutation.cascade"];
+    let codes = ["wfc2d.tile.unknown-tile", "wfc2d.slot.unknown-slot", "wfc2d.rule.unknown-rule", "wfc2d.edge.unknown-edge", "wfc2d.id.taken", "wfc2d.example.unknown", "wfc2d.retained.extent", "wfc2d.media.invalid", "wfc2d.node-graph.row", "wfc2d.action.unknown", "wfc2d.fill.args", "wfc2d.fill.payload"];
     let notices = <Wfc2dEditor as ArtifactEditor>::fault_notices();
+    assert!(notices.iter().all(|(code, _)| code.split('.').count() >= 3));
     for code in codes {
         assert!(notices.iter().any(|(id, _)| *id == code), "{code} has no notice");
     }

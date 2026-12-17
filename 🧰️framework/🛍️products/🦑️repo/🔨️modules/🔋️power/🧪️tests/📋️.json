@@ -1,0 +1,7 @@
+[
+ {"age":0,"watts":12.5,"expected":"online"},
+ {"age":45000,"watts":0,"expected":"online"},
+ {"age":45001,"watts":0,"expected":"stale"},
+ {"age":-1,"watts":5,"expected":"stale"},
+ {"age":300,"watts":null,"expected":"unavailable"}
+]

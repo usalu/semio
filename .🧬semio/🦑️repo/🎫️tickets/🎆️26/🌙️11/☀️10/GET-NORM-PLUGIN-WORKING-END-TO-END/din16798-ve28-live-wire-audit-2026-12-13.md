@@ -1,0 +1,5 @@
+# DIN 16798 VE-28 live wire audit
+
+The restored `distribution_state`, `distribution_scope`, `distribution_findings`, and `distribution_reference` model fields were present at 02:47:38 but had disappeared by 02:47:46 while their callers persisted. Native SQLite reconstructs all four explicitly; TypeScript SQLite and SQL optional-text admission include their camelCase kinds; editor field metadata names all four. Compliance and mutation tests use default-based struct literals, while native SQLite reconstruction is exhaustive. Thus missing fields in the snapshot model break compilation, and any newly added inspection field also requires an explicit native reconstruction assignment. The source changed concurrently, so this is a point-in-time finding requiring a fresh read before repair.
+
+The stock all-family trace exited 1: EN1993 182 items passed; EN1997 Rust twin stale; EN1998 case entries C98-30, C98-31, C98-32 missing; DIN16798 VE-28 distribution-evidence fragment missing; VDI3805 VD-27-71031 and VD-27-71032 fragments missing. Other families passed. The trace ran while source replication was active; rerun after coordinated repairs.

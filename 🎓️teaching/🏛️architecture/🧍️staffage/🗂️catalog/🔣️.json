@@ -1713,7 +1713,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -1836,7 +1836,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -3211,7 +3211,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [
         "tilt-window-symbol",
@@ -3447,7 +3447,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [
         "glass-balustrade-symbol"
@@ -3683,8 +3683,8 @@
       "representations": {
         "50": "authored",
         "100": "authored",
-        "200": "unavailable",
-        "500": "unavailable"
+        "200": "authored",
+        "500": "authored"
       },
       "symbols": [
         "gardener-block"
@@ -3709,8 +3709,8 @@
         "model-zip"
       ],
       "distinction": {
-        "en": "A 58-year-old, 1.66 m gardener kneeling on a foam pad in a straw hat, rolled linen sleeves, canvas trousers and clogs, weeding with a hand trowel beside a trug: weeding, upright kneeling and reaching to the trug, a digging loop and a trug round; two individually drawn scales (1:100 and 1:50); 1:500 and 1:200 are declared unavailable.",
-        "de": "Eine 58-jährige, 1,66 m große Gärtnerin kniet in Strohhut, hochgekrempeltem Leinenhemd, Canvas-Hose und Clogs auf einem Schaumkissen und jätet mit der Handschaufel neben einem Trog: Jäten, aufrechtes Knien und Greifen zum Trog, eine Grabschleife und eine Troglauf-Runde; zwei einzeln gezeichnete Maßstäbe (1:100 und 1:50); 1:500 und 1:200 sind als nicht verfügbar erklärt."
+        "en": "A 58-year-old, 1.66 m gardener kneeling on a foam pad in a straw hat, rolled linen sleeves, canvas trousers and clogs, weeding with a hand trowel beside a trug: weeding, upright kneeling and reaching to the trug, a digging loop and a trug round; four individually drawn scales from 1:50 to 1:500.",
+        "de": "Eine 58-jährige, 1,66 m große Gärtnerin kniet in Strohhut, hochgekrempeltem Leinenhemd, Canvas-Hose und Clogs auf einem Schaumkissen und jätet mit der Handschaufel neben einem Trog: Jäten, aufrechtes Knien und Greifen zum Trog, eine Grabschleife und eine Troglauf-Runde; vier einzeln gezeichnete Maßstäbe von 1:50 bis 1:500."
       },
       "completion": "authored"
     },
@@ -3768,8 +3768,8 @@
         "model-zip"
       ],
       "distinction": {
-        "en": "A 1.70 m parent in wool coat, scarf, beanie and boots carrying a 24-month toddler (12.2 kg) in a padded overall on the hip: the toddler is a second living body with its own breathing; standing, a walking cycle with planted feet, hoisting and settling; two individually drawn scales (1:100 and 1:50); 1:500 and 1:200 are declared unavailable.",
-        "de": "Ein 1,70 m großes Elternteil in Wollmantel, Schal, Mütze und Stiefeln trägt ein 24 Monate altes Kleinkind (12,2 kg) im gefütterten Overall auf der Hüfte: Das Kleinkind ist ein zweiter lebender Körper mit eigener Atmung; Stehen, ein Gehzyklus mit festen Füßen, Hochnehmen und Zurechtsetzen; zwei einzeln gezeichnete Maßstäbe (1:100 und 1:50); 1:500 und 1:200 sind als nicht verfügbar erklärt."
+        "en": "A 1.70 m parent in wool coat, scarf, beanie and boots carrying a 24-month toddler (12.2 kg) in a padded overall on the hip: the toddler is a second living body with its own breathing; standing, a walking cycle with planted feet, hoisting and settling; four individually drawn scales from 1:50 to 1:500.",
+        "de": "Ein 1,70 m großes Elternteil in Wollmantel, Schal, Mütze und Stiefeln trägt ein 24 Monate altes Kleinkind (12,2 kg) im gefütterten Overall auf der Hüfte: Das Kleinkind ist ein zweiter lebender Körper mit eigener Atmung; Stehen, ein Gehzyklus mit festen Füßen, Hochnehmen und Zurechtsetzen; vier einzeln gezeichnete Maßstäbe von 1:50 bis 1:500."
       },
       "completion": "authored"
     },
@@ -4190,8 +4190,8 @@
         "model-zip"
       ],
       "distinction": {
-        "en": "A 19-year-old, 1.78 m skateboarder in beanie, hooded sweatshirt, cotton trousers and vulcanised shoes on a 0.81 m street deck: cruising, pushing off, a crouch and a tail-snap ollie with a flight phase; two individually drawn scales (1:100 and 1:50); 1:500 and 1:200 are declared unavailable.",
-        "de": "Ein 19-jähriger, 1,78 m großer Skateboarder in Mütze, Kapuzenpullover, Baumwollhose und vulkanisierten Schuhen auf einem 0,81 m langen Street-Deck: Rollen, Anschieben, Hocke und ein Ollie mit Flugphase; zwei einzeln gezeichnete Maßstäbe (1:100 und 1:50); 1:500 und 1:200 sind als nicht verfügbar erklärt."
+        "en": "A 19-year-old, 1.78 m skateboarder in beanie, hooded sweatshirt, cotton trousers and vulcanised shoes on a 0.81 m street deck: cruising, pushing off, a crouch and a tail-snap ollie with a flight phase; four individually drawn scales from 1:50 to 1:500.",
+        "de": "Ein 19-jähriger, 1,78 m großer Skateboarder in Mütze, Kapuzenpullover, Baumwollhose und vulkanisierten Schuhen auf einem 0,81 m langen Street-Deck: Rollen, Anschieben, Hocke und ein Ollie mit Flugphase; vier einzeln gezeichnete Maßstäbe von 1:50 bis 1:500."
       },
       "completion": "authored"
     },
@@ -7425,8 +7425,8 @@
       "representations": {
         "50": "authored",
         "100": "authored",
-        "200": "unavailable",
-        "500": "unavailable"
+        "200": "authored",
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -7449,8 +7449,8 @@
         "model-zip"
       ],
       "distinction": {
-        "en": "An adult European hedgehog (Erinaceus europaeus, 1.0 kg): spiny dome with front and rear spine skirts that swing down to close the animal into a defensive ball, pointed snout, four short limbs; foraging, alert and rolled-up poses, a slow foraging walk and the roll-up reaction; spine and fur thermal model with 35.5 degC core, nose breathing and a back plume. Too small for 1:500.",
-        "de": "Ein erwachsener Westeuropäischer Igel (Erinaceus europaeus, 1,0 kg): Stachelkuppel mit vorderem und hinterem Stachelsaum, die sich zum Abwehrball um das Tier schließen, spitze Schnauze, vier kurze Gliedmaßen; Suchen, Wachsamkeit und eingerollt, ein langsamer Suchgang und die Einrollreaktion; Stachel- und Fell-Wärmemodell mit 35,5 Grad Kern, Nasenatmung und Rückenfahne. Zu klein für 1:500."
+        "en": "An adult European hedgehog (Erinaceus europaeus, 1.0 kg): spiny dome with front and rear spine skirts that swing down to close the animal into a defensive ball, pointed snout, four short limbs; foraging, alert and rolled-up poses, a slow foraging walk and the roll-up reaction; spine and fur thermal model with 35.5 degC core, nose breathing and a back plume.",
+        "de": "Ein erwachsener Westeuropäischer Igel (Erinaceus europaeus, 1,0 kg): Stachelkuppel mit vorderem und hinterem Stachelsaum, die sich zum Abwehrball um das Tier schließen, spitze Schnauze, vier kurze Gliedmaßen; Suchen, Wachsamkeit und eingerollt, ein langsamer Suchgang und die Einrollreaktion; Stachel- und Fell-Wärmemodell mit 35,5 Grad Kern, Nasenatmung und Rückenfahne."
       },
       "completion": "authored"
     },
@@ -7485,7 +7485,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -7547,7 +7547,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -7665,7 +7665,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -7724,8 +7724,8 @@
       "representations": {
         "50": "authored",
         "100": "authored",
-        "200": "unavailable",
-        "500": "unavailable"
+        "200": "authored",
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -8862,7 +8862,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [
         "lavender-bush-symbol"
@@ -9180,7 +9180,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [
         "fiddle-leaf-fig-plan-symbol"
@@ -9628,7 +9628,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [
         "hosta-clump-symbol"
@@ -10580,7 +10580,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [
         "potted-monstera-plan-symbol"
@@ -11345,7 +11345,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [
         "snake-plant-plan-symbol"
@@ -12786,7 +12786,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -12845,7 +12845,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -12906,7 +12906,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -12967,7 +12967,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -13207,7 +13207,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [
         "bicycle-symbol"
@@ -13331,7 +13331,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [
         "kick-scooter-symbol"
@@ -13700,7 +13700,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [
         "scissor-lift-symbol"
@@ -14008,7 +14008,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -14250,7 +14250,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -14431,7 +14431,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -14551,7 +14551,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -15209,7 +15209,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -15388,7 +15388,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -15627,7 +15627,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -15747,7 +15747,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -16047,7 +16047,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -17134,7 +17134,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -17193,7 +17193,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -17312,7 +17312,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -17732,7 +17732,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [
         "used-high-chair-symbol"
@@ -17971,7 +17971,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [
         "used-bedside-table-symbol"
@@ -18689,7 +18689,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -19106,7 +19106,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -19166,7 +19166,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -19225,7 +19225,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -19284,7 +19284,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -19400,8 +19400,8 @@
       "representations": {
         "50": "authored",
         "100": "authored",
-        "200": "unavailable",
-        "500": "unavailable"
+        "200": "authored",
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -19458,8 +19458,8 @@
       "representations": {
         "50": "authored",
         "100": "authored",
-        "200": "unavailable",
-        "500": "unavailable"
+        "200": "authored",
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -19517,7 +19517,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -19576,7 +19576,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -19635,7 +19635,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -19694,7 +19694,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -19754,7 +19754,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -19813,7 +19813,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -19871,8 +19871,8 @@
       "representations": {
         "50": "authored",
         "100": "authored",
-        "200": "unavailable",
-        "500": "unavailable"
+        "200": "authored",
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -19930,7 +19930,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -19988,7 +19988,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -20047,7 +20047,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -20166,7 +20166,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -20225,7 +20225,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -20283,7 +20283,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -20341,7 +20341,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -20516,7 +20516,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -20755,7 +20755,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -21171,7 +21171,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -21464,7 +21464,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [
         "used-moving-boxes-symbol"
@@ -21525,7 +21525,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -21585,7 +21585,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -21764,7 +21764,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [
         "used-wc-pan-cistern-symbol"
@@ -22127,7 +22127,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [
         "used-washbasin-vanity-symbol"
@@ -22545,7 +22545,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -22605,7 +22605,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -22724,7 +22724,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -23081,7 +23081,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -23141,7 +23141,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -23382,7 +23382,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -23561,8 +23561,8 @@
       "representations": {
         "50": "authored",
         "100": "authored",
-        "200": "unavailable",
-        "500": "unavailable"
+        "200": "authored",
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -23625,7 +23625,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -23685,7 +23685,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -23865,7 +23865,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -23990,7 +23990,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [],
       "analytics": [
@@ -24112,7 +24112,7 @@
         "50": "authored",
         "100": "authored",
         "200": "authored",
-        "500": "unavailable"
+        "500": "authored"
       },
       "symbols": [
         "used-electric-cooker-symbol"

@@ -1,0 +1,7 @@
+# Fixed Scalar Donation Candidate
+
+`🗑️generated/fixed-donation/preparation.rs` extends the tested joined occupied-cell flow to record the exact original `Option<XlsxCellValue>` slot before moving its value into SetCell. Only the settled `PageConfirmed` state can issue the opaque one-use donation receipt for that same empty slot and original dispatch. Issuance remains unsettled until its original-source Work receipt is accepted; a separate retirement recovery stages the failed-settlement path.
+
+`fixed-scalar.rs` binds the fixed scalar owner to the original job and permits its empty header to retire only by consuming the settled receipt for its own slot. It does not reconstruct the scalar. The external header receipt retains original-source authority if header return is interrupted, and has a paid recovery path. The containing owner must stay at a stable address from preparation through donation; relocating the slot deliberately fails identity checks.
+
+`fixture.rs` extends the previously passing joined flow with wrong-slot refusal, unpublished-receipt refusal, settled exact-slot acceptance and duplicate-issuance refusal. Structural checks passed. The new fixture and fixed-owner retirement are not yet compiled or fault-tested; the parent has the fixture for its direct lane. Header receipt accounting, same-source recovery and final driver wiring remain integration work. No shared production files were changed.

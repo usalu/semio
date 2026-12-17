@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "cases": [
+    { "mutation": "none", "accepted": true },
+    { "mutation": "ordinary", "accepted": true },
+    { "mutation": "standalone", "accepted": true },
+    { "mutation": "release", "accepted": false },
+    { "mutation": "wgpu", "accepted": false },
+    { "mutation": "no-selection", "accepted": false },
+    { "mutation": "no-session", "accepted": false },
+    { "mutation": "duplicate-session", "accepted": false },
+    { "mutation": "stale-source", "accepted": false },
+    { "mutation": "unhealthy-draw", "accepted": false },
+    { "mutation": "missing-completion", "accepted": false },
+    { "mutation": "revoked-completion", "accepted": false }
+  ]
+}

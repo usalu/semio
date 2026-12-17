@@ -3,7 +3,7 @@ import {isAbsolute,join,relative,resolve,sep} from "node:path";
 import {cargoPreparationInputV1,requireRetainedPlaygroundPreparationOverlayV1,recheckRetainedPlaygroundPreparationOverlayV1,type CargoPreparationInputV1,type CargoPreparationObservationV1} from "../🟦️.ts";
 import type {PlaygroundSourceCutV1,PlaygroundSourceOverlayV1} from "../../../../../🎛️commands/🛠️dev/📸️cut/🟦️.ts";
 import {readCheckoutSnapshotRowsV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
-import {checkResourceLeaseControl,type ResourceLeaseControl} from "@semio-tech/process/leases";
+import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import type {ScriptInvocation} from "@semio-tech/process/routing";
 import { refuseWorkspacesV1 } from "../../../../📖️texts/🟦️.ts";
 

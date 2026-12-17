@@ -1,0 +1,84 @@
+{
+  "description": "Neutral cases for bounded original JSON spans. Offsets are byte positions in one original source; native provenance is supplied by the test and never serialized.",
+  "type": "object",
+  "required": [
+    "cases"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "wire",
+          "spans"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "wire": {
+            "type": "string"
+          },
+          "spans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "start",
+                "end",
+                "kind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "start": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 134217727
+                },
+                "end": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 134217727
+                },
+                "kind": {
+                  "enum": [
+                    "object",
+                    "array",
+                    "string",
+                    "number",
+                    "true",
+                    "false",
+                    "null"
+                  ]
+                },
+                "scalarBits": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{16}$"
+                }
+              },
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "number"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "scalarBits"
+                ]
+              },
+              "else": {
+                "not": {
+                  "required": [
+                    "scalarBits"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

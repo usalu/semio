@@ -23,6 +23,12 @@
     {"rows":32,"funded":1000,"park":null,"expected":"Bootstrap","calls":200}
   ],
   "batches": [
+    {"name":"journal bounded batch","stage":"Journal","funded":80,"ready":null,"park":null,"deadline":null,"cancel":null,"attempts":64},
+    {"name":"journal complete","stage":"Journal","funded":80,"ready":42,"park":null,"deadline":null,"cancel":null,"attempts":42},
+    {"name":"journal grant exhausted","stage":"Journal","funded":7,"ready":null,"park":null,"deadline":null,"cancel":null,"attempts":7},
+    {"name":"journal parked","stage":"Journal","funded":80,"ready":null,"park":3,"deadline":null,"cancel":null,"attempts":3},
+    {"name":"journal deadline","stage":"Journal","funded":80,"ready":null,"park":null,"deadline":4,"cancel":null,"attempts":4},
+    {"name":"journal cancellation","stage":"Journal","funded":80,"ready":null,"park":null,"deadline":null,"cancel":5,"attempts":5},
     {
       "name": "claim slot sweep",
       "stage": "ClaimSlot",

@@ -230,6 +230,7 @@ interface events {
     patch-ack(patch-ack-event),
     patch-rejected(patch-rejected-event),
     completed(completed-event),
+    document-original-completed(completed-event),
     http-chunk(http-chunk-event),
     job-progress(job-progress-event),
     job-completed(job-completed-event),

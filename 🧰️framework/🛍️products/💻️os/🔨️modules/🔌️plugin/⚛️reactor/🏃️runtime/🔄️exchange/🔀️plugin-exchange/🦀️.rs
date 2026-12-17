@@ -38,7 +38,7 @@ use media_commands::{arm_media_in, arm_submit_media_export, arm_poll_media_expor
 
 #[path = "🔁️transaction-commands/🦀️.rs"]
 mod transaction_commands;
-use transaction_commands::{arm_transaction_prepare, arm_transaction_commit, arm_transaction_rollback, arm_transaction_undo, arm_transaction_redo};
+use transaction_commands::{arm_transaction_prepare, arm_transaction_publication, arm_transaction_rollback};
 
 #[path = "🌐️relay-and-conflict-commands/🦀️.rs"]
 mod relay_and_conflict_commands;
@@ -378,10 +378,8 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
             protocol::AppCommand::MediaFingerprint { .. } => arm_media_fingerprint(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::PureCommand{seq,..}=>{let(result,EmitWire{document:document_ops,config:config_ops,draft:draft_ops,children:child_ops})=state.preview.as_mut().expect("original preview completes before decoded command donation");flags.mutated=true;frames.push(protocol::AppFrame::Emit{in_reply_to:*seq,document_ops:std::mem::take(document_ops),config_ops:std::mem::take(config_ops),draft_ops:std::mem::take(draft_ops),output:encode_wire_serialized(&result.output),diagnostics:encode_wire_serialized(&result.diagnostics),child_ops:std::mem::take(child_ops)});push_invocation_side_frames(&mut effect_bytes,&mut event_bytes,&result).await;},
             protocol::AppCommand::TransactionPrepare { .. } => arm_transaction_prepare(runtime, instance_id, &mut frames, command).await?,
-            protocol::AppCommand::TransactionCommit { .. } => arm_transaction_commit(runtime, instance_id, identity, &mut frames, &mut flags, command).await?,
+            protocol::AppCommand::TransactionCommit { .. } | protocol::AppCommand::TransactionUndo { .. } | protocol::AppCommand::TransactionRedo { .. } => arm_transaction_publication(runtime, instance_id, identity, &mut frames, &mut flags, command, cx).await?,
             protocol::AppCommand::TransactionRollback { .. } => arm_transaction_rollback(runtime, instance_id, &mut frames, command).await?,
-            protocol::AppCommand::TransactionUndo { .. } => arm_transaction_undo(runtime, instance_id, identity, &mut frames, &mut flags, command).await?,
-            protocol::AppCommand::TransactionRedo { .. } => arm_transaction_redo(runtime, instance_id, identity, &mut frames, &mut flags, command).await?,
             protocol::AppCommand::OpenArtifact { .. } => arm_open_artifact(&mut frames, &mut effect_bytes, command).await?,
             protocol::AppCommand::SetDefaultApp { .. } => arm_set_default_app(&mut frames, &mut effect_bytes, command).await?,
             protocol::AppCommand::ClearDefaultApp { .. } => arm_clear_default_app(&mut frames, &mut effect_bytes, command).await?,

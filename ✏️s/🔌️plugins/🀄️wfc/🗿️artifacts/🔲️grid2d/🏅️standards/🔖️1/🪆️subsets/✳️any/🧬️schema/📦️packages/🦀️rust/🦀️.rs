@@ -60,12 +60,6 @@ pub mod standards {
                             pub mod tests_forbids_the_right_hand_pair;
                         }
                         #[path = "."]
-                        pub mod change_solver {
-                            #[cfg(test)]
-                            #[path = "../../🧬️mutations/🎛️change-solver/🧪️tests/🎛️retunes-the-solve/🦀️.rs"]
-                            pub mod tests_retunes_the_solve;
-                        }
-                        #[path = "."]
                         pub mod change_tile_media {
                             #[cfg(test)]
                             #[path = "../../🧬️mutations/🎨️change-tile-media/🧪️tests/🎨️redraws/🦀️.rs"]

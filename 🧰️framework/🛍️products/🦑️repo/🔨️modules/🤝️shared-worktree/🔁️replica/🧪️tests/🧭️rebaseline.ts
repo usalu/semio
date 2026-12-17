@@ -39,7 +39,7 @@ test("a receive-only replica holds every publish while it lags behind the mesh",
  }finally{await closeReplicaV1(b);}
 });
 
-test("after the catch-up a differing file is kept under lost/ and the head restored, a missing file comes back, a new path publishes and the marker is lifted",async()=>{
+test("after the catch-up a differing file is kept under lost/ and the head restored, a missing file comes back, a path the mesh never saw goes under lost/ unpublished and the marker is lifted",async()=>{
  const {tree,put,open,mark,marker,published}=await world();
  const b=await open();
  try{
@@ -53,8 +53,9 @@ test("after the catch-up a differing file is kept under lost/ and the head resto
   expect(readFileSync(join(tree,"b.txt"),"utf8")).toBe("keep\n");
   const lost=readdirSync(join(tree,".cache","f","lost"),{recursive:true}).map(String);
   expect(lost.some(name=>name.endsWith("a.txt"))).toBe(true);
+  expect(lost.some(name=>name.endsWith("new.txt"))).toBe(true);expect(existsSync(join(tree,"new.txt"))).toBe(false);
   await publishOnceV1(b);
-  expect(published()).toEqual(["new.txt"]);
+  expect(published()).toEqual([]);
  }finally{await closeReplicaV1(b);}
 });
 
@@ -77,7 +78,7 @@ test("a cold receive-only join keeps a stale copy of a file the fleet deleted un
  }finally{await closeReplicaV1(b);}
 });
 
-test("a lifted retirement resyncs receive-only before the first publish: no old put, head restored, old bytes under lost/, new path published, once",async()=>{
+test("a lifted retirement resyncs receive-only before the first publish: no old put, head restored, old bytes under lost/, a path the mesh never saw under lost/ unpublished, later writes published, once",async()=>{
  const {tree,store,put,open,marker,published}=await world();
  const b=await open(),hlc=(offset:number):string=>formatHlcV1({ms:Date.now()+offset,counter:0},"server");
  const record=async(retired:boolean,offset:number,probation:boolean):Promise<string> =>{const value=hlc(offset);await writeRetirementV1(store,{version:1,originId:"b",by:"server",hlc:value,wallMs:Date.now()+offset,reason:"test",retired,...(probation?{probation:{untilMs:Date.now()+3_600_000}}:{})});return value;};
@@ -97,11 +98,11 @@ test("a lifted retirement resyncs receive-only before the first publish: no old 
   expect(readFileSync(join(tree,"b.txt"),"utf8")).toBe("keep\n");
   expect(readdirSync(join(tree,".cache","f","lost"),{recursive:true}).map(String).some(name=>name.endsWith("a.txt"))).toBe(true);
   await publishOnceV1(b);
-  expect(published()).toEqual(["new.txt"]);
+  expect(published()).toEqual([]);
   expect(JSON.parse(readFileSync(join(tree,REBASELINE_POLICY_V1.resyncedFile),"utf8")).hlc).toBe(lifted);
   writeFileSync(join(tree,"again.txt"),"later\n");
   await publishOnceV1(b);
-  expect(existsSync(marker)).toBe(false);expect(published()).toEqual(["new.txt","again.txt"]);
+  expect(existsSync(marker)).toBe(false);expect(published()).toEqual(["again.txt"]);
  }finally{await closeReplicaV1(b);}
 });
 
@@ -114,7 +115,7 @@ test("an origin lifted by retire --undo resyncs as well",async()=>{
   writeFileSync(join(tree,"a.txt"),"old bytes\n");writeFileSync(join(tree,"y.txt"),"two\n");await put("a.txt","two\n",-1000,sha("one\n"));
   for(let round=0;round<4&&(round===0||existsSync(marker));round++){await publishOnceV1(b);await followOnceV1(b);}
   expect(existsSync(marker)).toBe(false);
-  expect(readFileSync(join(tree,"a.txt"),"utf8")).toBe("two\n");expect(published()).toEqual(["y.txt"]);
+  expect(readFileSync(join(tree,"a.txt"),"utf8")).toBe("two\n");expect(published()).toEqual([]);
   expect(existsSync(join(tree,REBASELINE_POLICY_V1.resyncedFile))).toBe(true);
  }finally{await closeReplicaV1(b);}
 });
@@ -134,7 +135,7 @@ test("a lifted worker that skipped part of the head compares every head with its
   expect(existsSync(marker)).toBe(false);
   expect(readFileSync(join(tree,"q.txt"),"utf8")).toBe("q\n");
   await publishOnceV1(b);
-  expect(published()).toEqual(["new.txt"]);
+  expect(published()).toEqual([]);
  }finally{await closeReplicaV1(b);}
 });
 
@@ -157,7 +158,7 @@ test("a register far behind the fleet head publishes nothing, raises the registe
   expect(existsSync(marker)).toBe(false);
   expect(readFileSync(join(tree,"bulk","f3.txt"),"utf8")).toBe(text);
   await publishOnceV1(b);
-  expect(published()).toEqual(["new.txt"]);
+  expect(published()).toEqual([]);
  }finally{await closeReplicaV1(b);}
 });
 
@@ -239,4 +240,36 @@ test("an edit made before the marker on top of the applied head is a fast-forwar
 test("an edit made before the marker while the head moved on is stale: set back to the head, its bytes kept under lost/, never published",async()=>{
  const seen=await editedBeforeMarker(true);
  expect(seen.text).toBe("two\n");expect(seen.lost.some(name=>name.endsWith("a.txt"))).toBe(true);expect(seen.published).not.toContain("a.txt");
+});
+
+test("a local-only file written before the marker never reaches the journal, in no chunk and no later round; one written after the marker does",async()=>{
+ const {tree,put,open,mark,marker,published}=await world();
+ const b=await open();
+ try{
+  await put("a.txt","one\n",-9000,null);await followOnceV1(b);
+  const past=new Date(Date.now()-60_000);for(let index=0;index<40;index++){const old=join(tree,`old${index}.txt`);writeFileSync(old,`old ${index}\n`);utimesSync(old,past,past);}
+  mark();
+  for(let round=0;round<6&&existsSync(marker);round++){await publishOnceV1(b);await followOnceV1(b);}
+  expect(existsSync(marker)).toBe(false);
+  for(let round=0;round<3;round++){await publishOnceV1(b);await followOnceV1(b);}
+  expect(published()).toEqual([]);
+  for(let index=0;index<40;index++)expect(existsSync(join(tree,`old${index}.txt`))).toBe(false);
+  expect(readdirSync(join(tree,".cache","f","lost"),{recursive:true}).map(String).filter(name=>/old\d+\.txt$/u.test(name)).length).toBe(40);
+  writeFileSync(join(tree,"after.txt"),"after\n");
+  await publishOnceV1(b);
+  expect(published()).toEqual(["after.txt"]);
+ }finally{await closeReplicaV1(b);}
+});
+
+test("a join marker keeps the local-only files of the joining machine and publishes them",async()=>{
+ const {tree,put,open,marker,published}=await world();
+ const b=await open();
+ try{
+  await put("a.txt","one\n",-9000,null);await followOnceV1(b);
+  const old=join(tree,"mine.txt"),past=new Date(Date.now()-60_000);writeFileSync(old,"my own work\n");utimesSync(old,past,past);
+  mkdirSync(join(tree,".cache","f","boot"),{recursive:true});writeFileSync(marker,JSON.stringify({version:1,sequence:1,by:"join",atMs:Date.now()}));
+  for(let round=0;round<6&&existsSync(marker);round++){await publishOnceV1(b);await followOnceV1(b);}
+  expect(existsSync(marker)).toBe(false);await publishOnceV1(b);
+  expect(published()).toEqual(["mine.txt"]);expect(existsSync(old)).toBe(true);
+ }finally{await closeReplicaV1(b);}
 });

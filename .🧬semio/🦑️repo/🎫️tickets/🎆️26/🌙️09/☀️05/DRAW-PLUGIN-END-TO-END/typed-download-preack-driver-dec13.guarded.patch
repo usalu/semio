@@ -1,0 +1,168 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts
+@@ -1,5 +1,7 @@
++import type { TypedDownloadPort } from "../../📤️SegmentedDownload/🟦️.ts";
+ import { GUEST_HOST_ANSWER_CEILING_BYTES } from "@semio-tech/framework";
+-import { type TypedOperationToken, typedOperationDiagnosticFragment } from "@semio-tech/framework/actor/wire-turn";
++import { typedOperationDiagnosticFragment } from "@semio-tech/framework/actor/wire-turn";
++import type { TypedOperationToken } from "../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
+ import { OperationDiagnosticObservers } from "@semio-tech/framework/actor/wire-turn/diagnostic/delivery";
+ import { OperationDiagnosticInbox } from "@semio-tech/framework/actor/wire-turn/diagnostic";
+ import { NativeDecodeControl } from "@semio-tech/framework/value/decode";
+@@ -47,6 +49,7 @@
+ 
+ /** 📥️ Bounds retained download metadata and completed replay witnesses per actor. */
+ export const TYPED_OPERATION_DOWNLOAD_CAPACITY = 32;
++export const typedDownloadPortsByActor = new Map<string, (token: TypedOperationToken) => TypedDownloadPort>();
+ type RetainedDownload = { readonly token: TypedOperationToken; readonly payload: string; readonly effect: WireVariant; delivered: boolean };
+ 
+ function downloadEffect(token: TypedOperationToken, payload: Uint8Array): { readonly payload: string; readonly effect: WireVariant } {
+@@ -178,7 +181,7 @@
+   });
+   private readonly live = new Set<TypedOperationCall>();
+   private readonly parked: { readonly call: TypedOperationCall; readonly receiver: number; readonly operation: bigint; readonly message: string }[] = [];
+-  constructor(private readonly report: (code: string, message: string) => void = reportTypedOperationFault, private readonly publishDiagnostic: (token: TypedOperationToken, diagnostic: OwnedOperationDiagnostic) => void = publishOperationDiagnostic, private readonly publishFault: (receiver: number, error: SemioFaultError) => boolean = publishOperationFault, private readonly settleFault: (receiver: number, operation: bigint, error: SemioFaultError) => boolean = settleOperationFault) {}
++  constructor(private readonly report: (code: string, message: string) => void = reportTypedOperationFault, private readonly publishDiagnostic: (token: TypedOperationToken, diagnostic: OwnedOperationDiagnostic) => void = publishOperationDiagnostic, private readonly publishFault: (receiver: number, error: SemioFaultError) => boolean = publishOperationFault, private readonly settleFault: (receiver: number, operation: bigint, error: SemioFaultError) => boolean = settleOperationFault, private readonly captureDownload?: (token: TypedOperationToken) => TypedDownloadPort) {}
+   open(label: string, adopts = true): TypedOperationCall {
+     const call = new TypedOperationCall(this, label, adopts);
+     this.live.add(call);
+@@ -244,7 +247,10 @@
+       if (!completed) throw new Error("typed-operation download custody is full");
+       this.downloads.delete(completed[0]);
+     }
+-    this.downloads.set(key, { token: { ...token }, ...next, delivered: false });
++    if (!this.captureDownload) throw new Error("typed-download-port-unavailable");
++    const port = this.captureDownload(token);
++    const effect = { ...next.effect, val: { ...(next.effect.val as Record<string, unknown>), port } };
++    this.downloads.set(key, { token: { ...token }, ...next, effect, delivered: false });
+   }
+   takeDownload(receiver: number, operation: bigint): WireVariant | undefined {
+     const entry = this.downloads.get(`${receiver}/${operation}`);
+@@ -283,7 +289,7 @@
+ export async function withTypedOperationCall<T>(actorId: string, label: string, body: (call: TypedOperationCall) => Promise<T>, adopts = true): Promise<T> {
+   let router = typedOperationRoutersByActor.get(actorId);
+   if (!router) {
+-    router = new TypedOperationRouter();
++    router = new TypedOperationRouter(undefined, undefined, undefined, undefined, token => { const capture = typedDownloadPortsByActor.get(actorId); if (!capture) throw new Error("typed-download-port-unavailable"); return capture(token); });
+     typedOperationRoutersByActor.set(actorId, router);
+   }
+   const call = router.open(`${actorId}:${label}`, adopts);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
+@@ -1,3 +1,4 @@
++import type { TypedOperationToken } from "../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
+ /** 🧩️ `loadPluginModule` and the phases that assemble the handle: descriptor resolution, the kernel handle and the refresh, extension-completion, inbound-invoke and document-port surfaces.
+  *
+  * 🧱️ Child module of {@link ../🟦️.tsx | PluginRuntime}, which re-exports every public name below so import specifiers stay unchanged.
+@@ -54,7 +55,9 @@
+ import { notePluginLoadProgress, notePluginLoadProgressForInFlightV1, sharedDescriptorManifestV1, withPluginLoadInFlightV1 } from "../🫀️load-progress/🟦️.ts";
+ import { type PluginDocumentBindingV1, type PluginExtensionCompletion, type PluginExtensionInvokeContext, type PluginWasmHandle } from "../🧷️handle-contract/🟦️.ts";
+ import { coerceTurnResult, documentPortHotBytes, retainedSurfaceId, shellFrameBytes, wirePatchSurfaceId, type WireVariant } from "../🪝️wire-codec/🟦️.ts";
+-import { withTypedOperationCall } from "../📬️typed-result/🟦️.ts";
++import { withTypedOperationCall, typedDownloadPortsByActor } from "../📬️typed-result/🟦️.ts";
++import { typedDownloadPortFromFundedCalls, type TypedDownloadReceipt, type TypedDownloadRead, type TypedDownloadRetirement } from "../../📤️SegmentedDownload/🟦️.ts";
++import { DEFAULT_SHARD_BUDGET } from "../🛰️runtime-singletons/🟦️.ts";
+ import { getActivationRegistry, rememberInstanceForRecovery, registerOpeningLoss } from "../🛰️runtime-singletons/🟦️.ts";
+ import { serializeCommandIngressForActor, serializeUiRefreshForActor, submitPluginLifecycleTurn } from "../🧵️turn-dispatch/🟦️.ts";
+ import { effectsRequestOperationProgressV1, PLUGIN_UI_CONTINUATION_LIMIT, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
+@@ -106,6 +109,8 @@
+   const { acceptUiPatches, retireInstanceLifecycle } = ui;
+   const { retireRequestActor } = requestActors;
+   const { runQueuedTurn } = turns;
++  const typedPortOwners = new Map<number, (token: TypedOperationToken) => import("../../📤️SegmentedDownload/🟦️.ts").TypedDownloadPort>();
++  const releaseTypedPort = (instanceId: number, actorId: string) => { const owner = typedPortOwners.get(instanceId); if (owner && typedDownloadPortsByActor.get(actorId) === owner) typedDownloadPortsByActor.delete(actorId); typedPortOwners.delete(instanceId); };
+   const actorTimers = new Map<number, { actorId: string; dispose: () => void }>();
+   const disposeActorTimers = (instanceId: number, actorId: string): void => { const owner = actorTimers.get(instanceId); if (owner?.actorId === actorId) { actorTimers.delete(instanceId); owner.dispose(); } };
+   const handle: KernelPluginWasmHandle = {
+@@ -126,6 +131,14 @@
+         state.eventSeq += 1;
+         const lease = shardClient.captureInstanceLifecycle(actorId, instanceId);
+         const activation = lease.activation;
++        const budget = { fuel: BigInt(DEFAULT_SHARD_BUDGET.fuel), deadlineMs: DEFAULT_SHARD_BUDGET.wallMs };
++        const port = typedDownloadPortFromFundedCalls({
++          read: origin => shardClient.typedDownloadCall("readTypedDownload", activation, origin, budget) as Promise<TypedDownloadReceipt<TypedDownloadRead>>,
++          retire: origin => shardClient.typedDownloadCall("retireTypedDownload", activation, origin, budget) as Promise<TypedDownloadReceipt<TypedDownloadRetirement>>,
++          drive: () => turns.wakeTypedDownload(instanceId, activation),
++        });
++        const typedPort = (token: TypedOperationToken) => { if (token.receiver !== instanceId) throw new Error("typed-download-wrong-receiver"); activation.assertActive(); return port; };
++        typedPortOwners.set(instanceId, typedPort); typedDownloadPortsByActor.set(actorId, typedPort);
+         const live = () => { if (state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId) return false; try { activation.assertActive(); return true; } catch { return false; } };
+         const timers = createMountedActorTimerOwner(actorId, hostContinuations, live, id => jobs.deliverTimer(instanceId, actorId, activation, id), error => turnOutcomes.push({ instanceId, error }));
+         const unregisterOpeningLoss = registerOpeningLoss(actorId, () => disposeActorTimers(instanceId, actorId));
+@@ -155,7 +168,7 @@
+         uiOwnerByInstance.set(instanceId, owner);
+         uiSurfaceByInstance.set(instanceId, new Map());
+         uiIntakesByInstance.set(instanceId, new Set());
+-        rememberInstanceForRecovery({ pluginId, instanceId, actorId, release: () => { disposeActorTimers(instanceId, actorId); releaseInstanceMaps(instanceId, actorId); } });
++        rememberInstanceForRecovery({ pluginId, instanceId, actorId, release: () => { disposeActorTimers(instanceId, actorId); releaseTypedPort(instanceId, actorId); releaseInstanceMaps(instanceId, actorId); } });
+         unregisterOpeningLoss();
+         requireOpening();
+         await withTypedOperationCall(actorId, `open#${instanceId}`, async (call) => {
+@@ -197,13 +210,13 @@
+           const owner = uiOwnerByInstance.get(instanceId);
+           if (!lease || !owner) {
+             registry.cancel(actorId);
+-            releaseInstanceMaps(instanceId, actorId);
++            releaseTypedPort(instanceId, actorId); releaseInstanceMaps(instanceId, actorId);
+             return;
+           }
+           await Promise.allSettled([...(uiReadsByInstance.get(instanceId) ?? [])]);
+           await retireInstanceLifecycle(instanceId, lease, owner);
+           registry.cancel(actorId);
+-          releaseInstanceMaps(instanceId, actorId);
++          releaseTypedPort(instanceId, actorId); releaseInstanceMaps(instanceId, actorId);
+         }
+       });
+       retiringInstances.set(instanceId, retiring);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
+@@ -1,3 +1,4 @@
++import { typedDownloadRetirementOwner } from "../../📤️SegmentedDownload/🟦️.ts";
+ /** 🚚️ Phases 6 and 7 of `loadPluginModule`: the spawned-job driver with host-effect routing, and the turn pump with the typed-operation continuation drain.
+  *
+  * 🧱️ Child module of {@link ../🟦️.tsx | PluginRuntime}, which re-exports every public name below so import specifiers stay unchanged.
+@@ -643,6 +644,36 @@
+     }
+   };
+ 
++  const wakeTypedDownload = async (instanceId: number, activation: ReturnType<typeof shardClient.captureActorActivation>): Promise<void> => {
++    const actorId = activation.actorId;
++    const live = () => {
++      if (state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId) return false;
++      try { activation.assertActive(); return true; } catch { return false; }
++    };
++    if (!live()) throw new Error("typed-download-owner-retired");
++    const outcome = await drainTypedOperationBatches(PLUGIN_OPERATION_DRAIN_BUDGET, live, async () => {
++      const documentPort = documentBindings.get(instanceId)?.port;
++      const settled = await withTypedOperationCall(actorId, `typed-download-wake#${instanceId}`, call =>
++        serializeCommandIngressForActor(actorId, async () => {
++          activation.assertActive();
++          return settlePluginTurn(actorId, await submitTurn(actorId, [], { lane: "UserVisible", activation }), "UserVisible", new Set(), turn => acceptUiPatches(instanceId, turn), false, activation, call);
++        }, "UserVisible"), false);
++      activation.assertActive();
++      const frames: Uint8Array[] = [];
++      const leftover = pendingCompletionEffects.get(instanceId) ?? [];
++      for (const effect of routeHostEffects(instanceId, settled.effects, documentPort)) {
++        const frame = shellFrameBytes(effect, instanceId);
++        if (frame) frames.push(frame); else leftover.push(effect);
++      }
++      if (leftover.length > PLUGIN_OPERATION_EFFECT_CAPACITY) throw new Error("typed-download-wake-effect-capacity");
++      pendingCompletionEffects.set(instanceId, leftover);
++      if (frames.length > 0) turnOutcomes.push({ instanceId, frames });
++      return { status: settled.status, nextWake: settled.nextWake };
++    }, yieldPluginUiContinuation);
++    if (outcome.polls === 0 || outcome.stopped === "closed") throw new Error("typed-download-owner-retired");
++    queueMicrotask(() => { void typedDownloadRetirementOwner.retry(); });
++  };
++
+   const openOriginalMediaIngress = (instanceId: number, issued: unknown) => {
+     const request = originalMediaRequest(issued, instanceId);
+     const actorId = requireActorId(instanceId);
+@@ -712,6 +743,6 @@
+       now: () => performance.now(),
+     });
+   };
+-  return { runQueuedTurn, drainTypedOperations, openOriginalMediaIngress };
++  return { runQueuedTurn, drainTypedOperations, openOriginalMediaIngress, wakeTypedDownload };
+ }
+ //#endregion 🔖️plugin-runtime

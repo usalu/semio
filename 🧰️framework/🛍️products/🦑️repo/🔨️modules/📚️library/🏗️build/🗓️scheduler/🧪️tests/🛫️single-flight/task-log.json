@@ -63,5 +63,32 @@
   "flushed": [
    "three"
   ]
- }
+ },
+ "replay": [
+  {
+   "identity": "same-path",
+   "text": "first\npartial",
+   "read": [],
+   "flush": [],
+   "tail": ""
+  },
+  {
+   "identity": "hard-link",
+   "text": "first\npartial",
+   "read": [],
+   "flush": [],
+   "tail": ""
+  },
+  {
+   "identity": "distinct-file",
+   "text": "first\npartial",
+   "read": [
+    "first"
+   ],
+   "flush": [
+    "partial"
+   ],
+   "tail": "first\npartial"
+  }
+ ]
 }

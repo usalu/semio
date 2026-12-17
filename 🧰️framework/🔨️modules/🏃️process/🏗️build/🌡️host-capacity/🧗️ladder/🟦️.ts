@@ -2,6 +2,8 @@ import {requireHostCapacityV1,type HostClassPreemptPolicyV1,type HostGrantV1} fr
 import hostSchema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 const ladder=hostSchema.definitions.Protocol.const.ladder as Readonly<Record<HostLadderClassV1,string>>;
+/** 🗂️ Names the grant ladder sidecar using the shared ledger protocol. */
+export const HOST_GRANT_LADDER_SUFFIX_V1=hostSchema.definitions.Protocol.const.ladderSuffix;
 /** 🧗️ The four classes of the machine from the most to the least served: `critical` (a top mark or the install class), `interactive`, `batch` and `speculative` (work nobody waits for). */
 export type HostLadderClassV1="critical"|"interactive"|"batch"|"speculative";
 /** 🧗️ The classes in service order. */

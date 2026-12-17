@@ -1,0 +1,5 @@
+# Metered artboard neutral oracle
+
+[Fixture](artboard-metered-cases-dec12.json) contains six full DrawingSnapshot cases with an expected two-number extent. [SQLite/Python verifier](check-artboard-metered-sqlite-dec12.py) uses a recursive SQLite JSON traversal and independent Python affine corner, linear path and text arithmetic. It checks empty and nonpositive defaults, a translated and sheared image, nested groups whose own transforms the peer worker ignores, a closed linear path, CRLF and Unicode text, and mixed positive maxima. It rejects unsupported curve/arc or shape variants rather than silently claiming coverage. It models the current peer owner, not a proposed change to group-transform semantics.
+
+`repo tools exec --light python -- <ticket>/check-artboard-metered-sqlite-dec12.py` passed all six cases in run `20261212T224712537Z-33750-pqi5j3`. The funded Rust owner has not yet been run against the cases. The native test must preserve the fixture as input and compare its output independently, including cancellation and Work receipts; this oracle alone does not establish those properties.

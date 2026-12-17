@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {"name": "hub cad shaped closure: files below the limit, directories and absent probes push all rows above it", "files": 12000, "duplicates": 0, "directories": 3000, "absents": 3000, "accepted": true},
+    {"name": "duplicate digests share one blob", "files": 100, "duplicates": 20000, "directories": 0, "absents": 0, "accepted": true},
+    {"name": "exactly the limit minus the receipt and index slots", "files": 16382, "duplicates": 0, "directories": 0, "absents": 0, "accepted": true},
+    {"name": "one distinct file above the limit", "files": 16383, "duplicates": 0, "directories": 0, "absents": 0, "accepted": false},
+    {"name": "no rows", "files": 0, "duplicates": 0, "directories": 5, "absents": 5, "accepted": true}
+  ]
+}

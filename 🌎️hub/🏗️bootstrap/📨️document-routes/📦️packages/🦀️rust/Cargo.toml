@@ -35,6 +35,9 @@ semio-hub-directory-service = { workspace = true }
 semio-hub-inference-runtime = { workspace = true }
 semio-hub-inference-runtime-contract = { workspace = true }
 semio-hub-lag-rebootstrap = { workspace = true }
+semio-plugin-guest-contract = { workspace = true }
+semio-plugin-interpreter-imports = { path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🚪️io/📞️imports/📦️packages/🦀️rust" }
+semio-framework-job = { workspace = true }
 semio-hub-ledgers = { workspace = true }
 semio-hub-observability = { workspace = true }
 semio-hub-route-models = { workspace = true }

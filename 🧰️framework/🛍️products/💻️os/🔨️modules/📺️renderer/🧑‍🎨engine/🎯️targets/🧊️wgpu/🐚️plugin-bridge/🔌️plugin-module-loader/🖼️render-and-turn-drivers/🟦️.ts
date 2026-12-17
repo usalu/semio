@@ -10,7 +10,9 @@ import { admitSpawnedJob, declareWgpuBootSubphase, forgetSpawnedJobs, leftoverFr
 import { getShardClient, serializeWgpuActorCall, submitTurn } from "../../🧵️shard-and-actor-calls/🟦️.ts";
 import { RETAINED_DOCUMENT_OPPORTUNITIES, type WgpuOwnedUiProjection, yieldWgpuUi } from "../../🍽️ui-intake-and-route/🟦️.ts";
 import { wgpuDocumentEffectHandoffs } from "../../📥️operation-document-load/🟦️.ts";
-import { coerceTurnResult, drainTypedOperationBatches, shellFrameBytes, type TypedOperationAckEvent, type WireTurnResult } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
+import { coerceTurnResult, drainTypedOperationBatches, shellFrameBytes, TYPED_OPERATION_LANE_HOST_CANCEL, type TypedOperationAckEvent, typedOperationResult, type WireTurnResult, type WireVariant } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
+import { decodeHostProgress, decodeHostReceipt, HostEffectLedger, hostEffectKey, hostReceiptMatchesV1, type HostEffectToken } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/📨️host-receipt/🟦️.ts";
+import { wgpuAttributedDocumentEffectV1, type WgpuAttributedDocumentEffect } from "./attributed-document-effect.ts";
 import { driveSpawnedJob, spawnedJobCompletedEvent, type SpawnedJobPort } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🧵️spawned-job/🟦️.ts";
 import { createShardCommandIngressPages } from "@semio-tech/framework-actor/shard-client/wire";
 import { DEFAULT_SHARD_BUDGET } from "@semio-tech/framework-actor/shard-runtime";
@@ -97,11 +99,11 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
     const execute = executeFor(actorId);
     const settled = [initial ?? await submitTurn(actorId, [event], undefined, activation)];
     settled.push(...await route.accept(settled[0]!, execute));
-    drive.observe(settled);
+    await drive.observe(settled);
     for (let settle = 0; drive.owesASettle(settled.at(-1)) && settle < WGPU_TYPED_OPERATION_SETTLE_LIMIT; settle += 1) {
       const next = await submitTurn(actorId, drive.takeAcknowledgements(), undefined, activation);
       const more = [next, ...await route.accept(next, execute)];
-      settled.push(...more); drive.observe(more);
+      settled.push(...more); await drive.observe(more);
       if (!drive.progressed(more)) break;
       await yieldWgpuUi();
     }
@@ -144,11 +146,11 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
     const frames: Uint8Array[] = [];
     let last: WireTurnResult | undefined;
     const client = getShardClient();
-    const port: SpawnedJobPort = {
-      startJob: (job, kind, input) => client.startJob(actorId, job, kind, input),
-      stepJob: (job, budget) => client.stepJob(actorId, job, budget),
-      cancelJob: (job) => client.cancelJob(actorId, job),
-    };
+    const portFor = (activation: ShardActorActivationLease): SpawnedJobPort => ({
+      startJob: (job, kind, input) => client.startJob(activation, job, kind, input),
+      stepJob: (job, budget) => client.stepJob(activation, job, budget),
+      cancelJob: (job) => client.cancelJob(activation, job),
+    });
     for (let round = 0; round < WGPU_SPAWNED_JOB_ROUNDS; round += 1) {
       const jobs = takeSpawnedJobs(instanceId);
       if (jobs.length === 0) return { frames, last };
@@ -161,7 +163,7 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
           const jobActivation = requireUiRoute(instanceId).lifecycle.activation;
           const unregister = registerIsolatedJobCancellation(instanceId, job.job, () => { cancelled = true; });
           const live = () => !cancelled && currentActivation(instanceId, actorId, jobActivation);
-          void runIsolatedSpawnedJob({ job: job.job, kind: job.kind, input: job.input, port, live, serialize: (work) => serializeWgpuActorCall(actorId, work), yieldTurn: yieldWgpuUi, onAdmission: async () => {
+          void runIsolatedSpawnedJob({ job: job.job, kind: job.kind, input: job.input, port: portFor(jobActivation), live, serialize: (work) => serializeWgpuActorCall(actorId, work), yieldTurn: yieldWgpuUi, onAdmission: async () => {
             const delivered = await serializeWgpuActorCall(actorId, async () => live() ? deliverSpawnedTurn(instanceId, actorId, job.job, { kind: "job-progress", payload: { job: job.job, progress: [] } }, true) : undefined);
             if (!delivered || !live()) return;
             if (delivered.frames.length) turnOutcomes.push({ instanceId, frames: delivered.frames });
@@ -179,7 +181,7 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
         let completion: SpawnedJobCompletion;
         try {
           completion = await driveSpawnedJob({
-            job: job.job, kind: job.kind, input: job.input, port,
+            job: job.job, kind: job.kind, input: job.input, port: portFor(requireUiRoute(instanceId).lifecycle.activation),
             continueAfterAdmission: job.kind === FRAMEWORK_RESERVED_JOB_KIND ? async () => {
               await yieldWgpuUi();
               if (state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId) throw new Error("wgpu-job.owner-retired");
@@ -211,6 +213,23 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
       return requireUiRoute(instanceId).lifecycle.activation === activation;
     } catch { return false; }
   };
+  const absorbHostEffects = (instanceId: number, effects: readonly WireVariant[]): Uint8Array[] => {
+    const frames: Uint8Array[] = [];
+    const leftover = pendingTurnEffects.get(instanceId) ?? [];
+    let queued = false;
+    for (const effect of effects) {
+      if (effect.tag === "set-timer") continue;
+      if (effect.tag === "load-operation-document") { queued = queueHostDocumentEffect(instanceId, effect) || queued; continue; }
+      if (admitSpawnedJob(instanceId, effect)) continue;
+      const frame = shellFrameBytes(effect, instanceId);
+      if (frame && shellFrameAnswersACaller(frame)) frames.push(frame);
+      else if (!frame || !stashOperationProgress(instanceId, frame)) leftover.push(effect);
+    }
+    if (leftover.length > WGPU_TYPED_OPERATION_EFFECT_CAPACITY) throw new Error(`wgpu-bridge typed-operation host effects for instance ${instanceId} exceeded their ${WGPU_TYPED_OPERATION_EFFECT_CAPACITY}-entry authority`);
+    pendingTurnEffects.set(instanceId, leftover);
+    if (queued) requestRuntimeWake();
+    return frames;
+  };
   const drainingInstances = new Set<number>();
   const pendingWakes = new Set<number>();
   const pendingAcknowledgements = new Map<number, TypedOperationAckEvent[]>();
@@ -239,18 +258,8 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
           const turn = await submitTurn(actorId, owed, undefined, activation);
           const accepted = [turn, ...await route.accept(turn, execute)];
           publishBackgroundRevisionV1(instanceId, before, route.bodyRevision, live() && actorIdByInstance.get(instanceId) === actorId, stashOperationPublication, requestRuntimeWake);
-          drive.observe(accepted);
-          const frames: Uint8Array[] = [];
-          const leftover = pendingTurnEffects.get(instanceId) ?? [];
-          for (const effect of drive.hostEffects(accepted)) {
-            if (effect.tag === "set-timer") continue;
-            if (admitSpawnedJob(instanceId, effect)) continue;
-            const frame = shellFrameBytes(effect, instanceId);
-            if (frame && shellFrameAnswersACaller(frame)) frames.push(frame);
-            else if (!frame || !stashOperationProgress(instanceId, frame)) leftover.push(effect);
-          }
-          if (leftover.length > WGPU_TYPED_OPERATION_EFFECT_CAPACITY) throw new Error(`wgpu-bridge typed-operation host effects for instance ${instanceId} exceeded their ${WGPU_TYPED_OPERATION_EFFECT_CAPACITY}-entry authority`);
-          pendingTurnEffects.set(instanceId, leftover);
+          await drive.observe(accepted);
+          const frames = absorbHostEffects(instanceId, drive.hostEffects(accepted));
           const jobDrain = await drainSpawnedJobs(instanceId, actorId);
           frames.push(...jobDrain.frames);
           if (frames.length > 0) turnOutcomes.push({ instanceId, frames });
@@ -275,6 +284,94 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
       if ((wake || pendingAcknowledgements.has(instanceId)) && live()) void drainTypedOperations(instanceId);
       else if (!live()) pendingAcknowledgements.delete(instanceId);
     }
+  };
+  type HostDocumentOwner = { readonly activation: ShardActorActivationLease; readonly ledger: HostEffectLedger; readonly queue: WgpuAttributedDocumentEffect[]; readonly progress: Map<string, { readonly completed: bigint; readonly bytes: Uint8Array; sent: boolean }>; flushing: boolean };
+  const hostOwners = new Map<number, HostDocumentOwner>();
+  const hostOwner = (instanceId: number): HostDocumentOwner => {
+    let owner = hostOwners.get(instanceId);
+    if (owner === undefined) { owner = { activation: requireUiRoute(instanceId).lifecycle.activation, ledger: new HostEffectLedger(), queue: [], progress: new Map(), flushing: false }; hostOwners.set(instanceId, owner); }
+    return owner;
+  };
+  const originToken = (instanceId: number, origin: WgpuAttributedDocumentEffect["origin"]): HostEffectToken => ({ receiver: instanceId, operation: BigInt(origin.operation), generation: BigInt(origin.generation), sequence: origin.sequence, attempt: origin.attempt });
+  /** 🪪️ Takes custody of one attributed document effect, so its outcome and progress are owned by its exact identity. */
+  const adoptHostDocumentEffect = (instanceId: number, operation: bigint, generation: bigint, sequence: number, attempt: number): void => hostOwner(instanceId).ledger.adopt(hostEffectKey({ receiver: instanceId, operation, generation, sequence, attempt }));
+  const queueHostDocumentEffect = (instanceId: number, effect: WireVariant): boolean => {
+    const attributed = wgpuAttributedDocumentEffectV1(effect, instanceId), owner = hostOwner(instanceId);
+    if (!owner.ledger.claim(hostEffectKey(originToken(instanceId, attributed.origin)))) return false;
+    owner.queue.push(attributed);
+    return true;
+  };
+  /** 📦️ Hands out one queued attributed document effect, waking the runtime again while more wait; refused once its activation retired. */
+  const takeAttributedDocumentEffect = (instanceId: number): WgpuAttributedDocumentEffect | null => {
+    const owner = hostOwners.get(instanceId);
+    if (owner === undefined) return null;
+    owner.activation.assertActive();
+    const effect = owner.queue.shift() ?? null;
+    if (owner.queue.length > 0) requestRuntimeWake();
+    return effect;
+  };
+  /** 🧹️ Releases every adopted effect of one instance and aborts what is still running. */
+  const retireHostDocumentEffects = (instanceId: number): void => {
+    const owner = hostOwners.get(instanceId);
+    if (owner === undefined) return;
+    hostOwners.delete(instanceId);
+    owner.queue.length = 0;
+    owner.progress.clear();
+    owner.ledger.retire();
+  };
+  const hostMessage = (instanceId: number, bytes: Uint8Array) => ({ kind: "message" as const, payload: { source: { tag: "shell" as const, val: instanceId }, payload: Array.from(bytes) } });
+  const submitHostTurn = async (instanceId: number, actorId: string, owner: HostDocumentOwner, events: Parameters<typeof submitTurn>[1]): Promise<WireTurnResult[]> => {
+    owner.activation.assertActive();
+    const route = requireUiRoute(instanceId), turn = await submitTurn(actorId, events, undefined, owner.activation);
+    return [turn, ...await route.accept(turn, executeFor(actorId))];
+  };
+  const settleHostTurns = async (instanceId: number, turns: readonly WireTurnResult[]): Promise<void> => {
+    const drive = new WgpuTypedOperationDrive(instanceId);
+    await drive.observe(turns);
+    const frames = absorbHostEffects(instanceId, drive.hostEffects(turns));
+    if (frames.length > 0) turnOutcomes.push({ instanceId, frames });
+    if (drive.owesASettle(turns.at(-1))) void drainTypedOperations(instanceId, drive.takeAcknowledgements());
+  };
+  /** 🤝️ Delivers one host outcome to its guest and settles it only once the guest's exact receipt page is acknowledged; a mismatching page stays unacknowledged and the outcome stays owned for retry. */
+  const acknowledgeHostDocumentOutcome = async (instanceId: number, bytes: Uint8Array): Promise<boolean> => {
+    const receipt = decodeHostReceipt(bytes);
+    if (receipt === null || receipt.receiver !== instanceId) throw new Error("host-receipt.invalid");
+    const owner = hostOwner(instanceId), key = hostEffectKey(receipt);
+    owner.activation.assertActive();
+    if (!owner.ledger.has(key)) throw new Error("host-receipt.unowned");
+    if (owner.ledger.settled(key)) return true;
+    const actorId = requireActorId(instanceId);
+    const answer = await serializeWgpuActorCall(actorId, async () => {
+      const delivered = await submitHostTurn(instanceId, actorId, owner, [hostMessage(instanceId, bytes)]);
+      const pages = delivered.flatMap(turn => turn.effects.flatMap(effect => { const page = typedOperationResult(effect); return page?.lane === TYPED_OPERATION_LANE_HOST_CANCEL && hostReceiptMatchesV1(bytes, page.payload) ? [page] : []; }));
+      if (pages.length === 0) return { matched: false, turns: delivered };
+      return { matched: true, turns: [...delivered, ...await submitHostTurn(instanceId, actorId, owner, pages.map(page => page.acknowledgement))] };
+    });
+    await settleHostTurns(instanceId, answer.turns);
+    if (answer.matched) { owner.ledger.settle(key); owner.progress.delete(key); }
+    return answer.matched;
+  };
+  const nextUnsentProgress = (owner: HostDocumentOwner) => [...owner.progress.values()].find(entry => !entry.sent);
+  const flushHostProgress = async (instanceId: number, owner: HostDocumentOwner): Promise<void> => {
+    try {
+      for (let next = nextUnsentProgress(owner); next !== undefined; next = nextUnsentProgress(owner)) {
+        next.sent = true;
+        const actorId = requireActorId(instanceId), bytes = next.bytes;
+        await settleHostTurns(instanceId, await serializeWgpuActorCall(actorId, () => submitHostTurn(instanceId, actorId, owner, [hostMessage(instanceId, bytes)])));
+      }
+    } catch { owner.progress.clear(); }
+    finally { owner.flushing = false; }
+  };
+  /** 📈️ Reports absolute host load progress of one adopted effect; only the newest value waits while the actor is busy, and a value below one already reported is dropped. */
+  const notifyHostDocumentProgress = (instanceId: number, bytes: Uint8Array): void => {
+    const decoded = decodeHostProgress(bytes), owner = hostOwners.get(instanceId);
+    if (decoded === null || owner === undefined || decoded.token.receiver !== instanceId) return;
+    const key = hostEffectKey(decoded.token);
+    if (!owner.ledger.has(key) || owner.ledger.settled(key) || (owner.progress.get(key)?.completed ?? 0n) > decoded.completed) return;
+    owner.progress.set(key, { completed: decoded.completed, bytes, sent: false });
+    if (owner.flushing) return;
+    owner.flushing = true;
+    void flushHostProgress(instanceId, owner);
   };
   const deliverTimer = async (instanceId: number, actorId: string, activation: ShardActorActivationLease, id: bigint): Promise<void> => {
     const live = () => currentActivation(instanceId, actorId, activation);
@@ -301,7 +398,7 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
       const accept = async (turn: WireTurnResult): Promise<void> => {
         const accepted = [turn, ...await route.accept(turn, execute)];
         results.push(...accepted);
-        drive.observe(accepted);
+        await drive.observe(accepted);
       };
       for (let commandIndex = 0; commandIndex < events.length; commandIndex += 1) {
         state.eventSeq += 1;
@@ -382,5 +479,5 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
     },
     outcomes: turnOutcomes.stream,
   };
-  return { drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle, deliverTimer };
+  return { drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle, deliverTimer, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects };
 }

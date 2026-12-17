@@ -1,0 +1,7 @@
+{
+  "cases": [
+    {"checkpoint": 4, "progress": 2, "steps": [{"kind":"progress"},{"kind":"progress"},{"kind":"progress"},{"kind":"progress"},{"kind":"complete"}], "expected": ["progress:2","checkpoint:4","complete:4"]},
+    {"checkpoint": 4, "progress": 3, "steps": [{"kind":"progress","preview":"shape"},{"kind":"pending","preview":"wait"},{"kind":"replay","preview":"again"},{"kind":"progress"},{"kind":"progress"},{"kind":"cancel"}], "expected": ["preview:shape","pending:wait","replay:again","progress:3","cancel:3"]},
+    {"checkpoint": 2, "progress": 5, "steps": [{"kind":"progress"},{"kind":"progress"},{"kind":"progress"},{"kind":"progress"},{"kind":"complete"}], "expected": ["checkpoint:2","checkpoint:4","complete:4"]}
+  ]
+}

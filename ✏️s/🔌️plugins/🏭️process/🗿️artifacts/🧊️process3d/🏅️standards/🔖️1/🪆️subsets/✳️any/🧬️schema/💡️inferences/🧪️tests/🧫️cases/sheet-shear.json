@@ -1,0 +1,32 @@
+{
+  "sheet": {
+    "material": "mildSteel",
+    "min": [-0.4, -0.3, 0],
+    "max": [0.4, 0.3, 0.004]
+  },
+  "operation": {
+    "gap": 0.0005,
+    "length": 1.25,
+    "maxThickness": 0.006,
+    "rake": 0.03490658503988659,
+    "pose": { "position": [0, 0.075, 0.004], "axis": [0, 0, 1], "angle": 0 }
+  },
+  "expected": {
+    "volumes": [0.0012, 0.00072],
+    "sharesCutPlaneAt": 0.075,
+    "unchangedVolume": 0.00192
+  },
+  "cases": [
+    { "id": "inside", "valid": true },
+    { "id": "offset-across-span", "position": [0.17, 0.075, 0.004], "valid": true },
+    { "id": "outside-blade-span", "position": [0.29, 0.075, 0.004], "valid": false },
+    { "id": "stock-face-miss", "position": [0, 0.075, 0.003], "valid": false },
+    { "id": "edge-aligned-zero-piece", "position": [0, -0.3, 0.004], "valid": false },
+    { "id": "off-sheet", "position": [0, 0.35, 0.004], "valid": false },
+    { "id": "gap-exceeds-gauge", "gap": 0.005, "valid": false },
+    { "id": "thickness-over-rating", "maxThickness": 0.003, "valid": false },
+    { "id": "invalid-rake", "rake": 1.58, "valid": false },
+    { "id": "unsupported-material", "material": "concrete", "valid": false },
+    { "id": "misaligned-sheet", "stockAngle": 0.1, "valid": false }
+  ]
+}

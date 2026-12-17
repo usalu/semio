@@ -1,0 +1,23 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔧️capability-recipes/🧩️law/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔧️capability-recipes/🧩️law/🦀️.rs	
+@@ -87,8 +87,8 @@
+         for machine in machines {
+             for capability in &machine.capabilities {
+                 let name = format!("{catalog_id} | {} | {}", machine.id, capability.id);
+-                let [width, depth, height] = stock_satisfying_rules(capability);
+-                let material = match &capability.recipe { MeasureRecipe::WetCure { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete), MeasureRecipe::VibrateConcrete { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::FreshConcrete), _ => None };
++                let [width, depth, height] = if matches!(capability.recipe, MeasureRecipe::ShearSheet { .. }) { [1.0, 0.6, 0.005] } else { stock_satisfying_rules(capability) };
++                let material = match &capability.recipe { MeasureRecipe::WetCure { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete), MeasureRecipe::VibrateConcrete { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::FreshConcrete), MeasureRecipe::ShearSheet { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::MildSteel), _ => None };
+                 let stock = Stock { material, solid: WorkingSolid::Box { width, depth, height }, ..Stock::default() };
+                 let context = validation_context_for_stock(&stock).expect("box stock extent");
+                 let mut outcomes = parameter_range_outcomes(capability);
+@@ -111,7 +111,7 @@
+                     measure_for_capability(capability, Some(position))
+                 };
+                 let additive = matches!(measure, ProcessMeasure::Attach { .. });
+-                let curing = matches!(measure, ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::VibrateConcrete { .. });
++                let curing = matches!(measure, ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. });
+                 let mut steps = Vec::new();
+                 let mut input = stock.id.clone();
+                 if let MeasureRecipe::CountersinkCut { bore, .. } = &capability.recipe {

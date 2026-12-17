@@ -1,0 +1,13 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🦀️.rs
+@@
+-    pub async fn blob_write(&self, media_type: MediaType, bytes: Vec<u8>) -> Result<Vec<u8>, Fault> {
++    /// 🔌️ Admits a caller-owned extension request through the original funded registry.
++    pub fn extension_retained_funded(&self, request: (String, String, String), wake: std::task::Waker, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(requests::SharedRequestReceiver, semio_framework_value::RetainedCloneProgress), requests::OwnedRequestRefusal<(String, String, String)>> {
++        match &self.backend {
++            HostBackend::Poll(registry) => registry.request_retained_owned_funded(wake, request, |req, (extension_id, capability, request_json)| Effect::invoke_extension(req, extension_id, capability, request_json), effect),
++        }
++    }
++
++    pub async fn blob_write(&self, media_type: MediaType, bytes: Vec<u8>) -> Result<Vec<u8>, Fault> {
+*** End Patch

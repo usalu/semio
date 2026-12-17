@@ -1,0 +1,7 @@
+# EN 1993 structural source closure recovery
+
+The native Structural Eurocode component stopped before compilation because the general-materials mutation crate mounted both its four material and section leaves and all seven case leaves. Source admission enforced the 32-file limit, and the 33rd file was the change-case-entry-id diff.
+
+The existing general-cases crate already owned the same seven case leaves. The recovery restores the documented reexports and test-support forwarding, preserving the existing dispatcher variants, payloads and wire tags. The EN 1993 workspace already registered the crate. Its lock retains the existing cases package and adds the missing dependency edge. The hub and fixture-sweep locks restore only that edge and the cases package as recorded by the current Norm bridge lock with the same feature context. The bridge lock was already current. All edits compared the immediate live bytes before writing.
+
+The canonical source reader verified 13 files, 16,240 bytes and 245 active lines in general-materials and 22 files, 24,928 bytes and 350 active lines in general-cases (run `20261212T045739706Z-55419-9z2x4j`). All 14 independent case mutation and inverse fixtures passed (run `20261212T045739689Z-55421-ctyztm`). Strict limits passed for both manifests and compile units after lock reconciliation. The original component run failed at source admission. Its replacement native build was queued after the repair.

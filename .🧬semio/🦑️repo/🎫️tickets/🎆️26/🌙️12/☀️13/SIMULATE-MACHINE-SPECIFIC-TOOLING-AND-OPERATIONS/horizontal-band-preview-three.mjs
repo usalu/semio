@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { Box3, Vector3 } from "three";
+const f=JSON.parse(await readFile(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/SIMULATE-MACHINE-SPECIFIC-TOOLING-AND-OPERATIONS/metal-bandsaw-crosscut.json","utf8"));
+const box=([lo,hi])=>new Box3(new Vector3(...lo),new Vector3(...hi)),a=box(f.expected.pieces[0]),b=box(f.expected.pieces[1]);
+const m=f.machine,lo=[f.cut.x-m.kerf/2,f.stock.min[1],f.stock.min[2]],hi=[f.cut.x+m.kerf/2,f.stock.max[1],f.cut.approach[2]+m.bladeWidth];
+const sweep=box([lo,hi]),size=sweep.getSize(new Vector3());
+assert(Math.abs(size.x-m.kerf)<1e-12 && Math.abs(size.y-(f.stock.max[1]-f.stock.min[1]))<1e-12);
+assert(Math.abs(a.max.x-sweep.min.x)<1e-12 && Math.abs(b.min.x-sweep.max.x)<1e-12);
+const start=new Box3(new Vector3(lo[0],lo[1],f.cut.approach[2]),new Vector3(hi[0],hi[1],hi[2]));
+const end=new Box3(new Vector3(lo[0],lo[1],f.cut.finish[2]),new Vector3(hi[0],hi[1],f.cut.finish[2]+m.bladeWidth));
+assert(sweep.containsBox(start)&&sweep.containsBox(end));
+const removed=m.kerf*(f.stock.max[1]-f.stock.min[1])*(f.stock.max[2]-f.stock.min[2]);
+assert(Math.abs(removed-f.expected.removedVolume)<1e-12);
+console.log("Three.js horizontal blade endpoints, swept envelope, part faces and kerf volume match neutral fixture.");

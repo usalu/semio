@@ -1,0 +1,15 @@
+[
+ {"name":"artifact published","target":"artifact","actor":"a","instance":1,"generation":7,"outcome":"published","cancel":0},
+ {"name":"config published","target":"config","actor":"a","instance":1,"generation":7,"outcome":"published","cancel":0},
+ {"name":"window config published","target":"window","actor":"a","instance":1,"generation":7,"outcome":"published","cancel":0},
+ {"name":"foreign actor","target":"artifact","actor":"b","instance":1,"generation":7,"outcome":"fault","cancel":0},
+ {"name":"foreign instance","target":"artifact","actor":"a","instance":2,"generation":7,"outcome":"fault","cancel":0},
+ {"name":"stale generation","target":"artifact","actor":"a","instance":1,"generation":8,"outcome":"fault","cancel":0},
+ {"name":"unknown target","target":"missing","actor":"a","instance":1,"generation":7,"outcome":"null","cancel":0},
+ {"name":"missing pending metadata","target":"pending-missing-meta","actor":"a","instance":1,"generation":7,"outcome":"null","cancel":0},
+ {"name":"active cancellation","target":"active","actor":"a","instance":1,"generation":7,"outcome":"null","cancel":1},
+ {"name":"duplicate cancellation","target":"duplicate","actor":"a","instance":1,"generation":7,"outcome":"null","cancel":0},
+ {"name":"effect already handed off","target":"handoff","actor":"a","instance":1,"generation":7,"outcome":"null","cancel":0},
+ {"name":"pending cancellation","target":"pending","actor":"a","instance":1,"generation":7,"outcome":"null","cancel":1},
+ {"name":"foreign pending","target":"pending","actor":"b","instance":1,"generation":7,"outcome":"fault","cancel":0}
+]

@@ -1,0 +1,50 @@
+[
+  {
+    "wire": "0\n",
+    "payload": ""
+  },
+  {
+    "wire": "5\nhello",
+    "payload": "hello"
+  },
+  {
+    "wire": "6\nGrüße",
+    "payload": null
+  },
+  {
+    "wire": "7\nGrüße",
+    "payload": "Grüße"
+  },
+  {
+    "wire": "4\n😀",
+    "payload": "😀"
+  },
+  {
+    "wire": "3\n😀",
+    "payload": null
+  },
+  {
+    "wire": "2\na",
+    "payload": null
+  },
+  {
+    "wire": "1\nab",
+    "payload": null
+  },
+  {
+    "wire": "01\na",
+    "payload": null
+  },
+  {
+    "wire": "-1\na",
+    "payload": null
+  },
+  {
+    "wire": "1a\na",
+    "payload": null
+  },
+  {
+    "wire": "1",
+    "payload": null
+  }
+]

@@ -71,11 +71,7 @@ export const metadataDefinitions = {
         ]
       },
       "data": {
-        "type": "array",
-        "items": {
-          "type": "integer",
-          "minimum": 0
-        }
+        "$ref": "#/$defs/PdfNativeOctets"
       },
       "creationDate": {
         "anyOf": [

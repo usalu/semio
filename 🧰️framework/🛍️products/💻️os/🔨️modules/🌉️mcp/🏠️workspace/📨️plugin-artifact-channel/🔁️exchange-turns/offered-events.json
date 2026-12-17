@@ -1,0 +1,6 @@
+[
+  {"before":[11,12],"admitted":false,"after":[11,12]},
+  {"before":[11,12,13],"admitted":false,"after":[11,12,13]},
+  {"before":[11,12,13],"admitted":true,"after":[12,13]},
+  {"before":[],"admitted":true,"after":[]}
+]

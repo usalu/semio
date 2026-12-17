@@ -1,0 +1,31 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛠️workshop/🧪️tests/🔬️unit/🧩️contributions/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛠️workshop/🧪️tests/🔬️unit/🧩️contributions/🦀️.rs	
+@@ -231,7 +231,8 @@
+             for capability in &machine.capabilities {
+                 let name = format!("{catalog_id} | {} | {}", machine.id, capability.id);
+                 let fresh = matches!(capability.recipe, MeasureRecipe::VibrateConcrete { .. });
+-                let shear = matches!(capability.recipe, MeasureRecipe::ShearSheet { .. });
++                let bend = matches!(capability.recipe, MeasureRecipe::AirBend { .. });
++                let shear = matches!(capability.recipe, MeasureRecipe::ShearSheet { .. }) || bend;
+                 let desired = if shear { "mildSteel" } else if fresh { "freshConcrete" } else { "concrete" };
+                 let material = app.snapshot().expect("stock").stock_payload.material.expect("stock material").key();
+                 if material != desired {
+@@ -241,7 +242,7 @@
+                     let text = semio_os_kernel::os_store::text_format::ArtifactTextFiles { dsl, ops: current.ops };
+                     ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::load_document_text(&mut app.0, &text, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())).expect("set stock material");
+                 }
+-                let stock = if shear { [1.0, 0.6, 0.005] } else { stock_satisfying_rules(capability) };
++                let stock = if bend { [1.0, 0.6, 0.004] } else if shear { [1.0, 0.6, 0.005] } else { stock_satisfying_rules(capability) };
+                 let current = app.snapshot().expect("document").stock_payload;
+                 let WorkingSolid::Box { width, depth, height } = current.solid else { panic!("expected a box stock") };
+                 let wanted = [("width", stock[0], width), ("depth", stock[1], depth), ("height", stock[2], height), ("posX", 0.0, current.pose.position[0]), ("posY", 0.0, current.pose.position[1]), ("posZ", 0.0, current.pose.position[2])];
+@@ -293,7 +294,7 @@
+                     settled_action(&mut app, "removeStep", Some(&DslValue::object([("id".into(), DslValue::String(pilot))])));
+                 }
+                 let (expected, before, after) = match (processed_volume(&scene, Some(prefix)), processed_volume(&scene, Some(prefix + 1)), processed_mesh(&scene, None)) {
+-                    (Ok(before), Ok(after), Ok(Some(_))) => (if matches!(scene.steps[prefix].measure, ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. }) { "unchanged" } else if matches!(scene.steps[prefix].measure, ProcessMeasure::Attach { .. }) { "increase" } else { "decrease" }, before, after),
++                    (Ok(before), Ok(after), Ok(Some(_))) => (if matches!(scene.steps[prefix].measure, ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. }) { "unchanged" } else if matches!(scene.steps[prefix].measure, ProcessMeasure::Attach { .. }) { "increase" } else { "decrease" }, before, after),
+                     (before, after, mesh) => {
+                         failures.push(format!("{name}: preview failed: before {before:?}, after {after:?}, mesh {:?}", mesh.map(|mesh| mesh.is_some())));
+                         table.push(format!("| {catalog_id} | {} | {} | preview | FAIL preview {before:?} {after:?} | |", machine.id, capability.id));

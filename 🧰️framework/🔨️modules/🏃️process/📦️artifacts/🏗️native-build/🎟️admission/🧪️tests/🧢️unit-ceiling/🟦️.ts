@@ -236,7 +236,7 @@ test("the declared ledger input fails loudly when it is missing or empty and rea
   await expect(declaredLedgerRowsV1(join(dir,"absent.jsonl"),[])).rejects.toThrow("unit ledger input missing");
   const empty=join(dir,"empty.jsonl");writeFileSync(empty,"");
   await expect(declaredLedgerRowsV1(empty,[])).rejects.toThrow("unit ledger input empty");
-  const row={v:1,key:"p@semio_x|host|prototype|lib",peakRssBytes:1048576,outputBytes:1,wallMs:1,cpuMs:1,remainingMs:1,atMs:5,lines:3};
+  const row={v:1,key:"p@semio_x|host|prototype|lib",peakRssBytes:1048576,peakChargedBytes:1048576,pressured:false,outputBytes:1,wallMs:1,cpuMs:1,remainingMs:1,atMs:5,lines:3};
   const ok=join(dir,"ok.jsonl");writeFileSync(ok,JSON.stringify(row)+"\n");
   expect((await declaredLedgerRowsV1(ok,[join(dir,"none.jsonl")])).map(item=>item.key)).toEqual([row.key]);
  }finally{rmSync(dir,{recursive:true,force:true});}

@@ -1,0 +1,72 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
+@@ -506,7 +506,7 @@
+     InputSpec::number("pipe_transverse_transfer_fibre_distance", "Distance from the neutral axis to the assessed pipe fibre", "Abstand der bewerteten Rohrfaser von der neutralen Achse", UnitId::Metre).example(0.15).scope("C98-63"),
+     InputSpec::number("pipe_transverse_transfer_strain_limit", "Project elastic bending strain limit", "Projektbezogene elastische Biegedehnungsgrenze", UnitId::One).example(0.002).scope("C98-63"),
+     InputSpec::number("pipe_transverse_transfer_slip_limit", "Project elastic soil slip limit", "Projektbezogene elastische Bodenverschiebungsgrenze", UnitId::Metre).example(0.1).scope("C98-63"),
+-    InputSpec::choice("pipe_harmonic_strain_basis", "Compatible zero-mean strain model", "Kompatibles mittelwertfreies Dehnungsmodell", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("harmonic", "Common wavelength and single-plane bending documented", "Gemeinsame Wellenlänge und einachsige Biegung dokumentiert"), InputChoice::new("outside", "Other project response model applies", "Anderes projektbezogenes Beanspruchungsmodell anwendbar")]).example_text("harmonic").scope("C98-64"),
++    InputSpec::choice("pipe_harmonic_strain_basis", "Compatible zero-mean strain model", "Kompatibles mittelwertfreies Dehnungsmodell", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("harmonic", "Stable soil, common wavelength and single-plane bending documented", "Stabiler Boden, gemeinsame Wellenlänge und einachsige Biegung dokumentiert"), InputChoice::new("outside", "Other project response model applies", "Anderes projektbezogenes Beanspruchungsmodell anwendbar")]).example_text("harmonic").scope("C98-64"),
+     InputSpec::text("pipe_harmonic_strain_reference", "Segment and compatible strain analysis reference", "Abschnitt und Quelle der kompatiblen Dehnungsanalyse").example_text("Segment S-12, wave report W-8").scope("C98-64"),
+     InputSpec::number("pipe_harmonic_strain_radius", "Pipe radius for the strain limit", "Rohrradius für die Dehnungsgrenze", UnitId::Metre).example(0.2).scope("C98-64"),
+     InputSpec::number("pipe_harmonic_strain_thickness", "Pipe wall thickness", "Rohrwanddicke", UnitId::Metre).example(0.005).scope("C98-64"),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
+@@ -7270,8 +7270,8 @@
+         },
+         {
+           "value": "harmonic",
+-          "en": "Common wavelength and single-plane bending documented",
+-          "de": "Gemeinsame Wellenlänge und einachsige Biegung dokumentiert"
++          "en": "Stable soil, common wavelength and single-plane bending documented",
++          "de": "Stabiler Boden, gemeinsame Wellenlänge und einachsige Biegung dokumentiert"
+         },
+         {
+           "value": "outside",
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts
+@@ -1009,7 +1009,7 @@
+   const language = (en: string, de: string) => locale === "de" ? de : en;
+   const inputs = await caseControls(page, shell, "en1998", "case-c98-64");
+   await inputs.choose("pipe_harmonic_strain_basis", language("Compatible zero-mean strain model", "Kompatibles mittelwertfreies Dehnungsmodell"),
+-    language("Common wavelength and single-plane bending documented", "Gemeinsame Wellenlänge und einachsige Biegung dokumentiert"));
++    language("Stable soil, common wavelength and single-plane bending documented", "Stabiler Boden, gemeinsame Wellenlänge und einachsige Biegung dokumentiert"));
+   await inputs.write("pipe_harmonic_strain_reference", language("Segment and compatible strain analysis reference", "Abschnitt und Quelle der kompatiblen Dehnungsanalyse"), "Segment S-12, wave report W-8");
+   await inputs.write("pipe_harmonic_strain_global_source", language("Global buckling analysis reference", "Quelle der Berechnung für globales Knicken"), "Segment S-12, stability check G-2");
+   await inputs.writeNumber("pipe_harmonic_strain_radius", { m: language("0.2", "0,2"), mm: "200" });
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/buried-pipe-combined-harmonic-strain.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/buried-pipe-combined-harmonic-strain.rs
+@@ -55,8 +55,8 @@
+     };
+     let Some((peak, limit, limits)) = qualify() else {
+         return Ok(vec![row("unconfirmed", CheckStatus::UnverifiedBasis, LocalizedCopy::new(
+-            "Document the welded circular pipe geometry, common wavelength, strain phase, zero-mean single-plane model and its elastic range.",
+-            "Geometrie des geschweißten Kreisrohrs, gemeinsame Wellenlänge, Dehnungsphase, mittelwertfreies Modell mit einachsiger Biegung und seinen elastischen Bereich dokumentieren.",
++            "Document the stable-soil segment, welded circular pipe geometry, common wavelength, strain phase, zero-mean single-plane model and its elastic range.",
++            "Abschnitt in stabilem Boden, Geometrie des geschweißten Kreisrohrs, gemeinsame Wellenlänge, Dehnungsphase, mittelwertfreies Modell mit einachsiger Biegung und seinen elastischen Bereich dokumentieren.",
+         ))]);
+     };
+     if peak > limit {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
+@@ -2054,8 +2054,8 @@
+     "entry": "C98-64"
+    },
+    "description": {
+-    "en": "Compare the combined zero-mean axial and bending strain in welded pipe using a documented common wavelength and phase. Check tensile strain, local buckling and documented global buckling for the same design action.",
+-    "de": "Kombinierte mittelwertfreie Axial- und Biegedehnung im geschweißten Rohr bei dokumentierter gemeinsamer Wellenlänge und Phase vergleichen. Zugdehnung, lokales Knicken und dokumentiertes globales Knicken für dieselbe Bemessungssituation prüfen."
++    "en": "Compare the combined zero-mean axial and bending strain in welded pipe on stable soil using a documented common wavelength and phase. Check tensile strain, local buckling and documented global buckling for the same design action.",
++    "de": "Kombinierte mittelwertfreie Axial- und Biegedehnung im geschweißten Rohr in stabilem Boden bei dokumentierter gemeinsamer Wellenlänge und Phase vergleichen. Zugdehnung, lokales Knicken und dokumentiertes globales Knicken für dieselbe Bemessungssituation prüfen."
+    }
+   }
+  ]
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
+@@ -127,7 +127,7 @@
+     SpecTrace::new("ST-40", "EN 1998-4:2006 §6.2.2(1)P–(2)P and §5.2.2", "CaseRow", Realisation::DesignCase("C98-61"), SpecText::new("Document location, population exposure and rupture consequences in the ultimate seismic action basis, including environmental rupture impact in the acceptable-risk basis for sensitive areas.", "Lage, Bevölkerungsexposition und Bruchfolgen in der Grundlage der Erdbebeneinwirkung für den Grenzzustand der Tragfähigkeit dokumentieren. In umweltsensiblen Gebieten die Bruchauswirkungen in der Grundlage des vertretbaren Risikos berücksichtigen.")),
+     SpecTrace::new("ST-41", "EN 1998-4:2006 §6.4(1)P / Annex B.2(5)–(6)", "CaseRow", Realisation::DesignCase("C98-62"), SpecText::new("Use a documented quasi-static axial spring idealization for a long uniform pipe to derive peak axial strain and relative soil slip under a sinusoidal ground displacement, within the project elastic ranges.", "Mit einem dokumentierten quasistatischen Axialfedermodell für ein langes gleichförmiges Rohr maximale Axialdehnung und relative Bodenverschiebung unter sinusförmiger Bodenverschiebung innerhalb der projektbezogenen elastischen Bereiche bestimmen.")),
+     SpecTrace::new("ST-42", "EN 1998-4:2006 §6.4(1)P / Annex B.2(5)–(6)", "CaseRow", Realisation::DesignCase("C98-63"), SpecText::new("Use a documented quasi-static transverse spring idealization for a long uniform pipe to derive peak curvature, bending strain and relative soil slip within the project elastic ranges.", "Mit einem dokumentierten quasistatischen Querfedermodell für ein langes gleichförmiges Rohr maximale Krümmung, Biegedehnung und relative Bodenverschiebung innerhalb der projektbezogenen elastischen Bereiche bestimmen.")),
+-    SpecTrace::new("ST-43", "EN 1998-4:2006 §6.5.2(2)P", "CaseRow", Realisation::DesignCase("C98-64"), SpecText::new("Compare the combined zero-mean axial and bending strain in welded pipe using a documented common wavelength and phase. Check tensile strain, local buckling and documented global buckling for the same design action.", "Kombinierte mittelwertfreie Axial- und Biegedehnung im geschweißten Rohr bei dokumentierter gemeinsamer Wellenlänge und Phase vergleichen. Zugdehnung, lokales Knicken und dokumentiertes globales Knicken für dieselbe Bemessungssituation prüfen.")),
++    SpecTrace::new("ST-43", "EN 1998-4:2006 §6.5.2(2)P", "CaseRow", Realisation::DesignCase("C98-64"), SpecText::new("Compare the combined zero-mean axial and bending strain in welded pipe on stable soil using a documented common wavelength and phase. Check tensile strain, local buckling and documented global buckling for the same design action.", "Kombinierte mittelwertfreie Axial- und Biegedehnung im geschweißten Rohr in stabilem Boden bei dokumentierter gemeinsamer Wellenlänge und Phase vergleichen. Zugdehnung, lokales Knicken und dokumentiertes globales Knicken für dieselbe Bemessungssituation prüfen.")),
+ ];
+ 
+ /// 📑️ Ordered overview sections and their associated trace rows.

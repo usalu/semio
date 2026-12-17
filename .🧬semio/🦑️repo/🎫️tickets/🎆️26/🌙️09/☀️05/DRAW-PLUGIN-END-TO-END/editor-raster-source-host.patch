@@ -1,0 +1,104 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🟦️.ts
+@@ -36,7 +36,7 @@
+   readonly fillRule?: string;
+   readonly visible?: boolean;
+   readonly text?: { readonly content?: string; readonly size?: number; readonly fontFamily: "Anta"|"Kelly Slab"|"Share Tech Mono"|"Noto Emoji" };
+-  readonly image?: { readonly src?: string; readonly width?: number; readonly height?: number };
++  readonly image?: { readonly assetId?: string; readonly src?: string; readonly width?: number; readonly height?: number };
+ };
+ 
+ function rgbaToCss(color: readonly number[] | undefined, opacity = 1): string {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx
+@@ -141,6 +141,7 @@
+         () => framingRef.current,
+         () => shellScope?.selection.get(),
+         () => measureWindowChromeInsets(containerRef.current),
++        () => rasterSourcesRef.current,
+       );
+       sessionRef.current = session;
+       demandingSessionRef.current = null;
+@@ -190,10 +191,12 @@
+ 
+   useEffect(() => {
+     sessionRef.current?.syncLayersJson();
+-  }, [scene?.layersJson, scene?.framing]);
++  }, [scene?.layersJson, scene?.rasterSourcesJson, scene?.framing]);
+ 
+   const layersJsonRef = useRef(scene?.layersJson);
+   layersJsonRef.current = scene?.layersJson;
++  const rasterSourcesRef = useRef(scene?.rasterSourcesJson);
++  rasterSourcesRef.current = scene?.rasterSourcesJson;
+   const layersCacheRef = useRef<{ readonly json: string; readonly layers: readonly CanvasLayerRecord[] } | null>(null);
+ 
+   /** 🐢️ `layersJson` can be sizeable and the resolver is called every animation frame while a
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts
+@@ -52,6 +52,7 @@
+     private readonly readFraming?: () => Canvas2dFraming | null | undefined,
+     private readonly readSelectionMode?: () => MergeMode | undefined,
+     private readonly readInsets?: () => Canvas2dFrameInsets | undefined,
++    private readonly readRasterSources?: () => string | null | undefined,
+   ) {
+     this.readLayersJson = readLayersJson;
+     this.camera = camera;
+@@ -111,17 +112,45 @@
+     this.camera = camera;
+   }
+ 
+-  private parsedLayers: { readonly json: string; readonly layers: CanvasLayerRecord[] } | null = null;
++  private parsedLayers: { readonly json: string; readonly sourcesJson: string; readonly layers: CanvasLayerRecord[] } | null = null;
++  private parsedRasterSources: { readonly json: string; readonly sources: ReadonlyMap<string, string> } | null = null;
++
++  /** 🗺️ Resolves only asset sources carried by this scene's verified lane. */
++  private rasterSources(json: string): ReadonlyMap<string, string> {
++    if (this.parsedRasterSources?.json === json) return this.parsedRasterSources.sources;
++    const sources = new Map<string, string>();
++    try {
++      const pairs: unknown = JSON.parse(json);
++      if (Array.isArray(pairs)) {
++        for (const pair of pairs) {
++          if (!Array.isArray(pair) || pair.length !== 2 || typeof pair[0] !== "string" || typeof pair[1] !== "string" || sources.has(pair[0])) {
++            sources.clear();
++            break;
++          }
++          sources.set(pair[0], pair[1]);
++        }
++      }
++    } catch {}
++    this.parsedRasterSources = { json, sources };
++    return sources;
++  }
+ 
+   /** 🐢️ The layers parsed once per `layersJson` string: a camera gesture repaints on every frame and must not parse the scene again. */
+   private parseLayers(): CanvasLayerRecord[] {
+     const json = this.layersJson();
+-    if (this.parsedLayers?.json === json) return this.parsedLayers.layers;
++    const sourcesJson = this.readRasterSources?.() ?? "[]";
++    if (this.parsedLayers?.json === json && this.parsedLayers.sourcesJson === sourcesJson) return this.parsedLayers.layers;
+     let layers: CanvasLayerRecord[] = [];
+     try {
+-      layers = JSON.parse(json) as CanvasLayerRecord[];
++      const records: unknown = JSON.parse(json);
++      const sources = this.rasterSources(sourcesJson);
++      if (Array.isArray(records)) layers = (records as CanvasLayerRecord[]).map((layer) => {
++        const image = layer.image;
++        if (!image?.assetId) return layer;
++        return { ...layer, image: { ...image, src: sources.get(image.assetId) } };
++      });
+     } catch {}
+-    this.parsedLayers = { json, layers };
++    this.parsedLayers = { json, sourcesJson, layers };
+     return layers;
+   }
+ 
+@@ -186,7 +215,7 @@
+     ctx.scale(zoom, zoom);
+     drawInfiniteCanvasGrid(ctx, this.camera, logicalWidth, logicalHeight, zoom, surface.grid);
+     paintCompositedLayers(ctx,layers,(ctx,layer,index)=>{
+-      if (layer.segments?.length || layer.text || layer.image?.src) {
++      if (layer.segments?.length || layer.text || layer.image?.src || layer.image?.assetId) {
+         drawSceneNode(ctx, layer, this.imageCache, dpr);
+         return;
+       }

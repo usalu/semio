@@ -1,0 +1,6 @@
+{"cases":[
+ {"name":"one round across sessions","active":[],"waiters":[{"id":"maint00001","operation":"maintenance","session":"a"},{"id":"maint00002","operation":"maintenance","session":"b"},{"id":"depend0001","operation":"dependencies","session":"c"}],"expected":{"maint00001":"admit","maint00002":"wait","depend0001":"admit"}},
+ {"name":"one round same session","active":[],"waiters":[{"id":"maint00001","operation":"maintenance","session":"a"},{"id":"maint00002","operation":"maintenance","session":"a"}],"expected":{"maint00001":"admit","maint00002":"wait"}},
+ {"name":"active other session","active":["maintenance"],"waiters":[{"id":"maint00002","operation":"maintenance","session":"b"},{"id":"depend0001","operation":"dependencies","session":"c"}],"expected":{"maint00002":"wait","depend0001":"admit"}},
+ {"name":"release permits progress","active":[],"waiters":[{"id":"maint00002","operation":"maintenance","session":"b"}],"expected":{"maint00002":"admit"}}
+]}

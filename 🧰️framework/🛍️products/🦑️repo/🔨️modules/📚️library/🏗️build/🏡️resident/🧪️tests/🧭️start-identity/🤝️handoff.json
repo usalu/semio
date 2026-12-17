@@ -1,0 +1,6 @@
+[
+  {"name": "other-plans-only-while-a-verified-host-answers", "ownPhases": "frozen", "answers": true, "outcome": "handoff"},
+  {"name": "other-plans-only-and-nobody-answers", "ownPhases": "frozen", "answers": false, "outcome": "timeout"},
+  {"name": "own-phases-advance-while-a-verified-host-answers", "ownPhases": "advancing", "answers": true, "outcome": "timeout"},
+  {"name": "own-phases-advance-and-nobody-answers", "ownPhases": "advancing", "answers": false, "outcome": "timeout"}
+]

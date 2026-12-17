@@ -64,7 +64,7 @@ const loadedPublicationV1=captureBoundedSourceRevisionV1(fileURLToPath(publicati
 
 /** 🔢️ The version of what a remembered admission means in code: raised by hand when the admission, roster or file-owner modules change what an owner admission is, never by an edit that leaves its meaning (a CLI selection, a refactor, an instrument). It is a stamp of the format hash, beside the schemas.
  * @see ../📥️load/🧠️admission-memo/🟦️.ts */
-export const GRAPH_ADMISSION_FORMAT_VERSION_V1=1;
+export const GRAPH_ADMISSION_FORMAT_VERSION_V1=2;
 
 /** 🧾️ The content that defines what a remembered owner admission means: the schemas of the admission and the explicit format version `GRAPH_ADMISSION_FORMAT_VERSION_V1` (a stamp of the format hash). The discovery of an owner is named by the declared stamps of the inferrers (`graphAdmissionStampsV1`), not by its bytes: an edit of any other graph module leaves a remembered admission valid, because every remembered row revalidates its own observations.
  * @see ../📥️load/🧠️admission-memo/🟦️.ts */

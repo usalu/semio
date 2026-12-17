@@ -6,7 +6,7 @@ import {BUILD_HOST_CAPACITY_POLICY_V1 as policy} from "../../🟦️.ts";
 
 const now=1_800_000_000_000,gb=1024;
 const read=sizeHostRequestV1(policy,{id:"showholder1",operation:"show"})!;
-const sample=(totalGb:number,cores:number,freeGb:number,load=51):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores,totalMegabytes:totalGb*gb,availableMegabytes:freeGb*gb,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load,openFiles:null,openFilesMaximum:null,attachedImages:null}) as HostSampleV1;
+const sample=(totalGb:number,cores:number,freeGb:number,load=51):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores,totalMegabytes:totalGb*gb,availableMegabytes:freeGb*gb,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load,openFiles:null,openFilesMaximum:null}) as HostSampleV1;
 const parent=(observed:number,reserved=Math.max(read.fixedMegabytes,read.minimumMegabytes??0)):HostGrantV1=>({id:"showholder1",operation:"show",jobs:1,cpu:2,reservedMegabytes:reserved,admittedAtMs:now-120_000,observedMegabytes:observed,pid:4200,bootAtMs:1_700_000_000_000,label:"projects",rampMilliseconds:1_800_000}) as HostGrantV1;
 const ask=(cores:number,change:Record<string,unknown>={}):HostWaiterV1=>({request:{id:"farmreq0001",operation:"exec",priority:"batch",minimumJobs:1,preferredJobs:cores-1,fixedMegabytes:0,perJobMegabytes:1536,cpuPerJob:1,elastic:true,label:"graph-farm",holder:"showholder1",...change},arrivedAtMs:now-1000,pid:4300}) as HostWaiterV1;
 const jobs=(host:HostSampleV1,grants:HostGrantV1[],waiter:HostWaiterV1)=>{const row=evaluateHostCapacityV1(policy,host,grants,[waiter],now).decisions.find(each=>each.id==="farmreq0001")!;return row.verdict==="admit"?row.jobs:0;};

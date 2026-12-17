@@ -1,0 +1,9 @@
+# Clipboard scan quote stage
+
+The flat, unmounted candidates and SHA-256 preimages are in `🗑️generated/scan-quote/inputs.json`. They target the pinned `pi` sources and require the separate `clipboard-argument-quotes/action_source.rs` candidate. No production or pi source was edited.
+
+The ActionPacket quote handles original-source admission, fragment birth, a Work-adaptive fragment scan, raw owner birth, field-reader birth, one field scan entry, schema selection, and the already established native/text statuses. A fragment scan needs at least 11 Work; insufficient Work returns NeedWork and the action executes no scan. Physical demands include depth and copy. Fragment selection and the raw phase reservation are composed, including the otherwise easy-to-miss one child item required by the projection wrapper even for terminal status. Source admission item count is explicitly unknown; the API does not expose it. The raw one-field window is intentionally conservative and should be batched in a later measured optimization.
+
+The quote explicitly reports OpaquePacket at octet birth/validation and JSON driver birth/advance/header. Their currently private source-dependent next-step demands are not traversed or guessed. The V1 producer only accepts a demand and Work pair, while its effect also needs an item count; it must gain a checked item admission path before this candidate is integrated. Depth refusal must leave the existing effect/child untouched; the actual scanners enforce that check before mutation. The fragment adaptive window quotes the same window that the allocated Work executes; this assumes the caller gives the quoted Work rather than expanding that loan.
+
+An independently enumerated oracle checked the exact extracted Rust window function for Work 0 through 9,999 and u64::MAX: 10,001 cases passed. This is a narrow arithmetic law, not a native integration/typecheck or proof of child receipt semantics. No heavy build was run.

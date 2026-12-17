@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "locale": "en",
+      "input": "1.25\tTRUE\t1,25",
+      "expected": [
+        1.25,
+        true,
+        "1,25"
+      ],
+      "copied": "1.25\tTRUE"
+    },
+    {
+      "locale": "de",
+      "input": "1,25\tWAHR\t1.25",
+      "expected": [
+        1.25,
+        true,
+        "1.25"
+      ],
+      "copied": "1,25\tTRUE"
+    },
+    {
+      "locale": null,
+      "input": "1.25\tWAHR\t1,25",
+      "expected": [
+        1.25,
+        "WAHR",
+        "1,25"
+      ],
+      "copied": "1.25\tWAHR"
+    }
+  ]
+}

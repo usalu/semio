@@ -1,0 +1,18 @@
+{
+  "base": {"nodes": [{"id": "a"}, {"id": "b"}], "edges": ["e1"], "regions": ["r1"]},
+  "cases": [
+    {"id": "create-node", "diff": {"nodesInserted": [[2, "c"]]},
+     "expected": {"nodes": [{"id": "a"}, {"id": "b"}, {"id": "c"}], "edges": ["e1"], "regions": ["r1"]}},
+    {"id": "delete-node-cascade", "diff": {"nodesRemoved": [[0, "a"]], "edgesRemoved": [[0, "e1"]]},
+     "expected": {"nodes": [{"id": "b"}], "edges": [], "regions": ["r1"]}},
+    {"id": "combined-fields", "diff": {"nodesModified": [["a", {"x": 5.0}]], "edgesInserted": [[1, "e2"]], "regionsRemoved": [[0, "r1"]], "manifestId": "m"},
+     "expected": {"nodes": [{"id": "a", "x": 5.0}, {"id": "b"}], "edges": ["e1", "e2"], "regions": [], "manifestId": "m"}},
+    {"id": "remove-absent-node-refused", "diff": {"nodesRemoved": [[0, "zz"]]}, "expected": null}
+  ],
+  "refusals": [
+    {"id": "refuse-node", "field": "nodes", "diff": {"nodesRemoved": [[0, "zz"]]}},
+    {"id": "refuse-edge", "field": "edges", "diff": {"edgesRemoved": [[0, "zz"]]}},
+    {"id": "refuse-region", "field": "regions", "diff": {"regionsRemoved": [[0, "zz"]]}},
+    {"id": "refuse-region-after-admitted-fields", "field": "regions", "diff": {"nodesModified": [["a", {"x": 5.0}]], "edgesInserted": [[1, "e2"]], "regionsRemoved": [[0, "zz"]]}}
+  ]
+}

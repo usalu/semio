@@ -1,0 +1,60 @@
+*** Begin Patch
+*** Add File: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/📥️resources/🎛️raster-tile-session.ts
++import { type WindowResourcePage } from "@semio-tech/ui-contract/window-resource";
++import { type SceneResourceLane } from "./🟦️.ts";
++import { SceneRasterTileReader } from "./🧩️raster-tiles.ts";
++
++type Entry = { identity: string; reader: SceneRasterTileReader; canvas?: HTMLCanvasElement };
++
++/** 🪪️ Names the exact resource revision, owner and raster shape. */
++export function sceneRasterTileIdentity(lane: SceneResourceLane, window: string, owner: string, width: number, height: number): string {
++  return JSON.stringify([window, owner, width, height, lane.bodyKey, lane.ref.hash, lane.ref.bytes, lane.segments.map(({ page }) => page.resource.key)]);
++}
++
++/** 🧭️ Owns revision-bound tile readers and rejects late pages from replaced assets. */
++export class SceneRasterTileSession {
++  private readonly entries = new Map<string, Entry>();
++  constructor(private readonly install: (key: string, canvas: HTMLCanvasElement) => void, private readonly remove: (key: string, canvas: HTMLCanvasElement) => void) {}
++
++  begin(key: string, identity: string, lane: SceneResourceLane, window: string, owner: string, width: number, height: number, document: Document): void {
++    if (!key.startsWith("framework.raster-tile.v1.") || identity !== sceneRasterTileIdentity(lane, window, owner, width, height)) throw new Error("Invalid raster tile session identity");
++    const old = this.entries.get(key);
++    if (old?.identity === identity) return;
++    if (old) this.close(key, old);
++    if (this.entries.size >= 1024) throw new Error("Raster tile session asset limit");
++    this.entries.set(key, { identity, reader: new SceneRasterTileReader(lane, window, owner, width, height, document) });
++  }
++
++  request(key: string, identity: string): WindowResourcePage | undefined {
++    const entry = this.entries.get(key);
++    return entry?.identity === identity ? entry.reader.request : undefined;
++  }
++
++  completedBytes(key: string, identity: string): number { const entry = this.entries.get(key); return entry?.identity === identity ? entry.reader.completedBytes : 0; }
++
++  accept(key: string, identity: string, page: WindowResourcePage, text: string): boolean {
++    const entry = this.entries.get(key);
++    if (!entry || entry.identity !== identity) return false;
++    if (!entry.reader.accept(page, text)) { this.close(key, entry); return false; }
++    const canvas = entry.reader.take();
++    if (canvas && !entry.canvas) { entry.canvas = canvas; this.install(key, canvas); }
++    return true;
++  }
++
++  cancel(key: string, identity: string): void {
++    const entry = this.entries.get(key);
++    if (entry?.identity === identity) this.close(key, entry);
++  }
++
++  retain(keys: ReadonlySet<string>): void { for (const [key, entry] of this.entries) if (!keys.has(key)) this.close(key, entry); }
++
++  dispose(): void { for (const [key, entry] of this.entries) this.close(key, entry); }
++
++  private close(key: string, entry: Entry): void {
++    if (entry.canvas) this.remove(key, entry.canvas);
++    entry.reader.cancel();
++    this.entries.delete(key);
++  }
++}
++
+*** End Patch

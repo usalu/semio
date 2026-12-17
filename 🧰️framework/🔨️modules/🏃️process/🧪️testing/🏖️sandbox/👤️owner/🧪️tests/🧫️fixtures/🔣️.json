@@ -1,0 +1,108 @@
+{
+  "liveness": [
+    {
+      "id": "running-owner-is-alive",
+      "owner": "alive",
+      "ageMilliseconds": 0,
+      "alive": true
+    },
+    {
+      "id": "running-owner-old-directory-is-alive",
+      "owner": "alive",
+      "ageMilliseconds": 999999999,
+      "alive": true
+    },
+    {
+      "id": "dead-owner-fresh-directory-is-dead",
+      "owner": "dead",
+      "ageMilliseconds": 0,
+      "alive": false
+    },
+    {
+      "id": "dead-owner-old-directory-is-dead",
+      "owner": "dead",
+      "ageMilliseconds": 999999999,
+      "alive": false
+    },
+    {
+      "id": "no-owner-fresh-directory-is-alive",
+      "owner": "none",
+      "ageMilliseconds": 0,
+      "alive": true
+    },
+    {
+      "id": "no-owner-at-the-grace-is-alive",
+      "owner": "none",
+      "ageMilliseconds": 60000,
+      "alive": true
+    },
+    {
+      "id": "no-owner-past-the-grace-is-dead",
+      "owner": "none",
+      "ageMilliseconds": 60001,
+      "alive": false
+    }
+  ],
+  "parents": [
+    {
+      "id": "darwin-with-deep-temporary",
+      "platform": "darwin",
+      "temporary": "/nx-var/folders/aa/T",
+      "short": "/nx-tmp",
+      "uid": "501",
+      "environment": {},
+      "extra": [
+        "/nx-co/.cache/test-sandbox"
+      ],
+      "roots": [
+        "/nx-co/.cache/test-sandbox",
+        "/tmp/sg",
+        "/nx-tmp/sg"
+      ],
+      "sessions": [
+        "/nx-var/folders/aa/T/st",
+        "/nx-tmp/st501"
+      ]
+    },
+    {
+      "id": "windows-keeps-the-private-parent-below-the-temporary-directory",
+      "platform": "win32",
+      "temporary": "/nx-win/temp",
+      "short": "/nx-win/tmp",
+      "uid": "",
+      "environment": {},
+      "extra": [],
+      "roots": [
+        "/nx-win/temp/sg",
+        "/nx-win/tmp/sg"
+      ],
+      "sessions": [
+        "/nx-win/temp/st",
+        "/nx-win/tmp/st"
+      ]
+    },
+    {
+      "id": "explicit-environment-parents-and-duplicates",
+      "platform": "win32",
+      "temporary": "/nx-win/tmp",
+      "short": "/nx-win/tmp",
+      "uid": "7",
+      "environment": {
+        "SEMIO_PRIVATE_REPOSITORY_PARENT": "/nx-p/priv",
+        "SEMIO_TEST_ARTIFACT_DIR": "/nx-p/art"
+      },
+      "extra": [
+        "/nx-p/priv"
+      ],
+      "roots": [
+        "/nx-p/priv",
+        "/nx-p/art",
+        "/nx-win/tmp/sg"
+      ],
+      "sessions": [
+        "/nx-win/tmp/st",
+        "/nx-win/tmp/st7"
+      ]
+    }
+  ]
+}

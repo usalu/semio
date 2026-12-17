@@ -1,0 +1,6 @@
+import assert from "node:assert/strict";
+import Ajv2020 from "ajv/dist/2020";
+const schema=await Bun.file(import.meta.dir+"/orbital-sand-measure.schema.json").json(),sample=await Bun.file(import.meta.dir+"/orbital-sand-measure.json").json(),valid=new Ajv2020({strict:true,strictNumbers:true}).compile(schema);
+assert(valid(sample),JSON.stringify(valid.errors));for(const bad of [{...sample,pose:{}},{...sample,result:"measuredFinish"},{...sample,material:"concrete"},{...sample,orbitHz:0},{...sample,hold:{...sample.hold,friction:1.1}},{...sample,coverage:[[0,0],[1]]},{...sample,hold:{...sample.hold,cupRadius:NaN}}])assert(!valid(bad));
+console.log("Orbital sand neutral schema accepts modeled coverage and rejects seven malformed cases");
+const recipeSchema=await Bun.file(import.meta.dir+"/orbital-sand-recipe.schema.json").json(),recipe=await Bun.file(import.meta.dir+"/orbital-sand-recipe.json").json(),validRecipe=new Ajv2020({strict:true}).compile(recipeSchema);assert(validRecipe(recipe),JSON.stringify(validRecipe.errors));assert(!validRecipe({...recipe,requiredMaterial:"concrete"}));assert(!validRecipe({...recipe,orbitHz:""}));console.log("Orbital sand recipe requires timber and named installed parameters");

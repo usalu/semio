@@ -1,0 +1,52 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -36,6 +36,12 @@
+         DRAWING_PLAY_BODY_PROPERTIES => properties_panel::render(document, &[], labels, &windows),
+         _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("drawing.body.label", "the fixed Drawing unknown-body label exceeds its UI bound")),
+     }?;
++    let root = if body_key == DRAWING_PLAY_BODY_LAYERS && !doc.operations().is_empty() {
++        use semio_plugin::{Buildable, HasBase, HasChildren};
++        let progress = semio_plugin::app::operation_progress::operation_progress_controls(doc.operations(), semio_s_artifact_draw_drawing_editor_interaction::DRAWING_PLAY_CONTROLLER_ID, view_state.locale)?;
++        fn refused<E>(_: E) -> semio_plugin::PluginAssemblyError { semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "drawing progress container admission failed") }
++        semio_ui_contract::column().try_id("drawing.layers.with-progress").map_err(refused)?.try_children([progress, root]).map_err(refused)?.try_build().map_err(refused)?
++    } else { root };
+     Ok(semio_plugin::built_to_component_tree(root))
+ }
+ 
+@@ -50,6 +56,10 @@
+ }
+ 
+ impl ArtifactEditor for DrawingPlayApp {
++    fn operation_progress_scope() -> semio_framework::kernel::UiDirtyScope {
++        semio_framework::kernel::UiDirtyScope::Partial { window_bodies: Vec::new(), panel_bodies: vec![DRAWING_PLAY_BODY_LAYERS.to_string()], utilities: false, tools: false, engagements: false, measures: false, labels: false }
++    }
++
+     fn build_original_picker_job(request:&mut Option<semio_plugin::app::ArtifactReservedToolJobRequest<semio_plugin::EditorApp<Self>>>,body:&mut Option<Box<dyn semio_plugin::app::ArtifactReservedJob+Send>>,construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx:&mut semio_plugin::__job::StepContext<'_>)->Result<bool,semio_plugin::__job::OriginalTurnFailure>{
+         semio_plugin::app::admit_reserved_work::<semio_plugin::EditorApp<Self>,crate::draw_reserved_image::DrawReservedImage>(request,body,construction,cx)
+     }
+@@ -366,3 +376,25 @@
+     }
+ }
+ //#endregion 🔖️DrawingPlayApp
++
++#[cfg(test)]
++mod operation_progress_tests {
++    use super::*;
++
++    #[test]
++    fn live_operations_render_exact_cancel_and_dirty_only_layers() {
++        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
++        let snapshot = DrawingSnapshot::default();
++        let history = semio_plugin::HistoryView::empty();
++        let running = [semio_plugin::ArtifactOperationProgress { tool_id: "exportDocument".into(), actor: "dev".into(), app_instance_id: 7, window_id: None, operation_id: 323, generation: 1, label: LocalizedLabel::native("Export Drawing", "Zeichnung exportieren"), completed_units: 3, cancelling: false }];
++        let doc = ArtifactView::new(&snapshot, &history).with_operations(&running);
++        for (locale, title, caption, cancel) in [(semio_ui_locale::Locale::En, "Export Drawing", "Completed units", "Cancel"), (semio_ui_locale::Locale::De, "Zeichnung exportieren", "Abgeschlossene Schritte", "Abbrechen")] {
++            let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
++            let tree = render_drawing_body(DRAWING_PLAY_BODY_LAYERS, &doc, &DrawingCanvasWindowConfig::default(), &DrawingGesturePreview::default(), &[], &[], &view).unwrap();
++            let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).unwrap();
++            for expected in [title, caption, cancel, "framework.operation.0000000000000143.cancel", "cancelTypedOperation", "drawing-play", "0000000000000143", "0000000000000001"] { assert!(json.contains(expected), "{expected}: {json}"); }
++        }
++        let scope = <semio_plugin::EditorApp<DrawingPlayApp> as semio_plugin::ArtifactApp>::operation_progress_scope();
++        assert_eq!(scope, semio_framework::kernel::UiDirtyScope::Partial { window_bodies: Vec::new(), panel_bodies: vec![DRAWING_PLAY_BODY_LAYERS.to_string()], utilities: false, tools: false, engagements: false, measures: false, labels: false });
++    }
++}

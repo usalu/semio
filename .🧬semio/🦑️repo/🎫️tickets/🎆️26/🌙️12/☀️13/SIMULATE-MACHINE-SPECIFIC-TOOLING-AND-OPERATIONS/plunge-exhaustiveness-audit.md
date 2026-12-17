@@ -1,0 +1,5 @@
+# Mounted Plunge Groove Exhaustiveness Audit
+
+Read-only source scan compared `DadoCut` to `PlungeGroove` in Process3D and its process/OS native consumers. The only Rust file mentioning DadoCut with no PlungeGroove is a Dado-specific replay test; nearby single-variant occurrences are Dado-specific handlers or tests, not evidence of an exhaustive match hole. Shared JSON, GraphQL, Protobuf and TypeScript files mentioning the Dado wire also mention the plunge wire. The command macro/registration scan found no file with a Dado command occurrence lacking a nearby plunge equivalent; command publication, arguments, retained dispatch and tests contain the new command.
+
+No additional concrete exhaustive-match omission or candidate type error was established by this text scan. This is not a compiler result; it cannot prove completeness of match expansions or typecheck generated code. The known clipboard pose and direct world fallback fixes were excluded as requested. No build or production edit was made.

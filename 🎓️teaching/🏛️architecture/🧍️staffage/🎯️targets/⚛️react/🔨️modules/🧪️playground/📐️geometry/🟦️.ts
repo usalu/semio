@@ -21,12 +21,12 @@ export const MIN_HEIGHT_M = 2;
 export const extentM = (viewpoint: PlanarViewpoint, ground: Pick<Playground, "lengthM" | "depthM">): { readonly acrossM: number; readonly downM: number } => (viewpoint === "front" ? { acrossM: ground.depthM, downM: 0 } : viewpoint === "plan" ? { acrossM: ground.lengthM, downM: ground.depthM } : { acrossM: ground.lengthM, downM: 0 });
 
 /** 🖼️ The stage in pixels: its size and the row of the ground line (in the plan the row of z = 0). */
-export function stageGeometry(viewpoint: PlanarViewpoint, ground: Pick<Playground, "lengthM" | "depthM">, tallestM: number, metrePx: number): { readonly widthPx: number; readonly heightPx: number; readonly groundPx: number } {
+export function stageGeometry(viewpoint: PlanarViewpoint, ground: Pick<Playground, "lengthM" | "depthM">, tallestM: number, metrePx: number, belowM = 0): { readonly widthPx: number; readonly heightPx: number; readonly groundPx: number } {
   const { acrossM, downM } = extentM(viewpoint, ground);
   const widthPx = 2 * PAD_PX + acrossM * metrePx;
   if (viewpoint === "plan") return { widthPx, heightPx: Math.max(160, PAD_PX + GROUND_GAP_PX + downM * metrePx), groundPx: PAD_PX + (downM / 2) * metrePx };
-  const heightPx = Math.max(160, tallestM * metrePx + GROUND_GAP_PX + PAD_PX);
-  return { widthPx, heightPx, groundPx: heightPx - GROUND_GAP_PX };
+  const heightPx = Math.max(160, (tallestM + belowM) * metrePx + GROUND_GAP_PX + PAD_PX);
+  return { widthPx, heightPx, groundPx: heightPx - GROUND_GAP_PX - belowM * metrePx };
 }
 
 /** 🔍️ The zoom that fits the ground into a width: pixels per millimetre of paper divided by the CSS pixels of a millimetre. */

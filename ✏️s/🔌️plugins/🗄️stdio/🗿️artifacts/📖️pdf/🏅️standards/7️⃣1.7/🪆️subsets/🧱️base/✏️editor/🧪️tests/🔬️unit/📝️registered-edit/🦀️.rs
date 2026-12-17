@@ -19,6 +19,42 @@ use crate::editor::pdf17::*;
 
 use semio_s_artifact_stdio_pdf_pdf17_editor_test_harness::*;
 
+/// 🔑️ LAW: schema-addressed Info dictionary renames preserve values and order and refuse invalid targets.
+#[test]
+fn details_keyed_info_rename_matches_portable_corpus() {
+    use semio_s_artifact_stdio_contract::editing::{SnapshotEditEvent, SnapshotEditingEditor};
+    use crate::standards::v1_7::subsets::base::schema::snapshot::{PdfDictEntry, PdfObject};
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("🧫️rename.json")).unwrap();
+    let mut snapshot = crate::standards::v1_7::subsets::base::io::export::blank_pdf_snapshot();
+    snapshot.info.extra = corpus["entries"].as_array().unwrap().iter().map(|entry| PdfDictEntry { key: entry["key"].as_str().unwrap().into(), value: PdfObject::Name(entry["value"].as_str().unwrap().into()) }).collect();
+    for row in corpus["cases"].as_array().unwrap() {
+        let event = SnapshotEditEvent::RenameKey { path: row["path"].as_str().unwrap().into(), key: row["key"].as_str().unwrap().into() };
+        if row["result"] == "invalid" {
+            assert!(!<Pdf17Editor as SnapshotEditingEditor>::snapshot_edit_is_admitted(&event, &snapshot), "malformed pointer: {row}");
+            continue;
+        }
+        assert!(<Pdf17Editor as SnapshotEditingEditor>::snapshot_edit_is_admitted(&event, &snapshot), "virtual dictionary address: {row}");
+        let actual = <Pdf17Editor as SnapshotEditingEditor>::snapshot_edit_emit(&event, &snapshot);
+        match row["result"].as_str().unwrap() {
+            "changed" => {
+                let emitted = actual.unwrap();
+                let [PdfMutation::SetInfo(change)] = emitted.artifact_mutations.as_slice() else { panic!("one SetInfo expected: {row}") };
+                let keys: Vec<_> = change.info.extra.iter().map(|entry| entry.key.as_str()).collect();
+                let expected: Vec<_> = row["keys"].as_array().unwrap().iter().map(|key| key.as_str().unwrap()).collect();
+                assert_eq!(keys, expected);
+                assert_eq!(change.info.extra.iter().map(|entry| &entry.value).collect::<Vec<_>>(), snapshot.info.extra.iter().map(|entry| &entry.value).collect::<Vec<_>>());
+                let inverse = semio_os_kernel::ColdMutation::inverse(&emitted.artifact_mutations[0], &snapshot).unwrap();
+                let mut after = snapshot.clone();
+                crate::standards::v1_7::subsets::base::io::mutation_bridge::apply_pdf_mutation(&mut after, &emitted.artifact_mutations[0]);
+                for mutation in &inverse { crate::standards::v1_7::subsets::base::io::mutation_bridge::apply_pdf_mutation(&mut after, mutation); }
+                assert_eq!(after.info, snapshot.info, "undo restores the exact Info dictionary");
+            }
+            "unchanged" => assert!(actual.unwrap().artifact_mutations.is_empty()),
+            _ => assert!(actual.is_err(), "rename must be refused: {row}"),
+        }
+    }
+}
+
 /// 💾️ LAW: the PDF 1.7 editor's `exportMediaFile` command names exactly one declared `out` port of its descriptor, with the format and media type the natural-file codec saves, which is the shell's `declaredMediaFileExportV1` rule: only then does the browser's Save take the revision-bound native export that appends to an opened file, instead of the reference fallback that re-encodes the whole document.
 #[test]
 fn the_pdf17_save_action_names_a_declared_native_output_port() {

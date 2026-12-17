@@ -1,0 +1,5 @@
+# Native Install Capacity Audit
+
+The active run 20261216T003943005Z-7217-1i2t8w previously reported waiting in door.capacity for 2048 MB with 681 MB spare. A later ps sample showed the original installer PIDs 1799 and 7217 alive, the Bun door parent 7265 at 186704 KiB RSS, and a later sample at 163824 KiB; its Bun loader child 7954 was 231216 KiB. This is substantially below the previously reported 2.8 GB parent RSS, but RSS alone cannot establish whether a leak existed or why memory fell. The installer remains live; this observation does not prove admission or publication.
+
+The code recognizes SEMIO_HOST_CAPACITY=off, but that bypasses machine-wide admission, is unsafe under the observed host pressure, and cannot be retroactively applied to the live process. Capacity total overrides and private capacity directories likewise undermine real accounting and are not a safe acceleration. Wait for normal admission as the host sample changes; do not terminate unrelated processes or start another installer. The existing ticket progress report documents the previous run phase and current generation. No new installation, build, or process intervention was performed.

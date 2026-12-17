@@ -1,0 +1,6 @@
+[
+  {"id":"framework.createAlternative","input":{},"action":{"kind":"createAlternative","name":"Alternative"}},
+  {"id":"framework.createAlternative","input":{"name":"Study"},"action":{"kind":"createAlternative","name":"Study"}},
+  {"id":"framework.commitCheckpoint","input":{"message":"Review α"},"action":{"kind":"commitCheckpoint","message":"Review α"}},
+  {"id":"framework.commitCheckpoint","input":{},"action":{"kind":"commitCheckpoint"}}
+]

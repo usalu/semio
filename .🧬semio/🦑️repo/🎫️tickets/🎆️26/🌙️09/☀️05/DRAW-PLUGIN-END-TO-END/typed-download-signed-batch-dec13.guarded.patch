@@ -1,0 +1,258 @@
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🟦️.ts
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🟦️.ts
+@@ -1,5 +1,5 @@
+ /** 🎯️ Strict private Shell-to-browser-actor action handoff. */
+-import { admitSegmentedDownloadOperationId, SEGMENTED_DOWNLOAD_CONTRACT } from "../../🎭️actor/📮️shard-client/📤️segmented-download/🟦️.ts";
++import { admitSegmentedDownloadOperationId, admitTypedDownloadBatch, SEGMENTED_DOWNLOAD_CONTRACT } from "../../🎭️actor/📮️shard-client/📤️segmented-download/🟦️.ts";
+ import { decodePackValue } from "../../🎁️packs/🟦️.ts";
+ 
+ export const BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES = 256 * 1024;
+@@ -24,7 +24,7 @@
+ };
+ 
+ export type TypedDownloadOriginWire = Readonly<{ receiver: number; operation: string; generation: string; sequence: number; attempt: number }>;
+-export type TypedDownloadOutcomeWire = Readonly<{ tag: "chunk"; bytes: readonly number[] } | { tag: "complete" | "pending" | "unknown" | "accepted" }>;
++export type TypedDownloadOutcomeWire = Readonly<{ tag: "chunks"; pages: readonly Uint8Array[] } | { tag: "complete" | "pending" | "unknown" | "accepted" }>;
+ export type TypedDownloadReplyWire = Readonly<{ origin: TypedDownloadOriginWire; action: "read" | "retire"; result: TypedDownloadOutcomeWire }>;
+ 
+ export type BrowserActorActionPayloadV1 =
+@@ -147,9 +147,9 @@
+ function typedDownloadReply(value: unknown): TypedDownloadReplyWire {
+   const x = object(value, "typed-download.reply", ["origin", "action", "result"]);
+   if (x.action !== "read" && x.action !== "retire") throw new Error("typed-download.action: invalid");
+-  const result = object(x.result, "typed-download.result", ["tag"], ["bytes"]);
+-  if (x.action === "read" && result.tag === "chunk") return { origin: typedDownloadOrigin(x.origin), action: x.action, result: { tag: "chunk", bytes: bytes(result.bytes, "typed-download.bytes", SEGMENTED_DOWNLOAD_CONTRACT.chunkBytes) } };
+-  if (Object.hasOwn(result, "bytes") || (x.action === "read" ? !["complete", "pending", "unknown"].includes(String(result.tag)) : !["accepted", "pending", "unknown"].includes(String(result.tag)))) throw new Error("typed-download.result: invalid");
++  const result = object(x.result, "typed-download.result", ["tag"], ["pages"]);
++  if (x.action === "read" && result.tag === "chunks") return { origin: typedDownloadOrigin(x.origin), action: x.action, result: { tag: "chunks", pages: admitTypedDownloadBatch(result.pages) } };
++  if (Object.hasOwn(result, "pages") || (x.action === "read" ? !["complete", "pending", "unknown"].includes(String(result.tag)) : !["accepted", "pending", "unknown"].includes(String(result.tag)))) throw new Error("typed-download.result: invalid");
+   return { origin: typedDownloadOrigin(x.origin), action: x.action, result: { tag: result.tag as "complete" | "pending" | "unknown" | "accepted" } };
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🟦️.ts
+@@ -1,6 +1,6 @@
+ import type { ReservationSession } from "../🗃️state/🟦️.ts";
+ import type { ReservationHub } from "../🧩️hub/🟦️.ts";
+-import { createShardCommandIngressPages } from "@semio-tech/framework-actor/shard-client";
++import { admitTypedDownloadBatch, createShardCommandIngressPages } from "@semio-tech/framework-actor/shard-client";
+ import { parseBrowserActorHostEffectBytesV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1, parseBrowserActorActionRequestV1, BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION, parseBrowserActorHistoryPatchBytesV1, browserActorGuestRefusalReasonV1, browserActorAdmissionRefusalReasonV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+ import { documentActorRecoveryStepV1 } from "../../🚑️actor-recovery/🟦️.ts";
+ import { type BrowserActorActionPublication, BrowserActorGuestRefusalV1, browserActorActionDisposition, browserActorAppCommandV1, browserActorCommandIngressStatus, browserActorUiIntentV1 } from "../../🧩️actor-wire-helpers/🟦️.ts";
+@@ -73,32 +73,38 @@
+           const origin = { ...payload.origin, operation: BigInt(payload.origin.operation), generation: BigInt(payload.origin.generation) };
+           const captured = this.session.typedDownloads.find(origin);
+           if (!captured || captured.child !== child || captured.lifetime !== this.session.lifetime) throw new Error("signed-download-owner-unavailable");
+-          const value = await this.hub.lanes.invokeTypedDownload(child, payload.action === "read" ? "readTypedDownload" : "retireTypedDownload", origin as never, () => this.hub.backbone.assertDocumentOwnerCurrent());
++          const retainedTerminal = this.session.typedDownloads.terminalResult(captured);
++          const value = retainedTerminal
++            ? { outcome: retainedTerminal.action === "read" ? {tag:retainedTerminal.result} : retainedTerminal.result, refusal:null }
++            : await this.hub.lanes.invokeTypedDownload(child, payload.action === "read" ? "readTypedDownload" : "retireTypedDownload", origin as never, () => this.hub.backbone.assertDocumentOwnerCurrent());
+           if (!value || typeof value !== "object" || !("outcome" in value) || !("refusal" in value)) throw new Error("typed-download.receipt-invalid");
+           const receipt = value as { outcome: unknown; refusal: unknown };
+           if (receipt.refusal != null && !(typeof receipt.refusal === "object" && "tag" in receipt.refusal && receipt.refusal.tag === "none")) throw new Error("typed-download.receipt-refused");
+           let result: unknown;
+-          if (payload.action === "read") {
++          if (retainedTerminal && retainedTerminal.action !== payload.action) result = {tag:"unknown"};
++          else if (payload.action === "read") {
+             if (!receipt.outcome || typeof receipt.outcome !== "object" || !("tag" in receipt.outcome)) throw new Error("typed-download.read-invalid");
+             const outcome = receipt.outcome as { tag: string; val?: unknown };
+-            if (outcome.tag === "chunk") {
+-              if (!(outcome.val instanceof Uint8Array) || outcome.val.length === 0 || outcome.val.length > 4096) throw new Error("typed-download.chunk-invalid");
+-              result = { tag: "chunk", bytes: Array.from(outcome.val) };
++            if (outcome.tag === "chunks") {
++              result = { tag: "chunks", pages: admitTypedDownloadBatch(outcome.val) };
+             } else if (outcome.tag === "complete" || outcome.tag === "pending" || outcome.tag === "unknown") result = { tag: outcome.tag };
+             else throw new Error("typed-download.read-invalid");
+           } else {
+             if (receipt.outcome !== "accepted" && receipt.outcome !== "pending" && receipt.outcome !== "unknown") throw new Error("typed-download.retirement-invalid");
+             result = { tag: receipt.outcome };
+           }
+-          if (!this.session.typedDownloads.observe(captured)) throw new Error("signed-download-custody-changed");
+-          const transferred = payload.action === "retire" ? (receipt.outcome === "accepted" || receipt.outcome === "unknown") : (receipt.outcome as { tag: string }).tag === "complete";
+-          if (transferred) {
++          if (!retainedTerminal && !this.session.typedDownloads.observe(captured)) throw new Error("signed-download-custody-changed");
++          const transferred = retainedTerminal !== undefined || (payload.action === "retire" ? (receipt.outcome === "accepted" || receipt.outcome === "unknown") : (receipt.outcome as { tag: string }).tag === "complete");
++          if (transferred && !retainedTerminal && !this.session.typedDownloads.markTerminal(captured, payload.action, payload.action === "read" ? "complete" : receipt.outcome as "accepted" | "unknown")) throw new Error("signed-download-custody-changed");
++          if (transferred && !retainedTerminal?.published) {
+             const assertCaptured = () => {
+-              if (this.session.child !== child || this.session.closed) throw new Error("typed-download-owner-retired");
++              if (this.session.child !== child || this.session.lifetime !== captured.lifetime || this.session.closed) throw new Error("typed-download-owner-retired");
+               this.hub.backbone.assertDocumentOwnerCurrent();
+             };
+             const initial = await this.hub.lanes.invokePoll(child, [{ tag: "wake" }], null, assertCaptured);
+             await this.hub.patches.driveTurnResult(initial, child, assertCaptured);
++            assertCaptured();
++            if (!this.session.typedDownloads.transferred(captured)) throw new Error("signed-download-custody-changed");
+           }
+           return { ...browserActorActionDisposition(request, "guest-applied", 0, null), typedDownload: { action: payload.action, origin: payload.origin, result } } as BrowserActorActionResultV1;
+         }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json
+@@ -1027,20 +1027,25 @@
+           "additionalProperties": false,
+           "required": [
+             "tag",
+-            "bytes"
++            "pages"
+           ],
+           "properties": {
+             "tag": {
+-              "const": "chunk"
+-            },
+-            "bytes": {
++              "const": "chunks"
++            },
++            "pages": {
+               "type": "array",
+               "minItems": 1,
+-              "maxItems": 4096,
++              "maxItems": 16,
+               "items": {
+-                "type": "integer",
+-                "minimum": 0,
+-                "maximum": 255
++                "type": "array",
++                "minItems": 1,
++                "maxItems": 4096,
++                "items": {
++                  "type": "integer",
++                  "minimum": 0,
++                  "maximum": 255
++                }
+               }
+             }
+           }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🧪️tests/🟦️.test.ts
+@@ -5,6 +5,7 @@
+ import { BrowserActorActionMailboxV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
+ import { ReservationActionDispatch } from "../🟦️.ts";
+ import { ReservationPollLanes } from "../../🛤️poll-lanes/🟦️.ts";
++import { SignedDownloadCustody } from "../../🗃️state/📦️typed-download.ts";
+ import fixture from "./🔣️.json" with { type: "json" };
+ import schema from "../../../../../🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json" with { type: "json" };
+ 
+@@ -130,10 +131,12 @@
+   const calls: [string[], unknown[]][] = [];
+   const child = { async invoke(path: string[], args: unknown[]) {
+     calls.push([path,args]);
+-    return { refusal:null, outcome:path[1] === "readTypedDownload" ? {tag:"chunk",val:Uint8Array.from([1,2])} : "pending" };
++    return { refusal:null, outcome:path[1] === "readTypedDownload" ? {tag:"chunks",val:[Uint8Array.from([1,2]),Uint8Array.from([3])]} : "pending" };
+   }};
++  const typedDownloads = new SignedDownloadCustody(), lifetime = {};
++  typedDownloads.capture({receiver:0,operation:18446744073709551615n,generation:9n,sequence:2,attempt:3}, new TextEncoder().encode(JSON.stringify(["test", "image/png", "identity", 3])), child, lifetime);
+   const session = {
+-    pendingUiPatch:null,viewRefresh:null,child,closed:false,pollTail:Promise.resolve(),turnTail:Promise.resolve(),
++    typedDownloads,lifetime,pendingUiPatch:null,viewRefresh:null,child,closed:false,pollTail:Promise.resolve(),turnTail:Promise.resolve(),
+     lease:{fields:()=>({scope:fixture.owner.scope,surface:{surfaceId:fixture.owner.verifiedSurfaceId,windowKindId:"terrain"}})},
+     renderedSurfaceRevisions:new Map([["terrain",3]]),generation:BigInt(fixture.owner.activationGeneration),lastActionSequence:0,
+   };
+@@ -144,7 +147,20 @@
+   for (const [index,action] of (["read","retire"] as const).entries()) {
+     const packet={...fixture.owner,actionSequence:index+1,kind:"browser-actor-action",payload:{kind:"typed-download",action,origin}};
+     const reply=await dispatch.dispatchAction(parseBrowserActorActionRequestV1(packet));
+-    expect(parseBrowserActorActionResultV1(reply).typedDownload).toEqual({origin,action,result:action==="read"?{tag:"chunk",bytes:[1,2]}:{tag:"pending"}});
++    expect(parseBrowserActorActionResultV1(reply).typedDownload).toEqual({origin,action,result:action==="read"?{tag:"chunks",pages:[Uint8Array.from([1,2]),Uint8Array.from([3])]}:{tag:"pending"}});
++    if (action === "read") {
++      const wire = encodeBackboneWorkerResponse({ ...reply, clientInstanceId: fixture.clientInstanceId });
++      const restored = decodeBackboneWorkerResponse(wire);
++      expect(restored.kind).toBe("browser-actor-action-result");
++      if (restored.kind !== "browser-actor-action-result") throw Error("wrong result");
++      const result = restored.typedDownload!.result;
++      expect(result).toEqual({tag:"chunks",pages:[Uint8Array.from([1,2]),Uint8Array.from([3])]});
++      const valid = new Ajv({ strict:true }).addSchema(schema).getSchema(schema.$id + "#/definitions/typedDownloadResult")!;
++      expect(valid({tag:"chunks",pages:[[1,2],[3]]})).toBe(true);
++      for (const pages of [[], [new Uint8Array()], Array.from({length:17},()=>new Uint8Array([1])), [new Uint8Array(4097)], [[1,2]]]) {
++        expect(() => parseBrowserActorActionResultV1({...reply,typedDownload:{origin,action,result:{tag:"chunks",pages}}})).toThrow();
++      }
++    }
+   }
+   expect(calls.map(call=>call[0][1])).toEqual(["readTypedDownload","retireTypedDownload"]);
+   expect(calls[0]![1][0]).toEqual({...origin,operation:18446744073709551615n,generation:9n});
+@@ -152,3 +168,27 @@
+   expect((await dispatch.dispatchAction(parseBrowserActorActionRequestV1(foreign))).outcome).toBe("rejected");
+   expect(calls).toHaveLength(2);
+ });
++
++
++test("terminal custody retries wake, releases capacity and replays only the exact captured lifetime", async () => {
++  const child = {}, lifetime = {}, typedDownloads = new SignedDownloadCustody();
++  const session = {typedDownloads,lifetime,child,closed:false,pendingUiPatch:null,viewRefresh:null,turnTail:Promise.resolve(),pollTail:Promise.resolve(),lease:{fields:()=>({scope:fixture.owner.scope,surface:{surfaceId:fixture.owner.verifiedSurfaceId,windowKindId:"terrain"}})},renderedSurfaceRevisions:new Map([["terrain",3]]),generation:BigInt(fixture.owner.activationGeneration),lastActionSequence:0};
++  let calls=0, wakes=0, fail=true;
++  const hub = {session,backbone:{assertDocumentOwnerCurrent(){}},lanes:{async enqueueTurn(run:()=>Promise<unknown>){return run()},async invokeTypedDownload(){calls++;return {refusal:null,outcome:{tag:"complete"}}},async invokePoll(){wakes++;if(fail){fail=false;throw Error("wake failed")}return {}}},patches:{async driveTurnResult(){}}} as unknown as ConstructorParameters<typeof ReservationActionDispatch>[0];
++  const dispatch=new ReservationActionDispatch(hub), metadata=new TextEncoder().encode(JSON.stringify(["x","image/png","identity",0]));
++  let sequence=0;
++  const request=(operation:number) => parseBrowserActorActionRequestV1({...fixture.owner,actionSequence:++sequence,kind:"browser-actor-action",payload:{kind:"typed-download",action:"read",origin:{receiver:0,operation:String(operation),generation:"9",sequence:2,attempt:3}}});
++  for(let operation=1;operation<=40;operation++) {
++    typedDownloads.capture({receiver:0,operation:BigInt(operation),generation:9n,sequence:2,attempt:3},metadata,child,lifetime);
++    if(operation===1) { expect((await dispatch.dispatchAction(request(operation))).outcome).toBe("rejected"); expect(typedDownloads.size).toBe(1); }
++    const result=await dispatch.dispatchAction(request(operation));
++    expect(result.typedDownload?.result).toEqual({tag:"complete"});
++    expect(typedDownloads.size).toBe(0);
++  }
++  expect(calls).toBe(40); expect(wakes).toBe(41);
++  expect((await dispatch.dispatchAction(request(40))).typedDownload?.result).toEqual({tag:"complete"});
++  expect(calls).toBe(40); expect(wakes).toBe(41);
++  session.lifetime={};
++  expect((await dispatch.dispatchAction(request(40))).outcome).toBe("rejected");
++  expect(calls).toBe(40);
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🗃️state/📦️typed-download.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🗃️state/📦️typed-download.ts
+@@ -8,6 +8,7 @@
+ export class SignedDownloadCustody<Child, Lifetime> {
+   private readonly rows = new Map<string, SignedDownloadCapture<Child, Lifetime>>();
+   private readonly observed = new Set<string>();
++  private readonly terminal = new Map<string, { row: SignedDownloadCapture<Child, Lifetime>; action: "read" | "retire"; result: "complete" | "accepted" | "unknown"; published: boolean }>();
+   constructor(private readonly capacity = 32) {
+     if (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > 1024) throw new Error("signed-download-capacity-invalid");
+   }
+@@ -21,7 +22,7 @@
+     const text = new TextDecoder("utf-8", {fatal:true}).decode(payload);
+     const value: unknown = JSON.parse(text);
+     if (!Array.isArray(value) || value.length !== 4 || typeof value[0] !== "string" || typeof value[1] !== "string" || (value[2] !== null && value[2] !== "identity" && value[2] !== "base64") || !Number.isSafeInteger(value[3]) || value[3] < 0) throw new Error("signed-download-metadata-invalid");
+-    const key = signedDownloadKey(token), prior = this.rows.get(key);
++    const key = signedDownloadKey(token), prior = this.rows.get(key) ?? this.terminal.get(key)?.row;
+     if (prior) {
+       if (prior.child !== child || prior.lifetime !== lifetime || prior.metadataBytes !== text) throw new Error("signed-download-custody-conflict");
+       return prior;
+@@ -31,18 +32,32 @@
+     this.rows.set(key,row);
+     return row;
+   }
+-  find(token: SignedDownloadToken): SignedDownloadCapture<Child, Lifetime> | undefined { return this.rows.get(signedDownloadKey(token)); }
++  find(token: SignedDownloadToken): SignedDownloadCapture<Child, Lifetime> | undefined { const key=signedDownloadKey(token); return this.rows.get(key) ?? this.terminal.get(key)?.row; }
+   pending(): readonly SignedDownloadCapture<Child, Lifetime>[] { return [...this.rows].filter(([key]) => !this.observed.has(key)).map(([, row]) => row); }
+   observe(row: SignedDownloadCapture<Child, Lifetime>): boolean { const key=signedDownloadKey(row.token); if (this.rows.get(key)!==row) return false; this.observed.add(key); return true; }
++  terminalResult(row: SignedDownloadCapture<Child, Lifetime>) { const entry=this.terminal.get(signedDownloadKey(row.token)); return entry?.row===row ? entry : undefined; }
++  markTerminal(row: SignedDownloadCapture<Child, Lifetime>, action: "read" | "retire", result: "complete" | "accepted" | "unknown"): boolean {
++    const key=signedDownloadKey(row.token);
++    if (this.rows.get(key)!==row || this.terminal.has(key)) return false;
++    this.terminal.set(key,{row,action,result,published:false});
++    return true;
++  }
+   transferred(row: SignedDownloadCapture<Child, Lifetime>): boolean {
+-    const key=signedDownloadKey(row.token);
+-    if (this.rows.get(key)!==row) return false;
+-    this.observed.delete(key);
+-    return this.rows.delete(key);
++    const key=signedDownloadKey(row.token), entry=this.terminal.get(key);
++    if (this.rows.get(key)!==row || !entry || entry.row!==row) return false;
++    this.observed.delete(key); this.rows.delete(key); entry.published=true;
++    while ([...this.terminal.values()].filter(item => item.published).length > this.capacity) {
++      const oldest=[...this.terminal].find(([, item]) => item.published);
++      if (!oldest) break;
++      this.terminal.delete(oldest[0]);
++    }
++    return true;
+   }
+   retireOwner(child: Child, lifetime: Lifetime): boolean {
+     if ([...this.rows.values()].some(row => row.child !== child || row.lifetime !== lifetime)) return false;
+-    this.rows.clear(); this.observed.clear(); return true;
++    this.rows.clear(); this.observed.clear();
++    for (const [key, entry] of this.terminal) if (entry.row.child===child && entry.row.lifetime===lifetime) this.terminal.delete(key);
++    return true;
+   }
+   get size(): number { return this.rows.size; }
+ }

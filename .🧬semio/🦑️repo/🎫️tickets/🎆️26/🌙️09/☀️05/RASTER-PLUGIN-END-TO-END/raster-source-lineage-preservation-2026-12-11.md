@@ -1,0 +1,9 @@
+# Raster Source Lineage and Work Preservation
+
+Read-only comparison on 2026-12-11. The fourteen paths in run 20261211T010626358Z-83370-5n54od still match its recorded SHA-256 values in both the live tree and active held cut 45ee4df2e9a7. That prior run had also compared the then-held 916345333292 cut; the older directory is now unavailable, so its earlier receipt is the remaining evidence for that comparison. These fourteen files are a selected cohort, not the entire source closure or proof of fleet convergence.
+
+The 126-path ticket inventory compared with the held 45ee cut has 118 byte-identical files, four different files and four files absent from the older cut; all 126 exist live. The eight differences are worker reclaim and scoped cache-GC changes documented after the cut in session-closure-inventory-2026-12-10.md, not evidence that the adaptive Raster paths disappeared. This does not cover unrelated live changes or changes after the read.
+
+Read-only Git HEAD is 2dab52f85178f2288e999a81f1422a5d11c2d98a. Scoped Raster status reports seven modified tracked files and two untracked files: editor/🧪️tests/🔬️unit/📥️archive-selection/🦀️.rs and viewer/🧪️tests/🔬️unit/archive-authority.json, under the Raster any subset. They are local work to preserve, not proof of replication failure; the status is limited to the Raster plugin and does not include shared framework inventory or ignored files. HEAD alone is not the fleet source of truth.
+
+A read-only repo replica status request did not return promptly and was cancelled; no convergence result is established. To verify replication safely, use repo replica status when its owner can answer, check the exact file identity and deletion/hold state on the independent replica, and compare content digests; preserve untracked files and concurrent changes. No Git, source, process or replica mutations were performed. The ticket note itself is new local work.

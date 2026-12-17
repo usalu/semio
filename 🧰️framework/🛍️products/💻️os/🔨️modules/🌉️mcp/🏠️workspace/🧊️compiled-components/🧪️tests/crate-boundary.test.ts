@@ -15,7 +15,7 @@ test("compiled components have one crate and retain their public facade",async()
  expect(resolve(path,"📦️packages/🦀️rust",packageManifest.package.workspace)).toBe(root);
  expect(facade).toContain(`pub use semio_os_mcp_compiled_components as ${law.module};`);
  expect(consumer).toContain(`${law.name}/${law.feature}`);
- expect(source).toContain('"isolated_compile_worker_entry"');
+ expect(source).toContain('"workspace_quick::isolated_compile_worker_entry"');
  expect(source).toContain("pub(crate) struct CompileFlightState");
  expect(source).not.toContain("pub(super) struct CompileFlightState");
  expect(await readFile(resolve(root,"Cargo.toml"),"utf8")).toContain(law.rootMember);

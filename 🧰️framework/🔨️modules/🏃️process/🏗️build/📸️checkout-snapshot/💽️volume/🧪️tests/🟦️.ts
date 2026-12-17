@@ -2,7 +2,7 @@ import{detachTestMountV1}from"../../../../💿️image-detach/🧪️tests/🧰�
 import {expect,test} from "bun:test";
 import {forgetStorageKitVerdictsV1} from "../../../../📦️artifacts/🏗️native-build/💾️storage/🍎️image/🩺️storagekit/🟦️.ts";
 import {spawnSync} from "node:child_process";
-import {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,statSync,unlinkSync,writeFileSync} from "node:fs";
+import {chmodSync,cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,statSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {homedir,tmpdir} from "node:os";
 import {join} from "node:path";
 import {landOverlayBaseV1} from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🏠️overlay-base/🟦️.ts";
@@ -37,6 +37,28 @@ test("the markers written below a volume root equal the independent python readi
  expect(Object.values(marked).every(Boolean)).toBe(true);
  expect(existsSync(join(directory,".fseventsd","no_log"))).toBe(true);
  expect(existsSync(join(directory,".metadata_never_index"))).toBe(true);
+}));
+
+test("repair preserves a verified existing marker while creating missing markers",scratch(directory=>{
+ const marker=join(directory,".fseventsd","no_log");mkdirSync(join(directory,".fseventsd"));writeFileSync(marker,"");utimesSync(marker,1000000000,1000000000);
+ const before=statSync(marker,{bigint:true});landOverlayVolumeMarkV1(directory,limits);const after=statSync(marker,{bigint:true});
+ expect(after.ino).toBe(before.ino);expect(after.mtimeNs).toBe(before.mtimeNs);expect(Object.values(JSON.parse(oracle("marked",directory)) as Record<string,boolean>).every(Boolean)).toBe(true);
+}));
+
+test("overlay provisioning keeps an existing valid marker during a partial repair",scratch(home=>{
+ const paths=landOverlayVolumePathsV1(home,limits),marker=join(paths.mount,".fseventsd","no_log"),notices:string[]=[];writeFileSync(paths.image,"");mkdirSync(join(paths.mount,".fseventsd"),{recursive:true});writeFileSync(marker,"");utimesSync(marker,1000000000,1000000000);const before=statSync(marker,{bigint:true});
+ const run=(_command:string,args:readonly string[])=>args.includes("--help")?{status:0,output:""}:args[0]==="info"?{status:0,output:`<plist><dict><key>images</key><array><dict><key>image-path</key><string>${paths.image}</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk99</string><key>mount-point</key><string>${paths.mount}</string></dict></array></dict></array></dict></plist>`}:{status:1,output:"busy"};
+ const mount=landEnsureOverlayVolumeV1(home,{platform:"darwin",environment:{},run,deviceOf:path=>path===paths.mount?99:1,notice:line=>notices.push(line)},limits);expect(mount).toBe(paths.mount);expect(statSync(marker,{bigint:true}).mtimeNs).toBe(before.mtimeNs);expect(Object.values(JSON.parse(oracle("marked",paths.mount)) as Record<string,boolean>).every(Boolean)).toBe(true);expect(notices).toEqual([]);
+}));
+
+test.skipIf(process.platform==="win32"||process.getuid?.()===0)("an unwritable service folder on a mounted volume is not fatal: the volume stays in use, no remount is attempted and no notice is shown",scratch(home=>{
+ const paths=landOverlayVolumePathsV1(home,limits),service=join(paths.mount,".fseventsd"),notices:string[]=[],commands:string[][]=[];writeFileSync(paths.image,"");mkdirSync(service,{recursive:true});chmodSync(service,0o555);
+ try{
+  const run=(_command:string,args:readonly string[])=>{commands.push([...args]);return args.includes("--help")?{status:0,output:""}:{status:1,output:"busy"};};
+  const mount=landEnsureOverlayVolumeV1(home,{platform:"darwin",environment:{},run,deviceOf:path=>path===paths.mount?99:1,notice:line=>notices.push(line)},limits);
+  expect(mount).toBe(paths.mount);expect(notices).toEqual([]);expect(commands.some(args=>args[0]==="detach"||args[0]==="unmount")).toBe(false);
+  expect(landOverlayVolumeMarkV1(paths.mount,limits)).toEqual([".fseventsd/no_log"]);expect(existsSync(join(paths.mount,limits.identity))).toBe(true);
+ }finally{chmodSync(service,0o755);}
 }));
 
 const simulate=(home:string,image:boolean,persisted:boolean)=>{

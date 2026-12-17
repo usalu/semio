@@ -30,7 +30,7 @@ test("ordinary retirement captures an exact current backing and receipt",()=>{
 });
 
 test("ordinary retirement refuses a backing replaced while awaiting custody",async()=>{
- for(const [relative,name] of [["../../../🧱️fixed/🟦️.ts","retireNativeFixedPlatformV1"],["../../../🍎️image/🟦️.ts","retireNativeImageStorageV1"]]){
+ for(const [relative,name] of [["../../../🧱️fixed/🟦️.ts","retireNativeFixedPlatformV1"]]){
   const tree=ts.createSourceFile("retirement.ts",readFileSync(new URL(relative!,import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),fn=tree.statements.find((row):row is ts.FunctionDeclaration=>ts.isFunctionDeclaration(row)&&row.name?.text===name)!;
   const code=ts.transpileModule(fn.getText(tree).replace(/^export /u,""),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText+";return "+name;
   const initial=nativeImageRetirementExpectationV1("a".repeat(64),{dev:1n,ino:77405618595605940n,size:206n});let current=initial.ino,released=false,removed=false;

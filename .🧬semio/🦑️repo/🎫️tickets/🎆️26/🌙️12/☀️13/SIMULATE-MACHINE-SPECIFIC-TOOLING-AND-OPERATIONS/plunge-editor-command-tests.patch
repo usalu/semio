@@ -1,0 +1,68 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧵️command-surface/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧵️command-surface/🦀️.rs	
+@@ -84,6 +84,19 @@
+     }
+ }
+ 
++/// 🪚️ The stopped groove command accepts two complete neutral fixture points.
++#[test]
++fn plunge_action_requires_two_complete_finite_world_points() {
++    let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../🧬️schema/💡️inferences/🧪️tests/🧫️cases/plunge-groove.json")).unwrap();
++    let start:[f64;3]=serde_json::from_value(fixture["tests"][0]["start"].clone()).unwrap();
++    let end:[f64;3]=serde_json::from_value(fixture["tests"][0]["end"].clone()).unwrap();
++    let args=serde_json::json!({"machineId":"circularSaw","capabilityId":"plungeGroove","start":start,"end":end});
++    let command=Process3dPlayApp::command_from_action("addPlungeGroove",&mut Some(DslValue::from(&args)),&mut None).unwrap();
++    assert!(matches!(command,Process3dCommand::AddPlungeGroove(value) if value.start==start && value.end==end));
++    let incomplete=serde_json::json!({"machineId":"circularSaw","capabilityId":"plungeGroove","start":start,"end":[0.1,0.2]});
++    assert!(Process3dPlayApp::command_from_action("addPlungeGroove",&mut Some(DslValue::from(&incomplete)),&mut None).is_err());
++}
++
+ /// 🧱️ Stock creation accepts declared materials and refuses unknown names.
+ #[test]
+ fn stock_action_selects_declared_material() {
+@@ -104,8 +117,8 @@
+     let mut ids = PROCESS3D_BOUNDED_TOOL_IDS.iter().chain(PROCESS3D_MODEL_IMPORT_TOOL_IDS).chain(PROCESS3D_RESUMABLE_TOOL_IDS).copied().collect::<Vec<_>>();
+     ids.sort_unstable();
+     ids.dedup();
+-    assert_eq!(ids.len(), 40);
+-    assert_eq!(PROCESS3D_BOUNDED_TOOL_IDS.len(), 33);
++    assert_eq!(ids.len(), 41);
++    assert_eq!(PROCESS3D_BOUNDED_TOOL_IDS.len(), 34);
+     assert_eq!(PROCESS3D_MODEL_IMPORT_TOOL_IDS, &["importModelFile"]);
+     assert_eq!(process3d_retained_raw_bytes("moveStep"), 8_192);
+     assert_eq!(process3d_retained_raw_bytes("importModelFile"), 33_856);
+@@ -113,7 +126,7 @@
+     assert!(ids.iter().all(|tool_id| process3d_command_disposition(tool_id).is_some()));
+     assert_eq!(process3d_command_disposition("nonsense"), None);
+     let proofs = <Process3dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs();
+-    assert_eq!(proofs.len(), 40);
++    assert_eq!(proofs.len(), 41);
+     for proof in proofs {
+         assert_eq!(proof.factory_type_name.and_then(|name| name.rsplit("::").next()), Some(proof.factory), "{}", proof.tool_id);
+     }
+@@ -319,7 +332,7 @@
+     sorted.sort_unstable();
+     sorted.dedup();
+     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
+-    assert_eq!(ids.len(), 39, "every Process3dCommand row must be covered by every_command()");
++    assert_eq!(ids.len(), 40, "every Process3dCommand row must be covered by every_command()");
+ }
+ 
+ /// ⚖️ LAW: text and binary are two projections of the same command, for every single row.
+@@ -342,6 +355,7 @@
+             "setActiveExample" => "active-example",
+             "addStep" => "add-step",
+             "addRoutedPass" => "add-routed-pass",
++            "addPlungeGroove" => "add-plunge-groove",
+             "placeMember" => "place-member",
+             "addWorkshopMachine" => "add-workshop-machine",
+             "removeWorkshopMachine" => "remove-workshop-machine",
+@@ -435,6 +449,7 @@
+     ];
+     commands.extend(PIECE_IDS.iter().map(|id| Process3dPlayApp::command_from_action(id, &mut Some(DslValue::from(&serde_json::json!({ "id": "cut-1#0", "label": "Rip" }))), &mut None).expect(id)));
+     commands.push(Process3dCommand::AddRoutedPass(add_routed_pass::AddRoutedPass { machine_id: "cncRouter".into(), capability_id: "pocket".into(), position: [1.0, 2.0, 3.0], path: [[0.0, 0.0], [0.1, 0.0]] }));
++    commands.push(Process3dCommand::AddPlungeGroove(semio_s_artifact_process_process3d_commands::step::add_plunge_groove::AddPlungeGroove { machine_id:"circularSaw".into(),capability_id:"plungeGroove".into(),start:[0.08,0.07,0.03],end:[0.23,0.12,0.03] }));
+     commands
+ }
+ 

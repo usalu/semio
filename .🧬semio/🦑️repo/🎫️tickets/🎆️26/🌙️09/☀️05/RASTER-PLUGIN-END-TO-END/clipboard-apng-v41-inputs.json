@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🦀️.rs",
+      "base": "ac250a43d0d3d4d6554c58c7959ac156912afb1f5f30e811ddc55a936ff4dd2f",
+      "sha256": "46f1e0b85d7c707f97e43a2ea28219ebbc6bc796d0ceb8a233914055fe575670"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs",
+      "base": "249f50cc951c6b04150adb50971fe3826940f3b07049c28a0aa51e6838559d8b",
+      "sha256": "97a0dd307a436648a2c35ee82e52dd6f470210a3b463f15d9b0b0ca8d6c66fc2"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs",
+      "base": "38da95ba655c99c89f99ab2652384a7f7ceb4af7dd36c19bf3f01ceaede9bdca",
+      "sha256": "70957c9f69aab2b8018e59048d44a4f3bdfd4018155fe67d7ed6a2b0d7aa3abe"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/📌️paste/🦀️.rs",
+      "base": "862828a4a6c7009dd13e8b3753b301a46ae298dac395a11a1912270645b5e206",
+      "sha256": "66afc6cc10eb8fc1f616036463d1bc4bf7a581cade5e718fbf34b00617d2bf9c"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+[
+  {
+    "source": "#[cfg_attr(test, serde(rename_all = \"camelCase\", default))]\n#[value(rename_all = \"camelCase\", default)]\npub struct Patch { pub load_cases: Rows, pub count: Option<u32>, }",
+    "expected": {
+      "loadCases": true,
+      "count": true
+    }
+  },
+  {
+    "source": "#[cfg_attr(test, serde(default))]\n#[value(rename_all = \"camelCase\")]\npub struct Patch { pub load_cases: Rows, }",
+    "expected": {
+      "loadCases": false
+    }
+  },
+  {
+    "source": "#[value(rename_all = \"camelCase\", default)]\npub struct Patch { pub load_cases: Rows, }",
+    "expected": {
+      "loadCases": false
+    }
+  },
+  {
+    "source": "#[cfg_attr(test, serde(default))]\n#[value(default)]\npub struct Rows { pub items: Vec<u8>, }\n#[value(rename_all = \"camelCase\")]\npub struct Patch { pub load_cases: Rows, }",
+    "expected": {
+      "loadCases": false
+    }
+  },
+  {
+    "source": "#[value(rename_all = \"camelCase\")]\npub struct Patch { pub load_cases: Option<Rows>, }",
+    "expected": {
+      "loadCases": true
+    }
+  },
+  {
+    "source": "#[cfg_attr(test, serde(default))]\n#[value(rename_all = \"camelCase\", default_controlled = \"make\")]\npub struct Patch { pub load_cases: Rows, }",
+    "expected": {
+      "loadCases": false
+    }
+  },
+  {
+    "source": "#[cfg_attr(test, serde(rename_all = \"camelCase\", default = \"make\"))]\n#[value(rename_all = \"camelCase\", default)]\npub struct Patch { pub load_cases: Rows, }",
+    "expected": {
+      "loadCases": false
+    }
+  }
+]

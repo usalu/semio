@@ -1,0 +1,48 @@
+--- a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs
+@@ -17,6 +17,16 @@
+ #[derive(Clone,Copy,Debug,PartialEq,Eq)]
+ pub struct JpegDecodeProgress {pub phase:&'static str,pub bytes:usize,pub total_bytes:usize,pub blocks:usize,pub pixels:usize,pub total_pixels:usize,pub work:u64,pub done:bool}
+ const ZIGZAG:[usize;64]=[0,1,8,16,9,2,3,10,17,24,32,25,18,11,4,5,12,19,26,33,40,48,41,34,27,20,13,6,7,14,21,28,35,42,49,56,57,50,43,36,29,22,15,23,30,37,44,51,58,59,52,45,38,31,39,46,53,60,61,54,47,55,62,63];
++fn centered_sample(c:&Component,width:usize,height:usize,hmax:usize,vmax:usize,x:usize,y:usize)->u8{
++ let stride=c.cols*8;let hx=hmax==2*c.h;let vy=vmax==2*c.v;
++ if !hx&&!vy{return c.samples[(y*c.v/vmax)*stride+x*c.h/hmax]}
++ let w=(width*c.h).div_ceil(hmax);let h=(height*c.v).div_ceil(vmax);
++ let sx=if hx{x/2}else{x*c.h/hmax};let sy=if vy{y/2}else{y*c.v/vmax};
++ let nx=if hx{if x%2==0{sx.saturating_sub(1)}else{(sx+1).min(w-1)}}else{sx};
++ let ny=if vy{if y%2==0{sy.saturating_sub(1)}else{(sy+1).min(h-1)}}else{sy};
++ let a=u32::from(c.samples[sy*stride+sx]);let b=u32::from(c.samples[sy*stride+nx]);let d=u32::from(c.samples[ny*stride+sx]);let e=u32::from(c.samples[ny*stride+nx]);
++ match (hx,vy){(true,true)=>((3*(3*a+d)+(3*b+e)+if x%2==0{8}else{7})>>4)as u8,(true,false)=>((3*a+b+if x%2==0{2}else{1})>>2)as u8,(false,true)=>((3*a+d+2)>>2)as u8,(false,false)=>a as u8}
++}
+ fn invalid(message:&'static str)->JpegDecodeError{JpegDecodeError::Invalid(message)}
+ fn content(message:&'static str)->JpegDecodeError{JpegDecodeError::Content(message)}
+ #[derive(semio_framework_value::RetireOwned)]
+@@ -64,7 +74,7 @@
+   JpegAllocationTurn{result:Ok(()),progress:RetainedCloneProgress{copied_items:1,copied_bytes:copy,retained_capacity_bytes:bytes,..Default::default()},actual:Some(bytes),work}
+  }
+  /// ⏱️ Quotes a conservative upper bound for one JPEG action before mutation.
+- pub fn next_work_demand(&self)->u64{match self.phase{"complete"|"transferred"=>0,"markers"=>{let data=&self.input.data;let bound=if data.get(self.at)==Some(&255)&&data.get(self.at.saturating_add(1)).is_some_and(|m|matches!(*m,224..=239|254)){10}else{65537};u64::try_from(data.len().saturating_sub(self.at).clamp(1,bound)).unwrap_or(bound as u64)},"tables"=>2,"entropy"=>{let bound=if self.unit==self.units{1}else if self.scan_component==0&&self.sub_block==0&&self.restart_interval>0&&self.restart_units==self.restart_interval{2}else{1024};u64::try_from(self.input.data.len().saturating_sub(self.at).clamp(1,bound)).unwrap_or(bound as u64)},"initialize"=>256,"transform"=>64,_=>1}}
++ pub fn next_work_demand(&self)->u64{match self.phase{"complete"|"transferred"=>0,"markers"=>{let data=&self.input.data;let bound=if data.get(self.at)==Some(&255)&&data.get(self.at.saturating_add(1)).is_some_and(|m|matches!(*m,224..=239|254)){10}else{65537};u64::try_from(data.len().saturating_sub(self.at).clamp(1,bound)).unwrap_or(bound as u64)},"tables"=>2,"entropy"=>{let bound=if self.unit==self.units{1}else if self.scan_component==0&&self.sub_block==0&&self.restart_interval>0&&self.restart_units==self.restart_interval{2}else{1024};u64::try_from(self.input.data.len().saturating_sub(self.at).clamp(1,bound)).unwrap_or(bound as u64)},"initialize"=>256,"transform"=>64,"pixels"=>self.pixel_work_demand(),_=>1}}
+  /// 🧱️ Confirms that initialization cannot grow or replace any original backing.
+  fn initialization_is_reserved(&self)->bool{
+   if self.phase!="initialize"{return true}
+@@ -99,7 +109,7 @@
+  /// ⛽️ Records performed work; only an exhausted authority is a work limit, any other receipt fault stays its own refusal.
+  fn record(effect:&mut RetainedAllocationEffect<'_>,work:u64)->Result<(),JpegDecodeError>{match effect.performed(work){Ok(true)=>Ok(()),Ok(false)=>Err(JpegDecodeError::WorkLimit),Err(error)=>Err(if matches!(error.kind,semio_framework_value::ValueRefusalKind::WorkLimit){JpegDecodeError::WorkLimit}else{invalid("JPEG work could not be recorded")})}}
+  /// ⛽️ One action and the work it truly did: source bytes consumed, samples or elements produced, pixels converted.
+- fn step(&mut self)->Result<u64,JpegDecodeError>{let at=self.at;match self.phase{"markers"=>self.marker_step().map(|inspected|inspected.unwrap_or_else(||self.read_since(at))),"tables"=>self.table_step().map(|_|self.read_since(at)),"allocate"=>Err(invalid("JPEG allocation requires its own turn")),"initialize"=>Ok(self.initialize_step()),"entropy"=>self.entropy_step().map(|_|self.read_since(at)),"transform"=>self.transform_step(),"pixels"=>{self.pixel_step();Ok(1)},_=>Err(invalid("Invalid JPEG phase"))}}
++ fn step(&mut self)->Result<u64,JpegDecodeError>{let at=self.at;match self.phase{"markers"=>self.marker_step().map(|inspected|inspected.unwrap_or_else(||self.read_since(at))),"tables"=>self.table_step().map(|_|self.read_since(at)),"allocate"=>Err(invalid("JPEG allocation requires its own turn")),"initialize"=>Ok(self.initialize_step()),"entropy"=>self.entropy_step().map(|_|self.read_since(at)),"transform"=>self.transform_step(),"pixels"=>{let work=self.pixel_work_demand();self.pixel_step();Ok(work)},_=>Err(invalid("Invalid JPEG phase"))}}
+  fn read_since(&self,at:usize)->u64{self.at.saturating_sub(at).max(1)as u64}
+  fn marker_step(&mut self)->Result<Option<u64>,JpegDecodeError>{
+   if self.byte()?!=255{return Err(content("JPEG marker prefix missing"));}let marker=self.byte()?;if marker==255{self.at-=1;return Ok(None);}
+@@ -158,8 +168,9 @@
+   let bx=self.transform_block%c.cols*8;let by=self.transform_block/c.cols*8;let stride=c.cols*8;for y in 0..8{for x in 0..8{let mut value=0.;for u in 0..8{value+=if u==0{std::f64::consts::FRAC_1_SQRT_2}else{1.}*self.temporary[u*8+x]*((2*y+1)as f64*u as f64*std::f64::consts::PI/16.).cos();}c.samples[(by+y)*stride+bx+x]=(value/2.+128.).round().clamp(0.,255.)as u8;}}
+   self.transform_block+=1;if self.transform_block==c.cols*c.rows{self.transform_block=0;self.transform_component+=1;}Ok(64)
+  }
++ fn pixel_work_demand(&self)->u64{if self.components[..self.component_count].iter().any(|c|self.hmax==2*c.h||self.vmax==2*c.v){16}else{1}}
+  fn pixel_step(&mut self){
+-  if self.pixels==self.width*self.height{self.phase="complete";return;}let x=self.pixels%self.width;let y=self.pixels/self.width;let mut values=[0.;3];for (index,c)in self.components[..self.component_count].iter().enumerate(){values[index]=f64::from(c.samples[y*c.v/self.vmax*c.cols*8+x*c.h/self.hmax]);}let [mut r,mut g,mut b]=values;if self.component_count==1{g=r;b=r;}else if self.adobe==1||self.adobe!=0&&(self.jfif||self.components[0].id!=b'R'||self.components[1].id!=b'G'||self.components[2].id!=b'B'){let cb=g-128.;let cr=b-128.;g=r-0.344136*cb-0.714136*cr;b=r+1.772*cb;r+=1.402*cr;}let at=self.pixels*4;self.image.pixels[at..at+4].copy_from_slice(&[r.round().clamp(0.,255.)as u8,g.round().clamp(0.,255.)as u8,b.round().clamp(0.,255.)as u8,255]);self.pixels+=1;
++  if self.pixels==self.width*self.height{self.phase="complete";return;}let x=self.pixels%self.width;let y=self.pixels/self.width;let mut values=[0.;3];for (index,c)in self.components[..self.component_count].iter().enumerate(){values[index]=f64::from(centered_sample(c,self.width,self.height,self.hmax,self.vmax,x,y));}let [mut r,mut g,mut b]=values;if self.component_count==1{g=r;b=r;}else if self.adobe==1||self.adobe!=0&&(self.jfif||self.components[0].id!=b'R'||self.components[1].id!=b'G'||self.components[2].id!=b'B'){let cb=g-128.;let cr=b-128.;g=r-0.344136*cb-0.714136*cr;b=r+1.772*cb;r+=1.402*cr;}let at=self.pixels*4;self.image.pixels[at..at+4].copy_from_slice(&[r.round().clamp(0.,255.)as u8,g.round().clamp(0.,255.)as u8,b.round().clamp(0.,255.)as u8,255]);self.pixels+=1;
+  }
+ }
+ 

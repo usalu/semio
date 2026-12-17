@@ -13,7 +13,20 @@ import argumentsCorpus from"./arguments.json";
 import callers from"./callers.json";
 import recoveryCases from"./wasm-recovery.json";
 import{buildRepositoryWasmWebV1,type BuildRepositoryWasmWebPortsV1}from"../../../../🕸️wasm/🔣️policy/🟦️.ts";
-import{prepareRepositoryCargoSchedulerV1,type PrepareRepositoryCargoSchedulerPortsV1}from"../../../🧰️native-helpers/🟦️.ts";
+import{prepareRepositoryCargoSchedulerV1,repositorySchedulerSelectionV1,type PrepareRepositoryCargoSchedulerPortsV1}from"../../../🧰️native-helpers/🟦️.ts";
+import schedulerRoots from "./scheduler-roots.json" with {type:"json"};
+
+test("scheduler preparation selects exactly the admitted workspace",async()=>{
+ const {join,relative}=await import("node:path"),{schedulerCargoSelectionV1,ADMISSION_PROTOCOL_DIGEST_V1}=await import("../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts"),selected=schedulerCargoSelectionV1(),root=process.cwd(),target=join(root,"original-workspace"),manifest=join(target,relative(root,selected.manifest)),db=new Database(":memory:");
+ try{
+  expect(repositorySchedulerSelectionV1(selected,root)===selected).toBe(schedulerRoots.sameRoot.identity);
+  const result=repositorySchedulerSelectionV1(selected,target,()=>`[package.metadata.semio.admission]\nprotocol = "${ADMISSION_PROTOCOL_DIGEST_V1}"\n`);
+  const oracle=db.query("select count(*) as n from json_each(?1) a join json_each(?1) b on b.key=a.key+1 where a.value='--manifest-path' and b.value=?2").get(JSON.stringify(result.args),manifest);
+  expect(result===selected).toBe(schedulerRoots.differentRoot.identity);expect(result.manifest).toBe(manifest);expect(oracle).toEqual({n:schedulerRoots.differentRoot.manifestArguments});
+  expect(()=>repositorySchedulerSelectionV1(selected,target,()=>`[package.metadata.semio.admission]\nprotocol = "${"0".repeat(64)}"\n`)).toThrow("running-broker-protocol-differs");
+  expect(()=>repositorySchedulerSelectionV1({...selected,manifest:join(root,"foreign","Cargo.toml")},target)).toThrow("must project");
+ }finally{db.close();}
+});
 
 test("Cargo dependency configuration authenticates explicit Original consumption before storage",async()=>{
  const ajv=new Ajv({strict:false}),valid=ajv.compile(profileSchema.definitions.Consumption);expect(ajv.validate(schema,corpus)).toBe(true);const database=new Database(":memory:");

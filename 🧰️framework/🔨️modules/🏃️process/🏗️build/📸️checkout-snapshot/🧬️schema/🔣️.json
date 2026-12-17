@@ -224,6 +224,8 @@
           "Cargo.lock",
           "rust-toolchain.toml",
           "rustfmt.toml",
+          "go.work",
+          "go.work.sum",
           "package.json",
           "bun.lock",
           "bunfig.toml",

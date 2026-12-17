@@ -1,0 +1,76 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
+@@ -63,7 +63,7 @@
+ pub fn algorithms()->DocumentAlgorithmLimits{Default::default()}
+ pub fn paint_limits()->PaintedSceneLimits{PaintedSceneLimits{max_nodes:1024,max_segments:65536,max_points:262144,max_contours:65536,max_work:1000000000}}
+ #[derive(Clone,Copy,PartialEq,Eq,PartialOrd,Ord)]
+-enum SceneProjection{Geometry,EditorSources,ViewerLayers}
++enum SceneProjection{Query,Geometry,EditorSources,ViewerLayers}
+ #[derive(Clone,Copy,PartialEq,Eq)]
+ enum SceneTransfer{Publish,Patch,Discard}
+ /// 🖼️ Artboard dimensions from the same complete geometry and asset revision.
+@@ -185,7 +185,7 @@
+  fn empty(&self)->bool{self.hydration.is_none()&&self.hydration_read.is_none()&&self.hydration_candidate.is_none()&&self.deferred_transfer.is_none()&&self.activation.is_none()&&self.raster_cache.is_none()&&self.producer.is_none()&&self.cache.is_none()&&self.paint_cleanup.is_none()&&self.cleanup.is_none()&&self.returned.is_none()&&self.visual.is_none()&&self.discard.is_none()&&self.raw_discard.is_none()&&self.staged.is_none()&&self.raster.is_none()&&self.assets.is_none()&&self.assets_retire.is_none()&&self.json_stage.is_none()&&self.json.is_none()&&self.json_retire.is_none()&&self.artboard_work.is_none()&&self.frame.is_none()&&self.framing_work.is_none()&&self.framing.is_none()&&self.lane_spare.is_none()&&self.lane_spare_retire.is_none()&&self.lane.is_none()&&self.lane_retire.is_none()}
+ }
+ #[derive(Clone,Copy)]
+-struct Instance{identity:SceneIdentity,candidate:Option<usize>,visual:Option<usize>,pending:Option<usize>,pending_projection:SceneProjection,failed:bool}
++struct Instance{identity:SceneIdentity,candidate:Option<usize>,visual:Option<usize>,pending:Option<usize>,pending_projection:SceneProjection,failed:bool,query_pending:Option<usize>,query_candidate:Option<usize>,query_ready:Option<usize>,query_failed:bool,query_fallback:bool,query_wake:bool}
+ struct Registry{instances:[Option<Instance>;INSTANCES],shells:[Rc<RefCell<Option<State>>>;SHELLS],retiring:[bool;SHELLS],counter:u64,cursor:usize}
+ impl Registry{fn new()->Self{Self{instances:[None;INSTANCES],shells:std::array::from_fn(|_|Rc::new(RefCell::new(None))),retiring:[false;SHELLS],counter:0,cursor:0}}}
+ thread_local!{static MOUNTED:RefCell<Registry>=RefCell::new(Registry::new());}
+@@ -444,18 +444,28 @@
+ fn prepare_source(id:SceneIdentity,document:&DrawingSnapshot,projection:SceneProjection)->bool{
+  initialize();
+  if id.instance==0||document.layers.len()>1024||document.assets.len()>1024{return false;}
+- MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=id.instance as usize%INSTANCES;let mut i=match r.instances[index]{Some(i)if i.identity.instance!=id.instance=>return false,Some(mut i)if i.identity.matches(id)=>{i.pending_projection=i.pending_projection.max(projection);let pending=i.pending.is_some();r.instances[index]=Some(i);return pending},Some(i)=>i,None=>Instance{identity:id,candidate:None,visual:None,pending:None,pending_projection:SceneProjection::Geometry,failed:false}};
+-  if let Some(old)=i.pending.take(){r.retiring[old]=false;}
+-  let Some(slot)=r.shells.iter().enumerate().find_map(|(slot,shell)|(!r.retiring[slot]&&shell.try_borrow().is_ok_and(|owner|owner.is_none())&&!r.instances.iter().flatten().any(|i|i.pending==Some(slot))).then_some(slot))else{return false};
++ MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=id.instance as usize%INSTANCES;let mut i=match r.instances[index]{Some(i)if i.identity.instance!=id.instance=>return false,Some(mut i)if i.identity.matches(id)=>{i.pending_projection=i.pending_projection.max(projection);let pending=i.pending.is_some()||i.query_pending.is_some();r.instances[index]=Some(i);return pending},Some(i)=>i,None=>Instance{identity:id,candidate:None,visual:None,pending:None,pending_projection:SceneProjection::Geometry,failed:false,query_pending:None,query_candidate:None,query_ready:None,query_failed:false,query_fallback:false,query_wake:false}};
++  if let Some(old)=i.pending.take(){r.retiring[old]=false;}if let Some(old)=i.query_pending.take(){r.retiring[old]=false;}i.query_fallback=false;i.query_failed=false;i.query_wake=false;
++  let Some(slot)=r.shells.iter().enumerate().find_map(|(slot,shell)|(!r.retiring[slot]&&shell.try_borrow().is_ok_and(|owner|owner.is_none())&&!r.instances.iter().flatten().any(|i|i.pending==Some(slot)||i.query_pending==Some(slot))).then_some(slot))else{return false};
+   i.identity=id;i.pending=Some(slot);i.pending_projection=projection;i.failed=false;r.instances[index]=Some(i);true
+  })
+ }
+ /// 🖱️ Reserve the current pointer source before the host supplies its genuine read.
+-pub fn prepare_query(source:SceneIdentity,document:&DrawingSnapshot)->bool{prepare_source(source,document,SceneProjection::Geometry)}
++pub fn prepare_query(source:SceneIdentity,document:&DrawingSnapshot)->bool{
++ if document.assets.is_empty(){return prepare_source(source,document,SceneProjection::Geometry)}
++ let _=prepare_source(source,document,SceneProjection::Geometry);
++ MOUNTED.with(|registry|{let mut registry=registry.borrow_mut();let index=source.instance as usize%INSTANCES;let Some(mut i)=registry.instances[index].filter(|i|i.identity.matches(source))else{return false};
++  if i.query_fallback||i.query_pending.is_some()||i.query_candidate.is_some()||i.query_ready.is_some(){return i.query_pending.is_some()}
++  if i.visual.is_some_and(|slot|registry.shells[slot].try_borrow().is_ok_and(|owner|owner.as_ref().is_some_and(|state|state.visual.is_some()&&state.alias.unwrap_or(state.identity).matches(source)))){return false}
++  let Some(slot)=registry.shells.iter().enumerate().find_map(|(slot,shell)|(!registry.retiring[slot]&&shell.try_borrow().is_ok_and(|owner|owner.is_none())&&!registry.instances.iter().flatten().any(|entry|entry.pending==Some(slot)||entry.query_pending==Some(slot))).then_some(slot))else{return false};
++  i.query_pending=Some(slot);i.query_wake=true;registry.instances[index]=Some(i);true
++ })
++}
+ /// 🔁️ Start one revision job and cancel only its superseded private candidate.
+-pub fn reconcile(render:Option<AppRenderOperationContext>,take:impl FnOnce()->Result<(store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,Option<semio_plugin::ActivationLease>),Fault>)->Vec<Effect>{let Some(render)=render else{return Vec::new()};MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=render.app_instance_id as usize%INSTANCES;let Some(mut i)=r.instances[index].filter(|i|i.identity.matches(identity(render)))else{return Vec::new()};let Some(slot)=i.pending else{return Vec::new()};let Some(next)=r.counter.checked_add(1).filter(|next|*next<=COUNTER_MAX)else{return Vec::new()};let Ok((read,activation))=take()else{return Vec::new()};r.counter=next;let job=TAG|next;let mut effects=Vec::with_capacity(2);
+- if let Some(old)=i.candidate.filter(|old|Some(*old)!=i.visual){r.retiring[old]=true;if let Some(state)=r.shells[old].borrow_mut().as_mut(){state.cancelled=true;effects.push(Effect::CancelJob{job:state.job_id});}}
+- *r.shells[slot].borrow_mut()=Some(State::new(i.identity,job,i.pending_projection,read,activation));i.pending=None;i.candidate=Some(slot);r.instances[index]=Some(i);effects.push(Effect::SpawnJob{job,kind:KIND.to_string(),input:input(slot,i.identity,job),placement:JobPlacement::Isolated});effects
++pub fn reconcile(render:Option<AppRenderOperationContext>,take:impl FnOnce()->Result<(store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,Option<semio_plugin::ActivationLease>),Fault>)->Vec<Effect>{let Some(render)=render else{return Vec::new()};MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=render.app_instance_id as usize%INSTANCES;let Some(mut i)=r.instances[index].filter(|i|i.identity.matches(identity(render)))else{return Vec::new()};let is_query=i.query_pending.is_some();let Some(slot)=i.query_pending.or(i.pending) else{return Vec::new()};let Some(next)=r.counter.checked_add(1).filter(|next|*next<=COUNTER_MAX)else{return Vec::new()};let Ok((read,activation))=take()else{return Vec::new()};r.counter=next;let job=TAG|next;let mut effects=Vec::with_capacity(2);
++ let old=if is_query{i.query_candidate.filter(|old|Some(*old)!=i.query_ready)}else{i.candidate.filter(|old|Some(*old)!=i.visual)};
++ if let Some(old)=old{r.retiring[old]=true;if let Some(state)=r.shells[old].borrow_mut().as_mut(){state.cancelled=true;effects.push(Effect::CancelJob{job:state.job_id});}}
++ *r.shells[slot].borrow_mut()=Some(State::new(i.identity,job,if is_query{SceneProjection::Query}else{i.pending_projection},read,activation));if is_query{i.query_pending=None;i.query_candidate=Some(slot)}else{i.pending=None;i.candidate=Some(slot)}i.query_wake=i.pending.is_some()||i.query_pending.is_some();r.instances[index]=Some(i);effects.push(Effect::SpawnJob{job,kind:KIND.to_string(),input:input(slot,i.identity,job),placement:JobPlacement::Isolated});effects
+ })}
+ /// 👁️ Borrow the last complete picture while the current revision prepares its replacement.
+ pub fn with_visual<R>(render:Option<AppRenderOperationContext>,build:impl FnOnce(Option<&PreparedScene>,u32,bool,Option<LaneView<'_>>,Option<MountedEditorArtboard>)->R)->R{let shell=render.and_then(|render|MOUNTED.with(|r|{let r=r.borrow();let i=r.instances[render.app_instance_id as usize%INSTANCES]?;if i.identity.instance!=render.app_instance_id{return None;}Some(r.shells[i.visual?].clone())}));let Some(shell)=shell else{return build(None,0,false,None,None)};let Ok(owner)=shell.try_borrow()else{return build(None,0,false,None,None)};let Some(state)=owner.as_ref()else{return build(None,0,false,None,None)};
+@@ -503,15 +513,17 @@
+  pub fn next_capacity_byte_demand(&self,body:usize)->Result<usize,ValueError>{Ok(self.demands(body)?[1])}
+  pub fn next_release_byte_demand(&self)->Result<usize,ValueError>{Ok(self.demands(0)?[2])}
+  pub fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(self.demands(0)?[3])}
+- pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,PluginLifecycleFailure>{MOUNTED.with(|registry|{let mut registry=registry.borrow_mut();let Some(slot)=Self::slot(&registry,self.instance)?else{return Ok(if Self::terminal(&registry,self.instance){RetainedCloneStep::Complete(Default::default())}else{RetainedCloneStep::Progress(Default::default())})};let mut owner=registry.shells[slot].try_borrow_mut().map_err(|_|ValueError::literal(ValueRefusalKind::WorkLimit,"Drawing geometry worker is checked out"))?;let state=owner.as_mut().unwrap();let step=state.close_step(body,effect)?;let empty=state.empty();if empty{*owner=None;}drop(owner);if empty{for instance in registry.instances.iter_mut().flatten(){if instance.candidate==Some(slot){instance.candidate=None;}if instance.visual==Some(slot){instance.visual=None;}}registry.retiring[slot]=false;}Ok(if Self::terminal(&registry,self.instance){RetainedCloneStep::Complete(step.progress())}else{RetainedCloneStep::Progress(step.progress())})})}
++ pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,PluginLifecycleFailure>{MOUNTED.with(|registry|{let mut registry=registry.borrow_mut();let Some(slot)=Self::slot(&registry,self.instance)?else{return Ok(if Self::terminal(&registry,self.instance){RetainedCloneStep::Complete(Default::default())}else{RetainedCloneStep::Progress(Default::default())})};let mut owner=registry.shells[slot].try_borrow_mut().map_err(|_|ValueError::literal(ValueRefusalKind::WorkLimit,"Drawing geometry worker is checked out"))?;let state=owner.as_mut().unwrap();let step=state.close_step(body,effect)?;let empty=state.empty();if empty{*owner=None;}drop(owner);if empty{for instance in registry.instances.iter_mut().flatten(){if instance.candidate==Some(slot){instance.candidate=None;}if instance.visual==Some(slot){instance.visual=None;}if instance.query_candidate==Some(slot){instance.query_candidate=None;}if instance.query_ready==Some(slot){instance.query_ready=None;}}registry.retiring[slot]=false;}Ok(if Self::terminal(&registry,self.instance){RetainedCloneStep::Complete(step.progress())}else{RetainedCloneStep::Progress(step.progress())})})}
+  /// 🚪️ Normal lifecycle handoff retains private children before caller-funded cleanup.
+  pub fn begin_close(&mut self)->Result<(),ValueError>{MOUNTED.with(|registry|{let mut registry=registry.borrow_mut();let index=self.instance as usize%INSTANCES;if registry.instances[index].is_some_and(|instance|instance.identity.instance==self.instance){registry.instances[index]=None;}for slot in 0..SHELLS{let mut owner=registry.shells[slot].try_borrow_mut().map_err(|_|ValueError::literal(ValueRefusalKind::WorkLimit,"Drawing geometry worker is checked out"))?;if let Some(state)=owner.as_mut().filter(|state|state.identity.instance==self.instance){state.begin_close();drop(owner);registry.retiring[slot]=true;}}Ok(())})}
+  pub fn terminal_is_empty(&self)->bool{terminal_is_empty(self.instance)}
+ }
+ fn demand_of(demands:[usize;4])->RetirementDemand{RetirementDemand{copy_bytes:demands[0],capacity_bytes:demands[1],release_bytes:demands[2],depth:demands[3]}}
+ fn lifecycle(step:RetainedCloneStep)->PluginLifecycleStep{match step{RetainedCloneStep::Complete(progress)=>PluginLifecycleStep::Complete(progress),RetainedCloneStep::Progress(progress)=>PluginLifecycleStep::Progress(progress)}}
++/// 🔔️ Transfers a single query reservation wake to the runtime.
++pub fn take_query_wake(instance:u32)->bool{MOUNTED.with(|r|{let mut r=r.borrow_mut();let Some(i)=r.instances[instance as usize%INSTANCES].as_mut().filter(|i|i.identity.instance==instance)else{return false};std::mem::take(&mut i.query_wake)})}
+ /// 🧹️ True while any retained scene shell of the instance still owns cleanup work, including its store read lease.
+-pub fn maintenance_pending(instance:u32)->bool{sweep(instance);MOUNTED.with(|r|r.borrow().shells.iter().any(|shell|shell.try_borrow().is_ok_and(|owner|owner.as_ref().is_some_and(|state|state.identity.instance==instance&&state.cleanup_pending()))))}
++pub fn maintenance_pending(instance:u32)->bool{sweep(instance);MOUNTED.with(|r|{let r=r.borrow();r.instances[instance as usize%INSTANCES].is_some_and(|i|i.identity.instance==instance&&i.query_wake)||r.shells.iter().any(|shell|shell.try_borrow().is_ok_and(|owner|owner.as_ref().is_some_and(|state|state.identity.instance==instance&&state.cleanup_pending())))})}
+ /// 🧹️ Closes every superseded picture whose publication-time close was refused because its shell was borrowed.
+ fn sweep(instance:u32){MOUNTED.with(|r|{let r=r.borrow();for(slot,shell) in r.shells.iter().enumerate(){if r.retiring[slot]{if let Ok(mut owner)=shell.try_borrow_mut(){if let Some(state)=owner.as_mut().filter(|state|state.identity.instance==instance&&state.visual.is_some()&&state.discard.is_none()){state.begin_close();}}}}})}
+ /// 📏️ Quotes the next retained scene cleanup turn from the source owner.

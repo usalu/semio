@@ -1,0 +1,15 @@
+import {readFile,writeFile,mkdir} from "node:fs/promises";
+import {dirname,join,resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+const ticket=dirname(fileURLToPath(import.meta.url));const out=join(ticket,"🗑️generated");await mkdir(out,{recursive:true});
+const live=resolve("✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🛤️path/🦀️.rs");const original=await readFile(live,"utf8");let source=original;
+const replace=(a,b,n=1)=>{if(source.split(a).length-1!==n)throw Error("changed path anchor: "+a);source=source.replaceAll(a,b)};
+replace("schema::snapshot::{PathCommand}","schema::snapshot::{PathCommand,SvgRetireDeque}");
+replace("#[derive(Default)]\nstruct PathConversion {segments:Vec<PathSegment>",(await readFile(join(ticket,"draw-svg-segment-stack.rs"),"utf8"))+"\n#[derive(Default,semio_framework_value::RetireOwned)]\nstruct PathConversion {segments:DrawSegmentStack");
+replace("Ok(state.segments)","Ok(state.segments.0)");
+replace("pub struct EditableSvgPathCursor {commands:std::vec::IntoIter<PathCommand>","#[derive(semio_framework_value::RetireOwned)]\npub struct EditableSvgPathCursor {commands:SvgRetireDeque<PathCommand>");
+replace("commands:commands.into_iter()","commands:SvgRetireDeque(commands.into())");
+replace("self.commands.next()","self.commands.0.pop_front()",2);
+replace("self.commands.len()","self.commands.0.len()",3);
+replace("std::mem::take(&mut self.state.segments)","std::mem::take(&mut self.state.segments).0");
+if(await readFile(live,"utf8")!==original)throw Error("Draw path source changed during staging");await writeFile(join(out,"live-draw-svg-path-retirement.rs"),source);console.log("Prepared bounded path cursor retirement overlay");

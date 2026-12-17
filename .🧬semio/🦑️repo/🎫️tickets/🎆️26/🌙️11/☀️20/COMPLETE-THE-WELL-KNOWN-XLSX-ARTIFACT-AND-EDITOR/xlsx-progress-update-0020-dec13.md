@@ -1,0 +1,11 @@
+# XLSX Progress Update at 00:20 UTC, December 13
+
+The earlier [progress and development-speed report](xlsx-progress-and-development-speed-dec13.md) contains the mounted macOS acceptance and the prioritized development improvements.
+
+Since that report, staged native fixtures passed for formula and error objects, translated formula references, sparse worksheet lookup, destination style and writes, and inline and shared rich-text equality. The next worksheet changes cover shared-formula followers and numeric equality. The production integration still needs the actual native effect bank, paid cancellation, worker registration, and the broader mounted and packet tests. See [formula replay](reserved-worksheet-formula-replay-dec13.md) and [rich-text fixtures](reserved-worksheet-rich-text-dec13.md).
+
+Allow one to two focused working days from usable build capacity for composed native acceptance as a low-confidence planning estimate, plus at least one working day for large-paste performance and real English/German workflows on macOS, Linux and Windows once matching browser runners are available. Queue delay and fleet recovery have no verified timeline, so a calendar date is premature.
+
+Four collaboration slots are assigned. The Mac has 10 cores, 16 GiB RAM, 6.85 load and about 3.9 GB disk free. The local scheduler had six waiters and three grants. The two 3,005 MB Cargo tests were waiting for memory; the 1,348 MB worksheet check evaluated as a fit. The disk warden was already reclaiming. Independent small fixtures are still completing. Local g1-m11 remains under the documented publishing retirement. Candidate work stays in the ticket and isolated overlays. See [coordinator convergence](coordinator-convergence-dec13.md).
+
+The highest-leverage development improvements are to seal package-level build inputs and cache outputs by that identity; schedule against measured RAM and temporary-disk peaks with qualified remote fallback; reuse the same acceptance identity across cheap contract fixtures, managed native tests and bilingual browser runs; and make the supervisor acknowledge restart and source convergence before it grants permission to publish. Measure queue p95, time to first test result, cache reuse, and time to recover a fleet worker.

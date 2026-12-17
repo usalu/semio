@@ -13,7 +13,7 @@ import { useArchive, useLocal, useRows } from "../🧭️context/🟦️.tsx";
 import { AssetCard } from "../🗃️browse/🟦️.tsx";
 import { Bar, Button, CardGrid, CardGridCell, ButtonGroup, ButtonLink, Cell, Column, Note, Notice, PageFrame, ProgressNotice, SectionHeading, SelectField, TextField } from "../🪟️chrome/🟦️.tsx";
 import type { PaneView } from "../🥞️levels/🟦️.tsx";
-import { useAssetLoading } from "../📚️catalog/🟦️.ts";
+import { useSelectedAssets } from "../📚️catalog/🟦️.ts";
 import { formatAddress, navigate, useAddress } from "../🗺️routing/🟦️.ts";
 import type { Row } from "../🔎️search/🟦️.ts";
 import type { SavedCollection } from "../💾️persistence/🟦️.ts";
@@ -50,7 +50,7 @@ function SavedEditor(props: { readonly rowsById: ReadonlyMap<Slug, Row>; readonl
   return (
     <Column as="section" aria-labelledby={`saved-${collection.id}`} data-saved-collection={collection.id} {...(collection.assets.length === 0 ? {} : { edges: GRID_BELOW })}>
       <Bar below="tablet">
-        <Cell className="flex-1"><h3 id={`saved-${collection.id}`} className="m-0 font-serif text-lg">{collection.name}</h3></Cell>
+        <Cell className="flex-1"><h3 id={`saved-${collection.id}`} className="m-0 min-w-0 break-words font-serif text-lg">{collection.name}</h3></Cell>
         <TextField label={t("collections.rename")} value={name} onChange={setName} className="lg:max-w-72" />
         <Button grouped icon="check" disabled={name.trim() === "" || name.trim() === collection.name} onClick={() => save({ ...collection, name: name.trim() })}>{t("collections.renameApply")}</Button>
         <ButtonLink grouped href={formatAddress({ page: "collections", collection: collection.id })} icon="eye">{t("collections.focus")}</ButtonLink>
@@ -86,8 +86,7 @@ export function CollectionsPage(props: { readonly view: PaneView }): ReactElemen
   const focusedCurated = curated.find((collection) => collection.id === focus);
   const focusedSaved = collections.find((collection) => collection.id === focus);
   const shownSlugs = useMemo(() => (focus === null ? [...favorites, ...curated.flatMap((collection) => collection.assets), ...collections.flatMap((collection) => collection.assets)] : focusedCurated?.assets ?? focusedSaved?.assets ?? []), [focus, favorites, curated, collections, focusedCurated, focusedSaved]);
-  const categories = useMemo(() => [...new Set(shownSlugs.flatMap((slug) => rowsById.get(slug)?.entry.category ?? []))], [shownSlugs, rowsById]);
-  const loading = useAssetLoading(catalog, view.opened || view.revealed, categories, categories.join());
+  const loading = useSelectedAssets(catalog, view.opened || view.revealed, shownSlugs);
   const assetOf = (slug: Slug) => rowsById.get(slug)?.asset;
   const place = (slugs: readonly Slug[]): void => {
     const assets = slugs.flatMap((slug) => assetOf(slug) ?? []);
@@ -114,7 +113,7 @@ export function CollectionsPage(props: { readonly view: PaneView }): ReactElemen
     store.dispatch({ type: "collection-saved", collection: savedCollection(name, favorites) });
     setName("");
   };
-  const header = loading.busy ? <ProgressNotice label={t("state.loadingAssets")} done={loading.done} total={loading.total} cancelLabel={t("action.cancel")} onCancel={loading.cancel} /> : null;
+  const header = loading.busy ? <ProgressNotice label={t("state.loadingAssets")} done={loading.done} total={loading.total} cancelLabel={t("action.cancel")} onCancel={loading.cancel} /> : loading.cancelled ? <Notice kind="info" compact title={t("state.cancelled.title")} actions={<Button onClick={loading.retry} icon="rotate-cw">{t("action.retry")}</Button>} /> : null;
   if (focus !== null) {
     const title = focusedCurated?.title[language] ?? focusedSaved?.name ?? t("collections.unknown");
     return (

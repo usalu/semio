@@ -274,19 +274,21 @@ export function summarizeFleetV1(facts:FleetFactsV1,language:FleetLanguageV1):Fl
   if(readOnly>0)say("unit-cache-read-only","warn",machine.origin,{origin:machine.origin,count:readOnly,window});
  }
  for(const diff of facts.fleet?.keys?.diffs??[])if(diff.sameSource)say("unit-key-machine-dependent","warn",diff.crate,{crate:diff.crate,origins:diff.origins.join(","),components:diff.differs.join(",")});
+ const crashGroups=new Map<string,{role:string;refusal:string;origins:string[]}>();
  for(const worker of facts.workers?.rows??[]){
   const seen=Math.min(worker.recordAgeSeconds??Infinity,worker.heartbeatAgeSeconds??Infinity),values={origin:worker.origin,age:fleetDurationV1(language,Number.isFinite(seen)?seen:0),recorded:worker.recorded??"-",stage:worker.stage??"-"};
   if(worker.liveness==="offline")say(`worker-offline-${fleetOfflineCauseV1(worker,facts.memory?.origins[worker.origin])}`,seen>=policy.findings.workerOfflineAlertSeconds?"alert":"warn",worker.origin,values);
-  else if(worker.liveness==="silent")say("worker-silent","warn",worker.origin,{...values,age:fleetDurationV1(language,worker.recordAgeSeconds??0)});
+  else if(worker.liveness==="silent"&&(worker.crashLoops??[]).length===0)say("worker-silent","warn",worker.origin,{...values,age:fleetDurationV1(language,worker.recordAgeSeconds??0)});
   else if(worker.liveness==="absent"&&(worker.heartbeatAgeSeconds===null||worker.heartbeatAgeSeconds>=facts.workers!.offlineSeconds))say("worker-absent","info",worker.origin,{origin:worker.origin});
   const diskLevel=fleetWorkerDiskLevelV1(worker.disk);
   if(diskLevel==="low"||diskLevel==="critical"){const disk=worker.disk!;say("worker-disk-low",diskLevel==="critical"?"alert":"warn",worker.origin,{origin:worker.origin,free:formatDiskBytesV1(disk.freeBytes),total:formatDiskBytesV1(disk.totalBytes),threshold:formatDiskBytesV1(diskLevel==="critical"?policy.findings.workerDiskCriticalBytes:policy.findings.workerDiskLowBytes),images:formatDiskBytesV1(disk.imagesBytes),tickets:formatDiskBytesV1(disk.ticketOutputBytes),largest:disk.largest===null?"-":`${disk.largest.name} ${formatDiskBytesV1(disk.largest.bytes)}`});}
   const refused=(["cache.refused.unauthorized","cache.refused.forbidden"] as const).reduce((sum,id)=>sum+(facts.rates?.origins[worker.origin]?.[id]?.[0]??0),0);
-  if(refused>=policy.findings.workerCacheRefusedMinimum)say("worker-cache-refused","warn",worker.origin,{origin:worker.origin,refused,window:fleetDurationV1(language,facts.rates!.windowsSeconds[0]!)});
-  for(const loop of worker.crashLoops??[])say("worker-sidecar-crash-loop","warn",worker.origin,{origin:worker.origin,role:loop.role,crashes:loop.crashes,code:loop.code,wait:fleetDurationV1(language,loop.seconds),refusal:loop.refusal===""?"-":loop.refusal});
+  if(refused>=policy.findings.workerCacheRefusedMinimum)say(worker.tree?.verdict==="retired"?"worker-cache-refused-retired":"worker-cache-refused","warn",worker.origin,{origin:worker.origin,refused,window:fleetDurationV1(language,facts.rates!.windowsSeconds[0]!)});
+  for(const loop of worker.crashLoops??[]){const key=`${loop.role}\0${loop.refusal}`;crashGroups.set(key,{role:loop.role,refusal:loop.refusal,origins:[...crashGroups.get(key)?.origins??[],worker.origin]});}
   const host=worker.hostName;
   if(host!==undefined&&host!==null&&(host.state==="duplicate"||host.state==="named-as"))say(`worker-host-name-${host.state}`,"warn",worker.origin,{origin:worker.origin,label:host.label??"-",others:host.others.join(", ")});
  }
+ for(const group of [...crashGroups.values()].sort((left,right)=>compare(left.role,right.role)||compare(left.refusal,right.refusal))){const origins=[...group.origins].sort(compare),refusal=group.refusal===""?"-":group.refusal;say("worker-sidecar-crashloop","alert",`${group.role}: ${refusal}`,{role:group.role,refusal,count:origins.length,origins:origins.join(", "),fix:fleetTextV1(language,/policy/iu.test(group.refusal)?"workers.crashloop.fix.policy":"workers.crashloop.fix.other")});}
  const gone=(facts.workers?.rows??[]).filter(worker=>worker.liveness==="offline"||worker.liveness==="silent"),here=(facts.workers?.rows??[]).filter(worker=>worker.liveness==="ready"||worker.liveness==="working"||worker.liveness==="idle").length;
  if(gone.length>0)say("workers-missing",gone.some(worker=>worker.liveness==="offline"&&Math.min(worker.recordAgeSeconds??Infinity,worker.heartbeatAgeSeconds??Infinity)>=policy.findings.workerOfflineAlertSeconds)?"alert":"warn","fleet",{expected:gone.length+here,present:here,missing:gone.map(worker=>worker.origin).sort(compare).join(", ")});
  const wardens=new Map<string,FleetWorkerMemoryV1>(),staleSeconds=policy.findings.workerMemoryStaleSeconds,local=facts.memory?.local??null;

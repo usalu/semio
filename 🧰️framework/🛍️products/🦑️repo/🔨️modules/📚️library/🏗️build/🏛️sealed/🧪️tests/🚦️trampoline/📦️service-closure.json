@@ -1,0 +1,66 @@
+[
+  {
+    "args": [
+      "run",
+      "app:build"
+    ],
+    "kinds": [
+      "task",
+      "utility"
+    ]
+  },
+  {
+    "args": [
+      "exec",
+      "--projects=app"
+    ],
+    "kinds": [
+      "task",
+      "utility"
+    ]
+  },
+  {
+    "args": [
+      "run-many",
+      "--targets=build"
+    ],
+    "kinds": [
+      "runtime",
+      "utility"
+    ]
+  },
+  {
+    "args": [
+      "service",
+      "host",
+      "run"
+    ],
+    "kinds": [
+      "utility"
+    ]
+  },
+  {
+    "args": [
+      "service",
+      "host",
+      "status"
+    ],
+    "all": true
+  },
+  {
+    "args": [
+      "bench",
+      "run"
+    ],
+    "all": true
+  },
+  {
+    "args": [
+      "tools",
+      "list"
+    ],
+    "kinds": [
+      "runtime"
+    ]
+  }
+]

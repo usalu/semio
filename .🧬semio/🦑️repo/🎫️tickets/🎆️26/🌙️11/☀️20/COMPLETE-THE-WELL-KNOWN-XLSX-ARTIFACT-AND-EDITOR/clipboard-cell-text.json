@@ -1,0 +1,38 @@
+{
+  "cases": [
+    {
+      "json": "\"\"",
+      "text": ""
+    },
+    {
+      "json": "\"plain text\"",
+      "text": "plain text"
+    },
+    {
+      "json": "\"A\\tB\\nC\"",
+      "text": "A\tB\nC"
+    },
+    {
+      "json": "\"\\u00e4\"",
+      "text": "ä"
+    },
+    {
+      "json": "\"\\ud834\\udd1e\"",
+      "text": "𝄞"
+    },
+    {
+      "json": "\"雪😀\"",
+      "text": "雪😀"
+    },
+    {
+      "json": "\"a\\\"b\\\\c\"",
+      "text": "a\"b\\c"
+    }
+  ],
+  "cuts": [
+    0,
+    1,
+    2,
+    3
+  ]
+}

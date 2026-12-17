@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "maximumFrameBytes": 512,
+        "workerArgument": "--serve-supervisor-child-v1",
+        "pollMilliseconds": 25
+      }
+    },
+    "Birth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pid",
+        "startMs",
+        "bootAtMs"
+      ],
+      "properties": {
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "startMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "bootAtMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "Offer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "name",
+        "session",
+        "parent",
+        "commandSha256"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+        },
+        "session": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "parent": {
+          "$ref": "#/definitions/Birth"
+        },
+        "commandSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "Proof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "offer",
+        "supervisor"
+      ],
+      "properties": {
+        "offer": {
+          "$ref": "#/definitions/Offer"
+        },
+        "supervisor": {
+          "$ref": "#/definitions/Birth"
+        }
+      }
+    }
+  }
+}

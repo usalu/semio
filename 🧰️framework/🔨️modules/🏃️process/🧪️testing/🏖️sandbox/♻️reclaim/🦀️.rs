@@ -1,8 +1,6 @@
 //! ♻️ Counts and reclaims the shared session's test sandboxes.
 
-use super::{alive, number, physical, rows, text, Environment, SpawnCommand};
-#[cfg(target_os = "macos")]
-use semio_framework_image_detach as image_detach;
+use super::{alive, number, physical, rows, text, Environment};
 use serde_json::Value;
 use std::fs;
 use std::io;
@@ -64,70 +62,14 @@ fn authorized(home: &Path, root: &Path, env: Environment<'_>) -> bool {
             .map(|segments| root.join(rows(segments).iter().map(text).collect::<PathBuf>())).any(inside)
 }
 
-#[cfg(target_os = "macos")]
-fn detach_images(root: &Path, spawn_command: SpawnCommand) -> Option<()> {
-    let extensions = ["dmg", "sparseimage", "sparsebundle", "img", "cdr", "iso"];
-    let mut directories = vec![root.to_owned()];
-    let mut seen = 0;
-    let mut scan = false;
-    'tree: while let Some(directory) = directories.pop() {
-        for entry in fs::read_dir(directory).ok()? {
-            let entry = entry.ok()?;
-            seen += 1;
-            if seen > 20_000 || entry.path().extension().and_then(|value| value.to_str())
-                .is_some_and(|value| extensions.iter().any(|extension| value.eq_ignore_ascii_case(extension))) {
-                scan = true;
-                break 'tree;
-            }
-            if entry.file_type().ok()?.is_dir() { directories.push(entry.path()); }
-        }
-    }
-    if !scan { return Some(()); }
-    fn attached(spawn_command: SpawnCommand) -> Option<Vec<(PathBuf, String)>> {
-        use super::ancestry::output;
-        let (0, plist) = output(spawn_command("/usr/bin/hdiutil").args(["info", "-plist"]), None)? else { return None };
-        let (0, json) = output(spawn_command("/usr/bin/plutil").args(["-convert","json","-o","-","-"]), Some(plist))? else { return None };
-        let document: Value = serde_json::from_slice(&json).ok()?;
-        Some(document["images"].as_array()?.iter().filter_map(|row| {
-            let image = physical(Path::new(row["image-path"].as_str()?));
-            let mount = row["system-entities"].as_array()?.iter().find_map(|value| value["mount-point"].as_str())?;
-            Some((image, mount.to_owned()))
-        }).collect())
-    }
-    let mut images: Vec<_> = attached(spawn_command)?.into_iter().filter(|(image, mount)| image.starts_with(root) && physical(Path::new(mount)).starts_with(root)).collect();
-    images.sort_by_key(|(image, _)| std::cmp::Reverse(image.components().count()));
-    struct Spawned(SpawnCommand);
-    impl image_detach::Ports for Spawned {
-        fn run(&self, program: &str, args: &[String]) -> image_detach::Ran {
-            match super::ancestry::output(self.0(program).args(args), None) {
-                Some((status, stdout)) => image_detach::Ran { status: Some(status), stdout: String::from_utf8_lossy(&stdout).into_owned(), message: String::new() },
-                None => image_detach::Ran { status: None, stdout: String::new(), message: String::new() },
-            }
-        }
-    }
-    let ports = Spawned(spawn_command);
-    let root_text = root.to_string_lossy().into_owned();
-    for (image, mount) in images {
-        let image_text = image.to_string_lossy().into_owned();
-        let request = image_detach::Request { image: &image_text, mount: Some(&mount), device: None, device_attached_by_caller: false, root: Some(&root_text), force: image_detach::Force::Unheld };
-        let outcome = image_detach::detach(&ports, &request, None, &image_detach::real_path, &|| false);
-        if !outcome.detached && outcome.reason.as_deref() != Some("unlisted") && outcome.reason.as_deref() != Some("other-image") { return None; }
-    }
-    Some(())
-}
-
-#[cfg(not(target_os = "macos"))]
-fn detach_images(_: &Path, _: SpawnCommand) -> Option<()> { Some(()) }
-
-fn release(path: &Path, spawn_command: SpawnCommand) -> bool {
-    if detach_images(path, spawn_command).is_none() { return false; }
+fn release(path: &Path) -> bool {
     match fs::remove_dir_all(path) {
         Ok(()) => true,
         Err(error) => error.kind() == io::ErrorKind::NotFound,
     }
 }
 
-pub fn reclaim(root: &Path, home: &Path, time: u64, env: Environment<'_>, spawn_command: SpawnCommand) -> (usize, usize) {
+pub fn reclaim(root: &Path, home: &Path, time: u64, env: Environment<'_>) -> (usize, usize) {
     let metadata = match fs::symlink_metadata(home) {
         Ok(metadata) => metadata,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return (0, 0),
@@ -146,14 +88,14 @@ pub fn reclaim(root: &Path, home: &Path, time: u64, env: Environment<'_>, spawn_
         })();
         let directory_age = age(&metadata, time);
         let heartbeat_age = facts.as_ref().map_or(directory_age, |(_, metadata)| age(metadata, time));
-        if metadata.is_dir() && abandoned(facts.and_then(|(pid, _)| pid), directory_age, heartbeat_age, alive) && release(&path, spawn_command) {
+        if metadata.is_dir() && abandoned(facts.and_then(|(pid, _)| pid), directory_age, heartbeat_age, alive) && release(&path) {
             released += 1;
         } else {
             kept += 1;
         }
     }
     if kept == 0 {
-        if release(&real, spawn_command) { released += 1; } else { kept += 1; }
+        if release(&real) { released += 1; } else { kept += 1; }
     }
     (released, kept)
 }

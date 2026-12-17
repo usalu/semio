@@ -62,9 +62,6 @@
         },
         "exitCode": {
           "type": "integer"
-        },
-        "hostFreesBytes": {
-          "$ref": "#/$defs/bytes"
         }
       }
     },
@@ -85,8 +82,7 @@
             "escalate",
             "observe",
             "end",
-            "admission",
-            "image-level"
+            "admission"
           ]
         },
         "level": {
@@ -118,17 +114,6 @@
           "$ref": "#/$defs/step"
         },
         "reason": {
-          "type": "string"
-        },
-        "scope": {
-          "enum": [
-            "host",
-            "image",
-            "compact",
-            "grow"
-          ]
-        },
-        "image": {
           "type": "string"
         }
       },
@@ -195,22 +180,6 @@
             },
             "hysteresis": {
               "$ref": "#/$defs/rule"
-            },
-            "images": {
-              "type": "object",
-              "additionalProperties": false,
-              "minProperties": 1,
-              "properties": {
-                "soft": {
-                  "$ref": "#/$defs/rule"
-                },
-                "hard": {
-                  "$ref": "#/$defs/rule"
-                },
-                "hysteresis": {
-                  "$ref": "#/$defs/rule"
-                }
-              }
             }
           }
         },
@@ -234,15 +203,6 @@
               "$ref": "#/$defs/reclaim"
             },
             "hard": {
-              "$ref": "#/$defs/reclaim"
-            },
-            "image": {
-              "$ref": "#/$defs/reclaim"
-            },
-            "compact": {
-              "$ref": "#/$defs/reclaim"
-            },
-            "grow": {
               "$ref": "#/$defs/reclaim"
             }
           }
@@ -301,59 +261,6 @@
               "type": "array",
               "items": {
                 "$ref": "#/$defs/event"
-              }
-            }
-          }
-        },
-        "images": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "id",
-              "capacityBytes",
-              "startFreeBytes",
-              "startAllocatedBytes"
-            ],
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "capacityBytes": {
-                "$ref": "#/$defs/bytes"
-              },
-              "startFreeBytes": {
-                "$ref": "#/$defs/bytes"
-              },
-              "startAllocatedBytes": {
-                "$ref": "#/$defs/bytes"
-              },
-              "partition": {
-                "type": "string"
-              }
-            }
-          }
-        },
-        "imageChanges": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "atMs",
-              "id",
-              "deltaBytes"
-            ],
-            "properties": {
-              "atMs": {
-                "$ref": "#/$defs/step"
-              },
-              "id": {
-                "type": "string"
-              },
-              "deltaBytes": {
-                "type": "integer"
               }
             }
           }

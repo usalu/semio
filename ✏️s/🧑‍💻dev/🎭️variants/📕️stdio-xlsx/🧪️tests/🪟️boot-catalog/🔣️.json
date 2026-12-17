@@ -1,0 +1,117 @@
+{
+  "entries": [
+    {
+      "pluginId": "stdio",
+      "packageId": "semio:stdio",
+      "cratePath": "owner/stdio",
+      "packageName": "stdio",
+      "wasmOut": "stdio.wasm",
+      "directoryName": "stdio",
+      "role": "plugin",
+      "dependsOn": [],
+      "contributes": [],
+      "consumes": [],
+      "activationEvents": [],
+      "capabilities": [
+        "artifacts.write"
+      ]
+    },
+    {
+      "pluginId": "stdio-office",
+      "packageId": "semio:stdio-office",
+      "cratePath": "owner/stdio-office",
+      "packageName": "stdio-office",
+      "wasmOut": "xlsx_prototype.wasm",
+      "directoryName": "stdio-office",
+      "role": "plugin",
+      "dependsOn": [
+        "stdio"
+      ],
+      "contributes": [],
+      "consumes": [],
+      "activationEvents": [
+        "on-artifact-kind:s.stdio.xlsx"
+      ],
+      "capabilities": [
+        "artifacts.write"
+      ]
+    },
+    {
+      "pluginId": "other",
+      "packageId": "semio:other",
+      "cratePath": "owner/other",
+      "packageName": "other",
+      "wasmOut": "other.wasm",
+      "directoryName": "other",
+      "role": "plugin",
+      "dependsOn": [],
+      "contributes": [],
+      "consumes": [],
+      "activationEvents": [],
+      "capabilities": [
+        "artifacts.write"
+      ]
+    }
+  ],
+  "playgrounds": [
+    {
+      "variant": "stdio-xlsx",
+      "pluginId": "stdio-office",
+      "aliases": [],
+      "app": "s.stdio.xlsx@ecma-376/*#editor",
+      "cratePath": "hub/office/Cargo.toml",
+      "devContribution": "dev/stdio-xlsx.json",
+      "ports": {
+        "react": 6272,
+        "wgpu": 6372
+      },
+      "examples": [],
+      "engines": [],
+      "assets": []
+    }
+  ],
+  "session": {
+    "variant": "stdio-xlsx",
+    "registryPluginId": "stdio-office",
+    "defaultAppId": "s.stdio.xlsx@ecma-376/*#editor",
+    "hostMode": false,
+    "plugins": [
+      {
+        "pluginId": "stdio",
+        "moduleUrl": "/plugins/stdio/bridge.js",
+        "contributes": [],
+        "consumes": [],
+        "activationEvents": [],
+        "dependencies": []
+      },
+      {
+        "pluginId": "stdio-office",
+        "moduleUrl": "/plugins/stdio-office/bridge.js",
+        "contributes": [],
+        "consumes": [],
+        "activationEvents": [
+          "on-artifact-kind:s.stdio.xlsx"
+        ],
+        "dependencies": [
+          {
+            "pluginId": "stdio"
+          }
+        ]
+      }
+    ]
+  },
+  "descriptorApps": [
+    "s.stdio.xlsx@ecma-376/*#editor",
+    "s.stdio.xlsx@ecma-376/*#viewer",
+    "s.stdio.xlsx@ecma-376/strict#editor",
+    "s.stdio.xlsx@ecma-376/strict#viewer",
+    "s.stdio.xlsx@ecma-376/transitional#editor",
+    "s.stdio.xlsx@ecma-376/transitional#viewer"
+  ],
+  "browserPlayground": {
+    "variant": "stdio-xlsx",
+    "pluginId": "stdio-office",
+    "aliases": [],
+    "app": "s.stdio.xlsx@ecma-376/*#editor"
+  }
+}

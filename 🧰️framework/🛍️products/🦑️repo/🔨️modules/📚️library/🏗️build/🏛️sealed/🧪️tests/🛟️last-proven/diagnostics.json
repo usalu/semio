@@ -1,0 +1,28 @@
+{
+  "limit": 2,
+  "rows": [
+    {
+      "path": "src/first.ts",
+      "line": 4,
+      "column": 7,
+      "message": "Missing export target"
+    },
+    {
+      "path": "src/second.ts",
+      "line": 9,
+      "column": 2,
+      "message": "Invalid schema field"
+    },
+    {
+      "path": "src/third.ts",
+      "line": 3,
+      "column": 1,
+      "message": "More errors"
+    }
+  ],
+  "lines": [
+    "[implementation] src/first.ts:4:7 Missing export target",
+    "[implementation] src/second.ts:9:2 Invalid schema field",
+    "[implementation] 1 more file(s)"
+  ]
+}

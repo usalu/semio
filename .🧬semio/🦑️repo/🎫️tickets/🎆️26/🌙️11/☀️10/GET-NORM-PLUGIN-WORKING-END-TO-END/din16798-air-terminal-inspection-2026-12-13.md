@@ -1,0 +1,7 @@
+# DIN EN 16798-17 Air Inlet and Outlet Inspection
+
+[SmartLivingEPC D2.1, Table 17](https://www.smartlivingepc.eu/en/Project%20Results%20%20Documents/Deliverables/D2.1.pdf#page=96) identifies air inlet/outlet cleanliness, correct function, adequacy and occupant concerns under §6.4.2.6. The table marks these items for Method 1; the record does not assert which inspection method was performed.
+
+The optional inspection record stores inspected scope, cleanliness, operation, adequacy, occupant concerns or their documented absence, and the supporting reference. The bilingual editor supplies an absent-field group. The mechanical-system report provides observations as information only when complete; missing observations remain unverified, and findings are not converted into an automatic pass or failure. Typed edit paths, snapshot contracts, retained native admission and both SQLite paths preserve partial records.
+
+The neutral `air-terminals.tsv` includes complete, no-concern and incomplete observations. Independent SQLite/Ajv wire suite passed 43/43 tests (253 assertions) in `20261213T061517824Z-78877-3o5d10`; the red test before wire implementation was `20261213T061300146Z-74441-0g1yns`. All-family stock trace passed in `20261213T061517791Z-78876-9qytd6`. Ten modified Rust sources parsed in `20261213T061544798Z-79578-8torwl`. Native report, mutation and editor tests and hosted verification await the coordinated native lane.

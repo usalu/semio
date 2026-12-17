@@ -1,0 +1,54 @@
+{
+  "routes": [
+    {
+      "alias": "python3",
+      "override": "SEMIO_TOOL_PYTHON",
+      "arguments": [
+        "--version"
+      ],
+      "guard": "off"
+    },
+    {
+      "alias": "dotnet",
+      "override": "SEMIO_TOOL_DOTNET",
+      "arguments": [
+        "--version"
+      ],
+      "guard": "refuse"
+    }
+  ],
+  "argv": {
+    "python": [
+      "python3",
+      "-m",
+      "py_compile",
+      "worker.py"
+    ],
+    "tex": [
+      "tectonic",
+      "-X",
+      "compile",
+      "book/main.tex",
+      "--outdir",
+      "{out}",
+      "--keep-intermediates",
+      "--keep-logs"
+    ],
+    "dotnet": [
+      "dotnet",
+      "build",
+      "App.csproj",
+      "-c",
+      "Release",
+      "--nologo",
+      "-p:ProduceReferenceAssembly=true",
+      "-p:Deterministic=true",
+      "-p:DeterministicSourcePaths=false",
+      "-p:DebugType=none",
+      "-p:UseSharedCompilation=false",
+      "-p:BaseIntermediateOutputPath={out}/obj/",
+      "-p:OutDir={out}/bin/"
+    ]
+  },
+  "repoVerb": "cargo"
+}

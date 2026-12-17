@@ -1,0 +1,5 @@
+# Handle Scoped Operation Settlement
+
+The shared shell operation settle inventory now keys both early completion receipts and active waiters by the exact PluginWasmHandle object, instance ID and operation ID. One bounded inventory still enforces 32 waiters, 64 retained completions and the 30 second watchdog globally. The active, spawned and contributor subscriptions pass their emitting handles; the program dispatch and bounded chooser wait with their admitting handles. Handle reloads therefore cannot consume the previous runtime's colliding numeric completion.
+
+The language-neutral fixture drives tests for cross-handle ready receipts and simultaneous waiters, and checks global capacity and timeout. The chooser test asserts the exact admitted handle enters the ring. Red run 20261213T163245451Z-63220-70i3q8 failed before implementation because the scoped inventory was absent. The focused real-source suites passed 6/6 in repo capacity run 20261213T163337303Z-63838-erkjmi (512 MB). No broad build or browser was run for this change.

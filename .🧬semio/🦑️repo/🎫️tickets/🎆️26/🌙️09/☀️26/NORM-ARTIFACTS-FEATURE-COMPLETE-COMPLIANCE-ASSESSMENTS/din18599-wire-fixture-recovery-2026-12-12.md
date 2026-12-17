@@ -1,0 +1,7 @@
+# DIN 18599 wire fixture recovery
+
+The full wire test had 308 DIN 18599 role failures. Independent strict AJV found 212 snapshots missing required `thermalBridgeCorrection`; nine zone diffs lacked required `fanSchedule`. Admitted wires also differed from generated-reader canonical output: missing nullable `airTreatmentEvidence` and snapshot zone `fanSchedule`, and numeric spellings such as `21` where the schema says `number`. All 19 refused mutations are expected negative witnesses.
+
+The real Rust snapshot and diff owners declare the three affected fields as `Option`. A schema-driven generator staged 308 candidates using the same generated readers and canonical encoder as the standard test. Independent Python `Decimal` recursion verified every original value and array position, permitting only the three named added nulls; all candidate hashes were preflighted and rechecked immediately before each write. No schema or Rust source was changed. The 424-case DIN 18599 standard wire test passed 2,262 assertions in `20261212T063455552Z-45396-n0jvc0`. The first run had 423 passes and one 20.6-second host stall exceeding the five-second per-test timeout; its rerun finished in 2.86 seconds with a 60-second timeout.
+
+[Audit and candidate producer](audit-din18599-wire-errors.ts) · [Independent value and hash witness](verify-din18599-candidates.py) · [Guarded application](apply-din18599-candidates.py)

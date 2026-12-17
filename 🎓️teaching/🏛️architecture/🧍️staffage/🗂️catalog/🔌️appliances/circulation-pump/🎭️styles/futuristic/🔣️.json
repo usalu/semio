@@ -302,6 +302,163 @@
           "simplified": {"en": "Wide terminal face", "de": "Breite Klemmenfront"},
           "omitted": {"en": "Gasket grooves", "de": "Dichtungsnuten"}
         }
+      },
+      "500": {
+       "status": "authored",
+       "denominator": 500,
+       "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+       "geometry": {
+        "elevation": [{"id": "inlet-rear", "bone": "housing", "tone": 0.42, "swatch": "hull-lift", "role": "body", "filled": true, "z": 1.0, "penMm": 0.07, "kind": "poly", "points": [[0.003, -0.0099], [0.0145, -0.0214], [0.0415, -0.0214], [0.053, -0.0099], [0.053, 0.0089], [0.0415, 0.0204], [0.0145, 0.0204], [0.003, 0.0089]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.012, "z1": 0.0214}}, {"id": "inlet", "bone": "housing", "tone": 0.42, "swatch": "hull-lift", "role": "body", "filled": true, "z": 1.08, "penMm": 0.07, "kind": "poly", "points": [[-0.006, -0.012], [0.01, -0.028], [0.046, -0.028], [0.062, -0.012], [0.062, 0.011], [0.046, 0.027], [0.01, 0.027], [-0.006, 0.011]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0214, "z1": 0.0546}}, {"id": "inlet-face", "bone": "housing", "tone": 0.42, "swatch": "hull-lift", "role": "body", "filled": true, "z": 1.16, "penMm": 0.07, "kind": "poly", "points": [[0.003, -0.0099], [0.0145, -0.0214], [0.0415, -0.0214], [0.053, -0.0099], [0.053, 0.0089], [0.0415, 0.0204], [0.0145, 0.0204], [0.003, 0.0089]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0546, "z1": 0.064}}, {"id": "outlet-rear", "bone": "housing", "tone": 0.14, "swatch": "hull-deep", "role": "body", "filled": true, "z": 1.24, "penMm": 0.07, "kind": "poly", "points": [[0.1554, -0.012], [0.1662, -0.0228], [0.1948, -0.0228], [0.2056, -0.012], [0.2056, 0.012], [0.1948, 0.0228], [0.1662, 0.0228], [0.1554, 0.012]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.011, "z1": 0.0211}}, {"id": "outlet", "bone": "housing", "tone": 0.14, "swatch": "hull-deep", "role": "body", "filled": true, "z": 1.32, "penMm": 0.07, "kind": "poly", "points": [[0.147, -0.015], [0.162, -0.03], [0.199, -0.03], [0.214, -0.015], [0.214, 0.015], [0.199, 0.03], [0.162, 0.03], [0.147, 0.015]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0211, "z1": 0.0539}}, {"id": "outlet-face", "bone": "housing", "tone": 0.14, "swatch": "hull-deep", "role": "body", "filled": true, "z": 1.4, "penMm": 0.07, "kind": "poly", "points": [[0.1554, -0.012], [0.1662, -0.0228], [0.1948, -0.0228], [0.2056, -0.012], [0.2056, 0.012], [0.1948, 0.0228], [0.1662, 0.0228], [0.1554, 0.012]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0539, "z1": 0.064}}, {"id": "volute-rear", "bone": "housing", "tone": 0.26, "swatch": "hull", "role": "body", "filled": true, "z": 1.48, "penMm": 0.07, "kind": "poly", "points": [[0.0668, -0.0177], [0.087, -0.0378], [0.123, -0.0378], [0.1432, -0.0177], [0.1432, 0.0127], [0.123, 0.0328], [0.087, 0.0328], [0.0668, 0.0127]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.009, "z1": 0.0212}}, {"id": "volute", "bone": "housing", "tone": 0.26, "swatch": "hull", "role": "body", "filled": true, "z": 1.56, "penMm": 0.07, "kind": "poly", "points": [[0.052, -0.021], [0.08, -0.049], [0.13, -0.049], [0.158, -0.021], [0.158, 0.016], [0.13, 0.044], [0.08, 0.044], [0.052, 0.016]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0212, "z1": 0.0548}}, {"id": "volute-face", "bone": "housing", "tone": 0.26, "swatch": "hull", "role": "body", "filled": true, "z": 1.6400000000000001, "penMm": 0.07, "kind": "poly", "points": [[0.0668, -0.0177], [0.087, -0.0378], [0.123, -0.0378], [0.1432, -0.0177], [0.1432, 0.0127], [0.123, 0.0328], [0.087, 0.0328], [0.0668, 0.0127]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0548, "z1": 0.067}}, {"id": "motor-cap", "bone": "motor", "tone": 0.14, "swatch": "hull-deep", "role": "body", "filled": true, "z": 1.72, "penMm": 0.07, "kind": "poly", "points": [[-0.041, -0.02], [-0.021, -0.042], [0.02, -0.039], [0.041, -0.019], [0.042, 0.017], [0.018, 0.042], [-0.018, 0.039], [-0.042, 0.018]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.067, "z1": 0.013}}, {"id": "impeller-0", "bone": "rotor", "tone": 0.86, "swatch": "cyan", "role": "body", "filled": true, "z": 1.8, "penMm": 0.07, "kind": "poly", "points": [[0.031, 0.0], [0.0219, 0.0219], [0.0078, 0.0078], [0.011, 0.0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.064, "z1": 0.034}}, {"id": "impeller-1", "bone": "rotor", "tone": 0.86, "swatch": "cyan", "role": "body", "filled": true, "z": 1.88, "penMm": 0.07, "kind": "poly", "points": [[0.0219, 0.0219], [0.0, 0.031], [0.0, 0.011], [0.0078, 0.0078]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.064, "z1": 0.034}}, {"id": "impeller-2", "bone": "rotor", "tone": 0.86, "swatch": "cyan", "role": "body", "filled": true, "z": 1.96, "penMm": 0.07, "kind": "poly", "points": [[0.0, 0.031], [-0.0219, 0.0219], [-0.0078, 0.0078], [0.0, 0.011]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.064, "z1": 0.034}}, {"id": "impeller-3", "bone": "rotor", "tone": 0.86, "swatch": "cyan", "role": "body", "filled": true, "z": 2.04, "penMm": 0.07, "kind": "poly", "points": [[-0.0219, 0.0219], [-0.031, 0.0], [-0.011, 0.0], [-0.0078, 0.0078]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.064, "z1": 0.034}}, {"id": "impeller-4", "bone": "rotor", "tone": 0.86, "swatch": "cyan", "role": "body", "filled": true, "z": 2.12, "penMm": 0.07, "kind": "poly", "points": [[-0.031, 0.0], [-0.0219, -0.0219], [-0.0078, -0.0078], [-0.011, 0.0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.064, "z1": 0.034}}, {"id": "impeller-5", "bone": "rotor", "tone": 0.86, "swatch": "cyan", "role": "body", "filled": true, "z": 2.2, "penMm": 0.07, "kind": "poly", "points": [[-0.0219, -0.0219], [0.0, -0.031], [0.0, -0.011], [-0.0078, -0.0078]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.064, "z1": 0.034}}, {"id": "impeller-6", "bone": "rotor", "tone": 0.86, "swatch": "cyan", "role": "body", "filled": true, "z": 2.2800000000000002, "penMm": 0.07, "kind": "poly", "points": [[0.0, -0.031], [0.0219, -0.0219], [0.0078, -0.0078], [0.0, -0.011]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.064, "z1": 0.034}}, {"id": "impeller-7", "bone": "rotor", "tone": 0.86, "swatch": "cyan", "role": "body", "filled": true, "z": 2.3600000000000003, "penMm": 0.07, "kind": "poly", "points": [[0.0219, -0.0219], [0.031, 0.0], [0.011, 0.0], [0.0078, -0.0078]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.064, "z1": 0.034}}, {"id": "controller-rear", "bone": "terminal", "tone": 0.42, "swatch": "hull-lift", "role": "body", "filled": true, "z": 2.44, "penMm": 0.07, "kind": "poly", "points": [[0.0044, 0.0376], [-0.0064, 0.0268], [-0.0064, -0.0118], [0.0044, -0.0226], [0.0186, -0.0226], [0.0294, -0.0118], [0.0294, 0.0268], [0.0186, 0.0376]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.062, "z1": -0.0504}}, {"id": "controller", "bone": "terminal", "tone": 0.42, "swatch": "hull-lift", "role": "body", "filled": true, "z": 2.52, "penMm": 0.07, "kind": "poly", "points": [[0.003, 0.046], [-0.012, 0.031], [-0.012, -0.016], [0.003, -0.031], [0.02, -0.031], [0.035, -0.016], [0.035, 0.031], [0.02, 0.046]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0504, "z1": -0.0056}}, {"id": "controller-face", "bone": "terminal", "tone": 0.42, "swatch": "hull-lift", "role": "body", "filled": true, "z": 2.6, "penMm": 0.07, "kind": "poly", "points": [[0.0044, 0.0376], [-0.0064, 0.0268], [-0.0064, -0.0118], [0.0044, -0.0226], [0.0186, -0.0226], [0.0294, -0.0118], [0.0294, 0.0268], [0.0186, 0.0376]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0056, "z1": 0.006}}, {"id": "readout", "bone": "terminal", "tone": 0.6, "swatch": "holo", "role": "body", "filled": true, "z": 2.6799999999999997, "penMm": 0.07, "kind": "poly", "points": [[0.027, 0.033], [0.024, 0.03], [0.024, -0.014], [0.027, -0.017], [0.031, -0.017], [0.034, -0.014], [0.034, 0.03], [0.031, 0.033]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0632, "z1": -0.0608}}],
+        "front": [
+         {
+          "id": "volute",
+          "bone": "housing",
+          "role": "body",
+          "z": 5.004,
+          "filled": true,
+          "tone": 0.26,
+          "kind": "poly",
+          "points": [[0.024, 0.002], [0.052, 0.002], [0.067, 0.017], [0.067, 0.08], [0.052, 0.095], [0.024, 0.095], [0.009, 0.08], [0.009, 0.017]],
+          "closed": true,
+          "swatch": "hull",
+          "penMm": 0.07
+         },
+         {
+          "id": "inlet",
+          "bone": "housing",
+          "role": "body",
+          "z": 4.699,
+          "filled": true,
+          "tone": 0.4,
+          "kind": "poly",
+          "points": [[0.022, 0.023], [0.054, 0.023], [0.064, 0.033], [0.064, 0.068], [0.054, 0.078], [0.022, 0.078], [0.012, 0.068], [0.012, 0.033]],
+          "closed": true,
+          "swatch": "hull-lift",
+          "penMm": 0.07
+         },
+         {
+          "id": "outlet",
+          "bone": "housing",
+          "role": "body",
+          "z": 5.312,
+          "filled": true,
+          "tone": 0.14,
+          "kind": "poly",
+          "points": [[0.021, 0.021], [0.054, 0.021], [0.064, 0.031], [0.064, 0.071], [0.054, 0.081], [0.021, 0.081], [0.011, 0.071], [0.011, 0.031]],
+          "closed": true,
+          "swatch": "hull-deep",
+          "penMm": 0.07
+         },
+         {
+          "id": "motor-cap",
+          "bone": "motor",
+          "role": "body",
+          "z": 5.009,
+          "filled": true,
+          "tone": 0.14,
+          "kind": "poly",
+          "points": [[-0.055, 0.009], [0.001, 0.009], [0.013, 0.021], [0.013, 0.081], [0.001, 0.093], [-0.055, 0.093], [-0.067, 0.081], [-0.067, 0.021]],
+          "closed": true,
+          "swatch": "hull-deep",
+          "penMm": 0.07
+         },
+         {
+          "id": "controller",
+          "bone": "terminal",
+          "role": "body",
+          "z": 4.983,
+          "filled": true,
+          "tone": 0.4,
+          "kind": "poly",
+          "points": [[-0.054, 0.079], [-0.002, 0.079], [0.006, 0.087], [0.006, 0.118], [-0.002, 0.126], [-0.054, 0.126], [-0.062, 0.118], [-0.062, 0.087]],
+          "closed": true,
+          "swatch": "hull-lift",
+          "penMm": 0.07
+         }
+        ],
+        "plan": [
+         {
+          "id": "volute",
+          "bone": "housing",
+          "role": "body",
+          "z": 5.194,
+          "filled": true,
+          "tone": 0.26,
+          "kind": "poly",
+          "points": [[-0.037, 0.009], [0.039, 0.009], [0.054, 0.024], [0.054, 0.052], [0.039, 0.067], [-0.037, 0.067], [-0.052, 0.052], [-0.052, 0.024]],
+          "closed": true,
+          "swatch": "hull",
+          "penMm": 0.07
+         },
+         {
+          "id": "inlet",
+          "bone": "housing",
+          "role": "body",
+          "z": 5.205,
+          "filled": true,
+          "tone": 0.4,
+          "kind": "poly",
+          "points": [[-0.1, 0.012], [-0.052, 0.012], [-0.042, 0.022], [-0.042, 0.054], [-0.052, 0.064], [-0.1, 0.064], [-0.11, 0.054], [-0.11, 0.022]],
+          "closed": true,
+          "swatch": "hull-lift",
+          "penMm": 0.07
+         },
+         {
+          "id": "outlet",
+          "bone": "housing",
+          "role": "body",
+          "z": 5.21,
+          "filled": true,
+          "tone": 0.14,
+          "kind": "poly",
+          "points": [[0.053, 0.011], [0.1, 0.011], [0.11, 0.021], [0.11, 0.054], [0.1, 0.064], [0.053, 0.064], [0.043, 0.054], [0.043, 0.021]],
+          "closed": true,
+          "swatch": "hull-deep",
+          "penMm": 0.07
+         },
+         {
+          "id": "motor-cap",
+          "bone": "motor",
+          "role": "body",
+          "z": 5.213,
+          "filled": true,
+          "tone": 0.14,
+          "kind": "poly",
+          "points": [[-0.03, -0.067], [0.03, -0.067], [0.042, -0.055], [0.042, 0.001], [0.03, 0.013], [-0.03, 0.013], [-0.042, 0.001], [-0.042, -0.055]],
+          "closed": true,
+          "swatch": "hull-deep",
+          "penMm": 0.07
+         },
+         {
+          "id": "controller",
+          "bone": "terminal",
+          "role": "body",
+          "z": 5.423,
+          "filled": true,
+          "tone": 0.4,
+          "kind": "poly",
+          "points": [[-0.038, -0.062], [0.023, -0.062], [0.031, -0.054], [0.031, -0.002], [0.023, 0.006], [-0.038, 0.006], [-0.046, -0.002], [-0.046, -0.054]],
+          "closed": true,
+          "swatch": "hull-lift",
+          "penMm": 0.07
+         }
+        ]
+       },
+       "decisions": {
+        "essence": {
+         "en": "A navy glyph: chamfered volute between two ports, a deep motor cap with the cyan impeller glowing through it, a lifted controller on top.",
+         "de": "Eine marineblaue Glyphe: gefaste Spirale zwischen zwei Stutzen, eine tiefe Motorkappe, durch die das cyanfarbene Laufrad leuchtet, ein aufgehellter Regler obenauf."
+        },
+        "proportions": {
+         "en": "Extents of the styled body; chamfers of 8 to 15 mm; pen of 0.07 mm.",
+         "de": "Maße des Stilkörpers; Fasen von 8 bis 15 mm; Stift von 0,07 mm."
+        },
+        "simplified": {
+         "en": "One plate per module, all of role body; the impeller is the one light, in the side view.",
+         "de": "Eine Platte je Modul, alle in der Rolle Körper; das Laufrad ist das eine Licht, in der Seitenansicht."
+        },
+        "omitted": {"en": "The holo readout, seams, scanlines.", "de": "Die Holo-Anzeige, Fugen, Zeilenschraffur."}
+       }
       }
     },
     "volumes": {

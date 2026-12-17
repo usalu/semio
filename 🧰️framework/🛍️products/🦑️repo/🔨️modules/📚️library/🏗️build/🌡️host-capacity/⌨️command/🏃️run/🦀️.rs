@@ -93,6 +93,7 @@ pub fn clear_refusal(){LAST_REFUSAL.lock().unwrap_or_else(|poisoned|poisoned.int
 
 /// 🚫 The bilingual text of one refusal reason.
 fn refusal_text(reason:&str,path:&str,value:&str)->String{
+    if REFUSALS.get(reason).is_none(){return unrecorded_refusal(reason);}
     let say=|language:&str|REFUSALS[reason][language].as_str().expect("refusal text").replace("{path}",path).replace("{value}",value);
     format!("{} / {}",say("en"),say("de"))
 }
@@ -101,6 +102,11 @@ fn refusal_text(reason:&str,path:&str,value:&str)->String{
 pub fn unrecorded_refusal(site:&str)->String{
     if cfg!(test){panic!("unrecorded refusal at {site}");}
     format!("{} / {}",REFUSALS["unrecorded"]["en"].as_str().expect("refusal text").replace("{value}",site),REFUSALS["unrecorded"]["de"].as_str().expect("refusal text").replace("{value}",site))
+}
+
+/// 🏷️ Names the recorded refusal for diagnostics that do not carry paths or operands.
+pub fn refusal_code()->Option<&'static str>{
+    LAST_REFUSAL.lock().unwrap_or_else(|poisoned|poisoned.into_inner()).as_ref().map(|(reason,_,_)|*reason)
 }
 
 /// 🚫 Takes the bilingual reason the last [`tool_admission`] refused with, `None` when it did not refuse.

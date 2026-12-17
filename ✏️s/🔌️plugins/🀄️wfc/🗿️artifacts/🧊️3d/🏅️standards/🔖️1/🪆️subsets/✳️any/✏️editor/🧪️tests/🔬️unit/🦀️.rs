@@ -491,7 +491,7 @@ async fn streamed_live_fill_obeys_the_portable_revision_contract() {
             None => semio_plugin::ArtifactView::new(&document, &history),
         };
         let baseline = crate::editor::wfc3d::render_with_transient(preview::WFC_3D_PREVIEW_BODY, &doc, &cfg, &lane, &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).unwrap();
-        let payload = crate::editor::wfc3d::modes::edit::tools::fill::Wfc3dFillTickPayload { source_revision: source.clone(), assignments: document.slots.iter().map(|slot| (slot.id.clone(), Some(document.tiles[0].id.clone()))).collect(), contradiction: false, done: false, trace: Vec::new(), ..Default::default() };
+        let payload = crate::editor::wfc3d::modes::edit::tools::fill::Wfc3dFillTickPayload { source_revision: source.clone(), assignments: document.slots.iter().map(|slot| (slot.id.clone(), Some(document.tiles[0].id.clone()))).collect(), contradiction: false, done: false, trace: Vec::new() };
         let identity = semio_framework_tool_run::ToolRunIdentity::new(semio_framework_tool_run::ToolRunId { app_instance_id: 1, run: 9 }, source.try_into().unwrap_or([9;32]));
         let mut run = semio_plugin::ToolRunView::new("fill", identity, semio_framework_tool_run::ToolRunState::Running);
         run.payload = Some(semio_framework_value::factory::SharedOriginalStorage::from_cold(crate::editor::wfc3d::modes::edit::tools::fill::encode_fill_payload(&payload)));
@@ -549,7 +549,7 @@ fn finalized_fill_keeps_its_complete_payload_until_transient_handoff() {
 #[test]
 fn streamed_fill_wire_matches_native_codec_and_rejects_duplicate_members() {
     use crate::editor::wfc3d::modes::edit::tools::fill::{self, Wfc3dFillTickPayload, Wfc3dFillTraceEvent};
-    let payload = Wfc3dFillTickPayload { source_revision: vec![7; 32], assignments: [("a".into(), Some("tile".into())), ("b".into(), None)].into_iter().collect(), contradiction: false, done: true, trace: vec![Wfc3dFillTraceEvent { slot_id: "a".into(), tile_id: "tile".into(), discarded: false }], ..Default::default() };
+    let payload = Wfc3dFillTickPayload { source_revision: vec![7; 32], assignments: [("a".into(), Some("tile".into())), ("b".into(), None)].into_iter().collect(), contradiction: false, done: true, trace: vec![Wfc3dFillTraceEvent { slot_id: "a".into(), tile_id: "tile".into(), discarded: false }] };
     let bytes = fill::encode_fill_payload(&payload);
     assert_eq!(preview::decode_original_fill(std::io::Cursor::new(&bytes)), fill::decode_fill_payload(&bytes));
     let duplicate = br#"{"sourceRevision":[],"assignments":{"a":null,"a":null},"contradiction":false,"done":true}"#;

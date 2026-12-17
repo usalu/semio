@@ -1,13 +1,13 @@
 //! 🔎️ The doctor probes: each reads the live state of one area through the ports and never changes it; the repairs are the declared safe fixes the findings point at.
 //! @see ../🔎️probes/🟦️.ts
 
-use super::ports::{self, DiskImages};
+use super::ports;
 use crate::repo_cli::{capacity_observation, lease_status, session_store, tools};
 use semio_framework_repo_doctor::{capture::capture, redact_command, Json, Q, BUDGET};
 use std::{collections::{HashMap, HashSet}, fs, path::{Path, PathBuf}, sync::Arc, time::Duration};
 
 /// 🎛️ What every probe may touch: the checkout, the cancellation and the progress sink.
-pub struct Ctx { pub root: PathBuf, pub cancelled: Arc<dyn Fn() -> bool + Send + Sync>, pub progress: Arc<dyn Fn(&str) + Send + Sync>, pub images: Arc<dyn DiskImages> }
+pub struct Ctx { pub root: PathBuf, pub cancelled: Arc<dyn Fn() -> bool + Send + Sync>, pub progress: Arc<dyn Fn(&str) + Send + Sync> }
 
 /// 🎚️ What a probe knows besides the context: the processes earlier probes found, when it must stop and the areas the request named.
 pub struct Input { pub known: Vec<u64>, pub deadline_ms: u64, pub requested: Option<Vec<String>> }
@@ -44,12 +44,12 @@ fn pid_of(value: &Json) -> u64 { value.n() as u64 }
 
 /// 📜️ Every probe in the order the report lists them; phase 2 needs the pids phase 1 found.
 pub fn probes() -> Vec<Probe> {
-    vec![Probe { area: "replica", phase: 1, read: replica_probe }, Probe { area: "tools", phase: 2, read: tools_probe }, Probe { area: "storage", phase: 2, read: storage_probe }, Probe { area: "leases", phase: 1, read: leases_probe }, Probe { area: "capacity", phase: 1, read: capacity_probe }, Probe { area: "host", phase: 2, read: disk_arbitration_probe }, Probe { area: "sessions", phase: 2, read: sessions_probe }, Probe { area: "graph", phase: 2, read: graph_probe }, Probe { area: "dependencies", phase: 2, read: dependencies_probe }, Probe { area: "caches", phase: 2, read: caches_probe }, Probe { area: "processes", phase: 2, read: processes_probe }, Probe { area: "typecheck", phase: 2, read: typecheck_probe }]
+    vec![Probe { area: "replica", phase: 1, read: replica_probe }, Probe { area: "tools", phase: 2, read: tools_probe }, Probe { area: "storage", phase: 2, read: storage_probe }, Probe { area: "leases", phase: 1, read: leases_probe }, Probe { area: "capacity", phase: 1, read: capacity_probe }, Probe { area: "host", phase: 2, read: host_probe }, Probe { area: "sessions", phase: 2, read: sessions_probe }, Probe { area: "graph", phase: 2, read: graph_probe }, Probe { area: "dependencies", phase: 2, read: dependencies_probe }, Probe { area: "caches", phase: 2, read: caches_probe }, Probe { area: "processes", phase: 2, read: processes_probe }, Probe { area: "typecheck", phase: 2, read: typecheck_probe }]
 }
 
 /// 🧰️ Every declared repair by id.
 pub fn repairs() -> Vec<Repair> {
-    vec![Repair { id: "leases-registry", area: "leases", run: repair_leases }, Repair { id: "host-leaked-images", area: "host", run: repair_leaked_images }, Repair { id: "agent-sessions", area: "sessions", run: repair_sessions }, Repair { id: "caches-dead-publications", area: "caches", run: repair_caches }, Repair { id: "storage-images", area: "storage", run: repair_images }, Repair { id: "storage-grow", area: "storage", run: repair_grow }]
+    vec![Repair { id: "leases-registry", area: "leases", run: repair_leases }, Repair { id: "agent-sessions", area: "sessions", run: repair_sessions }, Repair { id: "caches-dead-publications", area: "caches", run: repair_caches }]
 }
 
 // 🔧️ tools
@@ -192,50 +192,18 @@ fn wasm_locks(root: &Path) -> Vec<Json> {
 
 fn entry(path: &Path) -> Option<fs::Metadata> { fs::symlink_metadata(path).ok() }
 
-#[cfg(unix)]
-fn device(facts: &fs::Metadata) -> u64 { std::os::unix::fs::MetadataExt::dev(facts) }
-#[cfg(not(unix))]
-fn device(_: &fs::Metadata) -> u64 { 0 }
-
 fn partition_directory(root: &Path, relative: &str) -> PathBuf { machine_state::path(root, relative.split('/'), &env) }
 
-fn partition(ctx: &Ctx, id: &str, row: &Json, inventory: Option<&Json>) -> Json {
+fn partition(ctx: &Ctx, id: &str, row: &Json) -> Json {
     let directory = partition_directory(&ctx.root, row.g("directory").s());
-    let platform = ports::platform();
-    let Some(outer) = entry(&directory) else { return Json::obj().with("id", Json::str(id)).with("state", Json::str("absent")).with("capacityBytes", Json::Null).with("freeBytes", Json::Null).with("imageBytes", Json::Null).with("backing", Json::str("none")).with("publication", Json::str("none")).with("publicationAgeSeconds", Json::Null).with("image", Json::str("none")) };
-    let receipt_path = directory.join("image.json");
-    let image = match entry(&receipt_path) { None => "none", Some(_) => if read_json(&receipt_path, 65536).is_some_and(|value| value.g("version").n() == 1.0) { "ok" } else { "damaged" } };
-    let mount = directory.join("m");
-    let backing_path = directory.join("fixed.dmg");
-    let backing = entry(&backing_path);
-    let directory_host = platform != "darwin";
-    let inner = entry(&mount);
-    let (mut state, mut capacity, mut free) = ("absent", None, None);
-    if directory_host { state = if inner.as_ref().is_some_and(fs::Metadata::is_dir) { "directory" } else { "absent" }; }
-    else if inner.as_ref().is_some_and(|inner| inner.is_dir() && device(inner) != device(&outer)) {
-        match ports::free_space(&mount, &cancelled(ctx)) { Some((total, available)) => { state = "mounted"; capacity = Some(total as f64); free = Some(available as f64); } None => state = "detached" }
-    } else if backing.is_some() { state = "detached"; }
-    let mut stranded = None;
-    if state == "detached" {
-        if let (Some(inventory), Ok(real)) = (inventory, fs::canonicalize(&directory)) {
-            if let Some((mounts, device)) = ports::attached(inventory, &real.join("fixed.dmg").to_string_lossy()) {
-                if !mounts.iter().any(|at| *at == real.join("m").to_string_lossy()) { state = "misplaced"; stranded = Some((mounts.join(", "), device)); }
-            }
-        }
-    }
+    let Some(_) = entry(&directory) else { return Json::obj().with("id", Json::str(id)).with("state", Json::str("absent")).with("publication", Json::str("none")).with("publicationAgeSeconds", Json::Null) };
     let residue = ["intent", "receipt"].into_iter().find(|name| directory.join(".publication").join(format!("{name}.json")).exists());
     let age = residue.map(|name| fs::metadata(directory.join(".publication").join(format!("{name}.json"))).ok().and_then(|facts| facts.modified().ok()).map_or(0.0, |time| ((ports::now() as f64 - millis(time)) / 1000.0).floor().max(0.0)));
-    let mut facts = Json::obj().with("id", Json::str(id)).with("state", Json::str(state));
-    if let Some((at, device)) = stranded { facts.set("attachedAt", if at.is_empty() { Json::Null } else { Json::str(at) }); facts.set("device", Json::str(device)); }
-    facts.with("capacityBytes", opt(capacity)).with("freeBytes", opt(free)).with("imageBytes", backing.as_ref().map_or(Json::Null, |facts| f(facts.len() as f64))).with("backing", Json::str(if directory_host { "none" } else if backing.is_some() { "present" } else { "missing" })).with("publication", Json::str(residue.unwrap_or("none"))).with("publicationAgeSeconds", opt(age)).with("image", Json::str(image))
-        .with("needBytes", if directory_host { Json::Null } else { row.g("needBytes").g(platform).clone() })
+    Json::obj().with("id", Json::str(id)).with("state", Json::str("directory")).with("publication", Json::str(residue.unwrap_or("none"))).with("publicationAgeSeconds", opt(age))
 }
 
-fn inventory(ctx: &Ctx) -> Option<Json> { if ctx.images.available() { ctx.images.inventory(&cancelled(ctx)).ok() } else { None } }
-
 fn read_storage(ctx: &Ctx) -> Json {
-    let inventory = inventory(ctx);
-    let rows: Vec<Json> = BUDGET.g("partitions").entries().iter().map(|(id, row)| partition(ctx, id, row, inventory.as_ref())).collect();
+    let rows: Vec<Json> = BUDGET.g("partitions").entries().iter().map(|(id, row)| partition(ctx, id, row)).collect();
     let mut host = machine_state::path(&ctx.root, [".cache"], &env);
     while !host.exists() && host.parent().is_some() { host = host.parent().unwrap().to_path_buf(); }
     let space = ports::free_space(&host, &cancelled(ctx));
@@ -245,76 +213,6 @@ fn read_storage(ctx: &Ctx) -> Json {
 }
 
 fn storage_probe(ctx: &Ctx, _: &Input) -> Read { Ok(Outcome::Sections(vec![("storage", read_storage(ctx))])) }
-
-fn image_plan(storage: &Json) -> Vec<(String, bool)> {
-    let mut plan: Vec<(String, bool)> = storage.g("partitions").as_array().iter().filter(|row| row.g("image").s() != "damaged" && matches!(row.g("state").s(), "misplaced" | "detached")).map(|row| (row.g("id").s().to_owned(), row.g("state").s() == "misplaced")).collect();
-    plan.sort_by_key(|(id, _)| id != "leases");
-    plan
-}
-
-fn repair_images(ctx: &Ctx, dry: bool) -> Result<RepairRun, String> {
-    if !ctx.images.available() { return Ok(RepairRun { removed: 0, bytes: 0, status: Some("unavailable"), reason: Some(format!("Not applicable on {}: its partitions are plain directories with no image to attach, so no image can be detached or misplaced / Nicht anwendbar auf {}: Die Partitionen sind gewöhnliche Verzeichnisse ohne einzuhängendes Image, daher kann kein Image ausgehängt oder fehlplatziert sein", ports::platform(), ports::platform())) }); }
-    let plan = image_plan(&read_storage(ctx));
-    if plan.is_empty() { return Ok(RepairRun { removed: 0, bytes: 0, status: Some("nothing"), reason: None }); }
-    if dry { return Ok(RepairRun { removed: plan.len() as u64, bytes: 0, status: None, reason: None }); }
-    let (mut repaired, mut notes, mut failures) = (0u64, Vec::<String>::new(), Vec::<String>::new());
-    let stop = cancelled(ctx);
-    for (id, _) in &plan {
-        if stop() { return Err("cancelled".into()); }
-        let result = (|| -> Result<&'static str, String> {
-            let real = fs::canonicalize(partition_directory(&ctx.root, BUDGET.g("partitions").g(id).g("directory").s())).map_err(|error| error.to_string())?;
-            if image_held(ctx, &real) { return Ok("busy"); }
-            let (image, mount) = (real.join("fixed.dmg"), real.join("m"));
-            let inventory = ctx.images.inventory(&stop)?;
-            if let Some((mounts, device)) = ports::attached(&inventory, &image.to_string_lossy()) {
-                if mounts.iter().any(|at| *at == mount.to_string_lossy()) { return Ok("settled"); }
-                ctx.images.detach(&image.to_string_lossy(), &device, false, &stop)?;
-            }
-            let (inner, outer) = (fs::symlink_metadata(&mount).map_err(|error| error.to_string())?, fs::symlink_metadata(&real).map_err(|error| error.to_string())?);
-            if !inner.is_dir() || device(&inner) != device(&outer) { return Err(format!("The mount point {} is not a plain, unmounted directory / Der Einhängepunkt {} ist kein gewöhnliches, nicht eingehängtes Verzeichnis", mount.display(), mount.display())); }
-            if let Some(names) = fs::read_dir(&mount).ok().map(|rows| rows.flatten().map(|row| row.file_name()).collect::<Vec<_>>()).filter(|names| !names.is_empty()) {
-                let stranded = real.join(format!("m-stranded-{}", ports::now()));
-                fs::create_dir_all(&stranded).map_err(|error| error.to_string())?;
-                for name in names { fs::rename(mount.join(&name), stranded.join(&name)).map_err(|error| error.to_string())?; }
-                notes.push(format!("{id}: content found in the bare mount point moved to {} / {id}: Inhalt im leeren Einhängepunkt nach {} verschoben", stranded.display(), stranded.display()));
-            }
-            ctx.images.attach(&image.to_string_lossy(), &mount.to_string_lossy(), &stop)?;
-            let after = ctx.images.inventory(&stop)?;
-            let mounted = fs::metadata(&mount).map(|facts| device(&facts) != device(&outer)).unwrap_or(false) && ports::attached(&after, &image.to_string_lossy()).is_some_and(|(mounts, _)| mounts.iter().any(|at| *at == mount.to_string_lossy()));
-            if mounted { Ok("done") } else { Err(format!("The image did not attach at {} / Das Image wurde nicht unter {} eingehängt", mount.display(), mount.display())) }
-        })();
-        match result {
-            Ok("done") => repaired += 1,
-            Ok("busy") => notes.push(format!("{id}: a reclaim or an opener holds the image / {id}: ein Reclaim oder eine Öffnung hält das Image")),
-            Ok(_) => {}
-            Err(error) => failures.push(format!("{id}: {}", error.lines().next().unwrap_or("").chars().take(200).collect::<String>())),
-        }
-    }
-    if !failures.is_empty() { let both = failures.join("; "); return Err(format!("{repaired} of {} images repaired, not repaired: {both} / {repaired} von {} Images repariert, nicht repariert: {both}", plan.len(), plan.len())); }
-    if repaired == 0 && !notes.is_empty() { return Ok(RepairRun { removed: 0, bytes: 0, status: Some("unavailable"), reason: Some(notes.join("; ")) }); }
-    Ok(RepairRun { removed: repaired, bytes: 0, status: None, reason: (!notes.is_empty()).then(|| notes.join("; ")) })
-}
-
-/// 🔒️ Whether a live process holds the image under a lease; the doctor never races a retirement, regrow or opener.
-fn image_held(ctx: &Ctx, directory: &Path) -> bool {
-    let lease = machine_state::path(&ctx.root, [".cache", "b", "l", "m", "data"], &env);
-    let Some(report) = lease_report(&lease, &cancelled(ctx)) else { return false };
-    let resource = format!("native-fixed-image:{}", directory.display());
-    report.g("holders").as_array().iter().chain(report.g("waiters").as_array()).any(|row| row.g("resource").s() == resource && session_store::alive(pid_of(row.g("pid"))))
-}
-
-fn repair_grow(ctx: &Ctx, dry: bool) -> Result<RepairRun, String> {
-    let rows = grow::images(ctx, dry)?;
-    if rows.is_empty() { return Ok(RepairRun { removed: 0, bytes: 0, status: Some("nothing"), reason: None }); }
-    if dry { return Ok(RepairRun { removed: rows.len() as u64, bytes: 0, status: None, reason: None }); }
-    let notes: Vec<String> = rows.iter().filter_map(|row| match row { grow::Row::Skipped { note, .. } | grow::Row::Failed { note, .. } => Some(note.clone()), grow::Row::Grown { .. } => None }).collect();
-    let (count, bytes) = rows.iter().fold((0u64, 0u64), |(count, bytes), row| match row { grow::Row::Grown { added_bytes, .. } => (count + 1, bytes + added_bytes), _ => (count, bytes) });
-    if count == 0 {
-        if let Some(grow::Row::Failed { note, .. }) = rows.iter().find(|row| matches!(row, grow::Row::Failed { .. })) { return Err(note.clone()); }
-        return Ok(RepairRun { removed: 0, bytes: 0, status: Some("unavailable"), reason: Some(notes.join("; ")) });
-    }
-    Ok(RepairRun { removed: count, bytes, status: None, reason: (!notes.is_empty()).then(|| notes.join("; ")) })
-}
 
 // 🔒️ leases
 
@@ -368,7 +266,7 @@ fn dead_tickets(directory: &Path) -> usize {
 
 fn leases_probe(ctx: &Ctx, _: &Input) -> Read {
     let directory = machine_state::path(&ctx.root, [".cache", "b", "l", "m", "data"], &env);
-    if !directory.exists() { return Ok(Outcome::Unavailable("The lease directory does not exist yet; the leases image was never attached".into())); }
+    if !directory.exists() { return Ok(Outcome::Unavailable("The lease directory does not exist yet; the leases directory was never created".into())); }
     let stop = cancelled(ctx);
     let Some(report) = lease_report(&directory, &stop) else { return Err("The lease observation did not finish".into()) };
     let name = |row: &Json| { let resource = row.g("resource").s(); if resource.is_empty() { format!("hash:{}", row.g("hash").s().chars().take(12).collect::<String>()) } else { resource.to_owned() } };
@@ -425,7 +323,7 @@ fn capacity_probe(ctx: &Ctx, _: &Input) -> Read {
     holders.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap().then(a.0.g("pid").n().partial_cmp(&b.0.g("pid").n()).unwrap()));
     let blocker = |id: &str| match holders.first() { None => ("-".to_owned(), "none"), Some((grant, megabytes)) => (format!("{} (pid {}, {} MB)", grant.g("label").as_str().unwrap_or(grant.g("operation").s()), semio_framework_repo_doctor::num(grant.g("pid").n()), semio_framework_repo_doctor::num(*megabytes)), if grant.g("id").s() == id { "self" } else { "other" }) };
     let reasons: HashMap<&str, &str> = evaluation.g("decisions").as_array().iter().map(|row| (row.g("id").s(), row.g("reason").s())).collect();
-    let host_facts = Json::obj().with("cores", host.g("cores").clone()).with("totalMegabytes", host.g("totalMegabytes").clone()).with("availableMegabytes", host.g("availableMegabytes").clone()).with("floorMegabytes", evaluation.g("floorMegabytes").clone()).with("pressure", host.g("pressure").clone()).with("swapUsedMegabytes", host.g("swapUsedMegabytes").clone()).with("swapOutMegabytesPerSecond", host.g("swapOutMegabytesPerSecond").clone()).with("load", host.g("load").clone()).with("openFiles", host.g("openFiles").clone()).with("openFilesMaximum", host.g("openFilesMaximum").clone()).with("attachedImages", host.g("attachedImages").clone()).with("governor", Json::str(if env("SEMIO_HOST_CAPACITY").as_deref() == Some("off") { "off" } else { "on" }));
+    let host_facts = Json::obj().with("cores", host.g("cores").clone()).with("totalMegabytes", host.g("totalMegabytes").clone()).with("availableMegabytes", host.g("availableMegabytes").clone()).with("floorMegabytes", evaluation.g("floorMegabytes").clone()).with("pressure", host.g("pressure").clone()).with("swapUsedMegabytes", host.g("swapUsedMegabytes").clone()).with("swapOutMegabytesPerSecond", host.g("swapOutMegabytesPerSecond").clone()).with("load", host.g("load").clone()).with("openFiles", host.g("openFiles").clone()).with("openFilesMaximum", host.g("openFilesMaximum").clone()).with("governor", Json::str(if env("SEMIO_HOST_CAPACITY").as_deref() == Some("off") { "off" } else { "on" }));
     let grant_rows: Vec<Json> = snapshot["grants"].as_array().into_iter().flatten().zip(&grants).map(|(raw, grant)| {
         let mut row = Json::obj().with("operation", grant.g("operation").clone()).with("pid", grant.g("pid").clone()).with("jobs", grant.g("jobs").clone()).with("reservedMegabytes", grant.g("reservedMegabytes").clone()).with("observedMegabytes", grant.g("observedMegabytes").clone()).with("heldSeconds", f(seconds(grant.g("admittedAtMs").n() as u64, now as f64)));
         if let Some(idle) = capacity_observation::idle(&ctx.root, raw, now).map(|value| Json::from_value(&value)).filter(|idle| idle.g("kind").s() == "orphaned") { row.set("orphaned", Json::obj().with("idleSeconds", f((idle.g("idleMilliseconds").n() / 1000.0).floor())).with("chargedMegabytes", idle.g("chargedMegabytes").clone())); }
@@ -433,26 +331,6 @@ fn capacity_probe(ctx: &Ctx, _: &Input) -> Read {
     }).collect();
     let waiter_rows: Vec<Json> = waiters.iter().map(|waiter| { let request = waiter.g("request"); let (text, holder) = blocker(request.g("id").s()); Json::obj().with("operation", request.g("operation").clone()).with("pid", waiter.g("pid").clone()).with("needMegabytes", f(request.g("fixedMegabytes").n() + request.g("minimumJobs").n() * request.g("perJobMegabytes").n())).with("waitedSeconds", f(seconds(waiter.g("arrivedAtMs").n() as u64, now as f64))).with("reason", Json::str(reasons.get(request.g("id").s()).copied().unwrap_or("queue-order"))).with("blocker", Json::Str(text)).with("holder", Json::str(holder)) }).collect();
     Ok(Outcome::Sections(vec![("host", host_facts), ("capacity", Json::obj().with("headroomMegabytes", evaluation.g("headroomMegabytes").clone()).with("grants", Json::Arr(grant_rows)).with("waiters", Json::Arr(waiter_rows)))]))
-}
-
-fn repair_leaked_images(ctx: &Ctx, dry: bool) -> Result<RepairRun, String> {
-    if !ctx.images.available() { return Ok(RepairRun { removed: 0, bytes: 0, status: Some("nothing"), reason: None }); }
-    let stop = cancelled(ctx);
-    let parent = machine_state::path(&ctx.root, [".cache", "test-sandbox"], &env);
-    let inventory = ctx.images.inventory(&stop)?;
-    let prefix = parent.to_string_lossy().into_owned();
-    let leaked: Vec<(String, String)> = inventory.g("images").as_array().iter().filter(|row| row.g("image-path").s().starts_with(&prefix)).filter_map(|row| {
-        let path = row.g("image-path").s();
-        let owner = Path::new(path).strip_prefix(&parent).ok()?.components().next()?.as_os_str().to_string_lossy().into_owned();
-        let pid = owner.split('-').next()?.parse::<u64>().ok()?;
-        if session_store::alive(pid) { return None; }
-        ports::attached(&inventory, path).map(|row| (path.to_owned(), row.1))
-    }).collect();
-    if leaked.is_empty() { return Ok(RepairRun { removed: 0, bytes: 0, status: Some("nothing"), reason: None }); }
-    if dry { return Ok(RepairRun { removed: leaked.len() as u64, bytes: 0, status: None, reason: None }); }
-    let mut detached = 0;
-    for (path, device) in &leaked { if stop() { return Err("cancelled".into()); } if ctx.images.detach(path, device, false, &stop).is_ok() { detached += 1; } }
-    Ok(if detached == 0 { RepairRun { removed: 0, bytes: 0, status: Some("nothing"), reason: None } } else { RepairRun { removed: detached, bytes: 0, status: None, reason: None } })
 }
 
 // 🪪️ sessions
@@ -505,7 +383,7 @@ fn newest_implementation(ctx: &Ctx) -> Option<f64> {
 
 fn graph_probe(ctx: &Ctx, _: &Input) -> Read {
     let mount = BUDGET.g("partitions").g("graph").g("directory").s().split('/').fold(ctx.root.clone(), |path, part| path.join(part)).join("m");
-    if !mount.exists() { return Ok(Outcome::Unavailable("The graph image is not attached or was never created".into())); }
+    if !mount.exists() { return Ok(Outcome::Unavailable("The graph directory was never created".into())); }
     let (store, now) = (mount.join("generations"), ports::now() as f64);
     let pointer_path = store.join("current.json");
     let Some(stat) = entry(&pointer_path) else { return Ok(Outcome::Sections(vec![("graph", Json::obj().with("pointer", Json::str("absent")).with("generation", Json::Null).with("manifest", Json::str("none")).with("owners", Json::Null).with("publishedAgeSeconds", Json::Null).with("implementationNewerSeconds", Json::Null))])) };
@@ -528,7 +406,7 @@ fn graph_probe(ctx: &Ctx, _: &Input) -> Read {
 
 fn dependencies_probe(ctx: &Ctx, _: &Input) -> Read {
     let mount = partition_directory(&ctx.root, BUDGET.g("partitions").g("dependencies").g("directory").s()).join("m");
-    if !mount.exists() { return Ok(Outcome::Unavailable("The dependency image is not attached or was never created".into())); }
+    if !mount.exists() { return Ok(Outcome::Unavailable("The dependency directory was never created".into())); }
     let request = serde_json::json!({"version": 1, "checkout": ctx.root.to_string_lossy(), "mount": mount.to_string_lossy(), "manager": null, "now": ports::now()});
     let stop = cancelled(ctx);
     let found = semio_framework_repo_dependency_facts::observe(&request, &stop)?;
@@ -632,13 +510,13 @@ fn retention_shape(record: &Json) -> bool {
 
 static LEDGER: std::sync::LazyLock<Json> = std::sync::LazyLock::new(|| Json::parse(include_str!("../../../⚡️caching/💾️storage/🧾️ledger/🔣️policy.json")).expect("authored cache ledger"));
 
-/// 🏠️ The home of a nested cache area of the ledger: its directory inside the mounted root of its partition; nothing for an unknown area or, where a partition is an attached image, while that image is not attached.
+/// 🏠️ The home of a nested cache area of the ledger: its directory inside the mounted root of its partition; nothing for an unknown area.
 fn fleet_area_home(ctx: &Ctx, id: &str) -> Option<PathBuf> {
     let area = LEDGER.g("areas").as_array().iter().find(|row| row.g("id").s() == id)?;
     if area.g("kind").s() != "nested" { return None; }
     let parent = partition_directory(&ctx.root, BUDGET.g("partitions").g(area.g("partition").s()).g("directory").as_str()?);
     let mount = parent.join("m");
-    if ports::platform() == "darwin" && entry(&mount).zip(entry(&parent)).is_none_or(|(inner, outer)| device(&inner) == device(&outer)) { return None; }
+    entry(&mount)?;
     Some(area.g("directory").as_str().map_or(mount.clone(), |relative| relative.split('/').fold(mount, |path, part| path.join(part))))
 }
 
@@ -717,16 +595,15 @@ fn processes_probe(ctx: &Ctx, input: &Input) -> Read {
     Ok(Outcome::Sections(vec![("processes", Json::Arr(rows.into_iter().cloned().collect()))]))
 }
 
-// 💿️ disk arbitration and 🔔️ event daemons (one process table, one host probe)
+// 🔔️ event daemons (one process table, one host probe)
 
-fn disk_arbitration_probe(ctx: &Ctx, _: &Input) -> Read {
+fn host_probe(ctx: &Ctx, _: &Input) -> Read {
     if ports::platform() != "darwin" { return Ok(Outcome::Sections(Vec::new())); }
     let stop = cancelled(ctx);
     let table = ports::processes(&stop)?;
     let platform = ports::platform();
     let mut sections = Vec::new();
-    if let Some(facts) = disk_arbitration::observe(platform, &ports::System, &table, &stop) { sections.push(("diskArbitration", facts)); }
-    if let Some(facts) = event_daemons::observe(platform, &table) { sections.push(("eventDaemons", facts)); }
+    if let Some(facts) = event_daemons::observe(platform, &table) { sections.push(("eventDaemons", facts)); sections.push(("changeRate", read_json(&ctx.root.join(".cache").join("f").join("replica-status.json"), 1 << 20).and_then(|status| change_rate::from_replica(&status, ports::now())).unwrap_or_else(|| change_rate::observe(&ctx.root, std::time::SystemTime::now(), &stop)))); }
     Ok(Outcome::Sections(sections))
 }
 
@@ -765,16 +642,11 @@ fn replica_probe(ctx: &Ctx, input: &Input) -> Read {
 
 #[path = "🌊️replica/🦀️.rs"]
 mod replica;
-#[path = "💿️disk-arbitration/🦀️.rs"]
-pub mod disk_arbitration;
 
 #[path = "🔔️event-daemons/🦀️.rs"]
 pub mod event_daemons;
-#[path = "💾️storage/📈️grow/🦀️.rs"]
-pub mod grow;
-#[cfg(test)]
-#[path = "💾️storage/🧪️tests/🦀️.rs"]
-mod storage_tests;
+#[path = "📈️change-rate/🦀️.rs"]
+pub mod change_rate;
 
 #[cfg(test)]
 #[path = "../🧪️tests/🔎️probes/🦀️.rs"]

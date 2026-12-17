@@ -7339,12 +7339,12 @@
       }
     ],
     "route": {
-      "target": "test-native-image-observation",
-      "suite": "native-image-observation",
+      "target": "test-native-directory-observation",
+      "suite": "native-directory-observation",
       "execution": "source",
       "observation": "freshness",
       "typechecks": false,
-      "entry": "{projectRoot}/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤫️silence/🧪️tests/🟦️.ts"
+      "entry": "{projectRoot}/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🧪️tests/🟦️.ts"
     }
   },
   "commandInputRoles": {

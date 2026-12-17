@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Wgpu Segmented Download Host Request",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "op",
+        "id",
+        "filename",
+        "mimeType"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "download-stream-open"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+        },
+        "filename": {
+          "type": "string"
+        },
+        "mimeType": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "op",
+        "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "enum": [
+            "download-stream-write",
+            "download-stream-close",
+            "download-stream-abort"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+        }
+      }
+    }
+  ]
+}

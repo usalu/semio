@@ -1,0 +1,225 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Issued canonical launcher Go suite planning",
+  "definitions": {
+    "Worker": {
+      "const": {
+        "argument": "--plan-owned-go-suite-v1",
+        "environment": "SEMIO_GO_SUITE_PLANNER",
+        "task": "@semio-tech/repo-launcher-go:test",
+        "module": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📦️packages/🐹️go",
+        "taxonomy": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json",
+        "moduleDirective": "module github.com/usalu/semio/repo/launcher",
+        "maximumRequestBytes": 8192,
+        "maximumOutputBytes": 1048576,
+        "maximumElapsedMilliseconds": 5000,
+        "maximumValidationNodes": 262144,
+        "unavailable": 75,
+        "cancelled": 130
+      }
+    },
+    "Digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "Holder": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,9}-[a-f0-9]{32}$"
+    },
+    "Coordinate": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[^\\x00-\\x1f\\x7f\\\\:]+$"
+    },
+    "Layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "testsDirectory",
+        "implementationFilename",
+        "packagesDirectory",
+        "languageDirectory",
+        "opaqueDirectoryNames",
+        "sourceDirectoryNames"
+      ],
+      "properties": {
+        "testsDirectory": {
+          "$ref": "#/definitions/Coordinate"
+        },
+        "implementationFilename": {
+          "$ref": "#/definitions/Coordinate"
+        },
+        "packagesDirectory": {
+          "$ref": "#/definitions/Coordinate"
+        },
+        "languageDirectory": {
+          "$ref": "#/definitions/Coordinate"
+        },
+        "opaqueDirectoryNames": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/Coordinate"
+          }
+        },
+        "sourceDirectoryNames": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/Coordinate"
+          }
+        }
+      }
+    },
+    "Binding": {
+      "oneOf": [
+        {
+          "$ref": "#/definitions/CheckoutBinding"
+        },
+        {
+          "$ref": "#/definitions/BuildBinding"
+        }
+      ]
+    },
+    "Package": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(\\.|\\./[^\\x00-\\x1f\\x7f\\\\:]+)$"
+    },
+    "Overlay": {
+      "type": "array",
+      "maxItems": 4096,
+      "uniqueItems": true,
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+          "$ref": "#/definitions/Coordinate"
+        }
+      }
+    },
+    "Request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "operation",
+        "binding",
+        "layout"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "operation": {
+          "const": "go-suite"
+        },
+        "binding": {
+          "$ref": "#/definitions/Binding"
+        },
+        "layout": {
+          "$ref": "#/definitions/Layout"
+        }
+      }
+    },
+    "Reply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "binding",
+        "packages",
+        "sourceReplacements",
+        "testReplacements"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "binding": {
+          "$ref": "#/definitions/Binding"
+        },
+        "packages": {
+          "type": "array",
+          "maxItems": 4096,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/Package"
+          }
+        },
+        "sourceReplacements": {
+          "$ref": "#/definitions/Overlay"
+        },
+        "testReplacements": {
+          "$ref": "#/definitions/Overlay"
+        }
+      }
+    },
+    "CheckoutBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "holder",
+        "task",
+        "module",
+        "sourceDigest",
+        "layoutDigest"
+      ],
+      "properties": {
+        "holder": {
+          "$ref": "#/definitions/Holder"
+        },
+        "task": {
+          "const": "@semio-tech/repo-launcher-go:test"
+        },
+        "module": {
+          "const": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📦️packages/🐹️go"
+        },
+        "sourceDigest": {
+          "$ref": "#/definitions/Digest"
+        },
+        "layoutDigest": {
+          "$ref": "#/definitions/Digest"
+        }
+      }
+    },
+    "BuildBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "holder",
+        "task",
+        "module",
+        "sourceDigest",
+        "layoutDigest"
+      ],
+      "properties": {
+        "holder": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "task": {
+          "const": "@semio-tech/repo-launcher-go:test"
+        },
+        "module": {
+          "const": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📦️packages/🐹️go"
+        },
+        "sourceDigest": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "layoutDigest": {
+          "$ref": "#/definitions/Digest"
+        }
+      }
+    }
+  },
+  "$ref": "#/definitions/Request"
+}

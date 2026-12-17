@@ -1,0 +1,5 @@
+# Chain Saw Preview Draft
+
+`chain-saw-preview.rs` stages reusable wire segments for both full-length oval guide-bar stations in the XZ plane, distinct timber and diamond chain roles, inward tooth marks, separate housing and handle, and their full-feed envelopes. It requires the full-bar preview envelope to equal the corrected planner loop envelope, and is not wired to an editor or schema. The installed bar is anchored at the housing bottom; its lower extent is housing bottom minus actual barLength.
+
+`chain-saw-preview-oracle.mjs` passed independent Three.js checks against both neutral cases. Their full bar spans are timber −0.31 to 0.14 m and diamond concrete −0.26 to 0.14 m, revealing lower collision space absent from the earlier abbreviated envelope. The planner owner has aligned its staged clearance geometry. A lower-nose obstacle case is still required near the corrected bottom before native acceptance. Pinned Rust syntax parsing passed; native typechecking, rendered preview and physical collision replay remain pending. No production files were changed.

@@ -29,7 +29,8 @@ test("the shipped duty shares are shares of one core and the cap keeps a slow wa
  const policy=HOST_WARDEN_POLICY_V1;
  expect(policy.dutyCalmBasisPoints).toBeGreaterThan(0);
  expect(policy.dutyCalmBasisPoints).toBeLessThan(policy.dutyTightBasisPoints);
- expect(policy.dutyTightBasisPoints).toBeLessThanOrEqual(5000);
+ expect(policy.dutyTightBasisPoints).toBeLessThanOrEqual(1000);
+ expect(policy.dutyCalmBasisPoints).toBeLessThanOrEqual(500);
  expect(policy.paceMaximumMilliseconds).toBeGreaterThanOrEqual(policy.calmMilliseconds);
  expect(policy.quietMilliseconds).toBeGreaterThanOrEqual(policy.calmMilliseconds);
  expect(policy.paceWindow).toBeGreaterThanOrEqual(1);

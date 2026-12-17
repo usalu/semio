@@ -1,0 +1,38 @@
+[
+  {
+    "instance": 0,
+    "kind": "image",
+    "format": "png",
+    "route": "signed-selected"
+  },
+  {
+    "instance": 0,
+    "kind": "image",
+    "format": "jpeg",
+    "route": "signed-selected"
+  },
+  {
+    "instance": 7,
+    "kind": "image",
+    "format": "png",
+    "route": "original"
+  },
+  {
+    "instance": 7,
+    "kind": "image",
+    "format": "jpeg",
+    "route": "original"
+  },
+  {
+    "instance": 7,
+    "kind": "path",
+    "format": "none",
+    "route": "bounded"
+  },
+  {
+    "instance": 0,
+    "kind": "path",
+    "format": "none",
+    "route": "bounded"
+  }
+]

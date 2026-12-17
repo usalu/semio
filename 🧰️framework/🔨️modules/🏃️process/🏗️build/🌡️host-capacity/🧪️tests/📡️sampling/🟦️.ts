@@ -2,7 +2,10 @@ import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {Database} from "bun:sqlite";
 import {freemem,totalmem} from "node:os";
+import Ajv from "ajv";
 import {formatHostCapacityErrorV1,readHostCapacityPolicyV1,resolveHostCapacityLanguageV1,type HostCommandRunnerV1} from "../../🟦️.ts";
+import {requireHostCapacityV1} from "../../📏️decision/🟦️.ts";
+import schema from "../../🧬️schema/🔣️.json";
 import {effectiveCgroupMemoryV1,observeTreeMegabytesV1,windowsCountersV1,parseDarwinCountersV1,parseLinuxCountersV1,parseProcessTableV1,readHostCountersV1,readHostSampleV1,reduceHostSampleV1,simulatedHostTotalV1,treeMegabytesV1,wholeHostProbeV1} from "../../📡️sampling/🟦️.ts";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
@@ -10,11 +13,11 @@ import fixture from "./🧫️fixtures/🔣️.json";
 const policy=readHostCapacityPolicyV1(decisionFixture.policy);
 
 test("macOS counters parse from vm_stat, vm.swapusage and the pressure level exactly",()=>{
- for(const item of fixture.darwin)expect(parseDarwinCountersV1(item.vmStat,item.swapUsage,item.pressureLevel,item.filesTable,item.imageInfo),item.name).toEqual(item.expect as never);
+ for(const item of fixture.darwin)expect(parseDarwinCountersV1(item.vmStat,item.swapUsage,item.pressureLevel,item.filesTable),item.name).toEqual(item.expect as never);
 });
 
 test("Windows counters are the native machine facts: free physical memory bounded by the free commit, everything else unknown",()=>{
- expect(windowsCountersV1({known:true,totalBytes:68719476736,availableBytes:35433480192,commitLimitBytes:85899345920,commitAvailableBytes:52613349376,loadPercent:48})).toEqual({availableBytes:35433480192,compressedBytes:null,constrainedBytes:null,swapUsedBytes:null,swappedOutBytes:null,pressureLevel:null,stallPercent:null,openFiles:null,openFilesMaximum:null,attachedImages:null});
+ expect(windowsCountersV1({known:true,totalBytes:68719476736,availableBytes:35433480192,commitLimitBytes:85899345920,commitAvailableBytes:52613349376,loadPercent:48})).toEqual({availableBytes:35433480192,compressedBytes:null,constrainedBytes:null,swapUsedBytes:null,swappedOutBytes:null,pressureLevel:null,stallPercent:null,openFiles:null,openFilesMaximum:null});
  expect(windowsCountersV1({known:true,totalBytes:17179869184,availableBytes:8589934592,commitLimitBytes:21474836480,commitAvailableBytes:1073741824,loadPercent:71}).availableBytes).toBe(1073741824);
 });
 
@@ -24,6 +27,11 @@ test("Linux counters parse from meminfo, vmstat, PSI and the cgroup v2 limit fil
 
 test("Counters reduce to one host sample: the worst of the platform level and the free share wins, the container limit caps the host and the swap rate needs a predecessor",()=>{
  for(const item of fixture.reduce)expect(reduceHostSampleV1(policy,{platform:item.platform as never,cores:item.cores,totalMegabytes:item.totalMegabytes,atMs:item.atMs,load:item.load},item.counters as never,item.previous??undefined),item.name).toEqual(item.expect as never);
+});
+
+test("Produced samples match the closed host schema and reject unknown fields",()=>{
+ const validate=new Ajv({strict:false}).compile({definitions:schema.definitions,$ref:"#/definitions/Host"});
+ for(const item of fixture.reduce){const sample=reduceHostSampleV1(policy,{platform:item.platform as never,cores:item.cores,totalMegabytes:item.totalMegabytes,atMs:item.atMs,load:item.load},item.counters as never,item.previous??undefined);expect(validate(sample),item.name).toBe(true);expect(()=>requireHostCapacityV1("Host",sample)).not.toThrow();const invalid={...sample,unknown:true};expect(validate(invalid),item.name).toBe(false);expect(()=>requireHostCapacityV1("Host",invalid)).toThrow();}
 });
 
 test("Declared scheduling memory preserves physical and cgroup pressure",()=>{
@@ -37,7 +45,7 @@ test("Declared scheduling memory preserves physical and cgroup pressure",()=>{
  for(const row of fixture.profilePressure){
   const counter=(value:number|null)=>value===null?null:value*1048576;
   const facts={platform:row.cgroup===null?"darwin" as const:"linux" as const,cores:4,totalMegabytes:8192,physicalMegabytes:32768,atMs:1000,load:null};
-  const sample=reduceHostSampleV1(policy,facts,{availableBytes:counter(row.available),compressedBytes:counter(row.compressed),constrainedBytes:counter(row.cgroup),swapUsedBytes:null,swappedOutBytes:null,pressureLevel:row.kernel as "normal"|"critical"|null,stallPercent:null,openFiles:null,openFilesMaximum:null,attachedImages:null});
+  const sample=reduceHostSampleV1(policy,facts,{availableBytes:counter(row.available),compressedBytes:counter(row.compressed),constrainedBytes:counter(row.cgroup),swapUsedBytes:null,swappedOutBytes:null,pressureLevel:row.kernel as "normal"|"critical"|null,stallPercent:null,openFiles:null,openFilesMaximum:null});
   expect(available.get(row.available,8192,row.cgroup),row.name).toEqual({value:row.expectedAvailable});
   expect(pressure.get(row.kernel,row.available,row.compressed,row.cgroup,basis.availableCriticalBasisPoints,basis.availableWarnBasisPoints,basis.compressedWarnBasisPoints,basis.compressedCriticalBasisPoints),row.name).toEqual({value:row.expectedPressure});
   expect(sample.availableMegabytes,row.name).toBe(row.expectedAvailable);
@@ -64,19 +72,19 @@ test("Every platform reads through injected ports, so Linux and Windows parse on
  const files=new Map<string,string>([["/proc/meminfo",fixture.linux[0]!.meminfo],["/proc/vmstat",fixture.linux[0]!.vmstat],["/proc/pressure/memory",fixture.linux[0]!.pressure!],["/sys/fs/cgroup/memory.max",fixture.linux[0]!.cgroupMaximum!],["/sys/fs/cgroup/memory.current",fixture.linux[0]!.cgroupCurrent!],["/proc/sys/fs/file-nr",fixture.linux[0]!.fileNr!]]);
  const counters=await readHostCountersV1({platform:"linux",run:async()=>{throw Error("no command expected");},read:async path=>files.get(path)??null});
  expect(counters).toEqual(fixture.linux[0]!.expect as never);
- const calls:string[]=[],run:HostCommandRunnerV1=async(command,args)=>{calls.push([command,...args].join(" "));return command==="vm_stat"?fixture.darwin[0]!.vmStat:command==="/usr/bin/hdiutil"?fixture.darwin[0]!.imageInfo!:args.includes("kern.num_files")?fixture.darwin[0]!.filesTable:args.includes("vm.swapusage")?fixture.darwin[0]!.swapUsage:fixture.darwin[0]!.pressureLevel;};
+ const calls:string[]=[],run:HostCommandRunnerV1=async(command,args)=>{calls.push([command,...args].join(" "));return command==="vm_stat"?fixture.darwin[0]!.vmStat:args.includes("kern.num_files")?fixture.darwin[0]!.filesTable:args.includes("vm.swapusage")?fixture.darwin[0]!.swapUsage:fixture.darwin[0]!.pressureLevel;};
  expect(await readHostCountersV1({platform:"darwin",run,read:async()=>null})).toEqual(fixture.darwin[0]!.expect as never);
- expect(calls.sort()).toEqual(["/usr/bin/hdiutil info","sysctl -n kern.memorystatus_vm_pressure_level","sysctl -n vm.swapusage","sysctl kern.num_files kern.maxfiles","vm_stat"]);
+ expect(calls.sort()).toEqual(["sysctl -n kern.memorystatus_vm_pressure_level","sysctl -n vm.swapusage","sysctl kern.num_files kern.maxfiles","vm_stat"]);
  expect(await observeTreeMegabytesV1(102,async()=>fixture.tree.table,"darwin",undefined,undefined,undefined,undefined,undefined,null)).toBe(22);
  expect(await observeTreeMegabytesV1(102,undefined,"win32",undefined,()=>undefined,"footprint",{memory:()=>({known:false,reason:"platform",call:"x",error:0,detail:"",text:{en:"x",de:"x"}}),processes:()=>({known:false,reason:"platform",call:"x",error:0,detail:"",text:{en:"x",de:"x"}})})).toBeNull();
 });
 
-test("The optional open file table and image count fall back to unknown when their probes fail, and never fail the sample",async()=>{
- const run:HostCommandRunnerV1=async(command,args)=>{if(command==="/usr/bin/hdiutil"||args.includes("kern.num_files"))throw Error("stalled");return command==="vm_stat"?fixture.darwin[0]!.vmStat:args.includes("vm.swapusage")?fixture.darwin[0]!.swapUsage:fixture.darwin[0]!.pressureLevel;};
- expect(await readHostCountersV1({platform:"darwin",run,read:async()=>null})).toMatchObject({openFiles:null,openFilesMaximum:null,attachedImages:null,availableBytes:fixture.darwin[0]!.expect.availableBytes});
+test("The optional open file table falls back to unknown when its probe fails, and never fail the sample",async()=>{
+ const run:HostCommandRunnerV1=async(command,args)=>{if(args.includes("kern.num_files"))throw Error("stalled");return command==="vm_stat"?fixture.darwin[0]!.vmStat:args.includes("vm.swapusage")?fixture.darwin[0]!.swapUsage:fixture.darwin[0]!.pressureLevel;};
+ expect(await readHostCountersV1({platform:"darwin",run,read:async()=>null})).toMatchObject({openFiles:null,openFilesMaximum:null,availableBytes:fixture.darwin[0]!.expect.availableBytes});
  const only=new Map<string,string>([["/proc/meminfo",fixture.linux[0]!.meminfo],["/proc/vmstat",fixture.linux[0]!.vmstat]]);
- expect(await readHostCountersV1({platform:"linux",run:async()=>"",read:async path=>only.get(path)??null})).toMatchObject({openFiles:null,openFilesMaximum:null,attachedImages:null});
- expect(await readHostCountersV1({platform:"win32",run:async()=>{throw Error("no command");},read:async()=>null,windows:{memory:()=>({known:false,reason:"platform",call:"x",error:0,detail:"",text:{en:"x",de:"x"}}),processes:()=>({known:false,reason:"platform",call:"x",error:0,detail:"",text:{en:"x",de:"x"}})},notify:()=>undefined})).toMatchObject({openFiles:null,openFilesMaximum:null,attachedImages:null,swapUsedBytes:null});
+ expect(await readHostCountersV1({platform:"linux",run:async()=>"",read:async path=>only.get(path)??null})).toMatchObject({openFiles:null,openFilesMaximum:null});
+ expect(await readHostCountersV1({platform:"win32",run:async()=>{throw Error("no command");},read:async()=>null,windows:{memory:()=>({known:false,reason:"platform",call:"x",error:0,detail:"",text:{en:"x",de:"x"}}),processes:()=>({known:false,reason:"platform",call:"x",error:0,detail:"",text:{en:"x",de:"x"}})},notify:()=>undefined})).toMatchObject({openFiles:null,openFilesMaximum:null,swapUsedBytes:null});
 });
 
 test("A missing Linux counter file fails closed",async()=>{
@@ -101,9 +109,6 @@ test.skipIf(process.platform!=="darwin")("macOS live sample is conservative agai
  const files=spawnSync("sysctl",["-n","kern.num_files"],{encoding:"utf8"}).stdout.trim(),maximum=spawnSync("sysctl",["-n","kern.maxfiles"],{encoding:"utf8"}).stdout.trim();
  expect(host.openFilesMaximum).toBe(Number(maximum));
  expect(Math.abs(host.openFiles!-Number(files))).toBeLessThan(Number(maximum)/20);
- const plist=spawnSync("/usr/bin/hdiutil",["info","-plist"],{encoding:"utf8"}).stdout,independent=Number(spawnSync("plutil",["-extract","images","raw","-o","-","-"],{input:plist,encoding:"utf8"}).stdout.trim());
- expect(Number.isFinite(independent)).toBe(true);
- expect(Math.abs(host.attachedImages!-independent),"attached images agree with plutil's count of hdiutil's plist").toBeLessThanOrEqual(1);
 });
 
 test("A simulated host total shrinks the host: total is the smaller size, the available memory is capped at it, malformed values mean the real host",async()=>{

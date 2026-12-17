@@ -419,8 +419,8 @@ Meters and building stores are device casts: `gas-meter`, `electricity-meter` an
 ## Tests and oracles
 
 ```
-repo exec -- bun node_modules/vitest/vitest.mjs run --configLoader native --config 🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🎚️config/🟦️.ts [filter…]     # library, from the repo root
-(cd 🎯️targets/⚛️react/📦️packages/🟦️typescript && repo exec -- bun <root>/node_modules/vitest/vitest.mjs run --configLoader native --config ../../🧪️tests/🎚️config/🟦️.ts)   # React target (its support reads the working directory)
+repo tools exec --light bun -- node_modules/vitest/vitest.mjs run --configLoader native --config 🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🎚️config/🟦️.ts [filter…]     # library, from the repo root
+(cd 🎯️targets/⚛️react/📦️packages/🟦️typescript && repo tools exec --light bun -- <root>/node_modules/vitest/vitest.mjs run --configLoader native --config ../../🧪️tests/🎚️config/🟦️.ts)   # React target (its support reads the working directory)
 ```
 
 The Python oracles (jsonschema, shapely, numpy, scipy, svgelements, PyMuPDF, pikepdf, pypdfium2, ezdxf, reportlab, PyAV, imageio-ffmpeg, ezdwg) run from wheels that `🧪️tests/🧰️support/🐍️oracles/uv.lock` pins with hashes for macOS, Linux and Windows, through the pinned `uv`; their environments live in the machine cache of the repo, never in the worktree. `🧪️tests/🧊️model-catalog` exports every asset and checks it with Khronos `gltf-validator`, three and assimp (about 8 minutes, 2.6 GB; `SEMIO_STAFFAGE_MODELS_DIR=<output of export-models>` makes it read a finished batch instead).

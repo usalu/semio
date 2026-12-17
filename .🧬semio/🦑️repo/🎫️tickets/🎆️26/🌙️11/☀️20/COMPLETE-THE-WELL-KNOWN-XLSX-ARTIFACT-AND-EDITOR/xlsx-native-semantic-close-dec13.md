@@ -1,0 +1,15 @@
+# XLSX Native Semantic Close Receiver
+
+December 13, 2026.
+
+The staged PagedOneItem receiver now consumes the typed semantic close quote. Its initial paid receipt captures the actual caller body, byte and item demand, work, authority, and original ledger, retirement recipient, and Work binding. Pending turns check the current grant and original issuer before using the stored quote. The scheduler's demand probe returns the fixed header or the resident quote without asking a child to select from a fabricated body. Direct Birth, ordinary receiving, and original-control receiving use distinct routes. On a completed turn, the next paid receipt replaces the settled request with the next selection when work remains, avoiding a separate clear and re-arm cycle. Terminal closure clears the receipt before the Store can release the owner. [Store and Replay patch](🗑️generated/array-close-store/store.patch).
+
+The staged PagedOneItem path and Replay recovery check returned progress against the actual caller grant. Central close selection can quote fresh delegated binding leases through the original cursor when the route has no pending callback. The sealed issuer path still needs an exact item quote for delegated admission. [Fresh binding projection](🗑️generated/array-close-store/binding-fresh.patch).
+
+## Evidence and limits
+
+- The reduced Rust receiver fixture passed in `20261213T223102655Z-35875-8zvzle`. It checks paid header admission, unchanged body and quote despite retry inputs, changed issuer and insufficient grant rejection, the direct Birth recovery flag, replacement of a settled receipt, and paid terminal clear. The fixture extracts the actual request type and verifies the source method structure. It models the native controller and child.
+- All four combined Rust candidates parsed, and the patch matched the live source preimages in `20261213T223102655Z-35876-gwjtux`. This was a read-only applicability check, with no production compile. The combined patch still needs the staged native grant, typed context migration, and binding item ports.
+- The concrete registration source compiled against a modeled trait and helper fixture in `20261213T222733021Z-33085-v1w8w3`. Three tests covered normal work, close item and authority selection, and original-control recovery. The direct original-close Birth helper is still incomplete. The staged effect-free slice refuses recovery where it has no retained Birth receipt and has outstanding publication and worksheet owner cases. [Registration report](🗑️generated/array-close-store/registration/REPORT.md). [Direct Birth candidates](🗑️generated/array-close-store/array-birth/store-close-birth.rs).
+
+No shared product files were changed. Recent fleet status showed zero ready workers, and local capacity showed about 4.73 GiB free under hard disk pressure. Replica trust was blocked at the previous authoritative check. Finish the genuine original-close Birth path, integrate the typed callers, compile the production Store and XLSX crates, and measure cancellation, Replay, paste, undo, redo, save and independent reopen on that revision.

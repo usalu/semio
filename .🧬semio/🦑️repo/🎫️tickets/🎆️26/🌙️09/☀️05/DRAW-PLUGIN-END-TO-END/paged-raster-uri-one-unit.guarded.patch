@@ -1,0 +1,50 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🎟️bridge/📄️paged.rs
+@@
+- pub fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
+-  if self.closing||self.failed{return Err(fault("png.paged-raster-uri-inactive"))}
+-  if let Some(uri)=&self.uri{return uri.demands(body)}
+-  let png=self.png.as_ref().ok_or_else(||fault("png.paged-raster-uri-source-missing"))?;
+-  if png.output_ready(){Ok(RetirementDemand{copy_bytes:size_of::<PagedBytes<{usize::MAX}>>()+size_of::<PagedPngUriWork<{usize::MAX}>>(),depth:1,..Default::default()})}else{png.demands(body)}
+- }
+- pub fn advance(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{
+-  if self.closing||self.failed{return Err(fault("png.paged-raster-uri-inactive"))}
+-  if let Some(uri)=&mut self.uri{return uri.advance(body,effect)}
+-  let demand=self.demands(body)?;let grant=effect.grant();
+-  let png=self.png.as_mut().ok_or_else(||fault("png.paged-raster-uri-source-missing"))?;
+-  if !png.output_ready(){return png.advance(body,effect)}
+-  if grant.maximum_items<2||!retained_clone_grant_admits(grant,demand)||effect.remaining_work_units()?<2||!effect.performed(2)?{return Ok(RetainedCloneStep::Progress(Default::default()))}
+-  let moved=png.take_output(grant);let Some((pages,mut progress))=moved.result?else{return Err(fault("png.paged-raster-uri-transfer-refused"))};
+-  progress.copied_items+=1;progress.copied_bytes+=size_of::<PagedPngUriWork<{usize::MAX}>>();
+-  match PagedPngUriWork::new(pages,self.maximum_uri_bytes){
+-   Ok(uri)=>{self.uri=Some(uri);Ok(RetainedCloneStep::Progress(progress))},
+-   Err((error,pages))=>{*self.pending=Some(pages);self.failed=true;Err(error.with_retained_progress(progress))}
+-  }
+- }
++ pub fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
++  if self.closing||self.failed{return Err(fault("png.paged-raster-uri-inactive"))}
++  if let Some(uri)=&self.uri{return uri.demands(body)}
++  if self.pending.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<PagedPngUriWork<{usize::MAX}>>(),depth:1,..Default::default()})}
++  let png=self.png.as_ref().ok_or_else(||fault("png.paged-raster-uri-source-missing"))?;
++  if png.output_ready(){Ok(RetirementDemand{copy_bytes:size_of::<PagedBytes<{usize::MAX}>>(),depth:1,..Default::default()})}else{png.demands(body)}
++ }
++ pub fn advance(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{
++  if self.closing||self.failed{return Err(fault("png.paged-raster-uri-inactive"))}
++  if let Some(uri)=&mut self.uri{return uri.advance(body,effect)}
++  let demand=self.demands(body)?;let grant=effect.grant();
++  if self.pending.is_some(){
++   if grant.maximum_items==0||!retained_clone_grant_admits(grant,demand)||effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}
++   let pages=self.pending.take().unwrap();
++   let progress=RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<PagedPngUriWork<{usize::MAX}>>(),..Default::default()};
++   return match PagedPngUriWork::new(pages,self.maximum_uri_bytes){
++    Ok(uri)=>{self.uri=Some(uri);Ok(RetainedCloneStep::Progress(progress))},
++    Err((error,pages))=>{*self.pending=Some(pages);self.failed=true;Err(error.with_retained_progress(progress))}
++   }
++  }
++  let png=self.png.as_mut().ok_or_else(||fault("png.paged-raster-uri-source-missing"))?;
++  if !png.output_ready(){return png.advance(body,effect)}
++  if grant.maximum_items==0||!retained_clone_grant_admits(grant,demand)||effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}
++  let moved=png.take_output(grant);let Some((pages,progress))=moved.result?else{return Err(fault("png.paged-raster-uri-transfer-refused"))};
++  *self.pending=Some(pages);Ok(RetainedCloneStep::Progress(progress))
++ }
+*** End Patch

@@ -1,0 +1,1 @@
+[{"name":"same owner","hostLive":true,"runLive":true,"same":true,"accept":true},{"name":"foreign run","hostLive":true,"runLive":true,"same":false,"accept":false},{"name":"closed host","hostLive":false,"runLive":true,"same":true,"accept":false},{"name":"closed run","hostLive":true,"runLive":false,"same":true,"accept":false}]

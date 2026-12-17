@@ -18,7 +18,7 @@ import corpusSchema from "./🧬️schema/🔣️.json";
 
 const MiB=1<<20,toolOf=(name:string)=>{const found=postLinkToolOfUnitV1({crate:POST_LINK_POLICY_V1.tools[name as keyof typeof POST_LINK_POLICY_V1.tools].crate,target:POST_LINK_POLICY_V1.target});if(!found)throw Error(name);return found;};
 const request=(tool:string,source:string):AdmitRequestV1=>({v:1,op:"admit",pass:"post-link",pid:1,crate:toolOf(tool).crate,package:tool,version:"",target:POST_LINK_POLICY_V1.target,crateTypes:["bin"],outDir:join(source,".."),extraFilename:"-app",source,manifestDir:"",primary:false,emitsLink:false,buildScriptOutDir:null,externs:[]});
-const rows=(key:string,peaks:readonly number[],lines:number):UnitObservationV1[]=>peaks.map((peak,index)=>({v:1,key,peakRssBytes:peak*MiB,outputBytes:1,wallMs:1,cpuMs:1,remainingMs:0,atMs:index+1,lines}));
+const rows=(key:string,peaks:readonly number[],lines:number):UnitObservationV1[]=>peaks.map((peak,index)=>({v:1,key,peakRssBytes:peak*MiB,peakChargedBytes:peak*MiB,pressured:false,outputBytes:1,wallMs:1,cpuMs:1,remainingMs:0,atMs:index+1,lines}));
 
 test("the corpus is closed and every grant equals the law, the fixture and the independent Python oracle",()=>{
  expect(new Ajv({strict:true}).validate(corpusSchema,corpus),"corpus schema").toBe(true);

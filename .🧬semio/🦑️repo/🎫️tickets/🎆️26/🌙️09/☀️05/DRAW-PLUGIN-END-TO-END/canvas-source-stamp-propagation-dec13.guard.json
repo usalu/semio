@@ -1,0 +1,17 @@
+{
+  "parent_sha256": "8f2ca02bc89f823d3cd784f903bbc0794c11ebdb7fd27c79cd3a5c731a45c7d6",
+  "requires_field_patch_sha256": "6500d36ee23c852395f06d20ed1906ed9ce12f816817f8d3514ada295bc06690",
+  "parent_paths": {
+    "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/📨️scene_slots/🦀️.rs": "c2bc6a11c4c8d84c951261431399ff4867641ddbca76316abce5dc5f9b1971af",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📥️source-acquire/🦀️.rs": "f3569f56f8d051aed3f68a896d963c5c02d5b520719051a953168a38285ab6c8",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📥️source-acquire/📤️custody/🦀️.rs": "96a4a00e14ecfe9ec5729802dfee09eef30538d853ad569ad67ec5a243736dc7",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📥️source-acquire/🪪️pointer/🦀️.rs": "baf7bc78b5d139d297e2cc0ebf56f4ad10f6e7fc77ccc47e52ce91283ca88207",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🏗️producer/🦀️.rs": "ffbfda19ed162469a44845fd8f49954f12fc41943d464b457263c3e654f319b4",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🤝️handoff/🦀️.rs": "00558196f47c9af0dbe6ea7f089024b30cff66ea1716427b8d8275e7482224d9",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🎬️canvas-frame-acceptance/🧰️preparation/🦀️.rs": "b930480fd03c3f3562c7bf074f51e837fcc16c7d64fe3ca53e52986e1fbde391",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/📥️source-acquire/🪪️pointer/📷️camera/🦀️.rs": "3afadd63aae61a4a61290a29f8343fec97fa69fe882dd12a9eb88d220bdc4827",
+    "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🏁️ui-state-and-presented-input/🦀️.rs": "ab92572faf2b48d8a39cac07b6f17fcbdedaeef3c2771d44efcb4eb32e45a08d",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🦀️.rs": "544fb3e9f98f0521c280219ac9626e238d6167d515a963b5a071bceb03a15c57"
+  },
+  "status": "experimental; tree incarnation required"
+}

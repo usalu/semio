@@ -1,0 +1,9 @@
+# Funded Mounted Canvas Payload Installation
+
+The [guarded candidate](🗑️generated/wgpu-canvas-mounted-payload-install-dec13.zip) moves an already funded Canvas payload and, for the first slot, its preallocated container into the retained frame output. It verifies the original window generation, retained slot and bounds before taking either owner. The first install spends the quoted two retained moves. Later installs use the existing aggregate and spend one. Insufficient grant, missing storage, stale identity, duplicate slots and sealed output leave the input owned by the caller. The move itself requires no allocation.
+
+The native harness used the exact staged frame output and payload code, the real framework original job caller and original allocation effect, and a painter/platform double. Three cases passed in `20261213T050301253Z-94951-6897k5`. Eight language-neutral handoff outcomes and their work receipts matched SQLite 3.50.4. The test established pointer identity after successful transfer and after refusals. It also checked both previous lifecycle cases covering hit ordering and raster acknowledgment. Harness SHA-256 `11c36aaf72d486b9efd511a11f26bf9a54fe45338b90f1c84d04e453a1cdde67`.
+
+The [coordinator comparison](🗑️generated/wgpu-canvas-mounted-payload-install-dec13-peer.zip) replayed 135,455 events and matched both base guards. Candidate SHA-256 `22170fe827417473d02a1c37bd797ed2fab37bad449237a3b2090261a2b997a1`. The stage extends the exact twelve-stage composed ancestors. No shared source changed.
+
+The [pre-paint ingress audit](canvas-prepaint-ingress-evidence-dec13.md) identified two integration dependencies. The retained scene host receives a grant without the original allocation effect, and existing document cursor resets must retire any pending producer before discarding the cursor. The handoff remains unlinked from mounted production rendering.

@@ -9,7 +9,7 @@ const directory=process.env.HC_DIRECTORY!,mode=process.env.HC_MODE!,hold=Number(
 const policy=readHostCapacityPolicyV1({...fixture.policy,wait:{...fixture.policy.wait,pollMilliseconds:20,progressMilliseconds:50,lockStaleMilliseconds:5000}});
 const request={id:newHostCapacityIdV1(),operation:"run",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:Number(process.env.HC_MEGABYTES??"64"),perJobMegabytes:0,cpuPerJob:1};
 const stop=new AbortController(),abortOn=process.env.HC_ABORT_ON,control={signal:AbortSignal.any([AbortSignal.timeout(timeout),stop.signal]),remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
-const host={version:1 as const,atMs:Date.now(),platform:"darwin" as const,cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:0};
+const host={version:1 as const,atMs:Date.now(),platform:"darwin" as const,cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760};
 const options={directory,policy,request,control,environment:process.env,sample:async()=>({host:{...host,atMs:Date.now()},swappedOutMegabytes:0}),write:(line:string)=>{process.stderr.write(line+"\n");if(abortOn!==undefined&&line.includes(abortOn))stop.abort();}};
 const report=async(handle:{id:string;adopted:boolean;inherited:boolean})=>{
  const row=JSON.parse(readFileSync(join(directory,"grants",handle.id+".json"),"utf8"));

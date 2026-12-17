@@ -1,0 +1,14 @@
+{
+ "hostMegabytes": 16384,
+ "thresholds": [
+  {"name": "first worker without a grant keeps the host share", "expected": 1638},
+  {"name": "first worker under a grant stays within its share (the 2048 MB grant of the livelock)", "grantMegabytes": 2048, "expected": 1433},
+  {"name": "a cut grant of 1403 MB is never exceeded by the threshold", "grantMegabytes": 1403, "measuredMegabytes": 1701, "expected": 982},
+  {"name": "a cut grant of 593 MB", "grantMegabytes": 593, "measuredMegabytes": 1701, "expected": 415},
+  {"name": "a large grant lets the measured need through", "grantMegabytes": 4000, "measuredMegabytes": 1954, "expected": 2443},
+  {"name": "a grant below the measured need caps the threshold", "grantMegabytes": 2000, "measuredMegabytes": 1954, "expected": 1400}
+ ],
+ "convergence": [
+  {"name": "a worker whose live set exceeds every grant it gets still hands over below the grant, never at the host share", "grants": [2048, 1403, 593], "heapMegabytes": 1701}
+ ]
+}

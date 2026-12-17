@@ -12,7 +12,7 @@ import decisionFixture from "../../🧫️fixtures/🔣️.json";
 const elastic={warmupMilliseconds:1000,convergeMilliseconds:1000,minimumObservations:3,marginMinimumMegabytes:256,riseFactor:2,riseWindowMilliseconds:5000,curveKeepBasisPoints:2500,regrowBasisPoints:10000,classKeepBasisPoints:1500,planPeakKeepBasisPoints:8000};
 const policy=readHostCapacityPolicyV1({...decisionFixture.policy,memory:{...decisionFixture.policy.memory,elastic},wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
 const roots:string[]=[];afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
-const host:HostSampleV1={version:1,atMs:0,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10};
+const host:HostSampleV1={version:1,atMs:0,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760};
 const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
 const read=(path:string)=>JSON.parse(readFileSync(path,"utf8")) as Record<string,unknown>;
 

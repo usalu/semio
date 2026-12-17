@@ -1,0 +1,75 @@
+[
+  {
+    "id": "unchanged",
+    "base": [
+      "a",
+      "b"
+    ],
+    "index": 0,
+    "expectedId": "a",
+    "accepted": true,
+    "after": [
+      "b"
+    ]
+  },
+  {
+    "id": "stale-reordered",
+    "base": [
+      "b",
+      "a"
+    ],
+    "index": 0,
+    "expectedId": "a",
+    "accepted": false,
+    "after": [
+      "b",
+      "a"
+    ]
+  },
+  {
+    "id": "target-removed",
+    "base": [
+      "b"
+    ],
+    "index": 0,
+    "expectedId": "a",
+    "accepted": false,
+    "after": [
+      "b"
+    ]
+  },
+  {
+    "id": "out-of-range",
+    "base": [],
+    "index": 0,
+    "expectedId": "a",
+    "accepted": false,
+    "after": []
+  },
+  {
+    "id": "duplicate-identity",
+    "base": [
+      "a",
+      "a"
+    ],
+    "index": 0,
+    "expectedId": "a",
+    "accepted": false,
+    "after": [
+      "a",
+      "a"
+    ]
+  },
+  {
+    "id": "empty-identity",
+    "base": [
+      ""
+    ],
+    "index": 0,
+    "expectedId": "",
+    "accepted": false,
+    "after": [
+      ""
+    ]
+  }
+]

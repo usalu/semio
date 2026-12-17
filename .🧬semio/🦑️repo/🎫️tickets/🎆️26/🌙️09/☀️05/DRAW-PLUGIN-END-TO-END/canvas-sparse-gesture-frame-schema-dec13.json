@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Canvas 2D Gesture Frame",
+  "description": "An ephemeral frame bound to the exact admitted Layers text. Invalid frames leave committed layers intact. Patches modify existing records in place. A frame containing patches requires unique, nonempty layer IDs throughout the admitted Layers array. Every segment in a full replacement and each sparse replacement must be a supported variant with finite geometry.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "baseHash",
+    "leading",
+    "patches",
+    "trailing"
+  ],
+  "properties": {
+    "kind": {
+      "const": "canvas-frame-v1"
+    },
+    "baseHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "leading": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/record"
+      }
+    },
+    "trailing": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/record"
+      }
+    },
+    "patches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "transform"
+            ]
+          },
+          {
+            "required": [
+              "segments"
+            ]
+          },
+          {
+            "required": [
+              "segmentEdits"
+            ]
+          }
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "transform": {
+            "type": "array",
+            "minItems": 6,
+            "maxItems": 6,
+            "items": {
+              "type": "number"
+            }
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "segmentEdits": {
+            "type": "array",
+            "description": "Replace unique in-range indices on the admitted base path. Each replacement preserves its segment kind.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "index",
+                "segment"
+              ],
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "segment": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "not": {
+          "required": [
+            "segments",
+            "segmentEdits"
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "record": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

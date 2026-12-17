@@ -9,6 +9,7 @@
         "ledgerStates": ["missing", "empty"],
         "targetPattern": "^[a-f0-9]{32}$",
         "recipe": "recipe.json",
+        "newTargetEntries": [".cargo-store.json", "recipe.json"],
         "maximumRecipeBytes": 262144,
         "profiles": [
           "prototype",

@@ -1,0 +1,29 @@
+[package]
+workspace = "../../../../../../../.."
+name = "process3d-edit-store"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Process3D editor store preparation"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+name = "process3d_edit_store"
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-diagnostic = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-native-owned = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-process-process3d-config = { workspace = true }
+semio-s-artifact-process-process3d-host = { workspace = true }
+semio-s-artifact-process-process3d-kit = { workspace = true }
+semio-s-artifact-process-process3d-model = { workspace = true }
+semio-s-artifact-process-process3d-mutations = { workspace = true }

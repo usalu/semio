@@ -1,0 +1,15 @@
+rung,pending,redirect
+Begin,1,0
+GrantedMounted,1,0
+InstanceOwner,1,0
+DocumentArchive,1,0
+OwnedStores,1,1
+RetainedFields,1,1
+ToolLeaseAdmission,1,1
+DocumentWindowAdmission,1,1
+CancellationSlots,1,1
+CancellationIssuer,1,1
+FinalBackings,1,1
+Uncovered,1,1
+OwnedStores,0,0
+Uncovered,0,0

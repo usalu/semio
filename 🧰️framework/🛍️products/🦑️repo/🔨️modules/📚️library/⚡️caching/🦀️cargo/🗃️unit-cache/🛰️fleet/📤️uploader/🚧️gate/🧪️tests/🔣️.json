@@ -1,0 +1,218 @@
+{
+ "policy": {
+  "retryBackoffMilliseconds": 15000,
+  "maximumBackoffMilliseconds": 300000,
+  "deniedMaximumBackoffMilliseconds": 3600000
+ },
+ "cases": [
+  {
+   "name": "denied refusals double up to the denied cap and a refusal inside its window changes nothing",
+   "steps": [
+    {
+     "signature": "a",
+     "reason": "denied",
+     "now": 0,
+     "until": 15000,
+     "attempts": 1
+    },
+    {
+     "signature": "a",
+     "reason": "denied",
+     "now": 15000,
+     "until": 45000,
+     "attempts": 2
+    },
+    {
+     "signature": "a",
+     "reason": "denied",
+     "now": 16000,
+     "until": 45000,
+     "attempts": 2
+    },
+    {
+     "signature": "a",
+     "reason": "denied",
+     "now": 45000,
+     "until": 105000,
+     "attempts": 3
+    },
+    {
+     "signature": "a",
+     "reason": "denied",
+     "now": 105000,
+     "until": 225000,
+     "attempts": 4
+    },
+    {
+     "signature": "a",
+     "reason": "denied",
+     "now": 225000,
+     "until": 465000,
+     "attempts": 5
+    },
+    {
+     "signature": "a",
+     "reason": "denied",
+     "now": 465000,
+     "until": 945000,
+     "attempts": 6
+    },
+    {
+     "signature": "a",
+     "reason": "denied",
+     "now": 945000,
+     "until": 1905000,
+     "attempts": 7
+    },
+    {
+     "signature": "a",
+     "reason": "denied",
+     "now": 1905000,
+     "until": 3825000,
+     "attempts": 8
+    },
+    {
+     "signature": "a",
+     "reason": "denied",
+     "now": 3825000,
+     "until": 7425000,
+     "attempts": 9
+    },
+    {
+     "signature": "a",
+     "reason": "denied",
+     "now": 7425000,
+     "until": 11025000,
+     "attempts": 10
+    },
+    {
+     "signature": "a",
+     "reason": "denied",
+     "now": 11025000,
+     "until": 14625000,
+     "attempts": 11
+    }
+   ]
+  },
+  {
+   "name": "down refusals double up to the general cap",
+   "steps": [
+    {
+     "signature": "a",
+     "reason": "down",
+     "now": 0,
+     "until": 15000,
+     "attempts": 1
+    },
+    {
+     "signature": "a",
+     "reason": "down",
+     "now": 15000,
+     "until": 45000,
+     "attempts": 2
+    },
+    {
+     "signature": "a",
+     "reason": "down",
+     "now": 45000,
+     "until": 105000,
+     "attempts": 3
+    },
+    {
+     "signature": "a",
+     "reason": "down",
+     "now": 105000,
+     "until": 225000,
+     "attempts": 4
+    },
+    {
+     "signature": "a",
+     "reason": "down",
+     "now": 225000,
+     "until": 465000,
+     "attempts": 5
+    },
+    {
+     "signature": "a",
+     "reason": "down",
+     "now": 465000,
+     "until": 765000,
+     "attempts": 6
+    },
+    {
+     "signature": "a",
+     "reason": "down",
+     "now": 765000,
+     "until": 1065000,
+     "attempts": 7
+    },
+    {
+     "signature": "a",
+     "reason": "down",
+     "now": 1065000,
+     "until": 1365000,
+     "attempts": 8
+    }
+   ]
+  },
+  {
+   "name": "a changed signature forgets the earlier refusals",
+   "steps": [
+    {
+     "signature": "a",
+     "reason": "denied",
+     "now": 0,
+     "until": 15000,
+     "attempts": 1
+    },
+    {
+     "signature": "a",
+     "reason": "denied",
+     "now": 15000,
+     "until": 45000,
+     "attempts": 2
+    },
+    {
+     "signature": "a",
+     "reason": "denied",
+     "now": 45000,
+     "until": 105000,
+     "attempts": 3
+    },
+    {
+     "signature": "b",
+     "reason": "denied",
+     "now": 45001,
+     "until": 60001,
+     "attempts": 1
+    }
+   ]
+  },
+  {
+   "name": "the gate waits for the latest of its reasons",
+   "steps": [
+    {
+     "signature": "a",
+     "reason": "down",
+     "now": 0,
+     "until": 15000,
+     "attempts": 1
+    },
+    {
+     "signature": "a",
+     "reason": "denied",
+     "now": 1,
+     "until": 15001,
+     "attempts": 1
+    },
+    {
+     "signature": "a",
+     "reason": "capacity",
+     "now": 2,
+     "until": 15002,
+     "attempts": 1
+    }
+   ]
+  }
+ ]
+}

@@ -3,7 +3,7 @@
   "platforms": [
     {
       "platform": "darwin",
-      "backend": "mounted-image"
+      "backend": "directory-partition"
     },
     {
       "platform": "linux",
@@ -130,7 +130,7 @@
     },
     {
       "entries": [
-        "fixed.dmg",
+        "fixed.dir",
         "m",
         "image.json",
         "usage"
@@ -159,4 +159,3 @@
     "forbiddenCall": "fsyncSync"
   }
 }
-                                                                                                                                                                                                                                      

@@ -1,0 +1,7 @@
+# WGPU catalog preimage and lifecycle recheck
+
+At this local read, both live and `/Users/ueli/.lv/o/3f08/st-agent-bcf783` exactly match the two staged patch preimages: browser-frame transport SHA-256 `424a9e0436a194a88decdd9c283666f60891d51cb735164eef6e2b817785d891`; generations/faults/hooks test SHA-256 `7b83309444a09afdf1a91d4ff967ce03943ac0de20d88fc113b7b2c5fd41f50e`. The prior Store parity report is an 08:31 cut; this check does not claim a current coordinator fold or a current browser build.
+
+The existing staged test checks that the latest of two boot-time snapshots is sent after boot, and checks a later empty update and closed forwarding. It uses direct mock snapshots: no document save, archive persistence, page reload, room authority, or actual host detach/rebind is exercised. The source transport carries lifecycle but no room identity. `browser-host/🟦️.ts:330–332,408–410` wires a local catalog to the transport; local catalog disposal at :336–340 closes its worker. Real room rebind semantics therefore need an explicit host/Store journey, not a transport-only test.
+
+`🗑️generated/hub-reopen/catalog-regression-test-lifecycle.patch` supersedes the earlier test patch against the same pinned test preimage. It retains both prior tests and adds close-before-boot, a late boot reply, a replacement transport with a distinct catalog, and a later superseding message. It tests instance isolation and queue cleanup, not real room rebinding or persistence. It is staged only: no Vitest, browser, build, source or overlay changes were run or made for this check.

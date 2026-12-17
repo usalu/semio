@@ -1,0 +1,152 @@
+[
+  {
+    "scope": "mandatory",
+    "source": "S-1",
+    "wave": 0.6,
+    "freeboard": 0.6,
+    "protection": "none",
+    "protection_source": "",
+    "route": "freeboard",
+    "status": "pass"
+  },
+  {
+    "scope": "mandatory",
+    "source": "S-1",
+    "wave": 0.6,
+    "freeboard": 0.59,
+    "protection": "roof",
+    "protection_source": "R-1",
+    "route": "freeboard",
+    "status": "fail"
+  },
+  {
+    "scope": "mandatory",
+    "source": "S-1",
+    "wave": 0.6,
+    "freeboard": 0,
+    "protection": "spillway",
+    "protection_source": "O-1",
+    "route": "freeboard",
+    "status": "fail"
+  },
+  {
+    "scope": "ordinary",
+    "source": "S-1",
+    "wave": 0.6,
+    "freeboard": 0.7,
+    "protection": "unconfirmed",
+    "protection_source": "",
+    "route": "freeboard",
+    "status": "pass"
+  },
+  {
+    "scope": "ordinary",
+    "source": "S-1",
+    "wave": 0.6,
+    "freeboard": 0.5,
+    "protection": "none",
+    "protection_source": "",
+    "route": "freeboard",
+    "status": "fail"
+  },
+  {
+    "scope": "ordinary",
+    "source": "S-1",
+    "wave": 0.6,
+    "freeboard": 0.5,
+    "protection": "roof",
+    "protection_source": "R-1",
+    "route": "roof",
+    "status": "pass"
+  },
+  {
+    "scope": "ordinary",
+    "source": "S-1",
+    "wave": 0.6,
+    "freeboard": 0.5,
+    "protection": "spillway",
+    "protection_source": "O-1",
+    "route": "spillway",
+    "status": "pass"
+  },
+  {
+    "scope": "ordinary",
+    "source": "S-1",
+    "wave": 0.6,
+    "freeboard": 0.5,
+    "protection": "inadequate",
+    "protection_source": "R-1",
+    "route": "protection",
+    "status": "fail"
+  },
+  {
+    "scope": "ordinary",
+    "source": "S-1",
+    "wave": 0.6,
+    "freeboard": 0.5,
+    "protection": "roof",
+    "protection_source": " ",
+    "route": "basis",
+    "status": "unverified"
+  },
+  {
+    "scope": "ordinary",
+    "source": "S-1",
+    "wave": 0.6,
+    "freeboard": 0.5,
+    "protection": "unconfirmed",
+    "protection_source": "",
+    "route": "basis",
+    "status": "unverified"
+  },
+  {
+    "scope": "unconfirmed",
+    "source": "S-1",
+    "wave": 0.6,
+    "freeboard": 0.7,
+    "protection": "none",
+    "protection_source": "",
+    "route": "basis",
+    "status": "unverified"
+  },
+  {
+    "scope": "ordinary",
+    "source": "",
+    "wave": 0.6,
+    "freeboard": 0.7,
+    "protection": "none",
+    "protection_source": "",
+    "route": "basis",
+    "status": "unverified"
+  },
+  {
+    "scope": "ordinary",
+    "source": "S-1",
+    "wave": null,
+    "freeboard": 0.7,
+    "protection": "none",
+    "protection_source": "",
+    "route": "basis",
+    "status": "unverified"
+  },
+  {
+    "scope": "ordinary",
+    "source": "S-1",
+    "wave": 0.6,
+    "freeboard": -0.1,
+    "protection": "none",
+    "protection_source": "",
+    "route": "basis",
+    "status": "unverified"
+  },
+  {
+    "scope": "mandatory",
+    "source": "S-1",
+    "wave": 0,
+    "freeboard": 0,
+    "protection": "none",
+    "protection_source": "",
+    "route": "freeboard",
+    "status": "info"
+  }
+]

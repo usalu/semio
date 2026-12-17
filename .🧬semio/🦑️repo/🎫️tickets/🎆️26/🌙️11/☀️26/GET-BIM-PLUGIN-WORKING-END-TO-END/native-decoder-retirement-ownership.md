@@ -1,0 +1,13 @@
+# Native decoder retirement ownership
+
+The managed launcher install `20261217T000758137Z-25851-v020bx` reached Rust compilation in source snapshot `58cc73c8a9bf`. It failed with E0433 and unresolved crate imports when Cargo compiled `🛬️decode/♻️retirement/🦀️.rs` as the root of `semio-framework-value-native-decoding-retirement`.
+
+The native decoder already includes retirement in its original module tree and exposes its control types through that tree. Its manifest also owns the existing `native-continuation` integration test, whose first import names the native decoder crate. The extra retirement manifest pointed directly at an internal module and independently registered the same integration test. The step-context manifest pulled the extra crate into the native launcher graph even though the step source did not use it.
+
+I removed the duplicate retirement package and project registration, the unused dependency from the step context and the corresponding lock edge and package. The existing decoder module, close implementation and continuation test stay under their original owner. The retirement registration was absent in the previously retained `c8a62457682e` capture.
+
+An independent `@iarna/toml` check parsed the live declarations and lock. It found the retirement continuation test under exactly `semio-framework-value-native-decoding`, zero duplicate project or manifest files, zero lock package or references for the duplicate name and zero such step-context dependencies. A new launcher install request started after these changes. The compiler result for the corrected tree is pending.
+
+The corrected decoder itself compiled in `20261217T003420734Z-68714-ugdj3b`, but the launcher then failed in the step package. Its crate root includes `job/⏱️context/🦀️.rs`, which in turn includes the owned receiver. These files are outside the step package directory and still named the disconnected crate in the captured checkout. The live shared context and typed-root sources subsequently switched back to the existing `semio_framework_value_native_owned::native_decoding` export. I updated the receiving integration test to use the same export. A re-read of all four observed source paths found no remaining old alias. The current fresh BIM attempt must still establish compiled and runtime behavior with newer source than `52465d0c05e8`.
+
+The later granted native launcher run `20261217T014326971Z-66292-ad2t5j` produced an actual `semio-framework-job-context-step` compiler artifact from `7a1e4fc220ed6f0e898cb05aafeb2176fcd7a2ff20d8ecfe47214ff918433879`, moving past the exact shared-source import failure. This is a compilation result for that crate, not yet a launcher publication or an executed store/dispatcher test.

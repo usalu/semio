@@ -1,0 +1,67 @@
+[package]
+name = "m3d13-mutations"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+
+[workspace]
+
+[lib]
+name = "semio_s_artifact_puzzle_3d_mutations"
+path = "lib.rs"
+
+[dependencies]
+semio-framework-pack-json = { path = "/home/deck/semio/🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust", features = [] }
+semio-framework-schema-state = { path = "/home/deck/semio/🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
+semio-os-command = { path = "/home/deck/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/📦️packages/🦀️rust" }
+semio-framework-diagnostic = { path = "/home/deck/semio/🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust", features = [] }
+semio-framework-dsl-record = { path = "/home/deck/semio/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust", features = [] }
+semio-framework-dsl-record-derive = { path = "/home/deck/semio/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust", features = [] }
+semio-os-kernel = { path = "/home/deck/semio/🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust", features = [] }
+semio-os-store-one-item = { path = "/home/deck/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📦️packages/🦀️rust" }
+semio-framework-schema-registry = { path = "/home/deck/semio/🧰️framework/🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust", features = [] }
+semio-ui-locale = { path = "/home/deck/semio/🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+semio-framework-value = { path = "/home/deck/semio/🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust", features = [] }
+semio-framework-value-derive = { path = "/home/deck/semio/🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust", features = [] }
+semio-s-artifact-puzzle-3d-diff = { path = "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust", features = [] }
+semio-s-artifact-puzzle-3d-model = { path = "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust", features = [] }
+semio-s-artifact-puzzle-3d-mutations-catalog = { path = "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📚️catalog/📦️packages/🦀️rust", features = [] }
+semio-s-artifact-puzzle-3d-mutations-object = { path = "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧊️object/📦️packages/🦀️rust", features = [] }
+semio-s-artifact-puzzle-3d-mutations-pose = { path = "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️pose/📦️packages/🦀️rust", features = [] }
+semio-s-artifact-puzzle-3d-mutations-reference = { path = "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖼️reference/📦️packages/🦀️rust", features = [] }
+semio-s-artifact-puzzle-3d-mutations-selection = { path = "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/📦️packages/🦀️rust", features = [] }
+semio-s-artifact-puzzle-3d-mutations-volume = { path = "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌍️volume/📦️packages/🦀️rust", features = [] }
+semio-s-artifact-puzzle-3d-mutations-vortex = { path = "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌀️vortex/📦️packages/🦀️rust", features = [] }
+serde = { version = "1.0.228", features = ["derive"], optional = true }
+semio-framework-replication = { path = "/home/deck/semio/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust" }
+
+[features]
+testing = ["dep:serde", "semio-s-artifact-puzzle-3d-model/testing", "semio-s-artifact-puzzle-3d-mutations-catalog/testing", "semio-s-artifact-puzzle-3d-mutations-object/testing", "semio-s-artifact-puzzle-3d-mutations-pose/testing", "semio-s-artifact-puzzle-3d-mutations-reference/testing", "semio-s-artifact-puzzle-3d-mutations-selection/testing", "semio-s-artifact-puzzle-3d-mutations-volume/testing", "semio-s-artifact-puzzle-3d-mutations-vortex/testing"]
+
+[dev-dependencies]
+semio-os-store-test-support = { path = "/home/deck/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
+semio-framework-async = { path = "/home/deck/semio/🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust", features = [] }
+semio-framework-async-macros = { path = "/home/deck/semio/🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust", features = [] }
+semio-os-kernel = { path = "/home/deck/semio/🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust", features = ["protocol-laws", "mutation-testing"] }
+semio-framework-pack-json = { path = "/home/deck/semio/🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust", features = [] }
+semio-s-artifact-puzzle-3d-model = { path = "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust", features = ["testing"] }
+semio-s-artifact-puzzle-3d-mutations-catalog = { path = "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📚️catalog/📦️packages/🦀️rust", features = ["testing"] }
+semio-s-artifact-puzzle-3d-mutations-object = { path = "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧊️object/📦️packages/🦀️rust", features = ["testing"] }
+semio-s-artifact-puzzle-3d-mutations-pose = { path = "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️pose/📦️packages/🦀️rust", features = ["testing"] }
+semio-s-artifact-puzzle-3d-mutations-reference = { path = "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖼️reference/📦️packages/🦀️rust", features = ["testing"] }
+semio-s-artifact-puzzle-3d-mutations-selection = { path = "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✋️selection/📦️packages/🦀️rust", features = ["testing"] }
+semio-s-artifact-puzzle-3d-mutations-volume = { path = "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌍️volume/📦️packages/🦀️rust", features = ["testing"] }
+semio-s-artifact-puzzle-3d-mutations-vortex = { path = "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌀️vortex/📦️packages/🦀️rust", features = ["testing"] }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = { version = "1.0.149", features = ["raw_value"] }
+semio-framework-schema-state = { path = "/home/deck/semio/🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
+semio-plugin = { path = "/home/deck/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust", features = [] }
+semio-os-spr = { path = "/home/deck/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📦️packages/🦀️rust" }
+semio-os-command = { path = "/home/deck/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/📦️packages/🦀️rust" }
+semio-framework-value-clone-source-testing = { path = "/home/deck/semio/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
+semio-framework-trace = { path = "/home/deck/semio/🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust", features = [] }
+
+[[test]]
+name = "retained-mutation"
+required-features = ["testing"]
+path = "/home/deck/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/🗑️generated/m3d13-wip/🧪️tests/🦀️.rs"

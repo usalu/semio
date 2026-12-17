@@ -1,0 +1,280 @@
+[
+  {
+    "id": "exact",
+    "grants": [
+      {
+        "id": "synthetic",
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      },
+      {
+        "id": "real",
+        "operation": "maintenance",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      }
+    ],
+    "expected": [
+      "real"
+    ]
+  },
+  {
+    "id": "reverse",
+    "grants": [
+      {
+        "id": "real",
+        "operation": "maintenance",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      },
+      {
+        "id": "synthetic",
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      }
+    ],
+    "expected": [
+      "real"
+    ]
+  },
+  {
+    "id": "different-boot",
+    "grants": [
+      {
+        "id": "synthetic",
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      },
+      {
+        "id": "real",
+        "operation": "maintenance",
+        "bootAtMs": 101,
+        "pid": 42,
+        "startMs": 50
+      }
+    ],
+    "expected": [
+      "synthetic",
+      "real"
+    ]
+  },
+  {
+    "id": "different-pid",
+    "grants": [
+      {
+        "id": "synthetic",
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      },
+      {
+        "id": "real",
+        "operation": "maintenance",
+        "bootAtMs": 100,
+        "pid": 43,
+        "startMs": 50
+      }
+    ],
+    "expected": [
+      "synthetic",
+      "real"
+    ]
+  },
+  {
+    "id": "different-start",
+    "grants": [
+      {
+        "id": "synthetic",
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      },
+      {
+        "id": "real",
+        "operation": "maintenance",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 51
+      }
+    ],
+    "expected": [
+      "synthetic",
+      "real"
+    ]
+  },
+  {
+    "id": "lent",
+    "grants": [
+      {
+        "id": "synthetic",
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      },
+      {
+        "id": "real",
+        "operation": "maintenance",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50,
+        "lentSinceMs": 70
+      }
+    ],
+    "expected": [
+      "synthetic",
+      "real"
+    ]
+  },
+  {
+    "id": "foreign-real",
+    "grants": [
+      {
+        "id": "synthetic",
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      },
+      {
+        "id": "real",
+        "operation": "maintenance",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50,
+        "foreign": {
+          "format": 9
+        }
+      }
+    ],
+    "expected": [
+      "synthetic",
+      "real"
+    ]
+  },
+  {
+    "id": "foreign-synthetic",
+    "grants": [
+      {
+        "id": "synthetic",
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50,
+        "foreign": {
+          "format": 9
+        }
+      },
+      {
+        "id": "real",
+        "operation": "maintenance",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      }
+    ],
+    "expected": [
+      "synthetic",
+      "real"
+    ]
+  },
+  {
+    "id": "multiple-synthetic",
+    "grants": [
+      {
+        "id": "synthetic",
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      },
+      {
+        "id": "synthetic2",
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      },
+      {
+        "id": "real",
+        "operation": "maintenance",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      }
+    ],
+    "expected": [
+      "real"
+    ]
+  },
+  {
+    "id": "only-synthetic",
+    "grants": [
+      {
+        "id": "synthetic",
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      }
+    ],
+    "expected": [
+      "synthetic"
+    ]
+  },
+  {
+    "id": "missing-start",
+    "grants": [
+      {
+        "id": "synthetic",
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": null
+      },
+      {
+        "id": "real",
+        "operation": "maintenance",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": null
+      }
+    ],
+    "expected": [
+      "synthetic",
+      "real"
+    ]
+  },
+  {
+    "id": "zero-boot",
+    "grants": [
+      {
+        "id": "synthetic",
+        "operation": "unadmitted-run",
+        "bootAtMs": 0,
+        "pid": 42,
+        "startMs": 50
+      },
+      {
+        "id": "real",
+        "operation": "maintenance",
+        "bootAtMs": 0,
+        "pid": 42,
+        "startMs": 50
+      }
+    ],
+    "expected": [
+      "real"
+    ]
+  }
+]

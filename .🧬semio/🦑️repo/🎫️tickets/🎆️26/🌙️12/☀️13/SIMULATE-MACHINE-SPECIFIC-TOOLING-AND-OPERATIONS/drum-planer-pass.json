@@ -1,0 +1,383 @@
+{
+  "units": "metres",
+  "cases": [
+    {
+      "id": "thicknesser-pass",
+      "kind": "thicknesser",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.18,
+          0.52,
+          0.032
+        ]
+      ],
+      "certifiedTimber": true,
+      "feed": [
+        -0.018,
+        0.538
+      ],
+      "occupied": [],
+      "accepted": true,
+      "tool": {
+        "radius": 0.035,
+        "width": 0.32,
+        "depth": 0.002,
+        "travel": 1.05,
+        "remainingWeb": 0.012,
+        "maximumDepth": 0.005,
+        "axisX": 0.09,
+        "bedHalfWidth": 0.2,
+        "baseSupport": 0.26,
+        "rollerOffsets": [
+          -0.082,
+          0.093
+        ],
+        "rollerRadius": 0.018,
+        "rollerWidth": 0.34,
+        "rollerTravel": 0.004,
+        "hoodClearance": 0.012,
+        "hoodHeight": 0.075,
+        "hoodWidth": 0.36,
+        "hoodLength": 0.13
+      },
+      "expected": {
+        "removed": 0.0001872,
+        "remaining": 0.0028079999999999997,
+        "faceZ": 0.03
+      }
+    },
+    {
+      "id": "jointer-pass",
+      "kind": "jointer",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.18,
+          0.52,
+          0.032
+        ]
+      ],
+      "certifiedTimber": true,
+      "feed": [
+        -0.015,
+        0.535
+      ],
+      "occupied": [],
+      "accepted": true,
+      "tool": {
+        "radius": 0.038,
+        "width": 0.2,
+        "depth": 0.0015,
+        "travel": 1.45,
+        "remainingWeb": 0.01,
+        "maximumDepth": 0.003,
+        "axisX": 0.09,
+        "bedHalfWidth": 0.135,
+        "tableClearance": 0.028,
+        "tableLengths": [
+          0.65,
+          0.67
+        ],
+        "minimumSupport": 0.07,
+        "fenceX": 0.18,
+        "fenceThickness": 0.016,
+        "fenceHeight": 0.105,
+        "guardOverhang": 0.027,
+        "guardHeight": 0.022,
+        "guardLength": 0.12
+      },
+      "expected": {
+        "removed": 0.0001404,
+        "remaining": 0.0028548,
+        "faceZ": 0.0015
+      }
+    },
+    {
+      "from": "thicknesser-pass",
+      "accepted": false,
+      "id": "material-refusal",
+      "certifiedTimber": false
+    },
+    {
+      "from": "thicknesser-pass",
+      "accepted": false,
+      "id": "partial-depth-overcut",
+      "tool": {
+        "depth": 0.006
+      }
+    },
+    {
+      "from": "thicknesser-pass",
+      "accepted": false,
+      "id": "narrow-cutter",
+      "tool": {
+        "width": 0.15
+      }
+    },
+    {
+      "from": "thicknesser-pass",
+      "accepted": false,
+      "id": "short-stock-loses-both-rollers",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.18,
+          0.14,
+          0.032
+        ]
+      ],
+      "feed": [
+        -0.02,
+        0.16
+      ]
+    },
+    {
+      "from": "thicknesser-pass",
+      "accepted": false,
+      "id": "rollers-do-not-cover-entry",
+      "tool": {
+        "rollerOffsets": [
+          -0.082,
+          0.007
+        ]
+      }
+    },
+    {
+      "from": "thicknesser-pass",
+      "accepted": false,
+      "id": "outfeed-roller-cannot-seat-on-planed-face",
+      "tool": {
+        "rollerTravel": 0.001
+      }
+    },
+    {
+      "from": "thicknesser-pass",
+      "accepted": false,
+      "id": "sets-stock-off-bed",
+      "tool": {
+        "bedHalfWidth": 0.08
+      }
+    },
+    {
+      "from": "thicknesser-pass",
+      "accepted": false,
+      "id": "missing-exit",
+      "feed": [
+        -0.02,
+        0.524
+      ]
+    },
+    {
+      "from": "thicknesser-pass",
+      "accepted": false,
+      "id": "guard-only-interference",
+      "occupied": [
+        [
+          [
+            0.26,
+            0.24,
+            0.08
+          ],
+          [
+            0.267,
+            0.25,
+            0.082
+          ]
+        ]
+      ]
+    },
+    {
+      "from": "thicknesser-pass",
+      "accepted": false,
+      "id": "roller-only-interference",
+      "occupied": [
+        [
+          [
+            0.254,
+            0.34,
+            0.047
+          ],
+          [
+            0.257,
+            0.36,
+            0.049
+          ]
+        ]
+      ]
+    },
+    {
+      "from": "thicknesser-pass",
+      "accepted": true,
+      "id": "retained-neighbor-clears-machine",
+      "occupied": [
+        [
+          [
+            0.32,
+            0.19,
+            0.04
+          ],
+          [
+            0.34,
+            0.21,
+            0.07
+          ]
+        ]
+      ],
+      "expected": {
+        "removed": 0.0001872,
+        "remaining": 0.0028079999999999997,
+        "faceZ": 0.03
+      }
+    },
+    {
+      "from": "jointer-pass",
+      "accepted": false,
+      "id": "bad-stock-type",
+      "certifiedTimber": false
+    },
+    {
+      "from": "jointer-pass",
+      "accepted": false,
+      "id": "no-fence-contact",
+      "tool": {
+        "fenceX": 0.181
+      }
+    },
+    {
+      "from": "jointer-pass",
+      "accepted": false,
+      "id": "unreached-underside",
+      "feed": [
+        -0.005,
+        0.535
+      ]
+    },
+    {
+      "from": "jointer-pass",
+      "accepted": false,
+      "id": "short-outfeed-table",
+      "tool": {
+        "tableLengths": [
+          0.045,
+          0.67
+        ]
+      }
+    },
+    {
+      "from": "jointer-pass",
+      "accepted": false,
+      "id": "narrow-slot-cutter-hits-table",
+      "tool": {
+        "tableClearance": 0.009
+      }
+    },
+    {
+      "from": "jointer-pass",
+      "accepted": false,
+      "id": "insufficient-lower-web",
+      "tool": {
+        "remainingWeb": 0.032
+      }
+    },
+    {
+      "from": "jointer-pass",
+      "accepted": false,
+      "id": "fence-only-interference",
+      "occupied": [
+        [
+          [
+            0.187,
+            0.23,
+            0.09
+          ],
+          [
+            0.191,
+            0.25,
+            0.102
+          ]
+        ]
+      ]
+    },
+    {
+      "from": "jointer-pass",
+      "accepted": false,
+      "id": "cutter-interference",
+      "occupied": [
+        [
+          [
+            0.072,
+            0.22,
+            -0.045
+          ],
+          [
+            0.08,
+            0.24,
+            -0.042
+          ]
+        ]
+      ]
+    },
+    {
+      "from": "jointer-pass",
+      "accepted": false,
+      "id": "too-much-outfeed",
+      "feed": [
+        -0.015,
+        1.5
+      ]
+    },
+    {
+      "from": "jointer-pass",
+      "accepted": true,
+      "id": "clear-below-machine",
+      "occupied": [
+        [
+          [
+            0.072,
+            0.22,
+            -0.09
+          ],
+          [
+            0.08,
+            0.24,
+            -0.084
+          ]
+        ]
+      ],
+      "expected": {
+        "removed": 0.0001404,
+        "remaining": 0.0028548,
+        "faceZ": 0.0015
+      }
+    },
+    {
+      "from": "jointer-pass",
+      "accepted": false,
+      "id": "lower-table-edge-collision",
+      "tool": {
+        "tableClearance": 0.02
+      }
+    },
+    {
+      "from": "jointer-pass",
+      "accepted": false,
+      "id": "fence-guard-does-not-cover-exposed-edge",
+      "tool": {
+        "fenceThickness": 0.007
+      }
+    }
+  ]
+}

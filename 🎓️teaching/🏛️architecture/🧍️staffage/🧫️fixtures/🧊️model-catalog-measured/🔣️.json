@@ -1,0 +1,9 @@
+{
+ "description": "Disk in megabytes a real export of the whole asset peaked at (files and ZIP, not consumed), measured with export-size.ts; the estimate of a unit never falls below it, and the sandbox of a test holds 1000.",
+ "sandboxMegabytes": 1000,
+ "assets": {
+  "vacuum-cleaner": 53,
+  "barista": 184,
+  "used-washbasin-vanity": 44
+ }
+}

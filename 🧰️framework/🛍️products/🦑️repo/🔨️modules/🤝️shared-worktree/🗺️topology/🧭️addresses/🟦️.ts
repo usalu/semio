@@ -1,3 +1,4 @@
+import{renderMessageV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {randomUUID} from "node:crypto";
 import {mkdir,readFile,readdir,rename,rm,stat,writeFile} from "node:fs/promises";
 import {basename,dirname,join} from "node:path";
@@ -36,9 +37,7 @@ export function fleetNameV1(origin:string):string{
 
 /** 🗣️ A message of `📖️texts` in one language; a missing key or variable is an error. */
 export function fleetAddressTextV1(language:FleetAddressLanguageV1,key:string,variables:Readonly<Record<string,string|number>>={}):string{
- const message=(texts.messages as Readonly<Record<string,Readonly<Record<FleetAddressLanguageV1,string>>>>)[key];
- if(message===undefined)throw Error(`Declared fleet address message required: ${key}`);
- return message[language].replace(/\{([a-z0-9]+)\}/gu,(_,name:string)=>{const value=variables[name];if(value===undefined)throw Error(`Fleet address message variable missing: ${name}`);return String(value);});
+ return renderMessageV1((texts.messages as Readonly<Record<string,Readonly<Record<FleetAddressLanguageV1,string>>>>),key,language,variables);
 }
 
 const quad=(address:string):readonly number[]|undefined=>{

@@ -42,11 +42,11 @@
       "name": "an unknown sibling entry of the receiver still refuses shell removal and stays",
       "receiver": "p",
       "files": {},
-      "siblings": {"m-stranded-1": "foreign", "fixed.dmg.partial": "x"},
+      "siblings": {"m-stranded-1": "foreign", "fixed.dir.partial": "x"},
       "readOnlyRoot": false,
       "stamp": 1,
       "quarantine": null,
-      "receiverEntriesAfterQuarantine": ["fixed.dmg.partial", "m", "m-stranded-1"],
+      "receiverEntriesAfterQuarantine": ["fixed.dir.partial", "m", "m-stranded-1"],
       "rootEntriesAfterQuarantine": [],
       "removeShell": "refused"
     }

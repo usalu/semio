@@ -1,0 +1,30 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🦀️.rs
+@@ -161,10 +161,12 @@
+            self.owners.image_uri=Some(uri);self.image_at=0;self.phase=22;
+        }else{
+            let maximum=effect.remaining_work_units().map_err(|_|"SVG PNG work refused")?;
++           let before=effect.performed_work();
+            let result=worker.advance(PAGE,&mut effect.reborrow(grant,maximum).map_err(|_|"SVG PNG effect refused")?);
+            let progress=match &result{Ok(step)=>step.progress(),Err(error)=>error.retained_progress()};
+            work.consume_child(progress)?;
+            result.map_err(|_|"SVG PNG encoding failed")?;
++           if progress==RetainedCloneProgress::default()&&effect.performed_work()==before{return Ok(false)}
+        }
+    }
+    22 => {
+@@ -255,9 +257,12 @@
+         advance_original_scene(cx, idle, |work, effect| {
+             if let Err(error) = &demand { return SceneUnit { result: Err(DocumentSceneError::Refused(error.clone())), cpu: 0, semantic: 0, stop: true }; }
+             if let Err(error) = status { return SceneUnit { result: Err(DocumentSceneError::literal(error)), cpu: 0, semantic: 0, stop: true }; }
++            let child_phase=self.phase==21&&self.pending.at==self.pending.len;
++            let before=self.work;
+             let result = self.advance_step(&mut Storage::Original(work, effect)).map_err(DocumentSceneError::literal);
+-            work.note_source(true);
+-            SceneUnit { result: result.map(|()| self.progress()), cpu: 1, semantic: 0, stop: true }
++            let performed=!child_phase||self.work!=before||result.is_err();
++            if performed{work.note_source(true);}
++            SceneUnit { result: result.map(|()| self.progress()), cpu: u64::from(performed), semantic: 0, stop: true }
+         }).result?;
+         if before == cx.fuel_remaining() { break; }
+     }

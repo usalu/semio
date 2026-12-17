@@ -1,0 +1,17 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts
+@@ -102,14 +102,6 @@
+ export function meshRegisterReplicaV1(platform?: MeshPlatformV1, home?: string): boolean;
+ /** 🔁️ Restarts the replica daemon of this machine. */
+ export function meshRestartReplicaV1(platform?: MeshPlatformV1): MeshRowV1;
+-/** 🗄️ What a rebaseline kept under `.cache/f/lost/`. */
+-export function meshLostFactsV1(worktree: string, policy?: MeshRowV1): MeshRowV1 | null;
+-/** 🔌️ Removes the pause switch of the replica of this worktree. */
+-export function meshSyncOnV1(platform?: MeshPlatformV1): MeshRowV1;
+-/** 🧭️ The bytes of the rebaseline marker. */
+-export function meshRebaselineMarkerV1(atMs: number, policy?: MeshRowV1): string;
+-/** 🔄️ Marks (or with `cancel` unmarks) this worktree for a receive-only rebaseline and restarts the replica. */
+-export function meshRebaselineV1(cancel: boolean, platform?: MeshPlatformV1, nowMs?: number, restart?: (platform?: MeshPlatformV1) => MeshRowV1): MeshRowV1;
+ /** 📦️ The bytes of the adoption stream of this directory. */
+ export function meshAdoptStreamV1(directory: string): Generator<Uint8Array>;
+ /** 📥️ Adopts the code of `digest` from `stream`. */

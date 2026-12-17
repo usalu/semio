@@ -1,0 +1,7 @@
+# Background cache collection and tool repair
+
+Hard-pressure Warden collection encountered a tool setup loop while disk headroom blocked ISO pack generation. The Warden child obtains `SEMIO_CACHE_BACKGROUND=1` from `graphCollectorEnvironmentV1` through `runDiskWatermarkReclaimV1`. Previously every non-dry `repo cache gc`, including background and area-scoped calls, verified the whole registered tool selection except Bazel and invoked whole-selection repair on any failure. Thus unrelated Tectonic repair could occupy the pressure collector after reclaim.
+
+The tool-pins owner now checks only already-declared Cargo pin presence for background collection, reports in English and German that full tool verification and repair is deferred, and returns a failure if known pins are missing. It does not invoke registry verification or repair. Foreground collection retains its previous full check and repair behavior. This is a source change; no daemon was restarted or active GC process modified.
+
+The new neutral cases and independent Python oracle failed on the previous behavior (`20261212T111809567Z-39091-eukr42`), then the complete tool-pins suite passed 11 tests (`20261212T111854561Z-41324-l8ohez`). The existing Warden child test was extended to assert the background flag on real spawned child environments and passed (`20261212T111938148Z-44204-kwkg1k`). A missing pin remains a reported failure requiring later foreground repair; the fix does not claim that existing broken tooling is repaired.

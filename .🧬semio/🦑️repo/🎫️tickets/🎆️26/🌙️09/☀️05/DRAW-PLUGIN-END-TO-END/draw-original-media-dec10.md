@@ -1,0 +1,29 @@
+# Draw Original Media Image Intake
+
+The ordinary image path stages and reassembles URI chunks before Draw receives them. Its 128 × 32,768-byte envelope rejects a valid, independently Sharp-verified 900 × 900 noise PNG: 3,246,714 PNG bytes become 4,328,974 URI bytes and require 133 chunks. The 192 × 192 seven-chunk case is within that envelope; individual chunk invalidity is not a failure of the reassembled route. This is a fixture measurement, not a mounted guest result.
+
+The existing OriginalMedia ingress supplies operation, generation, instance, document, revision and cancellation custody through funded 4 KiB pages. Its existing raw ceiling is 8 MiB, so the measured PNG fits; that ceiling is still below Draw’s nominal image input limit. Its sender validates the picked filename and MIME, but the native begin control currently discards them. Publication uses the filename for the layer name. The staged metadata patch preserves both in bounded fixed storage and quotes the extra copy work; it requires real lifecycle and scheduler validation before use.
+
+The staged raster-to-samples patch transfers decoded pixel custody into the existing incremental Draw image admission and preserves refusal ownership. The PNG work draft owns the paged decoder, samples and retirement state under the original operation. Neither is wired to the picker or publication; parse-only evidence does not establish type correctness. JPEG still needs its existing decoding semantics preserved in the raw path, and nested image placement needs a correlated destination rather than silently dropping the parent.
+
+The schema-first metadata checks compare the real sender with UTF-8 and MIME cases, including boundary lengths; the sample checks independently decode neutral PNG fixtures with Sharp, exercise small grants and cancellation, and assert JavaScript pixel-buffer transfer. Native staged sources have only a syntax check. The actor path separately refuses unsigned original-media and archive load effects; it is not the ordinary folder route.
+
+Remaining work: prove metadata work fits actual admission turns; typecheck and test funded owners including denial, cancellation and close; wire a retained root image picker and publication against the same immutable operation; provide a bounded JPEG source transfer preserving sniffing and naming; then run the measured large PNG through the mounted guest and inspect the persisted, rendered pixels.
+
+The staged metadata completion now borrows its buffer until the paid successful transfer, instead of copying on a denied retry. Its admission checks validity before command transfer and quotes initialization and validation work. The eight metadata cases, four Sharp raster cases, strict TypeScript overlay, and staged Rust parse pass. The whole fixed-buffer initialization is one turn and its largest grant must still be checked against the real ingress scheduler.
+
+## Root Picker Candidate
+
+The staged root-picker patch issues the existing authenticated OriginalMedia picker. The staged editor registration and reserved owner route a completed paged PNG or JPEG to the existing sample and image-publication owners under the same operation. Publication borrows the filename and exact operation identity instead of cloning variable-sized strings. JPEG has a draft incremental page-to-owned-source transfer followed by the existing JPEG decoder; it is not validated native code. These dependent patches are ticket-local and must be applied together only after review and native checks.
+
+The language-neutral stream fixture passes the actual TypeScript sender through an independently checked receiver for a 900 × 900 noise PNG and a JPEG. It verifies all bounded page indices and bytes, same loan throughout, Sharp-decoded output, and a cancel without completion. This proves neither the staged native decoder nor the mounted product.
+
+Outstanding gate: typecheck every overlay against matching current native crates, test granted/denied/zero-fuel/cancel/physical close on both format paths, prove exact Vec allocation against the caller ceiling and allocator receipts, verify filename transfer and output identity, and run the actual large PNG through the mounted guest with independently decoded rendered pixels. Until then the normal picker patch must not replace the live small/JPEG path.
+
+## PNG and JPEG signature admission
+
+The staged owner now selects the decoder from the PNG or JPEG signature on its first authenticated file page. It accepts a recognized signature for an unspecified MIME, requires a compatible declared MIME otherwise, and records the admitted format once before a decoder can take the source. It inspects at most eight bytes and accounts for the stored format and work separately. The extracted Rust predicate passed ten neutral cases with independent Sharp-generated PNG and JPEG inputs, including mismatched MIME, truncated and empty input. The integrated patch was regenerated. The native job and normal picker still require verification. The picker issue itself quotes 1,025 work units in the shared OriginalMedia owner, so the exact mounted command admission must be verified before wiring the staged effect. A command given only 512 units would be unable to issue it in that turn.
+
+## Real Wasm decoder metadata checks
+
+The original-paged PNG decoder and its sample owner typechecked against exact live Wasm build wTHqniY metadata. The same check exposed that the staged JPEG route tried to read length and pages directly from the retirement wrapper. The revised JPEG route borrows the active original backing, uses the retained-work ledger to reserve decoder storage and bind observed allocation capacity, and pays each bounded copy. It then passed the same real metadata check alongside PNG. The reserved registration, authenticated picker issue, decoder runtime and mounted publication still need integration tests.

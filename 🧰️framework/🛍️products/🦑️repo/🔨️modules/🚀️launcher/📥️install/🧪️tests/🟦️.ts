@@ -82,6 +82,23 @@ test("a managed link whose image generation is gone or stale is dropped so the n
   rmSync(join(root,"node_modules"),{recursive:true});
   symlinkSync(join(parent,"foreign-missing-target"),join(root,"node_modules"),"dir");
   expect(()=>prepareBootstrapWorkspaceV1(root,()=>{})).toThrow();
+  rmSync(join(root,"node_modules"));
+  mkdirSync(managed,{recursive:true});
+  symlinkSync(managed,join(root,"node_modules"),"dir");
+  const previousState=process.env.SEMIO_MACHINE_STATE_DIRECTORY, alternate=join(root,"alternate");
+  try {
+   process.env.SEMIO_MACHINE_STATE_DIRECTORY=alternate;
+   const db=new Database(":memory:");
+   try { for(const row of fixture.coldNamespace){const expected=db.query("SELECT ? = ? AS retained").get(row.kind,"absent") as {retained:number};expect(Boolean(expected.retained),row.kind).toBe(row.retained);} } finally { db.close(); }
+   prepareBootstrapWorkspaceV1(root,()=>{});
+   expect(realpathSync(join(root,"node_modules"))).toBe(realpathSync(managed));
+   mkdirSync(alternate);
+   symlinkSync(join(root,".cache/b"),join(alternate,"b"),"dir");
+   expect(()=>prepareBootstrapWorkspaceV1(root,()=>{})).toThrow("Physical workspace namespace required");
+   expect(realpathSync(join(root,"node_modules"))).toBe(realpathSync(managed));
+  } finally {
+   if(previousState===undefined)delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;else process.env.SEMIO_MACHINE_STATE_DIRECTORY=previousState;
+  }
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 

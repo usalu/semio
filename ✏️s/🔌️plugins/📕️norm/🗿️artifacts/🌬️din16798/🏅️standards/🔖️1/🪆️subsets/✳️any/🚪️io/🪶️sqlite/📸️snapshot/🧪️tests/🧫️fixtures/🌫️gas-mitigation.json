@@ -1,0 +1,6 @@
+{
+  "gasMitigationState": "present",
+  "gasMitigationOperation": "stopped",
+  "gasMitigationScope": "radon extraction fan in cellar",
+  "gasMitigationReference": "site log S1"
+}

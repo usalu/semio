@@ -1,0 +1,115 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "id": "single-free-page",
+   "records": 10,
+   "available": 3072,
+   "items": 64,
+   "copy": 1000,
+   "fuel": 100,
+   "maxWork": 100,
+   "deadline": 100,
+   "expected": 10
+  },
+  {
+   "id": "page-split",
+   "records": 10,
+   "available": 13,
+   "items": 64,
+   "copy": 1000,
+   "fuel": 100,
+   "maxWork": 100,
+   "deadline": 100,
+   "expected": 1
+  },
+  {
+   "id": "items",
+   "records": 10,
+   "available": 3072,
+   "items": 2,
+   "copy": 1000,
+   "fuel": 100,
+   "maxWork": 100,
+   "deadline": 100,
+   "expected": 2
+  },
+  {
+   "id": "copy",
+   "records": 10,
+   "available": 3072,
+   "items": 64,
+   "copy": 35,
+   "fuel": 100,
+   "maxWork": 100,
+   "deadline": 100,
+   "expected": 1
+  },
+  {
+   "id": "fuel",
+   "records": 10,
+   "available": 3072,
+   "items": 64,
+   "copy": 1000,
+   "fuel": 3,
+   "maxWork": 100,
+   "deadline": 100,
+   "expected": 3
+  },
+  {
+   "id": "work-limit",
+   "records": 10,
+   "available": 3072,
+   "items": 64,
+   "copy": 1000,
+   "fuel": 100,
+   "maxWork": 2,
+   "deadline": 100,
+   "expected": 2
+  },
+  {
+   "id": "deadline",
+   "records": 10,
+   "available": 3072,
+   "items": 64,
+   "copy": 1000,
+   "fuel": 100,
+   "maxWork": 100,
+   "deadline": 3,
+   "expected": 3
+  },
+  {
+   "id": "zero-items",
+   "records": 10,
+   "available": 3072,
+   "items": 0,
+   "copy": 1000,
+   "fuel": 100,
+   "maxWork": 100,
+   "deadline": 100,
+   "expected": 0
+  },
+  {
+   "id": "zero-copy",
+   "records": 10,
+   "available": 3072,
+   "items": 64,
+   "copy": 0,
+   "fuel": 100,
+   "maxWork": 100,
+   "deadline": 100,
+   "expected": 0
+  },
+  {
+   "id": "zero-fuel",
+   "records": 10,
+   "available": 3072,
+   "items": 64,
+   "copy": 1000,
+   "fuel": 0,
+   "maxWork": 100,
+   "deadline": 100,
+   "expected": 0
+  }
+ ]
+}

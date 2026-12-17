@@ -64,7 +64,7 @@ test("the committed topology is accepted by Ajv and by the repository validator,
  }
  expect(read.worktree).toEqual({linux:"~/semio",macos:"~/Documents/semio",windows:"C:\\semio"});
  expect(read.storeMount).toEqual({linux:"/mnt/semio-store",macos:"/Volumes/semio-store",windows:"S:\\"});
- expect(read.replica).toEqual({pollMilliseconds:250,scanSeconds:90,debounceMilliseconds:150,retentionDays:14,bootstrapMinutes:60,reload:{quietSeconds:60,minimumIntervalSeconds:1800,maximumDeferSeconds:600,jitterSeconds:60,fullWalkAfterGapSeconds:900},compaction:{automatic:true,snapshotEvents:100000,safetyHours:3,staleHours:168,catchUpEvents:20000}});
+ expect(read.replica).toEqual({pollMilliseconds:250,scanSeconds:90,debounceMilliseconds:150,retentionDays:14,bootstrapMinutes:60,reload:{quietSeconds:60,minimumIntervalSeconds:1800,maximumDeferSeconds:600,jitterSeconds:60,fullWalkAfterGapSeconds:900},compaction:{automatic:true,snapshotEvents:100000,safetyHours:3,staleHours:12,catchUpEvents:20000}});
 });
 
 test("a group whose cache instance differs from the policy namespace is refused, in both languages, and the committed topology names the policy instance",()=>{
@@ -246,7 +246,11 @@ test("the worker service keeps the replica daemon alive on every platform",()=>{
  expect(macos).not.toContain(SCRIPT);
  expect(macos).toContain("<key>KeepAlive</key><true/>");
  expect(macos).not.toContain("UserName");
- expect(macos).toContain("<key>LimitLoadToSessionType</key><string>Aqua</string>");
+ const limits=workerPartsV1(topology,group.id,"macos");
+ expect(limits["limits-target"]).toBe("/Library/LaunchDaemons/tech.semio.fleet.limit.maxfiles.plist");
+ expect(limits["limits-definition"]).toContain("<string>/bin/launchctl</string><string>limit</string><string>maxfiles</string><string>65536</string><string>524288</string>");
+ expect(limits["limits-definition"]).toContain("<key>RunAtLoad</key><true/>");
+ expect(macos).toContain("<key>LimitLoadToSessionType</key><array><string>Aqua</string><string>Background</string></array>");
  expect(windows).not.toContain("<WorkingDirectory>");
  expect(windows).toContain("<Command>conhost.exe</Command>");
  expect(windows).toContain("<Arguments>--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand ");expect(hostedScript(windows)).toBe(windowsSuperviseScriptV1("powershell.exe",'-NoProfile -ExecutionPolicy Bypass -File "__WORKER_HOME__\\AppData\\Local\\semio\\fleet\\entry\\boot.ps1" run'));
@@ -448,7 +452,7 @@ test("the macOS group server exports with nfsd, mounts the peers by LaunchDaemon
  expect(parts["relay-peers"]).toBe("a1=/Volumes/semio-peers/a1,c3=/Volumes/semio-peers/c3");
  expect(parts["provision"]).toEndWith("b2 b2-server --user <account> --archive /Volumes/semio-peers/a1/v1/bootstrap --server");
  expect(parts["start"]).toContain("sudo nfsd enable");
- for(const key of["relay-unit","replica-unit"]){expect(parts[key]).toContain("<key>HOME</key><string>__WORKER_HOME__</string>");expect(parts[key]).toContain("<key>LimitLoadToSessionType</key><string>Aqua</string>");expect(parts[key]).not.toContain("UserName");}
+ for(const key of["relay-unit","replica-unit"]){expect(parts[key]).toContain("<key>HOME</key><string>__WORKER_HOME__</string>");expect(parts[key]).toContain("<key>LimitLoadToSessionType</key><array><string>Aqua</string><string>Background</string></array>");expect(parts[key]).not.toContain("UserName");}
  expect(parts["replica-unit"]).toBe(workerServiceV1(topology,"b2","macos"));
 });
 
@@ -584,6 +588,22 @@ test("the provisioning script resolves the worktree template and fills the servi
  }finally{rmSync(folder,{recursive:true,force:true});}
 });
 
+test("the macOS provisioning sets only the differing pmset values, leaves a laptop alone, and the exclusions list covers the caches",()=>{
+ const bash=Bun.which("bash");
+ if(bash===null)return;
+ const shell=readFileSync(join(import.meta.dirname,"..","🥾️provision","🐚️.sh"),"utf8"),power=shell.slice(shell.indexOf("POWER_SETTINGS="),shell.indexOf("ensure_limits() {"));
+ const drive=(battery:string)=>Bun.spawnSync([bash,"-c",`set -euo pipefail\nsay(){ printf 'SAY %s\\n' "$*"; }\nPLATFORM=macos\npmset(){ case "$1 $2" in "-g custom") printf 'AC Power:\\n sleep 0\\n disksleep 10\\n displaysleep 10\\n womp 1\\n autorestart 0\\n powernap 1\\n';; "-g batt") printf '%s\\n' "${battery}";; "-a "*) printf 'SET %s %s\\n' "$2" "$3";; esac; }\n${power}\nensure_power`],{stdout:"pipe",stderr:"pipe"}).stdout.toString();
+ const desktop=drive("Now drawing from 'AC Power'");
+ expect(desktop).toContain("SET disksleep 0");expect(desktop).toContain("SET autorestart 1");expect(desktop).toContain("SET powernap 0");
+ for(const kept of["sleep","displaysleep","womp"])expect(desktop).not.toContain(`SET ${kept} `);
+ expect(desktop).toContain("this Mac has no pmset setting for tcpkeepalive");
+ const laptop=drive(" -InternalBattery-0 (id=1)");
+ expect(laptop).not.toContain("SET ");expect(laptop).toContain("has a battery");
+ const boot=readFileSync(join(import.meta.dirname,"..","..","🔁️replica","🥾️entry","🐚️.sh"),"utf8");
+ for(const path of['"$1/.cache"','"$1/.nx"','"$1/node_modules"','"$HOME/.cache/semio"','"$HOME/Library/Caches/semio"'])expect(boot).toContain(path);
+ expect(boot).toContain("tmutil addexclusion");
+});
+
 test("an installed replica service names the old worktree, a different path means relocation, and the macOS services are agents of the account, loaded into its gui domain and never into the system domain",()=>{
  const folder=mkdtempSync(join(tmpdir(),"detect-")),agents=join(folder,"Library","LaunchAgents");
  mkdirSync(agents,{recursive:true});
@@ -593,11 +613,12 @@ test("an installed replica service names the old worktree, a different path mean
   const start=provisionShell.indexOf("entry_directory() {"),block=provisionShell.slice(start,provisionShell.indexOf("\nRELOCATE=0",start));
   const run=Bun.spawnSync([bash!,"-c",`set -euo pipefail\n${block}\nPLATFORM=macos\ndetect_installed_worktree`],{env:{...process.env,WORKER_HOME:folder},stdout:"pipe",stderr:"pipe"});
   expect(run.stdout.toString().trim()).toBe(`/Users/old & me/semio/${modules}/🤝️shared-worktree/🔁️replica`);
-  const loaded=provisionShell.slice(provisionShell.indexOf("agent_domain_present() {"),provisionShell.indexOf("load_daemon() {"));
-  const drive=(present:boolean)=>Bun.spawnSync([bash!,"-c",`set -euo pipefail\nsay(){ printf 'SAY %s\\n' "$*"; }\nWORKER_UID=501; WORKER_USER=builder\nlaunchctl(){ case "$1" in print) if [ "$2" = gui/501 ]; then return ${present?0:1}; fi; return 1;; *) printf 'LAUNCHCTL %s\\n' "$*";; esac; }\nensure_daemon_logs(){ :; }\n${loaded}\nload_agent /x/tech.semio.fleet.replica.plist\nretire_system_daemon tech.semio.fleet.replica`],{stdout:"pipe",stderr:"pipe"}).stdout.toString();
+  const loaded=provisionShell.slice(provisionShell.indexOf("agent_domain() {"),provisionShell.indexOf("load_daemon() {"));
+  const drive=(present:boolean,domain:string="gui/501")=>Bun.spawnSync([bash!,"-c",`set -euo pipefail\nsay(){ printf 'SAY %s\\n' "$*"; }\nWORKER_UID=501; WORKER_USER=builder\nlaunchctl(){ case "$1" in print) if [ "$2" = ${domain} ]; then return ${present?0:1}; fi; return 1;; *) printf 'LAUNCHCTL %s\\n' "$*";; esac; }\nensure_daemon_logs(){ :; }\n${loaded}\nload_agent /x/tech.semio.fleet.replica.plist\nretire_system_daemon tech.semio.fleet.replica`],{stdout:"pipe",stderr:"pipe"}).stdout.toString();
   expect(drive(true)).toContain("LAUNCHCTL bootstrap gui/501 /x/tech.semio.fleet.replica.plist");
   expect(drive(true)).not.toContain("bootstrap system");
-  expect(drive(false)).toContain("WARNING: builder has no graphical login session");
+  expect(drive(true,"user/501")).toContain("LAUNCHCTL bootstrap user/501 /x/tech.semio.fleet.replica.plist");
+  expect(drive(false)).toContain("WARNING: builder has no login session");
   expect(drive(false)).not.toContain("LAUNCHCTL bootstrap");
  }finally{rmSync(folder,{recursive:true,force:true});}
  expect(provisionShell.indexOf('if [ "$PLAN" = 1 ]; then')).toBeGreaterThan(provisionShell.indexOf('say "step 4b: clock"'));

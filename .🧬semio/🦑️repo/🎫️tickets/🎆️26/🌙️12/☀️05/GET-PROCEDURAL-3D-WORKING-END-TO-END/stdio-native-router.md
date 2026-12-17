@@ -1,0 +1,9 @@
+# Stdio Native Router
+
+Eleven registered `stdio-*` targets now invoke the native `repo stdio` gate directly, retaining their cwd, executor and metadata. The composition TypeScript router no longer imports the removed `StdioScript` or registers its dead route. The command ownership fixture enumerates all modes; its focused law parses each configured target with `string-argv` and cross-checks the native Rust gate roster.
+
+The focused law failed on the old quick route (run `20261216T063535289Z-7327-yockkq`) and passed all 33 assertions after migration (run `20261216T063602430Z-7635-u7ml3g`). The broader pre-existing ownership test failed before reaching these assertions due to an unrelated `phase.leaseControl.signal` fixture error (run `20261216T063505003Z-7018-o8frco`). A graph rebuild was not run.
+
+The phase fixture was stale: its native caller mock lacked `leaseControl.signal` and treated the two issued controls as one. It now verifies the original native entry control, its signal, and the separately bounded tooling entry in order; the existing cancellation case completes its assertions. The ownership fixture also now lists the already-exported `StdioVerifyScript`. The full ownership law subsequently reaches inventory and fails in run `20261216T063752522Z-9170-ukqhht`: the catalog has 37 members but inventory hard-codes 36.
+
+The extra catalog member is `📚️idml` (`s.stdio.idml`), absent from the ownership fixture's `artifactDefinitions` roster. Its artifact definition, Rust and TypeScript source and tests exist, but no IDML dependency or export is present in the Stdio composition Rust/TypeScript package sources searched. Consequently a count-only fix would not establish a coherent composed product; inventory and fixture rosters need reconciliation together with the missing composition package integration, outside this narrow router change.

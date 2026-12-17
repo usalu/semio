@@ -61,7 +61,7 @@ export function createSharedChildRegistryV1<Child extends OwnedChildHandle>(host
 /** 🚀️ Starts one shared child in its own process group (POSIX) so that no requester's stop reaches it, registered with the reaper so that it does not outlive this process. */
 export function spawnSharedChildV1(command: string, args: readonly string[], options: SpawnOptions = {}): ChildProcess {
   const child = spawn(command, [...args], { ...options, detached: process.platform !== "win32", windowsHide: true });
-  const unregister = adoptOwnedChildV1(child.pid);
+  const unregister = adoptOwnedChildV1(child.pid,command);
   child.once("exit", unregister);
   return child;
 }

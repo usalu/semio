@@ -1,0 +1,5 @@
+# ISO Type 5 Mutation Leaf Authority
+
+Base build `wrm4uy8` found that `MutationLeaf` could not read `🧬️mutations/🖼️set-product-type5-evidence/🔣️.json`. This is the leaf identity descriptor, a separate owner authority from its existing `🧬️schema/🔣️.json` payload schema. Added the missing descriptor with the sibling schema's 14 keys, exact owner/semantic/variant, the existing payload path, and binary tag 29 (the sole unused tag in the current 0–30 ISO leaf set). Outcome classes reflect its actual success, no-op and rejection paths. A local static check verified descriptor keys, owner, payload, aggregate registration and unique tag among 31 leaves. No duplicate payload schema was added. The Base source cut predates the new descriptor; no native compiler was run after this repair.
+
+The same Base log also contains two separate ISO checks compile errors: `part_2::count_shape_occurrences` is absent, and `static_symbolic_xy` is called with two arguments although the current model declares one. Both remain in live source at inspection and need coordinated owner repair. The two MutationLeaf trait-bound errors are consequences of the missing descriptor.

@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","$defs":{"Evidence":{"type":"object","additionalProperties":false,"required":["atMs","availableObserved"],"properties":{"atMs":{"type":"number","minimum":0},"availableObserved":{"type":"boolean"}}}}}

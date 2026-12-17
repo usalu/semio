@@ -1,0 +1,80 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧪️tests/🔬️unit/🦀️.rs	
+@@ -16,6 +16,7 @@
+         MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
+         MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![tool_index, probe_radius, flange_offset, change_time, reach],
+         MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => vec![needle_radius, needle_length, immersion_depth, action_radius, duration],
++        MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => vec![gap, length, max_thickness, rake],
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧪️tests/🔬️unit/🦀️.rs	
+@@ -16,6 +16,7 @@
+         MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
+         MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![tool_index, probe_radius, flange_offset, change_time, reach],
+         MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => vec![needle_radius, needle_length, immersion_depth, action_radius, duration],
++        MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => vec![gap, length, max_thickness, rake],
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧪️tests/🔬️unit/🦀️.rs	
+@@ -16,6 +16,7 @@
+         MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
+         MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![tool_index, probe_radius, flange_offset, change_time, reach],
+         MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => vec![needle_radius, needle_length, immersion_depth, action_radius, duration],
++        MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => vec![gap, length, max_thickness, rake],
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧪️tests/🔬️unit/🦀️.rs	
+@@ -16,6 +16,7 @@
+         MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
+         MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![tool_index, probe_radius, flange_offset, change_time, reach],
+         MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => vec![needle_radius, needle_length, immersion_depth, action_radius, duration],
++        MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => vec![gap, length, max_thickness, rake],
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs	
+@@ -246,6 +246,7 @@
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::WetCure => "wetCure",
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::ToolChange => "toolChange",
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::VibrateConcrete => "vibrateConcrete",
++            semio_s_artifact_process_process3d_model::snapshot::MeasureKind::ShearSheet => "shearSheet",
+         };
+         assert_eq!(step.measure.kind_slug(), expected, "step {} measure matches its capability's recipe kind", step.id);
+     }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs	
+@@ -65,7 +65,7 @@
+         let solid = match &step.measure {
+             ProcessMeasure::Cut { tool, .. } => tool,
+             ProcessMeasure::Attach { component, .. } => component,
+-            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } => return None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } => return None,
+         };
+         let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);
+         assert!(loaded.tool_solids.contains(&handle));
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
+@@ -194,6 +194,9 @@
+             ProcessMeasure::Countersink { bore_radius, top_radius, depth, .. } => {
+                 for value in [bore_radius, top_radius, depth] { assert_eq!(value.to_bits(), w); }
+             }
++            ProcessMeasure::ShearSheet { gap, length, max_thickness, rake, .. } => {
++                for value in [gap, length, max_thickness, rake] { assert_eq!(value.to_bits(), w); }
++            }
+             ProcessMeasure::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration_seconds, .. } => {
+                 for value in [needle_radius, needle_length, immersion_depth, action_radius, duration_seconds] { assert_eq!(value.to_bits(), w); }
+             }

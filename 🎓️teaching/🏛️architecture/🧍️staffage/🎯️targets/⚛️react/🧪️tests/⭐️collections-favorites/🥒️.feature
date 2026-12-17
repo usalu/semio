@@ -23,3 +23,9 @@ Feature: Favorites and collections stay on this device
     Given a collection with more cards than fit in the pane
     When a reader scrolls its keyboard-accessible results
     Then the collection title and actions remain above the cards
+
+  Scenario: Collection cards only request their members
+    Given a catalog of 390 assets and two collections sharing one member
+    When the reader opens collections
+    Then each distinct member is requested once and no unrelated asset is requested
+    And a cancelled load can be retried

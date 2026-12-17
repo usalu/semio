@@ -32,7 +32,7 @@ test("a write, lease, mount or remove on adopted material is refused in English 
 });
 test("the live store fence still refuses an image or lease path of the live store",async()=>{
  const{requireMaterializedPathV1}=await import("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts");
- expect(()=>requireMaterializedPathV1(join(checkout,".cache/b/t/m/fixed.dmg"))).toThrow("live repository store");
+ expect(()=>requireMaterializedPathV1(join(checkout,".cache/b/t/m/fixed.dir"))).toThrow("live repository store");
 });
 test("an absent kind is refused in both languages",()=>{
  expect(()=>adoptInstalledToolV1("/nonexistent-checkout","nx-sdk","en")).toThrow("No installed nx-sdk to adopt");

@@ -103,12 +103,162 @@ pub fn port_arguments(argv: &[String]) -> Result<(Option<&'static str>, Vec<Stri
     Ok((selected.map(|value| super::help::domain_language(Some(value))).transpose()?, arguments))
 }
 
-/// 🗣️ Resolves only the language prefix owned by the workspace launcher.
-pub fn workspace_language_prefix(argv: &[String]) -> Result<(usize, Option<&'static str>), String> {
+fn language_prefix_width(argv: &[String]) -> usize {
     let mut width = 0;
     while let Some((false, step)) = port_prefix_option(&argv[width..]) { width += step; }
+    width
+}
+
+/// 🗣️ Resolves only the language prefix owned by the workspace launcher.
+pub fn workspace_language_prefix(argv: &[String]) -> Result<(usize, Option<&'static str>), String> {
+    let width = language_prefix_width(argv);
     let (language, _) = port_arguments(&argv[..width])?;
     Ok((width, language))
+}
+
+#[path = "../../../📚️library/🎛️commands/✅️verify/🧹️root-hygiene/🦀️.rs"]
+mod root_hygiene;
+
+#[path = "../../../📚️library/⚖️laws/🧰️direct-tool-declarations/🦀️.rs"]
+mod tool_declarations;
+mod tool_spawns;
+
+/// 🔎 Runs supported repository verification at its native entry, before runtime admission.
+pub fn run_native_verify(argv: &[String], root: Option<&std::path::Path>) -> Option<i32> {
+    let (command, remaining) = argv[language_prefix_width(argv)..].split_first()?;
+    if command != "verify" {
+        return None;
+    }
+    let target = remaining.get(language_prefix_width(remaining))?.as_str();
+    if !matches!(target, "root-hygiene" | "tool-declarations" | "tool-spawns") {
+        return None;
+    }
+    let (explicit, arguments) = match port_arguments(argv) {
+        Ok(arguments) => arguments,
+        Err(error) => { eprintln!("{error}"); return Some(2); }
+    };
+    let spawn_options = if target == "tool-spawns" {
+        Some(match tool_spawns::Command::parse(arguments.get(2..)?) {
+            Ok(command) => Ok(command?),
+            Err(option) => Err(option),
+        })
+    } else {
+        None
+    };
+    let language = match explicit.map_or_else(|| super::help::domain_language(None), Ok) {
+        Ok(language) => language,
+        Err(error) => { eprintln!("{error}"); return Some(2); }
+    };
+    if let Some(options) = spawn_options {
+        return match options {
+            Ok(options) => tool_spawns::run(options, root, language, argv),
+            Err(option) => {
+                let message = if language == "de" { "Unbekannte Option für das Bereinigen der Werkzeugaufrufe" }
+                    else { "Unsupported tool-spawn prune option" };
+                eprintln!("[verify tool-spawns] {message}: {option}");
+                Some(2)
+            }
+        };
+    }
+    if target == "tool-declarations" {
+        return run_native_tool_declarations(&arguments[2..], root, language, argv);
+    }
+    let usage = root_hygiene::usage(language);
+    match &arguments[2..] {
+        [flag] if matches!(flag.as_str(), "-h" | "--help") => { println!("{usage}"); return Some(0); }
+        [] => {}
+        _ => { eprintln!("{usage}"); return Some(2); }
+    }
+    let Some(root) = root else {
+        eprintln!("{}", root_hygiene::missing_root(language));
+        return Some(2);
+    };
+    match root_hygiene::run(root, language) {
+        Ok(line) => { println!("{line}"); Some(0) }
+        Err(lines) => { for line in lines { eprintln!("{line}"); } Some(1) }
+    }
+}
+
+
+fn run_native_tool_declarations(args: &[String], root: Option<&std::path::Path>, language: &str, original: &[String]) -> Option<i32> {
+    use semio_framework_repo_tool_process::capture_output_scoped;
+    use semio_framework_schema_validator::{OwnedJsonSchemaValidator, ValidationControl};
+    use std::time::{Duration, Instant};
+    use tool_declarations::command::{self, ScanError};
+    use tool_declarations::document::Rules;
+
+    if !args.iter().all(|arg| matches!(arg.as_str(), "--report" | "--json")) {
+        return None;
+    }
+    let Some(root) = root else {
+        eprintln!("{}", if language == "de" { "Kein Repository für Werkzeugdeklarationen gefunden." } else { "No repository found for tool declarations." });
+        return Some(2);
+    };
+    let failed = |reason: &dyn std::fmt::Display| {
+        let message = if language == "de" { "Werkzeugdeklarationen konnten nicht geprüft werden" } else { "Cannot verify tool declarations" };
+        eprintln!("[verify tool-declarations] {message}: {reason}");
+        Some(1)
+    };
+    let Some(cancelled) = super::version::observe_cancellation() else {
+        return failed(&if language == "de" { "Abbruchsignal ist nicht beobachtbar." } else { "Cancellation is unavailable." });
+    };
+    let valid = OwnedJsonSchemaValidator::compile(command::SCHEMA).and_then(|validator| {
+        validator.validate_document_observing(command::AUTHORED, &ValidationControl::new(100_000), &cancelled)
+    });
+    if cancelled() {
+        return Some(130);
+    }
+    if let Err(error) = valid {
+        return failed(&error);
+    }
+    let document = match command::authored_document() {
+        Ok(document) => document,
+        Err(error) => return failed(&format_args!("{error:?}")),
+    };
+    let rules = match Rules::decode(&document) {
+        Ok(rules) => rules,
+        Err(error) => return failed(&format_args!("{error:?}")),
+    };
+    let listing = ["ls-files", "-co", "--exclude-standard", "-z"].map(str::to_owned);
+    let Some(git) = super::tools::prepare_light_probe(root, root, "git", &listing, original) else {
+        return failed(&if language == "de" { "Git konnte nicht vorbereitet werden." } else { "Git is unavailable." });
+    };
+    let mut last = Instant::now();
+    let mut progress = || {
+        if last.elapsed() >= Duration::from_secs(2) {
+            let message = if language == "de" { "Werkzeugdeklarationen werden geprüft." } else { "Checking tool declarations." };
+            eprintln!("[verify tool-declarations] {message}");
+            last = Instant::now();
+        }
+    };
+    let listing = capture_output_scoped(git, Duration::from_secs(120), 512 * 1024 * 1024, Some(&cancelled), &mut progress);
+    if cancelled() {
+        return Some(130);
+    }
+    let listing = match listing {
+        Ok(listing) if listing.exit == Some(0) && !listing.overflow => listing.stdout,
+        Ok(listing) if listing.interruption.is_some() => return listing.interruption.map(|signal| 128 + signal),
+        Ok(listing) => return failed(&format_args!("git-ls-files-failed:{}", String::from_utf8_lossy(&listing.stderr).trim())),
+        Err(error) => return failed(&error),
+    };
+    let report = command::scan(root, &listing, &rules, &cancelled, progress);
+    if cancelled() {
+        return Some(130);
+    }
+    match report {
+        Ok(report) => {
+            let json = args.iter().any(|arg| arg == "--json");
+            let report_only = args.iter().any(|arg| arg == "--report");
+            semio_framework_repo_profile::mark("verify.tool-declarations.native", None);
+            match report.write(std::io::stdout().lock(), language, json, report_only) {
+                Ok(code) => Some(code),
+                Err(error) => failed(&error),
+            }
+        }
+        Err(ScanError::EmptyScope) => failed(&"direct-tool-declarations-empty-scope"),
+        Err(ScanError::Scope(error)) => failed(&error),
+        Err(ScanError::Documents(error)) => failed(&format_args!("{error:?}")),
+    }
 }
 
 /// 📍️ Reads a leading repository selector without converting filesystem arguments to Unicode.
@@ -204,6 +354,7 @@ impl McpOptions {
     }
 }
 
+
 /// 🏠️ Binds a native MCP process to a validated explicit or discovered repository directory.
 pub fn resolve_native_mcp_root(arguments: &[String], current: &std::path::Path) -> Result<std::path::PathBuf, String> {
  let selected = read_native_mcp_root_option(arguments)?;
@@ -224,7 +375,7 @@ pub fn plan_native_entrypoint_with(verbs: &[String], argv: &[String]) -> NativeE
 
 fn plan_with(argv: &[String], is_build: impl Fn(&str) -> bool) -> NativeEntrypointPlan {
     let preserve = |kind| NativeEntrypointPlan { kind, arguments: argv.to_vec() };
-    if argv.iter().map(String::as_str).take(4).eq(["dev", "mcp", "stdio", "os"]) {
+    if argv.iter().map(String::as_str).take(4).eq(["dev", "mcp", "stdio", "os"]) || argv.iter().map(String::as_str).take(4).eq(["dev", "mcp", "inspector", "os"]) {
         return preserve("workspace");
     }
     let mut prefix = 0;
@@ -273,7 +424,7 @@ fn prefixed_build_operation(argv: &[String], is_build: &impl Fn(&str) -> bool) -
     let declared = build_operation_index(argv).and_then(|index| argv.get(index)).is_some_and(|word| {
         matches!(word.as_str(), "--help" | "-h" | "--version" | "-V") || is_build(word)
     });
-    declared || is_build("cache") && semio_framework_repo_task_cache_status::selects(argv)
+    declared || is_build("cache") && semio_framework_repo_task_cache_status::selects(argv, std::env::var("SEMIO_BUILD_TOOL").ok().as_deref())
 }
 
 /// 🧭️ Selects the prospective native owner before that owner parses its own command.
@@ -358,7 +509,7 @@ fn route_subcommand<'a>(args: &'a [String], owner: &str) -> Option<&'a str> {
 
 /// 🏛️ Whether the sealed mode variable of the environment asks to promote the implementation, which only the sealed front door does: no native handler may answer such a start, or the promotion would be skipped without a word.
 /// @see ../../../📚️library/🏗️build/🏛️sealed/🔣️.json
-fn promotion_requested(env: impl Fn(&str) -> Option<String>) -> bool {
+pub(super) fn promotion_requested(env: impl Fn(&str) -> Option<String>) -> bool {
     static SEALED: std::sync::LazyLock<serde_json::Value> = std::sync::LazyLock::new(|| serde_json::from_str(include_str!("../../../📚️library/🏗️build/🏛️sealed/🔣️.json")).expect("sealed door policy"));
     SEALED["modeVariable"].as_str().and_then(|variable| env(variable)).is_some_and(|value| value.eq_ignore_ascii_case("promote"))
 }

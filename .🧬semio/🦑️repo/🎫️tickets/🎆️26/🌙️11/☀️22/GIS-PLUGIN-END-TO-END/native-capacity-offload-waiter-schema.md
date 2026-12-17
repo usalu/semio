@@ -1,0 +1,9 @@
+# 🧭 Native Capacity Waiter Schema Drift
+
+`repo test-rust` failed before compilation with `Tool execution failed: Ledger(Kind(InvalidData))`. `SEMIO_DEBUG_INVALID=1 repo cargo --store=shared --configuration=prototype --parallelism=1 -- verify-project --manifest-path .../Cargo.toml` reproduced without a build. The backtrace was `capacity_ledger::invalid → rows::waiter_name → LedgerTransaction::enqueue → Pending::attempt`. A plain `repo tools exec cargo -- --version` admitted normally.
+
+The native request producer validates `Request::wire()` against the authored capacity schema, which permits `offloadable`. The ledger gate embeds the separately generated compact runtime schema, whose closed Request definition omitted that property. A cargo request with offload enabled passed its producer and failed the waiter schema; no ledger repair is required. The compact subset was regenerated using its existing TypeScript generator from the authored schema. This also synchronized the drifted Protocol argvEnvironment field.
+
+A shared corpus covers offloadable and non-offloadable cargo waiters, a path-like invalid request ID, and a non-boolean flag. The Rust ledger test applies it to `waiter_name`; an independent Ajv test validates it against both schemas. Before regeneration, the new test failed on the offloadable case; after regeneration the full runtime suite passed 4 tests and 60 assertions. The native regression has not been compiled.
+
+Until the installed repo binary is rebuilt with the new subset, `SEMIO_OFFLOAD=never` suppresses the unsupported field. A non-compiling `verify-project` invocation reached normal capacity wait with that setting and was cancelled there; it does not prove a native build can be admitted on the current loaded host. It intentionally disables fleet offload for that invocation. Do not repair or delete the shared ledger to address this issue.

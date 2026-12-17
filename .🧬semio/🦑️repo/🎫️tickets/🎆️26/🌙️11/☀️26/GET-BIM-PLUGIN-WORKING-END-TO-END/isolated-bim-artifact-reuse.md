@@ -1,0 +1,9 @@
+# Isolated BIM artifact reuse audit
+
+The c8 launcher log records repeated shared acquisitions of the emitter at `/Users/ueli/Documents/semio/.cache/b/p/m/ep/darwin/419fad7b46e21bd17ebbc0efd15832dbcd02dd01357808cf6a7c0b88b35b5e37`; that directory was present on inspection. This observation is not itself proof of a new-store import or of a completed c8 BIM component.
+
+The prepared launcher accepts an explicit published emitter pin and retained source cut. Its emitter owner opens the products store admitted for the current invocation; its held verification checks the exact cut's compiler origin, successful Cargo observation, retained inputs and digests. The pin identifies an artifact within that selected store; the inspected route does not select an arbitrary other store by pathname.
+
+The renderer preparation reads each retained Wasm package under the currently admitted products store and exact source-cut digest. The reader validates the issued cut, owner, mode, manifest and digests. An absent package falls through to its normal compiler-owned build and publication. This audit did not establish an owner-managed cross-store import route, so copying files or fabricating receipts is not an authenticated reuse procedure. A definitive search of every fleet transfer interface was not performed.
+
+The previous documented Python 3.14 environment at `.cache/b/d/m/python/environments/workspace-1f94ceb9b14f4bba` no longer exists at that path. The acceptance runner's installed-reader mode calls `repo tools exec --light python` and verifies both installed distribution and module versions are exactly IfcOpenShell 0.8.4.post1. Therefore preflight and, if missing, owner-managed provisioning in the selected machine state are needed before the IFC oracle; no Python execution or environment modification was performed during this audit.

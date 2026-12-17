@@ -1,0 +1,43 @@
+{
+  "file": "track/unit.ts",
+  "listing": "track",
+  "original": "const value = 'A';\n",
+  "edited": "const value = 'B';\n",
+  "added": "track/extra.ts",
+  "cases": [
+    {
+      "operation": "unchanged",
+      "changed": []
+    },
+    {
+      "operation": "touch",
+      "changed": []
+    },
+    {
+      "operation": "edit",
+      "changed": [
+        "track/unit.ts"
+      ]
+    },
+    {
+      "operation": "restore",
+      "changed": []
+    },
+    {
+      "operation": "add",
+      "changed": [
+        "track"
+      ]
+    },
+    {
+      "operation": "remove",
+      "changed": []
+    },
+    {
+      "operation": "replace",
+      "changed": [
+        "track/unit.ts"
+      ]
+    }
+  ]
+}

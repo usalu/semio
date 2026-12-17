@@ -1,0 +1,7 @@
+# Through Profile Contract
+
+Plasma, fiber laser, oxy-fuel and abrasive waterjet remain distinct process values. Each recipe binds kerf, nozzle diameter, standoff, maximum standoff, maximum thickness and maximum pass length to installed machine parameters, and persists the edge-start mode. A durable measure stores these resolved dimensions, the process, the two local XY points and a pose at nozzle height. The first point is zero; the second is the displacement to the exit.
+
+The initial certified operation is a straight, edge-to-edge through cut across aligned, declared supported material. Its proof checks height, tool limits, pass length including lead travel, supported material, edge start, and two positive retained profiles. The resulting pieces preserve the actual kerf; unsupported interior piercing is refused. The preview and insertion must share the same edge snaps and selected-piece replay prefix.
+
+The neutral cases are `🧬️schema/💡️inferences/🧪️tests/🧫️cases/through-profile-line.json`. Ticket staging scripts cover the native shared enum/model, Flow, native and TypeScript SQLite tables 57/58, census, archive fixtures and native exhaustive tests. These are isolated partial changes, not a feature-complete apply: replay/kernel integration, language schemas, catalog descriptors, material proof, two-click UI, mounted laws and final compiler checks remain coordinated with the parent.

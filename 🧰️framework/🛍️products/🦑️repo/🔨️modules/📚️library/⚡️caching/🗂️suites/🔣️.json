@@ -2,22 +2,6 @@
   "version": 1,
   "suites": [
     {
-      "id": "cache-reset",
-      "budgetMs": 300000,
-      "typecheck": "none",
-      "files": [
-        "💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧪️tests/🟦️.ts",
-        "💾️storage/🔒️enforcement/📦️budget/📥️opening/🔄️refresh/🧪️tests/🟦️.ts"
-      ],
-      "platforms": [
-        "darwin",
-        "linux"
-      ],
-      "platformCauses": [
-        "python3-command"
-      ]
-    },
-    {
       "id": "cargo-retirement",
       "budgetMs": 300000,
       "typecheck": "none",
@@ -313,32 +297,6 @@
       "typecheck": "none",
       "files": [
         "💾️storage/🔒️enforcement/📦️budget/🕸️graph/🧪️tests/🟦️.ts"
-      ],
-      "platforms": [
-        "darwin",
-        "linux",
-        "win32"
-      ]
-    },
-    {
-      "id": "repository-exact",
-      "budgetMs": 300000,
-      "typecheck": "none",
-      "files": [
-        "../🏃️process/🦀️cargo/🎯️exact/🧪️tests/🍎️image/🟦️.ts"
-      ],
-      "platforms": [
-        "darwin",
-        "linux",
-        "win32"
-      ]
-    },
-    {
-      "id": "nx-bounded-image",
-      "budgetMs": 300000,
-      "typecheck": "none",
-      "files": [
-        "📦️artifacts/🔒️bounded/🧪️tests/🍎️image/🟦️.ts"
       ],
       "platforms": [
         "darwin",
@@ -853,8 +811,6 @@
       "budgetMs": 300000,
       "typecheck": "none",
       "files": [
-        "💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧪️tests/⌛️wait/🟦️.ts",
-        "💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧪️tests/🎚️signal/🟦️.ts",
         "💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/⚙️setup/🧪️tests/⏳️busy-funding/🟦️.ts",
         "💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/🧹️foreign-names/🧪️tests/🟦️.ts",
         "💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🧪️tests/🆔️identity/🟦️.ts",

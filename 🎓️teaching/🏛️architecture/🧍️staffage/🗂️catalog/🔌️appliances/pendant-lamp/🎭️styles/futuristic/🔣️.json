@@ -107,6 +107,37 @@
           "simplified": {"en": "Broader hanging cable", "de": "Breitere Hängeleitung"},
           "omitted": {"en": "Rim seam", "de": "Randfuge"}
         }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "geometry": {
+          "elevation": [
+            {"id": "flex", "bone": "cord", "role": "body", "z": 30.036, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.07, "kind": "poly", "points": [[-0.002, 0.0], [-0.002, 0.003], [0.602, 0.004], [0.602, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cord", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "socket", "bone": "holder", "role": "body", "z": 30.2, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.07, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.025, 0.02], [0.096, 0.016], [0.096, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "holder", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "diffuser", "bone": "bulb", "role": "body", "z": 30.3, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.07, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.051, 0.03], [0.091, 0.025], [0.105, 0.013], [0.105, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bulb", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "rose", "bone": "rose", "role": "body", "z": 30.5, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.07, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.047], [0.016, 0.05], [0.024, 0.035], [0.024, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "rose", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "bell", "bone": "shade", "role": "body", "z": 31.33, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.07, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.022], [0.038, 0.047], [0.104, 0.12], [0.138, 0.133], [0.138, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "shade", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "front": [
+            {"id": "flex", "bone": "cord", "role": "body", "z": 30.036, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.07, "kind": "poly", "points": [[-0.002, 0.0], [-0.002, 0.003], [0.602, 0.004], [0.602, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cord", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "socket", "bone": "holder", "role": "body", "z": 30.2, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.07, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.025, 0.02], [0.096, 0.016], [0.096, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "holder", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "diffuser", "bone": "bulb", "role": "body", "z": 30.3, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.07, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.014], [0.051, 0.03], [0.091, 0.025], [0.105, 0.013], [0.105, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bulb", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "rose", "bone": "rose", "role": "body", "z": 30.5, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.07, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.047], [0.016, 0.05], [0.024, 0.035], [0.024, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "rose", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}},
+            {"id": "bell", "bone": "shade", "role": "body", "z": 31.33, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.07, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.022], [0.038, 0.047], [0.104, 0.12], [0.138, 0.133], [0.138, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "shade", "axis": "u", "axisX": 0.0, "axisZ": 0.0, "mirror": true}}
+          ],
+          "plan": [
+            {"id": "bell", "bone": "shade", "role": "body", "z": 31.46, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.07, "kind": "poly", "points": [[0.133, -0.0551], [0.133, 0.0551], [0.0551, 0.133], [-0.0551, 0.133], [-0.133, 0.0551], [-0.133, -0.0551], [-0.0551, -0.133], [0.0551, -0.133]], "closed": true},
+            {"id": "rose", "bone": "rose", "role": "body", "z": 38.0, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.07, "kind": "poly", "points": [[0.05, -0.0207], [0.05, 0.0207], [0.0207, 0.05], [-0.0207, 0.05], [-0.05, 0.0207], [-0.05, -0.0207], [-0.0207, -0.05], [0.0207, -0.05]], "closed": true}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A navy chamfered bell on a hairline with one holo light below its rim.", "de": "Eine marineblaue gefaste Glocke an einer Haarlinie mit einem Hololicht unter ihrem Rand."},
+          "proportions": {"en": "Bell in three 45-degree tiers to the true 0.266 m rim; the diffuser shows 8 mm of light below it; pens thinned to 0.07 mm for the 1.6 mm glyph.", "de": "Glocke in drei 45-Grad-Stufen bis zum wahren Rand von 0,266 m; der Diffusor zeigt 8 mm Licht darunter; Stifte für das 1,6 mm große Zeichen auf 0,07 mm verdünnt."},
+          "simplified": {"en": "Every plate has the role body; the top view is the two octagons of bell and rose, the hidden line, socket and diffuser are not repeated there.", "de": "Jede Platte hat die Rolle Körper; die Draufsicht besteht aus den zwei Achtecken von Glocke und Rosette, die verdeckte Leitung, Fassung und Diffusor werden dort nicht wiederholt."},
+          "omitted": {"en": "Seams, rim light, cable twist and every construction line.", "de": "Fugen, Randlicht, Kabeldrall und jede Konstruktionslinie."}
+        }
       }
     },
     "volumes": {

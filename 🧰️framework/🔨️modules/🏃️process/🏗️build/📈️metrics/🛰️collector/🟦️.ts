@@ -27,7 +27,7 @@ export interface MetricsSourcesV1{
  load?():number|null;
  memory?():Readonly<{totalBytes:number;freeBytes:number}>|null;
  warden?():Readonly<{atMs:number;totalMegabytes:number;availableMegabytes:number;swapUsedMegabytes:number|null;swapOutMegabytesPerSecond:number|null;compressedMegabytes:number|null;pressure:"normal"|"warn"|"critical";level:"calm"|"guard"|"danger";subjects:Readonly<{count:number;megabytes:number;cpuSeconds?:number;byKind:Readonly<Record<string,Readonly<{count:number;megabytes:number}>>>}>;headroomMegabytes:number|null;cancelled:number}>|null;
- gate?():Readonly<{totalMegabytes:number;availableMegabytes:number;swapUsedMegabytes:number|null;swapOutMegabytesPerSecond:number|null;compressedMegabytes:number|null;pressure:"normal"|"warn"|"critical";openFiles:number|null;attachedImages:number|null}>|null;
+ gate?():Readonly<{totalMegabytes:number;availableMegabytes:number;swapUsedMegabytes:number|null;swapOutMegabytesPerSecond:number|null;compressedMegabytes:number|null;pressure:"normal"|"warn"|"critical";openFiles:number|null}>|null;
  volumes?():readonly Readonly<{freeBytes:number;totalBytes:number}>[]|null;
  queueDepth?():number|null;
  unitCounters?():Readonly<{localHit:number;remoteHit:number;miss:number;stored:number;skipped:number}>|null;
@@ -109,7 +109,7 @@ const COLLECTORS_V1:Readonly<Record<string,CollectorV1>>={
  },
  volumes(sources){
   const rows=sources.volumes?.()??[],worst=rows.length===0?undefined:rows.reduce((least,row)=>row.freeBytes<least.freeBytes?row:least),gate=sources.gate?.()??null;
-  return pick({"host.disk.free":worst?.freeBytes,"host.disk.total":worst?.totalBytes,"host.files.open":number(gate?.openFiles),"host.images.attached":number(gate?.attachedImages)});
+  return pick({"host.disk.free":worst?.freeBytes,"host.disk.total":worst?.totalBytes,"host.files.open":number(gate?.openFiles)});
  },
  queue(sources){return pick({"build.tasks.queued":number(sources.queueDepth?.())});},
  "unit-counters"(sources){

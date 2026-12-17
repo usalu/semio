@@ -1,0 +1,76 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
+@@ -3,6 +3,9 @@
+ use super::*;
+ use semio_framework_2d_compute::EngineHandles;
+ 
++/// 🧭️ One bounded typed archive dependency visit.
++pub enum ArchiveBlobVisit { Pending, Root { digest:[u8;32], size:u64, pages:u32 }, Complete, Unsupported }
++
+ /// 🧩️ Typed, per-app author surface. An app declares its `Snapshot` and `Mutation` (a
+ /// `store::Mutation<Snapshot>`), mutates nothing directly, and returns an {@link ActionEmit} whose
+ /// operations flow through a persistent `ArtifactStore` owned by {@link VcsArtifactApp}. Ephemeral
+@@ -25,6 +28,10 @@ use semio_framework_2d_compute::EngineHandles;
+ /// - The pointer vocabulary (`canvasPointerDown/Move/Up`, `worldPointerDown/Move/Up`) are internal action ids
+ ///   driving the above.
+ pub trait ArtifactApp: Default + Send + 'static {
++    /// 📦️ Declares that this app can encode archive blob references.
++    fn archive_blob_required()->bool{false}
++    /// 🔎️ Visits one dependency from the retained typed archive envelope.
++    fn archive_blob_visit(_envelope:&store::os_store::store_schema::ArtifactEnvelopeOwners<Self::Snapshot,Self::Mutation>,_positions:&mut [usize;5])->Result<ArchiveBlobVisit,ValueError>{Ok(ArchiveBlobVisit::Unsupported)}
+     /// 📏️ Quotes the complete physical demand for retirement admission of the original completion.
+     fn completion_retirement_demand(value:&ArtifactToolCompletionValue<Self>)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{crate::completion_retirement::derived_completion_retirement_demand(value)}
+     /// 🎟️ Admits the original completion payload without consuming it on an unfunded or unsupported route.
+
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
+@@ -4,6 +4,10 @@ use super::*;
+ use semio_framework_2d_compute::EngineHandles;
+ 
+ pub trait ArtifactEditor: Default + Send + 'static {
++    /// 📦️ Declares that this editor can encode archive blob references.
++    fn archive_blob_required()->bool{false}
++    /// 🔎️ Visits one typed archive dependency; an undeclared visitor refuses.
++    fn archive_blob_visit(_envelope:&store::os_store::store_schema::ArtifactEnvelopeOwners<Self::Snapshot,Self::Mutation>,_positions:&mut [usize;5])->Result<semio_plugin_decl_app::ArchiveBlobVisit,ValueError>{Ok(semio_plugin_decl_app::ArchiveBlobVisit::Unsupported)}
+     /// 📏️ Quotes the complete physical demand for retirement admission of the original completion.
+     fn completion_retirement_demand(value:&ArtifactToolCompletionValue<EditorApp<Self>>)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{semio_plugin_decl_app::completion_retirement::derived_completion_retirement_demand(value)}
+     /// 🎟️ Retains the editor completion on every unsupported or unfunded cleanup admission.
+
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/👁️artifact-viewer-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/👁️artifact-viewer-trait/🦀️.rs
+@@ -9,6 +9,10 @@ use semio_framework_2d_compute::EngineHandles;
+ /// edits an `ArtifactEditor` made) but `handle` returns `ViewEmit`, which cannot structurally
+ /// carry an artifact or draft mutation. `ViewerApp<V>` below is the sole `ArtifactApp` implementor.
+ pub trait ArtifactViewer: Default + Send + 'static {
++    /// 📦️ Declares that this viewer can decode archive blob references.
++    fn archive_blob_required()->bool{false}
++    /// 🔎️ Visits one typed archive dependency; an undeclared visitor refuses.
++    fn archive_blob_visit(_envelope:&store::os_store::store_schema::ArtifactEnvelopeOwners<Self::Snapshot,Self::Mutation>,_positions:&mut [usize;5])->Result<semio_plugin_decl_app::ArchiveBlobVisit,ValueError>{Ok(semio_plugin_decl_app::ArchiveBlobVisit::Unsupported)}
+     /// 📏️ Quotes the complete physical demand for retirement admission of the original completion.
+     fn completion_retirement_demand(value:&ArtifactToolCompletionValue<ViewerApp<Self>>)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{semio_plugin_decl_app::completion_retirement::derived_completion_retirement_demand(value)}
+     /// 🎟️ Retains the viewer completion on every unsupported or unfunded cleanup admission.
+
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
+@@ -18,6 +18,8 @@ impl<E:ArtifactEditor> EditorApp<E>{
+ }
+ 
+ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
++    fn archive_blob_required()->bool{E::archive_blob_required()}
++    fn archive_blob_visit(envelope:&store::os_store::store_schema::ArtifactEnvelopeOwners<Self::Snapshot,Self::Mutation>,positions:&mut [usize;5])->Result<semio_plugin_decl_app::ArchiveBlobVisit,ValueError>{E::archive_blob_visit(envelope,positions)}
+     fn owned_mutation_batch_birth_bytes() -> Option<usize> { E::owned_mutation_batch_birth_bytes() }
+     fn completion_retirement_demand(value:&ArtifactToolCompletionValue<Self>)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{E::completion_retirement_demand(value)}
+     fn admit_completion_retirement(value:&mut Option<ArtifactToolCompletionValue<Self>>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome<Option<(Box<dyn semio_framework_value::ErasedSnapshotRetirement>,RetainedCloneProgress)>>{E::admit_completion_retirement(value,effect)}
+
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📖️viewer-app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📖️viewer-app/🦀️.rs
+@@ -32,6 +32,8 @@ impl<V: ArtifactViewer> ViewerApp<V> {
+ }
+ 
+ impl<V: ArtifactViewer> ArtifactApp for ViewerApp<V> {
++    fn archive_blob_required()->bool{V::archive_blob_required()}
++    fn archive_blob_visit(envelope:&store::os_store::store_schema::ArtifactEnvelopeOwners<Self::Snapshot,Self::Mutation>,positions:&mut [usize;5])->Result<semio_plugin_decl_app::ArchiveBlobVisit,ValueError>{V::archive_blob_visit(envelope,positions)}
+     fn owned_mutation_batch_birth_bytes() -> Option<usize> { V::owned_mutation_batch_birth_bytes() }
+     fn completion_retirement_demand(value:&ArtifactToolCompletionValue<Self>)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{V::completion_retirement_demand(value)}
+     fn admit_completion_retirement(value:&mut Option<ArtifactToolCompletionValue<Self>>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome<Option<(Box<dyn semio_framework_value::ErasedSnapshotRetirement>,RetainedCloneProgress)>>{V::admit_completion_retirement(value,effect)}
+

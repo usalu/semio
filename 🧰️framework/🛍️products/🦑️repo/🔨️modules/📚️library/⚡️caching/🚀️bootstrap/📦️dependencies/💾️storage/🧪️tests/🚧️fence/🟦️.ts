@@ -9,7 +9,7 @@ import {withBuildTestInvocationV1} from "../../../../../../../../../../🔨️mo
 import * as issued from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import * as leases from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {javascriptInstallSchemaV1 as installSchema} from "../../🧱️schemas/🟦️.ts";
-import {publishJavascriptDependencyPreservingSourceDescriptorV1,requireJavascriptDependencyCanonicalPreservingBindingV1,readJavascriptDependencyPreservationSourceV1,requireJavascriptDependencyEndpointFenceV1,javascriptDependencyStampV1,requireJavascriptDependencyPreservationSourceUnchangedV1,javascriptDependencyPreservationSourceMismatchV1} from "../../🟦️.ts";
+import {publishJavascriptDependencyPreservingSourceDescriptorV1,requireJavascriptDependencyCanonicalPreservingBindingV1,readJavascriptDependencyPreservationSourceV1,requireJavascriptDependencyEndpointFenceV1,javascriptDependencyStampV1,requireJavascriptDependencyPreservationSourceUnchangedV1,javascriptDependencyPreservationSourceMismatchV1,sameJavascriptDependencyEndpointStampV1,sameJavascriptDependencyEndpointRowV1,refuseJavascriptDependencySourceFenceV1} from "../../🟦️.ts";
 import corpus from "./🔣️.json";
 
 type Row={sourceDirectory:string;kind:string;stamp:string|null;target:string|null};
@@ -183,4 +183,32 @@ test("dependency stamp ignores ctime only for symbolic links",()=>{
  expect(javascriptDependencyStampV1({...link,ctimeNs:5n})).toBe(JSON.stringify(["1","2",String(0o120755),"1","3","4","0"]));
  expect(javascriptDependencyStampV1({...file,ctimeNs:5n})).not.toBe(javascriptDependencyStampV1({...file,ctimeNs:6n}));
  expect(javascriptDependencyStampV1({...link,mtimeNs:9n,ctimeNs:5n})).not.toBe(javascriptDependencyStampV1({...link,ctimeNs:5n}));
+});
+
+test("a churned ordinary directory endpoint passes the fence by identity while every consumed change still refuses, as the language-agnostic vectors and a Python oracle say",()=>{
+ const rows=(corpus as unknown as {endpointStamp:{id:string;kind:string;expected:string|null;observed:string|null;same:boolean}[]}).endpointStamp;
+ for(const row of rows)expect(sameJavascriptDependencyEndpointStampV1(row.kind,row.expected,row.observed),row.id).toBe(row.same);
+ const oracle=spawnSync("python3",["-I","-c","import json,sys\nrows=json.load(sys.stdin)\nprint(json.dumps([r['expected']==r['observed'] or (r['kind']=='directory' and r['expected'] is not None and r['observed'] is not None and json.loads(r['expected'])[:3]==json.loads(r['observed'])[:3]) for r in rows]))"],{input:JSON.stringify(rows),encoding:"utf8"});
+ expect(oracle.status).toBe(0);expect(JSON.parse(oracle.stdout)).toEqual(rows.map(row=>row.same));
+ const link={sourceDirectory:"/w/node_modules",kind:"link",stamp:rows[7]!.expected,target:"/s/t"},directory={sourceDirectory:"/w/node_modules",kind:"directory",stamp:rows[0]!.expected,target:null};
+ expect(sameJavascriptDependencyEndpointRowV1(directory,{...directory,stamp:rows[0]!.observed})).toBe(true);
+ expect(sameJavascriptDependencyEndpointRowV1(directory,{...directory,stamp:rows[1]!.observed})).toBe(false);
+ expect(sameJavascriptDependencyEndpointRowV1(link,{...link,stamp:rows[5]!.observed})).toBe(false);
+ expect(sameJavascriptDependencyEndpointRowV1(link,{...link,target:"/s/other"})).toBe(false);
+ const retained={rows:[directory,{...link,sourceDirectory:"/w/p/node_modules"}],parents:[],ancestors:[]},expected=new Map(retained.rows.map(row=>[row.sourceDirectory,row])),churned=structuredClone(retained);churned.rows[0]!.stamp=rows[0]!.observed;
+ expect(()=>requireJavascriptDependencyPreservationSourceUnchangedV1(churned,expected,new Map(),new Map())).not.toThrow();
+ expect(javascriptDependencyPreservationSourceMismatchV1(churned,expected,new Map(),new Map())).toBeNull();
+ churned.rows[1]!.target="/s/other";
+ expect(()=>requireJavascriptDependencyPreservationSourceUnchangedV1(churned,expected,new Map(),new Map())).toThrow("Exact current Store Source fence changed");
+});
+
+test("a refused Source fence becomes one typed bilingual stale refusal naming the first changed entry, and every other failure stays as it was",()=>{
+ const retained={rows:[{sourceDirectory:"/w/p/node_modules",kind:"link",stamp:"old",target:"/s/a"}],parents:[],ancestors:[]},expected=new Map(retained.rows.map(row=>[row.sourceDirectory,row])),moved=structuredClone(retained);moved.rows[0]!.target="/s/b";
+ let plain:unknown;try{requireJavascriptDependencyPreservationSourceUnchangedV1(moved,expected,new Map(),new Map());}catch(error){plain=error;}
+ const typed=refuseJavascriptDependencySourceFenceV1(new Error("wrapped",{cause:plain})) as {name:string;code:string;key:string;values:Record<string,string>;cause:unknown};
+ expect(typed.name).toBe("RepoError");expect(typed.code).toBe("stale");expect(typed.key).toBe("process.dependencies.source-fence-changed");
+ expect(typed.values).toEqual({section:"endpoint",path:"/w/p/node_modules",fields:"target"});
+ expect(refuseJavascriptDependencySourceFenceV1(typed)).toBe(typed);
+ const other=new Error("Selected dependency final entry fence changed");expect(refuseJavascriptDependencySourceFenceV1(other)).toBe(other);
+ const bare=refuseJavascriptDependencySourceFenceV1(Error("Preservation Source endpoint changed")) as {values:Record<string,string>};expect(bare.values).toEqual({section:"-",path:"-",fields:"-"});
 });

@@ -1,6 +1,8 @@
 //! 🔌️ A selected guest handle retains only its actual Source-native leases.
 use super::*;
-use crate::actor_failure::{ActorFailureHome,ActorFailureCapsule};
+use crate::actor_failure::ActorFailureHome;
+#[path="⚠️failure.rs"]
+mod failure;
 use crate::{FrozenReceiptFrontier,GuestFrozenHistoryCapture};
 use crate::original_unit_flow::ColdHeader;
 use semio_framework_job::{OriginalNativeLease,OriginalTurnFailure,StepContext};
@@ -11,11 +13,11 @@ use std::mem::size_of;
 mod escrow;
 use escrow::ColdEscrow;
 #[derive(Default)]
-struct Snapshot{encoding:bool,page:bool,done:bool,failed:bool,fault_route:bool,failure:bool,fault_transferred:bool,execution:bool,purpose:Option<GuestRelayGuestPurpose>,wire_header:Option<usize>,frozen:Option<(FrozenReceiptFrontier,GuestRelayGuestSubloan)>,header:Option<(ColdHeader,bool)>,return_ready:bool,return_required:bool,draining_receipt:bool}
+struct Snapshot{encoding:bool,page:bool,done:bool,failed:bool,fault_route:bool,service:bool,failure:bool,fault_transferred:bool,execution:bool,purpose:Option<GuestRelayGuestPurpose>,wire_header:Option<usize>,frozen:Option<(FrozenReceiptFrontier,GuestRelayGuestSubloan)>,header:Option<(ColdHeader,bool)>,return_ready:bool,return_required:bool,draining_receipt:bool}
 impl Snapshot{
  fn read(owner:&GuestRelayColdController,runtime:&GuestRuntimes,instance:&GuestInstance)->Result<Self,OriginalTurnFailure>{
   Ok(Self{encoding:owner.needs_encoding(),page:owner.needs_page(),done:owner.done(),failed:owner.failed(),
-   fault_route:owner.failure_route(),failure:owner.has_failure(),fault_transferred:owner.failure_transferred(),
+   fault_route:owner.failure_route(),service:owner.failure_service_pending(),failure:owner.has_failure(),fault_transferred:owner.failure_transferred(),
    execution:owner.requires_execution(runtime,instance)?,purpose:owner.needs_loan(),wire_header:owner.required_wire_header(),
    frozen:owner.frozen().zip(owner.loan()),header:owner.header().map(|header|(header,owner.scalar_receipt())),
    return_ready:owner.return_ready(),return_required:owner.return_required(),draining_receipt:owner.draining_receipt()})
@@ -36,21 +38,24 @@ impl PluginInstanceHandle{
  async fn run_provider(&mut self,kind:&'static str,mut input:JobInput<'_>,driver:&GuestRelayWakeDriver,out:&mut Option<GuestRelayResult>)->Result<(),GuestRelayAdmissionFailure>{
   if out.is_some(){return Err(refused("inference result slot is already occupied").into())}if driver.operation_abandoned(){return Err(refused("abandoned operation cannot resume borrowed input").into())}let mut guard=AbandonOnDrop{driver,armed:true};
   let tracing=std::env::var_os("SEMIO_DEBUG_COLD_ACTION").is_some_and(|flag|flag=="1");
-  let mut last_action=None;
-  let mut occurrences=0u64;
+  let mut steps=0u64;
   loop{
    let mut snapshot=None;
    let mut action=None;
    let mut epoch=None;
    driver.dispatch_operation_step(false,false,|cx|{with_controller(&mut self.home,cx,|runtime,instance,state,cx|{
     if state.controller.is_none(){if !pay(cx,size_of::<GuestRelayColdController>(),false)?{return Ok(())}state.controller=Some(GuestRelayColdController::new(1,kind)?)}
-    let owner=state.controller.as_ref().unwrap();if owner.kind()!=kind{return Err(refused("cold job kind changed after admission").into())}if tracing{action=Some(owner.action());epoch=owner.loan().map(|loan|loan.budget().input.epoch);}snapshot=Some(Snapshot::read(owner,runtime,instance)?);Ok(())
+    let owner=state.controller.as_ref().unwrap();if owner.kind()!=kind{return Err(refused("cold job kind changed after admission").into())}if tracing&&owner.failure_route(){
+     if let Some(log)=instance.guest_diagnostics_text(){eprintln!("cold job {kind} failure diagnostics={:?}",&log[log.ceil_char_boundary(log.len().saturating_sub(2048))..]);}
+    }
+    if tracing{action=Some(owner.action());epoch=owner.loan().map(|loan|loan.budget().input.epoch);}snapshot=Some(Snapshot::read(owner,runtime,instance)?);Ok(())
    })?;Ok(())})?;
    let Some(state)=snapshot else{semio_framework_async::yield_once().await;continue};
    if let Some(action)=action{
-    if last_action!=Some(action){last_action=Some(action);occurrences=0;}
-    occurrences=occurrences.saturating_add(1);
-    if occurrences.is_power_of_two(){}
+    steps=steps.saturating_add(1);
+    if steps.is_power_of_two()||steps%65536==0{
+     eprintln!("cold job {kind} step={steps} action={action:?} epoch={epoch:?} fuel={:?}",driver.original_execution_spent().ok());
+    }
    }
    if self.advance_escrow(driver,&state,false)?{semio_framework_async::yield_once().await;continue}
    if state.fault_route{let result=self.drive_actor_failure(driver,out).await;if result.is_ok(){guard.armed=false}return result}
@@ -89,8 +94,20 @@ impl PluginInstanceHandle{
     driver.dispatch_operation_step(false,true,|cx|cx.with_original_retirement(|cx|{if let Some(fault)=GuestRelayFault::take_captured_step(&mut self.fault,cx)?{*out=Some(GuestRelayResult::Failure(fault))}Ok(())}))?;if out.is_some(){return Ok(())}
    }else if state.failure{
     let fault=&mut self.fault;driver.dispatch_operation_step(false,true,|cx|cx.with_original_retirement(|cx|{with_controller_pair(&mut self.home,fault,cx,|_,_,state,fault,cx|{let controller=state.controller.as_mut().ok_or_else(||refused("actor failure host fault lost its controller"))?;controller.take_failure_step(cx,|failure,cx|{fault.capture_turn_failure_step(failure,cx)?;Ok(())})?;Ok(())})?;Ok(())}))?;
+   }else if state.service{
+    self.service_failure(driver)?;
    }else if state.done{
-    let recipient=self.actor_failure.as_ref().ok_or_else(||refused("actor failure recipient is absent"))?.recipient_identity();driver.dispatch_operation_step(false,true,|cx|cx.with_original_retirement(|cx|{let mut permit=None;with_controller(&mut self.home,cx,|_,_,state,cx|{permit=state.controller.as_ref().ok_or_else(||refused("actor failure lost its controller"))?.failure_permit_step(recipient,cx)?;Ok(())})?;if let Some(permit)=permit{if let Some(fault)=ActorFailureCapsule::take_step(&mut self.actor_failure,&permit,cx)?{*out=Some(GuestRelayResult::Failure(GuestRelayFault::ActorFailure(fault)))}}Ok(())}))?;if out.is_some(){return Ok(())}
+    driver.dispatch_operation_step(false,true,|cx|cx.with_original_retirement(|cx|{
+     with_controller(&mut self.home,cx,|_,_,state,cx|{
+      let owner=state.controller.as_mut().ok_or_else(||refused("completed failure lost its controller"))?;
+      if let Some(capsule)=owner.failure_fetch.take_capsule_step(&mut owner.failure_recipient,cx)?{
+       *out=Some(GuestRelayResult::Failure(GuestRelayFault::ActorFailure(capsule)));
+      }
+      Ok(())
+     })?;
+     Ok(())
+    }))?;
+    if out.is_some(){return Ok(())}
    }else if let Some(purpose)=state.purpose{
     if purpose!=GuestRelayGuestPurpose::Infrastructure{return Err(refused("actor failure cannot consume semantic stock").into())}
     let header=state.wire_header.ok_or_else(||refused("cleanup crossing has no wire header"))?;
@@ -99,8 +116,8 @@ impl PluginInstanceHandle{
     driver.dispatch_operation_step(false,true,|cx|cx.with_original_retirement(|cx|{with_controller(&mut self.home,cx,|_,_,state,cx|{state.controller.as_mut().ok_or_else(||refused("actor failure page lost its controller"))?.begin_page_step(cx)?;Ok(())})?;Ok(())}))?;
    }else if state.encoding{return Err(refused("cleanup cannot encode a new input").into())}
    else{
-    let recipient=self.actor_failure.as_ref().ok_or_else(||refused("actor failure recipient is absent"))?.recipient_identity();let requires_execution=state.execution;
-    driver.dispatch_operation_step(requires_execution,true,|cx|cx.with_original_retirement(|cx|{with_controller_pair(&mut self.home,&mut self.actor_failure,cx,|runtime,instance,state,output,cx|{let controller=state.controller.as_mut().ok_or_else(||refused("actor failure execution lost its controller"))?;if requires_execution{if !controller.prepare_execution_step(cx)?{return Ok(())}let mut result=None;GuestRelayWakeDriver::execute_current_original(cx,|execution,cx|{result=Some(controller.advance_failure_step(runtime,instance,output,recipient,Some(execution),cx));controller.execution_receipt()})?;result.ok_or_else(||refused("actor failure scoped execution did not run"))??;}else{controller.advance_failure_step(runtime,instance,output,recipient,None,cx)?}Ok(())})?;Ok(())}))?;
+    let requires_execution=state.execution;
+    driver.dispatch_operation_step(requires_execution,true,|cx|cx.with_original_retirement(|cx|{with_controller_pair(&mut self.home,&mut self.output,cx,|runtime,instance,state,output,cx|{let controller=state.controller.as_mut().ok_or_else(||refused("actor failure execution lost its controller"))?;if requires_execution{if !controller.prepare_execution_step(cx)?{return Ok(())}let mut result=None;GuestRelayWakeDriver::execute_current_original(cx,|execution,cx|{result=Some(controller.advance_failure_step(runtime,instance,output,Some(execution),cx));controller.execution_receipt()})?;result.ok_or_else(||refused("actor failure scoped execution did not run"))??;}else{controller.advance_failure_step(runtime,instance,output,None,cx)?}Ok(())})?;Ok(())}))?;
    }
    semio_framework_async::yield_once().await;
   }

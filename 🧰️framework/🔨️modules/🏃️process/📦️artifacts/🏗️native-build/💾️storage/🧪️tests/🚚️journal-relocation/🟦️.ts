@@ -1,4 +1,5 @@
 import {test,expect} from "bun:test";
+import {Database} from "bun:sqlite";
 import {createNativeStorageJournalProjectionV1,encodeNativeStorageJournalLineV1,parseNativeStorageJournalLineV1} from "../../📜️journal/🟦️.ts";
 import corpus from "./🔣️.json";
 
@@ -13,6 +14,14 @@ test("a journal written at one image root reads identically at another",()=>{
  expect(written).not.toContain(corpus.rootB);
  const project=(root:string)=>createNativeStorageJournalProjectionV1().project({version:1,text:written,root,capacityBytes:corpus.capacityBytes},()=>{});
  const a=project(corpus.rootA),b=project(corpus.rootB);
+ const absolute=at(corpus.rootA).map((event:unknown)=>JSON.stringify(event)+"\n").join("");
+ const rootless=createNativeStorageJournalProjectionV1().project({version:1,text:absolute,capacityBytes:corpus.capacityBytes},()=>{});
+ expect(rootless).toEqual(a);
+ const db=new Database(":memory:");
+ try{
+  const sum=db.query("select sum(json_extract(value, '$.allocation.bytes')) as bytes from json_each(?)").get(JSON.stringify(at(corpus.rootA)));
+  expect(sum).toEqual({bytes:rootless.allocations.reduce((total,row)=>total+row.bytes,0)});
+ }finally{db.close();}
  const above=(root:string)=>root.replace(/\/[^/]+\/[^/]+$/u,"");
  expect(JSON.stringify(b)).toBe(JSON.stringify(a).replaceAll(above(corpus.rootA)+"/",above(corpus.rootB)+"/"));
  expect(a.allocations[0]!.child!.directory.startsWith(corpus.rootA+"/")).toBe(true);

@@ -1,0 +1,591 @@
+{
+  "units": "m",
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0.15,
+      0.08,
+      0.018
+    ]
+  ],
+  "material": "Timber",
+  "certified": true,
+  "datum": [
+    0,
+    0.04,
+    0.018
+  ],
+  "routeLength": 0.03,
+  "grainAngle": 0,
+  "published": {
+    "tailWidth": 0.012,
+    "jointLength": 0.1,
+    "tailDepth": 0.012,
+    "jigWidth": 0.3
+  },
+  "assumed": {
+    "topRadius": 0.003,
+    "bottomRadius": 0.006,
+    "depth": 0.012,
+    "angle": 0.24497866312686414,
+    "cutterLength": 0.015,
+    "shankRadius": 0.002,
+    "bushingRadius": 0.008,
+    "channelHalfWidth": 0.009,
+    "channelStart": -0.02,
+    "channelEnd": 0.04,
+    "maxTravel": 0.04,
+    "minimumWeb": 0.006,
+    "minimumEdge": 0.008,
+    "approach": 0.01,
+    "retract": 0.01,
+    "bodySize": [
+      0.04,
+      0.04,
+      0.03
+    ],
+    "bodyBottom": 0.04,
+    "entryClearance": 0.003
+  },
+  "fixture": {
+    "bed": [
+      [
+        0,
+        -0.01,
+        -0.02
+      ],
+      [
+        0.15,
+        0.09,
+        0
+      ]
+    ],
+    "fence": [
+      [
+        0,
+        -0.01,
+        0
+      ],
+      [
+        0.15,
+        0,
+        0.03
+      ]
+    ],
+    "clamp": [
+      [
+        0.1,
+        0.02,
+        0.018
+      ],
+      [
+        0.13,
+        0.06,
+        0.03
+      ]
+    ],
+    "railA": [
+      [
+        -0.02,
+        0.029,
+        0.023
+      ],
+      [
+        0.04,
+        0.031,
+        0.028
+      ]
+    ],
+    "railB": [
+      [
+        -0.02,
+        0.049,
+        0.023
+      ],
+      [
+        0.04,
+        0.051,
+        0.028
+      ]
+    ],
+    "clamped": true,
+    "jigRegistered": true,
+    "exitRetraced": true
+  },
+  "expected": {
+    "removedVolume": 0.000003635840674352314,
+    "topWidth": 0.006,
+    "bottomWidth": 0.012,
+    "body": [
+      [
+        -0.029,
+        0.02,
+        0.04
+      ],
+      [
+        0.05,
+        0.06,
+        0.08
+      ]
+    ],
+    "shaft": [
+      [
+        -0.011,
+        0.038,
+        0.018
+      ],
+      [
+        0.032,
+        0.042,
+        0.05
+      ]
+    ],
+    "cutter": [
+      [
+        -0.015,
+        0.034,
+        0.006
+      ],
+      [
+        0.036,
+        0.046,
+        0.028
+      ]
+    ],
+    "bushing": [
+      [
+        -0.017,
+        0.032,
+        0.023
+      ],
+      [
+        0.038,
+        0.048,
+        0.028
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok"
+    },
+    {
+      "id": "translated",
+      "shift": [
+        -4.1,
+        2.3,
+        -1.7
+      ],
+      "expect": "Ok"
+    },
+    {
+      "id": "material",
+      "material": "Concrete",
+      "expect": "Material"
+    },
+    {
+      "id": "uncertified",
+      "certified": false,
+      "expect": "Material"
+    },
+    {
+      "id": "clamp-witness",
+      "fixture": {
+        "clamped": false
+      },
+      "expect": "Witness"
+    },
+    {
+      "id": "jig-witness",
+      "fixture": {
+        "jigRegistered": false
+      },
+      "expect": "Witness"
+    },
+    {
+      "id": "wrong-top-face",
+      "datum": [
+        0,
+        0.04,
+        0.017
+      ],
+      "expect": "Datum"
+    },
+    {
+      "id": "wrong-entry-edge",
+      "datum": [
+        0.001,
+        0.04,
+        0.018
+      ],
+      "expect": "Datum"
+    },
+    {
+      "id": "grain",
+      "grainAngle": 0.6,
+      "expect": "Grain"
+    },
+    {
+      "id": "inverse-taper",
+      "assumed": {
+        "bottomRadius": 0.002
+      },
+      "expect": "Taper"
+    },
+    {
+      "id": "parallel-taper",
+      "assumed": {
+        "bottomRadius": 0.003
+      },
+      "expect": "Taper"
+    },
+    {
+      "id": "taper-angle-mismatch",
+      "assumed": {
+        "angle": 0.5
+      },
+      "expect": "Taper"
+    },
+    {
+      "id": "bit-reach",
+      "assumed": {
+        "cutterLength": 0.01
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "shank-too-wide",
+      "assumed": {
+        "shankRadius": 0.004
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "web",
+      "assumed": {
+        "minimumWeb": 0.007
+      },
+      "expect": "Web"
+    },
+    {
+      "id": "near-side",
+      "datum": [
+        0,
+        0.007,
+        0.018
+      ],
+      "expect": "Edge"
+    },
+    {
+      "id": "insufficient-end",
+      "routeLength": 0.15,
+      "expect": "Edge"
+    },
+    {
+      "id": "stop-short",
+      "assumed": {
+        "maxTravel": 0.02
+      },
+      "expect": "Travel"
+    },
+    {
+      "id": "no-retract",
+      "assumed": {
+        "retract": 0
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "narrow-channel",
+      "assumed": {
+        "channelHalfWidth": 0.007
+      },
+      "expect": "Guide"
+    },
+    {
+      "id": "channel-too-short",
+      "assumed": {
+        "channelEnd": 0.035
+      },
+      "expect": "Guide"
+    },
+    {
+      "id": "bed-short",
+      "fixture": {
+        "bed": [
+          [
+            0,
+            -0.01,
+            -0.02
+          ],
+          [
+            0.1,
+            0.09,
+            0
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "fence-gap",
+      "fixture": {
+        "fence": [
+          [
+            0,
+            -0.02,
+            0
+          ],
+          [
+            0.15,
+            -0.01,
+            0.03
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "clamp-gap",
+      "fixture": {
+        "clamp": [
+          [
+            0.1,
+            0.02,
+            0.019
+          ],
+          [
+            0.13,
+            0.06,
+            0.03
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "rail-in-path",
+      "fixture": {
+        "railA": [
+          [
+            -0.02,
+            0.031,
+            0.023
+          ],
+          [
+            0.04,
+            0.033,
+            0.028
+          ]
+        ]
+      },
+      "expect": "Guide"
+    },
+    {
+      "id": "clamp-hardware-collision",
+      "fixture": {
+        "clamp": [
+          [
+            0.02,
+            0.02,
+            0.018
+          ],
+          [
+            0.05,
+            0.06,
+            0.055
+          ]
+        ]
+      },
+      "expect": "Collision"
+    },
+    {
+      "id": "body-obstacle",
+      "occupied": [
+        [
+          [
+            -0.01,
+            0.03,
+            0.05
+          ],
+          [
+            0,
+            0.04,
+            0.06
+          ]
+        ]
+      ],
+      "expect": "Collision"
+    },
+    {
+      "id": "shaft-obstacle",
+      "occupied": [
+        [
+          [
+            -0.001,
+            0.039,
+            0.032
+          ],
+          [
+            0.001,
+            0.041,
+            0.035
+          ]
+        ]
+      ],
+      "expect": "Collision"
+    },
+    {
+      "id": "stock-obstacle",
+      "occupied": [
+        [
+          [
+            0.07,
+            0.03,
+            0.005
+          ],
+          [
+            0.08,
+            0.04,
+            0.01
+          ]
+        ]
+      ],
+      "expect": "Collision"
+    },
+    {
+      "id": "invalid-bed",
+      "fixture": {
+        "bed": [
+          [
+            0,
+            0.09,
+            -0.02
+          ],
+          [
+            0.15,
+            -0.01,
+            0
+          ]
+        ]
+      },
+      "expect": "Invalid"
+    },
+    {
+      "id": "stock-exceeds-jig",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.15,
+          0.31,
+          0.018
+        ]
+      ],
+      "expect": "Capacity"
+    },
+    {
+      "id": "rail-gap-mismatch",
+      "fixture": {
+        "railA": [
+          [
+            -0.02,
+            0.026,
+            0.023
+          ],
+          [
+            0.04,
+            0.028,
+            0.028
+          ]
+        ]
+      },
+      "expect": "Guide"
+    },
+    {
+      "id": "rail-too-short",
+      "fixture": {
+        "railB": [
+          [
+            -0.02,
+            0.049,
+            0.023
+          ],
+          [
+            0.035,
+            0.051,
+            0.028
+          ]
+        ]
+      },
+      "expect": "Guide"
+    },
+    {
+      "id": "entry-too-close",
+      "entryOffset": -0.008,
+      "expect": "Entry"
+    },
+    {
+      "id": "lift-in-socket",
+      "liftOffset": 0.03,
+      "expect": "Exit"
+    },
+    {
+      "id": "lift-at-wrong-exterior",
+      "liftOffset": -0.012,
+      "expect": "Exit"
+    },
+    {
+      "id": "no-retrace",
+      "fixture": {
+        "exitRetraced": false
+      },
+      "expect": "Exit"
+    },
+    {
+      "id": "short-exterior-channel",
+      "assumed": {
+        "channelStart": -0.016
+      },
+      "expect": "Guide"
+    },
+    {
+      "id": "outside-travel-counted",
+      "assumed": {
+        "maxTravel": 0.035
+      },
+      "expect": "Travel"
+    },
+    {
+      "id": "retract-only-obstruction",
+      "assumed": {
+        "retract": 0.03
+      },
+      "occupied": [
+        [
+          [
+            -0.027,
+            0.03,
+            0.085
+          ],
+          [
+            -0.025,
+            0.04,
+            0.09
+          ]
+        ]
+      ],
+      "expect": "Collision"
+    }
+  ],
+  "entryOffset": -0.009,
+  "liftOffset": -0.009
+}

@@ -4,7 +4,7 @@
   "title": "How the walk over the ownership of a dependency store reports its counts and saves its listings",
   "description": "The ownership walk of `repo dependencies sync` visits every directory below the workspace (millions of steps on a machine with a large `node_modules`) and used to print only the name of its latest step, labelled like a lock; a walk that the stage cap stopped lost every listing it had read and began again. Now the walk prints a count line every `reportMilliseconds` (steps so far, steps per second since the start and since the last line, in English and German), and saves the listings it has settled every `checkpointMilliseconds` once at least `checkpointMinimumOperations` steps and `checkpointGrowthRatio` of all steps so far are new, and never sooner than `checkpointCostFactor` times the last save took (a save writes every listing, so saves at a fixed pace would grow with the walk and could take over a slow disk: the walk spends at most one eleventh of its time saving and the saves form a geometric series), so the next try is seeded with them and goes on where this one stopped.",
   "definitions": {
-    "Policy": {"const": {"version": 1, "reportMilliseconds": 30000, "checkpointMilliseconds": 120000, "checkpointMinimumOperations": 20000, "checkpointGrowthRatio": 0.25, "checkpointCostFactor": 10}},
+    "Policy": {"const": {"version": 1, "reportMilliseconds": 30000, "checkpointMilliseconds": 120000, "checkpointMinimumOperations": 20000, "checkpointGrowthRatio": 0.25, "checkpointCostFactor": 10, "advanceMilliseconds": 200}},
     "Texts": {
       "const": {
         "en": {"report": "Ownership walk: {count} steps in {seconds} s, {rate} per second since the start and {recent} per second lately ({operation})."},
@@ -25,7 +25,8 @@
         "costMs": {"type": "integer", "minimum": 0}
       }
     },
-    "Fixture": {"type": "object", "additionalProperties": false, "required": ["steps"], "properties": {"steps": {"type": "array", "items": {"$ref": "#/definitions/Step"}}}}
+    "Advance": {"type": "object", "additionalProperties": false, "required": ["name", "lastMs", "nowMs", "due"], "properties": {"name": {"type": "string"}, "lastMs": {"type": ["integer", "null"]}, "nowMs": {"type": "integer"}, "due": {"type": "boolean"}}},
+    "Fixture": {"type": "object", "additionalProperties": false, "required": ["steps"], "properties": {"steps": {"type": "array", "items": {"$ref": "#/definitions/Step"}}, "advances": {"type": "array", "items": {"$ref": "#/definitions/Advance"}}}}
   },
   "oneOf": [{"$ref": "#/definitions/Policy"}]
 }

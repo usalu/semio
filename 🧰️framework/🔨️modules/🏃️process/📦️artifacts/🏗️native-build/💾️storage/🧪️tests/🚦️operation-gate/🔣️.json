@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"name": "33 concurrent top-level operations each awaiting a nested recheck under the limit of 32", "limit": 32, "tops": 33, "depth": 1, "hold": false, "cancel": false, "expected": "completed"},
+    {"name": "one slot, one operation with three nested levels", "limit": 1, "tops": 1, "depth": 3, "hold": false, "cancel": false, "expected": "completed"},
+    {"name": "all slots held for good and one more operation queued: stalls and names the holders", "limit": 2, "tops": 3, "depth": 0, "hold": true, "cancel": false, "expected": "stalled"},
+    {"name": "the same queue cancelled by its signal", "limit": 2, "tops": 3, "depth": 0, "hold": true, "cancel": true, "expected": "cancelled"}
+  ]
+}

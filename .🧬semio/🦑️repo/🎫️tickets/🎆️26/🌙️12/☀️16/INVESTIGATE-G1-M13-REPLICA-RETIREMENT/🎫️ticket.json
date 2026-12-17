@@ -1,0 +1,18 @@
+{
+  "title": "Investigate G1 M13 Replica Retirement",
+  "emoji": "🔧",
+  "status": "open",
+  "description": "Investigate and safely recover g1-m13 after stale publisher retirement.",
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-16 16:23:49",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "prompt": "Investigate and safely recover g1-m13 after stale publisher retirement."
+    }
+  ]
+}

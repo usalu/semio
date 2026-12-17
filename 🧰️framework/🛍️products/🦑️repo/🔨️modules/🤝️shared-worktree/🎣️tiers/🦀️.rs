@@ -508,7 +508,7 @@ pub const REBASELINE_FILE: &str = ".cache/f/boot/rebaseline.json";
 
 /// 🧭️ The verdict on one local file while the rebaseline marker exists (schema `RebaselineCase`, twin of `rebaselineVerdictV1`): `"publish"`, `"hold"` or `"restore"`.
 pub fn rebaseline_verdict(active: bool, caught_up: bool, head: &str, same: bool) -> &'static str {
-    if !active { "publish" } else if !caught_up { "hold" } else if head == "none" || same { "publish" } else { "restore" }
+    if !active { "publish" } else if !caught_up { "hold" } else if same { "publish" } else { "restore" }
 }
 
 /// ✏️ The verdict on one local file of a receive-only restart (schema `RebaselineEditCase`, twin of `rebaselineEditVerdictV1`): `"kept"` for an edit made on top of what was applied (written at or after the marker, or after the applied row `(hlc, mtime_ms)` was stamped while it is still the head `head_hlc`), else `"set-back"`.

@@ -1,0 +1,22 @@
+{
+  "window": "paged-window",
+  "owner": "canvas/assets/0",
+  "generation": 7,
+  "byte": "x",
+  "bytes": 131073,
+  "pageBytes": 131072,
+  "requests": [
+    {
+      "page": 1,
+      "bytes": 131072
+    },
+    {
+      "page": 2,
+      "bytes": 1
+    },
+    {
+      "page": 0,
+      "bytes": 0
+    }
+  ]
+}

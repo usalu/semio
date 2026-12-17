@@ -1,0 +1,12 @@
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+const ticket=dirname(fileURLToPath(import.meta.url));
+const lane=resolve(".cache/b/r/m/u/l/qf3ff80/prototype/build");
+const dirs=new Set();for await(const file of new Bun.Glob("**/*.{rmeta,dylib}").scan(lane))dirs.add(dirname(join(lane,file)));
+const lib=join(lane,"semio-ui-contract/4c7dd2c1c7c6c7f1/out/libsemio_ui_contract-10a7d9d774a395cb");
+const rust=join(process.env.HOME,".rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustc");
+const bin=join(ticket,"🗑️generated/layers-synthetic-reconcile");
+const rt=join(lane,"semio-ui-runtime/c0f4e9e9825aa5ee/out/libsemio_ui_runtime-c0f4e9e9825aa5ee");
+const job=join(lane,"semio-framework-job/8d50f459ec75f68e/out/libsemio_framework_job-cda6b52d203622b6");
+const args=["--extern","semio_ui_runtime="+rt+".rmeta","--extern","semio_ui_runtime="+rt+".rlib","--extern","semio_framework_job="+job+".rlib","--extern","semio_framework_job="+job+".rmeta","--edition=2021",join(ticket,"layers-synthetic-reconcile.rs"),"-o",bin,"--extern","semio_ui_contract="+lib+".rmeta","--extern","semio_ui_contract="+lib+".rlib",...[...dirs].flatMap(d=>["-L","dependency="+d])];
+let proc=Bun.spawn([rust,...args],{stdout:"inherit",stderr:"inherit"});if(await proc.exited)process.exit(1);proc=Bun.spawn([bin],{stdout:"inherit",stderr:"inherit"});process.exit(await proc.exited);

@@ -101,8 +101,10 @@ pub fn learned_estimate(directory:&std::path::Path,class:&str,floor_megabytes:u6
 pub fn read_snapshot(env: Environment<'_>) -> Option<Value> {
     let directory = store::directory(env)?;
     let now = session_store::now();
+    let pause_root = writer::pause_root(env);
     store_gate::read_bounded(move || {
-        let state = store::load(&directory)?;
+        let mut state = store::load(&directory)?;
+        writer::live_view(&directory, pause_root.as_deref(), &mut state, now)?;
         snapshot::project(&state, now, host_budget(memory()?.0 >> 20)?)
     })?
 }

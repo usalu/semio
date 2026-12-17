@@ -1,0 +1,132 @@
+[
+  {
+    "name": "explicit noncache dependency graph",
+    "selected": [
+      "a"
+    ],
+    "tasks": [
+      {
+        "id": "a",
+        "cache": false,
+        "kind": "run",
+        "deps": [
+          "b"
+        ]
+      },
+      {
+        "id": "b",
+        "cache": false,
+        "kind": "run",
+        "deps": []
+      }
+    ],
+    "safe": true
+  },
+  {
+    "name": "mixed dependency",
+    "selected": [
+      "a"
+    ],
+    "tasks": [
+      {
+        "id": "a",
+        "cache": false,
+        "kind": "run",
+        "deps": [
+          "b"
+        ]
+      },
+      {
+        "id": "b",
+        "cache": true,
+        "kind": "run",
+        "deps": []
+      }
+    ],
+    "safe": false
+  },
+  {
+    "name": "unspecified cache",
+    "selected": [
+      "a"
+    ],
+    "tasks": [
+      {
+        "id": "a",
+        "cache": null,
+        "kind": "run",
+        "deps": []
+      }
+    ],
+    "safe": false
+  },
+  {
+    "name": "noop declared false",
+    "selected": [
+      "a"
+    ],
+    "tasks": [
+      {
+        "id": "a",
+        "cache": false,
+        "kind": "noop",
+        "deps": []
+      }
+    ],
+    "safe": false
+  },
+  {
+    "name": "missing dependency",
+    "selected": [
+      "a"
+    ],
+    "tasks": [
+      {
+        "id": "a",
+        "cache": false,
+        "kind": "run",
+        "deps": [
+          "missing"
+        ]
+      }
+    ],
+    "safe": false
+  },
+  {
+    "name": "missing selection",
+    "selected": [
+      "absent"
+    ],
+    "tasks": [
+      {
+        "id": "a",
+        "cache": false,
+        "kind": "run",
+        "deps": []
+      }
+    ],
+    "safe": false
+  },
+  {
+    "name": "empty",
+    "selected": [],
+    "tasks": [],
+    "safe": false
+  },
+  {
+    "name": "continuous",
+    "selected": [
+      "a"
+    ],
+    "tasks": [
+      {
+        "id": "a",
+        "cache": false,
+        "kind": "run",
+        "deps": [],
+        "continuous": true
+      }
+    ],
+    "safe": false
+  }
+]

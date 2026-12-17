@@ -1,0 +1,6 @@
+[
+  {"args":["dev","playground","s","react","prototype"],"expected":1024},
+  {"args":["dev","mcp","stdio","os"],"expected":null},
+  {"args":["dev","storybook"],"expected":null},
+  {"args":["check","--","dev","playground"],"expected":null}
+]

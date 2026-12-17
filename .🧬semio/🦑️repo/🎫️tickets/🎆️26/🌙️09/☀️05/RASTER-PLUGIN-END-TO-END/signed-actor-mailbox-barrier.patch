@@ -1,0 +1,42 @@
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📮️requests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📮️requests/🟦️.ts
+@@ -9,6 +9,8 @@
+   readonly request: BrowserActorActionRequestV1;
+   readonly resolve: (result: BrowserActorActionResultV1) => void;
+   readonly reject: (error: Error) => void;
++  readonly abortPaged?: () => Promise<void>;
++  retiring?: boolean;
+   timer: ReturnType<typeof setTimeout> | null;
+ };
+@@ -108,9 +110,26 @@
+   /** ⏱️ A send whose receipt never arrived settles alone; the queue behind it is not punished. */
+   private expire(entry: QueuedActionV1): void {
+     if (this.closed || this.inFlight !== entry) return;
++    if (entry.abortPaged !== undefined) {
++      entry.retiring = true;
++      const error = new Error("browser-actor-action: completion unconfirmed");
++      let timeout: ReturnType<typeof setTimeout> | undefined;
++      const bounded = new Promise<never>((_, reject) => {
++        timeout = setTimeout(() => reject(error), this.timeoutMs);
++      });
++      void Promise.race([Promise.resolve().then(() => entry.abortPaged!()), bounded]).then(() => {
++        if (timeout !== undefined) clearTimeout(timeout);
++        if (this.closed || this.inFlight !== entry) return;
++        this.retire(entry);
++        entry.reject(error);
++        this.pump();
++      }, () => {
++        if (timeout !== undefined) clearTimeout(timeout);
++        this.close("browser-actor-action: page retirement unconfirmed");
++      });
++      return;
++    }
+     this.retire(entry);
+     entry.reject(new Error("browser-actor-action: completion unconfirmed"));
+     this.pump();
+@@ -122,7 +141,7 @@
+   /** 📬️ Foreign, stale, replayed, malformed, and queued-but-unsent dispositions cannot settle the in-flight request. */
+   settle(value: unknown): boolean {
+-    if (this.closed || this.inFlight === null) return false;
++    if (this.closed || this.inFlight === null || this.inFlight.retiring === true) return false;
+     let result: BrowserActorActionResultV1;

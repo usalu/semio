@@ -1,0 +1,1 @@
+{"cases":[{"segments":["inspector","os"],"server":"semio"},{"segments":["repo"],"server":"repo"},{"segments":["inspector","repo"],"server":null},{"segments":["inspector","os","extra"],"server":null}],"target":{"type":"stdio","command":"repo","args":["a b"],"env":{"EXAMPLE":"value"}}}

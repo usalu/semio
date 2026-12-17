@@ -1,7 +1,7 @@
 //! 🗺️ Renders a bounded whole graph from its authenticated current generation.
 
 use semio_framework_repo_graph_generation_reader::{current_assembly, public_catalogue::{Catalogue,GraphStoreBackend,ReportConsumer}};
-use std::{io::{self,Write}, path::Path, time::Instant};
+use std::{cell::OnceCell, io::{self,Write}, path::Path, time::Instant};
 
 pub use current_assembly::{requested,Request};
 pub use semio_framework_repo_graph_generation_reader::HeadError;
@@ -42,16 +42,38 @@ pub fn read_project(workspace:&Path, budget:&Path, backend:GraphStoreBackend, na
     })
 }
 
-/// 🗓️ Plans the single task and its dependency closure from the verified project frames of the sealed generation; `execute` also answers each planned task's declaration. Each round reads only the frames it newly asks for and keeps the validated projects of the earlier rounds in a cache; each round of the demand adds the projects the plan reaches and does not yet hold, until the plan is closed.
-pub fn read_task_plan(workspace:&Path, budget:&Path, backend:GraphStoreBackend, plan:&semio_framework_repo_task_model::run_many_request::pinned_plan::Plan, execute:bool,
+/// 🧭️ The custody manifest admitted to the task projection.
+#[derive(Clone, Copy)]
+pub enum TaskPlanScope<'a> {
+    Current,
+    ExactManifestDryRun(&'a str),
+}
+
+impl TaskPlanScope<'_> {
+    fn manifest(self, dry_run: bool) -> Result<OnceCell<String>, HeadError> {
+        match self {
+            Self::Current => Ok(OnceCell::new()),
+            Self::ExactManifestDryRun(digest) if dry_run && super::assembly::digest(digest) => {
+                Ok(OnceCell::from(digest.to_owned()))
+            }
+            Self::ExactManifestDryRun(_) => Err(HeadError::Unsupported),
+        }
+    }
+}
+
+/// 🗓️ Projects one task and its dependencies from a single authenticated manifest. An exact-manifest request requires a dry run and fails with `Changed` if the custody head differs. Callers requiring fresh source authority also check the returned staleness.
+pub fn read_task_plan(workspace:&Path, budget:&Path, backend:GraphStoreBackend, plan:&semio_framework_repo_task_model::run_many_request::pinned_plan::Plan, scope:TaskPlanScope<'_>,
     deadline:Instant, cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str)) -> Result<Catalogue,HeadError> {
+    if cancelled() { return Err(HeadError::Cancelled); }
     let single=plan.single.as_ref().ok_or(HeadError::Unsupported)?;
+    let manifest=scope.manifest(plan.dry_run)?;
+    let execute=!plan.dry_run;
     let mut names=vec![single.project.clone()];
     let cache=std::cell::RefCell::new(super::assembly::task_plan::Cache::default());
     for _ in 0..64 {
         let missing=std::cell::RefCell::new(Vec::new());
         let loaded:Vec<&str>=names.iter().map(String::as_str).collect();
-        let read=current_assembly::read(workspace,budget,backend,current_assembly::OutputScope::Frames {names:&loaded},deadline,cancelled,progress,None,|frames,manifest,_,limit,stop|{
+        let read=current_assembly::read(workspace,budget,backend,current_assembly::OutputScope::Frames {names:&loaded,manifest:&manifest},deadline,cancelled,progress,None,|frames,manifest,_,limit,stop|{
             super::assembly::task_plan::render(frames,manifest,single,plan.request.clone(),execute,limit,&missing,&cache,stop)
                 .map_err(|code|match code {130=>HeadError::Cancelled,2=>HeadError::Corrupt,_=>HeadError::Unsupported})
         });
@@ -62,20 +84,29 @@ pub fn read_task_plan(workspace:&Path, budget:&Path, backend:GraphStoreBackend, 
     Err(HeadError::Unsupported)
 }
 
-/// 📥️ Projects the declared inputs of one task from the authenticated whole current graph.
+/// 📥️ Projects owner-local inputs from the authenticated frame, with the whole current graph as fallback.
 pub fn read_task_inputs(workspace:&Path, budget:&Path, backend:GraphStoreBackend, target:&str, deadline:Instant,
     cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str)) -> Result<Catalogue,HeadError> {
     let (project,task)=target.split_once(':').map(|(project,task)|(project.to_owned(),task.split(':').next().unwrap_or_default().to_owned())).ok_or(HeadError::Unsupported)?;
+    let scoped = current_assembly::read(workspace, budget, backend,
+        current_assembly::OutputScope::TaskInputs {name:&project}, deadline, cancelled, progress, None, |frames,manifest,_,_,stop| {
+            super::assembly::task_inputs::render(frames,manifest,&project,&task,target,stop)
+        });
+    match scoped {
+        Ok(answer) => {
+            progress("inputs-owner-scoped");
+            return Ok(answer);
+        }
+        Err(HeadError::Unsupported) => {}
+        Err(error) => return Err(error),
+    }
     current_assembly::read(workspace, budget, backend, current_assembly::OutputScope::WholeStdout, deadline, cancelled, progress, None, |frames,manifest,registry,limit,cancelled| {
         let mut output = Output { bytes:Vec::new(),limit };
         super::assembly::reconstruct_current(frames, &mut output, manifest, registry, limit, cancelled)
             .map_err(|status| match status { 130=>HeadError::Cancelled, 2=>HeadError::Corrupt, _=>HeadError::Unsupported })?;
         let graph:serde_json::Value=serde_json::from_slice(&output.bytes).map_err(|_|HeadError::Corrupt)?;
         let planning=planning_graph(&graph,&project,&task,cancelled)?;
-        let answer=semio_framework_repo_task_model::task_inputs(&planning.0,&serde_json::json!({"target":target,"projectOrder":planning.1,"targetOrder":planning.2}),75,cancelled)
-            .map_err(|status| if status==130 {HeadError::Cancelled} else {HeadError::Unsupported})?;
-        let answer:serde_json::Value=serde_json::from_slice(&answer).map_err(|_|HeadError::Corrupt)?;
-        answer["document"].as_str().map(str::to_owned).ok_or(HeadError::Unsupported)
+        super::assembly::task_inputs::document(&planning.0,target,&planning.1,&planning.2,cancelled)
     })
 }
 
@@ -121,4 +152,30 @@ pub(crate) fn planning_project(owner:&serde_json::Value, inputs:&dyn Fn(&str)->b
     for field in ["root","tags","namedInputs"] { if let Some(value)=owner.get(field) { row.insert(field.into(),value.clone()); } }
     row.insert("targets".into(),Value::Object(targets));
     Ok(Value::Object(row))
+}
+
+#[cfg(test)]
+#[test]
+fn task_plan_manifest_scope_keeps_the_expected_digest() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/task-plan-scope.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let args: Vec<_> = row["args"].as_array().unwrap().iter().map(|word| word.as_str().unwrap()).collect();
+        let plan = semio_framework_repo_task_model::run_many_request::pinned_plan::Plan::parse_current(&args, None, &|| false).unwrap().unwrap();
+        assert_eq!(plan.dry_run, row["dryRun"].as_bool().unwrap(), "{row}");
+        let expected = row["manifest"].as_str();
+        let scope = expected.map_or(TaskPlanScope::Current, TaskPlanScope::ExactManifestDryRun);
+        match scope.manifest(plan.dry_run) {
+            Ok(manifest) => {
+                assert_eq!(row["admitted"], true, "{row}");
+                assert_eq!(manifest.get().map(String::as_str), expected, "{row}");
+            }
+            Err(error) => {
+                assert_eq!(row["admitted"], false, "{row}");
+                assert_eq!(error, HeadError::Unsupported, "{row}");
+                let result = read_task_plan(Path::new(""), Path::new(""), GraphStoreBackend::Directory, &plan, scope,
+                    Instant::now(), &|| false, &|_| panic!("refused plan reached storage"));
+                assert!(matches!(result, Err(HeadError::Unsupported)), "{row}");
+            }
+        }
+    }
 }

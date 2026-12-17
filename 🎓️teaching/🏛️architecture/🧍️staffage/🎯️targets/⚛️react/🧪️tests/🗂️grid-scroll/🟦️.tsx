@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CATEGORIES, type Asset, type Issue, type JobControl, type Manifest, type ManifestEntry } from "@teaching/staffage";
 import { mountArchive } from "@teaching/staffage-react/app";
 import { STORAGE_KEY, memoryStorage } from "../../🔨️modules/💾️persistence/🟦️.ts";
-import { APP_CONFIG } from "../../🔨️modules/⚙️config/🟦️.ts";
+import { APP_CONFIG, previewLayout } from "../../🔨️modules/⚙️config/🟦️.ts";
 import type { AssetCheck, CatalogSource } from "../../🔨️modules/📚️catalog/🟦️.ts";
 import { walker } from "../🧰️support/🧰️.ts";
 import { tracks } from "../../🔨️modules/🥞️levels/🟦️.tsx";
@@ -161,7 +161,9 @@ describe("the mounted archive", () => {
     const overview = root.querySelector<HTMLElement>(".staffage-grid");
     expect(overview).not.toBeNull();
     expect(overview!.querySelectorAll(".staffage-cell").length).toBe(ROOT_PAGES.length);
-    expect(overview!.style.getPropertyValue("--staffage-rows")).toContain("minmax(150px");
+    const tracks = overview!.style.getPropertyValue("--staffage-rows");
+    expect(tracks).toMatch(/^minmax\(280px,/u);
+    expect(tracks).toContain("minmax(210px,");
     window.location.hash = "#/humans";
     await waitFor(() => expect(root.querySelector('[data-page="category:humans"] [data-layered-overview]')?.getAttribute("data-mode")).toBe("strip"));
     const category = root.querySelector<HTMLElement>('[data-page="category:humans"] .staffage-grid');
@@ -267,6 +269,15 @@ describe("the mounted archive", () => {
     await waitFor(() => expect(category).toHaveBeenCalled());
   });
 
+  it("shows a still on a short overview and requests the animation automatically", async () => {
+    installViewport(1280, 400);
+    const asset = vi.fn<NonNullable<CatalogSource["asset"]>>(() => new Promise(() => {}));
+    const root = mount({ manifest: async () => ({ ...manifest, entries: [{ ...human("human-1"), completion: "authored" }] }), category: async () => null, asset });
+    await waitFor(() => expect(root.querySelector('[data-still="humans"] use')).not.toBeNull());
+    expect(root.textContent).not.toContain("Load this category");
+    await waitFor(() => expect(asset).toHaveBeenCalledWith(manifest.categories[0], "human-1", expect.any(AbortSignal)));
+  });
+
   it("asks on the overview for the assets its cards show and for no category document", async () => {
     installViewport(1280, 800);
     const authored = (id: string, category: ManifestEntry["category"]): ManifestEntry => ({ ...human(id), category, completion: "authored" });
@@ -351,5 +362,16 @@ describe("the mounted archive", () => {
     expect(page.querySelector("[data-viewer]")).not.toBeNull();
     expect(page.textContent).not.toContain("Not authored yet");
     expect(page.querySelector('[data-asset-state="checking"]')).toBeNull();
+  });
+});
+
+describe("🧍️ Preview placement", () => {
+  it("removes root travel exactly once and reserves the full width before loading", () => {
+    const car = { id: "car", minX: -13.95, root: -12, height: 1.5, width: 3.9, lane: null };
+    const { items, totalM } = previewLayout([car, { ...car, id: "other" }]);
+    const left = items.map((item) => item.x + item.minX - item.root);
+    expect(left[0]).toBeCloseTo(0);
+    expect(left[1]).toBeCloseTo(4.6);
+    expect(totalM).toBeCloseTo(8.5);
   });
 });

@@ -1,0 +1,63 @@
+--- a/🧰️framework/🔨️modules/⏳️async/🔔️maintenance/🦀️.rs
++++ b/🧰️framework/🔨️modules/⏳️async/🔔️maintenance/🦀️.rs
+@@ -129,6 +129,33 @@
+         state.next_generation = generation.checked_add(1).ok_or(WorkerMaintenanceError::GenerationExhausted)?;
+         state.entries[slot] = Some(Hook { generation, lane, callback, context, requested: false, running: false, closing: false });
+         Ok(WorkerMaintenanceTicket { pool: self.identity, slot: slot as u8, generation })
++    }
++
++    /// 📏️ Quotes the concrete hook, slot, generation, context and ticket representations.
++    pub fn try_install_copy_bytes()->usize{std::mem::size_of::<Hook>()+std::mem::size_of::<Option<Hook>>()+std::mem::size_of::<u64>()+std::mem::size_of::<[u64;2]>()+std::mem::size_of::<WorkerMaintenanceTicket>()+std::mem::size_of::<Option<WorkerMaintenanceTicket>>()}
++    /// 📏️ Quotes the exact fixed registry request/close metadata representations.
++    pub fn try_change_copy_bytes()->usize{std::mem::size_of::<Hook>()+std::mem::size_of::<Option<Hook>>()+std::mem::size_of::<WorkerMaintenanceTicket>()+std::mem::size_of::<WorkerMaintenanceRequest>()+std::mem::size_of::<[u32;LANE_COUNT]>()+LANE_COUNT*std::mem::size_of::<AtomicU32>()+2*std::mem::size_of::<bool>()}
++
++    /// 🎫️ Attempts to reserve one fixed hook without waiting for registry ownership.
++    pub fn try_install(&self, lane: Lane, callback: WorkerMaintenanceCallback, context: [u64; 2]) -> Result<Option<WorkerMaintenanceTicket>, WorkerMaintenanceError> {
++        let mut state=match self.state.try_lock(){Ok(state)=>state,Err(std::sync::TryLockError::WouldBlock)=>return Ok(None),Err(std::sync::TryLockError::Poisoned(_))=>return Err(WorkerMaintenanceError::Closed)};
++        if state.closed{return Err(WorkerMaintenanceError::Shutdown)}
++        let slot=state.entries.iter().position(Option::is_none).ok_or(WorkerMaintenanceError::Capacity)?;
++        let generation=state.next_generation;state.next_generation=generation.checked_add(1).ok_or(WorkerMaintenanceError::GenerationExhausted)?;
++        state.entries[slot]=Some(Hook{generation,lane,callback,context,requested:false,running:false,closing:false});
++        Ok(Some(WorkerMaintenanceTicket{pool:self.identity,slot:slot as u8,generation}))
++    }
++    /// 📣️ Attempts one generation-qualified coalescing request without waiting.
++    pub fn try_request(&self,ticket:WorkerMaintenanceTicket)->Result<Option<WorkerMaintenanceRequest>,WorkerMaintenanceError>{
++        let mut state=match self.state.try_lock(){Ok(state)=>state,Err(std::sync::TryLockError::WouldBlock)=>return Ok(None),Err(std::sync::TryLockError::Poisoned(_))=>return Err(WorkerMaintenanceError::Closed)};
++        if state.closed{return Err(WorkerMaintenanceError::Shutdown)}
++        let entry=self.exact(&mut state,ticket)?;if entry.closing{return Err(WorkerMaintenanceError::Closed)}
++        let result=if entry.requested{WorkerMaintenanceRequest::Coalesced}else{WorkerMaintenanceRequest::Requested};entry.requested=true;self.publish(&state);Ok(Some(result))
++    }
++    /// ➖️ Attempts one exact close fence without waiting for registry ownership.
++    pub fn try_remove(&self,ticket:WorkerMaintenanceTicket)->Result<Option<bool>,WorkerMaintenanceError>{
++        let mut state=match self.state.try_lock(){Ok(state)=>state,Err(std::sync::TryLockError::WouldBlock)=>return Ok(None),Err(std::sync::TryLockError::Poisoned(_))=>return Err(WorkerMaintenanceError::Closed)};
++        let entry=self.exact(&mut state,ticket)?;entry.closing=true;entry.requested=false;let running=entry.running;if !running{state.entries[usize::from(ticket.slot)]=None}self.publish(&state);Ok(Some(!running))
+     }
+ 
+     fn exact<'a>(&self, state: &'a mut State, ticket: WorkerMaintenanceTicket) -> Result<&'a mut Hook, WorkerMaintenanceError> {
+--- a/🧰️framework/🔨️modules/⏳️async/🖥️native-pool/🦀️.rs
++++ b/🧰️framework/🔨️modules/⏳️async/🖥️native-pool/🦀️.rs
+@@ -330,6 +330,24 @@
+         self.inner.maintenance.install(lane, callback, context)
+     }
+ 
++    /// 📏️ Quotes the concrete fixed hook admission metadata.
++    pub fn try_maintenance_install_copy_bytes()->usize{WorkerMaintenanceRegistry::try_install_copy_bytes()}
++    /// 📏️ Quotes concrete fixed hook request and close metadata.
++    pub fn try_maintenance_change_copy_bytes()->usize{WorkerMaintenanceRegistry::try_change_copy_bytes()}
++
++    /// 🎫️ Attempts one fixed maintenance hook admission without waiting.
++    pub fn try_install_maintenance_hook(&self,lane:Lane,callback:WorkerMaintenanceCallback,context:[u64;2])->Result<Option<WorkerMaintenanceTicket>,WorkerMaintenanceError>{
++        if self.is_shutdown(){return Err(WorkerMaintenanceError::Shutdown)}self.inner.maintenance.try_install(lane,callback,context)
++    }
++    /// 📣️ Attempts an exact request only after reserving a nonblocking wake.
++    pub fn try_request_maintenance(&self,ticket:WorkerMaintenanceTicket)->Result<Option<WorkerMaintenanceRequest>,WorkerMaintenanceError>{
++        if self.is_shutdown(){return Err(WorkerMaintenanceError::Shutdown)}
++        let wake=match self.inner.parking.try_reserve_work_signal(){Ok(wake)=>wake,Err(std::sync::TryLockError::WouldBlock)=>return Ok(None),Err(std::sync::TryLockError::Poisoned(_))=>return Err(WorkerMaintenanceError::Closed)};
++        let result=self.inner.maintenance.try_request(ticket)?;if result.is_some(){wake.signal()}Ok(result)
++    }
++    /// ➖️ Attempts one exact maintenance close fence without waiting.
++    pub fn try_remove_maintenance_hook(&self,ticket:WorkerMaintenanceTicket)->Result<Option<bool>,WorkerMaintenanceError>{self.inner.maintenance.try_remove(ticket)}
++
+     /// 📣️ Coalesces an exact wake without a queued closure or task allocation.
+     pub fn request_maintenance(&self, ticket: WorkerMaintenanceTicket) -> Result<WorkerMaintenanceRequest, WorkerMaintenanceError> {
+         if self.is_shutdown() {

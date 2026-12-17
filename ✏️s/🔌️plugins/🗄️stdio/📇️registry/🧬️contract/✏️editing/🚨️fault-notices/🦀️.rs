@@ -11,6 +11,7 @@ pub fn snapshot_edit_fault_notices() -> &'static [(&'static str, LocalizedLabel)
             ("stdio.snapshot-edit.not-container", "That path leads into a single value, not a group.", "Dieser Pfad führt in einen einzelnen Wert, nicht in eine Gruppe."),
             ("stdio.snapshot-edit.not-object", "That value is not a group of named entries.", "Dieser Wert ist keine Gruppe benannter Einträge."),
             ("stdio.snapshot-edit.key-exists", "An entry with that name already exists.", "Ein Eintrag mit diesem Namen existiert bereits."),
+            ("stdio.snapshot-edit.empty-key", "The entry name must not be empty.", "Der Eintragsname darf nicht leer sein."),
             ("stdio.snapshot-edit.index-out-of-bounds", "That position is outside the list.", "Diese Position liegt außerhalb der Liste."),
             ("stdio.snapshot-edit.invalid-index", "That is not a valid list position.", "Das ist keine gültige Listenposition."),
             ("stdio.snapshot-edit.invalid-pointer", "That path is not valid.", "Dieser Pfad ist ungültig."),

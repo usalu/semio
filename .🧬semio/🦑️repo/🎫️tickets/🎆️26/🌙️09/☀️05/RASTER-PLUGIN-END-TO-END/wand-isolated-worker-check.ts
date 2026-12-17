@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { runInNewContext } from "node:vm";
+const source=await readFile(new URL("./raster-react-tool-gestures.ts",import.meta.url),"utf8");
+const first=source.indexOf("    await page.addInitScript(() => {",source.indexOf("RASTER_WAND_STAGE_ISOLATED")),last=source.indexOf("\n    });",first);
+assert(first>=0&&last>first,"isolated Worker hook changed");
+const init=source.slice(first+"    await page.addInitScript(".length,last)+"\n    }";
+const context={URL,Proxy,Reflect,location:new URL("http://127.0.0.1:6185/"),Worker:class Worker {url:unknown;constructor(url:unknown){this.url=url}}};
+runInNewContext("("+init+")()",context);
+const target=runInNewContext('new Worker("/🔌️plugin-modules/🧵️shard/🟨️shard-worker.js")',context);
+const other=runInNewContext('new Worker("/other.js")',context);
+assert.equal(new URL(target.url).searchParams.get("diagnostics"),"1");
+assert.equal(other.url,"/other.js");
+console.log("exact isolated Worker stamp passed");

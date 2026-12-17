@@ -1,0 +1,34 @@
+[
+  [
+    "occupied",
+    true,
+    true,
+    true,
+    false,
+    false
+  ],
+  [
+    "wrong witness",
+    false,
+    false,
+    true,
+    false,
+    false
+  ],
+  [
+    "surface refused",
+    false,
+    true,
+    false,
+    true,
+    false
+  ],
+  [
+    "surface accepted",
+    false,
+    true,
+    true,
+    true,
+    true
+  ]
+]

@@ -1,0 +1,50 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🪙️archive-plan-preparation.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🪙️archive-plan-preparation.rs
+@@ -7,6 +7,12 @@
+ impl ArchivePlanPreparation{
+     pub fn new(packet:PlanBytes,snapshot:bool)->Self{Self{snapshot,packet:Some(packet),extension:None,capability:None,body:None}}
+     pub fn is_ready(&self)->bool{self.extension.is_some()&&self.capability.is_some()&&self.body.is_some()}
++    /// 📏️ Quotes the next string admission under the original source.
++    pub fn step_demand(&self)->Result<semio_framework_value::RetirementDemand,ValueError>{
++        use semio_framework_value::RetirementDemand;if self.is_ready(){return Ok(RetirementDemand{depth:1,..Default::default()})}
++        let len=if self.extension.is_none(){PlanBytes::extension().as_bytes().len()}else if self.capability.is_none(){if self.snapshot{PlanBytes::snapshot_capability()}else{PlanBytes::capability()}.as_bytes().len()}else{self.packet.as_ref().ok_or_else(||ValueError::invariant("archive plan preparation lost its packet"))?.as_bytes().len()};
++        Ok(RetirementDemand{copy_bytes:std::mem::size_of::<Option<String>>()+len,capacity_bytes:len,depth:2,..Default::default()})
++    }
+     /// 📥️ Funds and transfers at most one exact String allocation per source turn.
+     pub fn step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{
+         if self.is_ready(){return Ok(Default::default())}let overhead=std::mem::size_of::<Option<String>>();let grant=effect.grant();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<overhead||!effect.performed(64)?{return Ok(Default::default())}let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-overhead,..grant};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📮️archive-plan-request.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📮️archive-plan-request.rs
+@@ -21,6 +21,8 @@
+         if let Some(response)=self.response.as_ref(){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Option<bool>>(),..Default::default()};if cx.retirement_should_yield()||!p.fits(cx.retained_grant())||cx.fuel_remaining()==0{return Ok(false)}self.accepted=Some(matches!(response,Ok(bytes) if bytes.is_empty()));cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(true)}
+         let receiver=self.receiver.as_mut().ok_or_else(||ValueError::invariant("archive plan receiver is absent"))?;receiver.take_original_into(&mut self.response,cx)?;Ok(false)
+     }
++    /// 📏️ Quotes the next single-action acknowledgement handoff.
++    pub fn receive_demand(&self)->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{copy_bytes:if self.response.is_some(){std::mem::size_of::<Option<bool>>()}else{2*std::mem::size_of::<Option<Result<Vec<u8>,semio_framework::Fault>>>()},depth:1,..Default::default()}}
+     /// ♻️ Releases request, response and receiver through their exact original retirement owners.
+     /// 📏️ Quotes the next exact request close action.
+     pub fn close_demand(&self,host:&Host,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗺️archive-plan-emitter.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗺️archive-plan-emitter.rs
+@@ -16,6 +16,21 @@
+     pub fn begin_snapshot_close(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(cx)?;if !self.snapshot||!self.terminal_is_empty(){return Err(ValueError::invariant("snapshot plan still owns a request").into())}if self.closing_scope{return Ok(true)}let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Phase>()+1,..Default::default()};if cx.retirement_should_yield()||!p.fits(cx.retained_grant())||cx.fuel_remaining()==0{return Ok(false)}self.closing_scope=true;self.phase=Phase::BuildClose;cx.consume_retained(p)?;cx.consume_fuel(1);Ok(true)}
+     pub fn snapshot_scope_closed(&self)->bool{self.snapshot&&self.closing_scope&&self.phase==Phase::Done}
+     fn validate(&self,cx:&StepContext<'_>)->Result<(),ValueError>{cx.original_source_parent()?;if !self.binding.matches(cx){return Err(ValueError::invariant("archive plan emitter lost its original Source"))}Ok(())}
++    /// 📏️ Quotes the next paid matching scope-close action.
++    pub fn scope_close_demand(&self,host:&Host,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{
++        use semio_framework_value::RetirementDemand;let fixed=|copy_bytes|RetirementDemand{copy_bytes,depth:1,..Default::default()};
++        if !self.closing_scope{return Ok(fixed(std::mem::size_of::<Phase>()+1))}
++        match self.phase{
++            Phase::BuildClose=>Ok(fixed(std::mem::size_of::<Option<ArchivePlanPreparation>>()+std::mem::size_of::<PlanBytes>())),
++            Phase::Prepare=>self.preparation.as_ref().ok_or_else(||ValueError::invariant("snapshot plan preparation missing"))?.step_demand(),
++            Phase::Take=>Ok(fixed(std::mem::size_of::<Option<ArchivePlanPreparation>>()+std::mem::size_of::<Option<(String,String,String)>>() +3*std::mem::size_of::<Option<String>>()+std::mem::size_of::<Option<PlanBytes>>()+std::mem::size_of::<(String,String,String)>())),
++            Phase::Admit=>Ok(fixed(std::mem::size_of::<Option<ArchivePlanRequest>>()+std::mem::size_of::<Option<(String,String,String)>>())) ,
++            Phase::Send=>Ok(host.extension_admission_demand()),
++            Phase::Receive=>Ok(self.request.as_ref().ok_or_else(||ValueError::invariant("snapshot plan request missing"))?.receive_demand()),
++            Phase::Close=>{let request=self.request.as_ref().ok_or_else(||ValueError::invariant("snapshot plan request missing"))?;let demand=request.close_demand(host,body)?;Ok(if demand.depth==0{fixed(std::mem::size_of::<Option<ArchivePlanRequest>>())}else{demand})},
++            Phase::Done=>Ok(Default::default()),_=>Err(ValueError::invariant("invalid snapshot close plan phase")),
++        }
++    }
+     /// 🔂️ Advances one original effect; a completed plan has an empty final host acknowledgement.
+     pub fn step(&mut self,roots:&RootIndex,host:&Host,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+         self.validate(cx)?;if !roots.is_sealed(){return Err(ValueError::invariant("archive plan root roster is not sealed").into())}if host.scoped_instance()!=self.instance{return Err(ValueError::invariant("archive plan Host has another instance").into())}let grant=cx.retained_grant();

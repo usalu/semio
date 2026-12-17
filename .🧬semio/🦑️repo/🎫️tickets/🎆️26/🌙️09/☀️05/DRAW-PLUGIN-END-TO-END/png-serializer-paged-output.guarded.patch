@@ -1,0 +1,29 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📤️serialization/📦️owned/🦀️.rs
+@@
+-pub struct OwnedSerializerOutput {
+- pub pages:semio_framework_value_persistent::list::PagedList<Vec<u8>,{usize::MAX}>,
+- pub contiguous:Vec<u8>,
+-}
+-impl OwnedSerializerOutput {
+- pub fn empty()->Self{Self{pages:Default::default(),contiguous:Vec::new()}}
+- pub fn page_count(&self)->usize{self.pages.len()+usize::from(!self.contiguous.is_empty())}
+- pub fn page(&self,index:usize)->Option<&[u8]>{if index<self.pages.len(){self.pages.get(index).map(Vec::as_slice)}else if index==self.pages.len()&&!self.contiguous.is_empty(){Some(&self.contiguous)}else{None}}
+-}
++pub struct OwnedSerializerOutput {
++ pub pages:semio_framework_value_persistent::list::PagedList<Vec<u8>,{usize::MAX}>,
++ pub contiguous:Vec<u8>,
++ pub paged:semio_framework_value::paged::PagedBytes<{usize::MAX}>,
++}
++impl OwnedSerializerOutput {
++ pub fn empty()->Self{Self{pages:Default::default(),contiguous:Vec::new(),paged:Default::default()}}
++ pub fn page_count(&self)->usize{self.pages.len()+usize::from(!self.contiguous.is_empty())+self.paged.len().div_ceil(semio_framework_value_persistent::list::PAGE_BYTES)}
++ pub fn page(&self,index:usize)->Option<&[u8]>{
++  if index<self.pages.len(){return self.pages.get(index).map(Vec::as_slice)}
++  let mut index=index.checked_sub(self.pages.len())?;
++  if !self.contiguous.is_empty(){if index==0{return Some(&self.contiguous)}index-=1;}
++  let offset=index.checked_mul(semio_framework_value_persistent::list::PAGE_BYTES)?;
++  if offset>=self.paged.len(){return None}self.paged.retained_bytes().contiguous_at(offset)
++ }
++}
+*** End Patch

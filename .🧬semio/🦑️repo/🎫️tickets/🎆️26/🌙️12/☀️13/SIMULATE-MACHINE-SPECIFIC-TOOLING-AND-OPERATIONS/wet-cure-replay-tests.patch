@@ -1,0 +1,32 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
+@@ -33,6 +33,28 @@
+ }
+ //#endregion 🧪️InferenceLaws
+ 
++/// 💧️ Wet curing passes the input geometry through and advances only a concrete lineage at the cursor.
++#[semio_framework_async_macros::async_test]
++async fn wet_cure_replay_preserves_volume_and_requires_concrete() {
++    use semio_s_artifact_process_process3d_model::snapshot::StockMaterial;
++    let mut scene = ProcessWorkingScene::default();
++    scene.stock.material = Some(StockMaterial::Concrete);
++    scene.steps = vec![ProcessStep { id: "cure".into(), label: "Wet Cure".into(), input: scene.stock.id.clone(), enabled: true, origin: Some(StepOrigin { machine_id: "curingSystem".into(), capability_id: "wetCure".into() }), measure: ProcessMeasure::WetCure { duration_seconds: 604800.0, blanket_width: 2.0, blanket_depth: 2.0, pose: Pose::default() } }];
++    let mut replay = ProcessKernelReplay::new();
++    let before = replay_tree(&mut replay, &scene, Some(0)).unwrap();
++    let before_piece = before.leaves().next().unwrap();
++    let original_volume = before_piece.volume;
++    assert_eq!(before_piece.curing.unwrap().moist_seconds, 0.0);
++    let after = replay_tree(&mut replay, &scene, Some(1)).unwrap();
++    after.require_no_failure().unwrap();
++    let after_piece = after.leaves().next().unwrap();
++    assert_eq!(after_piece.volume, original_volume);
++    assert_eq!(after_piece.curing.unwrap().moist_seconds, 604800.0);
++    scene.stock.material = None;
++    let refused = replay_tree(&mut replay, &scene, Some(1)).unwrap();
++    assert!(refused.require_no_failure().is_err());
++}
++
+ //#region 🧪️KernelReplay
+ fn drill_step(id: &str, radius: f64, depth: f64, pose: Pose) -> ProcessStep {
+     ProcessStep { id: id.into(), label: "Drill".into(), input: "stock".into(), enabled: true, origin: Some(StepOrigin { machine_id: "drill".into(), capability_id: "drill".into() }), measure: ProcessMeasure::Drill { radius, depth, pose } }

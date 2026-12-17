@@ -1,0 +1,13 @@
+# Box Fillet browser STL oracle
+
+The export journey can call `verifyBoxFilletStlV1({filename,content})` from its adjacent `📐️stl.ts`. It validates ASCII/binary STL structure with Three's independent STLLoader, the authored fixture's minimum triangles and bounds, finite coordinates, and absolute signed volume within its analytical tolerance. It refuses empty and degenerate geometry. This validates the bytes passed to it; it does not claim that a real browser download occurred or prove watertightness.
+
+The fixture-driven focused law uses Three's independent RoundedBoxGeometry and STLExporter. The red run 20261216T081920383Z-81680-bee7o3 failed because the verifier did not exist. Managed Bun run 20261216T082010973Z-82221-df13yd passed seven cases: valid ASCII, valid binary subarray, wrong filename, wrong bounds, wrong volume, empty and degenerate geometry. The separate committed unit-cube Python oracle had an incorrect fixture relative path; its red run 20261216T081750855Z-80490-tdepam failed to open the existing fixture, and after the one-directory correction run 20261216T081808542Z-80755-oxh7ry passed STL, OBJ and PLY read/round-trip self-checks. Neither test runs the Rust exporter or browser route.
+
+The current editor routes STL through `Generation3dDocumentIoWork::step` to retained mesh collection and synchronous `export_document::emit`; only document text uses its phased continuation. This is a bounded-turn concern, but no current fixture demonstrates a runtime failure, so this audit does not claim one or change scheduling.
+
+## Preview LOD correction
+
+The former volume comparison used the 0.0005 fidelity-only fixture tolerance, whereas the editor's default preview and exported retained mesh use 0.05. The repository's geometry law explicitly distinguishes the fidelity phase from delivery. Independent coarse rounded-box geometry reproduced a false rejection, and removing one small triangle reproduced a false acceptance (red run 20261216T082658703Z-86641-rf79k2).
+
+The oracle now checks the delivery row's 92-triangle minimum and bounds, each vertex against the analytical rounded-box surface with radius 0.15 and the authored delivery tolerance, and a quantized closed-edge census. The test verifies the radius against the actual example DSL. The native face mesher reuses shared curve samples at boundaries and evaluates interior refinement on the surface, supporting the vertex law; actual exported bytes and exact seam closure remain unverified. Managed run 20261216T082757587Z-87223-czm2j4 passes ten synthetic independent cases including coarse geometry, missing facet, wrong radius and bounds, empty, degenerate, binary slice and fixture-to-DSL radius. No production tessellation or scheduling was changed.

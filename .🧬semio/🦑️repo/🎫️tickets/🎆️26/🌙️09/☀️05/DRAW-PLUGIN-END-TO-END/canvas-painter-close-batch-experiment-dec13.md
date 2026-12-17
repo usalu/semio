@@ -1,0 +1,14 @@
+# Guarded Canvas Painter Retirement Batch
+
+The experimental production candidate batches at most 16 close steps against one retained original effect, preserving typed failure and partial progress. The production call site uses this operation. Existing part retirement remains single-step because its refusal semantics do not yet justify batching. The candidate is guarded and has not been linked to the real painter or app cleanup.
+
+The sparse child `🗑️generated/wgpu-canvas-painter-close-batch-shell-child-dec13.zip` has SHA-256 `10dabc29999e887093143a09f80cb1293151422b81b85c304674dc37bf99b6af`, and parent `wgpu-mounted-canvas-shell-retirement-candidate-dec13.zip` SHA-256 `112d43b1f70ba131925fe26ca8d3e0063926d0ab5c50f696f7a21c058b625892`. Both parent source dependencies were verified byte-identical to the originally tested `52f666e8f64a935b21db12afb13233d823d554e96f7b96ee7c7a4b92f2ae878a` parent.
+
+`check-canvas-painter-close-batch-original-dec13.rs` extracts the exact candidate batch method and links real `OriginalJobFixtureCaller` and retained effects around an independent allocated-owner double. Three native tests passed in run `20261213T090758084Z-57552-zqznjq`: 32 releases required 33 versus 3 Source turns and returned exactly 1,024 release bytes; denial preserved the owner; failure after two releases retained 64 bytes of progress and resumed. Both variants consumed 62,705 copy bytes in that fixture. Fewer turns therefore do not by themselves prove copy savings.
+
+The existing 257-layer 128 MiB captured fixture on parent 52f installed in 1,020 turns after 66,490,793 copy bytes and the paid mock painter cleanup took 3,373 turns to 89,126,769 bytes, run `20261213T090541217Z-54400-w25uhg`. This cleanup owns actual typed layers and sources but is not the actual full production painter; a comparison harness is being run separately. No production activation is justified until the actual full painter, bounded latency, cancellation, and real app cleanup are verified.
+
+The 128 MiB comparison, run `20261213T091119410Z-62003-26v574`, extracts the exact candidate batch method into the same fixture around the real typed-layer owner and original Source. Installation again consumed 66,490,793 copy bytes. Paid cleanup took 780 turns and reached 72,638,117 bytes total: 2,593 fewer turns and 16,488,652 fewer copied bytes than the baseline. This does not exercise production painter structure or parts.
+
+The 64 MiB batch comparison did not finish: install used 66,461,714 copy bytes and mock cleanup stalled with 195,254 copy bytes remaining, run `20261213T091146079Z-62373-xgcxan`. This remains insufficient stock for that fixture.
+The same 64 MiB unbatched fixture likewise stalled during layer retirement with 195,518 copy bytes remaining, run `20261213T091216810Z-62848-damhjq`.

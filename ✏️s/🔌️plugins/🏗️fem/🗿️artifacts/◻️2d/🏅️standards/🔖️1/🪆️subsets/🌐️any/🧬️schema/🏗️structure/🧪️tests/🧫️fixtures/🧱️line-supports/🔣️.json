@@ -1,0 +1,19 @@
+{
+  "note": "Language-agnostic vectors of the rules a 2D support on a line obeys: `valid` is whether the support is admissible, `target` how it resolves, `reason` a fragment of the refusal.",
+  "cases": [
+    { "name": "point support", "support": { "id": "s", "nodeId": "n", "fixed": ["Tx", "Ty"] }, "valid": true, "target": "node" },
+    { "name": "point support with all three springs", "support": { "id": "s", "nodeId": "n", "fixed": [], "spring": { "tx": 1, "ty": 2, "rz": 3 } }, "valid": true, "target": "node" },
+    { "name": "clamped region edge", "support": { "id": "s", "nodeId": "", "fixed": ["Tx", "Ty"], "edge": { "regionId": "r", "index": 3 } }, "valid": true, "target": "regionEdge" },
+    { "name": "roller region edge with a spring along the edge", "support": { "id": "s", "nodeId": "", "fixed": ["Tx"], "spring": { "ty": 5e6 }, "edge": { "regionId": "r", "index": 0 } }, "valid": true, "target": "regionEdge" },
+    { "name": "segment between two nodes", "support": { "id": "s", "nodeId": "a", "fixed": ["Ty"], "edge": { "endNodeId": "b" } }, "valid": true, "target": "segment" },
+    { "name": "no node, no edge", "support": { "id": "s", "nodeId": "", "fixed": ["Tx"] }, "valid": false, "reason": "needs a node, a region edge or a segment" },
+    { "name": "region edge and segment together", "support": { "id": "s", "nodeId": "a", "fixed": ["Tx"], "edge": { "regionId": "r", "endNodeId": "b" } }, "valid": false, "reason": "either a region edge or a segment" },
+    { "name": "node on a region edge", "support": { "id": "s", "nodeId": "a", "fixed": ["Tx"], "edge": { "regionId": "r", "index": 1 } }, "valid": false, "reason": "carries no node" },
+    { "name": "segment of one node", "support": { "id": "s", "nodeId": "a", "fixed": ["Tx"], "edge": { "endNodeId": "a" } }, "valid": false, "reason": "two distinct nodes" },
+    { "name": "segment without a start node", "support": { "id": "s", "nodeId": "", "fixed": ["Tx"], "edge": { "endNodeId": "b" } }, "valid": false, "reason": "two distinct nodes" },
+    { "name": "rotation on a line", "support": { "id": "s", "nodeId": "", "fixed": ["Rz"], "edge": { "regionId": "r", "index": 0 } }, "valid": false, "reason": "only tx and ty" },
+    { "name": "rotational spring on a line", "support": { "id": "s", "nodeId": "", "fixed": ["Tx"], "spring": { "rz": 1 }, "edge": { "regionId": "r", "index": 0 } }, "valid": false, "reason": "only tx and ty" },
+    { "name": "spring on a restrained dof of a line", "support": { "id": "s", "nodeId": "", "fixed": ["Tx"], "spring": { "tx": 1 }, "edge": { "regionId": "r", "index": 0 } }, "valid": false, "reason": "either fixed or elastic" },
+    { "name": "negative spring of a line", "support": { "id": "s", "nodeId": "", "fixed": [], "spring": { "ty": -1 }, "edge": { "regionId": "r", "index": 0 } }, "valid": false, "reason": "non-negative" }
+  ]
+}

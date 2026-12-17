@@ -10279,24 +10279,41 @@
     }
    },
    "500": {
-    "status": "unavailable",
+    "status": "authored",
     "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "At 1:500 the set-out group on its table is 1.6 by 2.3 mm on paper, the group without the table 1.4 by 0.8 mm and the machine alone 0.8 by 0.6 mm, under the 3 mm a recognisable drawing needs; its 75 mm bed would be 0.15 mm and the throat under the arm, which makes it a sewing machine, 0.3 mm; draw it at 1:200.",
-     "de": "Bei 1:500 misst die bereitgestellte Gruppe auf ihrem Tisch 1,6 mal 2,3 mm auf dem Papier, die Gruppe ohne Tisch 1,4 mal 0,8 mm und die Maschine allein 0,8 mal 0,6 mm, unter den 3 mm, die eine erkennbare Zeichnung braucht; ihr 75-mm-Bett wäre 0,15 mm und der Durchgang unter dem Arm, der sie zur Nähmaschine macht, 0,3 mm; bei 1:200 zeichnen."
+    "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+    "pens": {"body": 0.18, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+    "hatches": [],
+    "geometry": {
+     "elevation": [
+      {"id": "table", "bone": "table", "role": "body", "z": 1, "filled": true, "tone": 0.55, "material": "beech-lacquered", "regions": ["table-top", "table-frame", "blanket"], "kind": "poly", "points": [[0.03, -0.75], [0.105, -0.75], [0.105, -0.115], [0.695, -0.115], [0.695, -0.75], [0.77, -0.75], [0.77, -0.025], [0.8, -0.025], [0.8, 0], [0.76, 0], [0.76, 0.012], [0.04, 0.012], [0.04, 0], [0, 0], [0, -0.025], [0.03, -0.025]], "closed": true},
+      {"id": "machine", "bone": "case", "role": "body", "z": 2, "filled": true, "tone": 0.8, "material": "cast-aluminium", "regions": ["housing", "lamp-cover", "handwheel", "dials", "needle-foot", "thread-spool", "fabric", "base-board"], "kind": "poly", "points": [[0, -0.016], [0.24, -0.016], [0.24, 0.083], [0.19, 0.083], [0.19, 0.2985], [0.04, 0.2985], [0.04, 0.083], [0, 0.083]], "closed": true},
+      {"id": "hood", "bone": "hood", "role": "body", "z": 3, "filled": true, "tone": 0.9, "material": "abs-ivory", "region": "hood", "kind": "poly", "points": [[0, -0.175], [0.24, -0.175], [0.24, 0.175], [0.1575, 0.175], [0.1575, 0.207], [0.0825, 0.207], [0.0825, 0.175], [0, 0.175]], "closed": true},
+      {"id": "pedal", "bone": "pedal", "role": "body", "z": 4, "filled": true, "tone": 0.3, "material": "abs-brown", "regions": ["pedal", "cable"], "kind": "poly", "points": [[0, -0.017], [0.12, -0.017], [0.12, 0.058], [0, 0.058]], "closed": true}
+     ],
+     "front": [
+      {"id": "table", "bone": "table", "role": "body", "z": 1, "filled": true, "tone": 0.55, "material": "beech-lacquered", "regions": ["table-top", "table-frame", "blanket"], "kind": "poly", "points": [[-0.27, 0], [-0.195, 0], [-0.195, 0.635], [0.195, 0.635], [0.195, 0], [0.27, 0], [0.27, 0.725], [0.3, 0.725], [0.3, 0.75], [0.28, 0.75], [0.28, 0.762], [-0.28, 0.762], [-0.28, 0.75], [-0.3, 0.75], [-0.3, 0.725], [-0.27, 0.725]], "closed": true},
+      {"id": "hood", "bone": "hood", "role": "body", "z": 2, "filled": true, "tone": 0.9, "material": "abs-ivory", "region": "hood", "kind": "poly", "points": [[-0.225, 0.762], [0.225, 0.762], [0.225, 1.112], [0.08, 1.112], [0.08, 1.144], [-0.08, 1.144], [-0.08, 1.112], [-0.225, 1.112]], "closed": true},
+      {"id": "machine", "bone": "case", "role": "body", "z": 3, "filled": true, "tone": 0.8, "material": "cast-aluminium", "regions": ["housing", "lamp-cover", "handwheel", "dials", "needle-foot", "thread-spool", "fabric", "base-board"], "kind": "poly", "points": [[-0.225, 0.762], [0.225, 0.762], [0.225, 0.861], [0.185, 0.861], [0.185, 1.0765], [-0.2, 1.0765], [-0.2, 0.9115], [-0.105, 0.9115], [-0.105, 1.0015], [0.06, 1.0015], [0.06, 0.861], [-0.225, 0.861]], "closed": true},
+      {"id": "pedal", "bone": "pedal", "role": "body", "z": 4, "filled": true, "tone": 0.3, "material": "abs-brown", "regions": ["pedal", "cable"], "kind": "poly", "points": [[-0.073, 0.762], [0.028, 0.762], [0.028, 0.837], [-0.073, 0.837]], "closed": true}
+     ],
+     "plan": [
+      {"id": "table", "bone": "table", "role": "body", "z": 1, "filled": true, "tone": 0.55, "material": "laminate-chipboard", "regions": ["table-top", "table-frame", "blanket"], "kind": "poly", "points": [[-0.44, -0.3], [0.36, -0.3], [0.36, 0.3], [-0.44, 0.3]], "closed": true},
+      {"id": "machine", "bone": "case", "role": "body", "z": 2, "filled": true, "tone": 0.8, "material": "cast-aluminium", "regions": ["housing", "lamp-cover", "handwheel", "dials", "needle-foot", "thread-spool", "fabric", "base-board"], "kind": "poly", "points": [[-0.12, -0.225], [0.12, -0.225], [0.12, 0.225], [-0.12, 0.225]], "closed": true},
+      {"id": "hood", "bone": "hood", "role": "body", "z": 3, "filled": true, "tone": 0.9, "material": "abs-ivory", "region": "hood", "kind": "poly", "points": [[-0.385, -0.225], [-0.145, -0.225], [-0.145, 0.225], [-0.385, 0.225]], "closed": true},
+      {"id": "pedal", "bone": "pedal", "role": "body", "z": 4, "filled": true, "tone": 0.3, "material": "abs-brown", "regions": ["pedal", "cable"], "kind": "poly", "points": [[0.15, -0.073], [0.27, -0.073], [0.27, 0.028], [0.15, 0.028]], "closed": true}
+     ]
     },
-    "limitingFeature": {
-     "en": "The 75 mm bed and arm of the C-frame",
-     "de": "Das 75-mm-Bett und der Arm des C-Rahmens"
-    },
-    "limitingSizeM": 0.075,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
-     }
-    ]
+    "decisions": {
+     "silhouette": {"en": "Sewing-table sign 1.6 x 2.3 mm: the table as a portal on two leg pairs, on it the lifted hood with its handle bump, the machine (a stepped block from the side, its free arm as a C from the front) and the pedal block.", "de": "Nähtischzeichen 1,6 x 2,3 mm: der Tisch als Portal auf zwei Beinpaaren, darauf die abgehobene Haube mit ihrem Griffhöcker, die Maschine (von der Seite ein gestufter Block, von vorn ihr Freiarm als C) und der Pedalblock."},
+     "retained": {"en": "Overall 0.80 x 0.60 x 1.144 m, table height 0.75 m, the free arm with its throat of 0.165 x 0.14 m, the hood beside the machine, the pedal on the table; machine, hood and pedal stay on their own bones.", "de": "Gesamtmaß 0,80 x 0,60 x 1,144 m, Tischhöhe 0,75 m, der Freiarm mit seinem Durchgang von 0,165 x 0,14 m, die Haube neben der Maschine, das Pedal auf dem Tisch; Maschine, Haube und Pedal bleiben an ihren eigenen Knochen."},
+     "merged": {"en": "Top, apron, four legs and blanket into one table; base board, pillar, arm, head, handwheel, dials, needle foot, spool and fabric into one machine; hood and handle; pedal and cable.", "de": "Platte, Zarge, vier Beine und Decke zu einem Tisch; Grundbrett, Säule, Arm, Kopf, Handrad, Wähler, Nähfuß, Spule und Stoff zu einer Maschine; Haube und Griff; Pedal und Kabel."},
+     "omitted": {"en": "Needle, presser foot, take-up lever, dials, handwheel, spool, cable and every edge below 75 mm.", "de": "Nadel, Nähfuß, Fadenhebel, Wähler, Handrad, Spule, Kabel und jede Kante unter 75 mm."},
+     "thinElements": {"en": "The 12 mm blanket and the 25 mm top are part of the table shape; the 75 mm legs and the 75 mm pedal (0.15 mm) print at 0.33 mm with the 0.18 mm outline.", "de": "Die 12-mm-Decke und die 25-mm-Platte sind Teil der Tischform; die 75-mm-Beine und das 75-mm-Pedal (0,15 mm) drucken mit der 0,18-mm-Kontur mit 0,33 mm."},
+     "hatching": {"en": "No hatches.", "de": "Keine Schraffuren."},
+     "styles": {"en": "Body pen 0.18 mm.", "de": "Körperstift 0,18 mm."},
+     "overlays": {"en": "Overlays colour table, machine and pedal with the area-weighted value of their merged regions (labelled merged); the hood keeps its own.", "de": "Überlagerungen färben Tisch, Maschine und Pedal mit dem flächengewichteten Wert ihrer verschmolzenen Regionen (als verschmolzen bezeichnet); die Haube behält ihren eigenen."}
+    }
    }
   },
   "symbols": [],

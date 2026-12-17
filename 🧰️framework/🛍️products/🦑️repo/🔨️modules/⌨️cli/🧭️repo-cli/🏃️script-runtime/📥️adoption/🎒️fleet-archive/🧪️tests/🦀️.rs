@@ -1,5 +1,6 @@
 //! 🧪️ Checks the Python ZIP oracle, verification failures and a cold published runtime.
 use super::*;
+use semio_framework_repo_cli_launcher_context as version;
 use std::{collections::hash_map::RandomState, hash::BuildHasher};
 
 struct Scratch(PathBuf);
@@ -46,20 +47,19 @@ fn stored_archive_matches_python_zip_and_sha_oracle() {
 
     #[cfg(unix)]
     {
-        let distribution = json!({"archive":"bun-fixture.zip","bytes":archive.len()});
-        let runtime = json!({
-            "version":fixture["version"],"probe":{"arguments":["--version"]},
-            "download":{"format":"zip","member":"{stem}/{executable}","maximumExtractedBytes":1024},
-        });
-        let stores = version::RuntimeStores {
-            tools: scratch.0.join("tools"), user: scratch.0.join("user"), archive: hash, executable: "bun", distribution: &distribution, maximum_extracted_bytes: 1024,
+        let user = scratch.0.join("user");
+        let runtime = ArchiveRuntime {
+            archive_name: "bun-fixture.zip", archive_bytes: archive.len() as u64,
+            member: "{stem}/{executable}", maximum_bytes: 1024,
+            version: fixture["version"].as_str().unwrap(), probe: vec!["--version"],
         };
+        let stores = Installation { directory: &user, executable: "bun", digest: hash };
         let interrupted = acquire(&store, &stores, "bun", &runtime, || true, || {}).unwrap_err();
         assert_eq!(interrupted.kind(), io::ErrorKind::Interrupted);
-        assert!(!stores.user.exists());
+        assert!(!user.exists());
         let installed = acquire(&store, &stores, "bun", &runtime, || false, || {}).unwrap();
         assert_eq!(fs::read(installed).unwrap(), output);
-        let receipt = super::super::receipt(&stores.user, hash).unwrap();
+        let receipt = super::super::receipt(&user, hash).unwrap();
         assert_eq!(receipt.digest, fixture["payloadSha256"]);
         assert!(fs::read_dir(&scratch.0).unwrap().all(|entry| !entry.unwrap().file_name().to_string_lossy().starts_with(".prepare-")));
     }
@@ -78,7 +78,16 @@ fn provisions_the_real_pinned_fleet_archive_when_requested() {
     let mut stores = version::runtime_stores(root, &registry["cache"], name, runtime, &env).unwrap();
     stores.user = scratch.0.join("user");
     let store = store(root, &env).expect("configured fleet store");
-    let installed = acquire(&store, &stores, name, runtime, || false, || {}).unwrap();
+    let pin = Installation { directory: &stores.user, executable: stores.executable, digest: stores.archive };
+    let archive = ArchiveRuntime {
+        archive_name: stores.distribution["archive"].as_str().unwrap(),
+        archive_bytes: stores.distribution["bytes"].as_u64().unwrap(),
+        member: runtime["download"]["member"].as_str().unwrap(),
+        maximum_bytes: runtime["download"]["maximumExtractedBytes"].as_u64().unwrap(),
+        version: runtime["version"].as_str().unwrap(),
+        probe: runtime["probe"]["arguments"].as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect(),
+    };
+    let installed = acquire(&store, &pin, name, &archive, || false, || {}).unwrap();
     let version = Command::new(installed).arg("--version").output().unwrap();
     assert!(version.status.success());
     assert_eq!(String::from_utf8(version.stdout).unwrap().trim(), runtime["version"]);

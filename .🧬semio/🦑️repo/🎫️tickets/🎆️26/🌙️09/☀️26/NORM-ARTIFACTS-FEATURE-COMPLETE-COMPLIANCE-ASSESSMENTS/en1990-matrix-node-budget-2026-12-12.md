@@ -1,0 +1,5 @@
+# EN1990 matrix node budget
+
+Browser run `20261212T111915336Z-42668-a9hgdr` reports the EN1990 combination-matrix surface exceeded the 128-node budget at node 129, while item and byte counts were within their limits. The rejected node is the first excess, not an observed final total.
+
+The local matrix renderer has existing `ROW_CAP = 28` per family and `ACTION_CAP = 12`. Each unoverridden factor currently emits an informational tree row containing the annex value and a separate `insertItem` action row. The first example has one G-sup and three variable actions, giving up to 13 gamma/psi factor pairs when categories resolve. In editor mode, one `action_row` can carry the same factor label, localized annex value and override instruction as description, and the same path, index and `OverrideDraft::value` in the `insertItem` action. Viewer mode retains the informational row. This saves one node per factor without deleting matrix results, values or edit actions; the actual browser probe must establish whether that is sufficient. No render code was edited in this audit.

@@ -1,0 +1,4 @@
+[
+  {"input":{"variant":"stdio-xlsx","scan":"all"},"expected":[["run","xlsx:generate"]]},
+  {"input":{"variant":"s","scan":"react","configured":"catalog"},"expected":[["run","react:generate"]]}
+]

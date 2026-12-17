@@ -44,6 +44,20 @@
   block-size: 100%;
 }
 
+/* 🦶️ The frame already reserves the footer height inside its body. */
+.staffage-card [data-slot="window-chrome-footer-left"],
+.staffage-card [data-slot="window-chrome-footer-right"] {
+  align-items: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.staffage-card [data-slot="window-chrome-footer"] button {
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* 🎞️ A walking figure is drawn inside its box. The box keeps the size its parent gave it, so the gait cannot resize the card, the grid or the page. */
 .staffage-app [data-staffage-shell-main] {
   overflow: hidden;
@@ -58,7 +72,7 @@
   contain: layout paint;
 }
 
-/* 🏷️ A card's title is read in full: it wraps inside its chip instead of ending in an ellipsis. */
+/* 🏷️ Section headings wrap within their chips. */
 .staffage-app [data-slot="staffage-card-title-chip"] {
   height: auto;
   max-height: none;
@@ -70,6 +84,19 @@
   text-overflow: clip;
   white-space: normal;
   line-height: 1.25;
+}
+
+/* 🏷️ Asset titles keep a visible corner in narrow cards while the full name remains in the link. */
+.staffage-app [data-card^="asset:"] [data-slot="staffage-card-title-chip"] {
+  max-inline-size: 70%;
+  white-space: nowrap;
+}
+
+.staffage-app [data-card^="asset:"] [data-slot="staffage-card-title-chip"] > :is(h1, h2, h3) {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 🎞️ The reader's own "reduce motion" choice, besides the device's: no transition or animation anywhere in the app. */
@@ -150,8 +177,39 @@
   --staffage-marker: 44px;
 }
 
+.staffage-app [data-viewer] [data-stage] {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  block-size: clamp(11rem, 64dvh, 42rem);
+}
+
 .staffage-app[data-staffage-phone] [data-viewer] [data-stage] {
   block-size: clamp(11rem, 45dvh, 27rem);
+}
+
+.staffage-app [data-viewer] {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.staffage-app [data-page="playground"] summary {
+  align-content: center;
+  min-block-size: 2rem;
+}
+
+.staffage-app [data-page="playground"] details > [data-shared-border-row] > * {
+  max-inline-size: 100%;
+}
+
+.staffage-app [data-page="playground"] [data-tab] {
+  min-block-size: max(2rem, var(--staffage-model-target, 0px));
+}
+
+.staffage-app [data-page="playground"] [data-empty-plan] {
+  background: var(--base);
+  color: var(--foreground);
+  max-block-size: 100%;
+  overflow: auto;
 }
 
 .staffage-app [data-playground-shortcuts] > summary {
@@ -229,8 +287,26 @@
   }
 }
 
+@media (max-width: 767px), (max-height: 520px) {
+  .staffage-app [data-page="playground"] {
+    overflow-y: auto;
+  }
+
+  [data-page="playground"] > .staffage-results-tools,
+  [data-page="playground"] > [data-staffage-results] {
+    container-type: normal;
+    flex: none;
+    max-block-size: none;
+    overflow: visible;
+  }
+
+  [data-page="playground"] .staffage-playground-workspace {
+    block-size: max(18rem, 64dvh);
+  }
+}
+
 @media (max-width: 639px) {
-  .staffage-playground-workspace {
+  [data-page="playground"] .staffage-playground-workspace {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: clamp(10rem, 32dvh, 20rem) clamp(12rem, 37dvh, 20rem);
     block-size: auto;
@@ -411,4 +487,17 @@
 .staffage-app [data-staffage-select] option {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.staffage-first-frame {
+  position: relative;
+}
+
+[data-preview-slot] > [data-still] {
+  transition: opacity 120ms linear, visibility 120ms linear;
+}
+
+[data-preview-slot]:has(> [data-placed] svg, > [data-placed-unavailable]) > [data-still] {
+  opacity: 0;
+  visibility: hidden;
 }

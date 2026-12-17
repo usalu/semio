@@ -415,12 +415,11 @@ impl BitmapInferenceJob {
                     self.decoder = Some(decoder);
                     self.entropy = self.prior_entropy(&model);
                     let fixed = std::mem::take(&mut self.fixed);
-                    let config = self.snapshot().solver.job_config();
                     if let Some(checkpoint) = self.checkpoint.take() {
-                        self.restore = Some(engine::job::WfcRestore::new(self.operation, model, topology, config, None, fixed, checkpoint)?);
+                        self.restore = Some(engine::job::WfcRestore::new(self.operation, model, topology, engine::job::WfcJobConfig::default(), None, fixed, checkpoint)?);
                         self.stage = BitmapInferenceStage::Restore;
                     } else {
-                        let child = engine::job::WfcJob::new(self.operation, model, topology, config, None, fixed);
+                        let child = engine::job::WfcJob::new(self.operation, model, topology, engine::job::WfcJobConfig::default(), None, fixed);
                         self.child = Some(if self.publish_intermediate { child } else { child.with_terminal_publications() });
                         self.stage = BitmapInferenceStage::Solve;
                     }

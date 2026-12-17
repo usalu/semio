@@ -87,7 +87,7 @@ pub fn run_reader(args: &[std::ffi::OsString]) -> Option<i32> {
     }
     if section == "sealed" {
         let root = PathBuf::from(store);
-        return Some(stream_reader(move |send| sealed_drift::collect(root, io::stdin().lock(), send)));
+        return Some(stream_reader(move |send| sealed_drift::collect(root, io::stdin().lock(), send, None)));
     }
     if section == "rates" {
         let store = PathBuf::from(store);

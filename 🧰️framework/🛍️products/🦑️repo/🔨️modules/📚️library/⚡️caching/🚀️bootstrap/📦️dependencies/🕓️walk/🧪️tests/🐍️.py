@@ -4,6 +4,8 @@ import json,sys,math
 schema=json.load(open(sys.argv[1],encoding="utf8"));fixture=json.load(open(sys.argv[2],encoding="utf8"))
 p=schema["definitions"]["Policy"]["const"]
 def rnd(x):return math.floor(x+0.5)
+if len(sys.argv)>3 and sys.argv[3]=="advance":
+    print(json.dumps([None is s["lastMs"] or s["nowMs"]-s["lastMs"]>=p["advanceMilliseconds"] for s in fixture["advances"]]));sys.exit(0)
 start=0;rep_ms=0;rep_n=0;chk_ms=0;chk_n=0;cost=0;out=[]
 for s in fixture["steps"]:
     now=s["nowMs"];n=s["count"];row={"report":False,"checkpoint":False}

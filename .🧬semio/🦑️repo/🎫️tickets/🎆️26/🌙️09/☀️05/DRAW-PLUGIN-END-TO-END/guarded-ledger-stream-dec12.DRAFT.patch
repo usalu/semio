@@ -1,0 +1,58 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🧩️guarded-stage/🧾️inventory/🟦️.ts
+@@ -0,0 +1,55 @@
++//! 🧾️ Compares guarded snapshot ledgers through held, size-first byte authorities.
++import {createHash} from "node:crypto";
++
++type Entry=Readonly<{path:string;op:"write"|"delete";base:string|null;after:string|null}>;
++type LedgerLease=Readonly<{size:number;read:(offset:number,maximum:number)=>Promise<Uint8Array>;verify:()=>Promise<void>;close:()=>Promise<void>}>;
++type LedgerSource=Readonly<{digest:string;open:()=>Promise<LedgerLease>}>;
++type Bounds=Readonly<{chunkBytes:number;maximumBytes:number;maximumLineBytes:number;maximumRows:number;signal:AbortSignal}>;
++type Row=Readonly<{path:string;line:string;kind:"f"|"l";hash?:string;mode?:string}>;
++const fail=():never=>{throw Error("Exact bounded guarded ledger required");};
++const order=(a:string,b:string)=>Buffer.compare(Buffer.from(a),Buffer.from(b));
++const hex=/^[a-f0-9]{64}$/u;
++
++async function* rows(source:LedgerSource,bounds:Bounds):AsyncGenerator<Row>{
++ bounds.signal.throwIfAborted();if(!hex.test(source.digest))fail();
++ const lease=await source.open();
++ try{
++  await lease.verify();bounds.signal.throwIfAborted();
++  if(!Number.isSafeInteger(lease.size)||lease.size<0||lease.size>bounds.maximumBytes)fail();
++  const line=Buffer.alloc(bounds.maximumLineBytes),hash=createHash("sha256");let offset=0,used=0,count=0,previous:string|undefined;
++  while(offset<lease.size){
++   bounds.signal.throwIfAborted();await lease.verify();const requested=Math.min(bounds.chunkBytes,lease.size-offset),chunk=await lease.read(offset,requested);
++   if(!(chunk instanceof Uint8Array)||chunk.length===0||chunk.length>requested)fail();
++   offset+=chunk.length;hash.update(chunk);
++   for(const byte of chunk){
++    if(byte!==10){if(used===line.length)fail();line[used++]=byte;continue;}
++    if(++count>bounds.maximumRows)fail();const value=new TextDecoder("utf-8",{fatal:true}).decode(line.subarray(0,used));used=0;
++    const fields=value.split("\t"),[kind,name,digest,mode]=fields;
++    if(!name||name.includes("\0")||name.includes("\\")||name.split("/").some(part=>!part||part==="."||part==="..")||(previous!==undefined&&order(previous,name)>=0))fail();
++    if(kind==="f"&&fields.length===4&&digest&&hex.test(digest)&&(mode==="x"||mode==="-")){previous=name;yield {path:name,line:value,kind:"f",hash:digest,mode};}
++    else if(kind==="l"&&fields.length===3&&digest&&!digest.includes("\0")){previous=name;yield {path:name,line:value,kind:"l"};}
++    else fail();
++   }
++  }
++  if(used!==0||hash.digest("hex")!==source.digest)fail();await lease.verify();bounds.signal.throwIfAborted();
++ }finally{await lease.close();}
++}
++
++/** 🪢️ Compares exactly the candidate ledger with the base ledger plus the held staged entries. */
++export async function compareGuardedLedgersV1(base:LedgerSource,candidate:LedgerSource,entries:readonly Entry[],bounds:Bounds):Promise<void>{
++ if(!Number.isSafeInteger(bounds.chunkBytes)||bounds.chunkBytes<1||bounds.chunkBytes>65536||!Number.isSafeInteger(bounds.maximumBytes)||bounds.maximumBytes<1||bounds.maximumBytes>268435456||!Number.isSafeInteger(bounds.maximumLineBytes)||bounds.maximumLineBytes<1||bounds.maximumLineBytes>1048576||!Number.isSafeInteger(bounds.maximumRows)||bounds.maximumRows<1||bounds.maximumRows>1000000||entries.length>bounds.maximumRows)fail();
++ const changes=[...entries].sort((a,b)=>order(a.path,b.path));
++ for(let i=0;i<changes.length;i++){const e=changes[i]!;if(!e.path||e.path.includes("\\")||/[\0\t\r\n]/u.test(e.path)||e.path.split("/").some(p=>!p||p==="."||p==="..")||(i>0&&order(changes[i-1]!.path,e.path)>=0)||!(e.base===null||hex.test(e.base))||(e.op==="write"?!e.after||!hex.test(e.after):e.op!=="delete"||e.base===null||e.after!==null))fail();}
++ const a=rows(base,bounds),b=rows(candidate,bounds);let left:IteratorResult<Row>,right:IteratorResult<Row>,index=0;
++ try{
++  left=await a.next();right=await b.next();
++  while(!left.done||index<changes.length){
++   bounds.signal.throwIfAborted();const change=changes[index],row=left.done?undefined:left.value,cmp=change&&row?order(change.path,row.path):change?-1:1;let expected:string|undefined;
++   if(cmp<0){if(!change||change.op!=="write"||change.base!==null||!change.after)fail();expected=["f",change.path,change.after,"-"].join("\t");index++;}
++   else if(cmp===0){if(!change||!row||row.kind!=="f"||row.hash!==change.base)fail();if(change.op==="write")expected=["f",change.path,change.after!,row.mode!].join("\t");index++;left=await a.next();}
++   else{if(!row)fail();expected=row.line;left=await a.next();}
++   if(expected!==undefined){if(right.done||right.value.line!==expected)fail();right=await b.next();}
++  }
++  if(!right.done)fail();
++ }finally{await Promise.allSettled([a.return(undefined),b.return(undefined)]);}
++}

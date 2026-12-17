@@ -1,0 +1,67 @@
+{
+  "description": "Actor continuation allowance is shared across calls and retained outputs route before the next call.",
+  "cases": [
+    {
+      "name": "silent runnable held clock",
+      "initial": 256,
+      "calls": [
+        {
+          "used": 256,
+          "runnable": true,
+          "receipt": false
+        }
+      ],
+      "remaining": 0,
+      "nextTurnRunnable": true
+    },
+    {
+      "name": "receipt then silent",
+      "initial": 256,
+      "calls": [
+        {
+          "used": 1,
+          "runnable": true,
+          "receipt": true
+        },
+        {
+          "used": 255,
+          "runnable": true,
+          "receipt": false
+        }
+      ],
+      "remaining": 0,
+      "nextTurnRunnable": true
+    },
+    {
+      "name": "partial fuel grant",
+      "initial": 3,
+      "calls": [
+        {
+          "used": 1,
+          "runnable": true,
+          "receipt": true
+        },
+        {
+          "used": 2,
+          "runnable": true,
+          "receipt": false
+        }
+      ],
+      "remaining": 0,
+      "nextTurnRunnable": true
+    },
+    {
+      "name": "completed",
+      "initial": 256,
+      "calls": [
+        {
+          "used": 5,
+          "runnable": false,
+          "receipt": true
+        }
+      ],
+      "remaining": 251,
+      "nextTurnRunnable": false
+    }
+  ]
+}

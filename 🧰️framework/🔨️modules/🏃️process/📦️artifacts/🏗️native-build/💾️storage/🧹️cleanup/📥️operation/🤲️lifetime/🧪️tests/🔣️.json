@@ -19,11 +19,6 @@
       "id": "directory-partition",
       "source": "../../../../🧱️fixed/🟦️.ts",
       "entry": "openNativeFixedPlatformOnceV1"
-    },
-    {
-      "id": "mounted-image",
-      "source": "../../../🎛️command/🟦️.ts",
-      "entry": "openPersistentNativeImageModeV1"
     }
   ]
 }

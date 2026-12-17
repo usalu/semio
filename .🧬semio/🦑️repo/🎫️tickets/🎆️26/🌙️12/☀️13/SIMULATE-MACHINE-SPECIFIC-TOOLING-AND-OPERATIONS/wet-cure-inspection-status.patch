@@ -1,0 +1,80 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	
+@@ -22,6 +22,7 @@
+         validation_warning: native_en "Warning", native_de "Warnung", reuse_en "Warning", reuse_de "Warnung";
+         source: native_en "Source", native_de "Quelle", reuse_en "Source", reuse_de "Quelle";
+         window_main: native_en "Workpiece", native_de "Werkstück", reuse_en "Workpiece", reuse_de "Werkstück";
++        moist_curing_time: native_en "Moist curing time", native_de "Feuchtnachbehandlungszeit", reuse_en "Moist curing time", reuse_de "Feuchtnachbehandlungszeit";
+         wet_cure: native_en "Wet Curing", native_de "Feuchtnachbehandlung", reuse_en "Wet Curing", reuse_de "Feuchtnachbehandlung";
+         field_width: native_en "Width", native_de "Breite", reuse_en "Width", reuse_de "Breite";
+         field_depth: native_en "Depth", native_de "Tiefe", reuse_en "Depth", reuse_de "Tiefe";
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	
+@@ -177,12 +177,13 @@
+ }
+ 
+ /// 🪵️ Id, label, `WorkingSolid` dimensions and `Pose` of the selected stock.
+-fn render_stock(snapshot: &Process3dSnapshot, labels: &Process3dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
++fn render_stock(snapshot: &Process3dSnapshot, curing_seconds: Option<f64>, labels: &Process3dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+     let mut fields = Vec::new();
+     push_field(&mut fields, "process3d-play-inspector.stock.id", labels.id_field.as_str(), &snapshot.stock_id);
+     push_editable(&mut fields, "process3d-play-inspector.stock.label", labels.label_field.as_str(), &snapshot.stock_label, "label", InputKind::Text);
+     push_working_solid_fields(&mut fields, "process3d-play-inspector.stock.solid", &snapshot.stock_payload.solid, labels);
+     push_pose_fields(&mut fields, "process3d-play-inspector.stock.pose", &snapshot.stock_pose, labels);
++    if let Some(seconds) = curing_seconds { push_field(&mut fields, "process3d-play-inspector.stock.curing", labels.moist_curing_time.as_str(), duration_text(seconds)); }
+     PanelTreeBuilder::new("process3d-play-inspector")?
+         .window_section(windows, "process3d-play-inspector.stock", Some(ui_label(labels.stock.as_str())?), true, &fields, |field| field_control_row(field, &snapshot.stock_id))?
+         .build()
+@@ -313,12 +314,15 @@
+ /// 🔍️ Resolves `selected_ids.first()` against `snapshot` (stock, then a workshop machine's
+ /// `"machine:{id}"`, then a step) and renders that selection's real fields; an empty or
+ /// unresolvable selection renders the empty state.
+-pub fn render(snapshot: &Process3dSnapshot, selected_ids: &[String], labels: &Process3dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
++pub fn render(snapshot: &Process3dSnapshot, selected_ids: &[String], cursor: Option<usize>, labels: &Process3dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+     let Some(selected_id) = selected_ids.first() else {
+         return empty_state(labels, windows);
+     };
+     if semio_s_artifact_process_process3d_kit::piece_actions::is_piece(snapshot, semio_s_artifact_process_process3d_kit::piece_actions::target_object(selected_id)) {
+-        return render_stock(snapshot, labels, windows);
++        let selected_piece = semio_s_artifact_process_process3d_kit::piece_actions::target_object(selected_id);
++        let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(snapshot);
++        let curing = semio_s_artifact_process_process3d_inferences::ProcessPreviewReplay::shared(|replay| replay.pieces(&scene, cursor).ok().and_then(|pieces| pieces.into_iter().find(|piece| piece.id == selected_piece).and_then(|piece| piece.curing).map(|state| state.moist_seconds)));
++        return render_stock(snapshot, curing, labels, windows);
+     }
+     if let Some(machine_id) = selected_id.strip_prefix("machine:") {
+         if let Some(machine) = snapshot.workshop.machines.iter().find(|machine| machine.id == machine_id) {
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs	
+@@ -35,7 +35,7 @@
+         PROCESS_3D_PLAY_BODY_ARTIFACT => document_panel::render(doc, config.resolved_up_to, config.isolated_piece.as_deref(), labels, &windows, document.parent_document_id()).map(semio_plugin::built_to_component_tree),
+         PROCESS_3D_PLAY_BODY_CATALOGUE => catalogue::render(doc, &config.contributions_json, labels, &windows).map(semio_plugin::built_to_component_tree),
+         PROCESS_3D_PLAY_BODY_WORKSHOP => workshop_panel::render(doc, &config.contributions_json, labels, &windows).map(semio_plugin::built_to_component_tree),
+-        PROCESS_3D_PLAY_BODY_INSPECTION => inspection::render(doc, selected_ids, labels, &windows).map(semio_plugin::built_to_component_tree),
++        PROCESS_3D_PLAY_BODY_INSPECTION => inspection::render(doc, selected_ids, config.resolved_up_to, labels, &windows).map(semio_plugin::built_to_component_tree),
+         _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
+     }
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs	
+@@ -172,7 +172,7 @@
+     let labels = semio_s_artifact_process_process3d_kit::editor::process3d::terminology::process3d_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
+     let section = "process3d-play-inspector.capability.cut";
+     let project = |windows: &TreeWindows<'_>| {
+-        let node = render(&fixture, &["machine:saw".to_string()], labels, windows).expect("inspector renders");
++        let node = render(&fixture, &["machine:saw".to_string()], None, labels, windows).expect("inspector renders");
+         semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("inspector projection")
+     };
+ 
+@@ -337,7 +337,7 @@
+         ..ViewModel::new(locale, semio_ui_locale::Terminology::Native)
+     };
+     let labels = semio_s_artifact_process_process3d_kit::editor::process3d::terminology::process3d_labels(&view);
+-    let node = render(fixture, &[selected.to_string()], labels, &TreeWindows::for_body(&view, PROCESS_3D_PLAY_BODY_INSPECTION)).expect("inspector renders");
++    let node = render(fixture, &[selected.to_string()], None, labels, &TreeWindows::for_body(&view, PROCESS_3D_PLAY_BODY_INSPECTION)).expect("inspector renders");
+     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("inspector projection");
+     serde_json::from_str(&json).expect("inspector projection json")
+ }

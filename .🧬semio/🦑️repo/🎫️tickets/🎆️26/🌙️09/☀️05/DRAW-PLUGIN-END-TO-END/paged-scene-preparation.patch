@@ -1,0 +1,191 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🔨️modules/🔲️pixels/🦀️.rs
+@@
+-#[derive(Default)]
++#[derive(Default, Debug)]
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📷️raster/🦀️.rs
+@@
+-pub struct RasterSceneAsset{pub id:String,pub image:Arc<RasterImage>}
++pub struct RasterSceneAsset{pub id:String,pub image:Arc<semio_framework_pixels::PagedRaster>}
+@@
+- type RetirementCursor=<(String,RasterLease) as RetireOwned>::RetirementCursor;
++ type RetirementCursor=<(String,PagedRasterLease) as RetireOwned>::RetirementCursor;
+@@
+- fn retirement_seed(self)->Self::RetirementCursor{(self.id,RasterLease(self.image)).retirement_seed()}
++ fn retirement_seed(self)->Self::RetirementCursor{(self.id,PagedRasterLease(self.image)).retirement_seed()}
+@@
+-use semio_framework_pixels::retirement::RasterLease;
++use semio_framework_pixels::retirement::{RasterLease,RasterSourceLease,validate_raster_source};
++pub use semio_framework_pixels::retirement::PagedRasterLease;
+@@
+-fn pixels(error:semio_framework_pixels::editing::PixelEditError)->RasterSceneError{use semio_framework_pixels::editing::PixelEditError;match error{PixelEditError::Invalid(message)=>invalid(message),PixelEditError::Incomplete=>RasterSceneError::Incomplete,PixelEditError::Cancelled=>RasterSceneError::Cancelled}}
++fn pixels(error:semio_framework_pixels::editing::PixelEditError)->RasterSceneError{use semio_framework_pixels::editing::PixelEditError;match error{PixelEditError::Invalid(message)=>invalid(message),PixelEditError::Incomplete=>RasterSceneError::Incomplete,PixelEditError::Cancelled=>RasterSceneError::Cancelled}}
++/// ✅️ Validates the exact paged RGBA extent before consumers borrow its samples.
++pub fn validate_paged_raster(image:&semio_framework_pixels::PagedRaster)->Result<(),RasterSceneError>{let count=validate_extent(image.width,image.height).map_err(pixels)?;if image.samples.len()!=count{return Err(invalid("Invalid paged raster sample extent"))}Ok(())}
+@@
+- input:RasterSceneInput,next:usize,asset_at:usize,asset_admitted:[bool;1024],assets:usize,source_bytes:usize,admitted_images:usize,pub nodes:usize,group_at:usize,pixels:usize,pub work:u64,entries:usize,pub phase:&'static str,current:Option<usize>,stack:[Option<Scope>;32],stack_len:usize,root:Vec<CompositeLayer>,closed:[(usize,usize);1024],closed_len:usize,pub images:SceneTable<RasterLease>,
++ input:RasterSceneInput,next:usize,asset_at:usize,asset_admitted:[bool;1024],assets:usize,source_bytes:usize,admitted_images:usize,pub nodes:usize,group_at:usize,pixels:usize,pub work:u64,entries:usize,pub phase:&'static str,current:Option<usize>,stack:[Option<Scope>;32],stack_len:usize,root:Vec<CompositeLayer>,closed:[(usize,usize);1024],closed_len:usize,pub images:SceneTable<RasterSourceLease>,
+@@
+- segment:usize,from:[f64;2],start:[f64;2],contour:bool,bounds:[f64;4],crop:[f64;6],pub painter:Option<PathRasterJob>,pub sampler:Option<AffineImageJob>,pub compositor:Option<CompositeJob>,pub compositor_retirement:Option<CompositeRetirement>,pub output:Option<RasterImage>,cancelled:bool,failure:Option<RasterSceneError>,pub painter_retirement:Option<PathRasterRetirement>,pub painted:Option<RasterImage>,pub sampler_retirement:Option<AffineImageRetirement>,pub sampled:Option<RasterImage>,pub retired_painters:Vec<PathRasterRetirement>,pub retired_samplers:Vec<AffineImageRetirement>,pub retired_compositors:Vec<CompositeRetirement>,publish_image:Option<RasterLease>,publish_transform:[f64;6],publish_stage:u8,image_key:String,layer_key:String,key_at:usize,pending_layer:Option<CompositeLayer>,pending:RetirementDemand,last_work:u64,last_semantic:u64,step_work:u64,step_semantic:u64,fault:bool,fault_text:String,fault_at:usize,
++ segment:usize,from:[f64;2],start:[f64;2],contour:bool,bounds:[f64;4],crop:[f64;6],pub painter:Option<PathRasterJob>,pub sampler:Option<AffineImageJob>,pub compositor:Option<CompositeJob>,pub compositor_retirement:Option<CompositeRetirement>,pub output:Option<RasterImage>,cancelled:bool,failure:Option<RasterSceneError>,pub painter_retirement:Option<PathRasterRetirement>,pub painted:Option<RasterImage>,pub sampler_retirement:Option<AffineImageRetirement>,pub sampled:Option<RasterImage>,pub retired_painters:Vec<PathRasterRetirement>,pub retired_samplers:Vec<AffineImageRetirement>,pub retired_compositors:Vec<CompositeRetirement>,publish_image:Option<RasterSourceLease>,publish_transform:[f64;6],publish_stage:u8,image_key:String,layer_key:String,key_at:usize,pending_layer:Option<CompositeLayer>,pending:RetirementDemand,last_work:u64,last_semantic:u64,step_work:u64,step_semantic:u64,fault:bool,fault_text:String,fault_at:usize,
+@@
+- fn begin_publish(&mut self,image:RasterLease,matrix:[f64;6]){self.publish_image=Some(image);self.publish_transform=matrix;self.publish_stage=0;self.key_at=0;self.phase="publishing";}
++ fn begin_publish(&mut self,image:RasterSourceLease,matrix:[f64;6]){self.publish_image=Some(image);self.publish_transform=matrix;self.publish_stage=0;self.key_at=0;self.phase="publishing";}
+@@
+- fn image(&mut self)->Result<(),RasterSceneError>{let index=self.current.ok_or_else(DocumentSceneError::held)?;let n=&self.input.nodes[index];let mut m=n.transform;let(image,asset)=match &n.content{RasterSceneContent::Pixels(image)=>(Arc::clone(image),None),RasterSceneContent::Image{asset,width,height}=>{if !valid_id(asset)||!coordinate(*width)||*width<=0.0||!coordinate(*height)||*height<=0.0{return Err(invalid("Invalid authored scene image"));}let Some(at)=self.input.assets.iter().position(|row|row.id==*asset)else{self.fault=true;return Ok(());};let image=Arc::clone(&self.input.assets[at].image);let(sx,sy)=(*width/f64::from(image.width),*height/f64::from(image.height));m=[m[0]*sx,m[1]*sx,m[2]*sy,m[3]*sy,m[4],m[5]];(image,Some(at))},_=>return Err(invalid("Expected scene image"))};validate_image(&image).map_err(pixels)?;let count=validate_extent(image.width,image.height).map_err(pixels)?;let Some([left,top,right,bottom])=self.image_crop(f64::from(image.width),f64::from(image.height),m)?else{self.finish_node();return Ok(());};let source_cost=if asset.is_none_or(|at|!self.asset_admitted[at]){count}else{0};let direct=m[..4].iter().all(|v|[-1.0,0.0,1.0].contains(v))&&m[0]*m[0]+m[1]*m[1]==1.0&&m[2]*m[2]+m[3]*m[3]==1.0&&m[0]*m[2]+m[1]*m[3]==0.0&&(m[4]-self.input.origin[0]).fract()==0.0&&(m[5]-self.input.origin[1]).fract()==0.0;let(width,height)=((right-left)as u32,(bottom-top)as u32);let crop_cost=if direct{0}else{width as usize*height as usize};if let Some(at)=asset{if !self.asset_admitted[at]&&count>16777216{return Err(invalid("Scene aggregate pixel budget exceeded"));}}self.reserve_pixels(source_cost+crop_cost)?;if let Some(at)=asset{if !self.asset_admitted[at]{self.asset_admitted[at]=true;self.admitted_images+=1;}}if direct{self.begin_publish(RasterLease(image),m);}else{let origin=[self.input.origin[0]+left,self.input.origin[1]+top];self.crop=[1.0,0.0,0.0,1.0,origin[0],origin[1]];self.sampler=Some(AffineImageJob::new(AffineImageInput{source:image,width,height,origin,transform:m,sampling:AffineSampling::Auto}));self.phase="image";}Ok(())}
++ fn image(&mut self)->Result<(),RasterSceneError>{let index=self.current.ok_or_else(DocumentSceneError::held)?;let n=&self.input.nodes[index];let mut m=n.transform;let(image,asset)=match &n.content{RasterSceneContent::Pixels(image)=>(RasterSourceLease::Contiguous(RasterLease(Arc::clone(image))),None),RasterSceneContent::Image{asset,width,height}=>{if !valid_id(asset)||!coordinate(*width)||*width<=0.0||!coordinate(*height)||*height<=0.0{return Err(invalid("Invalid authored scene image"));}let Some(at)=self.input.assets.iter().position(|row|row.id==*asset)else{self.fault=true;return Ok(());};let image=RasterSourceLease::Paged(PagedRasterLease(Arc::clone(&self.input.assets[at].image)));let(sx,sy)=(*width/f64::from(image.width()),*height/f64::from(image.height()));m=[m[0]*sx,m[1]*sx,m[2]*sy,m[3]*sy,m[4],m[5]];(image,Some(at))},_=>return Err(invalid("Expected scene image"))};validate_raster_source(&image).map_err(pixels)?;let count=validate_extent(image.width(),image.height()).map_err(pixels)?;let Some([left,top,right,bottom])=self.image_crop(f64::from(image.width()),f64::from(image.height()),m)?else{self.finish_node();return Ok(());};let source_cost=if asset.is_none_or(|at|!self.asset_admitted[at]){count}else{0};let direct=m[..4].iter().all(|v|[-1.0,0.0,1.0].contains(v))&&m[0]*m[0]+m[1]*m[1]==1.0&&m[2]*m[2]+m[3]*m[3]==1.0&&m[0]*m[2]+m[1]*m[3]==0.0&&(m[4]-self.input.origin[0]).fract()==0.0&&(m[5]-self.input.origin[1]).fract()==0.0;let(width,height)=((right-left)as u32,(bottom-top)as u32);let crop_cost=if direct{0}else{width as usize*height as usize};if let Some(at)=asset{if !self.asset_admitted[at]&&count>16777216{return Err(invalid("Scene aggregate pixel budget exceeded"));}}self.reserve_pixels(source_cost+crop_cost)?;if let Some(at)=asset{if !self.asset_admitted[at]{self.asset_admitted[at]=true;self.admitted_images+=1;}}if direct{self.begin_publish(image,m);}else{let origin=[self.input.origin[0]+left,self.input.origin[1]+top];self.crop=[1.0,0.0,0.0,1.0,origin[0],origin[1]];self.sampler=Some(AffineImageJob::new(AffineImageInput{source:image,width,height,origin,transform:m,sampling:AffineSampling::Auto}));self.phase="image";}Ok(())}
+@@
+- "assets"=>{self.step_work=1;let Some(asset)=self.input.assets.get(self.asset_at)else{self.phase="nodes";return Ok(true);};if !valid_id(&asset.id)||self.input.assets[..self.asset_at].iter().any(|row|row.id==asset.id){return Err(invalid("Invalid scene asset catalog"));}validate_image(&asset.image).map_err(pixels)?;if asset.image.pixels.len()>self.input.max_source_bytes.saturating_sub(self.source_bytes){return Err(invalid("Scene aggregate sample byte budget exceeded"));}self.source_bytes+=asset.image.pixels.len();self.asset_at+=1;self.assets+=1;Ok(true)},
++ "assets"=>{self.step_work=1;let Some(asset)=self.input.assets.get(self.asset_at)else{self.phase="nodes";return Ok(true);};if !valid_id(&asset.id)||self.input.assets[..self.asset_at].iter().any(|row|row.id==asset.id){return Err(invalid("Invalid scene asset catalog"));}validate_paged_raster(&asset.image)?;if asset.image.samples.len().saturating_mul(4)>self.input.max_source_bytes.saturating_sub(self.source_bytes){return Err(invalid("Scene aggregate sample byte budget exceeded"));}self.source_bytes+=asset.image.samples.len().saturating_mul(4);self.asset_at+=1;self.assets+=1;Ok(true)},
+@@
+- "pathCleanup"|"imageCleanup"=>{let paint=self.phase=="pathCleanup";if paint&&self.painter_retirement.is_some(){if archive(&mut self.retired_painters,&mut self.painter_retirement,work,effect)?{self.step_work=1;}return Ok(false);}if !paint&&self.sampler_retirement.is_some(){if archive(&mut self.retired_samplers,&mut self.sampler_retirement,work,effect)?{self.step_work=1;}return Ok(false);}if !work.arc_ready::<RasterImage>().map_err(invalid)?{return Ok(false);}let source=if paint{&mut self.painted}else{&mut self.sampled};let image=source.take().ok_or_else(||invalid("Completed scene child image is missing"))?;let image=match work.arc_new(image,effect.actual()){Ok(image)=>image,Err((error,image))=>{*source=Some(image);return Err(invalid(error));}};self.begin_publish(RasterLease(image),self.crop);self.step_work=1;Ok(false)},
++ "pathCleanup"|"imageCleanup"=>{let paint=self.phase=="pathCleanup";if paint&&self.painter_retirement.is_some(){if archive(&mut self.retired_painters,&mut self.painter_retirement,work,effect)?{self.step_work=1;}return Ok(false);}if !paint&&self.sampler_retirement.is_some(){if archive(&mut self.retired_samplers,&mut self.sampler_retirement,work,effect)?{self.step_work=1;}return Ok(false);}if !work.arc_ready::<RasterImage>().map_err(invalid)?{return Ok(false);}let source=if paint{&mut self.painted}else{&mut self.sampled};let image=source.take().ok_or_else(||invalid("Completed scene child image is missing"))?;let image=match work.arc_new(image,effect.actual()){Ok(image)=>image,Err((error,image))=>{*source=Some(image);return Err(invalid(error));}};self.begin_publish(RasterSourceLease::Contiguous(RasterLease(image)),self.crop);self.step_work=1;Ok(false)},
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
+@@
+- fn retirement_seed(self)->Self::RetirementCursor{DocumentSceneOwners{node:self.node,plan:self.plan,asset_samples:self.asset_samples,asset_id:self.asset_id,reference:self.reference,group:self.group,failure:self.failure}.retirement_seed()}
++ fn retirement_seed(self)->Self::RetirementCursor{DocumentSceneOwners{node:self.node,plan:self.plan,asset_samples:self.asset_samples,pending_asset:self.pending_asset,asset_id:self.asset_id,reference:self.reference,group:self.group,failure:self.failure}.retirement_seed()}
+@@
+-    work.vec_push(&mut self.plan.assets,RasterSceneAsset{id:std::mem::take(&mut self.asset_id),image}).map_err(|(error,_)|preparation_invalid(error))?;self.assets+=1;self.transition("assets");
++    if let Err((error,asset))=work.vec_push(&mut self.plan.assets,RasterSceneAsset{id:std::mem::take(&mut self.asset_id),image}){self.pending_asset=Some(asset);return Err(preparation_invalid(error))}self.assets+=1;self.transition("assets");
+@@
+- asset_samples:Vec<u8>,asset_id:String,reference:String,group:Option<DrawingSceneGroup>,asset_char:usize,text_chunk:usize,
++ asset_samples:semio_framework_pixels::PagedRaster,pending_asset:Option<RasterSceneAsset>,asset_id:String,reference:String,group:Option<DrawingSceneGroup>,asset_char:usize,text_chunk:usize,
+@@
+-  Ok(Self{limits,frames:[Frame::EMPTY;33],frame_count:1,path:[0;32],depth:0,parent:Frame::EMPTY,node:None,plan:DocumentScenePlan::default(),output_taken:false,asset_samples:Vec::new(),asset_id:String::new(),reference:String::new(),group:None,asset_char:0,text_chunk:0,phase:"assets",layers:0,assets:0,segments:0,references:0,source_bytes:0,work:0,last_turn_work:0,last_turn_semantic_work:0,step_work:0,pending:semio_framework_value::RetirementDemand{depth:1,..Default::default()},at:0,stroke_at:0,text_at:0,text_chars:0,text_chunk_offset:0,group_at:0,validate_at:0,ref_at:0,cycle_at:0,graph:[(0,0);1024],graph_len:0,visited:[false;1024],visiting:[false;1024],cancelled:false,failure:None})
++  Ok(Self{limits,frames:[Frame::EMPTY;33],frame_count:1,path:[0;32],depth:0,parent:Frame::EMPTY,node:None,plan:DocumentScenePlan::default(),output_taken:false,asset_samples:semio_framework_pixels::PagedRaster::default(),pending_asset:None,asset_id:String::new(),reference:String::new(),group:None,asset_char:0,text_chunk:0,phase:"assets",layers:0,assets:0,segments:0,references:0,source_bytes:0,work:0,last_turn_work:0,last_turn_semantic_work:0,step_work:0,pending:semio_framework_value::RetirementDemand{depth:1,..Default::default()},at:0,stroke_at:0,text_at:0,text_chars:0,text_chunk_offset:0,group_at:0,validate_at:0,ref_at:0,cycle_at:0,graph:[(0,0);1024],graph_len:0,visited:[false;1024],visiting:[false;1024],cancelled:false,failure:None})
+@@
+-    if let Some(sample)=asset.samples.get(self.asset_char){if !work.reserve_vec(&mut self.asset_samples,(self.asset_char+1)*4,effect.actual()).map_err(preparation_invalid)?{return Ok(false);}if !work.copy_bytes(4){return Ok(false);}self.asset_samples.extend_from_slice(sample);self.asset_char+=1;self.source_bytes+=4;return Ok(true);}
++     if let Some(sample)=asset.samples.get(self.asset_char){if !work.slot(&mut self.asset_samples.samples,effect).map_err(|_|preparation_invalid("Scene sample page admission failed"))?{return Ok(false);}work.push(&mut self.asset_samples.samples,*sample).map_err(|_|preparation_invalid("Scene sample page placement failed"))?;self.asset_char+=1;self.source_bytes+=4;return Ok(true);}
+@@
+-    if !scene_vector_slot(&mut self.plan.assets,work,effect)?||!work.arc_ready::<semio_framework_pixels::RasterImage>().map_err(preparation_invalid)?{return Ok(false);}
++    if !scene_vector_slot(&mut self.plan.assets,work,effect)?||!work.arc_ready::<semio_framework_pixels::PagedRaster>().map_err(preparation_invalid)?{return Ok(false);}
+@@
+-    let image=work.arc_new(semio_framework_pixels::RasterImage{width:asset.width,height:asset.height,pixels:std::mem::take(&mut self.asset_samples)},effect.actual()).map_err(|(error,_)|preparation_invalid(error))?;
++    let image=match work.arc_new(semio_framework_pixels::PagedRaster{width:asset.width,height:asset.height,samples:std::mem::take(&mut self.asset_samples.samples)},effect.actual()){Ok(image)=>image,Err((error,raster))=>{self.asset_samples=raster;return Err(preparation_invalid(error))}};
+@@
+-pub struct DocumentSceneOwners{node:Option<DocumentSceneNode>,plan:DocumentScenePlan,asset_samples:Vec<u8>,asset_id:String,reference:String,group:Option<DrawingSceneGroup>,failure:Option<DocumentSceneError>}
++pub struct DocumentSceneOwners{node:Option<DocumentSceneNode>,plan:DocumentScenePlan,asset_samples:semio_framework_pixels::PagedRaster,pending_asset:Option<RasterSceneAsset>,asset_id:String,reference:String,group:Option<DrawingSceneGroup>,failure:Option<DocumentSceneError>}
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔍️trace/🦀️.rs
+@@
+-use semio_framework_pixels::retirement::RasterLease;
++use crate::raster::{PagedRasterLease,validate_paged_raster};
+@@
+-fn pixel_error(error:semio_framework_pixels::editing::PixelEditError)->DocumentSceneError{use semio_framework_pixels::editing::PixelEditError;invalid(match error{PixelEditError::Invalid(message)=>message,PixelEditError::Incomplete=>"Pixel operation is incomplete",PixelEditError::Cancelled=>"Pixel operation cancelled"})}
++
+@@
+- masks:Vec<(usize,u32,u32,TraceMask)>,source:usize,image:Option<RasterLease>,mask:Vec<u8>,tracer:Option<BitmapTraceJob<TraceMask>>,trace:Option<BitmapTraceProgress>,candidate:Vec<DrawingSegment>,
++ masks:Vec<(usize,u32,u32,TraceMask)>,source:usize,image:Option<PagedRasterLease>,mask:Vec<u8>,tracer:Option<BitmapTraceJob<TraceMask>>,trace:Option<BitmapTraceProgress>,candidate:Vec<DrawingSegment>,
+@@
+-    let Some(asset)=self.input.plan.assets.get(self.assets)else{self.phase="indexing";return Ok(true);};identity(&asset.id)?;semio_framework_pixels::editing::validate_image(&asset.image).map_err(pixel_error)?;
++    let Some(asset)=self.input.plan.assets.get(self.assets)else{self.phase="indexing";return Ok(true);};identity(&asset.id)?;validate_paged_raster(&asset.image)?;
+@@
+-    if asset.image.pixels.len()>l.max_source_bytes.saturating_sub(self.source_bytes)||count>l.max_pixels.min(l.max_admitted_pixels.saturating_sub(self.pixels)){return Err(invalid("Document trace intrinsic image budget exceeded"));}
++    if count.saturating_mul(4)>l.max_source_bytes.saturating_sub(self.source_bytes)||count>l.max_pixels.min(l.max_admitted_pixels.saturating_sub(self.pixels)){return Err(invalid("Document trace intrinsic image budget exceeded"));}
+@@
+-    self.source=index;self.source_bytes+=asset.image.pixels.len();self.pixels+=count;self.admitted_images+=1;self.pixel=0;self.image=Some(RasterLease(Arc::clone(&asset.image)));self.phase="luma";
++    self.source=index;self.source_bytes+=count.saturating_mul(4);self.pixels+=count;self.admitted_images+=1;self.pixel=0;self.image=Some(PagedRasterLease(Arc::clone(&asset.image)));self.phase="luma";
+@@
+-    if !slot(&mut self.mask,work,effect)?{return Ok(false);}let p=&image.pixels;let i=self.pixel*4;let value=((299.0*p[i]as f64+587.0*p[i+1]as f64+114.0*p[i+2]as f64)*p[i+3]as f64/255000.0).round()as u8;
++    if !slot(&mut self.mask,work,effect)?{return Ok(false);}let p=image.samples.get(self.pixel).ok_or_else(||invalid("Captured trace sample disappeared"))?;let value=((299.0*p[0]as f64+587.0*p[1]as f64+114.0*p[2]as f64)*p[3]as f64/255000.0).round()as u8;
+@@
+-pub struct DocumentTraceOwners{plan:DocumentScenePlan,masks:Vec<(usize,u32,u32,TraceMask)>,image:Option<RasterLease>,mask:Vec<u8>,tracer:Option<BitmapTraceJob<TraceMask>>,candidate:Vec<DrawingSegment>,output:Option<DocumentScenePlan>,failure:Option<DocumentSceneError>,closing_tracer:Option<BitmapTraceRetirement<TraceMask>>,closing_mask:Option<TraceMask>,retired_tracers:Vec<BitmapTraceRetirement<TraceMask>>,retired_sources:Vec<String>,retired_masks:Vec<TraceMask>,error_buffer:String}
++pub struct DocumentTraceOwners{plan:DocumentScenePlan,masks:Vec<(usize,u32,u32,TraceMask)>,image:Option<PagedRasterLease>,mask:Vec<u8>,tracer:Option<BitmapTraceJob<TraceMask>>,candidate:Vec<DrawingSegment>,output:Option<DocumentScenePlan>,failure:Option<DocumentSceneError>,closing_tracer:Option<BitmapTraceRetirement<TraceMask>>,closing_mask:Option<TraceMask>,retired_tracers:Vec<BitmapTraceRetirement<TraceMask>>,retired_sources:Vec<String>,retired_masks:Vec<TraceMask>,error_buffer:String}
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs
+@@
+-   33=>{let image=&self.owners.plan.assets[record.unwrap().asset.unwrap()].image;let channels=if self.function_alpha{1}else{3};let total=image.width as usize*image.height as usize*channels;if self.source_at<total{let count=PAGE.min(total-self.source_at);for at in 0..count{let index=self.source_at+at;out.bytes[at]=image.pixels[if self.function_alpha{index*4+3}else{index/3*4+index%3}];}out.len=count;self.source_at+=count;}else{self.phase=if self.function_alpha{39}else{34};}},
++   33=>{let image=&self.owners.plan.assets[record.unwrap().asset.unwrap()].image;let channels=if self.function_alpha{1}else{3};let total=image.width as usize*image.height as usize*channels;if self.source_at<total{let count=PAGE.min(total-self.source_at);for at in 0..count{let index=self.source_at+at;let pixel=if self.function_alpha{index}else{index/3};let channel=if self.function_alpha{3}else{index%3};out.bytes[at]=image.samples.get(pixel).ok_or("Captured PDF raster sample disappeared")?[channel];}out.len=count;self.source_at+=count;}else{self.phase=if self.function_alpha{39}else{34};}},
+*** Add File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🧪️tests/📦paged-samples/🦀️.rs
++use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,ValueError,paged::PagedBytes,retirement::controlled::ControlledRetirement};
++use semio_framework_value::retained_clone::{OriginalEffectAuthority,OriginalEffectProducer,OriginalEffectReply,OriginalEffectReplyComplete,OriginalSourceTurnIdentity};
++use semio_framework_value::RetainedAllocationEffect;
++use semio_framework_value_testing_effect_bank::{EffectBank,Wallet};
++use semio_framework_value_testing_allocator::observe_retirement_allocations as observed;
++struct Invoked<F,R>{op:Option<F>,out:Option<R>}
++impl<F:FnOnce(&mut RetainedAllocationEffect<'_>)->R,R> OriginalEffectProducer for Invoked<F,R>{
++ type Output=RetainedCloneStep;type Failure=ValueError;type Context<'a,'b>=() where 'b:'a;
++ fn validate_context<'a,'b>(&self,_:&())->Result<(),ValueError>where 'b:'a{Ok(())}
++ fn source_turn<'a,'b>(&self,_:&())->Option<OriginalSourceTurnIdentity>where 'b:'a{None}
++ fn receive<'r,'a,'b>(&mut self,_:&mut (),effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,ValueError>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,ValueError>,ValueError>where 'b:'a{self.out=Some((self.op.take().unwrap())(effect));Ok(reply.complete(Ok(RetainedCloneStep::Complete(Default::default()))))}
++ fn recover<'r,'a,'b>(&mut self,_:&mut (),_:&mut RetainedAllocationEffect<'_>,_:OriginalEffectReply<'r,RetainedCloneStep,ValueError>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,ValueError>,ValueError>where 'b:'a{Err(ValueError::invariant("fixture recovery absent"))}
++}
++fn invoked<R>(effect:&mut RetainedAllocationEffect<'_>,op:impl FnOnce(&mut RetainedAllocationEffect<'_>)->R)->R{
++ let mut authority=OriginalEffectAuthority::new(Invoked{op:Some(op),out:None});let mut action=None;assert!(authority.drive(&mut (),effect,&mut action).unwrap());let mut answer=None;action.as_mut().unwrap().transfer_reply(&mut answer).unwrap();authority.finish(&mut action).unwrap();assert!(answer.unwrap().is_ok());authority.into_producer().ok().unwrap().out.unwrap()
++}
++fn bank()->EffectBank{let stock=RetainedCloneGrant{maximum_items:10_000_000,maximum_copy_bytes:1<<34,maximum_capacity_bytes:1<<28,maximum_release_bytes:1<<28,maximum_depth:4096};EffectBank::new(Wallet::new(stock,100_000_000))}
++fn grant()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1048576,maximum_capacity_bytes:16777216,maximum_release_bytes:1048576,maximum_depth:4096}}
++fn settled<T,E:std::fmt::Debug>(poll:RetainedWorkPoll<T,E>)->(T,u128){let RetainedWorkPoll::Complete(turn)=poll else{panic!("pending")};(turn.result.unwrap(),turn.work)}
++use semio_framework_pixels::PagedRaster;
++use semio_framework_value::{work::RetainedWorkLedger,retirement::RetireOwned};
++use semio_s_artifact_draw_drawing_scene::raster::PagedRasterLease as Lease;
++use std::sync::Arc;
++fn sample(i:usize)->[u8;4]{[i as u8,(i>>8)as u8,(i>>16)as u8,255]}
++fn grant_many()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:256,maximum_copy_bytes:1048576,maximum_capacity_bytes:16777216,maximum_release_bytes:1048576,maximum_depth:4096}}
++fn retire<T:RetireOwned>(owner:T,wallet:&mut EffectBank){let mut close=ControlledRetirement::new(owner).unwrap_or_else(|_|panic!("close owner"));let mut count=0;while !close.terminal_is_empty()&&count<100000{count+=1;let g=grant_many();assert!(close.next_demand(g.maximum_copy_bytes).unwrap().release_bytes<=g.maximum_release_bytes);let((poll,_),heap)=observed(||wallet.run(g,4096,|effect|invoked(effect,|effect|close.step(g.maximum_copy_bytes,effect))));let(step,_)=settled(poll);wallet.post(step.progress(),g,heap);assert_eq!(wallet.take_admitted(),Some(true));}assert!(close.terminal_is_empty())}
++#[test]fn page_samples_keep_exact_rgba_and_close_with_bounded_releases(){let law:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();for expected in law["samples"].as_array().unwrap(){let index=expected["index"].as_u64().unwrap() as usize;let oracle:Vec<u8>=serde_json::from_value(expected["rgba"].clone()).unwrap();assert_eq!(sample(index).as_slice(),oracle)}for row in law["cases"].as_array().unwrap(){let width=row["width"].as_u64().unwrap() as u32;let height=row["height"].as_u64().unwrap() as u32;let cut=row["cut"].as_u64().map_or(usize::MAX,|value|value as usize);let total=width as usize*height as usize;let mut output=PagedRaster::default();let mut wallet=bank();let mut next=0;while next<total&&next<cut{let g=grant_many();let((poll,_),heap)=observed(||wallet.run(g,4096,|effect|invoked(effect,|effect|{let before=effect.performed_work();let mut ledger=RetainedWorkLedger::new(g);let root=ledger.enter().unwrap();for _ in 0..256{if next==total||next==cut||effect.actual().is_some()||!ledger.can_step(){break}if !ledger.slot(&mut output.samples,effect).unwrap(){break}ledger.push(&mut output.samples,sample(next)).unwrap();next+=1;ledger.note_source(root);}ledger.exit();let actual=ledger.actual_work();let spent=effect.performed_work()-before;if actual>spent{assert!(effect.performed((actual-spent)as u64).unwrap())}RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok::<_,ValueError>(RetainedCloneStep::Progress(ledger.receipt())),work:effect.performed_work()-before})})));let(step,_)=settled(poll);wallet.post(step.progress(),g,heap);assert_eq!(wallet.take_admitted(),Some(true));}
++assert_eq!(output.samples.len(),next);for i in [0,next/2,next.saturating_sub(1)]{if i<next{assert_eq!(*output.samples.get(i).unwrap(),sample(i));}}if next==total{output.width=width;output.height=height;let mut owned=Some(output);let g=grant_many();let((poll,_),heap)=observed(||wallet.run(g,4096,|effect|invoked(effect,|effect|{let mut ledger=RetainedWorkLedger::new(g);assert!(ledger.arc_ready::<PagedRaster>().unwrap());let image=ledger.arc_new(owned.take().unwrap(),effect.actual()).unwrap_or_else(|_|panic!("arc birth"));assert!(effect.performed(1).unwrap());RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok::<_,ValueError>((image,ledger.receipt())),work:1})})));let((image,p),_)=settled(poll);wallet.post(p,g,heap);assert_eq!(wallet.take_admitted(),Some(true));let other=image.clone();assert!(Arc::ptr_eq(&image,&other));retire(Lease(image),&mut wallet);retire(Lease(other),&mut wallet)}else{retire(output,&mut wallet)} }}
+*** Add File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🧪️tests/📦paged-samples/🔣️.json
++{
++  "samples": [
++    {
++      "index": 0,
++      "rgba": [
++        0,
++        0,
++        0,
++        255
++      ]
++    },
++    {
++      "index": 1030,
++      "rgba": [
++        6,
++        4,
++        0,
++        255
++      ]
++    },
++    {
++      "index": 921599,
++      "rgba": [
++        255,
++        15,
++        14,
++        255
++      ]
++    }
++  ],
++  "cases": [
++    {
++      "width": 960,
++      "height": 960,
++      "cut": 0
++    },
++    {
++      "width": 960,
++      "height": 960,
++      "cut": 1030
++    },
++    {
++      "width": 960,
++      "height": 960,
++      "cut": null
++    },
++    {
++      "width": 1600,
++      "height": 1600,
++      "cut": null
++    }
++  ]
++}
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧪️tests/🥣️companion/🦀️.rs
+@@
+ extern crate semio_os_kernel as store;
++
++#[path="../../📋️prepare/🧪️tests/📦paged-samples/🦀️.rs"]
++mod paged_sample_laws;
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml
+@@
+ [dev-dependencies]
++semio-framework-value-testing-effect-bank = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/📥️admission/🎟️effect/📦️packages/🦀️rust" }
++semio-framework-value-testing-allocator = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
+*** End Patch

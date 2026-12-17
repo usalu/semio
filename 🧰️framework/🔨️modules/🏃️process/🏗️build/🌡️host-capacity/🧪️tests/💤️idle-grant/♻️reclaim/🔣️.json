@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {"name": "the incident: 5382 MB reserved, 284 MB held, no child for 30 min is given back", "grant": {"operation": "run", "reservedMegabytes": 5382, "observedMegabytes": 284}, "lowAgeMilliseconds": 1800000, "childlessAgeMilliseconds": 1800000, "expected": "idle"},
+    {"name": "held little for 30 min but a job still runs under it: kept", "grant": {"operation": "run", "reservedMegabytes": 5382, "observedMegabytes": 284}, "lowAgeMilliseconds": 1800000, "childlessAgeMilliseconds": null, "expected": "keep"},
+    {"name": "childless just short of the childless window: kept", "grant": {"operation": "run", "reservedMegabytes": 5382, "observedMegabytes": 284}, "lowAgeMilliseconds": 1800000, "childlessAgeMilliseconds": 119999, "expected": "keep"},
+    {"name": "childless exactly for the childless window and low as long: given back", "grant": {"operation": "run", "reservedMegabytes": 5382, "observedMegabytes": 284}, "lowAgeMilliseconds": 120000, "childlessAgeMilliseconds": 120000, "expected": "idle"},
+    {"name": "childless long but low only for a moment: kept", "grant": {"operation": "run", "reservedMegabytes": 5382, "observedMegabytes": 284}, "lowAgeMilliseconds": 60000, "childlessAgeMilliseconds": 1800000, "expected": "keep"},
+    {"name": "the tree holds more than the release threshold: kept", "grant": {"operation": "run", "reservedMegabytes": 2000, "observedMegabytes": 700}, "lowAgeMilliseconds": 1800000, "childlessAgeMilliseconds": 1800000, "expected": "keep"},
+    {"name": "never observed low: kept", "grant": {"operation": "run", "reservedMegabytes": 5382, "observedMegabytes": 284}, "lowAgeMilliseconds": null, "childlessAgeMilliseconds": 1800000, "expected": "keep"},
+    {"name": "a graph plan is never given back by its holder", "grant": {"operation": "graph-plan", "reservedMegabytes": 5382, "observedMegabytes": 284}, "lowAgeMilliseconds": 1800000, "childlessAgeMilliseconds": 1800000, "expected": "keep"},
+    {"name": "a quiet grant is never given back by its holder", "grant": {"operation": "run", "reservedMegabytes": 5382, "observedMegabytes": 284, "quiet": true}, "lowAgeMilliseconds": 1800000, "childlessAgeMilliseconds": 1800000, "expected": "keep"},
+    {"name": "a farm child is never given back by its holder", "grant": {"operation": "run", "reservedMegabytes": 5382, "observedMegabytes": 284, "label": "graph-farm"}, "lowAgeMilliseconds": 1800000, "childlessAgeMilliseconds": 1800000, "expected": "keep"},
+    {"name": "a retained reservation at zero held is given back once childless", "grant": {"operation": "cargo-orchestration", "reservedMegabytes": 1536, "observedMegabytes": 0, "retainReservation": true}, "lowAgeMilliseconds": 1800000, "childlessAgeMilliseconds": 1800000, "expected": "idle"}
+  ]
+}

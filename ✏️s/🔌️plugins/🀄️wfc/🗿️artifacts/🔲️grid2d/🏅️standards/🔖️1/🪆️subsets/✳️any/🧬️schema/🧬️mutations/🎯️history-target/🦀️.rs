@@ -22,6 +22,7 @@ impl Grid2dMutation {
             ChangeTileWeight(operation) => Some(Segment::Id(&operation.id)),
             ChangeTileMedia(operation) => Some(Segment::Id(&operation.id)),
             ChangeTileLabel(operation) => Some(Segment::Id(&operation.id)),
+            ChangeTileSymmetry(operation) => Some(Segment::Id(&operation.id)),
             ChangeRule(operation) => Some(Segment::Id(&operation.id)),
             CreateRule(operation) => Some(Segment::Id(&operation.rule.id)),
             DeleteRule(operation) => Some(Segment::Id(&operation.id)),

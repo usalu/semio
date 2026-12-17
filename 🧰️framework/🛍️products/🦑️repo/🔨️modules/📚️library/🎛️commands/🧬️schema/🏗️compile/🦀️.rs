@@ -7,7 +7,7 @@ use crate::child::{build_budget_ms, shown, End, Job, Program, Spawner};
 use crate::mode::{compiler_mode, VARIABLE};
 use crate::Text;
 use semio_framework_repo_command_context::Context;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 const MODULE: &str = "🧰️framework/🔨️modules/🧬️schema";
@@ -53,6 +53,7 @@ fn scratch(root: &Path, environment: &dyn Fn(&str) -> Option<String>) -> Result<
 pub fn run(context: &Context<'_>, args: &[String], spawner: &dyn Spawner, environment: &dyn Fn(&str) -> Option<String>, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
     let Some(name) = report_name(args) else { return failure(err, context, &Text { en: "--out requires a report name".to_owned(), de: "--out erfordert einen Berichtsnamen".to_owned() }) };
     if let Err(refusal) = semio_framework_repo_build_reporting::admit_name(name) { return failure(err, context, &Text { en: refusal.en, de: refusal.de }); }
+    if (context.cancelled)() { return context.cancel(err, "schema compile"); }
     let prepared = compiler_mode(environment, None).and_then(|mode| build_budget_ms(environment).map(|budget| (mode, budget))).and_then(|(mode, budget)| scratch(context.root, environment).map(|directory| (mode, budget, directory)));
     let (mode, budget, directory) = match prepared { Ok(prepared) => prepared, Err(text) => return failure(err, context, &text) };
     let output = directory.join("report.json");
@@ -64,7 +65,8 @@ pub fn run(context: &Context<'_>, args: &[String], spawner: &dyn Spawner, enviro
         budget_ms: budget,
     };
     let _ = writeln!(err, "[schema compile] {}", context.say("compiling every schema module (Ctrl+C)", "Alle Schema-Module werden kompiliert (Strg+C)"));
-    let code = match spawner.run(&job, context.cancelled) {
+    let ended = if (context.cancelled)() { Ok(End::Cancelled) } else { spawner.run(&job, context.cancelled) };
+    let code = match ended {
         Err(text) => failure(err, context, &text),
         Ok(End::Cancelled) => context.cancel(err, "schema compile"),
         Ok(End::Expired) => failure(err, context, &Text { en: format!("repo cargo exceeded its {budget}ms budget"), de: format!("repo cargo hat sein Budget von {budget}ms überschritten") }),
@@ -77,12 +79,22 @@ pub fn run(context: &Context<'_>, args: &[String], spawner: &dyn Spawner, enviro
 }
 
 fn publish(context: &Context<'_>, name: &str, output: &Path, environment: &dyn Fn(&str) -> Option<String>, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    let text = match std::fs::read_to_string(output) {
-        Ok(text) => text,
+    if (context.cancelled)() { return context.cancel(err, "schema compile"); }
+    let limit = semio_framework_repo_build_reporting::MAXIMUM_REPORT_BYTES;
+    let mut text = String::new();
+    let read = std::fs::File::open(output).and_then(|file| file.take(limit as u64 + 1).read_to_string(&mut text));
+    match read {
+        Ok(length) if length <= limit => (),
+        Ok(_) => return failure(err, context, &Text { en: "Build report exceeds 16MiB limit".into(), de: "Der Build-Bericht überschreitet die Grenze von 16 MiB".into() }),
         Err(error) => return failure(err, context, &Text { en: format!("The module compilation left no report: {error}"), de: format!("Die Modulkompilierung hat keinen Bericht hinterlassen: {error}") }),
-    };
+    }
     match semio_framework_repo_build_reporting::publish(context.root, name, &text, environment, context.cancelled) {
-        Ok(path) => { let _ = writeln!(out, "[schema compile] {}{}", context.say("native module report: ", "nativer Modulbericht: "), shown(&path)); 0 }
+        Ok(path) => {
+            if writeln!(out, "[schema compile] {}{}", context.say("native module report: ", "nativer Modulbericht: "), shown(&path)).is_ok() { 0 }
+            else if (context.cancelled)() { context.cancel(err, "schema compile") }
+            else { 1 }
+        }
+        Err(_) if (context.cancelled)() => context.cancel(err, "schema compile"),
         Err(refusal) => failure(err, context, &Text { en: refusal.en, de: refusal.de }),
     }
 }

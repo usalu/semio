@@ -1,0 +1,77 @@
+{
+  "task": "@semio-tech/framework-process:test-agent-sessions:release",
+  "currentClassifier": [
+    {
+      "tool": "semio",
+      "policy": "default",
+      "owner": "declared-inputs"
+    },
+    {
+      "tool": "nx",
+      "policy": "default",
+      "owner": "backend"
+    },
+    {
+      "tool": "bazel",
+      "policy": "default",
+      "owner": "backend"
+    },
+    {
+      "tool": "semio",
+      "policy": "current",
+      "owner": "declared-inputs"
+    },
+    {
+      "tool": "nx",
+      "policy": "current",
+      "owner": "declared-inputs"
+    },
+    {
+      "tool": "bazel",
+      "policy": "current",
+      "owner": "declared-inputs"
+    }
+  ],
+  "nx": {
+    "command": [
+      "show",
+      "target",
+      "inputs",
+      "@semio-tech/framework-process:test-agent-sessions:release",
+      "--json"
+    ],
+    "help": [
+      "inputs",
+      "--help"
+    ],
+    "invalid": [
+      [
+        "inputs"
+      ],
+      [
+        "inputs",
+        "plain"
+      ],
+      [
+        "inputs",
+        "p:t:c:d"
+      ],
+      [
+        "inputs",
+        "p:t",
+        "extra"
+      ]
+    ],
+    "reason": "Expected repo inputs <project:target[:configuration]>"
+  },
+  "bazel": {
+    "reason": "repo inputs is implemented for Nx; Bazel records the inputs of its spawns for repo verify build-parity"
+  },
+  "declared": [
+    {
+      "kind": "file",
+      "exclude": false,
+      "pattern": "🧰️framework/🔨️modules/🏃️process/**/*"
+    }
+  ]
+}

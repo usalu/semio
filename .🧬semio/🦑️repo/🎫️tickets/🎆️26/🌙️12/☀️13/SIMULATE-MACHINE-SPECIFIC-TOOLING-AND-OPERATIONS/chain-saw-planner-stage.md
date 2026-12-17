@@ -1,0 +1,7 @@
+# Chain Saw Crosscut Planner Stage
+
+`chain-saw-planner.rs` is a ticket-only Rust planner for a certified aligned box and a straight complete feed along world X, with a square kerf at world Y. The typed timber bar requires timber and the typed diamond bar requires concrete. Positive finite dimensions, stock bounds, bar/nose consistency, travel, rated depth, upper and lower clearances, full feed and two positive box remainders are checked before producing bounds and removed volume.
+
+The full travel is conservatively enclosed by four AABBs for the bar loop, rounded nose, housing and handle. Every occupied box must be finite and ordered; contact within tolerance is refused. The housing and handle are separately checked against the selected stock. The input stock must be omitted from the occupied list. These envelopes reflect the fixture's fixed machine orientation and dimensions; this stage does not prove a general hand-held orientation, arbitrary stock, motion beyond the declared feed, machine setup, B-Rep geometry or replay provenance.
+
+`chain-saw-native-harness.mjs` generates Rust tests from all ten rows of `chain-saw-square-cut.json` and adds direct invalid-number, invalid-certificate, split and handle-obstruction cases. `chain-saw-square-cut-oracle.mjs` independently triangulates both accepted box splits with Three.js and passed all ten cases, with two accepted. Rust compilation was deferred because the existing native jobs left insufficient managed capacity. No production source changed.

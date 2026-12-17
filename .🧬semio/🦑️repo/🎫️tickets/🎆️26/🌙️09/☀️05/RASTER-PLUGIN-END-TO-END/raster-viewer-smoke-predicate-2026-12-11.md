@@ -1,0 +1,3 @@
+# Raster Viewer Smoke Predicate
+
+The uninstrumented failure in `20261211T004806032Z-32731-d6qreo` contains exactly two `ComponentScene` hit window IDs: `raster-composite` and `raster-navigator`. Both document projections preserve edited Backdrop image key `image-e2403ec2d0e77c4e`. The recorded actions are all Editor actions, ending with `paintStroke`. Neither expected Viewer ID, `framework.window.image` nor `raster-view-navigator`, is present. Thus the payload demonstrates the edited Editor remained displayed; it does not demonstrate Viewer publication. The helper's Viewer predicate should remain unchanged, and no helper or production file was edited. The serial instrumented retry was still in progress at review.

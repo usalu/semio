@@ -1,0 +1,5 @@
+# SQLite measure projection ownership
+
+The ticket-only three-path stage moves the existing complete ProcessMeasure write match into the existing lower SQLite projection crate. An internal writer trait delegates every row insertion and nested-solid operation to the unchanged model functions, so the sequence of table IDs, Cell expressions, float insertion, nested solid references and cancellation checkpoints is retained verbatim. Pose handling and SQLite decoding remain in the model. The projection crate already depends on the typed records and SQLite protocol; no Cargo dependency or public application API changes are staged.
+
+Native macOS and wasm source analyses report model 261,263 → 234,952 bytes (−26,311), lower SQLite projection 45,982 → 73,609 bytes. The new source is 219 UTF-8 bytes absolute in this checkout. Rustfmt parses all staged files; no Rust typecheck or native exact-word archive law ran. Run the existing native 113-table semantic census and both-encoding roundtrips after a coordinated mount. The current Rust crate retains its historical process3d_sqlite_recipes name despite now also containing measure writes.

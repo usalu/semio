@@ -8,7 +8,7 @@ CREATE TABLE wfc_grid2d_document (
 );
 CREATE TABLE wfc_grid2d_tile (
  id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL REFERENCES wfc_grid2d_document(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), authored_id TEXT NOT NULL, label TEXT, weight REAL,
- media_kind TEXT NOT NULL CHECK(media_kind IN ('bitmap','vector','image')),
+ media_kind TEXT NOT NULL CHECK(media_kind IN ('bitmap','vector','image')), symmetry TEXT NOT NULL CHECK(symmetry IN ('none','x','i','diagonal','t','l','f')),
  weight_ieee754_bits INTEGER NOT NULL, weight_numeric_class TEXT NOT NULL CHECK(weight_numeric_class IN ('finite','positiveInfinity','negativeInfinity','nan'))
 );
 CREATE TABLE wfc_grid2d_bitmap (

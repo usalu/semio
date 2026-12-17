@@ -2,7 +2,6 @@ import{requireNativeStorageRootCapabilityV1}from"../🛂️root-capability/🟦�
 import{invalidateNativeImageRosterV1}from"./📡️roster/🟦️.ts";
 import{requireNativeRecomputableRetirementStateV1,retireNativeRecomputableCapsuleV1,requireNativeRecomputableRetirementSettledV1,type NativePlatformRecomputableRetirementV1}from"../🧹️whole/🟦️.ts";
 import{nativeImageHdiutilProgramV1}from"./🛠️hdiutil/🟦️.ts";
-import"../🔌️backends/🍎️mounted-image/📐️geometry/🟦️.ts";
 import{readNativeImageAncestryV1,requireNativeImageAncestryBindingV1}from"../🌐️platform/🥾️boot/🟦️.ts";
 import{requireNativeImagePublicationSettledV1,requireNativeImageUnlinkedV1}from"../🌐️platform/📋️contract/🟦️.ts";
 import{withNativeStorageMappingReadV1}from"../🔒️mapping/🟦️.ts";

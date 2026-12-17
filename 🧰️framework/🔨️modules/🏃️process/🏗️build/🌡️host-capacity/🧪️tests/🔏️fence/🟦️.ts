@@ -15,7 +15,7 @@ import decisionFixture from "../🧫️fixtures/🔣️.json";
 const policy=readHostCapacityPolicyV1({...decisionFixture.policy,wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"hcf-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
-const host=(available:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:65536,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10});
+const host=(available:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:65536,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760});
 const owner=(directory:string):string|undefined=>{try{return readFileSync(join(directory,"lock","owner"),"utf8");}catch{return undefined;}};
 const peer=process.ppid>1?process.ppid:1;
 const gone=():number=>{const child=spawnSync(process.execPath,["-e",""]);return child.pid;};

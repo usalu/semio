@@ -1,0 +1,68 @@
+{
+  "cases": [
+    {
+      "id": "stock-brep",
+      "slot": "stockSolid",
+      "kind": "s.stdio.semio",
+      "standard": "v1",
+      "subset": "brep",
+      "accepted": true
+    },
+    {
+      "id": "step-flow",
+      "slot": "steps",
+      "kind": "s.stdio.semio",
+      "standard": "v1",
+      "subset": "flow",
+      "accepted": true
+    },
+    {
+      "id": "tool-brep",
+      "slot": "toolSolids",
+      "kind": "s.stdio.semio",
+      "standard": "v1",
+      "subset": "brep",
+      "accepted": true
+    },
+    {
+      "id": "stock-flow-refusal",
+      "slot": "stockSolid",
+      "kind": "s.stdio.semio",
+      "standard": "v1",
+      "subset": "flow",
+      "accepted": false
+    },
+    {
+      "id": "steps-brep-refusal",
+      "slot": "steps",
+      "kind": "s.stdio.semio",
+      "standard": "v1",
+      "subset": "brep",
+      "accepted": false
+    },
+    {
+      "id": "tool-mesh-refusal",
+      "slot": "toolSolids",
+      "kind": "s.stdio.semio",
+      "standard": "v1",
+      "subset": "mesh",
+      "accepted": false
+    },
+    {
+      "id": "wrong-standard",
+      "slot": "stockSolid",
+      "kind": "s.stdio.semio",
+      "standard": "v2",
+      "subset": "brep",
+      "accepted": false
+    },
+    {
+      "id": "wrong-kind",
+      "slot": "steps",
+      "kind": "other",
+      "standard": "v1",
+      "subset": "flow",
+      "accepted": false
+    }
+  ]
+}

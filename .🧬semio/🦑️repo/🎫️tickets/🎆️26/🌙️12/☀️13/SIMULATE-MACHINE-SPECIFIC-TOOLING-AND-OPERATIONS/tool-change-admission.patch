@@ -1,0 +1,46 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
+@@ -359,6 +359,15 @@
+ }
+ //#endregion 🔖️Replay
+ 
++/// 🔍️ Checks a tool change against its actual selected input at the replay cursor.
++pub fn validate_tool_change_at(scene: &ProcessWorkingScene, cursor: usize, input: &str, measure: &ProcessMeasure) -> Result<(), BrepError> {
++    let mut session = ProcessKernelReplay::new();
++    let replayed = replay_tree(&mut session, scene, Some(cursor))?;
++    replayed.require_no_failure()?;
++    let handle = replayed.leaves().find(|piece| piece.id == input).ok_or_else(|| BrepError::Operation("tool-change input is not a live piece".into()))?.handle.clone();
++    calibrated_tool(session.kernel_mut(), &handle, measure).map(|_| ())
++}
++
+ //#region 🔖️Preview
+ /// 🧊️ Number of tessellated pieces kept per replay, so editing one branch tessellates only that branch.
+ const PROCESS3D_MESH_MEMO_CAP: usize = 64;
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
+@@ -38,7 +38,7 @@
+ }
+ #[path = "🌳tree/🧮️evaluation/🦀️.rs"]
+ mod evaluation;
+-pub use evaluation::{process_tree, processed_mesh, processed_pieces, processed_volume, replay_tree, ProcessKernelReplay, ProcessPreviewReplay, ProcessTreeReplay, ProcessedPiece, ReplayedPiece};
++pub use evaluation::{InstalledTool, validate_tool_change_at, process_tree, processed_mesh, processed_pieces, processed_volume, replay_tree, ProcessKernelReplay, ProcessPreviewReplay, ProcessTreeReplay, ProcessedPiece, ReplayedPiece};
+ #[path = "."]
+ pub mod standards {
+     #[path = "."]
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs	
+@@ -72,6 +72,11 @@
+         }
+         let origin = StepOrigin { machine_id: machine.id, capability_id: capability.id.clone() };
+         let step = ProcessStep { id: next_step_id(fixture), label: capability.label.resolve(locale).to_owned(), input, enabled: true, origin: Some(origin), measure };
++        if matches!(step.measure, ProcessMeasure::ToolChange { .. }) {
++            let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(fixture);
++            let cursor = insert_step_index(fixture, &step, cfg.snapshot.resolved_up_to);
++            semio_s_artifact_process_process3d_inferences::validate_tool_change_at(&scene, cursor, &step.input, &step.measure).map_err(|error| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("process3d.tool-change.contact"), error.to_string()))?;
++        }
+         insert_step_emit(fixture, cfg.snapshot, step)
+     }
+ }

@@ -1,0 +1,4 @@
+[
+  {"case":"absent-resource","seeded":false,"outcome":"published","created":true},
+  {"case":"existing-resource","seeded":true,"outcome":"published","created":false}
+]

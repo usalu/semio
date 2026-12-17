@@ -1,0 +1,21 @@
+Timeout (0:00:20)!
+Thread 0x00007fcddfaddbc0 [python3] (most recent call first):
+  File "<frozen os>", line 378 in walk
+  File "/home/deck/semio/.\U0001f9ecsemio/\U0001f991\ufe0frepo/\U0001f3ab\ufe0ftickets/\U0001f386\ufe0f26/\U0001f319\ufe0f11/\u2600\ufe0f22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/aimp17-scan.py", line 122 in scan_files
+  File "<string>", line 6 in <module>
+Timeout (0:00:20)!
+Thread 0x00007fcddfaddbc0 [python3] (most recent call first):
+  File "<frozen os>", line 378 in walk
+  File "/home/deck/semio/.\U0001f9ecsemio/\U0001f991\ufe0frepo/\U0001f3ab\ufe0ftickets/\U0001f386\ufe0f26/\U0001f319\ufe0f11/\u2600\ufe0f22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/aimp17-scan.py", line 122 in scan_files
+  File "<string>", line 6 in <module>
+Timeout (0:00:20)!
+Thread 0x00007fcddfaddbc0 [python3] (most recent call first):
+  File "<frozen os>", line 378 in walk
+  File "/home/deck/semio/.\U0001f9ecsemio/\U0001f991\ufe0frepo/\U0001f3ab\ufe0ftickets/\U0001f386\ufe0f26/\U0001f319\ufe0f11/\u2600\ufe0f22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/aimp17-scan.py", line 122 in scan_files
+  File "<string>", line 6 in <module>
+Timeout (0:00:20)!
+Thread 0x00007fcddfaddbc0 [python3] (most recent call first):
+  File "/usr/lib/python3.14/re/__init__.py", line 208 in sub
+  File "/home/deck/semio/.\U0001f9ecsemio/\U0001f991\ufe0frepo/\U0001f3ab\ufe0ftickets/\U0001f386\ufe0f26/\U0001f319\ufe0f11/\u2600\ufe0f22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/aimp17-scan.py", line 38 in strip_comments
+  File "/home/deck/semio/.\U0001f9ecsemio/\U0001f991\ufe0frepo/\U0001f3ab\ufe0ftickets/\U0001f386\ufe0f26/\U0001f319\ufe0f11/\u2600\ufe0f22/GET-PUZZLE-PLUGIN-WORKING-END-TO-END/aimp17-scan.py", line 69 in read
+  File "<string>", line 8 in <module>

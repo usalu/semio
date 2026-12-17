@@ -39,6 +39,8 @@ pub trait TicketStore {
     fn read(&self, path: &str) -> TicketResult<String>;
     /// ✍️ Writes a document, creating parent directories.
     fn write(&self, path: &str, content: &str) -> TicketResult<()>;
+    /// 📤️ Publishes a complete file in one replacement, preserving an existing destination on failure.
+    fn replace_file(&self, path: &str, content: &str) -> TicketResult<()>;
     /// 🗂️ Creates a directory and every missing ancestor.
     fn create_directory(&self, path: &str) -> TicketResult<()>;
     /// 🏁️ Claims a new leaf directory after creating its missing ancestors.
@@ -210,6 +212,11 @@ impl TicketStore for MemoryTicketStore {
         Ok(())
     }
 
+    fn replace_file(&self, path: &str, content: &str) -> TicketResult<()> {
+        if self.is_directory(path) { return Err(TicketError::conflict(format!("{path} is a directory"))); }
+        self.write(path, content)
+    }
+
     fn create_directory(&self, path: &str) -> TicketResult<()> {
         let path = normalize_separators(path);
         if let Some(message) = self.injected(&path) {
@@ -336,6 +343,28 @@ impl TicketStore for FileTicketStore {
             std::fs::create_dir_all(&parent).map_err(|error| TicketError::store(format!("create {parent}: {error}")))?;
         }
         std::fs::write(path, content).map_err(|error| TicketError::store(format!("write {path}: {error}")))
+    }
+
+    fn replace_file(&self, path: &str, content: &str) -> TicketResult<()> {
+        use std::{fs, io::{ErrorKind, Write}, path::Path, sync::atomic::{AtomicU64, Ordering}};
+        static NEXT_STAGE: AtomicU64 = AtomicU64::new(0);
+
+        let parent = dir_name(path);
+        self.create_directory(&parent)?;
+        let (staged, mut file) = loop {
+            let id = NEXT_STAGE.fetch_add(1, Ordering::Relaxed);
+            let staged = Path::new(&parent).join(format!(".tix-{}-{id:x}.tmp", std::process::id()));
+            match fs::OpenOptions::new().write(true).create_new(true).open(&staged) {
+                Ok(file) => break (staged, file),
+                Err(error) if error.kind() == ErrorKind::AlreadyExists => continue,
+                Err(error) => return Err(TicketError::store(format!("stage {path}: {error}"))),
+            }
+        };
+        let written = file.write_all(content.as_bytes());
+        drop(file);
+        let result = written.and_then(|()| fs::rename(&staged, path));
+        if result.is_err() { let _ = fs::remove_file(staged); }
+        result.map_err(|error| TicketError::store(format!("replace {path}: {error}")))
     }
 
     fn create_directory(&self, path: &str) -> TicketResult<()> {

@@ -45,7 +45,7 @@ export async function withRetainedNativeTranspileV1<T>(workspace:string,invocati
   });
 }
 
-async function buildNativeTranspileV1(workspace: string, invocation: ScriptInvocation, platform: string, control: CompilerAdmissionControl = scriptCompilerAdmissionControlV1(invocation, "cargo:build", buildBudgetMs()), sourceRoot: string = workspace): Promise<void> {
+async function buildNativeTranspileV1(workspace: string, invocation: ScriptInvocation, platform: string, control: CompilerAdmissionControl = scriptCompilerAdmissionControlV1(invocation, "cargo:build", buildBudgetMs()), sourceRoot: string = workspace, artifactSourceCut?:unknown): Promise<void> {
   const authority = readNativeCallerAuthorityV1(invocation.capabilities);
   requireNativeCallerCheckoutV1(authority,workspace,"orchestration.native-transpile-workspace-refused");
   const name = nativeTranspileBinaryNameV1(platform);
@@ -53,6 +53,7 @@ async function buildNativeTranspileV1(workspace: string, invocation: ScriptInvoc
   await buildAdmittedCargoArtifactsV1(join(sourceRoot, relative(findWorkspaceRoot(import.meta.dirname), import.meta.dirname), "Cargo.toml"), ["--bin", "semio-native-transpile"], workspace, {
     producer: "artifact",
     sourceRoot,
+    ...(artifactSourceCut===undefined?{}:{artifactSourceCut}),
     invocation,
     control,
     consume: capture => withCapturedCargoArtifactsTaskV1(capture, async view => {
@@ -71,11 +72,11 @@ async function buildNativeTranspileV1(workspace: string, invocation: ScriptInvoc
 }
 
 /** 🥾️ Ensures the playground's actual build mode has a runnable native transpiler before component admission. */
-export async function ensureNativeTranspileV1(workspace: string, invocation: ScriptInvocation, control: CompilerAdmissionControl, environment: Readonly<Record<string, string | undefined>> = process.env, sourceRoot: string = workspace): Promise<void> {
+export async function ensureNativeTranspileV1(workspace: string, invocation: ScriptInvocation, control: CompilerAdmissionControl, environment: Readonly<Record<string, string | undefined>> = process.env, sourceRoot: string = workspace, artifactSourceCut?:unknown): Promise<void> {
   const mode = readNativeCallerAuthorityV1(invocation.capabilities).original.buildMode;
   const platform = process.platform;
   if (!nativeTranspileRequiresBuildV1(workspace, mode, environment, platform)) return;
-  await buildNativeTranspileV1(workspace, invocation, platform, requestedCompilerAdmissionControlV1(control, buildBudgetMs()), sourceRoot);
+  await buildNativeTranspileV1(workspace, invocation, platform, requestedCompilerAdmissionControlV1(control, buildBudgetMs()), sourceRoot, artifactSourceCut);
   nativeTranspileBinaryV1(workspace, mode, environment, platform);
 }
 

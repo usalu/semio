@@ -16,7 +16,7 @@ const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"sq-"));
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const policy=readHostCapacityPolicyV1({...decision.policy,wait:{...decision.policy.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
 const {quote}=fixture,now=Date.now();
-const sample=async()=>({host:{version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:quote.totalMegabytes,availableMegabytes:quote.totalMegabytes-1000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10} as HostSampleV1,swappedOutMegabytes:0});
+const sample=async()=>({host:{version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:quote.totalMegabytes,availableMegabytes:quote.totalMegabytes-1000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760} as HostSampleV1,swappedOutMegabytes:0});
 
 const seed=(directory:string,history:boolean)=>{
  writeCargoPeakHintV1(directory,quote.package,quote.closureHintMegabytes);

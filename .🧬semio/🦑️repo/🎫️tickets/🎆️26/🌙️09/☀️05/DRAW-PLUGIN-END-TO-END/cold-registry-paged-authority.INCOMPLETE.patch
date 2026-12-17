@@ -1,0 +1,177 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/🦀️.rs
+@@ -2,6 +2,8 @@
+ extern crate semio_os_kernel as protocol;
+ use std::cell::RefCell;
+ use std::rc::Rc;
++#[path = "🧊️signed-paged.rs"]
++pub mod signed_pages;
+ 
+ use semio_framework::kernel::{ActorInstanceLifetime, ColdDocumentPairApplied, ColdDocumentPairCursor, ColdDocumentPairHeader, ColdDocumentPairPage, ColdPairIngressStatus, COLD_PAIR_MAXIMUM_BYTES, COLD_PAIR_MAXIMUM_PAGES, COLD_PAIR_PAGE_MAXIMUM_BYTES};
+ 
+@@ -42,6 +44,7 @@
+     pub admission: semio_plugin_runtime_ops::ops_document::OriginalDocumentArchiveAdmission,
+     pub admitted: bool,
+     pub cold_witness: Option<semio_plugin_actor_host::cold_authority::ColdPairLoadingLease>,
++    paged_owner: Option<BoundSignedPair>,
+     pub cold_registry_seal: semio_plugin_actor_host::registry_seal::RegistrySeal,
+     pub cold_admission_seal: Option<semio_plugin_actor_host::registry_seal::InstalledSeal>,
+     cold_seal_issued: bool,
+@@ -63,6 +66,14 @@
+     idle_polls: u32,
+ }
+ 
++struct BoundSignedPair {
++    pair: signed_pages::SignedPagedPair,
++    origin: Option<Rc<RefCell<ColdDocumentPairOwner>>>,
++}
++impl Drop for BoundSignedPair {
++    fn drop(&mut self) { assert!(std::thread::panicking() || self.origin.is_none(), "bound signed pair requires original registry retirement"); }
++}
++
+ /// 🌀️ Consecutive polls that may leave a cold pair's archive load status unmoved before the load is declared stalled and faulted. A host re-polls a `MoreWork` guest back to back, so an unbounded wait is an unbounded turn storm; every turn of it costs retained guest memory, and the load only ever ends in a `rust_oom` trap instead of a typed fault (ticket 26/09/01/SOURCING-END-TO-END, `🧠️guest-memory.md`).
+ pub const COLD_PAIR_LOAD_IDLE_POLL_CEILING: u32 = 4096;
+ 
+@@ -75,7 +86,7 @@
+         };
+         let files = load.files();
+         let archive = Box::new(store::DocumentArchivePack { parent_pack: files.pack.clone(), parent_spr: files.spr.clone(), members: Vec::new() });
+-        Self { load, operation, cursor, superseded: false, archive, admission: semio_plugin_runtime_ops::ops_document::OriginalDocumentArchiveAdmission::empty(), admitted: false, cold_witness: None, cold_registry_seal: semio_plugin_actor_host::registry_seal::RegistrySeal::empty(), cold_admission_seal: None, cold_seal_issued: false, cold_fault: semio_plugin_actor_host::cold_fault::ColdFaultCarrier::new(), cold_terminal: semio_plugin_actor_host::cold_terminal::ColdTerminalSlot::new(), cold_attach_observed: false, cold_attached: false, cold_source: None, cold_reason: 0, cold_outcome: 0, cold_acknowledged: false, cold_cancel_observed: false, cold_cancel_requested: false, cold_result_ready: false, cold_resources_closed: false, cold_output: None, cold_output_retirement: None, observed: None, idle_polls: 0 }
++        Self { load, operation, cursor, superseded: false, archive, admission: semio_plugin_runtime_ops::ops_document::OriginalDocumentArchiveAdmission::empty(), admitted: false, cold_witness: None, paged_owner: None, cold_registry_seal: semio_plugin_actor_host::registry_seal::RegistrySeal::empty(), cold_admission_seal: None, cold_seal_issued: false, cold_fault: semio_plugin_actor_host::cold_fault::ColdFaultCarrier::new(), cold_terminal: semio_plugin_actor_host::cold_terminal::ColdTerminalSlot::new(), cold_attach_observed: false, cold_attached: false, cold_source: None, cold_reason: 0, cold_outcome: 0, cold_acknowledged: false, cold_cancel_observed: false, cold_cancel_requested: false, cold_result_ready: false, cold_resources_closed: false, cold_output: None, cold_output_retirement: None, observed: None, idle_polls: 0 }
+     }
+ 
+     /// 🎟️ Issues a cold witness from this exact retained verified owner.
+@@ -457,6 +468,54 @@
+         pending.cold_registry_seal.with_transfer(stored, &pending.load.owner, resident, resident, cx, apply).ok_or_else(|| semio_framework_value::ValueError::invariant("cold transfer resident or seal is stale").into()).map(Some)
+     }
+ 
++    /// 🧊️ Creates the page owner only for this exact retained live ingress slot.
++    pub fn start_paged_pair(&self, pending: &mut ColdPairDocumentLoad, live: Option<ActorInstanceLifetime>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
++        pending.validate_cold_turn(cx)?;
++        let owner = pending.load.owner.borrow(); let lifetime = owner.header().lifetime; let index = Self::slot_index(lifetime);
++        let Some(stored) = self.slots[index].as_ref() else { return Err(semio_framework_value::ValueError::invariant("paged cold pair lost its registry slot").into()); };
++        if live != Some(lifetime) || !Rc::ptr_eq(stored, &pending.load.owner) || !owner.is_loading() {
++            return Err(semio_framework_value::ValueError::invariant("paged cold pair requires its exact live registry owner").into());
++        }
++        if let Some(bound) = pending.paged_owner.as_ref() {
++            if bound.origin.as_ref().is_none_or(|origin| !Rc::ptr_eq(origin, stored)) { return Err(semio_framework_value::ValueError::invariant("paged cold pair origin changed").into()); }
++            return Ok(true);
++        }
++        let progress = semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of::<Option<BoundSignedPair>>() + std::mem::size_of::<Rc<RefCell<ColdDocumentPairOwner>>>(), ..Default::default() };
++        if cx.should_yield() || cx.fuel_remaining() == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1);
++        let Some(pair) = signed_pages::SignedPagedPair::new(owner.header(), cx)? else { return Ok(false); };
++        pending.paged_owner = Some(BoundSignedPair { pair, origin: Some(Rc::clone(stored)) }); Ok(true)
++    }
++
++    /// 📥️ Advances only the page owner attached to the exact retained ingress slot.
++    pub fn step_paged_pair(&self, pending: &mut ColdPairDocumentLoad, page: &ColdDocumentPairPage, live: Option<ActorInstanceLifetime>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
++        pending.validate_cold_turn(cx)?;
++        let owner = pending.load.owner.borrow(); let lifetime = owner.header().lifetime; let index = Self::slot_index(lifetime);
++        let Some(stored) = self.slots[index].as_ref() else { return Err(semio_framework_value::ValueError::invariant("paged cold pair lost its registry slot").into()); };
++        let bound = pending.paged_owner.as_mut().ok_or_else(|| semio_framework_value::ValueError::invariant("paged cold pair has not been started"))?;
++        if live != Some(lifetime) || !Rc::ptr_eq(stored, &pending.load.owner) || bound.origin.as_ref().is_none_or(|origin| !Rc::ptr_eq(origin, stored)) || !owner.is_loading() {
++            return Err(semio_framework_value::ValueError::invariant("paged cold pair requires its exact live registry origin").into());
++        }
++        bound.pair.step(owner.header(), page, cx)
++    }
++
++    /// ♻️ Returns cancelled pages while the original slot still holds the origin allocation.
++    pub fn cancel_paged_pair(&self, pending: &mut ColdPairDocumentLoad, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<signed_pages::SignedPairPages>, semio_framework_job::OriginalTurnFailure> {
++        pending.validate_cold_turn(cx)?;
++        let owner = pending.load.owner.borrow(); let index = Self::slot_index(owner.header().lifetime);
++        let Some(stored) = self.slots[index].as_ref() else { return Err(semio_framework_value::ValueError::invariant("paged cold pair lost its registry slot").into()); };
++        let Some(bound) = pending.paged_owner.as_mut() else { return Ok(None); };
++        if !Rc::ptr_eq(stored, &pending.load.owner) || bound.origin.as_ref().is_none_or(|origin| !Rc::ptr_eq(origin, stored)) || Rc::strong_count(stored) < 2 || !(owner.is_loading() || owner.is_closing()) {
++            return Err(semio_framework_value::ValueError::invariant("paged cold pair requires its retained origin during cancellation").into());
++        }
++        if !bound.pair.cancel(cx)? { return Ok(None); }
++        let progress = semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of::<Option<BoundSignedPair>>() + std::mem::size_of::<Option<Rc<RefCell<ColdDocumentPairOwner>>>>(), ..Default::default() };
++        if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || !progress.fits(cx.retained_grant()) { return Ok(None); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1);
++        let Some(pages) = bound.pair.take(cx)? else { return Ok(None); };
++        bound.origin = None; pending.paged_owner = None; Ok(Some(pages))
++    }
++
+     pub fn finish_not_live_retained(&mut self, pending: &mut ColdPairDocumentLoad, live: Option<ActorInstanceLifetime>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<ColdPairIngressStatus>, semio_framework_job::OriginalTurnFailure> {
+         pending.validate_cold_turn(cx)?;
+         let owner=pending.load.owner.borrow();let header=owner.header();let lifetime=header.lifetime;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/🧊️signed-paged.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/🧊️signed-paged.rs
+@@ -0,0 +1,76 @@
++//! 🧊️ Original-funded page custody for a signed cold parent pair.
++use semio_framework::kernel::{ActorInstanceLifetime,ColdDocumentPairHeader,ColdDocumentPairPage};
++use semio_framework_job::{OriginalSourceBinding,OriginalTurnFailure,StepContext};
++use semio_framework_value::{ByteReadSource,RetainedCloneProgress,ValueError,ValueRefusalKind,paged::PagedBytes};
++use semio_framework_value::{PagedListReservationFailure,PagedListReservationOutcome};
++use std::mem::size_of;
++
++#[derive(Default,semio_framework_value::RetireOwned)]
++pub struct SignedPairPages {pub pack:PagedBytes<{usize::MAX}>,pub spr:PagedBytes<{usize::MAX}>}
++pub struct SignedPagedPair {
++ lifetime:ActorInstanceLifetime,generation:u64,descriptor:[u8;32],pack_expected:[u8;32],spr_expected:[u8;32],aggregate_expected:[u8;32],
++ pack_len:usize,spr_len:usize,pages_count:u32,next_page:u32,page_offset:usize,phase:u8,source:Option<OriginalSourceBinding>,
++ document_id:[u8;512],document_len:usize,edit_id:[u8;512],edit_len:usize,edit_ordinal:u64,commit_seq:u64,chain:[u8;32],
++ pack_hash:semio_framework_hash::Sha256,spr_hash:semio_framework_hash::Sha256,aggregate_hash:semio_framework_hash::Sha256,pages:SignedPairPages,
++}
++impl SignedPagedPair {
++ pub(super) fn new(header:&ColdDocumentPairHeader,cx:&mut StepContext<'_>)->Result<Option<Self>,OriginalTurnFailure>{
++  cx.original_source_parent()?;header.validate().map_err(|_|ValueError::invariant("invalid cold pair header"))?;
++  let document=header.baseline_frontier.document_id.as_bytes();let edit=header.baseline_frontier.head_edit_id.as_bytes();
++  if document.len()>512||edit.len()>512{return Err(ValueError::invariant("cold pair identity exceeds fixed fence").into())}
++  let pack_len=usize::try_from(header.pack_length).map_err(|_|ValueError::invariant("cold pair Pack length"))?;
++  let spr_len=usize::try_from(header.spr_length).map_err(|_|ValueError::invariant("cold pair SPR length"))?;
++  let progress=RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Self>(),..Default::default()};
++  if cx.should_yield()||cx.fuel_remaining()==0||!progress.fits(cx.retained_grant()){return Ok(None)}
++  cx.consume_retained(progress)?;cx.consume_fuel(1);let mut document_id=[0;512];document_id[..document.len()].copy_from_slice(document);let mut edit_id=[0;512];edit_id[..edit.len()].copy_from_slice(edit);
++  Ok(Some(Self{lifetime:header.lifetime,generation:header.transfer_generation,descriptor:header.descriptor_sha256,pack_expected:header.pack_sha256,spr_expected:header.spr_sha256,aggregate_expected:header.aggregate_sha256,pack_len,spr_len,pages_count:header.page_count,next_page:0,page_offset:0,phase:0,source:Some(OriginalSourceBinding::borrow(cx)),document_id,document_len:document.len(),edit_id,edit_len:edit.len(),edit_ordinal:header.baseline_frontier.head_edit_ordinal,commit_seq:header.baseline_frontier.last_commit_seq,chain:header.baseline_frontier.chain_sha256,pack_hash:semio_framework_hash::Sha256::new(),spr_hash:semio_framework_hash::Sha256::new(),aggregate_hash:semio_framework_hash::Sha256::new(),pages:Default::default()}))
++ }
++ fn check(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{cx.original_source_parent()?;if self.source.is_some_and(|s|!s.matches(cx)){return Err(ValueError::invariant("cold pair pages require their original Source").into())}Ok(())}
++ fn matches_header(&self,h:&ColdDocumentPairHeader)->bool{h.lifetime==self.lifetime&&h.transfer_generation==self.generation&&h.descriptor_sha256==self.descriptor&&h.pack_sha256==self.pack_expected&&h.spr_sha256==self.spr_expected&&h.aggregate_sha256==self.aggregate_expected&&usize::try_from(h.pack_length).ok()==Some(self.pack_len)&&usize::try_from(h.spr_length).ok()==Some(self.spr_len)&&h.page_count==self.pages_count&&h.baseline_frontier.document_id.as_bytes()==&self.document_id[..self.document_len]&&h.baseline_frontier.head_edit_id.as_bytes()==&self.edit_id[..self.edit_len]&&h.baseline_frontier.head_edit_ordinal==self.edit_ordinal&&h.baseline_frontier.last_commit_seq==self.commit_seq&&h.baseline_frontier.chain_sha256==self.chain}
++ pub fn page_index(&self)->u32{self.next_page}
++ pub fn verified(&self)->bool{self.phase==1}
++ pub fn refused(&self)->bool{self.phase==3}
++ pub fn accepted(&self)->usize{self.pages.pack.byte_len()+self.pages.spr.byte_len()}
++ pub fn pages<'a>(&'a self,cx:&StepContext<'_>)->Option<&'a SignedPairPages>{if self.phase==1&&self.source.is_some_and(|s|s.matches(cx)){Some(&self.pages)}else{None}}
++ pub(super) fn step(&mut self,held_header:&ColdDocumentPairHeader,page:&ColdDocumentPairPage,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  self.check(cx)?;
++  if self.phase!=0||!self.matches_header(held_header)||page.header!=*held_header||page.page_index!=self.next_page||held_header.page_length(page.page_index).ok()!=Some(page.bytes.len()){return Err(ValueError::invariant("cold pair page does not match the retained ordered authority").into())}
++  let grant=cx.retained_grant();
++  let Some((result,work))=cx.with_original_source_effect(grant,|_,effect|->Result<Option<RetainedCloneProgress>,ValueError>{
++   let is_pack=self.pages.pack.byte_len()<self.pack_len;
++   let target=if is_pack{&mut self.pages.pack}else{&mut self.pages.spr};
++   let total=if is_pack{self.pack_len}else{self.spr_len};let list=target.retained_bytes_mut();
++   if !list.has_reserved_slot(){return match list.reserve_capacity_one_funded(total,effect).result{
++    Ok(PagedListReservationOutcome::Ready(progress))=>Ok(Some(progress)),Ok(PagedListReservationOutcome::Denied)=>Ok(None),
++    Err(PagedListReservationFailure::Work(error))=>Err(error.into()),
++    Err(PagedListReservationFailure::Allocation{error,..})=>Err(ValueError::from(error.refusal()).with_retained_progress(RetainedCloneProgress{copied_items:usize::from(error.allocated_bytes!=0),retained_capacity_bytes:error.allocated_bytes,..Default::default()})),
++   }}
++   let demand=list.push_reserved_source_demand().map_err(ValueError::from)?;
++   let available=page.bytes.len().saturating_sub(self.page_offset);
++   let extra=3*size_of::<semio_framework_hash::Sha256>()+size_of::<usize>()+size_of::<u32>()+size_of::<u8>();
++   let copy_limit=effect.grant().maximum_copy_bytes.saturating_sub(extra)/demand.copy_bytes.max(1);
++   let work_limit=usize::try_from(effect.remaining_work_units()?/4).unwrap_or(usize::MAX);
++   let mut count=available.min(list.capacity()-list.len()).min(total-list.len()).min(4096).min(copy_limit).min(work_limit);
++   if self.next_page+1==self.pages_count&&count==available&&(count as u64).saturating_mul(4).saturating_add(512)>effect.remaining_work_units()?{count=count.saturating_sub(1)}
++   let copy=demand.copy_bytes.checked_mul(count).and_then(|v|v.checked_add(extra)).ok_or_else(||ValueError::invariant("cold pair copy demand overflow"))?;
++   let required=(count as u64).saturating_mul(4).saturating_add(if self.next_page+1==self.pages_count&&count==available{512}else{0});
++   if count==0||effect.grant().maximum_items==0||effect.grant().maximum_depth<demand.depth||effect.grant().maximum_copy_bytes<copy||effect.remaining_work_units()?<required||!effect.performed(required)?{return Ok(None)}
++   let slice=&page.bytes[self.page_offset..self.page_offset+count];for &byte in slice{list.push_reserved(byte).map_err(|_|ValueError::invariant("cold pair page lost reserved backing"))?}
++   if is_pack{self.pack_hash.update(slice)}else{self.spr_hash.update(slice)}self.aggregate_hash.update(slice);self.page_offset+=count;
++   if self.page_offset==page.bytes.len(){self.next_page+=1;self.page_offset=0;
++    if self.next_page==self.pages_count {self.phase=if self.pack_hash.clone().finalize()==self.pack_expected&&self.spr_hash.clone().finalize()==self.spr_expected&&self.aggregate_hash.clone().finalize()==self.aggregate_expected{1}else{3};}
++   }
++   Ok(Some(RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()}))
++  })? else{return Ok(false)};
++  cx.consume_work(work);if let Some(progress)=result?{cx.consume_retained(progress)?}Ok(self.phase==1)
++ }
++ pub fn cancel(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.check(cx)?;if self.phase==2{return Ok(true)}if self.phase==4{return Err(ValueError::invariant("cold pair pages already transferred").into())}
++  let progress=RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Option<OriginalSourceBinding>>()+size_of::<u8>(),..Default::default()};if cx.retirement_should_yield()||cx.fuel_remaining()==0||!progress.fits(cx.retained_grant()){return Ok(false)}cx.consume_retained(progress)?;cx.consume_fuel(1);if self.source.is_none(){self.source=Some(OriginalSourceBinding::borrow(cx))}self.phase=2;Ok(true)
++ }
++ pub fn take(&mut self,cx:&mut StepContext<'_>)->Result<Option<SignedPairPages>,OriginalTurnFailure>{self.check(cx)?;
++  if !matches!(self.phase,1|2|3)||self.source.is_none(){return Err(ValueError::invariant("cold pair pages require terminal custody").into())}
++  let progress=RetainedCloneProgress{copied_items:1,copied_bytes:2*size_of::<SignedPairPages>()+size_of::<Option<OriginalSourceBinding>>()+size_of::<u8>(),..Default::default()};
++  if cx.retirement_should_yield()||cx.fuel_remaining()==0||!progress.fits(cx.retained_grant()){return Ok(None)}cx.consume_retained(progress)?;cx.consume_fuel(1);self.phase=4;self.source=None;Ok(Some(std::mem::take(&mut self.pages)))
++ }
++}
++impl Drop for SignedPagedPair{fn drop(&mut self){assert!(std::thread::panicking()||self.source.is_none()&&self.pages.pack.retained_bytes().terminal_is_empty()&&self.pages.spr.retained_bytes().terminal_is_empty(),"signed pair pages require funded transfer and retirement")}}

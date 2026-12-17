@@ -1,0 +1,70 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Warm component run owner",
+ "description": "A warm native build run lives in its own directory `components/runs/w<random>` (about a gibibyte of stage work, logs and sources). The run records its owner in `owner.json` the moment the directory exists and marks it ended when the run ends, whatever way (success, failure, cancellation); ending a run removes everything but the report folder, whose path the outcome and every failure message name. A run that dies without ending leaves its owner record behind, which tells the collector of the cache gc that nothing writes there any more. / Ein warmer nativer Build-Lauf lebt in einem eigenen Verzeichnis `components/runs/w<zufall>` (etwa ein Gibibyte Stufenarbeit, Protokolle und Quellen). Der Lauf hält seinen Besitzer in `owner.json` fest, sobald das Verzeichnis existiert, und markiert es als beendet, wenn der Lauf endet, gleich wie (Erfolg, Fehler, Abbruch); das Beenden entfernt alles außer dem Berichtsordner, dessen Pfad das Ergebnis und jede Fehlermeldung nennt. Ein Lauf, der ohne Ende stirbt, hinterlässt seinen Besitzereintrag, der dem Sammler des Cache-gc sagt, dass dort nichts mehr schreibt.",
+ "type": "object",
+ "required": [
+  "policy",
+  "Owner"
+ ],
+ "properties": {
+  "policy": {
+   "type": "object",
+   "required": [
+    "ownerFile",
+    "temporarySuffix",
+    "keptDirectories",
+    "runPattern"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "ownerFile": {
+     "const": "owner.json"
+    },
+    "temporarySuffix": {
+     "const": ".tmp"
+    },
+    "keptDirectories": {
+     "const": [
+      "r"
+     ]
+    },
+    "runPattern": {
+     "const": "^w[A-Za-z0-9]{6}$"
+    }
+   }
+  },
+  "Owner": {
+   "type": "object",
+   "required": [
+    "version",
+    "pid",
+    "startMs",
+    "host"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "pid": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "startMs": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The creation time of the owning process, which tells it from a later process that reuses its pid."
+    },
+    "host": {
+     "type": "string",
+     "minLength": 1
+    },
+    "endedMs": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,16 @@
+{
+  "guidance": "iso16757.symbolic.guidance",
+  "examples": [
+    "demo",
+    "ifc-box"
+  ],
+  "locales": [
+    "en",
+    "de"
+  ],
+  "tracks": [
+    3,
+    2
+  ],
+  "draftKey": "iso16757.symbolic.draft"
+}

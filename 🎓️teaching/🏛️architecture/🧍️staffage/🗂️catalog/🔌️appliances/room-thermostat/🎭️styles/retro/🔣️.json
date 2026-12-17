@@ -160,6 +160,56 @@
           "simplified": {"en": "5 setting ticks.", "de": "5 Einstellmarken."},
           "omitted": {"en": "Mould seams are omitted.", "de": "Formtrennnähte entfallen."}
         }
+      },
+      "200": {
+        "status": "authored",
+        "denominator": 200,
+        "validRange": {"minDenominator": 150, "maxDenominator": 350},
+        "geometry": {
+          "elevation": [
+            {"id": "enclosure", "bone": "housing", "role": "body", "z": 1.08, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.0009, "kind": "poly", "points": [[-0.007, 0.045], [-0.015, 0.037], [-0.015, -0.037], [-0.007, -0.045], [0.067, -0.045], [0.075, -0.037], [0.075, 0.037], [0.067, 0.045]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0015, "z1": 0.0135}},
+            {"id": "dial-cap", "bone": "dial", "role": "body", "z": 1.19, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.0009, "kind": "poly", "points": [[0.0, -0.021], [0.008, -0.0194], [0.0149, -0.0149], [0.0194, -0.008], [0.021, 0.0], [0.0194, 0.008], [0.0149, 0.0149], [0.008, 0.0194], [0.0, 0.021], [-0.008, 0.0194], [-0.0149, 0.0149], [-0.0194, 0.008], [-0.021, 0.0], [-0.0194, -0.008], [-0.0149, -0.0149], [-0.008, -0.0194]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.013, "z1": -0.0015}}
+          ],
+          "front": [
+            {"id": "enclosure", "bone": "housing", "role": "body", "z": 1.08, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.0009, "kind": "poly", "points": [[-0.007, 0.045], [-0.015, 0.037], [-0.015, -0.037], [-0.007, -0.045], [0.067, -0.045], [0.075, -0.037], [0.075, 0.037], [0.067, 0.045]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0015, "z1": 0.0135}},
+            {"id": "dial-cap", "bone": "dial", "role": "body", "z": 1.19, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.0009, "kind": "poly", "points": [[0.0, -0.021], [0.008, -0.0194], [0.0149, -0.0149], [0.0194, -0.008], [0.021, 0.0], [0.0194, 0.008], [0.0149, 0.0149], [0.008, 0.0194], [0.0, 0.021], [-0.008, 0.0194], [-0.0149, 0.0149], [-0.0194, 0.008], [-0.021, 0.0], [-0.0194, -0.008], [-0.0149, -0.0149], [-0.008, -0.0194]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.013, "z1": -0.0015}}
+          ],
+          "plan": [
+            {"id": "enclosure", "bone": "housing", "role": "body", "z": 1.08, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.0009, "kind": "poly", "points": [[-0.007, 0.045], [-0.015, 0.037], [-0.015, -0.037], [-0.007, -0.045], [0.067, -0.045], [0.075, -0.037], [0.075, 0.037], [0.067, 0.045]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0015, "z1": 0.0135}},
+            {"id": "dial-cap", "bone": "dial", "role": "body", "z": 1.19, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.0009, "kind": "poly", "points": [[0.0, -0.021], [0.008, -0.0194], [0.0149, -0.0149], [0.0194, -0.008], [0.021, 0.0], [0.0194, 0.008], [0.0149, 0.0149], [0.008, 0.0194], [0.0, 0.021], [-0.008, 0.0194], [-0.0149, 0.0149], [-0.0194, 0.008], [-0.021, 0.0], [-0.0194, -0.008], [-0.0149, -0.0149], [-0.008, -0.0194]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.013, "z1": -0.0015}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A cut-out: a cream square with clipped corners and a round dial.", "de": "Ein Scherenschnitt: ein cremefarbenes Quadrat mit gekappten Ecken und rundem Drehknopf."},
+          "proportions": {"en": "Enclosure 90 mm square and 15 mm deep, dial 42 mm and 11.5 mm proud.", "de": "Gehäuse 90 mm im Quadrat und 15 mm tief, Drehknopf 42 mm und 11,5 mm vorstehend."},
+          "simplified": {"en": "The dial keeps the mustard of its cap as the one accent; base and cap are one disc of sixteen cuts.", "de": "Der Drehknopf behält das Senfgelb seiner Kappe als den einen Akzent; Sockel und Kappe sind eine Scheibe aus sechzehn Schnitten."},
+          "omitted": {"en": "The teal display with its segments, the orange heat-call lamp, the index and the five ticks.", "de": "Die petrolfarbene Anzeige mit ihren Segmenten, die orange Heizruflampe, der Index und die fünf Teilstriche."}
+        }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "geometry": {
+          "elevation": [
+            {"id": "enclosure", "bone": "housing", "role": "body", "z": 1.08, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.0009, "kind": "poly", "points": [[-0.006, 0.045], [-0.015, 0.036], [-0.015, -0.036], [-0.006, -0.045], [0.066, -0.045], [0.075, -0.036], [0.075, 0.036], [0.066, 0.045]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0015, "z1": 0.0135}},
+            {"id": "dial-cap", "bone": "dial", "role": "body", "z": 1.19, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.0009, "kind": "poly", "points": [[0.0, -0.021], [0.0105, -0.0182], [0.0182, -0.0105], [0.021, 0.0], [0.0182, 0.0105], [0.0105, 0.0182], [0.0, 0.021], [-0.0105, 0.0182], [-0.0182, 0.0105], [-0.021, 0.0], [-0.0182, -0.0105], [-0.0105, -0.0182]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.013, "z1": -0.0015}}
+          ],
+          "front": [
+            {"id": "enclosure", "bone": "housing", "role": "body", "z": 1.08, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.0009, "kind": "poly", "points": [[-0.006, 0.045], [-0.015, 0.036], [-0.015, -0.036], [-0.006, -0.045], [0.066, -0.045], [0.075, -0.036], [0.075, 0.036], [0.066, 0.045]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0015, "z1": 0.0135}},
+            {"id": "dial-cap", "bone": "dial", "role": "body", "z": 1.19, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.0009, "kind": "poly", "points": [[0.0, -0.021], [0.0105, -0.0182], [0.0182, -0.0105], [0.021, 0.0], [0.0182, 0.0105], [0.0105, 0.0182], [0.0, 0.021], [-0.0105, 0.0182], [-0.0182, 0.0105], [-0.021, 0.0], [-0.0182, -0.0105], [-0.0105, -0.0182]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.013, "z1": -0.0015}}
+          ],
+          "plan": [
+            {"id": "enclosure", "bone": "housing", "role": "body", "z": 1.08, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.0009, "kind": "poly", "points": [[-0.006, 0.045], [-0.015, 0.036], [-0.015, -0.036], [-0.006, -0.045], [0.066, -0.045], [0.075, -0.036], [0.075, 0.036], [0.066, 0.045]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0015, "z1": 0.0135}},
+            {"id": "dial-cap", "bone": "dial", "role": "body", "z": 1.19, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.0009, "kind": "poly", "points": [[0.0, -0.021], [0.0105, -0.0182], [0.0182, -0.0105], [0.021, 0.0], [0.0182, 0.0105], [0.0105, 0.0182], [0.0, 0.021], [-0.0105, 0.0182], [-0.0182, 0.0105], [-0.021, 0.0], [-0.0182, -0.0105], [-0.0105, -0.0182]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.013, "z1": -0.0015}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A cut-out: a cream square with clipped corners and a round dial.", "de": "Ein Scherenschnitt: ein cremefarbenes Quadrat mit gekappten Ecken und rundem Drehknopf."},
+          "proportions": {"en": "Enclosure 90 mm square and 15 mm deep, dial 42 mm and 11.5 mm proud.", "de": "Gehäuse 90 mm im Quadrat und 15 mm tief, Drehknopf 42 mm und 11,5 mm vorstehend."},
+          "simplified": {"en": "The 42 mm dial is below the 100 mm an accent needs at 1:500, so its mustard goes to the cream of the mass; base and cap are one disc of twelve cuts.", "de": "Der 42-mm-Drehknopf liegt unter den 100 mm, die ein Akzent bei 1:500 braucht, sein Senfgelb geht also an das Creme der Masse; Sockel und Kappe sind eine Scheibe aus zwölf Schnitten."},
+          "omitted": {"en": "The teal display with its segments, the orange heat-call lamp, the index and the five ticks.", "de": "Die petrolfarbene Anzeige mit ihren Segmenten, die orange Heizruflampe, der Index und die fünf Teilstriche."}
+        }
       }
     },
     "volumes": {

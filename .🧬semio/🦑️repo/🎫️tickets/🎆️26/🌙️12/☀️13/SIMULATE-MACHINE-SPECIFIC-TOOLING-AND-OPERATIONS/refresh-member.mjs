@@ -1,0 +1,10 @@
+await import('./stage-member-model.mjs');
+await import('./stage-member-flow.mjs');
+await import('./stage-member-sql-ts.mjs');
+await import('./stage-member-sql-rust.mjs');
+await import('./stage-member-semantic.mjs');
+await import('./stage-member-tests.mjs');
+await import('./stage-member-native-sql-test.mjs');
+await import('./stage-member-flow-test.mjs');
+await import('./stage-member-editor.mjs');
+await import('./stage-member-exhaustive.mjs');

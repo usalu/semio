@@ -1,0 +1,10 @@
+method	system	state	scope	condition	casing	cleanliness	reference	expected
+method2	central_mech	present	AHU-1	functional	seal wear	clean	survey	info
+method2	central_mech	present	AHU-1					info
+method2	decentral_mech	absent	no AHU				log	info
+method2	central_mech	inaccessible	roof				log	info
+method2	central_mech	unknown						info
+	central_mech	present	AHU-1				log	info
+method1	central_mech	present	AHU-1				log	info
+method2	central_mech							absent
+method2	natural	present	AHU-1				log	absent

@@ -28992,25 +28992,51 @@
     }
    },
    "500": {
-    "status": "unavailable",
-    "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "At 1:500 the whole rocker with its footing is 2.4 x 1.9 mm on paper, below the 3 mm of a drawable component; its 19 mm panels and 20 mm spring wire would be 0.04 mm.",
-     "de": "Bei 1:500 misst die ganze Wippe mit Fundament 2,4 x 1,9 mm auf dem Papier, unter den 3 mm eines zeichenbaren Bauteils; ihre 19-mm-Platten und der 20-mm-Federdraht wären 0,04 mm."
-    },
-    "limitingFeature": {
-     "en": "The whole rocker, 1.22 m high including the footing",
-     "de": "Die ganze Wippe, 1,22 m hoch einschließlich Fundament"
-    },
-    "limitingSizeM": 1.22,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
-     }
-    ]
-   }
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.18, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "footing", "bone": "footing", "role": "body", "z": 1.0, "filled": true, "tone": 0.86, "regions": ["footing-concrete", "plates-steel"], "material": "concrete-c20-25", "kind": "poly", "points": [[0, -0.25], [0.4, -0.25], [0.4, 0.25], [0, 0.25]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.25, "z1": 0.25}},
+            {"id": "spring", "bone": "spring-1", "role": "body", "z": 2.0, "filled": true, "tone": 0.27, "region": "spring-steel", "material": "spring-steel-painted", "kind": "poly", "points": [[-0.018, 0], [-0.018, 0.1], [0.302, 0.1], [0.302, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "spring-1", "axis": "u", "axisX": 0, "axisZ": 0, "mirror": true}},
+            {"id": "panel-left", "bone": "body", "role": "body", "z": 2.5, "filled": true, "tone": 0.56, "region": "panels-hdpe", "material": "hdpe-red-faded", "kind": "poly", "points": [[-0.22, 0], [0.22, 0], [0.3, 0.06], [0.36, 0.26], [0.47, 0.28], [0.5, 0.335], [0.29, 0.455], [0.27, 0.5], [0.13, 0.22], [-0.13, 0.21], [-0.45, 0.24], [-0.34, 0.17], [-0.3, 0.06]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.08, "z1": 0.099}},
+            {"id": "seat", "bone": "body", "role": "body", "z": 2.6, "filled": true, "tone": 0.42, "regions": ["seat-hdpe", "tubes-steel"], "material": "hdpe-blue-faded", "kind": "poly", "points": [[-0.15, 0], [0.15, 0], [0.15, 0.21], [-0.15, 0.21]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": 0.08}},
+            {"id": "panel-right", "bone": "body", "role": "body", "z": 2.7, "filled": true, "tone": 0.5, "region": "panels-hdpe", "material": "hdpe-red-faded", "kind": "poly", "points": [[-0.22, 0], [0.22, 0], [0.3, 0.06], [0.36, 0.26], [0.47, 0.28], [0.5, 0.335], [0.29, 0.455], [0.27, 0.5], [0.13, 0.22], [-0.13, 0.21], [-0.45, 0.24], [-0.34, 0.17], [-0.3, 0.06]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.099, "z1": -0.08}},
+            {"id": "footrest", "bone": "body", "role": "body", "z": 3.0, "filled": true, "tone": 0.32, "region": "grips-hdpe", "material": "hdpe-green-faded", "kind": "poly", "points": [[0.1675, 0.025], [0.1565, 0.051500000000000004], [0.13, 0.0625], [0.10350000000000001, 0.051500000000000004], [0.0925, 0.025], [0.10350000000000001, -0.0014999999999999979], [0.13, -0.012499999999999997], [0.1565, -0.0014999999999999979]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.2, "z1": 0.2}},
+            {"id": "handle", "bone": "body", "role": "body", "z": 3.1, "filled": true, "tone": 0.32, "region": "grips-hdpe", "material": "hdpe-green-faded", "kind": "poly", "points": [[0.3075, 0.34], [0.29650000000000004, 0.36650000000000005], [0.27, 0.3775], [0.24350000000000002, 0.36650000000000005], [0.2325, 0.34], [0.24350000000000002, 0.3135], [0.27, 0.30250000000000005], [0.29650000000000004, 0.3135]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.2, "z1": 0.2}}
+          ],
+          "front": [
+            {"id": "footing", "bone": "footing", "role": "body", "z": 1.0, "filled": true, "tone": 0.86, "regions": ["footing-concrete", "plates-steel"], "material": "concrete-c20-25", "kind": "poly", "points": [[0, -0.25], [0.4, -0.25], [0.4, 0.25], [0, 0.25]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.25, "z1": 0.25}},
+            {"id": "spring", "bone": "spring-1", "role": "body", "z": 2.0, "filled": true, "tone": 0.27, "region": "spring-steel", "material": "spring-steel-painted", "kind": "poly", "points": [[-0.018, 0], [-0.018, 0.1], [0.302, 0.1], [0.302, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "spring-1", "axis": "u", "axisX": 0, "axisZ": 0, "mirror": true}},
+            {"id": "seat", "bone": "body", "role": "body", "z": 2.5, "filled": true, "tone": 0.42, "regions": ["seat-hdpe", "tubes-steel"], "material": "hdpe-blue-faded", "kind": "poly", "points": [[-0.15, 0], [0.15, 0], [0.15, 0.21], [-0.15, 0.21]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": 0.08}},
+            {"id": "footrest", "bone": "body", "role": "body", "z": 2.55, "filled": true, "tone": 0.32, "region": "grips-hdpe", "material": "hdpe-green-faded", "kind": "poly", "points": [[0.1675, 0.025], [0.1565, 0.051500000000000004], [0.13, 0.0625], [0.10350000000000001, 0.051500000000000004], [0.0925, 0.025], [0.10350000000000001, -0.0014999999999999979], [0.13, -0.012499999999999997], [0.1565, -0.0014999999999999979]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.2, "z1": 0.2}},
+            {"id": "handle", "bone": "body", "role": "body", "z": 2.58, "filled": true, "tone": 0.32, "region": "grips-hdpe", "material": "hdpe-green-faded", "kind": "poly", "points": [[0.3075, 0.34], [0.29650000000000004, 0.36650000000000005], [0.27, 0.3775], [0.24350000000000002, 0.36650000000000005], [0.2325, 0.34], [0.24350000000000002, 0.3135], [0.27, 0.30250000000000005], [0.29650000000000004, 0.3135]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.2, "z1": 0.2}},
+            {"id": "panel-left", "bone": "body", "role": "body", "z": 2.6, "filled": true, "tone": 0.56, "region": "panels-hdpe", "material": "hdpe-red-faded", "kind": "poly", "points": [[-0.22, 0], [0.22, 0], [0.3, 0.06], [0.36, 0.26], [0.47, 0.28], [0.5, 0.335], [0.29, 0.455], [0.27, 0.5], [0.13, 0.22], [-0.13, 0.21], [-0.45, 0.24], [-0.34, 0.17], [-0.3, 0.06]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.08, "z1": 0.099}},
+            {"id": "panel-right", "bone": "body", "role": "body", "z": 2.61, "filled": true, "tone": 0.5, "region": "panels-hdpe", "material": "hdpe-red-faded", "kind": "poly", "points": [[-0.22, 0], [0.22, 0], [0.3, 0.06], [0.36, 0.26], [0.47, 0.28], [0.5, 0.335], [0.29, 0.455], [0.27, 0.5], [0.13, 0.22], [-0.13, 0.21], [-0.45, 0.24], [-0.34, 0.17], [-0.3, 0.06]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.099, "z1": -0.08}}
+          ],
+          "plan": [
+            {"id": "footing", "bone": "footing", "role": "body", "z": 1.0, "filled": true, "tone": 0.86, "regions": ["footing-concrete", "plates-steel"], "material": "concrete-c20-25", "kind": "poly", "points": [[0, -0.25], [0.4, -0.25], [0.4, 0.25], [0, 0.25]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.25, "z1": 0.25}},
+            {"id": "spring", "bone": "spring-1", "role": "body", "z": 2.0, "filled": true, "tone": 0.27, "region": "spring-steel", "material": "spring-steel-painted", "kind": "poly", "points": [[-0.018, 0], [-0.018, 0.1], [0.302, 0.1], [0.302, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "spring-1", "axis": "u", "axisX": 0, "axisZ": 0, "mirror": true}},
+            {"id": "footrest", "bone": "body", "role": "body", "z": 2.3, "filled": true, "tone": 0.32, "region": "grips-hdpe", "material": "hdpe-green-faded", "kind": "poly", "points": [[0.1675, 0.025], [0.1565, 0.051500000000000004], [0.13, 0.0625], [0.10350000000000001, 0.051500000000000004], [0.0925, 0.025], [0.10350000000000001, -0.0014999999999999979], [0.13, -0.012499999999999997], [0.1565, -0.0014999999999999979]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.2, "z1": 0.2}},
+            {"id": "seat", "bone": "body", "role": "body", "z": 2.5, "filled": true, "tone": 0.42, "regions": ["seat-hdpe", "tubes-steel"], "material": "hdpe-blue-faded", "kind": "poly", "points": [[-0.15, 0], [0.15, 0], [0.15, 0.21], [-0.15, 0.21]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.08, "z1": 0.08}},
+            {"id": "handle", "bone": "body", "role": "body", "z": 2.7, "filled": true, "tone": 0.32, "region": "grips-hdpe", "material": "hdpe-green-faded", "kind": "poly", "points": [[0.3075, 0.34], [0.29650000000000004, 0.36650000000000005], [0.27, 0.3775], [0.24350000000000002, 0.36650000000000005], [0.2325, 0.34], [0.24350000000000002, 0.3135], [0.27, 0.30250000000000005], [0.29650000000000004, 0.3135]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.2, "z1": 0.2}},
+            {"id": "panel-left", "bone": "body", "role": "body", "z": 3.0, "filled": true, "tone": 0.56, "region": "panels-hdpe", "material": "hdpe-red-faded", "kind": "poly", "points": [[-0.22, 0], [0.22, 0], [0.3, 0.06], [0.36, 0.26], [0.47, 0.28], [0.5, 0.335], [0.29, 0.455], [0.27, 0.5], [0.13, 0.22], [-0.13, 0.21], [-0.45, 0.24], [-0.34, 0.17], [-0.3, 0.06]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.08, "z1": 0.099}},
+            {"id": "panel-right", "bone": "body", "role": "body", "z": 3.01, "filled": true, "tone": 0.5, "region": "panels-hdpe", "material": "hdpe-red-faded", "kind": "poly", "points": [[-0.22, 0], [0.22, 0], [0.3, 0.06], [0.36, 0.26], [0.47, 0.28], [0.5, 0.335], [0.29, 0.455], [0.27, 0.5], [0.13, 0.22], [-0.13, 0.21], [-0.45, 0.24], [-0.34, 0.17], [-0.3, 0.06]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.099, "z1": -0.08}}
+          ]
+        },
+        "decisions": {
+          "silhouette": {"en": "An animal on a spring, 1.9 mm long and 2.4 mm high on paper with its footing: the two side panels with the animal outline (950 mm long, 500 mm high, 19 mm thick, 160 mm apart), the seat block between them, handle and footrest as two bars of 75 mm across both panels, the spring as one cylinder of 200 mm and the concrete footing of 500 mm below the ground line, the true views of the 1:500 body. Panels, seat and bars are swept profiles on the body bone, so the animal rocks in the three views.", "de": "Ein Tier auf einer Feder, auf Papier mit Fundament 1,9 mm lang und 2,4 mm hoch: die zwei Seitenplatten mit dem Tierumriss (950 mm lang, 500 mm hoch, 19 mm dick, 160 mm auseinander), der Sitzblock dazwischen, Griff und Fussraste als zwei Stangen von 75 mm quer durch beide Platten, die Feder als ein Zylinder von 200 mm und das Betonfundament von 500 mm unter der Bodenlinie, die wahren Ansichten des 1:500-Körpers. Platten, Sitz und Stangen sind gezogene Profile am Körperknochen, das Tier wippt deshalb in den drei Ansichten."},
+          "retained": {"en": "Footing, spring, both panels, seat, handle and footrest.", "de": "Fundament, Feder, beide Platten, Sitz, Griff und Fussraste."},
+          "merged": {"en": "The coil is its envelope cylinder on the lowest spring bone; base plate, clamp plates and frame tubes join the footing and the seat; the animal outline loses one of its fourteen points.", "de": "Die Wendel ist ihr Hüllzylinder am untersten Federknochen; Grundplatte, Klemmplatten und Rahmenrohre gehen in Fundament und Sitz auf; der Tierumriss verliert einen seiner vierzehn Punkte."},
+          "omitted": {"en": "The turns of the spring, the plates, the bolts, the eye and the tubes.", "de": "Die Windungen der Feder, die Platten, die Schrauben, das Auge und die Rohre."},
+          "thinElements": {"en": "Nothing is thickened: the 19 mm panels are 0.04 mm on paper in front view and plan and are carried by the body pen of 0.18 mm (0.22 mm with their own thickness).", "de": "Nichts ist verdickt: die 19 mm dicken Platten messen in Vorderansicht und Draufsicht 0,04 mm auf Papier und werden vom Körperstift von 0,18 mm getragen (mit ihrer eigenen Dicke 0,22 mm)."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Footing 0.86, spring 0.27, panels 0.56 and 0.5, seat 0.42, bars 0.32; one body pen of 0.18 mm.", "de": "Fundament 0,86, Feder 0,27, Platten 0,56 und 0,5, Sitz 0,42, Stangen 0,32; ein Körperstift von 0,18 mm."},
+          "overlays": {"en": "Footing with plates, spring, panels, seat with tubes and grips carry the seven regions.", "de": "Fundament mit Platten, Feder, Platten, Sitz mit Rohren und Griffe tragen die sieben Regionen."}
+        }
+      }
   },
   "symbols": [],
   "poses": [

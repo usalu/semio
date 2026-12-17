@@ -42,12 +42,15 @@ test("a script that imports a declaration alone is refused by the whole derivati
 },120000);
 
 test("the command half names the resources of its closure, and the facts of every half satisfy the schema",async()=>{
- const workspace=fixture.workspaces.find(each=>each.name==="script reads a resource and imports a module")!,root=await lab(workspace.files);
+ const workspace=fixture.workspaces.find(each=>each.name==="script reads a resource and imports a module")!,manifest=JSON.parse(workspace.files["app/📋️project.json"]);
+ manifest.targets.test.inputs.push({input:"types",dependencies:true});
+ const root=await lab({...workspace.files,"app/📋️project.json":JSON.stringify(manifest)});
  const commands=await producer.discoverBuildOwnerAdmissionFactsV1(owned("app"),["test"],registry,context(root),[],"commands") as BuildOwnerAdmissionFactsV1;
  expect(commands.commandEffects).toEqual({resources:{test:["{workspaceRoot}/app/data/rows.json"]},generated:{test:[]},closures:{},declarations:[]});
  expect(commands.files).toContain("library/api.ts");expect(commands.project.targets).toEqual({});
  const targets=await producer.discoverBuildOwnerAdmissionFactsV1(owned("app"),["test"],registry,context(root),[],"targets",producer.EMPTY_OWNER_INPUT_EFFECTS_V1,producer.commandResourcesOfV1([commands])) as BuildOwnerAdmissionFactsV1;
- expect(targets.files).not.toContain("library/api.ts");expect(targets.crossing).toEqual({carets:["api"]});
+ expect(targets.files).not.toContain("library/api.ts");expect(targets.crossing).toEqual({carets:["api","types"]});
+ expect(producer.mergeOwnerAdmissionFactsV1(targets as never,undefined,[commands] as never).dependencyGroups).toEqual(["api","types"]);
  for(const half of [commands,targets])expect(validateFacts(JSON.parse(JSON.stringify(half)))).toBe(true);
 });
 

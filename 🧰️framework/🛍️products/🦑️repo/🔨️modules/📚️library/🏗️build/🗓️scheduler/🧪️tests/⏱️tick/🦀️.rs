@@ -12,7 +12,7 @@ fn owner_liveness_matches_shared_scenarios() {
         store::apply(policy(), &mut state, &json!({"type":"submitted","at":0,"jobId":"job","request":request})).unwrap();
         store::apply(policy(), &mut state, &json!({"type":"started","at":0,"jobId":"job","runner":"t","reserveMegabytes":1})).unwrap();
         let mut events = Vec::new();
-        apply(policy(), &mut state, &mut events, number(&row["age"]), 4096, 4096, false, &|_| None, &|_| owner, row["load"].as_f64(), row["awake"].as_u64().map(|ago| number(&row["age"]) - ago)).unwrap();
+        apply(policy(), &mut state, &mut events, number(&row["age"]), 4096, Some(4096), false, &|_| None, &|_| owner, row["load"].as_f64(), row["awake"].as_u64().map(|ago| number(&row["age"]) - ago)).unwrap();
         assert_eq!(events.iter().any(|event| event["type"] == "lost"), row["lost"].as_bool().unwrap(), "{row}");
     }
 }
@@ -46,7 +46,7 @@ fn extra_planning_admission_matches_scenarios() {
                 store::apply(&merged, &mut state, &json!({"type":"prioritized","at":at,"jobId":text(&job["ticket"]),"priority":"top"})).unwrap();
             }
             let mut events = Vec::new();
-            apply(&merged, &mut state, &mut events, at, budget, 16_384, false, &|_| None, &|_| Owner::Unknown, None, None).unwrap();
+            apply(&merged, &mut state, &mut events, at, budget, Some(16_384), false, &|_| None, &|_| Owner::Unknown, None, None).unwrap();
             for event in events.iter().filter(|event| event["type"] == "started") {
                 let job = jobs.iter().find(|job| job["ticket"] == event["runner"]).unwrap();
                 let id = text(&job["ticket"]);
@@ -73,16 +73,48 @@ fn warden_pause_lifecycle_matches_the_scenario() {
         store::apply(policy(), &mut state, &json!({"type":"submitted","at":seen,"jobId":"job","request":request})).unwrap();
         assert_eq!(state["jobs"]["job"]["tickets"]["ticket"]["process"], subject);
         let mut events = Vec::new();
-        apply(policy(), &mut state, &mut events, seen, 4096, 4096, false, &|_| None, &|_| Owner::Unknown, None, None).unwrap();
+        apply(policy(), &mut state, &mut events, seen, 4096, Some(4096), false, &|_| None, &|_| Owner::Unknown, None, None).unwrap();
         if row["cancelled"] == true {
             store::apply(policy(), &mut state, &json!({"type":"cancelled","at":seen+1,"ticket":"ticket"})).unwrap();
         }
         events.clear();
-        apply(policy(), &mut state, &mut events, at, 4096, 4096, false, &|identity| {
+        apply(policy(), &mut state, &mut events, at, 4096, Some(4096), false, &|identity| {
             assert_eq!(identity, &subject);
             warden_pause::timing(&row["pause"])
         }, &|_| Owner::Unknown, None, None).unwrap();
         assert_eq!(events.iter().any(|event| matches!(event["type"].as_str(),Some("lost"|"completed"))),
             row["lost"].as_bool().unwrap(), "{}", row["name"]);
+    }
+}
+
+#[test]
+fn unknown_memory_defers_reservations_in_the_shared_scenario() {
+    let rows: Vec<Value> = serde_json::from_str(include_str!("../💾️store/memory.json")).unwrap();
+    let mut state = json!({"version":1,"seq":0,"virtualTime":0,"jobs":{},"ticketJob":{},"keyJob":{},"agents":{},"finished":[]});
+    for row in rows {
+        let at = number(&row["at"]);
+        for event in row["events"].as_array().unwrap() {
+            let id = text(&event["id"]);
+            let scheduler_event = match text(&event["kind"]) {
+                "cancel" => json!({"type":"cancelled","at":at,"ticket":id}),
+                "complete" => json!({"type":"completed","at":at,"jobId":id,"exit":"ok"}),
+                "submit" => {
+                    let reserve = number(&event["reserveMegabytes"]);
+                    let class = if reserve == 0 { "plan" } else { "compile" };
+                    let request = json!({"id":id,"agent":id,"workspace":"fixture","class":class,"priority":"agent","depth":0,"key":id,
+                        "estimate":{"class":"fixture","floorMegabytes":0,"learnedPeakMegabytes":reserve,"limitMegabytes":reserve}});
+                    json!({"type":"submitted","at":at,"jobId":id,"request":request})
+                }
+                other => panic!("unexpected fixture event {other}"),
+            };
+            store::apply(policy(), &mut state, &scheduler_event).unwrap();
+        }
+        apply(policy(), &mut state, &mut Vec::new(), at, 8192, row["availableMegabytes"].as_u64(), false,
+            &|_| None, &|_| Owner::Unknown, None, None).unwrap();
+        for status in ["queued", "running"] {
+            let actual: BTreeSet<_> = state["jobs"].as_object().unwrap().iter()
+                .filter_map(|(id, job)| (job["status"] == status).then_some(id)).collect();
+            assert_eq!(json!(actual), row[status], "{status} at {at}");
+        }
     }
 }

@@ -1,0 +1,1 @@
+{"usefulBytes":268435456,"baseline":{"id":"fixture","capacityBytes":34359738368,"freeBytes":30064771072,"allocatedBytes":21474836480},"cases":[{"name":"tiny growth","freeDelta":4096,"allocatedDelta":0,"same":true},{"name":"accumulated useful growth","freeDelta":268435456,"allocatedDelta":0,"same":false},{"name":"decrease","freeDelta":-4096,"allocatedDelta":0,"same":true}]}

@@ -1,0 +1,7 @@
+# Clipboard Animated Publication Candidate QA
+
+The candidate builds the five changed source paths against its SHA-guarded bases. Both new construction sites use resumable admission and retain the output and admission until settlement before use. The prior candidate could publish after an interrupted born output. The framework construction contract explicitly forbids that at `🧰️framework/🔨️modules/🧵️job/🏭️construction/🦀️.rs:369–371`.
+
+The new animation admission is separate from the existing input admission. Cancellation schedules admissions before the fault stage and the separately owned fault, and the layer handles its own emission after those owners. The completion guard checks for a mounted consumer, not an artifact selection; `complete_emit_original` sends the fault through the existing authenticated completion lane.
+
+`clipboard-animated-admission-oracle.ts` checks the generated source gates and compares the intended grant, interrupted birth, settled birth and cancel decisions with a SQLite CASE oracle. It passed via `repo tools exec --light bun -- '<ticket>/clipboard-animated-admission-oracle.ts'`. This is a source and abstract-state check, not execution of Rust's actual grants, deadline, cancellation, retirement, or compile-time type checking. A mounted Rust regression is still required to prove those behaviors; in particular test cancel after a born but unsettled stage and emission and verify every owner retires once.

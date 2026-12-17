@@ -457,7 +457,7 @@ impl RoutingArtifactChannel {
     /// folder workspace and for every command that authors no edit. A commit or rollback of a transaction already in
     /// flight and an undo still run: they only settle or revert local state.
     fn edit_refusal(&self, instance: u32, route: &AppRoute, commands: &[AppCommand]) -> Option<Fault> {
-        if !commands.iter().any(|command| matches!(command, AppCommand::PureCommand { .. } | AppCommand::TransactionPrepare { .. } | AppCommand::TransactionRedo { .. })) {
+        if !commands.iter().any(|command| matches!(command, AppCommand::FrameworkHistory { .. } | AppCommand::PureCommand { .. } | AppCommand::TransactionPrepare { .. } | AppCommand::TransactionRedo { .. })) {
             return None;
         }
         let hub = self.hub.as_ref()?;
@@ -689,7 +689,7 @@ impl ArtifactChannel for RoutingArtifactChannel {
             Some((artifact_id, document)) => self.seed_session_guest(channel, instance, &artifact_id, &document, inbound, &ActivationScope::detached()),
             None => Ok(()),
         };
-        let mutates = commands.iter().any(|command| matches!(command, AppCommand::TransactionCommit { .. } | AppCommand::TransactionUndo { .. } | AppCommand::TransactionRedo { .. }));
+        let mutates = commands.iter().any(|command| matches!(command, AppCommand::FrameworkHistory { .. } | AppCommand::TransactionCommit { .. } | AppCommand::TransactionUndo { .. } | AppCommand::TransactionRedo { .. }));
         let frames = match seeded {
             Ok(()) => Box::pin(channel.exchange(instance, commands)).await,
             Err(fault) => Err(fault),

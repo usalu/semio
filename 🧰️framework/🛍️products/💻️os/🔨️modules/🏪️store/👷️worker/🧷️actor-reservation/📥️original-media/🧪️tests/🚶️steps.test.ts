@@ -3,13 +3,59 @@ import Ajv from "ajv";
 import loan from "../🧬️schema/🧫️fixture.json" with {type:"json"};
 import schema from "../🧬️schema/🚶️steps.json" with {type:"json"};
 import fixtures from "./🚶️steps.json" with {type:"json"};
-import {SignedOriginalMediaOwner,signedOriginalMediaAck} from "../🟦️.ts";
-const begin={kind:"begin" as const,name:"sample.png",mediaType:"image/png",byteLength:4097};
-const page0={kind:"page" as const,index:0,bytes:Array(4096).fill(3)};
-const page1={kind:"page" as const,index:1,bytes:[7]};
-const complete={kind:"complete" as const},cancel={kind:"cancel" as const};
-const make=()=>{const child={};const owner=new SignedOriginalMediaOwner(loan.loan.documentId,()=>({child,bindingGeneration:1n,closed:false}));owner.register(loan,4);owner.open(loan);return owner;};
-test("closed step fixture is independently validated",()=>{const check=new Ajv({strict:false}).compile(schema);for(const row of fixtures)expect(check(row)).toBe(true);expect(check({...fixtures[1],bytes:[256]})).toBe(false);});
-test("one exact pending step advances only after acknowledgement and enforces page extent",()=>{const owner=make();expect(owner.prepare(loan,begin).extent).toBe(4097);expect(owner.prepare(loan,begin).extent).toBe(4097);expect(()=>owner.prepare(loan,page0)).toThrow();owner.accept(loan,begin);expect(()=>owner.prepare(loan,page1)).toThrow();expect(()=>owner.prepare(loan,{...page0,bytes:[1]})).toThrow();expect(()=>owner.prepare(loan,{...page0,bytes:Array(4096)})).toThrow();owner.prepare(loan,page0);expect(()=>owner.prepare(loan,begin)).toThrow();expect(()=>owner.prepare(loan,{...page0,bytes:Array(4096).fill(4)})).toThrow();owner.accept(loan,page0);expect(()=>owner.prepare(loan,complete)).toThrow();owner.prepare(loan,page1);owner.accept(loan,page1);owner.prepare(loan,complete);owner.accept(loan,complete);expect(owner.prepare(loan,complete).extent).toBe(4097);owner.accept(loan,complete);});
-test("cancellation retains the exact loan until the terminal receipt and permits exact retry",()=>{const owner=make();owner.prepare(loan,begin);owner.cancel(loan);expect(()=>owner.prepare(loan,begin)).toThrow();expect(owner.prepare(loan,cancel).extent).toBe(4097);expect(owner.prepare(loan,cancel).extent).toBe(4097);expect(()=>owner.prepare({...loan,loan:{...loan.loan,documentId:"foreign"}},cancel)).toThrow();owner.accept(loan,cancel);expect(owner.cancel(loan).actionSequence).toBe(4);expect(owner.prepare(loan,cancel).extent).toBe(4097);owner.accept(loan,cancel);});
-test("guest receipt rejects foreign identity and page",()=>{const ack={tag:"original-media-ack",val:{loan:loan.loan,owner:0n,seq:4n,kind:loan.kind,extent:4097,phase:"page",pageIndex:1,result:"accepted"}};expect(signedOriginalMediaAck(ack,loan,4n,4097,"page",1)).toBe("accepted");expect(signedOriginalMediaAck({kind:0,originalMediaAck:ack.val},loan,4n,4097,"page",1)).toBe("accepted");expect(signedOriginalMediaAck({kind:0,originalMediaAck:{tag:"some",val:ack.val}},loan,4n,4097,"page",1)).toBe("accepted");expect(signedOriginalMediaAck({kind:0,originalMediaAck:null},loan,4n,4097,"page",1)).toBeUndefined();expect(()=>signedOriginalMediaAck({...ack,val:{...ack.val,seq:5n}},loan,4n,4097,"page",1)).toThrow();expect(()=>signedOriginalMediaAck({...ack,val:{...ack.val,pageIndex:0}},loan,4n,4097,"page",1)).toThrow();});
+import {SignedOriginalMediaOwner} from "../🟦️.ts";
+import {SignedOriginalMediaTransfer} from "../crossing.ts";
+const begin={phase:"begin" as const,extent:4097,name:"sample.png",mediaType:"image/png"};
+const page0={phase:"page" as const,index:0,bytes:Array(4096).fill(3)};
+const page1={phase:"page" as const,index:1,bytes:[7]};
+const complete={phase:"complete" as const},cancel={phase:"cancel" as const};
+const input=(frame:Parameters<SignedOriginalMediaTransfer["advance"]>[0]["frame"])=>({kind:"original-media" as const,issued:loan,frame});
+const make=()=>{const child={};const owner=new SignedOriginalMediaOwner(loan.loan.documentId,()=>({child,bindingGeneration:1n,closed:false}));const transfer=new SignedOriginalMediaTransfer(owner);transfer.register(loan,4);return transfer;};
+type Crossing=Parameters<Parameters<SignedOriginalMediaTransfer["advance"]>[1]>[0];
+const identity=(crossing:Crossing)=>{
+  if(crossing?.page){const {cursor}=crossing.page;return {owner:cursor.owner,seq:cursor.seq,kind:cursor.kind,extent:cursor.metadata,phase:"page",pageIndex:cursor.pageIndex};}
+  const event=crossing!.events[0]!.val as {owner:bigint;seq:bigint;kind:number;extent:number;control:{tag:string}};
+  return {owner:event.owner,seq:event.seq,kind:event.kind,extent:event.extent,phase:event.control.tag,pageIndex:null};
+};
+const guest=(results:string[],commit?:{operation:bigint;revision:bigint})=>{
+  const crossings:Crossing[]=[];
+  const step=async(crossing:Crossing,observe:(ingress:unknown)=>void)=>{crossings.push(crossing);if(!crossing)return;const result=results.shift()??"accepted";observe({kind:1,originalMediaAck:{loan:loan.loan,...identity(crossing),...(commit&&identity(crossing).phase==="complete"?{commit}:{}),result}});};
+  return {crossings,step};
+};
+test("closed step fixture is independently validated",()=>{const check=new Ajv({strict:false}).compile(schema);for(const row of fixtures)expect(check(row)).toBe(true);expect(check({...fixtures[1],bytes:[256]})).toBe(false);expect(check({kind:"begin",name:"x",mediaType:"a/b",byteLength:1})).toBe(false);});
+test("one exact pending step advances only after acknowledgement and enforces page extent",async()=>{
+  const transfer=make(),{crossings,step}=guest([]);
+  await expect(transfer.advance(input(page0),step)).rejects.toThrow("signed-original-media.missing-begin");
+  expect((await transfer.advance(input(begin),step)).receipt).toEqual({operationId:loan.loan.operationId,phase:"begin",result:"accepted"});
+  await expect(transfer.advance(input(page1),step)).rejects.toThrow("signed-original-media.page-order");
+  await expect(transfer.advance(input({...page0,bytes:[1]}),step)).rejects.toThrow("signed-original-media.page-order");
+  await expect(transfer.advance(input(complete),step)).rejects.toThrow("signed-original-media.incomplete");
+  expect((await transfer.advance(input(page0),step)).receipt).toMatchObject({phase:"page",pageIndex:0,result:"accepted"});
+  expect((await transfer.advance(input(page1),step)).receipt).toMatchObject({phase:"page",pageIndex:1,result:"accepted"});
+  expect((await transfer.advance(input(complete),step)).commit).toBeNull();
+  expect(crossings.map(crossing=>identity(crossing).phase)).toEqual(["begin","page","page","complete"]);
+  expect(crossings.every(crossing=>identity(crossing).extent===4097)).toBe(true);
+  await expect(transfer.advance(input(begin),step)).rejects.toThrow("signed-original-media.stale-owner");
+});
+test("a retry result offers the same crossing again and a completion carries its exact commit",async()=>{
+  const transfer=make(),{crossings,step}=guest(["retry","accepted","accepted","accepted","accepted"],{operation:8n,revision:9n});
+  await transfer.advance(input(begin),step);
+  expect(crossings).toHaveLength(2);
+  await transfer.advance(input(page0),step);await transfer.advance(input(page1),step);
+  const completion=await transfer.advance(input(complete),step);
+  expect(completion.commit).toEqual({operation:"8",revision:"9"});
+});
+test("cancellation retires the exact loan on its terminal receipt",async()=>{
+  const transfer=make(),{crossings,step}=guest([]);
+  await transfer.advance(input(begin),step);
+  await expect(transfer.advance({...input(cancel),issued:{...loan,loan:{...loan.loan,documentId:"foreign"}}},step)).rejects.toThrow();
+  expect((await transfer.advance(input(cancel),step)).receipt).toMatchObject({phase:"cancel",result:"accepted"});
+  expect(identity(crossings.at(-1)!).extent).toBe(4097);
+  await expect(transfer.advance(input(cancel),step)).rejects.toThrow("signed-original-media.stale-owner");
+});
+test("a guest receipt for a foreign identity or page is rejected",async()=>{
+  const transfer=make();
+  await transfer.advance(input(begin),guest([]).step);
+  const foreign=async(crossing:Crossing,observe:(ingress:unknown)=>void)=>{observe({kind:1,originalMediaAck:{loan:loan.loan,...identity(crossing),seq:99n,result:"accepted"}});};
+  await expect(transfer.advance(input(page0),foreign)).rejects.toThrow("signed-original-media.foreign-ack");
+});

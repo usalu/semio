@@ -1,0 +1,155 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Build snapshot manifest membership evidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "binding",
+    "entries"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lane",
+        "manifestDigest"
+      ],
+      "properties": {
+        "lane": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "manifestDigest": {
+          "$ref": "#/definitions/Digest"
+        }
+      }
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/definitions/Entry"
+      }
+    }
+  },
+  "definitions": {
+    "Limits": {
+      "const": {
+        "maximumRows": 1000000,
+        "maximumFiles": 4096,
+        "maximumNodes": 16384,
+        "yieldRows": 2048
+      }
+    },
+    "Digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "Coordinate": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[^\\x00-\\x1f\\x7f\\\\:<>|\"*?]+$"
+    },
+    "Entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "kind",
+        "present",
+        "files"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/definitions/Coordinate"
+        },
+        "kind": {
+          "enum": [
+            "file",
+            "directory"
+          ]
+        },
+        "present": {
+          "type": "boolean"
+        },
+        "files": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "$ref": "#/definitions/File"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "present": {
+                "const": false
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "files": {
+                "maxItems": 0
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "files": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "file"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "files": {
+                "maxItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "File": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "executable"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/definitions/Coordinate"
+        },
+        "sha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "executable": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

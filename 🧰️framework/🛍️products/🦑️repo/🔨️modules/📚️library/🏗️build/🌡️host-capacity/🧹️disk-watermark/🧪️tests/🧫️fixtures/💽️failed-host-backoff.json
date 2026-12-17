@@ -1,0 +1,7 @@
+{
+  "baseMs": 15000,
+  "firstRetryMs": 15000,
+  "secondRetryMs": 45000,
+  "changedInputRetryMs": 30001,
+  "changedFreeBytes": 10737418239
+}

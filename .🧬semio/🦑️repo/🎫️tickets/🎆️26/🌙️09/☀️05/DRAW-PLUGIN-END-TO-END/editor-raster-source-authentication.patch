@@ -1,0 +1,77 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/🟦️.ts
+@@ -7,7 +7,7 @@
+ import { type SceneLane, type SceneLaneRef } from "@semio-tech/framework";
+ import { type UiDocumentState } from "../../📃️UiDocumentStore/🟦️.tsx";
+ import { type UiNodeId, type UiNodeRecord } from "@semio-tech/framework";
+-import { WINDOW_RESOURCE } from "@semio-tech/ui-contract/window-resource";
++import { WINDOW_RESOURCE, windowResourceTextDigest } from "@semio-tech/ui-contract/window-resource";
+ 
+ //#region 🔖️UiInterpreter
+ //#region SurfaceBridge
+@@ -28,11 +28,11 @@
+  * Bounded by {@link SURFACE_SCENE_LANE_CACHE_ENTRIES} with plain insertion-order eviction — an entry
+  * is one lane of one live surface node, and a torn-down document simply stops touching its own. */
+ const SURFACE_SCENE_LANE_CACHE_ENTRIES = 512;
+-export const surfaceSceneLaneCache = new Map<string, { readonly hash: string; readonly text: string }>();
++export const surfaceSceneLaneCache = new Map<string, { readonly hash: string; readonly text: string; readonly verified?: boolean }>();
+ 
+-function rememberSurfaceSceneLane(key: string, hash: string, text: string): void {
++function rememberSurfaceSceneLane(key: string, hash: string, text: string, verified: boolean): void {
+   surfaceSceneLaneCache.delete(key);
+-  surfaceSceneLaneCache.set(key, { hash, text });
++  surfaceSceneLaneCache.set(key, { hash, text, verified });
+   while (surfaceSceneLaneCache.size > SURFACE_SCENE_LANE_CACHE_ENTRIES) {
+     const oldest = surfaceSceneLaneCache.keys().next();
+     if (oldest.done) break;
+@@ -103,6 +103,7 @@
+   const texts = new Map<string, string>();
+   if (declared.length === 0) return texts;
+   const refByLane = new Map(declared.map((ref) => [ref.lane, ref]));
++  const canvasWithRasters = refByLane.has("rasterSources");
+   for (const childId of record.children ?? []) {
+     const child = state.nodes.get(childId);
+     if (!child) continue;
+@@ -112,13 +113,15 @@
+     if (child.children?.some(id => state.nodes.get(id)?.key.startsWith(WINDOW_RESOURCE.prefix))) continue;
+     const cacheKey = `${record.id}:${lane.lane}`;
+     const cached = surfaceSceneLaneCache.get(cacheKey);
+-    if (cached?.hash === ref.hash) {
++    const verify = canvasWithRasters && (lane.lane === "layers" || lane.lane === "rasterSources");
++    if (cached?.hash === ref.hash && (!verify || cached.verified)) {
+       texts.set(lane.bodyKey, cached.text);
+       continue;
+     }
+     const text = surfaceSceneLaneText(state, child);
+-    if (utf8ByteLength(text) === ref.bytes || (text.length > 0 && lane.optional)) {
+-      rememberSurfaceSceneLane(cacheKey, ref.hash, text);
++    const complete = utf8ByteLength(text) === ref.bytes;
++    if (verify ? complete && windowResourceTextDigest([text]) === ref.hash : complete || (text.length > 0 && lane.optional)) {
++      rememberSurfaceSceneLane(cacheKey, ref.hash, text, verify);
+       texts.set(lane.bodyKey, text);
+     }
+   }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/🚚️surface-scene-lanes/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/🚚️surface-scene-lanes/🟦️.tsx
+@@ -465,6 +465,21 @@
+       expect(canvas2dSceneFromLanes(spine, collected)).toEqual({ ...assembled, lanes: spine.lanes });
+     });
+ 
++    it("admits only matching layer and source text for a raster scene", () => {
++      const { spine, laneTexts } = canvas2dContract.roundTrip;
++      const contents = Object.entries(laneTexts);
++      for (const [key, text] of contents.filter(([key]) => key.endsWith(".layers") || key.endsWith(".rasterSources"))) {
++        const superseded = text.replace("asset:seal", "asset:dead");
++        expect(utf8ByteLength(superseded)).toBe(utf8ByteLength(text));
++        for (const authored of [superseded, text.slice(0, -1), text]) {
++          surfaceSceneLaneCache.clear();
++          const { store, record } = surfaceWithLanes({ ...laneTexts, [key]: authored }, "canvas-2d", canvas2dContract.schema);
++          const collected = canvas2dSurfaceLaneTexts(record, store.getState(), spine.lanes);
++          expect(collected.get(key)).toBe(authored === text ? text : undefined);
++        }
++      }
++    });
++
+     it("restores every diagram layer from a payload larger than the surface doc", () => {
+       const { layerJson, count, reference } = canvas2dContract.largeLayers;
+       const payload = `[${Array<string>(count).fill(layerJson).join(",")}]`;

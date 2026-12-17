@@ -1,0 +1,22 @@
+/** 🧪 Checks staged capability projection against the actual published Draw app row. */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { createRequire } from "node:module";
+const {isPackInteger}=await import(resolve("🧰️framework/🔨️modules/🎁️packs/🟦️.ts"));
+const source=readFileSync(resolve(".cache/rt1/tree/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📥️execution-target-read/🟦️.ts"),"utf8");
+const start=source.indexOf("function verifiedTreeRangeCapabilityV1"),end=source.indexOf("/** 📜️ Strictly admits",start);assert(start>=0&&end>start);
+const decode=new Function("isPackInteger",new Bun.Transpiler({loader:"ts"}).transformSync(source.slice(start,end)+"\nreturn verifiedTreeRangeCapabilityV1;"))(isPackInteger);
+const descriptor=JSON.parse(readFileSync(resolve(".cache/b/p/m/browser/prototype/modules/🖍️draw/🔣️.json"),"utf8")),app=descriptor.manifest.apps[0];
+const fields={package:{packageId:"semio:draw",pluginId:"draw"},surface:{appId:"s.draw.drawing@1/*#editor",role:"editor"}};
+assert.equal(decode(app,fields),undefined);
+const prep={id:"prepareLayersRange",kind:"view",inPalette:false,semantics:{execution:{interactiveJob:"migrated",resultProtocol:"tree-range-ready-v1"}}};
+const commit={id:"commitLayersRange",kind:"interaction",inPalette:false},retire={id:"retireLayersRange",kind:"view",inPalette:false};
+const enabled={...app,commands:[...app.commands,prep,commit,retire]};assert.equal(decode(enabled,fields),true);
+for(const bad of [{...enabled,commands:[...enabled.commands,prep]},{...enabled,commands:enabled.commands.filter((r:any)=>r!==retire)},{...enabled,commands:enabled.commands.map((r:any)=>r===commit?{...commit,kind:"view"}:r)},{...enabled,commands:enabled.commands.map((r:any)=>r===prep?{...prep,inPalette:true}:r)}])assert.throws(()=>decode(bad,fields),/invalid tree range/);
+for(const f of [{...fields,package:{...fields.package,pluginId:"foreign"}},{...fields,surface:{...fields.surface,role:"viewer"}},{...fields,surface:{...fields.surface,appId:"other"}}])assert.throws(()=>decode(enabled,f),/invalid tree range/);
+const req=createRequire(resolve("✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🟦️.mjs")),Ajv=req("ajv");
+const schema=JSON.parse(readFileSync(resolve(".cache/rt1/tree/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json"),"utf8"));
+const validate=new Ajv({strict:true}).compile({$ref:"#/definitions/registeredResultProtocolV1",definitions:schema.definitions});
+assert.equal(validate("tree-range-ready-v1"),true);assert.equal(validate("migrated"),false);
+console.log("PASS guarded descriptor projection on published b2f and capability/schema negatives");

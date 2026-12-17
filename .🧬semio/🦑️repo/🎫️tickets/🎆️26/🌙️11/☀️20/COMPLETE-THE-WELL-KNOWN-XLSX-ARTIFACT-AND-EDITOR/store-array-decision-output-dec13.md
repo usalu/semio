@@ -1,0 +1,11 @@
+# Restore Decision Output Retirement
+
+The staged Restore decision has one owner for its source-bound XML cursor, private candidate and framed publication. The owner seals preparation custody first, then uses the native cursor to close from its current stage. This also covers cancellation before the cursor acquires a source. After cursor retirement, the owner retires an unframed XML value before the retained path, or releases the empty candidate slot before retiring an untaken framed diff.
+
+One native typed retirement slot is shared serially across the output values. The enclosing Store preparation can quote the current child, register its original birth, and recover the same original callback. The worksheet body bound travels unchanged to the active producer. Fixed ownership and release markers use the callback grant.
+
+The focused publication fixture passed all six tests in `20261213T110533272Z-1844-c7hmzu`. The joined fixture also passed all six in `20261213T110533285Z-1847-gdbng0`. The tests cover unbound and bound cursor closure, a substituted source, a one-byte worksheet body, unpaid sealing, recovery without route changes, and retirement order for both a private worksheet and an untaken diff. The fixtures mount the XML patch view and model the original retirement transport. Independent libxslt and libxml2 reproduced replacement and inverse with an unchanged sibling in `20261213T110248930Z-98175-mb0rl3`.
+
+The [native XML retirement smoke](restore-whole-clone-research.md) separately demonstrates original Work and effect authority on the real factory for the typed XML child-modification vector, with exact heap accounting. The [mixed row fixture](store-mixed-row-dec13.md) demonstrates changed and equal cells in one mapped row. The [registration audit](store-restore-registration-audit-dec13.md) confirms the live Store still routes array replacement to UnsupportedOwner. The outer XLSX decision/inverse owner, registration and mounted acceptance remain open. No shared product file was changed.
+
+The native build remains constrained by local disk admission. The latest sample had 1.47 GiB free against a 13.5 GiB hard floor, and fleet status returned HTTP 401. This checkpoint used parallel implementation and audit agents and local lightweight test runners.

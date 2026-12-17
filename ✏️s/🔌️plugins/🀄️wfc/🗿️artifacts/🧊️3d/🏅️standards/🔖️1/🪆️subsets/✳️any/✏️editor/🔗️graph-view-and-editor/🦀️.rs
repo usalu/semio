@@ -324,9 +324,8 @@ impl ArtifactEditor for Wfc3dEditor {
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered:semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>=(||{
         let revision = doc.render_operation_ref().map(|operation| operation.canonical_base_revision);
-        let live = preview::live_fill(doc.original_tool_run().filter(|run| revision.is_some_and(|revision| run.identity.base_revision == revision)));
-        let (fill, lane) = live.unzip();
-        render_body_selected(body_key, doc.snapshot, cfg.snapshot, transient.snapshot, fill, lane.flatten(), revision, &interaction.selection(WFC_3D_INTERACTION_GRAPH).ids, view_state)
+        let fill = preview::live_fill_payload(doc.original_tool_run().filter(|run| revision.is_some_and(|revision| run.identity.base_revision == revision)));
+        render_body_selected(body_key, doc.snapshot, cfg.snapshot, transient.snapshot, fill, revision, &interaction.selection(WFC_3D_INTERACTION_GRAPH).ids, view_state)
 
         })();
         rendered.map(Some).map_err(Into::into)
@@ -436,19 +435,17 @@ pub fn command_emit(command: &Wfc3dEditorCommand, document: &Wfc3dSnapshot, conf
 /// one graph pan put the preview inside a tile). `camera_json`'s own framing distance is the
 /// pose authority.
 pub fn render_body(body_key: &str, document: &Wfc3dSnapshot, config: &Wfc3dConfig, transient: &Wfc3dTransient, tool_run: Option<semio_plugin::OriginalToolRunView<'_>>, revision: Option<[u8;32]>, view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-    let live = preview::live_fill(tool_run.filter(|run| revision.is_some_and(|revision| run.identity.base_revision == revision)));
-    let (fill, lane) = live.unzip();
-    render_body_selected(body_key, document, config, transient, fill, lane.flatten(), revision, &[], view)
+    let fill = preview::live_fill_payload(tool_run.filter(|run| revision.is_some_and(|revision| run.identity.base_revision == revision)));
+    render_body_with_payload(body_key, document, config, transient, fill, revision, view)
 }
 
 pub fn render_body_with_payload(body_key: &str, document: &Wfc3dSnapshot, config: &Wfc3dConfig, transient: &Wfc3dTransient, fill: Option<crate::editor::wfc3d::modes::edit::tools::fill::Wfc3dFillTickPayload>, revision: Option<[u8;32]>, view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-    render_body_selected(body_key, document, config, transient, fill, None, revision, &[], view)
+    render_body_selected(body_key, document, config, transient, fill, revision, &[], view)
 }
 
 /// 🖱️ [`render_body_with_payload`] with the slots the shell holds selected: the graph canvas and the 3d preview both
 /// highlight them, so a pick in either pane shows in both.
-#[allow(clippy::too_many_arguments)]
-pub fn render_body_selected(body_key: &str, document: &Wfc3dSnapshot, config: &Wfc3dConfig, transient: &Wfc3dTransient, fill: Option<crate::editor::wfc3d::modes::edit::tools::fill::Wfc3dFillTickPayload>, lane: Option<crate::editor::wfc3d::modes::edit::tools::fill::Wfc3dFillLane>, revision: Option<[u8;32]>, selected: &[String], view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+pub fn render_body_selected(body_key: &str, document: &Wfc3dSnapshot, config: &Wfc3dConfig, transient: &Wfc3dTransient, fill: Option<crate::editor::wfc3d::modes::edit::tools::fill::Wfc3dFillTickPayload>, revision: Option<[u8;32]>, selected: &[String], view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
     let locale = view.locale;
     let empty = Wfc3dTransient::default();
     let transient = if crate::editor::wfc3d::transient::source_matches(&transient.source_revision, revision.as_ref()) { transient } else { &empty };
@@ -469,7 +466,7 @@ pub fn render_body_selected(body_key: &str, document: &Wfc3dSnapshot, config: &W
                 }
                 paint
             }).unwrap_or_else(|| transient.clone());
-            preview::render_picked(document, &paint, &preview::OrbitPose { target: [config.orbit_target_x, config.orbit_target_y, config.orbit_target_z], yaw: config.orbit_yaw, pitch: config.orbit_pitch, distance: config.orbit_distance }, selected, lane.as_ref(), locale).map(semio_plugin::built_to_component_tree)
+            preview::render_picked(document, &paint, &preview::OrbitPose { target: [config.orbit_target_x, config.orbit_target_y, config.orbit_target_z], yaw: config.orbit_yaw, pitch: config.orbit_pitch, distance: config.orbit_distance }, selected, locale).map(semio_plugin::built_to_component_tree)
         }
         _ => semio_plugin::built_text_to_component_tree(Label::data(format!("{}: {body_key}", semio_plugin::surface_name(locale, "Unknown body", "Unbekannter Bereich")))),
     }

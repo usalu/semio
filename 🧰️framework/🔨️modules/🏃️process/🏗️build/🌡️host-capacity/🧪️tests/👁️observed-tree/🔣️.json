@@ -11,8 +11,7 @@
     "swapOutMegabytesPerSecond": 0,
     "load": 0,
     "openFiles": null,
-    "openFilesMaximum": null,
-    "attachedImages": null
+    "openFilesMaximum": null
   },
   "owner": {
     "pid": 85173,

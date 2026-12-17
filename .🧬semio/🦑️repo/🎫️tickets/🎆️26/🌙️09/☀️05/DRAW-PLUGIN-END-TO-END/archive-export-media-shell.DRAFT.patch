@@ -1,0 +1,449 @@
+--- a/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts
+@@ -79,6 +79,18 @@
+ /** 🧱️ Archive field bytes: always a `Uint8Array` when decoded, either form when authored. */
+ export type ArchiveBytes = Uint8Array | readonly number[];
+ export type DocumentArchivePack = { readonly parent_pack: ArchiveBytes; readonly parent_spr: ArchiveBytes; readonly members: readonly OwnedDocumentMemberPackEntry[] };
++export type DocumentArchiveReadback = { readonly archive: DocumentArchivePack; readonly blob_roster: ArchiveBytes };
++export const DOCUMENT_ARCHIVE_BLOB_ROSTER_MAXIMUM_BYTES = 6 + 38 * 1024;
++export const DOCUMENT_ARCHIVE_BLOB_ROSTER_PORT = "semio.document-archive.blob-roster";
++
++/** 🧾️ Reads the bounded media receipt paired with one exact archive request. */
++export function archiveBlobRosterReceipt(frame: AppFrameValue, sequence: number): Uint8Array | undefined {
++  if (!("Media" in frame) || frame.Media.port !== DOCUMENT_ARCHIVE_BLOB_ROSTER_PORT || frame.Media.in_reply_to !== sequence) return undefined;
++  const { data, descriptor } = frame.Media;
++  if (descriptor.length !== 0 || data.length > DOCUMENT_ARCHIVE_BLOB_ROSTER_MAXIMUM_BYTES) throw new Error("archive.blob-roster.receipt");
++  return Uint8Array.from(data);
++}
++
+ export type DocumentArchiveLoadState = "pending" | "running" | "ready" | "cancelled" | "fault";
+ export type DocumentArchiveLoadStatus = { readonly operation: number; readonly state: DocumentArchiveLoadState; readonly completed: number; readonly total: number; readonly ahead: number; readonly fault: readonly number[] };
+ 
+--- a/🧰️framework/📦️packages/🟦️typescript/🪢️wire-contracts/🟦️.ts
++++ b/🧰️framework/📦️packages/🟦️typescript/🪢️wire-contracts/🟦️.ts
+@@ -1,3 +1,5 @@
+ /** 🪢️ SDK entry `@semio-tech/framework/wire-contracts`: explicit public surface of the framework module that plugins build on. */
+ export { BACKBONE_GENESIS_MAXIMUM_BYTES, BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, COMMAND_REJECTION_CODES_V1, DOCUMENT_ARCHIVE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS, commandAckOutcomeOfValueV1, decodeDocumentArchiveBytes, decodeHubRejectionMessagesV1, encodeDocumentArchiveBytes, hubCommandRejectionV1, localCommandRejectionV1 } from "../../../🔨️modules/🪢️wire-contracts/🟦️.ts";
+-export type { AppCommandValue, AppDocumentIdentity, AppFrameValue, ChildHeadPackEntry, ChildPackEntry, CommandAckOutcome, CommandRejectionCodeV1, CommandRejectionDetailV1, CommandRejectionV1, DocumentArchiveArtifactRef, DocumentArchiveLoadState, DocumentArchiveLoadStatus, DocumentArchiveOwnerRef, DocumentArchivePack, MediaExportHandle, MediaExportState, MediaExportStatus, OperationCompletionV1, OwnedDocumentMemberPackEntry, WindowConfigPackEntry } from "../../../🔨️modules/🪢️wire-contracts/🟦️.ts";
++export type { AppCommandValue, AppDocumentIdentity, AppFrameValue, ChildHeadPackEntry, ChildPackEntry, CommandAckOutcome, CommandRejectionCodeV1, CommandRejectionDetailV1, CommandRejectionV1, DocumentArchiveArtifactRef, DocumentArchiveLoadState, DocumentArchiveLoadStatus, DocumentArchiveOwnerRef, DocumentArchivePack, DocumentArchiveReadback, MediaExportHandle, MediaExportState, MediaExportStatus, OperationCompletionV1, OwnedDocumentMemberPackEntry, WindowConfigPackEntry } from "../../../🔨️modules/🪢️wire-contracts/🟦️.ts";
++
++export { archiveBlobRosterReceipt, DOCUMENT_ARCHIVE_BLOB_ROSTER_MAXIMUM_BYTES } from "../../../🔨️modules/🪢️wire-contracts/🟦️.ts";
+--- a/🧰️framework/🔨️modules/🧾️app-channel/🧳️archive-transfer/🟦️.ts
++++ b/🧰️framework/🔨️modules/🧾️app-channel/🧳️archive-transfer/🟦️.ts
+@@ -1,7 +1,8 @@
+ /** 🧳️ App channel archive transfer: reading the document archive and driving a whole-document load or merge to its acknowledged end. */
+ 
++import { archiveBlobRosterReceipt } from "../../🪢️wire-contracts/🟦️.ts";
+ import { decodePackValue } from "../../🎁️packs/🟦️.ts";
+-import type { AppFrameValue, DocumentArchiveLoadStatus, DocumentArchivePack } from "../../🪢️wire-contracts/🟦️.ts";
++import type { AppFrameValue, DocumentArchiveLoadStatus, DocumentArchivePack, DocumentArchiveReadback } from "../../🪢️wire-contracts/🟦️.ts";
+ import { DOCUMENT_ARCHIVE_UNMERGEABLE_CODES, DocumentArchiveFaultError, type DocumentArchiveLoadAnswer, DocumentArchiveLoadHost, documentArchiveLoadReplyV1, type DocumentArchiveMergeV1, nextArchivePollTurnV1 } from "../🗃️archive-load-host/🟦️.ts";
+ import type { DocumentPackCache } from "../📦️document-pack-cache/🟦️.ts";
+ import { channelLabel, throwOnFault } from "../🧯️reply-faults/🟦️.ts";
+@@ -96,7 +97,12 @@
+   }
+ 
+   /** 📥️ Reads one generation-fenced root envelope and its complete recursive owned-member closure. */
+-  async read(): Promise<DocumentArchivePack> {
++  async read(): Promise<DocumentArchivePack> { return (await this.readArchive(false)).archive; }
++
++  /** 📦️ Reads a canonical archive and the root roster of that exact reply. */
++  readback(): Promise<DocumentArchiveReadback> { return this.readArchive(true); }
++
++  private async readArchive(requireRoster: boolean): Promise<DocumentArchiveReadback> {
+     const seq = this.ledger.nextSeq();
+     const frames = await this.ledger.send({ ReadDocumentArchive: { seq } });
+     const label = channelLabel("readDocumentArchive", this.appId);
+@@ -106,19 +112,32 @@
+         "DocumentArchive" in frame && frame.DocumentArchive.in_reply_to === seq,
+     );
+     if (!response) throw new Error(`${label}: missing DocumentArchive frame for seq ${seq}`);
++    let blobRoster: Uint8Array | undefined;
++    if (requireRoster) {
++      for (const frame of frames) {
++        const receipt = archiveBlobRosterReceipt(frame, seq);
++        if (receipt === undefined) continue;
++        if (blobRoster !== undefined) throw new Error("archive.blob-roster.duplicate-receipt");
++        blobRoster = receipt;
++      }
++      if (blobRoster === undefined) throw new Error("archive.blob-roster.missing-receipt");
++    }
+     const archive = response.DocumentArchive.archive;
+     const parent_pack = Uint8Array.from(archive.parent_pack);
+     const parent_spr = Uint8Array.from(archive.parent_spr);
+     this.cache.remember(parent_pack.slice(), parent_spr.slice());
+     return {
+-      parent_pack,
+-      parent_spr,
+-      members: archive.members.map((entry) => ({
+-        ordinal: entry.ordinal,
+-        reference: { ...entry.reference },
+-        owner: { parent: { ...entry.owner.parent }, slot: entry.owner.slot, child_id: entry.owner.child_id },
+-        envelope_pack: Uint8Array.from(entry.envelope_pack),
+-      })),
++      blob_roster: blobRoster ?? new Uint8Array(),
++      archive: {
++        parent_pack,
++        parent_spr,
++        members: archive.members.map((entry) => ({
++          ordinal: entry.ordinal,
++          reference: { ...entry.reference },
++          owner: { parent: { ...entry.owner.parent }, slot: entry.owner.slot, child_id: entry.owner.child_id },
++          envelope_pack: Uint8Array.from(entry.envelope_pack),
++        })),
++      },
+     };
+   }
+ }
+--- a/🧰️framework/🔨️modules/🧾️app-channel/🟦️.ts
++++ b/🧰️framework/🔨️modules/🧾️app-channel/🟦️.ts
+@@ -208,6 +208,8 @@
+   }
+ 
+   /** 🧳️ Reads the generation-fenced document archive; see {@link ArchiveTransfer.read}. */
++  readDocumentArchiveReadback() { return this.archives.readback(); }
++
+   readDocumentArchive(): Promise<DocumentArchivePack> {
+     return this.archives.read();
+   }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts
+@@ -36,6 +36,7 @@
+   type AppDocumentIdentity,
+   type DocumentArchiveLoadStatus,
+   type DocumentArchivePack,
++  type DocumentArchiveReadback,
+   type WindowConfigPackEntry
+ } from "@semio-tech/framework/wire-contracts";
+ import {
+@@ -171,6 +172,7 @@
+   readonly takeMediaExportChunk: (instanceId: number, handle: MediaExportHandle) => Promise<{ readonly handle: MediaExportHandle; readonly data: Uint8Array; readonly terminal: boolean }>;
+   /** 🗃️ Complete root plus recursive owned-member closure for durable document persistence. */
+   readonly readAppDocumentArchive?: (instanceId: number) => Promise<DocumentArchivePack>;
++  readonly readAppDocumentArchiveReadback?: (instanceId: number) => Promise<DocumentArchiveReadback>;
+   /** 🪪️ The instance's own document identity — the id its store stamps on every envelope it publishes — without exporting
+    * its bytes; `parent_document_id` is `null` for an app without a document. */
+   readonly readAppDocumentIdentity: (instanceId: number) => Promise<AppDocumentIdentity>;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔗️channel-adapter/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔗️channel-adapter/🟦️.ts
+@@ -216,6 +216,7 @@
+     },
+     ...mediaTransportPort(requireChannel),
+     readAppDocumentArchive: (instanceId) => requireChannel(instanceId).readDocumentArchive(),
++    readAppDocumentArchiveReadback: (instanceId) => requireChannel(instanceId).readDocumentArchiveReadback(),
+     readAppDocumentIdentity: (instanceId) => requireChannel(instanceId).readDocumentIdentity(),
+     loadAppDocumentArchive: async (instanceId, archive, signal, progress, portable) => {
+       const channel = requireChannel(instanceId);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📖️snapshot-read/🎭️actor/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📖️snapshot-read/🎭️actor/🟦️.ts
+@@ -1,6 +1,7 @@
+ /** 🎭️ Serial native snapshot queries preserve the target actor's real command and publication lanes. */
+ import type { ReservationHub } from "../../🧩️hub/🟦️.ts";
+-import type { AppCommandValue, AppFrameValue, DocumentArchivePack, MediaExportHandle } from "../../../../../../../../🔨️modules/🪢️wire-contracts/🟦️.ts";
++import type { AppCommandValue, AppFrameValue, DocumentArchiveReadback, MediaExportHandle } from "../../../../../../../../🔨️modules/🪢️wire-contracts/🟦️.ts";
++import { archiveBlobRosterReceipt } from "@semio-tech/framework/wire-contracts";
+ import { encodeAppCommand } from "../../../../../../../../🔨️modules/🧾️app-channel/🎛️command-codec/🟦️.ts";
+ import { decodeAppFrame } from "../../../../../../../../🔨️modules/🧾️app-channel/🎞️frame-codec/🟦️.ts";
+ import type { BrowserActorChildValue } from "@semio-tech/framework-plugin/browser-bundle/child";
+@@ -15,7 +16,7 @@
+ export class ReservationSnapshotReads {
+  private sequence = BigInt(Number.MAX_SAFE_INTEGER);
+  constructor(private readonly hub: ReservationHub) {}
+- private command(make: (seq: bigint) => AppCommandValue): Promise<AppFrameValue> {
++ private command(make: (seq: bigint) => AppCommandValue, receiveAdjacent?: (frame: AppFrameValue, sequence: number) => boolean): Promise<AppFrameValue> {
+   return this.hub.lanes.enqueueTurn(async () => {
+    const session = this.hub.session;
+    this.hub.backbone.assertDocumentOwnerCurrent();
+@@ -27,6 +28,7 @@
+    const receive = (payload: Uint8Array): boolean => {
+     let frame: AppFrameValue;
+     try { frame = decodeAppFrame(payload); } catch { return false; }
++    if (receiveAdjacent?.(frame, Number(sequence))) return true;
+     const body = "DocumentArchive" in frame ? frame.DocumentArchive : "DocumentIdentity" in frame ? frame.DocumentIdentity : "MediaExportSubmitted" in frame ? frame.MediaExportSubmitted : "MediaExportStatus" in frame ? frame.MediaExportStatus : "MediaExportChunk" in frame ? frame.MediaExportChunk : "Done" in frame ? frame.Done : "Error" in frame ? frame.Error : undefined;
+     if (!body || body.in_reply_to === null || BigInt(body.in_reply_to) !== sequence) return false;
+     if (reply) throw Error("snapshot-read.ambiguous-reply");
+@@ -50,7 +52,7 @@
+  }
+ 
+  /** 📦️ Reads the schema-owned archive only if both ends of the read name the same live revision. */
+- async readArchive(current: () => boolean): Promise<DocumentArchivePack> {
++ async readArchive(current: () => boolean): Promise<DocumentArchiveReadback> {
+   const documentId = this.hub.session.scope.documentId;
+   const identity = async () => {
+    if (!current()) throw Error("document-archive.owner-retired");
+@@ -60,10 +62,18 @@
+    return reply.DocumentIdentity.identity;
+   };
+   const before = await identity();
+-  const reply = await this.command(seq => ({ReadDocumentArchive: {seq: Number(seq)}}));
++  let blobRoster: Uint8Array | undefined;
++  const reply = await this.command(seq => ({ReadDocumentArchive: {seq: Number(seq)}}), (frame, sequence) => {
++   const receipt = archiveBlobRosterReceipt(frame, sequence);
++   if (receipt === undefined) return false;
++   if (blobRoster !== undefined) throw Error("archive.blob-roster.duplicate-receipt");
++   blobRoster = receipt;
++   return true;
++  });
+   const after = await identity();
+   if (!("DocumentArchive" in reply) || before.base_revision !== after.base_revision) throw Error("document-archive.source-changed");
+-  return reply.DocumentArchive.archive;
++  if (blobRoster === undefined) throw Error("archive.blob-roster.missing-receipt");
++  return { archive: reply.DocumentArchive.archive, blob_roster: blobRoster };
+  }
+ 
+  /** 🌤️ Captures the live target at an actual revision and exports that frozen native source. */
+--- a/🧰️framework/🔨️modules/🛰️backbone/📨️worker-messages/🟦️.ts
++++ b/🧰️framework/🔨️modules/🛰️backbone/📨️worker-messages/🟦️.ts
+@@ -204,7 +204,7 @@
+   | { readonly kind: "socket-actor"; readonly documentId: string; readonly clientInstanceId: string; readonly scope?: DocumentScope; readonly actorId: string }
+   /** 📌️ One hub Check In status, exactly as the hub answered it (or a local `failed` when the
+    * document had no acknowledged head to name). */
+-  | { readonly kind: "document-archive-page"; readonly requestId: string; readonly clientInstanceId: string; readonly scope: DocumentScope; readonly offset: number; readonly total: number; readonly bytes: Uint8Array }
++  | { readonly kind: "document-archive-page"; readonly requestId: string; readonly clientInstanceId: string; readonly scope: DocumentScope; readonly offset: number; readonly total: number; readonly bytes: Uint8Array; readonly blobRoster?: Uint8Array }
+   | { readonly kind: "document-settled"; readonly requestId: string; readonly clientInstanceId: string; readonly scope: DocumentScope; readonly settled: boolean }
+   | { readonly kind: "document-check-in-status"; readonly clientInstanceId: string; readonly scope: DocumentScope; readonly status: DocumentCheckInStatusV1 }
+   | { readonly kind: "socket-actor-failed"; readonly documentId: string; readonly clientInstanceId: string; readonly scope?: DocumentScope; readonly code: "installed-target-unavailable" | "session-mismatch" }
+--- a/🧰️framework/🔨️modules/🛰️backbone/🧱️worker-wire/🟦️.ts
++++ b/🧰️framework/🔨️modules/🛰️backbone/🧱️worker-wire/🟦️.ts
+@@ -13,7 +13,7 @@
+ import { parseArtifactActorMsg, parseArtifactEvent, wireArtifactActorMsg, wireArtifactEvent } from "../🎭️artifact-actor/🟦️.ts";
+ import { parseDirectoryAdministrationWorkerRequestV1, parseSpaceArtifactCreationCatalogRefreshRequiredV1, parseSpaceArtifactCreationCatalogStatusV1, parseSpaceArtifactCreationCatalogV1, parseSpaceArtifactCreationStatusV1, parseSpaceArtifactCreationWorkerRequestV1, workerWireArtifactFrontierV1, workerWireClientInstanceIdV1, workerWireCreationIdentityV1, workerWireCreationRequestIdV1, workerWireIdV1, workerWireScopeV1, workerWireSha256V1 } from "../🔬️worker-parsers/🟦️.ts";
+ import { base64StandardDecodeControlled, base64StandardEncodeControlled } from "../../🚪️io/🔤️base64/🟦️.ts";
+-import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES } from "../../🪢️wire-contracts/🟦️.ts";
++import { DOCUMENT_ARCHIVE_BLOB_ROSTER_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_MAXIMUM_BYTES } from "../../🪢️wire-contracts/🟦️.ts";
+ import type { BackboneWorkerRequest, BackboneWorkerResponse } from "../📨️worker-messages/🟦️.ts";
+ 
+ //#region 🔖️BackboneWorkerProtocol
+@@ -157,7 +157,10 @@
+       : response.kind === "document-archive-page" ? { ...response, bytes: base64StandardEncodeControlled(response.bytes, {
+         maximumOutputBytes: Math.ceil(DOCUMENT_ARCHIVE_WORKER_PAGE_BYTES_V1 / 3) * 4,
+         progress: () => true,
+-      }) } : response;
++      }), ...(response.blobRoster === undefined ? {} : { blobRoster: base64StandardEncodeControlled(response.blobRoster, {
++        maximumOutputBytes: Math.ceil(DOCUMENT_ARCHIVE_BLOB_ROSTER_MAXIMUM_BYTES / 3) * 4,
++        progress: () => true,
++      }) }) } : response;
+   const packed = encodePackValue(wire);
+   return withWireMagic(packed);
+ }
+@@ -187,7 +190,8 @@
+     return { kind: "directory-space-events", spaceId, events, ...(clientInstanceId === undefined ? {} : { clientInstanceId }) };
+   }
+   if (parsed.kind === "document-archive-page") {
+-    const owner = workerDocumentTransferOwner(parsed, "bytes,clientInstanceId,kind,offset,requestId,scope,total");
++    const rosterPresent = Object.hasOwn(parsed, "blobRoster");
++    const owner = workerDocumentTransferOwner(parsed, rosterPresent ? "blobRoster,bytes,clientInstanceId,kind,offset,requestId,scope,total" : "bytes,clientInstanceId,kind,offset,requestId,scope,total");
+     const { offset, total, bytes } = parsed;
+     if (typeof offset !== "number" || !Number.isSafeInteger(offset) || offset < 0 || offset % DOCUMENT_ARCHIVE_WORKER_PAGE_BYTES_V1 !== 0
+       || typeof total !== "number" || !Number.isSafeInteger(total) || total < 0 || total > DOCUMENT_ARCHIVE_MAXIMUM_BYTES || offset > total
+@@ -198,7 +202,14 @@
+     if (bytes.length !== Math.ceil(expected / 3) * 4) throw new Error("backbone worker: invalid archive payload extent");
+     const decoded = expected === 0 ? new Uint8Array() : base64StandardDecodeControlled(bytes, { maximumOutputBytes: expected, progress: () => true });
+     if (decoded.byteLength !== expected) throw new Error("backbone worker: invalid archive payload extent");
+-    return { kind: parsed.kind, ...owner, offset, total, bytes: decoded };
++    if (!rosterPresent) return { kind: parsed.kind, ...owner, offset, total, bytes: decoded };
++    const roster = parsed.blobRoster;
++    if (offset !== 0 || total === 0 || typeof roster !== "string" ||
++      roster.length > Math.ceil(DOCUMENT_ARCHIVE_BLOB_ROSTER_MAXIMUM_BYTES / 3) * 4) {
++      throw new Error("backbone worker: invalid archive blob roster extent");
++    }
++    const blobRoster = base64StandardDecodeControlled(roster, { maximumOutputBytes: DOCUMENT_ARCHIVE_BLOB_ROSTER_MAXIMUM_BYTES, progress: () => true });
++    return { kind: parsed.kind, ...owner, offset, total, bytes: decoded, blobRoster };
+   }
+   if (parsed.kind === "document-settled") {
+     if (typeof parsed.settled !== "boolean") throw new Error("backbone worker: invalid document settle receipt");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📤️document-archive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📤️document-archive/🟦️.ts
+@@ -15,13 +15,15 @@
+   const current = (): boolean => state !== undefined && actor != null && !state.closed
+     && artifactState(scope.documentId, scope.spaceId) === state && state.openClientInstanceId === clientInstanceId
+     && state.browserActorReservation === actor && !actor.suspended && !abort.signal.aborted;
+-  const page = (offset: number, total: number, bytes: Uint8Array): void => post({ kind: "document-archive-page", requestId, scope, clientInstanceId, offset, total, bytes });
++  const page = (offset: number, total: number, bytes: Uint8Array, blobRoster?: Uint8Array): void => post({ kind: "document-archive-page", requestId, scope, clientInstanceId, offset, total, bytes, ...(blobRoster === undefined ? {} : { blobRoster }) });
+   if (!current() || !actor || archiveReaders.has(clientInstanceId) || archiveReaders.size >= ARCHIVE_READER_CAPACITY) return page(0, 0, new Uint8Array());
+   archiveReaders.set(clientInstanceId, { request, abort });
+   try {
+-    const archive = encodeDocumentArchiveBytes(await actor.readDocumentArchive(current));
++    const readback=await actor.readDocumentArchive(current);
++    const archive=encodeDocumentArchiveBytes(readback.archive);
++    const roster=Uint8Array.from(readback.blob_roster);
+     for (let offset = 0; offset < archive.byteLength && current(); offset += DOCUMENT_ARCHIVE_WORKER_PAGE_BYTES_V1) {
+-      page(offset, archive.byteLength, archive.subarray(offset, offset + DOCUMENT_ARCHIVE_WORKER_PAGE_BYTES_V1));
++      page(offset, archive.byteLength, archive.subarray(offset, offset + DOCUMENT_ARCHIVE_WORKER_PAGE_BYTES_V1), offset === 0 ? roster : undefined);
+       await new Promise<void>(resolve => setTimeout(resolve, 0));
+     }
+   } catch {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/📦️signed-archive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/📦️signed-archive/🟦️.ts
+@@ -3,12 +3,13 @@
+ 
+ /** 📦️ Collects ordered archive pages returned by one exact mounted browser actor. */
+ export async function readSignedDocumentArchiveV1(worker: Worker, scope: DocumentScope, clientInstanceId: string, current: () => boolean,
+-  signal: AbortSignal, progress: (completed: number, total: number | null) => void): Promise<Uint8Array> {
++  signal: AbortSignal, progress: (completed: number, total: number | null) => void): Promise<{ readonly archive: Uint8Array; readonly blobRoster: Uint8Array }> {
+   signal.throwIfAborted();
+   if (!current()) throw new Error("document-archive.owner-retired");
+   const owner = { scope, clientInstanceId, requestId: crypto.randomUUID().replaceAll("-", "") };
+-  return await new Promise<Uint8Array>((resolve, reject) => {
++  return await new Promise<{ readonly archive: Uint8Array; readonly blobRoster: Uint8Array }>((resolve, reject) => {
+     let archive: Uint8Array | undefined;
++    let blobRoster: Uint8Array | undefined;
+     let received = 0;
+     const dispose = (): void => {
+       clearTimeout(deadline);
+@@ -33,13 +34,17 @@
+         fail(new Error("document-archive.invalid-page"));
+         return;
+       }
++      if (message.offset === 0) {
++        if (message.blobRoster === undefined) { fail(new Error("document-archive.missing-roster")); return; }
++        blobRoster = message.blobRoster;
++      }
+       archive ??= new Uint8Array(message.total);
+       archive.set(message.bytes, received);
+       received += message.bytes.length;
+       progress(received, archive.byteLength);
+       if (received === archive.byteLength) {
+         dispose();
+-        resolve(archive);
++        resolve({ archive, blobRoster: blobRoster! });
+       }
+     };
+     const guard = setInterval(() => { if (!current()) fail(new Error("document-archive.owner-retired")); }, 100);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -1,5 +1,7 @@
+ /** 🔶️ The scope phase of useDocumentTransferAndTabs. */
+-import { isPortableArchiveHeader, openPortableArchive, PORTABLE_ARCHIVE_MAGIC_BYTES, type OpenPortableArchive } from "../../../../../../📡️spr/🧵️channel/📦️archive/📦️portable/🟦️.ts";
++import { isPortableArchiveHeader, openPortableArchive, PORTABLE_ARCHIVE_MAGIC_BYTES, publishPortableArchive, type OpenPortableArchive } from "../../../../../../📡️spr/🧵️channel/📦️archive/📦️portable/🟦️.ts";
++import { decodeArchiveExportRoster } from "../../../../../../📡️spr/🧵️channel/📦️archive/📦️portable/📤️export-roster/🟦️.ts";
++import { browserBlobPageStore } from "../../../../../../🏪️store/📦️blob/📄️pages/http.ts";
+ import { programRetirementKeepsDocumentV1, settleProgramRetirementsV1, type ProgramRetirementOwnerV1 } from "../../🚪️program-retirement/🟦️.ts";
+ import { NATURAL_FILE_PORT_ID, parseSurfaceAppId, type AppDefinition, type Severity } from "@semio-tech/framework";
+ import { decodePackValue } from "@semio-tech/framework/packs";
+@@ -126,18 +128,36 @@
+     const task = trackDocumentTransfer(file, owned.target.pluginId);
+     try {
+       const actor = core.directBrowserActorForSession(owned.target);
+-      let bytes: Uint8Array;
++      let bytes: Uint8Array, roster: Uint8Array;
++      const current = actor?.current ?? (() => core.loadedPluginsRef.current.some(entry => entry.handle === owned.handle)
++        && !core.sealedInstancesRef.current.sealed(owned.handle, owned.target.pluginId, owned.target.instanceId)
++        && !core.pluginOpInFlightRef.current.has(owned.target.pluginId));
+       if (actor === null) {
+-        if (!owned.handle.readAppDocumentArchive) throw new Error("document-backbone.archive-reader-unavailable");
+-        bytes = encodeDocumentArchiveBytes(await owned.handle.readAppDocumentArchive(owned.target.instanceId));
++        const readback=owned.handle.readAppDocumentArchiveReadback;
++        if (!readback) throw new Error("document-backbone.archive-reader-unavailable");
++        const value = await readback(owned.target.instanceId);
++        bytes = encodeDocumentArchiveBytes(value.archive);
++        roster = Uint8Array.from(value.blob_roster);
+       } else {
+-        const { entry, current } = actor;
++        const entry=actor.entry;
+         if (entry.scope === undefined) throw new Error("document-backbone.archive-owner-unavailable");
+-        bytes = await readSignedDocumentArchiveV1(core.ensureBackboneWorker(), entry.scope, entry.clientInstanceId, current, task.signal, task.progress);
+-        if (!current()) throw new Error("document-backbone.archive-owner-retired");
++        const signed=await readSignedDocumentArchiveV1(core.ensureBackboneWorker(), entry.scope, entry.clientInstanceId, current, task.signal, task.progress);
++        bytes=signed.archive;
++        roster=signed.blobRoster;
+       }
+       task.signal.throwIfAborted();
+-      downloadMediaExportBytes(file, DOCUMENT_ARCHIVE_MEDIA_TYPE, bytes);
++      if (!current()) throw new Error("document-backbone.archive-owner-retired");
++      const roots=roster.length === 0 ? [] : decodeArchiveExportRoster(roster);
++      if (roots.length === 0) downloadMediaExportBytes(file, DOCUMENT_ARCHIVE_MEDIA_TYPE, bytes);
++      else {
++        const already=actor === null ? 0 : bytes.length;
++        await publishPortableArchive({
++          size:bytes.length,current,
++          async read(offset, length, signal) { signal.throwIfAborted(); return bytes.subarray(offset, offset+length); },
++        }, roots, browserBlobPageStore(globalThis.location.origin), task.signal,
++        await shellSegmentedDownloadSinkFactory(file,DOCUMENT_ARCHIVE_MEDIA_TYPE),
++        (done,total)=>task.progress(already+done,already+total));
++      }
+       notifyDocumentTransfer("exported", file, "info");
+     } catch (error) {
+       if (task.signal.aborted) return notifyDocumentTransfer("export-cancelled", file, "info");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪟️spawned-program-session/📦️signed-archive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪟️spawned-program-session/📦️signed-archive/🟦️.ts
+@@ -26,9 +26,11 @@
+     const whole = Buffer.concat([Buffer.alloc(fixture.pageBytes, fixture.pageValue), Buffer.from(fixture.tail)]);
+     const first = { ...request, kind: "document-archive-page" as const, offset: 0, total: whole.length, bytes: whole.subarray(0, fixture.pageBytes) };
+     worker.reply({ ...first, clientInstanceId: fixture.foreignClient });
+-    worker.reply(first);
++    worker.reply({ ...first, blobRoster: Uint8Array.of(83, 66, 82, 49, 0, 0) });
+     worker.reply({ ...first, offset: fixture.pageBytes, bytes: Uint8Array.from(fixture.tail) });
+-    expect(Buffer.from(await result)).toEqual(whole);
++    const readback=await result;
++    expect(Buffer.from(readback.archive)).toEqual(whole);
++    expect(readback.blobRoster).toEqual(Uint8Array.of(83, 66, 82, 49, 0, 0));
+     expect(progress).toEqual([[fixture.pageBytes, whole.length], [whole.length, whole.length]]);
+   });
+ 
+@@ -40,6 +42,18 @@
+     if (request?.kind !== "document-archive-read") throw new Error("archive request missing");
+     worker.reply({ ...request, kind: "document-archive-page", offset: fixture.pageBytes, total: fixture.pageBytes + fixture.tail.length, bytes: Uint8Array.from(fixture.tail) });
+     await expect(result).rejects.toThrow("document-archive.invalid-page");
++    expect(worker.requests.at(-1)).toEqual({ ...request, kind: "document-archive-read-cancel" });
++  });
++
++  it("refuses a first archive page without its exact roster", async () => {
++    const worker = new TestWorker();
++    const result = readSignedDocumentArchiveV1(worker as unknown as Worker, fixture.scope, fixture.client, () => true,
++      new AbortController().signal, () => {});
++    const request = worker.requests[0];
++    if (request?.kind !== "document-archive-read") throw new Error("archive request missing");
++    const bytes = Uint8Array.from(fixture.tail);
++    worker.reply({ ...request, kind: "document-archive-page", offset: 0, total: bytes.length, bytes });
++    await expect(result).rejects.toThrow("document-archive.missing-roster");
+     expect(worker.requests.at(-1)).toEqual({ ...request, kind: "document-archive-read-cancel" });
+   });
+ 
+@@ -60,6 +74,8 @@
+     const result = readSignedDocumentArchiveV1(worker as unknown as Worker, fixture.scope, fixture.client, () => true, abort.signal, () => {});
+     abort.abort(new Error("cancelled by user"));
+     await expect(result).rejects.toThrow("cancelled by user");
+-    expect(worker.requests[1]).toEqual({ ...worker.requests[0], kind: "document-archive-read-cancel" });
++    const request=worker.requests[0];
++    if (request?.kind !== "document-archive-read") throw new Error("archive request missing");
++    expect(worker.requests[1]).toEqual({ ...request, kind: "document-archive-read-cancel" });
+   });
+ });
+--- a//Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/draw-archive-read-bounds.test.ts
++++ b//Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/draw-archive-read-bounds.test.ts
+@@ -37,3 +37,34 @@
+   expect(parent[0]).toBe(law.fill);
+   expect(member[0]).toBe(law.fill);
+ });
++
++import { AppChannelClient } from "../../../../../../../🧰️framework/🔨️modules/🧾️app-channel/🟦️.ts";
++import { AppChannelRequestSequence } from "../../../../../../../🧰️framework/🔨️modules/🧾️app-channel/🔢️request-sequence/🟦️.ts";
++import { encodeAppFrame } from "../../../../../../../🧰️framework/🔨️modules/🧾️app-channel/🎞️frame-codec/🟦️.ts";
++import type { AppFrameValue } from "@semio-tech/framework/wire-contracts";
++import type { TurnOutcome } from "@semio-tech/framework";
++
++test("paired archive read requires one bounded roster from its own sequence", async () => {
++  const marker = { Media: { in_reply_to: 13, port: "semio.document-archive.blob-roster", descriptor: [], data: [83, 66, 82, 49, 0, 0] } };
++  const frame = { DocumentArchive: { in_reply_to: 13, archive: { parent_pack: [7], parent_spr: [8], members: [] } } };
++  const foreign = { Media: { ...marker.Media, in_reply_to: 12, data: [9] } };
++  const read = async (frames: AppFrameValue[]) => {
++    let sink!: ReadableStreamDefaultController<TurnOutcome>;
++    const outcomes = new ReadableStream<TurnOutcome>({ start(controller) { sink = controller; } });
++    const port = {
++      outcomes,
++      enqueue(instanceId: number) {
++        sink.enqueue({ instanceId, frames: frames.map(encodeAppFrame) });
++        sink.close();
++      },
++    };
++    const channel = new AppChannelClient(port, new AppChannelRequestSequence(12), 19, "draw");
++    try { return await channel.readDocumentArchiveReadback(); } finally { channel.dispose(); }
++  };
++  const readback = await read([foreign, frame, marker]);
++  expect([...readback.blob_roster]).toEqual(marker.Media.data);
++  expect([...readback.archive.parent_pack]).toEqual([7]);
++  await expect(read([frame, foreign])).rejects.toThrow("archive.blob-roster.missing-receipt");
++  await expect(read([frame, marker, marker])).rejects.toThrow("archive.blob-roster.duplicate-receipt");
++  await expect(read([frame, { Media: { ...marker.Media, descriptor: [1] } }])).rejects.toThrow("archive.blob-roster.receipt");
++});

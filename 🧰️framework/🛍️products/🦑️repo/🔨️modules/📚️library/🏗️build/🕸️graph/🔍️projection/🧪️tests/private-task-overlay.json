@@ -1,0 +1,157 @@
+{
+  "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "cases": [
+    {
+      "name": "closure",
+      "expected": "release-configuration",
+      "args": [
+        "run",
+        "app:build:release",
+        "--dry-run"
+      ],
+      "owners": [
+        "app",
+        "lib",
+        "core"
+      ],
+      "verdict": "ok"
+    },
+    {
+      "name": "missing",
+      "args": [
+        "run",
+        "app:build:release",
+        "--dry-run"
+      ],
+      "owners": [
+        "app"
+      ],
+      "verdict": "unsupported"
+    },
+    {
+      "name": "direct",
+      "args": [
+        "run",
+        "app:build:release",
+        "--dry-run",
+        "--exclude-dependencies"
+      ],
+      "owners": [
+        "app"
+      ],
+      "verdict": "ok",
+      "selected": [
+        "app:build:release"
+      ]
+    },
+    {
+      "name": "execute",
+      "args": [
+        "run",
+        "app:build:release"
+      ],
+      "owners": [
+        "app",
+        "lib",
+        "core"
+      ],
+      "verdict": "unsupported"
+    },
+    {
+      "name": "cancel",
+      "args": [
+        "run",
+        "app:build:release",
+        "--dry-run"
+      ],
+      "owners": [
+        "app",
+        "lib",
+        "core"
+      ],
+      "verdict": "cancelled"
+    },
+    {
+      "name": "cancelAfterSource",
+      "args": ["run", "app:build:release", "--dry-run"],
+      "owners": ["app", "lib", "core"],
+      "verdict": "cancelled"
+    },
+    {
+      "name": "changedSource",
+      "args": [
+        "run",
+        "app:build:release",
+        "--dry-run"
+      ],
+      "owners": [
+        "app",
+        "lib",
+        "core"
+      ],
+      "verdict": "changed"
+    },
+    {
+      "name": "corruptFrames",
+      "args": [
+        "run",
+        "app:build:release",
+        "--dry-run"
+      ],
+      "owners": [
+        "app",
+        "lib",
+        "core"
+      ],
+      "verdict": "corrupt"
+    },
+    {
+      "name": "changedSelection",
+      "args": [
+        "run",
+        "app:build:release",
+        "--dry-run"
+      ],
+      "owners": [
+        "app",
+        "lib",
+        "core"
+      ],
+      "verdict": "changed"
+    },
+    {
+      "name": "ownerClaim",
+      "args": ["run", "app:build:release", "--dry-run"],
+      "owners": ["app", "lib", "core"],
+      "verdict": "unsupported"
+    },
+    {
+      "name": "provider",
+      "args": [
+        "run",
+        "app:build:release",
+        "--dry-run"
+      ],
+      "owners": [
+        "app",
+        "lib",
+        "core"
+      ],
+      "verdict": "unsupported"
+    },
+    {
+      "name": "external",
+      "args": [
+        "run",
+        "app:build:release",
+        "--dry-run"
+      ],
+      "owners": [
+        "app",
+        "lib",
+        "core"
+      ],
+      "verdict": "unsupported"
+    }
+  ]
+}

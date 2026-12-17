@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import Ajv from "ajv";
+const base="🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📜️changes";
+const schema=await Bun.file(base+"/🧬️schema/coverage.json").json();
+const record=await Bun.file(base+"/🧪️tests/projection.json").json();
+const vectors=await Bun.file(base+"/🧪️tests/coverage.json").json();
+const ajv=new Ajv({strict:false});
+const valid=ajv.compile({definitions:schema.definitions,$ref:"#/definitions/ProjectionRecord"});
+assert(valid(record));
+for(const bad of [{...record,extra:true},{...record,version:2},{...record,identity:""},{...record,digest:"z".repeat(64)},{...record,cursor:{...record.cursor,epoch:"short"}},{...record,cursor:{...record.cursor,seq:9007199254740992}},{...record,cursor:{...record.cursor,extra:1}}]) assert.equal(valid(bad),false);
+const coverage=ajv.compile({definitions:schema.definitions,$ref:"#/definitions/CoverageCase"});
+assert(coverage(vectors.coverage.find((row:any)=>row.name==="invalid scope")));
+assert.equal(coverage({...vectors.coverage[0],unexpected:1}),false);
+const fence=ajv.compile({definitions:schema.definitions,$ref:"#/definitions/FenceCase"});
+assert(fence(vectors.seals.find((row:any)=>row.name==="invalid epoch")));
+assert.equal(fence({...vectors.seals[0],touched:"false"}),false);
+assert(schema.definitions.ProjectionPolicy.const.maximumRecordBytes >= 53000*230);
+console.log(JSON.stringify({negativeRecords:7,invalidInputVectorsRetained:true,maximumRecordBytes:schema.definitions.ProjectionPolicy.const.maximumRecordBytes}));

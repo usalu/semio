@@ -1,0 +1,9 @@
+# DIN 18599 Ventilation Report Convergence
+
+Native attempt `20261213T053526888Z-38696-840eto` compiled the corrected DIN 18599 snapshot model and reached the report owner. The fan-specific-power calculator existed but its parent module had never registered it. The heat-recovery report still referenced an Annex 1 threshold that had already been removed from the reference balance.
+
+The existing reference-ventilation fixture and trace establish heat-recovery efficiency as a recorded input to the indicative actual-building balance. The residential reference uses the documented exhaust-system and air-change basis independently. Both zero and one are valid reported factors. A non-finite or out-of-range factor makes the row unverified, with an explicit explanation of the zero-recovery fallback already used by the balance. The earlier GEG Annex 1 reference configuration does not prescribe a minimum heat-recovery efficiency for the actual building. [Annex 1 historical text and revision](https://de.openlegaldata.io/law/geg/anlage-1?revision_date=2026-01-09)
+
+The specific-fan-power report now routes through the existing tested numeric calculator and presents its result in W/(m³/s) using the existing fan-power quantity. The authored report law consumes all existing neutral valid and invalid examples. The independent SQLite oracle matched nine reference/recovery fixtures and six fan fixtures, and the same run parsed the four changed Rust sources. `20261213T054313718Z-46229-razfdx`
+
+The new native attempt was refused before compilation. Its managed 8 GiB gate reclaimed the sole idle warm lane `p9b936` and recovered 1.3 GiB. Free space reached 7.6 GiB. The ordinary cache collector's dry run also exposed a missing machine-budget owner for the persistent state partition, which is under repair. No live lane or shared source was removed.

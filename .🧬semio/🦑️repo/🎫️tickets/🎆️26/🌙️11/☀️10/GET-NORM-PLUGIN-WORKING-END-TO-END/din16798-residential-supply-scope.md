@@ -1,0 +1,7 @@
+# Residential Supply-Room Scope
+
+EN 16798-1:2019 Annex B.3.2.2 assumes supply in living rooms and bedrooms and extract from wet rooms. Table B.11 gives the residential supply rates. The [standard text](https://www.scribd.com/document/1060733568/BS-EN-16798-1-2019-2025-09-15-01-30-00-PM) and [European Commission JRC Table 10](https://susproc.jrc.ec.europa.eu/product-bureau/sites/default/files/2020-10/20201013%20New%20Level%28s%29%20documentation_Indicator%204.1_Publication%20v1.0.pdf) identify the supply criteria. The entire dwelling and wet-room extraction remain distinct unmodelled bases.
+
+The existing living and bedroom choices now delimit the live EN residential supply calculation for methods 1 and 3. Untyped residential use is unverified at zone and served-system capacity levels rather than being assumed to be a supply room. The handwritten residential example explicitly identifies its living room in both its native snapshot and DSL asset.
+
+The neutral TSV vectors are shared with the Rust regression and independent SQLite oracle. The SQLite oracle passed all six cases via repo light Python. The existing independent hygienic airflow fixture oracle passed seven cases. Bun CheckReport schema fixture passed seven tests. The broad schema-sync suite passed two and failed two: it found 39 schema mismatches and twin drift in the concurrently changing EN1993, EN1997, and EN1998 artifacts. Native Rust regressions were not executed under the no-heavy-build instruction.

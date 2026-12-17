@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+const path="✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛠️workshop/🧪️tests/🔬️unit/🧩️contributions/🦀️.rs";
+const before=await Bun.file(path).text();
+const declaration="use semio_s_artifact_process_process3d_model::snapshot::{Process3dSnapshot, ProcessMeasure, WorkingSolid, WorkshopMachine};";
+assert.equal(before.split(declaration).length,2);
+const copies=[...before.matchAll(/^\/\/\/ 🔩️ Requires the selected live through-pilot and authored fixture for counterbore placement\.\n#\[test\]\nfn pillar_counterbore_requires_the_selected_pilot_and_fixture\(\) \{.*?^\}\n\n/gms)];
+assert.equal(copies.length,2);
+assert.equal(copies[0][0],copies[1][0]);
+const duplicate=copies[1];
+const remaining=before.slice(0,duplicate.index)+before.slice(duplicate.index+duplicate[0].length);
+const after=remaining.replace(declaration,declaration.replace("snapshot::{","snapshot::{MeasureRecipe, "));
+assert.equal(after.split("fn pillar_counterbore_requires_the_selected_pilot_and_fixture()").length,2);
+assert.equal(await Bun.file(path).text(),before,path);
+await Bun.write(path,after);
+console.log("Restored the shared Workshop recipe import and removed the exact duplicate counterbore law.");

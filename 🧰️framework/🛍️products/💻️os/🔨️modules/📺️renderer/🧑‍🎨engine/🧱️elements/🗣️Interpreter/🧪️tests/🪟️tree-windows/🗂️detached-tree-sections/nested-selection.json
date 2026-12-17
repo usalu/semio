@@ -1,0 +1,7 @@
+{
+  "entityKey": "scope:1:5:zones11:zone-office",
+  "entityLabel": "Office zone",
+  "granularity": "entity",
+  "outerDomain": "outliner.objects",
+  "nestedDomain": "nested.objects"
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "name": "same boot committed",
+    "crossBoot": false,
+    "committed": true,
+    "expected": "proof"
+  },
+  {
+    "name": "same boot reserved",
+    "crossBoot": false,
+    "committed": false,
+    "expected": "unchanged"
+  },
+  {
+    "name": "cross boot committed",
+    "crossBoot": true,
+    "committed": true,
+    "expected": "proof"
+  },
+  {
+    "name": "cross boot reserved",
+    "crossBoot": true,
+    "committed": false,
+    "expected": "refused"
+  }
+]

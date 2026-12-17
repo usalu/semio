@@ -1,0 +1,351 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
+@@ -6926,6 +6926,126 @@
+       "example": "",
+       "scope": "C98-60",
+       "confidence": "high"
++    },
++    {
++      "key": "pipe_ultimate_risk_scope",
++      "kind": "choice",
++      "en": "Pipeline location",
++      "de": "Lage der Rohrleitung",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "above-ground",
++          "en": "Above-ground pipeline",
++          "de": "Oberirdische Rohrleitung"
++        },
++        {
++          "value": "buried",
++          "en": "Buried pipeline",
++          "de": "Erdverlegte Rohrleitung"
++        },
++        {
++          "value": "outside",
++          "en": "Outside pipeline scope",
++          "de": "Außerhalb des Anwendungsbereichs für Rohrleitungen"
++        }
++      ],
++      "example": "above-ground",
++      "scope": "C98-61",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_ultimate_risk_reference",
++      "kind": "text",
++      "en": "Pipeline identification and risk assessment record",
++      "de": "Bezeichnung der Rohrleitung und Nachweisdokument zur Risikobewertung",
++      "example": "Pipeline P-3, risk assessment R-2",
++      "scope": "C98-61",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_ultimate_risk_rupture",
++      "kind": "text",
++      "en": "Rupture consequence and transported contents evidence",
++      "de": "Nachweis der Bruchfolgen und des beförderten Mediums",
++      "example": "Consequence study H-3",
++      "scope": "C98-61",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_ultimate_risk_remoteness",
++      "kind": "text",
++      "en": "Location and remoteness evidence",
++      "de": "Nachweis zu Lage und Abgelegenheit",
++      "example": "Route plan L-5",
++      "scope": "C98-61",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_ultimate_risk_population",
++      "kind": "text",
++      "en": "Population exposure evidence",
++      "de": "Nachweis der Bevölkerungsexposition",
++      "example": "Exposure review P-9",
++      "scope": "C98-61",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_ultimate_risk_environment",
++      "kind": "choice",
++      "en": "Environmental sensitivity of the location",
++      "de": "Umweltempfindlichkeit des Standorts",
++      "choices": [
++        {
++          "value": "unknown",
++          "en": "Unverified",
++          "de": "Ungeprüft"
++        },
++        {
++          "value": "sensitive",
++          "en": "Environmentally sensitive area",
++          "de": "Umweltsensibles Gebiet"
++        },
++        {
++          "value": "not-sensitive",
++          "en": "Screened as not environmentally sensitive",
++          "de": "Als nicht umweltsensibel bewertet"
++        }
++      ],
++      "example": "not-sensitive",
++      "scope": "C98-61",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_ultimate_risk_environment_source",
++      "kind": "text",
++      "en": "Environmental sensitivity assessment reference",
++      "de": "Nachweisquelle für die Bewertung der Umweltempfindlichkeit",
++      "example": "Environmental screening E-4",
++      "scope": "C98-61",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_ultimate_risk_environment_risk",
++      "kind": "text",
++      "en": "Rupture impact in the acceptable-risk basis for a sensitive area",
++      "de": "Bruchauswirkungen in der Grundlage des vertretbaren Risikos für ein umweltsensibles Gebiet",
++      "example": "",
++      "scope": "C98-61",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_ultimate_risk_action",
++      "kind": "text",
++      "en": "Documented ultimate seismic action selection",
++      "de": "Dokumentierte Auswahl der Erdbebeneinwirkung für den Grenzzustand der Tragfähigkeit",
++      "example": "Design seismic action report U-8",
++      "scope": "C98-61",
++      "confidence": "high"
+     }
+   ]
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
+@@ -479,4 +479,13 @@
+     InputSpec::choice("buried_system_division", "Basis for the assessed network extent", "Grundlage des bewerteten Netzumfangs", &[InputChoice::new("unknown", "Unconfirmed", "Unbestätigt"), InputChoice::new("regional", "Distribution level or area", "Verteilungsebene oder Verteilungsgebiet"), InputChoice::new("function", "Service functions", "Versorgungsfunktionen"), InputChoice::new("combined", "Both distribution and service grouping", "Aufteilung nach Verteilung und Versorgungsfunktionen"), InputChoice::new("whole", "Documented whole-network assessment", "Dokumentierte Bewertung des gesamten Netzes")]).example_text("unknown").scope("C98-60"),
+     InputSpec::text("buried_system_division_source", "Network assessment boundaries and shared assets reference", "Nachweisquelle für Bewertungsgrenzen und gemeinsam genutzte Elemente").example_text("").scope("C98-60"),
+     InputSpec::text("buried_system_reliability", "Additional network reliability and design requirements", "Zusätzliche Anforderungen an Netzzuverlässigkeit und Bemessung").example_text("").scope("C98-60"),
++    InputSpec::choice("pipe_ultimate_risk_scope", "Pipeline location", "Lage der Rohrleitung", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("above-ground", "Above-ground pipeline", "Oberirdische Rohrleitung"), InputChoice::new("buried", "Buried pipeline", "Erdverlegte Rohrleitung"), InputChoice::new("outside", "Outside pipeline scope", "Außerhalb des Anwendungsbereichs für Rohrleitungen")]).example_text("above-ground").scope("C98-61"),
++    InputSpec::text("pipe_ultimate_risk_reference", "Pipeline identification and risk assessment record", "Bezeichnung der Rohrleitung und Nachweisdokument zur Risikobewertung").example_text("Pipeline P-3, risk assessment R-2").scope("C98-61"),
++    InputSpec::text("pipe_ultimate_risk_rupture", "Rupture consequence and transported contents evidence", "Nachweis der Bruchfolgen und des beförderten Mediums").example_text("Consequence study H-3").scope("C98-61"),
++    InputSpec::text("pipe_ultimate_risk_remoteness", "Location and remoteness evidence", "Nachweis zu Lage und Abgelegenheit").example_text("Route plan L-5").scope("C98-61"),
++    InputSpec::text("pipe_ultimate_risk_population", "Population exposure evidence", "Nachweis der Bevölkerungsexposition").example_text("Exposure review P-9").scope("C98-61"),
++    InputSpec::choice("pipe_ultimate_risk_environment", "Environmental sensitivity of the location", "Umweltempfindlichkeit des Standorts", &[InputChoice::new("unknown", "Unverified", "Ungeprüft"), InputChoice::new("sensitive", "Environmentally sensitive area", "Umweltsensibles Gebiet"), InputChoice::new("not-sensitive", "Screened as not environmentally sensitive", "Als nicht umweltsensibel bewertet")]).example_text("not-sensitive").scope("C98-61"),
++    InputSpec::text("pipe_ultimate_risk_environment_source", "Environmental sensitivity assessment reference", "Nachweisquelle für die Bewertung der Umweltempfindlichkeit").example_text("Environmental screening E-4").scope("C98-61"),
++    InputSpec::text("pipe_ultimate_risk_environment_risk", "Rupture impact in the acceptable-risk basis for a sensitive area", "Bruchauswirkungen in der Grundlage des vertretbaren Risikos für ein umweltsensibles Gebiet").example_text("").scope("C98-61"),
++    InputSpec::text("pipe_ultimate_risk_action", "Documented ultimate seismic action selection", "Dokumentierte Auswahl der Erdbebeneinwirkung für den Grenzzustand der Tragfähigkeit").example_text("Design seismic action report U-8").scope("C98-61"),
+ ];
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs
+@@ -79,6 +79,9 @@
+ 
+ #[path = "buried-pipe-system-classification.rs"]
+ pub mod buried_pipe_system_classification;
++
++#[path = "pipe-ultimate-action-risk.rs"]
++pub mod pipe_ultimate_action_risk;
+ 
+ use semio_s_artifact_norm_en1998_schema_formulas::tank_shell as tank_shell_buckling;
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
+@@ -85,6 +85,7 @@
+     Entry { id: "C98-58", part: "EN 1998-4:2006", clause: "6.2.1(1)P and 6.3.1(2)P–(3)", en: "Buried pipeline seismic limit state verification", de: "Erdbeben-Grenzzustandsnachweis erdverlegter Rohrleitungen", inputs: &["buried_limit_scope", "buried_limit_reference", "buried_limit_hazard", "buried_limit_ultimate", "buried_limit_ultimate_source", "buried_limit_route", "buried_limit_damage"], eval: evaluators::buried_pipe_limit_states::evaluate },
+     Entry { id: "C98-59", part: "EN 1998-4:2006", clause: "6.6(1)", en: "Special fault crossing design decision", de: "Entscheidung über besondere Ausführung der Verwerfungsquerung", inputs: &["fault_design_scope", "fault_design_reference", "fault_design_decision", "fault_design_cost", "fault_design_activity", "fault_design_rupture", "fault_design_environment", "fault_design_other"], eval: evaluators::buried_pipe_fault_design_decision::evaluate },
+     Entry { id: "C98-60", part: "EN 1998-4:2006", clause: "6.1(2)–(5)", en: "Buried pipeline system classification", de: "Einordnung des erdverlegten Rohrleitungssystems", inputs: &["buried_system_scope", "buried_system_reference", "buried_system_influence", "buried_system_consequences", "buried_system_division", "buried_system_division_source", "buried_system_reliability"], eval: evaluators::buried_pipe_system_classification::evaluate },
++    Entry { id: "C98-61", part: "EN 1998-4:2006", clause: "5.2.2(1)P–(2)P and 6.2.2(1)P–(2)P", en: "Pipeline ultimate seismic action and rupture risk", de: "Erdbebeneinwirkung für den Grenzzustand der Tragfähigkeit und Bruchrisiko der Rohrleitung", inputs: &["pipe_ultimate_risk_scope", "pipe_ultimate_risk_reference", "pipe_ultimate_risk_rupture", "pipe_ultimate_risk_remoteness", "pipe_ultimate_risk_population", "pipe_ultimate_risk_environment", "pipe_ultimate_risk_environment_source", "pipe_ultimate_risk_environment_risk", "pipe_ultimate_risk_action"], eval: evaluators::pipe_ultimate_action_risk::evaluate },
+ ];
+ 
+ fn case_entry(e: &'static Entry) -> CaseEntry {
+@@ -181,6 +182,7 @@
+         if entry.id == "C98-58" { case.values = design_case::CaseValues::default().with_text("buried_limit_scope", "unconfirmed"); }
+         if entry.id == "C98-59" { case.values = design_case::CaseValues::default().with_text("fault_design_scope", "unconfirmed"); }
+         if entry.id == "C98-60" { case.values = design_case::CaseValues::default().with_text("buried_system_scope", "unconfirmed"); }
++        if entry.id == "C98-61" { case.values = design_case::CaseValues::default().with_text("pipe_ultimate_risk_scope", "unconfirmed"); }
+         if entry.id == "C98-56" { case.values = design_case::CaseValues::default().with_text("cyclic_frp_basis", "unconfirmed"); }
+         if entry.id == "C98-42" { case.values = design_case::CaseValues::default().with_text("tank_plate_membrane_basis", "unconfirmed"); }
+         if entry.id == "C98-41" { case.values = design_case::CaseValues::default().with_text("tank_corner_anchorage", "unconfirmed"); }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
+@@ -961,3 +961,39 @@
+         assert_eq!(results[0].id, format!("en1998.c98-52.{}.pipeline", row["classification"].as_str().unwrap()), "{row}");
+     }
+ }
++
++#[test]
++fn pipeline_ultimate_action_records_population_and_environmental_risk_basis() {
++    let entry = design_case::entry::<En1998Cases>("C98-61").expect("pipeline ultimate action basis");
++    let empty = En1998Cases::new_document_case(&entry, "pipeline");
++    assert_eq!(evaluate_design_case(&empty, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/pipe-ultimate-action-risk.json")).unwrap();
++    let status = |key| match key {
++        "Info" => CheckStatus::Info,
++        "UnverifiedBasis" => CheckStatus::UnverifiedBasis,
++        "NotApplicable" => CheckStatus::NotApplicable,
++        _ => panic!("unexpected fixture state"),
++    };
++    for row in vectors {
++        let mut case = empty.clone();
++        for field in ["scope", "reference", "rupture", "remoteness", "population", "environment", "environment_source", "environment_risk", "action"] {
++            case.values = case.values.with_text(&format!("pipe_ultimate_risk_{field}"), row[field].as_str().unwrap());
++        }
++        let results = evaluate_design_case(&case, AnnexChoice::En);
++        assert!(results.iter().all(|result| result.evidence_only), "{row}");
++        let expected = row["key"].as_str().unwrap();
++        assert_eq!(results[0].id, format!("en1998.c98-61.{expected}.pipeline"), "{row}");
++        assert_eq!(results[0].status, status(row["status"].as_str().unwrap()), "{row}");
++        if let Some(missing) = row["missing"].as_str() {
++            assert_eq!(results.len(), 5, "{row}");
++            for (key, result) in ["rupture", "remoteness", "population", "environment"].into_iter().zip(&results[1..]) {
++                let expected_status = if missing.split(',').any(|gap| gap == key) { CheckStatus::UnverifiedBasis } else { CheckStatus::Info };
++                assert_eq!(result.id, format!("en1998.c98-61.{key}.pipeline"), "{row}");
++                assert_eq!(result.status, expected_status, "{row}");
++            }
++            assert_eq!(results[4].status, status(row["environment_status"].as_str().unwrap()), "{row}");
++        } else {
++            assert_eq!(results.len(), 1, "{row}");
++        }
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
+@@ -152,6 +152,7 @@
+    "specIds": [
+     "ST-31",
+     "ST-29",
++    "ST-39",
+     "ST-24",
+     "ST-30",
+     "ST-28",
+@@ -173,6 +174,7 @@
+     "ST-38",
+     "ST-32",
+     "ST-36",
++    "ST-40",
+     "ST-34",
+     "ST-04",
+     "ST-07",
+@@ -317,7 +319,9 @@
+   "ST-35",
+   "ST-36",
+   "ST-37",
+-  "ST-38"
++  "ST-38",
++  "ST-39",
++  "ST-40"
+  ],
+  "items": [
+   {
+@@ -1982,6 +1986,32 @@
+     "en": "Classify the assessed single line or network using mechanical dependencies and the affected services. Record the network assessment boundary and its additional reliability basis, allowing function-based groups to share physical assets.",
+     "de": "Bewertete Einzelleitung oder bewertetes Netz nach mechanischen Abhängigkeiten und betroffenen Versorgungsfunktionen einordnen. Bewertungsgrenze und zusätzliche Zuverlässigkeitsgrundlage des Netzes dokumentieren. Funktionsbezogene Gruppen können gemeinsame physische Elemente enthalten."
+    }
++  },
++  {
++   "id": "ST-39",
++   "clause": "EN 1998-4:2006 §5.2.2(1)P–(2)P",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-61"
++   },
++   "description": {
++    "en": "Document location, population exposure and rupture consequences in the ultimate seismic action basis, including environmental rupture impact in the acceptable-risk basis for sensitive areas.",
++    "de": "Lage, Bevölkerungsexposition und Bruchfolgen in der Grundlage der Erdbebeneinwirkung für den Grenzzustand der Tragfähigkeit dokumentieren. In umweltsensiblen Gebieten die Bruchauswirkungen in der Grundlage des vertretbaren Risikos berücksichtigen."
++   }
++  },
++  {
++   "id": "ST-40",
++   "clause": "EN 1998-4:2006 §6.2.2(1)P–(2)P and §5.2.2",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-61"
++   },
++   "description": {
++    "en": "Document location, population exposure and rupture consequences in the ultimate seismic action basis, including environmental rupture impact in the acceptable-risk basis for sensitive areas.",
++    "de": "Lage, Bevölkerungsexposition und Bruchfolgen in der Grundlage der Erdbebeneinwirkung für den Grenzzustand der Tragfähigkeit dokumentieren. In umweltsensiblen Gebieten die Bruchauswirkungen in der Grundlage des vertretbaren Risikos berücksichtigen."
++   }
+   }
+  ]
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
+@@ -2,10 +2,10 @@
+ 
+ use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
+ 
+-/// 🧭️ Traceability of the EN 1998 target spec: 115 ids, each with its clause, entity and realisation.
++/// 🧭️ Traceability of the EN 1998 target spec: 117 ids, each with its clause, entity and realisation.
+ pub const TABLE: SpecTraceTable = SpecTraceTable { code: "en1998", standard: "EN 1998", spec: "📐️specs/en1997-en1998-target.md", spec_ids: SPEC_IDS, items: ITEMS };
+ 
+-const SPEC_IDS: &[&str] = &["SEI-01", "SEI-02", "SEI-03", "SEI-04", "SEI-05", "SEI-06", "SEI-10", "SEI-11", "SEI-20", "SEI-30", "SEI-35", "SEI-40", "SEI-41", "SEI-42", "SEI-43", "SEI-44", "SEI-45", "SEI-46", "SEI-47", "SEI-48", "SEI-49", "SEI-50", "SEI-51", "SEI-52", "SEI-53", "SEI-54", "GE-01", "GE-02", "GE-03", "GE-04", "GE-05", "GE-06", "GE-07", "GE-08", "GE-09", "GE-10", "GE-11", "GE-12", "BR-01", "BR-02", "BR-03", "BR-04", "BR-05", "BR-06", "BR-07", "BR-08", "BR-09", "BR-10", "BR-11", "BR-12", "BR-15", "BR-16", "AS-01", "AS-02", "AS-03", "AS-04", "AS-05", "AS-06", "AS-07", "AS-08", "AS-09", "AS-10", "AS-11", "AS-12", "AS-13", "AS-14", "AS-15", "ST-01", "ST-02", "ST-03", "ST-04", "ST-05", "ST-06", "ST-07", "ST-08", "ST-09", "ST-10", "ST-11", "TW-01", "TW-02", "TW-03", "TW-04", "TW-05", "ST-12", "AS-16", "AS-17", "AS-18", "AS-19", "AS-20", "ST-13", "ST-14", "ST-15", "ST-16", "ST-17", "ST-18", "ST-19", "ST-20", "ST-21", "ST-22", "ST-23", "ST-24", "ST-25", "ST-26", "ST-27", "ST-28", "ST-29", "ST-30", "ST-31", "ST-32", "ST-33", "ST-34", "ST-35", "ST-36", "ST-37", "ST-38"];
++const SPEC_IDS: &[&str] = &["SEI-01", "SEI-02", "SEI-03", "SEI-04", "SEI-05", "SEI-06", "SEI-10", "SEI-11", "SEI-20", "SEI-30", "SEI-35", "SEI-40", "SEI-41", "SEI-42", "SEI-43", "SEI-44", "SEI-45", "SEI-46", "SEI-47", "SEI-48", "SEI-49", "SEI-50", "SEI-51", "SEI-52", "SEI-53", "SEI-54", "GE-01", "GE-02", "GE-03", "GE-04", "GE-05", "GE-06", "GE-07", "GE-08", "GE-09", "GE-10", "GE-11", "GE-12", "BR-01", "BR-02", "BR-03", "BR-04", "BR-05", "BR-06", "BR-07", "BR-08", "BR-09", "BR-10", "BR-11", "BR-12", "BR-15", "BR-16", "AS-01", "AS-02", "AS-03", "AS-04", "AS-05", "AS-06", "AS-07", "AS-08", "AS-09", "AS-10", "AS-11", "AS-12", "AS-13", "AS-14", "AS-15", "ST-01", "ST-02", "ST-03", "ST-04", "ST-05", "ST-06", "ST-07", "ST-08", "ST-09", "ST-10", "ST-11", "TW-01", "TW-02", "TW-03", "TW-04", "TW-05", "ST-12", "AS-16", "AS-17", "AS-18", "AS-19", "AS-20", "ST-13", "ST-14", "ST-15", "ST-16", "ST-17", "ST-18", "ST-19", "ST-20", "ST-21", "ST-22", "ST-23", "ST-24", "ST-25", "ST-26", "ST-27", "ST-28", "ST-29", "ST-30", "ST-31", "ST-32", "ST-33", "ST-34", "ST-35", "ST-36", "ST-37", "ST-38", "ST-39", "ST-40"];
+ 
+ const ITEMS: &[SpecTrace] = &[
+     SpecTrace::new("SEI-01", "3.1.2", "", Realisation::Check(&[".groundClass", ".profile.siteResponse"]), SpecText::new("Table 3.1 ground type A to E, S1 and S2 from the site's v_s,30, N_SPT, c_u, soft clay, liquefiable and alluvium inputs and from the layered soil profile (threshold rows unverified); S1 and S2 need a special study", "Tabelle 3.1 Baugrundklasse A bis E, S1 und S2 aus den Eingaben v_s,30, N_SPT, c_u, weicher Ton, verflüssigbar und Alluvium des Standorts sowie aus dem geschichteten Bodenprofil (Schwellenwertzeilen ungeprüft); S1 und S2 erfordern eine Sonderuntersuchung")),
+@@ -123,6 +123,8 @@
+     SpecTrace::new("ST-36", "EN 1998-4:2006 §6.2.1(1)P and 6.3.1(2)P–(3)", "CaseRow", Realisation::DesignCase("C98-58"), SpecText::new("Record the ultimate and damage limitation evidence for the assessed hazard. Use a documented successful ultimate verification for damage limitation only for permanent ground deformation.", "Nachweise der Tragfähigkeit und Schadensbegrenzung für die bewertete Gefährdung erfassen. Nur bei bleibender Bodenverformung einen dokumentierten erfüllten Tragfähigkeitsnachweis für die Schadensbegrenzung heranziehen.")),
+     SpecTrace::new("ST-37", "EN 1998-4:2006 §6.6(1)", "CaseRow", Realisation::DesignCase("C98-59"), SpecText::new("Document the selected design at a potentially active fault crossing and its basis in cost, fault activity, rupture consequences, environmental impact and other hazards during service life.", "Gewählte Ausführung für eine Querung einer möglicherweise aktiven Verwerfung anhand der Kosten, Verwerfungsaktivität, Bruchfolgen, Umweltauswirkungen und weiterer Gefährdungen während der Nutzungsdauer dokumentieren.")),
+     SpecTrace::new("ST-38", "EN 1998-4:2006 §6.1(2)–(5)", "CaseRow", Realisation::DesignCase("C98-60"), SpecText::new("Classify the assessed single line or network using mechanical dependencies and the affected services. Record the network assessment boundary and its additional reliability basis, allowing function-based groups to share physical assets.", "Bewertete Einzelleitung oder bewertetes Netz nach mechanischen Abhängigkeiten und betroffenen Versorgungsfunktionen einordnen. Bewertungsgrenze und zusätzliche Zuverlässigkeitsgrundlage des Netzes dokumentieren. Funktionsbezogene Gruppen können gemeinsame physische Elemente enthalten.")),
++    SpecTrace::new("ST-39", "EN 1998-4:2006 §5.2.2(1)P–(2)P", "CaseRow", Realisation::DesignCase("C98-61"), SpecText::new("Document location, population exposure and rupture consequences in the ultimate seismic action basis, including environmental rupture impact in the acceptable-risk basis for sensitive areas.", "Lage, Bevölkerungsexposition und Bruchfolgen in der Grundlage der Erdbebeneinwirkung für den Grenzzustand der Tragfähigkeit dokumentieren. In umweltsensiblen Gebieten die Bruchauswirkungen in der Grundlage des vertretbaren Risikos berücksichtigen.")),
++    SpecTrace::new("ST-40", "EN 1998-4:2006 §6.2.2(1)P–(2)P and §5.2.2", "CaseRow", Realisation::DesignCase("C98-61"), SpecText::new("Document location, population exposure and rupture consequences in the ultimate seismic action basis, including environmental rupture impact in the acceptable-risk basis for sensitive areas.", "Lage, Bevölkerungsexposition und Bruchfolgen in der Grundlage der Erdbebeneinwirkung für den Grenzzustand der Tragfähigkeit dokumentieren. In umweltsensiblen Gebieten die Bruchauswirkungen in der Grundlage des vertretbaren Risikos berücksichtigen.")),
+ ];
+ 
+ /// 📑️ Ordered overview sections and their associated trace rows.
+@@ -133,7 +135,7 @@
+     SpecTraceSection { id: "spec-trace-assessment", designation: None, title: SpecText::new("Assessment and retrofitting", "Beurteilung und Ertüchtigung"), rows: &[52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 84, 85, 86, 87, 88] },
+     SpecTraceSection { id: "spec-trace-silos", designation: None, title: SpecText::new("Silos", "Silobauwerke"), rows: &[67, 75, 83] },
+     SpecTraceSection { id: "spec-trace-tank-systems", designation: None, title: SpecText::new("Tank systems", "Tankbauwerke"), rows: &[89, 91, 92, 93, 68, 97, 95, 96, 94] },
+-    SpecTraceSection { id: "spec-trace-above-ground-pipelines", designation: None, title: SpecText::new("Above-ground pipelines", "Oberirdische Rohrleitungen"), rows: &[107, 105, 100, 106, 104, 102, 99, 103, 98, 101] },
+-    SpecTraceSection { id: "spec-trace-buried-pipelines", designation: None, title: SpecText::new("Buried pipelines", "Erdverlegte Rohrleitungen"), rows: &[69, 114, 108, 112, 110, 70, 73, 72, 111, 71, 113, 90, 109, 77, 74, 76] },
++    SpecTraceSection { id: "spec-trace-above-ground-pipelines", designation: None, title: SpecText::new("Above-ground pipelines", "Oberirdische Rohrleitungen"), rows: &[107, 105, 115, 100, 106, 104, 102, 99, 103, 98, 101] },
++    SpecTraceSection { id: "spec-trace-buried-pipelines", designation: None, title: SpecText::new("Buried pipelines", "Erdverlegte Rohrleitungen"), rows: &[69, 114, 108, 112, 116, 110, 70, 73, 72, 111, 71, 113, 90, 109, 77, 74, 76] },
+     SpecTraceSection { id: "spec-trace-towers", designation: None, title: SpecText::new("Towers, masts and chimneys", "Türme, Masten und Schornsteine"), rows: &[78, 79, 80, 81, 82] },
+ ];
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -110,8 +110,9 @@
+         assert_eq!(table.rows[1].id, "ST-38");
+         assert_eq!(table.rows[2].id, "ST-32");
+         assert_eq!(table.rows[3].id, "ST-36");
+-        assert_eq!(table.rows[4].id, "ST-34");
+-        for (row_id, case_id) in [("ST-38", "C98-60"), ("ST-32", "C98-53"), ("ST-36", "C98-58"), ("ST-34", "C98-55"), ("ST-35", "C98-57"), ("ST-37", "C98-59"), ("ST-33", "C98-54")] {
++        assert_eq!(table.rows[4].id, "ST-40");
++        assert_eq!(table.rows[5].id, "ST-34");
++        for (row_id, case_id) in [("ST-38", "C98-60"), ("ST-32", "C98-53"), ("ST-36", "C98-58"), ("ST-40", "C98-61"), ("ST-34", "C98-55"), ("ST-35", "C98-57"), ("ST-37", "C98-59"), ("ST-33", "C98-54")] {
+             let row = table.rows.iter().find(|row| row.id == row_id).unwrap();
+             assert!(row.cells.iter().any(|cell| matches!(cell, CatalogueCell::DesignCase(id) if *id == case_id)));
+             assert!(semio_s_plugin_norm_app_surface::insert_case_edit::<semio_s_artifact_norm_en1998_inferences::case_catalogue::En1998Cases>(&[], case_id, 0).is_ok());
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts
+@@ -77,7 +77,7 @@
+     { row: "D-68", entry: "DINL-07" },
+   ],
+   en1993: [{ row: "V-505", entry: "C93-31" }, { row: "V-609b", entry: "C93-35" }, { row: "V-609c", entry: "C93-36" }],
+-  en1998: [{ row: "ST-11", entry: "C98-29" }, { row: "AS-18", entry: "C98-33" }, { row: "AS-20", entry: "C98-56" }, { row: "ST-15", entry: "C98-36" }, { row: "ST-16", entry: "C98-37" }, { row: "ST-17", entry: "C98-38" }, { row: "ST-21", entry: "C98-42" }, { row: "ST-19", entry: "C98-40" }, { row: "ST-20", entry: "C98-41" }, { row: "ST-18", entry: "C98-39" }, { row: "ST-22", entry: "C98-43" }, { row: "ST-23", entry: "C98-44" }, { row: "ST-24", entry: "C98-45" }, { row: "ST-25", entry: "C98-46" }, { row: "ST-26", entry: "C98-47" }, { row: "ST-27", entry: "C98-48" }, { row: "ST-28", entry: "C98-49" }, { row: "ST-29", entry: "C98-50" }, { row: "ST-30", entry: "C98-51" }, { row: "ST-31", entry: "C98-52" }, { row: "ST-32", entry: "C98-53" }, { row: "ST-33", entry: "C98-54" }, { row: "ST-34", entry: "C98-55" }, { row: "ST-35", entry: "C98-57" }, { row: "ST-36", entry: "C98-58" }, { row: "ST-37", entry: "C98-59" }, { row: "ST-38", entry: "C98-60" }],
++  en1998: [{ row: "ST-11", entry: "C98-29" }, { row: "AS-18", entry: "C98-33" }, { row: "AS-20", entry: "C98-56" }, { row: "ST-15", entry: "C98-36" }, { row: "ST-16", entry: "C98-37" }, { row: "ST-17", entry: "C98-38" }, { row: "ST-21", entry: "C98-42" }, { row: "ST-19", entry: "C98-40" }, { row: "ST-20", entry: "C98-41" }, { row: "ST-18", entry: "C98-39" }, { row: "ST-22", entry: "C98-43" }, { row: "ST-23", entry: "C98-44" }, { row: "ST-24", entry: "C98-45" }, { row: "ST-25", entry: "C98-46" }, { row: "ST-26", entry: "C98-47" }, { row: "ST-27", entry: "C98-48" }, { row: "ST-28", entry: "C98-49" }, { row: "ST-29", entry: "C98-50" }, { row: "ST-30", entry: "C98-51" }, { row: "ST-31", entry: "C98-52" }, { row: "ST-32", entry: "C98-53" }, { row: "ST-33", entry: "C98-54" }, { row: "ST-34", entry: "C98-55" }, { row: "ST-35", entry: "C98-57" }, { row: "ST-36", entry: "C98-58" }, { row: "ST-37", entry: "C98-59" }, { row: "ST-38", entry: "C98-60" }, { row: "ST-40", entry: "C98-61" }],
+ };
+ 
+ function inputSequence(page: Page): Promise<number> {
+@@ -996,8 +996,10 @@
+ 
+ test("the EN 1998 buried pipeline overview leads with site screening and groups the fault crossing measures", () => {
+   const section = overview.get("en1998")!.sections.find(section => section.id === "buried-pipelines")!;
+-  expect(section.specIds.slice(0, 6)).toEqual(["ST-03", "ST-38", "ST-32", "ST-36", "ST-34", "ST-04"]);
+-  expect(section.specIds.slice(8, 10)).toEqual(["ST-35", "ST-05"]);
++  expect(section.specIds.slice(0, 7)).toEqual(["ST-03", "ST-38", "ST-32", "ST-36", "ST-40", "ST-34", "ST-04"]);
++  expect(section.specIds.slice(9, 11)).toEqual(["ST-35", "ST-05"])
++  const above = overview.get("en1998")!.sections.find(section => section.id === "above-ground-pipelines")!;
++  expect(above.specIds.slice(0, 3)).toEqual(["ST-31", "ST-29", "ST-39"]);
+   expect(section.specIds.slice(-6)).toEqual(["ST-37", "ST-14", "ST-33", "ST-11", "ST-08", "ST-10"]);
+ });
+ 

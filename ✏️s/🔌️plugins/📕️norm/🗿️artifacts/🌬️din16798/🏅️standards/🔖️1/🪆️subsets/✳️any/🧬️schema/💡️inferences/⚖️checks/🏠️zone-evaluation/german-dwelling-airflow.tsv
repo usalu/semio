@@ -1,0 +1,14 @@
+usage	unit_area	category	method	pollution	occupants	room_area	minimum_m3_h
+residential_living	251	II	method_1_perceived_air_quality	low	2	20	100.8
+residential_bedroom	251	II	method_1_perceived_air_quality	non_low	2	20	151.2
+residential_living	250	II	method_1_perceived_air_quality	low	2	20	unverified
+residential	251	II	method_1_perceived_air_quality	low	2	20	unverified
+residential_living	missing	II	method_1_perceived_air_quality	low	2	20	unverified
+residential_living	251	III	method_1_perceived_air_quality	low	2	20	unverified
+residential_living	251	II	method_2_limit_concentration	low	2	20	unverified
+residential_living	251	II	method_1_perceived_air_quality	very_low	2	20	unverified
+residential_living	251	II	unknown	low	2	20	unverified
+residential_living	251	unknown	method_1_perceived_air_quality	low	2	20	unverified
+residential_living	251	II	method_1_perceived_air_quality	unknown	2	20	unverified
+residential_living	251	II	method_1_perceived_air_quality	low	2	0	unverified
+residential_living	251	II	method_3_predefined_rates	low	2	20	unverified

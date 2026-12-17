@@ -20,6 +20,8 @@ const MODULE="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝�
  MACOS_MOUNT_PLIST=`/Library/LaunchDaemons/${MACOS_MOUNT_LABEL}.plist`,
  MACOS_AGENTS="__WORKER_HOME__/Library/LaunchAgents",
  MACOS_LOGS="__WORKER_HOME__/Library/Logs",
+ MACOS_LIMITS_LABEL="tech.semio.fleet.limit.maxfiles",
+ MACOS_LIMITS_PLIST=`/Library/LaunchDaemons/${MACOS_LIMITS_LABEL}.plist`,
  MACOS_REPLICA_LABEL="tech.semio.fleet.replica",
  MACOS_REPLICA_PLIST=`${MACOS_AGENTS}/${MACOS_REPLICA_LABEL}.plist`,
  MACOS_COMPACT_LABEL="tech.semio.fleet.compact",
@@ -207,7 +209,7 @@ const environmentOf=`<key>EnvironmentVariables</key><dict><key>HOME</key><string
 const agentOf=(label:string,service:string,directory:string,program:readonly string[],schedule:readonly string[],log:string):string=>[
  ...PLIST_HEAD,
  `<key>Label</key><string>${label}</string>`,
- "<key>LimitLoadToSessionType</key><string>Aqua</string>",
+ "<key>LimitLoadToSessionType</key><array><string>Aqua</string><string>Background</string></array>",
  ...launchdPriorityKeysV1(servicePriorityOfServiceV1(service)),
  ...directory===""?[]:[`<key>WorkingDirectory</key><string>${directory}</string>`],
  "<key>SoftResourceLimits</key><dict><key>NumberOfFiles</key><integer>10240</integer></dict>","<key>HardResourceLimits</key><dict><key>NumberOfFiles</key><integer>65536</integer></dict>",
@@ -216,6 +218,8 @@ const agentOf=(label:string,service:string,directory:string,program:readonly str
  `<key>StandardOutPath</key><string>${log}</string>`,`<key>StandardErrorPath</key><string>${log}</string>`,
  "</dict>","</plist>"
 ].join("\n");
+/** 📂️ The LaunchDaemon that raises the launchd file limit at every boot (`launchctl limit maxfiles 65536 524288`): without it every job that sets no limit of its own, such as a build started over `ssh` or by the mesh, inherits the soft limit 256 of launchd. See https://ss64.com/mac/launchctl.html */
+const limitsOf=(label:string):string=>[...PLIST_HEAD,`<key>Label</key><string>${label}</string>`,`<key>ProgramArguments</key><array>${["/bin/launchctl","limit","maxfiles","65536","524288"].map(item=>`<string>${item}</string>`).join("")}</array>`,"<key>RunAtLoad</key><true/>","</dict>","</plist>"].join("\n");
 const KEEP_ALIVE=["<key>RunAtLoad</key><true/>","<key>KeepAlive</key><true/>","<key>ThrottleInterval</key><integer>5</integer>","<key>ExitTimeOut</key><integer>30</integer>"],
  UNLIMITED_STARTS="StartLimitIntervalSec=0",
  STOP_BOUND=["KillMode=mixed","TimeoutStopSec=30"];
@@ -265,7 +269,8 @@ export function workerPartsV1(topology:FleetTopologyV1,groupId:string,platform:F
   "[Install]","WantedBy=timers.target"
  ].join("\n")});
  if(platform==="macos")return Object.freeze({target:MACOS_REPLICA_PLIST,definition:agentOf(MACOS_REPLICA_LABEL,"replica","",["/bin/sh",`${entry}/boot.sh`,"run"],KEEP_ALIVE,`${MACOS_LOGS}/semio-fleet-replica.log`),
-  "compact-target":MACOS_COMPACT_PLIST,"compact-definition":agentOf(MACOS_COMPACT_LABEL,"compact",directory,[REPO,SCRIPT,"compact",...collect],["<key>StartCalendarInterval</key><dict><key>Hour</key><integer>3</integer><key>Minute</key><integer>30</integer></dict>"],`${MACOS_LOGS}/semio-fleet-compact.log`)});
+  "compact-target":MACOS_COMPACT_PLIST,"compact-definition":agentOf(MACOS_COMPACT_LABEL,"compact",directory,[REPO,SCRIPT,"compact",...collect],["<key>StartCalendarInterval</key><dict><key>Hour</key><integer>3</integer><key>Minute</key><integer>30</integer></dict>"],`${MACOS_LOGS}/semio-fleet-compact.log`),
+  "limits-target":MACOS_LIMITS_PLIST,"limits-definition":limitsOf(MACOS_LIMITS_LABEL)});
  const drive=topology.storeMount.windows.slice(0,2),protocol=clientProtocolV1(group,"windows"),remote=source("windows",group.nfs),mounting=protocol==="smb"?`net.exe use ${drive} ${remote} /persistent:yes`:`mount.exe ${windowsMountFlags(optionsOf(group,"windows"))} ${remote} ${drive}`;
  return Object.freeze({"mount-target":WINDOWS_MOUNT_TASK,"mount-definition":taskOf(`semio fleet store mount (${group.id})`,LOGON+REVIVE,MOUNT_LIMIT,topology.worktree.windows,"cmd.exe",`/d /c if not exist ${drive}\\ ${mounting}`),target:WINDOWS_REPLICA_TASK,definition:taskOf(`semio fleet replica daemon (${group.id})`,LOGON+REVIVE,FOREVER+priorityOf("replica"),"","powershell.exe",`-NoProfile -ExecutionPolicy Bypass -File "${entry}\\boot.ps1" run`),
   "compact-target":WINDOWS_COMPACT_TASK,"compact-definition":taskOf(`semio fleet journal compaction (${group.id})`,"<CalendarTrigger><Enabled>true</Enabled><StartBoundary>2026-01-01T03:30:00</StartBoundary><ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay></CalendarTrigger>","<ExecutionTimeLimit>PT6H</ExecutionTimeLimit>"+priorityOf("compact"),directory,"repo",`${SCRIPT} compact${collect.map(flag=>` ${flag}`).join("")}`)});

@@ -1,0 +1,110 @@
+[
+  {
+    "args": null,
+    "result": {
+      "units": null,
+      "reason": "manual"
+    }
+  },
+  {
+    "args": {},
+    "result": {
+      "units": null,
+      "reason": "manual"
+    }
+  },
+  {
+    "args": {
+      "units": null,
+      "reason": null
+    },
+    "result": {
+      "units": null,
+      "reason": "manual"
+    }
+  },
+  {
+    "args": {
+      "units": [],
+      "reason": "edit"
+    },
+    "result": {
+      "units": [],
+      "reason": "edit"
+    }
+  },
+  {
+    "args": {
+      "units": [
+        "second",
+        "first"
+      ],
+      "reason": "commit"
+    },
+    "result": {
+      "units": [
+        "second",
+        "first"
+      ],
+      "reason": "commit"
+    }
+  },
+  {
+    "args": {
+      "units": [
+        "second",
+        "first",
+        "second"
+      ],
+      "reason": "commit"
+    },
+    "result": {
+      "units": [
+        "second",
+        "first",
+        "second"
+      ],
+      "reason": "commit"
+    }
+  },
+  {
+    "args": {
+      "reason": "remedy"
+    },
+    "result": {
+      "units": null,
+      "reason": "remedy"
+    }
+  },
+  {
+    "args": [],
+    "result": null
+  },
+  {
+    "args": {
+      "units": "first"
+    },
+    "result": null
+  },
+  {
+    "args": {
+      "units": [
+        "first",
+        false
+      ]
+    },
+    "result": null
+  },
+  {
+    "args": {
+      "reason": 2
+    },
+    "result": null
+  },
+  {
+    "args": {
+      "reason": "unknown"
+    },
+    "result": null
+  }
+]

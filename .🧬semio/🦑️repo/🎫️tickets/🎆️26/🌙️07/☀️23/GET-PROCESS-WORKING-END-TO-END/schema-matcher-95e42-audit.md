@@ -1,0 +1,5 @@
+# Schema Matcher 95e42 Audit
+
+The failed retained cut `95e42e3e606c` and the live schema root, driver and walk files matched at audit time, with SHA-256 prefixes `c39bc14f01271ac9`, `fd4f1b8b1a551164`, and `e91874b95088d695`. The matcher still declares a metadata field using missing `drive::Settlement`. The field has no producer: it is initialized to `None` and only read by the selection, close-start and terminal checks. The current driver handles metadata in a funded turn while selection follows the resident key acknowledgment state. The parallel owner was informed that eliminating the dead field also requires removing its initializer and those reads.
+
+The prior 42a retained cut was no longer present for a direct byte comparison. Its run reached 1,582 artifact events, but that execution does not authenticate the later cut's source bytes. The fast route's selection and Cargo reuse therefore do not establish that the currently failing file was in the previously successful form. No other concrete adjacent compiler failure was established by this bounded static audit. No source was changed and no build was started.

@@ -1,0 +1,7 @@
+[
+  [],
+  [{"id":"m","kind":"rect","role":"meta"}],
+  [{"id":"p","kind":"polyline","role":"meta","visible":false}],
+  [{"id":"h","kind":"rect","visible":false}],
+  [{"id":"m","kind":"rect","role":"meta"},{"id":"p","kind":"polyline","visible":false}]
+]

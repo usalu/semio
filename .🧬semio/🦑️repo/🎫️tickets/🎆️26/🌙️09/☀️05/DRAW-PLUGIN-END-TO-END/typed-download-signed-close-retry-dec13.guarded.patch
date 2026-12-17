@@ -1,0 +1,23 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/♻️guest-retirement/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/♻️guest-retirement/🟦️.ts
+@@ -33,7 +33,8 @@
+         assertRetained,
+         true,
+       );
+-      for (let turn = 0; turn < DOCUMENT_BROWSER_ACTOR_RENDER_TURN_LIMIT; turn += 1) {
++      const maximumTurns = DOCUMENT_BROWSER_ACTOR_RENDER_TURN_LIMIT * (this.session.typedDownloads.size !== 0 ? 3 : 1);
++      for (let turn = 0; turn < maximumTurns; turn += 1) {
+         receipt = browserActorCloseReceipt(result, request, accepted);
+         if (this.hub.patches.captureUiPatch(result, lifetime) !== null || ((browserActorTurnResult(result).effects as readonly unknown[] | undefined)?.length ?? 0) !== 0) throw new Error("document browser actor: close emitted work");
+         if (receipt?.kind === "retired") {
+@@ -52,6 +53,10 @@
+         if (receipt !== null && receipt.kind !== "accepted") throw new Error("document browser actor: invalid close progress");
+         wipeBrowserActorValue(result);
+         result = await this.hub.lanes.invokePoll(child, [], null, assertRetained, true);
++        if ((turn + 1) % DOCUMENT_BROWSER_ACTOR_RENDER_TURN_LIMIT === 0 && turn + 1 < maximumTurns) {
++          await new Promise<void>(resolve => setTimeout(resolve, 0));
++          assertRetained();
++        }
+       }
+       return "unconfirmed";
+     } catch {

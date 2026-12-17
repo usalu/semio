@@ -205,6 +205,88 @@
       "result": "wait"
     }
   ],
+  "contractSelection": [
+    {
+      "id": "launched_repo_owns_disk_admission",
+      "program": "repo",
+      "hasStore": true,
+      "publication": "malformed",
+      "contract": "absent",
+      "expect": "proceed",
+      "readsPublication": 0,
+      "readsContract": 0
+    },
+    {
+      "id": "no_machine_store_needs_no_disk_warden",
+      "program": "python",
+      "hasStore": false,
+      "publication": "fresh",
+      "contract": "tuned",
+      "expect": "proceed",
+      "readsPublication": 0,
+      "readsContract": 0
+    },
+    {
+      "id": "no_warden_publication_preserves_natural_admission",
+      "program": "python",
+      "hasStore": true,
+      "publication": "absent",
+      "contract": "absent",
+      "expect": "proceed",
+      "readsPublication": 1,
+      "readsContract": 0
+    },
+    {
+      "id": "stale_warden_publication_preserves_natural_admission",
+      "program": "python",
+      "hasStore": true,
+      "publication": "stale",
+      "contract": "tuned",
+      "expect": "proceed",
+      "readsPublication": 1,
+      "readsContract": 0
+    },
+    {
+      "id": "malformed_publication_uses_retained_admission",
+      "program": "python",
+      "hasStore": true,
+      "publication": "malformed",
+      "contract": "matching",
+      "expect": "retained",
+      "readsPublication": 1,
+      "readsContract": 0
+    },
+    {
+      "id": "fresh_publication_with_the_exact_contract_waits_natively",
+      "program": "python",
+      "hasStore": true,
+      "publication": "fresh",
+      "contract": "matching",
+      "expect": "wait",
+      "readsPublication": 1,
+      "readsContract": 1
+    },
+    {
+      "id": "fresh_publication_with_no_live_contract_uses_retained_admission",
+      "program": "python",
+      "hasStore": true,
+      "publication": "fresh",
+      "contract": "absent",
+      "expect": "retained",
+      "readsPublication": 1,
+      "readsContract": 1
+    },
+    {
+      "id": "fresh_publication_with_a_tuned_live_policy_uses_retained_admission",
+      "program": "python",
+      "hasStore": true,
+      "publication": "fresh",
+      "contract": "tuned",
+      "expect": "retained",
+      "readsPublication": 1,
+      "readsContract": 1
+    }
+  ],
   "wait": [
     {
       "name": "at-floor",
@@ -231,22 +313,6 @@
       "expected": "waited",
       "notices": [
         "pending",
-        "done"
-      ]
-    },
-    {
-      "name": "image-recovers",
-      "host": [
-        100,
-        100
-      ],
-      "image": [
-        99,
-        100
-      ],
-      "expected": "waited",
-      "notices": [
-        "image-pending",
         "done"
       ]
     },
@@ -380,25 +446,6 @@
         }
       },
       "expected": 6442450944
-    },
-    {
-      "platform": "darwin",
-      "image": true,
-      "total": 10737418240,
-      "expected": 536870912
-    },
-    {
-      "platform": "darwin",
-      "image": true,
-      "total": 107374182400,
-      "override": {
-        "images": {
-          "hard": {
-            "percent": 2
-          }
-        }
-      },
-      "expected": 2147483648
     }
   ]
 }

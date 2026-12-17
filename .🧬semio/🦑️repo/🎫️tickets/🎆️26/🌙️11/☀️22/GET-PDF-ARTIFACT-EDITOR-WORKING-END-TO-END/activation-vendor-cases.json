@@ -1,0 +1,17 @@
+[
+  {
+    "name": "default",
+    "cut": null,
+    "expected": "shared"
+  },
+  {
+    "name": "cut",
+    "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "expected": "cut"
+  },
+  {
+    "name": "invalid-cut",
+    "cut": "wrong",
+    "expected": "reject"
+  }
+]

@@ -142,18 +142,45 @@ fn start_through_the_launcher(dashboard: &mut Dashboard, tui: &mut Tui, search: 
 }
 
 #[test]
-fn a_service_a_command_requires_starts_before_it_and_a_running_one_is_reused() {
-    let (mut dashboard, mut tui) = view();
-    start_through_the_launcher(&mut dashboard, &mut tui, "@fx/quiz:dev");
-    let ids: Vec<String> = spawned(&dashboard).into_iter().map(|(_, command)| command.command_id).collect();
-    assert_eq!(ids, ["@fx/hub:dev", "@fx/quiz:dev"]);
-    let (mut dashboard, mut tui) = view();
-    let mut hub = session("hub", label("dev", "hub", ""), SessionStatus::Running, None);
-    hub.command.command_id = "@fx/hub:dev".into();
-    dashboard.sessions.insert("hub".into(), hub);
-    start_through_the_launcher(&mut dashboard, &mut tui, "@fx/quiz:dev");
-    let ids: Vec<String> = spawned(&dashboard).into_iter().map(|(_, command)| command.command_id).collect();
-    assert_eq!(ids, ["@fx/quiz:dev"], "the running hub is reused, not started twice");
+fn the_launcher_preserves_required_services_for_daemon_readiness() {
+    let fixture: serde_json::Value = serde_json::from_str(
+        semio_framework_test_fixtures::fixture_text!("../../../../../🧪️tests/🧫️fixtures/🔎️launcher/service-readiness.json")
+    ).unwrap();
+    let launch = fixture["launch"].as_str().unwrap();
+    let service = fixture["service"].as_str().unwrap();
+    let registry = registry();
+    let dry_run = registry.launch_plan_json(&registry.resolve(launch, &Default::default()).unwrap());
+    assert_eq!(dry_run["commandId"], launch);
+    assert_eq!(dry_run["requires"].as_array().unwrap().len(), 1);
+    assert_eq!(dry_run["requires"][0]["commandId"], service);
+    assert_eq!(dry_run["requires"][0]["processes"][0]["ready"], fixture["serviceReady"]);
+    for case in fixture["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let (mut dashboard, mut tui) = view();
+        dashboard.link.online_for_test = case["online"].as_bool().unwrap();
+        dashboard.link.restoring = case["restoring"].as_bool().unwrap();
+        if !case["status"].is_null() {
+            let status = serde_json::from_value(case["status"].clone()).unwrap();
+            let mut observed = session("hub", label("dev", "hub", ""), status, None);
+            observed.command.command_id = service.into();
+            observed.ready_url = case["ready"].as_bool().unwrap().then(|| "http://localhost:3000".into());
+            dashboard.sessions.insert("hub".into(), observed);
+        }
+        start_through_the_launcher(&mut dashboard, &mut tui, launch);
+        let mut groups = dashboard.link.outbox.iter().map(|message| ("sent", message))
+            .chain(dashboard.link.pending.iter().map(|message| ("queued", message)))
+            .filter_map(|(channel, message)| match message {
+                ClientMsg::SpawnGroup { requires, members, .. } => Some((channel, requires, members)),
+                _ => None,
+            });
+        let (channel, requires, members) = groups.next().expect(name);
+        assert!(groups.next().is_none(), "{name}");
+        assert_eq!(channel, case["expected"].as_str().unwrap(), "{name}");
+        assert_eq!(requires.iter().map(|member| member.command.command_id.as_str()).collect::<Vec<_>>(), [service], "{name}");
+        assert_eq!(members.iter().map(|member| member.command.command_id.as_str()).collect::<Vec<_>>(), [launch], "{name}");
+        let ready = requires[0].command.ready.as_ref().expect(name);
+        assert_eq!(serde_json::json!({"port": ready.port, "path": ready.path}), fixture["serviceReady"], "{name}");
+    }
 }
 
 #[test]
@@ -276,7 +303,7 @@ fn the_launched_task_advertises_stop_through_pending_and_running() {
                 dashboard.input_mode = true;
                 press(&mut dashboard, &mut tui, &[ctrl('b'), key(binding.chars().next().unwrap())]);
                 assert!(dashboard.link.outbox.iter().any(|message| {
-                    matches!(message, ClientMsg::StopRun { session_id, pid: 42, started_ms: 1 } if session_id == &id)
+                    matches!(message, ClientMsg::TaskAction { session_id, action: dashboard_wire::ipc::TaskAction::Stop, .. } if session_id == &id)
                 }));
             }
         }

@@ -4,7 +4,7 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {createSlicePoolV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
-import {olderBusyServiceV1,reapStalePredecessorV1,supersededDrainDueV1} from "../../🏛️service/🌐️host/🟨️.mjs";
+import {olderBusyServiceV1,supersededDrainDueV1} from "../../🏛️service/🌐️host/🟨️.mjs";
 import {HOST_POLICY_V1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 import fixture from "./🔣️.json";
 
@@ -36,7 +36,7 @@ test("the older busy generation is the live earlier descriptor with running read
   expect(oracle.pid).toBe(fixture.expectedPid);
   expect(found?.pid).toBe(fixture.expectedPid);
   expect(olderBusyServiceV1({directory:"/unused",tag:fixture.tag,since:0,nowMs:0,identity,list:()=>fixture.descriptors.map(row=>row.name),read:name=>({...fixture.descriptors.find(row=>row.name===name)!,identity}),alive:()=>true})).toBeUndefined();
- }finally{db.close();}
+ }finally{}
 });
 
 test("a handover refuses the queued load with the typed error and leaves the running worker alone, and a restart after it is handed over too",async()=>{
@@ -83,7 +83,6 @@ test("the declared wait for a busy older generation outlasts the longest graph p
 
 
 test("held and predecessor heartbeats are not observed work, but a worker event is",async()=>{
- const db=new Database(":memory:"),oracle=db.query("select ?1 >= ?2 and ?3 > 0 and ?1-max(?2,?4) >= ?5 as drain");
  try{
   for(const {kind,observed:expected} of fixture.waitDecisions){
    const controller=new AbortController(),seen:{key:string;observed:unknown}[]=[];
@@ -91,8 +90,7 @@ test("held and predecessor heartbeats are not observed work, but a worker event 
    const run=waitingFixture.pool.run({root:"/tmp/hold-"+kind},{signal:controller.signal,onProgress:(_ms:number,detail:any,observed:unknown)=>{if(detail?.decision)seen.push({key:detail.decision.key,observed});}}).catch(()=>undefined);
    try{
     await wait(100);const waits=seen.filter(row=>row.key===kind);expect(waits.length).toBeGreaterThan(1);expect(waits.every(row=>row.observed===expected)).toBe(true);
-    const input={supersededSinceMs:0,nowMs:1000,lastProgressMs:0,connections:1,inFlight:1,graceMilliseconds:0,stallMilliseconds:1000};
-    expect(supersededDrainDueV1(input)).toBe(Boolean((oracle.get(1000,0,1,0,1000) as {drain:number}).drain));
+    expect(supersededDrainDueV1({supersededSinceMs:0,nowMs:1000,connections:1,inFlight:1,graceMilliseconds:0})).toBe(false);
    }finally{controller.abort(new Error("stop"));await run;await waitingFixture.pool.close();}
   }
   const workerFixture=harness(),seen:unknown[]=[];
@@ -100,20 +98,18 @@ test("held and predecessor heartbeats are not observed work, but a worker event 
   try{
    const worker=(await workerFixture.next(1))!;worker.emit("message",{type:"progress",phase:"reading",done:1,total:2});await wait(80);
    expect(seen).toContain(true);
-   expect(supersededDrainDueV1({supersededSinceMs:0,nowMs:1000,lastProgressMs:900,connections:1,inFlight:1,graceMilliseconds:0,stallMilliseconds:1000})).toBe(false);
+   expect(supersededDrainDueV1({supersededSinceMs:0,nowMs:1000,connections:1,inFlight:1,graceMilliseconds:0})).toBe(false);
    worker.emit("message",{type:"done",graph:{ok:true}});await run;
   }finally{await workerFixture.pool.close();}
  }finally{db.close();}
 });
 
-test("a busy predecessor whose progress stamp stopped advancing is declared dead within the stale bound, reaped by identity, and no longer waited for",()=>{
+test("a busy predecessor whose progress stamp stopped advancing is reported as stuck within the stale bound and still waited for, never ended",()=>{
  expect(HOST_POLICY_V1.predecessorStaleMilliseconds).toBeLessThanOrEqual(60000);
- const row={name:"host-aaaaaaaaaaaa.json",pid:41,startMs:5000,startedAt:1,busy:1,identity},now=1_000_000,killed:number[]=[],removed:string[]=[],reaped:string[]=[];
- const list=()=>[row.name],alive=(pid:number,startMs?:number)=>pid===41&&startMs===5000;
- const reap=(other:Record<string,unknown>,name:string)=>{reapStalePredecessorV1(other,name,{directory:"/d",alive,kill:pid=>killed.push(pid),remove:file=>removed.push(file),log:(_event,detail)=>reaped.push(detail)});};
- expect(olderBusyServiceV1({directory:"/d",tag:"bbbbbbbbbbbb",since:10,identity,list,read:()=>({...row,progressAt:now-30000}),alive,nowMs:now,reap})?.pid,"fresh progress keeps the wait").toBe(41);
- expect(killed).toEqual([]);
- expect(olderBusyServiceV1({directory:"/d",tag:"bbbbbbbbbbbb",since:10,identity,list,read:()=>({...row,progressAt:now-61000}),alive,nowMs:now,reap}),"a silent busy host is stale").toBeUndefined();
- expect(killed).toEqual([41]);expect(removed).toEqual(["/d/host-aaaaaaaaaaaa.json"]);expect(reaped).toEqual(["41"]);
- expect(olderBusyServiceV1({directory:"/d",tag:"bbbbbbbbbbbb",since:10,identity,list,read:()=>({...row,startedAt:now-61000}),alive,nowMs:now}),"no stamp at all counts from the start time").toBeUndefined();
+ const row={name:"host-aaaaaaaaaaaa.json",pid:41,startMs:5000,startedAt:1,busy:1,identity},now=1_000_000,stuck:string[]=[];
+ const list=()=>[row.name],alive=(pid:number,startMs?:number)=>pid===41&&startMs===5000,report=(other:Record<string,unknown>)=>{stuck.push(String(other.pid));};
+ expect(olderBusyServiceV1({directory:"/d",tag:"bbbbbbbbbbbb",since:10,identity,list,read:()=>({...row,progressAt:now-30000}),alive,nowMs:now,stuck:report})?.pid,"fresh progress keeps the wait").toBe(41);
+ expect(stuck).toEqual([]);
+ expect(olderBusyServiceV1({directory:"/d",tag:"bbbbbbbbbbbb",since:10,identity,list,read:()=>({...row,progressAt:now-61000}),alive,nowMs:now,stuck:report})?.pid,"a silent busy host is reported and still waited for").toBe(41);
+ expect(stuck).toEqual(["41"]);
 });

@@ -1,0 +1,47 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/receipt.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/receipt.rs
+@@ -47,12 +47,22 @@
+  }
+  pub fn receiver_is_empty(&self)->bool{self.receiver.as_ref().is_none_or(SharedRequestReceiver::terminal_is_empty)}
+  pub fn receiver_is_pending(&self)->bool{self.receiver.as_ref().is_some_and(SharedRequestReceiver::is_pending)}
+- pub fn cancel_demand(&self)->RetirementDemand{RetirementDemand{copy_bytes:std::mem::size_of::<Option<semio_framework_value::retained_clone::OriginalSourceTurnIssuerIdentity>>(),depth:1,..Default::default()}}
++ pub fn cancel_demand(&self)->RetirementDemand{RetirementDemand{copy_bytes:std::mem::size_of::<Option<semio_framework_value::retained_clone::OriginalSourceTurnIssuerIdentity>>().max(std::mem::size_of::<Option<semio_plugin::reserved_blob_pages::exchange::Cancel<semio_plugin::reserved_blob_pages::RequestCancellationIdentity>>>()),depth:1,..Default::default()}}
+  pub fn request_cancel(&self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   let receiver=self.receiver.as_ref().ok_or_else(||ValueError::invariant("cancelled page receiver is absent"))?;if !receiver.is_pending(){return Ok(true)}let demand=self.cancel_demand();let grant=cx.retained_grant();
+   if cx.retirement_should_yield()||cx.fuel_remaining()==0||!semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand){return Ok(false)}
+-  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|receiver.request_cancel(effect))? else{return Ok(false)};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let step=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(step.progress())?;Ok(!receiver.is_pending())
++  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|receiver.request_cancel(effect))? else{return Ok(false)};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let step=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(step.progress())?;Ok(matches!(step,semio_framework_value::RetainedCloneStep::Complete(_)))
+  }
++ pub fn mark_cancel(&self,port:&ReservedBlobPageExchange,dispatch:&VerifiedDispatch,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
++  let receiver=self.receiver.as_ref().ok_or_else(||ValueError::invariant("cancelled page receiver is absent"))?;
++  if receiver.cancellation_requested()!=Some(true){return Ok(())}
++  let grant=cx.retained_grant();if cx.retirement_should_yield()||cx.fuel_remaining()==0{return Ok(())}
++  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|receiver.cancellation_identity(effect))? else{return Ok(())};
++  cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let Some((identity,progress))=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))? else{return Ok(())};cx.consume_retained(progress)?;
++  let grant=cx.retained_grant();let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|port.mark_cancel(self.scope,identity,dispatch,effect).result)? else{return Ok(())};
++  cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;Ok(())
++ }
++ pub fn cancellation_requested(&self)->Option<bool>{self.receiver.as_ref()?.cancellation_requested()}
+  pub fn receiver_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{self.receiver.as_ref().map_or(Ok(Default::default()),|receiver|receiver.close_demands(body))}
+  pub fn reply_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{self.retirement.next_owner_demands::<Vec<u8>>(self.reply.is_some(),&None,body)}
+  pub fn has_receiver(&self)->bool{self.receiver.is_some()}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/blob_flow.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/blob_flow.rs
+@@ -90,7 +90,7 @@
+  pub fn terminal_is_empty(&self)->bool{self.owner.closing&&self.owner.port.is_none()&&self.owner.raster.is_none()&&self.owner.chain.is_none()&&self.owner.cursor.is_none()&&self.owner.page.retained_bytes().terminal_is_empty()&&self.owner.copy.is_none()&&self.owner.host_page.is_none()&&self.owner.returned.is_none()&&self.transfer.is_none()&&self.retirement.is_done()&&self.source_close.is_none()&&self.root.is_none()&&self.root_output.is_none()&&self.host_close.is_empty()&&self.cancel_root.is_none()&&self.root_close.is_empty()}
+  pub fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
+   let copy=|bytes|RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};
+-  if let Some(transfer)=self.transfer.as_ref(){let receipt=transfer.receipt_ref();if transfer.has_request(){return Ok(copy(std::mem::size_of::<semio_plugin::reserved_blob_pages::exchange::PageRequest>()))}let port=self.owner.port.as_ref().ok_or_else(||ValueError::invariant("page port disappeared during close"))?;if !port.terminal_is_empty(){if receipt.has_receiver(){if receipt.receiver_is_pending(){return Ok(receipt.cancel_demand())}if !receipt.receiver_is_empty(){return receipt.receiver_demand(body)}return Ok(copy(std::mem::size_of::<PageScope>()))}return Ok(copy(std::mem::size_of::<semio_plugin::reserved_blob_pages::exchange::PageRequest>().max(std::mem::size_of::<semio_plugin::reserved_blob_pages::SharedRequestReceiver>())))}if !receipt.receiver_is_empty(){return receipt.receiver_demand(body)}if !receipt.terminal_is_empty(){return receipt.reply_demand(body)}return Ok(copy(std::mem::size_of::<Option<PageTransfer>>()))}
++  if let Some(transfer)=self.transfer.as_ref(){let receipt=transfer.receipt_ref();if transfer.has_request(){return Ok(copy(std::mem::size_of::<semio_plugin::reserved_blob_pages::exchange::PageRequest>()))}let port=self.owner.port.as_ref().ok_or_else(||ValueError::invariant("page port disappeared during close"))?;if !port.terminal_is_empty(){if receipt.has_receiver(){if receipt.receiver_is_pending(){return Ok(receipt.cancel_demand())}if !receipt.receiver_is_empty(){return receipt.receiver_demand(body)}return Ok(copy(std::mem::size_of::<PageScope>()+std::mem::size_of::<Option<semio_plugin::reserved_blob_pages::exchange::Cancel<semio_plugin::reserved_blob_pages::RequestCancellationIdentity>>>()))}return Ok(copy(std::mem::size_of::<semio_plugin::reserved_blob_pages::exchange::PageRequest>().max(std::mem::size_of::<semio_plugin::reserved_blob_pages::SharedRequestReceiver>())))}if !receipt.receiver_is_empty(){return receipt.receiver_demand(body)}if !receipt.terminal_is_empty(){return receipt.reply_demand(body)}return Ok(copy(std::mem::size_of::<Option<PageTransfer>>()))}
+   if self.owner.host_page.is_some()||!self.host_close.is_empty(){return self.host_close.next_owner_demands::<Vec<u8>>(self.owner.host_page.is_some(),&None,body)}
+   if !self.retirement.is_done(){return self.retirement.close_demand(&self.owner,body)}
+   if let Some(close)=self.source_close.as_ref(){if !close.terminal_is_empty(){return close.next_demand(body)}return Ok(copy(std::mem::size_of_val(&self.source_close)))}
+@@ -107,7 +107,7 @@
+    let port=self.owner.port.as_ref().ok_or_else(||ValueError::invariant("page port disappeared during close"))?;
+    if transfer.has_request(){transfer.take_reclaimed(&mut self.owner.host_page,&self.guard,cx)?;return Ok(false)}
+    if !port.terminal_is_empty(){
+-    if transfer.receipt().has_receiver(){let receipt=transfer.receipt();if receipt.receiver_is_pending(){receipt.request_cancel(cx)?;}else if !receipt.receiver_is_empty(){receipt.close_receiver(cx)?;}else{receipt.abandon(port,&dispatch,cx)?;}return Ok(false)}
++    if transfer.receipt().has_receiver(){let receipt=transfer.receipt();if receipt.receiver_is_pending(){match port.cancel_marked(receipt.scope()){None|Some(true)=>return Ok(false),Some(false)=>{}}if receipt.request_cancel(cx)?{receipt.mark_cancel(port,&dispatch,cx)?;}}else if !receipt.receiver_is_empty(){match receipt.cancellation_requested(){None=>return Ok(false),Some(true)=>match port.cancel_marked(receipt.scope()){None=>return Ok(false),Some(false)=>{receipt.mark_cancel(port,&dispatch,cx)?;return Ok(false)},Some(true)=>{}},Some(false)=>{}}if !port.cancel_drained(receipt.scope()){return Ok(false)}receipt.close_receiver(cx)?;}else{receipt.abandon(port,&dispatch,cx)?;}return Ok(false)}
+     if transfer.reclaim_queued(port,&self.guard,cx)?{return Ok(false)}
+     transfer.receipt().take_receiver_for_close(port,&dispatch,cx)?;return Ok(false)
+    }

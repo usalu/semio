@@ -202,30 +202,70 @@ fn original_completed_result_preserves_refused_donor_and_redispatch_occupancy(){
 
 #[test]
 fn retained_request_is_send_preserves_original_body_and_requires_funded_close() {
-    use semio_framework_job::{OriginalJobFixtureCaller, OperationId, Generation, RetainedCloneGrant, RetainedCloneProgress};
     fn is_send<T: Send>() {}
     is_send::<SharedRequestReceiver>();
     let law: serde_json::Value = serde_json::from_str(include_str!("retained.json")).unwrap();
+    for kind in law["completionKinds"].as_array().unwrap() {
+        retained_request_receipt_law(&law, kind == "document-original");
+    }
+}
+
+fn retained_request_receipt_law(law: &serde_json::Value, document_original: bool) {
+    use semio_framework_job::{OriginalJobFixtureCaller, OperationId, Generation, RetainedCloneGrant, RetainedCloneProgress};
     let registry = RequestRegistry::new();
     let grant=RetainedCloneGrant { maximum_items: 100000, maximum_copy_bytes: 1<<20, maximum_capacity_bytes: 1<<20, maximum_release_bytes: 1<<20, maximum_depth: 128 };
     let mut caller=OriginalJobFixtureCaller::admit(OperationId(773), Generation(1), grant, semio_framework_job::logical_now_us, u64::MAX, 100000);
-    let mut receiver=registry.for_instance(law["instance"].as_u64().unwrap() as u32).request_retained(futures_test_waker().clone(), |req| Effect::LinkResolve { req, link: "weather-head".into() }).unwrap();
-    let effects=registry.drain();
-    assert!(matches!(&effects[0],Effect::LinkResolve{req,link} if req.0==1 && link=="weather-head"));
-    assert_eq!(registry.pending_instance(RequestId(1)), Some(73));
+    let instance = law["instance"].as_u64().unwrap() as u32;
+    let mut receiver = if document_original {
+        let host = crate::Host::new(registry.for_instance(instance)).retained_original_host();
+        std::thread::spawn(move || {
+            host.original_open_retained("document".into(), "weather-head".into(), [1; 32], futures_test_waker().clone())
+        }).join().unwrap().unwrap()
+    } else {
+        registry.for_instance(instance).request_retained(futures_test_waker().clone(), |req| Effect::LinkResolve { req, link: "weather-head".into() }).unwrap()
+    };
+    let id = RequestId(1);
+    let identity = receiver.original_open_identity();
+    assert_eq!(identity.is_some(), document_original);
+    if let Some(identity) = identity {
+        assert!(identity.matches_receipt(id.0));
+        assert!(!identity.matches_receipt(id.0 + 1));
+    }
+    let effects = registry.drain();
+    assert!(matches!(effects.as_slice(), [Effect::LinkResolve { req, .. } | Effect::DocumentOriginalOpen { req, .. }] if *req == id));
+    assert_eq!(registry.pending_instance(id), (!document_original).then_some(instance));
+    assert_eq!(registry.original_pending_instance(id), document_original.then_some(instance));
     assert!(receiver.is_pending());
-    let mut body=Some(Ok(law["body"].as_str().unwrap().as_bytes().to_vec()));
-    let pointer=body.as_ref().unwrap().as_ref().unwrap().as_ptr();
-    assert!(!registry.resolve_original(RequestId(2),&mut body));
-    assert_eq!(body.as_ref().unwrap().as_ref().unwrap().as_ptr(),pointer);
-    assert!(registry.resolve_original(RequestId(1),&mut body));
+    let mut body = Some(Ok(law["body"].as_str().unwrap().as_bytes().to_vec()));
+    let pointer = body.as_ref().unwrap().as_ref().unwrap().as_ptr();
+    assert!(!registry.resolve_original(RequestId(2), &mut body));
+    if document_original {
+        assert!(!registry.resolve_original(id, &mut body));
+        assert_eq!(body.as_ref().unwrap().as_ref().unwrap().as_ptr(), pointer);
+        assert!(registry.resolve_document_original(id, &mut body));
+        registry.release_completed(id);
+        assert_eq!(registry.instance_of(id), Some(instance));
+        registry.release_document_original(id);
+    } else {
+        assert!(!registry.resolve_document_original(id, &mut body));
+        assert_eq!(body.as_ref().unwrap().as_ref().unwrap().as_ptr(), pointer);
+        assert!(registry.resolve_original(id, &mut body));
+        registry.release_document_original(id);
+        assert_eq!(registry.instance_of(id), Some(instance));
+        registry.release_completed(id);
+    }
     assert!(body.is_none());
-    registry.release_completed(RequestId(1));
+    assert_eq!(registry.instance_of(id), None);
     let zero=RetainedCloneGrant { maximum_items:0, maximum_copy_bytes:0, maximum_capacity_bytes:0, maximum_release_bytes:0, maximum_depth:0 };
     let (none,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn(zero,|cx|receiver.take_original(cx)).unwrap());
     assert!(none.is_none());
     assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
-    let mut result=caller.turn(grant,|cx|receiver.take_original(cx)).unwrap().unwrap().unwrap();
+    let received = if document_original {
+        caller.retirement_turn(grant, |cx| receiver.take_original_for_retirement(cx))
+    } else {
+        caller.turn(grant, |cx| receiver.take_original(cx))
+    };
+    let mut result = received.unwrap().unwrap().unwrap();
     assert_eq!(result.as_ptr(),pointer);
     assert_eq!(result,law["body"].as_str().unwrap().as_bytes());
     result.clear();

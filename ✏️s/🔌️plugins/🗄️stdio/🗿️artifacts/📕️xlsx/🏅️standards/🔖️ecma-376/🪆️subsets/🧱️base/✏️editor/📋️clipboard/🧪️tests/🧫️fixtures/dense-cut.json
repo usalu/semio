@@ -1,0 +1,13 @@
+{
+  "selected": [
+    "rId1!B1",
+    "rId1!B2"
+  ],
+  "worksheet": "Sheet1",
+  "dependent": {
+    "row": 3,
+    "column": 1,
+    "value": 0
+  },
+  "mutationCount": 2
+}

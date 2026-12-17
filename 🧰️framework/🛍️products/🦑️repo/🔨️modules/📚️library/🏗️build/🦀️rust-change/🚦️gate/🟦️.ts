@@ -47,7 +47,7 @@ const progress=/^\s*(Compiling|Checking|Fresh|Finished|Downloaded|Downloading|Lo
 const skipped=(name:string,limits:RustPolicyV1):boolean=>limits.excludedSegments.includes(name);
 
 /** 📚️ Reads the Rust sources of the crates of a checkout lazily: the text of all files of a crate (target folders skipped), the items and glob re-exports of the files dependants can see (not `tests`, `benches`, `examples`); each crate once. */
-export function rustSourcePortV1(root:string,graph:RustGraphV1,limits:RustPolicyV1=rules):RustSourcePortV1{
+export function rustSourcePortV1(root:string,graph:RustGraphV1,limits:RustPolicyV1=rules,retainSources=true):RustSourcePortV1{
  const files=new Map<string,readonly Readonly<{relative:string;text:string}>[]>(),surfaces=new Map<string,Readonly<{items:readonly RustItemV1[];globs:readonly string[]}>>();
  const load=(crate:string):readonly Readonly<{relative:string;text:string}>[]=>{
   const cached=files.get(crate);
@@ -64,7 +64,7 @@ export function rustSourcePortV1(root:string,graph:RustGraphV1,limits:RustPolicy
    }
   };
   if(dir!==undefined)for(const start of [dir,...[...graph.owners].filter(([directory,owner])=>owner===crate&&directory!==dir).map(([directory])=>directory).sort()])walk(start,start);
-  files.set(crate,rows);
+  if(retainSources)files.set(crate,rows);
   return rows;
  };
  const surface=(crate:string)=>{

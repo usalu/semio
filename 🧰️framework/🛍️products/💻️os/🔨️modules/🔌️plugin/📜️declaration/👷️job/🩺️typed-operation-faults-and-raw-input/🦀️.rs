@@ -2,72 +2,10 @@
 
 use super::*;
 
-pub const TYPED_OPERATION_FAULT_BYTES: usize = 480;
-
-pub const TYPED_OPERATION_FAULT_PAGE_BYTES: usize = TYPED_OPERATION_FAULT_BYTES;
-
-/// 🧾️ Decodes the canonical bounded Fault carried by one typed-operation result page.
-pub fn decode_typed_operation_fault_page(bytes: &[u8]) -> Fault {
-    semio_framework_diagnostic::try_decode_fault_bytes(bytes).unwrap_or_else(|| Fault::new(FaultOrigin::Framework, "interactive-job.app-owned-output", String::from_utf8_lossy(bytes)))
-}
-
-#[derive(Clone,Copy)]
-pub struct ArtifactBoundedToolFault {
-    pub bytes: [u8; TYPED_OPERATION_FAULT_BYTES],
-    pub len: usize,
-}
-
-impl ArtifactBoundedToolFault {
-    /// 🧾️ Retains a terminal job fault's detail bytes (bounded) so the publication that follows
-    /// a cancelled lease reports the real cause instead of a generic cancellation.
-    pub fn from_payload(detail: &semio_framework_job_payload::RetainedJobPayload) -> Self {
-        let mut bounded = Self { bytes: [0; TYPED_OPERATION_FAULT_BYTES], len: 0 };
-        for page in 0..detail.page_count() {
-            let Some(bytes) = detail.page(page) else { break };
-            for byte in bytes {
-                if bounded.len == bounded.bytes.len() {
-                    return bounded;
-                }
-                bounded.bytes[bounded.len] = *byte;
-                bounded.len += 1;
-            }
-        }
-        bounded
-    }
-
-    /// 🧾️ Recovers the canonical reducer refusal before retaining its bounded publication frame.
-    fn from_retained_fault(detail: &semio_framework_job_payload::RetainedJobPayload) -> Self {
-        let payload = Self::from_payload(detail);
-        let fault = reducer_fault_of_detail(payload.as_bytes()).unwrap_or_else(|| Fault::new(FaultOrigin::Framework, "interactive-job.app-owned-output", String::from_utf8_lossy(payload.as_bytes())));
-        Self::from_fault(&fault)
-    }
-
-    pub(crate) fn from_inline_report(bytes:[u8;480],len:usize)->Self{Self{bytes,len}}
-    pub fn from_fault(fault: &Fault) -> Self {
-        let encoded = semio_framework_diagnostic::encode_fault_bytes_bounded(fault, TYPED_OPERATION_FAULT_BYTES).unwrap_or_else(|| {
-            semio_framework_diagnostic::encode_fault_bytes(&Fault::new(FaultOrigin::Framework, "interactive-job.fault-capacity", "the typed operation fault exceeded its bounded result page").with_retained_progress(fault.retained_progress()))
-        });
-        let mut bounded = Self { bytes: [0; TYPED_OPERATION_FAULT_BYTES], len: encoded.len() };
-        bounded.bytes[..encoded.len()].copy_from_slice(&encoded);
-        bounded
-    }
-
-    pub fn into_fault(self) -> Fault {
-        decode_typed_operation_fault_page(&self.bytes[..self.len])
-    }
-
-    /// 🧾️ Copies the canonical Fault wire into the result page that crosses the app frame.
-    pub fn framed_page_bytes(&self, buffer: &mut [u8; TYPED_OPERATION_FAULT_PAGE_BYTES]) -> usize {
-        buffer[..self.len].copy_from_slice(&self.bytes[..self.len]);
-        self.len
-    }
-
-    pub fn as_bytes(&self) -> &[u8] {
-        &self.bytes[..self.len]
-    }
-}
-
-semio_framework_value::artifact_retire_leaf!(ArtifactBoundedToolFault);
+pub use semio_plugin_decl_tool_records::{
+    ArtifactBoundedToolFault, TYPED_OPERATION_FAULT_BYTES, TYPED_OPERATION_FAULT_PAGE_BYTES,
+    decode_typed_operation_fault_page,
+};
 
 #[derive(semio_framework_value::RetireOwned)]
 pub enum ArtifactToolCompletionValue<A: ArtifactApp> {
@@ -79,27 +17,7 @@ pub enum ArtifactToolCompletionValue<A: ArtifactApp> {
 
 pub use semio_framework_actor::typed_operation_page::TypedOperationResultLane;
 
-pub(crate) struct OriginalAuthoringEffect {
-    pub(super) receipt: Option<semio_framework_value::native_encoding::NativeEncodeContinuation>,
-    pub token: semio_framework_job::CancelToken,
-    pub(super) publication: PublicationClaimHandle,
-    pub(super) progress: semio_framework_value::native_encoding::NativeEncodeProgress,
-}
-
-impl OriginalAuthoringEffect {
-    pub(super) fn run<T>(&mut self, operation: impl FnOnce(&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<T, Fault>) -> Result<T, Fault> {
-        let Self { receipt, token, publication, progress } = self;
-        let original = receipt.take().ok_or_else(|| plugin_sdk_fault("app-owned effect lacks its original authoring receipt"))?;
-        let mut observed = *progress;
-        let mut observer = |next: semio_framework_value::native_encoding::NativeEncodeProgress| { observed = next; !token.is_cancelled_now() && !publication.is_cancelled() };
-        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::resume(original, &mut observer as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>);
-        let result = operation(&mut identity);
-        *receipt = Some(identity.pause().map_err(|error| plugin_sdk_fault(error.to_string()))?);
-        drop(observer);
-        *progress = observed;
-        result
-    }
-}
+pub use semio_plugin_decl_tool_records::OriginalAuthoringEffect;
 
 /// 📬️ Operation-owned completion cell shared by an app factory's job and the exact framework
 /// commit path. It is single-assignment and consumed exactly once after freshness validation.

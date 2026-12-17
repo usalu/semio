@@ -1,0 +1,304 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:shared-worktree:topology:watchdog:v1",
+  "title": "Root-level liveness watchdog of a fleet worker",
+  "description": "Every `intervalSeconds` a root service runs the declared probes, each in a child with a hard `probeTimeoutSeconds` limit (a probe that does not answer is failed): `exec` (start a trivial process), `home` (stat the worker home), `worktree` (stat the worktree root), `state` (create, fsync and delete a file in the state directory of the worker), `ssh` (the sshd of the machine sends its banner; judged only after it did once). A tick is failed when any probe failed. After `failureThreshold` consecutive failed ticks that span `windowSeconds` the decision is `evidence` (capture diagnostics into the evidence directory, rotated to `evidenceKeep` captures); the next failed tick decides `detach` (a second evidence capture before the reboot); when `graceSeconds` after that the probes still fail the decision is `reboot`, unless `maxReboots` reboots happened within `rebootWindowSeconds`: then it is `rate-limited` once (evidence again, the machine stays up) and a later reboot waits until a slot of the window is free. Ticks within `bootGraceSeconds` of the boot are never counted. One decision is implemented in sh (macOS, Linux), PowerShell (Windows) and TypeScript (tests, tooling); they answer every step of `fixture` (the tests) alike. The shell reads `limits` and `paths` with a line-oriented reader: one key per line, key names unique in the file, numbers and strings without escapes (macOS and Linux values).",
+  "type": "object",
+  "definitions": {
+    "Limits": {
+      "type": "object",
+      "required": [
+        "intervalSeconds",
+        "probeTimeoutSeconds",
+        "failureThreshold",
+        "windowSeconds",
+        "graceSeconds",
+        "bootGraceSeconds",
+        "maxReboots",
+        "rebootWindowSeconds",
+        "commandSeconds",
+        "evidenceKeep",
+        "evidenceMaxBytes",
+        "logMaxBytes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "intervalSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "probeTimeoutSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "failureThreshold": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "windowSeconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "graceSeconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bootGraceSeconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxReboots": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rebootWindowSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "commandSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "evidenceKeep": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "evidenceMaxBytes": {
+          "type": "integer",
+          "minimum": 1024
+        },
+        "logMaxBytes": {
+          "type": "integer",
+          "minimum": 1024
+        }
+      }
+    },
+    "Policy": {
+      "type": "object",
+      "required": [
+        "version",
+        "limits",
+        "probes",
+        "paths",
+        "labels",
+        "texts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "limits": {
+          "$ref": "#/definitions/Limits"
+        },
+        "probes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "exec",
+              "home",
+              "worktree",
+              "state",
+              "ssh"
+            ]
+          }
+        },
+        "paths": {
+          "type": "object",
+          "required": [
+            "macosProgram",
+            "macosState",
+            "macosEvidence",
+            "linuxProgram",
+            "linuxState",
+            "linuxEvidence",
+            "windowsProgram",
+            "windowsState",
+            "windowsEvidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "macosProgram": {
+              "type": "string"
+            },
+            "macosState": {
+              "type": "string"
+            },
+            "macosEvidence": {
+              "type": "string"
+            },
+            "linuxProgram": {
+              "type": "string"
+            },
+            "linuxState": {
+              "type": "string"
+            },
+            "linuxEvidence": {
+              "type": "string"
+            },
+            "windowsProgram": {
+              "type": "string"
+            },
+            "windowsState": {
+              "type": "string"
+            },
+            "windowsEvidence": {
+              "type": "string"
+            }
+          }
+        },
+        "labels": {
+          "type": "object",
+          "required": [
+            "macosLabel",
+            "linuxService",
+            "windowsTask"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "macosLabel": {
+              "type": "string"
+            },
+            "linuxService": {
+              "type": "string"
+            },
+            "windowsTask": {
+              "type": "string"
+            }
+          }
+        },
+        "texts": {
+          "type": "object",
+          "required": [
+            "enEvidence",
+            "enDetach",
+            "enReboot",
+            "enRateLimited",
+            "deEvidence",
+            "deDetach",
+            "deReboot",
+            "deRateLimited"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "enEvidence": {
+              "type": "string"
+            },
+            "enDetach": {
+              "type": "string"
+            },
+            "enReboot": {
+              "type": "string"
+            },
+            "enRateLimited": {
+              "type": "string"
+            },
+            "deEvidence": {
+              "type": "string"
+            },
+            "deDetach": {
+              "type": "string"
+            },
+            "deReboot": {
+              "type": "string"
+            },
+            "deRateLimited": {
+              "type": "string"
+            }
+          },
+          "description": "Log lines in English and German; placeholders {seconds}, {directory}, {count}, {hours}."
+        }
+      }
+    },
+    "Action": {
+      "enum": [
+        "none",
+        "evidence",
+        "detach",
+        "reboot",
+        "rate-limited"
+      ]
+    },
+    "Step": {
+      "type": "object",
+      "required": [
+        "at",
+        "uptime",
+        "failed",
+        "action"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Seconds since the epoch of the tick."
+        },
+        "uptime": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Seconds since the boot."
+        },
+        "failed": {
+          "type": "boolean",
+          "description": "Whether any probe of the tick failed."
+        },
+        "action": {
+          "$ref": "#/definitions/Action"
+        }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "required": [
+        "name",
+        "limits",
+        "reboots",
+        "steps"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "limits": {
+          "type": "object",
+          "description": "Limits that replace those of the policy for this case."
+        },
+        "reboots": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "Epoch seconds of reboots that the watchdog did before the first step."
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Step"
+          }
+        }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "required": [
+        "version",
+        "cases"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Case"
+          }
+        }
+      }
+    }
+  }
+}

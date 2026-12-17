@@ -1,0 +1,154 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "holder": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "access": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "rebuildMs": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "digests": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "holder",
+                "access",
+                "digests"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "blobs": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "size": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "freeable": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "size",
+                "freeable"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "need": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "floors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "pinned": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "window": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "expected": {
+            "type": "object",
+            "properties": {
+              "entries": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "digests": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "freedBytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "protectedEntries": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "entries",
+              "digests",
+              "freedBytes",
+              "protectedEntries"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "name",
+          "entries",
+          "blobs",
+          "need",
+          "floors",
+          "pinned",
+          "window",
+          "expected"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "version",
+    "cases"
+  ],
+  "additionalProperties": false
+}

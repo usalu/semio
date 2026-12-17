@@ -1,0 +1,7 @@
+# Replica Freshness Audit
+
+Read-only status reports g1-m18 running PID 90928, store reachable, 876491 incoming events and unknown outgoing count. The origin remains retired by g1-server and the daemon applies and publishes nothing. Its status record says fresh and an older converge record says converged; neither establishes tree convergence. The shared-source manifest is unverified and 4899 overwritten files are retained under the local lost directory.
+
+Read-only run 20261213T124318688Z-93020-ywf3ay read the own-origin store attestation: publishCode 2, code 5b809c526004dc070e57034c24685b2e7561d4142696ac8acb02e93d4dc6289e, wall time 17 seconds before observation. The status health code matches that digest and reports the daemon alive. This meets the retirement note level-2 advertisement but does not prove complete tree freshness, absence of unpublished work, or permission to re-admit.
+
+The supported non-mutating comparisons are repo replica verify --json and the documented repo replica join --adopt --dry-run. The latter reports matching, local edits, stale files, conflicts and evidence, without changing names or files; its appropriateness for an already joined retired origin should be checked, and both operations may scan a large tree and store. They were not launched. Preserve the retirement and local state, inspect the preview and conflict/lost evidence with the replica owner, and agree a recovery procedure that keeps both versions. Actual adoption, applying queued events, or undoing retirement are mutating steps and were not performed.

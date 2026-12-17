@@ -18,7 +18,15 @@ def weight(subject):
 
 def hard(host):
     swap = host.get("swapUsedMegabytes")
-    return host["pressure"] != "normal" and swap is not None and swap >= host["totalMegabytes"] * POLICY["memorySwapHardBasisPoints"] // 10000
+    if host["pressure"] == "normal" or swap is None or swap < host["totalMegabytes"] * POLICY["memorySwapHardBasisPoints"] // 10000:
+        return False
+    live = (
+        (host.get("swapOutMegabytesPerSecond") or 0) >= POLICY["memoryChurnMegabytesPerSecond"]
+        or (host.get("swapGrowthMegabytesPerMinute") or 0) >= POLICY["memoryGrowthMegabytesPerMinute"]
+        or (host.get("compressedGrowthMegabytesPerMinute") or 0) >= POLICY["memoryGrowthMegabytesPerMinute"]
+    )
+    ours = host.get("compressedOwnedMegabytes")
+    return live or ours is None or ours * 10000 >= ((host.get("compressedMegabytes") or 0) + swap) * POLICY["memorySwapHardOwnedShareBasisPoints"]
 
 
 def active(host):

@@ -1,0 +1,57 @@
+--- a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs
+@@ -35,8 +35,8 @@
+ const ZIGZAG:[usize;64]=[0,1,8,16,9,2,3,10,17,24,32,25,18,11,4,5,12,19,26,33,40,48,41,34,27,20,13,6,7,14,21,28,35,42,49,56,57,50,43,36,29,22,15,23,30,37,44,51,58,59,52,45,38,31,39,46,53,60,61,54,47,55,62,63];
+ fn invalid(message:&'static str)->JpegDecodeError{JpegDecodeError::Invalid(message)}
+ #[derive(semio_framework_value::RetireOwned)]
+-struct Component {pub id:u8,pub h:usize,v:usize,quant:usize,cols:usize,rows:usize,actual_cols:usize,actual_rows:usize,coefficients:JpegPagedPlane<[i32;64],{usize::MAX}>,samples:Vec<u8>,predictor:i32,bands:[i8;64]}
+-impl Default for Component {fn default()->Self{Self{id:0,h:0,v:0,quant:0,cols:0,rows:0,actual_cols:0,actual_rows:0,coefficients:JpegPagedPlane::default(),samples:Vec::new(),predictor:0,bands:[-1;64]}}}
++struct Component {pub id:u8,pub h:usize,v:usize,quant:usize,cols:usize,rows:usize,actual_cols:usize,actual_rows:usize,coefficients:JpegPagedPlane<[i32;64],{usize::MAX}>,samples:plane::JpegPagedOctets,predictor:i32,bands:[i8;64]}
++impl Default for Component {fn default()->Self{Self{id:0,h:0,v:0,quant:0,cols:0,rows:0,actual_cols:0,actual_rows:0,coefficients:JpegPagedPlane::default(),samples:plane::JpegPagedOctets::default(),predictor:0,bands:[-1;64]}}}
+ #[derive(semio_framework_value::RetireOwned)]
+ struct Huffman {symbols:[u8;256],minimum:[i32;17],maximum:[i32;17],offset:[usize;17],valid:bool}
+ impl Default for Huffman {fn default()->Self{Self{symbols:[0;256],minimum:[0;17],maximum:[-1;17],offset:[0;17],valid:false}}}
+@@ -54,10 +54,10 @@
+  }
+  pub fn source(&self)->&S{&self.input.data}
+  pub fn progress(&self)->JpegDecodeProgress{JpegDecodeProgress{phase:self.phase,bytes:self.consumed,total_bytes:self.input.data.byte_len(),blocks:self.blocks,pixels:self.pixels,total_pixels:self.width*self.height,work:self.work,done:self.phase=="complete"}}
+- pub fn next_copy_byte_demand(&self)->usize{match self.phase{"complete"|"transferred"=>0,"allocate"=>size_of::<Vec<u8>>(),"initialize"=>{if self.initialize_at<self.component_count*2{let c=&self.components[self.initialize_at/2];if self.initialize_at%2==0{c.coefficients.next_demand().map_or(usize::MAX,|d|d.copy_bytes)}else{64.min(c.cols*c.rows*64-c.samples.len())}}else{256.min(self.width*self.height*4-self.image.pixels.len())}},"entropy"=>256,"transform"=>64,"pixels"=>4,_=>32}}
+- pub fn next_capacity_byte_demand(&self)->usize{if self.phase=="initialize"&&self.initialize_at<self.component_count*2&&self.initialize_at%2==0{let c=&self.components[self.initialize_at/2];if c.coefficients.len()<c.cols*c.rows{return c.coefficients.next_demand().map_or(usize::MAX,|d|d.capacity_bytes)}}if self.phase!="allocate"{return 0;}if self.allocate_at<self.component_count*2{let c=&self.components[self.allocate_at/2];if self.allocate_at%2==0{0}else{c.cols*c.rows*64}}else{self.width*self.height*4}}
++ pub fn next_copy_byte_demand(&self)->usize{match self.phase{"complete"|"transferred"=>0,"allocate"=>size_of::<Vec<u8>>(),"initialize"=>{if self.initialize_at<self.component_count*2{let c=&self.components[self.initialize_at/2];if self.initialize_at%2==0{c.coefficients.next_demand().map_or(usize::MAX,|d|d.copy_bytes)}else if c.samples.has_reserved_slot(){64.min(c.cols*c.rows*64-c.samples.len())}else{c.samples.next_demand().map_or(usize::MAX,|d|d.copy_bytes)}}else{256.min(self.width*self.height*4-self.image.pixels.len())}},"entropy"=>256,"transform"=>64,"pixels"=>4,_=>32}}
++ pub fn next_capacity_byte_demand(&self)->usize{if self.phase=="initialize"&&self.initialize_at<self.component_count*2{let c=&self.components[self.initialize_at/2];if self.initialize_at%2==0&&c.coefficients.len()<c.cols*c.rows{return c.coefficients.next_demand().map_or(usize::MAX,|d|d.capacity_bytes)}if self.initialize_at%2==1&&c.samples.len()<c.cols*c.rows*64{return c.samples.next_demand().map_or(usize::MAX,|d|d.capacity_bytes)}}if self.phase!="allocate"{return 0;}if self.allocate_at<self.component_count*2{let c=&self.components[self.allocate_at/2];0}else{self.width*self.height*4}}
+  pub fn next_release_byte_demand(&self)->usize{0}
+- pub fn next_depth_demand(&self)->usize{if self.phase=="initialize"&&self.initialize_at<self.component_count*2&&self.initialize_at%2==0{let c=&self.components[self.initialize_at/2];if c.coefficients.len()<c.cols*c.rows{return c.coefficients.next_demand().map_or(usize::MAX,|d|d.depth)}}usize::from(self.phase!="complete"&&self.phase!="transferred")}
++ pub fn next_depth_demand(&self)->usize{if self.phase=="initialize"&&self.initialize_at<self.component_count*2{let c=&self.components[self.initialize_at/2];if self.initialize_at%2==0&&c.coefficients.len()<c.cols*c.rows{return c.coefficients.next_demand().map_or(usize::MAX,|d|d.depth)}if self.initialize_at%2==1&&c.samples.len()<c.cols*c.rows*64{return c.samples.next_demand().map_or(usize::MAX,|d|d.depth)}}usize::from(self.phase!="complete"&&self.phase!="transferred")}
+  fn check(&self)->Result<(),JpegDecodeError>{if self.cancelled{Err(JpegDecodeError::Cancelled)}else if let Some(error)=self.failure{Err(error)}else{Ok(())}}
+  /// ⛽️ Runs funded actions and records the actions' honest work (source bytes read, samples produced, pixels converted) once per turn on the caller's effect.
+  pub fn advance(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<(JpegDecodeProgress,RetainedCloneProgress),JpegDecodeError>{
+@@ -67,6 +67,15 @@
+    if c.coefficients.len()<c.cols*c.rows{
+     let before=effect.performed_work();
+     let receipt=if c.coefficients.has_reserved_slot(){c.coefficients.push([0;64],effect)}else{c.coefficients.reserve(effect)}.map_err(|_|invalid("JPEG coefficient page refused"))?;
++    let work=effect.performed_work().saturating_sub(before);self.work=self.work.saturating_add(work as u64);
++    return Ok((self.progress(),receipt));
++   }
++  }
++  if self.phase=="initialize"&&self.initialize_at<self.component_count*2&&self.initialize_at%2==1{
++   let c=&mut self.components[self.initialize_at/2];let remaining=c.cols*c.rows*64-c.samples.len();
++   if remaining>0{
++    let before=effect.performed_work();
++    let receipt=if c.samples.has_reserved_slot(){c.samples.fill(0,remaining.min(64),effect)}else{c.samples.reserve(effect)}.map_err(|_|invalid("JPEG sample page refused"))?;
+     let work=effect.performed_work().saturating_sub(before);self.work=self.work.saturating_add(work as u64);
+     return Ok((self.progress(),receipt));
+    }
+@@ -114,11 +123,11 @@
+   self.unit=0;self.scan_component=0;self.sub_block=0;self.eob_run=0;self.bits=0;self.bit_count=0;self.restart_units=0;self.restart_index=0;let first=&self.components[self.scan[0]];self.units=if count==1{first.actual_cols*first.actual_rows}else{self.mcus_x*self.mcus_y};self.scanned=true;self.phase=if self.image.pixels.is_empty(){"allocate"}else{"entropy"};Ok(())
+  }
+  fn allocate_step(&mut self)->Result<(),JpegDecodeError>{
+-  if self.allocate_at<self.component_count*2{let c=&mut self.components[self.allocate_at/2];if self.allocate_at%2!=0{c.samples.try_reserve_exact(c.cols*c.rows*64).map_err(|_|invalid("JPEG sample allocation refused"))?;}self.allocate_at+=1;return Ok(());}
++  if self.allocate_at<self.component_count*2{let c=&mut self.components[self.allocate_at/2];self.allocate_at+=1;return Ok(());}
+   self.image.width=self.width as u32;self.image.height=self.height as u32;self.image.pixels.try_reserve_exact(self.width*self.height*4).map_err(|_|invalid("JPEG output allocation refused"))?;self.phase="initialize";Ok(())
+  }
+  fn initialize_step(&mut self)->u64{
+-  if self.initialize_at<self.component_count*2{let c=&mut self.components[self.initialize_at/2];if self.initialize_at%2==0{if c.coefficients.len()<c.cols*c.rows{return 0;}}else if c.samples.len()<c.cols*c.rows*64{let before=c.samples.len();c.samples.resize((before+64).min(c.cols*c.rows*64),0);return(c.samples.len()-before)as u64;}self.initialize_at+=1;return 1;}
++  if self.initialize_at<self.component_count*2{let c=&mut self.components[self.initialize_at/2];if self.initialize_at%2==0{if c.coefficients.len()<c.cols*c.rows{return 0;}}else if c.samples.len()<c.cols*c.rows*64{return 0;}self.initialize_at+=1;return 1;}
+   if self.image.pixels.len()<self.width*self.height*4{let before=self.image.pixels.len();self.image.pixels.resize((before+256).min(self.width*self.height*4),0);return(self.image.pixels.len()-before)as u64;}self.phase="entropy";1
+  }
+  fn read_bit(&mut self)->Result<i32,JpegDecodeError>{if self.bit_count==0{self.bits=self.byte()?;if self.bits==255&&self.byte()?!=0{return Err(invalid("Unexpected JPEG entropy marker"));}self.bit_count=8;}self.bit_count-=1;Ok(i32::from(self.bits>>self.bit_count&1))}

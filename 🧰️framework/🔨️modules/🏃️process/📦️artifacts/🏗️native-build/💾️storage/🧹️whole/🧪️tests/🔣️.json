@@ -153,29 +153,6 @@
   ],
   "evidence": [
     {
-      "name": "native-macos-evidence",
-      "platform": "darwin",
-      "rows": [
-        [
-          "",
-          "directory"
-        ],
-        [
-          "image.json",
-          "file"
-        ],
-        [
-          "fixed.dmg",
-          "file"
-        ],
-        [
-          "m",
-          "directory"
-        ]
-      ],
-      "accepted": true
-    },
-    {
       "name": "native-directory-journal-evidence",
       "platform": "linux",
       "rows": [
@@ -208,7 +185,7 @@
     },
     {
       "name": "arbitrary-payload-is-not-evidence",
-      "platform": "darwin",
+      "platform": "linux",
       "rows": [
         [
           "",
@@ -223,7 +200,7 @@
     },
     {
       "name": "foreign-backing-is-not-evidence",
-      "platform": "darwin",
+      "platform": "linux",
       "rows": [
         [
           "",

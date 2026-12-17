@@ -1,0 +1,7 @@
+# WFC WebGPU Reuse Preflight
+
+The current `--serve-existing` request fixture rejects WGPU. The normal route is `repo dev playground wfc3d wgpu prototype`, or `repo run @semio-tech/framework-os-dev:dev-wfc3d-wgpu-prototype --parallel=1 --language=en`. Managed preparation may reuse a matching component and renderer but does not guarantee a build-free path. It requires a current component, component/source/transpile/browser/activation receipts and catalog, current WGPU renderer Wasm and glue, boot modules, frame worker, font and support assets, WebGPU-capable Chromium, and capacity for any stale producer.
+
+The existing React WFC scenario refuses WGPU. The prior ticket Graph3D WGPU runner and smoke exercise the accessibility Fill route, 3/3 Finalized and actual mesh/frame statistics in both locales, but the runner pins an old stage and receipt hash; it requires a ticket-local adaptation and freshly issued evidence for the upcoming component. Generic time-travel explore verifies boot/inventory only.
+
+Bind the fresh Cargo observation and component receipt to the exact component SHA-256, then compare the materialization component hash and browser module digest with the activation receipt. Independently hash the served component receipt and all served WFC core Wasm before and after the probe; also compare served renderer/glue, both boot scripts and frame worker against a current managed renderer proof. A prior receipt alone does not establish currentness. No compiler, browser or listener was started during this inspection.

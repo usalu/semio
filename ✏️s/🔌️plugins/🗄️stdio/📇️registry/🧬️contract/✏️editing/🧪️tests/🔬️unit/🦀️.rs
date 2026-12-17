@@ -661,3 +661,14 @@ fn an_untouched_source_with_empty_and_filled_octets_applies_without_a_lossy_refu
     assert_eq!(written["filled"], row["filled"]);
     assert_eq!(snapshot_from_edit_source::<OctetSnapshot>(&source).unwrap(), base);
 }
+
+/// 🧭 Shared snapshot commands describe their effects and flag data removal.
+#[test]
+fn snapshot_command_metadata_describes_mutations_and_flags_data_loss() {
+    let commands = snapshot_edit_commands();
+    assert_eq!(commands.len(), SNAPSHOT_EDIT_ACTION_IDS.len());
+    for command in commands {
+        assert!(command.semantics.description.is_some(), "{}", command.id);
+        assert_eq!(command.semantics.effects.destructive, matches!(command.id.as_str(), REMOVE_SNAPSHOT_VALUE_ACTION_ID | REPLACE_SNAPSHOT_SOURCE_ACTION_ID), "{}", command.id);
+    }
+}

@@ -1,0 +1,276 @@
+{
+  "units": "m",
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0.4,
+      0.15,
+      0.1
+    ]
+  ],
+  "datum": [
+    0.15,
+    0.075,
+    0.1
+  ],
+  "cut": {
+    "width": 0.012,
+    "length": 0.05,
+    "depth": 0.06
+  },
+  "machine": {
+    "chiselSide": 0.012,
+    "chiselInner": 0.0096,
+    "chiselLength": 0.08,
+    "augerDiameter": 0.008,
+    "augerLength": 0.075,
+    "pilotInset": 0.002,
+    "tipHeight": 0.004,
+    "stroke": 0.1,
+    "approach": 0.03,
+    "indexTravel": 0.06,
+    "minWeb": 0.01,
+    "minEdge": 0.024,
+    "headSize": [
+      0.04,
+      0.04,
+      0.05
+    ],
+    "headBottomOffset": 0.08,
+    "table": [
+      [
+        -0.05,
+        -0.05,
+        -0.02
+      ],
+      [
+        0.45,
+        0.2,
+        0
+      ]
+    ],
+    "fence": [
+      [
+        -0.05,
+        -0.02,
+        0
+      ],
+      [
+        0.45,
+        0,
+        0.12
+      ]
+    ],
+    "clamp": [
+      [
+        0.02,
+        0.04,
+        0.1
+      ],
+      [
+        0.05,
+        0.11,
+        0.12
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok"
+    },
+    {
+      "id": "translated",
+      "shift": [
+        4.1,
+        -3.2,
+        1.3
+      ],
+      "expect": "Ok"
+    },
+    {
+      "id": "square",
+      "cut": {
+        "length": 0.012
+      },
+      "expect": "Ok"
+    },
+    {
+      "id": "narrow-chisel",
+      "machine": {
+        "chiselSide": 0.01
+      },
+      "expect": "Chisel"
+    },
+    {
+      "id": "auger-too-wide",
+      "machine": {
+        "augerDiameter": 0.01
+      },
+      "expect": "Chisel"
+    },
+    {
+      "id": "missing-face",
+      "face": false,
+      "expect": "Face"
+    },
+    {
+      "id": "missing-support",
+      "support": false,
+      "expect": "Support"
+    },
+    {
+      "id": "stroke",
+      "machine": {
+        "stroke": 0.08
+      },
+      "expect": "Stroke"
+    },
+    {
+      "id": "pilot-below-floor",
+      "machine": {
+        "pilotInset": -0.001
+      },
+      "expect": "Pilot"
+    },
+    {
+      "id": "pilot-tip-short",
+      "machine": {
+        "augerLength": 0.01
+      },
+      "expect": "Pilot"
+    },
+    {
+      "id": "no-index-travel",
+      "machine": {
+        "indexTravel": 0.02
+      },
+      "expect": "Stroke"
+    },
+    {
+      "id": "clamp-in-head",
+      "machine": {
+        "clamp": [
+          [
+            0.15,
+            0.06,
+            0.1
+          ],
+          [
+            0.17,
+            0.09,
+            0.14
+          ]
+        ]
+      },
+      "expect": "Obstruction"
+    },
+    {
+      "id": "wrong-stock",
+      "timber": false,
+      "expect": "Timber"
+    },
+    {
+      "id": "head-obstacle",
+      "obstacles": [
+        [
+          [
+            0.17,
+            0.07,
+            0.145
+          ],
+          [
+            0.18,
+            0.08,
+            0.15
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "retracted-head-only",
+      "obstacles": [
+        [
+          [
+            0.17,
+            0.07,
+            0.235
+          ],
+          [
+            0.18,
+            0.08,
+            0.245
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "pilot-never-reaches-stock",
+      "machine": {
+        "pilotInset": 0.06
+      },
+      "expect": "Pilot"
+    },
+    {
+      "id": "auger-through-head",
+      "machine": {
+        "augerLength": 0.079
+      },
+      "expect": "Pilot"
+    },
+    {
+      "id": "bounded-index-count",
+      "cut": {
+        "width": 1e-8
+      },
+      "machine": {
+        "chiselSide": 1e-8,
+        "chiselInner": 8e-9,
+        "augerDiameter": 6e-9
+      },
+      "expect": "Invalid"
+    },
+    {
+      "id": "member-overlaps-stock",
+      "obstacles": [
+        [
+          [
+            0.3,
+            0.12,
+            0.02
+          ],
+          [
+            0.32,
+            0.14,
+            0.04
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "floating-fence",
+      "machine": {
+        "fence": [
+          [
+            -0.05,
+            -0.02,
+            0.2
+          ],
+          [
+            0.45,
+            0,
+            0.32
+          ]
+        ]
+      },
+      "expect": "Support"
+    }
+  ]
+}

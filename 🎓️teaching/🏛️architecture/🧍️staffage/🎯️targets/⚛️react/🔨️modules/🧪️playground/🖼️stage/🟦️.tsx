@@ -6,7 +6,7 @@
  * @see ../📐️geometry/🟦️.ts — positions and drags
  * @see ../../📍️placed/🟦️.tsx — the figure
  */
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement } from "react";
+import { useEffect, useImperativeHandle, type Ref, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement } from "react";
 import { formatNumber } from "@teaching/staffage";
 import type { Asset, PlanarViewpoint } from "@teaching/staffage";
 import type { StaffageClock } from "../../⏱️clock/🟦️.ts";
@@ -70,6 +70,7 @@ function Placed(props: { readonly placement: Placement; readonly row: Row | unde
           onPointerMove={props.onMove}
           onPointerUp={props.onUp}
           onPointerCancel={props.onCancel}
+          onLostPointerCapture={props.onCancel}
           className="absolute cursor-grab touch-none border-0 bg-transparent p-0 text-inherit active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current focus-visible:outline-solid"
           style={{ left: xPx + box.left, top: groundPx + box.top, width: box.width, height: box.height, zIndex: order + 1 }}
         />
@@ -80,6 +81,7 @@ function Placed(props: { readonly placement: Placement; readonly row: Row | unde
 
 /** 🖼️ The stage of one planar viewpoint. `onDrop` commits a drag as one edit. */
 export function PlanarStage(props: {
+  readonly cancelDrag?: Ref<() => void>;
   readonly pg: Playground;
   readonly viewpoint: PlanarViewpoint;
   readonly byId: ReadonlyMap<string, Row>;
@@ -107,6 +109,11 @@ export function PlanarStage(props: {
   const [drag, setDrag] = useState<{ readonly id: string; readonly xM?: number; readonly zM?: number } | null>(null);
   const gesture = useRef<{ readonly id: string; readonly pointerId: number; readonly startX: number; readonly startY: number; readonly xM: number; readonly zM: number; moved: boolean } | null>(null);
   const { acrossM, downM } = extentM(viewpoint, pg);
+  const resetDrag = (): void => {
+    gesture.current = null;
+    setDrag(null);
+  };
+  useImperativeHandle(props.cancelDrag, () => resetDrag, []);
   const down = (placement: Placement) => (event: ReactPointerEvent): void => {
     if (event.button !== 0 || gesture.current !== null) return;
     props.onSelect(placement.id);
@@ -121,8 +128,7 @@ export function PlanarStage(props: {
   };
   const cancel = (event: ReactPointerEvent): void => {
     if (gesture.current === null || gesture.current.pointerId !== event.pointerId) return;
-    gesture.current = null;
-    setDrag(null);
+    resetDrag();
     if (event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   };
   const up = (event: ReactPointerEvent): void => {

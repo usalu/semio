@@ -1,0 +1,5 @@
+# Archive Owner Change
+
+Run `20261212T051829199Z-16274-9t6hln` logged `archive-file.owner-changed` immediately after Export Document. The export path reads the identity, reads the archive, and compares the full identity again before encoding or presenting download (`📂️doc-open/🎨️theme-file-import-and-accessibility/🗃️archive-export.rs:30–41`). A mismatch fails the shell transfer and shows the export-failed notice (`📨️command-dispatch/🦀️.rs:83–98`); it is causal to the missing archive download.
+
+Identity consists of app instance ID, parent document ID, and base revision (`📡️spr/🧵️channel/🪪️wire-entries/🦀️.rs:5–15`); the log does not reveal the changing field. In the historical run `20261211T004806032Z-32731-d6qreo`, the same export downloaded `document.semio-archive` (1,059,577 bytes), followed by an import. That run also contains earlier unrelated Viewer failures. A revision change during capture is possible but unproven; the guard should not be weakened without establishing archive snapshot consistency.

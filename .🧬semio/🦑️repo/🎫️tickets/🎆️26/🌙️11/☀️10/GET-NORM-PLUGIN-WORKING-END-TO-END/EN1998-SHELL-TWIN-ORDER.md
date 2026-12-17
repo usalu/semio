@@ -1,0 +1,9 @@
+# EN 1998 Shell Twin Declaration Order
+
+The snapshot GraphQL and diff TypeScript, protobuf and GraphQL shell type/reader blocks now appear in canonical generator order. A byte comparison after removing shell declarations proved all other content unchanged; each moved definition and reader was compared byte for byte. Diff protobuf field numbers remain 1–24. The diff GraphQL patch body was explicitly retained because its `sections` type is not equivalent to the generated type. The selected planner now matches all four files with that one known patch body normalized.
+
+Canonical JSON and the TypeScript reader accept and retain omitted sections, null, an empty array and a populated replacement; null elements are rejected. The native patch uses `Option<Vec<...>>`: source inspection of the real `row_patch!` macro shows `None` leaves the row alone and `Some` replaces it, so absent/null decode to no change, `[]` clears, and a populated array replaces. A standalone Rust harness with stub macros and model passed 2 tests for key/patch shape and no-change/clear/replace behavior; it does not prove the actual derive/codecs or full native integration.
+
+GraphQL `JSON` output and the generated nullable typed list are not exact equivalent consumer contracts: a query selecting `{ sections }` succeeds for the JSON scalar but fails validation when the field is a list of object types and requires a sub-selection. A GraphQL execution witness covers omitted, null, empty and populated JSON output. Also the diff document references snapshot-owned types rather than declaring them locally, and a composed consumer was not identified. The projection remains `JSON`; changing it would require an explicit cross-format contract decision and composed consumer verification.
+
+The focused Ajv/reader/GraphQL/protobufjs/planner suite passed 7 tests / 73 assertions. No scope or quality admission semantics changed.

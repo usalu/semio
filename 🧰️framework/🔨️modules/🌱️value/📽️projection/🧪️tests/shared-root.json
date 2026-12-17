@@ -1,0 +1,47 @@
+{
+  "rows": [
+    "alpha",
+    "beta",
+    "γάμμα",
+    "delta",
+    "epsilon",
+    "ζήτα",
+    "eta",
+    "theta",
+    "iota",
+    "kappa",
+    "lambda",
+    "mu",
+    "nu",
+    "xi",
+    "omicron",
+    "pi",
+    "rho",
+    "sigma",
+    "tau",
+    "upsilon",
+    "phi",
+    "chi",
+    "psi",
+    "omega"
+  ],
+  "cache": "first read of the shared view",
+  "cuts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    10,
+    16,
+    24,
+    40
+  ],
+  "deepCuts": [
+    60,
+    90,
+    120
+  ]
+}

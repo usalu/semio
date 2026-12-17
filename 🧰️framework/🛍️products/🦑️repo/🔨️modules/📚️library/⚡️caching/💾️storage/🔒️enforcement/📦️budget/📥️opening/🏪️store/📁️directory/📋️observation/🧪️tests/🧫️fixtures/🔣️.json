@@ -49,7 +49,19 @@
     },
     {
       "case": "case-fold-anchor",
-      "expected": "unsupported"
+      "expected": "current"
+    },
+    {
+      "case": "wrong-case-fold",
+      "expected": "invalid"
+    },
+    {
+      "case": "fold-anchor-wrong-device",
+      "expected": "invalid"
+    },
+    {
+      "case": "fold-anchor-replaced",
+      "expected": "changed"
     },
     {
       "case": "symlink-anchor",

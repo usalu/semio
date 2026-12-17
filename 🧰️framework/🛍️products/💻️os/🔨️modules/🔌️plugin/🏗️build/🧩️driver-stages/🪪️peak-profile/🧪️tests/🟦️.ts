@@ -1,15 +1,26 @@
 /** 🪪️ Contract: the component pass schedules with peak evidence of the build profile it compiles with, keyed by the unit cache's own profile identity; evidence of another profile (a stale fat-release peak) is never read.
  * @see ../🟦️.ts */
 import {expect,test} from "bun:test";
-import {mkdtempSync,rmSync} from "node:fs";
+import {mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import sourceSchema from "../../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🧬️schema/🔣️.json" with {type:"json"};
 import {offloadDeclaredThreadsV1,readUnitPeakV1,writeUnitPeakV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts";
 import {unitPeakKeyV1,unitProfileArgumentsV1,unitProfileKeyV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🪪️profile/🟦️.ts";
 import {componentPassPeakV1,componentPeakProfilesV1} from "../🟦️.ts";
+import {cargoWorkspaceForManifest} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🟦️.ts";
 
 const lean=sourceSchema.definitions.PolicyProtocol.const.componentLinks.prototype.lean[0]!,settings=sourceSchema.definitions.PolicyProtocol.const.settings,pass=(packages:readonly string[])=>({manifest:"/repo/Cargo.toml",target:"wasm32-wasip2",profile:"release",packages:packages.map(name=>({name}))}) as never;
+
+test("the authored sourcing component workspace has an admitted profile",()=>{
+ const root=process.cwd(),owner="🌎️hub/🧩️compositions/🪵️sourcing/Cargo.toml",member="🌎️hub/🧩️compositions/🪵️sourcing/🧩️component/📦️packages/🦀️rust/Cargo.toml",crate="semio-hub-sourcing-component";
+ const workspace=cargoWorkspaceForManifest(root,member),document=Bun.TOML.parse(readFileSync(join(root,owner),"utf8")) as {workspace:{members:string[];metadata:{semio:{repository:unknown}}}};
+ expect(workspace.manifest).toBe(owner);expect(document.workspace.members).toContain("🧩️component/📦️packages/🦀️rust");expect(document.workspace.metadata.semio.repository).toBeDefined();
+ const profiles=componentPeakProfilesV1(root,"release",[{manifest:join(root,workspace.manifest),target:"wasm32-wasip2",packages:[{name:crate}]}]);
+ expect(profiles.keyOf(crate.replaceAll("-","_"))).not.toContain("unresolved");
+ expect(profiles.family).toBeDefined();
+ expect(()=>componentPeakProfilesV1(root,"release",[{manifest:join(root,"unknown/Cargo.toml"),target:"wasm32-wasip2",packages:[{name:crate}]}])).toThrow("Registered actual Cargo profile workspace owner required");
+});
 
 test("the profile of a component crate is the key of the settings its pass resolves, lean compositions included",()=>{
  const profiles=componentPeakProfilesV1("/repo","prototype",[pass([lean]),pass(["semio-hub-other-component"])]);

@@ -1,0 +1,9 @@
+# Repo Prelaunch Exit and Cancellation
+
+The native prelaunch check now waits for both a successful Cargo completion frame and the actual child status. A parsed rustc failure reports the documented broken status 1. A Cargo child that fails without a parsed rustc error reports unavailable 75, shows the child status, and preserves Cargo stderr. A missing completion frame also yields unavailable. Explicit child cancellation or local cancellation yields 130. The check polls even while Cargo is silent or has emitted its final frame but has yet to exit.
+
+[Prelaunch implementation](../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🛫️prelaunch/🦀️.rs) · [Neutral child outcomes](../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🛫️prelaunch/🧪️tests/🧫️fixtures/child-exit.json)
+
+The before-change archive-linked probe `20261216T234557603Z-57047-do4nwx` reproduced seven failures, including a false clean verdict after exit 101, dropped stderr and a silent-child timeout. After the change, `20261216T234806359Z-58015-g2ju8z` passed the 10 Rust tests and 11 actual child-process scenarios against an independent SQLite verdict query. The harness compiles the live Rust prelaunch module against q9's launcher-context and serde_json archives using the pinned compiler and macOS 26.5 SDK. `git diff --check` passed in `20261216T234806347Z-58014-82auz0`. [Archive proof driver](prelaunch-child-probe.py) · [Headless process harness](prelaunch-child-probe.rs)
+
+The proof exercises native process status and cancellation through a controlled Cargo stand-in. The installed Repo route and Windows and Linux execution remain unverified. The separate [retained-release design](retained-release-typecheck-design.md) covers using an internal invocation on the same frozen source.

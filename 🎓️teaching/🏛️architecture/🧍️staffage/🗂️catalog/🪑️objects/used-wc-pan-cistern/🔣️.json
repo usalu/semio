@@ -8791,24 +8791,234 @@
     }
    },
    "500": {
-    "status": "unavailable",
+    "status": "authored",
     "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "The WC is 0.67 x 0.37 x 0.80 m = 1.3 x 0.7 x 1.6 mm on paper at 1:500, under 3 mm: seat, lid and rim (20-45 mm = 0.04-0.09 mm), the outlet (0.12 m = 0.23 mm) and the cistern lid would merge into one anonymous speck; the pallet under it (1.6 x 0.3 mm) with it.",
-     "de": "Das WC misst 0,67 x 0,37 x 0,80 m = 1,3 x 0,7 x 1,6 mm auf dem Papier bei 1:500, unter 3 mm: Sitz, Deckel und Rand (20-45 mm = 0,04-0,09 mm), der Abgang (0,12 m = 0,23 mm) und der Spülkastendeckel würden zu einem namenlosen Fleck verschmelzen; die Palette darunter (1,6 x 0,3 mm) mit ihm."
+    "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+    "pens": {"body": 0.2, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+    "hatches": [],
+    "geometry": {
+     "elevation": [
+      {
+       "id": "pallet",
+       "bone": "pallet",
+       "role": "body",
+       "z": 1,
+       "filled": true,
+       "tone": 0.65,
+       "kind": "poly",
+       "points": [[0.0, 0.0], [0.8, 0.0], [0.8, 0.144], [0.0, 0.144]],
+       "closed": true,
+       "regions": ["pallet", "cardboard"],
+       "material": "spruce-pallet"
+      },
+      {
+       "id": "outlet",
+       "bone": "pan",
+       "role": "body",
+       "z": 2,
+       "filled": true,
+       "tone": 0.3,
+       "kind": "poly",
+       "points": [[-0.095, 0.122], [0.03, 0.122], [0.03, 0.238], [-0.095, 0.238]],
+       "closed": true,
+       "region": "outlet-cap",
+       "material": "pe-cap"
+      },
+      {
+       "id": "pan",
+       "bone": "pan",
+       "role": "body",
+       "z": 2.3,
+       "filled": true,
+       "tone": 0.88,
+       "kind": "poly",
+       "points": [[0.0, 0.0], [0.44, 0.0], [0.414, 0.218], [0.455, 0.24], [0.518, 0.3], [0.563, 0.36], [0.565, 0.4], [-0.095, 0.4], [-0.095, 0.235], [0.026, 0.235]],
+       "closed": true,
+       "region": "pan",
+       "material": "vitreous-china-pan"
+      },
+      {
+       "id": "cistern",
+       "bone": "cistern",
+       "role": "body",
+       "z": 4,
+       "filled": true,
+       "tone": 0.9,
+       "kind": "poly",
+       "points": [[-0.0025, 0.0], [0.1625, 0.0], [0.1625, 0.395], [-0.0025, 0.395]],
+       "closed": true,
+       "region": "cistern",
+       "material": "vitreous-china-cistern"
+      },
+      {
+       "id": "lid",
+       "bone": "lid",
+       "role": "body",
+       "z": 6,
+       "filled": true,
+       "tone": 0.86,
+       "kind": "poly",
+       "points": [[0.0, -0.031], [0.478, -0.031], [0.478, 0.044], [0.0, 0.044]],
+       "closed": true,
+       "region": "seat-set",
+       "material": "duroplast-seat"
+      }
+     ],
+     "front": [
+      {
+       "id": "pallet",
+       "bone": "pallet",
+       "role": "body",
+       "z": 1,
+       "filled": true,
+       "tone": 0.65,
+       "kind": "poly",
+       "points": [[-0.3, 0.0], [0.3, 0.0], [0.3, 0.144], [-0.3, 0.144]],
+       "closed": true,
+       "regions": ["pallet", "cardboard"],
+       "material": "spruce-pallet"
+      },
+      {
+       "id": "cistern",
+       "bone": "cistern",
+       "role": "body",
+       "z": 2,
+       "filled": true,
+       "tone": 0.9,
+       "kind": "poly",
+       "points": [[-0.1875, 0.549], [0.1875, 0.549], [0.1875, 0.944], [-0.1875, 0.944]],
+       "closed": true,
+       "region": "cistern",
+       "material": "vitreous-china-cistern"
+      },
+      {
+       "id": "pan",
+       "bone": "pan",
+       "role": "body",
+       "z": 2.3,
+       "filled": true,
+       "tone": 0.88,
+       "kind": "poly",
+       "points": [[-0.105, 0.149], [0.105, 0.149], [0.092, 0.384], [0.125, 0.384], [0.125, 0.423], [0.178, 0.509], [0.18, 0.549], [-0.18, 0.549], [-0.178, 0.509], [-0.125, 0.423], [-0.125, 0.384], [-0.092, 0.384]],
+       "closed": true,
+       "region": "pan",
+       "material": "vitreous-china-pan"
+      },
+      {
+       "id": "lid",
+       "bone": "lid",
+       "role": "body",
+       "z": 6,
+       "filled": true,
+       "tone": 0.86,
+       "kind": "poly",
+       "points": [[-0.174, 0.549], [0.174, 0.549], [0.174, 0.624], [-0.174, 0.624]],
+       "closed": true,
+       "region": "seat-set",
+       "material": "duroplast-seat"
+      }
+     ],
+     "plan": [
+      {
+       "id": "pallet",
+       "bone": "pallet",
+       "role": "body",
+       "z": 1,
+       "filled": true,
+       "tone": 0.65,
+       "kind": "poly",
+       "points": [[-0.4, -0.3], [0.4, -0.3], [0.4, 0.3], [-0.4, 0.3]],
+       "closed": true,
+       "regions": ["pallet", "cardboard"],
+       "material": "spruce-pallet"
+      },
+      {
+       "id": "outlet",
+       "bone": "pan",
+       "role": "body",
+       "z": 2,
+       "filled": true,
+       "tone": 0.3,
+       "kind": "poly",
+       "points": [[-0.325, -0.058], [-0.2, -0.058], [-0.2, 0.058], [-0.325, 0.058]],
+       "closed": true,
+       "region": "outlet-cap",
+       "material": "pe-cap"
+      },
+      {
+       "id": "pan",
+       "bone": "pan",
+       "role": "body",
+       "z": 2.3,
+       "filled": true,
+       "tone": 0.88,
+       "kind": "poly",
+       "points": [[-0.325, -0.125], [-0.11, -0.125], [-0.08, -0.13], [0.0, -0.167], [0.09, -0.18], [0.2, -0.161], [0.29, -0.104], [0.335, 0.0], [0.29, 0.104], [0.2, 0.161], [0.09, 0.18], [0.0, 0.167], [-0.08, 0.13], [-0.11, 0.125], [-0.325, 0.125]],
+       "closed": true,
+       "region": "pan",
+       "material": "vitreous-china-pan"
+      },
+      {
+       "id": "cistern",
+       "bone": "cistern",
+       "role": "body",
+       "z": 4,
+       "filled": true,
+       "tone": 0.9,
+       "kind": "poly",
+       "points": [[-0.3375, -0.1875], [-0.1725, -0.1875], [-0.1725, 0.1875], [-0.3375, 0.1875]],
+       "closed": true,
+       "region": "cistern",
+       "material": "vitreous-china-cistern"
+      },
+      {
+       "id": "lid",
+       "bone": "lid",
+       "role": "body",
+       "z": 6,
+       "filled": true,
+       "tone": 0.86,
+       "kind": "ellipse",
+       "cx": 0.094,
+       "cy": 0,
+       "rx": 0.239,
+       "ry": 0.174,
+       "region": "seat-set",
+       "material": "duroplast-seat"
+      }
+     ]
     },
-    "limitingFeature": {
-     "en": "Seat ring and lid, 20-31 mm (0.04-0.06 mm on paper)",
-     "de": "Sitzring und Deckel, 20-31 mm (0,04-0,06 mm auf dem Papier)"
-    },
-    "limitingSizeM": 0.02,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
+    "decisions": {
+     "silhouette": {
+      "en": "Side, 1.6 mm by 1.9 mm on paper: the pallet as a base bar, on it the pan as one mass of tapered foot and flaring bowl, the lid as a bar on its rim, the cistern as an upright block at the back and the outlet as a dark stub behind the foot. Front, 1.2 mm by 1.9 mm: foot and bowl as a goblet under the lid bar, the cistern above. Plan, 1.6 mm by 1.2 mm: the oval lid ahead of the cistern block on the pallet.",
+      "de": "Seite, 1,6 mm auf 1,9 mm auf Papier: die Palette als Sockelbalken, darauf das Becken als eine Masse aus verjüngtem Fuß und ausladender Schüssel, der Deckel als Balken auf ihrem Rand, der Spülkasten als stehender Block hinten und der Abgang als dunkler Stummel hinter dem Fuß. Vorderansicht, 1,2 mm auf 1,9 mm: Fuß und Schüssel als Kelch unter dem Deckelbalken, darüber der Spülkasten. Grundriss, 1,6 mm auf 1,2 mm: der ovale Deckel vor dem Spülkastenblock auf der Palette."
+     },
+     "retained": {
+      "en": "Pallet 0.8 x 0.6 m and 144 mm high, total height 0.944 m, the pan 0.66 m long with its bowl flaring to 0.36 m, cistern 165 x 375 x 395 mm, the oval lid on its hinge bone.",
+      "de": "Palette 0,8 x 0,6 m und 144 mm hoch, Gesamthöhe 0,944 m, das Becken 0,66 m lang mit auf 0,36 m ausladender Schüssel, Spülkasten 165 x 375 x 395 mm, der ovale Deckel an seinem Scharnierknochen."
+     },
+     "merged": {
+      "en": "Foot, bowl, rear body, neck and deck are one pan mass; seat ring and lid one leaf 75 mm thick; cistern, its lid and the button one block; pallet boards, blocks and the cardboard sheet one slab.",
+      "de": "Fuß, Schüssel, Hinterkörper, Hals und Deck sind eine Beckenmasse; Sitzring und Deckel ein 75 mm dickes Blatt; Spülkasten, sein Deckel und der Drücker ein Block; Palettenbretter, Klötze und der Karton eine Platte."
+     },
+     "omitted": {
+      "en": "Rim, seat buffers, hinges, the button, the pallet gaps and the 5 mm of the cardboard.",
+      "de": "Rand, Sitzpuffer, Scharniere, der Drücker, die Palettenlücken und die 5 mm des Kartons."
+     },
+     "thinElements": {
+      "en": "The lid leaf of 75 mm (0.15 mm) and the outlet of 116 mm (0.23 mm) print with the 0.2 mm body line.",
+      "de": "Das Deckelblatt von 75 mm (0,15 mm) und der Abgang von 116 mm (0,23 mm) drucken mit der Körperlinie von 0,2 mm."
+     },
+     "hatching": {"en": "None.", "de": "Keine."},
+     "styles": {
+      "en": "Pallet 0.65, pan 0.88, cistern 0.9, lid 0.86, outlet 0.3; one body pen of 0.2 mm.",
+      "de": "Palette 0,65, Becken 0,88, Spülkasten 0,9, Deckel 0,86, Abgang 0,3; ein Körperstift von 0,2 mm."
+     },
+     "overlays": {
+      "en": "Each shape draws its region; the pallet lists the cardboard as a merged region, the lid leaf draws the seat set.",
+      "de": "Jede Form zeichnet ihre Region; die Palette führt den Karton als zusammengeführte Region, das Deckelblatt zeichnet die Sitzgarnitur."
      }
-    ]
+    }
    }
   },
   "symbols": [

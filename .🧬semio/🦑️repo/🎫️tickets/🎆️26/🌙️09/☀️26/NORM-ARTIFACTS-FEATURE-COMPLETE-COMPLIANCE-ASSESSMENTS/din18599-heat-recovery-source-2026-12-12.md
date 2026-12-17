@@ -1,0 +1,7 @@
+# DIN V 18599 heat recovery source check
+
+The Energy prototype build `20261212T143239552Z-58272-yy5o80` found an unresolved identifier `GEG_ANLAGE1_TABELLE1_ETA_WRG_REF` in the ventilation heat recovery assessor. Local source searches found the call site and no definition. The check currently uses the identifier as a minimum for every model and emits a remedy for values below it.
+
+GEG Anlage 1 row 9 specifies the residential reference ventilation as central extract with outside-wall inlets, along with air-change assumptions. It supplies no universal minimum heat recovery efficiency. The historical 1 January 2024 publication and current consolidated row agree on this point. [GEG 2024 consolidated text](https://bak.de/wp-content/uploads/2024/01/GEG_Geltungsfassung-vom-1.1.2024.pdf#page=68) · [Consolidated Annex 1](https://www.gesetze-im-internet.de/geg/anlage_1.html)
+
+Section 68 applies a classification requirement to equipment within its scope. The 80% heat provision requirement in Annex 5 applies to specified alternatives. Neither provides an edition-independent minimum for all ventilation models. Preserve the measured efficiency and heat-loss calculation in the model and require the applicable assessment basis before asserting a compliance verdict. [Consolidated section 68](https://www.gesetze-im-internet.de/geg/__68.html) · [Consolidated Annex 5](https://www.gesetze-im-internet.de/geg/anlage_5.html)

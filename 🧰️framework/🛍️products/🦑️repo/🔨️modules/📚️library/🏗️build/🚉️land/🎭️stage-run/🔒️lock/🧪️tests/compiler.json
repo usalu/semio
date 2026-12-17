@@ -1,0 +1,7 @@
+[
+  {"name":"verified","event":"compile","lock":"original","calls":1,"status":"passed"},
+  {"name":"pre-cancel","event":"cancel","lock":"original","calls":0,"status":"cancelled"},
+  {"name":"lock-swapped","event":"swap","lock":"original","calls":1,"status":"failed"},
+  {"name":"lock-missing","event":"compile","lock":"missing","calls":0,"status":"declined"},
+  {"name":"lock-invalid","event":"compile","lock":"invalid","calls":0,"status":"declined"}
+]

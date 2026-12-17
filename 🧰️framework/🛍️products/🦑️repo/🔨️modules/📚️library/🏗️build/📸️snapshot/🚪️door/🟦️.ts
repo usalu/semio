@@ -12,7 +12,6 @@ import doorPolicy from "../../🚪️door/🔣️.json" with {type:"json"};
 import {normalizeBuildOptionsV1} from "../../⚙️operations/🔤️options/🟦️.ts";
 import {profilePhaseV1} from "../../⏱️profile/🟨️.mjs";
 import recoverySchema from "../../🚀️bootstrap/⌨️cli/🧬️schema/🔣️.json" with {type:"json"};
-import {isRustReclaimOriginalSelectionV1} from "../../🚀️bootstrap/⌨️cli/🎯️selector/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🧾️ The request the front door hands to `snapshotRunV1`, with the sources the command is known to use named so the journal is never trusted for them: the command line goes to the child exactly as typed, the leading `repo` of the launcher included, because the child enters the same door and the router behind it dispatches on that first word (`repo`, `build`, `test`); dropping it made the child read `cargo` or `run` as a router command. */
@@ -20,12 +19,6 @@ export function snapshotDoorRequestV1(root:string,typed:readonly string[],operat
  const cargo=operation[0]==="cargo"?snapshotCargoArgumentDirectoryV1(root,cwd,typed):undefined,scope=snapshotScopeOfOperationV1({root,cwd,operation,arguments:typed}),directories=[...cargo===undefined?[]:[cargo],...scope.directories];
  const lane=source?.kind==="snapshot"?snapshotSourceLaneV1(source.roots):undefined,automatic=environment[policy.environment.reuse],chosen=pin??(automatic!==undefined&&snapshotPinV1(automatic)?automatic:undefined);
  return {root,cwd,operation,mode,entry,arguments:typed,environment,...source?.kind==="snapshot"?{required:true}:{},extraPaths:[...new Set([...snapshotArgumentPathsV1(root,cwd,typed),...scope.files])],...directories.length?{extraDirectories:directories}:{},...lane===undefined?{}:{lane},...source?.kind==="snapshot"&&source.outputs.length?{publish:source.outputs}:{},...source?.kind==="snapshot"?{retain:{key:snapshotReuseKeyV1(source.task,source.roots),task:source.task,roots:source.roots,...chosen===undefined?{}:{pin:chosen},explicit:pin!==undefined}}:{}};
-}
-
-/** 🎯️ Whether a request is the default-source candidate of the issued automatic Rust reclaim: exactly the issued repository vector, no explicit snapshot mode, freshness, pin, reuse or source choice, so the snapshot decides its own source.
- * @see ../../🚀️bootstrap/⌨️cli/🎯️selector/🟦️.ts */
-export function automaticRustReclaimSourceCandidateV1(typed:readonly string[],operation:readonly string[],environment:Readonly<Record<string,string|undefined>>,ports:Readonly<{source?:"live"|"snapshot";pin?:string}>):boolean{
- return isRustReclaimOriginalSelectionV1(typed)&&typed.length===operation.length+1&&operation.every((value,index)=>value===typed[index+1])&&environment.SEMIO_SOURCE_SNAPSHOT_FRESH===undefined&&environment[policy.environment.mode]===undefined&&environment[policy.environment.reuse]===undefined&&ports.source===undefined&&ports.pin===undefined;
 }
 
 /** 🚦️ The capacity and scheduler admission the door waits for before it captures; the real one is `withBuildCapacityV1`, and its body runs once the machine has admitted the command (again after a preemption). */
@@ -56,10 +49,12 @@ async function ownsSourceBoundaryV1(root:string,operation:readonly string[],envi
  const policy=recoverySchema.$defs.Protocol.const,owner=policy.ownsCompilerSource;
  const [project,target]=operation[1]?.split(":")??[];
  const terminal=project===policy.terminalHooks.project&&target!==undefined&&Object.hasOwn(policy.terminalHooks.targets,target);
- if(operation[0]!=="run"||!terminal&&(project!==policy.project||target!==owner.target))return false;
+ const installation=target===owner.installationTarget;
+ if(operation[0]!=="run"||!terminal&&(project!==policy.project||target!==owner.target&&!installation))return false;
  const {readNativeRepoRecoveryPlanV1}=await import("../../🚀️bootstrap/⌨️cli/🟦️.ts");
  const plan=readNativeRepoRecoveryPlanV1(root,operation),mode=environment.SEMIO_BUILD_MODE;
- return plan?.kind==="terminal-hook"||plan?.kind==="frontend"&&plan.target===owner.target&&(plan.mode??mode)===owner.mode&&(mode===undefined||mode===owner.mode);
+ const requested=plan?.kind==="frontend"?plan.mode??(installation?owner.mode:mode):undefined;
+ return plan?.kind==="terminal-hook"||plan?.kind==="frontend"&&plan.target===target&&requested===owner.mode&&(mode===undefined||mode===owner.mode);
 }
 
 /** 🧾️ The command line the capacity gate reads: the normalized options without the leading launcher word, as the build script hands them to it. */

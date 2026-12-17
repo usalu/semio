@@ -148,6 +148,43 @@
           "simplified": {"en": "One crease marks the shallow cup.", "de": "Eine Falte zeichnet den flachen Becher."},
           "omitted": {"en": "The flame heart disappears.", "de": "Der Flammenkern entfällt."}
         }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "geometry": {
+          "elevation": [
+            {"id": "ground-pool", "bone": "cup", "role": "ground", "groundProjection": true, "z": 0, "filled": true, "tone": 0.8, "swatch": "shadow-blue", "kind": "path", "d": "M-0.007,0.0017C-0.0069,0.0071 -0.0056,0.0164 -0.0042,0.0178C-0.0027,0.0193 0.0009,0.0162 0.0017,0.0103C0.0025,0.0045 0.0017,-0.0129 0.0006,-0.017C-0.0005,-0.0211 -0.0036,-0.0175 -0.0049,-0.0144C-0.0062,-0.0113 -0.0071,-0.0036 -0.007,0.0017Z"},
+            {"id": "soft-wax", "bone": "wax", "role": "body", "z": 2.5, "filled": true, "tone": 0.96, "swatch": "paper", "kind": "poly", "points": [[0.0005, 0], [0.0005, 0.0175], [0.0133, 0.018], [0.0143, 0.0174], [0.0139, 0.01], [0.013, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wax", "axis": "u", "axisX": 0, "mirror": true}},
+            {"id": "foil", "bone": "cup", "role": "body", "z": 3.3, "filled": true, "tone": 0.84, "swatch": "ultramarine-pale", "kind": "poly", "points": [[0, 0], [0, 0.0175], [0.001, 0.0187], [0.0147, 0.0188], [0.016, 0.019], [0.016, 0.0182], [0.002, 0.0181], [0.001, 0.017], [0.001, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cup", "axis": "u", "axisX": 0, "mirror": true}},
+            {"id": "wick", "bone": "wick", "role": "body", "z": 3.7, "filled": true, "tone": 0.82, "swatch": "sepia", "kind": "loft", "sections": [{"at": [-0.0008, 0.0, 0.0], "rx": 0.001, "ry": 0.001}, {"at": [0.0041, -0.0003, 0.0], "rx": 0.001, "ry": 0.001}, {"at": [0.007, -0.0006, 0.0], "rx": 0.0007, "ry": 0.0007}]},
+            {"id": "flame-body", "bone": "flame-body", "role": "body", "z": 4, "filled": true, "tone": 0.76, "swatch": "burnt-sienna", "kind": "loft", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.001, "ry": 0.001, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.0055, 0.0, 0.0], "rx": 0.0039, "ry": 0.0038, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.0122, -0.0005, 0.0], "rx": 0.002, "ry": 0.0021, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "flame-tip", "bone": "flame-tip", "role": "body", "z": 4.4, "filled": true, "tone": 0.95, "swatch": "yellow-ochre-pale", "kind": "loft", "sections": [{"at": [-0.0013, 0.0, 0.0], "rx": 0.0028, "ry": 0.0027, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.0058, -0.0005, 0.0], "rx": 0.0024, "ry": 0.0023, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.014, -0.0021, 0.0], "rx": 0.0005, "ry": 0.0005, "rotation": [0.5, -0.5, 0.5, -0.5]}]}
+          ],
+          "front": [
+            {"id": "ground-pool", "bone": "cup", "role": "ground", "groundProjection": true, "z": 0, "filled": true, "tone": 0.8, "swatch": "shadow-blue", "kind": "path", "d": "M-0.0153,-0.0019C-0.0149,-0.0006 -0.0108,0.0018 -0.0061,0.0021C-0.0014,0.0025 0.0104,0.0017 0.0129,0.0003C0.0155,-0.0012 0.0128,-0.0055 0.0093,-0.0065C0.0057,-0.0076 -0.0045,-0.0067 -0.0085,-0.0059C-0.0126,-0.0051 -0.0157,-0.0032 -0.0153,-0.0019Z"},
+            {"id": "soft-wax", "bone": "wax", "role": "body", "z": 2.5, "filled": true, "tone": 0.96, "swatch": "paper", "kind": "poly", "points": [[0.0005, 0], [0.0005, 0.0175], [0.0133, 0.018], [0.0143, 0.0174], [0.0139, 0.01], [0.013, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wax", "axis": "u", "axisX": 0, "mirror": true}},
+            {"id": "foil", "bone": "cup", "role": "body", "z": 3.3, "filled": true, "tone": 0.84, "swatch": "ultramarine-pale", "kind": "poly", "points": [[0, 0], [0, 0.0175], [0.001, 0.0187], [0.0147, 0.0188], [0.016, 0.019], [0.016, 0.0182], [0.002, 0.0181], [0.001, 0.017], [0.001, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cup", "axis": "u", "axisX": 0, "mirror": true}},
+            {"id": "wick", "bone": "wick", "role": "body", "z": 3.7, "filled": true, "tone": 0.82, "swatch": "sepia", "kind": "loft", "sections": [{"at": [-0.0008, 0.0, 0.0], "rx": 0.001, "ry": 0.001}, {"at": [0.0041, -0.0003, 0.0], "rx": 0.001, "ry": 0.001}, {"at": [0.007, -0.0006, 0.0], "rx": 0.0007, "ry": 0.0007}]},
+            {"id": "flame-body", "bone": "flame-body", "role": "body", "z": 4, "filled": true, "tone": 0.76, "swatch": "burnt-sienna", "kind": "loft", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.001, "ry": 0.001, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.0055, 0.0, 0.0], "rx": 0.0039, "ry": 0.0038, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.0122, -0.0005, 0.0], "rx": 0.002, "ry": 0.0021, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "flame-tip", "bone": "flame-tip", "role": "body", "z": 4.4, "filled": true, "tone": 0.95, "swatch": "yellow-ochre-pale", "kind": "loft", "sections": [{"at": [-0.0013, 0.0, 0.0], "rx": 0.0028, "ry": 0.0027, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.0058, -0.0005, 0.0], "rx": 0.0024, "ry": 0.0023, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.014, -0.0021, 0.0], "rx": 0.0005, "ry": 0.0005, "rotation": [0.5, -0.5, 0.5, -0.5]}]}
+          ],
+          "plan": [
+            {"id": "ground-pool", "bone": "cup", "role": "ground", "groundProjection": true, "z": 0, "filled": true, "tone": 0.8, "swatch": "shadow-blue", "kind": "path", "d": "M-0.018,0.0016C-0.0175,0.006 -0.0128,0.0137 -0.0073,0.0149C-0.0019,0.0161 0.0118,0.0135 0.0148,0.0087C0.0177,0.0039 0.0146,-0.0105 0.0105,-0.0139C0.0063,-0.0173 -0.0054,-0.0143 -0.0102,-0.0117C-0.0149,-0.0091 -0.0185,-0.0028 -0.018,0.0016Z"},
+            {"id": "foil", "bone": "cup", "role": "body", "z": 2, "filled": true, "tone": 0.84, "swatch": "ultramarine-pale", "kind": "poly", "points": [[0, 0], [0, 0.0175], [0.001, 0.0187], [0.0147, 0.0188], [0.016, 0.019], [0.016, 0.0182], [0.002, 0.0181], [0.001, 0.017], [0.001, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cup", "axis": "u", "axisX": 0, "mirror": true}},
+            {"id": "soft-wax", "bone": "wax", "role": "body", "z": 3, "filled": true, "tone": 0.96, "swatch": "paper", "kind": "poly", "points": [[0.0005, 0], [0.0005, 0.0175], [0.0133, 0.018], [0.0143, 0.0174], [0.0139, 0.01], [0.013, 0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "wax", "axis": "u", "axisX": 0, "mirror": true}},
+            {"id": "wick", "bone": "wick", "role": "body", "z": 3.7, "filled": true, "tone": 0.82, "swatch": "sepia", "kind": "loft", "sections": [{"at": [-0.0008, 0.0, 0.0], "rx": 0.001, "ry": 0.001}, {"at": [0.0041, -0.0003, 0.0], "rx": 0.001, "ry": 0.001}, {"at": [0.007, -0.0006, 0.0], "rx": 0.0007, "ry": 0.0007}]},
+            {"id": "flame-body", "bone": "flame-body", "role": "body", "z": 4, "filled": true, "tone": 0.76, "swatch": "burnt-sienna", "kind": "loft", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.001, "ry": 0.001, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.0055, 0.0, 0.0], "rx": 0.0039, "ry": 0.0038, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.0122, -0.0005, 0.0], "rx": 0.002, "ry": 0.0021, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "flame-tip", "bone": "flame-tip", "role": "body", "z": 4.4, "filled": true, "tone": 0.95, "swatch": "yellow-ochre-pale", "kind": "loft", "sections": [{"at": [-0.0013, 0.0, 0.0], "rx": 0.0028, "ry": 0.0027, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.0058, -0.0005, 0.0], "rx": 0.0024, "ry": 0.0023, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.014, -0.0021, 0.0], "rx": 0.0005, "ry": 0.0005, "rotation": [0.5, -0.5, 0.5, -0.5]}]}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A small foil cup holds white wax and an ochre flame.", "de": "Ein kleiner Folienbecher fasst weißes Wachs und eine Ockerflamme."},
+          "proportions": {"en": "The flame tip narrows over a short burnt wick.", "de": "Die Flammenspitze verjüngt sich über einem kurzen verkohlten Docht."},
+          "simplified": {"en": "Separate flickering flame sections above white wax.", "de": "Getrennte flackernde Flammensegmente über weißem Wachs."},
+          "omitted": {"en": "Foil creases disappear.", "de": "Folienfalten entfallen."}
+        }
       }
     },
     "volumes": {

@@ -1,0 +1,30 @@
+[
+  {
+    "semantic": 23,
+    "infrastructure": 1000,
+    "physical": 100000,
+    "expected": 23,
+    "limit": "semantic"
+  },
+  {
+    "semantic": 100000,
+    "infrastructure": 1000,
+    "physical": 23,
+    "expected": 23,
+    "limit": "physical"
+  },
+  {
+    "semantic": 23,
+    "infrastructure": 1000,
+    "physical": 23,
+    "expected": 23,
+    "limit": "both"
+  },
+  {
+    "semantic": 100000,
+    "infrastructure": 1000,
+    "physical": 500,
+    "expected": 500,
+    "limit": "physical"
+  }
+]

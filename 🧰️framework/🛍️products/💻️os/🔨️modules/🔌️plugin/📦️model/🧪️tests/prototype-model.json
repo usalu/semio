@@ -1,0 +1,20 @@
+[
+  {
+    "name": "prepared alternate",
+    "target": "alternate",
+    "held": true,
+    "accepted": true
+  },
+  {
+    "name": "alternate without held selection",
+    "target": "alternate",
+    "held": false,
+    "accepted": false
+  },
+  {
+    "name": "ordinary dependency beside alternate",
+    "target": "ordinary",
+    "held": true,
+    "accepted": true
+  }
+]

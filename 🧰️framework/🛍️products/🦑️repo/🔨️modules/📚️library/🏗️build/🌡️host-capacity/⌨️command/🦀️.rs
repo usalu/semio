@@ -78,11 +78,15 @@ pub fn idle(root:&Path,grant:&Value,now:u64)->Option<Value>{host_capacity::idle_
 pub fn observe(root:&Path,env:&dyn Fn(&str)->Option<String>,cancelled:&dyn Fn()->bool)->Result<Option<host_capacity::Observation>,i32>{
     let Some(policy)=checkout::served(root) else{return Ok(None)};
     let Some(directory)=host_capacity::directory(env) else{return Ok(None)};
+    observe_with_policy(&directory,&policy,env,cancelled)
+}
+
+fn observe_with_policy(directory:&Path,policy:&Value,env:&dyn Fn(&str)->Option<String>,cancelled:&dyn Fn()->bool)->Result<Option<host_capacity::Observation>,i32>{
     let limits=&host_capacity::SCHEMA["definitions"]["Limits"]["const"];
     let deadline=Instant::now()+Duration::from_millis(limits["commandTimeoutMilliseconds"].as_u64().unwrap());
     let interrupted=std::cell::Cell::new(None);
     let query=|binary:&str,args:&[&str]|platform_query(binary,args,&|sig|interrupted.set(Some(sig)));
-    let observation=host_capacity::read(&directory,&policy,env,&session_store::now,&query,&||cancelled()||interrupted.get().is_some()||Instant::now()>=deadline);
+    let observation=host_capacity::read(directory,policy,env,&session_store::now,&query,&||cancelled()||interrupted.get().is_some()||Instant::now()>=deadline);
     if let Some(signal)=interrupted.get(){return Err(128+signal);}
     if cancelled()||Instant::now()>=deadline{return Err(1);}
     Ok(observation)
@@ -219,10 +223,16 @@ mod status;
 fn status_arguments(args:&[String])->Option<bool> {
     let mut args=args.iter().map(String::as_str);
     let mut positional=Vec::new();
+    let mut tool=false;
     while let Some(word)=args.next() {
         match word {
             "--language" if matches!(args.next(),Some("en"|"de"))=>{},
             "--language=en"|"--language=de"=>{},
+            "--tool=semio" if positional.is_empty()&&!tool=>tool=true,
+            "--tool" if positional.is_empty()&&!tool=>{
+                if args.next()!=Some("semio"){return None;}
+                tool=true;
+            }
             word=>positional.push(word),
         }
     }
@@ -249,10 +259,11 @@ pub fn try_run(args:&[String])->Option<i32> {
         }
         elapsed>=deadline
     };
-    let source=match observe(root,&env,&cancelled){Ok(source)=>source?,Err(code)=>return Some(code)};
+    let policy=checkout::served(root)?;
+    let source=match observe_with_policy(&directory,&policy,&env,&cancelled){Ok(source)=>source?,Err(code)=>return Some(code)};
     let now=session_store::now();
     let render=||->Option<Vec<u8>>{
-        let report=status::model(source,&directory,root,&*checkout::served(root)?,&env,now,&cancelled)?;
+        let report=status::model(source,&directory,root,&policy,&env,now,&cancelled)?;
         let mut bytes=if json{serde_json::to_vec_pretty(&report).ok()?}else{status::lines(&report,language,now,&cancelled)?.join("\n").into_bytes()};
         if bytes.len()>=contract()["maximumResponseBytes"].as_u64()? as usize||cancelled(){return None;}
         bytes.push(b'\n');
@@ -267,7 +278,7 @@ pub fn try_run(args:&[String])->Option<i32> {
 
 #[path="🏃️run/🦀️.rs"]
 mod scheduled_run;
-pub use scheduled_run::{clear_refusal,deny as refuse,deny_stale_binary_contract,refusal_is_stale_binary_contract,stale_binary_contract_marker,take_refusal,unrecorded_refusal,tool_admission,ToolAdmission};
+pub use scheduled_run::{clear_refusal,deny as refuse,deny_stale_binary_contract,refusal_code,refusal_is_stale_binary_contract,stale_binary_contract_marker,take_refusal,unrecorded_refusal,tool_admission,ToolAdmission};
 
 #[path="🏃️run/inherited.rs"]
 mod inherited;
@@ -281,6 +292,15 @@ pub use supervisor::try_run as try_capacity_run;
 #[cfg(test)]
 mod authority_tests{
     use super::*;
+
+    #[test]
+    fn native_status_keeps_the_registered_semio_tool_prefix() {
+        let cases: Value = serde_json::from_str(include_str!("📋️status/🧪️tests/arguments.json")).unwrap();
+        for row in cases.as_array().unwrap() {
+            let arguments: Vec<_> = row["args"].as_array().unwrap().iter().map(|word| word.as_str().unwrap().to_owned()).collect();
+            assert_eq!(status_arguments(&arguments), row["json"].as_bool(), "{}", row["name"]);
+        }
+    }
     #[test]
     fn source_agreement_preserves_semantic_checks_for_changed_documents(){
         let corpus:Value=serde_json::from_str(include_str!("🏃️run/🧪️tests/source-agreement.json")).unwrap();

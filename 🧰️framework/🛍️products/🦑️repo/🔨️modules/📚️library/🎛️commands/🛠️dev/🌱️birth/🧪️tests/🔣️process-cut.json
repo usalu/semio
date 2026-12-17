@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "renderer": "react",
+      "profile": "prototype",
+      "cut": "fresh",
+      "pin": false,
+      "freshLane": false,
+      "valid": true
+    },
+    {
+      "renderer": "react",
+      "profile": "prototype",
+      "cut": "digest",
+      "pin": false,
+      "freshLane": false,
+      "valid": true
+    },
+    {
+      "renderer": "react",
+      "profile": "prototype",
+      "cut": "fresh",
+      "pin": true,
+      "freshLane": false,
+      "valid": true
+    },
+    {
+      "renderer": "react",
+      "profile": "prototype",
+      "cut": "digest",
+      "pin": true,
+      "freshLane": false,
+      "valid": true
+    },
+    {
+      "renderer": "wgpu",
+      "profile": "prototype",
+      "cut": "fresh",
+      "pin": false,
+      "freshLane": false,
+      "valid": false
+    },
+    {
+      "renderer": "wgpu",
+      "profile": "prototype",
+      "cut": "digest",
+      "pin": true,
+      "freshLane": false,
+      "valid": false
+    },
+    {
+      "renderer": "react",
+      "profile": "release",
+      "cut": "fresh",
+      "pin": false,
+      "freshLane": false,
+      "valid": false
+    },
+    {
+      "renderer": "react",
+      "profile": "prototype",
+      "cut": "fresh",
+      "pin": false,
+      "freshLane": true,
+      "valid": false
+    },
+    {
+      "renderer": "react",
+      "profile": "prototype",
+      "cut": "bad-digest",
+      "pin": false,
+      "freshLane": false,
+      "valid": false
+    },
+    {
+      "renderer": "native",
+      "profile": "prototype",
+      "cut": "fresh",
+      "pin": false,
+      "freshLane": false,
+      "valid": false
+    }
+  ]
+}

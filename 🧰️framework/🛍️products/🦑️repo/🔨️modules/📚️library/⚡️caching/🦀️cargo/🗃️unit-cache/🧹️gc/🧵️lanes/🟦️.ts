@@ -1,7 +1,6 @@
 import {laneRestartHeldV1,laneUsedMsV1,listLanesV1,measureLaneBytesV1} from "../../🧵️lane/🟦️.ts";
 import {orphanProbesV1,planOrphanLanesV1,reapOrphanLanesV1,removeIdleLaneV1} from "../../🧵️lane/🏊️pool/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
-import {laneImagePortsV1,retireIdleLaneImagesV1} from "../../🧵️lane/🏊️pool/🧩️image/🟦️.ts";
 import {laneReliefOrderV1} from "../🟦️.ts";
 import type {CargoGcControlV1} from "../📏️tree/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -17,7 +16,7 @@ export function laneReliefTextV1(key:keyof typeof messages,language:"en"|"de",va
 }
 const size=(bytes:number)=>bytes>=1073741824?(bytes/1073741824).toFixed(1)+" GiB":(bytes/1048576).toFixed(0)+" MiB";
 
-/** 🧵️ Removes the idle compiler lanes of a unit cache root oldest first (the not retained before the retained, see `laneReliefOrderV1`) until their bytes cover `needBytes`, and then retires the images of the lanes that are gone so their blocks return to the host at once. Neither a live lane, a lane held for a restart, a lane a running compiler uses (`compilerActive`) nor a lane whose custody evidence is unresolved is removed: each removal takes the lane's own claim and re-checks it (see `removeIdleLaneV1`). This is the stage of `repo cache gc` and of the automatic reclaim that reaches the lanes, which hold most of the bytes of a compiler image and which no unit, session or target collector sees. Never waits for a build.
+/** 🧵️ Removes the idle compiler lanes of a unit cache root oldest first (the not retained before the retained, see `laneReliefOrderV1`) until their bytes cover `needBytes`. Neither a live lane, a lane held for a restart, a lane a running compiler uses (`compilerActive`) nor a lane whose custody evidence is unresolved is removed: each removal takes the lane's own claim and re-checks it (see `removeIdleLaneV1`). This is the stage of `repo cache gc` and of the automatic reclaim that reaches the lanes, which hold most of the bytes of a compiler image and which no unit, session or target collector sees. Never waits for a build.
  * @see ../🟦️.ts */
 export async function collectIdleLanesV1(root:string,options:CargoGcControlV1&Readonly<{dryRun:boolean;needBytes:()=>number;nowMs?:number;compilerActive?:(lane:string)=>boolean;report?:Readonly<{language:"en"|"de";write:(line:string)=>void}>}>):Promise<LaneResultV1>{
  const nowMs=options.nowMs??Date.now(),report=options.report,say=(key:keyof typeof messages,variables:Readonly<Record<string,string|number>>={}):void=>{if(report)report.write(laneReliefTextV1(key,report.language,variables));};
@@ -33,7 +32,6 @@ export async function collectIdleLanesV1(root:string,options:CargoGcControlV1&Re
   if(!options.dryRun&&!removeIdleLaneV1(root,lane.id,nowMs)){held++;say("held",{lane:lane.id});continue;}
   removed.push({id:lane.id,bytes:lane.bytes});freed+=lane.bytes;say(options.dryRun?"would":"removed",{lane:lane.id,bytes:size(lane.bytes),hours:hours(lane.lastUsedMs)});
  }
- if(!options.dryRun&&removed.length>0)try{await retireIdleLaneImagesV1(root,await laneImagePortsV1(root,options.signal),Date.now());}catch(error){options.signal?.throwIfAborted();}
  const kept=lanes.length-(removed.length-orphanIds.size)-held;say(options.dryRun?"summaryPlan":"summaryApply",{count:removed.length,total:lanes.length+orphanIds.size,bytes:size(freed),held,kept});
  return Object.freeze({dryRun:options.dryRun,total:lanes.length+orphanIds.size,removed:Object.freeze(removed),freedBytes:freed,held,kept});
 }

@@ -1,0 +1,33 @@
+/** 🖼️ Paint actual mounted Viewer lanes through the Canvas2d session. */
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { JsonLayersCanvasSession } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts";
+
+const require = createRequire(`${process.cwd()}/package.json`);
+const { createCanvas, Image, Path2D } = require("@napi-rs/canvas");
+const sharp = require("sharp");
+globalThis.Image = Image;
+globalThis.Path2D = Path2D;
+const input = await Bun.file(resolve(import.meta.dir, "🗑️generated/viewer-pair-pixels-input.json")).json();
+const [oldLayers, oldSources] = input.old;
+const [newLayers, newSources] = input.new;
+if (JSON.stringify(oldLayers) !== JSON.stringify(newLayers)) throw Error("layer bytes differ");
+if (oldSources[0][0] !== "shared" || newSources[0][0] !== "shared" || oldSources[0][1] === newSources[0][1]) throw Error("replacement identity invalid");
+const png = (uri: string) => Buffer.from(uri.split(",")[1]!, "base64");
+const oldPixel = await sharp(png(oldSources[0][1])).ensureAlpha().raw().toBuffer();
+const newPixel = await sharp(png(newSources[0][1])).ensureAlpha().raw().toBuffer();
+if (!oldPixel.equals(Buffer.from([255,0,0,255])) || !newPixel.equals(Buffer.from([0,0,255,255]))) throw Error("independent raster decode differs");
+let layers = JSON.stringify(oldLayers), sources = JSON.stringify(oldSources);
+const session = new JsonLayersCanvasSession(() => layers, {x:0,y:0,zoom:1}, () => {}, undefined, undefined, undefined, undefined, () => sources);
+const canvas = createCanvas(64,64);
+await session.attachCanvas(canvas,64,64,1);
+const pixel = () => Buffer.from(canvas.getContext("2d").getImageData(39,40,1,1).data);
+const before = pixel();
+if (!before.equals(oldPixel)) throw Error(`old pixel ${Array.from(before)} != ${Array.from(oldPixel)}`);
+layers = JSON.stringify(newLayers); sources = JSON.stringify(newSources);
+session.syncLayersJson();
+await (session as any).preloadImages();
+session.renderFrame();
+const after = pixel();
+if (!after.equals(newPixel)) throw Error(`new pixel ${Array.from(after)} != ${Array.from(newPixel)}`);
+console.log(JSON.stringify({old:Array.from(before),new:Array.from(after),sameId:oldSources[0][0],sameLayers:true}));

@@ -1,0 +1,8 @@
+method	assessment	parameters	reference	expected
+method2	identified	inlet temperature	survey	info
+method2	noneIdentified		survey	info
+method2	unknown			info
+method2				absent
+method2		partial		info
+method1	identified	inlet temperature	survey	absent
+	identified	inlet temperature	survey	absent

@@ -41,9 +41,9 @@ export function isolatedBuildTestFailureReasonV1(error:unknown):Readonly<{reason
 }
 
 /** ⏳️ Runs one authored body under its declared budget, a clock that stands still while this process waits for admission: the queueing for machine capacity is not work of the body, so only the time spent working is charged, and a body that works longer than its budget still fails. The runner's own wall clocks are outer clamps only. @see ./🧪️tests/🟦️.ts */
-export async function withCreditedBodyBudgetV1<T>(budgetMilliseconds:number,body:()=>Promise<T>,tickMilliseconds:number=50):Promise<T>{
+export async function withCreditedBodyBudgetV1<T>(budgetMilliseconds:number,body:()=>Promise<T>,tickMilliseconds:number=50,clock:Readonly<{monotonic:()=>number;every:(run:()=>void,milliseconds:number)=>Readonly<{clear:()=>void}>}>={monotonic:()=>performance.now(),every:(run,milliseconds)=>{const timer=setInterval(run,milliseconds);return{clear:()=>clearInterval(timer)};}}):Promise<T>{
  if(!Number.isFinite(budgetMilliseconds)||budgetMilliseconds<=0)throw refuseProcessV1("invalid","testing.live-isolated-observation-clocks-required");
- const started=performance.now(),waited=admissionWaitedMillisecondsV1();let timer:ReturnType<typeof setInterval>|undefined;
- const expired=new Promise<never>((_,reject)=>{timer=setInterval(()=>{if(creditedDeadlineRemainingV1(budgetMilliseconds-(performance.now()-started),admissionWaitedMillisecondsV1()-waited)<=0)reject(Error("Isolated build test body deadline exhausted"));},tickMilliseconds);});
- try{return await Promise.race([body(),expired]);}finally{clearInterval(timer);}
+ const started=clock.monotonic(),waited=admissionWaitedMillisecondsV1();let timer:Readonly<{clear:()=>void}>|undefined;
+ const expired=new Promise<never>((_,reject)=>{timer=clock.every(()=>{if(creditedDeadlineRemainingV1(budgetMilliseconds-(clock.monotonic()-started),admissionWaitedMillisecondsV1()-waited)<=0)reject(Error("Isolated build test body deadline exhausted"));},tickMilliseconds);});
+ try{return await Promise.race([body(),expired]);}finally{timer?.clear();}
 }

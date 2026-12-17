@@ -1,0 +1,119 @@
+{
+  "cases": [
+    {
+      "id": "valid-large-origin",
+      "valid": true,
+      "intent": {
+        "schema": "semio.draw.owned-svg-replacement-intent.v1",
+        "origin": {
+          "receiver": 7,
+          "operation": "9007199254740993",
+          "generation": "9",
+          "sequence": 2,
+          "attempt": 1
+        },
+        "clearInteractionDomains": [
+          "strokes",
+          "points"
+        ]
+      },
+      "schemaValid": true
+    },
+    {
+      "id": "missing-attempt",
+      "valid": false,
+      "intent": {
+        "schema": "semio.draw.owned-svg-replacement-intent.v1",
+        "origin": {
+          "receiver": 7,
+          "operation": "9007199254740993",
+          "generation": "9",
+          "sequence": 2
+        },
+        "clearInteractionDomains": [
+          "strokes",
+          "points"
+        ]
+      },
+      "schemaValid": false
+    },
+    {
+      "id": "numeric-operation",
+      "valid": false,
+      "intent": {
+        "schema": "semio.draw.owned-svg-replacement-intent.v1",
+        "origin": {
+          "receiver": 7,
+          "operation": 7,
+          "generation": "9",
+          "sequence": 2,
+          "attempt": 1
+        },
+        "clearInteractionDomains": [
+          "strokes",
+          "points"
+        ]
+      },
+      "schemaValid": false
+    },
+    {
+      "id": "extra-domain",
+      "valid": false,
+      "intent": {
+        "schema": "semio.draw.owned-svg-replacement-intent.v1",
+        "origin": {
+          "receiver": 7,
+          "operation": "9007199254740993",
+          "generation": "9",
+          "sequence": 2,
+          "attempt": 1
+        },
+        "clearInteractionDomains": [
+          "strokes",
+          "points",
+          "other"
+        ]
+      },
+      "schemaValid": false
+    },
+    {
+      "id": "unrecognized-origin-field",
+      "valid": false,
+      "intent": {
+        "schema": "semio.draw.owned-svg-replacement-intent.v1",
+        "origin": {
+          "receiver": 7,
+          "operation": "9007199254740993",
+          "generation": "9",
+          "sequence": 2,
+          "attempt": 1,
+          "authority": true
+        },
+        "clearInteractionDomains": [
+          "strokes",
+          "points"
+        ]
+      },
+      "schemaValid": false
+    },
+    {
+      "id": "u64-overflow",
+      "valid": false,
+      "schemaValid": true,
+      "intent": {
+        "schema": "semio.draw.owned-svg-replacement-intent.v1",
+        "origin": {
+          "receiver": 7,
+          "operation": "18446744073709551616",
+          "generation": "9",
+          "sequence": 2,
+          "attempt": 1
+        },
+        "clearInteractionDomains": [
+          "strokes",
+          "points"
+        ]
+      }
+    }
+  ]
+}

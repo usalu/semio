@@ -1,0 +1,20 @@
+/** 🩺️ Arms guest runtime diagnostics (`SEMIO_RUNTIME_DIAGNOSTICS`) and writes every worker/page console line while the default example converges to generated/silent-gates.log; usage: bun g3d-silent-gates.ts [seconds]. */
+import { chromium } from "/Users/ueli/Documents/semio/.cache/b/d/m/j/82816453106c24a5663a/node_modules/playwright/index.mjs";
+import { appendFileSync, writeFileSync } from "node:fs";
+const seconds = Number(process.argv[2] ?? "20"), out = new URL("./🗑️generated/silent-gates.log", import.meta.url);
+writeFileSync(out, "");
+const browser = await chromium.launch();
+const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+await context.addInitScript(() => globalThis.localStorage?.setItem("SEMIO_RUNTIME_DIAGNOSTICS", "1"));
+const page = await context.newPage();
+const t0 = Date.now(), log = (s: string) => appendFileSync(out, `${((Date.now() - t0) / 1000).toFixed(2)} ${s}\n`);
+page.on("console", m => log(`page ${m.text()}`));
+page.on("worker", w => w.on("console", (m: any) => log(`worker ${m.text()}`)));
+await page.goto("http://127.0.0.1:6018/");
+await page.waitForSelector("[id='framework.panel.artifact']", { timeout: 60000 });
+await page.waitForTimeout(8000);
+const skip = page.locator("[id='ui.introduction.skip']"); if (await skip.count()) await skip.click().catch(() => {});
+log("CLICK artifact");
+await page.locator("[id='framework.panel.artifact']").click();
+await page.waitForTimeout(seconds * 1000);
+await browser.close();

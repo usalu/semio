@@ -1,0 +1,13 @@
+# Native Warm Go Setup
+
+The ordinary offline managed setup command returned a retained Go 1.26.9 receipt. It waited 55 seconds for the build runtime's normal memory admission `20261216T094710801Z-88423-x9ycuo`. An independent physical inventory found 13,922 children in the declared depth and no preparation directories `20261216T094946716Z-91820-cvo4wm`.
+
+The exact native route requires explicit Go setup, the managed dependency namespace, the authenticated pinned executable, the current authored setup contracts, a matching bounded receipt, and a complete bounded cleanup scan. A miss returns to the managed setup owner. The route has no setup mutation and publishes the usual build run record. The established setup owner continues to apply sweep and provisioning, and takes its reservation when entered.
+
+SQLite independently accepted or refused all nine modeled receipt cases `20261216T095848049Z-3006-jwtplq`. The neutral fixture also covers seven request selections and separately checks cancellation and localized lines. The exact Rust component test passed `20261216T100501107Z-11285-4yhzua` and the complete current CLI passed metadata with the live report module `20261216T100513613Z-11559-yu3tre`. The direct report harness checked the physical installed receipt with policy byte parity in both languages `20261216T100813634Z-16973-jjva2u`. It measured 1,426 ms for its first invocation and 577 ms for its second. The report probe is distinct from the pending public signed-candidate test.
+
+## Warm scope validation
+
+Live parity review identified a difference in the environment gate. The managed setup owner accepts an absent scope and the exact value `required`. Its implementation rejected the four other values in the shared fixture `20261216T101133302Z-23234-ao3p5a`. The uncorrected Rust selection accepted the explicit empty value `20261216T101125173Z-22996-gvznpm`. The native gate now reads the same authored scope definition and checks the corresponding live schema bytes. Unsupported values continue to the managed owner's localized refusal. SQLite independently reproduced all six outcomes `20261216T101208298Z-24870-zlikgf`.
+
+The final focused Rust test and whole-CLI source typecheck passed in `20261216T101234659Z-25554-ep02iy`. The no-preparation scan now opens each traversed directory as an anchored workspace and resolves its immediate entries there. The final direct receipt probe measured 1,510 ms for the first check and 752 ms for the second under concurrent compiler and graph load. The anchor change remains unmeasured in a controlled comparison. The signed public probe selects the ordinary scope in English and the explicit required scope in German.

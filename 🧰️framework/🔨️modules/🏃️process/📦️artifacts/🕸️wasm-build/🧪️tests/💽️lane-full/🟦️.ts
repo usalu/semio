@@ -4,7 +4,7 @@ import {isAbsolute,resolve,sep,join} from "node:path";
 import {mkdtempSync,rmSync,symlinkSync} from "node:fs";
 import corpus from "./🔣️.json" with {type:"json"};
 import * as wasm from "../../🟦️.ts";
-import {retryOnImageFullV1} from "../../../🏗️native-build/💾️storage/🍎️image/🪫️relief/🟦️.ts";
+import {withEnospcReliefV1} from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🛡️floor/🟦️.ts";
 import {createScriptProcessEnvelope,withScriptProcessEnvelope,createIssuedResourceControlV1,withIssuedResourceOperationV1} from "../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 
 test("only an exact compiler disk-full write inside the owned lane is classified",()=>{
@@ -50,10 +50,9 @@ test("only a failed owned compiler child can issue a lane full failure",async()=
  }}finally{rmSync(lane,{recursive:true,force:true});}
 });
 
-test("lane recovery rejects other full failures and checks cancellation before recovery",async()=>{
- const foreign=Object.assign(new Error("ENOSPC elsewhere"),{code:"ENOSPC"}),owned=Object.assign(new Error("ENOSPC lane"),{code:"ENOSPC"});
- let runs=0,reclaims=0;const stopped=new Error("cancelled");
- const ports={image:"/lane",facts:()=>undefined,reclaim:async()=>{reclaims++;return 0;},sleep:async()=>{},retryable:(error:unknown)=>error===owned,check:()=>{throw stopped;}};
- await expect(retryOnImageFullV1(async()=>{runs++;throw foreign;},ports)).rejects.toBe(foreign);expect(runs).toBe(1);expect(reclaims).toBe(0);
- await expect(retryOnImageFullV1(async()=>{runs++;throw owned;},ports)).rejects.toBe(stopped);expect(reclaims).toBe(0);
+test("lane recovery rejects other failures and checks cancellation before recovery",async()=>{
+ const foreign=new Error("elsewhere"),owned=Object.assign(new Error("ENOSPC lane"),{code:"ENOSPC"}),stopped=new Error("cancelled"),aborted=new AbortController();aborted.abort(stopped);
+ let runs=0,reclaims=0;const reclaim=async()=>{reclaims++;return 0;};
+ await expect(withEnospcReliefV1(async()=>{runs++;throw foreign;},reclaim,{needBytes:1})).rejects.toBe(foreign);expect(runs).toBe(1);expect(reclaims).toBe(0);
+ await expect(withEnospcReliefV1(async()=>{runs++;throw owned;},reclaim,{needBytes:1,signal:aborted.signal})).rejects.toBe(stopped);expect(reclaims).toBe(0);
 });

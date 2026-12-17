@@ -1,0 +1,23 @@
+{
+  "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs": "fad961535d71f8557cfc9a2d2d114dce21bb115d910095744e9ed99d94733bce",
+  "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs": "09732bc8a4c2eae6e0d83e02e46de4d7c9adea450634fc568a7d09e0911a4127",
+  "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs": "5885f675055ffee9aecd330a2ef01298c96f01ae6c15bcc4d384aaf8e3467b2e",
+  "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs": "0da08f25c642af9e71b5b3ce79721a328f4c2c7ea87e0aaeab1cfcafbe63721b",
+  "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs": "d9e97f4ca6b025acd962fe99492662f9a3252a52305a122060cbc75aff035d49",
+  "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql": "48305f2cd3730d27287eeb31393c9691e13132f050fda7a40d9a2e2c38b89a5b",
+  "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts": "12b9439c76c8b115151719359264b842e50ae4b5402e1dc6b919cc5eae69403f",
+  "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs": "214098041f521bf79941cae8a3bc35979edd07de1d5a391813967bbe8f5062c8",
+  "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧮️semantic/🦀️.rs": "08228359f41a9d3bb10323ba417b63478b23fca09ff1fba4eb0b9e38e103b1ea",
+  "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json": "159ddd6b48c28cdf24262db86f2b20dd332d30e6699c63a2bce92b20eaf6262b",
+  "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🚦️public/🔣️.json": "adbd728ca510080965f1c77ba65ad934b8c5225cca7a265ef23f48e30ba86c1e",
+  "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🚦️public/🟦️.ts": "15a25747b9bbd54194cc673290c6cc9173e5b8265c79e352d5631a50037e0c2c",
+  "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs": "aaf0e914cc5c59b6b431adffb2ee481895766c20583eef1be0dd1f51caa00295",
+  "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts": "0ef282e8f8de62f0477f7d8d0bddf8ea1c7561d23d32df6deec7da1c8d46c690",
+  "✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧪️tests/🔬️unit/🦀️.rs": "a9603c4bca609de7a12b893643a4fd552656df8e75fffa6acdfbcbf5d6944b4d",
+  "✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧪️tests/🔬️unit/🦀️.rs": "39ae8cedd62d0f194a6c211d4d871faaa4fe98617a751983c76eb015f688738f",
+  "✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧪️tests/🔬️unit/🦀️.rs": "42d7c82fc5622fe7e581b3a88662249b220b4ec772bad9e54072a09aefb95a6e",
+  "✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧪️tests/🔬️unit/🦀️.rs": "c07668a6e8bdc8ddb6511c21b1429a74c24705fc07677521786f0e9c5c7f051c",
+  "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs": "bd060ac8a9ac5acf4d17b246e1f7ebddcd4c2de14f0de46ff9f774f16dda1135",
+  "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs": "dc38f32237009ab5a9ee547778d67e80dd0c8b360412cdcec14c0ddde7885877",
+  "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs": "846fcc24504013d6f8732ac336c511762a4c5941a999763f69ed86e27b8ab495"
+}

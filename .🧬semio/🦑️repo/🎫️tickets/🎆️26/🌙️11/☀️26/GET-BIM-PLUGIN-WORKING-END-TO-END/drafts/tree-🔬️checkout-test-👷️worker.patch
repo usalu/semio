@@ -1,0 +1,47 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts
+@@ -9,7 +9,6 @@
+ import {CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestOverlayInputV1,checkoutTestPathIsV1,checkoutTestProblemV1,checkoutTestTextV1,type CheckoutTestChunkV1,type CheckoutTestFaultReasonV1,type CheckoutTestFaultV1,type CheckoutTestOverlayEntryV1,type CheckoutTestRequestV1} from "../📐️policy/🟦️.ts";
+ import {ensureTestFileNeedsV1,machineTestFileNeedsPortsV1,type TestFileNeedsOutcomeV1} from "../../../../🔬️test-file/🧰️needs/🟦️.ts";
+ import {testFileUnmetTextV1} from "../../../../🔬️test-file/🟦️.ts";
+-import {writeLauncherRefusalV1} from "../../../🛰️agent/🩹️launcher-refusal/🟦️.ts";
+ import {awaitCheckoutRevisionV1,fleetCheckoutReplicaV1,type CheckoutTestReplicaV1} from "../🧭️replica/🟦️.ts";
+ import {REMOTE_OPERATION_PROPERTY_V1,remoteOperationIsRequestV1,type RemoteOperationRequestV1} from "../../🛰️remote-operation/📐️policy/🟦️.ts";
+ import type {RemoteOperationsV1} from "../../🛰️remote-operation/👷️worker/🟦️.ts";
+@@ -32,8 +31,8 @@
+ 
+ /** 🦀️ The command line of the cargo gate in the overlay `root`: the crates the manifest paths name, in the Cargo workspace they share, `repo cargo ... check ... [--manifest-path <workspace>] --jobs N -p crate...` with N from the memory this machine has free now (the memory cap of the Rust gate policy at most). */
+ const cargoArgumentsV1=async(repo:string,root:string,manifests:readonly string[],family?:string):Promise<readonly string[]>=>{
+- const [{hostAvailableOrFreeBytesV1},{rustArgumentsV1,rustJobsV1},{rustGroupOfManifestsV1}]=await Promise.all([import("../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts"),import("../../../../🦀️rust-change/🟦️.ts"),import("../../../../🦀️rust-change/🧭️ownership/🟦️.ts")]);
+- return [repo,...rustArgumentsV1({id:0,...rustGroupOfManifestsV1(root,manifests),jobs:rustJobsV1(Math.floor(hostAvailableOrFreeBytesV1()/1048576)),...family===undefined?{}:{family}},"check")];
++ const [{freemem},{rustArgumentsV1,rustJobsV1},{rustGroupOfManifestsV1}]=await Promise.all([import("node:os"),import("../../../../🦀️rust-change/🟦️.ts"),import("../../../../🦀️rust-change/🧭️ownership/🟦️.ts")]);
++ return [repo,...rustArgumentsV1({id:0,...rustGroupOfManifestsV1(root,manifests),jobs:rustJobsV1(Math.floor(freemem()/1048576)),...family===undefined?{}:{family}},"check")];
+ };
+ 
+ /** 🚨️ The typed fault of a test run that gave no verdict: its exit code, the signal that ended it (a status above 128 names it), the bounded tails of both streams and the message in both languages. Pure; nothing is thrown.
+@@ -45,7 +44,7 @@
+ }
+ 
+ /** 🏗️ Builds the capability from its seams (`argv` replaces the command line for tests): the replica view of this machine (readiness, applied cut, file digests), the `repo` binary that runs the file, the checkout and the environment the file runs in. A request is run only on a Ready machine whose replica holds the requester's cut and its copy of the file; the file runs in this machine's own checkout, under the tool and the hermetic sandbox of its suite (`repo test-file`, with the offload mode `never` so a file never goes on from here). */
+-export function createCheckoutTestsV1(input:Readonly<{root:string;replica:CheckoutTestReplicaV1;repo:string;environment:Environment;argv?:(repo:string,file:string)=>readonly string[];overlay?:CheckoutTestOverlayPortV1;implementation?:CheckoutTestImplementationPortV1;refused?:(message:string)=>void;operations?:RemoteOperationsV1;needs?:(need:Readonly<{file:string;managed?:readonly string[];system?:readonly string[];conditions?:readonly string[]}>,signal:AbortSignal)=>Promise<TestFileNeedsOutcomeV1>;waitMilliseconds?:number;pollMilliseconds?:number;scratch?:string;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>):RemoteExecutionCheckoutTestsV1{
++export function createCheckoutTestsV1(input:Readonly<{root:string;replica:CheckoutTestReplicaV1;repo:string;environment:Environment;argv?:(repo:string,file:string)=>readonly string[];overlay?:CheckoutTestOverlayPortV1;implementation?:CheckoutTestImplementationPortV1;operations?:RemoteOperationsV1;needs?:(need:Readonly<{file:string;managed?:readonly string[];system?:readonly string[];conditions?:readonly string[]}>,signal:AbortSignal)=>Promise<TestFileNeedsOutcomeV1>;waitMilliseconds?:number;pollMilliseconds?:number;scratch?:string;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>):RemoteExecutionCheckoutTestsV1{
+  const policy=CHECKOUT_TEST_POLICY_V1,verdictVariable=testFilePolicy.result.variable,fail=(detail:string):CheckoutTestBeginV1=>({kind:"fail",code:3,message:checkoutTestBothV1("refusal.shape",{detail})});
+  return Object.freeze({
+   properties:Object.freeze([{name:policy.property.format,value:policy.property.formatValue},...(input.operations?.capabilities??[]).map(value=>({name:REMOTE_OPERATION_PROPERTY_V1,value}))]),
+@@ -54,7 +53,6 @@
+    let value:unknown;
+    try{value=JSON.parse(new TextDecoder().decode(bytes));}catch{return fail("json");}
+    const sealed=input.implementation===undefined?undefined:await input.implementation(JSON.stringify(await input.replica.cut(signal))??"none",signal);
+-   if(sealed!==undefined&&!sealed.ready){try{input.refused?.(sealed.detail);}catch{}}
+    if(sealed!==undefined&&!sealed.ready)return{kind:"refuse",reason:"not-ready",message:checkoutTestBothV1("refusal.implementation",{detail:sealed.detail})};
+    if(remoteOperationIsRequestV1(value))return input.operations===undefined?fail("operations"):input.operations.begin(value as RemoteOperationRequestV1,signal,inputs);
+    const problem=checkoutTestProblemV1("Request",value);
+@@ -162,7 +160,7 @@
+  if(repo===undefined)return undefined;
+  const remote=await import("../../../../🚉️land/👷️remote-worker/🟦️.ts");
+  const stage=ready.readyStageEnvironmentV1(environment,root,home),overlay=remote.landWorkerOverlayV1(root,environment),{totalmem}=await import("node:os"),operations=(await import("../../🛰️remote-operation/👷️worker/🟦️.ts")).createRemoteOperationsV1({root,replica,repo,environment:stage,overlay,capabilities:(await import("../../🛰️remote-operation/📐️policy/🟦️.ts")).REMOTE_OPERATION_POLICY_V1.capabilities.filter(name=>name!=="graph"||totalmem()/1048576>=15000),available:signal=>remoteExecutionAvailableMegabytesV1(environment,signal),publish:(await import("../../🛰️remote-operation/🧲️adopt/🟦️.ts")).publishedAdoptionOfV1(root,stage,replica.origin)});
+- return createCheckoutTestsV1({root,replica,repo,environment:stage,overlay,operations,implementation:promoteImplementationV1(root,repo,stage),refused:message=>writeLauncherRefusalV1(root,message)});
++ return createCheckoutTestsV1({root,replica,repo,environment:stage,overlay,operations,implementation:promoteImplementationV1(root,repo,stage)});
+ }
+ 
+ /** 🔏️ The implementation port of a real worker: `SEMIO_REPO_SEAL=promote repo test-file` in the checkout (the mode runs nothing and exits 1 while the tree is blocked) (single-flight, remembered per cut of the replica, failures are not remembered), the exit status 0 is the proof that the sealed snapshot is the live tree. */

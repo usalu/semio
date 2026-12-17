@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "base": {
+    "draw/main.rs": "old",
+    "draw/drop.rs": "gone",
+    "host/main.ts": "host"
+  },
+  "cases": [
+    {
+      "id": "write-add-delete",
+      "changes": [
+        {
+          "path": "draw/main.rs",
+          "op": "write",
+          "base": "old",
+          "after": "new"
+        },
+        {
+          "path": "draw/add.json",
+          "op": "write",
+          "base": null,
+          "after": "fixture"
+        },
+        {
+          "path": "draw/drop.rs",
+          "op": "delete",
+          "base": "gone",
+          "after": null
+        }
+      ],
+      "expected": "accept",
+      "rows": {
+        "draw/main.rs": "new",
+        "draw/add.json": "fixture",
+        "host/main.ts": "host"
+      }
+    },
+    {
+      "id": "stale-edit",
+      "changes": [
+        {
+          "path": "draw/main.rs",
+          "op": "write",
+          "base": "older",
+          "after": "new"
+        }
+      ],
+      "expected": "refuse"
+    },
+    {
+      "id": "existing-add",
+      "changes": [
+        {
+          "path": "host/main.ts",
+          "op": "write",
+          "base": null,
+          "after": "replace"
+        }
+      ],
+      "expected": "refuse"
+    },
+    {
+      "id": "missing-delete",
+      "changes": [
+        {
+          "path": "draw/absent.rs",
+          "op": "delete",
+          "base": "old",
+          "after": null
+        }
+      ],
+      "expected": "refuse"
+    },
+    {
+      "id": "duplicate",
+      "changes": [
+        {
+          "path": "draw/main.rs",
+          "op": "write",
+          "base": "old",
+          "after": "new"
+        },
+        {
+          "path": "draw/main.rs",
+          "op": "delete",
+          "base": "old",
+          "after": null
+        }
+      ],
+      "expected": "refuse"
+    },
+    {
+      "id": "escape",
+      "changes": [
+        {
+          "path": "../host",
+          "op": "write",
+          "base": null,
+          "after": "bad"
+        }
+      ],
+      "expected": "refuse"
+    },
+    {
+      "id": "excluded-output",
+      "changes": [
+        {
+          "path": ".cache/b2f.wasm",
+          "op": "write",
+          "base": null,
+          "after": "bad"
+        }
+      ],
+      "expected": "refuse"
+    },
+    {
+      "id": "ordinary-head-alias",
+      "changes": [
+        {
+          "path": "draw/main.rs",
+          "op": "write",
+          "base": "old",
+          "after": "new"
+        }
+      ],
+      "destination": "ordinary",
+      "expected": "refuse"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "response": ["flowEvalResolve", "flowTessellateResolve"],
+  "control": ["flowEvalTick", "flowEvalRelease", "flowTessellateCancelResolve"],
+  "controlBytes": 65536,
+  "responseBytes": 8388608,
+  "largeResponseBytes": 70000
+}

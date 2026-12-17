@@ -1,0 +1,13 @@
+# Nail Gun Contact SQLite Stage
+
+The ticket-only `stage-wood-nail-gun-sqlite.mjs` overlays six physical archive paths through `woodNailGunPrefix`, requiring CNC’s 119-table predecessor. Its provisional measure and recipe tables have ordinals 119/120 and widths 140/32. The measure stores 45 binary64 words (nail, tool, datum and table/clamp bounds), a backing-input string, and two strictly decoded booleans. The recipe stores 30 parameter bindings. The codec rejects pose and malformed witnesses. The stage creates actual in-memory SQLite tables, inserts the neutral values and compares all retrieved binary64 bit words; Rust output passes the pinned rustfmt parser and TS output passes Bun’s parser.
+
+`compose-wood-nail-gun-sqlite-preview.mjs` composes over `compose-cnc-slot-sqlite-preview.mjs` and runs the native-test stage; this dry composition passed. `stage-wood-nail-gun-sqlite-native-test.mjs` stages both native pack/text encoding exact-word laws with backing and both witnesses. `stage-wood-nail-gun-sqlite-public-test.mjs` stages an existing-suite public roundtrip and strict-invalid-witness law, while `staged-wood-nail-gun-sqlite.test.ts` provides the independent physical SQLite test. The tests require the Nail typed wire and native record stages plus the inference fixture; these are being prepared in parallel and have not yet been compiled or run together. No live source was edited.
+
+## Full CNC and Nail wire verification
+
+The full 52-path CNC candidate, Nail wire and archive stages now dry-compose together. The independent physical SQLite test passed with 128 assertions, covering a public snapshot roundtrip, both witness values, backing identity, exact representative words, table census, no pose, foreign keys and rejection of each malformed witness. Run `repo tools exec --light bun -- test <ticket>/staged-wood-nail-gun-sqlite.test.ts`.
+
+`check-wood-nail-gun-wire-catalogue.mjs` additionally composes the staged Nail catalogue, validates its actual installed recipe against the staged JSON schema and actual TypeScript parser, and checks all recipe IDs against the contribution parameters and Rust bindings. This is runtime/parser validation, not a TypeScript strict compiler build. Native SQLite compile and execution remain unrun.
+
+The archive stage was rebased onto the shared float-column owner: its public `FloatColumn` declaration is staged in `🛠️projection/📐️columns/🦀️.rs`, while snapshot Rust keeps the table-ordinal mapping. The independent physical SQLite test passes when run in its own Bun process; running both staged tests together collides their global Bun loader overlays, so each must be run separately. No native compiler was run.

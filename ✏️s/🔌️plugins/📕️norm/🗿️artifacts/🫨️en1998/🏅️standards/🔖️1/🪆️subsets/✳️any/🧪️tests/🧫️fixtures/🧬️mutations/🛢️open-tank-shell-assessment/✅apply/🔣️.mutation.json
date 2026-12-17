@@ -1,0 +1,12 @@
+{
+  "mutation": "openTankShellAssessment",
+  "index": 0,
+  "assessment": {
+    "id": "assessment-1",
+    "tankId": "tk-1",
+    "scope": "cylindrical-steel",
+    "heightM": 8,
+    "rosterSource": "as-built drawing",
+    "sections": []
+  }
+}

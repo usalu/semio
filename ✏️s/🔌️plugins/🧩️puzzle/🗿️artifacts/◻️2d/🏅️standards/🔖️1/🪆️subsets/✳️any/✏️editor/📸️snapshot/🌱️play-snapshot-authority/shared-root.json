@@ -1,0 +1,9 @@
+{
+  "schema": "s.puzzle.puzzle2d",
+  "camera": { "x": 1.5, "y": -2.0, "zoom": 2.0 },
+  "nodeCount": 40,
+  "handlesPerNode": 3,
+  "edgeEvery": 2,
+  "cuts": [1, 2, 3, 4, 5, 8, 16, 40],
+  "deepCuts": [100, 200]
+}

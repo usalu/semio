@@ -1,0 +1,21 @@
+{
+  "contract": "semio.original-diagnostic-target-list/v1",
+  "reason": "not in this document",
+  "totalExtra": 7,
+  "counts": [0, 1, 2, 64, 65, 200],
+  "units": ["i", "é", "🧱"],
+  "lengthCycle": [0, 1, 2, 3, 8],
+  "byteLengths": [0, 1, 2048, 4096],
+  "chunkChars": 3,
+  "bodies": [4096, 3, 1],
+  "workBoundPerTurn": 4096,
+  "independence": {"counts": [2, 200], "id": "xy"},
+  "cancel": {"every": 11, "full": 128, "edge": 32, "stride": 80, "smallBodyStride": 20},
+  "text": [
+    {"name": "empty", "ids": ["", ""]},
+    {"name": "one-byte", "ids": ["a", "b"]},
+    {"name": "multi-byte", "ids": ["雪🧱é雪🧱é", "🧱"]},
+    {"name": "two-windows", "ids": [{"unit": "x", "repeat": 2048}, {"unit": "é", "repeat": 512}]},
+    {"name": "one-page", "ids": [{"unit": "x", "repeat": 1500}, {"unit": "🧱", "repeat": 500}]}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "runningRecords": 3072,
+  "followers": 5,
+  "expected": {
+    "followerProcessReads": 0,
+    "reaped": 1,
+    "ownerReads": 3072,
+    "reason": "owner-gone",
+    "cancelledState": "cancelled",
+    "unknownState": "running"
+  }
+}

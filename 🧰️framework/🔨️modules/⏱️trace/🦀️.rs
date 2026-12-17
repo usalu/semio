@@ -88,6 +88,10 @@ pub use guest_memory::{
 pub mod record;
 //#endregion 📝️SpanRecord
 
+/// ⏲️ Per-turn wall and thread-CPU time, so a budget can count active work apart from waiting. See `⏲️turn-time/🦀️.rs`.
+#[path = "⏲️turn-time/🦀️.rs"]
+pub mod turn_time;
+
 //#region 🐕️Watchdog
 
 #[path = "⏱️clock/🏁️tail/🦀️.rs"]

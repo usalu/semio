@@ -1,0 +1,5 @@
+# Hub final link admission
+
+Run `20261213T012625585Z-88386-0ylf8e` has one `os_hub` final unit waiting under the broker physical-room rule: 6,553 MB predicted plus 2,458 MB margin, requiring 9,011 MB host available. A 7,334 MB sample was short by 1,677 MB, despite normal pressure. Its original 3,072 MB grant grew to 6,553 MB and then around 8,168 MB; this does not replace physical-room admission. Idle cargo-growth rows with zero observed are already charged zero by status. A separate native tree and reservations existed; no evidence established they are disposable.
+
+The retained Hub workspace manifest has no release profile section; root `.cargo/config.toml` has target-specific Rust flags and debug profile overrides. No measured, already-declared lower-memory release linker/profile was identified. Changing a profile cannot modify the already-issued rustc command and requires a fresh genuine compilation with receipt/provenance; equivalence and lower memory are unproven. No guard was bypassed, process stopped, or build launched.

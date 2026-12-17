@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "single",
+      "samplesUs": [
+        20
+      ],
+      "p50Us": 20,
+      "p95Us": 20
+    },
+    {
+      "id": "two-observations",
+      "samplesUs": [
+        40,
+        20
+      ],
+      "p50Us": 20,
+      "p95Us": 40
+    },
+    {
+      "id": "duplicates-and-order",
+      "samplesUs": [
+        16,
+        7,
+        10,
+        7,
+        9
+      ],
+      "p50Us": 9,
+      "p95Us": 16
+    },
+    {
+      "id": "twentieth-outlier",
+      "samplesUs": [
+        790,
+        4,
+        8,
+        2,
+        14,
+        9,
+        1,
+        16,
+        5,
+        11,
+        7,
+        13,
+        12,
+        17,
+        19,
+        3,
+        6,
+        18,
+        15,
+        10
+      ],
+      "p50Us": 10,
+      "p95Us": 19
+    },
+    {
+      "id": "empty",
+      "samplesUs": [],
+      "p50Us": null,
+      "p95Us": null
+    }
+  ]
+}

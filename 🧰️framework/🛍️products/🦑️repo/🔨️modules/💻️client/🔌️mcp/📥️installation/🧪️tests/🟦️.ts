@@ -192,7 +192,12 @@ test("the stale-repo install wait is bounded by its declared policy and its scen
  expect(validate(policy)).toBe(true);
  for(const key of [...text,...number]){const missing={...policy};delete missing[key];expect(validate(missing)).toBe(false);}
  expect(typeof policy.argvEnvironment==="string"&&policy.argvEnvironment.length>0).toBe(true);
- for(const key of ["maximumWaitSeconds","maximumHandoffs","timedOutExitCode","pollMilliseconds","progressSeconds"])expect(Number.isInteger(policy[key])&&policy[key]>0).toBe(true);
+ for(const key of ["maximumWaitSeconds","maximumHandoffs","timedOutExitCode","pollMilliseconds","progressSeconds","tempfailExitCode","terminatedExitCode","retryMaximum","retryPauseSeconds","retryPauseMaximumSeconds"])expect(Number.isInteger(policy[key])&&policy[key]>0).toBe(true);
+ for(const row of vector.transientCases){
+  const transient=row.code===policy.tempfailExitCode||row.code===policy.terminatedExitCode&&!row.cancelled;
+  const pause=transient&&row.repeated<policy.retryMaximum?Math.min(policy.retryPauseSeconds*2**row.repeated,policy.retryPauseMaximumSeconds):null;
+  expect(pause,row.name).toBe(row.pause);
+ }
  type Look={elapsed:number;active:string|null;cancelled?:boolean};
  const step=(baseline:string|null,maximum:number,look:Look):string=>{
   if(look.cancelled)return "cancelled";

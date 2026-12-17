@@ -1,0 +1,63 @@
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
+@@
++#[path="🧾️tile-manifest/🦀️.rs"]
++mod tile_manifest;
+ #[path="🧮candidate-json/🦀️.rs"]
+*** Add File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧾️tile-manifest/🦀️.rs
++//! 🧾️ Borrowed canonical projection of bounded Canvas2d raster tile manifests.
++use semio_framework_pack_json::{JsonWriteNode,JsonWriteSource};
++use semio_framework_value::{Number,ValueError,ValueRefusalKind};
++
++/// 🪪️ One original asset and its already paid, window-independent tile lane.
++pub struct RasterTileManifestRow<'a>{pub asset_id:&'a str,pub width:u32,pub height:u32,pub lane:&'a str,pub body_key:&'a str,pub hash:&'a str,pub bytes:u32}
++
++/// 🧵️ Projects asset rows without copying the candidate's text or resource owners.
++pub struct RasterTileManifestSource<'a>{rows:&'a [RasterTileManifestRow<'a>]}
++fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"invalid raster tile manifest source")}
++fn ordinal(value:&str,prefix:&str,index:usize)->bool{value.strip_prefix(prefix).is_some_and(|n|!n.is_empty()&&(n=="0"||!n.starts_with("0"))&&n.parse::<usize>().ok()==Some(index))}
++impl<'a> RasterTileManifestSource<'a>{
++    pub fn new(rows:&'a [RasterTileManifestRow<'a>])->Result<Self,ValueError>{
++        if rows.len()>1024{return Err(invalid())}
++        let mut tiles=0usize;
++        for (index,row) in rows.iter().enumerate(){
++            if row.asset_id.is_empty()||row.width==0||row.height==0||row.bytes==0||row.hash.len()!=16||!row.hash.bytes().all(|b|b.is_ascii_digit()||(b'a'..=b'f').contains(&b))||index>0&&rows[index-1].asset_id>=row.asset_id{return Err(invalid())}
++            if !ordinal(row.lane,"rasterTile.",index)||!ordinal(row.body_key,"framework.scene.canvas2d.rasterTile.",index){return Err(invalid())}
++            tiles=tiles.checked_add((row.width as usize).div_ceil(64).checked_mul((row.height as usize).div_ceil(64)).ok_or_else(invalid)?).ok_or_else(invalid)?;
++            if tiles>65536{return Err(invalid())}
++        }
++        Ok(Self{rows})
++    }
++}
++impl JsonWriteSource for RasterTileManifestSource<'_>{
++    fn node_at_path(&self,path:&[usize])->Result<JsonWriteNode<'_>,ValueError>{
++        match path {
++            []=>Ok(JsonWriteNode::Array(self.rows.len())),
++            [index] if *index<self.rows.len()=>Ok(JsonWriteNode::Array(2)),
++            [index,0]=>Ok(JsonWriteNode::String(self.rows.get(*index).ok_or_else(invalid)?.asset_id)),
++            [index,1] if *index<self.rows.len()=>Ok(JsonWriteNode::Object(7)),
++            [index,1,field]=>{
++                let row=self.rows.get(*index).ok_or_else(invalid)?;
++                match field {
++                    0=>Ok(JsonWriteNode::String(row.body_key)),
++                    1=>Ok(JsonWriteNode::Number(Number::UInt(u64::from(row.bytes)))),
++                    2=>Ok(JsonWriteNode::String(row.hash)),
++                    3=>Ok(JsonWriteNode::Number(Number::UInt(u64::from(row.height)))),
++                    4=>Ok(JsonWriteNode::String("rgba-tiles-v1")),
++                    5=>Ok(JsonWriteNode::String(row.lane)),
++                    6=>Ok(JsonWriteNode::Number(Number::UInt(u64::from(row.width)))),
++                    _=>Err(invalid()),
++                }
++            }
++            _=>Err(invalid()),
++        }
++    }
++    fn object_key_at_path(&self,path:&[usize],index:usize)->Result<&str,ValueError>{
++        if !matches!(path,[row,1] if *row<self.rows.len()){return Err(invalid())}
++        ["bodyKey","bytes","hash","height","kind","lane","width"].get(index).copied().ok_or_else(invalid)
++    }
++}
++
+*** Add File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧾️tile-manifest/🔣️.json
++[{"assetId":"a","width":65,"height":2,"lane":"rasterTile.0","bodyKey":"framework.scene.canvas2d.rasterTile.0","hash":"0123456789abcdef","bytes":51628},{"assetId":"ä","width":130,"height":70,"lane":"rasterTile.1","bodyKey":"framework.scene.canvas2d.rasterTile.1","hash":"fedcba9876543210","bytes":42}]
+*** End Patch

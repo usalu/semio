@@ -224,6 +224,43 @@
           "simplified": {"en": "Widened side chamfer", "de": "Breitere Seitenfase"},
           "omitted": {"en": "Rail seams", "de": "Schienenfugen"}
         }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "geometry": {
+          "elevation": [
+            {"id": "status", "bone": "case", "role": "body", "z": 29.66, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.07, "kind": "poly", "points": [[0.284, -0.216], [0.281, -0.219], [0.281, -0.222], [0.284, -0.225], [0.369, -0.225], [0.372, -0.222], [0.372, -0.219], [0.369, -0.216]], "closed": true},
+            {"id": "bay", "bone": "case", "role": "body", "z": 30.49, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.07, "kind": "poly", "points": [[0.151, -0.211], [0.147, -0.215], [0.147, -0.221], [0.151, -0.225], [0.221, -0.225], [0.225, -0.221], [0.225, -0.215], [0.221, -0.211]], "closed": true},
+            {"id": "bezel", "bone": "case", "role": "body", "z": 30.55, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.07, "kind": "poly", "points": [[0.044, -0.202], [0.035, -0.211], [0.035, -0.216], [0.044, -0.225], [0.418, -0.225], [0.427, -0.216], [0.427, -0.211], [0.418, -0.202]], "closed": true},
+            {"id": "foot", "bone": "case", "role": "body", "z": 30.58, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.07, "kind": "poly", "points": [[0.007, 0.205], [0.0, 0.198], [0.0, -0.189], [0.007, -0.196], [0.012, -0.196], [0.019, -0.189], [0.019, 0.198], [0.012, 0.205]], "closed": true},
+            {"id": "tower", "bone": "case", "role": "body", "z": 30.99, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.07, "kind": "poly", "points": [[0.048, 0.225], [0.009, 0.186], [0.009, -0.186], [0.048, -0.225], [0.411, -0.225], [0.45, -0.186], [0.45, 0.186], [0.411, 0.225]], "closed": true},
+            {"id": "access", "bone": "cover", "role": "body", "z": 31.0, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.07, "kind": "poly", "points": [[0.003, 0.035], [0.038, 0.0], [0.378, 0.0], [0.413, 0.035], [0.413, 0.388], [0.378, 0.423], [0.038, 0.423], [0.003, 0.388]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.1, "z1": -0.07}}
+          ],
+          "front": [
+            {"id": "access", "bone": "cover", "role": "body", "z": 31.84, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.07, "kind": "poly", "points": [[0.003, 0.035], [0.038, 0.0], [0.378, 0.0], [0.413, 0.035], [0.413, 0.388], [0.378, 0.423], [0.038, 0.423], [0.003, 0.388]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.1, "z1": -0.07}},
+            {"id": "foot", "bone": "case", "role": "body", "z": 31.96, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.07, "kind": "rect", "x": -0.09, "y": 0.0, "w": 0.18, "h": 0.019},
+            {"id": "tower", "bone": "case", "role": "body", "z": 32.2, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.07, "kind": "poly", "points": [[-0.0652, 0.009], [0.0662, 0.009], [0.0662, 0.0619], [0.1, 0.0619], [0.1, 0.3971], [0.0662, 0.3971], [0.0662, 0.45], [-0.0652, 0.45], [-0.0652, 0.3971], [-0.099, 0.3971], [-0.099, 0.0619], [-0.0652, 0.0619]], "closed": true},
+            {"id": "bezel", "bone": "case", "role": "body", "z": 32.25, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.07, "kind": "poly", "points": [[-0.0554, 0.035], [0.0554, 0.035], [0.0554, 0.082], [0.084, 0.082], [0.084, 0.38], [0.0554, 0.38], [0.0554, 0.427], [-0.0554, 0.427], [-0.0554, 0.38], [-0.084, 0.38], [-0.084, 0.082], [-0.0554, 0.082]], "closed": true},
+            {"id": "bay", "bone": "case", "role": "body", "z": 32.26, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.07, "kind": "rect", "x": -0.075, "y": 0.147, "w": 0.147, "h": 0.078},
+            {"id": "status", "bone": "case", "role": "body", "z": 32.27, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.07, "kind": "rect", "x": 0.031, "y": 0.281, "w": 0.019, "h": 0.091}
+          ],
+          "plan": [
+            {"id": "foot", "bone": "case", "role": "body", "z": 30.19, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.07, "kind": "rect", "x": -0.205, "y": -0.09, "w": 0.401, "h": 0.18},
+            {"id": "bay", "bone": "case", "role": "body", "z": 32.25, "filled": true, "tone": 0.5, "swatch": "visor", "penMm": 0.07, "kind": "rect", "x": 0.211, "y": -0.075, "w": 0.014, "h": 0.147},
+            {"id": "status", "bone": "case", "role": "body", "z": 33.72, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.07, "kind": "rect", "x": 0.216, "y": 0.031, "w": 0.009, "h": 0.019},
+            {"id": "bezel", "bone": "case", "role": "body", "z": 34.27, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.07, "kind": "rect", "x": 0.202, "y": -0.084, "w": 0.023, "h": 0.168},
+            {"id": "access", "bone": "cover", "role": "body", "z": 34.35, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.07, "kind": "poly", "points": [[0.003, 0.035], [0.038, 0.0], [0.378, 0.0], [0.413, 0.035], [0.413, 0.388], [0.378, 0.423], [0.038, 0.423], [0.003, 0.388]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.1, "z1": -0.07}},
+            {"id": "tower", "bone": "case", "role": "body", "z": 34.5, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.07, "kind": "poly", "points": [[-0.225, -0.0652], [-0.2032, -0.0652], [-0.2032, -0.099], [0.2032, -0.099], [0.2032, -0.0652], [0.225, -0.0652], [0.225, 0.0662], [0.2032, 0.0662], [0.2032, 0.1], [-0.2032, 0.1], [-0.2032, 0.0662], [-0.225, 0.0662]], "closed": true}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A navy chamfered tower on a dark skid with a raised access plate and one cyan status light on its front.", "de": "Ein marineblauer gefaster Turm auf dunkler Kufe mit erhabener Zugangsplatte und einem cyanfarbenen Statuslicht an der Front."},
+          "proportions": {"en": "Tower chamfers of 39 mm in the side view; front and top view show the stepped depth honestly, 0.131 m core and 0.199 m over the cheeks; the status light is 91 mm high; pens thinned to 0.07 mm.", "de": "Turmfasen von 39 mm in der Seitenansicht; Vorder- und Draufsicht zeigen die gestufte Tiefe ehrlich, 0,131 m Kern und 0,199 m über die Wangen; das Statuslicht ist 91 mm hoch; Stifte auf 0,07 mm verdünnt."},
+          "simplified": {"en": "The three tiers of every part are one plate per view; every plate has the role body; the access plate is one slab 30 mm thick on its hinge.", "de": "Die drei Stufen jedes Teils sind eine Platte je Ansicht; jede Platte hat die Rolle Körper; die Zugangsplatte ist eine 30 mm dicke Scheibe an ihrem Scharnier."},
+          "omitted": {"en": "Seams, tier edges and every construction line.", "de": "Fugen, Stufenkanten und jede Konstruktionslinie."}
+        }
       }
     },
     "volumes": {

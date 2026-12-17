@@ -322,7 +322,12 @@ mod subject {
         view.spawn("r", child(ctx, "print", &["3"], &daemon.root));
         must(view.until(Duration::from_secs(20), |view| view.has_ended("r")), || "the task never ended".into())?;
         let first = view.session("r")?;
-        view.send(&ClientMsg::Restart { session_id: "r".into() });
+        {
+            let target: String = "r".into();
+            let session = dashboard_daemon::control::tasks(&mut view.connection, std::time::Duration::from_secs(5)).unwrap()
+                .into_iter().find(|row| row.session_id == target).unwrap();
+            view.send(&session.task_action(dashboard_wire::ipc::TaskAction::Restart).unwrap());
+        }
         must(view.until(Duration::from_secs(20), |view| view.sessions.get("r").is_some_and(|session| session.started_ms > first.started_ms && session.status == SessionStatus::Exited)), || format!("the task did not run again: {:?}", view.errors()))?;
         must(view.session("r")?.pid != first.pid, || "the second run has the process of the first".into())?;
         must(view.until(Duration::from_secs(5), |view| view.text("r").matches("child-output-line-2").count() == 2), || format!("both runs are not in one log: {:?}", view.text("r")))?;

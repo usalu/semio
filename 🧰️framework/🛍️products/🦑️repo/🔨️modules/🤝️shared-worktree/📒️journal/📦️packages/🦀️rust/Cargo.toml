@@ -22,6 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-runtime-language = { path = "../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
 semio-framework-hash.workspace = true
 semio-framework-process-identity = { path = "../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
 serde_json = { workspace = true }

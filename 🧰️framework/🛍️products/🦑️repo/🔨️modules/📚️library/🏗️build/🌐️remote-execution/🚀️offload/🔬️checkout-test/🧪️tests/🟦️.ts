@@ -705,7 +705,7 @@ test("H159: the typed answer of a machine that lacks a need satisfies its closed
  expect(checkoutTestUnmetOfV1(new TextEncoder().encode(JSON.stringify({version:1,origin:"g",cut:cut(1,1),result:{}})))).toBeUndefined();
  expect(checkoutTestUnmetOfV1(new TextEncoder().encode("not json"))).toBeUndefined();
  expect(checkoutTestFaultOfV1(bytes)).toBeUndefined();
- const request={version:1,nonce:"0".repeat(32),file:"a/b.ts",fileSha256:sha("x"),cut:cut(1,2),language:"en",budgetSeconds:60,needs:{managed:["cargo-nextest"],system:["hdiutil"],conditions:["dependency-image-headroom"]}},checkRequest=validator("Request");
+ const request={version:1,nonce:"0".repeat(32),file:"a/b.ts",fileSha256:sha("x"),cut:cut(1,2),language:"en",budgetSeconds:60,needs:{managed:["cargo-nextest"],system:["sw_vers"],conditions:["dependency-image-headroom"]}},checkRequest=validator("Request");
  expect(checkRequest(request)).toBe(true);
  expect(checkoutTestProblemV1("Request",request)).toBeUndefined();
  for(const bad of [{managed:["Cargo"]},{extra:[]},{managed:"cargo-nextest"}]){expect(checkRequest({...request,needs:bad})).toBe(false);expect(checkoutTestProblemV1("Request",{...request,needs:bad})).toBeDefined();}
@@ -901,7 +901,7 @@ test("checkout admission resamples the reported physical metric and honors cance
  const path=join(temporary(),"host.json"),environment={SEMIO_REMOTE_EXECUTION_HOST_VIEW:path,SEMIO_HOST_CAPACITY_DIRECTORY:dirname(path)};
  const signal=new AbortController().signal;
  for(const availableMegabytes of [4096,139]){
-  const host={version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:null,openFiles:1000,openFilesMaximum:200000,attachedImages:0};
+  const host={version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:null,openFiles:1000,openFilesMaximum:200000};
   writeFileSync(path,JSON.stringify({host,grants:[],waiters:[]}));
   expect(await remoteExecutionAvailableMegabytesV1(environment,signal)).toBe(availableMegabytes);
  }

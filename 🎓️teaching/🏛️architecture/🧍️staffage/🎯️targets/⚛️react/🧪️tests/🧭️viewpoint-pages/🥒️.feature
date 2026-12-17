@@ -38,3 +38,11 @@ Feature: Compare, playground and export carry the viewpoint, and a placement has
 
   Scenario: One vocabulary
     Then the app labels of the three viewpoints are the library captions in English and German
+
+  Scenario: Comparison loads only chosen assets
+    Given a catalog with four available assets
+    When a reader opens a two-pane comparison
+    Then only the chosen assets are loaded
+    And all four assets are offered as choices
+    When the reader chooses a third asset
+    Then that asset is loaded without loading the fourth

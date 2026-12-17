@@ -6,6 +6,7 @@
     "de"
   ],
   "messages": {
+    "storage.original-cache-store-replaced": {"en": "The original cache store was replaced; retry the operation", "de": "Der ursprüngliche Cache-Speicher wurde ersetzt; Vorgang erneut ausführen"},
     "compiler.configuration-view-required": {
       "en": "Cargo step admission requires a compiler configuration view",
       "de": "Die Zulassung eines Cargo-Schritts erfordert eine Compiler-Konfigurationsansicht"
@@ -621,6 +622,10 @@
     "storage.original-cache-charge-disagrees-with-durable-allocation": {
       "en": "Original cache charge disagrees with durable allocation",
       "de": "Ursprüngliche Cache-Belastung stimmt nicht mit der dauerhaften Zuweisung überein"
+    },
+    "storage.products-requote-requires-actual-state-release-proof": {
+      "en": "Products re-quote requires actual State release proof",
+      "de": "Die Neubemessung für Products erfordert einen tatsächlichen State-Freigabenachweis"
     },
     "storage.original-cache-allocation-refused": {
       "en": "Original cache allocation refused",

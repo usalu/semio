@@ -1,0 +1,421 @@
+{
+ "now": 1800000000000,
+ "host": {
+  "version": 1,
+  "atMs": 1800000000000,
+  "platform": "darwin",
+  "cores": 10,
+  "totalMegabytes": 16384,
+  "availableMegabytes": 6728,
+  "pressure": "normal",
+  "swapUsedMegabytes": 16384,
+  "swapOutMegabytesPerSecond": 0,
+  "load": 2,
+  "openFiles": 8000,
+  "openFilesMaximum": 245760
+ },
+ "worlds": [
+  {
+   "name": "live ledger 1: 984 MB spare, 512 MB test-file behind a 2594 MB cargo head while a 3000 MB grant borrows the lane",
+   "host": {},
+   "ledger": [
+    {
+     "id": "XSvteu00000000001",
+     "operation": "command",
+     "jobs": 1,
+     "cpu": 1,
+     "reservedMegabytes": 3000,
+     "admittedAtMs": 1799999900000,
+     "observedMegabytes": 1760,
+     "pid": 1,
+     "startMs": 1,
+     "bootAtMs": 0,
+     "priority": "batch",
+     "admission": {
+      "reason": "lane-loan",
+      "rule": "lane-loan",
+      "availableMegabytes": 9044,
+      "spareMegabytes": 1540,
+      "ahead": 0
+     },
+     "retainReservation": true
+    }
+   ],
+   "waiters": [
+    {
+     "request": {
+      "id": "cargo081c02000001",
+      "operation": "cargo",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 2594,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1
+     },
+     "pid": 2,
+     "startMs": 1,
+     "arrivedAtMs": 1799999900000
+    },
+    {
+     "request": {
+      "id": "testfile00000001",
+      "operation": "test-file",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 512,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1
+     },
+     "pid": 2,
+     "startMs": 1,
+     "arrivedAtMs": 1799999950000
+    }
+   ],
+   "expect": {
+    "testfile00000001": [
+     "admit",
+     "light-lane"
+    ],
+    "cargo081c02000001": [
+     "wait",
+     "memory"
+    ]
+   }
+  },
+  {
+   "name": "live ledger 2: 2893 MB spare, two test-file requests ahead of a third, none queues behind the cargo head",
+   "host": {
+    "availableMegabytes": 8637
+   },
+   "ledger": [
+    {
+     "id": "XSvteu00000000001",
+     "operation": "command",
+     "jobs": 1,
+     "cpu": 1,
+     "reservedMegabytes": 3000,
+     "admittedAtMs": 1799999900000,
+     "observedMegabytes": 1760,
+     "pid": 1,
+     "startMs": 1,
+     "bootAtMs": 0,
+     "priority": "batch",
+     "admission": {
+      "reason": "lane-loan",
+      "rule": "lane-loan",
+      "availableMegabytes": 9044,
+      "spareMegabytes": 1540,
+      "ahead": 0
+     },
+     "retainReservation": true
+    }
+   ],
+   "waiters": [
+    {
+     "request": {
+      "id": "cargo081c02000001",
+      "operation": "cargo",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 2594,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1
+     },
+     "pid": 2,
+     "startMs": 1,
+     "arrivedAtMs": 1799999900000
+    },
+    {
+     "request": {
+      "id": "testfile00000001",
+      "operation": "test-file",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 512,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1
+     },
+     "pid": 2,
+     "startMs": 1,
+     "arrivedAtMs": 1799999910000
+    },
+    {
+     "request": {
+      "id": "testfile00000002",
+      "operation": "test-file",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 512,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1
+     },
+     "pid": 3,
+     "startMs": 1,
+     "arrivedAtMs": 1799999950000
+    },
+    {
+     "request": {
+      "id": "testfile00000003",
+      "operation": "test-file",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 512,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1
+     },
+     "pid": 4,
+     "startMs": 1,
+     "arrivedAtMs": 1799999960000
+    }
+   ],
+   "expect": {
+    "testfile00000001": [
+     "admit",
+     "light-lane"
+    ],
+    "testfile00000002": [
+     "admit",
+     "light-lane"
+    ],
+    "testfile00000003": [
+     "admit",
+     "light-lane"
+    ],
+    "cargo081c02000001": [
+     "wait",
+     "memory"
+    ]
+   }
+  },
+  {
+   "name": "the real spare fits two of three small requests: the third waits for memory in arrival order",
+   "host": {
+    "availableMegabytes": 6900
+   },
+   "ledger": [
+    {
+     "id": "XSvteu00000000001",
+     "operation": "command",
+     "jobs": 1,
+     "cpu": 1,
+     "reservedMegabytes": 3000,
+     "admittedAtMs": 1799999900000,
+     "observedMegabytes": 1760,
+     "pid": 1,
+     "startMs": 1,
+     "bootAtMs": 0,
+     "priority": "batch",
+     "admission": {
+      "reason": "lane-loan",
+      "rule": "lane-loan",
+      "availableMegabytes": 9044,
+      "spareMegabytes": 1540,
+      "ahead": 0
+     },
+     "retainReservation": true
+    }
+   ],
+   "waiters": [
+    {
+     "request": {
+      "id": "cargo081c02000001",
+      "operation": "cargo",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 2594,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1
+     },
+     "pid": 2,
+     "startMs": 1,
+     "arrivedAtMs": 1799999900000
+    },
+    {
+     "request": {
+      "id": "testfile00000001",
+      "operation": "test-file",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 512,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1
+     },
+     "pid": 2,
+     "startMs": 1,
+     "arrivedAtMs": 1799999910000
+    },
+    {
+     "request": {
+      "id": "testfile00000002",
+      "operation": "test-file",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 512,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1
+     },
+     "pid": 3,
+     "startMs": 1,
+     "arrivedAtMs": 1799999950000
+    },
+    {
+     "request": {
+      "id": "testfile00000003",
+      "operation": "test-file",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 512,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1
+     },
+     "pid": 4,
+     "startMs": 1,
+     "arrivedAtMs": 1799999960000
+    }
+   ],
+   "expect": {
+    "testfile00000001": [
+     "admit",
+     "light-lane"
+    ],
+    "testfile00000002": [
+     "admit",
+     "light-lane"
+    ],
+    "testfile00000003": [
+     "wait",
+     "memory"
+    ]
+   }
+  },
+  {
+   "name": "a short spare makes the small request wait for memory, never for queue order",
+   "host": {
+    "availableMegabytes": 5300
+   },
+   "ledger": [
+    {
+     "id": "XSvteu00000000001",
+     "operation": "command",
+     "jobs": 1,
+     "cpu": 1,
+     "reservedMegabytes": 3000,
+     "admittedAtMs": 1799999900000,
+     "observedMegabytes": 1760,
+     "pid": 1,
+     "startMs": 1,
+     "bootAtMs": 0,
+     "priority": "batch",
+     "admission": {
+      "reason": "lane-loan",
+      "rule": "lane-loan",
+      "availableMegabytes": 9044,
+      "spareMegabytes": 1540,
+      "ahead": 0
+     },
+     "retainReservation": true
+    }
+   ],
+   "waiters": [
+    {
+     "request": {
+      "id": "cargo081c02000001",
+      "operation": "cargo",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 2594,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1
+     },
+     "pid": 2,
+     "startMs": 1,
+     "arrivedAtMs": 1799999900000
+    },
+    {
+     "request": {
+      "id": "testfile00000001",
+      "operation": "test-file",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 512,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1
+     },
+     "pid": 2,
+     "startMs": 1,
+     "arrivedAtMs": 1799999950000
+    }
+   ],
+   "expect": {
+    "testfile00000001": [
+     "wait",
+     "memory"
+    ]
+   }
+  },
+  {
+   "name": "a critical pressure admits no small request under a loan",
+   "host": {
+    "pressure": "critical"
+   },
+   "ledger": [
+    {
+     "id": "XSvteu00000000001",
+     "operation": "command",
+     "jobs": 1,
+     "cpu": 1,
+     "reservedMegabytes": 3000,
+     "admittedAtMs": 1799999900000,
+     "observedMegabytes": 1760,
+     "pid": 1,
+     "startMs": 1,
+     "bootAtMs": 0,
+     "priority": "batch",
+     "admission": {
+      "reason": "lane-loan",
+      "rule": "lane-loan",
+      "availableMegabytes": 9044,
+      "spareMegabytes": 1540,
+      "ahead": 0
+     },
+     "retainReservation": true
+    }
+   ],
+   "waiters": [
+    {
+     "request": {
+      "id": "testfile00000001",
+      "operation": "test-file",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 512,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1
+     },
+     "pid": 2,
+     "startMs": 1,
+     "arrivedAtMs": 1799999950000
+    }
+   ],
+   "expect": {
+    "testfile00000001": [
+     "wait",
+     "pressure-critical"
+    ]
+   }
+  }
+ ]
+}

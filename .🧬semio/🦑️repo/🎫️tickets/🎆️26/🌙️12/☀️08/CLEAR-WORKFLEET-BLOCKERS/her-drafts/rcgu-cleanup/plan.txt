@@ -1,0 +1,4 @@
+HER DRAFT item 4. Not in the live tree.
+Where: the rustc wrapper (🏗️build/🚦️rustc-gate, Rust) and the compiler ingress (⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress with its Rust twin). Both end the child through one exit path; add a `finally`-equivalent (Drop guard in Rust, finally in TS) that calls the pure planner `rcguOrphansV1(files, laneRustcRunning)` and removes its result AFTER asking the in-use registry (lane lease held = running).
+ENOSPC: the same guard runs; when the child's stderr names "No space left on device" the wrapper also reports the freed bytes so the retry has room. Cleanup never fails the exit code (errors logged en/de).
+Test-first: vectors.json (5 cases) -> TS test + Python oracle (fnmatch-free suffix check) + Rust test over the same JSON; plus one real-process test: spawn a stub rustc that writes z/a.rcgu.o and exits 1 / is killed, assert z is empty afterwards.

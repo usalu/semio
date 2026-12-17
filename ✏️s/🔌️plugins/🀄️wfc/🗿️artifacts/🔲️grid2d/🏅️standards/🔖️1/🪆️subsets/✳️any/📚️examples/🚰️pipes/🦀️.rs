@@ -54,7 +54,7 @@ fn media(connectors: [bool; 4]) -> WfcTileMedia2d {
 
 fn tiles() -> Vec<WfcTile2d> {
     let mut tiles: Vec<WfcTile2d> =
-        TILES.iter().map(|(id, label, weight, connectors)| WfcTile2d { id: (*id).into(), label: Some((*label).into()), weight: *weight, media: media(*connectors) }).collect();
+        TILES.iter().map(|(id, label, weight, connectors)| WfcTile2d { id: (*id).into(), label: Some((*label).into()), weight: *weight, media: media(*connectors), symmetry: Default::default() }).collect();
     tiles.sort_by(|left, right| left.id.cmp(&right.id));
     tiles
 }

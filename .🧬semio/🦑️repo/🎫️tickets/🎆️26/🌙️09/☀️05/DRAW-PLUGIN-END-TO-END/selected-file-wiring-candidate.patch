@@ -1,0 +1,299 @@
+===================================================================
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts	
+@@ -4,7 +4,10 @@
+  */
+ 
+ import { shellDialogOriginIsCurrentV1, shellDialogSessionIsCurrentV1 } from "../🗨️dialog-origin/🟦️.ts";
+-import { useCallback } from "../../⚛️react-port/🟦️.ts";
++import { useCallback, useState } from "../../⚛️react-port/🟦️.ts";
++import { SelectedFileOperationsV1 } from "./🎟️selected-file-operations/🧾️registry.ts";
++import type { SelectedFileRegistryV1 } from "./🎟️selected-file-operations/🟦️.ts";
++import type { OpenDocumentSession } from "../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
+ import { applyOnDemandRequestEffect } from "./🧭️on-demand-request/🟦️.ts";
+ import { type Effect, resolveUiDirtyScope, type UiDirtyScope } from "@semio-tech/framework";
+ import type { EffectInvocationSink } from "../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
+@@ -69,6 +72,7 @@
+ 
+ //#region FrameworkOsShell
+ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
++  const [selectedFileOperations] = useState<SelectedFileRegistryV1<OpenDocumentSession["plugin"], OpenDocumentSession>>(() => new SelectedFileOperationsV1());
+   const {
+     catalog, hostMode, dispatch, historyStore, loadedPlugins,
+     session, applyHistoryPatch, leftoverReplaceRefreshBodiesV1, applyLeftoverInteractionView, refreshHistorySnapshot,
+@@ -132,7 +136,7 @@
+         if ("loadDocument" in effect) {
+           const origin = effect.operationOrigin;
+           const operation = origin === undefined ? undefined : { instanceId: origin.receiver, operation: origin.operation, generation: origin.generation };
+-          const loaded = await applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef, uiLocaleRef, historyStore, loadDocumentPair, isCurrentEffectOwner, refreshHistorySnapshot, baseSession, effect, core, effectOwner, ...(operation === undefined ? {} : { operation }) });
++          const loaded = await applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef, uiLocaleRef, historyStore, loadDocumentPair, isCurrentEffectOwner, refreshHistorySnapshot, baseSession, effect, core, effectOwner, selectedFileOperations, ...(operation === undefined ? {} : { operation }) });
+           if (!loaded) break;
+           continue;
+         }
+@@ -153,7 +157,7 @@
+           continue;
+         }
+         if ("requestFileOpen" in effect) {
+-          await applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner });
++          await applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations });
+           continue;
+         }
+         if ("dispatchAction" in effect) {
+@@ -235,7 +239,7 @@
+ 
+   const contributorInstancesRef = core.contributorInstancesRef;
+   const contributorRosterKey = JSON.stringify([...contributorInstancesRef.current].map(([key, entry]) => [key, entry.pluginId, entry.instanceId, entry.ownerId]));
+-  useOperationCompletionSubscriptions({ spawnedWorkspacesRef: core.spawnedWorkspacesRef, session, loadedPluginsRef, settleOperation, applyHistoryPatch, captureProgramEffectOwner, applyLeftoverInteractionView, dropForRetiredInstance, isCurrentEffectOwner, hostMode, spawnedAppsRef, spawnedRosterKey, contributorInstancesRef, contributorRosterKey, showTransientNoticeRef, uiTerminologyRef, applyHostEffects });
++  useOperationCompletionSubscriptions({ spawnedWorkspacesRef: core.spawnedWorkspacesRef, session, loadedPluginsRef, settleOperation, applyHistoryPatch, captureProgramEffectOwner, applyLeftoverInteractionView, dropForRetiredInstance, isCurrentEffectOwner, hostMode, spawnedAppsRef, spawnedRosterKey, contributorInstancesRef, contributorRosterKey, showTransientNoticeRef, uiTerminologyRef, applyHostEffects, selectedFileOperations });
+ 
+   useOperationProgressSubscriptions({ spawnedWorkspacesRef: core.spawnedWorkspacesRef, session, loadedPluginsRef, applyHistoryPatch, captureProgramEffectOwner, dropForRetiredInstance, isCurrentEffectOwner, hostMode, spawnedAppsRef, spawnedRosterKey, contributorInstancesRef, contributorRosterKey, applyHostEffects });
+ 
+===================================================================
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts	
+@@ -17,6 +17,8 @@
+ import { documentLoadRunningV1, noteDocumentLoadEndV1 } from "../../⏳️document-load-gate/🟦️.ts";
+ import { exampleRestoredAfterUnappliedLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
+ import type { DocumentLoadOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
++import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
++import { selectedFileDispatchV1, scheduleSelectedReplacementV1, type SelectedFileRegistryV1 } from "../🎟️selected-file-operations/🟦️.ts";
+ 
+ /**
+  * 📦️ Loads a pack and spr pair through the program's stepped archive loader with progress and cancellation.
+@@ -24,12 +26,13 @@
+  * 🚧️ `Effect::LoadDocument` is pack+spr bytes only (no JSON-text fallback exists on the wire) and loads through the
+  * stepped archive load — a program without `loadAppDocumentArchive` simply cannot receive this effect.
+  */
+-export async function applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef, uiLocaleRef, historyStore, loadDocumentPair, isCurrentEffectOwner, refreshHistorySnapshot, baseSession, effect, core, effectOwner, operation }: Pick<ShellCoreAfterSpawnedSession, "loadedPlugins" | "uiTerminologyRef" | "uiLocaleRef" | "historyStore" | "loadDocumentPair" | "isCurrentEffectOwner" | "refreshHistorySnapshot"> & {
++export async function applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef, uiLocaleRef, historyStore, loadDocumentPair, isCurrentEffectOwner, refreshHistorySnapshot, baseSession, effect, core, effectOwner, operation, selectedFileOperations }: Pick<ShellCoreAfterSpawnedSession, "loadedPlugins" | "uiTerminologyRef" | "uiLocaleRef" | "historyStore" | "loadDocumentPair" | "isCurrentEffectOwner" | "refreshHistorySnapshot"> & {
+   readonly baseSession: ActiveSession;
+   readonly effect: Extract<Effect, Readonly<Record<"loadDocument", unknown>>>;
+   readonly core: ShellCoreAfterSpawnedSession;
+   readonly effectOwner: ReturnType<ShellCoreAfterSpawnedSession["captureEffectOwner"]>;
+   readonly operation?: DocumentLoadOperationV1;
++  readonly selectedFileOperations: SelectedFileRegistryV1<OpenDocumentSession["plugin"], OpenDocumentSession>;
+ }) {
+   const pluginEntry = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId);
+   const payload = effect.loadDocument;
+@@ -60,6 +63,8 @@
+       signal.throwIfAborted();
+       const loaded = await loadDocumentPair(pluginEntry.handle, baseSession.instanceId, packBytes, sprBytes, current, { signal, progress: (status) => { task.progress(status.completed, status.total > 0 ? status.total : null); const stopping = core.documentLoadGateRef.current.cancelling(baseSession.pluginId, baseSession.instanceId) || status.state === "cancelled"; showLoad(documentLoadRunningV1(status.state) && !stopping ? status : null); if (stopping) restoreExample(); } });
+       ownedLoad?.finish(loaded);
++      const persistenceCurrent = () => current() && effectOwner.plugin === pluginEntry.handle && effectOwner.session.pluginId === baseSession.pluginId && effectOwner.session.instanceId === baseSession.instanceId;
++      void scheduleSelectedReplacementV1(selectedFileOperations, core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId, operation, loaded, persistenceCurrent, core.failDocumentBackbone);
+       if (loaded) { core.exampleBeforePickByProgramRef.current.delete(exampleKey); await refreshHistorySnapshot(baseSession); }
+       return loaded;
+     } catch (error) {
+@@ -80,11 +85,12 @@
+ }
+ 
+ /** 📂️ Reads the files the user picks and imports them through the program's import action. */
+-export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner }: Pick<ShellCoreAfterSpawnedSession, "loadedPlugins" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
++export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations }: Pick<ShellCoreAfterSpawnedSession, "loadedPlugins" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
+   readonly effect: Extract<Effect, Readonly<Record<"requestFileOpen", unknown>>>;
+   readonly baseSession: ActiveSession;
+   readonly core: ShellCoreAfterSpawnedSession;
+   readonly applyDeferredResponse: EffectInvocationSink;
++  readonly selectedFileOperations: SelectedFileRegistryV1<OpenDocumentSession["plugin"], OpenDocumentSession>;
+   readonly effectOwner: ReturnType<ShellCoreAfterSpawnedSession["captureEffectOwner"]>;
+ }) {
+   const { accept, readAs, importAction, multiple, args, maxFileBytes } = effect.requestFileOpen;
+@@ -121,7 +127,7 @@
+   const picked = selected ?? unbounded;
+   if (picked.length === 0 || !isCurrentEffectOwner(effectOwner)) return;
+   const pluginEntry = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId);
+-  if (!pluginEntry) return;
++  if (!pluginEntry || (actor === null && (effectOwner.plugin !== pluginEntry.handle || effectOwner.session.pluginId !== baseSession.pluginId || effectOwner.session.instanceId !== baseSession.instanceId))) return;
+ 
+   const transfers = core.documentTransferRef.current;
+   const task = transfers.trackDocumentTransfer(picked.map((file) => file.name).join(", "), baseSession.pluginId);
+@@ -131,7 +137,7 @@
+     const opened = selected === undefined || maxFileBytes === undefined ? unbounded :
+       await readSelectedFilesBoundedV1(selected, readAs, maxFileBytes, { signal: task.signal, progress: phaseProgress(0) });
+     const dispatchOne: EffectDispatchOne = actor === null
+-      ? makeEffectDispatchOne(pluginEntry, baseSession, applyDeferredResponse, () => isCurrentEffectOwner(effectOwner), resolvedTargetViewState, { causedBy: effectOwner.inputSeq, windowId: baseSession.viewState.windowId ?? null })
++      ? selectedFileDispatchV1(selectedFileOperations, core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId, () => isCurrentEffectOwner(effectOwner), [pluginEntry, baseSession, applyDeferredResponse, () => isCurrentEffectOwner(effectOwner), resolvedTargetViewState, { causedBy: effectOwner.inputSeq, windowId: baseSession.viewState.windowId ?? null }])
+       : async (action, args) => {
+         if (!isCurrentEffectOwner(effectOwner)) throw new Error("action-owner-mismatch: selected file owner retired");
+         const viewState = resolvedTargetViewState(baseSession);
+===================================================================
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📡️operation-subscriptions/🟦️.ts	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📡️operation-subscriptions/🟦️.ts	
+@@ -11,6 +11,8 @@
+ import { operationProgressPartsV1, type OperationProgressV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+ import { logUnlessRetiredV1 } from "../../🧱️built-node-stores/🟦️.ts";
+ import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
++import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
++import type { SelectedFileRegistryV1 } from "../🎟️selected-file-operations/🟦️.ts";
+ 
+ /**
+  * 🛰️ Applies terminal operation publications and shows the operation diagnostics for the active and spawned receivers.
+@@ -39,8 +41,9 @@
+  * session already routes to `refreshSpawnedUi`, so the completion pass needs no spawned-specific
+  * branch of its own — only an owner.
+  */
+-export function useOperationCompletionSubscriptions({ session, loadedPluginsRef, settleOperation, applyHistoryPatch, captureProgramEffectOwner, applyLeftoverInteractionView, dropForRetiredInstance, isCurrentEffectOwner, hostMode, spawnedAppsRef, spawnedRosterKey, spawnedWorkspacesRef, showTransientNoticeRef, uiTerminologyRef, contributorInstancesRef, contributorRosterKey, applyHostEffects }: Pick<ShellCoreAfterSpawnedSession, "session" | "loadedPluginsRef" | "settleOperation" | "applyHistoryPatch" | "captureProgramEffectOwner" | "applyLeftoverInteractionView" | "dropForRetiredInstance" | "isCurrentEffectOwner" | "hostMode" | "spawnedAppsRef" | "spawnedRosterKey" | "spawnedWorkspacesRef" | "showTransientNoticeRef" | "contributorInstancesRef" | "uiTerminologyRef"> & {
++export function useOperationCompletionSubscriptions({ session, loadedPluginsRef, settleOperation, applyHistoryPatch, captureProgramEffectOwner, applyLeftoverInteractionView, dropForRetiredInstance, isCurrentEffectOwner, hostMode, spawnedAppsRef, spawnedRosterKey, spawnedWorkspacesRef, showTransientNoticeRef, uiTerminologyRef, contributorInstancesRef, contributorRosterKey, applyHostEffects, selectedFileOperations }: Pick<ShellCoreAfterSpawnedSession, "session" | "loadedPluginsRef" | "settleOperation" | "applyHistoryPatch" | "captureProgramEffectOwner" | "applyLeftoverInteractionView" | "dropForRetiredInstance" | "isCurrentEffectOwner" | "hostMode" | "spawnedAppsRef" | "spawnedRosterKey" | "spawnedWorkspacesRef" | "showTransientNoticeRef" | "contributorInstancesRef" | "uiTerminologyRef"> & {
+   readonly contributorRosterKey: string;
++  readonly selectedFileOperations: SelectedFileRegistryV1<OpenDocumentSession["plugin"], OpenDocumentSession>;
+   readonly applyHostEffects: (effects: readonly Effect[], baseSession: ActiveSession, uiScope: UiDirtyScope | undefined, effectOwner: ReturnType<ShellCoreAfterSpawnedSession["captureEffectOwner"]>) => Promise<void>;
+ }) {
+   useEffect(() => {
+@@ -54,8 +57,9 @@
+         applyHistoryPatch(completion.historyPatch, false, { pluginId: target.pluginId, instanceId: target.instanceId });
+         const refresh = typedOperationCompletionRefreshV1(completion);
+         const owner = captureProgramEffectOwner(target);
+-        if (refresh === null) return;
+-        void applyHostEffects(completion.requestedEffects, target, refresh, owner).catch(logUnlessRetiredV1("typed-operation completion effects failed"));
++        const retire = () => selectedFileOperations.retire(plugin, target.instanceId, completion.operation);
++        if (refresh === null) { retire(); return; }
++        void applyHostEffects(completion.requestedEffects, target, refresh, owner).catch(logUnlessRetiredV1("typed-operation completion effects failed")).finally(retire);
+       });
+     } catch (error) {
+       return;
+@@ -79,8 +83,9 @@
+           applyHistoryPatch(completion.historyPatch, false, { pluginId: spawned.pluginId, instanceId: spawned.instanceId });
+           const refresh = typedOperationCompletionRefreshV1(completion);
+           const target = liveTarget();
+-          if (refresh === null || !target) return;
+-          void applyHostEffects(completion.requestedEffects, target, refresh, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("spawned typed-operation completion effects failed"));
++          const retire = () => selectedFileOperations.retire(entry.handle, spawned.instanceId, completion.operation);
++          if (refresh === null || !target) { retire(); return; }
++          void applyHostEffects(completion.requestedEffects, target, refresh, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("spawned typed-operation completion effects failed")).finally(retire);
+         });
+         if (typeof dispose === "function") disposers.push(dispose);
+       } catch (error) {
+@@ -102,13 +107,15 @@
+       const target = (): ActiveSession | null => current() && lease.viewState ? { pluginId: lease.pluginId, instanceId, app, viewState: lease.viewState } : null;
+       const dispose = entry.handle.subscribeOperationCompletions(instanceId, completion => {
+         const receiver = target();
+-        if (!receiver) return;
++        const retire = () => selectedFileOperations.retire(entry.handle, instanceId, completion.operation);
++        if (!receiver) { retire(); return; }
+         const owner = captureProgramEffectOwner(receiver);
+-        if (!isCurrentEffectOwner(owner)) return;
++        if (!isCurrentEffectOwner(owner)) { retire(); return; }
+         settleOperation(completion);
+         applyHistoryPatch(completion.historyPatch, false, { pluginId: lease.pluginId, instanceId });
+         const refresh = typedOperationCompletionRefreshV1(completion);
+-        if (refresh !== null) void applyHostEffects(completion.requestedEffects, receiver, refresh, owner).catch(logUnlessRetiredV1("contributor typed-operation completion effects failed"));
++        if (refresh !== null) void applyHostEffects(completion.requestedEffects, receiver, refresh, owner).catch(logUnlessRetiredV1("contributor typed-operation completion effects failed")).finally(retire);
++        else retire();
+       });
+       let diagnostics: (() => void) | undefined;
+       try {
+===================================================================
+--- /dev/null	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🎟️selected-file-operations/🧾️registry.ts	
+@@ -0,0 +1,73 @@
++/** 🎟️ Carries an explicitly selected file's exact admitted operation through its lifecycle. */
++type Token = { operation: bigint; generation: bigint };
++type Row<Plugin, Owner> = { plugin: Plugin; instance: number; owner: Owner; current: () => boolean; token?: Token; settled: Promise<void>; resolve: () => void; terminal: Set<bigint>; claimed: Set<string>; overflow: boolean };
++type Claim<Plugin> = { plugin: Plugin; instance: number; token: Token };
++export class SelectedFileOperationsV1<Plugin, Owner> {
++  readonly #rows = new Set<Row<Plugin, Owner>>();
++  readonly #claims = new Set<Claim<Plugin>>();
++  constructor(readonly limit = 32) {}
++  begin(plugin: Plugin, instance: number, owner: Owner, current: () => boolean): { finish(token?: Token): void } | undefined {
++    this.#sweep();
++    if (!current() || this.#rows.size >= this.limit) return undefined;
++    let resolve!: () => void;
++    const settled = new Promise<void>(done => { resolve = done; });
++    const row: Row<Plugin, Owner> = { plugin, instance, owner, current, settled, resolve, terminal: new Set(), claimed: new Set(), overflow: false };
++    this.#rows.add(row);
++    let finished = false;
++    return { finish: token => {
++      if (finished) return;
++      finished = true;
++      if (row.overflow) throw new Error("selected-file.completion-capacity");
++      if (!this.#rows.has(row)) return;
++      if (token && row.claimed.has(this.#key(token))) { this.#remove(row); throw new Error("selected-file.duplicate-operation"); }
++      if (!token || !current() || (row.terminal.has(token.operation) && !this.#hasClaim(row, token))) { this.#remove(row); return; }
++      row.token = token;
++      resolve();
++    } };
++  }
++  async claim(plugin: Plugin, instance: number, token: Token): Promise<Owner | undefined> {
++    this.#sweep();
++    const candidates = [...this.#rows].filter(row => row.plugin === plugin && row.instance === instance);
++    const matching = () => candidates.filter(row => this.#rows.has(row) && row.current() && row.token?.operation === token.operation && row.token.generation === token.generation);
++    let matches = matching();
++    if (matches.length === 0) {
++      if (this.#claims.size >= this.limit) return undefined;
++      const claim = { plugin, instance, token };
++      this.#claims.add(claim);
++      try {
++        while (matches.length === 0) {
++          const pending = candidates.filter(row => this.#rows.has(row) && !row.token);
++          if (pending.length === 0) break;
++          await Promise.race(pending.map(row => row.settled));
++          matches = matching();
++        }
++      }
++      finally { this.#claims.delete(claim); }
++    }
++    if (matches.length !== 1) return undefined;
++    const row = matches[0]!;
++    for (const other of candidates) if (other !== row && this.#rows.has(other) && !other.token) {
++      if (other.claimed.size >= this.limit && !other.claimed.has(this.#key(token))) { other.overflow = true; this.#remove(other); }
++      else other.claimed.add(this.#key(token));
++    }
++    this.#remove(row);
++    return row.owner;
++  }
++  /** 🏁️ Retires terminal operations only after their completion effects were processed. */
++  retire(plugin: Plugin, instance: number, operation: bigint): void {
++    this.#sweep();
++    for (const row of this.#rows) {
++      if (row.plugin !== plugin || row.instance !== instance) continue;
++      if (row.token) {
++        if (row.token.operation === operation && !this.#hasClaim(row, row.token)) this.#remove(row);
++      } else if (row.terminal.size < this.limit || row.terminal.has(operation)) row.terminal.add(operation);
++      else { row.overflow = true; this.#remove(row); }
++    }
++  }
++  #hasClaim(row: Row<Plugin, Owner>, token: Token): boolean {
++    return [...this.#claims].some(claim => claim.plugin === row.plugin && claim.instance === row.instance && claim.token.operation === token.operation && claim.token.generation === token.generation);
++  }
++  #key(token: Token): string { return `${token.operation}:${token.generation}`; }
++  #sweep(): void { for (const row of this.#rows) if (!row.current()) this.#remove(row); }
++  #remove(row: Row<Plugin, Owner>): void { if (this.#rows.delete(row)) row.resolve(); }
++}
+===================================================================
+--- /dev/null	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🎟️selected-file-operations/🟦️.ts	
+@@ -0,0 +1,34 @@
++/** 🎟️ Staged ordinary file selection, typed operation, and folder replacement custody. */
++import { SelectedFileOperationsV1 } from "./🧾️registry.ts";
++import { startedTypedOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
++import { makeEffectDispatchOne, type EffectDispatchOne, type EffectInvocationSink } from "../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
++
++type Entry<Plugin> = { readonly plugin: Plugin; readonly session: { readonly instanceId: number }; readonly persistence: { published(): Promise<void> } };
++export type SelectedFileOwnerV1<Plugin, E extends Entry<Plugin>> = { readonly key: string; readonly entry: E; readonly current: () => boolean };
++export type SelectedFileRegistryV1<Plugin, E extends Entry<Plugin>> = SelectedFileOperationsV1<Plugin, SelectedFileOwnerV1<Plugin, E>>;
++
++/** 📥️ Registers only an actual selected-file dispatch and its authentic typed response. */
++export function selectedFileDispatchV1<Plugin, E extends Entry<Plugin>>(registry: SelectedFileRegistryV1<Plugin, E>, entries: Map<string, E>, plugin: Plugin, instance: number, current: () => boolean, args: Parameters<typeof makeEffectDispatchOne>): EffectDispatchOne {
++  return async (action, payload) => {
++    const matches = [...entries].filter(([, entry]) => entry.plugin === plugin && entry.session.instanceId === instance);
++    const owner = matches.length === 1 ? { key: matches[0]![0], entry: matches[0]![1], current } : undefined;
++    const lease = owner === undefined ? undefined : registry.begin(plugin, instance, owner, () => current() && entries.get(owner.key) === owner.entry);
++    if (owner !== undefined && lease === undefined) throw new Error("selected-file.operation-capacity");
++    const apply: EffectInvocationSink = async (response, target) => {
++      const started = startedTypedOperationV1(response.output);
++      lease?.finish(started === undefined ? undefined : { operation: started.operation, generation: started.generationValue });
++      await args[2](response, target);
++    };
++    try { await makeEffectDispatchOne(args[0], args[1], apply, args[3], args[4], args[5])(action, payload); }
++    finally { lease?.finish(); }
++  };
++}
++
++/** 💾️ Schedules persistence after an exact load commits, without delaying its effect owner. */
++export function scheduleSelectedReplacementV1<Plugin, E extends Entry<Plugin>>(registry: SelectedFileRegistryV1<Plugin, E>, entries: Map<string, E>, plugin: Plugin, instance: number, operation: { operation: bigint; generation: bigint } | undefined, loaded: boolean, current: () => boolean, fail: (key: string, entry: E, error: unknown) => void): Promise<void> {
++  if (!loaded || operation === undefined || !current()) return Promise.resolve();
++  return registry.claim(plugin, instance, operation).then(async owner => {
++    if (owner === undefined || !current() || !owner.current() || entries.get(owner.key) !== owner.entry) return;
++    try { await owner.entry.persistence.published(); } catch (error) { fail(owner.key, owner.entry, error); }
++  });
++}

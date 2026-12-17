@@ -16,7 +16,7 @@ const elasticity=HOST_POLICY_V1.sliceHostElasticity as {maximumMegabytes:number;
 const fresh=()=>{const root=mkdtempSync(join(realpathSync(tmpdir()),"slice-history-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const fast=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,sampleMaximumAgeMilliseconds:0}});
-const host=(available:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:2});
+const host=(available:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760});
 const histories:{name:string;prepare:(environment:NodeJS.ProcessEnv)=>Promise<void>}[]=[
  {name:"no history",prepare:async()=>undefined},
  {name:"one spike of 90 GB",prepare:async environment=>{await recordHostSlicePeakV1(environment,90000,1e9);}},

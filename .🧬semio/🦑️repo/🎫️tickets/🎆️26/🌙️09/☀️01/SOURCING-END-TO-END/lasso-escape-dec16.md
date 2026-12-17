@@ -1,0 +1,5 @@
+# Lasso Escape Investigation
+
+In the operations journey, polygon Lasso selected all three fixture kinds, but two subsequent Escape presses did not clear the selection. The journey sends keyboard events without explicitly focusing the Grid after the pointer drag.
+
+React shell keyboard handling first yields to editable controls, expanded/menu owners and other consumers; otherwise Escape first disarms the active window utility, then can route the framework `clearSelection` binding to an owning window. Plain buttons intentionally yield Escape. The World3d pointer path does not explicitly focus its host after a drag. These facts identify a focus or active-utility routing hypothesis, but the prior capture does not show the actual active element, utility generation or action receipt at either press, so it does not establish a product defect. A focused browser reproduction should capture those values at polygon completion and after each Escape, while preserving any higher-priority open surface behavior. No product file was edited and no additional browser was launched during this audit.

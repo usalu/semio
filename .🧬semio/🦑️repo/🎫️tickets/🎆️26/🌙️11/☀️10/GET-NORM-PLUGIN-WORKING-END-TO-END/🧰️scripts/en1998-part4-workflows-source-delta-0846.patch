@@ -1,0 +1,182 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
+@@ -732,3 +732,45 @@
+         }
+     }
+ }
++
++#[test]
++fn welded_pipeline_uses_the_selected_factor_for_support_actions() {
++    let entry = design_case::entry::<En1998Cases>("C98-43").expect("pipeline and support");
++    let empty = En1998Cases::new_document_case(&entry, "pipe");
++    let fresh = evaluate_design_case(&empty, AnnexChoice::En);
++    assert_eq!(fresh[0].status, CheckStatus::UnverifiedBasis);
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/pipe-support-seismic-factor.json")).unwrap();
++    let status = |key| match key {
++        "pass" => CheckStatus::Pass,
++        "fail" => CheckStatus::Fail,
++        _ => CheckStatus::UnverifiedBasis,
++    };
++    for row in vectors {
++        let mut case = empty.clone();
++        for field in ["scope", "source"] {
++            case.values = case.values.with_text(&format!("pipe_seismic_support_{field}"), row[field].as_str().unwrap());
++        }
++        for field in ["radius", "thickness", "q", "force", "resistance"] {
++            if let Some(value) = row[field].as_f64() {
++                case.values = case.values.with_number(&format!("pipe_seismic_support_{field}"), value);
++            }
++        }
++        let results = evaluate_design_case(&case, AnnexChoice::En);
++        if row["max_q"].is_null() {
++            assert_eq!(results.len(), 1);
++            assert_eq!(results[0].status, CheckStatus::UnverifiedBasis);
++            continue;
++        }
++        assert_eq!(results[0].status, status(row["pipe_status"].as_str().unwrap()), "{row}");
++        if !results[0].evidence_only {
++            assert_eq!(results[0].limit.value, row["max_q"].as_f64().unwrap(), "{row}");
++        }
++        let adjustment = results.iter().find(|result| result.id.contains(".support-amplification."));
++        assert_eq!(adjustment.map(|result| result.computed.value), row["amplification"].as_f64(), "{row}");
++        let support = results.last().unwrap();
++        assert_eq!(support.status, status(row["support_status"].as_str().unwrap()), "{row}");
++        if !support.evidence_only {
++            assert_eq!(support.computed.value, row["amplified_force"].as_f64().unwrap(), "{row}");
++        }
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
+@@ -115,7 +115,7 @@
+    "id": "silos",
+    "title": {
+     "en": "Silos",
+-    "de": "Silos"
++    "de": "Silobauwerke"
+    },
+    "specIds": [
+     "ST-01",
+@@ -124,7 +124,7 @@
+    ]
+   },
+   {
+-   "id": "steel-tanks",
++   "id": "tank-systems",
+    "title": {
+     "en": "Tank systems",
+     "de": "Tankbauwerke"
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
+@@ -113,6 +113,9 @@
+     SpecTraceSection { id: "spec-trace-geotechnical", designation: None, title: SpecText::new("Geotechnical and foundation design", "Geotechnik und Gründungsbemessung"), rows: &[26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 48] },
+     SpecTraceSection { id: "spec-trace-bridges", designation: None, title: SpecText::new("Bridge seismic design", "Erdbebenbemessung von Brücken"), rows: &[38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51] },
+     SpecTraceSection { id: "spec-trace-assessment", designation: None, title: SpecText::new("Assessment and retrofitting", "Beurteilung und Ertüchtigung"), rows: &[52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 84, 85, 86] },
+-    SpecTraceSection { id: "spec-trace-silos-tanks-pipelines", designation: None, title: SpecText::new("Silos, tanks and pipelines", "Silos, Tankbauwerke und Rohrleitungen"), rows: &[67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 83, 87, 88, 89, 90, 91, 95, 93, 94, 92, 96] },
++    SpecTraceSection { id: "spec-trace-silos", designation: None, title: SpecText::new("Silos", "Silobauwerke"), rows: &[67, 75, 83] },
++    SpecTraceSection { id: "spec-trace-tank-systems", designation: None, title: SpecText::new("Tank systems", "Tankbauwerke"), rows: &[87, 89, 90, 91, 68, 95, 93, 94, 92] },
++    SpecTraceSection { id: "spec-trace-above-ground-pipelines", designation: None, title: SpecText::new("Above-ground pipelines", "Oberirdische Rohrleitungen"), rows: &[96] },
++    SpecTraceSection { id: "spec-trace-buried-pipelines", designation: None, title: SpecText::new("Buried pipelines", "Erdverlegte Rohrleitungen"), rows: &[69, 70, 73, 72, 71, 88, 77, 74, 76] },
+     SpecTraceSection { id: "spec-trace-towers", designation: None, title: SpecText::new("Towers, masts and chimneys", "Türme, Masten und Schornsteine"), rows: &[78, 79, 80, 81, 82] },
+ ];
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts
+@@ -75,7 +75,7 @@
+     { row: "D-50", entry: "DINA-12" },
+   ],
+   en1993: [{ row: "V-505", entry: "C93-31" }, { row: "V-609b", entry: "C93-35" }, { row: "V-609c", entry: "C93-36" }],
+-  en1998: [{ row: "ST-11", entry: "C98-29" }, { row: "AS-18", entry: "C98-33" }, { row: "ST-15", entry: "C98-36" }, { row: "ST-16", entry: "C98-37" }, { row: "ST-17", entry: "C98-38" }, { row: "ST-21", entry: "C98-42" }, { row: "ST-19", entry: "C98-40" }, { row: "ST-20", entry: "C98-41" }, { row: "ST-18", entry: "C98-39" }],
++  en1998: [{ row: "ST-11", entry: "C98-29" }, { row: "AS-18", entry: "C98-33" }, { row: "ST-15", entry: "C98-36" }, { row: "ST-16", entry: "C98-37" }, { row: "ST-17", entry: "C98-38" }, { row: "ST-21", entry: "C98-42" }, { row: "ST-19", entry: "C98-40" }, { row: "ST-20", entry: "C98-41" }, { row: "ST-18", entry: "C98-39" }, { row: "ST-22", entry: "C98-43" }],
+ };
+ 
+ function inputSequence(page: Page): Promise<number> {
+@@ -385,7 +385,7 @@
+     separation: { m: language("0.7", "0,7"), mm: "700" },
+     thickness: { m: language("0.02", "0,02"), mm: "20" },
+     modulus: { Pa: "210000000000", kPa: "210000000", MPa: "210000", GPa: "210" },
+-    poisson: { "1": language("0.3", "0,3") },
++    poisson: { "": language("0.3", "0,3"), "1": language("0.3", "0,3") },
+     pressure: { Pa: "90000", kPa: "90", MPa: language("0.09", "0,09") },
+   };
+   for (const [key, units] of Object.entries(values)) await inputs.writeNumber(`tank_plate_membrane_${key}`, units);
+@@ -400,6 +400,35 @@
+     artifact: "en1998", clause: "ST-21", check: "en1998.c98-42.bending-model.case-c98-42",
+     label: language("Plate bending governs", "Plattenbiegung ist maßgebend"),
+   });
++  expect(await shell.locator(rowSelector("norm-inspection.check.computed")).count()).toBe(0);
++}
++
++async function exercisePipelineSupportFactor(page: Page, shell: import("playwright").Locator, locale: Locale): Promise<void> {
++  const language = (en: string, de: string) => locale === "en" ? en : de;
++  const inputs = await caseControls(page, shell, "en1998", "case-c98-43");
++  await inputs.choose("pipe_seismic_support_scope", language("Pipeline construction and seismic isolation", "Rohrleitungsbauart und seismische Isolierung"),
++    language("Above-ground welded steel pipeline without seismic isolation", "Oberirdische geschweißte Stahlrohrleitung ohne seismische Isolierung"));
++  await inputs.write("pipe_seismic_support_source",
++    language("Analysis and resistance reference for the assessed pipe and support", "Nachweisquelle für Rohrleitung und Auflager"),
++    "Welded steel line and support S-4");
++  const values: Readonly<Record<string, Readonly<Record<string, string>>>> = {
++    radius: { m: language("0.5", "0,5"), mm: "500" },
++    thickness: { m: language("0.01", "0,01"), mm: "10" },
++    q: { "": "2", "1": "2" },
++    force: { N: "10000", kN: "10" },
++    resistance: { N: "12000", kN: "12" },
++  };
++  for (const [key, units] of Object.entries(values)) await inputs.writeNumber(`pipe_seismic_support_${key}`, units);
++  const assessment = {
++    artifact: "en1998", clause: "ST-22", check: "en1998.c98-43.support-resistance.case-c98-43",
++    label: language("Amplified support force against design resistance", "Überhöhte Auflagerkraft gegen Bemessungswiderstand"),
++  } as const;
++  await inspectCaseResult(page, shell, locale, {
++    ...assessment, computed: /^(?:15(?:[.,]0+)?\s*kN|15[\s,.]?000(?:[.,]0+)?\s*N)$/u,
++  });
++  const properties = await caseControls(page, shell, "en1998", "case-c98-43");
++  await properties.writeNumber("pipe_seismic_support_q", { "": "3", "1": "3" });
++  await inspectCaseResult(page, shell, locale, assessment);
+   expect(await shell.locator(rowSelector("norm-inspection.check.computed")).count()).toBe(0);
+ }
+ 
+@@ -708,6 +737,7 @@
+             if (id === "en1998" && directCase.entry === "C98-40") await exerciseTankBasePlateRotation(page, shell, locale);
+             if (id === "en1998" && directCase.entry === "C98-41") await exerciseTankCornerIntegrity(page, shell, locale);
+             if (id === "en1998" && directCase.entry === "C98-42") await exerciseTankBasePlateMembrane(page, shell, locale);
++            if (id === "en1998" && directCase.entry === "C98-43") await exercisePipelineSupportFactor(page, shell, locale);
+           }
+         } finally {
+           await page.close();
+@@ -716,7 +746,7 @@
+     } finally {
+       await browser.close();
+     }
+-  }, 2 * (policy.shellWaitMs + (4 + 3 * (overview.get(id)?.sections?.length ?? 0) + 7 * directCases.length + (id === "din4108" ? 68 : id === "en1998" ? 290 : id === "en1993" ? 52 : 0)) * policy.actionWaitMs));
++  }, 2 * (policy.shellWaitMs + (4 + 3 * (overview.get(id)?.sections?.length ?? 0) + 7 * directCases.length + (id === "din4108" ? 68 : id === "en1998" ? 326 : id === "en1993" ? 52 : 0)) * policy.actionWaitMs));
+ }
+ 
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -106,9 +106,24 @@
+     #[test]
+     fn rupture_alignment_trace_exposes_an_addable_case() {
+         let tables = reference_tables();
+-        let row = tables.iter().find(|table| table.id == "spec-trace-silos-tanks-pipelines").unwrap().rows.iter().find(|row| row.id == "ST-10").unwrap();
++        let row = tables.iter().find(|table| table.id == "spec-trace-buried-pipelines").unwrap().rows.iter().find(|row| row.id == "ST-10").unwrap();
+         assert!(row.cells.iter().any(|cell| matches!(cell, CatalogueCell::DesignCase("C98-28"))));
+         assert!(semio_s_plugin_norm_app_surface::insert_case_edit::<semio_s_artifact_norm_en1998_inferences::case_catalogue::En1998Cases>(&[], "C98-28", 0).is_ok());
++    }
++
++    #[test]
++    fn part_four_overview_has_separate_tank_silo_and_pipeline_sections() {
++        let tables = reference_tables();
++        for (section, first, last) in [
++            ("spec-trace-silos", "ST-01", "ST-12"),
++            ("spec-trace-tank-systems", "ST-13", "ST-18"),
++            ("spec-trace-above-ground-pipelines", "ST-22", "ST-22"),
++            ("spec-trace-buried-pipelines", "ST-03", "ST-10"),
++        ] {
++            let table = tables.iter().find(|table| table.id == section).unwrap();
++            assert_eq!(table.rows.first().unwrap().id, first);
++            assert_eq!(table.rows.last().unwrap().id, last);
++        }
+     }
+ 
+     #[test]

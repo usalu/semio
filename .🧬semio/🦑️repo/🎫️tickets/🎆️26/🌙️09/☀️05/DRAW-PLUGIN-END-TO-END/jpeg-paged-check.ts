@@ -1,0 +1,13 @@
+import {dirname,join,resolve} from "node:path";
+const d=import.meta.dir,lane=resolve(".cache/b/r/m/u/l/qf3ff80/prototype/build"),out=join(d,"🗑️generated","jpeg-paged");
+const dirs=new Set<string>();for await(const file of new Bun.Glob("**/*.{rmeta,dylib}").scan(lane))dirs.add(dirname(join(lane,file)));
+const value=join(lane,"semio-framework-value/d996307c3852263a/out/libsemio_framework_value-d996307c3852263a.rmeta");
+if(!await Bun.file(value).exists())throw Error("missing pinned native value artifact");
+const pixels=await Bun.file("🧰️framework/🔨️modules/🔲️pixels/🦀️.rs").text();
+const start=pixels.indexOf("#[derive(Clone, Debug, PartialEq, Eq, Default, semio_framework_value::RetireOwned)]\npub struct RasterImage");
+const end=pixels.indexOf("//#endregion RasterImage",start);
+if(start<0||end<0)throw Error("RasterImage source changed");
+await Bun.write(join(out,"root.rs"),pixels.slice(start,end)+'\n#[path="decode.rs"] mod jpeg;\n');
+const compiler=process.env.DRAW_VIEWER_RUSTC;if(!compiler)throw Error("missing pinned compiler");
+const args=["--edition=2021","-Awarnings","--crate-type=lib","--crate-name","jpeg_paged","--emit=metadata",join(out,"root.rs"),"-o",join(out,"libjpeg_paged.rmeta"),...[...dirs].map(p=>"-Ldependency="+p),"--extern","semio_framework_value="+value];
+const result=Bun.spawnSync([compiler,...args],{stdout:"inherit",stderr:"inherit"});if(result.exitCode!==0)process.exit(result.exitCode??1);console.log("Paged JPEG actual-source metadata passed");

@@ -1,0 +1,17 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs
+@@ -609,12 +609,12 @@
+     async fn take_media_export_chunk(&mut self,_handle:semio_plugin_decl_media::ArtifactMediaExportHandleLoan<'_>,_receiver:&mut Option<Vec<u8>>,_terminal:&mut bool,_cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"media chunk has no original receiving port").into())}
+     /// 🧵️ Takes one bounded action-download chunk by its operation handle.
+     /// 📥 Reads one paid chunk from the exact published typed result.
+-    fn take_typed_download_chunk(&mut self, _origin: TypedDownloadToken, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<TypedDownloadRead, semio_framework_job::OriginalTurnFailure> {
++    fn take_typed_download_chunk(&mut self, _origin: semio_plugin_decl_media::TypedDownloadToken, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin_decl_media::TypedDownloadRead, semio_framework_job::OriginalTurnFailure> {
+         Ok(TypedDownloadRead::Unknown)
+     }
+ 
+     /// 🧺 Enrolls the exact unread output in funded maintenance.
+-    fn retire_typed_download(&mut self, _origin: TypedDownloadToken, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<TypedDownloadRetirement, semio_framework_job::OriginalTurnFailure> {
++    fn retire_typed_download(&mut self, _origin: semio_plugin_decl_media::TypedDownloadToken, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin_decl_media::TypedDownloadRetirement, semio_framework_job::OriginalTurnFailure> {
+         Ok(TypedDownloadRetirement::Unknown)
+     }
+ 

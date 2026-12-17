@@ -1,0 +1,11 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🟦️.ts
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🟦️.ts
+@@ -286,7 +286,7 @@
+  let rounds=0;
+  const who=runner("a1",store,{gitView:async()=>null,storeGate:async()=>{if(++rounds>1)await gate.promise;},sidecars:{
+   enabled:true,startAfterSeconds:2,graceSeconds:1,restart:{initialMilliseconds:60,maximumMilliseconds:240,stableMilliseconds:60_000},
+-  children:[{name:"readiness",script:"child.ts",arguments:["stay"],roles:["member"],requires:"none",enabled:true,root:"worktree",onRetired:"stop",outlives:false}],
++  children:[{name:"readiness",script:"child.ts",arguments:["stay"],roles:["member"],requires:"none",enabled:true,root:"worktree",onRetired:"stop"}],
+  }});
+  const script=join(import.meta.dir,"../../🔁️replica/🧷️sidecars/🧪️tests/🧬️child.ts");
+  writeFileSync(join(who.options.worktree,"child.ts"),readFileSync(script));

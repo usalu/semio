@@ -1,0 +1,11 @@
+{
+  "description": "An upstream cache that refuses this machine (401 retired or unknown identity, 403 read-only role) is a local miss: reads answer 404, uploads answer 200 and are counted as dropped, and one bilingual notice of kind refused is reported once.",
+  "cases": [
+    { "name": "task archive read refused with 401", "upstream": 401, "method": "GET", "route": "/main/v1/cache/{key}", "expect": 404 },
+    { "name": "task archive read refused with 403", "upstream": 403, "method": "GET", "route": "/main/v1/cache/{key}", "expect": 404 },
+    { "name": "task archive upload refused with 401", "upstream": 401, "method": "PUT", "route": "/main/v1/cache/{key}", "expect": 200 },
+    { "name": "task archive upload refused with 403", "upstream": 403, "method": "PUT", "route": "/main/v1/cache/{key}", "expect": 200 },
+    { "name": "blob upload refused with 401", "upstream": 401, "method": "PUT", "route": "/main/cas/{digest}", "expect": 200 },
+    { "name": "blob read refused with 403", "upstream": 403, "method": "GET", "route": "/main/cas/{digest}", "expect": 404 }
+  ]
+}

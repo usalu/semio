@@ -1,0 +1,249 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json
+@@ -133,6 +133,29 @@
+             },
+             "operationId": {
+               "$ref": "#/definitions/downloadOperationId"
++            }
++          }
++        },
++        {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "kind",
++            "action",
++            "origin"
++          ],
++          "properties": {
++            "kind": {
++              "const": "typed-download"
++            },
++            "action": {
++              "enum": [
++                "read",
++                "retire"
++              ]
++            },
++            "origin": {
++              "$ref": "#/definitions/typedDownloadOrigin"
+             }
+           }
+         }
+@@ -406,6 +429,9 @@
+             },
+             "downloadChunk": {
+               "$ref": "#/definitions/downloadChunk"
++            },
++            "typedDownload": {
++              "$ref": "#/definitions/typedDownloadReply"
+             }
+           },
+           "allOf": [
+@@ -461,6 +487,45 @@
+                 ]
+               },
+               "then": {
++                "properties": {
++                  "outcome": {
++                    "const": "guest-applied"
++                  },
++                  "mutationCount": {
++                    "const": 0
++                  },
++                  "commit": {
++                    "type": "null"
++                  },
++                  "hostEffects": {
++                    "maxItems": 0,
++                    "type": "array"
++                  },
++                  "historyPatches": {
++                    "maxItems": 0,
++                    "type": "array"
++                  }
++                }
++              }
++            },
++            {
++              "if": {
++                "required": [
++                  "typedDownload"
++                ],
++                "properties": {
++                  "typedDownload": {}
++                }
++              },
++              "then": {
++                "not": {
++                  "required": [
++                    "downloadChunk"
++                  ],
++                  "properties": {
++                    "downloadChunk": {}
++                  }
++                },
+                 "properties": {
+                   "outcome": {
+                     "const": "guest-applied"
+@@ -920,6 +985,160 @@
+           ]
+         }
+       }
++    },
++    "typedDownloadOrigin": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "receiver",
++        "operation",
++        "generation",
++        "sequence",
++        "attempt"
++      ],
++      "properties": {
++        "receiver": {
++          "type": "integer",
++          "minimum": 0,
++          "maximum": 4294967295
++        },
++        "operation": {
++          "$ref": "#/definitions/downloadOperationId"
++        },
++        "generation": {
++          "$ref": "#/definitions/u64Decimal"
++        },
++        "sequence": {
++          "type": "integer",
++          "minimum": 0,
++          "maximum": 4294967295
++        },
++        "attempt": {
++          "type": "integer",
++          "minimum": 0,
++          "maximum": 255
++        }
++      }
++    },
++    "typedDownloadResult": {
++      "oneOf": [
++        {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "tag",
++            "bytes"
++          ],
++          "properties": {
++            "tag": {
++              "const": "chunk"
++            },
++            "bytes": {
++              "type": "array",
++              "minItems": 1,
++              "maxItems": 4096,
++              "items": {
++                "type": "integer",
++                "minimum": 0,
++                "maximum": 255
++              }
++            }
++          }
++        },
++        {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "tag"
++          ],
++          "properties": {
++            "tag": {
++              "enum": [
++                "complete",
++                "pending",
++                "unknown",
++                "accepted"
++              ]
++            }
++          }
++        }
++      ]
++    },
++    "typedDownloadReply": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "origin",
++        "action",
++        "result"
++      ],
++      "properties": {
++        "origin": {
++          "$ref": "#/definitions/typedDownloadOrigin"
++        },
++        "action": {
++          "enum": [
++            "read",
++            "retire"
++          ]
++        },
++        "result": {
++          "$ref": "#/definitions/typedDownloadResult"
++        }
++      },
++      "allOf": [
++        {
++          "if": {
++            "properties": {
++              "action": {
++                "const": "read"
++              }
++            }
++          },
++          "then": {
++            "properties": {
++              "result": {
++                "not": {
++                  "properties": {
++                    "tag": {
++                      "const": "accepted"
++                    }
++                  },
++                  "required": [
++                    "tag"
++                  ],
++                  "type": "object"
++                }
++              }
++            }
++          }
++        },
++        {
++          "if": {
++            "properties": {
++              "action": {
++                "const": "retire"
++              }
++            }
++          },
++          "then": {
++            "properties": {
++              "result": {
++                "properties": {
++                  "tag": {
++                    "enum": [
++                      "accepted",
++                      "pending",
++                      "unknown"
++                    ]
++                  }
++                },
++                "type": "object"
++              }
++            }
++          }
++        }
++      ]
+     }
+   }
+ }

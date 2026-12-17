@@ -42,7 +42,7 @@ test("artifact broker journals only completed real compiler measurements",async(
   });
   const history=await readUnitHistoryV1(unitHistoryPathV1(join(root,"components"))),record=[...history.values()].flat();
   using oracle=new Database(":memory:");const expected=oracle.query("select max(?1,?2) as peak").get(historyFixture.done.peakRssBytes,historyFixture.sample.chargedBytes) as {peak:number};
-  expect(record).toHaveLength(2);expect(record.find(row=>row.key.startsWith("witness@"))).toMatchObject({key:"witness@witness|host|release+lto-false|lib",peakRssBytes:expected.peak,outputBytes:historyFixture.outputBytes,wallMs:900,cpuMs:45,atMs:1900});expect(record.find(row=>row.key.startsWith("ceiling@"))?.peakRssBytes).toBe(historyFixture.ceiling.peakRssBytes);
+  expect(record).toHaveLength(2);expect(record.find(row=>row.key.startsWith("witness@"))).toMatchObject({key:"witness@witness|host|release+lto-false|lib",peakRssBytes:historyFixture.done.peakRssBytes,peakChargedBytes:expected.peak,pressured:false,outputBytes:historyFixture.outputBytes,wallMs:900,cpuMs:45,atMs:1900});expect(record.find(row=>row.key.startsWith("ceiling@"))?.peakRssBytes).toBe(historyFixture.ceiling.peakRssBytes);
  }finally{rmSync(root,{recursive:true,force:true});}
 }));
 

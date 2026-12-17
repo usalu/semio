@@ -7,7 +7,7 @@ import {racyMilliseconds} from "../📇️book/🟦️.ts";
 import {publishConflictsV1,recordConflictV1} from "../📣️conflicts/🟦️.ts";
 import {appendConflictEventV1,holdsConflictsV1,openConflictsV1,type ConflictChoiceV1,type ConflictReasonV1} from "../📣️conflicts/🔒️holds/🟦️.ts";
 import {createStagedPutsV1,stagedPutStampV1} from "../📥️staged-put/🟦️.ts";
-import {mergeBytesLimitV1,mergeTextV1} from "../🔀️merge/🟦️.ts";
+import {mergeBytesLimitV1,mergeTextV1,reconcileWorkspaceMembershipV1} from "../🔀️merge/🟦️.ts";
 import {admitEntryScriptV1,entryGuardedV1} from "../🥾️entry/🟦️.ts";
 import {ANCESTRY_POLICY_V1,ancestorPutVerdictV1,gitBlobIdOfFileV1,REBASELINE_POLICY_V1,rebaselineEditVerdictV1,STALE_BASE_POLICY_V1,baseGuardVerdictV1,lineageRelationV1,type EchoRecordV1} from "../../🎣️tiers/🟦️.ts";
 import {absorbLooseV1} from "../🪨️loose-drain/🟦️.ts";
@@ -18,7 +18,7 @@ import {createDurabilityV1,createTornLedgerV1,tornFindingV1,type DurabilityV1,ty
 import {createHash} from "node:crypto";
 import {existsSync,readFileSync,type Stats} from "node:fs";
 import {appendFile,chmod,copyFile,lstat,mkdir,open,readFile,readdir,readlink,rename,rm,rmdir,symlink,unlink,writeFile} from "node:fs/promises";
-import {dirname,join,sep} from "node:path";
+import {basename,dirname,join,sep} from "node:path";
 import {caseRenamePlanV1,renameCaseV1} from "../🔠️case-guard/🟦️.ts";
 import {baseIsHeldV1,histories,replacedByHeadV1,absolute,ancestryOf,capable,code,echoHeld,echoRecords,echoRestores,gone,noteOnce,plain,racy,renameEpermTarget,resolved,respell,setFile,sharingCode,shortSha,sleep,stales,storeReachableV1,throttled,token,type ReplicaV1,type StateEntry,unicode,unsafePath,variantOf,verifiedDirectories} from "../🟦️.ts";
 
@@ -225,7 +225,8 @@ async function mergeLocal(replica:ReplicaV1,target:string,here:Stats,known:State
   const [base,ours,theirs]=await Promise.all([readFile(blobPathV1(replica.settings.storeRoot,known.sha256)),readFile(target),readFile(inbound)]);
   if(createHash("sha256").update(base).digest("hex")!==known.sha256)return undefined;
   const outcome=mergeTextV1(base,ours,theirs);
-  return outcome.clean&&Buffer.compare(outcome.merged,theirs)!==0?outcome.merged:undefined;
+  const merged=outcome.clean?basename(target)==="Cargo.toml"?reconcileWorkspaceMembershipV1(outcome.merged):outcome.merged:undefined;
+  return merged&&Buffer.compare(merged,theirs)!==0?merged:undefined;
  }catch{return undefined;}
 }
 

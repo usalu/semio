@@ -9,6 +9,8 @@ import{fileURLToPath}from"node:url";
 import{join}from"node:path";
 import{mkdirSync,writeFileSync,readFileSync,readdirSync,existsSync,rmSync,renameSync}from"node:fs";
 import{test,expect}from"bun:test";
+import Ajv from"ajv";
+import schema from"../../🧬️schema/🔣️.json";
 import{privateRepositoryWorkspaceV1,withPrivateRepositoryBuildTestInvocationV1}from"../../../../../../../../../🧪️testing/🧫️private-repository/🟦️.ts";
 import {declareLibraryBuildTestEnvelopeV1} from "../../../../../../../../../🧪️testing/🪪️native-birth/🟦️.ts";
 declareLibraryBuildTestEnvelopeV1({suite:"storage-graph-processes"});
@@ -19,6 +21,24 @@ import{createHash}from"node:crypto";
 import{brotliCompressSync}from"node:zlib";
 
 const legacy="0".repeat(24),current=legacy+"-"+"a".repeat(12);
+test("owner selection sidecars are authenticated members",()=>{
+ expect(role("inference/np/"+current+".selection.json")).toBe("owner-selection");
+ expect(role("inference/selections/"+"5".repeat(64)+"/np/"+current+".selection.json")).toBe("owner-selection");
+ const validate=new Ajv({strict:true}).compile(schema.definitions.OwnerSelection);
+ expect(validate({version:1,selectedTargets:["generate"],selectedInputs:["default"]})).toBe(true);
+ expect(validate({version:1,selectedTargets:[42],selectedInputs:[]})).toBe(false);
+ expect(validate({version:1,selectedTargets:[],selectedInputs:[],extra:true})).toBe(false);
+});
+registerIsolatedBuildTestV1(fileURLToPath(import.meta.url),"owner selection sidecar retires with its group",{bodyMilliseconds:120000,scope:{kind:"body"}},()=>withPrivateRepositoryBuildTestInvocationV1(async original=>{
+ const stop=new AbortController(),control=createIssuedResourceControlV1(original,"test:owner-selection-retirement",110000,stop.signal);
+ await withRepositoryBuildGraphPublicationFixtureV1(repository.root,original,control,async fixture=>{
+  const directory=join(fixture.root,"inference","np"),catalog=join(fixture.root,"retired"),sidecar=current+".selection.json";
+  await fixture.withWriter(async()=>{mkdirSync(directory,{recursive:true});writeFileSync(join(directory,sidecar),JSON.stringify({version:1,selectedTargets:["generate"],selectedInputs:["default"]}));});
+  await fixture.withMaintenance(async(image,custody)=>{const proof=await captureBuildGraphClosureProofV1(image,custody);expect(await invalidateBuildGraphOptionalGroupV1(image,custody,proof)).toBe(true);});
+  const intent=readdirSync(catalog).find(name=>name.endsWith(".json"))!,value=JSON.parse(readFileSync(join(catalog,intent),"utf8"));
+  expect(value.committed).toBe(true);expect(value.plan.members.some((member:{path:string;kind:string})=>member.path===sidecar&&member.kind==="owner-selection")).toBe(true);
+ });
+}));
 /** 🛟️ Contract: a committed graph retirement settles by its authenticated plan, never by today's names. A plan committed when `np/<24 hex>.json` was still the record header name (before `ownerRecordKeyV1` appended the selection suffix `-<12 hex>`) is no longer classifiable by `role`, yet its members were classified when it was planned, its id is the digest of the plan and its kinds are closed by the schema; refusing it made every headroom retirement fail the build that ran it, for ever. Headroom retirement itself is housekeeping and answers an unnamed leaf with a bilingual refusal, never a failure.
  * @see ../../🏷️names/🟦️.ts */
 test("a record header without the selection suffix names no closure role, and an unnamed leaf is a refusal of housekeeping",()=>{

@@ -1,0 +1,10 @@
+method	system	frequency	elapsed	comparison	reference	expected
+method1	central_mech	quarterly	month	none	log	info
+method2	central_mech	quarterly	month	none	log	info
+method2	decentral_mech	quarterly	month	deposits	log	info
+method2	central_mech	quarterly	month		log	info
+method2	central_mech	quarterly	month	none		info
+	central_mech	quarterly	month	none	log	unverified
+method2	natural	quarterly	month	none	log	absent
+method2	central_mech					absent
+method1	central_mech	quarterly	month		log	unverified

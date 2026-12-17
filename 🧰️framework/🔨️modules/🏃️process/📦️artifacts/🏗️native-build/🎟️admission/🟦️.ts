@@ -31,7 +31,7 @@ import buildPolicy from "../../../../../🛍️products/🦑️repo/🔨️modul
 import { rustTokens } from "../../../../📚️compiler/📖️syntax/🦀️rust/📦️packages/🟦️typescript/🟦️.ts";
 import { readRustSourceClosureV1 } from "../📥️source/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
-import { LEARNED_PEAKS_POLICY_V1, admitObservationV1, forecastHistoryV1, freshUnitObservationsV1, unitLearnedPeakMegabytesV1, type UnitObservationV1 } from "./📒️learned-peaks/🟦️.ts";
+import { LEARNED_PEAKS_POLICY_V1, admitObservationV1, olderObservationShapeV1, trustedObservationV1, unitPressuredV1, forwardProgressBytesV1, forecastHistoryV1, freshUnitObservationsV1, unitLearnedPeakMegabytesV1, type UnitObservationV1 } from "./📒️learned-peaks/🟦️.ts";
 import { formatWaitV1, waitNameV1, waitValuesV1, type UnitWaitV1 } from "./⏳️waits/🟦️.ts";
 export { forecastHistoryV1, freshUnitObservationsV1, unitLearnedPeakMegabytesV1, type UnitObservationV1 } from "./📒️learned-peaks/🟦️.ts";
 export { formatWaitV1, waitNameV1, waitValuesV1, type UnitWaitV1 } from "./⏳️waits/🟦️.ts";
@@ -122,7 +122,7 @@ export type UnitCeilingVerdictV1 = Readonly<{ version: 1; workerClass: string; l
 export type UnitEdgeV1 = Readonly<{ artifacts: readonly string[]; edge: "rmeta" | "full" }>;
 
 /** 🧾️ One admitted rustc unit as the broker measured it. */
-export type UnitRecordV1 = Readonly<{ key: string; pass: string; profile: string; target: string; crate: string; package: string; version: string; crateTypes: readonly string[]; primary: boolean; artifact: string; dependencies: readonly UnitEdgeV1[]; buildScriptOutDir: string | null; lines?: number; predictedBytes: number; requestMs: number; admittedMs: number; startMs: number; endMs: number; rmetaMs: number | null; peakRssBytes: number; userMs: number; sysMs: number; exit: number; cache?: Readonly<{ key: string; recorded: boolean }> | null; localInputKey?: string }>;
+export type UnitRecordV1 = Readonly<{ key: string; pass: string; profile: string; target: string; crate: string; package: string; version: string; crateTypes: readonly string[]; primary: boolean; artifact: string; dependencies: readonly UnitEdgeV1[]; buildScriptOutDir: string | null; lines?: number; predictedBytes: number; requestMs: number; admittedMs: number; startMs: number; endMs: number; rmetaMs: number | null; peakRssBytes: number; peakChargedBytes?: number; pressured?: boolean; userMs: number; sysMs: number; exit: number; cache?: Readonly<{ key: string; recorded: boolean }> | null; localInputKey?: string }>;
 
 /** 🧳️ A unit waiting for admission, as the ordering and decision laws see it. */
 export type AdmissionWaiterV1 = Readonly<{ predictedBytes: number; expectedWallMs: number | null; remainingMs: number; arrival: number; firstAskedMs?: number; serial?: boolean; heavy?: boolean }>;
@@ -199,7 +199,7 @@ export function componentFinalKeyV1(key: string, profile: string, target?: strin
 
 /** 🗂️ Every recorded peak of the component finals of `profile`: the evidence the cold component model reads. */
 export function componentFinalPeaksV1(history: ReadonlyMap<string, readonly UnitObservationV1[]>, profile: string, target?: string): number[] {
-  return [...history].filter(([key]) => componentFinalKeyV1(key, profile, target)).flatMap(([, rows]) => rows.map((row) => row.peakRssBytes));
+  return [...history].filter(([key]) => componentFinalKeyV1(key, profile, target)).flatMap(([, rows]) => rows.filter(trustedObservationV1).map((row) => row.peakRssBytes));
 }
 
 /** 🧾️ The largest recorded peak of every crate that has a component final (a non-host `cdylib`) in the history, in megabytes, keyed by the crate name `rustc` uses: the evidence that sizes a final for the fleet. A row counts only for the profile segment its crate is compiled with now (`profileOf`, `unitHistoryProfileV1`), so the peak of a thin-LTO link never seeds a lean final nor the reverse; a crate `profileOf` does not know has no evidence. */
@@ -207,8 +207,9 @@ export function componentFinalCratePeaksV1(history: ReadonlyMap<string, readonly
   const crates = new Map<string, number>();
   for (const [key, rows] of history) {
     const [identity = "", target = "host", profile = "", types = ""] = key.split("|"), crate = identity.slice(identity.indexOf("@") + 1);
-    if (target === "host" || !types.split(",").includes("cdylib") || !crate || !rows.length || profileOf(crate) !== profile) continue;
-    crates.set(crate, Math.max(crates.get(crate) ?? 0, Math.ceil(Math.max(...rows.map((row) => row.peakRssBytes)) / 1048576)));
+    const trusted=rows.filter(trustedObservationV1);
+    if (target === "host" || !types.split(",").includes("cdylib") || !crate || !trusted.length || profileOf(crate) !== profile) continue;
+    crates.set(crate, Math.max(crates.get(crate) ?? 0, Math.ceil(Math.max(...trusted.map((row) => row.peakRssBytes)) / 1048576)));
   }
   return crates;
 }
@@ -359,7 +360,7 @@ export function admissionSiblingHistoryV1(
   if (own.length < 4) return [];
   const rows: UnitObservationV1[] = [], family = siblingFamilyV1(own);
   for (const source of localHistory ? [history, localHistory] : [history]) for (const observed of siblingIndexV1(source).get(family) ?? []) rows.push(...observed);
-  return external ? [...rows.filter((row) => row.lines === undefined), ...forecastHistoryV1(rows, lines)] : forecastHistoryV1(rows, lines);
+  return external ? [...rows.filter((row) => row.lines === undefined && trustedObservationV1(row)), ...forecastHistoryV1(rows, lines)] : forecastHistoryV1(rows, lines);
 }
 
 /** ⏳️ Expected wall time of a key: the median of its recorded walls in the window, rounded half up; `null` without history. */
@@ -536,7 +537,7 @@ export async function readUnitHistoryV1(path: string): Promise<Map<string, UnitO
     if (stop === start) continue;
     let row: unknown;
     try { row = JSON.parse(text.slice(start, stop)); } catch (error) { if (error instanceof SyntaxError) continue; throw error; }
-    rows.push(admitObservationV1(row));
+    if(!olderObservationShapeV1(row))rows.push(admitObservationV1(row));
   }
   return compactUnitHistoryV1(rows);
 }
@@ -713,7 +714,7 @@ export interface AdmissionBrokerV1 {
 /** 🔁️ The most rounds a unit asks to grow its grant: a sibling unit that gives its own growth back while this one waits shrinks the shared grant below the amount this one asked for, so a granted growth is re-checked against the grant instead of trusted. */
 const growthRounds = 8;
 
-type Entry = { firstAskedMs: number; serial?: boolean; heavy?: boolean; grown?: Readonly<{ extraBytes: number; release: () => void }>; request: AdmitRequestV1; key: string; lines: number; profile: string; predictedBytes: number; expectedWallMs: number | null; remainingMs: number; arrival: number; requestMs: number; admittedMs: number; rssBytes: number; chargedBytes: number; peakChargedBytes: number; cancelled: boolean; heldLoggedMs: number; held?: Readonly<{reason:"available"|"warden"|"swap";spendableBytes:number|null;budgetBytes:number;parentBudgetBytes:number|undefined;running:number;frozen:boolean}>; socket: Socket; forced?: boolean; pingedMs?: number; seenMs?: number; holder?: string; holderCheckedMs?: number };
+type Entry = { firstAskedMs: number; serial?: boolean; heavy?: boolean; grown?: Readonly<{ extraBytes: number; release: () => void }>; request: AdmitRequestV1; key: string; lines: number; profile: string; predictedBytes: number; expectedWallMs: number | null; remainingMs: number; arrival: number; requestMs: number; admittedMs: number; rssBytes: number; chargedBytes: number; peakChargedBytes: number; swapped: boolean; cancelled: boolean; heldLoggedMs: number; held?: Readonly<{reason:"available"|"warden"|"swap";spendableBytes:number|null;budgetBytes:number;parentBudgetBytes:number|undefined;running:number;frozen:boolean}>; socket: Socket; forced?: boolean; pingedMs?: number; seenMs?: number; holder?: string; holderCheckedMs?: number };
 type AdmissionCancellationV1 = Readonly<{ command: string; megabytes: number; reason?: string; buildScriptOutput?: string }>;
 
 /** 📏️ The recorded peak of an authored unit class (`unitPeakClasses`), in bytes: the measured size of a known library or binary, which a cold forecast must not exceed with a generic final-link budget. */
@@ -973,7 +974,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     const componentPeakKey = JSON.stringify([historyProfile, request.target]);
     if (componentFinal && !componentPeaks.has(componentPeakKey)) componentPeaks.set(componentPeakKey, componentFinalPeaksV1(options.history, historyProfile, request.target));
     const sibling = history.length || componentFinal ? [] : admissionSiblingHistoryV1(key, lines, options.history, options.localHistory, externalSourceV1(request.source));
-    const ownRows = componentFinal && !history.length ? options.history.get(key) ?? [] : [], cold = !history.length && !sibling.length && !componentFinal;
+    const ownRows = componentFinal && !history.length ? (options.history.get(key) ?? []).filter(trustedObservationV1) : [], cold = !history.length && !sibling.length && !componentFinal;
     const forecast = predictPeakBytesV1((history.length ? history : sibling.length ? sibling : ownRows).map((row) => row.peakRssBytes), { kloc: cold ? kloc : 0, component: componentFinal ? componentPeaks.get(componentPeakKey)! : null, lean: ["off", "false"].includes(unitKeyLtoV1(key) ?? ""), external: externalSourceV1(request.source), budgetBytes: cold ? unitBudgetMegabytesV1(ADMISSION_POLICY_V1.unitCeiling, key) * 1048576 : undefined });
     const recorded = recordedUnitPeakBytesV1(request), predicted = !history.length && strictNativeLinkV1(request) ? Math.max(forecast, recorded === undefined ? unitBudgetMegabytesV1(ADMISSION_POLICY_V1.unitCeiling, key) * 1048576 : predictPeakBytesV1([recorded], { kloc: 0, component: null })) : forecast;
     const coldWarning = history.length || sibling.length || componentFinal || coldWarned.has(key) ? null : coldBudgetWarningV1(ADMISSION_POLICY_V1.unitCeiling, key, predicted);
@@ -1026,8 +1027,8 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     const local = request.localInputKey ? options.localHistory?.get(localObservationKey(key, request.localInputKey)) : undefined;
     const budgetBytes = unitBudgetMegabytesV1(ADMISSION_POLICY_V1.unitCeiling, key) * 1048576, recorded = recordedUnitPeakBytesV1(request);
     const ceilingBytes = recorded === undefined ? budgetBytes : Math.min(budgetBytes, predictPeakBytesV1([recorded], { kloc: 0, component: null }));
-    const globalPeak = predictPeakBytesV1((options.history.get(key) ?? []).map((row) => row.peakRssBytes), { kloc: 0, component: null });
-    const localPeak = predictPeakBytesV1((local ?? []).map((row) => row.peakRssBytes), { kloc: 0, component: null });
+    const globalPeak = predictPeakBytesV1((options.history.get(key) ?? []).filter(trustedObservationV1).map((row) => row.peakRssBytes), { kloc: 0, component: null });
+    const localPeak = predictPeakBytesV1((local ?? []).filter(trustedObservationV1).map((row) => row.peakRssBytes), { kloc: 0, component: null });
     return { key, history: [], lines: 0, cold: true, cancelled: false, predictedBytes: Math.max(ceilingBytes, globalPeak, localPeak) };
   };
   const estimate = async (request: AdmitRequestV1, pass: BrokerPassV1): Promise<EstimateV1> => {
@@ -1094,14 +1095,18 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
         if (message.op === "probe" && !entry) {
           const request = admitDefinition<AdmitRequestV1>("AdmitRequestV1", { ...message, op: "admit" }), pass = passes.get(request.pass);
           if (!pass) throw refuseNativeBuildV1("invalid","admission.unknown-build-pass",{pass:String(request.pass)});
-          let wait = true, previewBytes: number | undefined;
+          let wait = true, growthRequired = false, previewBytes: number | undefined;
           if(pass.placement!=="fleet-only"){
-            const { history, predictedBytes } = await estimate(request, pass);
+            followParentGrant();
+            const { history, predictedBytes: predicted } = await estimate(request, pass);
+            const trustedBytes=history.length?predictPeakBytesV1(history.map(row=>row.peakRssBytes),{kloc:0,component:null}):null;
+            const predictedBytes=forwardProgressBytesV1({predictedBytes:predicted,trustedBytes,capacityBytes:Math.min(totalBytes,physicalBytes-reserve,parentAllowance??Infinity)});
+            growthRequired=options.growth!==undefined&&parentAllowance!==undefined&&parentAllowance>0&&predictedBytes+nonCompiler()>parentAllowance;
             if (Number.isSafeInteger(predictedBytes) && predictedBytes > 0) previewBytes = predictedBytes;
-            wait = admissionWouldWaitV1(stateNow(admissionFrozenV1(frozen, { actualBytes: charged(), budgetBytes: budget(), swapOutBytesPerSecond })), waiting, { predictedBytes, expectedWallMs: expectedWallMsV1(history), remainingMs: history.at(-1)?.remainingMs ?? 0, arrival: arrivals, heavy: heavyUnit(unitKeyV1(request, pass.profile)) });
+            wait = growthRequired || admissionWouldWaitV1(stateNow(admissionFrozenV1(frozen, { actualBytes: charged(), budgetBytes: budget(), swapOutBytesPerSecond })), waiting, { predictedBytes, expectedWallMs: expectedWallMsV1(history), remainingMs: history.at(-1)?.remainingMs ?? 0, arrival: arrivals, heavy: heavyUnit(unitKeyV1(request, pass.profile)) });
             if (!wait) { const safely = <T>(read: () => T): T | undefined => { try { return read(); } catch { return undefined; } }; wait = !availableFor({ request, predictedBytes, forced: false, serial: false, cancelled: false, requestMs: now() }, safely(readAvailable), safely(readLevel), now()).admit; }
           }
-          if (!socket.destroyed) socket.end(JSON.stringify({v:1,op:"headroom",wait,...pass.placement==="fleet-only"?{fleetOnly:true}:{},...previewBytes===undefined?{}:{predictedBytes:previewBytes}})+"\n");
+          if (!socket.destroyed) socket.end(JSON.stringify({v:1,op:"headroom",wait,...pass.placement==="fleet-only"?{fleetOnly:true}:{},...growthRequired?{growthRequired:true}:{},...previewBytes===undefined?{}:{predictedBytes:previewBytes}})+"\n");
           finished = true;
           return;
         }
@@ -1112,7 +1117,8 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
           followParentGrant();
           const { key, history, lines, predictedBytes: predicted, cancelled, cold } = await estimate(request, pass);
           if (closed || gone.signal.aborted) return;
-          let predictedBytes = predicted;
+          const trustedBytes=history.length?predictPeakBytesV1(history.map(row=>row.peakRssBytes),{kloc:0,component:null}):null;
+          let predictedBytes = forwardProgressBytesV1({predictedBytes:predicted,trustedBytes,capacityBytes:Math.min(totalBytes,physicalBytes-reserve,parentAllowance??Infinity)});
           const overheadBytes = nonCompiler();
           let overheadGrowthTried = false, serial = false, alone = false;
           const fleetOnly=pass.placement==="fleet-only";
@@ -1172,12 +1178,15 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
             if (!socket.destroyed) socket.end(JSON.stringify(wire)+"\n");
             return;
           }
-          entry = { firstAskedMs: firstAsks.take(key), ...serial ? { serial } : {}, ...heavyUnit(key) ? { heavy: true } : {}, grown, request, key, lines, profile: unitEffectiveProfileV1(request, pass.profile), predictedBytes, expectedWallMs: expectedWallMsV1(history), remainingMs: history.at(-1)?.remainingMs ?? 0, arrival: arrivals++, requestMs: now(), admittedMs: 0, rssBytes: 0, chargedBytes: 0, peakChargedBytes: 0, cancelled, heldLoggedMs: -Infinity, socket };
+          entry = { firstAskedMs: firstAsks.take(key), ...serial ? { serial } : {}, ...heavyUnit(key) ? { heavy: true } : {}, grown, request, key, lines, profile: unitEffectiveProfileV1(request, pass.profile), predictedBytes, expectedWallMs: expectedWallMsV1(history), remainingMs: history.at(-1)?.remainingMs ?? 0, arrival: arrivals++, requestMs: now(), admittedMs: 0, rssBytes: 0, chargedBytes: 0, peakChargedBytes: 0, swapped: false, cancelled, heldLoggedMs: -Infinity, socket };
           waiting.push(entry);
           asking.delete(socket);
           lastActivityMs = entry.requestMs;
           schedule();
           if (waiting.includes(entry)) verdict(socket, false);
+        } else if (message.op === "heartbeat" && entry && running.has(entry)) {
+          admitDefinition("HeartbeatV1", message);
+          entry.seenMs = now();
         } else if (message.op === "rss" && entry) {
           const sample = admitDefinition<{ bytes: number; chargedBytes: number }>("RssReportV1", message);
           entry.seenMs = now();
@@ -1192,7 +1201,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
           giveBackGrowth(entry);
           lastActivityMs = now();
           socket.end();
-          completed.push(Object.freeze({ key: entry.key, pass: request.pass, profile: entry.profile, target: request.target, crate: request.crate, package: request.package, version: request.version, crateTypes: request.crateTypes, primary: request.primary, artifact: unitArtifactV1(request), dependencies: request.externs.map((path) => { const extern = externArtifactsV1(path); return { artifacts: extern.candidates, edge: extern.edge }; }), buildScriptOutDir: request.buildScriptOutDir, lines: entry.lines, ...request.localInputKey ? { localInputKey: request.localInputKey } : {}, predictedBytes: entry.predictedBytes, requestMs: entry.requestMs, admittedMs: entry.admittedMs, startMs: done.startMs, endMs: done.endMs, rmetaMs: done.rmetaMs, peakRssBytes: unitPeakBytesV1(done.peakRssBytes, entry.peakChargedBytes), userMs: done.userMs, sysMs: done.sysMs, exit: done.exit }));
+          completed.push(Object.freeze({ key: entry.key, pass: request.pass, profile: entry.profile, target: request.target, crate: request.crate, package: request.package, version: request.version, crateTypes: request.crateTypes, primary: request.primary, artifact: unitArtifactV1(request), dependencies: request.externs.map((path) => { const extern = externArtifactsV1(path); return { artifacts: extern.candidates, edge: extern.edge }; }), buildScriptOutDir: request.buildScriptOutDir, lines: entry.lines, ...request.localInputKey ? { localInputKey: request.localInputKey } : {}, predictedBytes: entry.predictedBytes, requestMs: entry.requestMs, admittedMs: entry.admittedMs, startMs: done.startMs, endMs: done.endMs, rmetaMs: done.rmetaMs, peakRssBytes: done.peakRssBytes, peakChargedBytes: entry.peakChargedBytes, pressured: unitPressuredV1({peakRssBytes:done.peakRssBytes,peakChargedBytes:entry.peakChargedBytes,swapped:entry.swapped}), userMs: done.userMs, sysMs: done.sysMs, exit: done.exit }));
           try { options.onCompleted?.(completed[completed.length - 1]!); } catch (error) { console.error(`[admission] ${error instanceof Error ? error.message : String(error)}`); }
           schedule();
         } else throw refuseNativeBuildV1("invalid","admission.unexpected-broker-message",{line:String(line.slice(0, 200))});
@@ -1252,6 +1261,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
       nonRustc.push({ atMs: at, bytes: sample.nonRustcBytes });
       while (nonRustc.length && nonRustc[0]!.atMs < at - ADMISSION_POLICY_V1.nonRustcWindowMs) nonRustc.shift();
       swapOutBytesPerSecond = sample.swapOutBytesPerSecond;
+      if(admissionSwappingV1(sample.swapOutBytesPerSecond))for(const entry of running)entry.swapped=true;
       schedule();
     },
     stats: () => {const currentBudget=budget(),currentParentBudget=parentBudget(),physicalHolds={available:0,warden:0,swap:0,spendableBytes:null as number|null};let unknown=false;for(const entry of waiting)if(entry.held&&entry.held.budgetBytes===currentBudget&&entry.held.parentBudgetBytes===currentParentBudget&&entry.held.running===running.size&&entry.held.frozen===frozen){physicalHolds[entry.held.reason]++;if(entry.held.reason==="available"){const value=entry.held.spendableBytes;if(value===null)unknown=true;else physicalHolds.spendableBytes=physicalHolds.spendableBytes===null?value:Math.min(physicalHolds.spendableBytes,value);}}if(unknown)physicalHolds.spendableBytes=null;return { running: running.size, waiting: waiting.length, frozen, budgetBytes: currentBudget, predictedRunningBytes: [...running].reduce((sum, entry) => sum + entry.predictedBytes, 0), actualRunningBytes: [...running].reduce((sum, entry) => sum + entry.rssBytes, 0), chargedRunningBytes: charged(), lastActivityMs,physicalHolds };},
@@ -1272,16 +1282,16 @@ export function compilerWrapperEnvironmentV1(scheduler: string, laneRoot: string
 
 /** 🪓️ Whether a unit ended because the warden cancelled it above its runtime ceiling: its exit is the `SIGTERM` the cancel sends (`128 + 15`) and the peak it reached is above the ceiling of its crate and target, the budget of its kind or its carving budget (`runtimeCeilingOfCommandV1`). The peak of such a unit is a lower bound of what it needs, and the one measurement a refused retry would otherwise never produce.
  * @see ./🏔️ceiling/🟦️.ts */
-export function unitCeilingCancelledV1(policy: CompileBudgetPolicyV1, unit: Pick<UnitRecordV1, "key" | "exit" | "peakRssBytes">): boolean {
+export function unitCeilingCancelledV1(policy: CompileBudgetPolicyV1, unit: Pick<UnitRecordV1, "key" | "exit" | "peakRssBytes" | "peakChargedBytes">): boolean {
   const parts = unitKeyPartsV1(unit.key);
-  if (unit.exit !== 128 + 15 || !parts || !(unit.peakRssBytes > 0)) return false;
+  if (unit.exit !== 128 + 15 || !parts || !(unitPeakBytesV1(unit.peakRssBytes,unit.peakChargedBytes??0)>0)) return false;
   const entry = carvingOfUnitV1(policy, parts);
-  return Math.ceil(unit.peakRssBytes / 1048576) > Math.max(unitBudgetMegabytesV1(policy, unit.key), entry?.budgetMegabytes ?? 0);
+  return Math.ceil(unitPeakBytesV1(unit.peakRssBytes,unit.peakChargedBytes??0) / 1048576) > Math.max(unitBudgetMegabytesV1(policy, unit.key), entry?.budgetMegabytes ?? 0);
 }
 
 /** 🪜️ The observation of one compiled unit that succeeded or was cancelled at its ceiling (`unitCeilingCancelledV1`), `null` for any other failed unit and for a cached one: peak, measured output footprint, wall, CPU and remaining critical path, at the time the unit ended. A cancelled unit teaches the forecast the peak it reached, so the next admission sizes it above its ceiling (and queues it for a larger machine, `unitBeyondHostV1`) instead of killing it at the same ceiling again. */
 export function unitObservationV1(unit: UnitRecordV1, remainingMs: number, outputBytes: number): UnitObservationV1 | null {
-  return (unit.exit === 0 || unitCeilingCancelledV1(UNIT_CEILING_POLICY_V1, unit)) && !unit.cache ? { v: 1, key: unit.key, peakRssBytes: unit.peakRssBytes, outputBytes, wallMs: Math.max(0, unit.endMs - unit.startMs), cpuMs: unit.userMs + unit.sysMs, remainingMs: Math.max(0, Math.round(remainingMs)), atMs: unit.endMs, ...unit.lines === undefined ? {} : { lines: unit.lines } } : null;
+  return (unit.exit === 0 || unitCeilingCancelledV1(UNIT_CEILING_POLICY_V1, unit)) && !unit.cache && unit.peakChargedBytes!==undefined && unit.pressured!==undefined ? { v: 1, key: unit.key, peakRssBytes: unit.peakRssBytes, peakChargedBytes:unit.peakChargedBytes, pressured:unit.pressured, outputBytes, wallMs: Math.max(0, unit.endMs - unit.startMs), cpuMs: unit.userMs + unit.sysMs, remainingMs: Math.max(0, Math.round(remainingMs)), atMs: unit.endMs, ...unit.lines === undefined ? {} : { lines: unit.lines } } : null;
 }
 
 /** 📈️ Only a successful local compiler completion supplies a forecast measurement. */

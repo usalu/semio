@@ -1401,28 +1401,168 @@
         }
       },
       "500": {
-        "status": "unavailable",
+        "status": "authored",
         "denominator": 500,
-        "cause": "below-printable-feature",
-        "reason": {
-          "en": "At 1:500 the monitor is 0.4 mm wide and 0.8 mm tall with a 0.015 mm thick panel edge, below every print profile.",
-          "de": "Bei 1:500 ist der Monitor 0,4 mm breit und 0,8 mm hoch mit einem 0,015 mm dicken Panelrand, unter jedem Druckprofil."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.18, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {
+              "id": "base-plate",
+              "bone": "base",
+              "role": "body",
+              "z": 3.1,
+              "filled": true,
+              "tone": 0.5,
+              "kind": "poly",
+              "points": [[0.0, 0.0], [0.21, 0.0], [0.21, 0.012], [0.0, 0.012]],
+              "closed": true,
+              "region": "stand",
+              "material": "stand-plastic"
+            },
+            {
+              "id": "neck",
+              "bone": "neck",
+              "role": "body",
+              "z": 3.2,
+              "filled": true,
+              "tone": 0.45,
+              "kind": "poly",
+              "points": [[-0.004, -0.006], [0.247, -0.006], [0.256, 0.011], [0.0, 0.03]],
+              "closed": true,
+              "region": "stand",
+              "material": "stand-plastic"
+            },
+            {
+              "id": "panel",
+              "bone": "panel",
+              "role": "body",
+              "z": 3.4,
+              "filled": true,
+              "tone": 0.4,
+              "kind": "poly",
+              "points": [[-0.167, -0.04], [0.156, -0.04], [0.156, -0.005], [-0.167, -0.005]],
+              "closed": true,
+              "regions": ["panel-front", "housing"],
+              "material": "bezel-plastic"
+            }
+          ],
+          "front": [
+            {
+              "id": "base-plate",
+              "bone": "base",
+              "role": "body",
+              "z": 3.1,
+              "filled": true,
+              "tone": 0.5,
+              "kind": "poly",
+              "points": [[-0.125, 0.0], [0.125, 0.0], [0.125, 0.012], [-0.125, 0.012]],
+              "closed": true,
+              "region": "stand",
+              "material": "stand-plastic"
+            },
+            {
+              "id": "neck",
+              "bone": "neck",
+              "role": "body",
+              "z": 3.2,
+              "filled": true,
+              "tone": 0.45,
+              "kind": "poly",
+              "points": [[-0.032, 0.008], [0.032, 0.008], [0.032, 0.268], [-0.032, 0.268]],
+              "closed": true,
+              "region": "stand",
+              "material": "stand-plastic"
+            },
+            {
+              "id": "panel",
+              "bone": "panel",
+              "role": "body",
+              "z": 3.4,
+              "filled": true,
+              "tone": 0.4,
+              "kind": "poly",
+              "points": [[-0.27, 0.089], [0.27, 0.089], [0.27, 0.414], [-0.27, 0.414]],
+              "closed": true,
+              "followTip": true,
+              "regions": ["panel-front", "housing"],
+              "material": "bezel-plastic"
+            }
+          ],
+          "plan": [
+            {
+              "id": "base-plate",
+              "bone": "base",
+              "role": "body",
+              "z": 3.1,
+              "filled": true,
+              "tone": 0.5,
+              "kind": "poly",
+              "points": [[-0.066, -0.125], [0.084, -0.125], [0.114, -0.095], [0.114, 0.095], [0.084, 0.125], [-0.066, 0.125], [-0.096, 0.095], [-0.096, -0.095]],
+              "closed": true,
+              "region": "stand",
+              "material": "stand-plastic"
+            },
+            {
+              "id": "neck",
+              "bone": "neck",
+              "role": "body",
+              "z": 3.2,
+              "filled": true,
+              "tone": 0.45,
+              "kind": "poly",
+              "points": [[-0.09, -0.032], [-0.054, -0.032], [-0.054, 0.032], [-0.09, 0.032]],
+              "closed": true,
+              "region": "stand",
+              "material": "stand-plastic"
+            },
+            {
+              "id": "panel",
+              "bone": "panel",
+              "role": "body",
+              "z": 3.4,
+              "filled": true,
+              "tone": 0.4,
+              "kind": "poly",
+              "points": [[-0.006, 0.27], [-0.048, 0.27], [-0.069, 0.184], [-0.069, -0.184], [-0.048, -0.27], [-0.006, -0.27]],
+              "closed": true,
+              "regions": ["panel-front", "housing"],
+              "material": "bezel-plastic"
+            }
+          ]
         },
-        "limitingFeature": {
-          "en": "Panel edge thickness of 9.5 mm",
-          "de": "Dicke des Panelrands von 9,5 mm"
-        },
-        "limitingSizeM": 0.0095,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
+        "decisions": {
+          "silhouette": {
+            "en": "A flag 0.8 mm high on paper: a base line, a riser and one back-leaning panel bar. Front, 1.1 mm by 0.8 mm: a T of base and riser under one panel rectangle. Plan, 0.4 mm by 1.1 mm: the chamfered base plate under a panel bar whose ends narrow backwards.",
+            "de": "Eine Fahne von 0,8 mm Höhe auf Papier: eine Fußlinie, ein Hals und ein nach hinten geneigter Panelbalken. Vorderansicht, 1,1 mm auf 0,8 mm: ein T aus Fuß und Hals unter einem Panelrechteck. Grundriss, 0,4 mm auf 1,1 mm: die gefaste Fußplatte unter einem Panelbalken, dessen Enden sich nach hinten verjüngen."
           },
-          {
-            "kind": "scale",
-            "denominator": 100
+          "retained": {
+            "en": "Height 0.411 m, panel 0.54 m wide, base 0.25 x 0.21 m, the lean of 5 degrees.",
+            "de": "Höhe 0,411 m, Panel 0,54 m breit, Fuß 0,25 x 0,21 m, die Neigung von 5 Grad."
+          },
+          "merged": {
+            "en": "Bezel, glass, module, rear cover and electronics hump are one panel bar 35 mm deep; hinge and bracket join the riser.",
+            "de": "Rahmen, Glas, Modul, Rückwand und Elektronikbuckel sind ein 35 mm tiefer Panelbalken; Gelenk und Halter gehen im Hals auf."
+          },
+          "omitted": {
+            "en": "The stepped rear hump of the side view, pads, vents, light and connectors.",
+            "de": "Der gestufte Rückenbuckel der Seitenansicht, Füße, Lüftung, Leuchte und Anschlüsse."
+          },
+          "thinElements": {
+            "en": "Base plate (12 mm) and panel bar (35 mm) are 0.02 and 0.07 mm on paper and print as their 0.18 mm body line; they are kept at true size so the drawing stays the projection of the body.",
+            "de": "Fußplatte (12 mm) und Panelbalken (35 mm) messen 0,02 und 0,07 mm auf dem Papier und drucken als ihre Körperlinie von 0,18 mm; sie bleiben maßhaltig, damit die Zeichnung die Projektion des Körpers bleibt."
+          },
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {
+            "en": "Base 0.5, riser 0.45, panel 0.4; one body pen of 0.18 mm.",
+            "de": "Fuß 0,5, Hals 0,45, Panel 0,4; ein Körperstift von 0,18 mm."
+          },
+          "overlays": {
+            "en": "The panel shape lists panel front and housing as merged regions; base and riser draw the stand region.",
+            "de": "Die Panelform führt Panelfront und Gehäuse als zusammengeführte Regionen; Fuß und Hals zeichnen die Region Ständer."
           }
-        ]
+        }
       }
     },
     "symbols": [],

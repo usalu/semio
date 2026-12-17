@@ -58,7 +58,7 @@
       }
     },
     {
-      "name": "direct task admission suppresses every dependency path",
+      "name": "direct task admission observes named inputs and suppresses prerequisite tasks",
       "selection": {"kind":"tasks","tasks":[{"project":"a","target":"build"}],"excludeDependencies":true},
       "rows": {"a":{"targets":{"build":["b:build"]},"files":["b/file.ts"],"dependencies":["b"],"inputs":{"b":["api"]},"generated":{"build":["b:build"]}},"b":{"targets":{"build":[]}}}
     }

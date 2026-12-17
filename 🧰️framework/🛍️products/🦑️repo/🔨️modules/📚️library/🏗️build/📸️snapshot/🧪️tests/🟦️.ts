@@ -364,11 +364,16 @@ test("a successful root run whose live tree drifted stays exit 0 and prints the 
 }));
 
 test("digest mode keeps the command in this process and binds it to the digest",scratch(async directory=>{
- const root=live(directory),environment:NodeJS.ProcessEnv={},outcome=await snapshotRunV1({root,cwd:root,operation:["run"],mode:"digest",entry:join(root,"repo.mjs"),arguments:[],environment,lane:"h95"},ports(directory,{notice:()=>{}}));
+ const root=live(directory),environment:NodeJS.ProcessEnv={SEMIO_LANGUAGE:"en"},notices:string[]=[];
+ const testPolicy={...policy,ledger:{...policy.ledger,exitJudgeMinimumSeconds:0}};
+ const outcome=await snapshotRunV1({root,cwd:root,operation:["run"],mode:"digest",entry:join(root,"repo.mjs"),arguments:[],environment,lane:"h95"},ports(directory,{notice:line=>{notices.push(line);}}),testPolicy);
  expect(outcome.kind).toBe("inline");
  if(outcome.kind!=="inline"||!outcome.finish)throw Error("digest command needs a completion hook");
  const lock=join(directory,"base","h95.lock");expect(existsSync(lock)).toBe(true);
+ const changed="🧰️framework/a/x.ts";
+ write(root,changed,"export const x=42;\n");
  await outcome.finish();
+ expect(notices.find(line=>line.includes("The graph used a planning snapshot."))).toContain(`starting with ${changed}. The command ran in the live checkout.`);
  expect(existsSync(lock)).toBe(false);
  expect(environment.SEMIO_SOURCE_SNAPSHOT).toBe(outcome.receipt?.digest);
  expect(snapshotDueV1(["cargo"],{...environment,SEMIO_SOURCE_SNAPSHOT_MODE:"on"})).toBeUndefined();

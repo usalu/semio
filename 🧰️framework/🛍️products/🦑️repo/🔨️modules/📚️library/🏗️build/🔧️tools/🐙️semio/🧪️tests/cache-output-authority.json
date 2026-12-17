@@ -1,0 +1,36 @@
+{
+  "task": "app:build",
+  "declared": "app/out.txt",
+  "cases": [
+    {
+      "source": "local",
+      "entryTask": "app:build",
+      "entryPath": "app/out.txt",
+      "status": "restored"
+    },
+    {
+      "source": "local",
+      "entryTask": "tools:build",
+      "entryPath": "app/out.txt",
+      "status": "executed"
+    },
+    {
+      "source": "local",
+      "entryTask": "app:build",
+      "entryPath": "app/receipt.txt",
+      "status": "executed"
+    },
+    {
+      "source": "remote",
+      "entryTask": "app:build",
+      "entryPath": "app/out.txt",
+      "status": "restored"
+    },
+    {
+      "source": "remote",
+      "entryTask": "app:build",
+      "entryPath": "app/receipt.txt",
+      "status": "executed"
+    }
+  ]
+}

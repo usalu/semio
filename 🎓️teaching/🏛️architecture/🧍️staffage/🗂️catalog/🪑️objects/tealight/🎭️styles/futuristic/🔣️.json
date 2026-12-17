@@ -107,6 +107,666 @@
           "simplified": {"en": "Bright taper above rim", "de": "Helle Spitze über Rand"},
           "omitted": {"en": "Wick fibres", "de": "Dochtfasern"}
         }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {
+          "minDenominator": 350,
+          "maxDenominator": 1000
+        },
+        "geometry": {
+          "elevation": [
+            {
+              "id": "wick",
+              "bone": "wick",
+              "role": "body",
+              "z": 30.014,
+              "filled": true,
+              "tone": 0.14,
+              "swatch": "hull-deep",
+              "penMm": 0.08,
+              "kind": "poly",
+              "points": [
+                [
+                  0.004,
+                  0.0
+                ],
+                [
+                  0.004,
+                  0.0016
+                ],
+                [
+                  0.012,
+                  0.0015
+                ],
+                [
+                  0.012,
+                  0.0
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "revolved",
+                "axisBone": "wick",
+                "axis": "u",
+                "axisX": 0.0,
+                "axisZ": 0.0,
+                "mirror": true
+              }
+            },
+            {
+              "id": "tip",
+              "bone": "flame-tip",
+              "role": "body",
+              "z": 30.028,
+              "filled": true,
+              "tone": 0.86,
+              "swatch": "cyan",
+              "penMm": 0.08,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.005,
+                  0.0
+                ],
+                [
+                  -0.005,
+                  0.003
+                ],
+                [
+                  0.002,
+                  0.0028
+                ],
+                [
+                  0.014,
+                  0.0009
+                ],
+                [
+                  0.014,
+                  0.0
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "revolved",
+                "axisBone": "flame-tip",
+                "axis": "u",
+                "axisX": 0.0,
+                "axisZ": 0.0,
+                "mirror": true
+              }
+            },
+            {
+              "id": "glow",
+              "bone": "flame-body",
+              "role": "body",
+              "z": 30.0388,
+              "filled": true,
+              "tone": 0.6,
+              "swatch": "holo",
+              "penMm": 0.08,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.001,
+                  0.0
+                ],
+                [
+                  -0.001,
+                  0.0015
+                ],
+                [
+                  0.0065,
+                  0.004
+                ],
+                [
+                  0.012,
+                  0.0018
+                ],
+                [
+                  0.012,
+                  0.0
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "revolved",
+                "axisBone": "flame-body",
+                "axis": "u",
+                "axisX": 0.0,
+                "axisZ": 0.0,
+                "mirror": true
+              }
+            },
+            {
+              "id": "wax",
+              "bone": "wick",
+              "role": "body",
+              "z": 30.17,
+              "filled": true,
+              "tone": 0.42,
+              "swatch": "hull-lift",
+              "penMm": 0.08,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.001,
+                  0.0
+                ],
+                [
+                  -0.001,
+                  0.016
+                ],
+                [
+                  0.0066,
+                  0.017
+                ],
+                [
+                  0.0066,
+                  0.0
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "revolved",
+                "axisBone": "wick",
+                "axis": "u",
+                "axisX": 0.0,
+                "axisZ": 0.0,
+                "mirror": true
+              }
+            },
+            {
+              "id": "cup",
+              "bone": "cup",
+              "role": "body",
+              "z": 30.19,
+              "filled": true,
+              "tone": 0.26,
+              "swatch": "hull",
+              "penMm": 0.08,
+              "kind": "poly",
+              "points": [
+                [
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0182
+                ],
+                [
+                  0.004,
+                  0.019
+                ],
+                [
+                  0.016,
+                  0.019
+                ],
+                [
+                  0.016,
+                  0.0
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "revolved",
+                "axisBone": "cup",
+                "axis": "u",
+                "axisX": 0.0,
+                "axisZ": 0.0,
+                "mirror": true
+              }
+            }
+          ],
+          "front": [
+            {
+              "id": "wick",
+              "bone": "wick",
+              "role": "body",
+              "z": 30.014,
+              "filled": true,
+              "tone": 0.14,
+              "swatch": "hull-deep",
+              "penMm": 0.08,
+              "kind": "poly",
+              "points": [
+                [
+                  0.004,
+                  0.0
+                ],
+                [
+                  0.004,
+                  0.0016
+                ],
+                [
+                  0.012,
+                  0.0015
+                ],
+                [
+                  0.012,
+                  0.0
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "revolved",
+                "axisBone": "wick",
+                "axis": "u",
+                "axisX": 0.0,
+                "axisZ": 0.0,
+                "mirror": true
+              }
+            },
+            {
+              "id": "tip",
+              "bone": "flame-tip",
+              "role": "body",
+              "z": 30.028,
+              "filled": true,
+              "tone": 0.86,
+              "swatch": "cyan",
+              "penMm": 0.08,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.005,
+                  0.0
+                ],
+                [
+                  -0.005,
+                  0.003
+                ],
+                [
+                  0.002,
+                  0.0028
+                ],
+                [
+                  0.014,
+                  0.0009
+                ],
+                [
+                  0.014,
+                  0.0
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "revolved",
+                "axisBone": "flame-tip",
+                "axis": "u",
+                "axisX": 0.0,
+                "axisZ": 0.0,
+                "mirror": true
+              }
+            },
+            {
+              "id": "glow",
+              "bone": "flame-body",
+              "role": "body",
+              "z": 30.04,
+              "filled": true,
+              "tone": 0.6,
+              "swatch": "holo",
+              "penMm": 0.08,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.001,
+                  0.0
+                ],
+                [
+                  -0.001,
+                  0.0015
+                ],
+                [
+                  0.0065,
+                  0.004
+                ],
+                [
+                  0.012,
+                  0.0018
+                ],
+                [
+                  0.012,
+                  0.0
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "revolved",
+                "axisBone": "flame-body",
+                "axis": "u",
+                "axisX": 0.0,
+                "axisZ": 0.0,
+                "mirror": true
+              }
+            },
+            {
+              "id": "wax",
+              "bone": "wick",
+              "role": "body",
+              "z": 30.17,
+              "filled": true,
+              "tone": 0.42,
+              "swatch": "hull-lift",
+              "penMm": 0.08,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.001,
+                  0.0
+                ],
+                [
+                  -0.001,
+                  0.016
+                ],
+                [
+                  0.0066,
+                  0.017
+                ],
+                [
+                  0.0066,
+                  0.0
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "revolved",
+                "axisBone": "wick",
+                "axis": "u",
+                "axisX": 0.0,
+                "axisZ": 0.0,
+                "mirror": true
+              }
+            },
+            {
+              "id": "cup",
+              "bone": "cup",
+              "role": "body",
+              "z": 30.19,
+              "filled": true,
+              "tone": 0.26,
+              "swatch": "hull",
+              "penMm": 0.08,
+              "kind": "poly",
+              "points": [
+                [
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0182
+                ],
+                [
+                  0.004,
+                  0.019
+                ],
+                [
+                  0.016,
+                  0.019
+                ],
+                [
+                  0.016,
+                  0.0
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "revolved",
+                "axisBone": "cup",
+                "axis": "u",
+                "axisX": 0.0,
+                "axisZ": 0.0,
+                "mirror": true
+              }
+            }
+          ],
+          "plan": [
+            {
+              "id": "cup",
+              "bone": "cup",
+              "role": "body",
+              "z": 30.16,
+              "filled": true,
+              "tone": 0.26,
+              "swatch": "hull",
+              "penMm": 0.08,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.0079,
+                  -0.019
+                ],
+                [
+                  0.0079,
+                  -0.019
+                ],
+                [
+                  0.019,
+                  -0.0079
+                ],
+                [
+                  0.019,
+                  0.0079
+                ],
+                [
+                  0.0079,
+                  0.019
+                ],
+                [
+                  -0.0079,
+                  0.019
+                ],
+                [
+                  -0.019,
+                  0.0079
+                ],
+                [
+                  -0.019,
+                  -0.0079
+                ]
+              ],
+              "closed": true
+            },
+            {
+              "id": "wax",
+              "bone": "wick",
+              "role": "body",
+              "z": 30.205,
+              "filled": true,
+              "tone": 0.42,
+              "swatch": "hull-lift",
+              "penMm": 0.08,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.007,
+                  -0.017
+                ],
+                [
+                  0.007,
+                  -0.017
+                ],
+                [
+                  0.017,
+                  -0.007
+                ],
+                [
+                  0.017,
+                  0.007
+                ],
+                [
+                  0.007,
+                  0.017
+                ],
+                [
+                  -0.007,
+                  0.017
+                ],
+                [
+                  -0.017,
+                  0.007
+                ],
+                [
+                  -0.017,
+                  -0.007
+                ]
+              ],
+              "closed": true
+            },
+            {
+              "id": "wick",
+              "bone": "wick",
+              "role": "body",
+              "z": 30.265,
+              "filled": true,
+              "tone": 0.14,
+              "swatch": "hull-deep",
+              "penMm": 0.08,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.0007,
+                  -0.0016
+                ],
+                [
+                  0.0007,
+                  -0.0016
+                ],
+                [
+                  0.0016,
+                  -0.0007
+                ],
+                [
+                  0.0016,
+                  0.0007
+                ],
+                [
+                  0.0007,
+                  0.0016
+                ],
+                [
+                  -0.0007,
+                  0.0016
+                ],
+                [
+                  -0.0016,
+                  0.0007
+                ],
+                [
+                  -0.0016,
+                  -0.0007
+                ]
+              ],
+              "closed": true
+            },
+            {
+              "id": "glow",
+              "bone": "flame-body",
+              "role": "body",
+              "z": 30.305,
+              "filled": true,
+              "tone": 0.6,
+              "swatch": "holo",
+              "penMm": 0.08,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.001,
+                  0.0
+                ],
+                [
+                  -0.001,
+                  0.0015
+                ],
+                [
+                  0.0065,
+                  0.004
+                ],
+                [
+                  0.012,
+                  0.0018
+                ],
+                [
+                  0.012,
+                  0.0
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "revolved",
+                "axisBone": "flame-body",
+                "axis": "u",
+                "axisX": 0.0,
+                "axisZ": 0.0,
+                "mirror": true
+              }
+            },
+            {
+              "id": "tip",
+              "bone": "flame-tip",
+              "role": "body",
+              "z": 30.405,
+              "filled": true,
+              "tone": 0.86,
+              "swatch": "cyan",
+              "penMm": 0.08,
+              "kind": "poly",
+              "points": [
+                [
+                  -0.005,
+                  0.0
+                ],
+                [
+                  -0.005,
+                  0.003
+                ],
+                [
+                  0.002,
+                  0.0028
+                ],
+                [
+                  0.014,
+                  0.0009
+                ],
+                [
+                  0.014,
+                  0.0
+                ]
+              ],
+              "closed": true,
+              "solid": {
+                "kind": "revolved",
+                "axisBone": "flame-tip",
+                "axis": "u",
+                "axisX": 0.0,
+                "axisZ": 0.0,
+                "mirror": true
+              }
+            }
+          ]
+        },
+        "decisions": {
+          "essence": {
+            "en": "A small bright flame rises from a low metal cup.",
+            "de": "Eine kleine helle Flamme steigt aus einem niedrigen Metallbecher."
+          },
+          "proportions": {
+            "en": "The paraffin disc sits just below the rim around a short wick.",
+            "de": "Die Paraffinscheibe liegt knapp unter dem Rand um einen kurzen Docht."
+          },
+          "simplified": {
+            "en": "Low cup and pointed light",
+            "de": "Flacher Becher und Lichtspitze"
+          },
+          "omitted": {
+            "en": "Wax marks",
+            "de": "Wachsspuren"
+          }
+        }
       }
     },
     "volumes": {

@@ -1,0 +1,6 @@
+import assert from "node:assert/strict";
+const {plannedEdits:base}=await import("./compose-wood-tenoner-centered-full.mjs"),prefix=new Map(base.map(([p,,a])=>[p,a])),first=new Map(base.map(([p,b])=>[p,b]));
+globalThis.dowelJigPrefix=prefix;
+for(const name of ["wood-dowel-jig-mating-records","wood-dowel-jig-mating-wire","wood-dowel-jig-mating-catalogue","wood-dowel-jig-mating-flow","wood-dowel-jig-mating-semantic","wood-dowel-jig-mating-sqlite","dowel-flat-bore-kernel","dowel-flat-bore-law","dowel-pair-boundary","dowel-pair-law","dowel-planning-owner","dowel-coupled-replay","dowel-coupled-replay-law","dowel-mutation-guards"]){const {plannedEdits}=await import("./stage-"+name+".mjs");for(const [p,b,a] of plannedEdits){if(prefix.has(p))assert.deepEqual(prefix.get(p),b,name+": "+p);else first.set(p,b);prefix.set(p,a)}}
+globalThis.tenonerCenteredPrefix=prefix;const carve=await import("./stage-process3d-replay-core-owner.mjs");for(const [p,b,a] of carve.plannedEdits){if(prefix.has(p))assert.deepEqual(prefix.get(p),b,"carve: "+p);else first.set(p,b);prefix.set(p,a)}
+export const plannedEdits=Array.from(prefix,([p,a])=>[p,first.get(p),a]);console.log("Tenoner + Dowel + replay owner compose: "+plannedEdits.length+" guarded paths.");

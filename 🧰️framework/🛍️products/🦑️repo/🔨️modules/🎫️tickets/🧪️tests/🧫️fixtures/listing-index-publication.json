@@ -1,0 +1,11 @@
+{
+  "cache": "/repo/.cache/ticket-index.json",
+  "date": [
+    26,
+    12,
+    1
+  ],
+  "committed": "First valid listing",
+  "replacement": "Replacement listing",
+  "failure": "replacement refused"
+}

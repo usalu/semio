@@ -115,7 +115,7 @@ async function withBrowser<T>(use: (harness: Harness) => Promise<T>): Promise<T>
   });
   await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
   const address = server.address();
-  const browser = await (await loadPlaywrightV1(resolve(import.meta.dirname, "../../../../../.."))).chromium.launch({ channel: "chromium", args: ["--disable-crash-reporter", "--disable-crashpad"] });
+  const browser = await (await loadPlaywrightV1(resolve(import.meta.dirname, "../../../../../.."))).chromium.launch({ channel: process.env.TEACHING_ARCHITECTURE_STAFFAGE_BROWSER_CHANNEL ?? "chromium", args: ["--disable-crash-reporter", "--disable-crashpad"] });
   const harness: Harness = {
     browser,
     origin: `http://127.0.0.1:${typeof address === "object" && address !== null ? address.port : 0}`,

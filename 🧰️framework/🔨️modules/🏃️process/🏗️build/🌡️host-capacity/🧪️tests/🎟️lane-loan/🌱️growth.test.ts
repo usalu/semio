@@ -4,7 +4,6 @@
  * @see ../../📏️decision/🟦️.ts (`lendHostLaneV1`) */
 import {expect,test} from "bun:test";
 import {evaluateHostCapacityV1,hostGrowthLabelV1,readHostCapacityPolicyV1,withUnmanagedHostV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../🟦️.ts";
-import {fullLaneHostPolicyV1} from "../📌️policy/🟦️.ts";
 import shipped from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
 import fixture from "./🧫️fixtures/growth.json";
 

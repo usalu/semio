@@ -204,25 +204,13 @@ test("a layout-derived target preserves its predecessor and reuses the current b
 
 
 
-test("same-lane recovery requires witnessed growth and the requested free floor",async()=>{
- const rows=await Bun.file(new URL("./🔣️recovery.json",import.meta.url)).json() as {name:string;before:number;after:number;free:number;minimum:number;grown:boolean;expect:boolean}[];
- const schema=await Bun.file(new URL("./📐️recovery.json",import.meta.url)).json();expect(new Ajv({strict:true}).validate(schema,rows)).toBe(true);
- const {laneRecoveryGrowthV1}=await import("../../🟦️.ts"),db=new Database(":memory:");
- try{for(const row of rows){
-  const expected=db.query("select ? and ? > ? and ? >= ? as yes").get(Number(row.grown),row.after,row.before,row.free,row.minimum) as {yes:number};
-  const before={identity:"same",capacity:row.before,free:0},after={identity:"same",capacity:row.after,free:row.free};
-  expect(laneRecoveryGrowthV1(before,after,row.minimum,row.grown),row.name).toBe(row.expect);expect(Number(row.expect),row.name).toBe(expected.yes);
-  expect(laneRecoveryGrowthV1(before,{...after,identity:"other"},row.minimum,row.grown)).toBe(false);
- }}finally{db.close();}
-});
-
 test("external recovery claim protects the exact lane without making a normal pool claim live",async()=>{
  const {profileLivePortV1}=await import("../../../../🧹️gc/🧱️units/🟦️.ts"),{compilerActiveInLaneV1}=await import("../../../../🧹️gc/🛡️compilers/🟦️.ts"),{tryClaimV1}=await import("../../../../🔒️lock/🟦️.ts"),{laneRecoveryClaimNameV1}=await import("../../../🟦️.ts");
  const root=scratch(),store=join(root,"store"),cache=join(store,"u");mkdirSync(cache,{recursive:true});
  try{
   const lane=await acquirePooledLaneV1(cache,{crates:["recovery"],quotaBytes:big});const id=lane.paths.id,profile={buildDirectory:lane.paths.build,profileDirectory:join(lane.paths.base,"prototype"),profile:"prototype"};
   try{
-   expect(await lane.recoverStorage(1024)).toBe(false);
+   expect(await lane.recoverStorage(1024)).toBe(true);
    expect(readPoolV1(cache,Date.now()).find(row=>row.id===id)?.claimed).toBe(true);
   }finally{lane.release();}
   mkdirSync(join(profile.profileDirectory,"build"),{recursive:true});
@@ -248,23 +236,4 @@ test("recovery honors cancellation and closes the original lane",async()=>{
   await expect(lane.recoverStorage(1024)).rejects.toThrow("an-open-idle-lane-is-required-for");
   expect(readPoolV1(root,Date.now()).find(row=>row.id===lane.paths.id)?.claimed).toBe(false);
  }finally{rmSync(root,{recursive:true,force:true});}
-});
-
-
-test("recovery lifecycle keeps real claims until restore and closes on remount failure",async()=>{
- const {runLaneRecoveryTransitionV1}=await import("../../🟦️.ts"),{profileLivePortV1}=await import("../../../../🧹️gc/🧱️units/🟦️.ts"),{tryClaimV1}=await import("../../../../🔒️lock/🟦️.ts"),{laneRecoveryClaimNameV1}=await import("../../../🟦️.ts");
- const cases=[{name:"grown",after:200,free:60,expect:true},{name:"no gain",after:100,free:60,expect:false},{name:"wrong image",after:200,free:60,identity:"other",error:true},{name:"failed remount",missing:true,error:true},{name:"cancelled",after:200,free:60,cancelled:true,error:true},{name:"grow error",growError:true,error:true},{name:"restore error",after:200,free:60,restoreError:true,error:true}];
- for(const row of cases){
-  const root=scratch(),store=join(root,"store"),cache=join(store,"u"),events:string[]=[];mkdirSync(cache,{recursive:true});let original:ReturnType<typeof enterLaneV1>|undefined,restored:ReturnType<typeof enterLaneV1>|undefined;
-  try{
-   const lane=await acquirePooledLaneV1(cache,{crates:[row.name],quotaBytes:big},{enter:(...args)=>{original=enterLaneV1(...args);return original;}});
-   const profile={buildDirectory:lane.paths.build,profileDirectory:join(lane.paths.base,"prototype"),profile:"prototype"},hold=tryClaimV1(join(cache,UNIT_CACHE_POLICY_V1.layout.locks),laneRecoveryClaimNameV1(lane.paths.id))!;let grown=false;
-   try{
-    const action=runLaneRecoveryTransitionV1({before:{identity:"original",capacity:100,free:10},minimumFreeBytes:50,leave:()=>{events.push("leave");original!.release();},grow:async()=>{events.push("grow");expect(profileLivePortV1(store)(profile),row.name).toBe(true);expect(readPoolV1(cache,Date.now()).find(item=>item.id===lane.paths.id)?.claimed,row.name).toBe(true);if(row.growError)throw Error("grow failed");grown=true;return true;},observe:()=>!grown?{identity:"original",capacity:100,free:10}:row.missing?undefined:{identity:row.identity??"original",capacity:row.after!,free:row.free!},restore:()=>{events.push("restore");if(row.restoreError)throw Error("restore failed");restored=enterLaneV1(cache,lane.paths.id,undefined,[row.name]);},close:()=>{events.push("close");lane.release();},check:()=>{if(row.cancelled)throw Error("cancelled");},releaseRequested:()=>false});
-    if(row.error)await expect(action,row.name).rejects.toBeDefined();else expect(await action,row.name).toBe(row.expect!);
-    expect(events,row.name).toEqual(row.missing||row.identity?["leave","grow","close"]:row.restoreError?["leave","grow","restore","close"]:["leave","grow","restore"]);
-    if(!row.missing&&!row.identity&&!row.restoreError)expect(profileLivePortV1(store)(profile),row.name).toBe(true);
-   }finally{restored?.release();hold.release();lane.release();}
-  }finally{rmSync(root,{recursive:true,force:true});}
- }
 });

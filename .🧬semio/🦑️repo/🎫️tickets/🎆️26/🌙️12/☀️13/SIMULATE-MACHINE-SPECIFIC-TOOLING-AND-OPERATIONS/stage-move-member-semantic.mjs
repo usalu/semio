@@ -1,0 +1,6 @@
+import fs from 'node:fs/promises';import {createPatch} from 'diff';const root='/Users/ueli/Documents/semio/',name='✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧮️semantic/🦀️.rs',rep=(s,a,b)=>{if(s.split(a).length!==2)throw Error('anchor: '+a);return s.replace(a,b)};let old=await fs.readFile(root+name,'utf8'),s=old;
+s=rep(s,'s.pose(p.measure.pose())?;match &p.measure','if let Some(pose)=p.measure.pose(){s.pose(pose)?;}match &p.measure');
+s=rep(s,'ProcessMeasure::PlaceMember{width','ProcessMeasure::MoveMember{offset}=>{s.add(24)?;for value in offset{s.float(*value)?;}},ProcessMeasure::PlaceMember{width');
+s=rep(s,'"blind-rivet"=>"blindRivet",','"blind-rivet"=>"blindRivet","move-member"=>"moveMember",');
+s=rep(s,'"place-member"=>{pose(&mut s,record(field(m,4)?)?)?', '"move-member"=>{let F::Tuple(offset)=field(m,0)? else{return Err(invalid())};if offset.len()!=3{return Err(invalid())}s.add(24)?;for value in offset{float(&mut s,value)?;}},"place-member"=>{pose(&mut s,record(field(m,4)?)?)?');
+await fs.writeFile(new URL('./move-member-semantic.patch',import.meta.url),createPatch(name,old,s));console.log('Staged move member semantic census');

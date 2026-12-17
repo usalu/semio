@@ -1,0 +1,44 @@
+[
+  {
+    "name": "no name section keeps an empty map",
+    "wasmHex": "0061736d0100000001040160000002090103656e7601660000030201000a040102000b000b0970726f64756365727300",
+    "sidecar": {
+      "version": 1,
+      "core": "fixture.core.wasm",
+      "imported": 1,
+      "functions": 2,
+      "names": {}
+    }
+  },
+  {
+    "name": "name subsections other than functions are skipped and imports share the index space",
+    "wasmHex": "0061736d0100000001040160000002370503656e760161000003656e76057461626c65017001010403656e760162000003656e76066d656d6f727902000103656e760167037f000304030000000a0a0302000b02000b02000b0032046e616d65000504636f72650121030008696d706f72745f610209646566696e65645f300409646566696e65645f32020100",
+    "sidecar": {
+      "version": 1,
+      "core": "fixture.core.wasm",
+      "imported": 2,
+      "functions": 5,
+      "names": {
+        "0": "import_a",
+        "2": "defined_0",
+        "4": "defined_2"
+      }
+    }
+  },
+  {
+    "name": "rust legacy symbols are demangled and plain names stay",
+    "wasmHex": "0061736d01000000010401600000030504000000000a0d0402000b02000b02000b02000b008d02046e616d650185020400265f5a4e34636f726533666d74357772697465313768303132333435363738396162636465664501595f5a4e36305f244c5424616c6c6f632e2e737472696e672e2e537472696e67247532302461732475323024636f72652e2e666d742e2e446973706c61792447542433666d74313768646561646265656664656164626565664502066d656d63707903775f5a4e34636f726533707472383564726f705f696e5f706c616365244c54247374642e2e72742e2e6c616e675f7374617274244c5424244c502424525024244754242e2e24753762242475376224636c6f7375726524753764242475376424244754243137683132333435363738393061626364656645",
+    "sidecar": {
+      "version": 1,
+      "core": "fixture.core.wasm",
+      "imported": 0,
+      "functions": 4,
+      "names": {
+        "0": "core::fmt::write",
+        "1": "<alloc::string::String as core::fmt::Display>::fmt",
+        "2": "memcpy",
+        "3": "core::ptr::drop_in_place<std::rt::lang_start<()>::{{closure}}>"
+      }
+    }
+  }
+]

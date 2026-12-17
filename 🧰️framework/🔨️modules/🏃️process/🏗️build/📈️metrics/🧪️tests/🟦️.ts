@@ -69,7 +69,7 @@ test("catalogue: unique dotted ids, known kinds, units and sources, bilingual la
 
 test("platforms: only the metrics a platform has no source for list the platforms that have one, and an unlisted platform is n/a", () => {
  const listed=METRICS_CATALOGUE_V1.filter(metric=>metric.platforms!==undefined);
- expect(listed.map(metric=>metric.id).sort()).toEqual(["host.cpu.load","host.files.open","host.images.attached","host.memory.compressed","host.swap.rate","host.swap.used","process.repo.cpu","warden.headroom"]);
+ expect(listed.map(metric=>metric.id).sort()).toEqual(["host.cpu.load","host.files.open","host.memory.compressed","host.swap.rate","host.swap.used","process.repo.cpu","warden.headroom"]);
  for(const metric of listed){
   expect(metric.platforms!.length,metric.id).toBeGreaterThan(0);expect(new Set(metric.platforms).size,metric.id).toBe(metric.platforms!.length);
   for(const platform of metric.platforms!)expect(S.Metric.properties.platforms.items.enum,metric.id).toContain(platform);

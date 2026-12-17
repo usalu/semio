@@ -1,0 +1,7 @@
+row	entity	scope:1:7:anchors5:anc-1	keep	entity
+member	member	member:beam-1	keep	member
+fastener	fastener	fastener:bolt-1	keep	fastener
+check	check	check:one	keep	check
+load	loadCase	load:one	keep	loadCase
+deleted	entity	scope:1:7:anchors7:deleted	prune	entity
+unknown	unknown	member:beam-1	keep	member

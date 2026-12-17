@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "XLSX Worksheet Root Selection",
+  "description": "A physical part index names an existing XML worksheet root; authority and mutability are issued by the owning snapshot.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["part"],
+  "properties": { "part": { "type": "integer", "minimum": 0 } }
+}

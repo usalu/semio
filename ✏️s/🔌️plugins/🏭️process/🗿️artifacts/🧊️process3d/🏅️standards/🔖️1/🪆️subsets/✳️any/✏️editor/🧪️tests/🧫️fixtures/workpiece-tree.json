@@ -1,0 +1,9 @@
+{
+  "stock": [2, 2, 2],
+  "tool": [0.5, 3, 3],
+  "cases": [
+    {"cursor": 0, "isolate": null, "selected": "stock", "visible": ["stock"]},
+    {"cursor": 1, "isolate": null, "selected": "split#1", "visible": ["split#0", "split#1"]},
+    {"cursor": 1, "isolate": "split#1", "selected": "split#1", "visible": ["split#1"]}
+  ]
+}

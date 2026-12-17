@@ -3,6 +3,14 @@ import Ajv from"ajv";
 import{Database}from"bun:sqlite";
 import fixture from"./🧫️fixtures/🔣️.json"with{type:"json"};
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
+import work from "./🧫️fixtures/actor-work.json" with {type:"json"};
+test("released reservations cannot renew the current producer's remaining work", () => {
+ const db=new Database(":memory:");
+ try {
+  const remaining=db.query("SELECT CASE WHEN previous>=fresh THEN min(previous-fresh,available) END AS next FROM (SELECT ? AS previous, ? AS fresh, ? AS available)");
+  for(const row of work)expect(remaining.get(row.previous,row.fresh,row.available)).toEqual({next:row.next});
+ } finally {db.close();}
+});
 test("guest holds, observed work and producer forfeits stay disjoint from host cleanup and transit",()=>{
  expect(new Ajv({strict:true}).compile(schema)(fixture)).toBe(true);const db=new Database(":memory:");
  try{for(const row of fixture.cases){const oracle=fixture.total.map((total,index)=>(db.query("SELECT ?-?-?-?-?-? AS available").get(total,fixture.cleanup[index],fixture.transit[index],row.observed[index],row.forfeited[index],row.held?fixture.hold[index]:0)as{available:number}).available);expect(oracle,row.id).toEqual(row.expected);}}finally{db.close();}

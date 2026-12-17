@@ -94,9 +94,18 @@ pub enum LinkState { Connecting, Connected, Reconnecting, Stopped, Failed(String
 /// 📋️ The context menu that is open: its overlay, the window it was opened for and what each row does.
 pub struct ContextMenu { pub node: NodeId, pub window: usize, pub actions: Vec<Option<dashboard_terminal_keys::Action>> }
 
+/// 🎯️ The exact task incarnation and address selected for a deferred browser opening.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReadyRequest {
+    pub session_id: String,
+    pub pid: Option<u32>,
+    pub started_ms: u64,
+    pub url: String,
+}
+
 /// 🌬️ Something the view asks of the terminal it runs in, collected so tests need no terminal.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Effect { Copy(String), OpenReady(String) }
+pub enum Effect { Copy(String), OpenReady(ReadyRequest) }
 // #endregion 🔖️Window
 
 // #region 🔖️Dashboard

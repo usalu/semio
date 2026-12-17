@@ -1,0 +1,5 @@
+# Protected Original Guest Query
+
+The guest contract now exposes `original_query_wire::OriginalQueryWire`, whose fixed binary layout and validation are backed by `original-query-wire.json`. Its unit test was requested through `repo cargo`; the launcher started the actor-typegen producer instead of reaching the test, so the invocation was stopped and the test remains unverified. A direct cargo attempt was rejected by the compiler ingress.
+
+The unmounted runtime receiver calls `semio_plugin_abi::pure::original_query_actor`, which is absent from the mounted ABI; its `retirement_demands` method is also missing. The unmounted host query lease refers to `OriginalQueryLeaseAcquirer` and an admission acquisition method that do not exist in mounted host code. Those interfaces require their real protected Source implementation before the modules can be mounted without breaking the build or fabricating authority. The server and authority gaps are recorded in `native-original-transport-findings.md`.

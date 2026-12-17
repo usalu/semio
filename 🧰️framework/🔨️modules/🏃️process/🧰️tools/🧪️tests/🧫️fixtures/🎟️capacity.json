@@ -207,6 +207,84 @@
         "--print",
         "sysroot"
       ],
+      "operation": "tool-query",
+      "kind": "script",
+      "lightExempt": true
+    },
+    {
+      "command": "rustc",
+      "arguments": [
+        "--print=sysroot"
+      ],
+      "operation": "tool-query",
+      "kind": "script",
+      "lightExempt": true
+    },
+    {
+      "command": "rustc",
+      "arguments": [
+        "--print",
+        "target-libdir"
+      ],
+      "operation": "tool-query",
+      "kind": "script",
+      "lightExempt": true
+    },
+    {
+      "command": "rustc",
+      "arguments": [
+        "--print=target-libdir"
+      ],
+      "operation": "tool-query",
+      "kind": "script",
+      "lightExempt": true
+    },
+    {
+      "command": "rustc",
+      "arguments": [
+        "--print",
+        "sysroot",
+        "--emit=metadata",
+        "file.rs"
+      ],
+      "operation": "cargo",
+      "kind": "build"
+    },
+    {
+      "command": "rustc",
+      "arguments": [
+        "--print=target-libdir",
+        "--target",
+        "aarch64-unknown-linux-musl"
+      ],
+      "operation": "cargo",
+      "kind": "build"
+    },
+    {
+      "command": "rustc",
+      "arguments": [
+        "--print",
+        "link-args",
+        "file.rs"
+      ],
+      "operation": "cargo",
+      "kind": "build"
+    },
+    {
+      "command": "rustc",
+      "arguments": [
+        "file.rs",
+        "--print",
+        "sysroot"
+      ],
+      "operation": "cargo",
+      "kind": "build"
+    },
+    {
+      "command": "rustc",
+      "arguments": [
+        "--print=sysroot=output.txt"
+      ],
       "operation": "cargo",
       "kind": "build"
     },

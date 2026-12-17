@@ -1,0 +1,151 @@
+[
+ {
+  "name": "wait for the initial document",
+  "js": "(async()=>'w')()",
+  "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+  "timeoutMs": 420000,
+  "settleMs": 2000
+ },
+ {
+  "name": "EN-large-a Load Model request for an oversized model file",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click(\"Load Model\\u2026\");await window.__pickFile('.stp',b);return 'requested'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "🗑️generated/x-faults-oversized.step"
+   ]
+  }
+ },
+ {
+  "name": "EN-large-b the large refusal is shown in English",
+  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();const re=new RegExp(\"Select a model file up to \\\\d+ bytes\");while(Date.now()-t0<60000){n=h.notices().filter(t=>re.test(t));if(n.length)break;await h.wait(500)}h.ok(n.length,'no localized refusal large: '+h.json(h.notices()));return h.json(n)})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "EN-garbage-a Load Model request for a garbage model file",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click(\"Load Model\\u2026\");await window.__pickFile('.stp',b);return 'requested'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "🗑️generated/x-faults-garbage.step"
+   ]
+  }
+ },
+ {
+  "name": "EN-garbage-b the garbage refusal is shown in English",
+  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();const re=new RegExp(\"could not be decoded|must declare one supported metric length unit|does not contain a closed solid|with one closed solid|Select a STEP, OBJ, STL, GLB, JSON, or TXT file\");while(Date.now()-t0<60000){n=h.notices().filter(t=>re.test(t));if(n.length)break;await h.wait(500)}h.ok(n.length,'no localized refusal garbage: '+h.json(h.notices()));return h.json(n)})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "EN-display-a Load the open GLB triangle as a display-only mesh",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click(\"Load Model\\u2026\");await window.__pickFile('.glb',b);return 'GLB requested'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".glb\")).pop()",
+   "paths": [
+    "🗑️generated/x-faults-open.glb"
+   ]
+  }
+ },
+ {
+  "name": "EN-display-b the GLB is the display-only stock",
+  "js": "(async()=>{const h=window.__h;await h.until(()=>/0\\/0 Steps.*Display-only mesh/i.test(document.body.innerText),90000,'display-only GLB');return 'display-only'})()",
+  "settleMs": 300,
+  "timeoutMs": 110000
+ },
+ {
+  "name": "EN-display-c open the Catalogue and arm Place capability on Generic Saw — Cut",
+  "js": "(async()=>{const h=window.__h;await h.panel(\"Catalogue\");await h.until(()=>h.find(\"Generic Saw \\u2014 Cut\"),30000,'catalogue rows');return 'catalogue'})()",
+  "settleMs": 300
+ },
+ {
+  "name": "EN-display-d click Place capability",
+  "js": "(async()=>{const h=window.__h;return 'place'})()",
+  "settleMs": 1500,
+  "pointer": "(async()=>{const h=window.__h;const row=h.find(\"Generic Saw \\u2014 Cut\").closest('[data-slot=tree-row-content]');const b=[...row.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim()===\"Place capability\");if(!b)throw new Error('no place button');b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+ },
+ {
+  "name": "EN-display-e click the viewport to commit on the display-only mesh",
+  "js": "(async()=>{const h=window.__h;return 'commit'})()",
+  "settleMs": 2500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+ },
+ {
+  "name": "EN-display-f the display-only refusal is shown in English",
+  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();const re=new RegExp(\"display-only mesh; load a closed solid to add process steps\");while(Date.now()-t0<60000){n=h.notices().filter(t=>re.test(t));if(n.length)break;await h.wait(500)}h.ok(n.length,'no localized refusal display-only: '+h.json(h.notices()));return h.json(n);})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "DE0 choose German using the labeled Settings language control",
+  "js": "(async()=>{const h=window.__h;const language=()=>document.querySelector('[role=combobox][id=\"framework.settings.language\"]');if(!language()){const tab=h.tabBtn(\"Settings\")||h.find(\"Settings\");h.ok(tab,'missing '+\"Settings\");tab.click()}const control=await h.until(language,20000,'language settings');h.ok(control.getAttribute('aria-labelledby')==='framework.settings.language.label','language control lacks its accessible label');control.click();const option=await h.until(()=>[...document.querySelectorAll('[role=option]')].find(o=>/^(German|Deutsch)$/.test(o.textContent.trim())),10000,'language option');option.click();return h.nm(option)})()",
+  "settleMs": 300,
+  "timeoutMs": 35000
+ },
+ {
+  "name": "DE-large-a Load Model request for an oversized model file",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click(\"Modell laden\\u2026\");await window.__pickFile('.stp',b);return 'requested'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "🗑️generated/x-faults-oversized.step"
+   ]
+  }
+ },
+ {
+  "name": "DE-large-b the large refusal is shown in German",
+  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();const re=new RegExp(\"Eine Modelldatei mit h\\u00f6chstens \\\\d+ Bytes w\\u00e4hlen\");while(Date.now()-t0<60000){n=h.notices().filter(t=>re.test(t));if(n.length)break;await h.wait(500)}h.ok(n.length,'no localized refusal large: '+h.json(h.notices()));const leak=new RegExp(\"Select a model file|could not be decoded|display-only mesh\");h.ok(!n.some(t=>leak.test(t)),'English refusal in the German phase '+h.json(n));return h.json(n)})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "DE-garbage-a Load Model request for a garbage model file",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click(\"Modell laden\\u2026\");await window.__pickFile('.stp',b);return 'requested'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "🗑️generated/x-faults-garbage.step"
+   ]
+  }
+ },
+ {
+  "name": "DE-garbage-b the garbage refusal is shown in German",
+  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();const re=new RegExp(\"konnte nicht gelesen werden|metrische L\\u00e4ngeneinheit angeben|keinen geschlossenen K\\u00f6rper|genau einem geschlossenen K\\u00f6rper|Eine STEP-, OBJ-, STL-, GLB-, JSON- oder TXT-Datei w\\u00e4hlen\");while(Date.now()-t0<60000){n=h.notices().filter(t=>re.test(t));if(n.length)break;await h.wait(500)}h.ok(n.length,'no localized refusal garbage: '+h.json(h.notices()));const leak=new RegExp(\"Select a model file|could not be decoded|display-only mesh\");h.ok(!n.some(t=>leak.test(t)),'English refusal in the German phase '+h.json(n));return h.json(n)})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "DE-display-c open the Catalogue and arm Place capability on Generischer Sägeautomat — Schneiden",
+  "js": "(async()=>{const h=window.__h;await h.panel(\"Katalog\");await h.until(()=>h.find(\"Generischer S\\u00e4geautomat \\u2014 Schneiden\"),30000,'catalogue rows');return 'catalogue'})()",
+  "settleMs": 300
+ },
+ {
+  "name": "DE-display-d click Place capability",
+  "js": "(async()=>{const h=window.__h;return 'place'})()",
+  "settleMs": 1500,
+  "pointer": "(async()=>{const h=window.__h;const row=h.find(\"Generischer S\\u00e4geautomat \\u2014 Schneiden\").closest('[data-slot=tree-row-content]');const b=[...row.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim()===\"F\\u00e4higkeit platzieren\");if(!b)throw new Error('no place button');b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+ },
+ {
+  "name": "DE-display-e click the viewport to commit on the display-only mesh",
+  "js": "(async()=>{const h=window.__h;return 'commit'})()",
+  "settleMs": 2500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+ },
+ {
+  "name": "DE-display-f the display-only refusal is shown in German",
+  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();const re=new RegExp(\"nur ein Anzeigenetz; f\\u00fcr Prozessschritte ein geschlossenes Volumenmodell laden\");while(Date.now()-t0<60000){n=h.notices().filter(t=>re.test(t));if(n.length)break;await h.wait(500)}h.ok(n.length,'no localized refusal display-only: '+h.json(h.notices()));const leak=new RegExp(\"Select a model file|could not be decoded|display-only mesh\");h.ok(!n.some(t=>leak.test(t)),'English refusal in the German phase '+h.json(n));return h.json(n);})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ }
+]

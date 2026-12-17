@@ -1,0 +1,9 @@
+# Flow Repair Replay
+
+After the Flow source fix is complete, the normal complete release route captures a new immutable outer cut: `repo run @semio-tech/semio-tech-play:build --configuration=release --tool=semio --source=snapshot --parallel=1 --bail --language=en --output=stream`. Do not pin the old digest or `--snapshot=last`, which retains the failed source. Keep task caching and the ordinary native generation enabled; eligible prerequisites, graph memo facts, native units and phase outputs may be reused only when their own keys and output witnesses match. Earlier successful tasks alone do not prove a reusable receipt exists. A changed cut may invalidate keys; observe actual cache and receipt verdicts.
+
+Do not use `--exclude-dependencies` as a shortcut: it also excludes those prerequisites from the store-receipt selection, so old success does not authenticate them for the new source. Do not select `SEMIO_NATIVE_BUILD_GENERATION=fresh` unless a cold build is intended; it deliberately defeats retained native generation reuse.
+
+There is a material safety limitation to automatic Flow job-phase reuse: `release-job-input-coverage.md` identifies that its gate hashes the job cwd but omits Flow source and the actual script outside that cwd. A changed Flow file can therefore leave a phase key unchanged. Until that key includes the authenticated actual job source closure or the resulting output is independently proven against the corrected source, an old successful Flow phase receipt is not sufficient evidence for this retry. A failed phase itself is not a successful receipt. Do not forge or manipulate any receipt or bypass custody.
+
+The source selection option `--source=snapshot` chooses the target's immutable execution cut. Explicit `--snapshot=sha256:<digest>` or `--snapshot=last` is a retry of the same task's retained cut and refuses if unavailable; it does not incorporate a new fix. No build, retry or cache mutation was made in this audit.

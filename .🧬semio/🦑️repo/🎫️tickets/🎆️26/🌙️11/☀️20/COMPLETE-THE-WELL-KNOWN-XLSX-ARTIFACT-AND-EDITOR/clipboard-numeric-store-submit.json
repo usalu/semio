@@ -1,0 +1,56 @@
+[
+  {
+    "state": "preflight",
+    "match": true,
+    "grant": true,
+    "commit": true,
+    "accepted": true,
+    "key": true,
+    "cancel": false
+  },
+  {
+    "state": "preflight",
+    "match": false,
+    "grant": true,
+    "commit": false,
+    "accepted": false,
+    "key": false,
+    "cancel": true
+  },
+  {
+    "state": "preflight",
+    "match": true,
+    "grant": false,
+    "commit": false,
+    "accepted": false,
+    "key": false,
+    "cancel": true
+  },
+  {
+    "state": "stale",
+    "match": true,
+    "grant": true,
+    "commit": false,
+    "accepted": false,
+    "key": false,
+    "cancel": true
+  },
+  {
+    "state": "awaiting",
+    "match": true,
+    "grant": false,
+    "commit": true,
+    "accepted": true,
+    "key": false,
+    "cancel": false
+  },
+  {
+    "state": "awaiting",
+    "match": true,
+    "grant": true,
+    "commit": true,
+    "accepted": true,
+    "key": true,
+    "cancel": false
+  }
+]

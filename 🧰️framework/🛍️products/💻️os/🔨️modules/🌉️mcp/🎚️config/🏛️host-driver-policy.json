@@ -23,8 +23,8 @@
   "operation": {
     "maximumItems": 480000000,
     "maximumCopyBytes": 30000000000,
-    "maximumCapacityBytes": 2147483648,
-    "maximumReleaseBytes": 2147483648,
+    "maximumCapacityBytes": 4294967296,
+    "maximumReleaseBytes": 4294967296,
     "maximumDepth": 64
   },
   "root": {

@@ -1,0 +1,1 @@
+{"contract": "semio.original-stock-physical-release/v1", "steps": ["held", "underfunded", "released", "acknowledged"], "releaseCount": 1, "duplicateReceipt": "refused"}

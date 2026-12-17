@@ -4582,6 +4582,7 @@ dependencies = [
  "semio-framework-value-call",
  "semio-framework-value-control-contract",
  "semio-framework-value-derive",
+ "semio-framework-value-native-decoding",
  "semio-framework-value-native-outcome",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-frame",
@@ -5662,6 +5663,7 @@ name = "semio-framework-replication-frames"
 version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
+ "semio-framework-pack-json",
  "semio-framework-replication-causal",
  "semio-framework-replication-error",
  "semio-framework-replication-ids",
@@ -10150,6 +10152,7 @@ dependencies = [
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
  "semio-plugin-decl-natural-file-media",
+ "semio-plugin-decl-projection",
  "semio-plugin-decl-tool-contract",
  "semio-plugin-decl-views",
  "semio-plugin-interaction",
@@ -10238,6 +10241,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-plugin-decl-original-read"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-job",
+ "semio-framework-value",
+ "semio-plugin-actor-host",
+ "semio-plugin-decl-media",
+ "semio-plugin-decl-views",
+]
+
+[[package]]
+name = "semio-plugin-decl-projection"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-job",
+ "semio-framework-job-payload",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin-original-job-ownership",
+ "semio-plugin-ownership",
+]
+
+[[package]]
 name = "semio-plugin-decl-registry"
 version = "0.1.0"
 dependencies = [
@@ -10322,6 +10350,29 @@ dependencies = [
  "semio-plugin-mounted-owner",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
+]
+
+[[package]]
+name = "semio-plugin-decl-tool-records"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-async",
+ "semio-framework-diagnostic",
+ "semio-framework-job",
+ "semio-framework-job-payload",
+ "semio-framework-job-publication",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin-ownership",
+]
+
+[[package]]
+name = "semio-plugin-decl-viewer-actions"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-os-kernel",
 ]
 
 [[package]]
@@ -11045,6 +11096,7 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-decl-tool-records",
  "semio-plugin-decl-views",
  "semio-plugin-document-media",
  "semio-plugin-instance-children",
@@ -11096,6 +11148,7 @@ dependencies = [
  "semio-plugin-instance-stores",
  "semio-plugin-interaction",
  "semio-plugin-job",
+ "semio-plugin-mounted-owner",
  "semio-plugin-operation",
  "semio-plugin-ownership",
  "semio-plugin-reactor-app",
@@ -11541,6 +11594,7 @@ dependencies = [
  "semio-plugin-composition-publication",
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
+ "semio-plugin-decl-tool-records",
  "semio-plugin-decl-views",
  "semio-plugin-instance-children",
  "semio-plugin-instance-dispatch",
@@ -11683,6 +11737,8 @@ dependencies = [
  "semio-os-store-engine-replay",
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
+ "semio-plugin-decl-tool-records",
+ "semio-plugin-decl-viewer-actions",
  "semio-plugin-decl-views",
  "semio-plugin-host-configuration",
  "semio-plugin-interaction",
@@ -11758,6 +11814,7 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-tool-typing-edit",
  "semio-framework-value",
+ "semio-os-kernel",
  "semio-plugin-ownership",
 ]
 
@@ -11859,6 +11916,8 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-decl-tool-records",
+ "semio-plugin-decl-viewer-actions",
  "semio-plugin-decl-views",
  "semio-plugin-document-media",
  "semio-plugin-interaction",
@@ -11956,6 +12015,7 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-job",
  "semio-framework-job-payload",
+ "semio-framework-job-receiving",
  "semio-framework-job-worker",
  "semio-framework-pack-json",
  "semio-framework-schema-state",
@@ -12245,6 +12305,8 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-decl-original-read",
+ "semio-plugin-decl-tool-records",
  "semio-plugin-decl-views",
  "semio-plugin-job",
  "semio-plugin-job-receiving",
@@ -12270,6 +12332,7 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-decl-tool-contract",
  "semio-plugin-decl-views",
 ]
 
@@ -12295,6 +12358,7 @@ dependencies = [
  "semio-plugin-plugin-program",
  "semio-plugin-reactor-app",
  "semio-plugin-reactor-lifecycle",
+ "semio-plugin-retained-command-operation",
  "semio-plugin-runtime-instances",
  "semio-plugin-runtime-ops",
  "semio-plugin-window-config",
@@ -14811,6 +14875,32 @@ dependencies = [
  "semio-ui-declaration",
  "semio-ui-locale",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-procedural-3d-preview-geometry"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-artifact-flow-flow",
+ "semio-framework-pack-json",
+ "semio-os-flow",
+ "semio-plugin",
+ "semio-s-artifact-procedural-3d-model",
+ "semio-ui-declaration",
+]
+
+[[package]]
+name = "semio-s-artifact-procedural-3d-response-wire"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-dsl-record",
+ "semio-framework-job",
+ "semio-framework-replication-command-ingress",
+ "semio-framework-value",
+ "semio-plugin-command",
+ "semio-plugin-decl-app",
+ "semio-plugin-job",
 ]
 
 [[package]]

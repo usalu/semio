@@ -1,0 +1,11 @@
+# Late Hub Graph Audit — 2026-12-16
+
+Scope: frozen source `/Users/ueli/.lv/o/3f08/c/d48f7c191460`, Hub binary package `🌎️hub/📦️packages/🦀️rust/Cargo.toml`, and the previous `🗑️generated/process-retained-schema-matcher-2026-12-16/hub-owner.log`. Compared Cargo compiler-artifact records whose target kind includes `lib`; absence means no such artifact was observed in that log, not proof the package has never compiled. Proc macros, build scripts, conditional targets and future changes are outside that classification.
+
+The native binary is `os-hub` at `🌎️hub/🏗️bootstrap/🦀️.rs`. Its normal direct local dependency set contains 30 packages: 25 Hub packages, three framework async/trace packages, OS kernel and OS kernel DB. The prior log emitted library artifacts for the three framework packages and OS kernel; it did not emit a library artifact for the Hub packages or OS kernel DB. This is a bounded direct-manifest view, not a Cargo-resolved feature or transitive graph.
+
+For the directly depended-on `semio-hub-gis`, the previous log emitted artifacts for value-control-contract, value-intrinsic, retained-clone, retirement, async, schema, hash, OS kernel, plugin, framework, job, artifact-reference, pack-json and the three stdio drawing/value packages. No lib artifact was observed for pack, gismap, gismap-pdf-export, gisterrain, the eight GIS Hub app and registration packages, stdio catalog definition, dispatch macros, or inference binding. Dispatch macros may be a proc-macro target and thus is not classifiable as unbuilt by this lib-only test.
+
+Checked the manifest-declared library source entry exists for each of the eight GIS Hub app and registration packages: map and terrain, editor and viewer, each app and its registration. Inspected the frozen gismap viewer mirror's neighboring serializer/deserializer exports: import `txt`, `geojson`, `dxf` and export `txt`, `geojson`, `dxf` are present in its mirror. The previously missing export `txt` line is present in this frozen cut. No definite new blocker was established by these checks.
+
+Limitations: source-entry existence and textual re-exports do not establish that transitive modules resolve or APIs type-check. No compiler was run, no full input sweep was made, and this did not validate all Hub business logic or targets. The current retained run remains the authoritative build check.

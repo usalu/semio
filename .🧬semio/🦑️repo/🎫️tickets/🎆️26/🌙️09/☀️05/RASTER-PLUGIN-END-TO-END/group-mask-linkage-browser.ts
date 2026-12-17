@@ -1,0 +1,80 @@
+import { plugin } from "bun";
+import { readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import assert from "node:assert/strict";
+
+const target=join(import.meta.dir,"🔬️raster-browser-workflow.ts");
+let source=await readFile(target,"utf8");
+const anchor='  console.log("[STAGE] independent PNG pixel oracle passed");';
+assert.equal(source.split(anchor).length,2,"Workflow anchor changed");
+source=source.replace(anchor,anchor+`
+  {
+    assert.deepEqual([source.info.width,source.info.height],[32,32]);
+    const command=page.getByRole("button",{name:"Command",exact:true});
+    if(await command.getAttribute("aria-pressed")!=="true") await command.click();
+    await page.getByRole("tab",{name:"Document",exact:true}).click();
+    await page.getByRole("button",{name:"Add Layer…",exact:true}).click();
+    const kind=page.getByRole("combobox",{name:"Layer Kind",exact:true});
+    if(await kind.evaluate(node=>node.tagName==="SELECT")) await kind.selectOption("group");
+    else {await kind.click();await page.getByRole("option",{name:"Group",exact:true}).click();}
+    await page.getByRole("button",{name:/^Add Layer Execute/}).getByRole("button",{name:"Execute",exact:true}).click();
+    const group=await artifactLayer(page,"Group");await group.row.and(page.getByRole("treeitem",{selected:true})).waitFor({timeout:30000});
+    await group.panel.click();
+    const state=()=>surface.evaluate(element=>JSON.parse(element.getAttribute("data-layers-json")??"[]") as Array<{id:string;name:string;imageKey?:string;transform?:{x?:number};children?:Array<{id:string;name:string;imageKey?:string}>}>);
+    const start=await state(), groupEntry=start.find(item=>item.name==="Group"), childEntry=start.find(item=>item.name==="Imported Image");
+    assert(groupEntry&&childEntry?.imageKey===originalAsset,"Expected distinct root group and original layer");
+    const groupX=groupEntry.transform?.x??0;
+    await page.getByRole("button",{name:"Inspection",exact:true}).filter({visible:true}).first().click();
+    const x=page.locator('input[id$=".transformX.input"]:visible').first();await x.fill(String(groupX+13));await x.press("Tab");
+    await page.waitForFunction(({selector,id,value})=>JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json")??"[]").some((layer:{id:string;transform?:{x?:number}})=>layer.id===id&&Math.abs((layer.transform?.x??0)-value)<1e-8),{selector:composite,id:groupEntry.id,value:groupX+13},{timeout:90000});
+    await page.getByRole("button",{name:"Inspection",exact:true,pressed:true}).click();
+    assert.deepEqual((await png(page)).data,before.data,"Moving an empty group must preserve all pixels");
+    const groupTree=await artifactLayer(page,"Group"), imported=await artifactLayer(page,"Imported Image");
+    const sourceLevel=await imported.row.getAttribute("aria-level"),groupLevel=await groupTree.row.getAttribute("aria-level");
+    assert(sourceLevel&&groupLevel);assert.equal(sourceLevel,groupLevel);
+    if(await groupTree.row.getAttribute("aria-expanded")==="false")await groupTree.row.getByRole("button",{name:/^Group(?: Group)?$/}).click();
+    await imported.row.getByRole("button",{name:"Imported Image",exact:true}).press("Enter");
+    await imported.row.and(page.getByRole("treeitem",{selected:true})).waitFor({timeout:30000});
+    await groupTree.row.getByRole("button",{name:/move selected layer into group/i}).press("Enter");
+    const nested=imported.row.and(page.locator('[aria-level="'+(Number(groupLevel)+1)+'"]'));
+    await nested.waitFor({timeout:30000});
+    const hierarchy=async(nestedExpected:boolean)=>page.waitForFunction(({selector,gid,cid,key,nestedExpected})=>{
+      const roots=JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json")??"[]"), group=roots.find((v:{id:string})=>v.id===gid);
+      const child=(nestedExpected?group?.children:roots)?.find((v:{id:string})=>v.id===cid);
+      return child?.imageKey===key&&(nestedExpected?!roots.some((v:{id:string})=>v.id===cid):!group?.children?.some((v:{id:string})=>v.id===cid));
+    },{selector:composite,gid:groupEntry.id,cid:childEntry.id,key:originalAsset,nestedExpected},{timeout:30000});
+    await hierarchy(true);await groupTree.panel.click();
+    const editor=surface.getByRole("application",{name:"Image editor"});await editor.focus();await page.keyboard.press("m");
+    await surface.and(page.locator('[data-scene-utility="selectMarquee"]')).waitFor({timeout:15000});
+    for(let i=0;i<6;i++)await page.keyboard.press("Shift+ArrowRight");for(let i=0;i<4;i++)await page.keyboard.press("Shift+ArrowDown");
+    await page.keyboard.press("Enter");await surface.getByRole("status").filter({hasText:/^Edit applied$/}).waitFor({timeout:90000});
+    const inspect=page.getByRole("button",{name:"Inspection",exact:true}).filter({visible:true}).first();await inspect.click();
+    await page.getByRole("button",{name:"Mask From Selection",exact:true}).click();
+    const child=()=>surface.evaluate((element,id)=>{const roots=JSON.parse(element.getAttribute("data-layers-json")??"[]");return roots.flatMap((v:any)=>v.children??[]).find((v:any)=>v.id===id);},childEntry.id);
+    await page.waitForFunction(({selector,gid,cid})=>{const roots=JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json")??"[]");return roots.find((v:any)=>v.id===gid)?.children?.find((v:any)=>v.id===cid)?.mask?.imageKey;},{selector:composite,gid:groupEntry.id,cid:childEntry.id},{timeout:90000});
+    const initial=await child();assert(initial.mask?.linked===true,"Mask From Selection must create a linked mask");assert.equal(initial.imageKey,originalAsset);
+    await page.getByRole("button",{name:"Inspection",exact:true,pressed:true}).click();
+    const expectedMask=(shift:number)=>{const out=Buffer.alloc(before.data.length);for(let y=16;y<21;y++)for(let x=16;x<23;x++)out.set(source.data.subarray((y*32+x)*4,(y*32+x+1)*4),((top+y)*before.info.width+left+13+shift+x)*4);return out;};
+    const base=expectedMask(0), shifted=expectedMask(4);
+    assert.deepEqual((await png(page)).data,base,"Linked mask inside translated group must show the exact 7×5 region");
+    const setChildX=async(value:number)=>{await inspect.click();const input=page.locator('input[id$=".transformX.input"]:visible').first();await input.fill(String(value));await input.press("Tab");await page.waitForFunction(({selector,gid,cid,value})=>JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json")??"[]").find((v:any)=>v.id===gid)?.children?.some((v:any)=>v.id===cid&&Math.abs((v.transform?.x??0)-value)<1e-8),{selector:composite,gid:groupEntry.id,cid:childEntry.id,value},{timeout:90000});await page.getByRole("button",{name:"Inspection",exact:true,pressed:true}).click();};
+    const originalX=initial.transform?.x??0;await setChildX(originalX+4);
+    assert.deepEqual((await png(page)).data,shifted,"Linked mask must follow the translated child within its translated parent");
+    await action(page,"undo");await page.waitForFunction(({selector,gid,cid,value})=>JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json")??"[]").find((v:any)=>v.id===gid)?.children?.some((v:any)=>v.id===cid&&(v.transform?.x??0)===value),{selector:composite,gid:groupEntry.id,cid:childEntry.id,value:originalX},{timeout:30000});
+    assert.deepEqual((await png(page)).data,base,"Undo linked child move must restore exact masked pixels");
+    await inspect.click();const linked=page.getByLabel("Link mask to layer",{exact:true}).filter({visible:true}).first();assert(await linked.isEnabled());await linked.click();
+    await page.waitForFunction(({selector,gid,cid})=>JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json")??"[]").find((v:any)=>v.id===gid)?.children?.some((v:any)=>v.id===cid&&v.mask?.linked===false),{selector:composite,gid:groupEntry.id,cid:childEntry.id},{timeout:30000});
+    await page.getByRole("button",{name:"Inspection",exact:true,pressed:true}).click();assert.deepEqual((await png(page)).data,base,"Unlink must preserve exact composite");
+    await setChildX(originalX+4);assert.deepEqual((await png(page)).data,base,"Unlinked mask remains in parent frame while child moves beneath it");
+    await action(page,"undo");await page.waitForFunction(({selector,gid,cid,value})=>JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json")??"[]").find((v:any)=>v.id===gid)?.children?.some((v:any)=>v.id===cid&&(v.transform?.x??0)===value),{selector:composite,gid:groupEntry.id,cid:childEntry.id,value:originalX},{timeout:30000});assert.deepEqual((await png(page)).data,base,"Undo unlinked move restores exact pixels");
+    await action(page,"undo");await page.waitForFunction(({selector,gid,cid})=>JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json")??"[]").find((v:any)=>v.id===gid)?.children?.some((v:any)=>v.id===cid&&v.mask?.linked===true),{selector:composite,gid:groupEntry.id,cid:childEntry.id},{timeout:30000});assert.deepEqual((await png(page)).data,base,"Undo unlink restores exact pixels and linkage");
+    assert.equal((await child()).imageKey,originalAsset);console.log("[GROUP MASK] linked and unlinked parent-frame translation with exact Undo passed");
+    await browser.close();await rm(downloadsPath,{recursive:true,force:true});process.exit(0);
+  }
+`);
+new Bun.Transpiler({loader:"tsx"}).transformSync(source);
+if(process.argv.includes("--check")){console.log("[GROUP MASK] workflow anchor and transformed syntax verified");process.exit(0);}
+assert(process.argv[2]&&!process.argv[2].startsWith("--"),"Pass the React server URL");
+process.env.RASTER_WORKFLOW_IMPORT_SIZE="32";
+await plugin({name:"group-mask-linkage",setup(build){build.onLoad({filter:/raster-browser-workflow[.]ts$/},()=>({contents:source,loader:"ts",resolveDir:dirname(target)}));}});
+await import(target);

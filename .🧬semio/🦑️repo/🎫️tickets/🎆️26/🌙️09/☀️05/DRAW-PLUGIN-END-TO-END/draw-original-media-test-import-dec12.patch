@@ -1,0 +1,8 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-read-test.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-read-test.rs
+@@ -1,4 +1,5 @@
+ //! 🧪️ Original picker pages remain owned while every read rechecks its document loan.
++use crate::original_media::guest::OriginalMediaMetadata;
+ use super::*;
+ use super::super::OriginalMediaFormatInput;
+ use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};

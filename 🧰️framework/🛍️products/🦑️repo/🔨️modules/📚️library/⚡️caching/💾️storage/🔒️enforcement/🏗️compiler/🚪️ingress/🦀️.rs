@@ -3,6 +3,7 @@
 //! @see ./🧪️tests/🚫️raw-cargo/🔣️.json
 
 use serde_json::Value;
+use std::ffi::OsStr;
 use std::path::Path;
 use std::sync::LazyLock;
 
@@ -12,14 +13,21 @@ fn text(key: &str) -> &'static str { POLICY[key].as_str().expect("compiler ingre
 
 /// 🛂 Whether the first operand is a compiler program the grant marker admits (`rustc`, `clippy-driver`, with any directory or `.exe`).
 fn compiler(program: &str) -> bool {
-    let name = Path::new(&program.replace('\\', "/")).file_stem().map(|stem| stem.to_string_lossy().into_owned());
-    POLICY["compilers"].as_array().is_some_and(|names| names.iter().any(|candidate| name.as_deref() == candidate.as_str()))
+    let name = Path::new(program).file_stem().and_then(OsStr::to_str);
+    POLICY["compilers"].as_array().is_some_and(|names| names.iter().any(|candidate| name == candidate.as_str()))
 }
 
 /// 🛂 The decision: the authored ingress script is always refused, a compiler program only without the grant `repo cargo` exports.
-pub fn refuses(args: &[String], granted: bool) -> bool {
-    let Some(program) = args.first().map(|program| program.replace('\\', "/")) else { return false };
-    program.ends_with(text("program")) || (!granted && compiler(&program))
+pub fn refuses(program: &OsStr, granted: bool) -> bool {
+    let raw = program.to_string_lossy();
+    let normalized;
+    let program = if raw.contains('\\') {
+        normalized = raw.replace('\\', "/");
+        normalized.as_str()
+    } else {
+        raw.as_ref()
+    };
+    program.ends_with(text("program")) || (!granted && compiler(program))
 }
 
 /// 🔤 One argument of the hint as the shell of the platform reads it back as a single word.
@@ -91,10 +99,11 @@ fn process_arguments(pid: i32) -> Option<Vec<u8>> {
     Some(buffer)
 }
 
-/// 🚪 Serves the refusal when `args` (the process arguments after the program) are a raw compiler ingress; `None` leaves them to the rest of `repo`.
-pub fn try_run(args: &[String]) -> Option<i32> {
+/// 🚪 Serves a raw compiler ingress refusal from the first operand before CLI routing.
+pub fn try_run(program: Option<&OsStr>) -> Option<i32> {
+    let program = program?;
     let granted = std::env::var_os(text("grantVariable")).is_some_and(|value| value == "1");
-    if !refuses(args, granted) { return None; }
+    if !refuses(program, granted) { return None; }
     eprintln!("{}", message(parent_arguments().as_deref(), cfg!(windows)));
     Some(1)
 }
@@ -112,9 +121,9 @@ mod tests {
         for row in VECTORS["decisions"].as_array().unwrap() {
             let program = row["program"].as_str().unwrap().replace("{ingress}", text("program"));
             let args: Vec<String> = std::iter::once(program).chain(strings(&row["rest"])).collect();
-            assert_eq!(refuses(&args, row["granted"].as_bool().unwrap()), row["refused"].as_bool().unwrap(), "{}", row["name"]);
+            assert_eq!(refuses(OsStr::new(&args[0]), row["granted"].as_bool().unwrap()), row["refused"].as_bool().unwrap(), "{}", row["name"]);
         }
-        assert!(!refuses(&[], false));
+        assert_eq!(try_run(None), None);
     }
 
     #[test]

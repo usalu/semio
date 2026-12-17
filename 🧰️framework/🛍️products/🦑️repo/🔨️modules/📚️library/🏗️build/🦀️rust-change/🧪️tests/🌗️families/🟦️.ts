@@ -31,6 +31,14 @@ const sha=(bytes:string|Uint8Array)=>createHash("sha256").update(bytes).digest("
 const changeset=(root:string,edit:Readonly<Record<string,string>>)=>({stage:{version:1 as const,id:"stage",lane:"H387",title:"t",bases:{},deletes:[]},entries:Object.keys(edit).map(path=>({path,op:"write" as const,base:existsSync(join(root,path))?sha(readFileSync(join(root,path))):null,after:sha(edit[path]!),area:"other"})),bytes:new Map(Object.entries(edit).map(([path,text])=>[path,new TextEncoder().encode(text)] as const))});
 const done=(request:RustFleetRequestV1,errors:Extract<RustFleetOutcomeV1,{kind:"done"}>["errors"]={}):RustFleetOutcomeV1=>({kind:"done",worker:"g1-m01",seconds:1,exitCode:Object.keys(errors).length?101:0,errors,built:request.group.crates.filter(crate=>!(crate in errors)),tail:""});
 
+test("the health source reader releases source text between reads",scratch(directory=>{
+ const root=checkout(directory,"live"),graph=rustGraphV1(root),cached=rustSourcePortV1(root,graph,rules),uncached=rustSourcePortV1(root,graph,rules,false),row=crates.find(item=>item.name==="base")!,path=row.dir+"/src/lib.rs";
+ expect(uncached.text("base")).toBe(cached.text("base"));
+ write(root,path,"pub fn changed() {}\n");
+ expect(uncached.text("base")).toBe("pub fn changed() {}\n");
+ expect(cached.text("base")).toBe(row.source);
+}));
+
 test("the cfg classification of every snippet equals the fixture and the independent Python oracle",()=>{
  for(const row of fixture.cfg){
   const got=rustCfgFamiliesV1(row.source,rules);

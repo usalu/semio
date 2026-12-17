@@ -38,6 +38,27 @@
         { "env": "SEMIO_BIM_GUEST_COMPONENT" }
       ]
     },
+    "guest-retained-check": {
+      "executor": "repo:script",
+      "metadata": {
+        "semio": {
+          "execution": { "version": 1, "kind": "source" }
+        }
+      },
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "repo ./📜️script.ts guest-retained-check"
+      },
+      "outputs": [],
+      "cache": false,
+      "inputs": [
+        "{projectRoot}/📋️project.json",
+        "{projectRoot}/📜️script.ts",
+        "{workspaceRoot}/🌎️hub/🧩️compositions/🏙️bim/🧪️tests/🌐️guest/**/*",
+        "{workspaceRoot}/🌎️hub/🧩️compositions/🏙️bim/🧪️tests/🧫️fixtures/🛂️committed-descriptor/🔣️.json",
+        { "env": "SEMIO_BIM_RETAINED_GUEST_INPUT" }
+      ]
+    },
     "guest-instance-check": {
       "executor": "repo:script",
       "dependsOn": [

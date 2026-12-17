@@ -1,0 +1,5 @@
+# Hub Catalog Dependency
+
+The Hub bootstrap source imports the generated Process catalog from `@semio-tech/s-dev-catalog-ts`. Its owner is the Hub workspace root, whose manifest lacked that direct dependency; the nested Hub TypeScript package declaration did not cover the bootstrap source. Added the workspace dependency to the Hub root manifest and its corresponding root workspace entry in the Hub lock, preserving the existing catalog workspace and package resolution entries.
+
+The managed scoped lock command refused before changing bindings with `Foreign Source alias relation retained` (reference `6270bdaf`). The scoped dependency sync with checkout placement completed successfully. The managed Bun import of `@semio-tech/s-dev-catalog-ts/generated/plugins` from the Hub root returned an array of 75 component directories. After sync completed, a managed Bun and `jsonc-parser` check confirmed the root manifest and lock edge agree and the existing workspace and package entries resolve the same catalog. No second sync was run against the live Hub.

@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "rows",
+    "mapLimit",
+    "textBytes",
+    "textLengthBytes",
+    "copies",
+    "pageBytes",
+    "modeledDirectoryBytes",
+    "observedUsage",
+    "ceiling"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "rows": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "mapLimit": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "textBytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "textLengthBytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "copies": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "pageBytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "modeledDirectoryBytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "observedUsage": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ceiling": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

@@ -22,7 +22,7 @@ impl<'a> PythonCompiler<'a>{
             return Err(DEFERRED);
         }
         let rules=exec::python::compiler_policy();
-        let command=tools::prepare_inherited_tool(root,cwd,rules.command,&["--version".into()],public)?;
+        let command=tools::prepare_inherited_tool(root,cwd,rules.tool_alias,&["--version".into()],public)?;
         let program=command.get_program().to_owned();
         let observed=owned_child::capture_combined_scoped(command,Duration::from_secs(5),4096,cancelled,||{})
             .map_err(|error|if error.kind()==io::ErrorKind::Interrupted{CANCELLED}else{DEFERRED})?;
@@ -37,7 +37,7 @@ impl<'a> PythonCompiler<'a>{
         if self.version!=expected{return Err(DEFERRED);}
         let rules=exec::python::compiler_policy();
         let tail=exec::python::compiler_arguments(sources);
-        let mut command=tools::prepare_light_probe(self.root,cwd,rules.command,&tail,self.public).ok_or(DEFERRED)?;
+        let mut command=tools::prepare_light_probe(self.root,cwd,rules.tool_alias,&tail,self.public).ok_or(DEFERRED)?;
         if command.get_program()!=self.program{return Err(DEFERRED);}
         command.env(rules.cache_variable,cache).env(rules.epoch_variable,rules.epoch_value);
         let mut last=Instant::now();

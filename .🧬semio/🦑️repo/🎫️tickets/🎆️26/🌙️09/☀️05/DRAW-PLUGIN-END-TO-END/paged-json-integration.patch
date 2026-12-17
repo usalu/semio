@@ -1,0 +1,308 @@
+*** Begin Patch
+*** Add File: 🧰️framework/🔨️modules/🎒️pack/🔤️json/🎛️controlled-and-borrowed-bridge/📃pairs/🦀️.rs
++//! 🧾️ Projects caller-ordered borrowed text pairs as a JSON tuple array.
++use super::{JsonWriteNode,JsonWriteSource};
++use semio_framework_value::{ValueError,paged::Utf8Text};
++
++/// 🗂️ Lends each identifier and its native paged text without moving either owner.
++pub trait JsonTextPairSource{
++ fn pair_count(&self)->usize;
++ fn pair_at(&self,index:usize)->Option<(&str,&dyn Utf8Text)>;
++}
++/// 🧵️ Serializes source order as [[identifier, text], ...]; the caller supplies sorted unique identifiers.
++pub struct JsonBorrowedTextPairs<'a,S:JsonTextPairSource+?Sized>{source:&'a S}
++impl<'a,S:JsonTextPairSource+?Sized> JsonBorrowedTextPairs<'a,S>{
++ pub fn new(source:&'a S)->Self{Self{source}}
++}
++impl<S:JsonTextPairSource+?Sized> JsonWriteSource for JsonBorrowedTextPairs<'_,S>{
++ fn node_at_path(&self,path:&[usize])->Result<JsonWriteNode<'_>,ValueError>{
++  match path{
++   []=>Ok(JsonWriteNode::Array(self.source.pair_count())),
++   [index]=>{self.source.pair_at(*index).ok_or_else(||ValueError::invariant("JSON text pair disappeared"))?;Ok(JsonWriteNode::Array(2))},
++   [index,0]=>self.source.pair_at(*index).map(|pair|JsonWriteNode::String(pair.0)).ok_or_else(||ValueError::invariant("JSON text pair identifier disappeared")),
++   [index,1]=>self.source.pair_at(*index).map(|pair|JsonWriteNode::NativeString(pair.1)).ok_or_else(||ValueError::invariant("JSON text pair value disappeared")),
++   _=>Err(ValueError::invariant("JSON text pair path is invalid")),
++  }
++ }
++ fn object_key_at_path(&self,_:&[usize],_:usize)->Result<&str,ValueError>{Err(ValueError::invariant("JSON text pairs have no object keys"))}
++}
+*** Add File: 🧰️framework/🔨️modules/🎒️pack/🔤️json/🎛️controlled-and-borrowed-bridge/📃pages/🦀️.rs
++//! 📃 Writes canonical borrowed JSON into separately funded byte pages.
++use super::{JsonBorrowedSinkCursor,JsonBorrowedSinkStep,JsonWriteSource};
++use semio_framework_value::{NativeEncodeControl,PagedListReservationFailure,PagedListReservationOutcome,RetainedAllocationEffect,RetainedCloneGrant,RetainedCloneProgress,RetainedWorkOutcome,RetirementDemand,ValueError,ValueRefusalKind,paged::PagedBytes};
++
++/// 🫗 Keeps traversal state separate from the caller-owned paged output.
++pub struct JsonBorrowedPagesCursor{sink:JsonBorrowedSinkCursor}
++impl JsonBorrowedPagesCursor{
++ pub fn empty(maximum_depth:usize)->Result<Self,ValueError>{Ok(Self{sink:JsonBorrowedSinkCursor::empty(maximum_depth)?})}
++ pub fn is_complete(&self)->bool{self.sink.is_complete()}
++ pub fn terminal_is_empty(&self)->bool{self.sink.terminal_is_empty()}
++ pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{self.sink.close_demands(body)}
++ pub fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll{self.sink.close_step(effect)}
++ pub fn next_demands<const N:usize>(&self,output:&PagedBytes<N>,body:usize)->Result<RetirementDemand,ValueError>{
++  if self.is_complete(){return Ok(Default::default())}
++  if output.cold_free_slots()==0{return output.byte_backing_demand()}
++  let count=output.cold_free_slots().min(256).min(body/2);
++  let mut d=self.sink.next_demands(count,body.saturating_sub(count))?;
++  d.copy_bytes=d.copy_bytes.checked_add(count).ok_or_else(||ValueError::invariant("paged JSON copy demand overflow"))?;Ok(d)
++ }
++ pub fn step<S:JsonWriteSource+?Sized,const N:usize>(&mut self,source:&S,output:&mut PagedBytes<N>,control:&mut NativeEncodeControl<'_>,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<JsonBorrowedSinkStep>{
++  let before=effect.performed_work();let grant=effect.grant();let idle=||RetainedWorkOutcome{work:0,result:Ok(JsonBorrowedSinkStep{written_bytes:0,progress:RetainedCloneProgress::default(),complete:self.is_complete()})};
++  if self.is_complete(){return idle()}
++  match effect.remaining_work_units(){Ok(0)=>return idle(),Ok(_)=>{},Err(error)=>return RetainedWorkOutcome{work:0,result:Err(error)}}
++  let demand=match self.next_demands(output,grant.maximum_copy_bytes){Ok(v)=>v,Err(error)=>return RetainedWorkOutcome{work:0,result:Err(error)}};
++  if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand){return idle()}
++  if output.cold_free_slots()==0{
++   let turn=output.retained_bytes_mut().reserve_one(effect);
++   let result=match turn.result{
++    Ok(PagedListReservationOutcome::Denied)=>Ok(JsonBorrowedSinkStep{written_bytes:0,progress:Default::default(),complete:false}),
++    Ok(PagedListReservationOutcome::Ready(p))=>Ok(JsonBorrowedSinkStep{written_bytes:0,progress:RetainedCloneProgress{copied_items:usize::from(p.progressed),copied_bytes:p.placed_bytes,retained_capacity_bytes:p.allocated_bytes,released_bytes:p.released_allocation_bytes},complete:false}),
++    Err(PagedListReservationFailure::Allocation{error,copied_bytes})=>Err(ValueError::from(error.refusal()).with_retained_progress(RetainedCloneProgress{copied_bytes,retained_capacity_bytes:error.allocated_bytes,..Default::default()})),
++    Err(PagedListReservationFailure::Work(error))=>Err(error),
++   };return RetainedWorkOutcome{work:turn.work,result};
++  }
++  let publishes=self.sink.pending_bytes()!=0;
++  if publishes&&grant.maximum_items<2{return idle()}
++  if publishes{match effect.remaining_work_units(){Ok(n) if n>=2=>{},Ok(_)=>return idle(),Err(error)=>return RetainedWorkOutcome{work:0,result:Err(error)}}}
++  let count=output.cold_free_slots().min(256).min(grant.maximum_copy_bytes/2);let mut bytes=[0u8;256];
++  let child=RetainedCloneGrant{maximum_items:grant.maximum_items-usize::from(publishes),maximum_copy_bytes:grant.maximum_copy_bytes-count,..grant};
++  if effect.actual().is_some(){return RetainedWorkOutcome{work:0,result:Err(ValueError::invariant("paged JSON allocation marker occupied"))}}
++  match effect.performed(1){Ok(true)=>{},Ok(false)=>return idle(),Err(error)=>return RetainedWorkOutcome{work:0,result:Err(error)}}
++  let turn=self.sink.step(source,&mut bytes[..count],child,1,control);
++  let result=match turn.result{
++   Ok(mut step)=>{if step.progress.retained_capacity_bytes!=0{*effect.actual()=Some(step.progress.retained_capacity_bytes)}
++    if step.written_bytes!=0{match effect.performed(1){Ok(true)=>{},Ok(false)=>return RetainedWorkOutcome{work:turn.work,result:Err(ValueError::invariant("paged JSON publication work refused").with_retained_progress(step.progress))},Err(error)=>return RetainedWorkOutcome{work:turn.work,result:Err(error.with_retained_progress(step.progress))}}}
++    if output.cold_push_slice(&bytes[..step.written_bytes])!=step.written_bytes{return RetainedWorkOutcome{work:effect.performed_work()-before,result:Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"paged JSON lost reserved backing").with_retained_progress(step.progress))}}
++    step.progress.copied_items+=usize::from(step.written_bytes!=0);step.progress.copied_bytes+=step.written_bytes;Ok(step)
++   },
++   Err(error)=>{let p=error.retained_progress();if p.retained_capacity_bytes!=0{*effect.actual()=Some(p.retained_capacity_bytes)}Err(error)}
++  };RetainedWorkOutcome{work:effect.performed_work()-before,result}
++ }
++ /// 📦️ Advances bounded actions within one original effect until its budget, allocation or scheduler boundary.
++ pub fn step_batch<S:JsonWriteSource+?Sized,const N:usize>(&mut self,source:&S,output:&mut PagedBytes<N>,control:&mut NativeEncodeControl<'_>,effect:&mut RetainedAllocationEffect<'_>,maximum_actions:usize,should_continue:&mut impl FnMut()->bool)->RetainedWorkOutcome<JsonBorrowedSinkStep>{
++  let before=effect.performed_work();let grant=effect.grant();let mut progress=RetainedCloneProgress::default();let mut written=0usize;
++  for _ in 0..maximum_actions{
++   if self.is_complete()||effect.actual().is_some()||!should_continue(){break}
++   let remaining=RetainedCloneGrant{maximum_items:grant.maximum_items.saturating_sub(progress.copied_items),maximum_copy_bytes:grant.maximum_copy_bytes.saturating_sub(progress.copied_bytes),maximum_capacity_bytes:grant.maximum_capacity_bytes.saturating_sub(progress.retained_capacity_bytes),maximum_release_bytes:grant.maximum_release_bytes.saturating_sub(progress.released_bytes),..grant};
++   let available=match effect.remaining_work_units(){Ok(value)=>value,Err(error)=>return RetainedWorkOutcome{work:effect.performed_work()-before,result:Err(error.with_retained_progress(progress))}};if available==0{break}
++   let turn=match effect.reborrow(remaining,available){Ok(mut child)=>self.step(source,output,control,&mut child),Err(error)=>return RetainedWorkOutcome{work:effect.performed_work()-before,result:Err(error.with_retained_progress(progress))}};
++   let p=match &turn.result{Ok(step)=>step.progress,Err(error)=>error.retained_progress()};
++   progress=match progress.checked_add(p){Ok(value)=>value,Err(error)=>return RetainedWorkOutcome{work:effect.performed_work()-before,result:Err(error.with_retained_progress(progress))}};
++   match turn.result{Ok(step)=>{written+=step.written_bytes;if step.complete||turn.work==0{break}},Err(error)=>return RetainedWorkOutcome{work:effect.performed_work()-before,result:Err(error.with_retained_progress(progress))}}
++  }
++  RetainedWorkOutcome{work:effect.performed_work()-before,result:Ok(JsonBorrowedSinkStep{written_bytes:written,progress,complete:self.is_complete()})}
++ }
++
++}
+*** Update File: 🧰️framework/🔨️modules/🎒️pack/🔤️json/🎛️controlled-and-borrowed-bridge/🦀️.rs
+@@
+ pub use borrowed_sink::{JsonBorrowedSinkCursor,JsonBorrowedSinkStep};
++#[path="📃pages/🦀️.rs"]
++mod borrowed_pages;
++pub use borrowed_pages::JsonBorrowedPagesCursor;
++#[path="📃pairs/🦀️.rs"]
++mod borrowed_text_pairs;
++pub use borrowed_text_pairs::{JsonBorrowedTextPairs,JsonTextPairSource};
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧮candidate-json/🦀️.rs
+@@
+-use semio_framework_pack_json::JsonBorrowedWriteCursor;
++use semio_framework_pack_json::JsonBorrowedPagesCursor;
++use semio_framework_value::paged::PagedBytes;
+@@
+-pub struct CandidateJson{source:SceneIdentity,build:u64,plan:usize,spare:Option<Vec<SceneBinding>>,binder:Option<SceneBindings>,rows:Option<Vec<SceneBinding>>,cursor:Option<JsonBorrowedWriteCursor>,output:Option<String>,closing:bool,retire_spare:Option<ControlledRetirement<Vec<SceneBinding>>>,retire_binder:Option<ControlledRetirement<SceneBindings>>,retire_rows:Option<ControlledRetirement<Vec<SceneBinding>>>,retire_cursor:Option<ControlledRetirement<JsonBorrowedWriteCursor>>,retire_output:Option<ControlledRetirement<String>>}
++pub struct CandidateJson{source:SceneIdentity,build:u64,plan:usize,spare:Option<Vec<SceneBinding>>,binder:Option<SceneBindings>,rows:Option<Vec<SceneBinding>>,cursor:Option<JsonBorrowedPagesCursor>,output:Option<PagedBytes<{usize::MAX}>>,closing:bool,retire_spare:Option<ControlledRetirement<Vec<SceneBinding>>>,retire_binder:Option<ControlledRetirement<SceneBindings>>,retire_rows:Option<ControlledRetirement<Vec<SceneBinding>>>,retire_output:Option<ControlledRetirement<PagedBytes<{usize::MAX}>>>}
+@@
+- pub fn new(source:SceneIdentity,build:u64,plan:&DocumentScenePlan)->Self{Self{source,build,plan:std::ptr::from_ref(plan) as usize,spare:Some(Vec::new()),binder:None,rows:None,cursor:None,output:None,closing:false,retire_spare:None,retire_binder:None,retire_rows:None,retire_cursor:None,retire_output:None}}
++ pub fn new(source:SceneIdentity,build:u64,plan:&DocumentScenePlan)->Self{Self{source,build,plan:std::ptr::from_ref(plan) as usize,spare:Some(Vec::new()),binder:None,rows:None,cursor:None,output:None,closing:false,retire_spare:None,retire_binder:None,retire_rows:None,retire_output:None}}
+@@
+- pub fn ready(&self)->bool{!self.closing&&self.output.is_some()}
++ pub fn ready(&self)->bool{!self.closing&&self.output.is_some()&&self.cursor.as_ref().is_some_and(JsonBorrowedPagesCursor::is_complete)}
+@@
+-  if self.cursor.is_none(){let grant=cx.retained_grant();let bytes=std::mem::size_of::<Option<JsonBorrowedWriteCursor>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||cx.fuel_remaining()==0{return Ok(false)}self.cursor=Some(JsonBorrowedWriteCursor::new());cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(false)}
++  if self.cursor.is_none(){let grant=cx.retained_grant();let bytes=std::mem::size_of::<Option<JsonBorrowedPagesCursor>>()+std::mem::size_of::<Option<PagedBytes<{usize::MAX}>>>();if grant.maximum_items<2||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||cx.fuel_remaining()<2{return Ok(false)}self.cursor=Some(JsonBorrowedPagesCursor::empty(128)?);self.output=Some(PagedBytes::default());cx.consume_retained(RetainedCloneProgress{copied_items:2,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(2);return Ok(false)}
+@@
+-  let rows=self.rows.as_deref().ok_or_else(invalid)?;let input=SceneJsonSource{plan,rows,images,frame};advance_scene_json(&input,self.cursor.as_mut().ok_or_else(invalid)?,&mut self.output,cx)?;Ok(self.ready())
++  let rows=self.rows.as_deref().ok_or_else(invalid)?;let input=SceneJsonSource{plan,rows,images,frame};advance_scene_json(&input,self.cursor.as_mut().ok_or_else(invalid)?,self.output.as_mut().ok_or_else(invalid)?,cx)?;Ok(self.ready())
+@@
+- pub fn take(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,grant:RetainedCloneGrant)->Option<(String,RetainedCloneProgress)>{let bytes=2*std::mem::size_of::<Option<String>>();if !self.valid(source,build,plan)||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return None}Some((self.output.take()?,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))}
++ pub fn take(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,grant:RetainedCloneGrant)->Option<(PagedBytes<{usize::MAX}>,RetainedCloneProgress)>{let bytes=2*std::mem::size_of::<Option<PagedBytes<{usize::MAX}>>>();if !self.valid(source,build,plan)||!self.ready()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return None}Some((self.output.take()?,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))}
+@@
+- pub fn terminal_is_empty(&self)->bool{self.spare.is_none()&&self.binder.is_none()&&self.rows.is_none()&&self.cursor.is_none()&&self.output.is_none()&&self.retire_spare.is_none()&&self.retire_binder.is_none()&&self.retire_rows.is_none()&&self.retire_cursor.is_none()&&self.retire_output.is_none()}
++ pub fn terminal_is_empty(&self)->bool{self.spare.is_none()&&self.binder.is_none()&&self.rows.is_none()&&self.cursor.is_none()&&self.output.is_none()&&self.retire_spare.is_none()&&self.retire_binder.is_none()&&self.retire_rows.is_none()&&self.retire_output.is_none()}
+@@
+- pub fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{macro_rules! quote{($x:expr)=>{if let Some(x)=$x{return if x.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{x.next_demand(body)}}}}quote!(&self.retire_spare);quote!(&self.retire_binder);quote!(&self.retire_rows);quote!(&self.retire_cursor);quote!(&self.retire_output);Ok(RetirementDemand{depth:1,..Default::default()})}
++ pub fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{macro_rules! quote{($x:expr)=>{if let Some(x)=$x{return if x.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{x.next_demand(body)}}}}quote!(&self.retire_spare);quote!(&self.retire_binder);quote!(&self.retire_rows);if let Some(cursor)=&self.cursor{return if cursor.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{cursor.close_demands(body)}}quote!(&self.retire_output);Ok(RetirementDemand{depth:1,..Default::default()})}
+@@
+-  close!(spare,retire_spare);close!(binder,retire_binder);close!(rows,retire_rows);close!(cursor,retire_cursor);close!(output,retire_output);Ok(RetainedCloneStep::Complete(Default::default()))
++  close!(spare,retire_spare);close!(binder,retire_binder);close!(rows,retire_rows);if let Some(cursor)=self.cursor.as_mut(){if !cursor.terminal_is_empty(){return plugin_settle_poll(cursor.close_step(effect))}plugin_pay_unit(effect)?;self.cursor=None;return Ok(RetainedCloneStep::Progress(Default::default()))}close!(output,retire_output);Ok(RetainedCloneStep::Complete(Default::default()))
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/✍scene-json-turn/🦀️.rs
+@@
+-//! 📝 Advances a borrowed scene JSON cursor under the original source receipt.
+-use semio_framework_job::{OriginalTurnFailure,StepContext};
+-use semio_framework_pack_json::{JsonBorrowedWriteCursor,JsonWriteSource};
+-use semio_framework_value::{NativeEncodeControl,ValueError,ValueRefusalKind};
+-
+-/// 🪙 Keeps the completed string owned before settling the original turn.
+-pub fn advance_scene_json<S:JsonWriteSource>(source:&S,cursor:&mut JsonBorrowedWriteCursor,output:&mut Option<String>,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
+- cx.original_source_parent()?.validate_borrowed_context(cx)?;
+- if output.is_some(){return Err(ValueError::invariant("drawing scene JSON already completed").into())}
+- let mut grant=cx.retained_grant();
+- let metadata=std::mem::size_of::<Option<String>>();
+- if cx.should_yield()||grant.maximum_copy_bytes<metadata{return Ok(())}
+- grant.maximum_copy_bytes-=metadata;
+- let total=cx.original_total_retained_grant();
+- let Some((result,performed))=cx.with_original_source_effect(grant,|cx,effect|{
+-  let actions=256usize.min(effect.remaining_work_units()?.try_into().unwrap_or(usize::MAX));
+-  let mut live=|_|!cx.is_cancelled();
+-  let mut native=NativeEncodeControl::new_retained(&mut live);
+-  let result=cursor.step_with_demand(source,actions,&mut native,effect.grant());
+-  let mut progress=cursor.normal_step_progress();
+-  if progress.retained_capacity_bytes!=0{*effect.actual()=Some(progress.retained_capacity_bytes)}
+-  if !effect.performed(cursor.last_turn_work().max(1))?{return Err(ValueError::invariant("drawing scene JSON exceeded its admitted work"))}
+-  let result=match result{
+-   Ok((Some(json),_))=>{*output=Some(json);progress.copied_bytes+=metadata;Ok(())},
+-   Ok((None,Some(demand))) if demand.copy_bytes>total.maximum_copy_bytes.saturating_sub(metadata)||demand.capacity_bytes>total.maximum_capacity_bytes||demand.depth>total.maximum_depth=>Err(ValueError::literal(ValueRefusalKind::WorkLimit,"drawing scene JSON cannot fund its next phase")),
+-   Ok(_)=>Ok(()),Err(error)=>Err(error),
+-  };
+-  Ok::<_,ValueError>((result,progress))
+- })?else{return Ok(())};
+- let(body,progress)=result?;
+- cx.consume_retained(progress)?;
+- cx.consume_fuel(performed as u64);
+- Ok(body?)
+-}
++//! 📝 Advances paged scene JSON under the original source receipt.
++use semio_framework_job::{OriginalTurnFailure,StepContext};
++use semio_framework_pack_json::{JsonBorrowedPagesCursor,JsonWriteSource};
++use semio_framework_value::{NativeEncodeControl,ValueError,ValueRefusalKind,paged::PagedBytes};
++
++/// 🪙 Keeps the candidate page owner and writer frontier in the original job.
++pub fn advance_scene_json<S:JsonWriteSource>(source:&S,cursor:&mut JsonBorrowedPagesCursor,output:&mut PagedBytes<{usize::MAX}>,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
++ cx.original_source_parent()?.validate_borrowed_context(cx)?;
++ if cx.should_yield()||cursor.is_complete(){return Ok(())}
++ let grant=cx.retained_grant();let total=cx.original_total_retained_grant();let demand=cursor.next_demands(output,grant.maximum_copy_bytes)?;
++ if demand.copy_bytes>total.maximum_copy_bytes||demand.capacity_bytes>total.maximum_capacity_bytes||demand.release_bytes>total.maximum_release_bytes||demand.depth>total.maximum_depth{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"drawing scene JSON cannot fund its next phase").into())}
++ let Some((result,performed))=cx.with_original_source_effect(grant,|cx,effect|{
++  let mut live=|_|!cx.is_cancelled();let mut native=NativeEncodeControl::new_retained(&mut live);let mut keep_running=||!cx.should_yield();let turn=cursor.step_batch(source,output,&mut native,effect,256,&mut keep_running);
++  let progress=match &turn.result{Ok(step)=>step.progress,Err(error)=>error.retained_progress()};
++  Ok::<_,ValueError>((turn.result.map(|_|()),progress))
++ })?else{return Ok(())};
++ let(body,progress)=result?;cx.consume_retained(progress)?;cx.consume_fuel(performed as u64);Ok(body?)
++}
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/📃scene-json-source/🦀️.rs
+@@
+- fn text_bytes(&self)->usize{self.uri.bytes(self.source,self.index).map_or(0,<[u8]>::len)}
++ fn text_bytes(&self)->usize{self.uri.bytes(self.source,self.index).map_or(0,|bytes|bytes.len())}
+@@
+- fn text_chunk(&self,index:usize)->Option<&str>{let bytes=self.uri.bytes(self.source,self.index)?;let start=index.checked_mul(256)?;if start>=bytes.len(){return None}std::str::from_utf8(&bytes[start..start.saturating_add(256).min(bytes.len())]).ok()}
++ fn text_chunk(&self,index:usize)->Option<&str>{let bytes=self.uri.bytes(self.source,self.index)?;let start=index.checked_mul(256)?;let count=bytes.len().checked_sub(start)?.min(256);if count==0{return None}std::str::from_utf8(bytes.retained_bytes().contiguous_at(start)?.get(..count)?).ok()}
+
+*** Add File: 🧰️framework/🔨️modules/🎒️pack/🔤️json/🧪️tests/🥣️companion/📦paged-json/🦀️.rs
++use semio_framework_pack_json::JsonBorrowedPagesCursor;
++use semio_framework_value::NativeEncodeControl;
++use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,ValueError,paged::PagedBytes,retirement::controlled::ControlledRetirement};
++use semio_framework_value::retained_clone::{OriginalEffectAuthority,OriginalEffectProducer,OriginalEffectReply,OriginalEffectReplyComplete,OriginalSourceTurnIdentity};
++use semio_framework_value::RetainedAllocationEffect;
++use semio_framework_value_testing_effect_bank::{EffectBank,Wallet};
++use semio_framework_value_testing_allocator::observe_retirement_allocations as observed;
++struct Invoked<F,R>{op:Option<F>,out:Option<R>}
++impl<F:FnOnce(&mut RetainedAllocationEffect<'_>)->R,R> OriginalEffectProducer for Invoked<F,R>{
++ type Output=RetainedCloneStep;type Failure=ValueError;type Context<'a,'b>=() where 'b:'a;
++ fn validate_context<'a,'b>(&self,_:&())->Result<(),ValueError>where 'b:'a{Ok(())}
++ fn source_turn<'a,'b>(&self,_:&())->Option<OriginalSourceTurnIdentity>where 'b:'a{None}
++ fn receive<'r,'a,'b>(&mut self,_:&mut (),effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,ValueError>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,ValueError>,ValueError>where 'b:'a{self.out=Some((self.op.take().unwrap())(effect));Ok(reply.complete(Ok(RetainedCloneStep::Complete(Default::default()))))}
++ fn recover<'r,'a,'b>(&mut self,_:&mut (),_:&mut RetainedAllocationEffect<'_>,_:OriginalEffectReply<'r,RetainedCloneStep,ValueError>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,ValueError>,ValueError>where 'b:'a{Err(ValueError::invariant("fixture recovery absent"))}
++}
++fn invoked<R>(effect:&mut RetainedAllocationEffect<'_>,op:impl FnOnce(&mut RetainedAllocationEffect<'_>)->R)->R{
++ let mut authority=OriginalEffectAuthority::new(Invoked{op:Some(op),out:None});let mut action=None;assert!(authority.drive(&mut (),effect,&mut action).unwrap());let mut answer=None;action.as_mut().unwrap().transfer_reply(&mut answer).unwrap();authority.finish(&mut action).unwrap();assert!(answer.unwrap().is_ok());authority.into_producer().ok().unwrap().out.unwrap()
++}
++fn bank()->EffectBank{let stock=RetainedCloneGrant{maximum_items:10_000_000,maximum_copy_bytes:1<<34,maximum_capacity_bytes:1<<28,maximum_release_bytes:1<<28,maximum_depth:4096};EffectBank::new(Wallet::new(stock,100_000_000))}
++fn grant()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:2,maximum_copy_bytes:1048576,maximum_capacity_bytes:16777216,maximum_release_bytes:1048576,maximum_depth:4096}}
++fn settled<T,E:std::fmt::Debug>(poll:RetainedWorkPoll<T,E>)->(T,u128){let RetainedWorkPoll::Complete(turn)=poll else{panic!("pending")};(turn.result.unwrap(),turn.work)}
++
++#[test]
++fn paged_sink_matches_independent_canonical_json_and_closes_under_original_wallet(){
++ let law:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let source=law["prefix"].as_str().unwrap().repeat(law["prefixRepeat"].as_u64().unwrap() as usize)+&law["suffix"].as_str().unwrap().repeat(law["suffixRepeat"].as_u64().unwrap() as usize);let expected=serde_json::to_string(&source).unwrap().into_bytes();let cuts=law["cancelCuts"].as_array().unwrap().iter().map(|v|v.as_u64().unwrap() as usize).chain([usize::MAX]);
++ for cut in cuts{
++  let input=semio_framework_value::DslValue::String(source.clone());let mut output=PagedBytes::<{usize::MAX}>::default();let mut cursor=JsonBorrowedPagesCursor::empty(8).unwrap();let mut wallet=bank();let mut callback=|_|true;let mut control=NativeEncodeControl::new_retained(&mut callback);let mut turns=0;
++  while !cursor.is_complete()&&turns<cut&&turns<200000{
++   if [0,5,100,8192].contains(&turns){let d=cursor.next_demands(&output,grant().maximum_copy_bytes).unwrap();for axis in 0..4{let mut denied=grant();match axis{0=>denied.maximum_items=0,1 if d.copy_bytes>0=>denied.maximum_copy_bytes=d.copy_bytes-1,2 if d.capacity_bytes>0=>denied.maximum_capacity_bytes=d.capacity_bytes-1,3 if d.depth>0=>denied.maximum_depth=d.depth-1,_=>continue}let quote=cursor.next_demands(&output,denied.maximum_copy_bytes).unwrap();if semio_framework_value::retained_clone::retained_clone_grant_admits(denied,quote){continue}let before=output.len();let ((poll,_),heap)=observed(||wallet.run(denied,4096,|effect|invoked(effect,|effect|RetainedWorkPoll::Complete(cursor.step(&input,&mut output,&mut control,effect)))));let(step,work)=settled(poll);assert_eq!(work,0);assert_eq!(step.progress,Default::default());assert_eq!(heap,(0,0));assert_eq!(output.len(),before);wallet.post(step.progress,denied,heap);assert_eq!(wallet.take_admitted(),None);}}
++   turns+=1;let g=grant();let ((poll,_),heap)=observed(||wallet.run(g,4096,|effect|invoked(effect,|effect|{let turn=cursor.step(&input,&mut output,&mut control,effect);RetainedWorkPoll::Complete(turn)})));let (step,_)=settled(poll);let p=step.progress;wallet.post(p,g,heap);assert_eq!(wallet.take_admitted(),Some(true));}
++  if cut==usize::MAX{assert!(cursor.is_complete());assert_eq!(output.iter().collect::<Vec<_>>(),expected)}else{assert!(expected.starts_with(&output.iter().collect::<Vec<_>>()))}
++  let mut closed=0;while !cursor.terminal_is_empty()&&closed<100000{closed+=1;let g=grant();let ((poll,_),heap)=observed(||wallet.run(g,4096,|effect|invoked(effect,|effect|cursor.close_step(effect))));let(step,_)=settled(poll);wallet.post(step.progress(),g,heap);assert_eq!(wallet.take_admitted(),Some(true));}assert!(cursor.terminal_is_empty());
++  let mut owner=ControlledRetirement::new(output).unwrap_or_else(|_|panic!("output"));let mut closed=0;while !owner.terminal_is_empty()&&closed<100000{closed+=1;let g=grant();let ((poll,_),heap)=observed(||wallet.run(g,4096,|effect|invoked(effect,|effect|owner.step(g.maximum_copy_bytes,effect))));let(step,_)=settled(poll);wallet.post(step.progress(),g,heap);assert_eq!(wallet.take_admitted(),Some(true));}assert!(owner.terminal_is_empty());
++ }
++}
++
++use semio_framework_pack_json::{JsonBorrowedTextPairs,JsonTextPairSource};
++use semio_framework_value::paged::{PagedUtf8,Utf8Text};
++struct PairFixture(Vec<(String,PagedUtf8<{usize::MAX}>)>);
++impl JsonTextPairSource for PairFixture{fn pair_count(&self)->usize{self.0.len()}fn pair_at(&self,index:usize)->Option<(&str,&dyn Utf8Text)>{self.0.get(index).map(|(key,value)|(key.as_str(),value as &dyn Utf8Text))}}
++#[test]fn borrowed_text_pairs_emit_canonical_ordered_tuple_arrays(){
++ let law:serde_json::Value=serde_json::from_str(include_str!("📃pairs.json")).unwrap();
++ for row in law["cases"].as_array().unwrap(){let entries=PairFixture(row.as_array().unwrap().iter().map(|pair|(pair[0].as_str().unwrap().to_owned(),PagedUtf8::try_from_str(pair[1].as_str().unwrap()).unwrap())).collect());let input=JsonBorrowedTextPairs::new(&entries);let expected=serde_json::to_vec(row).unwrap();
++  for cut in [0,5,50,usize::MAX]{let mut output=PagedBytes::<{usize::MAX}>::default();let mut cursor=JsonBorrowedPagesCursor::empty(8).unwrap();let mut wallet=bank();let mut callback=|_|true;let mut control=NativeEncodeControl::new_retained(&mut callback);let mut turns=0;
++   while !cursor.is_complete()&&turns<cut&&turns<100000{turns+=1;let g=grant();let((poll,_),heap)=observed(||wallet.run(g,4096,|effect|invoked(effect,|effect|RetainedWorkPoll::Complete(cursor.step(&input,&mut output,&mut control,effect)))));let(step,_)=settled(poll);wallet.post(step.progress,g,heap);assert_eq!(wallet.take_admitted(),Some(true));}
++   if cut==usize::MAX{assert!(cursor.is_complete());assert_eq!(output.iter().collect::<Vec<_>>(),expected)}else{assert!(expected.starts_with(&output.iter().collect::<Vec<_>>()))}
++   while !cursor.terminal_is_empty(){let g=grant();let((poll,_),heap)=observed(||wallet.run(g,4096,|effect|invoked(effect,|effect|cursor.close_step(effect))));let(step,_)=settled(poll);wallet.post(step.progress(),g,heap);assert_eq!(wallet.take_admitted(),Some(true));}
++   let mut owner=ControlledRetirement::new(output).unwrap_or_else(|_|panic!("output"));while !owner.terminal_is_empty(){let g=grant();let((poll,_),heap)=observed(||wallet.run(g,4096,|effect|invoked(effect,|effect|owner.step(g.maximum_copy_bytes,effect))));let(step,_)=settled(poll);wallet.post(step.progress(),g,heap);assert_eq!(wallet.take_admitted(),Some(true));}
++  }
++ }
++}
++
++#[test]fn batched_writer_honors_yield_and_cancellation(){
++ let source="plain safe bytes 雪 \"\\\n".repeat(16);let input=semio_framework_value::DslValue::String(source.clone());let expected=serde_json::to_vec(&source).unwrap();
++ for cancel in [false,true]{let mut output=PagedBytes::<{usize::MAX}>::default();let mut cursor=JsonBorrowedPagesCursor::empty(8).unwrap();let mut wallet=bank();let alive=std::cell::Cell::new(true);let mut callback=|_|alive.get();let mut control=NativeEncodeControl::new_retained(&mut callback);let mut turns=0;
++  while !cursor.is_complete()&&turns<10000{turns+=1;let mut g=grant();g.maximum_items=64;let mut allowed=2usize;if cancel&&output.len()>64{alive.set(false)}let((poll,_),heap)=observed(||wallet.run(g,4096,|effect|invoked(effect,|effect|RetainedWorkPoll::Complete(cursor.step_batch(&input,&mut output,&mut control,effect,256,&mut ||{if allowed==0{false}else{allowed-=1;true}})))));let RetainedWorkPoll::Complete(turn)=poll else{panic!("pending")};let progress=match &turn.result{Ok(step)=>step.progress,Err(error)=>error.retained_progress()};wallet.post(progress,g,heap);assert_eq!(wallet.take_admitted(),Some(true));if turn.result.is_err(){assert!(cancel);break}}
++  if !cancel{assert!(cursor.is_complete());assert_eq!(output.iter().collect::<Vec<_>>(),expected)}else{assert!(!alive.get());assert!(expected.starts_with(&output.iter().collect::<Vec<_>>()))}
++  while !cursor.terminal_is_empty(){let g=grant();let((poll,_),heap)=observed(||wallet.run(g,4096,|effect|invoked(effect,|effect|cursor.close_step(effect))));let(step,_)=settled(poll);wallet.post(step.progress(),g,heap);assert_eq!(wallet.take_admitted(),Some(true));}
++  let mut owner=ControlledRetirement::new(output).unwrap_or_else(|_|panic!("output"));while !owner.terminal_is_empty(){let g=grant();let((poll,_),heap)=observed(||wallet.run(g,4096,|effect|invoked(effect,|effect|owner.step(g.maximum_copy_bytes,effect))));let(step,_)=settled(poll);wallet.post(step.progress(),g,heap);assert_eq!(wallet.take_admitted(),Some(true));}
++ }
++}
+*** Add File: 🧰️framework/🔨️modules/🎒️pack/🔤️json/🧪️tests/🥣️companion/📦paged-json/🔣️.json
++{
++  "version": 1,
++  "prefix": "x",
++  "prefixRepeat": 4094,
++  "suffix": "雪😀\n\"\\",
++  "suffixRepeat": 8,
++  "cancelCuts": [
++    0,
++    1,
++    2,
++    10,
++    511,
++    8192
++  ]
++}
+*** Update File: 🧰️framework/🔨️modules/🎒️pack/🔤️json/🧪️tests/🥣️companion/🎯️laws/🦀️.rs
+@@
+ mod quoted_unsigned_tests;
++
++#[path = "../📦paged-json/🦀️.rs"]
++mod paged_json_tests;
+*** Update File: 🧰️framework/🔨️modules/🎒️pack/🔤️json/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml
+@@
+ [dev-dependencies]
++semio-framework-value-testing-effect-bank = { path = "../../../../../../🌱️value/🧪️testing/📥️admission/🎟️effect/📦️packages/🦀️rust" }
+*** Add File: 🧰️framework/🔨️modules/🎒️pack/🔤️json/🧪️tests/🥣️companion/📦paged-json/📃pairs.json
++{
++  "cases": [
++    [],
++    [
++      [
++        "__proto__",
++        "data:image/png;base64,AA=="
++      ],
++      [
++        "é",
++        "雪\\\""
++      ],
++      [
++        "雪",
++        "data:image/png;base64,AAAA"
++      ]
++    ]
++  ]
++}
+*** End Patch

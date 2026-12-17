@@ -7,7 +7,7 @@ import schema from"./🧬️schema/🔣️.json" with { type: "json" };
 import{nativeImageInformationV1}from"../📥️information/🟦️.ts";
 import{nativeImageProgramV1}from"../🛠️hdiutil/🟦️.ts";
 import{imageRunOfThrowingV1,requireImageDetachedV1,unmountVolumeAsyncV1}from"../../../../../💿️image-detach/🟦️.ts";
-import{nativeImageBoundedRunnerV1,nativeImageReclaimDueV1,type NativeImageReclaimRuleV1}from"../♻️reclaim/🟦️.ts";
+import{nativeImageBoundedRunnerV1,nativeImageReclaimDueV1,type NativeImageReclaimRuleV1}from"../♻️reclaim/🧰️support/🟦️.ts";
 const protocol=schema.definitions.Protocol.const;
 type CommandRunnerV1=(program:string,args:readonly string[],signal?:AbortSignal)=>Promise<string>;
 type MechanismV1=Readonly<{kind:string}>;

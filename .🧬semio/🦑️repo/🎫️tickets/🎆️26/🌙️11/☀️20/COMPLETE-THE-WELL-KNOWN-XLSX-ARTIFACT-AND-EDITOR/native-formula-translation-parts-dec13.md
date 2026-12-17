@@ -1,0 +1,7 @@
+# Bounded Native Formula Translation Parts
+
+The existing common `translate_formula` allocates and scans the complete formula synchronously, so it cannot be called as a bounded Work-8 native turn. The isolated `🗑️generated/native-formula-translation/reference-part.rs` stages a constant-memory row/column reference-part cursor with the same absolute-marker, canonical uppercase/decimal, checked offset and worksheet-grid semantics as the common translator. `part-work.rs` stages original-source-bound paid capture, one-byte scan, fixed Work-8 result and receipt recovery. The private formula owner must retain the exact String while this cursor runs.
+
+Run `20261213T041429249Z-69891-xawwaz` structurally checked overflow, fixed memory, original allocation identity, funded byte access, bounded result and recovery markers. A focused Rust test file is staged, but compiler run `20261213T041154674Z-67639-3dwxii` was cancelled while waiting for memory capacity. An independent openpyxl check was skipped because the managed Python environment lacks openpyxl. No executable parity test ran.
+
+This is not a complete native formula translator or materialization path. A lossless bounded scanner must still implement the common translator's quoted, bracketed, qualifier, range, Unicode and lookahead behavior; paid output backing, bounded failure/close and end-to-end integration are also absent. The nonzero-offset preview guard must remain until those pieces and actual native and independent parity tests pass. No live product source changed.

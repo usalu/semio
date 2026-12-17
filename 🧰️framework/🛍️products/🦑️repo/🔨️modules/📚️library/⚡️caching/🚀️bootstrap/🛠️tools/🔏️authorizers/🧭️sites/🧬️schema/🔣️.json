@@ -93,11 +93,11 @@
     },
     "installed-drift": {
      "en": {
-      "refusal": "Installed package changed since capture: {specifier} ({detail})",
+      "refusal": "Installed package changed since capture: {specifier} ({detail}) at {resolved}",
       "fix": "Fix: rerun the command so the capture records the installed version again, or restore the pinned dependency generation."
      },
      "de": {
-      "refusal": "Installiertes Paket seit der Erfassung verändert: {specifier} ({detail})",
+      "refusal": "Installiertes Paket seit der Erfassung verändert: {specifier} ({detail}) unter {resolved}",
       "fix": "Behebung: Starte den Befehl erneut, damit die Erfassung die installierte Version neu aufnimmt, oder stelle die gepinnte Abhängigkeits-Generation wieder her."
      }
     },

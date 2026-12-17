@@ -64,7 +64,7 @@ export async function registerTests1(
     });
 
     it("keeps the staged consumer independent from mutable compiler directories", () => {
-      vi.stubEnv("SEMIO_SCRIPT_PROVIDERS", JSON.stringify({ version: 1, providers: { unrelated: source.directory } }));
+      vi.stubEnv("SEMIO_SCRIPT_PROVIDERS", JSON.stringify({ version: 1, providers: { unrelated: "unrelated/🟦️.ts" } }));
       try {
         for (const { repoRoot, environment, platform, profile, expected } of gate.builtPathCases) {
           const staged = resolveMcpBinaryPath(repoRoot, {}, platform);

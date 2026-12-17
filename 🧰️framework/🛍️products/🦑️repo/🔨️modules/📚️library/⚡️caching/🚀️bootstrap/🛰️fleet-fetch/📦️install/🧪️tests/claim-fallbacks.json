@@ -1,0 +1,7 @@
+[
+ {"name":"a holder that is a vanished process of this host","holder":"vanished","claimStatus":409,"leaseStepMilliseconds":1000,"await":"timeout","detail":"holder-dead","polls":0},
+ {"name":"a holder on another machine whose lease never moves","holder":"elsewhere","claimStatus":409,"leaseStepMilliseconds":0,"await":"timeout","detail":"claim-stale","polls":4},
+ {"name":"a holder on another machine that keeps renewing but never delivers","holder":"elsewhere","claimStatus":409,"leaseStepMilliseconds":1000,"await":"timeout","detail":"wait-exceeded","polls":null},
+ {"name":"a fleet whose claim route answers a gateway error","holder":"elsewhere","claimStatus":502,"leaseStepMilliseconds":1000,"await":"timeout","detail":"fleet-unreachable","polls":0},
+ {"name":"a fleet whose wait route answers a state nobody knows","holder":"elsewhere","claimStatus":409,"leaseStepMilliseconds":1000,"await":"unavailable","detail":"fleet-unreachable","polls":1}
+]

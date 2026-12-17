@@ -1,0 +1,148 @@
+{
+  "now": 200000,
+  "budget": 4096,
+  "events": [
+    {
+      "type": "submitted",
+      "at": 30000,
+      "jobId": "cancelling",
+      "request": {
+        "id": "cancelling",
+        "agent": "fixture",
+        "workspace": "repo",
+        "key": "cancelling",
+        "class": "compile",
+        "priority": "agent",
+        "depth": 0,
+        "estimate": {
+          "class": "compile",
+          "floorMegabytes": 32,
+          "limitMegabytes": 128
+        }
+      }
+    },
+    {
+      "type": "started",
+      "at": 31000,
+      "jobId": "cancelling",
+      "runner": "cancelling",
+      "reserveMegabytes": 128
+    },
+    {
+      "type": "cancelled",
+      "at": 32000,
+      "ticket": "cancelling"
+    },
+    {
+      "type": "submitted",
+      "at": 170000,
+      "jobId": "dead",
+      "request": {
+        "id": "dead",
+        "agent": "fixture",
+        "workspace": "repo",
+        "key": "dead",
+        "class": "compile",
+        "priority": "agent",
+        "depth": 0,
+        "estimate": {
+          "class": "compile",
+          "floorMegabytes": 32,
+          "limitMegabytes": 128
+        },
+        "process": {
+          "pid": 4242,
+          "start": "fixture-token"
+        }
+      }
+    },
+    {
+      "type": "started",
+      "at": 171000,
+      "jobId": "dead",
+      "runner": "dead",
+      "reserveMegabytes": 128
+    },
+    {
+      "type": "submitted",
+      "at": 180000,
+      "jobId": "deadline",
+      "request": {
+        "id": "deadline",
+        "agent": "fixture",
+        "workspace": "repo",
+        "key": "deadline",
+        "class": "compile",
+        "priority": "agent",
+        "depth": 0,
+        "estimate": {
+          "class": "compile",
+          "floorMegabytes": 32,
+          "limitMegabytes": 128
+        },
+        "deadlineMs": 10000
+      }
+    },
+    {
+      "type": "submitted",
+      "at": 190000,
+      "jobId": "running",
+      "request": {
+        "id": "running",
+        "agent": "fixture",
+        "workspace": "repo",
+        "key": "running",
+        "class": "compile",
+        "priority": "agent",
+        "depth": 0,
+        "estimate": {
+          "class": "compile",
+          "floorMegabytes": 32,
+          "limitMegabytes": 128
+        }
+      }
+    },
+    {
+      "type": "started",
+      "at": 191000,
+      "jobId": "running",
+      "runner": "running",
+      "reserveMegabytes": 128
+    },
+    {
+      "type": "submitted",
+      "at": 195000,
+      "jobId": "waiting",
+      "request": {
+        "id": "waiting",
+        "agent": "fixture",
+        "workspace": "repo",
+        "key": "waiting",
+        "class": "compile",
+        "priority": "agent",
+        "depth": 0,
+        "estimate": {
+          "class": "compile",
+          "floorMegabytes": 32,
+          "limitMegabytes": 128
+        }
+      }
+    }
+  ],
+  "deadPids": [
+    4242
+  ],
+  "expected": {
+    "running": [
+      "running"
+    ],
+    "queued": [
+      "waiting"
+    ],
+    "finished": {
+      "cancelling": "runner-lost",
+      "dead": "runner-lost",
+      "deadline": "expired"
+    }
+  }
+}

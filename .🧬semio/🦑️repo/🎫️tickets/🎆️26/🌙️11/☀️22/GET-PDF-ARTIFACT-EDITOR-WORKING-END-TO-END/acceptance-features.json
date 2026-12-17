@@ -1929,20 +1929,15 @@
       "feature": "Set Value",
       "action": true,
       "steps": [
-        "^journey: en: the Details pane sets the title of an untitled document$",
-        "^journey: en: a refused Details-pane value shows the localized unknown-field notice as an announced alert$",
-        "^journey: de: the Details pane sets the title of an untitled document$",
-        "^journey: de: a refused Details-pane value shows the localized unknown-field notice as an announced alert$",
-        "^views: det-en: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader$",
-        "^views: det-en: reopen shows the box change$",
-        "^views: det-de: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader$",
-        "^views: det-de: reopen shows the box change$"
+        "^journey: en: the Details tree edits the fixture title$",
+        "^journey: de: the Details tree edits the fixture title$"
       ]
     },
     {
       "id": "insertSnapshotValue",
       "feature": "Insert Value",
       "action": true,
+      "gap": "The historical palette action does not establish insertion through the current Details tree.",
       "steps": [
         "^views: det-en: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader$",
         "^views: det-de: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader$",
@@ -1954,6 +1949,7 @@
       "id": "removeSnapshotValue",
       "feature": "Remove Value",
       "action": true,
+      "gap": "The historical palette action does not establish removal through the current Details tree.",
       "steps": [
         "^views: det-en: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader$",
         "^views: det-de: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader$",
@@ -1965,6 +1961,7 @@
       "id": "moveSnapshotValue",
       "feature": "Move Value",
       "action": true,
+      "gap": "The historical palette action does not establish movement through the current Details tree.",
       "steps": [
         "^views: det-en: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader$",
         "^views: det-de: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader$",
@@ -1976,6 +1973,7 @@
       "id": "renameSnapshotKey",
       "feature": "Rename Key",
       "action": true,
+      "gap": "The historical palette action does not establish renaming through the current Details tree.",
       "steps": [
         "^views: det-en: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader$",
         "^views: det-de: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader$",
@@ -1987,6 +1985,7 @@
       "id": "replaceSnapshotSource",
       "feature": "Replace Source",
       "action": true,
+      "gap": "The historical Details Source section and palette action predate the separate Source window.",
       "steps": [
         "^views: deti-en: Details Replace Source then Save, third-party reader and reopen$",
         "^views: deti-de: Details Replace Source then Save, third-party reader and reopen$"

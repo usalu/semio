@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "source": {
+    "input": "        loop {\n            validator.op(pos, &inst)?;\n            append_instruction(&mut ctx, inst, loc);\n            instruction_mapping.insert(pos - code_address_offset, loc);\n        }\n        ctx.func.instruction_mapping = instruction_mapping.into_iter().collect();\n        ops_reader.finish()?;\n\n        debug_assert!(ctx.controls.is_empty());\n\n        Ok(func)\n",
+    "expected": "        loop {\n            validator.op(pos, &inst)?;\n            append_instruction(&mut ctx, inst, loc);\n            if module.config.generate_dwarf {\n                instruction_mapping.insert(pos - code_address_offset, loc);\n            }\n        }\n        ctx.func.instruction_mapping = instruction_mapping.into_iter().collect();\n        ops_reader.finish()?;\n\n        debug_assert!(ctx.controls.is_empty());\n        for (_, sequence) in func.builder.arena.iter_mut() {\n            sequence.instrs.shrink_to_fit();\n        }\n\n        Ok(func)\n",
+    "drifted": "        loop {\n            append_instruction(&mut ctx, inst, loc);\n        }\n"
+  },
+  "lock": {
+    "input": "[[package]]\nname = \"wasm-bindgen\"\nversion = \"0.2.129\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaa\"\n\n[[package]]\nname = \"walrus\"\nversion = \"0.27.2\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"bbbb\"\ndependencies = [\n \"anyhow\",\n]\n\n[[package]]\nname = \"walrus-macro\"\nversion = \"0.26.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"cccc\"\n",
+    "expected": "[[package]]\nname = \"wasm-bindgen\"\nversion = \"0.2.129\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaaa\"\n\n[[package]]\nname = \"walrus\"\nversion = \"0.27.2\"\ndependencies = [\n \"anyhow\",\n]\n\n[[package]]\nname = \"walrus-macro\"\nversion = \"0.26.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"cccc\"\n"
+  },
+  "manifest": {
+    "input": "[package]\nname = \"wasm-bindgen-cli\"\n",
+    "directory": "/stage/walrus",
+    "expected": "[package]\nname = \"wasm-bindgen-cli\"\n\n[workspace]\n\n[patch.crates-io]\nwalrus = { path = \"/stage/walrus\" }\n"
+  },
+  "stamp": {
+    "version": "0.2.129",
+    "expectedPrefix": "reduced-memory wasm-bindgen 0.2.129 walrus 0.27.2 "
+  }
+}

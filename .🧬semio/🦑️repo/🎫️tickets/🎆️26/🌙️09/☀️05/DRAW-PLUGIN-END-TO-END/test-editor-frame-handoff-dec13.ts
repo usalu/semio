@@ -1,0 +1,24 @@
+/** 🧪️ Verify same-record frame handoff against the shared neutral cases. */
+import { canvasFrameHandoff } from "./editor-frame-handoff-dec13.ts";
+const cases=await Bun.file(new URL("./canvas-gesture-frame-cases-dec13.json",import.meta.url)).json();
+const prefix="framework.scene.canvas2d.",record:any={id:7,key:"surface",children:[1]};
+let payload=JSON.stringify(cases.cases[0].frame), malformed=false;
+const wire=()=>`${new TextEncoder().encode(payload).length}${malformed ? "x" : ""}\n${payload}`;
+const nodes=new Map<any,any>([[1,{key:prefix+"overlayLayers",children:[2],component:{type:"container"}}],[2,{children:[],component:{type:"text",value:wire()}}]]);
+const store={getState:()=>({nodes})};
+const proof=(hash:string)=>({hash,bytes:100,identity:"resource",windowId:"window",surfaceKey:"surface",surfaceId:7,store});
+const texts=new Map([[prefix+"layers","[]"],[prefix+"rasterSources","[]"]]);
+const proofs=new Map([[prefix+"layers",proof(cases.baseHash)],[prefix+"rasterSources",proof("1234567890abcdef")]]);
+const accept=()=>canvasFrameHandoff(record,store,texts,proofs);
+const check=(condition:boolean,label:string)=>{if(!condition)throw Error(label);};
+check(accept()?.overlayText===payload,"current frame");
+payload=JSON.stringify(cases.ordinaryOverlay);nodes.get(2).component.value=wire();check(accept()?.overlayText===payload,"ordinary overlay");
+payload=JSON.stringify(cases.cases[1].frame);nodes.get(2).component.value=wire();check(!accept(),"stale hash");
+payload=JSON.stringify(cases.cases[0].frame);malformed=true;nodes.get(2).component.value=wire();check(!accept(),"partial carrier");malformed=false;nodes.get(2).component.value=wire();
+const original=proofs.get(prefix+"rasterSources")!;
+proofs.set(prefix+"rasterSources",{...original,windowId:"other"});check(!accept(),"wrong window");
+proofs.set(prefix+"rasterSources",{...original,store:{}});check(!accept(),"wrong store");
+proofs.set(prefix+"rasterSources",{...original,surfaceId:8});check(!accept(),"wrong record");
+proofs.set(prefix+"rasterSources",original);texts.delete(prefix+"rasterSources");check(!accept(),"missing source");
+texts.set(prefix+"rasterSources","[]");nodes.get(1).children=[3];check(!accept(),"missing descendant");
+console.log(JSON.stringify({cases:9,fixture:"canvas-gesture-frame-cases-dec13.json",passed:true}));

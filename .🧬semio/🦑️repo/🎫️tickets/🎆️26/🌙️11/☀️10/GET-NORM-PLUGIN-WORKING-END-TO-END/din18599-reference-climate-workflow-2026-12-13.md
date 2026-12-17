@@ -1,0 +1,17 @@
+# DIN V 18599 Reference-Climate Screening and Restoration
+
+The DIN V 18599 report now compares both active 12-month climate arrays with the app's Potsdam reference series. The reference result checks the monthly temperatures and horizontal irradiance used by the energy calculation. The independently derived climate-table child has its own check. An otherwise valid alternate project climate still supports indicative energy comparison. The primary-energy statutory screen reports an unverified basis and withholds equipment remedies derived from that comparison. Physically invalid temperatures and invalid irradiance are flagged, and the primary-energy screen withholds its numeric result in that case.
+
+The editor offers **Use Potsdam reference climate** in English and German after the project data differ from the reference. It uses the existing climate mutation and restores both arrays and the corresponding derived table handle together. The compiled editor behavior remains unverified. A native behavior case covers setting an alternate, restoring the reference, rebuilding the table handle, and undoing the restoration while preserving the zone data.
+
+## Source and edition boundary
+
+The current non-residential statutory assessment specifies the 2018 climate inputs. The 2023 dena implementation guide distinguishes the German reference climate used for statutory assessment from alternate climates used in project comparisons. The report therefore identifies the input basis separately from the child content identifier. [Statutory provision](https://www.gesetze-im-internet.de/geg/__25.html) · [dena guide, climate](https://www.gebaeudeforum.de/fileadmin/gebaeudeforum/Downloads/Leitfaden-Handbuch/Leitfaden_Bilanzierung_DIN_V_18599_2023_WEB.pdf#page=50)
+
+DIN's published 2014 E.6 table and a later GEG guide support the app's March value of 97 W/m². All 384 tilted entries in the app match that published DIN table. The other public report gives 96 W/m² in March and independently derives its meteorological table from TRY. Its tilted values also differ. The exact literal March field in the 2018 publication remains unverified, so the existing series is preserved. The 2024 DIN interpretation confirms nearest-sector selection, boundary averaging, and linear tilt interpolation. The broader Annex E climate data, including the 2018 Potsdam wind series, remain open under DE-10. [DIN interpretation](https://www.din.de/resource/blob/68624/9b6ade5098332800c2a14378d476985a/auslegungen-zu-din-v-18599-10-data.pdf) · [Reference-source audit](din18599-potsdam-climate-evidence-2026-12-13.md) · [Orientation and tilt audit](din18599-irradiance-audit-2026-12-13.md)
+
+## Tests
+
+- `20261213T040716330Z-53141-oi5i5l` compiled the actual climate comparison with the model's actual reference constructor in isolation. Rust and independent SQLite agreed on nine cases, including exact reference data, single and combined deviations, invalid temperature, and invalid irradiance.
+- `20261213T040739508Z-53431-4h8ky1` passed the trace verifier across all 15 families with 33 DIN V 18599 entries.
+- Adding the climate row revealed that the existing thermal-bridge overview test assumed absolute positions instead of the required zone-balance adjacency. I preserved adjacency and made that test relative. The rerun `20261213T040942665Z-54839-g6av0g` passed 12 static tests and 94 assertions. Its 16 served checks were skipped without a signed app.

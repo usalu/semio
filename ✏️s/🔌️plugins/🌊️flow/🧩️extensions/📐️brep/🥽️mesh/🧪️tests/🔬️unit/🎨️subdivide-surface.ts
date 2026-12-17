@@ -31,7 +31,7 @@ async function draw(path:string) {
 test("Three verifies subdivided convex center data and a source-face UV seam",async ()=>{
   const [a,b,c,d]=raw.source.vertices.map(vec);
   const center=[a!,b!,c!,d!].reduce((sum,point)=>sum.add(point),new Vector3()).divideScalar(4);
-  expect(center.toArray()).toEqual(cases.convex.center);
+  expect(center.toArray() as unknown).toEqual(cases.convex.center);
   const target=process.env.SEMIO_TEST_SUBDIVIDED_CONVEX;
   if (!target) return;
   const triangles=await draw(target);

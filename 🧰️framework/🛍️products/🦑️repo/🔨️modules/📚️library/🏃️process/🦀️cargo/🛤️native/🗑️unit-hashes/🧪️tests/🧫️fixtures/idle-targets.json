@@ -1,0 +1,160 @@
+{
+  "comment": "Idle target vectors: when space is needed the whole target directories of the profiles no live process holds go, least recently used first, never a busy profile or one changed within the idle time; the reserved default lane counts like every other lane.",
+  "vectors": [
+    {
+      "name": "no need removes nothing",
+      "input": {
+        "nowMs": 3600000000,
+        "idleMs": 1800000,
+        "needBytes": 0,
+        "targets": [
+          {
+            "path": "a",
+            "lane": "d",
+            "bytes": 10,
+            "usedMs": 3582000000,
+            "busy": false
+          }
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "the least recently used idle profile goes first until the need is covered",
+      "input": {
+        "nowMs": 3600000000,
+        "idleMs": 1800000,
+        "needBytes": 15,
+        "targets": [
+          {
+            "path": "a",
+            "lane": "d",
+            "bytes": 10,
+            "usedMs": 3592800000,
+            "busy": false
+          },
+          {
+            "path": "b",
+            "lane": "p1",
+            "bytes": 10,
+            "usedMs": 3582000000,
+            "busy": false
+          },
+          {
+            "path": "c",
+            "lane": "p2",
+            "bytes": 10,
+            "usedMs": 3589200000,
+            "busy": false
+          }
+        ]
+      },
+      "expect": [
+        "b",
+        "c"
+      ]
+    },
+    {
+      "name": "a busy profile is never removed however old",
+      "input": {
+        "nowMs": 3600000000,
+        "idleMs": 1800000,
+        "needBytes": 50,
+        "targets": [
+          {
+            "path": "a",
+            "lane": "p1",
+            "bytes": 100,
+            "usedMs": 3567600000,
+            "busy": true
+          },
+          {
+            "path": "b",
+            "lane": "p2",
+            "bytes": 10,
+            "usedMs": 3592800000,
+            "busy": false
+          }
+        ]
+      },
+      "expect": [
+        "b"
+      ]
+    },
+    {
+      "name": "a profile changed within the idle time stays",
+      "input": {
+        "nowMs": 3600000000,
+        "idleMs": 1800000,
+        "needBytes": 50,
+        "targets": [
+          {
+            "path": "a",
+            "lane": "d",
+            "bytes": 100,
+            "usedMs": 3599940000,
+            "busy": false
+          },
+          {
+            "path": "b",
+            "lane": "d",
+            "bytes": 10,
+            "usedMs": 3592800000,
+            "busy": false
+          }
+        ]
+      },
+      "expect": [
+        "b"
+      ]
+    },
+    {
+      "name": "the default lane is a candidate like any other",
+      "input": {
+        "nowMs": 3600000000,
+        "idleMs": 1800000,
+        "needBytes": 1,
+        "targets": [
+          {
+            "path": "u/l/d/b/debug",
+            "lane": "d",
+            "bytes": 11,
+            "usedMs": 3582000000,
+            "busy": false
+          }
+        ]
+      },
+      "expect": [
+        "u/l/d/b/debug"
+      ]
+    },
+    {
+      "name": "equal ages are ordered by path",
+      "input": {
+        "nowMs": 3600000000,
+        "idleMs": 1800000,
+        "needBytes": 15,
+        "targets": [
+          {
+            "path": "b",
+            "lane": "p1",
+            "bytes": 10,
+            "usedMs": 3592800000,
+            "busy": false
+          },
+          {
+            "path": "a",
+            "lane": "p2",
+            "bytes": 10,
+            "usedMs": 3592800000,
+            "busy": false
+          }
+        ]
+      },
+      "expect": [
+        "a",
+        "b"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "digestCharacters": 8,
+  "crate": "demo",
+  "extraFilename": "-61ed0ab4053a9cb3",
+  "cases": [
+    {
+      "outDirectory": "/w/build/semio-framework-value-control-reply/c78c115f0f8ba61f/out",
+      "directory": "d75aa5a8"
+    },
+    {
+      "outDirectory": "/w/build/semio-framework-value-control-reply/42f26240a6378c61/out",
+      "directory": "b5c61d90"
+    },
+    {
+      "outDirectory": "/w/build/semio-framework-value-control-physical/c5a27a245ad26e4c/out",
+      "directory": "8dc36149"
+    },
+    {
+      "outDirectory": "C:\\w\\build\\semio-framework-value-control-reply\\c78c115f0f8ba61f\\out",
+      "directory": "7c48d5e2"
+    }
+  ]
+}

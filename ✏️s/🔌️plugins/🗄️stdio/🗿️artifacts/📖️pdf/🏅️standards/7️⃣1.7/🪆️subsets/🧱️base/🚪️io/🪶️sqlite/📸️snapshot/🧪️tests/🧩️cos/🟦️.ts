@@ -1,5 +1,6 @@
 import { pdfIndirectFromNativeJson } from "../../../../📝️text/📸️snapshot/🪪️native-json/📄️document/🟦️.ts";
 import { pdfCosFromNativeJson,pdfDictionaryFromNativeJson } from "../../../../📝️text/📸️snapshot/🪪️native-json/🟦️.ts";
+import { filters as nativeFilters } from "../../../../📝️text/📸️snapshot/🪪️native-json/🧰️scalars/🟦️.ts";
 /** 🧩️ PDF COS owner laws against neutral vectors and an independent SQLite engine. */
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
@@ -10,7 +11,7 @@ import { exportSqliteDatabase, importSqliteDatabase } from "@semio-tech/framewor
 
 async function fixture(): Promise<{ root: PdfObject; depth: number }> {
   const value = await Bun.file(new URL("../../🧩️cos/🧪️tests/🧫️fixtures/🔣️.json", import.meta.url)).json();
-  const filters: PdfStreamFilter[] = value.filters;
+  const filters: PdfStreamFilter[] = nativeFilters(value.filters);
   const items: PdfObject[] = [{ kind: "null" }, { kind: "bool", value: false }, ...value.integers.map((integer: string) => ({ kind: "int" as const, value: BigInt(integer) })), { kind: "real", ...value.decimal }, { kind: "str", value: value.bytes }, { kind: "name", value: value.name }, { kind: "ref", ...value.reference }, { kind: "array", value: [] }, { kind: "dict", value: [{ key: "duplicate", value: { kind: "null" } }, { key: "duplicate", value: { kind: "bool", value: true } }] }, { kind: "stream", data: value.bytes, filters, dict: [{ key: "Size", value: { kind: "int", value: 4n } }] }];
   return { root: { kind: "array", value: items }, depth: value.depth };
 }
@@ -23,6 +24,7 @@ test("PDF COS complete neutral model is SQL-interpretable and independently edit
   expect(sql.query("PRAGMA foreign_key_check").all()).toEqual([]);
   expect(sql.query("SELECT CAST(integer_value AS TEXT) AS value FROM pdf_cos_value WHERE kind='integer' ORDER BY id").all()).toEqual([{ value: "-9223372036854775808" }, { value: "9223372036854775807" }, { value: "4" }]);
   expect(sql.query("SELECT kind FROM pdf_stream_filter ORDER BY ordinal").all()).toEqual(["flate", "lzw", "asciiHex", "ascii85", "runLength", "dct", "jpx", "ccitt", "jbig2", "crypt"].map(kind => ({ kind })));
+  expect(sql.query("SELECT hex(globals) AS bytes FROM pdf_stream_filter WHERE kind='jbig2'").get()).toEqual({ bytes: "00FF80" });
   expect(await pdfObjectFromSqliteDatabase(await importSqliteDatabase(bytes), 1n)).toEqual(root);
   sql.run("UPDATE pdf_cos_value SET integer_value=-17 WHERE integer_value=9223372036854775807");
   const edited = await pdfObjectFromSqliteDatabase(await importSqliteDatabase(sql.serialize()), 1n);

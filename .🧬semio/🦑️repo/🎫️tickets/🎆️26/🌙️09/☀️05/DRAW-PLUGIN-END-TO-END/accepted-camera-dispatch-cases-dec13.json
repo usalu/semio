@@ -1,0 +1,72 @@
+[
+  [
+    "new accepted change",
+    -1,
+    80,
+    5,
+    11,
+    true,
+    "complete",
+    200
+  ],
+  [
+    "later accepted change",
+    150,
+    80,
+    5,
+    11,
+    true,
+    "complete",
+    200
+  ],
+  [
+    "retry older than existing deadline",
+    240,
+    80,
+    5,
+    11,
+    false,
+    "complete",
+    240
+  ],
+  [
+    "underfunded existing change",
+    150,
+    80,
+    5,
+    11,
+    false,
+    "refused",
+    150
+  ],
+  [
+    "underfunded new change",
+    -1,
+    80,
+    5,
+    11,
+    false,
+    "refused",
+    -1
+  ],
+  [
+    "scene owner advanced",
+    150,
+    80,
+    6,
+    11,
+    true,
+    "superseded",
+    150
+  ],
+  [
+    "framing revision advanced",
+    -1,
+    80,
+    5,
+    12,
+    true,
+    "superseded",
+    -1
+  ]
+]

@@ -1,0 +1,7 @@
+# Retained 3083 cancellation
+
+Run `20261216T072305161Z-86705-0zk0r0` ended with exit 143 after the warden cancelled script PID 88531. The incident record says its 547 MB footprint was within its effective 1,024 MB grant; at that instant the host had 1,004 MB available, 16,240 MB swap used, 252 MB swap free, 176.26 MB/s swap-out and critical OS pressure. The earlier e246 cancellation similarly occurred within grant, with 200 MB available and critical pressure. These are danger shedding events, not evidence that the two processes exceeded their grants or that accounting was incorrect.
+
+The current process tree shows one readiness-owned `repo-mcp:install` chain and its `repo-mcp:build --parallel=1` child, not independently established duplicate promotions. The final owner log records SIGTERM, its cleanup deadline and exit 143. The latest sampled warden state returned to calm, with 6,857 MB available, zero current swap-out and 11,329 MB swap still in use; the nearby admission snapshot had only about 180 MB headroom and competing queued work. Those samples change over time.
+
+The supported low-interference continuation is the existing local serial retained owner under normal capacity admission after capacity is available. Single-job scheduling and a genuine parent grant do not guarantee survival under renewed host-wide danger. No guard was bypassed, no external process or held cut was altered, and no new build was started.

@@ -1,0 +1,8 @@
+{
+  "retainedText": "3\t6",
+  "cases": [
+    { "before": "previous clipboard", "readBefore": true, "after": "previous clipboard", "retained": true },
+    { "before": "previous clipboard", "readBefore": true, "after": "alpha\t1.25\rbeta\t=1+2", "retained": false },
+    { "before": "unobservable clipboard", "readBefore": false, "after": "alpha\t1,25\rbeta\t=1+2", "retained": false }
+  ]
+}

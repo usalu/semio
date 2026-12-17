@@ -1,0 +1,37 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-s-artifact-stdio-xlsx-base-numeric-semantic"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "🎯️ Bounded original-source numeric batch selection."
+
+[package.metadata.semio]
+role = "artifact"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-value = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xml = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-inferences = { path = "../../../../../💡️inferences/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-worksheet-foundation = { path = "../../../../🪡️worksheet-edit/🧱️physical-foundation/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-numeric-batch = { path = "../../../📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-s-artifact-stdio-xml-snapshot-document = { path = "../../../../../../../../../../../📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📃️document/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-worksheet-root = { path = "../../../../../🌳️worksheet-root/📦️packages/🦀️rust" }
+semio-framework-value-control-contract = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust" }
+semio-framework-value-native-decoding = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
+semio-framework-value-native-decode-handoff = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️handoff/📦️packages/🦀️rust" }
+semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+
+[[test]]
+name = "original_numeric_coordinate"
+path = "../../🧪️tests/coordinate.rs"

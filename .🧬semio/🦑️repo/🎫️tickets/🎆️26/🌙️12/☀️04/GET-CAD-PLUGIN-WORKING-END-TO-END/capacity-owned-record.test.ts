@@ -1,0 +1,9 @@
+import {test,expect} from "bun:test";
+import {Database} from "bun:sqlite";
+import Ajv from "ajv";
+import {readFileSync,openSync,fstatSync,closeSync,writeFileSync,renameSync,linkSync,unlinkSync,mkdtempSync,rmdirSync} from "node:fs";
+import {join} from "node:path";
+const base=process.cwd()+"/🧰️framework/🔨️modules/📁️filesystem/📝️workspace/🧪️tests/owned-record.json",fixture=JSON.parse(readFileSync(base,"utf8"));
+const schema={type:"object",required:["version","cases"],additionalProperties:false,properties:{version:{const:1},cases:{type:"array",items:{type:"object",required:["name","directory","links","sameDevice","result"],additionalProperties:false,properties:{name:{type:"string"},directory:{type:"boolean"},links:{type:"integer",minimum:0},sameDevice:{type:"boolean"},result:{enum:["admit","conflict","boundary"]}}}}}};
+test("authored admission cases match an independent SQLite decision",()=>{expect(new Ajv().validate(schema,fixture)).toBe(true);let db=new Database(":memory:");try{let q=db.query("select case when ?1 or not ?3 then 'boundary' when ?2=1 then 'admit' when ?2=0 then 'conflict' else 'boundary' end");for(const row of fixture.cases)expect(q.values(Number(row.directory),row.links,Number(row.sameDevice))[0]![0]).toBe(row.result)}finally{db.close()}});
+test("atomic replace detaches the old open descriptor while hardlink remains linked",()=>{let dir=mkdtempSync(join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/GET-CAD-PLUGIN-WORKING-END-TO-END/🗑️generated/record-")),old=join(dir,"record"),next=join(dir,"next"),other=join(dir,"other");writeFileSync(old,"old");let fd=openSync(old,"r");try{writeFileSync(next,"new");renameSync(next,old);expect(fstatSync(fd).nlink).toBe(0);let current=openSync(old,"r");try{expect(fstatSync(current).nlink).toBe(1);linkSync(old,other);expect(fstatSync(current).nlink).toBe(2)}finally{closeSync(current)}}finally{closeSync(fd);unlinkSync(other);unlinkSync(old);rmdirSync(dir)}});

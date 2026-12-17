@@ -1,0 +1,27 @@
+{
+  "schema": "semio.xlsx.number-format-display/v1",
+  "cases": [
+    { "id": 12, "value": 2.125, "formatCode": "# ?/?", "en": "2 1/8", "de": "2 1/8" },
+    { "id": 12, "value": 0.125, "formatCode": "# ?/?", "en": " 1/8", "de": " 1/8" },
+    { "id": 12, "value": -0.5, "formatCode": "# ?/?", "en": "- 1/2", "de": "- 1/2" },
+    { "id": 12, "value": 2, "formatCode": "# ?/?", "en": "2 \u2007 \u2007", "de": "2 \u2007 \u2007" },
+    { "id": 12, "value": 0, "formatCode": "# ?/?", "en": "0 \u2007 \u2007", "de": "0 \u2007 \u2007" },
+    { "id": 12, "value": 1.99, "formatCode": "# ?/?", "en": "2 \u2007 \u2007", "de": "2 \u2007 \u2007" },
+    { "id": 13, "value": 2.125, "formatCode": "# ??/??", "en": "2 \u20071/8\u2007", "de": "2 \u20071/8\u2007" },
+    { "id": 13, "value": 0.1666666666666667, "formatCode": "# ??/??", "en": " \u20071/6\u2007", "de": " \u20071/6\u2007" },
+    { "id": 13, "value": 0.012, "formatCode": "# ??/??", "en": " \u20071/83", "de": " \u20071/83" },
+    { "id": 13, "value": -2, "formatCode": "# ??/??", "en": "-2 \u2007\u2007 \u2007\u2007", "de": "-2 \u2007\u2007 \u2007\u2007" },
+    { "id": 15, "value": 45489, "formatCode": "d-mmm-yy", "en": "16-Jul-24", "de": "16-Jul-24" },
+    { "id": 16, "value": 45489, "formatCode": "d-mmm", "en": "16-Jul", "de": "16-Jul" },
+    { "id": 17, "value": 45489, "formatCode": "mmm-yy", "en": "Jul-24", "de": "Jul-24" },
+    { "id": 15, "value": 45352, "formatCode": "d-mmm-yy", "en": "1-Mar-24", "de": "1-Mär-24" },
+    { "id": 16, "value": 45537, "formatCode": "d-mmm", "en": "2-Sep", "de": "2-Sep" },
+    { "id": 18, "value": 0, "formatCode": "h:mm AM/PM", "en": "12:00 AM", "de": "12:00 vorm." },
+    { "id": 18, "value": 0.5, "formatCode": "h:mm AM/PM", "en": "12:00 PM", "de": "12:00 nachm." },
+    { "id": 19, "value": 0.75, "formatCode": "h:mm:ss AM/PM", "en": "6:00:00 PM", "de": "6:00:00 nachm." },
+    { "id": 19, "value": 0.2542592592592593, "formatCode": "h:mm:ss AM/PM", "en": "6:06:08 AM", "de": "6:06:08 vorm." },
+    { "id": 47, "value": 0.0007042824074074074, "formatCode": "mmss.0", "en": "0100.9", "de": "0100,9" },
+    { "id": 47, "value": 0.02083310185185185, "formatCode": "mmss.0", "en": "2959.9", "de": "2959,9" },
+    { "id": 47, "value": 0, "formatCode": "mmss.0", "en": "0000.0", "de": "0000,0" }
+  ]
+}

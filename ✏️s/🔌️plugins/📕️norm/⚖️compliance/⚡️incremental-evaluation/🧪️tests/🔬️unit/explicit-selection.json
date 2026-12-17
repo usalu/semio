@@ -1,0 +1,6 @@
+[
+ {"units":["member:m3","member:m1","member:m3"],"expected":["member:m1","member:m3"],"accepted":true},
+ {"units":[],"expected":[],"accepted":true},
+ {"units":["member:m1","missing:unit"],"expected":[],"accepted":false},
+ {"units":null,"expected":["global:label","member:m1","member:m2","member:m4","member:m5","member:m7","member:m8","member:m10","member:m11","member:m0","member:m3","member:m6","member:m9"],"accepted":true}
+]

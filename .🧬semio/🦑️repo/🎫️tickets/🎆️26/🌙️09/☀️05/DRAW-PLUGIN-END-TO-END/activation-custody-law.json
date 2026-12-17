@@ -1,0 +1,19 @@
+{
+  "resident_first": {
+    "live_after_owner_close": false,
+    "release_at": [
+      "borrower2"
+    ]
+  },
+  "borrowers_first": {
+    "release_at": [
+      "resident"
+    ]
+  },
+  "foreign": {
+    "same_owner": false
+  },
+  "contended": {
+    "release_count": 1
+  }
+}

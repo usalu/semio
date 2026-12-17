@@ -1,0 +1,19 @@
+{
+  "written": 3,
+  "pending": 2,
+  "declined": 4,
+  "failed": 2,
+  "lost": 5,
+  "failure": {
+    "reason": "write",
+    "message": "permission denied",
+    "consecutive": 2
+  },
+  "decline": {
+    "reason": "disk-headroom",
+    "availableBytes": 10,
+    "neededBytes": 20,
+    "reserveBytes": 30,
+    "capacityBytes": 100
+  }
+}

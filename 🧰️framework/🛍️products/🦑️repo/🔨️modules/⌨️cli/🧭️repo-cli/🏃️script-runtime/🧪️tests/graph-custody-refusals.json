@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "language": "en",
+      "error": "Ledger",
+      "text": "graph custody store refused the publication: a cache image is larger than the storage ledger of this installed repo admits, so the installed repo is older than the images written by this checkout; install the repo of this checkout with `repo run repo-mcp:install`"
+    },
+    {
+      "language": "de",
+      "error": "Ledger",
+      "text": "Graph-Verwahrspeicher hat die Veröffentlichung verweigert: ein Cache-Abbild ist größer, als das Speicherbuch dieses installierten repo zulässt; das installierte repo ist also älter als die von diesem Checkout geschriebenen Abbilder; das repo dieses Checkouts mit `repo run repo-mcp:install` installieren"
+    },
+    {
+      "language": "en",
+      "error": "Invalid",
+      "text": "graph custody store refused the publication: a record of the graph store is malformed or outside the bounds of this repo; seal it again with `repo graph --graph-policy=fresh`"
+    },
+    {
+      "language": "de",
+      "error": "Invalid",
+      "text": "Graph-Verwahrspeicher hat die Veröffentlichung verweigert: ein Datensatz des Graph-Speichers ist fehlerhaft oder liegt außerhalb der Grenzen dieses repo; mit `repo graph --graph-policy=fresh` neu versiegeln"
+    },
+    {
+      "language": "en",
+      "error": "Unavailable",
+      "text": "graph custody store refused the publication: the graph store is held by another process and did not release in time"
+    }
+  ]
+}

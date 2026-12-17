@@ -1,0 +1,940 @@
+{
+ "self": {
+  "pid": 900,
+  "uid": 501,
+  "ancestors": [
+   850,
+   800,
+   1
+  ]
+ },
+ "table": [
+  {
+   "pid": 1,
+   "parent": 0,
+   "group": 1,
+   "start": 1000,
+   "uid": 0
+  },
+  {
+   "pid": 120,
+   "parent": 1,
+   "group": 120,
+   "start": 1100,
+   "uid": 0
+  },
+  {
+   "pid": 121,
+   "parent": 1,
+   "group": 121,
+   "start": 1101,
+   "uid": 0
+  },
+  {
+   "pid": 800,
+   "parent": 1,
+   "group": 800,
+   "start": 2000,
+   "uid": 501
+  },
+  {
+   "pid": 850,
+   "parent": 800,
+   "group": 850,
+   "start": 2100,
+   "uid": 501
+  },
+  {
+   "pid": 900,
+   "parent": 850,
+   "group": 900,
+   "start": 2200,
+   "uid": 501
+  },
+  {
+   "pid": 1000,
+   "parent": 900,
+   "group": 1000,
+   "start": 3000,
+   "uid": 501
+  },
+  {
+   "pid": 1001,
+   "parent": 1000,
+   "group": 1000,
+   "start": 3001,
+   "uid": 501
+  },
+  {
+   "pid": 1002,
+   "parent": 1001,
+   "group": 1000,
+   "start": 3002,
+   "uid": 501
+  },
+  {
+   "pid": 1003,
+   "parent": 1000,
+   "group": 1003,
+   "start": 3003,
+   "uid": 0
+  },
+  {
+   "pid": 1100,
+   "parent": 1,
+   "group": 1100,
+   "start": 4000,
+   "uid": 501
+  },
+  {
+   "pid": 1101,
+   "parent": 1100,
+   "group": 1100,
+   "start": 4001,
+   "uid": 501
+  },
+  {
+   "pid": 1200,
+   "parent": 800,
+   "group": 1200,
+   "start": 5000,
+   "uid": 501
+  }
+ ],
+ "cases": [
+  {
+   "name": "owned tree stop",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": 1001,
+     "start": 3001
+    },
+    {
+     "pid": 1002,
+     "start": 3002
+    }
+   ],
+   "expect": {
+    "sent": [
+     1001,
+     1002
+    ],
+    "refused": []
+   }
+  },
+  {
+   "name": "root pid 1 would stop every process",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 1,
+    "start": 1000
+   },
+   "targets": [
+    {
+     "pid": 120,
+     "start": 1100
+    },
+    {
+     "pid": 800,
+     "start": 2000
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 1,
+      "code": "root-reserved"
+     }
+    ]
+   }
+  },
+  {
+   "name": "root pid 0",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 0,
+    "start": 0
+   },
+   "targets": [
+    {
+     "pid": 1001,
+     "start": 3001
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 0,
+      "code": "root-reserved"
+     }
+    ]
+   }
+  },
+  {
+   "name": "root pid -1",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": -1,
+    "start": 0
+   },
+   "targets": [
+    {
+     "pid": 1001,
+     "start": 3001
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": -1,
+      "code": "root-reserved"
+     }
+    ]
+   }
+  },
+  {
+   "name": "target pid 1 inside an owned root",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": 1
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 1,
+      "code": "pid-reserved"
+     }
+    ]
+   }
+  },
+  {
+   "name": "target pid 0",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": 0
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 0,
+      "code": "pid-reserved"
+     }
+    ]
+   }
+  },
+  {
+   "name": "target pid -1",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": -1
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": -1,
+      "code": "pid-reserved"
+     }
+    ]
+   }
+  },
+  {
+   "name": "group 1",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": 1,
+     "group": true
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": -1,
+      "code": "group-reserved"
+     }
+    ]
+   }
+  },
+  {
+   "name": "group 0",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": 0,
+     "group": true
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 0,
+      "code": "group-reserved"
+     }
+    ]
+   }
+  },
+  {
+   "name": "login session group",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": 800,
+     "group": true
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": -800,
+      "code": "group-own"
+     }
+    ]
+   }
+  },
+  {
+   "name": "shell group of the sender",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": 850,
+     "group": true
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": -850,
+      "code": "group-own"
+     }
+    ]
+   }
+  },
+  {
+   "name": "own group",
+   "signal": "SIGTERM",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": 900,
+     "group": true
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": -900,
+      "code": "group-own"
+     }
+    ]
+   }
+  },
+  {
+   "name": "owned group",
+   "signal": "SIGTERM",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": 1000,
+     "group": true
+    }
+   ],
+   "expect": {
+    "sent": [
+     -1000
+    ],
+    "refused": []
+   }
+  },
+  {
+   "name": "group that holds a stranger",
+   "signal": "SIGTERM",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": 1200,
+     "group": true
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": -1200,
+      "code": "group-escapes"
+     }
+    ]
+   }
+  },
+  {
+   "name": "group that holds another user's process",
+   "signal": "SIGKILL",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": 1003,
+     "group": true
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": -1003,
+      "code": "group-escapes"
+     }
+    ]
+   }
+  },
+  {
+   "name": "target outside the tree",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": 1200,
+     "start": 5000
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 1200,
+      "code": "outside-tree"
+     }
+    ]
+   }
+  },
+  {
+   "name": "child of another user",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": 1003,
+     "start": 3003
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 1003,
+      "code": "uid"
+     }
+    ]
+   }
+  },
+  {
+   "name": "reused target pid",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": 1001,
+     "start": 2999
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 1001,
+      "code": "identity"
+     }
+    ]
+   }
+  },
+  {
+   "name": "target pinned to an unknown start",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": 1001,
+     "start": 0
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 1001,
+      "code": "identity"
+     }
+    ]
+   }
+  },
+  {
+   "name": "reused root pid",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 1000,
+    "start": 2500
+   },
+   "targets": [
+    {
+     "pid": 1001,
+     "start": 3001
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 1000,
+      "code": "root-identity"
+     }
+    ]
+   }
+  },
+  {
+   "name": "root without a pinned start",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 1000,
+    "start": 0
+   },
+   "targets": [
+    {
+     "pid": 1001,
+     "start": 3001
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 1000,
+      "code": "root-identity"
+     }
+    ]
+   }
+  },
+  {
+   "name": "root gone",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 1999,
+    "start": 5
+   },
+   "targets": [
+    {
+     "pid": 1001,
+     "start": 3001
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 1999,
+      "code": "root-missing"
+     }
+    ]
+   }
+  },
+  {
+   "name": "orphaned holder keeps its own tree",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 1100,
+    "start": 4000
+   },
+   "targets": [
+    {
+     "pid": 1101,
+     "start": 4001
+    }
+   ],
+   "expect": {
+    "sent": [
+     1101
+    ],
+    "refused": []
+   }
+  },
+  {
+   "name": "orphaned holder reaching its adopter",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 1100,
+    "start": 4000
+   },
+   "targets": [
+    {
+     "pid": 1,
+     "start": 1000
+    },
+    {
+     "pid": 120,
+     "start": 1100
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 1,
+      "code": "pid-reserved"
+     },
+     {
+      "target": 120,
+      "code": "uid"
+     }
+    ]
+   }
+  },
+  {
+   "name": "session-wide tree from the login process",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 800,
+    "start": 2000
+   },
+   "targets": [
+    {
+     "pid": 850,
+     "start": 2100
+    },
+    {
+     "pid": 1200,
+     "start": 5000
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 800,
+      "code": "root-ancestor"
+     }
+    ]
+   }
+  },
+  {
+   "name": "tree of the sender's parent",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 850,
+    "start": 2100
+   },
+   "targets": [
+    {
+     "pid": 900,
+     "start": 2200
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 850,
+      "code": "root-ancestor"
+     }
+    ]
+   }
+  },
+  {
+   "name": "sender is its own root and spares itself",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 900,
+    "start": 2200
+   },
+   "targets": [
+    {
+     "pid": 900,
+     "start": 2200
+    },
+    {
+     "pid": 1000,
+     "start": 3000
+    }
+   ],
+   "expect": {
+    "sent": [
+     1000
+    ],
+    "refused": [
+     {
+      "target": 900,
+      "code": "self"
+     }
+    ]
+   }
+  },
+  {
+   "name": "pause that would stop more than the cap",
+   "signal": "SIGSTOP",
+   "root": {
+    "pid": 1100,
+    "start": 4000
+   },
+   "targets": [
+    {
+     "pid": 1101,
+     "start": 4001
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 1100,
+      "code": "cap"
+     }
+    ]
+   },
+   "synthetic": {
+    "parent": 1100,
+    "first": 2000,
+    "count": 300,
+    "group": 1100,
+    "uid": 501,
+    "start": 6000
+   },
+   "targetsRange": {
+    "first": 2000,
+    "count": 300,
+    "start": 6000
+   }
+  },
+  {
+   "name": "continue after the root died",
+   "signal": "SIGCONT",
+   "root": {
+    "pid": 1999,
+    "start": 0
+   },
+   "targets": [
+    {
+     "pid": 1001,
+     "start": 3001
+    },
+    {
+     "pid": 1002,
+     "start": 3002
+    }
+   ],
+   "expect": {
+    "sent": [
+     1001,
+     1002
+    ],
+    "refused": []
+   }
+  },
+  {
+   "name": "continue a reused pid",
+   "signal": "SIGCONT",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": 1001,
+     "start": 9999
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 1001,
+      "code": "identity"
+     }
+    ]
+   }
+  },
+  {
+   "name": "continue without a pin",
+   "signal": "SIGCONT",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": 1001
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 1001,
+      "code": "identity"
+     }
+    ]
+   }
+  },
+  {
+   "name": "continue pid 1",
+   "signal": "SIGCONT",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": 1,
+     "start": 1000
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 1,
+      "code": "pid-reserved"
+     }
+    ]
+   }
+  },
+  {
+   "name": "continue group 1",
+   "signal": "SIGCONT",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": 1,
+     "group": true
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": -1,
+      "code": "group-reserved"
+     }
+    ]
+   }
+  },
+  {
+   "name": "unknown signal",
+   "signal": "SIGUSR1",
+   "root": {
+    "pid": 1000,
+    "start": 3000
+   },
+   "targets": [
+    {
+     "pid": 1001,
+     "start": 3001
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 1000,
+      "code": "signal-unknown"
+     }
+    ]
+   }
+  },
+  {
+   "name": "kill with root 1",
+   "signal": "SIGKILL",
+   "root": {
+    "pid": 1,
+    "start": 1000
+   },
+   "targets": [
+    {
+     "pid": 1001,
+     "start": 3001
+    }
+   ],
+   "expect": {
+    "sent": [],
+    "refused": [
+     {
+      "target": 1,
+      "code": "root-reserved"
+     }
+    ]
+   }
+  }
+ ]
+}

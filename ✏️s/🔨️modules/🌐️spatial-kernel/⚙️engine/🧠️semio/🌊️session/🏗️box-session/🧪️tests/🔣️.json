@@ -1,0 +1,14 @@
+{
+  "dimensions": [
+    2,
+    4,
+    3
+  ],
+  "cancelAt": [
+    "birth",
+    "session",
+    "topology",
+    "ready"
+  ],
+  "expected": "unpublished"
+}

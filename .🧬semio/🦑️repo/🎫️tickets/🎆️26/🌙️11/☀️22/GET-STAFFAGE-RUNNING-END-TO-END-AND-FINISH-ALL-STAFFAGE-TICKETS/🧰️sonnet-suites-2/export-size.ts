@@ -1,0 +1,15 @@
+import { exportModels } from "/Users/ueli/Documents/semio/🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/📦️batch/🟦️.ts";
+import { readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+const out = process.env.OUT!;
+let peak = 0;
+const size = (d: string): number => readdirSync(d, { withFileTypes: true }).reduce((s, e) => s + (e.isDirectory() ? size(join(d, e.name)) : statSync(join(d, e.name)).size), 0);
+const timer = setInterval(() => { try { peak = Math.max(peak, size(out)); } catch {} }, 500);
+const t = performance.now();
+await exportModels({ style: "realistic", out, assets: [process.env.ASSET!], views: ["light-solid", "thermal", "forces"], ...(process.env.CONSUMED === "1" ? { consumed: true } : {}) } as any);
+clearInterval(timer);
+const files: string[] = [];
+const walk = (d: string): void => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = join(d, e.name); if (e.isDirectory()) walk(p); else files.push(`${(statSync(p).size / 1e6).toFixed(1)} MB ${p.slice(out.length)}`); } };
+walk(out);
+console.log("EXPORT seconds", Math.round(performance.now() - t) / 1000, "peakMB", Math.round(peak / 1e6), "endMB", Math.round(size(out) / 1e6), "rssMB", Math.round(process.memoryUsage().rss / 1e6));
+console.log("EXPORT files", files.sort((a, b) => parseFloat(b) - parseFloat(a)).slice(0, 12).join(" | "));

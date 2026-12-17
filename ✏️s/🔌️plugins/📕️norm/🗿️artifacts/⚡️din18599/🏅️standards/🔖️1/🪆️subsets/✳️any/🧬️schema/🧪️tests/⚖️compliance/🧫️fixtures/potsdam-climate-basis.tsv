@@ -1,0 +1,10 @@
+case	temperature_month	temperature_c	irradiance_month	irradiance_w_m2	basis	temperature_changes	irradiance_changes
+reference	-	-	-	-	Reference	0	0
+temperature_variant	1	-4	-	-	Project	1	0
+irradiance_variant	-	-	3	96	Project	0	1
+both	5	11	11	12	Project	1	1
+zero_irradiance	-	-	12	0	Project	0	1
+nonfinite_temperature	7	NaN	-	-	Invalid	0	0
+below_absolute_zero	7	-274	-	-	Invalid	0	0
+negative_irradiance	-	-	3	-1	Invalid	0	0
+nonfinite_irradiance	-	-	3	inf	Invalid	0	0

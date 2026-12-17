@@ -1,0 +1,17 @@
+Index: /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔧️capability-recipes/🧩️law/🦀️.rs
+===================================================================
+--- /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔧️capability-recipes/🧩️law/🦀️.rs
++++ /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔧️capability-recipes/🧩️law/🦀️.rs
+@@ -86,10 +86,10 @@
+     for (catalog_id, machines) in &extensions {
+         for machine in machines {
+             for capability in &machine.capabilities {
+                 let name = format!("{catalog_id} | {} | {}", machine.id, capability.id);
+-                let [width, depth, height] = if matches!(capability.recipe, MeasureRecipe::BandSawCurve { .. }) { [0.08, 0.08, 0.02] } else if matches!(capability.recipe, MeasureRecipe::ShearSheet { .. }) { [1.0, 0.6, 0.005] } else if matches!(capability.recipe, MeasureRecipe::AirBend { .. }) { [1.0, 0.6, 0.004] } else { stock_satisfying_rules(capability) };
+-                let material = match &capability.recipe { MeasureRecipe::BandSawCurve { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Timber), MeasureRecipe::WetCure { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete), MeasureRecipe::VibrateConcrete { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::FreshConcrete), MeasureRecipe::ShearSheet { .. } | MeasureRecipe::AirBend { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::MildSteel), _ => None };
++                let [width, depth, height] = if matches!(capability.recipe, MeasureRecipe::AnnularDrill { .. }) { [0.3, 0.2, 0.04] } else if matches!(capability.recipe, MeasureRecipe::BandSawCurve { .. }) { [0.08, 0.08, 0.02] } else if matches!(capability.recipe, MeasureRecipe::ShearSheet { .. }) { [1.0, 0.6, 0.005] } else if matches!(capability.recipe, MeasureRecipe::AirBend { .. }) { [1.0, 0.6, 0.004] } else { stock_satisfying_rules(capability) };
++                let material = match &capability.recipe { MeasureRecipe::AnnularDrill { required_material, .. } => Some(*required_material), MeasureRecipe::BandSawCurve { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Timber), MeasureRecipe::WetCure { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete), MeasureRecipe::VibrateConcrete { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::FreshConcrete), MeasureRecipe::ShearSheet { .. } | MeasureRecipe::AirBend { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::MildSteel), _ => None };
+                 let stock = Stock { material, solid: WorkingSolid::Box { width, depth, height }, ..Stock::default() };
+                 let context = validation_context_for_stock(&stock).expect("box stock extent");
+                 let mut outcomes = parameter_range_outcomes(capability);
+                 outcomes.extend(evaluate_capability(capability, &context));

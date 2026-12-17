@@ -1,0 +1,8 @@
+{
+  "parent_sha256": "32d377e74944b8c7753e8db0380dd8e4b0159f47907fd7ac32d0dc215938d717",
+  "bases": {
+    "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🏟️arena/🦀️.rs": "2fdf76c77190cc5e5ace9e2ee881a99c8e10a390b0f019ae1a89c26ed4982f8a",
+    "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🌿️ui-tree-core-and-layout/🦀️.rs": "13fce2d17c2b1e0b3f2966ab752e858caf04d6eaeb02e20b2a4a2947b9f590c7"
+  },
+  "status": "experimental, not for activation"
+}

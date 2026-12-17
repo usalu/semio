@@ -55,7 +55,21 @@ def lease(case):
 
 def assign(case): return [h for _,h in sorted((hashlib.sha256((case["target"]+"|"+h).encode()).hexdigest(),h) for h in case["healers"] if h!=case["target"])][:case["count"]]
 
+def shape_refused(case):
+    o,r=case["order"],case["outcome"]
+    return o is not None and r is not None and isinstance(o.get("mode"),str) and r.get("state")=="refused" and r.get("reason")=="shape" and "sequence" in o and r.get("sequence")==o["sequence"]
+
+def direct_mode(case):
+    rule=POLICY["actions"]["direct-restart"];age=case["ageMs"]
+    behind=not case["shapeRefused"] and case["pinned"] is not None and case["digest"] is not None and case["digest"]!=case["pinned"]
+    if behind and age is not None and age>=rule["adoptStoreAfterMilliseconds"]: return "adopt-store"
+    return "rebaseline" if age is None or age>=rule["rebaselineAfterMilliseconds"] else "restart"
+
 failures=[]
+for case in FIXTURE["shapeRefused"]:
+    if shape_refused(case)!=case["expected"]: failures.append("shapeRefused: "+case["name"])
+for case in FIXTURE["directMode"]:
+    if direct_mode(case)!=case["expected"]: failures.append("directMode: "+case["name"])
 for case in FIXTURE["plan"]:
     if plan(case)!=case["expected"]: failures.append("plan: "+case["name"]+": "+json.dumps(plan(case)))
 for case in FIXTURE["lease"]:

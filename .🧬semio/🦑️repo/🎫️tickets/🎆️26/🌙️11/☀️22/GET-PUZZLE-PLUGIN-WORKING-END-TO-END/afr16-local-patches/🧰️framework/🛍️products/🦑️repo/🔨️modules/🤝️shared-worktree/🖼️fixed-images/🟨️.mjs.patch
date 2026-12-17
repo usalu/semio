@@ -1,0 +1,66 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🖼️fixed-images/🟨️.mjs
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🖼️fixed-images/🟨️.mjs
+@@ -2,7 +2,6 @@
+ import {chmodSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,statSync,writeFileSync} from "node:fs";
+ import {join,resolve} from "node:path";
+ import {fileURLToPath} from "node:url";
+-import {detachDiskImageV1,imageDetachRefusalTextV1} from "./🛡️detach/🟨️.mjs";
+ 
+ /** 🖼️ The fixed images of the build caches (`.cache/b/<id>/fixed.dmg`) exist on macOS only; every other platform keeps those caches in plain directories, so there is nothing to attach there.
+  * @see https://ss64.com/mac/diskutil.html */
+@@ -50,8 +49,6 @@
+ /** 🛡️ Whether the image still is the image its record names (inode), so a foreign file is never mounted. */
+ export function fixedImageRecordedV1(image,record){try{return String(statSync(image,{bigint:true}).ino)===String(JSON.parse(readFileSync(record,"utf8")).ino);}catch{return false;}}
+ const run=(program,args,milliseconds,input)=>spawnSync(program,args,{encoding:"utf8",timeout:milliseconds,killSignal:"SIGKILL",...input===undefined?{}:{input}});
+-const detachRun=(program,args)=>{const ran=run(program,args,args[0]==="info"?POLICY.infoTimeoutMilliseconds:POLICY.detachTimeoutMilliseconds);return{status:ran.status,stdout:String(ran.stdout??""),message:String(ran.stderr||ran.stdout||ran.error?.message||"").trim().split("\n")[0]??""};};
+-const outcomeOf=result=>({ok:result.detached,message:result.detached?"":result.message||imageDetachRefusalTextV1(result.reason??"failed")});
+ const system=()=>({
+  mountTable:()=>{const ran=spawnSync("/sbin/mount",[],{encoding:"utf8"});return ran.status===0?ran.stdout:"";},
+  markers:ensureFixedImageMarkersV1,
+@@ -61,16 +58,16 @@
+   const json=run(CONVERT,["-convert","json","-o","-","-"],POLICY.infoTimeoutMilliseconds,info.stdout);if(json.status!==0)return[];
+   try{return(JSON.parse(json.stdout).images??[]).filter(row=>row["image-path"]===image&&Number.isInteger(row["hdid-pid"])).map(row=>({device:String(row["system-entities"]?.[0]?.["dev-entry"]??""),pid:row["hdid-pid"]})).filter(row=>row.device!=="");}catch{return[];}
+  },
+- detach:(mount,image)=>outcomeOf(detachDiskImageV1({image,mount,force:"never"},{run:detachRun})),
++ detach:mount=>{const ran=run(INFO,["detach",mount],POLICY.detachTimeoutMilliseconds);return{ok:ran.status===0,message:String(ran.stderr||ran.stdout||ran.error?.message||"").trim().split("\n")[0]??""};},
+  repair:image=>{
+   const attached=run(INFO,["attach","-nomount","-nobrowse",image],POLICY.attachTimeoutMilliseconds);
+   if(attached.status!==0)return{ok:false,message:String(attached.stderr||attached.stdout||attached.error?.message||"").trim().split("\n")[0]??""};
+   const lines=String(attached.stdout).split("\n"),volume=lines.find(line=>/^\/dev\/disk\d+s\d+\s+Apple_APFS\b/u.test(line))?.split(/\s+/u)[0],whole=lines.map(line=>line.split(/\s+/u)[0]).find(device=>/^\/dev\/disk\d+$/u.test(device??""));
+   const fsck=volume===undefined?{status:1,stderr:"no APFS container in the attached image"}:run(POLICY.repairProgram,[...POLICY.repairArguments,volume],POLICY.repairTimeoutMilliseconds);
+-  if(whole!==undefined)detachDiskImageV1({image,device:whole,deviceAttachedByCaller:true,force:"always"},{run:detachRun});
++  if(whole!==undefined)run(INFO,["detach",whole,"-force"],POLICY.detachTimeoutMilliseconds);
+   return{ok:fsck.status===0,message:String(fsck.stderr||fsck.stdout||fsck.error?.message||"").trim().split("\n").pop()??""};
+  },
+- detachForce:(device,image)=>outcomeOf(detachDiskImageV1({image,device,deviceAttachedByCaller:true,force:"direct"},{run:detachRun})),
++ detachForce:device=>{const ran=run(INFO,["detach",device,"-force"],POLICY.detachTimeoutMilliseconds);return{ok:ran.status===0,message:String(ran.stderr||ran.stdout||ran.error?.message||"").trim().split("\n")[0]??""};},
+  wedged:()=>run(PROGRAM,[...POLICY.probeArguments],POLICY.probeMilliseconds).error?.code==="ETIMEDOUT",
+  alive,sleep:pause
+ });
+@@ -87,7 +84,7 @@
+   if(mountedInV1(table,mount)){
+    if(!readOnlyInV1(table,mount)||options.keepReadOnly===true){ports.markers(mount);result.present.push(row.name);continue;}
+    say(fill(TEXTS.readOnly,{name:row.name}));
+-   const detached=ports.detach(mount,image);
++   const detached=ports.detach(mount);
+    if(!detached.ok){result.failed.push({name:row.name,code:"attach-readonly",message:detached.message});continue;}
+    table=ports.mountTable();
+    if(mountedInV1(table,mount)){result.failed.push({name:row.name,code:"attach-readonly",message:"the image stayed attached / das Abbild blieb angehängt"});continue;}
+@@ -106,7 +103,7 @@
+     if(!POLICY.retryableCodes.includes(code)||attempt+1>=POLICY.maximumAttempts){result.failed.push({name:row.name,code,message:ran.message});return false;}
+     for(const stale of ports.stale(image)){
+      if(ports.alive(stale.pid))continue;
+-     if(ports.detachForce(stale.device,image).ok){const entry={name:row.name,device:stale.device,pid:stale.pid};result.forced.push(entry);say(fill(TEXTS.forced,entry));}
++     if(ports.detachForce(stale.device).ok){const entry={name:row.name,device:stale.device,pid:stale.pid};result.forced.push(entry);say(fill(TEXTS.forced,entry));}
+     }
+     const seconds=POLICY.backoffMilliseconds[Math.min(attempt,POLICY.backoffMilliseconds.length-1)]/1000,entry={name:row.name,attempt:attempt+1,attempts:POLICY.maximumAttempts,seconds,message:ran.message};
+     result.retries.push(entry);say(fill(TEXTS.retrying,entry));
+@@ -116,7 +113,7 @@
+   if(!attachLoop())continue;
+   if(readOnlyInV1(table,mount)&&options.keepReadOnly!==true){
+    say(fill(TEXTS.dirty,{name:row.name}));
+-   const detached=ports.detach(mount,image);
++   const detached=ports.detach(mount);
+    const repaired=detached.ok?ports.repair(image):detached;
+    if(!repaired.ok){result.failed.push({name:row.name,code:"attach-readonly",message:repaired.message});continue;}
+    if(!attachLoop())continue;

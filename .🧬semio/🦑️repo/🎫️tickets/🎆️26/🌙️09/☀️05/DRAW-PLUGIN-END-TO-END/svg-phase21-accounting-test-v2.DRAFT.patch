@@ -1,0 +1,25 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🦀️.rs
+@@ -120,3 +120,22 @@
+  assert!(output.is_none());
+  close(retired);
+ }
++
++#[test]
++fn svg_phase21_zero_nested_work_preserves_writer_progress_and_resumes(){
++ use semio_framework_pixels::{BlockingTurns,EffectTurns};
++ let law:Value=serde_json::from_str(fixture_text!("../../🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🧫️fixtures/📷️image/🔣️.json")).unwrap();
++ let width=law["width"].as_u64().unwrap() as u32;let height=law["height"].as_u64().unwrap() as u32;
++ let pixels=law["rgba"].as_array().unwrap().iter().map(|n|n.as_u64().unwrap() as u8).collect();
++ let image=semio_s_artifact_draw_drawing_scene::preparation::testkit::paged_raster_fixture(semio_framework_pixels::RasterImage{width,height,pixels});
++ let plan=DocumentScenePlan{assets:vec![RasterSceneAsset{id:"image".into(),image:image.clone()}],nodes:vec![DocumentSceneNode{source_path:vec![0],locked_ancestors:0,id:"image".into(),groups:Vec::new(),transform:[1.0,0.0,0.0,1.0,0.0,0.0],opacity:1.0,blend_mode:"normal".into(),visible:true,content:DocumentSceneContent::Image{asset:"image".into(),width:f64::from(width),height:f64::from(height)}}]};
++ let mut job=SvgWriteJob::new(plan,limits());for _ in 0..10_000{if job.phase==21&&job.pending.at==job.pending.len{break}job.advance(1).unwrap();}assert_eq!(job.phase,21);assert_eq!(job.pending.at,job.pending.len);
++ let stock=RetainedCloneGrant{maximum_items:1<<16,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:256};
++ let before=job.work;job.limits.max_work=before+1;let mut turn=BlockingTurns::new(1);
++ turn.turn(stock,|effect|{let mut empty=effect.reborrow(stock,0).unwrap();let mut ledger=RetainedWorkLedger::new(stock);job.advance_step(&mut Storage::Original(&mut ledger,&mut empty)).unwrap();assert_eq!(empty.performed_work(),0);assert_eq!(ledger.receipt(),RetainedCloneProgress::default());assert!(empty.actual().is_none());}).unwrap();
++ assert_eq!(job.work,before,"an unperformed child step must not consume the writer work limit");
++ let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(43),semio_framework_job::Generation(1),stock,||Some(0),u64::MAX,1<<20);
++ caller.bare_turn(stock,|cx|cx.with_original_work_loan(0,u64::MAX,|cx|{let receipt=cx.retained_progress();let progress=job.advance_original(cx).unwrap();assert_eq!(progress.work,before);assert_eq!(cx.retained_progress(),receipt);Ok(())})).unwrap();caller.retire_exact();
++ let mut turn=BlockingTurns::new(1);turn.turn(stock,|effect|{let mut ledger=RetainedWorkLedger::new(stock);job.advance_step(&mut Storage::Original(&mut ledger,effect)).unwrap();}).unwrap();assert!(job.work>before,"a funded child turn must resume");
++ job.cancel();let(retired,pages)=job.into_retirement();assert!(pages.is_none());close(retired);close(PagedRasterLease(image));
++}

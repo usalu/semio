@@ -1,5 +1,5 @@
 #!/bin/sh
-# Service entry shim (installed as boot.sh): before every start it attaches the cache disk images that a reboot detached (and re-attaches those that came back read-only) (the one opener of the fixed images), because the runtime of the launcher may live inside one; on macOS a worktree below Documents, Desktop or Downloads is run by the launcher at its install location (the one identity that holds the file access consent) as soon as the daemon has proved that the launcher holds the consent (marker with the sha-256 of the launcher), never by a runtime of another path afterwards; before that proof it keeps the former order so that no dialog stops the replica; otherwise it finds a runtime for the boot program (boot.mjs, then boot.prev.mjs) and keeps trying; the attach never runs longer than `SEMIO_BOOT_ATTACH_SECONDS` (180 s), so a hung disk arbitration cannot hold the daemon back; every start of a runtime is noted in shim.txt (the mesh `status` shows its last line); it ends only when the boot program ends with 0 or 75, after 20 s of running, or on a stop signal.
+# Service entry shim (installed as boot.sh): before every start it attaches the cache disk images that a reboot detached (and re-attaches those that came back read-only) (the one opener of the fixed images), because the runtime of the launcher may live inside one; on macOS a worktree below Documents, Desktop or Downloads is run by the launcher at its install location (the one identity that holds the file access consent) as soon as the daemon has proved that the launcher holds the consent (marker with the sha-256 of the launcher), never by a runtime of another path afterwards; before that proof it keeps the former order so that no dialog stops the replica; otherwise it finds a runtime for the boot program (boot.mjs, then boot.prev.mjs) and keeps trying; the attach never runs longer than `SEMIO_BOOT_ATTACH_SECONDS` (180 s), so a hung disk arbitration cannot hold the daemon back; every start of a runtime is noted in shim.txt (the mesh `status` shows its last line); it ends only when the boot program ends with 0 or 75, after 20 s of running, or on a stop signal; on macOS it also keeps the heavy local caches out of Time Machine (`tmutil addexclusion`, the sticky form that needs no root) and out of Spotlight (`.metadata_never_index`) once per start, in the background, and `boot.sh hygiene` does only that and ends (the provisioning calls it) / auf macOS hält es zudem die schweren lokalen Caches aus Time Machine (`tmutil addexclusion`, die dauerhafte Form ohne Root) und aus Spotlight (`.metadata_never_index`) heraus, einmal pro Start im Hintergrund, und `boot.sh hygiene` tut nur das und endet (die Bereitstellung ruft es auf).
 dir=$(cd "$(dirname "$0")" && pwd)
 PATH="$HOME/.local/bin:$HOME/.bun/bin:/usr/local/bin:/opt/homebrew/bin:$PATH"
 export PATH
@@ -126,18 +126,23 @@ opener_run() {
   return "$rc"
 }
 attach_images() {
-  [ "$(uname -s)" = Darwin ] && [ -n "$inside" ] || return 0
+  [ "$(uname -s)" = Darwin ] && [ -n "$worktree" ] && [ -d "$worktree/.cache/b" ] || return 0
   table=$(/sbin/mount 2>/dev/null || mount 2>/dev/null)
-  detached=
-  for image in "$worktree"/.cache/b/*/fixed.dmg; do
-    [ -f "$image" ] || continue
-    real=$(cd "$(dirname "$image")/m" 2>/dev/null && pwd -P) || continue
-    line=$(printf '%s\n' "$table" | grep -F " on $real (" | head -n 1)
-    if [ -z "$line" ]; then detached=1; else case "$line" in *"read-only"*) detached=1 ;; esac; fi
-  done
+  detached=; blind=
+  if ls "$worktree/.cache/b" >/dev/null 2>&1; then
+    for image in "$worktree"/.cache/b/*/fixed.dmg; do
+      [ -f "$image" ] || continue
+      real=$(cd "$(dirname "$image")/m" 2>/dev/null && pwd -P) || continue
+      line=$(printf '%s\n' "$table" | grep -F " on $real (" | head -n 1)
+      if [ -z "$line" ]; then detached=1; else case "$line" in *"read-only"*) detached=1 ;; esac; fi
+    done
+  else
+    detached=1; blind=1
+  fi
   [ -n "$detached" ] || return 0
   opener="$worktree/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🖼️fixed-images/🟨️.mjs"
-  [ -f "$opener" ] || return 0
+  if [ -n "$blind" ]; then note "the service shell cannot list the cache images folder (file access consent of the shell), running the image opener anyway / der Ordner der Cache-Abbilder wird von der Dienst-Shell nicht aufgelistet (Dateizugriff der Shell), der Abbilder-Öffner läuft trotzdem"; fi
+  if [ ! -f "$opener" ]; then note "the detached cache images stay detached: the image opener is missing at $opener / die getrennten Cache-Abbilder bleiben getrennt: der Abbilder-Öffner fehlt unter $opener"; return 0; fi
   note "attaching the detached cache images before the start / die getrennten Cache-Abbilder werden vor dem Start eingehängt"
   if protected_worktree "$worktree" && launcher_consented "$worktree"; then
     SEMIO_WORKSPACE_ROOT="$worktree"; export SEMIO_WORKSPACE_ROOT
@@ -146,11 +151,28 @@ attach_images() {
   bun=$(cached_bun)
   if [ -n "$bun" ]; then opener_run "$bun" "$opener" "$worktree" && return 0; fi
   if command -v bun >/dev/null 2>&1; then opener_run bun "$opener" "$worktree" && return 0; fi
+  note "the image opener found no runtime that could attach the cache images (launcher, cached bun, bun) / der Abbilder-Öffner fand keine Laufzeit, die die Cache-Abbilder einhängen konnte (Launcher, bun im Cache, bun)"
   return 0
 }
+excluded_paths() { printf '%s\n' "$1/.cache" "$1/.nx" "$1/node_modules" "$1/.venv" "$1/target" "$1/.pytest_cache" "$HOME/.cache/semio" "$HOME/Library/Caches/semio"; }
+hygiene() {
+  [ "$(uname -s)" = Darwin ] && [ -n "$1" ] && [ -d "$1" ] || return 0
+  [ -e "$1/.metadata_never_index" ] || { : > "$1/.metadata_never_index"; } 2>/dev/null || true
+  excluded_paths "$1" | while IFS= read -r path; do
+    [ -d "$path" ] || continue
+    [ -e "$path/.metadata_never_index" ] || { : > "$path/.metadata_never_index"; } 2>/dev/null || true
+    command -v tmutil >/dev/null 2>&1 || continue
+    case "$(tmutil isexcluded "$path" 2>/dev/null)" in *"[Excluded]"*) continue ;; esac
+    if tmutil addexclusion "$path" >/dev/null 2>&1; then printf 'excluded from Time Machine / aus Time Machine ausgeschlossen: %s\n' "$path"
+    else printf 'could not exclude from Time Machine / nicht aus Time Machine auszuschließen: %s\n' "$path"; fi
+  done
+}
+if [ "${1:-}" = hygiene ]; then hygiene "$(cat "$dir/worktree" 2>/dev/null)"; exit 0; fi
 delay=2
+hygiene_started=
 while :; do
   worktree=$(cat "$dir/worktree" 2>/dev/null)
+  [ -n "$hygiene_started" ] || { hygiene_started=1; hygiene "$worktree" > "$dir/hygiene.txt" 2>&1 & }
   inside=
   if [ -n "$worktree" ] && [ -d "$worktree" ] && cd "$worktree" 2>/dev/null; then inside=1; fi
   ran=

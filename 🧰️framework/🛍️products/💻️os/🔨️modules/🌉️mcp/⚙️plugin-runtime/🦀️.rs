@@ -9,8 +9,7 @@ use semio_framework_value_testing_allocator as _;
 #[path = "../🏠️workspace/🧩️artifact-app-frames/🦀️.rs"]
 pub mod artifact_app_frames;
 
-#[path = "../🏠️workspace/🧊️compiled-components/🦀️.rs"]
-pub mod compiled_components;
+pub use semio_os_mcp_compiled_components as compiled_components;
 
 #[path = "../🏠️workspace/🗂️guest-document-codec/🦀️.rs"]
 pub mod guest_document_codec;

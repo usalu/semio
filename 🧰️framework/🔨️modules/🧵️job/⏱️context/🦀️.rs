@@ -2,9 +2,9 @@
 //!
 //! See `README.md`.
 
-pub use semio_framework_job_receiving::OriginalNativeReceivingOutcome;
+pub use semio_framework_job_receiving::{OriginalNativeReceivingOutcome,OriginalJobConstructionDriver,OriginalJobConstructionRecipient,OriginalJobWorkDriver,OriginalJobWorkRecipient};
 pub use semio_framework_job_replacement::{ReplacementIdentity,ReplacementStaleness};
-use semio_framework_job_receiving::{OriginalJobWorkRecipient,retained_delta,retained_remaining,retained_min,retained_is_subset};
+use semio_framework_job_receiving::{retained_delta,retained_remaining,retained_min,retained_is_subset};
 use std::future::Future;
 use std::mem::ManuallyDrop;
 use std::sync::Arc;
@@ -361,7 +361,7 @@ impl<'a> StepContext<'a> {
     /// 🛫️ Snapshots fuel, deadline, clock and cancellation so a later encoder hop without the context still commits under its original Work loan.
     pub fn native_encoder_work(&self)->NativeEncoderWork{NativeEncoderWork{fuel:self.fuel_remaining,deadline:self.deadline_us,now:self.now_us,stride:self.clock.get().recalibrating(),cancel:self.cancel_token(),performed:0}}
     /// ♻️ Loans retirement-only authority after cancellation while retaining the original deadline, fuel and physical credits.
-    pub fn with_native_retirement<T>(&mut self,operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<T,ValueError>)->Result<T,ValueError>{
+    pub fn with_native_retirement<T>(&mut self,operation:impl FnOnce(&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<T,ValueError>)->Result<T,ValueError>{
         if self.fuel_remaining==0{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original retirement turn has no fuel"));}
         let grant=self.retained_grant();let mut observed=0;let source=self.original_source_turn_identity();let Self{original_decoder,deadline_us,now_us,original_retirement,fuel_remaining,clock,source_turn,..}=self;let witness=source_turn.as_ref().map(|turn|turn.token().witness());let owner=original_decoder.as_deref_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"native retirement requires the original Job decoder issuer"))?;let retirement=&*original_retirement;let original_deadline=&*deadline_us;let now=*now_us;let seed=clock.get().nested();let(mut callback_stride,mut deadline_stride,mut ready_stride)=(seed,seed,seed);let mut callback=|_:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|*retirement||callback_stride.before_deadline(now,*original_deadline);let mut deadline=||*retirement||deadline_stride.before_deadline(now,*original_deadline);let mut ready=||*retirement||ready_stride.before_deadline(now,*original_deadline);let mut work=OriginalJobWorkRecipient::new(fuel_remaining,&mut ready).with_source(source);semio_framework_job_receiving::native_call_result(owner.retire(grant,&mut callback,&mut deadline,&mut work,&mut observed,witness,operation))
     }
@@ -423,10 +423,15 @@ impl<'a> StepContext<'a> {
         self.retained_policy.map_or(remaining,|(policy,start)|retained_min(remaining,retained_remaining(policy,retained_delta(current,start))))
     }
     pub fn with_retained_loan<R:Copy>(&mut self,requested:RetainedCloneGrant,run:impl FnOnce(&mut Self)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure>{
+        self.with_retained_loan_limit(Some(requested),run)
+    }
+    fn with_retained_loan_limit<R:Copy>(&mut self,requested:Option<RetainedCloneGrant>,run:impl FnOnce(&mut Self)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure>{
         let original=self.retained;let posted=retained_delta(self.retained_progress(),self.reserved_return_progress);
         if !posted.fits(original){return Err(ValueError::invariant("original retained loan recipient already exceeds its ceiling").into())}
-        let remaining=self.retained_grant();let ceiling=|paid:usize,wanted:usize,available:usize|paid.checked_add(wanted.min(available)).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"original retained loan ceiling overflow"));
-        let narrowed=RetainedCloneGrant{maximum_items:ceiling(posted.copied_items,requested.maximum_items,remaining.maximum_items)?,maximum_copy_bytes:ceiling(posted.copied_bytes,requested.maximum_copy_bytes,remaining.maximum_copy_bytes)?,maximum_capacity_bytes:ceiling(posted.retained_capacity_bytes,requested.maximum_capacity_bytes,remaining.maximum_capacity_bytes)?,maximum_release_bytes:ceiling(posted.released_bytes,requested.maximum_release_bytes,remaining.maximum_release_bytes)?,maximum_depth:requested.maximum_depth.min(remaining.maximum_depth)};
+        let available=self.retained_grant_at(posted,self.visible_source_remaining().map(|(grant,_)|grant));
+        let remaining=requested.map_or(available,|grant|grant.restricted_by(available));
+        let ceiling=|paid:usize,remaining:usize|paid.checked_add(remaining).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"original retained loan ceiling overflow"));
+        let narrowed=RetainedCloneGrant{maximum_items:ceiling(posted.copied_items,remaining.maximum_items)?,maximum_copy_bytes:ceiling(posted.copied_bytes,remaining.maximum_copy_bytes)?,maximum_capacity_bytes:ceiling(posted.retained_capacity_bytes,remaining.maximum_capacity_bytes)?,maximum_release_bytes:ceiling(posted.released_bytes,remaining.maximum_release_bytes)?,maximum_depth:remaining.maximum_depth};
         let restore=OriginalRetainedLoan{target:std::ptr::addr_of_mut!(*self),original,identity:OriginalRetainedLoanIdentity::capture(self)};self.retained=narrowed;let result=run(self);
         if restore.matches_original(){return result}
         replaced_context(result,"original retained loan callback replaced its initiating context".into())
@@ -445,7 +450,7 @@ impl<'a> StepContext<'a> {
     pub fn semantic_step_limit(&self) -> Option<u64> { self.semantic_step_limit }
 
     fn with_work_loan<R: Copy>(&mut self, requested_fuel: u64, absolute_deadline_us: u64, semantic_step_limit: Option<u64>, run: impl FnOnce(&mut Self) -> Result<R, OriginalTurnFailure>) -> Result<R, OriginalTurnFailure> {
-        self.with_retained_loan(self.retained_grant(),|cx|{
+        self.with_retained_loan_limit(None,|cx|{
             let fuel=cx.fuel_remaining;let deadline=cx.deadline_us;let loaned=cx.loan_deadline_us;let issued=requested_fuel.min(cx.fuel_remaining());cx.fuel_remaining=issued;cx.deadline_us=absolute_deadline_us.min(deadline);cx.loan_deadline_us=Some(loaned.map_or(absolute_deadline_us,|held|held.min(absolute_deadline_us)));
             let previous_step_limit = std::mem::replace(&mut cx.semantic_step_limit, semantic_step_limit);
             let restore=OriginalWorkLoan{target:std::ptr::addr_of_mut!(*cx),fuel,semantic_step_limit:previous_step_limit,deadline,loaned,issued,spent:cx.work_units_spent,reserved:cx.reserved_return_work,cancel:cx.original_cancel_token()as*const CancelToken as usize,identity:OriginalRetainedLoanIdentity::capture(cx)};let result=run(cx);

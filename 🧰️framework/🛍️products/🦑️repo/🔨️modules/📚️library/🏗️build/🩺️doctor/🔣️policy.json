@@ -32,22 +32,7 @@
     "swapOutWarnMegabytesPerSecond": 64,
     "loadPerCoreWarn": 2,
     "loadPerCoreError": 4,
-    "openFilesWarnPercent": 80,
-    "imagesWarn": 28,
-    "imagesError": 32
-  },
-  "diskArbitration": {
-    "listProbeSeconds": 10,
-    "inventorySeconds": 5,
-    "hungAgeSeconds": 120,
-    "hungProcessesWarn": 1,
-    "orphanImageHelpersWarn": 2,
-    "hungPrograms": [
-      "diskutil",
-      "hdiutil"
-    ],
-    "helperProgram": "diskimagesiod",
-    "recoveryCommand": "sudo killall diskarbitrationd"
+    "openFilesWarnPercent": 80
   },
   "eventDaemons": {
     "programs": [
@@ -59,6 +44,16 @@
     "rssErrorMegabytes": 8192,
     "cpuWarnPercent": 90,
     "recoveryCommand": "sudo killall"
+  },
+  "changeRate": {
+    "windowSeconds": 60,
+    "replicaFreshSeconds": 60,
+    "warnChangesPerMinute": 1200,
+    "walkEntries": 400000,
+    "walkMilliseconds": 8000,
+    "skipDirectories": [
+      ".git"
+    ]
   },
   "storage": {
     "freePercentWarn": 15,
@@ -145,8 +140,7 @@
       "\\bnx\\b",
       "\\bvitest\\b",
       "\\bbun test\\b",
-      "\\btsc\\b",
-      "\\bhdiutil\\b"
+      "\\btsc\\b"
     ],
     "exclude": [
       "\\brepo (dev )?mcp\\b",
@@ -196,53 +190,6 @@
       "safety": {
         "en": "Uses the registry's own liveness rule (process missing, or silent for five minutes); a folder goes only when its lease directory outside this checkout is gone and no living process is registered in it (directories inside the checkout may sit on a detached image and are never judged gone). The rows are diagnostics; no lease depends on them.",
         "de": "Verwendet die eigene Lebendigkeitsregel des Registers (Prozess fehlt oder fünf Minuten still); ein Ordner verschwindet nur, wenn sein Lease-Verzeichnis außerhalb dieses Arbeitsverzeichnisses nicht mehr existiert und kein lebender Prozess darin eingetragen ist (Verzeichnisse innerhalb des Arbeitsverzeichnisses können auf einem ausgehängten Image liegen und gelten nie als verschwunden). Die Zeilen sind Diagnose; keine Lease hängt von ihnen ab."
-      }
-    },
-    {
-      "id": "host-leaked-images",
-      "area": "host",
-      "rules": [
-        "host.images-many"
-      ],
-      "summary": {
-        "en": "Detach the disk images of dead test sandboxes, nested ones first, and remove the dead sandbox directories.",
-        "de": "Hängt die Disk-Images toter Test-Sandboxes aus, verschachtelte zuerst, und entfernt die toten Sandbox-Verzeichnisse."
-      },
-      "safety": {
-        "en": "Only images whose backing file lies in a sandbox directory .cache/test-sandbox/r<6 characters> whose owner process (pid and start time) does not exist; images of the checkout cache, of living sandboxes and foreign images are never touched, and a sandbox directory goes only when no image of it is still attached.",
-        "de": "Nur Images, deren Trägerdatei in einem Sandbox-Verzeichnis .cache/test-sandbox/r<6 Zeichen> liegt, dessen Besitzerprozess (pid und Startzeit) nicht existiert; Images des Checkout-Caches, lebender Sandboxes und fremde Images werden nie angetastet, und ein Sandbox-Verzeichnis verschwindet erst, wenn keines seiner Images mehr eingehängt ist."
-      }
-    },
-    {
-      "id": "storage-images",
-      "area": "storage",
-      "rules": [
-        "storage.image-detached",
-        "storage.image-detached-blocking",
-        "storage.image-misplaced"
-      ],
-      "summary": {
-        "en": "Attach the disk images that are detached (deleting a leftover sibling volume of a killed in-place kick first), and move the images that a killed reclaim left at a private scratch mount point back to their mount point.",
-        "de": "Hängt die ausgehängten Disk-Images ein (ein zurückgebliebenes Geschwister-Volume eines beendeten direkten Anstoßes wird zuvor gelöscht) und bringt Images, die ein beendeter Reclaim an einem privaten Scratch-Einhängepunkt zurückließ, an ihren Einhängepunkt zurück."
-      },
-      "safety": {
-        "en": "Only images of the declared cache partitions: the exclusive image lease is taken without waiting (a running reclaim or opener keeps the image and nothing changes), the stray mount is detached without force (a busy device refuses), the image attaches only at its own empty, unmounted mount point with owners on, and every target is derived again from the kernel inventory right before it is touched. Only macOS has attachable images; no data of the image is touched.",
-        "de": "Nur Images der deklarierten Cache-Partitionen: Die exklusive Image-Lease wird ohne Warten genommen (ein laufender Reclaim oder eine laufende Öffnung behält das Image und nichts ändert sich), der verirrte Einhängepunkt wird ohne Zwang ausgehängt (ein belegtes Gerät lehnt ab), das Image wird nur an seinem eigenen, leeren, nicht eingehängten Einhängepunkt mit Besitzern eingehängt und jedes Ziel wird unmittelbar vor dem Zugriff erneut aus dem Kernel-Inventar abgeleitet. Nur macOS hat einhängbare Images; Daten des Images werden nicht angetastet."
-      }
-    },
-    {
-      "id": "storage-grow",
-      "area": "storage",
-      "rules": [
-        "storage.image-below-need"
-      ],
-      "summary": {
-        "en": "Grow the disk images that are smaller than the declared need of this platform, in place, with progress and cancellation; a host without the free bytes is named unfit.",
-        "de": "Vergrößert die Disk-Images, die kleiner sind als der deklarierte Bedarf dieser Plattform, an Ort und Stelle, mit Fortschritt und Abbruch; ein Host ohne die freien Bytes wird als ungeeignet benannt."
-      },
-      "safety": {
-        "en": "Only images of the declared cache partitions: the exclusive image lease is taken without waiting (a running opener keeps the image and nothing changes), the image is detached only while idle and always attached again, the backing is stretched without writing a byte and no data of the image is touched.",
-        "de": "Nur Images der deklarierten Cache-Partitionen: Die exklusive Image-Lease wird ohne Warten genommen (eine laufende Öffnung behält das Image und nichts ändert sich), das Image wird nur im Leerlauf ausgehängt und immer wieder eingehängt, das Backing wird gestreckt, ohne ein Byte zu schreiben, und keine Daten des Images werden angetastet."
       }
     },
     {

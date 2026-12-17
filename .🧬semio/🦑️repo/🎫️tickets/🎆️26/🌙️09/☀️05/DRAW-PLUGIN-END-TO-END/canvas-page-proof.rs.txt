@@ -1,0 +1,110 @@
+use semio_framework_value::paged::PagedBytes;
+#[path = "resource.rs"] pub mod window_resource;
+include!("page-source.rs");
+include!("resource-cases.rs");
+
+#[test]
+fn paged_scene_matches_neutral_unicode_ranges_and_wire_witness() {
+    use window_resource::{WindowResource, WindowResourcePage, WindowResourceWitness};
+    for &(prefix, tail, cuts) in CASES {
+        let expected = "a".repeat(prefix) + tail;
+        let paged = PagedBytes::<{usize::MAX}>::try_from_slice(expected.as_bytes()).unwrap();
+        let resource = WindowResource::new("draw", "scene/layers/0", &expected).unwrap();
+        let mut witness = WindowResourceWitness::new(resource);
+        let mut assembled = String::new();
+        for (index, cut) in cuts.windows(2).enumerate() {
+            let page = WindowResourcePage { resource, index: (index+1) as u32 };
+            let range = page.text_range(paged.byte_len(), |at| paged.is_text_boundary(at)).unwrap();
+            assert_eq!(range, cut[0]..cut[1]);
+            assert_eq!(page.text(&expected), expected.get(range.clone()));
+            let text = paged.page_text(range).unwrap();
+            assert!(text.len() <= window_resource::WINDOW_RESOURCE_PAGE_BYTES + 3);
+            witness.accept(page, &text).unwrap();
+            assembled.push_str(&text);
+        }
+        assert_eq!(assembled, expected);
+        assert!(witness.next().is_none());
+    }
+}
+
+#[test]
+fn malformed_page_range_and_invalid_utf8_are_rejected() {
+    use window_resource::{WindowResource, WindowResourcePage};
+    let resource = WindowResource::new("draw", "scene/layers/0", "é").unwrap();
+    let page = WindowResourcePage { resource, index: 1 };
+    assert!(page.text_range(2, |_| false).is_none());
+    assert!(page.text_range(1, |_| true).is_none());
+    let invalid = PagedBytes::<{usize::MAX}>::try_from_slice(&[255, 0]).unwrap();
+    assert!(invalid.page_text(0..2).is_none());
+    assert!(invalid.page_text(0..3).is_none());
+}
+
+extern crate self as semio_plugin;
+extern crate self as semio_ui_contract;
+extern crate self as semio_s_artifact_draw_drawing_scene;
+#[path = "scene-identity.rs"] pub mod identity;
+pub trait ScenePageSegment {
+    fn start(&self) -> usize;
+    fn end(&self) -> usize;
+    fn digest(&self) -> u64;
+}
+pub fn canvas2d_borrowed_page_segment_limit() -> usize { 92 }
+
+#[path = "owned-lane.rs"] mod owned_lane;
+
+#[test]
+fn actual_paged_lane_authenticates_the_large_scene_with_small_reads() {
+    use semio_framework_value::{RetainedCloneGrant, RetainedCloneStep};
+    use semio_s_artifact_draw_drawing_scene::identity::SceneIdentity;
+    use window_resource::{WindowResource, WindowResourcePage, WindowResourceWitness, WINDOW_RESOURCE_MAX_BYTES};
+    let identity = SceneIdentity{instance:1,base:2,generation:3,revision:[4;32]};
+    let grant = RetainedCloneGrant { maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:16<<20,maximum_release_bytes:1<<20,maximum_depth:4096 };
+    let extent = 13_672_246;
+    let mut source = "a".repeat(WINDOW_RESOURCE_MAX_BYTES - 2);
+    source.push('🔑');
+    source.push_str(&"b".repeat(extent - source.len()));
+    let paged = PagedBytes::<{usize::MAX}>::try_from_slice(source.as_bytes()).unwrap();
+    let mut lane = owned_lane::OwnedLane::admit(identity, 23, paged, Vec::with_capacity(4), grant).unwrap_or_else(|_| panic!("lane admission refused")).0;
+    assert!(lane.view(identity,23).is_none());
+    let denied = lane.step(identity,23,1024,RetainedCloneGrant::default());
+    assert_eq!(denied.work,0);
+    assert!(matches!(denied.result,Ok(RetainedCloneStep::Progress(progress)) if progress == Default::default()));
+    let mut work = 0;
+    for _ in 0..30_000 {
+        let turn = lane.step(identity,23,1024,grant);
+        assert!(turn.work <= 1024);
+        work += turn.work;
+        if matches!(turn.result.unwrap(),RetainedCloneStep::Complete(_)) { break; }
+    }
+    assert!(lane.view(identity,24).is_none());
+    let view = lane.view(identity,23).unwrap();
+    assert_eq!(view.segments.len(),4);
+    assert_eq!(view.segments[0].end, WINDOW_RESOURCE_MAX_BYTES-2);
+    assert_eq!(work, (extent+4) as u128);
+    for segment in view.segments {
+        let expected = &source[segment.start..segment.end];
+        let resource = WindowResource::new("draw", "scene/layers/0", expected).unwrap();
+        assert_eq!(resource.digest,segment.digest);
+        let mut witness = WindowResourceWitness::new(resource);
+        for index in 1..=resource.pages() {
+            let page = WindowResourcePage{resource,index};
+            let relative = page.text_range(expected.len(),|offset| view.lane.is_text_boundary(segment.start+offset)).unwrap();
+            let text = view.lane.page_text(segment.start+relative.start..segment.start+relative.end).unwrap();
+            assert_eq!(Some(text.as_ref()),page.text(expected));
+            witness.accept(page,&text).unwrap();
+        }
+        assert!(witness.next().is_none());
+    }
+    let digest = view.digest;
+    let updated = SceneIdentity { generation: 4, revision: [5;32], ..identity };
+    let foreign = SceneIdentity { instance: 2, ..updated };
+    assert!(!lane.rebind(identity,24,updated,25));
+    assert!(!lane.rebind(identity,23,foreign,25));
+    assert!(lane.view(identity,23).is_some());
+    assert!(lane.rebind(identity,23,updated,25));
+    assert!(lane.view(identity,23).is_none());
+    assert_eq!(lane.view(updated,25).unwrap().digest,digest);
+    let (page_owner, segments) = lane.into_parts();
+    assert_eq!(page_owner.len(),extent);
+    assert_eq!(segments.len(),4);
+}

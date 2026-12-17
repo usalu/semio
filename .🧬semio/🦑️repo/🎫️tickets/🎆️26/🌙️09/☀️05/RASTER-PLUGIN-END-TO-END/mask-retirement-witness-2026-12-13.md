@@ -1,0 +1,5 @@
+# Mask Retirement Witness
+
+The compositing companion had 25 passing tests and one failing mask lease assertion. Cold retirement can release the last Arc backing and its mask byte allocation together, so the former per-turn equality against only the backing size missed that release. The witness now sums exact receipt releases and compares the total with the backing plus actual payload capacity for the final lease, or zero for an alias. Per-turn physical receipt equality, denied grants, weak lease behavior, and terminal ownership checks remain. No production code changed. The full companion rerun is pending.
+
+The next full run exposed a second stale assumption: an aliased lease has a zero-release cold quote, so a backing-size-minus-one grant still permits it to close. The refusal check now applies only to the sole owner and denies one byte from its actual quoted release. The alias must finish with zero released bytes. The weak case now funds each actual quoted frontier until the weak reference no longer upgrades, checks each physical receipt, then confirms dropping the weak reference releases the Arc backing. The full companion rerun remains pending.

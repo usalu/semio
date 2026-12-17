@@ -1,0 +1,6 @@
+{
+  "target": "accept-release-norms",
+  "command": "repo ./🔨️modules/📦️site/📜️script.ts accept-release-norms",
+  "browserDependency": "workspace:deps-browsers",
+  "stages": ["runBuildScript", "withPublishedPlayPagesV1", "verifyPlayPagesV1", "runHeldNormRoutesV1"]
+}

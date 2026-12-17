@@ -177,42 +177,42 @@ fn resize_and_narrow_vectors_apply_and_invert() {
 /// 🎛️ The default solver equals the engine's own default; every other combination maps field for field.
 #[test]
 fn the_solver_maps_to_the_engine_job_config_field_for_field() {
-    use crate::schema::snapshot::{BitmapHeuristic, BitmapRestart, BitmapRestartKind, BitmapSolver};
+    use crate::schema::snapshot::{BitmapRestart, BitmapSolver};
     use semio_s_plugin_wfc_engine::job::{ObserveHeuristic, RestartSchedule, WfcJobConfig};
     assert_eq!(BitmapSolver::default().job_config(), WfcJobConfig::default());
     let restart = |kind, base, factor| BitmapRestart { kind, base, factor };
     let solver = |heuristic, max_backtracks, restart, max_attempts| BitmapSolver { heuristic, max_backtracks, restart, max_attempts };
-    let config = solver(BitmapHeuristic::Mrv, Some(0), restart(BitmapRestartKind::Fixed, Some(9), None), 4).job_config();
+    let config = solver("mrv".into(), Some(0), restart("fixed".into(), Some(9), None), 4).job_config();
     assert_eq!((config.heuristic, config.max_backtracks, config.restart, config.max_attempts), (ObserveHeuristic::Mrv, Some(0), RestartSchedule::Fixed(9), 4));
-    let config = solver(BitmapHeuristic::Scanline, None, restart(BitmapRestartKind::Luby, Some(3), None), 1).job_config();
+    let config = solver("scanline".into(), None, restart("luby".into(), Some(3), None), 1).job_config();
     assert_eq!((config.heuristic, config.restart), (ObserveHeuristic::Scanline, RestartSchedule::Luby(3)));
-    let config = solver(BitmapHeuristic::WeightedEntropy, Some(u64::MAX), restart(BitmapRestartKind::Geometric, Some(4), Some(1.5)), u32::MAX).job_config();
+    let config = solver("weighted-entropy".into(), Some(u64::MAX), restart("geometric".into(), Some(4), Some(1.5)), u32::MAX).job_config();
     assert_eq!((config.heuristic, config.max_backtracks, config.restart, config.max_attempts), (ObserveHeuristic::WeightedEntropy, Some(u64::MAX), RestartSchedule::Geometric { base: 4, factor: 1.5 }, u32::MAX));
 }
 
 /// 🎛️ Every refused solver is fatal and leaves the document alone, every accepted one applies and inverts, an identical one is a no-op.
 #[test]
 fn the_solver_mutation_validates_applies_inverts_and_reports_a_no_op() {
-    use crate::schema::snapshot::{BitmapHeuristic, BitmapRestart, BitmapRestartKind, BitmapSolver};
+    use crate::schema::snapshot::{BitmapRestart, BitmapSolver};
     let base = scene();
-    let never = BitmapRestart { kind: BitmapRestartKind::Never, base: None, factor: None };
-    let accepted = BitmapSolver { heuristic: BitmapHeuristic::Mrv, max_backtracks: Some(50), restart: BitmapRestart { kind: BitmapRestartKind::Geometric, base: Some(4), factor: Some(1.5) }, max_attempts: 3 };
+    let never = BitmapRestart { kind: "never".into(), base: None, factor: None };
+    let accepted = BitmapSolver { heuristic: "mrv".into(), max_backtracks: Some(50), restart: BitmapRestart { kind: "geometric".into(), base: Some(4), factor: Some(1.5) }, max_attempts: 3 };
     let refused = [
         BitmapSolver { max_attempts: 0, ..BitmapSolver::default() },
         BitmapSolver { restart: BitmapRestart { base: Some(2), ..never }, ..BitmapSolver::default() },
-        BitmapSolver { restart: BitmapRestart { kind: BitmapRestartKind::Fixed, base: None, factor: None }, ..BitmapSolver::default() },
-        BitmapSolver { restart: BitmapRestart { kind: BitmapRestartKind::Fixed, base: Some(0), factor: None }, ..BitmapSolver::default() },
-        BitmapSolver { restart: BitmapRestart { kind: BitmapRestartKind::Luby, base: Some(2), factor: Some(2.0) }, ..BitmapSolver::default() },
-        BitmapSolver { restart: BitmapRestart { kind: BitmapRestartKind::Geometric, base: Some(2), factor: None }, ..BitmapSolver::default() },
-        BitmapSolver { restart: BitmapRestart { kind: BitmapRestartKind::Geometric, base: Some(2), factor: Some(1.0) }, ..BitmapSolver::default() },
-        BitmapSolver { restart: BitmapRestart { kind: BitmapRestartKind::Geometric, base: Some(2), factor: Some(f64::INFINITY) }, ..BitmapSolver::default() },
-        BitmapSolver { restart: BitmapRestart { kind: BitmapRestartKind::Geometric, base: Some(2), factor: Some(f64::NAN) }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: "fixed".into(), base: None, factor: None }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: "fixed".into(), base: Some(0), factor: None }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: "luby".into(), base: Some(2), factor: Some(2.0) }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: "geometric".into(), base: Some(2), factor: None }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: "geometric".into(), base: Some(2), factor: Some(1.0) }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: "geometric".into(), base: Some(2), factor: Some(f64::INFINITY) }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: "geometric".into(), base: Some(2), factor: Some(f64::NAN) }, ..BitmapSolver::default() },
     ];
     for solver in refused {
-        let outcome = <BitmapMutation as ColdMutation<BitmapSnapshot>>::diff(&change_solver(solver), &base);
+        let outcome = <BitmapMutation as ColdMutation<BitmapSnapshot>>::diff(&change_solver(solver.clone()), &base);
         assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.invariant"), "{solver:?}");
     }
-    let mutation = change_solver(accepted);
+    let mutation = change_solver(accepted.clone());
     let after = vcs::apply_mutation(&base, &mutation).expect("applies").0;
     assert_eq!(after.solver, accepted);
     let mut restored = after.clone();
@@ -222,4 +222,14 @@ fn the_solver_mutation_validates_applies_inverts_and_reports_a_no_op() {
     assert_eq!(restored, base);
     let outcome = <BitmapMutation as ColdMutation<BitmapSnapshot>>::diff(&change_solver(BitmapSolver::default()), &base);
     assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.no-op"));
+}
+
+#[test]
+fn solver_text_rejects_unknown_tokens() {
+    let op = change_solver(crate::schema::snapshot::BitmapSolver::default());
+    let text = crate::standards::v1::subsets::any::io::text::mutations::print_op(&op);
+    assert!(text.contains("weighted-entropy"));
+    assert_eq!(crate::standards::v1::subsets::any::io::text::mutations::parse_op(&text).unwrap(), op);
+    assert!(crate::standards::v1::subsets::any::io::text::mutations::parse_op(&text.replace("weighted-entropy", "unknown-heuristic")).is_err());
+    assert!(crate::standards::v1::subsets::any::io::text::mutations::parse_op(&text.replace("never", "unknown-restart")).is_err());
 }

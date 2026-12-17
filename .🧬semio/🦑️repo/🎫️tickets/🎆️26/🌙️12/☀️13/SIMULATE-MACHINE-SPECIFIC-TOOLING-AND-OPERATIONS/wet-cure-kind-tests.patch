@@ -1,0 +1,11 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs	
+@@ -243,6 +243,7 @@
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::Cut => "cut",
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::Drill => "drill",
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::Attach => "attach",
++            semio_s_artifact_process_process3d_model::snapshot::MeasureKind::WetCure => "wetCure",
+         };
+         assert_eq!(step.measure.kind_slug(), expected, "step {} measure matches its capability's recipe kind", step.id);
+     }

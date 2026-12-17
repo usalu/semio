@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "kind": "regular",
+      "hit": true
+    },
+    {
+      "kind": "missing",
+      "hit": false
+    },
+    {
+      "kind": "directory",
+      "hit": false
+    },
+    {
+      "kind": "symlink",
+      "hit": false
+    }
+  ]
+}

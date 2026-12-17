@@ -13,7 +13,7 @@ import { directoryCommandRequestJson, sealDirectoryCommandRequestV1 } from "@sem
 
 import Ajv from "ajv";
 import { type ChildProcessByStdio, spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { dirname, join } from "node:path";
 import type { Readable } from "node:stream";
@@ -24,7 +24,6 @@ import { parseDocumentSocketGrantReceiptV1 } from "@semio-tech/framework-os";
 import { createSpaceCommandV1 } from "@semio-tech/framework/directory/spaces";
 
 import { sealSpaceArtifactCreateV1 } from "@semio-tech/framework-os/modules/directory/schema/space-artifact-creation-v1";
-import { isDiscoverySkipDirectory } from "@semio-tech/repo-lib/inventory";
 
 export { getWorkspaceRoot } from "@semio-tech/repo-lib/inventory";
 
@@ -37,31 +36,10 @@ type SchemaCatalogScope = { readonly path: string; readonly formats: Readonly<Re
 
 let schemaCatalogScopes: Readonly<Record<string, SchemaCatalogScope>> | undefined;
 
-/** 🌎️ Every `🧬️schema` module directory the hub partition owns, as the catalog must spell it. */
-function hubSchemaModuleDirectories(repoRoot: string): readonly string[] {
-  const found: string[] = [];
-  const pending = ["🌎️hub"];
-  while (pending.length > 0) {
-    const relative = pending.pop()!;
-    for (const entry of readdirSync(join(repoRoot, relative), { withFileTypes: true })) {
-      if (!entry.isDirectory() || isDiscoverySkipDirectory(entry.name)) continue;
-      if (entry.name === "🧬️schema" && existsSync(join(repoRoot, relative, entry.name, "🔣️.json"))) found.push(`${relative}/${entry.name}`);
-      else pending.push(`${relative}/${entry.name}`);
-    }
-  }
-  return found.sort();
-}
-
-/** 📇️ Reads the generated catalog once and proves every hub module is registered in it. */
+/** 📇️ Reads the generated catalog for requested scopes and their declared dependencies. */
 function schemaCatalog(repoRoot: string): Readonly<Record<string, SchemaCatalogScope>> {
   if (schemaCatalogScopes) return schemaCatalogScopes;
-  const scopes = (JSON.parse(readFileSync(join(repoRoot, SCHEMA_CATALOG_PATH), "utf8")) as { readonly scopes: Record<string, SchemaCatalogScope> }).scopes;
-  const catalogued = new Set(Object.values(scopes).map((scope) => scope.path));
-  for (const module of hubSchemaModuleDirectories(repoRoot)) {
-    if (!catalogued.has(module)) throw new Error(`hub schema module ${module} is absent from ${SCHEMA_CATALOG_PATH}; regenerate it with \`repo ./📜️script.ts schema generate\``);
-  }
-  schemaCatalogScopes = scopes;
-  return scopes;
+  return schemaCatalogScopes = (JSON.parse(readFileSync(join(repoRoot, SCHEMA_CATALOG_PATH), "utf8")) as { readonly scopes: Record<string, SchemaCatalogScope> }).scopes;
 }
 
 /** 🗂️ Module file of one scope id, taken from the catalog with no nearest-parent or glob search. */

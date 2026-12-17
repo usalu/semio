@@ -32,11 +32,11 @@ export function rootDevPlaygroundRequestV1(argv: readonly string[]): PlaygroundS
   return Object.freeze(request as PlaygroundServeRequestV1);
 }
 
-/** 📬️ Returns the held CAD child argv without the parent-verified emitter pin, or undefined when the request is no digest-cut CAD request.
+/** 📬️ Returns the held child argv without the parent-verified emitter pin, or undefined for other requests.
  * @see ../🧬️schema/🔣️.json */
 export function rootDevPlaygroundPreparedChildV1(argv: readonly string[]): readonly string[] | undefined {
   const request = rootDevPlaygroundRequestV1(argv);
-  if (request === null || request.variant !== "cad" || request.sourceCutDigest === undefined || request.publishedEmitter === undefined) return undefined;
+  if (request === null || !["bim","cad","stdio-pdf-1-7"].includes(request.variant) || request.sourceCutDigest === undefined || request.publishedEmitter === undefined) return undefined;
   const { publishedEmitterFlag } = schema.$defs.PlaygroundProtocol.const, at = argv.indexOf(publishedEmitterFlag);
   return Object.freeze([...argv.slice(0, at), ...argv.slice(at + 2)]);
 }

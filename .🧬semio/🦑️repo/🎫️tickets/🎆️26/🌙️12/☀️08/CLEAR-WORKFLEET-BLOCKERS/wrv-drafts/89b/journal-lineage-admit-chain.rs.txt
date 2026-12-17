@@ -1,0 +1,44 @@
+// DRAFT (wrv): insert into 📒️journal/🧬️lineage/🦀️.rs after `admit`, replacing the Kind::Reassert line in `admit` and its 2 tests by the echo rule below once TS twin agrees.
+// Open point: the TS twin admitV1 and the oracle say `reassert -> echo` for any head; the restore marker over a DELETED head (head None) must be admitted (base == head == None). Rule here: echo only while the head has content. Fix TS/oracle/vectors the same way (add a vector `restore-over-delete`).
+
+/// 🧱️ How many admitted contents of a path the admission rule remembers (newest first); a base older than that is foreign.
+pub const CHAIN: usize = 16;
+
+/// 🪪️ One content event of one path as the admission rule sees it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AdmissionEvent { pub hlc: String, pub sha256: Option<String>, pub base: Option<String>, pub reassert: bool }
+
+/// 🚦️ What the admission rule decides for one event.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Verdict { Admitted, Noop, Echo, StaleBase, ForeignBase, NoBase }
+
+impl Verdict {
+    /// 🔤️ The word of the schema `AdmissionVerdict`.
+    pub fn word(self) -> &'static str { match self { Verdict::Admitted => "admitted", Verdict::Noop => "noop", Verdict::Echo => "echo", Verdict::StaleBase => "stale-base", Verdict::ForeignBase => "foreign-base", Verdict::NoBase => "no-base" } }
+}
+
+/// 📒️ The decisions over the events of one path with the head and the chain they leave (newest first).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Admission { pub verdicts: Vec<(String, Verdict)>, pub head: Option<String>, pub chain: Vec<String> }
+
+/// 🤝️ Compare-and-swap by ancestry as a pure function of the events of one path in hlc order (twin of `admitV1` in `../../🔁️replica/⚖️clash/🟦️.ts`). A put whose base is the head is an intended edit, whatever its bytes.
+/// @see ../../🔁️replica/⚖️clash/🧪️tests/🧫️fixtures/🔣️.json `admission`
+pub fn admit_chain(events: &[AdmissionEvent]) -> Admission {
+    let mut order: Vec<&AdmissionEvent> = events.iter().collect();
+    order.sort_by(|left, right| left.hlc.cmp(&right.hlc));
+    let (mut head, mut chain, mut verdicts): (Option<String>, Vec<String>, Vec<(String, Verdict)>) = (None, Vec::new(), Vec::new());
+    for event in order {
+        let verdict = if event.sha256 == head { Verdict::Noop }
+            else if event.reassert && head.is_some() { Verdict::Echo }
+            else if event.base == head {
+                head = event.sha256.clone();
+                if let Some(content) = &event.sha256 { chain.retain(|item| item != content); chain.insert(0, content.clone()); chain.truncate(CHAIN); }
+                Verdict::Admitted
+            }
+            else if event.base.is_none() { Verdict::NoBase }
+            else if event.base.as_ref().is_some_and(|base| chain.contains(base)) { Verdict::StaleBase }
+            else { Verdict::ForeignBase };
+        verdicts.push((event.hlc.clone(), verdict));
+    }
+    Admission { verdicts, head, chain }
+}

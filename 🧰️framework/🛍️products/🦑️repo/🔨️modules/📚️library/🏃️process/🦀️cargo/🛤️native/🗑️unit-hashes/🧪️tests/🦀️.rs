@@ -61,7 +61,7 @@ fn gc_arguments_are_claimed_as_the_schema_vectors_say() {
     let _serial = serial();
     for row in fixture("cli.json")["parse"].as_array().unwrap() {
         let args: Vec<String> = row["args"].as_array().unwrap().iter().map(|word| word.as_str().unwrap().to_owned()).collect();
-        let got = match parse(&args) { None => Value::Null, Some(Err(())) => json!("mixed"), Some(Ok(request)) => json!({"dryRun": request.dry_run, "only": request.only, "reclaimBytes": request.reclaim_bytes, "bytes": request.bytes, "store": request.store, "flow": request.flow.map(|flow| json!({"image": flow.image, "mount": flow.mount})), "sample": request.sample}) };
+        let got = match parse(&args) { None => Value::Null, Some(Err(())) => json!("mixed"), Some(Ok(request)) => json!({"dryRun": request.dry_run, "only": request.only, "reclaimBytes": request.reclaim_bytes, "bytes": request.bytes, "store": request.store, "request": request.request, "sample": request.sample}) };
         assert_eq!(got, row["expect"], "{}", row["name"]);
     }
 }
@@ -672,7 +672,6 @@ struct Stage {
     free: Cell<u64>,
     clock: Cell<u64>,
     collected: Cell<u32>,
-    kicks: Cell<u32>,
     polls: Cell<u32>,
     demands: std::cell::RefCell<Vec<u64>>,
     lines: std::cell::RefCell<Vec<String>>,
@@ -684,7 +683,7 @@ impl Stage {
         let top = scratch(name);
         let root = top.join("m").join("u");
         std::fs::create_dir_all(reclaim::directory(&root)).unwrap();
-        Stage { root, free: Cell::new(free), clock: Cell::new(1_000_000), collected: Cell::new(0), kicks: Cell::new(0), polls: Cell::new(0), demands: Default::default(), lines: Default::default(), released: Default::default() }
+        Stage { root, free: Cell::new(free), clock: Cell::new(1_000_000), collected: Cell::new(0), polls: Cell::new(0), demands: Default::default(), lines: Default::default(), released: Default::default() }
     }
     fn facts(&self) -> reclaim::Facts { reclaim::Facts { volume_bytes: 96 * GIB, free_bytes: self.free.get(), unmeasured: false } }
     fn guard(&self) -> Option<Box<dyn std::any::Any>> { Some(Box::new(Guard(self.released.clone()))) }
@@ -692,7 +691,7 @@ impl Stage {
     fn done(self) { std::fs::remove_dir_all(self.root.parent().unwrap().parent().unwrap()).unwrap(); }
 }
 
-fn flow(stage: &Stage, language: &str, sleep: &dyn Fn(u64), claim: &dyn Fn(&Path) -> Option<Box<dyn std::any::Any>>, collect: &dyn Fn(u64, &dyn Fn(&str, usize, usize)) -> u64, kick: &dyn Fn(), cancelled: &dyn Fn() -> bool) -> Result<reclaim::Result, reclaim::Cancelled> {
+fn flow(stage: &Stage, language: &str, sleep: &dyn Fn(u64), claim: &dyn Fn(&Path) -> Option<Box<dyn std::any::Any>>, collect: &dyn Fn(u64, &dyn Fn(&str, usize, usize)) -> u64, cancelled: &dyn Fn() -> bool) -> Result<reclaim::Result, reclaim::Cancelled> {
     let ports = reclaim::Ports {
         measure: &|| stage.facts(),
         now: &|| stage.clock.get(),
@@ -700,7 +699,6 @@ fn flow(stage: &Stage, language: &str, sleep: &dyn Fn(u64), claim: &dyn Fn(&Path
         claim,
         holder: &|_| Some(lanes::HolderInfo { pid: 30496, at_ms: Some(1000), command: Some("script.ts cargo test --manifest-path x".to_owned()) }),
         collect,
-        kick,
         cancelled,
         report: &|line| stage.lines.borrow_mut().push(line.to_owned()),
     };
@@ -708,7 +706,7 @@ fn flow(stage: &Stage, language: &str, sleep: &dyn Fn(u64), claim: &dyn Fn(&Path
 }
 
 fn plain(stage: &Stage, language: &str, logical: u64, gained: u64) -> Result<reclaim::Result, reclaim::Cancelled> {
-    flow(stage, language, &|_| {}, &|_| stage.guard(), &|demand, progress| { stage.demands.borrow_mut().push(demand); stage.collected.set(stage.collected.get() + 1); progress("units:remove", 1, 3); stage.free.set(stage.free.get() + gained); logical }, &|| stage.kicks.set(stage.kicks.get() + 1), &|| false)
+    flow(stage, language, &|_| {}, &|_| stage.guard(), &|demand, progress| { stage.demands.borrow_mut().push(demand); stage.collected.set(stage.collected.get() + 1); progress("units:remove", 1, 3); stage.free.set(stage.free.get() + gained); logical }, &|| false)
 }
 
 #[test]
@@ -745,7 +743,7 @@ fn followers_cool_join_or_cancel_as_the_vectors_and_the_sqlite_oracle_say() {
         let outcome = flow(&stage, "en",
             &|_| { std::fs::write(locks.join(policy()["reclaim"]["stampFile"].as_str().unwrap()), (stage.clock.get() - age).to_string()).unwrap(); stage.free.set(if restored { 30 * GIB } else { row["availableAfterWaitGiB"].as_u64().unwrap_or(1) * GIB }); taken.set(false); },
             &|_| if taken.get() { None } else { if cancelled { stopped.set(true); } stage.guard() },
-            &|_, _| { stage.collected.set(stage.collected.get() + 1); 0 }, &|| {}, &|| stopped.get());
+            &|_, _| { stage.collected.set(stage.collected.get() + 1); 0 }, &|| stopped.get());
         let name = match outcome { Ok(done) => done.outcome.name(), Err(_) => "cancelled" };
         let actual = json!({"outcome": name, "collections": stage.collected.get(), "releases": stage.released.get()});
         let declared = json!({"outcome": row["outcome"], "collections": row["collections"], "releases": row["releases"]});
@@ -776,35 +774,14 @@ fn below_the_soft_threshold_the_reclaim_runs_once_for_the_demand_in_both_languag
 }
 
 #[test]
-fn the_kick_follows_every_logical_removal_even_when_the_host_free_space_is_unchanged_and_never_a_zero_one() {
-    for row in fixture("reclaim.json")["kicks"].as_array().unwrap() {
-        let stage = Stage::new("kick", GIB);
-        let result = plain(&stage, "en", row["logicalBytes"].as_u64().unwrap(), 0).unwrap();
-        assert_eq!((result.outcome, stage.kicks.get() as u64), (reclaim::Outcome::Nothing, row["kicks"].as_u64().unwrap()), "{}", row["name"]);
-        stage.done();
-    }
-    let stage = Stage::new("kick-order", 2 * GIB);
-    let order = std::cell::RefCell::new(Vec::new());
-    let result = flow(&stage, "en", &|_| {}, &|_| stage.guard(), &|_, _| { order.borrow_mut().push("collect"); 1 }, &|| { order.borrow_mut().push("kick"); stage.free.set(25 * GIB); }, &|| false).unwrap();
-    assert_eq!((order.into_inner(), result.freed_bytes), (vec!["collect", "kick"], 23 * GIB));
-    stage.done();
-    let stage = Stage::new("kick-cancel", 2 * GIB);
-    let stopped = Cell::new(false);
-    let result = flow(&stage, "en", &|_| {}, &|_| stage.guard(), &|_, _| { stopped.set(true); 0 }, &|| stage.kicks.set(stage.kicks.get() + 1), &|| stopped.get());
-    assert_eq!((result, stage.kicks.get(), stage.released.get()), (Err(reclaim::Cancelled), 0, 1));
-    assert!(stage.text().contains(&say("reclaimCancelled", "en", &[])));
-    stage.done();
-}
-
-#[test]
 fn another_process_reclaim_is_joined_a_reclaim_that_freed_nothing_cools_and_the_claim_is_always_released() {
     let stage = Stage::new("join", GIB);
-    let result = flow(&stage, "en", &|_| { stage.polls.set(stage.polls.get() + 1); if stage.polls.get() == 3 { stage.free.set(30 * GIB); } }, &|_| None, &|_, _| { stage.collected.set(1); 0 }, &|| {}, &|| false).unwrap();
+    let result = flow(&stage, "en", &|_| { stage.polls.set(stage.polls.get() + 1); if stage.polls.get() == 3 { stage.free.set(30 * GIB); } }, &|_| None, &|_, _| { stage.collected.set(1); 0 }, &|| false).unwrap();
     assert_eq!((result.outcome, stage.collected.get(), stage.polls.get()), (reclaim::Outcome::Joined, 0, 3));
     assert_eq!(stage.lines.borrow().iter().filter(|line| line.contains("already reclaiming")).count(), 1);
     stage.free.set(GIB);
     let taken = Cell::new(true);
-    let later = flow(&stage, "en", &|_| taken.set(false), &|_| if taken.get() { None } else { stage.guard() }, &|_, _| { stage.collected.set(1); stage.free.set(30 * GIB); 1 }, &|| {}, &|| false).unwrap();
+    let later = flow(&stage, "en", &|_| taken.set(false), &|_| if taken.get() { None } else { stage.guard() }, &|_, _| { stage.collected.set(1); stage.free.set(30 * GIB); 1 }, &|| false).unwrap();
     assert_eq!((later.outcome, stage.collected.get(), stage.released.get()), (reclaim::Outcome::Reclaimed, 1, 1));
     stage.done();
     let stage = Stage::new("cool", GIB);
@@ -825,7 +802,7 @@ fn a_waiter_is_bounded_it_names_the_holder_and_its_phase_and_proceeds_when_the_i
     let locks = reclaim::directory(&stage.root);
     std::fs::write(locks.join("rust-image-reclaim.phase"), json!({"pid": 30496, "phase": "units:scan", "atMs": 1000}).to_string()).unwrap();
     let start = stage.clock.get();
-    let stuck = flow(&stage, "en", &|ms| stage.clock.set(stage.clock.get() + ms * 40), &|_| None, &|_, _| { stage.collected.set(1); 0 }, &|| {}, &|| false).unwrap();
+    let stuck = flow(&stage, "en", &|ms| stage.clock.set(stage.clock.get() + ms * 40), &|_| None, &|_, _| { stage.collected.set(1); 0 }, &|| false).unwrap();
     assert_eq!((stuck.outcome, stage.collected.get()), (reclaim::Outcome::Proceeded, 0));
     assert!(stage.clock.get() - start >= policy()["reclaim"]["joinMaximumMilliseconds"].as_u64().unwrap());
     let waiting = stage.lines.borrow().iter().find(|line| line.contains("already reclaiming")).cloned().unwrap();
@@ -833,7 +810,7 @@ fn a_waiter_is_bounded_it_names_the_holder_and_its_phase_and_proceeds_when_the_i
     assert!(stage.text().contains("wait limit is reached"));
     stage.lines.borrow_mut().clear();
     stage.free.set(8 * GIB);
-    let roomy = flow(&stage, "de", &|_| {}, &|_| None, &|_, _| 0, &|| {}, &|| false).unwrap();
+    let roomy = flow(&stage, "de", &|_| {}, &|_| None, &|_, _| 0, &|| false).unwrap();
     assert_eq!(roomy.outcome, reclaim::Outcome::Proceeded);
     assert!(stage.text().contains("PID 30496") && stage.text().contains("Phase units:scan") && stage.text().contains("das Image hat Platz"));
     stage.done();
@@ -844,7 +821,7 @@ fn a_reclaim_that_leaves_the_image_due_is_not_started_again_within_the_cooldown_
     let stage = Stage::new("stamp", GIB);
     let locks = reclaim::directory(&stage.root);
     let phase = std::cell::RefCell::new(None);
-    let first = flow(&stage, "en", &|_| {}, &|_| stage.guard(), &|_, progress| { stage.collected.set(stage.collected.get() + 1); progress("units:scan", 1, 2); *phase.borrow_mut() = reclaim::read_phase(&locks).map(|row| row.phase); 0 }, &|| {}, &|| false).unwrap();
+    let first = flow(&stage, "en", &|_| {}, &|_| stage.guard(), &|_, progress| { stage.collected.set(stage.collected.get() + 1); progress("units:scan", 1, 2); *phase.borrow_mut() = reclaim::read_phase(&locks).map(|row| row.phase); 0 }, &|| false).unwrap();
     assert_eq!((first.outcome, phase.borrow().clone()), (reclaim::Outcome::Nothing, Some("units:scan".to_owned())));
     assert!(reclaim::read_stamp(&locks).is_some());
     stage.free.set(2 * GIB);
@@ -856,160 +833,6 @@ fn a_reclaim_that_leaves_the_image_due_is_not_started_again_within_the_cooldown_
     stage.done();
 }
 
-#[test]
-fn the_kick_ports_run_the_scripted_commands_of_the_corpus_and_settle() {
-    for script in fixture("kick.json")["scripts"].as_array().unwrap() {
-        let outputs: BTreeMap<String, Vec<String>> = serde_json::from_value(script["outputs"].clone()).unwrap();
-        let log = std::cell::RefCell::new(Vec::new());
-        let run = kick::scripted(&outputs, &log);
-        let (image, mount) = (Path::new(script["image"].as_str().unwrap()), Path::new("/cache/r/m"));
-        let progress = std::cell::RefCell::new(Vec::new());
-        let hooks = kick::Hooks { cancelled: &|| false, progress: &|done, _| progress.borrow_mut().push(done), sleep: &|_| {} };
-        let five = |_: &Path| 5u64;
-        let outcome = if script["platform"] == "darwin" {
-            let mut port = kick::Darwin::new(image, mount, &run, &run);
-            port.allocated = Some(&five);
-            kick::kick(&mut port, &hooks)
-        } else { kick::kick(&mut kick::Linux { image: image.to_owned(), mount_point: mount.to_owned(), run: &run, allocated: Some(&five) }, &hooks) }.unwrap();
-        assert!(outcome.settled, "{}", script["name"]);
-        assert_eq!(*progress.borrow(), vec![0, 1, 2, 3]);
-        let lines = log.borrow().clone();
-        let scratch = lines.iter().find_map(|line| line.split(' ').find(|word| word.contains("semio-kick-")).map(str::to_owned));
-        let seen: Vec<String> = lines.iter().map(|line| scratch.as_ref().map_or(line.clone(), |path| line.replace(path.as_str(), "<scratch>"))).collect();
-        assert_eq!(json!(seen), script["expected"], "{}", script["name"]);
-    }
-}
-
-#[test]
-fn the_kick_settles_stops_at_its_bound_retains_both_failures_and_judges_the_canary() {
-    const MIB: u64 = 1 << 20;
-    struct Fake { sizes: Vec<u64>, reads: Cell<usize>, log: Vec<&'static str>, fail: bool, canary: Option<kick::Canary> }
-    impl kick::Port for Fake {
-        fn ensure(&mut self) -> std::result::Result<(), String> { self.log.push("ensure"); Ok(()) }
-        fn kick(&mut self) -> std::result::Result<(), String> { self.log.push("kick"); if self.fail { Err("kick failed".into()) } else { Ok(()) } }
-        fn allocated(&self) -> u64 { let at = self.reads.get(); self.reads.set(at + 1); self.sizes[at.min(self.sizes.len() - 1)] }
-        fn dispose(&mut self) -> std::result::Result<(), String> { self.log.push("dispose"); if self.fail { Err("dispose failed".into()) } else { Ok(()) } }
-        fn canary(&self) -> Option<kick::Canary> { self.canary }
-    }
-    let fake = |sizes: Vec<u64>, canary: Option<kick::Canary>| Fake { sizes, reads: Cell::new(0), log: Vec::new(), fail: false, canary };
-    let hooks = kick::Hooks { cancelled: &|| false, progress: &|_, _| {}, sleep: &|_| {} };
-    let mut port = fake(vec![900, 900, 500, 300, 300, 300, 300, 300], None);
-    assert_eq!(kick::kick(&mut port, &hooks).unwrap(), kick::Outcome { before_bytes: 900, after_bytes: 300, settled: true, effective: true, canary_bytes: None, canary_returned_bytes: None });
-    assert_eq!(port.log, vec!["ensure", "kick", "dispose"]);
-    let slept = Cell::new(0u64);
-    let counting = kick::Hooks { cancelled: &|| false, progress: &|_, _| {}, sleep: &|_| slept.set(slept.get() + 1) };
-    let size = Cell::new(100_000u64);
-    struct Shrinking<'a>(&'a Cell<u64>);
-    impl kick::Port for Shrinking<'_> { fn ensure(&mut self) -> std::result::Result<(), String> { Ok(()) } fn kick(&mut self) -> std::result::Result<(), String> { Ok(()) } fn allocated(&self) -> u64 { self.0.set(self.0.get() - 1); self.0.get() } fn dispose(&mut self) -> std::result::Result<(), String> { Ok(()) } }
-    assert!(!kick::kick(&mut Shrinking(&size), &counting).unwrap().settled);
-    assert_eq!(slept.get(), policy()["kick"]["maximumSettleMilliseconds"].as_u64().unwrap() / policy()["kick"]["settlePollMilliseconds"].as_u64().unwrap());
-    let polls = Cell::new(0);
-    let stopping = kick::Hooks { cancelled: &|| { polls.set(polls.get() + 1); polls.get() > 3 }, progress: &|_, _| {}, sleep: &|_| {} };
-    let mut cancelled = fake(vec![5, 4, 3, 2, 1, 0], None);
-    assert_eq!(kick::kick(&mut cancelled, &stopping), Err(kick::Failure::Cancelled));
-    assert_eq!(cancelled.log.last(), Some(&"dispose"));
-    let mut failing = fake(vec![1], None);
-    failing.fail = true;
-    assert_eq!(kick::kick(&mut failing, &hooks), Err(kick::Failure::Failed(vec!["kick failed".into(), "dispose failed".into()])));
-    assert_eq!(kick::returned_bytes(1000 * MIB, &[1000 * MIB - 128 * MIB]), 128 * MIB);
-    assert_eq!(kick::returned_bytes(1000 * MIB, &[1030 * MIB, 1060 * MIB, 800 * MIB, 830 * MIB]), 260 * MIB);
-    assert_eq!(kick::returned_bytes(1000 * MIB, &[1100 * MIB, 1200 * MIB]), 0);
-    assert!(kick::canary_returned(256 * MIB, 128 * MIB) && !kick::canary_returned(256 * MIB, 127 * MIB));
-    let canary = |after: u64| Some(kick::Canary { bytes: 256 * MIB, allocated_after_write: after });
-    let busy = kick::kick(&mut fake([900, 930, 960, 700, 730, 760, 790, 820].map(|row| row * MIB).to_vec(), canary(900 * MIB)), &hooks).unwrap();
-    assert_eq!((busy.effective, busy.canary_returned_bytes), (true, Some(260 * MIB)));
-    let stuck = kick::kick(&mut fake(vec![900 * MIB; 5], canary(910 * MIB)), &hooks).unwrap();
-    assert_eq!((stuck.effective, stuck.canary_returned_bytes), (false, Some(10 * MIB)));
-    assert!(kick::kick(&mut fake(vec![900 * MIB; 5], canary(1156 * MIB)), &hooks).unwrap().effective);
-    assert!(kick::kick(&mut fake([900, 800, 800, 800, 800].map(|row| row * MIB).to_vec(), None), &hooks).unwrap().effective);
-    assert!(!kick::kick(&mut fake(vec![900 * MIB; 5], None), &hooks).unwrap().effective);
-    assert!(kick::ineffective("en", "/i", "0 B", "256 MiB").contains("Image /i did not give back a 256 MiB test file after the in-place kick (0 B of 256 MiB returned)"));
-    assert!(kick::ineffective("de", "/i", "0 B", "256 MiB").contains("Das Image /i gab nach dem direkten Anstoß eine 256-MiB-Testdatei nicht zurück (0 B von 256 MiB zurückgegeben)"));
-    assert!(kick::supported("darwin") && kick::supported("linux") && !kick::supported("windows") && !kick::supported("freebsd"));
-    assert_eq!(kick::backoff_until(5), 5 + 3_600_000);
-}
-
-#[test]
-fn a_foreign_container_is_refused_a_missing_sibling_is_a_failure_and_the_disposal_unmounts_forced_when_it_must() {
-    let info = |container: &str| format!("<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>APFSContainerReference</key><string>{container}</string></dict></plist>");
-    let owner = |entry: &str| format!("<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>images</key><array><dict><key>image-path</key><string>/i</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/{entry}</string></dict></array></dict></array></dict></plist>");
-    let empty = "<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>Containers</key><array><dict><key>Volumes</key><array/></dict></array></dict></plist>".to_owned();
-    let listed = "<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>Containers</key><array><dict><key>Volumes</key><array><dict><key>DeviceIdentifier</key><string>disk7s2</string><key>Name</key><string>semio-trim</string></dict></array></dict></array></dict></plist>".to_owned();
-    let log = std::cell::RefCell::new(Vec::<String>::new());
-    let foreign = |program: &str, args: &[String]| -> std::result::Result<String, String> { log.borrow_mut().push(args.join(" ")); Ok(if program.ends_with("hdiutil") { owner("disk15") } else if args[0] == "info" { info("disk3") } else { String::new() }) };
-    let mut port = kick::Darwin::new(Path::new("/i"), Path::new("/host"), &foreign, &foreign);
-    assert!(kick::Port::ensure(&mut port).unwrap_err().contains("apfs-container-does-not-belong-to-the"));
-    assert!(!log.borrow().iter().any(|line| line.contains("addVolume") || line.contains("mount")));
-    let refuse = |program: &str, args: &[String]| -> std::result::Result<String, String> { Ok(if program.ends_with("hdiutil") { owner("disk7") } else if args[0] == "info" { info("disk7") } else if args[0] == "apfs" && args[1] == "list" { empty.clone() } else { String::new() }) };
-    let mut missing = kick::Darwin::new(Path::new("/i"), Path::new("/m"), &refuse, &refuse);
-    assert!(kick::Port::ensure(&mut missing).unwrap_err().contains("sibling-volume-required-in"));
-    let cleaned = std::cell::RefCell::new(Vec::<String>::new());
-    let unmounts = Cell::new(0);
-    let run = |program: &str, args: &[String]| -> std::result::Result<String, String> { if args[0] == "unmount" { return Err("unmount failed".into()); } Ok(if program.ends_with("hdiutil") { owner("disk7") } else if args[0] == "info" { info("disk7") } else if args[0] == "apfs" { listed.clone() } else { String::new() }) };
-    let cleanup = |_: &str, args: &[String]| -> std::result::Result<String, String> { cleaned.borrow_mut().push(args.join(" ")); if args[0] == "unmount" && args[1] != "force" { unmounts.set(unmounts.get() + 1); return Err("busy".into()); } Ok(String::new()) };
-    let mut failing = kick::Darwin::new(Path::new("/i"), Path::new("/m"), &run, &cleanup);
-    kick::Port::ensure(&mut failing).unwrap();
-    assert!(kick::Port::kick(&mut failing).unwrap_err().contains("unmount failed"));
-    kick::Port::dispose(&mut failing).unwrap();
-    assert_eq!(*cleaned.borrow(), vec!["unmount disk7s2", "unmount force disk7s2", "apfs deleteVolume disk7s2"]);
-}
-
-#[test]
-fn a_property_list_reads_dictionaries_arrays_strings_numbers_and_flags() {
-    let value = kick::plist("<?xml version=\"1.0\"?><!DOCTYPE plist PUBLIC \"x\" \"y\"><plist version=\"1.0\"><dict><key>a&amp;b</key><string>x &lt; y</string><key>n</key><integer>42</integer><key>t</key><true/><key>f</key><false/><key>r</key><real>1.5</real><key>rows</key><array><dict><key>k</key><string>v</string></dict><array/></array><key>e</key><dict/></dict></plist>");
-    assert_eq!(value, json!({"a&b": "x < y", "n": 42, "t": true, "f": false, "r": 1.5, "rows": [{"k": "v"}, []], "e": {}}));
-    assert_eq!(kick::plist("not a plist"), Value::Null);
-}
-
-#[test]
-fn the_shard_measure_folds_aggregates_and_derives_volume_facts_like_the_vectors_and_the_python_oracle() {
-    let vectors = fixture("measure.json");
-    let (folds, totals, facts) = (vectors["fold"].as_array().unwrap(), vectors["aggregate"].as_array().unwrap(), vectors["facts"].as_array().unwrap());
-    let _serial = serial();
-    let input = json!({"fold": folds.iter().map(|row| row["events"].clone()).collect::<Vec<_>>(), "aggregate": totals.iter().map(|row| row["rows"].clone()).collect::<Vec<_>>(), "facts": facts.iter().map(|row| json!({"aggregate": row["aggregate"], "budgetBytes": row["budgetBytes"]})).collect::<Vec<_>>()});
-    let schema = here().join("🧬️schema/🔣️.json");
-    let mut child = Command::new("python3").arg("-I").arg(here().join("🧪️tests/🐍️measure.py")).arg(schema).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().expect("python3");
-    child.stdin.take().unwrap().write_all(input.to_string().as_bytes()).unwrap();
-    let oracle: Value = serde_json::from_slice(&child.wait_with_output().unwrap().stdout).unwrap();
-    for (index, row) in folds.iter().enumerate() {
-        let events: Result<Vec<measure::Event>, _> = serde_json::from_value(row["events"].clone());
-        let got = match events {
-            Err(_) => json!({"error": "closed-image-shard-event-required"}),
-            Ok(events) => match measure::fold(&events) { Ok(live) => json!({"live": live}), Err(refusal) => measure::refusal_value(&refusal) },
-        };
-        let expected = row.get("live").map(|live| json!({"live": live})).unwrap_or_else(|| json!({"error": row["error"]}));
-        assert_eq!(got, expected, "{}", row["name"]);
-        assert_eq!(oracle["fold"][index], expected, "oracle {}", row["name"]);
-    }
-    for (index, row) in totals.iter().enumerate() {
-        let measures: Vec<measure::Measure> = serde_json::from_value(row["rows"].clone()).unwrap();
-        assert_eq!(serde_json::to_value(measure::aggregate(&measures)).unwrap(), row["total"], "{}", row["name"]);
-        assert_eq!(oracle["aggregate"][index], row["total"], "oracle {}", row["name"]);
-    }
-    for (index, row) in facts.iter().enumerate() {
-        let aggregate = measure::Aggregate { shards: 0, capacity_bytes: row["aggregate"]["capacityBytes"].as_u64().unwrap(), used_bytes: row["aggregate"]["usedBytes"].as_u64().unwrap(), allocated_bytes: 0, slack_bytes: 0, free_bytes: row["aggregate"]["freeBytes"].as_u64().unwrap(), host_free_bytes: 0, rows: vec![] };
-        assert_eq!(serde_json::to_value(measure::volume_facts(&aggregate, row["budgetBytes"].as_u64().unwrap())).unwrap(), row["volume"]);
-        assert_eq!(oracle["facts"][index], row["volume"]);
-    }
-}
-
-#[test]
-fn the_ledger_reader_ignores_a_torn_last_line_and_finds_the_partition_of_a_path() {
-    let _serial = serial();
-    let base = std::env::temp_dir().join(format!("measure-ledger-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&base);
-    std::fs::create_dir_all(base.join("m/u/l")).unwrap();
-    assert_eq!(measure::read_ledger(&base), Some(vec![]));
-    assert_ne!(measure::partition_of(&base.join("m/u/l")), Some(base.clone()));
-    let born = r#"{"type":"born","id":"abc","key":"k","root":0,"path":"u/l/k","capacityBytes":1073741824,"atMs":1}"#;
-    std::fs::write(base.join("shards.jsonl"), format!("{born}\n{{\"type\":\"retired\",\"id\":\"ab")).unwrap();
-    assert_eq!(measure::read_ledger(&base).map(|events| events.len()), Some(1));
-    assert_eq!(measure::partition_of(&base.join("m/u/l")), Some(base.clone()));
-    std::fs::write(base.join("shards.jsonl"), "not json\n").unwrap();
-    assert_eq!(measure::read_ledger(&base), None);
-    std::fs::remove_dir_all(&base).unwrap();
-}
-
 fn run_oracle(script: &str, input: Value) -> Value {
     let mut child = Command::new("python3").arg("-I").arg(here().join("🧪️tests").join(script)).arg(here().join("🧬️schema/🔣️.json")).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().expect("python3");
     child.stdin.take().unwrap().write_all(input.to_string().as_bytes()).unwrap();
@@ -1017,23 +840,18 @@ fn run_oracle(script: &str, input: Value) -> Value {
 }
 
 #[test]
-fn the_host_facts_read_df_and_diskutil_like_the_plistlib_oracle_and_survive_a_wedged_diskutil() {
+fn the_host_facts_read_df_like_the_oracle_and_a_wedged_df_answers_nothing() {
     let _serial = serial();
     let vectors = fixture("host.json");
-    let answers = run_oracle("🐍️host.py", json!({"df": vectors["df"], "info": vectors["info"], "measure": vectors["measure"]}));
+    let answers = run_oracle("🐍️host.py", json!({"df": vectors["df"], "measure": vectors["measure"]}));
     for (index, text) in vectors["df"].as_array().unwrap().iter().enumerate() {
         let got = host::parse_df(text.as_str().unwrap()).map(|df| json!({"capacityBytes": df.capacity_bytes, "availableBytes": df.available_bytes}));
         assert_eq!(got.unwrap_or(Value::Null), answers["df"][index], "df {index}");
     }
-    for (index, row) in vectors["info"].as_array().unwrap().iter().enumerate() {
-        let info = kick::plist(row["plist"].as_str().unwrap());
-        let got = json!({"used": host::used_bytes(&info, row["mount"].as_str().unwrap(), row["realMount"].as_str().unwrap(), row["capacityBytes"].as_u64().unwrap()), "containerFree": host::container_free_bytes(&info)});
-        assert_eq!(got, answers["info"][index], "{}", row["name"]);
-    }
     for (index, row) in vectors["measure"].as_array().unwrap().iter().enumerate() {
-        let (df, info) = (row["df"].as_str().map(str::to_owned), row["info"].as_str().map(str::to_owned));
-        let run = move |program: &str, _: &[String]| -> Result<String, String> { (if program.ends_with("df") { df.clone() } else { info.clone() }).ok_or_else(|| format!("{program}: timed out")) };
-        let got = host::measure(&run, row["mount"].as_str().unwrap(), row["mount"].as_str().unwrap(), row["darwin"].as_bool().unwrap()).map(|facts| json!({"capacityBytes": facts.capacity_bytes, "availableBytes": facts.available_bytes, "usedBytes": facts.used_bytes, "containerFreeBytes": facts.container_free_bytes}));
+        let df = row["df"].as_str().map(str::to_owned).filter(|text| !text.is_empty());
+        let run = move |program: &str, _: &[String]| -> Result<String, String> { df.clone().ok_or_else(|| format!("{program}: timed out")) };
+        let got = host::measure(&run, row["mount"].as_str().unwrap()).map(|facts| json!({"capacityBytes": facts.capacity_bytes, "availableBytes": facts.available_bytes, "usedBytes": facts.used_bytes}));
         assert_eq!(got.unwrap_or(Value::Null), answers["measure"][index], "{}", row["name"]);
     }
 }
@@ -1043,45 +861,12 @@ fn a_bounded_runner_kills_a_command_that_does_not_end_inside_its_deadline() {
     let _serial = serial();
     let never = || false;
     let started = std::time::Instant::now();
-    let run = kick::bounded_runner(150, &never);
+    let run = host::bounded_runner(150, &never);
     let answer = run("/bin/sleep", &["30".to_owned()]);
     assert!(answer.unwrap_err().contains("timed out") && started.elapsed() < Duration::from_secs(5));
-    assert_eq!(kick::bounded_runner(5000, &never)("/bin/echo", &["ok".to_owned()]).unwrap().trim(), "ok");
+    assert_eq!(host::bounded_runner(5000, &never)("/bin/echo", &["ok".to_owned()]).unwrap().trim(), "ok");
     let cancelled = || true;
-    assert!(kick::bounded_runner(5000, &cancelled)("/bin/sleep", &["30".to_owned()]).unwrap_err().contains("cancelled"));
-}
-
-#[test]
-fn the_partition_measure_lays_out_the_images_and_sums_them_with_one_host_volume_counted_once() {
-    use std::os::unix::fs::MetadataExt;
-    let _serial = serial();
-    let base = scratch("partition").join("m-root");
-    let (home_mount, shard_mount) = (base.join("m"), base.join("m/u/l/k"));
-    std::fs::create_dir_all(&shard_mount).unwrap();
-    std::fs::create_dir_all(base.join("s/abc")).unwrap();
-    std::fs::write(base.join("fixed.dmg"), vec![1u8; 8192]).unwrap();
-    std::fs::write(base.join("s/abc/fixed.dmg"), vec![2u8; 4096]).unwrap();
-    let born = r#"{"type":"born","id":"abc","key":"k","root":0,"path":"u/l/k","capacityBytes":1073741824,"atMs":1}"#;
-    std::fs::write(base.join("shards.jsonl"), format!("{born}\n")).unwrap();
-    let live = measure::fold(&measure::read_ledger(&base).unwrap()).unwrap();
-    let layouts = measure::layouts(&base, &live);
-    assert_eq!((layouts[0].id.as_str(), layouts[0].image.clone(), layouts[0].mount_point.clone()), ("home", base.join("fixed.dmg"), home_mount.clone()));
-    assert_eq!((layouts[1].id.as_str(), layouts[1].image.clone(), layouts[1].mount_point.clone()), ("abc", base.join("s/abc/fixed.dmg"), shard_mount.clone()));
-    let df = |blocks: u64, available: u64| format!("Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/x {blocks} 0 {available} 1% /x\n");
-    let (home, shard, host) = (df(1_048_576, 524_288), df(1_048_576, 262_144), df(10_485_760, 2_097_152));
-    let run = |_: &str, args: &[String]| -> Result<String, String> {
-        let path = args.last().unwrap();
-        Ok(if path.ends_with("m/u/l/k") || path.ends_with("m/u/l/k/") { shard.clone() } else if path.ends_with("/m") { home.clone() } else { host.clone() })
-    };
-    let aggregate = measure::partition(&run, &shard_mount, false).expect("sharded partition");
-    let (home_backing, shard_backing) = (std::fs::symlink_metadata(base.join("fixed.dmg")).unwrap(), std::fs::symlink_metadata(base.join("s/abc/fixed.dmg")).unwrap());
-    assert_eq!(home_backing.dev(), shard_backing.dev());
-    assert_eq!((aggregate.shards, aggregate.capacity_bytes, aggregate.used_bytes), (2, 2 * 1_048_576 * 1024, (1_048_576 - 524_288 + 1_048_576 - 262_144) * 1024));
-    assert_eq!(aggregate.allocated_bytes, (home_backing.blocks() + shard_backing.blocks()) * 512);
-    assert_eq!((aggregate.host_free_bytes, aggregate.free_bytes), (2_097_152 * 1024, (524_288 + 262_144) * 1024));
-    let refusing = |_: &str, _: &[String]| -> Result<String, String> { Err("timed out".to_owned()) };
-    assert!(measure::partition(&refusing, &shard_mount, false).is_none());
-    std::fs::remove_dir_all(base.parent().unwrap()).unwrap();
+    assert!(host::bounded_runner(5000, &cancelled)("/bin/sleep", &["30".to_owned()]).unwrap_err().contains("cancelled"));
 }
 
 #[test]
@@ -1283,7 +1068,7 @@ fn watch_run(free: impl Fn(u64) -> u64, collect: &mut dyn FnMut(u64) -> watch::C
     let clock = Cell::new(1_000_000_000u64);
     let volume = 40u64 << 30;
     let root = scratch("watch");
-    let sense = || watch::Sense { volume_bytes: volume, free_bytes: free(clock.get()), image_need_bytes: 0 };
+    let sense = || watch::Sense { volume_bytes: volume, free_bytes: free(clock.get()) };
     let hosted = || host;
     let now = || clock.get();
     let mut sample = |_: u64, _: watch::Sense, _: bool| ();
@@ -1635,24 +1420,6 @@ fn removed_ids(root: &Path, now: u64, free: u64, host: Option<u64>, demand: u64)
     let mut ids = apply::sweep_measured(root, 1 << 44, Some((measure::Facts { volume_bytes: 10_000_000_000_000, free_bytes: free }, host)), demand, now, true, &|| false, &|_, _| ()).plan.remove_lanes;
     ids.sort();
     ids
-}
-
-#[test]
-fn an_image_need_removes_idle_lanes_oldest_first_for_the_larger_of_need_and_demand_and_keeps_live_and_held_lanes() {
-    let _serial = serial();
-    let corpus = fixture("image-need.json");
-    let (hour, bytes) = (corpus["hour"].as_u64().unwrap(), corpus["laneBytes"].as_u64().unwrap() as usize);
-    for row in corpus["cases"].as_array().unwrap() {
-        let root = scratch("image-need");
-        let now = lanes::now_ms();
-        let held = corpus_lanes(&root, now, row["lanes"].as_array().unwrap(), hour, bytes);
-        let demand = row["imageNeedBytes"].as_u64().unwrap().max(row["demandBytes"].as_u64().unwrap());
-        let mut expected: Vec<String> = row["expect"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned()).collect();
-        expected.sort();
-        assert_eq!(removed_ids(&root, now, 10_000_000_000_000, None, demand), expected, "{}", row["name"]);
-        for lane in held { lane.release(); }
-        std::fs::remove_dir_all(&root).unwrap();
-    }
 }
 
 #[test]

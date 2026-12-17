@@ -2,9 +2,7 @@ use super::*;
 use serde_json::json;
 
 const CONTINUATION: &str = include_str!("../../🧪️tests/🧫️fixtures/📥️continuation.json");
-const COMMAND: &str = include_str!("../../🎛️command/🧪️tests/🔣️.json");
 const OPERATION: &str = include_str!("../../📥️operation/🧪️tests/🔣️.json");
-const RECEIVER: &str = include_str!("../../📥️receiver/🧪️tests/🔣️.json");
 
 fn rows(text: &str) -> Vec<Value> { serde_json::from_str::<Value>(text).unwrap()["cases"].as_array().unwrap().clone() }
 
@@ -66,13 +64,6 @@ fn the_operation_admission_table_equals_the_authored_cases() {
         assert_eq!((admission.accepts, admission.waits, admission.must_drain), (expected["accepts"].as_bool().unwrap(), expected["waits"].as_bool().unwrap(), expected["mustDrain"].as_bool().unwrap()), "{}", row["id"]);
     }
     assert!(operation_admission(33, true, true).is_err());
-}
-
-#[test]
-fn the_command_and_receiver_decisions_equal_the_authored_cases() {
-    for row in rows(COMMAND) { assert_eq!(action(&row["input"]).unwrap(), row["expected"].as_str().unwrap(), "{}", row["id"]); }
-    for row in rows(RECEIVER) { assert_eq!(receiver(&row["input"]).unwrap(), row["expected"].as_str().unwrap(), "{}", row["id"]); }
-    assert!(action(&json!({"version": 1})).is_err() && receiver(&json!({"version": 1, "role": "other"})).is_err());
 }
 
 #[test]

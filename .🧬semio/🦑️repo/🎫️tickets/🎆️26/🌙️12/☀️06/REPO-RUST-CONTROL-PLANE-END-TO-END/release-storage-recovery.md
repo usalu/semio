@@ -1,0 +1,41 @@
+# Release and Storage Recovery
+
+The earlier macOS release producer `20261216T125239814Z-19071-sbxc0a` received SIGTERM before signing. Its run became abandoned after the recorded process disappeared. The four public checks returned exit 143 before seeing a signed receipt. The installer dependency observer also stopped. The old retained checkout and compiler lane initially appeared absent while storage was detached. They were visible after the registered images were mounted. None of those results establishes a signed release.
+
+On resumption, Repo's native storage diagnosis reported five detached configured images and a dangling JavaScript dependency alias. The managed dependency command could not load `@semio-tech/process`. Its retained fallback separately refused the installed TypeScript identity. The normal native `repo doctor --fix --only=storage --language=en` operation restored the five original attachments. A subsequent storage and dependency diagnosis reported healthy. Pinned Bun 1.4.2 and Python 3.14.4 then ran through Repo without reinstalling a dependency generation. Evidence is recorded in `20261216T220840382Z-54621-2dgm52` and `20261216T220840379Z-54619-5b9euf`.
+
+The new private capture started under Repo in `20261216T220909062Z-55310-itc148`. The selection witness recorded 432 current source hashes in `20261216T220953868Z-55898-4613k5`. It uses the retained historical hash index because the earlier checkout no longer exists, so it conservatively includes unindexed files in the scoped source areas. The new capture still requires physical source comparison and a new signed producer receipt.
+
+The latest `repo fleet why-not-ready` rejected all 21 entries, including the retired Linux and Windows workers. The local release path remains in use.
+
+The held follow-on cut `58f0e0fed5f8` contained 184,980 files. The audit matched all selected payloads against the cut index. Two source paths differed from the current selection because the parallel Go source-custody work landed during capture. The private producer stopped before compiler admission in `20261216T221339395Z-58609-pex7pu`, correctly refusing the current live broker protocol `392720cf4487` with the frozen scheduler protocol `9dc0003d115f`.
+
+The shared admission files had changed after the capture observed them. The live schema carried a newer memory-growth contract and had lost the heartbeat. The heartbeat fixture first failed when its schema definition was missing in `20261216T221509066Z-60555-cbn737`. The current TypeScript broker and schema now include heartbeat handling alongside the growth contract, with canonical digest `94b7e8bc0ac64498c462404320aacc56d6f7b18e953cd9a9b8d6c890430dda3e` in the scheduler manifest. All 12 watchdog tests and 61 assertions passed in `20261216T221547977Z-60964-i109of`. A corrected held cut is being captured.
+
+## Corrected macOS release
+
+The retained cut `2ffbc2852ae30632c51bca5846627039ae000fe7d822233a58eb073f5b39068f` contains 185,408 files and 1,869,444,352 bytes. The exact-source audit in `20261216T221900955Z-63295-jpqo1m` matched 433 of 434 selected paths. The only difference was Cargo.lock, normalized by Cargo inside the retained checkout. All selected paths were present and all retained payloads matched their ledger hashes. Python independently reproduced the canonical protocol digest from both live and frozen schema and the actual wire bytes in `20261216T221900966Z-63296-lewk6u`.
+
+The private producer `20261216T221909916Z-63413-4hgrlk` passed protocol preflight, admitted all 556 compiler units, and entered compilation in lane `q1f56a7`. The held source is owned by `20261216T221555116Z-61091-xxs1s1`. Its signed-receipt observers cover public smoke, fresh and warm Go, scoped inputs, bilingual system-tool misses, scheduler status, CLI and MCP action-cache receipts, installer archive capture, and equivalent-output listing latency. The latter is `20261216T222153627Z-68058-7twl4i`. Each requires its producer's receipt before qualifying output. An independent native watchdog socket test passed with the macOS 26.5 SDK. [Native broker evidence](native-broker-heartbeat-evidence.md)
+
+A subsequent live CAS directory migration removed an image helper while the managed store, gate, and compact modules still imported it. Repo's stored generation is serving native tool calls while those live module boundaries are in flux. The held release is compiling from its own source and remains in custody.
+
+The exact private installer waiter `20261216T223248772Z-75522-hzs4v9` is armed with the q9 archive witness and producer run IDs. It validates successful terminal state, source identity, archive evidence, and receipt bytes before the existing SDK 26.5 driver and private bundle trace. It leaves the separate public observers to qualify their own routes. [Installer observer](q9-qualification-waiter.py)
+
+The native doctor repair now holds partition transaction custody through detach, optional relocation, attachment, and verification. A separate real lease-and-filesystem test passed both focused cases in `20261216T223150566Z-74769-tr6ywa`. The SQLite oracle passed all five vectors. The targeted checks used a recording image port. [Doctor repair report](doctor-attachment-lease.md)
+
+Native host capacity status did not list the release process while its Cargo descendant was active. Its host ledger and Warden publication are separate from compiler-broker bookings. The observed omission does not establish a missing grant, and Cargo's `fresh:false` output does not establish a compiler cache miss.
+
+The current directory-storage changes also removed the stale `native.publication` declaration. The native source read confirmed that both declaration and registry entry are absent. A normal live tool-entry smoke succeeded without the stored-generation load error in `20261216T225721379Z-98928-wxk0ze`. The native doctor found no storage error and reported one dependency warning because the root `package.json` is newer than its published generation. These checks cover tool ingress and current storage diagnostics. The macOS producer and both installer processes were alive in `20261216T225643495Z-98163-xx2pre`, with 368 compiler artifact records and no signed receipt.
+
+At 00:01 Berlin on December 17, the exact macOS producer had emitted 410 compiler artifact records. The producer, installer archive witness, and private installer waiter all had live process IDs. The producer had not published a signed receipt. Evidence `20261216T230050481Z-2038-76iwfx`.
+
+After the live tool gate recovered, the managed scheduler restored all four Single Flight cases in `20261216T225837077Z-99974-lgod8k`, and the verified promotion producer passed its exact blocked-location case in `20261216T225727158Z-99019-0ft4ds`. The mounted native action-receipt probe still encounters storage budget API changes between its custody reader and the current directory migration.
+
+## Installer witness replacement at 00:17 Berlin
+
+The first archive witness failed on the producer run record at the filesystem owner's observation deadline after the path stat. Host capacity reported sustained swap and ledger waits during the same interval. The waiter tied to that failed witness also exited. The exact producer remained live and had emitted 459 artifact records when the failure was investigated. [Early witness design](early-installer-archive-witness.md)
+
+The replacement witness imports build and publication authority from the held cut. A deadline can start a fresh capped physical read for up to two minutes. Existing bounds for changed or absent paths, canonical paths, compiler digests, cancellation, and publication still apply. The SQLite and Bun tests independently passed all 11 retry cases in `20261216T231628441Z-18827-1ejjsv` and `20261216T231640877Z-19674-qfjvhf`. The latter also ran all six existing physical archive fixture cases.
+
+The replacement is `20261216T231509869Z-17683-yc2ygn`, with waiter `20261216T231532685Z-18086-tebh3p` bound to it and the original producer. By `20261216T231739918Z-24984-tsu3fo` the producer had emitted 510 compiler artifact records. All three processes were alive, and the archive custody and signed release receipts were still pending.

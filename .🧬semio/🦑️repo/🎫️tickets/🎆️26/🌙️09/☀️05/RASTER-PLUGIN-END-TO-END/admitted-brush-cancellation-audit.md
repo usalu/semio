@@ -1,0 +1,7 @@
+# Admitted Brush Cancellation Audit
+
+The mounted measure-barrier cases cancel before `paintStroke` admission. Their headed counterpart covers Bucket under an instrumented hold. The gesture workflow cancels Wand and then checks Brush usability. Neither establishes cancellation of an admitted native Brush operation.
+
+Raster declares the `paintStroke` interactive operation with English label “Paint Stroke” and German label “Strich malen”. Task Manager renders the actual runtime task title with a dynamic task id and localized cancel label. The descriptor alone does not establish that the current normal React preview presents a Brush task or its exact title.
+
+A deterministic public regression needs a controlled worker hold and positive witness after the exact Brush operation is admitted and before its artifact publication, while the Tasks cancel action remains deliverable. Once cancellation reaches that same operation, release the hold and verify its terminal cancellation. Compare the entire exported RGBA and layer state with the pre-stroke baseline, then make a known subsequent stroke and check an independent full-image oracle plus exact Undo and Redo. A hold before the shell gateway, or pointer capture cancellation alone, cannot establish native cancellation. No existing public fixture or safe admitted-worker hold was identified in this audit. No browser, build or product edit was run.

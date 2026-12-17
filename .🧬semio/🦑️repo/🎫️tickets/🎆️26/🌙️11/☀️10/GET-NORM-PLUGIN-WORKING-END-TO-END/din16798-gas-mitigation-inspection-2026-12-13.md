@@ -1,0 +1,7 @@
+# DIN EN 16798-17 Specific-Gas Mitigation Inspection
+
+[SmartLivingEPC D2.1, Table 17](https://www.smartlivingepc.eu/en/Project%20Results%20%20Documents/Deliverables/D2.1.pdf#page=96) identifies whether a specific-gas reduction ventilation system, such as radon extraction, was operating during inspection under §6.4.1.4. The table marks this item Method 1 X / Method 2 NA.
+
+Inspection evidence records the system's explicit presence, absence, inaccessibility or unknown status; running, stopped or unknown operation; scope or reason; and reference. Documented running and stopped observations are informational rather than safety verdicts. Method 2 omits the row; unknown method, inaccessible equipment or incomplete evidence remains unverified. Snapshot contracts, typed edits, bilingual metadata, retained native admission and both SQLite directions retain partial records. The shared Properties group is owned separately.
+
+The neutral `gas-mitigation.tsv` covers running, stopped, absent, inaccessible and incomplete cases. Independent SQLite/Ajv passed 46/46 (272 assertions), `20261213T064700628Z-22823-vku22i`; the pre-wire red test was `20261213T064420843Z-18529-t2u4lt`. All-family stock trace passed `20261213T064700625Z-22824-pq3kpd`. Native report and mutation tests and a Method 2 witness are staged. The Rust parser request `20261213T064726450Z-23572-ds9uw2` was cancelled while waiting for host capacity; native and mounted verification remain pending.

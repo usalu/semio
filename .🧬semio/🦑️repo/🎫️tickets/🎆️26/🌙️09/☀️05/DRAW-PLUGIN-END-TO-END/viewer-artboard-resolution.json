@@ -1,0 +1,29 @@
+{
+  "explicit": null,
+  "nested": {
+    "parentTranslation": [
+      100,
+      100
+    ],
+    "localTranslation": [
+      5,
+      9
+    ],
+    "image": [
+      20,
+      10
+    ]
+  },
+  "text": {
+    "content": "AB\r\nC",
+    "size": 10,
+    "origin": [
+      3,
+      4
+    ]
+  },
+  "expected": [
+    25,
+    28
+  ]
+}

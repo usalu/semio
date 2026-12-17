@@ -1,0 +1,82 @@
+{
+  "lower": {
+    "id": "lower-sheet",
+    "min": [
+      -0.06,
+      -0.04,
+      -0.001
+    ],
+    "max": [
+      0.06,
+      0.04,
+      0
+    ],
+    "material": "mildSteel"
+  },
+  "upper": {
+    "id": "upper-sheet",
+    "min": [
+      -0.04,
+      -0.03,
+      0
+    ],
+    "max": [
+      0.04,
+      0.03,
+      0.0015
+    ],
+    "material": "mildSteel"
+  },
+  "contact": {
+    "lower": "lower-sheet",
+    "upper": "upper-sheet",
+    "height": 0
+  },
+  "tool": {
+    "entry": [
+      0,
+      0,
+      0.0015
+    ],
+    "electrodeRadius": 0.006,
+    "nuggetRadius": 0.003,
+    "lowerPenetration": 0.0006,
+    "upperPenetration": 0.0008,
+    "stroke": 0.01,
+    "maxStack": 0.004,
+    "throatReach": 0.07,
+    "throatApproach": "negativeX"
+  },
+  "expected": {
+    "overlapMin": [
+      -0.04,
+      -0.03
+    ],
+    "overlapMax": [
+      0.04,
+      0.03
+    ],
+    "stack": 0.0025,
+    "throat": 0.06,
+    "nuggetBottom": -0.0006,
+    "nuggetTop": 0.0008,
+    "supportArea": 0.000028274333882308137
+  },
+  "invalid": [
+    "missingMember",
+    "duplicateMember",
+    "missingContact",
+    "contactIdMismatch",
+    "gap",
+    "overlapVolume",
+    "wrongMaterial",
+    "tilt",
+    "offInterface",
+    "electrodeBreakout",
+    "nuggetTooWide",
+    "penetrationThroughSheet",
+    "strokeTooShort",
+    "stackTooLarge",
+    "throatExceeded"
+  ]
+}

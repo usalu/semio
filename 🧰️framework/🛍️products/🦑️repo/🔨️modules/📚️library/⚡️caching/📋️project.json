@@ -245,7 +245,6 @@
         "test-bundle",
         "test-cache-command-source",
         "test-cache-policy",
-        "test-cache-reset",
         "test-cache-scope",
         "test-caller-environment",
         "test-cargo-build-lease",
@@ -308,7 +307,6 @@
         "test-next-runtime",
         "test-node-native-authorizer",
         "test-nx-bounded",
-        "test-nx-bounded-image",
         "test-nx-output-observation",
         "test-package-manager-seam",
         "test-patch-loader-processes",
@@ -319,7 +317,6 @@
         "test-pruning-recency",
         "test-records",
         "test-records-processes",
-        "test-repository-exact-cargo",
         "test-route-table-processes",
         "test-runtime-bootstrap",
         "test-runtime-verification-storage",
@@ -1803,51 +1800,6 @@
         }
       }
     },
-    "test-repository-exact-cargo": {
-      "executor": "repo:script",
-      "cache": true,
-      "inputs": [
-        "default",
-        "^default",
-        "testEnv",
-        "reads",
-        "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🏃️execution/**/*",
-        "{workspaceRoot}/🧰️framework/🔨️modules/🏃️process/🧪️testing/🦀️cargo/🏃️execution/**/*",
-        "{workspaceRoot}/🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust/Cargo.toml",
-        "{workspaceRoot}/🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust/📜️script.ts",
-        "{workspaceRoot}/🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust/🧪️execution/🔣️.json",
-        "{workspaceRoot}/🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust/Cargo.toml",
-        "{workspaceRoot}/🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust/📜️script.ts",
-        "{workspaceRoot}/🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust/🧪️execution/🔣️.json",
-        "{workspaceRoot}/🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust/Cargo.toml",
-        "{workspaceRoot}/🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust/📜️script.ts",
-        "{workspaceRoot}/🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust/🧪️execution/🔣️.json",
-        "{workspaceRoot}/🧰️framework/🔨️modules/🧬️schema/✨️derive/📦️packages/🦀️rust/Cargo.toml",
-        "{workspaceRoot}/🧰️framework/🔨️modules/🧬️schema/✨️derive/📦️packages/🦀️rust/📜️script.ts",
-        "{workspaceRoot}/🧰️framework/🔨️modules/🧬️schema/✨️derive/📦️packages/🦀️rust/🧪️execution/🔣️.json",
-        "{workspaceRoot}/🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust/Cargo.toml",
-        "{workspaceRoot}/🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust/📜️script.ts",
-        "{workspaceRoot}/🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust/🧪️execution/🔣️.json",
-        "{workspaceRoot}/🧰️framework/🔨️modules/🖼️canvas/📦️packages/🦀️rust/Cargo.toml",
-        "{workspaceRoot}/🧰️framework/🔨️modules/🖼️canvas/📦️packages/🦀️rust/📜️script.ts",
-        "{workspaceRoot}/🧰️framework/🔨️modules/🖼️canvas/📦️packages/🦀️rust/🧪️execution/🔣️.json"
-      ],
-      "outputs": [],
-      "dependsOn": [],
-      "metadata": {
-        "semio": {
-          "execution": {
-            "version": 1,
-            "kind": "source"
-          }
-        }
-      },
-      "options": {
-        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching",
-        "command": "repo ./📜️script.ts test repository-exact",
-        "forwardAllArgs": false
-      }
-    },
     "test-storage-budget": {
       "executor": "repo:script",
       "cache": false,
@@ -2707,64 +2659,6 @@
           "runtimeSourceEntries": [
             "{projectRoot}/📦️artifacts/🐳️containers/🧪️tests/🔁️lifecycle/🟦️.ts"
           ]
-        }
-      }
-    },
-    "test-cache-reset": {
-      "executor": "repo:script",
-      "cache": false,
-      "dependsOn": [],
-      "inputs": [
-        "{projectRoot}/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/**/*"
-      ],
-      "outputs": [],
-      "options": {
-        "command": "repo ./📜️script.ts test cache-reset",
-        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching",
-        "forwardAllArgs": false
-      },
-      "metadata": {
-        "semio": {
-          "execution": {
-            "version": 1,
-            "kind": "source"
-          },
-          "sourceInputObservation": "freshness",
-          "runtimeSourceEntries": [
-            "{projectRoot}/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧪️tests/🟦️.ts"
-          ],
-          "cache": {
-            "version": 1,
-            "class": "live",
-            "reason": "exercises-host-resources"
-          }
-        }
-      }
-    },
-    "test-nx-bounded-image": {
-      "executor": "repo:script",
-      "cache": false,
-      "dependsOn": [],
-      "inputs": [
-        "{projectRoot}/**/*"
-      ],
-      "outputs": [],
-      "options": {
-        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching",
-        "command": "repo ./📜️script.ts test nx-bounded-image",
-        "forwardAllArgs": false
-      },
-      "metadata": {
-        "semio": {
-          "execution": {
-            "version": 1,
-            "kind": "source"
-          },
-          "cache": {
-            "version": 1,
-            "class": "live",
-            "reason": "exercises-host-resources"
-          }
         }
       }
     },
@@ -5487,7 +5381,8 @@
           }
         }
       }
-    },    "test-build-generation-claims": {
+    },
+    "test-build-generation-claims": {
       "executor": "repo:script",
       "cache": false,
       "dependsOn": [],

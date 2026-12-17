@@ -134,6 +134,26 @@ class FrontierProof {
   set(id, facts, settled) { this.mtime[id] = BigInt.asIntN(64, facts.mtimeNs); this.ctime[id] = BigInt.asIntN(64, facts.ctimeNs); this.settled[id] = settled ? 2 : 1; }
   applyTo(observations) { for (let id = 0; id < this.settled.length; id++) if (this.settled[id] !== 0) { observations.mtime[id] = this.mtime[id]; observations.ctime[id] = this.ctime[id]; observations.settled[id] = this.settled[id]; } }
 }
+/** 🛰️ Observes the states of `paths[from, to)` with at most `statConcurrency` lstat calls in flight and returns them in order, `undefined` for an absent path, so a replay that is bound by the latency of a busy disk waits for one batch of calls instead of one call at a time. */
+async function lstatMany(paths, from, to, signal) {
+  const states = new Array(to - from);
+  let next = from;
+  const worker = async () => {
+    for (let id; (id = next++) < to;) {
+      signal.throwIfAborted();
+      try { states[id - from] = await fs.promises.lstat(paths[id], { bigint: true }); }
+      catch (error) { if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limits.statConcurrency, to - from) }, worker));
+  return states;
+}
+/** 🔥️ Warms the operating system's metadata cache for the seeded directory listings of one workspace in parallel, so the sequential walk that follows trusts them after one cheap call each; it observes nothing the walk relies on. */
+async function warmSeededListings(root, signal) {
+  const paths = [];
+  for (const [path, record] of listingCache) if (record.root === root) paths.push(path);
+  for (let from = 0; from < paths.length; from += limits.statBatch) await lstatMany(paths, from, Math.min(paths.length, from + limits.statBatch), signal).catch(error => { signal.throwIfAborted(); });
+}
 /** 🧱️ Materializes one frozen `{path, state, list?}` row from the packed arrays of an observation set. */
 function packedRow(observations, id) {
   const list = observations.lists[id];
@@ -471,17 +491,19 @@ async function replayCurrentMembershipV1(owner, control, progress) {
       control.signal.throwIfAborted();
       if (readManifestText(bounded(owner.root, path), owner.physical) !== text) return ownershipMoved(owner, path, "content digest", "bytes");
     }
+    let batchStart = 0, batch;
     for (let id = 0; id < observations.size; id++) {
       const path = observations.paths[id];
-      control.signal.throwIfAborted(); const facts = read(path);
+      if (id === batchStart + (batch?.length ?? 0)) { control.signal.throwIfAborted(); batchStart = id; batch = await lstatMany(observations.paths, id, Math.min(observations.size, id + limits.statBatch), control.signal); }
+      const facts = batch[id - batchStart], now = Date.now();
       if (!observations.stateMatches(id, facts)) return ownershipStateMoved(owner, { path, state: [stateKindNames[observations.kind[id]]] }, facts);
       const list = observations.lists[id];
       if (list) {
         if (!facts?.isDirectory()) return ownershipMoved(owner, path, "identity", "identity");
-        const known = observations.settled[id] !== 0, decision = ownershipFrontierDecisionV1(known ? "known" : undefined, known && !observations.frontierMoved(id, facts) ? "known" : "moved", known && observations.settled[id] === 2 && settledDirectory(facts, Date.now()));
+        const known = observations.settled[id] !== 0, decision = ownershipFrontierDecisionV1(known ? "known" : undefined, known && !observations.frontierMoved(id, facts) ? "known" : "moved", known && observations.settled[id] === 2 && settledDirectory(facts, now));
         if (decision === "derive") return ownershipMoved(owner, path, "identity", "identity");
         if (decision === "relist" && (!listingEquals(packListing(projectListing(owner.root, path, operations.list(path))), list) || directoryStamp(read(path)) !== directoryStamp(facts))) return ownershipMoved(owner, path, "listing", "roster");
-        proof.set(id, facts, settledDirectory(facts, Date.now()));
+        proof.set(id, facts, settledDirectory(facts, now));
       }
     }
     if (readManifestText(owner.ownership.ownershipPath, undefined, limits.maximumPolicyBytes) !== owner.ownership.ownershipSource) return ownershipMoved(owner, owner.ownership.ownershipPath, "content digest", "bytes");
@@ -579,6 +601,7 @@ async function controlledOwnership(ownership, root, selection, control, verifyPu
   if (readManifestText(ownershipPath, undefined, limits.maximumPolicyBytes) !== ownershipSource) throw edited("Bun current ownership policy changed during verification");
   if (control.frontierBatchPaths !== undefined && (!Number.isInteger(control.frontierBatchPaths) || control.frontierBatchPaths < 1 || control.frontierBatchPaths > frontierReplayProtocol.progressBatchPaths)) throw Error("Bounded Bun frontier continuation batch required");
   const owner = Object.assign(context(root), { ownership, computation, selection, verifyPublished }), operations = nativeOperations(owner.observations, owner.root, owner.physical), current = { owner, completedOperations: 0 };
+  await warmSeededListings(root, control.signal);
   current.report = await drainControlledPlanV1(computation(owner, selection, verifyPublished), operations, control, current);
   if (readManifestText(ownershipPath, undefined, limits.maximumPolicyBytes) !== ownershipSource) throw edited("Bun current ownership policy changed during verification");
   owner.report = current.report;

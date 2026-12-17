@@ -66,9 +66,3 @@ pub use directory::{DirectoryAttachment, DirectoryAttachmentError};
 #[path = "🧪️tests/🆔️identity/🦀️.rs"]
 mod tests;
 
-#[path = "🍎️mounted/🦀️.rs"]
-mod mounted;
-pub use mounted::MountedGraphRoster;
-
-#[cfg(target_os = "macos")]
-pub use mounted::MountedGraphAttachment;

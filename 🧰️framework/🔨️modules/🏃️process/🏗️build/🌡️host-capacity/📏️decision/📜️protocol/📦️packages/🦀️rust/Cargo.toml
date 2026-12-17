@@ -1,0 +1,20 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-capacity-decision-protocol"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The host-capacity protocol, field reading and ledger observation shared by every capacity decision"
+
+[package.metadata.semio]
+role = "framework"
+id = "capacity-decision-protocol"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }

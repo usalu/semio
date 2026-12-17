@@ -108,9 +108,9 @@ pub fn plan(input: &Input) -> Plan {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Watch { Running, Done { reason: &'static str, rounds: u64, collections: u64, freed_bytes: u64 } }
 
-/// 🔬️ What one sense of the image sees: its size, free bytes and the need of its worst shard.
+/// 🔬️ What one sense of the cache volume sees: its size and free bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Sense { pub volume_bytes: u64, pub free_bytes: u64, pub image_need_bytes: u64 }
+pub struct Sense { pub volume_bytes: u64, pub free_bytes: u64 }
 
 /// 🧺️ What one collection did: whether another collector held the claim and how many things it removed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -146,7 +146,7 @@ pub fn watch(root: &Path, ports: &mut Ports<'_>) -> Watch {
         let host = (ports.host)();
         let level = host.map_or_else(|| "none".to_owned(), |free| relief::pressure(free, &[]).level);
         if level != "none" && shrunk.is_none_or(|last| at.saturating_sub(last) >= number("watchPollMilliseconds")) { shrunk = Some(at); if level == "critical" { relief::release_ballast(root); } (ports.shrink)(); }
-        let wanted = need_bytes(before.volume_bytes, before.free_bytes).max(before.image_need_bytes).max(host_need_bytes(host));
+        let wanted = need_bytes(before.volume_bytes, before.free_bytes).max(host_need_bytes(host));
         let target = before.volume_bytes - floor_of(before.volume_bytes, share("lowWaterShare"));
         if wanted > 0 {
             quiet_since = None;
@@ -180,9 +180,9 @@ pub fn watch(root: &Path, ports: &mut Ports<'_>) -> Watch {
 /// 🚰️ Serves `--watch` for a cache root: senses the image with the cheap native measure (the host free bytes of a sharded partition come with it), collects with the native stages under the shared collector claim, records the fill samples and ends with its bilingual line on `report`. The root is never superseded by a sealed implementation (the native binary is replaced at its exec boundary) and the lane image shrink under host pressure belongs to the image owner, so it is a no-op here. Cancellation ends the watch with `cancelled`.
 pub fn serve(u_root: &Path, capacity_bytes: u64, language: &str, cancelled: &dyn Fn() -> bool, report: &dyn Fn(&str)) -> Watch {
     let host = std::cell::Cell::new(None::<u64>);
-    let unmeasured = Sense { volume_bytes: 1, free_bytes: u64::MAX, image_need_bytes: 0 };
+    let unmeasured = Sense { volume_bytes: 1, free_bytes: u64::MAX };
     let sense = || match super::lease::measure_full(u_root, capacity_bytes) {
-        Some(measured) => { host.set(measured.host_free_bytes); Sense { volume_bytes: measured.facts.volume_bytes, free_bytes: measured.facts.free_bytes, image_need_bytes: measured.image_need_bytes } }
+        Some(measured) => { host.set(measured.host_free_bytes); Sense { volume_bytes: measured.facts.volume_bytes, free_bytes: measured.facts.free_bytes } }
         None => unmeasured,
     };
     let hosted = || host.get();

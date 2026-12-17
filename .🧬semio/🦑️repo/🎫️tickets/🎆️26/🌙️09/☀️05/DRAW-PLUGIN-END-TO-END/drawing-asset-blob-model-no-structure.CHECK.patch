@@ -1,0 +1,771 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🎞️original-jpeg.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🎞️original-jpeg.rs
+@@ -52,7 +52,7 @@
+   let Some((result,work))=cx.with_original_source_effect(grant,|_,effect|decoder.take_result(effect))? else{return Ok(false);};
+   cx.consume_fuel(work as u64);let Some((image,mut receipt))=result.map_err(|_|Self::invalid())?else{return Ok(false);};
+   receipt.copied_bytes+=size_of::<DrawingImageAsset>();
+-  *output=Some(DrawingImageAsset{width:image.width,height:image.height,samples:image.samples});
++  *output=Some(DrawingImageAsset{width:image.width,height:image.height,samples:image.samples,blob:None});
+   cx.consume_retained(receipt)?;self.done=true;Ok(true)
+ 
+  }
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🎞️original-png.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🎞️original-png.rs
+@@ -52,7 +52,7 @@
+   if cx.fuel_remaining()==0||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<size_of::<PagedRaster>()+asset_bytes{return Ok(false);}
+   let Some((image,mut receipt))=decoder.take_paged_result(RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-asset_bytes,..grant}).map_err(|_|Self::invalid())? else{return Ok(false);};
+   receipt.copied_bytes+=asset_bytes;cx.consume_retained(receipt)?;cx.consume_fuel(1);
+-  *output=Some(DrawingImageAsset{width:image.width,height:image.height,samples:image.samples});self.done=true;Ok(true)
++  *output=Some(DrawingImageAsset{width:image.width,height:image.height,samples:image.samples,blob:None});self.done=true;Ok(true)
+  }
+  pub fn begin_close(&mut self){self.closing=true;}
+  pub fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{self.owner.as_ref().map_or(Ok(Default::default()),|owner|owner.next_demand(body))}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧪️tests/🔬️unit/🦀️.rs
+@@ -33,7 +33,7 @@
+  let mut admitted=NativeDecodeControl::new(job::MAX_NATIVE_BYTES,&mut accepted);let(result,event)=semio_framework_trace::observe_heap_allocations_on_this_thread(||assets.append_candidate(&mut candidate,&mut admitted));result.unwrap();assert_eq!(event.requested_bytes,admitted.owned_bytes());assert_eq!(event.released_bytes,0);assert!(candidate.is_none());assert_eq!(serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&assets.to_value())).unwrap(),fixture["assets"]);
+  let original=assets.entry_at(0).unwrap().1.clone();let mut duplicate=Some(("bitmap".to_owned(),original));let mut ordinal=0;let(result,event)=semio_framework_trace::observe_heap_allocations_on_this_thread(||assets.append_candidate_step(&mut duplicate,&mut ordinal,&mut admitted));assert!(result.is_err());assert!(duplicate.is_some());assert_eq!((event.requested_bytes,event.released_bytes),(0,0));retire(duplicate);
+  let mut second=Some(("second".to_owned(),assets.entry_at(0).unwrap().1.clone()));let mut ordinal=0;let(result,event)=semio_framework_trace::observe_heap_allocations_on_this_thread(||assets.append_candidate_step(&mut second,&mut ordinal,&mut admitted));assert!(!result.unwrap());assert_eq!(ordinal,1);assert!(second.is_some());assert_eq!((event.requested_bytes,event.released_bytes),(0,0));let(result,event)=semio_framework_trace::observe_heap_allocations_on_this_thread(||assets.append_candidate_step(&mut second,&mut ordinal,&mut admitted));assert!(result.unwrap());assert!(second.is_none());assert_eq!(event.released_bytes,0);assert_eq!(ordinal,0);
+- let key=assets.entry_at(0).unwrap().0.as_ptr();let(actual,event)=semio_framework_trace::observe_heap_allocations_on_this_thread(||std::mem::replace(assets.entry_at_mut(0).unwrap().1,DrawingImageAsset{width:0,height:0,samples:Default::default()}));assert_eq!((event.requested_bytes,event.released_bytes),(0,0));assert_eq!(assets.entry_at(0).unwrap().0.as_ptr(),key);assert_eq!(actual.samples[0],[13,27,89,255]);assert_eq!(assets.len(),2);retire(actual);retire(assets);
++ let key=assets.entry_at(0).unwrap().0.as_ptr();let(actual,event)=semio_framework_trace::observe_heap_allocations_on_this_thread(||std::mem::replace(assets.entry_at_mut(0).unwrap().1,DrawingImageAsset{width:0,height:0,samples:Default::default(),blob:None}));assert_eq!((event.requested_bytes,event.released_bytes),(0,0));assert_eq!(assets.entry_at(0).unwrap().0.as_ptr(),key);assert_eq!(actual.samples[0],[13,27,89,255]);assert_eq!(assets.len(),2);retire(actual);retire(assets);
+ }
+ #[test]
+ fn drawing_clipboard_world_placement_matches_neutral_fixtures() {
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧵️job/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧵️job/🦀️.rs
+@@ -343,7 +343,7 @@
+             35=>{
+                 cx.set_stage("clipboard-mutation-plan");
+                 let packet=workspace.packet.as_mut().unwrap();
+-                if let Some((id,_))=packet.assets.entry_at(self.at){let mapped=workspace.asset_identities.get(id).ok_or_else(||fault(refused()))?;replace_native(&mut workspace.target,mapped,&mut workspace.pending_native,&mut workspace.rejected_native,&mut workspace.retired_native,&mut workspace.buffer_admitted,cx)?;let asset=std::mem::replace(packet.assets.entry_at_mut(self.at).ok_or_else(||fault(refused()))?.1,DrawingImageAsset{width:0,height:0,samples:Default::default()});workspace.mutations.push(DrawingMutation::ImportImageAsset(semio_s_artifact_draw_drawing_structure::import_image_asset::mutation::ImportImageAsset{asset_id:std::mem::take(&mut workspace.target),asset}));self.at+=1;return Ok(false);}
++                if let Some((id,_))=packet.assets.entry_at(self.at){let mapped=workspace.asset_identities.get(id).ok_or_else(||fault(refused()))?;replace_native(&mut workspace.target,mapped,&mut workspace.pending_native,&mut workspace.rejected_native,&mut workspace.retired_native,&mut workspace.buffer_admitted,cx)?;let asset=std::mem::replace(packet.assets.entry_at_mut(self.at).ok_or_else(||fault(refused()))?.1,DrawingImageAsset{width:0,height:0,samples:Default::default(),blob:None});workspace.mutations.push(DrawingMutation::ImportImageAsset(semio_s_artifact_draw_drawing_structure::import_image_asset::mutation::ImportImageAsset{asset_id:std::mem::take(&mut workspace.target),asset}));self.at+=1;return Ok(false);}
+                 if let Some(node)=packet.roots.last(){let local=semio_s_artifact_draw_drawing_model::affine::drawing_transform_to_matrix(&layer_base(node).transform);let translated=semio_s_artifact_draw_drawing_geometry::multiply([1.0,0.0,0.0,1.0,self.offset[0],self.offset[1]],local);let mut matrix=semio_s_artifact_draw_drawing_geometry::multiply(self.inverse,translated);if matches!(node,DrawingLayerNode::Boolean(_)){matrix=semio_s_artifact_draw_drawing_geometry::multiply(matrix,self.destination);}if !matrix.iter().all(|value|value.is_finite()){return Err(fault(refused()));}workspace.buffer_admitted=workspace.buffer_admitted.checked_add(size_of::<DrawingLayerNode>()).filter(|bytes|*bytes<=MAX_NATIVE_BYTES).ok_or_else(||fault(refused()))?;let parent_id=if let Some(parent)=workspace.parent.as_ref(){replace_native(&mut workspace.target,parent,&mut workspace.pending_native,&mut workspace.rejected_native,&mut workspace.retired_native,&mut workspace.buffer_admitted,cx)?;Some(std::mem::take(&mut workspace.target))}else{None};let mut node=packet.roots.pop().unwrap();layer_base_mut(&mut node).transform=semio_s_artifact_draw_drawing_model::affine::drawing_matrix_to_transform(matrix);workspace.mutations.push(semio_s_artifact_draw_drawing_structure::create_layer::mutation::create_layer(parent_id,Some(self.insertion),node));return Ok(false);}self.phase=8;
+             },
+             20=>{
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -108,6 +108,27 @@
+         semio_framework_composition_admission::ChildRestoreProjection::from_snapshot(snapshot).map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("drawing.child-projection"), error.to_string()))
+     }
+ 
++    fn archive_blob_required() -> bool { true }
++
++    fn archive_blob_visit(
++        envelope: &store::os_store::store_schema::ArtifactEnvelopeOwners<Self::Snapshot, Self::Mutation>,
++        positions: &mut [usize; 5],
++    ) -> Result<semio_plugin::app::ArchiveBlobVisit, semio_framework_value::ValueError> {
++        use semio_plugin::app::ArchiveBlobVisit;
++        use semio_s_artifact_draw_drawing_mutations::{DrawingArchiveBlobCursor, DrawingArchiveBlobStep};
++        let mut cursor = DrawingArchiveBlobCursor::from_positions(*positions);
++        let step = cursor.step(envelope).transpose().map_err(|_| semio_framework_value::ValueError::literal(
++            semio_framework_value::ValueRefusalKind::InvalidValue, "Draw archive raster reference",
++        ))?;
++        *positions = cursor.positions();
++        Ok(match step {
++            Some(DrawingArchiveBlobStep::Root(blob)) => ArchiveBlobVisit::Root { digest: blob.root, size: blob.size, pages: blob.pages },
++            Some(DrawingArchiveBlobStep::Continue) => ArchiveBlobVisit::Pending,
++            Some(DrawingArchiveBlobStep::Quarantined(_)) => ArchiveBlobVisit::Unsupported,
++            None => ArchiveBlobVisit::Complete,
++        })
++    }
++
+     fn build_envelope_decode_owner_bundle() -> Option<store::os_store::owned_schema_decode::ArtifactEnvelopeDecodeOwnerBundle<Self::Snapshot, Self::Mutation>> {
+         Some(semio_s_artifact_draw_drawing_host_arena::drawing_envelope_decode_owner_bundle())
+     }
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit-2/✉️envelope-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit-2/✉️envelope-laws/🦀️.rs
+@@ -21,7 +21,7 @@
+     };
+     snapshot.layers.push(group);
+     if asset {
+-        snapshot.assets.insert(semio_framework_value::paged::PagedUtf8::from("image-a"), semio_s_artifact_draw_drawing_model::DrawingImageAsset { width: 1, height: 1, samples: vec![[0,0,0,0];1].into() });
++        snapshot.assets.insert(semio_framework_value::paged::PagedUtf8::from("image-a"), semio_s_artifact_draw_drawing_model::DrawingImageAsset { width: 1, height: 1, samples: vec![[0,0,0,0];1].into(),blob:None });
+     }
+     let snapshot_pack = snapshot.encode_pack();
+     let snapshot_hex = snapshot_pack.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -241,6 +241,27 @@
+     const DIALECT: semio_framework_artifact_reference::Dialect = DRAWING_DIALECT;
+     const DOCUMENT_SCHEMA: &'static str = DRAWING_DOCUMENT_SCHEMA;
+ 
++    fn archive_blob_required() -> bool { true }
++
++    fn archive_blob_visit(
++        envelope: &store::os_store::store_schema::ArtifactEnvelopeOwners<Self::Snapshot, Self::Mutation>,
++        positions: &mut [usize; 5],
++    ) -> Result<semio_plugin::app::ArchiveBlobVisit, semio_framework_value::ValueError> {
++        use semio_plugin::app::ArchiveBlobVisit;
++        use semio_s_artifact_draw_drawing_mutations::{DrawingArchiveBlobCursor, DrawingArchiveBlobStep};
++        let mut cursor = DrawingArchiveBlobCursor::from_positions(*positions);
++        let step = cursor.step(envelope).transpose().map_err(|_| semio_framework_value::ValueError::literal(
++            semio_framework_value::ValueRefusalKind::InvalidValue, "Draw archive raster reference",
++        ))?;
++        *positions = cursor.positions();
++        Ok(match step {
++            Some(DrawingArchiveBlobStep::Root(blob)) => ArchiveBlobVisit::Root { digest: blob.root, size: blob.size, pages: blob.pages },
++            Some(DrawingArchiveBlobStep::Continue) => ArchiveBlobVisit::Pending,
++            Some(DrawingArchiveBlobStep::Quarantined(_)) => ArchiveBlobVisit::Unsupported,
++            None => ArchiveBlobVisit::Complete,
++        })
++    }
++
+     fn build_envelope_decode_owner_bundle() -> Option<store::os_store::owned_schema_decode::ArtifactEnvelopeDecodeOwnerBundle<Self::Snapshot, Self::Mutation>> {
+         Some(semio_s_artifact_draw_drawing_host_arena::drawing_envelope_decode_owner_bundle())
+     }
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs
+@@ -8,7 +8,7 @@
+ 
+ fn representative_drawing_document() -> DrawingSnapshot {
+     let mut assets = semio_framework_value::paged::PagedMap::default();
+-    assets.insert("src-1", DrawingImageAsset { width: 8, height: 8, samples: vec![[0,0,0,0];64].into() });
++    assets.insert("src-1", DrawingImageAsset { width: 8, height: 8, samples: vec![[0,0,0,0];64].into(),blob:None });
+ 
+     let mut rect_shape = create_drawing_shape_layer_rect(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("Rect")).to_string().into()).expect("nonempty authored identity"), "Rect");
+     if let DrawingLayerNode::Shape(shape) = &mut rect_shape {
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs
+@@ -8,7 +8,7 @@
+ 
+ fn representative_drawing_document() -> DrawingSnapshot {
+     let mut assets = semio_framework_value::paged::PagedMap::default();
+-    assets.insert("src-1", DrawingImageAsset { width: 8, height: 8, samples: vec![[0,0,0,0];64].into() });
++    assets.insert("src-1", DrawingImageAsset { width: 8, height: 8, samples: vec![[0,0,0,0];64].into(),blob:None });
+ 
+     let mut rect_shape = create_drawing_shape_layer_rect(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("Rect")).to_string().into()).expect("nonempty authored identity"), "Rect");
+     if let DrawingLayerNode::Shape(shape) = &mut rect_shape {
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🦀️.rs
+@@ -14,7 +14,7 @@
+  pub fn from_raster(image:RasterImage)->Result<Self,(ImageDecodeError,RasterImage)>{
+   let count=(image.width as usize).checked_mul(image.height as usize);
+   if count.is_none_or(|count|count==0||count>16_777_216||count.checked_mul(4)!=Some(image.pixels.len())){return Err((ImageDecodeError::Invalid("Invalid drawing raster extent"),image));}
+-  let asset=DrawingImageAsset{width:image.width,height:image.height,samples:Default::default()};
++  let asset=DrawingImageAsset{width:image.width,height:image.height,samples:Default::default(),blob:None};
+   Ok(Self{source_identity:None,source_length:0,decoder:None,decoding:None,image:Some(image),asset:Some(asset),samples:0,work:0,phase:2,cancelled:false,failure:None})
+  }
+  fn check(&self)->Result<(),ImageDecodeError>{if self.cancelled{return Err(ImageDecodeError::Cancelled);}if self.phase==4{return Err(ImageDecodeError::Incomplete);}if let Some(error)=&self.failure{return Err(error.clone());}Ok(())}
+@@ -28,7 +28,7 @@
+  fn step(&mut self,source:&str,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ImageDecodeError>{
+   let grant=effect.grant();
+   if self.phase==0{let(progress,receipt)=self.decoder.as_mut().unwrap().advance(source,effect)?;self.decoding=Some(progress);if progress.done{self.phase=1;}return Ok(receipt);}
+-  if self.phase==1{let Some((image,receipt))=self.decoder.as_mut().unwrap().take_result(grant)?else{return Ok(Default::default());};self.asset=Some(DrawingImageAsset{width:image.width,height:image.height,samples:Default::default()});self.image=Some(image);self.phase=2;return Ok(RetainedCloneProgress{copied_bytes:receipt.copied_bytes+size_of::<DrawingImageAsset>(),..receipt});}
++  if self.phase==1{let Some((image,receipt))=self.decoder.as_mut().unwrap().take_result(grant)?else{return Ok(Default::default());};self.asset=Some(DrawingImageAsset{width:image.width,height:image.height,samples:Default::default(),blob:None});self.image=Some(image);self.phase=2;return Ok(RetainedCloneProgress{copied_bytes:receipt.copied_bytes+size_of::<DrawingImageAsset>(),..receipt});}
+   let image=self.image.as_ref().unwrap();let at=self.samples*4;if at==image.pixels.len(){self.phase=3;return Ok(RetainedCloneProgress{copied_items:1,copied_bytes:4+2*size_of::<usize>(),..Default::default()});}
+   let asset=self.asset.as_mut().unwrap();if !asset.samples.has_reserved_slot(){let copy=asset.samples.next_reserve_copy_byte_demand().map_err(|_|ImageDecodeError::Invalid("Drawing sample metadata refused"))?;let turn=asset.samples.reserve_one_funded(effect);
+    let reserved=turn.result.map_err(|_|ImageDecodeError::Invalid("Drawing sample allocation refused"))?;
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs
+@@ -22,7 +22,7 @@
+     }
+     let text = DrawingLayerNode::Text(DrawingTextBody { base: default_layer_base(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("T")).to_string().into()).expect("nonempty authored identity"), "T"), x: 0.0, y: 0.0, content: "<a & b>".into(), size: 12.0, font_family: semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::Anta });
+     let mut assets = semio_framework_value::paged::PagedMap::default();
+-    assets.insert("img", DrawingImageAsset { width: 4, height: 4, samples: vec![[0,0,0,0];16].into() });
++    assets.insert("img", DrawingImageAsset { width: 4, height: 4, samples: vec![[0,0,0,0];16].into(),blob:None });
+     let image = create_drawing_image_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("Image")).to_string().into()).expect("nonempty authored identity"), "Image", "img");
+ 
+     let mut doc = default_drawing_document("svg-test", None);
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql
+@@ -1,7 +1,7 @@
+ CREATE TABLE draw_document(id INTEGER PRIMARY KEY, schema TEXT NOT NULL, artifact_id TEXT NOT NULL, title TEXT);
+ CREATE TABLE draw_scalar(id INTEGER PRIMARY KEY, value REAL, bits INTEGER NOT NULL, class TEXT NOT NULL);
+ CREATE TABLE draw_artboard(id INTEGER PRIMARY KEY REFERENCES draw_document(id), width INTEGER NOT NULL REFERENCES draw_scalar(id), height INTEGER NOT NULL REFERENCES draw_scalar(id));
+-CREATE TABLE draw_asset(id INTEGER PRIMARY KEY, document INTEGER NOT NULL REFERENCES draw_document(id), ordinal INTEGER NOT NULL, key TEXT NOT NULL, width INTEGER NOT NULL CHECK(width BETWEEN 0 AND 4294967295), height INTEGER NOT NULL CHECK(height BETWEEN 0 AND 4294967295));
++CREATE TABLE draw_asset(id INTEGER PRIMARY KEY, document INTEGER NOT NULL REFERENCES draw_document(id), ordinal INTEGER NOT NULL, key TEXT NOT NULL, width INTEGER NOT NULL CHECK(width BETWEEN 0 AND 4294967295), height INTEGER NOT NULL CHECK(height BETWEEN 0 AND 4294967295), blob_root TEXT CHECK(blob_root IS NULL OR (length(blob_root)=64 AND blob_root NOT GLOB '*[^0-9a-f]*')));
+ CREATE TABLE draw_asset_sample(id INTEGER PRIMARY KEY, asset INTEGER NOT NULL REFERENCES draw_asset(id), ordinal INTEGER NOT NULL, r INTEGER NOT NULL CHECK(r BETWEEN 0 AND 255), g INTEGER NOT NULL CHECK(g BETWEEN 0 AND 255), b INTEGER NOT NULL CHECK(b BETWEEN 0 AND 255), a INTEGER NOT NULL CHECK(a BETWEEN 0 AND 255));
+ CREATE TABLE draw_layer(id INTEGER PRIMARY KEY, document INTEGER REFERENCES draw_document(id), parent INTEGER REFERENCES draw_layer(id), ordinal INTEGER NOT NULL, kind TEXT NOT NULL, layer_id TEXT NOT NULL, name TEXT NOT NULL, visible INTEGER NOT NULL, locked INTEGER NOT NULL, opacity INTEGER NOT NULL REFERENCES draw_scalar(id), blend_mode TEXT NOT NULL, fill_rule TEXT NOT NULL);
+ CREATE TABLE draw_transform(id INTEGER PRIMARY KEY REFERENCES draw_layer(id), x INTEGER NOT NULL REFERENCES draw_scalar(id), y INTEGER NOT NULL REFERENCES draw_scalar(id), scale_x INTEGER NOT NULL REFERENCES draw_scalar(id), scale_y INTEGER NOT NULL REFERENCES draw_scalar(id), shear INTEGER NOT NULL REFERENCES draw_scalar(id), rotation INTEGER NOT NULL REFERENCES draw_scalar(id));
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts
+@@ -1,4 +1,5 @@
+ import {DrawingAssetsOwner,type DrawingImageAsset} from '../../../🧬️schema/🟦️.ts';
++import { parseDrawingRasterBlobReference } from "../../../🧬️schema/🖼️raster-blob/🟦️.ts";
+ import {parseDrawingFontFamily} from "../../../🧬️schema/📝️text/🔤️family/🟦️.ts";
+ /** 🖍️ Handwritten Draw layer forests, geometry, paint and logical sample entities. */
+ import sql from "./🗄️.sql" with {type:"text"};
+@@ -27,8 +28,10 @@
+  const assets=Object.entries(s.assets);p.checkRowsAdditional(assets.length);await artifactSqliteOrderKeyEntries(assets,options);
+  for(let i=0;i<assets.length;i++){
+   const[key,value]=assets[i]!,width=u32(value.width),height=u32(value.height),samples=array(value.samples);
+-  if(BigInt(samples.length)!==width*height)throw Error("Draw image sample count");
+-  p.checkRowsAdditional(samples.length);const asset=await put("asset",[1n,BigInt(i),key,width,height]);
++   const blob=value.blob===undefined?undefined:parseDrawingRasterBlobReference(value.blob);
++   if(blob&&(samples.length!==0||BigInt(blob.width)!==width||BigInt(blob.height)!==height))throw Error("Draw image blob storage");
++   if(!blob&&BigInt(samples.length)!==width*height)throw Error("Draw image sample count");
++   p.checkRowsAdditional(samples.length);const asset=await put("asset",[1n,BigInt(i),key,width,height,blob?.blob.root??null]);
+   for(let ordinal=0;ordinal<samples.length;ordinal++){
+    const sample=array(samples[ordinal]);if(sample.length!==4)throw Error("Draw RGBA width");
+    const parts=sample.map(component=>{const v=u32(component);if(v>255n)throw Error("Draw sample component");return v;});
+@@ -71,7 +74,15 @@
+   const key=string(row,3);if(Object.hasOwn(result.assets,key))throw Error("duplicate Draw asset key");
+   const width=integer(row,4),height=integer(row,5);if(width<0n||width>0xffffffffn||height<0n||height>0xffffffffn)throw Error("Draw unsigned32 range");
+   const samples:DrawingSnapshot['assets'][string]['samples']=[],source=await list("asset_sample",row.rowid);
+-  if(BigInt(source.length)!==width*height)throw Error("Draw image sample count");
++   if(row.values[6]!==null){
++    if(source.length)throw Error("Draw image blob has inline samples");
++    const size=width*height*4n;
++    const blob=parseDrawingRasterBlobReference({width:Number(width),height:Number(height),format:"rgba8",
++      blob:{version:1,root:string(row,6),size:Number(size),pages:Number((size+65479n)/65480n)}});
++    assetOwner.append(key,{width:Number(width),height:Number(height),samples,blob});
++    continue;
++   }
++   if(BigInt(source.length)!==width*height)throw Error("Draw image sample count");
+   for(const sample of source){const parts=[];for(let index=3;index<7;index++){const value=integer(sample,index);if(value<0n||value>255n)throw Error("Draw sample component");parts.push(Number(value));}samples.push(parts as [number,number,number,number]);}
+   assetOwner.append(key,{width:Number(width),height:Number(height),samples});
+  }
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+@@ -7,6 +7,8 @@
+ use crate::DrawingEllipse;
+ use crate::DrawingGroupBody;
+ use crate::DrawingImageAsset;
++use crate::raster_blob::{BLOB_PAYLOAD_BYTES, MAX_BLOB_BYTES};
++use crate::raster_blob_wire::{DrawingBlobReference, DrawingRasterBlobReference, DrawingRasterFormat};
+ use crate::DrawingImageBody;
+ use crate::DrawingLayerBase;
+ use crate::DrawingLayerNode;
+@@ -51,8 +53,13 @@
+  let mut p=Projection::new(SCHEMA,control)?;p.insert_key("draw_document",1,&[Cell::PagedText(&s.schema),Cell::PagedText(&s.id),s.title.as_ref().map(|v|Cell::PagedText(v)).unwrap_or(Cell::Null)])?;
+  if let Some(v)=&s.artboard{geometry(&mut p,"draw_artboard",1,&[v.width,v.height])?;}
+  p.check_rows(s.assets.len())?;for(i,(key,v))in s.assets.iter().enumerate(){
+-  if u64::from(v.width)*u64::from(v.height)!=v.samples.len() as u64{return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Draw image sample count"));}
+-  p.check_rows(v.samples.len())?;let asset=p.insert("draw_asset",&[Cell::Integer(1),Cell::Integer(ordinal(i)?),Cell::PagedText(key),Cell::Integer(i64::from(v.width)),Cell::Integer(i64::from(v.height))])?;
++  if v.blob.is_none() && u64::from(v.width)*u64::from(v.height)!=v.samples.len() as u64{return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Draw image sample count"));}
++   let root = match &v.blob {
++       Some(blob) if v.valid_storage() => Cell::PagedText(&blob.blob.root),
++       Some(_) => return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "Draw image blob storage")),
++       None => Cell::Null,
++   };
++   p.check_rows(v.samples.len())?;let asset=p.insert("draw_asset",&[Cell::Integer(1),Cell::Integer(ordinal(i)?),Cell::PagedText(key),Cell::Integer(i64::from(v.width)),Cell::Integer(i64::from(v.height)),root])?;
+   for(index,sample)in v.samples.iter().enumerate(){p.insert("draw_asset_sample",&[Cell::Integer(asset),Cell::Integer(ordinal(index)?),Cell::Integer(i64::from(sample[0])),Cell::Integer(i64::from(sample[1])),Cell::Integer(i64::from(sample[2])),Cell::Integer(i64::from(sample[3]))])?;}
+  }
+  p.check_rows(s.layers.len())?;let mut pending=Vec::new();for(i,node)in s.layers.iter().enumerate().rev(){pending.push((node,None,i));}
+@@ -70,7 +77,7 @@
+  }
+  p.finish()
+ }
+-const TABLES:[(&str,usize);33]=[("draw_document",4),("draw_scalar",4),("draw_artboard",3),("draw_asset",6),("draw_asset_sample",7),("draw_layer",12),("draw_transform",7),("draw_shape",2),("draw_rect",5),("draw_ellipse",5),("draw_circle",4),("draw_line",5),("draw_polygon",1),("draw_polygon_point",5),("draw_path",1),("draw_segment",4),("draw_segment_to",3),("draw_segment_quad",3),("draw_segment_cubic",5),("draw_segment_arc",6),("draw_text",6),("draw_image",4),("draw_group",2),("draw_boolean",2),("draw_boolean_child",4),("draw_trace",4),("draw_fill",2),("draw_fill_solid",5),("draw_fill_linear",5),("draw_fill_radial",4),("draw_gradient_stop",8),("draw_stroke",9),("draw_stroke_dash",4)];
++const TABLES:[(&str,usize);33]=[("draw_document",4),("draw_scalar",4),("draw_artboard",3),("draw_asset",7),("draw_asset_sample",7),("draw_layer",12),("draw_transform",7),("draw_shape",2),("draw_rect",5),("draw_ellipse",5),("draw_circle",4),("draw_line",5),("draw_polygon",1),("draw_polygon_point",5),("draw_path",1),("draw_segment",4),("draw_segment_to",3),("draw_segment_quad",3),("draw_segment_cubic",5),("draw_segment_arc",6),("draw_text",6),("draw_image",4),("draw_group",2),("draw_boolean",2),("draw_boolean_child",4),("draw_trace",4),("draw_fill",2),("draw_fill_solid",5),("draw_fill_linear",5),("draw_fill_radial",4),("draw_gradient_stop",8),("draw_stroke",9),("draw_stroke_dash",4)];
+ struct Reader<'a,'c,'p>{rows:BTreeMap<&'static str,BTreeMap<i64,&'a SqliteRow>>,groups:BTreeMap<(&'static str,usize),BTreeMap<i64,Vec<&'a SqliteRow>>>,control:&'c mut SqliteSnapshotControl<'p>}
+ impl<'a,'c,'p> Reader<'a,'c,'p>{
+  fn new(database:&'a SqliteDatabase,control:&'c mut SqliteSnapshotControl<'p>)->Result<Self,ValueError>{control.check_database(database,SqliteSnapshotPhase::ReconstructSnapshot)?;validate_sqlite_database_schema(database,SCHEMA,control.limits())?;let mut rows=BTreeMap::new();for(name,count)in TABLES{let mut map=BTreeMap::new();for(i,row)in database.table(name)?.rows.iter().enumerate(){if row.rowid<=0||row.values.len()!=count||row.integer(0)?!=row.rowid||map.insert(row.rowid,row).is_some(){return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Draw row identity or fields"));}if i%256==0{control.checkpoint(SqliteSnapshotPhase::ReconstructSnapshot,i,0)?;}}rows.insert(name,map);}Ok(Self{rows,groups:BTreeMap::new(),control})}
+@@ -100,13 +107,40 @@
+ fn reconstruct(database:&SqliteDatabase,control:&mut SqliteSnapshotControl<'_>)->Result<DrawingSnapshot,ValueError>{
+  let mut r=Reader::new(database,control)?;let document=r.take("draw_document",1)?;let mut s=DrawingSnapshot{schema:r.text(document,1)?,id:r.text(document,2)?,title:r.optional_text(document,3)?,layers:Default::default(),assets:Default::default(),artboard:None};if r.has("draw_artboard",1){let row=r.take("draw_artboard",1)?;s.artboard=Some(DrawingArtboard{width:r.real(row,1)?,height:r.real(row,2)?});}
+  for row in r.list("draw_asset",1,1,2)?{let key=r.text(row,3)?;if s.assets.last_key_value().is_some_and(|(v,_)|v>=&key){return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Draw asset keys must be strictly ordered"));}let width=Reader::unsigned(row,4)?;let height=Reader::unsigned(row,5)?;let rows=r.list("draw_asset_sample",row.rowid,1,2)?;
+-  if u64::from(width)*u64::from(height)!=rows.len() as u64{return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Draw image sample count"));}
++   if !Reader::null(row,6)? {
++       let size = (u64::from(width) * u64::from(height)).checked_mul(4).filter(|size| *size <= MAX_BLOB_BYTES)
++           .ok_or_else(|| ValueError::literal(ValueRefusalKind::InvalidValue, "Draw image blob extent"))?;
++       if !rows.is_empty() {
++           return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "Draw image blob has inline samples"));
++       }
++       let root = row.text(6)?;
++       if root.len() != 64 || !root.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')) {
++           return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "Draw image blob root"));
++       }
++       r.control.reserve_reconstruction(root.len())?;
++       let root = r.control.allocation_stage(SqliteSnapshotPhase::ReconstructSnapshot, |remaining, progress, allocation| {
++           let mut callback = |event: semio_framework_value_native_owned::native_decoding::NativeDecodeProgress| progress(event.completed, event.total);
++           let mut native = allocation.decode(remaining, &mut callback);
++           let root = semio_framework_value::paged::PagedUtf8::try_from_str_controlled(root, &mut native);
++           (root, native.owned_bytes())
++       })??;
++       let blob = DrawingRasterBlobReference { width, height, format: DrawingRasterFormat::Rgba8, blob: DrawingBlobReference {
++           version: 1, root, size, pages: size.div_ceil(BLOB_PAYLOAD_BYTES) as u32,
++       }};
++       let asset = DrawingImageAsset::from_blob(blob);
++       if !asset.valid_storage() {
++           return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "Draw image blob storage"));
++       }
++       s.assets.insert(key,asset);
++       continue;
++   }
++   if u64::from(width)*u64::from(height)!=rows.len() as u64{return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Draw image sample count"));}
+   let mut samples=semio_framework_value_persistent::list::PagedList::<[u8;4],{usize::MAX}>::default();
+   for row in rows{let mut sample=[0u8;4];for(index,component)in sample.iter_mut().enumerate(){*component=u8::try_from(row.integer(index+3)?).map_err(|e|ValueError::new(ValueRefusalKind::InvalidValue,e.to_string()))?;Reconstruction::new(r.control)?.scalar()?;}
+    while !samples.has_reserved_slot(){let bytes=samples.next_allocation_bytes().map_err(ValueError::from)?;r.control.checkpoint(SqliteSnapshotPhase::ReconstructSnapshot,0,0)?;r.control.admit_allocation_bytes(bytes)?;samples.reserve_one_cold(bytes).map_err(|error|ValueError::from(error.refusal()))?;}
+    samples.push_reserved(sample).map_err(|_|ValueError::new(ValueRefusalKind::InvariantViolated,"Draw sample reserved slot"))?;
+   }
+-  s.assets.insert(key,DrawingImageAsset{width,height,samples});}
++  s.assets.insert(key,DrawingImageAsset{width,height,samples,blob:None});}
+  enum Task<'a>{Node(&'a SqliteRow),Group(i64,Vec<i64>)}
+  let roots=r.list("draw_layer",1,1,3)?;let root_ids=roots.iter().map(|v|v.rowid).collect::<Vec<_>>();let mut pending=Vec::new();for row in roots.into_iter().rev(){pending.push(Task::Node(row));}let mut forest=Forest(BTreeMap::new());
+  while let Some(task)=pending.pop(){r.control.checkpoint(SqliteSnapshotPhase::ReconstructSnapshot,0,0)?;match task{Task::Node(row)=>{let node=r.leaf(row)?;forest.0.insert(row.rowid,node);if row.text(4)?=="group"{let children=r.list("draw_layer",row.rowid,2,3)?;r.control.check_rows(pending.len().checked_add(children.len()).ok_or_else(||ValueError::new(ValueRefusalKind::OwnershipLimit,"Draw frontier overflow"))?)?;let ids=children.iter().map(|v|v.rowid).collect();pending.push(Task::Group(row.rowid,ids));for row in children.into_iter().rev(){pending.push(Task::Node(row));}}},Task::Group(id,children)=>{let mut node=forest.0.remove(&id).ok_or_else(||ValueError::new(ValueRefusalKind::InvalidValue,"Draw group owner"))?;let DrawingLayerNode::Group(ref mut group)=node else{return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Draw group discriminant"))};for child in children{group.children.push(forest.0.remove(&child).ok_or_else(||ValueError::new(ValueRefusalKind::InvalidValue,"Draw child owner"))?);}forest.0.insert(id,node);}}}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🦀️.rs
+@@ -103,7 +103,7 @@
+ pub(super) async fn check(source:&DrawingSnapshot,slots:Slots<'_>)->Result<(),&'static str>{
+  tick().await;require(same(&source.schema,crate::DRAWING_DOCUMENT_SCHEMA).await&&!source.id.is_empty(),"Drawing documents need their exact schema and non-empty identity.")?;
+  for at in 0..slots.len(){tick().await;let Some((_,entry))=slots.get(at)else{continue};match entry.target{
+- Target::Asset(asset)=>{let count=u64::from(asset.width)*u64::from(asset.height);require(count>0&&usize::try_from(count).is_ok_and(|count|count==asset.samples.len()),"Drawing asset dimensions and intrinsic RGBA sample count must agree.")?},
++ Target::Asset(asset)=>{require(asset.valid_storage(),"Drawing asset dimensions and intrinsic RGBA storage must agree.")?},
+  Target::Layer(node)=>{let base=crate::layer_base(node);let t=&base.transform;require([t.x,t.y,t.scale_x,t.scale_y,t.shear,t.rotation].iter().all(|v|v.is_finite())&&unit(base.opacity)&&member(&base.blend_mode,crate::DRAWING_BLEND_MODES).await,"Drawing layers need finite transforms, unit opacity and an authored blend mode.")?;attributes(&base.attributes).await?;match node{
+  crate::DrawingLayerNode::Path(path)=>for segment in path.segments.iter(){tick().await;require(crate::valid_path_segment(segment),"Drawing path geometry must be finite with non-negative arc radii.")?},
+  crate::DrawingLayerNode::Shape(value)=>shape(value).await?,
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
+@@ -42,6 +42,21 @@
+ // is one bidirectional thing per type and sits unsplit under `🚪️io`; this file keeps types + pure
+ // transforms only, per design.md rule 3).
+ 
++impl DrawingSnapshot {
++    /// 📦️ Borrows checked blob references from this exact typed snapshot in asset-key order.
++    pub fn raster_blob_references(&self) -> impl Iterator<Item=Result<crate::raster_blob::BlobReference, crate::raster_blob::RasterError>> + '_ {
++        self.assets.iter().filter_map(|(_, asset)| {
++            asset.blob.as_ref().map(|reference| {
++                if asset.valid_storage() {
++                    reference.checked().map(|reference| reference.blob)
++                } else {
++                    Err(crate::raster_blob::RasterError::InvalidReference)
++                }
++            })
++        })
++    }
++}
++
+ impl Default for DrawingSnapshot {
+     fn default() -> Self {
+         Self { schema: DRAWING_DOCUMENT_SCHEMA.into(), id: Default::default(), title: None, layers: semio_framework_value_persistent::list::PagedList::new(), assets: semio_framework_value::paged::PagedMap::default(), artboard: Some(DrawingArtboard { width: 1024.0, height: 1024.0 }) }
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql
+@@ -36,6 +36,23 @@
+   width: UInt32!
+   height: UInt32!
+   samples: [[Int!]!]!
++  blob: DrawingRasterBlobReference
++}
++
++enum DrawingRasterFormat { rgba8 }
++
++type DrawingRasterBlobReference {
++  width: UInt32!
++  height: UInt32!
++  format: DrawingRasterFormat!
++  blob: DrawingBlobReference!
++}
++
++type DrawingBlobReference {
++  version: UInt32!
++  root: String!
++  size: UInt32!
++  pages: UInt32!
+ }
+ 
+ type DrawingArtboard {
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json
+@@ -220,6 +220,61 @@
+         }
+       ]
+     },
++    "DrawingRasterBlobReference": {
++      "title": "Draw Raster Blob Reference",
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "width",
++        "height",
++        "format",
++        "blob"
++      ],
++      "properties": {
++        "width": {
++          "type": "integer",
++          "minimum": 1,
++          "maximum": 67108864
++        },
++        "height": {
++          "type": "integer",
++          "minimum": 1,
++          "maximum": 67108864
++        },
++        "format": {
++          "const": "rgba8"
++        },
++        "blob": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "version",
++            "root",
++            "size",
++            "pages"
++          ],
++          "properties": {
++            "version": {
++              "const": 1
++            },
++            "root": {
++              "type": "string",
++              "pattern": "^[0-9a-f]{64}$"
++            },
++            "size": {
++              "type": "integer",
++              "minimum": 4,
++              "maximum": 268435456
++            },
++            "pages": {
++              "type": "integer",
++              "minimum": 1,
++              "maximum": 4100
++            }
++          }
++        }
++      }
++    },
+     "DrawingImageAsset": {
+       "title": "DrawingImageAsset",
+       "type": "object",
+@@ -252,9 +307,28 @@
+               "maximum": 255
+             }
+           }
++        },
++        "blob": {
++          "$ref": "#/$defs/DrawingRasterBlobReference"
+         }
+       },
+-      "description": "Ordered logical RGBA samples; admitted sample count equals width multiplied by height."
++      "description": "Ordered inline RGBA samples or a verified compact raster blob reference for the same dimensions.",
++      "allOf": [
++        {
++          "if": {
++            "required": [
++              "blob"
++            ]
++          },
++          "then": {
++            "properties": {
++              "samples": {
++                "maxItems": 0
++              }
++            }
++          }
++        }
++      ]
+     },
+     "DrawingArtboard": {
+       "title": "DrawingArtboard",
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto
+@@ -42,6 +42,21 @@
+   uint32 width = 1;
+   uint32 height = 2;
+   repeated DrawingImageSample samples = 3;
++  DrawingRasterBlobReference blob = 4;
++}
++
++message DrawingRasterBlobReference {
++  uint32 width = 1;
++  uint32 height = 2;
++  string format = 3;
++  DrawingBlobReference blob = 4;
++}
++
++message DrawingBlobReference {
++  uint32 version = 1;
++  string root = 2;
++  uint64 size = 3;
++  uint32 pages = 4;
+ }
+ 
+ message DrawingArtboard {
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts
+@@ -1,6 +1,7 @@
+ import {OriginalIndexedRecord,type OriginalRecord} from '../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️paged/📇️record/🟦️.ts';
+ export {OriginalIndexedRecord as DrawingAssetsOwner} from '../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️paged/📇️record/🟦️.ts';
+ export type DrawingAssets=OriginalRecord<DrawingImageAsset>;
++import { parseDrawingRasterBlobReference, type DrawingRasterBlobReference } from "./🖼️raster-blob/🟦️.ts";
+ import {parseDrawingFontFamily,type DrawingFontFamily} from "./📝️text/🔤️family/🟦️.ts";
+ import { binary64, type Binary64 } from "@semio-tech/framework/value/ieee754";
+ import { parseBinary64 } from "@semio-tech/framework/value/ieee754";
+@@ -58,7 +59,7 @@
+  | (DrawingLayerBase & {kind:"group";isolation:boolean;children:DrawingLayerNode[]})
+  | (DrawingLayerBase & {kind:"boolean";operation:string;children:string[]})
+  | (DrawingLayerBase & {kind:"trace";sourceKey:string;params:{threshold:Binary64;simplifyEpsilon:Binary64}});
+-export interface DrawingImageAsset {width:number;height:number;samples:[number,number,number,number][]}
++export interface DrawingImageAsset {width:number;height:number;samples:[number,number,number,number][];blob?:DrawingRasterBlobReference}
+ export interface DrawingArtboard {width:Binary64;height:Binary64}
+ 
+ //#region 🚪️Parsers
+@@ -153,9 +154,14 @@
+ /** 🖼️ Admits exact dimensions and ordered logical RGBA samples. */
+ export function parseDrawingImageAsset(value: unknown, at = "$" ): DrawingImageAsset {
+  const row=drawingDrawingArtifactGuardObject(value,at);
+- if(Object.keys(row).length!==3 || Object.keys(row).some(key=>!["width","height","samples"].includes(key)))drawingDrawingArtifactGuardReject(at,"image asset has unexpected fields");
++ if(Object.keys(row).some(key=>!["width","height","samples","blob"].includes(key)))drawingDrawingArtifactGuardReject(at,"image asset has unexpected fields");
+  const width=drawingDrawingArtifactGuardInteger(row.width,at+".width",{minimum:0,maximum:4294967295}),height=drawingDrawingArtifactGuardInteger(row.height,at+".height",{minimum:0,maximum:4294967295});
+  const source=drawingDrawingArtifactGuardArray(row.samples,at+".samples");
++ if(Object.hasOwn(row,"blob")){
++  const blob=parseDrawingRasterBlobReference(row.blob);
++  if(source.length!==0||blob.width!==width||blob.height!==height)drawingDrawingArtifactGuardReject(at,"image dimensions differ from blob storage");
++  return {width,height,samples:[],blob};
++ }
+  if(BigInt(source.length)!==BigInt(width)*BigInt(height))drawingDrawingArtifactGuardReject(at,"image sample count differs from dimensions");
+  const samples=source.map((sample,index):[number,number,number,number]=>{
+   const path=at+".samples["+index+"]",parts=drawingDrawingArtifactGuardArray(sample,path,{minItems:4,maxItems:4});
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs
+@@ -381,18 +381,64 @@
+     pub width: u32,
+     pub height: u32,
+     pub samples: semio_framework_value_persistent::list::PagedList<[u8; 4], {usize::MAX}>,
+-}
+-
+-impl semio_framework_value::RetireOwned for DrawingImageAsset {
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
++    #[dsl(block)]
++    pub blob: Option<raster_blob_wire::DrawingRasterBlobReference>,
++}
++
++impl DrawingImageAsset {
++    /// 🖼️ Constructs a stored asset descriptor independently of mounted raster samples.
++    pub fn from_blob(blob: raster_blob_wire::DrawingRasterBlobReference) -> Self {
++        Self { width: blob.width, height: blob.height, samples: Default::default(), blob: Some(blob) }
++    }
++
++    /// 🔎️ Checks exact sample or blob custody and the declared dimensions.
++    pub fn valid_storage(&self) -> bool {
++        if let Some(blob) = &self.blob {
++            return self.samples.is_empty() && blob.width == self.width && blob.height == self.height && blob.checked().is_ok();
++        }
++        let count = u64::from(self.width) * u64::from(self.height);
++        count != 0 && usize::try_from(count).is_ok_and(|count| self.samples.len() == count)
++    }
++
++    /// 💾️ Counts the owned compact descriptor backing separately from inline samples.
++    pub fn blob_backing(&self) -> (usize, usize) {
++        self.blob.as_ref().map_or((0, 0), |reference| {
++            let root = &reference.blob.root;
++            (root.chunks.capacity() + 1, root.chunks.allocated_bytes() + root.len())
++        })
++    }
++}
++
++/// ♻️ Preserves the existing plain-page sample retirement path inside the asset record.
++pub struct DrawingRgbaSamples(semio_framework_value_persistent::list::PagedList<[u8; 4], {usize::MAX}>);
++
++impl semio_framework_value::RetireOwned for DrawingRgbaSamples {
+     type RetirementCursor = semio_framework_value::retirement::PagedListRetirement<[u8; 4], {usize::MAX}>;
+     fn retirement_seed(self) -> Self::RetirementCursor {
+-        semio_framework_value::retirement::PagedListRetirement::from_plain_pages(self.samples).ok().expect("RGBA samples are plain")
++        semio_framework_value::retirement::PagedListRetirement::from_plain_pages(self.0).ok().expect("RGBA samples are plain")
+     }
+     fn retirement_birth_bytes(&self) -> Option<usize> { Some(std::mem::size_of::<Self::RetirementCursor>()) }
+-    fn retirement_cold_bytes(&self) -> Option<usize> { semio_framework_value::RetireOwned::retirement_cold_bytes(&self.samples) }
++    fn retirement_cold_bytes(&self) -> Option<usize> { semio_framework_value::RetireOwned::retirement_cold_bytes(&self.0) }
+     fn retirement_cold_release(self) -> Result<usize, Self> {
+-        let Self { width, height, samples } = self;
+-        semio_framework_value::RetireOwned::retirement_cold_release(samples).map_err(|samples| Self { width, height, samples })
++        semio_framework_value::RetireOwned::retirement_cold_release(self.0).map_err(Self)
++    }
++    fn controlled_retirement_supported() -> bool { true }
++}
++
++impl semio_framework_value::RetireOwned for DrawingImageAsset {
++    type RetirementCursor = <(DrawingRgbaSamples, Option<raster_blob_wire::DrawingRasterBlobReference>) as semio_framework_value::RetireOwned>::RetirementCursor;
++    fn retirement_seed(self) -> Self::RetirementCursor {
++        (DrawingRgbaSamples(self.samples), self.blob).retirement_seed()
++    }
++    fn retirement_birth_bytes(&self) -> Option<usize> { Some(std::mem::size_of::<Self::RetirementCursor>()) }
++    fn retirement_cold_bytes(&self) -> Option<usize> {
++        semio_framework_value::RetireOwned::retirement_cold_bytes(&self.samples)?
++            .checked_add(semio_framework_value::RetireOwned::retirement_cold_bytes(&self.blob)?)
++    }
++    fn retirement_cold_release(self) -> Result<usize, Self> {
++        if let Some(bytes) = self.retirement_cold_bytes() { drop(self); Ok(bytes) } else { Err(self) }
+     }
+     fn controlled_retirement_supported() -> bool { true }
+ }
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs
+@@ -55,6 +55,87 @@
+     SetArtboard(SetArtboard),
+ }
+ //#endregion 🔖️Mutations
++
++/// 📦️ Borrows one typed content reference or quarantined operation from an exact archive turn.
++pub enum DrawingArchiveBlobStep<'a> {
++    Root(semio_s_artifact_draw_drawing_model::raster_blob::BlobReference),
++    Quarantined(&'a protocol::MutationEnvelope),
++    Continue,
++}
++
++/// 📋️ Tracks archive positions while the caller retains the exact typed envelope.
++#[derive(Default)]
++pub struct DrawingArchiveBlobCursor {
++    asset: usize,
++    edit: usize,
++    operation: usize,
++    conflict: usize,
++    quarantined: usize,
++}
++
++impl DrawingArchiveBlobCursor {
++    /// 📦️ Restores positions held by the archive planner without attaching another source.
++    pub fn from_positions([asset, edit, operation, conflict, quarantined]: [usize; 5]) -> Self {
++        Self { asset, edit, operation, conflict, quarantined }
++    }
++
++    /// 📦️ Returns caller-owned positions after advancing the exact archive.
++    pub fn positions(&self) -> [usize; 5] {
++        [self.asset, self.edit, self.operation, self.conflict, self.quarantined]
++    }
++    /// 📦️ Visits one genesis asset, committed operation, or quarantined envelope per advance.
++    pub fn step<'a>(&mut self, envelope: &'a store::os_store::store_schema::ArtifactEnvelopeOwners<DrawingSnapshot, DrawingMutation>,
++    ) -> Option<Result<DrawingArchiveBlobStep<'a>, semio_s_artifact_draw_drawing_model::raster_blob::RasterError>> {
++        if let Some((_, asset)) = envelope.vcs.genesis.facts().assets.entry_at(self.asset) {
++            self.asset += 1;
++            return Some(match &asset.blob {
++                Some(blob) if asset.valid_storage() => blob.checked().map(|reference| DrawingArchiveBlobStep::Root(reference.blob)),
++                Some(_) => Err(semio_s_artifact_draw_drawing_model::raster_blob::RasterError::InvalidReference),
++                None => Ok(DrawingArchiveBlobStep::Continue),
++            });
++        }
++        if let Some(edit) = envelope.vcs.edits.get(self.edit) {
++            if envelope.holds_committed_edit(&edit.id) {
++                let item = if self.operation < edit.forwards.len() {
++                    edit.forwards.get(self.operation)
++                } else {
++                    edit.inverse.get(self.operation - edit.forwards.len())
++                };
++                if let Some(operation) = item {
++                    self.operation += 1;
++                    return Some(operation.raster_blob_reference().map(|reference| reference
++                        .map_or(DrawingArchiveBlobStep::Continue, DrawingArchiveBlobStep::Root)));
++                }
++            }
++            self.edit += 1;
++            self.operation = 0;
++            return Some(Ok(DrawingArchiveBlobStep::Continue));
++        }
++        let conflict = envelope.conflicts.get(self.conflict)?;
++        if let protocol::ConflictKind::Quarantined { envelopes } = &conflict.kind {
++            if let Some(operation) = envelopes.get(self.quarantined) {
++                self.quarantined += 1;
++                return Some(Ok(DrawingArchiveBlobStep::Quarantined(operation)));
++            }
++        }
++        self.conflict += 1;
++        self.quarantined = 0;
++        Some(Ok(DrawingArchiveBlobStep::Continue))
++    }
++}
++
++impl DrawingMutation {
++    /// 📦️ Extracts checked raster content from one exact stored forward or inverse mutation.
++    pub fn raster_blob_reference(&self) -> Result<Option<semio_s_artifact_draw_drawing_model::raster_blob::BlobReference>, semio_s_artifact_draw_drawing_model::raster_blob::RasterError> {
++        let Self::ImportImageAsset(value) = self else { return Ok(None); };
++        let Some(reference) = &value.asset.blob else { return Ok(None); };
++        if !value.asset.valid_storage() {
++            return Err(semio_s_artifact_draw_drawing_model::raster_blob::RasterError::InvalidReference);
++        }
++        reference.checked().map(|reference| Some(reference.blob))
++    }
++}
++
+ use semio_s_artifact_draw_drawing_style::update_text::mutation::update_text;
+ use semio_s_artifact_draw_drawing_style::update_text::mutation::UpdateText;
+ 
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/📐️footprint/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/📐️footprint/🦀️.rs
+@@ -228,7 +228,11 @@
+                     self.add(value.layers.capacity().checked_add(1).ok_or("drawing-store.record-footprint-item-overflow")?, value.layers.allocated_bytes())?;
+                     self.add(value.assets.retained_entries().capacity().checked_add(1).ok_or("drawing-store.record-footprint-item-overflow")?, value.assets.retained_entries().allocated_bytes())?;
+                 }
+-                if let DrawingRecordFootprintSource::Asset(_,value)=source{self.add(value.samples.capacity().checked_add(1).ok_or("drawing-store.record-footprint-item-overflow")?,value.samples.allocated_bytes())?;}
++                if let DrawingRecordFootprintSource::Asset(_,value)=source{
++                    self.add(value.samples.capacity().checked_add(1).ok_or("drawing-store.record-footprint-item-overflow")?,value.samples.allocated_bytes())?;
++                    let (items, bytes) = value.blob_backing();
++                    self.add(items, bytes)?;
++                }
+                 self.phase = 1;
+             }
+             1 => {
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/📐️footprint/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/📐️footprint/🧪️tests/🔬️unit/🦀️.rs
+@@ -221,7 +221,7 @@
+     let (snapshot, allocation) = observe(|| semio_s_artifact_draw_drawing_model::default_drawing_document(&long, Some(&long)));
+     assert!(!allocation.overflowed);
+     let root_retained = allocation.requested_bytes.checked_sub(allocation.released_bytes).unwrap();
+-    let ((key, asset), allocation) = observe(|| (PagedUtf8::try_from_str(&long).unwrap(), DrawingImageAsset { width: long.len() as u32, height: 1, samples: vec![[1,2,3,4];long.len()].into() }));
++    let ((key, asset), allocation) = observe(|| (PagedUtf8::try_from_str(&long).unwrap(), DrawingImageAsset { width: long.len() as u32, height: 1, samples: vec![[1,2,3,4];long.len()].into(),blob:None }));
+     assert!(!allocation.overflowed);
+     let asset_retained = allocation.requested_bytes.checked_sub(allocation.released_bytes).unwrap();
+     for (source, retained) in [(DrawingRecordFootprintSource::Snapshot(&snapshot), root_retained), (DrawingRecordFootprintSource::Asset(&key, &asset), asset_retained)] {
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🔏️digest/🧾️mutation-digest/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🔏️digest/🧾️mutation-digest/🦀️.rs
+@@ -326,7 +326,17 @@
+                 2=>{self.credit.scalar_usize(digest,3,value.asset.width as usize,cx)?;self.phase=3;Ok(false)}
+                 3=>{self.credit.scalar_usize(digest,4,value.asset.height as usize,cx)?;self.phase=4;Ok(false)}
+                 4=>{self.credit.source_vec(&value.asset.samples)?;self.credit.derived_vec(&value.asset.samples)?;self.credit.scalar_usize(digest,5,value.asset.samples.len(),cx)?;self.phase=5;Ok(false)}
+-                _=>{if let Some(sample)=value.asset.samples.get(self.segment_index){self.credit.observe(digest,6,sample,cx)?;self.segment_index+=1;Ok(false)}else{self.finish(digest,cx)}}
++                _=>{if let Some(sample)=value.asset.samples.get(self.segment_index){self.credit.observe(digest,6,sample,cx)?;self.segment_index+=1;Ok(false)}else if let Some(blob)=value.asset.blob.as_ref().filter(|_| self.phase==5) {
++                    let blob=blob.checked().map_err(|_|"drawing-store.asset-invalid")?.blob;
++                    let mut record=[0;45];
++                    record[0]=blob.version;
++                    record[1..33].copy_from_slice(&blob.root);
++                    record[33..41].copy_from_slice(&blob.size.to_be_bytes());
++                    record[41..].copy_from_slice(&blob.pages.to_be_bytes());
++                    self.credit.observe(digest,7,&record,cx)?;
++                    self.phase=6;
++                    Ok(false)
++                }else{self.finish(digest,cx)}}
+             },
+             DrawingMutation::ReorderLayer(value) => match self.phase {
+                 2 => {
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧪️tests/🔬️retained-mutation-authority/🧬️snapshot-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧪️tests/🔬️retained-mutation-authority/🧬️snapshot-laws/🦀️.rs
+@@ -57,7 +57,7 @@
+     let layer = snapshot.layers[0].clone();
+     let owners = vec![
+         DrawingRetirementOwner::Snapshot(snapshot),
+-        DrawingRetirementOwner::Asset(DrawingImageAsset{width:1,height:1,samples:vec![[13,27,89,255]].into()}),
++        DrawingRetirementOwner::Asset(DrawingImageAsset{width:1,height:1,samples:vec![[13,27,89,255]].into(),blob:None}),
+         DrawingRetirementOwner::Mutation(DrawingMutation::RenameLayer(RenameLayer { layer_id: "native-owner".into(), new_name: "Grüße\0🧬".into() })),
+         DrawingRetirementOwner::Layer(layer),
+         DrawingRetirementOwner::Fill(FillStyle::LinearGradient { x1: 0.0, y1: 0.0, x2: 1.0, y2: 1.0, stops: vec![GradientStop { offset: 0.5, color: [0.1, 0.2, 0.3, 1.0] }].into() }),
+@@ -175,7 +175,7 @@
+     let law: serde_json::Value = serde_json::from_str(fixture_text!("../../../../🧰️owned/🧪️tests/🧫️fixtures/📋️native-owner/🔣️.json")).unwrap();
+     let long = format!("{}\0",law["text"].as_str().unwrap().repeat(law["repeat"].as_u64().unwrap() as usize));
+     let keys = law["assetKeyOrder"].as_array().unwrap().iter().map(|key| if key == "long" { long.clone() } else { key.as_str().unwrap().to_owned() }).collect::<Vec<_>>();
+-    let assets = PagedMap::<_, {usize::MAX}>::try_from_entries(keys.iter().map(|key| (PagedUtf8::try_from_str(key).unwrap(), DrawingImageAsset { width: 1, height: 1, samples: vec![[0,0,0,0];1].into() }))).unwrap();
++    let assets = PagedMap::<_, {usize::MAX}>::try_from_entries(keys.iter().map(|key| (PagedUtf8::try_from_str(key).unwrap(), DrawingImageAsset { width: 1, height: 1, samples: vec![[0,0,0,0];1].into(),blob:None }))).unwrap();
+     let foreign = PagedMap::<DrawingImageAsset, {usize::MAX}>::default();
+     assert!(size_of::<DrawingAssetBoundsCursor>() <= size_of::<usize>() * 3);
+     let (mut cursor, allocation) = observe(DrawingAssetBoundsCursor::new);
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧪️tests/🔬️retained-mutation-authority/🧰️kit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧪️tests/🔬️retained-mutation-authority/🧰️kit/🦀️.rs
+@@ -82,7 +82,7 @@
+     }
+     snapshot.layers.push(group);
+     snapshot.layers.iter_mut().for_each(admit_layer_string_destinations);
+-    snapshot.assets.insert("asset-a", DrawingImageAsset { width: 1, height: 1, samples: vec![[0,0,0,0];1].into() });
++    snapshot.assets.insert("asset-a", DrawingImageAsset { width: 1, height: 1, samples: vec![[0,0,0,0];1].into(),blob:None });
+     snapshot
+ }
+ 
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs
+@@ -223,9 +223,14 @@
+                 self.locator=None;
+             }
+             DrawingMutation::ImportImageAsset(value)=>{
+-                if value.asset_id.is_empty() || value.asset_id.len()>4096 || value.asset.width==0 || value.asset.height==0 || (value.asset.width as usize).checked_mul(value.asset.height as usize)!=Some(value.asset.samples.len()) || source.assets.get(&value.asset_id).is_some(){return Err("drawing-store.asset-invalid");}
++                if value.asset_id.is_empty() || value.asset_id.len()>4096 || !value.asset.valid_storage() || source.assets.get(&value.asset_id).is_some(){return Err("drawing-store.asset-invalid");}
+                 if !self.prepare_native_text(mutation_ref.project(1, drawing_mutation_asset_id), cx)?{return Ok(false);}
+-                if self.asset_clone.is_none(){self.workset.as_mut().ok_or("drawing-store.mutation-workset-missing")?.admit_clone(value.asset.samples.len()+1,value.asset.samples.allocated_bytes().checked_add(size_of::<DrawingImageAsset>()).ok_or("drawing-store.asset-size-overflow")?)?;}
++                if self.asset_clone.is_none(){
++                    let (items, bytes) = value.asset.blob_backing();
++                    let items = value.asset.samples.len().checked_add(1 + items).ok_or("drawing-store.asset-size-overflow")?;
++                    let bytes = value.asset.samples.allocated_bytes().checked_add(size_of::<DrawingImageAsset>() + bytes).ok_or("drawing-store.asset-size-overflow")?;
++                    self.workset.as_mut().ok_or("drawing-store.mutation-workset-missing")?.admit_clone(items, bytes)?;
++                }
+                 let clone=self.asset_clone.get_or_insert_with(DrawingNativeCloneAuthority::new);
+                 if !clone.step(mutation_ref.project(2, drawing_mutation_asset), cx)?{return Ok(false);}
+             }

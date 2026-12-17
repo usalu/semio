@@ -146,6 +146,7 @@ pub fn findings(facts: &Json, language: &str, images: &[Json], sealed: &[Json], 
     let workers = facts.at("workers");
     let alert_seconds = policy(&["workerOfflineAlertSeconds"]);
     let origin_memory = |origin: &str| facts.at("memory").at("origins").get(origin);
+    let mut crash_groups: Vec<((String, String), Vec<String>)> = Vec::new();
     for worker in workers.at("rows").list() {
         let origin = worker.at("origin").text();
         let seen = finite_min(worker.at("recordAgeSeconds"), worker.at("heartbeatAgeSeconds"));
@@ -155,7 +156,7 @@ pub fn findings(facts: &Json, language: &str, images: &[Json], sealed: &[Json], 
         let liveness = worker.at("liveness").text();
         if liveness == "offline" {
             out.say(&format!("worker-offline-{}", offline_cause(worker, origin_memory(origin))), if seen >= alert_seconds { "alert" } else { "warn" }, origin, values(if seen.is_finite() { seen } else { 0.0 }));
-        } else if liveness == "silent" {
+        } else if liveness == "silent" && worker.at("crashLoops").list().is_empty() {
             out.say("worker-silent", "warn", origin, values(worker.at("recordAgeSeconds").num()));
         } else if liveness == "absent" && (worker.at("heartbeatAgeSeconds").is_null() || worker.at("heartbeatAgeSeconds").num() >= workers.at("offlineSeconds").num()) {
             out.say("worker-absent", "info", origin, obj! {"origin" => origin});
@@ -173,17 +174,24 @@ pub fn findings(facts: &Json, language: &str, images: &[Json], sealed: &[Json], 
         }
         let refused: f64 = ["cache.refused.unauthorized", "cache.refused.forbidden"].iter().map(|id| facts.at("rates").at("origins").at(origin).at(id).list().first().map_or(0.0, Q::num)).sum();
         if refused >= policy(&["workerCacheRefusedMinimum"]) {
-            out.say("worker-cache-refused", "warn", origin, obj! {"origin" => origin, "refused" => n(refused), "window" => duration(language, facts.at("rates").at("windowsSeconds").list().first().map_or(0.0, Q::num))});
+            out.say(if worker.at("tree").at("verdict").text() == "retired" { "worker-cache-refused-retired" } else { "worker-cache-refused" }, "warn", origin, obj! {"origin" => origin, "refused" => n(refused), "window" => duration(language, facts.at("rates").at("windowsSeconds").list().first().map_or(0.0, Q::num))});
         }
         for crash in worker.at("crashLoops").list() {
-            let refusal = crash.at("refusal").text();
-            out.say("worker-sidecar-crash-loop", "warn", origin, obj! {"origin" => origin, "role" => crash.at("role").clone(), "crashes" => n(crash.at("crashes").num()), "code" => n(crash.at("code").num()), "wait" => duration(language, crash.at("seconds").num()), "refusal" => Json::from(if refusal.is_empty() { "-" } else { refusal })});
+            let key = (crash.at("role").text().to_owned(), crash.at("refusal").text().to_owned());
+            match crash_groups.iter().position(|row| row.0 == key) { Some(at) => crash_groups[at].1.push(origin.to_owned()), None => crash_groups.push((key, vec![origin.to_owned()])) }
         }
         let host_name = worker.at("hostName");
         if worker.has("hostName") && matches!(host_name.at("state").text(), "duplicate" | "named-as") {
             let others: Vec<&str> = host_name.at("others").list().iter().map(Q::text).collect();
             out.say(&format!("worker-host-name-{}", host_name.at("state").text()), "warn", origin, obj! {"origin" => origin, "label" => or(host_name.at("label"), &Json::from("-")).clone(), "others" => others.join(", ")});
         }
+    }
+    crash_groups.sort_by(|(left, _), (right, _)| compare(&left.0, &right.0).then(compare(&left.1, &right.1)));
+    for ((role, refusal), mut origins) in crash_groups {
+        origins.sort_by(|left, right| compare(left, right));
+        let shown = if refusal.is_empty() { "-".to_owned() } else { refusal.clone() };
+        let fix = fill(language, if refusal.to_lowercase().contains("policy") { "workers.crashloop.fix.policy" } else { "workers.crashloop.fix.other" }, &[]);
+        out.say("worker-sidecar-crashloop", "alert", format!("{role}: {shown}"), obj! {"role" => role.as_str(), "refusal" => shown.as_str(), "count" => origins.len(), "origins" => origins.join(", "), "fix" => fix});
     }
     let rows = workers.at("rows").list();
     let gone: Vec<&Json> = rows.iter().filter(|row| matches!(row.at("liveness").text(), "offline" | "silent")).collect();

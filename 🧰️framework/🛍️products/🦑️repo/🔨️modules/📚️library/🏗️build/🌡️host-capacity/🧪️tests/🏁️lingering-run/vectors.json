@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "cases": [
+    {"name": "child succeeds while a grandchild keeps the output open", "command": ["sh", "-c", "sleep 30 & echo background $!; exit 0"], "environment": {}, "exit": 0, "maximumMilliseconds": 20000, "diagnostic": "background process"},
+    {"name": "child fails while a grandchild keeps the output open", "command": ["sh", "-c", "sleep 30 & echo background $!; exit 7"], "environment": {}, "exit": 7, "maximumMilliseconds": 20000, "diagnostic": "background process"},
+    {"name": "child killed by SIGTERM", "command": ["sh", "-c", "kill -TERM $$"], "environment": {}, "exit": 143, "maximumMilliseconds": 20000, "diagnostic": null},
+    {"name": "child killed by SIGTERM while a grandchild keeps the output open", "command": ["sh", "-c", "sleep 30 & echo background $!; kill -TERM $$"], "environment": {}, "exit": 143, "maximumMilliseconds": 20000, "diagnostic": "background process"},
+    {"name": "wrapper kept alive by a leftover handle after a success", "command": ["sh", "-c", "exit 0"], "environment": {"SEMIO_TEST_LEAK": "1", "SEMIO_TEST_SETTLE_MILLISECONDS": "1500"}, "exit": 0, "maximumMilliseconds": 30000, "diagnostic": "still alive 2 s after"},
+    {"name": "wrapper kept alive by a leftover handle after a SIGTERM", "command": ["sh", "-c", "kill -TERM $$"], "environment": {"SEMIO_TEST_LEAK": "1", "SEMIO_TEST_SETTLE_MILLISECONDS": "1500"}, "exit": 143, "maximumMilliseconds": 30000, "diagnostic": "noch 2 s"},
+    {"name": "front door: wrapper kept alive by a leftover handle after a success", "entry": "door", "command": ["sh", "-c", "exit 0"], "environment": {"SEMIO_TEST_LEAK": "1", "SEMIO_TEST_SETTLE_MILLISECONDS": "1500"}, "exit": 0, "maximumMilliseconds": 30000, "diagnostic": "still alive 2 s after"},
+    {"name": "front door: wrapper kept alive by a leftover handle after a failure", "entry": "door", "command": ["sh", "-c", "exit 101"], "environment": {"SEMIO_TEST_LEAK": "1", "SEMIO_TEST_SETTLE_MILLISECONDS": "1500"}, "exit": 101, "maximumMilliseconds": 30000, "diagnostic": "still alive 2 s after"},
+    {"name": "front door: wrapper kept alive by a leftover handle after a SIGTERM", "entry": "door", "command": ["sh", "-c", "kill -TERM $$"], "environment": {"SEMIO_TEST_LEAK": "1", "SEMIO_TEST_SETTLE_MILLISECONDS": "1500"}, "exit": 143, "maximumMilliseconds": 30000, "diagnostic": "noch 2 s"},
+    {"name": "front door: a normal wrapper leaves by itself", "entry": "door", "command": ["sh", "-c", "echo done; exit 3"], "environment": {}, "exit": 3, "maximumMilliseconds": 30000, "diagnostic": null}
+  ]
+}

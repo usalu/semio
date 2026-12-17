@@ -1,0 +1,7 @@
+[
+  {"action":"commitCheckpoint","args":[{"id":"message","required":false,"type":"string"}]},
+  {"action":"createAlternative","args":[{"id":"name","required":false,"type":"string"}]},
+  {"action":"switchAlternative","args":[{"id":"alternativeId","required":true,"type":"string"}]},
+  {"action":"checkoutCheckpoint","args":[{"id":"checkpointId","required":true,"type":"string"}]},
+  {"action":"revertToCommand","args":[{"id":"entrySeq","required":true,"type":"number"}]}
+]

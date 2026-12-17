@@ -1,0 +1,7 @@
+# Waterjet Tapered Bore Kernel Stage
+
+The ticket-only guarded composer `stage-waterjet-tapered-bore-kernel.mjs` stages the new boundary, registry dispatch, public synchronous API and real engine Parry law. It rereads each live before-image, checks exact anchors and verifies Rust syntax with the pinned formatter. Its six proposed edits have not been mounted or compiled.
+
+The API is `top_entry_tapered_bore_sync(input, datum, entry_radius, exit_radius)`. Strictly larger entry uses an exact conical wall; exactly equal radii delegate to the existing certified through-cylinder builder. Near-equal unequal radii under tolerance fail closed. Native law stages closed-gate checks, independent Parry cone difference, interior/exterior section classification, translation, edge refusal, and the cylinder's separate full-depth analytic volume and openings. Seam orientation, pcurves and numeric correctness remain unverified until the real native law runs.
+
+The focused law belongs to `semio-framework-3d-brep-engine-tests`, whose manifest is `🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/📦️packages/🦀️rust/Cargo.toml`; its test filter is `waterjet_tapered_through_bore_matches_parry_and_closed_boundary`. Run through the repository-managed Cargo interface after coordinated mount. The default workspace state is separate from the canonical home image, but its shared compiler and capacity leases can still contend with Workshop.

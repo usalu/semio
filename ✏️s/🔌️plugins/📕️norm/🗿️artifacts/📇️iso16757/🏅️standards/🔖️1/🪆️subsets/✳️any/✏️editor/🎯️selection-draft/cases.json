@@ -1,0 +1,37 @@
+[
+  {
+    "id": "en-equal",
+    "text": "ID = new-en\nProperty ID = {property}\nOperator = equal\nValue = 2.5",
+    "accepted": true
+  },
+  {
+    "id": "de-less",
+    "text": "ID = neu-de\nEigenschafts-ID = {property}\nOperator = kleiner als\nWert = -1.5",
+    "accepted": true
+  },
+  {
+    "id": "empty-id",
+    "text": "ID = \nProperty ID = {property}\nOperator = equal\nValue = 1",
+    "accepted": false
+  },
+  {
+    "id": "invalid-operator",
+    "text": "ID = bad\nProperty ID = {property}\nOperator = range\nValue = 1",
+    "accepted": false
+  },
+  {
+    "id": "not-finite",
+    "text": "ID = bad\nProperty ID = {property}\nOperator = equal\nValue = NaN",
+    "accepted": false
+  },
+  {
+    "id": "unknown-property",
+    "text": "ID = bad\nProperty ID = not-a-property\nOperator = equal\nValue = 1",
+    "accepted": false
+  },
+  {
+    "id": "extra-line",
+    "text": "ID = bad\nProperty ID = {property}\nOperator = equal\nValue = 1\nextra",
+    "accepted": false
+  }
+]

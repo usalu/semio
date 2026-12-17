@@ -1,0 +1,37 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "id": "warm-cache-equals-cold-scan-of-the-index",
+   "base": {
+    "src/a.ts": "a\nb\n",
+    "data/x.json": "{\"k\":1,\"o\":{\"p\":2}}",
+    "doc/r.md": "# t\n",
+    "src/gone.rs": "fn g(){}\n"
+   },
+   "staged": {
+    "src/a.ts": "a\nb\nc\n",
+    "src/n.rs": "fn x(){}\n"
+   },
+   "removed": [
+    "src/gone.rs"
+   ],
+   "unstaged": {
+    "src/a.ts": "a\nb\nc\nd\ne\nf\n",
+    "doc/r.md": "# t\nmore\nlines\n"
+   },
+   "uloc": {
+    "TypeScript": 4,
+    "Rust": 2,
+    "JSON": 3,
+    "Markdown": 2
+   },
+   "size": {
+    "TypeScript": 6,
+    "Rust": 9,
+    "JSON": 19,
+    "Markdown": 4
+   }
+  }
+ ]
+}

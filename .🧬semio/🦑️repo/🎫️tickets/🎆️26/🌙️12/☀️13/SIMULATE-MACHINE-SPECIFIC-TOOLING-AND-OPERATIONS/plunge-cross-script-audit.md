@@ -1,0 +1,9 @@
+# Stopped Plunge Cross-Script Audit
+
+The staged model, replay and editor command use the same five dimension fields and two three-coordinate picks. Preview and commit both call `plunge_placement_at`; commit stores the returned normalized measure. The replay stages the selected certified timber proof and occupied-member check, and clears pristine certification after producing the result. The preview and primary command scripts touch distinct workpiece and command/retained files. Other editor exhaustive match projections are staged separately and must be composed with both.
+
+Both live Protobuf schema copies currently end at measure tag 20 and recipe tag 23. Staged plunge tags 21 and 24 are free. The live SQL schema has 69 tables indexed 0–68, with dado measure and recipe at 67 and 68. Staged plunge measure and recipe at 69 and 70 match Rust and TypeScript field order and the 35- and 7-column counts. No conflicting tag or table index was found in the inspected sources.
+
+The initial preview candidate treated every successful physical fit as `ok`, ignoring selected-stock catalogue rules; it has been corrected in its dry script to call the same `plunge_rule_context` and capability assessment as the command, use warning/blocked colors and expose the localized rule reason while retaining the ghost. Its selected-plan volume now determines preview duration. Existing arming rejects out-of-range tool parameters before placement, so only rules evaluated after arming can show a blocked ghost. Pinned formatter parse and the independent Three.js ghost geometry check pass; these do not constitute Rust typechecking, native Boolean proof or actual render verification.
+
+No production changes or builds were made during this audit. Re-read all files immediately before composing staged edits; render capacity, two-click pointer flow, bad-rule status, binary/SQL round trips and native kernel validity remain pending.

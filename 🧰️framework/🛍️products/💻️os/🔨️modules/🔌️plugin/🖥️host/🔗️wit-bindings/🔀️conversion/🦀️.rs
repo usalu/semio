@@ -156,7 +156,7 @@ pub fn wit_command_ingress_to_kernel(status: wit_reactor::CommandIngressStatus) 
         operation_id: ack.loan.operation_id, generation: ack.loan.generation,
         instance_id: ack.loan.instance_id, document_id: ack.loan.document_id, base_revision: ack.loan.base_revision,
     }, owner: ack.owner, seq: ack.seq, kind: ack.kind, extent: ack.extent,
-            phase: match ack.phase { wit_reactor::OriginalMediaPhase::Begin => semio_framework::kernel::OriginalMediaWirePhase::Begin, wit_reactor::OriginalMediaPhase::Page => semio_framework::kernel::OriginalMediaWirePhase::Page, wit_reactor::OriginalMediaPhase::Complete => semio_framework::kernel::OriginalMediaWirePhase::Complete, wit_reactor::OriginalMediaPhase::Cancel => semio_framework::kernel::OriginalMediaWirePhase::Cancel }, result: match ack.result { wit_reactor::OriginalMediaResult::Retry => semio_framework::kernel::OriginalMediaWireResult::Retry, wit_reactor::OriginalMediaResult::Pending => semio_framework::kernel::OriginalMediaWireResult::Pending, wit_reactor::OriginalMediaResult::Accepted => semio_framework::kernel::OriginalMediaWireResult::Accepted, wit_reactor::OriginalMediaResult::Stale => semio_framework::kernel::OriginalMediaWireResult::Stale, wit_reactor::OriginalMediaResult::Refused => semio_framework::kernel::OriginalMediaWireResult::Refused }, page_index: ack.page_index,
+            phase: match ack.phase { wit_reactor::OriginalMediaPhase::Begin => semio_framework::kernel::OriginalMediaWirePhase::Begin, wit_reactor::OriginalMediaPhase::Page => semio_framework::kernel::OriginalMediaWirePhase::Page, wit_reactor::OriginalMediaPhase::Complete => semio_framework::kernel::OriginalMediaWirePhase::Complete, wit_reactor::OriginalMediaPhase::Cancel => semio_framework::kernel::OriginalMediaWirePhase::Cancel }, result: match ack.result { wit_reactor::OriginalMediaResult::Retry => semio_framework::kernel::OriginalMediaWireResult::Retry, wit_reactor::OriginalMediaResult::Pending => semio_framework::kernel::OriginalMediaWireResult::Pending, wit_reactor::OriginalMediaResult::Accepted => semio_framework::kernel::OriginalMediaWireResult::Accepted, wit_reactor::OriginalMediaResult::Stale => semio_framework::kernel::OriginalMediaWireResult::Stale, wit_reactor::OriginalMediaResult::Refused => semio_framework::kernel::OriginalMediaWireResult::Refused }, page_index: ack.page_index, commit: ack.commit.map(|commit| semio_framework::kernel::OriginalMediaWireCommit { operation: commit.operation, revision: commit.revision }),
         });
     }
     let cursor = wit_command_cursor_to_kernel(status.cursor);
@@ -186,6 +186,17 @@ pub async fn wit_effect_to_kernel(effect: wit_effects::Effect) -> Result<Effect,
         E::ArtifactRead(inner) => Effect::DocumentRead { req: RequestId(inner.req), doc: inner.params.doc.parse::<ArtifactHandle>().map_err(|error|PluginHostError::Plugin(error.to_string()))?, lane: inner.params.lane },
         E::ArtifactWrite(inner) => Effect::DocumentWrite { req: RequestId(inner.req), doc: inner.params.doc.parse::<ArtifactHandle>().map_err(|error|PluginHostError::Plugin(error.to_string()))?, lane: inner.params.lane, ops: inner.params.ops },
         E::LinkResolve(inner) => Effect::LinkResolve { req: RequestId(inner.req), link: String::from_utf8_lossy(&inner.link).into_owned() },
+        E::HostRequestCompletionAck(inner) => Effect::HostRequestCompletionAck { req: semio_framework::kernel::HostRequestCompletionId(inner.req), accepted: inner.accepted },
+        E::DocumentOriginalOpen(inner) => Effect::DocumentOriginalOpen { req: RequestId(inner.req), document_id: inner.document_id, link: inner.link, expected_hash: inner.expected_hash },
+        E::DocumentOriginalPoll(inner) => Effect::DocumentOriginalPoll { req: RequestId(inner.req), owner: inner.owner },
+        E::DocumentOriginalRead(inner) => Effect::DocumentOriginalRead { req: RequestId(inner.req), owner: inner.owner, offset: inner.offset, length: inner.length },
+        E::DocumentOriginalClose(inner) => Effect::DocumentOriginalClose { req: RequestId(inner.req), owner: inner.owner },
+        E::DocumentOriginalAbandon(inner) => Effect::DocumentOriginalAbandon { req: semio_framework::kernel::HostRequestCompletionId(inner.req), open_req: semio_framework::kernel::HostRequestCompletionId(inner.open_req) },
+        E::DocumentOriginalUploadOpen(inner) => Effect::DocumentOriginalUploadOpen { req: RequestId(inner.req), document_id: inner.document_id, length: inner.length, media_type: inner.media_type },
+        E::DocumentOriginalUploadPoll(inner) => Effect::DocumentOriginalUploadPoll { req: RequestId(inner.req), owner: inner.owner },
+        E::DocumentOriginalUploadPage(inner) => Effect::DocumentOriginalUploadPage { req: RequestId(inner.req), owner: inner.owner, offset: inner.offset, bytes: inner.bytes },
+        E::DocumentOriginalUploadCommit(inner) => Effect::DocumentOriginalUploadCommit { req: RequestId(inner.req), owner: inner.owner },
+        E::DocumentOriginalUploadCancel(inner) => Effect::DocumentOriginalUploadCancel { req: RequestId(inner.req), owner: inner.owner },
         E::RegistryQuery(inner) => Effect::RegistryQuery { req: RequestId(inner.req), kind: inner.params.kind, filter: decode_dsl(&inner.params.filter).await },
         E::IoCompose(inner) => Effect::IoCompose { req: RequestId(inner.req), key: String::from_utf8_lossy(&inner.params.key).into_owned(), sources: decode_json(&inner.params.sources).await.unwrap_or_default() },
         E::IoRun(_inner) => return Err(PluginHostError::Plugin("effect io-run has no semio_framework::kernel::Effect variant yet (needs A3 to add Effect::IoRun) — see 📓️terra-B1-host-native-report.md".to_string())),
@@ -416,6 +427,7 @@ pub async fn kernel_event_to_wit(event: &mut Event, instance_id: u32) -> Result<
             wit_events::Event::PatchRejected(wit_events::PatchRejectedEvent { receipt: kernel_patch_receipt_to_wit(*receipt), surface: wit_surface_ref(instance_id, surface).await, revision: *revision, reason: reason.clone() })
         }
         Event::Completed { req, result } => wit_events::Event::Completed(wit_events::CompletedEvent { req: req.0, outcome: kernel_request_outcome_to_wit(result).await }),
+        Event::DocumentOriginalCompleted { req, result } => wit_events::Event::DocumentOriginalCompleted(wit_events::CompletedEvent { req: req.0, outcome: kernel_request_outcome_to_wit(result).await }),
         Event::HttpChunk { req, bytes, done } => wit_events::Event::HttpChunk(wit_events::HttpChunkEvent { req: req.0, params: wit_events::HttpChunkParams { bytes: bytes.clone(), done: *done } }),
         Event::JobProgress { job, progress } => wit_events::Event::JobProgress(wit_events::JobProgressEvent { job: *job, progress: progress.clone().unwrap_or_default() }),
         Event::JobCompleted { job, result } => wit_events::Event::JobCompleted(wit_events::JobCompletedEvent { job: *job, outcome: kernel_request_outcome_to_wit(result).await }),
@@ -515,5 +527,23 @@ mod clipboard_pack_tests {
         for wire in [vec![], vec![255], br#"{"schema":"s"}"#.to_vec(), store::pack_rt::encode_wire_value(&semio_framework::DslValue::Null), store::pack_rt::encode_wire_value(&semio_framework::DslValue::Object(vec![]))] {
             assert!(wit_effect_to_kernel(wit_effects::Effect::ClipboardWrite(wit_effects::ClipboardWriteEffect { fragment: wire })).await.is_err());
         }
+    }
+}
+
+#[cfg(test)]
+mod original_media_receipt_tests {
+    use super::*;
+
+    #[test]
+    fn commit_receipt_survives_wit_conversion() {
+        let cursor = wit_reactor::CommandPageCursor { owner: 0, generation: 0, command_index: 0, command_count: 0, instance: 0, seq: 0, kind: 0, page_index: 0, page_count: 0, item_count: 0, metadata: 0 };
+        let status = wit_reactor::CommandIngressStatus { kind: 0, cursor, fault: vec![], natural_source_ack: None, original_media_ack: Some(wit_reactor::OriginalMediaAck {
+            loan: wit_events::OriginalMediaLoan { operation_id: "op".into(), generation: "generation".into(), instance_id: 1, document_id: "document".into(), base_revision: "base".into() },
+            owner: 2, seq: 3, kind: 4, extent: 5, phase: wit_reactor::OriginalMediaPhase::Complete, page_index: None,
+            commit: Some(wit_reactor::OriginalMediaCommit { operation: 42, revision: 43 }), result: wit_reactor::OriginalMediaResult::Accepted,
+        }) };
+        let semio_framework::kernel::CommandIngressStatus::OriginalMediaAck(ack) = wit_command_ingress_to_kernel(status) else { panic!("expected original media receipt") };
+        let commit = ack.commit.expect("commit receipt");
+        assert_eq!((commit.operation, commit.revision), (42, 43));
     }
 }

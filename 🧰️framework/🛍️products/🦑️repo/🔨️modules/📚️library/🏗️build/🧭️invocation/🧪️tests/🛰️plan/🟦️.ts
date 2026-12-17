@@ -23,7 +23,8 @@ import {appendFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {SCHEDULED_JOB_V1} from "../../../🗓️scheduler/🎟️ticket/🟦️.ts";
 import yargsParser from "yargs-parser";
-import {recordPlanSuccessV1,runRepoInvocationV1} from "../../🏃️run/🟦️.ts";
+import {runRepoInvocationV1} from "../../🏃️run/🟦️.ts";
+import {recordPlanSuccessV1} from "../../🏃️run/🧾️success.ts";
 import {planOnlyInvocationV1,repositoryTaskPlanOnlyV1} from "../../../🧭️selection/🟦️.ts";
 import {createCasStoreV1} from "../../../🗄️cas/🗃️store/🟦️.ts";
 import {createTaskRecorderV1} from "../../../🕸️graph/🧮️derived-nodes/🎯️task-state/🟨️.mjs";
@@ -124,6 +125,10 @@ test("the start timeout applies only to absent progress: a service that keeps wr
 
 test("a successful run records the keys of its plan, a dry run, a failed command class and an empty plan record nothing",async()=>{
  const workspace=mkdtempSync(join(base,"ws-")),cas=createCasStoreV1({root:join(base,"cas-record")}),keys={"a:build":"a".repeat(64),"b:build":"b".repeat(64)},recorder=createTaskRecorderV1({directory:join(workspace,".cache/b/g/m/task-keys"),cas}),ask=()=>recorder.upToDate(workspaceIdV1(workspace),new Map(Object.entries(keys)));
+ mkdirSync(join(workspace,".cache/b/c"),{recursive:true});
+ mkdirSync(join(workspace,".cache/b/l/m/data"),{recursive:true});
+ mkdirSync(join(workspace,".cache/b/l/fixed.dir"));
+ mkdirSync(join(workspace,".cache/b/g/fixed.dir"),{recursive:true});
  expect(await recordPlanSuccessV1({root:workspace,args:["run","a:build","--dry-run"],keys,cas})).toBe(0);expect(await recordPlanSuccessV1({root:workspace,args:["exec","a"],keys,cas})).toBe(0);expect(await recordPlanSuccessV1({root:workspace,args:["run","a:build"],keys:{},cas})).toBe(0);
  expect([...await ask()]).toEqual([]);
  expect(await recordPlanSuccessV1({root:workspace,args:["run","a:build"],keys,cas})).toBe(2);

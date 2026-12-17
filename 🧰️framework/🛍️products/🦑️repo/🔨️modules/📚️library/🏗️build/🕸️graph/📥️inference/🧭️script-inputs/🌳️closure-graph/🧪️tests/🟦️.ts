@@ -1,6 +1,6 @@
 /** 🌳️ Contract: the closure digest of every owner equals an independent Python oracle (plain recursive reachability over a fixture graph with cycles, cut at declared tool entries unless they are roots); an edit of one node moves exactly the owners that reach it; incremental updates equal a graph built from scratch; the digest-addressed store round-trips, rewrites one chunk per edited bucket and keeps the previous head whole when a save is cancelled. */
 import{expect,setDefaultTimeout,test}from"bun:test";
-import{mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,utimesSync,writeFileSync}from"node:fs";
+import{mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,statSync,utimesSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{dirname,join}from"node:path";
 import{fileURLToPath}from"node:url";
@@ -175,4 +175,18 @@ test("a loaded graph holds one copy of each path its witnesses name: 200 stored 
   expect(copies.length).toBe(200);
   expect(held).toBeLessThan(reference*0.75);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("an idle save of an unchanged graph touches no file, so it emits no file-system events",async()=>{
+ const directory=realpathSync(mkdtempSync(join(tmpdir(),"closure-graph-idle-")));
+ try{
+  const{nodes}=fixture(61),graph=build(nodes);
+  await saveClosureGraphV1(graph,directory);
+  const stamps=()=>new Map([join(directory,"head.json"),...readdirSync(join(directory,"c")).map(name=>join(directory,"c",name))].map(path=>[path,statSync(path).mtimeMs]));
+  const past=new Date(Date.now()-60000);
+  for(const path of stamps().keys())utimesSync(path,past,past);
+  const before=stamps();
+  const again=await saveClosureGraphV1(graph,directory);
+  expect(again.written).toBe(0);expect(stamps()).toEqual(before);
+ }finally{rmSync(directory,{recursive:true,force:true});}
 });

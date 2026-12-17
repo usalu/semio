@@ -68,13 +68,6 @@ def decide_write(ctx,fn,target):
 def decide_spawn(ctx,p,command,args):
     g=p["guard"]; program=re.sub(r"\.exe$","",command.split("/")[-1],flags=re.I)
     if program in g["killPrograms"]: return "process-kill"
-    if program not in g["kernelPrograms"]: return None
-    verb=next((a for a in args if not a.startswith("-")),None)
-    if verb is None or verb not in g["kernelVerbs"]: return None
-    for a in args:
-        if a.startswith("-") or not re.search(r"[\\/]",a): continue
-        absolute=posixpath.normpath(a if a.startswith("/") else posixpath.join(ctx["cwd"],a))
-        if not any(inside(r,absolute,ctx["platform"]) for r in ctx["allowed"]): return "kernel-image"
     return None
 
 def decide_listen(ctx,port,leased):

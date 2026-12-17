@@ -1,0 +1,18 @@
+{
+  "title": "Investigate G1 M17 Replica Health",
+  "emoji": "🔍",
+  "status": "open",
+  "description": "Identify whether g1-m17 is affected by the fleet replica problems and repair the local machine as appropriate.",
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-16 16:44:25",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "prompt": "Identify whether g1-m17 is affected by the fleet replica problems and repair the local machine as appropriate."
+    }
+  ]
+}

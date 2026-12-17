@@ -1,0 +1,12 @@
+{
+  "base": { "snapshotOwner": "snapshot-a", "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "generation": 3, "worksheetPart": 7 },
+  "cases": [
+    { "name": "same source", "identity": {}, "complete": true, "cancelled": false, "visible": true },
+    { "name": "partial candidate", "identity": {}, "complete": false, "cancelled": false, "visible": false },
+    { "name": "cancelled candidate", "identity": {}, "complete": true, "cancelled": true, "visible": false },
+    { "name": "identical copy", "identity": { "snapshotOwner": "snapshot-b" }, "complete": true, "cancelled": false, "visible": false },
+    { "name": "revised source", "identity": { "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }, "complete": true, "cancelled": false, "visible": false },
+    { "name": "new provisional generation", "identity": { "generation": 4 }, "complete": true, "cancelled": false, "visible": false },
+    { "name": "different worksheet", "identity": { "worksheetPart": 8 }, "complete": true, "cancelled": false, "visible": false }
+  ]
+}

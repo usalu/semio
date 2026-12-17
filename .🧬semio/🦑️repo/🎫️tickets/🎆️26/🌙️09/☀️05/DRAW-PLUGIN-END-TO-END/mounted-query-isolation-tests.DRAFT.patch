@@ -1,0 +1,55 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧪️tests/🔬️unit/🦀️.rs
+@@ -282,3 +282,52 @@
+  assert!(private_seen,"at least one scenario must hold private owners when the read is handed back");
+  assert!(counts.iter().all(|taken|*taken==counts[0]),"the hand-back step count must not depend on the private owner count: {counts:?}");
+ }
++
++#[semio_framework_async_macros::async_test]
++async fn query_build_is_independent_of_unfinished_image_visual_and_retains_its_stamp(){
++ let row=rows().into_iter().find(|row|row["name"]=="affine image selection").unwrap();
++ let mut source=source(&row).await;
++ let render=render(&source,710071,19);
++ let captured=identity(render);
++ let visual_read=source.snapshot_read().unwrap();
++ assert!(prepare(render,visual_read.get()));
++ let(visual_slot,visual_id)=install(render,visual_read);
++ let mut visual=factory(visual_id,&input(visual_slot,captured,visual_id),None).unwrap();
++ let read=source.snapshot_read().unwrap();
++ assert!(prepare_query(captured,read.get()));
++ let(query_slot,query_id)=install(render,read);
++ assert_ne!(visual_slot,query_slot);
++ let mut query=factory(query_id,&input(query_slot,captured,query_id),None).unwrap();
++ assert!(drive(&mut query));
++ query.finish();
++ with_visual(Some(render),|scene,_,_,_,_|assert!(scene.is_none()));
++ let stamp=with_query(captured,|status,plan|{assert_eq!(status,SceneAdmissionStatus::Ready);plan.unwrap().build});
++ assert_eq!(stamp,query_id);
++ assert!(drive(&mut visual));
++ visual.finish();
++ with_query(captured,|status,plan|{assert_eq!(status,SceneAdmissionStatus::Ready);assert_eq!(plan.unwrap().build,stamp);});
++ finish(render.app_instance_id,&mut source);
++}
++
++#[semio_framework_async_macros::async_test]
++async fn query_with_trace_waits_for_exact_visual_instead_of_publishing_incomplete_geometry(){
++ let row=rows().into_iter().find(|row|row["name"]=="actual traced geometry is a Boolean operand").unwrap();
++ let mut source=source(&row).await;
++ let render=render(&source,710072,20);
++ let captured=identity(render);
++ let visual_read=source.snapshot_read().unwrap();
++ assert!(prepare(render,visual_read.get()));
++ let(visual_slot,visual_id)=install(render,visual_read);
++ let mut visual=factory(visual_id,&input(visual_slot,captured,visual_id),None).unwrap();
++ let read=source.snapshot_read().unwrap();
++ assert!(prepare_query(captured,read.get()));
++ let(query_slot,query_id)=install(render,read);
++ let mut query=factory(query_id,&input(query_slot,captured,query_id),None).unwrap();
++ assert!(drive(&mut query));
++ query.finish();
++ assert_eq!(with_query(captured,|status,plan|{assert!(plan.is_none());status}),SceneAdmissionStatus::Pending);
++ assert!(drive(&mut visual));
++ visual.finish();
++ with_query(captured,|status,plan|{assert_eq!(status,SceneAdmissionStatus::Ready);assert_eq!(plan.unwrap().build,visual_id);});
++ finish(render.app_instance_id,&mut source);
++}

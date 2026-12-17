@@ -1,0 +1,30 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🧾️typed-operation-results/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🧾️typed-operation-results/🦀️.rs
+@@ -17,8 +17,11 @@
+             return Ok(false);
+         }
+         if download_ack {
+-            let Some(ArtifactToolCompletionValue::Download(Ok(output), _)) = self.tools.tool_operations.get(token.operation).and_then(|operation| operation.publication.as_ref()) else { return Ok(false) };
++            let Some(ArtifactToolCompletionValue::Download(Ok(output), ephemeral)) = self.tools.tool_operations.get(token.operation).and_then(|operation| operation.publication.as_ref()) else { return Ok(false) };
+             if output.media_export_handle.is_some() || output.typed_download_origin.is_some() { return Ok(false) }
++            if !ephemeral.presence.is_empty() || !ephemeral.transient.is_empty() {
++                return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.segmented-download-ephemeral"), "download ACK preceded retained ephemeral publication"));
++            }
+         }
+         let Some(operation) = self.tools.tool_operations.get_mut(token.operation) else { return Ok(false) };
+         let presented = operation.terminal_publication();
+@@ -32,13 +35,9 @@
+             return Ok(accepted);
+         }
+         let publication = operation.publication.take().ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.segmented-download-owner"), "download ACK lost its exact retained publication owner"))?;
+-        let ArtifactToolCompletionValue::Download(Ok(mut download), ephemeral) = publication else {
++        let ArtifactToolCompletionValue::Download(Ok(mut download), _) = publication else {
+             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.segmented-download-owner"), "download ACK resolved a non-download retained publication owner"));
+         };
+-        if !ephemeral.presence.is_empty() || !ephemeral.transient.is_empty() {
+-            operation.publication = Some(ArtifactToolCompletionValue::Download(Ok(download), ephemeral));
+-            return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.segmented-download-ephemeral"), "download ACK preceded retained ephemeral publication"));
+-        }
+         download.typed_download_origin = Some(semio_plugin_decl_media::TypedDownloadToken { receiver: token.receiver, operation: token.operation, generation: token.generation, sequence: token.sequence, attempt: token.attempt });
+         self.media.segmented_downloads.insert_admitted(token.operation, download);
+         let _ = self.tools.typed_completion_outbox.push(semio_plugin_job::TypedOperationCompletionWitness { operation: token.operation, ui_scope: UiDirtyScope::Full });

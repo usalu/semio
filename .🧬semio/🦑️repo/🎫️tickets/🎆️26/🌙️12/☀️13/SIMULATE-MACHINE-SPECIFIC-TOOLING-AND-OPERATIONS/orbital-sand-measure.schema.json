@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Modeled Orbital Sand Surface Coverage",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "measure",
+    "padRadius",
+    "orbitRadius",
+    "abrasionDepth",
+    "minRemaining",
+    "rowPitch",
+    "headRadius",
+    "headHeight",
+    "grit",
+    "grainAngle",
+    "orbitHz",
+    "feedSpeed",
+    "hold",
+    "coverage"
+  ],
+  "properties": {
+    "measure": {
+      "const": "orbitalSand"
+    },
+    "padRadius": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "orbitRadius": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "abrasionDepth": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "minRemaining": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "rowPitch": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "headRadius": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "headHeight": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "grit": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "grainAngle": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1.5707963267948966
+    },
+    "orbitHz": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "feedSpeed": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "hold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "centers",
+        "cupRadius",
+        "pressureDelta",
+        "friction",
+        "lateralLoad",
+        "upwardLoad",
+        "safetyFactor"
+      ],
+      "properties": {
+        "centers": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "cupRadius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "pressureDelta": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "friction": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "lateralLoad": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "upwardLoad": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "safetyFactor": {
+          "type": "number",
+          "minimum": 1
+        }
+      }
+    },
+    "coverage": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

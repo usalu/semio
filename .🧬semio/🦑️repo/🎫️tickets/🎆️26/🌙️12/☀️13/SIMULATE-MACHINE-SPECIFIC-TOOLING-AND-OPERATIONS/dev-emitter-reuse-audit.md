@@ -1,0 +1,11 @@
+# Playground Emitter Reuse Audit
+
+The managed prototype macOS descriptor emitter completed for checkout a3a127e1dfe6. Its actual canonical compilation receipt maps 2,117 authored inputs to the live tree with zero stale; the repository Cargo receipt freshness checker also reports no changed Cargo lock, manifests or configuration. These observations are time-specific and do not replace managed artifact custody or integrity checks.
+
+The explicit pin is binary 3efe0b817d51fa14200c9e1f3f25534c592bdcaf390114dcfc8cebcdfa91ccfd, receipt 43d8a9d60a13d16182a32c93c01bd5d0a5aee70f84f710c15ba0104d14c1fbb7, index 896e840eef07e3fbaeb284a6928a4bf8a856c356906951ff9c6c1fd14c7a2d69. Both ordinary root playground and prepared source-cut routes accept --published-emitter followed by the colon-separated triple. The source-cut option must be last. The pinned path enforces the original physical workspace, prototype mode and host platform, and validates binary/receipt/index and compiler-unit identity. The receipt may originate a mapped immutable checkout; a later source change requires repeating the freshness assessment because an explicit pin chooses identity rather than performing that check.
+
+The source-cut path makes a new sealed cut and selects component inputs from it. Existing unit-cache restores and Cargo fingerprints can reuse individually admitted compatible units, but no complete guest component can be asserted for this still-running unsuccessful-or-unfinished cut. The random unit-cache attempt identifier in the log is not a reusable artifact key. Explicit pinning selects only the host emitter; it does not authorize stale guest artifacts or guarantee a unit-cache hit. No service or cache was changed.
+
+After the Graph writer and slot-boundary owner mounts, the same canonical receipt was rechecked: 2,117 recorded source inputs and the Cargo closure remain fresh, and all three digest values above remain unchanged. This check is time-specific; the managed retain and integrity gates still apply.
+
+After the Nail bundle, its secondary mutation guard and PlacementHover fixture storage landed, the canonical receipt remained unchanged and all 2117 source inputs and the Cargo closure still matched.

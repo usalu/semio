@@ -129,6 +129,9 @@ pub fn upgrade_candidate(source: &str, started_ms: u64, running_digest: &str, ru
 /// ⏱️ Whether the upgrade check of a daemon is due (`UpgradeTimerCase` of the schema): it never ran or `interval` milliseconds passed; the check runs on a timer of its own, never inside the follow loop.
 pub fn upgrade_check_due(last: Option<u64>, now: u64, interval: u64) -> bool { last.is_none_or(|at| now.saturating_sub(at) >= interval) }
 
+/// 🪜️ Whether an upgrade that ended `exhausted` escalates now (`ExhaustedEscalationCase` of the schema), byte-compatible with `exhaustedEscalationV1` of the TypeScript daemon: the record is `exhausted` since `after` milliseconds and the last escalation (`None`: none) is `every` milliseconds old.
+pub fn exhausted_escalation(state: &str, at: u64, escalated: Option<u64>, now: u64, after: u64, every: u64) -> bool { state == "exhausted" && now.saturating_sub(at) >= after && now >= at && escalated.is_none_or(|last| now >= last && now - last >= every) }
+
 /// 🔁️ When a daemon restarts for new code (`Rule` of the schema).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Rule { pub stable: u64, pub defer_limit: u64, pub jitter_span: u64, pub minimum_uptime: u64, pub return_after: u64, pub busy_cap: u64 }

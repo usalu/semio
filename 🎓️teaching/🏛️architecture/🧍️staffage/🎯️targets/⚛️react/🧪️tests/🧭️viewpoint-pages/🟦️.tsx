@@ -52,6 +52,21 @@ afterEach(() => {
 });
 
 describe("⚖️ compare page", () => {
+  it("loads only selected assets while offering the manifest choices", async () => {
+    const entries = [manifest.entries[0]!, ...["second", "third", "fourth"].map((id) => ({ ...manifest.entries[0]!, id }))];
+    const requests: string[] = [];
+    const catalog = new CatalogStore({ manifest: async () => ({ ...manifest, entries }), category: async () => { throw new Error("unexpected category load"); }, asset: async (_category, id) => { requests.push(id); return { asset: { ...walker, id } }; } });
+    await catalog.loadManifest();
+    const store = new ArchiveStore(memoryStorage(), VIEWS);
+    render(<ArchiveProvider language="en" t={translator("en")} catalog={catalog} store={store}><ComparePage view={{ opened: true, revealed: false }} /></ArchiveProvider>);
+    await waitFor(() => expect(requests).toEqual([walker.id, "second"]));
+    const selects = screen.getAllByLabelText(ENGLISH["compare.asset"]);
+    expect(within(selects[0]!).getAllByRole("option")).toHaveLength(4);
+    fireEvent.change(selects[0]!, { target: { value: "third" } });
+    await waitFor(() => expect(requests).toContain("third"));
+    expect(requests).not.toContain("fourth");
+  });
+
   it("keeps the two closed comparison drawings without the transport or an editor", async () => {
     const catalog = source();
     await catalog.loadManifest();
@@ -90,7 +105,7 @@ describe("⚖️ compare page", () => {
   it("reports a wrong viewpoint in the link in words and still draws", async () => {
     await open("compare", "?p=reference-walker~dark-line~~sideways&p=reference-walker~thermal");
     expect(await screen.findByText(/unknown viewpoint "sideways"/u)).toBeTruthy();
-    expect(document.querySelectorAll("[data-compare-figure] [data-staffage-figure]").length).toBe(2);
+    await waitFor(() => expect(document.querySelectorAll("[data-compare-figure] [data-staffage-figure]").length).toBe(2));
   });
 });
 

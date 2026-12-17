@@ -1,0 +1,11 @@
+{
+  "mutation": "changeZoneLightingRoomIndex",
+  "zoneId": "ghost",
+  "newLightingRoomIndex": {
+    "roomLengthM": 10.0,
+    "roomWidthM": 6.0,
+    "luminaireHeightM": 3.0,
+    "workPlaneHeightM": 0.8,
+    "reference": "Lighting plan A"
+  }
+}

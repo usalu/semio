@@ -1,0 +1,7 @@
+# Play Flow Ownership Imports
+
+The final Flow job in `wPcWL2O/l/job-flow-wasm.log` ended with exactly two E0432 errors in `semio-plugin-decl-app`: its app bridge imports `semio_plugin_original_job_ownership::original_op_binary_command`, and its job module imports `semio_plugin_original_job_ownership::projection`. The compiler reports two errors and 103 warnings. The sealed ownership crate exports neither module. No other error diagnostic was found in that job log.
+
+The live checkout has since changed: ownership now exposes `original_op_binary_command`, while the live job imports the separate `semio_plugin_decl_projection` crate. That projection crate's actual Cargo lib is `👷️job/📸️projection/🦀️.rs`; it currently says `use crate::ArtifactReservedJob` even though the crate root does not define or reexport that name. Ownership does export it, so this is a likely next unresolved import in the split, subject to compiler confirmation. A stale `📸️projection/root.rs` reexports the old ownership projection, but it is not the path declared by that crate's Cargo manifest. Toolchain owns the source reconciliation.
+
+After the live split is stable, a governed `repo cargo` check of `semio-plugin-decl-projection`, followed by `semio-plugin-decl-app` for `wasm32-unknown-unknown` with the actual Flow feature and configuration selection, targets these import boundaries without running the complete release. These checks do not prove the entire Flow closure. No compiler, daemon or source change was made during this audit.

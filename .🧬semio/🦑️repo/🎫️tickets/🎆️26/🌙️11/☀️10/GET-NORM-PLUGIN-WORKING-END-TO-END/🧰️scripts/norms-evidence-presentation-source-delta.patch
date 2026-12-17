@@ -1,0 +1,338 @@
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔣️.json
+@@ -221,6 +221,10 @@
+         "explanation": {
+           "$ref": "#/definitions/LocalizedCopy"
+         },
++        "evidenceOnly": {
++          "type": "boolean",
++          "description": "The verdict is based on documented evidence and has no numerical comparison to display."
++        },
+         "computed": {
+           "$ref": "#/definitions/Quantity"
+         },
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔗️.graphql
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔗️.graphql
+@@ -83,6 +83,7 @@
+   status: CheckStatus!
+   title: LocalizedCopy!
+   explanation: LocalizedCopy!
++  evidenceOnly: Boolean
+   computed: Quantity!
+   limit: Quantity!
+   utilization: Float!
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🛰️.proto
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🛰️.proto
+@@ -93,6 +93,7 @@
+   repeated string ndps = 13;
+   repeated Station stations = 14;
+   string station_field = 15;
++  bool evidence_only = 16;
+ }
+ message Station {
+   repeated double at = 1;
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🟦️.ts
+@@ -56,6 +56,7 @@
+   status: CheckStatus;
+   title: LocalizedCopy;
+   explanation: LocalizedCopy;
++  evidenceOnly?: boolean;
+   computed: Quantity;
+   limit: Quantity;
+   utilization: number;
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs
+@@ -266,6 +266,8 @@
+     pub status: CheckStatus,
+     pub title: LocalizedCopy,
+     pub explanation: LocalizedCopy,
++    #[cfg_attr(any(test, feature = "compliance-testing"), serde(default, skip_serializing_if = "std::ops::Not::not"))]
++    pub evidence_only: bool,
+     pub computed: Quantity,
+     pub limit: Quantity,
+     pub utilization: f64,
+@@ -307,6 +309,7 @@
+     pub(super) subject: SubjectRef,
+     pub(super) title: LocalizedCopy,
+     pub(super) explanation: LocalizedCopy,
++    evidence_only: bool,
+     computed: Quantity,
+     limit: Quantity,
+     pub(super) utilization: f64,
+@@ -337,6 +340,7 @@
+             subject,
+             title,
+             explanation: LocalizedCopy::new("", ""),
++            evidence_only: false,
+             computed: Quantity::new(QuantityKind::Dimensionless, 0.0),
+             limit: Quantity::new(QuantityKind::Dimensionless, 0.0),
+             utilization: 0.0,
+@@ -356,6 +360,7 @@
+ 
+ impl CheckBuilder {
+     pub fn utilization(mut self, computed: Quantity, limit: Quantity) -> Self {
++        self.evidence_only = false;
+         self.computed = computed;
+         self.limit = limit;
+         self.utilization = ratio(computed.value, limit.value);
+@@ -365,6 +370,7 @@
+     }
+ 
+     pub fn minimum(mut self, computed: Quantity, minimum: Quantity) -> Self {
++        self.evidence_only = false;
+         self.computed = computed;
+         self.limit = minimum;
+         self.utilization = if minimum.value <= 0.0 && computed.value.is_finite() { 0.0 } else { ratio(minimum.value, computed.value) };
+@@ -400,12 +406,14 @@
+ 
+     /// 📍️ Attaches sampled stations; the governing utilisation becomes their maximum.
+     pub fn stations(mut self, stations: Vec<Station>) -> Self {
++        self.evidence_only = false;
+         self.stations = stations;
+         self
+     }
+ 
+     /// 🗺️ Attaches stations of a named 2D/3D field (for example `soil-pressure`, `wall-phi`, `punching-perimeter`).
+     pub fn field(mut self, name: &str, stations: Vec<Station>) -> Self {
++        self.evidence_only = false;
+         self.station_field = name.to_owned();
+         self.stations(stations)
+     }
+@@ -425,10 +433,24 @@
+ 
+     /// ℹ️ Informative row without a limit: reported as [`CheckStatus::Info`], never as a failure and never counted in the worst utilisation.
+     pub fn informative(mut self, value: Quantity) -> Self {
++        self.evidence_only = false;
+         self.computed = value;
+         self.utilization = 0.0;
+         self.status = Some(CheckStatus::Info);
+         self
++    }
++
++
++    /// 📑️ Marks a documented-evidence verdict without a numerical measure or comparison.
++    pub fn evidence_only(mut self, status: CheckStatus) -> Self {
++        self.evidence_only = true;
++        self.computed = Quantity::new(QuantityKind::Dimensionless, 0.0);
++        self.limit = Quantity::new(QuantityKind::Dimensionless, 0.0);
++        self.utilization = 0.0;
++        self.degenerate_capacity = false;
++        self.stations.clear();
++        self.station_field.clear();
++        self.status(status)
+     }
+ 
+     pub fn status(mut self, status: CheckStatus) -> Self {
+@@ -553,6 +575,7 @@
+             status,
+             title: self.title,
+             explanation,
++            evidence_only: self.evidence_only,
+             computed: self.computed,
+             limit: self.limit,
+             utilization,
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️check-report-fixture/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️check-report-fixture/🟦️.ts
+@@ -52,6 +52,18 @@
+   });
+ });
+ 
++test("the neutral CheckResult schema carries the evidence-only presentation flag", () => {
++  const cases = JSON.parse(readFileSync(join(here, "../🧫️fixtures/check-presentation.json"), "utf8"));
++  const validate = semioSchemaAjvV1({ strict: true }).compile({ $schema: schema.$schema, definitions: schema.definitions, $ref: "#/definitions/CheckResult" });
++  for (const entry of cases) {
++    const row = { ...fixture.checks[0], evidenceOnly: entry.evidenceOnly, status: entry.status,
++      computed: { ...fixture.checks[0].computed, value: entry.computed }, limit: { ...fixture.checks[0].limit, value: entry.limit } };
++    expect(validate(row), entry.name).toBe(true);
++    expect(validate({ ...row, evidenceOnly: String(entry.evidenceOnly) })).toBe(false);
++  }
++  expect(validate(fixture.checks[0])).toBe(true);
++});
++
+ test("fan power and pressure remain distinct in the neutral report contract",()=>{
+  const witness=JSON.parse(readFileSync(join(here,"../🧫️fixtures/🔢️fan-power.json"),"utf8"));
+  const validate=semioSchemaAjvV1({strict:true}).compile({$schema:schema.$schema,definitions:schema.definitions,$ref:"#/definitions/Quantity"});
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🧫️fixtures/check-presentation.json
+@@ -0,0 +1,42 @@
++[
++  {
++    "name": "evidence-only pass",
++    "evidenceOnly": true,
++    "status": "Pass",
++    "computed": 0,
++    "limit": 0,
++    "visible": false
++  },
++  {
++    "name": "evidence-only failure",
++    "evidenceOnly": true,
++    "status": "Fail",
++    "computed": 0,
++    "limit": 0,
++    "visible": false
++  },
++  {
++    "name": "evidence-only unverified",
++    "evidenceOnly": true,
++    "status": "UnverifiedBasis",
++    "computed": 0,
++    "limit": 0,
++    "visible": false
++  },
++  {
++    "name": "calculated zero demand",
++    "evidenceOnly": false,
++    "status": "Pass",
++    "computed": 0,
++    "limit": 100,
++    "visible": true
++  },
++  {
++    "name": "calculated failure",
++    "evidenceOnly": false,
++    "status": "Fail",
++    "computed": 120,
++    "limit": 100,
++    "visible": true
++  }
++]
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs
+@@ -283,7 +283,8 @@
+         subject: SceneCopy::new(check.subject.label.en.as_str(), check.subject.label.de.as_str()),
+         status,
+         utilisation: check.utilization,
+-        quantities: format!("{} {} {} {}", quantity_text(&check.computed, locale), chrome("of", "von", locale), quantity_text(&check.limit, locale), chrome("limit", "Grenzwert", locale)),
++        evidence_status: check.evidence_only.then(|| status_label(check.status, locale).to_owned()),
++        quantities: if check.evidence_only { String::new() } else { format!("{} {} {} {}", quantity_text(&check.computed, locale), chrome("of", "von", locale), quantity_text(&check.limit, locale), chrome("limit", "Grenzwert", locale)) },
+         clause: clause_text(&check.clause, locale),
+     }
+ }
+@@ -322,6 +323,9 @@
+ 
+ fn check_row_label(check: &CheckResult, locale: Locale) -> String {
+     let protocol = protocol_locale(locale);
++    if check.evidence_only {
++        return format!("{}  {}", status_glyph_text(check.status, locale), check.title.resolve(&protocol));
++    }
+     let band = UtilisationBand::from_status(check.status);
+     let percent = if band == UtilisationBand::NotApplicable { "—".to_string() } else { utilisation_percent_text(check.utilization, locale) };
+     format!("{} {:>6} {}  {}", band.glyph(), percent, utilisation_bar_text(check.status, check.utilization), check.title.resolve(&protocol))
+@@ -329,7 +333,10 @@
+ 
+ fn check_row_description(check: &CheckResult, locale: Locale) -> String {
+     let protocol = protocol_locale(locale);
+-    format!("{} · {} · {} / {}", check.subject.label.resolve(&protocol), clause_text(&check.clause, locale), quantity_text(&check.computed, locale), quantity_text(&check.limit, locale))
++    let subject = check.subject.label.resolve(&protocol);
++    let clause = clause_text(&check.clause, locale);
++    if check.evidence_only { return format!("{subject} · {clause}"); }
++    format!("{subject} · {clause} · {} / {}", quantity_text(&check.computed, locale), quantity_text(&check.limit, locale))
+ }
+ //#endregion 🔖️Text
+ 
+@@ -353,10 +360,14 @@
+     let mut rows = vec![
+         tree_item_desc(format!("{id}.status"), norm_ui_label(chrome("Status", "Status", locale))?, Some(status_glyph_text(check.status, locale)))?,
+         explanation_row(format!("{id}.explanation"), norm_ui_label(chrome("Explanation", "Erläuterung", locale))?, check.explanation.resolve(&protocol).as_ref())?,
+-        tree_item_desc(format!("{id}.computed"), norm_ui_label(chrome("Computed", "Berechnet", locale))?, Some(quantity_text(&check.computed, locale)))?,
+-        tree_item_desc(format!("{id}.limit"), norm_ui_label(chrome("Limit", "Grenzwert", locale))?, Some(quantity_text(&check.limit, locale)))?,
+-        tree_item_desc(format!("{id}.utilization"), norm_ui_label(chrome("Utilization", "Ausnutzung", locale))?, Some(format!("{} {}", utilisation_percent_text(check.utilization, locale), utilisation_bar_text(check.status, check.utilization))))?,
+     ];
++    if !check.evidence_only {
++        rows.extend([
++            tree_item_desc(format!("{id}.computed"), norm_ui_label(chrome("Computed", "Berechnet", locale))?, Some(quantity_text(&check.computed, locale)))?,
++            tree_item_desc(format!("{id}.limit"), norm_ui_label(chrome("Limit", "Grenzwert", locale))?, Some(quantity_text(&check.limit, locale)))?,
++            tree_item_desc(format!("{id}.utilization"), norm_ui_label(chrome("Utilization", "Ausnutzung", locale))?, Some(format!("{} {}", utilisation_percent_text(check.utilization, locale), utilisation_bar_text(check.status, check.utilization))))?,
++        ]);
++    }
+     if spec.actions.clause_links {
+         rows.push(clause_link_row(format!("{id}.clause"), &check.clause, locale, spec.controller_id)?);
+     } else {
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs
+@@ -317,3 +317,35 @@
+         assert_eq!((part_text(part, Locale::En), part_text(part, Locale::De)), (en.to_string(), de.to_string()), "{part}");
+     }
+ }
++
++#[test]
++fn evidence_only_checks_keep_status_and_explanation_without_numeric_presentation() {
++    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../../⚖️compliance/🧪️tests/🧫️fixtures/check-presentation.json")).unwrap();
++    for row in rows {
++        let status = match row["status"].as_str().unwrap() {
++            "Pass" => CheckStatus::Pass,
++            "Fail" => CheckStatus::Fail,
++            _ => CheckStatus::UnverifiedBasis,
++        };
++        let builder = CheckResult::assess("evidence", "ULS", ClauseId::new("EN 1998-4", "4", "4.6.1"), SubjectRef::new("Tank A", "tank", LocalizedCopy::new("Tank A", "Tank A")), LocalizedCopy::new("Tank containment", "Sekundärumschließung"))
++            .explanation(LocalizedCopy::new("Design assessment C-1", "Bemessungsnachweis C-1"))
++            .remedies_attached_by("fixture");
++        let check = if row["evidenceOnly"].as_bool().unwrap() {
++            builder.evidence_only(status)
++        } else {
++            builder.utilization(Quantity::new(QuantityKind::Force, row["computed"].as_f64().unwrap()), Quantity::new(QuantityKind::Force, row["limit"].as_f64().unwrap())).status(status)
++        }.build();
++        let visible = row["visible"].as_bool().unwrap();
++        for locale in [Locale::En, Locale::De] {
++            let spec = ChecksWindowSpec::default();
++            let rows = super::check_detail_rows("proof", &check, locale, &spec).unwrap();
++            let detail = rows.into_iter().map(project).collect::<Vec<_>>().join("\n");
++            let name = super::check_accessible_name(&check, locale);
++            assert_eq!(detail.contains("proof.computed"), visible);
++            assert_eq!(detail.contains("proof.limit"), visible);
++            assert_eq!(detail.contains("proof.utilization"), visible);
++            assert!(detail.contains("proof.status") && detail.contains("C-1"));
++            assert_eq!(name.contains("utilisation") || name.contains("Ausnutzung"), visible, "{name}");
++        }
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🗣️screen-reader/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🗣️screen-reader/🦀️.rs
+@@ -134,13 +134,15 @@
+     pub subject: LocalizedCopy,
+     pub status: CheckStatus,
+     pub utilisation: f64,
++    pub evidence_status: Option<String>,
+     pub quantities: String,
+     pub clause: String,
+ }
+ 
+ /// ✅️ A check row: title, subject, status, utilisation and quantities spoken in one name, the clause as description, position in the list.
+ pub fn check_row_node(row: &CheckRowFacts, lang: Lang, position: usize, size: usize) -> AriaNode {
+-    let mut name = format!("{}, {}, {}", pick(&row.title, lang), pick(&row.subject, lang), spoken_utilisation(row.utilisation, row.status, lang));
++    let verdict = row.evidence_status.clone().unwrap_or_else(|| spoken_utilisation(row.utilisation, row.status, lang));
++    let mut name = format!("{}, {}, {verdict}", pick(&row.title, lang), pick(&row.subject, lang));
+     if !row.quantities.is_empty() {
+         name = format!("{name}, {}", row.quantities);
+     }
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🧪️tests/🦀️.rs
+@@ -291,7 +291,7 @@
+ 
+ #[test]
+ fn check_rows_speak_status_and_utilisation() {
+-    let row = |ratio: f64, status| CheckRowFacts { title: LocalizedCopy::new("Bending", "Biegung"), subject: LocalizedCopy::new("Beam B2", "Stab B2"), status, utilisation: ratio, quantities: String::new(), clause: "EN 1993-1-1 6.2.5".into() };
++    let row = |ratio: f64, status| CheckRowFacts { title: LocalizedCopy::new("Bending", "Biegung"), subject: LocalizedCopy::new("Beam B2", "Stab B2"), status, utilisation: ratio, evidence_status: None, quantities: String::new(), clause: "EN 1993-1-1 6.2.5".into() };
+     let fail = check_row_node(&row(1.12, CheckStatus::Fail), Lang::En, 3, 8);
+     assert_eq!((fail.role, fail.name.as_str()), ("row", "Bending, Beam B2, utilisation 112 %, fails"));
+     assert_eq!(check_row_node(&row(0.95, CheckStatus::Warning), Lang::De, 1, 2).name, "Biegung, Stab B2, Ausnutzung 95 %, nahe der Grenze");
+@@ -301,7 +301,7 @@
+ 
+ #[test]
+ fn check_rows_append_their_quantities_to_the_name() {
+-    let facts = CheckRowFacts { title: LocalizedCopy::new("Bending", "Biegung"), subject: LocalizedCopy::new("Beam B2", "Stab B2"), status: CheckStatus::Pass, utilisation: 0.5, quantities: "1,2 kNm of 2,4 kNm limit".into(), clause: "EN 1993-1-1 6.2.5".into() };
++    let facts = CheckRowFacts { title: LocalizedCopy::new("Bending", "Biegung"), subject: LocalizedCopy::new("Beam B2", "Stab B2"), status: CheckStatus::Pass, utilisation: 0.5, evidence_status: None, quantities: "1,2 kNm of 2,4 kNm limit".into(), clause: "EN 1993-1-1 6.2.5".into() };
+     assert_eq!(check_row_node(&facts, Lang::De, 1, 1).name, "Biegung, Stab B2, Ausnutzung 50 %, besteht, 1,2 kNm of 2,4 kNm limit");
+ }
+ 
+@@ -338,7 +338,7 @@
+         scene_list_node(Lang::De),
+         entity_node(&entity("B1", Some((0.5, CheckStatus::Pass))), Lang::En, 1, 1, false),
+         handle_node(&handle(None), Some(1.0), None, Lang::De),
+-        check_row_node(&CheckRowFacts { title: LocalizedCopy::new("t", "t"), subject: LocalizedCopy::new("s", "s"), status: CheckStatus::Pass, utilisation: 0.5, quantities: String::new(), clause: String::new() }, Lang::En, 1, 1),
++        check_row_node(&CheckRowFacts { title: LocalizedCopy::new("t", "t"), subject: LocalizedCopy::new("s", "s"), status: CheckStatus::Pass, utilisation: 0.5, evidence_status: None, quantities: String::new(), clause: String::new() }, Lang::En, 1, 1),
+         screen_reader::diagram_nodes(&diagram(), Lang::En, "t").0,
+         screen_reader::diagram_nodes(&diagram(), Lang::En, "t").1,
+     ];

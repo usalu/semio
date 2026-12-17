@@ -163,6 +163,13 @@ describe("process-tree termination", () => {
 });
 
 describe("sendRecordedSignalV1", () => {
+  test("rejects an unsupported system signal before delivery", () => {
+    const notes: unknown[] = [], sent: string[] = [];
+    const store = ((input: unknown) => { notes.push(input); return undefined; }) as never;
+    expect(sendRecordedSignalV1(4711, "SIGUSR1", "test", store, (pid, signal) => { sent.push(`${signal} ${pid}`); })).toBe(false);
+    expect(sent).toEqual([]);
+    expect(notes).toEqual([{ reason: "refused:signal-unknown test", target: 4711, signal: "SIGUSR1" }]);
+  });
   test("notes sender, target, signal and reason before it signals, and the continue signal is sent without a note", () => {
     const notes: unknown[] = [], sent: string[] = [];
     const store = ((input: unknown) => { notes.push(input); return undefined; }) as never;
@@ -176,8 +183,15 @@ describe("sendRecordedSignalV1", () => {
   });
   test("a pid that is gone answers false and a store that fails never stops the signal", () => {
     const failing = (() => { throw Error("disk full"); }) as never;
-    expect(sendRecordedSignalV1(1, "SIGKILL", "x", failing, () => undefined)).toBe(true);
-    expect(sendRecordedSignalV1(1, "SIGKILL", "x", (() => undefined) as never, () => { throw Error("ESRCH"); })).toBe(false);
+    expect(sendRecordedSignalV1(4711, "SIGKILL", "x", failing, () => undefined)).toBe(true);
+    expect(sendRecordedSignalV1(4711, "SIGKILL", "x", (() => undefined) as never, () => { throw Error("ESRCH"); })).toBe(false);
+  });
+  test("the reserved ids are refused with a note and never sent", () => {
+    const notes: unknown[] = [], sent: string[] = [];
+    const store = ((input: unknown) => { notes.push(input); return undefined; }) as never;
+    for (const target of [0, 1, -1]) expect(sendRecordedSignalV1(target, "SIGSTOP", "pause", store, (pid, signal) => { sent.push(`${signal} ${pid}`); })).toBe(false);
+    expect(sent).toEqual([]);
+    expect(notes).toEqual([0, 1, -1].map((target) => ({ reason: `refused:${target < 0 ? "group" : "pid"}-reserved pause`, target, signal: "SIGSTOP" })));
   });
   test("a real child is ended and the record names it", () => {
     const directory = mkdtempSync(join(tmpdir(), "send-recorded-"));

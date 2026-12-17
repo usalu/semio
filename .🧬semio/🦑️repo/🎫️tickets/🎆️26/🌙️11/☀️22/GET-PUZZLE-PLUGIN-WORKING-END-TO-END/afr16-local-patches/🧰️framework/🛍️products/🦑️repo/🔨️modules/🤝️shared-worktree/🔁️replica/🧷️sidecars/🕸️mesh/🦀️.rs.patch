@@ -1,0 +1,21 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🦀️.rs
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🦀️.rs
+@@ -26,18 +26,10 @@
+     let fits = match rule["arguments"].as_str().unwrap_or("") {
+         "none" => args.is_empty(),
+         "pids" => (1..=64).contains(&args.len()) && args.iter().all(pid),
+-        "cancel-word" => args.is_empty() || (args.len() == 1 && args[0] == policy["rebaseline"]["cancelWord"].as_str().unwrap_or("cancel")),
+         "digest" => args.len() == 1 && args[0].len() == 64 && args[0].bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)),
+         _ => true,
+     };
+     if fits { json!({"ok": true, "verb": verb, "args": args}) } else { json!({"ok": false, "verb": verb, "reason": "argument-invalid"}) }
+-}
+-
+-/// 🧭️ The bytes of the rebaseline marker the replica reads, exactly as `meshRebaselineMarkerV1`.
+-/// @see ./🧬️schema/🔣️.json `Policy.rebaseline`
+-pub fn rebaseline_marker(at_ms: i64, policy: &Value) -> String {
+-    let text = |key: &str| Value::String(policy["rebaseline"][key].as_str().unwrap_or("").to_string()).to_string();
+-    format!("{{\"version\":1,\"sequence\":0,\"atMs\":{at_ms},\"by\":{},\"reason\":{}}}", text("by"), text("reason"))
+ }
+ 
+ /// 🔎️ The verdict on a hardware address as a wake-on-LAN target, exactly as `meshMacVerdictV1`: `usable`, `malformed`, `zero`, `placeholder`, `multicast` or `locally-administered`.

@@ -1,0 +1,7 @@
+import fs from 'node:fs/promises';import {createPatch} from '/Users/ueli/Documents/semio/node_modules/diff/libesm/index.js';
+const file='/Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs';let old=await fs.readFile(file,'utf8'),s=old;
+const rep=(s,a,b)=>{if(s.split(a).length!==2)throw Error('anchor: '+a);return s.replace(a,b)};
+s=rep(s,'        through_profile: native_en','        thread_tap: native_en "Thread Tap", native_de "Gewindebohren", reuse_en "Thread Tap", reuse_de "Gewindebohren";\n        through_profile: native_en');
+s=rep(s,'        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ThroughProfile { .. } => "scissors",','        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ThroughProfile { .. } => "scissors",\n        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ThreadTap { .. } => "circle-dot",');
+s=rep(s,'        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ThroughProfile { .. } => labels.through_profile,','        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ThroughProfile { .. } => labels.through_profile,\n        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ThreadTap { .. } => labels.thread_tap,');
+await fs.writeFile(new URL('./tap-terminology.patch',import.meta.url),createPatch(file,old,s));console.log('tap terminology staged');

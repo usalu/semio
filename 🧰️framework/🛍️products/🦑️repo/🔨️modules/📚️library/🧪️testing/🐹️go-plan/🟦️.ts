@@ -60,7 +60,7 @@ function packageModuleOwner(root: string, layout: CanonicalGoLayout): string | n
  * A module rooted at `<owner>/📦️packages/🐹️go` additionally adopts the owner's `🧪️tests/<case>/🐹️.go` leaves that declare its own package (or its `_test` twin), so white-box cases live at the language-neutral owner.
  * @see https://pkg.go.dev/cmd/go#hdr-Compile_packages_and_dependencies
  */
-function canonicalGoModulePlan(moduleRoot: string, layout: CanonicalGoLayout): CanonicalGoPlan {
+function canonicalGoModulePlan(moduleRoot: string, layout: CanonicalGoLayout, includeTests=true): CanonicalGoPlan {
   const root = realpathSync(moduleRoot);
   const sourceReplacements: Record<string, string> = {};
   const testReplacements: Record<string, string> = {};
@@ -95,6 +95,7 @@ function canonicalGoModulePlan(moduleRoot: string, layout: CanonicalGoLayout): C
         continue;
       }
       if (entry.name === layout.testsDirectory) {
+        if (!includeTests) continue;
         for (const testCase of readdirSync(path, { withFileTypes: true }).sort((left, right) => left.name.localeCompare(right.name))) {
           if (!testCase.isDirectory() || testCase.isSymbolicLink()) continue;
           const source = join(path, testCase.name, layout.implementationFilename);
@@ -112,7 +113,7 @@ function canonicalGoModulePlan(moduleRoot: string, layout: CanonicalGoLayout): C
   };
   walk(root);
   const owner = packageModuleOwner(root, layout), subjectEntry = join(root, layout.implementationFilename);
-  if (owner && existsSync(subjectEntry) && lstatSync(subjectEntry).isFile()) {
+  if (includeTests && owner && existsSync(subjectEntry) && lstatSync(subjectEntry).isFile()) {
     const subject = goPackageClause(readFileSync(subjectEntry, "utf8")), cases = join(owner, layout.testsDirectory);
     if (subject && existsSync(cases) && lstatSync(cases).isDirectory() && !lstatSync(cases).isSymbolicLink()) {
       for (const testCase of readdirSync(cases, { withFileTypes: true }).sort((left, right) => left.name.localeCompare(right.name))) {
@@ -136,21 +137,24 @@ function localGoReplacementRoots(moduleRoot: string): readonly string[] {
   const replacements: string[] = [];
   let block = false;
   for (const raw of readFileSync(goMod, "utf8").split(/\r?\n/u)) {
-    const line = raw.replace(/\/\/.*$/u, "").trim();
-    if (!line) continue;
-    if (/^replace\s*\($/u.test(line)) {
+    const line = raw.trimStart();
+    if (!block && !/^replace(?=[\s(])/u.test(line)) continue;
+    const fields = line.match(/\/\/.*$|"(?:\\.|[^"\\])*"|["()[\]{},]|(?:(?!\/\/)[^\s"()[\]{},])+/gu)?.filter((word) => !word.startsWith("//")) ?? [];
+    const directive = block ? fields : fields.slice(1);
+    if (!block && directive.length === 1 && directive[0] === "(") {
       block = true;
       continue;
     }
-    if (block && line === ")") {
+    if (block && directive.length === 1 && directive[0] === ")") {
       block = false;
       continue;
     }
-    const directive = block ? line : line.startsWith("replace ") ? line.slice("replace ".length).trim() : "";
-    if (!directive) continue;
-    const parts = directive.split(/\s+/u);
-    const arrow = parts.indexOf("=>");
-    const replacement = arrow < 0 ? undefined : parts[arrow + 1];
+    if ((directive.length !== 3 && directive.length !== 4) || directive.at(-2) !== "=>") continue;
+    const target = directive.at(-1)!;
+    let replacement = target;
+    if (target.startsWith('"')) {
+      try { replacement = JSON.parse(target) as string; } catch { continue; }
+    }
     if (!replacement || (!isAbsolute(replacement) && !replacement.startsWith("."))) continue;
     const candidate = resolve(moduleRoot, replacement);
     if (!existsSync(join(candidate, "go.mod"))) continue;
@@ -177,7 +181,7 @@ export function canonicalGoPlan(moduleRoot: string, layout: CanonicalGoLayout = 
     for (const dependency of localGoReplacementRoots(owner)) {
       if (visited.has(dependency)) continue;
       visited.add(dependency);
-      const plan = canonicalGoModulePlan(dependency, layout);
+      const plan = canonicalGoModulePlan(dependency, layout, false);
       for (const [virtual, source] of Object.entries(plan.sourceReplacements)) {
         const existing = sourceReplacements[virtual];
         if (existing && existing !== source) throw new Error(`Go input overlay collision: ${virtual}`);
@@ -202,7 +206,7 @@ export function writeCanonicalGoWorkspaceOverlay(file: string, moduleRoots: read
     const root = realpathSync(moduleRoot);
     if (visited.has(root)) return;
     visited.add(root);
-    for (const [virtual, source] of Object.entries(canonicalGoModulePlan(root, layout).sourceReplacements)) {
+    for (const [virtual, source] of Object.entries(canonicalGoModulePlan(root, layout, false).sourceReplacements)) {
       const existing = replace[virtual];
       if (existing && existing !== source) throw new Error(`Go input overlay collision: ${virtual}`);
       replace[virtual] = source;

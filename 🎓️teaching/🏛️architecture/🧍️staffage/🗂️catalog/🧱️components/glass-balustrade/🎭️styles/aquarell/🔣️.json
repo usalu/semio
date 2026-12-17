@@ -175,6 +175,43 @@
           "simplified": {"en": "A top cap wash", "de": "Eine Lasur am oberen Rand"},
           "omitted": {"en": "Weld beads merge into the clamp", "de": "Schweißnähte gehen in der Klemmung auf"}
         }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "geometry": {
+          "elevation": [
+            {"id": "sole", "bone": "shoe", "role": "body", "z": 2, "filled": true, "tone": 0.8, "swatch": "neutral-tint-pale", "kind": "loft", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.15, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.015, 0.0, 0.0], "rx": 0.15, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "cheeki", "bone": "shoe", "role": "body", "z": 6, "filled": true, "tone": 0.8, "swatch": "neutral-tint-pale", "kind": "loft", "sections": [{"at": [0.015, 0.0285, 0.0], "rx": 0.0075, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.125, 0.0285, 0.0], "rx": 0.0075, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "cheeko", "bone": "shoe", "role": "body", "z": 6, "filled": true, "tone": 0.8, "swatch": "neutral-tint-pale", "kind": "loft", "sections": [{"at": [0.015, -0.0285, 0.0], "rx": 0.0075, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.125, -0.0285, 0.0], "rx": 0.0075, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "glass", "bone": "panel", "role": "body", "z": 4, "filled": true, "tone": 0.8, "swatch": "shadow-blue", "kind": "loft", "sections": [{"at": [-0.05, 0.0, 0.0], "rx": 0.011, "ry": 0.98, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [1.005, 0.0, 0.0], "rx": 0.011, "ry": 0.98, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "cap", "bone": "panel", "role": "body", "z": 7, "filled": true, "tone": 0.8, "swatch": "neutral-tint-pale", "kind": "loft", "sections": [{"at": [1.002, 0.0, 0.0], "rx": 0.02, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [1.025, 0.0, 0.0], "rx": 0.02, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "ground-pool", "bone": "shoe", "role": "ground", "groundProjection": true, "z": 0, "filled": true, "tone": 0.8, "swatch": "shadow-blue", "kind": "path", "d": "M0.0,0.15C0.0027,0.1191 0.0008,0.088 0.0008,0.057C0.0008,0.012 0.0004,-0.033 0.0,-0.078C-0.0002,-0.102 0.0011,-0.1739 -0.0011,-0.15C-0.005,-0.1082 -0.0046,-0.066 -0.005,-0.024C-0.0054,0.019 -0.0047,0.062 -0.0034,0.105C-0.003,0.12 -0.0013,0.165 0.0,0.15Z"}
+          ],
+          "front": [
+            {"id": "sole", "bone": "shoe", "role": "body", "z": 2, "filled": true, "tone": 0.8, "swatch": "neutral-tint-pale", "kind": "loft", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.15, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.015, 0.0, 0.0], "rx": 0.15, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "cheeki", "bone": "shoe", "role": "body", "z": 6, "filled": true, "tone": 0.8, "swatch": "neutral-tint-pale", "kind": "loft", "sections": [{"at": [0.015, 0.0285, 0.0], "rx": 0.0075, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.125, 0.0285, 0.0], "rx": 0.0075, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "cheeko", "bone": "shoe", "role": "body", "z": 6, "filled": true, "tone": 0.8, "swatch": "neutral-tint-pale", "kind": "loft", "sections": [{"at": [0.015, -0.0285, 0.0], "rx": 0.0075, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.125, -0.0285, 0.0], "rx": 0.0075, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "glass", "bone": "panel", "role": "body", "z": 4, "filled": true, "tone": 0.8, "swatch": "shadow-blue", "kind": "loft", "sections": [{"at": [-0.05, 0.0, 0.0], "rx": 0.011, "ry": 0.98, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [1.005, 0.0, 0.0], "rx": 0.011, "ry": 0.98, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "cap", "bone": "panel", "role": "body", "z": 7, "filled": true, "tone": 0.8, "swatch": "neutral-tint-pale", "kind": "loft", "sections": [{"at": [1.002, 0.0, 0.0], "rx": 0.02, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [1.025, 0.0, 0.0], "rx": 0.02, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "ground-pool", "bone": "shoe", "role": "ground", "groundProjection": true, "z": 0, "filled": true, "tone": 0.8, "swatch": "shadow-blue", "kind": "path", "d": "M-1.0,0.0C-0.7934,0.0027 -0.5867,0.0008 -0.38,0.0008C-0.08,0.0008 0.22,0.0004 0.52,0.0C0.68,-0.0002 1.16,0.0011 1.0,-0.0011C0.72,-0.005 0.44,-0.0046 0.16,-0.005C-0.1267,-0.0054 -0.4133,-0.0047 -0.7,-0.0034C-0.8,-0.003 -1.1,-0.0013 -1.0,0.0Z"}
+          ],
+          "plan": [
+            {"id": "sole", "bone": "shoe", "role": "body", "z": 2, "filled": true, "tone": 0.8, "swatch": "neutral-tint-pale", "kind": "loft", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.15, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.015, 0.0, 0.0], "rx": 0.15, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "cheeki", "bone": "shoe", "role": "body", "z": 6, "filled": true, "tone": 0.8, "swatch": "neutral-tint-pale", "kind": "loft", "sections": [{"at": [0.015, 0.0285, 0.0], "rx": 0.0075, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.125, 0.0285, 0.0], "rx": 0.0075, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "cheeko", "bone": "shoe", "role": "body", "z": 6, "filled": true, "tone": 0.8, "swatch": "neutral-tint-pale", "kind": "loft", "sections": [{"at": [0.015, -0.0285, 0.0], "rx": 0.0075, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [0.125, -0.0285, 0.0], "rx": 0.0075, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "glass", "bone": "panel", "role": "body", "z": 4, "filled": true, "tone": 0.8, "swatch": "shadow-blue", "kind": "loft", "sections": [{"at": [-0.05, 0.0, 0.0], "rx": 0.011, "ry": 0.98, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [1.005, 0.0, 0.0], "rx": 0.011, "ry": 0.98, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "cap", "bone": "panel", "role": "body", "z": 7, "filled": true, "tone": 0.8, "swatch": "neutral-tint-pale", "kind": "loft", "sections": [{"at": [1.002, 0.0, 0.0], "rx": 0.02, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}, {"at": [1.025, 0.0, 0.0], "rx": 0.02, "ry": 1.0, "exponent": 16, "rotation": [0.5, -0.5, 0.5, -0.5]}]},
+            {"id": "ground-pool", "bone": "shoe", "role": "ground", "groundProjection": true, "z": 0, "filled": true, "tone": 0.8, "swatch": "shadow-blue", "kind": "path", "d": "M-0.15,-0.23C-0.1425,-0.4885 -0.1508,-0.7601 -0.054,-1.0C-0.0224,-1.0784 0.0569,-0.8631 0.072,-0.78C0.126,-0.4837 0.1543,-0.1811 0.15,0.12C0.1458,0.4153 0.1733,0.7333 0.0465,1.0C-0.0079,1.1145 -0.082,0.7751 -0.102,0.65C-0.1483,0.3599 -0.1585,0.0636 -0.15,-0.23Z"}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "Laminated glass stands in a bolted steel shoe", "de": "Verbundglas steht in einem verschraubten Stahlschuh"},
+          "proportions": {"en": "The narrow clamp spans the panel width", "de": "Die schmale Klemmung reicht über die Feldbreite"},
+          "simplified": {"en": "Thin solid sheet", "de": "Dünne massive Scheibe"},
+          "omitted": {"en": "Weld beads merge into the clamp", "de": "Schweißnähte gehen in der Klemmung auf"}
+        }
       }
     },
     "volumes": {

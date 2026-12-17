@@ -1,0 +1,7 @@
+# DIN EN 16798-17 Filter Maintenance History
+
+[SmartLivingEPC D2.1, Table 17](https://www.smartlivingepc.eu/en/Project%20Results%20%20Documents/Deliverables/D2.1.pdf#page=96) identifies filter change or cleaning frequency, time since last change or cleaning, and discrepancies between records and visual evidence in §6.4.2.4. The table marks this item for Method 1; the record itself does not assert which inspection method was performed.
+
+The optional inspection record now stores each item and a reference separately, with bilingual editor controls including absent fields. The mechanical-system report provides the documented history as information only when all four entries are present; missing information remains unverified. It applies no replacement interval or performance threshold. Snapshot contracts, typed edits, retained native admission and both SQLite paths preserve partial records.
+
+The neutral `filter-maintenance.tsv` covers matching, differing and incomplete histories. The independent SQLite and Ajv wire suite passed 42/42 tests (249 assertions), run `20261213T061111744Z-72933-tchkmq`; its red test before wire implementation was `20261213T060904839Z-70567-53heam`. The all-family trace passed in `20261213T061111736Z-72934-pp47lu`. Ten modified Rust sources parsed in `20261213T061138525Z-73246-outpsj`. Native report, mutation and editor tests and hosted verification are authored but await the storage-gated native lane.

@@ -44,7 +44,8 @@ fn the_listing_index_answers_exactly_the_full_listing_through_every_change() {
         let again = service.summaries_while(cache, None, None, None, |_| true, || true).unwrap();
         assert_eq!(again, listed, "{name}");
         let detailed = service.interactions_while(cache, || true).unwrap();
-        let full: Vec<_> = service.list(None, None, None).unwrap().into_iter().map(|row| (row.slug, row.goal, row.interactions)).collect();
+        assert_eq!(json!(detailed.iter().map(|row| row.slug.as_str()).collect::<Vec<_>>()), step["interactionTickets"], "{name}");
+        let full: Vec<_> = service.list(None, None, None).unwrap().into_iter().filter(|row| !row.interactions.is_empty()).map(|row| (row.slug, row.goal, row.interactions)).collect();
         assert_eq!(detailed.into_iter().map(|row| (row.slug, row.goal, row.interactions)).collect::<Vec<_>>(), full, "{name} interactions");
     }
     let listed = service.summaries_while(cache, None, None, None, |_| true, || true).unwrap();
@@ -119,7 +120,163 @@ fn parallel_summaries_on_the_filesystem_equal_the_full_listing_and_follow_edits(
     assert_eq!(slugs(&rows), json!(["END", "PARENT", "PARENT/CHILD", "PREFIX/MIDDLE"]));
     assert!(service.summaries_parallel_while(&cache, None, None, None, |_| true, || false).is_none());
     let detailed = |rows: Vec<Ticket>| rows.into_iter().map(|row| (row.slug, row.interactions)).collect::<Vec<_>>();
-    let full = service.list(None, None, None).unwrap();
+    let full = service.list(None, None, None).unwrap().into_iter().filter(|row| !row.interactions.is_empty()).collect();
     assert_eq!(detailed(service.interactions_parallel_while(&cache, || true).unwrap()), detailed(full));
     assert!(service.interactions_parallel_while(&cache, || false).is_none());
+}
+
+#[test]
+fn resolved_listings_discard_days_lost_after_enumeration() {
+    struct Directory(std::path::PathBuf);
+    impl Drop for Directory {
+        fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
+    }
+
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/listing-index-day-race.json")).unwrap();
+    let artifacts = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let root = Directory(artifacts.join(format!("tir-{}", std::process::id())));
+    let store = FileTicketStore::new();
+    for (index, case) in fixture["cases"].as_array().unwrap().iter().enumerate() {
+        let path = root.0.join(index.to_string());
+        let layout = TicketLayout::new(path.to_str().unwrap());
+        let cache = path.join("c.json").to_str().unwrap().replace('\\', "/");
+        let service = TicketService::new(layout, &store, &NullIssueTracker, &SystemClock, &CoordinatorEventSink);
+        for row in fixture["documents"].as_array().unwrap() {
+            store.write(&service.layout.document_path(&id(&row["date"], row["slug"].as_str().unwrap())), &row["doc"].to_string()).unwrap();
+        }
+        let warm = service.summaries_while(&cache, None, None, None, |_| true, || true).unwrap();
+        assert_eq!(warm.len(), fixture["documents"].as_array().unwrap().len());
+        let before = store.read(&cache).unwrap();
+        let date = id(&case["date"], "");
+        let day = service.layout.day_dir(date.year, date.month, date.day);
+        let change = case["change"].as_str().unwrap();
+        let cancelled = change == "remove-and-cancel";
+        let calls = std::sync::Mutex::new(0);
+        let permit = || {
+            let mut calls = calls.lock().unwrap();
+            *calls += 1;
+            if *calls == 2 {
+                store.remove_tree(&day).unwrap();
+                if change == "replace-with-file" { store.write(&day, "").unwrap(); }
+            }
+            !cancelled || *calls == 1
+        };
+        let year = (case["scope"] == "year").then_some(date.year);
+        let listed = match case["mode"].as_str().unwrap() {
+            "summaries" => service.summaries_while(&cache, year, None, None, |_| true, permit),
+            "parallel-summaries" => service.summaries_parallel_while(&cache, year, None, None, |_| true, permit),
+            "parallel-interactions" => service.interactions_parallel_while(&cache, permit),
+            _ => panic!("unknown listing mode"),
+        };
+        let after = store.read(&cache).unwrap();
+        assert_eq!(json!(listed.as_ref().map(|rows| rows.iter().map(|row| row.slug.as_str()).collect::<Vec<_>>())), case["listed"], "{case}");
+        let saved: Value = serde_json::from_str(&after).unwrap();
+        assert_eq!(json!(saved["days"].as_array().unwrap().iter().map(|row| &row["date"]).collect::<Vec<_>>()), case["retained"], "{case}");
+        if cancelled {
+            assert_eq!(before, after);
+        } else if let Some(prompts) = case.get("prompts") {
+            let rows = listed.unwrap();
+            assert_eq!(json!(rows.iter().flat_map(|row| &row.interactions).map(|row| row.prompt.as_str()).collect::<Vec<_>>()), *prompts);
+        } else {
+            assert_eq!(listed.unwrap(), expected(&service));
+        }
+    }
+}
+
+#[test]
+fn refused_index_publication_preserves_the_committed_listing() {
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/listing-index-publication.json")).unwrap();
+    let cache = fixture["cache"].as_str().unwrap();
+    let store = MemoryTicketStore::new();
+    let (tracker, clock, events) = (NullIssueTracker, FixedClock::new(26, 12, 1, "2026-12-01 10:00:00"), RecordingEventSink::new());
+    let service = TicketService::new(TicketLayout::new("/repo/.🧬semio/🦑️repo"), &store, &tracker, &clock, &events);
+    let date = &fixture["date"];
+    let document = service.layout.document_path(&id(date, "TICKET"));
+    let list_title = || service.summaries_while(cache, None, None, None, |_| true, || true).unwrap().remove(0).title;
+    store.seed_file(&document, &json!({"title": fixture["committed"], "status": "open"}).to_string());
+    assert_eq!(json!(list_title()), fixture["committed"]);
+    let published = store.read(cache).unwrap();
+    let paths = store.paths();
+
+    store.seed_file(&document, &json!({"title": fixture["replacement"], "status": "open"}).to_string());
+    store.fail_write(cache, fixture["failure"].as_str().unwrap());
+    assert_eq!(json!(list_title()), fixture["replacement"]);
+    assert_eq!(store.read(cache).unwrap(), published);
+    assert_eq!(store.paths(), paths);
+
+    store.clear_failure(cache);
+    assert_eq!(json!(list_title()), fixture["replacement"]);
+    assert_ne!(store.read(cache).unwrap(), published);
+    assert_eq!(store.paths(), paths);
+}
+
+#[test]
+fn same_process_publishers_expose_only_complete_index_documents() {
+    struct Directory(std::path::PathBuf);
+    impl Drop for Directory {
+        fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
+    }
+
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/listing-index-publication.json")).unwrap();
+    let artifacts = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let root = Directory(artifacts.join(format!("tip-{}", std::process::id())));
+    let cache = root.0.join("index.json");
+    let cache = cache.to_str().unwrap();
+    let store = FileTicketStore::new();
+    let first = fixture["committed"].as_str().unwrap().repeat(8192);
+    let second = fixture["replacement"].as_str().unwrap().repeat(8192);
+    store.replace_file(cache, &first).unwrap();
+
+    let start = std::sync::Barrier::new(2);
+    std::thread::scope(|scope| {
+        for contents in [&first, &second] {
+            let (store, start, first, second) = (&store, &start, &first, &second);
+            let publish = move || {
+                start.wait();
+                for _ in 0..8 {
+                    store.replace_file(cache, contents).unwrap();
+                    let visible = store.read(cache).unwrap();
+                    assert!(&visible == first || &visible == second);
+                }
+            };
+            scope.spawn(publish);
+        }
+    });
+    let reserved = root.0.join("reserved");
+    std::fs::create_dir(&reserved).unwrap();
+    assert!(store.replace_file(reserved.to_str().unwrap(), &second).is_err());
+    assert!(reserved.is_dir());
+    assert_eq!(std::fs::read_dir(&root.0).unwrap().count(), 2);
+}
+
+#[test]
+fn existing_visible_subdirectories_can_acquire_ticket_documents() {
+    let contract: Value = serde_json::from_str(include_str!("../🧫️fixtures/listing-index-negative-invalidation.json")).unwrap();
+    let cache = contract["cache"].as_str().unwrap();
+    let (tracker, clock, events) = (NullIssueTracker, FixedClock::new(26, 12, 1, "2026-12-01 10:00:00"), RecordingEventSink::new());
+    let parent = id(&contract["date"], contract["parent"]["slug"].as_str().unwrap());
+    let child = id(&contract["date"], contract["child"]["slug"].as_str().unwrap());
+    for case in contract["cases"].as_array().unwrap() {
+        let store = MemoryTicketStore::new();
+        let service = TicketService::new(TicketLayout::new("/repo/.🧬semio/🦑️repo"), &store, &tracker, &clock, &events);
+        let document = service.layout.document_path(&child);
+        store.seed_file(&service.layout.document_path(&parent), &contract["parent"]["document"].to_string());
+        store.seed_directory(&service.layout.ticket_dir(&child));
+        let blocked = case["initial"].as_str().unwrap() == "nonfile";
+        if blocked { store.seed_directory(&document); }
+
+        let listing = || service.summaries_while(cache, None, None, None, |_| true, || true).unwrap();
+        let slugs = |rows: Vec<Ticket>| json!(rows.into_iter().map(|ticket| ticket.slug).collect::<Vec<_>>());
+        assert_eq!(slugs(listing()), case["before"]);
+        let persisted: Value = serde_json::from_str(&store.read(cache).unwrap()).unwrap();
+        let watch = persisted["days"][0]["nodes"].as_array().unwrap().iter()
+            .find(|node| node["path"] == child.slug).unwrap();
+        assert_eq!(watch, &contract["child"]["watch"]);
+
+        if blocked { store.remove_directory(&document).unwrap(); }
+        store.seed_file(&document, &contract["child"]["document"].to_string());
+        assert_eq!(slugs(expected(&service)), case["after"]);
+        assert_eq!(slugs(listing()), case["after"], "{}", case["initial"]);
+        assert_eq!(slugs(listing()), case["after"]);
+    }
 }

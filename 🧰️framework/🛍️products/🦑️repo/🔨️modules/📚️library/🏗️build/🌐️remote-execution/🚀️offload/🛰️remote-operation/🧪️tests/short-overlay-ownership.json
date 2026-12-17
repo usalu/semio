@@ -1,0 +1,7 @@
+[
+ {"name":"o-0123456789ab","held":true,"protected":true},
+ {"name":"o-111111111111","held":false,"protected":true},
+ {"name":"O-abcdefabcdef","held":false,"protected":true},
+ {"name":"o-unknown","held":false,"protected":false},
+ {"name":"lane-retired","held":false,"protected":false}
+]

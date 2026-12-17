@@ -11,14 +11,15 @@ import {nativeOwnerTestManifestRequestV1} from "./🗺️owner-test-manifests/�
 import { buildBudgetMs } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { BundleScript, scriptInvocationBudget, createRenewableIssuedResourceControlV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { BundleScript, scriptInvocationBudget, createRenewableIssuedResourceControlV1, createRequestedIssuedResourceControlV1, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import type {ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { advanceScriptInvocation, scriptInvocationEnvironment } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { readNativeOwnerCapabilities, nativeChildDeadlinePolicyV1,sameCallerCheckoutV1,callerSourceCommandArgumentsV1 } from "./📥️invocation/🟦️.ts";
-import { CARGO_RELAY_BUDGET_ENV, cargoStreamingStatus, runCmdStatus } from "../../../🏃️process/🟦️.ts";
+import { CARGO_RELAY_BUDGET_ENV, cargoStreamingStatus, runCmdStatus, withRetainedCargoCheckV1 } from "../../../🏃️process/🟦️.ts";
 import {repositoryCargoTestPolicyV1} from "../../../🏃️process/🦀️cargo/🔣️policy/🟦️.ts";
 import { runOwnedCommand } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { runRepositoryCommand } from "../../../🏃️process/🎛️owned-execution/🟦️.ts";
-import { repositoryCargoArtifactBuildPolicyV1, buildRepositoryCargoArtifacts } from "../🏗️native-build/🟦️.ts";
+import { repositoryCargoArtifactBuildPolicyV1, buildRepositoryCargoArtifacts, repositoryCargoSnapshotEnvironmentV1 } from "../🏗️native-build/🟦️.ts";
 import { artifactRustCargoArguments } from "../🎛️native-input/🟦️.ts";
 import {withRepositoryCompilerLaneV1,withRepositoryCompilerStoreV1} from "../../💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
 import {focusFromCargoArgumentsV1} from "../../🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
@@ -26,6 +27,33 @@ import {readBuildMode} from "../../../../../../../🔨️modules/🏃️process/
 import {lanePurposeOfCargoV1} from "../../🦀️cargo/🗃️unit-cache/🧵️lane/🌱️incremental-mode/🟦️.ts";
 import {requireRepositoryCargoExecutionV1} from "../../../🏃️process/🦀️cargo/🏃️execution/🟦️.ts";
 import { runtimeParseTomlV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
+import {requireRanHereV1,withBuildCapacityV1} from "../../../🏗️build/🌡️host-capacity/🟦️.ts";
+
+type CargoRelayInputV1=Readonly<{invocation:ScriptInvocation;control:ResourceLeaseControl;originalRoot:string;workspace:string;sourceRoot?:string;cwd:string;manifest:string;args:string[];environment:NodeJS.ProcessEnv;budgetMs:number}>;
+
+function runCargoRelayV1(input:CargoRelayInputV1,run:(args:readonly string[],env:NodeJS.ProcessEnv,operation:Parameters<typeof cargoStreamingStatus>[3])=>Promise<number>=(args,env,operation)=>cargoStreamingStatus(args,input.cwd,env,operation)):Promise<number>{
+ const {invocation,originalRoot,workspace,sourceRoot,cwd,manifest,args,environment}=input;
+ const focus=focusFromCargoArgumentsV1(args),mode=readBuildMode(environment.SEMIO_BUILD_MODE),compiles=["build","rustc","check","run","clippy","test","bench","doc"].includes(args[0]??"");
+ const withStore=<T,>(body:Parameters<typeof withRepositoryCompilerStoreV1<T>>[4])=>compiles?withRepositoryCompilerLaneV1(originalRoot,mode,input.control,environment,{crates:focus.length?focus:[manifest],unitCache:["build","check","test","run","bench"].includes(args[0]??""),purpose:lanePurposeOfCargoV1(args[0])},body):withRepositoryCompilerStoreV1(originalRoot,mode,input.control,environment,body);
+ return withStore((store,control)=>withRepositoryCargoInputsV1({invocation,consumption:repositoryCargoConsumptionV1(args,"artifact"),workspace,...sourceRoot?{sourceRoot}:{},cwd,manifest,args,network:repositoryCargoNetworkV1(invocation,workspace),control,storage:store.storage,environment:store.environment},selected=>run(selected.selections[0]!.arguments,selected.environment,{invocation,control:selected.control,storage:store.storage,sourceBoundary:store.sourceBoundary,policy:{...repositoryCargoArtifactBuildPolicyV1(cwd,workspace,store.environment),...sourceRoot?{compilerConfiguration:join(sourceRoot,".cargo/config.toml")}:{},buildDirectory:store.buildDirectory,captureDirectory:store.captureDirectory,budgetMs:input.budgetMs}})));
+}
+
+/** 🧊️ Checks the held manifest using the same managed Cargo lane and compiler admission as the live relay. */
+export function runRepositoryRetainedCargoCheckV1(workspace:string,request:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl):Promise<number>{
+ repositoryCargoNetworkV1(invocation,workspace);
+ return withRetainedCargoCheckV1(workspace,request,invocation,control,async(selection,run)=>{
+  const {cwd,manifest}=selection,args=[...selection.arguments],snapshot=await repositoryCargoSnapshotEnvironmentV1(cwd,workspace),environment=scriptInvocationEnvironment(invocation,{...process.env,...snapshot});
+  const mode=readBuildMode(environment.SEMIO_BUILD_MODE),admission=["cargo","--store=shared","--configuration="+mode,"--",...args];
+  let exitCode=1;
+  return requireRanHereV1(await withBuildCapacityV1(admission,environment,async({signal,handle})=>{
+   const signals=[signal,handle?.preempted].filter((value):value is AbortSignal=>value!==undefined);
+   const admitted=signals.length===0?control:createRequestedIssuedResourceControlV1(control,0,AbortSignal.any(signals));
+   exitCode=await runCargoRelayV1({invocation,control:admitted,originalRoot:workspace,workspace,sourceRoot:cwd,cwd,manifest,args,environment,budgetMs:scriptInvocationBudget(invocation,0)},run);
+   if(exitCode!==0)throw Error(`Held Cargo check failed with exit ${exitCode}`);
+   return exitCode;
+  },{control,cwd,repositoryRoot:workspace,exitCode:()=>exitCode}));
+ });
+}
 
 /** 🌊️ `repo ⚡️caching/🦀️cargo/📜️script.ts relay <cargo args…>` — the relay [[runCmd]] routes every POSIX `cargo` through
  * ([[cargoStreamingStatus]]): exits with cargo's status, 1 when cargo was stopped (budget, signal), after its forwarded output drained. */
@@ -34,9 +62,8 @@ export class CargoRelayScript extends BundleScript {
     const budgetMs = Number(process.env[CARGO_RELAY_BUDGET_ENV] ?? 0);
     try {
       const control=scriptCompilerAdmissionControlV1(this.invocation,"cargo:relay",scriptInvocationBudget(this.invocation,budgetMs));
-      const manifest=cargoInvocationManifestV1(args,process.cwd()),focus=focusFromCargoArgumentsV1(args),mode=readBuildMode(process.env.SEMIO_BUILD_MODE),compiles=["build","rustc","check","run","clippy","test","bench","doc"].includes(args[0]??"");
-      const withStore=<T,>(body:Parameters<typeof withRepositoryCompilerStoreV1<T>>[4])=>compiles?withRepositoryCompilerLaneV1(this.originalRoot,mode,control,process.env,{crates:focus.length?focus:[manifest],unitCache:["build","check","test","run","bench"].includes(args[0]??""),purpose:lanePurposeOfCargoV1(args[0])},body):withRepositoryCompilerStoreV1(this.originalRoot,mode,control,process.env,body);
-      process.exitCode = await withStore((store,control)=>withRepositoryCargoInputsV1({invocation:this.invocation,consumption:repositoryCargoConsumptionV1(args,"artifact"),workspace:this.repoRoot,cwd:process.cwd(),manifest,args,network:repositoryCargoNetworkV1(this.invocation,this.repoRoot),control,storage:store.storage,environment:store.environment},input=>cargoStreamingStatus([...input.selections[0]!.arguments],process.cwd(),input.environment,{invocation:this.invocation,control:input.control,storage:store.storage,sourceBoundary:store.sourceBoundary,policy:{...repositoryCargoArtifactBuildPolicyV1(process.cwd(),this.repoRoot,store.environment),buildDirectory:store.buildDirectory,captureDirectory:store.captureDirectory,budgetMs:scriptInvocationBudget(this.invocation,budgetMs)}})));
+      const cwd=process.cwd(),manifest=cargoInvocationManifestV1(args,cwd);
+      process.exitCode = await runCargoRelayV1({invocation:this.invocation,control,originalRoot:this.originalRoot,workspace:this.repoRoot,cwd,manifest,args,environment:process.env,budgetMs:scriptInvocationBudget(this.invocation,budgetMs)});
     } catch (error) {
       console.error(error instanceof Error ? error.message : String(error));
       process.exitCode = 1;

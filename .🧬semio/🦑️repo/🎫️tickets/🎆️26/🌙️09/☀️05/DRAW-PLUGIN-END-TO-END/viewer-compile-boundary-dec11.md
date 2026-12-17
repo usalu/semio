@@ -1,0 +1,5 @@
+# Viewer Compile Boundary
+
+The reported `semio-hub-draw-viewer-app` unit owns `🌎️hub/🧩️compositions/🖍️draw/🗃️apps/👁️viewer/🦀️.rs`, which specializes `VcsArtifactApp<ViewerApp<DrawingViewer>>` and closed `PluginApp` dispatch. Generic framework runtime instantiation is a likely cost center, not a measured attribution: VCS instance and PluginApp implementation live under `🔌️plugin/🧵️instance`, ViewerApp forwards the ArtifactApp contract under `🔌️plugin/📜️declaration/🪟️surface/📖️viewer-app`, and Draw's `👁️viewer/🦀️.rs` specializes snapshot, mutation, store owners, tools and mounted scene lifecycle.
+
+A future focused measurement can use `repo cargo --store=shared --configuration=prototype --parallelism=1 -- build -p semio-hub-draw-viewer-app --target wasm32-wasip2`, with the original source cut and LTO-off/CGU-16 settings verified in the emitted unit key. Require a measured peak at or below 1,536 MB, then run affected viewer behavior and full receipt-verified component acceptance. This proposed command was not run and exact flag equivalence remains unverified; `cargo check` cannot establish the code generation peak.

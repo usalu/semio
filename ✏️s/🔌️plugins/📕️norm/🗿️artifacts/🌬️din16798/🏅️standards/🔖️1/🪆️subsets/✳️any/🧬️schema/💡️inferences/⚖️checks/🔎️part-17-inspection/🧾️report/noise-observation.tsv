@@ -1,0 +1,7 @@
+case	method	state	scope	cause	reference	expected
+present	method1	present	north fan	loose mount	survey	info
+no-cause	method1	present	north fan		survey	unverified
+absent	method1	absent	no concerns found		survey	info
+inaccessible	method1	inaccessible	roof fan		survey	unverified
+unknown-method		present	north fan	loose mount	survey	unverified
+method2	method2	present	north fan	loose mount	survey	omitted

@@ -1,3 +1,4 @@
+import { length, mass, power } from "../../📏️measure/🟦️.ts";
 /** 🧬️ The model assumptions of an asset: the thermal and the structural inspector with parameter tables, solved values and source tags (measured, literature, estimate, illustrative).
  *
  * Sign conventions are stated where values appear: surface fluxes are positive when leaving the surface; axial force N > 0 is tension; bending moment M > 0 is sagging; joint moments are counter-clockwise positive.
@@ -37,7 +38,7 @@ function parameters(region: ThermalRegion, language: Language, t: ReturnType<typ
   if (region.layers.length > 0) list.push(`${t("detail.param.insulation")} ${num(resistance, language)} m²K/W`);
   if (region.body !== undefined) list.push(`${t("detail.param.share")} ${num(region.body.metabolicShare * 100, language)} %`);
   if (region.leaf !== undefined) list.push(`${t("detail.param.stomatal")} ${sci(region.leaf.stomatalConductanceMaxMS, language)} m/s`);
-  if (region.operating !== undefined) list.push(`${t("detail.param.operating")} ${region.operating.key} · ${num(region.operating.heatW, language)} W`);
+  if (region.operating !== undefined) list.push(`${t("detail.param.operating")} ${region.operating.key} · ${power(region.operating.heatW, language)}`);
   if (region.conditioned !== undefined) list.push(`${t("detail.param.coreTemp")} ${num(region.conditioned.interiorTempC, language)} °C`);
   if (region.hydronic !== undefined) list.push(`${t("detail.param.circuit")} ${region.hydronic.key} · ${t("detail.param.supply")} ${num(Math.max(...region.hydronic.rows.map((row) => row.supplyTempC)), language)} °C`);
   if (region.coupled !== undefined) list.push(`${t("detail.param.source")} ${region.coupled.region} · ${num(region.coupled.wetFraction * 100, language)} %`);
@@ -63,13 +64,13 @@ function ThermalInspector(props: { readonly asset: Asset; readonly thermal: Ther
       </FactList>
       <DataTable caption={t("detail.thermal.regions")} head={[t("detail.col.region"), t("detail.col.kind"), t("detail.col.model"), t("detail.col.area"), t("detail.col.length"), t("detail.col.parameters"), t("detail.col.source")]}>
         {model.regions.map((region) => (
-          <Row key={region.id} head={region.title[language]} cells={[region.kind, <span key="m" className="font-sans"><strong>{region.model}</strong><br />{t(`detail.model.${region.model}`)}</span>, `${num(region.areaM2, language)} m²`, `${num(region.characteristicLengthM, language)} m`, <ul key="p" className="m-0 list-none p-0 font-sans">{parameters(region, language, t).map((line) => <li key={line}>{line}</li>)}</ul>, <SourceTag key="s" source={region.source} reference={region.reference} asset={asset} />]} />
+          <Row key={region.id} head={region.title[language]} cells={[region.kind, <span key="m" className="font-sans"><strong>{region.model}</strong><br />{t(`detail.model.${region.model}`)}</span>, `${num(region.areaM2, language)} m²`, `${length(region.characteristicLengthM, language)}`, <ul key="p" className="m-0 list-none p-0 font-sans">{parameters(region, language, t).map((line) => <li key={line}>{line}</li>)}</ul>, <SourceTag key="s" source={region.source} reference={region.reference} asset={asset} />]} />
         ))}
       </DataTable>
       {model.emitters.length === 0 ? null : (
         <DataTable caption={t("detail.thermal.emitters")} head={[t("detail.col.emitter"), t("detail.col.kind"), t("detail.col.flow"), t("detail.col.rise"), t("detail.col.diameter"), t("detail.col.binding"), t("detail.col.source")]}>
           {model.emitters.map((emitter) => (
-            <Row key={emitter.id} head={emitter.title[language]} cells={[emitter.kind, emitter.volumeFlowM3S === undefined ? "—" : `${sci(emitter.volumeFlowM3S, language)} m³/s`, emitter.temperatureRiseK === undefined ? "—" : `${num(emitter.temperatureRiseK, language)} K`, `${num(emitter.diameterM, language)} m`, emitter.operatingKey ?? emitter.region ?? "—", <SourceTag key="s" source={emitter.source} reference={emitter.reference} asset={asset} />]} />
+            <Row key={emitter.id} head={emitter.title[language]} cells={[emitter.kind, emitter.volumeFlowM3S === undefined ? "—" : `${sci(emitter.volumeFlowM3S, language)} m³/s`, emitter.temperatureRiseK === undefined ? "—" : `${num(emitter.temperatureRiseK, language)} K`, `${length(emitter.diameterM, language)}`, emitter.operatingKey ?? emitter.region ?? "—", <SourceTag key="s" source={emitter.source} reference={emitter.reference} asset={asset} />]} />
           ))}
         </DataTable>
       )}
@@ -131,7 +132,7 @@ function StructuralInspector(props: { readonly asset: Asset; readonly state: Eva
       </FactList>
       <DataTable caption={t("detail.structure.bones")} head={[t("detail.col.bone"), t("detail.col.mass"), t("detail.col.com"), t("detail.col.section"), t("detail.col.source")]}>
         {massed.map((bone) => (
-          <Row key={bone.id} head={bone.title[language]} cells={[bone.mass === undefined ? "—" : `${num(bone.mass.kg, language)} kg · ${t(`detail.distribution.${bone.mass.distribution}`)}`, bone.mass === undefined ? "—" : `(${num(bone.mass.comX, language)}; ${num(bone.mass.comY, language)}) m`, bone.section === undefined ? "—" : `A ${sci(bone.section.areaM2, language)} m² · I ${sci(bone.section.secondMomentM4, language)} m⁴ · c ${num(bone.section.extremeFibreM, language)} m · ${bone.section.material}`, bone.mass === undefined ? "—" : <SourceTag key="s" source={bone.mass.source} reference={bone.mass.reference} asset={asset} />]} />
+          <Row key={bone.id} head={bone.title[language]} cells={[bone.mass === undefined ? "—" : `${mass(bone.mass.kg, language)} · ${t(`detail.distribution.${bone.mass.distribution}`)}`, bone.mass === undefined ? "—" : `(${num(bone.mass.comX, language)}; ${num(bone.mass.comY, language)}) m`, bone.section === undefined ? "—" : `A ${sci(bone.section.areaM2, language)} m² · I ${sci(bone.section.secondMomentM4, language)} m⁴ · c ${length(bone.section.extremeFibreM, language)} · ${bone.section.material}`, bone.mass === undefined ? "—" : <SourceTag key="s" source={bone.mass.source} reference={bone.mass.reference} asset={asset} />]} />
         ))}
       </DataTable>
       <DataTable caption={t("detail.structure.materials")} head={[t("detail.col.material"), t("detail.col.modulus"), t("detail.col.strength"), t("detail.col.density"), t("detail.col.conductivity"), t("detail.col.emissivity"), t("detail.col.source")]}>
@@ -147,7 +148,7 @@ function StructuralInspector(props: { readonly asset: Asset; readonly state: Eva
       {structure === null ? <Note>{t("detail.structure.unsolved")}</Note> : (
         <>
           <FactList data-totals="structure">
-            <Fact term={t("detail.structure.totalMass")}>{num(structure.totalMassKg, language)} kg</Fact>
+            <Fact term={t("detail.structure.totalMass")}>{mass(structure.totalMassKg, language)}</Fact>
             <Fact term={t("detail.structure.centre")}>({num(structure.centreOfMass.x, language)}; {num(structure.centreOfMass.y, language)}) m</Fact>
             <Fact term={t("detail.structure.residual")}>{formatQuantity(structure.residual.fxN, "N", language)} · {formatQuantity(structure.residual.fyN, "N", language)} · {formatQuantity(structure.residual.fzN, "N", language)} · {formatQuantity(structure.residual.mxNm, "N·m", language)} · {formatQuantity(structure.residual.myNm, "N·m", language)} · {formatQuantity(structure.residual.mzNm, "N·m", language)}</Fact>
           </FactList>

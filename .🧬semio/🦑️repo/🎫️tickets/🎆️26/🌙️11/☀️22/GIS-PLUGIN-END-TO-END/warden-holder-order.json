@@ -1,0 +1,54 @@
+[
+  {
+    "state": null,
+    "expected": ""
+  },
+  {
+    "state": {
+      "others": []
+    },
+    "expected": ""
+  },
+  {
+    "state": {
+      "others": [
+        {
+          "command": "𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀",
+          "megabytes": 960
+        },
+        {
+          "command": "zeta",
+          "megabytes": 1024
+        },
+        {
+          "command": "alpha",
+          "megabytes": 1024
+        },
+        {
+          "command": "smaller",
+          "megabytes": 958
+        },
+        {
+          "command": "excluded",
+          "megabytes": 128
+        }
+      ]
+    },
+    "expected": "alpha 1024 MB, zeta 1024 MB, 𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀𐀀 960 MB"
+  },
+  {
+    "state": {
+      "others": [
+        {
+          "command": "𐀀",
+          "megabytes": 10
+        },
+        {
+          "command": "",
+          "megabytes": 10
+        }
+      ]
+    },
+    "expected": " 10 MB, 𐀀 10 MB"
+  }
+]

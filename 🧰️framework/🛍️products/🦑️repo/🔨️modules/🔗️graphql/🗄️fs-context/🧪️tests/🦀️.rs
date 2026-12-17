@@ -151,6 +151,14 @@ fn listing_selections_are_answered_from_the_ticket_index_exactly_as_the_full_rea
         std::fs::write(path, document).unwrap();
     });
     for (slug, document) in fixture["documents"].as_object().unwrap() { write(slug, document.as_str().unwrap()); }
+    let interaction_listing = &fixture["interactionListing"];
+    let recorded_slug = interaction_listing["slug"].as_str().unwrap();
+    let mut recorded: Json = serde_json::from_str(fixture["documents"][recorded_slug].as_str().unwrap()).unwrap();
+    recorded["goal"] = interaction_listing["goal"].clone();
+    recorded["interactions"] = json!([interaction_listing["record"]]);
+    write(recorded_slug, &recorded.to_string());
+    let expected_interaction = serde_json::from_value(interaction_listing["record"].clone()).unwrap();
+    let expected_source = emoji_text(entity("ticket")) + &flat(recorded_slug);
     let light = "{ tickets { id slug title status prompt path uri } }";
     let full = "{ tickets { id slug title status prompt path uri interactions { prompt } } }";
     let strip = |mut rows: Json| { for row in rows["tickets"].as_array_mut().unwrap() { row.as_object_mut().unwrap().remove("interactions"); } rows };
@@ -158,6 +166,13 @@ fn listing_selections_are_answered_from_the_ticket_index_exactly_as_the_full_rea
         let indexed = executor.execute(light, &variables).unwrap();
         assert!(!indexed["tickets"].as_array().unwrap().is_empty());
         assert_eq!(indexed, strip(executor.execute(full, &variables).unwrap()), "round {round}");
+        let interactions = context.interactions().unwrap();
+        assert_eq!(interactions.len(), 1);
+        assert_eq!(interactions[0].interaction, expected_interaction);
+        assert_eq!(interactions[0].source_id, expected_source);
+        assert_eq!(interactions[0].ticket_id, expected_source);
+        assert_eq!(interactions[0].source_kind, "ticket");
+        assert_eq!(interactions[0].goal_id, interaction_listing["goal"].as_str().unwrap());
         assert_eq!(executor.execute(r#"{ tickets(status: closed) { slug } }"#, &variables).unwrap(), strip(executor.execute(r#"{ tickets(status: closed) { slug interactions { prompt } } }"#, &variables).unwrap()));
         if round == 0 { std::thread::sleep(std::time::Duration::from_millis(20)); write("ZZ-NEW", r#"{"title":"Added","status":"closed","description":"later"}"#); }
     }

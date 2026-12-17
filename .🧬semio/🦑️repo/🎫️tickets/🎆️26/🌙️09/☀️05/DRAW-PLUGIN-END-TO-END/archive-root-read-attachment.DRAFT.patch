@@ -1,0 +1,56 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
+@@
+     pub blob_waiting: Option<([u8;32],u64,u32)>,
++    pub blob_reader: Option<super::archive_blob_root_read::ArchiveBlobRootRead>,
+@@
+             blob_waiting: None,
++            blob_reader: None,
+@@
+-        self.blob_roster.is_none() && self.blob_roots_to_close.is_none() && self.blob_roots_close.is_empty()
++        self.blob_reader.is_none() && self.blob_roster.is_none() && self.blob_roots_to_close.is_none() && self.blob_roots_close.is_empty()
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs
+@@
+-        let quoted = self.ingest.document_archive_load_demands(&*active, closing, grant.maximum_copy_bytes).map_err(plugin_retirement_fault);
++        if active.blob_reader.is_some() && (closing || active.terminal_target.is_some()) {
++            let activation=self.tools.mounted_activation_lease.as_ref().ok_or_else(||document_load_fault(DOCUMENT_LOAD_FAILED_CODE,"blob retirement lost mounted activation"))?;
++            let before=cx.retained_progress();
++            let instance=self.tools.live_runtime_instance_id.ok_or_else(||document_load_fault(DOCUMENT_LOAD_FAILED_CODE,"blob retirement lost mounted instance"))?;
++            let host=semio_plugin_reactor_tasks::tasks_extension_continuation::host_for_instance(instance);
++            if active.blob_reader.as_mut().expect("reader checked").close(&host,activation,cx)? {
++                let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&active.blob_reader),..Default::default()};
++                if !cx.retirement_should_yield() && p.fits(cx.retained_grant()) && cx.fuel_remaining()>0 {active.blob_reader=None;cx.consume_retained(p)?;cx.consume_fuel(1);}
++            }
++            return Ok(PluginLifecycleStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?));
++        }
++        if !closing && active.terminal_target.is_none() && active.blob_waiting.is_some() {
++            let activation=self.tools.mounted_activation_lease.as_ref().ok_or_else(||document_load_fault(DOCUMENT_LOAD_FAILED_CODE,"blob load lost mounted activation"))?;
++            let before=cx.retained_progress();
++            if !active.bind_blob_source(activation,cx)? {return Ok(PluginLifecycleStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?));}
++            if active.blob_reader.is_none() {
++                let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&active.blob_reader),..Default::default()};
++                if !cx.should_yield() && p.fits(cx.retained_grant()) && cx.fuel_remaining()>0 {
++                    let (digest,size,pages)=active.blob_waiting.expect("waiting root checked");
++                    active.blob_reader=Some(semio_plugin_document_media::archive_blob_root_read::ArchiveBlobRootRead::new(digest,size,pages,activation.clone(),cx)?);cx.consume_retained(p)?;cx.consume_fuel(1);
++                }
++                return Ok(PluginLifecycleStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?));
++            }
++            let reader=active.blob_reader.as_mut().expect("reader checked");
++            if reader.is_done() {
++                if reader.close(&semio_plugin_reactor_tasks::tasks_extension_continuation::host_for_instance(self.tools.live_runtime_instance_id.ok_or_else(||document_load_fault(DOCUMENT_LOAD_FAILED_CODE,"blob close lost mounted instance"))?),activation,cx)? {
++                    let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&active.blob_reader)+std::mem::size_of_val(&active.blob_waiting),..Default::default()};
++                    if !cx.should_yield() && p.fits(cx.retained_grant()) && cx.fuel_remaining()>0 {active.blob_reader=None;active.blob_waiting=None;cx.consume_retained(p)?;cx.consume_fuel(1);}
++                }
++            } else {
++                let instance=self.tools.live_runtime_instance_id.ok_or_else(||document_load_fault(DOCUMENT_LOAD_FAILED_CODE,"blob load lost mounted instance"))?;
++                let host=semio_plugin_reactor_tasks::tasks_extension_continuation::host_for_instance(instance);
++                reader.step(&host,instance,activation,cx)?;
++            }
++            return Ok(PluginLifecycleStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?));
++        }
++        let quoted = self.ingest.document_archive_load_demands(&*active, closing, grant.maximum_copy_bytes).map_err(plugin_retirement_fault);
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📦️packages/🦀️rust/Cargo.toml
+@@
+ semio-plugin-decl-app = { path = "../../../📜️declaration/🧩️app/📦️packages/🦀️rust" }
++semio-plugin-reactor-tasks = { path = "../../../⚛️reactor/⏲️tasks/📦️packages/🦀️rust" }
+*** End Patch

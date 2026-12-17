@@ -46,6 +46,7 @@ semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-semio-image = { workspace = true }
 semio-s-artifact-stdio-txt = { workspace = true }
 semio-s-artifact-wfc-grid2d-diff = { path = "../../../../🔺️diff/📦️packages/🦀️rust" }
+semio-s-artifact-wfc-grid2d-rule-mutations = { path = "../../../🚦️create-rule/📦️packages/🦀️rust" }
 semio-s-artifact-wfc-grid2d-snapshot = { path = "../../../../📸️snapshot/📦️packages/🦀️rust" }
 semio-s-plugin-wfc-engine = { workspace = true }
 semio-s-wfc-sqlite-bitmap = { workspace = true }

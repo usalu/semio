@@ -261,7 +261,8 @@
         "directive",
         "codeSource",
         "upgradeBaseline",
-        "upgradeTimer"
+        "upgradeTimer",
+        "exhaustedEscalation"
       ],
       "properties": {
         "version": {
@@ -319,6 +320,12 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/UpgradeTimerCase"
+          }
+        },
+        "exhaustedEscalation": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ExhaustedEscalationCase"
           }
         }
       }
@@ -678,6 +685,56 @@
           "$ref": "#/definitions/Count"
         },
         "intervalMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "expected": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ExhaustedEscalationCase": {
+      "description": "EN: an upgrade that ended `exhausted` escalates to the receive-only start of the code of the store, bounded: when its record is `exhausted` since `afterMs` and the last escalation (`null`: none) is `everyMs` old; the TypeScript `exhaustedEscalationV1`, the Rust `exhausted_escalation` and the Python oracle play the same rows. DE: ein Upgrade, das `exhausted` endete, eskaliert beschraenkt zum nur empfangenden Start des Codes des Stores: wenn sein Eintrag seit `afterMs` `exhausted` ist und die letzte Eskalation (`null`: keine) `everyMs` alt ist.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "atMs",
+        "escalatedMs",
+        "nowMs",
+        "afterMs",
+        "everyMs",
+        "expected"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "recovering",
+            "recovered",
+            "waiting",
+            "exhausted",
+            "cancelled"
+          ]
+        },
+        "atMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "escalatedMs": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Count"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nowMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "afterMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "everyMs": {
           "$ref": "#/definitions/Count"
         },
         "expected": {

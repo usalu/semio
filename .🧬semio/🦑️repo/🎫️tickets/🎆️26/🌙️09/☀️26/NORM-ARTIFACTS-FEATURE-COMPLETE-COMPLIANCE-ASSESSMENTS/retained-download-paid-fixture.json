@@ -1,0 +1,8 @@
+{
+  "payload": "ack-fixture\n",
+  "filename": "fixture.txt",
+  "mime": "text/plain",
+  "pageBytes": 4096,
+  "expectedPayloadBytes": 12,
+  "expectedMetadataBytes": 21
+}

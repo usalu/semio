@@ -1,0 +1,7 @@
+# Current GIS3D Source Checks
+
+The Terrain authoring command fixtures passed 11 Bun tests and 164 assertions: grid creation and geographic extents, exaggeration, local-file bounds, grade-region triangulation including holes, raster strokes and missing-sample fill. These check authored schemas and fixture calculations independently through Ajv, mathjs and Three.js; they do not execute the Rust mutation implementation.
+
+The actual TypeScript Terrain SQLite implementation and public package passed 12 tests and 216 assertions. They cover exact IEEE words, mesh child identity, imported map ownership, sample ordinals, independent SQL edits, budgets and cancellation, and rejection of malformed relational data. Earlier current-source Terrain elevation schema and SQLite tests passed 4 tests, including maximum 65×65 grid, signed extrema and missing samples. Terrain document contracts and window configuration also passed as recorded in `gis-current-source-functional-checks.md`.
+
+The Terrain mesh acceptance probe validated eight synthetic valid and invalid mesh cases. This tests the probe parser, not a rendered or produced scene. The shared `TerrainSession` browser tests exercise actual terrain mesh, draping and picking against Three.js, but require a generated surface WASM with current provenance; no such current-source receipt was established, so they were not run. No native build, component publication or real standalone GIS3D renderer was run.

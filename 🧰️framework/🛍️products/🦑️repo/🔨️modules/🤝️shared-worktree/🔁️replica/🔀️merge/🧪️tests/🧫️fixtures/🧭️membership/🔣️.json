@@ -1,0 +1,35 @@
+{
+ "version": 1,
+ "reconciliations": [
+  {
+   "name": "a member the exclusion lists is dropped",
+   "input": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"🔨️modules/a/📦️packages/🦀️rust\",\n    \"🔨️modules/🎠️kernel/📦️packages/🦀️rust\",\n    \"🔨️modules/b/📦️packages/🦀️rust\",\n]\nexclude = [\n    \"🔨️modules/🎠️kernel/📦️packages/🦀️rust\",\n]\n\n[workspace.package]\nversion = \"0.1.0\"\n",
+   "output": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"🔨️modules/a/📦️packages/🦀️rust\",\n    \"🔨️modules/b/📦️packages/🦀️rust\",\n]\nexclude = [\n    \"🔨️modules/🎠️kernel/📦️packages/🦀️rust\",\n]\n\n[workspace.package]\nversion = \"0.1.0\"\n"
+  },
+  {
+   "name": "disjoint arrays stay byte identical",
+   "input": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"🔨️modules/a/📦️packages/🦀️rust\",\n    \"🔨️modules/b/📦️packages/🦀️rust\",\n]\nexclude = [\n    \"🔨️modules/🎠️kernel/📦️packages/🦀️rust\",\n]\n\n[workspace.package]\nversion = \"0.1.0\"\n",
+   "output": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"🔨️modules/a/📦️packages/🦀️rust\",\n    \"🔨️modules/b/📦️packages/🦀️rust\",\n]\nexclude = [\n    \"🔨️modules/🎠️kernel/📦️packages/🦀️rust\",\n]\n\n[workspace.package]\nversion = \"0.1.0\"\n"
+  },
+  {
+   "name": "a manifest without a workspace table is untouched",
+   "input": "[package]\nname = \"x\"\nmembers = [\n    \"a\",\n]\nexclude = [\n    \"a\",\n]\n",
+   "output": "[package]\nname = \"x\"\nmembers = [\n    \"a\",\n]\nexclude = [\n    \"a\",\n]\n"
+  },
+  {
+   "name": "other arrays that name the same entry are untouched",
+   "input": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"🔨️modules/a/📦️packages/🦀️rust\",\n]\nexclude = [\n    \"🔨️modules/🎠️kernel/📦️packages/🦀️rust\",\n]\nmember-manifests = [\n    \"🔨️modules/🎠️kernel/📦️packages/🦀️rust\",\n]\n",
+   "output": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"🔨️modules/a/📦️packages/🦀️rust\",\n]\nexclude = [\n    \"🔨️modules/🎠️kernel/📦️packages/🦀️rust\",\n]\nmember-manifests = [\n    \"🔨️modules/🎠️kernel/📦️packages/🦀️rust\",\n]\n"
+  }
+ ],
+ "replays": [
+  {
+   "name": "2026-12-16 07:58:33 a peer adds the root-owned crates to members while the local exclude keeps them",
+   "base": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"🔨️modules/a/📦️packages/🦀️rust\",\n    \"🔨️modules/b/📦️packages/🦀️rust\",\n    \"🔨️modules/c/📦️packages/🦀️rust\",\n    \"🔨️modules/d/📦️packages/🦀️rust\",\n    \"🔨️modules/e/📦️packages/🦀️rust\",\n    \"🔨️modules/f/📦️packages/🦀️rust\",\n    \"🔨️modules/g/📦️packages/🦀️rust\",\n]\nexclude = [\n    \"🔨️modules/🎠️kernel/📦️packages/🦀️rust\",\n    \"🔨️modules/🔲️pixels/🧪️tests/🥣️companion/📦️packages/🦀️rust\",\n    \"**/🔮️oracles/**\",\n]\n\n[workspace.package]\nversion = \"0.1.0\"\n",
+   "ours": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"🔨️modules/a/📦️packages/🦀️rust\",\n    \"🔨️modules/b/📦️packages/🦀️rust\",\n    \"🔨️modules/c/📦️packages/🦀️rust\",\n    \"🔨️modules/d/📦️packages/🦀️rust\",\n    \"🔨️modules/e/📦️packages/🦀️rust\",\n    \"🔨️modules/f/📦️packages/🦀️rust\",\n    \"🔨️modules/g/📦️packages/🦀️rust\",\n    \"🔨️modules/h/📦️packages/🦀️rust\",\n]\nexclude = [\n    \"🔨️modules/🎠️kernel/📦️packages/🦀️rust\",\n    \"🔨️modules/🔲️pixels/🧪️tests/🥣️companion/📦️packages/🦀️rust\",\n    \"**/🔮️oracles/**\",\n]\n\n[workspace.package]\nversion = \"0.1.0\"\n",
+   "theirs": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"🔨️modules/a/📦️packages/🦀️rust\",\n    \"🔨️modules/b/📦️packages/🦀️rust\",\n    \"🔨️modules/🎠️kernel/📦️packages/🦀️rust\",\n    \"🔨️modules/c/📦️packages/🦀️rust\",\n    \"🔨️modules/d/📦️packages/🦀️rust\",\n    \"🔨️modules/e/📦️packages/🦀️rust\",\n    \"🔨️modules/🔲️pixels/🧪️tests/🥣️companion/📦️packages/🦀️rust\",\n    \"🔨️modules/f/📦️packages/🦀️rust\",\n    \"🔨️modules/g/📦️packages/🦀️rust\",\n]\nexclude = [\n    \"🔨️modules/🎠️kernel/📦️packages/🦀️rust\",\n    \"🔨️modules/🔲️pixels/🧪️tests/🥣️companion/📦️packages/🦀️rust\",\n    \"**/🔮️oracles/**\",\n]\n\n[workspace.package]\nversion = \"0.1.0\"\n",
+   "merged": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"🔨️modules/a/📦️packages/🦀️rust\",\n    \"🔨️modules/b/📦️packages/🦀️rust\",\n    \"🔨️modules/🎠️kernel/📦️packages/🦀️rust\",\n    \"🔨️modules/c/📦️packages/🦀️rust\",\n    \"🔨️modules/d/📦️packages/🦀️rust\",\n    \"🔨️modules/e/📦️packages/🦀️rust\",\n    \"🔨️modules/🔲️pixels/🧪️tests/🥣️companion/📦️packages/🦀️rust\",\n    \"🔨️modules/f/📦️packages/🦀️rust\",\n    \"🔨️modules/g/📦️packages/🦀️rust\",\n    \"🔨️modules/h/📦️packages/🦀️rust\",\n]\nexclude = [\n    \"🔨️modules/🎠️kernel/📦️packages/🦀️rust\",\n    \"🔨️modules/🔲️pixels/🧪️tests/🥣️companion/📦️packages/🦀️rust\",\n    \"**/🔮️oracles/**\",\n]\n\n[workspace.package]\nversion = \"0.1.0\"\n",
+   "reconciled": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"🔨️modules/a/📦️packages/🦀️rust\",\n    \"🔨️modules/b/📦️packages/🦀️rust\",\n    \"🔨️modules/c/📦️packages/🦀️rust\",\n    \"🔨️modules/d/📦️packages/🦀️rust\",\n    \"🔨️modules/e/📦️packages/🦀️rust\",\n    \"🔨️modules/f/📦️packages/🦀️rust\",\n    \"🔨️modules/g/📦️packages/🦀️rust\",\n    \"🔨️modules/h/📦️packages/🦀️rust\",\n]\nexclude = [\n    \"🔨️modules/🎠️kernel/📦️packages/🦀️rust\",\n    \"🔨️modules/🔲️pixels/🧪️tests/🥣️companion/📦️packages/🦀️rust\",\n    \"**/🔮️oracles/**\",\n]\n\n[workspace.package]\nversion = \"0.1.0\"\n"
+  }
+ ]
+}

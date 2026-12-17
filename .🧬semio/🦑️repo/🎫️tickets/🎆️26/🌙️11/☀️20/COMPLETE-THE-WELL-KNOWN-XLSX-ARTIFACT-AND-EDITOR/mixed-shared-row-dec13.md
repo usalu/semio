@@ -1,0 +1,9 @@
+# Catalog-Gated Shared and Numeric Row
+
+The isolated composition takes a numeric A7 and catalog-authorized shared-index B7 through the staged Store writer and original writer-to-backlog handoff, then flushes both insertions into the same original row before existing C7. It mounts the staged catalog cursor/proof, author, gated writer, sparse backlog, row flush and merge, plus the native original-vector transfer methods and backing allocator. The modeled vacancy witness supplies the two ordered insertion routes. The existing C7 payload identity remains stable.
+
+Seven lightweight Rust tests passed in run `20261213T162037918Z-75515-udcs76`. The new law also cancels a completed shared writer: same-action and foreign-issuer close attempts are rejected, and a fresh action transfers its exact shared cell to the close receiver before author and writer release. Independent openpyxl reopen passed in run `20261213T162055042Z-75781-v47zji`, checking A7 numeric 12.5, B7 resolving to `beta` through an XlsxWriter-generated shared-string table, and preserved C7 numeric 9. The XML parser independently confirmed cell order A7/B7/C7.
+
+The vacancy witness, Store effect/reply, paged list and close receiver are fixture models. The fixture serializes and packages the resulting Rust row itself, and the canceled XML node is returned to a modeled receiver rather than retired through native child control. Actual registered Store dispatch, authenticated worksheet-copy access, native cancellation/retirement, final publication, undo and platform acceptance remain unverified. No shared authored product file was changed. The small test binary and output log were removed after verification; the oracle requires regenerating `witness.txt` from test output.
+
+Fixture: `🗑️generated/store-mixed-shared-row/`. The retained preparation and independent oracle scripts are `mixed-shared-row-prepare.py` and `mixed-shared-row-oracle.py`.

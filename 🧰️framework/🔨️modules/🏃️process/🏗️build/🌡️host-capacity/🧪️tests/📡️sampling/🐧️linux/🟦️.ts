@@ -46,8 +46,8 @@ test("a container limit lowers the available memory through the whole read path 
   "/proc/self/cgroup":"0::/user.slice/limited.scope\n","/sys/fs/cgroup/user.slice/limited.scope/memory.max":"max\n","/sys/fs/cgroup/user.slice/limited.scope/memory.current":"1\n",
   "/sys/fs/cgroup/user.slice/memory.max":"4294967296\n","/sys/fs/cgroup/user.slice/memory.current":"1073741824\n","/sys/fs/cgroup/memory.max":null,"/proc/mounts":"/dev/loop1 /snap/a/1 squashfs ro 0 0\n"
  }));
- expect(counters.constrainedBytes).toBe(4294967296);expect(counters.availableBytes).toBe(3221225472);expect(counters.attachedImages).toBeNull();
- expect(parseLinuxCountersV1("MemAvailable: 33 kB\n","","",{limit:null,room:null},null).attachedImages).toBeNull();
+ expect(counters.constrainedBytes).toBe(4294967296);expect(counters.availableBytes).toBe(3221225472);
+ expect(parseLinuxCountersV1("MemAvailable: 33 kB\n","","",{limit:null,room:null},null).openFiles).toBeNull();
 });
 
 test("the usable cores follow the tightest cgroup CPU quota, and other platforms report the logical cores",async()=>{

@@ -2,7 +2,7 @@ import {spawnSync} from "node:child_process";
 import {chmodSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,statSync,writeFileSync} from "node:fs";
 import {join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
-import {detachDiskImageV1,imageDetachRefusalTextV1} from "./🛡️detach/🟨️.mjs";
+import {detachDiskImageV1,imageDetachRefusalTextV1} from "../../../../../🔨️modules/🏃️process/💿️image-detach/🟨️.mjs";
 
 /** 🖼️ The fixed images of the build caches (`.cache/b/<id>/fixed.dmg`) exist on macOS only; every other platform keeps those caches in plain directories, so there is nothing to attach there.
  * @see https://ss64.com/mac/diskutil.html */
@@ -50,7 +50,7 @@ export const readOnlyInV1=(table,mount)=>table.split("\n").some(line=>line.inclu
 /** 🛡️ Whether the image still is the image its record names (inode), so a foreign file is never mounted. */
 export function fixedImageRecordedV1(image,record){try{return String(statSync(image,{bigint:true}).ino)===String(JSON.parse(readFileSync(record,"utf8")).ino);}catch{return false;}}
 const run=(program,args,milliseconds,input)=>spawnSync(program,args,{encoding:"utf8",timeout:milliseconds,killSignal:"SIGKILL",...input===undefined?{}:{input}});
-const detachRun=(program,args)=>{const ran=run(program,args,args[0]==="info"?POLICY.infoTimeoutMilliseconds:POLICY.detachTimeoutMilliseconds);return{status:ran.status,stdout:String(ran.stdout??""),message:String(ran.stderr||ran.stdout||ran.error?.message||"").trim().split("\n")[0]??""};};
+const detachRun=(program,args,input)=>{const ran=run(program,args,args[0]==="detach"?POLICY.detachTimeoutMilliseconds:POLICY.infoTimeoutMilliseconds,input);return{status:ran.status,stdout:String(ran.stdout??""),message:String(ran.stderr||ran.stdout||ran.error?.message||"").trim().split("\n")[0]??""};};
 const outcomeOf=result=>({ok:result.detached,message:result.detached?"":result.message||imageDetachRefusalTextV1(result.reason??"failed")});
 const system=()=>({
  mountTable:()=>{const ran=spawnSync("/sbin/mount",[],{encoding:"utf8"});return ran.status===0?ran.stdout:"";},

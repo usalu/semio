@@ -1,0 +1,7 @@
+{
+  "worksheet": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row><c r=\"A1\"><v>7</v></c></row><row r=\"3\"><c r=\"A3\" t=\"inlineStr\"><is><r><t>Rain</t></r><r><t>bow</t></r></is></c><c r=\"B3\" t=\"e\"><f>1/0</f><v>#DIV/0!</v></c><c r=\"C3\"><f>1</f><v/></c></row></sheetData></worksheet>",
+  "rich": "Rainbow",
+  "cachedError": "#DIV/0!",
+  "badNumberCache": "<c r=\"C3\"><f>1</f><v>broken</v></c>",
+  "badRichRun": "<r><unbound:t>bow</unbound:t></r>"
+}

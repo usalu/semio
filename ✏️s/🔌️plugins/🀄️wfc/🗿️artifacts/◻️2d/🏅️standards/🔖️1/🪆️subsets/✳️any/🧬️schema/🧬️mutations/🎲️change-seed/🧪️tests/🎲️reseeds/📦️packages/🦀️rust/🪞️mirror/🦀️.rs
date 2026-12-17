@@ -41,21 +41,6 @@ pub mod standards {
                             pub mod tests_reseeds_the_solve_from_7_to_99;
                         }
                         #[path = "."]
-                        pub mod change_solver {
-                            pub use semio_s_artifact_wfc_2d_diff::standards::v1::subsets::any::schema::mutations::change_solver::*;
-                            pub use semio_s_artifact_wfc_2d_diff::standards::v1::subsets::any::schema::mutations::change_solver::diff;
-                            pub use semio_s_artifact_wfc_2d_diff::standards::v1::subsets::any::schema::mutations::change_solver::inverse;
-                            #[cfg(test)]
-                            #[path = "../../../../../../⚙️change-solver/🧪️tests/⚙️retunes/🦀️.rs"]
-                            pub mod tests_retunes;
-                            #[cfg(test)]
-                            #[path = "../../../../../../⚙️change-solver/🧪️tests/⛔️rejects-zero-attempts/🦀️.rs"]
-                            pub mod tests_rejects_zero_attempts;
-                            #[cfg(test)]
-                            #[path = "../../../../../../⚙️change-solver/🧪️tests/💤️keeps-the-default-solver/🦀️.rs"]
-                            pub mod tests_keeps_the_default_solver;
-                        }
-                        #[path = "."]
                         pub mod create_slot {
                             pub use semio_s_artifact_wfc_2d_mut_any::standards::v1::subsets::any::schema::mutations::create_slot::*;
                             pub use semio_s_artifact_wfc_2d_mut_any::standards::v1::subsets::any::schema::mutations::create_slot::diff;

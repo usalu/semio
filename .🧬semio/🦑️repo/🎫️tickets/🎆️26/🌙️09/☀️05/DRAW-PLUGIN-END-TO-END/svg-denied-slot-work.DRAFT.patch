@@ -1,0 +1,35 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🦀️.rs
+@@ -90,7 +90,7 @@
+         let room = self.page_room();
+         if room == 0 {
+             if self.bytes == self.limits.max_output_bytes { return Err("SVG output byte limit exceeded"); }
+-            if !storage.slot(&mut self.owners.pages, "SVG paged list allocation refused")? { return Ok(true); }
++            if !storage.slot(&mut self.owners.pages, "SVG paged list allocation refused")? { return Ok(false); }
+             let capacity = PAGE.min(self.limits.max_output_bytes - self.bytes);
+             if !storage.page(&mut self.owners.spare, capacity, "SVG page allocation refused")? { return Ok(false); }
+             if let Err(page) = storage.push(&mut self.owners.pages, std::mem::take(&mut self.owners.spare)) {
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🦀️.rs
+@@ -120,3 +120,21 @@
+  assert!(output.is_none());
+  close(retired);
+ }
++
++
++use semio_framework_pixels::{BlockingTurns,EffectTurns};
++#[test] fn denied_page_slot_preserves_work_budget(){
++ let mut job=SvgWriteJob::new(DocumentScenePlan::default(),SvgWriteLimits{view_box:[0.,0.,2.,1.],max_output_bytes:65536,max_work:1000000});
++ job.pending.write_bytes(b"x").unwrap();
++ let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:usize::MAX,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:256};
++ let mut turns=BlockingTurns::new(1);
++ let observed=turns.turn(grant,|effect| {
++  let mut ledger=RetainedWorkLedger::new(grant);
++  job.advance_step(&mut Storage::Original(&mut ledger,effect)).unwrap();
++  Ok::<_, &'static str>((job.progress().work,job.progress().bytes,job.pending.at,effect.performed_work()))
++ }).unwrap().unwrap();
++ let resumed=job.advance(1).unwrap().work;
++ job.cancel();let(retired,pages)=job.into_retirement();assert!(pages.is_none());close(retired);
++ assert_eq!(observed,(0,0,0,0),"denied slot charged writer work");
++ assert!(resumed>0);
++}

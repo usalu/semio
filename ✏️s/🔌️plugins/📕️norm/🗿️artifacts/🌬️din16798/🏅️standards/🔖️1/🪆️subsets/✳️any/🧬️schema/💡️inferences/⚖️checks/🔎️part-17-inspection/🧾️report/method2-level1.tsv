@@ -1,0 +1,12 @@
+method	agreement	visit	parameters	efficiency	reference	expected
+method2	agreed	completed	airflow	COP	survey	true
+method2	agreed	notCompleted	airflow	COP	survey	false
+method2	notAgreed	completed	airflow	COP	survey	false
+method1	agreed	completed	airflow	COP	survey	false
+method2	agreed	completed		COP	survey	false
+method2	agreed	completed	airflow		survey	false
+method2	agreed	completed	airflow	COP		false
+	agreed	completed	airflow	COP	survey	false
+method2	unknown	completed	airflow	COP	survey	false
+method2	agreed	unknown	airflow	COP	survey	false
+method2	agreed	completed	   	COP	survey	false

@@ -294,7 +294,13 @@
       "publish": false,
       "full": false
     },
-    {"id":"same-target-new-inode","mutation":"replace-same-target","at":3,"publish":false,"full":false},
+    {
+      "id": "same-target-new-inode",
+      "mutation": "replace-same-target",
+      "at": 3,
+      "publish": false,
+      "full": false
+    },
     {
       "id": "unrelated-ancestor-swapped",
       "mutation": "swap-unrelated",
@@ -529,6 +535,71 @@
         "mtimeNs",
         "ctimeNs"
       ]
+    }
+  ],
+  "endpointStamp": [
+    {
+      "id": "directory-entries-churn",
+      "kind": "directory",
+      "expected": "[\"1\",\"2\",\"16877\",\"5\",\"160\",\"100\",\"101\"]",
+      "observed": "[\"1\",\"2\",\"16877\",\"6\",\"192\",\"999\",\"998\"]",
+      "same": true
+    },
+    {
+      "id": "directory-replaced",
+      "kind": "directory",
+      "expected": "[\"1\",\"2\",\"16877\",\"5\",\"160\",\"100\",\"101\"]",
+      "observed": "[\"1\",\"3\",\"16877\",\"5\",\"160\",\"100\",\"101\"]",
+      "same": false
+    },
+    {
+      "id": "directory-device-moved",
+      "kind": "directory",
+      "expected": "[\"1\",\"2\",\"16877\",\"5\",\"160\",\"100\",\"101\"]",
+      "observed": "[\"9\",\"2\",\"16877\",\"5\",\"160\",\"100\",\"101\"]",
+      "same": false
+    },
+    {
+      "id": "directory-became-link",
+      "kind": "directory",
+      "expected": "[\"1\",\"2\",\"16877\",\"5\",\"160\",\"100\",\"101\"]",
+      "observed": "[\"1\",\"2\",\"41453\",\"1\",\"20\",\"100\",\"0\"]",
+      "same": false
+    },
+    {
+      "id": "directory-vanished",
+      "kind": "directory",
+      "expected": "[\"1\",\"2\",\"16877\",\"5\",\"160\",\"100\",\"101\"]",
+      "observed": null,
+      "same": false
+    },
+    {
+      "id": "link-time-moved",
+      "kind": "link",
+      "expected": "[\"1\",\"2\",\"41453\",\"1\",\"20\",\"100\",\"0\"]",
+      "observed": "[\"1\",\"2\",\"41453\",\"1\",\"20\",\"101\",\"0\"]",
+      "same": false
+    },
+    {
+      "id": "file-size-moved",
+      "kind": "file",
+      "expected": "[\"1\",\"2\",\"33188\",\"1\",\"20\",\"100\",\"101\"]",
+      "observed": "[\"1\",\"2\",\"33188\",\"1\",\"21\",\"100\",\"101\"]",
+      "same": false
+    },
+    {
+      "id": "link-identical",
+      "kind": "link",
+      "expected": "[\"1\",\"2\",\"41453\",\"1\",\"20\",\"100\",\"0\"]",
+      "observed": "[\"1\",\"2\",\"41453\",\"1\",\"20\",\"100\",\"0\"]",
+      "same": true
+    },
+    {
+      "id": "missing-identical",
+      "kind": "missing",
+      "expected": null,
+      "observed": null,
+      "same": true
     }
   ]
 }

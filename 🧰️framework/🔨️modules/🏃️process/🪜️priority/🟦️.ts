@@ -12,6 +12,15 @@ export const priorityClassesV1=schema.definitions.Classes.const as Readonly<Reco
 /** 🏗️ The class of every build process the owned spawner adopts, with its facts. */
 export const buildPriorityV1=Object.freeze({name:schema.definitions.Roles.const.build as PriorityNameV1,facts:priorityClassesV1[schema.definitions.Roles.const.build as PriorityNameV1]});
 
+/** 🧱️ The programs that compile or link and so run in the build class. @see ./🧬️schema/🔣️.json (`CompilePrograms`) */
+export const compileProgramsV1:ReadonlySet<string>=new Set(schema.definitions.CompilePrograms.const);
+/** 🔎️ Whether a command line program compiles or links: its base name without directory and `.exe`. */
+export function isCompileProgramV1(command:string|undefined):boolean{
+ if(command===undefined)return false;
+ const name=command.replace(/\\/gu,"/").split("/").pop()!.replace(/\.exe$/iu,"");
+ return compileProgramsV1.has(name);
+}
+
 /** 🔌️ The operating system calls of {@link lowerBuildChildV1}, replaceable by tests: the platform, the pid, setting the nice value and running a helper (`taskpolicy`, `ionice`; its exit status, `null` when it is missing). */
 export type BuildPriorityPortsV1=Readonly<{platform:string;pid:number;set(value:number):void;run(command:string,args:readonly string[]):number|null}>;
 /** 📋️ What {@link lowerBuildChildV1} did: `applied`, or `refused` with the reasons of the calls that failed. */

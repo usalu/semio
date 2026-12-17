@@ -1,0 +1,7 @@
+# Borrowed Window Page Repair on 12 December
+
+The Base compiler on retained cut 7ae948294769 reported WindowResourcePage::text_range missing and a Canvas2dScene.raster_sources_json field missing in the borrowed Canvas2d path. Live scene schema has only Layers and ToolRunTrace lanes; its typed raster authority does not define the removed field. The obsolete guard was removed without reintroducing a raster lane or synthetic field.
+
+WindowResourcePage now exposes the UTF-8 boundary range used by the borrowed source. Its existing text method uses that same calculation, so owned and paged sources cannot drift in their page boundaries. The existing borrowed-page regression compares all pages against the owned reference and verifies the resource reader. The former raster-lane test was changed to exercise the supported ToolRunTrace lane with inline Layers and complete resource round-trip.
+
+An independent Python UTF-8 codec check passed four varied Unicode cases across ten 128 KiB page boundaries, reconstructing the exact original strings. Source checks confirmed the borrowed path uses the shared range and the window regression no longer names the retired lane. This lightweight check did not compile Rust; the managed Base retry must provide the compilation verdict. Other renderer and non-Norm callers still contain references to the retired raster JSON field and were not part of this focused Base fix.

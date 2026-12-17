@@ -1,0 +1,148 @@
+{
+  "registry": {
+    "version": 1,
+    "owners": [
+      {
+        "name": "app",
+        "root": "apps/app",
+        "manifest": "apps/app/📋️project.json",
+        "packages": []
+      },
+      {
+        "name": "lib",
+        "root": "libs/lib",
+        "manifest": "libs/lib/📋️project.json",
+        "packages": []
+      }
+    ],
+    "catalogProviders": []
+  },
+  "app": {
+    "name": "app",
+    "$schema": "project.schema.json",
+    "namedInputs": {
+      "default": [
+        {
+          "runtime": "forbidden_runtime"
+        }
+      ]
+    },
+    "targets": {
+      "generate": {
+        "executor": "repo:noop",
+        "metadata": {
+          "semio": {
+            "cache": {
+              "version": 1,
+              "class": "aggregate",
+              "reason": "orders-prerequisites"
+            }
+          }
+        },
+        "dependsOn": [
+          "lib:generate"
+        ]
+      },
+      "unrelated": {
+        "executor": "repo:script",
+        "options": {
+          "command": "repo ./📜️script.ts unrelated"
+        }
+      }
+    }
+  },
+  "lib": {
+    "name": "lib",
+    "targets": {
+      "generate": {
+        "executor": "repo:noop",
+        "cache": false,
+        "inputs": []
+      }
+    }
+  },
+  "script": "throw new Error('managed script must never run');\n",
+  "generatedLeaf": {
+    "name": "lib",
+    "targets": {
+      "generate": {
+        "executor": "repo:script",
+        "cache": false,
+        "outputs": [
+          "{projectRoot}/generated.rs"
+        ],
+        "options": {
+          "cwd": "libs/lib",
+          "command": "repo ./📜️script.ts generate"
+        },
+        "metadata": {
+          "semio": {
+            "execution": {
+              "version": 1,
+              "kind": "source"
+            }
+          }
+        }
+      }
+    }
+  },
+  "cargo": "[package]\nname = \"generated-leaf\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+  "taxonomy": {
+    "generatorContracts": {
+      "fixture": {
+        "ownership": "owned",
+        "ownerPath": "libs/lib",
+        "target": "lib:generate",
+        "nativeConsumers": [
+          "libs/lib"
+        ]
+      }
+    }
+  },
+  "expected": {
+    "selected": [
+      "app:generate:release"
+    ],
+    "tasks": [
+      "app:generate:release",
+      "lib:generate:release"
+    ],
+    "edge": [
+      "app:generate:release",
+      "lib:generate:release"
+    ]
+  },
+  "cases": [
+    {
+      "name": "managedNoop"
+    },
+    {
+      "name": "scriptMutation",
+      "error": "changed"
+    },
+    {
+      "name": "scriptRemoval",
+      "error": "changed"
+    },
+    {
+      "name": "selectedSource",
+      "error": "unsupported"
+    },
+    {
+      "name": "directStillDeclines",
+      "error": "unsupported"
+    },
+    {
+      "name": "additionalDemand",
+      "error": "unsupported"
+    },
+    {
+      "name": "generatedLeaf",
+      "error": "unsupported"
+    },
+    {
+      "name": "cancel",
+      "error": "cancelled"
+    }
+  ]
+}

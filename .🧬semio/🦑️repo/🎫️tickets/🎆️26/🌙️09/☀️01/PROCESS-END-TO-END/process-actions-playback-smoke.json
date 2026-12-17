@@ -1,0 +1,39 @@
+[
+  {
+    "name": "wait for the initial document",
+    "js": "(async()=>'w')()",
+    "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+    "timeoutMs": 420000,
+    "settleMs": 2000
+  },
+  {
+    "name": "A1 Actions panel shows 4/4 steps, 0.1740 m3",
+    "js": "(async()=>{const h=window.__h;await h.actions();const s=await h.stepsNow(s=>s.n===4,150000,'demo steps');h.ok(Math.abs(s.vol-0.174)<1e-3,'initial '+h.json(s));window.__v0=s.vol;return h.json(s)})()",
+    "settleMs": 300,
+    "timeoutMs": 170000
+  },
+  {
+    "name": "A2 pointer-click stepper Decrease",
+    "js": "(async()=>{const h=window.__h;return 'p'})()",
+    "settleMs": 1500,
+    "pointer": "(async()=>{const b=window.__h.find('Decrease');const r=b.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+  },
+  {
+    "name": "A2b stepper reads 3/4",
+    "js": "(async()=>{const h=window.__h;const s=await h.stepsNow(s=>s.k===3&&s.n===4,90000,'3/4');return h.json(s)})()",
+    "settleMs": 300
+  },
+  {
+    "name": "A3 pointer-click stepper Increase",
+    "js": "(async()=>{const h=window.__h;return 'p'})()",
+    "settleMs": 1500,
+    "pointer": "(async()=>{const b=window.__h.find('Increase');const r=b.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+  },
+  {
+    "name": "A3b stepper reads 4/4",
+    "js": "(async()=>{const h=window.__h;const s=await h.stepsNow(s=>s.k===4&&s.n===4,90000,'4/4');return h.json(s)})()",
+    "settleMs": 300,
+    "capture": true,
+    "minCanvasPixels": 200
+  }
+]

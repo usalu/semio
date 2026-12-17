@@ -1,0 +1,5 @@
+# Rust Preview Empty Layout
+
+Run `20261216T190901404Z-34812-yo15c7` failed when `statfs` was called on the absent compact build directory. `retireInactiveCargoStoreOwnedV1` validates and rechecks the authenticated backing root, but passes the build directory to `cargoMaintenanceAvailableBytesV1` before scanning. A pristine layout therefore fails before it can report an empty plan.
+
+The run also reported a lock-order violation: the script acquires compiler writer custody before `withCargoCacheMaintenanceV1` requests cargo coordination. This warning is separate from the `ENOENT`, and the same ordering is shared with real retirement. An early return on an absent build directory would skip coordination and can race concurrent activity or overlook the related target directory. A safe correction must preserve custody, account for nested mount identity when selecting an existing filesystem for headroom, and verify both empty and concurrently populated layouts. No source was changed in this investigation.

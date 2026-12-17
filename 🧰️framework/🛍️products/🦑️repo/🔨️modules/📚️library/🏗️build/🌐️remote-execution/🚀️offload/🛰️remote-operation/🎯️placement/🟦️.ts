@@ -6,6 +6,19 @@ import {profilePhaseV1} from "../../../../⏱️profile/🟨️.mjs";
 import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 
 const protocol=schema.definitions.Protocol.const,faults=schema.definitions.Fault.enum;
+
+/** 🪪️ Resolves an exact worker name or its unique case-insensitive dash suffix. */
+export function resolveWorkerNameV1(requested:string,known:readonly string[]):string|null{
+ if(known.includes(requested))return requested;
+ const suffix="-"+requested.toLowerCase();
+ const matches=[...new Set(known.filter(name=>name.toLowerCase().endsWith(suffix)))];
+ return matches.length===1?matches[0]!:null;
+}
+
+/** 🗣️ Lists known worker names with the selected language label. */
+export function workerNamesTextV1(known:readonly string[],language:"en"|"de"):string{
+ return schema.definitions.WorkerNames.const[language]+": "+[...new Set(known)].sort().join(", ");
+}
 export type PlacementObservationV1=Readonly<{state:"timeout"|"missing"}>|Readonly<{state:"observed";registrations:readonly Readonly<{os:readonly string[];arch:readonly string[]}>[]}>;
 export type PlacementRequestV1=Readonly<{kind:"platform";observation:PlacementObservationV1}>|Readonly<{kind:"placement";ready:boolean;claimed:boolean}>;
 export type PlacementDecisionV1=Readonly<{fault:string}>|Readonly<{platform:CheckoutExecutionPlatformV1}>|Readonly<{selected:true}>;
@@ -70,20 +83,4 @@ export async function nativePlacementV1(executable:string,request:PlacementReque
   }
  }
  throw refuseBuildV1("failed","remote-execution.launcher-bound-named-placement-decision-unavailable");
-}
-
-/** 🏷️ The origin a requested worker name stands for: the name itself when it is a known origin, else the one known origin whose last dash segment is the name (`m03` for `g1-m03`, any letter case); `null` when none or more than one matches.
- * @see ./🐍️names.py the independent reading
- * @see ./🧪️names.json the shared vectors */
-export function resolveWorkerNameV1(requested:string,known:readonly string[]):string|null{
- if(known.includes(requested))return requested;
- const found=known.filter(name=>name.toLowerCase().endsWith("-"+requested.toLowerCase()));
- return found.length===1?found[0]!:null;
-}
-
-/** 📋️ The sentence that tells which worker names are valid, in the language asked; empty when no name is known. */
-export function workerNamesTextV1(known:readonly string[],language:"en"|"de"):string{
- if(known.length===0)return "";
- const names=[...known].sort().join(", ");
- return language==="en"?`valid names: ${names} (a short name such as m03 is accepted when it is unique)`:`gültige Namen: ${names} (ein Kurzname wie m03 wird angenommen, wenn er eindeutig ist)`;
 }

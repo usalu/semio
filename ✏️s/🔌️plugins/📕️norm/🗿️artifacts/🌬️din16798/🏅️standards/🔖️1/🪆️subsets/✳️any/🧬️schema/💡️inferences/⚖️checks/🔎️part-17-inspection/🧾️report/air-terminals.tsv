@@ -1,0 +1,5 @@
+id	scope	cleanliness	function	adequacy	concerns	reference	expected
+complete	west office	dust on grille	one blocked	follow-up needed	draught complaint	survey	info
+no-concern	meeting room	clean	operating	suitable	none reported	log	info
+missing-concerns	west office	clean	operating	suitable		survey	unverified
+missing-scope		clean	operating	suitable	none reported	survey	unverified

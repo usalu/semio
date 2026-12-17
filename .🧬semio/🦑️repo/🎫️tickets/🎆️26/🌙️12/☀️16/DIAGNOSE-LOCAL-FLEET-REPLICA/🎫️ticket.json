@@ -1,0 +1,18 @@
+{
+  "title": "Diagnose Local Fleet Replica",
+  "emoji": "🩺",
+  "status": "open",
+  "description": "Identify this machine, diagnose the reported replica failure, restore service safely and verify mesh connectivity.",
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-16 18:41:08",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "prompt": "Identify this machine, diagnose the reported replica failure, restore service safely and verify mesh connectivity."
+    }
+  ]
+}

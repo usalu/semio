@@ -1,56 +1,29 @@
-import {existsSync,mkdirSync,readFileSync,renameSync,statSync,writeFileSync} from "node:fs";
-import {dirname,join} from "node:path";
+import {mkdirSync,readFileSync,renameSync,writeFileSync} from "node:fs";
+import {join} from "node:path";
 import {freeSpaceSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/🟦️.ts";
 import {volumeMountOfV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/💽️disk-full/🟦️.ts";
 import {machineHostCapV1,machineHostFloorV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
 import machinePolicy from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🔣️policy.json" with {type:"json"};
-import volume from "../🧊️volume/🧬️schema/🔣️.json" with {type:"json"};
-import {casVolumePhysicalBytesV1} from "../🧊️volume/📏️physical/🟦️.ts";
 import {CAS_BUDGET_V1,CAS_POLICY_V1,CAS_RESERVE_FACTOR_V1,type CasBudgetV1,type CasPolicyV1,type CasRoleSizingV1,type CasRoleV1} from "../🧬️schema/🟦️.ts";
 
 /** 🌡️ The partition that holds a path: its mount point, size, the bytes a writer may still use, the role of the machine for the store and, for a store root on its own volume, the size of the host partition that holds the volume image (read where the partition is measured, so every cap computed from it agrees). */
-export type CasPartitionV1=Readonly<{partition:string;totalBytes:number;freeBytes:number;role?:CasRoleV1;hostTotalBytes?:number;ownedVolume?:Readonly<{freeBytes:number;backingFreeBytes:number}>;hostBound?:boolean}>;
+export type CasPartitionV1=Readonly<{partition:string;totalBytes:number;freeBytes:number;role?:CasRoleV1;hostTotalBytes?:number;hostBound?:boolean}>;
 /** 🧑‍🏭️ The environment variable that names the role of a machine explicitly (`worker`, `builder` or `cache-host`). */
 export const CAS_ROLE_ENVIRONMENT_V1="SEMIO_CAS_ROLE";
 
-/** 🧊️ The path whose partition limits a store root that has a volume image but is not mounted from it: the image file next to the root (the host holds what the volume would grow into), else the root itself. */
-export const casMeasuredPathV1=(path:string):string=>{const backing=path+volume.definitions.Protocol.const.imageSuffix;return existsSync(backing)?backing:path;};
-
-/** 🔌️ What a measurement reads from the host, replaceable by tests: the free space of a path (of its nearest existing ancestor), whether the root is mounted from its own volume image (the image next to it exists and the root sits on another device than its parent), the bytes the host already holds for that image (`allocated`, 0 when unknown) and the role of the machine. */
-export type CasMeasurePortsV1=Readonly<{space(path:string):ReturnType<typeof freeSpaceSyncV1>;owned(root:string):boolean;allocated?(image:string):number;role(root:string):CasRoleV1}>;
+/** 🔌️ What a measurement reads from the host, replaceable by tests: the free space of a path (of its nearest existing ancestor) and the role of the machine. */
+export type CasMeasurePortsV1=Readonly<{space(path:string):ReturnType<typeof freeSpaceSyncV1>;role(root:string):CasRoleV1}>;
 /** 🔌️ The real ports. */
 export const CAS_MEASURE_PORTS_V1:CasMeasurePortsV1=Object.freeze({
  space:path=>freeSpaceSyncV1(path,{nearest:true}),
- owned:root=>{try{return existsSync(root+volume.definitions.Protocol.const.imageSuffix)&&statSync(root).dev!==statSync(dirname(root)).dev;}catch{return false;}},
- allocated:image=>casVolumePhysicalBytesV1(image),
  role:root=>readCasRoleV1(root)
 });
 
-/** 🪢️ Whether the volume is bound by its host: the host has less free room than the image may still claim (its size minus the blocks it already holds), so a byte deleted inside gives the host nothing back and free space inside is only what the host can still give. Pure and language-agnostic.
- * @see casEffectiveCapBytesV1 */
-export const casHostBoundV1=(input:Readonly<{totalBytes:number;allocatedBytes:number;hostFreeBytes:number}>):boolean=>input.hostFreeBytes<Math.max(0,input.totalBytes-input.allocatedBytes);
-
-/** 🧊️ The partition of a store root that is mounted from its own volume image: the volume itself (its size, so the cap, the collection watermarks and the hard reserve derive from the bytes the store can really use, never from the host partition around the image), with the free bytes bounded by the growth of the sparse image: `volume free` or, when smaller, the slack plus what the host partition can still give above its own hard reserve plus the reserve of the volume. The slack is what the host already holds for the image beyond the volume's used bytes (`allocatedBytes` - used, never negative): writing into it grows the host by nothing, so a host below its reserve no longer collapses the free bytes to the volume's reserve (the cap in force is then `store + free - reserve` = the store itself and every write is refused, however many bytes the allocated image holds free). The volume never grows the host into its reserve; the machine budget's ceiling (`hostSharePercent`) applies to the host partition (`hostTotalBytes`), because nothing else lives on the volume. One budget: the same functions judge it as any partition. @see ../🧊️volume/🧬️schema/🔣️.json `hostBound` marks a volume whose free room is the host's.
- * @see casHostBoundV1 */
-export function casOwnedVolumePartitionV1(volumeSpace:Pick<CasPartitionV1,"partition"|"totalBytes"|"freeBytes">,host:Pick<CasPartitionV1,"totalBytes"|"freeBytes">,role:CasRoleV1,policy:Pick<CasPolicyV1,"sizing">=CAS_POLICY_V1,allocatedBytes:number=0):CasPartitionV1{
- const inner=casReserveBytesV1(policy,{totalBytes:volumeSpace.totalBytes,role}),outer=casReserveBytesV1(policy,{totalBytes:host.totalBytes,role}),slack=Math.max(0,Math.floor(allocatedBytes)-(volumeSpace.totalBytes-volumeSpace.freeBytes));
- return Object.freeze({partition:volumeSpace.partition,totalBytes:volumeSpace.totalBytes,freeBytes:Math.min(volumeSpace.freeBytes,slack+Math.max(0,host.freeBytes-outer)+inner),role,hostTotalBytes:host.totalBytes,ownedVolume:Object.freeze({freeBytes:volumeSpace.freeBytes,backingFreeBytes:host.freeBytes}),...casHostBoundV1({totalBytes:volumeSpace.totalBytes,allocatedBytes,hostFreeBytes:host.freeBytes})?{hostBound:true}:{}});
-}
-
-/** 🔭️ Measures the partition of a path (of its nearest existing ancestor); a root mounted from its own volume image is measured as that volume (`casOwnedVolumePartitionV1`); `undefined` when the host cannot say how large the partition is, so that no collection starts on a guess. @see ../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/🟦️.ts */
+/** 🔭️ Measures the partition of a path (of its nearest existing ancestor); `undefined` when the host cannot say how large the partition is, so that no collection starts on a guess. @see ../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/🟦️.ts */
 export function measureCasPartitionV1(path:string,ports:CasMeasurePortsV1=CAS_MEASURE_PORTS_V1):CasPartitionV1|undefined{
- const role=ports.role(path);
- if(ports.owned(path)){
-  const inside=ports.space(path),outside=ports.space(path+volume.definitions.Protocol.const.imageSuffix);
-  if(inside?.totalBytes!==undefined&&inside.totalBytes>0){
-   const volumeSpace={partition:volumeMountOfV1(path),totalBytes:inside.totalBytes,freeBytes:Math.min(inside.totalBytes,inside.availableBytes)};
-   if(outside?.totalBytes!==undefined&&outside.totalBytes>0)return casOwnedVolumePartitionV1(volumeSpace,{totalBytes:outside.totalBytes,freeBytes:Math.min(outside.totalBytes,outside.availableBytes)},role,undefined,ports.allocated?.(path+volume.definitions.Protocol.const.imageSuffix)??0);
-   return Object.freeze({...volumeSpace,role});
-  }
- }
- const anchor=casMeasuredPathV1(path),space=ports.space(anchor);
+ const role=ports.role(path),space=ports.space(path);
  if(space?.totalBytes===undefined||!(space.totalBytes>0))return undefined;
- return Object.freeze({partition:volumeMountOfV1(anchor),totalBytes:space.totalBytes,freeBytes:Math.min(space.totalBytes,space.availableBytes),role});
+ return Object.freeze({partition:volumeMountOfV1(path),totalBytes:space.totalBytes,freeBytes:Math.min(space.totalBytes,space.availableBytes),role});
 }
 
 /** 📏️ The share of a partition in use, counting `incomingBytes` still to be written. */

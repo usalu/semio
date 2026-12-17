@@ -12,7 +12,7 @@ test("a cut child takes its overlay as execution root whatever root its environm
   for(const row of fixture.cases){
    const inherited=invocationWorkspaceRootV1(capabilities,fixture.overlay,row.environment);
    const child=playgroundChildEnvironmentV1(row.environment,fixture.overlay,fixture.original);
-   const oracle=db.query("select case when ?1 in (?2,?3) then ?2 else ?4 end as root").get(row.environment.SEMIO_WORKSPACE_ROOT??"",fixture.original,fixture.original,fixture.overlay) as {root:string};
+   const oracle=db.query("select case when ?1 in (?2) then ?2 else ?4 end as root").get(row.environment.SEMIO_WORKSPACE_ROOT??"",fixture.original,fixture.original,fixture.overlay) as {root:string};
    expect(inherited,row.id).toBe(oracle.root);
    expect(child.SEMIO_WORKSPACE_ROOT,row.id).toBe(fixture.overlay);
    expect(child.REPO_ROOT,row.id).toBe(fixture.overlay);
@@ -27,7 +27,7 @@ test("a cut child resolves every cache image from the original checkout, never f
  const saved=process.env[MACHINE_STATE_PROTOCOL_V1.shared.liveRootEnvironment];
  try{
   process.env[MACHINE_STATE_PROTOCOL_V1.shared.liveRootEnvironment]=playgroundChildEnvironmentV1({},fixture.overlay,fixture.original)[MACHINE_STATE_PROTOCOL_V1.shared.liveRootEnvironment];
-  for(const partition of ["l","r","t","d","p"])expect(machinePathV1(fixture.overlay,".cache","b",partition,"fixed.dmg"),partition).toBe(join(fixture.original,".cache","b",partition,"fixed.dmg"));
+  for(const partition of ["l","r","t","d","p"])expect(machinePathV1(fixture.overlay,".cache","b",partition,"fixed.dir"),partition).toBe(join(fixture.original,".cache","b",partition,"fixed.dir"));
   expect(machinePathV1(fixture.overlay,".cache","b","g","image.json")).toBe(join(fixture.overlay,".cache","b","g","image.json"));
  }finally{if(saved===undefined)delete process.env[MACHINE_STATE_PROTOCOL_V1.shared.liveRootEnvironment];else process.env[MACHINE_STATE_PROTOCOL_V1.shared.liveRootEnvironment]=saved;}
 });

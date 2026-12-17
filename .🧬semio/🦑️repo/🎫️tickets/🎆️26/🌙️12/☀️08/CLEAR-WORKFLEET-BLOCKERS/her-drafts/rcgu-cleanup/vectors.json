@@ -1,0 +1,11 @@
+{
+ "rule": "after every rustc exit of a lane (success, failure, signal, ENOSPC) the wrapper removes the orphaned `z/*.rcgu.o` of that lane unless another rustc of the same lane still runs",
+ "match": "regular files directly in <lane>/z whose name ends with .rcgu.o; no recursion; .rcgu.o.tmp and other names are not matched",
+ "cases": [
+  {"name": "no rustc left: remove all rcgu.o", "running": false, "files": ["a.rcgu.o", "b.rlib", "c.rcgu.o"], "remove": ["a.rcgu.o", "c.rcgu.o"]},
+  {"name": "another rustc of the lane runs: remove nothing", "running": true, "files": ["a.rcgu.o"], "remove": []},
+  {"name": "similar names stay", "running": false, "files": ["x.rcgu.o.tmp", "rcgu.o", "y.rcgu.o"], "remove": ["y.rcgu.o"]},
+  {"name": "ENOSPC exit counts like any exit", "running": false, "exit": "enospc", "files": ["z1.rcgu.o"], "remove": ["z1.rcgu.o"]},
+  {"name": "empty directory", "running": false, "files": [], "remove": []}
+ ]
+}

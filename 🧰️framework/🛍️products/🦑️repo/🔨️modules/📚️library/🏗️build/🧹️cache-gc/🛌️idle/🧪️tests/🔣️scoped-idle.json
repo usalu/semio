@@ -1,0 +1,7 @@
+[
+ {"selected":["rust"],"dryRun":true,"held":true,"expected":["plan:rust"]},
+ {"selected":["rust"],"dryRun":false,"held":true,"expected":["busy:rust"]},
+ {"selected":["rust"],"dryRun":false,"held":false,"expected":["reclaim:rust"]},
+ {"selected":["dependencies"],"dryRun":false,"held":false,"expected":["dependencies:collect","reclaim:dependencies"]},
+ {"selected":null,"dryRun":false,"held":false,"expected":["dependencies:collect","retire","reclaim:rust","reclaim:dependencies"]}
+]

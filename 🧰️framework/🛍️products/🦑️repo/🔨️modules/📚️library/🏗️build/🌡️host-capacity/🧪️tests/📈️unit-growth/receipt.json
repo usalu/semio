@@ -1,0 +1,8 @@
+[
+ {"requested":2484,"floor":null,"reserved":560,"accepted":null},
+ {"requested":2484,"floor":null,"reserved":2484,"accepted":2484},
+ {"requested":2484,"floor":512,"reserved":560,"accepted":560},
+ {"requested":2484,"floor":561,"reserved":560,"accepted":null},
+ {"requested":2484,"floor":512,"reserved":2485,"accepted":null},
+ {"requested":2484,"floor":512,"reserved":0,"accepted":null}
+]

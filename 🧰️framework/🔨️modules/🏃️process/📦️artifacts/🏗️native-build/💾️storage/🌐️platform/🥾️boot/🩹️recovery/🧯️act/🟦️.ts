@@ -8,12 +8,11 @@ import type{NativeBootFactV1,NativeBootObservationV1,NativeBootStepV1}from"../�
 import type{NativeBootPortV1}from"../🟦️.ts";
 const custody=ticketSchema.definitions.ClaimCustodyPolicy.properties,claimTurns=64;
 
-/** 🧯️ Supplies the four effects that need kernel authority rather than a plain file operation. */
+/** 🧯️ Supplies the three effects that need kernel authority rather than a plain file operation. */
 export interface NativeBootEffectsV1{
  retireTicket(scope:string,queue:string,name:string):Promise<"done"|"skipped">;
  retireSettledClaims(scope:string):Promise<"done"|"skipped">;
  recoverDirectorySwap(scope:string):Promise<"done"|"skipped">;
- detachImage(scope:string,key:string):Promise<"done"|"skipped">;
 }
 
 function confine(root:string,target:string):string{
@@ -37,7 +36,7 @@ function removeDirectory(root:string,target:string):"done"|"skipped"{
 /** 🧲️ Executes plain file effects inside the target's own root and delegates kernel-authority effects. */
 export function createNativeBootFsPortV1(input:Readonly<{clock:NativeBootClockV1;targets:readonly NativeBootTargetV1[];effects:NativeBootEffectsV1;close?:()=>Promise<void>}>):NativeBootPortV1&{close():Promise<void>}{
  const roots=new Map<string,string>();
- for(const target of input.targets)roots.set(target.scope,"root"in target?target.root:"directory"in target?target.directory:"workspace"in target?target.workspace:dirname(target.final));
+ for(const target of input.targets)roots.set(target.scope,"root"in target?target.root:"directory"in target?target.directory:dirname(target.final));
  const observe=(targets:readonly NativeBootTargetV1[])=>observeNativeBootTargetsV1(input.clock,targets);
  return Object.freeze({
   observe:():Promise<NativeBootObservationV1>=>observe(input.targets),
@@ -50,7 +49,6 @@ export function createNativeBootFsPortV1(input:Readonly<{clock:NativeBootClockV1
     case"retire-ticket":{const[queue,name]=step.target.split("/");if(!queue||!name||step.target.split("/").length!==2)throw Error("Queue ticket target required");return input.effects.retireTicket(step.scope,queue,name);}
     case"retire-settled-claims":return input.effects.retireSettledClaims(step.scope);
     case"recover-directory-swap":return input.effects.recoverDirectorySwap(step.scope);
-    case"detach-image":return input.effects.detachImage(step.scope,step.target);
    }
   },
   close:async():Promise<void>=>{await input.close?.();}
@@ -58,7 +56,7 @@ export function createNativeBootFsPortV1(input:Readonly<{clock:NativeBootClockV1
 }
 
 /** 🎟️ Retires queue tickets and settled claims with the repository's own kernel proof: an exclusive claim database proves its requester gone. */
-export function createNativeBootLeaseEffectsV1(input:Readonly<{directories:ReadonlyMap<string,string>;control:ResourceLeaseControl;swap?:(scope:string)=>"done"|"skipped";detach?:(scope:string,key:string)=>Promise<"done"|"skipped">}>):NativeBootEffectsV1{
+export function createNativeBootLeaseEffectsV1(input:Readonly<{directories:ReadonlyMap<string,string>;control:ResourceLeaseControl;swap?:(scope:string)=>"done"|"skipped"}>):NativeBootEffectsV1{
  const directoryOf=(scope:string)=>{const directory=input.directories.get(scope);if(directory===undefined)throw Error("Known lease catalog scope required");return directory;};
  return Object.freeze({
   async retireTicket(scope:string,queue:string,name:string):Promise<"done"|"skipped">{
@@ -70,7 +68,6 @@ export function createNativeBootLeaseEffectsV1(input:Readonly<{directories:Reado
    finally{lease.release();}
   },
   async retireSettledClaims(scope:string):Promise<"done"|"skipped">{let total=0;for(let turn=0;turn<claimTurns;turn++){input.control.signal.throwIfAborted();const retired=(await retireResourceQueueClaimsV1(directoryOf(scope),input.control,0)).retired;total+=retired;if(!retired)break;}return total>0?"done":"skipped";},
-  async recoverDirectorySwap(scope:string):Promise<"done"|"skipped">{if(!input.swap)throw Error("Directory swap recovery unavailable");return input.swap(scope);},
-  async detachImage(scope:string,key:string):Promise<"done"|"skipped">{if(!input.detach)throw Error("Image detach unavailable");return input.detach(scope,key);}
+  async recoverDirectorySwap(scope:string):Promise<"done"|"skipped">{if(!input.swap)throw Error("Directory swap recovery unavailable");return input.swap(scope);}
  });
 }

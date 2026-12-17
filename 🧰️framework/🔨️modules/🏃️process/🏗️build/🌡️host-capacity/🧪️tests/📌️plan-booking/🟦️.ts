@@ -10,7 +10,7 @@ const now=1_000_000_000,policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity
 const grant=(id:string,operation:string,reserved:number,observed:number|null,extra:Partial<HostGrantV1>={}):HostGrantV1=>({id,operation,jobs:1,cpu:1,reservedMegabytes:reserved,observedMegabytes:observed,admittedAtMs:now-600_000,pid:100+id.length,bootAtMs:0,label:id,priority:"batch",session:"s",retainReservation:true,peakMegabytes:observed??undefined,observations:20,...extra}) as never;
 const waiter=(id:string,megabytes:number):HostWaiterV1=>({arrivedAtMs:now-1000,pid:900,session:"s2",request:{id,operation:"cargo",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,label:id}}) as never;
 const evaluate=(ledger:HostGrantV1[],available:number,megabytes:number)=>{
- const host={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:TOTAL,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:122880,attachedImages:0,compressedMegabytes:0} as HostSampleV1;
+ const host={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:TOTAL,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:122880,compressedMegabytes:0} as HostSampleV1;
  return evaluateHostCapacityV1(policy,withUnmanagedHostV1(host,ledger),ledger,[waiter("cargo1",megabytes)],now);
 };
 

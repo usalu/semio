@@ -1,0 +1,9 @@
+# Occupied Shared Prior-Value Proof Mismatch
+
+The isolated language-neutral case table exercises the staged occupied-cell fixed-word reader and actual source-bound shared-string catalog proof together. It checks fragmented Text/CDATA spellings against the canonical `trim().parse::<usize>()` behavior, then requires the exact original catalog range before sealing the prior value for a styled clear. The 11 cases include zero, one, out-of-range two, leading plus and zeros, surrounding whitespace, empty input, lone plus, negative zero, internal whitespace, hexadecimal spelling and integer overflow.
+
+Eight lightweight mounted Rust tests passed in run `20261213T162703120Z-82451-p1zykr`. The new law also constructs a second real catalog proof for a different workbook with the same entry count and confirms it cannot authorize the first cell. It rejects a foreign root, a replacement lease over the same root, and a different desired value, while preserving the original index in accepted validations. The independent Python case oracle and openpyxl reopen passed in run `20261213T162725790Z-82864-x2y4bt`: XlsxWriter supplied the two-entry shared-string table and openpyxl resolved all four accepted lexical cases. The Python oracle checks invalid spellings and integer bounds independently.
+
+This adds parity and refusal coverage; it does not change the staged parser or registered product. The worksheet location, cell fields, Store effects and clear-validation boundary are fixture models. The actual styled private writer, undo ownership, native Store dispatch and production archive were not executed by this new law. The small test binary was removed after verification to preserve disk space. No shared authored product file was changed.
+
+The retained inputs are `prior-shared-index-cases.tsv`, `prior-shared-index-prepare.py`, `prior-shared-index-oracle.py`, and `🗑️generated/store-prior-shared-proof-mismatch/law.rs`.

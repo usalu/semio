@@ -1,0 +1,36 @@
+{
+ "original": "semio-s-artifact-norm-en1998-schema-formulas-catalogue",
+ "originalDir": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📦️packages/🦀️rust",
+ "created": [
+  {
+   "name": "semio-s-artifact-norm-en1998-schema-formulas-catalogue-inputs",
+   "dir": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/📦️packages/🦀️rust"
+  },
+  {
+   "name": "semio-s-artifact-norm-en1998-schema-formulas-catalogue-evaluators",
+   "dir": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/📦️packages/🦀️rust"
+  }
+ ],
+ "inserts": [
+  {
+   "file": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/Cargo.toml",
+   "anchor": "    \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📦️packages/🦀️rust\",",
+   "lines": [
+    "    \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/📦️packages/🦀️rust\",",
+    "    \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/📦️packages/🦀️rust\","
+   ]
+  },
+  {
+   "file": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/Cargo.toml",
+   "anchor": "path = \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📦️packages/🦀️rust\"",
+   "lines": [
+    "",
+    "[workspace.dependencies.semio-s-artifact-norm-en1998-schema-formulas-catalogue-inputs]",
+    "path = \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/📦️packages/🦀️rust\"",
+    "",
+    "[workspace.dependencies.semio-s-artifact-norm-en1998-schema-formulas-catalogue-evaluators]",
+    "path = \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/📦️packages/🦀️rust\""
+   ]
+  }
+ ]
+}

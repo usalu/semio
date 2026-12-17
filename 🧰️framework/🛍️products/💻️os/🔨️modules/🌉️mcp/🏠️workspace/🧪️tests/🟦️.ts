@@ -19,8 +19,8 @@ test("folder custody vectors match independent SQLite guarded append and ownersh
  const result=db.query<{n:number;kind:string|null},[string]>("select count(*) n, case when count(*)=1 then min(kind) end kind from (select distinct plugin,app,kind from owners where schema=?)").get(row.schema)!;
  expect(result.n===1,row.id).toBe(row.accepted);expect(result.kind,row.id).toBe(row.artifactKind);}
  for(const row of fixture.schemaReads){
- const result=db.query("select coalesce(?1,?2) schema, case when ?1 is null and ?2 is null then 'PLUGIN_UNAVAILABLE' end error").get(row.live,row.ownerSchema);
- expect(result,row.id).toEqual({schema:row.schema,error:row.error});}
+ const result=db.query("select coalesce(?1,?2) schema, case when ?1 is null and ?2 is null then case when ?3 is null then 'NOT_FOUND' else 'PLUGIN_UNAVAILABLE' end end error, case when ?1 is null and ?2 is null then ?3 is not null end retryable").get(row.live,row.ownerSchema,row.storedAlias);
+ expect(result,row.id).toEqual({schema:row.schema,error:row.error,retryable:row.retryable===undefined?null:Number(row.retryable)});}
  }finally{db.close();}
 });
 

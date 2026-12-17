@@ -3,11 +3,11 @@ import {spawnSync} from "node:child_process";
 import {createDiskWatermarkV1,diskFailureUntilV1} from "../🎛️controller/🟦️.ts";
 import {DISK_WATERMARK_POLICY_V1,isDiskWatermarkStateV1,type DiskWatermarkStateV1} from "../🟦️.ts";
 
-const G=1024**3,policy={...DISK_WATERMARK_POLICY_V1,floor:{...DISK_WATERMARK_POLICY_V1.floor,compactBeforeEvict:false}};
+const G=1024**3,policy=DISK_WATERMARK_POLICY_V1;
 const marks={source:"machine-file" as const,value:{soft:{bytes:30*G,percent:100},hard:{bytes:10*G,percent:100},hysteresis:{bytes:G,percent:100}}};
-const rig=(options:{free:number;exitCode?:()=>number|null;images?:boolean;previous?:DiskWatermarkStateV1})=>{
+const rig=(options:{free:number;exitCode?:()=>number|null;previous?:DiskWatermarkStateV1})=>{
  let at=1000;const starts:string[]=[],logs:string[]=[];
- const controller=createDiskWatermarkV1({policy,platform:"darwin",pid:1,facts:()=>({partition:"/",totalBytes:1000*G,freeBytes:options.free}),images:()=>options.images===true?[{id:"fixture",capacityBytes:100*G,freeBytes:100*G,allocatedBytes:0}]:[],now:()=>at,override:()=>marks,lease:()=>()=>{},...options.previous===undefined?{}:{previous:()=>options.previous},run:async request=>{starts.push(request.level);return{exitCode:options.exitCode?.()??0};},write:line=>logs.push(line),publish:()=>{}});
+ const controller=createDiskWatermarkV1({policy,platform:"darwin",pid:1,facts:()=>({partition:"/",totalBytes:1000*G,freeBytes:options.free}),now:()=>at,override:()=>marks,lease:()=>()=>{},...options.previous===undefined?{}:{previous:()=>options.previous},run:async request=>{starts.push(request.level);return{exitCode:options.exitCode?.()??0};},write:line=>logs.push(line),publish:()=>{}});
  const tick=async(advance:number,danger=false)=>{at+=advance;controller.tick("enforce",{memoryDanger:danger});await new Promise(resolve=>setImmediate(resolve));await new Promise(resolve=>setImmediate(resolve));};
  return{controller,starts,logs,tick,at:()=>at};
 };
@@ -47,13 +47,4 @@ test("no reclaim starts while the memory guard is at its danger level, then it s
  await run.tick(0,true);await run.tick(1000,true);expect(run.starts).toEqual([]);expect(run.logs.filter(line=>line.includes("danger level"))).toHaveLength(1);
  await run.tick(1000,false);expect(run.starts).toEqual(["hard"]);
  await run.controller.stop();
-});
-
-test("the start line names the free space the verdict judged, not only the measured one",async()=>{
- const run=rig({free:20*G,images:true});
- await run.tick(0);expect(run.starts).toEqual(["hard"]);
- const line=run.logs.find(entry=>entry.includes("starting"))!;
- expect(line).toContain("20 GiB");expect(line).toContain("minus");expect(line).toContain("may still claim");
- const plain=rig({free:5*G});await plain.tick(0);expect(plain.logs.find(entry=>entry.includes("starting"))).not.toContain("minus");
- await run.controller.stop();await plain.controller.stop();
 });

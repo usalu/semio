@@ -1,0 +1,121 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🏟️arena/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🏟️arena/🦀️.rs
+@@ -18,7 +18,7 @@
+ }
+ 
+ enum Slot<T> {
+-    Occupied { generation: u32, value: T },
++    Occupied { generation: u32, stamp: u64, value: T },
+     Free { generation: u32, next_free: Option<u32> },
+ }
+ 
+@@ -27,11 +27,12 @@
+ pub struct Arena<T> {
+     slots: Vec<Slot<T>>,
+     free_head: Option<u32>,
++    serial: u64,
+ }
+ 
+ impl<T> Default for Arena<T> {
+     fn default() -> Self {
+-        Self { slots: Vec::new(), free_head: None }
++        Self { slots: Vec::new(), free_head: None, serial: 0 }
+     }
+ }
+ 
+@@ -41,22 +42,29 @@
+     }
+ 
+     pub fn insert(&mut self, value: T) -> NodeId {
+-        match self.free_head {
++        self.try_insert(value).unwrap_or_else(|_| panic!("arena mutation stamp exhausted"))
++    }
++
++    /// 🪪 Inserts only when a fresh mutation stamp is available.
++    pub fn try_insert(&mut self, value: T) -> Result<NodeId, T> {
++        let Some(stamp) = self.serial.checked_add(1) else { return Err(value) };
++        self.serial = stamp;
++        Ok(match self.free_head {
+             Some(index) => {
+                 let (generation, next_free) = match &self.slots[index as usize] {
+                     Slot::Free { generation, next_free } => (*generation, *next_free),
+                     Slot::Occupied { .. } => unreachable!("free list points at an occupied slot"),
+                 };
+                 self.free_head = next_free;
+-                self.slots[index as usize] = Slot::Occupied { generation, value };
++                self.slots[index as usize] = Slot::Occupied { generation, stamp, value };
+                 NodeId { index, generation }
+             }
+             None => {
+                 let index = self.slots.len() as u32;
+-                self.slots.push(Slot::Occupied { generation: 0, value });
++                self.slots.push(Slot::Occupied { generation: 0, stamp, value });
+                 NodeId { index, generation: 0 }
+             }
+-        }
++        })
+     }
+ 
+     pub fn remove(&mut self, id: NodeId) -> Option<T> {
+@@ -78,15 +86,26 @@
+ 
+     pub fn get(&self, id: NodeId) -> Option<&T> {
+         match self.slots.get(id.index as usize)? {
+-            Slot::Occupied { generation, value } if *generation == id.generation => Some(value),
++            Slot::Occupied { generation, value, .. } if *generation == id.generation => Some(value),
++            _ => None,
++        }
++    }
++
++    /// 🪪 Returns the current stamp of a live slot.
++    pub fn mutation_stamp(&self, id: NodeId) -> Option<u64> {
++        match self.slots.get(id.index as usize)? {
++            Slot::Occupied { generation, stamp, .. } if *generation == id.generation => Some(*stamp),
+             _ => None,
+         }
+     }
+ 
+     pub fn get_mut(&mut self, id: NodeId) -> Option<&mut T> {
++        self.get(id)?;
++        let stamp = self.serial.checked_add(1)?;
++        self.serial = stamp;
+         match self.slots.get_mut(id.index as usize)? {
+-            Slot::Occupied { generation, value } if *generation == id.generation => Some(value),
+-            _ => None,
++            Slot::Occupied { stamp: current, value, .. } => { *current = stamp; Some(value) },
++            _ => unreachable!(),
+         }
+     }
+ 
+@@ -97,7 +116,7 @@
+     pub fn last(&self) -> Option<(NodeId, &T)> {
+         let index = self.slots.len().checked_sub(1)?;
+         match &self.slots[index] {
+-            Slot::Occupied { generation, value } => Some((NodeId { index: index as u32, generation: *generation }, value)),
++            Slot::Occupied { generation, value, .. } => Some((NodeId { index: index as u32, generation: *generation }, value)),
+             Slot::Free { .. } => None,
+         }
+     }
+@@ -123,7 +142,7 @@
+     /// 🚶️ Iterates every live `(NodeId, &T)` pair; freed slots are skipped.
+     pub fn iter(&self) -> impl Iterator<Item = (NodeId, &T)> {
+         self.slots.iter().enumerate().filter_map(|(index, slot)| match slot {
+-            Slot::Occupied { generation, value } => Some((NodeId { index: index as u32, generation: *generation }, value)),
++            Slot::Occupied { generation, value, .. } => Some((NodeId { index: index as u32, generation: *generation }, value)),
+             Slot::Free { .. } => None,
+         })
+     }
+--- a/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🌿️ui-tree-core-and-layout/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🌿️ui-tree-core-and-layout/🦀️.rs
+@@ -98,6 +98,11 @@
+         self.arena.get(id)
+     }
+ 
++    /// 🪪 Returns the mutation stamp of a live retained node.
++    pub fn node_mutation_stamp(&self, id: NodeId) -> Option<u64> {
++        self.arena.mutation_stamp(id)
++    }
++
+     pub fn node_mut(&mut self, id: NodeId) -> Option<&mut Node> {
+         self.arena.get_mut(id)
+     }

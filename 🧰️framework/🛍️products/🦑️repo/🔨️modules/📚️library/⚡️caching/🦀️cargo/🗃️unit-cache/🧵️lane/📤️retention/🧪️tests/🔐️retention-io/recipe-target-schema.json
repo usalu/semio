@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["version","cases"],"properties":{"version":{"const":1},"cases":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["id","binding","accept"],"properties":{"id":{"type":"string"},"binding":{"enum":["owned","foreign","outside","conflict"]},"accept":{"type":"boolean"}}}}}}

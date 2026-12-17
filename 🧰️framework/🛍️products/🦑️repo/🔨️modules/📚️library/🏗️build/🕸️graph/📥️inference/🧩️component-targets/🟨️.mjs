@@ -8,6 +8,7 @@ import { dirname, join, relative } from "node:path";
 import { observedFs } from "../../../../🏗️build/👁️observation/🟨️.mjs";
 import { printArtifactNxOutputV1 } from "../../../../../../../📓️print/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import { storeReceiptOutputV1 } from "../../../🧾️store-receipt/🟨️.mjs";
+import {generatedCargoComponentTargetV1,hasGeneratedCargoComponentLibraryV1,hasGeneratedCargoComponentV1} from "../../../📸️snapshot/🎯️source/🧬️generated/🟨️.mjs";
 const { existsSync, readFileSync, statSync } = observedFs;
 
 /** 🏷️ Names this component as its roster entry does. */
@@ -88,18 +89,18 @@ export function componentBuildTargets(root, workspaceRoot) {
   const path = join(workspaceRoot, root, "Cargo.toml");
   if (!existsSync(path)) return {};
   const manifest = readToml(path), metadata = manifest.package?.metadata;
-  if (!metadata?.component?.package || !["plugin", "extension"].includes(metadata.semio?.["component-kind"])) return {};
-  if (manifest.lib?.["crate-type"]?.length !== 1 || manifest.lib["crate-type"][0] !== "cdylib") throw new Error(`Component ${metadata.component.package} must be a cdylib-only component crate: ${path}`);
+  if (!hasGeneratedCargoComponentV1(manifest)) return {};
+  if (!hasGeneratedCargoComponentLibraryV1(manifest)) throw new Error(`Component ${metadata.component.package} must be a cdylib-only component crate: ${path}`);
   const script = "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts", owner = buildPath(join(root, "..", "..")), toolchain = POLICY.toolchains.cargo;
   const binaryen = buildPath(relative(workspaceRoot, projectSourcePathV1(join(LIBRARY_ROOT, "⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🧬️schema/🔣️.json"))));
-  return { component: withCacheDecision(executionTargetV1("orchestration", {
+  return { [generatedCargoComponentTargetV1.name]: withCacheDecision(executionTargetV1("orchestration", {
     executor: DEFAULT_EXECUTOR,
     cache: true,
     parallelism: false,
     metadata: { semio: { orchestrator: true, componentStoreV1: { version: 1 } } },
     dependsOn: ["@semio-tech/os-plugin-describe-rs:build", "@semio-tech/os-plugin-native-transpile-rs:build", "@semio-tech/framework-plugin-web:support", "workspace:deps-wasm-opt"],
     inputs: ["nativeSources", "^nativeSources", { dependentTasksOutputFiles: "**/*" }, `{workspaceRoot}/${owner}/🛂️.descriptor.semio`, `{workspaceRoot}/${owner}/🔣️.json`, `{workspaceRoot}/${binaryen}`, ...toolchain.files.map((file) => `{workspaceRoot}/${file}`), ...toolchain.environment.map((env) => ({ env })), ...toolchain.commands.map((runtime) => ({ runtime })), { externalDependencies: ["@bytecodealliance/jco", "@bytecodealliance/preview2-shim"] }, { runtime: 'node -p "process.platform.concat(process.arch)"' }],
-    outputs: [storeReceiptOutputV1("component")],
+    outputs: [generatedCargoComponentTargetV1.output],
     options: { cwd: ".", command: `repo ${JSON.stringify(script)} component --manifest ${JSON.stringify(buildPath(relative(workspaceRoot, path)))}`, forwardAllArgs: false },
   }), "deterministic", "pure-function-of-inputs") };
 }
@@ -107,8 +108,7 @@ export function componentBuildTargets(root, workspaceRoot) {
 /** 🧩️ The crate roots of every plugin and extension component, the crates a release orchestrator's driver compiles. */
 export function componentCrateRoots(configFiles, workspaceRoot) {
   return configFiles.filter((path) => !isOpaqueSourcePathV1(path) && path.endsWith("Cargo.toml") && !path.includes("\uFFFD") && !path.includes(".🧬semio") && !path.startsWith("compose/") && !path.startsWith("temp/compose/") && !POLICY.generatedDirectories.some((directory) => path.split("/").includes(directory))).flatMap((path) => {
-    const metadata = readToml(join(workspaceRoot, path)).package?.metadata;
-    return metadata?.component?.package && ["plugin", "extension"].includes(metadata.semio?.["component-kind"]) ? [buildPath(dirname(path))] : [];
+    return hasGeneratedCargoComponentV1(readToml(join(workspaceRoot, path))) ? [buildPath(dirname(path))] : [];
   }).sort();
 }
 

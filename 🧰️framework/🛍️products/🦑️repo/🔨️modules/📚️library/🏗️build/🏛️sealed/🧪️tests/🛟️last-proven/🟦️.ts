@@ -1,0 +1,43 @@
+/** 🛟️ Contract: files the checks refuse fall back to their last proven bytes, the rest of the closure is promoted, and the fallback is a fixed point (a file that needs the new bytes of another is new or old together with it). Vectors are language-agnostic; the result is compared with an independent brute-force search over every subset of files held back (the smallest consistent hold-back set must equal the fallback's).
+ * @see ../../📤️promotion/🛟️last-proven/🟦️.ts */
+import{expect,test}from"bun:test";
+import{Database}from"bun:sqlite";
+import{heldBackDiagnosticLinesV1}from"../../📤️promotion/🟦️.ts";
+import{testPolicyV1}from"../🧫️fixtures/🟦️.ts";
+import diagnosticCases from"./diagnostics.json"with{type:"json"};
+import{lastProvenFallbackV1}from"../../📤️promotion/🛟️last-proven/🟦️.ts";
+import vectors from"./vectors.json"with{type:"json"};
+
+type Row=readonly[string,readonly string[]];
+const file=(path:string,[text,imports]:Row)=>({path,sha256:text,base64:Buffer.from(text).toString("base64"),imports:Object.fromEntries(imports.map(target=>[target,target]))});
+const rowsOf=(files:readonly{path:string;base64:string}[])=>{
+ const texts=new Map(files.map(row=>[row.path,Buffer.from(row.base64,"base64").toString("utf8")]));
+ return files.filter(row=>{const text=texts.get(row.path)!;if(text.includes("BROKEN"))return true;const need=/needs (\w+)/u.exec(text)?.[1];return need!==undefined&&!(texts.get(need)??"").includes("gives");});
+};
+const build=(rows:Record<string,Row>)=>Object.entries(rows).map(([path,row])=>file(path,row));
+
+for(const vector of vectors.cases)test(vector.name,()=>{
+ const result=lastProvenFallbackV1(build(vector.candidate as Record<string,Row>),build(vector.proven as Record<string,Row>),rowsOf);
+ if(vector.held===null){expect(result).toBeUndefined();return;}
+ expect(result?.held).toEqual(vector.held);
+ expect(Object.fromEntries(result!.files.map(row=>[row.path,Buffer.from(row.base64,"base64").toString("utf8")]))).toEqual(vector.files as Record<string,string>);
+});
+
+test("the held-back set is the smallest consistent one (independent brute force)",()=>{
+ const proven=build({a:["gives",[]],b:["ok",["a"]],c:["ok",["b"]],d:["ok",[]]}),candidate=build({a:["BROKEN",[]],b:["new needs a",["a"]],c:["new needs b",["b"]],d:["fine",[]]});
+ const paths=candidate.map(row=>row.path),found=lastProvenFallbackV1(candidate,proven,rowsOf)!;
+ let best:string[]|undefined;
+ for(let mask=0;mask<1<<paths.length;mask++){
+  const held=paths.filter((_,index)=>mask>>index&1),files=candidate.flatMap(row=>held.includes(row.path)?[proven.find(old=>old.path===row.path)!]:[row]);
+  if(rowsOf(files).length===0&&(best===undefined||held.length<best.length))best=held;
+ }
+ expect(found.held).toEqual(best!);
+});
+
+test("held-back validation details are bounded and retain exact locations",()=>{
+ const db=new Database(":memory:");
+ try{const sql=db.query("SELECT '[implementation] ' || json_extract(value,'$.path') || ':' || json_extract(value,'$.line') || ':' || json_extract(value,'$.column') || ' ' || json_extract(value,'$.message') AS line FROM json_each(?1) WHERE CAST(key AS INTEGER) < ?2 ORDER BY CAST(key AS INTEGER)");
+ const expected=sql.all(JSON.stringify(diagnosticCases.rows),diagnosticCases.limit).map((row:any)=>row.line);expected.push('[implementation] '+(diagnosticCases.rows.length-diagnosticCases.limit)+' more file(s)');
+ expect(expected).toEqual(diagnosticCases.lines);expect(heldBackDiagnosticLinesV1(diagnosticCases.rows,{...testPolicyV1,maximumBlockedRows:diagnosticCases.limit})).toEqual(diagnosticCases.lines);
+ }finally{db.close();}
+});

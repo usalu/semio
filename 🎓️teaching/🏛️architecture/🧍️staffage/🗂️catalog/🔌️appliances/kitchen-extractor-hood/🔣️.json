@@ -1636,28 +1636,35 @@
         }
       },
       "500": {
-        "status": "unavailable",
-        "cause": "below-printable-feature",
+        "status": "authored",
         "denominator": 500,
-        "reason": {
-          "en": "At 1:500 the 0.5 m by 0.915 m hood is 1 mm by 1.8 mm and its 45 mm rim band 0.09 mm, below every print profile.",
-          "de": "Bei 1:500 ist die 0,5 m mal 0,915 m große Haube 1 mm mal 1,8 mm groß und ihr Randband von 45 mm 0,09 mm, unter jedem Druckprofil."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.13, "detail": null, "texture": null, "glazing": null, "ground": 0.18},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "canopy", "bone": "canopy", "role": "body", "filled": true, "tone": 0.55, "regions": ["canopy", "filter", "lamps"], "material": "stainless-steel", "z": 3, "kind": "poly", "points": [[0.0, 0.0], [0.5, 0.0], [0.5, 0.045], [0.2, 0.246], [0.0, 0.246]], "closed": true},
+            {"id": "chimney", "bone": "chimney", "role": "body", "filled": true, "tone": 0.62, "region": "chimney", "material": "stainless-steel", "z": 3.4, "kind": "rect", "x": 0.0, "y": 0.0, "w": 0.19, "h": 0.669}
+          ],
+          "front": [
+            {"id": "canopy", "bone": "canopy", "role": "body", "filled": true, "tone": 0.55, "regions": ["canopy", "filter", "lamps"], "material": "stainless-steel", "z": 3, "kind": "poly", "points": [[-0.45, 0.0], [0.45, 0.0], [0.45, 0.045], [0.13, 0.246], [-0.13, 0.246], [-0.45, 0.045]], "closed": true},
+            {"id": "chimney", "bone": "chimney", "role": "body", "filled": true, "tone": 0.62, "region": "chimney", "material": "stainless-steel", "z": 3.4, "kind": "rect", "x": -0.125, "y": 0.246, "w": 0.25, "h": 0.669}
+          ],
+          "plan": [
+            {"id": "canopy", "bone": "canopy", "role": "body", "filled": true, "tone": 0.55, "regions": ["canopy", "filter", "lamps"], "material": "stainless-steel", "z": 3, "kind": "rect", "x": 0.0, "y": -0.45, "w": 0.5, "h": 0.9},
+            {"id": "chimney", "bone": "chimney", "role": "body", "filled": true, "tone": 0.62, "region": "chimney", "material": "stainless-steel", "z": 3.4, "kind": "rect", "x": 0.0, "y": -0.125, "w": 0.19, "h": 0.25}
+          ]
         },
-        "limitingFeature": {
-          "en": "Rim band of 45 mm",
-          "de": "Randband von 45 mm"
-        },
-        "limitingSizeM": 0.045,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
-          },
-          {
-            "kind": "scale",
-            "denominator": 100
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "Side: the canopy wedge 1 mm deep rising from its 45 mm rim to the wall, with the chimney shaft 0.38 mm wide up to 1.83 mm. Front: the canopy trapezium 1.8 mm wide under the shaft of 0.5 mm. Plan: the canopy rectangle of 1 mm by 1.8 mm with the shaft at the wall.", "de": "Seite: der Haubenkeil 1 mm tief, der von seinem 45-mm-Rand zur Wand steigt, mit dem Kaminschacht von 0,38 mm Breite bis auf 1,83 mm. Vorderansicht: das Haubentrapez 1,8 mm breit unter dem Schacht von 0,5 mm. Draufsicht: das Haubenrechteck von 1 mm mal 1,8 mm mit dem Schacht an der Wand."},
+          "retained": {"en": "Canopy 0.5 m by 0.9 m by 0.246 m with its rim, chimney 0.19 m by 0.25 m, overall height 0.915 m.", "de": "Haube 0,5 m mal 0,9 m mal 0,246 m mit ihrem Rand, Kamin 0,19 m mal 0,25 m, Gesamthöhe 0,915 m."},
+          "merged": {"en": "Lower and upper chimney sleeve are one shaft on the lower sleeve; rim and pyramid one canopy with filter and lamps.", "de": "Unteres und oberes Kaminrohr sind ein Schacht am unteren Rohr; Rand und Pyramide eine Haube mit Filter und Leuchten."},
+          "omitted": {"en": "The sleeve joint, hip lines of the pyramid, filter, lamps, switches, blower wheel and dampers.", "de": "Die Rohrfuge, Gratlinien der Pyramide, Filter, Leuchten, Schalter, Lüfterrad und Klappen."},
+          "thinElements": {"en": "The 45 mm rim (0.09 mm) is the thinnest edge and part of the canopy outline.", "de": "Der 45-mm-Rand (0,09 mm) ist die dünnste Kante und Teil des Haubenumrisses."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Body pen 0.13 mm; canopy mid grey, shaft a little lighter.", "de": "Körperstift 0,13 mm; Haube mittelgrau, Schacht etwas heller."},
+          "overlays": {"en": "The canopy carries canopy, filter and lamps (labelled merged); the shaft is the chimney.", "de": "Die Haube trägt Haube, Filter und Leuchten (als zusammengefasst gekennzeichnet); der Schacht ist der Kamin."}
+        }
       }
     },
     "symbols": [],

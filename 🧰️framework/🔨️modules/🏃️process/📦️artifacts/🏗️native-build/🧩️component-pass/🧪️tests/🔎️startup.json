@@ -1,0 +1,35 @@
+[
+  {
+    "phase": "scheduler bootstrap",
+    "outcome": "complete",
+    "whileHeld": [
+      "[native-build] startup scheduler bootstrap started"
+    ],
+    "after": [
+      "[native-build] startup scheduler bootstrap started",
+      "[native-build] startup scheduler bootstrap complete"
+    ]
+  },
+  {
+    "phase": "Cargo build lease",
+    "outcome": "complete",
+    "whileHeld": [
+      "[native-build] startup Cargo build lease started"
+    ],
+    "after": [
+      "[native-build] startup Cargo build lease started",
+      "[native-build] startup Cargo build lease complete"
+    ]
+  },
+  {
+    "phase": "Cargo configuration",
+    "outcome": "stopped",
+    "whileHeld": [
+      "[native-build] startup Cargo configuration started"
+    ],
+    "after": [
+      "[native-build] startup Cargo configuration started",
+      "[native-build] startup Cargo configuration stopped"
+    ]
+  }
+]

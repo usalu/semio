@@ -1,0 +1,99 @@
+Index: ✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧪️tests/🔬️unit/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧪️tests/🔬️unit/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧪️tests/🔬️unit/🦀️.rs
+@@ -16,8 +16,9 @@
+         MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
+         MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![tool_index, probe_radius, flange_offset, change_time, reach],
+         MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => vec![needle_radius, needle_length, immersion_depth, action_radius, duration],
+         MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => vec![gap, length, max_thickness, rake],
++        MeasureRecipe::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height } => vec![kerf, blade_width, minimum_radius, throat_depth, max_cut_height],
+         MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => vec![die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length],
+     }
+ }
+ 
+Index: ✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧪️tests/🔬️unit/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧪️tests/🔬️unit/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧪️tests/🔬️unit/🦀️.rs
+@@ -16,8 +16,9 @@
+         MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
+         MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![tool_index, probe_radius, flange_offset, change_time, reach],
+         MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => vec![needle_radius, needle_length, immersion_depth, action_radius, duration],
+         MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => vec![gap, length, max_thickness, rake],
++        MeasureRecipe::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height } => vec![kerf, blade_width, minimum_radius, throat_depth, max_cut_height],
+         MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => vec![die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length],
+     }
+ }
+ 
+Index: ✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧪️tests/🔬️unit/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧪️tests/🔬️unit/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧪️tests/🔬️unit/🦀️.rs
+@@ -16,8 +16,9 @@
+         MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
+         MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![tool_index, probe_radius, flange_offset, change_time, reach],
+         MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => vec![needle_radius, needle_length, immersion_depth, action_radius, duration],
+         MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => vec![gap, length, max_thickness, rake],
++        MeasureRecipe::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height } => vec![kerf, blade_width, minimum_radius, throat_depth, max_cut_height],
+         MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => vec![die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length],
+     }
+ }
+ 
+Index: ✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧪️tests/🔬️unit/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧪️tests/🔬️unit/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧪️tests/🔬️unit/🦀️.rs
+@@ -16,8 +16,9 @@
+         MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
+         MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![tool_index, probe_radius, flange_offset, change_time, reach],
+         MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => vec![needle_radius, needle_length, immersion_depth, action_radius, duration],
+         MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => vec![gap, length, max_thickness, rake],
++        MeasureRecipe::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height } => vec![kerf, blade_width, minimum_radius, throat_depth, max_cut_height],
+         MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => vec![die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length],
+     }
+ }
+ 
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs
+@@ -247,8 +247,9 @@
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::ToolChange => "toolChange",
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::VibrateConcrete => "vibrateConcrete",
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::ShearSheet => "shearSheet",
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::AirBend => "airBend",
++            semio_s_artifact_process_process3d_model::snapshot::MeasureKind::BandSawCurve => "bandSawCurve",
+         };
+         assert_eq!(step.measure.kind_slug(), expected, "step {} measure matches its capability's recipe kind", step.id);
+     }
+ }
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs
+@@ -64,9 +64,9 @@
+     let tool_ids = scene.steps.iter().filter_map(|step| {
+         let solid = match &step.measure {
+             ProcessMeasure::Cut { tool, .. } => tool,
+             ProcessMeasure::Attach { component, .. } => component,
+-            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } => return None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } => return None,
+         };
+         let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);
+         assert!(loaded.tool_solids.contains(&handle));
+         Some((step.id.clone(), handle.child_id))
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
+@@ -193,8 +193,9 @@
+             }
+             ProcessMeasure::Countersink { bore_radius, top_radius, depth, .. } => {
+                 for value in [bore_radius, top_radius, depth] { assert_eq!(value.to_bits(), w); }
+             }
++            ProcessMeasure::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height, path, .. } => { for value in [kerf,blade_width,minimum_radius,throat_depth,max_cut_height].into_iter().chain(path.iter().flatten()) { assert_eq!(value.to_bits(), w); } }
+             ProcessMeasure::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length, .. } => {
+                 for value in [die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length] { assert_eq!(value.to_bits(), w); }
+             }
+             ProcessMeasure::ShearSheet { gap, length, max_thickness, rake, .. } => {

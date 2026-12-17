@@ -1,0 +1,36 @@
+{
+  "nearBuilding": true,
+  "hubHeightM": 20,
+  "heightExponent": 0.2,
+  "ratedPowerKw": 5,
+  "windSpeedAt10mMps": [
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4
+  ],
+  "windSource": "Meteorological assessment A",
+  "powerSource": "Turbine curve A",
+  "powerClasses": [
+    {
+      "upperMps": 5,
+      "netPowerKw": 1
+    },
+    {
+      "upperMps": 10,
+      "netPowerKw": 4
+    },
+    {
+      "upperMps": null,
+      "netPowerKw": 0
+    }
+  ]
+}

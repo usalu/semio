@@ -3,7 +3,7 @@ import {hostGrowthReachMegabytesV1} from "../../../../../../../../🔨️modules
 import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../../🌡️host-capacity/🎛️control/🟦️.ts";
 import {createHash} from "node:crypto";
 import {existsSync,readdirSync,statSync} from "node:fs";
-import {createNodeFilePortV1} from "../../../🕸️graph/🕰️generations/🟨️.mjs";
+import {createNodeFilePortV1} from "../../../🕸️graph/🕰️generations/🗃️file-ports/🟨️.mjs";
 import {readdir} from "node:fs/promises";
 import {homedir} from "node:os";
 import {join} from "node:path";
@@ -25,7 +25,8 @@ import {journalCursorStoreV1} from "../../../🏡️resident/🕰️graph-hooks/
 import {snapshotStoreV1} from "../../../🪪️graph-state/📍️cursor/🟦️.ts";
 import {readRemoteExecutionHostViewV1,remoteExecutionOriginV1} from "../../🌡️load/🟦️.ts";
 import {sleep,type RemoteExecutionSidecarContextV1} from "../🧰️shared/🟦️.ts";
-import {createNativeImageSharedReaderV1,createNativeImageSharedSampleV1,NATIVE_IMAGE_SHARED_READ_POLICY_V1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
+import {createRepositoryGraphReaderV1} from "../../../🕸️graph/🕰️generations/🤲️leased-files/📖️reader.ts";
+import {createNativeDirectorySharedSampleV1,NATIVE_DIRECTORY_SHARED_READ_POLICY_V1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";
 import {awaitGraphReadLeasesV1,describeGraphReadStallV1,graphReadBlockersV1,graphRefreshDeferredV1,readGraphLeaseEntriesV1} from "./🔬️stall/🟦️.ts";
 import {measureReadTreeV1,readMemorySampleV1} from "./🔬️stall/🌳️tree/🟦️.ts";
 import {readyForegroundBusyOfStoreV1} from "../🚦️ready/🟦️.ts";
@@ -69,8 +70,8 @@ export async function runGraph(context:RemoteExecutionSidecarContextV1):Promise<
  };
  const adopt=(signal:AbortSignal|undefined)=>adoptGraphReadV1(readInput("refresh",signal));
  const serving=(await readRemoteExecutionHostViewV1(environment)).host.totalMegabytes>=policy.serveTotalMegabytes;
- const{repositoryCacheBudgetV1}=await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),graphDirectory=repositoryCacheBudgetV1(context.root).partitions.graph.directory,generations=join(graphDirectory,"m","generations"),leaseDirectory=machinePathV1(context.root,".cache/b/l/m/data");
- const reader=createNativeImageSharedReaderV1({leaseDirectory,imageDirectory:graphDirectory,signal:context.signal}),peek=createNativeImageSharedReaderV1({leaseDirectory,imageDirectory:graphDirectory,signal:context.signal,timeoutMs:NATIVE_IMAGE_SHARED_READ_POLICY_V1.sampleWaitMilliseconds});
+ const reader=createRepositoryGraphReaderV1(context.root,context.signal),peek=createRepositoryGraphReaderV1(context.root,context.signal,NATIVE_DIRECTORY_SHARED_READ_POLICY_V1.sampleWaitMilliseconds),{leaseDirectory}=peek;
+ const generations=join(reader.imageDirectory,"m","generations");
  let uploader:ReturnType<typeof createGenerationUploaderV1>|undefined,tickTimer:ReturnType<typeof setInterval>|undefined,generationsRoot:string|undefined;
  if(serving){
   const snapshots=snapshotStoreV1(context.root),cursorStore=journalCursorStoreV1(context.root,environment);
@@ -81,7 +82,7 @@ export async function runGraph(context:RemoteExecutionSidecarContextV1):Promise<
   tickTimer=setInterval(()=>uploader?.tick(),policy.roundMilliseconds);tickTimer.unref?.();
  }
  const work=context.work,adoptionStop=new AbortController();
- if(work!==undefined){const progress=createNativeImageSharedSampleV1<number|null>({reader:peek,initial:null,read:()=>{const directory=join(generations,"s");try{let newest:number|null=null;for(const name of readdirSync(directory))if(name.endsWith(".progress.json"))newest=Math.max(newest??0,Math.floor(statSync(join(directory,name)).mtimeMs));return newest;}catch{return null;}}});work.progressAtMs=()=>progress.value();}
+ if(work!==undefined){const progress=createNativeDirectorySharedSampleV1<number|null>({reader:peek,initial:null,read:()=>{const directory=join(generations,"s");try{let newest:number|null=null;for(const name of readdirSync(directory))if(name.endsWith(".progress.json"))newest=Math.max(newest??0,Math.floor(statSync(join(directory,name)).mtimeMs));return newest;}catch{return null;}}});work.progressAtMs=()=>progress.value();}
  const adoption=serving?undefined:import("./📥️adoption/🟦️.ts").then(({runHeadAdoptionLaneV1})=>runHeadAdoptionLaneV1({...context,signal:AbortSignal.any([context.signal,adoptionStop.signal,...context.drain?[context.drain]:[]])},{environment,store,origin,serveTotalMegabytes:policy.serveTotalMegabytes,steerDirectory})).catch(error=>{
   if(!adoptionStop.signal.aborted&&!context.signal.aborted)context.write("graph-head lane / Graphstand-Dienst "+String(error instanceof Error?error.message:error).slice(0,200));
  });

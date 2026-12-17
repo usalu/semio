@@ -398,6 +398,70 @@ interface effects {
     payload: pack,
   }
 
+  /// 📖️ Coordinates bounded original document transfer and exact request reconciliation.
+  record host-request-completion-ack-effect {
+    req: u64,
+    accepted: bool,
+  }
+
+  record document-original-open-effect {
+    req: u64,
+    document-id: string,
+    link: string,
+    expected-hash: list<u8>,
+  }
+
+  record document-original-poll-effect {
+    req: u64,
+    owner: u64,
+  }
+
+  record document-original-read-effect {
+    req: u64,
+    owner: u64,
+    offset: u64,
+    length: u32,
+  }
+
+  record document-original-close-effect {
+    req: u64,
+    owner: u64,
+  }
+
+  record document-original-abandon-effect {
+    req: u64,
+    open-req: u64,
+  }
+
+  record document-original-upload-open-effect {
+    req: u64,
+    document-id: string,
+    length: u64,
+    media-type: string,
+  }
+
+  record document-original-upload-poll-effect {
+    req: u64,
+    owner: u64,
+  }
+
+  record document-original-upload-page-effect {
+    req: u64,
+    owner: u64,
+    offset: u64,
+    bytes: list<u8>,
+  }
+
+  record document-original-upload-commit-effect {
+    req: u64,
+    owner: u64,
+  }
+
+  record document-original-upload-cancel-effect {
+    req: u64,
+    owner: u64,
+  }
+
   variant effect {
     send-message(send-message-effect),
     publish-event(publish-event-effect),
@@ -447,5 +511,16 @@ interface effects {
     request-service-operation(request-service-operation-effect),
     video-render-export(video-render-export-effect),
     load-operation-document(load-operation-document-effect),
+    host-request-completion-ack(host-request-completion-ack-effect),
+    document-original-open(document-original-open-effect),
+    document-original-poll(document-original-poll-effect),
+    document-original-read(document-original-read-effect),
+    document-original-close(document-original-close-effect),
+    document-original-abandon(document-original-abandon-effect),
+    document-original-upload-open(document-original-upload-open-effect),
+    document-original-upload-poll(document-original-upload-poll-effect),
+    document-original-upload-page(document-original-upload-page-effect),
+    document-original-upload-commit(document-original-upload-commit-effect),
+    document-original-upload-cancel(document-original-upload-cancel-effect),
   }
 }

@@ -157,9 +157,6 @@ impl Grid3dInferenceJob {
         {
             return Err("grid3d-inference-admission-exceeded".into());
         }
-        if let Some(code) = snapshot.solver.refusal() {
-            return Err(format!("grid3d-inference-solver-refused:{code}"));
-        }
         operation.seed = snapshot.seed;
         let mut masked_bits = vec![0u64; cells.div_ceil(64)];
         for cell in &snapshot.masked {
@@ -356,12 +353,12 @@ impl Grid3dInferenceJob {
                     let topology = self.topology.take().ok_or("grid3d-compiled-topology-missing")?;
                     let fixed = std::mem::take(&mut self.fixed);
                     if let Some(checkpoint) = self.checkpoint.take() {
-                        self.restore = Some(engine::job::WfcRestore::new(self.operation, model, topology.clone(), self.snapshot.solver.job_config(), None, fixed, checkpoint)?);
+                        self.restore = Some(engine::job::WfcRestore::new(self.operation, model, topology.clone(), engine::job::WfcJobConfig::default(), None, fixed, checkpoint)?);
                         self.topology = Some(topology);
                         self.stage = Grid3dInferenceStage::Restore;
                     } else {
                         self.topology = Some(topology.clone());
-                        self.child = Some(engine::job::WfcJob::new(self.operation, model, topology, self.snapshot.solver.job_config(), None, fixed));
+                        self.child = Some(engine::job::WfcJob::new(self.operation, model, topology, engine::job::WfcJobConfig::default(), None, fixed));
                         self.stage = Grid3dInferenceStage::Solve;
                     }
                     self.cursor = 0;

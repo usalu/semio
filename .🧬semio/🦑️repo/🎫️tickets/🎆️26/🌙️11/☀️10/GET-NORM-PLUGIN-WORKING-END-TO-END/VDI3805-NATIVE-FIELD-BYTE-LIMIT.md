@@ -1,0 +1,5 @@
+# VDI 3805 native text field byte limit
+
+The existing text import checked only the first body column. A catalogue could contain an overlong header value or an overlong later body value within the global byte bound. The parser now checks every header and body field before the field is copied into an owned string. Its bound is inclusive and measured in UTF-8 bytes, using the existing `field_length` diagnostic.
+
+The neutral fixture covers a field at the exact limit, a multibyte value that exceeds the byte limit, an overlong header and an overlong final body field. A Python CSV and UTF-8 length oracle checks the expected results independently. The extracted production Rust parser with model stubs accepted the overlong multibyte body case before the change (`20261213T201113190Z-3709-aqhphl`). After the change it matched all four case outcomes (`20261213T201202448Z-4408-6tkoly`). The normal Rust crate test was authored and is still pending. The published manufacturer-header mismatch is a separate open issue. [Manufacturer parser witness](VDI35-TROX-PARSER-WITNESS.md)

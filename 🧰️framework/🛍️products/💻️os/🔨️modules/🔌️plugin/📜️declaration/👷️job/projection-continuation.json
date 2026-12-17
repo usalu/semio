@@ -1,0 +1,59 @@
+{
+  "cases": [
+    {
+      "name": "accepted original source",
+      "source": 1,
+      "request": 2,
+      "receipt": 3,
+      "started": true,
+      "nextSource": 1,
+      "nextRequest": 2,
+      "nextReceipt": 3,
+      "expected": true
+    },
+    {
+      "name": "not yet started",
+      "source": 1,
+      "request": 2,
+      "receipt": 3,
+      "started": false,
+      "nextSource": 1,
+      "nextRequest": 2,
+      "nextReceipt": 3,
+      "expected": false
+    },
+    {
+      "name": "foreign source",
+      "source": 1,
+      "request": 2,
+      "receipt": 3,
+      "started": true,
+      "nextSource": 4,
+      "nextRequest": 2,
+      "nextReceipt": 3,
+      "expected": false
+    },
+    {
+      "name": "foreign request",
+      "source": 1,
+      "request": 2,
+      "receipt": 3,
+      "started": true,
+      "nextSource": 1,
+      "nextRequest": 4,
+      "nextReceipt": 3,
+      "expected": false
+    },
+    {
+      "name": "foreign receipt",
+      "source": 1,
+      "request": 2,
+      "receipt": 3,
+      "started": true,
+      "nextSource": 1,
+      "nextRequest": 2,
+      "nextReceipt": 4,
+      "expected": false
+    }
+  ]
+}

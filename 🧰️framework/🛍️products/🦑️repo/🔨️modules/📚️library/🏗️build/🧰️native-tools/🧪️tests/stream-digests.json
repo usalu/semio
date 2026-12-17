@@ -1,0 +1,33 @@
+{
+  "byteModulo": 251,
+  "vectors": [
+    {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 55,
+      "sha256": "463eb28e72f82e0a96c0a4cc53690c571281131f672aa229e0d45ae59b598b59"
+    },
+    {
+      "bytes": 64,
+      "sha256": "fdeab9acf3710362bd2658cdc9a29e8f9c757fcf9811603a8c447cd1d9151108"
+    },
+    {
+      "bytes": 65535,
+      "sha256": "dda402a2c028f0cbbdbc5c6ebae965eed9c75f71236e7022b0386d3455d5ae2f"
+    },
+    {
+      "bytes": 65536,
+      "sha256": "4b640d85ab3ba30fd02c9fc9db4a8928f416322ad27022ea58a65aaee68a4df2"
+    },
+    {
+      "bytes": 65537,
+      "sha256": "237356e18b503616912abb8ffaed3a72591e397d4ac294c4637917d48a3f529d"
+    },
+    {
+      "bytes": 196731,
+      "sha256": "0ed3ea439a09c5d23a79deeb804194472f496372de097b0929aff11fa8a042dc"
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🟦️.ts
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🟦️.ts
+@@ -7,7 +7,7 @@
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+ import {ReplicaBookV1} from "../../🔁️replica/🟦️.ts";
+-import {ANCESTRY_POLICY_V1,ancestorPutVerdictV1,gitBlobIdOfFileV1,gitBlobIdV1,baseGuardVerdictV1,lineageRelationV1,setGateVerdictV1,setVerdictV1,setPlanV1,SET_POLICY_V1,heldPutVerdictV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,unprovenRevertIsStaleV1,incomingFateV1,breachAuthorityVerdictV1,retirementWatchVerdictV1,LIFT_REASON_TEXTS_V1,RETIREMENT_POLICY_V1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,ringPushV1,ringVerdictV1,jumpPublishVerdictV1,rebaselineVerdictV1,rebaselineEditVerdictV1,liftResyncVerdictV1,registerLagVerdictV1,publishGroundVerdictV1,staleContentVerdictV1,PUBLISH_FLOOR_POLICY_V1,publishGateVerdictV1,type PublishObservationV1,type EventDaemonGenerationV1,type ScanCursorV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,eventSourceStartV1,eventSourceStepV1,recencyOrderV1,publishSplitV1,recentDirectoriesV1,scanCursorAtV1,scanResumeV1,ensureHintsV1,hintBytesLimitV1,hookBytesLimitV1,hookCommandV1,HotSetV1,hintsPathV1,LatencyV1,nextDelayV1,silentLatencyV1,TierClocksV1,normaliseHintPathV1,parseHintTextV1,parseHookInputV1,percentileV1,readHintsV1,writeHintV1} from "../🟦️.ts";
++import {olderCopyVerdictV1,heldPutVerdictV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,breachAuthorityVerdictV1,retirementWatchVerdictV1,RETIREMENT_POLICY_V1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,ringPushV1,ringVerdictV1,jumpPublishVerdictV1,rebaselineVerdictV1,rebaselineEditVerdictV1,liftResyncVerdictV1,registerLagVerdictV1,publishGroundVerdictV1,staleContentVerdictV1,PUBLISH_FLOOR_POLICY_V1,publishGateVerdictV1,type PublishObservationV1,type EventDaemonGenerationV1,type ScanCursorV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,eventSourceStartV1,eventSourceStepV1,recencyOrderV1,publishSplitV1,recentDirectoriesV1,scanCursorAtV1,scanResumeV1,ensureHintsV1,hintBytesLimitV1,hookBytesLimitV1,hookCommandV1,HotSetV1,hintsPathV1,LatencyV1,nextDelayV1,silentLatencyV1,TierClocksV1,normaliseHintPathV1,parseHintTextV1,parseHookInputV1,percentileV1,readHintsV1,writeHintV1} from "../🟦️.ts";
+ 
+ const readAndAcknowledge=async(root:string,limit?:number):Promise<string[]>=>{
+  const receipts=await readHintsV1(root,limit);
+@@ -408,21 +408,6 @@
+  expect(ringVerdictV1(row.ring,row.head,row.sha256,row.base,row.sawHead,row.reassert)).toBe((row.verdict) as never);
+ });
+ 
+-test("the ancestry policy is bounded by the schema",()=>{
+- expect(ANCESTRY_POLICY_V1).toEqual({enabled:true,maxCommits:256,paths:4096,refs:["refs/heads/main","HEAD"]});
+-});
+-
+-for(const row of fixture.ancestorPuts)test(`ancestry vector: ${row.name}`,()=>{
+- expect(ancestorPutVerdictV1(row.head,row.sha256,row.base,row.blob,new Set(row.ancestors),row.reassert)).toBe((row.verdict) as never);
+-});
+-
+-for(const row of fixture.gitBlobs)test(`git blob vector: ${row.name}`,async()=>{
+- const bytes=new TextEncoder().encode(row.text),file=join(temp("blob"),"content");
+- writeFileSync(file,bytes);
+- expect(gitBlobIdV1(bytes)).toBe(row.blob);
+- expect(await gitBlobIdOfFileV1(file)).toBe(row.blob);
+-});
+-
+ test("the re-judge policy is bounded by the schema",()=>{
+  expect(REJUDGE_POLICY_V1).toEqual({waitMilliseconds:600000,passPauseMilliseconds:300000,paths:1024});
+ });
+@@ -433,31 +418,12 @@
+  expect(got.verdict==="adopt"?got.hlc:null).toBe(row.adopt);
+ });
+ 
+-for(const row of fixture.lineageRelations)test(`lineage relation vector: ${row.name}`,()=>{
+- expect(lineageRelationV1(row.chain,row.applied,row.base)).toBe(row.relation as never);
+-});
+-
+-for(const row of fixture.baseGuards)test(`base guard vector: ${row.name}`,()=>{
+- expect(baseGuardVerdictV1(row.local,row.applied,row.base,row.incoming,row.relation as never,row.published,row.staleTree)).toBe(row.verdict as never);
+-});
+-
+-for(const row of fixture.setVerdicts)test(`set verdict vector: ${row.name}`,()=>{
+- expect(setVerdictV1(row,fixture.setLimits)).toBe(row.verdict as never);
+-});
+-
+-for(const row of fixture.setPlans)test(`set plan vector: ${row.name}`,()=>{
+- expect(setPlanV1(row.files,fixture.setLimits)).toEqual({sets:row.sets,unmarked:row.unmarked});
+-});
+-
+-test("the change set policy of the schema is the one the vectors are written for, but for the plan limits",()=>{
+- expect(SET_POLICY_V1.waitSeconds).toBe(fixture.setLimits.waitSeconds);
+- expect(SET_POLICY_V1.abandonSeconds).toBe(fixture.setLimits.abandonSeconds);
+- expect(SET_POLICY_V1.horizonSeconds).toBe(fixture.setLimits.horizonSeconds);
+- expect(SET_POLICY_V1.minMembers).toBe(fixture.setLimits.minMembers);
++for(const row of fixture.olderCopies)test(`older copy vector: ${row.name}`,()=>{
++ expect(olderCopyVerdictV1(row.baseHlcMs,row.mtimeMs,row.appliedMtimeMs,row.slackSeconds,row.floorMilliseconds)).toBe(row.verdict);
+ });
+ 
+ for(const row of fixture.rebaselineEdits)test(`rebaseline edit vector: ${row.name}`,()=>{
+- expect(rebaselineEditVerdictV1(row.markerAtMs,row.mtimeMs,row.applied,row.headHlc)).toBe(row.verdict as never);
++ expect(rebaselineEditVerdictV1(row.markerAtMs,row.mtimeMs,row.applied,row.headHlc)).toBe(row.verdict);
+ });
+ 
+ for(const row of fixture.rebaselineVerdicts)test(`rebaseline vector: ${row.name}`,()=>{
+@@ -506,20 +472,8 @@
+  expect(retiredPutVerdictV1(row.retirement,row.hlc,row.pathHadHead)).toEqual({admit:row.admit,reason:row.reason as never});
+ });
+ for(const row of fixture.heldPuts)test(`held put vector: ${row.name}`,()=>{
+- expect(heldPutVerdictV1(row.heldHlc,row.heldSha256,row.head)).toBe(row.verdict as never);
++ expect(heldPutVerdictV1(row.heldHlc,row.heldSha256,row.head)).toBe(row.verdict);
+  expect(heldFastForwardV1(row.base,row.headAtHold)).toBe(row.fastForward);
+-});
+-
+-for(const row of fixture.setGateRecords)test(`set gate vector: ${row.name}`,()=>{
+- expect(setGateVerdictV1(row.text,row.required)).toBe(row.verdict);
+-});
+-
+-for(const row of fixture.incomingFates)test(`incoming fate vector: ${row.name}`,()=>{
+- expect(incomingFateV1(row.differs,row.same,row.base,row.older)).toBe(row.fate);
+-});
+-
+-for(const row of fixture.unprovenReverts)test(`unproven revert vector: ${row.name}`,()=>{
+- expect(unprovenRevertIsStaleV1(row.head,row.sha256,row.known,row.row,row.fileMtimeMs)).toBe(row.stale);
+ });
+ 
+ for(const row of fixture.probationPuts)test(`probation put vector: ${row.name}`,()=>{
+@@ -529,13 +483,7 @@
+  expect(breachAuthorityVerdictV1(row.retired,row.syncComplete)).toEqual({authority:row.authority,reason:row.reason as never});
+ });
+ for(const row of fixture.retirementWatch)test(`retirement watch vector: ${row.name}`,()=>{
+- expect(retirementWatchVerdictV1(row.record,row.attestation,row.head,row.nowMs)).toEqual({expect:row.expect as never,reason:row.reason as never});
+-});
+-test("every reason of the lift verdict has an English and a German text, and every vector reason is one of them",()=>{
+- const reasons=schema.definitions.RetirementWatchCase.properties.reason.enum;
+- expect(Object.keys(LIFT_REASON_TEXTS_V1).sort()).toEqual([...reasons].sort());
+- for(const reason of reasons){expect(LIFT_REASON_TEXTS_V1[reason as keyof typeof LIFT_REASON_TEXTS_V1].en.length).toBeGreaterThan(8);expect(LIFT_REASON_TEXTS_V1[reason as keyof typeof LIFT_REASON_TEXTS_V1].de.length).toBeGreaterThan(8);}
+- for(const row of fixture.retirementWatch)expect(reasons).toContain(row.reason);
++ expect(retirementWatchVerdictV1(row.record,row.attestation,row.nowMs)).toEqual({expect:row.expect as never,reason:row.reason as never});
+ });
+ test("the retirement policy comes from the schema",()=>{expect(RETIREMENT_POLICY_V1.incomingAtMost).toBe(200);expect(RETIREMENT_POLICY_V1.probationMilliseconds).toBe(3_600_000);});
+ for(const row of fixture.newPathPuts)test(`new path put vector: ${row.name}`,()=>{

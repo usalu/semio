@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DIN V 18599-9 annual heat-led cogeneration evidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "heatLed",
+    "annualDeliveredHeatKwh",
+    "networkEfficiency",
+    "cogenerationHeatShare",
+    "electricityToHeatRatio",
+    "cogenerationTotalEfficiency",
+    "peakHeatEfficiency",
+    "reference"
+  ],
+  "properties": {
+    "heatLed": {
+      "const": true
+    },
+    "annualDeliveredHeatKwh": {
+      "type": "number",
+      "minimum": 0
+    },
+    "networkEfficiency": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1
+    },
+    "cogenerationHeatShare": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "electricityToHeatRatio": {
+      "type": "number",
+      "minimum": 0
+    },
+    "cogenerationTotalEfficiency": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1
+    },
+    "peakHeatEfficiency": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1
+    },
+    "reference": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  }
+}

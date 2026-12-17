@@ -1,0 +1,227 @@
+{
+  "cases": [
+    {
+      "name": "Current Directory Partition Opens",
+      "anchor": "file",
+      "receipt": "file",
+      "root": "directory",
+      "rootDevice": "same",
+      "holdsRuntime": false,
+      "entries": [
+        "fixed.dir",
+        "image.json",
+        "m",
+        "v"
+      ],
+      "verdict": "open"
+    },
+    {
+      "name": "Anchor Without Receipt Is Left To The Strict Opener",
+      "anchor": "file",
+      "receipt": "absent",
+      "root": "directory",
+      "rootDevice": "same",
+      "holdsRuntime": false,
+      "entries": [
+        "fixed.dir",
+        "m",
+        "v"
+      ],
+      "verdict": "open"
+    },
+    {
+      "name": "Receipt Without Anchor Is Reborn",
+      "anchor": "absent",
+      "receipt": "file",
+      "root": "directory",
+      "rootDevice": "same",
+      "holdsRuntime": false,
+      "entries": [
+        "image.json",
+        "m"
+      ],
+      "verdict": "rebirth"
+    },
+    {
+      "name": "Foreign Backing File Beside Receipt Is Reborn",
+      "anchor": "absent",
+      "receipt": "file",
+      "root": "directory",
+      "rootDevice": "same",
+      "holdsRuntime": false,
+      "entries": [
+        "foreign.bin",
+        "image.json",
+        "m"
+      ],
+      "verdict": "rebirth"
+    },
+    {
+      "name": "Foreign Backing Without Receipt Is Reborn",
+      "anchor": "absent",
+      "receipt": "absent",
+      "root": "directory",
+      "rootDevice": "same",
+      "holdsRuntime": false,
+      "entries": [
+        "foreign.bin",
+        "m"
+      ],
+      "verdict": "rebirth"
+    },
+    {
+      "name": "Bare Root Is Reborn",
+      "anchor": "absent",
+      "receipt": "absent",
+      "root": "directory",
+      "rootDevice": "same",
+      "holdsRuntime": false,
+      "entries": [
+        "m"
+      ],
+      "verdict": "rebirth"
+    },
+    {
+      "name": "Bare Root With Recovery Sidecar Is Reborn",
+      "anchor": "absent",
+      "receipt": "absent",
+      "root": "directory",
+      "rootDevice": "same",
+      "holdsRuntime": false,
+      "entries": [
+        "boot-recovery",
+        "m"
+      ],
+      "verdict": "rebirth"
+    },
+    {
+      "name": "Empty Shell Is Reborn",
+      "anchor": "absent",
+      "receipt": "absent",
+      "root": "absent",
+      "rootDevice": "none",
+      "holdsRuntime": false,
+      "entries": [],
+      "verdict": "rebirth"
+    },
+    {
+      "name": "Anchor That Is Not A File Is Reborn",
+      "anchor": "other",
+      "receipt": "file",
+      "root": "directory",
+      "rootDevice": "same",
+      "holdsRuntime": false,
+      "entries": [
+        "fixed.dir",
+        "image.json",
+        "m"
+      ],
+      "verdict": "rebirth"
+    },
+    {
+      "name": "Root That Is Not A Directory Is Reborn",
+      "anchor": "absent",
+      "receipt": "absent",
+      "root": "other",
+      "rootDevice": "same",
+      "holdsRuntime": false,
+      "entries": [
+        "m"
+      ],
+      "verdict": "rebirth"
+    },
+    {
+      "name": "Foreign Mount At The Root Is Retained Aside",
+      "anchor": "absent",
+      "receipt": "file",
+      "root": "directory",
+      "rootDevice": "other",
+      "holdsRuntime": false,
+      "entries": [
+        "foreign.bin",
+        "image.json",
+        "m"
+      ],
+      "verdict": "retain-mounted"
+    },
+    {
+      "name": "Foreign Mount Beats A Current Anchor",
+      "anchor": "file",
+      "receipt": "file",
+      "root": "directory",
+      "rootDevice": "other",
+      "holdsRuntime": false,
+      "entries": [
+        "fixed.dir",
+        "image.json",
+        "m"
+      ],
+      "verdict": "retain-mounted"
+    },
+    {
+      "name": "Foreign Mount Without Receipt Is Retained Aside",
+      "anchor": "absent",
+      "receipt": "absent",
+      "root": "directory",
+      "rootDevice": "other",
+      "holdsRuntime": false,
+      "entries": [
+        "m"
+      ],
+      "verdict": "retain-mounted"
+    },
+    {
+      "name": "Foreign Mount In The Launcher Runtime Partition Is Refused",
+      "anchor": "absent",
+      "receipt": "file",
+      "root": "directory",
+      "rootDevice": "other",
+      "holdsRuntime": true,
+      "entries": [
+        "image.json",
+        "m"
+      ],
+      "verdict": "refuse-mounted"
+    },
+    {
+      "name": "Foreign Mount Beats A Current Anchor In The Launcher Runtime Partition",
+      "anchor": "file",
+      "receipt": "file",
+      "root": "directory",
+      "rootDevice": "other",
+      "holdsRuntime": true,
+      "entries": [
+        "fixed.dir",
+        "image.json",
+        "m",
+        "v"
+      ],
+      "verdict": "refuse-mounted"
+    },
+    {
+      "name": "Launcher Runtime Partition Without A Foreign Mount Is Reborn",
+      "anchor": "absent",
+      "receipt": "file",
+      "root": "directory",
+      "rootDevice": "same",
+      "holdsRuntime": true,
+      "entries": [
+        "image.json",
+        "m"
+      ],
+      "verdict": "rebirth"
+    },
+    {
+      "name": "Bare Root With A Linked Mount Directory Is Reborn",
+      "anchor": "absent",
+      "receipt": "absent",
+      "root": "other",
+      "rootDevice": "same",
+      "holdsRuntime": false,
+      "entries": [
+        "m"
+      ],
+      "verdict": "rebirth"
+    }
+  ]
+}

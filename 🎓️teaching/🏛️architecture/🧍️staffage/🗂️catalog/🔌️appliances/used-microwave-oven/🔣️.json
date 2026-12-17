@@ -6116,44 +6116,91 @@
     }
    },
    "200": {
-    "status": "unavailable",
-    "cause": "below-printable-feature",
+    "status": "authored",
     "denominator": 200,
-    "reason": {
-     "en": "The microwave oven is 0.44 x 0.27 m = 2.2 x 1.3 mm on paper at 1:200, under the 3 mm below which a whole component is not drawn: the door window, the knobs (38 mm = 0.19 mm) and the 35 mm door would be specks.",
-     "de": "Die Mikrowelle misst 0,44 x 0,27 m = 2,2 x 1,3 mm auf dem Papier bei 1:200, unter den 3 mm, unter denen ein ganzes Bauteil nicht gezeichnet wird: Türfenster, Knöpfe (38 mm = 0,19 mm) und die 35-mm-Tür wären Punkte."
+    "validRange": {"minDenominator": 150, "maxDenominator": 350},
+    "pens": {"body": 0.18, "detail": 0.13, "texture": null, "glazing": 0.13, "ground": 0.25},
+    "hatches": [],
+    "geometry": {
+     "elevation": [
+      {"id": "pad", "bone": "pad", "role": "body", "z": 1, "filled": true, "tone": 0.62, "material": "corrugated-board", "region": "pad", "kind": "rect", "x": 0, "y": 0, "w": 0.48, "h": 0.008},
+      {"id": "shell", "bone": "housing", "role": "body", "z": 2, "filled": true, "tone": 0.86, "material": "painted-steel", "region": "casing", "kind": "rect", "x": 0, "y": 0, "w": 0.44, "h": 0.258, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.135, "z1": 0.165}},
+      {"id": "cavity-opening", "bone": "housing", "role": "body", "z": 2.5, "filled": true, "tone": 0.72, "material": "cavity-paint", "regions": ["cavity", "turntable"], "kind": "rect", "x": 0.006, "y": 0.024, "w": 0.323, "h": 0.22},
+      {"id": "glass", "bone": "door", "role": "glazing", "z": 3, "filled": true, "tone": 0.3, "material": "door-glass", "region": "window", "kind": "rect", "x": 0.0465, "y": -0.265, "w": 0.152, "h": 0.22, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.16, "z1": -0.156}, "penMm": 0.2},
+      {"id": "door-frame", "bone": "door", "role": "body", "z": 4, "filled": true, "tone": 0.92, "material": "abs-aged", "region": "door", "kind": "path", "d": "M 0 0 L 0 -0.3185 L 0.245 -0.3185 L 0.245 0 Z M 0.0465 -0.045 L 0.0465 -0.265 L 0.1985 -0.265 L 0.1985 -0.045 Z", "solid": {"kind": "extruded", "sweep": "w", "z0": -0.17, "z1": -0.135}},
+      {"id": "fascia", "bone": "panel", "role": "body", "z": 3.5, "filled": true, "tone": 0.9, "material": "abs-aged", "region": "panel", "kind": "rect", "x": 0, "y": -0.06, "w": 0.247, "h": 0.12, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.17, "z1": -0.135}},
+      {"id": "knob-power", "bone": "knob-power", "role": "detail", "z": 5, "filled": true, "tone": 0.12, "material": "abs-black", "region": "panel", "kind": "poly", "points": [[0.016, 0.0], [0.0113, 0.0113], [0.0, 0.016], [-0.0113, 0.0113], [-0.016, 0.0], [-0.0113, -0.0113], [0.0, -0.016], [0.0113, -0.0113]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.185, "z1": -0.17}},
+      {"id": "knob-timer", "bone": "knob-timer", "role": "detail", "z": 5.1, "filled": true, "tone": 0.85, "material": "abs-aged", "region": "panel", "kind": "poly", "points": [[0.019, 0.0], [0.0134, 0.0134], [0.0, 0.019], [-0.0134, 0.0134], [-0.019, 0.0], [-0.0134, -0.0134], [0.0, -0.019], [0.0134, -0.0134]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.187, "z1": -0.17}}
+     ],
+     "front": [
+      {"id": "pad", "bone": "pad", "role": "body", "z": 1, "filled": true, "tone": 0.62, "material": "corrugated-board", "region": "pad", "kind": "rect", "x": -0.19, "y": 0, "w": 0.395, "h": 0.008},
+      {"id": "shell", "bone": "housing", "role": "body", "z": 2, "filled": true, "tone": 0.86, "material": "painted-steel", "region": "casing", "kind": "poly", "points": [[0, 0], [0.44, 0], [0.44, 0.258], [0, 0.258]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.135, "z1": 0.165}},
+      {"id": "glass", "bone": "door", "role": "glazing", "z": 3, "filled": true, "tone": 0.3, "material": "door-glass", "region": "window", "kind": "rect", "x": 0.0465, "y": -0.265, "w": 0.152, "h": 0.22, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.16, "z1": -0.156}, "penMm": 0.2},
+      {"id": "door-frame", "bone": "door", "role": "body", "z": 4, "filled": true, "tone": 0.92, "material": "abs-aged", "region": "door", "kind": "path", "d": "M 0 0 L 0 -0.3185 L 0.245 -0.3185 L 0.245 0 Z M 0.0465 -0.045 L 0.0465 -0.265 L 0.1985 -0.265 L 0.1985 -0.045 Z", "solid": {"kind": "extruded", "sweep": "w", "z0": -0.17, "z1": -0.135}},
+      {"id": "fascia", "bone": "panel", "role": "body", "z": 5, "filled": true, "tone": 0.9, "material": "abs-aged", "region": "panel", "kind": "poly", "points": [[0, -0.06], [0.247, -0.06], [0.247, 0.06], [0, 0.06]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.17, "z1": -0.135}},
+      {"id": "knob-power", "bone": "knob-power", "role": "detail", "z": 4.5, "filled": true, "tone": 0.12, "material": "abs-black", "region": "panel", "kind": "poly", "points": [[0.016, 0.0], [0.0113, 0.0113], [0.0, 0.016], [-0.0113, 0.0113], [-0.016, 0.0], [-0.0113, -0.0113], [0.0, -0.016], [0.0113, -0.0113]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.185, "z1": -0.17}},
+      {"id": "knob-timer", "bone": "knob-timer", "role": "detail", "z": 4.6, "filled": true, "tone": 0.85, "material": "abs-aged", "region": "panel", "kind": "poly", "points": [[0.019, 0.0], [0.0134, 0.0134], [0.0, 0.019], [-0.0134, 0.0134], [-0.019, 0.0], [-0.0134, -0.0134], [0.0, -0.019], [0.0134, -0.0134]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.187, "z1": -0.17}}
+     ],
+     "plan": [
+      {"id": "pad", "bone": "pad", "role": "body", "z": 1, "filled": true, "tone": 0.62, "material": "corrugated-board", "region": "pad", "kind": "rect", "x": -0.02, "y": -0.19, "w": 0.48, "h": 0.395},
+      {"id": "shell", "bone": "housing", "role": "body", "z": 5, "filled": true, "tone": 0.86, "material": "painted-steel", "region": "casing", "kind": "poly", "points": [[0, 0], [0.44, 0], [0.44, 0.258], [0, 0.258]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.135, "z1": 0.165}},
+      {"id": "glass", "bone": "door", "role": "glazing", "z": 2, "filled": true, "tone": 0.3, "material": "door-glass", "region": "window", "kind": "rect", "x": 0.0465, "y": -0.265, "w": 0.152, "h": 0.22, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.16, "z1": -0.156}, "penMm": 0.2},
+      {"id": "door-frame", "bone": "door", "role": "body", "z": 3, "filled": true, "tone": 0.92, "material": "abs-aged", "region": "door", "kind": "path", "d": "M 0 0 L 0 -0.3185 L 0.245 -0.3185 L 0.245 0 Z M 0.0465 -0.045 L 0.0465 -0.265 L 0.1985 -0.265 L 0.1985 -0.045 Z", "solid": {"kind": "extruded", "sweep": "w", "z0": -0.17, "z1": -0.135}},
+      {"id": "fascia", "bone": "panel", "role": "body", "z": 4, "filled": true, "tone": 0.9, "material": "abs-aged", "region": "panel", "kind": "poly", "points": [[0, -0.06], [0.247, -0.06], [0.247, 0.06], [0, 0.06]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.17, "z1": -0.135}},
+      {"id": "knob-power", "bone": "knob-power", "role": "detail", "z": 2.5, "filled": true, "tone": 0.12, "material": "abs-black", "region": "panel", "kind": "poly", "points": [[0.016, 0.0], [0.0113, 0.0113], [0.0, 0.016], [-0.0113, 0.0113], [-0.016, 0.0], [-0.0113, -0.0113], [0.0, -0.016], [0.0113, -0.0113]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.185, "z1": -0.17}},
+      {"id": "knob-timer", "bone": "knob-timer", "role": "detail", "z": 2.6, "filled": true, "tone": 0.85, "material": "abs-aged", "region": "panel", "kind": "poly", "points": [[0.019, 0.0], [0.0134, 0.0134], [0.0, 0.019], [-0.0134, 0.0134], [-0.019, 0.0], [-0.0134, -0.0134], [0.0, -0.019], [0.0134, -0.0134]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.187, "z1": -0.17}}
+     ]
     },
-    "limitingFeature": {
-     "en": "Knobs and door depth (0.035-0.038 m = 0.18-0.19 mm)",
-     "de": "Knöpfe und Türtiefe (0,035-0,038 m = 0,18-0,19 mm)"
-    },
-    "limitingSizeM": 0.035,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 100
-     }
-    ]
+    "decisions": {
+     "silhouette": {"en": "Microwave sign 2.4 x 1.3 mm seen on its front: the shell, the door frame around its window, the fascia with two knob dots and the pad as a strip under it.", "de": "Mikrowellenzeichen 2,4 x 1,3 mm von vorn gesehen: die Schale, der Türrahmen um sein Fenster, die Blende mit zwei Knopfpunkten und die Unterlage als Streifen darunter."},
+     "retained": {"en": "Overall 0.48 x 0.395 x 0.266 m, the door of 0.32 m with the window of 0.22 x 0.15 m, the fascia of 0.12 m and both knobs; the door stays on its hinge.", "de": "Gesamtmaß 0,48 x 0,395 x 0,266 m, die Tür von 0,32 m mit dem Fenster von 0,22 x 0,15 m, die Blende von 0,12 m und beide Knöpfe; die Tür bleibt an ihrem Scharnier."},
+     "merged": {"en": "Base, sides, top, back and feet into one shell; cavity and turntable into the opening behind the door; the knobs as octagons.", "de": "Boden, Seiten, Deckel, Rückwand und Füße zu einer Schale; Garraum und Drehteller zur Öffnung hinter der Tür; die Knöpfe als Achtecke."},
+     "omitted": {"en": "Plug, cord, button, hinge pins, vents and the turntable itself.", "de": "Stecker, Kabel, Taste, Scharnierzapfen, Lüftungsschlitze und der Drehteller selbst."},
+     "thinElements": {"en": "The 8 mm pad (0.04 mm) prints by its 0.18 mm outline at 0.22 mm; the 35 mm door and fascia edges (0.18 mm) print at 0.36 mm; the 17 mm of a knob before the fascia (0.09 mm) at 0.22 mm.", "de": "Die 8-mm-Unterlage (0,04 mm) druckt durch ihre 0,18-mm-Kontur mit 0,22 mm; die 35-mm-Kanten von Tür und Blende (0,18 mm) mit 0,36 mm; die 17 mm eines Knopfes vor der Blende (0,09 mm) mit 0,22 mm."},
+     "hatching": {"en": "No hatches.", "de": "Keine Schraffuren."},
+     "styles": {"en": "Body pen 0.18 mm, detail and glazing 0.13 mm.", "de": "Körperstift 0,18 mm, Detail und Verglasung 0,13 mm."},
+     "overlays": {"en": "Overlays colour the cavity opening with the area-weighted value of cavity and turntable (labelled merged); every other part keeps its own region.", "de": "Überlagerungen färben die Garraumöffnung mit dem flächengewichteten Wert von Garraum und Drehteller (als verschmolzen bezeichnet); jedes andere Teil behält seine Region."}
+    }
    },
    "500": {
-    "status": "unavailable",
-    "cause": "below-printable-feature",
+    "status": "authored",
     "denominator": 500,
-    "reason": {
-     "en": "The microwave oven is 0.44 x 0.27 m = 0.9 x 0.5 mm on paper at 1:500: only an anonymous speck would print.",
-     "de": "Die Mikrowelle misst 0,44 x 0,27 m = 0,9 x 0,5 mm auf dem Papier bei 1:500: es würde nur ein namenloser Fleck drucken."
+    "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+    "pens": {"body": 0.13, "detail": 0.1, "texture": null, "glazing": null, "ground": 0.18},
+    "hatches": [],
+    "geometry": {
+     "elevation": [
+      {"id": "pad", "bone": "pad", "role": "body", "z": 1, "filled": true, "tone": 0.62, "material": "corrugated-board", "region": "pad", "kind": "rect", "x": 0, "y": 0, "w": 0.48, "h": 0.008, "penMm": 0.2},
+      {"id": "block", "bone": "housing", "role": "body", "z": 2, "filled": true, "tone": 0.86, "material": "painted-steel", "regions": ["casing", "cavity", "turntable"], "kind": "rect", "x": 0, "y": 0, "w": 0.44, "h": 0.258, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.095, "z1": 0.165}},
+      {"id": "window", "bone": "door", "role": "body", "z": 4, "filled": true, "tone": 0.3, "material": "door-glass", "region": "window", "kind": "rect", "x": 0.0465, "y": -0.265, "w": 0.152, "h": 0.22, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.1675, "z1": -0.1025}},
+      {"id": "door-leaf", "bone": "door", "role": "body", "z": 3, "filled": true, "tone": 0.92, "material": "abs-aged", "region": "door", "kind": "rect", "x": 0, "y": -0.3185, "w": 0.245, "h": 0.3185, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.17, "z1": -0.095}},
+      {"id": "fascia", "bone": "panel", "role": "body", "z": 3.5, "filled": true, "tone": 0.9, "material": "abs-aged", "region": "panel", "kind": "rect", "x": 0, "y": -0.06, "w": 0.247, "h": 0.12, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.17, "z1": -0.095}}
+     ],
+     "front": [
+      {"id": "pad", "bone": "pad", "role": "body", "z": 1, "filled": true, "tone": 0.62, "material": "corrugated-board", "region": "pad", "kind": "rect", "x": -0.19, "y": 0, "w": 0.395, "h": 0.008, "penMm": 0.2},
+      {"id": "block", "bone": "housing", "role": "body", "z": 2, "filled": true, "tone": 0.86, "material": "painted-steel", "regions": ["casing", "cavity", "turntable"], "kind": "poly", "points": [[0, 0], [0.44, 0], [0.44, 0.258], [0, 0.258]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.095, "z1": 0.165}},
+      {"id": "window", "bone": "door", "role": "body", "z": 3, "filled": true, "tone": 0.3, "material": "door-glass", "region": "window", "kind": "rect", "x": 0.0465, "y": -0.265, "w": 0.152, "h": 0.22, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.1675, "z1": -0.1025}},
+      {"id": "door-leaf", "bone": "door", "role": "body", "z": 4, "filled": true, "tone": 0.92, "material": "abs-aged", "region": "door", "kind": "rect", "x": 0, "y": -0.3185, "w": 0.245, "h": 0.3185, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.17, "z1": -0.095}},
+      {"id": "fascia", "bone": "panel", "role": "body", "z": 5, "filled": true, "tone": 0.9, "material": "abs-aged", "region": "panel", "kind": "poly", "points": [[0, -0.06], [0.247, -0.06], [0.247, 0.06], [0, 0.06]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.17, "z1": -0.095}}
+     ],
+     "plan": [
+      {"id": "pad", "bone": "pad", "role": "body", "z": 1, "filled": true, "tone": 0.62, "material": "corrugated-board", "region": "pad", "kind": "rect", "x": -0.02, "y": -0.19, "w": 0.48, "h": 0.395, "penMm": 0.2},
+      {"id": "block", "bone": "housing", "role": "body", "z": 5, "filled": true, "tone": 0.86, "material": "painted-steel", "regions": ["casing", "cavity", "turntable"], "kind": "poly", "points": [[0, 0], [0.44, 0], [0.44, 0.258], [0, 0.258]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.095, "z1": 0.165}},
+      {"id": "window", "bone": "door", "role": "body", "z": 2, "filled": true, "tone": 0.3, "material": "door-glass", "region": "window", "kind": "rect", "x": 0.0465, "y": -0.265, "w": 0.152, "h": 0.22, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.1675, "z1": -0.1025}},
+      {"id": "door-leaf", "bone": "door", "role": "body", "z": 3, "filled": true, "tone": 0.92, "material": "abs-aged", "region": "door", "kind": "rect", "x": 0, "y": -0.3185, "w": 0.245, "h": 0.3185, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.17, "z1": -0.095}},
+      {"id": "fascia", "bone": "panel", "role": "body", "z": 4, "filled": true, "tone": 0.9, "material": "abs-aged", "region": "panel", "kind": "poly", "points": [[0, -0.06], [0.247, -0.06], [0.247, 0.06], [0, 0.06]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.17, "z1": -0.095}}
+     ]
     },
-    "limitingFeature": {
-     "en": "The whole oven (0.44 m = 0.9 mm)",
-     "de": "Das ganze Gerät (0,44 m = 0,9 mm)"
-    },
-    "limitingSizeM": 0.44,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 100
-     }
-    ]
+    "decisions": {
+     "silhouette": {"en": "Microwave sign 1.0 x 0.5 mm seen on its front: one block, the door leaf with the window as one dark field and the fascia beside it, the pad as a line under it.", "de": "Mikrowellenzeichen 1,0 x 0,5 mm von vorn gesehen: ein Block, das Türblatt mit dem Fenster als einem dunklen Feld und die Blende daneben, die Unterlage als Linie darunter."},
+     "retained": {"en": "Overall 0.48 x 0.395 x 0.266 m, the window of 0.22 x 0.15 m (0.44 x 0.30 mm) that tells the oven from a box, the door on its hinge, the fascia.", "de": "Gesamtmaß 0,48 x 0,395 x 0,266 m, das Fenster von 0,22 x 0,15 m (0,44 x 0,30 mm), das das Gerät von einer Kiste unterscheidet, die Tür an ihrem Scharnier, die Blende."},
+     "merged": {"en": "Feet, shell, back, cavity and turntable into one block; door frame and inner door into one 75 mm leaf; the glass into a block set in it.", "de": "Füße, Schale, Rückwand, Garraum und Drehteller zu einem Block; Türrahmen und Innentür zu einem 75-mm-Blatt; das Glas zu einem darin sitzenden Block."},
+     "omitted": {"en": "Knobs, plug, cord, button, vents and every edge below 75 mm.", "de": "Knöpfe, Stecker, Kabel, Taste, Lüftungsschlitze und jede Kante unter 75 mm."},
+     "thinElements": {"en": "The 8 mm pad (0.016 mm) is drawn with its own 0.2 mm pen and prints as a 0.2 mm line; the 75 mm door and fascia edges (0.15 mm) print at 0.28 mm.", "de": "Die 8-mm-Unterlage (0,016 mm) wird mit eigenem 0,2-mm-Stift gezeichnet und druckt als 0,2-mm-Linie; die 75-mm-Kanten von Tür und Blende (0,15 mm) drucken mit 0,28 mm."},
+     "hatching": {"en": "No hatches.", "de": "Keine Schraffuren."},
+     "styles": {"en": "Body pen 0.13 mm, the pad 0.2 mm.", "de": "Körperstift 0,13 mm, die Unterlage 0,2 mm."},
+     "overlays": {"en": "Overlays colour the block with the area-weighted value of its merged regions (labelled merged); door, window, fascia and pad keep their own.", "de": "Überlagerungen färben den Block mit dem flächengewichteten Wert seiner verschmolzenen Regionen (als verschmolzen bezeichnet); Tür, Fenster, Blende und Unterlage behalten ihren eigenen."}
+    }
    }
   },
   "symbols": [],
@@ -9358,8 +9405,8 @@
     "denominator": 200,
     "decisions": [
      {
-      "en": "Body for the 30 mm feature: the housing shell runs from the pad to the top (the 10 mm feet and the technical bay merge into it) and keeps the cavity as its opening, closed by a 30 mm back; the door keeps its 35 mm frame with the window and the 4 mm glass as a declared sheet, the fascia is its 35 mm block and the turntable one 30 mm disc; knobs, plug, cord, button and hinge pins are below the feature and left out.",
-      "de": "Körper für das 30-mm-Merkmal: die Gehäuseschale reicht von der Unterlage bis zur Oberseite (die 10-mm-Füße und der Technikraum gehen in ihr auf) und behält den Garraum als Öffnung, geschlossen von einer 30-mm-Rückwand; die Tür behält ihren 35-mm-Rahmen mit Fenster und das 4-mm-Glas als erklärte Platte, die Blende ist ihr 35-mm-Block und der Drehteller eine 30-mm-Scheibe; Knöpfe, Stecker, Kabel, Taste und Scharnierzapfen liegen unter dem Merkmal und entfallen."
+      "en": "Body for the 30 mm feature: the housing shell runs from the pad to the top (the 10 mm feet and the technical bay merge into it) and keeps the cavity as its opening, closed by a 30 mm back; the door keeps its 35 mm frame with the window and the 4 mm glass as a declared sheet, the fascia is its 35 mm block and the turntable one 30 mm disc. Both rotary controls project 30 mm. The plug, cord, button and hinge pins are below the feature and left out.",
+      "de": "Körper für das 30-mm-Merkmal: die Gehäuseschale reicht von der Unterlage bis zur Oberseite (die 10-mm-Füße und der Technikraum gehen in ihr auf) und behält den Garraum als Öffnung, geschlossen von einer 30-mm-Rückwand; die Tür behält ihren 35-mm-Rahmen mit Fenster und das 4-mm-Glas als erklärte Platte, die Blende ist ihr 35-mm-Block und der Drehteller eine 30-mm-Scheibe. Beide Drehknöpfe stehen 30 mm vor. Stecker, Kabel, Taste und Scharnierzapfen liegen unter dem Merkmal und entfallen."
      },
      {
       "en": "Thermal: the body solids in their regions by reference, the cavity lining with its back sheet, the exhaust patch and one iron block for the hidden electronics.",
@@ -9370,224 +9417,7 @@
       "de": "Tragwerk: die Stäbe als Verweis, die Rückwand fasst auch den Kabelknochen, der 20 mm hinter ihr läuft, ein 30-mm-Auflager der Unterlage und die Massenmarke."
      }
     ],
-    "body": [
-     {
-      "id": "pad",
-      "kind": "box",
-      "bone": "pad",
-      "material": "corrugated-board",
-      "role": "body",
-      "tone": 0.62,
-      "size": [
-       0.48,
-       0.008,
-       0.395
-      ],
-      "transform": {
-       "translation": [
-        0.24,
-        0.004,
-        0.0075
-       ]
-      },
-      "sheet": true
-     },
-     {
-      "id": "shell",
-      "kind": "extrude",
-      "bone": "housing",
-      "material": "painted-steel",
-      "role": "body",
-      "tone": 0.86,
-      "profile": [
-       [
-        0,
-        0
-       ],
-       [
-        0.44,
-        0
-       ],
-       [
-        0.44,
-        0.258
-       ],
-       [
-        0,
-        0.258
-       ]
-      ],
-      "plane": "xy",
-      "from": -0.135,
-      "to": 0.135,
-      "holes": [
-       [
-        [
-         0.006,
-         0.024
-        ],
-        [
-         0.329,
-         0.024
-        ],
-        [
-         0.329,
-         0.244
-        ],
-        [
-         0.006,
-         0.244
-        ]
-       ]
-      ]
-     },
-     {
-      "id": "back",
-      "kind": "box",
-      "bone": "housing",
-      "material": "painted-steel",
-      "role": "body",
-      "tone": 0.8,
-      "size": [
-       0.44,
-       0.258,
-       0.03
-      ],
-      "transform": {
-       "translation": [
-        0.22,
-        0.129,
-        0.15
-       ]
-      }
-     },
-     {
-      "id": "plate",
-      "kind": "revolve",
-      "bone": "turntable",
-      "material": "borosilicate",
-      "role": "body",
-      "tone": 0.85,
-      "profile": [
-       [
-        -0.004,
-        0
-       ],
-       [
-        -0.004,
-        0.1225
-       ],
-       [
-        0.026,
-        0.1225
-       ],
-       [
-        0.026,
-        0
-       ]
-      ],
-      "axis": [
-       1,
-       0,
-       0
-      ],
-      "origin": [
-       0,
-       0,
-       0
-      ]
-     },
-     {
-      "id": "door-frame",
-      "kind": "extrude",
-      "bone": "door",
-      "material": "abs-aged",
-      "role": "body",
-      "tone": 0.92,
-      "profile": [
-       [
-        0,
-        0
-       ],
-       [
-        0,
-        -0.3185
-       ],
-       [
-        0.245,
-        -0.3185
-       ],
-       [
-        0.245,
-        0
-       ]
-      ],
-      "plane": "xy",
-      "from": -0.035,
-      "to": 0,
-      "holes": [
-       [
-        [
-         0.0465,
-         -0.045
-        ],
-        [
-         0.0465,
-         -0.265
-        ],
-        [
-         0.1985,
-         -0.265
-        ],
-        [
-         0.1985,
-         -0.045
-        ]
-       ]
-      ]
-     },
-     {
-      "id": "glass",
-      "kind": "box",
-      "bone": "door",
-      "material": "door-glass",
-      "role": "body",
-      "tone": 0.3,
-      "size": [
-       0.152,
-       0.22,
-       0.004
-      ],
-      "transform": {
-       "translation": [
-        0.1225,
-        -0.155,
-        -0.023
-       ]
-      },
-      "sheet": true
-     },
-     {
-      "id": "fascia",
-      "kind": "box",
-      "bone": "panel",
-      "material": "abs-aged",
-      "role": "body",
-      "tone": 0.9,
-      "size": [
-       0.247,
-       0.12,
-       0.035
-      ],
-      "transform": {
-       "translation": [
-        0.1235,
-        0,
-        0
-       ]
-      }
-     }
-    ],
+    "body": [{"id": "pad", "kind": "box", "bone": "pad", "material": "corrugated-board", "role": "body", "tone": 0.62, "size": [0.48, 0.008, 0.395], "transform": {"translation": [0.24, 0.004, 0.0075]}, "sheet": true}, {"id": "shell", "kind": "extrude", "bone": "housing", "material": "painted-steel", "role": "body", "tone": 0.86, "profile": [[0, 0], [0.44, 0], [0.44, 0.258], [0, 0.258]], "plane": "xy", "from": -0.135, "to": 0.135, "holes": [[[0.006, 0.024], [0.329, 0.024], [0.329, 0.244], [0.006, 0.244]]]}, {"id": "back", "kind": "box", "bone": "housing", "material": "painted-steel", "role": "body", "tone": 0.8, "size": [0.44, 0.258, 0.03], "transform": {"translation": [0.22, 0.129, 0.15]}}, {"id": "plate", "kind": "revolve", "bone": "turntable", "material": "borosilicate", "role": "body", "tone": 0.85, "profile": [[-0.004, 0], [-0.004, 0.1225], [0.026, 0.1225], [0.026, 0]], "axis": [1, 0, 0], "origin": [0, 0, 0]}, {"id": "door-frame", "kind": "extrude", "bone": "door", "material": "abs-aged", "role": "body", "tone": 0.92, "profile": [[0, 0], [0, -0.3185], [0.245, -0.3185], [0.245, 0]], "plane": "xy", "from": -0.035, "to": 0, "holes": [[[0.0465, -0.045], [0.0465, -0.265], [0.1985, -0.265], [0.1985, -0.045]]]}, {"id": "glass", "kind": "box", "bone": "door", "material": "door-glass", "role": "body", "tone": 0.3, "size": [0.152, 0.22, 0.004], "transform": {"translation": [0.1225, -0.155, -0.023]}, "sheet": true}, {"id": "fascia", "kind": "box", "bone": "panel", "material": "abs-aged", "role": "body", "tone": 0.9, "size": [0.247, 0.12, 0.035], "transform": {"translation": [0.1235, 0, 0]}}, {"id": "knob-power", "kind": "revolve", "bone": "knob-power", "material": "abs-black", "role": "body", "tone": 0.12, "profile": [[0, 0.016], [0.03, 0.016], [0.03, 0]], "axis": [0, 0, -1], "origin": [0, 0, 0]}, {"id": "knob-timer", "kind": "revolve", "bone": "knob-timer", "material": "abs-aged", "role": "body", "tone": 0.85, "profile": [[0, 0.019], [0.03, 0.019], [0.03, 0]], "axis": [0, 0, -1], "origin": [0, 0, 0]}],
     "thermal": [
      {
       "id": "th-pad",

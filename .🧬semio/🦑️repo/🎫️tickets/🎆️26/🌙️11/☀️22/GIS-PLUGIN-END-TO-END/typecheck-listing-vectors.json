@@ -1,0 +1,41 @@
+{
+  "skip": [
+    "hidden"
+  ],
+  "steps": [
+    {
+      "create": [
+        "s/main.ts",
+        "s/sub/a.ts",
+        "s/sub/readme.md",
+        "s/hidden/secret.ts"
+      ],
+      "remove": [],
+      "expected": [
+        "main.ts",
+        "sub/a.ts"
+      ]
+    },
+    {
+      "create": [
+        "s/sub/b.ts"
+      ],
+      "remove": [
+        "s/sub/a.ts"
+      ],
+      "expected": [
+        "main.ts",
+        "sub/b.ts"
+      ]
+    },
+    {
+      "create": [],
+      "remove": [
+        "s/main.ts"
+      ],
+      "expected": [
+        "sub/b.ts"
+      ]
+    }
+  ]
+}

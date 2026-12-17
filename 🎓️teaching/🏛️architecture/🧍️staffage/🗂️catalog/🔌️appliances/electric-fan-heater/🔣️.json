@@ -2267,24 +2267,167 @@
         }
       },
       "500": {
-        "status": "unavailable",
+        "status": "authored",
         "denominator": 500,
-        "cause": "below-printable-feature",
-        "reason": {
-          "en": "A fan heater is 0.196 m x 0.31 m = 0.4 x 0.6 mm on paper at 1:500: the grille, handle and feet are far below the 0.2 mm feature width and only a speck would print.",
-          "de": "Ein Heizlüfter misst 0,196 m x 0,31 m = 0,4 x 0,6 mm auf dem Papier bei 1:500: Gitter, Griff und Füße liegen weit unter der Merkmalsbreite von 0,2 mm, es würde nur ein Fleck drucken."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.18, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {
+              "id": "handle",
+              "bone": "body",
+              "role": "body",
+              "z": 2.9,
+              "filled": true,
+              "tone": 0.75,
+              "kind": "poly",
+              "points": [[-0.0375, 0.2], [0.0375, 0.2], [0.0375, 0.31], [-0.0375, 0.31]],
+              "closed": true,
+              "region": "casing",
+              "material": "abs-cream"
+            },
+            {
+              "id": "block",
+              "bone": "body",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.78,
+              "kind": "poly",
+              "points": [[-0.098, 0.0], [0.09, 0.0], [0.09, 0.272], [-0.098, 0.272]],
+              "closed": true,
+              "regions": ["casing", "top-cover", "intake", "control", "feet"],
+              "material": "abs-cream"
+            },
+            {
+              "id": "outlet-grille",
+              "bone": "body",
+              "role": "body",
+              "z": 3.2,
+              "filled": true,
+              "tone": 0.2,
+              "kind": "poly",
+              "points": [[0.06, 0.06], [0.094, 0.06], [0.094, 0.23], [0.06, 0.23]],
+              "closed": true,
+              "region": "grille",
+              "material": "steel-mesh"
+            }
+          ],
+          "front": [
+            {
+              "id": "handle",
+              "bone": "body",
+              "role": "body",
+              "z": 2.9,
+              "filled": true,
+              "tone": 0.75,
+              "kind": "poly",
+              "points": [[-0.073, 0.2], [0.073, 0.2], [0.073, 0.295], [0.058, 0.31], [-0.058, 0.31], [-0.073, 0.295]],
+              "closed": true,
+              "region": "casing",
+              "material": "abs-cream"
+            },
+            {
+              "id": "block",
+              "bone": "body",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.78,
+              "kind": "poly",
+              "points": [[-0.114, 0.0], [0.114, 0.0], [0.114, 0.242], [0.084, 0.272], [-0.084, 0.272], [-0.114, 0.242]],
+              "closed": true,
+              "regions": ["casing", "top-cover", "intake", "control", "feet"],
+              "material": "abs-cream"
+            },
+            {
+              "id": "outlet-grille",
+              "bone": "body",
+              "role": "body",
+              "z": 3.2,
+              "filled": true,
+              "tone": 0.2,
+              "kind": "poly",
+              "points": [[-0.094, 0.06], [0.094, 0.06], [0.094, 0.23], [-0.094, 0.23]],
+              "closed": true,
+              "region": "grille",
+              "material": "steel-mesh"
+            }
+          ],
+          "plan": [
+            {
+              "id": "block",
+              "bone": "body",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.78,
+              "kind": "poly",
+              "points": [[-0.098, -0.114], [0.09, -0.114], [0.09, 0.114], [-0.098, 0.114]],
+              "closed": true,
+              "regions": ["casing", "top-cover", "intake", "control", "feet"],
+              "material": "abs-cream"
+            },
+            {
+              "id": "outlet-grille",
+              "bone": "body",
+              "role": "body",
+              "z": 3.2,
+              "filled": true,
+              "tone": 0.2,
+              "kind": "poly",
+              "points": [[0.06, -0.094], [0.094, -0.094], [0.094, 0.094], [0.06, 0.094]],
+              "closed": true,
+              "region": "grille",
+              "material": "steel-mesh"
+            },
+            {
+              "id": "handle",
+              "bone": "body",
+              "role": "body",
+              "z": 3.3,
+              "filled": true,
+              "tone": 0.75,
+              "kind": "poly",
+              "points": [[-0.0375, -0.073], [0.0375, -0.073], [0.0375, 0.073], [-0.0375, 0.073]],
+              "closed": true,
+              "region": "casing",
+              "material": "abs-cream"
+            }
+          ]
         },
-        "limitingFeature": {
-          "en": "Grille, handle and feet (0.016-0.05 m = 0.03-0.1 mm)",
-          "de": "Gitter, Griff und Füße (0,016-0,05 m = 0,03-0,1 mm)"
-        },
-        "limitingSizeM": 0.02,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
+        "decisions": {
+          "silhouette": {
+            "en": "Side, 0.4 mm by 0.6 mm on paper: an upright block with the handle as a stub on top and the dark grille as its front edge. Front, 0.5 mm by 0.6 mm: the block with chamfered shoulders, the handle above, the grille as one dark field. Plan, 0.4 mm by 0.5 mm: the block with the grille edge ahead and the handle bar across.",
+            "de": "Seite, 0,4 mm auf 0,6 mm auf Papier: ein stehender Block mit dem Griff als Stummel obenauf und dem dunklen Gitter als Vorderkante. Vorderansicht, 0,5 mm auf 0,6 mm: der Block mit gefasten Schultern, der Griff darüber, das Gitter als ein dunkles Feld. Grundriss, 0,4 mm auf 0,5 mm: der Block mit der Gitterkante vorn und dem Griffbalken quer."
+          },
+          "retained": {
+            "en": "Height 0.31 m with the handle, block 0.19 x 0.23 m and 0.272 m high, the chamfered shoulders of the front view, the dark outlet grille.",
+            "de": "Höhe 0,31 m mit Griff, Block 0,19 x 0,23 m und 0,272 m hoch, die gefasten Schultern der Vorderansicht, das dunkle Auslassgitter."
+          },
+          "merged": {
+            "en": "Casing, top cover, intake panel, control dial and feet are one block; the grille is one field 34 mm deep in the side view instead of its 4 mm proud edge.",
+            "de": "Gehäuse, Deckel, Ansaugblende, Drehknopf und Füße sind ein Block; das Gitter ist in der Seitenansicht ein 34 mm tiefes Feld statt seiner 4 mm vorstehenden Kante."
+          },
+          "omitted": {
+            "en": "Grille bars, intake slots, dial, feet, cable and the fan behind the grille.",
+            "de": "Gitterstäbe, Ansaugschlitze, Drehknopf, Füße, Kabel und der Lüfter hinter dem Gitter."
+          },
+          "thinElements": {
+            "en": "The grille edge is widened from 4 mm to a 34 mm field (0.07 mm) so it prints with its 0.18 mm line; the handle stub is 75 mm wide (0.15 mm).",
+            "de": "Die Gitterkante ist von 4 mm auf ein 34 mm tiefes Feld (0,07 mm) verbreitert, damit sie mit ihrer Linie von 0,18 mm druckt; der Griffstummel ist 75 mm breit (0,15 mm)."
+          },
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {
+            "en": "Block 0.78, handle 0.75, grille 0.2; one body pen of 0.18 mm.",
+            "de": "Block 0,78, Griff 0,75, Gitter 0,2; ein Körperstift von 0,18 mm."
+          },
+          "overlays": {
+            "en": "The block lists casing, top cover, intake, control and feet as merged regions; the grille field draws the grille region.",
+            "de": "Der Block führt Gehäuse, Deckel, Ansaugung, Bedienung und Füße als zusammengeführte Regionen; das Gitterfeld zeichnet die Region Gitter."
           }
-        ]
+        }
       }
     },
     "symbols": [],

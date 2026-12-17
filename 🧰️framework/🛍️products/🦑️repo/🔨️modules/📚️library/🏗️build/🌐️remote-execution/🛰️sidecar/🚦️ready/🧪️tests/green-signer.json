@@ -1,0 +1,6 @@
+[
+ {"green":true,"exit":1,"tail":["[green] this machine holds no fleet identity key to sign the receipt"],"defer":true},
+ {"green":false,"exit":1,"tail":["this machine holds no fleet identity key to sign the receipt"],"defer":false},
+ {"green":true,"exit":0,"tail":["this machine holds no fleet identity key to sign the receipt"],"defer":false},
+ {"green":true,"exit":1,"tail":["payload is not present"],"defer":false}
+]

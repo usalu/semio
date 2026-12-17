@@ -15,6 +15,7 @@ import { exportSqliteDatabase,importSqliteDatabase } from "@semio-tech/framework
 test("Native JSON resource admission uses the canonical owned Binary64 domain",async()=>{
   const fixture=JSON.parse(await Bun.file(new URL("../../../../📝️text/📸️snapshot/🪪️native-json/🖼️resource/🧪️tests/🧫️fixtures/🔣️.json",import.meta.url)).text());
   expect(parsePdfImage(pdfImageFromNativeJson(fixture.image)).decode).toEqual([{bits:0n},{bits:0x3ff0000000000000n}]);
+  expect(pdfImageFromNativeJson(fixture.image).body).toEqual({kind:"samples",packed:[0]});
   expect(parsePdfExtGState(pdfStateFromNativeJson(fixture.state)).lineWidth).toEqual({bits:0x3ff0000000000000n});
   expect(parsePdfFormXObject(pdfFormFromNativeJson(fixture.form)).bbox[2]).toEqual({bits:0x3ff0000000000000n});
   const shading=parsePdfShading(pdfShadingFromNativeJson(fixture.shading));if(shading.kind.kind!=="axial")throw new Error("Fixture shading");expect(shading.kind.coords[2]).toEqual({bits:0x3ff0000000000000n});

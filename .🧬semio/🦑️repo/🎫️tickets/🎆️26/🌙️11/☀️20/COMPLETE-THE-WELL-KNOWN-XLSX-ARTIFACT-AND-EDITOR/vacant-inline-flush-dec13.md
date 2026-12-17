@@ -1,0 +1,9 @@
+# Vacant Scalar Through Sparse Row Flush
+
+The isolated composition carries existing-row inline, numeric and error cells from the original site scanner and witness through the composed paid cell author, Store writer, authenticated backlog handoff, staged backlog, `SparseWorksheetFlush`, and staged sparse merge. The fixture mounts the native original-vector transfer methods and backing allocator. The flush owns the sealed backlog, binds the original row and private child vector, installs the resulting vector, and drains both child owners before releasing its header.
+
+Six mounted tests pass. Each existing-row scalar case checks that a foreign private vector is rejected, every underfunded flush action leaves Work untouched, installation is not visible on its producing action, and the original A4, foreign sibling and G4 remain in order around D4. The independent openpyxl oracle reopens three in-memory workbooks constructed from the actual Rust-emitted flushed row XML and confirms D4's string, numeric or error value and type; XML parsing also confirms sibling order. Boolean, Empty and cancelled-writer regression cases remain in the mounted suite.
+
+The private vector is constructed by the fixture and is passed directly to the real staged flush; the authenticated worksheet-copy adapter, page allocator, Store effect and retirement dispatcher are modeled or outside this test. The XML serializer and workbook package are fixture code, and the registered Store transaction, native serializer, final worksheet publication, undo and platform acceptance remain unverified. The small fixture compiled through the managed Rust wrapper with the capacity governor disabled following the previously reported corrupt scheduler journal. No shared authored product files were changed.
+
+Fixture: `🗑️generated/store-array-vacant-inline-flush/`. The retained preparation and independent oracle scripts are `vacant-inline-flush-prepare.py` and `vacant-inline-flush-oracle.py`.

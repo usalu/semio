@@ -41,11 +41,21 @@ Decision by consumers, every pair diffed; originals in `🗑️generated/sonnet-
 
 Not decided by test: the react tests are not `test-file` cases; the combined rerun covers deferred-payload, zip-reopen, model-batch, dwg-format, style-paint (see end of report).
 
-## 5. Reds for the modelling lanes
+## 5. Reds for the modelling lanes (✗)
 
-None proven yet. `beach-volleyball-court` (model-catalog shard 4) reported `red` once, no message in the log: to be repeated alone (see the serial rerun).
+- ✗ `slope-cantilever-house` (Fable houses), unit red in model-catalog shard-38, reproduced alone (`unitFindings`, probe `🧰️sonnet-suites-2/unit-findings.ts`, `ASSETS=… bun`): six findings, all one cause, the body scene does not match `dimensions`. Rows: `bounds pose:self-weight 1:50, 1:100, 1:200, 1:500: body scene misses dimensions by -28.3 % / -12.1 % / -39.1 %`; `bounds slope-cantilever-house: default pose self-weight misses dimensions by -28.3 % / -12.1 % / -39.1 % (best pose self-weight, miss 4.89)`; `presentation pose self-weight misses the dimensions`. The check CLI on the asset is `✓`; the silhouette gates pass; the declared `dimensions` (width, height, depth) are larger than the posed body scene on every axis.
+- ✗ `stacked-box-house` (Fable houses), same unit and same cause: `1:50 -28.9 % / -7.3 % / -30.3 %`, `1:100, 1:200, 1:500 -14.8 % / -7.3 % / -30.3 %`, default pose `-28.9 % / -7.3 % / -30.3 % (miss 3.78)`, `presentation pose self-weight misses the dimensions`. Check CLI `✓`.
+- ✗ `fig-tree` (Fable trees): in shard-38 the unit `fig-tree` ran 10 minutes without output and the runner ended the case ("no progress for 10 min", host exit 124); once it reported `not-run`. The unit is too slow under load (or hangs); not diagnosed further.
+- `beach-volleyball-court` reported `red` once in the earlier shard-4 run (no message kept). Shard 4 not yet green in a repeat run; see the table.
 
 ## 6. Infrastructure observed
 
-- Live-tree promotion failed once with "promotion module: single-flight exports missing" (`🏛️sealed/🚦️trampoline` expects `claimBackgroundPromotionV1` in `📤️promotion`, which then had no export; the exports are present again) and the run used the last sealed snapshot: results of that run discarded, rerun.
-- 24 model-catalog shards and 7 silhouette shards failed with `ResourceLoanDeadlineExhausted`, `not-run` units (a resource fault, never a pass) or host exit 124: contention of this lane's three concurrent runs plus other agents. Rerun serially.
+- Live-tree promotion failed once ("promotion module: single-flight exports missing", trampoline ahead of `📤️promotion`); that run used the last sealed snapshot and was discarded. Another run died with `optionalModuleSpecifiersV1` not exported by `🔎️module-references` (framework in flux): rerun fine.
+- Stale reset files came back at 06:06/06:07 on 2026-12-14: `🧊️catalog-silhouette/🐍️.py` and `🔍️oracles/`, and in `🎭️style-paint` `🧰️shapely-dots.py`, `📕️pdf-pattern.py`, `📕️pdf-reference.py` (taxonomy and contract breach, red until removed). Removed again each time (2 occurrences).
+- Many long shards failed with `ResourceLoanDeadlineExhausted`, host exit 124 or `not-run` units: contention (three parallel lanes of mine plus other agents). `not-run` is a resource fault, never a pass. The last unit of shard 1, `vacuum-cleaner` (clip `run-and-park` of 22501 frames, 4.6 GB estimated peak), faults repeatedly (disk room after other lanes' reservations or code change during the run: not diagnosed, the ledger of that run was not written).
+- `everyPose` of `🧫️fixtures/🧊️catalog-silhouette/🔣️.json` is co-maintained by the tree and people lanes; I added 14 plants/trees (cherry-laurel, common-ash, common-reed, hawthorn, horse-chestnut, italian-cypress, japanese-cherry, lombardy-poplar, norway-spruce, pampas-grass, privet-hedge, red-oak, shrub-rose, tulip-tree) so the list equals the probe (90 assets). It will need the same upkeep whenever an asset gains a `body` shape.
+
+## 7. State at the end of this report
+
+- model-catalog quick: pass. catalog-silhouette quick: pass (90-asset list). style-paint, moment-balance, style-*: pass.
+- Long shards: serial rerun with `run-serial3.sh` still running when written; results in `🗑️generated/sonnet-suites-2/serial3/l.index` (exit 0 is pass). Not yet confirmed green: model-catalog shards 1 to 11, 13, 27, 28, 33 to 38 and silhouette shards 15, 21 (resource faults except as listed in section 5). All other shards passed in the earlier parallel pass but model-catalog shard membership was re-dealt (79 to 38 folders), so shards 12, 14 to 26, 29 to 32 passed in the new numbering in the serial pass of 2026-12-14.

@@ -87,13 +87,24 @@ export function emitUnitEventV1(root:string,event:Omit<UnitEventV1,"version"|"at
  try{const directory=ensure(join(root,layout.events)),file=join(directory,event.lane+".jsonl");appendFileSync(file,JSON.stringify({version:1,atMs:Date.now(),pid:process.pid,...event})+"\n");}catch{}
 }
 
-/** 🔬️ The portable text behind the digests of one lookup, recorded only when `SEMIO_UNIT_CACHE_TRACE_KEYS` is set: the normalized arguments, the observed environment and the platform identity, so the keys of one crate on two machines can be diffed by value (see {@link traceDifferencesV1}). */
-export type UnitTraceV1={args:string[];environment:Array<[string,string]>;platform?:string};
+/** 🔬️ The portable arguments, observed environment names and platform of an opt-in lookup trace. */
+export type UnitTraceV1={args:string[];environment:string[];platform?:string};
+
+/** 🧾️ Projects key inputs into a trace without recording environment values. */
+export function unitTraceV1(args:readonly string[],environment:readonly (readonly [string,string])[],platform?:string):UnitTraceV1{
+ return {args:[...args],environment:environment.map(([name])=>name),...(platform===undefined?{}:{platform})};
+}
+
+function validTraceV1(trace:unknown):trace is UnitTraceV1{
+ if(trace===null||typeof trace!=="object"||Array.isArray(trace))return false;
+ const row=trace as Record<string,unknown>;
+ return Object.keys(row).every(key=>["args","environment","platform"].includes(key))&&Array.isArray(row.args)&&row.args.every(value=>typeof value==="string")&&Array.isArray(row.environment)&&row.environment.every(value=>typeof value==="string")&&(row.platform===undefined||typeof row.platform==="string");
+}
 
 /** 🔬️ What the traced keys of one crate do not share: every argument and every environment entry that is absent from at least one key, with the number of keys it is in. */
 export function traceDifferencesV1(rows:readonly Readonly<{trace?:UnitTraceV1}>[]):{keys:number;arguments:Array<{text:string;in:number}>;environment:Array<{text:string;in:number}>;platform:string[]}{
  const traced=rows.map(row=>row.trace).filter((trace):trace is UnitTraceV1=>trace!==undefined),count=(lists:string[][])=>{const found=new Map<string,number>();for(const list of lists)for(const text of new Set(list))found.set(text,(found.get(text)??0)+1);return[...found].filter(([,seen])=>seen<lists.length).map(([text,seen])=>({text,in:seen})).sort((left,right)=>left.text.localeCompare(right.text));};
- return{keys:traced.length,arguments:count(traced.map(trace=>trace.args)),environment:count(traced.map(trace=>trace.environment.map(([name,value])=>name+"="+value))),platform:[...new Set(traced.map(trace=>trace.platform).filter((text):text is string=>text!==undefined))]};
+ return{keys:traced.length,arguments:count(traced.map(trace=>trace.args)),environment:count(traced.map(trace=>trace.environment)),platform:[...new Set(traced.map(trace=>trace.platform).filter((text):text is string=>text!==undefined))]};
 }
 
 /** 🔎️ One unit lookup with the named components of its key (`Lookup` in the schema). */
@@ -136,7 +147,7 @@ export function readLookupsV1(root:string,sinceMs=0):UnitLookupV1[]{
  const rows:UnitLookupV1[]=[];
  for(const file of[...lookupFiles(root)].reverse()){
   let text:string;try{text=readFileSync(file,"utf8");}catch{continue;}
-  for(const line of text.split("\n")){if(!line)continue;try{const row=JSON.parse(line) as UnitLookupV1;if(row.version===1&&row.atMs>=sinceMs&&typeof row.crate==="string"&&typeof row.key==="string"&&row.components!==null&&typeof row.components==="object")rows.push(row);}catch{}}
+  for(const line of text.split("\n")){if(!line)continue;try{const row=JSON.parse(line) as UnitLookupV1;if(row.version===1&&row.atMs>=sinceMs&&typeof row.crate==="string"&&typeof row.key==="string"&&row.components!==null&&typeof row.components==="object"&&(row.trace===undefined||validTraceV1(row.trace)))rows.push(row);}catch{}}
  }
  return rows;
 }

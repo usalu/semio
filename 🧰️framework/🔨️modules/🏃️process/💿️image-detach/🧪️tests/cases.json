@@ -1,0 +1,98 @@
+{
+  "cases": [
+    {
+      "name": "owned mount",
+      "image": "/image",
+      "mount": "/mount",
+      "force": "never",
+      "present": true,
+      "owners": 0,
+      "expected": [
+        "detach"
+      ],
+      "detached": true
+    },
+    {
+      "name": "safe force",
+      "image": "/image",
+      "mount": "/mount",
+      "force": "direct",
+      "present": true,
+      "owners": 0,
+      "expected": [
+        "census",
+        "force"
+      ],
+      "detached": true
+    },
+    {
+      "name": "live reader",
+      "image": "/image",
+      "mount": "/mount",
+      "force": "direct",
+      "present": true,
+      "owners": 1,
+      "expected": [
+        "census"
+      ],
+      "detached": false
+    },
+    {
+      "name": "foreign mount",
+      "image": "/different",
+      "mount": "/mount",
+      "force": "never",
+      "present": true,
+      "owners": 0,
+      "expected": [],
+      "detached": false
+    },
+    {
+      "name": "already free",
+      "image": "/image",
+      "mount": "/mount",
+      "force": "never",
+      "present": false,
+      "owners": 0,
+      "expected": [],
+      "detached": true
+    }
+  ],
+  "protectedOwner": [
+    {
+      "binding": "issued",
+      "image": "/image",
+      "mount": "/mount",
+      "force": "never",
+      "allowed": true
+    },
+    {
+      "binding": "issued",
+      "image": "/wrong",
+      "mount": "/mount",
+      "force": "never",
+      "allowed": false
+    },
+    {
+      "binding": "issued",
+      "image": "/image",
+      "mount": "/wrong",
+      "force": "never",
+      "allowed": false
+    },
+    {
+      "binding": "issued",
+      "image": "/image",
+      "mount": "/mount",
+      "force": "direct",
+      "allowed": false
+    },
+    {
+      "binding": "forged",
+      "image": "/image",
+      "mount": "/mount",
+      "force": "never",
+      "allowed": false
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🦀️.rs
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🦀️.rs
+@@ -11,7 +11,7 @@
+ 
+ /// 🧾️ One published binary: the members of `Record` and the directory that holds it.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+-pub struct Record { pub target: String, pub sha256: String, pub bytes: u64, pub source_digest: Option<String>, pub generation: Option<String>, pub published_ms: u64, pub publisher: String, pub directory: PathBuf, pub promoted: bool }
++pub struct Record { pub target: String, pub sha256: String, pub bytes: u64, pub source_digest: Option<String>, pub generation: Option<String>, pub published_ms: u64, pub publisher: String, pub directory: PathBuf }
+ 
+ /// 🧮️ The verdict of the upgrade rule.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+@@ -29,50 +29,6 @@
+     let schema = json!({"definitions": ROOT["definitions"], "$ref": "#/definitions/Record"});
+     OwnedJsonSchemaValidator::compile(&schema.to_string()).expect("native publication record schema")
+ });
+-
+-static PROMOTION: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
+-    let schema = json!({"definitions": ROOT["definitions"], "$ref": "#/definitions/Promotion"});
+-    OwnedJsonSchemaValidator::compile(&schema.to_string()).expect("native promotion schema")
+-});
+-
+-/// 🏷️ The proof of a promotion marker (`Promotion` of the schema, twin of `nativePromotionProofV1`): sha256 of the proof prefix, target, sha256, source digest (empty when none), flight and promotion time joined by NUL.
+-/// @see ../../🧪️tests/🧫️fixtures/🔣️.json `proof`
+-pub fn promotion_proof(target: &str, sha256: &str, source_digest: Option<&str>, flight: &str, promoted_ms: u64) -> String {
+-    let prefix = ROOT["definitions"]["Publication"]["const"]["promotion"]["proofPrefix"].as_str().expect("promotion proof prefix");
+-    sha256_hex(format!("{prefix}\0{target}\0{sha256}\0{}\0{flight}\0{promoted_ms}", source_digest.unwrap_or("")).as_bytes())
+-}
+-
+-/// 🏅️ Whether `marker` promotes `record` (twin of `nativePromotionHoldsV1`): a marker of the shape of `Promotion` that names the target, sha256 and source digest of the record and carries the proof of its fields.
+-/// @see ../../🧪️tests/🧫️fixtures/🔣️.json `promotion`
+-pub fn promotion_holds(record: &Record, marker: &Value) -> bool {
+-    if !marker.is_object() || PROMOTION.validate_json(&marker.to_string()).is_err() { return false; }
+-    let source = marker["sourceDigest"].as_str();
+-    marker["target"] == record.target.as_str() && marker["sha256"] == record.sha256.as_str() && source == record.source_digest.as_deref()
+-        && marker["proof"].as_str() == Some(promotion_proof(&record.target, &record.sha256, source, marker["flight"].as_str().unwrap_or(""), marker["promotedAtMs"].as_u64().unwrap_or(0)).as_str())
+-}
+-
+-fn marker_of(directory: &Path) -> Value {
+-    let limit = ROOT["definitions"]["Publication"]["const"]["promotion"]["maximumBytes"].as_u64().unwrap_or(0);
+-    let mut text = String::new();
+-    let read = fs::File::open(directory.join(policy_promotion_file())).and_then(|file| file.take(limit.saturating_add(1)).read_to_string(&mut text));
+-    if read.is_err() || text.len() as u64 > limit { return Value::Null; }
+-    serde_json::from_str(&text).unwrap_or(Value::Null)
+-}
+-
+-fn policy_promotion_file() -> String { ROOT["definitions"]["Publication"]["const"]["promotion"]["file"].as_str().expect("promotion file").to_owned() }
+-
+-/// 🚀️ The verb of a landed flight (twin of `promoteNativeV1`): writes the marker of the binary `sha256` (default the newest record) of `target` into its record directory by a rename; `Ok(false)` when it was promoted already.
+-pub fn promote(store: &Path, target: &str, sha256: Option<&str>, flight: &str, now: u64) -> Result<bool, String> {
+-    if flight.is_empty() || flight.len() > 128 { return Err("a promotion names its flight".to_owned()); }
+-    let held = records(store, target);
+-    let record = match sha256 { None => held.first(), Some(wanted) => held.iter().find(|record| record.sha256 == wanted) }.ok_or_else(|| format!("no published native binary of {target}"))?;
+-    if record.promoted { return Ok(false); }
+-    let proof = promotion_proof(target, &record.sha256, record.source_digest.as_deref(), flight, now);
+-    let marker = json!({"version": 1, "target": target, "sha256": record.sha256, "sourceDigest": record.source_digest, "flight": flight, "promotedAtMs": now, "proof": proof});
+-    let (file, part) = (record.directory.join(policy_promotion_file()), record.directory.join(format!("{}.{}.tmp", policy_promotion_file(), std::process::id())));
+-    fs::write(&part, format!("{marker}\n")).and_then(|()| fs::rename(&part, &file)).map_err(|error| { let _ = fs::remove_file(&part); format!("the promotion cannot be written: {error}") })?;
+-    Ok(true)
+-}
+ 
+ fn valid_target(target: &str) -> bool {
+     let Some((os, arch)) = target.split_once('-') else { return false };
+@@ -86,7 +42,7 @@
+     let digest = |key: &str| value[key].as_str().filter(|text| is_digest(text)).map(str::to_owned);
+     let optional = |key: &str| if value[key].is_null() { Some(None) } else { digest(key).map(Some) };
+     (value["version"] == 1).then_some(())?;
+-    Some(Record { target: value["target"].as_str()?.to_owned(), sha256: digest("sha256")?, bytes: value["bytes"].as_u64().filter(|bytes| *bytes > 0)?, source_digest: optional("sourceDigest")?, generation: optional("generation")?, published_ms: value["publishedAtMs"].as_u64().filter(|at| *at > 0)?, publisher: value["publisher"].as_str().filter(|text| !text.is_empty())?.to_owned(), directory, promoted: false })
++    Some(Record { target: value["target"].as_str()?.to_owned(), sha256: digest("sha256")?, bytes: value["bytes"].as_u64().filter(|bytes| *bytes > 0)?, source_digest: optional("sourceDigest")?, generation: optional("generation")?, published_ms: value["publishedAtMs"].as_u64().filter(|at| *at > 0)?, publisher: value["publisher"].as_str().filter(|text| !text.is_empty())?.to_owned(), directory })
+ }
+ 
+ /// 📖️ The records of `target` in the store, newest first (publication time, then sha256 ascending); a directory without a readable, oversized or malformed record is skipped, never trusted.
+@@ -102,8 +58,7 @@
+         fs::File::open(file).ok()?.take(limit.saturating_add(1)).read_to_string(&mut text).ok()?;
+         if text.len() as u64 > limit { return None; }
+         RECORD.validate_json(&text).ok()?;
+-        let mut record = parse(&serde_json::from_str(&text).ok()?, base.join(&name))?;
+-        record.promoted = promotion_holds(&record, &marker_of(&base.join(&name)));
++        let record = parse(&serde_json::from_str(&text).ok()?, base.join(&name))?;
+         (record.target == target).then_some(record)
+     }).collect();
+     found.sort_by(|left, right| right.published_ms.cmp(&left.published_ms).then_with(|| left.sha256.cmp(&right.sha256)));
+@@ -113,7 +68,7 @@
+ /// 🧮️ The upgrade rule (`Upgrade` of the schema, `UpgradeCase` of the fixture): of the records not older than the maximum age the newest wins; the installed binary is current when it has that sha256 or that source digest; else the baseline is the publication time of the record that names the installed sha256, else the modification time of the installed file, and a newest record not after the baseline is current.
+ pub fn upgrade(records: &[Record], installed: &Installed, now: u64) -> Upgrade {
+     let age = policy_number("maximumAgeMilliseconds");
+-    let mut held: Vec<&Record> = records.iter().filter(|record| record.promoted && now.saturating_sub(record.published_ms) <= age).collect();
++    let mut held: Vec<&Record> = records.iter().filter(|record| now.saturating_sub(record.published_ms) <= age).collect();
+     held.sort_by(|left, right| right.published_ms.cmp(&left.published_ms).then_with(|| left.sha256.cmp(&right.sha256)));
+     let Some(top) = held.first() else { return Upgrade::Absent };
+     if installed.sha256.as_deref() == Some(&top.sha256) { return Upgrade::Current; }
+@@ -125,19 +80,6 @@
+     let baseline = records.iter().find(|record| installed.sha256.as_deref() == Some(&record.sha256)).map(|record| record.published_ms).or(installed.mtime_ms).unwrap_or(0);
+     if top.published_ms <= baseline { Upgrade::Current } else { Upgrade::Stage(top.sha256.clone()) }
+ }
+-
+-/// 🧯️ Why a running native daemon does not hand over to a newer published binary yet (`Hold` of the schema, twin of `nativeUpgradeHoldV1`): `rebaseline`, `dwell` or `quiet`, in this order; `None` lets the takeover proceed.
+-/// @see ../../🧪️tests/🧫️fixtures/🔣️.json `hold`
+-pub fn upgrade_hold(uptime_ms: u64, top_published_ms: u64, rebaselining: bool, now: u64) -> Option<&'static str> {
+-    if rebaselining { return Some("rebaseline"); }
+-    if uptime_ms < policy_number("takeoverDwellMilliseconds") { return Some("dwell"); }
+-    if now.saturating_sub(top_published_ms) < policy_number("takeoverQuietMilliseconds") { return Some("quiet"); }
+-    None
+-}
+-
+-/// 🐢️ How long a running daemon has run and whether its worktree is in a rebaseline, as the takeover hold needs it.
+-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+-pub struct Hold { pub uptime_ms: u64, pub rebaselining: bool }
+ 
+ /// 🔧️ The installed binary of `entry` as the rule needs it.
+ pub fn installed(entry: &Path) -> Installed {
+@@ -249,12 +191,11 @@
+ }
+ 
+ /// 🚚️ The upgrade of one machine: reads the records of the target, applies the rule and, when it says stage, checks the payload against its record (size and sha256), stages it (`stage`: fresh file, `check` must accept it, rename; the digest file names the sources it was built from, else the sha256) and refuses a binary whose self-check names other sources than its record. Resolves to the sha256 that was staged, `None` when nothing was due.
+-pub fn upgrade_from_store(entry: &Path, store: &Path, target: &str, now: u64, hold: Option<Hold>, check: &dyn Fn(&Path) -> Result<Option<String>, String>) -> Result<Option<String>, String> {
++pub fn upgrade_from_store(entry: &Path, store: &Path, target: &str, now: u64, check: &dyn Fn(&Path) -> Result<Option<String>, String>) -> Result<Option<String>, String> {
+     if !valid_target(target) { return Err("invalid native publication target".to_owned()); }
+     let held = records(store, target);
+     let Upgrade::Stage(sha) = upgrade(&held, &installed(entry), now) else { return Ok(None) };
+     let record = held.iter().find(|record| record.sha256 == sha).ok_or("the record vanished")?;
+-    if let Some(hold) = hold { if upgrade_hold(hold.uptime_ms, record.published_ms, hold.rebaselining, now).is_some() { return Ok(None); } }
+     let file = record.directory.join(binary_name());
+     let length = fs::metadata(&file).map_err(|error| format!("the published binary cannot be read: {error}"))?.len();
+     if length != record.bytes { return Err(format!("the published binary {} does not match its record", &sha[..12])); }

@@ -30,7 +30,7 @@ fn the_rust_evaluator_serves_the_install_class_like_the_shared_vectors() {
     let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
     for row in fixture["cases"].as_array().unwrap() {
         let ledger: Vec<Value> = row["grants"].as_array().unwrap().iter().enumerate().map(|(at, grant)| json!({"id": format!("grant{at}xxxxxxxx"), "operation": "command", "jobs": 1, "cpu": 1, "reservedMegabytes": grant["reservedMegabytes"], "admittedAtMs": NOW - fixture["grantAgeSeconds"].as_f64().unwrap() * 1000., "observedMegabytes": null, "pid": 1, "startMs": 1, "bootAtMs": 0})).collect();
-        let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": row["availableMegabytes"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760, "attachedImages": 0}), &ledger);
+        let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": row["availableMegabytes"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760}), &ledger);
         let evaluation = evaluate(&policy(), &host, &ledger, &queue(row), NOW, &|| false).expect("evaluation");
         let mut started: Vec<String> = evaluation["decisions"].as_array().unwrap().iter().filter(|decision| decision["verdict"] == "admit").map(|decision| decision["id"].as_str().unwrap().to_owned()).collect();
         started.sort();
@@ -68,7 +68,7 @@ fn an_install_request_becomes_top_and_nothing_else_changes() {
 fn a_loaded_host_cuts_an_ordinary_request_but_never_the_install_request() {
     let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
     let row = &fixture["loadCase"];
-    let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": row["cores"], "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": row["availableMegabytes"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": row["load"], "openFiles": 1000, "openFilesMaximum": 245760, "attachedImages": 0}), &[]);
+    let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": row["cores"], "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": row["availableMegabytes"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": row["load"], "openFiles": 1000, "openFilesMaximum": 245760}), &[]);
     let jobs = |install: bool| {
         let mut request = json!({"id": "x", "operation": "command", "priority": "batch", "minimumJobs": 1, "preferredJobs": row["jobs"], "fixedMegabytes": row["megabytes"], "perJobMegabytes": 0, "cpuPerJob": 1});
         if install { request["install"] = json!(true); }

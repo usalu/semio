@@ -1,0 +1,25 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/👷️worker/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/👷️worker/🟦️.ts
+@@ -8,7 +8,6 @@
+ import {awaitCheckoutRevisionV1,type CheckoutTestReplicaV1} from "../../🔬️checkout-test/🧭️replica/🟦️.ts";
+ import {createRemoteProgressV1,REMOTE_OPERATION_POLICY_V1 as policy,remoteOperationUsableMegabytesV1,remoteBudgetV1,remoteFaultLineV1,remoteFaultV1,remoteOperationProblemV1,remoteOperationTableV1,resolveRemoteOperationV1,type RemoteAdoptionV1,type RemoteFaultV1,type RemoteOperationRequestV1,type RemoteOperationResultV1,type RemoteOperationRowV1} from "../📐️policy/🟦️.ts";
+ import {machinePathV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+-import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
+ 
+ type Environment=Readonly<Record<string,string|undefined>>;
+ type Streams=Readonly<{exitCode:number;stdout:Uint8Array;stderr:Uint8Array}>;
+@@ -87,11 +86,11 @@
+      if(streams.exitCode!==0)fault=remoteFaultV1("failed",{operation:id,code:streams.exitCode,tail:(err||out).slice(-300)});
+      else if(nativeDirectory&&request.nativeSource){
+       try{
+-       const read=(name:string)=>{const path=join(nativeDirectory,name),info=lstatSync(path);if(!info.isFile()||info.isSymbolicLink()||info.nlink!==1||info.size>policy.limits.maximumResultBytes)throw refuseBuildV1("invalid","remote-execution.bounded-owned-native-result-required");return readFileSync(path,"utf8");};
++       const read=(name:string)=>{const path=join(nativeDirectory,name),info=lstatSync(path);if(!info.isFile()||info.isSymbolicLink()||info.nlink!==1||info.size>policy.limits.maximumResultBytes)throw Error("bounded owned native result required");return readFileSync(path,"utf8");};
+        const raw=read("result.json"),parsed=JSON.parse(raw),evidence=JSON.parse(read("snapshot-native-"+request.nonce+".json")),terminal=JSON.parse(read("snapshot-terminal-"+request.nonce+".json"));
+-       if(JSON.stringify(parsed,null,2)!==raw||JSON.stringify(parsed).length>limit*8||remoteOperationProblemV1("NativeSourceEvidence",evidence)||evidence.platform!==process.platform||evidence.arch!==process.arch||JSON.stringify(evidence.terminal)!==JSON.stringify(terminal))throw refuseBuildV1("invalid","remote-execution.exact-native-result-and-terminal-required");
++       if(JSON.stringify(parsed,null,2)!==raw||JSON.stringify(parsed).length>limit*8||remoteOperationProblemV1("NativeSourceEvidence",evidence)||evidence.platform!==process.platform||evidence.arch!==process.arch||JSON.stringify(evidence.terminal)!==JSON.stringify(terminal))throw Error("exact native result and terminal required");
+        const {admitNativeSourceEvidenceV1}=await import("../🧾️native-source/🟦️.ts");nativeEvidence=admitNativeSourceEvidenceV1({request:request.nativeSource,nonce:request.nonce,file:nativeFile!,before:evidence.source,after:evidence.source,actual:{platform:process.platform,arch:process.arch},terminal,result:raw,status:streams.exitCode});
+-       const {nativeSourceSignatureTextV1}=await import("../🧾️native-source/🔏️signature/🟦️.ts"),text=nativeSourceSignatureTextV1(input.replica.origin,id,nativeEvidence),signed=nativeSigner?.(text);if(!signed||signed.origin!==input.replica.origin)throw refuseBuildV1("invalid","remote-execution.original-worker-signature-required");nativeSignature=signed.signature;result=parsed;
++       const {nativeSourceSignatureTextV1}=await import("../🧾️native-source/🔏️signature/🟦️.ts"),text=nativeSourceSignatureTextV1(input.replica.origin,id,nativeEvidence),signed=nativeSigner?.(text);if(!signed||signed.origin!==input.replica.origin)throw Error("Original worker signature required");nativeSignature=signed.signature;result=parsed;
+       }catch{fault=remoteFaultV1("failed",{operation:id,code:1,tail:"native held source evidence unavailable"});}
+       finally{rmSync(nativeDirectory,{recursive:true,force:true});}
+      }

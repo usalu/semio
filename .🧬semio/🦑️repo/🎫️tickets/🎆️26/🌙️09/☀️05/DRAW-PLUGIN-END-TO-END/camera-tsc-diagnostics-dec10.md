@@ -1,0 +1,14 @@
+# Camera Lifetime TypeScript Diagnostics
+
+The 19:04 compiler log reports unrelated existing errors in addition to the camera test fixture. Current live source was inspected at 19:07; no production files were changed.
+
+- `🏛️ShellHost/📋️panel-hosting/🟦️.tsx:13` passes `utilityRegisterCell` and `toolRegisterRef` to `useModeWindows`, whose parameter and Pick at `🟠️mode-windows/🟦️.tsx:40` include neither and whose body does not use either. Remove the two obsolete call arguments; register ownership remains in `🎮️focus-and-input/⌨️registers-and-context-menu/🟦️.tsx`.
+- `🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts:59` reads `undeclared.message`, but `🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx:795` returns only code and params. `faultRefusalDetailV1` accepts an undefined message; pass undefined while retaining the existing localized notice and code.
+- `🛠️ShellHelpers/🎛️command-registry/🟦️.tsx` imports IconName from ui-react (assets), but framework CommandDefinition uses a schema IconName. `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🖼️icons/🟦️.ts:3953` defines 291 IDs whereas schema projection `🧰️framework/🔨️modules/🧬️schema/📽️projection/🎟️rows-h-t/🦀️.rs:53` enumerates 250, a strict subset; 41 IDs including presentation, table and anchor are missing. Align the schema and generated assets from a single authoritative roster and regenerate dependent projections; casts conceal the defect.
+- `📐️Canvas2dHost/🧪️tests/🖱️input-contract/🟦️.tsx:31` also asserts `{id}[]` as `ActionDefinition[]` although required label, kind, iconId, args and other fields are absent. Give test actions valid required data.
+
+## Icon Source And Generation
+
+The authored SVG catalog under `🧰️framework/🔨️modules/🖼️assets/🔣️icons/` is collected by `🏗️builder/📽️projection/🟦️.ts`. Its documented target is `repo run @semio-tech/assets:build`, emitting the TS catalog and Rust enum. Rust schema `🔣️icons/🧬️schema/🦀️.rs` imports that enum. The framework TypeScript contract is independently emitted from the static metadata row `🧰️framework/🔨️modules/🧬️schema/📽️projection/🎟️rows-h-t/🦀️.rs:53` by `repo run @semio-tech/framework-rs:generate`, as documented by `📽️projection/🦀️.rs`. The separate `@semio-tech/framework-schema:generate` target emits only entity-kinds. Neither existing generator updates the stale static row from the icon roster, so rerunning codegen alone cannot repair the discrepancy.
+
+The Raster ticket `RASTER-PLUGIN-END-TO-END/raster-icon-catalog-fix-2026-12-06.md` explicitly records adding the exact 41 missing assets and regenerating all asset languages; it does not mention framework schema metadata. The row timestamp is Nov 27 and generated assets Dec 7; these timestamps alone do not rule out current concurrent work. No source was edited and no generator was run in this audit.

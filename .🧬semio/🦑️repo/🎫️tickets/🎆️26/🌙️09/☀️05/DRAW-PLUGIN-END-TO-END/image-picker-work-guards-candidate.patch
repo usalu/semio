@@ -1,0 +1,24 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📤️picker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📤️picker.rs
+@@ -41,7 +41,7 @@
+     let quote = RetainedCloneProgress { copied_items: 1, copied_bytes: PUBLIC_CAPACITY, retained_capacity_bytes: PUBLIC_CAPACITY,
+         released_bytes: release, ..Default::default() };
+     let grant = cx.retained_grant();
+-    if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 || grant.maximum_depth < 2 || !quote.fits(grant) { return Ok(false); }
++    if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() < semio_plugin_decl_media::original_media::RawMediaIntent::ISSUE_WORK.saturating_add(3) || grant.maximum_depth < 2 || !quote.fits(grant) { return Ok(false); }
+     let mut public = None;
+     let mut discard = false;
+     cx.with_retained_loan(semio_framework_value::RetainedCloneGrant {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧾️picker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧾️picker.rs
+@@ -217,6 +217,10 @@
+             matches!(last.result, ResultCode::Accepted | ResultCode::Refused))
+         {
+             return Ok(reject(ResultCode::Stale));
++        }
++        if let Control::Begin { name, media_type } = control {
++            let Some(extra) = super::metadata::OriginalMediaMetadata::copy_work(name, media_type) else { return Ok(reject(ResultCode::Refused)); };
++            if cx.fuel_remaining() < OriginalMediaPickerIntent::<T>::ISSUE_WORK.saturating_add(extra).saturating_add(1) { return Ok(reject(ResultCode::Retry)); }
+         }
+         if !Self::pay_route(cx, phase == Phase::Cancel)? { return Ok(reject(ResultCode::Retry)); }
+         match control {

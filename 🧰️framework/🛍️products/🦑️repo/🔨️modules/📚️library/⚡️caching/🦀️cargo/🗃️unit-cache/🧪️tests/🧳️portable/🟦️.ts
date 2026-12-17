@@ -135,12 +135,12 @@ test("the skipped count is the sum of the reason files, so no skip is unrecorded
 });
 
 test("the traced keys of one crate name the argument and the environment entry that differ between them",()=>{
- const row=(remote:string,args:string[],environment:Array<[string,string]>,platform?:string):UnitLookupV1=>({version:1,atMs:1,lane:"d",pid:1,crate:"dep",key:remote,remote,outcome:"miss",components:{toolchain:"a",source:remote.slice(0,16).padEnd(16,"0"),"args.codegen":remote.slice(0,16).padEnd(16,"0")},trace:{args,environment,...platform===undefined?{}:{platform}}});
- const rows=[row("1".repeat(64),["--crate-name","dep","-C","metadata=aa"],[["SDKROOT","⟨sdk⟩MacOSX15.4.sdk"]],"p1"),row("2".repeat(64),["--crate-name","dep","-C","metadata=bb"],[["SDKROOT","⟨sdk⟩MacOSX14.5.sdk"]],"p2")];
+ const row=(remote:string,args:string[],environment:string[],platform?:string):UnitLookupV1=>({version:1,atMs:1,lane:"d",pid:1,crate:"dep",key:remote,remote,outcome:"miss",components:{toolchain:"a",source:remote.slice(0,16).padEnd(16,"0"),"args.codegen":remote.slice(0,16).padEnd(16,"0")},trace:{args,environment,...platform===undefined?{}:{platform}}});
+ const rows=[row("1".repeat(64),["--crate-name","dep","-C","metadata=aa"],["SDKROOT","EXTRA"],"p1"),row("2".repeat(64),["--crate-name","dep","-C","metadata=bb"],["SDKROOT"],"p2")];
  const difference=traceDifferencesV1(rows);
  expect(difference.keys).toBe(2);
  expect(difference.arguments).toEqual([{text:"metadata=aa",in:1},{text:"metadata=bb",in:1}]);
- expect(difference.environment).toEqual([{text:"SDKROOT=⟨sdk⟩MacOSX14.5.sdk",in:1},{text:"SDKROOT=⟨sdk⟩MacOSX15.4.sdk",in:1}]);
+ expect(difference.environment).toEqual([{text:"EXTRA",in:1}]);
  expect(difference.platform).toEqual(["p1","p2"]);
  const report=churnReportV1(rows);
  expect(report.perCrate[0]!.trace?.arguments).toHaveLength(2);

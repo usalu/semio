@@ -961,6 +961,19 @@ if (-not $SkipRepoBootstrap -and $env:SKIP_REPO_BOOTSTRAP -ne "1") {
             $bootstrapRepo = $null
         }
     }
+    $publishedLauncher = Join-Path $script:LauncherBin "repo.exe"
+    if ((Test-Path -LiteralPath $publishedLauncher -PathType Leaf) -and ((& $nodePath $verifier --launcher $publishedLauncher) -eq "stale")) {
+        Write-Step "Refreshing the published native repo launcher for this checkout."
+        $parkedLauncher = $publishedLauncher + ".stale"
+        Move-Item -LiteralPath $publishedLauncher -Destination $parkedLauncher -Force
+        try {
+            Install-LauncherSeed -RepoRoot $repoRoot -Target $script:LauncherBin
+            Remove-Item -LiteralPath $parkedLauncher -Force -ErrorAction SilentlyContinue
+        } catch {
+            Move-Item -LiteralPath $parkedLauncher -Destination $publishedLauncher -Force
+            throw
+        }
+    }
     Stop-RepoPythonProcesses -RepoRoot $repoRoot -Consent:$StopRepoPython
     $cold = [string]::IsNullOrEmpty($bootstrapRepo)
     $seedDirectory = $null

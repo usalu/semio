@@ -1,0 +1,147 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
+@@ -477,6 +477,14 @@
+     }
+ 
+     pub fn status_with_decoded(&self, live_decoded: u64) -> protocol::DocumentArchiveLoadStatus {
++        self.status_with_decoded_scoped(live_decoded, true)
++    }
++
++    /// 📊️ Reports progress while optionally retaining fault custody in this owner.
++    /// 🪹️ Observes whether an uninstalled cold cancellation owns no terminal fault allocation.
++    pub fn cold_unbound_terminal_empty(&self) -> bool { self.terminal() && self.inputs_are_empty() && self.fault.capacity()==0 }
++
++    pub fn status_with_decoded_scoped(&self, live_decoded: u64, include_fault: bool) -> protocol::DocumentArchiveLoadStatus {
+         let decoded = live_decoded.max(self.replacement_decoded);
+         let state = match self.state {
+             ActiveDocumentArchiveLoadState::Pending => protocol::DocumentArchiveLoadState::Pending,
+@@ -485,7 +493,7 @@
+             ActiveDocumentArchiveLoadState::Cancelled => protocol::DocumentArchiveLoadState::Cancelled,
+             ActiveDocumentArchiveLoadState::Fault => protocol::DocumentArchiveLoadState::Fault,
+         };
+-        protocol::DocumentArchiveLoadStatus { operation: self.operation, state, completed: document_archive_load_completed(self.completed, self.fold.0, self.stage, self.members_done, decoded), total: self.total.saturating_add(self.fold.1).saturating_add(decoded), ahead: self.ahead, fault: reported_fault(self.state, &self.fault) }
++        protocol::DocumentArchiveLoadStatus { operation: self.operation, state, completed: document_archive_load_completed(self.completed, self.fold.0, self.stage, self.members_done, decoded), total: self.total.saturating_add(self.fold.1).saturating_add(decoded), ahead: self.ahead, fault: if include_fault { reported_fault(self.state, &self.fault) } else { Vec::new() } }
+     }
+ 
+     pub fn terminal(&self) -> bool {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🦠️envelope-jobs/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🦠️envelope-jobs/🦀️.rs
+@@ -95,9 +95,14 @@
+ 
+     /// 📊️ The status of one load, counting the records its awaited store replacement decoded so far: the replacement's own steps are what run through the long phase after the fold, and the load itself only observes them between its turns.
+     pub fn document_archive_status(&self, operation: u64) -> Option<protocol::DocumentArchiveLoadStatus> {
++        self.document_archive_status_scoped(operation, true)
++    }
++
++    /// 📊️ Reports progress without cloning a retained fault when requested.
++    pub fn document_archive_status_scoped(&self, operation: u64, include_fault: bool) -> Option<protocol::DocumentArchiveLoadStatus> {
+         let load = self.document_archive_loads.get(operation)?;
+         let live = load.replacement.and_then(|handle| self.store_replacement_jobs.get(handle.operation.0).filter(|job| job.operation == handle.operation && job.generation == handle.generation)).map_or(0, |job| job.decoded);
+-        Some(load.status_with_decoded(live))
++        Some(load.status_with_decoded_scoped(live, include_fault))
+     }
+ 
+     /// 🛑️ Cancels one running whole-document load together with the store replacement it awaits, in this one step, so no
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs
+@@ -468,9 +468,26 @@
+     async fn poll_document_archive_load(&mut self, operation: u64, _identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<protocol::DocumentArchiveLoadStatus, Fault> {
+         Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, format!("recursive document archive operation {operation} is unavailable for this app")))
+     }
++    /// 📊️ Implements a scoped poll for the resident archive owner.
++    async fn poll_document_archive_load_scoped(&mut self, operation: u64, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>, include_fault: bool) -> Result<protocol::DocumentArchiveLoadStatus, Fault> {
++        if !include_fault { return Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "cold scoped archive status is unavailable")); }
++        self.poll_document_archive_load(operation, identity, cx).await
++    }
++    /// 📊️ Polls while retaining terminal fault bytes for a paid transfer.
++    async fn poll_document_archive_load_cold(&mut self, operation: u64, _identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<protocol::DocumentArchiveLoadStatus, Fault> {
++        Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, format!("cold recursive document archive operation {operation} is unavailable for this app")))
++    }
+     /// 🛑️ Requests cancellation without releasing the retained archive owner.
+     fn cancel_document_archive_load(&mut self, _operation: u64) -> Result<(), Fault> {
+         Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "recursive document archive loading is unavailable for this app"))
++    }
++    /// 🪹️ Borrows the empty terminal fact without installing a cold Source binding.
++    fn cold_unbound_terminal_empty(&self, _operation: u64, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<bool>, semio_framework_job::OriginalTurnFailure> {
++        Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "cold terminal observation is unavailable").into())
++    }
++    /// 📤️ Transfers a terminal cold fault under the exact original Source.
++    fn take_cold_archive_fault(&mut self, _operation: u64, _output: &mut Option<Vec<u8>>, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
++        Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "cold archive fault transfer is unavailable").into())
+     }
+     /// 📨️ Releases one terminal archive operation after the caller consumed its status.
+     fn acknowledge_document_archive_load(&mut self, _operation: u64) -> Result<(), Fault> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+@@ -858,10 +858,18 @@
+     }
+ 
+     async fn poll_document_archive_load(&mut self, operation: u64, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<protocol::DocumentArchiveLoadStatus, Fault> {
++        self.poll_document_archive_load_scoped(operation, identity, cx, true).await
++    }
++
++    async fn poll_document_archive_load_cold(&mut self, operation: u64, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<protocol::DocumentArchiveLoadStatus, Fault> {
++        self.poll_document_archive_load_scoped(operation, identity, cx, false).await
++    }
++
++    async fn poll_document_archive_load_scoped(&mut self, operation: u64, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>, include_fault: bool) -> Result<protocol::DocumentArchiveLoadStatus, Fault> {
+         if self.ingest.document_archive_loads.get(operation).is_some_and(ActiveDocumentArchiveLoad::awaits_merge) {
+             self.command_ctx().merge_document_archive(operation, identity, cx).await?;
+         }
+-        let status = |app: &Self| app.ingest.document_archive_status(operation).ok_or_else(|| document_load_fault(DOCUMENT_LOAD_OPERATION_UNKNOWN_CODE, "recursive document archive authority changed before status publication"));
++        let status = |app: &Self| app.ingest.document_archive_status_scoped(operation, include_fault).ok_or_else(|| document_load_fault(DOCUMENT_LOAD_OPERATION_UNKNOWN_CODE, "recursive document archive authority changed before status publication"));
+         let seen = status(self)?;
+         if matches!(seen.state, protocol::DocumentArchiveLoadState::Pending | protocol::DocumentArchiveLoadState::Running) {
+             let live = self.ladder_ref().document_archive_load_is_live();
+@@ -879,6 +887,18 @@
+     }
+ 
+     fn cancel_document_archive_load(&mut self, operation: u64) -> Result<(), Fault> { self.ingest.cancel_document_archive_load(operation) }
++
++    fn cold_unbound_terminal_empty(&self, operation: u64, cx: &mut StepContext<'_>) -> Result<Option<bool>, OriginalTurnFailure> {
++        cx.original_source_parent()?;
++        let active=self.ingest.document_archive_loads.get(operation).ok_or_else(|| plugin_sdk_fault("cold archive operation is absent"))?;
++        if cx.retirement_should_yield() || cx.fuel_remaining()==0 { return Ok(None); }
++        cx.consume_fuel(1);Ok(Some(active.cold_unbound_terminal_empty()))
++    }
++
++    fn take_cold_archive_fault(&mut self, operation: u64, output: &mut Option<Vec<u8>>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        let active = self.ingest.document_archive_loads.get_mut(operation).ok_or_else(|| plugin_sdk_fault("cold archive operation is absent"))?;
++        active.take_cold_terminal_fault(operation, output, cx)
++    }
+ 
+     fn acknowledge_document_archive_load(&mut self, operation: u64) -> Result<(), Fault> { self.ingest.acknowledge_document_archive_load(operation) }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🦀️.rs
+@@ -226,15 +226,27 @@
+ /// 📊️ Advances one whole-document archive load for at most one poll wall and answers its status — the in-guest twin of
+ /// `AppCommand::PollDocumentArchiveLoad`.
+ pub async fn plugin_poll_document_archive_load<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32, operation: u64, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<protocol::DocumentArchiveLoadStatus, Fault> {
+-    plugin_poll_document_archive_load_now(runtime, instance_id, operation, identity, cx)
++    plugin_poll_document_archive_load_now(runtime, instance_id, operation, identity, cx, true)
+ }
+ /// 📊️ Polls under the caller’s existing original turn without retaining a future.
+-pub fn plugin_poll_document_archive_load_now<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32, operation: u64, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<protocol::DocumentArchiveLoadStatus, Fault> {
++pub fn plugin_poll_document_archive_load_now<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32, operation: u64, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>, include_fault: bool) -> Result<protocol::DocumentArchiveLoadStatus, Fault> {
+     let list = runtime.instances.try_borrow_mut().map_err(|_| plugin_internal_fault("runtime instance authority is busy"))?;
+     let cell = list.get(instance_id).ok_or_else(|| plugin_internal_fault(format!("unknown instance: {instance_id}")))?;
+     let mut instance = find_instance(&list, instance_id)?;
+     cell.note_instance_progress(semio_plugin_reactor_lifecycle::life_app_cell::InstanceProgressOwner::ArchiveLoadPoll);
+-    drive_self_waking_ready(instance.app.poll_document_archive_load(operation, identity, cx))
++    if include_fault { drive_self_waking_ready(instance.app.poll_document_archive_load(operation, identity, cx)) } else { drive_self_waking_ready(instance.app.poll_document_archive_load_cold(operation, identity, cx)) }
++}
++/// 🪹️ Observes an uninstalled cold terminal without changing its Active owner.
++pub fn plugin_cold_unbound_terminal_empty<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32, operation: u64, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<bool>, semio_framework_job::OriginalTurnFailure> {
++    let list=runtime.instances.try_borrow_mut().map_err(|_|plugin_internal_fault("runtime instance authority is busy"))?;
++    let instance=find_instance(&list,instance_id)?;
++    instance.app.cold_unbound_terminal_empty(operation,cx)
++}
++/// 📤️ Transfers a cold terminal fault from the exact resident owner.
++pub fn plugin_take_cold_archive_fault<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32, operation: u64, output: &mut Option<Vec<u8>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
++    let list = runtime.instances.try_borrow_mut().map_err(|_| plugin_internal_fault("runtime instance authority is busy"))?;
++    let mut instance = find_instance(&list, instance_id)?;
++    instance.app.take_cold_archive_fault(operation, output, cx)
+ }
+ /// 🛑️ Requests the cancellation of one running whole-document archive load — the in-guest twin of
+ /// `AppCommand::CancelDocumentArchiveLoad`; the load reaches `Cancelled` over later polls.

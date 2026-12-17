@@ -552,16 +552,8 @@ impl Hold {
 
 /// 💬️ Renders one catalogue message in one language; no language is assumed.
 pub fn text(language: &str, key: &str, variables: &[(&str, String)]) -> String {
-    let message = MESSAGES[key][language].as_str().unwrap_or_else(|| panic!("declared module hold message required: {key}"));
-    let (mut out, mut rest) = (String::new(), message);
-    while let Some(open) = rest.find('{') {
-        let close = rest[open..].find('}').map(|offset| open + offset).unwrap_or_else(|| panic!("unclosed variable in {key}"));
-        out.push_str(&rest[..open]);
-        out.push_str(&variables.iter().find(|(name, _)| *name == &rest[open + 1..close]).unwrap_or_else(|| panic!("module hold message variable missing: {}", &rest[open + 1..close])).1);
-        rest = &rest[close + 1..];
-    }
-    out.push_str(rest);
-    out
+    let shown: Vec<(&str, &str)> = variables.iter().map(|(name, value)| (*name, value.as_str())).collect();
+    semio_framework_runtime_language::render(MESSAGES[key][language].as_str(), key, &shown)
 }
 
 #[cfg(test)]

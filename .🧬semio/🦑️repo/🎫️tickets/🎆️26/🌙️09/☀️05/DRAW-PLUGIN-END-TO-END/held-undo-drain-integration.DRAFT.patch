@@ -1,0 +1,249 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/snapshot-blob-owner.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/snapshot-blob-owner.ts
+@@ -91,6 +91,13 @@
+   await actor.active.plan.accept(raw, signal);
+ }
+ 
++/** 🪪️ Captures one complete snapshot scope with its exact actor lifetime. */
++export function captureSnapshotBlobScopeV1(actorId: string): Readonly<{ signal: AbortSignal; current: () => boolean }> | undefined {
++  const scope = actors.get(actorId)?.active;
++  if (!scope?.current() || !scope.plan.complete()) return undefined;
++  return { signal: scope.abort.signal, current: scope.current };
++}
++
+ export function hasSnapshotBlobScope(actorId: string): boolean {
+   const actor = actors.get(actorId);
+   return actor?.active !== undefined && actor.current();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/blob-page-effect.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/blob-page-effect.ts
+@@ -5,7 +5,7 @@
+ import { browserBlobPageStore } from "../../../../../🏪️store/📦️blob/📄️pages/http.ts";
+ import { ARCHIVE_BLOB_PLAN_CAPABILITY, ARCHIVE_BLOB_PLAN_EXTENSION, beginArchiveBlobPlan } from "../../../../../📡️spr/🧵️channel/📦️archive/📦️portable/🗺️blob-plan/🟦️.ts";
+ 
+-import { SNAPSHOT_BLOB_PLAN_CAPABILITY, acceptSnapshotBlobPlan, hasSnapshotBlobScope, readSnapshotBlobPage, rememberSnapshotBlobRoots } from "./snapshot-blob-owner.ts";
++import { SNAPSHOT_BLOB_PLAN_CAPABILITY, acceptSnapshotBlobPlan, captureSnapshotBlobScopeV1, hasSnapshotBlobScope, readSnapshotBlobPage, rememberSnapshotBlobRoots } from "./snapshot-blob-owner.ts";
+ 
+ type EffectOwner = {
+   readonly controller: AbortController;
+@@ -139,7 +139,7 @@
+ }
+ 
+ /** 📬️ Returns a correlated completion to the poll-backed registry that issued the effect. */
+-export async function completeBlobPagePollEffect(actorId: string, effect: BlobEffect, signal: AbortSignal) {
++export async function completeBlobPagePollEffect(actorId: string, effect: BlobEffect, signal: AbortSignal, snapshotRead = false) {
+   const { req, params } = blobEffectValue(effect);
+   const plan = blobPlanCapability(effect);
+   if ((!plan && effect.tag !== "blob-write" && effect.tag !== "blob-load") || typeof req !== "bigint" || req <= 0n || req > 0xffffffffffffffffn) {
+@@ -159,7 +159,10 @@
+     } else {
+       const input = effect.tag === "blob-load" ? { hash: params?.hash } :
+         { bytes: boundedPack(params?.bytes, PAGED_BLOB_BYTES), mediaType: boundedPack(params?.mediaType, 128) };
+-      val = (await routeBlobPageHostEffect(actorId, effect.tag!, input, signal)).val;
++      if (snapshotRead && effect.tag === "blob-load") {
++        if (typeof params?.hash !== "string") throw new Error("Invalid original blob page read");
++        val = await readSnapshotBlobPage(actorId, params.hash, signal);
++      } else val = (await routeBlobPageHostEffect(actorId, effect.tag!, input, signal)).val;
+     }
+     return { kind: "completed" as const, payload: { req, outcome: { tag: "ok" as const, val: effect.tag === "blob-load" ? val : Array.from(val) } } };
+   } catch (error) {
+@@ -169,6 +172,21 @@
+     const fault = { origin: "os", severity: "error", code, message, retryable: false };
+     return { kind: "completed" as const, payload: { req, outcome: { tag: "fault" as const, val: Array.from(encodeFaultPack(fault)) } } };
+   }
++}
++
++/** 🪪️ Prepares only a completed snapshot scope, preserving archive-owner precedence. */
++export function prepareDrainSnapshotReadV1(actorId: string, effect: BlobEffect) {
++  if (effect.tag !== "blob-load") return undefined;
++  const owner = effectOwners.get(actorId);
++  if (owner?.current() && (owner.reader || owner.plan) && (!owner.reader?.complete() || !hasSnapshotBlobScope(actorId))) return undefined;
++  const lease = captureSnapshotBlobScopeV1(actorId);
++  if (!lease) return undefined;
++  return { lease, read: async (signal: AbortSignal) => {
++    if (!lease.current()) throw new Error("snapshot.scope.retired");
++    const completion = await completeBlobPagePollEffect(actorId, effect, signal, true);
++    if (!lease.current()) throw new Error("snapshot.scope.retired");
++    return completion;
++  } };
+ }
+ 
+ /** 🔄️ Settles archive planning and reads in emission order, retaining every unrelated turn effect. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔁️turn-settle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔁️turn-settle/🟦️.ts
+@@ -395,7 +395,7 @@
+  * the actor has nothing left to hand this turn. Accepted patches are acknowledged between turns to
+  * release bounded publication capacity. See {@link PLUGIN_UI_QUIESCENT_CONTINUATIONS} for the two
+  * outcomes of a publication-free streak. */
+-export async function settlePluginTurn(actorId: string, initial: WireTurnResult, lane: Lane, requiredSurfaceIds?: ReadonlySet<string>, acceptPatches?: (result: WireTurnResult) => readonly ShardEventEnvelope[] | PluginPatchAcceptance | Promise<readonly ShardEventEnvelope[] | PluginPatchAcceptance>, drainOperations = false, activation?: ShardActorActivationLease, call?: TypedOperationCall, requestedSurfaceIds?: ReadonlySet<string>, report?: (outcome: SettleOutcomeV1) => void, cancellation?: Readonly<{signal:AbortSignal;events:readonly ShardEventEnvelope[]}>): Promise<WireTurnResult> {
++export async function settlePluginTurn(actorId: string, initial: WireTurnResult, lane: Lane, requiredSurfaceIds?: ReadonlySet<string>, acceptPatches?: (result: WireTurnResult) => readonly ShardEventEnvelope[] | PluginPatchAcceptance | Promise<readonly ShardEventEnvelope[] | PluginPatchAcceptance>, drainOperations = false, activation?: ShardActorActivationLease, call?: TypedOperationCall, requestedSurfaceIds?: ReadonlySet<string>, report?: (outcome: SettleOutcomeV1) => void, cancellation?: Readonly<{signal:AbortSignal;events:readonly ShardEventEnvelope[]}>, park?: { parked: boolean; prepare(effect: WireVariant): (() => boolean) | undefined }): Promise<WireTurnResult> {
+   const results: WireTurnResult[] = [initial];
+   let cancellationSent=false;
+   const cancelled=()=>cancellation?.signal.aborted===true;
+@@ -405,13 +405,34 @@
+     deferredEvents = result.deferredEvents ?? deferredEvents;
+     activation?.assertActive();
+     retainTurnPresence(result);
++    let acceptedBeforePark: readonly ShardEventEnvelope[] | PluginPatchAcceptance | undefined;
++    if (park && !cancelled() && requiredSurfaceIds?.size === 0 && result.effects.length === 1 &&
++        result.uiPatches.length === 0 && !result.uiPatchReceipt && !result.lifecycleReceipt &&
++        (!result.commandIngress || result.commandIngress.tag === "idle") && deferredEvents === 0 &&
++        typedOperationAcknowledgements(result).length === 0) {
++      const start = park.prepare(result.effects[0]!);
++      if (start) {
++        acceptedBeforePark = await acceptPatches?.(result) ?? [];
++        const empty = isPluginPatchAcceptance(acceptedBeforePark)
++          ? acceptedBeforePark.acknowledgements.length === 0 && acceptedBeforePark.turns.length === 0
++          : acceptedBeforePark.length === 0;
++        if (empty) {
++          activation?.assertActive();
++          if (start()) {
++            park.parked = true;
++            results[results.length - 1] = { ...result, effects: [] };
++            return [];
++          }
++        }
++      }
++    }
+     const scoped = result.effects.length ? await settleScopedBlobPageReads(actorId, result.effects) : undefined;
+     if (scoped && scoped.effects !== result.effects) {
+       activation?.assertActive();
+       results[results.length - 1] = { ...result, effects: scoped.effects };
+     }
+     await call?.accept(scoped?.effects ?? result.effects);
+-    const accepted = await acceptPatches?.(result) ?? [];
++    const accepted = acceptedBeforePark ?? await acceptPatches?.(result) ?? [];
+     const acknowledgements = [...(scoped?.completions ?? []), ...typedOperationAcknowledgements(result)];
+     if (!isPluginPatchAcceptance(accepted)) return [...accepted, ...acknowledgements];
+     for (const turn of accepted.turns) {
+@@ -432,7 +453,7 @@
+   const owed = () => !cancelled()&&settleOwesRequestedSurfacesV1(results, requestedSurfaceIds);
+   let acknowledgements = await hopTrace.timeAsync("turn.accept", { actorId, patches: initial.uiPatches.length }, () => acknowledge(initial));
+   let quiesced = false;
+-  let sliced = false;
++  let sliced = park?.parked === true;
+   let zeroProgress = 0;
+   const startedMs = performance.now();
+   let continuations = 0;
+@@ -452,7 +473,7 @@
+     const ingressOwed = acknowledgements.length > 0 || deferredPending();
+     if (zeroProgress >= PLUGIN_UI_QUIESCENT_CONTINUATIONS && !ingressOwed && !outstanding() && !cancelled()) quiesced = true;
+     else if (zeroProgress >= PLUGIN_UI_ZERO_PROGRESS_CONTINUATION_LIMIT) { closeDecide(); throw pluginTurnStalledError(actorId, results, requiredSurfaceIds, zeroProgress, continuation + 1, call); }
+-    sliced = !cancelled() && drainOperations && !quiesced && (settleYieldsToQueuedCommandV1(ingressOwed, commandIngressQueuedV1(actorId)) || settleYieldsToRefreshV1(results, startedMs, performance.now(), ingressOwed, outstanding(), owed()));
++    sliced = park?.parked === true || (!cancelled() && drainOperations && !quiesced && (settleYieldsToQueuedCommandV1(ingressOwed, commandIngressQueuedV1(actorId)) || settleYieldsToRefreshV1(results, startedMs, performance.now(), ingressOwed, outstanding(), owed())));
+     const yielding = !quiesced && !sliced && (continuation + 1) % PLUGIN_UI_CONTINUATION_BATCH_SIZE === 0 && (hasWork() || ingressOwed);
+     closeDecide();
+     await drainIngressBoundaryRunsV1(actorId);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
+@@ -1,4 +1,4 @@
+-import { completeBlobPagePollEffect, openBlobPageEffectOwner, settleScopedBlobPageReads } from "../🛰️runtime-singletons/blob-page-effect.ts";
++import { completeBlobPagePollEffect, openBlobPageEffectOwner, prepareDrainSnapshotReadV1, settleScopedBlobPageReads } from "../🛰️runtime-singletons/blob-page-effect.ts";
+ /** 🚚️ Phases 6 and 7 of `loadPluginModule`: the spawned-job driver with host-effect routing, and the turn pump with the typed-operation continuation drain.
+  *
+  * 🧱️ Child module of {@link ../🟦️.tsx | PluginRuntime}, which re-exports every public name below so import specifiers stay unchanged.
+@@ -602,11 +602,70 @@
+    * stopping the instant the actor reports anything other than `more-work`, and re-armed by the next
+    * command turn that ends `more-work` again. It shares `serializeCommandIngressForActor` with every
+    * other caller, so a real command always wins the actor and this poll waits behind it. */
++  const pendingSnapshotReads = new Map<string, object>();
++  const publishDrainTurn = (instanceId: number, settled: WireTurnResult, documentPort: ActorDocumentMessagePortV1 | undefined): void => {
++    const frames: Uint8Array[] = [];
++    const leftover = pendingCompletionEffects.get(instanceId) ?? [];
++    for (const effect of routeHostEffects(instanceId, settled.effects, documentPort)) {
++      const frame = shellFrameBytes(effect, instanceId);
++      if (frame) frames.push(frame); else leftover.push(effect);
++    }
++    if (leftover.length > PLUGIN_OPERATION_EFFECT_CAPACITY) throw new Error(`typed-operation host effects for instance ${instanceId} exceeded their ${PLUGIN_OPERATION_EFFECT_CAPACITY}-entry authority`);
++    pendingCompletionEffects.set(instanceId, leftover);
++    if (frames.length > 0) turnOutcomes.push({ instanceId, frames });
++  };
++  const makeDrainPark = (instanceId: number, actorId: string, activation: ReturnType<typeof shardClient.captureActorActivation>, binding: ReturnType<typeof documentBindings.get>) => {
++    const park = {
++      parked: false,
++      prepare(effect: WireVariant): (() => boolean) | undefined {
++        const prepared = prepareDrainSnapshotReadV1(actorId, effect);
++        if (!prepared || pendingSnapshotReads.has(actorId)) return undefined;
++        return () => {
++          if (pendingSnapshotReads.has(actorId) || !prepared.lease.current() || prepared.lease.signal.aborted) return false;
++          activation.assertActive();
++          const token = {};
++          const signal = prepared.lease.signal;
++          let failed = false;
++          pendingSnapshotReads.set(actorId, token);
++          const live = () => {
++            if (state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId || documentBindings.get(instanceId) !== binding) return false;
++            try { activation.assertActive(); return true; } catch { return false; }
++          };
++          void Promise.resolve().then(() => {
++            signal.throwIfAborted();
++            activation.assertActive();
++            if (!prepared.lease.current()) throw new Error("snapshot.scope.retired");
++            return prepared.read(signal);
++          }).then(completion => {
++            if (!live() || signal.aborted || !prepared.lease.current()) return;
++            return serializeCommandIngressForActor(actorId, async () => {
++              if (pendingSnapshotReads.get(actorId) !== token || !live() || signal.aborted || !prepared.lease.current()) return;
++              activation.assertActive();
++              pendingSnapshotReads.delete(actorId);
++              const next = makeDrainPark(instanceId, actorId, activation, binding);
++              const settled = await withTypedOperationCall(actorId, `snapshot-read#${instanceId}`, async call =>
++                settlePluginTurn(actorId, await submitTurn(actorId, [completion], { lane: "UserVisible", activation }), "UserVisible",
++                  new Set(), turn => acceptUiPatches(instanceId, turn), false, activation, call, undefined, undefined, undefined, next), false);
++              activation.assertActive();
++              if (live()) publishDrainTurn(instanceId, settled, binding?.port);
++            }, "UserVisible");
++          }).catch(error => {
++            if (live() && !signal.aborted && prepared.lease.current()) { failed = true; turnOutcomes.push({ instanceId, error }); }
++          }).finally(() => {
++            if (pendingSnapshotReads.get(actorId) === token) pendingSnapshotReads.delete(actorId);
++            if (!failed && live() && !pendingSnapshotReads.has(actorId)) hostContinuations.schedule(() => void drainTypedOperations(instanceId), 0, `snapshot-wake#${instanceId}`);
++          });
++          return true;
++        };
++      },
++    };
++    return park;
++  };
+   const drainingInstances = new Set<number>();
+   const rearmedDrains = new Set<number>();
+   const drainTypedOperations = async (instanceId: number): Promise<void> => {
+     const live = (): boolean => !state.disposing && !closingInstances.has(instanceId) && actorIdByInstance.has(instanceId);
+-    if (!live()) return;
++    if (!live() || pendingSnapshotReads.has(requireActorId(instanceId))) return;
+     if (drainingInstances.has(instanceId)) { rearmedDrains.add(instanceId); return; }
+     drainingInstances.add(instanceId);
+     let pollActivation: ReturnType<typeof shardClient.captureActorActivation> | undefined;
+@@ -617,26 +676,19 @@
+           const actorId = requireActorId(instanceId);
+           const activation = shardClient.captureActorActivation(actorId);
+           pollActivation = activation;
+-          const documentPort = documentBindings.get(instanceId)?.port;
++          const binding = documentBindings.get(instanceId);
++          const documentPort = binding?.port;
++          const park = makeDrainPark(instanceId, actorId, activation, binding);
+           const settled = await withTypedOperationCall(actorId, `operation-drain#${instanceId}`, (call) =>
+             serializeCommandIngressForActor(actorId, async () => {
+               activation.assertActive();
+-              return settlePluginTurn(actorId, await submitTurn(actorId, [], { lane: "UserVisible", activation }), "UserVisible", new Set(), (turn) => acceptUiPatches(instanceId, turn), false, activation, call);
++              return settlePluginTurn(actorId, await submitTurn(actorId, [], { lane: "UserVisible", activation }), "UserVisible", new Set(), (turn) => acceptUiPatches(instanceId, turn), false, activation, call, undefined, undefined, undefined, park);
+             }, "UserVisible"), false,
+           );
+-          const frames: Uint8Array[] = [];
+-          const leftover = pendingCompletionEffects.get(instanceId) ?? [];
+-          for (const effect of routeHostEffects(instanceId, settled.effects, documentPort)) {
+-            const frame = shellFrameBytes(effect, instanceId);
+-            if (frame) frames.push(frame);
+-            else leftover.push(effect);
+-          }
+-          if (leftover.length > PLUGIN_OPERATION_EFFECT_CAPACITY) throw new Error(`typed-operation host effects for instance ${instanceId} exceeded their ${PLUGIN_OPERATION_EFFECT_CAPACITY}-entry authority`);
+-        pendingCompletionEffects.set(instanceId, leftover);
+-          if (frames.length > 0) turnOutcomes.push({ instanceId, frames });
+-          return { status: settled.status, nextWake: settled.nextWake };
++          publishDrainTurn(instanceId, settled, documentPort);
++          return { status: park.parked ? "idle" : settled.status, nextWake: settled.nextWake };
+         }, yieldPluginUiContinuation);
+-      } while (rearmedDrains.has(instanceId) && live());
++      } while (rearmedDrains.has(instanceId) && live() && !pendingSnapshotReads.has(requireActorId(instanceId)));
+     } catch (error) {
+       if (error instanceof SemioFaultError) publishOperationFault(instanceId, error);
+       else if (error instanceof Error && pollActivation && live() &&

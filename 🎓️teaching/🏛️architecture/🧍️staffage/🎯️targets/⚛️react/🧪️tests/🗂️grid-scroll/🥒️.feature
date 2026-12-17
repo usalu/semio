@@ -97,3 +97,29 @@ Feature: Card grid on a short desktop or tablet
     And search and filter actions share a wrapping row
     When a phone reader returns from an asset
     Then the results region restores its previous scroll position
+
+  Scenario: Short screens show the category before animation data arrives
+    Given a short desktop window and a pending authored category
+    When the overview opens with the asset request held
+    Then a static drawing is visible immediately without a manual load action
+    And the category preview requests its model automatically
+
+  Scenario: Animated previews keep their starting positions
+    Given a desktop overview with model downloads held back
+    When each drawing arrives in a different order
+    Then every preview retains its original ground point and scale
+    And each still remains visible until its own first frame is painted
+    And animation starts from clip time zero
+
+  Scenario: Tablet and desktop footer alignment
+    Given an overview with two or three columns and touch-sized buttons
+    When the window becomes short or the language changes
+    Then each footer label stays vertically centered inside its cell
+    And every action fits the card without overlapping the drawing
+    And the hero has at least 280 pixels of height
+
+  Scenario: A travelling asset stands inside its slot at clip zero
+    Given a car with its root twelve metres behind the origin
+    When its travel is removed for a category preview
+    Then its left edge starts at the beginning of its slot
+    And the neighbour starts after the car and its gap

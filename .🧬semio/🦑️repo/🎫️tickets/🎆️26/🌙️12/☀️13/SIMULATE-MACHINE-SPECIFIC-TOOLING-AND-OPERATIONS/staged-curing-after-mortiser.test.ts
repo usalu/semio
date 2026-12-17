@@ -1,0 +1,1 @@
+const {plannedEdits}=await import('./compose-mortiser-archive.mjs');globalThis.curingCompoundMortiserPrefix=new Map(plannedEdits.map(([p,,a])=>[p,a]));await import('./staged-curing-compound-archive.test.ts');

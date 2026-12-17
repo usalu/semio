@@ -12,10 +12,10 @@ test("the portable budget reader corpus preserves the operational bounds of ever
    for(const part of parts)target=target[part] as Record<string,unknown>;
    target[last]=replacement;
   }
-  const read=()=>readRepositoryCacheBudgetV1(value,row.existing);
+  const read=()=>readRepositoryCacheBudgetV1(value);
   if(!row.accepted){expect(read,row.id).toThrow();continue;}
   const ledger=read(),actual:Record<string,string|number>={maximumBytes:ledger.maximumBytes,maximumControlBytes:ledger.maximumControlBytes,partitionBytes:ledger.partitionBytes,headroomBytes:ledger.headroomBytes};
-  for(const [id,part] of Object.entries(ledger.partitions))for(const key of ["directory","capacityBytes","maximumLogicalBytes","maximumArtifactBytes","filesystemBytes","usableBytes"] as const)actual[id+"."+key]=part[key];
+  for(const [id,part] of Object.entries(ledger.partitions))for(const key of ["directory","capacityBytes","maximumLogicalBytes","maximumArtifactBytes","filesystemBytes"] as const)actual[id+"."+key]=part[key];
   expect(actual,row.id).toEqual({...corpus.base,...row.expectedChanges});
  }
 });

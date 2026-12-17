@@ -21,9 +21,6 @@ pub fn store(root: &Path) -> PathBuf { root.join(word("store")) }
 /// 🚏️ The host free bytes below which admission starts reclaiming stale unit hashes before the gate could refuse.
 pub fn approach_bytes() -> u64 { number("approachHostFreeBytes") }
 
-/// 🖼️ The free bytes of the image itself below which the image counts as short whatever its host volume has: the image is a fixed file, so a full image fails builds while the host still has room. Below every host gate, so a short image always trips them.
-pub fn image_gate_bytes() -> u64 { number("approachImageFreeBytes") }
-
 /// 🗣️ One schema message in `en`, `de` or both (`English / Deutsch`), placeholders filled.
 pub fn say(name: &str, language: &str, values: &[(&str, String)]) -> String {
     let one = |code: &str| values.iter().fold(SCHEMA["definitions"]["Messages"]["const"][name][code].as_str().unwrap_or(name).to_owned(), |text, (key, value)| text.replace(&format!("{{{key}}}"), value));

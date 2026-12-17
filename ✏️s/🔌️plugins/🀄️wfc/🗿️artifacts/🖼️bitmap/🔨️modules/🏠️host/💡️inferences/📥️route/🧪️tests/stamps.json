@@ -1,0 +1,10 @@
+[
+  {"composition":{"dialect":["s.wfc.bitmap","1","*"]},"solve":true},
+  {"solve":true},
+  {"composition":{"dialect":["s.wfc.bitmap","1","*"],"owner":["semio://parent","bitmap","child"]},"solve":false},
+  {"composition":{"dialect":["s.wfc.bitmap","2","*"]},"solve":false},
+  {"composition":{"dialect":["s.wfc.bitmap","1","other"]},"solve":false},
+  {"composition":{"dialect":["s.wfc.tiles","1","*"]},"solve":false},
+  {"composition":{},"solve":false},
+  {"viewerLine":"review","solve":false}
+]

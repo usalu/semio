@@ -1,0 +1,20 @@
+{
+  "wireHex": "0a01463a030a014c41000000000000e03f4a03726566",
+  "fields": {
+    "id": "F",
+    "loadCaseId": "L",
+    "baseInterfaceFrictionDeg": 0.5,
+    "baseInterfaceReference": "ref"
+  },
+  "tags": {
+    "id": 1,
+    "width": 2,
+    "length": 3,
+    "embedment": 4,
+    "baseInclinationDeg": 5,
+    "settlementLimit": 6,
+    "loadCases": 7,
+    "baseInterfaceFrictionDeg": 8,
+    "baseInterfaceReference": 9
+  }
+}

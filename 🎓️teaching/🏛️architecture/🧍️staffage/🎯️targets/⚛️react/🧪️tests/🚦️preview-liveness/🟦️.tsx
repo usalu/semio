@@ -50,8 +50,8 @@ const seats = Math.floor(PREVIEW_LIVE_BUDGET_POINTS / each);
 
 type Grid = { readonly cards: readonly HTMLElement[]; readonly clock: StaffageClock; readonly step: () => readonly HTMLElement[] };
 
-function grid(count: number): Grid {
-  const rows = Array.from({ length: count }, (_, index): Row => ({ entry: entry(`asset-${index}`), status: "ready", asset: walker }) as Row);
+function grid(count: number, title?: string): Grid {
+  const rows = Array.from({ length: count }, (_, index): Row => ({ entry: { ...entry(`asset-${index}`), ...(title === undefined ? {} : { title: text(title) }) }, status: "ready", asset: walker }) as Row);
   const catalog = new CatalogStore({ manifest: async () => { throw new Error("unused"); }, category: async () => { throw new Error("unused"); } });
   const store = new ArchiveStore(memoryStorage(), VIEWS);
   store.dispatch({ type: "preferences-changed", patch: { motion: "reduced" } });
@@ -80,6 +80,15 @@ const weight = (cards: readonly HTMLElement[]): number => cards.reduce((sum, car
 afterEach(() => { cleanup(); watches.length = 0; vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("🚦️ preview liveness", () => {
+  it("keeps the complete asset title on its link and tooltip", () => {
+    vi.stubGlobal("Worker", undefined);
+    const title = "Air-source heat pump outdoor unit, 12 kW";
+    const { cards } = grid(1, title);
+    const link = cards[0]!.querySelector("h2 a")!;
+    expect(link.textContent).toBe(title);
+    expect(link.querySelector("[title]")?.getAttribute("title")).toBe(title);
+  });
+
   it("measures the reference walker and a budget that seats some but not many of it", () => {
     expect(each).toBeGreaterThan(100);
     expect(seats).toBeGreaterThanOrEqual(2);

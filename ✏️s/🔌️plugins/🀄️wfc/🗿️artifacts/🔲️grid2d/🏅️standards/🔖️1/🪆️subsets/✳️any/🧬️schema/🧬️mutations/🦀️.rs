@@ -33,6 +33,7 @@ pub enum Grid2dMutation {
     MaskCell(crate::standards::v1::subsets::any::schema::mutations::mask_cell::MaskCell),
     UnmaskCell(crate::standards::v1::subsets::any::schema::mutations::unmask_cell::UnmaskCell),
     ChangeTileLabel(crate::standards::v1::subsets::any::schema::mutations::change_tile_label::ChangeTileLabel),
+    ChangeTileSymmetry(crate::standards::v1::subsets::any::schema::mutations::change_tile_symmetry::ChangeTileSymmetry),
     ChangeRule(crate::standards::v1::subsets::any::schema::mutations::change_rule::ChangeRule),
     ChangeSolver(crate::standards::v1::subsets::any::schema::mutations::change_solver::ChangeSolver),
 }
@@ -57,6 +58,7 @@ pub const KINDS: &[&str] = &[
     "mask-cell",
     "unmask-cell",
     "change-tile-label",
+    "change-tile-symmetry",
     "change-rule",
     "change-solver",
 ];

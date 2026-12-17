@@ -49,24 +49,13 @@ impl ResultDocument {
     }
 }
 
-/// 🗝️ Runs Cargo and commits a native lockfile for a fully observed standalone workspace.
-pub fn run(
-    root: &Path,
-    stage_path: &Path,
-    base: Option<&Path>,
-    language: &str,
-    cancelled: &dyn Fn() -> bool,
-    notice: impl FnMut(&str),
-    cargo: impl FnMut(&Path, &[&str]) -> ChildResult,
-) -> Option<ResultDocument> {
-    run_selected(root, stage_path, base, language, &ingress::Operation::Lock, cancelled, notice, cargo)
-}
+pub use overlay::{override_name, Placement};
 
-/// 🗺️ Runs Stage lock or a bounded Cargo metadata query within their shared physical overlay.
+/// 🗺️ Runs Stage lock or bounded Cargo commands within their shared physical overlay.
 pub fn run_selected(
     root: &Path,
     stage_path: &Path,
-    base: Option<&Path>,
+    placement: &Placement<'_>,
     language: &str,
     operation: &ingress::Operation<'_>,
     cancelled: &dyn Fn() -> bool,
@@ -91,9 +80,12 @@ pub fn run_selected(
     let tree = if owner.entry_facts("tree", cancelled).ok()?.is_some() {
         Some(owner.anchored_directory("tree", cancelled).ok()?)
     } else { None };
-    let staged_files = match &tree {
-        Some(tree) => source::scan(&stage_path.join("tree"), tree, false, cancelled)?.files,
-        None => BTreeMap::new(),
+    let (staged_files, staged_directories) = match &tree {
+        Some(tree) => {
+            let current = source::scan(&stage_path.join("tree"), tree, false, cancelled)?;
+            (current.files, current.directories)
+        }
+        None => (BTreeMap::new(), Default::default()),
     };
     let hashes = staged_files.iter().map(|(path, (_, bytes))| (path.as_str(), sha256_hex(bytes))).collect();
     if !document.changes_manifests(&hashes)? && matches!(operation, ingress::Operation::Lock) {
@@ -101,15 +93,23 @@ pub fn run_selected(
     }
     let tree = tree?;
     if !document.deletes.is_empty() { return None; }
+    let compiler = match operation {
+        ingress::Operation::Cargo { kind, .. } if kind.compiler() => Some(*kind),
+        _ => None,
+    };
     let mut manifests = staged_files.iter().filter(|(path, _)| path.rsplit('/').next() == Some(MANIFEST));
-    let (manifest_path, (manifest_prior, manifest)) = manifests.next()?;
+    let staged_manifest = manifests.next();
     if manifests.next().is_some() { return None; }
-    if matches!(operation, ingress::Operation::Metadata { manifest, .. } if *manifest != manifest_path.as_str()) {
-        return None;
-    }
+    let manifest_path = match (staged_manifest, operation) {
+        (Some((path, _)), ingress::Operation::Cargo { manifest, .. }) if path.as_str() != *manifest => return None,
+        (Some((path, _)), _) => path.as_str(),
+        (None, ingress::Operation::Cargo { manifest, .. }) if compiler.is_some() => *manifest,
+        _ => return None,
+    };
+    let manifest_prior = staged_manifest.map(|(_, (facts, _))| facts);
     let directory = manifest_path.rsplit_once('/').map_or("", |(parent, _)| parent);
     let lock_path = if directory.is_empty() { LOCK.to_owned() } else { format!("{directory}/{LOCK}") };
-    if staged_files.keys().chain(document.bases.keys()).any(|name| name != manifest_path && name != &lock_path) {
+    if document.bases.keys().any(|name| name != manifest_path && name != &lock_path && !staged_files.contains_key(name)) {
         return None;
     }
     let lock_prior = staged_files.get(&lock_path);
@@ -118,16 +118,57 @@ pub fn run_selected(
     if stage_path.starts_with(&working) { return None; }
     let checkout = if directory.is_empty() { checkout_root } else { checkout_root.anchored_directory(directory, cancelled).ok()? };
     let sources = source::scan(&working, &checkout, true, cancelled)?;
+    let live_manifest = &sources.files.get(MANIFEST)?.1;
+    let manifest = staged_manifest.map_or(live_manifest, |(_, (_, bytes))| bytes);
     sources.cargo_scope(manifest, !directory.is_empty(), cancelled)?;
-    let destination = if directory.is_empty() { None } else { Some(tree.anchored_directory(directory, cancelled).ok()?) };
-    let overlay_path = overlay::path(&root, &stage_path, &document.lane, base?)?;
-    let cargo_directory = if matches!(operation, ingress::Operation::Metadata { .. }) { directory } else { "" };
-    let overlay = overlay::create(&overlay_path, cargo_directory, &sources, manifest, lock_prior.map(|(_, bytes)| bytes.as_slice()), cancelled)?;
-    if let ingress::Operation::Metadata { store, configuration, args, .. } = operation {
+    let mut extra = staged_files.iter().filter(|(path, _)| path.as_str() != manifest_path && *path != &lock_path);
+    let replacements = if compiler.is_some() {
+        let lock = lock_prior.or_else(|| sources.files.get(LOCK))?;
+        if source::verify_dependency_free_lock(manifest, &lock.1, cancelled) != Some(Ok(())) { return None; }
+        sources.staged_rust_replacements(directory, &document, extra.map(|(path, (_, bytes))| (path.as_str(), bytes.as_slice())), cancelled)?
+    } else {
+        if extra.next().is_some() { return None; }
+        BTreeMap::new()
+    };
+    let destination = if directory.is_empty() || !matches!(operation, ingress::Operation::Lock) { None }
+        else { Some(tree.anchored_directory(directory, cancelled).ok()?) };
+    let overlay_path = overlay::path(&root, &stage_path, &document.lane, placement, cancelled)?;
+    let cargo_directory = if matches!(operation, ingress::Operation::Cargo { .. }) { directory } else { "" };
+    let overlay = overlay::create(&overlay_path, cargo_directory, &sources, manifest, lock_prior.map(|(_, bytes)| bytes.as_slice()), &replacements, cancelled)?;
+    let custody = || {
+        let stage_named = Workspace::new(&stage_path)?.root_identity()? == owner.root_identity()?;
+        let tree_named = owner.anchored_directory("tree", cancelled)?.root_identity()? == tree.root_identity()?;
+        let overlay_named = Workspace::new(&overlay.path)?.root_identity()? == overlay.workspace.root_identity()?;
+        let stage_current = owner.entry_facts("stage.json", cancelled)?.as_ref() == Some(&document_prior)
+            && tree.entry_facts(manifest_path, cancelled)?.as_ref() == manifest_prior;
+        if stage_named && tree_named && overlay_named && stage_current && overlay.lock.verify().is_ok() { return Ok(()); }
+        Err(fs::Error { kind: fs::ErrorKind::Conflict, path: stage_label.clone(), detail: "Stage source changed".into(), recovery_path: None })
+    };
+    if let ingress::Operation::Cargo { store, configuration, args, .. } = operation {
+        let absolute = overlay.path.join(manifest_path);
+        let argv = if let Some(compiler) = compiler { ingress::compiler_arguments(compiler, absolute.to_str()?) }
+            else { args.iter().map(String::as_str).collect::<Vec<_>>() };
         notice(&text(language, "progress.cargo", &[("arguments", &args.join(" ")), ("store", store), ("configuration", configuration)]));
-        let argv = args.iter().map(String::as_str).collect::<Vec<_>>();
+        if cancelled() { return Some(answer(&overlay.path, "cancelled", Vec::new())); }
+        let checked_paths = || [manifest_path, lock_path.as_str()].into_iter().chain(staged_files.keys().map(String::as_str)
+            .filter(|path| *path != manifest_path && *path != lock_path));
+        let stage_inputs_held = || source::scan(&stage_path.join("tree"), &tree, false, cancelled)
+            .is_some_and(|current| current.files == staged_files && current.directories == staged_directories);
+        let compiler_inputs = || {
+            checked_paths().map(|path| overlay.workspace.entry_facts(path, cancelled).ok().flatten()).collect::<Vec<_>>()
+        };
+        let proof = compiler.map(|_| compiler_inputs());
+        let changed = || answer(&overlay.path, "failed", vec![text(language, "cargo.source-changed", &[])]);
+        if proof.as_ref().is_some_and(|facts| facts.iter().any(Option::is_none) || custody().is_err() || !stage_inputs_held()) {
+            return Some(if cancelled() { cancellation() } else { changed() });
+        }
         let outcome = cargo(&overlay.path, &argv);
         if cancelled() { return Some(answer(&overlay.path, "cancelled", Vec::new())); }
+        if proof.as_ref().is_some_and(|before| *before != compiler_inputs() || custody().is_err() || !stage_inputs_held()
+            || !sources.still_current(&working, &checkout, cancelled))
+        {
+            return Some(if cancelled() { cancellation() } else { changed() });
+        }
         let output = outcome.output.split('\n').filter(|line| !line.is_empty()).collect::<Vec<_>>();
         let tail = output[output.len().saturating_sub(ingress::tail_lines())..].iter().map(|line| (*line).to_owned()).collect();
         return Some(answer(&overlay.path, if outcome.status == Some(0) { "passed" } else { "failed" }, tail));
@@ -135,12 +176,8 @@ pub fn run_selected(
     notice(&text(language, "progress.lock.scan", &[]));
     notice(&text(language, "progress.lock.affected", &[("affected", "1"), ("total", "1")]));
     let plan = LockPlan { regenerate: vec![".".into()], remove: Vec::new(), total: 1 };
-    let result = execution::execute(&plan, cancelled, |operation, _, _, args| {
-        if operation == Operation::Update {
-            notice(&text(language, "progress.lock", &[("workspace", "."), ("index", "1"), ("count", "1")]));
-        }
-        cargo(&overlay.path, args)
-    }, |path| observe(&overlay.workspace, path, max_file, cancelled)
+    notice(&text(language, "progress.lock", &[("workspace", "."), ("index", "1"), ("count", "1")]));
+    let result = execution::execute(&plan, cancelled, |_, _, _, args| cargo(&overlay.path, args), |path| observe(&overlay.workspace, path, max_file, cancelled)
         .map_err(|error| error.detail)?.map(|(_, bytes)| bytes).ok_or_else(|| "Cargo.lock".into()),
         |_, bytes| source::verify_dependency_free_lock(manifest, bytes, cancelled));
     let mut ready = match result {
@@ -161,14 +198,6 @@ pub fn run_selected(
             vec![text(language, "lock.unresolved", &[("file", MANIFEST), ("item", &path), ("code", &detail)])])),
     };
     let (_, bytes) = ready.writes.pop()?;
-    let custody = || {
-        let stage_named = Workspace::new(&stage_path)?.root_identity()? == owner.root_identity()?;
-        let overlay_named = Workspace::new(&overlay.path)?.root_identity()? == overlay.workspace.root_identity()?;
-        let stage_current = owner.entry_facts("stage.json", cancelled)?.as_ref() == Some(&document_prior)
-            && tree.entry_facts(manifest_path, cancelled)?.as_ref() == Some(manifest_prior);
-        if stage_named && overlay_named && stage_current && overlay.lock.verify().is_ok() { return Ok(()); }
-        Err(fs::Error { kind: fs::ErrorKind::Conflict, path: stage_label.clone(), detail: "Stage source changed".into(), recovery_path: None })
-    };
     if cancelled() { return Some(answer(&overlay.path, "cancelled", Vec::new())); }
     let unchanged = sources.still_current(&working, &checkout, cancelled);
     if cancelled() { return Some(answer(&overlay.path, "cancelled", Vec::new())); }

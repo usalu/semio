@@ -34,7 +34,10 @@ mod dispatch;
 #[path = "🧹️retirement/🦀️.rs"]
 mod retirement;
 pub use retirement::{hold_running_generation, running_executables, Hold, Reason, Retirement};
-pub use dispatch::{active_installation, dispatch_installed, installation_root, installed_entry, publish_invocation};
+pub use dispatch::{
+    active_installation, dispatch_installed, installation_root, installed_entry, publish_invocation,
+    InstalledDispatch, InstalledInvocation,
+};
 
 const RELEASE_SCHEMA: &str = include_str!("../../🔨️build/📦️release/🔣️.json");
 static RELEASE: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(RELEASE_SCHEMA).expect("release source schema"));
@@ -99,7 +102,32 @@ pub struct Generation {
     pub release_digest: Option<String>,
     pub source: PathBuf,
     pub mode: String,
+    dispatcher: Option<ReleaseDispatcher>,
 }
+
+impl Generation {
+    fn dispatch_digest(&self) -> &str {
+        self.dispatcher.as_ref().map_or(&self.frontend_digest, |artifact| &artifact.digest)
+    }
+
+    fn dispatch_binary(&self) -> PathBuf {
+        self.dispatcher.as_ref().map_or_else(|| self.frontend.clone(), |artifact| self.frontend.with_file_name(&artifact.name))
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct ReleaseDispatcher { name: String, digest: String, bytes: u64 }
+
+impl ReleaseDispatcher {
+    fn inspect(&self, source: &Path, output: Option<File>, platform: Platform, check: &mut impl FnMut(Progress) -> io::Result<()>) -> io::Result<()> {
+        let path = source.with_file_name(&self.name);
+        let size = inspect_binary(&path, output, platform, &self.digest, &mut |bytes| check(Progress::Frontend(bytes)))?;
+        if size != self.bytes { return Err(refused("Release source receipt does not bind dispatcher extent")); }
+        Ok(())
+    }
+}
+
+struct ReleaseEvidence { bytes: Vec<u8>, dispatcher: Option<ReleaseDispatcher> }
 
 /// 🗄️ A generation store under the physical per-user installation root.
 pub struct Store { root: PathBuf, platform: Platform }
@@ -240,7 +268,7 @@ fn release_generation(platform: Platform, frontend: &str, receipt: &str) -> Stri
     sha256_hex(format!("{}\0{}\0{frontend}\0{receipt}", name("releaseDomain"), platform.text()).as_bytes())
 }
 
-fn release_bytes(path: &Path, platform: Platform, frontend: &str, size: u64, expected: &str) -> io::Result<Vec<u8>> {
+fn release_evidence(path: &Path, platform: Platform, frontend: &str, size: u64, expected: &str) -> io::Result<ReleaseEvidence> {
     let file = open_path(path, false)?;
     let length = file.metadata()?.len();
     let maximum = release_policy()["maximumReceiptBytes"].as_u64().unwrap();
@@ -257,7 +285,15 @@ fn release_bytes(path: &Path, platform: Platform, frontend: &str, size: u64, exp
     if binary["name"].as_str() != Some(platform.filename().as_str()) || binary["sha256"].as_str() != Some(frontend) || binary["bytes"].as_u64() != Some(size) {
         return Err(refused("Release source receipt does not bind the executable"));
     }
-    Ok(bytes)
+    let separate = &row["dispatcher"];
+    let dispatcher = if let Some(name) = separate["name"].as_str() {
+        let stem = release_policy()["dispatcherStem"].as_str().unwrap();
+        let executable = if platform == Platform::Windows { format!("{stem}.exe") } else { stem.to_owned() };
+        let digest = separate["sha256"].as_str().unwrap();
+        if name != executable || digest == frontend { return Err(refused("Release source receipt does not bind a separate platform dispatcher")); }
+        Some(ReleaseDispatcher { name: executable, digest: digest.into(), bytes: separate["bytes"].as_u64().unwrap() })
+    } else { None };
+    Ok(ReleaseEvidence { bytes, dispatcher })
 }
 
 struct Scratch { path: PathBuf, directory: bool }
@@ -318,17 +354,25 @@ impl Store {
         let frontend = selected.join(self.platform.filename());
         let size = open_path(&frontend, false)?.metadata()?.len();
         let release_path = selected.join(release_filename());
-        if let Some(expected) = &release_digest {
+        let dispatcher = if let Some(expected) = &release_digest {
             if !path_bound(&release_path) { return Err(refused("Release source receipt exceeds path bound")); }
-            release_bytes(&release_path, self.platform, frontend_digest, size, expected)?;
+            let evidence = release_evidence(&release_path, self.platform, frontend_digest, size, expected)?;
+            if let Some(artifact) = &evidence.dispatcher {
+                let path = selected.join(&artifact.name);
+                if !path_bound(&path) || open_path(&path, false)?.metadata()?.len() != artifact.bytes {
+                    return Err(refused("Original dispatcher extent required"));
+                }
+            }
+            evidence.dispatcher
         } else {
             match fs::symlink_metadata(&release_path) {
                 Err(error) if error.kind() == io::ErrorKind::NotFound => {}
                 Err(error) => return Err(error),
                 Ok(_) => return Err(refused("Unexpected release source receipt in installation generation")),
             }
-        }
-        Ok(Generation { id: id.into(), frontend, frontend_digest: frontend_digest.into(), release_digest, source, mode })
+            None
+        };
+        Ok(Generation { id: id.into(), frontend, frontend_digest: frontend_digest.into(), release_digest, source, mode, dispatcher })
     }
 
     /// 🧭️ Selects a generation whose release receipt agrees with its declared execution mode.
@@ -397,16 +441,19 @@ impl Store {
             source.release_digest.is_some_and(|value| !digest(value)) {
             return Err(refused("Original native source required"));
         }
+        let release = source.release_digest.map(|expected| {
+            let size = open_path(source.frontend, false)?.metadata()?.len();
+            release_evidence(&source.frontend.with_file_name(release_filename()), self.platform, source.frontend_digest, size, expected)
+        }).transpose()?;
+        if let Some(artifact) = release.as_ref().and_then(|evidence| evidence.dispatcher.as_ref()) {
+            artifact.inspect(source.frontend, None, self.platform, check)?;
+        }
         let generations = self.root.join(name("directory"));
         match fs::create_dir(&generations) {
             Ok(()) => { sync_dir(&self.root)?; }
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => directory(&generations)?,
             Err(error) => return Err(error),
         }
-        let release = source.release_digest.map(|expected| {
-            let size = open_path(source.frontend, false)?.metadata()?.len();
-            release_bytes(&source.frontend.with_file_name(release_filename()), self.platform, source.frontend_digest, size, expected)
-        }).transpose()?;
         let id = source.release_digest.map_or_else(|| generation(self.platform, source.frontend_digest),
             |receipt| release_generation(self.platform, source.frontend_digest, receipt));
         let selected = generations.join(&id);
@@ -418,7 +465,11 @@ impl Store {
         };
         if !copy {
             let intact = self.pair(&id, source.frontend.to_path_buf(), source.mode.into())
-                .and_then(|held| inspect_binary(&held.frontend, None, self.platform, &held.frontend_digest, &mut |bytes| check(Progress::Frontend(bytes))));
+                .and_then(|held| {
+                    inspect_binary(&held.frontend, None, self.platform, &held.frontend_digest, &mut |bytes| check(Progress::Frontend(bytes)))?;
+                    if let Some(artifact) = &held.dispatcher { artifact.inspect(&held.frontend, None, self.platform, check)?; }
+                    Ok(())
+                });
             match intact {
                 Err(error) if unreadable(&error) => {
                     if retirement::held(&selected) {
@@ -439,9 +490,13 @@ impl Store {
             let frontend_out = create_file(&stage.join(self.platform.filename()), true)?;
             inspect_binary(source.frontend, Some(frontend_out), self.platform, source.frontend_digest, &mut |bytes| check(Progress::Frontend(bytes)))?;
             let mut receipt = json!({"version":1,"platform":self.platform.text(),"frontend":source.frontend_digest});
-            if let Some(bytes) = release {
+            if let Some(evidence) = release {
+                if let Some(artifact) = &evidence.dispatcher {
+                    let output = create_file(&stage.join(&artifact.name), true)?;
+                    artifact.inspect(source.frontend, Some(output), self.platform, check)?;
+                }
                 let mut file = create_file(&stage.join(release_filename()), false)?;
-                file.write_all(&bytes)?;
+                file.write_all(&evidence.bytes)?;
                 file.sync_all()?;
                 receipt["release"] = json!(source.release_digest);
             }

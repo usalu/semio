@@ -1,0 +1,13 @@
+# Native Inputs Declarations and Ownership
+
+The current native `repo inputs` reader now answers more tasks from the authenticated project frame and graph tail. The scoped read includes the ordinary default fileset, literal runtime commands, external package names, dependency-output descriptors, and named groups that resolve within the selected owner. Global groups come from the authenticated tail. Local definitions retain precedence, including collisions with names that look like rooted file patterns. The existing Rust task planner still expands and renders the typed descriptors. Runtime command text is reported as declared input provenance.
+
+Caret references, explicit project selection inside groups, cross-owner closure references and cycles continue through the existing whole-generation Rust reader. The shared planner and output contract remain the same for scoped and whole reads. Pinned requests, the Nx-owned default and the Bazel tool refusal retain their existing selectors.
+
+The live current-query dispatcher previously treated failed admission to the selected native `inputs` reader as permission to start the build runtime. The installed control reproduced that path in `20261217T022823611Z-36260-16jljx`. It loaded the build script, checked 3,805 imports, and spent about 45 seconds in four attempts to connect to the graph service before exiting 1. The source now reports the existing localized native refusal and records the admission phase for an admitted current stdout query. Only a whole-graph report keeps its existing runtime fallback.
+
+## Verification
+
+The new neutral corpus covers 17 scoped declarations. Before the change, exact Rust `20261217T022634179Z-34094-60wcvy` refused the default-input case while the whole Rust planner returned `app/**/*`. After the change, `20261217T022751832Z-35889-rxhonw` tested the current Rust renderer under a 768 MB Repo reservation. All 17 cases matched the whole Rust planner or retained the required fallback. It linked against the authenticated q9 dependency archives, including the shared task model.
+
+Run `20261217T022813408Z-36138-zcxoej` independently compared the authored TypeScript model and SQLite expansion over all ten admitted typed outputs. Rust and SQLite also agreed on the seven CLI ownership vectors in `20261217T023000330Z-37875-piz9lv` under a 256 MB grant. These tests cover the source's admission decision and the actual frame renderer. The installed control still carries the earlier Native storage declaration, so the new public path awaits a rebuilt installed frontend and an eligible graph generation. [Installed show contract evidence](show-native-current-dispatch.md)

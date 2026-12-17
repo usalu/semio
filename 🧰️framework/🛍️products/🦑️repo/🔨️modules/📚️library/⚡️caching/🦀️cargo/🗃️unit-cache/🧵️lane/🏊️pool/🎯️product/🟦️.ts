@@ -4,21 +4,16 @@ import {CallerAnswerV1} from "../../../../../../../../../../🔨️modules/🏃�
 import {UNIT_CACHE_POLICY_V1} from "../../../🔏️key/🟦️.ts";
 import {claimHeldV1,sleepV1,tryClaimV1} from "../../../🔒️lock/🟦️.ts";
 import {laneMessageV1} from "../../../🚪️launch/🟦️.ts";
-import {crateKeyV1,enterLaneV1,laneAffinityV1,lanePathsV1,workspaceKeyV1,type LaneOwnerV1} from "../../🟦️.ts";
-import {admitNewLaneV1,boundedPoolV1,laneHoldersV1,poolBoundsV1,pruneLaneUnitsBeforeBuildV1,readPoolV1,trimPoolV1,type PoolReportV1,type PoolTrimContextV1} from "../🟦️.ts";
-import {ensureLaneImageV1,laneImagePortsV1,reclaimLeakedLaneImagesV1,repairLaneImagesV1,retireClampedLaneImagesV1,retireIdleLaneImagesV1} from "../🧩️image/🟦️.ts";
-import { refuseCachingV1, sayCachingV1 } from "../../../../../📖️texts/🟦️.ts";
+import {enterLaneV1,lanePathsV1,type LaneOwnerV1} from "../../🟦️.ts";
+import {boundedPoolV1,laneHoldersV1,poolBoundsV1,pruneLaneUnitsBeforeBuildV1,readPoolV1,trimPoolV1,type PoolReportV1,type PoolTrimContextV1} from "../🟦️.ts";
+import { refuseCachingV1 } from "../../../../../📖️texts/🟦️.ts";
 
 const policy=UNIT_CACHE_POLICY_V1.pool,layout=UNIT_CACHE_POLICY_V1.layout;
 /** 🎯️ A stable product workspace remains exclusively held by its current caller, never by a waiter's authority. A retained product lane (idle, inside its retention window) is never a trim victim, so it is not counted against the live bound either (`boundedPoolV1`): counting it let thirty-two retained products fill the pool for twelve hours and every later product wait here for ever without a word (the artifact-plan receiver stalled its whole loan in `cargo.product.claim`); a pool full of lanes that are really live now says so once (`poolBusy`) and keeps waiting, cancellable. */
-export async function acquireProductLaneV1(root:string,request:Readonly<{key:string;workspace?:string;crates:readonly string[];quotaBytes:number;commitmentBytes?:number;owner:LaneOwnerV1;flavour?:string}>,options:Readonly<{signal:AbortSignal;report?:PoolReportV1;volume?:PoolTrimContextV1["volume"];onHeld?:"wait"|"refuse"}>):Promise<Readonly<{paths:ReturnType<typeof lanePathsV1>;release():void}>>{
+export async function acquireProductLaneV1(root:string,request:Readonly<{key:string;workspace?:string;crates:readonly string[];quotaBytes:number;owner:LaneOwnerV1;flavour?:string}>,options:Readonly<{signal:AbortSignal;report?:PoolReportV1;volume?:PoolTrimContextV1["volume"];onHeld?:"wait"|"refuse"}>):Promise<Readonly<{paths:ReturnType<typeof lanePathsV1>;release():void}>>{
  if(!/^[a-f0-9]{64}$/u.test(request.key))throw refuseCachingV1("invalid","cargo.full-cargo-product-namespace-identity-required");
  const id=policy.product.prefix+request.key.slice(0,policy.product.digestDigits),paths=lanePathsV1(root,id),locks=join(root,layout.locks),bounds=poolBoundsV1(request.quotaBytes),trimContext:PoolTrimContextV1={requested:[id],...request.flavour===undefined?{}:{flavour:request.flavour},...options.volume===undefined?{}:{volume:options.volume}};let poll=policy.pollMilliseconds,reported=false;const started=Date.now();let noticed=started;
  mkdirSync(join(root,layout.lanes),{recursive:true});
- const lanePorts=await laneImagePortsV1(root,options.signal,request.commitmentBytes,laneAffinityV1(request.workspace===undefined?undefined:workspaceKeyV1(request.workspace),crateKeyV1(request.crates)));
- if(lanePorts!==undefined)try{await repairLaneImagesV1(lanePorts);}catch{}
- if(lanePorts!==undefined)try{await reclaimLeakedLaneImagesV1(root,lanePorts,Date.now());}catch{}
- if(lanePorts!==undefined)try{await retireIdleLaneImagesV1(root,lanePorts,Date.now());await retireClampedLaneImagesV1(root,lanePorts,Date.now());}catch{}
  for(;;){
   options.signal.throwIfAborted();const catalog=tryClaimV1(locks,policy.catalogClaim);
   if(!catalog){await sleepV1(poll,options.signal);continue;}
@@ -28,7 +23,7 @@ export async function acquireProductLaneV1(root:string,request:Readonly<{key:str
   const claim=tryClaimV1(locks,"lane-"+id);
   if(!claim){if(!reported){reported=true;options.report?.("productLaneHeld",{lane:id,live:lanes.filter(row=>row.claimed).length,maximum:bounds.maximumLiveLanes,holders:laneHoldersV1(root,[id],Date.now())});}if(options.onHeld==="refuse")throw new ProductLaneBusyErrorV1(root,request.key,id,laneHoldersV1(root,[id],Date.now()));return undefined;}
   try{
-   options.signal.throwIfAborted();{if(!existsSync(paths.base))await admitNewLaneV1(root,id,lanePorts,Date.now,{...options.report===undefined?{}:{report:options.report}});const image=await ensureLaneImageV1(root,id,lanePorts);if(image.kind==="birth"||image.kind==="failed"||image.kind==="refused")sayCachingV1("cargo.lane-image-of-lane",{id:String(id),kind:String(image.kind),value:String(image.detail===undefined?"":" ("+image.detail+")")});}
+   options.signal.throwIfAborted();
    const receipt=join(paths.base,policy.product.receipt);
    if(existsSync(paths.base)&&!existsSync(receipt)){const directory=lstatSync(paths.base);if(!directory.isDirectory()||directory.isSymbolicLink())throw refuseCachingV1("invalid","cargo.actual-cargo-product-namespace-directory-required");}
    if(existsSync(receipt)){

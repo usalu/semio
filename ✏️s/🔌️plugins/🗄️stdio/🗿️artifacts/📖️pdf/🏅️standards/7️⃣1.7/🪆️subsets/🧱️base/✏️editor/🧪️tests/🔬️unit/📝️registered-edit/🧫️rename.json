@@ -1,0 +1,15 @@
+{
+  "entries": [{"key":"Custom","value":"one"},{"key":"A/B~C","value":"two"}],
+  "cases": [
+    {"path":"/info/extra/Custom","key":"Renamed","result":"changed","keys":["Renamed","A/B~C"]},
+    {"path":"/info/extra/A~1B~0C","key":"Escaped","result":"changed","keys":["Custom","Escaped"]},
+    {"path":"/info/extra/Custom","key":"Custom","result":"unchanged","keys":["Custom","A/B~C"]},
+    {"path":"/info/extra/Custom","key":"A/B~C","result":"collision"},
+    {"path":"/info/extra/Custom","key":"Title","result":"collision"},
+    {"path":"/info/extra/Custom","key":"","result":"changed","keys":["","A/B~C"]},
+    {"path":"/info/extra/","key":"FromEmpty","result":"changed","entries":[{"key":"","value":"one"},{"key":"A/B~C","value":"two"}],"keys":["FromEmpty","A/B~C"]},
+    {"path":"/info/extra/Missing","key":"Other","result":"missing"},
+    {"path":"/info/extra/Custom","key":"Other","result":"ambiguous","entries":[{"key":"Custom","value":"one"},{"key":"Custom","value":"two"}]},
+    {"path":"/info/extra/A~2B","key":"Other","result":"invalid"}
+  ]
+}

@@ -1,0 +1,23 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
+@@ -617,3 +617,19 @@
+     malformed.params.retain(|parameter| parameter.key != "rake");
+     assert!(process_step_from_flow_node(&malformed).is_err());
+ }
++
++/// 📐️ A flow node retains all brake settings and the bend location.
++#[test]
++fn air_bend_flow_round_trips_every_parameter() {
++    use semio_s_artifact_process_process3d_model::snapshot::{flow_node_from_process_step, process_step_from_flow_node};
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️cases/press-brake.json")).unwrap();
++    let op = &fixture["tool"];
++    let number = |name| op[name].as_f64().unwrap();
++    let pose = Pose { position: serde_json::from_value(op["pose"]["position"].clone()).unwrap(), ..Pose::default() };
++    let step = ProcessStep { id: "bend".into(), label: "Bend".into(), input: "stock".into(), enabled: true, origin: Some(StepOrigin { machine_id: "pressBrake".into(), capability_id: "airBend".into() }), measure: ProcessMeasure::AirBend { die_opening: number("dieOpening"), bend_length: number("span"), max_stroke: number("maxStroke"), bend_radius: number("insideRadius"), bend_angle: number("angle"), max_thickness: number("ratedThickness"), table_length: number("tableLength"), pose } };
++    let node = flow_node_from_process_step(&step, 0, None);
++    assert_eq!(process_step_from_flow_node(&node).unwrap(), step);
++    let mut malformed = node;
++    malformed.params.retain(|parameter| parameter.key != "maxStroke");
++    assert!(process_step_from_flow_node(&malformed).is_err());
++}

@@ -1,0 +1,7 @@
+# Signed and Normal Component Reuse
+
+Normal `semio-hub-gis-component:component:prototype` and Stdio targets call the component driver `buildComponentClosureV1` in browser facet. Prepared retained work uses the same component driver, compiler store and stage-cache machinery; matching lower-level work may be reused only when its owner validates the actual input and toolchain identities. This source review establishes shared machinery, not a cache hit or avoidance of a link.
+
+Model publication selects `sourceCutProductsRootV1` for an issued retained cut and the ordinary products root otherwise, before computing the component-model layout and content generation. Model generations bind receipt, source evidence, host-guest contract and optional emitter/actor binding. Retained browser receipts additionally bind the exact cut digest, source-tree digest and provenance. A normal prototype publication therefore does not itself satisfy the signed capture publication, even when both use the same nominal plugin and mode. No supported authority-preserving cross-cut promotion was identified. Run owners through the normal capacity arbiter and let them validate keyed reuse; do not copy, relabel or pre-authorize cached artifacts.
+
+Source: `plugin/🏗️build/🧩️driver-stages/📜️script.ts`, `plugin/🏗️build/🧩️driver-stages/🟦️.ts`, `plugin/📦️model/🟦️.ts`, and `plugin/🌐️browser-bundle/🏗️materialization/👓️retained-factory/🟦️.ts`. No build or launch was started for this inspection.

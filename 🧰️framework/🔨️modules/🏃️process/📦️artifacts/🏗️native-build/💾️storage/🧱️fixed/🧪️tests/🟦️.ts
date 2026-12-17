@@ -9,7 +9,7 @@ import {mkdtempSync,mkdirSync,symlinkSync,lstatSync,rmSync,writeFileSync} from "
 import {join,resolve} from "node:path";
 
 test("native fixed storage selects every declared desktop platform and refuses foreign hosts",()=>{
- const database=new Database(":memory:");try{for(const row of fixture.platforms){const expected=database.query("SELECT CASE ? WHEN 'darwin' THEN 'mounted-image' WHEN 'linux' THEN 'directory-partition' WHEN 'win32' THEN 'directory-partition' ELSE NULL END AS backend").get(row.platform) as {backend:string|null};expect(row.backend).toBe(expected.backend);if(expected.backend===null)expect(()=>selectNativeStorageBackendV1({platform:row.platform})).toThrow();else expect(selectNativeStorageBackendV1({platform:row.platform}).id).toBe(expected.backend);}}finally{database.close();}
+ const database=new Database(":memory:");try{for(const row of fixture.platforms){const expected=database.query("SELECT CASE ? WHEN 'darwin' THEN 'directory-partition' WHEN 'linux' THEN 'directory-partition' WHEN 'win32' THEN 'directory-partition' ELSE NULL END AS backend").get(row.platform) as {backend:string|null};expect(row.backend).toBe(expected.backend);if(expected.backend===null)expect(()=>selectNativeStorageBackendV1({platform:row.platform})).toThrow();else expect(selectNativeStorageBackendV1({platform:row.platform}).id).toBe(expected.backend);}}finally{database.close();}
 });
 
 test("native output path admission rejects dangling symlinks before any materialization",()=>{
@@ -59,7 +59,7 @@ test("disposable fixed retirement includes only the directory backend usage reco
  try{for(const row of fixture.disposableInventories){const root=mkdtempSync(join(resolve(base),"fixed-"));
   try{for(const name of row.entries){const path=join(root,name);if(["m","v","usage"].includes(name))mkdirSync(path);else writeFileSync(path,"");}
    for(const name of row.usage??[])writeFileSync(join(root,"usage",name),"{}");
-   const owner=row.directory?{filename:"fixed.dir",members:["fixed.dir","m","v"]}:{filename:"fixed.dmg",members:["fixed.dmg","m"]},oracle=database.query("select not exists(select 1 from json_each(?1) where value not in (select value from json_each(?2)) and value <> ?3 and not (value = ?4 and ?5)) and not exists(select 1 from json_each(?6) where value <> ?7 and not (value like ?8 and substr(value, 12, length(value)-15) not glob ?9)) accepted").get(JSON.stringify(row.entries),JSON.stringify(owner.members),"image.json","usage",Number(row.directory),JSON.stringify(row.usage??[]),"usage.json","usage.json.%.tmp","*[^0-9]*") as {accepted:number};
+   const owner=row.directory?{filename:"fixed.dir",members:["fixed.dir","m","v"]}:{filename:"fixed.dir",members:["fixed.dir","m"]},oracle=database.query("select not exists(select 1 from json_each(?1) where value not in (select value from json_each(?2)) and value <> ?3 and not (value = ?4 and ?5)) and not exists(select 1 from json_each(?6) where value <> ?7 and not (value like ?8 and substr(value, 12, length(value)-15) not glob ?9)) accepted").get(JSON.stringify(row.entries),JSON.stringify(owner.members),"image.json","usage",Number(row.directory),JSON.stringify(row.usage??[]),"usage.json","usage.json.%.tmp","*[^0-9]*") as {accepted:number};
    expect(Boolean(oracle.accepted)).toBe(row.accepted);
    if(row.accepted)expect(()=>requireInventory(root,join(root,"m"),owner)).not.toThrow();else expect(()=>requireInventory(root,join(root,"m"),owner)).toThrow();
   }finally{rmSync(root,{recursive:true,force:true});}

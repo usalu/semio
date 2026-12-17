@@ -1,0 +1,182 @@
+[
+  {
+    "label": "fresh",
+    "method": "unconfirmed",
+    "reference": "",
+    "quantity": "force",
+    "x": null,
+    "y": null,
+    "status": "unverified",
+    "combined": null
+  },
+  {
+    "label": "different analysis",
+    "method": "outside",
+    "reference": "",
+    "quantity": "force",
+    "x": null,
+    "y": null,
+    "status": "not-applicable",
+    "combined": null
+  },
+  {
+    "label": "SRSS force",
+    "method": "srss",
+    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
+    "quantity": "force",
+    "x": 3000.0,
+    "y": 4000.0,
+    "status": "info",
+    "combined": 5000.0
+  },
+  {
+    "label": "SRSS signed force",
+    "method": "srss",
+    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
+    "quantity": "force",
+    "x": -3000.0,
+    "y": 4000.0,
+    "status": "info",
+    "combined": 5000.0
+  },
+  {
+    "label": "SRSS y zero",
+    "method": "srss",
+    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
+    "quantity": "force",
+    "x": 3000.0,
+    "y": 0.0,
+    "status": "info",
+    "combined": 3000.0
+  },
+  {
+    "label": "SRSS zero cases",
+    "method": "srss",
+    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
+    "quantity": "force",
+    "x": 0.0,
+    "y": 0.0,
+    "status": "info",
+    "combined": 0.0
+  },
+  {
+    "label": "SRSS scaled to avoid needless overflow",
+    "method": "srss",
+    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
+    "quantity": "force",
+    "x": 3e+200,
+    "y": 4e+200,
+    "status": "info",
+    "combined": 5e+200
+  },
+  {
+    "label": "100/30 higher absolute X",
+    "method": "hundred-thirty",
+    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
+    "quantity": "force",
+    "x": -4000.0,
+    "y": 3000.0,
+    "status": "info",
+    "combined": 4900.0
+  },
+  {
+    "label": "100/30 higher absolute Y",
+    "method": "hundred-thirty",
+    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
+    "quantity": "force",
+    "x": 3000.0,
+    "y": -4000.0,
+    "status": "info",
+    "combined": 4900.0
+  },
+  {
+    "label": "100/30 equal absolute effects",
+    "method": "hundred-thirty",
+    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
+    "quantity": "force",
+    "x": -4000.0,
+    "y": 4000.0,
+    "status": "info",
+    "combined": 5200.0
+  },
+  {
+    "label": "100/30 signed negative moment effects",
+    "method": "hundred-thirty",
+    "reference": "Pipe bend, torsion response in both analyses",
+    "quantity": "moment",
+    "x": -3500.0,
+    "y": -1000.0,
+    "status": "info",
+    "combined": 3800.0
+  },
+  {
+    "label": "SRSS same displacement component",
+    "method": "srss",
+    "reference": "Pipe support transverse displacement in both analyses",
+    "quantity": "displacement",
+    "x": 0.03,
+    "y": -0.04,
+    "status": "info",
+    "combined": 0.05
+  },
+  {
+    "label": "100/30 same stress component",
+    "method": "hundred-thirty",
+    "reference": "Pipe section S1, longitudinal normal stress",
+    "quantity": "stress",
+    "x": 2000000.0,
+    "y": -4000000.0,
+    "status": "info",
+    "combined": 4600000.0
+  },
+  {
+    "label": "SRSS same strain component",
+    "method": "srss",
+    "reference": "Pipe section S1, longitudinal strain",
+    "quantity": "strain",
+    "x": 0.003,
+    "y": -0.004,
+    "status": "info",
+    "combined": 0.005
+  },
+  {
+    "label": "missing x contribution",
+    "method": "srss",
+    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
+    "quantity": "force",
+    "x": null,
+    "y": 4000.0,
+    "status": "unverified",
+    "combined": null
+  },
+  {
+    "label": "missing y contribution",
+    "method": "hundred-thirty",
+    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
+    "quantity": "force",
+    "x": 3000.0,
+    "y": null,
+    "status": "unverified",
+    "combined": null
+  },
+  {
+    "label": "support and directional reference absent",
+    "method": "srss",
+    "reference": " ",
+    "quantity": "force",
+    "x": 3000.0,
+    "y": 4000.0,
+    "status": "unverified",
+    "combined": null
+  },
+  {
+    "label": "method unresolved with pair",
+    "method": "unconfirmed",
+    "reference": "Support S1, axial force, same response and sign convention, longitudinal and transverse analysis R-4",
+    "quantity": "force",
+    "x": 3000.0,
+    "y": 4000.0,
+    "status": "unverified",
+    "combined": null
+  }
+]

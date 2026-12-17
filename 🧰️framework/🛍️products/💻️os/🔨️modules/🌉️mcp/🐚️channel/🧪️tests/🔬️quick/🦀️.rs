@@ -3,7 +3,7 @@
 use semio_framework_test_fixtures::fixture_text;
 use std::time::Duration;
 use std::time::Instant;
-use crate::shell_channel::{ChannelKind, SHELL_CHANNEL_PAYLOAD_VERSION, SessionChannelBinding, ShellArtifactChannel, decode_app_frame, decode_base64, encode_app_command};
+use crate::shell_channel::{ChannelKind, SHELL_CHANNEL_PAYLOAD_VERSION, SessionChannelBinding, ShellArtifactChannel, decode_app_frame, decode_base64, encode_app_command, encode_addressed_app_command};
 use semio_os_mcp_bridge::session::BridgeHandle;
 use semio_os_mcp_bridge::shell_command_dispatch::BridgeSlot;
 use semio_os_mcp_bridge_codec::bridge::{BridgeFlags, BridgeInstanceRef, ShellToGateway};
@@ -66,6 +66,10 @@ fn base64_refuses_malformed_text_instead_of_guessing() {
 #[test]
 fn every_gateway_to_shell_command_encodes_to_its_shared_fixture() {
     assert_eq!(encode_app_command(&AppCommand::ReadHistory), fixture("readHistory"));
+    let action = semio_os_mcp_port::channel_port::FrameworkHistoryAction::CreateAlternative { name: "Study".into() };
+    assert_eq!(encode_app_command(&AppCommand::FrameworkHistory { action }), fixture("frameworkHistory"));
+    let action = semio_os_mcp_port::channel_port::FrameworkHistoryAction::CommitCheckpoint { message: Some("Review α".into()) };
+    assert_eq!(encode_app_command(&AppCommand::FrameworkHistory { action }), fixture("frameworkCheckpoint"));
     assert_eq!(encode_app_command(&AppCommand::ReadArtifact), fixture("readArtifact"));
     assert_eq!(encode_app_command(&AppCommand::PureCommand {  capability_id: "note.note.appendParagraph".to_string(), input: serde_json::json!({ "text": "hello" }), view_state: None }), fixture("pureCommand"));
     assert_eq!(
@@ -96,10 +100,20 @@ fn every_shell_to_gateway_frame_decodes_from_its_shared_fixture() {
 #[test]
 fn the_fixture_covers_every_variant_both_banks_must_speak() {
     let rows = fixtures();
-    let outbound: std::collections::BTreeSet<String> = rows.iter().filter(|row| row.get("direction").and_then(serde_json::Value::as_str) == Some("gateway_to_shell")).filter_map(|row| row.get("kind").and_then(serde_json::Value::as_str).map(str::to_string)).collect();
-    let inbound: std::collections::BTreeSet<String> = rows.iter().filter(|row| row.get("direction").and_then(serde_json::Value::as_str) == Some("shell_to_gateway")).filter_map(|row| row.get("kind").and_then(serde_json::Value::as_str).map(str::to_string)).collect();
-    assert_eq!(outbound.len(), 9, "every AppCommand variant the shell route carries (Infer is refused before encoding)");
-    assert_eq!(inbound.len(), 10, "every AppFrame variant the shell may answer");
+    let kinds = |direction: &str| {
+        rows.iter()
+            .filter(|row| row["direction"] == direction)
+            .map(|row| row["payload"]["kind"].as_str().expect("wire discriminant"))
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    assert_eq!(kinds("gateway_to_shell"), [
+        "readHistory", "frameworkHistory", "readArtifact", "pureCommand", "transactionPrepare",
+        "transactionCommit", "transactionRollback", "transactionUndo", "transactionRedo", "exportMedia",
+    ].into_iter().collect());
+    assert_eq!(kinds("shell_to_gateway"), [
+        "historySnapshot", "emit", "transactionPrepared", "transactionCommitted", "transactionRolledBack",
+        "transactionUndone", "transactionRedone", "artifact", "exported", "error",
+    ].into_iter().collect());
     assert!(rows.iter().all(|row| row.get("payload").and_then(|payload| payload.get("version")).and_then(serde_json::Value::as_u64) == Some(u64::from(SHELL_CHANNEL_PAYLOAD_VERSION))), "every payload declares this codec's version");
 }
 
@@ -161,9 +175,11 @@ fn a_relaying_shell_is_selected_and_reported_as_the_shell_channel() {
 fn an_app_frames_reply_is_recorded_against_its_correlation_id() {
     let handle = BridgeHandle::new();
     let (id, _receiver) = handle.register();
-    assert_eq!(handle.last_app_frames(id), None);
+    let mut waiter = handle.register_app_frames(id, 41, "inst-1").expect("registered reply");
+    handle.record(id, ShellToGateway::AppFrames { in_reply_to: 41, instance_id: "other".to_string(), frames: vec![b"wrong".to_vec()] });
+    assert_eq!(waiter.take(), None);
     handle.record(id, ShellToGateway::AppFrames { in_reply_to: 41, instance_id: "inst-1".to_string(), frames: vec![b"{}".to_vec()] });
-    assert_eq!(handle.last_app_frames(id), Some((41, "inst-1".to_string(), vec![b"{}".to_vec()])));
+    assert_eq!(waiter.take(), Some(vec![b"{}".to_vec()]));
 }
 
 /// 🤖️ A delegated agent's artifact verbs never take the attached shell's route, however willing the shell: the agent is
@@ -362,6 +378,13 @@ fn explicit_targets_follow_the_neutral_owned_instance_corpus() {
                 assert_eq!(resolved.plugin_id.as_deref(), entry["pluginId"].as_str());
                 assert_eq!(resolved.app_id.as_deref(), entry["appId"].as_str());
                 assert_eq!(channel.bound.lock().unwrap().get(&instance).map(String::as_str), Some(expected));
+                let preview = AppCommand::PureCommand { capability_id: capability_id.clone(), input: serde_json::json!({}), view_state: None };
+                for command in [preview, AppCommand::ReadHistory, AppCommand::ReadArtifact] {
+                    let payload = encode_addressed_app_command(&command, Some(&resolved));
+                    for field in ["ownerPluginId", "ownerWindowId", "ownerArtifactRef"] {
+                        assert_eq!(payload.get(field), row["requestOwner"].get(field));
+                    }
+                }
             }
             None => assert!(result.is_err(), "ambiguous or foreign target must fail"),
         }

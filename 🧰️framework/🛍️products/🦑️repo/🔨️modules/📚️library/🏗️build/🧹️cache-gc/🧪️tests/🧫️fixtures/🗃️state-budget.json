@@ -1,0 +1,7 @@
+{
+  "partition": "state",
+  "directory": ".cache/b/s",
+  "usedBytes": 134217728,
+  "capacityBytes": 2148532224,
+  "evictableBytes": 0
+}

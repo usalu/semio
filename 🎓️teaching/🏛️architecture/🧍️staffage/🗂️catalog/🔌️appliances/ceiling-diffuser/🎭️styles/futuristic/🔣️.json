@@ -158,6 +158,151 @@
           "simplified": {"en": "Larger lower bevel", "de": "Größere untere Fase"},
           "omitted": {"en": "Corner tick", "de": "Eckmarke"}
         }
+      },
+      "500": {
+       "status": "authored",
+       "denominator": 500,
+       "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+       "geometry": {
+        "elevation": [
+         {
+          "id": "ceiling-flange",
+          "bone": "body",
+          "role": "body",
+          "z": 5.0,
+          "filled": true,
+          "tone": 0.14,
+          "kind": "poly",
+          "points": [[-0.298, 0.027], [0.298, 0.027], [0.298, 0.05], [-0.298, 0.05]],
+          "closed": true,
+          "swatch": "hull-deep",
+          "penMm": 0.07
+         },
+         {
+          "id": "guide-cone",
+          "bone": "body",
+          "role": "body",
+          "z": 6.003,
+          "filled": true,
+          "tone": 0.26,
+          "kind": "poly",
+          "points": [[-0.234, -0.011], [0.234, -0.011], [0.254, 0.009], [0.254, 0.014], [0.234, 0.034], [-0.234, 0.034], [-0.254, 0.014], [-0.254, 0.009]],
+          "closed": true,
+          "swatch": "hull",
+          "penMm": 0.07
+         },
+         {
+          "id": "lower-cone",
+          "bone": "body",
+          "role": "body",
+          "z": 7.005,
+          "filled": true,
+          "tone": 0.4,
+          "kind": "poly",
+          "points": [[-0.186, -0.044], [0.186, -0.044], [0.201, -0.029], [0.201, -0.023], [0.186, -0.008], [-0.186, -0.008], [-0.201, -0.023], [-0.201, -0.029]],
+          "closed": true,
+          "swatch": "hull-lift",
+          "penMm": 0.07
+         },
+         {
+          "id": "floating-core",
+          "bone": "body",
+          "role": "body",
+          "z": 8.007,
+          "filled": true,
+          "tone": 0.8,
+          "kind": "poly",
+          "points": [[-0.124, -0.07], [0.124, -0.07], [0.134, -0.06], [0.134, -0.052], [0.124, -0.042], [-0.124, -0.042], [-0.134, -0.052], [-0.134, -0.06]],
+          "closed": true,
+          "swatch": "cyan",
+          "penMm": 0.07
+         }
+        ],
+        "front": [
+         {
+          "id": "ceiling-flange",
+          "bone": "body",
+          "role": "body",
+          "z": 5.0,
+          "filled": true,
+          "tone": 0.14,
+          "kind": "poly",
+          "points": [[-0.298, 0.027], [0.298, 0.027], [0.298, 0.05], [-0.298, 0.05]],
+          "closed": true,
+          "swatch": "hull-deep",
+          "penMm": 0.07
+         },
+         {
+          "id": "guide-cone",
+          "bone": "body",
+          "role": "body",
+          "z": 5.003,
+          "filled": true,
+          "tone": 0.26,
+          "kind": "poly",
+          "points": [[-0.234, -0.011], [0.234, -0.011], [0.254, 0.009], [0.254, 0.014], [0.234, 0.034], [-0.234, 0.034], [-0.254, 0.014], [-0.254, 0.009]],
+          "closed": true,
+          "swatch": "hull",
+          "penMm": 0.07
+         },
+         {
+          "id": "lower-cone",
+          "bone": "body",
+          "role": "body",
+          "z": 5.005,
+          "filled": true,
+          "tone": 0.4,
+          "kind": "poly",
+          "points": [[-0.186, -0.044], [0.186, -0.044], [0.201, -0.029], [0.201, -0.023], [0.186, -0.008], [-0.186, -0.008], [-0.201, -0.023], [-0.201, -0.029]],
+          "closed": true,
+          "swatch": "hull-lift",
+          "penMm": 0.07
+         },
+         {
+          "id": "floating-core",
+          "bone": "body",
+          "role": "body",
+          "z": 5.007,
+          "filled": true,
+          "tone": 0.8,
+          "kind": "poly",
+          "points": [[-0.124, -0.07], [0.124, -0.07], [0.134, -0.06], [0.134, -0.052], [0.124, -0.042], [-0.124, -0.042], [-0.134, -0.052], [-0.134, -0.06]],
+          "closed": true,
+          "swatch": "cyan",
+          "penMm": 0.07
+         }
+        ],
+        "plan": [
+         {
+          "id": "ceiling-flange",
+          "bone": "body",
+          "role": "body",
+          "z": 5.154,
+          "filled": true,
+          "tone": 0.14,
+          "kind": "poly",
+          "points": [[-0.258, -0.298], [0.258, -0.298], [0.298, -0.258], [0.298, 0.258], [0.258, 0.298], [-0.258, 0.298], [-0.298, 0.258], [-0.298, -0.258]],
+          "closed": true,
+          "swatch": "hull-deep",
+          "penMm": 0.07
+         }
+        ]
+       },
+       "decisions": {
+        "essence": {
+         "en": "A deep ceiling plate with two stepped navy plates and a floating cyan core below.",
+         "de": "Eine tiefe Deckenplatte mit zwei gestuften marineblauen Platten und einem schwebenden cyanfarbenen Kern darunter."
+        },
+        "proportions": {
+         "en": "Extents of the styled body; chamfers of 10 to 40 mm; pen of 0.07 mm.",
+         "de": "Maße des Stilkörpers; Fasen von 10 bis 40 mm; Stift von 0,07 mm."
+        },
+        "simplified": {
+         "en": "Four plates from the side, the core the one light; from above only the chamfered ceiling plate shows.",
+         "de": "Vier Platten von der Seite, der Kern das eine Licht; von oben zeigt sich nur die gefaste Deckenplatte."
+        },
+        "omitted": {"en": "Seams and scanlines.", "de": "Fugen und Zeilenschraffur."}
+       }
       }
     },
     "volumes": {

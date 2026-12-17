@@ -16,7 +16,7 @@ describe("signed actor original upload", () => {
   };
   beforeEach(() => {
     h.sent = []; h.posted = [];
-    h.state = { config: { documentId: fixture.scope.documentId }, openClientInstanceId: fixture.scope.clientInstanceId, frontier: { document_id: fixture.scope.documentId, head_edit_ordinal: 0, head_edit_id: null, last_commit_seq: 0, chain_hash: Array(32).fill(0) }, hubActorReady: true, status: { remote: { kind: "live" } }, socket: { readyState: WebSocket.OPEN } };
+    h.state = { config: { documentId: fixture.scope.documentId }, openClientInstanceId: fixture.scope.clientInstanceId, frontier: { document_id: fixture.scope.documentId, head_edit_ordinal: 0, head_edit_id: "", last_commit_seq: 0, chain_hash: Array(32).fill(0) }, hubActorReady: true, status: { remote: { kind: "live" } }, socket: { readyState: WebSocket.OPEN, send: (text: string) => h.sent.push(JSON.parse(text)) } };
     const session = { artifact: h.state, abort: new AbortController(), closed: false, child: {}, documentBindingGeneration: 1n, documentBinding: {}, documentBackboneReady: true, scope: { spaceId: fixture.scope.spaceId, documentId: fixture.scope.documentId } };
     uploader = new ReservationOriginalUploads({ session, backbone: { assertDocumentOwnerCurrent() {} } } as never);
   });
@@ -41,7 +41,7 @@ describe("signed actor original upload", () => {
     expect((await effect("document-original-upload-poll", { owner }))[0]).toBe(retryCases.accepted);
     disconnectOriginalUpload(h.state, h.state.socket);
     expect([...await effect("document-original-upload-poll", { owner })]).toEqual(retryCases.failed);
-    h.state.socket = { readyState: WebSocket.OPEN };
+    h.state.socket = { readyState: WebSocket.OPEN, send: (text: string) => h.sent.push(JSON.parse(text)) };
     const second = await effect("document-original-upload-open", { documentId: fixture.scope.documentId, length: bytes.length, mediaType: "image/png" });
     const next = new DataView(second.buffer, second.byteOffset).getBigUint64(1, true), next_id = h.sent.at(-1).OriginalUploadOpen.request_id;
     expect(next).not.toBe(owner); expect(next_id).not.toBe(request_id);

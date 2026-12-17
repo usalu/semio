@@ -2,12 +2,13 @@
 use semio_plugin_decl_app::tool_contract::ToolOwnerWitness;
 use semio_plugin_decl_app::tool_contract::ArtifactReservedJob;
 use semio_plugin_decl_app::tool_contract::ArtifactReservedToolJob;
-use semio_plugin_decl_app::tool_contract::{BOUNDED_FIRST_STEP_FACTORY, NATURAL_SOURCE_TOOL_CONTRACT};
+use semio_plugin_decl_app::tool_contract::{BOUNDED_FIRST_STEP_FACTORY, PROJECTION_CAPTURE_TOOL_CONTRACT};
+use semio_plugin_decl_tool_records::NATURAL_SOURCE_TOOL_CONTRACT;
 use std::collections::BTreeSet;
 use std::collections::BTreeMap;
 use semio_plugin_window_kits::AppActionRegistry;
 use semio_plugin_operation::CANCEL_TYPED_OPERATION_ACTION_ID;
-use semio_plugin_decl_app::is_time_travel_action_id;
+use semio_plugin_decl_viewer_actions::is_time_travel_action_id;
 use crate::lifted_job::is_tool_run_action_id;
 use semio_plugin_interaction::interaction_topology::INTERACTION_ACTION_IDS;
 use semio_framework_value::DslValue;
@@ -27,7 +28,7 @@ use semio_plugin_decl_views::child_view::MemberKey;
 use semio_plugin_ownership::sdk_fault::plugin_sdk_fault;
 use semio_plugin_operation::ToolCancellationLease;
 use semio_plugin_decl_app::tool_contract::ArtifactBoundedFirstStepProof;
-use semio_plugin_decl_app::tool_contract::ArtifactBoundedToolFault;
+use semio_plugin_decl_tool_records::ArtifactBoundedToolFault;
 use semio_plugin_decl_app::tool_contract::ArtifactOwnedToolJobFactory;
 use semio_plugin_decl_app::tool_contract::ArtifactToolFactoryRegistry;
 use semio_plugin_decl_app::tool_contract::ArtifactToolPublicationContract;
@@ -289,6 +290,13 @@ framework_reserved_job!(
     NATURAL_SOURCE_TOOL_CONTRACT.max_raw_wire_bytes, NATURAL_SOURCE_TOOL_CONTRACT.max_decoded_items,
     NATURAL_SOURCE_TOOL_CONTRACT.max_work_units_per_step, NATURAL_SOURCE_TOOL_CONTRACT.max_output_bytes,
     lanes: [Artifact, Child]
+);
+
+framework_reserved_job!(
+    FrameworkProjectionCaptureJob, FrameworkProjectionCaptureJobFactory, "projection-capture", 23,
+    PROJECTION_CAPTURE_TOOL_CONTRACT.max_raw_wire_bytes, PROJECTION_CAPTURE_TOOL_CONTRACT.max_decoded_items,
+    PROJECTION_CAPTURE_TOOL_CONTRACT.max_work_units_per_step, PROJECTION_CAPTURE_TOOL_CONTRACT.max_output_bytes,
+    lanes: [HostOnly]
 );
 
 fn framework_reserved_route_job(action: &str, raw: Vec<u8>, work_items: usize) -> Result<ArtifactReservedToolJob, Fault> {
@@ -589,6 +597,7 @@ pub fn register_framework_reserved_factories<A: ArtifactApp>(registry: &mut Arti
     if A::natural_file_paged_maximum_bytes() != 0 {
         registry.register(FrameworkImportNaturalSourceJobFactory::<A>::new(&controller_id))?;
     }
+    registry.register(FrameworkProjectionCaptureJobFactory::<A>::new(&controller_id))?;
     registry.register(FrameworkNoteShellCommandJobFactory::<A>::new(&controller_id))?;
     registry.register(FrameworkSetHistoryCommandFilterJobFactory::<A>::new(&controller_id))?;
     registry.register(FrameworkRecordTutorialJobFactory::<A>::new(&controller_id))?;
@@ -1149,3 +1158,7 @@ mod metadata_tests;
 #[cfg(test)]
 #[path = "natural-source-limits-tests.rs"]
 mod natural_source_limits_tests;
+
+#[cfg(test)]
+#[path = "projection-route-tests.rs"]
+mod projection_route_tests;

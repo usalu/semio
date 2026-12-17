@@ -1,0 +1,120 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source",
+    "turns",
+    "handle"
+  ],
+  "properties": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instance",
+        "operation",
+        "generation"
+      ],
+      "properties": {
+        "instance": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "operation": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        }
+      }
+    },
+    "turns": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "offset",
+          "length",
+          "epoch",
+          "result",
+          "bytes"
+        ],
+        "properties": {
+          "action": {
+            "enum": [
+              "read",
+              "acknowledge",
+              "close",
+              "cancel"
+            ]
+          },
+          "offset": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "length": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4096
+          },
+          "epoch": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "result": {
+            "enum": [
+              "pending",
+              "page",
+              "end",
+              "accepted",
+              "closed",
+              "refused"
+            ]
+          },
+          "bytes": {
+            "type": "array",
+            "maxItems": 4096,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            }
+          }
+        }
+      }
+    },
+    "handle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "filename",
+        "mime",
+        "encoding",
+        "maximumBytes"
+      ],
+      "properties": {
+        "filename": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mime": {
+          "type": "string",
+          "minLength": 1
+        },
+        "encoding": {
+          "const": "semio-claimed-handle-v1"
+        },
+        "maximumBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        }
+      }
+    }
+  }
+}

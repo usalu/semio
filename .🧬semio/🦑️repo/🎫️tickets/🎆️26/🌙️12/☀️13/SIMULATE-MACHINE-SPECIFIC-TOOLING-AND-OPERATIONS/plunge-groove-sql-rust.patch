@@ -1,0 +1,84 @@
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+@@ -85,12 +85,15 @@
+     ("process3_recipe_twist_drill", 11),
+     ("process3_measure_move_member", 11),
+     ("process3_measure_dado_cut", 26),
+     ("process3_recipe_dado_cut", 7),
++    ("process3_measure_plunge_groove", 35),
++    ("process3_recipe_plunge_groove", 7),
+ ];
+ const ROUTED_RECIPE_TABLE: usize = 39;
+ const ROUTED_MEASURE_TABLE: usize = 40;
+ const ROUTED_POINT_TABLE: usize = 41;
++const GROOVE: [FloatColumn; 11] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3), FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6), FloatColumn::Binary64(7), FloatColumn::Binary64(8), FloatColumn::Binary64(9), FloatColumn::Binary64(10), FloatColumn::Binary64(11), FloatColumn::Binary64(12)];
+ const DADO: [FloatColumn; 8] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3), FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6), FloatColumn::Binary64(7), FloatColumn::Binary64(8), FloatColumn::Binary64(9)];
+ const TWIST: [FloatColumn; 7] = [FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6), FloatColumn::Binary64(7), FloatColumn::Binary64(8), FloatColumn::Binary64(9), FloatColumn::Binary64(10)];
+ const RIVET: [FloatColumn; 13] = [FloatColumn::Binary64(3), FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6), FloatColumn::Binary64(7), FloatColumn::Binary64(8), FloatColumn::Binary64(9), FloatColumn::Binary64(10), FloatColumn::Binary64(11), FloatColumn::Binary64(12), FloatColumn::Binary64(13), FloatColumn::Binary64(14), FloatColumn::Binary64(15)];
+ const SPOT: [FloatColumn; 7] = [FloatColumn::Binary64(3), FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6), FloatColumn::Binary64(7), FloatColumn::Binary64(8), FloatColumn::Binary64(9)];
+@@ -120,8 +123,9 @@
+         62 => &RIVET,
+         64 => &TWIST,
+         66 => &THREE,
+         67 => &DADO,
++        69 => &GROOVE,
+         7 | 36 => &ONE,
+         13 => &CAPABILITY,
+         20 => &PARAMETER,
+         21 => &RULE,
+@@ -158,8 +162,9 @@
+         MeasureRecipe::SpotWeld { .. } => "spotWeld",
+         MeasureRecipe::BlindRivet { .. } => "blindRivet",
+         MeasureRecipe::TwistDrill { .. } => "twistDrill",
+         MeasureRecipe::DadoCut { .. } => "dadoCut",
++        MeasureRecipe::PlungeGroove { .. } => "plungeGroove",
+     }
+ }
+ fn operand_variant(value: &RuleOperand) -> &'static str {
+     match value {
+@@ -353,8 +358,9 @@
+         }
+         MeasureRecipe::BlindRivet {shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius} => { put(out,63,&[Cell::Integer(owner),Cell::Text(shank_radius),Cell::Text(body_length),Cell::Text(min_grip),Cell::Text(max_grip),Cell::Text(min_radial_clearance),Cell::Text(max_radial_clearance),Cell::Text(head_radius),Cell::Text(head_height),Cell::Text(upset_radius),Cell::Text(upset_height),Cell::Text(nose_radius),Cell::Text(nose_length),Cell::Text(mandrel_radius)])?; }
+         MeasureRecipe::TwistDrill {radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance,through,required_material} => { if !matches!(required_material, crate::snapshot::StockMaterial::MildSteel | crate::snapshot::StockMaterial::Timber) {return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid drill material"));} put(out,65,&[Cell::Integer(owner),Cell::Integer(i64::from(*through)),Cell::Text(required_material.key()),Cell::Text(radius),Cell::Text(point_angle),Cell::Text(fluted_depth),Cell::Text(stroke),Cell::Text(bore_depth),Cell::Text(remaining_web),Cell::Text(clearance)])?; }
+         MeasureRecipe::DadoCut {radius,width,exposure,remaining_web,travel} => {put(out,68,&[Cell::Integer(owner),Cell::Text(radius),Cell::Text(width),Cell::Text(exposure),Cell::Text(remaining_web),Cell::Text(travel)])?;}
++        MeasureRecipe::PlungeGroove {radius,kerf,depth,min_web,travel} => {put(out,70,&[Cell::Integer(owner),Cell::Text(radius),Cell::Text(kerf),Cell::Text(depth),Cell::Text(min_web),Cell::Text(travel)])?;}
+         MeasureRecipe::ThroughProfile { process, edge_start, kerf, nozzle_diameter, standoff, max_standoff, max_thickness, max_length } => {
+             put(out,57,&[Cell::Integer(owner),Cell::Text(process.key()),Cell::Integer(i64::from(*edge_start)),Cell::Text(kerf),Cell::Text(nozzle_diameter),Cell::Text(standoff),Cell::Text(max_standoff),Cell::Text(max_thickness),Cell::Text(max_length)])?;
+         }
+         MeasureRecipe::AnnularDrill { diameter, wall_thickness, stroke_depth, required_material } => {
+@@ -453,8 +459,9 @@
+             }
+             ProcessMeasure::BlindRivet {lower_input,shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius,..} => { put(&mut out,62,&[Cell::Integer(measure),Cell::Text(lower_input),Cell::Real(*shank_radius),Cell::Real(*body_length),Cell::Real(*min_grip),Cell::Real(*max_grip),Cell::Real(*min_radial_clearance),Cell::Real(*max_radial_clearance),Cell::Real(*head_radius),Cell::Real(*head_height),Cell::Real(*upset_radius),Cell::Real(*upset_height),Cell::Real(*nose_radius),Cell::Real(*nose_length),Cell::Real(*mandrel_radius)])?; }
+             ProcessMeasure::TwistDrill {radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance,through,required_material,..} => { if !matches!(required_material, crate::snapshot::StockMaterial::MildSteel | crate::snapshot::StockMaterial::Timber) {return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid drill material"));} put(&mut out,64,&[Cell::Integer(measure),Cell::Integer(i64::from(*through)),Cell::Text(required_material.key()),Cell::Real(*radius),Cell::Real(*point_angle),Cell::Real(*fluted_depth),Cell::Real(*stroke),Cell::Real(*bore_depth),Cell::Real(*remaining_web),Cell::Real(*clearance)])?; }
+             ProcessMeasure::DadoCut {radius,width,exposure,remaining_web,travel,feed,fence} => {put(&mut out,67,&[Cell::Integer(measure),Cell::Real(*radius),Cell::Real(*width),Cell::Real(*exposure),Cell::Real(*remaining_web),Cell::Real(*travel),Cell::Real(feed[0]),Cell::Real(feed[1]),Cell::Real(*fence)])?;}
++            ProcessMeasure::PlungeGroove {radius,kerf,depth,min_web,travel,start,end} => {put(&mut out,69,&[Cell::Integer(measure),Cell::Real(*radius),Cell::Real(*kerf),Cell::Real(*depth),Cell::Real(*min_web),Cell::Real(*travel),Cell::Real(start[0]),Cell::Real(start[1]),Cell::Real(start[2]),Cell::Real(end[0]),Cell::Real(end[1]),Cell::Real(end[2])])?;}
+             ProcessMeasure::MoveMember {offset} => {put(&mut out,66,&[Cell::Integer(measure),Cell::Real(offset[0]),Cell::Real(offset[1]),Cell::Real(offset[2])])?;}
+             ProcessMeasure::PlaceMember {width,depth,height,material,..} => {
+                 put(&mut out,59,&[Cell::Integer(measure),Cell::Real(*width),Cell::Real(*depth),Cell::Real(*height),Cell::Text(material.key())])?;
+             }
+@@ -593,8 +600,9 @@
+         }
+         "blindRivet" => { let row=rows.one(63,parent,c)?; MeasureRecipe::BlindRivet {shank_radius:text(row,2,c)?,body_length:text(row,3,c)?,min_grip:text(row,4,c)?,max_grip:text(row,5,c)?,min_radial_clearance:text(row,6,c)?,max_radial_clearance:text(row,7,c)?,head_radius:text(row,8,c)?,head_height:text(row,9,c)?,upset_radius:text(row,10,c)?,upset_height:text(row,11,c)?,nose_radius:text(row,12,c)?,nose_length:text(row,13,c)?,mandrel_radius:text(row,14,c)?} }
+         "twistDrill" => { let row=rows.one(65,parent,c)?; let through=match row.integer(2)? {0=>false,1=>true,_=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid drill mode"))};let required_material=match row.text(3)? {"mildSteel"=>crate::snapshot::StockMaterial::MildSteel,"timber"=>crate::snapshot::StockMaterial::Timber,_=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid drill material"))}; MeasureRecipe::TwistDrill {through,required_material,radius:text(row,4,c)?,point_angle:text(row,5,c)?,fluted_depth:text(row,6,c)?,stroke:text(row,7,c)?,bore_depth:text(row,8,c)?,remaining_web:text(row,9,c)?,clearance:text(row,10,c)?} }
+         "dadoCut" => {let row=rows.one(68,parent,c)?;MeasureRecipe::DadoCut {radius:text(row,2,c)?,width:text(row,3,c)?,exposure:text(row,4,c)?,remaining_web:text(row,5,c)?,travel:text(row,6,c)?}}
++        "plungeGroove" => {let row=rows.one(70,parent,c)?;MeasureRecipe::PlungeGroove {radius:text(row,2,c)?,kerf:text(row,3,c)?,depth:text(row,4,c)?,min_web:text(row,5,c)?,travel:text(row,6,c)?}}
+         "throughProfile" => {
+             let row=rows.one(57,parent,c)?;
+             let process=crate::snapshot::ProfileProcess::from_key(row.text(2)?).ok_or_else(||ValueError::new(ValueRefusalKind::InvalidValue,"invalid profile process"))?;
+             let edge_start=match row.integer(3)? {0=>false,1=>true,_=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid edgeStart"))};
+@@ -765,9 +773,12 @@
+         };
+         let origins = rows.children(23, step.rowid, false, c)?;
+         let origin = ownership::optional(origins.first().map(|row| Ok::<_, ValueError>(crate::snapshot::StepOrigin { machine_id: text(row, 2, c)?, capability_id: text(row, 3, c)? })).transpose()?);
+         let measure = rows.one(24, step.rowid, c)?;
+-        let measure = if measure.text(2)?=="dadoCut" {
++        let measure = if measure.text(2)?=="plungeGroove" {
++            if !rows.children(28,measure.rowid,false,c)?.is_empty() {return Err(ValueError::new(ValueRefusalKind::InvalidValue,"groove has no pose"));}
++            let row=rows.one(69,measure.rowid,c)?;ProcessMeasure::PlungeGroove {radius:scalar(row,2,&GROOVE,c)?,kerf:scalar(row,3,&GROOVE,c)?,depth:scalar(row,4,&GROOVE,c)?,min_web:scalar(row,5,&GROOVE,c)?,travel:scalar(row,6,&GROOVE,c)?,start:[scalar(row,7,&GROOVE,c)?,scalar(row,8,&GROOVE,c)?,scalar(row,9,&GROOVE,c)?],end:[scalar(row,10,&GROOVE,c)?,scalar(row,11,&GROOVE,c)?,scalar(row,12,&GROOVE,c)?]}
++        } else if measure.text(2)?=="dadoCut" {
+             if !rows.children(28,measure.rowid,false,c)?.is_empty() {return Err(ValueError::new(ValueRefusalKind::InvalidValue,"dado has no pose"));}
+             let row=rows.one(67,measure.rowid,c)?;ProcessMeasure::DadoCut {radius:scalar(row,2,&DADO,c)?,width:scalar(row,3,&DADO,c)?,exposure:scalar(row,4,&DADO,c)?,remaining_web:scalar(row,5,&DADO,c)?,travel:scalar(row,6,&DADO,c)?,feed:[scalar(row,7,&DADO,c)?,scalar(row,8,&DADO,c)?],fence:scalar(row,9,&DADO,c)?}
+         } else if measure.text(2)?=="moveMember" {
+             if !rows.children(28,measure.rowid,false,c)?.is_empty() {return Err(ValueError::new(ValueRefusalKind::InvalidValue,"move member has no pose"));}

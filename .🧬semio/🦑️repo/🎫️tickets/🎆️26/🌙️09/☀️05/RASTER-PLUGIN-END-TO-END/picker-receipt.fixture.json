@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "id": "matching",
+      "active": 1,
+      "instance": 1,
+      "document": 1,
+      "action": 1,
+      "accept": 1
+    },
+    {
+      "id": "foreign-instance",
+      "active": 1,
+      "instance": 0,
+      "document": 1,
+      "action": 1,
+      "accept": 0
+    },
+    {
+      "id": "foreign-document",
+      "active": 1,
+      "instance": 1,
+      "document": 0,
+      "action": 1,
+      "accept": 0
+    },
+    {
+      "id": "foreign-action",
+      "active": 1,
+      "instance": 1,
+      "document": 1,
+      "action": 0,
+      "accept": 0
+    },
+    {
+      "id": "retired",
+      "active": 0,
+      "instance": 1,
+      "document": 1,
+      "action": 1,
+      "accept": 0
+    }
+  ]
+}

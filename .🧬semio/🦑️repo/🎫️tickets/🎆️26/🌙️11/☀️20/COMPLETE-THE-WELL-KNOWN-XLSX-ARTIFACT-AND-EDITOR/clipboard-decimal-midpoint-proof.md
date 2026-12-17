@@ -1,0 +1,11 @@
+# Exact decimal prefixes at binary64 rounding boundaries
+
+For two adjacent nonnegative binary64 values, their round-to-nearest boundary is the exact dyadic midpoint. The zero boundary uses the midpoint with the smallest positive subnormal, and the overflow boundary uses the midpoint between the maximum finite value and the theoretical next value 2^1024. These boundaries all have the form m × 2^e with 0 < m < 2^54 and −1075 ≤ e ≤ 970.
+
+For e below zero the boundary has terminating decimal coefficient m × 5^(−e), before removal of any trailing zeroes. The worst upper bound, (2^54 − 1) × 5^1075, has 768 decimal digits. For e at least zero, the largest coefficient under the bound has 309 digits. Consequently every rounding boundary is an endpoint of a normalized decimal prefix interval once the prefix has 768 digits. No boundary can be strictly inside the open interval between that prefix and the next one.
+
+A zero tail means the original magnitude exactly equals the retained prefix. A nonzero tail selects any number strictly inside the same interval. Keeping the original exponent and appending a single 1 after the 768th retained digit provides that representative. This preserves the rounding result, including zero and overflow ties. The original sign is applied independently, including to a rounded zero.
+
+The bound is attained at the midpoint between positive encodings (2 << 52) − 1 and 2 << 52. Its decimal coefficient has 768 digits, and the 767-digit representative rounds down where ties-to-even requires the upper encoding.
+
+[The independent Fraction and CPython check](clipboard-decimal-midpoint-proof.py) passed 3,336 signed decimal cases at adjacent integer positions around exact binary64 midpoints. The raw inputs use 1,401 significant positions. It checks both the 768-digit and previous 1,152-digit cutoffs, including the tight counterexample at 767, and recorded expected binary64 SHA-256 `7446886dec4a7d836446162a50597c52fb969f5d037baa9143697e6168ca6f19`. The updated staged Rust driver passed 1,058 differential cases, including six new signed cases around the tight midpoint. The normalized Pack scanner now retains 768 digits in its stage. The resumable fallback prototype remains staged independently.

@@ -3,10 +3,10 @@
 use super::super::bundle_model::Delta;
 use super::super::git::Git;
 use super::super::texts::{refuse, Outcome};
-use super::deltas::{accumulate_range_size, accumulate_range_uloc, accumulate_staged_size, accumulate_staged_uloc, LangDeltas};
+use super::deltas::{accumulate_range_size, accumulate_range_uloc, accumulate_staged, LangDeltas};
 use super::format::{format_metric_body, language_slug, Body, Kind, COMMIT_METRIC_TOTAL_EMOJI};
 use super::path_rules::language_emoji;
-use super::scan::{scan_tracked, ByLanguage, MetricsRunner, Progress};
+use super::scan::{ByLanguage, MetricsRunner, Tree};
 
 /// 🌐️ One language row: repository count plus git deltas.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,16 +35,6 @@ pub struct CommitMetrics {
     pub size: Vec<LangMetrics>,
 }
 
-/// 📂️ Lines of the tracked paths under prefixes.
-pub fn count_loc_under_prefixes(git: &Git, prefixes: &[String], progress: Option<&Progress>) -> Outcome<i64> {
-    Ok(scan_tracked(git, prefixes, progress)?.uloc_total())
-}
-
-/// 🔢️ Bytes of the tracked paths under prefixes.
-pub fn count_bytes_under_prefixes(git: &Git, prefixes: &[String], progress: Option<&Progress>) -> Outcome<i64> {
-    Ok(scan_tracked(git, prefixes, progress)?.size_total())
-}
-
 fn locale_order(a: &str, b: &str) -> std::cmp::Ordering {
     a.to_lowercase().cmp(&b.to_lowercase()).then_with(|| b.cmp(a))
 }
@@ -68,16 +58,18 @@ fn build_rows(code: &ByLanguage, deltas: &LangDeltas) -> Vec<LangMetrics> {
         .collect()
 }
 
-/// 📊️ Metrics of the staged changes.
+/// 📊️ Metrics of the staged changes: the index content and its deltas against HEAD.
 pub fn build_commit_metrics(git: &Git, runner: &dyn MetricsRunner) -> Outcome<CommitMetrics> {
-    let (uloc_deltas, size_deltas) = (accumulate_staged_uloc(git)?, accumulate_staged_size(git));
-    Ok(CommitMetrics { uloc: build_rows(&runner.uloc_by_language(git)?, &uloc_deltas), size: build_rows(&runner.size_by_language(git)?, &size_deltas) })
+    let (uloc_deltas, size_deltas) = accumulate_staged(git)?;
+    let scan = runner.scan(git, &Tree::Index)?;
+    Ok(CommitMetrics { uloc: build_rows(&scan.uloc, &uloc_deltas), size: build_rows(&scan.size, &size_deltas) })
 }
 
-/// 🐙️ Metrics of a revision range.
+/// 🐙️ Metrics of a revision range: the content at its head and its deltas.
 pub fn build_commit_metrics_for_range(git: &Git, base: &str, head: &str, prefixes: Option<&[String]>, runner: &dyn MetricsRunner) -> Outcome<CommitMetrics> {
     let (uloc_deltas, size_deltas) = (accumulate_range_uloc(git, base, head, prefixes)?, accumulate_range_size(git, base, head, prefixes));
-    Ok(CommitMetrics { uloc: build_rows(&runner.uloc_by_language(git)?, &uloc_deltas), size: build_rows(&runner.size_by_language(git)?, &size_deltas) })
+    let scan = runner.scan(git, &Tree::Revision(head.to_owned()))?;
+    Ok(CommitMetrics { uloc: build_rows(&scan.uloc, &uloc_deltas), size: build_rows(&scan.size, &size_deltas) })
 }
 
 /// ➕️ Sums rows into one total row.

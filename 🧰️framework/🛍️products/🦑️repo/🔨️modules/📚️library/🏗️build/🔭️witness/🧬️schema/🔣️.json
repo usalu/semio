@@ -44,7 +44,6 @@
         "hostProbes": [
           {"program": "sysctl", "arguments": ["-n", "kern.bootsessionuuid"]},
           {"program": "sysctl", "arguments": ["-n", "kern.boottime"]},
-          {"program": "hdiutil", "arguments": ["info", "-plist"]},
           {"program": "mount", "arguments": []},
           {"program": "ps", "arguments": ["-axo", "pid=,ppid="]},
    {"program": "ps", "arguments": ["-o", "cputime=", "-p", "{pids}"]},

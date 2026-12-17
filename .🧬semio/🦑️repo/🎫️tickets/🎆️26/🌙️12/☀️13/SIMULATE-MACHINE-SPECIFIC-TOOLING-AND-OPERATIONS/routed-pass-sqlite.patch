@@ -1,0 +1,80 @@
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+@@ -19,1 +19,1 @@
+-const TABLES: [(&str, usize); 37] = [
++const TABLES: [(&str, usize); 40] = [
+@@ -56,1 +56,4 @@
+-    ("process3_rule_operand_constant", 5),
++    ("process3_rule_operand_constant", 5),
++    ("process3_recipe_routed_pass", 4),
++    ("process3_measure_routed_pass", 8),
++    ("process3_routed_point", 9),
+@@ -61,1 +64,2 @@
+-const ONE: [FloatColumn; 1] = [FloatColumn::Binary64(2)];
++const ROUTE_POINT: [FloatColumn; 2] = [FloatColumn::Binary64(3), FloatColumn::Binary64(4)];
++const ONE: [FloatColumn; 1] = [FloatColumn::Binary64(2)];
+@@ -69,1 +73,3 @@
+-        6 | 26 => &TWO,
++        6 | 26 => &TWO,
++        n if n == TABLES.len() - 2 => &TWO,
++        n if n == TABLES.len() - 1 => &ROUTE_POINT,
+@@ -87,1 +93,2 @@
+-        MeasureRecipe::PocketCut { .. } => "pocketCut",
++        MeasureRecipe::PocketCut { .. } => "pocketCut",
++        MeasureRecipe::RoutedPass { .. } => "routedPass",
+@@ -171,3 +178,5 @@
+-        if !matches!(&step.measure, ProcessMeasure::Drill { .. }) {
+-            add(2)?;
+-        }
++        match &step.measure {
++            ProcessMeasure::Drill { .. } => {},
++            ProcessMeasure::RoutedPass { path, .. } => add(path.len())?,
++            _ => add(2)?,
++        }
+@@ -249,1 +258,4 @@
+-        MeasureRecipe::PocketCut { diameter, depth } => {
++        MeasureRecipe::RoutedPass { diameter, depth } => {
++            put(out, TABLES.len() - 3, &[Cell::Integer(owner), Cell::Text(diameter), Cell::Text(depth)])?;
++        }
++        MeasureRecipe::PocketCut { diameter, depth } => {
+@@ -325,3 +337,7 @@
+-            ProcessMeasure::Drill { radius, depth, .. } => {
+-                put(&mut out, 26, &[Cell::Integer(measure), Cell::Real(*radius), Cell::Real(*depth)])?;
+-            }
++            ProcessMeasure::RoutedPass { diameter, depth, path, .. } => {
++                let route = put(&mut out, TABLES.len() - 2, &[Cell::Integer(measure), Cell::Real(*diameter), Cell::Real(*depth)])?;
++                for (i, point) in path.iter().enumerate() { put(&mut out, TABLES.len() - 1, &[Cell::Integer(route), Cell::Integer(ordinal(i)?), Cell::Real(point[0]), Cell::Real(point[1])])?; }
++            }
++            ProcessMeasure::Drill { radius, depth, .. } => {
++                put(&mut out, 26, &[Cell::Integer(measure), Cell::Real(*radius), Cell::Real(*depth)])?;
++            }
+@@ -395,1 +411,5 @@
+-        "pocketCut" => {
++        "routedPass" => {
++            let row = rows.one(TABLES.len() - 3, parent, c)?;
++            MeasureRecipe::RoutedPass { diameter: text(row, 2, c)?, depth: text(row, 3, c)? }
++        }
++        "pocketCut" => {
+@@ -568,2 +588,10 @@
+-            "drill" => {
+-                let row = rows.one(26, measure.rowid, c)?;
++            "routedPass" => {
++                let route = rows.one(TABLES.len() - 2, measure.rowid, c)?;
++                let points = rows.children(TABLES.len() - 1, route.rowid, true, c)?;
++                if points.len() != 2 { return Err(ValueError::new(ValueRefusalKind::InvalidValue, "Process3d route requires two points")); }
++                let mut path = ownership::guarded_collection::<[f64; 2]>(points.len(), c)?;
++                for point in points { path.as_mut().push([scalar(point, 3, &ROUTE_POINT, c)?, scalar(point, 4, &ROUTE_POINT, c)?]); }
++                ProcessMeasure::RoutedPass { diameter: scalar(route, 2, &TWO, c)?, depth: scalar(route, 3, &TWO, c)?, path: path.take().try_into().map_err(|_| ValueError::new(ValueRefusalKind::InvalidValue, "Process3d route requires two points"))?, pose }
++            }
++            "drill" => {
++                let row = rows.one(26, measure.rowid, c)?;
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql
+@@ -37,1 +37,4 @@
+-CREATE TABLE process3_rule_operand_constant (id INTEGER PRIMARY KEY, operand_id INTEGER NOT NULL REFERENCES process3_rule_operand(id), value REAL, value_ieee754_bits INTEGER NOT NULL, value_numeric_class TEXT NOT NULL);
++CREATE TABLE process3_rule_operand_constant (id INTEGER PRIMARY KEY, operand_id INTEGER NOT NULL REFERENCES process3_rule_operand(id), value REAL, value_ieee754_bits INTEGER NOT NULL, value_numeric_class TEXT NOT NULL);
++CREATE TABLE process3_recipe_routed_pass (id INTEGER PRIMARY KEY, capability_id INTEGER NOT NULL REFERENCES process3_capability(id), diameter_parameter TEXT NOT NULL, depth_parameter TEXT NOT NULL);
++CREATE TABLE process3_measure_routed_pass (id INTEGER PRIMARY KEY, measure_id INTEGER NOT NULL REFERENCES process3_measure(id), diameter REAL, depth REAL, diameter_ieee754_bits INTEGER NOT NULL, diameter_numeric_class TEXT NOT NULL, depth_ieee754_bits INTEGER NOT NULL, depth_numeric_class TEXT NOT NULL);
++CREATE TABLE process3_routed_point (id INTEGER PRIMARY KEY, route_id INTEGER NOT NULL REFERENCES process3_measure_routed_pass(id), ordinal INTEGER NOT NULL, x REAL, y REAL, x_ieee754_bits INTEGER NOT NULL, x_numeric_class TEXT NOT NULL, y_ieee754_bits INTEGER NOT NULL, y_numeric_class TEXT NOT NULL);

@@ -1,0 +1,113 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Launcher Go build snapshot lane grant",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "holder",
+    "owner",
+    "lane",
+    "root",
+    "origin",
+    "sourceDigest",
+    "receiptDigest",
+    "manifestDigest",
+    "extentDigest",
+    "extent",
+    "lockIdentity"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "holder": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pid",
+        "startMs",
+        "generation"
+      ],
+      "properties": {
+        "pid": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "startMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "generation": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,9}\\.[a-f0-9]{16}$"
+        }
+      }
+    },
+    "lane": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "root": {
+      "$ref": "#/definitions/Path"
+    },
+    "origin": {
+      "$ref": "#/definitions/Path"
+    },
+    "sourceDigest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "receiptDigest": {
+      "$ref": "#/definitions/Digest"
+    },
+    "manifestDigest": {
+      "$ref": "#/definitions/Digest"
+    },
+    "extentDigest": {
+      "$ref": "#/definitions/Digest"
+    },
+    "extent": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2097152
+    },
+    "lockIdentity": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9]{1,20}$"
+      }
+    }
+  },
+  "definitions": {
+    "Limits": {
+      "const": {
+        "holderBytes": 16,
+        "maximumReceiptBytes": 65536,
+        "filenamePrefix": "go-suite-",
+        "filenameSuffix": ".json",
+        "environment": "SEMIO_GO_SUITE_BUILD_LANE_GRANT",
+        "maximumGrantBytes": 4194304,
+        "maximumManifestBytes": 268435456
+      }
+    },
+    "Path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "Digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

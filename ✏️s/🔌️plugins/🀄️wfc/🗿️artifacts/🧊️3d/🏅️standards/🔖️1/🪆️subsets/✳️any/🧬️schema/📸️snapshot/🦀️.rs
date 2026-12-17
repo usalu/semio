@@ -175,7 +175,48 @@ impl Default for Wfc3dSolver {
     }
 }
 
+impl Wfc3dHeuristic {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Wfc3dHeuristic::Mrv => "mrv",
+            Wfc3dHeuristic::WeightedEntropy => "weighted-entropy",
+            Wfc3dHeuristic::Scanline => "scanline",
+        }
+    }
+}
+
+impl Wfc3dRestartKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Wfc3dRestartKind::Never => "never",
+            Wfc3dRestartKind::Fixed => "fixed",
+            Wfc3dRestartKind::Geometric => "geometric",
+            Wfc3dRestartKind::Luby => "luby",
+        }
+    }
+}
+
 impl Wfc3dSolver {
+    pub fn from_parts(heuristic: &str, max_backtracks: Option<u64>, kind: &str, base: Option<u64>, factor: Option<f64>, max_attempts: u64) -> Result<Self, &'static str> {
+        let max_attempts = u32::try_from(max_attempts).map_err(|_| "wfc3d solver maxAttempts differs")?;
+        let heuristic = match heuristic {
+            "mrv" => Wfc3dHeuristic::Mrv,
+            "weighted-entropy" => Wfc3dHeuristic::WeightedEntropy,
+            "scanline" => Wfc3dHeuristic::Scanline,
+            _ => return Err("wfc3d solver heuristic differs"),
+        };
+        let kind = match kind {
+            "never" => Wfc3dRestartKind::Never,
+            "fixed" => Wfc3dRestartKind::Fixed,
+            "geometric" => Wfc3dRestartKind::Geometric,
+            "luby" => Wfc3dRestartKind::Luby,
+            _ => return Err("wfc3d solver restart kind differs"),
+        };
+        let solver = Self { heuristic, max_backtracks, restart: Wfc3dRestart { kind, base, factor }, max_attempts };
+        solver.validate()?;
+        Ok(solver)
+    }
+
     /// 🪶 Whether these are the default settings, which no carrier stores.
     pub fn is_default(&self) -> bool {
         *self == Self::default()
@@ -219,22 +260,12 @@ impl Wfc3dSolver {
         }
     }
 
-    /// 🧱 The settings the six flat fields of a text or binary operation name; refuses anything [`Self::validate`] refuses.
-    pub fn from_parts(heuristic: &str, max_backtracks: Option<u64>, kind: &str, base: Option<u64>, factor: Option<f64>, max_attempts: u64) -> Result<Self, &'static str> {
-        let solver = Self {
-            heuristic: Wfc3dHeuristic::parse(heuristic).ok_or("wfc3d solver heuristic differs")?,
-            max_backtracks,
-            restart: Wfc3dRestart { kind: Wfc3dRestartKind::parse(kind).ok_or("wfc3d solver restart kind differs")?, base, factor },
-            max_attempts: u32::try_from(max_attempts).map_err(|_| "wfc3d solver maxAttempts exceeds unsigned32")?,
-        };
-        solver.validate()?;
-        Ok(solver)
-    }
-
     /// 🧾 The single-line canonical text `heuristic;maxBacktracks;kind;base;factor;maxAttempts` (absent parts empty) the sqlite and text carriers store.
     pub fn to_canonical_text(&self) -> String {
+        let heuristic = self.heuristic.as_str();
+        let kind = self.restart.kind.as_str();
         let part = |value: Option<String>| value.unwrap_or_default();
-        format!("{};{};{};{};{};{}", self.heuristic.as_str(), part(self.max_backtracks.map(|v| v.to_string())), self.restart.kind.as_str(), part(self.restart.base.map(|v| v.to_string())), part(self.restart.factor.map(|v| v.to_string())), self.max_attempts)
+        format!("{heuristic};{};{kind};{};{};{}", part(self.max_backtracks.map(|v| v.to_string())), part(self.restart.base.map(|v| v.to_string())), part(self.restart.factor.map(|v| v.to_string())), self.max_attempts)
     }
 
     /// 📜️ Parses [`Self::to_canonical_text`]; refuses anything that is not exactly its canonical, valid form.
@@ -244,44 +275,14 @@ impl Wfc3dSolver {
         fn optional<T: std::str::FromStr>(text: &str) -> Result<Option<T>, &'static str> {
             if text.is_empty() { Ok(None) } else { text.parse().map(Some).map_err(|_| "wfc3d solver number differs") }
         }
-        let solver = Self::from_parts(heuristic, optional(max_backtracks)?, kind, optional(base)?, optional(factor)?, max_attempts.parse().map_err(|_| "wfc3d solver maxAttempts differs")?)?;
+        let solver = Self::from_parts(
+            heuristic, optional(max_backtracks)?, kind, optional(base)?, optional(factor)?,
+            max_attempts.parse().map_err(|_| "wfc3d solver maxAttempts differs")?,
+        )?;
         if solver.to_canonical_text() != text {
             return Err("wfc3d solver text is not canonical");
         }
         Ok(solver)
-    }
-}
-
-impl Wfc3dHeuristic {
-    /// 🔤 The kebab-case wire spelling.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Mrv => "mrv",
-            Self::WeightedEntropy => "weighted-entropy",
-            Self::Scanline => "scanline",
-        }
-    }
-
-    /// 🔤 The heuristic a wire spelling names.
-    pub fn parse(text: &str) -> Option<Self> {
-        [Self::Mrv, Self::WeightedEntropy, Self::Scanline].into_iter().find(|heuristic| heuristic.as_str() == text)
-    }
-}
-
-impl Wfc3dRestartKind {
-    /// 🔤 The kebab-case wire spelling.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Never => "never",
-            Self::Fixed => "fixed",
-            Self::Geometric => "geometric",
-            Self::Luby => "luby",
-        }
-    }
-
-    /// 🔤 The restart kind a wire spelling names.
-    pub fn parse(text: &str) -> Option<Self> {
-        [Self::Never, Self::Fixed, Self::Geometric, Self::Luby].into_iter().find(|kind| kind.as_str() == text)
     }
 }
 //#endregion 🔖️Solver

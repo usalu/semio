@@ -12802,28 +12802,48 @@
     }
    },
    "500": {
-    "status": "unavailable",
+    "status": "authored",
     "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "At 1:500 the cooker on its pallet is 1.3 by 2.0 mm on paper, under the 3 mm a recognisable drawing needs; its 40 mm door would be 0.08 mm and the 7 mm hotplates 0.014 mm, far under the 0.2 mm office-laser minimum feature; draw it at 1:200 or use the symbol used-electric-cooker-symbol.",
-     "de": "Bei 1:500 misst der Herd auf seiner Palette 1,3 mal 2,0 mm auf dem Papier, unter den 3 mm, die eine erkennbare Zeichnung braucht; seine 40-mm-Tür wäre 0,08 mm und die 7-mm-Kochplatten 0,014 mm, weit unter dem Mindestmerkmal von 0,2 mm des Büro-Laserdrucks; bei 1:200 zeichnen oder das Symbol used-electric-cooker-symbol verwenden."
+    "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+    "pens": {"body": 0.15, "detail": 0.1, "texture": null, "glazing": 0.1, "ground": 0.18},
+    "hatches": [],
+    "geometry": {
+     "elevation": [
+      {"id": "pallet-slab", "bone": "pallet", "role": "body", "z": 1, "filled": true, "tone": 0.55, "material": "spruce-pallet", "region": "pallet", "kind": "rect", "x": 0, "y": 0, "w": 0.6, "h": 0.144},
+      {"id": "cooker-block", "bone": "carcass", "role": "body", "z": 2, "filled": true, "tone": 0.88, "material": "enamel-white-aged", "regions": ["casing", "hob-top", "fascia", "drawer"], "kind": "rect", "x": 0, "y": 0, "w": 0.57, "h": 0.85},
+      {"id": "hotplates", "bone": "carcass", "role": "body", "z": 2.5, "filled": true, "tone": 0.12, "material": "cast-iron-aged", "region": "hotplates", "kind": "rect", "x": 0.0605, "y": 0.782, "w": 0.449, "h": 0.075},
+      {"id": "door-leaf", "bone": "door", "role": "body", "z": 3, "filled": true, "tone": 0.9, "material": "enamel-white-aged", "regions": ["oven-door", "door-window"], "kind": "rect", "x": 0, "y": 0, "w": 0.52, "h": 0.075},
+      {"id": "handle", "bone": "door", "role": "body", "z": 3.2, "filled": true, "tone": 0.6, "material": "chrome-steel", "region": "oven-door", "kind": "rect", "x": 0.44, "y": -0.04, "w": 0.06, "h": 0.04}
+     ],
+     "front": [
+      {"id": "pallet-slab", "bone": "pallet", "role": "body", "z": 1, "filled": true, "tone": 0.55, "material": "spruce-pallet", "region": "pallet", "kind": "rect", "x": -0.4, "y": 0, "w": 0.8, "h": 0.144},
+      {"id": "cooker-block", "bone": "carcass", "role": "body", "z": 2, "filled": true, "tone": 0.88, "material": "enamel-white-aged", "regions": ["casing", "hob-top", "fascia", "drawer"], "kind": "poly", "points": [[0, 0], [0.57, 0], [0.57, 0.85], [0, 0.85]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.25, "z1": 0.25}},
+      {"id": "hotplates", "bone": "carcass", "role": "body", "z": 2.2, "filled": true, "tone": 0.12, "material": "cast-iron-aged", "region": "hotplates", "kind": "poly", "points": [[0.0605, 0.782], [0.5095, 0.782], [0.5095, 0.857], [0.0605, 0.857]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.2195, "z1": 0.2195}},
+      {"id": "door-leaf", "bone": "door", "role": "body", "z": 3, "filled": true, "tone": 0.9, "material": "enamel-white-aged", "region": "oven-door", "kind": "poly", "points": [[0, -0.247], [0, 0.247], [0.52, 0.247], [0.52, -0.247]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": 0, "z1": 0.075}},
+      {"id": "window", "bone": "door", "role": "glazing", "z": 3.1, "filled": true, "tone": 0.25, "material": "door-glass", "region": "door-window", "kind": "poly", "points": [[0.16, -0.16], [0.16, 0.16], [0.4, 0.16], [0.4, -0.16]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": 0.01, "z1": 0.075}},
+      {"id": "handle", "bone": "door", "role": "body", "z": 3.2, "filled": true, "tone": 0.6, "material": "chrome-steel", "region": "oven-door", "kind": "poly", "points": [[0.44, -0.2], [0.44, 0.2], [0.5, 0.2], [0.5, -0.2]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": -0.04, "z1": 0}}
+     ],
+     "plan": [
+      {"id": "pallet-slab", "bone": "pallet", "role": "body", "z": 1, "filled": true, "tone": 0.55, "material": "spruce-pallet", "region": "pallet", "kind": "rect", "x": -0.02, "y": -0.4, "w": 0.6, "h": 0.8},
+      {"id": "door-leaf", "bone": "door", "role": "body", "z": 2, "filled": true, "tone": 0.9, "material": "enamel-white-aged", "regions": ["oven-door", "door-window"], "kind": "poly", "points": [[0, -0.247], [0, 0.247], [0.52, 0.247], [0.52, -0.247]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": 0, "z1": 0.075}},
+      {"id": "handle", "bone": "door", "role": "body", "z": 2.1, "filled": true, "tone": 0.6, "material": "chrome-steel", "region": "oven-door", "kind": "poly", "points": [[0.44, -0.2], [0.44, 0.2], [0.5, 0.2], [0.5, -0.2]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": -0.04, "z1": 0}},
+      {"id": "cooker-block", "bone": "carcass", "role": "body", "z": 3, "filled": true, "tone": 0.88, "material": "enamel-white-aged", "regions": ["casing", "hob-top", "fascia", "drawer"], "kind": "poly", "points": [[0, 0], [0.57, 0], [0.57, 0.85], [0, 0.85]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.25, "z1": 0.25}},
+      {"id": "plate-fl", "bone": "carcass", "role": "body", "z": 4, "filled": true, "tone": 0.12, "material": "cast-iron-aged", "region": "hotplates", "kind": "poly", "points": [[0.5095, 0.12], [0.5019, 0.1581], [0.4804, 0.1904], [0.4481, 0.2119], [0.41, 0.2195], [0.3719, 0.2119], [0.3396, 0.1904], [0.3181, 0.1581], [0.3105, 0.12], [0.3181, 0.0819], [0.3396, 0.0496], [0.3719, 0.0281], [0.41, 0.0205], [0.4481, 0.0281], [0.4804, 0.0496], [0.5019, 0.0819]], "closed": true},
+      {"id": "plate-fr", "bone": "carcass", "role": "body", "z": 4, "filled": true, "tone": 0.12, "material": "cast-iron-aged", "region": "hotplates", "kind": "poly", "points": [[0.4915, -0.12], [0.4853, -0.0888], [0.4676, -0.0624], [0.4412, -0.0447], [0.41, -0.0385], [0.3788, -0.0447], [0.3524, -0.0624], [0.3347, -0.0888], [0.3285, -0.12], [0.3347, -0.1512], [0.3524, -0.1776], [0.3788, -0.1953], [0.41, -0.2015], [0.4412, -0.1953], [0.4676, -0.1776], [0.4853, -0.1512]], "closed": true},
+      {"id": "plate-rl", "bone": "carcass", "role": "body", "z": 4, "filled": true, "tone": 0.12, "material": "cast-iron-aged", "region": "hotplates", "kind": "poly", "points": [[0.2415, 0.12], [0.2353, 0.1512], [0.2176, 0.1776], [0.1912, 0.1953], [0.16, 0.2015], [0.1288, 0.1953], [0.1024, 0.1776], [0.0847, 0.1512], [0.0785, 0.12], [0.0847, 0.0888], [0.1024, 0.0624], [0.1288, 0.0447], [0.16, 0.0385], [0.1912, 0.0447], [0.2176, 0.0624], [0.2353, 0.0888]], "closed": true},
+      {"id": "plate-rr", "bone": "carcass", "role": "body", "z": 4, "filled": true, "tone": 0.12, "material": "cast-iron-aged", "region": "hotplates", "kind": "poly", "points": [[0.2595, -0.12], [0.2519, -0.0819], [0.2304, -0.0496], [0.1981, -0.0281], [0.16, -0.0205], [0.1219, -0.0281], [0.0896, -0.0496], [0.0681, -0.0819], [0.0605, -0.12], [0.0681, -0.1581], [0.0896, -0.1904], [0.1219, -0.2119], [0.16, -0.2195], [0.1981, -0.2119], [0.2304, -0.1904], [0.2519, -0.1581]], "closed": true}
+     ]
     },
-    "limitingFeature": {
-     "en": "Oven door of 40 mm",
-     "de": "Backofentür von 40 mm"
-    },
-    "limitingSizeM": 0.04,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
-     },
-     {
-      "kind": "symbol",
-      "symbol": "used-electric-cooker-symbol"
-     }
-    ]
+    "decisions": {
+     "silhouette": {"en": "Cooker sign 1.3 x 2.0 mm: the pallet as one slab, the cooker as one block with the dark plate band on top, the drop door with its handle bar in front; in plan the four plates as discs on the hob.", "de": "Herdzeichen 1,3 x 2,0 mm: die Palette als eine Platte, der Herd als ein Block mit dem dunklen Plattenband oben, die Klapptür mit ihrer Griffstange davor; im Grundriss die vier Platten als Scheiben auf dem Kochfeld."},
+     "retained": {"en": "Overall 0.67 x 0.80 x 1.00 m, the 57 x 50 cm cooker on the 60 x 80 cm pallet, the four hotplates, the oven door on its hinge with the window in the front view and the handle that sets the depth.", "de": "Gesamtmaß 0,67 x 0,80 x 1,00 m, der 57 x 50 cm große Herd auf der Palette 60 x 80 cm, die vier Kochplatten, die Backofentür an ihrem Scharnier mit dem Fenster in der Vorderansicht und der Griff, der die Tiefe bestimmt."},
+     "merged": {"en": "Casing, hob top, fascia and drawer into one block; the four plates into one 75 mm band in the elevations; the pallet into one 144 mm slab; door frame and glass into one 75 mm leaf.", "de": "Gehäuse, Kochfeld, Blende und Schublade zu einem Block; die vier Platten in den Ansichten zu einem 75-mm-Band; die Palette zu einer 144-mm-Platte; Türrahmen und Glas zu einem 75-mm-Blatt."},
+     "omitted": {"en": "Knobs, drawer joint, baking tray, feet, cable and every edge below 75 mm.", "de": "Knebel, Schubladenfuge, Backblech, Füße, Kabel und jede Kante unter 75 mm."},
+     "thinElements": {"en": "The 40 mm handle bar (0.08 mm) and the 75 mm door leaf (0.15 mm) are the thinnest filled parts; with the 0.15 mm outline they print at 0.23 mm and more.", "de": "Die 40-mm-Griffstange (0,08 mm) und das 75-mm-Türblatt (0,15 mm) sind die dünnsten gefüllten Teile; mit der 0,15-mm-Kontur drucken sie mit 0,23 mm und mehr."},
+     "hatching": {"en": "No hatches.", "de": "Keine Schraffuren."},
+     "styles": {"en": "Body pen 0.15 mm, glazing and detail 0.1 mm.", "de": "Körperstift 0,15 mm, Verglasung und Detail 0,1 mm."},
+     "overlays": {"en": "Overlays colour the cooker block with the area-weighted value of its merged regions (labelled merged); plates, door and pallet keep their own.", "de": "Überlagerungen färben den Herdblock mit dem flächengewichteten Wert seiner verschmolzenen Regionen (als verschmolzen bezeichnet); Platten, Tür und Palette behalten ihren eigenen."}
+    }
    }
   },
   "symbols": [

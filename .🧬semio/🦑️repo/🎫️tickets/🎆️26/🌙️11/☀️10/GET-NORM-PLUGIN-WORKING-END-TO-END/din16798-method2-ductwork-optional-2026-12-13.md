@@ -1,0 +1,7 @@
+# DIN 16798 Method 2 Optional Ductwork Reporting
+
+[UNE-EN 16798-17:2018 §7.4.6 and Table 3](https://es.scribd.com/document/1077091984/UNE-EN-16798-17-2018) includes ductwork in the mechanical ventilation inspection of a cooling system, while the detailed ductwork condition, integrity and cleanliness report item is marked Method 1 X and Method 2 NA. This distinction does not exempt the component from the inspection and does not establish a complete Method 2 procedure.
+
+The VE-42 Method 2 result now has no row when all optional ductwork values are absent; when any value is supplied it is an informational evidence-only observation, including partial or inaccessible observations. It cannot turn omitted detailed report values into a blocking Method 2 verdict. Existing Method 1 completeness and unverified outcomes remain unchanged. The shared properties group exposes retained ductwork values after switching methods; the staged bilingual browser scenario checks that reference and result.
+
+The independent SQLite oracle matched 11 neutral cases in 20261213T105133176Z-29959-u05aab, including Method 1 incomplete and Method 2 absent, partial and inaccessible cases. The full-report native witness consuming the vectors is staged and Rustfmt parsed the amended source in 20261213T105156928Z-30277-tg9jfs; no native test executed. All trace families passed, DIN16798 49, in 20261213T105133180Z-29957-nuu0he. Browser source run 20261213T105133179Z-29958-x7x4h3 passed one static check and skipped six hosted cases without an origin; mounted behavior remains unverified.

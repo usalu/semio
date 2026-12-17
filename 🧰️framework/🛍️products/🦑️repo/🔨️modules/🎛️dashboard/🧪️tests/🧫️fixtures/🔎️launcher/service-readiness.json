@@ -1,0 +1,15 @@
+{
+  "launch": "@fx/quiz:dev",
+  "service": "@fx/hub:dev",
+  "serviceReady": { "port": 6080, "path": "/" },
+  "cases": [
+    {"name":"no service observation","status":null,"ready":false,"online":true,"restoring":false,"expected":"sent"},
+    {"name":"running service without readiness","status":"running","ready":false,"online":true,"restoring":false,"expected":"sent"},
+    {"name":"running service with readiness","status":"running","ready":true,"online":true,"restoring":false,"expected":"sent"},
+    {"name":"pending service","status":"pending","ready":false,"online":true,"restoring":false,"expected":"sent"},
+    {"name":"stopping service","status":"stopping","ready":false,"online":true,"restoring":false,"expected":"sent"},
+    {"name":"exited service","status":"exited","ready":false,"online":true,"restoring":false,"expected":"sent"},
+    {"name":"stale running service while disconnected","status":"running","ready":true,"online":false,"restoring":false,"expected":"queued"},
+    {"name":"stale running service while restoring","status":"running","ready":true,"online":true,"restoring":true,"expected":"queued"}
+  ]
+}

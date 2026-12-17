@@ -1,0 +1,24 @@
+{
+  "formulas": 8192,
+  "seed": 7,
+  "increment": 3,
+  "cases": [
+    { "id": "function-call", "template": "ABS(A{next})+3", "python": "abs(x) + d", "expectedFirst": 24583, "expectedLast": 10 },
+    { "id": "function-arguments", "template": "SUM(A{next},3)", "python": "x + d", "expectedFirst": 24583, "expectedLast": 10 },
+    { "id": "range-argument", "template": "SUM(A{next}:A{next})+3", "python": "x + d", "expectedFirst": 24583, "expectedLast": 10 },
+    { "id": "conditional-branch", "template": "IF(A{next}>0,A{next}+3,0)", "python": "x + d if x > 0 else 0", "expectedFirst": 24583, "expectedLast": 10 },
+    { "id": "error-recovery", "template": "IFERROR(A{next}+3,0)", "python": "x + d", "expectedFirst": 24583, "expectedLast": 10 },
+    { "id": "nested-calls", "template": "ROUND(MAX(A{next},0)*1,0)+3", "python": "round(max(x, 0) * 1) + d", "expectedFirst": 24583, "expectedLast": 10 },
+    { "id": "unary-and-percent", "template": "-(0-A{next}-3)", "python": "-(0 - x - d)", "expectedFirst": 24583, "expectedLast": 10 },
+    { "id": "second-operand-reference", "template": "SUM(A{next},B{row})", "python": "x + b", "expectedFirst": 24583, "expectedLast": 10, "columnB": 3 },
+    { "id": "error-propagation", "template": "ABS(A{next})+3", "seedFormula": "1/0", "expectedFirst": "#DIV/0!", "expectedLast": "#DIV/0!" }
+  ],
+  "lazyBranch": {
+    "formulas": { "A1": "IF(TRUE,B1,A2)", "A2": "A1", "B1": "5" },
+    "expected": { "A1": 5, "A2": 5 }
+  },
+  "operandOrder": {
+    "calls": { "A1": "SUM(\"text\"+B1,1)", "B1": "A1" },
+    "expected": "#VALUE!"
+  }
+}

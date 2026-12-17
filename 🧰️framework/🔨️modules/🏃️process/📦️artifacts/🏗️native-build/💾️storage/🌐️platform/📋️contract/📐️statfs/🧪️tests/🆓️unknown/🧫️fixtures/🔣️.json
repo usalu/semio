@@ -134,10 +134,6 @@
         "reason": "default-reader"
       },
       {
-        "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts",
-        "reason": "mounted-image"
-      },
-      {
         "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts",
         "reason": "platform-contract"
       },
@@ -146,16 +142,8 @@
         "reason": "mounted-image"
       },
       {
-        "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🍎️mounted-image/📐️geometry/🟦️.ts",
-        "reason": "mounted-image"
-      },
-      {
         "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/📁️directory-partition/📐️geometry/🟦️.ts",
         "reason": "platform-contract"
-      },
-      {
-        "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🟦️.ts",
-        "reason": "mounted-image"
       },
       {
         "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/💾️storage/🟦️.ts",
@@ -163,10 +151,6 @@
       },
       {
         "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts",
-        "reason": "mounted-image"
-      },
-      {
-        "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📤️publication/🎛️owner/🌅️initial/🟦️.ts",
         "reason": "mounted-image"
       },
       {

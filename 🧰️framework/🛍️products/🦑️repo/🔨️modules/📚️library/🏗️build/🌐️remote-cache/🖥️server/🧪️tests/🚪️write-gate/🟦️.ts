@@ -3,12 +3,12 @@ import {createHash} from "node:crypto";
 import {existsSync,mkdtempSync,readdirSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {createCasVolumeGateV1,casVolumeGateRefusalV1} from "../../../../🗄️cas/🧊️volume/🚪️gate/🟦️.ts";
 import {createRemoteCacheRefusalLogV1} from "../../🚨️refusals/🟦️.ts";
 import {startRemoteCacheServerV1} from "../../🟦️.ts";
 
 const scratch:string[]=[];
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+const refusalOf=(root:string)=>({retryAfterSeconds:2,text:`The store at ${root} is closed for writes / Der Speicher unter ${root} ist für Schreibvorgänge geschlossen`});
 const auth={authorization:"Bearer t"},bytes=new Uint8Array([1,2,3,4]),digest=createHash("sha256").update(bytes).digest("hex");
 const start=async(writeGate:()=>Readonly<{retryAfterSeconds:number;text:string}>|undefined,report?:(line:string)=>void)=>{
  const base=mkdtempSync(join(tmpdir(),"rcache-gate-"));scratch.push(base);
@@ -16,10 +16,10 @@ const start=async(writeGate:()=>Readonly<{retryAfterSeconds:number;text:string}>
  return {server,base};
 };
 
-test("while the volume is not mounted every write is a retryable 503 that names itself, reads of absent objects are misses, nothing is written, and the gate opens again by itself",async()=>{
- let mounted=false,clock=0;
- const gate=createCasVolumeGateV1({applies:()=>true,mounted:()=>mounted,now:()=>clock}),lines:string[]=[];
- const {server,base}=await start(()=>gate.open()?undefined:casVolumeGateRefusalV1("/store/cas"),line=>lines.push(line));
+test("while the write gate is closed every write is a retryable 503 that names itself, reads of absent objects are misses, nothing is written, and the gate opens again by itself",async()=>{
+ let open=false;
+ const lines:string[]=[];
+ const {server,base}=await start(()=>open?undefined:refusalOf("/store/cas"),line=>lines.push(line));
  try{
   const before=readdirSync(join(base,"cache")).sort();
   for(const path of [`/main/cas/${digest}`,`/main/ac/${digest}`]){
@@ -34,7 +34,7 @@ test("while the volume is not mounted every write is a retryable 503 that names 
   const miss=await fetch(`${server.url}/main/cas/${digest}`,{headers:auth});
   expect(miss.status).toBe(404);await miss.arrayBuffer();
   expect(readdirSync(join(base,"cache")).sort(),"nothing was spilled").toEqual(before);
-  mounted=true;clock=5000;
+  open=true;
   const stored=await fetch(`${server.url}/main/cas/${digest}`,{method:"PUT",headers:auth,body:bytes});
   expect(stored.status).toBe(200);await stored.text();
   const read=await fetch(`${server.url}/main/cas/${digest}`,{headers:auth});

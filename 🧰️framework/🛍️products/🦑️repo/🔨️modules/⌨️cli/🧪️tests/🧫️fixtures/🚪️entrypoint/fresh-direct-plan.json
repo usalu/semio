@@ -1,0 +1,211 @@
+{
+  "selection": "@leutwiler/realparts-of-powers-z-n:build:release",
+  "cases": [
+    {
+      "name": "admitted",
+      "policy": "fresh",
+      "tool": "semio",
+      "flags": [
+        "--dry-run",
+        "--exclude-dependencies"
+      ],
+      "source": "ok",
+      "verdict": "served"
+    },
+    {
+      "name": "admittedAliases",
+      "policy": "fresh",
+      "tool": "semio",
+      "flags": [
+        "--dry-run=true",
+        "--exclude-task-dependencies=true"
+      ],
+      "source": "ok",
+      "verdict": "served"
+    },
+    {
+      "name": "current",
+      "policy": "current",
+      "tool": "semio",
+      "flags": [
+        "--dry-run",
+        "--exclude-dependencies"
+      ],
+      "source": "ok",
+      "verdict": "fallback"
+    },
+    {
+      "name": "implicitFresh",
+      "policy": null,
+      "tool": "semio",
+      "flags": [
+        "--dry-run",
+        "--exclude-dependencies"
+      ],
+      "source": "ok",
+      "verdict": "fallback"
+    },
+    {
+      "name": "nx",
+      "policy": "fresh",
+      "tool": "nx",
+      "flags": [
+        "--dry-run",
+        "--exclude-dependencies"
+      ],
+      "source": "ok",
+      "verdict": "fallback"
+    },
+    {
+      "name": "bazel",
+      "policy": "fresh",
+      "tool": "bazel",
+      "flags": [
+        "--dry-run",
+        "--exclude-dependencies"
+      ],
+      "source": "ok",
+      "verdict": "fallback"
+    },
+    {
+      "name": "closure",
+      "policy": "fresh",
+      "tool": "semio",
+      "flags": [
+        "--dry-run"
+      ],
+      "source": "ok",
+      "verdict": "fallback"
+    },
+    {
+      "name": "execution",
+      "policy": "fresh",
+      "tool": "semio",
+      "flags": [
+        "--exclude-dependencies"
+      ],
+      "source": "ok",
+      "verdict": "fallback"
+    },
+    {
+      "name": "disabled",
+      "policy": "fresh",
+      "tool": "semio",
+      "flags": [
+        "--dry-run=false",
+        "--exclude-dependencies"
+      ],
+      "source": "ok",
+      "verdict": "fallback"
+    },
+    {
+      "name": "duplicate",
+      "policy": "fresh",
+      "tool": "semio",
+      "flags": [
+        "--dry-run",
+        "--dry-run=false",
+        "--exclude-dependencies"
+      ],
+      "source": "ok",
+      "verdict": "fallback"
+    },
+    {
+      "name": "graphReport",
+      "policy": "fresh",
+      "tool": "semio",
+      "flags": [
+        "--dry-run",
+        "--exclude-dependencies",
+        "--graph=report.json"
+      ],
+      "source": "ok",
+      "verdict": "fallback"
+    },
+    {
+      "name": "forwardedArguments",
+      "policy": "fresh",
+      "tool": "semio",
+      "flags": [
+        "--dry-run",
+        "--exclude-dependencies",
+        "--",
+        "argument"
+      ],
+      "source": "ok",
+      "verdict": "fallback"
+    },
+    {
+      "name": "sourceUnsupported",
+      "policy": "fresh",
+      "tool": "semio",
+      "flags": [
+        "--dry-run",
+        "--exclude-dependencies"
+      ],
+      "source": "unsupported",
+      "verdict": "fallback"
+    },
+    {
+      "name": "sourceChanged",
+      "policy": "fresh",
+      "tool": "semio",
+      "flags": [
+        "--dry-run",
+        "--exclude-dependencies"
+      ],
+      "source": "changed",
+      "verdict": "fallback"
+    },
+    {
+      "name": "sourceCancelled",
+      "policy": "fresh",
+      "tool": "semio",
+      "flags": [
+        "--dry-run",
+        "--exclude-dependencies"
+      ],
+      "source": "cancelled",
+      "verdict": "cancelled"
+    },
+    {
+      "name": "signal",
+      "policy": "fresh",
+      "tool": "semio",
+      "flags": [
+        "--dry-run",
+        "--exclude-dependencies"
+      ],
+      "source": "signal",
+      "verdict": "cancelled"
+    },
+    {
+      "name": "pinnedFresh",
+      "policy": "fresh",
+      "tool": "semio",
+      "flags": [
+        "--dry-run",
+        "--exclude-dependencies"
+      ],
+      "source": "ok",
+      "verdict": "fallback",
+      "env": {
+        "SEMIO_BUILD_REUSE_GRAPH": "1"
+      }
+    },
+    {
+      "name": "selectionHandoff",
+      "policy": "fresh",
+      "tool": "semio",
+      "flags": [
+        "--dry-run",
+        "--exclude-dependencies"
+      ],
+      "source": "ok",
+      "verdict": "fallback",
+      "env": {
+        "SEMIO_BUILD_PLAN_REPLY": "held"
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# Readiness green supersession evidence
+
+The optional cancellation of an in-progress install now verifies receipts through the existing fleet registry and the canonical green verifier. It requires the machine identity, selected store, group and origin to agree; selects only exact verified receipt content compatible with current contracts; and checks the chosen payload through the existing fleet payload-presence path. Missing or invalid evidence leaves the running stage alone.
+
+The supersession check is asynchronous. After signature and payload checks it rereads the in-flight stage identity, machine/store, installed release, contracts and receipts. A replacement flight, changed receipt, changed selection or aborted readiness signal refuses cancellation. The existing per-supervisor and restarted-flight markers still apply.
+
+A neutral fixture is schema-validated with Ajv and checked against an independent SQLite decision. The readiness test constructs a real fleet identity and a real published payload and covers a valid candidate, absent payload, tampered signed body, forged signature, untrusted origin, restarted-flight marker, and flight and receipt changes during asynchronous verification. The focused test passed using the already-authorized cached Bun fallback: 1 test, 29 assertions. The managed runner queued behind host capacity and was cancelled; no service or build was cancelled. No full build was run. Payload presence uses the existing fleet manifest check and does not by itself assert that a later restore or smoke test will succeed.
+
+Changed readiness files: `🚦️ready/🟦️.ts`, `🚦️ready/🧬️schema/🔣️.json`, `🚦️ready/🧪️tests/🟦️.ts`, `🚦️ready/🧪️tests/🧫️fixtures/supersession-evidence.json`. The signed-green provider belongs to the separate provider owner and was not edited here.

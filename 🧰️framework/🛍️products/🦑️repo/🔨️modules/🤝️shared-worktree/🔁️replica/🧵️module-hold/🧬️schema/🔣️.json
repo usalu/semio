@@ -21,7 +21,7 @@
    "required": ["action", "reason", "detail", "importer", "released"],
    "properties": {
     "action": {"enum": ["pass", "hold", "force"]},
-    "reason": {"enum": ["consistent", "lost-export", "missing-import", "deleted-module", "syntax-error"]},
+    "reason": {"$comment": "unrendered: consistent (a consistent module raises no event)", "enum": ["consistent", "lost-export", "missing-import", "deleted-module", "syntax-error"]},
     "detail": {"type": ["string", "null"], "description": "The export name that was lost or the relative import specifier that does not resolve."},
     "importer": {"type": ["string", "null"], "description": "The module that still imports the lost name."},
     "released": {"type": "boolean", "description": "True when this decision ended a hold."}

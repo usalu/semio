@@ -1,0 +1,70 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
+@@ -91,6 +91,8 @@
+  fn asset_count(&self)->usize;
+  fn asset_at(&self,index:usize)->Option<(&dyn Utf8Text,&semio_s_artifact_draw_drawing_model::DrawingImageAsset)>;
+  fn asset(&self,key:&str)->Option<&semio_s_artifact_draw_drawing_model::DrawingImageAsset>;
++ /// 🖼️ Borrows the authenticated raster for this ordered asset and held snapshot revision.
++ fn prepared_raster(&self,_index:usize)->Option<&Arc<semio_framework_pixels::PagedRaster>>{None}
+  fn root_visible(&self,_index:usize)->bool{true}
+  /// 🧭️ The index a root has in the complete document when this source shows only a subset of it.
+  fn root_origin(&self,index:usize)->usize{index}
+@@ -257,13 +259,22 @@
+  fn step(&mut self,document:&impl DrawingSceneSource,work:&mut semio_framework_2d_text_font::work::RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<bool,DocumentSceneError>{
+   match self.phase{
+    "assets"=>{
+-    let Some((key,asset))=document.asset_at(self.assets)else{if work.can_step(){self.transition("layers");}return Ok(true);};
++    if self.assets==document.asset_count(){if work.can_step(){self.transition("layers");}return Ok(true);}
++    let Some((key,asset))=document.asset_at(self.assets)else{return Ok(false);};
+     id(key)?;let count=(asset.width as usize).checked_mul(asset.height as usize).ok_or_else(||preparation_invalid("Scene image extent overflow"))?;
+-    if count==0||count>16_777_216||asset.samples.len()!=count||count.checked_mul(4).is_none_or(|bytes|bytes>self.limits.max_source_bytes.saturating_sub(self.source_bytes)){return Err(preparation_invalid("Invalid intrinsic image extent or sample byte limit"));}
++    let raster=document.prepared_raster(self.assets);
++    if count==0||count>16_777_216||count.checked_mul(4).is_none_or(|bytes|bytes>self.limits.max_source_bytes.saturating_sub(self.source_bytes))||raster.is_some_and(|image|image.width!=asset.width||image.height!=asset.height||image.samples.len()!=count)||raster.is_none()&&asset.samples.len()!=count{return Err(preparation_invalid("Invalid intrinsic image extent or sample byte limit"));}
+     let(complete,semantic)=scene_text_copy(key,&mut self.asset_id,&mut self.text_chunk,work,effect)?;if !complete{return Ok(semantic);}self.asset_char=0;self.transition("samples");
+    },
+    "samples"=>{
+     let (_,asset)=document.asset_at(self.assets).ok_or_else(||preparation_invalid("Captured scene asset disappeared"))?;
++    if let Some(image)=document.prepared_raster(self.assets){
++     let count=(asset.width as usize).checked_mul(asset.height as usize).ok_or_else(||preparation_invalid("Scene image extent overflow"))?;
++     if self.asset_char!=0||image.width!=asset.width||image.height!=asset.height||image.samples.len()!=count{return Err(preparation_invalid("Captured prepared raster changed"));}
++     if !scene_vector_slot(&mut self.plan.assets,work,effect)?||!work.copy_bytes(std::mem::size_of::<Arc<semio_framework_pixels::PagedRaster>>()){return Ok(false);}
++     let image=Arc::clone(image);
++     if let Err((error,asset))=work.vec_push(&mut self.plan.assets,RasterSceneAsset{id:std::mem::take(&mut self.asset_id),image}){self.pending_asset=Some(asset);return Err(preparation_invalid(error))}self.source_bytes+=count*4;self.assets+=1;self.transition("assets");return Ok(true);
++    }
+      if let Some(sample)=asset.samples.get(self.asset_char){if !work.slot(&mut self.asset_samples.samples,effect).map_err(|_|preparation_invalid("Scene sample page admission failed"))?{return Ok(false);}work.push(&mut self.asset_samples.samples,*sample).map_err(|_|preparation_invalid("Scene sample page placement failed"))?;self.asset_char+=1;self.source_bytes+=4;return Ok(true);}
+     if !scene_vector_slot(&mut self.plan.assets,work,effect)?||!work.arc_ready::<semio_framework_pixels::PagedRaster>().map_err(preparation_invalid)?{return Ok(false);}
+     let image=match work.arc_new(semio_framework_pixels::PagedRaster{width:asset.width,height:asset.height,samples:std::mem::take(&mut self.asset_samples.samples)},effect.actual()){Ok(image)=>image,Err((error,raster))=>{self.asset_samples=raster;return Err(preparation_invalid(error))}};
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🧪️tests/🔬️unit/🦀️.rs
+@@ -73,7 +73,7 @@
+  DocumentSceneContent::Boolean{operation,children,reference_transform,fill_rule,fill,stroke}=>json!({"kind":"boolean","operation":operation,"children":children,"referenceTransform":reference_transform,"fillRule":fill_rule,"fill":fill,"stroke":stroke}),
+  DocumentSceneContent::Trace{source,threshold,simplify_epsilon,fill_rule,fill,stroke}=>json!({"kind":"trace","source":source,"threshold":threshold,"simplifyEpsilon":simplify_epsilon,"fillRule":fill_rule,"fill":fill,"stroke":stroke}),
+ }}
+-fn output(v:&DocumentScenePlan)->Value{neutral_value(&json!({"assets":v.assets.iter().map(|a|json!({"id":a.id,"image":{"width":a.image.width,"height":a.image.height,"pixels":a.image.pixels}})).collect::<Vec<_>>(),"nodes":v.nodes.iter().map(|n|json!({"sourcePath":n.source_path,"lockedAncestors":n.locked_ancestors,"id":n.id,"groups":n.groups.iter().map(|g|json!({"id":g.id,"opacity":g.opacity,"blendMode":g.blend_mode})).collect::<Vec<_>>(),"transform":n.transform,"opacity":n.opacity,"blendMode":n.blend_mode,"visible":n.visible,"content":content(&n.content)})).collect::<Vec<_>>()}))}
++fn output(v:&DocumentScenePlan)->Value{neutral_value(&json!({"assets":v.assets.iter().map(|a|json!({"id":a.id,"image":{"width":a.image.width,"height":a.image.height,"pixels":(0..a.image.samples.len()).flat_map(|i|*a.image.samples.get(i).unwrap()).collect::<Vec<_>>()}})).collect::<Vec<_>>(),"nodes":v.nodes.iter().map(|n|json!({"sourcePath":n.source_path,"lockedAncestors":n.locked_ancestors,"id":n.id,"groups":n.groups.iter().map(|g|json!({"id":g.id,"opacity":g.opacity,"blendMode":g.blend_mode})).collect::<Vec<_>>(),"transform":n.transform,"opacity":n.opacity,"blendMode":n.blend_mode,"visible":n.visible,"content":content(&n.content)})).collect::<Vec<_>>()}))}
+ fn scene_test_work()->scene_funding::Wallet{let v:Value=serde_json::from_str(include_str!("../../../🔤️text/🧪️tests/🎟️original/🔣️.json")).unwrap();let v=&v["stock"];scene_funding::Wallet::from_grant(RetainedCloneGrant{maximum_items:v["items"].as_u64().unwrap()as usize,maximum_copy_bytes:v["copy"].as_u64().unwrap()as usize,maximum_capacity_bytes:v["capacity"].as_u64().unwrap()as usize,maximum_release_bytes:v["release"].as_u64().unwrap()as usize,maximum_depth:v["depth"].as_u64().unwrap()as usize},2_000_000)}
+ fn finish(job:&mut DocumentSceneJob<'_>,grant:usize,wallet:&mut scene_funding::Wallet)->DocumentScenePlan{let mut work=0;for _ in 0..100000{let p=wallet.turn_effect(grant,|ledger,effect|job.advance(grant,ledger,effect)).unwrap();assert!(p.work-work<=grant as u64);work=p.work;if p.done{return job.result().unwrap();}}panic!("Preparation did not terminate")}
+ #[test]
+@@ -295,3 +295,22 @@
+  caller.bare_turn(grant,|cx|{cx.restore_clock_stride(semio_framework_job::ClockStride::new());DEADLINE_AT.store(READS.load(Ordering::Relaxed)+4,Ordering::Relaxed);let before=cx.fuel_remaining();job.advance_original(cx).unwrap();let spent=before-cx.fuel_remaining();assert!(spent>0&&spent<limit);assert!(cx.deadline_exceeded());Ok(())}).unwrap();
+  DEADLINE_AT.store(u64::MAX,Ordering::Relaxed);job.cancel();caller.bare_turn(grant,|cx|{let before=cx.fuel_remaining();assert!(job.advance_original(cx).is_err());assert_eq!(before,cx.fuel_remaining());Ok(())}).unwrap();close_raster(job);caller.retire_exact();
+ }
++
++struct PreparedSource<'a>{document:&'a DrawingSnapshot,image:&'a Arc<semio_framework_pixels::PagedRaster>}
++impl DrawingSceneSource for PreparedSource<'_>{
++ fn root_count(&self)->usize{self.document.root_count()}
++ fn root(&self,index:usize)->Option<&DrawingLayerNode>{self.document.root(index)}
++ fn asset_count(&self)->usize{self.document.asset_count()}
++ fn asset_at(&self,index:usize)->Option<(&dyn Utf8Text,&semio_s_artifact_draw_drawing_model::DrawingImageAsset)>{self.document.asset_at(index)}
++ fn asset(&self,key:&str)->Option<&semio_s_artifact_draw_drawing_model::DrawingImageAsset>{self.document.asset(key)}
++ fn prepared_raster(&self,index:usize)->Option<&Arc<semio_framework_pixels::PagedRaster>>{if index==0{Some(self.image)}else{None}}
++}
++#[test]
++fn scene_preparation_borrows_funded_raster(){
++ let cases:Value=serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json")).unwrap();
++ let row=&cases[7];let document:DrawingSnapshot=serde_json::from_value(row["document"].clone()).unwrap();
++ let (_,asset)=document.asset_at(0).unwrap();let decoded=semio_s_artifact_draw_drawing_model::drawing_image_samples(asset).unwrap();let image=testkit::paged_raster_fixture(decoded);let source=PreparedSource{document:&document,image:&image};
++ let mut job=DocumentScenePreparation::new(&source,limits(&row["limits"])).unwrap();let mut wallet=scene_test_work();
++ for _ in 0..100000{let progress=wallet.turn_effect(1,|ledger,effect|job.advance(&source,1,ledger,effect)).unwrap();if progress.done{break;}}
++ let(mut close,plan)=job.into_retirement();let plan=plan.unwrap();assert!(Arc::ptr_eq(&plan.assets[0].image,&image));assert_eq!(plan.assets[0].image.samples.len(),image.samples.len());wallet.close_owned(plan);semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,wallet,1);assert_eq!(Arc::strong_count(&image),1);wallet.close_owned(semio_framework_pixels::retirement::PagedRasterLease(image));
++}

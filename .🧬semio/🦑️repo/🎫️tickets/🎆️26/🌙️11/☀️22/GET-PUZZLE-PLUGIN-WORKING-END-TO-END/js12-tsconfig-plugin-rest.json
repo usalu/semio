@@ -1,0 +1,52 @@
+{
+ "extends": "/home/deck/semio/tsconfig.json",
+ "compilerOptions": {
+  "noEmit": true,
+  "skipLibCheck": true,
+  "incremental": false,
+  "composite": false,
+  "declaration": false,
+  "types": [
+   "bun",
+   "node",
+   "react",
+   "react-dom",
+   "three"
+  ],
+  "typeRoots": [
+   "/home/deck/semio/node_modules/@types"
+  ],
+  "maxNodeModuleJsDepth": 0,
+  "paths": {
+   "@semio-tech/puzzle-wasm": [
+    "/home/deck/semio/.cache/b/p/m/browser/prototype/wasm-packages/d30e56a055ea2d5bde08382c/semio_puzzle.d.ts"
+   ],
+   "@semio-tech/puzzle-wasm/*": [
+    "/home/deck/semio/.cache/b/p/m/browser/prototype/wasm-packages/d30e56a055ea2d5bde08382c/semio_puzzle.d.ts"
+   ]
+  }
+ },
+ "include": [
+  "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🔨️modules/**/*.ts",
+  "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🔨️modules/**/*.tsx",
+  "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/📦️packages/**/*.ts",
+  "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/📦️packages/**/*.tsx",
+  "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🎯️targets/**/*.ts",
+  "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🎯️targets/**/*.tsx",
+  "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/**/*.ts",
+  "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/**/*.tsx",
+  "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🎮️commands/**/*.ts",
+  "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🎮️commands/**/*.tsx",
+  "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🌉️wasm/**/*.ts",
+  "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/🌉️wasm/**/*.tsx",
+  "/home/deck/semio/node_modules/vitest/importMeta.d.ts"
+ ],
+ "exclude": [
+  "**/node_modules/**",
+  "**/target/**",
+  "**/🗑️generated/**",
+  "**/🤖️generated/**",
+  "**/🧫️fixtures/**",
+  "**/storybook-static/**"
+ ]
+}

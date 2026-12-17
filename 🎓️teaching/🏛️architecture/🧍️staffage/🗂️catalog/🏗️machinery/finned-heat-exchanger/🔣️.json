@@ -3725,28 +3725,36 @@
         }
       },
       "500": {
-        "status": "unavailable",
-        "cause": "below-printable-feature",
+        "status": "authored",
         "denominator": 500,
-        "reason": {
-          "en": "At 1:500 the coil is only 1 mm high and 0.2 mm deep on paper and its smallest parts, the 0.2 mm fins, the 1.5 mm casing sheet and the 16 mm tubes, are far below every print profile.",
-          "de": "Bei 1:500 ist das Register auf Papier nur 1 mm hoch und 0,2 mm tief, und seine kleinsten Teile, die 0,2-mm-Lamellen, das 1,5-mm-Gehäuseblech und die 16-mm-Rohre, liegen weit unter jedem Druckprofil."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.15, "detail": null, "texture": null, "glazing": 0.13, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "casing", "bone": "frame", "role": "body", "filled": true, "tone": 0.5, "material": "galvanised-steel", "z": 3.2, "regions": ["casing", "headers"], "kind": "poly", "closed": true, "points": [[0.0, 0.05], [0.0, -0.05], [0.52, -0.05], [0.52, 0.05]]},
+            {"id": "coil", "bone": "fins", "role": "body", "filled": true, "tone": 0.78, "regions": ["fins", "tubes"], "material": "aluminium-fin", "z": 3.3, "kind": "poly", "closed": true, "points": [[0.01, 0.035], [0.01, -0.035], [0.47, -0.035], [0.47, 0.035]]}
+          ],
+          "front": [
+            {"id": "headers", "bone": "tubes", "role": "body", "filled": true, "tone": 0.4, "region": "headers", "material": "copper", "z": 3.1, "penMm": 0.18, "kind": "rect", "x": 0.23, "y": 0.012, "w": 0.066, "h": 0.496},
+            {"id": "casing", "bone": "frame", "role": "body", "filled": true, "tone": 0.5, "material": "galvanised-steel", "z": 3.2, "region": "casing", "kind": "rect", "x": -0.239, "y": 0.0, "w": 0.469, "h": 0.52},
+            {"id": "coil", "bone": "fins", "role": "body", "filled": true, "tone": 0.78, "regions": ["fins", "tubes"], "material": "aluminium-fin", "z": 3.3, "kind": "rect", "x": -0.2, "y": 0.03, "w": 0.4, "h": 0.46}
+          ],
+          "plan": [
+            {"id": "headers", "bone": "tubes", "role": "body", "filled": true, "tone": 0.4, "region": "headers", "material": "copper", "z": 3.1, "penMm": 0.18, "kind": "rect", "x": -0.035, "y": 0.23, "w": 0.07, "h": 0.066},
+            {"id": "casing", "bone": "frame", "role": "body", "filled": true, "tone": 0.5, "material": "galvanised-steel", "z": 3.2, "regions": ["casing", "fins", "tubes"], "kind": "rect", "x": -0.05, "y": -0.239, "w": 0.1, "h": 0.469}
+          ]
         },
-        "limitingFeature": {
-          "en": "The 0.2 mm fins, the 1.5 mm casing sheet and the 16 mm tubes",
-          "de": "Die 0,2-mm-Lamellen, das 1,5-mm-Gehäuseblech und die 16-mm-Rohre"
-        },
-        "limitingSizeM": 0.0002,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
-          },
-          {
-            "kind": "scale",
-            "denominator": 100
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "A coil 0.2 mm wide and 1.04 mm tall in section: the casing as one upright bar with the fin block as the light mass inside. Front: the casing as a plate 0.94 mm long with the fin block in it and the header block at its end. Plan: the casing bar with the header block at its end.", "de": "Ein Register, im Schnitt 0,2 mm breit und 1,04 mm hoch: das Gehäuse als ein stehender Balken mit dem Lamellenblock als heller Masse darin. Vorderansicht: das Gehäuse als 0,94 mm lange Platte mit dem Lamellenblock darin und dem Sammlerblock am Ende. Grundriss: der Gehäusebalken mit dem Sammlerblock am Ende."},
+          "retained": {"en": "Casing, fin block and, in front view and plan, the header block.", "de": "Gehäuse, Lamellenblock und, in Vorderansicht und Grundriss, der Sammlerblock."},
+          "merged": {"en": "Top and bottom bars and both end plates are one casing; fins and tubes one block; headers, return bends and both stubs one header block.", "de": "Ober- und Unterholm und beide Stirnplatten sind ein Gehäuse; Lamellen und Rohre ein Block; Sammler, Umkehrbögen und beide Stutzen ein Sammlerblock."},
+          "omitted": {"en": "The single fins and tubes, the cut bars of the section, flanges, stubs and holes.", "de": "Die einzelnen Lamellen und Rohre, die geschnittenen Holme des Schnitts, Flansche, Stutzen und Löcher."},
+          "thinElements": {"en": "The 66 mm header block carries its own 0.18 mm pen so that it prints to the end of the range; no element is drawn thicker than it is.", "de": "Der 66 mm breite Sammlerblock trägt einen eigenen 0,18-mm-Stift, damit er bis zum Ende des Bereichs druckt; kein Element ist dicker gezeichnet, als es ist."},
+          "hatching": {"en": "None; the fins are a light tone, not lines.", "de": "Keine; die Lamellen sind ein heller Ton, keine Linien."},
+          "styles": {"en": "Light fin block in the middle-grey casing, the copper header block darker; body pen 0.15 mm, no detail pen, ground 0.25 mm.", "de": "Heller Lamellenblock im mittelgrauen Gehäuse, der kupferne Sammlerblock dunkler; Körperstift 0,15 mm, kein Detailstift, Boden 0,25 mm."},
+          "overlays": {"en": "Fins and tubes share the fin block; in the section casing and headers share the casing bar, in front view and plan the headers have their own block.", "de": "Lamellen und Rohre teilen sich den Lamellenblock; im Schnitt teilen sich Gehäuse und Sammler den Gehäusebalken, in Vorderansicht und Grundriss haben die Sammler ihren eigenen Block."}
+        }
       }
     },
     "symbols": [],
@@ -6556,29 +6564,50 @@
             }
           },
           {
-            "id": "coil-block",
-            "kind": "box",
-            "bone": "fins",
-            "material": "aluminium-fin",
-            "role": "body",
-            "tone": 0.78,
-            "size": [0.46, 0.06928, 0.4],
-            "transform": {
-              "translation": [0.24, 0, 0]
-            }
+           "id": "coil-block",
+           "kind": "box",
+           "bone": "fins",
+           "material": "aluminium-fin",
+           "role": "body",
+           "tone": 0.78,
+           "size": [
+            0.46,
+            0.07,
+            0.4
+           ],
+           "transform": {
+            "translation": [
+             0.24,
+             0,
+             0
+            ]
+           }
           },
           {
-            "id": "header-block",
-            "kind": "box",
-            "bone": "tubes",
-            "material": "copper",
-            "role": "body",
-            "tone": 0.4,
-            "size": [0.07, 0.496, 0.0656],
-            "transform": {
-              "translation": [0.23, -0.0, 0.2628],
-              "rotation": [0.0, 0.0, -0.7071067811865476, 0.7071067811865476]
-            }
+           "id": "header-block",
+           "kind": "box",
+           "bone": "tubes",
+           "material": "copper",
+           "role": "body",
+           "tone": 0.4,
+           "size": [
+            0.07,
+            0.496,
+            0.066
+           ],
+           "transform": {
+            "translation": [
+             0.23,
+             -0.0,
+             0.2628
+            ],
+            "rotation": [
+             0.0,
+             0.0,
+             -0.7071067811865476,
+             0.7071067811865476
+            ]
+           }
           }
         ],
         "thermal": [
@@ -6593,18 +6622,31 @@
             "region": "fins"
           },
           {
-            "id": "th-tube-core",
-            "kind": "box",
-            "bone": "tubes",
-            "material": "copper",
-            "role": "body",
-            "tone": 0.4,
-            "size": [0.0506, 0.44, 0.45],
-            "transform": {
-              "translation": [0.23, -0.0, -0.005],
-              "rotation": [0.0, 0.0, -0.7071067811865476, 0.7071067811865476]
-            },
-            "region": "tubes"
+           "id": "th-tube-core",
+           "kind": "box",
+           "bone": "tubes",
+           "material": "copper",
+           "role": "body",
+           "tone": 0.4,
+           "size": [
+            0.066,
+            0.44,
+            0.45
+           ],
+           "transform": {
+            "translation": [
+             0.23,
+             -0.0,
+             -0.005
+            ],
+            "rotation": [
+             0.0,
+             0.0,
+             -0.7071067811865476,
+             0.7071067811865476
+            ]
+           },
+           "region": "tubes"
           },
           {
             "id": "th-header-block",
@@ -6620,37 +6662,62 @@
             "part": "member"
           },
           {
-            "id": "member-fin-plates",
-            "kind": "box",
-            "bone": "fins",
-            "material": "aluminium-fin",
-            "role": "body",
-            "tone": 0.78,
-            "size": [0.46, 0.06928, 0.075],
-            "transform": {
-              "translation": [0.24, 0, -0.1]
-            },
-            "repeat": {
-              "count": 2,
-              "translation": [0, 0, 0.2]
-            },
-            "member": "fins",
-            "part": "member"
+           "id": "member-fin-plates",
+           "kind": "box",
+           "bone": "fins",
+           "material": "aluminium-fin",
+           "role": "body",
+           "tone": 0.78,
+           "size": [
+            0.46,
+            0.07,
+            0.075
+           ],
+           "transform": {
+            "translation": [
+             0.24,
+             0,
+             -0.1
+            ]
+           },
+           "repeat": {
+            "count": 2,
+            "translation": [
+             0,
+             0,
+             0.2
+            ]
+           },
+           "member": "fins",
+           "part": "member"
           },
           {
-            "id": "member-tube-core",
-            "kind": "box",
-            "bone": "tubes",
-            "material": "copper",
-            "role": "body",
-            "tone": 0.4,
-            "size": [0.0506, 0.44, 0.45],
-            "transform": {
-              "translation": [0.23, -0.0, -0.005],
-              "rotation": [0.0, 0.0, -0.7071067811865476, 0.7071067811865476]
-            },
-            "member": "tubes",
-            "part": "member"
+           "id": "member-tube-core",
+           "kind": "box",
+           "bone": "tubes",
+           "material": "copper",
+           "role": "body",
+           "tone": 0.4,
+           "size": [
+            0.066,
+            0.44,
+            0.45
+           ],
+           "transform": {
+            "translation": [
+             0.23,
+             -0.0,
+             -0.005
+            ],
+            "rotation": [
+             0.0,
+             0.0,
+             -0.7071067811865476,
+             0.7071067811865476
+            ]
+           },
+           "member": "tubes",
+           "part": "member"
           },
           {
             "id": "member-header-block",
@@ -6659,54 +6726,97 @@
             "part": "member"
           },
           {
-            "id": "joint-end-plates",
-            "kind": "box",
-            "bone": "tubes",
-            "material": "copper",
-            "role": "body",
-            "tone": 0.4,
-            "size": [0.0506, 0.44, 0.075],
-            "transform": {
-              "translation": [0.23, -0.0, -0.2],
-              "rotation": [0.0, 0.0, -0.7071067811865476, 0.7071067811865476]
-            },
-            "repeat": {
-              "count": 2,
-              "translation": [0, 0, 0.4]
-            },
-            "member": "tubes",
-            "part": "joint"
+           "id": "joint-end-plates",
+           "kind": "box",
+           "bone": "tubes",
+           "material": "copper",
+           "role": "body",
+           "tone": 0.4,
+           "size": [
+            0.066,
+            0.44,
+            0.075
+           ],
+           "transform": {
+            "translation": [
+             0.23,
+             -0.0,
+             -0.2
+            ],
+            "rotation": [
+             0.0,
+             0.0,
+             -0.7071067811865476,
+             0.7071067811865476
+            ]
+           },
+           "repeat": {
+            "count": 2,
+            "translation": [
+             0,
+             0,
+             0.4
+            ]
+           },
+           "member": "tubes",
+           "part": "joint"
           },
           {
-            "id": "support-base-contact",
-            "kind": "box",
-            "bone": "frame",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.5,
-            "size": [0.1, 0.03, 0.46944],
-            "transform": {
-              "translation": [0.015, -0.0, -0.00472],
-              "rotation": [0.0, 0.0, -0.7071067811865476, 0.7071067811865476]
-            },
-            "member": "frame",
-            "part": "support",
-            "anchor": "base-contact"
+           "id": "support-base-contact",
+           "kind": "box",
+           "bone": "frame",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.5,
+           "size": [
+            0.1,
+            0.075,
+            0.46944
+           ],
+           "transform": {
+            "translation": [
+             0.0375,
+             -0.0,
+             -0.00472
+            ],
+            "rotation": [
+             0.0,
+             0.0,
+             -0.7071067811865476,
+             0.7071067811865476
+            ]
+           },
+           "member": "frame",
+           "part": "support",
+           "anchor": "base-contact"
           },
           {
-            "id": "mass-coil",
-            "kind": "ellipsoid",
-            "bone": "fins",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.5,
-            "radii": [0.03189, 0.03189, 0.03189],
-            "transform": {
-              "translation": [0.24, 0, 0.01],
-              "rotation": [0.0, 0.0, -0.7071067811865476, 0.7071067811865476]
-            },
-            "member": "fins",
-            "part": "mass"
+           "id": "mass-coil",
+           "kind": "ellipsoid",
+           "bone": "fins",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.5,
+           "radii": [
+            0.035,
+            0.035,
+            0.035
+           ],
+           "transform": {
+            "translation": [
+             0.24,
+             0,
+             0.01
+            ],
+            "rotation": [
+             0.0,
+             0.0,
+             -0.7071067811865476,
+             0.7071067811865476
+            ]
+           },
+           "member": "fins",
+           "part": "mass"
           }
         ],
         "decisions": [

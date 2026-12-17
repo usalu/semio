@@ -91,11 +91,29 @@ fn mode_of(info: &fs::Metadata) -> u32 { use std::os::unix::fs::PermissionsExt; 
 #[cfg(not(unix))]
 fn mode_of(_: &fs::Metadata) -> u32 { 0o700 }
 
+/// 📈️ The change counter of the replica turned into a rate: samples of (wall time, events folded since the daemon opened) kept for one window, so the status record states how many events (every applied and every local one) the tree saw in the last minute, exactly, without walking its files.
+#[derive(Default)]
+pub struct ChangeMeter { samples: std::collections::VecDeque<(u64, u64)> }
+
+impl ChangeMeter {
+    const WINDOW_MILLISECONDS: u64 = 60_000;
+
+    /// 📈️ Records the counter at `wall` and returns the record `changes`: the events per minute over the samples of the window (the oldest one that is still inside it) and the counter itself.
+    pub fn sample(&mut self, wall: u64, events: u64) -> Value {
+        self.samples.push_back((wall, events));
+        while self.samples.len() > 2 && wall.saturating_sub(self.samples[1].0) >= Self::WINDOW_MILLISECONDS { self.samples.pop_front(); }
+        let (first_wall, first_events) = self.samples[0];
+        let span = wall.saturating_sub(first_wall).max(1);
+        json!({"eventsPerMinute": events.saturating_sub(first_events) as f64 * 60_000.0 / span as f64, "windowMilliseconds": span, "events": events})
+    }
+}
+
 /// 🏮️ Writes the status record of the daemon: the backlog facts are the origins that are further behind than the bound; a known `dir_modes` audit rides along.
-pub fn write_status(worktree: &Path, origin: &str, wall: u64, over: &[(String, u64)], dir_modes: &Value) -> std::io::Result<()> {
+pub fn write_status(worktree: &Path, origin: &str, wall: u64, over: &[(String, u64)], dir_modes: &Value, changes: &Value) -> std::io::Result<()> {
     let rows: Vec<Value> = over.iter().map(|(name, events)| json!({"origin": name, "events": events, "bound": 2000, "source": "vcs", "share": 100})).collect();
     let mut record = json!({"version": 1, "source": "daemon", "origin": origin, "wallMs": wall, "reason": "fresh", "backlog": {"over": rows, "toolOutput": []}});
     if !dir_modes.is_null() { record["dirModes"] = dir_modes.clone(); }
+    if !changes.is_null() { record["changes"] = changes.clone(); }
     let file = worktree.join(".cache").join("f").join("replica-status.json");
     let temporary = file.with_extension(format!("json.{}.tmp", std::process::id()));
     fs::write(&temporary, serde_json::to_string_pretty(&record)?)?;

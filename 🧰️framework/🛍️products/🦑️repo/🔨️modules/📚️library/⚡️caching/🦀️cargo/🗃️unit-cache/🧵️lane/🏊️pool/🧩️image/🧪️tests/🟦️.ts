@@ -5,6 +5,7 @@ import Ajv from "ajv";
 import {Database} from "bun:sqlite";
 import corpus from "./🔣️.json" with {type:"json"};
 import minimumCases from "./🔣️minimum.json" with {type:"json"};
+import birthHeadroomCases from "./🔣️birth-headroom.json" with {type:"json"};
 import{spawnSync}from"node:child_process";
 import{mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
@@ -193,6 +194,25 @@ test("an explicit free-space minimum sizes a new or quiet compiler lane",async()
    expect(readLanePeaksV1(w.root)).toEqual({});
   }
  }finally{database.close();}
+});
+
+test("a learned lane can shed optional headroom while protecting the measured and explicit minimums",async()=>{
+ const oracle=new Database(":memory:");
+ try{
+  for(const sample of birthHeadroomCases){
+   const w=world(sample.hostFreeBytes/GiB),id="p000001";
+   const ports={...w.ports,rule:{...rule,volumeBytes:sample.hostBytes},hostFreeFloorBytes:()=>sample.machineKeepBytes,laneSizes:()=>[sample.learnedBytes]};
+   const expected=oracle.query(`
+    with fit(bytes) as (select ((?1 - max(?2, ?3)) / ?4) * ?4)
+    select case when bytes >= max(?5,coalesce(?6 + ?4,0)) then bytes / ?4 end as capacityGiB from fit
+   `).get(sample.hostFreeBytes,sample.machineKeepBytes,Math.floor(sample.hostBytes/10),GiB,sample.learnedBytes,sample.minimumFreeBytes) as {capacityGiB:number|null};
+   expect(expected.capacityGiB,sample.name).toBe(sample.capacityGiB);
+   const result=await ensureLaneImageV1(w.root,id,ports,w.fake,sample.minimumFreeBytes??undefined);
+   const record=nativeImageShardFoldV1(readNativeImageShardLedgerV1(w.directory)).get(id);
+   expect(result.kind,sample.name).toBe(sample.capacityGiB===null?"refused":"birth");
+   expect(record===undefined?null:record.capacityBytes/GiB,sample.name).toBe(sample.capacityGiB);
+  }
+ }finally{oracle.close();}
 });
 
 test("a lane image is sized from the measured lanes: a host with less room than the declared need still births one, a roomy host keeps the preferred size, an existing image grows by its plan and a holder makes it wait",async()=>{

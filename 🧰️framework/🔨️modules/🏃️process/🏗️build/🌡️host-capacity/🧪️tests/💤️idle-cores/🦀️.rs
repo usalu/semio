@@ -21,7 +21,7 @@ fn idle_holders_book_no_cores_and_busy_holders_do() {
             grant
         }).collect();
         let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": fixture["cores"], "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": fixture["availableMegabytes"], "pressure": "normal",
-            "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": fixture["busyCores"], "openFiles": 1000, "openFilesMaximum": 245760, "attachedImages": 0}), &ledger);
+            "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": fixture["busyCores"], "openFiles": 1000, "openFilesMaximum": 245760}), &ledger);
         let waiters = vec![json!({"request": fixture["request"], "arrivedAtMs": NOW - 1000., "pid": 1, "startMs": 1})];
         let evaluation = evaluate(&policy, &host, &ledger, &waiters, NOW, &|| false).expect("evaluation");
         let decision = evaluation["decisions"].as_array().unwrap().iter().find(|row| row["id"] == fixture["request"]["id"]).unwrap();

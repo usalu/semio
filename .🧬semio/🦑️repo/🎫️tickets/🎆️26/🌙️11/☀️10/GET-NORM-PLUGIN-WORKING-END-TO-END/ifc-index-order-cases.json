@@ -1,0 +1,130 @@
+[
+  {
+    "id": "utf8-and-membership",
+    "classes": [
+      "ä",
+      "A",
+      "z"
+    ],
+    "series": [
+      {
+        "id": "β",
+        "class": "ä"
+      },
+      {
+        "id": "S",
+        "class": "A"
+      }
+    ],
+    "products": [
+      {
+        "id": "2",
+        "series": "β"
+      },
+      {
+        "id": "1",
+        "series": "S"
+      }
+    ],
+    "classOrder": [
+      1,
+      2,
+      0
+    ],
+    "seriesOrder": [
+      1,
+      0
+    ],
+    "productOrder": [
+      1,
+      0
+    ],
+    "duplicates": [],
+    "missing": []
+  },
+  {
+    "id": "duplicate-class",
+    "classes": [
+      "a",
+      "a"
+    ],
+    "series": [],
+    "products": [],
+    "classOrder": [
+      0,
+      1
+    ],
+    "seriesOrder": [],
+    "productOrder": [],
+    "duplicates": [
+      "class:a"
+    ],
+    "missing": []
+  },
+  {
+    "id": "missing-series",
+    "classes": [
+      "A"
+    ],
+    "series": [],
+    "products": [
+      {
+        "id": "p",
+        "series": "none"
+      }
+    ],
+    "classOrder": [
+      0
+    ],
+    "seriesOrder": [],
+    "productOrder": [
+      0
+    ],
+    "duplicates": [],
+    "missing": [
+      "p"
+    ]
+  },
+  {
+    "id": "missing-class",
+    "classes": [
+      "A"
+    ],
+    "series": [
+      {
+        "id": "s",
+        "class": "none"
+      }
+    ],
+    "products": [
+      {
+        "id": "p",
+        "series": "s"
+      }
+    ],
+    "classOrder": [
+      0
+    ],
+    "seriesOrder": [
+      0
+    ],
+    "productOrder": [
+      0
+    ],
+    "duplicates": [],
+    "missing": [
+      "p"
+    ]
+  },
+  {
+    "id": "empty",
+    "classes": [],
+    "series": [],
+    "products": [],
+    "classOrder": [],
+    "seriesOrder": [],
+    "productOrder": [],
+    "duplicates": [],
+    "missing": []
+  }
+]

@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Raster Clipboard Fragment",
+  "description": "An image layer fragment in source-layer local coordinates. The PNG is carried in the fragment binary pack. With no pixel selection the entire image layer is copied. Copy alpha is rounded from source alpha times coverage divided by 255. Cut follows the existing Clear operation, rounding the complementary alpha and clearing all channels at full coverage. Zero coverage copies transparent black and does not expose unselected RGB.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "width",
+    "height",
+    "origin",
+    "transform"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "origin": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "description": "Left and top of the selected rectangle in source-layer local pixels."
+    },
+    "transform": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "number"
+      },
+      "description": "Affine coefficients [a, b, c, d, x, y] mapping source-layer local coordinates to document coordinates."
+    }
+  }
+}

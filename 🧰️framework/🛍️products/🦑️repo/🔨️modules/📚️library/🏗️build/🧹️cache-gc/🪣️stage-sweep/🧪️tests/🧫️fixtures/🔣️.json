@@ -1,0 +1,304 @@
+{
+ "version": 1,
+ "nowMs": 1800000000000,
+ "quietMs": 600000,
+ "unusedAgeMs": 14400000,
+ "names": [
+  {
+   "entry": "st-agent-1-ab12cd",
+   "stage": true,
+   "label": "agent-1"
+  },
+  {
+   "entry": "st-agent-1-ab12cd.lock",
+   "stage": false
+  },
+  {
+   "entry": "st-agent-1-ab12cd.sync.json",
+   "stage": false
+  },
+  {
+   "entry": "st-agent-1-ab12cd.real",
+   "stage": false
+  },
+  {
+   "entry": "s",
+   "stage": false
+  },
+  {
+   "entry": "c",
+   "stage": false
+  },
+  {
+   "entry": "nq-1e5928",
+   "stage": false
+  },
+  {
+   "entry": "st-x-zz",
+   "stage": false
+  },
+  {
+   "entry": "st-a_b.c-000000",
+   "stage": true,
+   "label": "a_b.c"
+  }
+ ],
+ "cases": [
+  {
+   "id": "within-budget-and-young",
+   "description": "young stages inside the budget stay",
+   "areaBudgetBytes": 8589934592,
+   "otherBytes": 0,
+   "stages": [
+    {
+     "name": "3f08/st-a-000001",
+     "bytes": 3221225472,
+     "ageMs": 3600000,
+     "lockHeld": false,
+     "ownerAlive": false
+    },
+    {
+     "name": "3f08/st-b-000002",
+     "bytes": 3221225472,
+     "ageMs": 7200000,
+     "lockHeld": false,
+     "ownerAlive": false
+    }
+   ],
+   "evicted": [],
+   "kept": {}
+  },
+  {
+   "id": "incident-days-old",
+   "description": "stages that nobody holds and that are days old all go (the 50 GB incident)",
+   "areaBudgetBytes": 8589934592,
+   "otherBytes": 1073741824,
+   "stages": [
+    {
+     "name": "3f08/st-agent-aaaaaa-111111",
+     "bytes": 3221225472,
+     "ageMs": 108000000,
+     "lockHeld": false,
+     "ownerAlive": false
+    },
+    {
+     "name": "3f08/st-agent-bbbbbb-222222",
+     "bytes": 3221225472,
+     "ageMs": 144000000,
+     "lockHeld": false,
+     "ownerAlive": false
+    },
+    {
+     "name": "3f08/st-agent-cccccc-333333",
+     "bytes": 3221225472,
+     "ageMs": 180000000,
+     "lockHeld": false,
+     "ownerAlive": false
+    },
+    {
+     "name": "3f08/st-agent-dddddd-444444",
+     "bytes": 3221225472,
+     "ageMs": 216000000,
+     "lockHeld": false,
+     "ownerAlive": false
+    }
+   ],
+   "evicted": [
+    "3f08/st-agent-aaaaaa-111111",
+    "3f08/st-agent-bbbbbb-222222",
+    "3f08/st-agent-cccccc-333333",
+    "3f08/st-agent-dddddd-444444"
+   ],
+   "kept": {}
+  },
+  {
+   "id": "over-budget-oldest-first",
+   "description": "young stages over the budget go oldest first until the folder fits",
+   "areaBudgetBytes": 8589934592,
+   "otherBytes": 0,
+   "stages": [
+    {
+     "name": "3f08/st-a-000001",
+     "bytes": 3221225472,
+     "ageMs": 3600000,
+     "lockHeld": false,
+     "ownerAlive": false
+    },
+    {
+     "name": "3f08/st-b-000002",
+     "bytes": 3221225472,
+     "ageMs": 7200000,
+     "lockHeld": false,
+     "ownerAlive": false
+    },
+    {
+     "name": "3f08/st-c-000003",
+     "bytes": 3221225472,
+     "ageMs": 10800000,
+     "lockHeld": false,
+     "ownerAlive": false
+    }
+   ],
+   "evicted": [
+    "3f08/st-c-000003"
+   ],
+   "kept": {}
+  },
+  {
+   "id": "held-lock-is-skipped",
+   "description": "a held writer lock keeps its stage and the next oldest goes instead",
+   "areaBudgetBytes": 8589934592,
+   "otherBytes": 0,
+   "stages": [
+    {
+     "name": "3f08/st-a-000001",
+     "bytes": 3221225472,
+     "ageMs": 3600000,
+     "lockHeld": false,
+     "ownerAlive": false
+    },
+    {
+     "name": "3f08/st-b-000002",
+     "bytes": 3221225472,
+     "ageMs": 7200000,
+     "lockHeld": false,
+     "ownerAlive": false
+    },
+    {
+     "name": "3f08/st-c-000003",
+     "bytes": 3221225472,
+     "ageMs": 10800000,
+     "lockHeld": true,
+     "ownerAlive": false
+    }
+   ],
+   "evicted": [
+    "3f08/st-b-000002"
+   ],
+   "kept": {
+    "3f08/st-c-000003": "held:stage-lock"
+   }
+  },
+  {
+   "id": "live-session-keeps-its-stage",
+   "description": "a stage of a living agent session stays even when old",
+   "areaBudgetBytes": 8589934592,
+   "otherBytes": 0,
+   "stages": [
+    {
+     "name": "3f08/st-agent-1-000001",
+     "bytes": 3221225472,
+     "ageMs": 108000000,
+     "lockHeld": false,
+     "ownerAlive": true
+    },
+    {
+     "name": "3f08/st-agent-2-000002",
+     "bytes": 3221225472,
+     "ageMs": 108000000,
+     "lockHeld": false,
+     "ownerAlive": false
+    }
+   ],
+   "evicted": [
+    "3f08/st-agent-2-000002"
+   ],
+   "kept": {
+    "3f08/st-agent-1-000001": "held:session"
+   }
+  },
+  {
+   "id": "quiet-stage-stays",
+   "description": "a stage touched two minutes ago stays while an older one goes",
+   "areaBudgetBytes": 8589934592,
+   "otherBytes": 0,
+   "stages": [
+    {
+     "name": "3f08/st-a-000001",
+     "bytes": 3221225472,
+     "ageMs": 120000,
+     "lockHeld": false,
+     "ownerAlive": false
+    },
+    {
+     "name": "3f08/st-b-000002",
+     "bytes": 3221225472,
+     "ageMs": 7200000,
+     "lockHeld": false,
+     "ownerAlive": false
+    },
+    {
+     "name": "3f08/st-c-000003",
+     "bytes": 3221225472,
+     "ageMs": 10800000,
+     "lockHeld": false,
+     "ownerAlive": false
+    }
+   ],
+   "evicted": [
+    "3f08/st-c-000003"
+   ],
+   "kept": {}
+  },
+  {
+   "id": "other-bytes-shrink-the-budget",
+   "description": "what else of the folder uses shrinks the budget of the stages",
+   "areaBudgetBytes": 8589934592,
+   "otherBytes": 6442450944,
+   "stages": [
+    {
+     "name": "3f08/st-a-000001",
+     "bytes": 1073741824,
+     "ageMs": 3600000,
+     "lockHeld": false,
+     "ownerAlive": false
+    },
+    {
+     "name": "3f08/st-b-000002",
+     "bytes": 1073741824,
+     "ageMs": 7200000,
+     "lockHeld": false,
+     "ownerAlive": false
+    },
+    {
+     "name": "3f08/st-c-000003",
+     "bytes": 1073741824,
+     "ageMs": 10800000,
+     "lockHeld": false,
+     "ownerAlive": false
+    }
+   ],
+   "evicted": [
+    "3f08/st-c-000003"
+   ],
+   "kept": {}
+  },
+  {
+   "id": "everything-held",
+   "description": "nothing goes while every stage is held, however far over budget",
+   "areaBudgetBytes": 2147483648,
+   "otherBytes": 0,
+   "stages": [
+    {
+     "name": "3f08/st-a-000001",
+     "bytes": 3221225472,
+     "ageMs": 108000000,
+     "lockHeld": true,
+     "ownerAlive": false
+    },
+    {
+     "name": "3f08/st-b-000002",
+     "bytes": 3221225472,
+     "ageMs": 108000000,
+     "lockHeld": false,
+     "ownerAlive": true
+    }
+   ],
+   "evicted": [],
+   "kept": {
+    "3f08/st-a-000001": "held:stage-lock",
+    "3f08/st-b-000002": "held:session"
+   }
+  }
+ ]
+}

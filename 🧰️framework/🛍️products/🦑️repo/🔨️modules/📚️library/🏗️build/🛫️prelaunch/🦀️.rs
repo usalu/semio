@@ -4,11 +4,12 @@
 
 use semio_framework_repo_cli_launcher_context as version;
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader};
+use std::io::{self, BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::{Arc, Mutex};
-use std::time::SystemTime;
+use std::sync::{mpsc, Arc, Mutex};
+use std::thread;
+use std::time::{Duration, SystemTime};
 
 /// 🏷️ The verb of a check process, by which the daemon waits for its exit before it starts anything else of a launch.
 pub const GATE_VERB: &str = "prelaunch";
@@ -88,6 +89,10 @@ pub struct Progress { pub crates_done: u32, pub crates_total: u32, pub errors: u
 pub struct Report { pub outcome: Outcome, pub diagnostics: Vec<Diagnostic>, pub progress: Progress }
 
 impl Report {
+    fn empty(outcome: Outcome) -> Self {
+        Self { outcome, diagnostics: Vec::new(), progress: Progress::default() }
+    }
+
     /// 🧮️ The crates that carry at least one error, in first-seen order.
     pub fn broken_crates(&self) -> Vec<&str> {
         let mut crates: Vec<&str> = Vec::new();
@@ -251,14 +256,78 @@ fn announce(languages: &[Language], progress: &Progress) {
     eprintln!("{}", line.join(" / "));
 }
 
+const CHILD_POLL: Duration = Duration::from_millis(20);
+
+fn run_child(mut command: Command, cancelled: &dyn Fn() -> bool, progress: impl FnMut(&Progress)) -> io::Result<(Report, String)> {
+    if cancelled() { return Ok((Report::empty(Outcome::Cancelled), String::new())); }
+    let mut child = command.stdout(Stdio::piped()).stderr(Stdio::inherit()).spawn()?;
+    let stdout = child.stdout.take().expect("piped Cargo stdout");
+    let (sender, receiver) = mpsc::sync_channel(16);
+    thread::spawn(move || {
+        let mut reader = BufReader::new(stdout);
+        for line in reader.by_ref().lines() {
+            if sender.send(line).is_err() { break; }
+        }
+        let _ = io::copy(&mut reader, &mut io::sink());
+    });
+
+    let mut read_error = None;
+    let lines = std::iter::from_fn(|| loop {
+        if cancelled() { return None; }
+        match receiver.recv_timeout(CHILD_POLL) {
+            Ok(Ok(line)) => return Some(line),
+            Ok(Err(error)) => { read_error = Some(error); return None; }
+            Err(mpsc::RecvTimeoutError::Disconnected) => return None,
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
+        }
+    });
+    let mut report = run(lines, 0, cancelled, progress);
+    drop(receiver);
+    let status = loop {
+        if report.outcome == Outcome::Cancelled || cancelled() {
+            let _ = child.kill();
+            let _ = child.wait();
+            report.outcome = Outcome::Cancelled;
+            return Ok((report, String::new()));
+        }
+        match child.try_wait() {
+            Ok(None) => thread::sleep(CHILD_POLL),
+            Ok(Some(status)) => break status,
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(error);
+            }
+        }
+    };
+
+    let mut reason = String::new();
+    report.outcome = if status.code() == Some(Outcome::Cancelled.exit_code()) {
+        Outcome::Cancelled
+    } else if report.progress.errors > 0 {
+        Outcome::Broken
+    } else if status.success() && read_error.is_none() && report.outcome == Outcome::Clean {
+        Outcome::Clean
+    } else {
+        reason = format!("cargo check: {status}");
+        if let Some(error) = read_error { reason.push_str(&format!(" ({error})")); }
+        Outcome::Unavailable
+    };
+    Ok((report, reason))
+}
+
 /// 🏁️ Checks the closure of the projects under `root`: exits 0 when it compiles, 1 when it does not, 130 when cancelled and 75 when the check could not run.
 pub fn check(root: &Path, request: &Request, cancelled: &(dyn Fn() -> bool + Sync)) -> i32 {
     let spoken = request.language.map_or_else(|| vec![Language::En, Language::De], |language| vec![language]);
     let unavailable = |reason: &str| {
-        let report = Report { outcome: Outcome::Unavailable, diagnostics: Vec::new(), progress: Progress::default() };
+        let report = Report::empty(Outcome::Unavailable);
         for language in &spoken { eprintln!("{}", report.render(*language, reason)); }
         Outcome::Unavailable.exit_code()
     };
+    if cancelled() {
+        for language in &spoken { println!("{}", Text::Cancelled.template(*language)); }
+        return Outcome::Cancelled.exit_code();
+    }
     let mut packages: Vec<String> = Vec::new();
     for project in &request.projects {
         let found = packages_of(root, project);
@@ -270,17 +339,14 @@ pub fn check(root: &Path, request: &Request, cancelled: &(dyn Fn() -> bool + Syn
     if request.projects.is_empty() { return unavailable("<project>"); }
     if packages.is_empty() { return Outcome::Clean.exit_code(); }
     let executable = match std::env::current_exe() { Ok(executable) => executable, Err(error) => return unavailable(&error.to_string()) };
-    let mut child = match Command::new(executable).arg("--repo").arg(root).args(check_arguments(&request.configuration, &packages)).current_dir(root).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() {
-        Ok(child) => child,
+    let mut command = Command::new(executable);
+    command.arg("--repo").arg(root).args(check_arguments(&request.configuration, &packages)).current_dir(root);
+    for language in &spoken { eprintln!("{}", Text::Title.template(*language)); }
+    let (report, reason) = match run_child(command, cancelled, |progress| announce(&spoken, progress)) {
+        Ok(result) => result,
         Err(error) => return unavailable(&error.to_string()),
     };
-    let Some(stdout) = child.stdout.take() else { return unavailable("stdout") };
-    for language in &spoken { eprintln!("{}", Text::Title.render(*language, &[])); }
-    let mut report = run(BufReader::new(stdout).lines().map_while(Result::ok), 0, cancelled, |progress| announce(&spoken, progress));
-    if report.outcome == Outcome::Cancelled { let _ = child.kill(); }
-    let status = child.wait();
-    if matches!(&status, Ok(status) if status.code().is_none()) { report.outcome = Outcome::Cancelled; }
-    let printed: Vec<String> = spoken.iter().map(|language| report.render(*language, "")).collect();
+    let printed: Vec<String> = spoken.iter().map(|language| report.render(*language, &reason)).collect();
     println!("{}", printed.join("\n"));
     report.outcome.exit_code()
 }

@@ -17,3 +17,7 @@ pub mod workspace;
 #[cfg(test)]
 #[path = "../🏠️workspace/🧪️tests/🔬️long/🦀️.rs"]
 pub mod workspace_long;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "../🏠️workspace/🧪️tests/⏱️gis-native-load/🦀️.rs"]
+mod gis_native_load;

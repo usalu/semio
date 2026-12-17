@@ -119,7 +119,7 @@ function listeningServer(): { readonly server: OwnedBuildServer; readonly read: 
 }
 
 async function sourceOf(plugin: ReturnType<typeof staffageAssetVitePlugin>, file: string): Promise<string> {
-  const id = await plugin.resolveId!(file + STAFFAGE_ASSET_QUERY);
+  const id = await plugin.resolveId!.call({ resolve: async () => null }, file + STAFFAGE_ASSET_QUERY);
   if (typeof id !== "string") throw new Error(`Expected an internal asset module for ${file}`);
   const load = plugin.load!;
   const source = await load(id);

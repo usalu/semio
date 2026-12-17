@@ -1,0 +1,6 @@
+{
+  "source": "<!--before--><svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:x=\"urn:test\"><g id=\"a\"><path d=\"M0 0L1 1\"/><text>hello &amp; world</text></g><x:custom x=\"2\"/></svg><!--after-->",
+  "root": "svg",
+  "text": "hello & world",
+  "budget": 1
+}

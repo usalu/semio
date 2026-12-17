@@ -1,0 +1,18 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🦀️.rs
+@@
+     pub async fn blob_load(&self, hash: impl Into<String>) -> Result<Vec<u8>, Fault> {
+         let hash = hash.into();
+         match &self.backend {
+             HostBackend::Poll(registry) => registry.request(move |req| Effect::BlobLoad { req, hash }).await,
+         }
+     }
++    /// 📥️ Returns a refused blob address and wake intact to their retained owner.
++    pub fn blob_load_retained_funded(&self, hash: String, wake: std::task::Waker, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(requests::SharedRequestReceiver, semio_framework_value::RetainedCloneProgress), requests::OwnedRequestRefusal<String>> {
++        match &self.backend {
++            HostBackend::Poll(registry) => registry.request_retained_owned_funded(wake, hash, |req, hash| Effect::BlobLoad { req, hash }, effect),
++        }
++    }
+ 
+     pub async fn blob_write(&self, media_type: MediaType, bytes: Vec<u8>) -> Result<Vec<u8>, Fault> {
+*** End Patch

@@ -27,7 +27,11 @@ const COMMAND_SEQUENCE: u64 = 11;
 const SURFACE: &str = "1:gis2d-main";
 
 fn fixture() -> serde_json::Value {
-    serde_json::from_str(include_str!("../🧫️fixtures/🌉️component-cold-map-patch/🔣️.json")).expect("schema-owned GIS component fixture")
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌉️component-cold-map-patch/🔣️.json")).expect("schema-owned GIS component fixture");
+    assert_eq!(fixture["authority"]["activationGeneration"].as_u64(),Some(ACTIVATION_GENERATION));
+    assert_eq!(fixture["authority"]["requestSequence"].as_u64(),Some(OPEN_SEQUENCE));
+    assert_eq!(fixture["authority"]["transferGeneration"].as_u64(),Some(TRANSFER_GENERATION));
+    fixture
 }
 
 fn grant() -> semio_os_kernel::os_store::RetainedCloneGrant {
@@ -102,7 +106,8 @@ async fn canonical_pair(value: &serde_json::Value) -> (Vec<u8>, Vec<u8>) {
     use pack::snapshot::ArtifactPack;
 
     let snapshot = gis_map_snapshot_with_derived_children(GisMapSnapshot { positions: vec![MapFeature { id: value["id"].as_str().expect("position id").into(), data: semio_os_kernel::DslValue::from(value) }], ..Default::default() });
-    let envelope = semio_os_kernel::os_store::document_materialize::create_document_envelope::<GisMapSnapshot, GisMapMutation>(GIS_MAP_SCHEMA, "shared-map", snapshot, None, &semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+    let document=fixture();
+    let envelope = semio_os_kernel::os_store::document_materialize::create_document_envelope::<GisMapSnapshot, GisMapMutation>(GIS_MAP_SCHEMA, document["document"]["id"].as_str().expect("fixture document id"), snapshot, None, &semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
     let files = semio_os_kernel::os_store::text_format::print_document_pack(&envelope).await.expect("canonical GIS pack pair");
     assert_eq!(files.pack, envelope.vcs.genesis.pack().to_vec());
     cold_retirement::close_envelope(semio_s_artifact_gis_gismap::standards::v1::subsets::any::io::binary::mutations::gis_map_envelope_decode_owner_bundle().retire_envelope(envelope), semio_os_kernel::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES);
@@ -111,6 +116,7 @@ async fn canonical_pair(value: &serde_json::Value) -> (Vec<u8>, Vec<u8>) {
 }
 
 fn cold_header(pack: &[u8], spr: &[u8], lifetime: ActorInstanceLifetime) -> ColdDocumentPairHeader {
+    let fixture=fixture();let authority=&fixture["authority"];
     let mut aggregate = semio_framework_hash::Sha256::new();
     aggregate.update(pack);
     aggregate.update(spr);
@@ -118,7 +124,7 @@ fn cold_header(pack: &[u8], spr: &[u8], lifetime: ActorInstanceLifetime) -> Cold
         lifetime,
         transfer_generation: TRANSFER_GENERATION,
         descriptor_sha256: hex32(std::env::var("SEMIO_GIS_DESCRIPTOR_SHA256").expect("receipt-bound descriptor hash")),
-        baseline_frontier: ColdDocumentPairFrontier { document_id: "shared-map".into(), head_edit_ordinal: 7, head_edit_id: "edit-7".into(), last_commit_seq: 5, chain_sha256: [0x22; 32] },
+        baseline_frontier: ColdDocumentPairFrontier { document_id: fixture["document"]["id"].as_str().expect("fixture document id").into(), head_edit_ordinal: authority["headEditOrdinal"].as_u64().expect("fixture head ordinal"), head_edit_id: authority["headEditId"].as_str().expect("fixture head id").into(), last_commit_seq: authority["lastCommitSeq"].as_u64().expect("fixture commit sequence"), chain_sha256: hex32(authority["chainSha256"].as_str().expect("fixture chain hash").into()) },
         pack_sha256: semio_framework_hash::Sha256::digest(pack),
         spr_sha256: semio_framework_hash::Sha256::digest(spr),
         aggregate_sha256: aggregate.finalize(),

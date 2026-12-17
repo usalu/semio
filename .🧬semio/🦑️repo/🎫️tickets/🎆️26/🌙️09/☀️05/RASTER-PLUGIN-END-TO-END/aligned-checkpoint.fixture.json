@@ -1,0 +1,59 @@
+{
+  "cases": [
+    {
+      "aligned": 16,
+      "count": 1,
+      "due": false
+    },
+    {
+      "aligned": 16,
+      "count": 15,
+      "due": false
+    },
+    {
+      "aligned": 16,
+      "count": 16,
+      "due": true
+    },
+    {
+      "aligned": 16,
+      "count": 17,
+      "due": false
+    },
+    {
+      "aligned": 16,
+      "count": 32,
+      "due": true
+    },
+    {
+      "aligned": 16,
+      "count": 63,
+      "due": false
+    },
+    {
+      "aligned": 16,
+      "count": 64,
+      "due": true
+    },
+    {
+      "aligned": null,
+      "count": 1,
+      "due": true
+    },
+    {
+      "aligned": null,
+      "count": 15,
+      "due": true
+    },
+    {
+      "aligned": 2,
+      "count": 2,
+      "due": true
+    },
+    {
+      "aligned": 2,
+      "count": 3,
+      "due": false
+    }
+  ]
+}

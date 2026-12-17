@@ -1,0 +1,9 @@
+# Centered tenoner exact boundary stage
+
+The candidate uses a declared Timber box and the existing four-head setup proof. Its four stock-space rectangular removal strips share faces and have disjoint interiors. The positive remainder is one shoulder and centered end core; actual cut planes are checked against trimmed planar B-Rep faces.
+
+`stage-tenoner-orthogonal-boundary.mjs` extends the existing fixed 27-cell certified box-cut boundary from two to four tools without adding coordinate planes, verifies a private constructed body and publishes it synchronously. A set of tools requiring more than the existing four coordinates on an axis is refused. The input must be an actual live translatable box.
+
+`stage-tenoner-planner-owner.mjs` stages the neutral pure planner in cut-planning and reexports it. `stage-tenoner-replay-boundary.mjs` stages material and fixture admission, live-neighbor checks, exact output, local-frame volume gate, transactional disposal and four measured trimmed plane witnesses. `stage-tenoner-boundary-law.mjs` stages a focused native law with independent neutral data, local and translated cases, topology, volume, four removed-region probes and retained core and shoulder.
+
+The scripts are ticket-only. Their anchors and Rust syntax passed, but they have not been compiled or run with the native B-Rep engine, and the final full feature composer, UI and archive wiring are not part of this stage. In particular, face normals, fixed-cell manifold construction, transformed-box provenance, and coordinate-sensitive volume checks remain to be established by the staged native law. Do not mount before that proof and joint source admission. Machine-planning measured 34 files against 32 and needs the ongoing owner carve. Source closure details are in `wood-tenoner-composed-closure.md`; native engine debug closure was 249,088 bytes and 3,985 active lines in `wood-tenoner-boundary-closure.md`.

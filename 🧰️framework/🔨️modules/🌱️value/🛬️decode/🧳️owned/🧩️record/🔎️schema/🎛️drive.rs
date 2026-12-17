@@ -1,7 +1,8 @@
 //! 🎛️ One shared driver maps every selected schema action to its exact reply-shaped or control-shaped call.
 use super::*;
 use super::walk::NativeSchemaMatchSelection as S;
-use engine::source::key_frame::{settlement_of,Settle};
+use engine::source::key_frame::settlement_of;
+pub(super) use engine::source::key_frame::Settle as Settlement;
 use semio_framework_value_control_contract::{OriginalConstructionAcceptStatus,OriginalConstructionCompletion,OriginalWorkActionIdentity,OriginalWorkActionProof,OriginalWorkBorrow};
 use semio_framework_value_native_decoding::native_decoding::{NativeReceivingFailure,OriginalEffectReply,OriginalEffectReplyComplete};
 use semio_framework_value_native_receiver_protocol::{native_relay,NativeAdvanceSelection};
@@ -13,6 +14,15 @@ fn idle(work:u128)->Poll{engine::RetainedWorkPoll::Complete(RetainedWorkOutcome{
 fn failed(error:ValueError)->Poll{engine::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})}
 
 
+fn prepare_metadata_work(work:&mut OriginalWorkBorrow<'_>,action:&mut Option<OriginalWorkActionIdentity>)->Result<bool,ValueError>{
+ let mut quote=None;
+ let admitted=work.prepare(NATIVE_SCHEMA_METADATA_WORK,&mut quote);
+ if quote.is_some(){work.cancel(&mut quote)?}
+ if admitted?!=Some(true){return Ok(false)}
+ let admitted=work.prepare(1,action);
+ if !matches!(admitted,Ok(Some(true))){if action.is_some(){work.cancel(action)?}return admitted.map(|_|false)}
+ Ok(true)
+}
 fn finish_partial(work:&mut OriginalWorkBorrow<'_>,action:Option<OriginalWorkActionIdentity>,actual:u128,proof:&mut Option<OriginalWorkActionProof>)->Result<(),ValueError>{let mut partial=None;if !work.settle_partial_into(action,&mut partial)?{return Err(ValueError::invariant("schema acknowledgement Work settlement pending"))}let(_,_,_,admitted,refusal)=partial.take().ok_or_else(invalid)?.into_parts();if !admitted||refusal.is_some(){return Err(ValueError::invariant("schema acknowledgement Work was refused"))}if !work.commit(actual,action,proof)?{return Err(ValueError::invariant("schema acknowledgement Work commit pending"))}Ok(())}
 /// 🔢️ Construction items one metadata step accepts in its single turn: the metadata action, its Source Post and the completion release; a turn grant funding the step lends at least this many items.
 pub const NATIVE_SCHEMA_METADATA_ITEMS:usize=3;
@@ -22,10 +32,10 @@ fn metadata_turn_demand(action:RetirementDemand)->Result<RetirementDemand,ValueE
  Ok(RetirementDemand{copy_bytes:action.copy_bytes.checked_add(post.copy_bytes.checked_mul(2).ok_or_else(invalid)?).ok_or_else(invalid)?,capacity_bytes:action.capacity_bytes.checked_add(post.capacity_bytes.checked_mul(2).ok_or_else(invalid)?).ok_or_else(invalid)?,release_bytes:action.release_bytes.checked_add(post.release_bytes.checked_mul(2).ok_or_else(invalid)?).ok_or_else(invalid)?,depth:action.depth.max(post.depth),..action})
 }
 impl<I:NativeValueSource+?Sized> NativeRecordMatcher<I>{
- fn settlement(&self)->Result<Settle,ValueError>{settlement_of(self.key_backing.get().ok_or_else(invalid)?).ok_or_else(invalid)}
+ fn settlement(&self)->Result<Settlement,ValueError>{settlement_of(self.key_backing.get().ok_or_else(invalid)?).ok_or_else(invalid)}
  fn local_work(&self,selection:S,body:usize)->Result<u64,ValueError>{Ok(match selection{S::Complete|S::KeyPost=>0,S::KeyBirth=>self.key_birth_work_demand()?,S::PendingSlot=>self.pending_slot_work_demand()?,S::CompareLeaf=>self.compare_leaf_work_demand(body)?,S::CaptureFrame=>self.capture_frame_work_demand()?,S::ApplyFrame=>self.apply_frame_work_demand()?,S::PopFrame=>self.pop_frame_work_demand()?,S::FinishPopped=>self.finish_popped_work_demand()?,S::Finish=>2,_=>1})}
  /// 📐️ Quotes only the selected action of the resident matcher.
- pub fn demands(&self,input:RetainedCloneRef<'_,I>,body:usize,_maximum:u64)->Result<RetirementDemand,ValueError>{Ok(match self.selection()?{S::Complete|S::KeyPost|S::CheckpointRecovery=>Default::default(),S::KeyAcknowledgement=>self.key_backing.get().ok_or_else(invalid)?.acknowledgement().acknowledgement_demand()?,S::KeyBirth=>self.key_birth_demand()?,S::KeyStart=>self.key_start_demand()?,S::KeyAction=>self.key_action_quote(input)?.0,S::KeyMetadata(operation)=>metadata_turn_demand(self.key_metadata_demand(operation)?)?,S::KeySettlement=>match self.settlement()?{Settle::Outcome=>self.key_action_result_demand()?,Settle::Request=>self.key_clear_request_demand()},S::KeyError=>self.key_error_demand()?,S::KeyBind=>self.key_bind_demand()?,S::PendingSlot=>self.pending_slot_demand()?,S::CompareLeaf=>self.compare_leaf_demand(body)?,S::CaptureFrame=>self.capture_frame_demand()?,S::ApplyFrame=>self.apply_frame_demand()?,S::PopFrame=>self.pop_frame_demand()?,S::FinishPopped=>self.finish_popped_demand()?,S::Finish=>self.finish_match_demand()?})}
+ pub fn demands(&self,input:RetainedCloneRef<'_,I>,body:usize,_maximum:u64)->Result<RetirementDemand,ValueError>{Ok(match self.selection()?{S::Complete|S::KeyPost|S::CheckpointRecovery=>Default::default(),S::KeyAcknowledgement=>self.key_backing.get().ok_or_else(invalid)?.acknowledgement().acknowledgement_demand()?,S::KeyBirth=>self.key_birth_demand()?,S::KeyStart=>self.key_start_demand()?,S::KeyAction=>self.key_action_quote(input)?.0,S::KeyMetadata(operation)=>metadata_turn_demand(self.key_metadata_demand(operation)?)?,S::KeySettlement=>match self.settlement()?{Settlement::Outcome=>self.key_action_result_demand()?,Settlement::Request=>self.key_clear_request_demand()},S::KeyError=>self.key_error_demand()?,S::KeyBind=>self.key_bind_demand()?,S::PendingSlot=>self.pending_slot_demand()?,S::CompareLeaf=>self.compare_leaf_demand(body)?,S::CaptureFrame=>self.capture_frame_demand()?,S::ApplyFrame=>self.apply_frame_demand()?,S::PopFrame=>self.pop_frame_demand()?,S::FinishPopped=>self.finish_popped_demand()?,S::Finish=>self.finish_match_demand()?})}
  /// ⏱️ Quotes the Work of the selected nested original Source action.
  pub fn nested_work_demand(&self,input:RetainedCloneRef<'_,I>)->Result<u64,ValueError>{match self.selection()?{S::KeyAction=>Ok(self.key_action_quote(input)?.1),S::KeyAcknowledgement=>Ok(u64::from(!self.acknowledgement_started()?)),S::CheckpointRecovery=>Ok(1),S::KeyMetadata(_)=>Ok(NATIVE_SCHEMA_METADATA_WORK),_=>Err(invalid())}}
  /// 🧭️ Selects the resident original Source action or one separately funded local action.
@@ -81,7 +91,7 @@ impl<I:NativeValueSource+?Sized> NativeRecordMatcher<I>{
   match selection{
    S::KeyBirth=>self.key_birth_into(effect,reply),
    S::KeyStart=>self.key_start_into(input,effect,reply),
-   S::KeySettlement=>match self.settlement()?{Settle::Outcome=>self.key_take_action_result_into(effect,reply),Settle::Request=>self.key_clear_request_into(effect,reply)},
+   S::KeySettlement=>match self.settlement()?{Settlement::Outcome=>self.key_take_action_result_into(effect,reply),Settlement::Request=>self.key_clear_request_into(effect,reply)},
    S::KeyBind=>self.key_bind_into(effect,reply),
    S::PendingSlot=>self.pending_slot_into(effect,reply),
    S::CompareLeaf=>self.compare_leaf_into(body,effect,reply),
@@ -106,12 +116,8 @@ impl<I:NativeValueSource+?Sized> NativeRecordMatcher<I>{
   control.with_original_work_and_construction(|work,physical|{
    let (mut original,mut original_work,mut receipt,mut claim,mut original_proof,mut marker)=(None,None,None,None,None,None);
    let r=(||{
-   let mut quote=None;
-   let admitted=work.prepare(NATIVE_SCHEMA_METADATA_WORK,&mut quote);
-   if quote.is_some(){work.cancel(&mut quote)?;}
-   if admitted?!=Some(true){return Ok(Default::default())}
+   if !prepare_metadata_work(work,&mut original_work)?{return Ok(Default::default())}
    let mut total=RetainedCloneProgress::default();
-   if work.prepare(1,&mut original_work)?!=Some(true){return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"schema acknowledgement action lacks original Work"))}
    physical.begin(demand,&mut original,work)?;physical.quote(original.as_mut().ok_or_else(invalid)?)?;let grant=physical.recover_grant(original.as_mut().ok_or_else(invalid)?)?.ok_or_else(invalid)??;
    let progress={let mut scope=work.performed_scope(original_work,&mut receipt,&mut claim)?;let mut effect=scope.construction_effect(physical,original.as_mut().ok_or_else(invalid)?,1)?;let binding=semio_framework_value_native_decoding::NativeReceivingConstructionBinding::from_effect(&effect)?;let mut result=None;drop(self.key_metadata_into(operation,binding,&mut effect,OriginalEffectReply::borrow(&mut result)?)?);result.take().ok_or_else(invalid)??.progress()};
    let _=grant;
@@ -139,4 +145,24 @@ impl<I:NativeValueSource+?Sized> NativeRecordMatcher<I>{
  }
  /// ⏳️ Reports only a begun original key or acknowledgement action that remains unresolved.
  pub fn advance_pending(&self)->bool{self.key_backing.get().is_some_and(|frame|{let acknowledgement=frame.acknowledgement();frame.pending()||frame.checkpoint_unresolved()||acknowledgement.semantic_pending()||acknowledgement.acknowledgement_pending()||acknowledgement.source_post_pending()})}
+}
+
+#[cfg(test)]
+mod work_exhaustion_tests{
+ use super::*;
+ use semio_framework_value_control_contract::{OriginalWork,OriginalWorkAuthority,OriginalWorkState,OriginalWorkRecipient,OriginalWorkQuote,OriginalWorkQuoteComplete,OriginalWorkPartialCheck,OriginalWorkPartialCheckComplete,OriginalSourceTurnIdentity};
+ struct Clock{calls:usize}
+ impl OriginalWorkRecipient for Clock{
+  type Context<'turn,'source>=() where 'source:'turn;
+  fn validate_context<'turn,'source>(&self,_:&())->Result<(),ValueError> where 'source:'turn{Ok(())}
+  fn source_turn<'turn,'source>(&self,_:&())->Option<OriginalSourceTurnIdentity> where 'source:'turn{None}
+  fn admits<'reply,'turn,'source>(&mut self,_:&mut (),quote:OriginalWorkQuote<'reply>,_:u64,_:u64)->OriginalWorkQuoteComplete<'reply> where 'source:'turn{self.calls+=1;quote.complete(Ok(self.calls!=2))}
+  fn settle_partial<'reply,'turn,'source>(&mut self,_:&mut (),check:OriginalWorkPartialCheck<'reply>)->OriginalWorkPartialCheckComplete<'reply> where 'source:'turn{check.complete(Ok(()))}
+  fn recover_partial<'reply,'turn,'source>(&mut self,_:&mut (),check:OriginalWorkPartialCheck<'reply>)->OriginalWorkPartialCheckComplete<'reply> where 'source:'turn{check.complete(Ok(()))}
+ }
+ #[test]
+ fn exhausted_after_preflight_cancels_the_action_and_allows_retry(){
+  let mut authority=OriginalWorkAuthority::new(Clock{calls:0});let mut state=Some(OriginalWorkState::fresh());
+  authority.with_loan(&mut (),|loan|{let mut loan=loan.reborrow();let mut original=OriginalWork{state:state.take().unwrap(),recipient:Some(&mut loan)};original.begin_turn();let mut work=OriginalWorkBorrow::new(&mut original);let mut action=None;assert!(!prepare_metadata_work(&mut work,&mut action).unwrap());assert!(action.is_none());assert!(prepare_metadata_work(&mut work,&mut action).unwrap());work.cancel(&mut action).unwrap();assert!(action.is_none());drop(work);state=Some(original.state)}).unwrap();
+ }
 }

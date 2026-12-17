@@ -16,6 +16,7 @@
       "dotnet",
       "cmake",
       "ninja",
+      "openssh",
       "wasm-opt",
       "tectonic",
       "wasm-pack",
@@ -707,6 +708,40 @@
           "sync",
           "trunk"
         ]
+      }
+    },
+    {
+      "id": "openssh",
+      "summary": {
+        "en": "OpenSSH gives the fleet mesh a user-level sshd on Windows without an administrator.",
+        "de": "OpenSSH gibt dem Flottennetz unter Windows ohne Administratorin einen sshd auf Benutzerebene."
+      },
+      "platforms": [
+        "win32"
+      ],
+      "pin": {
+        "format": "json",
+        "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🔣️.json",
+        "pointer": "/openssh/version"
+      },
+      "probe": {
+        "mode": "version",
+        "arguments": [
+          "-V"
+        ],
+        "pattern": "OpenSSH_for_Windows_(\\d+\\.\\d+p\\d+)"
+      },
+      "locate": [
+        {
+          "kind": "provisioned",
+          "family": "native",
+          "tool": "openssh",
+          "executable": "ssh.exe"
+        }
+      ],
+      "setup": {
+        "kind": "native",
+        "tool": "openssh"
       }
     },
     {

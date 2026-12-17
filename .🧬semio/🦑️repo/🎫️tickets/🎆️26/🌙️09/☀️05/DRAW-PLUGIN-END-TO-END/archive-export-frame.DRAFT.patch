@@ -1,0 +1,273 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🎞️app-frame/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🎞️app-frame/🦀️.rs
+@@ -202,10 +202,11 @@
+     LocalInteractionQuery {
+         reply: protocol::LocalInteractionQueryReply,
+     },
+-    /// 🗃️ Complete generation-fenced recursive document archive. CHANNEL_VERSION 16 wire addition.
++    /// 🗃️ Recursive archive and typed roster from the same fenced generation.
+     DocumentArchive {
+         in_reply_to: u64,
+         archive: DocumentArchivePack,
++        blob_roster: Vec<u8>,
+     },
+     /// 📊️ Progress or terminal state for one ACK-owned archive load.
+     DocumentArchiveLoad {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧬️schema/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧬️schema/🦀️.rs
+@@ -1,5 +1,6 @@
+ //! 🧬️ Flat recursive-document carrier identity and owned member contract.
+ pub const DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS: usize = 1_024;
++pub const DOCUMENT_ARCHIVE_BLOB_ROSTER_MAXIMUM_BYTES: usize = 6 + 38 * 1_024;
+ pub const DOCUMENT_ARCHIVE_MAXIMUM_BYTES: usize = 16 * 1_024 * 1_024;
+ /// 🔰️ The leading byte of every encoded document archive (a snapshot pack starts with its magic `0x89` instead), so a reader tells
+ /// a composed carrier from a plain pack by its first byte.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🗜️codec/🎞️frame-codec/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🗜️codec/🎞️frame-codec/🦀️.rs
+@@ -168,10 +168,12 @@
+             protocol::write_bytes(&mut out, ui_scope);
+             protocol::write_bytes(&mut out, history_patch);
+         }
+-        AppFrame::DocumentArchive { in_reply_to, archive } => {
++        AppFrame::DocumentArchive { in_reply_to, archive, blob_roster } => {
+             assert!(archive.members.len() <= DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS, "document archive exceeds its fixed 1024-member authority");
+             out.push(26);
+             protocol::write_varint_u64(&mut out, *in_reply_to);
++            assert!(blob_roster.len() <= DOCUMENT_ARCHIVE_BLOB_ROSTER_MAXIMUM_BYTES, "document archive blob roster exceeded its authority");
++            protocol::write_bytes(&mut out, blob_roster);
+             write_document_archive(&mut out, archive);
+         }
+         AppFrame::DocumentArchiveLoad { in_reply_to, status } => {
+@@ -313,7 +315,18 @@
+             ui_scope: protocol::read_bytes(bytes, &mut pos)?,
+             history_patch: protocol::read_bytes(bytes, &mut pos)?,
+         },
+-        26 => AppFrame::DocumentArchive { in_reply_to: protocol::read_varint_u64(bytes, &mut pos)?, archive: read_document_archive(bytes, &mut pos).await? },
++        26 => {
++            let in_reply_to = protocol::read_varint_u64(bytes, &mut pos)?;
++            let length = usize::try_from(protocol::read_varint_u64(bytes, &mut pos)?)
++                .map_err(|_| malformed("archive blob roster", pos as u64, "invalid length"))?;
++            if length > DOCUMENT_ARCHIVE_BLOB_ROSTER_MAXIMUM_BYTES {
++                return Err(malformed("archive blob roster", pos as u64, "exceeds its bounded extent"));
++            }
++            let end = pos.checked_add(length).ok_or_else(|| malformed("archive blob roster", pos as u64, "invalid extent"))?;
++            let blob_roster = bytes.get(pos..end).ok_or_else(|| malformed("archive blob roster", pos as u64, "truncated"))?.to_vec();
++            pos = end;
++            AppFrame::DocumentArchive { in_reply_to, archive: read_document_archive(bytes, &mut pos).await?, blob_roster }
++        },
+         27 => {
+             let in_reply_to = protocol::read_varint_u64(bytes, &mut pos)?;
+             let operation = protocol::read_varint_u64(bytes, &mut pos)?;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🎞️app-frame/📥️receiving/🧭️plan/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🎞️app-frame/📥️receiving/🧭️plan/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🧭️ The retained field frontier follows the authored AppFrame binary order.
+ use super::*;
+ #[derive(Clone,Copy)]
+-pub(super) enum Atom{Number(usize),Byte(usize),Optional(usize,usize),Bytes(usize),Text(usize),List(u8),Handle,Archive,Query,Identity,Finish}
++pub(super) enum Atom{Number(usize),Byte(usize),Optional(usize,usize),Bytes(usize),Text(usize),List(u8),Handle,Archive,Query,Identity,ArchiveRoster,Finish}
+ pub(super) fn plan(tag:u8,index:usize)->Result<Atom,OriginalTurnFailure>{use Atom::*;Ok(match tag{
+  0=>match index{0=>Number(0),_=>Finish},
+  1=>match index{0=>Number(0),1..=7=>Bytes(index-1),_=>Finish},
+@@ -22,7 +22,7 @@
+  22=>match index{0=>Number(0),_=>Finish},23=>match index{0=>Query,_=>Finish},
+  24=>match index{0=>Number(0),1=>List(4),_=>Finish},
+  25=>match index{0|1=>Number(index),2|3=>Bytes(index-2),_=>Finish},
+- 26=>match index{0=>Number(0),1=>Archive,_=>Finish},
++ 26=>match index{0=>Number(0),1=>ArchiveRoster,2=>Archive,_=>Finish},
+  27=>match index{0|1=>Number(index),2=>Byte(0),3..=5=>Number(index-1),6=>Bytes(0),_=>Finish},
+  28=>match index{0=>Number(0),1=>Handle,_=>Finish},
+  29=>match index{0=>Number(0),1=>Handle,2=>Byte(0),3=>Number(5),4=>Byte(1),5=>Text(1),6=>Number(6),7=>Text(2),8=>Bytes(0),_=>Finish},
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🎞️app-frame/📥️receiving/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🎞️app-frame/📥️receiving/🦀️.rs
+@@ -37,7 +37,7 @@
+   if partial.tag.is_none(){let turn=OriginalBinarySlice::new(source,&mut partial.offset)?.read_byte_source_step(&mut partial.tag,cx.retained_grant(),cx.fuel_remaining());debit(turn,cx)?;return Ok(false)}
+   let ready=match plan::plan(partial.tag.unwrap(),partial.index)?{
+    Atom::Number(i)=>partial.number(source,i,cx)?,Atom::Byte(i)=>partial.byte(source,i,cx)?,Atom::Optional(i,flag)=>partial.optional(source,i,flag,cx)?,Atom::Bytes(i)=>partial.field(source,i,false,self.limits.maximum_field_bytes,cx)?,Atom::Text(i)=>partial.field(source,i,true,self.limits.maximum_field_bytes,cx)?,
+-   Atom::Handle=>partial.handle(source,self.limits.maximum_field_bytes,cx)?,Atom::Identity=>partial.identity(source,cx)?,Atom::List(kind)=>partial.list.advance(source,&mut partial.offset,&mut partial.data,kind,self.limits,cx)?,Atom::Archive=>partial.list.archive(source,&mut partial.offset,&mut partial.data.archive,self.limits,cx)?,Atom::Query=>partial.query.advance(source,&mut partial.offset,&mut partial.data.query,cx)?,
++   Atom::Handle=>partial.handle(source,self.limits.maximum_field_bytes,cx)?,Atom::Identity=>partial.identity(source,cx)?,Atom::List(kind)=>partial.list.advance(source,&mut partial.offset,&mut partial.data,kind,self.limits,cx)?,Atom::ArchiveRoster=>partial.field(source,0,false,self.limits.maximum_field_bytes.min(semio_os_channel::DOCUMENT_ARCHIVE_BLOB_ROSTER_MAXIMUM_BYTES),cx)?,Atom::Archive=>partial.list.archive(source,&mut partial.offset,&mut partial.data.archive,self.limits,cx)?,Atom::Query=>partial.query.advance(source,&mut partial.offset,&mut partial.data.query,cx)?,
+    Atom::Finish=>{if partial.offset!=source.len(){return Err(invalid("AppFrame carries trailing bytes after its exact binary fields"))}let bytes=size_of::<Fields>()+size_of::<Option<AppFrame>>();if pay(cx,bytes,1)?{partial.frame=Some(partial.data.build(partial.tag.unwrap()))}return Ok(partial.frame.is_some())}
+   };if ready&&pay(cx,size_of::<usize>(),1)?{partial.index+=1}Ok(false)
+  }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🎞️app-frame/📥️receiving/📦️fields/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🎞️app-frame/📥️receiving/📦️fields/🦀️.rs
+@@ -35,7 +35,7 @@
+  22=>AppFrame::UiSnapshotEnd{revision:self.n(0)},23=>AppFrame::LocalInteractionQuery{reply:self.query.take().unwrap()},
+  24=>AppFrame::WindowConfigs{in_reply_to:self.n(0),entries:std::mem::take(&mut self.windows)},
+  25=>AppFrame::OperationCompleted{operation:self.n(0),revision:self.n(1),ui_scope:self.b(0),history_patch:self.b(1)},
+- 26=>AppFrame::DocumentArchive{in_reply_to:self.n(0),archive:std::mem::take(&mut self.archive)},
++ 26=>AppFrame::DocumentArchive{in_reply_to:self.n(0),archive:std::mem::take(&mut self.archive),blob_roster:self.b(0)},
+  27=>AppFrame::DocumentArchiveLoad{in_reply_to:self.n(0),status:DocumentArchiveLoadStatus{operation:self.n(1),state:match self.flags[0].unwrap(){0=>DocumentArchiveLoadState::Pending,1=>DocumentArchiveLoadState::Running,2=>DocumentArchiveLoadState::Ready,3=>DocumentArchiveLoadState::Cancelled,4=>DocumentArchiveLoadState::Fault,_=>unreachable!()},completed:self.n(2),total:self.n(3),ahead:self.n(4),fault:self.b(0)}},
+  28=>AppFrame::MediaExportSubmitted{in_reply_to:self.n(0),handle:self.handle()},
+  29=>AppFrame::MediaExportStatus{in_reply_to:self.n(0),handle:self.handle(),state:match self.flags[0].unwrap(){0=>MediaExportStateWire::Running,1=>MediaExportStateWire::Complete,2=>MediaExportStateWire::Cancelled,3=>MediaExportStateWire::Failed,_=>unreachable!()},applied_progress:self.n(5),checkpoint_available:self.flags[1]==Some(1),mime_type:self.t(1),total_bytes:self.n(6),detail:self.t(2),descriptor:self.b(0)},
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🦀️.rs
+@@ -25,7 +25,7 @@
+ /// `AppFrame::Welcome` handshake entirely — lifecycle now arrives through the reactor ABI's
+ /// `Event::InstanceOpen`/`InstanceClose`, so this constant is no longer carried on the wire by any
+ /// frame; it exists purely as the drift guard the tests below assert against.
+-pub const CHANNEL_VERSION: u32 = 25;
++pub const CHANNEL_VERSION: u32 = 26;
+ //#endregion 🔖️Version
+ 
+ //#region 🔖️ChannelHandshake
+@@ -56,7 +56,7 @@
+ //#region 🔖️DocumentArchive
+ pub use semio_os_channel_archive::{archive_decoding,archive_reopen_route,archive_schema};
+ pub use semio_os_channel_archive_ingress as archive_ingress;
+-pub use archive_schema::{DocumentArchiveArtifactRef,DocumentArchiveOwnerRef,OwnedDocumentMemberPackEntry,DocumentArchivePack,DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS,DOCUMENT_ARCHIVE_MAXIMUM_BYTES,DOCUMENT_ARCHIVE_VERSION};
++pub use archive_schema::{DocumentArchiveArtifactRef,DocumentArchiveOwnerRef,OwnedDocumentMemberPackEntry,DocumentArchivePack,DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS,DOCUMENT_ARCHIVE_BLOB_ROSTER_MAXIMUM_BYTES,DOCUMENT_ARCHIVE_MAXIMUM_BYTES,DOCUMENT_ARCHIVE_VERSION};
+ pub use archive_decoding::{decode_document_archive_bytes_controlled,decode_document_archive_head_controlled};
+ 
+ #[path = "🚚️archive-load/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🗜️codec/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🗜️codec/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🔣️ Binary codec: option and vec combinators, pack readers and writers, and the `AppCommand` and `AppFrame` tag dispatch.
+ 
+ use ::protocol::wire::command_ingress::{FixedCommandPage, CommandPageSet, PagedCommand, COMMAND_PAGE_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, INVOCATION_RESULT_PACK_MAXIMUM_BYTES};
+-use super::{AppCommand, AppDocumentIdentity, AppFrame, ChildHeadPackEntry, ChildPackEntry, DOCUMENT_ARCHIVE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS, DOCUMENT_ARCHIVE_VERSION, DocumentArchiveArtifactRef, DocumentArchiveLoadState, DocumentArchiveLoadStatus, DocumentArchiveOwnerRef, DocumentArchivePack, MediaExportHandleWire, MediaExportStateWire, OwnedDocumentMemberPackEntry, PresenceRosterWire, TRANSACTION_PREPARED_OPS_MAXIMUM, WindowConfigPackEntry};
++use super::{AppCommand, AppDocumentIdentity, AppFrame, ChildHeadPackEntry, ChildPackEntry, DOCUMENT_ARCHIVE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_BLOB_ROSTER_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS, DOCUMENT_ARCHIVE_VERSION, DocumentArchiveArtifactRef, DocumentArchiveLoadState, DocumentArchiveLoadStatus, DocumentArchiveOwnerRef, DocumentArchivePack, MediaExportHandleWire, MediaExportStateWire, OwnedDocumentMemberPackEntry, PresenceRosterWire, TRANSACTION_PREPARED_OPS_MAXIMUM, WindowConfigPackEntry};
+ 
+ #[path = "🧩️wire-combinators-and-writers/🦀️.rs"]
+ mod wire_combinators_and_writers;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🔬️unit/🎞️app-frame-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🔬️unit/🎞️app-frame-laws/🦀️.rs
+@@ -43,7 +43,7 @@
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn app_frame_recursive_document_archive_round_trips() {
+-    assert_frame_round_trips(&AppFrame::DocumentArchive { in_reply_to: 6, archive: sample_document_archive() }).await;
++    assert_frame_round_trips(&AppFrame::DocumentArchive { in_reply_to: 6, archive: sample_document_archive(), blob_roster: b"SBR1\0\0".to_vec() }).await;
+     assert_frame_round_trips(&AppFrame::DocumentArchiveLoad {
+         in_reply_to: 7,
+         status: DocumentArchiveLoadStatus { operation: 10, state: DocumentArchiveLoadState::Running, completed: 3, total: 9, ahead: 4, fault: Vec::new() },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🏛️ownership/🧪️tests/🪦️original/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🏛️ownership/🧪️tests/🪦️original/🦀️.rs
+@@ -15,6 +15,6 @@
+  ("command","text")=>{let(value,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||AppCommand::CommandText{seq:1,line:String::from_utf8(vec![b'x';17]).unwrap()});assert!(heap.requested_bytes>=payload);close(value,heap.requested_bytes);}
+  ("command","presence")=>{let(value,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{let mut peers=PresenceRosterWire::empty();peers.try_push(vec![1;3]).unwrap();peers.try_push(vec![2;4]).unwrap();AppCommand::Presence{seq:1,own_color:None,peers}});assert!(heap.requested_bytes>=payload);close(value,heap.requested_bytes-heap.released_bytes);}
+  ("frame","invocation")=>{let(value,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||AppFrame::Invocation{in_reply_to:1,output:vec![1;2],diagnostics:vec![2;3],ui_scope:vec![3;5],history_patch:vec![4;7],messages:vec![5;11],mutations:vec![6;13],inverse_group:vec![7;17]});assert_eq!(heap.requested_bytes,payload);close(value,heap.requested_bytes);}
+- ("frame","archive")=>{let(value,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||AppFrame::DocumentArchive{in_reply_to:1,archive:DocumentArchivePack{parent_pack:vec![1;3],parent_spr:vec![2;5],members:vec![OwnedDocumentMemberPackEntry{envelope_pack:vec![3;7],..Default::default()}]}});assert!(heap.requested_bytes>=payload);close(value,heap.requested_bytes);}
++ ("frame","archive")=>{let(value,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||AppFrame::DocumentArchive{in_reply_to:1,blob_roster:Vec::new(),archive:DocumentArchivePack{parent_pack:vec![1;3],parent_spr:vec![2;5],members:vec![OwnedDocumentMemberPackEntry{envelope_pack:vec![3;7],..Default::default()}]}});assert!(heap.requested_bytes>=payload);close(value,heap.requested_bytes);}
+  _=>panic!("unknown shared ownership case")}}
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs
+@@ -356,7 +356,7 @@
+             .frames
+             .into_iter()
+             .find_map(|frame| match frame {
+-                AppFrame::DocumentArchive { in_reply_to, archive } if in_reply_to == seq => Some(archive),
++                AppFrame::DocumentArchive { in_reply_to, archive, .. } if in_reply_to == seq => Some(archive),
+                 _ => None,
+             })
+             .ok_or_else(|| ProgramFault::from(format!("plugin sent no DocumentArchive for seq {seq}")))
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/📦️document-archive-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/📦️document-archive-commands/🦀️.rs
+@@ -140,7 +140,7 @@
+         ::semio_framework_async::poll::resolve_ready(instance.app.document_archive())
+     });
+     match read.await {
+-        Ok(archive) => frames.push(protocol::AppFrame::DocumentArchive { in_reply_to: seq, archive }),
++        Ok(archive) => frames.push(protocol::AppFrame::DocumentArchive { in_reply_to: seq, archive, blob_roster: Vec::new() }),
+         Err(fault) => push_app_fault(frames, Some(seq), fault).await,
+     }
+     Ok(())
+--- a/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts
+@@ -78,6 +78,7 @@
+ export type OwnedDocumentMemberPackEntry = { readonly ordinal: number; readonly reference: DocumentArchiveArtifactRef; readonly owner: DocumentArchiveOwnerRef; readonly envelope_pack: ArchiveBytes };
+ /** 🧱️ Archive field bytes: always a `Uint8Array` when decoded, either form when authored. */
+ export type ArchiveBytes = Uint8Array | readonly number[];
++export const DOCUMENT_ARCHIVE_BLOB_ROSTER_MAXIMUM_BYTES = 6 + 38 * 1024;
+ export type DocumentArchivePack = { readonly parent_pack: ArchiveBytes; readonly parent_spr: ArchiveBytes; readonly members: readonly OwnedDocumentMemberPackEntry[] };
+ export type DocumentArchiveLoadState = "pending" | "running" | "ready" | "cancelled" | "fault";
+ export type DocumentArchiveLoadStatus = { readonly operation: number; readonly state: DocumentArchiveLoadState; readonly completed: number; readonly total: number; readonly ahead: number; readonly fault: readonly number[] };
+@@ -178,7 +179,7 @@
+     }
+   | { readonly DocumentChanged: { readonly envelopes: readonly (readonly number[])[]; readonly origin: string } }
+   | { readonly Document: { readonly in_reply_to: number; readonly pack: readonly number[]; readonly spr: readonly number[]; readonly ops: string } }
+-  | { readonly DocumentArchive: { readonly in_reply_to: number; readonly archive: DocumentArchivePack } }
++  | { readonly DocumentArchive: { readonly in_reply_to: number; readonly archive: DocumentArchivePack; readonly blob_roster: ArchiveBytes } }
+   | { readonly DocumentArchiveLoad: { readonly in_reply_to: number; readonly status: DocumentArchiveLoadStatus } }
+   | { readonly Config: { readonly in_reply_to: number; readonly pack: readonly number[]; readonly spr: readonly number[]; readonly ops: string } }
+   | { readonly WindowConfigs: { readonly in_reply_to: number; readonly entries: readonly WindowConfigPackEntry[] } }
+--- a/🧰️framework/🔨️modules/🧾️app-channel/🎞️frame-codec/🟦️.ts
++++ b/🧰️framework/🔨️modules/🧾️app-channel/🎞️frame-codec/🟦️.ts
+@@ -2,7 +2,7 @@
+ 
+ import { decodeLocalInteractionQueryReply, encodeLocalInteractionQueryReply, readBool, readBytes, readStr, readU8, readVarintU64, readVarintU64Exact, readVecBytes, writeBool, writeBytes, writeStr, writeVarintU64, writeVarintU64Exact, writeVecBytes } from "../../📡️replication/📦️packages/🟦️typescript/🟦️.ts";
+ import { INVOCATION_RESULT_PACK_MAXIMUM_BYTES } from "../../🎁️packs/🟦️.ts";
+-import { type AppFrameValue, readDocumentArchive, readOptU64, readVecChildHeadPackEntry, readVecChildPackEntry, readVecWindowConfigPackEntry, writeDocumentArchive, writeOptU64, writeVecChildHeadPackEntry, writeVecChildPackEntry, writeVecWindowConfigPackEntry } from "../../🪢️wire-contracts/🟦️.ts";
++import { type AppFrameValue, DOCUMENT_ARCHIVE_BLOB_ROSTER_MAXIMUM_BYTES, readDocumentArchive, readOptU64, readVecChildHeadPackEntry, readVecChildPackEntry, readVecWindowConfigPackEntry, writeDocumentArchive, writeOptU64, writeVecChildHeadPackEntry, writeVecChildPackEntry, writeVecWindowConfigPackEntry } from "../../🪢️wire-contracts/🟦️.ts";
+ import { APP_FRAME_TAGS, assertAppDocumentIdentity, exactMediaExportFrame, MEDIA_EXPORT_STATES, readMediaExportHandle, writeMediaExportHandle } from "../🏷️codec-primitives/🟦️.ts";
+ 
+ //#region 🔖️AppChannelCodec
+@@ -69,6 +69,8 @@
+   } else if ("DocumentArchive" in frame) {
+     out.push(APP_FRAME_TAGS.DocumentArchive);
+     writeVarintU64(out, frame.DocumentArchive.in_reply_to);
++    if (frame.DocumentArchive.blob_roster.length > DOCUMENT_ARCHIVE_BLOB_ROSTER_MAXIMUM_BYTES) throw new Error("archive.blob-roster.extent");
++    writeBytes(out, frame.DocumentArchive.blob_roster);
+     writeDocumentArchive(out, frame.DocumentArchive.archive);
+   } else if ("DocumentArchiveLoad" in frame) {
+     out.push(APP_FRAME_TAGS.DocumentArchiveLoad);
+@@ -261,8 +263,14 @@
+       const ops = readStr(bytes, pos);
+       return { Document: { in_reply_to, pack, spr, ops } };
+     }
+-    case APP_FRAME_TAGS.DocumentArchive:
+-      return { DocumentArchive: { in_reply_to: readVarintU64(bytes, pos), archive: readDocumentArchive(bytes, pos) } };
++    case APP_FRAME_TAGS.DocumentArchive: {
++      const in_reply_to = readVarintU64(bytes, pos);
++      const length = readVarintU64(bytes, pos);
++      if (length > DOCUMENT_ARCHIVE_BLOB_ROSTER_MAXIMUM_BYTES || length > bytes.length - pos[0]) throw new Error("archive.blob-roster.extent");
++      const blob_roster = bytes.subarray(pos[0], pos[0] + length);
++      pos[0] += length;
++      return { DocumentArchive: { in_reply_to, archive: readDocumentArchive(bytes, pos), blob_roster } };
++    }
+     case APP_FRAME_TAGS.DocumentArchiveLoad: {
+       const in_reply_to = readVarintU64(bytes, pos);
+       const operation = readVarintU64(bytes, pos);
+--- a/🧰️framework/🔨️modules/🧾️app-channel/🔢️request-sequence/🟦️.ts
++++ b/🧰️framework/🔨️modules/🧾️app-channel/🔢️request-sequence/🟦️.ts
+@@ -11,7 +11,7 @@
+  * had moved to 10, so the pin exists to make a half-done bump fail a test instead of a session.
+  * Channel v12 retired the `Hello`/`Welcome` handshake this constant used to be carried on; since v21 every host admits a guest
+  * against it through {@link admitGuestChannelVersion} before any frame. */
+-export const APP_CHANNEL_VERSION = 25;
++export const APP_CHANNEL_VERSION = 26;
+ 
+ /** 🤝️ Fault code of a guest compiled for another app-channel version than its host — TS twin of Rust `CHANNEL_MISMATCH_CODE`. */
+ export const CHANNEL_MISMATCH_CODE = "plugin.channel-mismatch";
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/🎬️media-export-wire/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/🎬️media-export-wire/🔣️.json
+@@ -1,6 +1,6 @@
+ {
+   "$schema": "./🧬️schema/🔣️.json",
+-  "channelVersion": 25,
++  "channelVersion": 26,
+   "u64Encoding": "unsigned LEB128; JSON model values are canonical unsigned decimal strings",
+   "handle": {
+     "appInstanceId": 42,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/🪪️document-identity-wire/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/🪪️document-identity-wire/🔣️.json
+@@ -1,5 +1,5 @@
+ {
+-  "channelVersion": 25,
++  "channelVersion": 26,
+   "commandTag": 41,
+   "frameTag": 31,
+   "cases": [
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/🎬️media-export-wire/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/🎬️media-export-wire/🧬️schema/🔣️.json
+@@ -3,7 +3,7 @@
+   "type": "object",
+   "required": ["channelVersion", "handle", "commands", "frames"],
+   "properties": {
+-    "channelVersion": { "const": 25 },
++    "channelVersion": { "const": 26 },
+     "handle": { "type": "object" },
+     "commands": { "type": "object" },
+     "frames": {

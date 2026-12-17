@@ -1,3 +1,4 @@
+import { length, mass } from "../../📏️measure/🟦️.ts";
 /** 📐️ Dimensions and metadata of an asset, and what its size is on paper at every preset scale: the scale semantics made explicit.
  * @see ../../../../../../📐️units/🟦️.ts — `mmPerMetre` */
 import type { ReactElement } from "react";
@@ -19,10 +20,10 @@ export function DimensionsSection(props: { readonly asset: Asset; readonly row: 
       <SectionTitle id="detail-dimensions">{t("detail.dimensions.title")}</SectionTitle>
       <Note>{asset.summary[language]}</Note>
       <FactList>
-        <Fact term={t("detail.dimensions.height")}>{num(dimensions.heightM, language)} m</Fact>
-        <Fact term={t("detail.dimensions.width")}>{num(dimensions.widthM, language)} m</Fact>
-        <Fact term={t("detail.dimensions.depth")}>{num(dimensions.depthM, language)} m</Fact>
-        <Fact term={t("detail.dimensions.mass")}>{num(dimensions.massKg, language)} kg</Fact>
+        <Fact term={t("detail.dimensions.height")}>{length(dimensions.heightM, language)}</Fact>
+        <Fact term={t("detail.dimensions.width")}>{length(dimensions.widthM, language)}</Fact>
+        <Fact term={t("detail.dimensions.depth")}>{length(dimensions.depthM, language)}</Fact>
+        <Fact term={t("detail.dimensions.mass")}>{mass(dimensions.massKg, language)}</Fact>
         <Fact term={t("detail.dimensions.power")}>{formatPowerW(power.totalW, language)}</Fact>
         <Fact term={t("detail.dimensions.completion")}>{t(`completion.${asset.completion}`)}</Fact>
         <Fact term={t("detail.dimensions.category")}>{row.entry.category}</Fact>

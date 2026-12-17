@@ -1,0 +1,86 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🖌️renderer/🦀️.rs
+@@
+ pub use raster_tiles::{RasterTile,RasterTileWork};
++#[path = "📬️raster-tile-wire/🦀️.rs"]
++mod raster_tile_wire;
++pub use raster_tile_wire::RasterTileWireWork;
+*** Add File: 🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🖌️renderer/📬️raster-tile-wire/🦀️.rs
++//! 📬️ Funded canonical NDJSON projection of bounded raster tiles.
++use super::RasterTile;
++use semio_framework_value::{PagedList,RetainedAllocationEffect,RetirementDemand,ValueError,ValueRefusalKind,paged::PagedBytes,work::RetainedWorkLedger};
++use std::mem::size_of;
++
++const HEAD:&[u8]=b"{\"index\":";
++const BODY:&[u8]=b",\"rgbaBase64\":\"";
++const TAIL:&[u8]=b"\"}\n";
++const QUANTUM:usize=256;
++
++/// 🧵️ Owns tile pages and a withheld paged packet stream through cancellation or transfer.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct RasterTileWireWork {
++    tiles:PagedList<RasterTile,{usize::MAX}>,output:Option<PagedBytes<{usize::MAX}>>,tile:usize,at:usize,done:bool,cancelled:bool,pending:RetirementDemand,
++}
++
++fn digits(mut value:usize)->([u8;20],usize){
++    let mut buffer=[b'0';20];let mut at=buffer.len();
++    loop{at-=1;buffer[at]=b'0'+(value%10)as u8;value/=10;if value==0{break}}
++    (buffer,at)
++}
++fn size(tile:&RasterTile,index:usize)->Result<usize,ValueError>{
++    let (_,at)=digits(index);
++    let encoded=tile.pixels.len().checked_add(2).and_then(|n|n.checked_div(3)).and_then(|n|n.checked_mul(4)).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"tile packet extent overflow"))?;
++    HEAD.len().checked_add(20-at).and_then(|n|n.checked_add(BODY.len())).and_then(|n|n.checked_add(encoded)).and_then(|n|n.checked_add(TAIL.len())).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"tile packet extent overflow"))
++}
++fn byte(tile:&RasterTile,index:usize,at:usize)->Option<u8>{
++    let (number,start)=digits(index);let number=&number[start..];let mut cursor=at;
++    if cursor<HEAD.len(){return Some(HEAD[cursor])}cursor-=HEAD.len();
++    if cursor<number.len(){return Some(number[cursor])}cursor-=number.len();
++    if cursor<BODY.len(){return Some(BODY[cursor])}cursor-=BODY.len();
++    let encoded=tile.pixels.len().div_ceil(3)*4;
++    if cursor<encoded {let offset=(cursor/4)*3;let end=(offset+3).min(tile.pixels.len());return Some(semio_framework_value::bytes::base64_word(&tile.pixels[offset..end])[cursor%4])}
++    cursor-=encoded;TAIL.get(cursor).copied()
++}
++impl RasterTileWireWork {
++    pub fn new(tiles:PagedList<RasterTile,{usize::MAX}>)->Result<Self,ValueError>{
++        if tiles.is_empty(){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"empty raster tile stream"))}
++        Ok(Self{tiles,output:Some(PagedBytes::default()),tile:0,at:0,done:false,cancelled:false,pending:Default::default()})
++    }
++    pub fn cancel(&mut self){self.cancelled=true}
++    pub fn is_complete(&self)->bool{self.done&&!self.cancelled}
++    pub fn next_demand(&self)->RetirementDemand{self.pending}
++    pub fn output(&self)->Option<&PagedBytes<{usize::MAX}>>{self.is_complete().then_some(self.output.as_ref()).flatten()}
++    pub fn take_output(&mut self,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<PagedBytes<{usize::MAX}>>,ValueError>{
++        if !self.is_complete(){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"tile packet stream incomplete"))}
++        if self.output.is_none()||effect.remaining_work_units()?==0||!work.copy_bytes(size_of::<Option<PagedBytes<{usize::MAX}>>>()){return Ok(None)}
++        if !effect.performed(1)?{return Ok(None)}
++        Ok(self.output.take())
++    }
++    pub fn advance(&mut self,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<bool,ValueError>{
++        if self.cancelled{return Err(ValueError::literal(ValueRefusalKind::Canceled,"tile packet stream cancelled"))}
++        if self.done{return Ok(true)}
++        if !work.admits_absolute(self.pending){work.require_absolute(self.pending);return Ok(false)}
++        let Some(_root)=work.enter()else{self.pending=work.next_demand();return Ok(false)};
++        let result=self.advance_one(work,effect);self.pending=work.next_demand();work.exit();result
++    }
++    fn advance_one(&mut self,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<bool,ValueError>{
++        if effect.remaining_work_units()?==0{return Ok(false)}
++        let tile=self.tiles.get(self.tile).ok_or_else(||ValueError::invariant("tile packet source absent"))?;
++        let length=size(tile,self.tile)?;
++        if self.at==length{
++            if !work.copy_bytes(size_of::<usize>()*2){return Ok(false)}
++            if !effect.performed(1)?{return Ok(false)}
++            self.tile+=1;self.at=0;if self.tile==self.tiles.len(){self.done=true}return Ok(self.done)
++        }
++        let output=self.output.as_mut().ok_or_else(||ValueError::invariant("tile packet output absent"))?.retained_bytes_mut();
++        if !output.has_reserved_slot(){work.slot(output,effect)?;return Ok(false)}
++        let count=(length-self.at).min(QUANTUM).min(output.capacity()-output.len()).min(work.remaining().maximum_copy_bytes).min(usize::try_from(effect.remaining_work_units()?).unwrap_or(usize::MAX));
++        if count==0{work.copy_bytes(1);return Ok(false)}
++        let mut buffer=[0u8;QUANTUM];for (i,slot) in buffer[..count].iter_mut().enumerate(){*slot=byte(tile,self.tile,self.at+i).ok_or_else(||ValueError::invariant("tile packet source changed"))?;}
++        if !work.copy_bytes(count){return Ok(false)}if !effect.performed(count as u64)?{return Ok(false)}
++        if output.extend_reserved_from_slice(&buffer[..count])!=count{return Err(ValueError::invariant("tile packet page lost reservation"))}
++        self.at+=count;Ok(false)
++    }
++}
++
+*** End Patch

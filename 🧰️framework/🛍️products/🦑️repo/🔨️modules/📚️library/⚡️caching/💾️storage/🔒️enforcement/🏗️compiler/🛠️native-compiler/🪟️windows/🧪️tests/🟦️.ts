@@ -3,7 +3,8 @@ import{Database}from"bun:sqlite";
 import{withBuildTestInvocationV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/📥️invocation/🟦️.ts";
 import{createIssuedResourceControlV1,createRequestedIssuedResourceControlV1,ResourceLoanDeadlineExhaustedV1,withContainedScriptInvocationV1,withIssuedResourceOperationV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{withRepositoryWindowsCompilerV1}from"../🟦️.ts";
-import{withWindowsCompilerLifetimeV1}from"../🧬️lifetime/🟦️.ts";
+import{withWindowsCompilerLifetimeV1,windowsCompilerCapacityOnlyV1}from"../🧬️lifetime/🟦️.ts";
+import{nativeDirectoryCapacityRefusalV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
 import lifetime from"./🧫️lifetime.json";
 import {declareLibraryBuildTestEnvelopeV1} from "../../../../../../../🧪️testing/🪪️native-birth/🟦️.ts";
 declareLibraryBuildTestEnvelopeV1({suite:"storage-compiler-processes"});
@@ -92,3 +93,18 @@ test("a real preparation child source edit reaches the parent through compiler c
   }else expect(concurrentEditOfV1(wrapped)).toMatchObject({reason:"bytes",path});
  }
 });
+
+test("a full tooling partition at the final recheck never fails a finished compile, any other recheck failure stays fatal",()=>withBuildTestInvocationV1(async original=>{
+ const control=createIssuedResourceControlV1(original,"test:windows-compiler-capacity",10000),db=new Database(":memory:");
+ try{
+  const full=(db.query("select 67108865>67108864 over").get() as{over:number}).over===1;
+  expect(windowsCompilerCapacityOnlyV1(nativeDirectoryCapacityRefusalV1())).toBe(full);
+  expect(windowsCompilerCapacityOnlyV1(Error("Directory partition capacity exceeded"))).toBe(false);
+  let verifications=0;
+  const kept=await withWindowsCompilerLifetimeV1(control,async()=>{if(++verifications===2)throw nativeDirectoryCapacityRefusalV1();},async()=>"done");
+  expect(kept).toBe("done");
+  verifications=0;
+  const second=createIssuedResourceControlV1(original,"test:windows-compiler-integrity",10000);
+  await expect(withWindowsCompilerLifetimeV1(second,async()=>{if(++verifications===2)throw Error("Compiler integrity changed during custody");},async()=>"done")).rejects.toThrow("integrity");
+ }finally{db.close();}
+}));

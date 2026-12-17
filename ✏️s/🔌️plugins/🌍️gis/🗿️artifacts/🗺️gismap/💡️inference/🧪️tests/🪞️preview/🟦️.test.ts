@@ -14,7 +14,7 @@ test("Map inference preview preserves the bounds aspect ratio inside the panel",
   const raw={schema:"semio.hub.gis-map-inference-preview/v1",jobId:fixture.jobId,proposalHash:fixture.proposalHash,regionId:"inference-"+fixture.jobId,ring:[[west,south],[east,south],[east,north],[west,north],[west,south]]};
   const expected=points[index];
   assert.equal(expected!==null,row.valid,row.name);
-  if(!expected){assert.throws(()=>parseGisMapInferencePreviewV1(raw),undefined,row.name);continue;}
+  if(!expected){assert.throws(()=>parseGisMapInferencePreviewV1(raw),Error,row.name);continue;}
   const overlay=projectGisMapInferencePreviewOverlayV1(parseGisMapInferencePreviewV1(raw));
   assert.equal(overlay.regionId,raw.regionId,row.name);
   assert.equal(overlay.viewBox,"0 0 100 100",row.name);

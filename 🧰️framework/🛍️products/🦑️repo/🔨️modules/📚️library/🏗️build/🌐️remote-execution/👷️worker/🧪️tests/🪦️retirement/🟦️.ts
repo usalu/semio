@@ -7,7 +7,7 @@ import {testScratchRootV1} from "../../../../../../../../../🔨️modules/🏃�
 import {readRemoteExecutionPolicyV1} from "../../../🟦️.ts";
 import {claimRemoteExecutionWorkV1,collectRemoteExecutionForLedgerV1,RemoteExecutionBlobCacheV1,retireRemoteExecutionWorkV1,type RemoteExecutionImageReaderV1} from "../../🟦️.ts";
 import {acquireResourceLease} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import {createNativeImageSharedReaderV1,nativeImageSharedReadResourceV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
+import {createNativeDirectorySharedReaderV1,nativeDirectorySharedReadResourceV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";
 
 /** 🪦️ Contract: the private action roots of a worker whose process is gone are retired at once by the liveness of their owner record, never those of a live owner or of the caller, a folder without a record only once it was untouched for the declared time; equal to an independent reading of the same rule. */
 const scratch:string[]=[];
@@ -83,7 +83,7 @@ test("the collection of the ledger retires the dead workers' roots of the policy
 const none=new AbortController().signal;
 type Probe={reader:RemoteExecutionImageReaderV1;steps:()=>number;refused:()=>number;done:()=>Promise<void>};
 function leased(image:string,leaseDirectory:string):Probe{
- const real=createNativeImageSharedReaderV1({leaseDirectory,imageDirectory:image,signal:none,timeoutMs:2000}),resource=nativeImageSharedReadResourceV1(image);let steps=0,refused=0;
+ const real=createNativeDirectorySharedReaderV1({leaseDirectory,imageDirectory:image,signal:none,timeoutMs:2000}),resource=nativeDirectorySharedReadResourceV1(image);let steps=0,refused=0;
  const writer=()=>acquireResourceLease({directory:leaseDirectory,resource,mode:"exclusive",signal:none,timeoutMs:0});
  return{reader:{run:body=>real.run(async()=>{steps++;if(await writer().then(lease=>{lease.release();return false;},()=>true))refused++;return body();})},steps:()=>steps,refused:()=>refused,done:async()=>{await real.close();(await writer()).release();}};
 }

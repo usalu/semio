@@ -1,0 +1,13 @@
+{
+  "$comment": "🧪️ Language-agnostic law of the runtime checks: debug assertions and overflow checks stay on for native, descriptor and browser-module prototype builds and are off for every component and every release, because the shard worker runs the component's wasm in the page and its precondition and overflow checks cost a measurable share of every guest turn (ticket 26/12/05 GET-PROCEDURAL-3D-WORKING-END-TO-END, 📓️browser-native-gap-1213.md).",
+  "cases": [
+    { "name": "prototype native", "request": { "version": 1, "mode": "prototype", "target": "aarch64-apple-darwin", "producer": "artifact", "operation": "build" }, "debugAssertions": true, "overflowChecks": true },
+    { "name": "prototype descriptor", "request": { "version": 1, "mode": "prototype", "target": "aarch64-apple-darwin", "producer": "descriptor-emitter", "operation": "build" }, "debugAssertions": true, "overflowChecks": true },
+    { "name": "prototype browser module", "request": { "version": 1, "mode": "prototype", "target": "wasm32-unknown-unknown", "producer": "browser-module", "operation": "build" }, "debugAssertions": true, "overflowChecks": true },
+    { "name": "prototype lean component", "request": { "version": 1, "mode": "prototype", "target": "wasm32-wasip2", "producer": "artifact", "operation": "build", "compositions": ["semio-hub-procedural-component"] }, "debugAssertions": false, "overflowChecks": false },
+    { "name": "prototype thin component", "request": { "version": 1, "mode": "prototype", "target": "wasm32-wasip2", "producer": "artifact", "operation": "build", "compositions": ["semio-hub-stdio-pdf-component-none"] }, "debugAssertions": false, "overflowChecks": false },
+    { "name": "prototype component without composition", "request": { "version": 1, "mode": "prototype", "target": "wasm32-wasip2", "producer": "wasm-component", "operation": "build" }, "debugAssertions": false, "overflowChecks": false },
+    { "name": "release native", "request": { "version": 1, "mode": "release", "target": "aarch64-apple-darwin", "producer": "artifact", "operation": "build" }, "debugAssertions": false, "overflowChecks": false },
+    { "name": "release component", "request": { "version": 1, "mode": "release", "target": "wasm32-wasip2", "producer": "wasm-component", "operation": "build" }, "debugAssertions": false, "overflowChecks": false }
+  ]
+}

@@ -1,0 +1,39 @@
+[
+  {
+    "name": "omitted",
+    "extra": {},
+    "valid": true
+  },
+  {
+    "name": "present",
+    "extra": {
+      "precautionReference": "ref",
+      "precautionAssessment": "assessment",
+      "precautionConclusion": "conclusion"
+    },
+    "valid": true
+  },
+  {
+    "name": "null",
+    "extra": {
+      "precautionReference": null,
+      "precautionAssessment": null,
+      "precautionConclusion": null
+    },
+    "valid": true
+  },
+  {
+    "name": "unknown",
+    "extra": {
+      "precautionUnknown": "x"
+    },
+    "valid": false
+  },
+  {
+    "name": "wrong type",
+    "extra": {
+      "precautionReference": 42
+    },
+    "valid": false
+  }
+]

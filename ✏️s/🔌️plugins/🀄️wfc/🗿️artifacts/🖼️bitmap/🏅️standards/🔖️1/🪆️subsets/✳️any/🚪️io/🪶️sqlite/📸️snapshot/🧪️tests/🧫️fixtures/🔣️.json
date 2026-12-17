@@ -11,6 +11,102 @@
     },
     "maxAttempts": 4294967295
   },
+  "solverCases": [
+    {
+      "id": "never",
+      "heuristic": "weighted-entropy",
+      "kind": "never",
+      "maxAttempts": 1,
+      "valid": true
+    },
+    {
+      "id": "fixed",
+      "heuristic": "mrv",
+      "kind": "fixed",
+      "base": "2",
+      "maxAttempts": 2,
+      "valid": true
+    },
+    {
+      "id": "luby",
+      "heuristic": "scanline",
+      "kind": "luby",
+      "base": "2",
+      "maxAttempts": 2,
+      "valid": true
+    },
+    {
+      "id": "geometric",
+      "heuristic": "mrv",
+      "kind": "geometric",
+      "base": "2",
+      "factor": 1.5,
+      "maxAttempts": 3,
+      "valid": true
+    },
+    {
+      "id": "unknown-heuristic",
+      "heuristic": "unknown",
+      "kind": "never",
+      "maxAttempts": 1,
+      "valid": false
+    },
+    {
+      "id": "unknown-restart",
+      "heuristic": "mrv",
+      "kind": "unknown",
+      "maxAttempts": 1,
+      "valid": false
+    },
+    {
+      "id": "zero-attempts",
+      "heuristic": "mrv",
+      "kind": "never",
+      "maxAttempts": 0,
+      "valid": false
+    },
+    {
+      "id": "never-with-base",
+      "heuristic": "mrv",
+      "kind": "never",
+      "base": "2",
+      "maxAttempts": 1,
+      "valid": false
+    },
+    {
+      "id": "fixed-without-base",
+      "heuristic": "mrv",
+      "kind": "fixed",
+      "maxAttempts": 2,
+      "valid": false
+    },
+    {
+      "id": "luby-with-factor",
+      "heuristic": "mrv",
+      "kind": "luby",
+      "base": "2",
+      "factor": 1.5,
+      "maxAttempts": 2,
+      "valid": false
+    },
+    {
+      "id": "geometric-without-factor",
+      "heuristic": "mrv",
+      "kind": "geometric",
+      "base": "2",
+      "maxAttempts": 2,
+      "valid": false
+    },
+    {
+      "id": "geometric-unit-factor",
+      "heuristic": "mrv",
+      "kind": "geometric",
+      "base": "2",
+      "factor": 1,
+      "maxAttempts": 2,
+      "valid": false
+    }
+  ],
   "input": {
     "width": 2,
     "height": 1,

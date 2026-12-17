@@ -1,0 +1,19 @@
+{
+ "type":"object","additionalProperties":false,"required":["passwords","bindings"],
+ "properties":{
+  "passwords":{"type":"object","additionalProperties":{"type":"string","minLength":1}},
+  "bindings":{"type":"array","maxItems":128,"items":{
+   "type":"object","additionalProperties":false,
+   "required":["host","id","channel","name","target","maxWatts","restartVerified"],
+   "properties":{
+    "host":{"type":"string","pattern":"^[0-9.]{7,15}$"},
+    "id":{"type":"string","pattern":"^shelly[a-z0-9]+-[a-f0-9]{12}$"},
+    "channel":{"type":"integer","minimum":0,"maximum":3},
+    "name":{"type":"string","minLength":1},
+    "target":{"type":"string","pattern":"^g[0-9]+-m[0-9]+$"},
+    "maxWatts":{"type":"number","exclusiveMinimum":0},
+    "restartVerified":{"const":true}
+   }
+  }}
+ }
+}

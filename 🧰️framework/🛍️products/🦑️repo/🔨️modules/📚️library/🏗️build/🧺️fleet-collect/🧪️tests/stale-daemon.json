@@ -1,0 +1,163 @@
+[
+  {
+    "beat": {
+      "pid": 15,
+      "startMs": 3000
+    },
+    "alive": true,
+    "self": false,
+    "startOf": 3000,
+    "nowMs": 303000,
+    "attest": {
+      "known": true,
+      "pending": {
+        "ok": true,
+        "reason": "ready"
+      }
+    }
+  },
+  {
+    "beat": null,
+    "alive": true,
+    "self": false,
+    "startOf": 3000,
+    "nowMs": 303000,
+    "attest": {
+      "known": true,
+      "pending": {
+        "ok": true,
+        "reason": "ready"
+      }
+    }
+  },
+  {
+    "beat": {
+      "pid": 15,
+      "startMs": 3000
+    },
+    "alive": true,
+    "self": true,
+    "startOf": 3000,
+    "nowMs": 303000,
+    "attest": {
+      "known": true,
+      "pending": {
+        "ok": true,
+        "reason": "ready"
+      }
+    }
+  },
+  {
+    "beat": {
+      "pid": 15,
+      "startMs": 3000
+    },
+    "alive": true,
+    "self": false,
+    "startOf": null,
+    "nowMs": 303000,
+    "attest": {
+      "known": true,
+      "pending": {
+        "ok": true,
+        "reason": "ready"
+      }
+    }
+  },
+  {
+    "beat": {
+      "pid": 15,
+      "startMs": 3000
+    },
+    "alive": true,
+    "self": false,
+    "startOf": 5001,
+    "nowMs": 303000,
+    "attest": {
+      "known": true,
+      "pending": {
+        "ok": true,
+        "reason": "ready"
+      }
+    }
+  },
+  {
+    "beat": {
+      "pid": 15,
+      "startMs": 3000
+    },
+    "alive": true,
+    "self": false,
+    "startOf": 3000,
+    "nowMs": 302999,
+    "attest": {
+      "known": true,
+      "pending": {
+        "ok": true,
+        "reason": "ready"
+      }
+    }
+  },
+  {
+    "beat": {
+      "pid": 15,
+      "startMs": 3000
+    },
+    "alive": true,
+    "self": false,
+    "startOf": 3000,
+    "nowMs": 303000,
+    "attest": {
+      "known": false,
+      "pending": null
+    }
+  },
+  {
+    "beat": {
+      "pid": 15,
+      "startMs": 3000
+    },
+    "alive": true,
+    "self": false,
+    "startOf": 3000,
+    "nowMs": 303000,
+    "attest": {
+      "known": true,
+      "pending": null
+    }
+  },
+  {
+    "beat": {
+      "pid": 15,
+      "startMs": 3000
+    },
+    "alive": true,
+    "self": false,
+    "startOf": 3000,
+    "nowMs": 303000,
+    "attest": {
+      "known": true,
+      "pending": {
+        "ok": false,
+        "reason": "test failed"
+      }
+    }
+  },
+  {
+    "beat": {
+      "pid": 15,
+      "startMs": 3000
+    },
+    "alive": true,
+    "self": false,
+    "startOf": 3000,
+    "nowMs": 303000,
+    "attest": {
+      "known": true,
+      "pending": {
+        "ok": false,
+        "reason": "waiting for current source"
+      }
+    }
+  }
+]

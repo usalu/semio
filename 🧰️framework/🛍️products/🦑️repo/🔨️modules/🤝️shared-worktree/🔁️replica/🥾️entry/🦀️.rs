@@ -49,6 +49,16 @@ const CHANNEL_BACKOFF_MAXIMUM_MS: u64 = 3_600_000;
 /// ⏳️ The wait before attempt number `attempts + 1`: doubling per failed attempt, at most an hour (twin of `bootChannelBackoffV1`).
 pub fn channel_backoff(attempts: u64) -> u64 { CHANNEL_BACKOFF_MS.saturating_mul(1u64 << attempts.saturating_sub(1).min(32)).min(CHANNEL_BACKOFF_MAXIMUM_MS) }
 
+/// 💀️ The policy of the dead recovery (`DeadRecovery` of the schema).
+pub const DEAD_RECOVERY_GRACE_MS: u64 = 60_000;
+const DEAD_RECOVERY_LEGACY_DEADLINE_MS: u64 = 900_000;
+
+/// 💀️ Whether an upgrade record is a dead recovery (`DeadRecoveryCase`; twin of `deadRecoveryVerdictV1`, played by the same vectors): `abandon` for a `recovering` record while no daemon runs whose deadline plus the grace passed (`atMs` plus the legacy deadline without one) or when a native engine is about to start while a `sealed-run.json` waits, else `keep`.
+pub fn dead_recovery_verdict(state: &str, at_ms: u64, deadline_ms: Option<u64>, now_ms: u64, native_sealed_run: bool) -> &'static str {
+    if state != "recovering" { return "keep"; }
+    if native_sealed_run || now_ms >= deadline_ms.unwrap_or(at_ms.saturating_add(DEAD_RECOVERY_LEGACY_DEADLINE_MS)).saturating_add(DEAD_RECOVERY_GRACE_MS) { "abandon" } else { "keep" }
+}
+
 /// 📌️ The snapshot the boot channel follows as `(digest, created_ms, complete)` rows: the first pin that is complete, else the newest complete one (lower digest on equal time); twin of `bootChannelPickV1`.
 pub fn channel_pick<'a>(pins: &[&'a str], snapshots: &[(&'a str, u64, bool)]) -> Option<&'a str> {
     if let Some(pin) = pins.iter().find(|pin| snapshots.iter().any(|row| row.0 == **pin && row.2)) { return Some(*pin); }

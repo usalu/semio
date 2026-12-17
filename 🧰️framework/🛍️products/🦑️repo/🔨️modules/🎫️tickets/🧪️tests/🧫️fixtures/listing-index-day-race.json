@@ -1,0 +1,167 @@
+{
+  "documents": [
+    {
+      "date": [
+        26,
+        12,
+        1
+      ],
+      "slug": "FIRST",
+      "doc": {
+        "title": "First",
+        "status": "open",
+        "interactions": [
+          {
+            "prompt": "first message"
+          }
+        ]
+      }
+    },
+    {
+      "date": [
+        26,
+        12,
+        2
+      ],
+      "slug": "GHOST",
+      "doc": {
+        "title": "Ghost",
+        "status": "open",
+        "interactions": [
+          {
+            "prompt": "discard this"
+          }
+        ]
+      }
+    },
+    {
+      "date": [
+        26,
+        12,
+        3
+      ],
+      "slug": "LAST",
+      "doc": {
+        "title": "Last",
+        "status": "open",
+        "interactions": [
+          {
+            "prompt": "last message"
+          }
+        ]
+      }
+    }
+  ],
+  "cases": [
+    {
+      "mode": "summaries",
+      "change": "remove",
+      "scope": "year",
+      "date": [
+        26,
+        12,
+        2
+      ],
+      "listed": [
+        "FIRST",
+        "LAST"
+      ],
+      "retained": [
+        [
+          26,
+          12,
+          1
+        ],
+        [
+          26,
+          12,
+          3
+        ]
+      ]
+    },
+    {
+      "mode": "parallel-summaries",
+      "change": "replace-with-file",
+      "scope": "whole",
+      "date": [
+        26,
+        12,
+        2
+      ],
+      "listed": [
+        "FIRST",
+        "LAST"
+      ],
+      "retained": [
+        [
+          26,
+          12,
+          1
+        ],
+        [
+          26,
+          12,
+          3
+        ]
+      ]
+    },
+    {
+      "mode": "parallel-interactions",
+      "change": "remove",
+      "scope": "whole",
+      "date": [
+        26,
+        12,
+        2
+      ],
+      "listed": [
+        "FIRST",
+        "LAST"
+      ],
+      "prompts": [
+        "first message",
+        "last message"
+      ],
+      "retained": [
+        [
+          26,
+          12,
+          1
+        ],
+        [
+          26,
+          12,
+          3
+        ]
+      ]
+    },
+    {
+      "mode": "parallel-interactions",
+      "change": "remove-and-cancel",
+      "scope": "whole",
+      "date": [
+        26,
+        12,
+        2
+      ],
+      "listed": null,
+      "retained": [
+        [
+          26,
+          12,
+          1
+        ],
+        [
+          26,
+          12,
+          2
+        ],
+        [
+          26,
+          12,
+          3
+        ]
+      ]
+    }
+  ]
+}

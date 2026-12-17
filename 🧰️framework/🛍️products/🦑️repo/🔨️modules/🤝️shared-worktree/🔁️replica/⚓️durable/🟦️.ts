@@ -1,3 +1,4 @@
+import{renderMessageV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {open,rename} from "node:fs/promises";
 import {dirname,join} from "node:path";
 import {compileJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -107,9 +108,7 @@ let findingValidator:ReturnType<typeof compileJsonSchemaSubset>|undefined;
 
 /** 💬️ Renders one catalogue message in one language. */
 export function durableTextV1(language:"en"|"de",key:string,variables:Readonly<Record<string,string|number>>):string{
- const message=(texts.messages as Readonly<Record<string,Readonly<Record<"en"|"de",string>>>>)[key];
- if(message===undefined)throw Error(`Declared durability message required: ${key}`);
- return message[language].replace(/\{([a-z0-9]+)\}/gu,(_,name:string)=>{const value=variables[name];if(value===undefined)throw Error(`Durability message variable missing: ${name}`);return String(value);});
+ return renderMessageV1((texts.messages as Readonly<Record<string,Readonly<Record<"en"|"de",string>>>>),key,language,variables);
 }
 
 /** 🩺️ The bilingual finding of restored torn files, ready for the health record. */

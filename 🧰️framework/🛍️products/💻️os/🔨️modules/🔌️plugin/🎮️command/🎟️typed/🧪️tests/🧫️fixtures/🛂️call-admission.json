@@ -1,0 +1,9 @@
+{"cases":[
+{"name":"same binding and same decoder admits","bindingMatches":true,"admitted":[7,1],"current":[7,1],"verdict":"admit"},
+{"name":"a call without a receiving decoder waits","bindingMatches":true,"admitted":[7,1],"current":null,"verdict":"wait"},
+{"name":"a call with another decoder waits","bindingMatches":true,"admitted":[7,1],"current":[8,1],"verdict":"wait"},
+{"name":"a source admitted without a decoder admits a call without one","bindingMatches":true,"admitted":null,"current":null,"verdict":"admit"},
+{"name":"another operation or deadline is refused whatever the decoder","bindingMatches":false,"admitted":[7,1],"current":[7,1],"verdict":"refuse"}],
+"crossings":[
+{"name":"custody outlives three crossings, then the decoder returns","bindingMatches":true,"admitted":[7,1],"current":[null,null,[9,2],[7,1]],"verdicts":["wait","wait","wait","admit"]},
+{"name":"no crossing ever kills a source that keeps its binding","bindingMatches":true,"admitted":[7,1],"current":[null,null,null,null,null],"verdicts":["wait","wait","wait","wait","wait"]}]}

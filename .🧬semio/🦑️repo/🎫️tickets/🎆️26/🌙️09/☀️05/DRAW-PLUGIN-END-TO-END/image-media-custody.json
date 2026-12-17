@@ -1,0 +1,42 @@
+[
+  {
+    "name": "exact",
+    "change": "none",
+    "expected": "accepted"
+  },
+  {
+    "name": "wrong-owner",
+    "change": "owner",
+    "expected": "foreign"
+  },
+  {
+    "name": "swapped-request",
+    "change": "document",
+    "expected": "foreign"
+  },
+  {
+    "name": "changed-generation",
+    "change": "generation",
+    "expected": "foreign"
+  },
+  {
+    "name": "changed-revision",
+    "change": "revision",
+    "expected": "foreign"
+  },
+  {
+    "name": "replayed-sequence",
+    "change": "seq",
+    "expected": "foreign"
+  },
+  {
+    "name": "wrong-page",
+    "change": "page",
+    "expected": "foreign"
+  },
+  {
+    "name": "changed-extent",
+    "change": "extent",
+    "expected": "foreign"
+  }
+]

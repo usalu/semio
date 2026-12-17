@@ -1,0 +1,7 @@
+# Stage Quote and Fresh Lane Sizing
+
+The observed host has 23,668,596,736 bytes free against a 24,510,719,590-byte native floor: it is 842,122,854 bytes below that floor. The native decision aligns the nonnegative difference down, so its available lane capacity is zero. No smaller positive lane can be admitted under the unchanged floor at this sample. The observed 28,991,029,248-byte required capacity would need 29,833,152,102 additional host bytes beyond this sample to fit.
+
+`minimumLaneFreeBytes` already travels from the component driver through `withRepositoryComponentLaneV1` and `acquirePooledLaneV1` to `ensureLaneImageV1`, with a mounted free-space check. It is an additional lower bound: the birth rule uses the greater of the learned or declared want and the requested minimum plus an alignment unit. `nativeImageLaneSizingV1` sizes from the high percentile of measured lanes with headroom, or retains the declared rule if no samples exist.
+
+The earlier compiler-image writes reservation is a distinct forecast; the inspected contracts do not establish it as a complete stage-bound upper bound for a fresh lane, including existing unit output, metadata and the rest of the compile. Replacing the learned minimum with that forecast would change admission policy and needs new provenance and unknown-demand semantics. No such safe narrow plumb was established, and no policy or files were changed.

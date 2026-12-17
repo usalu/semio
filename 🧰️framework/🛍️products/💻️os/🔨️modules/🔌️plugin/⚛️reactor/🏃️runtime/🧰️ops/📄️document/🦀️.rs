@@ -237,6 +237,41 @@ pub async fn plugin_acknowledge_document_archive_load<PA: PluginApp>(runtime: &P
     })
     .await
 }
+/// 🎟️ Routes capture admission to its mounted instance.
+pub fn plugin_begin_projection_capture<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32, operation: u64, receipt: [u8; 32], maximum_bytes: usize, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    let cell = runtime_instance_cell(runtime, instance_id)?;
+    let mut instance = cell.host_instance().ok_or_else(|| plugin_internal_fault("projection capture requires its exact available instance"))?;
+    instance.app.begin_projection_capture(operation, receipt, maximum_bytes, cx)
+}
+
+/// ⏭️ Routes one capture poll to its mounted instance.
+pub fn plugin_poll_projection_capture<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32, operation: u64, output: &mut Option<semio_plugin_reactor_app::ProjectionCaptureStatus>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    let cell = runtime_instance_cell(runtime, instance_id)?;
+    let mut instance = cell.host_instance().ok_or_else(|| plugin_internal_fault("projection capture requires its exact available instance"))?;
+    instance.app.poll_projection_capture(operation, output, cx)
+}
+
+/// 📄️ Routes one bounded page request to its mounted capture owner.
+pub fn plugin_read_projection_capture_page<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32, operation: u64, offset: u64, maximum_bytes: u32, output: &mut Vec<u8>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin_reactor_app::ProjectionCapturePageProgress, semio_framework_job::OriginalTurnFailure> {
+    let cell = runtime_instance_cell(runtime, instance_id)?;
+    let mut instance = cell.host_instance().ok_or_else(|| plugin_internal_fault("projection capture requires its exact available instance"))?;
+    instance.app.read_projection_capture_page(operation, offset, maximum_bytes, output, cx)
+}
+
+/// 🛑️ Requests cancellation without discarding the mounted capture's owners.
+pub fn plugin_cancel_projection_capture<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32, operation: u64, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    let cell = runtime_instance_cell(runtime, instance_id)?;
+    let mut instance = cell.host_instance().ok_or_else(|| plugin_internal_fault("projection capture requires its exact available instance"))?;
+    instance.app.cancel_projection_capture(operation, identity, cx)
+}
+
+/// 📨️ Advances the paid acknowledgement on its mounted instance.
+pub fn plugin_acknowledge_projection_capture<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32, operation: u64, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    let cell = runtime_instance_cell(runtime, instance_id)?;
+    let mut instance = cell.host_instance().ok_or_else(|| plugin_internal_fault("projection capture requires its exact available instance"))?;
+    instance.app.acknowledge_projection_capture(operation, identity, cx)
+}
+
 /// 📡️ One inbound backbone delivery's turn output. `document_changed` is true when the delivery
 /// merged remote edits into the document, so every view of it must be re-projected.
 pub struct DocumentBackboneTurnOutputV1 {

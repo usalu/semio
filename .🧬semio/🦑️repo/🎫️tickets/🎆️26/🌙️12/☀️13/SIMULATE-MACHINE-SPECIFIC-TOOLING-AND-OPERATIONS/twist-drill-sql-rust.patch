@@ -1,0 +1,80 @@
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+@@ -80,12 +80,15 @@
+     ("process3_measure_spot_weld", 24),
+     ("process3_recipe_spot_weld", 9),
+     ("process3_measure_blind_rivet", 42),
+     ("process3_recipe_blind_rivet", 15),
++    ("process3_measure_twist_drill", 25),
++    ("process3_recipe_twist_drill", 11),
+ ];
+ const ROUTED_RECIPE_TABLE: usize = 39;
+ const ROUTED_MEASURE_TABLE: usize = 40;
+ const ROUTED_POINT_TABLE: usize = 41;
++const TWIST: [FloatColumn; 7] = [FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6), FloatColumn::Binary64(7), FloatColumn::Binary64(8), FloatColumn::Binary64(9), FloatColumn::Binary64(10)];
+ const RIVET: [FloatColumn; 13] = [FloatColumn::Binary64(3), FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6), FloatColumn::Binary64(7), FloatColumn::Binary64(8), FloatColumn::Binary64(9), FloatColumn::Binary64(10), FloatColumn::Binary64(11), FloatColumn::Binary64(12), FloatColumn::Binary64(13), FloatColumn::Binary64(14), FloatColumn::Binary64(15)];
+ const SPOT: [FloatColumn; 7] = [FloatColumn::Binary64(3), FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6), FloatColumn::Binary64(7), FloatColumn::Binary64(8), FloatColumn::Binary64(9)];
+ const PROFILE: [FloatColumn; 10] = [FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6), FloatColumn::Binary64(7), FloatColumn::Binary64(8), FloatColumn::Binary64(9), FloatColumn::Binary64(10), FloatColumn::Binary64(11), FloatColumn::Binary64(12), FloatColumn::Binary64(13)];
+ const ELEVEN: [FloatColumn; 11] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3), FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6), FloatColumn::Binary64(7), FloatColumn::Binary64(8), FloatColumn::Binary64(9), FloatColumn::Binary64(10), FloatColumn::Binary64(11), FloatColumn::Binary64(12)];
+@@ -110,8 +113,9 @@
+         54 => &ELEVEN,
+         58 => &PROFILE,
+         60 => &SPOT,
+         62 => &RIVET,
++        64 => &TWIST,
+         7 | 36 => &ONE,
+         13 => &CAPABILITY,
+         20 => &PARAMETER,
+         21 => &RULE,
+@@ -146,8 +150,9 @@
+         MeasureRecipe::AnnularDrill { .. } => "annularDrill",
+         MeasureRecipe::ThroughProfile { .. } => "throughProfile",
+         MeasureRecipe::SpotWeld { .. } => "spotWeld",
+         MeasureRecipe::BlindRivet { .. } => "blindRivet",
++        MeasureRecipe::TwistDrill { .. } => "twistDrill",
+     }
+ }
+ fn operand_variant(value: &RuleOperand) -> &'static str {
+     match value {
+@@ -339,8 +344,9 @@
+         MeasureRecipe::SpotWeld {electrode_radius,nugget_radius,lower_penetration,upper_penetration,stroke,max_stack,throat_reach} => {
+             put(out,61,&[Cell::Integer(owner),Cell::Text(electrode_radius),Cell::Text(nugget_radius),Cell::Text(lower_penetration),Cell::Text(upper_penetration),Cell::Text(stroke),Cell::Text(max_stack),Cell::Text(throat_reach)])?;
+         }
+         MeasureRecipe::BlindRivet {shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius} => { put(out,63,&[Cell::Integer(owner),Cell::Text(shank_radius),Cell::Text(body_length),Cell::Text(min_grip),Cell::Text(max_grip),Cell::Text(min_radial_clearance),Cell::Text(max_radial_clearance),Cell::Text(head_radius),Cell::Text(head_height),Cell::Text(upset_radius),Cell::Text(upset_height),Cell::Text(nose_radius),Cell::Text(nose_length),Cell::Text(mandrel_radius)])?; }
++        MeasureRecipe::TwistDrill {radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance,through,required_material} => { if !matches!(required_material, crate::snapshot::StockMaterial::MildSteel | crate::snapshot::StockMaterial::Timber) {return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid drill material"));} put(out,65,&[Cell::Integer(owner),Cell::Integer(i64::from(*through)),Cell::Text(required_material.key()),Cell::Text(radius),Cell::Text(point_angle),Cell::Text(fluted_depth),Cell::Text(stroke),Cell::Text(bore_depth),Cell::Text(remaining_web),Cell::Text(clearance)])?; }
+         MeasureRecipe::ThroughProfile { process, edge_start, kerf, nozzle_diameter, standoff, max_standoff, max_thickness, max_length } => {
+             put(out,57,&[Cell::Integer(owner),Cell::Text(process.key()),Cell::Integer(i64::from(*edge_start)),Cell::Text(kerf),Cell::Text(nozzle_diameter),Cell::Text(standoff),Cell::Text(max_standoff),Cell::Text(max_thickness),Cell::Text(max_length)])?;
+         }
+         MeasureRecipe::AnnularDrill { diameter, wall_thickness, stroke_depth, required_material } => {
+@@ -437,8 +443,9 @@
+             ProcessMeasure::SpotWeld {lower_input,electrode_radius,nugget_radius,lower_penetration,upper_penetration,stroke,max_stack,throat_reach,..} => {
+                 put(&mut out,60,&[Cell::Integer(measure),Cell::Text(lower_input),Cell::Real(*electrode_radius),Cell::Real(*nugget_radius),Cell::Real(*lower_penetration),Cell::Real(*upper_penetration),Cell::Real(*stroke),Cell::Real(*max_stack),Cell::Real(*throat_reach)])?;
+             }
+             ProcessMeasure::BlindRivet {lower_input,shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius,..} => { put(&mut out,62,&[Cell::Integer(measure),Cell::Text(lower_input),Cell::Real(*shank_radius),Cell::Real(*body_length),Cell::Real(*min_grip),Cell::Real(*max_grip),Cell::Real(*min_radial_clearance),Cell::Real(*max_radial_clearance),Cell::Real(*head_radius),Cell::Real(*head_height),Cell::Real(*upset_radius),Cell::Real(*upset_height),Cell::Real(*nose_radius),Cell::Real(*nose_length),Cell::Real(*mandrel_radius)])?; }
++            ProcessMeasure::TwistDrill {radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance,through,required_material,..} => { if !matches!(required_material, crate::snapshot::StockMaterial::MildSteel | crate::snapshot::StockMaterial::Timber) {return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid drill material"));} put(&mut out,64,&[Cell::Integer(measure),Cell::Integer(i64::from(*through)),Cell::Text(required_material.key()),Cell::Real(*radius),Cell::Real(*point_angle),Cell::Real(*fluted_depth),Cell::Real(*stroke),Cell::Real(*bore_depth),Cell::Real(*remaining_web),Cell::Real(*clearance)])?; }
+             ProcessMeasure::PlaceMember {width,depth,height,material,..} => {
+                 put(&mut out,59,&[Cell::Integer(measure),Cell::Real(*width),Cell::Real(*depth),Cell::Real(*height),Cell::Text(material.key())])?;
+             }
+             ProcessMeasure::ThroughProfile { process,edge_start,kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length,path,.. } => {
+@@ -574,8 +581,9 @@
+             let row=rows.one(61,parent,c)?;
+             MeasureRecipe::SpotWeld {electrode_radius:text(row,2,c)?,nugget_radius:text(row,3,c)?,lower_penetration:text(row,4,c)?,upper_penetration:text(row,5,c)?,stroke:text(row,6,c)?,max_stack:text(row,7,c)?,throat_reach:text(row,8,c)?}
+         }
+         "blindRivet" => { let row=rows.one(63,parent,c)?; MeasureRecipe::BlindRivet {shank_radius:text(row,2,c)?,body_length:text(row,3,c)?,min_grip:text(row,4,c)?,max_grip:text(row,5,c)?,min_radial_clearance:text(row,6,c)?,max_radial_clearance:text(row,7,c)?,head_radius:text(row,8,c)?,head_height:text(row,9,c)?,upset_radius:text(row,10,c)?,upset_height:text(row,11,c)?,nose_radius:text(row,12,c)?,nose_length:text(row,13,c)?,mandrel_radius:text(row,14,c)?} }
++        "twistDrill" => { let row=rows.one(65,parent,c)?; let through=match row.integer(2)? {0=>false,1=>true,_=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid drill mode"))};let required_material=match row.text(3)? {"mildSteel"=>crate::snapshot::StockMaterial::MildSteel,"timber"=>crate::snapshot::StockMaterial::Timber,_=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid drill material"))}; MeasureRecipe::TwistDrill {through,required_material,radius:text(row,4,c)?,point_angle:text(row,5,c)?,fluted_depth:text(row,6,c)?,stroke:text(row,7,c)?,bore_depth:text(row,8,c)?,remaining_web:text(row,9,c)?,clearance:text(row,10,c)?} }
+         "throughProfile" => {
+             let row=rows.one(57,parent,c)?;
+             let process=crate::snapshot::ProfileProcess::from_key(row.text(2)?).ok_or_else(||ValueError::new(ValueRefusalKind::InvalidValue,"invalid profile process"))?;
+             let edge_start=match row.integer(3)? {0=>false,1=>true,_=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid edgeStart"))};
+@@ -781,8 +789,9 @@
+                 let row=rows.one(60,measure.rowid,c)?;
+                 ProcessMeasure::SpotWeld {lower_input:text(row,2,c)?,electrode_radius:scalar(row,3,&SPOT,c)?,nugget_radius:scalar(row,4,&SPOT,c)?,lower_penetration:scalar(row,5,&SPOT,c)?,upper_penetration:scalar(row,6,&SPOT,c)?,stroke:scalar(row,7,&SPOT,c)?,max_stack:scalar(row,8,&SPOT,c)?,throat_reach:scalar(row,9,&SPOT,c)?,pose}
+             }
+             "blindRivet" => { let row=rows.one(62,measure.rowid,c)?; ProcessMeasure::BlindRivet {lower_input:text(row,2,c)?,shank_radius:scalar(row,3,&RIVET,c)?,body_length:scalar(row,4,&RIVET,c)?,min_grip:scalar(row,5,&RIVET,c)?,max_grip:scalar(row,6,&RIVET,c)?,min_radial_clearance:scalar(row,7,&RIVET,c)?,max_radial_clearance:scalar(row,8,&RIVET,c)?,head_radius:scalar(row,9,&RIVET,c)?,head_height:scalar(row,10,&RIVET,c)?,upset_radius:scalar(row,11,&RIVET,c)?,upset_height:scalar(row,12,&RIVET,c)?,nose_radius:scalar(row,13,&RIVET,c)?,nose_length:scalar(row,14,&RIVET,c)?,mandrel_radius:scalar(row,15,&RIVET,c)?,pose} }
++            "twistDrill" => { let row=rows.one(64,measure.rowid,c)?; let through=match row.integer(2)? {0=>false,1=>true,_=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid drill mode"))};let required_material=match row.text(3)? {"mildSteel"=>crate::snapshot::StockMaterial::MildSteel,"timber"=>crate::snapshot::StockMaterial::Timber,_=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid drill material"))}; ProcessMeasure::TwistDrill {through,required_material,radius:scalar(row,4,&TWIST,c)?,point_angle:scalar(row,5,&TWIST,c)?,fluted_depth:scalar(row,6,&TWIST,c)?,stroke:scalar(row,7,&TWIST,c)?,bore_depth:scalar(row,8,&TWIST,c)?,remaining_web:scalar(row,9,&TWIST,c)?,clearance:scalar(row,10,&TWIST,c)?,pose} }
+             "placeMember" => {
+                 let row=rows.one(59,measure.rowid,c)?;
+                 let material=crate::snapshot::StockMaterial::from_key(row.text(5)?).ok_or_else(||ValueError::new(ValueRefusalKind::InvalidValue,"invalid member material"))?;
+                 ProcessMeasure::PlaceMember {width:scalar(row,2,&THREE,c)?,depth:scalar(row,3,&THREE,c)?,height:scalar(row,4,&THREE,c)?,material,pose}

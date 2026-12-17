@@ -1,0 +1,12 @@
+# Claimed Retained-Command Completion Bridge
+
+Added opt-in `ArtifactCommandWork::uses_claimed_completion` and `step_with_completion`, including boxed dispatch. The retained job supplies its original completion only to opted-in work after confirming a mounted consumer. A claimed publication seal followed by a pending, replay or progress step moves the job directly to complete; ordinary completion still follows the prior publication and rejection path, preserving its owned payload. The durable seal remains visible after host checkout, so no additional enum variant is needed and the producer must retry paid handoff with its own retained owners until the seal is set.
+
+Restored the missing claimed-custody slot and seal on the completion cell referenced by the pre-existing claimed completion and checkout APIs. Cold retirement and direct last-alias drop refuse a live custody; controlled retirement refuses while the claimed slot is held, requiring original host checkout or rollback first. A shared, allocation-free gate now serializes claimed publication against every completion alias Drop and paid or cold `Arc::into_inner`. Publication and controlled retirement use nonblocking admission and retain their original owner on contention; direct Drop holds the gate only for its payload check and Arc decrement. This closes the interleaving in which retirement observes an empty slot, another alias publishes and drops, and retirement becomes the last alias with live custody. A native threaded gate test covers both contention orderings and retry; it is not a substitute for a full same-Source custody lifecycle test.
+
+The language-neutral transition table has Rust and Bun/Ajv consumers. The Bun oracle passed 8 cases with 9 assertions; `repo limits` passed. The Rust test and full native lifecycle are not yet verified. ISO Cargo build `20261213T171447456Z-29422-c5zlm6` exited 101 before reaching the bridge: upstream `semio-framework-kernel-json` fails to compile `OriginalMediaWireAck` because a macro-generated pattern requires `..` for inaccessible fields.
+
+Gate fixture validation: the Bun/Ajv neutral oracle passed both ordering vectors. Native gate execution and actual custody lifecycle remain pending the managed Cargo build.
+
+The managed retry `20261213T172005572Z-36540-0aq1pn` was waiting for machine admission at the latest check; no native verdict has been obtained.
+A light `rustfmt --emit stdout` parse check could not run because rustfmt is not installed for the host stable toolchain; no tool installation was started.

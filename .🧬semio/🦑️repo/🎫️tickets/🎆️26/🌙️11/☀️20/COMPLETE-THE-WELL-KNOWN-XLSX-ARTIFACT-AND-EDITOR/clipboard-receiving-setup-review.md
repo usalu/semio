@@ -1,0 +1,15 @@
+# Receiving setup-aware soft quote
+
+The mounted trace in `.cache/f/runs/20261212T140118187Z-19921-o5qzy2/output.log` reports an existing scope whose non-exact quoted 64 items and 1,048,576 bytes are planned before a top-up consumes 1 item and 81 bytes. Its post-admission limit is therefore 63 items and 1,048,495 bytes, so the existing post-admission check refuses each unchanged turn.
+
+The isolated exact-base candidate in `🗑️generated/receiving-setup/candidate.patch` predicts setup progress through the same production scope-quantum function, restricts only a soft quote for an already-loaned non-pending scope, then reruns the original planner before admission. It leaves exact quotes, pending paths, receipt placement, and final post-admission checks intact. The preceding plan must actually require setup; a plan that can use held credit directly remains unchanged. The existing final check remains authoritative if re-planning changes setup behavior.
+
+The language-neutral `clipboard-receiving-setup-law.py` passed three tests for the trace, guarded cases and enumerated arithmetic. It is an independent arithmetic law, not execution of the production planner. The patch has not been compiled or run in the mounted harness; actual planner receipts, physical Work and cancellation remain to be verified there before adoption. Exact preimage and candidate digests are recorded in `🗑️generated/receiving-setup/base.json`. No live sources were edited.
+
+## Native adoption review
+
+The reviewed flat source and exact preimage are `🗑️generated/receiving-setup/candidate.rs` and `preimage.rs`; `paths.json` records the production destination and both SHA-256 values. A single local closure invokes the existing planner for both quotes. The retarget guard now requires no exact Work refusal destination, an existing loan, no pending receiving or Work, a soft physical quote, and an actual setup. Exact, unquoted, claiming, pending and held-credit fast paths retain their original planner result. The ordinary post-admission checks and receipt remain unchanged.
+
+The trace field named `admitted_work` is misleading: at that print site the original admission Work binding has been shadowed by `plan.quantum_work.min(self.fuel_remaining)`, after `consume_fuel` debited actual setup. Thus its value 1,000,000 is the post-setup allowed body Work, not the setup cost. The plan's wanted Work was 1,000,004 including the 4-Work control reserve; since the plan is ready and the held Work was only 999,773, the quote can be at most 1,000,000. The printed minimum establishes it is exactly 1,000,000 and post-setup fuel is at least that. This trace gives no reason to shrink Work. The existing Work clipping check remains unchanged for other cases.
+
+Native regression target is `🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️tests/📊️native-progress/receiving-admission.rs`, included by its sibling `🦀️.rs`. The mounted shared-text-capacity stress must also run, since the current arithmetic law does not exercise the native context or verify scope receipts. No Cargo test or mounted run was launched.

@@ -57,10 +57,15 @@ fn owner_filter_restricts_to_one_plugin() {
 }
 
 #[test]
-fn empty_query_returns_no_hits() {
+fn whitespace_query_lists_the_matching_capabilities_in_id_order() {
     let source = source_builders::note_and_cad_source();
     let catalog = compile(&source, Locale::En, Terminology::Native).expect("compiles");
-    assert!(search(&catalog, "   ", &SearchFilters::default()).is_empty());
+    let filters = SearchFilters { owner: Some("note".to_string()), ..Default::default() };
+    let mut ids: Vec<_> = catalog.entries.iter().filter(|entry| matches!(&entry.owner, CapabilityOwner::Plugin { plugin_id, .. } if plugin_id == "note")).map(|entry| entry.id.to_string()).collect();
+    ids.sort();
+    assert!(!ids.is_empty());
+    let hits = search(&catalog, "   ", &filters);
+    assert_eq!(hits.iter().map(|hit| hit.capability_id.as_str()).collect::<Vec<_>>(), ids);
 }
 
 //#region 🧪️M5aAgentUsabilityLaws
@@ -218,3 +223,61 @@ fn user_path_writes_and_document_replacement_gate_on_approval() {
 }
 
 //#endregion 🧪️M5aApprovalAndAuditLaws
+
+#[test]
+fn compiled_catalog_conservatively_gates_unmarked_verbs_and_undeclared_gestures() {
+    let mut source = source_builders::note_cad_and_draw_source();
+    for descriptor in source.descriptors.iter_mut().filter(|descriptor| descriptor.manifest.plugin_id == "draw") {
+        for app in &mut descriptor.manifest.apps {
+            for window in app.window_kinds.iter_mut() {
+                for action in &mut window.actions {
+                    if action.id == "canvasPointerDown" { action.semantics.audience = None; action.in_palette = true; }
+                }
+            }
+            for command in &mut app.commands {
+                if command.id == "deleteLayer" || command.id == "exportDocument" {
+                    command.semantics.effects.destructive = false;
+                    command.semantics.policy.approval = semio_framework::manifest::ApprovalMode::Never;
+                }
+            }
+        }
+    }
+    let catalog = compile(&source, Locale::En, Terminology::Native).expect("compiles");
+    assert!(catalog.get("draw.s.draw.drawing@1/*#editor.canvasPointerDown").is_none());
+    for id in ["draw.s.draw.drawing@1/*#editor.cmd.deleteLayer", "draw.s.draw.drawing@1/*#editor.cmd.exportDocument"] {
+        let capability = catalog.get(id).expect("intent remains published");
+        assert!(capability.effects.destructive, "{id}");
+        assert_eq!(capability.policy.approval, semio_framework::manifest::ApprovalMode::WhenDestructive, "{id}");
+    }
+    for descriptor in source.descriptors.iter_mut().filter(|descriptor| descriptor.manifest.plugin_id == "draw") {
+        for app in &mut descriptor.manifest.apps {
+            for window in app.window_kinds.iter_mut() {
+                for action in &mut window.actions {
+                    if action.id == "canvasPointerDown" { action.semantics.audience = Some(semio_framework::manifest::CapabilityAudience::Agent); }
+                }
+            }
+        }
+    }
+    let reviewed = compile(&source, Locale::En, Terminology::Native).expect("compiles");
+    assert!(reviewed.get("draw.s.draw.drawing@1/*#editor.canvasPointerDown").is_some());
+}
+
+#[test]
+fn matching_dialects_keep_their_ids_and_share_ranking_weight() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("dialects.json")).unwrap();
+    let mut catalog = compile(&source_builders::note_cad_and_draw_source(), Locale::En, Terminology::Native).unwrap();
+    let base = catalog.get(fixture["capability"].as_str().unwrap()).unwrap().clone();
+    catalog.entries.clear();
+    for variant in fixture["variants"].as_array().unwrap() {
+        let mut candidate = base.clone();
+        let variant = variant.as_str().unwrap();
+        candidate.id.0 = candidate.id.0.replace(fixture["app"].as_str().unwrap(), variant);
+        let CapabilityOwner::Plugin { app_id, .. } = &mut candidate.owner else { panic!("plugin required") };
+        *app_id = Some(variant.to_owned());
+        catalog.entries.push(candidate);
+    }
+    let hits = search(&catalog, fixture["query"].as_str().unwrap(), &SearchFilters::default());
+    assert_eq!(hits.len(), 2);
+    assert!(hits[0].capability_id < hits[1].capability_id);
+    assert_eq!(hits[0].score, hits[1].score * 2.0);
+}

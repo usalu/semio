@@ -1,0 +1,32 @@
+# Glue Press Typed Contract Stage
+
+The staged `GluePressLamination` recipe binds fifteen length/duration settings, including the eight existing installed Glue Press settings and seven explicitly assumed platen, stroke and gland settings. The durable measure stores their binary64 values, an explicit `lowerInput` revision, lower-platen bounds, and two WoodGlue/spread attestations. The ordinary step input is the upper panel; no pose, derived joint or fabricated strength is serialized. The original neutral press fixture and its 29 Rust/Three.js cases remain unchanged.
+
+The staged schema appends protobuf measure tag 58 and recipe tag 61. SQLite tables 143/144 are reserved for later and are not implemented here. The JSON, TypeScript, GraphQL and protobuf mirrors, Rust record/kind/constructor and pose exhaustiveness, and Rust/JSON/packed Wood catalogue are composed over the Oil and ball-engraving archive prefix. AJV validates the field shape and rejects blank member references and malformed witnesses; protobufjs checks the tags and roundtrip; an independent SQLite check verifies all fifteen installed binding values and units, the packed descriptor payload, both durable lower-input accessors, and the complete recipe/measure dispatch census. Rustfmt validates syntax only.
+
+The generic lower-input accessors now expose the second reference to the existing insertion-order, dependency, deletion and clipboard traversals. That is not complete multi-member integration: replay must require two distinct live certified timber revisions, transactionally retain both independent panels, establish the supported adhesive joint certificate and its output/undo behavior, and handle failed steps without consuming either panel. The operation must also be explicitly admitted and guarded in mutation, clipboard retargeting, selected-member editor and placement paths. Flow, SQLite, semantic census, editor projections and native exhaustive matches remain required before any mount. No production source was changed and no heavy Cargo build ran.
+
+
+## Archive and Flow staging
+
+`compose-wood-glue-press-archive.mjs` overlays Flow, semantic census, native/TypeScript SQLite readers and writers, schema and catalogue after the cumulative ball-engraving archive. On the current mounted Rotary baseline use `--with-grinder --with-floor-joint` without `--with-rotary`; the two peck composers no longer force Rotary. Tables 143 and 144 hold the measure and recipe. The measure stores 21 exact binary64 words, the explicitly authored nonblank `lower_input`, and two strict boolean witnesses. Both archive writers and readers reject a blank or whitespace-only lower identity. Flow also rejects a missing/blank lower identity and unexpected pose.
+
+A real public TypeScript exporter/importer round trip through Bun SQLite passed 174 assertions including all exact floating-point words, table widths, foreign keys, malformed witness, blank input on export/import, and injected pose refusal. Independent SQL storage checks and Rust syntax parsing passed during composition. Native Rust compile and native roundtrip were not run. No production files were changed.
+
+The typed archive is not the completed operation: replay must atomically resolve and preserve two distinct live timber members, certify and retain the glue joint, correctly traverse dependencies and output cardinality, and handle retarget/undo/refusal. JSON and TypeScript cast admission is staged; remaining native/editor exhaustive integration and mounted validation must also be completed before mounting.
+
+
+## Replay candidate
+
+`compose-wood-glue-press-replay.mjs` overlays the certified planner, geometric joint and transactional replay on the rebased archive. On success the upper and lower records remain distinct, retain their original B-Rep handles and measured volumes, and receive two revisions preserving their respective physical member IDs. The recorded joint contains the exact adhesive envelope, volume and clamp duration; there is no invented adhesive B-Rep, bond strength or cure simulation. Both member revisions and their identities feed the memo/admission; missing, same, stale, already joined or obstructed members refuse without consuming them. A glued member cannot be subsequently processed alone.
+
+A staged native law covers nominal/translated placements, original member identities, joint volume, replay at the undo cursor, independent movement refusal, missing lower identity and missing spread witness. The composed 75-path overlay and native test parse with pinned rustfmt; the native test has not been built or executed. The replay is over the archive predecessor (not the staged Stud/Dowel replay overlays): reconcile all joint sets and generic relationship/mutation/UI paths when composing those features. This is not authorization to mount.
+
+
+## Editor and cumulative ownership
+
+`compose-wood-glue-press-editor.mjs` stages the selected-upper/explicit-lower press action, material/setup proof, pointer commit and localized catalogue/inspection. The grouped transient witness binds both revision signatures, cursor, chosen machine and capability, settings, platen and adhesive attestations; invalid re-arming clears it. The exact preview uses the same cached placement admission and depicts both platen positions, the declared lower platen, rod sweep, gland and adhesive envelope. Clipboard retarget and generic position insertion are refused.
+
+`process3d_glue_press_app` is a separate staged real-App target in the editor Cargo manifest. Its law covers missing/invalid witnesses, same-member refusal, Escape, pointer commit and direct commit. The broad workshop law recognizes the catalogue identity and identifies this dedicated test; the authored catalogue helper is moved into the existing test-only harness owner. The staged native App and replay tests have not been built or executed.
+
+`compose-glue-grinder-spray-owner.mjs` combines Glue, Grinder editor, Spray replay and the existing app-manifest, replay-core and B-Rep measurement owners, then moves five self-contained drawing modules to the existing panels preview owner. Native structural census passes: modes 251,445 B, panels 210,924 B, Workshop test 261,501 B, editor 250,616 B, machine-planning 32 files; see `glue-grinder-spray-native-census.md`. This is a staged source-closure result, not a native type or behavior test. The Workshop target has only 643 B spare, so later workshop acceptance should likewise use a dedicated target.

@@ -11,8 +11,8 @@ for (const row of fixture.cases) {
   test(`Manifold verifies the convex hull of ${row.name}`, () => {
     const actual = Manifold.hull(row.points as Vec3[]);
     const bounds = actual.boundingBox();
-    expect(bounds.min).toEqual(row.bounds[0]);
-    expect(bounds.max).toEqual(row.bounds[1]);
+    expect(bounds.min as unknown).toEqual(row.bounds[0]);
+    expect(bounds.max as unknown).toEqual(row.bounds[1]);
     expect(actual.volume()).toBeCloseTo(row.volume, 10);
     expect(actual.numVert()).toBe(row.vertices);
     expect(actual.numTri()).toBe(2 * row.vertices - 4);

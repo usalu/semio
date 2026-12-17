@@ -17,6 +17,8 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
-semio-framework-repo-statutes = { path = "../../../../../📜️statutes/📦️packages/🦀️rust" }
+semio-framework-filesystem-workspace = { path = "../../../../../../../../🔨️modules/📁️filesystem/📝️workspace/📦️packages/🦀️rust" }
+semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+semio-framework-process-owned-child = { path = "../../../../../../../../🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust" }
 semio-framework-repo-workspace = { path = "../../../../../🏠️workspace/📦️packages/🦀️rust" }
 serde_json = { workspace = true }

@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "units": "metres",
+  "contract": "horizontal-band-saw-square-crosscut",
+  "stock": {
+    "min": [
+      0,
+      0,
+      0
+    ],
+    "max": [
+      0.4,
+      0.08,
+      0.05
+    ],
+    "material": "mildSteel",
+    "shape": "certifiedAlignedBox"
+  },
+  "machine": {
+    "kerf": 0.002,
+    "bladeWidth": 0.013,
+    "throatDepth": 0.1,
+    "maxCutHeight": 0.06,
+    "minimumClampLength": 0.08,
+    "minimumOffcutLength": 0.04,
+    "approachClearance": 0.01
+  },
+  "cut": {
+    "x": 0.25,
+    "clampSide": "minX",
+    "approach": [
+      0.25,
+      0.04,
+      0.06
+    ],
+    "contact": [
+      0.25,
+      0.04,
+      0.05
+    ],
+    "finish": [
+      0.25,
+      0.04,
+      0
+    ]
+  },
+  "expected": {
+    "pieces": [
+      [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.249,
+          0.08,
+          0.05
+        ]
+      ],
+      [
+        [
+          0.251,
+          0,
+          0
+        ],
+        [
+          0.4,
+          0.08,
+          0.05
+        ]
+      ]
+    ],
+    "pieceVolumes": [
+      0.000996,
+      0.000596
+    ],
+    "removedVolume": 0.000008,
+    "cuttingTravel": 0.05,
+    "approachTravel": 0.01
+  },
+  "cases": [
+    {
+      "id": "reference",
+      "admitted": true
+    },
+    {
+      "id": "throat-exceeded",
+      "admitted": false,
+      "stock": {
+        "max": [
+          0.4,
+          0.11,
+          0.05
+        ]
+      }
+    },
+    {
+      "id": "height-exceeded",
+      "admitted": false,
+      "stock": {
+        "max": [
+          0.4,
+          0.08,
+          0.07
+        ]
+      }
+    },
+    {
+      "id": "non-metal",
+      "admitted": false,
+      "stock": {
+        "material": "timber"
+      }
+    },
+    {
+      "id": "insufficient-clamp",
+      "admitted": false,
+      "cut": {
+        "x": 0.07
+      }
+    },
+    {
+      "id": "insufficient-offcut",
+      "admitted": false,
+      "cut": {
+        "x": 0.37
+      }
+    },
+    {
+      "id": "near-edge",
+      "admitted": false,
+      "cut": {
+        "x": 0.0005
+      }
+    },
+    {
+      "id": "invalid-diagonal-approach",
+      "admitted": false,
+      "cut": {
+        "approach": [
+          0.26,
+          0.04,
+          0.06
+        ]
+      }
+    },
+    {
+      "id": "approach-below-clearance",
+      "admitted": false,
+      "cut": {
+        "approach": [
+          0.25,
+          0.04,
+          0.055
+        ]
+      }
+    },
+    {
+      "id": "zero-kerf",
+      "admitted": false,
+      "machine": {
+        "kerf": 0
+      }
+    },
+    {
+      "id": "blade-body-obstruction",
+      "admitted": false,
+      "occupied": [
+        [
+          [
+            0.249,
+            0.02,
+            0.069
+          ],
+          [
+            0.26,
+            0.03,
+            0.08
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "unproven-shape",
+      "admitted": false,
+      "stock": {
+        "shape": "tube"
+      }
+    }
+  ]
+}

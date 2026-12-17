@@ -1,0 +1,5 @@
+# Projection canonical job owner
+
+The retained Hub build reached 677 artifacts and failed because the standalone projection crate imported `ArtifactReservedJob` from its own crate root. A first direct dependency import then failed in the owner crate, which includes the same projection module and cannot import itself by its external name. The shared implementation now uses the owner crate root's existing trait, and the standalone projection package re-exports the owner's public projection instead of compiling a second implementation. The app manifest is its only direct package consumer and the job declarations already reference the owner projection. No trait or projection type is duplicated.
+
+A language-neutral owner fixture was validated with Ajv and checked against both crate roots, manifest, and trait declaration by SQLite (one test, four assertions). Rustfmt parsed the projection and all four included child modules. The retained Hub retry is needed for native type-check and end-to-end verification.

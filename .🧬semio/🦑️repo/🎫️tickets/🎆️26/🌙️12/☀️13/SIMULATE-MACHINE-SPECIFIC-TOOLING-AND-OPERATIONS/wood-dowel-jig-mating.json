@@ -1,0 +1,370 @@
+{
+  "units": "m",
+  "members": [
+    {
+      "id": "left",
+      "material": "Timber",
+      "certified": true,
+      "bounds": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.12,
+          0.08,
+          0.06
+        ]
+      ]
+    },
+    {
+      "id": "right",
+      "material": "Timber",
+      "certified": true,
+      "bounds": [
+        [
+          0.22,
+          0,
+          0
+        ],
+        [
+          0.34,
+          0.08,
+          0.06
+        ]
+      ]
+    }
+  ],
+  "assemblyOffset": [
+    -0.1,
+    0,
+    0
+  ],
+  "datumA": [
+    0.12,
+    0.04,
+    0.03
+  ],
+  "datumB": [
+    0.22,
+    0.04,
+    0.03
+  ],
+  "dowel": {
+    "radius": 0.004,
+    "length": 0.04,
+    "fluted": true
+  },
+  "machine": {
+    "socketRadius": 0.004,
+    "socketDepth": 0.022,
+    "minimumWeb": 0.01,
+    "minimumEdge": 0.008,
+    "bitRadius": 0.004,
+    "bitUsable": 0.03,
+    "stopDepth": 0.022,
+    "bushingInner": 0.00405,
+    "bushingOuter": 0.008,
+    "bushingLength": 0.015,
+    "bodyA": [
+      [
+        0.12,
+        0.025,
+        0.015
+      ],
+      [
+        0.2,
+        0.055,
+        0.045
+      ]
+    ],
+    "bodyB": [
+      [
+        0.14,
+        0.025,
+        0.015
+      ],
+      [
+        0.22,
+        0.055,
+        0.045
+      ]
+    ],
+    "fenceA": [
+      [
+        0.08,
+        -0.01,
+        0
+      ],
+      [
+        0.12,
+        0,
+        0.06
+      ]
+    ],
+    "fenceB": [
+      [
+        0.22,
+        -0.01,
+        0
+      ],
+      [
+        0.26,
+        0,
+        0.06
+      ]
+    ],
+    "maxBushingClearance": 0.0001
+  },
+  "witness": {
+    "jigAlignedA": true,
+    "jigAlignedB": true,
+    "clampA": true,
+    "clampB": true,
+    "glue": true,
+    "fluteProfile": true,
+    "assembly": true
+  },
+  "expected": {
+    "socketVolume": 0.000001105840614063607,
+    "totalSocketVolume": 0.000002211681228127214,
+    "dowelEnvelopeVolume": 0.0000020106192982974676
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok"
+    },
+    {
+      "id": "translated",
+      "shift": [
+        4.1,
+        -3.3,
+        1.3
+      ],
+      "expect": "Ok"
+    },
+    {
+      "id": "same-member",
+      "secondId": "left",
+      "expect": "Member"
+    },
+    {
+      "id": "non-timber",
+      "secondMaterial": "Concrete",
+      "expect": "Member"
+    },
+    {
+      "id": "uncertified",
+      "secondCertified": false,
+      "expect": "Member"
+    },
+    {
+      "id": "witness",
+      "witness": {
+        "clampA": false
+      },
+      "expect": "Witness"
+    },
+    {
+      "id": "glue-not-confirmed",
+      "witness": {
+        "glue": false
+      },
+      "expect": "Witness"
+    },
+    {
+      "id": "not-fluted",
+      "dowel": {
+        "fluted": false
+      },
+      "expect": "Witness"
+    },
+    {
+      "id": "not-mating",
+      "assemblyOffset": [
+        -0.09,
+        0,
+        0
+      ],
+      "expect": "Mating"
+    },
+    {
+      "id": "misaligned-axis",
+      "datumB": [
+        0.22,
+        0.045,
+        0.03
+      ],
+      "expect": "Axis"
+    },
+    {
+      "id": "wrong-face",
+      "datumA": [
+        0.119,
+        0.04,
+        0.03
+      ],
+      "expect": "Face"
+    },
+    {
+      "id": "edge-breakout",
+      "datumA": [
+        0.12,
+        0.007,
+        0.03
+      ],
+      "datumB": [
+        0.22,
+        0.007,
+        0.03
+      ],
+      "expect": "Edge"
+    },
+    {
+      "id": "socket-breakthrough",
+      "machine": {
+        "socketDepth": 0.115,
+        "stopDepth": 0.115,
+        "bitUsable": 0.12
+      },
+      "expect": "Web"
+    },
+    {
+      "id": "bit-too-short",
+      "machine": {
+        "bitUsable": 0.02
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "bad-stop",
+      "machine": {
+        "stopDepth": 0.021
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "bushing-mismatch",
+      "machine": {
+        "bushingInner": 0.003
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "undersized-body",
+      "machine": {
+        "bodyA": [
+          [
+            0.13,
+            0.025,
+            0.015
+          ],
+          [
+            0.2,
+            0.055,
+            0.045
+          ]
+        ]
+      },
+      "expect": "Fixture"
+    },
+    {
+      "id": "missing-fence",
+      "machine": {
+        "fenceB": [
+          [
+            0.22,
+            -0.02,
+            0
+          ],
+          [
+            0.26,
+            -0.01,
+            0.06
+          ]
+        ]
+      },
+      "expect": "Fixture"
+    },
+    {
+      "id": "long-dowel",
+      "dowel": {
+        "length": 0.05
+      },
+      "expect": "Fit"
+    },
+    {
+      "id": "wrong-dowel-radius",
+      "dowel": {
+        "radius": 0.005
+      },
+      "expect": "Fit"
+    },
+    {
+      "id": "approach-obstacle",
+      "occupied": [
+        [
+          [
+            0.17,
+            0.03,
+            0.02
+          ],
+          [
+            0.18,
+            0.04,
+            0.03
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "oversize-bushing",
+      "machine": {
+        "bushingInner": 0.0042
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "missing-assembly-witness",
+      "witness": {
+        "assembly": false
+      },
+      "expect": "Witness"
+    },
+    {
+      "id": "missing-flute-evidence",
+      "witness": {
+        "fluteProfile": false
+      },
+      "expect": "Witness"
+    },
+    {
+      "id": "assembled-destination-obstacle",
+      "occupied": [
+        [
+          [
+            0.205,
+            0.004,
+            0.004
+          ],
+          [
+            0.215,
+            0.012,
+            0.012
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "pin-bottoms-in-both-sockets",
+      "dowel": {
+        "length": 0.044
+      },
+      "expect": "Fit"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Initializer Fault Page Stages
+
+The observed fault-page-or-seal phase spans separate actions. With an initialized builder and no page, begin_staged_page_funded first installs an unheld ledger reservation, then reserves the counter, then allocates canonical 16 KiB backing. Subsequent turns write the fault bytes, commit the page and seal. Reservation, allocation, write and commit each refuse a context whose payload-page flag is already set. Seal does not check this flag. The child source carries that flag through its borrowed context. A funded outer capacity quote therefore cannot prove the page action was eligible.
+
+A diagnostic must observe the substage, staged length and shared page flag without changing the phase used by the idle clock. A deterministic regression should reach each page substage using a genuine caller, consume the page flag on a funded turn, assert no state change, then use a refreshed turn and assert the corresponding transition. This proves the guard and fresh-turn behavior but does not itself reproduce the mounted contention.

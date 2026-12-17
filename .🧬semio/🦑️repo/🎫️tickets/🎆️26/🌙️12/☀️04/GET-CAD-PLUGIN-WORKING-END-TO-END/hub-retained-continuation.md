@@ -1,0 +1,5 @@
+# Retained catalog continuation
+
+After the fixed retained overlay, the actual route enters the selected component source plan, prepares the real Cargo batch inside the overlay, seals and borrows the component claim, opens the retained compiler store and private release descriptor emitter, produces a fresh component and validates its descriptor and codec observations. Document-opening plugins next build and verify a retained closed actor, produce retained module assets, and validate actual compiler packets and source graph before catalog publication. The emitter passes its owned `context.control`; component production uses the emitter compiler control. The retained actor launches `process.execPath`, but this exact same-process authenticated route is a Bun Original; no wrong-runtime contradiction was established for that route.
+
+No deterministic next blocker was demonstrated by the source audit. The committed CAD descriptor was refreshed from a prototype emission; that does not prove release-profile equivalence, so the existing exact comparison remains necessary. This was read-only; no competing compilation or source edit was made.

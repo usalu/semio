@@ -1,0 +1,5 @@
+# WGPU Built-Node Close Audit
+
+`BUILT_CHILD_RETIRE_AUTHORITY` is a process-wide queue of returned built-child backing owners and live reservations. Its census distinguishes reserved slots and queued owners. Guest reactor late retirement polls built, document and value queues, but `BrowserFrameClose` does not invoke that guest turn pump, so queued built roots could remain if they arrive after guest turns end. The previous observed UI value census did not measure built owners; this is a possible gap, not an observed one.
+
+`close_built_node_page_one` removes a queued node and drops it without exact Original escrow demand. `OriginalBuiltTreeRetirement` provides bounded demand and accounting for a specific owned root, but no existing public Original-paid global queue drain was found. The next built census should distinguish queued owners from live reservations. If queued owners are demonstrated, a proper global handback must transfer each owned root into the paid retirement owner and account backing/page release; wrapping the legacy drop in a fuel debit would not prove exact release. No edits or builds were made.

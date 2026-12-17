@@ -1,0 +1,23 @@
+[
+  {
+    "marker": "tool version 1.2.3",
+    "output_bytes": 0,
+    "cancel_after_start": false,
+    "delay_ms": 0,
+    "expected": "complete"
+  },
+  {
+    "marker": "tool version 1.2.3",
+    "output_bytes": 65536,
+    "cancel_after_start": false,
+    "delay_ms": 0,
+    "expected": "output-limit"
+  },
+  {
+    "marker": "tool version 1.2.3",
+    "output_bytes": 0,
+    "cancel_after_start": true,
+    "delay_ms": 1200,
+    "expected": "cancelled"
+  }
+]

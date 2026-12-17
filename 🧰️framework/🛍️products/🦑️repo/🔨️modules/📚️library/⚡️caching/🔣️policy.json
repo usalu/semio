@@ -688,6 +688,15 @@
           "maxActiveLines": 4000
         },
         {
+          "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-s-artifact-stdio-xlsx-base-commands",
+          "target": "semio_s_artifact_stdio_xlsx_base_commands",
+          "kind": "library",
+          "maxSourceBytes": 294912,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4096
+        },
+        {
           "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml",
           "packageName": "semio-framework-repo-cli",
           "target": "semio_framework_repo_cli",

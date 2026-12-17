@@ -488,7 +488,7 @@ test("host disk recovery reclaims quiet same-volume snapshots and preserves the 
  const declaration=DISK_WRITERS_V1.find(row=>row.id==="source-snapshots");
  expect(declaration).toBeDefined();
  for(const input of snapshotPressure){
-  const root=fresh(),environment={SEMIO_LAND_CACHE:root,SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT:root},base=await snapshotBaseV1(root,environment,undefined,root),at=Date.now(),old=new Date(at-3600_000);
+  const root=fresh(),environment={SEMIO_LAND_CACHE:root,SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT:root},base=await snapshotBaseV1(root,environment),at=Date.now(),old=new Date(at-3600_000);
   for(const name of ["main","idle","held"]){const directory=join(base,name);mkdirSync(directory,{recursive:true});utimesSync(directory,old,old);}
   const held=await snapshotTakeLaneV1(base,"held");
   try{

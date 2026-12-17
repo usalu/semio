@@ -1,0 +1,133 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🦀️.rs
+@@ -15,6 +15,9 @@
+ use semio_framework_value::retirement::arc_custody::{ArcLease,admit_shared_allocation,shared_allocation_value_demand};
+ use std::mem::ManuallyDrop;
+ use std::mem::size_of;
++
++#[path="⏱️metrics/🦀️.rs"]
++mod wand_metrics;
+ 
+ #[path="📦️coverage/🦀️.rs"]
+ mod coverage;
+@@ -107,6 +110,7 @@
+ 
+ #[derive(Default)]
+ pub struct SelectPixelsWork {
++    wand_metrics: wand_metrics::Metrics,
+     request:Option<SelectPixels>,
+     publication:Vec<RasterConfigMutation>,
+     cursor:usize,
+@@ -390,38 +394,54 @@
+         Ok(RetirementDemand {copy_bytes:copy,capacity_bytes:capacity,release_bytes:if self.stage==5{32768}else{0},depth})
+     }
+     fn step(&mut self,input:&ArtifactCommandInputs<'_,A>,cx:&mut StepContext<'_>)->Result<ArtifactCommandWorkStep<A>,OriginalTurnFailure>{
+-        if cx.is_cancelled(){return Err(refused("raster-selection-cancelled"));}
+-        if cx.should_yield(){return Ok(ArtifactCommandWorkStep::Pending {stage:"selection-grant",preview:b""});}
+-        if self.request.is_none(){return Err(refused("raster-selection-original-command-required"));}
+-        if self.stage==8{
+-            let demand=RetirementDemand{copy_bytes:size_of::<Vec<RasterConfigMutation>>()+size_of::<RasterConfigMutation>(),capacity_bytes:if self.publication.capacity()==0{size_of::<RasterConfigMutation>()}else{0},depth:4,..Default::default()};
+-            if !semio_framework_value::retained_clone::retained_clone_grant_admits(cx.retained_grant(),demand){return Ok(ArtifactCommandWorkStep::Pending{stage:"selection-publication",preview:b""});}
+-            if self.publication.capacity()==0{
+-                self.publication.try_reserve_exact(1).map_err(|_|refused("raster-selection-publication-reservation-failed"))?;
+-                let progress=RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Vec<RasterConfigMutation>>(),retained_capacity_bytes:self.publication.capacity()*size_of::<RasterConfigMutation>(),..Default::default()};
+-                cx.consume_fuel(1);cx.consume_retained(progress)?;
+-                return Ok(ArtifactCommandWorkStep::Progress{stage:"selection-publication",preview:b""});
+-            }
+-            let selection=self.take_result()?;
+-            self.publication.push(RasterConfigMutation::SetPixelSelection(SetPixelSelectionEdit{selection}));
+-            cx.consume_fuel(1);cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<RasterConfigMutation>()+size_of::<Vec<RasterConfigMutation>>(),..Default::default()})?;
+-            return Ok(ArtifactCommandWorkStep::Complete(Emit::config(std::mem::take(&mut self.publication))));
+-        }
+-        if self.stage==9{self.advance_flood_source(input.snapshot,input.config,cx)?;return Ok(ArtifactCommandWorkStep::Progress{stage:"selection-source",preview:b""})}
+-        if self.stage==7{self.advance_spans(input.snapshot,input.config,cx)?;return Ok(ArtifactCommandWorkStep::Progress{stage:"selection-spans",preview:b""})}
+-        let before=self.capacity();let initialized=self.initialized();let source_step=matches!(self.stage,2|11);
+-        let maximum_work=cx.fuel_remaining().min(1024)as usize;
+-        let advanced=self.advance_controlled(input.snapshot,input.config,cx.retained_grant(),maximum_work,&mut||!cx.should_yield()&&!cx.is_cancelled());cx.consume_fuel(self.cpu_units as u64);
+-        let (done,receipt)=advanced?;cx.consume_retained(receipt)?;
+-        if !source_step{cx.consume_retained(RetainedCloneProgress {copied_items:1,copied_bytes:self.pixel_writes.unwrap_or_else(||self.initialized().saturating_sub(initialized)+self.temporary_bytes),retained_capacity_bytes:self.capacity().saturating_sub(before)+self.temporary_bytes,released_bytes:self.temporary_bytes})?;}
+-        if !done{return Ok(ArtifactCommandWorkStep::Progress {stage:if self.stage==12{"selection-count"}else{["selection-target","selection-path","selection-source","selection-raster","selection-restore","selection-combine","selection-reserve","selection-spans"][self.stage.min(7) as usize]},preview:b""});}
+-        Ok(ArtifactCommandWorkStep::Progress{stage:"selection-publication",preview:b""})
++        let clock = cx.clock_source();
++        let probe = self.wand_metrics.start(self.stage as usize, self.request.as_ref().is_some_and(|request| request.method == "wand"), clock);
++        let result = (|| {
++            if cx.is_cancelled(){return Err(refused("raster-selection-cancelled"));}
++            if cx.should_yield(){return Ok(ArtifactCommandWorkStep::Pending {stage:"selection-grant",preview:b""});}
++            if self.request.is_none(){return Err(refused("raster-selection-original-command-required"));}
++            if self.stage==8{
++                let demand=RetirementDemand{copy_bytes:size_of::<Vec<RasterConfigMutation>>()+size_of::<RasterConfigMutation>(),capacity_bytes:if self.publication.capacity()==0{size_of::<RasterConfigMutation>()}else{0},depth:4,..Default::default()};
++                if !semio_framework_value::retained_clone::retained_clone_grant_admits(cx.retained_grant(),demand){return Ok(ArtifactCommandWorkStep::Pending{stage:"selection-publication",preview:b""});}
++                if self.publication.capacity()==0{
++                    self.publication.try_reserve_exact(1).map_err(|_|refused("raster-selection-publication-reservation-failed"))?;
++                    let progress=RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Vec<RasterConfigMutation>>(),retained_capacity_bytes:self.publication.capacity()*size_of::<RasterConfigMutation>(),..Default::default()};
++                    cx.consume_fuel(1);cx.consume_retained(progress)?;
++                    return Ok(ArtifactCommandWorkStep::Progress{stage:"selection-publication",preview:b""});
++                }
++                let selection=self.take_result()?;
++                self.publication.push(RasterConfigMutation::SetPixelSelection(SetPixelSelectionEdit{selection}));
++                cx.consume_fuel(1);cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<RasterConfigMutation>()+size_of::<Vec<RasterConfigMutation>>(),..Default::default()})?;
++                return Ok(ArtifactCommandWorkStep::Complete(Emit::config(std::mem::take(&mut self.publication))));
++            }
++            if self.stage==9{self.advance_flood_source(input.snapshot,input.config,cx)?;return Ok(ArtifactCommandWorkStep::Progress{stage:"selection-source",preview:b""})}
++            if self.stage==7{self.advance_spans(input.snapshot,input.config,cx)?;return Ok(ArtifactCommandWorkStep::Progress{stage:"selection-spans",preview:b""})}
++            let before=self.capacity();let initialized=self.initialized();let source_step=matches!(self.stage,2|11);
++            let maximum_work=cx.fuel_remaining().min(1024)as usize;
++            let advanced=self.advance_controlled(input.snapshot,input.config,cx.retained_grant(),maximum_work,&mut||!cx.should_yield()&&!cx.is_cancelled());cx.consume_fuel(self.cpu_units as u64);
++            let (done,receipt)=advanced?;cx.consume_retained(receipt)?;
++            if !source_step{cx.consume_retained(RetainedCloneProgress {copied_items:1,copied_bytes:self.pixel_writes.unwrap_or_else(||self.initialized().saturating_sub(initialized)+self.temporary_bytes),retained_capacity_bytes:self.capacity().saturating_sub(before)+self.temporary_bytes,released_bytes:self.temporary_bytes})?;}
++            if !done{return Ok(ArtifactCommandWorkStep::Progress {stage:if self.stage==12{"selection-count"}else{["selection-target","selection-path","selection-source","selection-raster","selection-restore","selection-combine","selection-reserve","selection-spans"][self.stage.min(7) as usize]},preview:b""});}
++            Ok(ArtifactCommandWorkStep::Progress{stage:"selection-publication",preview:b""})
++
++        })();
++        let outcome = match &result { Ok(ArtifactCommandWorkStep::Complete(_)) => Some("completed"), Err(_) if cx.is_cancelled() => Some("cancelled"), Err(_) => Some("failed"), _ => None };
++        self.wand_metrics.finish(probe, clock, outcome, false);
++        result
+     }
+     fn begin_close(&mut self){self.begin_closing();}
+     fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,OriginalTurnFailure>{
+-        let body=cx.retained_grant().maximum_copy_bytes;let demand=self.close_demands(body)?;let result=semio_framework_job::close_original_effect_step(cx,demand,|effect|self.close_one(body,effect))?;
+-        let progress=result.progress();
+-        Ok(if self.empty(){semio_framework_job::InteractiveJobCloseStep::Complete {progress}}else{semio_framework_job::InteractiveJobCloseStep::Pending {progress}})
++        let clock = cx.clock_source();
++        let probe = self.wand_metrics.start(13, false, clock);
++        let result = (|| {
++            let body=cx.retained_grant().maximum_copy_bytes;let demand=self.close_demands(body)?;let result=semio_framework_job::close_original_effect_step(cx,demand,|effect|self.close_one(body,effect))?;
++            let progress=result.progress();
++            Ok(if self.empty(){semio_framework_job::InteractiveJobCloseStep::Complete {progress}}else{semio_framework_job::InteractiveJobCloseStep::Pending {progress}})
++
++        })();
++        let outcome = if result.is_err() { Some("close-failed") } else { None };
++        self.wand_metrics.finish(probe, clock, outcome, self.empty());
++        result
+     }
+     fn next_close_copy_byte_demand(&self)->Result<usize,ValueError>{Ok(self.close_demands(32768)?.copy_bytes)}
+     fn next_close_capacity_byte_demand(&self,body:usize)->Result<usize,ValueError>{Ok(self.close_demands(body)?.capacity_bytes)}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/⏱️metrics/🦀️.rs
+@@ -0,0 +1,26 @@
++#[derive(Default)]
++pub struct Metrics { armed: bool, calls: [u64; 14], micros: [u64; 14], missing_clock: u64, outcome: Option<&'static str> }
++pub struct Start { stage: usize, time: Option<u64> }
++impl Metrics {
++    pub fn start(&mut self, stage: usize, is_wand: bool, clock: fn() -> Option<u64>) -> Option<Start> {
++        if !self.armed {
++            if !is_wand || !semio_framework_job::runtime_diagnostics_enabled() { return None; }
++            self.armed = true;
++        }
++        Some(Start { stage: stage.min(13), time: clock() })
++    }
++    pub fn finish(&mut self, start: Option<Start>, clock: fn() -> Option<u64>, outcome: Option<&'static str>, terminal: bool) {
++        let Some(start) = start else { return };
++        let end = clock();
++        self.calls[start.stage] = self.calls[start.stage].saturating_add(1);
++        match (start.time, end) {
++            (Some(begin), Some(end)) if end >= begin => self.micros[start.stage] = self.micros[start.stage].saturating_add(end - begin),
++            _ => self.missing_clock = self.missing_clock.saturating_add(1),
++        }
++        if let Some(outcome) = outcome { self.outcome = Some(outcome); }
++        if terminal {
++            eprintln!("WAND_STAGE_V2 outcome={} calls={:?} micros={:?} missing_clock={}", self.outcome.unwrap_or("closed-before-outcome"), self.calls, self.micros, self.missing_clock);
++            self.armed = false;
++        }
++    }
++}

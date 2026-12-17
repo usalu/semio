@@ -2289,37 +2289,47 @@
     },
     {
       "name": "canonical",
-      "source": "[install]\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\n",
+      "source": "[install]\nauto = \"disable\"\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\n",
       "accepted": true
     },
     {
       "name": "other-fixed-settings",
-      "source": "[install]\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\n\n[run]\nshell = \"system\"\n",
+      "source": "[install]\nauto = \"disable\"\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\n\n[run]\nshell = \"system\"\n",
+      "accepted": false
+    },
+    {
+      "name": "auto-install-open",
+      "source": "[install]\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\n",
+      "accepted": false
+    },
+    {
+      "name": "auto-install-forced",
+      "source": "[install]\nauto = \"force\"\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\n",
       "accepted": false
     },
     {
       "name": "isolated",
-      "source": "[install]\nlinker = \"isolated\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\n",
+      "source": "[install]\nauto = \"disable\"\nlinker = \"isolated\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\n",
       "accepted": false
     },
     {
       "name": "global-store",
-      "source": "[install]\nlinker = \"hoisted\"\nglobalStore = true\npublicHoistPattern = []\nhoistPattern = []\n",
+      "source": "[install]\nauto = \"disable\"\nlinker = \"hoisted\"\nglobalStore = true\npublicHoistPattern = []\nhoistPattern = []\n",
       "accepted": false
     },
     {
       "name": "public-hoist",
-      "source": "[install]\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = [\"*\"]\nhoistPattern = []\n",
+      "source": "[install]\nauto = \"disable\"\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = [\"*\"]\nhoistPattern = []\n",
       "accepted": false
     },
     {
       "name": "hoist",
-      "source": "[install]\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = [\"*\"]\n",
+      "source": "[install]\nauto = \"disable\"\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = [\"*\"]\n",
       "accepted": false
     },
     {
       "name": "incomplete",
-      "source": "[install]\nlinker = \"hoisted\"\n",
+      "source": "[install]\nauto = \"disable\"\nlinker = \"hoisted\"\n",
       "accepted": false
     },
     {
@@ -2329,27 +2339,27 @@
     },
     {
       "name": "duplicate-table",
-      "source": "[install]\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\n\n[install]\n",
+      "source": "[install]\nauto = \"disable\"\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\n\n[install]\n",
       "accepted": false
     },
     {
       "name": "duplicate-key",
-      "source": "[install]\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\nlinker = \"hoisted\"\n",
+      "source": "[install]\nauto = \"disable\"\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\nlinker = \"hoisted\"\n",
       "accepted": false
     },
     {
       "name": "crlf",
-      "source": "[install]\r\nlinker = \"hoisted\"\r\nglobalStore = false\r\npublicHoistPattern = []\r\nhoistPattern = []\r\n",
+      "source": "[install]\r\nauto = \"disable\"\r\nlinker = \"hoisted\"\r\nglobalStore = false\r\npublicHoistPattern = []\r\nhoistPattern = []\r\n",
       "accepted": true
     },
     {
       "name": "runtime-guard",
-      "source": "preload = [\"./guard.ts\"]\n\n[test]\npreload = [\"./guard.ts\"]\n\n[install]\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\n",
+      "source": "preload = [\"./guard.ts\"]\n\n[test]\npreload = [\"./guard.ts\"]\n\n[install]\nauto = \"disable\"\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\n",
       "accepted": true
     },
     {
       "name": "runtime-guard-wrong-install",
-      "source": "preload = [\"./guard.ts\"]\n\n[install]\nlinker = \"isolated\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\n",
+      "source": "preload = [\"./guard.ts\"]\n\n[install]\nauto = \"disable\"\nlinker = \"isolated\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\n",
       "accepted": false
     },
     {
@@ -2359,7 +2369,7 @@
     },
     {
       "name": "byte-order-mark",
-      "source": "﻿[install]\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\n",
+      "source": "﻿[install]\nauto = \"disable\"\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\n",
       "accepted": false
     }
   ],

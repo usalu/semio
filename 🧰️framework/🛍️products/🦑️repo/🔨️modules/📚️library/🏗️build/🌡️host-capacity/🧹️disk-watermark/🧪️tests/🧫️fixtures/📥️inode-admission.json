@@ -1,0 +1,9 @@
+[
+ {"name":"room above hard mark plus need","input":{"totalFiles":5971968,"freeFiles":500000,"needFiles":192000},"expected":{"admit":true,"freeFiles":500000,"requiredFiles":311440}},
+ {"name":"incident: 220k free, 192k clone","input":{"totalFiles":5971968,"freeFiles":220000,"needFiles":192000},"expected":{"admit":false,"freeFiles":220000,"requiredFiles":311440}},
+ {"name":"exactly the required slots","input":{"totalFiles":5971968,"freeFiles":311440,"needFiles":192000},"expected":{"admit":true,"freeFiles":311440,"requiredFiles":311440}},
+ {"name":"one slot short","input":{"totalFiles":5971968,"freeFiles":311439,"needFiles":192000},"expected":{"admit":false,"freeFiles":311439,"requiredFiles":311440}},
+ {"name":"no need still honours the hard mark","input":{"totalFiles":5971968,"freeFiles":100000,"needFiles":0},"expected":{"admit":false,"freeFiles":100000,"requiredFiles":119440}},
+ {"name":"volume without inode table","input":{"needFiles":192000},"expected":{"admit":true,"freeFiles":null,"requiredFiles":0}},
+ {"name":"small volume uses the file floor","input":{"totalFiles":1000000,"freeFiles":250000,"needFiles":200000},"expected":{"admit":false,"freeFiles":250000,"requiredFiles":260000}}
+]

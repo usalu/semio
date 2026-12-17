@@ -127,7 +127,7 @@ fn a_request_without_incremental_state_continues_in_the_lane_of_another_crate_se
 }
 
 fn acquire<'a>(crates: &'a [String]) -> Acquire<'a> {
-    Acquire { share: false, workspace: None, crates, quota_bytes: 1 << 40, capacity_bytes: 1 << 42, ledger: None, owner: None, flavour: None, fresh: false, host: None }
+    Acquire { share: false, workspace: None, crates, quota_bytes: 1 << 40, capacity_bytes: 1 << 42, ledger: None, owner: None, flavour: None, fresh: false, host: &|| None }
 }
 
 #[test]
@@ -291,9 +291,64 @@ fn grow(lane: &lanes::PooledLane, bytes: usize) { std::fs::write(lane.paths.targ
 fn exists(root: &std::path::Path, id: &str) -> bool { lanes::lane_paths(root, id).unwrap().base.exists() }
 fn take(root: &std::path::Path, name: &str, capacity: u64, ledger: &std::path::Path, said: &mut Vec<String>) -> std::io::Result<Option<lanes::PooledLane>> {
     let crates = vec![name.to_owned()];
-    let request = Acquire { share: false, workspace: None, crates: &crates, quota_bytes: lanes::pool_quota_bytes(capacity, None), capacity_bytes: capacity, ledger: Some(ledger.to_owned()), owner: None, flavour: None, fresh: false, host: None };
+    let request = Acquire { share: false, workspace: None, crates: &crates, quota_bytes: lanes::pool_quota_bytes(capacity, None), capacity_bytes: capacity, ledger: Some(ledger.to_owned()), owner: None, flavour: None, fresh: false, host: &|| None };
     lanes::acquire_pooled_lane(root, &request, &|| false, &mut |fact| if let lanes::Report::Pool { text } = fact { said.push(text.to_owned()) })
 }
+
+#[test]
+fn placement_retries_use_the_current_host_disk_sample() {
+    let corpus = json(include_str!("../🧫️fixtures/host-placement-refresh.json"));
+    let number = |name| corpus[name].as_u64().unwrap();
+    let capacity = number("capacityBytes");
+    let floor = number("floorBytes");
+    for row in corpus["cases"].as_array().unwrap() {
+        let id = row["id"].as_str().unwrap();
+        let base = scratch(id);
+        let (root, ledger) = (base.join("u"), base.join("timing").join("cargo-phases.jsonl"));
+        let mut said = Vec::new();
+        let first = take(&root, "a", capacity, &ledger, &mut said).unwrap().unwrap();
+        grow(&first, number("heldBytes") as usize);
+        first.release();
+        let held = take(&root, "a", capacity, &ledger, &mut said).unwrap().unwrap();
+        let crates = vec!["b".to_owned()];
+        let reads = std::cell::Cell::new(0);
+        let samples: Vec<u64> = list(&row["freeBytes"]);
+        let publication = row.get("publication").map(list::<bool>);
+        let last_floor = std::cell::Cell::new(None);
+        let observer = || {
+            let at = reads.get();
+            let free_bytes = samples[at];
+            reads.set(at + 1);
+            let verdict = lanes::room_verdict(number("wantedBytes"), number("heldBytes"), 0, capacity, Some(free_bytes), floor);
+            assert_eq!(format!("{verdict:?}").to_lowercase(), row["verdicts"][at].as_str().unwrap(), "{id}");
+            let published = publication.as_ref().is_none_or(|rows| rows[at])
+                .then_some(lanes::HostDisk { free_bytes, floor_bytes: floor });
+            lanes::host_disk_for_placement(&last_floor, published, || Some(free_bytes))
+        };
+        let request = Acquire { capacity_bytes: capacity, quota_bytes: lanes::pool_quota_bytes(capacity, None), host: &observer, ..acquire(&crates) };
+        let outcome = row["outcome"].as_str().unwrap();
+        let mut take_next = || lanes::acquire_pooled_lane(&root, &request,
+            &|| outcome == "cancelled" && reads.get() == samples.len(),
+            &mut |fact| if let lanes::Report::Pool { text } = fact { said.push(text.to_owned()); });
+        let result = take_next();
+        match outcome {
+            "placed" => result.unwrap().unwrap().release(),
+            "refused" => assert_eq!(result.err().unwrap().kind(), std::io::ErrorKind::StorageFull, "{id}"),
+            "retried" => {
+                assert_eq!(result.err().unwrap().kind(), std::io::ErrorKind::StorageFull, "{id}");
+                take_next().unwrap().unwrap().release();
+            }
+            "cancelled" => assert!(result.unwrap().is_none(), "{id}"),
+            _ => panic!("unexpected fixture outcome: {outcome}"),
+        }
+        assert_eq!(reads.get(), samples.len(), "{id}");
+        assert!(exists(&root, &held.paths.id), "{id}");
+        assert_eq!(lanes::lane_ids(&root).len(), if matches!(outcome, "placed" | "retried") { 2 } else { 1 }, "{id}");
+        held.release();
+        std::fs::remove_dir_all(base).unwrap();
+    }
+}
+
 fn ledger_points(ledger: &std::path::Path) -> Vec<(String, String, String)> {
     std::fs::read_to_string(ledger).unwrap_or_default().lines().map(|line| { let row = json(line); (row["command"].as_str().unwrap().to_owned(), row["phase"].as_str().unwrap().to_owned(), row["point"].as_str().unwrap().to_owned()) }).collect()
 }
@@ -359,7 +414,7 @@ fn child_a_lane_that_fits_alone_waits_for_the_running_lane_and_one_that_never_fi
     assert!(exists(&root, &id) && lanes::lane_ids(&root).len() == 1, "nothing was removed and no lane was placed for the refused lane");
     let polls = std::cell::Cell::new(0u32);
     let crates = vec!["b".to_owned()];
-    let request = Acquire { share: false, workspace: None, crates: &crates, quota_bytes: lanes::pool_quota_bytes(capacity, None), capacity_bytes: capacity, ledger: Some(ledger.clone()), owner: None, flavour: None, fresh: false, host: None };
+    let request = Acquire { share: false, workspace: None, crates: &crates, quota_bytes: lanes::pool_quota_bytes(capacity, None), capacity_bytes: capacity, ledger: Some(ledger.clone()), owner: None, flavour: None, fresh: false, host: &|| None };
     let mut told = Vec::new();
     let waited = lanes::acquire_pooled_lane(&root, &request, &|| { polls.set(polls.get() + 1); polls.get() > 3 }, &mut |fact| if let lanes::Report::Pool { text } = fact { told.push(text.to_owned()) });
     assert!(waited.unwrap().is_none(), "a lane that fits alone waits for the running lane and holds nothing while it waits");

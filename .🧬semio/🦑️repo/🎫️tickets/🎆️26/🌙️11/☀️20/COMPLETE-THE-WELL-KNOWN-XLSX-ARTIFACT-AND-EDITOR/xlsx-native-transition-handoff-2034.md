@@ -1,0 +1,15 @@
+# XLSX Native and Browser Transition Handoff
+
+12 December 2026, 20:34 UTC.
+
+The [verified handoff](🗑️generated/xlsx-verified-transition-handoff-2033.tar.gz) contains 56 members and 19 checked source transitions. SHA-256 `3d5f7ea709014371daf0f3cb18a8b8290aee5b25f50532761b7fa463dfcf4450`. The archive contains the preimage bytes whenever a stage changes an existing file, the candidate bytes, source destinations, digests, and a member inventory. Each recorded digest was checked before packing. Every member was read back and checked after packing. Compiled artifacts and Cargo capture files are omitted.
+
+The local observation covers 16 distinct destinations. Four match the initial recorded preimage, one already matches its endpoint, two have different live bytes, and nine staged paths are absent. Two exact mounted test paths derive successively from earlier harness splits. Framework finite and ASCII scans likewise have ordered predecessor stages. The current pack is an incremental evidence bundle for a receiving peer to compare with its own authoritative source. It is not a dependency-closed component cut or authority to publish changes.
+
+The local replica status command did not return within the 12-second observation window at 20:33 UTC. This is an observation failure, not evidence that the replica daemon stopped. The local daemon and live product files were left untouched. Both local native builds were confirmed live at 20:34 UTC, compiling `semio_framework_actor_job_publication` in the mounted run and `semio_framework_kernel` in the packet run.
+
+The [mounted terminal branch trace](mounted-paste-terminal-branches.md) identifies two possible fault-free outcomes without a history edit. A normal empty emission enqueues a completion witness. A user-cancelled lease may send a terminal empty page without one. The new running trace records both lanes and exact completion IDs alongside revisions, pending state, and history. The earlier mounted result alone cannot distinguish them.
+
+The native decimal audit found another bounded-work barrier independent of the parked ASCII and primitive changes. `1e23` can currently request Work 136 after its fast finite path declines, and `9007199254740993.0` can request Work 164. The real ingress reserves one of eight Work before it calls the packet. Its seven-Work child budget pays a properly split byte scan, including the authenticated source charge, but cannot admit these monolithic conversions. A retained-background arithmetic path is being staged with an explicit one-owner syntax span transfer and a witnessed bank close before returning the result. Physical-grant admission and native integration remain open.
+
+The browser proof for the same user action builds on the real [mixed clipboard journey](browser-mixed-clipboard-journey.md). The existing browser test covers typed clipboard copy/paste onto a mix of occupied and vacant cells. The extension adds undo/redo and a persisted reopen after a fresh publication. The 12 WGPU lifecycle tests remain worker-mocked evidence.

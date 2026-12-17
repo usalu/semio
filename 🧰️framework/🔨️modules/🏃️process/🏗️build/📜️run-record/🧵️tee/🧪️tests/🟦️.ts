@@ -4,10 +4,11 @@ import{afterEach,expect,test}from"bun:test";
 import{mkdtempSync,readFileSync,rmSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
-import{RUN_RECORD_POLICY_V1,finishRunDirectoryV1,startRunV1}from"../../🟦️.ts";
+import{RUN_RECORD_POLICY_V1,finishRunDirectoryV1,readRunRecordV1,startRunV1}from"../../🟦️.ts";
 import{teeRunOutputV1,copyOwnedRunOutputV1,type RunTeeStreamV1}from"../🟦️.ts";
 import{Database}from"bun:sqlite";
 import fixture from"./copy.json";
+import capture from "../../🧪️tests/🧫️fixtures/capture.json";
 
 const roots:string[]=[];
 afterEach(()=>{for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true});});
@@ -22,10 +23,18 @@ test("everything written to both streams is copied into the output log in order,
  expect(out).toEqual(["one\n","drei \u00e4\n","vier\n"]);expect(err).toEqual(["two\n"]);
 });
 
+test("the owning writer settles coverage even when its output is empty", () => {
+ const { run, environment } = opened(4242), streams = { stdout: stream([]), stderr: stream([]) };
+ expect(teeRunOutputV1(environment, streams, { pid: 4242 })).toBe(true);
+ finishRunDirectoryV1(run.directory, { exitCode: 0 });
+ expect(readRunRecordV1(run.directory)?.capture).toEqual(capture.cases.find((row) => row.stdout.route === "process-writer")?.expected);
+ expect(readFileSync(run.outputPath, "utf8")).toBe("");
+});
+
 test("only the process the run was opened for tees: another pid, a finished run, no variable and a missing record copy nothing",()=>{
  const{run,environment}=opened(4242),streams={stdout:stream([]),stderr:stream([])},original=streams.stdout.write;
  expect(teeRunOutputV1(environment,streams,{pid:9999})).toBe(false);expect(streams.stdout.write).toBe(original);
- finishRunDirectoryV1(run.directory,{exitCode:0});expect(teeRunOutputV1(environment,streams,{pid:4242})).toBe(false);
+ finishRunDirectoryV1(run.directory,{exitCode:0});expect(readRunRecordV1(run.directory)?.capture).toBeUndefined();expect(teeRunOutputV1(environment,streams,{pid:4242})).toBe(false);
  expect(teeRunOutputV1({},streams,{pid:4242})).toBe(false);expect(teeRunOutputV1({[RUN_RECORD_POLICY_V1.environmentDirectory]:join(run.directory,"missing")},streams,{pid:4242})).toBe(false);
  streams.stdout.write("x");expect(readFileSync(run.outputPath,"utf8")).toBe("");
 });

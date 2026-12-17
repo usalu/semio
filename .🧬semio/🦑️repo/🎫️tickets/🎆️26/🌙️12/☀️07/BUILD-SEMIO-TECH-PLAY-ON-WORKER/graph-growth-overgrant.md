@@ -23,3 +23,14 @@ Release attempt `a2f500c6f69949d2ac79dcd390b6f240` (lines 210-212): the slice he
 * Tests: `parked-worker` (cases and exact over-grant numbers), `worker-state` vector, `growth-overgrant` fixture with the measured numbers.
 
 The Rust decision library keeps `evaluate_paid_graph`; the gate-level settle helper is TypeScript only and needs a Rust twin when the Rust gate is wired.
+
+## Review and serial runs (2026-12-15)
+
+Review: `settleGraphPlanDecisionV1` and Rust `settle_graph_plan_decision` are the same three-line rule (the Rust twin and its fixture test exist, so the note above that the Rust helper is missing is outdated); `upgrade` applies it to graph-plan requests, and no compatibility layer remains. The `growth-overgrant` fixture is shared by the TS and Rust tests.
+
+Verified runs:
+
+* PASS `host-capacity/tests/growth-overgrant`: run `20261215T151757818Z-94134-ojne62` (9 pass).
+* FAIL `resident/tests/parked-worker` before the fix: run `20261215T151812148Z-94494-kl1lys` (the two warning-reap tests received `plan-grant-unfundable`). Root cause: the slice pool built `createOverBudgetWarnWatchV1({now})` without `seconds` and `reserveBasisPoints`, so the watch could never trip. Fixed with `memoryPressure.warnOverSeconds` (5) and `warnOverReserveBasisPoints` (20000) in the resident schema and policy type, read by the pool. Not yet re-run.
+* Repairs after the power cycle (replica restored older files): added `scriptProcessWaitStateRecordV1Of` to the wait-state module and the TS twin `hostBackingPressureMegabytesV1` plus `pressureCharge.backingBasisPoints` in `admissionHostV1` (the Rust and tests already had them).
+* NOT RUN, host blocked: runs `20261215T184043804Z-5668-lhj9rd` and `20261215T184058800Z-5719-7ghea5` exit 75: `Installed package changed since capture: typescript/package.json (typescript@5.9.3 -> 1.0.0)`, and the live tree cannot be promoted (`cas/volume/gate/🟦️.ts:7:73 schema.definitions.Gate.const is not defined by the schema`, another agent's in-flight work). worker-state, cancel, grant-growth, grant-livelock, slice-run-alone and warn-over are pending until the installed typescript package is restored and the tree promotes.

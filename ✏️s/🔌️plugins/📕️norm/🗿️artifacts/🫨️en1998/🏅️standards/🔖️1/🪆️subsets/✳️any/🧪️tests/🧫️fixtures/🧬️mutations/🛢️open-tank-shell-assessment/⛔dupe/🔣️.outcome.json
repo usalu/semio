@@ -1,0 +1,10 @@
+{
+  "status": "rejected",
+  "code": "mutation.invalid-evidence",
+  "messages": [
+    {
+      "level": "error",
+      "code": "mutation.invalid-evidence"
+    }
+  ]
+}

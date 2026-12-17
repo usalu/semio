@@ -1,4 +1,4 @@
-//! 💾️ The storage gate of a Cargo pass: a pass is charged what it still has to write, and the image grows only while no pass runs and never into the host's hard reserve.
+//! 💾️ The storage gate of a Cargo pass: a pass is charged what it still has to write.
 //! @see 🧬️schema/🔣️.json
 
 use crate::Json;
@@ -38,35 +38,6 @@ pub fn storage_gate(headroom_bytes: f64, reserve_bytes: f64, predicted_bytes: f6
     let charged_bytes: f64 = running.iter().map(storage_charge_bytes).sum();
     let free_bytes = headroom_bytes - charged_bytes;
     Gate { admitted: free_bytes >= needed_bytes, needed_bytes, charged_bytes, free_bytes, short_bytes: (needed_bytes - free_bytes).max(0.0) }
-}
-
-/// 🌱️ What a grow decision reads.
-#[derive(Debug, Clone, PartialEq)]
-pub struct GrowFacts { pub need_bytes: f64, pub running: u64, pub image_bytes: f64, pub host_free_bytes: Option<f64>, pub host_reserve_bytes: f64, pub align_bytes: f64, pub initial_bytes: f64 }
-
-/// 🌱️ The verdict: `Grow` to a target, or why not.
-#[derive(Debug, Clone, PartialEq)]
-pub enum Grow { Grow { target_bytes: f64, added_bytes: f64, host_free_after_bytes: f64 }, Busy, HostReserve { added_bytes: f64, host_free_after_bytes: f64 }, HostUnknown }
-
-impl Grow {
-    pub fn json(&self) -> Json {
-        match self {
-            Grow::Grow { target_bytes, added_bytes, host_free_after_bytes } => Json::obj().with("kind", Json::str("grow")).with("targetBytes", number(*target_bytes)).with("addedBytes", number(*added_bytes)).with("hostFreeAfterBytes", number(*host_free_after_bytes)),
-            Grow::Busy => Json::obj().with("kind", Json::str("busy")),
-            Grow::HostReserve { added_bytes, host_free_after_bytes } => Json::obj().with("kind", Json::str("host-reserve")).with("addedBytes", number(*added_bytes)).with("hostFreeAfterBytes", number(*host_free_after_bytes)),
-            Grow::HostUnknown => Json::obj().with("kind", Json::str("host-unknown")),
-        }
-    }
-}
-
-/// 📈️ Decides whether the image may grow by what is missing: never while a pass runs on it, never into the host's hard reserve; the host must hold the whole larger envelope plus the initial extent.
-pub fn storage_grow_decision(facts: &GrowFacts) -> Grow {
-    if facts.running > 0 { return Grow::Busy; }
-    let Some(host_free) = facts.host_free_bytes else { return Grow::HostUnknown };
-    let target_bytes = ((facts.image_bytes + facts.need_bytes) / facts.align_bytes).ceil() * facts.align_bytes;
-    let added_bytes = target_bytes - facts.image_bytes;
-    let host_free_after_bytes = host_free - (added_bytes + facts.initial_bytes);
-    if host_free_after_bytes < facts.host_reserve_bytes { Grow::HostReserve { added_bytes, host_free_after_bytes } } else { Grow::Grow { target_bytes, added_bytes, host_free_after_bytes } }
 }
 
 /// 🗺️ A write device and the bytes available on it.

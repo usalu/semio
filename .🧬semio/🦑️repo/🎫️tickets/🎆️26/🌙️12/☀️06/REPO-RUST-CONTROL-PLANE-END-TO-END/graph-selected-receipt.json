@@ -1,0 +1,67 @@
+{
+  "maximumBytes": 4096,
+  "chunkBytes": 64,
+  "observations": 318812,
+  "version": 4,
+  "current": {
+    "implementation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "publication": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "cases": [
+    {
+      "id": "current compact receipt",
+      "header": "current",
+      "expectProbes": 318812
+    },
+    {
+      "id": "current receipt after different header spelling",
+      "header": "last-current",
+      "expectProbes": 318812
+    },
+    {
+      "id": "old producer",
+      "header": "old",
+      "expectProbes": 0
+    },
+    {
+      "id": "old schema version",
+      "header": "version",
+      "expectProbes": 0
+    },
+    {
+      "id": "old publication protocol",
+      "header": "publication",
+      "expectProbes": 0
+    },
+    {
+      "id": "truncated authority prefix",
+      "header": "invalid",
+      "expectProbes": 0
+    },
+    {
+      "id": "matching header still needs complete verification",
+      "header": "invalid-tail",
+      "expectProbes": 318812
+    },
+    {
+      "id": "over the owned finite bound",
+      "header": "oversize",
+      "expectProbes": 0
+    },
+    {
+      "id": "return before concurrent replacement can lend authority",
+      "header": "replaced",
+      "expectProbes": 0
+    },
+    {
+      "id": "refuse a symbolic authority path",
+      "header": "link",
+      "expectProbes": 0
+    },
+    {
+      "id": "propagate cancellation before work",
+      "header": "cancelled",
+      "expectProbes": 0
+    }
+  ]
+}

@@ -1,0 +1,256 @@
+{
+ "tools": {
+  "createObject": "addBrushObject",
+  "connectVortices": "createAttraction",
+  "moveObject": "worldRelocate",
+  "deleteObject": "deleteSelection",
+  "dragSelection": "translateSelection",
+  "changeDomain": "patchInspector",
+  "replaceKindCatalogs": "patchInspector",
+  "connectKindCompatibility": "patchInspector",
+  "createReference": "patchInspector",
+  "createTargetVolume": "addTargetVolume"
+ },
+ "setup": [
+  {
+   "mutation": "createObject",
+   "object": {
+    "id": "o1",
+    "origin": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "anchor": "fixed",
+    "vortices": [
+     {
+      "id": "v1",
+      "position": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "hidden": false,
+      "locked": false
+     }
+    ]
+   },
+   "index": null
+  },
+  {
+   "mutation": "createObject",
+   "object": {
+    "id": "o2",
+    "origin": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "anchor": "derived",
+    "vortices": [
+     {
+      "id": "w1",
+      "position": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "hidden": false,
+      "locked": false
+     }
+    ]
+   },
+   "index": null
+  },
+  {
+   "mutation": "createObject",
+   "object": {
+    "id": "o3",
+    "origin": [
+     2.0,
+     0.0,
+     0.0
+    ],
+    "anchor": "derived",
+    "vortices": []
+   },
+   "index": null
+  },
+  {
+   "mutation": "connectVortices",
+   "id": "a1",
+   "attracting": "o1:v1",
+   "attracted": "o2:w1",
+   "gap": 0.5,
+   "shift": 0.1,
+   "rise": 0.2,
+   "rotation": 0.3,
+   "turn": 0.4,
+   "tilt": 0.5,
+   "x": 0.6,
+   "y": 0.7,
+   "index": null
+  }
+ ],
+ "cases": [
+  {
+   "id": "move-one-object",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "moveObject",
+    "id": "o1",
+    "newOrigin": [
+     1.0,
+     2.0,
+     3.0
+    ]
+   }
+  },
+  {
+   "id": "create-one-object",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "createObject",
+    "object": {
+     "id": "o4",
+     "origin": [
+      4.0,
+      0.0,
+      0.0
+     ],
+     "anchor": "fixed",
+     "vortices": []
+    },
+    "index": 1
+   }
+  },
+  {
+   "id": "delete-object-with-its-connection",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "deleteObject",
+    "id": "o1"
+   }
+  },
+  {
+   "id": "drag-a-selection-of-several-objects",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "dragSelection",
+    "targets": [
+     "o2",
+     "o3"
+    ],
+    "offset": [
+     0.0,
+     0.0,
+     2.0
+    ]
+   }
+  },
+  {
+   "id": "refuse-a-duplicate-object-with-a-message",
+   "outcome": "refused",
+   "mutation": {
+    "mutation": "createObject",
+    "object": {
+     "id": "o1",
+     "origin": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "anchor": "fixed",
+     "vortices": []
+    },
+    "index": null
+   }
+  },
+  {
+   "id": "change-the-domain",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "changeDomain",
+    "newDomain": "engineering"
+   }
+  },
+  {
+   "id": "replace-the-kind-catalogs",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "replaceKindCatalogs",
+    "newCatalogs": {
+     "objects": [],
+     "vortices": [
+      {
+       "id": "vortex-kind-a",
+       "compatibleWith": [
+        "vortex-kind-b"
+       ],
+       "description": "Alpha port",
+       "icon": "circle",
+       "color": "#3366ff",
+       "defaultCableKind": "cable-kind-a"
+      }
+     ],
+     "cables": [],
+     "attractions": []
+    }
+   }
+  },
+  {
+   "id": "connect-two-kinds",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "connectKindCompatibility",
+    "source": "vortex-kind-b",
+    "target": "vortex-kind-c",
+    "bidirectional": false,
+    "important": true,
+    "specificity": "cable",
+    "index": null
+   }
+  },
+  {
+   "id": "create-a-reference",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "createReference",
+    "reference": {
+     "id": "reference-2",
+     "source": {
+      "url": "asset://elevation.png",
+      "mediaKind": "image"
+     },
+     "origin": [
+      0.0,
+      0.0,
+      3.0
+     ],
+     "widthWorld": 6.0,
+     "locked": false,
+     "hidden": false
+    },
+    "index": null
+   }
+  },
+  {
+   "id": "create-a-target-volume",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "createTargetVolume",
+    "targetVolume": {
+     "id": "volume-2",
+     "origin": [
+      10.0,
+      0.0,
+      0.0
+     ],
+     "hidden": false,
+     "locked": false
+    },
+    "index": null
+   }
+  }
+ ]
+}

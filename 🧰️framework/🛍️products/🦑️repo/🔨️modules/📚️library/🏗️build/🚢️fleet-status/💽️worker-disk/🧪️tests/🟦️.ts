@@ -63,7 +63,7 @@ test("the reader takes the disk of every origin from its published partitions.js
  try{
   const put=(origin:string,text:string)=>{mkdirSync(join(store,"v1","origins",origin),{recursive:true});writeFileSync(join(store,"v1","origins",origin,"partitions.json"),text);};
   const now=1795939400000;
-  put("a",JSON.stringify({atMs:now-5000,partitions:[{name:"r",allocatedBytes:10,top:[{path:"fixed.dmg",allocatedBytes:10}]}],volume:{freeBytes:3*GiB,totalBytes:228*GiB}}));
+  put("a",JSON.stringify({atMs:now-5000,partitions:[{name:"r",allocatedBytes:10,top:[{path:"fixed.dir",allocatedBytes:10}]}],volume:{freeBytes:3*GiB,totalBytes:228*GiB}}));
   put("b","{broken");
   put("c"," ".repeat(schema.definitions.Policy.const.readers.maximumMemoryRecordBytes+1));
   const rows=await readFleetWorkerDisksV1(store,["a","b","c","d"],now);

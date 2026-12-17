@@ -1,0 +1,10 @@
+{
+  "heatLed": true,
+  "annualDeliveredHeatKwh": 12000.0,
+  "networkEfficiency": 0.9,
+  "cogenerationHeatShare": 0.6,
+  "electricityToHeatRatio": 0.45,
+  "cogenerationTotalEfficiency": 0.85,
+  "peakHeatEfficiency": 0.9,
+  "reference": "Project CHP evidence A-1"
+}

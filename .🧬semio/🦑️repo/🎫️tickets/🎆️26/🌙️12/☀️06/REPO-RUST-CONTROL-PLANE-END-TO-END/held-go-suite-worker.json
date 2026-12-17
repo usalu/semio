@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "layout": {
+    "testsDirectory": "🧪️tests",
+    "implementationFilename": "🐹️.go",
+    "packagesDirectory": "📦️packages",
+    "languageDirectory": "🐹️go",
+    "opaqueDirectoryNames": [
+      "🧫️fixtures",
+      "🔮️oracles",
+      "📦️packages"
+    ],
+    "sourceDirectoryNames": [
+      "🏛️core"
+    ]
+  },
+  "production": "package launcher\n",
+  "ownerCase": "package launcher\n\nimport \"testing\"\n\nfunc TestOwned(t *testing.T) {}\n",
+  "packages": [
+    "."
+  ],
+  "testRows": 1,
+  "buildCases": [
+    {
+      "name": "active",
+      "expect": 0
+    },
+    {
+      "name": "unknown-token",
+      "token": "forged",
+      "expect": 75
+    },
+    {
+      "name": "changed-file",
+      "change": "write",
+      "expect": 75
+    },
+    {
+      "name": "extra-file",
+      "change": "extra",
+      "expect": 75
+    },
+    {
+      "name": "changed-manifest",
+      "change": "manifest",
+      "expect": 75
+    },
+    {
+      "name": "revoked",
+      "change": "revoke",
+      "expect": 75
+    }
+  ],
+  "sourceRows": []
+}

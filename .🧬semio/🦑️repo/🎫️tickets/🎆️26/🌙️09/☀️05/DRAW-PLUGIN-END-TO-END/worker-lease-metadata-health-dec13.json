@@ -1,0 +1,86 @@
+[
+  {
+    "id": "regular-reserve",
+    "lookups": [
+      "regular",
+      "regular"
+    ],
+    "advertised": [
+      true,
+      true
+    ],
+    "unreachable": false
+  },
+  {
+    "id": "cold-store",
+    "lookups": [
+      "missing",
+      "missing"
+    ],
+    "advertised": [
+      false,
+      false
+    ],
+    "unreachable": false
+  },
+  {
+    "id": "disappeared-record",
+    "lookups": [
+      "missing",
+      "missing"
+    ],
+    "advertised": [
+      true,
+      false
+    ],
+    "unreachable": false
+  },
+  {
+    "id": "settled-creation",
+    "lookups": [
+      "missing",
+      "regular"
+    ],
+    "advertised": [
+      true,
+      true
+    ],
+    "unreachable": false
+  },
+  {
+    "id": "persistent-ghost-entry",
+    "lookups": [
+      "missing",
+      "missing"
+    ],
+    "advertised": [
+      true,
+      true
+    ],
+    "unreachable": true
+  },
+  {
+    "id": "physical-io-refusal",
+    "lookups": [
+      "error",
+      "error"
+    ],
+    "advertised": [
+      false,
+      false
+    ],
+    "unreachable": true
+  },
+  {
+    "id": "symlink-reserve",
+    "lookups": [
+      "foreign",
+      "foreign"
+    ],
+    "advertised": [
+      true,
+      true
+    ],
+    "unreachable": true
+  }
+]

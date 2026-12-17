@@ -1,0 +1,53 @@
+{
+  "owner": "hub/office/xlsx",
+  "alternate": {
+    "pluginId": "stdio-office",
+    "packageId": "semio:stdio-office",
+    "packageName": "office-xlsx",
+    "cratePath": "hub/office/xlsx/📦️packages/🦀️rust"
+  },
+  "standard": {
+    "pluginId": "stdio",
+    "packageId": "semio:stdio",
+    "packageName": "stdio-component",
+    "cratePath": "hub/stdio/🧩️component/📦️packages/🦀️rust"
+  },
+  "cases": [
+    {
+      "name": "standard component",
+      "target": "standard",
+      "changes": {},
+      "root": "/cut/hub/stdio"
+    },
+    {
+      "name": "matched alternate",
+      "target": "alternate",
+      "changes": {},
+      "root": "/cut/hub/office/xlsx"
+    },
+    {
+      "name": "forged alternate package",
+      "target": "alternate",
+      "changes": {
+        "packageName": "office-native"
+      },
+      "root": null
+    },
+    {
+      "name": "forged component identity",
+      "target": "alternate",
+      "changes": {
+        "packageId": "semio:other"
+      },
+      "root": null
+    },
+    {
+      "name": "forged alternate manifest directory",
+      "target": "alternate",
+      "changes": {
+        "cratePath": "hub/fake/📦️packages/🦀️rust"
+      },
+      "root": null
+    }
+  ]
+}

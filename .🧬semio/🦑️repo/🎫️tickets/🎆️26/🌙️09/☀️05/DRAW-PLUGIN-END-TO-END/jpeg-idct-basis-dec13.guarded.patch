@@ -1,0 +1,25 @@
+--- a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs
+@@ -152,10 +152,20 @@
+   if self.scan_component==0&&self.sub_block==0&&self.restart_interval>0&&self.restart_units==self.restart_interval{self.bits=0;self.bit_count=0;if self.byte()?!=255||self.byte()?!=208+self.restart_index{return Err(content("Invalid JPEG restart marker sequence"));}self.restart_index=(self.restart_index+1)%8;self.restart_units=0;self.eob_run=0;for c in &mut self.components[..self.component_count]{c.predictor=0;}return Ok(());}
+   let index=self.scan[self.scan_component];let c=&self.components[index];let block=if self.scan_count==1{self.unit/c.actual_cols*c.cols+self.unit%c.actual_cols}else{(self.unit/self.mcus_x*c.v+self.sub_block/c.h)*c.cols+self.unit%self.mcus_x*c.h+self.sub_block%c.h};let block_count=if self.scan_count==1{1}else{c.h*c.v};self.decode_block(index,block)?;self.blocks+=1;self.sub_block+=1;if self.sub_block==block_count{self.sub_block=0;self.scan_component+=1;if self.scan_component==self.scan_count{self.scan_component=0;self.unit+=1;self.restart_units+=1;}}Ok(())
+  }
++ const JPEG_IDCT_COS: [[f64;8];8] = [
++ [1.0,0.9807852804032304,0.9238795325112867,0.8314696123025452,0.7071067811865476,0.5555702330196023,0.38268343236508984,0.19509032201612833],
++ [1.0,0.8314696123025452,0.38268343236508984,-0.1950903220161282,-0.7071067811865475,-0.9807852804032304,-0.9238795325112868,-0.5555702330196022],
++ [1.0,0.5555702330196023,-0.3826834323650897,-0.9807852804032304,-0.7071067811865477,0.1950903220161283,0.9238795325112865,0.8314696123025455],
++ [1.0,0.19509032201612833,-0.9238795325112867,-0.5555702330196022,0.7071067811865474,0.8314696123025455,-0.3826834323650899,-0.9807852804032307],
++ [1.0,-0.1950903220161282,-0.9238795325112868,0.5555702330196018,0.7071067811865477,-0.8314696123025451,-0.38268343236509056,0.9807852804032304],
++ [1.0,-0.555570233019602,-0.38268343236509034,0.9807852804032304,-0.7071067811865467,-0.19509032201612803,0.9238795325112867,-0.831469612302545],
++ [1.0,-0.8314696123025453,0.38268343236509,0.19509032201612878,-0.7071067811865472,0.9807852804032307,-0.9238795325112864,0.5555702330196015],
++ [1.0,-0.9807852804032304,0.9238795325112865,-0.8314696123025451,0.7071067811865466,-0.5555702330196015,0.38268343236508956,-0.19509032201612858],
++];
+  fn transform_step(&mut self)->Result<u64,JpegDecodeError>{
+   if self.transform_component==self.component_count{self.phase="pixels";return Ok(1);}let c=&mut self.components[self.transform_component];if c.bands[0]==-1{return Err(content("JPEG component missing DC scan"));}let coeff=&c.coefficients[self.transform_block];let q=&self.quant[c.quant];for z in 0..64{self.natural[ZIGZAG[z]]=f64::from(coeff[ZIGZAG[z]])*f64::from(q[z]);}
+-  for y in 0..8{for x in 0..8{let mut value=0.;for u in 0..8{value+=if u==0{std::f64::consts::FRAC_1_SQRT_2}else{1.}*self.natural[y*8+u]*((2*x+1)as f64*u as f64*std::f64::consts::PI/16.).cos();}self.temporary[y*8+x]=value/2.;}}
+-  let bx=self.transform_block%c.cols*8;let by=self.transform_block/c.cols*8;let stride=c.cols*8;for y in 0..8{for x in 0..8{let mut value=0.;for u in 0..8{value+=if u==0{std::f64::consts::FRAC_1_SQRT_2}else{1.}*self.temporary[u*8+x]*((2*y+1)as f64*u as f64*std::f64::consts::PI/16.).cos();}c.samples[(by+y)*stride+bx+x]=(value/2.+128.).round().clamp(0.,255.)as u8;}}
++  for y in 0..8{for x in 0..8{let mut value=0.;for u in 0..8{value+=if u==0{std::f64::consts::FRAC_1_SQRT_2}else{1.}*self.natural[y*8+u]*Self::JPEG_IDCT_COS[x][u];}self.temporary[y*8+x]=value/2.;}}
++  let bx=self.transform_block%c.cols*8;let by=self.transform_block/c.cols*8;let stride=c.cols*8;for y in 0..8{for x in 0..8{let mut value=0.;for u in 0..8{value+=if u==0{std::f64::consts::FRAC_1_SQRT_2}else{1.}*self.temporary[u*8+x]*Self::JPEG_IDCT_COS[y][u];}c.samples[(by+y)*stride+bx+x]=(value/2.+128.).round().clamp(0.,255.)as u8;}}
+   self.transform_block+=1;if self.transform_block==c.cols*c.rows{self.transform_block=0;self.transform_component+=1;}Ok(64)
+  }
+  fn pixel_step(&mut self){

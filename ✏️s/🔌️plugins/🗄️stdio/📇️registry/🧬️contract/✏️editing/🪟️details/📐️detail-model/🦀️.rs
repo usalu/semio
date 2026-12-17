@@ -49,6 +49,10 @@ pub trait SnapshotDetailsProvider {
     fn value(&self, path: &[SnapshotDetailPathSegment]) -> Option<SnapshotDetailValue>;
     fn child_count(&self, path: &[SnapshotDetailPathSegment]) -> usize;
     fn object_key(&self, path: &[SnapshotDetailPathSegment], index: usize) -> Option<String>;
+    /// 🔑️ Returns the virtual object-member address and current key of a schema-keyed collection item.
+    fn keyed_rename(&self, _path: &[SnapshotDetailPathSegment]) -> Option<(String, String)> {
+        None
+    }
     fn has_source(&self) -> bool {
         false
     }

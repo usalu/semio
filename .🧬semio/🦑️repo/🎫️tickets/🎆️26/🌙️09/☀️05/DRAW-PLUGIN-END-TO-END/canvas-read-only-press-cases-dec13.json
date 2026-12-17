@@ -1,0 +1,13 @@
+[
+  ["transformMove","canvas","primary",1,"owned","none",false,true,false,true,1,1],
+  ["select","canvas","primary",1,"owned","none",false,true,false,false,1,0],
+  ["transformMove","canvas","secondary",1,"owned","none",false,true,false,false,0,0],
+  ["transformMove","ink","primary",1,"owned","none",false,true,false,false,0,0],
+  ["transformMove","canvas","primary",1,"owned","none",false,false,false,false,0,0],
+  ["transformMove","canvas","primary",2,"owned","none",false,true,false,false,1,1],
+  ["transformMove","canvas","primary",1,"unowned","none",false,true,false,false,1,1],
+  ["transformMove","canvas","primary",1,"owned","none",true,true,false,false,1,1],
+  ["transformMove","canvas","primary",1,"owned","tree",false,true,false,false,1,1],
+  ["transformMove","canvas","primary",1,"owned","surface",false,true,false,false,1,1],
+  ["transformMove","canvas","primary",1,"owned","none",false,true,true,false,1,1]
+]

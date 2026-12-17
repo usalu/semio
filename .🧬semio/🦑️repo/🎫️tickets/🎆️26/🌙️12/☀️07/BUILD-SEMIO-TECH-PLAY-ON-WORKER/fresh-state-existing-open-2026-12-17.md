@@ -1,0 +1,5 @@
+# Fresh State Existing-Open Refusal
+
+The directory-partition backend currently binds `openExisting` to an unconditional rejection, `Existing partition recovery unavailable on this host`. The fixed directory owner separately exports `openExistingNativeFixedPlatformV1`, with a fixture that distinguishes a genuinely existing partition from an absent one. Provisioning a virgin state cannot make the rejecting port succeed.
+
+The ordinary platform `open` and existing-only read are separate custody operations: the latter holds and rechecks an already published partition and journal without creating it. Substituting the ordinary creator, precreating files manually, or fabricating a journal would bypass that distinction. The narrow supported path is to reconcile the backend port with its authored existing-only owner and let normal installer operations provision and reopen their own partitions. A normal absent-partition result still needs handling by its actual caller; this inspection did not establish the exact caller state of the reported run. No build, provisioning or state operation was performed.

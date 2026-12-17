@@ -3,7 +3,8 @@ import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import {ownProcessIdentityV1, parsePosixProcessStartV1, processPidExistsV1} from "../🔖️identity/🟦️.ts";
 import { stopRegisteredV1 } from "./🧹️reaper/🟦️.ts";
-import { killJournalNotesV1, recordKillV1 } from "../🎛️owned-execution/🪦️death-note/🟦️.ts";
+import { deliverGuardedSignalV1 } from "./🚦️guard/🟦️.ts";
+import { recordKillV1 } from "../🎛️owned-execution/🪦️death-note/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 
 /** 📐️ The declared grace of a termination.
@@ -33,16 +34,16 @@ export function terminateOwnedProcessTree(rootPid: number, host: TerminationHost
     let status: number | null = null;
     try { host.record?.({ pid: rootPid }, "SIGKILL"); } catch {}
     try { status = (host.spawnSync ?? spawnSync)("taskkill", ["/pid", String(rootPid), "/T", "/F"], { stdio: "ignore", windowsHide: true }).status; } catch {}
-    if (status !== 0 && status !== 128) try { process.kill(rootPid, "SIGKILL"); } catch {}
+    if (status !== 0 && status !== 128) deliverGuardedSignalV1(rootPid, "SIGKILL", "owned termination of the root");
     stopRegisteredV1(rootPid);
     return;
   }
   const owned = ownedRowsV1(rootPid, host.rootStartMs, host.table);
   if (owned === undefined) {
     if (host.rootStartMs !== undefined && host.rootStartMs > 0) return;
-    try { process.kill(-rootPid, "SIGKILL"); } catch {}
+    deliverGuardedSignalV1(0 - rootPid, "SIGKILL", "owned termination without a table");
     try { host.record?.({ pid: rootPid }, "SIGKILL"); } catch {}
-    try { process.kill(rootPid, "SIGKILL"); } catch {}
+    deliverGuardedSignalV1(rootPid, "SIGKILL", "owned termination without a table");
     return;
   }
   signalOwnedRowsV1(owned, "SIGKILL", host.record, host.table);
@@ -106,11 +107,11 @@ function signalOwnedRowsV1(owned: OwnedProcessRow[], signal: "SIGINT" | "SIGTERM
     }
     for (const [group] of [...groups].sort((left, right) => right[1] - left[1])) {
       if (fresh.some((other) => other.group === group && !members.has(other.pid))) continue;
-      try { process.kill(-group, signal); } catch {}
+      deliverGuardedSignalV1(0 - group, signal, "owned termination of a verified group");
     }
   }
   for (const row of [...verified].sort((left, right) => right.depth - left.depth)) {
-    try { process.kill(row.pid, signal); } catch {}
+    deliverGuardedSignalV1(row.pid, signal, "owned termination of a verified process");
   }
 }
 
@@ -150,11 +151,10 @@ export function ownedKillRecorderV1(label: string, reason: () => string, write: 
   return (row, signal) => { store({ reason: reason(), target: row.pid, signal }); write(ownedKillRecordLineV1({ pid: row.pid, signal, killer: process.pid, label, reason: reason(), startMs: row.startMs, killerStartMs: ownProcessIdentityV1().startMs })); };
 }
 
-/** 📨️ Sends `signal` to `pid` (a negative pid is a process group) after noting who sends it, to whom and why in the shared kill journal that the death note and `repo capacity status` read (`SIGCONT`, which undoes a noted `SIGSTOP`, is not noted). A pid that is gone is not an error; answers whether the signal was delivered.
+/** 📨️ Sends `signal` to `pid` (a negative pid is a process group) through the signal guard, which refuses the reserved ids (0, 1, -1) and the process groups of the sender's own ancestry, notes who sends it, to whom and why in the shared kill journal that the death note and `repo capacity status` read (`SIGCONT`, which undoes a noted `SIGSTOP`, is not noted) and reports a refusal in English and German. A pid that is gone is not an error; answers whether the signal was delivered.
  * @see ../🎛️owned-execution/🪦️death-note/🟦️.ts */
-export function sendRecordedSignalV1(pid: number, signal: NodeJS.Signals, reason: string, store: typeof recordKillV1 = recordKillV1, send: (pid: number, signal: NodeJS.Signals) => void = (target, name) => { process.kill(target, name); }): boolean {
-  if (killJournalNotesV1(signal)) try { store({ reason, target: pid, signal }); } catch {}
-  try { send(pid, signal); return true; } catch { return false; }
+export function sendRecordedSignalV1(pid: number, signal: NodeJS.Signals, reason: string, store: typeof recordKillV1 = recordKillV1, send?: (pid: number, signal: NodeJS.Signals) => void): boolean {
+  return deliverGuardedSignalV1(pid, signal, reason, { journal: (entry) => { store(entry); }, ...send === undefined ? {} : { send } });
 }
 
 /** 🕊️ The signal and grace options, the wait, whether a pid lives, and the platform ports used by graceful termination. */

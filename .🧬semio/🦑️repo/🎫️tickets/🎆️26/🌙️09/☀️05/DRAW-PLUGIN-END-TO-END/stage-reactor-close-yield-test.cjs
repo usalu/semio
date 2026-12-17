@@ -1,0 +1,10 @@
+const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
+const ticket=__dirname,source='🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧪️tests/🔬️reconcile-budget/🦀️.rs';
+const original=fs.readFileSync(source,'utf8'),anchor='/// 🌍️ A world-3d scene the size the puzzle 3d editor publishes';
+if(original.split(anchor).length!==2)throw Error('test insertion anchor changed');
+let law=fs.readFileSync(path.join(ticket,'reactor-marked-close-native-law.rs'),'utf8');
+law=law.replace('fn real_reactor_close_yields_to_marked_request_owner() {','fn real_reactor_close_yields_to_marked_request_owner() {\n    use semio_framework::{MediaType,MediaClass,MediaForm};\n    use semio_plugin_actor_host::Host;').replaceAll('fixture::OriginalFixtureCaller','semio_plugin_testing_laws::OriginalFixtureCaller');
+const updated=original.replace(anchor,law+'\n'+anchor),dir=path.join(ticket,'🗑️generated','reactor-close-yield-test');fs.mkdirSync(dir,{recursive:true});
+const a=path.join(dir,'before'),b=path.join(dir,'after');fs.writeFileSync(a,original);fs.writeFileSync(b,updated);
+const diff=cp.spawnSync('diff',['-u','--label','a/'+source,'--label','b/'+source,a,b],{encoding:'utf8'});if(diff.status!==1)throw Error(diff.stderr||'unchanged');
+fs.writeFileSync(path.join(ticket,'reactor-request-close-yield-test.DRAFT.patch'),diff.stdout);console.log('Real reactor liveness regression staged for its existing suite.');

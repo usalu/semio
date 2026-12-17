@@ -17,4 +17,10 @@ test("PDF native JSON converts only at IO and canonical guards require owned wor
  expect(fn.kind).toBe("exponential");if(fn.kind==="exponential")expect(fn.n.bits).toBe(word(fixture.word.number));
  const native={$defs:pdfNativeSchema.$defs,$ref:"#/$defs/PdfFunction"};expect(oracle.compile(native)(fixture.pdf.function)).toBe(true);
 });
+test("PDF native byte schemas distinguish encoded wire from owned arrays",()=>{
+ const id=oracle.compile(pdfNativeSchema.properties.documentId);
+ expect(id(["AP8=",""])).toBe(true);expect(id([[0,255],[]])).toBe(false);
+ const body=oracle.compile({$defs:pdfNativeSchema.$defs,$ref:"#/$defs/PdfImageBody"});
+ expect(body({kind:"samples",packed:"AP8q"})).toBe(true);expect(body({kind:"samples",packed:[0,255,42]})).toBe(false);
+});
 afterAll(()=>{});

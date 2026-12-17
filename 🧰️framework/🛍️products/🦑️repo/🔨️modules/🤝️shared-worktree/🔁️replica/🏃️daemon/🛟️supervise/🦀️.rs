@@ -19,7 +19,7 @@ static MESSAGES: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value
 pub const MODULE: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree";
 
 fn notice(event: &str, key: &str, variables: &[(&str, String)]) -> Value {
-    let say = |language: &str| { let mut text = MESSAGES[key][language].as_str().unwrap_or_else(|| panic!("supervise message {key}")).to_owned(); for (name, value) in variables { text = text.replace(&format!("{{{name}}}"), value); } text };
+    let say = |language: &str| { let shown: Vec<(&str, &str)> = variables.iter().map(|(name, value)| (*name, value.as_str())).collect(); semio_framework_runtime_language::render(MESSAGES[key][language].as_str(), key, &shown) };
     json!({"version": 1, "event": event, "en": say("en"), "de": say("de")})
 }
 
@@ -152,6 +152,8 @@ pub struct Supervision {
     restarting: bool,
     managed: bool,
     sidecars: Option<Sidecars>,
+    group: String,
+    sidecars_at: u64,
     attester_ready: bool,
     health_at: Option<u64>,
     publishing: Option<Receiver<()>>,
@@ -170,26 +172,32 @@ pub struct Supervision {
 
 fn exe_stat(exe: &Path) -> Option<(u64, SystemTime)> { fs::metadata(exe).ok().and_then(|info| Some((info.len(), info.modified().ok()?))) }
 
+/// 🧷️ The sidecars of the daemon from the topology of `worktree`, `None` while that topology cannot be read or parsed or no script runtime is found (a worktree still catching up holds an older topology).
+fn load_sidecars(config: &Config, worktree: &Path, store: &Path, origin: &str, group: &str) -> Option<Sidecars> {
+    let topology: Value = serde_json::from_str(&fs::read_to_string(MODULE.split('/').fold(worktree.to_owned(), |base, part| base.join(part)).join("🗺️topology").join("🔣️.json")).ok()?).ok()?;
+    let settings = SidecarSettings::from_json(&topology["sidecars"]).ok()?;
+    let environment = |name: &str| std::env::var(name).ok();
+    let runtime = config.runtime.clone().or_else(|| js_runtime::runtime(&environment))?;
+    let facts = Facts { worktree: worktree.to_owned(), store: store.to_owned(), origin: origin.to_owned(), group: group.to_owned(), platform: platform().to_owned() };
+    Some(Sidecars::new(settings, facts, runtime, std::env::var("SEMIO_FLEET_SIDECARS").ok(), std::env::vars().collect()))
+}
+
+/// ⏲️ How long a daemon without sidecars waits before it reads the topology of its worktree again.
+const SIDECARS_RETRY_MILLISECONDS: u64 = 60_000;
+
 impl Supervision {
     /// 🛟️ Starts the supervision of the code `started` (the digest `probe` reports for the running executable) at `now`.
     pub fn open(config: Config, worktree: &Path, store: &Path, origin: &str, group: &str, started: &str, probe: Probe, now: u64) -> Self {
         let exe = config.exe.clone().or_else(|| std::env::current_exe().ok()).unwrap_or_default();
         let managed = config.entry.as_ref().is_some_and(|directory| semio_framework_replica_native::is_installed(directory, &exe));
-        let sidecars = (|| {
-            let topology: Value = serde_json::from_str(&fs::read_to_string(MODULE.split('/').fold(worktree.to_owned(), |base, part| base.join(part)).join("🗺️topology").join("🔣️.json")).ok()?).ok()?;
-            let settings = SidecarSettings::from_json(&topology["sidecars"]).ok()?;
-            let environment = |name: &str| std::env::var(name).ok();
-            let runtime = config.runtime.clone().or_else(|| js_runtime::runtime(&environment))?;
-            let facts = Facts { worktree: worktree.to_owned(), store: store.to_owned(), origin: origin.to_owned(), group: group.to_owned(), platform: platform().to_owned() };
-            Some(Sidecars::new(settings, facts, runtime, std::env::var("SEMIO_FLEET_SIDECARS").ok(), std::env::vars().collect()))
-        })();
+        let sidecars = load_sidecars(&config, worktree, store, origin, group);
         let state = config.entry.as_ref().map(|directory| {
             let version = entry::read_manifest(directory).and_then(|manifest| manifest["bootVersion"].as_u64()).unwrap_or(1);
             let mut state = entry::StateFile::start(directory, u64::from(std::process::id()), now, version, now);
             state.set(&[("phase", json!("running")), ("source", json!("worktree")), ("digest", json!(started)), ("base", json!(worktree.to_string_lossy()))], now);
             state
         });
-        Self { watch: Watch::new(config.rule, origin, started, now), config, worktree: worktree.to_owned(), store: store.to_owned(), origin: origin.to_owned(), started: started.to_owned(), boot_ms: now, stat: exe_stat(&exe), exe, probe, hashing: None, observed: None, checking: None, attempts: HashMap::new(), beat_at: now, restarting: false, managed, sidecars, attester_ready: false, health_at: None, publishing: None, state, sealed: false, sealing: None, published: false, entry_at: now, maintaining: None, sharing: None, share_at: now, seal_at: 0, upgrading: None, native_at: now }
+        Self { watch: Watch::new(config.rule, origin, started, now), config, worktree: worktree.to_owned(), store: store.to_owned(), origin: origin.to_owned(), started: started.to_owned(), boot_ms: now, stat: exe_stat(&exe), exe, probe, hashing: None, observed: None, checking: None, attempts: HashMap::new(), beat_at: now, restarting: false, managed, sidecars, group: group.to_owned(), sidecars_at: now, attester_ready: false, health_at: None, publishing: None, state, sealed: false, sealing: None, published: false, entry_at: now, maintaining: None, sharing: None, share_at: now, seal_at: 0, upgrading: None, native_at: now }
     }
 
     /// 🔁️ Whether the daemon asked to be restarted for new code.
@@ -270,6 +278,7 @@ impl Supervision {
     /// ⏱️ One round of the loop: `healthy` tells the store answers, `retirement` whether the origin is retired by record (`onRetired: run` and `execute-only` children start), held (sync off or the retirement not read yet: only `run` children start) or not retired, `busy` that the daemon has work. Never blocks.
     pub fn tick(&mut self, now: u64, healthy: bool, retirement: Retirement, busy: bool, emit: &mut dyn FnMut(Value)) {
         let retired = retirement != Retirement::None;
+        if self.sidecars.is_none() && now.saturating_sub(self.sidecars_at) >= SIDECARS_RETRY_MILLISECONDS { self.sidecars_at = now; self.sidecars = load_sidecars(&self.config, &self.worktree, &self.store, &self.origin, &self.group); }
         self.publish_health(now, healthy, retired);
         if gate_open(self.attester_ready, self.boot_ms, now, sidecar_protocol("bootGraceMilliseconds")) { if let Some(sidecars) = &mut self.sidecars { sidecars.tick(healthy, retirement); } }
         if let Some(hashing) = &self.hashing { if let Ok(digest) = hashing.try_recv() { self.observed = Some(digest); self.hashing = None; } }

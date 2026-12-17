@@ -1,0 +1,3 @@
+# Fleet persistent storage backing
+
+The fleet readiness query at about 01:05 CET reported m17 and m20 failing to read `.cache/b/l/fixed.dir`, reference `f5e7d518`. The current persistent-state reader requires its committed parent charge and binding receipt before it compares backing identity, allocation size and link count. The local workspace has the sibling receipt and mount directory, with no ordinary file at the expected backing path. The current reader does not treat an empty placeholder as a replacement. No repository-owned targeted repair or successful remote dispatch was identified. The official PDF compiler continued in its existing local lane.

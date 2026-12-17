@@ -42,9 +42,6 @@
    "linuxCpuWeight": 1000,
    "linuxIoWeight": 1000,
    "buildNice": 10
-  },
-  "signature": {
-   "requiredFromMs": 1797465600000
   }
  },
  "cause": [
@@ -661,7 +658,6 @@
     "signed": true,
     "verified": true
    },
-   "nowMs": 1797500000000,
    "expected": true
   },
   {
@@ -670,25 +666,22 @@
     "signed": true,
     "verified": false
    },
-   "nowMs": 1797000000000,
    "expected": false
   },
   {
-   "name": "unsigned before the cut-over",
+   "name": "unsigned",
    "facts": {
     "signed": false,
     "verified": false
    },
-   "nowMs": 1797400000000,
-   "expected": true
+   "expected": false
   },
   {
-   "name": "unsigned after the cut-over",
+   "name": "unsigned but claimed verified",
    "facts": {
     "signed": false,
-    "verified": false
+    "verified": true
    },
-   "nowMs": 1797500000000,
    "expected": false
   }
  ],
@@ -696,27 +689,27 @@
   {
    "name": "nothing missing",
    "wanted": [
-    "🛡️detach/🟨️.mjs",
+    "💽️statfs/🟨️.mjs",
     "🧩️gate-closure/🟨️.mjs"
    ],
    "present": [
-    "🛡️detach/🟨️.mjs",
+    "💽️statfs/🟨️.mjs",
     "🧩️gate-closure/🟨️.mjs",
     "x"
    ],
    "expected": []
   },
   {
-   "name": "the detach companion is missing (m13)",
+   "name": "the statfs companion is missing (m13)",
    "wanted": [
-    "🛡️detach/🟨️.mjs",
+    "💽️statfs/🟨️.mjs",
     "🧩️gate-closure/🟨️.mjs"
    ],
    "present": [
     "🧩️gate-closure/🟨️.mjs"
    ],
    "expected": [
-    "🛡️detach/🟨️.mjs"
+    "💽️statfs/🟨️.mjs"
    ]
   }
  ],

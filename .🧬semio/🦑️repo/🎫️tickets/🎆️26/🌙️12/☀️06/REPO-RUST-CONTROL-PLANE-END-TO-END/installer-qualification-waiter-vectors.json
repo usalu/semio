@@ -1,0 +1,14 @@
+[
+  {"id":"bound-terminal-evidence","accepted":true},
+  {"id":"same-producer-witness","sameRun":true,"accepted":false},
+  {"id":"swapped-run-record","wrongRun":true,"accepted":false},
+  {"id":"producer-failed","producerState":"failed","producerExit":1,"accepted":false},
+  {"id":"producer-nonzero-finished","producerExit":2,"accepted":false},
+  {"id":"witness-cancelled","witnessState":"cancelled","witnessExit":130,"accepted":false},
+  {"id":"swapped-custody-producer","wrongCustodyProducer":true,"accepted":false},
+  {"id":"swapped-custody-source","wrongCustodySource":true,"accepted":false},
+  {"id":"swapped-evidence-producer","wrongEvidenceProducer":true,"accepted":false},
+  {"id":"modified-evidence","wrongEvidenceDigest":true,"accepted":false},
+  {"id":"swapped-release-source","wrongReleaseSource":true,"accepted":false},
+  {"id":"duplicate-custody-receipt","duplicate":true,"accepted":false}
+]

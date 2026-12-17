@@ -1,0 +1,5 @@
+id	frequency	elapsed	comparison	reference	expected
+complete	six months	eight months	record differs from visible deposits	log and survey	info
+matching	quarterly	one month	no discrepancy observed	log	info
+missing-comparison	quarterly	one month		log	unverified
+missing-reference	quarterly	one month	none		unverified

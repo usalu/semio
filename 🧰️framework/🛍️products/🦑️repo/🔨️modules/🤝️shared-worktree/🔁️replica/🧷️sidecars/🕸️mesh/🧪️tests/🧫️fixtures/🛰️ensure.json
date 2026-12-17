@@ -1,0 +1,521 @@
+{
+ "version": 1,
+ "gateVersion": [
+  {
+   "text": "export const meshGateVersionV1=11;",
+   "expected": 11
+  },
+  {
+   "text": "export const meshGateVersionV1=10;",
+   "expected": 10
+  },
+  {
+   "text": "// nothing",
+   "expected": 0
+  },
+  {
+   "text": "export const meshGateVersionV1=7;\nrest",
+   "expected": 7
+  },
+  {
+   "text": "export const meshGateVersionV1=x;",
+   "expected": 0
+  },
+  {
+   "text": "",
+   "expected": 0
+  }
+ ],
+ "decision": [
+  {
+   "name": "no machine facts",
+   "facts": {
+    "machine": false,
+    "listening": false,
+    "roster": false,
+    "installedVersion": 0,
+    "nowMs": 1797366000000,
+    "stamp": null
+   },
+   "expected": "unknown"
+  },
+  {
+   "name": "everything in place",
+   "facts": {
+    "machine": true,
+    "listening": true,
+    "roster": true,
+    "installedVersion": 11,
+    "nowMs": 1797366000000,
+    "stamp": null
+   },
+   "expected": "ready"
+  },
+  {
+   "name": "newer gate than the binary knows",
+   "facts": {
+    "machine": true,
+    "listening": true,
+    "roster": true,
+    "installedVersion": 12,
+    "nowMs": 1797366000000,
+    "stamp": null
+   },
+   "expected": "ready"
+  },
+  {
+   "name": "sshd not listening, never tried",
+   "facts": {
+    "machine": true,
+    "listening": false,
+    "roster": true,
+    "installedVersion": 11,
+    "nowMs": 1797366000000,
+    "stamp": null
+   },
+   "expected": "run"
+  },
+  {
+   "name": "no gate program at all",
+   "facts": {
+    "machine": true,
+    "listening": true,
+    "roster": true,
+    "installedVersion": 0,
+    "nowMs": 1797366000000,
+    "stamp": null
+   },
+   "expected": "run"
+  },
+  {
+   "name": "gate program older than the binary's",
+   "facts": {
+    "machine": true,
+    "listening": true,
+    "roster": true,
+    "installedVersion": 10,
+    "nowMs": 1797366000000,
+    "stamp": null
+   },
+   "expected": "run"
+  },
+  {
+   "name": "roster entry missing",
+   "facts": {
+    "machine": true,
+    "listening": true,
+    "roster": false,
+    "installedVersion": 11,
+    "nowMs": 1797366000000,
+    "stamp": null
+   },
+   "expected": "run"
+  },
+  {
+   "name": "tried 5 minutes ago",
+   "facts": {
+    "machine": true,
+    "listening": false,
+    "roster": false,
+    "installedVersion": 0,
+    "nowMs": 1797366000000,
+    "stamp": {
+     "atMs": 1797365700000,
+     "alive": false
+    }
+   },
+   "expected": "recent"
+  },
+  {
+   "name": "tried exactly one interval ago",
+   "facts": {
+    "machine": true,
+    "listening": false,
+    "roster": false,
+    "installedVersion": 0,
+    "nowMs": 1797366000000,
+    "stamp": {
+     "atMs": 1797365400000,
+     "alive": false
+    }
+   },
+   "expected": "run"
+  },
+  {
+   "name": "tried 11 minutes ago",
+   "facts": {
+    "machine": true,
+    "listening": false,
+    "roster": false,
+    "installedVersion": 0,
+    "nowMs": 1797366000000,
+    "stamp": {
+     "atMs": 1797365340000,
+     "alive": false
+    }
+   },
+   "expected": "run"
+  },
+  {
+   "name": "enrolment still alive after 2 minutes",
+   "facts": {
+    "machine": true,
+    "listening": false,
+    "roster": false,
+    "installedVersion": 0,
+    "nowMs": 1797366000000,
+    "stamp": {
+     "atMs": 1797365880000,
+     "alive": true
+    }
+   },
+   "expected": "running"
+  },
+  {
+   "name": "enrolment alive past the running bound",
+   "facts": {
+    "machine": true,
+    "listening": false,
+    "roster": false,
+    "installedVersion": 0,
+    "nowMs": 1797366000000,
+    "stamp": {
+     "atMs": 1797365100000,
+     "alive": true
+    }
+   },
+   "expected": "run"
+  },
+  {
+   "name": "stamp from the future is ignored",
+   "facts": {
+    "machine": true,
+    "listening": false,
+    "roster": false,
+    "installedVersion": 0,
+    "nowMs": 1797366000000,
+    "stamp": {
+     "atMs": 1797366005000,
+     "alive": false
+    }
+   },
+   "expected": "run"
+  },
+  {
+   "name": "ready wins over a recent stamp",
+   "facts": {
+    "machine": true,
+    "listening": true,
+    "roster": true,
+    "installedVersion": 11,
+    "nowMs": 1797366000000,
+    "stamp": {
+     "atMs": 1797365999000,
+     "alive": true
+    }
+   },
+   "expected": "ready"
+  }
+ ],
+ "pick": [
+  {
+   "name": "no candidates",
+   "candidates": [],
+   "expected": null
+  },
+  {
+   "name": "binary-only snapshot",
+   "candidates": [
+    {
+     "digest": "9999999999999999999999999999999999999999999999999999999999999999",
+     "createdMs": 700,
+     "files": []
+    }
+   ],
+   "expected": null
+  },
+  {
+   "name": "the newest sound snapshot wins",
+   "candidates": [
+    {
+     "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "createdMs": 100,
+     "files": [
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh//🧬️schema/🔣️.json",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader//🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "digest": "2222222222222222222222222222222222222222222222222222222222222222",
+     "createdMs": 200,
+     "files": [
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh//🧬️schema/🔣️.json",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader//🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "createdMs": 300,
+     "files": [
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh//🧬️schema/🔣️.json",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      {
+       "path": "🧰️framework/🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader//🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "expected": "2222222222222222222222222222222222222222222222222222222222222222"
+  },
+  {
+   "name": "a changed file disqualifies the newest",
+   "candidates": [
+    {
+     "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "createdMs": 100,
+     "files": [
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh//🧬️schema/🔣️.json",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader//🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "createdMs": 300,
+     "files": [
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh//🧬️schema/🔣️.json",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      {
+       "path": "🧰️framework/🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader//🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "expected": "1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  {
+   "name": "a missing file disqualifies",
+   "candidates": [
+    {
+     "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+     "createdMs": 400,
+     "files": [
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh//🧬️schema/🔣️.json",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader//🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": null
+      }
+     ]
+    },
+    {
+     "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "createdMs": 100,
+     "files": [
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh//🧬️schema/🔣️.json",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader//🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "expected": "1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  {
+   "name": "a snapshot without the program or the statfs reader is skipped",
+   "candidates": [
+    {
+     "digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+     "createdMs": 500,
+     "files": [
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh//🧬️schema/🔣️.json",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader//🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+     "createdMs": 600,
+     "files": [
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh//🧬️schema/🔣️.json",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "expected": null
+  },
+  {
+   "name": "a bad test file is outside the program",
+   "candidates": [
+    {
+     "digest": "8888888888888888888888888888888888888888888888888888888888888888",
+     "createdMs": 150,
+     "files": [
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh//🧬️schema/🔣️.json",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader//🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh//🧪️tests/🟦️.ts",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+     ]
+    }
+   ],
+   "expected": "8888888888888888888888888888888888888888888888888888888888888888"
+  },
+  {
+   "name": "equal times pick the smaller digest",
+   "candidates": [
+    {
+     "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "createdMs": 100,
+     "files": [
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh//🧬️schema/🔣️.json",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader//🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    },
+    {
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "createdMs": 100,
+     "files": [
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh//🧬️schema/🔣️.json",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+       "path": "🧰️framework/🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader//🟨️.mjs",
+       "sealed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ]
+    }
+   ],
+   "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+ ]
+}

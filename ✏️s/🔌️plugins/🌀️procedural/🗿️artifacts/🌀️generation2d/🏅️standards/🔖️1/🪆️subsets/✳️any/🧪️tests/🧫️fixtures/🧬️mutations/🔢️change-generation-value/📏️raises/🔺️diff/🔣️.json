@@ -1,0 +1,32 @@
+{
+  "schema": null,
+  "camera": null,
+  "widgets": null,
+  "synapses": null,
+  "layout": null,
+  "generations": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "gen-1",
+        "patch": {
+          "name": null,
+          "values": {
+            "added": [],
+            "removed": [],
+            "patched": [
+              {
+                "questionId": "height",
+                "value": 4.5
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "selectedGeneration": null,
+  "previewText": null
+}

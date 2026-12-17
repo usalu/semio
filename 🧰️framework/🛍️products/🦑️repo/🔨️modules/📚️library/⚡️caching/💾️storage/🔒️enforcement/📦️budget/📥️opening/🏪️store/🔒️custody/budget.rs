@@ -41,6 +41,23 @@ impl ProductsObservation<'_> {
         Ok((root.join(relative), entries, records.checked_add(blobs).ok_or(GraphReservationError::Invalid)?))
     }
 
+    /// 🧾️ Reads one bounded action record under the original Products leases.
+    pub fn task_cache_entry(&self, relative: &str, key: &str, maximum: u64,
+        cancelled: &dyn Fn() -> bool) -> Result<(std::path::PathBuf, Option<Vec<u8>>), GraphReservationError> {
+        if key.len() != 64 || !key.bytes().all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f')) {
+            return Err(GraphReservationError::Invalid);
+        }
+        self.recheck(cancelled)?;
+        let root = self.0.admitted_root();
+        let workspace = Workspace::new(root).map_err(observation_error)?;
+        let path = format!("{relative}/ac/{}/{key}.json", &key[..2]);
+        let entry = workspace.entry_facts(&path, cancelled).ok().flatten()
+            .filter(|facts| !facts.directory && facts.byte_length() <= maximum)
+            .and_then(|facts| read_charge_record(&workspace, &path, maximum, &facts, cancelled).ok());
+        self.recheck(cancelled)?;
+        Ok((root.join(relative), entry))
+    }
+
     /// 🔁️ Rechecks the original physical image and receipt under the live read leases.
     pub fn recheck(&self, cancelled: &dyn Fn() -> bool) -> Result<(), GraphReservationError> { self.0.recheck(cancelled) }
 }
@@ -89,7 +106,7 @@ pub fn observe_settled_repository_products<R>(budget_root: &Path, backend: Graph
 
 /// 🔒️ Whether a read of one charge needs the published image of a partition: the charged partition and the essential images, never an unrelated partition whose image this machine lacks.
 pub(crate) fn needs_image(id: &str, charge: Charge) -> bool {
-    RepositoryBudget::essential_images().any(|essential| essential == id) || id == match charge { Charge::Graph => "graph", Charge::Diagnostics => "diagnostics", Charge::Products => "products" }
+    RepositoryBudget::essential_partitions().any(|essential| essential == id) || id == match charge { Charge::Graph => "graph", Charge::Diagnostics => "diagnostics", Charge::Products => "products" }
 }
 
 pub(crate) fn read_repository_charge<R>(budget_root: &Path, backend: GraphStoreBackend, deadline: Instant,
@@ -102,7 +119,7 @@ pub(crate) fn read_repository_charge<R>(budget_root: &Path, backend: GraphStoreB
     let root = directory.root_identity().map_err(observation_error)?;
     let mut capacities = BTreeMap::new();
     let mut records = Vec::new();
-    for (id, partition) in RepositoryBudget::image_directories() {
+    for (id, partition) in RepositoryBudget::partition_directories() {
         let path = format!("{}/image.json", partition.strip_prefix(".cache/b/").ok_or(Invalid)?);
         progress(&path);
         let Some(facts) = directory.entry_facts(&path, &cancelled).map_err(observation_error)? else {
@@ -117,7 +134,7 @@ pub(crate) fn read_repository_charge<R>(budget_root: &Path, backend: GraphStoreB
         capacities.insert(id.to_owned(), receipt["maximumPhysicalBytes"].as_u64().ok_or(Invalid)?);
         records.push((path, facts));
     }
-    let budget = RepositoryBudget::for_existing_images(&capacities, &cancelled)
+    let budget = RepositoryBudget::for_existing_partitions(&capacities, &cancelled)
         .map_err(|error| match error { BudgetError::Invalid => Invalid, BudgetError::Cancelled => Cancelled })?;
     let result = crate::request::read_budgeted_repository_charge(&budget, charge, journal, budget_root, backend, deadline, &cancelled, progress, settled_boot, body)?;
     for (path, facts) in records {

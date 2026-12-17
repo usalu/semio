@@ -33,10 +33,14 @@ pub(super) fn terminator(host: &Path, pid: u32, since: u64) -> Option<(Value, Va
     Some((terminator, alarm["text"].clone()))
 }
 
+fn detail(words: &Value, language: &str, trigger: &str) -> String {
+    words[language].as_str().map_or_else(|| { semio_framework_runtime_language::report("unknown-key", "run.warden-trigger"); semio_framework_runtime_language::fallback("run.warden-trigger", &[("trigger", trigger)]) }, str::to_owned)
+}
+
 /// 🗣️ The note in English, then German: the process, its usage, its grant and the pressure policy that ended it.
 pub(super) fn note(run: &str, terminator: &Value, words: &Value) -> String {
     let messages = &SCHEMA["definitions"]["Messages"]["const"]["messages"]["run.warden-cancelled"];
     let shown = |key: &str| terminator[key].as_str().map_or_else(|| terminator[key].to_string(), str::to_owned);
     ["en", "de"].map(|language| ["kind", "owner", "pid", "megabytes", "reason", "trigger", "alarm"].iter()
-        .fold(text(&messages[language]).replace("{id}", run).replace("{grant}", &shown("grantMegabytes")).replace("{detail}", text(&words[language])), |line, key| line.replace(&format!("{{{key}}}"), &shown(key)))).join(" / ")
+        .fold(text(&messages[language]).replace("{id}", run).replace("{grant}", &shown("grantMegabytes")).replace("{detail}", &detail(words, language, &shown("trigger"))), |line, key| line.replace(&format!("{{{key}}}"), &shown(key)))).join(" / ")
 }

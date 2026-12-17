@@ -1,0 +1,27 @@
+[
+  {
+    "compressed": 6541,
+    "swap": 6895,
+    "expected": 13436
+  },
+  {
+    "compressed": null,
+    "swap": 152,
+    "expected": 152
+  },
+  {
+    "compressed": null,
+    "swap": null,
+    "expected": 0
+  },
+  {
+    "compressed": 12.6,
+    "swap": 4.6,
+    "expected": 18
+  },
+  {
+    "compressed": 12.4,
+    "swap": 4.4,
+    "expected": 16
+  }
+]

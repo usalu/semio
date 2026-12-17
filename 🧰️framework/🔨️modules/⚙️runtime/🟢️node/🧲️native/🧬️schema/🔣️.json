@@ -94,11 +94,22 @@
             "compiler": "SEMIO_RUSTC",
             "cargoHome": "CARGO_HOME",
             "provider": "SEMIO_RUNTIME_NATIVE_PROVIDER",
-            "linker": "SEMIO_RUNTIME_NATIVE_LINKER"
+            "linker": "SEMIO_RUNTIME_NATIVE_LINKER",
+            "repoOwner": "SEMIO_TOOL_REPO",
+            "repoBinary": "SEMIO_REPO_BINARY"
           }
         },
         "compiler": {
           "program": "rustc",
+          "registry": {
+            "launcher": "repo",
+            "arguments": [
+              "tools",
+              "exec",
+              "rustc",
+              "--"
+            ]
+          },
           "crateName": "semio_node_native",
           "arguments": [
             "--edition",

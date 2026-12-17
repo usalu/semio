@@ -2338,28 +2338,36 @@
         }
       },
       "500": {
-        "status": "unavailable",
+        "status": "authored",
         "denominator": 500,
-        "cause": "below-printable-feature",
-        "reason": {
-          "en": "At 1:500 the boiler is 0.88 mm by 1.64 mm on paper, well under the 3 mm a recognisable drawing needs, and its smallest drawn part, the control knobs of 10 mm, is 0.02 mm, below the 0.2 mm office-laser minimum feature; draw it at 1:200 or larger.",
-          "de": "Bei 1:500 ist der Kessel 0,88 mm mal 1,64 mm groß auf Papier, deutlich unter den 3 mm, die eine erkennbare Zeichnung braucht, und sein kleinstes gezeichnetes Teil, die Reglerknöpfe von 10 mm, misst 0,02 mm, unter dem Mindestmerkmal von 0,2 mm des Büro-Laserdrucks; bei 1:200 oder größer zeichnen."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.13, "detail": null, "texture": null, "glazing": null, "ground": 0.18},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "casing", "bone": "casing", "role": "body", "filled": true, "tone": 0.88, "material": "painted-steel", "regions": ["casing", "sight-glass", "burner", "flue-collar", "connections"], "z": 3, "kind": "poly", "points": [[-0.22, 0.05], [-0.17, 0.05], [-0.17, 0.0], [0.17, 0.0], [0.17, 0.05], [0.22, 0.05], [0.22, 0.77], [0.0625, 0.77], [0.0625, 0.82], [-0.0625, 0.82], [-0.0625, 0.77], [-0.22, 0.77]], "closed": true},
+            {"id": "panel", "bone": "casing", "role": "body", "filled": true, "tone": 0.35, "region": "controls", "material": "polycarbonate", "z": 3.1, "kind": "rect", "x": -0.2, "y": 0.065, "w": 0.4, "h": 0.145}
+          ],
+          "front": [
+            {"id": "casing", "bone": "casing", "role": "body", "filled": true, "tone": 0.88, "material": "painted-steel", "regions": ["casing", "sight-glass", "burner", "flue-collar", "connections"], "z": 3, "kind": "poly", "points": [[-0.15, 0.05], [0.05, 0.05], [0.05, 0.0], [0.09, 0.0], [0.09, 0.05], [0.175, 0.05], [0.175, 0.77], [0.1025, 0.77], [0.1025, 0.82], [-0.0225, 0.82], [-0.0225, 0.77], [-0.15, 0.77]], "closed": true},
+            {"id": "panel", "bone": "casing", "role": "body", "filled": true, "tone": 0.35, "region": "controls", "material": "polycarbonate", "z": 3.1, "kind": "rect", "x": -0.165, "y": 0.065, "w": 0.036, "h": 0.145}
+          ],
+          "plan": [
+            {"id": "casing", "bone": "casing", "role": "body", "filled": true, "tone": 0.88, "material": "painted-steel", "regions": ["casing", "sight-glass", "burner", "connections"], "z": 3, "kind": "rect", "x": -0.22, "y": -0.15, "w": 0.44, "h": 0.325},
+            {"id": "panel", "bone": "casing", "role": "body", "filled": true, "tone": 0.35, "region": "controls", "material": "polycarbonate", "z": 3.1, "kind": "rect", "x": -0.2, "y": -0.165, "w": 0.4, "h": 0.036},
+            {"id": "collar", "bone": "collar", "role": "body", "filled": true, "tone": 0.6, "region": "flue-collar", "material": "flue-pipe", "z": 3.5, "kind": "ellipse", "cx": 0, "cy": 0.04, "rx": 0.0625, "ry": 0.0625}
+          ]
         },
-        "limitingFeature": {
-          "en": "Control knobs of 10 mm",
-          "de": "Reglerknöpfe von 10 mm"
-        },
-        "limitingSizeM": 0.01,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
-          },
-          {
-            "kind": "scale",
-            "denominator": 100
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "A casing 0.88 mm wide and 1.64 mm tall in one outline with the flue collar on top and the pipe skirt below, and the dark control band across its foot. Front: the same outline 0.65 mm deep with the band as a strip on the face. Plan: the casing, the band strip at the face and the flue collar as a disc.", "de": "Ein Gehäuse von 0,88 mm Breite und 1,64 mm Höhe in einem Umriss mit dem Abgasstutzen oben und der Rohrschürze unten, quer über den Fuß das dunkle Bedienband. Vorderansicht: derselbe Umriss 0,65 mm tief mit dem Band als Streifen an der Front. Draufsicht: das Gehäuse, der Bandstreifen an der Front und der Abgasstutzen als Scheibe."},
+          "retained": {"en": "Casing 0.44 m by 0.72 m by 0.325 m, the 125 mm flue collar, the 0.34 m row of connections and the 145 mm control band.", "de": "Gehäuse 0,44 m mal 0,72 m mal 0,325 m, der 125-mm-Abgasstutzen, die 0,34 m breite Anschlussreihe und das 145 mm hohe Bedienband."},
+          "merged": {"en": "Casing, flue collar and connection stubs share one outline in both elevations; sight glass and burner lie in it.", "de": "Gehäuse, Abgasstutzen und Anschlussstutzen teilen in beiden Ansichten einen Umriss; Schauglas und Brenner liegen darin."},
+          "omitted": {"en": "Knobs, display, pressure gauge, sight glass, flame, the single pipes and the rounded corners.", "de": "Knöpfe, Anzeige, Manometer, Schauglas, Flamme, die einzelnen Rohre und die runden Ecken."},
+          "thinElements": {"en": "Collar and pipe skirt are 50 mm tall (0.1 mm) and belong to the casing outline; the control band is drawn 36 mm deep (0.07 mm) on the face in front view and plan, of which 16 mm stand proud.", "de": "Stutzen und Rohrschürze sind 50 mm hoch (0,1 mm) und gehören zum Gehäuseumriss; das Bedienband ist in Vorderansicht und Draufsicht 36 mm tief (0,07 mm) an der Front gezeichnet, davon stehen 16 mm vor."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Body pen 0.13 mm; casing light, control band dark, collar mid grey.", "de": "Körperstift 0,13 mm; Gehäuse hell, Bedienband dunkel, Stutzen mittelgrau."},
+          "overlays": {"en": "The casing carries casing, sight glass, burner, flue collar and connections (labelled merged); the band is the controls.", "de": "Das Gehäuse trägt Gehäuse, Schauglas, Brenner, Abgasstutzen und Anschlüsse (als zusammengefasst gekennzeichnet); das Band ist die Bedienung."}
+        }
       }
     },
     "symbols": [],

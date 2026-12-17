@@ -16,8 +16,8 @@ import type {ManagerDescriptorV1} from "../../../../../../../🚀️bootstrap/�
 const selectedRetirementSchema=materializeRepositoryDependencyRetirementSchemaV1(javascriptInstallSchemaV1.$defs.ManagerProtocol.manager.descriptor),retirementWireSchema={...selectedRetirementSchema,$defs:{...selectedRetirementSchema.$defs,SelectedRetirementSnapshot:javascriptInstallSchemaV1.$defs.SelectedRetirementSnapshot,SelectedRetirementResult:javascriptInstallSchemaV1.$defs.SelectedRetirementResult}},retirementProtocol=selectedRetirementSchema.$defs.Protocol.const;
 /** 🧩️ Resolves exact payload metadata names through the selected manager descriptor. */
 function materializeRepositoryDependencyRetirementSchemaV1(descriptor:ManagerDescriptorV1):typeof retirementSchema{return materializeSchemaV1(retirementSchema,schemaViewV1(descriptor)) as typeof retirementSchema;}
-interface Candidate{readonly prefix:string;readonly generation:string|null;readonly status:"active"|"inactive"|"unqualified"|"unready"|"retained-unready"|"unready-metadata";readonly receiptFingerprint:string|null;readonly rootStamp:string;readonly roles:readonly string[];readonly ownerReferences:readonly Readonly<{scope:string;generation:string}>[]}
-interface Plan{readonly artifact:JavascriptDependencySelectedRetirementCommandV1["artifact"];readonly current:Readonly<{sha256:string;scopes:readonly Readonly<{generation:string}>[]}>;readonly generations:Readonly<{names:readonly string[]}>;readonly candidates:readonly Candidate[]}
+interface Candidate{readonly prefix:string;readonly generation:string|null;readonly status:"active"|"protected"|"inactive"|"unqualified"|"unready"|"retained-unready"|"unready-metadata";readonly receiptFingerprint:string|null;readonly rootStamp:string;readonly roles:readonly string[];readonly ownerReferences:readonly Readonly<{scope:string;generation:string}>[]}
+interface Plan{readonly artifact:JavascriptDependencySelectedRetirementCommandV1["artifact"];readonly current:Readonly<{sha256:string;scopes:readonly Readonly<{generation:string}>[]}>;readonly generations:Readonly<{names:readonly string[]}>;readonly pins:readonly string[]|null;readonly candidates:readonly Candidate[]}
 interface Settlement{readonly selected:JavascriptDependencySelectedRetirementSnapshotV1;readonly retired:boolean;readonly operation:"observe"|"retire";readonly journalSha256:string;readonly journalBytes:number}
 
 /** 🔌️ The owner calls and the wait ports of the retirement driver, so that a store in any state can be rehearsed without the native owners. */
@@ -82,11 +82,11 @@ function readRepositoryDependencyRetirementPlanV1(value:unknown):Plan{
 
 /** 🌳️ Orders known obsolete references without treating graph metadata as deletion authority. */
 function selectRepositoryDependencyRetirementCandidateV1(plan:Plan):Candidate|null{
- const prefixes=new Set(plan.candidates.map(row=>row.prefix)),ready=plan.candidates.filter(row=>row.status==="active"||row.status==="inactive"),known=new Map(ready.map(row=>[row.generation!,row])),current=new Set(plan.current.scopes.map(row=>row.generation));
+ const prefixes=new Set(plan.candidates.map(row=>row.prefix)),ready=plan.candidates.filter(row=>row.status==="active"||row.status==="protected"||row.status==="inactive"),known=new Map(ready.map(row=>[row.generation!,row])),current=new Set(plan.current.scopes.map(row=>row.generation));
  if(prefixes.size!==plan.candidates.length||known.size!==ready.length||plan.generations.names.length!==prefixes.size||new Set(plan.generations.names).size!==prefixes.size||plan.generations.names.some(name=>!prefixes.has(name))||!current.size||current.size!==plan.current.scopes.length||[...current].some(generation=>!known.has(generation)))throw refuseCachingV1("invalid","storage.complete-unique-current-dependency-graph-required");
  const incoming=new Set<string>();
  for(const row of plan.candidates){
-  if(row.status!=="active"&&row.status!=="inactive"){
+  if(row.status!=="active"&&row.status!=="protected"&&row.status!=="inactive"){
    if(row.ownerReferences.length)throw refuseCachingV1("invalid","storage.never-ready-roles-cannot-issue-artifact-references");
    if(row.status==="retained-unready"||row.status==="unready-metadata"){
     if(!/^\.p[a-f0-9]{8}$/u.test(row.prefix))throw refuseCachingV1("invalid","storage.fixed-capsule-namespace-required");
@@ -99,15 +99,18 @@ function selectRepositoryDependencyRetirementCandidateV1(plan:Plan):Candidate|nu
    }
    continue;
   }
-  if(row.generation===null||row.generation.slice(0,20)!==row.prefix||row.receiptFingerprint===null||(row.status==="active")!==current.has(row.generation))throw refuseCachingV1("invalid","storage.exact-qualified-dependency-graph-status-required");
+  if(row.generation===null||row.generation.slice(0,20)!==row.prefix||row.receiptFingerprint===null||(row.status==="active")!==current.has(row.generation)||row.status!=="active"&&(row.status==="protected")!==(plan.pins===null||plan.pins.includes(row.prefix)))throw refuseCachingV1("invalid","storage.exact-qualified-dependency-graph-status-required");
   for(const reference of row.ownerReferences){
    if(row.status==="active"&&!current.has(reference.generation)||!known.has(reference.generation)&&(row.status!=="inactive"||prefixes.has(reference.generation.slice(0,20))))throw refuseCachingV1("invalid","storage.unknown-or-obsolete-live-dependency-reference-retained");
    incoming.add(reference.generation);
   }
  }
- const obsolete=plan.candidates.filter(row=>row.status!=="active");if(!obsolete.length)return null;
- const eligible=obsolete.filter(row=>row.status!=="inactive"||!incoming.has(row.generation!)).sort((left,right)=>left.prefix<right.prefix?-1:left.prefix>right.prefix?1:0);
- if(!eligible.length)throw refuseCachingV1("failed","storage.retained-obsolete-dependency-reference-cycle-requires-a");return eligible[0]!;
+ if(plan.pins===null)return null;
+ const protectedGenerations=new Set(ready.filter(row=>row.status==="protected").map(row=>row.generation!)),pending=[...protectedGenerations];
+ while(pending.length){const owner=known.get(pending.pop()!);for(const reference of owner?.ownerReferences??[])if(known.has(reference.generation)&&!protectedGenerations.has(reference.generation)){protectedGenerations.add(reference.generation);pending.push(reference.generation);}}
+ const obsolete=plan.candidates.filter(row=>row.status!=="active"&&row.status!=="protected");if(!obsolete.length)return null;
+ const eligible=obsolete.filter(row=>!plan.pins!.includes(row.prefix)&&(row.status!=="inactive"||!incoming.has(row.generation!))).sort((left,right)=>left.prefix<right.prefix?-1:left.prefix>right.prefix?1:0);
+ if(!eligible.length){if(obsolete.every(row=>plan.pins!.includes(row.prefix)||row.status==="inactive"&&protectedGenerations.has(row.generation!)))return null;throw refuseCachingV1("failed","storage.retained-obsolete-dependency-reference-cycle-requires-a");}return eligible[0]!;
 }
 
 /** 🎯️ Revalidates exact selected owner settlement DATA before constructing another real command. */

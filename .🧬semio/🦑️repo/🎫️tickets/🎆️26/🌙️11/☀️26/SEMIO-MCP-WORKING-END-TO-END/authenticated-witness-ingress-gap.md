@@ -1,0 +1,5 @@
+# Authenticated Witness Ingress Gap
+
+The browser reservation action dispatcher authenticates scope, surface, activation, instance, revision, and sequence, then constructs shard command ingress pages using only the command bytes. It neither transfers the `commitWitness` marker nor registers a witness receiver. The production reservation session and dispatcher do not refer to the witness receiver helper or witness capability negotiation, although helper tests assume those methods exist.
+
+The Rust manifest command custody currently passes `false` to `PluginApp`, and the plugin implementation rejects `true` because there is no authenticated native admission. Mounted publication supports witness demand but its production constructors use the default. A caller-supplied marker cannot safely be treated as native authority: implementing this path requires an authenticated, source-bound admission across the shard transport and guest custody, with exact cancellation and operation binding, before enabling mounted witness publication.

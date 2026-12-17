@@ -1,0 +1,71 @@
+{
+  "assets": {
+    "base": [
+      200,
+      20,
+      10,
+      255
+    ],
+    "hidden": [
+      20,
+      200,
+      10,
+      255
+    ],
+    "mask": [
+      255,
+      255,
+      255,
+      128
+    ],
+    "groupmask": [
+      255,
+      255,
+      255,
+      180
+    ],
+    "unused": [
+      2,
+      3,
+      4,
+      255
+    ]
+  },
+  "layers": [
+    {
+      "kind": "pixel",
+      "visible": true,
+      "imageKey": "base",
+      "mask": {
+        "enabled": true,
+        "imageKey": "mask"
+      }
+    },
+    {
+      "kind": "group",
+      "visible": false,
+      "mask": {
+        "enabled": false,
+        "imageKey": "groupmask"
+      },
+      "children": [
+        {
+          "kind": "pixel",
+          "visible": false,
+          "imageKey": "hidden"
+        }
+      ]
+    },
+    {
+      "kind": "adjustment",
+      "visible": true
+    }
+  ],
+  "expectedKeys": [
+    "base",
+    "groupmask",
+    "hidden",
+    "mask"
+  ],
+  "missingKey": "missing"
+}

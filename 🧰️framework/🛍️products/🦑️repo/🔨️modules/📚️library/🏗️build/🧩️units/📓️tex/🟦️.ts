@@ -9,7 +9,7 @@ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const rules = texSchema.definitions.Rules.const;
 const compilerArguments = (source: string, output: string): string[] =>
-  [rules.command, ...rules.arguments.map(part => part === "{source}" ? source : part === "{out}" ? output : part)];
+  [rules.toolAlias, ...rules.arguments.map(part => part === "{source}" ? source : part === "{out}" ? output : part)];
 const compilerEnvironment = {SOURCE_DATE_EPOCH: rules.epoch, FORCE_SOURCE_DATE: rules.forceSourceDate};
 
 /** 📓️ Removes TeX comments (an unescaped `%` to the end of the line). */

@@ -432,7 +432,7 @@ test("the TypeScript compiler inherits the one retained edit-health admission",a
  const environment={LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory,SEMIO_HOST_CAPACITY_GRANT:"stale-grant-0000"};
  const {reserveRootCommandCapacityV1}=await import("../../../../📚️library/🏗️build/🌡️host-capacity/🟦️.ts");
  const {withTypecheckCompilerCapacityV1}=await import("../../../../📚️library/🏗️build/🔬️typecheck/🛂️capacity/🟦️.ts");
- const reserve=(input:{label:string;megabytes?:number;retainReservation?:boolean;observe?:(pid:number)=>Promise<number|null>;signal:AbortSignal})=>reserveRootCommandCapacityV1({...input,directory,environment,sample:async()=>({host:{version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:10,openFilesMaximum:10000,attachedImages:0},swappedOutMegabytes:0}),write:()=>undefined});
+ const reserve=(input:{label:string;megabytes?:number;retainReservation?:boolean;observe?:(pid:number)=>Promise<number|null>;signal:AbortSignal})=>reserveRootCommandCapacityV1({...input,directory,environment,sample:async()=>({host:{version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:10,openFilesMaximum:10000},swappedOutMegabytes:0}),write:()=>undefined});
  const previous=process.env.SEMIO_HOST_CAPACITY_DIRECTORY;process.env.SEMIO_HOST_CAPACITY_DIRECTORY=directory;
  try{
   await runEditHealthGrantV1("edit-health typescript",async inherited=>{

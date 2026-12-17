@@ -1,0 +1,7 @@
+[
+  {"work":1,"credit":1,"admitted":true},
+  {"work":3,"credit":1,"admitted":false},
+  {"work":3,"credit":3,"admitted":true},
+  {"work":8,"credit":7,"admitted":false},
+  {"work":8,"credit":8,"admitted":true}
+]

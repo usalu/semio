@@ -1,0 +1,31 @@
+{
+  "rows": 2048,
+  "columns": "ABCDEFGH",
+  "samples": 8,
+  "wheelPixels": 96,
+  "sharedTextPrefix": "Record ",
+  "nativeWindowRows": 32,
+  "nativeEditableWindowRows": 6,
+  "expanded": {
+    "rows": 8192,
+    "checks": [
+      {"cell": "A1", "value": 1},
+      {"cell": "H8192", "value": 8199},
+      {"cell": "B4096", "value": 4097}
+    ]
+  },
+  "checks": [
+    {
+      "cell": "A1",
+      "value": 1
+    },
+    {
+      "cell": "H2048",
+      "value": 2055
+    },
+    {
+      "cell": "B1024",
+      "value": 1025
+    }
+  ]
+}

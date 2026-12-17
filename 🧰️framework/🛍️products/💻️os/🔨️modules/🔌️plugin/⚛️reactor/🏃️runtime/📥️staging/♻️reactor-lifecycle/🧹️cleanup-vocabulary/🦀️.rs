@@ -234,3 +234,28 @@ pub fn runtime_cleanup_fault_is_instance_scoped(code: &str) -> bool {
 pub const RUNTIME_CLEANUP_UNMEASURED_US: u64 = u64::MAX;
 #[doc(hidden)]
 pub const RUNTIME_MAINTENANCE_ZERO_PROGRESS_LIMIT: u32 = 256;
+
+/// 🩺️ Classifies only framework-owned close-worker fault literals.
+pub fn close_worker_reason(detail: &[u8]) -> u8 {
+    match detail {
+        b"plugin close cell authority is poisoned" => 1,
+        b"plugin close result-page authority is poisoned" => 2,
+        b"plugin maintenance session authority is poisoned" => 3,
+        b"plugin app close authority is poisoned" => 4,
+        b"plugin close reported Complete without a terminal-empty app witness" => 5,
+        b"job-session.terminal-fault" => 6,
+        _ => 0,
+    }
+}
+/// 🏷️ Exposes only a fixed, bounded close-worker reason.
+pub fn close_worker_reason_label(reason: u8) -> &'static str {
+    match reason {
+        1 => "close cell authority poisoned",
+        2 => "close result-page authority poisoned",
+        3 => "maintenance session authority poisoned",
+        4 => "app close authority poisoned",
+        5 => "close terminal witness disagreement",
+        6 => "worker terminal fault",
+        _ => "worker detail withheld",
+    }
+}

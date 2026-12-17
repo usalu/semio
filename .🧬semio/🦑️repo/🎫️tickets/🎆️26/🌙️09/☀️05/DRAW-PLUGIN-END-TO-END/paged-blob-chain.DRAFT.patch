@@ -1,0 +1,90 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️blob/📄️pages/🧬️schema/🔣️.json
+@@ -0,0 +1,31 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "title": "PagedBlobReference",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "version",
++    "size",
++    "pages",
++    "root"
++  ],
++  "properties": {
++    "version": {
++      "const": 1
++    },
++    "size": {
++      "type": "integer",
++      "minimum": 0,
++      "maximum": 268435456
++    },
++    "pages": {
++      "type": "integer",
++      "minimum": 1,
++      "maximum": 4100
++    },
++    "root": {
++      "type": "string",
++      "pattern": "^[0-9a-f]{64}$"
++    }
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️blob/📄️pages/🟦️.ts
+@@ -0,0 +1,53 @@
++//! 📄️ Bounded, independently verified immutable blob pages.
++import { blake3Hex } from "@semio-tech/framework-hash";
++export const PAGED_BLOB_BYTES = 65536;
++export const PAGED_BLOB_HEADER = 56;
++export const PAGED_BLOB_PAYLOAD = PAGED_BLOB_BYTES - PAGED_BLOB_HEADER;
++export const PAGED_BLOB_MAXIMUM = 268435456;
++export type PagedBlobReference = { version: 1; size: number; pages: number; root: string };
++export interface PagedBlobStore {
++  put(hash: string, page: Uint8Array, signal: AbortSignal): Promise<void>;
++  get(hash: string, signal: AbortSignal): Promise<Uint8Array | undefined>;
++}
++export interface PagedBlobSource { readonly size: number; read(offset: number, length: number, signal: AbortSignal): Promise<Uint8Array> }
++const hex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
++const unhex = (value: string) => Uint8Array.from(value.match(/../g)!, (part) => parseInt(part, 16));
++async function digest(bytes: Uint8Array): Promise<string> { return blake3Hex(bytes); }
++function valid(ref: PagedBlobReference): boolean {
++  return ref.version === 1 && Number.isSafeInteger(ref.size) && ref.size >= 0 && ref.size <= PAGED_BLOB_MAXIMUM && ref.pages === Math.max(1, Math.ceil(ref.size / PAGED_BLOB_PAYLOAD)) && /^[0-9a-f]{64}$/.test(ref.root);
++}
++function check(signal: AbortSignal): void { if (signal.aborted) throw signal.reason ?? new Error("Cancelled"); }
++/** 📤️ Persists pages before returning the compact reference for document publication. */
++export async function writePagedBlob(source: PagedBlobSource, store: PagedBlobStore, signal: AbortSignal): Promise<PagedBlobReference> {
++  const size = source.size;
++  if (!Number.isSafeInteger(size) || size < 0 || size > PAGED_BLOB_MAXIMUM) throw new Error("Invalid blob size");
++  const pages = Math.max(1, Math.ceil(size / PAGED_BLOB_PAYLOAD));
++  let next = new Uint8Array(32);
++  for (let index = pages - 1; index >= 0; index--) {
++    check(signal);
++    const offset = index * PAGED_BLOB_PAYLOAD, length = Math.min(PAGED_BLOB_PAYLOAD, size - offset);
++    const body = await source.read(offset, length, signal);
++    check(signal);
++    if (body.length !== length || source.size !== size) throw new Error("Blob source extent changed");
++    const page = new Uint8Array(PAGED_BLOB_HEADER + length), data = new DataView(page.buffer);
++    page.set([83, 80, 66, 49]); data.setUint32(4, index); data.setUint32(8, pages); data.setBigUint64(12, BigInt(size)); data.setUint32(20, length); page.set(next, 24); page.set(body, PAGED_BLOB_HEADER);
++    const hash = await digest(page); check(signal); await store.put(hash, page, signal); check(signal); next = unhex(hash);
++  }
++  return {version: 1, size, pages, root: hex(next)};
++}
++/** 📥️ Verifies every page before delivering its bounded payload in order. */
++export async function readPagedBlob(ref: PagedBlobReference, store: PagedBlobStore, signal: AbortSignal, receive: (offset: number, bytes: Uint8Array) => Promise<void>): Promise<void> {
++  const pinned = {version: ref.version, size: ref.size, pages: ref.pages, root: ref.root};
++  if (!valid(pinned)) throw new Error("Invalid paged blob reference");
++  let hash = pinned.root;
++  for (let index = 0; index < pinned.pages; index++) {
++    check(signal); const received = await store.get(hash, signal); check(signal);
++    if (!received || received.length < PAGED_BLOB_HEADER || received.length > PAGED_BLOB_BYTES) throw new Error("Missing or corrupt blob page");
++    const page = received.slice();
++    if (await digest(page) !== hash) throw new Error("Missing or corrupt blob page");
++    const view = new DataView(page.buffer, page.byteOffset, page.byteLength), length = Math.min(PAGED_BLOB_PAYLOAD, pinned.size - index * PAGED_BLOB_PAYLOAD);
++    if (page[0] !== 83 || page[1] !== 80 || page[2] !== 66 || page[3] !== 49 || view.getUint32(4) !== index || view.getUint32(8) !== pinned.pages || view.getBigUint64(12) !== BigInt(pinned.size) || view.getUint32(20) !== length || page.length !== PAGED_BLOB_HEADER + length) throw new Error("Invalid blob page framing");
++    const next = page.slice(24, 56); if ((index === pinned.pages - 1) !== next.every((byte) => byte === 0)) throw new Error("Invalid blob page chain");
++    await receive(index * PAGED_BLOB_PAYLOAD, page.subarray(PAGED_BLOB_HEADER)); check(signal); hash = hex(next);
++  }
++}

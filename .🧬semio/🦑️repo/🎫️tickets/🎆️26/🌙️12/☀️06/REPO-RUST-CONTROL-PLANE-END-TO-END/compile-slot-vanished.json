@@ -1,0 +1,110 @@
+[
+  {
+    "id": "vanished-before-live-prefix",
+    "entries": {
+      "01": "ENOENT",
+      "02": 2,
+      "03": 4
+    },
+    "until": "03",
+    "blocked": 2,
+    "slots": 5,
+    "eligible": [
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "id": "all-listed-predecessors-vanished",
+    "entries": {
+      "01": "ENOENT",
+      "02": "ENOENT"
+    },
+    "blocked": 0,
+    "slots": 4,
+    "eligible": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  {
+    "id": "vanished-after-live-prefix",
+    "entries": {
+      "01": 3,
+      "02": "ENOENT"
+    },
+    "blocked": 3,
+    "slots": 4,
+    "eligible": [
+      3
+    ]
+  },
+  {
+    "id": "persistent-denied",
+    "entries": {
+      "01": "EACCES",
+      "02": 1
+    },
+    "blocked": null,
+    "slots": 4,
+    "eligible": []
+  },
+  {
+    "id": "persistent-non-directory",
+    "entries": {
+      "01": "ENOTDIR"
+    },
+    "blocked": null,
+    "slots": 4,
+    "eligible": []
+  },
+  {
+    "id": "persistent-malformed",
+    "entries": {
+      "01": "broken",
+      "02": "ENOENT"
+    },
+    "blocked": null,
+    "slots": 4,
+    "eligible": []
+  },
+  {
+    "id": "persistent-identity-mismatch",
+    "entries": {
+      "01": "wrong-token",
+      "02": "ENOENT"
+    },
+    "blocked": null,
+    "slots": 4,
+    "eligible": []
+  },
+  {
+    "id": "waiter-missing-from-snapshot",
+    "entries": {
+      "01": "ENOENT",
+      "02": 2
+    },
+    "until": "03",
+    "blocked": null,
+    "slots": 4,
+    "eligible": []
+  },
+  {
+    "id": "newer-malformed-after-waiter",
+    "entries": {
+      "01": 1,
+      "02": 4,
+      "03": "broken"
+    },
+    "until": "02",
+    "blocked": 1,
+    "slots": 3,
+    "eligible": [
+      1,
+      2
+    ]
+  }
+]

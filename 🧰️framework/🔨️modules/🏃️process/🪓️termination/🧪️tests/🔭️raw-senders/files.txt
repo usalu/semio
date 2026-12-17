@@ -23,13 +23,11 @@
 🧰️framework/🔨️modules/🏃️process/🔖️identity/🦀️.rs
 🧰️framework/🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts
 🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/📁️root/🟦️.ts
-🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🖼️images/🟦️.ts
 🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/📁️files/🟦️.ts
 🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🪦️orphans/👷️parent/📜️script.ts
 🧰️framework/🔨️modules/🏃️process/🧪️testing/🦀️cargo/🎯️exact/🟦️.ts
 🧰️framework/🔨️modules/🏃️process/🧹️scratch/🟦️.ts
 🧰️framework/🔨️modules/🏃️process/🪓️termination/🎟️admitted/🐧️unix/🦀️.rs
-🧰️framework/🔨️modules/🏃️process/🪓️termination/🟦️.ts
 🧰️framework/🔨️modules/🏃️process/🪓️termination/🦀️.rs
 🧰️framework/🔨️modules/🏃️process/🪓️termination/🧹️reaper/🟦️.ts
 🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🦀️.rs
@@ -92,7 +90,6 @@
 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/⌨️command/🌐️host/🟨️.mjs
 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏊️delegate/🏭️executor/🟨️.mjs
 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏊️delegate/🟨️.mjs
-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs
 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧹️reap/🟨️.mjs
 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.mjs
 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/📜️journal/🟦️.ts

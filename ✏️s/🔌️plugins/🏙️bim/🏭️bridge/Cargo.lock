@@ -400,6 +400,9 @@ dependencies = [
 name = "semio-framework-2d-text"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
  "semio-framework-value",
 ]
 
@@ -6708,6 +6711,7 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-tool-typing-edit",
  "semio-framework-value",
+ "semio-os-kernel",
  "semio-plugin-ownership",
 ]
 

@@ -2,7 +2,8 @@ import {createHash} from "node:crypto";
 import {copyFileSync,lstatSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync} from "node:fs";
 import {dirname,isAbsolute,join,posix} from "node:path";
 import projectSchema from "../../🧬️schema/📋️project/🔣️.json" with {type:"json"};
-import {matchGeneratedTargetV1} from "./🧬️generated/🟨️.mjs";
+import {generatedCargoComponentTargetV1,hasGeneratedCargoComponentLibraryV1,hasGeneratedCargoComponentV1,matchGeneratedTargetV1} from "./🧬️generated/🟨️.mjs";
+import {runtimeParseTomlV1} from "../../../../../../../🔨️modules/⚙️runtime/📄️parse/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {snapshotTextV1,type SnapshotTextKeyV1} from "../📖️texts/🟦️.ts";
 import type {SnapshotPolicyV1} from "../🪨️lane-store/🟦️.ts";
@@ -54,6 +55,16 @@ type TargetV1=Readonly<{outputs?:readonly string[];metadata?:Readonly<{semio?:Re
  * @see ./🧬️generated/🔣️.json */
 export const snapshotGeneratedTargetV1=(owner:string,target:string):TargetV1|undefined=>{const match=matchGeneratedTargetV1(owner,target);return match===undefined?undefined:{outputs:match.outputs};};
 
+function snapshotCargoComponentV1(owner:OwnerV1,target:string,root:string,read:(path:string)=>string|undefined):TargetV1|undefined{
+ if(target!==generatedCargoComponentTargetV1.name||posix.basename(owner.manifest)!=="Cargo.toml")return undefined;
+ const text=read(placeV1(root,owner.manifest));
+ if(text===undefined)return undefined;
+ try{
+  const manifest=runtimeParseTomlV1(text) as {package?:{name?:unknown}};
+  return manifest.package?.name===owner.name&&hasGeneratedCargoComponentV1(manifest)&&hasGeneratedCargoComponentLibraryV1(manifest)?{outputs:[generatedCargoComponentTargetV1.output]}:undefined;
+ }catch{return undefined;}
+}
+
 const outputPathV1=(owner:OwnerV1,value:string,task:string,environment:NodeJS.ProcessEnv):string=>{
  const project=value.startsWith("{projectRoot}/")?posix.join(owner.root,value.slice(14)):value.startsWith("{workspaceRoot}/")?posix.normalize(value.slice(16)):value;
  const path=posix.normalize(project).replace(/\/+$/u,"");
@@ -69,7 +80,7 @@ export function snapshotSourcePlanV1(request:Readonly<{root:string;operation:rea
  const [project,target]=task.split(":"),registry=read(join(request.root,registryFileV1));
  const owner=registry===undefined||target===undefined?undefined:(JSON.parse(registry).owners as readonly OwnerV1[]).find(row=>row.name===project);
  const manifest=owner===undefined||!owner.manifest.endsWith("project.json")?undefined:read(placeV1(request.root,owner.manifest));
- const row=owner===undefined||target===undefined?undefined:(manifest===undefined?undefined:(JSON.parse(manifest).targets as Readonly<Record<string,TargetV1>>|undefined)?.[target])??snapshotGeneratedTargetV1(owner.name,target);
+ const row=owner===undefined||target===undefined?undefined:(manifest===undefined?undefined:(JSON.parse(manifest).targets as Readonly<Record<string,TargetV1>>|undefined)?.[target])??snapshotGeneratedTargetV1(owner.name,target)??snapshotCargoComponentV1(owner,target,request.root,read);
  if(owner===undefined||row===undefined){
   if(request.choice!==undefined)throw snapshotSourceRefusalV1(environment,"source.unknown",{task});
   return undefined;

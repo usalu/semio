@@ -1,0 +1,189 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/build/fleet-status/mesh/v1",
+ "title": "Fleet mesh command: reach, call and probe of the fleet SSH mesh through the launch script of the installed mesh",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "version": 1,
+    "launcher": {
+     "posix": "mesh.sh",
+     "windows": "mesh.cmd",
+     "origin": "origin.json"
+    },
+    "originPattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+    "probe": {
+     "concurrency": 8,
+     "timeoutSeconds": 90,
+     "verbs": [
+      "ping",
+      "status"
+     ],
+     "skipCauses": [
+      "parked",
+      "never-enrolled",
+      "not-in-roster"
+     ]
+    },
+    "callTimeoutSeconds": 120,
+    "exit": {
+     "usage": 2,
+     "cancelled": 130,
+     "unreachable": 1
+    }
+   }
+  },
+  "Messages": {
+   "const": {
+    "refuse.syntax": {
+     "en": "Expected: repo fleet mesh reach [--json] | call <origin> <verb> [args...] [--json] | probe [--json].",
+     "de": "Erwartet: repo fleet mesh reach [--json] | call <Origin> <Verb> [Argumente...] [--json] | probe [--json]."
+    },
+    "refuse.origin": {
+     "en": "`{origin}` is no origin id (lower-case letters, digits and dashes, at most 40 characters).",
+     "de": "`{origin}` ist keine Origin-Kennung (Kleinbuchstaben, Ziffern und Bindestriche, höchstens 40 Zeichen)."
+    },
+    "refuse.verb": {
+     "en": "`{verb}` is refused by the gate ({reason}); the verbs are: {list}. A shell is disabled by design.",
+     "de": "`{verb}` wird vom Gate abgelehnt ({reason}); die Verben sind: {list}. Eine Shell ist absichtlich abgeschaltet."
+    },
+    "refuse.notProvisioned": {
+     "en": "The fleet mesh is not provisioned on this machine: {directory} has no {script} or no origin record. The replica sidecar provisions it for this account.",
+     "de": "Das Flottennetz ist auf dieser Maschine nicht eingerichtet: {directory} enthält kein {script} oder keinen Origin-Eintrag. Der Replikat-Sidecar richtet es für dieses Konto ein."
+    },
+    "refuse.spawn": {
+     "en": "The mesh launch script {script} could not be started: {error}",
+     "de": "Das Start-Skript des Netzes {script} ließ sich nicht starten: {error}"
+    },
+    "reach.empty": {
+     "en": "The reach matrix is empty: no other origin is known to this machine.",
+     "de": "Die Erreichbarkeitsmatrix ist leer: dieser Maschine ist kein anderer Origin bekannt."
+    },
+    "reach.header": {
+     "en": "Reach matrix of this machine: {count} origins.",
+     "de": "Erreichbarkeitsmatrix dieser Maschine: {count} Origins."
+    },
+    "probe.progress": {
+     "en": "mesh probe: {done} of {total} peers answered",
+     "de": "mesh probe: {done} von {total} Peers haben geantwortet"
+    },
+    "probe.header": {
+     "en": "Mesh probe: {ok} of {total} peers reachable.",
+     "de": "Mesh-Probe: {ok} von {total} Peers erreichbar."
+    },
+    "probe.empty": {
+     "en": "No roster peer to probe.",
+     "de": "Kein Peer im Verzeichnis, der geprüft werden könnte."
+    },
+    "probe.cancelled": {
+     "en": "mesh probe cancelled: {done} of {total} peers had answered.",
+     "de": "mesh probe abgebrochen: {done} von {total} Peers hatten geantwortet."
+    },
+    "verdict.ok": {
+     "en": "ok ({verb}, {ms} ms)",
+     "de": "ok ({verb}, {ms} ms)"
+    },
+    "verdict.failed": {
+     "en": "failed ({verb}, exit {status})",
+     "de": "fehlgeschlagen ({verb}, Exit {status})"
+    },
+    "verdict.skipped": {
+     "en": "skipped, not probed ({cause})",
+     "de": "übersprungen, nicht geprüft ({cause})"
+    },
+    "verdict.cancelled": {
+     "en": "cancelled",
+     "de": "abgebrochen"
+    },
+    "cause.parked": {
+     "en": "parked on purpose; nothing to reach",
+     "de": "absichtlich geparkt; nichts zu erreichen"
+    },
+    "cause.never-enrolled": {
+     "en": "never enrolled in the mesh",
+     "de": "nie im Netz eingeschrieben"
+    },
+    "cause.not-in-roster": {
+     "en": "not in the roster",
+     "de": "nicht im Verzeichnis"
+    },
+    "cause.stale-entry": {
+     "en": "its roster entry is stale",
+     "de": "sein Verzeichniseintrag ist veraltet"
+    },
+    "cause.unprobed": {
+     "en": "not probed yet",
+     "de": "noch nicht geprüft"
+    },
+    "cause.reachable": {
+     "en": "reachable",
+     "de": "erreichbar"
+    },
+    "cause.gate-crash": {
+     "en": "the gate crashed",
+     "de": "das Gate ist abgestürzt"
+    },
+    "cause.sshd-off": {
+     "en": "sshd does not answer",
+     "de": "sshd antwortet nicht"
+    },
+    "cause.key-not-authorized": {
+     "en": "our key is not authorized",
+     "de": "unser Schlüssel ist nicht zugelassen"
+    },
+    "cause.host-key": {
+     "en": "host key mismatch",
+     "de": "Host-Schlüssel stimmt nicht"
+    },
+    "cause.host-down": {
+     "en": "host is down",
+     "de": "Rechner ist aus"
+    },
+    "cause.sshd-overloaded": {
+     "en": "sshd is overloaded",
+     "de": "sshd ist überlastet"
+    },
+    "cause.sshd-wedged": {
+     "en": "sshd is wedged",
+     "de": "sshd hängt"
+    },
+    "cause.address-stale": {
+     "en": "no published address answers",
+     "de": "keine veröffentlichte Adresse antwortet"
+    },
+    "cause.no-address": {
+     "en": "no address published",
+     "de": "keine Adresse veröffentlicht"
+    },
+    "cause.error": {
+     "en": "probe error",
+     "de": "Fehler bei der Prüfung"
+    },
+    "fix.none": {
+     "en": "nothing to do",
+     "de": "nichts zu tun"
+    },
+    "fix.enrol": {
+     "en": "enrol it in the mesh",
+     "de": "im Netz einschreiben"
+    },
+    "fix.restart-mesh": {
+     "en": "restart the mesh service there",
+     "de": "den Netzdienst dort neu starten"
+    },
+    "fix.reinstall-gate": {
+     "en": "reinstall the gate there",
+     "de": "das Gate dort neu installieren"
+    },
+    "fix.wait": {
+     "en": "wait and probe again",
+     "de": "warten und erneut prüfen"
+    },
+    "fix.operator": {
+     "en": "an operator must look at it",
+     "de": "ein Operator muss es ansehen"
+    }
+   }
+  }
+ }
+}

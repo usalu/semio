@@ -1,7 +1,7 @@
 import{appendFileSync}from"node:fs";
 import{join}from"node:path";
-import{availableParallelism}from"node:os";
-import{hostAvailableOrFreeBytesV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
+import{verifiedSealedBlockedLocationV1}from"../../📊️status/blocked.ts";
+import{stageParallelOnHostV1}from"../../🔁️promoter/🎟️capacity/⚡️parallel/🟦️.ts";
 import{capturedLoaderArgumentsV1}from"../../../📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
 import{repositoryCommandMemoryCappedV1}from"../../../⌨️command/🧭️selection/🟦️.ts";
 import{acquirePartitionGroupV1,partitionGroupDigestV1,partitionUnusableV1,partitionUsableV1,partitionGroupV1,pinPartitionCandidateV1,releasePartitionPinV1,type PartitionGroupV1}from"../../🔀️partition/📌️retention/🟦️.ts";
@@ -23,8 +23,6 @@ export interface VerifiedPromotionDepsV1{
 
 const outcomeOfV1=(status:string):SealedStageOutcomeV1=>status==="staged"?"staged":status==="blocked"||status==="unstable"?status:status==="load-timeout"?"load-timeout":status==="busy"||status==="no-lock"?"lock-timeout":"current";
 
-/** ⚡️ How many entries are staged at once: the policy cap, a quarter of the cores and one per GiB of free memory, at least one. */
-export const stageParallelV1=(policy:SealedPolicyV1,cores=availableParallelism(),free=1<<40):number=>Math.max(1,Math.min(policy.promotion.verify.stageParallel,Math.floor(cores/4),Math.floor(free/1073741824)));
 /** 🏃️ Runs the start that asked for a verified promotion against the candidate group: the sealed door of the candidate (started by the one shared launcher), the candidate group pinned for it when there is one, and nested starts in `sealed` mode (a nested start must never promote). The status of the child; `undefined` when it could not start or did not end in time. */
 export function runCandidateDoorV1(root:string,argv:readonly string[],environment:NodeJS.ProcessEnv,policy:SealedPolicyV1,candidate:Readonly<{store:SealedEntryV1;pointer:SealedPointerV1;pin?:string;pinned?:string;pinRoot?:string}>):Promise<number|SealedNotRunV1>{
  const loader=readSealedLoaderV1(candidate.store,candidate.pointer);
@@ -45,7 +43,7 @@ export async function promoteVerifiedV1(deps:VerifiedPromotionDepsV1):Promise<nu
  const generation=createNxAuthorizerReadSessionV1();
  let exitCode:number|null=null,ran=false,milliseconds=0,candidate:PartitionGroupV1|undefined,pin:string|undefined,ready=false,notRun:SealedNotRunV1|undefined;
  const results:({status:string;result?:SealedResolutionV1;error?:unknown}|undefined)[]=entries.map(()=>undefined);let next=0,stopped=false;
- await Promise.all(Array.from({length:Math.min(entries.length,deps.parallel??stageParallelV1(policy))},async()=>{
+ await Promise.all(Array.from({length:Math.min(entries.length,deps.environment.SEMIO_HOST_CAPACITY_GRANT!==undefined?1:deps.parallel??stageParallelOnHostV1(policy,deps.environment))},async()=>{
   while(!stopped&&next<entries.length){
    const index=next++,entry=entries[index]!;
    try{const result=await deps.stage(entry,generation);results[index]={status:result.status,result:result as SealedResolutionV1};if(outcomeOfV1(result.status)==="blocked")stopped=true;}
@@ -84,7 +82,15 @@ export async function promoteVerifiedV1(deps:VerifiedPromotionDepsV1):Promise<nu
  if(!refused&&!ready)outcomes.push("blocked");
  const verdict=sealedCommitVerdictV1(outcomes,{required:command!==undefined,ran,exitCode});
  const record=(digest:string,action:"commit"|"rollback",reason:SealedTestedRecordV1["reason"])=>{
-  const line:SealedTestedRecordV1={atMs:now(),digest,verdict:action,reason,...reason==="tests-not-run"&&notRun!==undefined?{notRun}:{},tested:command===undefined?null:{command,exitCode,milliseconds},entries:entries.map((entry,index)=>({entry,digest:pointerOf(entry)?.digest??"",outcome:outcomes[index]??"blocked"}))};
+  const blocked=action==="rollback"&&reason==="blocked"?outcomes.indexOf("blocked"):-1;
+  const stagedDoor=staged.get(deps.door),retainedDoor=stagedDoor===undefined?pointerOf(deps.door)?.digest:stagedDoor.basedOn??undefined;
+  const members=entries.map((entry,index)=>{
+   const digest=pointerOf(entry)?.digest??"",outcome=outcomes[index]??"blocked",stage=results[index];
+   const blockedLocation=retainedDoor!==undefined&&index===blocked&&stage?.status==="blocked"&&digest!==""&&stage.result?.pointer.digest===digest
+    ?verifiedSealedBlockedLocationV1(deps.root,stage.result?.rows?.slice(0,policy.shownBlockedRows)??[]):undefined;
+   return {entry,digest,outcome,...blockedLocation===undefined?{}:{blockedLocation}};
+  });
+  const line:SealedTestedRecordV1={atMs:now(),digest,verdict:action,reason,...retainedDoor===undefined||members[blocked]?.blockedLocation===undefined?{}:{blockedAgainst:retainedDoor},...reason==="tests-not-run"&&notRun!==undefined?{notRun}:{},tested:command===undefined?null:{command,exitCode,milliseconds},entries:members};
   try{appendFileSync(join(store(deps.door).directory,"verifications.jsonl"),JSON.stringify(line)+"\n");}catch{}
   return line;
  };

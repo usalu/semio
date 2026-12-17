@@ -1,0 +1,199 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs
+@@ -325,98 +325,20 @@
+ /// 🧓 The verdict on one local write on top of a base (schema `StaleBaseCase`): stale when the file was last written more than `slack_seconds` before the event that created the base content, however long ago, unless the stamp lies before `floor_ms` (synthetic).
+ pub fn stale_base_is_stale(base_hlc_ms: Option<u64>, mtime_ms: u64, slack_seconds: u64, floor_ms: u64) -> bool { base_hlc_ms.is_some_and(|base| mtime_ms + slack_seconds * 1000 < base && mtime_ms >= floor_ms) }
+ 
+-/// 🧳️ The change set policy (schema `SetPolicy`, twin of `SET_POLICY_V1`).
+-pub const SET_WAIT_SECONDS: u64 = 60;
+-pub const SET_ABANDON_SECONDS: u64 = 300;
+-pub const SET_HORIZON_SECONDS: u64 = 900;
+-pub const SET_MIN_MEMBERS: usize = 2;
+-pub const SET_MAX_MEMBERS: usize = 256;
+-pub const SET_MAX_BYTES: u64 = 64 * 1024 * 1024;
+-
+-/// 🔗️ How the applied version of a path stands to the base of an inbound entry in the lineage order.
++/// 🧓️ What an inbound entry makes of the file it is about to replace (schema `OlderCopyCase`, twin of `olderCopyVerdictV1`).
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+-pub enum Relation { Same, Behind, Ahead }
+-
+-/// 🔗️ The order of the applied version against the base of an inbound entry in the chain of recorded versions of the path, oldest first (schema `LineageRelationCase`, twin of `lineageRelationV1`).
+-pub fn lineage_relation(chain: &[String], applied: Option<&str>, base: Option<&str>) -> Relation {
+-    if applied == base { return Relation::Same; }
+-    let Some(applied) = applied else { return Relation::Behind };
+-    let Some(base) = base else { return Relation::Behind };
+-    let position = |sha: &str| chain.iter().position(|each| each == sha);
+-    match (position(applied), position(base)) { (None, _) => Relation::Behind, (Some(_), None) => Relation::Behind, (Some(one), Some(two)) => if one > two { Relation::Ahead } else { Relation::Behind } }
+-}
+-
+-/// 🛡️ The verdict on one inbound put, link or delete (schema `BaseGuardCase`, twin of `baseGuardVerdictV1`).
+-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+-pub enum BaseGuard { Same, Apply, SetBack, Diverged, StaleBase, LocalDeleted }
+-
+-/// 🧭️ What an inbound put does to the local file at its path: `apply`, `lost-apply` or `merge-or-hold`.
+-///
+-/// See `🧬️schema/🔣️.json` `IncomingFateCase`.
+-pub fn incoming_fate(differs: bool, same: bool, base: bool, older: bool) -> &'static str {
+-    if !differs || same || base { "apply" } else if older { "lost-apply" } else { "merge-or-hold" }
+-}
+-
+-/// ♻️ Whether a local write of known earlier content is stale: the head differs, the history holds the content and the file is not newer than the register row proves.
+-///
+-/// See `🧬️schema/🔣️.json` `UnprovenRevertCase`.
+-pub fn unproven_revert_is_stale(head: Option<&str>, sha256: &str, known: bool, register: Option<(u64, Option<u64>)>, file_mtime_ms: u64) -> bool {
+-    let Some(head) = head else { return false };
+-    if head == sha256 || !known { return false }
+-    register.is_none_or(|(_, seen)| seen.is_none_or(|seen| file_mtime_ms <= seen))
+-}
+-
+-/// 🚦️ The verdict of an external gate on one change set from the text of its record (`None` when there is none): `pass`, `veto` or `none`; see `SetGateRecord`.
+-pub fn set_gate_verdict(text: Option<&str>, required: bool) -> &'static str {
+-    let Some(text) = text else { return if required { "veto" } else { "none" } };
+-    let Ok(row) = serde_json::from_str::<serde_json::Value>(text) else { return "veto" };
+-    let Some(object) = row.as_object() else { return "veto" };
+-    let shaped = object.len() == 5 && object.get("version").and_then(serde_json::Value::as_u64) == Some(1) && object.get("id").is_some_and(serde_json::Value::is_string) && object.get("reason").is_some_and(serde_json::Value::is_string) && object.get("atMs").is_some_and(serde_json::Value::is_u64);
+-    if shaped && object.get("verdict").and_then(serde_json::Value::as_str) == Some("pass") { "pass" } else { "veto" }
+-}
+-
+-/// 🛡️ Content ids are sha-256 hex, `None` is absent. An entry applies when the machine already holds it, never saw the path, holds an untouched applied version that is not ahead of the base, or holds the base or a version the fleet published; a declared stale tree sets a diverged file back; everything else is a conflict and the local file stays.
+-pub fn base_guard_verdict(local: Option<&str>, applied: Option<&str>, base: Option<&str>, incoming: Option<&str>, relation: Relation, published: bool, stale_tree: bool) -> BaseGuard {
+-    if local == incoming { return BaseGuard::Same; }
+-    match (local, applied) {
+-        (None, None) => BaseGuard::Apply,
+-        (None, Some(_)) => if stale_tree { BaseGuard::SetBack } else { BaseGuard::LocalDeleted },
+-        (Some(_), _) if local == applied => if relation == Relation::Ahead { BaseGuard::StaleBase } else { BaseGuard::Apply },
+-        _ if local == base || published => BaseGuard::Apply,
+-        _ => if stale_tree { BaseGuard::SetBack } else { BaseGuard::Diverged },
+-    }
+-}
+-
+-/// 🧳️ What a receiver does with one change set (schema `SetVerdictCase`, twin of `setVerdictV1`).
+-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+-pub enum SetVerdict { Release, Conflict, Wait, Escalate, Abandon, Veto, Apply }
+-
+-pub fn set_verdict(size: u64, missing: u64, conflicts: u64, superseded: u64, foreign: u64, age_seconds: u64, hlc_age_seconds: u64, vetoed: bool, wait: u64, abandon: u64, horizon: u64) -> SetVerdict {
+-    if size <= superseded + foreign || hlc_age_seconds > horizon { return SetVerdict::Release; }
+-    if conflicts > 0 { return SetVerdict::Conflict; }
+-    if missing > 0 { return if age_seconds >= abandon { SetVerdict::Abandon } else if age_seconds >= wait { SetVerdict::Escalate } else { SetVerdict::Wait }; }
+-    if vetoed { SetVerdict::Veto } else { SetVerdict::Apply }
+-}
+-
+-/// 📦️ The publisher's grouping of one quiet window (schema `SetPlanCase`, twin of `setPlanV1`): (marked sets, unmarked paths).
+-pub fn set_plan(files: &[(String, u64)], min_members: usize, max_members: usize, max_bytes: u64) -> (Vec<Vec<String>>, Vec<String>) {
+-    let (mut odd, mut members): (Vec<String>, Vec<(String, u64)>) = (Vec::new(), Vec::new());
+-    for (path, bytes) in files { if path.starts_with(".git/") || path.starts_with(".cache/") || *bytes > max_bytes { odd.push(path.clone()); } else { members.push((path.clone(), *bytes)); } }
+-    if members.len() > max_members { let mut all: Vec<String> = files.iter().map(|(path, _)| path.clone()).collect(); all.sort(); return (Vec::new(), all); }
+-    members.sort();
+-    let mut chunks: Vec<Vec<String>> = vec![Vec::new()];
+-    let mut used = 0u64;
+-    for (path, bytes) in members {
+-        if chunks.last().is_some_and(|last| !last.is_empty() && (last.len() == max_members || used + bytes > max_bytes)) { chunks.push(Vec::new()); used = 0; }
+-        chunks.last_mut().expect("chunk").push(path);
+-        used += bytes;
+-    }
+-    let (sets, rest): (Vec<_>, Vec<_>) = chunks.into_iter().partition(|chunk| chunk.len() >= min_members);
+-    odd.extend(rest.into_iter().flatten());
+-    odd.sort();
+-    (sets, odd)
+-}
+-
++pub enum OlderCopy {
++    Edit,
++    Older,
++    Ask,
++}
++
++/// 🧓️ The verdict on the file of a path that an inbound entry published at `base_ms` replaces (schema `OlderCopyCase`): an edit within `slack_seconds` of the entry, an older copy when it was written before that and not after the applied row `applied_mtime_ms`, at or after `floor_ms`; otherwise the age cannot tell and the caller asks the store whether the bytes were published.
++pub fn older_copy_verdict(base_ms: u64, mtime_ms: u64, applied_mtime_ms: Option<u64>, slack_seconds: u64, floor_ms: u64) -> OlderCopy {
++    if mtime_ms + slack_seconds * 1000 >= base_ms { OlderCopy::Edit }
++    else if applied_mtime_ms.is_some_and(|applied| mtime_ms > applied) || mtime_ms < floor_ms { OlderCopy::Ask }
++    else { OlderCopy::Older }
++}
+ 
+ fn ring_const(name: &str) -> u64 { serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["RecentHashRingPolicy"]["const"][name].as_u64().unwrap() }
+ 
+@@ -448,33 +370,6 @@
+     sha256 != head && older(sha256) && base.is_none_or(|base| if base == head { !(saw_head || reassert) } else { older(base) })
+ }
+ 
+-/// 🧬️ The committed-ancestry guard of a replica (schema `AncestryPolicy`, twin of `ANCESTRY_POLICY_V1`).
+-#[derive(Clone, Debug, PartialEq, Eq)]
+-pub struct AncestryPolicy { pub enabled: bool, pub max_commits: usize, pub paths: usize, pub refs: Vec<String> }
+-
+-/// 🧬️ Reads the committed-ancestry guard from the schema.
+-pub fn ancestry_policy() -> AncestryPolicy {
+-    let policy = serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["AncestryPolicy"]["const"].clone();
+-    AncestryPolicy { enabled: policy["enabled"].as_bool().unwrap(), max_commits: policy["maxCommits"].as_u64().unwrap() as usize, paths: policy["paths"].as_u64().unwrap() as usize, refs: policy["refs"].as_array().unwrap().iter().map(|item| item.as_str().unwrap().to_owned()).collect() }
+-}
+-
+-/// 🧬️ The git blob id of `bytes` (schema `GitBlobCase`, twin of `gitBlobIdV1`): SHA-1 over `blob <byte length>`, a NUL byte and the bytes.
+-pub fn git_blob_id(bytes: &[u8]) -> String {
+-    let mut hasher = objectsum::Sha1::default();
+-    hasher.update(format!("blob {}\0", bytes.len()).as_bytes());
+-    hasher.update(bytes);
+-    objectsum::hex(&hasher.finish())
+-}
+-
+-/// 🧬️ The verdict on one incoming put against the committed history of its path (schema `AncestryCase`, twin of `ancestorPutVerdictV1`): true to hold.
+-pub fn ancestor_put_holds(head: &str, sha256: &str, base: Option<&str>, blob: &str, ancestors: &dyn Fn(&str) -> bool, reassert: bool) -> bool {
+-    sha256 != head && base != Some(head) && !reassert && ancestors(blob)
+-}
+-
+-/// 🧾️ The own SHA-1 of the replica, shared with the pack gate.
+-#[path = "../🔁️replica/🧷️packgate/🧾️objectsum/🦀️.rs"]
+-pub mod objectsum;
+-
+ /// 🕳️ What to do with a manifest path that is absent locally and was never in the local state (twin of `absentHeadVerdictV1`): `ignore`, `held`, `materialise` or `finding`; deletes of unknown state are never published.
+ pub fn absent_head_verdict(operation: &str, admitted: bool, blob_present: bool) -> &'static str {
+     if operation != "put" { return "ignore"; }
+@@ -601,43 +496,17 @@
+ /// 🧾️ Whether a held put was a proven fast-forward of the head when the receiver held it (schema `HeldPutCase`, twin of `heldFastForwardV1`): its `base` equals the head at that time.
+ pub fn held_fast_forward(base: Option<&str>, head_at_hold: Option<&str>) -> bool { base.is_some() && base == head_at_hold }
+ 
+-/// 🔎️ What an origin attests for its lift: when, its inbound queue, publish level, register, file count, daemon digest and activity stage (schema `RetirementWatchCase.attestation`).
+-#[derive(Clone, Debug, PartialEq, Eq)]
+-pub struct LiftEvidence { pub wall_ms: u64, pub incoming: Option<u64>, pub publish_code: Option<u64>, pub sync: Option<bool>, pub expected: Option<u64>, pub daemon_digest: Option<String>, pub stage: Option<String> }
+-
+-/// 🎯️ The head an attestation is held against: its file count and the digest of the daemon it runs (schema `RetirementWatchCase.head`).
+-#[derive(Clone, Debug, PartialEq, Eq)]
+-pub struct LiftHead { pub expected: Option<u64>, pub daemon_digest: Option<String> }
+-
+-/// 🗣️ The text of one reason of the lift verdict in `language` (`en` or `de`), `None` for a reason that does not exist (schema `LiftReasonTexts`).
+-pub fn lift_reason_text(reason: &str, language: &str) -> Option<String> {
+-    serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["LiftReasonTexts"]["const"][reason][language].as_str().map(str::to_owned)
+-}
+-
+-fn catch_up_stage(stage: &str) -> bool { serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["RetirementPolicy"]["const"]["catchUpStages"].as_array().unwrap().iter().any(|each| each.as_str() == Some(stage)) }
+-
+-/// ♻️ The verdict on the attestation of one origin, the same for the watch and for a lift by hand (schema `RetirementWatchCase`): `Ok(())` to lift, else the first reason to keep. Twin of `liftVerdictV1`; a count, digest or stage that is not attested never lifts.
+-pub fn lift_verdict(attestation: Option<&LiftEvidence>, head: &LiftHead, now: u64) -> Result<(), &'static str> {
+-    let Some(found) = attestation else { return Err("no-attestation") };
+-    if now.saturating_sub(found.wall_ms) > retirement_policy("attestationBeatMilliseconds") * retirement_policy("attestationFreshBeats") { return Err("attest-age"); }
+-    if found.publish_code.is_none_or(|level| level < minimum_publish_code()) { return Err("publish-code"); }
+-    if found.incoming.is_none_or(|count| count > retirement_policy("incomingAtMost")) { return Err("incoming"); }
+-    if found.sync != Some(true) { return Err("sync"); }
+-    match (found.expected, head.expected) {
+-        (Some(own), Some(reference)) if own.abs_diff(reference) * 100 <= reference * retirement_policy("filesOffHeadPercent") => {}
+-        _ => return Err("files-off-head"),
+-    }
+-    if found.daemon_digest.is_none() || found.daemon_digest != head.daemon_digest { return Err("daemon"); }
+-    if found.stage.as_deref().is_none_or(catch_up_stage) { return Err("catching-up"); }
+-    Ok(())
+-}
+-
+ /// ♻️ The verdict of the retirement watch on one record (schema `RetirementWatchCase`): `Ok(())` to lift, else the first reason to keep. Twin of `retirementWatchVerdictV1`.
+-pub fn retirement_watch(retired: bool, auto_lift: bool, record_ms: u64, attestation: Option<&LiftEvidence>, head: &LiftHead, now: u64) -> Result<(), &'static str> {
++pub fn retirement_watch(retired: bool, auto_lift: bool, record_ms: u64, attestation: Option<(u64, Option<u64>, Option<u64>, Option<bool>)>, now: u64) -> Result<(), &'static str> {
+     if !retired { return Err("not-retired"); }
+     if !auto_lift { return Err("no-auto-lift"); }
+     if now.saturating_sub(record_ms) < retirement_policy("minimumRetiredMilliseconds") { return Err("cooldown"); }
+-    lift_verdict(attestation, head, now)
++    let Some((wall_ms, incoming, publish_code, sync)) = attestation else { return Err("no-attestation") };
++    if now.saturating_sub(wall_ms) > retirement_policy("attestationFreshMilliseconds") { return Err("stale"); }
++    if publish_code.is_none_or(|level| level < minimum_publish_code()) { return Err("publish-code"); }
++    if incoming.is_none_or(|count| count > retirement_policy("incomingAtMost")) { return Err("incoming"); }
++    if sync != Some(true) { return Err("sync"); }
++    Ok(())
+ }
+ 
+ /// 🚨️ Whether a receiver may retire an origin again for a put on probation (schema `BreachAuthorityCase`, twin of `breachAuthorityVerdictV1`): not while it is retired itself and not while its own register is incomplete, because it then judges against a head it does not have yet. Returns `(authority, reason)`.

@@ -1,0 +1,20 @@
+import {dirname,join,resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+import {readFile,writeFile} from "node:fs/promises";
+const ticket=dirname(fileURLToPath(import.meta.url)),lane=resolve(process.argv[2]??".cache/b/r/m/u/l/pe1206b/prototype/build"),out=join(ticket,"🗑️generated");
+const fragment=await readFile(join(ticket,"draw-svg-editor-close.rs"),"utf8");const file=join(out,"draw-svg-close-framework.rs");
+const contract = `trait Work<A> {
+fn begin_close(&mut self);
+fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>;
+fn next_close_copy_byte_demand(&self)->Result<usize,semio_framework_value::ValueError>;
+fn next_close_capacity_byte_demand(&self,copy:usize)->Result<usize,semio_framework_value::ValueError>;
+fn next_close_release_byte_demand(&self)->Result<usize,semio_framework_value::ValueError>;
+fn next_close_depth_demand(&self)->Result<usize,semio_framework_value::ValueError>;
+fn terminal_frame_release_bytes(&self)->Option<usize>;
+fn terminal_is_empty(&self)->bool;
+}`;
+await writeFile(file,"use std::mem::size_of;\nstruct Adapter {job:Option<semio_framework_value::retirement::controlled::ControlledRetirement<String>>,closing:bool}\n"+contract+"\nimpl<A> Work<A> for Adapter {\n"+fragment+"\n}\n");
+const dirs=new Set();for await(const file of new Bun.Glob("**/*.{rmeta,dylib}").scan(lane))dirs.add(dirname(join(lane,file)));
+const externs=[["semio_framework_value","semio-framework-value/403d55b6231e8cfd/out/libsemio_framework_value-403d55b6231e8cfd"],["semio_framework_job","semio-framework-job/cb793f7bd4170ee0/out/libsemio_framework_job-cb793f7bd4170ee0"]];
+const rust=join(process.env.HOME,".rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustc");const args=["--edition=2021","--crate-name","draw_svg_close_framework","--crate-type=lib","--emit=metadata","-Awarnings",file,"-o",join(out,"libdraw_svg_close_framework.rmeta"),...externs.flatMap(([n,p])=>["--extern",n+"="+join(lane,p+".rmeta")]),...[...dirs].flatMap(d=>["-L","dependency="+d])];
+const child=Bun.spawn([rust,...args],{stdout:"inherit",stderr:"inherit"});process.exit(await child.exited);

@@ -9,7 +9,8 @@ use std::time::{Duration, Instant};
 const MARKER: &str = "@repo-runtime:";
 
 #[derive(Debug)]
-pub(in super::super) enum Failure {
+/// 🚧 Classifies bounded transport failures for the launcher.
+pub enum Failure {
     Unavailable,
     Cancelled,
     Mirror,
@@ -43,7 +44,8 @@ fn target(url: &str) -> Option<bool> {
     (scheme == "https" || (scheme == "http" && local)).then_some(local)
 }
 
-pub(in super::super) fn display(url: &str) -> String {
+/// 🪟 Describes a source without exposing its credentials.
+pub fn display(url: &str) -> String {
     if url.chars().any(|c| c.is_control() || c.is_whitespace()) { return "invalid URL".into(); }
     let Some((scheme, tail)) = url.split_once("://") else { return "invalid URL".into(); };
     let tail = tail.split(['?', '#']).next().unwrap_or_default();
@@ -52,7 +54,8 @@ pub(in super::super) fn display(url: &str) -> String {
     if path.is_empty() { format!("{scheme}://{host}") } else { format!("{scheme}://{host}/{path}") }
 }
 
-pub(in super::super) fn source<'a>(base: &'a str, mirror: Option<&'a str>) -> Result<&'a str, Failure> {
+/// 🛣 Selects the approved download origin and optional mirror.
+pub fn source<'a>(base: &'a str, mirror: Option<&'a str>) -> Result<&'a str, Failure> {
     let chosen = mirror.unwrap_or("").trim_end_matches('/');
     let chosen = if chosen.is_empty() { base } else { chosen };
     if chosen.contains(['?', '#']) || target(chosen).is_none() { return Err(Failure::Mirror); }
@@ -123,7 +126,7 @@ fn request(port: Port, url: &str, local: bool, pin: u64, deadline: Instant,
     command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     #[cfg(windows)]
     let (child, _job) = {
-        use crate::repo_cli::script_runtime::windows_child::{ChildJob, configure_console};
+        use semio_framework_process_owned_child::windows_child::{ChildJob, configure_console};
         configure_console(&mut command);
         ChildJob::spawn(&mut command, false).map_err(start_failure)?
     };
@@ -218,7 +221,8 @@ fn follow(start: &str, pin: u64, deadline: Instant, cancel: &mut impl FnMut() ->
     Err(Failure::Redirect(display(&url)))
 }
 
-pub(in super::super) fn fetch(start: &str, pin: u64, mut cancel: impl FnMut() -> bool,
+/// 📦 Reads the pinned archive with bounded progress and cancellation.
+pub fn fetch(start: &str, pin: u64, mut cancel: impl FnMut() -> bool,
     mut progress: impl FnMut(u64)) -> Result<Vec<u8>, Failure> {
     let deadline = Instant::now() + Duration::from_secs(1800);
     for attempt in 1..=3 {

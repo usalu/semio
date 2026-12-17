@@ -1,0 +1,179 @@
+[
+  {
+    "tool": "semio",
+    "args": [
+      "status",
+      "--tasks",
+      "--json",
+      "--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--task=@semio-tech/repo-launcher-go:test"
+    ],
+    "action": {
+      "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "task": "@semio-tech/repo-launcher-go:test"
+    }
+  },
+  {
+    "tool": "semio",
+    "args": [
+      "status",
+      "--json",
+      "--task",
+      "a:b",
+      "--tasks",
+      "--action-key",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "action": {
+      "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "task": "a:b"
+    }
+  },
+  {
+    "tool": "nx",
+    "args": [
+      "status",
+      "--tasks",
+      "--json",
+      "--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--task=a:b"
+    ]
+  },
+  {
+    "tool": "semio",
+    "args": [
+      "status",
+      "--tasks",
+      "--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--task=a:b"
+    ]
+  },
+  {
+    "tool": "semio",
+    "args": [
+      "status",
+      "--json",
+      "--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--task=a:b"
+    ]
+  },
+  {
+    "tool": "semio",
+    "args": [
+      "status",
+      "--tasks",
+      "--json",
+      "--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+  },
+  {
+    "tool": "semio",
+    "args": [
+      "status",
+      "--tasks",
+      "--json",
+      "--action-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "--task=a:b"
+    ]
+  },
+  {
+    "tool": "semio",
+    "args": [
+      "status",
+      "--tasks",
+      "--json",
+      "--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--task="
+    ]
+  },
+  {
+    "tool": "semio",
+    "args": [
+      "clear",
+      "--tasks",
+      "--json",
+      "--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--task=a:b"
+    ]
+  },
+  {
+    "tool": "semio",
+    "args": [
+      "status",
+      "--tasks",
+      "--json",
+      "--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--task=a:b",
+      "--task=c:d"
+    ]
+  },
+  {
+    "tool": "semio",
+    "args": [
+      "status",
+      "--tasks",
+      "--json",
+      "--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--task=-name"
+    ],
+    "action": {
+      "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "task": "-name"
+    }
+  },
+  {
+    "tool": "semio",
+    "args": [
+      "status",
+      "--tasks",
+      "--json",
+      "--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--task=x y"
+    ],
+    "action": {
+      "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "task": "x y"
+    }
+  },
+  {
+    "tool": "semio",
+    "args": [
+      "status",
+      "--tasks",
+      "--json",
+      "--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--task",
+      "-name"
+    ]
+  },
+  {
+    "tool": "semio",
+    "args": [
+      "status",
+      "--tasks",
+      "--json",
+      "--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--task=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+  },
+  {
+    "tool": "semio",
+    "args": [
+      "status",
+      "--tasks",
+      "--json",
+      "--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--task=a\nb"
+    ]
+  },
+  {
+    "tool": "semio",
+    "args": [
+      "status",
+      "--tasks",
+      "--json",
+      "--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--task=a\u0000b"
+    ]
+  }
+]

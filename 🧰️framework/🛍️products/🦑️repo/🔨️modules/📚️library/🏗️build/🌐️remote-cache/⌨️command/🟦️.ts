@@ -134,7 +134,7 @@ export async function serveRemoteCacheV1(args:readonly string[],context:RemoteCa
  const chosen=variable(names.toolchains)?.split(",").map(row=>row.trim()).filter(row=>/^[0-9a-f]{64}$/u.test(row)),toolchains=chosen===undefined||chosen.length===0?undefined:new Set(chosen);
  await context.progress("remote-cache:open");say("serve.open",{directory});if(modeAsked!=="off")say("serve.staleness",{mode:modeAsked,workspace:context.root});
  const{createCasStoreV1,casRootV1}=await import("../../🗄️cas/🗃️store/🟦️.ts");
- if(context.environment.SEMIO_CAS_ROOT===undefined){const{ensureCasVolumeV1,casVolumeRunV1}=await import("../../🗄️cas/🧊️volume/🟦️.ts");await context.progress("remote-cache:volume");await ensureCasVolumeV1(casRootV1(context.environment),{run:casVolumeRunV1,say:context.write,signal:context.signal}).catch(error=>context.write(String(error)));}
+ if(context.environment.SEMIO_CAS_ROOT===undefined){const{ensureCasVolumeV1}=await import("../../🗄️cas/🧊️volume/🟦️.ts");await context.progress("remote-cache:volume");await ensureCasVolumeV1(casRootV1(context.environment),{say:context.write,signal:context.signal}).catch(error=>context.write(String(error)));}
  const hostStore=createCasStoreV1({root:casRootV1(context.environment)});
  const server=await startRemoteCacheServerV1({
   hostStore,directory,host,...(fleet===undefined?{}:{fleet}),

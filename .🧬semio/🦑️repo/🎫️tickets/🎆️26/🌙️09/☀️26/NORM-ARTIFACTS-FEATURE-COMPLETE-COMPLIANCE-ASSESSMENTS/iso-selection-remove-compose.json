@@ -1,0 +1,82 @@
+[
+  {
+    "id": "insert-then-remove",
+    "base": [
+      "a",
+      "b"
+    ],
+    "firstInsert": {
+      "index": 1,
+      "id": "x"
+    },
+    "secondRemove": {
+      "index": 1,
+      "expectedId": "x"
+    },
+    "accepted": true,
+    "after": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "id": "mismatched-insert-then-remove",
+    "base": [
+      "a",
+      "b"
+    ],
+    "firstInsert": {
+      "index": 1,
+      "id": "x"
+    },
+    "secondRemove": {
+      "index": 1,
+      "expectedId": "z"
+    },
+    "accepted": false,
+    "after": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "id": "remove-original-after-insert",
+    "base": [
+      "a",
+      "b"
+    ],
+    "firstInsert": {
+      "index": 1,
+      "id": "x"
+    },
+    "secondRemove": {
+      "index": 2,
+      "expectedId": "b"
+    },
+    "accepted": true,
+    "after": [
+      "a",
+      "x"
+    ]
+  },
+  {
+    "id": "stale-original-after-insert",
+    "base": [
+      "a",
+      "b"
+    ],
+    "firstInsert": {
+      "index": 1,
+      "id": "x"
+    },
+    "secondRemove": {
+      "index": 2,
+      "expectedId": "a"
+    },
+    "accepted": false,
+    "after": [
+      "a",
+      "b"
+    ]
+  }
+]

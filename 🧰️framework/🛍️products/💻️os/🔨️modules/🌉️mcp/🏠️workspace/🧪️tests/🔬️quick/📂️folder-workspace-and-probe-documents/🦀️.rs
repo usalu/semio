@@ -174,8 +174,8 @@ async fn folder_schema_resource_reads_durable_owner_without_opening_an_artifact(
             assert_eq!(body, serde_json::json!({ "artifactId": id, "schema": schema }));
         } else {
             let error = result.expect_err("unavailable schema");
-            assert_eq!(error.to_tool_error_payload()["code"], row["error"]);
-            assert!(error.retryable);
+            assert_eq!(error.to_tool_error_payload()["code"], row["error"], "{id}");
+            assert_eq!(error.retryable, row["retryable"].as_bool().expect("retryability"), "{id}");
         }
         assert!(fresh.plugin_artifact_binding(id).is_none());
         assert_eq!(fresh.has_open_probe(id), row["live"].is_string());

@@ -217,6 +217,72 @@
           "proportions": {"en": "Five swept paddles turn inside a bell mouth and square wall trim.", "de": "Fünf geschwungene Schaufeln drehen sich in Einlaufdüse und quadratischem Wandrahmen."},
           "omitted": {"en": "Fine wear marks.", "de": "Feine Gebrauchsspuren."}
         }
+      },
+      "500": {
+       "status": "authored",
+       "denominator": 500,
+       "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+       "geometry": {
+        "elevation": [
+         {
+          "id": "trim",
+          "bone": "plate",
+          "role": "body",
+          "z": 4.184,
+          "filled": true,
+          "tone": 0.97,
+          "kind": "poly",
+          "points": [[-0.11, -0.11], [0.11, -0.11], [0.11, 0.11], [-0.11, 0.11]],
+          "closed": true,
+          "swatch": "white"
+         },
+         {
+          "id": "bell",
+          "bone": "ring",
+          "role": "body",
+          "z": 4.565,
+          "filled": true,
+          "tone": 0.97,
+          "kind": "ellipse",
+          "cx": 0.0,
+          "cy": 0.0,
+          "rx": 0.096,
+          "ry": 0.096,
+          "swatch": "white"
+         },
+         {
+          "id": "inlet",
+          "bone": "ring",
+          "role": "body",
+          "z": 5.174,
+          "filled": true,
+          "tone": 0.04,
+          "kind": "ellipse",
+          "cx": 0.0,
+          "cy": 0.0,
+          "rx": 0.086,
+          "ry": 0.086,
+          "swatch": "black"
+         }
+        ],
+        "front": [{"id": "trim", "bone": "plate", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.0, "kind": "loft", "sections": [{"at": [0, -0.11, -0.046], "rx": 0.11, "ry": 0.003, "exponent": 7.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 0.11, -0.046], "rx": 0.11, "ry": 0.003, "exponent": 7.0, "rotation": [0.70711, 0, 0, 0.70711]}]}, {"id": "bell", "bone": "ring", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.08, "kind": "loft", "sections": [{"at": [0, 0, -0.044], "rx": 0.074, "ry": 0.074, "exponent": 2.0}, {"at": [0, 0, 0.006], "rx": 0.083, "ry": 0.083, "exponent": 2.0}, {"at": [0, 0, 0.013], "rx": 0.096, "ry": 0.096, "exponent": 2.0}]}, {"id": "inlet", "bone": "ring", "tone": 0.5, "swatch": "tone-dark", "role": "body", "filled": true, "z": 1.16, "kind": "loft", "sections": [{"at": [0, 0, 0.012], "rx": 0.086, "ry": 0.086, "exponent": 2.0}, {"at": [0, 0, 0.014], "rx": 0.086, "ry": 0.086, "exponent": 2.0}]}, {"id": "blade-root0", "bone": "rotor", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.24, "kind": "loft", "sections": [{"at": [0.014, 0, 0.025], "rx": 0.01, "ry": 0.01, "exponent": 4.0, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.04731, 0.00812, 0.026], "rx": 0.01, "ry": 0.01, "exponent": 4.0, "rotation": [0.5, 0.5, 0.5, 0.5]}]}, {"id": "blade-root1", "bone": "rotor", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.32, "kind": "loft", "sections": [{"at": [0.00433, 0.01331, 0.025], "rx": 0.01, "ry": 0.01, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.0069, 0.0475, 0.026], "rx": 0.01, "ry": 0.01, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}]}, {"id": "blade-root2", "bone": "rotor", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.4, "kind": "loft", "sections": [{"at": [-0.04305, 0.02124, 0.026], "rx": 0.01, "ry": 0.01, "exponent": 4.0, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [-0.01133, 0.00823, 0.025], "rx": 0.01, "ry": 0.01, "exponent": 4.0, "rotation": [0.5, 0.5, 0.5, 0.5]}]}, {"id": "blade-root3", "bone": "rotor", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.48, "kind": "loft", "sections": [{"at": [-0.0335, -0.03438, 0.026], "rx": 0.01, "ry": 0.01, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [-0.01133, -0.00823, 0.025], "rx": 0.01, "ry": 0.01, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}]}, {"id": "blade-root4", "bone": "rotor", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.56, "kind": "loft", "sections": [{"at": [0.02234, -0.04248, 0.026], "rx": 0.01, "ry": 0.01, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.00433, -0.01331, 0.025], "rx": 0.01, "ry": 0.01, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}]}, {"id": "blade-sweep0", "bone": "rotor", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.6400000000000001, "kind": "loft", "sections": [{"at": [0.04632, 0.00795, 0.026], "rx": 0.013, "ry": 0.013, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.06757, 0.03017, 0.022], "rx": 0.013, "ry": 0.013, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}]}, {"id": "blade-sweep1", "bone": "rotor", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.72, "kind": "loft", "sections": [{"at": [0.00675, 0.04651, 0.026], "rx": 0.013, "ry": 0.013, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [-0.00782, 0.07359, 0.022], "rx": 0.013, "ry": 0.013, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}]}, {"id": "blade-sweep2", "bone": "rotor", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.8, "kind": "loft", "sections": [{"at": [-0.0724, 0.0153, 0.022], "rx": 0.013, "ry": 0.013, "exponent": 4.0, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [-0.04215, 0.0208, 0.026], "rx": 0.013, "ry": 0.013, "exponent": 4.0, "rotation": [0.5, 0.5, 0.5, 0.5]}]}, {"id": "blade-sweep3", "bone": "rotor", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.88, "kind": "loft", "sections": [{"at": [-0.03693, -0.06413, 0.022], "rx": 0.013, "ry": 0.013, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [-0.0328, -0.03366, 0.026], "rx": 0.013, "ry": 0.013, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}]}, {"id": "blade-sweep4", "bone": "rotor", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.96, "kind": "loft", "sections": [{"at": [0.02188, -0.0416, 0.026], "rx": 0.013, "ry": 0.013, "exponent": 4.0, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.04958, -0.05494, 0.022], "rx": 0.013, "ry": 0.013, "exponent": 4.0, "rotation": [0.5, 0.5, 0.5, 0.5]}]}, {"id": "motor", "bone": "rotor", "tone": 0.04, "swatch": "black", "role": "body", "filled": true, "z": 2.04, "kind": "loft", "sections": [{"at": [0, 0, 0.017], "rx": 0.026, "ry": 0.026, "exponent": 2.0}, {"at": [0, 0, 0.039], "rx": 0.023, "ry": 0.023, "exponent": 2.0}, {"at": [0, 0, 0.045], "rx": 0.015, "ry": 0.015, "exponent": 2.0}]}],
+        "plan": [{"id": "trim", "bone": "plate", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.0, "kind": "loft", "sections": [{"at": [0, -0.11, -0.046], "rx": 0.11, "ry": 0.003, "exponent": 7.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0, 0.11, -0.046], "rx": 0.11, "ry": 0.003, "exponent": 7.0, "rotation": [0.70711, 0, 0, 0.70711]}]}, {"id": "bell", "bone": "ring", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.08, "kind": "loft", "sections": [{"at": [0, 0, -0.044], "rx": 0.074, "ry": 0.074, "exponent": 2.0}, {"at": [0, 0, 0.006], "rx": 0.083, "ry": 0.083, "exponent": 2.0}, {"at": [0, 0, 0.013], "rx": 0.096, "ry": 0.096, "exponent": 2.0}]}, {"id": "inlet", "bone": "ring", "tone": 0.5, "swatch": "tone-dark", "role": "body", "filled": true, "z": 1.16, "kind": "loft", "sections": [{"at": [0, 0, 0.012], "rx": 0.086, "ry": 0.086, "exponent": 2.0}, {"at": [0, 0, 0.014], "rx": 0.086, "ry": 0.086, "exponent": 2.0}]}, {"id": "blade-root0", "bone": "rotor", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.24, "kind": "loft", "sections": [{"at": [0.014, 0, 0.025], "rx": 0.01, "ry": 0.01, "exponent": 4.0, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.04731, 0.00812, 0.026], "rx": 0.01, "ry": 0.01, "exponent": 4.0, "rotation": [0.5, 0.5, 0.5, 0.5]}]}, {"id": "blade-root1", "bone": "rotor", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.32, "kind": "loft", "sections": [{"at": [0.00433, 0.01331, 0.025], "rx": 0.01, "ry": 0.01, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.0069, 0.0475, 0.026], "rx": 0.01, "ry": 0.01, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}]}, {"id": "blade-root2", "bone": "rotor", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.4, "kind": "loft", "sections": [{"at": [-0.04305, 0.02124, 0.026], "rx": 0.01, "ry": 0.01, "exponent": 4.0, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [-0.01133, 0.00823, 0.025], "rx": 0.01, "ry": 0.01, "exponent": 4.0, "rotation": [0.5, 0.5, 0.5, 0.5]}]}, {"id": "blade-root3", "bone": "rotor", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.48, "kind": "loft", "sections": [{"at": [-0.0335, -0.03438, 0.026], "rx": 0.01, "ry": 0.01, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [-0.01133, -0.00823, 0.025], "rx": 0.01, "ry": 0.01, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}]}, {"id": "blade-root4", "bone": "rotor", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.56, "kind": "loft", "sections": [{"at": [0.02234, -0.04248, 0.026], "rx": 0.01, "ry": 0.01, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.00433, -0.01331, 0.025], "rx": 0.01, "ry": 0.01, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}]}, {"id": "blade-sweep0", "bone": "rotor", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.6400000000000001, "kind": "loft", "sections": [{"at": [0.04632, 0.00795, 0.026], "rx": 0.013, "ry": 0.013, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.06757, 0.03017, 0.022], "rx": 0.013, "ry": 0.013, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}]}, {"id": "blade-sweep1", "bone": "rotor", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.72, "kind": "loft", "sections": [{"at": [0.00675, 0.04651, 0.026], "rx": 0.013, "ry": 0.013, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [-0.00782, 0.07359, 0.022], "rx": 0.013, "ry": 0.013, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}]}, {"id": "blade-sweep2", "bone": "rotor", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.8, "kind": "loft", "sections": [{"at": [-0.0724, 0.0153, 0.022], "rx": 0.013, "ry": 0.013, "exponent": 4.0, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [-0.04215, 0.0208, 0.026], "rx": 0.013, "ry": 0.013, "exponent": 4.0, "rotation": [0.5, 0.5, 0.5, 0.5]}]}, {"id": "blade-sweep3", "bone": "rotor", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.88, "kind": "loft", "sections": [{"at": [-0.03693, -0.06413, 0.022], "rx": 0.013, "ry": 0.013, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [-0.0328, -0.03366, 0.026], "rx": 0.013, "ry": 0.013, "exponent": 4.0, "rotation": [0.70711, 0, 0, 0.70711]}]}, {"id": "blade-sweep4", "bone": "rotor", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.96, "kind": "loft", "sections": [{"at": [0.02188, -0.0416, 0.026], "rx": 0.013, "ry": 0.013, "exponent": 4.0, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.04958, -0.05494, 0.022], "rx": 0.013, "ry": 0.013, "exponent": 4.0, "rotation": [0.5, 0.5, 0.5, 0.5]}]}, {"id": "motor", "bone": "rotor", "tone": 0.04, "swatch": "black", "role": "body", "filled": true, "z": 2.04, "kind": "loft", "sections": [{"at": [0, 0, 0.017], "rx": 0.026, "ry": 0.026, "exponent": 2.0}, {"at": [0, 0, 0.039], "rx": 0.023, "ry": 0.023, "exponent": 2.0}, {"at": [0, 0, 0.045], "rx": 0.015, "ry": 0.015, "exponent": 2.0}]}]
+       },
+       "decisions": {
+        "essence": {
+         "en": "A white square with a black hole in a white ring; from the side a black motor stub behind a white rotor.",
+         "de": "Ein weißes Quadrat mit schwarzem Loch in weißem Ring; von der Seite ein schwarzer Motorstummel hinter einem weißen Rotor."
+        },
+        "proportions": {"en": "Extents of the styled body, true widths.", "de": "Maße des Stilkörpers, wahre Breiten."},
+        "simplified": {
+         "en": "The toned inlet and the rotor behind it are the one black opening of the face view.",
+         "de": "Der gerasterte Einlass und der Rotor dahinter sind die eine schwarze Öffnung der Stirnansicht."
+        },
+        "omitted": {
+         "en": "Blade roots and sweeps, screentone, glints.",
+         "de": "Schaufelwurzeln und -schwünge, Rasterfolie, Glanzlichter."
+        }
+       }
       }
     },
     "volumes": {

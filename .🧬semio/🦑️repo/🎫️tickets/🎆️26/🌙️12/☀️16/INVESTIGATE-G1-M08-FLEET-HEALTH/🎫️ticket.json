@@ -1,0 +1,18 @@
+{
+  "title": "Investigate G1 M08 Fleet Health",
+  "emoji": "🩺",
+  "status": "open",
+  "description": "Identify this machine, inspect replica health and address relevant fleet issues.",
+  "goal": "AI-OPTIMIZED-REPO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-16 16:23:07",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "prompt": "Identify this machine, inspect replica health and address relevant fleet issues."
+    }
+  ]
+}

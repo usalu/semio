@@ -6,8 +6,26 @@ import {ADMISSION_PROTOCOL_DIGEST_V1,admissionProtocolDigestV1,admissionProtocol
 import {schedulerCargoSelectionV1} from "../../🟦️.ts";
 import vectors from "./🔣️.json" with {type:"json"};
 import vectorSchema from "./🧬️.json" with {type:"json"};
+import headroom from "./🔭️headroom.json" with {type:"json"};
+import admissionSchema from "../../🧬️schema/🔣️.json" with {type:"json"};
 
 test("the protocol vectors satisfy their schema",()=>{expect(new Ajv().validate(vectorSchema,vectors)).toBe(true);});
+
+test("the growth-only advice changes exactly the headroom wire definition",()=>{
+  expect(ADMISSION_PROTOCOL_DIGEST_V1).toBe(headroom.currentDigest);
+  const prior=structuredClone(admissionSchema);
+  expect(headroom.definition).toBe("HeadroomV1");
+  expect(Object.hasOwn(prior.definitions.HeadroomV1.properties,headroom.addedProperty)).toBe(true);
+  expect(Object.hasOwn(prior.definitions.HeadroomV1,headroom.addedConstraint)).toBe(true);
+  Reflect.deleteProperty(prior.definitions.HeadroomV1.properties,headroom.addedProperty);
+  Reflect.deleteProperty(prior.definitions.HeadroomV1,headroom.addedConstraint);
+  expect(admissionProtocolDigestV1(prior)).toBe(headroom.priorDigest);
+  const accepts=new Ajv().compile(admissionSchema.definitions.HeadroomV1),reply={v:1,op:"headroom",wait:true,growthRequired:true,predictedBytes:1};
+  expect(accepts(reply)).toBe(true);
+  expect(accepts({...reply,wait:false})).toBe(false);
+  expect(accepts({...reply,fleetOnly:true})).toBe(false);
+  expect(accepts({...reply,growthRequired:false})).toBe(false);
+});
 
 for(const row of vectors.digests)test(`protocol digest matches the independent oracle: ${row.name}`,()=>{
   expect(admissionProtocolDigestV1(row.document)).toBe(row.digest);

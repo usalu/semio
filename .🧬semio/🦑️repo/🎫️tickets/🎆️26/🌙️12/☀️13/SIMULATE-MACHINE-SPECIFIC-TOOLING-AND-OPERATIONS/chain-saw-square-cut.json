@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "units": "metres",
+  "contract": "vertical-chain-bar-square-crosscut",
+  "cases": [
+    {
+      "id": "timber-pass",
+      "family": "timber",
+      "material": "timber",
+      "stock": {
+        "min": [
+          0,
+          0,
+          0
+        ],
+        "max": [
+          0.3,
+          0.2,
+          0.12
+        ]
+      },
+      "tool": {
+        "kerf": 0.008,
+        "barLength": 0.45,
+        "maxCutDepth": 0.45,
+        "barWidth": 0.04,
+        "noseRadius": 0.02,
+        "upperClearance": 0.02,
+        "lowerClearance": 0.02,
+        "housing": [
+          0.09,
+          0.08,
+          0.08
+        ],
+        "handle": [
+          0.07,
+          0.04,
+          0.04
+        ]
+      },
+      "station": 0.1,
+      "feed": {
+        "start": -0.04,
+        "end": 0.34
+      },
+      "expected": {
+        "volumes": [
+          0.003456,
+          0.003456
+        ],
+        "removed": 0.000288
+      },
+      "accept": true
+    },
+    {
+      "id": "concrete-pass",
+      "family": "diamond",
+      "material": "concrete",
+      "stock": {
+        "min": [
+          0,
+          0,
+          0
+        ],
+        "max": [
+          0.3,
+          0.2,
+          0.12
+        ]
+      },
+      "tool": {
+        "kerf": 0.01,
+        "barLength": 0.4,
+        "maxCutDepth": 0.38,
+        "barWidth": 0.05,
+        "noseRadius": 0.025,
+        "upperClearance": 0.02,
+        "lowerClearance": 0.02,
+        "housing": [
+          0.1,
+          0.09,
+          0.08
+        ],
+        "handle": [
+          0.08,
+          0.04,
+          0.04
+        ]
+      },
+      "station": 0.1,
+      "feed": {
+        "start": -0.05,
+        "end": 0.35
+      },
+      "expected": {
+        "volumes": [
+          0.00342,
+          0.00342
+        ],
+        "removed": 0.00036
+      },
+      "accept": true
+    },
+    {
+      "id": "wrong-material-timber",
+      "base": "timber-pass",
+      "material": "concrete",
+      "accept": false
+    },
+    {
+      "id": "wrong-material-diamond",
+      "base": "concrete-pass",
+      "material": "timber",
+      "accept": false
+    },
+    {
+      "id": "bar-overreach",
+      "base": "concrete-pass",
+      "tool": {
+        "barLength": 0.12
+      },
+      "accept": false
+    },
+    {
+      "id": "rating-overreach",
+      "base": "concrete-pass",
+      "tool": {
+        "maxCutDepth": 0.1
+      },
+      "accept": false
+    },
+    {
+      "id": "incomplete-entry",
+      "base": "timber-pass",
+      "feed": {
+        "start": -0.01
+      },
+      "accept": false
+    },
+    {
+      "id": "incomplete-exit",
+      "base": "concrete-pass",
+      "feed": {
+        "end": 0.31
+      },
+      "accept": false
+    },
+    {
+      "id": "nose-obstruction",
+      "base": "timber-pass",
+      "obstacle": {
+        "min": [
+          0.1,
+          0.096,
+          -0.052
+        ],
+        "max": [
+          0.12,
+          0.104,
+          -0.045
+        ]
+      },
+      "accept": false
+    },
+    {
+      "id": "housing-obstruction",
+      "base": "concrete-pass",
+      "obstacle": {
+        "min": [
+          0.1,
+          0.09,
+          0.15
+        ],
+        "max": [
+          0.12,
+          0.11,
+          0.18
+        ]
+      },
+      "accept": false
+    },
+    {
+      "id": "lower-nose-obstruction",
+      "base": "timber-pass",
+      "obstacle": {
+        "min": [
+          0.1,
+          0.096,
+          -0.309
+        ],
+        "max": [
+          0.12,
+          0.104,
+          -0.301
+        ]
+      },
+      "accept": false
+    },
+    {
+      "id": "excessive-feed-travel",
+      "base": "timber-pass",
+      "feed": {
+        "start": -0.2,
+        "end": 0.6
+      },
+      "accept": false
+    }
+  ]
+}

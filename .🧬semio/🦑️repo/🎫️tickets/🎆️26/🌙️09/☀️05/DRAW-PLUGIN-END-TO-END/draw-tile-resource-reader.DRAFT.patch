@@ -1,0 +1,113 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🔨️modules/🖱️ui/🧬️contract/🚚️window-resource/🟦️.ts
+@@
++/** 🧮️ Hashes bounded resource fragments without assembling their concatenation. */
++export class WindowResourceTextDigest {
++  private hash = OFFSET;
++  update(fragment: string): void { this.hash = hashFrom(this.hash, encoder.encode(fragment)); }
++  finish(): string { return this.hash.toString(16).padStart(16, "0"); }
++}
++
++/** 🌊️ Verifies one resource page at a time without retaining its prior text. */
++export class WindowResourceStreamReader {
++  private nextPage = 1;
++  private hash = OFFSET;
++  private bytes = 0;
++  constructor(readonly resource: WindowResource) {}
++  get next(): number | undefined { return this.nextPage <= this.resource.pages ? this.nextPage : undefined; }
++  get completedBytes(): number { return this.bytes; }
++  accept(page: WindowResourcePage, text: string): boolean {
++    if (page.resource.key !== this.resource.key || page.index !== this.next || !text) return false;
++    const bytes = encoder.encode(text);
++    if (new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes) !== text) return false;
++    const end = this.bytes + bytes.length;
++    const expected = Math.min(page.index * WINDOW_RESOURCE.pageBytes, this.resource.bytes);
++    const terminal = page.index === this.resource.pages;
++    if (end > expected || end < expected - (terminal ? 0 : 3)) return false;
++    const hash = hashFrom(this.hash, bytes);
++    if (terminal && hash !== this.resource.digest) return false;
++    this.bytes = end; this.hash = hash; this.nextPage++;
++    return true;
++  }
++}
++
+ /** 🔢️ Hashes the UTF-8 bytes of contiguous resource fragments. */
+*** Add File: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/📥️resources/🧩️raster-tiles.ts
++import { WindowResourceStreamReader, WindowResourceTextDigest, windowResourceMatchesOwner, parseWindowResourcePage, type WindowResourcePage } from "@semio-tech/ui-contract/window-resource";
++import { Canvas2dRasterTileReceiver, type Canvas2dRasterTilePacket } from "../../../📐️Canvas2dHost/🧩️raster-tiles/🟦️.ts";
++import { type SceneResourceLane } from "./🟦️.ts";
++
++const MAX_PACKET_BYTES = 24_000;
++
++/** 🔐️ Streams bounded tile packets into a hidden canvas and verifies both resource and lane digests. */
++export class SceneRasterTileReader {
++  private readonly receiver: Canvas2dRasterTileReceiver;
++  private readonly digest = new WindowResourceTextDigest();
++  private reader: WindowResourceStreamReader | undefined;
++  private segment = 0;
++  private bytes = 0;
++  private carry = "";
++  private completed = false;
++  private cancelled = false;
++
++  constructor(private readonly lane: SceneResourceLane, window: string, owner: string, width: number, height: number, document: Document) {
++    if (lane.segments.length < 1 || !/^[0-9a-f]{16}$/u.test(lane.ref.hash)) throw new Error("Invalid raster tile lane");
++    let bytes = 0;
++    for (let i = 0; i < lane.segments.length; i++) {
++      const resource = lane.segments[i]!.page.resource;
++      const parsed = parseWindowResourcePage(resource.key + ".1");
++      if (!parsed || parsed.resource.owner !== resource.owner || parsed.resource.digest !== resource.digest || parsed.resource.bytes !== resource.bytes || parsed.resource.pages !== resource.pages) throw new Error("Invalid raster tile resource descriptor");
++      if (!windowResourceMatchesOwner(resource, window, owner + "/" + lane.bodyKey + "/" + i)) throw new Error("Invalid raster tile resource authority");
++      bytes += resource.bytes;
++      if (!Number.isSafeInteger(bytes) || bytes > lane.ref.bytes) throw new Error("Invalid raster tile lane extent");
++    }
++    if (bytes !== lane.ref.bytes) throw new Error("Invalid raster tile lane extent");
++    this.receiver = new Canvas2dRasterTileReceiver(width, height, document);
++    this.reader = new WindowResourceStreamReader(lane.segments[0]!.page.resource);
++  }
++
++  get request(): WindowResourcePage | undefined {
++    const index = this.reader?.next;
++    return index === undefined ? undefined : { resource: this.reader!.resource, index };
++  }
++  get completedBytes(): number { return this.reader?.completedBytes ?? 0; }
++  get progress(): Readonly<{ completed: number; total: number }> { return this.receiver.progress; }
++
++  accept(page: WindowResourcePage, text: string): boolean {
++    if (this.cancelled || this.completed || !this.reader?.accept(page, text)) { this.cancel(); return false; }
++    try {
++      this.digest.update(text);
++      this.bytes += new TextEncoder().encode(text).length;
++      let at = 0;
++      while (at < text.length) {
++        const end = text.indexOf("\n", at);
++        const fragment = text.slice(at, end < 0 ? text.length : end);
++        if (this.carry.length + fragment.length > MAX_PACKET_BYTES || /[^\x20-\x7e]/u.test(fragment)) throw new Error("Invalid raster tile packet extent");
++        this.carry += fragment;
++        if (end < 0) break;
++        const packet: unknown = JSON.parse(this.carry);
++        if (!packet || typeof packet !== "object" || Array.isArray(packet) || Object.keys(packet).length !== 2 ||
++            !Number.isSafeInteger((packet as Canvas2dRasterTilePacket).index) || typeof (packet as Canvas2dRasterTilePacket).rgbaBase64 !== "string") throw new Error("Invalid raster tile packet");
++        this.receiver.accept(packet as Canvas2dRasterTilePacket);
++        this.carry = "";
++        at = end + 1;
++      }
++      if (this.reader.next === undefined) {
++        this.segment++;
++        const next = this.lane.segments[this.segment];
++        if (next) this.reader = new WindowResourceStreamReader(next.page.resource);
++        else {
++          this.reader = undefined;
++          if (this.carry || this.bytes !== this.lane.ref.bytes || this.digest.finish() !== this.lane.ref.hash || this.receiver.progress.completed !== this.receiver.progress.total) throw new Error("Raster tile lane digest mismatch");
++          this.completed = true;
++        }
++      }
++      return true;
++    } catch { this.cancel(); return false; }
++  }
++
++  take(): HTMLCanvasElement | undefined { return this.completed && !this.cancelled ? this.receiver.finish() : undefined; }
++  cancel(): void { if (this.cancelled) return; this.cancelled = true; this.reader = undefined; this.carry = ""; this.receiver.cancel(); }
++}
++
+*** End Patch

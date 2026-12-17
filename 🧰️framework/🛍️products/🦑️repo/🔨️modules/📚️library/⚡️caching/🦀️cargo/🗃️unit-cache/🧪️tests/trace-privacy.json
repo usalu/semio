@@ -1,0 +1,23 @@
+{
+  "args": [
+    "--crate-name",
+    "example",
+    "-C",
+    "metadata=abc"
+  ],
+  "environment": [
+    [
+      "PUBLIC_NAME",
+      "synthetic-sensitive-value-73ab"
+    ],
+    [
+      "OTHER_NAME",
+      "synthetic-secret-04df"
+    ]
+  ],
+  "names": [
+    "PUBLIC_NAME",
+    "OTHER_NAME"
+  ],
+  "platform": "platform-fixture"
+}

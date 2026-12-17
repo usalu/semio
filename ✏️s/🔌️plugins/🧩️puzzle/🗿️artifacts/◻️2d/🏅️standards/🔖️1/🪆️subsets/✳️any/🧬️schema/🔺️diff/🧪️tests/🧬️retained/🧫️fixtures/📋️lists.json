@@ -1,0 +1,15 @@
+{
+  "cases": [
+    { "id": "remove-one", "base": ["a","b","c","d"], "removed": [1], "moved": [], "inserted": [], "expected": ["a","c","d"] },
+    { "id": "insert-one", "base": ["a","b","c","d"], "removed": [], "moved": [], "inserted": [[2,"x"]], "expected": ["a","b","x","c","d"] },
+    { "id": "move-first-to-last", "base": ["a","b","c","d"], "removed": [], "moved": [[0,3]], "inserted": [], "expected": ["b","c","d","a"] },
+    { "id": "swap-two", "base": ["a","b","c","d"], "removed": [], "moved": [[0,1],[1,0]], "inserted": [], "expected": ["b","a","c","d"] },
+    { "id": "remove-insert-move", "base": ["a","b","c","d"], "removed": [0], "moved": [[1,3]], "inserted": [[0,"x"]], "expected": ["x","c","d","b"] },
+    { "id": "insert-into-empty", "base": [], "removed": [], "moved": [], "inserted": [[0,"x"]], "expected": ["x"] },
+    { "id": "removed-past-end", "base": ["a","b","c","d"], "removed": [4], "moved": [], "inserted": [], "expected": null },
+    { "id": "removed-twice", "base": ["a","b","c","d"], "removed": [1,1], "moved": [], "inserted": [], "expected": null },
+    { "id": "inserted-past-end", "base": ["a","b","c","d"], "removed": [], "moved": [], "inserted": [[5,"x"]], "expected": null },
+    { "id": "moved-onto-inserted", "base": ["a","b","c","d"], "removed": [], "moved": [[0,1]], "inserted": [[1,"x"]], "expected": null },
+    { "id": "moved-and-removed", "base": ["a","b","c","d"], "removed": [2], "moved": [[2,0]], "inserted": [], "expected": null }
+  ]
+}

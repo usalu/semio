@@ -40,6 +40,7 @@ pub fn plugin() -> Result<Plugin<WfcApps>, PluginAssemblyError> {
         .label(semio_plugin::LocalizedLabel::native("WFC", "WFC"))
         .version("0.1.0")
         .package_id("semio:wfc")
+        .routed_inference(semio_s_artifact_wfc_bitmap::host::inferences::bitmap_inference_metadata())
         .routed_inference(semio_s_artifact_wfc_grid2d::host::inferences::grid2d_inference_metadata())
         .routed_inference(semio_s_artifact_wfc_2d::host::inferences::wfc2d_inference_metadata())
         .routed_inference(semio_s_artifact_wfc_grid3d::host::inferences::grid3d_inference_metadata())

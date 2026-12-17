@@ -1,0 +1,17 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs
+@@ -154,11 +154,11 @@
+  }
+  fn output_demands(&self) -> Result<RetirementDemand, ValueError> {
+   let owners = self.download.original().unwrap();
+-  if owners.chunks.is_none() {
++  let Some(chunks) = owners.chunks.as_ref() else {
+    return ArtifactOutputChunks::original_birth_demands(OUTPUT_LIMIT);
+-  }
++  };
+   if owners.pending_page.is_some() {
+-   return Ok(ArtifactOutputChunks::original_push_demands());
++   return Ok(chunks.next_original_push_demand());
+   }
+   let raw = owners.raw.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "Drawing export output ownership missing"))?;
+   let Some(input) = Self::output_input(raw, self.page, self.cursor) else {

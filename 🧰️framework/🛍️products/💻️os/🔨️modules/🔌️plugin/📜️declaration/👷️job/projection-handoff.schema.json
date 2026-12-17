@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["cases"],
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "sameWorker", "sameSource", "funded", "cancelled", "transfer", "acknowledge"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "sameWorker": { "type": "boolean" },
+          "sameSource": { "type": "boolean" },
+          "funded": { "type": "boolean" },
+          "cancelled": { "type": "boolean" },
+          "transfer": { "type": "boolean" },
+          "acknowledge": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

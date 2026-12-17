@@ -1,0 +1,6 @@
+[
+  {"count":0,"size":0,"origin":0,"accepted":true},
+  {"count":1024,"size":1024,"origin":0,"accepted":true},
+  {"count":1025,"size":0,"origin":0,"accepted":false},
+  {"count":1024,"size":1024,"origin":1,"accepted":false}
+]

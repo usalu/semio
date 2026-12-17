@@ -1,0 +1,30 @@
+import { strict as assert } from "node:assert";
+import { createHash } from "node:crypto";
+import { dirname, resolve } from "node:path";
+const root = "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🦀️.rs";
+const owner = "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🗣️sources/🦀️.rs";
+const a = await Bun.file(root).text(), b = await Bun.file(owner).text();
+const match = a.match(/rust: concat!\((.*?)\), typescript: semio_s_artifact_process_process3d_snapshot_sources::TYPESCRIPT/s);
+assert(match);
+const paths = [...match[1].matchAll(/include_str!\("([^"]+)"\)/g)].map(x => x[1]);
+assert.equal(paths.length, 6);
+assert.deepEqual(paths.map(x => x.split("/").at(-2)), ["📸️snapshot", "🪚️machines-and-catalogs", "📐️document-records", "🧱️brep-converters", "🔀️flow-and-scene-converters", "🔀️flow-steps"]);
+const files = await Promise.all(paths.map(p => Bun.file(resolve(dirname(root), p)).text()));
+const canonical = files.slice(0, 3).join("");
+const declaration = "\n/// 📸️ Canonical snapshot record and catalogue definitions.\npub const SNAPSHOT_RUST: &str = concat!(include_str!(\"../📸️snapshot/🦀️.rs\"), include_str!(\"../📸️snapshot/🪚️machines-and-catalogs/🦀️.rs\"), include_str!(\"../📸️snapshot/📐️document-records/🦀️.rs\"));\n";
+assert(!b.includes("pub const SNAPSHOT_RUST"));
+const nextA = a.replace(match[0], "rust: semio_s_artifact_process_process3d_artifact_sources::SNAPSHOT_RUST, typescript: semio_s_artifact_process_process3d_snapshot_sources::TYPESCRIPT");
+const nextB = b + declaration;
+const ownerPaths = [...declaration.matchAll(/include_str!\("([^"]+)"\)/g)].map(x=>x[1]);
+const published = (await Promise.all(ownerPaths.map(p=>Bun.file(resolve(dirname(owner),p)).text()))).join("");
+assert.equal(published, canonical);
+assert.equal(nextA.split("typescript: semio_s_artifact_process_process3d_snapshot_sources::TYPESCRIPT")[1], a.split("typescript: semio_s_artifact_process_process3d_snapshot_sources::TYPESCRIPT")[1]);
+for(const name of ["MeasureRecipe", "ProcessMeasure"]) assert(published.includes(name));
+const hash = createHash("sha256").update(published).digest("hex");
+console.log(JSON.stringify({ canonicalBytes: Buffer.byteLength(published), oldBytes: Buffer.byteLength(files.join("")), sha256: hash, files: paths.slice(0,3) }));
+export const plannedEdits = [[root,a,nextA],[owner,b,nextB]];
+if (process.env.SEMIO_SNAPSHOT_OWNER_MOUNT === "1") {
+ for (const [path,before] of plannedEdits) assert.equal(await Bun.file(path).text(), before, path);
+ for (const [path,,after] of plannedEdits) await Bun.write(path, after);
+ console.log("Mounted two verified source files.");
+}

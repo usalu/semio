@@ -1,0 +1,9 @@
+import fs from 'node:fs/promises';import {applyPatch,createPatch,parsePatch} from '/Users/ueli/Documents/semio/node_modules/diff/libesm/index.js';
+const root='/Users/ueli/Documents/semio/';const name='✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧮️semantic/🦀️.rs';let old=await fs.readFile(root+name,'utf8');let s=old;
+const rep=(s,a,b)=>{if(s.split(a).length!==2)throw Error('anchor: '+a);return s.replace(a,b)};
+s=rep(s,'MeasureRecipe::ThroughProfile{process','MeasureRecipe::SpotWeld{electrode_radius,nugget_radius,lower_penetration,upper_penetration,stroke,max_stack,throat_reach}=>s.texts([electrode_radius.as_str(),nugget_radius.as_str(),lower_penetration.as_str(),upper_penetration.as_str(),stroke.as_str(),max_stack.as_str(),throat_reach.as_str()])?,MeasureRecipe::ThroughProfile{process');
+s=rep(s,'ProcessMeasure::PlaceMember{width','ProcessMeasure::SpotWeld{lower_input,electrode_radius,nugget_radius,lower_penetration,upper_penetration,stroke,max_stack,throat_reach,..}=>{s.add(56)?;s.text(lower_input)?;for value in [*electrode_radius,*nugget_radius,*lower_penetration,*upper_penetration,*stroke,*max_stack,*throat_reach]{s.float(value)?;}},ProcessMeasure::PlaceMember{width');
+s=rep(s,'"through-profile"=>("throughProfile",0),','"spot-weld"=>("spotWeld",7),"through-profile"=>("throughProfile",0),');
+s=rep(s,'"place-member"=>"placeMember",_=>tag','"place-member"=>"placeMember","spot-weld"=>"spotWeld",_=>tag');
+s=rep(s,'"place-member"=>{pose(&mut s,record(field(m,4)?)?)?', '"spot-weld"=>{pose(&mut s,record(field(m,8)?)?)?;s.add(56)?;texts(&mut s,m,&[0])?;for id in 1..8{float(&mut s,field(m,id)?)?;}},"place-member"=>{pose(&mut s,record(field(m,4)?)?)?');
+await fs.writeFile(new URL('./spot-semantic.patch',import.meta.url),createPatch(name,old,s));console.log('spot semantic staged atop member overlay');

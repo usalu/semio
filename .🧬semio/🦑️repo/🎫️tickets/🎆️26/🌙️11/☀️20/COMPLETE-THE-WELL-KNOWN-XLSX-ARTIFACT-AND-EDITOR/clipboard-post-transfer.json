@@ -1,0 +1,31 @@
+[
+  {
+    "check": true,
+    "credit": true,
+    "move": true,
+    "matched": true,
+    "handback": true
+  },
+  {
+    "check": false,
+    "credit": true,
+    "move": false,
+    "matched": false,
+    "handback": false
+  },
+  {
+    "check": true,
+    "credit": false,
+    "move": false,
+    "matched": false,
+    "handback": false
+  },
+  {
+    "check": true,
+    "credit": true,
+    "move": true,
+    "foreign": true,
+    "matched": false,
+    "handback": true
+  }
+]

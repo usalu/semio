@@ -1,0 +1,55 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs	
+@@ -36,6 +36,7 @@
+     }
+     let (machine_id, capability_id) = chosen?;
+     let (machine, capability) = find_capability(&snapshot.workshop, machine_id, capability_id)?;
++    if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::VibrateConcrete { .. }) && snapshot.stock_payload.material != Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::FreshConcrete) { return None; }
+     if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::WetCure { .. }) && !snapshot.stock_payload.material.is_some_and(|material| material.is_concrete()) { return None; }
+     let stock = validation_context_for_stock(&snapshot.stock_payload)?.with_world_placement(&snapshot.stock_pose, position);
+     let measure = measure_for_capability(capability, Some(position));
+@@ -51,6 +52,7 @@
+ /// 🧲️ Validates an installed tool against stock before a pointer position is available.
+ pub fn can_arm_placement(snapshot: &Process3dSnapshot, machine_id: &str, capability_id: &str) -> bool {
+     let Some((_, capability)) = find_capability(&snapshot.workshop, machine_id, capability_id) else { return false; };
++    if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::VibrateConcrete { .. }) && snapshot.stock_payload.material != Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::FreshConcrete) { return false; }
+     if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::RoutedPass { .. })
+         && (!matches!(&snapshot.stock_payload.solid, WorkingSolid::Box { .. }) || snapshot.stock_pose.angle != 0.0) {
+         return false;
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs	
+@@ -73,6 +73,11 @@
+         }
+         let origin = StepOrigin { machine_id: machine.id, capability_id: capability.id.clone() };
+         let step = ProcessStep { id: next_step_id(fixture), label: capability.label.resolve(locale).to_owned(), input, enabled: true, origin: Some(origin), measure };
++        if matches!(step.measure, ProcessMeasure::VibrateConcrete { .. }) {
++            let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(fixture);
++            let cursor = insert_step_index(fixture, &step, cfg.snapshot.resolved_up_to);
++            semio_s_artifact_process_process3d_inferences::validate_vibration_at(&scene, cursor, &step.input, &step.measure).map_err(|error| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("process3d.vibration.invalid"), error.to_string()))?;
++        }
+         if matches!(step.measure, ProcessMeasure::ToolChange { .. }) {
+             let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(fixture);
+             let cursor = insert_step_index(fixture, &step, cfg.snapshot.resolved_up_to);
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs	
+@@ -280,6 +280,17 @@
+             assessment.preview.state = semio_s_artifact_process_process3d_panels::preview::state_of(&assessment.preview.outcomes);
+         }
+     }
++    if let Some(assessment) = assessment.as_mut().filter(|assessment| matches!(assessment.measure, semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::VibrateConcrete { .. })) {
++        let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(snapshot);
++        let input = semio_s_artifact_process_process3d_kit::piece_actions::placement_input(snapshot, selected_ids);
++        let after_producer = semio_s_artifact_process_process3d_model::snapshot::piece_producer(&input).and_then(|(producer, _)| snapshot.step_payloads.iter().position(|step| step.id == producer)).map_or(0, |index| index + 1);
++        let cursor = config.resolved_up_to.unwrap_or(scene.steps.len()).min(scene.steps.len()).max(after_producer);
++        if semio_s_artifact_process_process3d_inferences::validate_vibration_at(&scene, cursor, &input, &assessment.measure).is_err() {
++            use semio_s_artifact_process_process3d_model::snapshot::{CatalogText, Comparison, ParameterUnit, RuleSeverity};
++            assessment.preview.state = semio_s_artifact_process_process3d_panels::preview::PreviewState::Blocked;
++            assessment.preview.outcomes.push(semio_s_artifact_process_process3d_inferences::RuleOutcome { rule_id: "vibration-contact".into(), severity: RuleSeverity::Error, passed: false, has_comparison: false, actual: 0.0, required: 0.0, comparison: Comparison::AtLeast, unit: ParameterUnit::Length, message: CatalogText::new("The needle must fit fresh concrete and overlap the previous insertion.", "Die Flasche muss in Frischbeton passen und den vorherigen Einstich überlappen.") });
++        }
++    }
+     let labels = <semio_s_artifact_process_process3d_kit::editor::process3d::terminology::Process3dLabels as semio_ui_locale::AppLabels>::labels(locale, semio_ui_locale::Terminology::Native);
+     let notice = assessment.as_ref().and_then(|assessment| placement::notice_of(assessment, labels));
+     let active_tool = active_capability.map(|(machine, capability)| format!("{} · {}", machine.label.resolve(locale), capability.label.resolve(locale)));

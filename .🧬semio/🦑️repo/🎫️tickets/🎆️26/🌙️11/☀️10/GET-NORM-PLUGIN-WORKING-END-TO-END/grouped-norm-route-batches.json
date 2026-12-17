@@ -1,0 +1,29 @@
+{
+  "routes": [
+    "din4108",
+    "din16798",
+    "iso16757",
+    "vdi3805"
+  ],
+  "firstExit": 7,
+  "laterExit": 9,
+  "expectedExit": 7,
+  "individuals": {
+    "din16798": [
+      "the DIN already-authored room imports and removes hourly evidence in en",
+      "the DIN already-authored room imports and removes hourly evidence in de",
+      "the DIN already-authored room edits and clears local comfort evidence in en",
+      "the DIN already-authored room edits and clears local comfort evidence in de",
+      "the DIN ventilation system records and removes inspection documentation in en",
+      "the DIN ventilation system records and removes inspection documentation in de"
+    ],
+    "iso16757": [
+      "the ISO 16757 property sheet saves and clears Type 5 geometry in en",
+      "the ISO 16757 property sheet saves and clears Type 5 geometry in de",
+      "the ISO 16757 geometry draft saves, reports and clears a symbol in en",
+      "the ISO 16757 geometry draft saves, reports and clears a symbol in de",
+      "the selected ISO box downloads as IFC in en",
+      "the selected ISO box downloads as IFC in de"
+    ]
+  }
+}

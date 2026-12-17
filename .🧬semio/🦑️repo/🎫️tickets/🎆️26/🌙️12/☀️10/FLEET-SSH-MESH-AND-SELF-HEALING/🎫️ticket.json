@@ -1,7 +1,7 @@
 {
   "title": "Fleet SSH Mesh and Self-Healing",
   "emoji": "🕸️",
-  "status": "closed",
+  "status": "open",
   "description": "Make the semio fleet one self-healing machine without human intervention (child of 26/12/08 CLEAR-WORKFLEET-BLOCKERS). (1) SSH mesh: fleet-managed per-machine keys, fleet known_hosts + authorized roster through the replica store, forced fleet command entry point, rotation/revocation, typed en/de notices, schema-first policy, repo doctor check. (2) Self-healing: each worker watches peers' attest/health and resumes paused agents, restarts stuck/old-code daemons, frees disk below floor, kills zombies; CAS/lease-guarded, bounded, jsonl-audited, policy-refused. Done: mesh verified from g1-server, one stuck old-code worker restarted remotely onto new code, paused-process detector verified live, results markdown.",
   "summary": "Fleet SSH mesh and self-healing. Built schema-first in TS, Rust and a Python oracle: fleet-managed keys, roster and known_hosts through the replica store, a forced gate command, rotation/revocation, typed en/de notices, doctor rules replica.mesh-*, the healer sidecar (resume paused, restart stuck or old code, free disk, kill zombies; lease-guarded, bounded, jsonl-audited). Code seals include the code-sidecar scripts. New topology field onRetired (stop|run) lets fleet-mesh run on retired (parked) workers: wired in TS and Rust sidecars and in the native daemon, which now reads retired.json, parks sync and passes retirement to supervise. MeshState.sshd reports pid, serve age, the sshd log and the service log (service.log on all platforms). Live: mesh status verified from g1-server to m01, m06 and m08 (and m08 back to g1-server); healer runs parked on m12 and m15; directed restarts worked on g1-server and m18; pause/resume proven on g1-server. Tests: Rust sidecars 11/11 and daemon supervise 8/8; TS mesh+healer 16/16 and sidecars 28/28. Open: m12/m15 serve never starts sshd (the cause becomes visible after the next snapshot); m10 gate unhealthy; m02/m16/m18 still on old code, and m16 needs local disk cleanup; 3 daemon two-daemon timeouts and 2 topology expectations belong to other lanes. Details in result-mesh.md.",
   "goal": "🎯runningrepo",
@@ -113,6 +113,15 @@
           "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/FLEET-SSH-MESH-AND-SELF-HEALING/🧰️scripts/make-fixtures.mjs"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-16 16:23:44",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "prompt": "Identify the local machine and assess the 2026-12-16 fleet mesh recovery prompts."
     }
   ]
 }

@@ -9,6 +9,24 @@
   },
   {
     "direction": "gateway_to_shell",
+    "kind": "frameworkHistory",
+    "payload": {
+      "version": 1,
+      "kind": "frameworkHistory",
+      "action": { "kind": "createAlternative", "name": "Study" }
+    }
+  },
+  {
+    "direction": "gateway_to_shell",
+    "kind": "frameworkCheckpoint",
+    "payload": {
+      "version": 1,
+      "kind": "frameworkHistory",
+      "action": { "kind": "commitCheckpoint", "message": "Review α" }
+    }
+  },
+  {
+    "direction": "gateway_to_shell",
     "kind": "readArtifact",
     "payload": {
       "version": 1,

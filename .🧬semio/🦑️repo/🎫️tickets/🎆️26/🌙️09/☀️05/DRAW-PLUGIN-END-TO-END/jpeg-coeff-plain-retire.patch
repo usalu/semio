@@ -1,0 +1,20 @@
+--- a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/📄️plane.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/📄️plane.rs
+@@ -1,7 +1,6 @@
+ //! 🧱 JPEG working storage backed by independently funded and retired pages.
+ use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,RetirementDemand,ValueError,ValueRefusalKind};
+ use semio_framework_value_persistent::list::{PagedList,PagedListReservationOutcome};
+-#[derive(semio_framework_value::RetireOwned)]
+ pub struct JpegPagedPlane<T,const N:usize>{values:PagedList<T,N>}
+ impl<T,const N:usize> Default for JpegPagedPlane<T,N>{fn default()->Self{Self{values:PagedList::default()}}}
+ impl<T,const N:usize> JpegPagedPlane<T,N>{
+@@ -70,3 +69,9 @@
+ }
+ impl std::ops::Index<usize> for JpegPagedOctets{type Output=u8;fn index(&self,index:usize)->&u8{&self.values.retained_bytes()[index]}}
+ impl std::ops::IndexMut<usize> for JpegPagedOctets{fn index_mut(&mut self,index:usize)->&mut u8{&mut self.values.retained_bytes_mut()[index]}}
++impl<const N:usize> semio_framework_value::retirement::RetireOwned for JpegPagedPlane<[i32;64],N>{
++ type RetirementCursor=semio_framework_value::retirement::PagedListRetirement<[i32;64],N>;
++ fn retirement_seed(self)->Self::RetirementCursor{semio_framework_value::retirement::PagedListRetirement::from_plain_pages(self.values).ok().expect("JPEG coefficient blocks are plain")}
++ fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<Self::RetirementCursor>())}
++ fn controlled_retirement_supported()->bool{true}
++}

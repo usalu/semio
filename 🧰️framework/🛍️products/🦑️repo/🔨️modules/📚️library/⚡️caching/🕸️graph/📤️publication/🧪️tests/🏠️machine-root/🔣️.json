@@ -1,0 +1,1 @@
+{"schema":{"type":"array","items":{"type":"object","required":["source","machine"],"additionalProperties":false,"properties":{"source":{"type":"string"},"machine":{"type":"string"}}}},"cases":[{"source":"/tmp/held/source","machine":"/tmp/live"},{"source":"/tmp/live","machine":"/tmp/live"}]}

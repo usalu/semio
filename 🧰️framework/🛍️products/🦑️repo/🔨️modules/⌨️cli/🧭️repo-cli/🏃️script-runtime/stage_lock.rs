@@ -4,7 +4,7 @@ use super::{message_language, observe_cancellation};
 use crate::repo_cli::{owned_child, run_record::Run, version};
 use semio_framework_process_stdio::WorkerOutput;
 use semio_framework_repo_stage_lock::{command, execution::ChildResult, ingress::{self, Operation}};
-use std::{cell::RefCell, path::{Path, PathBuf}, process::Command, time::Duration};
+use std::{cell::RefCell, path::Path, process::Command, time::Duration};
 
 pub(super) fn try_run(
     input: &crate::repo_cli::entrypoint::RuntimeArguments<'_>,
@@ -21,9 +21,12 @@ pub(super) fn try_run(
     let (store, configuration) = request.operation.cargo_settings();
     let (cargo_phase, native_phase) = match request.operation {
         Operation::Lock => ("stage.lock.cargo", "stage.lock.native"),
-        Operation::Metadata { .. } => ("stage.cargo.child", "stage.cargo.native"),
+        Operation::Cargo { .. } => ("stage.cargo.child", "stage.cargo.native"),
     };
-    let base = env("SEMIO_LAND_CACHE").map(PathBuf::from).filter(|base| base.starts_with(root.join(".cache")));
+    let base = env(command::override_name()).filter(|value| !value.is_empty()).map(|value| cwd.join(value));
+    if base.as_ref().is_some_and(|path| !path.starts_with(root.join(".cache"))) { return None; }
+    let home = std::env::home_dir();
+    let placement = command::Placement { base: base.as_deref(), home: home.as_deref() };
     let language = message_language(root, registry, args, env).ok()?;
     let cancelled = observe_cancellation()?;
     let record = RefCell::new(None::<Run>);
@@ -31,7 +34,7 @@ pub(super) fn try_run(
         let mut current = record.borrow_mut();
         if current.is_none() { *current = Run::start_build(root, input.arguments, env); }
     };
-    let result = command::run_selected(root, &stage, base.as_deref(), &language, &request.operation, &cancelled, |line| {
+    let result = command::run_selected(root, &stage, &placement, &language, &request.operation, &cancelled, |line| {
         begin_run();
         let bytes = format!("{line}\n").into_bytes();
         if let Some(record) = record.borrow_mut().as_mut() { record.copy(&bytes); }
@@ -42,7 +45,11 @@ pub(super) fn try_run(
         cargo.arg("--repo").arg(root).arg("cargo").arg(format!("--store={store}")).arg(format!("--configuration={configuration}")).arg("--")
             .args(argv).current_dir(overlay);
         if let Some(record) = record.borrow().as_ref() { record.command_environment(&mut cargo); }
-        if matches!(request.operation, Operation::Metadata { .. }) {
+        if matches!(request.operation, Operation::Cargo { kind, .. } if kind.compiler()) {
+            cargo.current_dir(root).env(semio_framework_repo_cargo_request::land_overlay_variable(), overlay);
+            for name in ingress::cargo_run_variables() { cargo.env_remove(name); }
+        }
+        if matches!(request.operation, Operation::Cargo { .. }) {
             let result = owned_child::capture_combined_observed(cargo, Duration::from_secs(3600), 16 * 1024 * 1024, Some(&cancelled), || {}, |bytes| {
                 let _ = WorkerOutput::stderr(&cancelled).and_then(|output| output.send(bytes.to_vec()));
             });

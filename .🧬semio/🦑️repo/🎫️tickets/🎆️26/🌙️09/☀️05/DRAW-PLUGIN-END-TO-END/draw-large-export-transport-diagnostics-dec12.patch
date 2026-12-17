@@ -1,0 +1,51 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs
+@@ -206,7 +206,7 @@
+ impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> ArtifactCommandWork<A> for Work where A::Command: 'static {
+  fn tool_id(&self)->&'static str{"exportDocument"}
+  fn work_demands(&self, input: &ArtifactCommandInputs<'_,A>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, ValueError> {
+-  if semio_framework_job::runtime_diagnostics_enabled() && (self.extract)(input.command).is_some_and(|payload| payload.format == "pdf") {
++  if semio_framework_job::runtime_diagnostics_enabled() && (self.extract)(input.command).is_some_and(|payload| matches!(payload.format.as_str(), "pdf" | "svg")) {
+    let calls = self.diagnostic_demands.get().saturating_add(1);
+    self.diagnostic_demands.set(calls);
+    if calls == 1 || calls % 4096 == 0 { eprintln!("draw-pdf stage=work-demand phase={} calls={} read={} request={} job={}", self.phase, calls, self.read.is_some(), self.request.is_some(), self.job.is_some()); }
+@@ -224,14 +224,22 @@
+     Ok(self.header(payload, &mut stem)?.demands())
+    }
+    "handoff-output" | "handoff-fault" => Ok(RetirementDemand { depth: 1, ..Default::default() }),
+-   "output" => self.output_demands(),
++   "output" => {
++    let demand = self.output_demands();
++    let calls = self.diagnostic_demands.get();
++    if calls != 0 && calls % 128 == 0 {
++     let owners = self.download.original().unwrap();
++     eprintln!("draw-pdf stage=output-demand page={} cursor={} chunks={:?} pending={} demand={:?}", self.page, self.cursor, owners.chunks.as_ref().map(ArtifactOutputChunks::bytes), owners.pending_page.is_some(), demand);
++    }
++    demand
++   },
+    "publish" => Ok(Self::download_demands()),
+    _ => Ok(RetirementDemand { copy_bytes: size_of::<Self>(), depth: 1, ..Default::default() }),
+   }
+  }
+  fn extent(&self,command:&A::Command,_snapshot:&A::Snapshot,_interaction:&protocol::InteractionState,_context:Option<&semio_plugin::app::ArtifactOwnedToolJobContext<A>>)->Option<usize>{(!self.complete&&(self.extract)(command).is_some()).then_some(1)}
+  fn step(&mut self,input:&ArtifactCommandInputs<'_,A>,cx:&mut semio_framework_job::StepContext<'_>)->Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure> {
+-         if semio_framework_job::runtime_diagnostics_enabled() && (self.extract)(input.command).is_some_and(|payload| payload.format == "pdf") {
++         if semio_framework_job::runtime_diagnostics_enabled() && (self.extract)(input.command).is_some_and(|payload| matches!(payload.format.as_str(), "pdf" | "svg")) {
+              self.diagnostic_calls = self.diagnostic_calls.saturating_add(1);
+              if self.diagnostic_phase != Some(self.phase) || self.diagnostic_calls % 4096 == 0 {
+                  self.diagnostic_phase = Some(self.phase);
+@@ -263,8 +271,14 @@
+         if matches!(self.phase, "handoff-output" | "handoff-fault") { return self.handoff(cx); }
+         if self.phase == "output" {
+             let before = cx.retained_progress();
++            let fuel = cx.fuel_remaining();
++            let offered = cx.retained_grant();
+             self.advance_output(cx)?;
+             let stage = self.phase;
++            if self.diagnostic_calls != 0 && (self.diagnostic_calls % 128 == 0 || before == cx.retained_progress() && self.diagnostic_calls < 40) {
++                let owners = self.download.original().unwrap();
++                eprintln!("draw-pdf stage=output-step calls={} next={} page={} cursor={} chunks={:?} pending={} paid={} offered={:?} fuel={}", self.diagnostic_calls, stage, self.page, self.cursor, owners.chunks.as_ref().map(ArtifactOutputChunks::bytes), owners.pending_page.is_some(), before != cx.retained_progress(), offered, fuel);
++            }
+             return Ok(if cx.retained_progress() == before {
+                 cx.note_silent_gate(stage, None);
+                 ArtifactCommandWorkStep::Pending { stage, preview: b"" }

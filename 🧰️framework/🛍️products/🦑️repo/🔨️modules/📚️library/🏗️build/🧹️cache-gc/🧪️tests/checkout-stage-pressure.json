@@ -1,0 +1,98 @@
+[
+  {
+    "name": "Matching pressure backing retires only an abandoned checkout stage",
+    "stageDevice": 2,
+    "pressureDevice": 2,
+    "remaining": {
+      "dead": false,
+      "live": true,
+      "malformed": true,
+      "complete": true
+    },
+    "issued": true,
+    "dryRun": false,
+    "area": "source-snapshots",
+    "hosted": false,
+    "cancel": false
+  },
+  {
+    "name": "A different pressure backing leaves checkout staging alone",
+    "stageDevice": 2,
+    "pressureDevice": 3,
+    "remaining": {
+      "dead": true,
+      "live": true,
+      "malformed": true,
+      "complete": true
+    },
+    "issued": true,
+    "dryRun": false,
+    "area": "source-snapshots",
+    "hosted": false,
+    "cancel": false
+  },
+  {
+    "name": "Dry run preserves checkout staging",
+    "stageDevice": 2,
+    "pressureDevice": 2,
+    "remaining": {
+      "dead": true,
+      "live": true,
+      "malformed": true,
+      "complete": true
+    },
+    "issued": true,
+    "dryRun": true,
+    "area": "source-snapshots",
+    "hosted": false,
+    "cancel": false
+  },
+  {
+    "name": "Unrelated cache area preserves checkout staging",
+    "stageDevice": 2,
+    "pressureDevice": 2,
+    "remaining": {
+      "dead": true,
+      "live": true,
+      "malformed": true,
+      "complete": true
+    },
+    "issued": true,
+    "dryRun": false,
+    "area": "unit-cache",
+    "hosted": false,
+    "cancel": false
+  },
+  {
+    "name": "Absent host backing handoff preserves checkout staging",
+    "stageDevice": 2,
+    "pressureDevice": 2,
+    "remaining": {
+      "dead": true,
+      "live": true,
+      "malformed": true,
+      "complete": true
+    },
+    "issued": false,
+    "dryRun": false,
+    "area": "source-snapshots",
+    "hosted": false,
+    "cancel": false
+  },
+  {
+    "name": "Cancellation before retirement preserves checkout staging",
+    "stageDevice": 2,
+    "pressureDevice": 2,
+    "remaining": {
+      "dead": true,
+      "live": true,
+      "malformed": true,
+      "complete": true
+    },
+    "issued": true,
+    "dryRun": false,
+    "area": "source-snapshots",
+    "hosted": false,
+    "cancel": true
+  }
+]

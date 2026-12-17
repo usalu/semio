@@ -1,0 +1,21 @@
+# Reserved Paste Mutation and Occupied Cell Revision
+
+The staged mutation emitter now binds a batch to the original Source issuer and worksheet read. Each independent paid append, seal, finish and return can use a new dispatch from that issuer. A different issuer or snapshot fails before any Work is spent or a donor mutation moves. The fixed emitter is under `🗑️generated/paste-mutation`.
+
+The paid worksheet presence probe now captures the exact occupied physical path and part from the checked route and completed index. Its typed outcome distinguishes pending, vacancy and a captured occupied target. The target carries the exact original lease and worksheet placement through the worksheet key, and the original job binding and packet route. The capture uses one Work unit beyond the enclosing route qualification. The occupied revision candidate lends this fixed path to the existing retained hash and runs the same shared-string index classification as canonical cell addressing. A shared-string cell returns the cell hash and exact shared-string entry index as an explicitly incomplete state. It cannot be used as a complete address before table hashing.
+
+The paid field projection candidate shares one builder between array-cache addresses and future occupied-cell issuance. The builder meters allocation, each UTF-8 scalar, fixed path indices, the hash digits, final handoff and retirement. The provider must present the same immutable field sources and canonical hash. [Field projection](paid-address-field-projection-dec13.md)
+
+## Evidence
+
+- `20261213T044740994Z-94346-zmjo97` passed 11 focused emission tests, including independently issued same-Source dispatches, foreign issuer, different original root, and short grants in earlier fixture cases. It uses the real Source issuer implementation and staged page code, with modeled Store and allocation effects. The populated-page case checks exact ownership transfer. Funded retirement of populated pages still needs a real active Source context.
+- `20261213T045040442Z-96569-z46r0f` parsed the three staged capture and index sources. `target-sources.json` records each exact candidate and preimage hash. These sources still need a native production type check.
+- `20261213T045124310Z-97052-11jhas` compiled and passed both UTF-8 and one-unit address projection fixtures. This resolved the earlier scheduler error for the standalone fixture. Real retained effects and producer registration remain distinct test requirements.
+- `20261213T045228102Z-97724-myztyb` compiled and passed the occupied revision adapter fixture. The tests use the exact revision mailbox definition and model the XML hash and shared-string cursor. They cover one-unit turns, zero-copy denial, exact original source handback and retirement between hash and shared-string completion.
+
+## Integration boundaries
+
+- Capture, pinned original source, hash future and the field projection still need to join under one concrete driver. Route and job identity must be revalidated before each paid active poll. The workbook part and shared-string entry still need canonical discovery and hash continuation. The existing pinned worksheet hash session selects the worksheet or shared-string frontier itself and cannot hash an arbitrary occupied leaf.
+- Stage a canonical SetCell only once the address, current value and clipboard value are proven. Apply it to a private post-edit view and issue dependent cache mutations before Store submission. Existing numeric evaluators and paid workbook/formula enumeration cover useful pieces. The general calculation cursor can recursively traverse ranges and dependencies within a reported step, so it cannot serve as a bounded scheduler operation as written.
+- Before completing the registered path, verify stale Store rejection, atomic apply, real page retirement and exact save, reopen, undo and redo in the mounted test. The paid page teardown can reuse Store-owned retirement admission and close APIs. The actual tests on this cut have not run. The latest status showed 1.75 GiB free disk under the hard governor.
+- Work stayed in the ticket and used no shared production writes. The current registered editor still uses the verified synchronous planner.

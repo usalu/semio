@@ -1,0 +1,67 @@
+[
+  {
+    "id": "authored 96 GiB refutes a single image before the platform port",
+    "gib": 96,
+    "foreign": false,
+    "published": false,
+    "cancel": false,
+    "commands": 0,
+    "state": "none"
+  },
+  {
+    "id": "authorized test backing stages a detached APFSX image",
+    "gib": 16,
+    "foreign": false,
+    "published": false,
+    "cancel": false,
+    "commands": 2,
+    "state": "staged"
+  },
+  {
+    "id": "cancelled child retains the identified seed receipt",
+    "gib": 16,
+    "foreign": false,
+    "published": false,
+    "cancel": true,
+    "commands": 2,
+    "state": "seeded"
+  },
+  {
+    "id": "foreign owner proof invokes no platform operations",
+    "gib": 16,
+    "foreign": true,
+    "published": false,
+    "cancel": false,
+    "commands": 0,
+    "state": "none"
+  },
+  {
+    "id": "published Rust partition enters no fresh allocation phase",
+    "gib": 16,
+    "foreign": false,
+    "published": true,
+    "cancel": false,
+    "commands": 0,
+    "state": "none"
+  },
+  {
+    "id": "host free floor refuses before arming",
+    "gib": 16,
+    "foreign": false,
+    "published": false,
+    "cancel": false,
+    "funding": "free",
+    "commands": 0,
+    "state": "none"
+  },
+  {
+    "id": "host commitment refuses before arming",
+    "gib": 16,
+    "foreign": false,
+    "published": false,
+    "cancel": false,
+    "funding": "commitment",
+    "commands": 0,
+    "state": "none"
+  }
+]

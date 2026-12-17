@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const root="✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/",path=root+"🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs";
+const fields=Object.keys(JSON.parse(await readFile(import.meta.dir+"/table-rip-cut.json","utf8")).cases[0].tool),snake=s=>s.replace(/[A-Z]/g,x=>"_"+x.toLowerCase()),names=fields.map(snake),once=(s,a,b)=>{assert(a);assert.equal(s.split(a).length,2,a);return s.replace(a,b)},before=await readFile(path,"utf8");let s=before;
+let a=" | ProcessMeasure::ColdSawCrosscut { .. } => None,";assert.equal(s.split(a).length,3);s=s.replaceAll(a," | ProcessMeasure::ColdSawCrosscut { .. } | ProcessMeasure::TableRip { .. } => None,");
+a="        ProcessMeasure::DiamondWireCrosscut {";let i=s.indexOf(a);assert(i>=0);
+s=s.slice(0,i)+'        ProcessMeasure::TableRip { '+names.join(',')+',station,fence,feed } => { for (key,value) in ['+fields.map((x,i)=>'("'+x+'",'+names[i]+')').join(',')+',("station",station),("fence",fence),("feedStart",&feed[0]),("feedEnd",&feed[1])] {params.push(FlowParam {key:key.into(),value:value.to_string()});} }\n'+s.slice(i);
+a='        "diamondWireCrosscut" =>';i=s.indexOf(a);assert(i>=0);
+s=s.slice(0,i)+'        "tableRip" => {if node.params.iter().any(|p|p.key.starts_with("pose")) {return Err("table rip has no pose".into());}let start=required_finite("feedStart")?;let end=required_finite("feedEnd")?;if start>=end{return Err("invalid table rip feed".into());}ProcessMeasure::TableRip {'+fields.map((x,i)=>names[i]+':required_positive("'+x+'")?').join(',')+',station:required_finite("station")?,fence:required_finite("fence")?,feed:[start,end]} }\n'+s.slice(i);
+const fmt=Bun.spawnSync(["/Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustfmt","--edition","2024","--config","skip_children=true","--emit","stdout"],{stdin:Buffer.from(s),stdout:"ignore",stderr:"pipe"});assert.equal(fmt.exitCode,0,fmt.stderr.toString());
+assert(!Bun.argv.includes("--apply"));export const plannedEdits=[[path,before,s]];console.log("Table rip Flow staged; Rust syntax checked.");

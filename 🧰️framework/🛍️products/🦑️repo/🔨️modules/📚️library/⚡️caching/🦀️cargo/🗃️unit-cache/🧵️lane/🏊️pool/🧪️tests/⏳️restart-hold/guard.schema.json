@@ -1,0 +1,1 @@
+{"type":"array","minItems":10,"items":{"type":"object","required":["change","allowed"],"additionalProperties":false,"properties":{"change":{"enum":["none","workspace","crateKey","origin","session","agent","source","deadline","expired","claim"]},"allowed":{"type":"boolean"}}}}

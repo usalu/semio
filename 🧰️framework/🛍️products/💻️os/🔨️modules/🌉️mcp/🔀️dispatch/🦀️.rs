@@ -11,10 +11,11 @@ use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_foundation::handles::{Attachment, HandleKind, HandleTable, IdempotencyStore, SessionHandle, mint_id};
 use semio_os_mcp_foundation::reports::{InvocationReport, InvocationStatus, PreparedActionReport, RevisionStamp};
 use semio_os_mcp_inference_hub::hub_wire::is_hub_inference_route;
-use semio_os_mcp_port::channel_port::{exchange_blocking, ActivationScope, AppCommand, AppFrame, ArtifactChannel, HistoryUndoPort, HubInferenceApprovalUndoMemberV1, InferCommand, InferenceOutcome, InvokeRequest, MutationOrigin, NO_CHANGE_WARNING, PreparedActionRecord, PreparedOps, SagaMember, SagaMemberResult, SagaRecord, SagaReport, UndoMember, UndoRecord, UndoRedoReport, declared_effective_input, map_fault, omitted_revision_arguments, revision_guard_required, unacknowledged_relay_error};
+use semio_os_mcp_port::channel_port::{exchange_blocking, FrameworkHistoryAction, ActivationScope, AppCommand, AppFrame, ArtifactChannel, HistoryUndoPort, HubInferenceApprovalUndoMemberV1, InferCommand, InferenceOutcome, InvokeRequest, MutationOrigin, NO_CHANGE_WARNING, PreparedActionRecord, PreparedOps, SagaMember, SagaMemberResult, SagaRecord, SagaReport, UndoMember, UndoRecord, UndoRedoReport, declared_effective_input, map_fault, omitted_revision_arguments, revision_guard_required, unacknowledged_relay_error};
 use semio_os_mcp_port::policy::{AgentPrincipal, ApprovalGate, AutoApprovePolicy, PolicyEngine};
 use semio_os_mcp_routing::routing_and_shell_routed::ArtifactChannels;
 use semio_os_mcp_schema::schema::{compile_validator, untrusted_capability_output, validate};
+use semio_os_mcp_wire::notify::active_request_cancel_requested;
 
 #[path = "💡️inference-reply.rs"]
 mod inference_reply;
@@ -322,16 +323,25 @@ impl ActionAdapter {
             return Err(error);
         }
 
+        let checkpoint = || if active_request_cancel_requested() { Err(GatewayError::new(GatewayErrorCode::Cancelled, "the action prepare request was cancelled")) } else { Ok(()) };
+        checkpoint()?;
         let baseline = match self.exchange_one(instance, AppCommand::ReadHistory)? {
             AppFrame::HistorySnapshot(revision) => revision,
             other => return Err(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected frame from ReadHistory: {other:?}"))),
         };
 
-        let (ops, warnings, output) = match self.exchange_one(instance, AppCommand::PureCommand { capability_id: capability_id.to_string(), input: input.clone(), view_state: context })? {
-            AppFrame::Emit { ops, warnings, output } => (ops, warnings, output),
-            other => return Err(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected frame from PureCommand: {other:?}"))),
+        checkpoint()?;
+        let history = FrameworkHistoryAction::from_request(capability_id, &input)?;
+        let (ops, warnings, output) = if history.is_some() {
+            (Default::default(), Vec::new(), None)
+        } else {
+            match self.exchange_one(instance, AppCommand::PureCommand { capability_id: capability_id.to_string(), input: input.clone(), view_state: context })? {
+                AppFrame::Emit { ops, warnings, output } => (ops, warnings, output),
+                other => return Err(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected frame from PureCommand: {other:?}"))),
+            }
         };
 
+        checkpoint()?;
         let untrusted = untrusted_capability_output(output.unwrap_or(serde_json::Value::Null), Some(&baseline), capability.artifact_kind.as_deref());
         let record = PreparedActionRecord { capability_id: capability_id.to_string(), input: input.clone(), instance, baseline: baseline.clone(), ops: ops.clone(), principal_id: principal.id.clone(), untrusted: untrusted.clone() };
         let payload = serde_json::to_value(&record).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, error.to_string()))?;
@@ -343,7 +353,10 @@ impl ActionAdapter {
             prepared_handle,
             capability_id: capability_id.to_string(),
             expected_revision: Some(baseline),
-            preview: serde_json::json!({ "opsCount": ops.op_counts(), "warnings": warnings, "untrusted": untrusted }),
+            preview: match history {
+                Some(action) => serde_json::json!({ "history": action, "warnings": warnings, "untrusted": untrusted }),
+                None => serde_json::json!({ "opsCount": ops.op_counts(), "warnings": warnings, "untrusted": untrusted }),
+            },
             expires_at_ms: now_ms.saturating_add(HandleKind::Prepared.default_ttl_ms()),
         })
     }
@@ -434,7 +447,15 @@ impl ActionAdapter {
 
         let capability = catalog.get(&record.capability_id).ok_or_else(|| GatewayError::new(GatewayErrorCode::NotFound, format!("capability {} no longer exists in the catalog", record.capability_id)))?;
 
-        let diff_summary = serde_json::json!({ "capabilityId": record.capability_id, "opsCount": record.ops.op_counts() });
+        if record.principal_id != principal.id {
+            return Err(GatewayError::new(GatewayErrorCode::PermissionDenied, "the prepared action belongs to a different principal"));
+        }
+        self.policy.authorize_scopes(principal, capability)?;
+        let history = FrameworkHistoryAction::from_request(&record.capability_id, &record.input)?;
+        let diff_summary = match &history {
+            Some(action) => serde_json::json!({ "capabilityId": record.capability_id, "history": action }),
+            None => serde_json::json!({ "capabilityId": record.capability_id, "opsCount": record.ops.op_counts() }),
+        };
         if let ApprovalGate::Required { approval_handle } = self.policy.gate_approval(principal, capability, diff_summary.clone(), request.approval_handle.as_deref(), session, now_ms) {
             let (error, outcome) = match self.settle_approval(principal, capability, session, &approval_handle, &diff_summary, now_ms) {
                 SettledApproval::Approved => (None, "approved"),
@@ -487,7 +508,7 @@ impl ActionAdapter {
             AppFrame::HistorySnapshot(revision) => revision,
             other => return Err(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected frame from ReadHistory: {other:?}"))),
         };
-        if current != expected {
+        if current != expected || current != record.baseline {
             let error = GatewayError::new(GatewayErrorCode::RevisionConflict, format!("expected revision cursor {} but current is {}", expected.cursor, current.cursor)).with_details(serde_json::json!({ "expected": expected, "actual": current }));
             self.record_audit(
                 AuditContext { invocation_id: &invocation_id, principal, session, capability_id: &record.capability_id, raw_input: &record.input },
@@ -502,7 +523,7 @@ impl ActionAdapter {
             return Err(error);
         }
 
-        if record.ops.is_empty() {
+        if history.is_none() && record.ops.is_empty() {
             let report = InvocationReport {
                 invocation_id: invocation_id.clone(),
                 capability_id: record.capability_id.clone(),
@@ -535,45 +556,65 @@ impl ActionAdapter {
 
         let effects_writes: Vec<String> = capability.effects.writes.iter().map(|selector| selector.0.clone()).collect();
         let origin = MutationOrigin::Agent { principal: principal.id.clone(), invocation_id: invocation_id.clone() };
-        let commit_result = match self.transaction_prepare_with_retry(record.instance, record.ops.clone(), origin, now_ms) {
-            Ok(txn_id) => match self.exchange_one(record.instance, AppCommand::TransactionCommit { txn_id: txn_id.clone() }) {
-                Ok(AppFrame::TransactionCommitted { edit_id, relay: Some(relay), .. }) if !relay.acknowledged => {
-                    let _ = self.exchange_one(record.instance, AppCommand::TransactionUndo { group_id: txn_id.clone() });
-                    Err(unacknowledged_relay_error(&edit_id, &relay))
-                }
-                Ok(AppFrame::TransactionCommitted { edit_id, relay, output, .. }) => {
-                    let after = match self.exchange_one(record.instance, AppCommand::ReadHistory) {
-                        Ok(AppFrame::HistorySnapshot(revision)) => revision,
-                        _ => current.clone(),
-                    };
-                    let untrusted = match output {
-                        Some(output) => untrusted_capability_output(output, Some(&after), capability.artifact_kind.as_deref()),
-                        None => record.untrusted.clone(),
-                    };
-                    let undo_record = UndoRecord { members: vec![UndoMember::LocalGuestTransaction { instance: record.instance, transaction_id: txn_id.clone() }] };
-                    let undo_token = self.handles.mint(HandleKind::Undo, session.clone(), Attachment::Capability { capability_id: record.capability_id.clone() }, serde_json::to_value(&undo_record).unwrap_or_default(), now_ms);
-                    Ok(InvocationReport {
-                        invocation_id: invocation_id.clone(),
-                        capability_id: record.capability_id.clone(),
-                        status: InvocationStatus::Succeeded,
-                        affected_resources: effects_writes,
-                        revision_before: Some(current.clone()),
-                        revision_after: Some(after),
-                        diff_uri: None,
-                        warnings: Vec::new(),
-                        undo_token: Some(undo_token),
-                        postconditions: std::iter::once(format!("edit:{edit_id}")).chain(relay.map(|_| "relay:acknowledged".to_string())).collect(),
-                        replayed: false,
-                        untrusted,
-                    })
-                }
-                Ok(other) => Err(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected frame from TransactionCommit: {other:?}"))),
-                Err(error) => {
-                    let _ = self.exchange_one(record.instance, AppCommand::TransactionRollback { txn_id: txn_id.clone() });
-                    Err(error)
-                }
-            },
-            Err(error) => Err(error),
+        let commit_result = if let Some(action) = history {
+            self.exchange_one(record.instance, AppCommand::FrameworkHistory { action }).and_then(|frame| match frame {
+                AppFrame::HistorySnapshot(after) => Ok(InvocationReport {
+                    invocation_id: invocation_id.clone(),
+                    capability_id: record.capability_id.clone(),
+                    status: InvocationStatus::Succeeded,
+                    affected_resources: effects_writes,
+                    revision_before: Some(current.clone()),
+                    revision_after: Some(after),
+                    diff_uri: None,
+                    warnings: Vec::new(),
+                    undo_token: None,
+                    postconditions: Vec::new(),
+                    replayed: false,
+                    untrusted: record.untrusted.clone(),
+                }),
+                other => Err(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected framework history frame {other:?}"))),
+            })
+        } else {
+            match self.transaction_prepare_with_retry(record.instance, record.ops.clone(), origin, now_ms) {
+                Ok(txn_id) => match self.exchange_one(record.instance, AppCommand::TransactionCommit { txn_id: txn_id.clone() }) {
+                    Ok(AppFrame::TransactionCommitted { edit_id, relay: Some(relay), .. }) if !relay.acknowledged => {
+                        let _ = self.exchange_one(record.instance, AppCommand::TransactionUndo { group_id: txn_id.clone() });
+                        Err(unacknowledged_relay_error(&edit_id, &relay))
+                    }
+                    Ok(AppFrame::TransactionCommitted { edit_id, relay, output, .. }) => {
+                        let after = match self.exchange_one(record.instance, AppCommand::ReadHistory) {
+                            Ok(AppFrame::HistorySnapshot(revision)) => revision,
+                            _ => current.clone(),
+                        };
+                        let untrusted = match output {
+                            Some(output) => untrusted_capability_output(output, Some(&after), capability.artifact_kind.as_deref()),
+                            None => record.untrusted.clone(),
+                        };
+                        let undo_record = UndoRecord { members: vec![UndoMember::LocalGuestTransaction { instance: record.instance, transaction_id: txn_id.clone() }] };
+                        let undo_token = self.handles.mint(HandleKind::Undo, session.clone(), Attachment::Capability { capability_id: record.capability_id.clone() }, serde_json::to_value(&undo_record).unwrap_or_default(), now_ms);
+                        Ok(InvocationReport {
+                            invocation_id: invocation_id.clone(),
+                            capability_id: record.capability_id.clone(),
+                            status: InvocationStatus::Succeeded,
+                            affected_resources: effects_writes,
+                            revision_before: Some(current.clone()),
+                            revision_after: Some(after),
+                            diff_uri: None,
+                            warnings: Vec::new(),
+                            undo_token: Some(undo_token),
+                            postconditions: std::iter::once(format!("edit:{edit_id}")).chain(relay.map(|_| "relay:acknowledged".to_string())).collect(),
+                            replayed: false,
+                            untrusted,
+                        })
+                    }
+                    Ok(other) => Err(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected frame from TransactionCommit: {other:?}"))),
+                    Err(error) => {
+                        let _ = self.exchange_one(record.instance, AppCommand::TransactionRollback { txn_id: txn_id.clone() });
+                        Err(error)
+                    }
+                },
+                Err(error) => Err(error),
+            }
         };
 
         match &commit_result {
@@ -674,6 +715,9 @@ impl ActionAdapter {
                 return Err(GatewayError::new(GatewayErrorCode::InputInvalid, format!("{handle} is not a prepared-action handle")));
             }
             let record: PreparedActionRecord = serde_json::from_value(resolved.payload).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, error.to_string()))?;
+            if FrameworkHistoryAction::from_request(&record.capability_id, &record.input)?.is_some() {
+                return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "history actions cannot be compensated by transaction undo. Invoke the prepared action directly."));
+            }
             members.push(SagaMember { prepared_handle: handle.clone(), capability_id: record.capability_id, instance: record.instance, ops: record.ops });
         }
         let payload = serde_json::to_value(&SagaRecord { members }).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, error.to_string()))?;

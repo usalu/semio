@@ -1,0 +1,10 @@
+import {dirname,join,resolve} from "node:path";
+import {mkdir} from "node:fs/promises";
+const ticket=import.meta.dir,lane=resolve(".cache/b/r/m/u/l/qf3ff80/prototype/build"),out=join(ticket,"🗑️generated");await mkdir(out,{recursive:true});
+const dirs=new Set();for await(const file of new Bun.Glob("**/*.{rmeta,dylib}").scan(lane))dirs.add(dirname(join(lane,file)));
+const unit="4c7dd2c1c7c6c7f1",lib=join(lane,"semio-ui-contract",unit,"out",`libsemio_ui_contract-${unit}`),binary=join(out,"layers-map-physical-probe"),response=join(out,"layers-map-physical.rsp");
+for(const suffix of [".rlib",".rmeta"])if(!await Bun.file(lib+suffix).exists())throw Error(`artifact unavailable: ${lib}${suffix}`);
+const args=["--edition=2021","--crate-name","layers_map_physical",join(ticket,"layers-map-physical-probe.rs"),"-o",binary,"--extern",`semio_ui_contract=${lib}.rmeta`,"--extern",`semio_ui_contract=${lib}.rlib`,...[...dirs].flatMap(d=>["-L",`dependency=${d}`])];
+await Bun.write(response,args.join("\n")+"\n");
+const compiler=Bun.spawn(["repo","tools","exec","--light","rustc","--",`@${response}`],{stdout:"inherit",stderr:"inherit"});if(await compiler.exited)process.exit(1);
+const probe=Bun.spawn([binary],{stdout:"inherit",stderr:"inherit"});process.exit(await probe.exited);

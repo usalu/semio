@@ -130,7 +130,69 @@ fn original_quoted_close_step<'a>(cx:&mut StepContext<'a>,loan:RetainedCloneGran
 #[path="🧪️tests/quoted-close.rs"]
 mod quoted_close_tests;
 
+impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> VcsArtifactApp<A, M> {
+    fn close_projection_capture_exact(&mut self, operation:u64, cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+        if self.lifecycle_ref().owns_original_reserved_mount(cx) { self.lifecycle_ctx().close_original_reserved_mount(cx)?; return Ok(false); }
+        if ReservedPreparation::<A>::owns_birth(&self.pending.reserved_preparation,&self.pending.reserved_birth,cx) {
+            cx.with_original_retirement(|cx|ReservedPreparation::<A>::close_slot(&mut self.pending.reserved_preparation,&mut self.pending.reserved_birth,&*self.tools.tool_jobs,cx))?;
+            return Ok(false);
+        }
+        if self.lifecycle_ref().owns_original_reserved_permit(cx) {
+            if !self.lifecycle_ref().reserved_permit_waits(cx) { let grant=cx.retained_grant(); self.media.close_original_tool_lease(&mut self.tools,cx,grant)?; }
+            return Ok(false);
+        }
+        if let Some(id)=self.ingest.projection_capture_mount_id(operation,cx) {
+            if let Some(worker)=self.tools.tool_operations.get(id.0) {
+                if !worker.source_identity.matches(cx) || (worker.verb != semio_plugin_decl_app::tool_contract::PROJECTION_CAPTURE_TOOL_ID && !worker.verb.is_empty()) {
+                    return Err(semio_framework_value::ValueError::invariant("projection close changed its mounted worker").into());
+                }
+                self.typed_ctx().retire_typed_operation_unit(id.0,cx)?;
+                return Ok(false);
+            }
+        }
+        self.ingest.projection_capture_close_step(cx)?;
+        Ok(self.ingest.projection_capture_terminal_is_empty())
+    }
+}
+
 impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> PluginApp for VcsArtifactApp<A, M> {
+
+    fn begin_projection_capture(&mut self, operation:u64, receipt:[u8;32], maximum_bytes:usize, cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+        let instance=self.tools.live_runtime_instance_id.ok_or_else(|| plugin_sdk_fault("projection capture requires the live instance"))?;
+        if !self.ingest.begin_projection_capture(&self.stores.store,instance,&self.stores.store.local_actor_id().0,operation,receipt,maximum_bytes,cx)? { return Ok(false); }
+        let mut owner=self.ingest.projection_mount_owner.take();
+        let result=(|| {
+            let mount=owner.as_mut().ok_or_else(|| semio_framework_value::ValueError::invariant("projection capture lost its mount owner"))?;
+            if !mount.source.matches(cx) { return Err(semio_framework_value::ValueError::invariant("projection mount changed its original source").into()); }
+            if mount.operation.is_none() {
+                let meta=mount.meta.as_ref().ok_or_else(|| semio_framework_value::ValueError::invariant("projection mount lost its metadata"))?;
+                resolve_ready(std::pin::pin!(self.dispatch_ctx().advance_original_projection_capture(meta,&mut mount.operation,cx)))?;
+                if mount.operation.is_none() { return Ok(false); }
+            }
+            if !self.ingest.install_projection_receipt(&self.stores.store,cx)? { return Ok(false); }
+            if !mount.close_input(cx)? { return Ok(false); }
+            cx.with_original_retirement(|cx| semio_plugin_instance_docs::projection_mount::ProjectionMount::retire(&mut owner,cx))
+        })();
+        self.ingest.projection_mount_owner=owner;
+        result
+    }
+    fn projection_capture_continuation(&self,operation:u64,receipt:&[u8;32],cx:&StepContext<'_>)->bool{self.ingest.projection_capture_continuation(operation,receipt,cx)}
+    fn projection_capture_poll_continuation(&self,operation:u64,cx:&StepContext<'_>)->bool{self.ingest.projection_capture_poll_continuation(operation,cx)}
+    fn advance_projection_capture_worker(&mut self,identity:&mut EntityIdentityAuthority<'_>,cx:&mut StepContext<'_>)->Result<(),PluginLifecycleFailure>{self.ingest.advance_projection_capture_worker(&mut self.tools,&self.mounted_policy,&self.stores.store,identity,cx)}
+    fn take_projection_capture_receipt(&mut self,cx:&StepContext<'_>)->Option<(semio_framework_job::OperationId,RetainedCloneGrant,RetainedCloneProgress,bool)>{self.ingest.take_projection_capture_receipt(&mut self.tools,self.media.reserved_mount.as_ref().and_then(|mount| mount.operation.as_ref().map(|operation| operation.operation)),cx)}
+    fn projection_capture_ack_allowed(&self,operation:u64,cx:&StepContext<'_>)->bool{self.ingest.projection_capture_ack_allowed(operation,cx)}
+    fn advance_projection_capture_ack(&mut self,operation:u64,identity:&mut EntityIdentityAuthority<'_>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{{let _=identity;if !self.ingest.projection_capture_begin_ack(operation,cx)? {return Ok(false)} self.close_projection_capture_exact(operation,cx)}}
+    fn poll_projection_capture(&mut self,operation:u64,output:&mut Option<semio_plugin_reactor_app::ProjectionCaptureStatus>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.ingest.poll_projection_capture(&self.tools,&self.stores.store,operation,output,cx)}
+    fn read_projection_capture_page(&mut self,operation:u64,offset:u64,maximum_bytes:u32,output:&mut Vec<u8>,cx:&mut StepContext<'_>)->Result<semio_plugin_reactor_app::ProjectionCapturePageProgress,OriginalTurnFailure>{self.ingest.read_projection_capture_page(&self.stores.store,operation,offset,maximum_bytes,output,cx)}
+    fn projection_capture_cancel_allowed(&self,operation:u64,cx:&StepContext<'_>)->bool{self.ingest.projection_capture_cancel_allowed(operation,cx)}
+    fn cancel_projection_capture(&mut self,operation:u64,identity:&mut EntityIdentityAuthority<'_>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{{let _=identity;if !self.ingest.projection_capture_begin_cancel(operation,cx)? {return Ok(false)} self.close_projection_capture_exact(operation,cx)}}
+    fn cancel_partial_projection_capture(&mut self,operation:u64,receipt:&[u8;32],identity:&mut EntityIdentityAuthority<'_>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+        cx.original_source_parent()?.validate_borrowed_context(cx)?;
+        if self.ingest.projection_capture_terminal_is_empty(){return Ok(true)}
+        if !self.ingest.projection_partial_cancel_allowed(operation,receipt,cx){return Err(semio_framework_value::ValueError::invariant("partial projection cancellation changed its original request").into())}
+        self.cancel_projection_capture(operation,identity,cx)
+    }
+
     fn admit_cancellation_issuer(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{let parent=cx.original_source_parent()?;self.tools.tool_cancellations.admit_step(parent,cx)}
 
     fn birth_identity(&self)->Option<(u32,String)>{self.tools.live_runtime_instance_id.map(|id|(id,self.stores.store.local_actor_id().0.to_string()))}
@@ -198,6 +260,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
     }
 
     fn maintenance_source_close_demands(&self,body:usize,cx:&StepContext<'_>)->Result<RetirementDemand,ValueError>{
+        if self.ingest.owns_projection_capture_source(cx){return self.ingest.projection_capture_close_demands(body)}
         if ReservedPreparation::<A>::owns_birth(&self.pending.reserved_preparation,&self.pending.reserved_birth,cx){return ReservedPreparation::<A>::slot_close_demands(&self.pending.reserved_preparation,&self.pending.reserved_birth,body)}
         if self.lifecycle_ref().owns_original_reserved_mount(cx){return self.lifecycle_ref().reserved_mount_close_demands(body)}
         if self.lifecycle_ref().owns_original_reserved_permit(cx){return if self.lifecycle_ref().reserved_permit_waits(cx){Ok(Default::default())}else{self.media.original_tool_lease_close_demands(&self.tools,body)}}
@@ -217,16 +280,16 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         let demand=self.maintenance_source_close_demands(loan.maximum_copy_bytes,cx)?;
         original_lifecycle_step(cx,loan,demand,|same,actual|{
             if self.maintenance_source_terminal_is_empty(same){return Ok((PluginLifecycleStep::Complete(Default::default()),true))}
-            if self.lifecycle_ref().command_lease_release_ready(same){
+            if !self.ingest.owns_projection_capture_source(same) && self.lifecycle_ref().command_lease_release_ready(same){
                 self.lifecycle_ctx().host_event_routing_ctx().release_original_command_scope(same);
                 let terminal=self.maintenance_source_terminal_is_empty(same);
                 return Ok((if terminal{PluginLifecycleStep::Complete(Default::default())}else{PluginLifecycleStep::Progress(Default::default())},terminal))
             }
-            let step=if ReservedPreparation::<A>::owns_birth(&self.pending.reserved_preparation,&self.pending.reserved_birth,same){let before=same.retained_progress();ReservedPreparation::<A>::close_slot(&mut self.pending.reserved_preparation,&mut self.pending.reserved_birth,&*self.tools.tool_jobs,same)?;RetainedCloneStep::Progress(original_lifecycle_delta(before,same.retained_progress())?)}else if self.lifecycle_ref().owns_original_reserved_mount(same){self.lifecycle_ctx().close_original_reserved_mount(same)?}else if self.lifecycle_ref().owns_original_reserved_permit(same){if self.lifecycle_ref().reserved_permit_waits(same){RetainedCloneStep::Progress(Default::default())}else{self.media.close_original_tool_lease(&mut self.tools,same,actual)?}}else if self.lifecycle_ref().host_event_routing_ref().owns_original_host_event_source(same){self.lifecycle_ctx().host_event_routing_ctx().close_original_host_event_source(same)?}else if !self.lifecycle_ref().host_event_routing_ref().owns_original_command_scope(same)&&self.ingress.owns_original_action_ingress(same){let before=same.retained_progress();self.ingress.close_original_action_ingress(same,actual)?;RetainedCloneStep::Progress(original_lifecycle_delta(before,same.retained_progress())?)}else if self.tools.original_tool_tag_capture.is_some()||self.tools.original_tool_tag_retirement.is_some()||self.tools.original_scrub_dispatch.is_some()||self.tools.original_press_settlement.is_some()||self.tools.original_typing_settlement.is_some()||self.tools.original_tool_follow.is_some(){self.render_ctx().tool_overlay_retirement_step(same,actual,true)?}else if self.original_typed_tag.is_some()||!self.original_typed_tag_close.is_empty(){self.lifecycle_ctx().close_original_typed_tag(same)?}else{let before=same.retained_progress();if self.original_typed_command.pending(){semio_plugin_instance_dispatch::dispatch_runtime_command::close_original_typed_source(&mut self.original_typed_command,&mut self.tools.typed_operation_reservations,&mut self.host_events.host_event_operations,same)?;}else if self.original_typing.pending(){self.original_typing.close_step(same)?;}else if self.original_emission.pending(){self.original_emission.close_step(same)?;}else if self.host_events.routes.cache_busy(){self.host_events.routes.settle_capture(same)?;}else{self.lifecycle_ctx().host_event_routing_ctx().close_action_host_events(same)?;}RetainedCloneStep::Progress(original_lifecycle_delta(before,same.retained_progress())?)};
+            let step=if self.ingest.owns_projection_capture_source(same){self.ingest.projection_capture_close_step(same)?}else if ReservedPreparation::<A>::owns_birth(&self.pending.reserved_preparation,&self.pending.reserved_birth,same){let before=same.retained_progress();ReservedPreparation::<A>::close_slot(&mut self.pending.reserved_preparation,&mut self.pending.reserved_birth,&*self.tools.tool_jobs,same)?;RetainedCloneStep::Progress(original_lifecycle_delta(before,same.retained_progress())?)}else if self.lifecycle_ref().owns_original_reserved_mount(same){self.lifecycle_ctx().close_original_reserved_mount(same)?}else if self.lifecycle_ref().owns_original_reserved_permit(same){if self.lifecycle_ref().reserved_permit_waits(same){RetainedCloneStep::Progress(Default::default())}else{self.media.close_original_tool_lease(&mut self.tools,same,actual)?}}else if self.lifecycle_ref().host_event_routing_ref().owns_original_host_event_source(same){self.lifecycle_ctx().host_event_routing_ctx().close_original_host_event_source(same)?}else if !self.lifecycle_ref().host_event_routing_ref().owns_original_command_scope(same)&&self.ingress.owns_original_action_ingress(same){let before=same.retained_progress();self.ingress.close_original_action_ingress(same,actual)?;RetainedCloneStep::Progress(original_lifecycle_delta(before,same.retained_progress())?)}else if self.tools.original_tool_tag_capture.is_some()||self.tools.original_tool_tag_retirement.is_some()||self.tools.original_scrub_dispatch.is_some()||self.tools.original_press_settlement.is_some()||self.tools.original_typing_settlement.is_some()||self.tools.original_tool_follow.is_some(){self.render_ctx().tool_overlay_retirement_step(same,actual,true)?}else if self.original_typed_tag.is_some()||!self.original_typed_tag_close.is_empty(){self.lifecycle_ctx().close_original_typed_tag(same)?}else{let before=same.retained_progress();if self.original_typed_command.pending(){semio_plugin_instance_dispatch::dispatch_runtime_command::close_original_typed_source(&mut self.original_typed_command,&mut self.tools.typed_operation_reservations,&mut self.host_events.host_event_operations,same)?;}else if self.original_typing.pending(){self.original_typing.close_step(same)?;}else if self.original_emission.pending(){self.original_emission.close_step(same)?;}else if self.host_events.routes.cache_busy(){self.host_events.routes.settle_capture(same)?;}else{self.lifecycle_ctx().host_event_routing_ctx().close_action_host_events(same)?;}RetainedCloneStep::Progress(original_lifecycle_delta(before,same.retained_progress())?)};
             let terminal=self.maintenance_source_terminal_is_empty(same);Ok((if terminal{PluginLifecycleStep::Complete(step.progress())}else{PluginLifecycleStep::Progress(step.progress())},terminal))
         })
     }
-    fn maintenance_source_terminal_is_empty(&self,cx:&StepContext<'_>)->bool{!ReservedPreparation::<A>::owns_birth(&self.pending.reserved_preparation,&self.pending.reserved_birth,cx)&&!self.lifecycle_ref().owns_original_reserved_mount(cx)&&!self.lifecycle_ref().owns_original_reserved_permit(cx)&&!self.lifecycle_ref().host_event_routing_ref().owns_original_host_event_source(cx)&&!self.lifecycle_ref().host_event_routing_ref().owns_original_command_scope(cx)&&!self.lifecycle_ref().host_event_routing_ref().awaits_original_command_scope(cx)&&!self.ingress.owns_original_action_ingress(cx)}
+    fn maintenance_source_terminal_is_empty(&self,cx:&StepContext<'_>)->bool{!self.ingest.owns_projection_capture_source(cx)&&!ReservedPreparation::<A>::owns_birth(&self.pending.reserved_preparation,&self.pending.reserved_birth,cx)&&!self.lifecycle_ref().owns_original_reserved_mount(cx)&&!self.lifecycle_ref().owns_original_reserved_permit(cx)&&!self.lifecycle_ref().host_event_routing_ref().owns_original_host_event_source(cx)&&!self.lifecycle_ref().host_event_routing_ref().owns_original_command_scope(cx)&&!self.lifecycle_ref().host_event_routing_ref().awaits_original_command_scope(cx)&&!self.ingress.owns_original_action_ingress(cx)}
 
 
     async fn bind_instance_id(&mut self, instance_id: u32) {
@@ -599,7 +662,8 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         self.pending.framework_reserved_commit_progress()
     }
 
-    async fn handle_action_invocation(&mut self, address: &semio_framework::manifest::ActionAddress, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, active_mode_id: Option<&str>, meta: &mut Option<ActionMeta>, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<Option<InvocationResult>,OriginalTurnFailure> {
+    async fn handle_action_invocation(&mut self, address: &semio_framework::manifest::ActionAddress, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, active_mode_id: Option<&str>, commit_witness: bool, meta: &mut Option<ActionMeta>, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<Option<InvocationResult>,OriginalTurnFailure> {
+        if commit_witness { return Err(plugin_sdk_fault("commit witness request has no authenticated native admission").into()); }
         let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
         if !self.capture_command_host_event_route(meta.as_ref(),cx)?{cx.note_silent_gate(self.lifecycle_ref().shared_command_source_pending_reason().unwrap_or("handle-action-invocation#host-event-route-pending"),None);return Ok(None)}  self.members_ctx().handle_action_invocation(address, source_args, original_fault, active_mode_id, meta, identity, cx).await
         }.await;
@@ -635,7 +699,8 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         outcome
     }
 
-    async fn handle_command(&mut self, address: &ManifestCommandAddress, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, active_mode_id: Option<&str>, meta: &mut Option<ActionMeta>, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<Option<InvocationResult>,OriginalTurnFailure> {
+    async fn handle_command(&mut self, address: &ManifestCommandAddress, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, active_mode_id: Option<&str>, commit_witness: bool, meta: &mut Option<ActionMeta>, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<Option<InvocationResult>,OriginalTurnFailure> {
+        if commit_witness { return Err(plugin_sdk_fault("commit witness request has no authenticated native admission").into()); }
         let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
         for unit in 0..COMMAND_UNITS_PER_TURN{
             let(progress,work)=(cx.retained_progress(),cx.original_work_units_spent());

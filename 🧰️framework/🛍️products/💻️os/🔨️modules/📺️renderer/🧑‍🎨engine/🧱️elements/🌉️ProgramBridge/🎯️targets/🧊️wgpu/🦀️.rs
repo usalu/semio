@@ -36,6 +36,8 @@ pub use semio_renderer_wgpu_contracts::ProgramFault;
 #[cfg(not(target_arch = "wasm32"))]
 use semio_renderer_wgpu_program_exchange::{native_handle_doors, native_save, wasm_program_exchange};
 #[cfg(not(target_arch = "wasm32"))]
+pub use semio_renderer_wgpu_program_exchange::native_transaction::{TransactionPhase, TransactionTurn};
+#[cfg(not(target_arch = "wasm32"))]
 pub use native_save::{NativeMediaDeclaration, NativeSaveOutcome};
 #[cfg(not(target_arch = "wasm32"))]
 pub use native_handle_doors::{
@@ -58,6 +60,20 @@ pub use program_bridge_entry::{
     tool_measures_from_section, window_engagements_from_section, window_measures_from_section,
     ProgramBridgeEntry,
 };
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📖️reads.rs"]
+mod gateway_reads;
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "🎫️transaction.rs"]
+pub mod gateway_transaction;
+#[path = "🗂️transaction-registry.rs"]
+pub mod transaction_registry;
+#[cfg(not(target_arch = "wasm32"))]
+impl transaction_registry::RetainedTransaction for gateway_transaction::GatewayTransaction {
+    fn is_terminal(&self) -> bool { self.is_finished() }
+}
+#[path = "📄️projection-pages.rs"]
+pub mod projection_pages;
 pub use semio_renderer_wgpu_program_exchange::ProgramEphemeralSnapshot;
 #[cfg(any(test,feature="testkit"))]
 pub use program_bridge_entry::ProgramFixtureDocument;

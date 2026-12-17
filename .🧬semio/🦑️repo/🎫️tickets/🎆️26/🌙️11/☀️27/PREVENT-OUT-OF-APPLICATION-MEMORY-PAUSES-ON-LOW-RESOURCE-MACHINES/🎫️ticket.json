@@ -1,7 +1,7 @@
 {
   "title": "Prevent Out of Application Memory Pauses on Low Resource Machines",
   "emoji": "🧯",
-  "status": "closed",
+  "status": "open",
   "description": "On 2026-11-27 around 17:35–18:01 macOS ran out of application memory and paused Claude Code (resumed 18:01:21 per kernel memorystatus). Find the root causes and make sure it can never happen again: the repo tools (capacity queue, memory warden/guard) must hold the whole machine safe, including processes outside their grants, and packages must be carved so everything compiles on a low resource machine. Findings so far: the Claude desktop app's diff pane repeatedly runs `git diff -M --numstat` against old-repo/1/⛳wip (277881dca, 315,851 files, 100M insertions; no `main` ref exists), reaching over 2 GB RSS per run; the warden restarts frequently (\"its own source changed\", \"no subject for 10 minutes\"), leaving unguarded gaps; the warden only acts on its own grant subjects; darwin footprint reads fail and fall back to RSS.",
   "summary": "MC-LEAK: the model-catalog overrun was one heavy asset (sleeping-person), not growth across assets. Cured four shared retentions: transport tracks (six kept per asset, 400 MB each, now one), per-frame structural results of clips (now solved where read), eager evaluation of unread projections (evaluateDrawing), and the feature-edge pass (sorted weld and flat edge tables). Live heap of the clip model fell from 1.26 GB to 185 MB; sleeping-person peak RSS from 6.5 to 5.0 GB, heap flat across 36 files. model-catalog green for 12 human assets (14 tests), model-exports 18/18, model-digests 43/43; new bounded-model-export test (red with six tracks, green with one). Details in the closing report.",
   "github": {
@@ -117,6 +117,15 @@
           "path": "🛅🎓️teaching🗃️🏛️architecture🗃️🧍️staffage🗃️🧪️tests🗃️🫗️boundedmodelexport💾🥒️"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-16 22:10:44",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "prompt": "Investigate the new December 16 macOS Codex pause during Layout verification. Recover incident evidence and correct confirmed admission, sampling, and readiness defects with fleet-sized regression tests."
     }
   ]
 }

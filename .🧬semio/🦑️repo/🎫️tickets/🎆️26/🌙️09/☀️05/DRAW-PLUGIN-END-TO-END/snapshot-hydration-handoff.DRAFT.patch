@@ -1,0 +1,48 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
+@@ -484,3 +484,3 @@
+ pub struct DocumentVectorJob<'a>{
+- pub source:Option<DocumentVectorSource<'a>>,pub preparation:Option<DocumentSceneCursor>,pub traces:Option<DocumentTraceJob>,texts:Option<DocumentTextJob>,pub algorithms:Option<DocumentBooleanJob>,progress:DocumentVectorProgress,
++ pub source:Option<DocumentVectorSource<'a>>,suspended_snapshot:Option<(usize,u16,u64)>,pub preparation:Option<DocumentSceneCursor>,pub traces:Option<DocumentTraceJob>,texts:Option<DocumentTextJob>,pub algorithms:Option<DocumentBooleanJob>,progress:DocumentVectorProgress,
+  pub output:Option<DocumentScenePlan>,failure:Option<DocumentSceneError>,cancelled:bool,limits:DocumentAlgorithmLimits,scene_limits:DocumentSceneLimits,roots:Option<SceneRootMask>,pub closing:Option<VectorChildRetirement>,discard:Option<ScenePlanCloseJob>,handoff:Option<DocumentScenePlan>,retired_children:Vec<VectorChildRetirement>,retired_plans:Vec<ScenePlanCloseJob>,pending:RetirementDemand,last_turn_work:u64,last_turn_semantic_work:u64,step_semantic:bool,step_cpu:bool,
+@@ -495,3 +495,3 @@
+   DocumentBooleanJob::validate_limits(algorithms.booleans)?;DocumentTraceJob::validate_limits(algorithms.trace)?;
+-  Ok(Self{preparation:Some(preparation),source:None,traces:None,texts:None,algorithms:None,progress:DocumentVectorProgress::default(),output:None,failure:None,cancelled:false,limits:algorithms,scene_limits:limits,roots:None,closing:None,discard:None,handoff:None,retired_children:Vec::new(),retired_plans:Vec::new(),pending:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_semantic:false,step_cpu:false})
++  Ok(Self{preparation:Some(preparation),source:None,suspended_snapshot:None,traces:None,texts:None,algorithms:None,progress:DocumentVectorProgress::default(),output:None,failure:None,cancelled:false,limits:algorithms,scene_limits:limits,roots:None,closing:None,discard:None,handoff:None,retired_children:Vec::new(),retired_plans:Vec::new(),pending:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_semantic:false,step_cpu:false})
+  }
+@@ -499,3 +499,3 @@
+  pub fn from_snapshot_read(read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,limits:DocumentSceneLimits,algorithms:DocumentAlgorithmLimits)->DocumentVectorJob<'static>{
+-  let mut job=DocumentVectorJob{preparation:None,source:Some(DocumentVectorSource::SnapshotRead(read)),traces:None,texts:None,algorithms:None,progress:DocumentVectorProgress::default(),output:None,failure:None,cancelled:false,limits:algorithms,scene_limits:limits,roots:None,closing:None,discard:None,handoff:None,retired_children:Vec::new(),retired_plans:Vec::new(),pending:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_semantic:false,step_cpu:false};
++  let mut job=DocumentVectorJob{preparation:None,source:Some(DocumentVectorSource::SnapshotRead(read)),suspended_snapshot:None,traces:None,texts:None,algorithms:None,progress:DocumentVectorProgress::default(),output:None,failure:None,cancelled:false,limits:algorithms,scene_limits:limits,roots:None,closing:None,discard:None,handoff:None,retired_children:Vec::new(),retired_plans:Vec::new(),pending:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_semantic:false,step_cpu:false};
+   let admitted=(||->Result<(),DocumentSceneError>{
+@@ -1,1 +1,1 @@
+- /// 👁️ The immutable snapshot this job reads.
++ /// 🪪️ Reports whether the exact read has been lent to private raster hydration.
++ pub fn snapshot_hydration_pending(&self)->bool{self.suspended_snapshot.is_some()}
++ /// 📏️ Quotes the original read movement before hydration begins.
++ pub fn snapshot_hydration_take_bytes()->usize{size_of::<Option<DocumentVectorSource<'a>>>()+size_of::<Option<(usize,u16,u64)>>()+size_of::<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>()}
++ /// 📏️ Quotes the exact original read return after hydration.
++ pub fn snapshot_hydration_return_bytes()->usize{size_of::<Option<DocumentVectorSource<'a>>>()+size_of::<Option<(usize,u16,u64)>>()+size_of::<Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>>()}
++ /// 📤️ Moves the actual read to a funded hydration owner and remembers its exact lease.
++ pub fn take_snapshot_for_hydration(&mut self,grant:semio_framework_value::RetainedCloneGrant)->Result<Option<(store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,semio_framework_value::RetainedCloneProgress)>,DocumentSceneError>{
++  if self.suspended_snapshot.is_some()||self.cancelled||self.progress.work!=0{return Err(DocumentSceneError::literal("Drawing hydration source unavailable"))}
++  let Some(DocumentVectorSource::SnapshotRead(read))=self.source.as_ref()else{return Err(DocumentSceneError::literal("Drawing hydration requires an original snapshot read"))};
++  let lease=read.lease_identity().ok_or_else(||DocumentSceneError::literal("Drawing hydration lease missing"))?;
++  let bytes=Self::snapshot_hydration_take_bytes();
++  if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Ok(None)}
++  let Some(DocumentVectorSource::SnapshotRead(read))=self.source.take()else{unreachable!()};
++  self.suspended_snapshot=Some(lease);Ok(Some((read,semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})))
++ }
++ /// 📥️ Restores only the exact lent read, leaving a refused read with its current owner.
++ pub fn return_snapshot_from_hydration(&mut self,read:&mut Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>,grant:semio_framework_value::RetainedCloneGrant)->Result<Option<semio_framework_value::RetainedCloneProgress>,DocumentSceneError>{
++  let expected=self.suspended_snapshot.ok_or_else(||DocumentSceneError::literal("Drawing hydration was not suspended"))?;
++  if self.source.is_some()||read.as_ref().and_then(|read|read.lease_identity())!=Some(expected){return Err(DocumentSceneError::literal("Drawing hydration returned a different snapshot read"))}
++  let bytes=Self::snapshot_hydration_return_bytes();
++  if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Ok(None)}
++  self.source=Some(DocumentVectorSource::SnapshotRead(read.take().expect("verified snapshot")));self.suspended_snapshot=None;Ok(Some(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
++ }
++ /// 👁️ The immutable snapshot this job reads.
+@@ -560,2 +580,3 @@
+  pub fn into_retirement(mut self)->(DocumentVectorRetirement<'a>,Option<DocumentScenePlan>){
++  assert!(self.suspended_snapshot.is_none(),"hydration must return its original snapshot before job retirement");
+   let output=if self.progress.done&&!self.cancelled&&self.failure.is_none(){self.output.take()}else{None};

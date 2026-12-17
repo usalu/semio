@@ -4,7 +4,7 @@ use semio_framework_repo_graph_pinned_snapshot as pinned_snapshot;
 use semio_framework_repo_suites_aggregate::{self as canonical_aggregate, AggregateAuthority};
 use super::{catalogue, current_catalogue, CatalogueHead, GraphGenerationFiles, HeadError, WorkspaceImplementation, POLICY, SCHEMA};
 use semio_framework_repo_cache_custody::{read_graph_generations, GraphReservationError, GraphServed};
-use semio_framework_repo_graph_registry::{RegistryAuthority, RegistryError};
+pub use semio_framework_repo_graph_registry::{RegistryAuthority, RegistryError};
 use std::path::Path;
 use std::time::Instant;
 
@@ -234,7 +234,7 @@ pub fn storage_backend(workspace:&Path, env:&dyn Fn(&str)->Option<String>, cance
         let score = |row:&Value| preferred.iter().filter(|value| row["capabilities"].as_array().is_some_and(|items| items.contains(value))).count();
         backends.reduce(|first, second| if score(second) > score(first) { second } else { first })?
     };
-    match selected["id"].as_str()? { "directory-partition" => Some(GraphStoreBackend::Directory), "mounted-image" => Some(GraphStoreBackend::Mounted), _ => None }
+    match selected["id"].as_str()? { "directory-partition" => Some(GraphStoreBackend::Directory), _ => None }
 }
 
 /// 🧾️ The complete stdout payload and the notices from its exact retained generation.
@@ -380,7 +380,7 @@ pub fn native_refused(language:&str, reason:&str) -> Option<String> {
     render_message(messages, "nativeRefused", &[("reason", reason)])
 }
 
-pub use super::{take_unsupported_reason,unsupported_reason_is};
+pub use super::take_unsupported_reason;
 
 /// 🧾️ Names the exact reason of an `Unsupported` decline in the requested language; an unlisted code is named as it is.
 pub fn unsupported_reason(language:&str, code:&str) -> String {

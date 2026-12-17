@@ -3,10 +3,11 @@
 //! Every rustc invocation that compiles a crate asks the driver's broker for memory admission with its
 //! unit identity, keeps the jobserver token Cargo gave its job while it waits (handing it back would let Cargo's
 //! helper thread spend it on another unit while this one can never reacquire it), runs rustc, streams the
-//! child's resident memory and pressure charge every second and reports peak RSS, CPU time and rmeta time. Any
-//! other invocation (version and print probes) and any build without a broker runs rustc unchanged.
-//! The wire protocol is the `🎟️admission/🧬️schema/🔣️.json` `$defs` `AdmitRequestV1`, `VerdictV1`, `RefusalV1`,
-//! `RssReportV1` and `DoneReportV1`.
+//! child's resident memory and pressure charge every second or sends liveness when a sample is unavailable. It
+//! reports peak RSS, CPU time and rmeta time at completion. Version and print probes and builds without a
+//! broker run rustc unchanged.
+//! The wire definitions in `🎟️admission/🧬️schema/🔣️.json` include `AdmitRequestV1`, `VerdictV1`, `RefusalV1`,
+//! `HeartbeatV1`, `RssReportV1` and `DoneReportV1`.
 //! @see ../../📓️2026-10-13-scalable-build-architecture.md §6.2 (ticket BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT)
 
 
@@ -305,6 +306,17 @@ impl ProcessMemorySample {
     #[cfg(not(target_os = "macos"))]
     fn resident(bytes: u64) -> Self {
         Self { resident_bytes: bytes, charged_bytes: bytes }
+    }
+}
+
+/// 💗️ Encodes one admitted compiler's running progress on the broker socket.
+fn running_progress(sample: Option<ProcessMemorySample>) -> std::borrow::Cow<'static, str> {
+    match sample {
+        Some(sample) => std::borrow::Cow::Owned(format!(
+            "{{\"v\":1,\"op\":\"rss\",\"bytes\":{},\"chargedBytes\":{}}}\n",
+            sample.resident_bytes, sample.charged_bytes,
+        )),
+        None => std::borrow::Cow::Borrowed("{\"v\":1,\"op\":\"heartbeat\"}\n"),
     }
 }
 
@@ -881,9 +893,7 @@ fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &str, p
         let (broker, finished, probe) = (Arc::clone(&broker), Arc::clone(&finished), ProcessProbe::of(child));
         *sampler.borrow_mut() = Some(std::thread::spawn(move || {
             while !finished.load(Ordering::Acquire) {
-                if let Some(sample) = probe.memory() {
-                    if broker.send(&format!("{{\"v\":1,\"op\":\"rss\",\"bytes\":{},\"chargedBytes\":{}}}\n", sample.resident_bytes, sample.charged_bytes)).is_err() { return; }
-                }
+                if broker.send(&running_progress(probe.memory())).is_err() { return; }
                 for _ in 0..10 {
                     if finished.load(Ordering::Acquire) { return; }
                     #[cfg(windows)]
@@ -967,6 +977,26 @@ pub fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 💓️ Unavailable samples send only liveness; successful samples report both memory counters.
+    #[test]
+    fn running_progress_matches_the_watchdog_vectors() {
+        let vectors: String = include_str!("🧪️tests/🐕️watchdog/🔣️compiler-heartbeat.json")
+            .chars().filter(|character| !character.is_whitespace()).collect();
+        for (sample, input) in [
+            (None, "null"),
+            (Some(ProcessMemorySample { resident_bytes: 52_428_800, charged_bytes: 73_400_320 }),
+                r#"{"residentBytes":52428800,"chargedBytes":73400320}"#),
+        ] {
+            let frame = running_progress(sample);
+            let wire = frame.strip_suffix('\n').expect("one line-delimited frame");
+            assert!(vectors.contains(&format!(r#"{{"sample":{input},"frame":{wire}}}"#)), "{wire}");
+        }
+        assert_eq!(
+            running_progress(Some(ProcessMemorySample { resident_bytes: 0, charged_bytes: 0 })),
+            "{\"v\":1,\"op\":\"rss\",\"bytes\":0,\"chargedBytes\":0}\n",
+        );
+    }
 
     /// 🧪️ The post-link tool list is the one the admission schema declares, and a tool unit is the `post-link` binary of its input wasm.
     #[test]

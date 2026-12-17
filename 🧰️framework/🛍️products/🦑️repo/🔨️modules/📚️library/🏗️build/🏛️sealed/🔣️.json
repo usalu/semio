@@ -36,7 +36,9 @@
     "freshMilliseconds": 300000,
     "promoteAfterMilliseconds": 1800000,
     "refuseAfterMilliseconds": 86400000,
-    "refreshDebounceMilliseconds": 120000
+    "refreshDebounceMilliseconds": 120000,
+    "refreshClass": "speculative",
+    "idleResidentMaximumMegabytes": 320
   },
   "promotion": {
     "rule": "explicit",
@@ -55,7 +57,9 @@
       ],
       "maximumMilliseconds": 3600000,
       "restageAttempts": 2,
-      "stageParallel": 4
+      "stageParallel": 4,
+      "stageMegabytes": 2048,
+      "stageCoreShare": 4
     }
   },
   "helpTokens": [
@@ -116,6 +120,10 @@
     "blocked": {
       "en": "[implementation] The live tree is not promoted: {rows}. Running the sealed snapshot {digest} promoted at {promoted}. Fix the file(s) and run again; the live tree is information only and never runs.",
       "de": "[implementation] Der Arbeitsbaum wird nicht befördert: {rows}. Es läuft der versiegelte Schnappschuss {digest}, befördert um {promoted}. Die Datei(en) korrigieren und erneut starten; der Arbeitsbaum ist nur eine Information und läuft nie."
+    },
+    "heldBack": {
+      "en": "[implementation] Promoted with {count} file(s) held back at their last proven bytes (not yet valid in the live tree): {files}.",
+      "de": "[implementation] Befördert, {count} Datei(en) bleiben bei ihren zuletzt bewährten Bytes (im Arbeitsbaum noch nicht gültig): {files}."
     },
     "blockedRow": {
       "en": "{path}:{line}:{column} {message}",

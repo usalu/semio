@@ -1,0 +1,70 @@
+{
+  "cases": [
+    {
+      "id": "exact-false",
+      "action": "cancelTypedOperation",
+      "args": {
+        "operationId": "0000000000000007",
+        "generation": "0000000000000003"
+      },
+      "output": false,
+      "current": true,
+      "expect": "not-applied"
+    },
+    {
+      "id": "owner-retired",
+      "action": "cancelTypedOperation",
+      "args": {
+        "operationId": "0000000000000007",
+        "generation": "0000000000000003"
+      },
+      "output": false,
+      "current": false,
+      "expect": "owner-mismatch"
+    },
+    {
+      "id": "other-verb",
+      "action": "other",
+      "args": {
+        "operationId": "0000000000000007",
+        "generation": "0000000000000003"
+      },
+      "output": false,
+      "current": true,
+      "expect": "applied"
+    },
+    {
+      "id": "bad-identity",
+      "action": "cancelTypedOperation",
+      "args": {
+        "operationId": "7",
+        "generation": "3"
+      },
+      "output": false,
+      "current": true,
+      "expect": "applied"
+    },
+    {
+      "id": "null",
+      "action": "cancelTypedOperation",
+      "args": {
+        "operationId": "0000000000000007",
+        "generation": "0000000000000003"
+      },
+      "output": null,
+      "current": true,
+      "expect": "applied"
+    },
+    {
+      "id": "true",
+      "action": "cancelTypedOperation",
+      "args": {
+        "operationId": "0000000000000007",
+        "generation": "0000000000000003"
+      },
+      "output": true,
+      "current": true,
+      "expect": "applied"
+    }
+  ]
+}

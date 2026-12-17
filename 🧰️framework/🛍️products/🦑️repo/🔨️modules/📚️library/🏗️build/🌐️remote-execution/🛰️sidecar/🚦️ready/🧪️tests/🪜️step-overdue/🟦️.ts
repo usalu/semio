@@ -7,7 +7,7 @@ import{describeSliceReadStepV1,sliceReadStepV1}from"../../../../../🧠️memory
 import residentSchema from"../../../../../🏡️resident/🧬️schema/🔣️.json"with{type:"json"};
 import slicePolicy from"../../../../../🧠️memory/📋️slice-report/🧬️schema/🔣️.json"with{type:"json"};
 import{readyKillRecordLineV1}from"../../🌲️process-tree/🧹️containment/🟦️.ts";
-import{READY_TREE_POLICY_V1 as TREE,readyConfirmProcessReplacementV1,readyIdentityV1,readyProcessStartSyncV1,readyReadTableV1,readyScaledTreePolicyV1,readyStepOfV1,readyStepOverdueSecondsV1,readyStepWatchV1}from"../../🌲️process-tree/🟦️.ts";
+import{READY_TREE_POLICY_V1 as TREE,readyConfirmProcessReplacementV1,readyIdentityV1,readyProcessStartSyncV1,readyReadRowsV1,readyReadTableV1,readyScaledTreePolicyV1,readyStepOfV1,readyStepOverdueSecondsV1,readyStepWatchV1}from"../../🌲️process-tree/🟦️.ts";
 import schema from"../../🧬️schema/🔣️.json"with{type:"json"};
 import launcherPolicy from"../../../../../../../🚀️launcher/🔖️current/🔣️.json"with{type:"json"};
 import{READY_STAGES_V1 as STAGES,createReadyLeaseV1,emptyReadyStateV1,readyDigestsV1,readyEndingV1,readyRefusalV1,runReadyStageV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyStatusV1}from"../../🟦️.ts";
@@ -197,7 +197,7 @@ test("two delayed process observations retain the recorded live birth",async()=>
    const request=Date.parse(read.requested),[minutes,seconds]=read.relative.split(":").map(Number),elapsed=(minutes!*60+seconds!)*1000;
    expect(request+read.delayedMilliseconds-elapsed).toBe(expected.birth);
    expect(request-elapsed).toBeLessThan(Date.parse(fixture.recorded)-TREE.toleranceMilliseconds);
-   const table=await readyReadTableV1(30000,platform,async(program,args)=>{expect(program).toBe("ps");expect(args).toEqual(["-A","-o","pid=,ppid=,lstart=,comm="]);return fixture.table;});
+   const table=await readyReadRowsV1(30000,platform,async(program,args)=>{expect(program).toBe("ps");expect(args).toEqual(["-A","-o","pid=,ppid=,lstart=,comm="]);return fixture.table;});
    expect(table).toEqual([{pid:fixture.pid,ppid:1,startMs:expected.birth,name:"bun"}]);
    expect(readyIdentityV1({pid:fixture.pid,startMs:Date.parse(fixture.recorded)},table)).toBe(expected.same?"same":"reused");
   }
@@ -212,15 +212,15 @@ test("only two observations of the same later birth confirm a replacement",()=>{
 });
 
 test("the real process table agrees with the clock of the runtime about this process",async()=>{
- const before=Date.now(),table=await readyReadTableV1(),row=table.find(entry=>entry.pid===process.pid);
+ const before=Date.now(),table=await readyReadRowsV1(),row=table.find(entry=>entry.pid===process.pid);
  expect(row).toBeDefined();
  expect(Math.abs(row!.startMs-(before-process.uptime()*1000))).toBeLessThanOrEqual(3000);
  if(process.platform!=="win32"){
   await new Promise(done=>setTimeout(done,25));
   expect(Math.abs(readyProcessStartSyncV1(process.pid)!-row!.startMs)).toBeLessThan(1000);
-  expect((await readyReadTableV1()).find(entry=>entry.pid===process.pid)?.startMs).toBe(row!.startMs);
+  expect((await readyReadRowsV1()).find(entry=>entry.pid===process.pid)?.startMs).toBe(row!.startMs);
  }
- expect(await readyReadTableV1(20000,"linux",async()=>null)).toEqual([]);expect(await readyReadTableV1(20000,"linux",async()=>{throw Error("x");})).toEqual([]);
+ expect(await readyReadTableV1(20000,"linux",async()=>null)).toMatchObject({state:"unknown",reason:"failed"});expect(await readyReadTableV1(20000,"linux",async()=>{throw Error("x");})).toMatchObject({state:"unknown",reason:"failed"});
 });
 
 test("a lower count in a new inventory observation still advances the explicit step",()=>{

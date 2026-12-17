@@ -1,0 +1,54 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🟦️.ts
+@@ -66,8 +66,9 @@
+ export const ISOLATED_JOB_STEP_LANE = "Background";
+ 
+ /** 🗳️ True on every `stride` Isolated step so fillBuildTick can poll Count without grabbing every admission. */
+-export function isolatedJobUiPollEverySteps(step: number, stride = 128): boolean {
+-  return step > 0 && step % Math.max(1, stride) === 0;
++export function isolatedJobUiPollEverySteps(previousStep: number, step: number, stride = 128): boolean {
++  const interval = Math.max(1, stride);
++  return step > previousStep && Math.floor(step / interval) > Math.floor(previousStep / interval);
+ }
+ 
+ let isolatedJobDriveDepth = 0;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
+@@ -253,6 +253,7 @@
+       let step = 0;
+       while (live()) {
+         const batch = isolatedJobStepsPerSerializedAdmission(PLUGIN_JOB_STEPS_PER_YIELD);
++        const previousStep = step;
+         const progressed = { value: false };
+         const requestedMs = performance.now();
+         const outcome = await serializeCommandIngressForActor(actorId, async () => {
+@@ -280,7 +281,7 @@
+         }
+         ledgerEntry.step(step, progressed.value);
+         const published = progressed.value && live() && publishSpawnedJobProgress(instanceId, key);
+-        if (published || isolatedJobUiPollEverySteps(step)) requestIsolatedJobUiPoll();
++        if (published || isolatedJobUiPollEverySteps(previousStep, step)) requestIsolatedJobUiPoll();
+         await yieldPluginUiContinuation();
+       }
+     } catch (error) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🏁️ui-close-and-job-admission/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🏁️ui-close-and-job-admission/🟦️.tsx
+@@ -148,11 +148,13 @@
+ 
+     it("fails-before every step polls UI; passes-after a 128-step stride", () => {
+       const { isolatedJobUiPollEverySteps } = dependencies;
+-      expect(isolatedJobUiPollEverySteps(1, 1), "fails-before: stride 1 polls every step").toBe(true);
+-      expect(isolatedJobUiPollEverySteps(0)).toBe(false);
+-      expect(isolatedJobUiPollEverySteps(127)).toBe(false);
+-      expect(isolatedJobUiPollEverySteps(128)).toBe(true);
+-      expect(isolatedJobUiPollEverySteps(256)).toBe(true);
++      expect(isolatedJobUiPollEverySteps(0, 1, 1)).toBe(true);
++      expect(isolatedJobUiPollEverySteps(0, 0)).toBe(false);
++      expect(isolatedJobUiPollEverySteps(0, 127)).toBe(false);
++      expect(isolatedJobUiPollEverySteps(127, 128)).toBe(true);
++      expect(isolatedJobUiPollEverySteps(125, 131)).toBe(true);
++      expect(isolatedJobUiPollEverySteps(128, 131)).toBe(false);
++      expect(isolatedJobUiPollEverySteps(255, 257)).toBe(true);
+     });
+ 
+     it("fails-before job step batches out-rank the UI drain; passes-after they queue below commands and UI drains", () => {

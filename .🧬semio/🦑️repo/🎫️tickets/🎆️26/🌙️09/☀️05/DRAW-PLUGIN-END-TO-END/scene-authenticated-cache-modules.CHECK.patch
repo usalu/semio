@@ -1,0 +1,234 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🦀️.rs
+@@ -31,4 +31,14 @@
+ pub mod trace;
+ #[path = "👁️view/🦀️.rs"]
+ pub mod view;
++#[path = "🗃️raster-cache/🦀️.rs"]
++pub mod authenticated_raster_cache;
++#[path = "🏗️raster-rebuild/🦀️.rs"]
++mod rebuild;
++#[path = "🛂️raster-archive/🦀️.rs"]
++mod archive_page;
++#[path = "🛂️raster-closure/🦀️.rs"]
++mod closure;
++#[path = "🔖️raster-reference/🦀️.rs"]
++mod reference;
+ //#endregion 🪢️TaxonomyMounts
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📦️packages/🦀️rust/Cargo.toml
+@@ -20,6 +20,7 @@
+ 
+ [dependencies]
+ semio-framework-job = { workspace = true }
++semio-framework-hash = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+ semio-framework-2d = { workspace = true }
+ semio-framework-2d-text-font = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📦️packages/🦀️rust" }
+ semio-framework-2d-text-font-catalog = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/📦️packages/🦀️rust" }
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🗃️raster-cache/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🗃️raster-cache/🦀️.rs
+@@ -0,0 +1,97 @@
++//! 🗃️ Stages exact-revision raster leases and publishes only a completed immutable set.
++use std::{mem::{size_of,ManuallyDrop}, sync::Arc};
++use semio_framework_pixels::{PagedRaster,retirement::PagedRasterLease};
++use semio_framework_value::{PagedList,RetainedAllocationEffect,ValueError,ValueRefusalKind};
++use semio_framework_value::retirement::RetireOwned;
++use semio_framework_value_persistent::work::RetainedWorkLedger;
++use semio_framework_value::retained_clone::OriginalSourceTurnIdentity;
++use semio_s_artifact_draw_drawing_model::{snapshot::DrawingSnapshot,raster_blob::{RasterReference},raster_blob_wire::DrawingRasterBlobReference};
++use store::os_store::snapshot_read::SnapshotRead;
++use super::preparation::{DrawingSceneSource,SnapshotRasterLookup,SnapshotRasterRevision};
++use super::rebuild::RasterRebuild;
++use super::archive_page::ArchiveRasterPage;
++
++fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"Raster cache authority refused")}
++
++struct Entry{reference:RasterReference,image:PagedRasterLease}
++impl RetireOwned for Entry{
++ type RetirementCursor=<PagedRasterLease as RetireOwned>::RetirementCursor;
++ fn retirement_seed(self)->Self::RetirementCursor{self.image.retirement_seed()}
++ fn retirement_birth_bytes(&self)->Option<usize>{self.image.retirement_birth_bytes()}
++ fn controlled_retirement_supported()->bool{true}
++}
++#[derive(semio_framework_value::RetireOwned)]
++#[doc(hidden)]
++pub struct Roots{entries:Vec<Entry>,pending:Option<PagedRaster>,rejected:Option<PagedRasterLease>}
++
++/// 🧱 A private builder retains its exact snapshot until every asset is scanned.
++pub(crate) struct RasterCacheBuilder<'a>{
++ read:&'a SnapshotRead<DrawingSnapshot>,revision:SnapshotRasterRevision,source:OriginalSourceTurnIdentity,
++ at:usize,active:Option<RasterRebuild<'a>>,roots:ManuallyDrop<Roots>,cancelled:bool,
++}
++impl<'a> RasterCacheBuilder<'a>{
++ pub(crate) fn new(read:&'a SnapshotRead<DrawingSnapshot>,revision:SnapshotRasterRevision,source:OriginalSourceTurnIdentity)->Result<Self,ValueError>{
++  if read.lease_identity().is_none_or(|(issuer,_,_)|issuer!=revision.issuer)||!read.commit_authority_matches(revision.generation,revision.canonical){return Err(invalid())}
++  Ok(Self{read,revision,source,at:0,active:None,roots:ManuallyDrop::new(Roots{entries:Vec::new(),pending:None,rejected:None}),cancelled:false})
++ }
++ fn asset(&self)->Option<&semio_s_artifact_draw_drawing_model::DrawingImageAsset>{self.read.get().asset_at(self.at).map(|(_,a)|a)}
++ pub(crate) fn begin(&mut self,slot:&'a mut Option<PagedList<[u8;4],{usize::MAX}>>,work:&mut RetainedWorkLedger)->Result<bool,ValueError>{
++  if self.cancelled||self.active.is_some()||self.roots.pending.is_some()||self.roots.rejected.is_some(){return Err(invalid())}
++  let Some(asset)=self.asset()else{return if self.at==self.read.get().asset_count(){Ok(false)}else{Err(invalid())}};
++  if !asset.valid_storage(){return Err(invalid())}
++  let Some(reference)=asset.blob.as_ref()else{if !work.can_step(){return Ok(false)}self.at+=1;return Ok(true)};
++  let reference=reference.checked().map_err(|_|invalid())?;
++  if !work.copy_bytes(size_of::<RasterRebuild<'a>>()){return Ok(false)}
++  self.active=Some(RasterRebuild::new(self.source,reference,slot)?);Ok(true)
++ }
++ pub(crate) fn step(&mut self,page:&ArchiveRasterPage<'_,'_>,effect:&mut RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome<semio_framework_value::RetainedCloneProgress,ValueError>{
++  if self.cancelled||effect.work_source_turn()!=Some(self.source){return semio_framework_value::RetainedWorkOutcome{result:Err(invalid()),work:0}}
++  match self.active.as_mut(){Some(rebuild)=>rebuild.step(page,effect),None=>semio_framework_value::RetainedWorkOutcome{result:Err(invalid()),work:0}}
++ }
++ pub(crate) fn stage(&mut self,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<bool,ValueError>{
++  if self.cancelled||effect.work_source_turn()!=Some(self.source)||self.roots.rejected.is_some(){return Err(invalid())}
++  let rebuild=self.active.as_mut().ok_or_else(invalid)?;if !rebuild.completed(){return Ok(false)}
++  let reference=rebuild.reference();
++  if self.roots.entries.len()==self.roots.entries.capacity(){
++   let target=self.roots.entries.len().checked_add(1).and_then(usize::checked_next_power_of_two).ok_or_else(invalid)?;
++   if !work.reserve_vec(&mut self.roots.entries,target,effect.actual()).map_err(|_|invalid())?{return Ok(false)}
++  }
++  if !work.vec_slot(&mut self.roots.entries).map_err(|_|invalid())?||!work.copy_bytes(size_of::<Option<PagedRaster>>())||!work.arc_ready::<PagedRaster>().map_err(|_|invalid())? {return Ok(false)}
++  let raster=match self.roots.pending.take(){Some(raster)=>raster,None=>PagedRaster{width:reference.width,height:reference.height,samples:rebuild.take_samples().ok_or_else(invalid)?}};
++  let image=match work.arc_new(raster,effect.actual()){Ok(image)=>image,Err((_,raster))=>{self.roots.pending=Some(raster);return Err(invalid())}};
++  if let Err((_,entry))=work.vec_push(&mut self.roots.entries,Entry{reference,image:PagedRasterLease(image)}){self.roots.rejected=Some(entry.image);return Err(invalid())}
++  self.active=None;self.at+=1;Ok(true)
++ }
++ pub(crate) fn complete(&self)->bool{!self.cancelled&&self.active.is_none()&&self.roots.pending.is_none()&&self.roots.rejected.is_none()&&self.at==self.read.get().asset_count()}
++ pub(crate) fn cancel(&mut self){self.cancelled=true;if let Some(active)=self.active.as_mut(){active.cancel()}}
++ /// 🏁 The caller pays the transfer and retains the returned cache under funded retirement.
++ pub(crate) fn publish(mut self,work:&mut RetainedWorkLedger)->Result<AuthenticatedRasterCache,Self>{
++  if !self.complete()||!work.copy_bytes(size_of::<Roots>()+size_of::<SnapshotRasterRevision>()){return Err(self)}
++  let roots=unsafe{ManuallyDrop::take(&mut self.roots)};self.roots=ManuallyDrop::new(Roots{entries:Vec::new(),pending:None,rejected:None});
++  Ok(AuthenticatedRasterCache{revision:self.revision,roots:ManuallyDrop::new(roots)})
++ }
++ /// ♻️ Returns private partial owners for the caller's controlled retirement; external sample slot remains with its original owner.
++ pub(crate) fn into_roots(mut self)->Roots{if let Some(active)=self.active.as_mut(){active.cancel()}self.active=None;let roots=unsafe{ManuallyDrop::take(&mut self.roots)};self.roots=ManuallyDrop::new(Roots{entries:Vec::new(),pending:None,rejected:None});roots}
++}
++
++/// 🔒️ Only a completed cache builder can create an immutable raster publication.
++pub struct AuthenticatedRasterCache{revision:SnapshotRasterRevision,roots:ManuallyDrop<Roots>}
++impl AuthenticatedRasterCache{
++ /// 🪪️ Returns the captured immutable revision used by every cache lookup.
++ pub fn revision(&self)->SnapshotRasterRevision{self.revision}
++}
++impl SnapshotRasterLookup for AuthenticatedRasterCache{
++ fn raster(&self,revision:SnapshotRasterRevision,reference:&DrawingRasterBlobReference)->Option<&Arc<PagedRaster>>{
++  if revision!=self.revision{return None}let reference=reference.checked().ok()?;
++  self.roots.entries.iter().find(|entry|entry.reference==reference).map(|entry|&entry.image.0)
++ }
++}
++impl RetireOwned for AuthenticatedRasterCache{
++ type RetirementCursor=<Roots as RetireOwned>::RetirementCursor;
++ fn retirement_seed(mut self)->Self::RetirementCursor{let roots=unsafe{ManuallyDrop::take(&mut self.roots)};self.roots=ManuallyDrop::new(Roots{entries:Vec::new(),pending:None,rejected:None});roots.retirement_seed()}
++ fn retirement_birth_bytes(&self)->Option<usize>{self.roots.retirement_birth_bytes()}
++ fn controlled_retirement_supported()->bool{true}
++}
++
++impl Drop for RasterCacheBuilder<'_>{fn drop(&mut self){assert!(std::thread::panicking()||self.active.is_none(),"active raster rebuild requires cancellation");assert!(std::thread::panicking()||self.roots.entries.is_empty()&&self.roots.entries.capacity()==0&&self.roots.pending.is_none()&&self.roots.rejected.is_none(),"raster cache builder requires funded close");if self.roots.entries.is_empty()&&self.roots.entries.capacity()==0&&self.roots.pending.is_none()&&self.roots.rejected.is_none(){unsafe{ManuallyDrop::drop(&mut self.roots)}}}}
++impl Drop for AuthenticatedRasterCache{fn drop(&mut self){assert!(std::thread::panicking()||self.roots.entries.is_empty()&&self.roots.entries.capacity()==0&&self.roots.pending.is_none()&&self.roots.rejected.is_none(),"raster cache requires funded close");if self.roots.entries.is_empty()&&self.roots.entries.capacity()==0&&self.roots.pending.is_none()&&self.roots.rejected.is_none(){unsafe{ManuallyDrop::drop(&mut self.roots)}}}}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🏗️raster-rebuild/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🏗️raster-rebuild/🦀️.rs
+@@ -0,0 +1,31 @@
++//! 🧱 Reconstructs Draw RGBA sample pages from an authenticated raster reference under original funding.
++use semio_framework_value::{PagedList,PagedListReservationOutcome,RetainedAllocationEffect,RetainedCloneProgress,RetainedWorkOutcome,RetirementDemand,ValueError,ValueRefusalKind,retained_clone::retained_clone_grant_admits};
++use semio_framework_value::retained_clone::OriginalSourceTurnIdentity;
++use super::reference::{AuthenticatedRasterPages,RasterReference};
++fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"Draw raster blob rebuild refused")}
++pub struct RasterRebuild<'a> { output:&'a mut Option<PagedList<[u8;4],{usize::MAX}>>, source:OriginalSourceTurnIdentity, reference:RasterReference, at:usize, cancelled:bool }
++impl<'a> RasterRebuild<'a> {
++ pub fn new(source:OriginalSourceTurnIdentity,reference:RasterReference,output:&'a mut Option<PagedList<[u8;4],{usize::MAX}>>)->Result<Self,ValueError>{reference.validate().map_err(|_|invalid())?;if output.as_ref().is_none_or(|o|!o.is_empty()){return Err(invalid())}Ok(Self{output,source,reference,at:0,cancelled:false})}
++ pub fn next_page(&self)->u32{((self.at as u64*4)/super::reference::BLOB_PAYLOAD_BYTES) as u32}
++ pub fn reference(&self)->RasterReference{self.reference}
++ pub fn source(&self)->OriginalSourceTurnIdentity{self.source}
++ pub fn samples(&self)->Option<&PagedList<[u8;4],{usize::MAX}>>{self.output.as_ref()}
++ pub(crate) fn take_samples(&mut self)->Option<PagedList<[u8;4],{usize::MAX}>>{if self.completed(){self.output.take()}else{None}}
++ pub fn cancel(&mut self){self.cancelled=true}
++ pub fn completed(&self)->bool{!self.cancelled&&self.at as u64==self.reference.blob.size/4}
++ pub fn step<P:AuthenticatedRasterPages>(&mut self,pages:&P,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{
++  let before=effect.performed_work();let result=(||{
++   if self.cancelled||effect.work_source_turn()!=Some(self.source)||self.output.as_ref().is_none_or(|o|o.len()!=self.at){return Err(invalid())}
++   let out=self.output.as_mut().unwrap();
++   if self.at as u64==self.reference.blob.size/4{return Ok(Default::default())}
++   if !out.has_reserved_slot(){return match out.reserve_one_funded(effect).result.map_err(|_|invalid())?{PagedListReservationOutcome::Denied=>Ok(Default::default()),PagedListReservationOutcome::Ready(progress)=>Ok(progress)}}
++   let d=RetirementDemand{copy_bytes:4+2*std::mem::size_of::<usize>(),depth:1,..Default::default()};
++   if !retained_clone_grant_admits(effect.grant(),d)||effect.remaining_work_units()?<1{return Ok(Default::default())}
++   if !effect.performed(1)?{return Err(invalid())}
++   let x=(self.at%self.reference.width as usize) as u32;let y=(self.at/self.reference.width as usize) as u32;
++   let pixel=self.reference.pixel(pages,x,y).map_err(|_|invalid())?;
++   out.push_reserved(pixel).map_err(|_|invalid())?;self.at+=1;
++   Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})
++  })();RetainedWorkOutcome{result,work:effect.performed_work()-before}
++ }
++}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🛂️raster-archive/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🛂️raster-archive/🦀️.rs
+@@ -0,0 +1,33 @@
++//! 🗂️ Copies one authenticated archive page into paid raster custody and rechecks its digest.
++use semio_framework_hash::Hasher;
++use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,RetainedWorkOutcome,RetirementDemand,ValueError,ValueRefusalKind,paged::PagedBytes,retained_clone::retained_clone_grant_admits};
++use semio_framework_value::retained_clone::OriginalSourceTurnIdentity;
++use super::closure::BlobClosureRange;
++use super::reference::{AuthenticatedRasterPages,BlobReference,BLOB_PAYLOAD_BYTES};
++fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"archive raster page refused")}
++pub struct ArchiveRasterPage<'a,'b>{range:&'a BlobClosureRange<'a>,output:&'b mut PagedBytes<{usize::MAX}>,source:OriginalSourceTurnIdentity,epoch:u64,at:usize,hash:Hasher,verified:bool,cancelled:bool,failed:bool}
++impl<'a,'b> ArchiveRasterPage<'a,'b>{
++ pub fn new(range:&'a BlobClosureRange<'a>,reference:BlobReference,epoch:u64,source:OriginalSourceTurnIdentity,output:&'b mut PagedBytes<{usize::MAX}>)->Result<Self,ValueError>{
++  let expected=reference.size.checked_sub(u64::from(range.index())*BLOB_PAYLOAD_BYTES).ok_or_else(invalid)?.min(BLOB_PAYLOAD_BYTES) as usize;
++  if reference.version!=1||!output.is_empty()||range.root()!=reference.root||range.size()!=reference.size||range.pages()!=reference.pages||range.index()>=reference.pages||range.length()!=56+expected||range.offset().checked_add(range.length()).is_none_or(|n|n>range.source().byte_len()){return Err(invalid())}
++  Ok(Self{range,output,source,epoch,at:0,hash:Hasher::new(),verified:false,cancelled:false,failed:false})
++ }
++ pub fn cancel(&mut self){self.cancelled=true}
++ pub fn verified(&self)->bool{self.verified&&!self.cancelled&&!self.failed}
++ pub fn step(&mut self,epoch:u64,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{
++  let before=effect.performed_work();let result=(||{
++   if self.failed||self.cancelled||epoch!=self.epoch||effect.work_source_turn()!=Some(self.source){return Err(invalid())}if self.verified{return Ok(Default::default())}
++   let payload=self.at>=56;let grant=effect.grant();let backing=payload&&self.output.cold_free_slots()==0;
++   if backing{let quote=self.output.byte_backing_demand()?;if !retained_clone_grant_admits(grant,quote)||effect.remaining_work_units()?<1{return Ok(Default::default())}if !effect.performed(1)?{return Err(invalid())}return self.output.reserve_byte_backing(grant)}
++   let remaining=if payload{(self.range.length()-self.at).min(self.output.cold_free_slots())}else{56-self.at};let work=usize::try_from(effect.remaining_work_units()?).unwrap_or(usize::MAX);let count=remaining.min(4096).min(grant.maximum_copy_bytes).min(work);let quote=RetirementDemand{copy_bytes:count,depth:1,..Default::default()};
++   if count==0||!retained_clone_grant_admits(grant,quote){return Ok(Default::default())}if !effect.performed(count as u64)?{return Err(invalid())}
++   let mut bytes=[0u8;4096];let read=self.range.source().read_bytes(self.range.offset()+self.at,&mut bytes[..count]);if read!=count{self.failed=true;return Err(invalid().with_retained_progress(RetainedCloneProgress{copied_items:usize::from(read>0),copied_bytes:read,..Default::default()}))}self.hash.update(&bytes[..count]);if payload&&self.output.cold_push_slice(&bytes[..count])!=count{self.failed=true;return Err(invalid().with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:count,..Default::default()}))}self.at+=count;
++   if self.at==self.range.length(){if self.hash.finalize().as_bytes()!=&self.range.digest(){self.failed=true;return Err(invalid().with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:count,..Default::default()}))}self.verified=true}
++   Ok(RetainedCloneProgress{copied_items:1,copied_bytes:count,..Default::default()})
++  })();RetainedWorkOutcome{result,work:effect.performed_work()-before}
++ }
++}
++impl AuthenticatedRasterPages for ArchiveRasterPage<'_,'_>{
++ fn page_len(&self,blob:&BlobReference,index:u32)->Option<usize>{(self.verified()&&blob.root==self.range.root()&&blob.size==self.range.size()&&blob.pages==self.range.pages()&&index==self.range.index()).then_some(self.output.len())}
++ fn pixel(&self,blob:&BlobReference,index:u32,offset:usize)->Option<[u8;4]>{self.page_len(blob,index)?;let p=self.output.retained_bytes();Some([*p.get(offset)?,*p.get(offset+1)?,*p.get(offset+2)?,*p.get(offset+3)?])}
++}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🛂️raster-closure/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🛂️raster-closure/🦀️.rs
+@@ -0,0 +1,30 @@
++//! 🪟 Bounded verified ranges of a document-owned blob closure.
++use semio_framework_value::{ByteReadSource,RetainedAllocationEffect,RetainedCloneProgress,ValueError,ValueRefusalKind};
++use semio_framework_hash::Hasher;
++const PAGE: usize=65536;const HEADER:usize=56;const PAYLOAD:usize=PAGE-HEADER;
++fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"invalid authenticated blob closure")}
++fn hex(bytes:&[u8])->Result<[u8;32],ValueError>{if bytes.len()!=64{return Err(invalid())}let mut out=[0;32];for(i,pair)in bytes.chunks_exact(2).enumerate(){let digit=|b:u8|match b{b'0'..=b'9'=>Some(b-b'0'),b'a'..=b'f'=>Some(b-b'a'+10),_=>None};out[i]=(digit(pair[0]).ok_or_else(invalid)?<<4)|digit(pair[1]).ok_or_else(invalid)?;}Ok(out)}
++/// 📦️ A verified page range borrows its original owner until it has been consumed.
++pub struct BlobClosureRange<'a>{source:&'a dyn ByteReadSource,offset:usize,length:usize,digest:[u8;32],root:[u8;32],size:u64,pages:u32,index:u32}
++impl<'a> BlobClosureRange<'a>{pub fn source(&self)->&'a dyn ByteReadSource{self.source}pub fn offset(&self)->usize{self.offset}pub fn length(&self)->usize{self.length}pub fn digest(&self)->[u8;32]{self.digest}pub fn root(&self)->[u8;32]{self.root}pub fn size(&self)->u64{self.size}pub fn pages(&self)->u32{self.pages}pub fn index(&self)->u32{self.index}}
++/// 🧵️ The cursor owns only inline framing, hash state and one 4 KiB scratch window.
++pub struct BlobClosureRangeCursor{identity:Option<(usize,usize)>,offset:usize,phase:u8,roots:u32,size:u64,pages:u32,index:u32,root:[u8;32],next:[u8;32],page_offset:usize,page_length:usize,read:usize,hash:Hasher,header:[u8;56],frame:[u8;76],frame_read:usize,cancelled:bool,failed:bool}
++impl Default for BlobClosureRangeCursor{fn default()->Self{Self{identity:None,offset:0,phase:0,roots:0,size:0,pages:0,index:0,root:[0;32],next:[0;32],page_offset:0,page_length:0,read:0,hash:Hasher::new(),header:[0;56],frame:[0;76],frame_read:0,cancelled:false,failed:false}}}
++impl BlobClosureRangeCursor{
++ pub fn cancel(&mut self){self.cancelled=true}
++ pub fn complete(&self)->bool{self.phase==4&&!self.cancelled&&!self.failed}
++ /// ✍️ One original-effect turn reads at most 4 KiB and returns a page only after full authentication.
++ pub fn step<'a>(&mut self,source:&'a dyn ByteReadSource,effect:&mut RetainedAllocationEffect<'_>)->Result<(RetainedCloneProgress,Option<BlobClosureRange<'a>>),ValueError>{
++  if self.cancelled{return Err(ValueError::literal(ValueRefusalKind::Canceled,"blob closure cancelled"))}if self.failed{return Err(invalid())}let id=(source as *const dyn ByteReadSource as *const () as usize,source.byte_len());if self.identity.is_some_and(|x|x!=id){return Err(invalid())}if self.phase==4{return Ok((Default::default(),None))}
++  let grant=effect.grant();let mut scratch=[0u8;4096];let frame_len=match self.phase{0=>12,1=>76,2=>4,3=>0,_=>return Err(invalid())};let remaining=if self.phase==3{self.page_length-self.read}else{frame_len-self.frame_read};let work=usize::try_from(effect.remaining_work_units()?).unwrap_or(usize::MAX);let count=remaining.min(scratch.len()).min(grant.maximum_copy_bytes).min(work);
++  if count==0||grant.maximum_items==0||grant.maximum_copy_bytes<count||grant.maximum_depth==0||effect.remaining_work_units()?==0{return Ok((Default::default(),None))}
++  if self.offset.checked_add(count).is_none_or(|end|end>id.1){self.failed=true;return Err(invalid())}if !effect.performed(count as u64)?{return Ok((Default::default(),None))}let read=source.read_bytes(self.offset,&mut scratch[..count]);if read!=count{self.failed=true;return Err(invalid().with_retained_progress(RetainedCloneProgress{copied_items:usize::from(read!=0),copied_bytes:read,..Default::default()}))}self.identity=Some(id);self.offset+=count;let progress=RetainedCloneProgress{copied_items:1,copied_bytes:count,..Default::default()};let outcome=(||->Result<Option<BlobClosureRange<'a>>,ValueError>{let mut result=None;
++  if self.phase!=3{self.frame[self.frame_read..self.frame_read+count].copy_from_slice(&scratch[..count]);self.frame_read+=count;if self.frame_read<frame_len{return Ok(None)}scratch[..frame_len].copy_from_slice(&self.frame[..frame_len]);self.frame_read=0;}
++  match self.phase{
++   0=>{if &scratch[..8]!=b"SEMIOBP1"{return Err(invalid())}self.roots=u32::from_be_bytes(scratch[8..12].try_into().unwrap());if self.roots>1024{return Err(invalid())}self.phase=if self.roots==0{4}else{1};},
++   1=>{self.size=u64::from_be_bytes(scratch[..8].try_into().unwrap());self.pages=u32::from_be_bytes(scratch[8..12].try_into().unwrap());self.root=hex(&scratch[12..76])?;self.next=self.root;self.index=0;if self.size>268435456||u64::from(self.pages)!=self.size.div_ceil(PAYLOAD as u64).max(1){return Err(invalid())}self.phase=2;},
++   2=>{self.page_length=u32::from_be_bytes(scratch[..4].try_into().unwrap())as usize;if !(HEADER..=PAGE).contains(&self.page_length){return Err(invalid())}self.page_offset=self.offset;self.read=0;self.hash=Hasher::new();self.phase=3;},
++   3=>{if self.read<HEADER{let n=count.min(HEADER-self.read);self.header[self.read..self.read+n].copy_from_slice(&scratch[..n]);}self.hash.update(&scratch[..count]);self.read+=count;if self.read==self.page_length{let h=&self.header;let expected=(self.size-u64::from(self.index)*PAYLOAD as u64).min(PAYLOAD as u64)as usize;if &h[..4]!=b"SPB1"||u32::from_be_bytes(h[4..8].try_into().unwrap())!=self.index||u32::from_be_bytes(h[8..12].try_into().unwrap())!=self.pages||u64::from_be_bytes(h[12..20].try_into().unwrap())!=self.size||u32::from_be_bytes(h[20..24].try_into().unwrap())as usize!=expected||self.page_length!=HEADER+expected||self.hash.finalize().as_bytes()!=&self.next{return Err(invalid())}let mut next=[0;32];next.copy_from_slice(&h[24..56]);if (self.index+1==self.pages)!=next.iter().all(|b|*b==0){return Err(invalid())}result=Some(BlobClosureRange{source,offset:self.page_offset,length:self.page_length,digest:self.next,root:self.root,size:self.size,pages:self.pages,index:self.index});self.next=next;self.index+=1;if self.index==self.pages{self.roots-=1;self.phase=if self.roots==0{4}else{1}}else{self.phase=2}}},_=>unreachable!()}
++  if self.phase==4&&self.offset!=id.1{return Err(invalid())}Ok(result)})();outcome.map(|result|(progress,result)).map_err(|error|{self.failed=true;error.with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:count,..Default::default()})})
++ }
++}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔖️raster-reference/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔖️raster-reference/🦀️.rs
+@@ -0,0 +1 @@
++pub use semio_s_artifact_draw_drawing_model::raster_blob::*;

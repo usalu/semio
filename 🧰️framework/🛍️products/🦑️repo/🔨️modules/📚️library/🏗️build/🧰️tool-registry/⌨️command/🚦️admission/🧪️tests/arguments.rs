@@ -36,3 +36,25 @@ fn separates_global_selections_local_values_and_the_child_tail() {
     let Invocation::Ready(parsed) = select(&args) else { panic!("native tool syntax refused"); };
     assert_eq!((parsed.tool, parsed.cwd, parsed.expected, parsed.tail), ("cc", Some("-directory"), Some(("sample", false)), &args[12..]));
 }
+
+#[test]
+fn rustc_metadata_queries_use_exact_argument_admission() {
+    let registry: RegistryValue = serde_json::from_str(include_str!(
+        "../../../../../../../../../🔨️modules/🏃️process/🧰️tools/🔣️.json"
+    )).unwrap();
+    let fixture: RegistryValue = serde_json::from_str(include_str!(
+        "../../../../../../../../../🔨️modules/🏃️process/🧰️tools/🧪️tests/🧫️fixtures/🎟️capacity.json"
+    )).unwrap();
+    let compiler = owner(&registry, "rustc", false).unwrap();
+    for row in array(&fixture["cases"]).iter().filter(|row| row["command"] == "rustc") {
+        let args = array(&row["arguments"]).iter().map(|value| text(value).to_owned()).collect::<Vec<_>>();
+        let request = Some((text(&row["operation"]), text(&row["kind"])));
+        assert_eq!(declared_request(&registry, compiler, "rustc", &args, true), request, "{args:?}");
+        assert_eq!(declared_request(&registry, compiler, "rustc", &args, false), request, "{args:?}");
+        for platform in ["darwin", "linux"] {
+            assert_eq!(admitted_here(&registry, compiler, "rustc", &args, platform, true),
+                row["lightExempt"] == true, "{platform}: {args:?}");
+            assert!(!admitted_here(&registry, compiler, "rustc", &args, platform, false), "{platform}: {args:?}");
+        }
+    }
+}

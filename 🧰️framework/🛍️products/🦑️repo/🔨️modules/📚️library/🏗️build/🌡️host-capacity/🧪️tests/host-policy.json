@@ -1,0 +1,19 @@
+[
+  {
+    "name": "published host capacity policy satisfies the closed schema",
+    "add": {},
+    "remove": [],
+    "accepted": true
+  },
+  {
+    "name": "host capacity policy rejects an image-attachment ceiling",
+    "add": {
+      "attaches": {
+        "maximum": 32
+      }
+    },
+    "remove": [],
+    "accepted": false,
+    "path": "/attaches"
+  }
+]

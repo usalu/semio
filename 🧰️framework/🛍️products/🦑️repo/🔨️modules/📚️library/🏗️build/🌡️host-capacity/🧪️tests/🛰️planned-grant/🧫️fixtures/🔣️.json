@@ -1,4 +1,8 @@
 {
+  "dependencyFence": [
+    {"phase": "pending", "outerQueued": false, "dependencyQueued": false, "quietAfter": true},
+    {"phase": "raced", "outerQueued": true, "dependencyQueued": false, "quietAfter": true}
+  ],
  "host": {"totalMegabytes": 16384, "availableMegabytes": 9000, "cores": 10},
  "runs": [
   {"name": "a-planned-run-waits-small-and-executes-full", "args": ["run", "@x/y:build", "--parallel=8"], "waiting": {"quiet": true, "reservedBelowMegabytes": 2100}, "executing": {"quiet": false, "reservedAtLeastMegabytes": 5000}},

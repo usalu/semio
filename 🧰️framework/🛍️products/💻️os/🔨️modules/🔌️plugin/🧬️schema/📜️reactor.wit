@@ -143,6 +143,7 @@ interface reactor {
   }
   enum original-media-phase { begin, page, complete, cancel }
   enum original-media-result { retry, pending, accepted, stale, refused }
+  record original-media-commit { operation: u64, revision: u64 }
   record original-media-ack {
     loan: original-media-loan,
     owner: u64,
@@ -151,6 +152,7 @@ interface reactor {
     extent: u32,
     phase: original-media-phase,
     page-index: option<u32>,
+    commit: option<original-media-commit>,
     %result: original-media-result,
   }
 

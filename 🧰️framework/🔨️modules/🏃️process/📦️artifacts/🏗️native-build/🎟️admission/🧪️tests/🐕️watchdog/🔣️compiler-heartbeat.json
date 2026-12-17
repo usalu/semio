@@ -1,0 +1,37 @@
+{
+  "samples": [
+    {
+      "sample": null,
+      "frame": {
+        "v": 1,
+        "op": "heartbeat"
+      }
+    },
+    {
+      "sample": {
+        "residentBytes": 52428800,
+        "chargedBytes": 73400320
+      },
+      "frame": {
+        "v": 1,
+        "op": "rss",
+        "bytes": 52428800,
+        "chargedBytes": 73400320
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "v": 2,
+      "op": "heartbeat"
+    },
+    {
+      "v": 1,
+      "op": "heartbeat",
+      "bytes": 0
+    },
+    {
+      "op": "heartbeat"
+    }
+  ]
+}

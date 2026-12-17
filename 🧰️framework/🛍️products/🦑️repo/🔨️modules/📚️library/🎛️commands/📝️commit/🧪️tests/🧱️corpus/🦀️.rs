@@ -1,7 +1,8 @@
 //! 🧱️ Language-agnostic corpus rows of the pure commit modules, produced by the TypeScript oracle and replayed here; rows of a `*Defects` list record known TypeScript defects and are not replayed.
 
 use semio_framework_repo_commit::body::{commit_bundle_body_error, parse_commit_bundle_body};
-use semio_framework_repo_commit::bullets::{bullet_lead_emoji, format_bullet_line, normalize_bullet_lines, path_tokens_for_bullet_coverage, uncovered_staged_areas};
+use semio_framework_repo_commit::bullets::{bullet_lead_emoji, format_bullet_line, normalize_bullet_lines, path_tokens_for_bullet_coverage, staged_area_counts, uncovered_staged_areas};
+use semio_framework_repo_commit::digest::{clip, excerpt_picks, parse_raw_numstat, render_row, render_tally, tally, tree_rows, Change, Tally, EXCERPT_CHURN_LIMIT};
 use semio_framework_repo_commit::bundle_model::{is_date_section, wip_subject_epoch, Delta};
 use semio_framework_repo_commit::clock::Moment;
 use semio_framework_repo_commit::contributor::Contributor;
@@ -187,4 +188,28 @@ fn metric_path_rules() {
     for row in rows(&c, "skip") { assert_eq!(should_skip_path(s(&row["path"])), row["expected"].as_bool().unwrap(), "{row}"); }
     for row in rows(&c, "classify") { assert_eq!(classify_path(s(&row["path"])), s(&row["expected"]), "{row}"); }
     for row in rows(&c, "emoji") { assert_eq!(language_emoji(s(&row["lang"])), s(&row["expected"]), "{row}"); }
+}
+
+fn changes(value: &Value) -> Vec<Change> {
+    value.as_array().unwrap().iter().map(|change| Change { status: s(&change["status"]).chars().next().unwrap(), path: s(&change["path"]).to_owned(), added: change["added"].as_i64().unwrap(), removed: change["removed"].as_i64().unwrap(), binary: change["binary"].as_bool().unwrap() }).collect()
+}
+
+#[test]
+fn digest() {
+    let c = corpus("\u{1F5DC}\u{FE0F}digest");
+    assert_eq!(EXCERPT_CHURN_LIMIT, c["constants"]["excerptChurnLimit"].as_i64().unwrap());
+    for row in rows(&c, "tally") {
+        let t = tally(&changes(&row["changes"]));
+        let e = &row["expected"];
+        assert_eq!(t, Tally { files: e["files"].as_i64().unwrap(), added: e["added"].as_i64().unwrap(), removed: e["removed"].as_i64().unwrap(), created: e["created"].as_i64().unwrap(), modified: e["modified"].as_i64().unwrap(), deleted: e["deleted"].as_i64().unwrap() }, "{row}");
+        assert_eq!(render_tally(&t), s(&row["rendered"]), "{row}");
+    }
+    for row in rows(&c, "tree") { assert_eq!(tree_rows(&changes(&row["changes"]), row["limit"].as_u64().unwrap() as usize).iter().map(render_row).collect::<Vec<_>>(), strings(&row["expected"]), "{row}"); }
+    for row in rows(&c, "excerpts") { assert_eq!(excerpt_picks(&changes(&row["changes"]), row["max"].as_u64().unwrap() as usize), strings(&row["expected"]), "{row}"); }
+    for row in rows(&c, "clip") { assert_eq!(clip(s(&row["patch"]), row["bytes"].as_u64().unwrap() as usize), (s(&row["kept"]), row["dropped"].as_u64().unwrap() as usize), "{row}"); }
+    for row in rows(&c, "parse") { assert_eq!(parse_raw_numstat(s(&row["raw"]).as_bytes()), changes(&row["expected"]), "{row}"); }
+    for row in rows(&c, "areas") {
+        let expected: Vec<(String, usize)> = row["expected"].as_array().unwrap().iter().map(|pair| (s(&pair[0]).to_owned(), pair[1].as_u64().unwrap() as usize)).collect();
+        assert_eq!(staged_area_counts(&strings(&row["staged"])), expected, "{row}");
+    }
 }

@@ -5,15 +5,24 @@ import{tmpdir}from"node:os";
 import{join,relative}from"node:path";
 import{RELINK_POLICY_V1,realRelinkPortsV1,relinkAndRetireV1,relinkHoldersFromLsofV1,relinkReplacementV1,relinkTreeBytesV1,swapLinkAtomicV1,type RelinkPortsV1}from"../🟦️.ts";
 import relocatedLinks from "./relocated-links.json" with {type:"json"};
+import commandCustody from "./command-custody.json" with {type:"json"};
 import ts from "typescript";
 
 const signal=new AbortController().signal;
 
 test("the cache GC command keeps linked images without invoking unadmitted dependency publication",()=>{
- const source=readFileSync(new URL("../../⌨️command/🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("command.ts",source,ts.ScriptTarget.Latest,true),identifiers:string[]=[];
- const visit=(node:ts.Node):void=>{if(ts.isIdentifier(node))identifiers.push(node.text);ts.forEachChild(node,visit);};visit(tree);
- expect(identifiers).not.toContain("relinkAndRetireV1");expect(identifiers).not.toContain("realRelinkPortsV1");
- expect(source).toContain("Oversize image "+"\"+partition+\""+" kept: a live link of the checkout points into it");
+ const source=readFileSync(new URL("../../⌨️command/🟦️.ts",import.meta.url),"utf8");
+ const tree=ts.createSourceFile("command.ts",source,ts.ScriptTarget.Latest,true);
+ const identifiers=new Set<string>(),strings=new Set<string>();
+ const visit=(node:ts.Node):void=>{
+  if(ts.isIdentifier(node))identifiers.add(node.text);
+  if(ts.isStringLiteralLike(node))strings.add(node.text);
+  ts.forEachChild(node,visit);
+ };
+ visit(tree);
+ expect(commandCustody.forbiddenSymbols.filter(symbol=>identifiers.has(symbol))).toEqual([]);
+ expect(commandCustody.forbiddenModules.filter(module=>strings.has(module))).toEqual([]);
+ expect([...strings].some(text=>text.includes(commandCustody.retentionMessage))).toBe(true);
 });
 const fake=(over:Partial<RelinkPortsV1>={},calls:string[]=[]):RelinkPortsV1=>({
  target:()=>"/c/.cache/b/d/m/j/x/node_modules",measure:()=>1000,holders:()=>[],

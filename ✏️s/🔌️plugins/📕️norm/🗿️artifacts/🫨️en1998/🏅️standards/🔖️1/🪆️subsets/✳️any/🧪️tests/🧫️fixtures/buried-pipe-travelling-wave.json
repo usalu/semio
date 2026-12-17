@@ -1,0 +1,17 @@
+[
+  {"name":"reference","basis":"annex-b","reference":"G-6 project waveform","velocity":0.3,"long_speed":300,"acceleration":0.9,"trans_speed":150,"strain":0.001,"curvature":0.00004,"status":"Info"},
+  {"name":"zero-motion","basis":"annex-b","reference":"G-6 project waveform","velocity":0,"long_speed":300,"acceleration":0,"trans_speed":150,"strain":0,"curvature":0,"status":"Info"},
+  {"name":"unequal-speeds","basis":"annex-b","reference":"G-6 project waveform","velocity":0.5,"long_speed":500,"acceleration":0.4,"trans_speed":100,"strain":0.001,"curvature":0.00004,"status":"Info"},
+  {"name":"longitudinal-only","basis":"annex-b","reference":"G-6 project waveform","velocity":0.6,"long_speed":200,"acceleration":0,"trans_speed":200,"strain":0.003,"curvature":0,"status":"Info"},
+  {"name":"transverse-only","basis":"annex-b","reference":"G-6 project waveform","velocity":0,"long_speed":500,"acceleration":1,"trans_speed":100,"strain":0,"curvature":0.0001,"status":"Info"},
+  {"name":"outside","basis":"outside","reference":"","velocity":null,"long_speed":null,"acceleration":null,"trans_speed":null,"strain":null,"curvature":null,"status":"NotApplicable"},
+  {"name":"unselected","basis":"unconfirmed","reference":"G-6 project waveform","velocity":0.3,"long_speed":300,"acceleration":0.9,"trans_speed":150,"strain":null,"curvature":null,"status":"UnverifiedBasis"},
+  {"name":"missing-geophysics","basis":"annex-b","reference":" ","velocity":0.3,"long_speed":300,"acceleration":0.9,"trans_speed":150,"strain":null,"curvature":null,"status":"UnverifiedBasis"},
+  {"name":"zero-long-speed","basis":"annex-b","reference":"G-6 project waveform","velocity":0.3,"long_speed":0,"acceleration":0.9,"trans_speed":150,"strain":null,"curvature":null,"status":"UnverifiedBasis"},
+  {"name":"zero-trans-speed","basis":"annex-b","reference":"G-6 project waveform","velocity":0.3,"long_speed":300,"acceleration":0.9,"trans_speed":0,"strain":null,"curvature":null,"status":"UnverifiedBasis"},
+  {"name":"negative-velocity","basis":"annex-b","reference":"G-6 project waveform","velocity":-0.3,"long_speed":300,"acceleration":0.9,"trans_speed":150,"strain":null,"curvature":null,"status":"UnverifiedBasis"},
+  {"name":"negative-acceleration","basis":"annex-b","reference":"G-6 project waveform","velocity":0.3,"long_speed":300,"acceleration":-0.9,"trans_speed":150,"strain":null,"curvature":null,"status":"UnverifiedBasis"},
+  {"name":"negative-speed","basis":"annex-b","reference":"G-6 project waveform","velocity":0.3,"long_speed":300,"acceleration":0.9,"trans_speed":-150,"strain":null,"curvature":null,"status":"UnverifiedBasis"},
+  {"name":"missing-amplitude","basis":"annex-b","reference":"G-6 project waveform","velocity":null,"long_speed":300,"acceleration":0.9,"trans_speed":150,"strain":null,"curvature":null,"status":"UnverifiedBasis"},
+  {"name":"missing-speed","basis":"annex-b","reference":"G-6 project waveform","velocity":0.3,"long_speed":300,"acceleration":0.9,"trans_speed":null,"strain":null,"curvature":null,"status":"UnverifiedBasis"}
+]

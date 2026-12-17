@@ -86,13 +86,6 @@ type RenameTile {
   newId: String!
 }
 
-type ChangeSolver {
-  heuristic: Grid3dHeuristic!
-  maxBacktracks: Int
-  restart: Grid3dRestart!
-  maxAttempts: Int!
-}
-
 union Grid3dMutation =
     ChangeSeed
   | ResizeGrid
@@ -111,4 +104,3 @@ union Grid3dMutation =
   | ChangeRule
   | ChangeTileLabel
   | RenameTile
-  | ChangeSolver

@@ -1,0 +1,7 @@
+# Blob Pages And Fleet Audit
+
+`writePagedBlob` only verifies source size around each descending read. A same-size edit between reads can produce a valid hash chain containing a mixture of versions; `PagedBlobSource` declares no snapshot or revision guarantee. No in-tree call sites were found at audit time, so this is a contract gap rather than an observed mounted failure. A caller-owned immutable snapshot or a checked generation is needed to guarantee original consistency. `beginBlobPagePublication`, added while this audit was running, copies offered data, authenticates framing/link and hash, serializes accepts, and rechecks ownership after the await. Reads hash-check and frame-check before delivery.
+
+The requested three-file `repo typecheck --no-importers --local` did not reach a compiler: it began cloning a new 185852-entry lane. It was cancelled to avoid a competing large operation; no typecheck verdict is claimed. HTTP tests were reported passing by the task owner.
+
+At 19:25 UTC `repo fleet status --origin=g1-m10 --section=workers` showed host semio-g1-m10 with a current heartbeat, but the live fleet log explicitly reports g1-m10 retired by g1-server for stale-base-write: no publishing or applying occurs until coordinator re-admission. It reports worktree startup failure due to missing staleContentVerdictV1 and fallback to sealed e1bd80397be8. Previous PID 53173 is gone; boot shell 90081 and Bun boot 90105 were running. No daemon restart or re-admission was attempted.

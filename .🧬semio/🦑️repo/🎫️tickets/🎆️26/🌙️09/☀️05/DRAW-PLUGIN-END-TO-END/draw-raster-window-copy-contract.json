@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "width": 3,
+      "height": 2,
+      "items": 1
+    },
+    {
+      "width": 16371,
+      "height": 1,
+      "items": 1
+    },
+    {
+      "width": 960,
+      "height": 960,
+      "items": 4096
+    },
+    {
+      "width": 1600,
+      "height": 1600,
+      "items": 4096
+    }
+  ],
+  "rgba": [
+    31,
+    59,
+    101,
+    151
+  ],
+  "stride": [
+    19,
+    31,
+    43,
+    59
+  ]
+}

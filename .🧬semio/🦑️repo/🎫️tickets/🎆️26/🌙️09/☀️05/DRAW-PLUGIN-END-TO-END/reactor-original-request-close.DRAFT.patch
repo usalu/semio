@@ -1,0 +1,21 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🫴️retained/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🫴️retained/🦀️.rs
+@@ -92,6 +92,7 @@
+ pub struct RequestCancellationIdentity { pub(super) id: u64, pub(super) source: usize, pub(super) issuer: semio_framework_value::retained_clone::OriginalSourceTurnIssuerIdentity }
+ 
+ impl SharedRequestSender {
++    pub(super) fn original_inert_owner(&self) -> Option<bool> { self.0.try_lock().map(|reply| reply.issuer.is_some() && reply.inert_wake) }
+     pub(super) fn matches_cancellation(&self, identity: RequestCancellationIdentity) -> bool { Arc::as_ptr(&self.0) as usize == identity.source }
+     pub(super) fn cancellation_requested(&self) -> Option<Option<semio_framework_value::retained_clone::OriginalSourceTurnIssuerIdentity>> { self.0.try_lock().map(|reply| reply.cancel_requested) }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs
+@@ -543,7 +543,7 @@
+             let detached = {
+                 let Ok(mut inner) = self.inner.try_borrow_mut() else { return RequestCloseStep::Blocked };
+                 let index = cursor.index;
+-                if inner.get_at(index).is_some_and(|entry|entry.instance==cursor.instance&&matches!(&entry.value,Slot::Shared{sender,..} if sender.cancellation_requested()!=Some(None))){return RequestCloseStep::Blocked;}
++                if inner.get_at(index).is_some_and(|entry|entry.instance==cursor.instance&&matches!(&entry.value,Slot::Shared{sender,..} if sender.original_inert_owner()!=Some(false))){return RequestCloseStep::Blocked;}
+                 cursor.index += 1;
+                 if inner.get_at(index).is_some_and(|entry| entry.instance == cursor.instance) {
+                     let id = inner.get_at(index).expect("checked request close slot").id;

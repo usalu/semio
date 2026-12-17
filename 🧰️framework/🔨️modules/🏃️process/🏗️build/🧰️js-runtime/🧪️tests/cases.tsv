@@ -1,0 +1,4 @@
+install-first	1	1	1	install
+path-fallback	0	1	1	first
+second-path	0	0	1	second
+missing	0	0	0	none

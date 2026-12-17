@@ -1,0 +1,6 @@
+id	state	scope	condition	cleanliness	reference	expected
+present	present	AHU 1	intact	clean	survey	info
+missing-cleanliness	present	AHU 1	intact		survey	unverified
+absent	absent	no exchanger			survey	info
+inaccessible	inaccessible	locked room			survey	unverified
+unknown	unknown	AHU 1	intact	clean	survey	unverified

@@ -1,0 +1,51 @@
+[
+  {
+    "name": "default",
+    "module": null,
+    "source": null,
+    "proof": null,
+    "accepted": true
+  },
+  {
+    "name": "exact",
+    "module": "cut",
+    "source": "source",
+    "proof": "proof",
+    "accepted": true
+  },
+  {
+    "name": "missing-source",
+    "module": "cut",
+    "source": null,
+    "proof": "proof",
+    "accepted": false
+  },
+  {
+    "name": "missing-proof",
+    "module": "cut",
+    "source": "source",
+    "proof": null,
+    "accepted": false
+  },
+  {
+    "name": "source-only",
+    "module": null,
+    "source": "source",
+    "proof": "proof",
+    "accepted": false
+  },
+  {
+    "name": "noncanonical",
+    "module": "noncanonical",
+    "source": "source",
+    "proof": "proof",
+    "accepted": false
+  },
+  {
+    "name": "foreign-cut",
+    "module": "foreign",
+    "source": "source",
+    "proof": "proof",
+    "accepted": false
+  }
+]

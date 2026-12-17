@@ -1,0 +1,46 @@
+{
+  "cache": "/repo/.cache/ticket-index.json",
+  "date": [
+    26,
+    12,
+    1
+  ],
+  "parent": {
+    "slug": "PARENT",
+    "document": {
+      "title": "Existing ticket",
+      "status": "open"
+    }
+  },
+  "child": {
+    "slug": "PARENT/PENDING",
+    "watch": { "path": "PARENT/PENDING" },
+    "document": {
+      "title": "New child ticket",
+      "parent": "PARENT",
+      "status": "open"
+    }
+  },
+  "cases": [
+    {
+      "initial": "absent",
+      "before": [
+        "PARENT"
+      ],
+      "after": [
+        "PARENT",
+        "PARENT/PENDING"
+      ]
+    },
+    {
+      "initial": "nonfile",
+      "before": [
+        "PARENT"
+      ],
+      "after": [
+        "PARENT",
+        "PARENT/PENDING"
+      ]
+    }
+  ]
+}

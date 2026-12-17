@@ -1,0 +1,1108 @@
+{
+ "cases": [
+  {
+   "name": "a lane whose learned size fits the image above its floor is admitted",
+   "input": {
+    "marginBasisPoints": 1000,
+    "budgetMegabytes": null,
+    "images": {
+     "/cache/r/m/u": {
+      "volumeBytes": 32212254720,
+      "freeBytes": 8589934592,
+      "floorBytes": 1073741824,
+      "reservedBytes": 0,
+      "idleBytes": 0,
+      "derivedBytes": null
+     }
+    },
+    "tasks": [
+     {
+      "id": "hub:test",
+      "after": [],
+      "hostMegabytes": 0,
+      "lanes": [
+       {
+        "lane": "ws/abc",
+        "image": "/cache/r/m/u",
+        "incremental": "off",
+        "laneBytes": 0,
+        "laneIncrementalBytes": 0,
+        "settledBytes": 4294967296,
+        "peakBytes": null
+       }
+      ],
+      "requires": [],
+      "produces": []
+     }
+    ]
+   },
+   "verdict": {
+    "ok": true,
+    "tasks": 1,
+    "lanes": 1,
+    "artifacts": 0,
+    "reclaiming": 0,
+    "refusals": []
+   }
+  },
+  {
+   "name": "a lane without learned evidence is admitted whatever the image holds",
+   "input": {
+    "marginBasisPoints": 1000,
+    "budgetMegabytes": null,
+    "images": {
+     "/cache/r/m/u": {
+      "volumeBytes": 32212254720,
+      "freeBytes": 1073741824,
+      "floorBytes": 1073741824,
+      "reservedBytes": 0,
+      "idleBytes": 0,
+      "derivedBytes": null
+     }
+    },
+    "tasks": [
+     {
+      "id": "hub:test",
+      "after": [],
+      "hostMegabytes": 0,
+      "lanes": [
+       {
+        "lane": "ws/abc",
+        "image": "/cache/r/m/u",
+        "incremental": "off",
+        "laneBytes": 0,
+        "laneIncrementalBytes": 0,
+        "settledBytes": null,
+        "peakBytes": null
+       }
+      ],
+      "requires": [],
+      "produces": []
+     }
+    ]
+   },
+   "verdict": {
+    "ok": true,
+    "tasks": 1,
+    "lanes": 1,
+    "artifacts": 0,
+    "reclaiming": 0,
+    "refusals": []
+   }
+  },
+  {
+   "name": "a lane that is short but covered by the derived areas fits",
+   "input": {
+    "marginBasisPoints": 1000,
+    "budgetMegabytes": null,
+    "images": {
+     "/cache/r/m/u": {
+      "volumeBytes": 32212254720,
+      "freeBytes": 8589934592,
+      "floorBytes": 1073741824,
+      "reservedBytes": 0,
+      "idleBytes": 0,
+      "derivedBytes": 6442450944
+     }
+    },
+    "tasks": [
+     {
+      "id": "hub:test",
+      "after": [],
+      "hostMegabytes": 0,
+      "lanes": [
+       {
+        "lane": "ws/abc",
+        "image": "/cache/r/m/u",
+        "incremental": "off",
+        "laneBytes": 0,
+        "laneIncrementalBytes": 0,
+        "settledBytes": 12348030976,
+        "peakBytes": null
+       }
+      ],
+      "requires": [],
+      "produces": []
+     }
+    ]
+   },
+   "verdict": {
+    "ok": true,
+    "tasks": 1,
+    "lanes": 1,
+    "artifacts": 0,
+    "reclaiming": 1,
+    "refusals": []
+   }
+  },
+  {
+   "name": "a lane that is short but covered by derived areas and idle lanes together fits",
+   "input": {
+    "marginBasisPoints": 1000,
+    "budgetMegabytes": null,
+    "images": {
+     "/cache/r/m/u": {
+      "volumeBytes": 32212254720,
+      "freeBytes": 8589934592,
+      "floorBytes": 1073741824,
+      "reservedBytes": 0,
+      "idleBytes": 2147483648,
+      "derivedBytes": 4294967296
+     }
+    },
+    "tasks": [
+     {
+      "id": "hub:test",
+      "after": [],
+      "hostMegabytes": 0,
+      "lanes": [
+       {
+        "lane": "ws/abc",
+        "image": "/cache/r/m/u",
+        "incremental": "off",
+        "laneBytes": 0,
+        "laneIncrementalBytes": 0,
+        "settledBytes": 12348030976,
+        "peakBytes": null
+       }
+      ],
+      "requires": [],
+      "produces": []
+     }
+    ]
+   },
+   "verdict": {
+    "ok": true,
+    "tasks": 1,
+    "lanes": 1,
+    "artifacts": 0,
+    "reclaiming": 1,
+    "refusals": []
+   }
+  },
+  {
+   "name": "a lane short beyond every reclaim is refused with its numbers",
+   "input": {
+    "marginBasisPoints": 1000,
+    "budgetMegabytes": null,
+    "images": {
+     "/cache/r/m/u": {
+      "volumeBytes": 32212254720,
+      "freeBytes": 8589934592,
+      "floorBytes": 1073741824,
+      "reservedBytes": 0,
+      "idleBytes": 1073741824,
+      "derivedBytes": 2147483648
+     }
+    },
+    "tasks": [
+     {
+      "id": "hub:test",
+      "after": [],
+      "hostMegabytes": 0,
+      "lanes": [
+       {
+        "lane": "ws/abc",
+        "image": "/cache/r/m/u",
+        "incremental": "off",
+        "laneBytes": 0,
+        "laneIncrementalBytes": 0,
+        "settledBytes": 12348030976,
+        "peakBytes": null
+       }
+      ],
+      "requires": [],
+      "produces": []
+     }
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "tasks": 1,
+    "lanes": 1,
+    "artifacts": 0,
+    "reclaiming": 0,
+    "refusals": [
+     {
+      "kind": "lane",
+      "task": "hub:test",
+      "lane": "ws/abc",
+      "image": "/cache/r/m/u",
+      "projectedBytes": 12348030976,
+      "needBytes": 13582834074,
+      "availableBytes": 7516192768,
+      "shortfallBytes": 2845415834,
+      "derivedBytes": 2147483648,
+      "idleBytes": 1073741824
+     }
+    ]
+   }
+  },
+  {
+   "name": "a lane of another incremental mode projects its peak",
+   "input": {
+    "marginBasisPoints": 1000,
+    "budgetMegabytes": null,
+    "images": {
+     "/cache/r/m/u": {
+      "volumeBytes": 32212254720,
+      "freeBytes": 8589934592,
+      "floorBytes": 1073741824,
+      "reservedBytes": 0,
+      "idleBytes": 0,
+      "derivedBytes": 0
+     }
+    },
+    "tasks": [
+     {
+      "id": "hub:dev",
+      "after": [],
+      "hostMegabytes": 0,
+      "lanes": [
+       {
+        "lane": "ws/abc",
+        "image": "/cache/r/m/u",
+        "incremental": "on",
+        "laneBytes": 0,
+        "laneIncrementalBytes": 0,
+        "settledBytes": 1073741824,
+        "peakBytes": 15032385536
+       }
+      ],
+      "requires": [],
+      "produces": []
+     }
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "tasks": 1,
+    "lanes": 1,
+    "artifacts": 0,
+    "reclaiming": 0,
+    "refusals": [
+     {
+      "kind": "lane",
+      "task": "hub:dev",
+      "lane": "ws/abc",
+      "image": "/cache/r/m/u",
+      "projectedBytes": 15032385536,
+      "needBytes": 16535624090,
+      "availableBytes": 7516192768,
+      "shortfallBytes": 9019431322,
+      "derivedBytes": 0,
+      "idleBytes": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "the dropped incremental state of a lane is given back",
+   "input": {
+    "marginBasisPoints": 1000,
+    "budgetMegabytes": null,
+    "images": {
+     "/cache/r/m/u": {
+      "volumeBytes": 32212254720,
+      "freeBytes": 3221225472,
+      "floorBytes": 1073741824,
+      "reservedBytes": 0,
+      "idleBytes": 0,
+      "derivedBytes": null
+     }
+    },
+    "tasks": [
+     {
+      "id": "hub:test",
+      "after": [],
+      "hostMegabytes": 0,
+      "lanes": [
+       {
+        "lane": "ws/abc",
+        "image": "/cache/r/m/u",
+        "incremental": "off",
+        "laneBytes": 9663676416,
+        "laneIncrementalBytes": 9663676416,
+        "settledBytes": 9663676416,
+        "peakBytes": null
+       }
+      ],
+      "requires": [],
+      "produces": []
+     }
+    ]
+   },
+   "verdict": {
+    "ok": true,
+    "tasks": 1,
+    "lanes": 1,
+    "artifacts": 0,
+    "reclaiming": 0,
+    "refusals": []
+   }
+  },
+  {
+   "name": "a running peer's reservation counts against the image",
+   "input": {
+    "marginBasisPoints": 1000,
+    "budgetMegabytes": null,
+    "images": {
+     "/cache/r/m/u": {
+      "volumeBytes": 32212254720,
+      "freeBytes": 8589934592,
+      "floorBytes": 1073741824,
+      "reservedBytes": 3221225472,
+      "idleBytes": 0,
+      "derivedBytes": 0
+     }
+    },
+    "tasks": [
+     {
+      "id": "hub:test",
+      "after": [],
+      "hostMegabytes": 0,
+      "lanes": [
+       {
+        "lane": "ws/abc",
+        "image": "/cache/r/m/u",
+        "incremental": "off",
+        "laneBytes": 0,
+        "laneIncrementalBytes": 0,
+        "settledBytes": 6442450944,
+        "peakBytes": null
+       }
+      ],
+      "requires": [],
+      "produces": []
+     }
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "tasks": 1,
+    "lanes": 1,
+    "artifacts": 0,
+    "reclaiming": 0,
+    "refusals": [
+     {
+      "kind": "lane",
+      "task": "hub:test",
+      "lane": "ws/abc",
+      "image": "/cache/r/m/u",
+      "projectedBytes": 6442450944,
+      "needBytes": 7086696039,
+      "availableBytes": 4294967296,
+      "shortfallBytes": 2791728743,
+      "derivedBytes": 0,
+      "idleBytes": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "the same lane of two tasks is judged once and named by the first task",
+   "input": {
+    "marginBasisPoints": 1000,
+    "budgetMegabytes": null,
+    "images": {
+     "/cache/r/m/u": {
+      "volumeBytes": 32212254720,
+      "freeBytes": 8589934592,
+      "floorBytes": 1073741824,
+      "reservedBytes": 0,
+      "idleBytes": 0,
+      "derivedBytes": 0
+     }
+    },
+    "tasks": [
+     {
+      "id": "a:build",
+      "after": [],
+      "hostMegabytes": 0,
+      "lanes": [
+       {
+        "lane": "ws/abc",
+        "image": "/cache/r/m/u",
+        "incremental": "off",
+        "laneBytes": 0,
+        "laneIncrementalBytes": 0,
+        "settledBytes": 12348030976,
+        "peakBytes": null
+       }
+      ],
+      "requires": [],
+      "produces": []
+     },
+     {
+      "id": "b:build",
+      "after": [],
+      "hostMegabytes": 0,
+      "lanes": [
+       {
+        "lane": "ws/abc",
+        "image": "/cache/r/m/u",
+        "incremental": "off",
+        "laneBytes": 0,
+        "laneIncrementalBytes": 0,
+        "settledBytes": 12348030976,
+        "peakBytes": null
+       }
+      ],
+      "requires": [],
+      "produces": []
+     }
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "tasks": 2,
+    "lanes": 1,
+    "artifacts": 0,
+    "reclaiming": 0,
+    "refusals": [
+     {
+      "kind": "lane",
+      "task": "a:build",
+      "lane": "ws/abc",
+      "image": "/cache/r/m/u",
+      "projectedBytes": 12348030976,
+      "needBytes": 13582834074,
+      "availableBytes": 7516192768,
+      "shortfallBytes": 6066641306,
+      "derivedBytes": 0,
+      "idleBytes": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "an image that could not be measured is never refused",
+   "input": {
+    "marginBasisPoints": 1000,
+    "budgetMegabytes": null,
+    "images": {
+     "/cache/r/m/u": {
+      "volumeBytes": 32212254720,
+      "freeBytes": 8589934592,
+      "floorBytes": 1073741824,
+      "reservedBytes": 0,
+      "idleBytes": 0,
+      "derivedBytes": null
+     }
+    },
+    "tasks": [
+     {
+      "id": "hub:test",
+      "after": [],
+      "hostMegabytes": 0,
+      "lanes": [
+       {
+        "lane": "ws/abc",
+        "image": "/gone",
+        "incremental": "off",
+        "laneBytes": 0,
+        "laneIncrementalBytes": 0,
+        "settledBytes": 12348030976,
+        "peakBytes": null
+       }
+      ],
+      "requires": [],
+      "produces": []
+     }
+    ]
+   },
+   "verdict": {
+    "ok": true,
+    "tasks": 1,
+    "lanes": 0,
+    "artifacts": 0,
+    "reclaiming": 0,
+    "refusals": []
+   }
+  },
+  {
+   "name": "a required artifact that is present passes",
+   "input": {
+    "marginBasisPoints": 1000,
+    "budgetMegabytes": null,
+    "images": {
+     "/cache/r/m/u": {
+      "volumeBytes": 32212254720,
+      "freeBytes": 8589934592,
+      "floorBytes": 1073741824,
+      "reservedBytes": 0,
+      "idleBytes": 0,
+      "derivedBytes": null
+     }
+    },
+    "tasks": [
+     {
+      "id": "hub:cad",
+      "after": [],
+      "hostMegabytes": 0,
+      "lanes": [],
+      "requires": [
+       {
+        "path": ".cache/b/p/m/infinite/release/fonts/.semio-artifact.json",
+        "present": true
+       }
+      ],
+      "produces": []
+     }
+    ]
+   },
+   "verdict": {
+    "ok": true,
+    "tasks": 1,
+    "lanes": 0,
+    "artifacts": 1,
+    "reclaiming": 0,
+    "refusals": []
+   }
+  },
+  {
+   "name": "a required artifact that is missing and produced by no task is refused",
+   "input": {
+    "marginBasisPoints": 1000,
+    "budgetMegabytes": null,
+    "images": {
+     "/cache/r/m/u": {
+      "volumeBytes": 32212254720,
+      "freeBytes": 8589934592,
+      "floorBytes": 1073741824,
+      "reservedBytes": 0,
+      "idleBytes": 0,
+      "derivedBytes": null
+     }
+    },
+    "tasks": [
+     {
+      "id": "hub:cad",
+      "after": [],
+      "hostMegabytes": 0,
+      "lanes": [],
+      "requires": [
+       {
+        "path": ".cache/b/p/m/infinite/release/fonts/.semio-artifact.json",
+        "present": false
+       }
+      ],
+      "produces": []
+     }
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "tasks": 1,
+    "lanes": 0,
+    "artifacts": 1,
+    "reclaiming": 0,
+    "refusals": [
+     {
+      "kind": "artifact",
+      "task": "hub:cad",
+      "path": ".cache/b/p/m/infinite/release/fonts/.semio-artifact.json"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a required artifact produced by an earlier task of the plan passes",
+   "input": {
+    "marginBasisPoints": 1000,
+    "budgetMegabytes": null,
+    "images": {
+     "/cache/r/m/u": {
+      "volumeBytes": 32212254720,
+      "freeBytes": 8589934592,
+      "floorBytes": 1073741824,
+      "reservedBytes": 0,
+      "idleBytes": 0,
+      "derivedBytes": null
+     }
+    },
+    "tasks": [
+     {
+      "id": "fonts:fonts",
+      "after": [],
+      "hostMegabytes": 0,
+      "lanes": [],
+      "requires": [],
+      "produces": [
+       ".cache/b/p/m/infinite/release/fonts/.semio-artifact.json"
+      ]
+     },
+     {
+      "id": "hub:cad",
+      "after": [
+       "fonts:fonts"
+      ],
+      "hostMegabytes": 0,
+      "lanes": [],
+      "requires": [
+       {
+        "path": ".cache/b/p/m/infinite/release/fonts/.semio-artifact.json",
+        "present": false
+       }
+      ],
+      "produces": []
+     }
+    ]
+   },
+   "verdict": {
+    "ok": true,
+    "tasks": 2,
+    "lanes": 0,
+    "artifacts": 1,
+    "reclaiming": 0,
+    "refusals": []
+   }
+  },
+  {
+   "name": "a producer that is in the plan but not before the consumer does not count",
+   "input": {
+    "marginBasisPoints": 1000,
+    "budgetMegabytes": null,
+    "images": {
+     "/cache/r/m/u": {
+      "volumeBytes": 32212254720,
+      "freeBytes": 8589934592,
+      "floorBytes": 1073741824,
+      "reservedBytes": 0,
+      "idleBytes": 0,
+      "derivedBytes": null
+     }
+    },
+    "tasks": [
+     {
+      "id": "fonts:fonts",
+      "after": [],
+      "hostMegabytes": 0,
+      "lanes": [],
+      "requires": [],
+      "produces": [
+       ".cache/b/p/m/infinite/release/fonts/.semio-artifact.json"
+      ]
+     },
+     {
+      "id": "hub:cad",
+      "after": [],
+      "hostMegabytes": 0,
+      "lanes": [],
+      "requires": [
+       {
+        "path": ".cache/b/p/m/infinite/release/fonts/.semio-artifact.json",
+        "present": false
+       }
+      ],
+      "produces": []
+     }
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "tasks": 2,
+    "lanes": 0,
+    "artifacts": 1,
+    "reclaiming": 0,
+    "refusals": [
+     {
+      "kind": "artifact",
+      "task": "hub:cad",
+      "path": ".cache/b/p/m/infinite/release/fonts/.semio-artifact.json"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a consumer whose closure is unresolved accepts any other producer of the plan",
+   "input": {
+    "marginBasisPoints": 1000,
+    "budgetMegabytes": null,
+    "images": {
+     "/cache/r/m/u": {
+      "volumeBytes": 32212254720,
+      "freeBytes": 8589934592,
+      "floorBytes": 1073741824,
+      "reservedBytes": 0,
+      "idleBytes": 0,
+      "derivedBytes": null
+     }
+    },
+    "tasks": [
+     {
+      "id": "fonts:fonts",
+      "after": [],
+      "hostMegabytes": 0,
+      "lanes": [],
+      "requires": [],
+      "produces": [
+       ".cache/b/p/m/infinite/release/fonts/.semio-artifact.json"
+      ]
+     },
+     {
+      "id": "hub:cad",
+      "after": null,
+      "hostMegabytes": 0,
+      "lanes": [],
+      "requires": [
+       {
+        "path": ".cache/b/p/m/infinite/release/fonts/.semio-artifact.json",
+        "present": false
+       }
+      ],
+      "produces": []
+     }
+    ]
+   },
+   "verdict": {
+    "ok": true,
+    "tasks": 2,
+    "lanes": 0,
+    "artifacts": 1,
+    "reclaiming": 0,
+    "refusals": []
+   }
+  },
+  {
+   "name": "a task never counts as its own producer",
+   "input": {
+    "marginBasisPoints": 1000,
+    "budgetMegabytes": null,
+    "images": {
+     "/cache/r/m/u": {
+      "volumeBytes": 32212254720,
+      "freeBytes": 8589934592,
+      "floorBytes": 1073741824,
+      "reservedBytes": 0,
+      "idleBytes": 0,
+      "derivedBytes": null
+     }
+    },
+    "tasks": [
+     {
+      "id": "fonts:fonts",
+      "after": [],
+      "hostMegabytes": 0,
+      "lanes": [],
+      "requires": [
+       {
+        "path": ".cache/b/p/m/infinite/release/fonts/.semio-artifact.json",
+        "present": false
+       }
+      ],
+      "produces": [
+       ".cache/b/p/m/infinite/release/fonts/.semio-artifact.json"
+      ]
+     }
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "tasks": 1,
+    "lanes": 0,
+    "artifacts": 1,
+    "reclaiming": 0,
+    "refusals": [
+     {
+      "kind": "artifact",
+      "task": "fonts:fonts",
+      "path": ".cache/b/p/m/infinite/release/fonts/.semio-artifact.json"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a task that needs more memory than the machine may hold is refused",
+   "input": {
+    "marginBasisPoints": 1000,
+    "budgetMegabytes": 16000,
+    "images": {},
+    "tasks": [
+     {
+      "id": "hub:release",
+      "after": [],
+      "hostMegabytes": 24000,
+      "lanes": [],
+      "requires": [],
+      "produces": []
+     }
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "tasks": 1,
+    "lanes": 0,
+    "artifacts": 0,
+    "reclaiming": 0,
+    "refusals": [
+     {
+      "kind": "host",
+      "task": "hub:release",
+      "needMegabytes": 24000,
+      "budgetMegabytes": 16000
+     }
+    ]
+   }
+  },
+  {
+   "name": "a task within the machine budget and an unknown budget pass",
+   "input": {
+    "marginBasisPoints": 1000,
+    "budgetMegabytes": null,
+    "images": {},
+    "tasks": [
+     {
+      "id": "hub:release",
+      "after": [],
+      "hostMegabytes": 12000,
+      "lanes": [],
+      "requires": [],
+      "produces": []
+     },
+     {
+      "id": "hub:other",
+      "after": [],
+      "hostMegabytes": 99999,
+      "lanes": [],
+      "requires": [],
+      "produces": []
+     }
+    ]
+   },
+   "verdict": {
+    "ok": true,
+    "tasks": 2,
+    "lanes": 0,
+    "artifacts": 0,
+    "reclaiming": 0,
+    "refusals": []
+   }
+  },
+  {
+   "name": "every unmet need of the plan is reported in task order",
+   "input": {
+    "marginBasisPoints": 1000,
+    "budgetMegabytes": 1000,
+    "images": {
+     "/cache/r/m/u": {
+      "volumeBytes": 32212254720,
+      "freeBytes": 8589934592,
+      "floorBytes": 1073741824,
+      "reservedBytes": 0,
+      "idleBytes": 0,
+      "derivedBytes": 0
+     }
+    },
+    "tasks": [
+     {
+      "id": "a:t",
+      "after": [],
+      "hostMegabytes": 2000,
+      "lanes": [
+       {
+        "lane": "ws/abc",
+        "image": "/cache/r/m/u",
+        "incremental": "off",
+        "laneBytes": 0,
+        "laneIncrementalBytes": 0,
+        "settledBytes": 12348030976,
+        "peakBytes": null
+       }
+      ],
+      "requires": [
+       {
+        "path": ".cache/b/p/m/infinite/release/fonts/.semio-artifact.json",
+        "present": false
+       }
+      ],
+      "produces": []
+     },
+     {
+      "id": "b:t",
+      "after": [],
+      "hostMegabytes": 0,
+      "lanes": [],
+      "requires": [
+       {
+        "path": "x",
+        "present": true
+       }
+      ],
+      "produces": []
+     }
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "tasks": 2,
+    "lanes": 1,
+    "artifacts": 2,
+    "reclaiming": 0,
+    "refusals": [
+     {
+      "kind": "host",
+      "task": "a:t",
+      "needMegabytes": 2000,
+      "budgetMegabytes": 1000
+     },
+     {
+      "kind": "artifact",
+      "task": "a:t",
+      "path": ".cache/b/p/m/infinite/release/fonts/.semio-artifact.json"
+     },
+     {
+      "kind": "lane",
+      "task": "a:t",
+      "lane": "ws/abc",
+      "image": "/cache/r/m/u",
+      "projectedBytes": 12348030976,
+      "needBytes": 13582834074,
+      "availableBytes": 7516192768,
+      "shortfallBytes": 6066641306,
+      "derivedBytes": 0,
+      "idleBytes": 0
+     }
+    ]
+   }
+  }
+ ],
+ "closures": [
+  {
+   "name": "a caret dependency resolves to the same target of the direct dependencies and is transitive",
+   "projects": {
+    "app": {
+     "test": [
+      "^build"
+     ]
+    },
+    "lib": {
+     "build": [
+      "^build"
+     ]
+    },
+    "base": {
+     "build": []
+    }
+   },
+   "dependencies": [
+    {
+     "source": "app",
+     "target": "lib"
+    },
+    {
+     "source": "lib",
+     "target": "base"
+    }
+   ],
+   "roots": [
+    "app:test"
+   ],
+   "after": {
+    "app:test": [
+     "base:build",
+     "lib:build"
+    ]
+   }
+  },
+  {
+   "name": "a project target and an own target resolve, a missing target is ignored",
+   "projects": {
+    "hub": {
+     "cad": [
+      "fonts:fonts",
+      "prepare",
+      "ghost"
+     ],
+     "prepare": []
+    },
+    "fonts": {
+     "fonts": []
+    }
+   },
+   "dependencies": [],
+   "roots": [
+    "hub:cad"
+   ],
+   "after": {
+    "hub:cad": [
+     "fonts:fonts",
+     "hub:prepare"
+    ]
+   }
+  },
+  {
+   "name": "object entries select self, dependencies or named projects",
+   "projects": {
+    "a": {
+     "t": [
+      {
+       "target": "u",
+       "projects": "self"
+      },
+      {
+       "target": "u",
+       "dependencies": true
+      },
+      {
+       "target": "u",
+       "projects": [
+        "c"
+       ]
+      }
+     ],
+     "u": []
+    },
+    "b": {
+     "u": []
+    },
+    "c": {
+     "u": []
+    }
+   },
+   "dependencies": [
+    {
+     "source": "a",
+     "target": "b"
+    }
+   ],
+   "roots": [
+    "a:t"
+   ],
+   "after": {
+    "a:t": [
+     "a:u",
+     "b:u",
+     "c:u"
+    ]
+   }
+  },
+  {
+   "name": "a pattern marks the closure unknown, a configuration suffix names the same task and a cycle ends",
+   "projects": {
+    "a": {
+     "t": [
+      "*:build"
+     ],
+     "x": [
+      "y"
+     ],
+     "y": [
+      "x"
+     ]
+    }
+   },
+   "dependencies": [],
+   "roots": [
+    "a:t:ci",
+    "a:x"
+   ],
+   "after": {
+    "a:t": null,
+    "a:x": [
+     "a:y"
+    ]
+   }
+  }
+ ]
+}

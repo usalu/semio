@@ -1,0 +1,103 @@
+[
+  {
+    "name": "later work cannot renew a 256 unit continuation allowance",
+    "limit": 256,
+    "jobs": [
+      [
+        1,
+        41,
+        0
+      ],
+      [
+        255,
+        42,
+        0
+      ],
+      [
+        1,
+        43,
+        0
+      ]
+    ],
+    "red": true
+  },
+  {
+    "name": "an exact receipt stays ordered and sub-cap grant is shared",
+    "limit": 6,
+    "jobs": [
+      [
+        2,
+        1,
+        0
+      ],
+      [
+        3,
+        2,
+        0
+      ],
+      [
+        4,
+        3,
+        0
+      ]
+    ],
+    "red": true
+  },
+  {
+    "name": "host-visible output exits at its actual boundary",
+    "limit": 256,
+    "jobs": [
+      [
+        3,
+        5,
+        0
+      ],
+      [
+        2,
+        6,
+        1
+      ],
+      [
+        256,
+        7,
+        0
+      ]
+    ],
+    "red": false
+  },
+  {
+    "name": "completion below the limit drains work",
+    "limit": 256,
+    "jobs": [
+      [
+        3,
+        11,
+        0
+      ],
+      [
+        7,
+        12,
+        0
+      ]
+    ],
+    "red": false
+  },
+  {
+    "name": "empty continuation avoids a synthetic receipt",
+    "limit": 256,
+    "jobs": [],
+    "red": false
+  },
+  {
+    "name": "a job longer than one grant stays available for its next turn",
+    "limit": 8,
+    "jobs": [
+      [
+        20,
+        21,
+        0
+      ]
+    ],
+    "red": true
+  }
+]

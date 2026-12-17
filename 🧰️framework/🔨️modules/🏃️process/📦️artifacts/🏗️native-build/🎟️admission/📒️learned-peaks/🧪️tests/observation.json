@@ -1,0 +1,6 @@
+[
+ {"name":"trusted separated sample","peakRssBytes":104857600,"peakChargedBytes":209715200,"pressured":false,"accepted":true,"trusted":true},
+ {"name":"pressured sample","peakRssBytes":104857600,"peakChargedBytes":1073741824,"pressured":true,"accepted":true,"trusted":false},
+ {"name":"older sample retired","peakRssBytes":104857600,"accepted":false,"trusted":false},
+ {"name":"invalid charged sample","peakRssBytes":104857600,"peakChargedBytes":-1,"pressured":false,"accepted":false,"trusted":false}
+]

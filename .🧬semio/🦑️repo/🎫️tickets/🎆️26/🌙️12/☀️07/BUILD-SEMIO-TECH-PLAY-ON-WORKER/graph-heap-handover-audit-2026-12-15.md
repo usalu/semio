@@ -1,0 +1,7 @@
+# Graph Heap Handover Audit
+
+Play run `20261216T014208058Z-29081-rzagzb` reported a planned first handover at 1,686 MB live heap against a 1,638 MB threshold. The replacement resumed the inventory and later reported 146,918 verified memo rows and 13 memoized owners. These progress counters do not establish that the graph has sealed.
+
+The slice recycle policy caps one read at three handovers. At that cap `sliceRecycleDecisionV1` returns no decision, so the current worker continues; reaching three is not itself a failure. The separate capacity, cut, readmission and pressure guards continue to apply. The replacement carries recycle state and its booking is sized from the previous heap. Owner-boundary handovers require a successful durable checkpoint flush; the inventory handover requires durable inventory. The policy also suppresses another handover when the replacement is not sufficiently smaller.
+
+Let the active run proceed and diagnose an actual refusal or pressure event rather than restarting at the counter limit. If a genuine failure requires a retry, the run recorded snapshot `sha256:c37c187339deb8924c12b68305c1001e828eda9dcbd1d26c8393b23124820ec9` and advertises the supported explicit `--snapshot=sha256:...` retry. Saved graph results are reused only when validation succeeds. No reset, admission bypass, process signal, graph mutation, installation or duplicate build was performed in this audit.

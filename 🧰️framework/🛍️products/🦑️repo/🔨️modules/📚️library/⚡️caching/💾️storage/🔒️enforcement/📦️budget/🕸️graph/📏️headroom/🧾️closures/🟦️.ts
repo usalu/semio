@@ -142,9 +142,10 @@ export type OptionalGroupRowV1=Readonly<{path:string;kind:string;allocatedBytes:
 export type OptionalGroupCandidateV1<R extends OptionalGroupRowV1=OptionalGroupRowV1>=Readonly<{path:string;rows:readonly R[];bytes:number;modified:number}>;
 /** 🎯️ Chooses the optional group to invalidate next: only complete groups of the planned kinds that neither a protected source nor a busy namespace names, the largest first (ties by older modification, then path), so a busy largest group never hides another eligible one.
  * @see ./🧪️tests/♻️groups/busy-candidates.test.ts */
-export async function chooseOptionalGroupInvalidationV1<R extends OptionalGroupRowV1>(root:string,directories:Iterable<string>,rows:Iterable<R>,protectedSources:ReadonlySet<string>,busySources:ReadonlySet<string>|undefined,hooks:Readonly<{check():void;yieldTurn():Promise<void>}>):Promise<OptionalGroupCandidateV1<R>|undefined>{
+export async function chooseOptionalGroupInvalidationV1<R extends OptionalGroupRowV1>(root:string,directories:Iterable<string>,rows:Iterable<R>,protectedSources:ReadonlySet<string>,busySources:ReadonlySet<string>|undefined,hooks:Readonly<{check():void;yieldTurn():Promise<void>}>,excluded:Iterable<string>=[]):Promise<OptionalGroupCandidateV1<R>|undefined>{
  const candidates=new Map<string,{path:string;rows:R[];bytes:number;modified:number}>();
  for(const path of directories){hooks.check();const source=relative(root,path).split(sep).join("/");if(groupCoordinate(source)&&!protectedSources.has(source)&&!busySources?.has(source))candidates.set(path,{path,rows:[],bytes:0,modified:0});}
+ for(const path of excluded){if(!path.startsWith(root+sep))throw Error("Excluded graph leaf must be inside the root");for(let parent=dirname(path);parent!==root;parent=dirname(parent)){hooks.check();if(candidates.delete(parent))break;}}
  let visited=0;
  for(const row of rows){for(let parent=dirname(row.path);parent!==root;parent=dirname(parent)){hooks.check();const candidate=candidates.get(parent);if(candidate){candidate.rows.push(row);candidate.bytes+=row.allocatedBytes;candidate.modified=Math.max(candidate.modified,row.modified);break;}}if(++visited%1024===0)await hooks.yieldTurn();}
  const planned=new Set<string>(schema.definitions.RetirementPlan.properties.members.items.properties.kind.enum);
@@ -166,7 +167,7 @@ async function invalidateGroup(image:NativeImageStorageV1,custody:NativeImageMai
  let proof=closureProof(token,image,custody,captureDeadline);if(proof.intents.size)throw Error("Existing graph retirements must settle first");
  const sourceOf=<G extends Readonly<{path:string}>>(group:G)=>relative(image.root,group.path).split(sep).join("/");
  return invalidateOptionalGroupsAvoidingBusyV1({
-  async choose(busy){const group=await chooseOptionalGroupInvalidationV1(image.root,proof.directories.keys(),proof.rows.values(),protectedSources,busy,{check:()=>check(proof),yieldTurn:async()=>{await proof.control.publish({resource:"repository:graph-group-planning",mode:"exclusive",elapsedMs:0});await proof.control.yieldContinuation();}});if(!group){proof.live=false;return undefined;}if(group.rows.length>P.maximumGroupMembers)throw Error("Bounded graph retirement group required");return group;},
+  async choose(busy){const group=await chooseOptionalGroupInvalidationV1(image.root,proof.directories.keys(),proof.rows.values(),protectedSources,busy,{check:()=>check(proof),yieldTurn:async()=>{await proof.control.publish({resource:"repository:graph-group-planning",mode:"exclusive",elapsedMs:0});await proof.control.yieldContinuation();}},[...proof.refusals.map(path=>join(image.root,...path.split("/"))),...proof.temporaries.map(row=>row.path)]);if(!group){proof.live=false;return undefined;}if(group.rows.length>P.maximumGroupMembers)throw Error("Bounded graph retirement group required");return group;},
   sourceOf,
   acquire:<T>(source:string,run:()=>Promise<T>)=>namespaceWriter<Readonly<{acquired:false}>|Readonly<{acquired:true;value:T}>>(proof,source,async()=>({acquired:true as const,value:await run()}),{acquired:false as const}),
   stillNeeded:()=>stillNeeded(proof),

@@ -1,0 +1,7 @@
+id	inside_mu	outside_mu	cold_after	site	duplicate	status	reserve
+pass	20	2	inside	true	false	Pass	4.2768
+below_minimum	200	200	inside	true	false	Fail	0.07776
+no_site	20	2	inside	false	false	UnverifiedBasis	-
+unknown_interface	20	2	missing	true	false	UnverifiedBasis	-
+outside_surface	20	2	outside	true	false	UnverifiedBasis	-
+ambiguous_case	20	2	inside	true	true	UnverifiedBasis	-

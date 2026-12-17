@@ -7,7 +7,6 @@ pub mod ports;
 pub mod probes;
 
 use crate::repo_cli::{script_runtime, version::{self, build_operation_index}};
-use ports::Hdiutil;
 use probes::{Ctx, Input, Outcome, Probe};
 use semio_framework_repo_doctor::{analysis, arguments, areas, report, text, Json, Q, POLICY};
 use std::{collections::HashSet, path::Path, sync::{mpsc, Arc, Mutex, atomic::{AtomicUsize, Ordering}}, time::Duration};
@@ -158,10 +157,9 @@ fn run(root: &Path, parsed: arguments::Arguments, languages: Vec<&'static str>) 
     let cancellation = script_runtime::observe_cancellation();
     let cancelled: Arc<dyn Fn() -> bool + Send + Sync> = Arc::new(move || cancellation.as_ref().is_some_and(|check| check()));
     let quiet = parsed.json || parsed.facts;
-    let say = !quiet || parsed.grow;
+    let say = !quiet;
     let progress: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |line| if say { eprintln!("{line}"); });
-    let ctx = Arc::new(Ctx { root: root.to_path_buf(), cancelled, progress, images: Arc::new(Hdiutil) });
-    if parsed.grow { return grow(&ctx, &parsed, &languages); }
+    let ctx = Arc::new(Ctx { root: root.to_path_buf(), cancelled, progress });
     match execute(&ctx, &parsed, languages[0]) {
         Err(Cancelled) => { eprintln!("{}", languages.iter().map(|language| text(language, "errorCancelled", &[])).collect::<Vec<_>>().join("\n")); 130 }
         Ok((facts, document)) => {
@@ -171,21 +169,6 @@ fn run(root: &Path, parsed: arguments::Arguments, languages: Vec<&'static str>) 
             exit_code(&document, parsed.strict)
         }
     }
-}
-
-/// 📈️ Runs the grow pass alone, for callers that heal the images before a stage: the rows go to standard output (`--json`: one array), the progress to standard error; 1 when a row failed, 130 when cancelled.
-fn grow(ctx: &Arc<Ctx>, parsed: &arguments::Arguments, languages: &[&'static str]) -> i32 {
-    let Ok(rows) = probes::grow::images(ctx, parsed.dry_run) else { eprintln!("{}", languages.iter().map(|language| text(language, "errorCancelled", &[])).collect::<Vec<_>>().join("\n")); return 130 };
-    if parsed.json { println!("{}", probes::grow::json(&rows).pretty()); }
-    else {
-        for row in &rows {
-            match row {
-                probes::grow::Row::Grown { id, added_bytes } => println!("{}", languages.iter().map(|language| text(language, "growRow", &[("id", id.clone()), ("mib", (added_bytes / 1048576).to_string())])).collect::<Vec<_>>().join(" / ")),
-                probes::grow::Row::Skipped { note, .. } | probes::grow::Row::Failed { note, .. } => println!("{note}"),
-            }
-        }
-    }
-    i32::from(rows.iter().any(|row| matches!(row, probes::grow::Row::Failed { .. })))
 }
 
 /// 🚪️ Serves `repo doctor` natively; the `--build-routes` query stays with the build query handler.

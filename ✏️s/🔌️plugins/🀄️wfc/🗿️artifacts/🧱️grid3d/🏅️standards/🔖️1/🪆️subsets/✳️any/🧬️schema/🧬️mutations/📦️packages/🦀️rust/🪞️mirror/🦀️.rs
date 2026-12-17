@@ -190,15 +190,6 @@ pub mod standards {
                             #[path = "../../../🏷️rename-tile/🧪️tests/🏷️renames-and-cascades/🦀️.rs"]
                             pub mod tests_renames_the_floor_tile_and_cascades;
                         }
-                        #[path = "."]
-                        pub mod change_solver {
-                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::change_solver::*;
-                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::change_solver::diff;
-                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::change_solver::inverse;
-                            #[cfg(test)]
-                            #[path = "../../../🎛️change-solver/🧪️tests/🎛️retunes-the-solve/🦀️.rs"]
-                            pub mod tests_retunes_the_solve;
-                        }
                     }
                 }
             }

@@ -17,7 +17,7 @@ import targetFixture from "../../../../🧩️component-pass/🧵️job-slots/�
 
 const MiB=1048576,GiB=1024*MiB,base=requests.requests.valid[0]! as unknown as AdmitRequestV1,pass={id:"wasm-release-00",profile:"release",target:"wasm32-wasip2"};
 const unit=(crate:string):AdmitRequestV1=>({...base,crate,package:crate.replaceAll("_","-"),crateTypes:["lib"],target:"host",externs:[],pid:1});
-const historyOf=(crates:readonly string[],peakBytes:number)=>new Map<string,readonly UnitObservationV1[]>(crates.map(crate=>[unitKeyV1(unit(crate),pass.profile),[{v:1,key:unitKeyV1(unit(crate),pass.profile),peakRssBytes:peakBytes,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]]));
+const historyOf=(crates:readonly string[],peakBytes:number)=>new Map<string,readonly UnitObservationV1[]>(crates.map(crate=>[unitKeyV1(unit(crate),pass.profile),[{v:1,key:unitKeyV1(unit(crate),pass.profile),peakRssBytes:peakBytes,peakChargedBytes:peakBytes,pressured:false,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]]));
 const margin=Math.floor(corpus.physicalStatus.totalGiB*GiB*ADMISSION_POLICY_V1.available.marginBasisPoints/10000);
 
 type Client={rows:Record<string,unknown>[];verdict:(count:number)=>Promise<boolean>;send:(row:object)=>void;close:()=>void};
@@ -279,7 +279,7 @@ test("a held-back unit is announced once in English and German with its numbers,
 });
 
 const grantOpen=(ports:Partial<Parameters<typeof startAdmissionBrokerV1>[0]>,peaksMiB:Readonly<Record<string,number>>)=>{
- const rows=Object.entries(peaksMiB).map(([crate,peak])=>[unitKeyV1(unit(crate),pass.profile),[{v:1,key:unitKeyV1(unit(crate),pass.profile),peakRssBytes:peak*MiB,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]] as const);
+ const rows=Object.entries(peaksMiB).map(([crate,peak])=>[unitKeyV1(unit(crate),pass.profile),[{v:1,key:unitKeyV1(unit(crate),pass.profile),peakRssBytes:peak*MiB,peakChargedBytes:peak*MiB,pressured:false,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]] as const);
  return startAdmissionBrokerV1({physicalBytes:15*GiB,totalBytes:16*GiB,history:new Map<string,readonly UnitObservationV1[]>(rows),parentMemoryAllowanceBytes:2300*MiB,available:()=>0,warden:()=>"calm",cancels:()=>[],waits:{publishMilliseconds:20,progressMilliseconds:600000},...ports}).then(broker=>{broker.registerPass(pass);return broker;});
 };
 
@@ -442,7 +442,7 @@ test("a primary native link waits for physical room while another unit of the br
 test("cold component broker forecasts use their own target even after another target was queried",async()=>{
  const oracle=spawnSync(requireTestToolV1("python"),["-I",fileURLToPath(new URL("./🐍️targets.py",import.meta.url))],{input:JSON.stringify(targetFixture),encoding:"utf8"});
  expect(oracle.status,oracle.stderr).toBe(0);expect(JSON.parse(oracle.stdout)).toEqual(targetFixture.brokerCases.map(row=>row.expected));
- const rows=targetFixture.history.map(row=>({v:1 as const,key:row.key,peakRssBytes:row.peak*MiB,outputBytes:0,wallMs:100,cpuMs:100,remainingMs:0,atMs:1,lines:0}));
+ const rows=targetFixture.history.map(row=>({v:1 as const,key:row.key,peakRssBytes:row.peak*MiB,peakChargedBytes:row.peak*MiB,pressured:false,outputBytes:0,wallMs:100,cpuMs:100,remainingMs:0,atMs:1,lines:0}));
  const history=new Map(rows.map(row=>[row.key,[row]])),broker=await open({history,available:()=>16*GiB,warden:()=>"calm",cancels:()=>[]},[]);
  try{
   for(const {target,expected} of targetFixture.brokerCases){

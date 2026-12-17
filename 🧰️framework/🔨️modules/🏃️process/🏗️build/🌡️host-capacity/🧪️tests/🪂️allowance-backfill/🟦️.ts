@@ -20,7 +20,7 @@ const classic=readHostCapacityPolicyV1(pinned.hostCapacity);
 
 const ledgerOf=(grants:readonly number[]):HostGrantV1[]=>grants.map((megabytes,at)=>({id:`grant${at}xxxxxxxx`,operation:"command",jobs:1,cpu:1,reservedMegabytes:megabytes,admittedAtMs:now-900_000,observedMegabytes:megabytes,priority:"batch",pid:1,startMs:1,bootAtMs:0}) as HostGrantV1);
 const ledger=ledgerOf(fixture.grants);
-const hostOf=(available:number,ledger:readonly HostGrantV1[]=ledgerOf(fixture.grants))=>withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0},ledger);
+const hostOf=(available:number,ledger:readonly HostGrantV1[]=ledgerOf(fixture.grants))=>withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760},ledger);
 const request=(id:string,megabytes:number,extra:object={})=>({operation:"command",minimumJobs:1,cpuPerJob:1,id,priority:"batch" as const,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,...extra});
 type Observed={name:string;spareMegabytes:number;availableMegabytes:number;headWaitedSeconds:number;headMegabytes:number;stream:Item[]};
 const observedScene=(row:Observed)=>{

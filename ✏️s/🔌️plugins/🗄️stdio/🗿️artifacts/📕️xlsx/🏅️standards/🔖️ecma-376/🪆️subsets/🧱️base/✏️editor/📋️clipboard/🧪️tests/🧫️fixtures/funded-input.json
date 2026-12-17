@@ -1,0 +1,17 @@
+[
+  {
+    "schema": "stdio.xlsx.clipboard.typed-range",
+    "text": "not parsed",
+    "route": "native"
+  },
+  {
+    "schema": "text/plain",
+    "text": "a\tb\né",
+    "route": "text"
+  },
+  {
+    "schema": "",
+    "text": "",
+    "route": "text"
+  }
+]

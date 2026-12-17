@@ -35,8 +35,8 @@ type Job = { readonly id: number; readonly revision: string; readonly text: stri
 type Lane = { readonly thread: FindingsThread; job: Job | null; idle?: ReturnType<typeof setTimeout> };
 
 function nativeThread(): FindingsThread {
-  const strips = "bun" in process.versions || (process.features as { typescript?: unknown }).typescript === "transform";
-  const worker = new Worker(resolve(import.meta.dirname, "🧵️worker", "🟦️.ts"), { execArgv: strips ? process.execArgv : [...process.execArgv, "--experimental-transform-types", "--disable-warning=ExperimentalWarning"] });
+  const execArgv = "bun" in process.versions ? [] : ["--experimental-transform-types", "--disable-warning=ExperimentalWarning"];
+  const worker = new Worker(resolve(import.meta.dirname, "🧵️worker", "🟦️.ts"), { execArgv });
   worker.unref();
   return {
     post: (question) => worker.postMessage(question),

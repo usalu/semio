@@ -1,0 +1,86 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
+@@ -63,7 +63,7 @@
+ pub struct MountedEditorArtboard{pub dimensions:[f64;2],pub authored:Option<[f64;2]>}
+ struct State{
+  identity:SceneIdentity,job_id:u64,projection:SceneProjection,producer:Option<DocumentVectorJob<'static>>,cache:Option<ScenePaintJob>,paint_cleanup:Option<ScenePaintRetirement>,cleanup:Option<DocumentVectorRetirement<'static>>,returned:Option<ControlledRetirement<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>>,
+- raster_cache:Option<ControlledRetirement<AuthenticatedRasterCache>>,retire_raster_cache:bool,hydration:Option<RasterCacheBuilder>,hydration_read:Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>,hydration_retire:Option<ControlledRetirement<Roots>>,deferred_transfer:Option<SceneTransfer>,
++ raster_cache:Option<ControlledRetirement<AuthenticatedRasterCache>>,retire_raster_cache:bool,hydration:Option<RasterCacheBuilder>,hydration_load:Option<protocol::channel::archive_ingress::folder_archive_load::FolderArchiveLoadKey>,hydration_source:usize,hydration_generation:u64,hydration_read:Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>,hydration_retire:Option<ControlledRetirement<Roots>>,deferred_transfer:Option<SceneTransfer>,
+  raster:Option<CandidateAssets>,assets:Option<Vec<RasterText>>,assets_retire:Option<ControlledRetirement<Vec<RasterText>>>,retire_assets:bool,
+  lane_spare:Option<Vec<LaneSegment>>,lane_spare_retire:Option<ControlledRetirement<Vec<LaneSegment>>>,lane:Option<OwnedLane>,lane_retire:Option<ControlledRetirement<OwnedLane>>,
+  framing_work:Option<FramingWork>,framing:Option<[f64;4]>,artboard_work:Option<ArtboardWork>,json_stage:Option<CandidateJson>,frame:Option<SceneFrame>,json:Option<SceneLaneBytes>,json_retire:Option<ControlledRetirement<SceneLaneBytes>>,retire_json:bool,
+@@ -71,7 +71,71 @@
+  scan:Option<SceneKeyScan>,keys:Option<SceneKeys>,delta:Option<SceneDelta>,decided:bool,staged:Option<DocumentScenePlan>,alias:Option<SceneIdentity>,
+ }
+ impl State{
+- fn new(identity:SceneIdentity,job_id:u64,projection:SceneProjection,read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>)->Self{Self{identity,job_id,projection,producer:Some(DocumentVectorJob::from_snapshot_read(read,limits(),algorithms())),cache:None,paint_cleanup:None,cleanup:None,returned:None,raster_cache:None,retire_raster_cache:false,hydration:None,hydration_read:None,hydration_retire:None,deferred_transfer:None,raster:None,assets:None,assets_retire:None,retire_assets:false,lane_spare:None,lane_spare_retire:None,lane:None,lane_retire:None,framing_work:None,framing:None,artboard_work:None,json_stage:None,frame:None,json:None,json_retire:None,retire_json:false,visual:None,discard:None,raw_discard:None,cancelled:false,work:0,scan:Some(SceneKeyScan::new(limits().max_nodes,limits().max_references)),keys:None,delta:None,decided:false,staged:None,alias:None}}
++ fn new(identity:SceneIdentity,job_id:u64,projection:SceneProjection,read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>)->Self{Self{identity,job_id,projection,producer:Some(DocumentVectorJob::from_snapshot_read(read,limits(),algorithms())),cache:None,paint_cleanup:None,cleanup:None,returned:None,raster_cache:None,retire_raster_cache:false,hydration:None,hydration_load:None,hydration_source:0,hydration_generation:0,hydration_read:None,hydration_retire:None,deferred_transfer:None,raster:None,assets:None,assets_retire:None,retire_assets:false,lane_spare:None,lane_spare_retire:None,lane:None,lane_retire:None,framing_work:None,framing:None,artboard_work:None,json_stage:None,frame:None,json:None,json_retire:None,retire_json:false,visual:None,discard:None,raw_discard:None,cancelled:false,work:0,scan:Some(SceneKeyScan::new(limits().max_nodes,limits().max_references)),keys:None,delta:None,decided:false,staged:None,alias:None}}
++ /// 🧱 Starts private hydration only while the original mounted snapshot has not advanced.
++ fn start_hydration(&mut self,load:protocol::channel::archive_ingress::folder_archive_load::FolderArchiveLoadKey,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  if self.cancelled||self.hydration.is_some()||self.hydration_read.is_some()||self.raster_cache.is_some()||load.instance!=self.identity.instance||load.activation==0||load.lifetime==0||load.operation().is_none(){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"drawing.hydration.admission-refused").into())}
++  let source=cx.original_source_parent()?.source_identity()?;let turn=cx.original_source_turn_identity().ok_or_else(||ValueError::invariant("drawing.hydration.source-missing"))?;
++  let producer=self.producer.as_mut().ok_or_else(||ValueError::invariant("drawing.geometry.owner-missing"))?;
++  let issuer=producer.snapshot_lease_issuer().ok_or_else(||ValueError::invariant("drawing.hydration.read-missing"))?;
++  if !producer.snapshot_authority_matches(self.identity.generation,self.identity.revision){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"drawing.hydration.stale-source").into())}
++  let revision=semio_s_artifact_draw_drawing_scene::preparation::SnapshotRasterRevision{issuer,generation:self.identity.generation,canonical:self.identity.revision,base:Some(semio_framework_job::RevisionId(self.identity.base))};
++  let bytes=DocumentVectorJob::snapshot_hydration_take_bytes()+std::mem::size_of::<Option<RasterCacheBuilder>>()+std::mem::size_of::<RasterCacheBuilder>()+std::mem::size_of::<Option<protocol::channel::archive_ingress::folder_archive_load::FolderArchiveLoadKey>>()+std::mem::size_of::<usize>()+std::mem::size_of::<u64>();
++  let reserve=bytes.checked_add(DocumentVectorJob::snapshot_hydration_return_bytes()).ok_or_else(||ValueError::invariant("drawing.hydration.copy-overflow"))?;
++  let grant=cx.retained_grant();if cx.should_yield()||grant.maximum_items<2||grant.maximum_depth==0||grant.maximum_copy_bytes<reserve||cx.fuel_remaining()<2{return Ok(false)}
++  cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);
++  let Some((read,_))=producer.take_snapshot_for_hydration(grant).map_err(|_|ValueError::invariant("drawing.hydration.take-failed"))?else{return Err(ValueError::invariant("drawing.hydration.quote-lost").into())};
++  match RasterCacheBuilder::new(read,revision,load,turn){
++   Ok(builder)=>{self.hydration=Some(builder);self.hydration_load=Some(load);self.hydration_source=source;self.hydration_generation=cx.generation().0;Ok(true)}
++   Err((_,read))=>{let mut read=Some(read);let progress=producer.return_snapshot_from_hydration(&mut read,cx.retained_grant()).map_err(|_|ValueError::invariant("drawing.hydration.rollback-failed"))?.ok_or_else(||ValueError::invariant("drawing.hydration.rollback-unfunded"))?;cx.consume_retained(progress)?;cx.consume_fuel(1);Err(ValueError::literal(ValueRefusalKind::InvalidValue,"drawing.hydration.admission-refused").into())}
++  }
++ }
++ /// 📮️ Borrows the next exact raster reference and expected verified page digest.
++ fn pending_hydration_page(&self)->Option<(semio_s_artifact_draw_drawing_model::raster_blob::RasterReference,u32,[u8;32])>{self.hydration.as_ref()?.pending_page()}
++ /// 🧭️ Advances one asset scan or completed-raster placement under the original effect.
++ fn advance_hydration_frontier(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  let load=self.hydration_load.ok_or_else(||ValueError::invariant("drawing.hydration.load-missing"))?;
++  if cx.generation().0!=self.hydration_generation||cx.original_source_parent()?.source_identity()?!=self.hydration_source{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"drawing.hydration.source-mismatch").into())}
++  let builder=self.hydration.as_mut().ok_or_else(||ValueError::invariant("drawing.hydration.builder-missing"))?;
++  if builder.complete()||builder.pending_page().is_some()||cx.should_yield(){return Ok(false)}
++  let grant=cx.retained_grant();let mut moved=false;
++  let Some((turn,performed))=cx.with_original_effect(grant,|_,effect|{
++   let start=effect.performed_work();let mut work=RetainedWorkLedger::new(grant);
++   let result:Result<RetainedCloneStep,ValueError>=(||{if !effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}
++    moved=if builder.has_active(){builder.stage(load,&mut work,effect)?}else{builder.begin(load,&mut work,effect)?};
++    Ok(RetainedCloneStep::Progress(work.receipt()))
++   })();semio_framework_value::RetainedWorkOutcome{result,work:effect.performed_work()-start}
++  })?else{return Ok(false)};
++  if performed>turn.work{return Err(ValueError::invariant("drawing.hydration.work-mismatch").into())}
++  semio_framework_job::receive_original_retained_work(cx,turn)?;Ok(moved)
++ }
++ /// 🏁 Publishes a complete private cache, then restores its exact read before resuming the scene.
++ fn publish_hydration(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  let load=self.hydration_load.ok_or_else(||ValueError::invariant("drawing.hydration.load-missing"))?;
++  if cx.generation().0!=self.hydration_generation||cx.original_source_parent()?.source_identity()?!=self.hydration_source{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"drawing.hydration.source-mismatch").into())}
++  if self.hydration_read.is_some(){
++   let bytes=DocumentVectorJob::snapshot_hydration_return_bytes()+std::mem::size_of::<Option<protocol::channel::archive_ingress::folder_archive_load::FolderArchiveLoadKey>>()+std::mem::size_of::<usize>()+std::mem::size_of::<u64>();
++   let grant=cx.retained_grant();if cx.should_yield()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||cx.fuel_remaining()==0{return Ok(false)}
++   let producer=self.producer.as_mut().ok_or_else(||ValueError::invariant("drawing.hydration.producer-missing"))?;
++   cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);
++   producer.return_snapshot_from_hydration(&mut self.hydration_read,grant).map_err(|_|ValueError::invariant("drawing.hydration.read-mismatch"))?.ok_or_else(||ValueError::invariant("drawing.hydration.return-unfunded"))?;
++   self.hydration_load=None;self.hydration_source=0;self.hydration_generation=0;return Ok(true)
++  }
++  let builder=self.hydration.as_ref().ok_or_else(||ValueError::invariant("drawing.hydration.builder-missing"))?;
++  if !builder.complete(){return Ok(false)}let source_turn=cx.original_source_turn_identity().ok_or_else(||ValueError::invariant("drawing.hydration.source-missing"))?;if !builder.accepts_turn(source_turn){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"drawing.hydration.source-mismatch").into())}if !builder.current_authority_matches(){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"drawing.hydration.stale-source").into())}
++  let extra=std::mem::size_of::<Option<RasterCacheBuilder>>()+std::mem::size_of::<Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>>()+std::mem::size_of::<Option<ControlledRetirement<AuthenticatedRasterCache>>>();
++  let total=extra.checked_add(RasterCacheBuilder::publish_bytes()).ok_or_else(||ValueError::invariant("drawing.hydration.copy-overflow"))?;
++  let grant=cx.retained_grant();if cx.should_yield()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<total||cx.fuel_remaining()==0{return Ok(false)}
++  let Some((turn,performed))=cx.with_original_effect(grant,|_,effect|{
++   let start=effect.performed_work();let mut work=RetainedWorkLedger::new(grant);
++   let result:Result<RetainedCloneStep,ValueError>=(||{
++    if !effect.performed(1)?||!work.copy_bytes(extra){return Ok(RetainedCloneStep::Progress(work.receipt()))}
++    let builder=self.hydration.take().ok_or_else(||ValueError::invariant("drawing.hydration.builder-missing"))?;
++    match builder.publish(load,&mut work,effect){Ok((read,cache))=>{self.hydration_read=Some(read);self.raster_cache=Some(ControlledRetirement::retain(cache))},Err(builder)=>self.hydration=Some(builder)}
++    Ok(RetainedCloneStep::Progress(work.receipt()))
++   })();semio_framework_value::RetainedWorkOutcome{result,work:effect.performed_work()-start}
++  })?else{return Ok(false)};
++  if performed>turn.work{return Err(ValueError::invariant("drawing.hydration.work-mismatch").into())}
++  semio_framework_job::receive_original_retained_work(cx,turn)?;Ok(false)
++ }
+  /// 🔐️ Retains only a published raster cache bound to this exact captured read.
+  fn accept_verified_rasters(&mut self,cache:&mut Option<AuthenticatedRasterCache>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   let Some(candidate)=cache.as_ref()else{return Ok(false)};

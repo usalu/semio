@@ -1,5 +1,6 @@
 //! 📜 The durable log of a task, keyed by its single-flight key: the leader writes it, every joiner replays it live.
 //! @see ../../../../🗓️scheduler/🧪️tests/🛫️single-flight/task-log.json
+use semio_framework_filesystem_workspace::EntryFacts;
 use semio_framework_hash::sha256_hex;
 use std::{fs,io::{self,Read,Seek,SeekFrom,Write},path::{Path,PathBuf}};
 
@@ -9,11 +10,24 @@ pub fn name(key:&str)->String{format!("{}.log",sha256_hex(key.as_bytes()))}
 /// 📍 The path of the log of a task below the machine-local cache of a workspace.
 pub fn path(workspace:&Path,key:&str)->PathBuf{workspace.join(".cache").join("f").join("task-logs").join(name(key))}
 
+fn run_output(run_directory:Option<&Path>)->Option<PathBuf>{
+    run_directory.map(|directory|directory.join("output.log"))
+}
+
+fn file_identity(file:&fs::File,path:&Path)->Option<(u64,u64)>{
+    EntryFacts::from_handle(file,&path.to_string_lossy()).ok().map(|facts|facts.physical_identity())
+}
+
+fn output_identity(output:Option<&Path>)->Option<(u64,u64)>{
+    let output=output?;
+    file_identity(&fs::File::open(output).ok()?,output)
+}
+
 /// 🚪 Starts the log of the run the caller leads: a log of an earlier run is replaced, and when `run_directory` (`SEMIO_RUN_DIRECTORY`) holds the `output.log` of this process the log is a hard link to it, so everything the launcher forwards lands in it while it is written.
 pub fn open(path:&Path,run_directory:Option<&Path>)->io::Result<()>{
     fs::create_dir_all(path.parent().ok_or(io::ErrorKind::InvalidInput)?)?;
     let _=fs::remove_file(path);
-    if let Some(output)=run_directory.map(|directory|directory.join("output.log")).filter(|output|output.is_file()){
+    if let Some(output)=run_output(run_directory).filter(|output|output.is_file()){
         if fs::hard_link(&output,path).is_ok(){return Ok(());}
     }
     fs::write(path,"")
@@ -44,16 +58,25 @@ pub fn split(pending:&str,chunk:&str)->(Vec<String>,String){
     (parts.into_iter().map(|line|line.strip_suffix('\r').unwrap_or(line).to_owned()).collect(),rest)
 }
 
-/// 🔭 Follows a task log from the start.
-pub struct Follower{path:PathBuf,lines:usize,offset:u64,bytes:Vec<u8>,pending:String,seen:String}
+/// 🔭 Follows a task log from the start, excluding the current run's own output.
+pub struct Follower{path:PathBuf,output:Option<PathBuf>,own:Option<(u64,u64)>,lines:usize,offset:u64,bytes:Vec<u8>,pending:String,seen:String}
 
 impl Follower{
-    pub fn new(path:PathBuf,lines:usize)->Self{Self{path,lines,offset:0,bytes:Vec::new(),pending:String::new(),seen:String::new()}}
+    pub fn new(path:PathBuf,lines:usize,run_directory:Option<&Path>)->Self{
+        let output=run_output(run_directory);
+        let own=output_identity(output.as_deref());
+        Self{path,output,own,lines,offset:0,bytes:Vec::new(),pending:String::new(),seen:String::new()}
+    }
     /// 🔁 Starts again from the beginning of the log.
     pub fn reset(&mut self){self.offset=0;self.bytes.clear();self.pending.clear();self.seen.clear();}
     /// 📖 The complete lines appended since the previous read; the log starts again when a new leader replaced it.
     pub fn read(&mut self)->Vec<String>{
         let Ok(mut file)=fs::File::open(&self.path) else{return Vec::new()};
+        if self.own.is_none(){self.own=output_identity(self.output.as_deref());}
+        if self.own.is_some_and(|own|file_identity(&file,&self.path)==Some(own)){
+            self.reset();
+            return Vec::new();
+        }
         let Ok(size)=file.metadata().map(|metadata|metadata.len()) else{return Vec::new()};
         if size<self.offset{self.reset();}
         if size==self.offset||file.seek(SeekFrom::Start(self.offset)).is_err(){return Vec::new();}
@@ -108,7 +131,7 @@ mod tests{
         fs::write(base.join("run/output.log"),"first\n").unwrap();
         let log=path(&base,"k");
         open(&log,Some(&base.join("run"))).unwrap();
-        let mut follower=Follower::new(log.clone(),2);
+        let mut follower=Follower::new(log.clone(),2,None);
         assert_eq!(follower.read(),vec!["first"]);
         let raw=|text:&str|fs::OpenOptions::new().append(true).open(base.join("run/output.log")).unwrap().write_all(text.as_bytes()).unwrap();
         raw("second\nthi");
@@ -123,4 +146,30 @@ mod tests{
         assert_eq!(follower.tail(),"again");
         let _=fs::remove_dir_all(&base);
     }
+    #[test]
+    fn replay_excludes_the_current_runs_output_by_physical_file_identity(){
+        let base=std::env::temp_dir().join(format!("semio-task-replay-{}",std::process::id()));
+        let _=fs::remove_dir_all(&base);
+        fs::create_dir_all(&base).unwrap();
+        for row in vectors()["replay"].as_array().unwrap(){
+            let directory=base.join(row["identity"].as_str().unwrap());
+            fs::create_dir(&directory).unwrap();
+            let output=directory.join("output.log");
+            let log=directory.join("leader.log");
+            let text=row["text"].as_str().unwrap();
+            fs::write(&output,text).unwrap();
+            let path=match row["identity"].as_str().unwrap(){
+                "same-path"=>output,
+                "hard-link"=>{fs::hard_link(output,&log).unwrap();log},
+                "distinct-file"=>{fs::write(&log,text).unwrap();log},
+                identity=>panic!("Unknown replay fixture identity {identity}"),
+            };
+            let mut follower=Follower::new(path,3,Some(&directory));
+            assert_eq!(serde_json::to_value(follower.read()).unwrap(),row["read"],"{row}");
+            assert_eq!(serde_json::to_value(follower.flush()).unwrap(),row["flush"],"{row}");
+            assert_eq!(follower.tail(),row["tail"].as_str().unwrap(),"{row}");
+        }
+        fs::remove_dir_all(base).unwrap();
+    }
+
 }

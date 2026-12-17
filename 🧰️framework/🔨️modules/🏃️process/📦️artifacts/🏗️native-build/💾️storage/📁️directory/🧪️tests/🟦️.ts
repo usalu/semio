@@ -10,7 +10,7 @@ import {join,resolve} from "node:path";
 import {tmpdir} from "node:os";
 import fixture from "./🧫️fixtures/🔣️.json";
 import schema from "../🧬️schema/🔣️.json";
-import {activateNativeDirectoryV1,admitNativeDirectoryCapacityV1,allocateNativeDirectoryV1,createNativeDirectoryMeterV1,nativeDirectorySwapPendingV1,probeNativeDirectoryCaseCapabilityV1,recoverNativeDirectoryV1,deactivateNativeDirectoryV1,exchangeNativeDirectoriesV1,listNativeDirectoryChildrenV1,measureNativeDirectoryUsageV1,nativeDirectoryAnchorBytesV1,nativeDirectoryMappingV1,nativeDirectoryProtocolV1,nativeDirectorySystemPortV1,observeNativeDirectoryIdentityV1,observeNativeDirectoryStateV1,probeNativeDirectoryCaseSensitivityV1,probeNativeDirectoryExchangeV1,readNativeDirectoryAnchorV1,runNativeDirectoryActionV1,type NativeDirectoryPlatformPortV1} from "../🟦️.ts";
+import {activateNativeDirectoryV1,nativeDirectoryCaseModeV1,admitNativeDirectoryCapacityV1,allocateNativeDirectoryV1,createNativeDirectoryMeterV1,nativeDirectorySwapPendingV1,probeNativeDirectoryCaseCapabilityV1,recoverNativeDirectoryV1,deactivateNativeDirectoryV1,exchangeNativeDirectoriesV1,listNativeDirectoryChildrenV1,measureNativeDirectoryUsageV1,nativeDirectoryAnchorBytesV1,nativeDirectoryMappingV1,nativeDirectoryProtocolV1,nativeDirectorySystemPortV1,observeNativeDirectoryIdentityV1,observeNativeDirectoryStateV1,probeNativeDirectoryCaseSensitivityV1,probeNativeDirectoryExchangeV1,readNativeDirectoryAnchorV1,runNativeDirectoryActionV1,type NativeDirectoryPlatformPortV1} from "../🟦️.ts";
 import {createNativeDirectoryExchangePortV1} from "../🔀️exchange/🟦️.ts";
 
 const protocol=nativeDirectoryProtocolV1(),oracle=new Ajv({strict:true});
@@ -92,12 +92,12 @@ test("the lifecycle allocate, activate, inactive, deactivate keeps one volume id
  }finally{rmSync(base,{recursive:true,force:true});}
 });
 
-test("allocation refuses a non-empty placeholder, a case-insensitive host and an existing anchor",()=>{
+test("allocation refuses a non-empty placeholder and an existing anchor and records a case-insensitive host as fold-safe",()=>{
  const base=scratch();try{
   const dirty=join(base,"dirty");mkdirSync(join(dirty,"m"),{recursive:true});writeFileSync(join(dirty,"m","x"),"");
   expect(()=>allocateNativeDirectoryV1({directory:dirty,filesystemBytes:33554432,maximumPhysicalBytes:34603008},sensitive)).toThrow("Empty original placeholder");
   const insensitive=join(base,"insensitive");mkdirSync(join(insensitive,"m"),{recursive:true});
-  expect(()=>allocateNativeDirectoryV1({directory:insensitive,filesystemBytes:33554432,maximumPhysicalBytes:34603008},()=>false)).toThrow(protocol.refusals.caseInsensitive);expect(readdirSync(insensitive)).toEqual(["m"]);
+  allocateNativeDirectoryV1({directory:insensitive,filesystemBytes:33554432,maximumPhysicalBytes:34603008},()=>false);expect(nativeDirectoryCaseModeV1(insensitive)).toBe("fold-safe");
   const twice=partition(base,"twice");expect(()=>allocateNativeDirectoryV1({directory:twice,filesystemBytes:33554432,maximumPhysicalBytes:34603008},sensitive)).toThrow();
   expect(()=>allocateNativeDirectoryV1({directory:join(base,"small"),filesystemBytes:1,maximumPhysicalBytes:2},sensitive)).toThrow();
  }finally{rmSync(base,{recursive:true,force:true});}
@@ -179,7 +179,7 @@ test("a Windows cache volume trusts inherited case behavior before requesting a 
    expect(validate(row),row.id).toBe(true);
    const directory=join(base,row.id),calls:string[]=[];
    mkdirSync(join(directory,protocol.root),{recursive:true});
-   const port:NativeDirectoryPlatformPortV1={kind:"journaled",prepareVolume:()=>{calls.push("set");if(row.deny)throw Error(protocol.refusals.caseAccess);},flush:()=>{},swap:()=>{},pending:()=>false,recover:()=>"clean"};
+   const port:NativeDirectoryPlatformPortV1={kind:"journaled",prepareVolume:(_directory,inherited)=>{if(!inherited){calls.push("set");if(row.deny)throw Error(protocol.refusals.caseAccess);}},flush:()=>{},swap:()=>{},pending:()=>false,recover:()=>"clean"};
    const probe=()=>{calls.push("probe");return calls.includes("set")?row.after:row.inherited;};
    let result="";
    try{
@@ -191,7 +191,7 @@ test("a Windows cache volume trusts inherited case behavior before requesting a 
    expect(calls,row.id).toEqual(row.effects);
   }
   if(probeNativeDirectoryCaseSensitivityV1(base)){
-   const port:NativeDirectoryPlatformPortV1={...nativeDirectorySystemPortV1(),kind:"journaled",prepareVolume:()=>{throw Error(protocol.refusals.caseAccess);}};
+   const port:NativeDirectoryPlatformPortV1={...nativeDirectorySystemPortV1(),kind:"journaled",prepareVolume:(_directory,inherited)=>{if(!inherited)throw Error(protocol.refusals.caseAccess);}};
    expect(probeNativeDirectoryCaseCapabilityV1(base,port)).toBe(true);
   }
  }finally{db.close();rmSync(base,{recursive:true,force:true});}

@@ -1,0 +1,11 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/⌨️command/🟦️.ts
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/⌨️command/🟦️.ts
+@@ -600,7 +600,7 @@
+   const name=unit(platform==="linux"?worker["timer-target"]!:worker["compact-target"]!,true);
+   return await active(name,true)?ok("compact.ok",{name}):warn("compact.missing",{name});
+  });
+- if(serverParts!==undefined)for(const part of["relay"])add(`service.${part}`,timeoutMilliseconds,async()=>{const name=unit(serverParts[`${part}-target`]!,false);return await active(name)?ok("service.ok",{name}):fail("service.down",{name});});
++ if(serverParts!==undefined)for(const part of["cache","relay"])add(`service.${part}`,timeoutMilliseconds,async()=>{const name=unit(serverParts[`${part}-target`]!,false);return await active(name)?ok("service.ok",{name}):fail("service.down",{name});});
+  const roleReceipts=async():Promise<ReturnType<typeof accessReceiptsLackingV1>>=>{
+   const directory=accessDirectoryV1(worktree,{platform:"darwin",home,environment:{}}),found:ReturnType<typeof accessReceiptsLackingV1>=[];
+   for(const role of ACCESS_ROLES){

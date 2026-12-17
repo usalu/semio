@@ -1,0 +1,32 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚖️clash/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚖️clash/🧪️tests/🟦️.ts
+index 783b5843cb1..b4c33a16597 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚖️clash/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚖️clash/🧪️tests/🟦️.ts
+@@ -5,7 +5,7 @@ import {dirname,join} from "node:path";
+ import {testPythonV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+-import {clashKeyV1,clashV1,retiredV1,staleRepublishV1} from "../🟦️.ts";
++import {admitV1,clashKeyV1,clashV1,retiredV1,staleRepublishV1} from "../🟦️.ts";
+ import {formatHlcV1} from "../../../📒️journal/🟦️.ts";
+ import {closeReplicaV1,echoRecords,followOnceV1,openReplicaV1,publishOnceV1,type ReplicaEventV1} from "../../🟦️.ts";
+ import {buildFleetV1,checkFleetV1,disposeFleetV1,roundV1,settleV1,type ChaosFleetV1,type ChaosMachineV1} from "../../🧪️tests/🌪️harness.ts";
+@@ -50,6 +50,18 @@ test("the structural conflict rule matches the vectors and the independent Pytho
+  expect(result.exitCode,result.stderr.toString()).toBe(0);
+ });
+ 
++test("the admission rule matches the shared vectors in any listing order and the independent Python oracle",()=>{
++ for(const vector of fixture.admission){
++  for(const events of [vector.events,[...vector.events].reverse()]){
++   const found=admitV1(events as never);
++   expect(found.verdicts,vector.name).toEqual(vector.verdicts);expect(found.head,vector.name).toEqual(vector.head);expect(found.chain,vector.name).toEqual(vector.chain);
++  }
++ }
++ if(python===null)return;
++ const result=Bun.spawnSync([python,"-I",oracle,"admission",fixturePath],{stdout:"pipe",stderr:"pipe"});
++ expect(result.exitCode,result.stderr.toString()).toBe(0);
++});
++
+ test("the rule is order independent",()=>{
+  for(const vector of fixture.vectors){
+   const shuffled=[...vector.entries].reverse();

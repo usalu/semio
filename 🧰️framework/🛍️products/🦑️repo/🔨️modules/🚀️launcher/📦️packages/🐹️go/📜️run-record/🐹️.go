@@ -33,6 +33,8 @@ const (
 	runRandomCharacters     = 6
 	runMaximumCommand       = 200
 	runMaximumOutput        = 268435456
+	runPrivateDirectoryMode = 0o700
+	runPrivateFileMode      = 0o600
 	runTruncatedLine        = "[output log full: the rest of the output is not kept here / Ausgabeprotokoll voll: der Rest der Ausgabe wird hier nicht aufbewahrt]\n"
 )
 
@@ -47,6 +49,7 @@ var runLines = map[string][2]string{
 
 // 📜️RunRecord is the record of one run, the same JSON as the TypeScript record.
 type RunRecord struct {
+	Capture      *RunCapture `json:"capture,omitempty"`
 	Version      int    `json:"version"`
 	ID           string `json:"id"`
 	Command      string `json:"command"`
@@ -56,6 +59,19 @@ type RunRecord struct {
 	Ticket       string `json:"ticket,omitempty"`
 	FinishedAtMs *int64 `json:"finishedAtMs,omitempty"`
 	ExitCode     *int   `json:"exitCode,omitempty"`
+}
+
+// 🎚️RunStreamCapture describes the observed custody of one command stream.
+type RunStreamCapture struct {
+	Route        string `json:"route"`
+	Completeness string `json:"completeness"`
+	Reason       string `json:"reason,omitempty"`
+}
+
+// 🎛️RunCapture describes the two command streams independently.
+type RunCapture struct {
+	Stdout RunStreamCapture `json:"stdout"`
+	Stderr RunStreamCapture `json:"stderr"`
 }
 
 // 📜️RunStart is what a started run hands back: its id, its folder, the file its output goes to and the bilingual line to print.
@@ -108,17 +124,39 @@ func RunLine(key, id, path string, code int) string {
 	return say(both[0]) + " / " + say(both[1])
 }
 
-func writeRunRecord(directory string, record RunRecord) error {
+type runWindowsPrivateFacts struct {
+	Directory, Reparse, Owner, Protected, Trustee bool
+	Count, Kind, Flags, Size                      int
+	Mask                                          uint32
+}
+
+func runPrivateACLAdmitted(facts runWindowsPrivateFacts) bool {
+	if facts.Reparse || !facts.Owner || !facts.Trustee || facts.Count != 1 || facts.Kind != 0 || facts.Mask != 0x1f01ff || facts.Size < 12 {
+		return false
+	}
+	if facts.Directory {
+		return facts.Protected && facts.Flags == 3
+	}
+	return facts.Flags == 0 || facts.Flags == 16
+}
+
+func writeRunRecord(storage *runStorage, record any) error {
 	text, err := json.Marshal(record)
 	if err != nil {
 		return err
 	}
-	file := filepath.Join(directory, runRecordFile)
-	temporary := file + "." + strconv.Itoa(os.Getpid()) + ".tmp"
-	if err := os.WriteFile(temporary, append(text, '\n'), 0o644); err != nil {
+	file := filepath.Join(storage.path, runRecordFile)
+	temporary, err := storage.temporary()
+	if err != nil {
 		return err
 	}
-	return os.Rename(temporary, file)
+	defer os.Remove(temporary.Name())
+	_, writeErr := temporary.Write(append(text, '\n'))
+	closeErr := temporary.Close()
+	if err := errors.Join(writeErr, closeErr); err != nil {
+		return err
+	}
+	return os.Rename(temporary.Name(), file)
 }
 
 // ▶️StartRun opens the record of a run: its folder below the central runs folder, the record as running and, when a ticket folder is named, one reference line (id and path, nothing else) below its `🗑️generated` folder.
@@ -129,11 +167,16 @@ func StartRun(env Environment, root, command string, pid int, now func() time.Ti
 		return RunStart{}, err
 	}
 	directory := filepath.Join(RunsDirectory(env, root), id)
-	if err := os.MkdirAll(directory, 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(directory), 0o755); err != nil {
 		return RunStart{}, err
 	}
+	storage, err := createRunStorage(directory)
+	if err != nil {
+		return RunStart{}, err
+	}
+	defer storage.close()
 	output := filepath.Join(directory, runOutputFile)
-	handle, err := os.OpenFile(output, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	handle, err := storage.createOutput()
 	if err != nil {
 		return RunStart{}, err
 	}
@@ -142,7 +185,7 @@ func StartRun(env Environment, root, command string, pid int, now func() time.Ti
 		command = command[:runMaximumCommand]
 	}
 	record := RunRecord{Version: 1, ID: id, Command: command, PID: pid, StartedAtMs: started.UnixMilli(), State: "running", Ticket: ticketFolder}
-	if err := writeRunRecord(directory, record); err != nil {
+	if err := writeRunRecord(storage, record); err != nil {
 		return RunStart{}, err
 	}
 	if ticketFolder != "" {
@@ -163,7 +206,12 @@ func StartRun(env Environment, root, command string, pid int, now func() time.Ti
 
 // ⏹️FinishRun closes the record of a run folder with its exit code; a folder without a readable record is ignored.
 func FinishRun(directory string, exitCode int, now func() time.Time) error {
-	text, err := os.ReadFile(filepath.Join(directory, runRecordFile))
+	storage, err := openRunStorage(directory)
+	if err != nil {
+		return nil
+	}
+	defer storage.close()
+	text, err := storage.readRecord()
 	if err != nil {
 		return nil
 	}
@@ -171,9 +219,16 @@ func FinishRun(directory string, exitCode int, now func() time.Time) error {
 	if json.Unmarshal(text, &record) != nil || record.Version != 1 {
 		return nil
 	}
+	if record.Capture != nil {
+		for _, stream := range []*RunStreamCapture{&record.Capture.Stdout, &record.Capture.Stderr} {
+			if stream.Route == "supervisor-pipe" && stream.Completeness == "pending" {
+				stream.Completeness, stream.Reason = "unknown", "unsettled"
+			}
+		}
+	}
 	finished := now().UnixMilli()
 	record.State, record.FinishedAtMs, record.ExitCode = "finished", &finished, &exitCode
-	return writeRunRecord(directory, record)
+	return writeRunRecord(storage, record)
 }
 
 // 🔎️RecordableBuildArguments tells whether a build command line is a run that deserves a record: not the help, the version or an empty line, and not a command nested in a run that has one already.
@@ -246,18 +301,33 @@ func runOutputWriters(environ []string, pid int, out, errOut *os.File, limit int
 	if directory == "" {
 		return untouched()
 	}
-	text, err := os.ReadFile(filepath.Join(directory, runRecordFile))
+	storage, err := openRunStorage(directory)
 	if err != nil {
+		return untouched()
+	}
+	text, err := storage.readRecord()
+	if err != nil {
+		storage.close()
 		return untouched()
 	}
 	var record RunRecord
 	if json.Unmarshal(text, &record) != nil || record.PID != pid || record.State != "running" {
+		storage.close()
 		return untouched()
 	}
-	file, err := os.OpenFile(filepath.Join(directory, runOutputFile), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	file, err := storage.openOutput()
 	if err != nil {
+		storage.close()
 		return untouched()
+	}
+	if record.Version == 1 && record.ID != "" && record.Capture == nil {
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(text, &fields) == nil {
+			stream := RunStreamCapture{Route: "process-writer", Completeness: "partial", Reason: "child-bypass"}
+			fields["capture"], _ = json.Marshal(RunCapture{Stdout: stream, Stderr: stream})
+			_ = writeRunRecord(storage, fields)
+		}
 	}
 	tee := &runTee{file: file, limit: limit}
-	return runTeeWriter{tee, out}, runTeeWriter{tee, errOut}, func() { _ = file.Close() }
+	return runTeeWriter{tee, out}, runTeeWriter{tee, errOut}, func() { _ = file.Close(); storage.close() }
 }

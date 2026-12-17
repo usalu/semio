@@ -1,0 +1,34 @@
+{
+ "extends": "/home/deck/semio/tsconfig.json",
+ "compilerOptions": {
+  "noEmit": true,
+  "skipLibCheck": true,
+  "incremental": false,
+  "composite": false,
+  "declaration": false,
+  "types": [
+   "bun",
+   "node",
+   "react",
+   "react-dom",
+   "three"
+  ],
+  "typeRoots": [
+   "/home/deck/semio/node_modules/@types"
+  ],
+  "maxNodeModuleJsDepth": 0
+ },
+ "include": [
+  "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/**/*.ts",
+  "/home/deck/semio/✏️s/🔌️plugins/🧩️puzzle/**/*.tsx",
+  "/home/deck/semio/node_modules/vitest/importMeta.d.ts"
+ ],
+ "exclude": [
+  "**/node_modules/**",
+  "**/target/**",
+  "**/🗑️generated/**",
+  "**/🤖️generated/**",
+  "**/🧫️fixtures/**",
+  "**/storybook-static/**"
+ ]
+}

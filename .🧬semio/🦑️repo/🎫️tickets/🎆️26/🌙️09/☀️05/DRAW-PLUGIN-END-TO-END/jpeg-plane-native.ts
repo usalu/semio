@@ -1,0 +1,14 @@
+import {dirname,join,resolve} from "node:path";
+const d=import.meta.dir,lane=resolve(".cache/b/r/m/u/l/qf3ff80/prototype/build"),out=join(d,"🗑️generated","jpeg-paged");
+const dirs=new Set<string>();for await(const file of new Bun.Glob("**/*.{rmeta,rlib,dylib}").scan(lane))dirs.add(dirname(join(lane,file)));
+const libs=[["semio_framework_value","semio-framework-value/d996307c3852263a/out/libsemio_framework_value-d996307c3852263a"],["semio_framework_value_persistent","semio-framework-value-persistent/a0671bfd31c9b6bf/out/libsemio_framework_value_persistent-a0671bfd31c9b6bf"]];
+const effect=resolve("🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️owner/🧪️work/effect.rs");
+const plane=await Bun.file(join(d,"jpeg-paged-plane.rs.txt")).text();
+await Bun.write(join(out,"plane.rs"),plane);
+const test=(await Bun.file(join(d,"jpeg-plane-native-test.rs.txt")).text()).replace(/#\[path=.*?\] mod effect;/,"#[path="+JSON.stringify(effect)+"] mod effect;");
+await Bun.write(join(out,"plane-test.rs"),'#[path="plane.rs"] mod plane;\n'+test);
+const compiler=process.env.DRAW_VIEWER_RUSTC;if(!compiler)throw Error("missing pinned compiler");
+const binary=join(out,"jpeg-plane");
+const args=["--edition=2021","-Awarnings","--crate-name","jpeg_plane_test",join(out,"plane-test.rs"),"-o",binary,...[...dirs].map(p=>"-Ldependency="+p),...libs.flatMap(([n,p])=>["--extern",n+"="+join(lane,p+".rmeta"),"--extern",n+"="+join(lane,p+".rlib")])];
+const build=Bun.spawnSync([compiler,...args],{stdout:"inherit",stderr:"inherit"});if(build.exitCode!==0)process.exit(build.exitCode??1);
+const result=Bun.spawnSync([binary],{stdout:"inherit",stderr:"inherit"});process.exit(result.exitCode??1);

@@ -1,6 +1,6 @@
 /** 🔎️ The typed parsers of the stream payloads that the stream role validation reads. */
 
-import schema from "../🔣️.json" with { type: "json" };
+import { ownedSnapshotSchema as schema } from "../📦️owned/🟦️.ts";
 import type { PdfOp } from "../🖋️content/🟦️.ts";
 import type { PdfImage } from "../🖼️resource/🟦️.ts";
 import type { PdfEmbeddedCMap, PdfFontProgram, PdfToUnicode } from "../🔤️font/🟦️.ts";

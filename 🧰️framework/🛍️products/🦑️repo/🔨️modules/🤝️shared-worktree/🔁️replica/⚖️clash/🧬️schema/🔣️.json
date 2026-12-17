@@ -46,14 +46,18 @@
         }
       }
     },
+    "AdmissionEvent": {"description": "EN: one content event of one path as the admission rule sees it: put or delete, the content it leaves (null for a delete), the content its author read (base, null for a create) and the explicit republish marker. DE: ein Inhaltsereignis eines Pfads, wie die Zulassungsregel es sieht.", "type": "object", "additionalProperties": false, "required": ["hlc", "operation", "sha256", "base"], "properties": {"hlc": {"$ref": "#/definitions/Hlc"}, "operation": {"enum": ["put", "delete"]}, "sha256": {"$ref": "#/definitions/Sha"}, "base": {"$ref": "#/definitions/Sha"}, "reassert": {"const": true}}},
+    "AdmissionVerdict": {"description": "EN: admitted = the base is the head and the content changes the head; noop = the event leaves the content the head already has (or deletes an absent path); echo = a reassert that would change a head that has content (never admitted; over a deleted head it is the restore marker and follows the base rule); stale-base = written on an older admitted content; foreign-base = written on content that is not among the last 16; no-base = no base over live content. DE: zugelassen, ohne Wirkung, Echo (Wiederholung, die den Kopf ändern würde), veraltete Basis, fremde Basis, keine Basis.", "enum": ["admitted", "noop", "echo", "stale-base", "foreign-base", "no-base"]},
+    "AdmissionVector": {"type": "object", "additionalProperties": false, "required": ["name", "events", "verdicts", "head", "chain"], "properties": {"name": {"type": "string", "minLength": 1}, "events": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/AdmissionEvent"}}, "verdicts": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["hlc", "verdict"], "properties": {"hlc": {"$ref": "#/definitions/Hlc"}, "verdict": {"$ref": "#/definitions/AdmissionVerdict"}}}}, "head": {"$ref": "#/definitions/Sha"}, "chain": {"type": "array", "maxItems": 16, "items": {"type": "string", "pattern": "^[0-9a-f]{8,64}$"}}}},
     "Fixture": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "vectors", "stale"],
+      "required": ["version", "vectors", "stale", "admission"],
       "properties": {
         "version": { "const": 1 },
         "vectors": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/Vector" } },
-        "stale": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/StaleVector" } }
+        "stale": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/StaleVector" } },
+        "admission": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/AdmissionVector" } }
       }
     }
   }

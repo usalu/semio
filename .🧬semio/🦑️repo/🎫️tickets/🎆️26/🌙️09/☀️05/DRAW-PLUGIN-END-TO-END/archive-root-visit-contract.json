@@ -1,0 +1,23 @@
+{
+  "operation": 13,
+  "parentGeneration": 21,
+  "childGeneration": 5,
+  "events": [
+    "pending",
+    "cc",
+    "11",
+    "cc",
+    "ac",
+    "11"
+  ],
+  "expected": [
+    "cc",
+    "11",
+    "ac"
+  ],
+  "unsupported": [
+    "pending",
+    "unsupported"
+  ],
+  "changedChildGeneration": 6
+}

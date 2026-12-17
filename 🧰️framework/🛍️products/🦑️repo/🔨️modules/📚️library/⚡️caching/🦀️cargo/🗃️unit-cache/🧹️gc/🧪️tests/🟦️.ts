@@ -9,7 +9,7 @@ import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️pro
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
 import {outOfSpaceVolumePathV1,relieveUnitCachePressureV1,retryWhenFullV1,startUnitCacheCollectorV1} from "../../🚪️launch/🟦️.ts";
-import {applyGcYieldingV1,gcCapacityBytesV1,gcCollectBelowFreeBytesV1,gcNeedBytesV1,gcOutOfSpaceV1,gcPressureV1,measureUnitImagesV1,measureVolumeV1,planGcV1,worstImageNeedBytesV1,type GcPressureV1} from "../🟦️.ts";
+import {applyGcYieldingV1,gcCollectBelowFreeBytesV1,gcNeedBytesV1,gcOutOfSpaceV1,gcPressureV1,measureVolumeV1,planGcV1,type GcPressureV1} from "../🟦️.ts";
 import {readFillSamplesV1} from "../📈️fill/🟦️.ts";
 import {retryAfterOutOfSpaceV1,withUnitPressureRecheckV1} from "../../🚪️launch/🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
@@ -209,23 +209,6 @@ test("a cache root whose volume can be read reports its facts, one that cannot i
   expect(measureVolumeV1(join(root,"missing"),4096)).toEqual({volumeBytes:4096,freeBytes:4096,unmeasured:true});
   expect(gcNeedBytesV1(4096,4096)).toBe(0);
  }finally{rmSync(root,{recursive:true,force:true});}
-});
-
-test("a split cache root is measured image by image: a path belongs to the longest mount point that leads it, a plain root is one image, and a full image alone makes the volume needy",()=>{
- const directory=scratch();
- try{
-  const root=join(directory,"m","u");mkdirSync(join(root,"l/pa/prototype"),{recursive:true});mkdirSync(join(directory,"m/b/p"),{recursive:true});
-  expect(measureUnitImagesV1(root),"no ledger, no split").toBeUndefined();expect(worstImageNeedBytesV1(root)).toBe(0);
-  mkdirSync(join(directory,"s/pa"),{recursive:true});writeFileSync(join(directory,"s/pa/fixed.dmg"),"x");writeFileSync(join(directory,"fixed.dmg"),"x");
-  writeFileSync(join(directory,"shards.jsonl"),JSON.stringify({type:"born",id:"pa",key:"pa",root:0,path:"u/l/pa",capacityBytes:2*GIB,atMs:1})+"\n");
-  const images=measureUnitImagesV1(root)!;expect(images).toBeDefined();
-  expect(images.of(join(root,"l/pa/prototype/build/serde/x"))).toBe("pa");expect(images.of(join(root,"l/pa"))).toBe("pa");expect(images.of(join(root,"l/pab/build"))).toBe("home");expect(images.of(join(directory,"m/b/p/prototype"))).toBe("home");
-  expect(images.needBytes("pa")).toBeGreaterThanOrEqual(0);expect(images.budgetBytes!("pa")).toBeGreaterThan(0);expect(typeof images.satisfied("pa")).toBe("boolean");expect(images.needBytes("gone")).toBe(0);
-  const split=()=>({shards:2,capacityBytes:2*GIB,usedBytes:0,allocatedBytes:0,slackBytes:0,freeBytes:2*GIB}) as unknown as NonNullable<ReturnType<NonNullable<Parameters<typeof gcCapacityBytesV1>[2]>>>,plain=()=>undefined;
-  expect(measureVolumeV1(root,GIB,split).imageNeedBytes).toBe(worstImageNeedBytesV1(root));
-  expect(gcCapacityBytesV1(root,GIB,split),"a split root is at least as large as its images").toBe(2*GIB);expect(gcCapacityBytesV1(root,1000*GIB,split)).toBe(1000*GIB);
-  expect(measureVolumeV1(root,GIB,split).volumeBytes,"the home image alone does not clip the volume").toBe(2*GIB);expect(gcCapacityBytesV1(join(directory,"plain"),123,plain)).toBe(123);
- }finally{rmSync(directory,{recursive:true,force:true});}
 });
 
 test("full-volume diagnostics select the issued write mount and await its terminal guidance",async()=>{

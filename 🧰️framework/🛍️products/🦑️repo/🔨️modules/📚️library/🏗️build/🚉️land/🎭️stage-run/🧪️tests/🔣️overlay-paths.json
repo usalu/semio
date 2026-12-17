@@ -1,11 +1,14 @@
 {
   "version": 1,
   "cases": [
-    {"base": "/Users/dev/.l/ab12", "stage": "/Users/dev/semio-wave-sp/1201/L13/stage", "lane": "L13"},
-    {"base": "/home/dev/.l/0f0f", "stage": "/home/dev/stages/a", "lane": "weird lane/with  spaces"},
-    {"base": "C:/Users/dev/.l/ffff", "stage": "C:/stages/😀", "lane": "…leading"},
-    {"base": "/h/.l/1", "stage": "/x", "lane": "a-very-long-lane-name-that-is-cut-at-sixteen"},
-    {"base": "/h/.l/1", "stage": "/x", "lane": "!!!"}
+    {"base": "/Users/dev/.l/ab12", "stage": "/Users/dev/semio-wave-sp/1201/L13/stage", "lane": "L13", "name": "st-L13-9adf72"},
+    {"base": "/home/dev/.l/0f0f", "stage": "/home/dev/stages/a", "lane": "weird lane/with  spaces", "name": "st-weird-lane-with--726554"},
+    {"base": "C:/Users/dev/.l/ffff", "stage": "C:/stages/😀", "lane": "…leading", "name": "st-leading-b581c8"},
+    {"base": "/h/.l/1", "stage": "/x", "lane": "a-very-long-lane-name-that-is-cut-at-sixteen", "name": "st-a-very-long-lane-b3d1db"},
+    {"base": "/h/.l/1", "stage": "/x", "lane": "!!!", "name": "st-stage-b3d1db"},
+    {"base": "/h/.l/1", "stage": "/x", "lane": " _-…A.??", "name": "st-A.--b3d1db"},
+    {"base": "/h/.l/1", "stage": "/x", "lane": "A??._--?", "name": "st-A-._----b3d1db"},
+    {"base": "/h/.l/1", "stage": "/x", "lane": "abcdefghijklmno…z", "name": "st-abcdefghijklmno--b3d1db"}
   ],
   "realFolders": ["✏️s", ".🧬semio", "🌎️hub"]
 }

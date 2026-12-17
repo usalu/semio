@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import Ajv2020 from "ajv/dist/2020";
+const root=process.argv[2];
+const state=root+"/✏️editor/🫧️transient/👆️placement/";
+const schema=await Bun.file(state+"🧬️schema/🔣️.json").json();
+const replace=await Bun.file(root+"/🧬️schema/🧬️mutations/📐replace-step-measure/🧬️schema/🔣️.json").json();
+const ajv=new Ajv2020({strict:false,validateSchema:false,validateFormats:false});
+ajv.addSchema(replace);
+const accepts=ajv.compile(schema);
+const rotaryFixture=[[[0,0,-.08],[.9,.65,0]],[[.05,.05,.1],[.12,.12,.17]]];
+const fixture={rotaryFixture,rotaryMember:"concrete",rotarySignature:"workholding"};
+assert(accepts({fixtures:fixture}),JSON.stringify(accepts.errors));
+for(const invalid of [{...fixture,rotaryFixture:[rotaryFixture[0]]},{...fixture,rotaryFixture:[[[0,0],[.9,.65,0]],rotaryFixture[1]]},{...fixture,rotaryMember:1},{...fixture,unexpected:true}])assert(!accepts({fixtures:invalid}));
+const rust=await Bun.file(state+"🦀️.rs").text();
+assert(rust.includes('format!("{sig}:{cursor}:{source}:{machine}:{capability_id}:{settings:?}:{fixture:?}:true")'));
+assert(rust.includes('format!("{sig}:{cursor}:{source}:{}:{}:{settings:?}:{fixture:?}:true",target.machine_id,target.capability_id)'));
+console.log("Live Rotary fixture identity and closed JSON proof passed.");

@@ -2,38 +2,179 @@
   "compiler": {
     "source": "root with space/seed.rs",
     "output": "bin/épée",
-    "argv": ["--edition=2024","--crate-type=bin","--crate-name","repo_seed","-Copt-level=2","-Cstrip=symbols","root with space/seed.rs","-o","bin/épée"]
+    "argv": [
+      "--edition=2024",
+      "--crate-type=bin",
+      "--crate-name",
+      "repo_seed",
+      "-Copt-level=2",
+      "-Cstrip=symbols",
+      "root with space/seed.rs",
+      "-o",
+      "bin/épée"
+    ]
   },
   "flush": [
-    {"platform":"win32","access":"read-write"},
-    {"platform":"darwin","access":"read-only"},
-    {"platform":"linux","access":"read-only"}
+    {
+      "platform": "win32",
+      "access": "read-write"
+    },
+    {
+      "platform": "darwin",
+      "access": "read-only"
+    },
+    {
+      "platform": "linux",
+      "access": "read-only"
+    }
   ],
   "routes": [
-    {"argv":["dev","mcp","stdio","os"],"route":"workspace"},
-    {"argv":["dev","mcp","stdio","os","--help"],"route":"workspace"},
-    {"argv":["dev","mcp","stdio","client"],"route":"build"},
-    {"argv":["mcp"],"route":"mcp"},
-    {"argv":["mcp","codex"],"route":"mcp"},
-    {"argv":["micro-commit","diff"],"route":"domain"},
-    {"argv":["--language=de","micro-commit","diff"],"route":"domain"},
-    {"argv":["--language","en","micro-commit","diff"],"route":"domain"},
-    {"argv":["--version"],"route":"version"},
-    {"argv":["-V"],"route":"version"},
-    {"argv":["run","x:y"],"route":"build"},
-    {"argv":["test-file","a.ts"],"route":"build"},
-    {"argv":[],"route":"build"}
+    {
+      "argv": [
+        "dev",
+        "mcp",
+        "stdio",
+        "os"
+      ],
+      "route": "workspace"
+    },
+    {
+      "argv": [
+        "dev",
+        "mcp",
+        "stdio",
+        "os",
+        "--help"
+      ],
+      "route": "workspace"
+    },
+    {
+      "argv": [
+        "dev",
+        "mcp",
+        "stdio",
+        "client"
+      ],
+      "route": "build"
+    },
+    {
+      "argv": [
+        "mcp"
+      ],
+      "route": "mcp"
+    },
+    {
+      "argv": [
+        "mcp",
+        "codex"
+      ],
+      "route": "mcp"
+    },
+    {
+      "argv": [
+        "micro-commit",
+        "diff"
+      ],
+      "route": "domain"
+    },
+    {
+      "argv": [
+        "--language=de",
+        "micro-commit",
+        "diff"
+      ],
+      "route": "domain"
+    },
+    {
+      "argv": [
+        "--language",
+        "en",
+        "micro-commit",
+        "diff"
+      ],
+      "route": "domain"
+    },
+    {
+      "argv": [
+        "--version"
+      ],
+      "route": "version"
+    },
+    {
+      "argv": [
+        "-V"
+      ],
+      "route": "version"
+    },
+    {
+      "argv": [
+        "run",
+        "x:y"
+      ],
+      "route": "build"
+    },
+    {
+      "argv": [
+        "test-file",
+        "a.ts"
+      ],
+      "route": "build"
+    },
+    {
+      "argv": [],
+      "route": "build"
+    }
   ],
   "publication": [
-    {"name":"absent","kind":"missing","replaceable":true},
-    {"name":"current","kind":"file","replaceable":true},
-    {"name":"native-command","kind":"native","replaceable":false},
-    {"name":"unrelated-file","kind":"foreign","replaceable":false},
-    {"name":"owned-link","kind":"link","target":"artifacts/repo","replaceable":true},
-    {"name":"foreign-link","kind":"link","target":"../foreign","replaceable":false},
-    {"name":"dangling","kind":"link","target":"missing","replaceable":false},
-    {"name":"directory-link","kind":"directory-link","target":"artifacts","replaceable":false},
-    {"name":"folder","kind":"directory","replaceable":false}
+    {
+      "name": "absent",
+      "kind": "missing",
+      "replaceable": true
+    },
+    {
+      "name": "current",
+      "kind": "file",
+      "replaceable": true
+    },
+    {
+      "name": "native-command",
+      "kind": "native",
+      "replaceable": false
+    },
+    {
+      "name": "unrelated-file",
+      "kind": "foreign",
+      "replaceable": false
+    },
+    {
+      "name": "owned-link",
+      "kind": "link",
+      "target": "artifacts/repo",
+      "replaceable": true
+    },
+    {
+      "name": "foreign-link",
+      "kind": "link",
+      "target": "../foreign",
+      "replaceable": false
+    },
+    {
+      "name": "dangling",
+      "kind": "link",
+      "target": "missing",
+      "replaceable": false
+    },
+    {
+      "name": "directory-link",
+      "kind": "directory-link",
+      "target": "artifacts",
+      "replaceable": false
+    },
+    {
+      "name": "folder",
+      "kind": "directory",
+      "replaceable": false
+    }
   ],
   "version": {
     "launcher": "7.8.9",
@@ -43,7 +184,151 @@
     ],
     "go": "package launcher\n\nconst Version = \"7.8.9\"\n"
   },
-  "runtime": {"version": "1.4.2"},
-  "workspace": {"path":"member with space","name":"@seed/source","entry":"./entry.js","value":"fully local seed"},
-  "prelaunch": {"outcomes": [{"status": 0, "outcome": "clean"}, {"status": 1, "outcome": "broken"}, {"status": 130, "outcome": "cancelled"}, {"status": 75, "outcome": "unavailable"}, {"status": 2, "outcome": "unavailable"}, {"status": null, "outcome": "unavailable"}], "runs": [{"name": "no installed repo", "exists": false, "statuses": [], "outcome": "unavailable", "calls": [], "say": "absent"}, {"name": "an older repo that does not know the verb", "exists": true, "statuses": [2], "outcome": "unavailable", "calls": [["prelaunch"]], "say": "stale"}, {"name": "a clean closure", "exists": true, "statuses": [75, 0], "outcome": "clean", "calls": [["prelaunch"], ["prelaunch", "semio-framework-repo-cli"]], "say": "clean"}, {"name": "a broken closure", "exists": true, "statuses": [75, 1], "outcome": "broken", "calls": [["prelaunch"], ["prelaunch", "semio-framework-repo-cli"]], "say": "broken"}, {"name": "a cancelled check", "exists": true, "statuses": [75, 130], "outcome": "cancelled", "calls": [["prelaunch"], ["prelaunch", "semio-framework-repo-cli"]], "say": "cancelled"}, {"name": "a check that dies", "exists": true, "statuses": [75, null], "outcome": "unavailable", "calls": [["prelaunch"], ["prelaunch", "semio-framework-repo-cli"]], "say": "failed"}]}
+  "runtime": {
+    "version": "1.4.2"
+  },
+  "workspace": {
+    "path": "member with space",
+    "name": "@seed/source",
+    "entry": "./entry.js",
+    "value": "fully local seed"
+  },
+  "prelaunch": {
+    "outcomes": [
+      {
+        "status": 0,
+        "outcome": "clean"
+      },
+      {
+        "status": 1,
+        "outcome": "broken"
+      },
+      {
+        "status": 130,
+        "outcome": "cancelled"
+      },
+      {
+        "status": 75,
+        "outcome": "unavailable"
+      },
+      {
+        "status": 2,
+        "outcome": "unavailable"
+      },
+      {
+        "status": null,
+        "outcome": "unavailable"
+      }
+    ],
+    "runs": [
+      {
+        "name": "no installed repo",
+        "exists": false,
+        "statuses": [],
+        "outcome": "unavailable",
+        "calls": [],
+        "say": "absent"
+      },
+      {
+        "name": "an older repo that does not know the verb",
+        "exists": true,
+        "statuses": [
+          2
+        ],
+        "outcome": "unavailable",
+        "calls": [
+          [
+            "prelaunch"
+          ]
+        ],
+        "say": "stale"
+      },
+      {
+        "name": "a clean closure",
+        "exists": true,
+        "statuses": [
+          75,
+          0
+        ],
+        "outcome": "clean",
+        "calls": [
+          [
+            "prelaunch"
+          ],
+          [
+            "prelaunch",
+            "semio-framework-repo-cli"
+          ]
+        ],
+        "say": "clean"
+      },
+      {
+        "name": "a broken closure",
+        "exists": true,
+        "statuses": [
+          75,
+          1
+        ],
+        "outcome": "broken",
+        "calls": [
+          [
+            "prelaunch"
+          ],
+          [
+            "prelaunch",
+            "semio-framework-repo-cli"
+          ]
+        ],
+        "say": "broken"
+      },
+      {
+        "name": "a cancelled check",
+        "exists": true,
+        "statuses": [
+          75,
+          130
+        ],
+        "outcome": "cancelled",
+        "calls": [
+          [
+            "prelaunch"
+          ],
+          [
+            "prelaunch",
+            "semio-framework-repo-cli"
+          ]
+        ],
+        "say": "cancelled"
+      },
+      {
+        "name": "a check that dies",
+        "exists": true,
+        "statuses": [
+          75,
+          null
+        ],
+        "outcome": "unavailable",
+        "calls": [
+          [
+            "prelaunch"
+          ],
+          [
+            "prelaunch",
+            "semio-framework-repo-cli"
+          ]
+        ],
+        "say": "failed"
+      }
+    ]
+  },
+  "coldNamespace": [
+    {
+      "kind": "absent",
+      "retained": true
+    },
+    {
+      "kind": "symlink",
+      "retained": false
+    }
+  ]
 }

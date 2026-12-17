@@ -30,6 +30,7 @@ interface ForwardedCommand {
   readonly manifest?: string;
   readonly target?: string;
   readonly tool?: string;
+  readonly command?: readonly string[];
   readonly playground?: string;
   readonly surface?: "react" | "wgpu";
   readonly slot?: number;
@@ -37,7 +38,7 @@ interface ForwardedCommand {
 
 interface ProjectManifest {
   readonly targets?: Readonly<Record<string, { readonly metadata?: { readonly semio?: { readonly dashboard?: { readonly ready?: { readonly port?: number } } } } }>>;
-  readonly metadata?: { readonly semio?: { readonly dashboard?: { readonly tools?: readonly { readonly id: string; readonly ready?: { readonly port?: number } }[] } } };
+  readonly metadata?: { readonly semio?: { readonly dashboard?: { readonly tools?: readonly { readonly id: string; readonly command?: readonly string[]; readonly ready?: { readonly port?: number } }[] } } };
 }
 
 interface PlaygroundRow {
@@ -177,7 +178,13 @@ export async function testContainerRuntimeBootstrap(workspace: string,invocation
       return port;
     }
     const manifest = readManifest(command.manifest!);
-    const ready = command.tool !== undefined ? manifest.metadata?.semio?.dashboard?.tools?.find((tool) => tool.id === command.tool)?.ready : manifest.targets?.[command.target!]?.metadata?.semio?.dashboard?.ready;
+    const tools = manifest.metadata?.semio?.dashboard?.tools;
+    const tool = tools?.find((tool) => tool.id === command.tool);
+    if (command.command !== undefined) {
+      assert.deepEqual(lodash.get(lodash.find(tools, {id: command.tool}), "command"), command.command);
+      assert.deepEqual(tool?.command, command.command);
+    }
+    const ready = command.tool !== undefined ? tool?.ready : manifest.targets?.[command.target!]?.metadata?.semio?.dashboard?.ready;
     const oracle = command.tool !== undefined ? lodash.get(lodash.find(lodash.get(manifest, ["metadata", "semio", "dashboard", "tools"]), { id: command.tool }), ["ready", "port"]) : lodash.get(manifest, ["targets", command.target!, "metadata", "semio", "dashboard", "ready", "port"]);
     assert.ok(ready?.port, `${command.label} declares no ready port in metadata.semio.dashboard of ${command.manifest}`);
     assert.equal(ready.port, oracle);

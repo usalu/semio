@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/norm/mutation-leaf-taxonomy/v2",
+  "title": "Mutation Leaf Taxonomy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contractId", "rows", "schemaVersion"],
+  "properties": {
+    "contractId": {"const": "semio.norm.mutation-leaf-taxonomy/v2"},
+    "schemaVersion": {"const": 2},
+    "rows": {"type": "array", "items": {"$ref": "#/$defs/row"}}
+  },
+  "$defs": {
+    "selector": {"type": "object", "additionalProperties": false, "required": ["kind", "key"], "properties": {"kind": {"enum": ["id", "index", "implied"]}, "key": {"type": ["string", "null"]}}},
+    "owned": {"type": "object", "additionalProperties": false, "required": ["path", "key"], "properties": {"path": {"type": "string"}, "key": {"type": "string"}}},
+    "argument": {"type": "object", "additionalProperties": false, "required": ["argument", "kind", "value"], "properties": {"argument": {"type": "string"}, "kind": {"enum": ["sibling", "text"]}, "value": {"type": "string"}}},
+    "edit": {"type": "object", "additionalProperties": false, "required": ["rule", "path", "selectors", "source"], "properties": {"rule": {"enum": ["set-field", "insert-item", "remove-item", "id-removal", "move-item"]}, "path": {"type": "string"}, "selectors": {"type": "array", "items": {"$ref": "#/$defs/selector"}}, "source": {"type": "string"}, "value": {"type": "string"}, "index": {"type": "string"}, "item": {"type": "string"}, "id": {"type": "string"}, "from": {"type": "string"}, "to": {"type": "string"}, "arguments": {"type": "array", "items": {"$ref": "#/$defs/argument"}}, "owns": {"type": "array", "items": {"$ref": "#/$defs/owned"}}}, "allOf": [
+      {"if": {"properties": {"rule": {"const": "set-field"}}}, "then": {"properties": {"value": {}}, "required": ["value"]}},
+      {"if": {"properties": {"rule": {"const": "insert-item"}}}, "then": {"properties": {"index": {}, "item": {}}, "required": ["index", "item"]}},
+      {"if": {"properties": {"rule": {"const": "remove-item"}}}, "then": {"properties": {"index": {}}, "required": ["index"]}},
+      {"if": {"properties": {"rule": {"const": "id-removal"}}}, "then": {"properties": {"id": {}}, "required": ["id"]}},
+      {"if": {"properties": {"rule": {"const": "move-item"}}}, "then": {"properties": {"from": {}, "to": {}}, "required": ["from", "to"]}}
+    ]},
+    "row": {"type": "object", "additionalProperties": false, "required": ["aggregateVariant", "artifact", "edits", "entity", "kind", "module", "physicalLayout", "record", "source", "standard", "subset", "type", "verb"], "properties": {"aggregateVariant": {"type": "string"}, "artifact": {"type": "string"}, "edits": {"type": "array", "items": {"$ref": "#/$defs/edit"}}, "entity": {"type": "string"}, "kind": {"type": "string"}, "module": {"type": "string"}, "physicalLayout": {"enum": ["direct", "split"]}, "record": {"type": "string"}, "source": {"type": "string"}, "standard": {"type": "string"}, "subset": {"type": "string"}, "type": {"type": "string"}, "verb": {"type": "string"}}}
+  }
+}

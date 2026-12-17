@@ -14,9 +14,7 @@
     ],
     "body": {
       "kind": "samples",
-      "packed": [
-        0
-      ]
+      "packed": "AA=="
     }
   },
   "state": {

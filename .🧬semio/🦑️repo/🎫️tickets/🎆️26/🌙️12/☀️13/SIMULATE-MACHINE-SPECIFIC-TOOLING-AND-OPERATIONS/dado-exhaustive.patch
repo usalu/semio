@@ -1,0 +1,85 @@
+Index: ✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧪️tests/🔬️unit/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧪️tests/🔬️unit/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧪️tests/🔬️unit/🦀️.rs
+@@ -19,8 +19,9 @@
+         MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => vec![gap, length, max_thickness, rake],
+         MeasureRecipe::SpotWeld {electrode_radius,nugget_radius,lower_penetration,upper_penetration,stroke,max_stack,throat_reach} => vec![electrode_radius,nugget_radius,lower_penetration,upper_penetration,stroke,max_stack,throat_reach],
+         MeasureRecipe::BlindRivet {shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius} => vec![shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius],
+         MeasureRecipe::TwistDrill {radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance,..} => vec![radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance],
++        MeasureRecipe::DadoCut {radius,width,exposure,remaining_web,travel} => vec![radius,width,exposure,remaining_web,travel],
+         MeasureRecipe::ThroughProfile { kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length,.. } => vec![kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length],
+         MeasureRecipe::AnnularDrill { diameter, wall_thickness, stroke_depth, .. } => vec![diameter,wall_thickness,stroke_depth],
+         MeasureRecipe::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height } => vec![kerf, blade_width, minimum_radius, throat_depth, max_cut_height],
+         MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => vec![die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length],
+Index: ✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧪️tests/🔬️unit/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧪️tests/🔬️unit/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧪️tests/🔬️unit/🦀️.rs
+@@ -19,8 +19,9 @@
+         MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => vec![gap, length, max_thickness, rake],
+         MeasureRecipe::SpotWeld {electrode_radius,nugget_radius,lower_penetration,upper_penetration,stroke,max_stack,throat_reach} => vec![electrode_radius,nugget_radius,lower_penetration,upper_penetration,stroke,max_stack,throat_reach],
+         MeasureRecipe::BlindRivet {shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius} => vec![shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius],
+         MeasureRecipe::TwistDrill {radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance,..} => vec![radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance],
++        MeasureRecipe::DadoCut {radius,width,exposure,remaining_web,travel} => vec![radius,width,exposure,remaining_web,travel],
+         MeasureRecipe::ThroughProfile { kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length,.. } => vec![kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length],
+         MeasureRecipe::AnnularDrill { diameter, wall_thickness, stroke_depth, .. } => vec![diameter,wall_thickness,stroke_depth],
+         MeasureRecipe::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height } => vec![kerf, blade_width, minimum_radius, throat_depth, max_cut_height],
+         MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => vec![die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length],
+Index: ✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧪️tests/🔬️unit/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧪️tests/🔬️unit/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧪️tests/🔬️unit/🦀️.rs
+@@ -19,8 +19,9 @@
+         MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => vec![gap, length, max_thickness, rake],
+         MeasureRecipe::SpotWeld {electrode_radius,nugget_radius,lower_penetration,upper_penetration,stroke,max_stack,throat_reach} => vec![electrode_radius,nugget_radius,lower_penetration,upper_penetration,stroke,max_stack,throat_reach],
+         MeasureRecipe::BlindRivet {shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius} => vec![shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius],
+         MeasureRecipe::TwistDrill {radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance,..} => vec![radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance],
++        MeasureRecipe::DadoCut {radius,width,exposure,remaining_web,travel} => vec![radius,width,exposure,remaining_web,travel],
+         MeasureRecipe::ThroughProfile { kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length,.. } => vec![kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length],
+         MeasureRecipe::AnnularDrill { diameter, wall_thickness, stroke_depth, .. } => vec![diameter,wall_thickness,stroke_depth],
+         MeasureRecipe::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height } => vec![kerf, blade_width, minimum_radius, throat_depth, max_cut_height],
+         MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => vec![die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length],
+Index: ✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧪️tests/🔬️unit/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧪️tests/🔬️unit/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧪️tests/🔬️unit/🦀️.rs
+@@ -19,8 +19,9 @@
+         MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => vec![gap, length, max_thickness, rake],
+         MeasureRecipe::SpotWeld {electrode_radius,nugget_radius,lower_penetration,upper_penetration,stroke,max_stack,throat_reach} => vec![electrode_radius,nugget_radius,lower_penetration,upper_penetration,stroke,max_stack,throat_reach],
+         MeasureRecipe::BlindRivet {shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius} => vec![shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius],
+         MeasureRecipe::TwistDrill {radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance,..} => vec![radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance],
++        MeasureRecipe::DadoCut {radius,width,exposure,remaining_web,travel} => vec![radius,width,exposure,remaining_web,travel],
+         MeasureRecipe::ThroughProfile { kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length,.. } => vec![kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length],
+         MeasureRecipe::AnnularDrill { diameter, wall_thickness, stroke_depth, .. } => vec![diameter,wall_thickness,stroke_depth],
+         MeasureRecipe::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height } => vec![kerf, blade_width, minimum_radius, throat_depth, max_cut_height],
+         MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => vec![die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length],
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs
+@@ -253,8 +253,9 @@
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::ThroughProfile => "throughProfile",
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::SpotWeld => "spotWeld",
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::BlindRivet => "blindRivet",
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::TwistDrill => "twistDrill",
++            semio_s_artifact_process_process3d_model::snapshot::MeasureKind::DadoCut => "dadoCut",
+         };
+         assert_eq!(step.measure.kind_slug(), expected, "step {} measure matches its capability's recipe kind", step.id);
+     }
+ }
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs
+@@ -64,9 +64,9 @@
+     let tool_ids = scene.steps.iter().filter_map(|step| {
+         let solid = match &step.measure {
+             ProcessMeasure::Cut { tool, .. } => tool,
+             ProcessMeasure::Attach { component, .. } => component,
+-            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } => return None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } => return None,
+         };
+         let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);
+         assert!(loaded.tool_solids.contains(&handle));
+         Some((step.id.clone(), handle.child_id))

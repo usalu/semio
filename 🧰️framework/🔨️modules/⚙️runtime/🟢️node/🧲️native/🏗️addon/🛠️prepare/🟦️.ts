@@ -22,9 +22,10 @@ export function nodeNativeCoreStateV1(ports: NodeNativePortsV1): NodeNativeCoreS
 export function prepareNodeNativeCoreV1(ports: NodeNativePortsV1, toolchain: NodeNativeToolchainV1): NodeNativeCoreStateV1 {
   const state = nodeNativeCoreStateV1(ports);
   if (state.built || state.designated) return state;
-  const missing = toolchain().filter(probe => !probe.found).map(probe => probe.id);
+  const repo = ports.repo();
+  const missing = toolchain().filter(probe => !probe.found && (repo === undefined || probe.id !== "rust")).map(probe => probe.id);
   if (missing.length > 0) throw new RuntimeCapabilityMissingV1("ffi", "node", runtimeMessageV1("nativePrebuildToolchain", { platform: ports.host.platform, arch: ports.host.arch, missing: missing.join(", ") }));
-  const file = ensureNodeNativeAddonV1(ports);
+  const file = ensureNodeNativeAddonV1(repo === undefined ? ports : { ...ports, repo: () => repo });
   return Object.freeze({ built: ports.exists(file), file, designated: false });
 }
 

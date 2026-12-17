@@ -1,0 +1,10 @@
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+const ticket=dirname(fileURLToPath(import.meta.url));
+const lane=resolve(".cache/b/r/m/u/l/qf3ff80/prototype/build");
+const dirs=new Set();for await(const file of new Bun.Glob("**/*.{rmeta,dylib}").scan(lane))dirs.add(dirname(join(lane,file)));
+const unit="4c7dd2c1c7c6c7f1",lib=join(lane,"semio-ui-contract",unit,"out","libsemio_ui_contract-"+unit);
+const rust=join(process.env.HOME,".rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustc");
+const bin=join(ticket,"🗑️generated/layers-layout-probe");
+const args=["--edition=2021",join(ticket,"layers-layout-probe.rs"),"-o",bin,"--extern","semio_ui_contract="+lib+".rmeta","--extern","semio_ui_contract="+lib+".rlib",...[...dirs].flatMap(d=>["-L","dependency="+d])];
+let proc=Bun.spawn([rust,...args],{stdout:"inherit",stderr:"inherit"});if(await proc.exited)process.exit(1);proc=Bun.spawn([bin],{stdout:"inherit",stderr:"inherit"});process.exit(await proc.exited);

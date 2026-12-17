@@ -97,8 +97,9 @@ async function withSite<T>(use: (browser: Browser, base: string) => Promise<T>):
   try {
     if (base === "" && existsSync(join(release, "index.html"))) ({ base, server } = await serve(release));
     expect(base, `no site to measure: build it into ${release} or set TEACHING_ARCHITECTURE_STAFFAGE_URL`).not.toBe("");
-    browser = await (await loadPlaywrightV1(resolve(import.meta.dirname, "../../../../../.."))).chromium.launch({ channel: process.env.TEACHING_ARCHITECTURE_STAFFAGE_BROWSER_CHANNEL ?? "chromium", args: ["--disable-crash-reporter", "--disable-crashpad"] });
-    return await use(browser, base);
+    const launched: Browser = await (await loadPlaywrightV1(resolve(import.meta.dirname, "../../../../../.."))).chromium.launch({ channel: process.env.TEACHING_ARCHITECTURE_STAFFAGE_BROWSER_CHANNEL ?? "chromium", args: ["--disable-crash-reporter", "--disable-crashpad"] });
+    browser = launched;
+    return await use(launched, base);
   } finally {
     await browser?.close();
     server?.close();

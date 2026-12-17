@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Installed Orbital Sand Recipe",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "recipe",
+    "requiredMaterial",
+    "padRadius",
+    "orbitRadius",
+    "abrasionDepth",
+    "minRemaining",
+    "rowPitch",
+    "headRadius",
+    "headHeight",
+    "grit",
+    "grainAngle",
+    "orbitHz",
+    "feedSpeed"
+  ],
+  "properties": {
+    "recipe": {
+      "const": "orbitalSand"
+    },
+    "requiredMaterial": {
+      "const": "timber"
+    },
+    "padRadius": {
+      "type": "string",
+      "minLength": 1
+    },
+    "orbitRadius": {
+      "type": "string",
+      "minLength": 1
+    },
+    "abrasionDepth": {
+      "type": "string",
+      "minLength": 1
+    },
+    "minRemaining": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rowPitch": {
+      "type": "string",
+      "minLength": 1
+    },
+    "headRadius": {
+      "type": "string",
+      "minLength": 1
+    },
+    "headHeight": {
+      "type": "string",
+      "minLength": 1
+    },
+    "grit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "grainAngle": {
+      "type": "string",
+      "minLength": 1
+    },
+    "orbitHz": {
+      "type": "string",
+      "minLength": 1
+    },
+    "feedSpeed": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

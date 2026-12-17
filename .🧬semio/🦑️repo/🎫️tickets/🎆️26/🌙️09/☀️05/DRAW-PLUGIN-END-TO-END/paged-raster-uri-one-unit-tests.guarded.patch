@@ -1,0 +1,30 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🎟️bridge/📄️paged.rs
+@@
+ impl<S:PagedPngRasterSource> Drop for PagedRasterUriWork<S>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"paged raster URI roots require funded close");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.pending)}}}}
++
++#[cfg(test)]
++mod one_unit_tests{
++ use super::*;
++ use semio_framework_2d_retire::{BlockingTurns,EffectTurns};
++ use semio_framework_value::retirement::controlled::ControlledRetirement;
++ use std::sync::Arc;
++ fn grant()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:4096}}
++ fn source()->RasterLease{RasterLease(Arc::new(crate::RasterImage{width:2,height:1,pixels:vec![255,0,0,255,0,0,255,128]}))}
++ fn close(work:&mut PagedRasterUriWork){work.cancel();for _ in 0..100_000{if work.terminal_is_empty(){return}let mut turn=BlockingTurns::new(1<<20);if let RetainedWorkPoll::Complete(result)=turn.turn(grant(),|effect|work.close_step(4096,effect)).unwrap(){result.result.unwrap();}}panic!("PNG URI closure incomplete")}
++ #[test]
++ fn one_unit_transfer_completes_and_retires_output(){
++  let mut work=PagedRasterUriWork::new(source(),1<<20,1<<20).ok().unwrap();
++  for _ in 0..100_000{if work.output_ready(){break}let mut turn=BlockingTurns::new(1);turn.turn(grant(),|effect|work.advance(4096,effect)).unwrap().unwrap();}
++  assert!(work.output_ready());let uri=work.take_output(grant()).result.unwrap().unwrap().0;close(&mut work);
++  let mut owner=ControlledRetirement::retain(uri);for _ in 0..100_000{if owner.terminal_is_empty(){break}let mut turn=BlockingTurns::new(1<<20);if let RetainedWorkPoll::Complete(result)=turn.turn(grant(),|effect|owner.step(4096,effect)).unwrap(){result.result.unwrap();}}assert!(owner.terminal_is_empty());
++ }
++ #[test]
++ fn pending_pages_survive_cancellation_and_uri_refusal(){
++  for maximum_uri in [1<<20,0]{let mut work=PagedRasterUriWork::new(source(),1<<20,maximum_uri).ok().unwrap();
++   for _ in 0..100_000{if work.pending.is_some(){break}let mut turn=BlockingTurns::new(1);turn.turn(grant(),|effect|work.advance(4096,effect)).unwrap().unwrap();}
++   assert!(work.pending.is_some());if maximum_uri==0{let mut turn=BlockingTurns::new(1);assert!(turn.turn(grant(),|effect|work.advance(4096,effect)).unwrap().is_err());assert!(work.pending.is_some());}close(&mut work);
++  }
++ }
++}
+*** End Patch

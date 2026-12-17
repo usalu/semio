@@ -1,5 +1,7 @@
 import {profilePhaseV1} from "../../../../../🏗️build/⏱️profile/🟨️.mjs";
 import {} from "node:fs";
+import {nativeDirectoryHostAvailableBytesV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
+import {boundedLaneGrowthVolumeV1} from "../../../../🦀️cargo/🗃️unit-cache/🧹️gc/🔮️growth/📐️physical-headroom.ts";
 import {nativeStatfsSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
@@ -17,7 +19,6 @@ import {laneMessageV1,unitCacheCapacityBytesV1,unitCacheEnvironmentV1,unitCacheR
 import {laneIncrementalEnvironmentV1,laneIncrementalModeV1,type LanePurposeV1} from "../../../../🦀️cargo/🗃️unit-cache/🧵️lane/🌱️incremental-mode/🟦️.ts";
 import {admitLaneGrowthV1,recordLaneGrowthV1} from "../../../../🦀️cargo/🗃️unit-cache/🧹️gc/🔮️growth/🟦️.ts";
 import {coldLaneForecastV1} from "../../../../🦀️cargo/🗃️unit-cache/🧹️gc/🔮️growth/🟦️forecast.ts";
-import {createHonestMeasureV1} from "../../../../🦀️cargo/🗃️unit-cache/🧹️gc/🏦️headroom/🟦️.ts";
 import {withLaneRetentionV1} from "../../../../🦀️cargo/🗃️unit-cache/🧵️lane/📤️retention/🟦️.ts";
 import {LANE_OWNER_VARIABLE_V1,laneOwnerTextV1} from "../../../../🦀️cargo/🗃️unit-cache/🧵️lane/🔐️ownership/🟦️.ts";
 import {ownProcessIdentityV1} from "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
@@ -66,10 +67,10 @@ async function withCompilerWorkspaceViewV1<T>(input:Readonly<{host:string;store:
  const owner={session:agentSessionAddressV1(session),agent:session.agent.id},options={signal:control.signal,volume:()=>measureVolumeV1(cacheRoot,capacityBytes),report:(kind:Parameters<typeof laneMessageV1>[0],parameters:Readonly<Record<string,string|number>>)=>{process.stderr.write(laneMessageV1(kind,parameters,language)+"\n");}};
  const commitmentBytes=await compilerLaneStoreBytesV1(input.host,store.environment),commitment=commitmentBytes===null?{}:{commitmentBytes};
  const lane=await(product===undefined?acquirePooledLaneV1(cacheRoot,{...request.workspace===undefined?{}:{workspace:request.workspace},crates:request.crates,quotaBytes,...commitment,owner,...request.fresh===true?{fresh:true}:{},...laneIncrementalModeV1(request.purpose)==="off"?{share:true}:{},...flavour===undefined?{}:{flavour}},options):profilePhaseV1("cargo.product.claim",()=>acquireProductLaneV1(cacheRoot,{key:product,...request.workspace===undefined?{}:{workspace:request.workspace},crates:request.crates,quotaBytes,...commitment,owner,...flavour===undefined?{}:{flavour}},{...options,onHeld:input.yieldLane===true?"refuse":"wait"})));
- return withLaneRetentionV1({lane,shared:store.buildDirectory,language,report:line=>{process.stderr.write(line+"\n");}},async()=>{
+ return withLaneRetentionV1({lane,shared:store.buildDirectory,language,report:line=>{process.stderr.write(line+"\n");}},async(registerRecipeTarget)=>{
   for(const path of[lane.paths.target,lane.paths.build])requireNativeStoragePathV1(store.storage.backing.root,path);
-  await admitLaneGrowthV1({root:cacheRoot,lane:lane.paths.id,capacityBytes,incremental:laneIncrementalModeV1(request.purpose),language,report:line=>{process.stderr.write(line+"\n");},measure:createHonestMeasureV1(),raw:measureVolumeV1,signal:control.signal});
-  const view:RepositoryCompilerStoreV1=Object.freeze({...store,buildDirectory:lane.paths.build,environment:Object.freeze({...compilerLaneEnvironmentV1({environment:store.environment,cacheRoot,lane:{id:lane.paths.id,base:lane.paths.base,target:lane.paths.target,build:lane.paths.build},toolchain:store.toolchain.digest,crates:request.crates,unitCache:request.unitCache??true,...request.purpose===undefined?{}:{purpose:request.purpose}}),[LANE_OWNER_VARIABLE_V1]:laneOwnerTextV1({lane:lane.paths.id,...ownProcessIdentityV1()})})});
+  await admitLaneGrowthV1({root:cacheRoot,lane:lane.paths.id,capacityBytes,incremental:laneIncrementalModeV1(request.purpose),language,report:line=>{process.stderr.write(line+"\n");},raw:measureVolumeV1,measure:(root,capacity)=>boundedLaneGrowthVolumeV1(measureVolumeV1(root,capacity),nativeDirectoryHostAvailableBytesV1(root)),signal:control.signal});
+  const view:RepositoryCompilerStoreV1=Object.freeze({...store,buildDirectory:lane.paths.build,registerRecipeTarget,environment:Object.freeze({...compilerLaneEnvironmentV1({environment:store.environment,cacheRoot,lane:{id:lane.paths.id,base:lane.paths.base,target:lane.paths.target,build:lane.paths.build},toolchain:store.toolchain.digest,crates:request.crates,unitCache:request.unitCache??true,...request.purpose===undefined?{}:{purpose:request.purpose}}),[LANE_OWNER_VARIABLE_V1]:laneOwnerTextV1({lane:lane.paths.id,...ownProcessIdentityV1()})})});
   const refusal=view.environment.SEMIO_UNIT_CACHE_REFUSAL;if(refusal&&refusal!==store.environment.SEMIO_UNIT_CACHE_REFUSAL)process.stderr.write(refusal+"\n");
   input.register(view);
   const cold=coldLaneForecastV1(lane.paths.base);let completed=false;try{const result=await body(view,control);checkResourceLeaseControl(control);completed=cold&&!coldLaneForecastV1(lane.paths.base)&&(result===undefined||typeof result!=="number"&&!(typeof result==="object"&&result!==null&&("status" in result||"exitCode" in result)));return result;}finally{recordLaneGrowthV1(cacheRoot,lane.paths.id,Date.now(),completed);}

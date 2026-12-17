@@ -16,23 +16,33 @@ fn inference_refusal(error: semio_plugin_guest_contract::PluginHostError) -> Fau
     Fault { code: code.into(), message: format!("inference refused: {error}") }
 }
 
+/// 🔁️ Runs `turn` until it reports settled, checking `scope` for cancellation before every turn and yielding to the caller's executor after every unsettled one; more than 65536 unsettled turns is a typed budget refusal.
+#[cfg(not(target_arch = "wasm32"))]
+async fn settle_turns(what:&str,scope:Option<&ActivationScope>,mut turn:impl FnMut()->Result<bool,Fault>)->Result<(),Fault>{
+    for _ in 0..65536u32{
+        if let Some(scope)=scope{scope.checkpoint()?}
+        if turn()?{return Ok(())}
+        semio_framework_async::yield_once().await;
+    }
+    Err(PluginArtifactChannel::budget_fault(what))
+}
+
 //#region 🔖️ArtifactChannel
 #[cfg(not(target_arch = "wasm32"))]
 impl PluginArtifactChannel {
-    /// 🔁️ Lends the headless host root one admission turn at a time to `step` until it reports settled; Pending keeps the caller's state and an unchanged outcome over 65536 consecutive turns is a typed refusal; every Pending turn yields to the caller's executor.
-    async fn drive_origin(&mut self,what:&str,mut step:impl FnMut(&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>)->Result<(),Fault>{
+    /// 🔁️ Lends the headless host root one admission turn at a time to `step` until it reports settled; Pending keeps the caller's state and an unchanged outcome over 65536 consecutive turns is a typed refusal; every Pending turn yields to the caller's executor, and a `scope` is checked for cancellation before each turn.
+    async fn drive_origin(&mut self,what:&str,scope:Option<&ActivationScope>,mut step:impl FnMut(&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>)->Result<(),Fault>{
         use semio_plugin_host::{GuestRelayAdmissionCall, GuestRelayWakeDriver};
         if self.inference_origin_driver.is_none() {
             self.inference_origin_driver = Some(GuestRelayWakeDriver::new(self.host_driver_policy, semio_framework_job::default_now_us, Box::new(|| false))
                 .map_err(|error| Self::not_wired(what, error))?);
         }
         let driver = self.inference_origin_driver.as_ref().expect("inference origin driver admitted");
-        for _ in 0..65536u32{
+        settle_turns(what,scope,||{
             let mut settled=false;
-            let turn=driver.dispatch_admission_step(false,|_,cx|GuestRelayAdmissionCall{result:step(cx).map(|done|{settled=done;}),execution:None});
-            match turn{Ok(_) if settled=>return Ok(()),Ok(_)=>semio_framework_async::yield_once().await,Err(error)=>return Err(Self::not_wired(what,format!("{error:?}")))}
-        }
-        Err(Self::budget_fault(what))
+            driver.dispatch_admission_step(false,|_,cx|GuestRelayAdmissionCall{result:step(cx).map(|done|{settled=done;}),execution:None}).map_err(|error|Self::not_wired(what,format!("{error:?}")))?;
+            Ok(settled)
+        }).await
     }
 
     /// 🧠️ Runs the declared router with caller freshness data and a fresh finite native operation source.
@@ -94,19 +104,21 @@ impl PluginArtifactChannel {
         let identity=semio_plugin_host::origin_registry::next_identity();
         let mut origin=None;
         let (runtime,compiled)=(Arc::clone(&self.runtime),self.compiled.clone());
-        self.drive_origin("inference origin registration",|cx|semio_plugin_host::origin_registry::register_step(identity,&runtime,&compiled,&mut origin,cx)).await?;
-        let origin=origin.ok_or_else(||Self::not_wired("inference origin registration","settled without an origin"))?;
+        let opened=self.drive_origin("inference origin registration",Some(activation),|cx|semio_plugin_host::origin_registry::register_step(identity,&runtime,&compiled,&mut origin,cx)).await
+            .and_then(|()|origin.take().ok_or_else(||Self::not_wired("inference origin registration","settled without an origin")));
         let router=semio_plugin_host::ArtifactInferenceRouter::new();
-        let registered = match activation.checkpoint() {
-            Ok(()) => Box::pin(router.register_plugin(&self.plugin_id, &self.descriptor.manifest.dependencies, semio_plugin_host::PluginRegistration { actor, origin }, &roster_bytes)).await.map_err(|error| Self::not_wired("inference route registration", error)),
-            Err(fault) => Err(fault),
-        };
-        let result=match registered{
-            Ok(())=>Box::pin(router.infer(&request_bytes,&drivers)).await.map_err(inference_refusal),
+        let result=match opened{
+            Ok(origin)=>match activation.checkpoint(){
+                Ok(())=>match Box::pin(router.register_plugin(&self.plugin_id, &self.descriptor.manifest.dependencies, semio_plugin_host::PluginRegistration { actor, origin }, &roster_bytes)).await{
+                    Ok(())=>Box::pin(router.infer(&request_bytes,&drivers)).await.map_err(inference_refusal),
+                    Err(error)=>Err(Self::not_wired("inference route registration", error)),
+                },
+                Err(fault)=>Err(fault),
+            },
             Err(fault)=>Err(fault),
         };
         drop(router);
-        let closed=self.drive_origin("inference origin retirement",|cx|semio_plugin_host::origin_registry::close_step(identity,&runtime,&compiled,cx)).await;
+        let closed=self.drive_origin("inference origin retirement",None,|cx|semio_plugin_host::origin_registry::close_step(identity,&runtime,&compiled,cx)).await;
         if closed.is_ok() { self.close_inference_origin_source(); }
         let result_bytes=match(result,closed){(Ok(bytes),Ok(()))=>bytes,(Err(fault),Ok(()))=>return Err(fault),(Ok(_),Err(fault))=>return Err(fault),(Err(fault),Err(close))=>return Err(Fault{code:"app.command.rejected".into(),message:format!("{}; cleanup: {}",fault.message,close.message)})};
         let result_text = std::str::from_utf8(&result_bytes).map_err(|error| Self::not_wired("decoding the inference result", error))?;

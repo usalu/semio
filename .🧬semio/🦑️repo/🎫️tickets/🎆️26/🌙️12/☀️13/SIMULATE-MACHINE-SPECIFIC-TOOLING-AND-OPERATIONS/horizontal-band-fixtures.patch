@@ -1,0 +1,75 @@
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json
+@@ -151,9 +151,11 @@
+     "process3_measure_move_member": 11,
+     "process3_measure_dado_cut": 26,
+     "process3_recipe_dado_cut": 7,
+     "process3_measure_plunge_groove": 35,
+-    "process3_recipe_plunge_groove": 7
++    "process3_recipe_plunge_groove": 7,
++    "process3_measure_horizontal_band_crosscut": 26,
++    "process3_recipe_horizontal_band_crosscut": 9
+   },
+   "operandVariants": [
+     "stock",
+     "parameter",
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🚦️public/🔣️.json
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🚦️public/🔣️.json
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🚦️public/🔣️.json
+@@ -9,9 +9,9 @@
+     "text"
+   ],
+   "applicationId": 1397576526,
+   "userVersion": 1,
+-  "domainTables": 71,
++  "domainTables": 73,
+   "domainRows": 368,
+   "metadataRows": 1,
+   "routeHops": 1,
+   "fidelity": "exact",
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🚦️public/🟦️.ts
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🚦️public/🟦️.ts
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🚦️public/🟦️.ts
+@@ -10,9 +10,9 @@
+ import { importSqliteDatabase } from "@semio-tech/framework/io/sqlite-snapshot";
+ 
+ test("Process3d declared public I/O has one closed 3d parent contract", () => {
+   
+-  expect(fixture).toEqual({"dialect":{"artifactKind":"s.process.process3d","standard":"1","subset":"*"},"encodings":["binary","text"],"applicationId":1397576526,"userVersion":1,"domainTables":71,"domainRows":368,"metadataRows":1,"routeHops":1,"fidelity":"exact","exportPhases":["DecodeNative","ProjectSnapshot","WritePages"],"importPhases":["ReadPages","ReconstructSnapshot","EncodeNative"],"independentEdit":{"table":"process3_stock_payload","column":"label","value":"independent public payload 文🌠"},"metadataColumns":["id","artifact_kind","standard","subset","schema_version","native_encoding"],"retirement":"explicit"});
++  expect(fixture).toEqual({"dialect":{"artifactKind":"s.process.process3d","standard":"1","subset":"*"},"encodings":["binary","text"],"applicationId":1397576526,"userVersion":1,"domainTables":73,"domainRows":368,"metadataRows":1,"routeHops":1,"fidelity":"exact","exportPhases":["DecodeNative","ProjectSnapshot","WritePages"],"importPhases":["ReadPages","ReconstructSnapshot","EncodeNative"],"independentEdit":{"table":"process3_stock_payload","column":"label","value":"independent public payload 文🌠"},"metadataColumns":["id","artifact_kind","standard","subset","schema_version","native_encoding"],"retirement":"explicit"});
+   
+   
+   expect(fixture.dialect).toEqual(corpus.dialect);
+   expect(fixture.metadataColumns).toEqual(["id", "artifact_kind", "standard", "subset", "schema_version", "native_encoding"]);
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
+@@ -361,9 +361,9 @@
+             };
+             let mut exported = None;
+             assert!(original_owners::with_decoding(|native_owner|(capability.export)(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA, &dialect, &input, &mut exported, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).result.is_ok(), "native export turn");
+             let database = exported.expect("export output").unwrap().value;
+-            assert_eq!(database.tables.len(), 71);
++            assert_eq!(database.tables.len(), 73);
+             assert_eq!(database.table("process3_document").unwrap().single_row().unwrap().text(1).unwrap(), expected.stock_id);
+             assert_eq!(database.table("process3_stock_payload").unwrap().single_row().unwrap().text(2).unwrap(), expected.stock_payload.id);
+             let mut imported = None;
+             assert!(original_owners::with_encoding(|native_owner|(capability.import)(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA, &dialect, &mut Some(database), encoding, &mut imported, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).result.is_ok(), "native import turn");
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
+@@ -251,4 +251,8 @@
+ test("Process3d SQLite preserves stopped groove 3D endpoints without pose",async()=>{
+  const word=(v:number)=>{const d=new DataView(new ArrayBuffer(8));d.setFloat64(0,v);return{bits:d.getBigUint64(0)}};const expected=full("0000000000000000");const op=grooveFixture.tool,c=grooveFixture.tests[0]!;expected.stockPayload.material="timber";expected.workshop.machines[0]!.capabilities[0]!.recipe={recipe:"plungeGroove",radius:"radius",kerf:"kerf",depth:"depth",minWeb:"minWeb",travel:"travel"};expected.stepPayloads.push({id:"groove",input:"stock",label:"Groove",enabled:true,origin:undefined,measure:{measure:"plungeGroove",radius:word(op.radius),kerf:word(op.kerf),depth:word(op.depth),minWeb:word(op.minWeb),travel:word(op.travel),start:[word(c.start[0]!),word(c.start[1]!),word(c.start[2]!)],end:[word(c.end[0]!),word(c.end[1]!),word(c.end[2]!) ]}});
+  const database=await snapshotSqlite0.process3dSnapshotToSqliteDatabase(expected);expect(await snapshotSqlite0.process3dSnapshotFromSqliteDatabase(database)).toEqual(expected);const sqlite=Database.deserialize(await exportSqliteDatabase(database),{safeIntegers:true});expect(sqlite.query("SELECT start_z_ieee754_bits,end_z_ieee754_bits FROM process3_measure_plunge_groove").get()).toEqual({start_z_ieee754_bits:BigInt.asIntN(64,word(c.start[2]!).bits),end_z_ieee754_bits:BigInt.asIntN(64,word(c.end[2]!).bits)});expect(sqlite.query("SELECT count(*) AS n FROM process3_measure_pose WHERE measure_id=(SELECT id FROM process3_measure WHERE variant=?)").get("plungeGroove")).toEqual({n:0n});expect(sqlite.query("PRAGMA foreign_key_check").all()).toEqual([]);sqlite.close();const altered=structuredClone(expected),last=altered.stepPayloads.at(-1)!.measure;if(last.measure!=="plungeGroove")throw Error("expected groove");last.end[2]=word(c.end[2]!+0.001);const other=await snapshotSqlite0.process3dSnapshotToSqliteDatabase(altered);expect(await snapshotSqlite0.process3dSnapshotFromSqliteDatabase(other)).toEqual(altered);
+ });
++
++test("Process3d SQLite preserves horizontal band crosscut station and settings",async()=>{
++ const word=(v:number)=>{const d=new DataView(new ArrayBuffer(8));d.setFloat64(0,v);return{bits:d.getBigUint64(0)}};const expected=full("0000000000000000");const op={kerf:0.002,bladeWidth:0.013,throatDepth:0.1,maxCutHeight:0.06,minimumClampLength:0.08,minimumOffcutLength:0.04,approachClearance:0.01,station:0.25};expected.stockPayload.material="mildSteel";expected.workshop.machines[0]!.capabilities[0]!.recipe={recipe:"horizontalBandCrosscut",kerf:"kerf",bladeWidth:"bladeWidth",throatDepth:"throatDepth",maxCutHeight:"maxCutHeight",minimumClampLength:"minimumClampLength",minimumOffcutLength:"minimumOffcutLength",approachClearance:"approachClearance"};expected.stepPayloads.push({id:"band",input:"stock",label:"Band",enabled:true,origin:undefined,measure:{measure:"horizontalBandCrosscut",kerf:word(op.kerf),bladeWidth:word(op.bladeWidth),throatDepth:word(op.throatDepth),maxCutHeight:word(op.maxCutHeight),minimumClampLength:word(op.minimumClampLength),minimumOffcutLength:word(op.minimumOffcutLength),approachClearance:word(op.approachClearance),station:word(op.station)}});const database=await snapshotSqlite0.process3dSnapshotToSqliteDatabase(expected);expect(await snapshotSqlite0.process3dSnapshotFromSqliteDatabase(database)).toEqual(expected);const sqlite=Database.deserialize(await exportSqliteDatabase(database),{safeIntegers:true});expect(sqlite.query("SELECT station_ieee754_bits FROM process3_measure_horizontal_band_crosscut").get()).toEqual({station_ieee754_bits:BigInt.asIntN(64,word(op.station).bits)});expect(sqlite.query("SELECT count(*) AS n FROM process3_measure_pose WHERE measure_id=(SELECT id FROM process3_measure WHERE variant=?)").get("horizontalBandCrosscut")).toEqual({n:0n});expect(sqlite.query("PRAGMA foreign_key_check").all()).toEqual([]);sqlite.close();
++});

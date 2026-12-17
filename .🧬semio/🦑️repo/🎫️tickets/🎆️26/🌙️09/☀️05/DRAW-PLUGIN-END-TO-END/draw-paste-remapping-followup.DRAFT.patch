@@ -1,0 +1,10 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🟦️.tsx
+@@ -166,6 +166,7 @@
+             const reserved = reservedShellChordsV1(SHELL_KEYBINDINGS, uiKeybindingOverrides);
+             const binding = app.keybindings.find(({ action, keys }) => action.action !== SET_ACTIVE_TOOL_ACTION_ID && effectiveChordsV1(keys, action.action, uiKeybindingOverrides).some((chord) => !reserved.has(chord) && keyboardEventMatchesChord(event, chord)));
+             if (binding?.action.action === "paste") return;
++            if (Object.hasOwn(uiKeybindingOverrides, "paste") && app.keybindings.some(({ action }) => action.action === "paste")) continue;
+           }
+         }
+         event.preventDefault();

@@ -10,18 +10,24 @@
     "entryKeyCharacters": {"const": 16},
     "doorRole": {"const": "--semio-role=door"},
     "rootVariable": {"const": "SEMIO_SEALED_WORKSPACE_ROOT"},
+    "pinVariable": {"const": "SEMIO_SEALED_PARTITION_PIN"},
     "unavailableExit": {"const": 75},
+    "rescuePackages": {"const": ["@iarna/toml"]},
+    "downloadsDirectory": {"const": ".cache/b/t/m/downloads"},
+    "rescueVersionSuffix": {"const": "@@@1"},
     "texts": {
       "const": {
         "en": {
           "using": "The live build tool cannot load ({reason}); starting the stored generation {digest} ({rank}).",
           "none": "The live build tool cannot load ({reason}) and no stored generation is intact; fix the error and run the command again.",
+          "refused": "The live build tool cannot load ({reason}). This command requires its admitted generation.",
           "current": "current",
           "previous": "previous {index}"
         },
         "de": {
-          "using": "Das Build-Werkzeug des Arbeitsbaums lädt nicht ({reason}); die gespeicherte Generation {digest} ({rank}) startet.",
+          "using": "Das Build-Werkzeug des Arbeitsbaums lädt nicht ({reason}). Gespeicherte Generation {digest} ({rank}) startet.",
           "none": "Das Build-Werkzeug des Arbeitsbaums lädt nicht ({reason}) und keine gespeicherte Generation ist intakt; den Fehler beheben und den Befehl erneut ausführen.",
+          "refused": "Das Build-Werkzeug des Arbeitsbaums lädt nicht ({reason}). Dieser Befehl benötigt seine zugelassene Generation.",
           "current": "aktuell",
           "previous": "vorherige {index}"
         }

@@ -193,6 +193,24 @@ where
     pub fn drive_initializer(&mut self,cx:&mut semio_framework_job::StepContext<'_>, grant: RetainedCloneGrant) -> Result<PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
         if self.state!=ActiveArtifactStoreReplacementState::Initializing{return Ok(PluginLifecycleStep::AwaitingInput{reason:"store initializer awaits its actual replacement stage"});}
         if grant.maximum_items==0||grant.maximum_depth==0{return Ok(PluginLifecycleStep::Progress(Default::default()));}
+        if !self.outcome_pending && !self.resume_pending && self.terminal_target.is_none() && self.session.as_ref().is_some_and(|session| session.poll() == semio_framework_job_worker::WorkerJobPoll::CheckedOut) {
+            let demand = self.initializer_close_handoff_demand();
+            if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) {
+                return Ok(PluginLifecycleStep::Progress(Default::default()));
+            }
+            let session = self.session.as_mut().expect("checked-out initializer retains its session");
+            if let Some((issued, progress)) = session.checked_out_retained_step_receipt() {
+                if !progress.fits(*issued) {
+                    return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("artifact-store.initializer-receipt"), "store initializer original receipt exceeded its received turn").into());
+                }
+                session.take_checked_out_retained_step_receipt().expect("validated original initializer receipt remains owned");
+            }
+            let session = self.session.as_ref().expect("checked-out initializer retains its session");
+            let message = session.checked_out_failure().map_or(b"initializer-outcome-interrupted".as_slice(), |failure| failure.primary.message().as_bytes());
+            self.refusal.get_or_insert(ArtifactStoreReplacementRefusal::InitializerFailed(ArtifactStoreRefusalCode::from_page(message)));
+            self.terminal_target = Some(ActiveArtifactStoreReplacementState::RetiringRejectedMembers);
+            return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }));
+        }
         let business_cancelled=self.cancelled();
         if let Some(rejected)=self.session_rejected.as_mut(){
             if rejected.terminal_is_empty(){
@@ -294,6 +312,12 @@ where
         }
         if let Some(target)=self.terminal_target{
             let session=self.session.as_mut().ok_or_else(||plugin_sdk_fault("store initializer terminal target lost its original session"))?;
+            if let Some((issued, progress)) = session.checked_out_retained_step_receipt() {
+                if !progress.fits(*issued) {
+                    return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("artifact-store.initializer-receipt"), "store initializer original receipt exceeded its received turn").into());
+                }
+                session.take_checked_out_retained_step_receipt().expect("validated original initializer receipt remains owned");
+            }
             if session.terminal_is_empty(){
                 let bytes=size_of_val(session);if grant.maximum_copy_bytes<bytes{return Ok(PluginLifecycleStep::Progress(Default::default()));}
                 drop(self.session.take());self.terminal_target=None;self.state=target;
@@ -324,10 +348,11 @@ where
         if !matches!(polled, Ok(semio_framework_job_worker::WorkerJobPoll::Idle)) { self.worker_idle_since_us = None; }
         match polled {
             Ok(semio_framework_job_worker::WorkerJobPoll::Outcome | semio_framework_job_worker::WorkerJobPoll::Terminal) => {
-                let Some((issued, progress)) = session.take_checked_out_retained_step_receipt() else { return Ok(PluginLifecycleStep::Blocked { reason: "store initializer original receipt awaits its sole recipient" }) };
-                if !progress.fits(issued) || !progress.fits(grant) {
-                    return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("artifact-store.initializer-receipt"), "store initializer original receipt exceeded its received turn").with_retained_progress(progress).into());
+                let Some((issued, progress)) = session.checked_out_retained_step_receipt() else { return Ok(PluginLifecycleStep::Blocked { reason: "store initializer original receipt awaits its sole recipient" }) };
+                if !progress.fits(*issued) || !progress.fits(grant) {
+                    return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("artifact-store.initializer-receipt"), "store initializer original receipt exceeded its received turn").with_retained_progress(*progress).into());
                 }
+                session.take_checked_out_retained_step_receipt().expect("validated original initializer receipt remains owned");
                 self.outcome_terminal = match session.checked_out_outcome() {
                     Ok(Some(semio_framework_job::JobOutcomeView::Complete { .. })) => Some(StoreInitializerOutcome::Candidate),
                     Ok(Some(semio_framework_job::JobOutcomeView::Cancelled { .. })) => Some(StoreInitializerOutcome::Failed(ArtifactStoreRefusalCode::from_page(b"initializer-cancelled"))),

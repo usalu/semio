@@ -1,0 +1,26 @@
+[package]
+name = "clipboard-native-candidate-gate"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[lib]
+path = "../clipboard-native-candidate-gate.rs"
+
+[dependencies]
+semio-framework-value = { path = "../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-model = { path = "../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-mutations = { path = "../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-retained-store = { path = "../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧳️retained-store/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-worksheet-edit = { path = "../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🪡️worksheet-edit/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xml = { path = "../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/📦️packages/🦀️rust" }
+
+semio-framework-value-edit = { path = "../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔺️edit/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = "=1.0.149"
+
+semio-framework-value-clone-source-testing = { path = "../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
+semio-framework-value-testing-effect-bank = { path = "../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/📥️admission/🎟️effect/📦️packages/🦀️rust" }
+semio-framework-value-testing-allocator = { path = "../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }

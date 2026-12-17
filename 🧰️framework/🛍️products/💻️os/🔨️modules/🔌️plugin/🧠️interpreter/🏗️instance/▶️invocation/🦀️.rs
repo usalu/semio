@@ -33,6 +33,15 @@ use semio_framework_value::RetirementDemand;
 use std::time::{Duration,Instant};
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum CoreOriginalInvocationStatus{Pending,Complete,Host,Cancelled,Deadline}
+/// 📊️ Counts actual interpreter slice exits and their executed instructions.
+#[derive(Clone,Copy,Debug,Default)]
+pub struct SliceExits { pub host:(u64,u64), pub pending:(u64,u64), pub other:(u64,u64), pub error:(u64,u64) }
+thread_local! { static SLICE_EXITS: std::cell::Cell<SliceExits> = std::cell::Cell::new(SliceExits::default()); }
+/// 🧹️ Clears the current thread’s slice observations.
+pub fn reset_slice_exits(){SLICE_EXITS.with(|exits|exits.set(SliceExits::default()))}
+/// 📊️ Reads the current thread’s slice observations.
+pub fn slice_exits()->SliceExits{SLICE_EXITS.with(std::cell::Cell::get)}
+fn record_slice(result:&Result<CoreOriginalInvocationStatus,OriginalTurnFailure>,fuel:u64){SLICE_EXITS.with(|exits|{let mut counts=exits.get();let slot=match result{Ok(CoreOriginalInvocationStatus::Host)=>&mut counts.host,Ok(CoreOriginalInvocationStatus::Pending)=>&mut counts.pending,Ok(_)=>&mut counts.other,Err(_)=>&mut counts.error};slot.0=slot.0.saturating_add(1);slot.1=slot.1.saturating_add(fuel);exits.set(counts)})}
 pub struct CoreOriginalInvocationCall{pub result:Result<CoreOriginalInvocationStatus,OriginalTurnFailure>,pub execution:OriginalGuestExecutionReceipt}
 pub(super) fn retirement_export(module:&CoreModule,function:u32)->bool{
  let mut allowed=false;
@@ -157,6 +166,7 @@ impl CoreInstanceOpening{
   }
   #[cfg(test)]
   if let Some(trace)=trace{trace.finish(cx,used,matches!(&result,Ok(CoreOriginalInvocationStatus::Pending)));}
+  record_slice(&result,used);
   Ok(CoreOriginalInvocationCall{result,execution:OriginalGuestExecutionReceipt{budget:execution,spent_fuel:Some(used),submitted:true}})
  }
  pub fn close_invocation_step(&mut self,module:&Arc<CoreModule>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{let _ledger=self.ledger_scope();

@@ -1,0 +1,44 @@
+{
+  "name": "DocumentArchiveBlobRoster",
+  "wire": "SBR1",
+  "endian": "big",
+  "receipt": {
+    "frame": "Media",
+    "port": "semio.document-archive.blob-roster",
+    "descriptorBytes": 0,
+    "correlation": "ReadDocumentArchive.seq"
+  },
+  "header": [
+    {
+      "name": "magic",
+      "type": "ascii",
+      "bytes": 4
+    },
+    {
+      "name": "count",
+      "type": "u16",
+      "maximum": 1024
+    }
+  ],
+  "entry": [
+    {
+      "name": "root",
+      "type": "blake3",
+      "bytes": 32
+    },
+    {
+      "name": "size",
+      "type": "u32",
+      "maximum": 268435456
+    },
+    {
+      "name": "pages",
+      "type": "u16",
+      "minimum": 1,
+      "maximum": 4100
+    }
+  ],
+  "order": "first-occurrence",
+  "duplicateRoots": "refuse",
+  "trailingBytes": "refuse"
+}

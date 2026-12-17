@@ -1,0 +1,31 @@
+{
+  "contract": "semio.original-stock-slot-transfer/v1",
+  "steps": [
+    "scope-held",
+    "denied",
+    "slot-owned",
+    "owner-transfer-denied",
+    "owner-transferred",
+    "scope-reentry-denied",
+    "scope-reentered",
+    "scope-release-denied",
+    "scope-release-observed",
+    "scope-returned",
+    "return-denied",
+    "recipient-owned",
+    "release-settled",
+    "slot-closed"
+  ],
+  "releaseThresholds": [
+    {
+      "held": 8,
+      "required": 8,
+      "admit": true
+    },
+    {
+      "held": 8,
+      "required": 9,
+      "admit": false
+    }
+  ]
+}

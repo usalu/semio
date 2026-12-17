@@ -1,0 +1,28 @@
+{
+ "original": "semio-s-artifact-norm-din16798-mut-zones",
+ "originalDir": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗺️zones/📦️packages/🦀️rust",
+ "created": [
+  {
+   "name": "semio-s-artifact-norm-din16798-mut-zones-evidence",
+   "dir": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗺️zones-evidence/📦️packages/🦀️rust"
+  }
+ ],
+ "inserts": [
+  {
+   "file": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/Cargo.toml",
+   "anchor": "    \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗺️zones-more/📦️packages/🦀️rust\",",
+   "lines": [
+    "    \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗺️zones-evidence/📦️packages/🦀️rust\","
+   ]
+  },
+  {
+   "file": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/Cargo.toml",
+   "anchor": "path = \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗺️zones-more/📦️packages/🦀️rust\"",
+   "lines": [
+    "",
+    "[workspace.dependencies.semio-s-artifact-norm-din16798-mut-zones-evidence]",
+    "path = \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗺️zones-evidence/📦️packages/🦀️rust\""
+   ]
+  }
+ ]
+}

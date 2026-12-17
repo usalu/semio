@@ -110,10 +110,9 @@ export function meshEntryVerifyV1(entry,publicKey){
  try{return verify(null,Buffer.from(meshEntryBodyV1(entry)),createPublicKey({key:Buffer.from(publicKey,"base64url"),format:"der",type:"spki"}),Buffer.from(entry.signature,"base64url"));}catch{return false;}
 }
 
-/** 🛂️ Whether a roster entry may be used at `nowMs`: a bad signature never; no signature only before `signature.requiredFromMs`. `facts` is `{signed,verified}`. */
-export function meshEntryAdmittedV1(facts,nowMs,policy){
- if(facts.signed)return facts.verified;
- return nowMs<policy.signature.requiredFromMs;
+/** 🛂️ Whether a roster entry may be used: only a signed entry whose signature verified; an unsigned or forged entry never. `facts` is `{signed,verified}`. */
+export function meshEntryAdmittedV1(facts){
+ return facts.signed===true&&facts.verified===true;
 }
 
 /** 🩹️ The paths of `wanted` (the import closure of the installed gate) that `present` (the existing paths of the mesh directory) lacks, in order. */

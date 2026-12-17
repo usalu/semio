@@ -1,0 +1,15 @@
+{
+  "schema": "semio.blob-closure/v1",
+  "magic": "SEMIOBP1",
+  "byteOrder": "big",
+  "maxRoots": 1024,
+  "maxBlobBytes": 268435456,
+  "pageBytes": 65536,
+  "pageHeaderBytes": 56,
+  "layout": [
+    "magic:8",
+    "rootCount:u32",
+    "repeat(rootCount){size:u64,pages:u32,rootBlake3Hex:64,repeat(pages){length:u32,page:length}}"
+  ],
+  "pageSchema": "semio.blob-page/v1"
+}

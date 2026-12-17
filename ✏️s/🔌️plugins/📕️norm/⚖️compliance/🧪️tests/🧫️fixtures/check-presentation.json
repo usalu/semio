@@ -1,0 +1,42 @@
+[
+  {
+    "name": "evidence-only pass",
+    "evidenceOnly": true,
+    "status": "Pass",
+    "computed": 0,
+    "limit": 0,
+    "visible": false
+  },
+  {
+    "name": "evidence-only failure",
+    "evidenceOnly": true,
+    "status": "Fail",
+    "computed": 0,
+    "limit": 0,
+    "visible": false
+  },
+  {
+    "name": "evidence-only unverified",
+    "evidenceOnly": true,
+    "status": "UnverifiedBasis",
+    "computed": 0,
+    "limit": 0,
+    "visible": false
+  },
+  {
+    "name": "calculated zero demand",
+    "evidenceOnly": false,
+    "status": "Pass",
+    "computed": 0,
+    "limit": 100,
+    "visible": true
+  },
+  {
+    "name": "calculated failure",
+    "evidenceOnly": false,
+    "status": "Fail",
+    "computed": 120,
+    "limit": 100,
+    "visible": true
+  }
+]

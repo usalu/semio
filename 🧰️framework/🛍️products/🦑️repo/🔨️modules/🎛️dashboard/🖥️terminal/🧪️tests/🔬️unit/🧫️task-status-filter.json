@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "sessions": [
+    {
+      "id": "compile-active",
+      "status": "running",
+      "worker": "alpha"
+    },
+    {
+      "id": "compile-done",
+      "status": "exited",
+      "worker": "alpha"
+    },
+    {
+      "id": "compile-failed",
+      "status": "failed",
+      "worker": "beta"
+    },
+    {
+      "id": "serve-ready",
+      "status": "running",
+      "ready": true
+    },
+    {
+      "id": "compile-timed-out",
+      "status": "timed_out"
+    },
+    {
+      "id": "failed-in-name",
+      "status": "pending"
+    }
+  ],
+  "jobs": [
+    {
+      "id": "agent-active",
+      "status": "running"
+    },
+    {
+      "id": "agent-stale",
+      "status": "running",
+      "stale": true
+    },
+    {
+      "id": "agent-failed-start",
+      "status": "failed_to_start"
+    },
+    {
+      "id": "agent-done",
+      "status": "finished"
+    }
+  ],
+  "queries": [
+    {
+      "text": "STATUS=RUNNING",
+      "ids": [
+        "agent-active",
+        "compile-active"
+      ]
+    },
+    {
+      "text": "status=ready",
+      "ids": [
+        "serve-ready"
+      ]
+    },
+    {
+      "text": "status=failed",
+      "ids": [
+        "compile-failed"
+      ]
+    },
+    {
+      "text": "status=failed_to_start",
+      "ids": [
+        "agent-failed-start"
+      ]
+    },
+    {
+      "text": "status=unobserved",
+      "ids": [
+        "agent-stale"
+      ]
+    },
+    {
+      "text": "status=finished",
+      "ids": [
+        "agent-done"
+      ]
+    },
+    {
+      "text": "status=timed_out",
+      "ids": [
+        "compile-timed-out"
+      ]
+    },
+    {
+      "text": "status=running worker=ALPHA compile",
+      "ids": [
+        "compile-active"
+      ]
+    },
+    {
+      "text": "worker=alpha status=exited",
+      "ids": [
+        "compile-done"
+      ]
+    },
+    {
+      "text": "status=running status=pending",
+      "ids": []
+    },
+    {
+      "text": "status=fail",
+      "ids": []
+    },
+    {
+      "text": "status=",
+      "ids": []
+    },
+    {
+      "text": "failed-in-name status=pending",
+      "ids": [
+        "failed-in-name"
+      ]
+    }
+  ]
+}

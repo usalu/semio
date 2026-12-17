@@ -842,9 +842,13 @@
           {"command": "cargo", "argumentsPrefix": ["--version"], "operation": "tool-query", "kind": "script", "lightExempt": true},
           {"command": "cargo", "argumentsPrefix": ["-V"], "operation": "tool-query", "kind": "script", "lightExempt": true},
           {"command": "cargo", "argumentsPrefix": ["-vV"], "operation": "tool-query", "kind": "script", "lightExempt": true},
-          {"command": "rustc", "argumentsPrefix": ["--version"], "operation": "tool-query", "kind": "script", "lightExempt": true},
-          {"command": "rustc", "argumentsPrefix": ["-V"], "operation": "tool-query", "kind": "script", "lightExempt": true},
-          {"command": "rustc", "argumentsPrefix": ["-vV"], "operation": "tool-query", "kind": "script", "lightExempt": true},
+          {"command": "rustc", "argumentsPrefix": ["--version"], "exactArguments": true, "operation": "tool-query", "kind": "script", "lightExempt": true},
+          {"command": "rustc", "argumentsPrefix": ["-V"], "exactArguments": true, "operation": "tool-query", "kind": "script", "lightExempt": true},
+          {"command": "rustc", "argumentsPrefix": ["-vV"], "exactArguments": true, "operation": "tool-query", "kind": "script", "lightExempt": true},
+          {"command": "rustc", "argumentsPrefix": ["--print", "sysroot"], "exactArguments": true, "operation": "tool-query", "kind": "script", "lightExempt": true},
+          {"command": "rustc", "argumentsPrefix": ["--print=sysroot"], "exactArguments": true, "operation": "tool-query", "kind": "script", "lightExempt": true},
+          {"command": "rustc", "argumentsPrefix": ["--print", "target-libdir"], "exactArguments": true, "operation": "tool-query", "kind": "script", "lightExempt": true},
+          {"command": "rustc", "argumentsPrefix": ["--print=target-libdir"], "exactArguments": true, "operation": "tool-query", "kind": "script", "lightExempt": true},
           {"command": "rustdoc", "argumentsPrefix": ["--version"], "operation": "tool-query", "kind": "script", "lightExempt": true},
           {"command": "rustdoc", "argumentsPrefix": ["-V"], "operation": "tool-query", "kind": "script", "lightExempt": true},
           {"command": "rustdoc", "argumentsPrefix": ["-vV"], "operation": "tool-query", "kind": "script", "lightExempt": true},
@@ -938,7 +942,10 @@
         "set": {}
       },
       "capacity": {
-        "mode": "none"
+        "mode": "none",
+        "rules": [
+          {"command": "rustup", "argumentsPrefix": ["which", "rustc"], "exactArguments": true, "operation": "tool-query", "kind": "script", "lightExempt": true}
+        ]
       },
       "probe": {
         "arguments": [
@@ -2372,127 +2379,6 @@
       }
     },
     {
-      "id": "hdiutil",
-      "kind": "disk-image",
-      "summary": {
-        "en": "macOS disk image tool for the build store images.",
-        "de": "macOS-Disk-Image-Werkzeug für die Build-Store-Images."
-      },
-      "capabilities": [
-        "image-create",
-        "image-attach",
-        "image-detach"
-      ],
-      "commands": [
-        "hdiutil"
-      ],
-      "platforms": [
-        "darwin"
-      ],
-      "pin": {
-        "state": "system"
-      },
-      "provision": {
-        "kind": "system",
-        "command": "repo tools verify",
-        "hints": {
-          "darwin": "Included with macOS."
-        }
-      },
-      "locate": [
-        {
-          "kind": "environment",
-          "name": "SEMIO_TOOL_HDIUTIL"
-        },
-        {
-          "kind": "path",
-          "directories": [
-            "/usr/bin"
-          ]
-        }
-      ],
-      "adapter": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🟦️.ts",
-      "adapterScope": [
-        "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/**",
-        "🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/**"
-      ],
-      "allowedCallers": [
-        "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/**",
-        "🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/**",
-        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🏗️bazel/**",
-        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/**"
-      ],
-      "environment": {
-        "mode": "allowlist",
-        "pass": [],
-        "deny": [],
-        "set": {}
-      },
-      "capacity": {
-        "mode": "none"
-      }
-    },
-    {
-      "id": "diskutil",
-      "kind": "disk-image",
-      "summary": {
-        "en": "macOS disk utility whose image verbs attach the build store images through the UNMAP-capable stack, so blocks freed inside return to the host.",
-        "de": "macOS-Datenträgerprogramm, dessen Image-Verben die Build-Store-Images über den UNMAP-fähigen Stapel anhängen, sodass innen freigegebene Blöcke an den Host zurückgehen."
-      },
-      "capabilities": [
-        "image-attach",
-        "image-reclaim"
-      ],
-      "commands": [
-        "diskutil"
-      ],
-      "platforms": [
-        "darwin"
-      ],
-      "pin": {
-        "state": "system"
-      },
-      "provision": {
-        "kind": "system",
-        "command": "repo tools verify",
-        "hints": {
-          "darwin": "Included with macOS."
-        }
-      },
-      "locate": [
-        {
-          "kind": "environment",
-          "name": "SEMIO_TOOL_DISKUTIL"
-        },
-        {
-          "kind": "path",
-          "directories": [
-            "/usr/sbin"
-          ]
-        }
-      ],
-      "adapter": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🟦️.ts",
-      "adapterScope": [
-        "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/**",
-        "🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/**"
-      ],
-      "allowedCallers": [
-        "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/**",
-        "🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/**",
-        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🏗️bazel/**",
-        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/**"
-      ],
-      "environment": {
-        "mode": "allowlist",
-        "pass": [],
-        "deny": [],
-        "set": {}
-      },
-      "capacity": {
-        "mode": "none"
-      }
-    },
-    {
       "id": "docker",
       "kind": "container",
       "summary": {
@@ -3307,6 +3193,89 @@
           "--version"
         ],
         "pattern": "^cargo-llvm-cov ([0-9]+\\.[0-9]+\\.[0-9]+)"
+      }
+    },
+    {
+      "id": "openssh",
+      "kind": "remote-shell",
+      "summary": {
+        "en": "Pinned user-level OpenSSH of the fleet mesh on Windows, so no administrator installs the OpenSSH Server.",
+        "de": "Gepinntes OpenSSH auf Benutzerebene für das Flottennetz unter Windows, damit keine Administratorin den OpenSSH-Server installieren muss."
+      },
+      "capabilities": [
+        "serve",
+        "connect",
+        "keygen"
+      ],
+      "commands": [
+        "openssh"
+      ],
+      "platforms": [
+        "win32"
+      ],
+      "pin": {
+        "state": "pinned",
+        "version": {
+          "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🔣️.json",
+          "format": "json",
+          "pointer": "/openssh/version"
+        },
+        "digests": {
+          "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🔣️.json",
+          "pointer": "/openssh/distributions",
+          "where": {},
+          "host": "host",
+          "sha256": "sha256",
+          "name": "archive",
+          "bytes": "bytes"
+        }
+      },
+      "provision": {
+        "kind": "bootstrap-asset",
+        "command": "repo tools setup openssh",
+        "installer": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🧰️native/📜️script.ts"
+      },
+      "locate": [
+        {
+          "kind": "environment",
+          "name": "SEMIO_TOOL_OPENSSH"
+        },
+        {
+          "kind": "provisioned",
+          "partition": "tools",
+          "segments": [
+            "native",
+            "openssh",
+            "{version}",
+            "{host}-{sha256:16}"
+          ],
+          "executable": "ssh.exe"
+        }
+      ],
+      "adapter": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs",
+      "adapterScope": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/**",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🧰️native/**"
+      ],
+      "allowedCallers": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/**",
+        "**/🧪️tests/**"
+      ],
+      "environment": {
+        "mode": "inherit",
+        "pass": [],
+        "deny": [],
+        "set": {}
+      },
+      "capacity": {
+        "mode": "inherit",
+        "kind": "service"
+      },
+      "probe": {
+        "arguments": [
+          "-V"
+        ],
+        "pattern": "OpenSSH_for_Windows_([0-9]+\\.[0-9]+p[0-9]+)"
       }
     }
   ]

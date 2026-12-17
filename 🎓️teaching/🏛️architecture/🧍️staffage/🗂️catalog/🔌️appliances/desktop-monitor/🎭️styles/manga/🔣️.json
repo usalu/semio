@@ -169,6 +169,108 @@
           "proportions": {"en": "A gently raked panel balances on a narrow pedestal and shallow foot.", "de": "Ein leicht geneigtes Panel steht auf schlankem Hals und flachem Fuß."},
           "omitted": {"en": "Fine wear marks.", "de": "Feine Gebrauchsspuren."}
         }
+      },
+      "500": {
+       "status": "authored",
+       "denominator": 500,
+       "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+       "geometry": {
+        "elevation": [{"id": "foot", "bone": "base", "tone": 0.5, "swatch": "tone-dark", "role": "body", "filled": true, "z": 1.0, "kind": "loft", "sections": [{"at": [0.105, 0, 0], "rx": 0.105, "ry": 0.117, "exponent": 6.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.105, 0.009, 0], "rx": 0.105, "ry": 0.117, "exponent": 6.0, "rotation": [0.70711, 0, 0, 0.70711]}, {"at": [0.103, 0.015, 0], "rx": 0.093, "ry": 0.105, "exponent": 6.0, "rotation": [0.70711, 0, 0, 0.70711]}]}, {"id": "pedestal", "bone": "neck", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.08, "kind": "loft", "sections": [{"at": [0.0010001, -0.0219997, 0], "rx": 0.032, "ry": 0.049, "exponent": 5.0, "rotation": [0.5000046, -0.5000046, -0.5000046, 0.5000046]}, {"at": [0.1080011, -0.0139996, 0], "rx": 0.023, "ry": 0.035, "exponent": 5.0, "rotation": [0.5000046, -0.5000046, -0.5000046, 0.5000046]}, {"at": [0.2260022, -0.0069995, 0], "rx": 0.018, "ry": 0.042, "exponent": 5.0, "rotation": [0.5000046, -0.5000046, -0.5000046, 0.5000046]}]}, {"id": "rear", "bone": "panel", "tone": 1.0, "swatch": "white", "role": "body", "filled": true, "z": 1.16, "kind": "loft", "sections": [{"at": [-0.1527294, -0.0016986, 0], "rx": 0.013, "ry": 0.263, "exponent": 9.0, "rotation": [0.4777164, -0.5213381, -0.5213381, 0.4777164]}, {"at": [-0.0968552, -0.0055833, 0], "rx": 0.024, "ry": 0.269, "exponent": 9.0, "rotation": [0.4777164, -0.5213381, -0.5213381, 0.4777164]}, {"at": [0.098798, -0.0066403, 0], "rx": 0.023, "ry": 0.27, "exponent": 9.0, "rotation": [0.4777164, -0.5213381, -0.5213381, 0.4777164]}, {"at": [0.1554567, -0.0015593, 0], "rx": 0.01, "ry": 0.262, "exponent": 9.0, "rotation": [0.4777164, -0.5213381, -0.5213381, 0.4777164]}]}, {"id": "bezel", "bone": "panel", "tone": 0.04, "swatch": "black", "role": "body", "filled": true, "z": 1.24, "kind": "loft", "sections": [{"at": [-0.1563778, -0.020452, 0], "rx": 0.004, "ry": 0.27, "exponent": 14.0, "rotation": [0.4777164, -0.5213381, -0.5213381, 0.4777164]}, {"at": [0.1538007, -0.0204871, 0], "rx": 0.004, "ry": 0.27, "exponent": 14.0, "rotation": [0.4777164, -0.5213381, -0.5213381, 0.4777164]}]}, {"id": "screen", "bone": "panel", "tone": 0.8, "swatch": "tone-light", "role": "body", "filled": true, "z": 1.32, "kind": "loft", "sections": [{"at": [-0.1459426, -0.027388, 0], "rx": 0.002, "ry": 0.262, "exponent": 16.0, "rotation": [0.4777164, -0.5213381, -0.5213381, 0.4777164]}, {"at": [0.1432286, -0.0265889, 0], "rx": 0.002, "ry": 0.262, "exponent": 16.0, "rotation": [0.4777164, -0.5213381, -0.5213381, 0.4777164]}]}],
+        "front": [
+         {
+          "id": "foot",
+          "bone": "base",
+          "role": "body",
+          "z": 1,
+          "filled": true,
+          "tone": 0.04,
+          "kind": "poly",
+          "points": [[-0.117, 0.0], [0.117, 0.0], [0.117, 0.015], [-0.117, 0.015]],
+          "closed": true,
+          "swatch": "black"
+         },
+         {
+          "id": "pedestal",
+          "bone": "neck",
+          "role": "body",
+          "z": 2,
+          "filled": true,
+          "tone": 0.04,
+          "kind": "poly",
+          "points": [[-0.049, 0.013], [0.049, 0.013], [0.049, 0.238], [-0.049, 0.238]],
+          "closed": true,
+          "swatch": "black"
+         },
+         {
+          "id": "bezel",
+          "bone": "panel",
+          "role": "body",
+          "z": 3,
+          "filled": true,
+          "tone": 0.04,
+          "kind": "poly",
+          "points": [[-0.27, 0.101], [0.27, 0.101], [0.27, 0.41], [-0.27, 0.41]],
+          "closed": true,
+          "swatch": "black"
+         }
+        ],
+        "plan": [
+         {
+          "id": "foot",
+          "bone": "base",
+          "role": "body",
+          "z": 1,
+          "filled": true,
+          "tone": 0.04,
+          "kind": "poly",
+          "points": [[-0.096, -0.09], [-0.07, -0.117], [0.088, -0.117], [0.114, -0.09], [0.114, 0.09], [0.088, 0.117], [-0.07, 0.117], [-0.096, 0.09]],
+          "closed": true,
+          "swatch": "black"
+         },
+         {
+          "id": "pedestal",
+          "bone": "neck",
+          "role": "body",
+          "z": 2,
+          "filled": true,
+          "tone": 0.04,
+          "kind": "poly",
+          "points": [[-0.071, -0.049], [-0.006, -0.049], [-0.006, 0.049], [-0.071, 0.049]],
+          "closed": true,
+          "swatch": "black"
+         },
+         {
+          "id": "bezel",
+          "bone": "panel",
+          "role": "body",
+          "z": 3,
+          "filled": true,
+          "tone": 0.04,
+          "kind": "poly",
+          "points": [[-0.018, -0.27], [-0.018, 0.27], [-0.06, 0.27], [-0.085, 0.2], [-0.085, -0.2], [-0.06, -0.27]],
+          "closed": true,
+          "swatch": "black"
+         }
+        ]
+       },
+       "decisions": {
+        "essence": {
+         "en": "The sign of a monitor: a black slab on a black wedge over a black foot line.",
+         "de": "Das Zeichen eines Monitors: eine schwarze Scheibe auf einem schwarzen Keil über einer schwarzen Fußlinie."
+        },
+        "proportions": {
+         "en": "True extents of the body; no member is thickened.",
+         "de": "Wahre Maße des Körpers; kein Glied ist verdickt."
+        },
+        "simplified": {
+         "en": "Bezel, white rear and toned screen are one spot-black panel: the white rear (63 mm) and the pedestal (65 mm) are narrower than three body pens (180 mm) and would close up, the screen tone would show no dots.",
+         "de": "Rahmen, weiße Rückseite und gerasterter Schirm sind ein tiefschwarzes Panel: die weiße Rückseite (63 mm) und der Sockel (65 mm) sind schmaler als drei Körperstifte (180 mm) und würden zulaufen, der Schirmraster zeigte keine Punkte."
+        },
+        "omitted": {
+         "en": "Screentone, the white light plane and every glint.",
+         "de": "Rasterfolie, die weiße Lichtfläche und jeder Glanz."
+        }
+       }
       }
     },
     "volumes": {

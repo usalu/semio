@@ -1,0 +1,21 @@
+{"cases":[
+  {"name":"two-three-four","kind":"box","dimensions":[2,3,4],"accepted":true,"ifc":"IfcBlock","position":[0,0,0]},
+  {"name":"unit","kind":"box","dimensions":[1,1,1],"accepted":true,"ifc":"IfcBlock","position":[0,0,0]},
+  {"name":"stock-metre-box","kind":"box","dimensions":[0.15,0.2,0.1],"accepted":true,"ifc":"IfcBlock","position":[0,0,0]},
+  {"name":"zero","kind":"box","dimensions":[0,1,1],"accepted":false},
+  {"name":"negative","kind":"box","dimensions":[-1,1,1],"accepted":false},
+  {"name":"missing","kind":"box","dimensions":[1,1],"accepted":false},
+  {"name":"extra","kind":"box","dimensions":[1,1,1,1],"accepted":false},
+  {"name":"sphere","kind":"sphere","dimensions":[1,1,1],"accepted":false},
+  {"name":"binding","kind":"box","dimensions":[1,1,1],"binding":true,"accepted":false},
+  {"name":"reference","kind":"reference","dimensions":[1,1,1],"accepted":false},
+  {"name":"transform","kind":"transform","dimensions":[1,1,1],"accepted":false},
+  {"name":"boolean","kind":"boolean","dimensions":[1,1,1],"accepted":false},
+  {"name":"cylinder","kind":"cylinder","dimensions":[0.075,0.3],"ifc":"IfcExtrudedAreaSolid","position":[0.075,0.075,0],"accepted":true},
+  {"name":"radius-only-sphere","kind":"sphere","dimensions":[0.13],"ifc":"IfcSphere","position":[0.13,0.13,0.13],"accepted":true},
+  {"name":"cylinder-missing-height","kind":"cylinder","dimensions":[0.075],"accepted":false},
+  {"name":"cylinder-extra","kind":"cylinder","dimensions":[0.075,0.3,1],"accepted":false},
+  {"name":"cylinder-negative-height","kind":"cylinder","dimensions":[0.075,-0.3],"accepted":false},
+  {"name":"sphere-zero-radius","kind":"sphere","dimensions":[0],"accepted":false},
+  {"name":"sphere-bound","kind":"sphere","dimensions":[0.13],"binding":true,"accepted":false}
+]}

@@ -8,7 +8,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { CATEGORIES, CSS_PX_PER_MM } from "@teaching/staffage";
 import type { Asset, CategoryId, PlanarViewpoint } from "@teaching/staffage";
-import { APP_CONFIG } from "../⚙️config/🟦️.ts";
+import { APP_CONFIG, categoryPicks, previewLayout, type PreviewSpan } from "../⚙️config/🟦️.ts";
 import { useArchive, useLocal, useRows } from "../🧭️context/🟦️.tsx";
 import { ArchiveCard, Button, CardButton, Icon, Notice, PageFrame, SharedBorderRow, Tag, cn, type IconName } from "../🪟️chrome/🟦️.tsx";
 import { Level, PointerProvider, tracks, useSize, type Breakpoint, type LevelPage, type PaneView } from "../🥞️levels/🟦️.tsx";
@@ -50,51 +50,53 @@ function drawnSpan(asset: Asset): { minX: number; maxX: number } {
   }
 }
 
-const GAP_M = 0.7;
-const LANE_CYCLES = 2;
-
-type Item = { readonly row: Row; readonly x: number; readonly lane: number | null; readonly width: number };
-
 /** 🧍️ A frieze: figures side by side on one ground line at one scale, walkers travelling along their lane; metre ticks name the scale. Its figures are previews: the live set of the page decides which of them follow the clock.
  * @see ../🖼️previews/🚦️live/🟦️.ts */
-export function Frieze(props: { readonly rows: readonly Row[]; readonly viewpoint?: PlanarViewpoint; readonly label: string; readonly maxPxPerM?: number; readonly ticks?: boolean; readonly travel?: boolean; readonly className?: string }): ReactElement {
+export function Frieze(props: { readonly still?: CategoryId | "hero"; readonly compact?: boolean; readonly rows: readonly Row[]; readonly viewpoint?: PlanarViewpoint; readonly label: string; readonly maxPxPerM?: number; readonly ticks?: boolean; readonly travel?: boolean; readonly className?: string }): ReactElement {
   const { rows, label, maxPxPerM = 160, ticks = true, travel = false, className } = props;
   const { language, ambient, t } = useArchive();
   const [preferred] = usePreviewViewpoint();
   const viewpoint = props.viewpoint ?? preferred;
   const dark = useDarkSurface();
   const [attach, size] = useSize({ width: 0, height: 0 });
-  const items = useMemo(() => {
-    let cursor = 0;
-    return rows.flatMap((row): Item[] => {
-      const asset = row.asset;
-      if (asset === undefined) return [];
-      const clip = asset.clips.find((candidate) => candidate.id === asset.presentation.defaultClip);
-      const walks = travel && clip?.rootMotion === "plant" && clip.advanceM !== undefined;
-      const { minX, maxX } = drawnSpan(asset);
-      const width = Math.max(maxX - minX, 0.1);
-      const lane = walks ? Math.max(clip!.advanceM! * LANE_CYCLES, width) : null;
-      const item = { row, x: cursor + (lane === null ? width / 2 - (minX + maxX) / 2 : -minX), lane, width };
-      cursor += (lane ?? width) + GAP_M;
-      return [item];
-    });
-  }, [rows, travel]);
-  const totalM = items.reduce((end, item, index) => Math.max(end, index === items.length - 1 ? cursorEnd(items) : 0), 0.5);
-  const tallestM = Math.max(1, ...items.map((item) => item.row.asset!.dimensions.heightM));
+  const spans = useMemo((): PreviewSpan[] | null => {
+    if (!props.still || typeof document === "undefined") return null;
+    const suffix = props.still === "hero" || props.compact ? "" : "-wide";
+    const encoded = document.getElementById("staffage-still-" + props.still + suffix)?.dataset.spans;
+    return encoded ? JSON.parse(encoded) : null;
+  }, [props.still, props.compact]);
+  const { items, totalM, tallestM } = useMemo(() => previewLayout(spans ?? rows.flatMap((row): PreviewSpan[] => {
+    const asset = row.asset;
+    if (asset === undefined) return [];
+    const clip = asset.clips.find((candidate) => candidate.id === asset.presentation.defaultClip);
+    const { minX, maxX } = drawnSpan(asset);
+    const width = Math.max(maxX - minX, 0.1);
+    const lane = travel && clip?.rootMotion === "plant" && clip.advanceM !== undefined ? Math.max(clip.advanceM * 2, width) : null;
+    return [{ id: row.entry.id, minX, width, lane, root: 0, height: asset.dimensions.heightM }];
+  })), [spans, rows, travel]);
   const margin = 12;
   const groundGap = ticks ? 22 : 8;
-  const pxPerM = Math.max(4, Math.min((size.width - 2 * margin) / totalM, (size.height - groundGap - 12) / (tallestM * 1.08), maxPxPerM));
+  const pxPerM = Math.max(0.1, Math.min((size.width - 2 * margin) / totalM, (size.height - groundGap - 12) / (tallestM * 1.08), maxPxPerM));
   const scale = 100;
   const pxPerMm = (pxPerM * scale) / 1000;
   const ground = size.height - groundGap;
   const offset = Math.max(margin, (size.width - totalM * pxPerM) / 2);
   const metres = Math.floor(totalM);
   return (
-    <div ref={attach} role="group" aria-label={label} data-frieze="" data-border-probe-art="" className={cn("relative min-h-24 w-full flex-1 overflow-hidden", className)}>
+    <div ref={attach} role="group" aria-label={label} data-frieze="" data-border-probe-art="" className={cn("relative min-h-0 w-full flex-1 overflow-hidden", className)}>
       {viewpoint === "elevation" ? null : <p data-frieze-note="" className="absolute left-1 top-1 z-10 m-0 max-w-[90%] bg-background/80 px-single text-[0.65rem] text-muted-foreground">{viewpointWord("viewpoints.friezeNote", language, { view: VIEWPOINT_PHRASES[viewpoint][language] })}</p>}
-      {size.width === 0 ? null : items.map((item, index) => (
-        <PlacedFigure key={item.row.entry.id} preview asset={item.row.asset!} selection={null} clock={ambient} view={surfaceView(dark)} viewpoint={viewpoint} scale={scale} language={language} pxPerMm={pxPerMm} xPx={offset + item.x * pxPerM} groundPx={ground} travel={item.lane === null ? undefined : { laneM: item.lane, phaseM: (index * 0.9) % item.lane }} />
-      ))}
+      {props.still && !spans && !items.length ? <Still id={props.still} label={label} /> : null}
+      {size.width === 0 ? null : items.map((item) => {
+        const asset = rows.find((row) => row.entry.id === item.id)?.asset;
+        const shift = item.lane === null ? -item.root : item.phase;
+        const fade = item.lane === null ? 1 : Math.min(1, item.phase / 0.4, (item.lane - item.phase) / 0.4);
+        return (
+          <div key={item.id} data-preview-slot={item.id} data-scale={pxPerM} className="absolute pointer-events-none" style={{ left: offset + item.x * pxPerM, top: ground }}>
+            {spans ? <svg data-still={props.still} aria-hidden="true" width="1" height="1" style={{ position: "absolute", overflow: "visible" }}><use opacity={fade} href={`#staffage-ink-${viewpoint}-${item.id}`} transform={`scale(${pxPerM}) translate(${shift} 0)`} /></svg> : null}
+            {asset ? <PlacedFigure preview asset={asset} selection={null} clock={ambient} view={surfaceView(dark)} viewpoint={viewpoint} scale={scale} language={language} pxPerMm={pxPerMm} xPx={0} groundPx={0} travel={item.lane === null ? undefined : { laneM: item.lane, phaseM: item.phase }} /> : null}
+          </div>
+        );
+      })}
       <div aria-hidden="true" className="absolute inset-x-0 border-t border-foreground/50" style={{ top: ground }} />
       {ticks ? (
         <div aria-hidden="true" className="absolute inset-x-0 font-mono text-[0.65rem] text-muted-foreground" style={{ top: ground + 2 }}>
@@ -110,14 +112,17 @@ export function Frieze(props: { readonly rows: readonly Row[]; readonly viewpoin
   );
 }
 
-const cursorEnd = (items: readonly Item[]): number => items.reduce((end, item) => end + (item.lane ?? item.width) + GAP_M, 0) - GAP_M;
-
 function useCategoryRows(category: CategoryId): readonly Row[] {
   const { rows } = useRows();
   return useMemo(() => rows.filter((row) => row.entry.category === category), [rows, category]);
 }
 
 const CATEGORY_ICONS: Readonly<Record<CategoryId, IconName>> = { humans: "user", vegetation: "sparkles", animals: "hand", furniture: "layout", appliances: "plug", objects: "box", vehicles: "wrench", machinery: "cpu", components: "building", houses: "home" };
+
+/** 🏞️ A first frame stays in place until the drawing worker has painted a figure. */
+function Still({ id, label }: { readonly id: CategoryId | "hero"; readonly label?: string }): ReactElement {
+  return <svg data-still={id} role={label ? "img" : undefined} aria-label={label} aria-hidden={!label} className="pointer-events-none h-full w-full text-foreground"><use href={`#staffage-still-${id}`} /></svg>;
+}
 
 /** 🗂️ The card of a category: its description, how many assets it holds and a live frieze of the first of them. The manifest says which assets the frieze shows, and the card asks for those alone, never for its category; it asks only while the overview is the page the reader is on (`live`): behind an opened page it asks for nothing. */
 function CategoryCard(props: { readonly category: CategoryId; readonly card: { readonly revealed: boolean; readonly open: () => void }; readonly compact: boolean; readonly live: boolean }): ReactElement {
@@ -126,24 +131,28 @@ function CategoryCard(props: { readonly category: CategoryId; readonly card: { r
   const { manifest } = useRows();
   const rows = useCategoryRows(category);
   const id = useId();
-  const warm = live && (!compact || card.revealed);
-  const picks = useMemo(() => {
-    const authored = (manifest?.entries ?? []).filter((candidate) => candidate.category === category && candidate.completion !== "planned");
-    const heights = authored.map((candidate) => candidate.heightM).sort((a, b) => a - b);
-    const cap = Math.max(4, 2.5 * (heights[Math.floor(heights.length / 2)] ?? 0));
-    return authored.filter((candidate) => candidate.heightM <= cap).slice(0, compact ? 2 : 4);
-  }, [manifest, category, compact]);
-  const [asked, ask] = useState(0);
+  const holder = useRef<HTMLDivElement>(null);
+  const picks = useMemo(() => categoryPicks(manifest?.entries ?? [], category, compact), [manifest, category, compact]);
+  const [attempt, retry] = useState(0);
   useEffect(() => {
-    if ((!warm && asked === 0) || picks.length === 0) return;
+    const element = holder.current;
+    if (!live || !element || !picks.length) return;
     const controller = new AbortController();
-    const index = CATEGORIES.indexOf(category);
-    const timer = setTimeout(() => { for (const pick of picks) void catalog.loadAsset(pick, controller.signal); }, asked > 0 ? 0 : compact ? 1200 + index * 800 : 400 + index * 350);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
+    const load = () => {
+      for (const pick of picks) void catalog.loadPreview(pick, controller.signal);
     };
-  }, [catalog, category, compact, warm, picks, asked]);
+    if (typeof IntersectionObserver === "undefined" || attempt > 0) load();
+    else {
+      const observer = new IntersectionObserver(([entry]) => {
+        if (!entry?.isIntersecting || controller.signal.aborted) return;
+        observer.disconnect();
+        load();
+      }, { rootMargin: "100px 0px" });
+      observer.observe(element);
+      controller.signal.addEventListener("abort", () => observer.disconnect(), { once: true });
+    }
+    return () => controller.abort();
+  }, [catalog, live, picks, attempt]);
   const entry = manifest?.categories.find((candidate) => candidate.id === category);
   const shown = useMemo(() => picks.flatMap((pick) => rows.filter((row) => row.entry.id === pick.id)), [picks, rows]);
   const preview = useMemo(() => shown.filter((row) => row.status === "ready"), [shown]);
@@ -162,19 +171,11 @@ function CategoryCard(props: { readonly category: CategoryId; readonly card: { r
       className="h-full"
     >
       {compact ? null : <p className="m-0 line-clamp-2 text-xs leading-normal text-muted-foreground">{entry?.description[language]}</p>}
-      <div className="min-h-0 flex-1">
-        {preview.length > 0 ? (
-          <Frieze rows={preview} label={t("category.previewLabel", { category: entry?.title[language] ?? category })} ticks={false} className="h-full" maxPxPerM={90} />
-        ) : waiting ? (
-          warm || asked > 0 ? (
-            <div role="status" aria-busy="true" aria-label={t("state.loading.title")} className="h-full min-h-12 animate-pulse bg-muted/60 motion-reduce:animate-none" />
-          ) : (
-            <div className="flex h-full min-h-12 items-center">
-              <button type="button" data-shared-border-frame="" data-shared-border-edges="" onClick={() => ask((count) => count + 1)} className="text-xs text-primary">{t("category.load")}</button>
-            </div>
-          )
+      <div ref={holder} className="staffage-first-frame min-h-0 flex-1">
+        {waiting || preview.length > 0 || !manifest ? (
+          <Frieze still={category} compact={compact} rows={preview} label={t("category.previewLabel", { category: entry?.title[language] ?? category })} ticks={false} className="h-full" maxPxPerM={90} />
         ) : shown.some((row) => row.status === "failed") ? (
-          <Notice kind="error" compact plain title={t("state.categoryFailed.title")} actions={<Button icon="rotate-cw" onClick={() => ask((count) => count + 1)}>{t("action.retry")}</Button>} />
+          <Notice kind="error" compact plain title={t("state.categoryFailed.title")} actions={<Button icon="rotate-cw" onClick={() => retry((count) => count + 1)}>{t("action.retry")}</Button>} />
         ) : (
           <Notice kind="unavailable" compact plain title={t("state.missing.title")}>{t("state.categoryEmpty.body")}</Notice>
         )}
@@ -196,7 +197,7 @@ function HeroCard(props: { readonly card: { readonly revealed: boolean; readonly
   useEffect(() => {
     if (!live || needed.length === 0) return;
     const controller = new AbortController();
-    for (const entry of needed) void catalog.loadAsset(entry, controller.signal);
+    for (const entry of needed) void catalog.loadPreview(entry, controller.signal);
     return () => controller.abort();
   }, [needed, catalog, live]);
   return (
@@ -214,12 +215,10 @@ function HeroCard(props: { readonly card: { readonly revealed: boolean; readonly
       className="h-full"
     >
       <p className="m-0 max-w-[75ch] text-xs leading-normal text-muted-foreground">{t("hero.lede")}</p>
-      <div className="min-h-0 flex-1">
-        {frieze.length === 0 ? (
-          manifestState === "failed" ? <Notice kind="error" plain title={t("state.manifestFailed.title")}>{t("state.manifestFailed.body")}</Notice> : pending || manifestState !== "ready" ? <div role="status" aria-busy="true" aria-label={t("state.loading.title")} className="h-full min-h-24 animate-pulse bg-muted/60 motion-reduce:animate-none" /> : <Notice kind="unavailable" plain title={t("state.missing.title")}>{t("hero.friezeEmpty")}</Notice>
-        ) : (
-          <Frieze rows={frieze} label={t("hero.friezeLabel")} className="h-full" travel />
-        )}
+      <div className="staffage-first-frame min-h-0 flex-1">
+        {manifestState === "failed" ? <Notice kind="error" plain title={t("state.manifestFailed.title")}>{t("state.manifestFailed.body")}</Notice> : frieze.length || pending || manifestState !== "ready" ? (
+          <Frieze still="hero" rows={frieze} label={t("hero.friezeLabel")} className="h-full" travel />
+        ) : <Notice kind="unavailable" plain title={t("state.missing.title")}>{t("hero.friezeEmpty")}</Notice>}
       </div>
     </ArchiveCard>
   );
@@ -289,7 +288,8 @@ function PlaygroundCard(props: { readonly card: { readonly revealed: boolean; re
 }
 
 const COLUMNS = { desktop: 3, tablet: 2 } as const;
-const ROW_MIN_PX = 150;
+const ROW_MIN_PX = 210;
+const HERO_MIN_PX = 280;
 const HEAD_WEIGHTS = { desktop: 1.5, tablet: 1.4 } as const;
 const TAIL_WEIGHTS = { desktop: 0.9, tablet: 1 } as const;
 
@@ -374,6 +374,7 @@ function PhoneOverview(): ReactElement {
             <a key={id} href={formatAddress(routeOfRootPage(id))} data-shared-border-cell="" className="staffage-phone-link flex min-w-0 items-center gap-double px-double py-double text-sm font-medium text-foreground no-underline hover:bg-hover-panel">
               <Icon icon={icon} size="small" className="shrink-0" />
               <span className="min-w-0 flex-1 break-words">{title}</span>
+              {isCategory(id) ? <span className="h-10 w-24 shrink-0"><Still id={id} /></span> : null}
               <Icon icon="chevron-right" size="small" className="shrink-0" />
             </a>
           );
@@ -387,7 +388,7 @@ function LayeredPages({ breakpoint }: { readonly breakpoint: Exclude<Breakpoint,
   const { t, language } = useArchive();
   const { manifest } = useRows();
   const { route, navigate } = useAddress();
-  const [attach, size] = useSize({ width: 1280, height: 800 });
+  const [attach, size] = useSize({ width: 1280, height: typeof window === "undefined" ? 800 : window.innerHeight });
   const chain = openedChain(route);
   const depth = route.page === "category" || route.page === "asset" ? 1 : 0;
   const live = chain.length === 0;
@@ -409,7 +410,7 @@ function LayeredPages({ breakpoint }: { readonly breakpoint: Exclude<Breakpoint,
   return (
     <div ref={attach} className="relative h-full min-h-0 w-full">
       <PointerProvider>
-        <Level label={t("overview.label")} pages={pages} cells={cells} openedId={chain[0] ?? null} interactive={depth === 0} mode="strip" onOpen={(id) => navigate(id === null ? { page: "overview" } : routeOfRootPage(id))} renderCard={renderCard} columns={tracks(Array.from({ length: columns }, () => 1))} rows={tracks(weights, ROW_MIN_PX)} budget={5} />
+        <Level label={t("overview.label")} pages={pages} cells={cells} openedId={chain[0] ?? null} interactive={depth === 0} mode="strip" onOpen={(id) => navigate(id === null ? { page: "overview" } : routeOfRootPage(id))} renderCard={renderCard} columns={tracks(Array.from({ length: columns }, () => 1))} rows={weights.map((weight, row) => tracks([weight], row === 0 ? HERO_MIN_PX : ROW_MIN_PX)).join(" ")} budget={5} />
       </PointerProvider>
     </div>
   );

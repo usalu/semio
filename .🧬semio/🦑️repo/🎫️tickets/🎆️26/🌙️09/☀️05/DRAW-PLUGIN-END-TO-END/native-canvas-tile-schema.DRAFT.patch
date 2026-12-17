@@ -1,0 +1,78 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🦀️.rs
+@@
++#[path = "📥️raster-sources/🦀️.rs"]
++mod raster_sources;
+ #[path = "🔷️shape-fills-and-render/🦀️.rs"]
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs
+@@
+-    #[derive(serde::Deserialize)]
+-    struct RasterSource<'a>(#[serde(borrow)] std::borrow::Cow<'a, str>, #[serde(borrow)] std::borrow::Cow<'a, str>);
+-    let raster_sources: Vec<RasterSource<'_>> = canvas.raster_sources_json.as_deref()
+-        .and_then(|json| serde_json::from_str(json).ok()).unwrap_or_default();
+-    let mut sources = std::collections::BTreeMap::new();
+-    for RasterSource(asset, source) in raster_sources {
+-        if sources.insert(asset, source).is_some() {
+-            sources.clear();
+-            break;
+-        }
+-    }
++    let sources = match canvas.raster_sources_json.as_deref() {
++        Some(json) => match raster_sources::RasterSourceSet::parse(json) {
++            Ok(sources) => sources,
++            Err(error) => { eprintln!("Canvas2d raster source manifest refused: {error}"); raster_sources::RasterSourceSet { values: Default::default(), rejected: 1 } }
++        },
++        None => raster_sources::RasterSourceSet { values: Default::default(), rejected: 0 },
++    };
++    if sources.rejected != 0 { eprintln!("Canvas2d raster source entries refused: {}", sources.rejected); }
+@@
+-Some(asset) => sources.get(asset).map(std::borrow::Cow::as_ref),
++Some(asset) => sources.uri(asset),
+*** Add File: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/📥️raster-sources/🦀️.rs
++//! 🧾️ Canvas raster source schema with independent URI and tile-manifest decoding.
++use serde::Deserialize;
++use std::{borrow::Cow,collections::{BTreeMap,BTreeSet}};
++
++/// 🧩️ One tile lane declared by the same source manifest as browser Canvas2d.
++#[derive(Debug,Deserialize)]
++#[serde(rename_all="camelCase",deny_unknown_fields)]
++pub struct RasterTileManifest<'a>{
++    #[serde(borrow)] pub kind:Cow<'a,str>,pub width:u32,pub height:u32,
++    #[serde(borrow)] pub lane:Cow<'a,str>,#[serde(borrow)] pub body_key:Cow<'a,str>,
++    #[serde(borrow)] pub hash:Cow<'a,str>,pub bytes:u32,
++}
++
++/// 🖼️ An asset may retain a directly decodable URI or an independently paged tile lane.
++#[derive(Debug,Deserialize)]
++#[serde(untagged)]
++pub enum RasterSourceValue<'a>{Uri(#[serde(borrow)] Cow<'a,str>),Tiles(#[serde(borrow)] RasterTileManifest<'a>)}
++
++#[derive(Deserialize)]
++struct Entry<'a>(#[serde(borrow)] Cow<'a,str>,#[serde(borrow)] &'a serde_json::value::RawValue);
++
++/// 🧾️ Valid entries stay available even when a separate source entry is rejected.
++pub struct RasterSourceSet<'a>{pub values:BTreeMap<Cow<'a,str>,RasterSourceValue<'a>>,pub rejected:usize}
++
++impl<'a> RasterSourceSet<'a>{
++    pub fn parse(json:&'a str)->Result<Self,serde_json::Error>{
++        let rows:Vec<&'a serde_json::value::RawValue>=serde_json::from_str(json)?;
++        let mut values=BTreeMap::new();let mut duplicates=BTreeSet::new();let mut rejected=0usize;
++        for row in rows{
++            let Ok(Entry(id,value))=serde_json::from_str::<Entry<'a>>(row.get()) else{rejected+=1;continue};
++            if id.is_empty(){rejected+=1;continue}
++            if duplicates.contains(&id){rejected+=1;continue}
++            if values.contains_key(&id){values.remove(&id);duplicates.insert(id);rejected+=1;continue}
++            let Ok(source)=serde_json::from_str::<RasterSourceValue<'a>>(value.get()) else{rejected+=1;continue};
++            if let RasterSourceValue::Tiles(tile)=&source{
++                if tile.kind!="rgba-tiles-v1"||tile.width==0||tile.height==0||tile.bytes==0||tile.hash.len()!=16||!tile.hash.bytes().all(|b|b.is_ascii_digit()||(b'a'..=b'f').contains(&b))||!tile.lane.starts_with("rasterTile.")||!tile.body_key.starts_with("framework.scene.canvas2d.rasterTile."){rejected+=1;continue}
++            }
++            values.insert(id,source);
++        }
++        Ok(Self{values,rejected})
++    }
++    pub fn uri(&self,id:&str)->Option<&str>{match self.values.get(id)?{RasterSourceValue::Uri(uri)=>Some(uri.as_ref()),RasterSourceValue::Tiles(_)=>None}}
++}
++
+*** Add File: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/📥️raster-sources/🔣️.json
++{"entries":[["uri","data:image/png;base64,AA=="],["tile",{"kind":"rgba-tiles-v1","width":65,"height":2,"lane":"rasterTile.0","bodyKey":"framework.scene.canvas2d.rasterTile.0","hash":"0123456789abcdef","bytes":51628}],["bad",{"kind":"broken"}]],"expectedUri":"data:image/png;base64,AA==","rejected":1}
+*** End Patch

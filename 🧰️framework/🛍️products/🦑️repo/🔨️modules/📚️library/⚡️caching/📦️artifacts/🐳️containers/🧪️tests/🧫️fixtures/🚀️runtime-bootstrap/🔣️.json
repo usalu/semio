@@ -1,6 +1,6 @@
 {
   "bun": "1.4.2",
-  "node": "24.15.0",
+  "node": "24.22.3",
   "baseImage": {
     "tag": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
     "platforms": {
@@ -128,7 +128,8 @@
     {
       "label": "MCP Inspector",
       "manifest": "\ud83d\udccb\ufe0fproject.json",
-      "tool": "mcp-inspector-os"
+      "tool": "mcp-inspector-os",
+      "command": ["repo", "dev", "mcp", "inspector", "os"]
     },
     {
       "label": "Course site",
@@ -148,8 +149,8 @@
   ],
   "forwardedUndeclaredPorts": [
     {
-      "label": "MCP Inspector Proxy",
-      "port": 6277
+      "label": "MCP Inspector Sandbox",
+      "port": 6275
     },
     {
       "label": "Course site beside stack",

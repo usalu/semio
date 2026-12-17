@@ -1,0 +1,41 @@
+import {plugin} from "bun";
+import {readFile} from "node:fs/promises";
+import {resolve,dirname,join} from "node:path";
+import assert from "node:assert/strict";
+const root=import.meta.dir;
+const live=resolve("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts");
+const sha=(text:string)=>new Bun.CryptoHasher("sha256").update(text).digest("hex");
+const base=await readFile(live,"utf8");
+const mode=process.env.RASTER_V3_LIVE_RENDERER;assert(mode===undefined||mode==="0"||mode==="1","RASTER_V3_LIVE_RENDERER must be 0 or 1");const liveMode=mode==="1";
+assert.equal(sha(base),liveMode?"849bbca8a5bd73f1242ace7f8a0d61c6669bdc4ac5ddff74d3cf48a9b10dd53c":"50ed82f29b3389ecc10649cdab46605965b2f66f7beaeafa43e5d490cc0755de","renderer source hash does not match selected mode");
+const stage=await readFile(join(root,"late-cancel-renderer-stage.ts"),"utf8");
+const literal=(name:string)=>{const m=stage.match(new RegExp("const "+name+"='([^']*)';"));assert(m,"candidate anchor missing: "+name);return m[1]!};
+const from=literal("from"),to=literal("to"),anchor=literal("anchor");
+const match=stage.match(/const insertion=`([\s\S]*?)`;/);assert(match);const insertion=match[1]!;
+const once=(text:string,find:string,replacement:string)=>{assert.equal(text.split(find).length,2,"source anchor changed");return text.replace(find,replacement)};
+const candidate=liveMode?base:once(once(base,from,to),anchor,insertion+anchor);
+if(liveMode){assert.equal(base.split(to).length,2,"live renderer import missing");assert.equal(base.split(insertion+anchor).length,2,"live renderer branch missing");}
+assert.equal(sha(candidate),"849bbca8a5bd73f1242ace7f8a0d61c6669bdc4ac5ddff74d3cf48a9b10dd53c","reviewed candidate changed");
+const passive=join(root,"v3-late-cancel-observe-browser.ts");
+let harness=await readFile(passive,"utf8");
+const transformedImport=from;
+const transformedAnchor='if (!ownsEffects) return programInputResultV1(applied(), settledProgramOutputV1(response.output, startedOperation !== void 0, completion));';
+const liveBranch='if (response.output === false && operationDocumentCancellationTargetV1(action, targetSession.instanceId) !== void 0) {\n          if (!isCurrentEffectOwner(actionOwner)) return programInputResultV1(refuse("owner-mismatch", "typed operation owner is no longer current"), settledProgramOutputV1(response.output, startedOperation !== void 0, completion));\n          const code = OPERATION_ALREADY_FINISHED_CODE_V1;\n          const notice = appFaultNoticeV1({ code, severity: "info" }, targetSession.app, uiTerminologyRef.current);\n          if (notice !== null) core.showTransientNotice(notice.text, notice.kind, notice.code);\n          return programInputResultV1(refuse("not-applied", code, notice !== null), settledProgramOutputV1(response.output, startedOperation !== void 0, completion));\n        }';
+const transformCode=liveMode?`
+      const rendererImport=${JSON.stringify(to)},rendererBranch=atob(${JSON.stringify(Buffer.from(liveBranch).toString("base64"))});
+      assert.equal(code.split(rendererImport).length,2,"served live renderer import changed");
+      assert.equal(code.split(rendererBranch).length,2,"served live renderer branch changed");
+`:`
+      const rendererImport=${JSON.stringify(transformedImport)},rendererImportReplacement=${JSON.stringify(to)},rendererAnchor=${JSON.stringify(transformedAnchor)},rendererInsertion=${JSON.stringify(insertion).replaceAll("\\","\\\\")};
+      assert.equal(code.split(rendererImport).length,2,"served renderer import changed");
+      assert.equal(code.split(rendererAnchor).length,2,"served renderer outcome anchor changed");
+      code=code.replace(rendererImport,rendererImportReplacement).replace(rendererAnchor,rendererInsertion+rendererAnchor);
+`;
+harness=once(harness,'const response=await route.fetch({headers});assert.equal(response.status(),200);let code=await response.text();','const response=await route.fetch({headers});assert.equal(response.status(),200);let code=await response.text();'+transformCode);
+harness=once(harness,'  return onAction(request, origin, false, undefined, actionOwner);','  return onAction(request, origin, false, undefined, actionOwner).then(outcome => { globalThis.__v3CancelProbe.outcome = outcome; return outcome; });');
+harness=once(harness,'await page.waitForFunction(()=>globalThis.__v3CancelProbe?.reply!==undefined,null,{timeout:120000});','await page.waitForFunction(()=>globalThis.__v3CancelProbe?.reply!==undefined && globalThis.__v3CancelProbe?.outcome!==undefined,null,{timeout:120000});');
+harness=once(harness,'  assert.equal(observed.reply.kind,"false","No published-but-retained false was observed; null and normal success are not proof");','  assert.equal(observed.reply.kind,"false","No published-but-retained false was observed; null and normal success are not proof");\n  assert.equal(observed.outcome.kind,"refused");assert.equal(observed.outcome.reason,"not-applied");assert.equal(observed.outcome.detail,"interactive-job.cancellation-already-finished");');
+new Bun.Transpiler({loader:"ts"}).transformSync(harness);
+if(process.argv.includes("--check"))console.log("[V3 RENDERER] verified selected live/staged source and derived harness; passive probe performs its own syntax preflight");
+await plugin({name:"v3-renderer-candidate",setup(build){build.onLoad({filter:/v3-late-cancel-observe-browser[.]ts$/},async a=>({contents:harness,loader:"ts",resolveDir:dirname(a.path)}));}});
+await import(passive);

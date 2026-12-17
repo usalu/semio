@@ -1,0 +1,60 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️jobs.wit
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️jobs.wit
+@@ -14,6 +14,7 @@
+ /// `describe.wit`'s `describe()` payload instead of a callable export.
+ interface jobs {
+   use types.{plugin-error};
++  use effects.{typed-operation-result-token};
+   use reactor.{retained-turn-input, retained-grant, retained-progress, actor-call-failure, actor-failure-call-reference, actor-failure-publish-call, actor-failure-read-call, actor-failure-ack-call};
+ 
+   record job-budget {
+@@ -69,6 +70,25 @@
+   publish-actor-failure: async func(reference: actor-failure-call-reference) -> actor-failure-publish-call;
+   read-actor-failure: async func(reference: actor-failure-call-reference) -> actor-failure-read-call;
+   acknowledge-actor-failure: async func(reference: actor-failure-call-reference) -> actor-failure-ack-call;
++  /// 🧹 A funded transfer has a durable recipient; pending keeps the original owner.
++  enum typed-download-retirement { accepted, pending, unknown }
++  variant typed-download-read { chunk(list<u8>), complete, pending, unknown }
++  record typed-download-retire-call {
++    input: retained-turn-input,
++    spent: retained-progress,
++    work-units-spent: u64,
++    outcome: typed-download-retirement,
++    refusal: option<actor-call-failure>,
++  }
++  record typed-download-read-call {
++    input: retained-turn-input,
++    spent: retained-progress,
++    work-units-spent: u64,
++    outcome: typed-download-read,
++    refusal: option<actor-call-failure>,
++  }
++  read-typed-download: async func(origin: typed-operation-result-token) -> typed-download-read-call;
++  retire-typed-download: async func(origin: typed-operation-result-token) -> typed-download-retire-call;
+   /// 🧵 Takes one sealed operation-owned download segment. Every `some` is at most 4,096
+   /// bytes; the first `none` is the terminal observation and releases the operation authority.
+   take-segmented-download-chunk: async func(instance-id: u32, operation-id: u64) -> result<option<list<u8>>, plugin-error>;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️effects.wit
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️effects.wit
+@@ -257,6 +257,13 @@
+     mime-type: string,
+     data: string,
+     encoding: option<string>,
++  }
++  /// 📥️ A typed download keeps the exact page authority across host delivery.
++  record download-typed-operation-effect {
++    filename: string,
++    mime-type: string,
++    encoding: option<string>,
++    origin: typed-operation-result-token,
+   }
+   /// 🎥️ `program` is a `pack` of `semio_framework::kernel::VideoRenderProgram` (`semio.video-render.program.v1`): the
+   /// host renders it frame by frame, encodes H.264 in an MP4 and downloads it as `filename`.
+@@ -429,6 +436,7 @@
+     open-dialog(open-dialog-effect),
+     icon-render-export(icon-render-export-effect),
+     download-media-export(download-media-export-effect),
++    download-typed-operation(download-typed-operation-effect),
+     request-file-open(request-file-open-effect),
+     request-media-frames(request-media-frames-effect),
+     load-document(load-document-effect),

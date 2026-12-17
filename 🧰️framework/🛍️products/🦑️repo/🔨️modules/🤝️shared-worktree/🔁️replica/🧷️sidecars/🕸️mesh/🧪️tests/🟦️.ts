@@ -9,6 +9,7 @@ import {meshEndOrphansV1,meshOrphanRowsV1,meshLostFactsV1,meshSyncOnV1,meshSyncO
 import {gateClosureV1 as entryGateClosureV1} from "../../../🥾️entry/🟨️.mjs";
 import {gateClosureV1 as meshGateClosureV1,gateClosureRowsV1} from "../🧩️gate-closure/🟨️.mjs";
 import {compileJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import {meshAclArgumentsV1,meshBinaryCandidatesV1,meshBinaryV1 as meshBinaryResolveV1,meshEnsureToolV1,meshHardenWindowsV1,meshManagedDirectoryReadV1,meshManagedDirectoryV1,meshRepoCandidatesV1,meshSshdConfigV1 as meshSshdConfigWindowsV1} from "../🟨️.mjs";
 
 const here=import.meta.dir,readerSource=join(import.meta.dir,"..","..","..","..","..","..","..","..","🔨️modules","🏃️process","🆓️free-space","📖️statfs-reader","🟨️.mjs"),fixture=JSON.parse(readFileSync(join(here,"🧫️fixtures","🔣️.json"),"utf8")),scratch:string[]=[],children:ChildProcess[]=[];
 afterEach(()=>{for(const child of children.splice(0))try{child.kill("SIGKILL");}catch{}for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
@@ -16,13 +17,15 @@ const temporary=()=>{const path=mkdtempSync(join(tmpdir(),"semio-mesh-"));scratc
 const sleep=(milliseconds:number)=>new Promise<void>(done=>setTimeout(done,milliseconds));
 const validate=(definition:string,value:unknown)=>compileJsonSchemaSubset({$ref:`#/definitions/${definition}`},meshSchemaV1).validate(value).length===0;
 const DAY=86_400_000;
+const rfc=JSON.parse(readFileSync(join(here,"🧫️fixtures","🧭️reach.json"),"utf8")).rfc8032;
+const provisionSigned=(input:Parameters<typeof meshProvisionV1>[0])=>{const directory=join(input.storeRoot,"v1","origins",input.originId);mkdirSync(directory,{recursive:true});writeFileSync(join(directory,"fleet-auth.json"),JSON.stringify({origin:rfc.publicKey}));return meshProvisionV1({identityKey:rfc.privateKey,...input});};
 
 test("the fixture is valid against the schema and the gate, the rotation, authorized_keys and known_hosts give its expectations",()=>{
  expect(validate("Fixture",fixture)).toBe(true);
  for(const row of fixture.gate)expect(meshGateVerdictV1(row.command)).toEqual(row.expected);
  for(const row of fixture.rotation)expect(meshRotationV1(row.createdMs,fixture.nowMs)).toBe(row.expected);
  for(const row of fixture.rebaseline)expect(meshRebaselineMarkerV1(row.atMs)).toBe(row.marker);
- const input={roster:fixture.roster,revocations:fixture.revocations,nowMs:fixture.nowMs,gateCommand:fixture.gateCommand,policy:meshPolicyV1};
+ const input={roster:fixture.roster,revocations:fixture.revocations,nowMs:fixture.nowMs,gateCommand:fixture.gateCommand,policy:meshPolicyV1,originKeys:fixture.originKeys};
  expect(meshAuthorizedKeysV1(input)).toBe(fixture.authorized);
  expect(meshKnownHostsV1(input)).toBe(fixture.known);
  for(const entry of fixture.roster)for(const key of [...entry.userKeys,...entry.hostKeys])expect(meshFingerprintV1(key.key)).toBe(key.fingerprint);
@@ -36,7 +39,7 @@ test("the hardware address is read from the interface of the default route per p
  expect(meshDefaultRouteMacV1("macos",()=>({status:1,stdout:""}) as never)).toBeNull();
  expect(meshDefaultRouteMacV1("linux",(command:string,args:string[])=>({status:0,stdout:command==="ip"?fixture.route[2].routeText:args[0]==="/sys/class/net/eth0/address"?fixture.route[2].hardwareText:""}) as never)).toBe("3c:9c:0f:81:4c:aa");
  expect(meshDefaultRouteMacV1("windows",(_command:string,args:string[])=>({status:0,stdout:args[3].includes("Get-NetRoute")?fixture.route[3].routeText:fixture.route[3].hardwareText}) as never)).toBe("3c:9c:0f:81:4c:aa");
- const store=temporary(),directory=temporary(),provision=(hardwareAddress:()=>string|null)=>meshProvisionV1({storeRoot:store,originId:"g1-mac",directory,service:false,validate,hardwareAddress});
+ const store=temporary(),directory=temporary(),provision=(hardwareAddress:()=>string|null)=>provisionSigned({storeRoot:store,originId:"g1-mac",directory,service:false,validate,hardwareAddress});
  const placeholder=provision(()=>"02:00:00:00:00:00"),entry=()=>JSON.parse(readFileSync(join(store,"v1","fleet","mesh","roster","g1-mac.json"),"utf8"));
  expect(entry().macs).toEqual([]);
  const refusal=placeholder.notices.find((row:{key:string})=>row.key==="mesh.mac-unusable");
@@ -94,14 +97,14 @@ test("keys rotate after rotateDays with an overlap, a revoked key is replaced at
 test("a revocation in the store removes the origin from authorized_keys and known_hosts of the next provisioning",()=>{
  if(meshBinaryV1("keygen")===undefined)return;
  const store=temporary(),one=temporary(),two=temporary();
- meshProvisionV1({storeRoot:store,originId:"g1-one",directory:one,service:false,validate});
- meshProvisionV1({storeRoot:store,originId:"g1-two",directory:two,service:false,validate});
- const both=meshProvisionV1({storeRoot:store,originId:"g1-one",directory:one,service:false,validate});
+ provisionSigned({storeRoot:store,originId:"g1-one",directory:one,service:false,validate});
+ provisionSigned({storeRoot:store,originId:"g1-two",directory:two,service:false,validate});
+ const both=provisionSigned({storeRoot:store,originId:"g1-one",directory:one,service:false,validate});
  expect(both.roster.map(row=>row.originId)).toEqual(["g1-one","g1-two"]);
  expect(readFileSync(join(one,"known_hosts"),"utf8")).toContain("semio-mesh-g1-two ");
  meshRevokeV1(store,{kind:"origin",value:"g1-two",byOrigin:"g1-one",atMs:Date.now(),reason:"test"});
  expect(meshReadStoreV1(store,validate).revocations.entries.length).toBe(1);
- meshProvisionV1({storeRoot:store,originId:"g1-one",directory:one,service:false,validate});
+ provisionSigned({storeRoot:store,originId:"g1-one",directory:one,service:false,validate});
  expect(readFileSync(join(one,"known_hosts"),"utf8")).not.toContain("g1-two");
  expect(readFileSync(join(one,"authorized_keys"),"utf8")).not.toContain("g1-two");
  expect(readFileSync(join(one,"authorized_keys"),"utf8")).toContain("command=");
@@ -113,7 +116,7 @@ test("end to end over a real sshd: status answers, a shell and an unknown verb a
  const sshd=meshBinaryV1("sshd");
  if(sshd===undefined||meshPlatformV1()==="windows"||address()===undefined)return;
  const store=temporary(),directory=temporary(),port=30_000+Math.floor(Math.random()*20_000),policy={...meshPolicyV1,port};
- const provisioned=meshProvisionV1({storeRoot:store,originId:"g1-e2e",directory,service:false,validate,policy});
+ const provisioned=provisionSigned({storeRoot:store,originId:"g1-e2e",directory,service:false,validate,policy});
  expect(provisioned.accepted).toBe(1);expect(provisioned.known).toBe(1);
  const server=spawn(sshd,["-D","-e","-f",join(directory,"sshd_config")],{stdio:["ignore","pipe","pipe"]});children.push(server);
  const peer=meshReadStoreV1(store,validate).roster[0];
@@ -333,6 +336,24 @@ test("collect below the hard floor retires build images least recently used firs
  expect(lines.map((row:{name:string;state:string})=>`${row.name}:${row.state}`)).toEqual(["held:held","mid:removing","mid:removed","mounted:removing","mounted:removed","quiet:quiet"]);
 });
 
+test("collect leaves the products and leases images for the repository owner even without open files",()=>{
+ const home=temporary(),entry=join(home,"entry"),worktree=join(home,"wt"),directory=join(home,"mesh");
+ const environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere")};
+ mkdirSync(entry,{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree,bootVersion:30}));
+ const {images}=JSON.parse(readFileSync(join(here,"🧫️fixtures","image-retirement.json"),"utf8")) as {images:{name:string;mounted:boolean;retain:boolean}[]};
+ const budget=JSON.parse(readFileSync(join(here,"..","..","..","..","..","📚️library","⚡️caching","💾️storage","🔒️enforcement","📦️budget","🔣️policy.json"),"utf8"));
+ expect(images.filter(row=>row.retain).map(row=>row.name)).toEqual(["leases","products"].map(id=>basename(budget.partitions[id].directory)));
+ const base=(name:string)=>join(worktree,".cache","b",name),detached:string[]=[];
+ const now=Date.now(),old=new Date(now-2*DAY);
+ for(const {name} of images){mkdirSync(join(base(name),"m"),{recursive:true});writeFileSync(join(base(name),"fixed.dmg"),"image");writeFileSync(join(base(name),"image.json"),"{}");utimesSync(join(base(name),"fixed.dmg"),old,old);}
+ const result=meshCollectV1(directory,"macos",environment,24*2**30,now,{free:()=>10*2**30,mounted:mount=>images.some(row=>row.mounted&&mount===join(base(row.name),"m")),open:()=>[],detach:mount=>{detached.push(mount);return true;}});
+ expect(validate("CollectResult",result)).toBe(true);
+ expect(result.images.map(row=>[row.name,row.state])).toEqual(images.map(row=>[row.name,row.retain?"held":"removed"]));
+ expect(detached).toEqual(images.filter(row=>row.mounted&&!row.retain).map(row=>join(base(row.name),"m")));
+ for(const row of images)for(const leaf of ["fixed.dmg","image.json","m"])expect(existsSync(join(base(row.name),leaf))).toBe(row.retain);
+ expect(result.images.filter(row=>row.state==="held").map(row=>row.notice.key)).toEqual(images.filter(row=>row.retain).map(()=>"mesh.image-repo-managed"));
+});
+
 test("collect detaches the volumes mounted inside a build image deepest first before the image, and keeps an image whose nested volume is open or refuses",()=>{
  const home=temporary(),entry=join(home,"entry"),worktree=join(home,"wt"),directory=join(home,"mesh"),environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere")};
  mkdirSync(directory,{recursive:true});mkdirSync(entry,{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree,bootVersion:30}));
@@ -423,6 +444,21 @@ test("collect removes the stale ledger trees of the worktree cache below the rec
  expect(above.steps.find(step=>step.name==="worktree-cache")).toBeUndefined();
 });
 
+test("collect removes quiet unmounted retired birth partitions below the reclaim trigger and keeps young, mounted and foreign ones",()=>{
+ const GIB=2**30,floor=24*GIB,home=temporary(),entry=join(home,"entry"),worktree=join(home,"wt"),directory=join(home,"mesh"),environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere")};
+ mkdirSync(directory,{recursive:true});mkdirSync(entry,{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree,bootVersion:30}));
+ const bin=join(worktree,".cache","b"),put=(name:string,age:number)=>{const path=join(bin,name);mkdirSync(join(path,"m"),{recursive:true});const file=join(path,"m","data"),at=new Date(Date.now()-age*3_600_000);writeFileSync(file,"x".repeat(50_000));for(const item of [file,join(path,"m"),path])utimesSync(item,at,at);return path;};
+ const gone=put("birth-aaaa",5),young=put("birth-bbbb",0),mounted=put("birth-cccc",5),live=put("l",5),foreign=put("birth",5);
+ const ports={free:()=>10*GIB,mounted:(mount:string)=>mount===join(mounted,"m"),open:()=>[],detach:()=>true};
+ const result=meshCollectV1(directory,"macos",environment,floor,Date.now(),ports);
+ expect(validate("CollectResult",result)).toBe(true);
+ expect([gone,young,mounted,live,foreign].map(path=>existsSync(path))).toEqual([false,true,true,true,true]);
+ expect(result.steps.find(step=>step.name==="retained-births")).toMatchObject({tier:5,files:1});
+ const lines=readFileSync(join(directory,"collect.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line));
+ expect(lines.filter((row:{name:string;state:string})=>row.name==="retained-births"&&row.state==="retained-birth-removed").map((row:{path:string})=>row.path)).toEqual(["birth-aaaa"]);
+ expect(lines.filter((row:{name:string;state:string})=>row.name==="retained-births"&&row.state==="kept").map((row:{path:string})=>row.path).sort()).toEqual(["birth-bbbb","birth-cccc"]);
+});
+
 test("collect stops between steps and entries when cancelled and says so",()=>{
  const GIB=2**30,home=temporary(),entry=join(home,"entry"),worktree=join(home,"wt"),directory=join(home,"mesh"),environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere")};
  mkdirSync(directory,{recursive:true});mkdirSync(entry,{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree,bootVersion:30}));
@@ -455,7 +491,7 @@ test("the collect verb answers not ok with the beginning of the reason when it f
 });
 
 test("an older provisioner never replaces a newer installed gate, a gate without a version or of the same version is replaced",()=>{
- const store=temporary(),directory=temporary(),provision=()=>meshProvisionV1({storeRoot:store,originId:"g1-gate",directory,service:false,validate,hardwareAddress:()=>"c8:80:6d:15:54:60"});
+ const store=temporary(),directory=temporary(),provision=()=>provisionSigned({storeRoot:store,originId:"g1-gate",directory,service:false,validate,hardwareAddress:()=>"c8:80:6d:15:54:60"});
  provision();
  expect(readFileSync(join(directory,"💽️statfs","🟨️.mjs"))).toEqual(readFileSync(readerSource));
  const installed=()=>readFileSync(join(directory,"mesh.mjs"),"utf8");
@@ -704,7 +740,7 @@ test("end-orphans ends an unit-cache upload worker whose parent has ended, and o
 
 test("the installed gate program finds every module it imports in the mesh directory, so that it starts on a machine without the checkout",()=>{
  const store=temporary(),directory=temporary();
- meshProvisionV1({storeRoot:store,originId:"g1-imports",directory,service:false,validate});
+ provisionSigned({storeRoot:store,originId:"g1-imports",directory,service:false,validate});
  const text=readFileSync(join(directory,"mesh.mjs"),"utf8"),specifiers=[...text.matchAll(/(?:from|import\()\s*"(\.\/[^"]+)"/gu)].map(match=>match[1]!);
  expect(specifiers).toContain("./🛡️detach/🟨️.mjs");
  for(const specifier of specifiers)expect(existsSync(join(directory,specifier)),specifier).toBe(true);
@@ -719,4 +755,77 @@ test("the closure of the gate the provisioning installs is the closure of the bo
  const source=join(import.meta.dir,".."),real=readFileSync(join(source,"🟨️.mjs"),"utf8");
  expect(gateClosureRowsV1(source,real).map(row=>row.path)).toEqual(entryGateClosureV1(real,path=>readFileSync(join(source,path),"utf8")));
  expect(gateClosureRowsV1(source,real).map(row=>row.path)).toContain("🛡️detach/🟨️.mjs");
+});
+
+const binaries=JSON.parse(readFileSync(join(here,"🧫️fixtures","🧰️binaries.json"),"utf8")),validateBinaries=(value:unknown)=>compileJsonSchemaSubset({$ref:"#/definitions/BinaryFixture"},meshSchemaV1).validate(value).length===0;
+
+test("the binary fixture is valid against the schema and the candidate order, the tool listing, the places of the repo command and the ACL arguments give its expectations",()=>{
+ expect(validateBinaries(binaries)).toBe(true);
+ for(const row of binaries.candidates)expect(meshBinaryCandidatesV1(row.kind,row.platform,row.managedDirectory)).toEqual(row.expected);
+ for(const row of binaries.managedDirectory)expect(meshManagedDirectoryV1(row.listing)).toBe(row.expected);
+ for(const row of binaries.repoCandidates)expect(meshRepoCandidatesV1(row.platform,row.environment,meshPolicyV1,row.entryDirectory)).toEqual(row.expected);
+ for(const row of binaries.acl)expect(meshAclArgumentsV1(row.file,row.user)).toEqual(row.expected);
+});
+
+test("the windows sshd configuration names its files with forward slashes, restricts nothing to PAM and keeps StrictModes off for the user-level sshd",()=>{
+ const config=meshSshdConfigWindowsV1({...binaries.sshdConfig.input,platform:binaries.sshdConfig.platform});
+ for(const line of binaries.sshdConfig.lines)expect(config.split("\n")).toContain(line);
+ for(const line of binaries.sshdConfig.absent)expect(config.split("\n")).not.toContain(line);
+ expect(config).not.toContain("\\");
+});
+
+test("the system binary wins over the pinned one and the tool system is asked only when no system binary exists on a platform that has a pinned one",()=>{
+ let asked=0;const managed=()=>{asked++;return null;};
+ expect(meshBinaryResolveV1("sshd","linux",managed)).toBe(meshBinaryCandidatesV1("sshd","linux").find(file=>existsSync(file)));
+ expect(asked).toBe(0);
+ if(process.platform!=="win32"){expect(meshBinaryResolveV1("sshd","windows",managed)).toBeUndefined();expect(asked).toBe(1);}
+ const directory=temporary();
+ expect(meshBinaryCandidatesV1("sshd","windows",directory).slice(0,-1)).toEqual(meshPolicyV1.binaries.sshd.windows);
+ expect(meshBinaryCandidatesV1("sshd","windows",directory).at(-1)).toBe(`${directory}\\sshd.exe`);
+});
+
+test("the pinned OpenSSH is read from the listing of the repo tool system through the repo command found first, and a failing or absent listing gives none",()=>{
+ const home=temporary(),repo=join(home,".local","bin","repo"),policy={...meshPolicyV1,managed:{...meshPolicyV1.managed,executables:{...meshPolicyV1.managed.executables,sshd:{linux:"sshd"}}}};
+ mkdirSync(join(home,".local","bin"),{recursive:true});writeFileSync(repo,"");
+ const calls:string[][]=[],listing=JSON.stringify({data:[{id:"openssh",command:"/tools/openssh/ssh.exe"}]});
+ const execute=(command:string,args:string[])=>{calls.push([command,...args]);return {status:0,stdout:listing};};
+ expect(meshManagedDirectoryReadV1("linux",{policy,environment:{HOME:home},execute:execute as never})).toBe("/tools/openssh");
+ expect(calls).toEqual([[repo,"tools","list","--json"]]);
+ expect(meshManagedDirectoryReadV1("linux",{policy,environment:{HOME:home},execute:(()=>({status:1,stdout:""})) as never})).toBeNull();
+ expect(meshManagedDirectoryReadV1("linux",{policy,environment:{HOME:home},execute:(()=>({status:0,stdout:"not json"})) as never})).toBeNull();
+ expect(meshManagedDirectoryReadV1("macos",{environment:{HOME:home},execute:execute as never})).toBeNull();
+ expect(calls.length).toBe(1);
+});
+
+test("a machine without any sshd starts the provisioning of the pinned OpenSSH once per retry period, a machine whose platform has none starts nothing",()=>{
+ const directory=temporary(),started:string[][]=[],ports={repo:()=>"/home/u/.local/bin/repo",start:(command:string,args:readonly string[],cwd:string|undefined)=>{started.push([command,...args,String(cwd)]);}};
+ const first=meshEnsureToolV1({directory,platform:"windows",nowMs:1_000,worktree:"/w",ports});
+ expect(first?.key).toBe("mesh.tool-provisioning");expect(first?.en).toContain("repo tools setup openssh");expect(first?.de).toContain("Benutzerebene");
+ expect(started).toEqual([["/home/u/.local/bin/repo","tools","setup","openssh","/w"]]);
+ expect(meshEnsureToolV1({directory,platform:"windows",nowMs:1_000+meshPolicyV1.managed.retryMilliseconds-1,worktree:"/w",ports})).toBeUndefined();
+ expect(meshEnsureToolV1({directory,platform:"windows",nowMs:1_000+meshPolicyV1.managed.retryMilliseconds,worktree:"/w",ports})?.key).toBe("mesh.tool-provisioning");
+ expect(started.length).toBe(2);
+ expect(meshEnsureToolV1({directory:temporary(),platform:"linux",ports})).toBeUndefined();expect(meshEnsureToolV1({directory:temporary(),platform:"macos",ports})).toBeUndefined();
+ const missing=meshEnsureToolV1({directory:temporary(),platform:"windows",nowMs:5,ports:{repo:()=>undefined,start:()=>{throw Error("must not start");}}});
+ expect(missing?.key).toBe("mesh.tool-unavailable");expect(validate("Notice",missing)).toBe(true);
+});
+
+test("key and configuration files of a windows account are restricted with icacls once per state of the files and failures are typed notices",()=>{
+ const directory=temporary();writeFileSync(join(directory,"ssh_host_ed25519_key"),"k");writeFileSync(join(directory,"authorized_keys"),"a");
+ const calls:string[][]=[],execute=(command:string,args:string[])=>{calls.push([command,...args]);return {status:0,stdout:"",stderr:""};};
+ const files=["ssh_host_ed25519_key","authorized_keys","absent"];
+ expect(meshHardenWindowsV1(directory,files,"worker","windows",execute)).toEqual([]);
+ expect(calls.map(call=>call.slice(0,1).concat(call.slice(2)))).toEqual([["icacls","/inheritance:r","/grant:r","worker:(F)","/grant:r","*S-1-5-18:(F)"],["icacls","/inheritance:r","/grant:r","worker:(F)","/grant:r","*S-1-5-18:(F)"]]);
+ meshHardenWindowsV1(directory,files,"worker","windows",execute);expect(calls.length).toBe(2);
+ expect(meshHardenWindowsV1(directory,files,"worker","linux",execute)).toEqual([]);expect(calls.length).toBe(2);
+ writeFileSync(join(directory,"authorized_keys"),"changed");
+ const failed=meshHardenWindowsV1(directory,files,"worker","windows",()=>({status:5,stdout:"",stderr:"Access is denied"}));
+ expect(failed.map(row=>row.key)).toEqual(["mesh.acl-failed"]);expect(failed[0].en).toContain("Access is denied");
+});
+
+test("the pinned OpenSSH entry of the tool system names the Windows archives and the registry and the setup table agree on it",()=>{
+ const pins=JSON.parse(readFileSync(join(here,"..","..","..","..","..","..","..","..","🔨️modules","🏃️process","🏗️build","🧰️toolchains","🔣️.json"),"utf8")).openssh;
+ expect(meshPolicyV1.managed.setupCommand).toEqual(["tools","setup",meshPolicyV1.managed.tool]);
+ expect(pins.distributions.map((row:{host:string})=>row.host)).toEqual(["win32-arm64","win32-x64"]);
+ for(const row of pins.distributions)for(const kind of ["sshd","ssh","keygen"])expect(row.binaries).toContain(meshPolicyV1.managed.executables[kind].windows);
 });

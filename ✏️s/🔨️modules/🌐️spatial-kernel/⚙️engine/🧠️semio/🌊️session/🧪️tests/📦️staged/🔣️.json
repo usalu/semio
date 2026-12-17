@@ -1,0 +1,10 @@
+{"members":["semio_session.js","semio_session_bg.wasm","semio_session.d.ts"],"cases":[
+{"id":"complete","raw":null,"entry":{"path":"pkg/a","kind":"directory","bytes":9,"files":3,"sha256":"@SHA@"},"present":["semio_session.js","semio_session_bg.wasm","semio_session.d.ts"],"accepted":true},
+{"id":"missing-wasm","raw":null,"entry":{"path":"pkg/a","kind":"directory","bytes":9,"files":3,"sha256":"@SHA@"},"present":["semio_session.js","semio_session.d.ts"],"accepted":false,"reason":"staged-package-incomplete"},
+{"id":"missing-record","absent":true,"accepted":false,"reason":"staged-package-required"},
+{"id":"not-json","raw":"{","accepted":false,"reason":"store-record-invalid"},
+{"id":"file-kind","raw":null,"entry":{"path":"pkg/a","kind":"file","bytes":9,"files":3,"sha256":"@SHA@"},"present":["semio_session.js"],"accepted":false,"reason":"store-record-invalid"},
+{"id":"bad-digest","raw":null,"entry":{"path":"pkg/a","kind":"directory","bytes":9,"files":3,"sha256":"xyz"},"present":[],"accepted":false,"reason":"store-record-invalid"},
+{"id":"escapes-root","raw":null,"entry":{"path":"../outside","kind":"directory","bytes":9,"files":3,"sha256":"@SHA@"},"present":[],"accepted":false,"reason":"store-record-invalid"},
+{"id":"absolute-path","raw":null,"entry":{"path":"/etc","kind":"directory","bytes":9,"files":3,"sha256":"@SHA@"},"present":[],"accepted":false,"reason":"store-record-invalid"}
+]}

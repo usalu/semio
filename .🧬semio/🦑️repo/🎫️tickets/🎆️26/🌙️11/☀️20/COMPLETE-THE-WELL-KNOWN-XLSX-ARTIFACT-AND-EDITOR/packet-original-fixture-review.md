@@ -1,0 +1,11 @@
+# Packet original native fixture review
+
+Read-only comparison with the staged transient scanner APIs and production test-bank / retirement contracts; no build.
+
+The fixture calls the staged `OriginalJsonTurn::borrow`, packet `receive/advance/issued_field/close`, real numeric `ClipboardOctetReader`, `RetainedCloneSource::borrow`, `ControlledRetirement` and source close with matching source-level argument and return shapes. `admit_owned` itself drives and posts its source admission phases, so ignoring its aggregate progress in line 52 does not omit a second debit. The source borrow is last used before mutable source retirement. The cursor is explicitly closed before provider and source. The allocator crate supplies its own global allocator.
+
+One strict-accounting limitation: `settle_close` (lines 39–45) posts the final controlled-owner progress from `driven`, but `value/🧪️testing/📥️admission/driven.rs:26–37` additionally performs `transfer_reply_into` and `transfer_producer` as separate bank actions and ignores their result progress. Their Work is debited by the bank, but these transfer copy receipts are not posted to the finite physical wallet. `driven_stock` quotes enough initial stock, not a post. Existing helper is good for functional retirement and heap checking but cannot substantiate a claim of strict total physical receipt accounting without extending the helper to post both transfer receipts or explicitly driving and settling those phases. The scope wrapped by `observe` also includes both transfer phases, so the owner-only comparison assumes those transfers have no heap events.
+
+The fixture tests a 1 MiB per-turn copy body, while the actual relevant 512 KiB ceiling requires its own bounded-grant case; this fixture alone cannot prove progress at the mounted grant. The 10,000-turn normal loop has no explicit completion flag; the subsequent `issued_field(...).unwrap().unwrap()` does fail if it did not reach readiness, though an explicit completion assertion would locate the failure better. Cancellation intentionally tests the first page allocation and return, not every intermediate state.
+
+Source-level API checks cannot replace actual compile and execution, especially the staged public reexports and test-target wiring. No other concrete mismatch was established in this pass.

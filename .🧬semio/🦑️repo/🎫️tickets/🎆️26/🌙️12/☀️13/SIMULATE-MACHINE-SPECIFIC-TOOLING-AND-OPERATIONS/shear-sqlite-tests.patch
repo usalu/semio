@@ -1,0 +1,22 @@
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
+@@ -119,3 +119,19 @@
+ });
+ 
+ test("Process3d SQLite round-trips durable countersink words",async()=>{const expected=full("3fe0000000000000");const pose=expected.stockPayload.pose;const word={bits:0x3fe0000000000000n};expected.stepPayloads.push({id:"countersink",input:expected.stockId,label:"Countersink",enabled:true,measure:{measure:"countersink",boreRadius:word,topRadius:word,depth:word,pose}});const database=await snapshotSqlite0.process3dSnapshotToSqliteDatabase(expected);expect(await snapshotSqlite0.process3dSnapshotFromSqliteDatabase(database)).toEqual(expected)});
++
++// ✂️ The four physical blade settings survive the exact SQLite projection.
++test("Process3d SQLite round-trips a sheet shear", async () => {
++  const expected = full("0000000000000000");
++  const word = (value: number) => { const data = new DataView(new ArrayBuffer(8)); data.setFloat64(0, value); return { bits: data.getBigUint64(0) }; };
++  expected.stockPayload.material = "mildSteel";
++  expected.workshop.machines[0]!.capabilities[0]!.recipe = { recipe: "shearSheet", gap: "shearGap", length: "bladeLength", maxThickness: "maxThickness", rake: "rakeAngle" };
++  expected.stepPayloads.push({ id: "shear", input: expected.stockId, label: "Shear", enabled: true, origin: { machineId: "guillotineShear", capabilityId: "shear" }, measure: { measure: "shearSheet", gap: word(0.0005), length: word(2.5), maxThickness: word(0.006), rake: word(0.03490658503988659), pose: expected.stockPayload.pose } });
++  const database = await snapshotSqlite0.process3dSnapshotToSqliteDatabase(expected);
++  expect(await snapshotSqlite0.process3dSnapshotFromSqliteDatabase(database)).toEqual(expected);
++  const sqlite = Database.deserialize(await exportSqliteDatabase(database), { safeIntegers: true });
++  try {
++    expect(sqlite.query("SELECT gap_ieee754_bits, rake_ieee754_bits FROM process3_measure_shear_sheet").get()).toEqual({ gap_ieee754_bits: word(0.0005).bits, rake_ieee754_bits: word(0.03490658503988659).bits });
++    expect(sqlite.query("PRAGMA foreign_key_check").all()).toEqual([]);
++  } finally { sqlite.close(); }
++});

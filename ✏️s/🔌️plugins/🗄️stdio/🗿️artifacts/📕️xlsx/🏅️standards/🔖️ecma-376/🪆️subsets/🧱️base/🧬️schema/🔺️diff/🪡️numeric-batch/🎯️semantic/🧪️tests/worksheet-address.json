@@ -1,0 +1,11 @@
+{
+  "base": { "partPath": "xl/worksheets/sheet1.xml", "nodePath": [0], "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main", "localName": "sheetData", "revision": "0123456789abcdef" },
+  "cases": [
+    { "name": "same address", "changes": {}, "equal": true },
+    { "name": "different part", "changes": { "partPath": "xl/worksheets/sheet2.xml" }, "equal": false },
+    { "name": "different scope", "changes": { "namespaceUri": "urn:other" }, "equal": false },
+    { "name": "different path", "changes": { "nodePath": [1] }, "equal": false },
+    { "name": "different local name", "changes": { "localName": "other" }, "equal": false },
+    { "name": "different revision", "changes": { "revision": "fedcba9876543210" }, "equal": false }
+  ]
+}

@@ -50,12 +50,6 @@
       "reason": "vitest lane: scratch lives in the generated folder of a foreign ticket; vite cannot load the sandbox module (JSON import attributes) until vitest gets its own scratch helper"
     },
     {
-      "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/📥️receiver/🧪️tests/🟦️.ts",
-      "rule": "persistent-native-state",
-      "count": 1,
-      "reason": "refusal proof: copied and expired controls must be refused before any physical intent; its scratch area is the sandbox since this change"
-    },
-    {
       "file": "🧰️framework/🔨️modules/🏃️process/🔌️providers/🧪️tests/🟦️.ts",
       "rule": "fixed-tmp-dir",
       "count": 1,
@@ -129,12 +123,6 @@
     },
     {
       "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/🧪️tests/🟦️.ts",
-      "rule": "real-graph-image",
-      "count": 1,
-      "reason": "opens the graph (or another persistent) partition of the real checkout through its workspace argument, so the call leases the real `.cache/b/g` image (shared for readers, exclusive for writers); needs a sandbox workspace named sandboxWorkspace. A probe of a sandbox graph workspace runs its body in 15 s but the build-test invocation teardown then spins, so the conversion waits for that owner"
-    },
-    {
-      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🔒️bounded/🧪️tests/🍎️image/🟦️.ts",
       "rule": "real-graph-image",
       "count": 1,
       "reason": "opens the graph (or another persistent) partition of the real checkout through its workspace argument, so the call leases the real `.cache/b/g` image (shared for readers, exclusive for writers); needs a sandbox workspace named sandboxWorkspace. A probe of a sandbox graph workspace runs its body in 15 s but the build-test invocation teardown then spins, so the conversion waits for that owner"

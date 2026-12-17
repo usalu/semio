@@ -1,0 +1,7 @@
+# Grid3D Editor Compiler Budget
+
+The native build reported semio-s-artifact-wfc-grid3d-editor peak 1,552 MB against the 1,536 MB library budget: 16 MB (1.04%) over, a single observed sample. The live native-build ceiling policy for worker class 16g sets enforcement to report. It lists no grid3d-editor carve or matching family. The policy says the land gate and repo limits can refuse a newly introduced budget violation; this static audit does not establish that the current landing does so. The prior bitmap decoder budget report did not itself terminate the build.
+
+`repo limits` against the editor manifest reports host test closure 23 files and 3,615 active lines of 4,000 (near, not over). Largest files are editor root (989 active lines in that report), window config (454), and unit tests (435).
+
+A later domain carve can extract the artifact panel (`✏️editor/📌️panels/🗿️artifact/🦀️.rs`, 13,470 bytes, 215 physical lines) into its own library and reexport it at the existing panel boundary. Its direct local imports are snapshot/schema and protocol, so it avoids dependencies on editor windows and their configuration. The window configuration (27,181 bytes, 454 lines) is larger but references the grid and preview window definitions; splitting it needs a neutral owner for those identities to avoid a dependency cycle. Neither reduction is proven to lower rustc memory without a measured before/after build at one compiler thread. No source was changed.

@@ -1,0 +1,11 @@
+{
+  "pending": [{"seq": 10, "instance": "a"}, {"seq": 11, "instance": "b"}],
+  "replies": [
+    {"seq": 99, "instance": "a", "frames": [[99]]},
+    {"seq": 10, "instance": "b", "frames": [[98]]},
+    {"seq": 11, "instance": "b", "frames": [[2]]},
+    {"seq": 10, "instance": "a", "frames": [[1]]},
+    {"seq": 10, "instance": "a", "frames": [[97]]}
+  ],
+  "results": [[[1]], [[2]]]
+}

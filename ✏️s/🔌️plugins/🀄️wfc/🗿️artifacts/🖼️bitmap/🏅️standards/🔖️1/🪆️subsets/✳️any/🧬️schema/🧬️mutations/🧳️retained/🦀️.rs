@@ -76,7 +76,6 @@ impl Preparation{
     if v.symmetry<BITMAP_SYMMETRY_RANGE.0||v.symmetry>BITMAP_SYMMETRY_RANGE.1{return Err(self.reject(2,"mutation.invariant",format_args!("The symmetry count must be between {} and {}.",BITMAP_SYMMETRY_RANGE.0,BITMAP_SYMMETRY_RANGE.1),format_args!("{}","model")));}
     if let Some(ground)=v.ground{if ground as usize>=p.input.palette.len(){return Err(self.reject(1,"mutation.target-missing",format_args!("Ground colour {ground} is not in this document's palette."),format_args!("{}","model")));}}
    },
-   M::ChangeSolver(v)=>if let Some(reason)=v.solver.refusal(){return Err(self.reject(2,"mutation.invariant",format_args!("{}",reason),format_args!("{}","solver")));},
    M::PinPixel(v)=>{
     if v.x>=p.output.width||v.y>=p.output.height{return Err(self.reject(2,"mutation.invariant",format_args!("({}, {}) falls outside the {}×{} output.",v.x,v.y,p.output.width,p.output.height),format_args!("{}:{}",v.x,v.y)));}
     if v.color as usize>=p.input.palette.len(){return Err(self.reject(1,"mutation.target-missing",format_args!("Palette index {} is not in this document's palette.",v.color),format_args!("{}:{}",v.x,v.y)));}
@@ -92,7 +91,6 @@ impl Preparation{
   self.same=true;self.insert_at=p.pinned.len();self.extent=region(m).unwrap_or((p.input.width,p.input.height,0,0));
   let d=self.diff.as_mut().ok_or_else(refusal)?;match m{
    M::ChangeSeed(v)=>if v.seed!=p.seed{d.seed=Some(v.seed)},
-   M::ChangeSolver(v)=>if v.solver!=p.solver{d.solver=Some(v.solver)},
    M::ResizeInput(v)=>if(v.width,v.height)!=(p.input.width,p.input.height){d.input.size=Some(BitmapSize{width:v.width,height:v.height})},
    M::ResizeOutput(v)=>{let output=BitmapOutputSpec{width:v.width,height:v.height,periodic:v.periodic};if output!=p.output{d.output=Some(output)}},
    M::ChangeModel(v)=>{let model=BitmapOverlappingModel{pattern_size:v.pattern_size,symmetry:v.symmetry,periodic_input:v.periodic_input,ground:v.ground};if model!=p.model{d.model=Some(model)}},
@@ -118,7 +116,7 @@ impl Preparation{
    21=>{let mut rows=allocate(1,effect)?;rows.push(if self.diagnostic_kind==2{protocol::MutationMessage::info(String::new(),String::new())}else if self.diagnostic_kind==4&&self.diagnostic_level==2{protocol::MutationMessage::fatal(String::new(),String::new())}else if self.diagnostic_kind==4{protocol::MutationMessage::error(String::new(),String::new())}else{protocol::MutationMessage::warning(String::new(),String::new())});*self.messages=Some(rows);self.phase=22;},
    22=>{let value=match self.diagnostic_kind{1=>"mutation.no-op",2=>"mutation.cascade",3=>"mutation.partial",4=>self.diagnostic_code,_=>return Err(ValueError::invariant("bitmap diagnostic kind changed"))};let mut code=String::from_utf8(allocate(value.len(),effect)?).map_err(|_|ValueError::invariant("bitmap diagnostic code is not UTF-8"))?;code.push_str(value);self.messages.as_mut().ok_or_else(refusal)?[0].code.0=code;self.phase=23;},
    23=>{use std::fmt::Write;let capacity=if self.diagnostic_kind==4{self.diagnostic_text.len}else{256};let mut message=String::from_utf8(allocate(capacity,effect)?).map_err(|_|ValueError::invariant("bitmap diagnostic text is not UTF-8"))?;let result=match self.diagnostic_kind{
-    1=>match m{M::ChangeSeed(v)=>write!(&mut message,"Seed is already {}.",v.seed),M::ResizeInput(v)=>write!(&mut message,"The input is already {}×{}.",v.width,v.height),M::ResizeOutput(v)=>write!(&mut message,"The output is already {}×{}.",v.width,v.height),M::ChangeModel(_)=>write!(&mut message,"The model already holds those parameters."),M::ChangeSolver(_)=>write!(&mut message,"The solver already holds those settings."),M::ChangePaletteColor(v)=>write!(&mut message,"Palette colour {} already holds that value.",v.index),M::PinPixel(v)=>write!(&mut message,"({}, {}) is already pinned to colour {}.",v.x,v.y,v.color),M::SetInputPixels(_)=>write!(&mut message,"The region already holds these pixels."),M::PaintInputStroke(_)=>write!(&mut message,"Every stroke cell already holds this colour."),M::PinSolution(_)|M::RestorePins(_)=>write!(&mut message,"The output already carries this pin assignment."),_=>return Err(ValueError::invariant("bitmap no-op diagnostic changed mutation"))},
+    1=>match m{M::ChangeSeed(v)=>write!(&mut message,"Seed is already {}.",v.seed),M::ResizeInput(v)=>write!(&mut message,"The input is already {}×{}.",v.width,v.height),M::ResizeOutput(v)=>write!(&mut message,"The output is already {}×{}.",v.width,v.height),M::ChangeModel(_)=>write!(&mut message,"The model already holds those parameters."),M::ChangePaletteColor(v)=>write!(&mut message,"Palette colour {} already holds that value.",v.index),M::PinPixel(v)=>write!(&mut message,"({}, {}) is already pinned to colour {}.",v.x,v.y,v.color),M::SetInputPixels(_)=>write!(&mut message,"The region already holds these pixels."),M::PaintInputStroke(_)=>write!(&mut message,"Every stroke cell already holds this colour."),M::PinSolution(_)|M::RestorePins(_)=>write!(&mut message,"The output already carries this pin assignment."),_=>return Err(ValueError::invariant("bitmap no-op diagnostic changed mutation"))},
     2=>write!(&mut message,"{} pinned pixel(s) fell outside the new output and were removed.",self.diff.as_ref().ok_or_else(refusal)?.pinned.removed.len()),
     3=>write!(&mut message,"Stroke cells outside the {}×{} input sample are skipped.",p.input.width,p.input.height),
     4=>message.write_str(self.diagnostic_text.text()),
@@ -170,7 +168,7 @@ impl Preparation{
  }
  fn stroke_region(&mut self,m:&M,p:&BitmapSnapshot){
   let M::PaintInputStroke(v)=m else{self.phase=18;return};
-  let(x,y,w,h)=self.extent;if self.index<w as usize*h as usize{let px=x+self.index as u32%w;let py=y+self.index as u32/w;let at=(py*p.input.width+px)as usize;let old=p.input.pixels[at];let(Some(mask),Some(bytes),Some(prior))=(self.mask.as_ref(),self.bytes.as_mut(),self.prior.as_mut())else{self.phase=18;return};let next=if mask[at]!=0{v.color as u8}else{old};self.same&=next==old;bytes.push(next);prior.push(old);self.index+=1;}else{self.index=0;self.phase=18;}
+  let(x,y,w,h)=self.extent;if self.index<w as usize*h as usize{let px=x+self.index as u32%w;let py=y+self.index as u32/w;let at=(py*p.input.width+px)as usize;let old=p.input.pixels[at];let next=if self.mask.as_ref().unwrap()[at]!=0{v.color as u8}else{old};self.same&=next==old;self.bytes.as_mut().unwrap().push(next);self.prior.as_mut().unwrap().push(old);self.index+=1;}else{self.index=0;self.phase=18;}
  }
 }
 impl RetainedMutationPreparation<BitmapSnapshot,M> for Preparation{
@@ -208,7 +206,7 @@ impl RetainedMutationPreparation<BitmapSnapshot,M> for Preparation{
   })();
   conclude(effect,base,result,work,|step|step.progress(),reply)
  }
- fn take_decision(&mut self)->RetainedMutationDecision<BitmapDiff>{assert_eq!(self.phase,19);self.phase=20;match(self.refused,self.diff.take(),self.messages.take()){(false,Some(diff),Some(messages))=>RetainedMutationDecision::Admitted(diff,messages),(_,_,messages)=>RetainedMutationDecision::Refused(messages.unwrap_or_default())}}
+ fn take_decision(&mut self)->RetainedMutationDecision<BitmapDiff>{assert_eq!(self.phase,19);self.phase=20;if self.refused{RetainedMutationDecision::Refused(self.messages.take().unwrap())}else{RetainedMutationDecision::Admitted(self.diff.take().unwrap(),self.messages.take().unwrap())}}
 fn inverse_demand(&self,m:RetainedCloneRef<'_,M>,p:RetainedCloneRef<'_,BitmapSnapshot>,_:RetainedCloneRef<'_,BitmapDiff>,_:usize,maximum_work_units:u64)->Result<RetirementDemand,ValueError>{
   if maximum_work_units==0{return Ok(Default::default());}
   let(m,p)=(m.get(),p.get());let cap=match self.inverse_phase{
@@ -245,7 +243,7 @@ fn inverse_demand(&self,m:RetainedCloneRef<'_,M>,p:RetainedCloneRef<'_,BitmapSna
   })();
   conclude(effect,base,result,work,|step|step.progress(),reply)
  }
- fn take_inverse(&mut self)->Vec<M>{assert_eq!(self.inverse_phase,9);self.inverse_phase=10;self.inverse.take().unwrap_or_default()}
+ fn take_inverse(&mut self)->Vec<M>{assert_eq!(self.inverse_phase,9);self.inverse_phase=10;self.inverse.take().unwrap()}
  fn begin_close(&mut self){self.closing=true;}
  fn close_started(&self)->bool{self.closing}
  fn begin_close_demand(&self)->RetirementDemand{if self.closing{Default::default()}else{demand(size_of::<bool>(),0)}}
@@ -351,7 +349,6 @@ impl Preparation{
    M::ResizeInput(_)=>self.diff.as_ref().ok_or_else(refusal)?.input.size.is_none(),
    M::ResizeOutput(_)=>self.diff.as_ref().ok_or_else(refusal)?.output.is_none(),
    M::ChangeModel(_)=>self.diff.as_ref().ok_or_else(refusal)?.model.is_none(),
-   M::ChangeSolver(_)=>self.diff.as_ref().ok_or_else(refusal)?.solver.is_none(),
    M::ChangePaletteColor(_)=>self.diff.as_ref().ok_or_else(refusal)?.palette.recolored.is_empty(),
    M::PinPixel(v)=>self.found.is_some_and(|i|p.pinned[i].color==v.color),
    M::SetInputPixels(_)|M::PaintInputStroke(_)|M::PinSolution(_)|M::RestorePins(_)=>self.same,
@@ -367,16 +364,15 @@ impl Preparation{
   _=>1
  }}
  fn inverse_scalar(&mut self,m:&M,p:&BitmapSnapshot){
-  let Some(rows)=self.inverse.as_mut()else{return};match m{
+  let rows=self.inverse.as_mut().unwrap();match m{
    M::ChangeSeed(_)=>rows.push(mutations::change_seed(p.seed)),
-   M::ChangeSolver(_)=>rows.push(mutations::change_solver(p.solver)),
    M::ChangeModel(_)=>rows.push(mutations::change_model(p.model.pattern_size,p.model.symmetry,p.model.periodic_input,p.model.ground)),
    M::AddPaletteColor(v)=>rows.push(mutations::remove_palette_color(v.index)),
    M::RemovePaletteColor(v)=>rows.push(mutations::add_palette_color(v.index,p.input.palette[v.index])),
    M::ChangePaletteColor(v)=>rows.push(mutations::change_palette_color(v.index,p.input.palette[v.index])),
    M::PinPixel(v)=>rows.push(match self.found{Some(i)=>mutations::pin_pixel(v.x,v.y,p.pinned[i].color),None=>mutations::unpin_pixel(v.x,v.y)}),
-   M::UnpinPixel(_)=>{if let Some(row)=self.found.and_then(|at|p.pinned.get(at)){rows.push(mutations::pin_pixel(row.x,row.y,row.color));}},
-   M::SetInputPixels(_)|M::PaintInputStroke(_)=>{let(x,y,w,h)=self.extent;let pixels=self.prior.take().unwrap_or_default();self.carried_capacity+=pixels.capacity();rows.push(mutations::set_input_pixels(x,y,w,h,pixels));},
+   M::UnpinPixel(_)=>{let row=p.pinned[self.found.unwrap()];rows.push(mutations::pin_pixel(row.x,row.y,row.color));},
+   M::SetInputPixels(_)|M::PaintInputStroke(_)=>{let(x,y,w,h)=self.extent;let pixels=self.prior.take().unwrap();self.carried_capacity+=pixels.capacity();rows.push(mutations::set_input_pixels(x,y,w,h,pixels));},
    _=>unreachable!()
   }
  }

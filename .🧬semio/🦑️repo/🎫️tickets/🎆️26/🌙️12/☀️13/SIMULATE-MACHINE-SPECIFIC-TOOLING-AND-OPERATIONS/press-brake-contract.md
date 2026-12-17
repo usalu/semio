@@ -1,0 +1,23 @@
+# Press Brake Air Bend Contract
+
+The existing capability maps a V-die opening, bend length and punch depth to a slot cut; bend radius and angle are ignored, material is removed, and the result cannot represent a bent sheet. Its existing rules check stock thickness, table span, line length, radius-to-thickness, die-opening-to-thickness, and edge-to-die clearance. The punch-depth ratio is advisory and does not establish a geometric relationship to the claimed bend angle.
+
+## Proposed authored operation
+
+Persist one `AirBend` measure with `die_opening`, `bend_length`, `punch_depth`, `bend_radius`, `bend_angle`, `max_thickness`, `table_length`, and `pose`. The recipe stores the seven parameter identifiers. Persisting the machine envelope and tooling data makes the exact admission reproducible even after the capability catalog changes; radius and angle determine the resulting sheet, while die opening, punch depth, rating, table and bend length constrain whether the machine can make it. Stock material and geometry remain on the input lineage.
+
+The input must be a certified aligned mild-steel sheet with positive thickness, one complete bend line along world X, and valid nonzero angle below π. Pose is the sheet-top point on the center of the straight bend line; the X coordinate locates the middle of the tooling span and Y selects the bend line. Require the blade span and table span to contain the entire sheet width, the rated thickness to cover the actual sheet, and die shoulders and the finished tangent lines to remain within the sheet. No partial-width bend, rotated stock, detached geometry, zero-length flange, or unverified material should be fabricated.
+
+Use the mid-surface as the inextensible reference: with sheet thickness t, inside radius Ri and deflection angle θ, the mid-surface radius is Rm = Ri + t/2 and the developed bend length along Y is Rm θ. The exact bent portion has radial bounds Ri and Ri+t, so its transverse section preserves area Rm t θ. Adjacent planar flanges are tangent to the circular bend, and its extrusion across X preserves constant thickness and volume. The operation must return an exact B-Rep, not a cut or tessellated surrogate; impossible/unsupported topology refuses.
+
+## Punch/deformation semantics needing a decision
+
+The seven present catalog values are independently adjustable. In an ideal symmetric V-die with contact at shoulders ±V/2 and mid-surface circular fillet, a candidate geometric stroke relative to flat is h = (V/2) tan(θ/2) − Rm (sec(θ/2) − 1), assuming θ is the exterior deflection from flat and the shoulders are point contacts at the mid-surface. This is a geometric idealization, not a calibrated press force model: punch nose geometry, tooling contacts, material yield, elastic springback, and penetration datum are not specified. Treating arbitrary punch depth as independent of angle/radius would silently contradict the claimed machine motion; forcing this formula without specifying the datum would invent precision.
+
+Recommend defining punch depth explicitly as that idealized mid-surface stroke, requiring it to equal the derived stroke within a stated numeric tolerance, and deriving its catalog default from the selected sheet thickness, die opening, radius and angle. Alternatively, define the bend as an independently measured final angle and punch depth as recorded machine telemetry, without claiming physical prediction of the relation; that must be surfaced as an explicit measured result and must not imply a validated die contact. These choices must be settled before applying schema or geometry code.
+
+The existing defaults (opening 16 mm, punch depth 4 mm, radius 3 mm, deflection 90°) are not generally self-consistent under the idealized stroke equation; for 2 mm material the derived stroke is approximately 6.34 mm. A fixture should specify stock thickness and make all seven values consistent, test radius/thickness, split position, full span and two flanges, volume conservation, measured penetration mismatch, unreachable tooling, undo/replay and binary/text/SQLite round trips. An independent geometric oracle should compare the circle and tangent construction and analytic volume.
+
+## Selected contract
+
+The operation uses the explicitly idealized symmetric mid-surface stroke. The independent punch-depth input is replaced by a machine `maxStroke` of 30 mm by default. The derived stroke must fit that limit. The durable measure records the seven tooling, geometry and rating settings plus pose; the default inside radius is 8 mm and die opening is 32 mm, coherent with the 4 mm mild-steel fixture. The old punch-depth-ratio rule is removed.

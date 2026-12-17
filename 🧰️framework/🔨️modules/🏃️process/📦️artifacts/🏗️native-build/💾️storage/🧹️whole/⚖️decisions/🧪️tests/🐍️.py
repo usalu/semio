@@ -23,8 +23,7 @@ def subset(db, expected, remaining):
 
 
 def evidence(db, case):
-    darwin = case["platform"] == "darwin"
-    allowed = [["", "directory"], ["image.json", "file"], ["fixed.dmg" if darwin else "fixed.dir", "file"], ["m", "directory"]] + ([] if darwin else [["v", "directory"], ["v/storage-events.jsonl", "file"]])
+    allowed = [["", "directory"], ["image.json", "file"], ["fixed.dir", "file"], ["m", "directory"], ["v", "directory"], ["v/storage-events.jsonl", "file"]]
     return subset(db, allowed, case["rows"])
 
 

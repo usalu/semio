@@ -1,0 +1,16 @@
+{
+  "loan": {
+    "operationId": "0123456789abcdef",
+    "generation": "fedcba9876543210",
+    "instanceId": 0,
+    "documentId": "document",
+    "baseRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "owner": "17",
+  "seq": "42",
+  "kind": 3,
+  "extent": 65537,
+  "phase": "page",
+  "pageIndex": 1,
+  "result": "accepted"
+}

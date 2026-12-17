@@ -1,0 +1,7 @@
+#!/bin/sh
+# usage: ct.sh <outname> <cargo test args...>
+out="$1"; shift
+cd "/c/semio/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d" || exit 1
+G="/c/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/FULLY-CONTROLLABLE-FEM-MESHING-AND-FULL-FEATURED-ANALYSIS/🗑️generated/ws16"
+CARGO_TARGET_DIR='C:\semio\.cache\t\m3' CARGO_BUILD_BUILD_DIR='C:\semio\.cache\t\m3' CARGO_INCREMENTAL=0 RUST_MIN_STACK=134217728 CARGO_UNSTABLE_FEATURE_UNIFICATION=true CARGO_RESOLVER_FEATURE_UNIFICATION=selected cargo test --offline -j 4 --config 'build.rustc="rustc"' --config 'build.rustc-wrapper=""' --config 'unstable.build-dir-new-layout=false' --message-format short "$@" > "$G/$out.txt" 2>&1
+echo "exit $?" >> "$G/$out.txt"

@@ -1,0 +1,10 @@
+[
+  {"name":"desktop", "visible":true, "document":true, "reconciled":true, "owner":7, "leaf":7, "width":20, "height":10, "credit":1, "accept":true},
+  {"name":"mobile nested leaf", "visible":true, "document":true, "reconciled":true, "owner":9, "leaf":9, "width":20, "height":10, "credit":1, "accept":true},
+  {"name":"wrong leaf", "visible":true, "document":true, "reconciled":true, "owner":7, "leaf":9, "width":20, "height":10, "credit":1, "accept":false},
+  {"name":"unreconciled", "visible":true, "document":true, "reconciled":false, "owner":7, "leaf":7, "width":20, "height":10, "credit":1, "accept":false},
+  {"name":"hidden", "visible":false, "document":true, "reconciled":true, "owner":7, "leaf":7, "width":20, "height":10, "credit":1, "accept":false},
+  {"name":"missing document", "visible":true, "document":false, "reconciled":true, "owner":7, "leaf":7, "width":20, "height":10, "credit":1, "accept":false},
+  {"name":"empty geometry", "visible":true, "document":true, "reconciled":true, "owner":7, "leaf":7, "width":0, "height":10, "credit":1, "accept":false},
+  {"name":"no credit", "visible":true, "document":true, "reconciled":true, "owner":7, "leaf":7, "width":20, "height":10, "credit":0, "accept":false}
+]

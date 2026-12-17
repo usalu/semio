@@ -1,5 +1,11 @@
 {
  "version": 1,
+ "privateStorage": {
+  "directoryMode": 448,
+  "fileMode": 384,
+  "files": ["run.json", "output.log"],
+  "creationUmasks": [0, 18, 63]
+ },
  "routing": [
   {
    "root": "worktree",
@@ -17,7 +23,8 @@
    "root": "lane/c/406864338958",
    "state": "declared",
    "markers": true,
-   "expected": "declared/f/runs"
+   "expected": "declared/f/runs",
+   "expectedWhenDeclarationExceedsBudget": "lane/.cache/f/runs"
   },
   {
    "root": "lane/c/406864338958",

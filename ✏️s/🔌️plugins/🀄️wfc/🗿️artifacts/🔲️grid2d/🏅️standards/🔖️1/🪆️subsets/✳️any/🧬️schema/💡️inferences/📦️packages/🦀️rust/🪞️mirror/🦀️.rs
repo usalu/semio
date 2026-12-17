@@ -96,6 +96,12 @@ pub mod standards {
                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::change_tile_label::inverse;
                         }
                         #[path = "."]
+                        pub mod change_tile_symmetry {
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::change_tile_symmetry::*;
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::change_tile_symmetry::diff;
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::change_tile_symmetry::inverse;
+                        }
+                        #[path = "."]
                         pub mod change_rule {
                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::change_rule::*;
                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::change_rule::diff;

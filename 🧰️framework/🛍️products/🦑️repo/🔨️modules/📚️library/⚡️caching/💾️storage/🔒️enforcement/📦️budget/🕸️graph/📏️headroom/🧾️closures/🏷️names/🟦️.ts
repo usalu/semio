@@ -27,6 +27,7 @@ function role(name:string):string{
   if(/\/ip\/[a-f0-9]{24}\.json$/u.test(name))return"precision";
   if(/\/rr\/[a-f0-9]{24}\.json$/u.test(name))return"cargo-receipt";
   if(/\/np\/[a-f0-9]{24}-[a-f0-9]{12}\.json$/u.test(name)||/\/(?:emoji-project-json|test-cases)\.json$/u.test(name))return"inference";
+  if(/\/np\/[a-f0-9]{24}-[a-f0-9]{12}\.selection\.json$/u.test(name))return"owner-selection";
   if(/\/np\/[a-f0-9]{24}-[a-f0-9]{12}\.json\.fleet$/u.test(name))return"fleet-marker";
   if(/\/ob\/[a-f0-9]{64}\.br$/u.test(name))return"observation";
   if(/\/[0-9a-z]+-[0-9]+-[a-f0-9]{16}\.pack$/u.test(name))return"pack";

@@ -1035,6 +1035,96 @@
     }
    }
   },
+  "MemoryAdmissionFixture": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "at",
+     "availableMegabytes",
+     "events",
+     "queued",
+     "running"
+    ],
+    "properties": {
+     "at": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "availableMegabytes": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0,
+      "description": "A measured estimate in MiB, or null when the available-memory sample is unreadable."
+     },
+     "events": {
+      "type": "array",
+      "items": {
+       "oneOf": [
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "kind",
+          "id",
+          "reserveMegabytes"
+         ],
+         "properties": {
+          "kind": {
+           "const": "submit"
+          },
+          "id": {
+           "type": "string",
+           "minLength": 1
+          },
+          "reserveMegabytes": {
+           "type": "integer",
+           "minimum": 0
+          }
+         }
+        },
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "kind",
+          "id"
+         ],
+         "properties": {
+          "kind": {
+           "enum": [
+            "cancel",
+            "complete"
+           ]
+          },
+          "id": {
+           "type": "string",
+           "minLength": 1
+          }
+         }
+        }
+       ]
+      }
+     },
+     "queued": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "running": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  },
   "Scenario": {
    "type": "object",
    "additionalProperties": false,

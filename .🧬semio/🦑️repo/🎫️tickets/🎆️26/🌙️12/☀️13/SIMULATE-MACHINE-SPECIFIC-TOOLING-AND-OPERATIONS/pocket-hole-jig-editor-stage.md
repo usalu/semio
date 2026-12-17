@@ -1,0 +1,7 @@
+# Pocket-Hole Jig Editor Stage
+
+The ticket-only `stage-pocket-hole-jig-editor.mjs` stages direct add-step, ordinary world pointer and ghost against the same selected-leaf insertion cursor, `pocket_jig_placement_at` and `pocket_jig_rule_context`. Parameter ranges and capability rules apply to both commit paths; generic placement and clipboard retargeting are excluded. The ghost represents the planned stepped bit, guide opening and sleeve, stop collar, full collar travel and two pressure pads. English and German pick/measure labels are included. The helper is a short 247-byte path.
+
+`stage-pocket-hole-jig-projections.mjs` stages the positioned catalogue action, detailed read-only inspector fields, preview readout and structural tree labels. It does not reject the selected timber solely from the original stock's material: the shared planner certifies the current selected leaf. `stage-pocket-hole-jig-exhaustive.mjs` stages the four extension recipe match arms, text kind and pane smoke. `stage-pocket-hole-jig-mounted-test.mjs` stages a real-app nominal and off-stock/missing-pick law, both direct and world routes, replay, and the independent stepped-cylinder volume reference.
+
+Each script dry-runs and pinned rustfmt parses staged Rust over the current miter/planer baseline. No native compile or mounted interaction run was started; actual Boolean boundary success remains a required gate. The replay stage must include the `TreeMeasureKind::PocketJigDrill` measure mapping before composition.

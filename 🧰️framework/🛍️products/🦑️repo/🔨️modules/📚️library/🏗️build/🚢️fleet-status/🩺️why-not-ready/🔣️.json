@@ -1,0 +1,122 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Why a worker is not ready / Warum ein Worker nicht bereit ist",
+ "description": "EN: The first blocker of one worker, read from its records in the fleet store, in a fixed order: retired, probation, credential, no record, refusal, disk, memory, stage; `ready` when none. DE: Das erste Hindernis eines Workers, gelesen aus seinen Einträgen im Flottenspeicher, in fester Reihenfolge: ausgemustert, Bewährung, Zugangsdaten, kein Eintrag, Verweigerung, Datenträger, Speicher, Stufe; `ready`, wenn keines.",
+ "definitions": {
+  "Worker": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "origin",
+    "kind",
+    "en",
+    "de"
+   ],
+   "properties": {
+    "origin": {
+     "type": "string",
+     "minLength": 1
+    },
+    "kind": {
+     "enum": [
+      "retired",
+      "probation",
+      "credential",
+      "no-record",
+      "refusal",
+      "disk",
+      "memory",
+      "stage",
+      "ready"
+     ]
+    },
+    "en": {
+     "type": "string"
+    },
+    "de": {
+     "type": "string"
+    }
+   }
+  },
+  "Report": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "workers"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "workers": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/Worker"
+     }
+    },
+    "error": {
+     "enum": [
+      "no-store",
+      "no-workers",
+      "unknown-worker",
+    "store-unavailable"
+     ]
+    }
+   }
+  }
+ },
+ "policy": {
+  "order": [
+   "retired",
+   "probation",
+   "credential",
+   "no-record",
+   "refusal",
+   "disk",
+   "memory",
+   "stage",
+   "ready"
+  ],
+  "maximumDetailCharacters": 160,
+  "diskPattern": "ENOSPC|No space left|disk full|not enough (free )?disk|zu wenig Speicherplatz",
+  "memoryCodes": [
+   "memory-cancelled",
+   "memory-guard"
+  ],
+  "memoryLevels": [
+   "guard",
+   "critical"
+  ]
+ },
+ "messages": {
+  "en": {
+   "retired": "{origin}: retired from the fleet; only the operator lifts that.",
+   "probation": "{origin}: on probation for {minutes} more minutes after a retirement.",
+   "credential": "{origin}: no usable fleet credential ({detail}).",
+   "no-record": "{origin}: has published no readiness record yet.",
+   "refusal": "{origin}: refused by the launcher check ({detail}).",
+   "disk": "{origin}: not enough disk ({detail}).",
+   "memory": "{origin}: held by the memory guard ({detail}).",
+   "stage": "{origin}: working in stage {stage} {index}/{count}: {detail}",
+   "stage-plain": "{origin}: working in stage {stage} {index}/{count}.",
+   "ready": "{origin}: ready.",
+   "detail-registration": "no fleet registration on this machine",
+   "detail-consent": "consent is blocked"
+  },
+  "de": {
+   "retired": "{origin}: aus der Flotte ausgemustert; nur der Betreiber hebt das auf.",
+   "probation": "{origin}: noch {minutes} Minuten auf Bewährung nach einer Ausmusterung.",
+   "credential": "{origin}: keine nutzbaren Flotten-Zugangsdaten ({detail}).",
+   "no-record": "{origin}: hat noch keinen Bereitschaftseintrag veröffentlicht.",
+   "refusal": "{origin}: vom Launcher-Check verweigert ({detail}).",
+   "disk": "{origin}: zu wenig Datenträger ({detail}).",
+   "memory": "{origin}: vom Speicherwächter angehalten ({detail}).",
+   "stage": "{origin}: arbeitet in Stufe {stage} {index}/{count}: {detail}",
+   "stage-plain": "{origin}: arbeitet in Stufe {stage} {index}/{count}.",
+   "ready": "{origin}: bereit.",
+   "detail-registration": "keine Flottenregistrierung auf dieser Maschine",
+   "detail-consent": "Zustimmung blockiert"
+  }
+ }
+}

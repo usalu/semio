@@ -22,5 +22,6 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-runtime-language = { path = "../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
 semio-framework-replica-journal = { path = "../../../../📒️journal/📦️packages/🦀️rust" }
 serde_json = { workspace = true }

@@ -100,6 +100,19 @@ fn matching_lexicon_word(id: &str, lexicon: &[&'static str]) -> Option<&'static 
     None
 }
 
+/// 🛡️ Derives a conservative agent-facing policy without changing the source declaration.
+pub(super) fn effective_policy(id: &str, audience: manifest::CapabilityAudience, declared: bool, kind: manifest::ActionKind, effects: &manifest::CapabilityEffects, policy: &manifest::CapabilityPolicy) -> (manifest::CapabilityAudience, manifest::CapabilityEffects, manifest::CapabilityPolicy) {
+    let audience = if !declared && audience == manifest::CapabilityAudience::Agent && matching_lexicon_word(id, GESTURE_ROUTE_WORDS).is_some() { manifest::CapabilityAudience::Input } else { audience };
+    let inferred = (kind == manifest::ActionKind::Mutation && matching_lexicon_word(id, DOCUMENT_REPLACE_WORDS).is_some())
+        || (matches!(kind, manifest::ActionKind::Mutation | manifest::ActionKind::Shell) && matching_lexicon_word(id, DESTRUCTIVE_VERB_WORDS).is_some())
+        || (matches!(kind, manifest::ActionKind::Shell | manifest::ActionKind::View) && matching_lexicon_word(id, USER_PATH_WRITE_WORDS).is_some());
+    let mut effects = effects.clone();
+    let mut policy = policy.clone();
+    effects.destructive |= inferred;
+    if effects.destructive && policy.approval == manifest::ApprovalMode::Never { policy.approval = manifest::ApprovalMode::WhenDestructive; }
+    (audience, effects, policy)
+}
+
 /// 🚨️ One thing an agent-published capability gets wrong about itself.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CatalogAuditFinding {
@@ -129,13 +142,13 @@ impl CatalogAuditFinding {
     pub fn message(&self) -> String {
         match self {
             CatalogAuditFinding::UndeclaredGestureRoute { capability_id, matched } => {
-                format!("{capability_id} reads as a `{matched}` gesture route but declares no audience — derive_audience published it to agents unreviewed")
+                format!("{capability_id} reads as a `{matched}` gesture route but declares no audience — the source declaration needs review")
             }
             CatalogAuditFinding::UnmarkedDestructiveVerb { capability_id, matched } => {
-                format!("{capability_id} is a `{matched}`-class verb published to agents with effects.destructive = false — WhenDestructive never fires")
+                format!("{capability_id} is a `{matched}`-class verb declared with effects.destructive = false — its source declaration needs review")
             }
             CatalogAuditFinding::UnmarkedUserPathWrite { capability_id, matched } => {
-                format!("{capability_id} is a `{matched}` write to a user path published to agents with effects.destructive = false — no human is asked before the file is written")
+                format!("{capability_id} is a `{matched}` user-path write declared with effects.destructive = false — its source declaration needs review")
             }
         }
     }

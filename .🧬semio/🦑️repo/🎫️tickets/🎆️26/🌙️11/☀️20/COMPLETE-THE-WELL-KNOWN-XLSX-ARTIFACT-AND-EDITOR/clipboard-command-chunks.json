@@ -1,0 +1,68 @@
+{
+  "worksheet": {
+    "partPath": "xl/worksheets/sheet1.xml",
+    "nodePath": [
+      0,
+      1
+    ],
+    "namespaceUri": "urn:test",
+    "localName": "sheetData",
+    "revision": "revision-1"
+  },
+  "clear": [
+    [
+      1,
+      0
+    ],
+    [
+      2,
+      1
+    ]
+  ],
+  "numeric": [
+    {
+      "row": 1,
+      "column": 1,
+      "lexeme": "1.5"
+    },
+    {
+      "row": 2,
+      "column": 2,
+      "lexeme": "-0"
+    }
+  ],
+  "insert": [
+    {
+      "row": 3,
+      "column": 0,
+      "kind": "text",
+      "value": "hello"
+    },
+    {
+      "row": 3,
+      "column": 1,
+      "kind": "formula",
+      "value": "SUM(A1:A2)"
+    },
+    {
+      "row": 3,
+      "column": 2,
+      "kind": "shared",
+      "value": 3
+    }
+  ],
+  "replace": [
+    {
+      "row": 4,
+      "column": 0,
+      "kind": "boolean",
+      "value": true
+    },
+    {
+      "row": 4,
+      "column": 1,
+      "kind": "text",
+      "value": "replacement"
+    }
+  ]
+}

@@ -562,25 +562,54 @@ export function readyTableCommandV1(platform:NodeJS.Platform=process.platform):R
   :{command:"ps",args:["-A","-o",posixProcessColumns]};
 }
 
-/** 📜️ Reads absolute process births independently of when the table command is scheduled; failed and timed-out observations return no rows.
+/** 🔍️ Why a process table is not known: the read ran past its bound (`timeout`), the command failed or listed nothing (`failed`), or the caller gave up (`aborted`). */
+export type ReadyTableUnknownReasonV1="timeout"|"failed"|"aborted";
+/** 🔍️ What a read of the process table found: the rows (`known`) or no knowledge at all (`unknown`, with the reason and the bound in seconds). An unknown table is never an empty one: a caller that cannot tell what runs ends nothing and counts nothing as exited. */
+export type ReadyTableReadV1=Readonly<{state:"known";table:readonly ReadyProcessV1[]}>|Readonly<{state:"unknown";reason:ReadyTableUnknownReasonV1;seconds:number}>;
+
+/** 📜️ Reads absolute process births independently of when the table command is scheduled; a read that fails, times out or is cancelled is `unknown` with its reason, never an empty table; with an injected reader a bound of 0 waits for it without a clock.
  * @see ./🧪️tests/🪜️step-overdue */
-export function readyReadTableV1(timeoutMilliseconds:number=20000,platform:NodeJS.Platform=process.platform,run?:(command:string,args:readonly string[],timeoutMilliseconds:number)=>Promise<string|null>,signal?:AbortSignal):Promise<readonly ReadyProcessV1[]>{
- if(signal?.aborted)return Promise.resolve([]);
+export function readyReadTableV1(timeoutMilliseconds:number=20000,platform:NodeJS.Platform=process.platform,run?:(command:string,args:readonly string[],timeoutMilliseconds:number)=>Promise<string|null>,signal?:AbortSignal):Promise<ReadyTableReadV1>{
+ const seconds=Math.ceil(timeoutMilliseconds/1000),unknown=(reason:ReadyTableUnknownReasonV1):ReadyTableReadV1=>({state:"unknown",reason,seconds});
+ if(signal?.aborted)return Promise.resolve(unknown("aborted"));
  const {command,args}=readyTableCommandV1(platform);
- const parse=(out:string|null):readonly ReadyProcessV1[]=>out===null?[]:platform==="win32"?readyParseWindowsTableV1(out):readyParseUnixTableV1(out);
- if(run!==undefined)return run(command,args,timeoutMilliseconds).then(text=>signal?.aborted?[]:parse(text),()=>[]);
+ const parse=(out:string|null):ReadyTableReadV1=>{const table=out===null?[]:platform==="win32"?readyParseWindowsTableV1(out):readyParseUnixTableV1(out);return table.length===0?unknown("failed"):{state:"known",table};};
+ if(run!==undefined)return new Promise(done=>{
+  let finished=false;
+  const end=(read:ReadyTableReadV1)=>{if(!finished){finished=true;clearTimeout(timer);signal?.removeEventListener("abort",stop);done(read);}};
+  const stop=()=>end(unknown("aborted")),timer=timeoutMilliseconds>0?setTimeout(()=>end(unknown("timeout")),timeoutMilliseconds):undefined;
+  signal?.addEventListener("abort",stop,{once:true});
+  run(command,args,timeoutMilliseconds).then(text=>end(parse(text)),()=>end(unknown("failed")));
+ });
  return new Promise(done=>{
   let out="",finished=false;
-  const end=(table:readonly ReadyProcessV1[])=>{if(!finished){finished=true;clearTimeout(timer);signal?.removeEventListener("abort",stop);done(table);}};
+  const end=(read:ReadyTableReadV1)=>{if(!finished){finished=true;clearTimeout(timer);signal?.removeEventListener("abort",stop);done(read);}};
   let child:ReturnType<typeof spawn>;
-  try{child=spawn(command,[...args],{windowsHide:true,stdio:["ignore","pipe","ignore"],...platform==="win32"?{}:{env:posixProcessEnvironment()}});}catch{return done([]);}
-  const stop=()=>{try{child.kill();}catch{}end([]);};
-  const timer=setTimeout(stop,timeoutMilliseconds);
+  try{child=spawn(command,[...args],{windowsHide:true,stdio:["ignore","pipe","ignore"],...platform==="win32"?{}:{env:posixProcessEnvironment()}});}catch{return done(unknown("failed"));}
+  const stop=()=>{try{child.kill();}catch{}end(unknown("aborted"));};
+  const timer=setTimeout(()=>{try{child.kill();}catch{}end(unknown("timeout"));},timeoutMilliseconds);
   signal?.addEventListener("abort",stop,{once:true});
   child.stdout?.on("data",chunk=>{out+=String(chunk);});
-  child.on("error",()=>end([]));
-  child.on("close",code=>end(code===0?parse(out):[]));
+  child.on("error",()=>end(unknown("failed")));
+  child.on("close",code=>end(code===0?parse(out):unknown("failed")));
  });
+}
+
+/** 🔍️ The rows of a table that is known (a plain list of rows counts as known), `null` when it is unknown. */
+export const readyKnownRowsV1=(found:readonly ReadyProcessV1[]|ReadyTableReadV1):readonly ReadyProcessV1[]|null=>Array.isArray(found)?found:(found as ReadyTableReadV1).state==="known"?(found as Extract<ReadyTableReadV1,{state:"known"}>).table:null;
+
+/** 📋️ The rows of a table read that is known, and a thrown error that carries the reason when it is not: for callers (tests, tools) that cannot go on without a table. The product never calls it, it decides on the state. */
+export async function readyReadRowsV1(...input:Parameters<typeof readyReadTableV1>):Promise<readonly ReadyProcessV1[]>{
+ const read=await readyReadTableV1(...input);
+ if(read.state==="unknown")throw Error(readyTableUnknownTextV1(read.reason,read.seconds));
+ return read.table;
+}
+
+/** 🗣️ Why a table could not be read, in English and German, `<English> / <German>`.
+ * @see ./🧬️schema/🔣️.json `TableTexts` */
+export function readyTableUnknownTextV1(reason:ReadyTableUnknownReasonV1,seconds:number):string{
+ const texts=schema.definitions.TableTexts.const,fill=(text:string)=>text.replace(/\{seconds\}/gu,String(seconds));
+ return`${fill(texts.en[reason])} / ${fill(texts.de[reason])}`;
 }
 
 /** 💾️ Writes the record of the processes seen below a stage (tmp + rename). */
@@ -599,9 +628,11 @@ export function readyForgetTreeV1(directory:string,stage:string):void{try{rmSync
 /** 🪓️ The arguments of the one Windows command that ends a process and everything it started that the system still knows: `taskkill /PID <pid> /T /F`. */
 export function readyTaskkillArgumentsV1(pid:number):readonly string[]{return["/PID",String(Math.trunc(pid)),"/T","/F"];}
 
-/** 🔪️ Stops the tree of a stage on every platform: the plan from the process table now and the processes recorded earlier, leaf first, each with `signal`; on Windows `taskkill /F` per process of the plan, because a tree walk by the system loses every child of an exited parent. Returns the pids it signalled. */
-export async function readyKillTreeV1(input:Readonly<{root:ReadyKnownV1;known:readonly ReadyKnownV1[];signal:"SIGTERM"|"SIGKILL";self?:number;table?:readonly ReadyProcessV1[];platform?:NodeJS.Platform;spare?:ReadonlySet<number>;record?:(row:ReadyProcessV1,signal:"SIGTERM"|"SIGKILL")=>void;kill?:(pid:number,signal:"SIGTERM"|"SIGKILL")=>void}>):Promise<readonly number[]>{
- const platform=input.platform??process.platform,table=input.table??await readyReadTableV1(20000,platform),plan=readyKillPlanV1({table,root:input.root,known:input.known,self:input.self??process.pid,...input.spare===undefined?{}:{spare:input.spare}});
+/** 🔪️ Stops the tree of a stage on every platform: the plan from the process table now and the processes recorded earlier, leaf first, each with `signal`; on Windows `taskkill /F` per process of the plan, because a tree walk by the system loses every child of an exited parent. Returns the pids it signalled; a table that is unknown (`readyReadTableV1`) signals nothing. */
+export async function readyKillTreeV1(input:Readonly<{root:ReadyKnownV1;known:readonly ReadyKnownV1[];signal:"SIGTERM"|"SIGKILL";self?:number;table?:readonly ReadyProcessV1[];read?:()=>Promise<ReadyTableReadV1>;platform?:NodeJS.Platform;spare?:ReadonlySet<number>;record?:(row:ReadyProcessV1,signal:"SIGTERM"|"SIGKILL")=>void;kill?:(pid:number,signal:"SIGTERM"|"SIGKILL")=>void}>):Promise<readonly number[]>{
+ const platform=input.platform??process.platform,read=input.table===undefined?await(input.read?.()??readyReadTableV1(20000,platform)):undefined;
+ if(read?.state==="unknown")return[];
+ const table=input.table??(read as Extract<ReadyTableReadV1,{state:"known"}>).table,plan=readyKillPlanV1({table,root:input.root,known:input.known,self:input.self??process.pid,...input.spare===undefined?{}:{spare:input.spare}});
  const kill=input.kill??((pid:number,signal:"SIGTERM"|"SIGKILL")=>{
   try{
    if(platform==="win32")spawn("taskkill",[...readyTaskkillArgumentsV1(pid)],{windowsHide:true,stdio:"ignore"}).on("error",()=>undefined);

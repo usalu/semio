@@ -1,0 +1,15 @@
+{
+  "begin": 71,
+  "poll": 72,
+  "ack": 73,
+  "receiptByte": 9,
+  "maximumBytes": 4096,
+  "expectedPoll": "running",
+  "ackTurns": 2,
+  "earlyAck": 74,
+  "cancelBegin": 75,
+  "cancel": 76,
+  "cancelTurns": 2,
+  "foreignAck": 77,
+  "foreignOperation": 999
+}

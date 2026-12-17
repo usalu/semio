@@ -50,7 +50,7 @@ export type RemoteCacheFleetStatusV1=Readonly<{origins:Readonly<Record<string,nu
 export type RemoteCacheCountersV1=Record<RemoteCacheKindV1,{hits:number;misses:number;puts:number;conflicts:number;rejected:number;stale:number}>;
 
 /** 📏️ The CAS partition's free bytes and its hard reserve at the time of measurement. */
-type RemoteCacheCasCapacityV1=Readonly<{sampledAtMs:number;freeBytes:number;reserveBytes:number;ownedVolume?:Readonly<{freeBytes:number;backing:Readonly<{freeBytes:number;reserveBytes:number}>}>}>;
+type RemoteCacheCasCapacityV1=Readonly<{sampledAtMs:number;freeBytes:number;reserveBytes:number}>;
 
 /** 📊️ The JSON document `GET /status` answers. */
 export type RemoteCacheServerStatusV1=Readonly<{version:1;casCapacity?:RemoteCacheCasCapacityV1;protocols:readonly ["bazel-http","nx-self-hosted"];entries:number;bytes:number;evicted?:Readonly<{entries:number;bytes:number}>;retained?:import("../🧾️ledger/🟦️.ts").RemoteCacheRetentionStatusV1;blobs?:Readonly<{referencedBytes:number|null;boundBytes:number|null;evictedBytes:number;heldSharedBytes?:number}>;reservedBytes:number;maximumBytes:number;maximumEntryBytes:number;readOnly:boolean;validation:RemoteCacheValidationV1;counters:RemoteCacheCountersV1;session?:RemoteCacheCountersV1;ledger?:Readonly<{sinceMs:number;restarts:number}>;startedAt:string;fleet?:RemoteCacheFleetStatusV1|null;divergences?:Readonly<{count:number;recent:readonly DivergenceV1[];since?:number;byClass?:Readonly<Record<string,number>>;current?:DivergenceWindowV1;lastHour?:DivergenceWindowV1;hourly?:readonly DivergenceHourV1[];advisory?:Readonly<Record<string,number>>;superseded?:Readonly<Record<string,number>>;evidence?:Readonly<{count:number;bytes:number;byClass:Readonly<Record<string,number>>}>}>;consumption?:ConsumptionV1;claims?:ClaimSummaryV1;peers?:FleetPeerCountersV1;retention?:ReturnType<RemoteCacheStoreV1["stalenessStatus"]>}>;
@@ -381,15 +381,10 @@ export async function remoteCacheBlobBoundV1(host:Pick<CasStoreV1,"root"|"policy
 const readCasCapacityV1=(host:Pick<CasStoreV1,"root"|"policy">):RemoteCacheCasCapacityV1|undefined=>{
  const partition=measureCasPartitionV1(host.root);
  if(partition===undefined)return undefined;
- const {ownedVolume,hostTotalBytes}=partition;
  return {
   sampledAtMs:Date.now(),
   freeBytes:partition.freeBytes,
   reserveBytes:casReserveBytesV1(host.policy,partition),
-  ...ownedVolume===undefined||hostTotalBytes===undefined?{}:{ownedVolume:{
-   freeBytes:ownedVolume.freeBytes,
-   backing:{freeBytes:ownedVolume.backingFreeBytes,reserveBytes:casReserveBytesV1(host.policy,{totalBytes:hostTotalBytes,...partition.role===undefined?{}:{role:partition.role}})},
-  }},
  };
 };
 

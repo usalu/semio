@@ -1,0 +1,18 @@
+{
+  "events": [
+    { "event": "started", "key": "a#7", "pluginId": "s.fem3d", "actorId": "a", "instanceId": 3, "job": "7", "kind": "fem.solve", "atMs": 1000 },
+    { "event": "waiting", "key": "a#7" },
+    { "event": "resumed", "key": "a#7" },
+    { "event": "stepped", "key": "a#7", "steps": 4, "progressed": true, "atMs": 1500 },
+    { "event": "waiting", "key": "ghost#1" },
+    { "event": "finished", "key": "a#7" }
+  ],
+  "rows": [
+    [{ "key": "a#7", "kind": "fem.solve", "steps": 0, "waiting": false }],
+    [{ "key": "a#7", "kind": "fem.solve", "steps": 0, "waiting": true }],
+    [{ "key": "a#7", "kind": "fem.solve", "steps": 0, "waiting": false }],
+    [{ "key": "a#7", "kind": "fem.solve", "steps": 4, "waiting": false }],
+    [{ "key": "a#7", "kind": "fem.solve", "steps": 4, "waiting": false }],
+    []
+  ]
+}

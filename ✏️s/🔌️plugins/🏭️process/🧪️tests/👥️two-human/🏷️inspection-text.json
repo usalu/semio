@@ -1,0 +1,14 @@
+[
+ {"locale":"en","text":"ID: step-a1b2 Kind: Cut Enabled: true","expect":{"id":"step-a1b2","kind":"Cut"}},
+ {"locale":"en","text":"ID:\n step-7 \nKind:   Drill","expect":{"id":"step-7","kind":"Drill"}},
+ {"locale":"en","text":"ID: step-a Kind: Attach","expect":{"id":"step-a","kind":"Attach"}},
+ {"locale":"en","text":"ID: step-a Kind: Push Cut","expect":null},
+ {"locale":"en","text":"Kind: Cut","expect":null},
+ {"locale":"en","text":"ID: stock Kind: Cut","expect":null},
+ {"locale":"de","text":"ID: step-a1b2 Art: Schnitt Aktiviert: true","expect":{"id":"step-a1b2","kind":"Cut"}},
+ {"locale":"de","text":"ID: step-7 Art: Bohrung","expect":{"id":"step-7","kind":"Drill"}},
+ {"locale":"de","text":"ID: step-a Art: Anbau","expect":{"id":"step-a","kind":"Attach"}},
+ {"locale":"de","text":"ID: step-a Art: Schnitt (Drücken)","expect":null},
+ {"locale":"de","text":"ID: step-a Kind: Cut","expect":null},
+ {"locale":"en","text":"ID: step-a Art: Schnitt","expect":null}
+]

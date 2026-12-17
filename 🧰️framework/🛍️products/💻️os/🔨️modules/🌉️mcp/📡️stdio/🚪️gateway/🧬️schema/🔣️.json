@@ -1,6 +1,16 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
+    "Publication": {
+      "const": {
+        "marker": ".semio-artifact.json",
+        "debounceMilliseconds": 200,
+        "fallbackMilliseconds": 15000,
+        "swappedLine": "[semio-os-mcp] serving an updated publication",
+        "incompleteLine": "[semio-os-mcp] retaining the serving snapshot until publication completes",
+        "restagedLine": "[semio-os-mcp] restarting from an updated publication"
+      }
+    },
     "Shutdown": {
       "const": {
         "graceMilliseconds": 250,

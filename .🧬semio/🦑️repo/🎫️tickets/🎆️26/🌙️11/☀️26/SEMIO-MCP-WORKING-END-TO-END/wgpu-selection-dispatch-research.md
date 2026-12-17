@@ -1,0 +1,3 @@
+# WGPU Selection Dispatch
+
+The native bridge currently refuses every inbound app command in `AgentBridgeState::apply_frame`. Selection is not command-ready. The shell's asynchronous `FramePumpsCtx::pump_directory_events` has the document and plugin state needed to dispatch after `ShellDockState::pump_agent_bridge`; the latter alone only receives chrome, directory, and windows. Owner resolution should use `DocumentState::action_session_for_owner` and the selected program's `read_local_interaction`. The capture implements `ToValue`, rather than serde serialization. Its response must be converted to the versioned channel JSON representation. No dispatch implementation or tests were completed in this investigation.

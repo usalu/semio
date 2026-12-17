@@ -2,8 +2,9 @@
 
 use super::document::{self, observe};
 use semio_framework_filesystem_workspace::{EntryFacts, Workspace};
+use semio_framework_hash::sha256_hex;
 use semio_framework_toml_syntax::{parse, Value};
-use std::{collections::BTreeMap, path::Path, sync::LazyLock};
+use std::{collections::{BTreeMap, BTreeSet}, path::Path, sync::LazyLock};
 
 static LIMITS: LazyLock<serde_json::Value> = LazyLock::new(|| {
     serde_json::from_str(include_str!("🧬️schema/native.json")).expect("Stage lock observation limits")
@@ -15,11 +16,13 @@ pub fn bound(name: &str) -> u64 {
 
 pub struct Observation {
     pub files: BTreeMap<String, (EntryFacts, Vec<u8>)>,
+    pub directories: BTreeSet<String>,
 }
 
 /// 🗂️ Copies only a finite physical directory with no path escapes or hidden Cargo config.
 pub fn scan(root: &Path, workspace: &Workspace, checkout: bool, cancelled: &dyn Fn() -> bool) -> Option<Observation> {
     let mut files = BTreeMap::new();
+    let mut directories = BTreeSet::new();
     let mut pending = vec![(root.to_owned(), String::new())];
     let mut entries = 0;
     let mut bytes = 0usize;
@@ -39,6 +42,7 @@ pub fn scan(root: &Path, workspace: &Workspace, checkout: bool, cancelled: &dyn 
             let kind = item.file_type().ok()?;
             let facts = workspace.entry_facts(&path, cancelled).ok()??;
             if kind.is_dir() && facts.directory {
+                directories.insert(path.clone());
                 pending.push((item.path(), path));
             } else if kind.is_file() && !facts.directory {
                 let file = observe(workspace, &path, file_limit, cancelled).ok()??;
@@ -50,13 +54,33 @@ pub fn scan(root: &Path, workspace: &Workspace, checkout: bool, cancelled: &dyn 
             }
         }
     }
-    Some(Observation { files })
+    Some(Observation { files, directories })
 }
 
 impl Observation {
+    /// 📌 Binds replacements to existing Rust sources beneath the selected Cargo owner.
+    pub fn staged_rust_replacements<'a>(&self, directory: &str, document: &document::Document,
+        staged: impl Iterator<Item = (&'a str, &'a [u8])>, cancelled: &dyn Fn() -> bool,
+    ) -> Option<BTreeMap<&'a str, &'a [u8]>> {
+        let mut replacements = BTreeMap::new();
+        let extension = super::ingress::compiler_source_extension();
+        for (path, bytes) in staged {
+            if cancelled() || !path.ends_with(extension) { return None; }
+            let relative = if directory.is_empty() { path } else { path.strip_prefix(directory)?.strip_prefix('/')? };
+            let (_, live) = self.files.get(relative)?;
+            let expected = document.bases.get(path)?.as_deref()?;
+            if sha256_hex(live) != expected { return None; }
+            replacements.insert(relative, bytes);
+        }
+        Some(replacements)
+    }
+
     /// 📌 Admits one physically contained lock owner before Cargo expands its actual member globs.
     pub fn cargo_scope(&self, staged: &[u8], nested: bool, cancelled: &dyn Fn() -> bool) -> Option<()> {
-        if self.files.keys().any(|path| path.ends_with("/Cargo.lock")) { return None; }
+        if self.files.keys().any(|path| path.ends_with("/Cargo.lock")) || self.directories.iter().any(|directory| {
+            let prefix = format!("{directory}/");
+            self.files.range(prefix.clone()..).next().is_none_or(|(path, _)| !path.starts_with(&prefix))
+        }) { return None; }
         let live = &self.files.get("Cargo.toml")?.1;
         let current = cargo_manifest(live, nested, true, cancelled)?;
         let selected = cargo_manifest(staged, nested, true, cancelled)?;
@@ -72,7 +96,7 @@ impl Observation {
 
     /// 🧷 Rechecks the original physical roster at the point of publication.
     pub fn still_current(&self, root: &Path, workspace: &Workspace, cancelled: &dyn Fn() -> bool) -> bool {
-        scan(root, workspace, true, cancelled).is_some_and(|new| self.files == new.files)
+        scan(root, workspace, true, cancelled).is_some_and(|new| self.files == new.files && self.directories == new.directories)
     }
 }
 

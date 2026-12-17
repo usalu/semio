@@ -809,6 +809,137 @@
           "simplified": {"en": "12 segments define the shroud.", "de": "12 Segmente bilden den Mantel."},
           "omitted": {"en": "The fine motor label is omitted.", "de": "Das kleine Motorschild entfällt."}
         }
+      },
+      "500": {
+       "status": "authored",
+       "denominator": 500,
+       "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+       "geometry": {
+        "elevation": [{"id": "duct0", "bone": "ring", "tone": 0.4, "swatch": "teal-flat", "role": "body", "filled": true, "z": 1.0, "penMm": 0.002, "kind": "poly", "points": [[0.1, 0.0], [0.07071, 0.07071], [0.06788, 0.06788], [0.096, 0.0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.015, "z1": 0.045}}, {"id": "duct1", "bone": "ring", "tone": 0.4, "swatch": "teal-flat", "role": "body", "filled": true, "z": 1.08, "penMm": 0.002, "kind": "poly", "points": [[0.07071, 0.07071], [0.0, 0.1], [0.0, 0.096], [0.06788, 0.06788]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.015, "z1": 0.045}}, {"id": "duct2", "bone": "ring", "tone": 0.4, "swatch": "teal-flat", "role": "body", "filled": true, "z": 1.16, "penMm": 0.002, "kind": "poly", "points": [[0.0, 0.1], [-0.07071, 0.07071], [-0.06788, 0.06788], [0.0, 0.096]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.015, "z1": 0.045}}, {"id": "duct3", "bone": "ring", "tone": 0.4, "swatch": "teal-flat", "role": "body", "filled": true, "z": 1.24, "penMm": 0.002, "kind": "poly", "points": [[-0.07071, 0.07071], [-0.1, 0.0], [-0.096, 0.0], [-0.06788, 0.06788]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.015, "z1": 0.045}}, {"id": "duct4", "bone": "ring", "tone": 0.4, "swatch": "teal-flat", "role": "body", "filled": true, "z": 1.32, "penMm": 0.002, "kind": "poly", "points": [[-0.1, 0.0], [-0.07071, -0.07071], [-0.06788, -0.06788], [-0.096, 0.0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.015, "z1": 0.045}}, {"id": "duct5", "bone": "ring", "tone": 0.4, "swatch": "teal-flat", "role": "body", "filled": true, "z": 1.4, "penMm": 0.002, "kind": "poly", "points": [[-0.07071, -0.07071], [-0.0, -0.1], [-0.0, -0.096], [-0.06788, -0.06788]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.015, "z1": 0.045}}, {"id": "duct6", "bone": "ring", "tone": 0.4, "swatch": "teal-flat", "role": "body", "filled": true, "z": 1.48, "penMm": 0.002, "kind": "poly", "points": [[-0.0, -0.1], [0.07071, -0.07071], [0.06788, -0.06788], [-0.0, -0.096]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.015, "z1": 0.045}}, {"id": "duct7", "bone": "ring", "tone": 0.4, "swatch": "teal-flat", "role": "body", "filled": true, "z": 1.56, "penMm": 0.002, "kind": "poly", "points": [[0.07071, -0.07071], [0.1, -0.0], [0.096, -0.0], [0.06788, -0.06788]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.015, "z1": 0.045}}, {"id": "mount-sector-0", "bone": "plate", "tone": 0.92, "swatch": "cream", "role": "body", "filled": true, "z": 1.6400000000000001, "penMm": 0.002, "kind": "poly", "points": [[0.11, 0.0], [0.10536, 0.10536], [0.06788, 0.06788], [0.096, 0.0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.045, "z1": -0.033}}, {"id": "mount-sector-1", "bone": "plate", "tone": 0.92, "swatch": "cream", "role": "body", "filled": true, "z": 1.72, "penMm": 0.002, "kind": "poly", "points": [[0.10536, 0.10536], [0.0, 0.11], [0.0, 0.096], [0.06788, 0.06788]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.045, "z1": -0.033}}, {"id": "mount-sector-2", "bone": "plate", "tone": 0.92, "swatch": "cream", "role": "body", "filled": true, "z": 1.8, "penMm": 0.002, "kind": "poly", "points": [[0.0, 0.11], [-0.10536, 0.10536], [-0.06788, 0.06788], [0.0, 0.096]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.045, "z1": -0.033}}, {"id": "mount-sector-3", "bone": "plate", "tone": 0.92, "swatch": "cream", "role": "body", "filled": true, "z": 1.88, "penMm": 0.002, "kind": "poly", "points": [[-0.10536, 0.10536], [-0.11, 0.0], [-0.096, 0.0], [-0.06788, 0.06788]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.045, "z1": -0.033}}, {"id": "mount-sector-4", "bone": "plate", "tone": 0.92, "swatch": "cream", "role": "body", "filled": true, "z": 1.96, "penMm": 0.002, "kind": "poly", "points": [[-0.11, 0.0], [-0.10536, -0.10536], [-0.06788, -0.06788], [-0.096, 0.0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.045, "z1": -0.033}}, {"id": "mount-sector-5", "bone": "plate", "tone": 0.92, "swatch": "cream", "role": "body", "filled": true, "z": 2.04, "penMm": 0.002, "kind": "poly", "points": [[-0.10536, -0.10536], [-0.0, -0.11], [-0.0, -0.096], [-0.06788, -0.06788]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.045, "z1": -0.033}}, {"id": "mount-sector-6", "bone": "plate", "tone": 0.92, "swatch": "cream", "role": "body", "filled": true, "z": 2.12, "penMm": 0.002, "kind": "poly", "points": [[-0.0, -0.11], [0.10536, -0.10536], [0.06788, -0.06788], [-0.0, -0.096]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.045, "z1": -0.033}}, {"id": "mount-sector-7", "bone": "plate", "tone": 0.92, "swatch": "cream", "role": "body", "filled": true, "z": 2.2, "penMm": 0.002, "kind": "poly", "points": [[0.10536, -0.10536], [0.11, -0.0], [0.096, -0.0], [0.06788, -0.06788]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.045, "z1": -0.033}}, {"id": "nozzle0", "bone": "ring", "tone": 0.68, "swatch": "mustard-flat", "role": "body", "filled": true, "z": 2.2800000000000002, "penMm": 0.002, "kind": "poly", "points": [[0.1, 0.0], [0.07071, 0.07071], [0.06223, 0.06223], [0.088, 0.0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.045, "z1": -0.015}}, {"id": "nozzle1", "bone": "ring", "tone": 0.68, "swatch": "mustard-flat", "role": "body", "filled": true, "z": 2.3600000000000003, "penMm": 0.002, "kind": "poly", "points": [[0.07071, 0.07071], [0.0, 0.1], [0.0, 0.088], [0.06223, 0.06223]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.045, "z1": -0.015}}, {"id": "nozzle2", "bone": "ring", "tone": 0.68, "swatch": "mustard-flat", "role": "body", "filled": true, "z": 2.44, "penMm": 0.002, "kind": "poly", "points": [[0.0, 0.1], [-0.07071, 0.07071], [-0.06223, 0.06223], [0.0, 0.088]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.045, "z1": -0.015}}, {"id": "nozzle3", "bone": "ring", "tone": 0.68, "swatch": "mustard-flat", "role": "body", "filled": true, "z": 2.52, "penMm": 0.002, "kind": "poly", "points": [[-0.07071, 0.07071], [-0.1, 0.0], [-0.088, 0.0], [-0.06223, 0.06223]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.045, "z1": -0.015}}, {"id": "nozzle4", "bone": "ring", "tone": 0.68, "swatch": "mustard-flat", "role": "body", "filled": true, "z": 2.6, "penMm": 0.002, "kind": "poly", "points": [[-0.1, 0.0], [-0.07071, -0.07071], [-0.06223, -0.06223], [-0.088, 0.0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.045, "z1": -0.015}}, {"id": "nozzle5", "bone": "ring", "tone": 0.68, "swatch": "mustard-flat", "role": "body", "filled": true, "z": 2.6799999999999997, "penMm": 0.002, "kind": "poly", "points": [[-0.07071, -0.07071], [-0.0, -0.1], [-0.0, -0.088], [-0.06223, -0.06223]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.045, "z1": -0.015}}, {"id": "nozzle6", "bone": "ring", "tone": 0.68, "swatch": "mustard-flat", "role": "body", "filled": true, "z": 2.76, "penMm": 0.002, "kind": "poly", "points": [[-0.0, -0.1], [0.07071, -0.07071], [0.06223, -0.06223], [-0.0, -0.088]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.045, "z1": -0.015}}, {"id": "nozzle7", "bone": "ring", "tone": 0.68, "swatch": "mustard-flat", "role": "body", "filled": true, "z": 2.84, "penMm": 0.002, "kind": "poly", "points": [[0.07071, -0.07071], [0.1, -0.0], [0.088, -0.0], [0.06223, -0.06223]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.045, "z1": -0.015}}, {"id": "return0", "bone": "ring", "tone": 0.5, "swatch": "burnt-orange-flat", "role": "body", "filled": true, "z": 2.92, "penMm": 0.002, "kind": "poly", "points": [[0.104, 0.0], [0.07354, 0.07354], [0.06647, 0.06647], [0.094, 0.0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0375, "z1": 0.045}}, {"id": "return1", "bone": "ring", "tone": 0.5, "swatch": "burnt-orange-flat", "role": "body", "filled": true, "z": 3.0, "penMm": 0.002, "kind": "poly", "points": [[0.07354, 0.07354], [0.0, 0.104], [0.0, 0.094], [0.06647, 0.06647]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0375, "z1": 0.045}}, {"id": "return2", "bone": "ring", "tone": 0.5, "swatch": "burnt-orange-flat", "role": "body", "filled": true, "z": 3.08, "penMm": 0.002, "kind": "poly", "points": [[0.0, 0.104], [-0.07354, 0.07354], [-0.06647, 0.06647], [0.0, 0.094]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0375, "z1": 0.045}}, {"id": "return3", "bone": "ring", "tone": 0.5, "swatch": "burnt-orange-flat", "role": "body", "filled": true, "z": 3.16, "penMm": 0.002, "kind": "poly", "points": [[-0.07354, 0.07354], [-0.104, 0.0], [-0.094, 0.0], [-0.06647, 0.06647]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0375, "z1": 0.045}}, {"id": "return4", "bone": "ring", "tone": 0.5, "swatch": "burnt-orange-flat", "role": "body", "filled": true, "z": 3.24, "penMm": 0.002, "kind": "poly", "points": [[-0.104, 0.0], [-0.07354, -0.07354], [-0.06647, -0.06647], [-0.094, 0.0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0375, "z1": 0.045}}, {"id": "return5", "bone": "ring", "tone": 0.5, "swatch": "burnt-orange-flat", "role": "body", "filled": true, "z": 3.32, "penMm": 0.002, "kind": "poly", "points": [[-0.07354, -0.07354], [-0.0, -0.104], [-0.0, -0.094], [-0.06647, -0.06647]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0375, "z1": 0.045}}, {"id": "return6", "bone": "ring", "tone": 0.5, "swatch": "burnt-orange-flat", "role": "body", "filled": true, "z": 3.4, "penMm": 0.002, "kind": "poly", "points": [[-0.0, -0.104], [0.07354, -0.07354], [0.06647, -0.06647], [-0.0, -0.094]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0375, "z1": 0.045}}, {"id": "return7", "bone": "ring", "tone": 0.5, "swatch": "burnt-orange-flat", "role": "body", "filled": true, "z": 3.48, "penMm": 0.002, "kind": "poly", "points": [[0.07354, -0.07354], [0.104, -0.0], [0.094, -0.0], [0.06647, -0.06647]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.0375, "z1": 0.045}}, {"id": "spider-arm-0", "bone": "ring", "tone": 0.4, "swatch": "teal-flat", "role": "body", "filled": true, "z": 3.56, "penMm": 0.002, "kind": "loft", "sections": [{"at": [0.01485, 0.01485, 0.016], "rx": 0.005, "ry": 0.005, "rotation": [0.643748, 0.266649, 0.662678, -0.27449]}, {"at": [0.06364, 0.06364, 0.018], "rx": 0.005, "ry": 0.005, "rotation": [0.643748, 0.266649, 0.662678, -0.27449]}]}, {"id": "spider-arm-1", "bone": "ring", "tone": 0.4, "swatch": "teal-flat", "role": "body", "filled": true, "z": 3.64, "penMm": 0.002, "kind": "loft", "sections": [{"at": [-0.01485, 0.01485, 0.016], "rx": 0.005, "ry": 0.005, "rotation": [-0.266649, -0.643748, -0.27449, 0.662678]}, {"at": [-0.06364, 0.06364, 0.018], "rx": 0.005, "ry": 0.005, "rotation": [-0.266649, -0.643748, -0.27449, 0.662678]}]}, {"id": "spider-arm-2", "bone": "ring", "tone": 0.4, "swatch": "teal-flat", "role": "body", "filled": true, "z": 3.72, "penMm": 0.002, "kind": "loft", "sections": [{"at": [-0.01485, -0.01485, 0.016], "rx": 0.005, "ry": 0.005, "rotation": [0.266649, -0.643748, 0.27449, 0.662678]}, {"at": [-0.06364, -0.06364, 0.018], "rx": 0.005, "ry": 0.005, "rotation": [0.266649, -0.643748, 0.27449, 0.662678]}]}, {"id": "spider-arm-3", "bone": "ring", "tone": 0.4, "swatch": "teal-flat", "role": "body", "filled": true, "z": 3.8000000000000003, "penMm": 0.002, "kind": "loft", "sections": [{"at": [0.01485, -0.01485, 0.016], "rx": 0.005, "ry": 0.005, "rotation": [0.643748, -0.266649, 0.662678, 0.27449]}, {"at": [0.06364, -0.06364, 0.018], "rx": 0.005, "ry": 0.005, "rotation": [0.643748, -0.266649, 0.662678, 0.27449]}]}, {"id": "swept-blade-0", "bone": "rotor", "tone": 0.5, "swatch": "burnt-orange-flat", "role": "body", "filled": true, "z": 3.88, "penMm": 0.002, "kind": "poly", "points": [[0.022, -0.005], [0.06, 0.008], [0.082, 0.038], [0.062, 0.074], [0.043, 0.043], [0.02, 0.02]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0316, "z1": -0.0054}}, {"id": "swept-blade-1", "bone": "rotor", "tone": 0.5, "swatch": "burnt-orange-flat", "role": "body", "filled": true, "z": 3.96, "penMm": 0.002, "kind": "poly", "points": [[0.01155, 0.01938], [0.01093, 0.05954], [-0.0108, 0.08973], [-0.05122, 0.08183], [-0.02761, 0.05418], [-0.01284, 0.0252]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0316, "z1": -0.0054}}, {"id": "swept-blade-2", "bone": "rotor", "tone": 0.5, "swatch": "burnt-orange-flat", "role": "body", "filled": true, "z": 4.04, "penMm": 0.002, "kind": "poly", "points": [[-0.01486, 0.01698], [-0.05324, 0.02879], [-0.08868, 0.01746], [-0.09366, -0.02342], [-0.06006, -0.00951], [-0.02794, -0.00442]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0316, "z1": -0.0054}}, {"id": "swept-blade-3", "bone": "rotor", "tone": 0.5, "swatch": "burnt-orange-flat", "role": "body", "filled": true, "z": 4.12, "penMm": 0.002, "kind": "poly", "points": [[-0.02074, -0.00889], [-0.04384, -0.04174], [-0.044, -0.07894], [-0.00666, -0.09631], [-0.00951, -0.06006], [-0.00442, -0.02794]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.0316, "z1": -0.0054}}, {"id": "motor-hub", "bone": "rotor", "tone": 0.4, "swatch": "teal-flat", "role": "body", "filled": true, "z": 4.2, "penMm": 0.002, "kind": "poly", "points": [[0.034, 0.0], [0.02404, 0.02404], [0.0, 0.034], [-0.02404, 0.02404], [-0.034, 0.0], [-0.02404, -0.02404], [-0.0, -0.034], [0.02404, -0.02404]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.04, "z1": 0.009}}],
+        "front": [
+         {
+          "id": "mount",
+          "bone": "plate",
+          "role": "body",
+          "z": 5.0,
+          "filled": true,
+          "tone": 0.93,
+          "kind": "poly",
+          "points": [[-0.049, -0.11], [-0.033, -0.11], [-0.033, 0.11], [-0.049, 0.11]],
+          "closed": true,
+          "swatch": "cream",
+          "penMm": 0.002
+         },
+         {
+          "id": "nozzle",
+          "bone": "ring",
+          "role": "body",
+          "z": 5.003,
+          "filled": true,
+          "tone": 0.68,
+          "kind": "poly",
+          "points": [[-0.033, -0.1], [-0.015, -0.1], [-0.015, 0.1], [-0.033, 0.1]],
+          "closed": true,
+          "swatch": "mustard-flat",
+          "penMm": 0.002
+         },
+         {
+          "id": "duct",
+          "bone": "ring",
+          "role": "body",
+          "z": 5.006,
+          "filled": true,
+          "tone": 0.4,
+          "kind": "poly",
+          "points": [[-0.015, -0.1], [0.037, -0.1], [0.037, 0.1], [-0.015, 0.1]],
+          "closed": true,
+          "swatch": "teal-flat",
+          "penMm": 0.002
+         },
+         {
+          "id": "return",
+          "bone": "ring",
+          "role": "body",
+          "z": 5.008,
+          "filled": true,
+          "tone": 0.5,
+          "kind": "poly",
+          "points": [[0.037, -0.104], [0.045, -0.104], [0.045, 0.104], [0.037, 0.104]],
+          "closed": true,
+          "swatch": "burnt-orange-flat",
+          "penMm": 0.002
+         }
+        ],
+        "plan": [
+         {
+          "id": "mount",
+          "bone": "plate",
+          "role": "body",
+          "z": 5.0,
+          "filled": true,
+          "tone": 0.93,
+          "kind": "poly",
+          "points": [[-0.11, -0.049], [0.11, -0.049], [0.11, -0.033], [-0.11, -0.033]],
+          "closed": true,
+          "swatch": "cream",
+          "penMm": 0.002
+         },
+         {
+          "id": "nozzle",
+          "bone": "ring",
+          "role": "body",
+          "z": 5.003,
+          "filled": true,
+          "tone": 0.68,
+          "kind": "poly",
+          "points": [[-0.1, -0.033], [0.1, -0.033], [0.1, -0.015], [-0.1, -0.015]],
+          "closed": true,
+          "swatch": "mustard-flat",
+          "penMm": 0.002
+         },
+         {
+          "id": "duct",
+          "bone": "ring",
+          "role": "body",
+          "z": 5.006,
+          "filled": true,
+          "tone": 0.4,
+          "kind": "poly",
+          "points": [[-0.1, -0.015], [0.1, -0.015], [0.1, 0.037], [-0.1, 0.037]],
+          "closed": true,
+          "swatch": "teal-flat",
+          "penMm": 0.002
+         },
+         {
+          "id": "return",
+          "bone": "ring",
+          "role": "body",
+          "z": 5.008,
+          "filled": true,
+          "tone": 0.5,
+          "kind": "poly",
+          "points": [[-0.104, 0.037], [0.104, 0.037], [0.104, 0.045], [-0.104, 0.045]],
+          "closed": true,
+          "swatch": "burnt-orange-flat",
+          "penMm": 0.002
+         }
+        ]
+       },
+       "decisions": {
+        "essence": {
+         "en": "A cream tile with a mustard ring around an orange rotor disc and a teal hub.",
+         "de": "Eine cremefarbene Kachel mit senfgelbem Ring um eine orange Rotorscheibe und eine petrolfarbene Nabe."
+        },
+        "proportions": {
+         "en": "Extents of the styled body; hairline pen of 0.002 mm as in this rendition.",
+         "de": "Maße des Stilkörpers; Haarstrich von 0,002 mm wie in dieser Wiedergabe."
+        },
+        "simplified": {
+         "en": "The five blades are their swept disc; nozzle, duct and return are three flat bands from the side.",
+         "de": "Die fünf Schaufeln sind ihre überstrichene Scheibe; Düse, Rohr und Rücklauf sind von der Seite drei flache Bänder."
+        },
+        "omitted": {"en": "Hub cap and mount screw.", "de": "Nabenkappe und Montageschraube."}
+       }
       }
     },
     "volumes": {

@@ -1,0 +1,402 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env bun
+ import {spawn,spawnSync} from "node:child_process";
+ import {createHash,randomBytes} from "node:crypto";
+-import {promises as fs,statfsSync,closeSync,constants as fsConstants,fstatSync,openSync,chmodSync,copyFileSync,existsSync,linkSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,truncateSync,writeFileSync} from "node:fs";
++import {promises as fs,closeSync,constants as fsConstants,fstatSync,openSync,chmodSync,copyFileSync,existsSync,linkSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,truncateSync,writeFileSync} from "node:fs";
+ import {cpus,homedir,loadavg,tmpdir} from "node:os";
+ import {basename,dirname,extname,join,posix,relative,resolve,sep,win32} from "node:path";
+ import {fileURLToPath,pathToFileURL} from "node:url";
+@@ -9,13 +9,10 @@
+ 
+ /** 📸️ The bytes of this program as they were loaded, read before the first await (the import below can take seconds under load): the installer compares the source directory with them, because a file replaced after the load belongs to another version than the constants in memory. */
+ const loadedProgramV1=readFileSync(fileURLToPath(import.meta.url));
+-/** 💽️ The statfs reader beside this program, or none when an older boot channel stages the three boot files alone: then the free bytes come from the host call directly and the installer takes the reader from the sealed snapshot that holds this program (`sealedTreeV1`). */
+-const reader=await import("./💽️statfs/🟨️.mjs").catch(()=>import("../../../../../../🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/🟨️.mjs")).catch(()=>undefined);
+-const statfsReaderFileV1=reader?.statfsReaderFileV1;
+-const statfsFreeBytesSyncV1=reader?.statfsFreeBytesSyncV1??(path=>{const row=statfsSync(path);return Number(row.bavail)*Number(row.bsize);});
++const {statfsFreeBytesSyncV1,statfsReaderFileV1}=await import("./💽️statfs/🟨️.mjs").catch(error=>import("../../../../../../🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/🟨️.mjs").catch(()=>{throw error;}));
+ 
+ /** 🔢️ Version of the installed boot program, which moves forward only after its own self-test. */
+-export const bootVersionV1=43;
++export const bootVersionV1=42;
+ 
+ /** 🪵️ The policy of the service log: every line carries its UTC time, and the log file that the service manager writes (`darwin`: `~/Library/Logs/semio-fleet-replica.log`) is cut by copy and truncate once it exceeds `maximumBytes` (the manager keeps its append handle), keeping `keep` older copies as `<file>.1` ... `<file>.<keep>`; checked every `intervalMilliseconds`. Declared in the entry schema (`Log`), pinned by its test.
+  * @see ./🧬️schema/🔣️.json */
+@@ -149,9 +146,6 @@
+  "channel.installed":Object.freeze({en:"The boot program was updated, the previous one stays as fallback",de:"Das Boot-Programm wurde aktualisiert, das vorherige bleibt als Rückfall"}),
+  "channel.refused":Object.freeze({en:"The new boot program was refused, the installed one stays",de:"Das neue Boot-Programm wurde abgelehnt, das installierte bleibt"})})});
+ 
+-/** 🌳️ The most sealed files of the boot program, its gate and its statfs reader that the channel checks before it runs the installer of a snapshot in place. */
+-const channelTreeRowsV1=256;
+-
+ /** ⏳️ The wait before attempt number `attempts + 1`: `backoffMs` doubling per failed attempt, at most `maximumMs`. */
+ export const bootChannelBackoffV1=(attempts,backoffMs=bootChannelPolicyV1.backoffMilliseconds,maximumMs=bootChannelPolicyV1.backoffMaximumMilliseconds)=>Math.min(backoffMs*2**Math.max(0,attempts-1),maximumMs);
+ 
+@@ -181,13 +175,13 @@
+ 
+ const channelNotice=(code,extra="")=>{const row=bootChannelPolicyV1.messages[code];return `${row.en}${extra} / ${row.de}${extra}`;};
+ 
+-/** 📡️ One step of the boot channel: reads the highest pin of `<store>/v1/bootstrap/event-pins.json`, checks that the sealed snapshot names its own directory, that every sealed file of its entry, gate and statfs-reader directories matches the sha256 and byte count of the seal and which `bootVersionV1` the program carries, and runs the installer of the snapshot in place (`install` of the sealed `🟨️.mjs`, so that a newer program finds the whole sealed tree around it and the channel needs no list of the files it imports), which runs its own self-test, keeps the previous program as `boot.prev.mjs` and never installs a lower or equal version). Failures are counted per digest with a doubling backoff and stop after `maximumAttempts`. It touches nothing of any origin: no `retired.json`, no publishing state. Resolves to the action word (`idle`, `wait`, `stop`, `installed`, `current`, `refused`, `cancelled`).
++/** 📡️ One step of the boot channel: reads the highest pin of `<store>/v1/bootstrap/event-pins.json`, checks that the sealed snapshot names its own directory, that the three boot files of its entry directory match the sha256 and byte count of the seal and which `bootVersionV1` the program carries, stages the three files, and lets the staged program install itself (`install`, which runs its own self-test, keeps the previous program as `boot.prev.mjs` and never installs a lower or equal version). Failures are counted per digest with a doubling backoff and stop after `maximumAttempts`. It touches nothing of any origin: no `retired.json`, no publishing state. Resolves to the action word (`idle`, `wait`, `stop`, `installed`, `current`, `refused`, `cancelled`).
+  * @see ./🧬️schema/🔣️.json BootChannel */
+ export async function bootChannelV1({entry,store,worktree,moduleRel,environment=process.env,limits=limitsV1(environment),say=()=>{},signal=new AbortController().signal,now=Date.now()}){
+  if(store===undefined||store===null||signal.aborted)return "idle";
+  const policy=bootChannelPolicyV1,stateFile=join(entry,policy.stateFile),manifest=readJson(join(entry,"entry.json")),installedBoot=Math.max(bootVersionV1,Number.isInteger(manifest?.bootVersion)?manifest.bootVersion:0);
+- const code=join(store,"v1","bootstrap","code");
+- let pinned=null,complete=false,snapshotBoot=null,program=null,installer=null;
++ const staged=join(entry,`.channel-${process.pid}`),code=join(store,"v1","bootstrap","code");
++ let pinned=null,complete=false,snapshotBoot=null,bodies={},meshBodies={};
+  try{
+   const describe=async digest=>{
+    try{
+@@ -205,19 +199,27 @@
+   pinned=bootChannelPickV1(pins,[...rows.values()]);
+   const picked=pinned===null?undefined:rows.get(pinned);
+   if(picked!==undefined){
+-   const seal=picked.seal,base=`${seal.moduleRoot}/🔁️replica/🥾️entry/`,meshBase=`${seal.moduleRoot}/🔁️replica/🧷️sidecars/🕸️mesh/`,readerPath=posix.normalize(`${base}${policy.readerSource}`),readerBase=`${posix.dirname(readerPath)}/`,files=policy.bootFiles.map(name=>seal.files.find(file=>file.path===`${base}${name}`));
+-   const tree=seal.files.filter(file=>file.path.startsWith(base)||file.path.startsWith(meshBase)||file.path.startsWith(readerBase));
++   const seal=picked.seal,base=`${seal.moduleRoot}/🔁️replica/🥾️entry/`,files=bootChannelPolicyV1.bootFiles.map(name=>seal.files.find(file=>file.path===`${base}${name}`));
+    if(files.every(row=>row!==undefined&&!row.path.split("/").some(part=>part===".."||part===""))){
+-    if(!tree.some(file=>file.path===readerPath))throw Error("the snapshot lacks the statfs reader");
+-    if(tree.length>channelTreeRowsV1)throw Error("the sealed tree of the boot program is too large");
+-    for(const row of tree){
+-     if(row.path.split("/").some(part=>part===".."||part===""))throw Error(`unsound ${row.path}`);
++    for(const row of files){
+      const data=await timed(fs.readFile(join(code,pinned,"files",...row.path.split("/"))),limits.storeMs);
+      if(data.length!==row.bytes||sha(data)!==row.sha256)throw Error(`changed ${row.path}`);
+-     if(row.path===`${base}${policy.bootFiles[0]}`){program=data;installer=join(code,pinned,"files",...row.path.split("/"));}
++     bodies[row.path.slice(base.length)]=data;
++    }
++    const readerRow=seal.files.find(file=>file.path===posix.normalize(`${base}${policy.readerSource}`));
++    if(readerRow===undefined||readerRow.path.startsWith("..")||readerRow.path.split("/").some(part=>part===""))throw Error("the snapshot lacks the statfs reader");
++    const readerData=await timed(fs.readFile(join(code,pinned,"files",...readerRow.path.split("/"))),limits.storeMs);
++    if(readerData.length!==readerRow.bytes||sha(readerData)!==readerRow.sha256)throw Error(`changed ${readerRow.path}`);
++    bodies[policy.readerFile]=readerData;
++    const meshBase=`${seal.moduleRoot}/🔁️replica/🧷️sidecars/🕸️mesh/`;
++    for(const name of ["🟨️.mjs","🧬️schema/🔣️.json"]){
++     const row=seal.files.find(file=>file.path===`${meshBase}${name}`);
++     if(row===undefined||row.path.split("/").some(part=>part===".."||part===""))continue;
++     const data=await timed(fs.readFile(join(code,pinned,"files",...row.path.split("/"))),limits.storeMs);
++     if(data.length===row.bytes&&sha(data)===row.sha256)meshBodies[name]=data;
+     }
+     complete=true;
+-    const match=/export const bootVersionV1=(\d+);/u.exec(program.toString("utf8"));
++    const match=/export const bootVersionV1=(\d+);/u.exec(bodies["🟨️.mjs"].toString("utf8"));
+     snapshotBoot=match===null?null:Number(match[1]);
+    }
+   }
+@@ -235,8 +237,11 @@
+  };
+  say(channelNotice("channel.install",` (${pinned.slice(0,8)}, boot ${snapshotBoot})`));
+  try{
++  rmSync(staged,{recursive:true,force:true});mkdirSync(staged,{recursive:true});
++  for(const [name,data] of Object.entries(bodies)){const file=join(staged,...name.split("/"));mkdirSync(dirname(file),{recursive:true});writeFileSync(file,data);}
++  for(const [name,data] of Object.entries(meshBodies)){const file=join(staged,"mesh-source",...name.split("/"));mkdirSync(dirname(file),{recursive:true});writeFileSync(file,data);}
+   const run=await new Promise(done=>{
+-   const child=spawn(process.execPath,[installer,"install","--worktree",worktree,"--module",moduleRel,"--store",store],{env:{...environment,SEMIO_FLEET_ENTRY_DIR:entry},stdio:["ignore","pipe","pipe"],windowsHide:true});
++   const child=spawn(process.execPath,[join(staged,"🟨️.mjs"),"install","--worktree",worktree,"--module",moduleRel,"--store",store],{env:{...environment,SEMIO_FLEET_ENTRY_DIR:entry},stdio:["ignore","pipe","pipe"],windowsHide:true});
+    let out="",err="",over=false;
+    const stop=()=>{try{child.kill("SIGKILL");}catch{}},timer=setTimeout(()=>{over=true;stop();},limits.channelInstallMs),abort=()=>{over=true;stop();};
+    signal.addEventListener("abort",abort,{once:true});
+@@ -253,6 +258,7 @@
+   }
+   return fail(`${run.result.action}: ${run.result.reason??""}`);
+  }catch(error){return fail(text(error));}
++ finally{rmSync(staged,{recursive:true,force:true});}
+ }
+ 
+ const restartFile=root=>join(root,".cache","f","boot","loop-blocked-restart.json");
+@@ -267,7 +273,7 @@
+ /** ⏱️ The limits in milliseconds, each overridable by `SEMIO_FLEET_ENTRY_<NAME>`: a start is early while it has not reached its ready state or ran for less than `EARLY_MS`; a daemon not ready after `READY_MS` (which also bounds the boot and open phases), silent for `SILENT_MS` or, once it runs, blocked for `KILL_MS` is killed (a native daemon only when, besides, neither its turn count nor its step or progress in the beat changed for `NATIVE_KILL_MS`, longer than its own 20-minute stall watchdog, so a long first turn that goes on is not killed; `FAULT_COUNT` identical failed ends in a row write `boot-fault.json` of the origin to the store); a stopping daemon gets `GRACE_MS`; the watch polls every `POLL_MS`; with nothing runnable the program waits `BACKOFF_MS`, doubling up to `BACKOFF_MAX_MS`; the store answers within `STORE_MS`; a refused snapshot is skipped for `REFUSE_MS`. */
+ export function limitsV1(env=process.env){
+  const number=(name,fallback)=>{const raw=env[`SEMIO_FLEET_ENTRY_${name}`],value=raw===undefined||raw===""?NaN:Number(raw);return Number.isFinite(value)&&value>=0?value:fallback;};
+- return {earlyMs:number("EARLY_MS",60_000),readyMs:number("READY_MS",900_000),silentMs:number("SILENT_MS",30_000),killMs:number("KILL_MS",120_000),nativeKillMs:number("NATIVE_KILL_MS",1_500_000),gateWatchMs:number("GATE_WATCH_MS",30_000),stallMs:number("STALL_MS",300_000),takeoverDwellMs:nativePublicationV1.takeoverDwellMilliseconds,takeoverQuietMs:nativePublicationV1.takeoverQuietMilliseconds,takeoverMs:number("TAKEOVER_MS",120_000),faultCount:number("FAULT_COUNT",3),graceMs:number("GRACE_MS",20_000),pollMs:number("POLL_MS",1000),backoffMs:number("BACKOFF_MS",5000),backoffMaxMs:number("BACKOFF_MAX_MS",300_000),storeMs:number("STORE_MS",20_000),refuseMs:number("REFUSE_MS",3_600_000),gateMs:number("GATE_MS",180_000),gateRetryMs:number("GATE_RETRY_MS",600_000),stepMs:number("STEP_MS",120_000),lastGoodMs:number("LAST_GOOD_MS",300_000),dryImportMs:number("DRY_IMPORT_MS",30_000),channelIntervalMs:number("CHANNEL_INTERVAL_MS",bootChannelPolicyV1.intervalMilliseconds),channelBackoffMs:number("CHANNEL_BACKOFF_MS",bootChannelPolicyV1.backoffMilliseconds),channelBackoffMaxMs:number("CHANNEL_BACKOFF_MAX_MS",bootChannelPolicyV1.backoffMaximumMilliseconds),channelInstallMs:number("CHANNEL_INSTALL_MS",bootChannelPolicyV1.installTimeoutMilliseconds)};
++ return {earlyMs:number("EARLY_MS",60_000),readyMs:number("READY_MS",900_000),silentMs:number("SILENT_MS",30_000),killMs:number("KILL_MS",120_000),nativeKillMs:number("NATIVE_KILL_MS",1_500_000),gateWatchMs:number("GATE_WATCH_MS",30_000),stallMs:number("STALL_MS",300_000),takeoverMs:number("TAKEOVER_MS",120_000),faultCount:number("FAULT_COUNT",3),graceMs:number("GRACE_MS",20_000),pollMs:number("POLL_MS",1000),backoffMs:number("BACKOFF_MS",5000),backoffMaxMs:number("BACKOFF_MAX_MS",300_000),storeMs:number("STORE_MS",20_000),refuseMs:number("REFUSE_MS",3_600_000),gateMs:number("GATE_MS",180_000),gateRetryMs:number("GATE_RETRY_MS",600_000),stepMs:number("STEP_MS",120_000),lastGoodMs:number("LAST_GOOD_MS",300_000),dryImportMs:number("DRY_IMPORT_MS",30_000),channelIntervalMs:number("CHANNEL_INTERVAL_MS",bootChannelPolicyV1.intervalMilliseconds),channelBackoffMs:number("CHANNEL_BACKOFF_MS",bootChannelPolicyV1.backoffMilliseconds),channelBackoffMaxMs:number("CHANNEL_BACKOFF_MAX_MS",bootChannelPolicyV1.backoffMaximumMilliseconds),channelInstallMs:number("CHANNEL_INSTALL_MS",bootChannelPolicyV1.installTimeoutMilliseconds)};
+ }
+ 
+ function intact(directory){
+@@ -291,13 +297,6 @@
+  return existsSync(path)?path:undefined;
+ }
+ 
+-/** 🧩️ The files the gate program imports by a relative path besides its schema (`🛡️detach/🟨️.mjs`), relative to the mesh directory with `/` separators: the installed gate runs by plain node from its own directory, so these travel with it and are installed, sealed and restored with it.
+- * @see ../🧷️sidecars/🕸️mesh/🟨️.mjs */
+-export const gateCompanionsV1=program=>[...new Set([...program.matchAll(/^import [^\n]*? from "\.\/([^"\n]+)"/gmu)].map(match=>match[1]).filter(path=>!path.endsWith(".json")))];
+-const readCompanionsV1=(source,program)=>gateCompanionsV1(program).map(path=>({path,text:readFileSync(join(source,...path.split("/")),"utf8")}));
+-const companionsHeldV1=(directory,rows)=>rows.every(row=>{try{return readFileSync(join(directory,...row.path.split("/")),"utf8")===row.text;}catch{return false;}});
+-const putCompanionsV1=(directory,rows)=>{for(const row of rows){const file=join(directory,...row.path.split("/"));mkdirSync(dirname(file),{recursive:true});writeAtomic(file,row.text);}};
+-
+ /** 🔒️ Keeps the sealed source of the gate beside the boot program (`<entry>/gate/🟨️.mjs`, `<entry>/gate/🧬️schema/🔣️.json`) and the hash of the pair that answered its check (`verified.json`), so that the boot program can put the gate back without the worktree when an older provisioner overwrote it; never throws, never replaces a sealed gate of a higher gate version. */
+ function sealGateV1(entry,source,verified){
+  if(typeof entry!=="string")return;
+@@ -306,37 +305,15 @@
+   const program=readFileSync(join(source,"🟨️.mjs"),"utf8"),schema=readFileSync(join(source,"🧬️schema","🔣️.json"),"utf8"),target=join(entry,"gate");
+   let held;try{held=readFileSync(join(target,"🟨️.mjs"),"utf8");}catch{}
+   if(held!==undefined&&version(held)>version(program))return;
+-  const companions=readCompanionsV1(source,program);
+-  mkdirSync(join(target,"🧬️schema"),{recursive:true});putCompanionsV1(target,companions);
++  mkdirSync(join(target,"🧬️schema"),{recursive:true});
+   writeAtomic(join(target,"🟨️.mjs"),program);writeAtomic(join(target,"🧬️schema","🔣️.json"),schema);writeAtomic(join(target,"verified.json"),JSON.stringify({version:1,sha256:verified}));
+  }catch{}
+ }
+ 
+ /** 💽️ Puts the statfs reader of this boot program next to the installed gate (`<directory>/💽️statfs/🟨️.mjs`), where `mesh.mjs` imports it; written by a rename and only when it differs. Never throws. */
+-let readerOverrideV1;
+-const readerFileV1=()=>readerOverrideV1??statfsReaderFileV1;
+-
+-/** 🌳️ The sealed code snapshot of the store whose boot program is exactly `program` (the pins first, then the newest snapshots, as the channel looks): the entry directory inside it, after every sealed file of its gate and statfs-reader directories matched the seal, or `undefined`. A boot program that an older channel staged alone finds its reader and its gate source here. */
+-function sealedTreeV1(store,program){
+- try{
+-  const code=join(store,"v1","bootstrap","code"),policy=bootChannelPolicyV1,pins=Object.values(readJson(join(store,"v1","bootstrap","event-pins.json"))?.pins??{}).map(String);
+-  const newest=readdirSync(code).filter(name=>/^[0-9a-f]{64}$/u.test(name)).map(name=>({name,at:statSync(join(code,name)).mtimeMs})).sort((left,right)=>right.at-left.at).slice(0,policy.scanLimit).map(item=>item.name);
+-  for(const digest of new Set([...pins,...newest])){
+-   const seal=readJson(join(code,digest,"sealed.json"));
+-   if(seal?.digest!==digest||!Array.isArray(seal.files)||typeof seal.moduleRoot!=="string")continue;
+-   const base=`${seal.moduleRoot}/🔁️replica/🥾️entry/`,row=seal.files.find(file=>file.path===`${base}${policy.bootFiles[0]}`);
+-   if(row===undefined||row.sha256!==sha(program))continue;
+-   const readerPath=posix.normalize(`${base}${policy.readerSource}`),tree=seal.files.filter(file=>file.path.startsWith(`${seal.moduleRoot}/🔁️replica/🧷️sidecars/🕸️mesh/`)||file.path.startsWith(`${posix.dirname(readerPath)}/`));
+-   if(!tree.some(file=>file.path===readerPath)||tree.length>channelTreeRowsV1)continue;
+-   if(tree.every(file=>{try{return !file.path.split("/").some(part=>part===".."||part==="")&&sha(readFileSync(join(code,digest,"files",...file.path.split("/"))))===file.sha256;}catch{return false;}}))return join(code,digest,"files",...base.split("/"));
+-  }
+- }catch{}
+- return undefined;
+-}
+-
+ function putReaderV1(directory){
+  try{
+-  const target=join(directory,...bootChannelPolicyV1.readerFile.split("/")),data=readFileSync(readerFileV1());
++  const target=join(directory,...bootChannelPolicyV1.readerFile.split("/")),data=readFileSync(statfsReaderFileV1);
+   try{if(readFileSync(target).equals(data))return;}catch{}
+   writeAtomic(target,data);
+  }catch{}
+@@ -346,8 +323,7 @@
+ export function restoreGateV1({entry,environment=process.env,platform=process.platform}){
+  const source=join(entry,"gate");
+  let program,schema;
+- let companions;
+- try{program=readFileSync(join(source,"🟨️.mjs"),"utf8");schema=readFileSync(join(source,"🧬️schema","🔣️.json"),"utf8");companions=readCompanionsV1(source,program);}catch{return {action:"no-source"};}
++ try{program=readFileSync(join(source,"🟨️.mjs"),"utf8");schema=readFileSync(join(source,"🧬️schema","🔣️.json"),"utf8");}catch{return {action:"no-source"};}
+  const verified=readJson(join(source,"verified.json"))?.sha256;
+  let parsed;try{parsed=JSON.parse(schema);}catch{return {action:"no-source"};}
+  const label={darwin:"macos",win32:"windows"}[platform]??"linux",relative=parsed.definitions?.Policy?.const?.directory?.[label];
+@@ -357,9 +333,9 @@
+  const version=text=>{const match=/export const meshGateVersionV1=(\d+);/u.exec(text);return match===null?0:Number(match[1]);};
+  const body=program.replace('"./🧬️schema/🔣️.json"','"./mesh-schema.json"'),schemaBody=`${JSON.stringify(parsed,null,1)}\n`;
+  let held,heldSchema;try{held=readFileSync(installed,"utf8");heldSchema=readFileSync(installedSchema,"utf8");}catch{}
+- if(held===body&&heldSchema===schemaBody&&companionsHeldV1(directory,companions)){putReaderV1(directory);return {action:"current"};}
++ if(held===body&&heldSchema===schemaBody){putReaderV1(directory);return {action:"current"};}
+  if(held!==undefined&&version(held)>version(program))return {action:"newer-kept"};
+- if(verified===sha(Buffer.from(`${body}\0${schemaBody}`))){try{putReaderV1(directory);putCompanionsV1(directory,companions);writeAtomic(installedSchema,schemaBody);writeAtomic(installed,body);return {action:"restored"};}catch(error){return {action:"refused",reason:text(error)};}}
++ if(verified===sha(Buffer.from(`${body}\0${schemaBody}`))){try{putReaderV1(directory);writeAtomic(installedSchema,schemaBody);writeAtomic(installed,body);return {action:"restored"};}catch(error){return {action:"refused",reason:text(error)};}}
+  return refreshGateV1({from:entry,environment,platform,entry,source});
+ }
+ 
+@@ -368,8 +344,7 @@
+ export function refreshGateV1({from,environment=process.env,platform=process.platform,entry,source:explicit}){
+  const bundled=join(from,"mesh-source"),source=explicit??(existsSync(join(bundled,"🟨️.mjs"))?bundled:join(from,"..","🧷️sidecars","🕸️mesh"));
+  let program,schemaText,schema;
+- let companions;
+- try{program=readFileSync(join(source,"🟨️.mjs"),"utf8");schemaText=readFileSync(join(source,"🧬️schema","🔣️.json"),"utf8");schema=JSON.parse(schemaText);companions=readCompanionsV1(source,program);}catch{return {action:"no-source"};}
++ try{program=readFileSync(join(source,"🟨️.mjs"),"utf8");schemaText=readFileSync(join(source,"🧬️schema","🔣️.json"),"utf8");schema=JSON.parse(schemaText);}catch{return {action:"no-source"};}
+  const policy=schema.definitions?.Policy?.const,label={darwin:"macos",win32:"windows"}[platform]??"linux",relative=policy?.directory?.[label];
+  if(typeof relative!=="string")return {action:"refused",reason:"the mesh schema names no mesh directory"};
+  if(policy.verbs?.shell?.enabled!==false)return {action:"refused",reason:"the shell verb of the mesh schema is not disabled"};
+@@ -380,15 +355,15 @@
+  let held,heldSchema;try{held=readFileSync(installed,"utf8");heldSchema=readFileSync(installedSchema,"utf8");}catch{}
+  if(policy.gateVersion!==gateVersion(program))return {action:"refused",reason:`the mesh program is gate version ${gateVersion(program)} and its schema names version ${policy.gateVersion??"none"}`};
+  if(held!==undefined&&gateVersion(held)>gateVersion(program))return {action:"newer-kept"};
+- if(held===body&&heldSchema===schemaBody&&companionsHeldV1(directory,companions)){putReaderV1(directory);sealGateV1(entry,source,sha(Buffer.from(`${body}\0${schemaBody}`)));return {action:"current"};}
++ if(held===body&&heldSchema===schemaBody){putReaderV1(directory);sealGateV1(entry,source,sha(Buffer.from(`${body}\0${schemaBody}`)));return {action:"current"};}
+  const candidate=join(directory,`.refresh-${randomBytes(6).toString("hex")}`),gateCheckMs=Number(environment.SEMIO_FLEET_ENTRY_GATE_CHECK_MS)>0?Number(environment.SEMIO_FLEET_ENTRY_GATE_CHECK_MS):120_000;
+  try{
+-  mkdirSync(candidate,{recursive:true});writeFileSync(join(candidate,"mesh.mjs"),body);writeFileSync(join(candidate,"mesh-schema.json"),schemaBody);putCompanionsV1(candidate,companions);putReaderV1(candidate);
++  mkdirSync(candidate,{recursive:true});writeFileSync(join(candidate,"mesh.mjs"),body);writeFileSync(join(candidate,"mesh-schema.json"),schemaBody);putReaderV1(candidate);
+   const ask=command=>{const run=spawnSync(process.execPath,[join(candidate,"mesh.mjs"),"gate","local"],{env:{...environment,SEMIO_FLEET_MESH_DIR:candidate,SSH_ORIGINAL_COMMAND:command},encoding:"utf8",timeout:gateCheckMs,windowsHide:true});let answer;try{answer=JSON.parse(run.stdout.trim().split("\n").filter(line=>line.startsWith("{")).pop());}catch{}return {status:run.status,answer,detail:`exit ${run.status??"none"}, signal ${run.signal??"none"}${run.error===undefined?"":`, ${String(run.error.message??run.error).slice(0,120)}`}${run.stderr?`, stderr ${String(run.stderr).trim().split("\n").slice(-2).join(" ").slice(0,200)}`:""}${answer===undefined?", no JSON answer":""}`};};
+   const status=ask("status"),shell=ask("shell id");
+   if(status.status!==0||status.answer?.ok!==true||status.answer.verb!=="status"||status.answer.result?.version!==1)return {action:"refused",reason:`the new gate does not answer a local status (${status.detail}; limit ${gateCheckMs} ms)`};
+   if(shell.status!==77||shell.answer?.ok!==false)return {action:"refused",reason:`the new gate does not refuse the shell verb (${shell.detail})`};
+-  putReaderV1(directory);putCompanionsV1(directory,companions);writeAtomic(installedSchema,schemaBody);writeAtomic(installed,body);
++  putReaderV1(directory);writeAtomic(installedSchema,schemaBody);writeAtomic(installed,body);
+   sealGateV1(entry,source,sha(Buffer.from(`${body}\0${schemaBody}`)));
+   return {action:"refreshed"};
+  }catch(error){return {action:"refused",reason:text(error)};}
+@@ -622,27 +597,15 @@
+  return false;
+ }
+ 
+-/** 🧯️ Why a running native daemon does not hand over to a newer published binary yet (`Hold` of the native schema, twin of `upgrade_hold`): `rebaseline` while a receive-only catch-up runs, `dwell` while the daemon is younger than `takeoverDwellMilliseconds`, `quiet` while the newest record is younger than `takeoverQuietMilliseconds`, else `null`.
+- * @see ../../🔄️native/🧪️tests/🧫️fixtures/🔣️.json `hold` */
+-export function nativeUpgradeHoldV1({uptimeMs,topPublishedAtMs,rebaselining,nowMs},policy=nativePublicationV1){
+- if(rebaselining)return "rebaseline";
+- if(uptimeMs<policy.takeoverDwellMilliseconds)return "dwell";
+- if(Math.max(0,nowMs-topPublishedAtMs)<policy.takeoverQuietMilliseconds)return "quiet";
+- return null;
+-}
+-
+-/** 🔎️ Whether the worktree is in a receive-only rebaseline that is not yet resynced (`boot/rebaseline.json` without `boot/resynced.json`). */
+-export const rebaseliningV1=worktree=>existsSync(join(worktree,".cache","f","boot","rebaseline.json"))&&!existsSync(join(worktree,".cache","f","boot","resynced.json"));
+-
+ /** 🛰️ The takeover of a newer published native binary by a running native daemon, looked at every `takeoverMs` once the daemon is ready (never while it starts, never at the same time as another look): the newest verified binary is staged behind its record and its self-check (`upgradeNativeFromStoreV1`, which is the health gate: a binary that fails is not staged and not tried again before `gateRetryMs`) and only then the caller hands the daemon over by a graceful reload. A binary that is installed is current, so there is one takeover per published binary. A binary installed by someone else (an install, a flight) is not newer than the store, but it is not the one that runs: when the installed binary passes its gate and differs from the one this daemon was started from (`launched`), the daemon hands over to it as well. Answers true once, after a binary was staged or found replaced. */
+-function takeoverV1(context,launched,startedAt){
++function takeoverV1(context,launched){
+  const box=context.takeover,environment=context.environment??process.env,store=context.storeRoot();
+  if(box===undefined||context.limits.takeoverMs<=0||store===undefined)return false;
+  if(box.staged){box.staged=false;return true;}
+  if(box.running||Date.now()-box.at<context.limits.takeoverMs||!nativeUpgradeAllowedV1(context.entry,environment))return false;
+  if(installedReplacedV1(context.entry,launched)){box.at=Date.now();return true;}
+  box.running=true;box.at=Date.now();
+- upgradeNativeFromStoreV1(context.entry,store,environment,context.limits,context.say,Date.now(),{uptimeMs:Date.now()-startedAt,rebaselining:rebaseliningV1(context.worktree),policy:{takeoverDwellMilliseconds:context.limits.takeoverDwellMs,takeoverQuietMilliseconds:context.limits.takeoverQuietMs}}).then(result=>{
++ upgradeNativeFromStoreV1(context.entry,store,environment,context.limits,context.say).then(result=>{
+   if(result.action==="staged")box.staged=true;
+   else if(result.action==="refused"&&typeof result.digest==="string")box.at=Date.now()+Math.max(0,context.limits.gateRetryMs-context.limits.takeoverMs);
+  }).catch(()=>{}).finally(()=>{box.running=false;});
+@@ -706,7 +669,7 @@
+     refreshAt=now;
+     if(bootRefreshDueV1(context.entry)){refreshing=true;say("A newer boot program is installed: the daemon is stopped and this boot stage exits to be started again from it / Ein neueres Boot-Programm ist installiert: der Daemon wird beendet und diese Boot-Stufe endet, um daraus neu zu starten");stop();}
+    }
+-   if(spec.native!==undefined&&!stopping&&!finished&&ready&&!waiting&&takeoverV1(context,launched,startedAt)){switching=true;say("A newer native binary was published and passed its self-check, the daemon hands over to it / Eine neuere native Binärdatei wurde veröffentlicht und hat ihren Selbsttest bestanden, der Daemon übergibt an sie");stop();}
++   if(spec.native!==undefined&&!stopping&&!finished&&ready&&!waiting&&takeoverV1(context,launched)){switching=true;say("A newer native binary was published and passed its self-check, the daemon hands over to it / Eine neuere native Binärdatei wurde veröffentlicht und hat ihren Selbsttest bestanden, der Daemon übergibt an sie");stop();}
+    if(spec.native===undefined&&!stopping&&!finished&&upgradeV1(context)){switching=true;say("The native daemon passed its health gate, the script daemon hands over to it / Der native Daemon hat seine Gesundheitsprüfung bestanden, der Skript-Daemon übergibt an ihn");stop();}
+    if((ready||waiting)&&state.get().phase==="starting")state.set({phase:waiting?"waiting":"running"});
+    if(!ready&&!waiting&&now-startedAt>limits.readyMs&&!stopping)kill(`the daemon was not ready after ${Math.round(limits.readyMs/1000)} s`);
+@@ -828,13 +791,13 @@
+ }
+ 
+ /** 📤️ Where an install publishes the native binary of a platform for the fleet and how often a worker looks (twin of `Publication` of `🔄️native/🧬️schema/🔣️.json`, read by `🔄️native/📤️publication/🦀️.rs`). */
+-export const nativePublicationV1=Object.freeze({directory:Object.freeze(["v1","native"]),record:"native.json",keep:4,maximumRecordBytes:4096,maximumRecords:32,maximumAgeMilliseconds:604_800_000,timeDigits:15,upgradeEveryMilliseconds:300_000,upgradeAfterMilliseconds:120_000,promotion:Object.freeze({file:"promoted.json",maximumBytes:2048,proofPrefix:"promotion/v1"}),takeoverDwellMilliseconds:1_800_000,takeoverQuietMilliseconds:600_000,bootstrap:Object.freeze({directory:Object.freeze(["v1","bootstrap","code"]),seal:"sealed.json",files:"files",moduleRoot:"🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree"})});
++export const nativePublicationV1=Object.freeze({directory:Object.freeze(["v1","native"]),record:"native.json",keep:4,maximumRecordBytes:4096,maximumRecords:32,maximumAgeMilliseconds:604_800_000,timeDigits:15,upgradeEveryMilliseconds:300_000,upgradeAfterMilliseconds:120_000,bootstrap:Object.freeze({directory:Object.freeze(["v1","bootstrap","code"]),seal:"sealed.json",files:"files",moduleRoot:"🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree"})});
+ 
+ const hex64V1=value=>typeof value==="string"&&/^[a-f0-9]{64}$/u.test(value);
+ 
+ /** 🧮️ The upgrade rule (`Upgrade` of the native schema, `UpgradeCase` of its fixture; twin of `upgrade` of the Rust publication): of the records of `target` not older than the maximum age the newest wins (publication time, then sha256 ascending); the installed binary (`{sha256,mtimeMs,sourceDigest}`) is current when it has that sha256 or that source digest; else the baseline is the publication time of the record that names the installed sha256, else the modification time of the installed file (a binary a human copied is never replaced by an older publication); a newest record not after the baseline is current, otherwise it is staged. Resolves `{action:"none"|"current"|"stage",sha256}`. */
+ export function nativeUpgradeV1({records,installed,target,nowMs}){
+- const own=records.filter(row=>row.target===target),held=own.filter(row=>row.promoted===true&&nowMs-row.publishedAtMs<=nativePublicationV1.maximumAgeMilliseconds).sort((left,right)=>right.publishedAtMs-left.publishedAtMs||(left.sha256<right.sha256?-1:left.sha256>right.sha256?1:0));
++ const own=records.filter(row=>row.target===target),held=own.filter(row=>nowMs-row.publishedAtMs<=nativePublicationV1.maximumAgeMilliseconds).sort((left,right)=>right.publishedAtMs-left.publishedAtMs||(left.sha256<right.sha256?-1:left.sha256>right.sha256?1:0));
+  if(held.length===0)return {action:"none",sha256:null};
+  const top=held[0];
+  if(installed.sha256===top.sha256)return {action:"current",sha256:null};
+@@ -847,37 +810,6 @@
+ }
+ 
+ /** 📖️ The records of `target` in the store, newest first; a directory without a readable, oversized or malformed record is skipped, never trusted. */
+-/** 🏷️ The proof of a promotion marker (`Promotion` of the native schema, twin of `promotion_proof`): sha256 of the UTF-8 text of the proof prefix, target, sha256, source digest (empty when null), flight and promotion time joined by NUL.
+- * @see ../🔄️native/🧪️tests/🧫️fixtures/🔣️.json `proof` */
+-export const nativePromotionProofV1=({target,sha256,sourceDigest,flight,promotedAtMs})=>sha(Buffer.from([nativePublicationV1.promotion.proofPrefix,target,sha256,sourceDigest??"",flight,String(promotedAtMs)].join("\0")));
+-
+-/** 🏅️ Whether `marker` promotes `record` (twin of `promotion_holds`): exactly the members of `Promotion`, version 1, the target, sha256 and source digest of the record, and the proof of its fields.
+- * @see ../🔄️native/🧪️tests/🧫️fixtures/🔣️.json `promotion` */
+-export function nativePromotionHoldsV1(record,marker){
+- if(marker===null||typeof marker!=="object"||Array.isArray(marker))return false;
+- const members=["version","target","sha256","sourceDigest","flight","promotedAtMs","proof"];
+- if(Object.keys(marker).length!==members.length||!members.every(name=>Object.hasOwn(marker,name)))return false;
+- if(marker.version!==1||typeof marker.flight!=="string"||marker.flight===""||marker.flight.length>128||!Number.isInteger(marker.promotedAtMs)||marker.promotedAtMs<1)return false;
+- if(marker.target!==record.target||marker.sha256!==record.sha256||marker.sourceDigest!==record.sourceDigest||!hex64V1(marker.proof))return false;
+- return marker.proof===nativePromotionProofV1(marker);
+-}
+-
+-const nativeMarkerOfV1=directory=>{try{const file=join(directory,nativePublicationV1.promotion.file);return statSync(file).size>nativePublicationV1.promotion.maximumBytes?null:JSON.parse(readFileSync(file,"utf8"));}catch{return null;}};
+-
+-/** 🚀️ The one verb of a landed flight: promotes the published native binary `sha256` (default the newest record) of `target` by writing its marker `promoted.json` into the record directory by a rename; a record that already holds a marker stays. Throws for an empty flight or a record the store does not hold.
+- * @see ../🔄️native/📤️publication/🦀️.rs `promote` */
+-export function promoteNativeV1(store,{target=targetV1(),sha256,flight,nowMs=Date.now()}){
+- if(typeof flight!=="string"||flight===""||flight.length>128)throw Error("a promotion names its flight");
+- const held=nativeRecordsV1(store,target),row=sha256===undefined?held[0]:held.find(item=>item.sha256===sha256);
+- if(row===undefined)throw Error(`no published native binary${sha256===undefined?"":` ${sha256.slice(0,12)}`} of ${target}`);
+- if(row.promoted)return {promoted:false,already:true,target,sha256:row.sha256};
+- const marker={version:1,target,sha256:row.sha256,sourceDigest:row.sourceDigest,flight,promotedAtMs:nowMs,proof:""};
+- marker.proof=nativePromotionProofV1(marker);
+- const file=join(row.directory,nativePublicationV1.promotion.file),part=`${file}.${process.pid}.tmp`;
+- try{writeFileSync(part,`${JSON.stringify(marker)}\n`);renameSync(part,file);}catch(error){rmSync(part,{force:true});throw error;}
+- return {promoted:true,already:false,target,sha256:row.sha256};
+-}
+-
+ export function nativeRecordsV1(store,target){
+  const policy=nativePublicationV1,base=join(store,...policy.directory,target),found=[];
+  let names;try{names=readdirSync(base).filter(name=>!name.startsWith(".")).sort().reverse().slice(0,policy.maximumRecords);}catch{return found;}
+@@ -885,7 +817,7 @@
+   const file=join(base,name,policy.record);
+   if(statSync(file).size>policy.maximumRecordBytes)continue;
+   const row=JSON.parse(readFileSync(file,"utf8"));
+-  if(nativeRecordValidV1(row,target))found.push({...row,directory:join(base,name),promoted:nativePromotionHoldsV1(row,nativeMarkerOfV1(join(base,name)))});
++  if(nativeRecordValidV1(row,target))found.push({...row,directory:join(base,name)});
+  }catch{}
+  return found.sort(newestFirstV1);
+ }
+@@ -902,9 +834,7 @@
+    const file=join(base,name,policy.record);
+    if((await timed(fs.stat(file),milliseconds)).size>policy.maximumRecordBytes)return undefined;
+    const row=JSON.parse(await timed(fs.readFile(file,"utf8"),milliseconds));
+-   if(!nativeRecordValidV1(row,target))return undefined;
+-   let marker=null;try{const markerFile=join(base,name,policy.promotion.file);if((await timed(fs.stat(markerFile),milliseconds)).size<=policy.promotion.maximumBytes)marker=JSON.parse(await timed(fs.readFile(markerFile,"utf8"),milliseconds));}catch{}
+-   return {...row,directory:join(base,name),promoted:nativePromotionHoldsV1(row,marker)};
++   return nativeRecordValidV1(row,target)?{...row,directory:join(base,name)}:undefined;
+   }catch{return undefined;}
+  }));
+  return rows.filter(row=>row!==undefined).sort(newestFirstV1);
+@@ -972,14 +902,12 @@
+ }
+ 
+ /** 🛰️ The upgrade of one machine (twin of `upgrade_from_store`): applies the rule to the records of this platform and stages the newest binary behind its record (size and sha256 of the payload, self-check, source digest). Resolves to `{action:"none"|"current"|"staged"|"refused",digest,reason?}`. */
+-export async function upgradeNativeFromStoreV1(entry,store,environment,limits,say=()=>{},nowMs=Date.now(),hold=undefined){
++export async function upgradeNativeFromStoreV1(entry,store,environment,limits,say=()=>{},nowMs=Date.now()){
+  const target=targetV1(),file=nativeFileV1(entry),records=await nativeRecordsBoundedV1(store,target,limits.storeMs);
+  let held;try{held=readFileSync(join(entry,"native","repo.digest"),"utf8").trim();}catch{held=undefined;}
+  let mtimeMs=null;try{mtimeMs=Math.floor(statSync(file).mtimeMs);}catch{}
+  const installed={sha256:fileShaV1(file)??null,mtimeMs,sourceDigest:hex64V1(held)?held:null},verdict=nativeUpgradeV1({records,installed,target,nowMs});
+  if(verdict.action!=="stage")return {action:verdict.action,digest:null};
+- const top=records.find(item=>item.sha256===verdict.sha256),reason=hold===undefined?null:nativeUpgradeHoldV1({uptimeMs:hold.uptimeMs,topPublishedAtMs:top.publishedAtMs,rebaselining:hold.rebaselining,nowMs},hold.policy??nativePublicationV1);
+- if(reason!==null)return {action:"held",digest:null,reason};
+  const row=records.find(item=>item.sha256===verdict.sha256),payload=join(row.directory,process.platform==="win32"?"repo.exe":"repo");
+  let data;try{data=await timed(fs.readFile(payload),limits.gateMs);}catch(error){return {action:"refused",digest:verdict.sha256,reason:`the published binary cannot be read: ${text(error)}`};}
+  if(data.length!==row.bytes||sha(data)!==row.sha256)return {action:"refused",digest:verdict.sha256,reason:`the published binary ${verdict.sha256.slice(0,12)} does not match its record`};
+@@ -1289,12 +1217,7 @@
+  const sources={};
+  for(const name of readdirSync(from).sort()){const target=installedNames[extname(name)];if(target!==undefined&&!(target in sources))sources[target]=readFileSync(join(from,name));}
+  if(Object.keys(sources).length!==3)return {action:"refused-incomplete",version:bootVersionV1,reason:`the source ${from} lacks one of boot.mjs, boot.sh, boot.ps1`};
+- const tree=statfsReaderFileV1===undefined&&typeof store==="string"?sealedTreeV1(store,program):undefined;
+- if(statfsReaderFileV1===undefined){
+-  if(tree===undefined)return {action:"refused-incomplete",version:bootVersionV1,reason:"no statfs reader beside this program and no sealed snapshot of the store holds it"};
+-  readerOverrideV1=resolve(tree,bootChannelPolicyV1.readerSource);
+- }
+- sources[bootChannelPolicyV1.readerFile]=readFileSync(readerFileV1());
++ sources[bootChannelPolicyV1.readerFile]=readFileSync(statfsReaderFileV1);
+  if(sha(sources["boot.mjs"])!==sha(program))return {action:"refused-incomplete",version:bootVersionV1,reason:"the program that installs is not the one of the source directory (it changed after this program was loaded)"};
+  const manifest=readJson(join(entry,"entry.json")),problems=manifest===undefined?["no manifest"]:verifyV1(entry),hashes=Object.fromEntries(Object.entries(sources).map(([name,data])=>[name,{sha256:sha(data),bytes:data.length}]));
+  const metadata=()=>({worktree,module:moduleRel,store});
+@@ -1306,7 +1229,7 @@
+    if(differing.length>0)return {action:"refused-same-version",version:bootVersionV1,reason:`the source differs from the installed program of the same version in ${differing.join(", ")}, raise bootVersionV1`};
+    const changed=JSON.stringify(metadata())!==JSON.stringify({worktree:manifest.worktree,module:manifest.module,store:manifest.store});
+    if(changed){writeAtomic(join(entry,"worktree"),`${worktree}\n`);writeAtomic(join(entry,"entry.json"),JSON.stringify({...manifest,...metadata(),installedMs:now}));}
+-   return {action:"current",version:bootVersionV1,changed,gate:refreshGateV1({from:tree??from,environment,entry})};
++   return {action:"current",version:bootVersionV1,changed,gate:refreshGateV1({from,environment,entry})};
+   }
+  }
+  const failure=await selfTestV1();
+@@ -1322,7 +1245,7 @@
+   for(const name of [bootChannelPolicyV1.readerFile,"boot.sh","boot.ps1","boot.mjs"])renameSync(join(temporary,name),join(entry,name));
+   writeAtomic(join(entry,"worktree"),`${worktree}\n`);
+   writeAtomic(join(entry,"entry.json"),JSON.stringify({version:1,bootVersion:bootVersionV1,files:hashes,...previous===undefined?{}:{previous:{sha256:sha(previous)}},...metadata(),installedMs:now}));
+-  return {action:"installed",version:bootVersionV1,gate:refreshGateV1({from:tree??from,environment,entry})};
++  return {action:"installed",version:bootVersionV1,gate:refreshGateV1({from,environment,entry})};
+  }finally{rmSync(temporary,{recursive:true,force:true});}
+ }
+ 
+@@ -1340,15 +1263,6 @@
+   process.stdout.write(`${JSON.stringify(result)}\n`);
+   return result.action==="installed"||result.action==="current"?0:3;
+  }
+- if(command==="promote"){
+-  const flight=option(argv,"flight"),given=option(argv,"target"),digest=option(argv,"sha256"),worktree=option(argv,"worktree"),store=option(argv,"store")??(worktree===undefined?undefined:readJson(join(resolve(worktree),".cache","f","machine.json"))?.storeRoot)??readJson(join(entry,"entry.json"))?.store;
+-  if(flight===undefined||typeof store!=="string"||store===""||(digest!==undefined&&given===undefined)){process.stderr.write("promote needs --flight <id>, a store (--store <path>, the --worktree of a checkout or the one of the entry) and --target <target> with --sha256\n");return 2;}
+-  const base=join(store,...nativePublicationV1.directory);let targets=[given];
+-  if(given===undefined)try{targets=readdirSync(base).filter(name=>!name.startsWith("."));}catch{targets=[];}
+-  const results=targets.map(target=>{try{return promoteNativeV1(store,{target,sha256:digest,flight});}catch(error){return {promoted:false,already:false,target,reason:text(error)};}});
+-  process.stdout.write(`${JSON.stringify({results})}\n`);
+-  return results.some(row=>row.reason!==undefined)||results.length===0?3:0;
+- }
+  if(command==="stage-native"){
+   const binary=option(argv,"binary");
+   if(binary===undefined){process.stderr.write("stage-native needs --binary <file>\n");return 2;}

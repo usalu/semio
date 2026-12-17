@@ -102,5 +102,83 @@ fn cancellation_stops_before_removing_a_report() {
 #[test]
 fn the_declared_limits_are_the_authored_policy() {
     let policy: Value = serde_json::from_str(include_str!("../🔣️policy.json")).unwrap();
+    let schema: Value = serde_json::from_str(include_str!("../🧬️schema/🔣️.json")).unwrap();
+    assert_eq!(schema["definitions"]["Publication"]["const"]["maximumDirectoryEntries"], MAXIMUM_DIRECTORY_ENTRIES);
+    assert_eq!(schema["definitions"]["Publication"]["const"]["maximumPathUnits"], MAXIMUM_PATH_UNITS);
+    let absolute = if cfg!(windows) { "C:\\" } else { "/" };
+    let path = |length| PathBuf::from(format!("{absolute}{}.json", "a".repeat(length - absolute.len() - 5)));
+    assert!(fits_path(&path(256)) && !fits_path(&path(257)));
+    assert_eq!(schema["definitions"]["Publication"]["const"]["writerFile"], WRITER_FILE);
+    assert_eq!(schema["definitions"]["Publication"]["const"]["busy"]["en"], WRITER_BUSY.0);
+    assert_eq!(schema["definitions"]["Publication"]["const"]["busy"]["de"], WRITER_BUSY.1);
     assert_eq!((policy["maximumReportBytes"].as_u64(), policy["maximumRetainedBytes"].as_u64(), policy["maximumReports"].as_u64()), (Some(MAXIMUM_REPORT_BYTES as u64), Some(MAXIMUM_RETAINED_BYTES), Some(MAXIMUM_REPORTS as u64)));
+}
+
+
+#[test]
+fn a_cancelled_publication_keeps_the_shared_report_fixture() {
+    let source: Value = serde_json::from_str(include_str!("cancellation.json")).unwrap();
+    for row in source["cases"].as_array().unwrap() {
+        let root = scratch(row["name"].as_str().unwrap());
+        let directory = root.join(".cache/b/o/m/reports");
+        let initial = row["initial"].as_array().unwrap();
+        if !initial.is_empty() { fs::create_dir(&directory).unwrap(); }
+        for name in initial { fs::write(directory.join(name.as_str().unwrap()), b"prior").unwrap(); }
+        let cancelled = row["cancelled"].as_bool().unwrap();
+        let result = publish(&root, "new.json", "{}", &none, &|| cancelled && (row["duringWrite"] != true
+            || fs::read_dir(&directory).unwrap().filter_map(Result::ok)
+                .any(|entry| entry.file_name().to_string_lossy().starts_with("new.json~"))));
+        assert_eq!(result.is_err(), cancelled, "{row}");
+        let mut files = fs::read_dir(&directory).into_iter().flatten()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned()).collect::<Vec<_>>();
+        files.sort();
+        assert_eq!(serde_json::to_value(&files).unwrap(), row["remaining"]);
+        if cancelled {
+            for name in files { assert_eq!(fs::read(directory.join(name)).unwrap(), b"prior"); }
+        }
+        fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn report_publisher_refuses_a_directory_link() {
+    let root = scratch("link");
+    let other = root.join("other");
+    fs::create_dir(&other).unwrap();
+    std::os::unix::fs::symlink(&other, root.join(".cache/b/o/m/reports")).unwrap();
+    let result = publish(&root, "new.json", "{}", &none, &|| false);
+    assert!(result.unwrap_err().en.contains("Physical report directory"));
+    assert_eq!(fs::read_dir(&other).unwrap().count(), 0);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn the_shared_report_writer_keeps_an_active_publication() {
+    let root = scratch("busy-writer");
+    let store = root.join(".cache/b/o/m");
+    let directory = store.join("reports");
+    fs::create_dir(&directory).unwrap();
+    let pending = directory.join("active.json~0123abcd");
+    fs::write(&pending, "active").unwrap();
+    let held = OpenOptions::new().read(true).write(true).create_new(true).open(store.join(WRITER_FILE)).unwrap();
+    held.try_lock().unwrap();
+    assert_eq!(publish(&root, "new.json", "{}", &none, &|| false).unwrap_err().en, WRITER_BUSY.0);
+    assert_eq!(fs::read_to_string(&pending).unwrap(), "active");
+    assert!(!directory.join("new.json").exists());
+    drop(held);
+    publish(&root, "new.json", "{}", &none, &|| false).unwrap();
+    assert!(directory.join("new.json").is_file() && !pending.exists());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+#[ignore = "requires an independently held script writer lock"]
+fn external_report_writer_excludes_native_publication() {
+    let root = PathBuf::from(std::env::var_os("SEMIO_REPORT_TEST_EXTERNAL_LOCK_ROOT").unwrap());
+    let directory = root.join(".cache/b/o/m/reports");
+    let pending = directory.join("active.json~0123abcd");
+    assert_eq!(publish(&root, "new.json", "{}", &none, &|| false).unwrap_err().en, WRITER_BUSY.0);
+    assert_eq!(fs::read_to_string(pending).unwrap(), "script-writer");
+    assert!(!directory.join("new.json").exists());
 }

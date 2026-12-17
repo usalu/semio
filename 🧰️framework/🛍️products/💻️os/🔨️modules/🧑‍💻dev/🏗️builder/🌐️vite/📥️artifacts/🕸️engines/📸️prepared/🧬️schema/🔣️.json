@@ -7,12 +7,18 @@
         "version": 1,
         "variants": [
           "gis2d",
+          "gis3d",
           "layout",
           "raster",
           "bim",
           "cad",
           "draw",
-          "stdio-pdf-1-7"
+          "stdio-pdf-1-7",
+          "bitmap",
+          "grid2d",
+          "wfc2d",
+          "grid3d",
+          "wfc3d"
         ],
         "renderer": "react",
         "profile": "prototype",

@@ -416,6 +416,12 @@
         "version": 1,
         "maximumPackageRows": 512,
         "maximumPackageNameBytes": 128,
+        "strip": {
+          "native": {"prototype": "none", "release": "debuginfo"},
+          "descriptor": {"prototype": "none", "release": "debuginfo"},
+          "browser": {"prototype": "none", "release": "symbols"},
+          "component": {"prototype": "debuginfo", "release": "debuginfo"}
+        },
         "producers": {
           "artifact": "native",
           "descriptor-emitter": "descriptor",
@@ -591,6 +597,11 @@
           "🌎️hub/Cargo.toml"
         ],
         "nativeReleaseCodegenOverrides": [
+          {"owner": "🌎️hub/Cargo.toml", "package": "semio-plugin-actor-input-wire", "codegenUnits": 8},
+          {"owner": "🌎️hub/Cargo.toml", "package": "semio-plugin-actor-input-decoder", "codegenUnits": 8},
+          {"owner": "🌎️hub/Cargo.toml", "package": "semio-s-artifact-stdio-semio-graph-member", "codegenUnits": 8},
+          {"owner": "🌎️hub/Cargo.toml", "package": "semio-s-artifact-stdio-semio-brep-member", "codegenUnits": 8},
+          {"owner": "🌎️hub/Cargo.toml", "package": "semio-s-artifact-stdio-semio-model-member", "codegenUnits": 8},
           {
             "owner": "🌎️hub/Cargo.toml",
             "package": "semio-hub",

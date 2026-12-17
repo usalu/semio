@@ -1,0 +1,10 @@
+import {dirname,join,resolve} from "node:path";
+const d=import.meta.dir,lane=resolve(".cache/b/r/m/u/l/p82566/debug/build"),out=join(d,"🗑️generated","jpeg-paged");
+const dirs=new Set<string>();for await(const file of new Bun.Glob("**/*.{rmeta,dylib}").scan(lane))dirs.add(dirname(join(lane,file)));
+const libs=[["semio_framework_value","semio-framework-value/f62d75ef1d048e6f/out/libsemio_framework_value-f62d75ef1d048e6f"],["semio_framework_value_persistent","semio-framework-value-persistent/103d708d853a0949/out/libsemio_framework_value_persistent-103d708d853a0949"]];
+for(const [n,p] of libs)if(!await Bun.file(join(lane,p+".rmeta")).exists())throw Error("missing "+n);
+await Bun.write(join(out,"paged-encode.rs"),await Bun.file(join(d,"paged-png-encode.rs.txt")).text());await Bun.write(join(out,"paged-uri.rs"),await Bun.file(join(d,"paged-png-uri.rs.txt")).text());await Bun.write(join(out,"paged-bridge.rs"),await Bun.file(join(d,"paged-raster-uri.rs.txt")).text());
+let root=await Bun.file(join(out,"root-encode.rs")).text();root+='\npub use worker::{PagedPngEncodeWork,PagedPngRasterSource};#[path="paged-uri.rs"] mod uri;pub use uri::{PagedPngDataUri,PagedPngUriWork};#[path="paged-bridge.rs"] mod bridge;\n';await Bun.write(join(out,"root-bridge.rs"),root);
+const compiler=process.env.DRAW_VIEWER_RUSTC;if(!compiler)throw Error("missing pinned compiler");
+const args=["--edition=2021","-Awarnings","--crate-type=lib","--crate-name","paged_png_bridge","--emit=metadata",join(out,"root-bridge.rs"),"-o",join(out,"libpaged_png_bridge.rmeta"),...[...dirs].map(p=>"-Ldependency="+p),...libs.flatMap(([n,p])=>["--extern",n+"="+join(lane,p+".rmeta")])];
+const build=Bun.spawnSync([compiler,...args],{stdout:"inherit",stderr:"inherit"});if(build.exitCode!==0)process.exit(build.exitCode??1);console.log("actual paged PNG bridge metadata passed");

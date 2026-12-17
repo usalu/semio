@@ -1,0 +1,68 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+index b8a245126ea..b43980f9e3f 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+@@ -49,9 +49,8 @@ pub fn pace(key: &str) -> u64 { PACE[key].as_u64().unwrap_or_else(|| panic!("dae
+ /// 💬️ One notice in both languages as an NDJSON event.
+ pub fn notice(event: &str, key: &str, variables: &[(&str, String)]) -> Value {
+     let say = |language: &str| {
+-        let mut text = MESSAGES[key][language].as_str().unwrap_or_else(|| panic!("daemon message {key}")).to_owned();
+-        for (name, value) in variables { text = text.replace(&format!("{{{name}}}"), value); }
+-        text
++        let shown: Vec<(&str, &str)> = variables.iter().map(|(name, value)| (*name, value.as_str())).collect();
++        semio_framework_runtime_language::render(MESSAGES[key][language].as_str(), key, &shown)
+     };
+     json!({"version": 1, "event": event, "en": say("en"), "de": say("de")})
+ }
+@@ -282,6 +281,7 @@ struct Clock { follow: u64, health: u64, status: u64, attest: u64, persist: u64,
+ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, supervision: &mut supervise::Supervision, fleet: &mut fleet::Fleet, pulse: Option<&beat::Pulse>, tree: &mut epoch::Epoch, phase: &Arc<Phase>, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<(), String> {
+     let (worktree, origin) = (replica.settings.worktree.clone(), replica.settings.origin.clone());
+     let walk_every = options.walk_seconds.unwrap_or(pace("walkSeconds")) * 1000;
++    let mut meter = report::ChangeMeter::default();
+     let mut clock = Clock { follow: 0, health: 0, status: 0, attest: 0, persist: wall_ms(), hot: 0, walk: 0, flush: 0, probe: 0, sync: 0, retired: 0, modes: 0 };
+     let (mut store_ok, mut store_since, mut synced, mut dirty) = (true, wall_ms(), true, false);
+     let mut retired: Option<bool> = None;
+@@ -456,7 +456,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
+         }
+         laps.mark("health");
+         if now >= clock.modes + report::dir_modes_refresh() { clock.modes = now; modes = report::dir_modes(&worktree); }
+-        if now >= clock.status + pace("statusMilliseconds") { clock.status = now; let _ = report::write_status(&worktree, &origin, now, &over, &modes); }
++        if now >= clock.status + pace("statusMilliseconds") { clock.status = now; let changes = meter.sample(now, replica.stats.folded_events); let _ = report::write_status(&worktree, &origin, now, &over, &modes, &changes); }
+         laps.mark("status");
+         if store_ok && now >= clock.attest + attest_gap { clock.attest = now; let spent = Instant::now(); fleet.conditions(store_ok, busy || !touched.is_empty()); fleet.failures(&failures.list(), now); fleet.faults(&replica.faults.findings(5)); let complete = replica.sync_complete(); for line in fleet.tick(replica, now, synced && complete, tree.epoch()) { emit(line); } attest_gap = attest_gap_of(spent.elapsed().as_millis() as u64); if fleet.restarting() { break; } }
+         laps.mark("fleet");
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🩺️report/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🩺️report/🦀️.rs
+index 4fc0a4b52ab..02b525644cc 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🩺️report/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🩺️report/🦀️.rs
+@@ -91,11 +91,29 @@ fn mode_of(info: &fs::Metadata) -> u32 { use std::os::unix::fs::PermissionsExt;
+ #[cfg(not(unix))]
+ fn mode_of(_: &fs::Metadata) -> u32 { 0o700 }
+ 
++/// 📈️ The change counter of the replica turned into a rate: samples of (wall time, events folded since the daemon opened) kept for one window, so the status record states how many events (every applied and every local one) the tree saw in the last minute, exactly, without walking its files.
++#[derive(Default)]
++pub struct ChangeMeter { samples: std::collections::VecDeque<(u64, u64)> }
++
++impl ChangeMeter {
++    const WINDOW_MILLISECONDS: u64 = 60_000;
++
++    /// 📈️ Records the counter at `wall` and returns the record `changes`: the events per minute over the samples of the window (the oldest one that is still inside it) and the counter itself.
++    pub fn sample(&mut self, wall: u64, events: u64) -> Value {
++        self.samples.push_back((wall, events));
++        while self.samples.len() > 2 && wall.saturating_sub(self.samples[1].0) >= Self::WINDOW_MILLISECONDS { self.samples.pop_front(); }
++        let (first_wall, first_events) = self.samples[0];
++        let span = wall.saturating_sub(first_wall).max(1);
++        json!({"eventsPerMinute": events.saturating_sub(first_events) as f64 * 60_000.0 / span as f64, "windowMilliseconds": span, "events": events})
++    }
++}
++
+ /// 🏮️ Writes the status record of the daemon: the backlog facts are the origins that are further behind than the bound; a known `dir_modes` audit rides along.
+-pub fn write_status(worktree: &Path, origin: &str, wall: u64, over: &[(String, u64)], dir_modes: &Value) -> std::io::Result<()> {
++pub fn write_status(worktree: &Path, origin: &str, wall: u64, over: &[(String, u64)], dir_modes: &Value, changes: &Value) -> std::io::Result<()> {
+     let rows: Vec<Value> = over.iter().map(|(name, events)| json!({"origin": name, "events": events, "bound": 2000, "source": "vcs", "share": 100})).collect();
+     let mut record = json!({"version": 1, "source": "daemon", "origin": origin, "wallMs": wall, "reason": "fresh", "backlog": {"over": rows, "toolOutput": []}});
+     if !dir_modes.is_null() { record["dirModes"] = dir_modes.clone(); }
++    if !changes.is_null() { record["changes"] = changes.clone(); }
+     let file = worktree.join(".cache").join("f").join("replica-status.json");
+     let temporary = file.with_extension(format!("json.{}.tmp", std::process::id()));
+     fs::write(&temporary, serde_json::to_string_pretty(&record)?)?;

@@ -1,0 +1,45 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "id": "denied-items",
+   "left": 7,
+   "right": 9,
+   "items": 0,
+   "depth": 1,
+   "work": 16,
+   "expected": "denied",
+   "spent": 0
+  },
+  {
+   "id": "denied-depth",
+   "left": 7,
+   "right": 9,
+   "items": 1,
+   "depth": 0,
+   "work": 16,
+   "expected": "denied",
+   "spent": 0
+  },
+  {
+   "id": "denied-work",
+   "left": 7,
+   "right": 9,
+   "items": 1,
+   "depth": 1,
+   "work": 15,
+   "expected": "denied",
+   "spent": 0
+  },
+  {
+   "id": "funded",
+   "left": 7,
+   "right": 9,
+   "items": 1,
+   "depth": 1,
+   "work": 16,
+   "expected": "pair",
+   "spent": 16
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+# Wall Chaser Archive Stage
+
+`compose-wall-chaser-archive.mjs` stages the wire/native record, semantic accounting, SQLite measure/recipe writers and readers, shared `tableWidths`, and a native both-encoding exact-word law. It accepts optional `globalThis.wallChaserCounterborePrefix` projected edits and determines ordinals from the actual prefix. Current mounted Biscuit has 105 tables, so the isolated preview uses 105/106; a real Counterbore prefix with two tables moves the exact same candidate to reserved 107/108. It refuses any other prefix size. Do not mount the preview before Counterbore.
+
+There are 26 scalar or flattened installed tool bindings and three finite picked datum coordinates: the measure table has 89 columns, recipe table 28. Each of the 29 binary64 words is independently written to and checked in a real in-memory SQLite table while staging. Recipe vectors and signed motor/dust offsets match the neutral fixture and wire schema; no pose row is permitted.
+
+`repo tools exec --light bun -- test <ticket>/staged-wall-chaser-archive.test.ts` passed one real physical SQLite round trip with 112 assertions, including translated datum, all table widths against the shared fixture and foreign keys. Composed Rust passed pinned rustfmt parsing. The staged native both-encoding law has not been compiled, and the 107/108 run requires the actual Counterbore prefix. No production writes or heavyweight builds were made.

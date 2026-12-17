@@ -14,7 +14,7 @@ const empty: ToolSpawnLedgerV1 = { version: 1, reason, entries: [] };
 const sources: Record<string, string> = {
   "gen/🏭️generator/🟦️.ts": "spawnSync(\"cargo\", [\"build\"]);\nspawnSync(\"cargo\", [\"test\"]);\nspawnSync(\"git\", []);\n",
   "gen/🏭️generator/🧪️tests/🟦️.ts": "spawnSync(\"bun\", []);\n",
-  "svc/🟦️.ts": "await runToolV1(\"hdiutil\", []);\nawait runToolV1(\"nothing\", []);\nawait runToolV1(\"git\", []);\n",
+  "svc/🟦️.ts": "await runToolV1(\"tectonic\", []);\nawait runToolV1(\"nothing\", []);\nawait runToolV1(\"git\", []);\n",
   "svc/🐚️.sh": "cargo build\n",
   "svc/📋️project.json": "{\"targets\":{\"a\":{\"options\":{\"command\":\"bun x\"}}}}",
   "🧰️framework/🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts": "spawn(\"cargo\", []);\n",
@@ -47,7 +47,7 @@ describe("direct tool spawn law", () => {
   test("checks calls of the tool interface against the registry", () => {
     const found = toolSpawnFindingsV1(scan(), testLedger()).findings;
     expect(found.filter(row => row.rule === "unknown-tool").map(row => row.tool)).toEqual(["nothing"]);
-    expect(found.filter(row => row.rule === "caller-not-allowed").map(row => row.tool)).toEqual(["hdiutil"]);
+    expect(found.filter(row => row.rule === "caller-not-allowed").map(row => row.tool)).toEqual(["tectonic"]);
   });
   test("prunes a ledger to the truth: counts fall, rows vanish, nothing is added unless accepted", () => {
     const actual = summarizeToolSpawnsV1(scan().sites);

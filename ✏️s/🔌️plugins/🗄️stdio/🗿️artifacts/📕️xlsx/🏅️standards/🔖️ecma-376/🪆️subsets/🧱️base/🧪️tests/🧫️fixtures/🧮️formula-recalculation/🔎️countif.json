@@ -1,0 +1,58 @@
+{
+  "cases": [
+    {
+      "id": "criteria",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": 32,
+            "A2": 54,
+            "A3": 75,
+            "A4": 86,
+            "A6": "=1/0",
+            "C1": "apples",
+            "C2": "oranges",
+            "C3": "Peaches",
+            "C4": "APPLES",
+            "C5": "?",
+            "D1": "=COUNTIF(A1:A6,\">55\")",
+            "D2": "=COUNTIF(A1:A4,\"<>\"&A3)",
+            "D3": "=COUNTIF(C1:C5,\"apples\")",
+            "D4": "=COUNTIF(C1:C5,C3)",
+            "D5": "=COUNTIF(C1:C5,\"?????es\")",
+            "D6": "=COUNTIF(C1:C5,\"~?\")",
+            "D7": "=COUNTIF(A1:A6,\"\")",
+            "D8": "=COUNTIF(A:A,\"\")",
+            "D9": "=COUNTIF(A1:A4,\">=\"&A3)",
+            "D10": "=COUNTIF(C1:C5,\"*\")",
+            "D11": "=COUNTIF(A3,75)",
+            "D12": "=COUNTIF(A1:A6,0)",
+            "F1": "Zulu",
+            "F2": "Alpha",
+            "F3": "ALPHA",
+            "F4": "Äpfel",
+            "D13": "=COUNTIF(F1:F3,\"<g\")",
+            "D14": "=COUNTIF(F1:F4,\"äpfel\")"
+          }
+        }
+      ],
+      "expected": {
+        "S!D1": 2,
+        "S!D2": 3,
+        "S!D3": 2,
+        "S!D4": 1,
+        "S!D5": 2,
+        "S!D6": 1,
+        "S!D7": 1,
+        "S!D8": 1048571,
+        "S!D9": 2,
+        "S!D10": 5,
+        "S!D11": 1,
+        "S!D12": 0,
+        "S!D13": 2,
+        "S!D14": 1
+      }
+    }
+  ]
+}

@@ -26,6 +26,7 @@ reserved-producer-testing = ["semio-plugin-original-job-ownership/reserved-produ
 artifact-app-testing = ["semio-plugin-decl-views/artifact-app-testing"]
 
 [dependencies]
+semio-plugin-decl-projection = { path = "../../../👷️job/📸️projection/📦️packages/🦀️rust" }
 semio-plugin-original-job-ownership = { path = "../../../👷️job/🧱️ownership/📦️packages/🦀️rust" }
 semio-framework-job-payload = { path = "../../../../../../../../🔨️modules/🧵️job/📬️outcome/📦️builder/📦️packages/🦀️rust" }
 semio-plugin-actor-host = { path = "../../../../🌐host/📦️packages/🦀️rust" }

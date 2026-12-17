@@ -1,0 +1,376 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📤️archive-export-roster.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📤️archive-export-roster.rs
+@@ -0,0 +1,117 @@
++//! 📤️ Encodes one complete typed roster without collecting a second root list.
++use super::archive_root_visit::{ArchiveRootFrontier, ArchiveRootVisit};
++use semio_framework_job::OriginalSourceTurnIdentity;
++use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, ValueError, ValueRefusalKind};
++use std::mem::size_of;
++
++const MAGIC: [u8; 4] = *b"SBR1";
++const HEADER_BYTES: usize = 6;
++const ROOT_BYTES: usize = 38;
++const MAXIMUM_ROOTS: usize = 1024;
++
++/// 🧾️ Retains only the one bounded wire body and its ranked positions.
++pub struct ArchiveExportRosterWriter {
++    source: OriginalSourceTurnIdentity,
++    frontier: ArchiveRootFrontier,
++    body: Option<Vec<u8>>,
++    count: usize,
++    rank: usize,
++}
++
++impl ArchiveExportRosterWriter {
++    /// 🎟️ Binds the writer to the already complete roster of one archive operation.
++    pub fn new(visit: &ArchiveRootVisit, frontier: ArchiveRootFrontier, source: OriginalSourceTurnIdentity) -> Result<Self, ValueError> {
++        let count = visit.sealed_roots(frontier)?.ok_or_else(|| ValueError::invariant("archive export roster is not complete"))?.len();
++        if count > MAXIMUM_ROOTS {
++            return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "archive export roster exceeds its root limit"));
++        }
++        Ok(Self { source, frontier, body: Some(Vec::new()), count, rank: 0 })
++    }
++
++    fn check(&self, effect: &RetainedAllocationEffect<'_>) -> Result<(), ValueError> {
++        if effect.work_source_turn().is_none_or(|source| source.issuer() != self.source.issuer()) {
++            return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "archive export roster original Source changed"));
++        }
++        Ok(())
++    }
++
++    /// 📦️ Allocates at most one bounded wire body and appends one ranked receipt per paid step.
++    pub fn advance(&mut self, visit: &ArchiveRootVisit, current: ArchiveRootFrontier,
++        effect: &mut RetainedAllocationEffect<'_>,
++    ) -> Result<RetainedCloneProgress, ValueError> {
++        self.check(effect)?;
++        if self.frontier != current {
++            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "archive export roster generation changed"));
++        }
++        let roots = visit.sealed_roots(current)?.filter(|roots| roots.len() == self.count)
++            .ok_or_else(|| ValueError::invariant("archive export roster source changed"))?;
++        let body = self.body.as_mut().ok_or_else(|| ValueError::invariant("archive export roster body was returned"))?;
++        let grant = effect.grant();
++        if grant.maximum_items == 0 || grant.maximum_depth == 0 { return Ok(Default::default()); }
++        if body.capacity() == 0 {
++            let extent = HEADER_BYTES + self.count * ROOT_BYTES;
++            if grant.maximum_capacity_bytes < extent || grant.maximum_copy_bytes < HEADER_BYTES || effect.actual().is_some() ||
++                effect.remaining_work_units()? < HEADER_BYTES as u64 || !effect.performed(HEADER_BYTES as u64)? {
++                return Ok(Default::default());
++            }
++            *effect.actual() = Some(0);
++            let result = body.try_reserve_exact(extent);
++            *effect.actual() = Some(body.capacity());
++            if result.is_err() || body.capacity() > grant.maximum_capacity_bytes {
++                return Err(ValueError::literal(ValueRefusalKind::AllocationFailed, "archive export roster backing refused")
++                    .with_retained_progress(RetainedCloneProgress { retained_capacity_bytes: body.capacity(), ..Default::default() }));
++            }
++            body.extend_from_slice(&MAGIC);
++            body.extend_from_slice(&(self.count as u16).to_be_bytes());
++            return Ok(RetainedCloneProgress { copied_items: 1, copied_bytes: HEADER_BYTES, retained_capacity_bytes: body.capacity(), ..Default::default() });
++        }
++        if self.rank == self.count { return Ok(Default::default()); }
++        let copy = ROOT_BYTES + size_of::<usize>();
++        if grant.maximum_copy_bytes < copy || effect.remaining_work_units()? <= copy as u64 ||
++            !effect.performed(copy as u64)? {
++            return Ok(Default::default());
++        }
++        let Some((root, mut progress)) = roots.read(self.rank,
++            &mut effect.nested(semio_framework_value::RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes-copy, ..grant }))? else {
++            return Ok(Default::default());
++        };
++        body.extend_from_slice(&root.digest);
++        body.extend_from_slice(&(root.size as u32).to_be_bytes());
++        body.extend_from_slice(&(root.pages as u16).to_be_bytes());
++        self.rank += 1;
++        progress.copied_bytes += copy;
++        Ok(progress)
++    }
++
++    pub fn is_ready(&self) -> bool {
++        self.rank == self.count && self.body.as_ref().is_some_and(|body| body.len() == HEADER_BYTES + self.count*ROOT_BYTES)
++    }
++
++    /// 📤️ Moves a complete wire roster, or returns partial backing for original cancellation.
++    pub fn take(&mut self, output: &mut Option<Vec<u8>>, current: ArchiveRootFrontier, aborting: bool,
++        effect: &mut RetainedAllocationEffect<'_>,
++    ) -> Result<RetainedCloneProgress, ValueError> {
++        self.check(effect)?;
++        if output.is_some() || self.body.is_none() {
++            return Err(ValueError::invariant("archive export roster destination is unavailable"));
++        }
++        if !aborting && (self.frontier != current || self.rank != self.count ||
++            self.body.as_ref().is_none_or(|bytes| bytes.len() != HEADER_BYTES + self.count * ROOT_BYTES)) {
++            return Err(ValueError::invariant("archive export roster is incomplete"));
++        }
++        let bytes = 2*size_of::<Option<Vec<u8>>>();
++        let grant = effect.grant();
++        if grant.maximum_items==0 || grant.maximum_copy_bytes<bytes || grant.maximum_depth==0 || !effect.performed(1)? {
++            return Ok(Default::default());
++        }
++        *output=self.body.take();
++        Ok(RetainedCloneProgress { copied_items:1,copied_bytes:bytes,..Default::default() })
++    }
++}
++
++impl semio_framework_value::RetireOwned for ArchiveExportRosterWriter {
++    type RetirementCursor = <Option<Vec<u8>> as semio_framework_value::RetireOwned>::RetirementCursor;
++    fn retirement_seed(self) -> Self::RetirementCursor { self.body.retirement_seed() }
++    fn retirement_birth_bytes(&self) -> Option<usize> { self.body.retirement_birth_bytes() }
++    fn controlled_retirement_supported() -> bool { true }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🦀️.rs
+@@ -4,6 +4,10 @@
+ pub mod archive_root_index;
+ #[path = "🗺️archive-root-visit.rs"]
+ pub mod archive_root_visit;
++#[path = "📤️archive-export-owner.rs"]
++pub mod archive_export_owner;
++#[path = "📤️archive-export-roster.rs"]
++pub mod archive_export_roster;
+ extern crate semio_os_kernel as protocol;
+ extern crate semio_os_kernel as vcs;
+ extern crate semio_os_kernel as pack;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📤️archive-export-owner.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📤️archive-export-owner.rs
+@@ -0,0 +1,76 @@
++//! 📤️ Keeps one generation-fenced export roster in its original command.
++use super::{archive_export_roster::ArchiveExportRosterWriter, archive_root_visit::{ArchiveRootFrontier, ArchiveRootObservation, ArchiveRootVisit}};
++use semio_framework_job::{OriginalTurnFailure, StepContext};
++use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, ValueError};
++use std::mem::{size_of, size_of_val};
++
++#[derive(semio_framework_value::RetireOwned)]
++pub struct ArchiveExportOwner {
++    frontier: Option<ArchiveRootFrontier>,
++    visit: Option<ArchiveRootVisit>,
++    writer: Option<ArchiveExportRosterWriter>,
++    body: Option<Vec<u8>>,
++}
++
++impl ArchiveExportOwner {
++    pub const fn empty() -> Self {
++        Self { frontier: None, visit: None, writer: None, body: None }
++    }
++
++    /// 🧭️ Walks the exact source while each step has remaining original work.
++    pub fn advance(&mut self, current: ArchiveRootFrontier, cx: &mut StepContext<'_>,
++        mut observe: impl FnMut(&mut [usize; 5]) -> Result<ArchiveRootObservation, ValueError>,
++    ) -> Result<bool, OriginalTurnFailure> {
++        if self.frontier.is_some_and(|frontier| frontier != current) {
++            return Err(ValueError::invariant("document archive export generation changed").into());
++        }
++        for _ in 0..64 {
++            if self.body.is_some() { return Ok(true); }
++            if cx.should_yield() || cx.fuel_remaining() == 0 { return Ok(false); }
++            let fuel = cx.fuel_remaining();
++            let grant = cx.retained_grant();
++            let Some((result,work)) = cx.with_original_source_effect(grant, |_, effect| self.step(current, effect, &mut observe))?
++                else { return Ok(false) };
++            cx.consume_work(work);
++            let progress = result.map_err(|error| OriginalTurnFailure::debit_original(error,cx))?;
++            cx.consume_retained(progress)?;
++            if fuel == cx.fuel_remaining() && progress == RetainedCloneProgress::default() { return Ok(false); }
++        }
++        Ok(self.body.is_some())
++    }
++
++    fn step(&mut self,current: ArchiveRootFrontier,effect: &mut RetainedAllocationEffect<'_>,
++        observe: impl FnOnce(&mut [usize; 5]) -> Result<ArchiveRootObservation, ValueError>,
++    ) -> Result<RetainedCloneProgress, ValueError> {
++        let grant = effect.grant();
++        if self.visit.is_none() {
++            let bytes=size_of_val(&self.visit)+size_of_val(&self.frontier);
++            if grant.maximum_items==0 || grant.maximum_copy_bytes<bytes || grant.maximum_depth==0 || !effect.performed(1)? { return Ok(Default::default()); }
++            let source=effect.work_source_turn().ok_or_else(||ValueError::invariant("archive export original Source is absent"))?;
++            self.visit=Some(ArchiveRootVisit::new(current,source)?);
++            self.frontier=Some(current);
++            return Ok(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()});
++        }
++        let visit=self.visit.as_mut().expect("checked original export visit");
++        if visit.sealed_roots(current)?.is_none() {
++            return visit.step(current,512,effect,observe);
++        }
++        if let Some(writer)=self.writer.as_mut() {
++            if writer.is_ready(){return writer.take(&mut self.body,current,false,effect);}
++            return writer.advance(visit,current,effect);
++        }
++        let bytes=size_of::<Option<ArchiveExportRosterWriter>>();
++        if grant.maximum_items==0 || grant.maximum_copy_bytes<bytes || grant.maximum_depth==0 || !effect.performed(1)? { return Ok(Default::default()); }
++        let source=effect.work_source_turn().ok_or_else(||ValueError::invariant("archive export original Source is absent"))?;
++        self.writer=Some(ArchiveExportRosterWriter::new(visit,current,source)?);
++        Ok(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})
++    }
++
++    /// 🧾️ Moves the completed receipt after the matching archive bytes have been captured.
++    pub fn take(&mut self, current: ArchiveRootFrontier) -> Result<Vec<u8>, ValueError> {
++        if self.frontier != Some(current) {
++            return Err(ValueError::invariant("document archive export generation changed"));
++        }
++        self.body.take().ok_or_else(||ValueError::invariant("document archive export roster is incomplete"))
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗺️archive-root-visit.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗺️archive-root-visit.rs
+@@ -116,3 +116,10 @@
+         Ok(progress)
+     }
+ }
++
++impl semio_framework_value::RetireOwned for ArchiveRootVisit {
++    type RetirementCursor = <Option<RootIndex> as semio_framework_value::RetireOwned>::RetirementCursor;
++    fn retirement_seed(self) -> Self::RetirementCursor { self.roots.retirement_seed() }
++    fn retirement_birth_bytes(&self) -> Option<usize> { self.roots.retirement_birth_bytes() }
++    fn controlled_retirement_supported() -> bool { true }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs
+@@ -482,6 +482,16 @@
+     fn document_base_revision(&self) -> Result<u64, Fault> {
+         Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "canonical document revision is unavailable for this app"))
+     }
++    /// 🧭️ Captures the parent and member generations when an app contributes typed blob roots.
++    fn archive_export_frontier(&self, _operation: u64) -> Option<semio_plugin_document_media::archive_root_visit::ArchiveRootFrontier> {
++        None
++    }
++
++    /// 🗺️ Lends one exact typed archive observation while the mounted instance is guarded.
++    fn observe_archive_blob(&self, _positions: &mut [usize; 5]) -> Result<semio_plugin_document_media::archive_root_visit::ArchiveRootObservation, semio_framework_value::ValueError> {
++        Ok(semio_plugin_document_media::archive_root_visit::ArchiveRootObservation::Unsupported)
++    }
++
+     async fn document_archive(&self) -> Result<protocol::DocumentArchivePack, Fault> {
+         Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "recursive document archive reading is unavailable for this app"))
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+@@ -888,6 +888,25 @@
+         Ok(u64::from_be_bytes(self.stores.store.content_revision_now()[..8].try_into().expect("revision lane width")))
+     }
+ 
++    fn archive_export_frontier(&self, operation: u64) -> Option<semio_plugin_document_media::archive_root_visit::ArchiveRootFrontier> {
++        A::archive_blob_required().then(|| semio_plugin_document_media::archive_root_visit::ArchiveRootFrontier {
++            operation,
++            parent_generation: self.stores.store.generation_now(),
++            child_generation: self.child_composition.child_content_generation,
++        })
++    }
++
++    fn observe_archive_blob(&self, positions: &mut [usize; 5]) -> Result<semio_plugin_document_media::archive_root_visit::ArchiveRootObservation, semio_framework_value::ValueError> {
++        use semio_plugin_decl_app::ArchiveBlobVisit;
++        use semio_plugin_document_media::{archive_root_index::Root, archive_root_visit::ArchiveRootObservation};
++        Ok(match A::archive_blob_visit(self.stores.store.envelope(), positions)? {
++            ArchiveBlobVisit::Pending => ArchiveRootObservation::Pending,
++            ArchiveBlobVisit::Root { digest, size, pages } => ArchiveRootObservation::Root(Root { digest, size, pages }),
++            ArchiveBlobVisit::Complete => ArchiveRootObservation::Complete,
++            ArchiveBlobVisit::Unsupported => ArchiveRootObservation::Unsupported,
++        })
++    }
++
+     async fn document_archive(&self) -> Result<protocol::DocumentArchivePack, Fault> { semio_plugin_instance_members::document_archive(&self.stores, &self.child_composition).await }
+ 
+     async fn load_config_pack(&mut self, files: &ArtifactPackFiles) -> Result<(), Fault> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📥️ingress/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📥️ingress/🦀️.rs
+@@ -164,6 +164,9 @@
+  }
+ }
+ fn original_ingress_metadata(cx:&mut semio_framework_job::StepContext<'_>,bytes:usize)->Result<bool,semio_framework_job::OriginalTurnFailure>{let grant=cx.retained_grant();if cx.retirement_should_yield()||cx.fuel_remaining()==0||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(false)}cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)}
++pub use semio_plugin_document_media::archive_export_owner::ArchiveExportOwner;
++pub const DOCUMENT_ARCHIVE_BLOB_ROSTER_PORT: &str = "semio.document-archive.blob-roster";
++
+ #[derive(semio_framework_value::RetireOwned)]
+ #[value(crate="::semio_framework_value")]
+ pub struct OriginalCommandExchangeState{
+@@ -172,12 +175,13 @@
+  pub dispatch:Option<protocol::AppCommand>,
+  pub manifest:Option<(u64,original_manifest_receiving::ManifestOutcome)>,pub preview:Option<(InvocationResult,semio_plugin_job::EmitWire)>,pub configuration:Option<InvocationResult>,
+  pub archive_admission:semio_plugin_document_media::OriginalDocumentArchiveAdmission,
++ pub archive_export:semio_plugin_document_media::archive_export_owner::ArchiveExportOwner,
+  pub media_artifact:Option<semio_plugin_document_media::lifted_app::MediaArtifact>,pub media_input:Option<(protocol::AppCommand,semio_plugin_decl_app::MediaArtifactDescriptor)>,pub media_archive:Option<protocol::DocumentArchivePack>,
+  pub typed_output:Option<PluginExchangeOutput>,pub typed_leftover:Option<semio_plugin_job::TypedOperationLeftover>,
+  pub applied:bool,pub mutated:bool,pub started_operation:Option<u64>,pub effects_done:bool,pub typed_done:bool,pub snapshots_done:bool,
+ }
+ impl OriginalCommandExchangeState{
+- pub const fn empty()->Self{Self{frames:Vec::new(),effects:Vec::new(),events:Vec::new(),frame_bytes:Vec::new(),pending_effects:None,dispatch:None,manifest:None,preview:None,configuration:None,archive_admission:semio_plugin_document_media::OriginalDocumentArchiveAdmission::empty(),media_artifact:None,media_input:None,media_archive:None,typed_output:None,typed_leftover:None,applied:false,mutated:false,started_operation:None,effects_done:false,typed_done:false,snapshots_done:false}}
++ pub const fn empty()->Self{Self{frames:Vec::new(),effects:Vec::new(),events:Vec::new(),frame_bytes:Vec::new(),pending_effects:None,dispatch:None,manifest:None,preview:None,configuration:None,archive_admission:semio_plugin_document_media::OriginalDocumentArchiveAdmission::empty(),archive_export:semio_plugin_document_media::archive_export_owner::ArchiveExportOwner::empty(),media_artifact:None,media_input:None,media_archive:None,typed_output:None,typed_leftover:None,applied:false,mutated:false,started_operation:None,effects_done:false,typed_done:false,snapshots_done:false}}
+ }
+ #[doc(hidden)]
+ pub enum OriginalCommandIngressRetirement{Refused{owner:PluginCommandIngress,failure:semio_framework_job::OriginalTurnFailure},Pending(PluginCommandIngress),Failed(semio_framework_job::OriginalTurnFailure),Closed}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs
+@@ -352,7 +352,12 @@
+             protocol::AppCommand::CancelDocumentArchiveLoad { .. } => arm_cancel_document_archive_load(runtime, instance_id, &mut frames, command).await?,
+             protocol::AppCommand::AcknowledgeDocumentArchiveLoad { .. } => arm_acknowledge_document_archive_load(runtime, instance_id, &mut frames, command).await?,
+             protocol::AppCommand::ReadDocumentIdentity { .. } => arm_read_document_identity(runtime, instance_id, identity, &mut frames, command).await?,
+-            protocol::AppCommand::ReadDocumentArchive { .. } => arm_read_document_archive(runtime, instance_id, &mut frames, command).await?,
++            protocol::AppCommand::ReadDocumentArchive { .. } => {
++                if !arm_read_document_archive(runtime,instance_id,&mut frames,command,&mut state.archive_export,cx).await? {
++                    cx.note_silent_gate("exchange#archive-export-pending",None);
++                    return Ok(PluginExchangeOutput::default());
++                }
++            },
+             protocol::AppCommand::ReadHistory { .. } => arm_read_history(runtime, instance_id, &mut frames, command).await?,
+             protocol::AppCommand::LoadConfig { .. } => arm_load_config(runtime, instance_id, &mut frames, command).await?,
+             protocol::AppCommand::ReadConfig { .. } => arm_read_config(runtime, instance_id, &mut frames, command).await?,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/📦️document-archive-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/📦️document-archive-commands/🦀️.rs
+@@ -132,16 +132,48 @@
+     instance_id: u32,
+     frames: &mut Vec<protocol::AppFrame>,
+     command: &mut protocol::AppCommand,
+-) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+-    let protocol::AppCommand::ReadDocumentArchive { seq } = command else { unreachable!("arm_read_document_archive is dispatched only for its own command") };
+-    let seq=*seq;
+-    let read = with_instances_mut(runtime, |list| {
++    export: &mut semio_plugin_runtime_ops::ops_ingress::ArchiveExportOwner,
++    cx: &mut semio_framework_job::StepContext<'_>,
++) -> Result<bool, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
++    use semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure;
++    let protocol::AppCommand::ReadDocumentArchive { seq } = command else { unreachable!("archive reader requires its own command") };
++    let seq = *seq;
++    let result = with_instances_mut(runtime, |list| {
+         let instance = find_instance(list, instance_id)?;
+-        ::semio_framework_async::poll::resolve_ready(instance.app.document_archive())
+-    });
+-    match read.await {
+-        Ok(archive) => frames.push(protocol::AppFrame::DocumentArchive { in_reply_to: seq, archive }),
+-        Err(fault) => push_app_fault(frames, Some(seq), fault).await,
++        Ok((|| -> Result<Option<(protocol::AppFrame, protocol::AppFrame)>, PluginLifecycleFailure> {
++            let frontier=instance.app.archive_export_frontier(seq);
++            if let Some(frontier)=frontier {
++                if !export.advance(frontier,cx,|positions|instance.app.observe_archive_blob(positions))? { return Ok(None); }
++            }
++            let archive=::semio_framework_async::poll::resolve_ready(instance.app.document_archive())?;
++            if instance.app.archive_export_frontier(seq)!=frontier {
++                return Err(semio_plugin_decl_app::document_load_fault(
++                    semio_plugin_decl_app::DOCUMENT_LOAD_CHANGED_CODE, "document archive export generation changed").into());
++            }
++            let blob_roster=match frontier {
++                Some(frontier) => {
++                    if !archive.members.is_empty() {
++                        return Err(semio_plugin_decl_app::document_load_fault(
++                            semio_plugin_decl_app::DOCUMENT_LOAD_FAILED_CODE, "archive member blob authority is not declared").into());
++                    }
++                    export.take(frontier)?
++                }
++                None=>Vec::new(),
++            };
++            let roster = protocol::AppFrame::Media {
++                in_reply_to: seq,
++                port: semio_plugin_runtime_ops::ops_ingress::DOCUMENT_ARCHIVE_BLOB_ROSTER_PORT.into(),
++                descriptor: Vec::new(),
++                data: blob_roster,
++            };
++            Ok(Some((protocol::AppFrame::DocumentArchive { in_reply_to: seq, archive }, roster)))
++        })())
++    }).await;
++    match result {
++        Ok(Ok(Some((archive, roster)))) => frames.extend([archive, roster]),
++        Ok(Ok(None)) => return Ok(false),
++        Ok(Err(failure)) => return Err(failure),
++        Err(fault) => push_app_fault(frames,Some(seq),fault).await,
+     }
+-    Ok(())
++    Ok(true)
+ }

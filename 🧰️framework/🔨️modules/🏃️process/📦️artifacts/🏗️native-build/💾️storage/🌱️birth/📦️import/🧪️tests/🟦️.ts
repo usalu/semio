@@ -13,7 +13,7 @@ declareBuildTestEnvelopeV1({owner:"test:native-verified-backing-import",maximumE
 
 test("Native import resumes both same-inode paths and refuses foreign backing",()=>withBuildTestInvocationV1(async invocation=>{
  const scratch=realpathSync(mkdtempSync(join(hermeticScratchRootV1("native-build")??tmpdir(),"native-import-")));
- const leaseDirectory=join(scratch,"lease"),directory=join(scratch,"child"),stage=join(scratch,"stage"),destination=join(directory,"fixed.dmg"),resource="native-fixed-image:"+directory;
+ const leaseDirectory=join(scratch,"lease"),directory=join(scratch,"child"),stage=join(scratch,"stage"),destination=join(directory,"fixed.dir"),resource="native-fixed-image:"+directory;
  mkdirSync(leaseDirectory);mkdirSync(directory);
  const bytes=Buffer.from("exact verified backing"),control=createIssuedResourceControlV1(invocation,"cache:native-import",35000);
  const lease=await acquireQueuedResourceLease({directory:leaseDirectory,resource,mode:"exclusive",owner:"test-native-import",signal:control.signal,control});

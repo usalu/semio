@@ -152,6 +152,142 @@
           "simplified": {"en": "Sight glass and union nuts.", "de": "Schauglas und Überwurfmuttern."},
           "omitted": {"en": "Fine surface textures.", "de": "Feine Oberflächentexturen."}
         }
+      },
+      "500": {
+       "status": "authored",
+       "denominator": 500,
+       "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+       "geometry": {
+        "elevation": [
+         {
+          "id": "tails",
+          "bone": "housing",
+          "role": "body",
+          "z": 1.0,
+          "filled": true,
+          "tone": 0.4,
+          "kind": "capsule",
+          "x0": 0.01,
+          "y0": -0.001,
+          "x1": 0.198,
+          "y1": -0.001,
+          "r0": 0.016,
+          "r1": 0.016,
+          "swatch": "shade",
+          "penMm": 0.04
+         },
+         {"id": "union-in", "bone": "housing", "tone": 0.85, "swatch": "sunflower", "role": "body", "filled": true, "z": 1.08, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.009, -0.001, 0.0], "rx": 0.024, "ry": 0.024, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.012, -0.001, 0.0], "rx": 0.028, "ry": 0.028, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.03, -0.001, 0.0], "rx": 0.028, "ry": 0.028, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.033, -0.001, 0.0], "rx": 0.024, "ry": 0.024, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}]},
+         {"id": "union-out", "bone": "housing", "tone": 0.85, "swatch": "sunflower", "role": "body", "filled": true, "z": 1.16, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.175, -0.001, 0.0], "rx": 0.024, "ry": 0.024, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.178, -0.001, 0.0], "rx": 0.028, "ry": 0.028, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.196, -0.001, 0.0], "rx": 0.028, "ry": 0.028, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.199, -0.001, 0.0], "rx": 0.024, "ry": 0.024, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}]},
+         {
+          "id": "volute",
+          "bone": "housing",
+          "role": "body",
+          "z": 1.24,
+          "filled": true,
+          "tone": 0.5,
+          "kind": "ellipse",
+          "cx": 0.104,
+          "cy": -0.001,
+          "rx": 0.064,
+          "ry": 0.05,
+          "swatch": "cherry",
+          "penMm": 0.04
+         },
+         {"id": "motor", "bone": "motor", "tone": 0.7, "swatch": "sky", "role": "body", "filled": true, "z": 1.32, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.001, -0.062], "rx": 0.044, "ry": 0.045, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.001, -0.054], "rx": 0.052, "ry": 0.05, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.001, -0.015], "rx": 0.054, "ry": 0.05, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.001, 0.005], "rx": 0.047, "ry": 0.045, "rotation": [0.0, 0.0, 0.0, -1.0]}]},
+         {"id": "glass", "bone": "motor", "tone": 0.95, "swatch": "cream", "role": "body", "filled": true, "z": 1.4, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.001, -0.066], "rx": 0.024, "ry": 0.024, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.001, -0.063], "rx": 0.027, "ry": 0.027, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.001, -0.06], "rx": 0.025, "ry": 0.025, "rotation": [0.0, 0.0, 0.0, -1.0]}]},
+         {"id": "terminal", "bone": "terminal", "tone": 0.4, "swatch": "shade", "role": "body", "filled": true, "z": 1.48, "penMm": 0.04, "kind": "loft", "sections": [{"at": [-0.005, -0.008, 0.007], "rx": 0.0349, "ry": 0.0291, "exponent": 7, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.0014, -0.008, 0.007], "rx": 0.036, "ry": 0.03, "exponent": 7, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.0286, -0.008, 0.007], "rx": 0.036, "ry": 0.03, "exponent": 7, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.035, -0.008, 0.007], "rx": 0.0349, "ry": 0.0291, "exponent": 7, "rotation": [-0.5, 0.5, 0.5, -0.5]}]}
+        ],
+        "front": [
+         {
+          "id": "tails",
+          "bone": "housing",
+          "role": "body",
+          "z": 1.0,
+          "filled": true,
+          "tone": 0.4,
+          "kind": "capsule",
+          "x0": 0.0,
+          "y0": 0.05,
+          "x1": 0.0,
+          "y1": 0.05,
+          "r0": 0.016,
+          "r1": 0.016,
+          "swatch": "shade",
+          "penMm": 0.04
+         },
+         {"id": "union-in", "bone": "housing", "tone": 0.85, "swatch": "sunflower", "role": "body", "filled": true, "z": 1.08, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.009, -0.001, 0.0], "rx": 0.024, "ry": 0.024, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.012, -0.001, 0.0], "rx": 0.028, "ry": 0.028, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.03, -0.001, 0.0], "rx": 0.028, "ry": 0.028, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.033, -0.001, 0.0], "rx": 0.024, "ry": 0.024, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}]},
+         {"id": "union-out", "bone": "housing", "tone": 0.85, "swatch": "sunflower", "role": "body", "filled": true, "z": 1.16, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.175, -0.001, 0.0], "rx": 0.024, "ry": 0.024, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.178, -0.001, 0.0], "rx": 0.028, "ry": 0.028, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.196, -0.001, 0.0], "rx": 0.028, "ry": 0.028, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.199, -0.001, 0.0], "rx": 0.024, "ry": 0.024, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}]},
+         {
+          "id": "volute",
+          "bone": "housing",
+          "role": "body",
+          "z": 1.24,
+          "filled": true,
+          "tone": 0.5,
+          "kind": "ellipse",
+          "cx": 0.014,
+          "cy": 0.05,
+          "rx": 0.053,
+          "ry": 0.05,
+          "swatch": "cherry",
+          "penMm": 0.04
+         },
+         {"id": "motor", "bone": "motor", "tone": 0.7, "swatch": "sky", "role": "body", "filled": true, "z": 1.32, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.001, -0.062], "rx": 0.044, "ry": 0.045, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.001, -0.054], "rx": 0.052, "ry": 0.05, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.001, -0.015], "rx": 0.054, "ry": 0.05, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.001, 0.005], "rx": 0.047, "ry": 0.045, "rotation": [0.0, 0.0, 0.0, -1.0]}]},
+         {"id": "glass", "bone": "motor", "tone": 0.95, "swatch": "cream", "role": "body", "filled": true, "z": 1.4, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.001, -0.066], "rx": 0.024, "ry": 0.024, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.001, -0.063], "rx": 0.027, "ry": 0.027, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.001, -0.06], "rx": 0.025, "ry": 0.025, "rotation": [0.0, 0.0, 0.0, -1.0]}]},
+         {"id": "terminal", "bone": "terminal", "tone": 0.4, "swatch": "shade", "role": "body", "filled": true, "z": 1.48, "penMm": 0.04, "kind": "loft", "sections": [{"at": [-0.005, -0.008, 0.007], "rx": 0.0349, "ry": 0.0291, "exponent": 7, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.0014, -0.008, 0.007], "rx": 0.036, "ry": 0.03, "exponent": 7, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.0286, -0.008, 0.007], "rx": 0.036, "ry": 0.03, "exponent": 7, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.035, -0.008, 0.007], "rx": 0.0349, "ry": 0.0291, "exponent": 7, "rotation": [-0.5, 0.5, 0.5, -0.5]}]}
+        ],
+        "plan": [
+         {
+          "id": "tails",
+          "bone": "housing",
+          "role": "body",
+          "z": 1.0,
+          "filled": true,
+          "tone": 0.4,
+          "kind": "capsule",
+          "x0": -0.094,
+          "y0": 0.0,
+          "x1": 0.094,
+          "y1": 0.0,
+          "r0": 0.016,
+          "r1": 0.016,
+          "swatch": "shade",
+          "penMm": 0.04
+         },
+         {"id": "union-in", "bone": "housing", "tone": 0.85, "swatch": "sunflower", "role": "body", "filled": true, "z": 1.08, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.009, -0.001, 0.0], "rx": 0.024, "ry": 0.024, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.012, -0.001, 0.0], "rx": 0.028, "ry": 0.028, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.03, -0.001, 0.0], "rx": 0.028, "ry": 0.028, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.033, -0.001, 0.0], "rx": 0.024, "ry": 0.024, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}]},
+         {"id": "union-out", "bone": "housing", "tone": 0.85, "swatch": "sunflower", "role": "body", "filled": true, "z": 1.16, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.175, -0.001, 0.0], "rx": 0.024, "ry": 0.024, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.178, -0.001, 0.0], "rx": 0.028, "ry": 0.028, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.196, -0.001, 0.0], "rx": 0.028, "ry": 0.028, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}, {"at": [0.199, -0.001, 0.0], "rx": 0.024, "ry": 0.024, "exponent": 3, "rotation": [0.5, 0.5, 0.5, 0.5]}]},
+         {
+          "id": "volute",
+          "bone": "housing",
+          "role": "body",
+          "z": 1.24,
+          "filled": true,
+          "tone": 0.5,
+          "kind": "ellipse",
+          "cx": 0.0,
+          "cy": 0.014,
+          "rx": 0.064,
+          "ry": 0.053,
+          "swatch": "cherry",
+          "penMm": 0.04
+         },
+         {"id": "motor", "bone": "motor", "tone": 0.7, "swatch": "sky", "role": "body", "filled": true, "z": 1.32, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.001, -0.062], "rx": 0.044, "ry": 0.045, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.001, -0.054], "rx": 0.052, "ry": 0.05, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.001, -0.015], "rx": 0.054, "ry": 0.05, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.001, 0.005], "rx": 0.047, "ry": 0.045, "rotation": [0.0, 0.0, 0.0, -1.0]}]},
+         {"id": "glass", "bone": "motor", "tone": 0.95, "swatch": "cream", "role": "body", "filled": true, "z": 1.4, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.001, -0.066], "rx": 0.024, "ry": 0.024, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.001, -0.063], "rx": 0.027, "ry": 0.027, "rotation": [0.0, 0.0, 0.0, -1.0]}, {"at": [0.0, 0.001, -0.06], "rx": 0.025, "ry": 0.025, "rotation": [0.0, 0.0, 0.0, -1.0]}]},
+         {"id": "terminal", "bone": "terminal", "tone": 0.4, "swatch": "shade", "role": "body", "filled": true, "z": 1.48, "penMm": 0.04, "kind": "loft", "sections": [{"at": [-0.005, -0.008, 0.007], "rx": 0.0349, "ry": 0.0291, "exponent": 7, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.0014, -0.008, 0.007], "rx": 0.036, "ry": 0.03, "exponent": 7, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.0286, -0.008, 0.007], "rx": 0.036, "ry": 0.03, "exponent": 7, "rotation": [-0.5, 0.5, 0.5, -0.5]}, {"at": [0.035, -0.008, 0.007], "rx": 0.0349, "ry": 0.0291, "exponent": 7, "rotation": [-0.5, 0.5, 0.5, -0.5]}]}
+        ]
+       },
+       "decisions": {
+        "essence": {
+         "en": "A sky-blue motor with a cream eye on a cherry volute, strung on a grey pipe between two sunflower nuts.",
+         "de": "Ein himmelblauer Motor mit cremefarbenem Auge auf einer kirschroten Spirale, aufgefädelt auf ein graues Rohr zwischen zwei sonnengelben Muttern."
+        },
+        "proportions": {
+         "en": "Extents of the styled body: 0.22 m long, 0.126 m high, 0.137 m deep; pen of 0.04 mm.",
+         "de": "Maße des Stilkörpers: 0,22 m lang, 0,126 m hoch, 0,137 m tief; Stift von 0,04 mm."
+        },
+        "simplified": {"en": "Ellipses and capsules only, one per part.", "de": "Nur Ellipsen und Kapseln, eine je Teil."},
+        "omitted": {"en": "The cherry needle in the glass.", "de": "Die kirschrote Nadel im Glas."}
+       }
       }
     },
     "volumes": {

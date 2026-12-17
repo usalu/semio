@@ -1,0 +1,1 @@
+{"contract":"semio.step-custody-transfer/v1","underfunded":"preserve","foreign":"refuse","cancelledRollback":"transfer","sameOwners":true,"producerPhases":["download","custody","recipient"]}

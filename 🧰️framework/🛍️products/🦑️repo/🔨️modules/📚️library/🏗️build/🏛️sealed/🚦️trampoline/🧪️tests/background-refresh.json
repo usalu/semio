@@ -1,0 +1,10 @@
+[
+  {"name":"registered on calm host","registered":true,"capacity":true,"disk":"normal","enforce":true,"cancelled":false,"admit":true},
+  {"name":"registered without watermark","registered":true,"capacity":true,"disk":null,"enforce":false,"cancelled":false,"admit":true},
+  {"name":"soft watermark","registered":true,"capacity":true,"disk":"soft","enforce":true,"cancelled":false,"admit":true},
+  {"name":"hard observation","registered":true,"capacity":true,"disk":"hard","enforce":false,"cancelled":false,"admit":true},
+  {"name":"hard enforced","registered":true,"capacity":true,"disk":"hard","enforce":true,"cancelled":false,"admit":false},
+  {"name":"no native executable","registered":false,"capacity":true,"disk":"normal","enforce":true,"cancelled":false,"admit":false},
+  {"name":"capacity switched off","registered":true,"capacity":false,"disk":"normal","enforce":true,"cancelled":false,"admit":false},
+  {"name":"already cancelled","registered":true,"capacity":true,"disk":"normal","enforce":true,"cancelled":true,"admit":false}
+]

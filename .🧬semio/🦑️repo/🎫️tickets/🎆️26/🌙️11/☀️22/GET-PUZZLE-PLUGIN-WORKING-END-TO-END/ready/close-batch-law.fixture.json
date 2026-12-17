@@ -1,0 +1,10 @@
+{
+  "schema": "puzzle.close-batch-work.v1",
+  "owners": 200,
+  "unitWork": 1,
+  "actionsPerBatchCeiling": null,
+  "workPerBatchCeiling": null,
+  "movingClockMicrosPerRead": 400,
+  "brakeMicros": 1000,
+  "note": "the two ceilings are filled from the im12-3d-14 numbers before this law lands; the clock never moves in the first test"
+}

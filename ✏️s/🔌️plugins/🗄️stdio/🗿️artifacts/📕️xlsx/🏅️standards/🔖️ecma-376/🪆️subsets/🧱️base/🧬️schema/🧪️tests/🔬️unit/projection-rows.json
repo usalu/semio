@@ -1,0 +1,116 @@
+{
+  "worksheet": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"4\"><c r=\"A4\"><f t=\"shared\" si=\"0\">A4+1</f><v>5</v></c><c r=\"B4\"><v>6</v></c></row><row r=\"1\"><c r=\"B1\"><f t=\"shared\" si=\"0\"/><v>7</v></c><c r=\"B1\"><v>99</v></c></row><row><c><v>8</v></c><c><v>9</v></c></row><row r=\"3\"><c r=\"C3\"><f t=\"shared\" si=\"0\"/><v>10</v></c></row></sheetData></worksheet>",
+  "windows": [
+    {
+      "start": 0,
+      "end": 1,
+      "columns": [
+        1,
+        2
+      ],
+      "rows": [
+        1
+      ],
+      "values": [
+        7
+      ]
+    },
+    {
+      "start": 1,
+      "end": 2,
+      "columns": [
+        0,
+        2
+      ],
+      "rows": [
+        2,
+        2
+      ],
+      "values": [
+        8,
+        9
+      ]
+    },
+    {
+      "start": 3,
+      "end": 4,
+      "columns": [
+        0,
+        2
+      ],
+      "rows": [
+        4,
+        4
+      ],
+      "values": [
+        5,
+        6
+      ]
+    },
+    {
+      "start": 2,
+      "end": 3,
+      "columns": [
+        2,
+        3
+      ],
+      "rows": [
+        3
+      ],
+      "values": [
+        10
+      ]
+    }
+  ],
+  "badCell": "<c r=\"C2\"><v>invalid</v></c>",
+  "physical": [
+    {
+      "row": 4,
+      "cells": [
+        {
+          "col": 0,
+          "value": 5
+        },
+        {
+          "col": 1,
+          "value": 6
+        }
+      ]
+    },
+    {
+      "row": 1,
+      "cells": [
+        {
+          "col": 1,
+          "value": 7
+        },
+        {
+          "col": 1,
+          "value": 99
+        }
+      ]
+    },
+    {
+      "row": null,
+      "cells": [
+        {
+          "col": null,
+          "value": 8
+        },
+        {
+          "col": null,
+          "value": 9
+        }
+      ]
+    },
+    {
+      "row": 3,
+      "cells": [
+        {
+          "col": 2,
+          "value": 10
+        }
+      ]
+    }
+  ]
+}

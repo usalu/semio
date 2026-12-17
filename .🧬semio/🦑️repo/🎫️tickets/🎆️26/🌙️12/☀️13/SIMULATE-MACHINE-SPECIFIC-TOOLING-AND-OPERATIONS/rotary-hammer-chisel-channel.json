@@ -1,0 +1,341 @@
+{
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      1.2,
+      0.8,
+      0.15
+    ]
+  ],
+  "material": "Concrete",
+  "start": [
+    0.3,
+    0.4,
+    0.15
+  ],
+  "end": [
+    0.6,
+    0.4,
+    0.15
+  ],
+  "axis": [
+    0,
+    0,
+    -1
+  ],
+  "tool": {
+    "slotWidth": 0.03,
+    "slotLength": 0.3,
+    "slotDepth": 0.03,
+    "bladeThickness": 0.008,
+    "wedgeHeight": 0.04,
+    "shankRadius": 0.009,
+    "usableLength": 0.16,
+    "maxStrikeDepth": 0.005,
+    "strikePitch": 0.006,
+    "feedTravel": 0.35,
+    "minimumWeb": 0.05,
+    "minimumEdge": 0.06,
+    "approach": 0.05,
+    "guardRadius": 0.04,
+    "guardHeight": 0.045,
+    "bodySize": [
+      0.14,
+      0.08,
+      0.12
+    ],
+    "bodyOffset": [
+      0.03,
+      0,
+      0.13
+    ]
+  },
+  "support": {
+    "platform": [
+      [
+        -0.05,
+        -0.05,
+        -0.08
+      ],
+      [
+        1.25,
+        0.85,
+        0
+      ]
+    ],
+    "supported": true,
+    "extractionConfirmed": true
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok",
+      "reference": {
+        "volume": 0.00026999999999999995,
+        "remaining": 0.14373,
+        "stations": 50,
+        "layers": 6,
+        "strikes": 300
+      }
+    },
+    {
+      "id": "translated",
+      "shift": [
+        4.1,
+        -3.3,
+        2
+      ],
+      "expect": "Ok",
+      "reference": {
+        "volume": 0.00026999999999999995,
+        "remaining": 0.14373,
+        "stations": 50,
+        "layers": 6,
+        "strikes": 300
+      }
+    },
+    {
+      "id": "wrong material",
+      "material": "Timber",
+      "expect": "Material"
+    },
+    {
+      "id": "tilted axis",
+      "axis": [
+        0.1,
+        0,
+        -1
+      ],
+      "expect": "Axis"
+    },
+    {
+      "id": "upward axis",
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "expect": "Axis"
+    },
+    {
+      "id": "bad start height",
+      "start": [
+        0.3,
+        0.4,
+        0.14
+      ],
+      "expect": "Datum"
+    },
+    {
+      "id": "bad end height",
+      "end": [
+        0.6,
+        0.4,
+        0.14
+      ],
+      "expect": "Datum"
+    },
+    {
+      "id": "reverse feed",
+      "end": [
+        0.2,
+        0.4,
+        0.15
+      ],
+      "expect": "Feed"
+    },
+    {
+      "id": "transverse feed",
+      "end": [
+        0.6,
+        0.41,
+        0.15
+      ],
+      "expect": "Feed"
+    },
+    {
+      "id": "rating exceeded",
+      "tool": {
+        "feedTravel": 0.2
+      },
+      "expect": "Feed"
+    },
+    {
+      "id": "reported length mismatch",
+      "tool": {
+        "slotLength": 0.31
+      },
+      "expect": "Feed"
+    },
+    {
+      "id": "thin web",
+      "tool": {
+        "minimumWeb": 0.13
+      },
+      "expect": "Web"
+    },
+    {
+      "id": "edge breach",
+      "start": [
+        0.01,
+        0.4,
+        0.15
+      ],
+      "end": [
+        0.31,
+        0.4,
+        0.15
+      ],
+      "expect": "Edge"
+    },
+    {
+      "id": "no support",
+      "support": {
+        "supported": false
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "no extraction",
+      "support": {
+        "extractionConfirmed": false
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "floating support",
+      "support": {
+        "platform": [
+          [
+            -0.05,
+            -0.05,
+            -0.08
+          ],
+          [
+            1.25,
+            0.85,
+            0.01
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "bit too short",
+      "tool": {
+        "usableLength": 0.03
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "excessive step",
+      "tool": {
+        "maxStrikeDepth": 0.02
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "uncovered gaps",
+      "tool": {
+        "strikePitch": 0.012
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "zero wedge",
+      "tool": {
+        "wedgeHeight": 0
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "body collision",
+      "occupied": [
+        [
+          [
+            0.4,
+            0.4,
+            0.23
+          ],
+          [
+            0.41,
+            0.41,
+            0.24
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "stock collision",
+      "occupied": [
+        [
+          [
+            0.7,
+            0.3,
+            0.05
+          ],
+          [
+            0.8,
+            0.4,
+            0.1
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "embedded shank would collide",
+      "tool": {
+        "wedgeHeight": 0.012
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "end wall breach",
+      "start": [
+        0.9,
+        0.4,
+        0.15
+      ],
+      "end": [
+        1.2,
+        0.4,
+        0.15
+      ],
+      "expect": "Edge"
+    },
+    {
+      "id": "contiguous hit pitch",
+      "tool": {
+        "strikePitch": 0.008
+      },
+      "expect": "Ok",
+      "reference": {
+        "volume": 0.00027,
+        "remaining": 0.14373,
+        "stations": 38,
+        "layers": 6,
+        "strikes": 228
+      }
+    },
+    {
+      "id": "partial final depth",
+      "tool": {
+        "slotDepth": 0.027
+      },
+      "expect": "Ok",
+      "reference": {
+        "volume": 0.000243,
+        "remaining": 0.143757,
+        "stations": 50,
+        "layers": 6,
+        "strikes": 300
+      }
+    }
+  ]
+}

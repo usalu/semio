@@ -212,4 +212,4 @@ pub fn drive_tool(command: &mut Command, timeout: Option<Instant>, cancelled:Opt
 
 #[path = "🎟️admitted/🦀️.rs"]
 mod admitted;
-pub use admitted::{run_admitted, Settlement, Stop};
+pub use admitted::{run_admitted, run_observed, Observed, Settlement, Stop};

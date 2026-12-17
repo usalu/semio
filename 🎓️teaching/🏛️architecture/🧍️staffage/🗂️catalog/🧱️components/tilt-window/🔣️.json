@@ -2818,32 +2818,40 @@
         }
       },
       "500": {
-        "status": "unavailable",
+        "status": "authored",
         "denominator": 500,
-        "cause": "below-printable-feature",
-        "reason": {
-          "en": "A window section is 0.30 x 1.32 m, i.e. 0.6 x 2.6 mm at 1:500; the sash is 0.18 mm and the 24 mm glass 0.05 mm thick, below every printable stroke, and any thickening would multiply the real thickness.",
-          "de": "Ein Fensterschnitt ist 0,30 x 1,32 m groß, bei 1:500 also 0,6 x 2,6 mm; der Flügel ist 0,18 mm und das 24-mm-Glas 0,05 mm dick, unter jeder druckbaren Strichstärke, und jede Verdickung würde die echte Dicke vervielfachen."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.13, "detail": null, "texture": null, "glazing": 0.1, "ground": 0.18},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "jamb-profile", "bone": "sill", "role": "body", "z": 0.5, "filled": true, "tone": 0.75, "region": "frame-timber", "material": "timber", "kind": "rect", "x": 0.0, "y": 0, "w": 0.3, "h": 1.199},
+            {"id": "sill", "bone": "sill", "role": "body", "z": 1.0, "filled": true, "tone": 0.6, "region": "frame-sill", "material": "timber", "kind": "rect", "x": 0.0, "y": -0.05, "w": 0.3, "h": 0.05, "penMm": 0.2},
+            {"id": "head", "bone": "sill", "role": "body", "z": 1.0, "filled": true, "tone": 0.6, "region": "frame-timber", "material": "timber", "kind": "rect", "x": 0.0, "y": 1.199, "w": 0.3, "h": 0.075, "penMm": 0.2},
+            {"id": "rail-bottom", "bone": "sash", "role": "body", "z": 3.0, "filled": true, "tone": 0.6, "region": "frame-timber", "material": "timber", "kind": "rect", "x": 0, "y": -0.098, "w": 0.085, "h": 0.09},
+            {"id": "rail-top", "bone": "sash", "role": "body", "z": 3.0, "filled": true, "tone": 0.6, "region": "frame-timber", "material": "timber", "kind": "rect", "x": 1.12, "y": -0.098, "w": 0.085, "h": 0.09},
+            {"id": "glass", "bone": "sash", "role": "glazing", "z": 4.0, "filled": false, "tone": 0.92, "regions": ["pane-glass", "pane-edge"], "material": "glass", "kind": "poly", "points": [[0.084, -0.046], [1.134, -0.046]], "closed": false, "penMm": 0.2}
+          ],
+          "front": [
+            {"id": "sill", "bone": "sill", "role": "body", "z": 1.0, "filled": true, "tone": 0.6, "region": "frame-sill", "material": "timber", "kind": "rect", "x": -0.36, "y": 0.0, "w": 0.72, "h": 0.08, "penMm": 0.2},
+            {"id": "head", "bone": "sill", "role": "body", "z": 1.0, "filled": true, "tone": 0.6, "region": "frame-timber", "material": "timber", "kind": "rect", "x": -0.36, "y": 1.244, "w": 0.72, "h": 0.08, "penMm": 0.2},
+            {"id": "jamb-left", "bone": "sill", "role": "body", "z": 2.0, "filled": true, "tone": 0.6, "region": "frame-timber", "material": "timber", "kind": "rect", "x": 0.36, "y": 0.0, "w": 0.09, "h": 1.324},
+            {"id": "jamb-right", "bone": "sill", "role": "body", "z": 2.0, "filled": true, "tone": 0.6, "region": "frame-timber", "material": "timber", "kind": "rect", "x": -0.45, "y": 0.0, "w": 0.09, "h": 1.324},
+            {"id": "sash-frame", "bone": "sash", "role": "body", "z": 3.0, "filled": true, "tone": 0.66, "region": "frame-timber", "material": "timber", "kind": "rect", "x": 0.004, "y": -0.098, "w": 1.2, "h": 0.09, "solid": {"kind": "extruded", "z0": -0.388, "z1": 0.388, "sweep": "w"}},
+            {"id": "pane", "bone": "sash", "role": "glazing", "z": 3.5, "filled": true, "tone": 0.9, "regions": ["pane-glass", "pane-edge"], "material": "glass", "kind": "rect", "x": 0.084, "y": -0.058, "w": 1.05, "h": 0.024, "solid": {"kind": "extruded", "z0": -0.318, "z1": 0.318, "sweep": "w"}}
+          ],
+          "plan": [{"id": "sill", "bone": "sill", "role": "body", "z": 1.0, "filled": true, "tone": 0.6, "region": "frame-sill", "material": "timber", "kind": "rect", "x": -0.15, "y": -0.375, "w": 0.3, "h": 0.75, "penMm": 0.2}, {"id": "jamb-left", "bone": "sill", "role": "body", "z": 2.0, "filled": true, "tone": 0.6, "region": "frame-timber", "material": "timber", "kind": "rect", "x": -0.15, "y": 0.375, "w": 0.3, "h": 0.075}, {"id": "jamb-right", "bone": "sill", "role": "body", "z": 2.0, "filled": true, "tone": 0.6, "region": "frame-timber", "material": "timber", "kind": "rect", "x": -0.15, "y": -0.45, "w": 0.3, "h": 0.075}]
         },
-        "limitingFeature": {
-          "en": "Glass pane thickness 24 mm in a sash of 90 mm",
-          "de": "Scheibendicke 24 mm in einem Flügel von 90 mm"
-        },
-        "limitingSizeM": 0.024,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
-          },
-          {
-            "kind": "symbol",
-            "symbol": "tilt-window-symbol"
-          },
-          {
-            "kind": "symbol",
-            "symbol": "tilt-opening-sign"
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "Through the wall a deep frame with the sash as two rails and a hairline pane (0.6 x 2.6 mm on paper); in the wall a frame 1.8 x 2.6 mm around the pane.", "de": "Durch die Wand ein tiefer Rahmen mit dem Flügel als zwei Riegeln und einer Haarlinie Glas (0,6 x 2,6 mm auf Papier); in der Wand ein Rahmen 1,8 x 2,6 mm um die Scheibe."},
+          "retained": {"en": "Frame depth, height and width, the tilting sash on the sill hinge, the pane.", "de": "Rahmentiefe, -höhe und -breite, der kippende Flügel am unteren Band, die Scheibe."},
+          "merged": {"en": "Both panes and the edge seal are one line or one field; stiles and rails are one sash frame in the front view.", "de": "Beide Scheiben und der Randverbund sind eine Linie oder ein Feld; Schenkel und Riegel sind in der Vorderansicht ein Flügelrahmen."},
+          "omitted": {"en": "Stays, hinge barrels, weather bar and the drip groove of the sill.", "de": "Scheren, Bandrollen, Wetterschenkel und die Wassernase der Fensterbank."},
+          "thinElements": {"en": "The 24 mm glazing unit is drawn with the 0.1 mm minimum stroke; the 50 mm sill and head are 0.1 mm plus outline.", "de": "Das 24-mm-Isolierglas ist mit dem 0,1-mm-Mindeststrich gezeichnet; die 50-mm-Bank und der Sturz messen 0,1 mm plus Kontur."},
+          "hatching": {"en": "No hatch.", "de": "Keine Schraffur."},
+          "styles": {"en": "Outline 0.13 mm, glass 0.1 mm.", "de": "Kontur 0,13 mm, Glas 0,1 mm."},
+          "overlays": {"en": "Frame, sill and pane are separate cells; the pane names glass and edge zone.", "de": "Rahmen, Bank und Scheibe sind getrennte Zellen; die Scheibe nennt Glas und Randzone."}
+        }
       }
     },
     "symbols": [
@@ -9067,30 +9075,30 @@
             "profile": [
               [
                 0.0086,
-                1.1412
+                1.1312
               ],
               [
                 0.1759,
-                1.1412
+                1.1312
               ],
               [
                 0.1759,
-                1.1712
+                1.1812
               ],
               [
                 0.0086,
-                1.1712
+                1.1812
               ]
             ],
             "plane": "xy",
-            "from": 0.37,
+            "from": 0.35,
             "to": 0.4,
             "repeat": {
               "count": 2,
               "translation": [
                 0,
                 0,
-                -0.77
+                -0.75
               ]
             }
           },
@@ -9883,8 +9891,8 @@
             "de": "Minimal: Beide Scheiben und ihr tatsächlicher Zwischenraum bleiben in jedem Maßstab erforderlich. Das Temperaturfeld fasst bei kleineren Maßstäben benachbarte Tiefenzellen des Gasraums zusammen."
           },
           {
-            "en": "3D only, a massing of the 1:200 parts: plain sash sections, 30 mm hinge knuckles and stay bars; the stops belong to the reveal lining and the grip is left out. The mass markers are blocks, not ellipsoids as at 1:200, so that the structure list has fewer triangles than at 1:200.",
-            "de": "Nur 3D, eine Massierung der Teile von 1:200: glatte Flügelquerschnitte, 30-mm-Bandrollen und Scherenstäbe; die Anschläge gehören zur Laibungszarge und der Griff entfällt. Die Massenmarken sind Blöcke, nicht Ellipsoide wie bei 1:200, damit die Tragwerksliste weniger Dreiecke hat als bei 1:200."
+            "en": "The simplified sash has plain sections, 30 mm hinge knuckles and 50 mm stays. The stops belong to the reveal lining and the grip is left out. The mass markers are blocks, not ellipsoids as at 1:200, so that the structure list has fewer triangles than at 1:200.",
+            "de": "Der vereinfachte Flügel hat glatte Querschnitte, 30-mm-Bandrollen und 50-mm-Scherenstäbe. Die Anschläge gehören zur Laibungszarge und der Griff entfällt. Die Massenmarken sind Blöcke, nicht Ellipsoide wie bei 1:200, damit die Tragwerksliste weniger Dreiecke hat als bei 1:200."
           }
         ]
       }

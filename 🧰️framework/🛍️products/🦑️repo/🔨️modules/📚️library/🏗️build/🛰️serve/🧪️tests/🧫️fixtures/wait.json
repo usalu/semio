@@ -1,0 +1,11 @@
+{
+  "cases": [
+    {"name": "ready", "journal": ["output", "ready"], "progress": ["ready"], "phase": "ready", "exit": 0},
+    {"name": "failed", "journal": ["output", "failed"], "progress": ["failed"], "phase": "failed", "exit": 1},
+    {"name": "stopped", "journal": ["stop-requested", "exited"], "progress": ["stopped"], "phase": "stopped", "exit": 1},
+    {"name": "transition", "journal": [], "afterProgress": ["output", "ready"], "progress": ["starting", "ready"], "phase": "ready", "exit": 0},
+    {"name": "timeout", "journal": ["output"], "progress": ["building"], "phase": "building", "timeout": 0.02, "exit": 3},
+    {"name": "empty", "noJournal": true, "progress": [], "timeout": 0.02, "exit": 3},
+    {"name": "cancel", "journal": [], "progress": ["starting"], "interrupt": true, "exit": 130}
+  ]
+}

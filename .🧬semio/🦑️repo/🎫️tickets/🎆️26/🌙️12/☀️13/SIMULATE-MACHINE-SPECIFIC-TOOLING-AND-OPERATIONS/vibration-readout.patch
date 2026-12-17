@@ -1,0 +1,45 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs	
+@@ -131,6 +131,7 @@
+     id: String,
+     mesh: json::Value,
+     instance: json::Value,
++    vibration: Option<semio_s_artifact_process_process3d_inferences::vibration::VibrationProgress>,
+ }
+ 
+ fn shown_piece(snapshot: &Process3dSnapshot, id: &str, mesh: semio_plugin::MeshData, display_only: bool) -> ShownPiece {
+@@ -140,6 +141,7 @@
+     let label = if id == snapshot.stock_id { snapshot.stock_label.clone() } else { id.to_owned() };
+     ShownPiece {
+         id: id.to_owned(),
++        vibration: None,
+         mesh: json::object([("id".to_string(), json::Value::String(id.to_owned())), ("data".to_string(), json::Value::from(mesh))]),
+         instance: json::object([
+             ("id".to_string(), json::Value::String(id.to_owned())),
+@@ -225,7 +227,7 @@
+                 semio_s_artifact_process_process3d_inferences::processed_volume(&scene, resolved_up_to).map(|volume| (pieces, volume))
+             });
+             match evaluated {
+-                Ok((pieces, volume)) => (pieces.into_iter().map(|piece| shown_piece(snapshot, &piece.id, piece.mesh, false)).collect(), Some(volume), false, None),
++                Ok((pieces, volume)) => (pieces.into_iter().map(|piece| { let mut shown = shown_piece(snapshot, &piece.id, piece.mesh, false); shown.vibration = piece.vibration; shown }).collect(), Some(volume), false, None),
+                 Err(error) => (Vec::new(), None, false, Some(error.to_string())),
+             }
+         }
+@@ -335,6 +337,7 @@
+         let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(snapshot);
+         semio_s_artifact_process_process3d_inferences::ProcessPreviewReplay::shared(|replay| replay.machine_tools(&scene, Some(cursor))).ok().and_then(|tools| tools.get("toolChanger").copied()).map(|tool| format!(" · {} #{} · r {:.1} mm · L {:.1} mm", labels.tool_field.as_str(), tool.index, tool.radius * 1000.0, tool.calibrated_length * 1000.0)).unwrap_or_default()
+     } else { String::new() };
++    let vibration_readout = with_preview_cache(snapshot, config.resolved_up_to, |entry| entry.pieces.iter().find_map(|piece| piece.vibration)).map(|progress| if labels.is_de() { format!(" · {} Einstiche · {:.0} s gerüttelt", progress.passes, progress.dwell_seconds) } else { format!(" · {} immersions · {:.0} s vibrated", progress.passes, progress.dwell_seconds) }).unwrap_or_default();
+     WindowEngagement {
+         session_active: Some(placement::is_placement_utility(active_utility)),
+         options: None,
+@@ -361,7 +364,7 @@
+             on_commit: None,
+         }),
+         controls: None,
+-        status: Some(vec![WindowEngagementStatus { id: "process3d-status".into(), text: format!("{cursor}/{len} {} · {outcome}{machine_readout}", labels.steps.as_str()) }]),
++        status: Some(vec![WindowEngagementStatus { id: "process3d-status".into(), text: format!("{cursor}/{len} {} · {outcome}{machine_readout}{vibration_readout}", labels.steps.as_str()) }]),
+         possible_engagements: None,
+         requested_utility: None,
+     }

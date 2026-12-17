@@ -1,7 +1,8 @@
 """🐍️ An independent oracle of the work classifier: the same laws in Python (shlex for words, a breadth-first walk for closures), so the TypeScript implementation is checked against another one."""
 import json,re,shlex,sys
+from pathlib import PureWindowsPath
 
-POLICY={"compilers":{"cargo","rustc","rustup","rustdoc","wasm-pack","wasm-bindgen","cc","clang","gcc","g++","swiftc","xcodebuild","gradle","tsc","esbuild","vite","webpack","rollup"},"scripts":("journeys","journeys-"),"buckets":(1,4,16,64)}
+POLICY={"compilers":{"go","cargo","rustc","rustup","rustdoc","wasm-pack","wasm-bindgen","cc","clang","gcc","g++","swiftc","xcodebuild","gradle","tsc","esbuild","vite","webpack","rollup"},"scripts":("journeys","journeys-"),"buckets":(1,4,16,64)}
 
 def lines(execution):
     if execution["kind"]=="noop":return[]
@@ -17,7 +18,7 @@ def declared(target):
 
 def start_no_compiler(command):
     for part in re.split(r"&&|\|\||[;|]",command):
-        if any(word.rsplit("/",1)[-1] in POLICY["compilers"] for word in shlex.split(part)):return False
+        if any(PureWindowsPath(word.strip(chr(34)+chr(39))).name.casefold().removesuffix(".exe") in POLICY["compilers"] for word in shlex.split(part,posix=False)):return False
     return True
 
 def kind(tasks):

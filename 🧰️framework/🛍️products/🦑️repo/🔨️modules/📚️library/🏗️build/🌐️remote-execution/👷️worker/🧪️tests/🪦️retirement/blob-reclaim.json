@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "id": "default-under",
+      "total": 300,
+      "bound": 500,
+      "reclaim": 0,
+      "expected": 300
+    },
+    {
+      "id": "default-over",
+      "total": 300,
+      "bound": 200,
+      "reclaim": 0,
+      "expected": 180
+    },
+    {
+      "id": "explicit-under",
+      "total": 300,
+      "bound": 500,
+      "reclaim": 125,
+      "expected": 175
+    },
+    {
+      "id": "explicit-over",
+      "total": 300,
+      "bound": 200,
+      "reclaim": 50,
+      "expected": 180
+    },
+    {
+      "id": "clamped",
+      "total": 300,
+      "bound": 500,
+      "reclaim": 500,
+      "expected": 0
+    }
+  ]
+}

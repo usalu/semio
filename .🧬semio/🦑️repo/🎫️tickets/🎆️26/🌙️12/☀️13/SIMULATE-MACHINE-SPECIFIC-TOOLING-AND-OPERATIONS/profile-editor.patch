@@ -1,0 +1,159 @@
+Index: ✏️editor/🗣️terminology/🦀️.rs
+===================================================================
+--- ✏️editor/🗣️terminology/🦀️.rs
++++ ✏️editor/🗣️terminology/🦀️.rs
+@@ -24,8 +24,11 @@
+         window_main: native_en "Workpiece", native_de "Werkstück", reuse_en "Workpiece", reuse_de "Werkstück";
+         moist_curing_time: native_en "Moist curing time", native_de "Feuchtnachbehandlungszeit", reuse_en "Moist curing time", reuse_de "Feuchtnachbehandlungszeit";
+         countersink: native_en "Countersink", native_de "Senkung", reuse_en "Countersink", reuse_de "Senkung";
+         air_bend: native_en "Air Bend", native_de "Freibiegen", reuse_en "Air Bend", reuse_de "Freibiegen";
++        through_profile: native_en "Through Profile", native_de "Trennkontur", reuse_en "Through Profile", reuse_de "Trennkontur";
++        profile_process: native_en "Cutting Process", native_de "Schneidverfahren", reuse_en "Cutting Process", reuse_de "Schneidverfahren";
++        profile_edge_start: native_en "Edge Start", native_de "Kantenstart", reuse_en "Edge Start", reuse_de "Kantenstart";
+         annular_drill: native_en "Annular Drill", native_de "Ringbohren", reuse_en "Annular Drill", reuse_de "Ringbohren";
+         annular_wall: native_en "Cutter Wall", native_de "Bohrerwandstärke", reuse_en "Cutter Wall", reuse_de "Bohrerwandstärke";
+         annular_stroke: native_en "Cutting Stroke", native_de "Bohrhub", reuse_en "Cutting Stroke", reuse_de "Bohrhub";
+         annular_material: native_en "Required Material", native_de "Erforderlicher Werkstoff", reuse_en "Required Material", reuse_de "Erforderlicher Werkstoff";
+@@ -165,8 +168,9 @@
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ShearSheet { .. } => "scissors",
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::AirBend { .. } => "fold-vertical",
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::BandSawCurve { .. } => "scissors",
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::AnnularDrill { .. } => "circle-dot",
++        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ThroughProfile { .. } => "scissors",
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::RoutedPass { .. } => "cpu",
+     }
+ }
+ 
+@@ -183,8 +187,9 @@
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ShearSheet { .. } => labels.shear_sheet,
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::AirBend { .. } => labels.air_bend,
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::BandSawCurve { .. } => labels.band_saw_curve,
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::AnnularDrill { .. } => labels.annular_drill,
++        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ThroughProfile { .. } => labels.through_profile,
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::RoutedPass { .. } => labels.routed_pass,
+     }
+ }
+ //#endregion 🔖️Resolvers
+Index: ✏️editor/📌️panels/👁️preview/🦀️.rs
+===================================================================
+--- ✏️editor/📌️panels/👁️preview/🦀️.rs
++++ ✏️editor/📌️panels/👁️preview/🦀️.rs
+@@ -192,8 +192,9 @@
+         ProcessMeasure::Drill { radius, depth, .. } => format!("Ø {} mm, {} {} mm", millimetres(radius * 2.0), labels.field_depth.as_str(), millimetres(*depth)),
+         ProcessMeasure::RoutedPass { diameter, depth, .. } => format!("Ø {} mm, {} {} mm", millimetres(*diameter), labels.field_depth.as_str(), millimetres(*depth)),
+         ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => format!("{} × {} mm, {} s", millimetres(*blanket_width), millimetres(*blanket_depth), duration_seconds),
+         ProcessMeasure::Countersink { bore_radius, top_radius, depth, .. } => format!("Ø {}–{} × {} mm", millimetres(2.0 * bore_radius), millimetres(2.0 * top_radius), millimetres(*depth)),
++        ProcessMeasure::ThroughProfile { process,kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length,.. } => format!("{} · {} mm · Ø {} mm · {} / {} mm · {} mm · {} mm",process.key(),millimetres(*kerf),millimetres(*nozzle_diameter),millimetres(*standoff),millimetres(*max_standoff),millimetres(*max_thickness),millimetres(*max_length)),
+         ProcessMeasure::AnnularDrill { outer_radius, wall_thickness, stroke_depth, required_material, .. } => format!("Ø {} mm · {} mm · {} mm · {}", millimetres(outer_radius * 2.0), millimetres(*wall_thickness), millimetres(*stroke_depth), required_material.key()),
+         ProcessMeasure::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height, .. } => format!("{} mm · {} mm · R {} mm · {} mm · {} mm", millimetres(*kerf), millimetres(*blade_width), millimetres(*minimum_radius), millimetres(*throat_depth), millimetres(*max_cut_height)),
+         ProcessMeasure::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, .. } => format!("V {} mm · {} mm · R {} mm · {:.1}° · {} mm", millimetres(*die_opening), millimetres(*bend_length), millimetres(*bend_radius), bend_angle.to_degrees(), millimetres(*max_stroke)),
+         ProcessMeasure::ShearSheet { gap, length, max_thickness, rake, .. } => format!("{} mm · {} mm · {} mm · {:.1}°", millimetres(*gap), millimetres(*length), millimetres(*max_thickness), rake.to_degrees()),
+Index: ✏️editor/📌️panels/🔍️inspection/🦀️.rs
+===================================================================
+--- ✏️editor/📌️panels/🔍️inspection/🦀️.rs
++++ ✏️editor/📌️panels/🔍️inspection/🦀️.rs
+@@ -255,8 +255,15 @@
+             push_field(&mut fields, "process3d-play-inspector.step.x", labels.field_pos_x.as_str(), pose.position[0].to_string());
+             push_field(&mut fields, "process3d-play-inspector.step.y", labels.field_pos_y.as_str(), pose.position[1].to_string());
+             push_field(&mut fields, "process3d-play-inspector.step.z", labels.field_pos_z.as_str(), pose.position[2].to_string());
+         }
++        ProcessMeasure::ThroughProfile { process,edge_start,kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length,path,pose } => {
++            let process_label=match (process,labels.is_de()) { (semio_s_artifact_process_process3d_model::snapshot::ProfileProcess::Plasma,_)=>"Plasma",(semio_s_artifact_process_process3d_model::snapshot::ProfileProcess::FiberLaser,true)=>"Faserlaser",(semio_s_artifact_process_process3d_model::snapshot::ProfileProcess::FiberLaser,false)=>"Fiber laser",(semio_s_artifact_process_process3d_model::snapshot::ProfileProcess::OxyFuel,true)=>"Brennschneiden",(semio_s_artifact_process_process3d_model::snapshot::ProfileProcess::OxyFuel,false)=>"Oxy-fuel",(semio_s_artifact_process_process3d_model::snapshot::ProfileProcess::AbrasiveWaterjet,true)=>"Abrasivwasserstrahl",(semio_s_artifact_process_process3d_model::snapshot::ProfileProcess::AbrasiveWaterjet,false)=>"Abrasive waterjet" };
++            push_field(&mut fields,"process3d-play-inspector.step.profile-process",labels.profile_process.as_str(),process_label);
++            push_field(&mut fields,"process3d-play-inspector.step.profile-edge",labels.profile_edge_start.as_str(),if *edge_start { if labels.is_de(){"Ja"}else{"Yes"} } else if labels.is_de(){"Nein"}else{"No"});
++            for (id,en,de,value) in [("kerf","Kerf","Schnittfuge",kerf),("nozzle","Nozzle diameter","Düsendurchmesser",nozzle_diameter),("standoff","Standoff","Düsenabstand",standoff),("max-standoff","Maximum standoff","Maximaler Düsenabstand",max_standoff),("max-thickness","Maximum thickness","Maximale Dicke",max_thickness),("max-length","Maximum pass length","Maximale Schnittlänge",max_length)] {push_field(&mut fields,format!("process3d-play-inspector.step.{id}"),if labels.is_de(){de}else{en},value);}
++            for (index,point) in path.iter().enumerate(){push_field(&mut fields,format!("process3d-play-inspector.step.profile-point-{index}"),if labels.is_de(){"Schnittpunkt"}else{"Cut point"},format!("[{}, {}, {}]",pose.position[0]+point[0],pose.position[1]+point[1],pose.position[2]));}
++        }
+         ProcessMeasure::AnnularDrill { outer_radius, wall_thickness, stroke_depth, required_material, pose } => {
+             push_field(&mut fields,"process3d-play-inspector.step.outer-radius",labels.field_radius.as_str(),outer_radius);
+             push_field(&mut fields,"process3d-play-inspector.step.annular-wall",labels.annular_wall.as_str(),wall_thickness);
+             push_field(&mut fields,"process3d-play-inspector.step.annular-stroke",labels.annular_stroke.as_str(),stroke_depth);
+@@ -320,9 +327,9 @@
+ }
+ 
+ fn step_position(measure: &ProcessMeasure) -> [f64; 3] {
+     match measure {
+-        ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } | ProcessMeasure::AnnularDrill { pose, .. } => pose.position,
++        ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } | ProcessMeasure::AnnularDrill { pose, .. } | ProcessMeasure::ThroughProfile { pose, .. } => pose.position,
+     }
+ }
+ 
+ /// 🏷️ The origin's machine and capability as localized labels, falling back to the raw ids once the workshop no longer holds them.
+Index: ✏️editor/🎮️commands/🔎️inspector/🦀️.rs
+===================================================================
+--- ✏️editor/🎮️commands/🔎️inspector/🦀️.rs
++++ ✏️editor/🎮️commands/🔎️inspector/🦀️.rs
+@@ -86,14 +86,14 @@
+     if field == "label" {
+         let label = value.as_str()?;
+         return (step.label != label).then(|| Process3dMutation::RenameStep(RenameStep { id: step.id.clone(), new_label: label.into() }));
+     }
+-    if matches!(step.measure, ProcessMeasure::AnnularDrill { .. }) { return None; }
++    if matches!(step.measure, ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. }) { return None; }
+     if matches!(step.measure, ProcessMeasure::RoutedPass { .. } | ProcessMeasure::BandSawCurve { .. }) { return None; }
+     let number = inspector_number(value)?;
+     let mut measure = step.measure.clone();
+     let pose = match &mut measure {
+-        ProcessMeasure::RoutedPass { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::AnnularDrill { .. } => return None,
++        ProcessMeasure::RoutedPass { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } => return None,
+         ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } => pose,
+     };
+     if !apply_pose_patch(pose, field, number) {
+         let dimension = match &mut measure {
+@@ -104,9 +104,9 @@
+             ProcessMeasure::Drill { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::BandSawCurve { .. } => None,
+             ProcessMeasure::WetCure { duration_seconds, .. } if field == "durationSeconds" => Some(duration_seconds),
+             ProcessMeasure::WetCure { blanket_width, .. } if field == "blanketWidth" => Some(blanket_width),
+             ProcessMeasure::WetCure { blanket_depth, .. } if field == "blanketDepth" => Some(blanket_depth),
+-            ProcessMeasure::WetCure { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::AnnularDrill { .. } => None,
++            ProcessMeasure::WetCure { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } => None,
+             ProcessMeasure::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length, .. } => match field { "dieOpening" => Some(die_opening), "bendLength" => Some(bend_length), "maxStroke" => Some(max_stroke), "bendRadius" => Some(bend_radius), "bendAngle" => Some(bend_angle), "maxThickness" => Some(max_thickness), "tableLength" => Some(table_length), _ => None },
+             ProcessMeasure::ShearSheet { gap, length, max_thickness, rake, .. } => match field { "gap" => Some(gap), "length" => Some(length), "maxThickness" => Some(max_thickness), "rake" => Some(rake), _ => None },
+             ProcessMeasure::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration_seconds, .. } => match field { "needleRadius" => Some(needle_radius), "needleLength" => Some(needle_length), "immersionDepth" => Some(immersion_depth), "actionRadius" => Some(action_radius), "durationSeconds" => Some(duration_seconds), _ => None },
+             ProcessMeasure::ToolChange { tool_index, probe_radius, flange_offset, change_seconds, reach, .. } => match field { "toolIndex" => Some(tool_index), "probeRadius" => Some(probe_radius), "flangeOffset" => Some(flange_offset), "changeSeconds" => Some(change_seconds), "reach" => Some(reach), _ => None },
+Index: ✏️editor/📌️panels/🗿️artifact/🦀️.rs
+===================================================================
+--- ✏️editor/📌️panels/🗿️artifact/🦀️.rs
++++ ✏️editor/📌️panels/🗿️artifact/🦀️.rs
+@@ -75,8 +75,9 @@
+             ProcessMeasure::ShearSheet { .. } => TreeMeasureKind::ShearSheet,
+             ProcessMeasure::AirBend { .. } => TreeMeasureKind::AirBend,
+             ProcessMeasure::BandSawCurve { .. } => TreeMeasureKind::BandSawCurve,
+             ProcessMeasure::AnnularDrill { .. } => TreeMeasureKind::AnnularDrill,
++            ProcessMeasure::ThroughProfile { .. } => TreeMeasureKind::ThroughProfile,
+         };
+         let attachment = matches!(step.measure, ProcessMeasure::Attach { .. }).then(|| AttachmentNode { id: attachment_id(&step.id), step: step.id.clone(), volume: 0.0, bounds: BoundingBox::default() });
+         StepNode { id: step.id.clone(), label: step.label.clone(), kind, input: step.input.clone(), enabled: step.enabled, state, attachment, outputs: outputs.into_iter().map(|id| piece(snapshot, cursor, id)).collect() }
+     }
+@@ -134,8 +135,9 @@
+         TreeMeasureKind::ShearSheet => "scissors",
+         TreeMeasureKind::AirBend => "fold-vertical",
+         TreeMeasureKind::BandSawCurve => "scissors",
+         TreeMeasureKind::AnnularDrill => "circle-dot",
++        TreeMeasureKind::ThroughProfile => "scissors",
+     }
+ }
+ fn admission(scope: &'static str) -> PluginAssemblyError {
+     PluginAssemblyError::new("ui.fixed-capacity", scope)
+Index: ✏️editor/🎮️commands/🪜️step/🦀️.rs
+===================================================================
+--- ✏️editor/🎮️commands/🪜️step/🦀️.rs
++++ ✏️editor/🎮️commands/🪜️step/🦀️.rs
+@@ -328,15 +328,15 @@
+     pub const PASTE_OFFSET: f64 = 0.02;
+ 
+     fn pose_of(measure: &ProcessMeasure) -> &semio_s_artifact_process_process3d_model::snapshot::Pose {
+         match measure {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } | ProcessMeasure::AnnularDrill { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } | ProcessMeasure::AnnularDrill { pose, .. } | ProcessMeasure::ThroughProfile { pose, .. } => pose,
+         }
+     }
+ 
+     fn pose_of_mut(measure: &mut ProcessMeasure) -> &mut semio_s_artifact_process_process3d_model::snapshot::Pose {
+         match measure {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } | ProcessMeasure::AnnularDrill { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } | ProcessMeasure::AnnularDrill { pose, .. } | ProcessMeasure::ThroughProfile { pose, .. } => pose,
+         }
+     }
+ 
+     pub use semio_s_artifact_process_process3d_model::clipboard::media_type;

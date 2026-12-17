@@ -74,7 +74,10 @@ fn records(store: &Path, now: u64) -> Vec<Value> {
 
 fn phrase(language: &str, key: &str, values: &[(&str, &str)]) -> String {
     let mut result = String::new();
-    let mut template = TEXT["messages"][key][language].as_str().unwrap_or(key);
+    let Some(mut template) = TEXT["messages"][key][language].as_str() else {
+        semio_framework_runtime_language::report("unknown-key", key);
+        return semio_framework_runtime_language::fallback(key, values);
+    };
     while let Some((before, after)) = template.split_once('{') {
         let Some((field, next)) = after.split_once('}') else { break; };
         result.push_str(before);

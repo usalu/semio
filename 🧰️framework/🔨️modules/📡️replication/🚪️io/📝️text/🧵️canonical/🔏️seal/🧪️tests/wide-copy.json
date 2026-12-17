@@ -1,0 +1,6 @@
+[
+ {"copy":64,"window":4096,"chaining":true,"expected":4096},
+ {"copy":8192,"window":4096,"chaining":true,"expected":8192},
+ {"copy":64,"window":256,"chaining":false,"expected":64},
+ {"copy":512,"window":4096,"chaining":false,"expected":512}
+]

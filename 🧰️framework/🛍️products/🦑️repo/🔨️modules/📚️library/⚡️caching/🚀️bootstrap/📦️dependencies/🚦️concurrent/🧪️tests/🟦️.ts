@@ -336,7 +336,7 @@ test("concurrent wiring laws: lock order build then bindings, shared image only,
  expect(admit.lastIndexOf("concurrentAdmissionV1(")).toBeGreaterThan(admit.indexOf("collectJavascriptDependencyGenerationsV1("));
  expect(admit).toContain('concurrentTextV1(resolveLanguageV1(concurrentProtocolV1.languages,[],process.env).language,"admissionRefused"');expect(admit).toContain('event:"refused"');expect(admit).toContain("throw Error(");
  expect(slice(text,"async function readJavascriptDependencyGenerationElseV1<T>(","/** 📮️")).toContain("withConcurrentPinsV1(");
- expect(slice(text,"async function requireJavascriptDependencyBudgetV1(","/** 🛂️")).toContain("repositoryCacheBudgetV1(workspace).partitions.dependencies.usableBytes");
+ expect(slice(text,"async function requireJavascriptDependencyBudgetV1(","/** 🛂️")).toContain("repositoryCacheBudgetV1(workspace).partitions.dependencies.filesystemBytes");
  expect(slice(text,"async function admitJavascriptDependencyGenerationV1(","/** 🏗️ Retires superseded gene").indexOf("requireJavascriptDependencyBudgetV1(workspace,control)")).toBeGreaterThan(0);
  expect(collect.indexOf("sweepConcurrentTemporariesV1(")).toBeGreaterThan(0);expect(collect.indexOf("sweepConcurrentTemporariesV1(")).toBeLessThan(collect.indexOf("concurrentCollectionV1("));
  const boot=bootstrap();
@@ -405,7 +405,7 @@ test("concurrent reclaim: a complete live Source fence protects generation colle
  expect(gate.indexOf("frame.gate=null")).toBeLessThan(gate.indexOf("gate.release()"));
 });
 test("concurrent budget: the declared partition funds every platform backend and both generation sets",()=>{
- const budget=protocol.budget,declared=readRepositoryCacheBudgetV1(policy).partitions.dependencies.usableBytes;
+ const budget=protocol.budget,declared=readRepositoryCacheBudgetV1(policy).partitions.dependencies.filesystemBytes;
  expect(core.concurrentRequiredImageBytesV1(true)).toBeLessThanOrEqual(declared);
  const independent=oracle("budget",fixture.budget);
  for(const[index,row]of fixture.budget.entries()){expect(core.concurrentRequiredImageBytesV1(row.sharing)).toBe(row.requiredBytes);expect(independent[index].requiredBytes).toBe(row.requiredBytes);expect(row.requiredBytes).toBeLessThanOrEqual(declared);}

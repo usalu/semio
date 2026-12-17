@@ -1,0 +1,9 @@
+{
+  "sha256": "edb4827efc289f0f0bf8ca850bb89c5c3eeda3c01f8cf3a9a126de898f2e6fc1",
+  "bytes": 462220,
+  "entries": 8466,
+  "live": 775,
+  "free": 7691,
+  "pageBytes": 3072,
+  "recordBytes": 20
+}

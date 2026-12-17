@@ -33,7 +33,9 @@ def join(vector):
     result["dependencies"] = ordered(dependencies)
     held = {name: set(values) for name, values in base["dependencyInputs"].items()}
     carets = base.get("crossing", {}).get("carets", [])
+    groups = set(base.get("dependencyGroups", ())) | set(carets)
     for half in commands:
+        groups.update(half.get("dependencyGroups", ()))
         for name, values in half["dependencyInputs"].items():
             held.setdefault(name, set()).update(values)
         for dependency in half["dependencies"]:
@@ -45,6 +47,8 @@ def join(vector):
     if generated:
         result["generatedDependencies"] = {name: ordered(generated[name]) for name in ordered(generated)}
     result["dependencyInputs"] = {name: ordered(held[name]) for name in ordered(held) if held[name]}
+    if groups:
+        result["dependencyGroups"] = ordered(groups)
     return result
 
 

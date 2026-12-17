@@ -1,0 +1,5 @@
+# Compiler Flag Authority
+
+The typed admission implementation and its refusal test had outpaced the authored schema and neutral corpus: `owners`, `owner`, `refusals`, and `flagRefusals` were absent. The configured Wasm target uses `-Z share-generics=yes`, which the old unstable list refused; refusal itself then crashed on missing `owners`. The schema now explicitly admits this exact configured value and declares the bilingual refusal authority paths. The neutral corpus exercises codegen, unstable, and output refusals, including `share-generics=no`. Admission remains closed.
+
+Before repair, the focused Bun suite had two failures, including the observed `protocol.owners[flag]` TypeError. After repair, all three tests pass with 156 assertions; Ajv validates the neutral cases and SQLite independently checks hostile selectors. A direct parse of `.cargo/config.toml` through the admission function succeeded and enumerated the build, Linux GNU, browser Wasm, and WASI target flag sources. This is an authored TOML probe, not a Cargo effective-configuration invocation.

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Child output progress policy",
+  "type": "object",
+  "properties": {
+    "maximumPendingCharacters": {
+      "const": 65536
+    }
+  },
+  "required": [
+    "maximumPendingCharacters"
+  ],
+  "additionalProperties": false,
+  "const": {
+    "maximumPendingCharacters": 65536
+  }
+}

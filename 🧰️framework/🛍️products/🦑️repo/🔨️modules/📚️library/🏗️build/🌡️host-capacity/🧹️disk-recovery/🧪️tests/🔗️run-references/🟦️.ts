@@ -17,7 +17,7 @@ test("an old run named by an open ticket stays, an old run named by a closed tic
  const named=make(runIdV1(now-30*86400000,201,"open00"),old),closed=make(runIdV1(now-30*86400000+1000,202,"done00"),old),nobody=make(runIdV1(now-30*86400000+2000,203,"none00"),old);
  const tickets=join(workspace,".🧬semio","🦑️repo","🎫️tickets","🎆️26","🌙️12","☀️15");
  for(const [name,status,id] of [["OPEN","open",named],["DONE","closed",closed]] as const){const folder=join(tickets,name,"🗑️generated");mkdirSync(folder,{recursive:true});writeFileSync(join(tickets,name,"🎫️ticket.json"),JSON.stringify({status}));writeFileSync(join(folder,"run-references.jsonl"),JSON.stringify({id,path:join(runs,id),at:"t"})+"\n"+"broken\n");}
- const real=realDiskWritersV1({workspace,home:fresh("rr-home"),tmp:fresh("rr-tmp"),uid:501,environment:{},imageBacked:false,alive:()=>false});
+ const real=realDiskWritersV1({workspace,home:fresh("rr-home"),tmp:fresh("rr-tmp"),uid:501,environment:{},alive:()=>false});
  await real.find(item=>item.row.id==="run-records")!.collect!({needBytes:1});
  expect(existsSync(join(runs,named))).toBe(true);
  expect(existsSync(join(runs,closed))).toBe(false);

@@ -1,0 +1,6 @@
+[
+  { "name": "explicit selection", "configured": "/external/catalog", "registry": true, "provider": true, "resolved": false },
+  { "name": "no owner registry", "configured": null, "registry": false, "provider": false, "resolved": false },
+  { "name": "no catalog provider", "configured": null, "registry": true, "provider": false, "resolved": false },
+  { "name": "owned artifact catalog", "configured": null, "registry": true, "provider": true, "resolved": true }
+]

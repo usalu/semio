@@ -1,0 +1,211 @@
+{
+ "version": 1,
+ "candidates": [
+  {
+   "kind": "sshd",
+   "platform": "windows",
+   "managedDirectory": null,
+   "expected": [
+    "C:\\Windows\\System32\\OpenSSH\\sshd.exe",
+    "C:\\Program Files\\OpenSSH\\sshd.exe"
+   ]
+  },
+  {
+   "kind": "sshd",
+   "platform": "windows",
+   "managedDirectory": "C:\\Users\\worker\\AppData\\Local\\semio\\cache\\tools\\native\\openssh\\10.4p1\\win32-x64-b67ff8becd203502",
+   "expected": [
+    "C:\\Windows\\System32\\OpenSSH\\sshd.exe",
+    "C:\\Program Files\\OpenSSH\\sshd.exe",
+    "C:\\Users\\worker\\AppData\\Local\\semio\\cache\\tools\\native\\openssh\\10.4p1\\win32-x64-b67ff8becd203502\\sshd.exe"
+   ]
+  },
+  {
+   "kind": "sshd",
+   "platform": "windows",
+   "managedDirectory": "C:\\Users\\worker\\AppData\\Local\\semio\\cache\\tools\\native\\openssh\\10.4p1\\win32-x64-b67ff8becd203502\\",
+   "expected": [
+    "C:\\Windows\\System32\\OpenSSH\\sshd.exe",
+    "C:\\Program Files\\OpenSSH\\sshd.exe",
+    "C:\\Users\\worker\\AppData\\Local\\semio\\cache\\tools\\native\\openssh\\10.4p1\\win32-x64-b67ff8becd203502\\sshd.exe"
+   ]
+  },
+  {
+   "kind": "ssh",
+   "platform": "windows",
+   "managedDirectory": "C:\\Users\\worker\\AppData\\Local\\semio\\cache\\tools\\native\\openssh\\10.4p1\\win32-x64-b67ff8becd203502",
+   "expected": [
+    "C:\\Windows\\System32\\OpenSSH\\ssh.exe",
+    "C:\\Program Files\\OpenSSH\\ssh.exe",
+    "C:\\Users\\worker\\AppData\\Local\\semio\\cache\\tools\\native\\openssh\\10.4p1\\win32-x64-b67ff8becd203502\\ssh.exe"
+   ]
+  },
+  {
+   "kind": "keygen",
+   "platform": "windows",
+   "managedDirectory": "C:\\Users\\worker\\AppData\\Local\\semio\\cache\\tools\\native\\openssh\\10.4p1\\win32-x64-b67ff8becd203502",
+   "expected": [
+    "C:\\Windows\\System32\\OpenSSH\\ssh-keygen.exe",
+    "C:\\Program Files\\OpenSSH\\ssh-keygen.exe",
+    "C:\\Users\\worker\\AppData\\Local\\semio\\cache\\tools\\native\\openssh\\10.4p1\\win32-x64-b67ff8becd203502\\ssh-keygen.exe"
+   ]
+  },
+  {
+   "kind": "sshd",
+   "platform": "linux",
+   "managedDirectory": "/home/worker/.cache/openssh",
+   "expected": [
+    "/usr/sbin/sshd",
+    "/usr/local/sbin/sshd",
+    "/usr/bin/sshd"
+   ]
+  },
+  {
+   "kind": "sshd",
+   "platform": "macos",
+   "managedDirectory": null,
+   "expected": [
+    "/usr/sbin/sshd"
+   ]
+  }
+ ],
+ "managedDirectory": [
+  {
+   "listing": {
+    "ok": true,
+    "data": [
+     {
+      "id": "ninja",
+      "command": "/x/ninja"
+     },
+     {
+      "id": "openssh",
+      "command": "C:\\Users\\worker\\AppData\\Local\\semio\\cache\\tools\\native\\openssh\\10.4p1\\win32-x64-b67ff8becd203502\\ssh.exe",
+      "source": "provisioned"
+     }
+    ]
+   },
+   "expected": "C:\\Users\\worker\\AppData\\Local\\semio\\cache\\tools\\native\\openssh\\10.4p1\\win32-x64-b67ff8becd203502"
+  },
+  {
+   "listing": [
+    {
+     "id": "openssh",
+     "command": "/home/u/.cache/openssh/ssh.exe"
+    }
+   ],
+   "expected": "/home/u/.cache/openssh"
+  },
+  {
+   "listing": {
+    "data": [
+     {
+      "id": "ninja",
+      "command": "/x/ninja"
+     }
+    ]
+   },
+   "expected": null
+  },
+  {
+   "listing": {
+    "data": [
+     {
+      "id": "openssh",
+      "command": "ssh.exe"
+     }
+    ]
+   },
+   "expected": null
+  },
+  {
+   "listing": {
+    "data": [
+     {
+      "id": "openssh",
+      "command": null
+     }
+    ]
+   },
+   "expected": null
+  },
+  {
+   "listing": null,
+   "expected": null
+  }
+ ],
+ "repoCandidates": [
+  {
+   "platform": "windows",
+   "environment": {
+    "USERPROFILE": "C:\\Users\\worker",
+    "LOCALAPPDATA": "C:\\Users\\worker\\AppData\\Local"
+   },
+   "entryDirectory": "C:\\Users\\worker\\AppData\\Local\\semio\\fleet\\entry",
+   "expected": [
+    "C:\\Users\\worker\\AppData\\Local\\semio\\launcher\\bin\\repo.exe",
+    "C:\\Users\\worker\\.local\\bin\\repo.exe",
+    "C:\\Users\\worker\\AppData\\Local\\semio\\fleet\\entry\\native\\repo.exe",
+    "repo"
+   ]
+  },
+  {
+   "platform": "windows",
+   "environment": {
+    "USERPROFILE": "C:\\Users\\worker\\"
+   },
+   "entryDirectory": "C:\\e",
+   "expected": [
+    "C:\\Users\\worker\\.local\\bin\\repo.exe",
+    "C:\\e\\native\\repo.exe",
+    "repo"
+   ]
+  },
+  {
+   "platform": "linux",
+   "environment": {
+    "HOME": "/home/worker"
+   },
+   "entryDirectory": "/home/worker/.local/share/semio/fleet/entry",
+   "expected": [
+    "/home/worker/.local/bin/repo",
+    "/home/worker/.local/share/semio/fleet/entry/native/repo",
+    "repo"
+   ]
+  }
+ ],
+ "acl": [
+  {
+   "file": "C:\\Users\\worker\\AppData\\Local\\semio\\fleet\\mesh\\ssh_host_ed25519_key",
+   "user": "worker",
+   "expected": [
+    "C:\\Users\\worker\\AppData\\Local\\semio\\fleet\\mesh\\ssh_host_ed25519_key",
+    "/inheritance:r",
+    "/grant:r",
+    "worker:(F)",
+    "/grant:r",
+    "*S-1-5-18:(F)"
+   ]
+  }
+ ],
+ "sshdConfig": {
+  "platform": "windows",
+  "input": {
+   "port": 22977,
+   "hostKey": "C:\\Users\\worker\\AppData\\Local\\semio\\fleet\\mesh\\ssh_host_ed25519_key",
+   "pidFile": "C:\\Users\\worker\\AppData\\Local\\semio\\fleet\\mesh\\sshd.pid",
+   "authorizedKeys": "C:\\Users\\worker\\AppData\\Local\\semio\\fleet\\mesh\\authorized_keys",
+   "user": "worker"
+  },
+  "lines": [
+   "HostKey \"C:/Users/worker/AppData/Local/semio/fleet/mesh/ssh_host_ed25519_key\"",
+   "PidFile \"C:/Users/worker/AppData/Local/semio/fleet/mesh/sshd.pid\"",
+   "AuthorizedKeysFile \"C:/Users/worker/AppData/Local/semio/fleet/mesh/authorized_keys\"",
+   "StrictModes no",
+   "AllowUsers worker"
+  ],
+  "absent": [
+   "UsePAM no"
+  ]
+ }
+}

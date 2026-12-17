@@ -100,6 +100,11 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "20:s.gis.gisterrain@1/*17:s.stdio.obj@3.0/*")?)?,
         )?
         .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.gis.gisterrain.composer.txt")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.txt@utf-8/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "20:s.gis.gisterrain@1/*19:s.stdio.txt@utf-8/*")?)?,
+        )?
+        .capability(
             ArtifactCapability::new(ArtifactIdentity::parse("s.gis.gisterrain.codec.document")?, ArtifactCapabilityKind::codec())
                 .descriptor(b"gis.terrain:gisterrain")?
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::codec(), "gis.terrain")?)?

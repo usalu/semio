@@ -50,7 +50,7 @@ export function signStableIdentityV1(path,{platform=process.platform,environment
  const staged=join(dirname(path),`.${policy.identifier}-sign-${process.pid}`);
  try{
   copyFileSync(path,staged);
-  const out=run(policy.tool,["--force","--sign","-","--identifier",policy.identifier,"-r"+policy.requirement,staged]);
+  const out=run(policy.tool,["--force","--sign","-","--identifier",policy.identifier,"-r="+policy.requirement,staged]);
   if(classifyRequirementV1(run(policy.tool,["-d","-r-",staged]))!=="stable")return{state:"failed",reason:String(out).trim().slice(0,400)||"requirement not applied"};
   renameSync(staged,path);cacheV1.clear();
   return{state:"signed"};

@@ -1,0 +1,7 @@
+# Cache Partition Policy
+
+Installer run `20261217T001048546Z-42450-99we2c`, source `3d6f5dcbed9f`, reached its graph host and failed `Closed repository cache partition declaration required`. The failure is the closed schema check in `⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts`, before receipt-dependent validation. The captured and live image-era policy lacked the directory schema's `hostFloor`, `budget` and `laneBudget`, and contained forbidden `elastic`, `reclaim`, `imageShards`, `hostSharePercent` and `needBytes` fields. The repository validator reported 17 violations.
+
+Restored `📦️budget/🔣️policy.json` from the last coherent 19eb directory declaration. Before writing, compared every common root and partition field: all declared capacities, paths and other shared values matched the live file. The restoration removes only the unsupported image-era additions and restores the three required directory policy sections. Independent Ajv and repository schema validation both passed with no errors (`20261217T001437313Z-45860-sjcnps`); existing closed-budget tests passed 2/2 with 60 assertions and a SQLite oracle (`20261217T001555271Z-46902-uswfcy`).
+
+Live `📦️budget/🟦️.ts` separately retains a resurrected image-fit helper absent from 19eb. Its optional-field sizing function returns zero under the directory policy, and a scoped library search found no production callers; its other reference is a test harness. That independent source was left unchanged. No installer was started and no prior source cut was modified. A new source capture is required.

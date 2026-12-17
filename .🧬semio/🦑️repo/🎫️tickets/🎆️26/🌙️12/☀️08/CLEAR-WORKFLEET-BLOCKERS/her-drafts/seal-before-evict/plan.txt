@@ -1,0 +1,4 @@
+HER DRAFT item 5. Not in the live tree.
+Where: unit-cache gc 🪦️lane-units (planLaneUnitsV1 builds the superseded list; the deleter then removes) and 🚨️lane-full. Insert one port step between plan and delete: sealUnit(unit) -> ok|failed, backed by the unit-cache store put (💾️store) and the uploader spool (🛰️fleet/📤️uploader) so the unit also queues for the fleet. Decision = the pure table in vectors.json (finished, sharedHas, seal, emergency -> action, reason), one function in TS with a Rust twin and a Python model over all 2x2x3x2 combinations.
+Interplay: the in-use registry runs first (a unit a running compiler uses is never sealed or evicted); sealing happens before the delete and never inside the lane lease's critical section longer than the declared bound; cancellation stops sealing and keeps the unit.
+Report line en/de per unit: sealed N, kept N (seal failed), lost N (emergency).

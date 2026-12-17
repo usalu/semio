@@ -23,6 +23,7 @@ const program = (source: string) => ["-e", source];
 
 test("command capacity distinguishes format and inspection while retaining admission",async()=>{
  const db=new Database(":memory:");
+ const exactRustQuery=`(?1='rustc' and ?3 in ('["--print","sysroot"]','["--print=sysroot"]','["--print","target-libdir"]','["--print=target-libdir"]'))`;
  const validate=new Ajv({strict:true}).compile({$schema:toolSchema.$schema,definitions:toolSchema.definitions,$ref:"#/definitions/CapacityCommandCase"});
  try{
   for(const row of capacityCases.cases){
@@ -40,10 +41,11 @@ test("command capacity distinguishes format and inspection while retaining admis
           or exists(select 1 from head where value='--locked') and exists(select 1 from head where value='--offline')) then 'tool-query'
       when ?1 in ('gofmt','rustfmt') or (?1='go' and ?2='fmt') then 'tool-format'
       when (?1='go' and ?2 in ('version','env')) or (?1 in ('cargo','rustc') and ?2 in ('--version','-V','-vV')) or (?1='cargo' and ?2 in ('metadata','locate-project','pkgid')) then 'tool-query'
+      when ${exactRustQuery} then 'tool-query'
       when ?1 in ('cargo','rustc') then 'cargo'
       else 'command' end operation`).get(row.command,row.arguments[0]??"",JSON.stringify(row.arguments))as{operation:string};
    expect(oracle.operation).toBe(row.operation);
-   const exempt=db.query("select ((?1 in ('cargo','rustc') and ?2 in ('--version','-V','-vV')) or (?1='cargo' and ?2 in ('metadata','locate-project','pkgid'))) as exempt").get(row.command,row.arguments[0]??"")as{exempt:number};
+   const exempt=db.query(`select ((?1 in ('cargo','rustc') and ?2 in ('--version','-V','-vV')) or (?1='cargo' and ?2 in ('metadata','locate-project','pkgid')) or ${exactRustQuery}) as exempt`).get(row.command,row.arguments[0]??"",JSON.stringify(row.arguments))as{exempt:number};
    expect(exempt.exempt===1,"the registry marks exactly the compiler identity and workspace description queries light-exempt").toBe(row.lightExempt===true);
    let admissions=0;
    const admission:ToolAdmissionV1=async(ask,body)=>{

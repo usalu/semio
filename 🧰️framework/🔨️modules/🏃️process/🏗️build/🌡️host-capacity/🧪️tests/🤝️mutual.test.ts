@@ -3,7 +3,7 @@ import {evaluateHostCapacityV1,readHostCapacityPolicyV1,type HostGrantV1,type Ho
 import decisionFixture from "./🧫️fixtures/🔣️.json";
 
 const policy=readHostCapacityPolicyV1({...decisionFixture.policy,memory:{...decisionFixture.policy.memory,maximumQuiet:4}});
-const host:HostSampleV1={version:1,atMs:0,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:12000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10};
+const host:HostSampleV1={version:1,atMs:0,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:12000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760};
 const quiet=(id:string,arrivedAtMs:number):HostGrantV1=>({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:2048,admittedAtMs:arrivedAtMs,observedMegabytes:1500,priority:"interactive",pid:arrivedAtMs,bootAtMs:1,quiet:true,arrivedAtMs,startMs:1});
 const grow=(id:string,arrivedAtMs:number,megabytes:number):HostWaiterV1=>({request:{id,operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1} satisfies HostRequestV1,arrivedAtMs,pid:arrivedAtMs,upgrade:true,startMs:1});
 

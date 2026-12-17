@@ -1,0 +1,78 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🛬️ingress/📄️blob-page/📬️folder-wire/🧬️schema/🔣️.json
+@@ -0,0 +1,33 @@
++{
++  "schema": "semio.blob-page-folder/v1",
++  "requestMagic": "SEMIOB1I",
++  "responseMagic": "SEMIOB1O",
++  "byteOrder": "little",
++  "key": [
++    "instance:u32",
++    "activation:u64",
++    "lifetime:u64",
++    "sequence:u64",
++    "action:u8"
++  ],
++  "begin": [
++    "root:bytes32",
++    "digest:bytes32",
++    "size:u64",
++    "pages:u32",
++    "index:u32"
++  ],
++  "page": [
++    "offset:u32",
++    "data:bytes"
++  ],
++  "maxWindow": 4096,
++  "maxPage": 65536,
++  "actions": {
++    "begin": 1,
++    "page": 2,
++    "finish": 3,
++    "publish": 4,
++    "cancel": 5
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🛬️ingress/📄️blob-page/📬️folder-wire/🦀️.rs
+@@ -0,0 +1,27 @@
++//! 📬️ One page loan over the existing folder archive WIT event envelope.
++use super::{FolderArchiveLoadKey,HEADER,KEY_BYTES};
++const REQUEST:&[u8;8]=b"SEMIOB1I";const RESPONSE:&[u8;8]=b"SEMIOB1O";const MAX_PAGE:usize=65536;const WINDOW:usize=4096;
++/// 🪪️ A page request is scoped by the existing instance, activation, lifetime and sequence key.
++#[derive(Clone,Copy,Debug,Eq,PartialEq)]
++pub enum BlobPageAction<'a>{Begin{root:[u8;32],digest:[u8;32],size:u64,pages:u32,index:u32},Page{offset:u32,bytes:&'a[u8]},Finish,Publish,Cancel}
++#[derive(Clone,Copy,Debug,Eq,PartialEq)]
++pub struct BlobPageRequest<'a>{pub key:FolderArchiveLoadKey,pub action:BlobPageAction<'a>}
++impl BlobPageAction<'_>{fn tag(self)->u8{match self{Self::Begin{..}=>1,Self::Page{..}=>2,Self::Finish=>3,Self::Publish=>4,Self::Cancel=>5}}}
++impl<'a> BlobPageRequest<'a>{
++ pub fn is_wire(bytes:&[u8])->bool{bytes.starts_with(REQUEST)}
++ pub fn encode(self)->Option<Vec<u8>>{let mut out=Vec::new();out.try_reserve_exact(HEADER+80+WINDOW).ok()?;out.extend_from_slice(&self.key.header(REQUEST,self.action.tag()));match self.action{
++  BlobPageAction::Begin{root,digest,size,pages,index}=>{if size>268435456||u64::from(pages)!=size.div_ceil(65480).max(1)||index>=pages||index==0&&root!=digest{return None}out.extend_from_slice(&root);out.extend_from_slice(&digest);out.extend_from_slice(&size.to_le_bytes());out.extend_from_slice(&pages.to_le_bytes());out.extend_from_slice(&index.to_le_bytes());},
++  BlobPageAction::Page{offset,bytes}=>{if bytes.is_empty()||bytes.len()>WINDOW||offset as usize>MAX_PAGE||bytes.len()>MAX_PAGE-offset as usize{return None}out.extend_from_slice(&offset.to_le_bytes());out.extend_from_slice(bytes)},_=>{}
++ }Some(out)}
++ pub fn decode(bytes:&'a[u8])->Option<Self>{let key=FolderArchiveLoadKey::decode(bytes,REQUEST)?;let tail=&bytes[HEADER..];let action=match bytes[KEY_BYTES]{
++  1 if tail.len()==80=>{let root=tail[..32].try_into().ok()?;let digest=tail[32..64].try_into().ok()?;let size=u64::from_le_bytes(tail[64..72].try_into().ok()?);let pages=u32::from_le_bytes(tail[72..76].try_into().ok()?);let index=u32::from_le_bytes(tail[76..80].try_into().ok()?);if size>268435456||u64::from(pages)!=size.div_ceil(65480).max(1)||index>=pages||index==0&&root!=digest{return None}BlobPageAction::Begin{root,digest,size,pages,index}},
++  2 if (5..=4+WINDOW).contains(&tail.len())=>{let offset=u32::from_le_bytes(tail[..4].try_into().ok()?);let body=&tail[4..];if offset as usize>MAX_PAGE||body.len()>MAX_PAGE-offset as usize{return None}BlobPageAction::Page{offset,bytes:body}},3 if tail.is_empty()=>BlobPageAction::Finish,4 if tail.is_empty()=>BlobPageAction::Publish,5 if tail.is_empty()=>BlobPageAction::Cancel,_=>return None};Some(Self{key,action})}
++}
++/// 📮️ Replies bind the same operation key, action and precise received frontier.
++#[derive(Clone,Copy,Debug,Eq,PartialEq)]
++pub enum BlobPageReply{Pending,Admitted{activation:u64,lifetime:u64},Received{through:u32},Verified,Submitted,Closed,Refused}
++impl BlobPageReply{
++ pub const MAXIMUM_BYTES:usize=HEADER+17;
++ pub fn encode_into(self,request:BlobPageRequest<'_>,out:&mut Vec<u8>)->bool{if !out.is_empty()||out.capacity()<HEADER+17{return false}out.extend_from_slice(&request.key.header(RESPONSE,request.action.tag()));match self{Self::Pending=>out.push(0),Self::Admitted{activation,lifetime}=>{out.push(1);out.extend_from_slice(&activation.to_le_bytes());out.extend_from_slice(&lifetime.to_le_bytes())},Self::Received{through}=>{out.push(2);out.extend_from_slice(&through.to_le_bytes())},Self::Verified=>out.push(3),Self::Submitted=>out.push(4),Self::Closed=>out.push(5),Self::Refused=>out.push(6)}true}
++ pub fn decode(request:BlobPageRequest<'_>,bytes:&[u8])->Option<Self>{if FolderArchiveLoadKey::decode(bytes,RESPONSE)?!=request.key||bytes[KEY_BYTES]!=request.action.tag(){return None}let(&tag,tail)=bytes[HEADER..].split_first()?;match(tag,request.action){(0,_)if tail.is_empty()=>Some(Self::Pending),(1,BlobPageAction::Begin{..})if tail.len()==16=>{let activation=u64::from_le_bytes(tail[..8].try_into().ok()?);let lifetime=u64::from_le_bytes(tail[8..].try_into().ok()?);(activation!=0&&lifetime!=0).then_some(Self::Admitted{activation,lifetime})},(2,BlobPageAction::Page{offset,bytes})if tail.len()==4=>{let through=u32::from_le_bytes(tail.try_into().ok()?);(through>offset&&through<=offset.checked_add(bytes.len()as u32)?).then_some(Self::Received{through})},(3,BlobPageAction::Finish)if tail.is_empty()=>Some(Self::Verified),(4,BlobPageAction::Publish)if tail.is_empty()=>Some(Self::Submitted),(5,BlobPageAction::Cancel)if tail.is_empty()=>Some(Self::Closed),(6,_)if tail.is_empty()=>Some(Self::Refused),_=>None}}
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🛬️ingress/📥️folder-load.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🛬️ingress/📥️folder-load.rs
+@@ -1,6 +1,9 @@
+ //! 📬 Authenticated Shell crossing for one bounded read of an unchanged folder record.
+ use super::{DocumentArchiveIngressSeal, DOCUMENT_ARCHIVE_INGRESS_PAGE_BYTES};
+ 
++#[path = "📄️blob-page/📬️folder-wire/🦀️.rs"]
++pub mod blob_page_wire;
++
+ const REQUEST: &[u8; 8] = b"SEMIOL1I";
+ const RESPONSE: &[u8; 8] = b"SEMIOL1O";
+ const KEY_BYTES: usize = 36;

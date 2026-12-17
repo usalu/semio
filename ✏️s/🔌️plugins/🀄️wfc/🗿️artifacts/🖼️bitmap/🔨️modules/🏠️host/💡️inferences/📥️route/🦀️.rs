@@ -322,7 +322,13 @@ impl BitmapRoute {
         let sources=self.sources.as_mut().unwrap();
         if let Some((_,history))=sources.genesis.as_ref(){
             if history.schema!="s.wfc.bitmap"||history.doc_id.is_empty(){return Err(invalid("bitmap SPR identity differs from its declared artifact schema").into());}
-            if !history.edits.is_empty()||!history.transitions.is_empty()||history.composition.is_some()||!history.conflicts.is_empty()||history.viewer_line.is_some()||history.viewer_checkpoint.is_some(){
+            if let Some(stamp)=&history.composition{
+                if stamp.owner.is_some(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"bitmap cold inference requires retained replay for owned documents").into());}
+                if !matches!(&stamp.dialect,Some((kind,standard,subset)) if kind==&history.schema&&standard=="1"&&subset=="*"){
+                    return Err(invalid("bitmap SPR dialect differs from its declared artifact dialect").into());
+                }
+            }
+            if !history.edits.is_empty()||!history.transitions.is_empty()||!history.conflicts.is_empty()||history.viewer_line.is_some()||history.viewer_checkpoint.is_some(){
                 return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"bitmap cold inference requires retained replay for this edited document").into());
             }
             paid(cx,moved::<(BitmapSnapshotDsl,BitmapSnapshot,BitmapSnapshotPhysicalFields,HistoryLog)>(),||{

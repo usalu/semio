@@ -65,8 +65,16 @@ fn a_breach_retires_the_origin_again_once_and_the_record_reads_like_the_one_of_t
     let lifted = read_retirement(&store, "m14").unwrap();
     assert!(retire_after_breach(&store, "server", "m14", "a.txt", &hlc(now, "m14"), now + 2));
     let again = read_retirement(&store, "m14").unwrap();
-    assert_eq!((again["retired"].as_bool(), again["autoLift"].as_bool(), again["probation"].is_null()), (Some(true), None, true));
+    assert_eq!((again["retired"].as_bool(), again["autoLift"].as_bool(), again["probation"].is_null()), (Some(true), Some(true), true));
     assert!(again["hlc"].as_str().unwrap() > lifted["hlc"].as_str().unwrap());
     assert!(again["reason"].as_str().unwrap().contains("a.txt"));
     assert!(!retire_after_breach(&store, "server", "m14", "b.txt", &hlc(now, "m14"), now + 3), "an origin that is retired is not retired again");
+    let healed = now + retirement_policy("minimumRetiredMilliseconds") + 10;
+    attest(&store, "server", healed, 0, Some(semio_framework_replica_tiers::minimum_publish_code()));
+    attest(&store, "m14", healed, 0, Some(semio_framework_replica_tiers::minimum_publish_code()));
+    assert_eq!(lift_drained(&store, "server", healed), vec!["m14".to_owned()], "a stale-base peer is lifted by the fleet once drained, without an operator");
+    assert_eq!(read_retirement(&store, "m14").unwrap()["retired"].as_bool(), Some(false));
+    let real = semio_framework_replica_lock::wall_ms();
+    assert!(retire_after_breach(&store, "server", "m14", "c.txt", &hlc(healed, "m14"), real));
+    assert_eq!(read_retirement(&store, "m14").unwrap()["autoLift"].as_bool(), None, "a second breach within the window stays retired for a person");
 }

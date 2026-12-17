@@ -1,0 +1,5 @@
+# Rust Spill Ownership Audit
+
+The relocated `b/r/m/u/w/spill` holds host-store publication failures for fleet upload, not normal locally indexed unit-cache hits. `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/🟦️.ts:207` explicitly says a normal lookup cannot serve a spilled entry. The compiler falls back to spill only when fleet is configured (`📜️script.ts:447`), and the fleet uploader removes spilled objects after the upload finishes (`🛰️fleet/📤️uploader/🟦️.ts:270`). Actual queued job state was not established.
+
+The native unit-cache single-flight collector owns spill reclamation (`🧹️gc/🚰️single-flight/🟦️.ts:5`); the spill-bound planner protects recent use and queued upload keys, and plans unreferenced or least recently used objects against volume headroom (`💾️store/🧽️spill-bound/🟦️.ts:20` and `:40`; `💾️store/🟦️.ts:200`). The authored scan does not quantify currently safe bytes without running its owner and observing queue/custody. No files were removed, and no direct deletion is established safe.

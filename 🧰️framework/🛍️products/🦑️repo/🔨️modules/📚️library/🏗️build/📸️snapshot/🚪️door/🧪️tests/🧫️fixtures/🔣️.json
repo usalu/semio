@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "target": "cache-reset-graph",
+      "profile": "graph"
+    },
+    {
+      "target": "cache-reset-nx",
+      "profile": "nx"
+    },
+    {
+      "target": "cache-reset-rust",
+      "profile": "rust"
+    },
+    {
+      "target": "cache-reset-products",
+      "profile": "products"
+    },
+    {
+      "target": "cache-grow-rust",
+      "profile": null
+    },
+    {
+      "target": "cache-regrow-products",
+      "profile": null
+    },
+    {
+      "target": "cache-reclaim-dependencies",
+      "profile": null
+    },
+    {
+      "target": "cache-reclaim-wait-rust",
+      "profile": null
+    },
+    {
+      "target": "cache-relayout-rust",
+      "profile": null
+    }
+  ]
+}

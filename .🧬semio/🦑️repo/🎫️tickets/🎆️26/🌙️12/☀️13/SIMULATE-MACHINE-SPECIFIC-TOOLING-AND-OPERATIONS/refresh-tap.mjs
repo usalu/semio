@@ -1,0 +1,10 @@
+await import('./stage-tap-model.mjs');
+await import('./stage-tap-flow.mjs');
+await import('./stage-tap-sql-ts.mjs');
+await import('./stage-tap-sql-rust.mjs');
+await import('./stage-tap-semantic.mjs');
+await import('./stage-tap-tests.mjs');
+await import('./stage-tap-exhaustive.mjs');
+await import('./stage-tap-flow-test.mjs');
+await import('./stage-tap-terminology.mjs');
+await import('./stage-tap-native-sql-test.mjs');

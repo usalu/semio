@@ -1,0 +1,33 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-os-flow-host-preview-receiving"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Flow host preview receiving: the completed preview receiver and the preview ledger fold that land canonical meshes in a retained session"
+
+[package.metadata.semio]
+role = "product"
+id = "os-flow-host-preview-receiving"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-os-flow-host-session = { path = "../../../🎞️session/📦️packages/🦀️rust" }
+semio-os-flow-host-source = { path = "../../../📥️evaluation-source/📦️packages/🦀️rust" }
+semio-framework = { path = "../../../../../../../../📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-job = { workspace = true }
+semio-framework-replication = { workspace = true }
+
+[features]
+testkit = []

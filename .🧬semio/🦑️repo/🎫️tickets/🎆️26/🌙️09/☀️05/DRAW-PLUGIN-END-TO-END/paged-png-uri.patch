@@ -1,0 +1,83 @@
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🎟️uri/📄️paged.rs
+@@ -0,0 +1,80 @@
++//! 🧩 PNG data URIs with independently funded source and output pages.
++use semio_framework_value::{OriginalRetirementPoll,RetainedAllocationEffect,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError,ValueRefusalKind,paged::PagedBytes,retained_clone::{RetainedCloneClose,retained_clone_grant_admits}};
++use semio_framework_value_persistent::list::PagedListReservationOutcome;
++use std::mem::{ManuallyDrop,size_of};
++use super::original_work::reservation_failure;
++const PREFIX:&[u8]=b"data:image/png;base64,";
++const ALPHABET:&[u8]=b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
++fn fault(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,message)}
++#[derive(semio_framework_value::RetireOwned)]
++#[value(send_only)]
++struct PagedUriData<const N:usize>{source:PagedBytes<N>,output:PagedBytes<{usize::MAX}>}
++/// 🧾 Independently retired ASCII bytes; no contiguous URI allocation is required.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct PagedPngDataUri{bytes:PagedBytes<{usize::MAX}>}
++impl PagedPngDataUri{
++ pub fn len(&self)->usize{self.bytes.len()}
++ pub fn is_empty(&self)->bool{self.bytes.is_empty()}
++ pub fn bytes(&self)->&PagedBytes<{usize::MAX}>{&self.bytes}
++}
++/// 🪢 Retains the original PNG pages and the growing URI until their paid handoff or close.
++pub struct PagedPngUriWork<const N:usize>{data:ManuallyDrop<Option<PagedUriData<N>>>,close:RetainedCloneClose,extent:usize,at:usize,phase:u8,closing:bool}
++impl<const N:usize> PagedPngUriWork<N>{
++ pub fn new(source:PagedBytes<N>,maximum_bytes:usize)->Result<Self,(ValueError,PagedBytes<N>)>{
++  let extent=source.len().checked_add(2).and_then(|n|n.checked_div(3)).and_then(|n|n.checked_mul(4)).and_then(|n|n.checked_add(PREFIX.len()));
++  let Some(extent)=extent else{return Err((fault("png.paged-uri-extent-overflow"),source))};
++  if extent>maximum_bytes{return Err((fault("png.paged-uri-output-limit"),source))}
++  Ok(Self{data:ManuallyDrop::new(Some(PagedUriData{source,output:Default::default()})),close:Default::default(),extent,at:0,phase:0,closing:false})
++ }
++ pub fn output_ready(&self)->bool{self.phase==1&&!self.closing}
++ pub fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
++  if !(1..=32768).contains(&body){return Err(fault("png.paged-uri-body-invalid"))}
++  if self.closing||self.phase!=0{return Err(fault("png.paged-uri-inactive"))}
++  let data=self.data.as_ref().ok_or_else(||fault("png.paged-uri-source-missing"))?;
++  if data.output.cold_free_slots()==0{return data.output.byte_backing_demand()}
++  Ok(RetirementDemand{copy_bytes:body.min(4096).min(self.extent-self.at).min(data.output.cold_free_slots()),depth:1,..Default::default()})
++ }
++ pub fn advance(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{
++  let demand=self.demands(body)?;let grant=effect.grant();
++  if grant.maximum_items==0||!retained_clone_grant_admits(grant,demand){return Ok(RetainedCloneStep::Progress(Default::default()))}
++  let data=self.data.as_mut().ok_or_else(||fault("png.paged-uri-source-missing"))?;
++  if data.output.cold_free_slots()==0{
++   let turn=data.output.retained_bytes_mut().reserve_one_funded(effect);
++   let progress=match turn.result.map_err(reservation_failure)?{PagedListReservationOutcome::Denied=>Default::default(),PagedListReservationOutcome::Ready(progress)=>progress};
++   return Ok(RetainedCloneStep::Progress(progress))
++  }
++  let count=demand.copy_bytes.min(usize::try_from(effect.remaining_work_units()?).unwrap_or(usize::MAX));
++  if count==0{return Ok(RetainedCloneStep::Progress(Default::default()))}
++   let mut chunk=[0u8;4096];
++   for (offset,value) in chunk[..count].iter_mut().enumerate(){
++    let at=self.at+offset;
++    *value=if at<PREFIX.len(){PREFIX[at]}else{
++     let index=at-PREFIX.len();let group=index/4*3;let part=index%4;
++     let read=|offset:usize|->Result<usize,ValueError>{if offset>=data.source.len(){Ok(0)}else{data.source.retained_bytes().get(offset).copied().map(usize::from).ok_or_else(||fault("png.paged-uri-source-invalid"))}};
++     let n=(read(group)?<<16)|(read(group+1)?<<8)|read(group+2)?;
++     match part{0=>ALPHABET[n>>18],1=>ALPHABET[(n>>12)&63],2=>if group+1<data.source.len(){ALPHABET[(n>>6)&63]}else{b'='},_=>if group+2<data.source.len(){ALPHABET[n&63]}else{b'='}}
++    };
++   }
++   if !effect.performed(count as u64)?{return Ok(RetainedCloneStep::Progress(Default::default()))}
++   for value in &chunk[..count]{data.output.push_reserved_byte(*value)?;self.at+=1;}
++   let progress=RetainedCloneProgress{copied_items:1,copied_bytes:count,..Default::default()};
++  if self.at==self.extent{self.phase=1;Ok(RetainedCloneStep::Complete(progress))}else{Ok(RetainedCloneStep::Progress(progress))}
++ }
++ pub fn take_output(&mut self,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(PagedPngDataUri,RetainedCloneProgress)>>{
++  if !self.output_ready(){return RetainedWorkOutcome{result:Err(fault("png.paged-uri-output-unavailable")),work:0}}
++  let bytes=size_of::<PagedBytes<{usize::MAX}>>();
++  if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return RetainedWorkOutcome{result:Ok(None),work:0}}
++  let output=std::mem::take(&mut self.data.as_mut().unwrap().output);self.phase=2;
++  RetainedWorkOutcome{result:Ok(Some((PagedPngDataUri{bytes:output},RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))),work:1}
++ }
++ pub fn cancel(&mut self){self.closing=true}
++ pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{self.close.next_owner_demands::<PagedUriData<N>>(self.data.is_some(),&None,body)}
++ pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
++  if !self.closing{return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(fault("png.paged-uri-close-intent-required").into()),work:0})}
++  if !self.close.is_empty(){return self.close.step_granted(body,effect)}
++  let turn=self.close.begin_granted(&mut self.data,effect);
++  RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map(|step|step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(Into::into),work:turn.work})
++ }
++ pub fn terminal_is_empty(&self)->bool{self.data.is_none()&&self.close.is_empty()}
++}
++impl<const N:usize> Drop for PagedPngUriWork<N>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"paged PNG URI roots require funded close");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.data)}}}}

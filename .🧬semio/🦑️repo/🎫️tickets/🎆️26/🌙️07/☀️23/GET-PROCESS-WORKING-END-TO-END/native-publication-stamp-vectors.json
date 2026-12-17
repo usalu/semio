@@ -1,0 +1,16 @@
+{
+  "id": "native.publication",
+  "pointer": "/definitions/ImageProtocol/const/publicationFormat",
+  "value": "ancestry-bound-v1",
+  "resource": "native-fixed-image:fixture",
+  "cases": [
+    {
+      "marker": "ancestry-bound-v1",
+      "stale": false
+    },
+    {
+      "marker": "other-version",
+      "stale": true
+    }
+  ]
+}

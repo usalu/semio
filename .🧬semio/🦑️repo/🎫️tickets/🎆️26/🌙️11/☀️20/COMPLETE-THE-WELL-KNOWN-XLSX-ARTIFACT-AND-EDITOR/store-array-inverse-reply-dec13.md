@@ -1,0 +1,7 @@
+# Store array inverse reply
+
+The isolated candidate `🗑️generated/store-array-inverse-reply/reply.rs` adds the Store retained `Reply` / `Done` entry point to the existing authenticated `ArrayInverseFrame::frame`. It reuses its exact quote, original-source issuer validation, paid work, canonical inverse transfer, revision, and custody. A short body returns progress without touching the frame; a recovery invocation is rejected because this synchronous branch installs no child reply. The actual frame remains responsible for shortages, cancellation and retirement.
+
+The focused standalone nightly fixture uses the exact staged frame and its existing joined tests with a small modeled Store reply type and modeled framework dependencies. Run `20261213T082812772Z-59073-ftzhs7`: 3 passed. The added assertions cover short body, wrong issuer, disallowed recovery, and a successful canonical move with the original revision-buffer identity and restored subtree.
+
+This is a handoff prerequisite, not a fully wired Store route. It does not assert an accepted batch-result witness, implement forward publication, or prove framework ABI/linkage; the fixture reply/framework objects are models. The caller must pass the actual paid inverse backing and retain its original Store action through reply settlement. Real batch settlement must supply the independently authenticated publication and inverse framing proofs before invoking it.

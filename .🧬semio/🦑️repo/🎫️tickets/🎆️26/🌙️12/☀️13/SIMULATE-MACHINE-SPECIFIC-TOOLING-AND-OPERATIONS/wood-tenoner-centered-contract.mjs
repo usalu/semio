@@ -1,0 +1,11 @@
+import {readFile} from 'node:fs/promises';
+export const row=JSON.parse(await readFile(import.meta.dir+'/wood-tenoner-centered.json','utf8'));
+export const settings={cheekWidth:row.tenon.width,tenonLength:row.tenon.length,cheekDepth:row.tenon.cheekDepth,grainAngle:row.tenon.grainAngle,feedLimit:row.machine.feedLimit,minimumShoulder:row.machine.minimumShoulder};
+export const tool=Object.keys(settings),arrays={};
+export const booleans=new Set();
+const bounds=['bed','fence','clamp','guard','headOne','headTwo','headThree','headFour'];
+export const authored=['feed',...bounds.flatMap(x=>[x+'Min',x+'Max'])];for(const k of authored)if(k!=='feed')arrays[k]=3;
+export const signed=new Set(['grainAngle',...authored.filter(k=>k!=='feed')]);
+export const fields=[...tool,...authored];export const snake=s=>s.replace(/[A-Z]/g,c=>'_'+c.toLowerCase()),paramId=k=>k,term=(k,i)=>k+['X','Y','Z'][i],paramUnit=k=>k==='grainAngle'?'Angle':'Length';
+const heads=row.machine.heads;export const measure={measure:'tenonerCentered',...settings,feed:row.machine.feed,...Object.fromEntries(bounds.flatMap((k,i)=>{let b=i<4?row.machine[k]:heads[i-4];return [[k+'Min',b[0]],[k+'Max',b[1]]]}))};
+export const recipe={recipe:'tenonerCentered',...Object.fromEntries(tool.map(k=>[k,k]))};

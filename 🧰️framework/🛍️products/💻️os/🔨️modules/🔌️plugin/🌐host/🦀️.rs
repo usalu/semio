@@ -22,6 +22,9 @@ use semio_framework_value_derive::{FromValue, ToValue};
 pub mod body;
 #[path = "📮️requests/🦀️.rs"]
 pub mod requests;
+#[path = "📦️original-host.rs"]
+mod original_host;
+pub use original_host::RetainedOriginalHost;
 pub use body::BodyReader;
 #[path = "../⚛️reactor/🧵️executor/🦀️.rs"]
 pub mod executor;
@@ -101,6 +104,25 @@ struct HttpResponseWire {
 impl Host {
     pub fn new(registry: RequestRegistry) -> Self {
         Self { backend: HostBackend::Poll(registry) }
+    }
+
+    /// 🏷️ The app instance owned by this host handle.
+    pub fn instance_id(&self) -> u32 {
+        match &self.backend {
+            HostBackend::Poll(registry) => registry.instance_id(),
+        }
+    }
+
+    /// 🛂️ Captures an instance-bound authority for original document effects.
+    pub fn retained_original_host(&self) -> RetainedOriginalHost {
+        match &self.backend {
+            HostBackend::Poll(registry) => RetainedOriginalHost::new(registry.retained_scope()),
+        }
+    }
+
+    /// 📖️ Issues an original open from the actor's current app instance.
+    pub fn original_open_retained(&self, document_id: String, link: String, expected_hash: [u8; 32], wake: std::task::Waker) -> Result<requests::SharedRequestReceiver, Fault> {
+        self.retained_original_host().original_open_retained(document_id, link, expected_hash, wake)
     }
 
     /// 📮️ The request registry this handle correlates completions through.

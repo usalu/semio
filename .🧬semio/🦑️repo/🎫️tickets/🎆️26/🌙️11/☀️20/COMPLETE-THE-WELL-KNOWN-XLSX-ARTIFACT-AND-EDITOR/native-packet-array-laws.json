@@ -1,0 +1,96 @@
+[
+  {
+    "rows": [
+      2,
+      2
+    ],
+    "arrays": [
+      [
+        0,
+        0,
+        1,
+        1
+      ]
+    ],
+    "result": "complete"
+  },
+  {
+    "rows": [
+      2,
+      1
+    ],
+    "arrays": [
+      [
+        0,
+        0,
+        1,
+        1
+      ]
+    ],
+    "result": "outside"
+  },
+  {
+    "rows": [
+      2,
+      2
+    ],
+    "arrays": [
+      [
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        1,
+        1
+      ]
+    ],
+    "result": "overlap"
+  },
+  {
+    "rows": [
+      0
+    ],
+    "arrays": [],
+    "result": "capacity"
+  },
+  {
+    "rows": [
+      1
+    ],
+    "arrays": [
+      [
+        1,
+        0,
+        0,
+        0
+      ]
+    ],
+    "result": "bounds"
+  },
+  {
+    "rows": [
+      1
+    ],
+    "arrays": [
+      [
+        0,
+        0,
+        1,
+        0
+      ]
+    ],
+    "result": "outside"
+  },
+  {
+    "rows": [
+      1,
+      0
+    ],
+    "arrays": [],
+    "result": "complete"
+  }
+]

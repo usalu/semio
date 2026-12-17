@@ -1,0 +1,1 @@
+{"law":"a close rung that holds an alias of another rung's cancellation node drains before the rung blocked on that alias","orders":[{"first":"CloseRung::LatestWinsKeys","then":"CloseRung::GrantedMounted","reason":"ToolLatestWinsScope holds a CancelTokenAlias of the operation lease node; the operation lease retirement reports Blocked(SharedAlias) until the scope is released"}]}

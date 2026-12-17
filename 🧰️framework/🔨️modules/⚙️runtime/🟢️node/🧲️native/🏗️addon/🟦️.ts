@@ -1,9 +1,9 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeSync } from "node:fs";
+import { accessSync, constants, existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeSync } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
-import { delimiter, dirname, isAbsolute, join } from "node:path";
+import { delimiter, dirname, isAbsolute, join, posix, win32 } from "node:path";
 import { fileURLToPath } from "node:url";
 import { RuntimeCapabilityMissingV1, runtimeMessageV1 } from "../../../🗣️messages/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
@@ -29,6 +29,7 @@ export type NodeNativePortsV1 = Readonly<{
   age(path: string): number | undefined;
   remove(path: string): void;
   rename(from: string, to: string): void;
+  repo(): string | undefined;
   compiler(): string | undefined;
   run(program: string, arguments_: readonly string[], options: Readonly<{ cwd: string; env: Readonly<Record<string, string | undefined>>; timeoutMilliseconds: number }>): NodeNativeRunV1;
   sleep(milliseconds: number): void;
@@ -108,14 +109,36 @@ export function nodeNativeCompilerV1(host: NodeNativeHostV1, isFile: (path: stri
   return undefined;
 }
 
+/** 🧾️ What the host can establish about a named Repo launcher. */
+export type NodeNativeRepoCandidateV1 = "missing" | "invalid" | "executable";
+
+/** 🛂️ Resolves the inherited Repo launcher or searches PATH. A present but unusable launcher retains custody if no executable follows it. */
+export function nodeNativeRepoV1(host: NodeNativeHostV1, probe: (path: string) => NodeNativeRepoCandidateV1): string | undefined {
+  const windows = host.platform === "win32", path = windows ? win32 : posix;
+  const variable = (name: string): string | undefined => host.env[windows ? Object.keys(host.env).find(key => key.toLowerCase() === name.toLowerCase()) ?? name : name] || undefined;
+  const environment = protocol.addon.environment;
+  const designated = variable(environment.repoOwner) ?? variable(environment.repoBinary);
+  if (designated !== undefined) return designated;
+  const launcher = protocol.compiler.registry.launcher + (windows ? ".exe" : "");
+  let invalid: string | undefined;
+  for (const directory of (variable("PATH") ?? "").split(path.delimiter).filter(Boolean)) {
+    const candidate = path.resolve(directory, launcher), state = probe(candidate);
+    if (state === "executable") return candidate;
+    if (state === "invalid") invalid ??= candidate;
+  }
+  return invalid;
+}
+
 function build(ports: NodeNativePortsV1, plan: NodeNativePlanV1): void {
-  const host = ports.host, compiler = ports.compiler();
+  const host = ports.host, repo = ports.repo(), compiler = repo ?? ports.compiler();
   if (compiler === undefined) throw refusal("nativeCompilerMissing", { program: protocol.compiler.program });
   ports.notice(runtimeMessageV1("nativeBuilding", { platform: host.platform, arch: host.arch, directory: plan.directory }));
   if (ports.exists(plan.directory)) ports.remove(plan.directory);
   const staging = `${plan.directory}.staging-${ports.staging()}`, output = join(staging, protocol.addon.file);
   ports.mkdir(staging);
-  const attempt = (env: Readonly<Record<string, string | undefined>>): NodeNativeRunV1 => ports.run(compiler, nodeNativeCompilerArgumentsV1(plan, host.source, output), { cwd: dirname(host.source), env, timeoutMilliseconds: protocol.compiler.timeoutSeconds * 1000 });
+  const compilerArguments = nodeNativeCompilerArgumentsV1(plan, host.source, output);
+  const arguments_ = repo === undefined ? compilerArguments : [...protocol.compiler.registry.arguments, ...compilerArguments];
+  const attempt = (env: Readonly<Record<string, string | undefined>>): NodeNativeRunV1 => ports.run(compiler, arguments_, { cwd: dirname(host.source), env, timeoutMilliseconds: protocol.compiler.timeoutSeconds * 1000 });
   let result = attempt(host.env);
   const retry = protocol.compiler.licenseRetry;
   if (result.status !== 0 && host.platform === "darwin" && result.stderr.includes(retry.marker) && host.env.DEVELOPER_DIR === undefined && ports.exists(retry.developerDirectory)) result = attempt({ ...host.env, DEVELOPER_DIR: retry.developerDirectory });
@@ -149,6 +172,20 @@ export function ensureNodeNativeAddonV1(ports: NodeNativePortsV1): string {
 
 function isFile(path: string): boolean { try { return statSync(path).isFile(); } catch { return false; } }
 
+function probeNodeNativeRepo(path: string): NodeNativeRepoCandidateV1 {
+  try {
+    lstatSync(path);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    return code === "ENOENT" || code === "ENOTDIR" ? "missing" : "invalid";
+  }
+  try {
+    if (!isFile(path)) return "invalid";
+    accessSync(path, constants.X_OK);
+    return "executable";
+  } catch { return "invalid"; }
+}
+
 /** 🏭️ Binds the preparation of the core to the real file system, process table and standard error. */
 export function defaultNodeNativePortsV1(environment: NodeJS.ProcessEnv = process.env): NodeNativePortsV1 {
   const host: NodeNativeHostV1 = Object.freeze({ platform: process.platform, arch: process.arch, env: environment, home: homedir(), source: fileURLToPath(new URL("../🦀️.rs", (import.meta as ImportMeta & { readonly semioPhysicalSourceURL?: string }).semioPhysicalSourceURL ?? import.meta.url)) });
@@ -162,10 +199,11 @@ export function defaultNodeNativePortsV1(environment: NodeJS.ProcessEnv = proces
     age: path => { try { return Date.now() - statSync(path).mtimeMs; } catch { return undefined; } },
     remove: path => { rmSync(path, { recursive: true, force: true }); },
     rename: (from, to) => { renameSync(from, to); },
+    repo: () => nodeNativeRepoV1(host, probeNodeNativeRepo),
     compiler: () => nodeNativeCompilerV1(host, isFile),
     run: (program, arguments_, options) => {
       const run = spawnSync(program, [...arguments_], { cwd: options.cwd, env: options.env as NodeJS.ProcessEnv, encoding: "utf8", timeout: options.timeoutMilliseconds, windowsHide: true, stdio: ["ignore", "ignore", "pipe"] });
-      return { status: run.status, stderr: `${run.stderr ?? ""}${run.error === undefined ? "" : String(run.error)}` };
+      return { status: run.status ?? null, stderr: `${run.stderr ?? ""}${run.error === undefined ? "" : String(run.error)}` };
     },
     sleep: milliseconds => { Atomics.wait(sleeper, 0, 0, milliseconds); },
     now: () => Date.now(),

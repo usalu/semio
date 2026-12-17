@@ -1,0 +1,1 @@
+{"type":"array","items":{"type":"object","additionalProperties":false,"required":["off","machine","busy","launch"],"properties":{"off":{"type":"boolean"},"machine":{"type":"boolean"},"busy":{"type":"boolean"},"launch":{"type":"boolean"}}},"minItems":1}

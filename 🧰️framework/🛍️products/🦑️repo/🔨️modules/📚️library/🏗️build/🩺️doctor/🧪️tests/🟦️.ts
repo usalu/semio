@@ -10,7 +10,7 @@ import volumes from "./🧫️fixtures/volumes.json";
 import boundarySchema from "../../../../🤝️shared-worktree/🚧️boundary/🧬️schema/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 
-type Case={name:string;ordered:boolean;facts:DoctorFactsV1;expect:{findings:[string,string,string][];waits:[string,number,number|null,string|null][];processes:[number,string,number|null][];verdict:string;counts:Record<string,number>;imageRepairs?:[string,string[]][]}};
+type Case={name:string;ordered:boolean;facts:DoctorFactsV1;expect:{findings:[string,string,string][];waits:[string,number,number|null,string|null][];processes:[number,string,number|null][];verdict:string;counts:Record<string,number>}};
 const cases=fixture.cases as unknown as Case[];
 const ajv=new Ajv({strict:true,allowUnionTypes:true}),compile=(definition:string)=>ajv.compile({definitions:schema.definitions,$ref:`#/definitions/${definition}`});
 test("the contract schema compiles under strict Ajv and every authored document is valid in both validators",()=>{

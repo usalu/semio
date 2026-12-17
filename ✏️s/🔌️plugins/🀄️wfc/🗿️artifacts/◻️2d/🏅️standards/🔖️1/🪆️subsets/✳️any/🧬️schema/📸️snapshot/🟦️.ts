@@ -64,6 +64,9 @@ export function defaultWfc2dSolver(): Wfc2dSolver {
 /** ✅ The canonical-shape check — the Rust `Wfc2dSolver::validate` twin; returns the refusal or `null`. */
 export function wfc2dSolverRefusal(solver: Wfc2dSolver): string | null {
   const { kind, base, factor } = solver.restart;
+  if (solver.heuristic !== "weighted-entropy" && solver.heuristic !== "mrv" && solver.heuristic !== "scanline") return "wfc2d solver heuristic differs";
+  if (kind !== "never" && kind !== "fixed" && kind !== "geometric" && kind !== "luby") return "wfc2d solver restart kind differs";
+  if (base !== undefined && (base < 1n || base > 18446744073709551615n)) return "wfc2d solver restart base differs";
   if (!Number.isInteger(solver.maxAttempts) || solver.maxAttempts < 1 || solver.maxAttempts > 4294967295) return "wfc2d solver maxAttempts must be at least 1";
   if (solver.maxBacktracks !== undefined && (solver.maxBacktracks < 0n || solver.maxBacktracks > 18446744073709551615n)) return "wfc2d solver maxBacktracks differs";
   if (kind === "never") return base === undefined && factor === undefined ? null : "wfc2d solver restart never carries no base or factor";
@@ -71,27 +74,49 @@ export function wfc2dSolverRefusal(solver: Wfc2dSolver): string | null {
   return base !== undefined && base >= 1n && factor === undefined ? null : "wfc2d solver restart fixed and luby carry a base of at least 1 and no factor";
 }
 
-/** 🧾 The single-line canonical text `heuristic;maxBacktracks;kind;base;factor;maxAttempts` (absent parts empty) — the Rust `to_canonical_text` twin. */
-export function wfc2dSolverToText(solver: Wfc2dSolver): string {
-  const { kind, base, factor } = solver.restart;
-  return [solver.heuristic, solver.maxBacktracks?.toString() ?? "", kind, base?.toString() ?? "", factor === undefined ? "" : String(factor), String(solver.maxAttempts)].join(";");
+/** 📐️ Formats positive finite factors using fixed notation and rounds decimal ties upward, matching Rust Display. */
+function solverFactorToText(value: number): string {
+  const [mantissa = "", exponent = "0"] = value.toString().split("e");
+  const [integer = "", fraction] = mantissa.split(".");
+  if (fraction !== undefined && exponent === "0") return value.toFixed(fraction.length);
+  const significant = (integer + (fraction ?? "")).replace(/0+$/u, "");
+  const unit = 10n ** BigInt(Number(exponent) + integer.length - significant.length);
+  return ((BigInt(value) + unit / 2n) / unit * unit).toString();
 }
 
-/** 📜️ Parses [`wfc2dSolverToText`]; throws on anything that is not exactly its canonical, valid form — the Rust `from_canonical_text` twin. */
+/** 🧾 Encodes solver settings as the six canonical fields of the SQLite projection. */
+export function wfc2dSolverToText(solver: Wfc2dSolver): string {
+  const refusal = wfc2dSolverRefusal(solver);
+  if (refusal !== null) throw new TypeError(refusal);
+  const { kind, base, factor } = solver.restart;
+  return [solver.heuristic, solver.maxBacktracks, kind, base, factor === undefined ? undefined : solverFactorToText(factor), solver.maxAttempts].join(";");
+}
+
+/** 📜️ Reads the exact solver text emitted by the Rust and TypeScript SQLite projections. */
 export function wfc2dSolverFromText(text: string): Wfc2dSolver {
-  const parts = text.split(";");
-  if (parts.length !== 6) throw Error("wfc2d solver text needs six fields");
-  const [heuristic, maxBacktracks, kind, base, factor, maxAttempts] = parts as [string, string, string, string, string, string];
-  if (!["weighted-entropy", "mrv", "scanline"].includes(heuristic) || !["never", "fixed", "geometric", "luby"].includes(kind)) throw Error("wfc2d solver name differs");
+  const fields = text.split(";");
+  const [heuristic, maxBacktracks = "", kind, base = "", factor = "", maxAttempts = ""] = fields;
+  if (fields.length !== 6) throw new TypeError("wfc2d solver text needs six fields");
+  if (heuristic !== "weighted-entropy" && heuristic !== "mrv" && heuristic !== "scanline") throw new TypeError("wfc2d solver heuristic differs");
+  if (kind !== "never" && kind !== "fixed" && kind !== "geometric" && kind !== "luby") throw new TypeError("wfc2d solver restart kind differs");
+  const unsigned = (value: string, digits: number) => value.length <= digits && /^(?:0|[1-9][0-9]*)$/u.test(value);
+  if (!unsigned(maxAttempts, 10) || [maxBacktracks, base].some(value => value !== "" && !unsigned(value, 20))) {
+    throw new TypeError("wfc2d solver integer differs");
+  }
+  if (factor !== "" && (factor.length > 309 || !/^[1-9][0-9]*(?:\.[0-9]+)?$/u.test(factor))) {
+    throw new TypeError("wfc2d solver restart factor differs");
+  }
   const solver: Wfc2dSolver = {
-    heuristic: heuristic as Wfc2dHeuristic,
+    heuristic,
     ...(maxBacktracks === "" ? {} : { maxBacktracks: BigInt(maxBacktracks) }),
-    restart: { kind: kind as Wfc2dRestart["kind"], ...(base === "" ? {} : { base: BigInt(base) }), ...(factor === "" ? {} : { factor: Number(factor) }) },
+    restart: {
+      kind,
+      ...(base === "" ? {} : { base: BigInt(base) }),
+      ...(factor === "" ? {} : { factor: Number(factor) }),
+    },
     maxAttempts: Number(maxAttempts),
   };
-  const refusal = wfc2dSolverRefusal(solver);
-  if (refusal !== null) throw Error(refusal);
-  if (wfc2dSolverToText(solver) !== text) throw Error("wfc2d solver text is not canonical");
+  if (wfc2dSolverToText(solver) !== text) throw new TypeError("wfc2d solver text is not canonical");
   return solver;
 }
 

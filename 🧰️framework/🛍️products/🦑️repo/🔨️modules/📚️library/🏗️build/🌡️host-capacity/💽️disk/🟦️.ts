@@ -11,12 +11,12 @@ import {DISK_RECOVERY_POLICY_V1,judgeDiskV1,recoverDiskV1,refuseDiskRecoveryV1,t
 import {realDiskWritersV1} from "../🧹️disk-recovery/🔌️real/🟦️.ts";
 import {hostCapacityDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
 import {hostWardenDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
-import {awaitDiskWatermarkV1,diskWatermarkRefusalTextV1,readDiskWatermarkStateV1,resolveDiskImageMarksV1,resolveDiskWatermarksV1,type DiskImageFactsV1,type DiskWatermarkOverrideV1,type DiskWatermarkStateV1} from "../🧹️disk-watermark/🟦️.ts";
+import {awaitDiskWatermarkV1,diskWatermarkRefusalTextV1,readDiskWatermarkStateV1,resolveDiskWatermarksV1,type DiskWatermarkOverrideV1,type DiskWatermarkStateV1} from "../🧹️disk-watermark/🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🔌️ What the disk admission touches, replaceable by tests: the guard of the cache store, the workspace whose partition is checked too, the measurement and the mount of a path, and the line writer. */
-export type BuildDiskPortsV1=Readonly<{capacityDirectory?:string;guard?:CasGuardV1;workspace?:string;partition?:(path:string)=>CasPartitionV1|undefined;mount?:(path:string)=>string;write?:(line:string)=>void;signal?:AbortSignal;expectedBytes?:number;expectedFiles?:number;writers?:readonly DiskWriterV1[];heavy?:boolean;watermark?:Readonly<{state?:()=>DiskWatermarkStateV1|null;override?:()=>Readonly<{value?:DiskWatermarkOverrideV1}>;images?:()=>readonly DiskImageFactsV1[];now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>}>;
+export type BuildDiskPortsV1=Readonly<{capacityDirectory?:string;guard?:CasGuardV1;workspace?:string;partition?:(path:string)=>CasPartitionV1|undefined;mount?:(path:string)=>string;write?:(line:string)=>void;signal?:AbortSignal;expectedBytes?:number;expectedFiles?:number;writers?:readonly DiskWriterV1[];heavy?:boolean;watermark?:Readonly<{state?:()=>DiskWatermarkStateV1|null;override?:()=>Readonly<{value?:DiskWatermarkOverrideV1}>;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>}>;
 
 /** 💽️ Admits a heavy command to the cache partition before it starts writing. The partition of the host cache store is judged like a cache write of no bytes: at its high used share a collection of the least recently accessed objects starts in the background and the command goes on; at its critical share the command first waits for that collection (with a progress line that names the partition and its share) and is refused with the typed `disk.low-space` refusal when the share is still critical, which names the partition, its free bytes and the gc command. The partition of the workspace is held to the same critical share when it is another one. An environment that is no real user session (no home, no explicit store root) leaves the host alone. @see ../../🗄️cas/🌡️partition/🟦️.ts */
 export async function admitBuildDiskV1(environment:Readonly<Record<string,string|undefined>>,ports:BuildDiskPortsV1={}):Promise<DeferredReliefV1>{
@@ -35,7 +35,7 @@ export async function admitBuildDiskV1(environment:Readonly<Record<string,string
  return relief;
 }
 
-/** ⏳️ The wait of a heavy command that is no `repo` command (a browser journey, a test runner or a compiler started under `repo capacity run`): below the hard watermark of the host volume or of the Rust image it waits, with progress lines, until space comes back or the wait limit passes, so it does not run into no space left. `repo` commands are not held here: they pass the disk admission themselves, and the commands that free space must never wait for space. @see ../🧹️disk-watermark/🟦️.ts */
+/** ⏳️ The wait of a heavy command that is no `repo` command (a browser journey, a test runner or a compiler started under `repo capacity run`): below the hard watermark of the host volume it waits, with progress lines, until space comes back or the wait limit passes, so it does not run into no space left. `repo` commands are not held here: they pass the disk admission themselves, and the commands that free space must never wait for space. @see ../🧹️disk-watermark/🟦️.ts */
 export async function waitForHeavyCommandDiskV1(environment:Readonly<Record<string,string|undefined>>,command:readonly string[],ports:BuildDiskPortsV1={}):Promise<void>{
  const program=(command[0]??"").split(/[\\/]/u).at(-1)!.replace(/\.(exe|cmd)$/iu,"");
  if(program==="repo")return;
@@ -49,10 +49,10 @@ export async function waitForHeavyCommandDiskV1(environment:Readonly<Record<stri
 
 /** ⏳️ Lets a heavy admission (cargo, wasm builds) wait for the automatic disk reclaim of the warden while the volume has less than the hard watermark plus the command's need, so the build starts when the reclaim made room instead of failing with no space left; a machine without a reclaiming warden, a reclaim that freed too little, the observe mode and the wait limit hand the volume back to the admission below, which then collects itself or refuses with the largest consumers. @see ../🧹️disk-watermark/🟦️.ts */
 async function waitForDiskReclaimV1(input:Readonly<{environment:Readonly<Record<string,string|undefined>>;root:string;workspace:string;need:number;needFiles?:number;measure:(path:string)=>CasPartitionV1|undefined;mount:(path:string)=>string;language:"en"|"de";write:(line:string)=>void;signal?:AbortSignal;watermark?:NonNullable<BuildDiskPortsV1["watermark"]>}>):Promise<void>{
- const{createDiskWatermarkOverrideReaderV1,measureDiskImageFactsV1,measureDiskWatermarkFactsV1}=await import("../🧹️disk-watermark/🔌️real/🟦️.ts"),now=input.watermark?.now??Date.now;
+ const{createDiskWatermarkOverrideReaderV1,measureDiskWatermarkFactsV1}=await import("../🧹️disk-watermark/🔌️real/🟦️.ts"),now=input.watermark?.now??Date.now;
  const places=[input.root,...input.mount(input.workspace)===input.mount(input.root)?[]:[input.workspace]],override=input.watermark?.override??createDiskWatermarkOverrideReaderV1({workspace:input.workspace});
  const state=input.watermark?.state??(()=>readDiskWatermarkStateV1(hostWardenDirectoryV1(hostCapacityDirectoryV1(input.environment)),now()));
- const waited=await awaitDiskWatermarkV1({facts:()=>measureDiskWatermarkFactsV1(places,input.measure),marks:facts=>{const value=override().value;try{return resolveDiskWatermarksV1({platform:process.platform,totalBytes:facts.totalBytes,...value===undefined?{}:{override:value}});}catch{return resolveDiskWatermarksV1({platform:process.platform,totalBytes:facts.totalBytes});}},state,needBytes:input.need,...input.needFiles===undefined?{}:{needFiles:input.needFiles},images:input.watermark?.images??(()=>measureDiskImageFactsV1(input.workspace)),imageMarks:image=>{const value=override().value;try{return resolveDiskImageMarksV1({capacityBytes:image.capacityBytes,...value===undefined?{}:{override:value}});}catch{return resolveDiskImageMarksV1({capacityBytes:image.capacityBytes});}},now,sleep:input.watermark?.sleep??sleepUnlessAborted,...input.signal===undefined?{}:{signal:input.signal},report:input.write,language:input.language});
+ const waited=await awaitDiskWatermarkV1({facts:()=>measureDiskWatermarkFactsV1(places,input.measure),marks:facts=>{const value=override().value;try{return resolveDiskWatermarksV1({platform:process.platform,totalBytes:facts.totalBytes,...value===undefined?{}:{override:value}});}catch{return resolveDiskWatermarksV1({platform:process.platform,totalBytes:facts.totalBytes});}},state,needBytes:input.need,...input.needFiles===undefined?{}:{needFiles:input.needFiles},now,sleep:input.watermark?.sleep??sleepUnlessAborted,...input.signal===undefined?{}:{signal:input.signal},report:input.write,language:input.language});
  if(waited.outcome==="refused")throw Error(diskWatermarkRefusalTextV1(waited));
 }
 
@@ -78,8 +78,8 @@ async function recoverBuildDiskV1(input:Readonly<{environment:Readonly<Record<st
  if(current===undefined||judged.action==="fixed-shares"||judged.action==="allow")return noRelief;
  const bindWriters=(background:boolean)=>input.writers??realDiskWritersV1({
   workspace:input.workspace,home:input.home,tmp:input.environment.TMPDIR??tmpdir(),uid:process.getuid?.()??0,environment:input.environment,background,
-  reclaimPressure:{path:current.partition,requiredFreeBytes:judged.targetFreeBytes,
-   freeBytes:()=>{const measured=facts();return measured?.partition===current.partition?measured.freeBytes:undefined;}},
+  pressure:{path:current.partition,requiredFreeBytes:judged.targetFreeBytes},
+  free:()=>{const measured=facts();return measured?.partition===current.partition?measured.freeBytes:undefined;},
  });
  const eligible=(writers:readonly DiskWriterV1[])=>writers.filter(writer=>writer.row.relief==="host"&&writer.row.collector!=="manual"&&writer.collect!==undefined);
  const key=(writers:readonly DiskWriterV1[])=>JSON.stringify(writers.map(writer=>[writer.row.id,writer.row.priority,writer.row.collector,writer.root]).sort());

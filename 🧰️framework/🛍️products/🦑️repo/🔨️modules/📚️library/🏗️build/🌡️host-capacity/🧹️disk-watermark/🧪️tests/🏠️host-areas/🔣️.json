@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "ledger": [
+    {"id": "rust", "kind": "partition", "partition": "rust"},
+    {"id": "control", "kind": "control"},
+    {"id": "unit-cache", "kind": "nested", "partition": "rust"},
+    {"id": "cargo-store", "kind": "nested", "partition": "rust"},
+    {"id": "graph-inference", "kind": "nested", "partition": "graph"},
+    {"id": "source-snapshots", "kind": "tree"},
+    {"id": "playwright", "kind": "tree"}
+  ],
+  "hostIds": ["control", "source-snapshots", "playwright", "retired", "undeclared"],
+  "imageResident": ["rust", "unit-cache", "cargo-store", "graph-inference"]
+}

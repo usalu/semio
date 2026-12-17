@@ -1,0 +1,7 @@
+# Mounted Initializer Failure
+
+Both the base vector workload and mixed attached-export intake successfully import the 48-shape SVG, then fail while replacing it with the 192-shape SVG after a folder attachment and PDF export. The base records the selected 11,198-byte input, one encoded command, 219 guest turns, one committed frame and the old logical count of 48. The repeat records the same initializer-idle failure signature, then a terminal actor and an unchanged logical count. The evidence does not establish that both have the same blocked reservation.
+
+`🔌️plugin/🗃️document/🧰️store-replacement-initializer-and-retirement/🦀️.rs:205–220` retries pending mounted worker admission and faults after 30 seconds in the same phase; same-phase paid metadata alone does not reset the idle clock. The `fault-page-or-seal` phase means the initialized fault owner has no published page (`🔨️modules/🧵️job/📬️outcome/👷️worker/🦀️.rs:10`), not which reservation blocked it. The batch phase is a separate retained admission phase and does not establish batch execution.
+
+For minimally perturbing diagnosis, sample the existing replacement maintenance witness at `🔌️plugin/🪜️maintenance-ladder/🦀️.rs:1067` before and near the ceiling. It includes worker/admission phase, pending status, idle time, demand and funded grant, which can distinguish insufficient funding from a same-phase scan. No build or source edit was performed.

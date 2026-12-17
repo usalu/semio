@@ -65,18 +65,6 @@ pub(super) fn arg_u64(args: Option<&semio_framework_value::DslValue>, key: &str,
     }
 }
 
-/// 🔢 An optional number argument: absent, blank or negative answers `None`, so an empty field means "unlimited" or "unset".
-pub(super) fn arg_optional_u64(args: Option<&semio_framework_value::DslValue>, key: &str) -> Option<u64> {
-    let blank = matches!(arg(args, key), None | Some(semio_framework_value::DslValue::String(_))) && arg_string(args, key).trim().is_empty();
-    (!blank).then(|| arg_f64(args, key, -1.0)).filter(|value| value.is_finite() && *value >= 0.0).map(|value| value as u64)
-}
-
-/// 🔢 An optional real argument: absent or blank answers `None`.
-pub(super) fn arg_optional_f64(args: Option<&semio_framework_value::DslValue>, key: &str) -> Option<f64> {
-    let blank = matches!(arg(args, key), None | Some(semio_framework_value::DslValue::String(_))) && arg_string(args, key).trim().is_empty();
-    (!blank).then(|| arg_f64(args, key, f64::NAN)).filter(|value| value.is_finite())
-}
-
 pub(super) fn arg_bool(args: Option<&semio_framework_value::DslValue>, key: &str, fallback: bool) -> bool {
     match arg(args, key) {
         Some(semio_framework_value::DslValue::Bool(value)) => *value,

@@ -1,0 +1,96 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🦀️.rs	
+@@ -87,12 +87,12 @@
+         let label = value.as_str()?;
+         return (step.label != label).then(|| Process3dMutation::RenameStep(RenameStep { id: step.id.clone(), new_label: label.into() }));
+     }
+-    if matches!(step.measure, ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. }) { return None; }
++    if matches!(step.measure, ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. }) { return None; }
+     if matches!(step.measure, ProcessMeasure::RoutedPass { .. } | ProcessMeasure::BandSawCurve { .. }) { return None; }
+     let number = inspector_number(value)?;
+     let mut measure = step.measure.clone();
+     let pose = match &mut measure {
+-        ProcessMeasure::RoutedPass { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } => return None,
++        ProcessMeasure::RoutedPass { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } => return None,
+         ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } => pose,
+     };
+     if !apply_pose_patch(pose, field, number) {
+@@ -105,7 +105,7 @@
+             ProcessMeasure::WetCure { duration_seconds, .. } if field == "durationSeconds" => Some(duration_seconds),
+             ProcessMeasure::WetCure { blanket_width, .. } if field == "blanketWidth" => Some(blanket_width),
+             ProcessMeasure::WetCure { blanket_depth, .. } if field == "blanketDepth" => Some(blanket_depth),
+-            ProcessMeasure::WetCure { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } => None,
++            ProcessMeasure::WetCure { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } => None,
+             ProcessMeasure::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length, .. } => match field { "dieOpening" => Some(die_opening), "bendLength" => Some(bend_length), "maxStroke" => Some(max_stroke), "bendRadius" => Some(bend_radius), "bendAngle" => Some(bend_angle), "maxThickness" => Some(max_thickness), "tableLength" => Some(table_length), _ => None },
+             ProcessMeasure::ShearSheet { gap, length, max_thickness, rake, .. } => match field { "gap" => Some(gap), "length" => Some(length), "maxThickness" => Some(max_thickness), "rake" => Some(rake), _ => None },
+             ProcessMeasure::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration_seconds, .. } => match field { "needleRadius" => Some(needle_radius), "needleLength" => Some(needle_length), "immersionDepth" => Some(immersion_depth), "actionRadius" => Some(action_radius), "durationSeconds" => Some(duration_seconds), _ => None },
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️catalogue/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️catalogue/🦀️.rs	
+@@ -83,7 +83,8 @@
+     let blind_rivet = matches!(&capability.recipe, MeasureRecipe::BlindRivet { .. });
+     let twist_drill = matches!(&capability.recipe,MeasureRecipe::TwistDrill { .. });
+     let dado = matches!(&capability.recipe,MeasureRecipe::DadoCut { .. });
+-    let geometry_checked = spot_weld || blind_rivet || twist_drill || dado;
++    let plunge = matches!(&capability.recipe,MeasureRecipe::PlungeGroove { .. });
++    let geometry_checked = spot_weld || blind_rivet || twist_drill || dado || plunge;
+     let needs_position = needs_position || geometry_checked;
+     let countersink = matches!(&capability.recipe, MeasureRecipe::CountersinkCut { .. });
+     let unmet_stock = stock_requirement(&capability.recipe, snapshot, labels);
+@@ -95,6 +96,7 @@
+     let state = if (!geometry_checked && ctx.is_none()) || unmet_stock.is_some() { PreviewState::Blocked } else { preview.state };
+     let mut summary = description_text(capability, &preview, labels);
+     if dado { summary = format!("{} · {summary}", labels.requires_dado_fence.as_str()); }
++    if plunge { summary = format!("{} · {summary}", labels.requires_timber_stock.as_str()); }
+     if twist_drill { summary = format!("{} · {summary}", labels.requires_twist_entry.as_str()); }
+     if blind_rivet { summary = format!("{} · {summary}", labels.requires_rivet_bores.as_str()); }
+     if spot_weld { summary = format!("{} · {summary}", labels.requires_weld_contact.as_str()); }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs	
+@@ -83,6 +83,7 @@
+             ProcessMeasure::TwistDrill { .. } => TreeMeasureKind::TwistDrill,
+             ProcessMeasure::MoveMember { .. } => TreeMeasureKind::MoveMember,
+             ProcessMeasure::DadoCut { .. } => TreeMeasureKind::DadoCut,
++            ProcessMeasure::PlungeGroove { .. } => TreeMeasureKind::PlungeGroove,
+         };
+         let attachment = matches!(step.measure, ProcessMeasure::Attach { .. }).then(|| AttachmentNode { id: attachment_id(&step.id), step: step.id.clone(), volume: 0.0, bounds: BoundingBox::default() });
+         StepNode { id: step.id.clone(), label: step.label.clone(), kind, input: step.input.clone(), enabled: step.enabled, state, attachment, outputs: outputs.into_iter().map(|id| piece(snapshot, cursor, id)).collect() }
+@@ -149,6 +150,7 @@
+         TreeMeasureKind::TwistDrill => "circle-dot",
+         TreeMeasureKind::MoveMember => "move",
+         TreeMeasureKind::DadoCut => "circle" ,
++        TreeMeasureKind::PlungeGroove => "circle",
+     }
+ }
+ fn admission(scope: &'static str) -> PluginAssemblyError {
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🦀️.rs	
+@@ -193,6 +193,7 @@
+         ProcessMeasure::RoutedPass { diameter, depth, .. } => format!("Ø {} mm, {} {} mm", millimetres(*diameter), labels.field_depth.as_str(), millimetres(*depth)),
+         ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => format!("{} × {} mm, {} s", millimetres(*blanket_width), millimetres(*blanket_depth), duration_seconds),
+         ProcessMeasure::Countersink { bore_radius, top_radius, depth, .. } => format!("Ø {}–{} × {} mm", millimetres(2.0 * bore_radius), millimetres(2.0 * top_radius), millimetres(*depth)),
++        ProcessMeasure::PlungeGroove {radius,kerf,depth,start,end,..} => format!("Ø {} mm · {} × {} mm · {} mm",millimetres(2.0*radius),millimetres(*kerf),millimetres(*depth),millimetres((end[0]-start[0]).hypot(end[1]-start[1]))),
+         ProcessMeasure::DadoCut {radius,width,exposure,..} => format!("Ø {} mm · {} × {} mm",millimetres(2.0*radius),millimetres(*width),millimetres(*exposure)),
+         ProcessMeasure::MoveMember { offset: [x,y,z] } => format!("X {} · Y {} · Z {} mm",millimetres(*x),millimetres(*y),millimetres(*z)),
+         ProcessMeasure::TwistDrill { radius,point_angle,stroke,.. } =>
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	
+@@ -264,6 +264,14 @@
+             push_field(&mut fields,"process3d-play-inspector.step.member-material",labels.member_material.as_str(),name);
+             for (id,label,value) in [("x",labels.field_pos_x.as_str(),pose.position[0]),("y",labels.field_pos_y.as_str(),pose.position[1]),("z",labels.field_pos_z.as_str(),pose.position[2])] {push_field(&mut fields,format!("process3d-play-inspector.step.{id}"),label,value);}
+         }
++        ProcessMeasure::PlungeGroove {radius,kerf,depth,min_web,travel,start,end} => {
++            push_field(&mut fields,"process3d-play-inspector.step.groove-radius",labels.field_radius.as_str(),radius);
++            push_field(&mut fields,"process3d-play-inspector.step.groove-kerf",if labels.is_de() {"Schnittbreite"} else {"Kerf"},kerf);
++            push_field(&mut fields,"process3d-play-inspector.step.groove-depth",labels.field_depth.as_str(),depth);
++            push_field(&mut fields,"process3d-play-inspector.step.groove-web",if labels.is_de() {"Restwandstärke"} else {"Remaining web"},min_web);
++            push_field(&mut fields,"process3d-play-inspector.step.groove-travel",if labels.is_de() {"Fahrweg"} else {"Travel"},travel);
++            for (id,label,value) in [("start-x","Start X",start[0]),("start-y","Start Y",start[1]),("start-z","Start Z",start[2]),("end-x",if labels.is_de() {"Ende X"} else {"End X"},end[0]),("end-y",if labels.is_de() {"Ende Y"} else {"End Y"},end[1]),("end-z",if labels.is_de() {"Ende Z"} else {"End Z"},end[2])] {push_field(&mut fields,format!("process3d-play-inspector.step.groove-{id}"),label,value);}
++        }
+         ProcessMeasure::DadoCut {radius,width,exposure,remaining_web,..} => {
+             push_field(&mut fields,"process3d-play-inspector.step.dado-radius",labels.field_radius.as_str(),radius);
+             push_field(&mut fields,"process3d-play-inspector.step.dado-width",labels.field_width.as_str(),width);

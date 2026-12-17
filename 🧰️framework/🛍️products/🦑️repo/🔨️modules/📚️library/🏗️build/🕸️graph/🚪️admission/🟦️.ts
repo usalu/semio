@@ -19,7 +19,7 @@ export interface BuildOwnerRegistryV1{version:1;owners:{name:string;root:string;
 /** 🧮️ What the requested input sets of one owner add to the work of its target half. @see ../../🧬️schema/🚪️admission.json */
 export interface BuildOwnerInputEffectsV1{requested:boolean;names:string[];carets:string[];projects:[string,string][];entries:string[]}
 export interface BuildOwnerCommandResourcesV1{resources:Record<string,string[]>;generated:Record<string,string[]>;closures:Record<string,unknown>}
-export interface BuildOwnerAdmissionFactsV1{project:{name:string;targets:Record<string,{dependsOn?:unknown[]}>};files:string[];observedFiles?:string[];dependencies:string[];dependencyInputs?:Record<string,string[]>;generatedDependencies?:Record<string,string[]>;inputEffects?:BuildOwnerInputEffectsV1;commandEffects?:{resources:Record<string,string[]>;generated:Record<string,string[]>;closures:Record<string,unknown>;declarations:[string,string][]};crossing?:{carets:string[]}}
+export interface BuildOwnerAdmissionFactsV1{project:{name:string;targets:Record<string,{dependsOn?:unknown[]}>};files:string[];observedFiles?:string[];dependencies:string[];dependencyInputs?:Record<string,string[]>;dependencyGroups?:string[];generatedDependencies?:Record<string,string[]>;inputEffects?:BuildOwnerInputEffectsV1;commandEffects?:{resources:Record<string,string[]>;generated:Record<string,string[]>;closures:Record<string,unknown>;declarations:[string,string][]};crossing?:{carets:string[]}}
 type OwnerClosureFactsV1={targets:ReadonlySet<string>;generatedDependencies?:BuildOwnerAdmissionFactsV1["generatedDependencies"]};
 /** 🔬️ Why a closure has the size it has: the admitted owners, the pass, the owners by the edge kind that first admitted them (`selection`, `task`, `dependency`, `file`, `input`) and the owners that admitted the most others, so a closure that is far larger than the target needs names its hub. */
 export interface OwnerClosureTraceV1{owners:number;pass:number;kinds:Record<string,number>;top:{owner:string;admitted:number}[]}
@@ -266,6 +266,20 @@ export async function closeBuildOwnerAdmissionV1(selection:BuildGraphSelectionV1
   inputs.set(name,selected);
   if(selected.size!==previous)dirty(name);
  };
+ type DependencyGroup=readonly [origin:string,input:string];
+ const ownerDependencies=new Map<string,readonly string[]>(),inheritedGroups=new Map<string,Map<string,DependencyGroup>>();
+ const requireTransitiveInputs=(dependencies:readonly string[],group:DependencyGroup)=>{
+  const [origin,input]=group,key=JSON.stringify(group),pending=[...dependencies];
+  while(pending.length){
+   const name=pending.pop()!;
+   if(name===origin)continue;
+   const scopes=inheritedGroups.get(name)??new Map<string,DependencyGroup>();
+   if(scopes.has(key))continue;
+   scopes.set(key,group);inheritedGroups.set(name,scopes);
+   requireInputs(name,[input]);
+   pending.push(...ownerDependencies.get(name)??[]);
+  }
+ };
  if(selection.kind==="all")for(const owner of registry.owners)admit(owner.name);else if(selection.kind==="owners")for(const name of selectBuildNamesV1(registry.owners,selection.projects,selection.exclude)){admit(name);named.add(name);for(const target of selection.targets??[])task(name,target,true);}else for(const value of selectionTaskRowsV1(selection)!)task(value.project,value.target);
  for(pass=0;pass<=registry.owners.length+65536;pass++){
   let changed=false;
@@ -293,7 +307,12 @@ export async function closeBuildOwnerAdmissionV1(selection:BuildGraphSelectionV1
    const generatedDependencies=direct?undefined:value.generatedDependencies;
    revisions.set(name,revision);facts.set(name,{targets:new Set(Object.keys(value.project.targets)),...generatedDependencies===undefined?{}:{generatedDependencies}});changed=true;files.add(owner.manifest);
    for(const file of value.files){files.add(file);admitting.add(file);const dependency=sourceOwner(file);if(dependency&&!direct){const digest=dependency===name||seal===undefined||value.dependencies.includes(dependency)||seal.produced(file,dependency)?undefined:seal.digest(file);if(digest===undefined)admit(dependency,"file");else sealed.set(file,digest);}}for(const file of value.observedFiles??[]){files.add(file);observed.add(file);}if(!direct)for(const dependency of value.dependencies)admit(dependency,"dependency");
-   for(const[dependency,groups]of Object.entries(value.dependencyInputs??{})){const wanted=direct?groups.filter(group=>group.startsWith("{workspaceRoot}/")):groups;if(wanted.length)requireInputs(dependency,wanted);}
+   for(const[dependency,groups]of Object.entries(value.dependencyInputs??{}))if(groups.length)requireInputs(dependency,groups);
+   if(direct){
+    ownerDependencies.set(name,value.dependencies);
+    for(const input of value.dependencyGroups??[])requireTransitiveInputs(value.dependencies,[name,input]);
+    for(const group of inheritedGroups.get(name)?.values()??[])requireTransitiveInputs(value.dependencies,group);
+   }
    for(const target of active){const operation=value.project.targets[target];if(!operation)throw Error("Unknown admitted build target: "+name+":"+target);
     if(!direct)for(const dependency of [...operation.dependsOn??[],...value.generatedDependencies?.[target]??[]]){
      if(typeof dependency==="string"){if(dependency.startsWith("^")){for(const owner of value.dependencies)task(owner,dependency.slice(1),true);}else if(dependency.includes(":")){const separator=dependency.lastIndexOf(":"),project=dependency.slice(0,separator);task(project,dependency.slice(separator+1));}else task(name,dependency);}

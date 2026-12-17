@@ -1,0 +1,86 @@
+{
+  "capacityBytes": 600000,
+  "heldBytes": 100000,
+  "wantedBytes": 100000,
+  "floorBytes": 50000,
+  "cases": [
+    {
+      "id": "wait-recovers-after-free-space-increases",
+      "freeBytes": [
+        75000,
+        200000
+      ],
+      "verdicts": [
+        "wait",
+        "place"
+      ],
+      "outcome": "placed"
+    },
+    {
+      "id": "wait-refuses-after-free-space-falls",
+      "freeBytes": [
+        75000,
+        40000
+      ],
+      "verdicts": [
+        "wait",
+        "refuse"
+      ],
+      "outcome": "refused"
+    },
+    {
+      "id": "next-attempt-refreshes-after-storage-full",
+      "freeBytes": [
+        40000,
+        200000
+      ],
+      "verdicts": [
+        "refuse",
+        "place"
+      ],
+      "outcome": "retried"
+    },
+    {
+      "id": "cancel-after-first-wait",
+      "freeBytes": [
+        75000
+      ],
+      "verdicts": [
+        "wait"
+      ],
+      "outcome": "cancelled"
+    },
+    {
+      "id": "expired-publication-does-not-allow-on-old-free-space",
+      "freeBytes": [
+        75000,
+        40000
+      ],
+      "publication": [
+        true,
+        false
+      ],
+      "verdicts": [
+        "wait",
+        "refuse"
+      ],
+      "outcome": "refused"
+    },
+    {
+      "id": "expired-publication-can-recover-from-physical-space",
+      "freeBytes": [
+        75000,
+        200000
+      ],
+      "publication": [
+        true,
+        false
+      ],
+      "verdicts": [
+        "wait",
+        "place"
+      ],
+      "outcome": "placed"
+    }
+  ]
+}

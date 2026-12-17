@@ -1,0 +1,10 @@
+--- 🏢️semio-tech/🎡️play/🔨️modules/🧪️e2e/📦️release/🟦️.ts
++++ 🏢️semio-tech/🎡️play/🔨️modules/🧪️e2e/📦️release/🟦️.ts
+@@ -1,6 +1,6 @@
+ import { existsSync, readFileSync, statSync } from "node:fs";
+ import { join, resolve } from "node:path";
+-import { playPageHost } from "../../📦️site/📄pages/🟦️.ts";
++import { playPageHost } from "../../📦️site/📄pages/🌐️host/🟦️.ts";
+ import { PLAY_HOST } from "../../🧩️runtime/📇️catalog/🟦️.ts";
+ 
+ /** 📂 Resolves only an authored static file; missing assets never fall back to HTML. */

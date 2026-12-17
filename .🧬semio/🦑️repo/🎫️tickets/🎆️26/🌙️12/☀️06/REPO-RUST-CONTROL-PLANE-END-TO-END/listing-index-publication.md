@@ -1,0 +1,17 @@
+# Atomic ticket listing index publication
+
+A failed replace previously ran an unconditional removal of the committed cache before trying the same stage again. Two callers in one process also targeted the same staging filename. An isolated Rust probe ran the original save operation with a refused rename and lost the committed index `20261216T090437234Z-67549-22yh0h`.
+
+The ticket store now owns publication of a complete replacement. The filesystem store exclusively creates its sibling stage, writes and closes it, and renames it over the destination. A failure only removes that publication's stage. The in-memory store applies its injected failure before replacing model contents. The same ticket reads and lifecycle mutations call this operation; the persisted listing document shape stays the same.
+
+The repaired save operation retained its previous value when its replacement port refused `20261216T090607520Z-69588-p45v48`. The current filesystem implementation and its source test ran in a disposable macOS directory. Two concurrent in-process writers each published eight large documents and observed only complete versions. A file replacement refused at a directory retained that directory and left no stage `20261216T090744225Z-71842-6k8b68`. Python's independent `os.replace` oracle reproduced the preservation property and two-successful-writers result from the neutral fixture `20261216T090452631Z-67885-97h245`. Complete ticket-package checks use the active managed Rust archive family when its exact package closure is present. This change followed the `39c037a69e1d` capture.
+
+The full current ticket listing suite passed all six tests `20261216T091905291Z-4496-a01v0f`, including lifecycle refresh, full-list parity, live edits, disappearing days, independent publishers and failed publication. The runner rebuilt the live ticket-core port against the selected managed dependencies after its first run showed that the archived ticket-core predates the new store method `20261216T091046670Z-75938-ng9f8s`.
+
+The same extracted filesystem port and test typechecked with the pinned Rust standard libraries for `x86_64-pc-windows-gnu`, `x86_64-unknown-linux-gnu`, and `aarch64-unknown-linux-musl` `20261216T092943002Z-33092-4jukk4`. The physical concurrency test ran on macOS.
+
+## Child document admission and interaction projection
+
+A visible child directory below an indexed ticket now retains its observation stamp when its ticket document is absent or invalid. A subsequent file replacement changes that directory without changing the ancestors. The neutral fixture reproduced both cases with a physical Python directory oracle `20261216T093449731Z-48863-49gotv`. The uncorrected Rust index lost the child `20261216T093429620Z-47928-s8abs4`. Index schema version 3 requires the new observation on its first rebuild. All seven Rust index tests passed `20261216T093715368Z-52523-b1gvss`.
+
+The interaction projection skips rows with no recorded interactions before constructing ticket data. The ticket projection continues to return all rows. SQLite independently validated the eight lifecycle rounds `20261216T094638964Z-86792-4pqb28`. The Rust projection fixture failed before the change `20261216T094628581Z-85972-upmg7x` and passed all seven tests with the exact current sources `20261216T094748108Z-89342-7528j5`. The signed source observation used for the pending release benchmark predates this projection.

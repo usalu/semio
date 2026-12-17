@@ -1,0 +1,6 @@
+[
+ {"name":"split stderr before warning flood","events":[{"stream":"stderr","chunks":["warning: error: quoted\n","error[E","0425]: missing symbol\n"]},{"stream":"stderr","chunks":["warning: later noise\n"]}],"expected":"error[E0425]: missing symbol"},
+ {"name":"structured compiler error","events":[{"stream":"stdout","chunks":["{\"reason\":\"compiler-message\",\"message\":{\"level\":\"warning\",\"rendered\":\"warning: error: not actual\\n\"}}\n"]},{"stream":"stdout","chunks":["{\"reason\":\"compiler-message\",\"message\":{\"level\":\"error\",\"rendered\":\"error[E0308]: mismatched types\\n\"}}\n"]}],"expected":"error[E0308]: mismatched types"},
+ {"name":"plain stdout host failure","events":[{"stream":"stdout","chunks":["help: error: example\nError: host startup failed\n"]},{"stream":"stderr","chunks":["error: later failure\n"]}],"expected":"Error: host startup failed"},
+ {"name":"warnings only","events":[{"stream":"stderr","chunks":["warning: error: misleading\nhelp: see error: text\n"]}],"expected":null}
+]

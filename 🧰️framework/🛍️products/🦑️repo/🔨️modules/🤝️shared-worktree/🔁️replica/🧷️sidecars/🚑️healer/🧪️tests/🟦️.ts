@@ -1,12 +1,14 @@
 import {afterEach,expect,setDefaultTimeout,test} from "bun:test";
 setDefaultTimeout(60_000);
 import {spawnSync} from "node:child_process";
+import {generateKeyPairSync} from "node:crypto";
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
-import {healCollectBlockedV1,healFaultsV1,healActivityV1,healProgressingV1,healDigestKindV1,healDirectModeV1,healAcquireLeaseV1,healAssigneesV1,healDirectPlanV1,healDirectV1,healEnrolledV1,healPinnedBootVersionV1,healUnmeshedV1,healWakeV1,healHistoryV1,healStalledV1,healLeaseVerdictV1,healNoticeV1,healPinnedV1,healPlanV1,healPolicyV1,healReleaseLeaseV1,healRoundV1,healSchemaV1,healStorePathsV1} from "../🟨️.mjs";
+import {healCollectBlockedV1,healFaultsV1,healActivityV1,healProgressingV1,healDigestKindV1,healDirectModeV1,healShapeRefusedV1,healAcquireLeaseV1,healAssigneesV1,healDirectPlanV1,healDirectV1,healEnrolledV1,healPinnedBootVersionV1,healUnmeshedV1,healWakeV1,healHistoryV1,healStalledV1,healLeaseVerdictV1,healNoticeV1,healPinnedV1,healPlanV1,healPolicyV1,healReleaseLeaseV1,healRoundV1 as healRoundUnsignedV1,healSchemaV1,healStorePathsV1} from "../🟨️.mjs";
 import {compileJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 
+import {meshEntrySignV1} from "../../🕸️mesh/🧭️reach/🟨️.mjs";
 import {directiveVerdictV1} from "../../../🛟️supervisor/🟦️.ts";
 
 const here=import.meta.dir,fixture=JSON.parse(readFileSync(join(here,"🧫️fixtures","🔣️.json"),"utf8")),scratch:string[]=[];
@@ -19,6 +21,24 @@ test("the fixture is valid against the schema and plans, lease verdicts and assi
  for(const row of fixture.plan)expect(healPlanV1(row)).toEqual(row.expected);
  for(const row of fixture.lease)expect(healLeaseVerdictV1(row.lease,row.nowMs,row.self)).toBe(row.expected);
  for(const row of fixture.assign)expect(healAssigneesV1(row.target,row.healers,row.count)).toEqual(row.expected);
+});
+
+test("the shape refusal of a mode order and the direct mode of the fixture are given by the rules",()=>{
+ for(const row of fixture.shapeRefused)expect(healShapeRefusedV1(row.order??undefined,row.outcome??undefined)).toBe(row.expected);
+ const now=Date.now();
+ for(const row of fixture.directMode){
+  const plan=healDirectPlanV1({unmeshed:[{originId:"g1-m16",reason:"no-roster-entry",attestAgeMs:row.ageMs,clockAgeMs:row.ageMs,digest:row.digest,shapeRefused:row.shapeRefused}],pinned:row.pinned,healers:["g1-server"],self:"g1-server",history:{},nowMs:now,budget:1});
+  expect(plan.map(step=>step.mode)).toEqual([row.expected]);
+ }
+});
+
+test("the shape refusal is read from the order and the outcome files of the origin folder",()=>{
+ const store=temporary(),now=Date.now(),folder=join(store,"v1","origins","g1-m02");
+ enroll(store,"g1-m02",{wallMs:now});
+ writeFileSync(join(folder,"supervisor-restart.json"),JSON.stringify({sequence:9,mode:"adopt-store"}));
+ expect(healEnrolledV1(store,now)[0].shapeRefused).toBe(false);
+ writeFileSync(join(folder,"supervisor-outcome.json"),JSON.stringify({state:"refused",reason:"shape",sequence:9}));
+ expect(healEnrolledV1(store,now)[0].shapeRefused).toBe(true);
 });
 
 test("the python oracle plays the same fixture without a mismatch",()=>{
@@ -56,7 +76,13 @@ test("the pinned snapshot is the first complete pin; a bridge pin is skipped for
  expect(healPinnedV1(store)).toBe(a);
 });
 
-const entry=(originId:string)=>({version:1,originId,platform:"macos",user:"u",port:22977,addresses:["10.0.0.9"],macs:["3c:9c:0f:81:4c:aa"],userKeys:[],hostKeys:[],sequence:1,wallMs:Date.now()});
+const originKeys:Record<string,string>={},identities=new Map<string,string>();
+const entry=(originId:string,changes:Record<string,unknown>={})=>{
+ if(!identities.has(originId)){const pair=generateKeyPairSync("ed25519");originKeys[originId]=pair.publicKey.export({format:"der",type:"spki"}).toString("base64url");identities.set(originId,pair.privateKey.export({format:"der",type:"pkcs8"}).toString("base64url"));}
+ const body={version:1,originId,platform:"macos",user:"u",port:22977,addresses:["10.0.0.9"],macs:["3c:9c:0f:81:4c:aa"],userKeys:[],hostKeys:[],sequence:1,wallMs:Date.now(),...changes};
+ return {...body,signature:meshEntrySignV1(body,identities.get(originId)!)};
+};
+const healRoundV1=(input:Parameters<typeof healRoundUnsignedV1>[0])=>healRoundUnsignedV1({originKeys,...input});
 
 test("a round resumes a paused agent and restarts a silent replica through the mesh, audits before and after, and respects the cool-down next round",async()=>{
  const store=temporary(),directory=temporary(),now=Date.now(),origin=(name:string)=>join(store,"v1","origins",name);
@@ -137,7 +163,7 @@ test("a round adopts the pinned snapshot on a retired peer whose upgrade waits a
 test("a wake with only the placeholder or other unusable addresses is refused with a typed notice once per cool-down and never recorded as done; a usable address among them is the only one sent",async()=>{
  const store=temporary(),directory=temporary(),now=Date.now();
  mkdirSync(join(store,"v1","origins","g1-m06"),{recursive:true});writeFileSync(join(store,"v1","origins","g1-m06","attest.json"),JSON.stringify({wallMs:now-3_600_000,daemonDigest:""}));
- const placeholder={...entry("g1-m06"),macs:["02:00:00:00:00:00"]},down=async()=>({status:255,answer:undefined,error:"timeout"});
+ const placeholder=entry("g1-m06",{macs:["02:00:00:00:00:00"]}),down=async()=>({status:255,answer:undefined,error:"timeout"});
  const round=()=>healRoundV1({storeRoot:store,self:"g1-server",directory,roster:[entry("g1-server"),placeholder],revocations:{version:1,entries:[]},pinned:null,call:down,settleMs:10,nowMs:now});
  const first=await round();
  expect(first.rows.map(row=>`${row.peer} ${row.action} ${row.outcome}`)).toEqual(["g1-m06 wake refused"]);
@@ -156,7 +182,7 @@ test("the enrollment is read from the origin folders of the store: fresh attesta
  enroll(store,"g1-m09",{wallMs:now-15*DAY});
  enroll(store,"Not_An_Origin",{wallMs:now});
  mkdirSync(join(store,"v1","origins","g1-m11"),{recursive:true});
- expect(healEnrolledV1(store,now)).toEqual([{originId:"g1-m02",attestAgeMs:60_000,clockAgeMs:7_200_000,activity:null},{originId:"g1-m07",attestAgeMs:null,clockAgeMs:null,activity:null}]);
+ expect(healEnrolledV1(store,now)).toEqual([{originId:"g1-m02",shapeRefused:false,digest:null,attestAgeMs:60_000,clockAgeMs:7_200_000,activity:null},{originId:"g1-m07",shapeRefused:false,digest:null,attestAgeMs:null,clockAgeMs:null,activity:null}]);
 });
 
 test("an enrolled origin without a usable roster entry, or with one nobody refreshes, is unmeshed",()=>{

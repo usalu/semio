@@ -198,6 +198,7 @@
             "sealed",
             "test-evidence",
             "dashboard",
+            "run-record",
             "graph",
             "remote-cache",
             "remote-execution"
@@ -298,6 +299,11 @@
         },
         "directory": {
           "$ref": "#/$defs/directory"
+        },
+        "within": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,39}$",
+          "description": "Id of the control area whose directory strictly contains this tree area: the control area keeps every other entry of its directory, this tree area carves out the entries of one owner with a budget of its own."
         },
         "pattern": {
           "type": "string",

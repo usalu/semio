@@ -1,3 +1,4 @@
+import{renderMessageV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {spawn} from "node:child_process";
 import {readFileSync} from "node:fs";
 import {readdir,readFile,realpath,rm,stat,statfs,writeFile} from "node:fs/promises";
@@ -11,6 +12,7 @@ import {crlfScriptsV1,gitGuardsV1,resolveGitV1,type GitGuardsV1} from "../../�
 import {pathBudgetV1} from "../../🚧️boundary/🟦️.ts";
 import {accessDirectoryV1,accessReceiptFileNameV1,accessReceiptsLackingV1,launcherConsentedV1} from "../../../📚️library/🏗️build/🏡️resident/🔐️consent/🟨️.mjs";
 import {serviceBootstrapScriptV1} from "../🛠️service/🟦️.ts";
+import {WATCHDOG_POLICY_V1} from "../🐕️watchdog/🟦️.ts";
 import {applyFleetHostnameV1} from "../🧭️addresses/🟦️.ts";
 import {withDeadline} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import {applyFleetAddressEnvironmentV1,bindFleetHostsV1,factsV1,groupV1,mountPartsV1,mountPlanV1,platformV1,readTopologyV1,serverPartsV1,serverPlanV1,workerPartsV1,workerServiceV1,worktreePathV1,type FleetGroupV1,type FleetPlatformV1,type FleetResolvedHostsV1,type FleetTopologyV1} from "../🟦️.ts";
@@ -241,7 +243,7 @@ export function runNativeReplicaV1(args:readonly string[],environment:Readonly<R
 }
 
 /** 🛫️ The limits of the preflight: the clock skew from which it warns (2 s) and fails (30 s, half of the 60 s after which a receiver holds back an event, so that two machines that are each below it still differ by less than 60 s), and the free disk space below which it warns or fails for a worktree volume and for the store volume of a group server, the age of the newest installed Windows update from which it warns (60 days: a kernel bug in the network redirector that serves the store mount stays unfixed), the days of kernel crash history that the Windows host checks read (30) and the age of the firmware from which they warn (730 days: processor and memory controller fixes ship in firmware). */
-export const PREFLIGHT_LIMITS_V1=Object.freeze({skewWarnMilliseconds:2000,skewFailMilliseconds:30000,worktreeWarnBytes:30*2**30,worktreeFailBytes:10*2**30,storeWarnBytes:300*2**30,storeFailBytes:50*2**30,lagEvents:1000,updatesWarnDays:60,bugcheckWindowDays:30,firmwareWarnDays:730,visibilityWarnMilliseconds:5000,visibilitySamples:5});
+export const PREFLIGHT_LIMITS_V1=Object.freeze({skewWarnMilliseconds:2000,skewFailMilliseconds:30000,worktreeWarnBytes:30*2**30,worktreeFailBytes:10*2**30,storeWarnBytes:300*2**30,storeFailBytes:50*2**30,lagEvents:1000,updatesWarnDays:60,bugcheckWindowDays:30,firmwareWarnDays:730,visibilityWarnMilliseconds:5000,visibilitySamples:5,watchdogStaleSeconds:600});
 
 type PreflightLanguageV1="en"|"de";
 type Variables=Readonly<Record<string,string|number>>;
@@ -325,9 +327,7 @@ const ACCESS_ROLES=["launcher","service","client"] as const,PREFLIGHT_LANGUAGES=
 
 /** 💬️ Renders one message of the preflight in one language. */
 export function preflightTextV1(language:PreflightLanguageV1,key:string,variables:Variables={}):string{
- const message=(texts.messages as Readonly<Record<string,Readonly<Record<PreflightLanguageV1,string>>>>)[key];
- if(!message)throw Error(`Declared preflight message required: ${key}`);
- return message[language].replace(/\{([a-z0-9]+)\}/gu,(_,name:string)=>{const value=variables[name];if(value===undefined)throw Error(`Preflight message variable missing: ${name}`);return String(value);});
+ return renderMessageV1((texts.messages as Readonly<Record<string,Readonly<Record<PreflightLanguageV1,string>>>>),key,language,variables);
 }
 
 /** ☁️ Picks the languages of the preflight: the explicit request, else the one the language protocol chooses, else all of them. */
@@ -577,6 +577,14 @@ export async function preflightV1(topology:FleetTopologyV1,options:Readonly<{pla
  add("native-build",timeoutMilliseconds,async()=>{
   const marker=at(worktree,".cache","f","native-bootstrap.done");
   return await probes.exists(marker)?ok("native.ok",{marker}):warn("native.pending",{marker,log:at(worktree,".cache","f","native-bootstrap.log")});
+ });
+ add("watchdog",timeoutMilliseconds,async()=>{
+  const state=WATCHDOG_POLICY_V1.paths[`${platform}State`],provision=at(worktree,"🧰️framework","🛍️products","🦑️repo","🔨️modules","🤝️shared-worktree","🗺️topology","🥾️provision"),command=platform==="windows"?`powershell -NoProfile -ExecutionPolicy Bypass -File "${at(provision,"🔵️.ps1")}" -WatchdogOnly (elevated)`:`sudo bash "${at(provision,"🐚️.sh")}" --watchdog-only`;
+  if(platform==="linux"&&await probes.read("/.dockerenv")!==undefined)return skip("watchdog.container");
+  if(await probes.read(at(state,"disabled"))!==undefined)return warn("watchdog.disabled",{state});
+  const text=(await probes.read(at(state,"heartbeat")).catch(()=>undefined))?.trim().replace(/^\uFEFF/u,""),beat=text!==undefined&&/^\d+(\.\d+)?$/u.test(text)?Number(text):Number.NaN,age=probes.now()/1000-beat;
+  if(!Number.isFinite(beat))return warn("watchdog.missing",{command});
+  return age>limits.watchdogStaleSeconds?warn("watchdog.stale",{seconds:Math.round(age),command}):ok("watchdog.ok",{seconds:Math.max(0,Math.round(age))});
  });
  add("git",timeoutMilliseconds,async()=>{
   const found=await probes.git();

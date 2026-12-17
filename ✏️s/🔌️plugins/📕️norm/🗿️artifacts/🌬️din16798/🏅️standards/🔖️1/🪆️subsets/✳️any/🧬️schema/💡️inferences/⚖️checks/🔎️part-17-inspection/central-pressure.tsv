@@ -1,0 +1,14 @@
+case	before_pa	after_pa	method1_reference	expected	change_pa
+empty	-	-	-	Absent	-
+reference-only	-	-	Method 1 record P12	Incomplete	-
+missing-reference	20	75	-	Incomplete	-
+missing-before	-	75	Method 1 record P12	Incomplete	-
+missing-after	20	-	Method 1 record P12	Incomplete	-
+unit-pressure-increase	-60	95	Method 1 record P12	Documented	155
+filter-pressure-decrease	92	45	Method 1 record P12	Documented	-47
+zero-and-negative-gauge	-14	0	Method 1 record P13	Documented	14
+explicit-zero-change	0	0	Method 1 record P14	Documented	0
+whitespace-reference	12	20	spaces	Incomplete	-
+nonfinite-reading	NaN	20	Method 1 record P14	Incomplete	-
+infinite-reading	-20	inf	Method 1 record P14	Incomplete	-
+overflow-difference	-1.7e308	1.7e308	Method 1 record P14	Incomplete	-

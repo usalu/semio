@@ -1,0 +1,197 @@
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs
+@@ -271,8 +271,10 @@
+     /// 🪚️ Cuts a fence-guided dado through certified timber.
+     DadoCut { radius:f64, width:f64, exposure:f64, remaining_web:f64, travel:f64, feed:[f64;2], fence:f64 },
+     /// 🪚️ Cuts a stopped circular-saw groove through certified timber.
+     PlungeGroove { radius:f64, kerf:f64, depth:f64, min_web:f64, travel:f64, start:[f64;3], end:[f64;3] },
++    /// 🪚️ Crosscuts an aligned steel member at a world X station.
++    HorizontalBandCrosscut { kerf:f64, blade_width:f64, throat_depth:f64, max_cut_height:f64, minimum_clamp_length:f64, minimum_offcut_length:f64, approach_clearance:f64, station:f64 },
+     /// ↔️ Translates one live member along world axes.
+     MoveMember { offset:[f64;3] },
+     /// 🧱️ Places a declared material box at its lower corner while retaining the existing piece.
+     PlaceMember { width:f64, depth:f64, height:f64, material:StockMaterial, pose:Pose },
+@@ -316,8 +318,9 @@
+             ProcessMeasure::PlaceMember { .. } => "placeMember",
+             ProcessMeasure::MoveMember { .. } => "moveMember",
+             ProcessMeasure::DadoCut { .. } => "dadoCut",
+             ProcessMeasure::PlungeGroove { .. } => "plungeGroove",
++            ProcessMeasure::HorizontalBandCrosscut { .. } => "horizontalBandCrosscut",
+             ProcessMeasure::TwistDrill { .. } => "twistDrill",
+             ProcessMeasure::BlindRivet { .. } => "blindRivet",
+             ProcessMeasure::SpotWeld { .. } => "spotWeld",
+         }
+@@ -325,9 +328,9 @@
+ 
+     pub fn pose(&self) -> Option<&Pose> {
+         match self {
+             ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } | ProcessMeasure::AnnularDrill { pose, .. } | ProcessMeasure::ThroughProfile { pose, .. } | ProcessMeasure::PlaceMember { pose, .. } | ProcessMeasure::SpotWeld { pose, .. } | ProcessMeasure::BlindRivet { pose, .. } | ProcessMeasure::TwistDrill { pose, .. } => Some(pose),
+-            ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } => None,
++            ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } => None,
+         }
+     }
+ }
+ 
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs
+@@ -70,8 +70,9 @@
+     BlindRivet,
+     TwistDrill,
+     DadoCut,
+     PlungeGroove,
++    HorizontalBandCrosscut,
+     BandSawCurve,
+ }
+ 
+ /// 🌐️ One catalog-sourced text in every supported language, with no default language: machine, capability and parameter labels, descriptions and rule messages.
+@@ -347,8 +348,10 @@
+     /// 🪚️ Stacked cutter and straight feed-capacity settings.
+     DadoCut { radius:String, width:String, exposure:String, remaining_web:String, travel:String },
+     /// 🪚️ Circular cutter and stopped-feed capacity settings.
+     PlungeGroove { radius:String, kerf:String, depth:String, min_web:String, travel:String },
++    /// 🪚️ Horizontal band, vise, and travel capability bindings.
++    HorizontalBandCrosscut { kerf:String, blade_width:String, throat_depth:String, max_cut_height:String, minimum_clamp_length:String, minimum_offcut_length:String, approach_clearance:String },
+     /// 🔥 Process, ignition mode, nozzle and pass-capacity parameter ids.
+     ThroughProfile { process: ProfileProcess, edge_start: bool, kerf: String, nozzle_diameter: String, standoff: String, max_standoff: String, max_thickness: String, max_length: String },
+     /// 🕳️ Cutter diameter, wall and stroke parameters for an exact declared material.
+     AnnularDrill { diameter: String, wall_thickness: String, stroke_depth: String, required_material: StockMaterial },
+@@ -384,8 +387,9 @@
+             Self::BlindRivet { shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius } => vec![(shank_radius,Length),(body_length,Length),(min_grip,Length),(max_grip,Length),(min_radial_clearance,Length),(max_radial_clearance,Length),(head_radius,Length),(head_height,Length),(upset_radius,Length),(upset_height,Length),(nose_radius,Length),(nose_length,Length),(mandrel_radius,Length)],
+             Self::TwistDrill { radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance, .. } => vec![(radius,Length),(point_angle,Angle),(fluted_depth,Length),(stroke,Length),(bore_depth,Length),(remaining_web,Length),(clearance,Length)],
+             Self::DadoCut { radius,width,exposure,remaining_web,travel } => vec![(radius,Length),(width,Length),(exposure,Length),(remaining_web,Length),(travel,Length)],
+             Self::PlungeGroove { radius,kerf,depth,min_web,travel } => vec![(radius,Length),(kerf,Length),(depth,Length),(min_web,Length),(travel,Length)],
++            Self::HorizontalBandCrosscut { kerf,blade_width,throat_depth,max_cut_height,minimum_clamp_length,minimum_offcut_length,approach_clearance } => vec![(kerf,Length),(blade_width,Length),(throat_depth,Length),(max_cut_height,Length),(minimum_clamp_length,Length),(minimum_offcut_length,Length),(approach_clearance,Length)],
+             Self::ThroughProfile { kerf, nozzle_diameter, standoff, max_standoff, max_thickness, max_length, .. } => vec![(kerf, Length), (nozzle_diameter, Length), (standoff, Length), (max_standoff, Length), (max_thickness, Length), (max_length, Length)],
+             Self::AnnularDrill { diameter, wall_thickness, stroke_depth, .. } => vec![(diameter, Length), (wall_thickness, Length), (stroke_depth, Length)],
+             Self::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height } => vec![(kerf, Length), (blade_width, Length), (minimum_radius, Length), (throat_depth, Length), (max_cut_height, Length)],
+         }
+@@ -406,8 +410,9 @@
+             MeasureRecipe::BlindRivet { .. } => MeasureKind::BlindRivet,
+             MeasureRecipe::TwistDrill { .. } => MeasureKind::TwistDrill,
+             MeasureRecipe::DadoCut { .. } => MeasureKind::DadoCut,
+             MeasureRecipe::PlungeGroove { .. } => MeasureKind::PlungeGroove,
++            MeasureRecipe::HorizontalBandCrosscut { .. } => MeasureKind::HorizontalBandCrosscut,
+             MeasureRecipe::BandSawCurve { .. } => MeasureKind::BandSawCurve,
+             MeasureRecipe::CylinderAttach { .. } | MeasureRecipe::BoxAttach { .. } | MeasureRecipe::SphereAttach { .. } => MeasureKind::Attach,
+         }
+     }
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+@@ -230,9 +230,9 @@
+         }
+         ProcessMeasure::Cut { tool, pose } => solid_for_spec(kernel, tool, pose),
+         ProcessMeasure::Drill { radius, depth, pose } => solid_for_spec(kernel, &WorkingSolid::Cylinder { radius: *radius, height: *depth }, pose),
+         ProcessMeasure::Attach { component, pose } => solid_for_spec(kernel, component, pose),
+-        ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } =>
++        ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } =>
+             Err(BrepError::Operation("operation requires a stock-dependent cutter plan".into())),
+         ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } => Err(BrepError::Operation("operation has no material tool solid".into())),
+     }
+ }
+@@ -554,9 +554,9 @@
+             } else { 0.0 }
+         }
+         ProcessMeasure::Attach { component, .. } => solid_volume(component),
+         ProcessMeasure::DadoCut { width, exposure, feed: [start,end], .. } => width * exposure * (end-start).max(0.0),
+-        ProcessMeasure::MoveMember { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } => 0.0,
++        ProcessMeasure::MoveMember { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } => 0.0,
+     }
+ }
+ 
+ /// ⏱️ The capability's step duration estimate: setup plus the per-cubic-meter rate times the tool volume.
+@@ -691,16 +691,17 @@
+         MeasureRecipe::BlindRivet { shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius } => ProcessMeasure::BlindRivet { lower_input:String::new(),shank_radius:value(shank_radius),body_length:value(body_length),min_grip:value(min_grip),max_grip:value(max_grip),min_radial_clearance:value(min_radial_clearance),max_radial_clearance:value(max_radial_clearance),head_radius:value(head_radius),head_height:value(head_height),upset_radius:value(upset_radius),upset_height:value(upset_height),nose_radius:value(nose_radius),nose_length:value(nose_length),mandrel_radius:value(mandrel_radius),pose:Pose::default() },
+         MeasureRecipe::TwistDrill { radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance,through,required_material } => ProcessMeasure::TwistDrill { radius:value(radius),point_angle:value(point_angle),fluted_depth:value(fluted_depth),stroke:value(stroke),bore_depth:value(bore_depth),remaining_web:value(remaining_web),clearance:value(clearance),through:*through,required_material:*required_material,pose:Pose::default() },
+         MeasureRecipe::DadoCut { radius,width,exposure,remaining_web,travel } => ProcessMeasure::DadoCut { radius:value(radius),width:value(width),exposure:value(exposure),remaining_web:value(remaining_web),travel:value(travel),feed:[0.0,0.0],fence:0.0 },
+         MeasureRecipe::PlungeGroove { radius,kerf,depth,min_web,travel } => ProcessMeasure::PlungeGroove { radius:value(radius),kerf:value(kerf),depth:value(depth),min_web:value(min_web),travel:value(travel),start:[0.0;3],end:[0.0;3] },
++        MeasureRecipe::HorizontalBandCrosscut { kerf,blade_width,throat_depth,max_cut_height,minimum_clamp_length,minimum_offcut_length,approach_clearance } => ProcessMeasure::HorizontalBandCrosscut { kerf:value(kerf),blade_width:value(blade_width),throat_depth:value(throat_depth),max_cut_height:value(max_cut_height),minimum_clamp_length:value(minimum_clamp_length),minimum_offcut_length:value(minimum_offcut_length),approach_clearance:value(approach_clearance),station:0.0 },
+         MeasureRecipe::ThroughProfile { process, edge_start, kerf, nozzle_diameter, standoff, max_standoff, max_thickness, max_length } => ProcessMeasure::ThroughProfile { process: *process, edge_start: *edge_start, kerf: value(kerf), nozzle_diameter: value(nozzle_diameter), standoff: value(standoff), max_standoff: value(max_standoff), max_thickness: value(max_thickness), max_length: value(max_length), path: [[0.0; 2]; 2], pose: Pose::default() },
+         MeasureRecipe::AnnularDrill { diameter, wall_thickness, stroke_depth, required_material } => ProcessMeasure::AnnularDrill { outer_radius: value(diameter) / 2.0, wall_thickness: value(wall_thickness), stroke_depth: value(stroke_depth), required_material: *required_material, pose: Pose::default() },
+         MeasureRecipe::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height } => ProcessMeasure::BandSawCurve { kerf: value(kerf), blade_width: value(blade_width), minimum_radius: value(minimum_radius), throat_depth: value(throat_depth), max_cut_height: value(max_cut_height), path: [[0.0; 2]; 3], pose: Pose::default() },
+     };
+     if let Some(position) = position {
+         let pose = match &mut measure {
+             ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } | ProcessMeasure::AnnularDrill { pose, .. } | ProcessMeasure::ThroughProfile { pose, .. } | ProcessMeasure::PlaceMember { pose, .. } | ProcessMeasure::SpotWeld { pose, .. } | ProcessMeasure::BlindRivet { pose, .. } | ProcessMeasure::TwistDrill { pose, .. } => Some(pose),
+-            ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } => None,
++            ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } => None,
+         };
+         if let Some(pose)=pose {pose.position = position;}
+     }
+     measure
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs
+@@ -79,9 +79,9 @@
+         ProcessMeasure::Cut { tool, .. } => process3d_solid_bytes(tool),
+         ProcessMeasure::Attach { component, .. } => process3d_solid_bytes(component),
+         ProcessMeasure::SpotWeld { lower_input, .. } => process3d_text_bytes(lower_input),
+         ProcessMeasure::BlindRivet { lower_input, .. } => process3d_text_bytes(lower_input),
+-        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } => Ok(0),
++        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } => Ok(0),
+     }
+ }
+ 
+ fn process3d_origin_bytes(origin: Option<&StepOrigin>) -> Result<usize, semio_framework_value::ValueError> {
+@@ -125,8 +125,9 @@
+         MeasureRecipe::BlindRivet { shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius } => return [shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius].iter().try_fold(0usize, |bytes, part| Ok(bytes.saturating_add(process3d_text_bytes(part)?))),
+         MeasureRecipe::TwistDrill { radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance, .. } => [radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance],
+         MeasureRecipe::DadoCut { radius,width,exposure,remaining_web,travel } => [radius,width,exposure,remaining_web,travel,"",""],
+         MeasureRecipe::PlungeGroove { radius,kerf,depth,min_web,travel } => [radius,kerf,depth,min_web,travel,"",""],
++        MeasureRecipe::HorizontalBandCrosscut { kerf,blade_width,throat_depth,max_cut_height,minimum_clamp_length,minimum_offcut_length,approach_clearance } => [kerf,blade_width,throat_depth,max_cut_height,minimum_clamp_length,minimum_offcut_length,approach_clearance],
+         MeasureRecipe::ThroughProfile { kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length,.. } => [kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length,""],
+         MeasureRecipe::AnnularDrill { diameter, wall_thickness, stroke_depth, .. } => [diameter,wall_thickness,stroke_depth,"","","",""],
+         MeasureRecipe::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height } => [kerf, blade_width, minimum_radius, throat_depth, max_cut_height, "", ""],
+         MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => [die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length],
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs
+@@ -42,9 +42,9 @@
+ fn step_tool_solids(steps: &[ProcessStep]) -> impl Iterator<Item = Option<&WorkingSolid>> {
+     steps.iter().map(|step| match &step.measure {
+         ProcessMeasure::Cut { tool, .. } => Some(tool),
+         ProcessMeasure::Attach { component, .. } => Some(component),
+-        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } => None,
++        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } => None,
+     })
+ }
+ 
+ /// 🧬️ The bounded projection of this snapshot's composed child handles (`stockSolid`, `steps`, every
+@@ -115,8 +115,9 @@
+         }
+         ProcessMeasure::DadoCut { radius,width,exposure,remaining_web,travel,feed,fence } => {
+             for (key,value) in [("radius",radius),("width",width),("exposure",exposure),("remainingWeb",remaining_web),("travel",travel)] {params.push(FlowParam {key:key.into(),value:value.to_string()});}for (key,value) in [("feedStart",feed[0]),("feedEnd",feed[1]),("fence",*fence)] {params.push(FlowParam {key:key.into(),value:value.to_string()});}
+         }
++        ProcessMeasure::HorizontalBandCrosscut { kerf,blade_width,throat_depth,max_cut_height,minimum_clamp_length,minimum_offcut_length,approach_clearance,station } => { for (key,value) in [("kerf",kerf),("bladeWidth",blade_width),("throatDepth",throat_depth),("maxCutHeight",max_cut_height),("minimumClampLength",minimum_clamp_length),("minimumOffcutLength",minimum_offcut_length),("approachClearance",approach_clearance),("station",station)] { params.push(FlowParam { key:key.into(),value:value.to_string() }); } }
+         ProcessMeasure::PlungeGroove { radius,kerf,depth,min_web,travel,start,end } => {
+             for (key,value) in [("radius",radius),("kerf",kerf),("depth",depth),("minWeb",min_web),("travel",travel)] {params.push(FlowParam {key:key.into(),value:value.to_string()});}for (key,value) in [("startX",start[0]),("startY",start[1]),("startZ",start[2]),("endX",end[0]),("endY",end[1]),("endZ",end[2])] {params.push(FlowParam {key:key.into(),value:value.to_string()});}
+         }
+         ProcessMeasure::MoveMember { offset } => { for (key,value) in [("offsetX",offset[0]),("offsetY",offset[1]),("offsetZ",offset[2])] {params.push(FlowParam {key:key.into(),value:value.to_string()});} }
+@@ -218,8 +219,9 @@
+             let point_angle=required_positive("pointAngle")?;if point_angle>=std::f64::consts::PI {return Err("invalid point angle".into());}
+             ProcessMeasure::TwistDrill {radius:required_positive("radius")?,point_angle,fluted_depth:required_positive("flutedDepth")?,stroke:required_positive("stroke")?,bore_depth:required_positive("boreDepth")?,remaining_web:required_positive("remainingWeb")?,clearance:required_positive("clearance")?,through,required_material,pose:Pose {position:[required_finite("posePositionX")?,required_finite("posePositionY")?,required_finite("posePositionZ")?],axis:[required_finite("poseAxisX")?,required_finite("poseAxisY")?,required_finite("poseAxisZ")?],angle:required_finite("poseAngle")?} }
+         }
+         "dadoCut" => {if node.params.iter().any(|p|p.key.starts_with("pose")) {return Err("dado has no pose".into());}let feed=[required_finite("feedStart")?,required_finite("feedEnd")?];if feed[0]>=feed[1] {return Err("invalid dado feed".into());}ProcessMeasure::DadoCut {radius:required_positive("radius")?,width:required_positive("width")?,exposure:required_positive("exposure")?,remaining_web:required_positive("remainingWeb")?,travel:required_positive("travel")?,feed,fence:required_finite("fence")?} }
++        "horizontalBandCrosscut" => { if node.params.iter().any(|p|p.key.starts_with("pose")) { return Err("crosscut has no pose".into()); } ProcessMeasure::HorizontalBandCrosscut { kerf:required_positive("kerf")?,blade_width:required_positive("bladeWidth")?,throat_depth:required_positive("throatDepth")?,max_cut_height:required_positive("maxCutHeight")?,minimum_clamp_length:required_positive("minimumClampLength")?,minimum_offcut_length:required_positive("minimumOffcutLength")?,approach_clearance:required_positive("approachClearance")?,station:required_finite("station")? } }
+         "plungeGroove" => {if node.params.iter().any(|p|p.key.starts_with("pose")) {return Err("groove has no pose".into());}ProcessMeasure::PlungeGroove {radius:required_positive("radius")?,kerf:required_positive("kerf")?,depth:required_positive("depth")?,min_web:required_positive("minWeb")?,travel:required_positive("travel")?,start:[required_finite("startX")?,required_finite("startY")?,required_finite("startZ")?],end:[required_finite("endX")?,required_finite("endY")?,required_finite("endZ")?]} }
+         "moveMember" => { if node.params.iter().any(|p| p.key.starts_with("pose")) {return Err("move member has no pose".into());} ProcessMeasure::MoveMember {offset:[required_finite("offsetX")?,required_finite("offsetY")?,required_finite("offsetZ")?]} }
+         "placeMember" => {
+             let materials:Vec<_>=node.params.iter().filter(|p|p.key=="material").collect();
+@@ -330,9 +332,9 @@
+     for step in &scene.steps {
+         let solid = match &step.measure {
+             ProcessMeasure::Cut { tool, .. } => Some(tool),
+             ProcessMeasure::Attach { component, .. } => Some(component),
+-            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } => None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } => None,
+         };
+         if let Some(solid) = solid {
+             let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);
+             tool_child_ids.insert(step.id.clone(), handle.child_id.clone());

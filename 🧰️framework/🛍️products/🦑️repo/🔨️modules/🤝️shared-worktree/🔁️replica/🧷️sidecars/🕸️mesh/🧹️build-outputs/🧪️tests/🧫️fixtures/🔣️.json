@@ -1,0 +1,279 @@
+{
+ "description": "EN: Language-agnostic vectors of the build-output collector: a tree of files with sizes and ages, the root .gitignore, what git tracks, and what a process holds; every implementation must answer exactly the expected rows for the removal pass and the dry run. DE: Sprachunabhängige Vektoren des Build-Ausgaben-Sammlers.",
+ "policy": {
+  "ageHours": 12,
+  "logBytes": 1000
+ },
+ "gitignore": "dist\ncargo-artifacts-*\npkg/\n.lake/\n*.log\n*.log.*\n🗑️generated\n.🧬semio/🌐hub/\n!shared/dist\n",
+ "files": [
+  {
+   "path": "Cargo.toml",
+   "bytes": 10,
+   "ageHours": 100
+  },
+  {
+   "path": "crate/📦️packages/🦀️rust/dist/a.wasm",
+   "bytes": 5000,
+   "ageHours": 48
+  },
+  {
+   "path": "crate/📦️packages/🦀️rust/dist/build/b.rlib",
+   "bytes": 3000,
+   "ageHours": 48
+  },
+  {
+   "path": "fresh/dist/new.wasm",
+   "bytes": 2000,
+   "ageHours": 1
+  },
+  {
+   "path": "mixed/cargo-artifacts-1/old.rlib",
+   "bytes": 4000,
+   "ageHours": 30
+  },
+  {
+   "path": "mixed/cargo-artifacts-1/deps/new.rlib",
+   "bytes": 100,
+   "ageHours": 2
+  },
+  {
+   "path": "wasm/Cargo.toml",
+   "bytes": 10,
+   "ageHours": 100
+  },
+  {
+   "path": "wasm/pkg/x_bg.wasm",
+   "bytes": 6000,
+   "ageHours": 20
+  },
+  {
+   "path": "web/pkg/x.js",
+   "bytes": 700,
+   "ageHours": 99
+  },
+  {
+   "path": "lean/.lake/build/x.olean",
+   "bytes": 2500,
+   "ageHours": 40
+  },
+  {
+   "path": "tracked/dist/t.txt",
+   "bytes": 300,
+   "ageHours": 90
+  },
+  {
+   "path": "shared/dist/s.txt",
+   "bytes": 300,
+   "ageHours": 90
+  },
+  {
+   "path": "held/dist/h.wasm",
+   "bytes": 1200,
+   "ageHours": 60
+  },
+  {
+   "path": "node_modules/dep/dist/d.js",
+   "bytes": 900,
+   "ageHours": 200
+  },
+  {
+   "path": ".🧬semio/🌐hub/site/site-build.log",
+   "bytes": 5000,
+   "ageHours": 70
+  },
+  {
+   "path": ".🧬semio/🌐hub/site/young.log",
+   "bytes": 5000,
+   "ageHours": 1
+  },
+  {
+   "path": ".🧬semio/🌐hub/site/small.log",
+   "bytes": 500,
+   "ageHours": 70
+  },
+  {
+   "path": "src/data.jsonl",
+   "bytes": 5000,
+   "ageHours": 70
+  },
+  {
+   "path": "ticket/🗑️generated/out.txt",
+   "bytes": 4000,
+   "ageHours": 70
+  },
+  {
+   "path": "ticket/🗑️generated/small.txt",
+   "bytes": 10,
+   "ageHours": 70
+  }
+ ],
+ "tracked": [
+  "tracked/dist/t.txt"
+ ],
+ "held": {
+  "held/dist": [
+   4242
+  ]
+ },
+ "scenarios": [
+  {
+   "name": "removal pass",
+   "dryRun": false,
+   "expected": {
+    "discovered": [
+     "crate/📦️packages/🦀️rust/dist",
+     ".🧬semio/🌐hub/site/site-build.log",
+     ".🧬semio/🌐hub/site/young.log",
+     "fresh/dist",
+     "held/dist",
+     "lean/.lake/build",
+     "mixed/cargo-artifacts-1",
+     "shared/dist",
+     "src/data.jsonl",
+     "ticket/🗑️generated/out.txt",
+     "tracked/dist",
+     "wasm/pkg"
+    ],
+    "excluded": [
+     {
+      "rel": "shared/dist",
+      "reason": "replicated"
+     },
+     {
+      "rel": "src/data.jsonl",
+      "reason": "replicated"
+     },
+     {
+      "rel": "tracked/dist",
+      "reason": "tracked"
+     }
+    ],
+    "rows": [
+     {
+      "rel": "crate/📦️packages/🦀️rust/dist",
+      "state": "removed",
+      "minBytes": 8000,
+      "minFiles": 2
+     },
+     {
+      "rel": ".🧬semio/🌐hub/site/site-build.log",
+      "state": "removed",
+      "minBytes": 5000,
+      "minFiles": 1
+     },
+     {
+      "rel": "ticket/🗑️generated/out.txt",
+      "state": "removed",
+      "minBytes": 4000,
+      "minFiles": 1
+     },
+     {
+      "rel": "lean/.lake/build",
+      "state": "removed",
+      "minBytes": 2500,
+      "minFiles": 1
+     },
+     {
+      "rel": "wasm/pkg",
+      "state": "removed",
+      "minBytes": 6000,
+      "minFiles": 1
+     },
+     {
+      "rel": "held/dist",
+      "state": "kept",
+      "reason": "held",
+      "holders": [
+       4242
+      ],
+      "minBytes": 1200
+     },
+     {
+      "rel": "mixed/cargo-artifacts-1",
+      "state": "kept",
+      "reason": "young",
+      "minBytes": 4100
+     },
+     {
+      "rel": "fresh/dist",
+      "state": "kept",
+      "reason": "young",
+      "minBytes": 2000
+     },
+     {
+      "rel": ".🧬semio/🌐hub/site/young.log",
+      "state": "kept",
+      "reason": "young",
+      "minBytes": 5000
+     }
+    ],
+    "survivors": [
+     "Cargo.toml",
+     "fresh/dist/new.wasm",
+     "mixed/cargo-artifacts-1/old.rlib",
+     "held/dist/h.wasm",
+     "tracked/dist/t.txt",
+     "shared/dist/s.txt",
+     "src/data.jsonl",
+     "web/pkg/x.js",
+     "node_modules/dep/dist/d.js",
+     ".🧬semio/🌐hub/site/small.log",
+     "ticket/🗑️generated/small.txt",
+     ".🧬semio/🌐hub/site/young.log"
+    ],
+    "gone": [
+     "crate/📦️packages/🦀️rust/dist",
+     ".🧬semio/🌐hub/site/site-build.log",
+     "ticket/🗑️generated/out.txt",
+     "lean/.lake/build",
+     "wasm/pkg"
+    ]
+   }
+  },
+  {
+   "name": "dry run lists the same rows and removes nothing",
+   "dryRun": true,
+   "expected": {
+    "states": {
+     "crate/📦️packages/🦀️rust/dist": "would-remove",
+     ".🧬semio/🌐hub/site/site-build.log": "would-remove",
+     "ticket/🗑️generated/out.txt": "would-remove",
+     "lean/.lake/build": "would-remove",
+     "wasm/pkg": "would-remove",
+     "held/dist": "kept"
+    },
+    "gone": []
+   }
+  },
+  {
+   "name": "a machine that cannot tell holders keeps everything",
+   "holders": null,
+   "dryRun": false,
+   "expected": {
+    "reasons": {
+     "crate/📦️packages/🦀️rust/dist": "holders-unknown"
+    },
+    "gone": []
+   }
+  },
+  {
+   "name": "live grants are no reason to keep an output",
+   "dryRun": false,
+   "expected": {
+    "states": {
+     "crate/📦️packages/🦀️rust/dist": "removed"
+    },
+    "gone": [
+     "crate/📦️packages/🦀️rust/dist",
+     "wasm/pkg"
+    ]
+   },
+   "note": "EN: a build holds a grant almost always; only the age and the holders protect. DE: Ein Build hält fast immer eine Zusage; nur Alter und Halter schützen."
+  }
+ ],
+ "unverified": {
+  "description": "EN: when git cannot say what is ignored or tracked nothing is eligible. DE: Wenn git nicht sagt, was ignoriert oder versioniert ist, ist nichts zulässig.",
+  "ignored": null,
+  "expectedRows": []
+ }
+}

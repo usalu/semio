@@ -1,3 +1,4 @@
+import{renderMessageV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {appendFile,chmod,copyFile,lstat,mkdir,readFile,rename,rm} from "node:fs/promises";
@@ -19,9 +20,7 @@ const segmentsRead=3,historyMs=6*3_600_000;
 
 /** 💬️ Renders one quarantine message in one language. */
 export function quarantineTextV1(language:"en"|"de",key:string,variables:Readonly<Record<string,string|number>>={}):string{
- const message=(texts.messages as Readonly<Record<string,Readonly<Record<"en"|"de",string>>>>)[key];
- if(message===undefined)throw Error(`Declared quarantine message required: ${key}`);
- return message[language].replace(/\{([a-z0-9]+)\}/gu,(_,name:string)=>{const value=variables[name];if(value===undefined)throw Error(`Quarantine message variable missing: ${name}`);return String(value);});
+ return renderMessageV1((texts.messages as Readonly<Record<string,Readonly<Record<"en"|"de",string>>>>),key,language,variables);
 }
 
 /** 🧬️ The content of every path in the Git HEAD of the worktree as the hash the store uses, read on demand. */

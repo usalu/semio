@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "initially absent",
+      "layout": [],
+      "state": "absent",
+      "publication": "none",
+      "age": null
+    },
+    {
+      "name": "unopened root",
+      "layout": [
+        "m/"
+      ],
+      "state": "absent",
+      "publication": "none",
+      "age": null
+    },
+    {
+      "name": "directory partition",
+      "layout": [
+        "fixed.dir",
+        "m/"
+      ],
+      "state": "directory",
+      "publication": "none",
+      "age": null
+    },
+    {
+      "name": "anchor instead is directory",
+      "layout": [
+        "fixed.dir/",
+        "m/"
+      ],
+      "state": "absent",
+      "publication": "none",
+      "age": null
+    },
+    {
+      "name": "data root instead is file",
+      "layout": [
+        "fixed.dir",
+        "m"
+      ],
+      "state": "absent",
+      "publication": "none",
+      "age": null
+    },
+    {
+      "name": "swap in progress",
+      "layout": [
+        "fixed.dir",
+        "swap.json"
+      ],
+      "state": "absent",
+      "publication": "intent",
+      "age": 11
+    },
+    {
+      "name": "publication awaiting receipt",
+      "layout": [
+        "fixed.dir",
+        "m/",
+        ".publication/receipt.json"
+      ],
+      "state": "directory",
+      "publication": "receipt",
+      "age": 11
+    },
+    {
+      "name": "intent wins",
+      "layout": [
+        "fixed.dir",
+        "m/",
+        ".publication/receipt.json",
+        ".publication/intent.json"
+      ],
+      "state": "directory",
+      "publication": "intent",
+      "age": 11
+    },
+    {
+      "name": "directories are never marker files",
+      "layout": [
+        "fixed.dir",
+        "m/",
+        "swap.json/",
+        ".publication/intent.json/"
+      ],
+      "state": "directory",
+      "publication": "none",
+      "age": null
+    },
+      {
+      "name": "published receipt without declared backing",
+      "layout": [
+        "image.json",
+        "fixed.dmg",
+        "m/"
+      ],
+      "state": "published-backing-missing",
+      "publication": "none",
+      "age": null
+    },
+    {
+      "name": "backing path exists but has the wrong file type",
+      "layout": [
+        "image.json",
+        "fixed.dir/",
+        "m/"
+      ],
+      "state": "absent",
+      "publication": "none",
+      "age": null
+    },
+    {
+      "name": "published receipt with valid directory backing",
+      "layout": [
+        "image.json",
+        "fixed.dir",
+        "m/"
+      ],
+      "state": "directory",
+      "publication": "none",
+      "age": null
+    }
+  ],
+  "volumeCases": [
+    { "partition": 3, "anchor": 3, "root": 3, "matches": true },
+    { "partition": 3, "anchor": 9, "root": 3, "matches": false },
+    { "partition": 3, "anchor": 3, "root": 9, "matches": false },
+    { "partition": 3, "anchor": 9, "root": 9, "matches": false },
+    { "partition": 3, "anchor": 9, "root": 7, "matches": false },
+    { "partition": 0, "anchor": 0, "root": 0, "matches": true },
+    { "partition": 4294967299, "anchor": 3, "root": 4294967299, "matches": false }
+  ]
+}

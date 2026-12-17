@@ -1,0 +1,26 @@
+{
+  "seed": 3862353319,
+  "swatch": 192,
+  "nearOriginSwatch": [96, 96],
+  "color": [
+    22,
+    211,
+    167
+  ],
+  "tolerance": 8,
+  "minimumPixels": 100,
+  "pageBytes": 32768,
+  "pages": 128,
+  "maximumFileBytes": 8388608,
+  "diagnosticWidths": [384, 640, 800],
+  "formats": {
+    "png": {
+      "width": 960,
+      "height": 960
+    },
+    "jpeg": {
+      "width": 1600,
+      "height": 1600
+    }
+  }
+}

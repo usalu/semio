@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-norm-vdi3805-inferences-sheet-checks"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "VDI 3805 inferences: per-product sheet checks"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-s-artifact-norm-vdi3805-checks = { workspace = true }
+semio-s-artifact-norm-vdi3805-model = { workspace = true }
+semio-s-plugin-norm-compliance = { workspace = true }
+semio-s-artifact-norm-vdi3805-inferences-check-evidence = { workspace = true }

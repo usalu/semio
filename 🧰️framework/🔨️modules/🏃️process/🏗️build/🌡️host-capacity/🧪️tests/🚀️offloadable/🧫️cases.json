@@ -1,0 +1,6 @@
+{"minimumMegabytes":6443,"floorMegabytes":2112,"headOfLineMilliseconds":60000,"cases":[
+{"name":"offloadable, just queued, spare above the floor","offloadable":true,"waited":1000,"available":6000},
+{"name":"not offloadable, just queued","offloadable":false,"waited":1000,"available":6000},
+{"name":"not offloadable after the head-of-line wait","offloadable":false,"waited":61000,"available":6000},
+{"name":"offloadable but the host cannot give even the floor","offloadable":true,"waited":1000,"available":900}
+]}

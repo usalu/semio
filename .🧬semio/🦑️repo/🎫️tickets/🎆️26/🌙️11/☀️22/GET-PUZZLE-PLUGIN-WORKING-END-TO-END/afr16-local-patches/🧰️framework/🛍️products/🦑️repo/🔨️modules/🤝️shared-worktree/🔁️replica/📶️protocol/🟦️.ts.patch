@@ -1,0 +1,23 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📶️protocol/🟦️.ts
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📶️protocol/🟦️.ts
+@@ -1,18 +1,8 @@
+ import {mkdir,readdir,readFile,rename,stat,writeFile} from "node:fs/promises";
+ import {join} from "node:path";
+ 
+-/** 📶️ The journal protocol this code reads: 1 is the event shape without `kind`, 2 reads `kind` on puts and deletes, 3 reads the republish marker `reassert` of a put, 4 reads the change set mark `set` of an event. */
+-export const REPLICA_PROTOCOL_V1=4;
+-
+-/** 🧳️ Whether publishers may mark events with a change set now: only when the whole live fleet advertises protocol 4 (readers of 3 would refuse the line). */
+-export async function fleetReadsSetsV1(storeRoot:string,own:string,now:number=Date.now()):Promise<boolean>{
+- return await answerV1(storeRoot,own,now)>=4;
+-}
+-
+-/** 🧳️ The last answer of `fleetReadsSetsV1` without waiting (false until one was asked). */
+-export function fleetReadsSetsCachedV1(storeRoot:string,own:string):boolean{
+- return (answers.get(`${storeRoot}\0${own}`)?.protocol??0)>=4;
+-}
++/** 📶️ The journal protocol this code reads: 1 is the event shape without `kind`, 2 reads `kind` on puts and deletes, 3 reads the republish marker `reassert` of a put. */
++export const REPLICA_PROTOCOL_V1=3;
+ 
+ /** ⏳️ An origin whose attestation is older than this no longer holds the fleet back. */
+ export const PROTOCOL_LIVE_MILLISECONDS_V1=7*24*3600*1000;

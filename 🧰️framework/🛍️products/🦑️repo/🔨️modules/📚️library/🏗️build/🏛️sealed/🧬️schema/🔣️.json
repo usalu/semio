@@ -177,7 +177,9 @@
         "freshMilliseconds",
         "promoteAfterMilliseconds",
         "refuseAfterMilliseconds",
-        "refreshDebounceMilliseconds"
+        "refreshDebounceMilliseconds",
+        "refreshClass",
+        "idleResidentMaximumMegabytes"
       ],
       "properties": {
         "freshMilliseconds": {
@@ -195,6 +197,14 @@
         "refreshDebounceMilliseconds": {
           "type": "integer",
           "minimum": 0
+        },
+        "idleResidentMaximumMegabytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "refreshClass": {
+          "description": "🎫️ The capacity class of the background refresh: `batch` is admitted on a loaded 16 GB host, `speculative` waited for idle capacity and was cancelled after the debounce.",
+          "enum": ["interactive", "batch", "speculative"]
         }
       }
     },
@@ -253,7 +263,9 @@
             "operations",
             "maximumMilliseconds",
             "restageAttempts",
-            "stageParallel"
+            "stageParallel",
+            "stageMegabytes",
+            "stageCoreShare"
           ],
           "properties": {
             "operations": {
@@ -275,6 +287,8 @@
               "minimum": 0,
               "maximum": 8
             },
+            "stageMegabytes": {"type": "integer", "minimum": 1},
+            "stageCoreShare": {"type": "integer", "minimum": 1},
             "stageParallel": {
               "description": "⚡️ How many entries of one verified promotion are staged (captured, parsed, booted) at the same time, further bounded by the cores and the free memory of the host; 1 stages them one after another.",
               "type": "integer",
@@ -469,6 +483,7 @@
         "rolledBackTestsNotRun",
         "blocked",
         "blockedRow",
+        "heldBack",
         "blockedMore",
         "none",
         "promoting",
@@ -596,6 +611,9 @@
           "$ref": "#/definitions/Text"
         },
         "blockedRow": {
+          "$ref": "#/definitions/Text"
+        },
+        "heldBack": {
           "$ref": "#/definitions/Text"
         },
         "blockedMore": {

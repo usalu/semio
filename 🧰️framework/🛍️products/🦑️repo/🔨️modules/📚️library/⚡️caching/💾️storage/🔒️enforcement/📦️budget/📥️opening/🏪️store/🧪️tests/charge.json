@@ -1,0 +1,239 @@
+{
+  "cases": [
+    {
+      "name": "exact committed charge",
+      "receipt": {
+        "version": 1,
+        "owner": "repository:products-store",
+        "bytes": 4293918720,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "repository:products-store",
+          "bytes": 4293918720,
+          "kind": "artifact-publication",
+          "phase": "committed"
+        }
+      ],
+      "expectedBytes": 4293918720,
+      "accepted": true
+    },
+    {
+      "name": "malformed allocation digest",
+      "receipt": {
+        "version": 1,
+        "owner": "repository:products-store",
+        "bytes": 4293918720,
+        "allocation": "invalid"
+      },
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "repository:products-store",
+          "bytes": 4293918720,
+          "kind": "artifact-publication",
+          "phase": "committed"
+        }
+      ],
+      "expectedBytes": 4293918720,
+      "accepted": false
+    },
+    {
+      "name": "extra charge field",
+      "receipt": {
+        "version": 1,
+        "owner": "repository:products-store",
+        "bytes": 4293918720,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "unexpected": true
+      },
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "repository:products-store",
+          "bytes": 4293918720,
+          "kind": "artifact-publication",
+          "phase": "committed"
+        }
+      ],
+      "expectedBytes": 4293918720,
+      "accepted": false
+    },
+    {
+      "name": "foreign receipt owner",
+      "receipt": {
+        "version": 1,
+        "owner": "repository:rust-store",
+        "bytes": 4293918720,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "repository:products-store",
+          "bytes": 4293918720,
+          "kind": "artifact-publication",
+          "phase": "committed"
+        }
+      ],
+      "expectedBytes": 4293918720,
+      "accepted": false
+    },
+    {
+      "name": "uncommitted owner",
+      "receipt": {
+        "version": 1,
+        "owner": "repository:products-store",
+        "bytes": 4293918720,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "repository:products-store",
+          "bytes": 4293918720,
+          "kind": "artifact-publication",
+          "phase": "reserved"
+        }
+      ],
+      "expectedBytes": 4293918720,
+      "accepted": false
+    },
+    {
+      "name": "another allocation target",
+      "receipt": {
+        "version": 1,
+        "owner": "repository:products-store",
+        "bytes": 4293918720,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "allocations": [
+        {
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "owner": "repository:products-store",
+          "bytes": 4293918720,
+          "kind": "artifact-publication",
+          "phase": "committed"
+        }
+      ],
+      "expectedBytes": 4293918720,
+      "accepted": false
+    },
+    {
+      "name": "ambiguous owner",
+      "receipt": {
+        "version": 1,
+        "owner": "repository:products-store",
+        "bytes": 4293918720,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "repository:products-store",
+          "bytes": 4293918720,
+          "kind": "artifact-publication",
+          "phase": "committed"
+        },
+        {
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "owner": "repository:products-store",
+          "bytes": 4293918720,
+          "kind": "artifact-publication",
+          "phase": "committed"
+        }
+      ],
+      "expectedBytes": 4293918720,
+      "accepted": false
+    },
+    {
+      "name": "receipt and journal bytes disagree",
+      "receipt": {
+        "version": 1,
+        "owner": "repository:products-store",
+        "bytes": 4293918720,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "repository:products-store",
+          "bytes": 4292870144,
+          "kind": "artifact-publication",
+          "phase": "committed"
+        }
+      ],
+      "expectedBytes": 4293918720,
+      "accepted": false
+    },
+    {
+      "name": "consistent charge below the current Products policy",
+      "receipt": {
+        "version": 1,
+        "owner": "repository:products-store",
+        "bytes": 4292870144,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "repository:products-store",
+          "bytes": 4292870144,
+          "kind": "artifact-publication",
+          "phase": "committed"
+        }
+      ],
+      "expectedBytes": 4293918720,
+      "accepted": false
+    },
+    {
+      "name": "transfer retains a consistent lower quoted charge",
+      "receipt": {
+        "version": 1,
+        "owner": "repository:products-store",
+        "bytes": 4292870144,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "repository:products-store",
+          "bytes": 4292870144,
+          "kind": "artifact-publication",
+          "phase": "committed"
+        }
+      ],
+      "expectedBytes": null,
+      "accepted": true
+    },
+    {
+      "name": "separate State row does not discount Products",
+      "receipt": {
+        "version": 1,
+        "owner": "repository:products-store",
+        "bytes": 4293918720,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "repository:products-store",
+          "bytes": 4293918720,
+          "kind": "artifact-publication",
+          "phase": "committed"
+        },
+        {
+          "id": "cccccccccccccccccccccccccccccccc",
+          "owner": "repository:state",
+          "bytes": 1075838976,
+          "kind": "persistent-state",
+          "phase": "committed"
+        }
+      ],
+      "expectedBytes": 4293918720,
+      "accepted": true
+    }
+  ]
+}

@@ -272,6 +272,40 @@
           "simplified": {"en": "3 intake strips and 5 outlet fins.", "de": "3 Einlassstege und 5 Auslasslamellen."},
           "omitted": {"en": "Individual coil fins are omitted.", "de": "Einzelne Registerlamellen entfallen."}
         }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "geometry": {
+          "elevation": [
+            {"id": "wrap", "bone": "unit", "role": "body", "z": 1.1, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.002, "kind": "poly", "points": [[0.0, 0.014], [0.065, 0.0], [0.136, 0.032], [0.194, 0.093], [0.21, 0.171], [0.2, 0.246], [0.137, 0.29], [0.0, 0.28]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.395, "z1": 0.395}},
+            {"id": "end-left", "bone": "unit", "role": "body", "z": 1.13, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.002, "kind": "poly", "points": [[0.004, 0.02], [0.055, 0.007], [0.154, 0.046], [0.203, 0.111], [0.205, 0.218], [0.181, 0.267], [0.132, 0.285], [0.008, 0.279]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.425, "z1": -0.395}},
+            {"id": "end-right", "bone": "unit", "role": "body", "z": 1.13, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.002, "kind": "poly", "points": [[0.004, 0.02], [0.055, 0.007], [0.154, 0.046], [0.203, 0.111], [0.205, 0.218], [0.181, 0.267], [0.132, 0.285], [0.008, 0.279]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.395, "z1": 0.425}},
+            {"id": "outlet", "bone": "unit", "role": "body", "z": 1.16, "filled": true, "tone": 0.1, "swatch": "brown-black", "penMm": 0.002, "kind": "poly", "points": [[0.1, 0.019], [0.116, 0.018], [0.174, 0.06], [0.163, 0.066]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.375, "z1": 0.375}},
+            {"id": "discharge-flap", "bone": "vane", "role": "body", "z": 1.22, "filled": true, "tone": 0.5, "swatch": "burnt-orange-flat", "penMm": 0.002, "kind": "poly", "points": [[-0.0057, -0.0013], [0.0052, -0.0055], [0.0477, -0.0086], [0.0799, -0.0035], [0.0732, 0.0029], [0.0324, 0.0029]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.392, "z1": 0.392}}
+          ],
+          "front": [
+            {"id": "wrap", "bone": "unit", "role": "body", "z": 1.1, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.002, "kind": "poly", "points": [[0.0, 0.014], [0.065, 0.0], [0.136, 0.032], [0.194, 0.093], [0.21, 0.171], [0.2, 0.246], [0.137, 0.29], [0.0, 0.28]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.395, "z1": 0.395}},
+            {"id": "end-left", "bone": "unit", "role": "body", "z": 1.13, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.002, "kind": "poly", "points": [[0.004, 0.02], [0.055, 0.007], [0.154, 0.046], [0.203, 0.111], [0.205, 0.218], [0.181, 0.267], [0.132, 0.285], [0.008, 0.279]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.425, "z1": -0.395}},
+            {"id": "end-right", "bone": "unit", "role": "body", "z": 1.13, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.002, "kind": "poly", "points": [[0.004, 0.02], [0.055, 0.007], [0.154, 0.046], [0.203, 0.111], [0.205, 0.218], [0.181, 0.267], [0.132, 0.285], [0.008, 0.279]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.395, "z1": 0.425}},
+            {"id": "outlet", "bone": "unit", "role": "body", "z": 1.16, "filled": true, "tone": 0.1, "swatch": "brown-black", "penMm": 0.002, "kind": "poly", "points": [[0.1, 0.019], [0.116, 0.018], [0.174, 0.06], [0.163, 0.066]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.375, "z1": 0.375}},
+            {"id": "discharge-flap", "bone": "vane", "role": "body", "z": 1.22, "filled": true, "tone": 0.5, "swatch": "burnt-orange-flat", "penMm": 0.002, "kind": "poly", "points": [[-0.0057, -0.0013], [0.0052, -0.0055], [0.0477, -0.0086], [0.0799, -0.0035], [0.0732, 0.0029], [0.0324, 0.0029]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.392, "z1": 0.392}}
+          ],
+          "plan": [
+            {"id": "wrap", "bone": "unit", "role": "body", "z": 1.1, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.002, "kind": "poly", "points": [[0.0, 0.014], [0.065, 0.0], [0.136, 0.032], [0.194, 0.093], [0.21, 0.171], [0.2, 0.246], [0.137, 0.29], [0.0, 0.28]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.395, "z1": 0.395}},
+            {"id": "end-left", "bone": "unit", "role": "body", "z": 1.13, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.002, "kind": "poly", "points": [[0.004, 0.02], [0.055, 0.007], [0.154, 0.046], [0.203, 0.111], [0.205, 0.218], [0.181, 0.267], [0.132, 0.285], [0.008, 0.279]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.425, "z1": -0.395}},
+            {"id": "end-right", "bone": "unit", "role": "body", "z": 1.13, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.002, "kind": "poly", "points": [[0.004, 0.02], [0.055, 0.007], [0.154, 0.046], [0.203, 0.111], [0.205, 0.218], [0.181, 0.267], [0.132, 0.285], [0.008, 0.279]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.395, "z1": 0.425}},
+            {"id": "outlet", "bone": "unit", "role": "body", "z": 1.16, "filled": true, "tone": 0.1, "swatch": "brown-black", "penMm": 0.002, "kind": "poly", "points": [[0.1, 0.019], [0.116, 0.018], [0.174, 0.06], [0.163, 0.066]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.375, "z1": 0.375}},
+            {"id": "discharge-flap", "bone": "vane", "role": "body", "z": 1.22, "filled": true, "tone": 0.5, "swatch": "burnt-orange-flat", "penMm": 0.002, "kind": "poly", "points": [[-0.0057, -0.0013], [0.0052, -0.0055], [0.0477, -0.0086], [0.0799, -0.0035], [0.0732, 0.0029], [0.0324, 0.0029]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.392, "z1": 0.392}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A cut-out: a cream bar between two mustard ends with a dark mouth and an orange flap under its belly.", "de": "Ein Scherenschnitt: ein cremefarbener Balken zwischen zwei senfgelben Enden mit dunklem Maul und oranger Klappe unter dem Bauch."},
+          "proportions": {"en": "Wrap cut in eight straight cuts, ends 30 mm thick, flap 86 mm deep and 8 mm thick at its true size.", "de": "Mantel in acht geraden Schnitten, Enden 30 mm dick, Klappe 86 mm tief und 8 mm dick in wahrer Größe."},
+          "simplified": {"en": "Fascia into the wrap: five shapes, three inks besides cream.", "de": "Blende in den Mantel: fünf Formen, drei Farben neben Creme."},
+          "omitted": {"en": "Intake mat with its strips and ribs, the guide fins and the teal temperature display.", "de": "Ansaugmatte mit ihren Streifen und Rippen, die Leitfinnen und die petrolfarbene Temperaturanzeige."}
+        }
       }
     },
     "volumes": {

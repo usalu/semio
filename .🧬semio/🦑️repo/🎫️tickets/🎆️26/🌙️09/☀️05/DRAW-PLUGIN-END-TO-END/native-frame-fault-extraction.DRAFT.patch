@@ -1,0 +1,117 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs
+@@ -40,49 +40,7 @@
+         semio_framework_value::FromValue::from_value(value).map_err(|error| error.to_string())
+     }
+ 
+-    fn app_frame_fault_summary(fault: &[u8]) -> String {
+-        let decoded = pack_rt::decode_wire_value(fault).ok().and_then(|value| <semio_framework::Fault as semio_framework_value::FromValue>::from_value(value).ok());
+-        match decoded {
+-            Some(fault) => format!("{}: {}", fault.code.0, fault.message),
+-            None => String::from_utf8_lossy(fault).into_owned(),
+-        }
+-    }
+-
+-    /// 🧾 Formats an `AppFrame::Error`'s trailing `report` (a packed `protocol::DispatchReport`,
+-    /// present whenever `fault.code == "app.command.rejected"` — contract-freeze.md §C8/C9) into a short
+-    /// `code: message [target]` list, mirroring `framework/products/os/modules/run/component.rs`'s
+-    /// own `dispatch_report_summary`. Empty for a pre-CHANNEL_VERSION-11 peer or a rejection whose
+-    /// report genuinely carries no messages.
+-    fn dispatch_report_summary(report: &[u8]) -> String {
+-        if report.is_empty() {
+-            return String::new();
+-        }
+-        let Ok(value) = pack_rt::decode_wire_value(report) else { return String::new() };
+-        let Ok(decoded) = <protocol::DispatchReport as semio_framework_value::FromValue>::from_value(value) else { return String::new() };
+-        decoded
+-            .messages
+-            .iter()
+-            .map(|message| if message.target.is_empty() { format!("{}: {}", message.code.0, message.message) } else { format!("{}: {} [{}]", message.code.0, message.message, message.target.join("/")) })
+-            .collect::<Vec<_>>()
+-            .join("; ")
+-    }
+-
+-    /// 🧯️ An `AppFrame::Error` as a [`ProgramFault`]: the decoded guest fault beside its full message.
+-    fn app_frame_program_fault(fault: &[u8], report: &[u8]) -> ProgramFault {
+-        let decoded = pack_rt::decode_wire_value(fault).ok().and_then(|value| <semio_framework::Fault as semio_framework_value::FromValue>::from_value(value).ok());
+-        ProgramFault { fault: decoded, text: app_frame_error_message(fault, report), frame: None,#[cfg(not(target_arch = "wasm32"))] kernel:None,#[cfg(not(target_arch = "wasm32"))] actor_call:None,#[cfg(not(target_arch = "wasm32"))] create_app_source:None }
+-    }
+-
+-    /// 🧾 An `AppFrame::Error`'s full message: the generic fault summary, plus — whenever `report`
+-    /// carries real `mutation.*` messages — `` — code: text [target]; ...`` appended.
+-    pub(super) fn app_frame_error_message(fault: &[u8], report: &[u8]) -> String {
+-        let mut message = app_frame_fault_summary(fault);
+-        let summary = dispatch_report_summary(report);
+-        if !summary.is_empty() {
+-            message.push_str(&format!(" — {summary}"));
+-        }
+-        message
+-    }
++    pub(super) use semio_renderer_wgpu_kernel_pool::{app_frame_error_message, app_frame_program_fault};
+ 
+     /// 🎠️ H3-wgpu-native — the old synchronous `WasmPluginRuntime::exchange(instance, cmds) ->
+     /// Vec<AppFrame>` in-process call, replaced by a real off-thread round-trip: each `AppCommand`
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏊️kernel-pool/🧾️frame-fault.rs
+@@ -0,0 +1,48 @@
++//! 🧾 Formats native app-frame faults and their dispatch reports.
++use protocol::pack_rt;
++use semio_renderer_wgpu_contracts::ProgramFault;
++
++fn app_frame_fault_summary(fault: &[u8]) -> String {
++    let decoded = pack_rt::decode_wire_value(fault).ok().and_then(|value| <semio_framework::Fault as semio_framework_value::FromValue>::from_value(value).ok());
++    match decoded {
++        Some(fault) => format!("{}: {}", fault.code.0, fault.message),
++        None => String::from_utf8_lossy(fault).into_owned(),
++    }
++}
++
++/// 🧾 Formats an `AppFrame::Error`'s trailing `report` (a packed `protocol::DispatchReport`,
++/// present whenever `fault.code == "app.command.rejected"` — contract-freeze.md §C8/C9) into a short
++/// `code: message [target]` list, mirroring `framework/products/os/modules/run/component.rs`'s
++/// own `dispatch_report_summary`. Empty for a pre-CHANNEL_VERSION-11 peer or a rejection whose
++/// report genuinely carries no messages.
++fn dispatch_report_summary(report: &[u8]) -> String {
++    if report.is_empty() {
++        return String::new();
++    }
++    let Ok(value) = pack_rt::decode_wire_value(report) else { return String::new() };
++    let Ok(decoded) = <protocol::DispatchReport as semio_framework_value::FromValue>::from_value(value) else { return String::new() };
++    decoded
++        .messages
++        .iter()
++        .map(|message| if message.target.is_empty() { format!("{}: {}", message.code.0, message.message) } else { format!("{}: {} [{}]", message.code.0, message.message, message.target.join("/")) })
++        .collect::<Vec<_>>()
++        .join("; ")
++}
++
++/// 🧯️ An `AppFrame::Error` as a [`ProgramFault`]: the decoded guest fault beside its full message.
++pub fn app_frame_program_fault(fault: &[u8], report: &[u8]) -> ProgramFault {
++    let decoded = pack_rt::decode_wire_value(fault).ok().and_then(|value| <semio_framework::Fault as semio_framework_value::FromValue>::from_value(value).ok());
++    ProgramFault { fault: decoded, text: app_frame_error_message(fault, report), frame: None,#[cfg(not(target_arch = "wasm32"))] kernel:None,#[cfg(not(target_arch = "wasm32"))] actor_call:None,#[cfg(not(target_arch = "wasm32"))] create_app_source:None }
++}
++
++/// 🧾 An `AppFrame::Error`'s full message: the generic fault summary, plus — whenever `report`
++/// carries real `mutation.*` messages — `` — code: text [target]; ...`` appended.
++pub fn app_frame_error_message(fault: &[u8], report: &[u8]) -> String {
++    let mut message = app_frame_fault_summary(fault);
++    let summary = dispatch_report_summary(report);
++    if !summary.is_empty() {
++        message.push_str(&format!(" — {summary}"));
++    }
++    message
++}
++
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏊️kernel-pool/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏊️kernel-pool/🦀️.rs
+@@ -3,6 +3,10 @@
+ //! 🧭️ Native only. The module files stay in the renderer tree; this crate root mounts them and re-exports their surface.
+ 
+ extern crate semio_os_kernel as protocol;
++
++#[path = "🧾️frame-fault.rs"]
++mod frame_fault;
++pub use frame_fault::{app_frame_error_message, app_frame_program_fault};
+ use semio_framework::kernel::{BrokerCapabilityGrant, Effect, Event, JobPlacement, MessageEndpoint, QuotaSchema, TurnResult, UiPatch as KernelUiPatch};
+ use semio_framework_actor::{
+     intersect_capabilities, ActivationEvent, ActorId, ActorKind, Backpressure, Envelope, JobProgressIdentity, JobProgressKind, JobProgressLiveAuthority, JobProgressOverlayStore, JobProgressRejected, JobPublication, JobReplayFault, JobReplayLog,

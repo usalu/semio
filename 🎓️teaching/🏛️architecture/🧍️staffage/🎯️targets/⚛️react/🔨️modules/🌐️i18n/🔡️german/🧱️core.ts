@@ -34,7 +34,6 @@ export const CORE_DE: Record<keyof typeof CORE_EN, string> = {
   "hero.friezeScale": "Gezeichnet mit {px} Bildschirmpixeln pro Meter.",
   "hero.friezeEmpty": "Noch keine Figur des Frieses ist erstellt.",
   "category.count": "{authored} erstellt · {planned} geplant",
-  "category.load": "Diese Kategorie laden",
   "category.previewLabel": "Lebendige Vorschau: {category}",
   "all.title": "Alle Assets",
   "fact.height": "Nennhöhe",

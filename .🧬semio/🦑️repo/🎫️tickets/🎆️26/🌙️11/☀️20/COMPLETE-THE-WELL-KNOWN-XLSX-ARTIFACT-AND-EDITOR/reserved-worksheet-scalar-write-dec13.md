@@ -1,0 +1,9 @@
+# Scalar Worksheet Edit Decisions and Batch Ownership
+
+The ordinary scalar planner and the staged paste route now share the vacancy rule. A blank input at a vacant destination is a no-op. A changed occupied blank removes an unstyled cell and preserves a styled cell as a replacement. An unchanged occupied value remains a no-op. The ordinary planner still validates requested revisions before producing an edit, and it only resolves the style for a changed blank.
+
+Run `20261212T235627126Z-70945-f1vog5` passed three focused Rust fixture tests. It exercised the scalar decision matrix and lent a vacant cell's exact typed value without cloning it. The fixture refused a short Work grant, a changed coordinate, and a different Source turn. The original worksheet route and Store effects were modeled. The changed editor and clipboard roots passed syntax checks.
+
+The isolated synchronous clipboard batch planner now moves an existing typed cell into the insert or replace mutation. It no longer creates the intermediate cloned value list and clones it again for each preview. A refused batch returns those exact value allocations before fallback, and accepted later batches preserve their original order and use the latest previewed revision. Run `20261212T235757921Z-73005-yfsksl` passed the extracted real batch helper against modeled worksheet previews. It compared the actual string allocation pointers before and after acceptance and refusal. SQLite independently checked selection order, revision count and restored positions for ten cases in run `20261212T235818650Z-73411-jf2i89`.
+
+Exact sources and evidence are pinned under `🗑️generated/worksheet-scalar-write` and `🗑️generated/worksheet-scalar-batch`. Bounded occupied-cell materialization, native mutation-address issuance, operation settlement and native Store publication remain open. No live product path was edited.

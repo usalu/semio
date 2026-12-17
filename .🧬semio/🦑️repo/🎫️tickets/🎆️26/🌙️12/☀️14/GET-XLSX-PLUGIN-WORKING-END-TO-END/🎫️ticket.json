@@ -1,0 +1,20 @@
+{
+  "title": "Get XLSX Plugin Working End to End",
+  "emoji": "📕",
+  "status": "open",
+  "description": "Get xlsx plugin working end to end. Treat the goal completely end to end: libraries, laws, hub descriptors and editor catalog, wasm components, and the live browser journey (en, de) with the openpyxl oracle. Continue from ALIGN-XLSX-UI-WITH-THE-SEMIO-WINDOW-MODEL (2026/12/06), which stalled on 2026-12-09 with the add-worksheet stall (receiving:adaptive-not-admitted) and catalog reruns open.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-STDIO/RUNNING-XLSX",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-14 00:00:09",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "2dab52f85178f2288e999a81f1422a5d11c2d98a",
+      "prompt": "Get xlsx plugin working end to end. Treat the goal completely end to end: libraries, laws, hub descriptors and editor catalog, wasm components, and the live browser journey (en, de) with the openpyxl oracle. Continue from ALIGN-XLSX-UI-WITH-THE-SEMIO-WINDOW-MODEL (2026/12/06), which stalled on 2026-12-09 with the add-worksheet stall (receiving:adaptive-not-admitted) and catalog reruns open.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    }
+  ]
+}

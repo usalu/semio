@@ -9060,28 +9060,59 @@
     }
    },
    "500": {
-    "status": "unavailable",
-    "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "At 1:500 the high chair is 1.2 by 1.6 mm on paper, under the 3 mm a recognisable drawing needs; its 27 mm side frames would be 0.05 mm, a quarter of the 0.2 mm office-laser minimum feature, and the 18 mm plates 0.04 mm; draw it at 1:200 or use the symbol used-high-chair-symbol.",
-     "de": "Bei 1:500 misst der Hochstuhl 1,2 mal 1,6 mm auf dem Papier, unter den 3 mm, die eine erkennbare Zeichnung braucht; seine 27-mm-Seitenwangen wären 0,05 mm, ein Viertel des Mindestmerkmals von 0,2 mm des Büro-Laserdrucks, und die 18-mm-Platten 0,04 mm; bei 1:200 zeichnen oder das Symbol used-high-chair-symbol verwenden."
-    },
-    "limitingFeature": {
-     "en": "Side frames of 27 mm beech",
-     "de": "Seitenwangen aus 27 mm Buche"
-    },
-    "limitingSizeM": 0.027,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
+     "status": "authored",
+     "denominator": 500,
+     "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+     "pens": {"body": 0.18, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+     "hatches": [],
+     "geometry": {
+       "elevation": [
+         {"id": "runner-l", "bone": "runner-l", "role": "body", "z": 4.84304, "filled": true, "tone": 0.68, "region": "frame", "material": "beech-lacquered", "kind": "poly", "points": [[0.0, -0.008], [0.49, -0.008], [0.49, 0.067], [0.0, 0.067]], "closed": true},
+         {"id": "upright-l", "bone": "upright-l", "role": "body", "z": 4.84307, "filled": true, "tone": 0.74, "region": "frame", "material": "beech-lacquered", "kind": "poly", "points": [[0.04, -0.038], [0.8181, -0.038], [0.8457, 0.038], [0.04, 0.038]], "closed": true},
+         {"id": "backrest-band", "bone": "backrest", "role": "body", "z": 5.15716, "filled": true, "tone": 0.72, "region": "frame", "material": "beech-lacquered", "kind": "poly", "points": [[-0.008, -0.045], [0.228, -0.045], [0.228, 0.03], [-0.008, 0.03]], "closed": true},
+         {"id": "stretcher", "bone": "stretcher", "role": "body", "z": 5.15719, "filled": true, "tone": 0.66, "region": "frame", "material": "beech-lacquered", "kind": "poly", "points": [[-0.025, -0.0375], [0.05, -0.0375], [0.05, 0.0375], [-0.025, 0.0375]], "closed": true},
+         {"id": "seat-plate", "bone": "seat", "role": "body", "z": 5.15722, "filled": true, "tone": 0.62, "region": "seat-plate", "material": "beech-plywood", "kind": "poly", "points": [[0.0, -0.057], [0.2, -0.057], [0.2, 0.018], [0.0, 0.018]], "closed": true},
+         {"id": "footplate", "bone": "footplate", "role": "body", "z": 5.15725, "filled": true, "tone": 0.6, "region": "footplate", "material": "beech-plywood", "kind": "poly", "points": [[0.0, -0.057], [0.22, -0.057], [0.22, 0.018], [0.0, 0.018]], "closed": true},
+         {"id": "tray", "bone": "bow", "role": "body", "z": 5.19028, "filled": true, "tone": 0.9, "regions": ["tray", "bow"], "material": "polypropylene", "kind": "poly", "points": [[0.0, -0.015], [0.33, -0.015], [0.33, 0.06], [0.0, 0.06]], "closed": true},
+         {"id": "runner-r", "bone": "runner-r", "role": "body", "z": 5.2321, "filled": true, "tone": 0.68, "region": "frame", "material": "beech-lacquered", "kind": "poly", "points": [[0.0, -0.008], [0.49, -0.008], [0.49, 0.067], [0.0, 0.067]], "closed": true},
+         {"id": "upright-r", "bone": "upright-r", "role": "body", "z": 5.23213, "filled": true, "tone": 0.74, "region": "frame", "material": "beech-lacquered", "kind": "poly", "points": [[0.04, -0.038], [0.8181, -0.038], [0.8457, 0.038], [0.04, 0.038]], "closed": true},
+         {"id": "tile", "bone": "mat", "role": "body", "z": 5.29401, "filled": true, "tone": 0.42, "region": "mat", "material": "eva-foam", "penMm": 0.2, "kind": "poly", "points": [[0.006, 0.0], [0.606, 0.0], [0.606, 0.012], [0.006, 0.012]], "closed": true}
+       ],
+       "front": [
+         {"id": "backrest-band", "bone": "backrest", "role": "body", "z": 4.91659, "filled": true, "tone": 0.72, "region": "frame", "material": "beech-lacquered", "kind": "poly", "points": [[-0.008, -0.045], [0.228, -0.045], [0.228, 0.03], [-0.008, 0.03]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.157, "z1": 0.157}},
+         {"id": "stretcher", "bone": "stretcher", "role": "body", "z": 5.10481, "filled": true, "tone": 0.66, "region": "frame", "material": "beech-lacquered", "kind": "poly", "points": [[-0.025, -0.0375], [0.05, -0.0375], [0.05, 0.0375], [-0.025, 0.0375]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.157, "z1": 0.157}},
+         {"id": "upright-l", "bone": "upright-l", "role": "body", "z": 5.1222, "filled": true, "tone": 0.74, "region": "frame", "material": "beech-lacquered", "kind": "poly", "points": [[0.04, -0.038], [0.8181, -0.038], [0.8457, 0.038], [0.04, 0.038]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.157, "z1": 0.232}},
+         {"id": "upright-r", "bone": "upright-r", "role": "body", "z": 5.12226, "filled": true, "tone": 0.74, "region": "frame", "material": "beech-lacquered", "kind": "poly", "points": [[0.04, -0.038], [0.8181, -0.038], [0.8457, 0.038], [0.04, 0.038]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.232, "z1": -0.157}},
+         {"id": "seat-plate", "bone": "seat", "role": "body", "z": 5.13023, "filled": true, "tone": 0.62, "region": "seat-plate", "material": "beech-plywood", "kind": "poly", "points": [[0.0, -0.057], [0.2, -0.057], [0.2, 0.018], [0.0, 0.018]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.157, "z1": 0.157}},
+         {"id": "footplate", "bone": "footplate", "role": "body", "z": 5.20526, "filled": true, "tone": 0.6, "region": "footplate", "material": "beech-plywood", "kind": "poly", "points": [[0.0, -0.057], [0.22, -0.057], [0.22, 0.018], [0.0, 0.018]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.157, "z1": 0.157}},
+         {"id": "runner-l", "bone": "runner-l", "role": "body", "z": 5.22005, "filled": true, "tone": 0.68, "region": "frame", "material": "beech-lacquered", "kind": "poly", "points": [[0.0, -0.008], [0.49, -0.008], [0.49, 0.067], [0.0, 0.067]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.157, "z1": 0.232}},
+         {"id": "runner-r", "bone": "runner-r", "role": "body", "z": 5.22011, "filled": true, "tone": 0.68, "region": "frame", "material": "beech-lacquered", "kind": "poly", "points": [[0.0, -0.008], [0.49, -0.008], [0.49, 0.067], [0.0, 0.067]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.232, "z1": -0.157}},
+         {"id": "tray", "bone": "bow", "role": "body", "z": 5.23029, "filled": true, "tone": 0.9, "regions": ["tray", "bow"], "material": "polypropylene", "kind": "poly", "points": [[0.0, -0.015], [0.33, -0.015], [0.33, 0.06], [0.0, 0.06]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.19, "z1": 0.19}},
+         {"id": "tile", "bone": "mat", "role": "body", "z": 5.29602, "filled": true, "tone": 0.42, "region": "mat", "material": "eva-foam", "penMm": 0.2, "kind": "poly", "points": [[0.006, 0.0], [0.606, 0.0], [0.606, 0.012], [0.006, 0.012]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.294, "z1": 0.306}}
+       ],
+       "plan": [
+         {"id": "tile", "bone": "mat", "role": "body", "z": 5.01203, "filled": true, "tone": 0.42, "region": "mat", "material": "eva-foam", "penMm": 0.2, "kind": "poly", "points": [[0.006, 0.0], [0.606, 0.0], [0.606, 0.012], [0.006, 0.012]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.294, "z1": 0.306}},
+         {"id": "runner-l", "bone": "runner-l", "role": "body", "z": 5.08706, "filled": true, "tone": 0.68, "region": "frame", "material": "beech-lacquered", "kind": "poly", "points": [[0.0, -0.008], [0.49, -0.008], [0.49, 0.067], [0.0, 0.067]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.157, "z1": 0.232}},
+         {"id": "runner-r", "bone": "runner-r", "role": "body", "z": 5.08712, "filled": true, "tone": 0.68, "region": "frame", "material": "beech-lacquered", "kind": "poly", "points": [[0.0, -0.008], [0.49, -0.008], [0.49, 0.067], [0.0, 0.067]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.232, "z1": -0.157}},
+         {"id": "stretcher", "bone": "stretcher", "role": "body", "z": 5.14971, "filled": true, "tone": 0.66, "region": "frame", "material": "beech-lacquered", "kind": "poly", "points": [[-0.025, -0.0375], [0.05, -0.0375], [0.05, 0.0375], [-0.025, 0.0375]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.157, "z1": 0.157}},
+         {"id": "footplate", "bone": "footplate", "role": "body", "z": 5.26227, "filled": true, "tone": 0.6, "region": "footplate", "material": "beech-plywood", "kind": "poly", "points": [[0.0, -0.057], [0.22, -0.057], [0.22, 0.018], [0.0, 0.018]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.157, "z1": 0.157}},
+         {"id": "seat-plate", "bone": "seat", "role": "body", "z": 5.48224, "filled": true, "tone": 0.62, "region": "seat-plate", "material": "beech-plywood", "kind": "poly", "points": [[0.0, -0.057], [0.2, -0.057], [0.2, 0.018], [0.0, 0.018]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.157, "z1": 0.157}},
+         {"id": "tray", "bone": "bow", "role": "body", "z": 5.5423, "filled": true, "tone": 0.9, "regions": ["tray", "bow"], "material": "polypropylene", "kind": "poly", "points": [[0.0, -0.015], [0.33, -0.015], [0.33, 0.06], [0.0, 0.06]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.19, "z1": 0.19}},
+         {"id": "backrest-band", "bone": "backrest", "role": "body", "z": 5.79482, "filled": true, "tone": 0.72, "region": "frame", "material": "beech-lacquered", "kind": "poly", "points": [[-0.008, -0.045], [0.228, -0.045], [0.228, 0.03], [-0.008, 0.03]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.157, "z1": 0.157}},
+         {"id": "upright-l", "bone": "upright-l", "role": "body", "z": 5.80185, "filled": true, "tone": 0.74, "region": "frame", "material": "beech-lacquered", "kind": "poly", "points": [[0.04, -0.038], [0.8181, -0.038], [0.8457, 0.038], [0.04, 0.038]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.157, "z1": 0.232}},
+         {"id": "upright-r", "bone": "upright-r", "role": "body", "z": 5.80191, "filled": true, "tone": 0.74, "region": "frame", "material": "beech-lacquered", "kind": "poly", "points": [[0.04, -0.038], [0.8181, -0.038], [0.8457, 0.038], [0.04, 0.038]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.232, "z1": -0.157}}
+       ]
      },
-     {
-      "kind": "symbol",
-      "symbol": "used-high-chair-symbol"
+     "decisions": {
+       "silhouette": {"en": "The chair at 1.2 x 1.6 mm: the leaning upright on its runner, the backrest band behind, seat, footplate and the tray bar ahead, the 1.2 mm tile under it; front: two side frames with the plates between; plan: the tray and the plates between the runners on the square tile.", "de": "Der Stuhl mit 1,2 x 1,6 mm: der geneigte Holm auf seiner Kufe, dahinter das Lehnenband, Sitz, Fußplatte und der Tablettbalken vorn, darunter die 1,2 mm große Fliese; Vorderansicht: zwei Seitenwangen mit den Platten dazwischen; Draufsicht: Tablett und Platten zwischen den Kufen auf der quadratischen Fliese."},
+       "retained": {"en": "The lean of the side frames with their level top cut, the runners, the stepped seat and footplate, the tray and the tile.", "de": "Die Neigung der Seitenwangen mit ihrem waagrechten Kopfschnitt, die Kufen, Sitz und Fußplatte in ihrer Stufung, das Tablett und die Fliese."},
+       "merged": {"en": "Bow and tray are one bar of their common extent; the two backrest slats are one band.", "de": "Bügel und Tablett sind ein Balken ihrer gemeinsamen Ausdehnung; die zwei Lehnenleisten sind ein Band."},
+       "omitted": {"en": "Grooves, pin holes, the tray rim, the bow arms and all rounding.", "de": "Nuten, Stiftlöcher, der Tablettrand, die Bügelarme und alle Rundungen."},
+       "thinElements": {"en": "Frames, plates and bars are thickened to 75 mm as in the body; the 12 mm tile keeps its true thickness and prints through the 0.2 mm pen of the shape.", "de": "Wangen, Platten und Balken sind wie im Körper auf 75 mm verdickt; die 12-mm-Fliese behält ihre wahre Stärke und druckt über den 0,2-mm-Stift der Form."},
+       "hatching": {"en": "None.", "de": "Keine."},
+       "styles": {"en": "The white tray is the lightest tone, the plates darker than the frames, the tile darkest; body pen 0.18 mm, ground 0.25 mm, thin parts 0.2 mm.", "de": "Das weiße Tablett ist der hellste Ton, die Platten dunkler als die Wangen, die Fliese am dunkelsten; Körperstift 0,18 mm, Boden 0,25 mm, dünne Teile 0,2 mm."},
+       "overlays": {"en": "Frame parts share the frame region; bow and tray are one merged shape; seat plate, footplate and mat keep their own.", "de": "Die Rahmenteile teilen die Region Rahmen; Bügel und Tablett sind eine verschmolzene Form; Sitzplatte, Fußplatte und Matte behalten eigene."}
      }
-    ]
    }
   },
   "symbols": [

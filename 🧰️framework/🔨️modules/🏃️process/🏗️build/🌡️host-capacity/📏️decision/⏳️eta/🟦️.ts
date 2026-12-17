@@ -7,7 +7,7 @@ export type HostReleaseV1=Readonly<{label:string;pid:number;endsInMilliseconds:n
 /** 📜️ What one waiting request reports about itself: the reason, what it needs and is short of, when it can start at the earliest (`etaMilliseconds`, `null` when no estimate carries it) and on what that rests (`basis`), whom it waits for (`releasedBy`) and the grants and requests that hold it back (`blockers`, largest first). */
 export type HostWaitReportV1=Readonly<{id:string;pid:number;operation:string;label?:string;waitedMilliseconds:number;reason:string;needMegabytes:number;shortMegabytes:number;etaMilliseconds:number|null;basis:"fits"|"grant-ends"|"ramp-ends"|"queue"|"host"|"unknown";releasedBy?:HostReleaseV1;blockers:readonly HostBlockerV1[]}>;
 
-const hostReasons=new Set(["pressure-warn","pressure-critical","swap","swap-activity","files","attaches","warden-held"]);
+const hostReasons=new Set(["pressure-warn","pressure-critical","swap","swap-activity","files","warden-held"]);
 
 /** ⏲️ When each live grant of ours is expected to end and what its end frees: its learned duration stretched by `wait.backfillMarginBasisPoints`, else `wait.backfillAssumedMilliseconds`; a grant past its expected end is assumed to end one assumed duration from now. The one schedule every ETA reads.
  * @see ./🧪️tests/🐍️.py */
@@ -24,7 +24,7 @@ function releaseScheduleV1(policy:HostCapacityPolicyV1,ledger:readonly HostGrant
  return rows.sort((left,right)=>left.endMs-right.endMs||(left.grant.id<right.grant.id?-1:left.grant.id>right.grant.id?1:0));
 }
 
-/** ⏳️ Reports, for every request that waits in `evaluation`, when it can start at the earliest and who it waits for: a request that is admitted fits now (0); a request held by the host itself (pressure, swap, files, images, the warden) has no estimate; `memory` waits until the grants that end first have freed what it is short of (`needMegabytes` less the spare memory), `ramp` until enough ramping grants reached their peak for a slot to be free, `load` until the first grant that books cores ends, `queue-order` as long as the head of the line ahead of it (its estimate and the grant that frees it). Every estimate is the end the grants themselves declared (their learned duration), never a guess of the reader; without such an end there is no estimate. A pure function that every language ports as written.
+/** ⏳️ Reports, for every request that waits in `evaluation`, when it can start at the earliest and who it waits for: a request that is admitted fits now (0); a request held by the host itself (pressure, swap, files, the warden) has no estimate; `memory` waits until the grants that end first have freed what it is short of (`needMegabytes` less the spare memory), `ramp` until enough ramping grants reached their peak for a slot to be free, `load` until the first grant that books cores ends, `queue-order` as long as the head of the line ahead of it (its estimate and the grant that frees it). Every estimate is the end the grants themselves declared (their learned duration), never a guess of the reader; without such an end there is no estimate. A pure function that every language ports as written.
  * @see ./🧪️tests/🟦️.ts
  * @see ./🦀️.rs (`wait_reports`) */
 export function hostWaitReportsV1(policy:HostCapacityPolicyV1,host:Pick<HostSampleV1,"totalMegabytes">,ledger:readonly HostGrantV1[],waiters:readonly HostWaiterV1[],evaluation:HostEvaluationV1,nowMs:number):readonly HostWaitReportV1[]{

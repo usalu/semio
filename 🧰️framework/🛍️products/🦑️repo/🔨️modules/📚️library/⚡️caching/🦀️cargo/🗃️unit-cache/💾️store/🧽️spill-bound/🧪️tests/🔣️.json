@@ -1,0 +1,24 @@
+[
+  {
+    "logical": {
+      "totalBytes": 17179869184,
+      "availableBytes": 15032385536,
+      "spillBytes": 467664896
+    },
+    "host": {
+      "totalBytes": 1000000000000,
+      "availableBytes": 641728512
+    }
+  },
+  {
+    "logical": {
+      "totalBytes": 17179869184,
+      "availableBytes": 15032385536,
+      "spillBytes": 467664896
+    },
+    "host": {
+      "totalBytes": 1000000000000,
+      "availableBytes": 500000000000
+    }
+  }
+]

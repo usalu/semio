@@ -1418,28 +1418,156 @@
         }
       },
       "500": {
-        "status": "unavailable",
+        "status": "authored",
         "denominator": 500,
-        "cause": "below-printable-feature",
-        "reason": {
-          "en": "At 1:500 the diffuser is 1.19 mm by 0.24 mm on paper, well under the 3 mm a recognisable drawing needs, and its smallest drawn part, the flange of 12 mm, is 0.02 mm, below the 0.2 mm office-laser minimum feature; draw it at 1:200 or larger.",
-          "de": "Bei 1:500 ist der Auslass 1,19 mm mal 0,24 mm groß auf Papier, deutlich unter den 3 mm, die eine erkennbare Zeichnung braucht, und sein kleinstes gezeichnetes Teil, der Flansch von 12 mm, misst 0,02 mm, unter dem Mindestmerkmal von 0,2 mm des Büro-Laserdrucks; bei 1:200 oder größer zeichnen."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.2, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {
+              "id": "collar",
+              "bone": "body",
+              "role": "body",
+              "z": 2.9,
+              "filled": true,
+              "tone": 0.5,
+              "kind": "poly",
+              "points": [[-0.1245, 0.0], [0.1245, 0.0], [0.1245, 0.05], [-0.1245, 0.05]],
+              "closed": true,
+              "region": "collar",
+              "material": "galvanised-steel"
+            },
+            {
+              "id": "flange",
+              "bone": "body",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.88,
+              "kind": "poly",
+              "points": [[-0.2975, -0.012], [0.2975, -0.012], [0.2975, 0.0], [-0.2975, 0.0]],
+              "closed": true,
+              "region": "plate",
+              "material": "powder-coated-steel"
+            },
+            {
+              "id": "cone",
+              "bone": "body",
+              "role": "body",
+              "z": 3.1,
+              "filled": true,
+              "tone": 0.7,
+              "kind": "poly",
+              "points": [[-0.135, -0.07], [0.135, -0.07], [0.262, -0.012], [-0.262, -0.012]],
+              "closed": true,
+              "region": "plate",
+              "material": "powder-coated-steel"
+            }
+          ],
+          "front": [
+            {
+              "id": "collar",
+              "bone": "body",
+              "role": "body",
+              "z": 2.9,
+              "filled": true,
+              "tone": 0.5,
+              "kind": "poly",
+              "points": [[-0.1245, 0.0], [0.1245, 0.0], [0.1245, 0.05], [-0.1245, 0.05]],
+              "closed": true,
+              "region": "collar",
+              "material": "galvanised-steel"
+            },
+            {
+              "id": "flange",
+              "bone": "body",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.88,
+              "kind": "poly",
+              "points": [[-0.2975, -0.012], [0.2975, -0.012], [0.2975, 0.0], [-0.2975, 0.0]],
+              "closed": true,
+              "region": "plate",
+              "material": "powder-coated-steel"
+            },
+            {
+              "id": "cone",
+              "bone": "body",
+              "role": "body",
+              "z": 3.1,
+              "filled": true,
+              "tone": 0.7,
+              "kind": "poly",
+              "points": [[-0.135, -0.07], [0.135, -0.07], [0.262, -0.012], [-0.262, -0.012]],
+              "closed": true,
+              "region": "plate",
+              "material": "powder-coated-steel"
+            }
+          ],
+          "plan": [
+            {
+              "id": "flange",
+              "bone": "body",
+              "role": "body",
+              "z": 1,
+              "filled": true,
+              "tone": 0.88,
+              "kind": "poly",
+              "points": [[-0.2975, -0.2975], [0.2975, -0.2975], [0.2975, 0.2975], [-0.2975, 0.2975]],
+              "closed": true,
+              "region": "plate",
+              "material": "powder-coated-steel"
+            },
+            {
+              "id": "collar",
+              "bone": "body",
+              "role": "body",
+              "z": 2,
+              "filled": true,
+              "tone": 0.5,
+              "kind": "ellipse",
+              "cx": 0,
+              "cy": 0,
+              "rx": 0.1245,
+              "ry": 0.1245,
+              "region": "collar",
+              "material": "galvanised-steel"
+            }
+          ]
         },
-        "limitingFeature": {
-          "en": "Flange of 12 mm",
-          "de": "Flansch von 12 mm"
-        },
-        "limitingSizeM": 0.012,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
+        "decisions": {
+          "silhouette": {
+            "en": "Side and front, 1.2 mm by 0.24 mm on paper: the flange as one line at the ceiling, the stepped face as a flat trapezoid below it and the duct collar as a stub above. Plan, 1.2 mm square: the plate with the collar as a disc in its middle.",
+            "de": "Seite und Vorderansicht, 1,2 mm auf 0,24 mm auf Papier: der Flansch als eine Linie an der Decke, die gestufte Front als flaches Trapez darunter und der Kanalstutzen als Stummel darüber. Grundriss, 1,2 mm im Quadrat: die Platte mit dem Stutzen als Scheibe in der Mitte."
           },
-          {
-            "kind": "scale",
-            "denominator": 100
+          "retained": {
+            "en": "Plate 595 mm square, height 0.12 m, collar 249 mm across and 50 mm high, face 58 mm deep narrowing from 524 to 270 mm.",
+            "de": "Platte 595 mm im Quadrat, Höhe 0,12 m, Stutzen 249 mm im Durchmesser und 50 mm hoch, Front 58 mm tief, von 524 auf 270 mm verjüngt."
+          },
+          "merged": {
+            "en": "The four stepped cones of the face are one trapezoid; plate edge and flange one line of 12 mm.",
+            "de": "Die vier gestuften Kegel der Front sind ein Trapez; Plattenrand und Flansch eine Linie von 12 mm."
+          },
+          "omitted": {
+            "en": "The steps between the cones, the centre disc, screws and the bead of the collar.",
+            "de": "Die Stufen zwischen den Kegeln, die Mittelscheibe, Schrauben und die Sicke des Stutzens."
+          },
+          "thinElements": {
+            "en": "The flange of 12 mm (0.02 mm) prints as its 0.2 mm body line; the collar of 50 mm (0.1 mm) and the face of 58 mm (0.12 mm) print with it.",
+            "de": "Der Flansch von 12 mm (0,02 mm) druckt als seine Körperlinie von 0,2 mm; der Stutzen von 50 mm (0,1 mm) und die Front von 58 mm (0,12 mm) drucken mit ihr."
+          },
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {
+            "en": "Flange 0.88, face 0.7, collar 0.5; one body pen of 0.2 mm.",
+            "de": "Flansch 0,88, Front 0,7, Stutzen 0,5; ein Körperstift von 0,2 mm."
+          },
+          "overlays": {
+            "en": "Flange and face draw the plate region, the stub the collar.",
+            "de": "Flansch und Front zeichnen die Region Platte, der Stummel den Stutzen."
           }
-        ]
+        }
       }
     },
     "symbols": [],

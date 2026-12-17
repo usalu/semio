@@ -1,0 +1,22 @@
+[
+  {
+    "committed": true,
+    "overlay": false,
+    "retained": true
+  },
+  {
+    "committed": true,
+    "overlay": true,
+    "retained": false
+  },
+  {
+    "committed": false,
+    "overlay": false,
+    "retained": false
+  },
+  {
+    "committed": false,
+    "overlay": true,
+    "retained": false
+  }
+]

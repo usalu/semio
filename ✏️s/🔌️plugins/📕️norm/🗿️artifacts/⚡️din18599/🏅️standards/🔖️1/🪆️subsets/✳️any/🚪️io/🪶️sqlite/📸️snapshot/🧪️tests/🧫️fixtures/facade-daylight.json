@@ -1,0 +1,9 @@
+{
+  "roomDepthM": 8,
+  "roomWidthM": 5,
+  "openingWidthM": 2,
+  "lintelHeightM": 2.5,
+  "workPlaneHeightM": 0.8,
+  "allowExtendedDepth": false,
+  "reference": "Drawing A"
+}

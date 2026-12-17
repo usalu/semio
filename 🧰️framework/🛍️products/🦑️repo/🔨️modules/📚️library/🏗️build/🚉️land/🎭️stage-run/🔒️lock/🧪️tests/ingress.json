@@ -1,5 +1,16 @@
 {
  "cases":[
+  {"name":"immutable compiler check","arguments":["stage","cargo","a stage","--json","--","check","--frozen"],"selection":{"command":"cargo","stage":"a stage","json":true,"arguments":["check","--frozen"]}},
+  {"name":"immutable staged Rust tests","arguments":["stage","cargo","a stage","--","test","--frozen"],"selection":{"command":"cargo","stage":"a stage","json":false,"arguments":["test","--frozen"]}},
+  {"name":"immutable staged Rust build","arguments":["stage","cargo","a stage","--","build","--frozen"],"selection":{"command":"cargo","stage":"a stage","json":false,"arguments":["build","--frozen"]}},
+  {"name":"unlocked staged builds retain the general owner","arguments":["stage","cargo","a stage","--","build","--offline"],"selection":null},
+  {"name":"immutable build refuses an unbound target directory","arguments":["stage","cargo","a stage","--","build","--frozen","--target-dir=elsewhere"],"selection":null},
+  {"name":"test harness arguments remain with the general Stage owner","arguments":["stage","cargo","a stage","--","test","--frozen","--","specific_test"],"selection":null},
+  {"name":"explicit portable offline locked compiler","arguments":["stage","cargo","a stage","--","check","--manifest-path=crates/local/Cargo.toml","--locked","--offline"],"selection":{"command":"cargo","stage":"a stage","json":false,"arguments":["check","--manifest-path=crates/local/Cargo.toml","--locked","--offline"]}},
+  {"name":"check requires both immutable and offline intent","arguments":["stage","cargo","a stage","--","check","--offline"],"selection":null},
+  {"name":"check cannot receive an unbound target directory","arguments":["stage","cargo","a stage","--","check","--frozen","--target-dir","elsewhere"],"selection":null},
+  {"name":"compiler refuses an escaping owner manifest","arguments":["stage","cargo","a stage","--","check","--frozen","--manifest-path=../Cargo.toml"],"selection":null},
+  {"name":"compiler refuses a second owner manifest","arguments":["stage","cargo","a stage","--","check","--frozen","--manifest-path=Cargo.toml","--manifest-path=Cargo.toml"],"selection":null},
   {"name":"frozen metadata stays offline with its locked graph","arguments":["stage","cargo","a stage","--","metadata","--no-deps","--format-version=1","--frozen"],"selection":{"command":"cargo","stage":"a stage","json":false,"arguments":["metadata","--no-deps","--format-version=1","--frozen"]}},
   {"name":"direct English lock","arguments":["--language=en","stage","lock","a stage","--json"],"selection":{"command":"lock","stage":"a stage","json":true,"arguments":[]}},
   {"name":"wrapped German lock","arguments":["build","--tool","semio","stage","lock","a stage","--language","de","--json"],"selection":{"command":"lock","stage":"a stage","json":true,"arguments":[]}},

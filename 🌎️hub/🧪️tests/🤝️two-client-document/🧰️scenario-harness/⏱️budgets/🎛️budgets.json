@@ -1,0 +1,11 @@
+{
+  "frameMilliseconds": 120000,
+  "welcomeMilliseconds": 120000,
+  "socketOpenMilliseconds": 60000,
+  "socketCloseMilliseconds": 120000,
+  "fetchMilliseconds": 180000,
+  "creationDeadlineMilliseconds": 900000,
+  "maximumFrames": 64,
+  "keptFrames": 32,
+  "droppableFrameKinds": ["Presence", "CreditGrant", "Preview"]
+}

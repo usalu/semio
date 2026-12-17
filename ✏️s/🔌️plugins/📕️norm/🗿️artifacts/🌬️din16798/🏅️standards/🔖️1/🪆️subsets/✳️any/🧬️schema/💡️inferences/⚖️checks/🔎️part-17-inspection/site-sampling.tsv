@@ -1,0 +1,12 @@
+scope	count	reference	expected
+-	-	-	Absent
+Plant room and west terminals	3	Inspection I-23, sheet S3	Documented
+Visual sample of plant room	0	Inspection I-24, sheet S1	Documented
+-	2	Field log 8	Incomplete
+Plant room	-	Field log 8	Incomplete
+Plant room	5	-	Incomplete
+Plant room	-	-	Incomplete
+-	0	-	Incomplete
+Roof units	1	spaces	Incomplete
+spaces	2	Field log 12	Incomplete
+All listed terminals	4294967295	Sample log 22	Documented

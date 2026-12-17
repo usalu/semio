@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Checkpoint Page Membership Ledger",
+  "description": "Private immutable page-membership facts tied to one exact reserved checkpoint epoch. A sealed fact can be read only while its checkpoint CAS reference remains published. This is not a user authorization token.",
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "scope": {"type": "object", "additionalProperties": false, "required": ["space", "document", "checkpoint", "epoch"], "properties": {"space": {"type": "string", "minLength": 1}, "document": {"type": "string", "minLength": 1}, "checkpoint": {"$ref": "#/$defs/digest"}, "epoch": {"type": "integer", "minimum": 1}}},
+    "page": {"type": "object", "additionalProperties": false, "required": ["scope", "ordinal", "digest"], "properties": {"scope": {"$ref": "#/$defs/scope"}, "ordinal": {"type": "integer", "minimum": 0, "maximum": 131071}, "digest": {"$ref": "#/$defs/digest"}}},
+    "seal": {"type": "object", "additionalProperties": false, "required": ["scope", "pages"], "properties": {"scope": {"$ref": "#/$defs/scope"}, "pages": {"type": "integer", "minimum": 0, "maximum": 131072}}}
+  }
+}

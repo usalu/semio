@@ -2,23 +2,6 @@
 
 use super::*;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ToolOwnerWitness {
-    owner_type_id: std::any::TypeId,
-    pub owner_type_name: &'static str,
-}
-
-impl ToolOwnerWitness {
-    pub fn of<A: ArtifactApp>() -> Self {
-        Self { owner_type_id: std::any::TypeId::of::<A>(), owner_type_name: std::any::type_name::<A>() }
-    }
-
-    #[doc(hidden)]
-    pub fn test_with_name(owner_type_name: &'static str) -> Self {
-        Self { owner_type_id: std::any::TypeId::of::<()>(), owner_type_name }
-    }
-}
-
 /// 🚦️ The semantic outcome whose original source bytes the job keeps stable until it is delivered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ReservedOutcomeKind {

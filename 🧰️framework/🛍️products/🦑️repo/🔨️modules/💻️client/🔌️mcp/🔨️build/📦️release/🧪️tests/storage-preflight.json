@@ -1,0 +1,10 @@
+[
+  {
+    "name": "cold release reaches source capture",
+    "conflict": false
+  },
+  {
+    "name": "published backing conflict refuses before release preparation",
+    "conflict": true
+  }
+]

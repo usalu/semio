@@ -1,0 +1,70 @@
+{
+  "schema": "din16798.hourly-source-destination.v1",
+  "zone": "zone-office",
+  "revisionByte": 7,
+  "cases": [
+    {
+      "name": "selected",
+      "path": "zones[id=zone-office].hourlyComfort",
+      "selected": "zone-office",
+      "revisionByte": 7,
+      "accepted": true
+    },
+    {
+      "name": "stale-revision",
+      "path": "zones[id=zone-office].hourlyComfort",
+      "selected": "zone-office",
+      "revisionByte": 8,
+      "accepted": false
+    },
+    {
+      "name": "different-selection",
+      "path": "zones[id=zone-office].hourlyComfort",
+      "selected": "zone-other",
+      "revisionByte": 7,
+      "accepted": false
+    },
+    {
+      "name": "missing-zone",
+      "path": "zones[id=missing].hourlyComfort",
+      "selected": "missing",
+      "revisionByte": 7,
+      "accepted": false
+    },
+    {
+      "name": "other-field",
+      "path": "zones[id=zone-office].co2Ppm",
+      "selected": "zone-office",
+      "revisionByte": 7,
+      "accepted": false
+    },
+    {
+      "name": "descendant",
+      "path": "zones[id=zone-office].hourlyComfort.samples",
+      "selected": "zone-office",
+      "revisionByte": 7,
+      "accepted": false
+    },
+    {
+      "name": "index",
+      "path": "zones[0].hourlyComfort",
+      "selected": "zone-office",
+      "revisionByte": 7,
+      "accepted": false
+    },
+    {
+      "name": "noncanonical",
+      "path": " zones[id=zone-office].hourlyComfort",
+      "selected": "zone-office",
+      "revisionByte": 7,
+      "accepted": false
+    },
+    {
+      "name": "malformed",
+      "path": "zones[id=zone-office].hourlyComfort.extra]",
+      "selected": "zone-office",
+      "revisionByte": 7,
+      "accepted": false
+    }
+  ]
+}

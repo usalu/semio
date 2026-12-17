@@ -1,0 +1,342 @@
+[
+  {
+    "id": "empty-open",
+    "events": [
+      {
+        "assessment": {
+          "id": "a",
+          "tankId": "t",
+          "scope": "unconfirmed",
+          "heightM": 10,
+          "rosterSource": "",
+          "sections": []
+        },
+        "mutation": "openTankShellAssessment"
+      }
+    ],
+    "assessments": 1,
+    "sections": 0,
+    "accepted": true
+  },
+  {
+    "id": "document-two",
+    "events": [
+      {
+        "assessment": {
+          "id": "a",
+          "tankId": "t",
+          "scope": "unconfirmed",
+          "heightM": 10,
+          "rosterSource": "",
+          "sections": []
+        },
+        "mutation": "openTankShellAssessment"
+      },
+      {
+        "assessmentId": "a",
+        "section": {
+          "id": "base",
+          "bottomM": 0,
+          "topM": 5,
+          "source": "analysis",
+          "radiusM": 10,
+          "thicknessM": 0.01,
+          "modulusPa": 210000000000,
+          "yieldPa": 235000000,
+          "minPressurePa": 0,
+          "maxPressurePa": 50000,
+          "quality": "normal",
+          "elasticDemandPa": 0,
+          "plasticDemandPa": 0,
+          "elasticCoverageSource": "analysis"
+        },
+        "mutation": "documentTankShellSection"
+      },
+      {
+        "assessmentId": "a",
+        "section": {
+          "id": "upper",
+          "bottomM": 5,
+          "topM": 10,
+          "source": "analysis",
+          "radiusM": 10,
+          "thicknessM": 0.01,
+          "modulusPa": 210000000000,
+          "yieldPa": 235000000,
+          "minPressurePa": 0,
+          "maxPressurePa": 50000,
+          "quality": "normal",
+          "elasticDemandPa": 0,
+          "plasticDemandPa": 0,
+          "elasticCoverageSource": "analysis"
+        },
+        "mutation": "documentTankShellSection"
+      }
+    ],
+    "assessments": 1,
+    "sections": 2,
+    "accepted": true
+  },
+  {
+    "id": "duplicate-open",
+    "events": [
+      {
+        "assessment": {
+          "id": "a",
+          "tankId": "t",
+          "scope": "unconfirmed",
+          "heightM": 10,
+          "rosterSource": "",
+          "sections": []
+        },
+        "mutation": "openTankShellAssessment"
+      },
+      {
+        "assessment": {
+          "id": "a",
+          "tankId": "t",
+          "scope": "unconfirmed",
+          "heightM": 10,
+          "rosterSource": "",
+          "sections": []
+        },
+        "mutation": "openTankShellAssessment"
+      }
+    ],
+    "assessments": 1,
+    "sections": 0,
+    "accepted": false
+  },
+  {
+    "id": "missing-assessment",
+    "events": [
+      {
+        "assessmentId": "absent",
+        "section": {
+          "id": "base",
+          "bottomM": 0,
+          "topM": 5,
+          "source": "analysis",
+          "radiusM": 10,
+          "thicknessM": 0.01,
+          "modulusPa": 210000000000,
+          "yieldPa": 235000000,
+          "minPressurePa": 0,
+          "maxPressurePa": 50000,
+          "quality": "normal",
+          "elasticDemandPa": 0,
+          "plasticDemandPa": 0,
+          "elasticCoverageSource": "analysis"
+        },
+        "mutation": "documentTankShellSection"
+      }
+    ],
+    "assessments": 0,
+    "sections": 0,
+    "accepted": false
+  },
+  {
+    "id": "withdraw-section",
+    "events": [
+      {
+        "assessment": {
+          "id": "a",
+          "tankId": "t",
+          "scope": "unconfirmed",
+          "heightM": 10,
+          "rosterSource": "",
+          "sections": []
+        },
+        "mutation": "openTankShellAssessment"
+      },
+      {
+        "assessmentId": "a",
+        "section": {
+          "id": "base",
+          "bottomM": 0,
+          "topM": 5,
+          "source": "analysis",
+          "radiusM": 10,
+          "thicknessM": 0.01,
+          "modulusPa": 210000000000,
+          "yieldPa": 235000000,
+          "minPressurePa": 0,
+          "maxPressurePa": 50000,
+          "quality": "normal",
+          "elasticDemandPa": 0,
+          "plasticDemandPa": 0,
+          "elasticCoverageSource": "analysis"
+        },
+        "mutation": "documentTankShellSection"
+      },
+      {
+        "assessmentId": "a",
+        "sectionId": "base",
+        "mutation": "withdrawTankShellSection"
+      }
+    ],
+    "assessments": 1,
+    "sections": 0,
+    "accepted": true
+  },
+  {
+    "id": "withdraw-assessment",
+    "events": [
+      {
+        "assessment": {
+          "id": "a",
+          "tankId": "t",
+          "scope": "unconfirmed",
+          "heightM": 10,
+          "rosterSource": "",
+          "sections": []
+        },
+        "mutation": "openTankShellAssessment"
+      },
+      {
+        "assessmentId": "a",
+        "section": {
+          "id": "base",
+          "bottomM": 0,
+          "topM": 5,
+          "source": "analysis",
+          "radiusM": 10,
+          "thicknessM": 0.01,
+          "modulusPa": 210000000000,
+          "yieldPa": 235000000,
+          "minPressurePa": 0,
+          "maxPressurePa": 50000,
+          "quality": "normal",
+          "elasticDemandPa": 0,
+          "plasticDemandPa": 0,
+          "elasticCoverageSource": "analysis"
+        },
+        "mutation": "documentTankShellSection"
+      },
+      {
+        "assessmentId": "a",
+        "mutation": "withdrawTankShellAssessment"
+      }
+    ],
+    "assessments": 0,
+    "sections": 0,
+    "accepted": true
+  },
+  {
+    "id": "record-basis",
+    "events": [
+      {
+        "assessment": {
+          "id": "a",
+          "tankId": "t",
+          "scope": "unconfirmed",
+          "heightM": 10,
+          "rosterSource": "",
+          "sections": []
+        },
+        "mutation": "openTankShellAssessment"
+      },
+      {
+        "assessmentId": "a",
+        "tankId": "t",
+        "scope": "cylindrical-steel",
+        "heightM": 10,
+        "mutation": "recordTankShellBasis"
+      },
+      {
+        "assessmentId": "a",
+        "source": "drawing",
+        "mutation": "recordTankShellRosterEvidence"
+      }
+    ],
+    "assessments": 1,
+    "sections": 0,
+    "accepted": true,
+    "scope": "cylindrical-steel",
+    "source": "drawing"
+  },
+  {
+    "id": "revise-section",
+    "events": [
+      {
+        "assessment": {
+          "id": "a",
+          "tankId": "t",
+          "scope": "unconfirmed",
+          "heightM": 10,
+          "rosterSource": "",
+          "sections": []
+        },
+        "mutation": "openTankShellAssessment"
+      },
+      {
+        "assessmentId": "a",
+        "section": {
+          "id": "base",
+          "bottomM": 0,
+          "topM": 5,
+          "source": "analysis",
+          "radiusM": 10,
+          "thicknessM": 0.01,
+          "modulusPa": 210000000000,
+          "yieldPa": 235000000,
+          "minPressurePa": 0,
+          "maxPressurePa": 50000,
+          "quality": "normal",
+          "elasticDemandPa": 0,
+          "plasticDemandPa": 0,
+          "elasticCoverageSource": "analysis"
+        },
+        "mutation": "documentTankShellSection"
+      },
+      {
+        "assessmentId": "a",
+        "section": {
+          "id": "base",
+          "bottomM": 0,
+          "topM": 5,
+          "source": "analysis",
+          "radiusM": 10,
+          "thicknessM": 0.02,
+          "modulusPa": 210000000000,
+          "yieldPa": 235000000,
+          "minPressurePa": 0,
+          "maxPressurePa": 50000,
+          "quality": "normal",
+          "elasticDemandPa": 0,
+          "plasticDemandPa": 0,
+          "elasticCoverageSource": "analysis"
+        },
+        "mutation": "documentTankShellSection"
+      }
+    ],
+    "assessments": 1,
+    "sections": 1,
+    "accepted": true,
+    "thickness": 0.02
+  },
+  {
+    "id": "withdraw-missing",
+    "events": [
+      {
+        "assessment": {
+          "id": "a",
+          "tankId": "t",
+          "scope": "unconfirmed",
+          "heightM": 10,
+          "rosterSource": "",
+          "sections": []
+        },
+        "mutation": "openTankShellAssessment"
+      },
+      {
+        "assessmentId": "a",
+        "sectionId": "absent",
+        "mutation": "withdrawTankShellSection"
+      }
+    ],
+    "assessments": 1,
+    "sections": 0,
+    "accepted": false
+  }
+]

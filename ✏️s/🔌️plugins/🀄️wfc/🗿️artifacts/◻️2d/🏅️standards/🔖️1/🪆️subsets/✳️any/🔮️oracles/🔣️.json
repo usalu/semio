@@ -86,8 +86,7 @@
         "set-slot-positions",
         "change-tile-label",
         "change-rule",
-        "change-edge-relation",
-        "change-solver"
+        "change-edge-relation"
       ],
       "vectors": [
         {
@@ -311,21 +310,6 @@
             {
               "id": "reclassifies-edge-ab",
               "directoryName": "🧷️reclassifies"
-            }
-          ]
-        },
-        {
-          "mutationId": "change-solver",
-          "sourceMutationDirectoryName": "⚙️change-solver",
-          "mutationDirectoryName": "⚙️change-solver",
-          "scenarios": [
-            {
-              "id": "retunes-the-solver-to-mrv-with-luby-restarts",
-              "directoryName": "⚙️retunes"
-            },
-            {
-              "id": "keeps-the-default-solver",
-              "directoryName": "💤️keeps-the-default-solver"
             }
           ]
         }
@@ -744,27 +728,6 @@
             "operation": "change-edge-relation",
             "bridgeVersion": 1,
             "variant": "ChangeEdgeRelation"
-          },
-          "oracleRequirements": [
-            {
-              "capability": "wfc2d-1-mutate",
-              "qualifyingKind": "verified-native-second-implementation"
-            }
-          ]
-        },
-        {
-          "id": "change-solver",
-          "capability": "wfc2d-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
-          "outcomes": [
-            "applied",
-            "no-op",
-            "rejected"
-          ],
-          "productionDispatch": {
-            "operation": "change-solver",
-            "bridgeVersion": 1,
-            "variant": "ChangeSolver"
           },
           "oracleRequirements": [
             {

@@ -1,0 +1,18 @@
+{
+  "title": "Restore G1 M04 Fleet SSH Access",
+  "emoji": "🔑",
+  "status": "open",
+  "description": "Diagnose g1-m04 SSH access, enable lingering and restore its mesh and replica where permitted, then verify peer access.",
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-16 19:09:49",
+      "author": "ueli",
+      "system": "linux",
+      "client": "codex",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "prompt": "Diagnose g1-m04 SSH access, enable lingering and restore its mesh and replica where permitted, then verify peer access."
+    }
+  ]
+}

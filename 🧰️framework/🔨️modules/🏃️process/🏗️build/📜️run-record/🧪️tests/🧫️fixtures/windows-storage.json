@@ -1,0 +1,226 @@
+[
+  {
+    "name": "protected owner directory",
+    "facts": {
+      "directory": true,
+      "reparse": false,
+      "owner": true,
+      "protected": true,
+      "count": 1,
+      "kind": 0,
+      "flags": 3,
+      "mask": 2032127,
+      "size": 20,
+      "trustee": true
+    },
+    "admitted": true
+  },
+  {
+    "name": "administrator group owner",
+    "facts": {
+      "directory": true,
+      "reparse": false,
+      "owner": false,
+      "protected": true,
+      "count": 1,
+      "kind": 0,
+      "flags": 3,
+      "mask": 2032127,
+      "size": 20,
+      "trustee": true
+    },
+    "admitted": false
+  },
+  {
+    "name": "open inherited directory",
+    "facts": {
+      "directory": true,
+      "reparse": false,
+      "owner": true,
+      "protected": false,
+      "count": 1,
+      "kind": 0,
+      "flags": 3,
+      "mask": 2032127,
+      "size": 20,
+      "trustee": true
+    },
+    "admitted": false
+  },
+  {
+    "name": "directory missing child inheritance",
+    "facts": {
+      "directory": true,
+      "reparse": false,
+      "owner": true,
+      "protected": true,
+      "count": 1,
+      "kind": 0,
+      "flags": 1,
+      "mask": 2032127,
+      "size": 20,
+      "trustee": true
+    },
+    "admitted": false
+  },
+  {
+    "name": "wrong trustee",
+    "facts": {
+      "directory": true,
+      "reparse": false,
+      "owner": true,
+      "protected": true,
+      "count": 1,
+      "kind": 0,
+      "flags": 3,
+      "mask": 2032127,
+      "size": 20,
+      "trustee": false
+    },
+    "admitted": false
+  },
+  {
+    "name": "extra trustee",
+    "facts": {
+      "directory": true,
+      "reparse": false,
+      "owner": true,
+      "protected": true,
+      "count": 2,
+      "kind": 0,
+      "flags": 3,
+      "mask": 2032127,
+      "size": 20,
+      "trustee": true
+    },
+    "admitted": false
+  },
+  {
+    "name": "null or empty DACL",
+    "facts": {
+      "directory": true,
+      "reparse": false,
+      "owner": true,
+      "protected": true,
+      "count": 0,
+      "kind": 0,
+      "flags": 3,
+      "mask": 2032127,
+      "size": 20,
+      "trustee": true
+    },
+    "admitted": false
+  },
+  {
+    "name": "deny instead of allow",
+    "facts": {
+      "directory": true,
+      "reparse": false,
+      "owner": true,
+      "protected": true,
+      "count": 1,
+      "kind": 1,
+      "flags": 3,
+      "mask": 2032127,
+      "size": 20,
+      "trustee": true
+    },
+    "admitted": false
+  },
+  {
+    "name": "unexpected write permissions",
+    "facts": {
+      "directory": true,
+      "reparse": false,
+      "owner": true,
+      "protected": true,
+      "count": 1,
+      "kind": 0,
+      "flags": 3,
+      "mask": 1,
+      "size": 20,
+      "trustee": true
+    },
+    "admitted": false
+  },
+  {
+    "name": "truncated ACE",
+    "facts": {
+      "directory": true,
+      "reparse": false,
+      "owner": true,
+      "protected": true,
+      "count": 1,
+      "kind": 0,
+      "flags": 3,
+      "mask": 2032127,
+      "size": 8,
+      "trustee": true
+    },
+    "admitted": false
+  },
+  {
+    "name": "reparse alias",
+    "facts": {
+      "directory": true,
+      "reparse": true,
+      "owner": true,
+      "protected": true,
+      "count": 1,
+      "kind": 0,
+      "flags": 3,
+      "mask": 2032127,
+      "size": 20,
+      "trustee": true
+    },
+    "admitted": false
+  },
+  {
+    "name": "protected owner file",
+    "facts": {
+      "directory": false,
+      "reparse": false,
+      "owner": true,
+      "protected": true,
+      "count": 1,
+      "kind": 0,
+      "flags": 0,
+      "mask": 2032127,
+      "size": 20,
+      "trustee": true
+    },
+    "admitted": true
+  },
+  {
+    "name": "private inherited child file",
+    "facts": {
+      "directory": false,
+      "reparse": false,
+      "owner": true,
+      "protected": false,
+      "count": 1,
+      "kind": 0,
+      "flags": 16,
+      "mask": 2032127,
+      "size": 20,
+      "trustee": true
+    },
+    "admitted": true
+  },
+  {
+    "name": "invalid inheritance propagation on file",
+    "facts": {
+      "directory": false,
+      "reparse": false,
+      "owner": true,
+      "protected": true,
+      "count": 1,
+      "kind": 0,
+      "flags": 3,
+      "mask": 2032127,
+      "size": 20,
+      "trustee": true
+    },
+    "admitted": false
+  }
+]

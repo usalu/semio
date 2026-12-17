@@ -44,8 +44,8 @@ function build(): string {
   for (const image of fixture.images) {
     mkdirSync(join(root, image.directory, "m"), { recursive: true });
     put(`${image.directory}/image.json`, "{}");
-    put(`${image.directory}/fixed.dmg`, "");
-    truncateSync(join(root, image.directory, "fixed.dmg"), fixture.imageBackingBytes);
+    put(`${image.directory}/fixed.dir`, "");
+    truncateSync(join(root, image.directory, "fixed.dir"), fixture.imageBackingBytes);
   }
   return root;
 }
@@ -58,7 +58,7 @@ describe("workspace cleanup protects what other owners retire", () => {
     try {
       const dry = runWorkspaceClean(root, true);
       for (const ticket of fixture.tickets) expect(existsSync(join(root, fixture.dayRoot, ticket.slug, generated, ticket.generatedFile))).toBe(true);
-      expect(dry.removals.map((row) => row.path).filter((path) => path.includes("fixed.dmg") || path.includes("image.json"))).toEqual([]);
+      expect(dry.removals.map((row) => row.path).filter((path) => path.includes("fixed.dir") || path.includes("image.json"))).toEqual([]);
 
       const applied = runWorkspaceClean(root, false);
       for (const ticket of fixture.tickets) {
@@ -68,7 +68,7 @@ describe("workspace cleanup protects what other owners retire", () => {
       }
       expect(existsSync(join(root, fixture.dayRoot, fixture.nestedGenerated.slug, fixture.nestedGenerated.path))).toBe(true);
       for (const image of fixture.images) {
-        for (const name of ["fixed.dmg", "image.json", "m"]) expect(existsSync(join(root, image.directory, name)), `${image.role} ${name}`).toBe(true);
+        for (const name of ["fixed.dir", "image.json", "m"]) expect(existsSync(join(root, image.directory, name)), `${image.role} ${name}`).toBe(true);
       }
       expect(applied.removals.filter((row) => row.path.startsWith(".cache"))).toEqual([]);
     } finally {
@@ -82,7 +82,7 @@ describe("workspace cleanup protects what other owners retire", () => {
     const root = build();
     try {
       const image = fixture.images[1]!.directory;
-      for (const path of [`${image}/fixed.dmg`, `${image}/image.json`, `${image}/m`, image]) expect(cleanIsNativeImagePath(join(root, path)), path).toBe(true);
+      for (const path of [`${image}/fixed.dir`, `${image}/image.json`, `${image}/m`, image]) expect(cleanIsNativeImagePath(join(root, path)), path).toBe(true);
       expect(cleanIsNativeImagePath(join(root, fixture.dayRoot))).toBe(false);
       const open = `${fixture.dayRoot}/OPEN`;
       expect(cleanOpenTicketGeneratedOutputProtection(root, `${open}/${generated}`)).toHaveLength(1);
@@ -90,13 +90,13 @@ describe("workspace cleanup protects what other owners retire", () => {
       expect(cleanOpenTicketGeneratedOutputProtection(root, `${open}/sub`)).toHaveLength(1);
       expect(cleanOpenTicketGeneratedOutputProtection(root, `${fixture.dayRoot}/CLOSED/${generated}`)).toEqual([]);
       const rows = [
-        { kind: "gitignore" as const, path: `${image}/fixed.dmg`, bytes: fixture.imageBackingBytes },
+        { kind: "gitignore" as const, path: `${image}/fixed.dir`, bytes: fixture.imageBackingBytes },
         { kind: "ticket-generated" as const, path: `${open}/${generated}`, bytes: 1 },
         { kind: "gitignore" as const, path: `${open}/sub`, bytes: 1 },
       ];
       expect(cleanProjectRemovals(root, rows, [])).toEqual([]);
       for (const row of rows) expect(cleanRemovePath(root, join(root, row.path), false, []), row.path).toBe(false);
-      expect(existsSync(join(root, image, "fixed.dmg"))).toBe(true);
+      expect(existsSync(join(root, image, "fixed.dir"))).toBe(true);
       expect(existsSync(join(root, open, generated))).toBe(true);
     } finally {
       rmSync(root, { recursive: true, force: true });

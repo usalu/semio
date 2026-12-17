@@ -87,9 +87,17 @@ impl PluginArtifactChannel {
     /// 🎭️ Answers one extension request on this channel's own extension `instance`.
     pub fn answer_extension_on_instance(&mut self, instance: u32, req: RequestId, requester: u32, capability: &str, payload: Vec<u8>, scope: &ActivationScope) -> ExtensionAnswer {
         let event = extension_request_event(req, requester, capability, payload);
-        match self.with_native_turn_scoped(instance, &[event], scope, |_, turn| Ok(answer_from_effects(&turn.effects, req))) {
-            Ok(answer) => answer,
-            Err(fault) => ExtensionAnswer::Failed(fault.message),
+        let deadline = scope.clamp_before(std::time::Instant::now() + COMMAND_RESUME_WALL_BUDGET, std::time::Duration::ZERO);
+        loop {
+            match self.with_native_turn_scoped_disposition(instance, std::slice::from_ref(&event), scope, |channel, turn| {
+                for effect in &turn.effects { channel.note_deferred(effect); }
+                Ok(answer_from_effects(&turn.effects, req))
+            }) {
+                Ok((answer, true)) => return answer,
+                Ok((_, false)) if std::time::Instant::now() < deadline => {},
+                Ok((_, false)) => return ExtensionAnswer::Failed(Self::budget_fault("extension request admission").message),
+                Err(fault) => return ExtensionAnswer::Failed(fault.message),
+            }
         }
     }
 }
@@ -190,6 +198,7 @@ impl PluginArtifactChannel {
         let deadline = std::time::Instant::now() + kick.wall_budget;
         self.dispatch_declared_command(instance, &kick.command_id, &kick.arguments, scope)?;
         let mut round = 0usize;
+        let mut owed = Vec::new();
         loop {
             scope.advance(ActivationPhase::ReadingDocument, round as f64 / (round as f64 + 64.0))?;
             if std::time::Instant::now() >= deadline {
@@ -199,7 +208,7 @@ impl PluginArtifactChannel {
             let invocations = self.take_deferred_invocations();
             let hops = self.take_deferred_dispatches();
             let answered = !invocations.is_empty() || !hops.is_empty();
-            let mut events = self.settle_invocations(instance, &invocations, scope)?;
+            owed.extend(self.settle_invocations(instance, &invocations, scope)?);
             for hop in &hops {
                 let Effect::DispatchAction { action, args, .. } = hop else { continue };
                 let arguments = match args {
@@ -208,12 +217,13 @@ impl PluginArtifactChannel {
                 };
                 self.dispatch_declared_command(instance, action, &arguments, scope)?;
             }
-            if events.is_empty() { events.push(Event::Wake); }
-            let idle = self.with_native_turn_scoped(instance, &events, scope, |channel, turn| {
+            if owed.is_empty() { owed.push(Event::Wake); }
+            let (idle, admitted) = self.with_native_turn_scoped_disposition(instance, &owed[..1], scope, |channel, turn| {
                 for effect in &turn.effects { channel.note_deferred(effect); }
                 Ok(matches!(turn.status, semio_framework::kernel::TurnStatus::Idle) && turn.next_wake.is_none())
             })?;
-            if idle && !answered && self.deferred_effects.is_empty() { return Ok(()); }
+            if admitted { owed.remove(0); }
+            if idle && admitted && owed.is_empty() && !answered && self.deferred_effects.is_empty() { return Ok(()); }
         }
     }
 }
@@ -243,7 +253,7 @@ mod laws {
     #[test]
     fn a_cancel_stops_the_batch_before_the_extension_is_asked() {
         let scope = ActivationScope::detached();
-        scope.cancel().cancel();
+        scope.cancel().cancel_now();
         let mut actors = Scripted(None);
         assert_eq!(settle_extension_effects("procedural", 3, &[invoke(9)], &mut actors, &scope).unwrap_err().code, ACTIVATION_CANCELLED_FAULT_CODE);
     }

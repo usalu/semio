@@ -81,6 +81,7 @@ pub fn event_to_wire(event:&wit_reactor::Event)->serde_json::Value{
   W::PatchAck(ack)=>serde_json::json!({"tag":"patch-ack","val":{"receipt":wire_patch_receipt(&ack.receipt),"surface":wire_surface(&ack.surface),"revision":ack.revision}}),
   W::PatchRejected(rejected)=>serde_json::json!({"tag":"patch-rejected","val":{"receipt":wire_patch_receipt(&rejected.receipt),"surface":wire_surface(&rejected.surface),"revision":rejected.revision,"reason":rejected.reason}}),
   W::Completed(completed)=>serde_json::json!({"tag":"completed","val":{"req":completed.req,"outcome":wire_completion(&completed.outcome)}}),
+  W::DocumentOriginalCompleted(completed)=>serde_json::json!({"tag":"document-original-completed","val":{"req":completed.req,"outcome":wire_completion(&completed.outcome)}}),
   W::HttpChunk(chunk)=>serde_json::json!({"tag":"http-chunk","val":{"req":chunk.req,"params":{"bytes":chunk.params.bytes,"done":chunk.params.done}}}),
   W::JobProgress(progress)=>serde_json::json!({"tag":"job-progress","val":{"job":progress.job,"progress":progress.progress}}),
   W::JobCompleted(completed)=>serde_json::json!({"tag":"job-completed","val":{"job":completed.job,"outcome":wire_completion(&completed.outcome)}}),

@@ -1,0 +1,36 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -17,6 +17,17 @@
+ import { documentLoadRunningV1, noteDocumentLoadEndV1 } from "../../⏳️document-load-gate/🟦️.ts";
+ import { exampleRestoredAfterUnappliedLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
+ import type { DocumentLoadOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
++
++/** 📥️ Captures the same bound entry the archive loader will use and schedules a committed typed replacement. */
++export function captureReplacementPersistenceV1<Plugin, Entry extends { readonly plugin: Plugin; readonly session: { readonly instanceId: number }; readonly persistence: { published(): Promise<void> } }>(
++  entries: Map<string, Entry>, plugin: Plugin, instanceId: number, typed: boolean, current: () => boolean, fail: (key: string, entry: Entry, error: unknown) => void,
++): (loaded: boolean) => void {
++  const owned = typed ? [...entries].find(([, entry]) => entry.plugin === plugin && entry.session.instanceId === instanceId) : undefined;
++  return (loaded) => {
++    if (!loaded || !current() || owned === undefined || entries.get(owned[0]) !== owned[1]) return;
++    void owned[1].persistence.published().catch(error => fail(owned[0], owned[1], error));
++  };
++}
+ 
+ /**
+  * 📦️ Loads a pack and spr pair through the program's stepped archive loader with progress and cancellation.
+@@ -40,6 +51,7 @@
+     const current = () => isCurrentEffectOwner(effectOwner);
+     if (operation !== undefined && operation.instanceId !== baseSession.instanceId) return false;
+     const task = core.documentTransferRef.current.trackDocumentTransfer(file, baseSession.pluginId);
++    const persistReplacement = captureReplacementPersistenceV1(core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId, operation !== undefined, current, core.failDocumentBackbone);
+     const ownedLoad = operation === undefined ? undefined : core.operationDocumentLoads.begin(baseSession.pluginId, operation, current);
+     if (operation !== undefined && ownedLoad === undefined) { task.finish(); return false; }
+     const signal = ownedLoad === undefined ? task.signal : AbortSignal.any([task.signal, ownedLoad.signal]);
+@@ -60,6 +72,7 @@
+       signal.throwIfAborted();
+       const loaded = await loadDocumentPair(pluginEntry.handle, baseSession.instanceId, packBytes, sprBytes, current, { signal, progress: (status) => { task.progress(status.completed, status.total > 0 ? status.total : null); const stopping = core.documentLoadGateRef.current.cancelling(baseSession.pluginId, baseSession.instanceId) || status.state === "cancelled"; showLoad(documentLoadRunningV1(status.state) && !stopping ? status : null); if (stopping) restoreExample(); } });
+       ownedLoad?.finish(loaded);
++      persistReplacement(loaded);
+       if (loaded) { core.exampleBeforePickByProgramRef.current.delete(exampleKey); await refreshHistorySnapshot(baseSession); }
+       return loaded;
+     } catch (error) {

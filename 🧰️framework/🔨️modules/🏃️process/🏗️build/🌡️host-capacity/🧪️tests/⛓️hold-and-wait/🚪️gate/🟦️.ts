@@ -10,7 +10,7 @@ import base from "../../🧫️fixtures/🔣️.json";
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(realpathSync(tmpdir()),"hold-and-wait-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const policy=readHostCapacityPolicyV1({...base.policy,wait:{...base.policy.wait,pollMilliseconds:10,progressMilliseconds:50,bypassMilliseconds:100,deadlockMilliseconds:300,unreachableMilliseconds:300,sampleMaximumAgeMilliseconds:0}} as never);
-const host=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:16,totalMegabytes:16384,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:8000,openFilesMaximum:245760,attachedImages:0}) as never;
+const host=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:16,totalMegabytes:16384,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:8000,openFilesMaximum:245760}) as never;
 const control=(signal=new AbortController().signal)=>({signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined});
 const request=(fixedMegabytes:number,more:object={}):HostRequestV1=>({id:newHostCapacityIdV1(),operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes,perJobMegabytes:0,cpuPerJob:1,...more}) as HostRequestV1;
 const ports=(directory:string,available:number,lines:string[],language="en_US.UTF-8")=>({directory,policy,environment:{LANG:language},write:(line:string)=>{lines.push(line);},observe:async()=>null,sample:async()=>({host:host(available),swappedOutMegabytes:0})});

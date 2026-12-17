@@ -1,0 +1,9 @@
+# XLSX Native Packet Regression and Batching
+
+12 December 2026, 21:30 UTC.
+
+The executable named by the successful Cargo compiler receipt was found and SHA-256 verified before execution. Its full nine-test packet suite ran via the repository under `20261212T212641224Z-76675-ahrsnq`, exit 0. Both earlier failures passed after the fixture changes. Alias retirement used the original invocation. The routed scalar refused zero Work without progress and returned the exact scalar using three Work with either eight or seventeen available.
+
+The 16,384-cell Boolean case passed in 6.11784575 seconds including admission and routing, with 437,305 scan turns and 24,675 coordinator turns. This is native fixture timing, before mounting or browser publication. The runtime has a 16-step driver batch, but the action wrapper was clipping even its wide loan to the exact first step. The next candidate allows that bounded driver batch when the real loan has multiple items. It still stops at allocation and release boundaries, and lower budgets retain the existing exact quote. The workload fixture asserts fewer than 100,000 scan turns. Four exact candidate sources parsed and were installed before compiler admission together with the UTF-8/escaping fixture. Run `20261212T212330408Z-72494-j6kfug` will execute the combined cut once memory is admitted. Production ingress supplies an exact first-step loan today. Its wider reservation and recovery integration remains a separate requirement before claiming a mounted performance improvement.
+
+The separately named mounted receipt probe is still live. The latest fleet query reported both Linux and Windows workers offline and the local Mac in repo-MCP backoff. A comparison of the 12 compiled candidate destinations against the live tree found 11 corresponding stage paths absent and one differing live source. The verified source handoff remains isolated and contains both candidate and preimage bytes.

@@ -1,0 +1,48 @@
+[
+  {
+    "name": "stable orphan",
+    "at": 7200000,
+    "idle": true
+  },
+  {
+    "name": "too soon",
+    "at": 7199999,
+    "idle": false
+  },
+  {
+    "name": "active CPU",
+    "at": 7200000,
+    "cpu": 2,
+    "idle": false
+  },
+  {
+    "name": "different birth",
+    "at": 7200000,
+    "start": "later",
+    "idle": false
+  },
+  {
+    "name": "still parented",
+    "at": 7200000,
+    "parent": 2,
+    "idle": false
+  },
+  {
+    "name": "child still alive",
+    "at": 7200000,
+    "child": true,
+    "idle": false
+  },
+  {
+    "name": "stopped root",
+    "at": 7200000,
+    "stopped": true,
+    "idle": false
+  },
+  {
+    "name": "service",
+    "at": 7200000,
+    "service": true,
+    "idle": false
+  }
+]

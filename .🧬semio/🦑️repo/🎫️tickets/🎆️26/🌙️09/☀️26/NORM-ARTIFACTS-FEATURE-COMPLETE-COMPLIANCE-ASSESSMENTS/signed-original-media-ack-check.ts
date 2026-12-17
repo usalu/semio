@@ -1,0 +1,17 @@
+import { strict as assert } from "node:assert";
+import Ajv from "ajv";
+import { readSignedOriginalMediaAck } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/ack.ts";
+import fixture from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/🧬️schema/ack.fixture.json";
+import schema from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/🧬️schema/ack.schema.json";
+const validate = new Ajv().compile(schema);
+assert.equal(validate(fixture), true);
+assert.equal(validate({ ...fixture, phase: "original-media-ack" }), false);
+const ack = { ...fixture, owner: BigInt(fixture.owner), seq: BigInt(fixture.seq) };
+const expected = { ...ack, phase: "page" as const };
+const ingress = (originalMediaAck: unknown) => ({ kind: 1, originalMediaAck });
+assert.equal(readSignedOriginalMediaAck(ingress(ack), expected)?.result, "accepted");
+assert.equal(readSignedOriginalMediaAck(ingress({tag:"some",val:{...ack,pageIndex:{tag:"some",val:1}}}),expected)?.result, "accepted");
+for (const value of [null, undefined, {tag:"none"}]) assert.equal(readSignedOriginalMediaAck(ingress(value),expected),undefined);
+for (const change of [{loan:{...ack.loan,operationId:"f".repeat(16)}},{loan:{...ack.loan,generation:"0".repeat(16)}},{loan:{...ack.loan,instanceId:1}},{loan:{...ack.loan,documentId:"other"}},{loan:{...ack.loan,baseRevision:"b".repeat(64)}},{owner:18n},{seq:43n},{kind:4},{extent:1},{phase:"complete"},{pageIndex:0},{result:"unknown"},{pageIndex:{tag:"none",val:1}}]) assert.throws(() => readSignedOriginalMediaAck(ingress({...ack,...change}),expected));
+assert.throws(() => readSignedOriginalMediaAck({tag:"original-media-ack",val:ack},expected));
+console.log("signed original media ack and Ajv oracle passed");

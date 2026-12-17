@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "id": "same-length-edit-and-replacement",
+      "expect": "live slot stamp changes before mutable loan"
+    },
+    {
+      "id": "sibling-mutation",
+      "expect": "untouched live slot stamp remains equal"
+    },
+    {
+      "id": "panic-after-loan",
+      "expect": "stamp changed before unwind"
+    },
+    {
+      "id": "removed-and-reused-slot",
+      "expect": "old handle absent and new stamp distinct"
+    },
+    {
+      "id": "retired-tail-index-reuse",
+      "expect": "reused NodeId receives different stamp"
+    },
+    {
+      "id": "invalid-id",
+      "expect": "serial unchanged and no mutable loan"
+    },
+    {
+      "id": "serial-exhaustion",
+      "expect": "try_insert and mutable loan refuse before changes"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# SVG Phase 21 Accounting Audit
+
+The live writer SHA-256 is `e9ab6e4c926342d72b4922669307a8f0cce543f85590dba6e0fd994fbc097753`, matching the base recorded for `svg-phase21-accounting-fix.DRAFT.patch`. The candidate is not present in the live file. The patch detects a nested PNG turn with default retained progress and no performed effect work, returns pending and suppresses `note_source(true)` and synthetic CPU for that unchanged phase-21 turn. It preserves those paths for other phases, progress and errors.
+
+`advance_original_scene` folds the ledger receipt and the maximum of reported unit CPU and effect work into caller fuel. `note_source(true)` changes the semantic item receipt, so the existing unconditional call and CPU unit falsely charge an entered no-op. Its callback may be skipped before invocation by cancellation, deadline, exhausted fuel or an existing actual allocation marker.
+
+The draft v2 test directly tests a zero-work nested reborrow and a subsequent funded step, but its zero-fuel original caller exits before invoking the callback. It does not prove suppression in the outer bridge. A meaningful native facade test must establish callback entry with a nonzero loan but a real underfunded PNG nested operation, assert unchanged fuel, receipt and writer progress, and then use sufficient fuel to demonstrate resumption. Also exercise positive work, child retained progress, errors and cancellation/retirement. Validate output with the existing independent PNG oracle.
+
+`draw-svg-writer-gates-diagnostic-v3.DRAFT.patch` and the prior admission diagnostic overlap the writer hunk and require intentional composition. Their recorded live hashes do not establish that the coordinator source cut has identical bytes; inspect its held inventory before attributing a proof to it. No build or test was run in this audit.

@@ -13,7 +13,6 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
-machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
 semio-framework-agent-sessions = { path = "../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
 semio-framework-filesystem-workspace = { workspace = true }
 semio-framework-repo-cache-status = { path = "../../../../🧹️cache-gc/📋️status/📦️packages/🦀️rust" }

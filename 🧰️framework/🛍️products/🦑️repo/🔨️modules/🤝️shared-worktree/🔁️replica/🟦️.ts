@@ -24,7 +24,7 @@ import {gitPathAncestryV1,boundFsmonitorV1,fsmonitorPidsV1,fsmonitorRunsV1,fsmon
 import {convergeJudgementOfV1,createConvergeV1,writeConvergeV1} from "./🧩️converge/🟦️.ts";
 import {createReplicaStatusPublisherV1} from "./🏮️status/🟦️.ts";
 import {dryImportRefusalV1,supervisorEntryOfV1,swapRefusedMessageV1} from "./🧯️dry-import/🟦️.ts";
-import {breachAuthorityVerdictV1,REBASELINE_POLICY_V1,REGISTER_LAG_POLICY_V1,registerLagVerdictV1,publishGroundVerdictV1,PUBLISH_GROUND_POLICY_V1,type PublishGroundReasonV1,rebaselineVerdictV1,liftResyncVerdictV1,type PathAncestryV1,heldPutVerdictV1,heldFastForwardV1,HELD_REASSERT_PER_TURN_V1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,type ProbationObservationV1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,JUMP_POLICY_V1,ringPushV1,ringVerdictV1,deletedPutVerdictV1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,jumpPublishVerdictV1,PUBLISH_FLOOR_POLICY_V1,RETIREMENT_POLICY_V1,publishGateVerdictV1,type PublishGateVerdictV1,type PublishObservationV1,type EchoRecordV1,type EventDaemonGenerationV1,type EventSourcePolicyV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,EVENT_SOURCE_POLICY_V1,eventSourceStartV1,eventSourceStepV1,HotSetV1,LatencyV1,nextDelayV1,readHintsV1,recencyOrderV1,recentDirectoriesV1,scanResumeV1,ensureHintsV1,type EventSourceV1,type HintReadCursorV1,type HintReceiptV1,type LatencyReportV1} from "../🎣️tiers/🟦️.ts";
+import {breachAuthorityVerdictV1,REBASELINE_POLICY_V1,REGISTER_LAG_POLICY_V1,registerLagVerdictV1,publishGroundVerdictV1,PUBLISH_GROUND_POLICY_V1,type PublishGroundReasonV1,rebaselineVerdictV1,liftResyncVerdictV1,type PathAncestryV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,type ProbationObservationV1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,JUMP_POLICY_V1,ringPushV1,ringVerdictV1,deletedPutVerdictV1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,jumpPublishVerdictV1,PUBLISH_FLOOR_POLICY_V1,RETIREMENT_POLICY_V1,publishGateVerdictV1,type PublishGateVerdictV1,type PublishObservationV1,type EchoRecordV1,type EventDaemonGenerationV1,type EventSourcePolicyV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,EVENT_SOURCE_POLICY_V1,eventSourceStartV1,eventSourceStepV1,HotSetV1,LatencyV1,nextDelayV1,readHintsV1,recencyOrderV1,recentDirectoriesV1,scanResumeV1,ensureHintsV1,type EventSourceV1,type HintReadCursorV1,type HintReceiptV1,type LatencyReportV1} from "../🎣️tiers/🟦️.ts";
 import {StateCorruptV1,appendWalV1,bytesOfV1,checkpointPartsV1,decodeRecordsV1,partWidthV1,payloadsV1,readCheckpointV1,readWalV1,syncDirectoryV1,writeCheckpointV1,type CheckpointV1,type WalRecordV1} from "./💾️state/🟦️.ts";
 import {clashKeyV1,clashV1,outranksV1,staleRepublishV1,type ContentEventV1} from "./⚖️clash/🟦️.ts";
 
@@ -64,7 +64,7 @@ import {CompactTableV1,ReplicaBookV1,encoder,hashText,localPathsV1,pageBytes,rac
 export {CompactTableV1,ReplicaBookV1,localPathsV1,type LocalPathsV1} from "./📇️book/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {parseProcessIdentityV1,processHolderAliveV1,ownProcessIdentityV1} from "../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
-import {fleetReadsKindV1,fleetReadsReassertCachedV1,fleetReadsReassertV1,fleetReadsSetsV1} from "./📶️protocol/🟦️.ts";
+import {fleetReadsKindV1,fleetReadsSetsV1} from "./📶️protocol/🟦️.ts";
 import {markSetsV1} from "./🧳️change-sets/🟦️.ts";
 import {conflictedV1} from "./📣️conflicts/🔒️holds/🟦️.ts";
 import {tendResolutionsV1} from "./📣️conflicts/🔒️holds/🛠️resolve/🟦️.ts";
@@ -2194,6 +2194,11 @@ async function staleLeftover(replica:ReplicaV1,entry:Readonly<{path:string;kind:
  return true;
 }
 
+/** 🧭️ Who ordered the receive-only restart (`by` of the marker): a `join` keeps the local-only files of a machine that joins with its own work, every other order (healer, lift, guard) replaces them. */
+function rebaselineByV1(replica:ReplicaV1):string|null{
+ try{const value=(JSON.parse(readFileSync(join(replica.settings.worktree,REBASELINE_POLICY_V1.file),"utf8")) as {by?:unknown}).by;return typeof value==="string"?value:null;}catch{return null;}
+}
+
 /** 🧭️ Whether the boot stage ordered a receive-only restart of this replica (`mode` `rebaseline` of a directed restart): the marker file of `REBASELINE_POLICY_V1` exists until the replica lifted it. */
 const rebaselineActiveV1=(replica:ReplicaV1):boolean=>existsSync(join(replica.settings.worktree,REBASELINE_POLICY_V1.file));
 
@@ -2203,11 +2208,11 @@ async function rebaselineCaughtUpV1(replica:ReplicaV1,signal?:AbortSignal):Promi
  return replica.queue.size===0&&origins.every(origin=>{const head=heads.get(origin);return head===undefined||replica.held.has(origin)||!behind(replica.cursors[origin],head);});
 }
 
-/** 🧭️ Keeps a local file under a delete head under `lost/<hlc of the delete>/` and removes it: a stale tree resurrecting a path the mesh deleted. */
+/** 🧭️ Keeps a local file of a path without a put head under `lost/<hlc>/` and removes it: a stale tree resurrecting a path the mesh deleted or never saw. */
 async function rebaselineDiscardV1(replica:ReplicaV1,path:string,hlc:string):Promise<void>{
  const target=absolute(replica.settings.worktree,path);
  try{const here=await lstat(target);if(here.isFile()){await keepLost(replica,path,target,here,hlc);await unlink(target);}}catch(error){if(!gone(error))throw error;}
- noteOnce(replica,`rebaseline:${path}:${hlc}`,{event:"stale-base-write",path,reason:"stale-base-write",hlc,loser:"",message:"rebaseline: the file resurrected a path the mesh deleted"});
+ noteOnce(replica,`rebaseline:${path}:${hlc}`,{event:"stale-base-write",path,reason:"stale-base-write",hlc,loser:"",message:"rebaseline: the file is not in the mesh head (a deleted or never published path of the stale tree)"});
 }
 
 const ownRecords=new WeakMap<ReplicaV1,{atMs:number;record:{hlc:string;retired:boolean}|null}>(),resyncedHlcs=new WeakMap<ReplicaV1,string|null>();
@@ -2323,6 +2328,7 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
  const ground=publishGroundV1(replica);
  if(ground!=="ok"&&!(ground==="register"&&rebaselineActiveV1(replica))){noteOnce(replica,`blocked:publish-ground:${ground}`,{event:"blocked",reason:"publish-ground"});return held();}
  const rebasing=rebaselineActiveV1(replica);
+ const joining=rebasing&&rebaselineByV1(replica)==="join";
  if(rebasing&&rebaselineVerdictV1(true,await rebaselineCaughtUpV1(replica,signal),"none",false)==="hold"){
   noteOnce(replica,"blocked:rebaseline",{event:"blocked",reason:"rebaseline"});
   return held();
@@ -2334,8 +2340,7 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
  }
  if(!onlyNewPaths&&replica.settings.modeless&&(paths===undefined||paths.includes(".git/index")))await publishStage(replica,signal);
  const {worktree,concurrency,storeRoot,originId}=replica.settings;
- if(!rebasing&&await fleetReadsReassertV1(storeRoot,originId))sweepHeldV1(replica);
- const kinds=await phased(replica,"publish:kinds",()=>fleetReadsKindV1(storeRoot,originId)),marks=kinds&&(reassertions.get(replica)?.size??0)>0&&await fleetReadsReassertV1(storeRoot,originId);
+ const kinds=await phased(replica,"publish:kinds",()=>fleetReadsKindV1(storeRoot,originId));
  await phased(replica,"publish:ignore",()=>refreshIgnore(replica));
  if(!await phased(replica,"publish:state",()=>stateReady(replica)))return {scanned:0,published:0,deleted:0,touched:0,bytes:0,retry:durableHint&&paths!==undefined?paths:[]};
  await phased(replica,"publish:modules",()=>moduleWarmV1(replica));
@@ -2508,10 +2513,10 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
    if(item.touch){updates.push([entry.path,{...plain(current!),mtimeMs:entry.mtimeMs,bytes:item.bytes!,seenMs},false]);touched++;return;}
    if(rebasing&&entry.kind!=="link"&&item.sha256!==undefined&&!sealed(entry.path)&&!entry.path.startsWith(".git/")){
     const head=replica.manifest.get(entry.path),kind=head?.operation==="put"?"put":head?.operation==="delete"?"delete":"none";
-    if(rebaselineVerdictV1(true,true,kind,kind==="put"&&shortSha(head!.sha256)===shortSha(item.sha256))==="restore"&&!(kind!=="none"&&editedAfterRebaselineV1(replica,entry.mtimeMs,current,head!.hlc))){
+    if(rebaselineVerdictV1(true,true,kind,kind==="put"&&shortSha(head!.sha256)===shortSha(item.sha256))==="restore"&&!(joining&&kind==="none")&&!editedAfterRebaselineV1(replica,entry.mtimeMs,current,head?.hlc??"")){
      rebased++;
      if(kind==="put"){updates.push([entry.path,{...plain(head!),mtimeMs:entry.mtimeMs,seenMs},false]);touched++;staleActs.push([entry.path,item.sha256,head!.hlc]);}
-     else discards.push([entry.path,head!.hlc]);
+     else discards.push([entry.path,head?.hlc??mint(replica)]);
      return;
     }
    }
@@ -2536,7 +2541,7 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
    const companion=packCompanion.exec(entry.path),owner=companion===null?undefined:`${packPrefix}${companion[1]}.pack`;
    if(owner!==undefined&&!packsHere.has(owner)&&replica.files.get(owner)?.operation!=="put"||entry.path===midxPath&&openPacks.length>0){retry.push(entry.path);noteOnce(replica,`blocked:${entry.path}:pack-unpublished`,{event:"blocked",path:entry.path,reason:"pack-unpublished"});return;}
    if(conflictedV1(replica.settings.worktree,entry.path)){noteOnce(replica,`conflict-held:${entry.path}`,{event:"blocked",path:entry.path,reason:"conflict-open"});return;}
-   const hlc=mint(replica),unverified=current?.operation==="put"&&current.unverified===true&&!(marks&&reassertions.get(replica)?.has(entry.path)===true),base=current?.operation==="put"&&!unverified?current.sha256!:null;
+   const hlc=mint(replica),unverified=current?.operation==="put"&&current.unverified===true,base=current?.operation==="put"&&!unverified?current.sha256!:null;
    if(paths!==undefined&&cold!==true)replica.latency.publish(seenMs-entry.mtimeMs);
    noted.push(entry.path);
    if(entry.kind==="link"){
@@ -2545,7 +2550,7 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
    }else{
     if(!replica.settings.modeless&&item.executable===true&&!entry.executable)chmods.push(entry.path);
     if(current?.operation==="put"&&current.sha256!==item.sha256&&!sealed(entry.path)&&!entry.path.startsWith(".git/")){ringOf(replica,entry.path,current.sha256!);ringOf(replica,entry.path,item.sha256!);}
-    events.push({version:1,hlc,operation:"put",path:entry.path,sha256:item.sha256!,bytes:item.bytes!,executable:item.executable!,...(kinds?{kind:"file" as const}:{}),...((marks&&reassertions.get(replica)?.delete(entry.path)===true)||restoresDeletedV1(replica,entry.path,current,item.sha256!,kinds)?{reassert:true as const}:{}),base});
+    events.push({version:1,hlc,operation:"put",path:entry.path,sha256:item.sha256!,bytes:item.bytes!,executable:item.executable!,...(kinds?{kind:"file" as const}:{}),...(restoresDeletedV1(replica,entry.path,current,item.sha256!,kinds)?{reassert:true as const}:{}),base});
     updates.push([entry.path,{hlc,operation:"put",sha256:item.sha256!,bytes:item.bytes!,executable:item.executable!,mtimeMs:entry.mtimeMs,seenMs},true]);
     bytes+=item.bytes!;
    }
@@ -3069,63 +3074,47 @@ function restoresDeletedV1(replica:ReplicaV1,path:string,current:StateEntry|unde
 
 /** 🗃️ Holds the incoming puts that republish an older content of their path on an older base (`ringVerdictV1`): they are not applied, their audit row (origin, hlc, path, content, base, head) is appended to `.cache/f/held-stale.jsonl` and a `stale-put-held` finding names the path. Nothing is dropped: the content stays in the store. */
 function holdStalePuts(replica:ReplicaV1,origin:string,events:readonly FleetEventV1[]):FleetEventV1[]{
- const kept:FleetEventV1[]=[],by=(stamp:string):string=>stamp.split("-").slice(2).join("-");
- const audit=(event:FleetEventV1,head:string):void=>{
+ const kept:FleetEventV1[]=[],by=(stamp:string):string=>stamp.split("-").slice(2).join("-"),batch=new Map<string,string|null>();
+ const keep=(event:FleetEventV1):void=>{kept.push(event);if(event.operation==="put"||event.operation==="delete")batch.set(event.path,event.operation==="put"?shortSha(event.sha256)!:null);};
+ const audit=(event:FleetEventV1,head:string,reason?:string):void=>{
   try{
    mkdirSync(join(replica.settings.worktree,".cache","f"),{recursive:true});
-   appendFileSync(join(replica.settings.worktree,".cache","f","held-stale.jsonl"),`${JSON.stringify({version:1,wallMs:replica.settings.now(),origin,hlc:event.hlc,path:event.path,sha256:event.sha256,base:event.base??null,head})}\n`);
+   appendFileSync(join(replica.settings.worktree,".cache","f","held-stale.jsonl"),`${JSON.stringify({version:1,wallMs:replica.settings.now(),origin,hlc:event.hlc,path:event.path,sha256:event.sha256,base:event.base??null,head,...reason===undefined?{}:{reason}})}\n`);
   }catch{}
   noteOnce(replica,`stale-put-held:${event.path}:${event.hlc}`,{event:"stale-put-held",path:event.path,origin,hlc:event.hlc,reason:"stale-put-held",loser:event.sha256,message:`held=${shortSha(event.sha256)} base=${shortSha(event.base)} head=${head==="delete"?"delete":shortSha(head)}`});
  };
  for(const event of events){
   const id=event.operation==="put"&&event.sha256!==undefined&&!sealed(event.path)&&!event.path.startsWith(".git/")?replica.book.find(event.path):undefined;
+  if(id!==undefined&&event.reassert===true){
+   const here=batch.has(event.path)?batch.get(event.path)!:replica.manifest.live(id)&&replica.manifest.operationAt(id)==="put"?shortSha(replica.manifest.shaAt(id)):null;
+   if(here!==null&&here!==shortSha(event.sha256)){
+    audit(event,here,"echo");
+    noteOnce(replica,`echo-refused:${event.path}:${event.hlc}`,{event:"echo-refused",path:event.path,origin,hlc:event.hlc,reason:"echo-refused",loser:event.sha256,message:`echo=${shortSha(event.sha256)} base=${shortSha(event.base)} head=${here.slice(0,12)}`});
+    continue;
+   }
+   if(batch.get(event.path)===null){keep(event);continue;}
+  }
   if(id!==undefined&&replica.manifest.operationAt(id)==="delete"&&replica.manifest.hlcAt(id)<event.hlc){
    const past=(histories.get(replica)?.get(id)??[]).some(item=>item.sha256!==null&&shortSha(item.sha256)===shortSha(event.sha256));
-   if(deletedPutVerdictV1(past,shortSha(event.base)===null,by(replica.manifest.hlcAt(id))===origin,event.reassert===true)!=="hold"){kept.push(event);continue;}
+   if(deletedPutVerdictV1(past,shortSha(event.base)===null,by(replica.manifest.hlcAt(id))===origin,event.reassert===true)!=="hold"){keep(event);continue;}
    audit(event,"delete");
    continue;
   }
-  if(id===undefined||!replica.manifest.live(id)||replica.manifest.operationAt(id)!=="put"||replica.manifest.hlcAt(id)>=event.hlc){kept.push(event);continue;}
+  if(id===undefined||!replica.manifest.live(id)||replica.manifest.operationAt(id)!=="put"||replica.manifest.hlcAt(id)>=event.hlc){keep(event);continue;}
   const head=replica.manifest.shaAt(id),state=ringOf(replica,event.path,head),seen=replacedContents(replica,id,state.ring);
-  if(ringVerdictV1(seen,shortSha(head)!,shortSha(event.sha256)!,shortSha(event.base))!=="hold"){kept.push(event);continue;}
+  if(ringVerdictV1(seen,shortSha(head)!,shortSha(event.sha256)!,shortSha(event.base))!=="hold"){keep(event);continue;}
   audit(event,head);
-  reassertHead(replica,origin,event,head);
  }
  return kept;
 }
 
-const reasserted=new WeakMap<ReplicaV1,Set<string>>(),reassertions=new WeakMap<ReplicaV1,Set<string>>(),priors=new WeakMap<ReplicaV1,Map<number,Readonly<{prior:StateEntry;held:string|null}>>>();
-
-/** 🧲️ Makes the fleet converge on the head after a stale put was held: the holder whose tree is in sync with the head takes the content of the held put as its known state, under the hlc of the head and with an unknown stamp (so the head is not queued and the file reads as an edit on top of the held put) and merges the clock with the held hlc, so its next publish writes the head again with a newer hlc on top of the held put and every origin, the stale publisher included, folds back to it. Once per held put and path on a machine; a put of another origin that wins the path before the republish went out gives the known state back (`ingest`), so it applies as on any synced tree; the republished head never holds (its content is the head), and once it is folded the held put is older than the head and no other holder meets it, so two holders cannot ping-pong. Twin of `reassert_head` in the Rust engine. */
-function reassertHead(replica:ReplicaV1,origin:string,event:FleetEventV1,head:string):void{
- const key=`${event.path}\0${event.hlc}`;
- let done=reasserted.get(replica);
- if(done===undefined){done=new Set();reasserted.set(replica,done);}
- if(done.has(key)||!fleetReadsReassertCachedV1(replica.settings.storeRoot,replica.settings.originId))return;
- const known=replica.files.get(event.path);
- if(known?.operation!=="put"||known.sha256!==head||replica.queue.has(event.path))return;
- done.add(key);
- const at=replica.book.find(event.path)!;
- let before=priors.get(replica);
- if(before===undefined){before=new Map();priors.set(replica,before);}
- before.set(at,{prior:{...known},held:event.sha256??null});
- try{replica.clock=mergeClockV1(replica.clock,event.hlc,replica.settings.now());}catch{return;}
- const stamp=replica.manifest.hlcAt(replica.book.find(event.path)!);
- setFile(replica,event.path,event.operation==="delete"?{hlc:stamp,operation:"delete",mtimeMs:0,unverified:true as const}:{hlc:stamp,operation:"put",sha256:event.sha256!,bytes:event.bytes!,executable:event.executable!,mtimeMs:0,unverified:true as const});
- replica.hot.noteMany([event.path],2,replica.settings.now());
- let marked=reassertions.get(replica);
- if(marked===undefined){marked=new Set();reassertions.set(replica,marked);}
- marked.add(event.path);
- replica.say({event:"stale-republish",path:event.path,hlc:event.hlc,origin,winner:head,loser:event.sha256,reason:"stale-put-held"});
-}
-
 type HeldRowV1=Readonly<{hlc:string;path:string;sha256:string|null;base:string|null;head:string|null}>;
-type HeldLedgerV1={fast:Map<string,Set<string>>;fastOffset:number;sweep:Array<readonly [string,string,string|null]>;at:number;offset:number|undefined;target:number};
+type HeldLedgerV1={fast:Map<string,Set<string>>;fastOffset:number};
 const heldLedgers=new WeakMap<ReplicaV1,HeldLedgerV1>();
 
 function heldLedgerOf(replica:ReplicaV1):HeldLedgerV1{
  let state=heldLedgers.get(replica);
- if(state===undefined){state={fast:new Map(),fastOffset:0,sweep:[],at:0,offset:undefined,target:0};heldLedgers.set(replica,state);}
+ if(state===undefined){state={fast:new Map(),fastOffset:0};heldLedgers.set(replica,state);}
  return state;
 }
 
@@ -3168,46 +3157,6 @@ export function baseIsHeldV1(replica:ReplicaV1,path:string,base:string|null|unde
  return held===undefined?false:base.length===64?held.has(base):[...held].some(each=>each.startsWith(base));
 }
 
-/** 🧾️ The one rule for a held put: it never becomes the head, and the holder publishes its head again over a held put that is newer than the head (`heldPutVerdictV1`), so the journal head, the manifest head and every detector name the same content. The guards of `reassertHead` decide whether this tree holds the head. Twin of `reassert_held`.
- * @see ../🎣️tiers/🧬️schema/🔣️.json `HeldPutPolicy` */
-function reassertHeldV1(replica:ReplicaV1,origin:string,event:FleetEventV1):void{
- if(event.operation!=="put"&&event.operation!=="delete"||event.operation==="put"&&event.sha256===undefined||event.path.startsWith(".git/")||event.path.startsWith(".cache/f/"))return;
- const head=replica.manifest.get(event.path);
- if(head?.operation!=="put"||head.sha256===undefined)return;
- if(heldPutVerdictV1(event.hlc,event.sha256??null,{hlc:head.hlc,sha256:head.sha256})==="reassert")reassertHead(replica,origin,event,head.sha256);
-}
-
-/** 🧾️ One turn of the sweep over the rows of the ledger that exist already (twin of `sweep_held`): it starts when the apply queue is empty, judges at most `HELD_REASSERT_PER_TURN_V1` paths per call (the newest held put of each path) and records how far the ledger is judged in `.cache/f/held-swept.json` once nothing is left. */
-function sweepHeldV1(replica:ReplicaV1):void{
- if(replica.queue.size>0)return;
- const state=heldLedgerOf(replica),swept=join(replica.settings.worktree,".cache","f","held-swept.json");
- if(state.offset===undefined){
-  try{state.offset=(JSON.parse(readFileSync(swept,"utf8")) as {offset?:number}).offset??0;}catch{state.offset=0;}
- }
- if(state.at>=state.sweep.length){
-  const {rows,end}=readHeldRowsV1(heldLedgerFile(replica),state.offset);
-  if(end===state.offset)return;
-  const newest=new Map<string,HeldRowV1>();
-  for(const row of rows){const known=newest.get(row.path);if(known===undefined||known.hlc<row.hlc)newest.set(row.path,row);}
-  const pending:Array<readonly [string,string,string|null]>=[];
-  for(const row of newest.values()){
-   const head=replica.manifest.get(row.path);
-   if(head?.operation==="put"&&head.sha256!==undefined&&heldPutVerdictV1(row.hlc,row.sha256,{hlc:head.hlc,sha256:head.sha256})==="reassert")pending.push([row.path,row.hlc,row.sha256]);
-  }
-  pending.sort((left,right)=>left[0]<right[0]?-1:left[0]>right[0]?1:0);
-  state.sweep=pending;state.at=0;state.target=end;
- }
- for(let turn=0;turn<HELD_REASSERT_PER_TURN_V1&&state.at<state.sweep.length;turn++){
-  const [path,hlc,sha256]=state.sweep[state.at++]!,head=replica.manifest.get(path);
-  if(head?.operation!=="put")continue;
-  reassertHeldV1(replica,"held-ledger",sha256===null?{version:1,hlc,operation:"delete",path,base:null}:{version:1,hlc,operation:"put",path,sha256,bytes:head.bytes??0,executable:head.executable??false,base:null});
- }
- if(state.at>=state.sweep.length){
-  state.offset=state.target;
-  try{writeFileSync(`${swept}.tmp`,JSON.stringify({version:1,offset:state.target,wallMs:replica.settings.now()}));renameSync(`${swept}.tmp`,swept);}catch{}
- }
-}
-
 function auditHeld(replica:ReplicaV1,row:Readonly<Record<string,unknown>>):void{
  try{
   mkdirSync(join(replica.settings.worktree,".cache","f"),{recursive:true});
@@ -3231,7 +3180,6 @@ function partitionHeldV1(replica:ReplicaV1,origin:string,events:readonly FleetEv
   if(plain&&heldReleaseVerdictV1(ring,head,event.sha256!,event.base??null)==="release"){release.push(event);continue;}
   held++;
   if(!event.path.startsWith(".git/"))auditHeld(replica,{origin,hlc:event.hlc,path:event.path,operation:event.operation,sha256:event.sha256??null,base:event.base??null,head,reason:"publish-held"});
-  if(plain||event.operation==="delete")reassertHeldV1(replica,origin,event);
  }
  return {release,held};
 }
@@ -3376,12 +3324,6 @@ function ingest(replica:ReplicaV1,origin:string,events:readonly FleetEventV1[],a
  for(const event of foldEventsV1(replica.manifest,accepted)){
   const id=replica.book.intern(event.path);
   stales.get(replica)?.delete(id);
-  const pending=priors.get(replica)?.get(id);
-  if(pending!==undefined){
-   priors.get(replica)!.delete(id);
-   const current=replica.files.get(event.path);
-   if(origin!==replica.settings.originId&&current!==undefined&&current.mtimeMs===0&&(pending.held===null?current.operation==="delete":current.sha256===pending.held))setFile(replica,event.path,pending.prior);
-  }
   const stale=event.operation==="put"&&!adopting&&!event.path.startsWith(".git/")?staleRepublishV1(histories.get(replica)?.get(id)??[],event.hlc):undefined;
   if(stale?.winner!=null){
    let marks=stales.get(replica);
@@ -3587,13 +3529,23 @@ function upgradeNative(replica:ReplicaV1,entryDirectory:string):void{
  }).catch(()=>{}).finally(()=>{nativeUpgrading.delete(replica);});
 }
 
+const escalating=new WeakSet<ReplicaV1>();
+
+/** 🪜️ Asks the boot stage for the receive-only start of the code of the store when the upgrade of this daemon ended `exhausted` (bounded: after 30 minutes of the record, once per 6 hours, only with an installed boot program). On its own timer, never inside the follow loop.
+ * @see ./🆕️newer-code/🟦️.ts `exhaustedEscalationV1` */
+function escalateExhausted(replica:ReplicaV1,entryDirectory:string):void{
+ if(escalating.has(replica)||recovering.has(replica)||upgrading.has(replica)||!replica.settings.newerCode)return;
+ escalating.add(replica);
+ void import("./🆕️newer-code/🟦️.ts").then(module=>module.escalateExhaustedV1({worktree:replica.settings.worktree,entryDirectory},()=>module.exitForRestartV1(module.processExitPortsV1))).catch(()=>{}).finally(()=>{escalating.delete(replica);});
+}
+
 const recovering=new WeakSet<ReplicaV1>();
 
 /** 🔓️ Lets a replica whose recovery ended without a restart try again after `RECOVERY_RETRY_MILLISECONDS`; an abandoned or exhausted recovery never blocks the next one for the life of the daemon. */
 const RECOVERY_RETRY_MILLISECONDS=1_800_000;
 function releaseRecovery(replica:ReplicaV1):void{const timer=setTimeout(()=>{recovering.delete(replica);},RECOVERY_RETRY_MILLISECONDS);timer.unref?.();}
 
-/** 🆕️ Starts, once per replica, the zero-touch recovery of a reader that cannot validate an event: it fetches the sealed fleet code of the store, settles, adopts and exits with code 75 so that the boot stage restarts the daemon on the new code. Needs the follow loop's error message to name an unsupported or closed event. */
+/** 🆕️ Starts, once per replica, the zero-touch recovery of a reader that cannot validate an event: it installs the sealed fleet code of the store beside the worktree, proves it by its self-check and exits with code 75 so that the boot stage runs it (the worktree is never written, so a joined or half-applied tree is no obstacle); an upgrade that ends `exhausted` escalates through `escalateExhausted`. Needs the follow loop's error message to name an unsupported or closed event. */
 function recoverNewerCode(replica:ReplicaV1,message:string):void{
  if(recovering.has(replica)||!replica.settings.newerCode)return;
  recovering.add(replica);
@@ -3601,7 +3553,8 @@ function recoverNewerCode(replica:ReplicaV1,message:string):void{
   if(!module.needsNewerCodeV1(message))return;
   const {worktree,storeRoot,originId,groupId}=replica.settings,options={worktree,storeRoot,originId,groupId},paths={worktree,storeRoot};
   const previous=await readFile(join(worktree,".cache","f","newer-code.json"),"utf8").then(text=>JSON.parse(text) as Parameters<typeof module.recoverNewerCodeV1>[0]["previous"],()=>undefined);
-  await module.recoverNewerCodeV1({originId,reason:message,previous,record:record=>module.writeNewerCodeRecordV1(paths,record),steps:module.newerCodeStepsV1(options,()=>module.exitForRestartV1(module.processExitPortsV1))});
+  let adopted:string|null=null;
+  await module.recoverNewerCodeV1({originId,reason:message,previous,snapshot:()=>adopted,record:record=>module.writeNewerCodeRecordV1(paths,record),steps:module.stagedUpgradeStepsV1(options,()=>module.exitForRestartV1(module.processExitPortsV1),digest=>{adopted=digest;})});
   releaseRecovery(replica);
  }).catch(()=>{releaseRecovery(replica);});
 }
@@ -3695,7 +3648,7 @@ async function refuseRetiredPuts(replica:ReplicaV1,origin:string,events:readonly
  }
  if(dropped.length===0)return kept;
  const reason=probation?"probation":"retired-origin";
- for(const event of dropped){auditHeld(replica,{origin,hlc:event.hlc,path:event.path,operation:event.operation,sha256:event.sha256??null,base:event.base??null,head:headAt.get(event)??null,reason});reassertHeldV1(replica,origin,event);}
+ for(const event of dropped){auditHeld(replica,{origin,hlc:event.hlc,path:event.path,operation:event.operation,sha256:event.sha256??null,base:event.base??null,head:headAt.get(event)??null,reason});}
  const first=dropped[0]!;
  if(probation){
   const own=await readRetirementV1(replica.settings.storeRoot,replica.settings.originId).catch(()=>undefined);
@@ -4311,7 +4264,7 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
   const open=applyPhaseOf(replica).open();
   void replaceOriginFileV1(settings.storeRoot,settings.originId,"phase.json",JSON.stringify({version:1,originId:settings.originId,pid:process.pid,atMs:now,turns:rounds,queued:replica.queue.size,sets:setCountsV1(replica),phase:open[open.length-1]?.label??null,open})).catch(()=>{});
  };
- const upgradeTimer=():void=>{const running=attester.running();if(running!==""&&Date.now()-replica.startedMs>=120_000)upgradeToSnapshot(replica,running);upgradeNative(replica,options.entryDirectory??entryDirectoryV1());};
+ const upgradeTimer=():void=>{const running=attester.running();if(running!==""&&Date.now()-replica.startedMs>=120_000)upgradeToSnapshot(replica,running);upgradeNative(replica,options.entryDirectory??entryDirectoryV1());escalateExhausted(replica,options.entryDirectory??entryDirectoryV1());};
  const heartbeat=setInterval(()=>{eventProbe();daemonProbe();writePhase();attest();upgradeTimer();},options.attestMilliseconds??healthMilliseconds);
  let lastHealth:HealthV1|undefined;
  const pulseMilliseconds=Math.max(1000,Math.floor((options.attestMilliseconds??healthMilliseconds)/3));

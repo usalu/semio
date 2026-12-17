@@ -1,0 +1,5 @@
+# Retained browser successor audit
+
+The live successor `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🤝️successor/🟦️.ts` requires a React prototype request with both source cut and serve existing, an exact source digest, retained overlay, catalog, boot closure completion and host/demand proofs. The live root request schema at `🌱️birth/🧬️schema/🔣️.json:136–140` explicitly rejects serveExisting combined with sourceCut. A live filesystem search under repo modules found `runRetainedBrowserColdV1` only in its definition and its test, not a dispatcher. The current CLI therefore cannot establish this successor path.
+
+The local source-cut product root `.cache/b/p/m/c` has only all-a and all-b fixture digests; no real source-cut product stage was observed there. Prior digest `705d88652690` was refused by the retained root-entry check, and the old staged serve had mixed extensions. Neither is evidence of a complete compatible Generation2D or Generation3D closure. No server, cache mutation or build was started.

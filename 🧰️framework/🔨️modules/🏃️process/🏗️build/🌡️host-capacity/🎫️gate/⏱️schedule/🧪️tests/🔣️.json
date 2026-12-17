@@ -1,0 +1,11 @@
+{
+  "cancelled": {
+    "delayMilliseconds": 1,
+    "waitMilliseconds": 8,
+    "invocations": 0
+  },
+  "abort": {
+    "delayMilliseconds": 1000,
+    "reason": "AbortError"
+  }
+}

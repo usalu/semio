@@ -108,3 +108,43 @@ fn a_project_maps_to_its_cargo_package() {
     assert_eq!(check(&root, &Request { projects: Vec::new(), configuration: "prototype".into(), language: Some(Language::En) }, &|| false), 75);
     std::fs::remove_dir_all(&root).unwrap();
 }
+
+/// 🧪️ Verifies the actual child status together with Cargo's streamed completion and diagnostics.
+#[test]
+fn child_exit_and_stream_must_agree_before_prelaunch_succeeds() {
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("🧫️fixtures/child-exit.json")).unwrap();
+    for case in cases {
+        let cancel = case["cancel"].as_str().unwrap();
+        let mut command = Command::new(std::env::current_exe().unwrap());
+        command.args(["--exact", "tests::scripted_cargo_child", "--nocapture"])
+            .env("SEMIO_PRELAUNCH_CHILD_CASE", case.to_string());
+        let started = std::time::Instant::now();
+        let (report, reason) = run_child(command, &|| cancel == "before"
+            || cancel == "during" && started.elapsed() > Duration::from_millis(100), |_| {}).unwrap();
+        assert_eq!(report.outcome.name(), case["outcome"].as_str().unwrap(), "{}", case["name"]);
+        assert_eq!(i64::from(report.outcome.exit_code()), case["expected"].as_i64().unwrap(), "{}", case["name"]);
+        if report.outcome == Outcome::Unavailable {
+            assert!(reason.contains(&case["code"].to_string()), "{reason}");
+        }
+    }
+}
+
+#[test]
+fn scripted_cargo_child() {
+    let Ok(input) = std::env::var("SEMIO_PRELAUNCH_CHILD_CASE") else { return };
+    let case: serde_json::Value = serde_json::from_str(&input).unwrap();
+    for _ in 0..case["errors"].as_u64().unwrap() {
+        println!("{}", serde_json::json!({"reason":"compiler-message","target":{"name":"fixture"},
+            "message":{"level":"error","message":"fixture compiler error"}}));
+    }
+    if let Some(success) = case["finish"].as_bool() {
+        println!("{}", serde_json::json!({"reason":"build-finished","success":success}));
+    }
+    if let Some(diagnostic) = case["diagnostic"].as_str().filter(|line| !line.is_empty()) {
+        eprintln!("{diagnostic}");
+    }
+    use std::io::Write;
+    io::stdout().flush().unwrap();
+    if case["cancel"] == "during" { thread::sleep(Duration::from_secs(8)); }
+    std::process::exit(case["code"].as_i64().unwrap() as i32);
+}

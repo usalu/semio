@@ -5,6 +5,10 @@ use std::io::{ErrorKind as IoError, Write};
 use std::sync::atomic::Ordering;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+#[cfg(any(unix, windows))]
+#[path = "tree.rs"]
+mod tree;
+
 impl Workspace {
     /// 🛠️ Stages every generated file before making any destination visible. Each replacement is atomic.
     pub fn publish_artifacts(&self, files: &[(&str, &[u8])], cancelled: &dyn Fn() -> bool) -> Result<(), Error> {

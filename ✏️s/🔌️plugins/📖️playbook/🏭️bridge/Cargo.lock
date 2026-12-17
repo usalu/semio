@@ -2206,6 +2206,9 @@ dependencies = [
 name = "semio-framework-2d-text"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
  "semio-framework-value",
 ]
 
@@ -5621,10 +5624,13 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-2d",
  "semio-framework-2d-compute",
+ "semio-framework-job",
  "semio-framework-pack",
  "semio-framework-pack-json",
+ "semio-framework-replication-history-index",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-framework-value-source-hold",
  "semio-os-kernel-neural-engine",
  "serde",
  "serde_json",
@@ -5713,6 +5719,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-os-flow-host-preview-status"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-os-kernel-neural-engine",
+]
+
+
+[[package]]
 name = "semio-os-flow-host-read"
 version = "0.1.0"
 dependencies = [
@@ -5765,6 +5780,7 @@ dependencies = [
  "semio-framework-value-retirement-queue",
  "semio-os-flow-geometry",
  "semio-os-flow-host-core",
+ "semio-os-flow-host-preview-status",
  "semio-os-flow-host-read",
  "semio-os-flow-host-source",
  "semio-os-flow-operators",
@@ -9791,6 +9807,7 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-tool-typing-edit",
  "semio-framework-value",
+ "semio-os-kernel",
  "semio-plugin-ownership",
 ]
 

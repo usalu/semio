@@ -310,6 +310,16 @@ test("a graph plan of this machine that is queued or still growing holds every s
  expect(readyLocalPlanBusyV1(idle)).toBe(false);
 });
 
+test("low memory never starts a readiness stage after the wait limit",async()=>{
+ for(const heldByWarden of [false,true]){
+  const w=world({memory:900,repo:false,stopAfterSleeps:2});
+  const sleep=w.ports.sleep,memory=w.ports.memory;
+  const ports:ReadyPortsV1={...w.ports,memory:stage=>({...memory(stage),heldByWarden}),sleep:async(ms,signal)=>{w.shared.now+=Math.max(P.memoryWaitMaximumMilliseconds,P.memoryHoldWaitMaximumMilliseconds)+1;await sleep(ms,signal);}};
+  await runReadyV1(ports,w.controller.signal);
+  expect(w.shared.calls).toEqual([]);expect(w.last().refusal!.code).toBe("memory-low");
+ }
+});
+
 test("a person running the setup and too little free memory are observed or waited for, never fought",async()=>{
  const human=world({human:true,stopAfterSleeps:2});
  await runReadyV1(human.ports,human.controller.signal);
@@ -502,17 +512,20 @@ test("a stage in flight that installs the binary is superseded once when a newer
  const {GREEN_CONTRACTS_V1:CONTRACTS,greenContractsV1}=await import("../../../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🟦️.ts"),realRoot=(()=>{let d=import.meta.dir;for(let i=0;i<30;i++){if(CONTRACTS.every(c=>existsSync(join(d,...c.path.split("/")))))return d;d=dirname(d);}throw new Error("repo root");})();
  for(const c of CONTRACTS){const f=join(root,...c.path.split("/"));mkdirSync(dirname(f),{recursive:true});copyFileSync(join(realRoot,...c.path.split("/")),f);}
  const contracts=greenContractsV1(root)!;
- const ports=await createReadyPortsV1({root,home,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-m97",group:"g1",say:()=>undefined}),cancel=join(root,...P.directory,P.cancelName);
+ const {generateKeyPairSync,sign,verify}=await import("node:crypto"),{greenReceiptTextV1}=await import("../../../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts"),keys=generateKeyPairSync("ed25519"),check=async(origin:string,text:string,value:string)=>origin==="g1-server"&&verify(null,Buffer.from(text),keys.publicKey,Buffer.from(value,"base64")),settle=()=>new Promise(done=>setTimeout(done,50));
+ const ports=await createReadyPortsV1({root,home,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-m97",group:"g1",verify:check,say:()=>undefined}),cancel=join(root,...P.directory,P.cancelName);
  expect(ports.supersede!("repo-mcp"),"no receipt, nothing to install instead").toBe(false);
  const directory=join(store,...G.directory,triple);mkdirSync(directory,{recursive:true});
  const row={version:1,triple,kind:"native-repo",name:"repo-release",sourceClosure:"a".repeat(64),identity:"i",toolchain:"t",generation:"d".repeat(64),binary:{name:"repo",sha256:"b".repeat(64),bytes:9},release:{name:"release-source.json",sha256:"c".repeat(64),bytes:5},smoke:{help:true,toolDispatch:true},contracts,publishedAtMs:Date.now(),publisher:"g1-server"};
- writeFileSync(join(directory,"000000000000001-bbbb.json"),JSON.stringify(row));
+ const signed={...row,signature:{origin:"g1-server",value:sign(null,Buffer.from(greenReceiptTextV1(row)),keys.privateKey).toString("base64")}};
+ writeFileSync(join(directory,"000000000000001-bbbb.json"),JSON.stringify(signed));
+ expect(ports.supersede!("repo-mcp"),"the first sight only starts the verification").toBe(false);await settle();
  expect(ports.supersede!("tools")).toBe(false);expect(existsSync(cancel)).toBe(false);
  expect(ports.supersede!("repo-mcp")).toBe(true);expect(existsSync(cancel)).toBe(true);
  rmSync(cancel);expect(ports.supersede!("repo-mcp"),"once per supervisor").toBe(false);
  const running=join(root,...P.directory,P.inflightName),flight={stage:"repo-mcp",pid:process.pid,exitFile:join(root,"exit"),log:join(root,"log")};
  rmSync(cancel,{force:true});writeFileSync(running,JSON.stringify({...flight,startedMs:Date.now()+5000}));
- const next=await createReadyPortsV1({root,home,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-m97",group:"g1",say:()=>undefined});
+ const next=await createReadyPortsV1({root,home,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-m97",group:"g1",verify:check,say:()=>undefined});next.supersede!("repo-mcp");await settle();
  expect(next.supersede!("repo-mcp"),"a restarted supervisor never cancels the run that followed a supersession").toBe(false);expect(existsSync(cancel)).toBe(false);
  writeFileSync(running,JSON.stringify({...flight,startedMs:1}));
  expect(next.supersede!("repo-mcp"),"a run that began before the supersession is still replaceable").toBe(true);

@@ -1,0 +1,72 @@
+{
+  "cases": [
+    {
+      "wire": "[\"🧪é\",{\"x\":true},[false,null],true,false,null]",
+      "spans": [
+        {
+          "start": 1,
+          "end": 9,
+          "kind": "string"
+        },
+        {
+          "start": 10,
+          "end": 20,
+          "kind": "object"
+        },
+        {
+          "start": 21,
+          "end": 33,
+          "kind": "array"
+        },
+        {
+          "start": 34,
+          "end": 38,
+          "kind": "true"
+        },
+        {
+          "start": 39,
+          "end": 44,
+          "kind": "false"
+        },
+        {
+          "start": 45,
+          "end": 49,
+          "kind": "null"
+        }
+      ]
+    },
+    {
+      "wire": "[-0,0.1,5e-324,1.7976931348623157e308]",
+      "spans": [
+        {
+          "start": 1,
+          "end": 3,
+          "kind": "number",
+          "scalarBits": "8000000000000000"
+        },
+        {
+          "start": 4,
+          "end": 7,
+          "kind": "number",
+          "scalarBits": "3fb999999999999a"
+        },
+        {
+          "start": 8,
+          "end": 14,
+          "kind": "number",
+          "scalarBits": "0000000000000001"
+        },
+        {
+          "start": 15,
+          "end": 37,
+          "kind": "number",
+          "scalarBits": "7fefffffffffffff"
+        }
+      ]
+    },
+    {
+      "wire": "[]",
+      "spans": []
+    }
+  ]
+}

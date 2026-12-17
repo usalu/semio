@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"args":["build","--manifest-path","{manifest}","-p","a"],"owners":["Cargo.toml"]},{"args":["build","--manifest-path={manifest}","--package=a"],"owners":["Cargo.toml"]},{"args":["build","-p","a"],"owners":["Cargo.toml","other/Cargo.toml","standalone/Cargo.toml"]}]}

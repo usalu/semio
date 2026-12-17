@@ -1,7 +1,27 @@
 /** 🩹️ Preview2 shim patches of the plugin web materialization: the vendored shim copy, the guest log classification patch and the whole line release patch. */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { classifyGuestLogLine } from "../../🌐️wasi/🟦️.ts";
+import {isDeepStrictEqual} from "node:util";
+import {parseJsoncV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/📖️formats/🟦️.ts";
+
+/** 🔐️ Compares the selected shim lock record and installed package identity. */
+export function preview2DependencyIdentityV1(captured:unknown,installed:unknown,manifest:unknown):boolean{
+ if(!Array.isArray(captured)||captured.length<4||!isDeepStrictEqual(captured,installed)||!manifest||typeof manifest!=="object")return false;
+ const item=manifest as {name?:unknown;version?:unknown};
+ return item.name==="@bytecodealliance/preview2-shim"&&typeof item.version==="string"&&captured[0]===item.name+"@"+item.version&&typeof captured[3]==="string"&&captured[3].startsWith("sha512-");
+}
+
+/** 📌️ Requires the bound shim generation to match the captured lock selection. */
+export function requirePreview2DependencyIdentityV1(sourceRoot:string,dependencyRoot:string):void{
+ const key="@bytecodealliance/preview2-shim";
+ const lock=(root:string)=>parseJsoncV1(readFileSync(join(root,"bun.lock"),"utf8")) as {packages?:Record<string,unknown>};
+ const packageRoot=realpathSync(join(dependencyRoot,"node_modules",key));
+ const generation=dirname(dirname(dirname(packageRoot)));
+ const captured=lock(sourceRoot).packages?.[key],installed=lock(generation).packages?.[key];
+ const manifest=JSON.parse(readFileSync(join(packageRoot,"package.json"),"utf8"));
+ if(!preview2DependencyIdentityV1(captured,installed,manifest))throw Error("Captured preview2 dependency identity differs from bound generation");
+}
 
 export function ensurePreview2ShimVendorAt(preview2VendorDir: string, repoRoot: string): void {
   const distDir = join(repoRoot, "node_modules/@bytecodealliance/preview2-shim/dist/browser");

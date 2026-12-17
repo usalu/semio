@@ -1,0 +1,15 @@
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+@@ -187,1 +187,10 @@
+-fn tool_solid_for_measure(kernel: &mut Brep, measure: &ProcessMeasure) -> Result<GeometryHandle, BrepError> {
++/// 📏️ Checks the model-owned swept bounds against axis-aligned stock and machine bed bounds.
++pub fn validate_routed_pass(diameter: f64, depth: f64, path: &[[f64; 2]], pose: &Pose, stock_min: [f64; 3], stock_max: [f64; 3], bed_min: [f64; 3], bed_max: [f64; 3]) -> Result<(), &'static str> {
++    let path: &[[f64; 2]; 2] = path.try_into().map_err(|_| "route requires two points")?;
++    let (min, max) = semio_s_artifact_process_process3d_model::snapshot::routed_pass_bounds(diameter, depth, path, pose).ok_or("invalid routed pass")?;
++    if !(0..3).all(|axis| stock_min[axis].is_finite() && stock_max[axis].is_finite() && bed_min[axis].is_finite() && bed_max[axis].is_finite() && stock_min[axis] < stock_max[axis] && bed_min[axis] < bed_max[axis]) { return Err("invalid bounds"); }
++    if pose.position[2] != stock_max[2] || (0..3).any(|axis| min[axis] < stock_min[axis] || max[axis] > stock_max[axis] || min[axis] < bed_min[axis] || max[axis] > bed_max[axis]) { return Err("routed footprint outside stock or bed"); }
++    Ok(())
++}
++
++fn tool_solid_for_measure(kernel: &mut Brep, measure: &ProcessMeasure) -> Result<GeometryHandle, BrepError> {

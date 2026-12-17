@@ -1,0 +1,2551 @@
+{
+ "base": {
+  "schema": "puzzle.puzzle3d.v1",
+  "domain": "cube",
+  "objects": [
+   {
+    "id": "o1",
+    "label": "first",
+    "objectKind": "box",
+    "anchor": "fixed",
+    "origin": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "orientation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": 1.0,
+    "meshUrl": "a.glb",
+    "vortices": [
+     {
+      "id": "v1",
+      "label": "vx",
+      "position": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "hidden": false,
+      "locked": false
+     }
+    ],
+    "hidden": false,
+    "locked": false
+   },
+   {
+    "id": "o2",
+    "anchor": "derived",
+    "origin": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "vortices": [
+     {
+      "id": "w1",
+      "position": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "hidden": false,
+      "locked": false
+     }
+    ]
+   },
+   {
+    "id": "o8",
+    "anchor": "derived",
+    "origin": [
+     2.0,
+     0.0,
+     0.0
+    ],
+    "vortices": [
+     {
+      "id": "u1",
+      "position": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "hidden": false,
+      "locked": false
+     }
+    ]
+   },
+   {
+    "id": "o9",
+    "anchor": "derived",
+    "origin": [
+     3.0,
+     0.0,
+     0.0
+    ],
+    "vortices": [
+     {
+      "id": "z1",
+      "position": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "hidden": false,
+      "locked": false
+     }
+    ]
+   },
+   {
+    "id": "p1",
+    "anchor": "derived",
+    "origin": [
+     10.0,
+     0.0,
+     0.0
+    ],
+    "vortices": [
+     {
+      "id": "q",
+      "position": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "hidden": false,
+      "locked": false
+     }
+    ]
+   },
+   {
+    "id": "p2",
+    "anchor": "derived",
+    "origin": [
+     11.0,
+     0.0,
+     0.0
+    ],
+    "vortices": [
+     {
+      "id": "q",
+      "position": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "hidden": false,
+      "locked": false
+     }
+    ]
+   },
+   {
+    "id": "p3",
+    "anchor": "derived",
+    "origin": [
+     12.0,
+     0.0,
+     0.0
+    ],
+    "vortices": [
+     {
+      "id": "q",
+      "position": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "hidden": false,
+      "locked": false
+     }
+    ]
+   }
+  ],
+  "attractions": [
+   {
+    "id": "a1",
+    "attracting": "o1:v1",
+    "attracted": "o2:w1",
+    "gap": 0.5,
+    "shift": 0.1,
+    "rise": 0.2,
+    "rotation": 0.3,
+    "turn": 0.4,
+    "tilt": 0.5,
+    "x": 0.6,
+    "y": 0.7
+   },
+   {
+    "id": "a8",
+    "attracting": "o2:w1",
+    "attracted": "o8:u1",
+    "gap": 0.2,
+    "shift": 0.2,
+    "rise": 0.3,
+    "rotation": 0.4,
+    "turn": 0.5,
+    "tilt": 0.6,
+    "x": 0.7,
+    "y": 0.8
+   },
+   {
+    "id": "a9",
+    "attracting": "o8:u1",
+    "attracted": "o1:v1",
+    "gap": 0.30000000000000004,
+    "shift": 0.2,
+    "rise": 0.3,
+    "rotation": 0.4,
+    "turn": 0.5,
+    "tilt": 0.6,
+    "x": 0.7,
+    "y": 0.8
+   },
+   {
+    "id": "c1",
+    "attracting": "p1:q",
+    "attracted": "p2:q",
+    "gap": 0.4,
+    "shift": 0.2,
+    "rise": 0.3,
+    "rotation": 0.4,
+    "turn": 0.5,
+    "tilt": 0.6,
+    "x": 0.7,
+    "y": 0.8
+   },
+   {
+    "id": "c2",
+    "attracting": "p2:q",
+    "attracted": "p3:q",
+    "gap": 0.5,
+    "shift": 0.2,
+    "rise": 0.3,
+    "rotation": 0.4,
+    "turn": 0.5,
+    "tilt": 0.6,
+    "x": 0.7,
+    "y": 0.8
+   }
+  ],
+  "targetVolumes": [
+   {
+    "id": "t1",
+    "origin": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "hidden": false,
+    "locked": false
+   }
+  ],
+  "references": [
+   {
+    "id": "r1",
+    "origin": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "widthWorld": 1.0,
+    "hidden": false,
+    "locked": false,
+    "source": {
+     "url": "old.png",
+     "mediaKind": "image"
+    }
+   }
+  ],
+  "meta": {
+   "kindCompatibility": [
+    {
+     "source": "ka",
+     "target": "kb",
+     "bidirectional": false,
+     "important": false,
+     "specificity": "vortex"
+    }
+   ]
+  }
+ },
+ "cases": [
+  {
+   "id": "move-object",
+   "mutation": {
+    "mutation": "moveObject",
+    "id": "o1",
+    "newOrigin": [
+     1.0,
+     2.0,
+     3.0
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "objects": {
+     "o1": {
+      "origin": [
+       1.0,
+       2.0,
+       3.0
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "moveObject",
+     "id": "o1",
+     "newOrigin": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rotate-object",
+   "mutation": {
+    "mutation": "rotateObject",
+    "id": "o1",
+    "newOrientation": [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "objects": {
+     "o1": {
+      "orientation": [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "rotateObject",
+     "id": "o1",
+     "newOrientation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "scale-object",
+   "mutation": {
+    "mutation": "scaleObject",
+    "id": "o1",
+    "newScale": 2.0
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "objects": {
+     "o1": {
+      "scale": 2.0
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "scaleObject",
+     "id": "o1",
+     "newScale": 1.0
+    }
+   ]
+  },
+  {
+   "id": "change-object-anchor",
+   "mutation": {
+    "mutation": "changeObjectAnchor",
+    "id": "o1",
+    "newAnchor": "derived"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "objects": {
+     "o1": {
+      "anchor": "derived"
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeObjectAnchor",
+     "id": "o1",
+     "newAnchor": "fixed"
+    }
+   ]
+  },
+  {
+   "id": "change-object-hidden",
+   "mutation": {
+    "mutation": "changeObjectHidden",
+    "id": "o1",
+    "newHidden": true
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "objects": {
+     "o1": {
+      "hidden": true
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeObjectHidden",
+     "id": "o1",
+     "newHidden": false
+    }
+   ]
+  },
+  {
+   "id": "change-object-locked",
+   "mutation": {
+    "mutation": "changeObjectLocked",
+    "id": "o1",
+    "newLocked": true
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "objects": {
+     "o1": {
+      "locked": true
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeObjectLocked",
+     "id": "o1",
+     "newLocked": false
+    }
+   ]
+  },
+  {
+   "id": "change-object-kind",
+   "mutation": {
+    "mutation": "changeObjectKind",
+    "id": "o1",
+    "newObjectKind": "sphere"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "objects": {
+     "o1": {
+      "objectKind": "sphere"
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeObjectKind",
+     "id": "o1",
+     "newObjectKind": "box"
+    }
+   ]
+  },
+  {
+   "id": "edit-object-label",
+   "mutation": {
+    "mutation": "editObjectLabel",
+    "id": "o1",
+    "newLabel": "second"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "objects": {
+     "o1": {
+      "label": "second"
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "editObjectLabel",
+     "id": "o1",
+     "newLabel": "first"
+    }
+   ]
+  },
+  {
+   "id": "edit-object-label-from-none",
+   "mutation": {
+    "mutation": "editObjectLabel",
+    "id": "o2",
+    "newLabel": "named"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "objects": {
+     "o2": {
+      "label": "named"
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "editObjectLabel",
+     "id": "o2",
+     "newLabel": null
+    }
+   ]
+  },
+  {
+   "id": "change-object-mesh",
+   "mutation": {
+    "mutation": "changeObjectMesh",
+    "id": "o1",
+    "newMeshUrl": "b.glb"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "objects": {
+     "o1": {
+      "meshUrl": "b.glb"
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeObjectMesh",
+     "id": "o1",
+     "newMeshUrl": "a.glb"
+    }
+   ]
+  },
+  {
+   "id": "move-target-volume",
+   "mutation": {
+    "mutation": "moveTargetVolume",
+    "id": "t1",
+    "newOrigin": [
+     4.0,
+     5.0,
+     6.0
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "targetVolumes": {
+     "t1": {
+      "origin": [
+       4.0,
+       5.0,
+       6.0
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "moveTargetVolume",
+     "id": "t1",
+     "newOrigin": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rotate-target-volume",
+   "mutation": {
+    "mutation": "rotateTargetVolume",
+    "id": "t1",
+    "newOrientation": [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "targetVolumes": {
+     "t1": {
+      "orientation": [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "rotateTargetVolume",
+     "id": "t1",
+     "newOrientation": null
+    }
+   ]
+  },
+  {
+   "id": "scale-target-volume",
+   "mutation": {
+    "mutation": "scaleTargetVolume",
+    "id": "t1",
+    "newScale": 3.0
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "targetVolumes": {
+     "t1": {
+      "scale": 3.0
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "scaleTargetVolume",
+     "id": "t1",
+     "newScale": null
+    }
+   ]
+  },
+  {
+   "id": "change-target-volume-hidden",
+   "mutation": {
+    "mutation": "changeTargetVolumeHidden",
+    "id": "t1",
+    "newHidden": true
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "targetVolumes": {
+     "t1": {
+      "hidden": true
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeTargetVolumeHidden",
+     "id": "t1",
+     "newHidden": false
+    }
+   ]
+  },
+  {
+   "id": "change-target-volume-locked",
+   "mutation": {
+    "mutation": "changeTargetVolumeLocked",
+    "id": "t1",
+    "newLocked": true
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "targetVolumes": {
+     "t1": {
+      "locked": true
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeTargetVolumeLocked",
+     "id": "t1",
+     "newLocked": false
+    }
+   ]
+  },
+  {
+   "id": "move-reference",
+   "mutation": {
+    "mutation": "moveReference",
+    "id": "r1",
+    "newOrigin": [
+     7.0,
+     8.0,
+     9.0
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "references": {
+     "r1": {
+      "origin": [
+       7.0,
+       8.0,
+       9.0
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "moveReference",
+     "id": "r1",
+     "newOrigin": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "resize-reference",
+   "mutation": {
+    "mutation": "resizeReference",
+    "id": "r1",
+    "newWidthWorld": 2.5
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "references": {
+     "r1": {
+      "widthWorld": 2.5
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "resizeReference",
+     "id": "r1",
+     "newWidthWorld": 1.0
+    }
+   ]
+  },
+  {
+   "id": "change-reference-hidden",
+   "mutation": {
+    "mutation": "changeReferenceHidden",
+    "id": "r1",
+    "newHidden": true
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "references": {
+     "r1": {
+      "hidden": true
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeReferenceHidden",
+     "id": "r1",
+     "newHidden": false
+    }
+   ]
+  },
+  {
+   "id": "change-reference-locked",
+   "mutation": {
+    "mutation": "changeReferenceLocked",
+    "id": "r1",
+    "newLocked": true
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "references": {
+     "r1": {
+      "locked": true
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeReferenceLocked",
+     "id": "r1",
+     "newLocked": false
+    }
+   ]
+  },
+  {
+   "id": "change-object-hidden-no-op",
+   "mutation": {
+    "mutation": "changeObjectHidden",
+    "id": "o1",
+    "newHidden": false
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {
+    "objects": {
+     "o1": {
+      "hidden": false
+     }
+    }
+   },
+   "inverse": []
+  },
+  {
+   "id": "move-object-missing",
+   "mutation": {
+    "mutation": "moveObject",
+    "id": "zz",
+    "newOrigin": [
+     1.0,
+     2.0,
+     3.0
+    ]
+   },
+   "verdict": "refused",
+   "messages": 1
+  },
+  {
+   "id": "replace-reference-source",
+   "mutation": {
+    "mutation": "replaceReferenceSource",
+    "id": "r1",
+    "newSource": {
+     "url": "u.png",
+     "mediaKind": "video"
+    }
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "references": {
+     "r1": {
+      "source": {
+       "url": "u.png",
+       "mediaKind": "video"
+      }
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "replaceReferenceSource",
+     "id": "r1",
+     "newSource": {
+      "url": "old.png",
+      "mediaKind": "image"
+     }
+    }
+   ]
+  },
+  {
+   "id": "replace-reference-source-no-op",
+   "mutation": {
+    "mutation": "replaceReferenceSource",
+    "id": "r1",
+    "newSource": {
+     "url": "old.png",
+     "mediaKind": "image"
+    }
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "replace-reference-source-missing",
+   "mutation": {
+    "mutation": "replaceReferenceSource",
+    "id": "zz",
+    "newSource": {
+     "url": "u.png"
+    }
+   },
+   "verdict": "refused",
+   "messages": 1
+  },
+  {
+   "id": "replace-attraction-geometry",
+   "mutation": {
+    "mutation": "replaceAttractionGeometry",
+    "id": "a1",
+    "newGap": 0.75,
+    "newShift": 0.1,
+    "newRise": 0.2,
+    "newRotation": 0.3,
+    "newTurn": 0.4,
+    "newTilt": 0.5,
+    "newX": 0.6,
+    "newY": 0.7
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "attractions": {
+     "a1": {
+      "gap": 0.75
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "replaceAttractionGeometry",
+     "id": "a1",
+     "newGap": 0.5,
+     "newShift": 0.1,
+     "newRise": 0.2,
+     "newRotation": 0.3,
+     "newTurn": 0.4,
+     "newTilt": 0.5,
+     "newX": 0.6,
+     "newY": 0.7
+    }
+   ]
+  },
+  {
+   "id": "replace-attraction-geometry-no-op",
+   "mutation": {
+    "mutation": "replaceAttractionGeometry",
+    "id": "a1",
+    "newGap": 0.5,
+    "newShift": 0.1,
+    "newRise": 0.2,
+    "newRotation": 0.3,
+    "newTurn": 0.4,
+    "newTilt": 0.5,
+    "newX": 0.6,
+    "newY": 0.7
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "replace-attraction-geometry-missing",
+   "mutation": {
+    "mutation": "replaceAttractionGeometry",
+    "id": "zz",
+    "newGap": 0.5,
+    "newShift": 0.1,
+    "newRise": 0.2,
+    "newRotation": 0.3,
+    "newTurn": 0.4,
+    "newTilt": 0.5,
+    "newX": 0.6,
+    "newY": 0.7
+   },
+   "verdict": "refused",
+   "messages": 1
+  },
+  {
+   "id": "change-domain",
+   "mutation": {
+    "mutation": "changeDomain",
+    "newDomain": "tower"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {},
+   "inverse": [
+    {
+     "mutation": "changeDomain",
+     "newDomain": "cube"
+    }
+   ],
+   "root": {
+    "/domain": "tower"
+   }
+  },
+  {
+   "id": "change-domain-no-op",
+   "mutation": {
+    "mutation": "changeDomain",
+    "newDomain": "cube"
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "replace-kind-catalogs",
+   "mutation": {
+    "mutation": "replaceKindCatalogs",
+    "newCatalogs": {
+     "objects": [],
+     "vortices": [],
+     "cables": [],
+     "attractions": []
+    }
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {},
+   "inverse": [
+    {
+     "mutation": "replaceKindCatalogs",
+     "newCatalogs": null
+    }
+   ],
+   "root": {
+    "/meta/kindCatalogs": {
+     "objects": [],
+     "vortices": [],
+     "cables": [],
+     "attractions": []
+    }
+   }
+  },
+  {
+   "id": "replace-kind-catalogs-no-op",
+   "mutation": {
+    "mutation": "replaceKindCatalogs",
+    "newCatalogs": null
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "create-object",
+   "mutation": {
+    "mutation": "createObject",
+    "object": {
+     "id": "o3",
+     "origin": [
+      2.0,
+      0.0,
+      0.0
+     ],
+     "anchor": "fixed",
+     "vortices": []
+    },
+    "index": 1
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "objects": {
+     "o3": {
+      "origin": [
+       2.0,
+       0.0,
+       0.0
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteObject",
+     "id": "o3"
+    }
+   ],
+   "root": {
+    "/objects/1/id": "o3"
+   }
+  },
+  {
+   "id": "create-object-duplicate",
+   "mutation": {
+    "mutation": "createObject",
+    "object": {
+     "id": "o1",
+     "origin": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "anchor": "fixed",
+     "vortices": []
+    },
+    "index": null
+   },
+   "verdict": "refused",
+   "messages": 1
+  },
+  {
+   "id": "create-target-volume",
+   "mutation": {
+    "mutation": "createTargetVolume",
+    "targetVolume": {
+     "id": "t2",
+     "origin": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "hidden": false,
+     "locked": false
+    },
+    "index": null
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "targetVolumes": {
+     "t2": {
+      "origin": [
+       1.0,
+       1.0,
+       1.0
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteTargetVolume",
+     "id": "t2"
+    }
+   ]
+  },
+  {
+   "id": "create-reference",
+   "mutation": {
+    "mutation": "createReference",
+    "reference": {
+     "id": "r2",
+     "origin": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "widthWorld": 2.0,
+     "hidden": false,
+     "locked": false,
+     "source": {
+      "url": "b.png"
+     }
+    },
+    "index": 0
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "references": {
+     "r2": {
+      "widthWorld": 2.0
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "deleteReference",
+     "id": "r2"
+    }
+   ],
+   "root": {
+    "/references/0/id": "r2"
+   }
+  },
+  {
+   "id": "connect-vortices",
+   "mutation": {
+    "mutation": "connectVortices",
+    "id": "a2",
+    "attracting": "o2:w1",
+    "attracted": "o1:v1",
+    "gap": 0.1,
+    "shift": 0.0,
+    "rise": 0.0,
+    "rotation": 0.0,
+    "turn": 0.0,
+    "tilt": 0.0,
+    "x": 0.0,
+    "y": 0.0,
+    "index": null
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "attractions": {
+     "a2": {
+      "gap": 0.1,
+      "attracting": "o2:w1"
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "disconnectVortices",
+     "id": "a2"
+    }
+   ]
+  },
+  {
+   "id": "connect-vortices-no-op",
+   "mutation": {
+    "mutation": "connectVortices",
+    "id": "a1",
+    "attracting": "o2:w1",
+    "attracted": "o1:v1",
+    "gap": 0.1,
+    "shift": 0.0,
+    "rise": 0.0,
+    "rotation": 0.0,
+    "turn": 0.0,
+    "tilt": 0.0,
+    "x": 0.0,
+    "y": 0.0,
+    "index": null
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "connect-kind-compatibility",
+   "mutation": {
+    "mutation": "connectKindCompatibility",
+    "source": "kc",
+    "target": "kd",
+    "bidirectional": true,
+    "important": false,
+    "specificity": "vortex",
+    "index": null
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {},
+   "inverse": [
+    {
+     "mutation": "disconnectKindCompatibility",
+     "source": "kc",
+     "target": "kd"
+    }
+   ],
+   "root": {
+    "/meta/kindCompatibility/1/source": "kc",
+    "/meta/kindCompatibility/1/bidirectional": true
+   }
+  },
+  {
+   "id": "connect-kind-compatibility-no-op",
+   "mutation": {
+    "mutation": "connectKindCompatibility",
+    "source": "ka",
+    "target": "kb",
+    "bidirectional": true,
+    "important": false,
+    "specificity": "vortex",
+    "index": null
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "delete-target-volume",
+   "mutation": {
+    "mutation": "deleteTargetVolume",
+    "id": "t1"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "targetVolumes": {
+     "t1": null
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "createTargetVolume",
+     "targetVolume": {
+      "id": "t1",
+      "origin": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "hidden": false,
+      "locked": false
+     },
+     "index": 0
+    }
+   ]
+  },
+  {
+   "id": "delete-target-volume-missing",
+   "mutation": {
+    "mutation": "deleteTargetVolume",
+    "id": "zz"
+   },
+   "verdict": "refused",
+   "messages": 1
+  },
+  {
+   "id": "delete-reference",
+   "mutation": {
+    "mutation": "deleteReference",
+    "id": "r1"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "references": {
+     "r1": null
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "createReference",
+     "reference": {
+      "id": "r1",
+      "origin": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "widthWorld": 1.0,
+      "hidden": false,
+      "locked": false,
+      "source": {
+       "url": "old.png",
+       "mediaKind": "image"
+      }
+     },
+     "index": 0
+    }
+   ]
+  },
+  {
+   "id": "disconnect-vortices",
+   "mutation": {
+    "mutation": "disconnectVortices",
+    "id": "a1"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "attractions": {
+     "a1": null
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "connectVortices",
+     "id": "a1",
+     "attracting": "o1:v1",
+     "attracted": "o2:w1",
+     "index": 0,
+     "gap": 0.5,
+     "shift": 0.1,
+     "rise": 0.2,
+     "rotation": 0.3,
+     "turn": 0.4,
+     "tilt": 0.5,
+     "x": 0.6,
+     "y": 0.7
+    }
+   ]
+  },
+  {
+   "id": "disconnect-vortices-missing",
+   "mutation": {
+    "mutation": "disconnectVortices",
+    "id": "zz"
+   },
+   "verdict": "refused",
+   "messages": 1
+  },
+  {
+   "id": "disconnect-kind-compatibility",
+   "mutation": {
+    "mutation": "disconnectKindCompatibility",
+    "source": "ka",
+    "target": "kb"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {},
+   "inverse": [
+    {
+     "mutation": "connectKindCompatibility",
+     "source": "ka",
+     "target": "kb",
+     "bidirectional": false,
+     "important": false,
+     "specificity": "vortex",
+     "index": 0
+    }
+   ],
+   "root": {
+    "/meta/kindCompatibility": []
+   }
+  },
+  {
+   "id": "disconnect-kind-compatibility-missing",
+   "mutation": {
+    "mutation": "disconnectKindCompatibility",
+    "source": "zz",
+    "target": "kb"
+   },
+   "verdict": "refused",
+   "messages": 1
+  },
+  {
+   "id": "add-object-vortex",
+   "mutation": {
+    "mutation": "addObjectVortex",
+    "objectId": "o2",
+    "vortex": {
+     "id": "w2",
+     "position": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "hidden": false,
+     "locked": false
+    },
+    "index": null
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {},
+   "inverse": [
+    {
+     "mutation": "removeObjectVortex",
+     "objectId": "o2",
+     "vortexId": "w2"
+    }
+   ],
+   "root": {
+    "/objects/1/vortices/1/id": "w2"
+   }
+  },
+  {
+   "id": "add-object-vortex-no-op",
+   "mutation": {
+    "mutation": "addObjectVortex",
+    "objectId": "o1",
+    "vortex": {
+     "id": "v1",
+     "label": "vx",
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "hidden": false,
+     "locked": false
+    },
+    "index": null
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "add-object-vortex-missing",
+   "mutation": {
+    "mutation": "addObjectVortex",
+    "objectId": "zz",
+    "vortex": {
+     "id": "w2",
+     "position": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "hidden": false,
+     "locked": false
+    },
+    "index": null
+   },
+   "verdict": "refused",
+   "messages": 1
+  },
+  {
+   "id": "replace-object-vortex",
+   "mutation": {
+    "mutation": "replaceObjectVortex",
+    "objectId": "o1",
+    "vortexId": "v1",
+    "newVortex": {
+     "id": "v1",
+     "label": "renamed",
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "hidden": false,
+     "locked": false
+    }
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {},
+   "inverse": [
+    {
+     "mutation": "replaceObjectVortex",
+     "objectId": "o1",
+     "vortexId": "v1",
+     "newVortex": {
+      "id": "v1",
+      "label": "vx",
+      "position": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "hidden": false,
+      "locked": false
+     }
+    }
+   ],
+   "root": {
+    "/objects/0/vortices/0/label": "renamed"
+   }
+  },
+  {
+   "id": "replace-object-vortex-no-op",
+   "mutation": {
+    "mutation": "replaceObjectVortex",
+    "objectId": "o1",
+    "vortexId": "v1",
+    "newVortex": {
+     "id": "v1",
+     "label": "vx",
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "hidden": false,
+     "locked": false
+    }
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "replace-object-vortex-id-mismatch",
+   "mutation": {
+    "mutation": "replaceObjectVortex",
+    "objectId": "o1",
+    "vortexId": "v1",
+    "newVortex": {
+     "id": "zz",
+     "label": "vx",
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "hidden": false,
+     "locked": false
+    }
+   },
+   "verdict": "refused",
+   "messages": 1
+  },
+  {
+   "id": "replace-object-vortex-missing",
+   "mutation": {
+    "mutation": "replaceObjectVortex",
+    "objectId": "o1",
+    "vortexId": "zz",
+    "newVortex": {
+     "id": "zz",
+     "label": "vx",
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "hidden": false,
+     "locked": false
+    }
+   },
+   "verdict": "refused",
+   "messages": 1
+  },
+  {
+   "id": "delete-object-cascade",
+   "mutation": {
+    "mutation": "deleteObject",
+    "id": "o1"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "objects": {
+     "o1": null
+    },
+    "attractions": {
+     "a1": null,
+     "a9": null
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "connectVortices",
+     "id": "a9",
+     "attracting": "o8:u1",
+     "attracted": "o1:v1",
+     "gap": 0.30000000000000004,
+     "shift": 0.2,
+     "rise": 0.3,
+     "rotation": 0.4,
+     "turn": 0.5,
+     "tilt": 0.6,
+     "x": 0.7,
+     "y": 0.8,
+     "index": 2
+    },
+    {
+     "mutation": "connectVortices",
+     "id": "a1",
+     "attracting": "o1:v1",
+     "attracted": "o2:w1",
+     "gap": 0.5,
+     "shift": 0.1,
+     "rise": 0.2,
+     "rotation": 0.3,
+     "turn": 0.4,
+     "tilt": 0.5,
+     "x": 0.6,
+     "y": 0.7,
+     "index": 0
+    },
+    {
+     "mutation": "createObject",
+     "object": {
+      "id": "o1",
+      "label": "first",
+      "objectKind": "box",
+      "anchor": "fixed",
+      "origin": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "orientation": [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ],
+      "scale": 1.0,
+      "meshUrl": "a.glb",
+      "vortices": [
+       {
+        "id": "v1",
+        "label": "vx",
+        "position": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "hidden": false,
+        "locked": false
+       }
+      ],
+      "hidden": false,
+      "locked": false
+     },
+     "index": 0
+    }
+   ]
+  },
+  {
+   "id": "delete-object-cascade-three",
+   "mutation": {
+    "mutation": "deleteObject",
+    "id": "o8"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "objects": {
+     "o8": null
+    },
+    "attractions": {
+     "a8": null,
+     "a9": null
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "connectVortices",
+     "id": "a9",
+     "attracting": "o8:u1",
+     "attracted": "o1:v1",
+     "gap": 0.30000000000000004,
+     "shift": 0.2,
+     "rise": 0.3,
+     "rotation": 0.4,
+     "turn": 0.5,
+     "tilt": 0.6,
+     "x": 0.7,
+     "y": 0.8,
+     "index": 2
+    },
+    {
+     "mutation": "connectVortices",
+     "id": "a8",
+     "attracting": "o2:w1",
+     "attracted": "o8:u1",
+     "gap": 0.2,
+     "shift": 0.2,
+     "rise": 0.3,
+     "rotation": 0.4,
+     "turn": 0.5,
+     "tilt": 0.6,
+     "x": 0.7,
+     "y": 0.8,
+     "index": 1
+    },
+    {
+     "mutation": "createObject",
+     "object": {
+      "id": "o8",
+      "anchor": "derived",
+      "origin": [
+       2.0,
+       0.0,
+       0.0
+      ],
+      "vortices": [
+       {
+        "id": "u1",
+        "position": [
+         0.0,
+         0.0,
+         1.0
+        ],
+        "hidden": false,
+        "locked": false
+       }
+      ]
+     },
+     "index": 2
+    }
+   ]
+  },
+  {
+   "id": "delete-object-without-attractions",
+   "mutation": {
+    "mutation": "deleteObject",
+    "id": "o9"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "objects": {
+     "o9": null
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "createObject",
+     "object": {
+      "id": "o9",
+      "anchor": "derived",
+      "origin": [
+       3.0,
+       0.0,
+       0.0
+      ],
+      "vortices": [
+       {
+        "id": "z1",
+        "position": [
+         1.0,
+         0.0,
+         0.0
+        ],
+        "hidden": false,
+        "locked": false
+       }
+      ]
+     },
+     "index": 3
+    }
+   ]
+  },
+  {
+   "id": "delete-object-missing",
+   "mutation": {
+    "mutation": "deleteObject",
+    "id": "nope"
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "remove-object-vortex-cascade",
+   "mutation": {
+    "mutation": "removeObjectVortex",
+    "objectId": "o1",
+    "vortexId": "v1"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "attractions": {
+     "a1": null,
+     "a9": null
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "connectVortices",
+     "id": "a9",
+     "attracting": "o8:u1",
+     "attracted": "o1:v1",
+     "gap": 0.30000000000000004,
+     "shift": 0.2,
+     "rise": 0.3,
+     "rotation": 0.4,
+     "turn": 0.5,
+     "tilt": 0.6,
+     "x": 0.7,
+     "y": 0.8,
+     "index": 2
+    },
+    {
+     "mutation": "connectVortices",
+     "id": "a1",
+     "attracting": "o1:v1",
+     "attracted": "o2:w1",
+     "gap": 0.5,
+     "shift": 0.1,
+     "rise": 0.2,
+     "rotation": 0.3,
+     "turn": 0.4,
+     "tilt": 0.5,
+     "x": 0.6,
+     "y": 0.7,
+     "index": 0
+    },
+    {
+     "mutation": "addObjectVortex",
+     "objectId": "o1",
+     "vortex": {
+      "id": "v1",
+      "label": "vx",
+      "position": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "hidden": false,
+      "locked": false
+     },
+     "index": 0
+    }
+   ],
+   "root": {
+    "/objects/0/vortices": []
+   }
+  },
+  {
+   "id": "remove-object-vortex-without-attractions",
+   "mutation": {
+    "mutation": "removeObjectVortex",
+    "objectId": "o9",
+    "vortexId": "z1"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {},
+   "inverse": [
+    {
+     "mutation": "addObjectVortex",
+     "objectId": "o9",
+     "vortex": {
+      "id": "z1",
+      "position": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "hidden": false,
+      "locked": false
+     },
+     "index": 0
+    }
+   ],
+   "root": {
+    "/objects/3/vortices": []
+   }
+  },
+  {
+   "id": "remove-object-vortex-missing-object",
+   "mutation": {
+    "mutation": "removeObjectVortex",
+    "objectId": "nope",
+    "vortexId": "v1"
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "remove-object-vortex-missing-vortex",
+   "mutation": {
+    "mutation": "removeObjectVortex",
+    "objectId": "o1",
+    "vortexId": "nope"
+   },
+   "verdict": "refused",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "drag-selection-one-object",
+   "mutation": {
+    "mutation": "dragSelection",
+    "targets": [
+     "o9"
+    ],
+    "offset": [
+     1.0,
+     2.0,
+     3.0
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "objects": {
+     "o9": {
+      "origin": [
+       4.0,
+       2.0,
+       3.0
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "moveObject",
+     "id": "o9",
+     "newOrigin": [
+      3.0,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "drag-selection-chain",
+   "mutation": {
+    "mutation": "dragSelection",
+    "targets": [
+     "p1"
+    ],
+    "offset": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {
+    "objects": {
+     "p1": {
+      "origin": [
+       11.0,
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "drag-selection-cycle",
+   "mutation": {
+    "mutation": "dragSelection",
+    "targets": [
+     "o1"
+    ],
+    "offset": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {
+    "objects": {
+     "o1": {
+      "origin": [
+       0.0,
+       1.0,
+       0.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "drag-selection-several",
+   "mutation": {
+    "mutation": "dragSelection",
+    "targets": [
+     "o9",
+     "p3"
+    ],
+    "offset": [
+     0.0,
+     0.0,
+     2.0
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {
+    "objects": {
+     "o9": {
+      "origin": [
+       3.0,
+       0.0,
+       2.0
+      ]
+     },
+     "p3": {
+      "origin": [
+       12.0,
+       0.0,
+       2.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "drag-selection-selected-and-attracted",
+   "mutation": {
+    "mutation": "dragSelection",
+    "targets": [
+     "p1",
+     "p2"
+    ],
+    "offset": [
+     0.0,
+     2.0,
+     0.0
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {
+    "objects": {
+     "p1": {
+      "origin": [
+       10.0,
+       2.0,
+       0.0
+      ]
+     },
+     "p2": {
+      "origin": [
+       11.0,
+       2.0,
+       0.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "drag-selection-object-and-volume",
+   "mutation": {
+    "mutation": "dragSelection",
+    "targets": [
+     "o9",
+     "t1"
+    ],
+    "offset": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "objects": {
+     "o9": {
+      "origin": [
+       4.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    "targetVolumes": {
+     "t1": {
+      "origin": [
+       1.0,
+       0.0,
+       0.0
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "moveTargetVolume",
+     "id": "t1",
+     "newOrigin": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "mutation": "moveObject",
+     "id": "o9",
+     "newOrigin": [
+      3.0,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "drag-selection-partial",
+   "mutation": {
+    "mutation": "dragSelection",
+    "targets": [
+     "o9",
+     "nope"
+    ],
+    "offset": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {
+    "objects": {
+     "o9": {
+      "origin": [
+       4.0,
+       0.0,
+       0.0
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "moveObject",
+     "id": "o9",
+     "newOrigin": [
+      3.0,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "drag-selection-no-op",
+   "mutation": {
+    "mutation": "dragSelection",
+    "targets": [
+     "o9"
+    ],
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "drag-selection-empty",
+   "mutation": {
+    "mutation": "dragSelection",
+    "targets": [],
+    "offset": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "verdict": "refused",
+   "messages": 1
+  },
+  {
+   "id": "drag-selection-unknown-id",
+   "mutation": {
+    "mutation": "dragSelection",
+    "targets": [
+     "nope"
+    ],
+    "offset": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "verdict": "refused",
+   "messages": 1
+  },
+  {
+   "id": "rotate-selection-one-object",
+   "mutation": {
+    "mutation": "rotateSelection",
+    "targets": [
+     "o9"
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "angle": 1.0
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "inverse": [
+    {
+     "mutation": "rotateObject",
+     "id": "o9",
+     "newOrientation": null
+    }
+   ]
+  },
+  {
+   "id": "rotate-selection-cycle",
+   "mutation": {
+    "mutation": "rotateSelection",
+    "targets": [
+     "o1"
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "angle": 0.5
+   },
+   "verdict": "admitted",
+   "messages": 1
+  },
+  {
+   "id": "rotate-selection-chain",
+   "mutation": {
+    "mutation": "rotateSelection",
+    "targets": [
+     "p1"
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "angle": 0.25
+   },
+   "verdict": "admitted",
+   "messages": 1
+  },
+  {
+   "id": "rotate-selection-no-op",
+   "mutation": {
+    "mutation": "rotateSelection",
+    "targets": [
+     "o9"
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "angle": 0.0
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "rotate-selection-empty",
+   "mutation": {
+    "mutation": "rotateSelection",
+    "targets": [],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "angle": 1.0
+   },
+   "verdict": "refused",
+   "messages": 1
+  },
+  {
+   "id": "rotate-selection-unknown-id",
+   "mutation": {
+    "mutation": "rotateSelection",
+    "targets": [
+     "nope"
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "angle": 1.0
+   },
+   "verdict": "refused",
+   "messages": 1
+  },
+  {
+   "id": "scale-selection-one-object",
+   "mutation": {
+    "mutation": "scaleSelection",
+    "targets": [
+     "o9"
+    ],
+    "factors": [
+     2.0,
+     2.0,
+     2.0
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "objects": {
+     "o9": {
+      "scale": [
+       2.0,
+       2.0,
+       2.0
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "scaleObject",
+     "id": "o9",
+     "newScale": null
+    }
+   ]
+  },
+  {
+   "id": "scale-selection-object-and-volume",
+   "mutation": {
+    "mutation": "scaleSelection",
+    "targets": [
+     "o9",
+     "t1"
+    ],
+    "factors": [
+     2.0,
+     3.0,
+     4.0
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "objects": {
+     "o9": {
+      "scale": [
+       2.0,
+       3.0,
+       4.0
+      ]
+     }
+    },
+    "targetVolumes": {
+     "t1": {
+      "scale": [
+       2.0,
+       3.0,
+       4.0
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "scaleTargetVolume",
+     "id": "t1",
+     "newScale": null
+    },
+    {
+     "mutation": "scaleObject",
+     "id": "o9",
+     "newScale": null
+    }
+   ]
+  },
+  {
+   "id": "scale-selection-several-with-attractions",
+   "mutation": {
+    "mutation": "scaleSelection",
+    "targets": [
+     "p1",
+     "p2",
+     "p3"
+    ],
+    "factors": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "objects": {
+     "p1": {
+      "scale": [
+       0.5,
+       0.5,
+       0.5
+      ]
+     },
+     "p2": {
+      "scale": [
+       0.5,
+       0.5,
+       0.5
+      ]
+     },
+     "p3": {
+      "scale": [
+       0.5,
+       0.5,
+       0.5
+      ]
+     }
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "scaleObject",
+     "id": "p3",
+     "newScale": null
+    },
+    {
+     "mutation": "scaleObject",
+     "id": "p2",
+     "newScale": null
+    },
+    {
+     "mutation": "scaleObject",
+     "id": "p1",
+     "newScale": null
+    }
+   ]
+  },
+  {
+   "id": "scale-selection-no-op",
+   "mutation": {
+    "mutation": "scaleSelection",
+    "targets": [
+     "o9"
+    ],
+    "factors": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {},
+   "inverse": []
+  },
+  {
+   "id": "scale-selection-empty",
+   "mutation": {
+    "mutation": "scaleSelection",
+    "targets": [],
+    "factors": [
+     2.0,
+     2.0,
+     2.0
+    ]
+   },
+   "verdict": "refused",
+   "messages": 1
+  },
+  {
+   "id": "scale-selection-unknown-id",
+   "mutation": {
+    "mutation": "scaleSelection",
+    "targets": [
+     "nope"
+    ],
+    "factors": [
+     2.0,
+     2.0,
+     2.0
+    ]
+   },
+   "verdict": "refused",
+   "messages": 1
+  },
+  {
+   "id": "scale-selection-not-positive",
+   "mutation": {
+    "mutation": "scaleSelection",
+    "targets": [
+     "o9"
+    ],
+    "factors": [
+     0.0,
+     1.0,
+     1.0
+    ]
+   },
+   "verdict": "refused",
+   "messages": 1
+  }
+ ]
+}

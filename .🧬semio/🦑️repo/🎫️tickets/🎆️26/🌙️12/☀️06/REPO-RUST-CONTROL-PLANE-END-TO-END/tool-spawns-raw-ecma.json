@@ -1,0 +1,22 @@
+[
+  {
+    "id": "require-aliases-and-direct",
+    "path": "src/raw.cjs",
+    "text": "const cp = require(\"node:child_process\");\nconst { execFile: launch } = require(\"child_process\");\nconst command = \"git\";\ncp.spawnSync(command, [\"status\"]);\nlaunch(\"cargo\", []);\ncp.execSync(\"whoami | env DEMO=1 git status\");\nunrelated.execFile(\"skip\", []);\n"
+  },
+  {
+    "id": "dynamic-import-and-templates",
+    "path": "src/raw.ts",
+    "text": "const cp = await import(\"node:child_process\");\ncp.spawnSync(\"git\", []);\nunrelated.exec(\"cargo check\");\n$`skip`;\nBun.$`whoami`;\nBun.spawn({cmd: [\"git\", \"status\"]});\nrunOwnedCommand(\"tar\", [], cwd, \"file\", 0);\n"
+  },
+  {
+    "id": "unrelated-jsx",
+    "path": "src/raw.tsx",
+    "text": "import { spawnSync } from \"node:child_process\";\nconst element = <main><span>Content</span></main>;\nspawnSync(\"git\", []);\n"
+  },
+  {
+    "id": "compact-lexical-boundaries",
+    "path": "src/raw.test.ts",
+    "text": "import{spawnSync as compact}from\"node:child_process\";\nimport {spawn as spaced} from \"node:child_process\";\nimport {execFile as noSpace} from\"child_process\";\nimport{$}from\"bun\";\ncompact(\"git\", []);\nnoSpace(\"git\", []);\nspaced(\"cargo\", []);\n$`git status`;\n"
+  }
+]

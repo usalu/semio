@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
 import { testPythonV1 } from "../../../../🧪️testing/🧰️toolchain/🟦️.ts";
-import { CATALOG_LANGUAGES_V1, LanguageTextErrorV1, bindCatalogV1, catalogHandleV1, defineCatalogV1, handleTextV1, parseTemplateV1, placeholdersV1, qualifiedKeyV1, textV1, type LanguageCatalogV1 } from "../🟦️.ts";
+import { CATALOG_LANGUAGES_V1, LanguageTextErrorV1, bindCatalogV1, catalogHandleV1, defineCatalogV1, fallbackTextV1, handleTextV1, languageTextFindingsV1, onLanguageTextFindingV1, renderMessageV1, parseTemplateV1, placeholdersV1, qualifiedKeyV1, textV1, type LanguageCatalogV1 } from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import corpus from "./🔣️.json" with { type: "json" };
 import corpusSchema from "./🧬️schema/🔣️.json" with { type: "json" };
@@ -92,4 +92,28 @@ test("the loaded catalogs are immutable and offer exactly the schema languages",
   const typed: LanguageCatalogV1 = catalog;
   expect(Object.isFrozen(typed)).toBe(true);
   expect(typed.languages).toEqual([...CATALOG_LANGUAGES_V1]);
+});
+
+test("an unknown key renders a neutral line with the key, reports a finding and never throws", () => {
+  const handle = bindCatalogV1("demo", corpus.catalog);
+  const seen: string[] = [];
+  const off = onLanguageTextFindingV1((finding) => seen.push(`${finding.reason}:${finding.key}`));
+  expect(handleTextV1(handle, "pressure.brand-new", "en", { kind: "x" })).toBe("demo.pressure.brand-new {kind=x}");
+  expect(handleTextV1(handle, "pressure.brand-new", "de")).toBe("demo.pressure.brand-new");
+  expect(handleTextV1(handle, "greet", "de", {})).toBe("demo.greet");
+  off();
+  expect(seen).toEqual(["unknown-key:demo.pressure.brand-new", "unknown-key:demo.pressure.brand-new", "missing-placeholder:demo.greet"]);
+  expect(languageTextFindingsV1().length).toBeGreaterThanOrEqual(3);
+  expect(refusal(() => handleTextV1(handle, "greet", "fr", { name: "x" }))).toBe("language-unavailable");
+  expect(refusal(() => handleTextV1(handle, "greet", "", { name: "x" }))).toBe("language-required");
+  expect(refusal(() => textV1(handle.catalog, "pressure.brand-new", "en"))).toBe("unknown-key");
+});
+
+test("a bespoke message table renders the neutral line for an unknown key and keeps an unfilled placeholder visible", () => {
+  const table = { known: { en: "Hello {name}", de: "Hallo {name}" } };
+  expect(renderMessageV1(table, "known", "de", { name: "Ada" })).toBe("Hallo Ada");
+  expect(renderMessageV1(table, "known", "en", {})).toBe("Hello {name}");
+  expect(renderMessageV1(table, "fleet.warning.new", "en", { origin: "m1" })).toBe("fleet.warning.new {origin=m1}");
+  expect(renderMessageV1(table, "constructor", "en")).toBe("constructor");
+  expect(fallbackTextV1("a.b")).toBe("a.b");
 });

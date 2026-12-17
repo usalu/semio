@@ -4,19 +4,18 @@ import{homedir}from"node:os";
 import{basename,dirname,join,resolve}from"node:path";
 import{spawn}from"node:child_process";
 import{MACHINE_STATE_PROTECTION_V1 as PROTECTION,machineStateMarkerClassifyV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
-import{orphanImageAttachedV1,realOrphanImagePortsV1,type OrphanImageAttachV1,type OrphanImagePortsV1}from"../🧟️orphan-images/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
 export const ORPHAN_STATE_ROOT_POLICY_V1=schema.policy;
 const P=ORPHAN_STATE_ROOT_POLICY_V1;
-export type OrphanStateRootReasonV1="young"|"referenced"|"held"|"holders-unknown"|"table-unknown"|"own"|"consumers-unknown"|"linked"|"pointed"|"leased";
+export type OrphanStateRootReasonV1="young"|"referenced"|"table-unknown"|"own"|"consumers-unknown"|"linked"|"pointed"|"leased";
 export type OrphanStateRootVerdictV1=Readonly<{action:"remove"|"keep";reason:OrphanStateRootReasonV1|"stale"}>;
 
 /** 🧟️ The consumers of a state root that the inventory counted: symbolic links into it, fresh pointers to it, leases that name it; `null` when the place could not be read. */
 export type OrphanStateRootConsumersV1=Readonly<{links:number|null;pointers:number|null;leases:number|null}>;
-/** 🧟️ The decision table, first matching row wins: the state root this process works in stays, an unreadable process table keeps it, a process that mentions its path keeps it, an unreadable consumer place keeps it, a link, a pointer or a lease that names it keeps it, unreadable or present holders of its volumes keep it, a write younger than the declared age keeps it, otherwise it is stale. Pure.
+/** 🧟️ The decision table, first matching row wins: the state root this process works in stays, an unreadable process table keeps it, a process that mentions its path keeps it, an unreadable consumer place keeps it, a link, a pointer or a lease that names it keeps it, a write younger than the declared age keeps it, otherwise it is stale. Pure.
  * @see ./🧪️tests/🟦️.ts */
-export function orphanStateRootVerdictV1(facts:Readonly<{own:boolean;table:boolean;referenced:boolean;links:number|null;pointers:number|null;leases:number|null;holders:number|null;ageMs:number}>):OrphanStateRootVerdictV1{
+export function orphanStateRootVerdictV1(facts:Readonly<{own:boolean;table:boolean;referenced:boolean;links:number|null;pointers:number|null;leases:number|null;ageMs:number}>):OrphanStateRootVerdictV1{
  const keep=(reason:OrphanStateRootReasonV1):OrphanStateRootVerdictV1=>({action:"keep",reason});
  if(facts.own)return keep("own");
  if(!facts.table)return keep("table-unknown");
@@ -25,19 +24,17 @@ export function orphanStateRootVerdictV1(facts:Readonly<{own:boolean;table:boole
  if(facts.links>0)return keep("linked");
  if(facts.pointers>0)return keep("pointed");
  if(facts.leases>0)return keep("leased");
- if(facts.holders===null)return keep("holders-unknown");
- if(facts.holders>0)return keep("held");
  if(facts.ageMs<P.minimumAgeMilliseconds)return keep("young");
  return{action:"remove",reason:"stale"};
 }
 
-/** 🧟️ The newest modification time below a root outside the mount points of its attached images (the files inside a mounted image change with every build, the image files and receipts do not unless it is used), down to `depth` levels (`null`: unbounded) and within the entry budget; a walk the budget cut short answers `Infinity` (the root counts as young: what was not seen is never judged old); `0` for an empty root. */
-export function newestWriteV1(root:string,skip:ReadonlySet<string>,budget:number=P.entryBudget,depth:number|null=null):number{
+/** 🧟️ The newest modification time below a root, down to `depth` levels (`null`: unbounded) and within the entry budget; a walk the budget cut short answers `Infinity` (the root counts as young: what was not seen is never judged old); `0` for an empty root. */
+export function newestWriteV1(root:string,budget:number=P.entryBudget,depth:number|null=null):number{
  let newest=0,left=budget;const stack:[string,number][]=[[root,0]];
  while(stack.length>0){
   const[current,level]=stack.pop()!;let stats;try{stats=lstatSync(current);}catch{continue;}
   newest=Math.max(newest,stats.mtimeMs);
-  if(!stats.isDirectory()||skip.has(current)||depth!==null&&level>=depth)continue;
+  if(!stats.isDirectory()||depth!==null&&level>=depth)continue;
   if(left<=0)return Number.POSITIVE_INFINITY;
   try{for(const name of readdirSync(current)){stack.push([join(current,name),level+1]);left--;}}catch{}
  }
@@ -47,25 +44,22 @@ export function newestWriteV1(root:string,skip:ReadonlySet<string>,budget:number
 export type OrphanStateRootPortsV1=Readonly<{
  bases():readonly Readonly<{base:string;pattern:string;depth:number|null}>[];
  roots(base:string):readonly string[];
- attached():Promise<readonly OrphanImageAttachV1[]|null>;
  commands():Promise<readonly string[]|null>;
- holders(mounts:readonly string[]):Promise<number|null>;
  consumers(root:string):OrphanStateRootConsumersV1;
- newestWrite(root:string,skip:ReadonlySet<string>,depth:number|null):number;
- detach(device:string,force:boolean,image:string):Promise<boolean>;
+ newestWrite(root:string,depth:number|null):number;
  remove(root:string):void;
  trash(base:string,prefix:string,minutes:number):readonly string[];
  purge(path:string):void;
  own():string|undefined;
  now():number;
 }>;
-export type OrphanStateRootRowV1=Readonly<{root:string;images:number;result:"removed"|"kept"|"failed"|"would-remove";reason:string;inventory?:Readonly<{referenced:boolean;links:number|null;pointers:number|null;leases:number|null;holders:number|null}>}>;
+export type OrphanStateRootRowV1=Readonly<{root:string;result:"removed"|"kept"|"failed"|"would-remove";reason:string;inventory?:Readonly<{referenced:boolean;links:number|null;pointers:number|null;leases:number|null}>}>;
 
-/** 🧟️ Collects the orphan machine state roots: every directory of the state base named like an identity is judged; a stale one has its attached images detached (polite, then by force when no holder appeared) and, when none stays attached, is removed with everything below it. At most `maximumRoots` per sweep; a dry run only names them.
+/** 🧟️ Collects the orphan machine state roots: every directory of the state base named like an identity is judged; a stale one is removed with everything below it. At most `maximumRoots` per sweep; a dry run only names them.
  * @see ./🧪️tests/🟦️.ts */
 export async function sweepOrphanStateRootsV1(ports:OrphanStateRootPortsV1,options:Readonly<{dryRun:boolean;signal?:AbortSignal}>):Promise<readonly OrphanStateRootRowV1[]>{
  const rows:OrphanStateRootRowV1[]=[];
- const table=await ports.attached(),commands=await ports.commands();
+ const commands=await ports.commands();
  let taken=0;
  for(const{base,pattern:source,depth}of ports.bases()){
  const pattern=new RegExp(source,"u");
@@ -73,25 +67,14 @@ export async function sweepOrphanStateRootsV1(ports:OrphanStateRootPortsV1,optio
  for(const name of ports.roots(base)){
   options.signal?.throwIfAborted();
   if(!pattern.test(name))continue;
-  const root=join(base,name),prefix=root+"/",images=(table??[]).filter(row=>row.image.startsWith(prefix)),mounts=images.flatMap(row=>row.mounts);
-  const holders=table===null?null:images.length===0?0:await ports.holders(mounts);
-  const consumers=ports.consumers(root),referenced=(commands??[]).some(line=>line.includes(root)),inventory={referenced,...consumers,holders};
-  const verdict=orphanStateRootVerdictV1({own:ports.own()===root||ports.own()?.startsWith(prefix)===true,table:table!==null&&commands!==null,referenced,...consumers,holders,ageMs:ports.now()-ports.newestWrite(root,new Set(mounts),depth)});
-  if(verdict.action==="keep"){rows.push({root,images:images.length,result:"kept",reason:verdict.reason,inventory});continue;}
-  if(taken>=P.maximumRoots){rows.push({root,images:images.length,result:"kept",reason:"limit"});continue;}
+  const root=join(base,name),prefix=root+"/";
+  const consumers=ports.consumers(root),referenced=(commands??[]).some(line=>line.includes(root)),inventory={referenced,...consumers};
+  const verdict=orphanStateRootVerdictV1({own:ports.own()===root||ports.own()?.startsWith(prefix)===true,table:commands!==null,referenced,...consumers,ageMs:ports.now()-ports.newestWrite(root,depth)});
+  if(verdict.action==="keep"){rows.push({root,result:"kept",reason:verdict.reason,inventory});continue;}
+  if(taken>=P.maximumRoots){rows.push({root,result:"kept",reason:"limit"});continue;}
   taken++;
-  if(options.dryRun){rows.push({root,images:images.length,result:"would-remove",reason:"stale"});continue;}
-  let failed=false;
-  for(const image of images){
-   if(image.device===undefined){failed=true;break;}
-   if(await ports.detach(image.device,false,image.image))continue;
-   const again=await ports.holders(image.mounts);
-   if(again!==0||!await ports.detach(image.device,true,image.image)){failed=true;break;}
-  }
-  if(failed){rows.push({root,images:images.length,result:"failed",reason:"detach-failed"});continue;}
-  const after=await ports.attached();
-  if(after===null||after.some(row=>row.image.startsWith(prefix))){rows.push({root,images:images.length,result:"failed",reason:"still-attached"});continue;}
-  try{ports.remove(root);rows.push({root,images:images.length,result:"removed",reason:"stale"});}catch(error){rows.push({root,images:images.length,result:"failed",reason:String((error as Error)?.message??error).slice(0,120)});}
+  if(options.dryRun){rows.push({root,result:"would-remove",reason:"stale"});continue;}
+  try{ports.remove(root);rows.push({root,result:"removed",reason:"stale"});}catch(error){rows.push({root,result:"failed",reason:String((error as Error)?.message??error).slice(0,120)});}
  }
  }
  return Object.freeze(rows);
@@ -148,10 +131,10 @@ export function leasesNamingV1(root:string,directories:readonly string[],now:num
 /** 🧟️ The line of one sweep row in the language given (`both`: English then German), `undefined` for a row not worth a line (a young root or one beyond the sweep limit). */
 export function orphanStateRootLineV1(row:OrphanStateRootRowV1,language:"en"|"de"|"both"):string|undefined{
  const t=P.texts,i=row.inventory,count=(value:number|null|undefined)=>value===null||value===undefined?"?":String(value);
- const consumers=i===undefined?"-":`processes ${i.referenced?1:0}, links ${count(i.links)}, pointers ${count(i.pointers)}, leases ${count(i.leases)}, holders ${count(i.holders)}`;
+ const consumers=i===undefined?"-":`processes ${i.referenced?1:0}, links ${count(i.links)}, pointers ${count(i.pointers)}, leases ${count(i.leases)}`;
  const template=row.result==="removed"?t.removed:row.result==="would-remove"?t.wouldRemove:row.reason==="young"||row.reason==="limit"?undefined:t.kept;
  if(template===undefined)return undefined;
- const values={root:row.root,images:row.images,reason:row.reason,consumers};
+ const values={root:row.root,reason:row.reason,consumers};
  return language==="both"?fill(template.en,values)+" / "+fill(template.de,values):fill(template[language],values);
 }
 
@@ -165,21 +148,17 @@ const read=(program:string,args:readonly string[],signal?:AbortSignal):Promise<s
  }catch{done(null);}
 });
 
-/** 🧟️ The machine as the sweep asks it: macOS only; the state base below the home directory, the attach table and detaching of the orphan-image sweep (`hdiutil` only), the process table by `ps` and the holders by `lsof`. */
+/** 🧟️ The machine as the sweep asks it: the state base below the home directory and the process table by `ps`. */
 export function realOrphanStateRootPortsV1(options:Readonly<{signal?:AbortSignal;own?:string;home?:string;checkout?:string;capacity?:string}>={}):OrphanStateRootPortsV1{
- const images:OrphanImagePortsV1=realOrphanImagePortsV1(options.signal);
  return Object.freeze({
   bases:()=>{const home=options.home??homedir();return P.bases.map(row=>({base:row.name==="state"?join(home,PROTECTION.stateFolder):place(row.path,{home}),pattern:row.pattern,depth:row.depth}));},
   roots:base=>{try{return readdirSync(base);}catch{return[];}},
-  attached:async()=>process.platform==="darwin"?images.attached():null,
   commands:async()=>{const out=await read("ps",["-axww","-o","command="],options.signal);return out===null?null:out.split("\n");},
-  holders:mounts=>images.holders(mounts),
   consumers:root=>{
   const home=options.home??homedir(),places={home,checkout:options.checkout??process.cwd(),capacity:options.capacity??join(home,"Library","Caches","semio","host-capacity")},now=Date.now();
   return{links:linksIntoV1(root,P.consumers.linkDirectories.map(row=>place(row,places))),pointers:pointersToV1(root,home,now),leases:leasesNamingV1(root,P.consumers.leaseDirectories.map(row=>place(row,places)),now)};
  },
-  newestWrite:(root,skip,depth)=>newestWriteV1(root,skip,P.entryBudget,depth),
-  detach:(device,force,image)=>images.detach(device,force,image),
+  newestWrite:(root,depth)=>newestWriteV1(root,P.entryBudget,depth),
   remove:root=>{const trash=join(dirname(root),P.trashPrefix+basename(root)+"-"+Date.now());renameSync(root,trash);void rm(trash,{recursive:true,force:true}).catch(()=>{});},
   trash:(base,prefix,minutes)=>{try{return readdirSync(base).filter(name=>name.startsWith(prefix)&&Date.now()-statSync(join(base,name)).mtimeMs>=minutes*60000).map(name=>join(base,name));}catch{return[];}},
   purge:path=>{void rm(path,{recursive:true,force:true}).catch(()=>{});},

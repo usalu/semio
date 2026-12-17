@@ -1,0 +1,141 @@
+--- mounted-direct-5a83ee28.rs
++++ draw-mounted-vector-worker-dec12.rs
+@@ -553,7 +553,7 @@
+ /// 🎬️ Resolves one stable source while retaining text and authored paint metadata.
+ pub struct DocumentVectorJob<'a>{
+  pub source:Option<DocumentVectorSource<'a>>,suspended_snapshot:Option<(usize,u16,u64)>,pub preparation:Option<DocumentSceneCursor>,pub traces:Option<DocumentTraceJob>,texts:Option<DocumentTextJob>,pub algorithms:Option<DocumentBooleanJob>,progress:DocumentVectorProgress,
+- pub output:Option<DocumentScenePlan>,failure:Option<DocumentSceneError>,cancelled:bool,limits:DocumentAlgorithmLimits,scene_limits:DocumentSceneLimits,roots:Option<SceneRootMask>,pub closing:Option<VectorChildRetirement>,discard:Option<ScenePlanCloseJob>,handoff:Option<DocumentScenePlan>,retired_children:Vec<VectorChildRetirement>,retired_plans:Vec<ScenePlanCloseJob>,pending:RetirementDemand,last_turn_work:u64,last_turn_semantic_work:u64,step_semantic:bool,step_cpu:bool,
++ pub output:Option<DocumentScenePlan>,failure:Option<DocumentSceneError>,cancelled:bool,limits:DocumentAlgorithmLimits,scene_limits:DocumentSceneLimits,roots:Option<SceneRootMask>,pub closing:Option<VectorChildRetirement>,discard:Option<ScenePlanCloseJob>,handoff:Option<DocumentScenePlan>,retired_children:Vec<VectorChildRetirement>,retired_plans:Vec<ScenePlanCloseJob>,pending:RetirementDemand,last_turn_work:u64,last_turn_semantic_work:u64,step_semantic:bool,step_cpu:bool,retirement_started:bool,
+ }
+ impl<'a> DocumentVectorJob<'a>{
+  pub fn new(document:&'a DrawingSnapshot,limits:DocumentSceneLimits,algorithms:DocumentAlgorithmLimits)->Result<Self,DocumentSceneError>{Self::from_source(DocumentVectorSource::Borrowed(document),limits,algorithms)}
+@@ -561,10 +561,10 @@
+  /// 👁️ Stores only preparation positions while the caller retains real root and asset custody.
+  pub fn from_scene_source(document:&impl DrawingSceneSource,limits:DocumentSceneLimits,algorithms:DocumentAlgorithmLimits)->Result<Self,DocumentSceneError>{let preparation=Self::prepare_source(document,limits,algorithms)?;Ok(Self::assemble(None,preparation,limits,algorithms))}
+  fn prepare_source(document:&impl DrawingSceneSource,limits:DocumentSceneLimits,algorithms:DocumentAlgorithmLimits)->Result<DocumentSceneCursor,DocumentSceneError>{if !(1..=1000000000).contains(&algorithms.max_work){return Err(invalid("Invalid document vector work limit"));}let preparation=DocumentSceneCursor::new(document,limits)?;DocumentBooleanJob::validate_limits(algorithms.booleans)?;DocumentTraceJob::validate_limits(algorithms.trace)?;Ok(preparation)}
+- fn assemble(source:Option<DocumentVectorSource<'a>>,preparation:DocumentSceneCursor,limits:DocumentSceneLimits,algorithms:DocumentAlgorithmLimits)->Self{Self{preparation:Some(preparation),source,suspended_snapshot:None,traces:None,texts:None,algorithms:None,progress:DocumentVectorProgress::default(),output:None,failure:None,cancelled:false,limits:algorithms,scene_limits:limits,roots:None,closing:None,discard:None,handoff:None,retired_children:Vec::new(),retired_plans:Vec::new(),pending:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_semantic:false,step_cpu:false}}
++ fn assemble(source:Option<DocumentVectorSource<'a>>,preparation:DocumentSceneCursor,limits:DocumentSceneLimits,algorithms:DocumentAlgorithmLimits)->Self{Self{preparation:Some(preparation),source,suspended_snapshot:None,traces:None,texts:None,algorithms:None,progress:DocumentVectorProgress::default(),output:None,failure:None,cancelled:false,limits:algorithms,scene_limits:limits,roots:None,closing:None,discard:None,handoff:None,retired_children:Vec::new(),retired_plans:Vec::new(),pending:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_semantic:false,step_cpu:false,retirement_started:false}}
+  /// 🔐️ Owns the genuine immutable store read while preparation retains only source positions.
+  pub fn from_snapshot_read(read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,limits:DocumentSceneLimits,algorithms:DocumentAlgorithmLimits)->DocumentVectorJob<'static>{
+-  let mut job=DocumentVectorJob{preparation:None,source:Some(DocumentVectorSource::SnapshotRead(read)),suspended_snapshot:None,traces:None,texts:None,algorithms:None,progress:DocumentVectorProgress::default(),output:None,failure:None,cancelled:false,limits:algorithms,scene_limits:limits,roots:None,closing:None,discard:None,handoff:None,retired_children:Vec::new(),retired_plans:Vec::new(),pending:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_semantic:false,step_cpu:false};
++  let mut job=DocumentVectorJob{preparation:None,source:Some(DocumentVectorSource::SnapshotRead(read)),suspended_snapshot:None,traces:None,texts:None,algorithms:None,progress:DocumentVectorProgress::default(),output:None,failure:None,cancelled:false,limits:algorithms,scene_limits:limits,roots:None,closing:None,discard:None,handoff:None,retired_children:Vec::new(),retired_plans:Vec::new(),pending:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_semantic:false,step_cpu:false,retirement_started:false};
+   let admitted=(||->Result<(),DocumentSceneError>{
+    if !(1..=1000000000).contains(&algorithms.max_work){return Err(invalid("Invalid document vector work limit"));}
+    DocumentBooleanJob::validate_limits(algorithms.booleans)?;DocumentTraceJob::validate_limits(algorithms.trace)?;
+@@ -696,6 +696,12 @@
+   });
+   turn.settle(&mut self.last_turn_work,&mut self.last_turn_semantic_work)
+  }
++ /// 💰️ Quotes the small in-place retirement adapter and extracted slots.
++ pub fn in_place_retirement_demand()->RetirementDemand{RetirementDemand{copy_bytes:std::mem::size_of::<DocumentVectorInPlaceRetirement<'_, 'a>>()+2*std::mem::size_of::<Vec<VectorChildRetirement>>()+std::mem::size_of::<Option<DocumentScenePlan>>(),depth:1,..Default::default()}}
++ /// 🤝️ Keeps the job in its original storage while its private owners drain.
++ pub fn begin_in_place<'job>(&'job mut self,output:&mut Option<DocumentScenePlan>,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<(DocumentVectorInPlaceRetirement<'job,'a>,semio_framework_value::RetainedCloneProgress)>,ValueError>{
++  let before=effect.performed_work();let grant=effect.grant();let result=(|this:&'job mut Self,output:&mut Option<DocumentScenePlan>,effect:&mut RetainedAllocationEffect<'_>|{if output.is_some()||this.suspended_snapshot.is_some()||this.retirement_started{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"In-place vector retirement is not ready"));}let demand=Self::in_place_retirement_demand();if grant.maximum_items==0||grant.maximum_depth<demand.depth||grant.maximum_copy_bytes<demand.copy_bytes||effect.remaining_work_units()?<1{return Ok(None);}if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"In-place vector retirement exceeded Work"));}*output=if this.progress.done&&!this.cancelled&&this.failure.is_none(){this.output.take()}else{None};this.cancelled=true;this.retirement_started=true;let children=Some(std::mem::take(&mut this.retired_children));let plans=Some(std::mem::take(&mut this.retired_plans));Ok(Some((DocumentVectorInPlaceRetirement{job:this,children,plans,close:semio_framework_value::retained_clone::RetainedCloneClose::default()},semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})))})(self,output,effect);RetainedWorkOutcome{result,work:effect.performed_work()-before}
++ }
+  /// 🧹️ Retain actual source authority while all child and intermediate plan owners drain.
+  pub fn into_retirement(mut self)->(DocumentVectorRetirement<'a>,Option<DocumentScenePlan>){
+   assert!(self.suspended_snapshot.is_none(),"hydration must return its original snapshot before job retirement");
+@@ -745,6 +751,103 @@
+  pub fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(self.next_demand(0)?.depth)}
+ }
+ impl Drop for DocumentVectorRetirement<'_>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"vector retirement requires funded closure");}}
++/// 🔐️ Actual private byte ownership closes before the exact source read returns to its registry; only the mounted scene cleanup may return it earlier through `release_snapshot_read`, because the private owners are lifetime-free and never dereference the source while they drain.
++pub struct DocumentVectorInPlaceRetirement<'job,'a>{job:&'job mut DocumentVectorJob<'a>,children:Option<Vec<VectorChildRetirement>>,plans:Option<Vec<ScenePlanCloseJob>>,close:semio_framework_value::retained_clone::RetainedCloneClose}
++impl DocumentVectorInPlaceRetirement<'_, '_>{
++ pub fn private_is_empty(&self)->bool{self.close.is_empty()&&self.children.is_none()&&self.plans.is_none()&&self.job.preparation.is_none()&&self.job.traces.is_none()&&self.job.texts.is_none()&&self.job.algorithms.is_none()&&self.job.closing.is_none()&&self.job.discard.is_none()&&self.job.handoff.is_none()&&self.job.output.is_none()&&self.job.failure.is_none()}
++ pub fn terminal_is_empty(&self)->bool{self.private_is_empty()&&self.job.source.is_none()}
++ pub fn snapshot_authority_matches(&self,generation:u64,revision:[u8;32])->bool{match &self.job.source{Some(DocumentVectorSource::SnapshotRead(read))=>read.commit_authority_matches(generation,revision),_=>false}}
++ pub fn take_snapshot_read(&mut self)->Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>{if !self.private_is_empty(){return None;}self.release_snapshot_read()}
++ pub fn source_pending(&self)->bool{matches!(self.job.source,Some(DocumentVectorSource::SnapshotRead(_)))}
++ pub fn release_snapshot_read(&mut self)->Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>{match self.job.source.take(){Some(DocumentVectorSource::SnapshotRead(read))=>Some(read),other=>{self.job.source=other;None}}}
++ pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
++  if !self.close.is_empty(){let poll=self.close.step_granted(body,effect);return close_progress(poll,self.terminal_is_empty())}
++  macro_rules! begin{($field:expr)=>{if $field.is_some(){let turn=self.close.begin_granted($field,effect);let poll=RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map(|v|v.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(Into::into),work:turn.work});return close_progress(poll,self.terminal_is_empty())}}}
++  if self.job.closing.is_some(){return self.close_child(body,effect);}if self.children.as_ref().is_some_and(|children|!children.is_empty()){return self.pop_child(effect);}begin!(&mut self.children);begin!(&mut self.plans);begin!(&mut self.job.preparation);begin!(&mut self.job.traces);begin!(&mut self.job.texts);begin!(&mut self.job.algorithms);begin!(&mut self.job.discard);begin!(&mut self.job.handoff);begin!(&mut self.job.output);begin!(&mut self.job.failure);
++  let before=effect.performed_work();let grant=effect.grant();let mut progress=Default::default();let result=(||{if matches!(self.job.source,Some(DocumentVectorSource::Borrowed(_))){let bytes=std::mem::size_of::<Option<DocumentVectorSource<'_>>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||effect.remaining_work_units()?<1{return Ok(RetainedCloneStep::Progress(progress))}if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"Drawing source retirement exceeded Work"))}self.job.source=None;progress=semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};}Ok(if self.terminal_is_empty(){RetainedCloneStep::Complete(progress)}else{RetainedCloneStep::Progress(progress)})})();
++  RetainedWorkPoll::Complete(RetainedWorkOutcome{result:result.map_err(Into::into),work:effect.performed_work()-before})
++ }
++ #[inline(never)]
++ fn close_child(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
++  if !self.job.closing.as_ref().is_some_and(VectorChildRetirement::terminal_is_empty){let poll=self.job.closing.as_mut().expect("child selected").close_step(body,effect);return close_progress(poll,false)}
++  let before=effect.performed_work();let grant=effect.grant();let bytes=std::mem::size_of::<Option<VectorChildRetirement>>();let result=(||{if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||effect.remaining_work_units()?<1{return Ok(RetainedCloneStep::Progress(Default::default()));}if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"Vector child release exceeded Work"));}self.job.closing=None;Ok(RetainedCloneStep::Progress(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))})();RetainedWorkPoll::Complete(RetainedWorkOutcome{result:result.map_err(Into::into),work:effect.performed_work()-before})
++ }
++ #[inline(never)]
++ fn pop_child(&mut self,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
++  let before=effect.performed_work();let grant=effect.grant();let bytes=std::mem::size_of::<Option<VectorChildRetirement>>()+std::mem::size_of::<Vec<VectorChildRetirement>>();let result=(||{if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||effect.remaining_work_units()?<1{return Ok(RetainedCloneStep::Progress(Default::default()));}if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"Vector child extraction exceeded Work"));}self.job.closing=self.children.as_mut().and_then(Vec::pop);Ok(RetainedCloneStep::Progress(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))})();RetainedWorkPoll::Complete(RetainedWorkOutcome{result:result.map_err(Into::into),work:effect.performed_work()-before})
++ }
++ pub fn next_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
++  if !self.close.is_empty(){return self.close.demands(body)}
++  if let Some(child)=&self.job.closing{return if child.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:std::mem::size_of::<Option<VectorChildRetirement>>(),depth:1,..Default::default()})}else{child.next_demand(body)}}
++  if self.children.as_ref().is_some_and(|children|!children.is_empty()){return Ok(RetirementDemand{copy_bytes:std::mem::size_of::<Option<VectorChildRetirement>>()+std::mem::size_of::<Vec<VectorChildRetirement>>(),depth:1,..Default::default()})}
++  macro_rules! demand{($field:expr,$ty:ty)=>{if $field.is_some(){return self.close.next_owner_demands::<$ty>(true,&None,body)}}}
++  demand!(self.children,Vec<VectorChildRetirement>);demand!(self.plans,Vec<ScenePlanCloseJob>);demand!(self.job.preparation,DocumentSceneCursor);demand!(self.job.traces,DocumentTraceJob);demand!(self.job.texts,DocumentTextJob);demand!(self.job.algorithms,DocumentBooleanJob);demand!(self.job.closing,VectorChildRetirement);demand!(self.job.discard,ScenePlanCloseJob);demand!(self.job.handoff,DocumentScenePlan);demand!(self.job.output,DocumentScenePlan);demand!(self.job.failure,DocumentSceneError);
++  Ok(if matches!(self.job.source,Some(DocumentVectorSource::Borrowed(_))){RetirementDemand{copy_bytes:std::mem::size_of::<Option<DocumentVectorSource<'_>>>(),depth:1,..Default::default()}}else{RetirementDemand{depth:usize::from(self.job.source.is_some()),..Default::default()}})
++ }
++ pub fn next_copy_byte_demand(&self)->Result<usize,ValueError>{Ok(self.next_demand(0)?.copy_bytes)}
++ pub fn next_capacity_byte_demand(&self,body:usize)->Result<usize,ValueError>{Ok(self.next_demand(body)?.capacity_bytes)}
++ pub fn next_release_byte_demand(&self)->Result<usize,ValueError>{Ok(self.next_demand(0)?.release_bytes)}
++ pub fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(self.next_demand(0)?.depth)}
++}
++impl Drop for DocumentVectorInPlaceRetirement<'_, '_>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"vector retirement requires funded closure");}}
++
++struct VectorRetirementState{children:Option<Vec<VectorChildRetirement>>,plans:Option<Vec<ScenePlanCloseJob>>,close:semio_framework_value::retained_clone::RetainedCloneClose}
++struct DocumentVectorRetirementView<'job,'state,'a>{job:&'job mut DocumentVectorJob<'a>,state:&'state mut VectorRetirementState}
++impl DocumentVectorRetirementView<'_, '_, '_>{
++ pub fn private_is_empty(&self)->bool{self.state.close.is_empty()&&self.state.children.is_none()&&self.state.plans.is_none()&&self.job.preparation.is_none()&&self.job.traces.is_none()&&self.job.texts.is_none()&&self.job.algorithms.is_none()&&self.job.closing.is_none()&&self.job.discard.is_none()&&self.job.handoff.is_none()&&self.job.output.is_none()&&self.job.failure.is_none()}
++ pub fn terminal_is_empty(&self)->bool{self.private_is_empty()&&self.job.source.is_none()}
++ pub fn snapshot_authority_matches(&self,generation:u64,revision:[u8;32])->bool{match &self.job.source{Some(DocumentVectorSource::SnapshotRead(read))=>read.commit_authority_matches(generation,revision),_=>false}}
++ pub fn take_snapshot_read(&mut self)->Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>{if !self.private_is_empty(){return None;}self.release_snapshot_read()}
++ pub fn source_pending(&self)->bool{matches!(self.job.source,Some(DocumentVectorSource::SnapshotRead(_)))}
++ pub fn release_snapshot_read(&mut self)->Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>{match self.job.source.take(){Some(DocumentVectorSource::SnapshotRead(read))=>Some(read),other=>{self.job.source=other;None}}}
++ pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
++  if !self.state.close.is_empty(){let poll=self.state.close.step_granted(body,effect);return close_progress(poll,self.terminal_is_empty())}
++  macro_rules! begin{($field:expr)=>{if $field.is_some(){let turn=self.state.close.begin_granted($field,effect);let poll=RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map(|v|v.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(Into::into),work:turn.work});return close_progress(poll,self.terminal_is_empty())}}}
++  if self.job.closing.is_some(){return self.close_child(body,effect);}if self.state.children.as_ref().is_some_and(|children|!children.is_empty()){return self.pop_child(effect);}begin!(&mut self.state.children);begin!(&mut self.state.plans);begin!(&mut self.job.preparation);begin!(&mut self.job.traces);begin!(&mut self.job.texts);begin!(&mut self.job.algorithms);begin!(&mut self.job.discard);begin!(&mut self.job.handoff);begin!(&mut self.job.output);begin!(&mut self.job.failure);
++  let before=effect.performed_work();let grant=effect.grant();let mut progress=Default::default();let result=(||{if matches!(self.job.source,Some(DocumentVectorSource::Borrowed(_))){let bytes=std::mem::size_of::<Option<DocumentVectorSource<'_>>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||effect.remaining_work_units()?<1{return Ok(RetainedCloneStep::Progress(progress))}if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"Drawing source retirement exceeded Work"))}self.job.source=None;progress=semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};}Ok(if self.terminal_is_empty(){RetainedCloneStep::Complete(progress)}else{RetainedCloneStep::Progress(progress)})})();
++  RetainedWorkPoll::Complete(RetainedWorkOutcome{result:result.map_err(Into::into),work:effect.performed_work()-before})
++ }
++ #[inline(never)]
++ fn close_child(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
++  if !self.job.closing.as_ref().is_some_and(VectorChildRetirement::terminal_is_empty){let poll=self.job.closing.as_mut().expect("child selected").close_step(body,effect);return close_progress(poll,false)}
++  let before=effect.performed_work();let grant=effect.grant();let bytes=std::mem::size_of::<Option<VectorChildRetirement>>();let result=(||{if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||effect.remaining_work_units()?<1{return Ok(RetainedCloneStep::Progress(Default::default()));}if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"Vector child release exceeded Work"));}self.job.closing=None;Ok(RetainedCloneStep::Progress(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))})();RetainedWorkPoll::Complete(RetainedWorkOutcome{result:result.map_err(Into::into),work:effect.performed_work()-before})
++ }
++ #[inline(never)]
++ fn pop_child(&mut self,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
++  let before=effect.performed_work();let grant=effect.grant();let bytes=std::mem::size_of::<Option<VectorChildRetirement>>()+std::mem::size_of::<Vec<VectorChildRetirement>>();let result=(||{if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||effect.remaining_work_units()?<1{return Ok(RetainedCloneStep::Progress(Default::default()));}if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"Vector child extraction exceeded Work"));}self.job.closing=self.state.children.as_mut().and_then(Vec::pop);Ok(RetainedCloneStep::Progress(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))})();RetainedWorkPoll::Complete(RetainedWorkOutcome{result:result.map_err(Into::into),work:effect.performed_work()-before})
++ }
++ pub fn next_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
++  if !self.state.close.is_empty(){return self.state.close.demands(body)}
++  if let Some(child)=&self.job.closing{return if child.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:std::mem::size_of::<Option<VectorChildRetirement>>(),depth:1,..Default::default()})}else{child.next_demand(body)}}
++  if self.state.children.as_ref().is_some_and(|children|!children.is_empty()){return Ok(RetirementDemand{copy_bytes:std::mem::size_of::<Option<VectorChildRetirement>>()+std::mem::size_of::<Vec<VectorChildRetirement>>(),depth:1,..Default::default()})}
++  macro_rules! demand{($field:expr,$ty:ty)=>{if $field.is_some(){return self.state.close.next_owner_demands::<$ty>(true,&None,body)}}}
++  demand!(self.state.children,Vec<VectorChildRetirement>);demand!(self.state.plans,Vec<ScenePlanCloseJob>);demand!(self.job.preparation,DocumentSceneCursor);demand!(self.job.traces,DocumentTraceJob);demand!(self.job.texts,DocumentTextJob);demand!(self.job.algorithms,DocumentBooleanJob);demand!(self.job.closing,VectorChildRetirement);demand!(self.job.discard,ScenePlanCloseJob);demand!(self.job.handoff,DocumentScenePlan);demand!(self.job.output,DocumentScenePlan);demand!(self.job.failure,DocumentSceneError);
++  Ok(if matches!(self.job.source,Some(DocumentVectorSource::Borrowed(_))){RetirementDemand{copy_bytes:std::mem::size_of::<Option<DocumentVectorSource<'_>>>(),depth:1,..Default::default()}}else{RetirementDemand{depth:usize::from(self.job.source.is_some()),..Default::default()}})
++ }
++ pub fn next_copy_byte_demand(&self)->Result<usize,ValueError>{Ok(self.next_demand(0)?.copy_bytes)}
++ pub fn next_capacity_byte_demand(&self,body:usize)->Result<usize,ValueError>{Ok(self.next_demand(body)?.capacity_bytes)}
++ pub fn next_release_byte_demand(&self)->Result<usize,ValueError>{Ok(self.next_demand(0)?.release_bytes)}
++ pub fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(self.next_demand(0)?.depth)}
++}
++
++/// 🧱️ Keeps active and retiring state in one owner without a self-borrow.
++pub struct DocumentVectorWorker<'a>{job:DocumentVectorJob<'a>,state:Option<VectorRetirementState>}
++impl<'a> DocumentVectorWorker<'a>{
++ pub fn new(document:&'a DrawingSnapshot,limits:DocumentSceneLimits,algorithms:DocumentAlgorithmLimits)->Result<Self,DocumentSceneError>{Ok(Self{job:DocumentVectorJob::new(document,limits,algorithms)?,state:None})}
++ pub fn from_snapshot_read(read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,limits:DocumentSceneLimits,algorithms:DocumentAlgorithmLimits)->DocumentVectorWorker<'static>{DocumentVectorWorker{job:DocumentVectorJob::from_snapshot_read(read,limits,algorithms),state:None}}
++ pub fn snapshot_authority_matches(&self,generation:u64,revision:[u8;32])->bool{self.job.snapshot_authority_matches(generation,revision)}
++ pub fn private_is_empty(&mut self)->bool{self.view().is_some_and(|v|v.private_is_empty())}
++ pub fn take_snapshot_read(&mut self)->Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>{self.view()?.take_snapshot_read()}
++ pub fn advance(&mut self,budget:usize,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<DocumentVectorProgress,DocumentSceneError>{self.job.advance(budget,work,effect)}
++ pub fn cancel(&mut self){self.job.cancel()}
++ pub fn retirement_demand()->RetirementDemand{RetirementDemand{copy_bytes:std::mem::size_of::<VectorRetirementState>()+std::mem::size_of::<Vec<VectorChildRetirement>>()+std::mem::size_of::<Vec<ScenePlanCloseJob>>()+std::mem::size_of::<Option<DocumentScenePlan>>(),depth:1,..Default::default()}}
++ pub fn begin_retirement(&mut self,output:&mut Option<DocumentScenePlan>,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<semio_framework_value::RetainedCloneProgress>,ValueError>{let before=effect.performed_work();let grant=effect.grant();let result=(||{if self.state.is_some()||self.job.retirement_started||output.is_some()||self.job.suspended_snapshot.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"Vector worker retirement is not ready"));}let demand=Self::retirement_demand();if grant.maximum_items==0||grant.maximum_depth<demand.depth||grant.maximum_copy_bytes<demand.copy_bytes||effect.remaining_work_units()?<1{return Ok(None)}if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"Vector worker retirement exceeded Work"));}*output=if self.job.progress.done&&!self.job.cancelled&&self.job.failure.is_none(){self.job.output.take()}else{None};self.job.cancelled=true;self.job.retirement_started=true;let children=Some(std::mem::take(&mut self.job.retired_children));let plans=Some(std::mem::take(&mut self.job.retired_plans));self.state=Some(VectorRetirementState{children,plans,close:semio_framework_value::retained_clone::RetainedCloneClose::default()});Ok(Some(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))})();RetainedWorkOutcome{result,work:effect.performed_work()-before}}
++ fn view(&mut self)->Option<DocumentVectorRetirementView<'_, '_, 'a>>{Some(DocumentVectorRetirementView{job:&mut self.job,state:self.state.as_mut()?})}
++ pub fn terminal_is_empty(&mut self)->bool{self.view().is_some_and(|v|v.terminal_is_empty())}
++ pub fn next_demand(&mut self,body:usize)->Result<RetirementDemand,ValueError>{self.view().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"Vector worker retirement not started"))?.next_demand(body)}
++ pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{match self.view(){Some(mut v)=>v.close_step(body,effect),None=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"Vector worker retirement not started").into()),work:0})}}
++}
++impl Drop for DocumentVectorWorker<'_>{fn drop(&mut self){assert!(std::thread::panicking()||self.state.is_none()||self.terminal_is_empty(),"vector worker requires funded closure");}}
+ #[derive(semio_framework_value::RetireOwned)]
+ #[value(send_only)]
+ #[doc(hidden)]

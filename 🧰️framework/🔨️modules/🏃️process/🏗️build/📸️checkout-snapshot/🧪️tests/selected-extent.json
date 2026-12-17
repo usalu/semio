@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "selection": {
+    "version": 1,
+    "entries": [
+      {
+        "path": "framework/launcher/go",
+        "kind": "directory",
+        "required": true
+      },
+      {
+        "path": "framework/launcher/cases",
+        "kind": "directory",
+        "required": false
+      },
+      {
+        "path": "project.json",
+        "kind": "file",
+        "required": true
+      },
+      {
+        "path": "go.work",
+        "kind": "file",
+        "required": false
+      }
+    ]
+  },
+  "files": {
+    "framework/launcher/go/go.mod": "module example.test/launcher\n",
+    "framework/launcher/go/main.go": "package launcher\n",
+    "framework/launcher/go/pkg/doc.go": "package pkg\n",
+    "framework/launcher/cases/ready/case.go": "package launcher\n",
+    "project.json": "{}\n",
+    "unrelated/base.go": "package outside\n"
+  },
+  "cases": [
+    [
+      "matching",
+      "accept"
+    ],
+    [
+      "unrelated-edit",
+      "accept"
+    ],
+    [
+      "absent-case-root",
+      "accept"
+    ],
+    [
+      "missing-required",
+      "decline"
+    ],
+    [
+      "extra-file",
+      "decline"
+    ],
+    [
+      "nested-module",
+      "decline"
+    ],
+    [
+      "extra-empty-directory",
+      "decline"
+    ],
+    [
+      "absent-file-appears",
+      "decline"
+    ],
+    [
+      "optional-directory-appears",
+      "decline"
+    ],
+    [
+      "change-bytes",
+      "decline"
+    ],
+    [
+      "missing-recorded-leaf",
+      "decline"
+    ],
+    [
+      "replace-directory-with-file",
+      "decline"
+    ],
+    [
+      "symlink-ancestor",
+      "decline"
+    ],
+    [
+      "selected-link",
+      "decline"
+    ],
+    [
+      "oversized-file",
+      "decline"
+    ],
+    [
+      "mid-use-edit",
+      "changed"
+    ],
+    [
+      "different-digest",
+      "error"
+    ],
+    [
+      "wrong-origin",
+      "error"
+    ],
+    [
+      "cancelled",
+      "cancelled"
+    ],
+    [
+      "cancelled-during-use",
+      "cancelled"
+    ]
+  ]
+}

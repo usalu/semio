@@ -1,0 +1,49 @@
+{
+  "annex": null,
+  "thetaRmC": null,
+  "outdoorCo2Ppm": null,
+  "envelopeN50HInv": null,
+  "envelopeVolumeM3": null,
+  "cellarAreaM2": null,
+  "cellarVentilationM3H": null,
+  "nightSetbackK": null,
+  "envelopePressureTest": null,
+  "clearEnvelopePressureTest": null,
+  "siteWind": null,
+  "clearSiteWind": null,
+  "steadyPressure": {
+    "zoneId": "zone-office",
+    "referenceTemperatureK": 293.15,
+    "referenceDensityKgM3": 1.2,
+    "outsideTemperatureK": 278.15,
+    "insideTemperatureK": 293.15,
+    "supplyKgH": 200.0,
+    "extractKgH": 180.0,
+    "paths": [
+      {
+        "id": "wall",
+        "kind": "envelopeLeakage",
+        "heightM": 2.0,
+        "windPressureCoefficient": 0.5,
+        "flowCoefficientM3HPaN": 5.0,
+        "pressureExponent": 0.65,
+        "reference": "test"
+      }
+    ],
+    "conditionReference": "condition",
+    "siteWindWeatherReference": "weather"
+  },
+  "clearSteadyPressure": null,
+  "zones": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "ventSystems": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

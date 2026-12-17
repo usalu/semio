@@ -1,0 +1,58 @@
+[
+ {
+  "name": "wait for the initial document",
+  "js": "(async()=>'w')()",
+  "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+  "timeoutMs": 420000,
+  "settleMs": 2000
+ },
+ {
+  "name": "M0 document loaded",
+  "js": "(async()=>{const h=window.__h;await h.actions();window.__m={HDR:['METAL','CONCRETE','ROBOTIC','WOOD'],k:0,\nOFFS:[[0,0],[-0.03,0.02],[0.03,-0.02],[-0.02,-0.03],[0.02,0.03],[-0.04,0],[0.04,0],[0,-0.04],[0,0.04],[-0.03,-0.02],[0.03,0.02]],\noffset(){return this.OFFS[this.k%this.OFFS.length]},\nutil(){const e=document.querySelector('.semio-world-3d-host');return e&&e.dataset.selectionJson?JSON.parse(e.dataset.selectionJson).activeUtility:null},\ninstalled(){const l=window.__h.labels();const hdr=['CAPABILITY',...this.HDR].map(x=>l.indexOf(x)).filter(i=>i>=0);const end=hdr.length?Math.min(...hdr):l.length;return l.slice(0,end)},\nasync only(sec){const h=window.__h;let n=0;for(const s of document.querySelectorAll('[data-slot=tree-section-row]')){const nm=s.innerText.trim().split('\\n')[0].trim();if(!this.HDR.includes(nm))continue;const want=nm===sec;if((s.getAttribute('aria-expanded')==='true')!==want){s.click();n++;await h.wait(700)}}return n},\nasync install(label,sec){const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'workshop rows');if(this.installed().includes(label))return 'already';const row=()=>{const s=[...document.querySelectorAll('[data-slot=tree-section-row]')].find(s=>s.innerText.trim().split('\\n')[0].trim()===sec);const w=s&&s.closest('[data-slot=tree-section-wrapper]');return w?h.find(label,w):h.find(label)};for(let i=0;i<3&&!row();i++){await this.only(sec);await h.wait(600)}if(!row())throw new Error('ASSERT row '+label+' missing; sections '+h.json([...document.querySelectorAll('[data-slot=tree-section-row]')].map(s=>s.innerText.trim().split('\\n')[0]+':'+s.getAttribute('aria-expanded')))+' labels '+h.json(h.labels().slice(0,60)));row().click();await h.until(()=>this.installed().includes(label),60000,label+' installed');return 'installed'},\nasync openRoot(){for(const s of document.querySelectorAll('[data-slot=tree-section-row]')){if(/^panel:framework\\.panel\\.catalogue\\/.*catalogue\\.workshop$/.test(s.id)&&s.getAttribute('aria-expanded')!=='true'){s.click();await window.__h.wait(700)}}},\nasync expandCat(sec){await this.only(sec)},\nasync arm(machine,cap,sec){const h=window.__h;await h.panel('Catalogue');await window.__m.openRoot();await h.until(()=>h.labels().some(l=>l.includes(' — ')),30000,'catalogue');await this.expandCat(sec);const lab=machine+' — '+cap;const find=()=>[...document.querySelectorAll('[data-slot=tree-label]')].find(e=>{const t=window.__h.nm(e).replace(/^[⚠✕]\\s*/,'');return t===lab});const el=await h.until(find,30000,'catalogue row '+lab);const row=el.closest('[data-slot=tree-row-content]');const b=[...row.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim()==='Place capability');if(!b)throw new Error('ASSERT not placeable: '+el.innerText.trim());b.click();await h.until(()=>this.util()==='placeCapability',20000,'armed '+lab);return lab},\nasync params(cap){const h=window.__h;if(!document.querySelector('input[aria-label=\"Kerf (mm)\"]')){const b=h.find(cap);if(b)b.click();await h.until(()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]'),15000,'parameter rows of '+cap)}return true},\nasync snap(){const h=window.__h;await h.actions();return h.steps()},\nasync doc(){const h=window.__h;await h.actions();const s=h.steps();await h.panel('Artifact');return {steps:s,rows:h.labels(),picker:document.querySelector('[role=combobox][aria-label=Example]').innerText.trim()}}};await h.stepsNow(s=>s.n===4,150000,'demo steps');return h.json(await window.__m.doc())})()",
+  "settleMs": 300,
+  "timeoutMs": 170000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "H1 arm Generic Saw — Cut and install the latency probes",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm('Generic Saw','Cut','none');window.__l={moves:[],ghost:[],gap:0,long:0,stop:false,host:()=>document.querySelector('.semio-world-3d-host'),\nrect(){return this.host().querySelector('canvas').getBoundingClientRect()},\nfree(fx,fy){const r=this.rect();const ok=(x,y)=>{if(x<=r.x||x>=r.right||y<=r.y||y>=r.bottom)return false;const e=document.elementFromPoint(x,y);return !!(e&&e.closest('.semio-world-3d-host'))};const cx=r.x+r.width*fx,cy=r.y+r.height*fy;for(let d=0;d<=Math.max(r.width,r.height);d+=16)for(let k=0;k<16;k++){const a=k*Math.PI/8,x=Math.round(cx+d*Math.cos(a)),y=Math.round(cy+d*Math.sin(a));if(ok(x,y))return [x,y]}throw new Error('no free host point')},\nsrc(n){const acts=[];const a=this.free(0.35,0.5);acts.push({type:'pointerMove',x:a[0],y:a[1],duration:0});for(let i=1;i<=n;i++){const p=this.free(0.35+0.3*i/n,0.5);acts.push({type:'pointerMove',x:p[0],y:p[1],duration:0})}return JSON.stringify([{type:'pointer',id:'mouse',parameters:{pointerType:'mouse'},actions:acts}])}};\nwindow.addEventListener('pointermove',e=>{if(e.isTrusted)window.__l.moves.push(performance.now())},true);\nnew MutationObserver(()=>window.__l.ghost.push(performance.now())).observe(window.__l.host(),{attributes:true,attributeFilter:['data-engagement-preview-json']});\ntry{new PerformanceObserver(l=>{for(const e of l.getEntries())window.__l.long=Math.max(window.__l.long,e.duration)}).observe({entryTypes:['longtask']})}catch(e){}\n(function frame(prev){requestAnimationFrame(t=>{if(prev&&window.__l.moves.length)window.__l.gap=Math.max(window.__l.gap,t-prev);if(!window.__l.stop)frame(t)})})(0);h.ok(window.__m.util()==='placeCapability','not armed '+window.__m.util());return h.json(window.__b)})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "H2 prepare a 40-move hover sweep across the workpiece",
+  "js": "(async()=>{const h=window.__h;window.__l.sweep=window.__l.src(40);window.__l.moves.length=0;window.__l.ghost.length=0;window.__l.gap=0;window.__l.long=0;return 'ready'})()",
+  "settleMs": 300
+ },
+ {
+  "name": "H2b hover without pauses",
+  "js": "(async()=>{const h=window.__h;return 'x'})()",
+  "settleMs": 500,
+  "input": "(async()=>window.__l.sweep)()"
+ },
+ {
+  "name": "H3 the preview keeps up: ghost settles, frames and tasks stay short",
+  "js": "(async()=>{const h=window.__h;\nconst l=window.__l;await h.until(()=>l.moves.length>=40*0.75,30000,'pointer moves seen '+l.moves.length);\nawait h.until(()=>l.ghost.length>0&&performance.now()-l.ghost[l.ghost.length-1]>600,30000,'ghost quiet');\nconst lastMove=l.moves[l.moves.length-1],lastGhost=l.ghost[l.ghost.length-1];const settle=Math.max(0,lastGhost-lastMove);\nconst o={moves:l.moves.length,ghostUpdates:l.ghost.length,settleMs:Math.round(settle),maxFrameGapMs:Math.round(l.gap),maxLongTaskMs:Math.round(l.long)};\nh.ok(o.ghostUpdates>0,'no ghost update '+h.json(o));h.ok(settle<=2500,'ghost lagged the pointer '+h.json(o));h.ok(l.gap<=1500,'frame gap '+h.json(o));h.ok(l.long<=1500,'long task '+h.json(o));\nreturn h.json(o);})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "H4 hovering committed nothing",
+  "js": "(async()=>{const h=window.__h;window.__l.stop=true;const s=h.steps();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<=1e-9*Math.max(1,window.__b.vol),'hovering changed the document '+h.json([window.__b,s]));return h.json(s)})()",
+  "settleMs": 300
+ },
+ {
+  "name": "H5 release the armed placement",
+  "js": "(async()=>{const h=window.__h;return String(window.__m.util())})()",
+  "settleMs": 1000,
+  "keys": [
+   "Escape"
+  ]
+ },
+ {
+  "name": "H5b the select utility is active again",
+  "js": "(async()=>{const h=window.__h;await h.until(()=>window.__m.util()==='select',20000,'utility '+window.__m.util());return 'select'})()",
+  "settleMs": 300
+ }
+]

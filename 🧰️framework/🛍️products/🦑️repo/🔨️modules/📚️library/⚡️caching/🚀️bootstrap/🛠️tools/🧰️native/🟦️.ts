@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
-import {chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync} from "node:fs";
-import {lstat, open, readFile, readdir, readlink, rm} from "node:fs/promises";
+import {chmodSync, closeSync, constants, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readSync, renameSync, writeFileSync} from "node:fs";
+import {lstat, open, readdir, readlink, rm} from "node:fs/promises";
 import {delimiter, dirname, join, relative, sep} from "node:path";
 import {
   NATIVE_TOOLCHAINS_V1,
@@ -44,8 +44,33 @@ export type NativeToolReceiptV1 = Readonly<{owner: string; identity: string; fil
 type ArchiveSubjectV1 = Readonly<{tool: string; version: string; host: ToolchainHostV1; directory: string; binaryDirectory: string; url: string; row: NativeDistributionV1; versionArguments: readonly string[]; identity: string}>;
 
 const owner = "workspace:native-tools", ceiling = Object.freeze({entries: 200000, depth: 32});
-const digest = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
-const digestAsync = async (path: string): Promise<string> => createHash("sha256").update(await readFile(path)).digest("hex");
+const verificationChunkBytes = 64 * 1024;
+
+function digest(path: string, signal?: AbortSignal): string {
+  const block = Buffer.allocUnsafe(verificationChunkBytes), hash = createHash("sha256"), file = openSync(path, "r");
+  try {
+    for (;;) {
+      signal?.throwIfAborted();
+      const bytes = readSync(file, block, 0, block.length, null);
+      if (bytes === 0) return hash.digest("hex");
+      hash.update(block.subarray(0, bytes));
+    }
+  } finally { closeSync(file); }
+}
+
+async function digestAsync(path: string, signal: AbortSignal): Promise<string> {
+  const block = Buffer.allocUnsafe(verificationChunkBytes), hash = createHash("sha256"), file = await open(path, "r");
+  try {
+    for (;;) {
+      signal.throwIfAborted();
+      const {bytesRead} = await file.read(block, 0, block.length, null);
+      signal.throwIfAborted();
+      if (bytesRead === 0) return hash.digest("hex");
+      hash.update(block.subarray(0, bytesRead));
+    }
+  } finally { await file.close(); }
+}
+
 const regular = (path: string): boolean => {
   const stat = lstatSync(path);
   return stat.isFile() && !stat.isSymbolicLink();
@@ -75,42 +100,75 @@ export function preparedNativeToolV1(tool: NativeToolV1, host: ToolchainHostV1, 
   return preparedArchiveV1(toolSubject(tool, host, toolsRoot), toolsRoot, environment);
 }
 
-function preparedArchiveV1(subject: ArchiveSubjectV1, toolsRoot: string, environment: Readonly<Record<string, string | undefined>>): string {
+function readToolReceiptText(path: string, signal?: AbortSignal): string | undefined {
+  const maximum = NATIVE_TOOLCHAINS_V1.receiptMaximumBytes;
+  const entry = lstatSync(path);
+  if (!entry.isFile() || entry.size > maximum) return;
+  const flags = process.platform === "win32" ? constants.O_RDONLY : constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
+  const file = openSync(path, flags);
+  try {
+    const opened = fstatSync(file);
+    if (!opened.isFile() || opened.dev !== entry.dev || opened.ino !== entry.ino || opened.size > maximum) return;
+    const bytes = Buffer.allocUnsafe(opened.size);
+    let offset = 0;
+    while (offset < bytes.length) {
+      signal?.throwIfAborted();
+      const received = readSync(file, bytes, offset, bytes.length - offset, null);
+      if (received === 0) break;
+      offset += received;
+    }
+    signal?.throwIfAborted();
+    if (offset === opened.size && fstatSync(file).size === opened.size) return bytes.toString("utf8");
+  } finally { closeSync(file); }
+}
+
+function preparedArchiveV1(subject: ArchiveSubjectV1, toolsRoot: string, environment: Readonly<Record<string, string | undefined>>, signal?: AbortSignal): string {
+  signal?.throwIfAborted();
   const {directory, row, version, host, tool} = subject;
   plainDirectoryChain(directory, toolsRoot);
-  let receipt: NativeToolReceiptV1;
+  const invalidReceipt = () => new Error(toolchainMessageV1("receipt", {tool, version, path: ".toolchain.json"}, environment));
+  let receipt: NativeToolReceiptV1 | undefined;
   try {
-    receipt = JSON.parse(readFileSync(join(directory, ".toolchain.json"), "utf8"));
+    const text = readToolReceiptText(join(directory, ".toolchain.json"), signal);
+    if (text !== undefined) receipt = JSON.parse(text);
   } catch (error) {
+    signal?.throwIfAborted();
     if ((error as NodeJS.ErrnoException).code === "ENOENT") throw new Error(toolchainMessageV1("missing", {tool, version}, environment));
-    throw error;
+    throw invalidReceipt();
   }
   const base = row.binaryDirectory === "." ? "" : row.binaryDirectory + "/";
-  if (receipt.owner !== owner || receipt.identity !== subject.identity) throw new Error(toolchainMessageV1("receipt", {tool, version, path: ".toolchain.json"}, environment));
+  if (receipt?.owner !== owner || receipt.identity !== subject.identity || !receipt.files) throw invalidReceipt();
   for (const name of row.binaries) {
     const path = join(directory, ...(base + name).split("/")), recorded = receipt.files[base + name];
-    if (recorded === undefined || !regular(path) || digest(path) !== recorded) throw new Error(toolchainMessageV1("receipt", {tool, version, path: base + name}, environment));
+    if (recorded === undefined || !regular(path) || digest(path, signal) !== recorded) throw new Error(toolchainMessageV1("receipt", {tool, version, path: base + name}, environment));
   }
   return subject.binaryDirectory;
 }
 
 /** 🧪️ Walks an extracted tree under a finite ceiling and refuses a link that leaves it; every call is asynchronous, so a tree of hundreds of thousands of entries on a volume under an antivirus scan never holds the event loop of the process that serves the repository. */
-export async function verifyExtractedTreeV1(root: string): Promise<number> {
+export async function verifyExtractedTreeV1(root: string, signal: AbortSignal): Promise<number> {
   let count = 0;
   const visit = async (directory: string, depth: number): Promise<void> => {
+    signal.throwIfAborted();
     if (depth > ceiling.depth) throw new Error(toolchainMessageV1("depth", {}));
-    for (const entry of await readdir(directory, {withFileTypes: true})) {
+    const entries = await readdir(directory, {withFileTypes: true});
+    signal.throwIfAborted();
+    for (const entry of entries) {
+      signal.throwIfAborted();
       const path = join(directory, entry.name);
       if (++count > ceiling.entries) throw new Error(toolchainMessageV1("size", {}));
       const stat = await lstat(path);
+      signal.throwIfAborted();
       if (stat.isSymbolicLink()) {
         const target = await readlink(path);
+        signal.throwIfAborted();
         if (extractedLinkEscapesV1(relative(root, path), target)) throw new Error(toolchainMessageV1("link", {path: relative(root, path), target}));
       } else if (stat.isDirectory()) await visit(path, depth + 1);
       else if (!stat.isFile()) throw new Error(toolchainMessageV1("special", {path: relative(root, path)}));
     }
   };
   await visit(root, 0);
+  signal.throwIfAborted();
   return count;
 }
 
@@ -222,11 +280,12 @@ export async function prepareNativeToolV1(tool: NativeToolV1, host: ToolchainHos
 }
 
 async function prepareArchiveV1(subject: ArchiveSubjectV1, toolsRoot: string, port: NativeToolPortV1, signal: AbortSignal): Promise<string> {
+  signal.throwIfAborted();
   const {directory, row, version, host, tool} = subject, parent = dirname(directory), values = {tool, version, host};
   plainDirectoryChain(parent, toolsRoot);
   try {
     lstatSync(directory);
-    if (lstatSync(join(directory, ".toolchain.json"), {throwIfNoEntry: false}) !== undefined) return preparedArchiveV1(subject, toolsRoot, port.environment);
+    if (lstatSync(join(directory, ".toolchain.json"), {throwIfNoEntry: false}) !== undefined) return preparedArchiveV1(subject, toolsRoot, port.environment, signal);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
@@ -250,7 +309,7 @@ async function prepareArchiveV1(subject: ArchiveSubjectV1, toolsRoot: string, po
     const payload = row.prefix === "" ? extracted : join(extracted, row.prefix);
     if (!lstatSync(payload).isDirectory()) throw new Error(toolchainMessageV1("member", {...values, member: row.prefix}, port.environment));
     port.step?.("verify");
-    await verifyExtractedTreeV1(payload);
+    await verifyExtractedTreeV1(payload, signal);
     const base = row.binaryDirectory === "." ? "" : row.binaryDirectory + "/", files: Record<string, string> = {};
     for (const name of row.binaries) {
       const path = join(payload, ...(base + name).split("/"));
@@ -263,7 +322,7 @@ async function prepareArchiveV1(subject: ArchiveSubjectV1, toolsRoot: string, po
       }
       if (!present) throw new Error(toolchainMessageV1("binary", {...values, binary: name}, port.environment));
       if (port.platform !== "win32") chmodSync(path, 0o755);
-      files[base + name] = await digestAsync(path);
+      files[base + name] = await digestAsync(path, signal);
     }
     const main = join(payload, ...(base + row.binaries[0]!).split("/")), reported = await port.capture(main, [...subject.versionArguments], temporary, signal);
     if (!reported.includes(version)) throw new Error(toolchainMessageV1("pin", {tool, actual: reported.trim().split(/\r?\n/u)[0] ?? "", expected: version, source: subject.versionArguments.join(" ")}, port.environment));
@@ -281,7 +340,7 @@ async function prepareArchiveV1(subject: ArchiveSubjectV1, toolsRoot: string, po
         throw error;
       }
     }
-    return preparedArchiveV1(subject, toolsRoot, port.environment);
+    return preparedArchiveV1(subject, toolsRoot, port.environment, signal);
   } finally {
     await rm(temporary, {recursive: true, force: true, maxRetries: 3, retryDelay: 200});
   }
@@ -299,7 +358,7 @@ export async function provisionInterpretersV1(series: readonly string[], toolsRo
   const binaries: Record<string, string> = {};
   for (const name of series) {
     signal.throwIfAborted();
-    binaries[name] = provision ? await prepareInterpreterV1(name, host, toolsRoot, port, signal) : (preparedArchiveV1(interpreterSubject(name, host, toolsRoot), toolsRoot, port.environment), pythonInterpreterBinaryV1(name, host, toolsRoot));
+    binaries[name] = provision ? await prepareInterpreterV1(name, host, toolsRoot, port, signal) : (preparedArchiveV1(interpreterSubject(name, host, toolsRoot), toolsRoot, port.environment, signal), pythonInterpreterBinaryV1(name, host, toolsRoot));
   }
   return Object.freeze(binaries);
 }
@@ -315,7 +374,7 @@ export async function provisionNativeToolsV1(tools: readonly NativeToolV1[], too
   const directories: Record<string, string> = {};
   for (const tool of tools) {
     signal.throwIfAborted();
-    directories[tool] = provision ? await prepareNativeToolV1(tool, host, toolsRoot, port, signal) : preparedNativeToolV1(tool, host, toolsRoot, port.environment);
+    directories[tool] = provision ? await prepareNativeToolV1(tool, host, toolsRoot, port, signal) : preparedArchiveV1(toolSubject(tool, host, toolsRoot), toolsRoot, port.environment, signal);
   }
   return Object.freeze(directories);
 }

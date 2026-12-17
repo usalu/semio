@@ -45,7 +45,7 @@ function world(volume:Volume,writers:readonly DiskWriterV1[],options:Readonly<{s
 
 test("2993 MB free, 4096 MB needed: the collectors run in priority order until the need fits, the stage starts, the cheaper ones first and the image slack never",async()=>{
  const volume={freeMegabytes:2993},log:string[]=[];
- const w=world(volume,[writer(volume,"image-slack",30_000,5000,log),writer(volume,"cas-lru",900,600,log),writer(volume,"leaked-staging",800,800,log),writer(volume,"tool-generations",9000,0,log)]);
+ const w=world(volume,[writer(volume,"cargo-incremental",30_000,5000,log),writer(volume,"cas-lru",900,600,log),writer(volume,"leaked-staging",800,800,log),writer(volume,"tool-generations",9000,0,log)]);
  await runReadyV1(w.ports,w.controller.signal);
  expect(log).toEqual(["leaked-staging","cas-lru"]);
  expect(volume.freeMegabytes).toBe(2993+800+600);
@@ -58,18 +58,18 @@ test("2993 MB free, 4096 MB needed: the collectors run in priority order until t
 
 test("automatic collection left the volume short: the worker is named unfit (disk) once with the largest consumers and the exact command for each, in both languages, never collects again in a loop and starts when space returns",async()=>{
  const volume={freeMegabytes:2993},log:string[]=[];
- const w=world(volume,[writer(volume,"cas-lru",5000,0,log),writer(volume,"image-slack",12_000,0,log,{fail:true}),writer(volume,"read-verdicts",300,0,log),writer(volume,"replica-lost",40,0,log)],{stopAfterSleeps:6,external:round=>{if(round===3)volume.freeMegabytes=3500;if(round===5)volume.freeMegabytes=4200;}});
+ const w=world(volume,[writer(volume,"cas-lru",5000,0,log),writer(volume,"cargo-incremental",12_000,0,log,{fail:true}),writer(volume,"read-verdicts",300,0,log),writer(volume,"replica-lost",40,0,log)],{stopAfterSleeps:6,external:round=>{if(round===3)volume.freeMegabytes=3500;if(round===5)volume.freeMegabytes=4200;}});
  await runReadyV1(w.ports,w.controller.signal);
  const refusals=w.updates.map(update=>update.refusal).filter(refusal=>refusal?.code==="disk-unfit");
  expect(refusals.length).toBeGreaterThanOrEqual(2);
  const first=refusals[0]!;
- for(const text of[first.en,first.de]){expect(text).toContain("4096");expect(text).toContain("2993");expect(text).toContain("/ws/image-slack");expect(text).toContain("/ws/cas-lru");expect(text).toContain("`");expect(text).not.toContain("{");}
- expect(first.en.indexOf("/ws/image-slack")).toBeLessThan(first.en.indexOf("/ws/cas-lru"));
+ for(const text of[first.en,first.de]){expect(text).toContain("4096");expect(text).toContain("2993");expect(text).toContain("/ws/cargo-incremental");expect(text).toContain("/ws/cas-lru");expect(text).toContain("`");expect(text).not.toContain("{");}
+ expect(first.en.indexOf("/ws/cargo-incremental")).toBeLessThan(first.en.indexOf("/ws/cas-lru"));
  expect(first.en).toContain(rowOf("cas-lru").command);expect(first.en).toContain("repo");
  expect(first.en).not.toBe(first.de);
  expect(first.en).toContain("unfit (disk)");expect(first.de).toContain("ungeeignet (Platte)");expect(first.en).toContain("not retried in a loop");
  expect(w.updates.some(update=>update.refusal?.code==="disk-consumers")).toBe(false);
- expect(w.said.some(line=>line.includes("boom image-slack"))).toBe(true);
+ expect(w.said.some(line=>line.includes("boom cargo-incremental"))).toBe(true);
  expect(w.said.filter(line=>line.includes("unfit (disk)"))).toHaveLength(1);
  expect(log.filter(id=>id==="cas-lru")).toHaveLength(1);
  expect(w.calls).toContain("workspace");
@@ -180,26 +180,6 @@ test("no space left on device triggers one sweep and one immediate retry, never 
  expect(sweeps.filter(item=>item.startsWith("second:")).length).toBe(1);expect(twice.updates.some(update=>update.refusal?.code==="store-full"||update.state==="backoff")).toBe(true);
 });
 
-test("a lock-file shortage from Nx names the native shard that cannot rewrite its file map, every stage start relieves the shards first, and the retry keeps working",async()=>{
- const consumer={id:"21ff94dc4d63aba6596930a7e4dd621fb0c922bf",path:"/ws/.cache/b/n/m/21ff94dc4d63aba6596930a7e4dd621fb0c922bf/native/m",usedBytes:46_000_000,totalBytes:66_060_288,freeBytes:20_000_000,fileMapBytes:38_000_000,file:"nx_files.nxt"};
- const full={exit:1,tail:["Unable to initialize workspace data while attempting to create lock file:","No space left on device (os error 28)"]};
- const relieved:number[]=[];
- const base=world({freeMegabytes:50_000},[],{stopAfterSleeps:6,results:{workspace:[full,full,full]},sweep:async()=>({fits:true,consumers:[]})});
- const ports={...base.ports,native:()=>consumer,relieve:async()=>{relieved.push(base.calls.length);return 0;}};
- await runReadyV1(ports,base.controller.signal);
- expect(relieved.length).toBeGreaterThanOrEqual(2);expect(relieved[0]).toBe(0);expect(relieved[1]).toBe(1);
- const refusals=base.updates.filter(update=>update.refusal?.code==="store-full");
- expect(refusals.length).toBeGreaterThan(0);expect(JSON.stringify(refusals[0]!.refusal)).toContain(consumer.path);
- const stored=base.updates.map(update=>JSON.stringify(update)).join("\n");
- expect(stored).toContain("nx_files.nxt");expect(stored).toMatch(/Dateikarte/u);
- const quiet=world({freeMegabytes:50_000},[],{stopAfterSleeps:3,results:{workspace:[{exit:1,tail:["permission denied"]}]}});
- await runReadyV1({...quiet.ports,native:()=>consumer},quiet.controller.signal);
- expect(quiet.updates.some(update=>JSON.stringify(update).includes("nx_files.nxt"))).toBe(false);
- const named=readyTailWithDiskCauseV1(full.tail,null,consumer);
- expect(named.at(-2)).toBe("No space left (ENOSPC) in "+consumer.path+": the disk");expect(readyStoreFullV1(named)?.path).toBe(consumer.path);
- expect(readyTailWithDiskCauseV1(full.tail,null,null)).toEqual(full.tail);
- expect(readyTailWithDiskCauseV1(["No space left (ENOSPC) in /elsewhere: the disk"],null,consumer)).toEqual(["No space left (ENOSPC) in /elsewhere: the disk"]);
-});
 
 
 /** 🧮️ Contract: the cold inode need of the dependencies stage is derived from the lockfiles of its scopes (lines times the calibrated entries per line), replaces the fixed declaration until a run measured the stage, applies to no other stage, and equals an independent count. */
@@ -221,17 +201,3 @@ test("the cold inode need of the dependencies stage is derived from the lockfile
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test("an image born too small for a stage parks the worker with a typed refusal that names image, size, need and host free space once, the stage does not start, and it starts after the image was born again",async()=>{
- const volume={freeMegabytes:50_000},again={born:false};
- const w=world(volume,[],{stage:"tools",stopAfterSleeps:25,external:round=>{if(round===3)again.born=true;}});
- let healed=0;
- const ports:ReadyPortsV1={...w.ports,heal:async request=>{if(request.stage!=="tools")return{grown:0,unfit:null,small:null};healed++;request.report("image t is below its need / Image t liegt unter seinem Bedarf");return again.born?{grown:0,unfit:null,small:null}:{grown:0,unfit:null,small:{image:"tools",partition:"t",path:"/ws/.cache/b/t",sizeMegabytes:1417,neededMegabytes:6144,freeMegabytes:30_100}};}};
- await runReadyV1(ports,w.controller.signal);
- const refusals=w.updates.map(update=>update.refusal).filter(refusal=>refusal?.code==="image-small");
- expect(refusals.length).toBeGreaterThanOrEqual(2);
- for(const text of[refusals[0]!.en,refusals[0]!.de])for(const part of["tools","1417","6144","30100"])expect(text).toContain(part);
- expect(w.said.filter(line=>line.includes("1417")&&line.includes(" / "))).toHaveLength(1);
- expect(healed).toBe(2);
- const order=w.calls;expect(order.indexOf("tools")).toBeGreaterThan(-1);
- expect(w.updates.findIndex(update=>update.refusal?.code==="image-small")).toBeLessThan(w.updates.length-1);
-});

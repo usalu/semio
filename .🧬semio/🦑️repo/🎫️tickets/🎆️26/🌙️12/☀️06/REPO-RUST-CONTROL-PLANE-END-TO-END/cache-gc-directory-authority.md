@@ -1,0 +1,40 @@
+# Cache GC Directory Authority
+
+The normal cache-GC command reaches the captured TypeScript ledger kernel through `🏗️build/⌨️command/💾️cache/📋️ledger/🟦️.ts`. The native cache status selector is a separate read path. Inside the ledger runner, `reclaimImages` imported the obsolete repository image-slack policy before calling a fixed-image maintenance adapter that unconditionally refused the operation. Its dry-run path could report a compaction that had no effectful owner and the Rust shard due probe could throw before any collector ran.
+
+The command now invokes owner-specific collection through the existing ledger and dependency retirement routes. Idle collection plans dependencies in dry runs, retires only on real unscoped runs, and invokes the separately authorized orphan sweeps only within real unscoped maintenance. Ordinary whole-collection keeps one orphan sweep after the owner-specific work. The patch removes the compaction invocation, its due probe, stamp files and compiler-image checks from the public command path.
+
+## Directory and image ownership
+
+- The native directory space census is `🧹️cache-gc/📋️status/🦀️.rs::directory_partition_space`. It validates directory authority and measures attached or inactive space within the supplied deadline. It is a read operation, currently compiled for Linux.
+- The storage budget floor module provides the host reserve and directory write admission predicates. Its ENOSPC helper needs an effectful reclaim callback from the object owner. Cargo's launcher supplies `collectAfterOutOfSpaceV1`, which is scoped to the Cargo unit store. Cache GC separately dispatches dependency generations, graph scopes, Cargo caches, tools, evidence, and remote stores through their existing owner integrations.
+- Existing host-pressure recovery still has a separate scoped image route with its own policy and receipt checks. A host usage walk cannot authorize a whole mounted-image operation or select reclaimable directory data. The command keeps its existing owner boundaries.
+- Repo-wide references to the remaining Cargo mounted shard helpers stay inside the unused placement/image cluster. The older Doctor grow leaf and the Rust image-shard `ensure_lane_image` entrypoint have no current command caller. The budget's legacy host-fit helper also has no caller.
+
+## Verification
+
+- Repo capacity run `20261217T002141301Z-4750-8nwgfc` reproduced the required idle behavior as red with `ports.reclaimImages is not a function`.
+- After the production path change, `20261217T002333942Z-6773-y5recw` passed the idle SQLite fixture, scoped orphan-sweep oracle, and background Rust-scope oracle. It ran 36 assertions across three tests. The idle fixture covers unscoped plans and writes, dependency-only plans and writes, and Products-only selection.
+- Scoped `git diff --check` passed in `20261217T002356938Z-7134-m5apmd`. Verification used injected callbacks and no live GC or storage changes.
+
+## Policy publication dependencies
+
+- The macOS host-pressure recovery writer calls the registered `repo-cache-reset:cache-reclaim-<partition>` and `cache-regrow-<partition>` targets through `🏗️build/🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts`. The current target declarations still call `📜️script.ts reclaim|regrow …`, while the live reset script only registers `reset`. Reads `20261217T002616007Z-9771-do9hmj`, `20261217T002635809Z-10040-pzd6sw`, and `20261217T002645833Z-10200-g2lysc` establish the mismatch without running any target. The publishing cut needs a decision from the disk-recovery and reset owners about removing or replacing those stale effect routes. Their image-slack suites still import `repositoryPartitionReclaimRuleV1` and assert effects the current scoped adapter refuses.
+- The budget's legacy reclaim SQLite fixture also reads `policy.elastic.rust` directly, and the mounted reset wait suite refers to the no-longer-exported reclaim-wait predicate. The portable Rust budget-reader corpus has separate assertions for new and existing capacity against the old 32 GiB image limit. The directory schema has one 96 GiB partition maximum and no image-cap path. Those fixture assertions require a schema-first directory migration, preserving existing neutral bounds, rather than making the published policy carry undeclared fields.
+- The in-memory directory policy candidate remains verified against Ajv and retains all current geometry. The physical policy publication is pending simultaneous migration of the remaining cross-owner image contracts and budget vectors.
+
+## Host recovery and source admission
+
+- The closed writer registry removes the image-slack collector and its named-consumer entry. The real binder no longer launches reclaim or regrow targets. Scoped ledger collection and the source-snapshot backing-floor writer still receive the original bounded pressure request. The TypeScript writer type now includes the already-authored snapshot-lane collector.
+- The Repo bootstrap planner already selects only supported cache reset profiles. Its stale image selector declarations and the impossible cache-image exemption in the snapshot door are removed. The reset manifest retains its actual reset profiles and prunes the unsupported grow, regrow, reclaim, reclaim-wait and relayout actions. Repo run traces `20261217T002926261Z-13144-cxe4h4` and `20261217T003348580Z-18073-gm38nm` show the stale registry and advertised grow target reproduced before the change.
+- Repo run `20261217T003741935Z-22764-xs3stb` passed eleven headless tests and 131 assertions across the registry, scoped pressure, cancellation, and source admission. It exercised the live TypeScript planner and snapshot door with injected capture/ledger ports. The synthetic Windows disk-pressure fixture explicitly uses a directory backend when the test host is macOS.
+- The directory budget vectors replace the new-versus-existing 32 GiB image split with the 96 GiB directory schema. The portable Rust projection also verifies usable bytes alongside magnitude, geometry and directory identity. The TypeScript projection checks the shared ledger fields through the same language-neutral input.
+- Obsolete image-route test files and the retired budget image-reclaim helper returned to the shared worktree after the first deletion. The second checked deletion held for nineteen of twenty-one paths. The subsequent read `20261217T004147114Z-26346-huozoa` found only the now-unreferenced image-slack implementation and the obsolete mounted wait test restored. Native process-level mounted-image reclaim tests retain their original ownership and were not executed.
+
+## Published directory policy
+
+The prospective declaration passed the same 22 portable vectors through the live TypeScript reader and independent Ajv in `20261217T003951303Z-24437-v7dv49`, and through the live Rust reader linked with archived pinned dependencies in `20261217T003951337Z-24438-ofdaeq`. Guarded publication `20261217T004038816Z-24946-77vjmk` validated the exact document again and preserved all nine partition directories and storage magnitudes. Products keeps 25,769,803,776 bytes, and the ledger retains 21,934,112,768 bytes of headroom.
+
+The published-source Rust run `20261217T004102143Z-25346-arfm7m` passed all five budget tests, including the observed capacity projection and fallback. TypeScript run `20261217T004102140Z-25347-ukceda` passed twelve tests and 168 assertions for the directory publication, scoped recovery, cancellation and reserve, and ordinary snapshot source handling. The real injected ledger-child suite passed three additional tests in `20261217T004147114Z-26344-1o5jsb`. Scoped `git diff --check` passed in `20261217T004147114Z-26343-egan44`.
+
+The remaining generic native image arithmetic and synthetic relayout tests now use their own rule fixtures. The removed host-sizing and elastic-regrow routes no longer supply test authority. Repo run `20261217T005107480Z-38164-0zf5u4` passed 23 tests and 871 assertions across those core behaviors and the published directory host-floor, ENOSPC and lane admission policy. The relayout tests used a fake lifecycle and did not mount a volume.

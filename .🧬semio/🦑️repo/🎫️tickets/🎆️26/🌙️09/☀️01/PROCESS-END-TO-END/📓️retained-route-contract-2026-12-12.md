@@ -1,0 +1,41 @@
+# Process retained route contract
+
+The strict fixture predated ten tree commands. Their authored command, bounded factory, proof and publication declarations agree on the new routes and their lanes. Updated the neutral fixture from 34 to 44, added the Interaction lane, and taught the source oracle to read the declared `C` and `L` publication aliases. Existing exact route, proof, limits, grant and adversarial checks remain; added negative cases for changing or removing an aliased Interaction publication.
+
+The requested managed Bun command passed: 44 migrated routes, 37 bounded, one file import, six resumable, no batch-only or scan-then-monolith routes.
+
+## Process3D retained request
+
+The root playground schema already allowed a fresh Process3D React prototype cut but omitted Process3D from both the retained digest and pinned-emitter-with-cut variant lists. The generic held preparation and emitter pin paths apply after request admission. Added Process3D to those two lists only, preserving WGPU, release, invalid digest and fresh-lane exclusions. The language-neutral Process3D matrix covers fresh and resumed cuts with and without emitter pin and negative cases; Bun request validation and Ajv agree with an independent SQLite support-law query. Before the schema change the new test failed on the resumed digest; afterward all four retained-cut tests passed, with 102 assertions.
+
+The separate prepared-renderer policy does not include Process3D, so this contract fix does not establish that its renderer artifacts come from the same retained cut. No Process or heavy build was launched.
+
+## Recovery path comparison
+
+The newly accepted `process3d react prototype --published-emitter … --source-cut=<digest>` takes the prepared retained-cut route: it holds the named managed snapshot and overlay, selects the full component closure, builds the boot closure as one grouped component call for Process3D, and publishes to the source-cut products root. The driver generation still defaults to warm, but component-lane affinity uses the selected package set. A grouped selection need not match the ordinary per-component lanes, so the existing Cargo outputs and link are not guaranteed to be selected or fresh. Process3D is absent from the prepared renderer policy and this route alone does not establish same-cut renderer provenance.
+
+The ordinary pinned-emitter React prototype route plans per-component warm passes, captures the then-current working tree once, and publishes ordinary warm modules. It is the closer match to the running build’s per-package lane affinity, and Cargo can announce existing outputs as fresh, but reuse is conditional and the physical compiler-image headroom gate must first pass. A live descriptor update changes the captured tree; its resulting source digest and producer receipts must be checked instead of treating them as proof for the old retained cut. A pinned emitter forces the selected boot components through their managed passes, rather than automatically accepting existing mutable publications. No process or build was changed.
+
+## Ordinary unpinned restart and retained lane
+
+The managed ordinary React prototype launcher without a published emitter selects only boot components whose local staged facts are not prepared. Freshness parses each component receipt and source list and hashes its recorded source rows against the live tree; it then groups the selected work per component. It can therefore start with robotic and reuse the retained robotic lane if the other boot components pass freshness, but this depends on the live source comparison and is not guaranteed. A pinned emitter instead forces all selected boot components through their passes.
+
+The pool records only the last focused crate set: retained lane `pd6543f` currently names `semio-s-plugin-process-robotic-component` and is held, even though its target tree contains older main outputs. A main-only acquisition therefore does not match that lane, and a held nonmatching lane cannot be the LRU choice; the pinned restart selected cold `p47e9c2`.
+
+The ordinary default prototype emitter exists with a completed compilation receipt, but its binary SHA-256 begins `cf2135db`, unlike the retained pinned emitter binary beginning `c01a70d3`, and its receipt names older source `70be…`. The default path checks source and Cargo evidence and may rebuild; presence does not prove freshness. The managed `components iterate process-extension-robotic --source-snapshot <b4-root>` route requests the robotic singleton and validates/holds the named snapshot, but exposes no published-emitter option; its automatic emitter may rebuild, and a later normal launch still requires live-source freshness. The descriptor-writing `components describe` route has different effects and is not an equivalent continuation. No alternate build was started.
+
+## Pinned singleton iteration
+
+`components iterate` now accepts `--published-emitter <binary:receipt:index>` with either a managed `--source-snapshot <path>`, `--snapshot-sources`, or no snapshot switch. Its closed request schema validates the three lowercase SHA-256 values; the singleton materialization converts the input through the existing prototype/platform pin parser and passes it to the existing browser-facet driver, which validates the retained emitter identity. No describe-write mode is used. The TypeScript parser and native Rust front end accept the same neutral routing matrix and reject duplicate or malformed options; the schema is independently checked with Ajv.
+
+The new test failed before implementation because its schema definition did not exist. Three focused TypeScript tests passed afterward (36 assertions), and importing the real materialization module succeeded. The native Rust test fixture was added but not executed because the active compiler build has priority; the already-installed repo binary may still have the older native parser. The existing managed target forwarding route `repo run workspace:components --output=stream -- iterate …` reaches the updated owning TypeScript driver without relying on that native parser. No compiler was started by this change.
+
+## Direct singleton router investigation
+
+`runScriptMain` only accepts an already-issued invocation. The owned component child script explicitly calls `receiveScriptProcessInvocation`, so executing that file directly without its parent correctly refuses. The root-owned `runWorkspaceScriptMain` can create a root envelope and accept a fresh capability factory; the existing command test constructs a native component capability for the exact args and confirms the direct ComponentsScript enters its runtime source provider before rejecting deliberately invalid arguments. A possible ticket router would register `ComponentsScript` with `ScriptRouter`, use `withRootCommandCapacityV1` and `runWorkspaceScriptMain`, and obtain exact native capabilities via the normal caller factory.
+
+That test does not run a successful component, does not demonstrate all descendant launch authorizations or production custody, and manually creating a new root capability would not be evidence that the full repo build bootstrap selected the intended task. No supported no-graph equivalent has been proven. Continue the owner-only managed target or inspect the existing native front-end after it is rebuilt rather than assert an untested ticket-created Original. No script or build was launched.
+
+## Ticket-local singleton root router
+
+`iterate-root.ts` allows only the robotic and wood singleton IDs, requires an absolute snapshot and a schema-valid emitter pin, and uses the existing root capacity wrapper, `runWorkspaceScriptMain`, `createNativeBuildCallerCapabilitiesV1` and `ComponentsScript`. It does not construct an envelope wire or skip the component driver. Its `--check` path verifies the exact issued selection with `readOwnedBuildInvocationV1` without starting a build. Help passed, a malformed request was refused before capacity, and the admitted check confirmed the Original at a 768 MB reservation. Before creation the same check failed because the file was absent. A real component build through this new root has not been run, so successful descendant/custody behavior still requires observation.

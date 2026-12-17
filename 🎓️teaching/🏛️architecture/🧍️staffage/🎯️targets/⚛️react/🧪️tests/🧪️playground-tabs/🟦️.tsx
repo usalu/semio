@@ -55,6 +55,24 @@ const placed = (store: ArchiveStore) => store.getSnapshot().playground.placement
 const place = async (title = /Place Sample figure/u) => fireEvent.click(await screen.findByRole("button", { name: title }, { timeout: 30000 }));
 
 describe("playground workspace", () => {
+  it.each(["#/playground", "#/playground/plan", "#/playground/3d"])("filters houses and places one on %s", async (hash) => {
+    const house = { ...sampleFigure, id: "sample-house", category: "houses", title: { en: "Sample house", de: "Musterhaus" }, dimensions: { ...sampleFigure.dimensions, widthM: 8, depthM: 8 } } as Asset;
+    const houseEntry = { ...entryOf(house), category: "houses" };
+    const houseManifest = { ...manifest, categories: [...manifest.categories, { id: "houses", emoji: "", title: { en: "Houses", de: "Häuser" }, description: { en: "", de: "" }, folder: "houses" }], entries: [entryOf(sampleFigure), houseEntry] } as Manifest;
+    const source = new CatalogStore({ manifest: async () => houseManifest, category: async (category) => ({ assets: category.id === "houses" ? [house] : [sampleFigure], revisions: {} }), asset: async (_category, id) => ({ asset: id === house.id ? house : sampleFigure }) }, () => []);
+    const { store } = await setup(hash, "en", source);
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: "houses" } });
+    expect(screen.queryByRole("button", { name: /Place Sample figure/u })).toBeNull();
+    await waitFor(() => expect(source.getSnapshot().rows.find((row) => row.entry.id === house.id)?.status).toBe("ready"));
+    await place(/Place Sample house/u);
+    expect(placed(store).map((placement) => placement.asset)).toEqual([house.id]);
+    expect(placed(store)[0]!.xM).toBeGreaterThanOrEqual(4);
+    expect(store.getSnapshot().playground.lengthM).toBeGreaterThanOrEqual(placed(store)[0]!.xM + 4);
+    const download = screen.getByRole("button", { name: "Export SVG" }) as HTMLButtonElement;
+    expect(download.closest("header")).toBeTruthy();
+    expect(download.disabled).toBe(hash.endsWith("/3d"));
+  });
+
   it("shows the measured ground before the first figure is placed", async () => {
     await setup();
     const stage = document.querySelector('[data-stage="section"]')!;
@@ -75,6 +93,40 @@ describe("playground workspace", () => {
     expect(parseFloat(drawing.style.width)).toBeLessThanOrEqual(1000);
   });
 
+
+  it("zooms the floor plan with the wheel and controls", async () => {
+    await setup("#/playground/plan");
+    const stage = screen.getByRole("region", { name: "Floor plan" });
+    const drawing = within(stage).getByRole("group", { name: /floor plan/i });
+    const initial = parseFloat(drawing.style.width);
+    stage.scrollLeft = 100;
+    stage.scrollTop = 100;
+    fireEvent.wheel(stage, { deltaY: -120, clientX: 100, clientY: 100 });
+    expect(parseFloat(drawing.style.width)).toBeGreaterThan(initial);
+    expect(stage.scrollLeft).toBeGreaterThan(100);
+    expect(stage.scrollTop).toBeGreaterThan(100);
+    const left = stage.scrollLeft;
+    pointer(stage, "pointerdown", 100, 100);
+    pointer(stage, "pointermove", 80, 100);
+    pointer(stage, "pointerup", 80, 100);
+    expect(stage.scrollLeft).toBe(left + 20);
+    const touch = (type: string, id: number, x: number) => {
+      const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: 100 });
+      Object.defineProperties(event, { pointerId: { value: id }, pointerType: { value: "touch" } });
+      act(() => stage.dispatchEvent(event));
+    };
+    const beforePinch = parseFloat(drawing.style.width);
+    touch("pointerdown", 1, 100);
+    touch("pointerdown", 2, 200);
+    touch("pointermove", 2, 250);
+    touch("pointerup", 1, 100);
+    touch("pointerup", 2, 250);
+    expect(parseFloat(drawing.style.width)).toBeGreaterThan(beforePinch);
+    fireEvent.click(screen.getByText("Scene settings", { selector: "summary" }));
+    const larger = parseFloat(drawing.style.width);
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    expect(parseFloat(drawing.style.width)).toBeLessThan(larger);
+  });
 
   it("keeps the shortcut reference folded until requested", async () => {
     await setup();
@@ -100,6 +152,23 @@ describe("playground workspace", () => {
     fireEvent.click(await screen.findByRole("button", { name: translator("en")("action.retry") }));
     await place();
     expect(placed(store)).toHaveLength(1);
+  });
+
+  it("loads only the visible palette page and placed assets", async () => {
+    const assets = Array.from({ length: 65 }, (_, index) => ({
+      ...sampleFigure, id: `figure-${index + 1}`, title: { en: `Figure ${index + 1}`, de: `Figur ${index + 1}` },
+    }));
+    const category = vi.fn<CatalogSource["category"]>();
+    const asset = vi.fn<NonNullable<CatalogSource["asset"]>>().mockResolvedValue(null);
+    const source = new CatalogStore({ manifest: async () => ({ ...manifest, entries: assets.map(entryOf) } as unknown as Manifest), category, asset }, () => []);
+    await setup("#/playground/plan", "en", source);
+    expect(screen.getByRole("button", { name: "Place Figure 1 on the ground line" })).toBeTruthy();
+    await waitFor(() => expect(asset).toHaveBeenCalledTimes(24));
+    expect(category).not.toHaveBeenCalled();
+    expect(asset.mock.calls.map((call) => call[1])).not.toContain("figure-25");
+    fireEvent.click(screen.getByRole("button", { name: /next page/i }));
+    await waitFor(() => expect(asset.mock.calls.map((call) => call[1])).toContain("figure-25"));
+    expect(category).not.toHaveBeenCalled();
   });
 
   it("can place the last asset of a catalog with more than sixty entries", async () => {
@@ -359,7 +428,7 @@ describe("🧭️ yaw and mirror in the floor plan", () => {
     await place();
     const id = placed(store)[0]!.id;
     const turn = () => document.querySelector<HTMLElement>("[data-plan-turn]")!;
-    expect(turn().style.transform).toBe("rotate(0deg)");
+    await waitFor(() => expect(turn()?.style.transform).toBe("rotate(0deg)"));
     act(() => store.dispatch({ type: "placement-changed", id, patch: { yawDeg: 90, mirrored: true } }));
     await waitFor(() => expect(turn().getAttribute("data-yaw-deg")).toBe("90"));
     expect(turn().style.transform).toBe("rotate(-90deg) scaleY(-1)");

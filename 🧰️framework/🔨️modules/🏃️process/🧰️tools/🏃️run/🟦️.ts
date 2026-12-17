@@ -211,7 +211,9 @@ export async function runToolV1(toolId: string, args: readonly string[], options
   const owner = delegated ?? entry;
   const commandName = delegated ? toolCommandNameV1(args[offset]!) : requested;
   const commandArgs = delegated ? args.slice(offset + 1) : args;
-  const declaredCapacity = owner.capacity.rules?.find(rule => rule.command === commandName && rule.argumentsPrefix.every((value, index) => commandArgs[index] === value)) ?? owner.capacity;
+  const declaredCapacity = owner.capacity.rules?.find(rule => rule.command === commandName
+    && (!rule.exactArguments || rule.argumentsPrefix.length === commandArgs.length)
+    && rule.argumentsPrefix.every((value, index) => commandArgs[index] === value)) ?? owner.capacity;
   const capacity = commandName === "cargo" && declaredCapacity.operation === CARGO_GRANT_POLICY_V1.operation && options.heavy !== true && cargoFrozenLockCommandV1(commandArgs)
     ? { operation: "tool-query", kind: "script" } as const
     : declaredCapacity;

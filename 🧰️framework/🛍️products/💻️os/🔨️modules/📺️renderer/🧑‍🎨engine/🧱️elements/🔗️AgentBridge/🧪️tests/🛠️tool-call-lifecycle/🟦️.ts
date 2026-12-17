@@ -252,3 +252,37 @@ describe("useAgentBridge approval withdrawal", () => {
   }
 });
 //#endregion 🪦️ApprovalWithdrawal
+
+const updates = JSON.parse(readFileSync(join(here, "../🧫️fixtures/🪟️shell-update/🔣️.json"), "utf8")) as { command: { type: string }; frames: string[] }[];
+for (const { command, frames } of updates) {
+  it(`answers ${command.type} before publishing any committed shell state`, async () => {
+    const { renderHook, act } = await import("@testing-library/react");
+    const sent: ShellToGateway[] = [];
+    let socket: Socket;
+    class Socket {
+      static OPEN = 1;
+      readyState = Socket.OPEN;
+      onmessage?: (event: { data: ArrayBuffer }) => void;
+      constructor() { socket = this; }
+      send(bytes: Uint8Array) { sent.push(decodeShellToGateway(bytes)); }
+      close() {}
+    }
+    vi.stubGlobal("WebSocket", Socket);
+    const config = { url: "ws://127.0.0.1:6300/bridge", admissionProof: "session.v1.state.proof" };
+    const hook = renderHook(() => useAgentBridge({ config }));
+    try {
+      const wire = encodeGatewayToShell({ variant: "shellCommand", seq: 4n, command: new TextEncoder().encode(JSON.stringify(command)) });
+      act(() => socket.onmessage?.({ data: Uint8Array.from(wire).buffer }));
+      expect(sent.map(frame => frame.variant)).toEqual(frames);
+      expect(sent[0]).toMatchObject({ inReplyTo: 4n, ok: frames.length === 2 });
+      const snapshot = sent[1];
+      if (snapshot?.variant === "shellState") {
+        expect(snapshot.revision).toBe(BigInt(hook.result.current.shellState.revision));
+        expect(JSON.parse(new TextDecoder().decode(snapshot.state))).toMatchObject({ panelsVisible: { left: false }, panelsPath: { left: ["artifacts"] } });
+      }
+    } finally {
+      hook.unmount();
+      vi.unstubAllGlobals();
+    }
+  });
+}

@@ -1263,12 +1263,8 @@
             "environment": {
               "type": "array",
               "items": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "minItems": 2,
-                "maxItems": 2
+                "type": "string",
+                "minLength": 1
               }
             },
             "platform": {

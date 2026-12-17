@@ -1,0 +1,12 @@
+{
+  "payload": "installer archive witness\n",
+  "sha256": "299d4ced1e54dd354b1554b8a94c8de6d5afc570a2ce0a225111a5b3f712edb4",
+  "cases": [
+    "shared inode copy",
+    "wrong digest",
+    "byte bound",
+    "occupied destination",
+    "symlink",
+    "cancelled"
+  ]
+}

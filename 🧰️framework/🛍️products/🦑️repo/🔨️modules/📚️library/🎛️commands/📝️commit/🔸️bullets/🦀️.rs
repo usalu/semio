@@ -118,25 +118,42 @@ pub fn path_tokens_for_bullet_coverage(path: &str) -> Vec<String> {
 }
 
 fn mentions(text: &str, paths: &[&String]) -> bool {
-    paths.iter().flat_map(|path| path_tokens_for_bullet_coverage(path)).any(|token| text.contains(&token))
+    let mut tokens: std::collections::HashSet<String> = std::collections::HashSet::new();
+    paths.iter().flat_map(|path| path_tokens_for_bullet_coverage(path)).filter(|token| tokens.insert(token.clone())).any(|token| text.contains(&token))
+}
+
+const OTHER_AREA: &str = "other staged paths";
+
+fn partition<'a>(staged: &'a [String]) -> Vec<(&'static str, &'static [&'static str], Vec<&'a String>)> {
+    let significant: Vec<&String> = staged.iter().filter(|path| !insignificant(path)).collect();
+    let mut matched = vec![false; significant.len()];
+    let mut parts: Vec<(&'static str, &'static [&'static str], Vec<&String>)> = areas()
+        .into_iter()
+        .map(|area| {
+            let files = significant.iter().enumerate().filter(|(_, path)| (area.matches)(path)).map(|(index, path)| {
+                matched[index] = true;
+                *path
+            });
+            (area.id, area.keywords, files.collect())
+        })
+        .collect();
+    parts.push((OTHER_AREA, &[], significant.iter().zip(&matched).filter(|(_, hit)| !**hit).map(|(path, _)| *path).collect()));
+    parts
+}
+
+/// 🗺️ The staged areas the bullets must cover and how many significant paths each holds, in check order.
+pub fn staged_area_counts(staged: &[String]) -> Vec<(String, usize)> {
+    partition(staged).into_iter().filter(|(_, _, files)| !files.is_empty()).map(|(id, _, files)| (id.to_owned(), files.len())).collect()
 }
 
 /// 🧪️ The staged area ids that the bullets do not reflect.
 pub fn uncovered_staged_areas(bullets: &[String], staged: &[String]) -> Vec<String> {
-    let significant: Vec<&String> = staged.iter().filter(|path| !insignificant(path)).collect();
-    if significant.is_empty() { return Vec::new(); }
     let text = bullets.join("\n").to_lowercase();
-    let mut missed = Vec::new();
-    let mut matched: Vec<&String> = Vec::new();
-    for area in areas() {
-        let files: Vec<&String> = significant.iter().copied().filter(|path| (area.matches)(path)).collect();
-        matched.extend(files.iter().copied());
-        if files.is_empty() { continue; }
-        if !(area.keywords.iter().any(|keyword| text.contains(keyword)) || mentions(&text, &files)) { missed.push(area.id.to_owned()); }
-    }
-    let other: Vec<&String> = significant.iter().copied().filter(|path| !matched.contains(path)).collect();
-    if !other.is_empty() && !mentions(&text, &other) { missed.push("other staged paths".to_owned()); }
-    missed
+    partition(staged)
+        .into_iter()
+        .filter(|(_, keywords, files)| !files.is_empty() && !(keywords.iter().any(|keyword| text.contains(keyword)) || mentions(&text, files)))
+        .map(|(id, _, _)| id.to_owned())
+        .collect()
 }
 
 /// 🚫️ Refuses bullets that skip a staged area.

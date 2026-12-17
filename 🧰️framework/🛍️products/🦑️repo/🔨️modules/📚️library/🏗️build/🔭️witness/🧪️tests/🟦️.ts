@@ -170,19 +170,19 @@ test("a closed table of read-only host probes does not taint the witness, any ot
  try{
   const probeFile=join(base,"boot-id");writeFileSync(probeFile,"first");
   const probes=`import {spawnSync,execFileSync} from "node:child_process";import {readFileSync} from "node:fs";
-   const w=globalThis.__semioWorldWitnessV1,t=f=>{try{f();}catch{}};t(()=>Bun.spawnSync(["sysctl","-n","kern.boottime"]));t(()=>Bun.spawnSync({cmd:["/sbin/mount"]}));t(()=>spawnSync("ps",["-axo","pid=,ppid="]));t(()=>spawnSync("ps",["-o","etime=","-p","1"]));t(()=>spawnSync("ps",["-o","cputime=","-p","1,2,3"]));t(()=>execFileSync("hdiutil",["info","-plist"],{stdio:"ignore"}));
+   const w=globalThis.__semioWorldWitnessV1,t=f=>{try{f();}catch{}};t(()=>Bun.spawnSync(["sysctl","-n","kern.boottime"]));t(()=>Bun.spawnSync({cmd:["/sbin/mount"]}));t(()=>spawnSync("ps",["-axo","pid=,ppid="]));t(()=>spawnSync("ps",["-o","etime=","-p","1"]));t(()=>spawnSync("ps",["-o","cputime=","-p","1,2,3"]));t(()=>execFileSync("sysctl",["-n","kern.bootsessionuuid"],{stdio:"ignore"}));
    readFileSync(process.argv[3]);w.finish();`;
   const quiet=(extra:Record<string,unknown>={})=>{
    writeFileSync(join(base,"preload.mjs"),worldWitnessPreloadV1());writeFileSync(join(base,"scenario.mjs"),probes);
    const result=Bun.spawnSync([process.execPath,"--preload",join(base,"preload.mjs"),join(base,"scenario.mjs"),root,probeFile],{cwd:root,env:{...process.env,...worldWitnessEnvironmentV1({out:join(base,"witness.json"),root,workspace:join(base,"ws"),writable:[join(base,"ws")],racyMilliseconds:0,hostProbeFiles:[probeFile],...extra})},stdout:"pipe",stderr:"pipe"});
-   if(result.exitCode!==0&&!/hdiutil|ENOENT|not found/iu.test(result.stderr.toString()))throw Error(result.stderr.toString());
+   if(result.exitCode!==0&&!/ENOENT|not found/iu.test(result.stderr.toString()))throw Error(result.stderr.toString());
    return readWorldWitnessV1(readFileSync(join(base,"witness.json"),"utf8"));
   };
   const witness=quiet();
   expect(witness.tainted).toEqual([]);expect(witness.observations.some(row=>row[1]===probeFile)).toBe(false);
-  const closed=run(base,root,`import {spawnSync} from "node:child_process";const w=globalThis.__semioWorldWitnessV1,t=f=>{try{f();}catch{}};t(()=>Bun.spawnSync(["sysctl","-w","kern.boottime=0"]));t(()=>spawnSync("hdiutil",["attach","x.dmg"]));t(()=>Bun.spawnSync(["/nonexistent/ps","-axo","pid=,ppid=","--extra"]));t(()=>spawnSync("ps",["-axo","pid=,ppid=,command="]));t(()=>spawnSync("ps",["-ef"]));t(()=>spawnSync("ps",["-o","etime=","-p","1;x"]));t(()=>spawnSync("ps",["-o","cputime=","-p","1,,2"]));t(()=>spawnSync("ps",["-o","etime=","-p","1","2"]));w.finish();`);
+  const closed=run(base,root,`import {spawnSync} from "node:child_process";const w=globalThis.__semioWorldWitnessV1,t=f=>{try{f();}catch{}};t(()=>Bun.spawnSync(["sysctl","-w","kern.boottime=0"]));t(()=>spawnSync("sw_vers",["-x"]));t(()=>Bun.spawnSync(["/nonexistent/ps","-axo","pid=,ppid=","--extra"]));t(()=>spawnSync("ps",["-axo","pid=,ppid=,command="]));t(()=>spawnSync("ps",["-ef"]));t(()=>spawnSync("ps",["-o","etime=","-p","1;x"]));t(()=>spawnSync("ps",["-o","cputime=","-p","1,,2"]));t(()=>spawnSync("ps",["-o","etime=","-p","1","2"]));w.finish();`);
   expect(closed.tainted.length).toBeGreaterThanOrEqual(3);expect(closed.tainted.some(reason=>/spawned \S+ ps -axo pid=,ppid=( @|$)/u.test(reason))).toBe(false);
-  for(const vector of["ps -axo pid=,ppid=,command=","ps -ef","ps -o etime= -p 1;x","ps -o cputime= -p 1,,2","ps -o etime= -p 1 2"])expect(closed.tainted.some(reason=>reason.includes("spawned")&&reason.includes(vector)),vector+" must taint").toBe(true);expect(closed.tainted.join("\n")).toMatch(/sysctl/u);expect(closed.tainted.join("\n")).toMatch(/hdiutil/u);expect(closed.tainted.join("\n")).toMatch(/spawned Bun\.spawnSync sysctl -w kern\.boottime=0/u);expect(closed.tainted.join("\n")).toMatch(/\/nonexistent\/ps -axo pid=,ppid= --extra/u);
+  for(const vector of["ps -axo pid=,ppid=,command=","ps -ef","ps -o etime= -p 1;x","ps -o cputime= -p 1,,2","ps -o etime= -p 1 2"])expect(closed.tainted.some(reason=>reason.includes("spawned")&&reason.includes(vector)),vector+" must taint").toBe(true);expect(closed.tainted.join("\n")).toMatch(/sysctl/u);expect(closed.tainted.join("\n")).toMatch(/sw_vers/u);expect(closed.tainted.join("\n")).toMatch(/spawned Bun\.spawnSync sysctl -w kern\.boottime=0/u);expect(closed.tainted.join("\n")).toMatch(/\/nonexistent\/ps -axo pid=,ppid= --extra/u);
   const none=quiet({hostProbes:[],hostProbeFiles:[]});
   expect(none.tainted.join("\n")).toMatch(/spawned/u);expect(none.observations.some(row=>row[1]===probeFile)).toBe(true);
  }finally{rmSync(base,{recursive:true,force:true});}

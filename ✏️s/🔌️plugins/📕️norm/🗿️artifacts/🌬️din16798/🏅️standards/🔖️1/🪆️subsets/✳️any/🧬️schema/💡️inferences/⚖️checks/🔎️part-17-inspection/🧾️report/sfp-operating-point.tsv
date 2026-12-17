@@ -1,0 +1,15 @@
+case	total-power-kw	supply-m3-h	extract-m3-h	power-reference	supply-reference	extract-reference	shared-point	sfp-w-m3-s
+cen-example-operating-point	8.05	18000	14400	yes	yes	yes	yes	1610
+extract-governs	1	1800	3600	yes	yes	yes	yes	1000
+one-way-supply	0.25	900	0	yes	yes	yes	yes	1000
+one-way-extract	0.25	0	900	yes	yes	yes	yes	1000
+no-flow	1	0	0	yes	yes	yes	yes	unverified
+zero-power	0	1800	3600	yes	yes	yes	yes	unverified
+negative-airflow	1	-1	3600	yes	yes	yes	yes	unverified
+missing-extract	1	1800		yes	yes	yes	yes	unverified
+missing-power-reference	1	1800	3600	no	yes	yes	yes	unverified
+missing-supply-reference	1	1800	3600	yes	no	yes	yes	unverified
+missing-extract-reference	1	1800	3600	yes	yes	no	yes	unverified
+unrelated-operating-points	1	1800	3600	yes	yes	yes	no	unverified
+infinite-power	inf	1800	3600	yes	yes	yes	yes	unverified
+non-finite-flow	1	NaN	3600	yes	yes	yes	yes	unverified

@@ -1,0 +1,7 @@
+# Lighting room-index kernel
+
+The [dena guide §10.2.1, p. 173](https://www.dena.de/fileadmin/dena/Publikationen/PDFs/2023/LEITFADEN_ENERGETISCHE_GEBAEUDEBILANZIERUNG_NACH_DIN_V_18599.pdf#page=173) gives the rectangular lighting area index using plan dimensions and the luminaire-to-workplane height difference; the [AMEV published worked example](https://www.umwelt-online.de/regelwerk/cgi-bin/suchausgabe.cgi?pfad=%2Ft_regeln%2Famev%2F0167_25.htm&such=Pr%EF%BF%BDfungen+Berlin) independently supplies 3.6 m × 4.8 m and 1.95 m height difference. The pure kernel returns the actual geometric index and refuses invalid or nonfinite dimensions and arithmetic overflow; it does not apply the optional low-index table selection or infer other lighting calculation inputs.
+
+The adjacent neutral TSV has 12 example, symmetry, 0.6-boundary and invalid vectors. The authored test initially failed before implementation in run 20261213T041922352Z-61317-zf9xd3. Standalone native Rust compilation and fixture test passed runs 20261213T041956934Z-61688-5kx76r and 20261213T042012401Z-61907-zfj8x2. Independent SQLite passed the same 12 cases in run 20261213T042012404Z-61906-m7ma0i. The SQLite oracle initially used integer division for integral inputs, which its fixture exposed; it now explicitly uses real arithmetic.
+
+The module and fixture remain isolated pending separate schema, report and editor integration.

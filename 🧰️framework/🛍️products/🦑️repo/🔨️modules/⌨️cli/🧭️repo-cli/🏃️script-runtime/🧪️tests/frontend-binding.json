@@ -1,0 +1,8 @@
+[
+ {"kind":"script","supported":true,"runtime":true,"testFile":false,"frontend":true,"cargoProvider":false},
+ {"kind":"build","supported":true,"runtime":true,"testFile":true,"frontend":true,"cargoProvider":true},
+ {"kind":"build","supported":true,"runtime":true,"testFile":false,"frontend":false,"cargoProvider":false},
+ {"kind":"script","supported":false,"runtime":true,"testFile":false,"frontend":false,"cargoProvider":false},
+ {"kind":"script","supported":true,"runtime":false,"testFile":false,"frontend":false,"cargoProvider":false},
+ {"kind":"workspace","supported":true,"runtime":true,"testFile":false,"frontend":false,"cargoProvider":false}
+]

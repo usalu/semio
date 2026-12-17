@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","required":["initial","retired","evicted"],"additionalProperties":false,"properties":{"initial":{"const":"ready"},"retired":{"const":"superseded"},"evicted":{"const":"superseded"}}}

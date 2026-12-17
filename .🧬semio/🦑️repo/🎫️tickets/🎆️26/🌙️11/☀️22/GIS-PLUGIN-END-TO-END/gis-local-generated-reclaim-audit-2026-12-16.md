@@ -1,0 +1,5 @@
+# GIS Local Generated Reclaim Audit
+
+No additional large, exact GIS-ticket or repo-owner artifact was established to be stale, unheld and safe for retirement. A bounded listing of direct files in the ticket generated folder found its largest file `schema-catalog-candidate.json` at 6,269,328 bytes and the next largest `native-install-component-contract-retry.log` at 3,363,527 bytes. Their logical sizes are not estimates of exclusive physical blocks. The operator’s prior aggregate estimate of about 14 MiB makes the folder immaterial to the current storage pressure.
+
+Historical snapshot, installer and browser generation identifiers are not by themselves proof of present ownership, released cut leases or exclusive host blocks. Existing audits found no eligible exact product-lane victim; active cut, installed launcher, model publications and shared image/CAS are excluded. The normal dependency-owner reclamation is already waiting for its grant. No additional unleased candidate, physical saving estimate, or supported separate retirement command is established. No broad personal scan, collection, deletion or build was performed.

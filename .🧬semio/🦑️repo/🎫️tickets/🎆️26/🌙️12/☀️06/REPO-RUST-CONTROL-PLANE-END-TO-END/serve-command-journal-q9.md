@@ -1,0 +1,7 @@
+# Native Serve Command Journal Access
+
+The current CLI diagnostic run `20261216T234946863Z-59020-8mnxc3` found `journal::Record` has fields while the native serve status, wait, and list command still called getter methods. The scoped repair changes 14 reads to the current field API, borrowing nullable text with `as_deref()`. The journal model and output contracts remain as authored. [Native serve command](../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🛰️serve/⌨️command/🦀️.rs)
+
+The focused q9 archive-linked run `20261216T235826059Z-72877-tqyblx` compiled the live command, journal, and logs with archived Rust, Serde, regex, and localization dependencies. It exercised the native command entry for all five journal phases via status and wait, plus list ordering and phase projection with SQLite. The fixtures cover display of log extent, ready URL, failure exit code and first line, and both starting and building timeouts. Host discovery and machine-root selection use a ticket-owned test port. [Archive proof driver](serve-command-journal-probe.py) · [Headless host adapter](serve-command-journal-probe.rs)
+
+The proof did not link or launch the installed Repo executable. The [installed frontend audit](installed-repo-recovery-audit.md) records its Cargo registry refusal separately. Repo printed unrelated utility promotion diagnostics about two missing checkout-extent exports before admitting the successful archive test.

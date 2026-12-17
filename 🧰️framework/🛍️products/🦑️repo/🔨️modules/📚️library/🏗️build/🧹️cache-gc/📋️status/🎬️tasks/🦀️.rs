@@ -2,6 +2,9 @@
 
 use semio_framework_filesystem_workspace::{EntryFacts, Workspace};
 use semio_framework_repo_cache_custody::{GraphReservationError, GraphStoreBackend, observe_settled_repository_products};
+mod receipt;
+
+use self::receipt::{ReceiptRequest, matches_entry};
 use serde::Serialize;
 use serde_json::Value;
 use std::{ffi::OsString, path::Path, sync::LazyLock, time::{Duration, Instant}};
@@ -18,22 +21,41 @@ const SCHEMA: &str = include_str!("🔣️.json");
 static PROTOCOL: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(SCHEMA).expect("task status schema")["definitions"]["Protocol"]["const"].take());
 static STORAGE_SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_slice(STORAGE).expect("storage backend selector"));
 
+static ENGINE_SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_slice(ENGINE).expect("Semio engine schema"));
+
+enum StatusRequest<'a> {
+    Usage,
+    Receipt(ReceiptRequest<'a>),
+}
+
 /// 🧭️ Selects precisely the supported public arguments without claiming another cache operation.
-pub fn selects(arguments: &[String]) -> bool {
-    if !arguments.iter().any(|word| word == "--tasks") { return false; }
+pub fn selects(arguments: &[String]) -> bool { request(arguments).is_some() }
+
+/// 🔁️ The script fallback accepts the usage request without its redundant JSON flag.
+pub fn translates_usage_json(arguments: &[String]) -> bool {
+    matches!(request(arguments), Some(StatusRequest::Usage)) && arguments.iter().any(|word| word == "--json")
+}
+
+fn request(arguments: &[String]) -> Option<StatusRequest<'_>> {
+    if !arguments.iter().any(|word| word == "--tasks") { return None; }
     let flags = &PROTOCOL["flags"];
-    let Some(command) = PROTOCOL["command"].as_array() else { return false; };
+    let command = PROTOCOL["command"].as_array()?;
     let mut position = 0;
     let (mut tool, mut tasks, mut json, mut language) = (false, false, false, false);
+    let (mut task, mut key) = (None, None);
     let mut words = arguments.iter().map(String::as_str);
     while let Some(word) = words.next() {
         let (flag, value) = word.split_once('=').map_or((word, None), |(name, value)| (name, Some(value)));
         if flags["tool"] == flag && !tool {
-            if value.or_else(|| words.next()).is_none_or(|value| PROTOCOL["tool"] != value) { return false; }
+            if value.or_else(|| words.next()).is_none_or(|value| PROTOCOL["tool"] != value) { return None; }
             tool = true;
         } else if flags["language"] == flag && !language {
-            if value.or_else(|| words.next()).is_none_or(|value| value.is_empty() || value.starts_with('-')) { return false; }
+            if value.or_else(|| words.next()).is_none_or(|value| value.is_empty() || value.starts_with('-')) { return None; }
             language = true;
+        } else if flags["task"] == flag && task.is_none() {
+            task = Some(value.or_else(|| words.next().filter(|value| !value.starts_with('-')))?);
+        } else if flags["actionKey"] == flag && key.is_none() {
+            key = Some(value.or_else(|| words.next())?);
         } else if flags["json"] == flag && value.is_none() && !json {
             json = true;
         } else if flags["tasks"] == flag && value.is_none() && !tasks && position == command.len() {
@@ -41,10 +63,18 @@ pub fn selects(arguments: &[String]) -> bool {
         } else if command.get(position).is_some_and(|part| part == word) {
             position += 1;
         } else {
-            return false;
+            return None;
         }
     }
-    tool && tasks && position == command.len()
+    if !tool || !tasks || position != command.len() { return None; }
+    match (task, key) {
+        (None, None) => Some(StatusRequest::Usage),
+        (Some(task), Some(key)) if json => {
+            let maximum = ENGINE_SCHEMA["definitions"]["ActionReceiptTask"]["maxLength"].as_u64()?;
+            ReceiptRequest::parse(task, key, usize::try_from(maximum).ok()?).map(StatusRequest::Receipt)
+        }
+        _ => None,
+    }
 }
 
 /// 📋️ Keeps custom registered entry scripts with their declared owner.
@@ -105,9 +135,19 @@ struct Report<'a> {
     bytes: u64,
 }
 
+#[derive(Serialize)]
+struct ReceiptReport<'a> {
+    version: u8,
+    tool: &'a str,
+    task: &'a str,
+    key: &'a str,
+    status: &'a str,
+}
+
 /// 📊️ Answers from the current Products attachment and its exact checkout declarations.
-pub fn read(root: &Path, budget: &Path, environment: &dyn Fn(&str) -> Option<OsString>, cancelled: &dyn Fn() -> bool,
+pub fn read(arguments: &[String], root: &Path, budget: &Path, environment: &dyn Fn(&str) -> Option<OsString>, cancelled: &dyn Fn() -> bool,
     progress: &dyn Fn(&str), scanned: &dyn Fn(u64)) -> Option<Vec<u8>> {
+    let request = request(arguments)?;
     let deadline = Instant::now() + Duration::from_millis(PROTOCOL["timeoutMilliseconds"].as_u64()?);
     let stop = || cancelled() || Instant::now() >= deadline;
     let platform = if cfg!(target_os = "macos") { "darwin" } else if cfg!(target_os = "linux") { "linux" }
@@ -119,8 +159,8 @@ pub fn read(root: &Path, budget: &Path, environment: &dyn Fn(&str) -> Option<OsS
     let adapters: Value = serde_json::from_slice(BACKENDS).ok()?;
     let adapter = adapters["backends"].as_array()?.iter().find(|row| row["id"] == tool)?;
     if adapter["kind"] != "in-house" || adapter["operations"]["cache"] != "native" { return None; }
-    let engine: Value = serde_json::from_slice(ENGINE).ok()?;
-    let engine = &engine["definitions"]["Policy"]["const"];
+    let definitions = &ENGINE_SCHEMA["definitions"];
+    let engine = &definitions["Policy"]["const"];
     let relative = engine["ledgerDirectory"].as_str()?;
     let ledger: Value = serde_json::from_slice(LEDGER).ok()?;
     let area = ledger["areas"].as_array()?.iter().find(|area| engine["ledgerArea"] == area["id"])?;
@@ -129,17 +169,33 @@ pub fn read(root: &Path, budget: &Path, environment: &dyn Fn(&str) -> Option<OsS
     let partition = limits["partitions"]["products"]["directory"].as_str()?.strip_prefix(".cache/b/")?;
     let mount = semio_framework_native_storage_contract::definitions()["ImageProtocol"]["const"]["mountDirectory"].as_str()?;
     let expected = budget.join(partition).join(mount).join(relative);
-    let report = observe_settled_repository_products(budget, backend, deadline, &stop, progress, |products| {
-        let (directory, entries, bytes) = products.task_cache_usage(relative, &stop, scanned)?;
+    let mut output = observe_settled_repository_products(budget, backend, deadline, &stop, progress, |products| {
+        let (directory, output) = match request {
+            StatusRequest::Usage => {
+                let (directory, entries, bytes) = products.task_cache_usage(relative, &stop, scanned)?;
+                if entries.max(bytes) > (1u64 << 53) - 1 { return Err(GraphReservationError::Invalid); }
+                let report = Report { version: 1, tool, available: true,
+                    directory: expected.to_str().ok_or(GraphReservationError::Invalid)?, entries, bytes };
+                (directory, serde_json::to_vec_pretty(&report))
+            }
+            StatusRequest::Receipt(request) => {
+                let policy = &definitions["ActionReceiptPolicy"]["const"];
+                let maximum = policy["maximumBytes"].as_u64().ok_or(GraphReservationError::Invalid)?;
+                let digest = policy["emptyOutputsDigest"].as_str().ok_or(GraphReservationError::Invalid)?;
+                let (directory, entry) = products.task_cache_entry(relative, request.key, maximum, &stop)?;
+                let matched = entry.is_some_and(|bytes| matches_entry(&bytes, request, digest));
+                let report = ReceiptReport { version: 1, tool, task: request.task, key: request.key,
+                    status: if matched { "matched" } else { "missing" } };
+                (directory, serde_json::to_vec_pretty(&report))
+            }
+        };
         if directory != expected || declaration_facts(&workspace, &stop).as_ref() != Some(&source) {
             return Err(GraphReservationError::Changed);
         }
         products.recheck(&stop)?;
-        Ok((entries, bytes))
+        output.map_err(|_| GraphReservationError::Invalid)
     }).ok()?;
-    if stop() || report.0.max(report.1) > (1u64 << 53) - 1 { return None; }
-    let report = Report { version: 1, tool, available: true, directory: expected.to_str()?, entries: report.0, bytes: report.1 };
-    let mut output = serde_json::to_vec_pretty(&report).ok()?;
+    if stop() { return None; }
     output.push(b'\n');
     Some(output)
 }
@@ -151,9 +207,26 @@ mod tests {
     #[test]
     fn public_arguments_match_the_neutral_task_status_cases() {
         let cases: Value = serde_json::from_str(include_str!("🧪️tests/🔣️.json")).unwrap();
-        for case in cases["arguments"].as_array().unwrap() {
+        for (index, case) in cases["arguments"].as_array().unwrap().iter().enumerate() {
             let argv: Vec<String> = serde_json::from_value(case["argv"].clone()).unwrap();
             assert_eq!(selects(&argv), case["native"].as_bool().unwrap(), "{argv:?}");
+            assert_eq!(translates_usage_json(&argv), matches!(index, 1 | 2), "{argv:?}");
+        }
+    }
+
+    #[test]
+    fn exact_entry_matches_the_shared_backend_vectors() {
+        let cases: Value = serde_json::from_str(include_str!("../../../🔧️tools/🐙️semio/🧪️tests/action-receipt.json")).unwrap();
+        let query = &cases["query"];
+        let definitions = &ENGINE_SCHEMA["definitions"];
+        let maximum = definitions["ActionReceiptTask"]["maxLength"].as_u64().unwrap() as usize;
+        let request = ReceiptRequest::parse(query["task"].as_str().unwrap(), query["key"].as_str().unwrap(), maximum).unwrap();
+        let digest = definitions["ActionReceiptPolicy"]["const"]["emptyOutputsDigest"].as_str().unwrap();
+        for case in cases["cases"].as_array().unwrap() {
+            let value = &case["value"];
+            let bytes = value.as_str().map_or_else(|| value.to_string(), str::to_owned);
+            let actual = if !value.is_null() && matches_entry(bytes.as_bytes(), request, digest) { "matched" } else { "missing" };
+            assert_eq!(actual, case["status"].as_str().unwrap(), "{}", case["name"]);
         }
     }
 

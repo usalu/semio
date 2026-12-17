@@ -1,0 +1,47 @@
+[
+  {
+    "name": "matching first-party operation",
+    "change": "none",
+    "allowed": true
+  },
+  {
+    "name": "generic extension spoof",
+    "change": "tag",
+    "allowed": false
+  },
+  {
+    "name": "wrong actor",
+    "change": "actor",
+    "allowed": false
+  },
+  {
+    "name": "wrong receiver",
+    "change": "receiver",
+    "allowed": false
+  },
+  {
+    "name": "wrong operation",
+    "change": "operation",
+    "allowed": false
+  },
+  {
+    "name": "wrong generation",
+    "change": "generation",
+    "allowed": false
+  },
+  {
+    "name": "invalid attempt",
+    "change": "attempt",
+    "allowed": false
+  },
+  {
+    "name": "zero request",
+    "change": "request",
+    "allowed": false
+  },
+  {
+    "name": "extra untrusted payload",
+    "change": "extra",
+    "allowed": false
+  }
+]

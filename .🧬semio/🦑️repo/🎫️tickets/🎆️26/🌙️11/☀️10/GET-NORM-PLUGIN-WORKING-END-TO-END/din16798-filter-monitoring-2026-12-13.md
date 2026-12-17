@@ -1,0 +1,7 @@
+# DIN EN 16798-17 Filter Monitoring Evidence
+
+[SmartLivingEPC D2.1, Table 17](https://www.smartlivingepc.eu/en/Project%20Results%20%20Documents/Deliverables/D2.1.pdf#page=96) identifies the condition and issues of filter pressure gauges when used, and the presence and condition of filter change warning devices or controls when installed, under §6.4.2.4. This row is Method 1 X / Method 2 NA.
+
+Inspection evidence now records separate gauge and warning-device states, their findings and a reference. An absent device is recorded explicitly; present devices require findings, and inaccessible or unknown devices remain unverified. The bilingual editor exposes absent fields. The report treats the record as information only under documented Method 1, omits it under Method 2 and leaves unknown applicability unverified. No performance threshold or defect verdict is inferred. The owner, typed edits, schema mirrors and both SQLite directions retain partial records.
+
+The neutral `filter-monitoring.tsv` covers present, absent, inaccessible, missing findings and unknown cases. Independent SQLite/Ajv passed 45/45 (268 assertions), `20261213T063247533Z-98697-mkdi6r`; the pre-wire red test was `20261213T063007225Z-96452-j7mhh0`. All-family stock trace passed `20261213T063247508Z-98698-1gajnj`; ten Rust files parsed `20261213T063315260Z-99161-7zqc7w`. Native report, mutation and editor tests and mounted browser verification remain pending coordinated native execution.

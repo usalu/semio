@@ -1,0 +1,84 @@
+{
+  "cases": [
+    {
+      "id": "information-functions",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": 0,
+            "A2": "1",
+            "A3": true,
+            "A4": "=\"\"",
+            "A5": "=1/0",
+            "A6": "=#N/A",
+            "A7": "=A8",
+            "B1": "=ISBLANK(A8)",
+            "B2": "=ISBLANK(A4)",
+            "B3": "=ISBLANK(A7)",
+            "B4": "=ISNUMBER(A1)",
+            "B5": "=ISNUMBER(A2)",
+            "B6": "=ISTEXT(A4)",
+            "B7": "=ISLOGICAL(A3)",
+            "B8": "=ISERROR(A5)",
+            "B9": "=ISNA(A6)",
+            "B10": "=ISNA(A5)",
+            "B11": "=ISERROR(A2)",
+            "B12": "=ISBLANK(\"\")",
+            "B13": "=ISNUMBER(\"12\")",
+            "B14": "=ISTEXT(\"12\")",
+            "B15": "=ISLOGICAL(TRUE)",
+            "B16": "=ISERROR(1/0)",
+            "B17": "=ISNA(1/0)",
+            "B19": "=ISBLANK(A5)",
+            "C1": "=NA()",
+            "C2": "=ISNA(C1)",
+            "C3": "=ISERR(C1)",
+            "C4": "=ISERR(A5)",
+            "C5": "=ISERR(\"#N/A\")",
+            "C6": "=ISNONTEXT(A8)",
+            "C7": "=ISNONTEXT(A4)",
+            "C8": "=ISNONTEXT(A5)",
+            "C9": "=ISNONTEXT(A3)",
+            "C10": "=ISERR(A8)"
+          },
+          "arrays": [
+            {"range": "D1:D3", "formula": "=NA()", "expected": [{"error": "#N/A"}, {"error": "#N/A"}, {"error": "#N/A"}]},
+            {"range": "E1:E3", "formula": "=ISERR(A4:A6)", "expected": [false, true, false]},
+            {"range": "F1:F3", "formula": "=ISNONTEXT(A3:A5)", "expected": [true, false, true]}
+          ]
+        }
+      ],
+      "expected": {
+        "S!B1": true,
+        "S!B2": false,
+        "S!B3": false,
+        "S!B4": true,
+        "S!B5": false,
+        "S!B6": true,
+        "S!B7": true,
+        "S!B8": true,
+        "S!B9": true,
+        "S!B10": false,
+        "S!B11": false,
+        "S!B12": false,
+        "S!B13": false,
+        "S!B14": true,
+        "S!B15": true,
+        "S!B16": true,
+        "S!B17": false,
+        "S!B19": false,
+        "S!C1": {"error": "#N/A"},
+        "S!C2": true,
+        "S!C3": false,
+        "S!C4": true,
+        "S!C5": false,
+        "S!C6": true,
+        "S!C7": false,
+        "S!C8": true,
+        "S!C9": true,
+        "S!C10": false
+      }
+    }
+  ]
+}

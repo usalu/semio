@@ -25,6 +25,6 @@ export function meshEntrySignV1(entry: MeshReachRowV1, privateKey: string): stri
 /** 🔏️ Whether the signature of an entry holds for an SPKI base64url public key. */
 export function meshEntryVerifyV1(entry: MeshReachRowV1, publicKey: string | undefined): boolean;
 /** 🛂️ Whether an entry may be used. */
-export function meshEntryAdmittedV1(facts: Readonly<{ signed: boolean; verified: boolean }>, nowMs: number, policy: MeshReachRowV1): boolean;
+export function meshEntryAdmittedV1(facts: Readonly<{ signed: boolean; verified: boolean }>): boolean;
 /** 🩹️ The paths of `wanted` that `present` lacks. */
 export function meshClosureMissingPathsV1(wanted: readonly string[], present: readonly string[]): string[];

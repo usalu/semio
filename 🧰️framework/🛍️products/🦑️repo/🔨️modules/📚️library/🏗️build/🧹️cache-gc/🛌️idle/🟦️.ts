@@ -1,12 +1,15 @@
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+
+/** ⚙️ The authored admission and reclaim-verdict rules of the idle collector. */
+export const IDLE_ADMISSION_POLICY_V1=schema.const;
+
 /** 🧯️ Runs the idle collector with its planning mode carried to every effectful phase. */
 export async function runIdleCacheCollectionV1(dryRun:boolean,ports:Readonly<{
  collectDependencies(dryRun:boolean):Promise<void>;
  retire():Promise<void>;
- reclaimImages(dryRun:boolean):Promise<void>;
-}>):Promise<void>{
- await ports.collectDependencies(dryRun);
- if(!dryRun)await ports.retire();
- await ports.reclaimImages(dryRun);
+}>,selected?:readonly string[]):Promise<void>{
+ if(selected===undefined||selected.includes("dependencies"))await ports.collectDependencies(dryRun);
+ if(!dryRun&&selected===undefined)await ports.retire();
 }
 
 /** 🛌️ What compaction on idle needs from the machine: the clock, the due rule of an image, the stamp of the last compaction, and the in-place reclaim, which takes the exclusive lease of the image with one non-waiting try (so it only runs when this process was the last holder) and ends with the receipt the product prints. */
@@ -41,39 +44,24 @@ export async function compactOnIdleV1(input:Readonly<{partitions:readonly string
  return Object.freeze(out);
 }
 
-/** 🪓️ What the retirement of one oversize image came to: `retired` (the next opener births it within the unmap limit), `kept` (its shards or the image are in use, `message` names the state and, unless `oversizeRetirementDeferralV1` says `never` (`journal`, `linked`), it retires at the next quiescent moment) or `refused` (retiring it was refused, as for an image a live link of the checkout points into, `message` is the reason); a refusal never stops the images after it. */
-export type OversizeRetirementV1=Readonly<{partition:string;result:"retired"|"kept"|"refused";message?:string}>;
-/** ⏳️ Whether a kept oversize image retires later: `quiescent` for an image its shards or a holder keep in use (`busy`, `partial`, `held`: it retires at the next moment nothing holds it), `never` for one whose journal does not admit whole retirement (`journal`: persistent state, foreign charges or a failed retirement) or whose live link keeps it (`linked`): waiting for a quiet moment never retires those, so the collection must free space inside the image instead. Pure; the corpus of `../🧹️gc` tests agrees.
- * @see ../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🧪️tests/🧵️host-relief/🔣️.json */
-export const oversizeRetirementDeferralV1=(message:string):"quiescent"|"never"=>message==="journal"||message==="linked"?"never":"quiescent";
+/** 🚪️ How the idle collector is admitted at the capacity gate, by the state of the disk: below the reserve it is queued with a priority class (a busy host never starves the collection that frees the disk), above it it stays opportunistic and never waits. Pure.
+ * @see ./🧬️schema/🔣️.json
+ * @see ./🧪️tests/🚪️admission/🟦️.ts */
+export function idleCollectorAdmissionPlanV1(belowReserve:boolean):Readonly<{immediate:boolean;priority?:string}>{
+ return belowReserve?Object.freeze({immediate:false,priority:IDLE_ADMISSION_POLICY_V1.admission.belowReservePriority}):Object.freeze({immediate:true});
+}
 
-/** 🧭️ Background collections yield to image readers while explicit foreground collections may drain them. */
-export const cacheImageRetirementModeV1=(idle:boolean,background:string|undefined):"idle"|"foreground"=>idle||background==="1"?"idle":"foreground";
+/** 🧭️ Whether the reclaim of one image runs, is queued or is skipped, and why (`reason` is a key of the schema texts): the one rule behind the line of `repo cache status` and the lines of `repo cache gc`. Below the reserve nothing is skipped for being unneeded or recent and a busy host queues the run; above it a busy host skips it; a running compiler limits the run to the online return of freed blocks. Pure.
+ * @see ./🧬️schema/🔣️.json
+ * @see ./🧪️tests/🚪️admission/🟦️.ts */
+export function imageReclaimVerdictV1(input:Readonly<{belowReserve:boolean;due:boolean;tooSoon:boolean;hostFree:boolean;compilersRunning:boolean}>):Readonly<{action:"run"|"queue"|"skip";onlineOnly:boolean;reason:"compilers-running"|"host-busy"|"not-due"|"too-soon"|null}>{
+ if(!input.belowReserve&&!input.due)return{action:"skip",onlineOnly:false,reason:"not-due"};
+ if(!input.belowReserve&&input.tooSoon)return{action:"skip",onlineOnly:false,reason:"too-soon"};
+ if(!input.hostFree)return input.belowReserve?{action:"queue",onlineOnly:input.compilersRunning,reason:input.compilersRunning?"compilers-running":null}:{action:"skip",onlineOnly:false,reason:"host-busy"};
+ return{action:"run",onlineOnly:input.compilersRunning,reason:input.compilersRunning?"compilers-running":null};
+}
 
-/** 🔌️ The size rule, the optional foreground drain under pressure, and the two retirement steps that consume the same wait bound. */
-export type OversizeRetirementPortsV1=Readonly<{
- oversize(partition:string):boolean;
- pressureDrain?(partition:string):number;
- dismantle(partition:string,waitMilliseconds:number):Promise<"busy"|"partial"|string>;
- regrow(partition:string,waitMilliseconds:number):Promise<string>;
-}>;
-
-/** 🪓️ Idle retirement makes one immediate attempt per oversize image. Foreground retirement may wait for a bounded exclusive turn under pressure. @see ../⌨️command/🟦️.ts */
-export async function retireOversizeImagesV1(input:Readonly<{partitions:readonly string[];mode:"idle"|"foreground";ports:OversizeRetirementPortsV1;signal?:AbortSignal}>):Promise<readonly OversizeRetirementV1[]>{
- const out:OversizeRetirementV1[]=[];
- for(const partition of input.partitions){
-  if(!input.ports.oversize(partition))continue;
-  input.signal?.throwIfAborted();
-  try{
-   const wait=input.mode==="idle"?0:input.ports.pressureDrain?.(partition)??0;
-   const dismantled=await input.ports.dismantle(partition,wait);
-   if(dismantled==="busy"||dismantled==="partial"){out.push({partition,result:"kept",message:dismantled});continue;}
-   const outcome=await input.ports.regrow(partition,wait);
-   out.push(outcome==="retired"?{partition,result:"retired"}:{partition,result:"kept",message:outcome});
-  }catch(error){
-   if(input.signal?.aborted)throw error;
-   out.push({partition,result:"refused",message:String((error as Error)?.message??error).slice(0,400)});
-  }
- }
- return Object.freeze(out);
+/** 🗣️ The reason of a verdict in one language (`en` or `de`) or in both. */
+export function imageReclaimReasonTextV1(reason:keyof typeof IDLE_ADMISSION_POLICY_V1.reasons,language:"en"|"de"|"both"):string{
+ const row=IDLE_ADMISSION_POLICY_V1.reasons[reason];return language==="both"?row.en+" / "+row.de:row[language];
 }

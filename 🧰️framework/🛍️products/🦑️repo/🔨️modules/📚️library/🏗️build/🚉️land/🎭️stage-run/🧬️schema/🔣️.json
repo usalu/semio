@@ -13,6 +13,7 @@
         "maximumOverlayCharacters": 64,
         "fallbackLabel": "stage",
         "commands": ["test", "typecheck", "lock", "cargo"],
+        "niceness": 10,
         "realFolders": ["✏️s", ".🧬semio", "🌎️hub"],
         "mirrorSkip": ["node_modules", "target", ".git", "🗑️generated"],
         "patchLiveOmit": [".🧬semio/🦑️repo/⚡️cache", ".🧬semio/🦑️repo/🎫️tickets"]

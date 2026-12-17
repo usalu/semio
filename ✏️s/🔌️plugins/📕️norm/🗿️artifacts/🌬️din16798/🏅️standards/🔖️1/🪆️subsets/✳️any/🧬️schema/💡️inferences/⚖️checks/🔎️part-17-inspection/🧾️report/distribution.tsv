@@ -1,0 +1,10 @@
+case	state	scope	findings	reference	expected
+present	present	supply duct	no defects observed	survey 1	info
+findings	present	extract outlet	blockage observed	survey 2	info
+no-scope	present		clear	survey	unverified
+no-findings	present	supply duct		survey	unverified
+no-reference	present	supply duct	clear		unverified
+absent	absent	no separate exhaust		plan 1	info
+absent-no-reason	absent			plan 1	unverified
+inaccessible	inaccessible	roof exhaust	access restricted	survey 3	unverified
+unknown	unknown				unverified

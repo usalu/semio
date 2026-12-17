@@ -1,0 +1,14 @@
+[
+  {
+    "flavor": "posix",
+    "root": "/Users/alex/repo",
+    "partition": "/Users/alex/repo/.cache/b/d",
+    "replacement": "/Users/alex/repo/.cache/b/relink-dependencies-5/node_modules"
+  },
+  {
+    "flavor": "win32",
+    "root": "C:\\work\\repo",
+    "partition": "C:\\work\\repo\\.cache\\b\\d",
+    "replacement": "C:\\work\\repo\\.cache\\b\\relink-dependencies-5\\node_modules"
+  }
+]

@@ -6,26 +6,26 @@ use std::path::PathBuf;
 use std::process::Command;
 
 fn main() -> std::process::ExitCode {
+    let process: Vec<OsString> = std::env::args_os().collect();
     #[cfg(unix)]
-    {
-        let process: Vec<OsString> = std::env::args_os().collect();
-        if repo_cli::compiler_wrapper(&process) { return repo_cli::run_compiler_wrapper(); }
+    if repo_cli::compiler_wrapper(&process) { return repo_cli::run_compiler_wrapper(); }
+    if let Some(code) = repo_cli::compiler_ingress::try_run(process.get(1).map(OsString::as_os_str)) {
+        return std::process::ExitCode::from(code as u8);
     }
-    let process: Vec<String> = std::env::args_os().skip(1).map(|value| value.to_string_lossy().into_owned()).collect();
-    if let Some(code) = repo_cli::compiler_ingress::try_run(&process) { return std::process::ExitCode::from(code as u8); }
-    repository();
+    repository(process);
     std::process::ExitCode::SUCCESS
 }
 
-fn repository() {
+fn repository(mut original: Vec<OsString>) {
     let profile_mode = profile::initialize();
-    let _generation = finish_installation(repo_cli::installation::hold_running_generation());
+    let executable = finish_installation(std::env::current_exe());
+    let _generation = finish_installation(repo_cli::installation::hold_running_generation(&executable));
     let _dispatch = profile::enter("cli.dispatch",None);
-    let mut original: Vec<OsString> = profile::phase("boot.arguments",None,||std::env::args_os().skip(1).collect());
-    match profile::phase("boot.installation",None,repo_cli::installation::dispatch_installed) {
+    profile::phase("boot.arguments", None, || drop(original.drain(..original.len().min(1))));
+    match profile::phase("boot.installation", None, || repo_cli::installation::dispatch_installed(&executable)) {
         Ok(Some(path)) => {
             profile::discard();
-            if let Some(code) = front(&original) { finish(code); }
+            if let Some(code) = front(&original, executable) { finish(code); }
             finish(handoff(Some(path), &original, None));
         }
         Ok(None) => {}
@@ -68,11 +68,15 @@ fn repository() {
         eprintln!("{}", fault.line());
         finish(4);
     }
-    if arguments.iter().all(|value| value.to_str().is_some()) {
-        if let Some(code) = repo_cli::install_flight(&argv) { finish(code); }
-    }
     let unicode_prefix = arguments.iter().take_while(|value| value.to_str().is_some()).count();
     let unicode = unicode_prefix == arguments.len();
+    if unicode {
+        if let Some(code) = entrypoint::run_native_verify(&argv, gated.as_deref()) { finish(code); }
+    }
+    if let Some(root) = gated.as_ref() { let _ = profile::phase("mesh.ensure",None,|| repo_cli::mesh_ensure::ensure(root)); }
+    if unicode {
+        if let Some(code) = repo_cli::install_flight(&argv) { finish(code); }
+    }
     if unicode && unicode_root {
         if let Some(code) = entrypoint::run_native_build(&argv) {
             finish(code);
@@ -137,11 +141,11 @@ fn repository() {
     finish(code);
 }
 
-fn front(original: &[OsString]) -> Option<i32> {
+fn front(original: &[OsString], executable: PathBuf) -> Option<i32> {
     use semio_framework_repo_mcp_front::launch;
     let client = std::env::var(semio_framework_repo_mcp::PROFILE_ENVIRONMENT).ok();
     let plan = launch::plan(original, std::env::var_os(launch::ACTIVE_ENVIRONMENT).is_some(), client.as_deref())?;
-    let resolve = || repo_cli::installation::dispatch_installed().and_then(|path| path.ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "No active generation / Keine aktive Generation")));
+    let resolve = move || repo_cli::installation::dispatch_installed(&executable).and_then(|path| path.ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "No active generation / Keine aktive Generation")));
     Some(launch::serve(plan, resolve, repo_cli::installation::installation_root()))
 }
 

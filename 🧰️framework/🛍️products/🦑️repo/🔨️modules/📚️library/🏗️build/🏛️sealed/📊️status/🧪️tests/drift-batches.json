@@ -1,0 +1,183 @@
+{
+  "cases": [
+    {
+      "name": "shared paths stay in one stream",
+      "limits": {
+        "trees": 64,
+        "rows": 65536,
+        "bytes": 8388608
+      },
+      "groups": [
+        [
+          "left",
+          "shared"
+        ],
+        [
+          "right",
+          "shared",
+          "unchanged"
+        ]
+      ],
+      "present": [
+        "left",
+        "shared",
+        "right"
+      ],
+      "batches": [
+        2
+      ],
+      "changed": [
+        "left",
+        "right",
+        "shared"
+      ]
+    },
+    {
+      "name": "tree limit separates validated streams",
+      "limits": {
+        "trees": 2,
+        "rows": 12,
+        "bytes": 4096
+      },
+      "groups": [
+        [
+          "a"
+        ],
+        [
+          "b"
+        ],
+        [
+          "c"
+        ]
+      ],
+      "present": [
+        "a",
+        "c"
+      ],
+      "batches": [
+        2,
+        1
+      ],
+      "changed": [
+        "a",
+        "c"
+      ]
+    },
+    {
+      "name": "row limit separates before a new tree",
+      "limits": {
+        "trees": 10,
+        "rows": 3,
+        "bytes": 4096
+      },
+      "groups": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "b",
+          "c"
+        ],
+        [
+          "d"
+        ]
+      ],
+      "present": [
+        "b",
+        "d"
+      ],
+      "batches": [
+        1,
+        2
+      ],
+      "changed": [
+        "b",
+        "d"
+      ]
+    },
+    {
+      "name": "request bytes bound the combined stream",
+      "limits": {
+        "trees": 10,
+        "rows": 512,
+        "bytes": 140
+      },
+      "groups": [
+        [
+          "alpha"
+        ],
+        [
+          "beta"
+        ]
+      ],
+      "present": [
+        "beta"
+      ],
+      "batches": [
+        1,
+        1
+      ],
+      "changed": [
+        "beta"
+      ]
+    },
+    {
+      "name": "oversized individual tree is refused",
+      "limits": {
+        "trees": 2,
+        "rows": 1,
+        "bytes": 4096
+      },
+      "groups": [
+        [
+          "a",
+          "b"
+        ]
+      ],
+      "present": [],
+      "batches": null,
+      "changed": []
+    },
+    {
+      "name": "no receipts produces no worker",
+      "limits": {
+        "trees": 64,
+        "rows": 65536,
+        "bytes": 8388608
+      },
+      "groups": [],
+      "present": [],
+      "batches": [],
+      "changed": []
+    },
+    {
+      "name": "UTF-8 byte limit splits at one byte below the combined request",
+      "limits": {
+        "trees": 64,
+        "rows": 256,
+        "bytes": 148
+      },
+      "groups": [
+        [
+          "é"
+        ],
+        [
+          "ß"
+        ]
+      ],
+      "present": [
+        "ß",
+        "é"
+      ],
+      "batches": [
+        1,
+        1
+      ],
+      "changed": [
+        "ß",
+        "é"
+      ]
+    }
+  ]
+}

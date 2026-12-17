@@ -1,0 +1,107 @@
+[
+  {
+    "key": "before-birth",
+    "stageOutput": false,
+    "stageReady": false,
+    "emissionOutput": false,
+    "emissionReady": false,
+    "completed": false,
+    "constructionBound": false,
+    "expect": [
+      true,
+      false,
+      true,
+      false
+    ]
+  },
+  {
+    "key": "born-awaiting-source-settlement",
+    "stageOutput": true,
+    "stageReady": false,
+    "emissionOutput": false,
+    "emissionReady": false,
+    "completed": false,
+    "constructionBound": true,
+    "expect": [
+      true,
+      false,
+      true,
+      false
+    ]
+  },
+  {
+    "key": "settled-birth-retains-original-binding",
+    "stageOutput": true,
+    "stageReady": true,
+    "emissionOutput": false,
+    "emissionReady": false,
+    "completed": false,
+    "constructionBound": true,
+    "expect": [
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  {
+    "key": "emission-born-awaits-source-settlement",
+    "stageOutput": true,
+    "stageReady": true,
+    "emissionOutput": true,
+    "emissionReady": false,
+    "completed": false,
+    "constructionBound": true,
+    "expect": [
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  {
+    "key": "emission-settled-retains-original-binding",
+    "stageOutput": true,
+    "stageReady": true,
+    "emissionOutput": true,
+    "emissionReady": true,
+    "completed": false,
+    "constructionBound": true,
+    "expect": [
+      false,
+      true,
+      false,
+      true
+    ]
+  },
+  {
+    "key": "emission-moved-to-live-completion",
+    "stageOutput": true,
+    "stageReady": true,
+    "emissionOutput": false,
+    "emissionReady": true,
+    "completed": false,
+    "constructionBound": true,
+    "expect": [
+      false,
+      true,
+      false,
+      true
+    ]
+  },
+  {
+    "key": "completed-original",
+    "stageOutput": true,
+    "stageReady": true,
+    "emissionOutput": false,
+    "emissionReady": true,
+    "completed": true,
+    "constructionBound": true,
+    "expect": [
+      false,
+      true,
+      false,
+      true
+    ]
+  }
+]

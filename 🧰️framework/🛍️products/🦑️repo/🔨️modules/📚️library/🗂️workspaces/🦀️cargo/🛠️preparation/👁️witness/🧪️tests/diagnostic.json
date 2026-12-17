@@ -1,0 +1,23 @@
+[
+  {
+    "name": "changed text",
+    "kind": "text",
+    "operation": "text",
+    "relative": "Cargo.toml",
+    "failure": true
+  },
+  {
+    "name": "appeared manifest",
+    "kind": "manifest",
+    "operation": "list",
+    "relative": "new/Cargo.toml",
+    "failure": true
+  },
+  {
+    "name": "harmless directory",
+    "kind": "empty",
+    "operation": "list",
+    "relative": "",
+    "failure": false
+  }
+]

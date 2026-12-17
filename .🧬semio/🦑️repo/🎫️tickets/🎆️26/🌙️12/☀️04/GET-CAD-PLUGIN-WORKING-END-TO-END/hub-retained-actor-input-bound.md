@@ -1,0 +1,13 @@
+# Retained CAD actor input bound
+
+Read-only look-ahead for snapshot 652f2d4e98da. materialized-bundle/🟦️.ts:267–270 passes the full staged component to retained.withActor when the CAD descriptor supplies an open target. The retained actor owner 🌎️hub/🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/📸️retained-actor/🟦️.ts:35–38 rejects a component larger than 67108864 bytes. browser-bundle/📜️script.ts:465 separately applies DOCUMENT_BROWSER_ACTOR_MAX_BYTES to its component input. This 64 MiB actor-output limit is distinct from the 1 GiB shipped/document-component limit used for the preceding load.
+
+The observed prior genuine release model from snapshot 6749 is 308292427 bytes, so it would be refused by both actor input checks after the canonical open-target gate. Snapshot 652f2d4e98da has no published component model yet; its actual size is unobserved, so its future refusal is conditional, not a reported runtime failure.
+
+Corrective work must be schema-first and treat the input component and generated actor as distinct bounded resources, also auditing the owned binary input transfer, worker limits and memory/cancellation grants. Increasing the actor output cap or the single outer guard alone is insufficient. A neutral small-limit boundary fixture can test component versus actor policy without allocating hundreds of MiB, with real producer evidence kept for the actual run.
+
+The worker stdin loop in browser-bundle/📜️script.ts:893–895 applies the same actor bound to both build component input and verification JSON. The raw Uint8Array is passed directly to runOwnedCommand; the separate 16 MiB framed command-channel schema does not apply. Both Bun spawn and the worker buffer/copy the component; resource usage is material. Auxiliary captured source travels on a separate channel, not environment.
+
+Codegen capture :498–507 receives one maximum for compiler and component; :523–525 caps raw generated JS plus wasm cores at 64 MiB. The factory has an independent 128 MiB raw-core total cap and DEFLATE-compresses and base64-embeds every JCO output core in the actor; final output remains capped at 64 MiB. Compression means the original 308 MB component does not alone prove final actor overflow. Base64 expansion is 4×ceil(compressed bytes/3), plus JavaScript/table overhead. Determine raw cores and compressed size from real JCO before selecting a minimally sufficient separate raw-core bound.
+
+Existing test anchors include browser-bundle/🧪️tests/🧫️fixtures/🧊️component-factory/🔣️.json, source-guards/🟦️.ts and actor-import/🟦️.ts; retained-actor/🧪️tests/🟦️.test.ts covers forged authority, not large input.

@@ -1,0 +1,19 @@
+{
+ "rule": "storage.image-below-need (existing id, extended data)",
+ "formula": {
+  "shortBytes": "max(0, needBytes - (imageBytes - imageTrailerBytes + imageUnitBytes))",
+  "hostBytesNeeded": "max(0, needBytes + initialBytes - imageBytes)  (grow admission: sparse_admission_bytes(target) - current, initialBytes 67108864)",
+  "hostShort": "hostFreeBytes < hostBytesNeeded"
+ },
+ "cases": [
+  {"name": "rust image born 16 GiB against a 24 GiB need, host has 10 GiB free", "state": "mounted", "imageBytes": 17179869184, "needBytes": 25769803776, "hostFreeBytes": 10737418240, "expect": {"finding": "storage.image-below-need", "severity": "error", "data": {"shortBytes": 8589934592, "hostBytesNeeded": 8657043456, "hostShort": false}}},
+  {"name": "same image, host has 4 GiB free: the finding says the host is short too", "state": "mounted", "imageBytes": 17179869184, "needBytes": 25769803776, "hostFreeBytes": 4294967296, "expect": {"finding": "storage.image-below-need", "severity": "error", "data": {"shortBytes": 8589934592, "hostBytesNeeded": 8657043456, "hostShort": true}}},
+  {"name": "detached image is judged by its backing file, not skipped", "state": "detached", "imageBytes": 17179869184, "needBytes": 25769803776, "hostFreeBytes": 10737418240, "expect": {"finding": "storage.image-below-need", "severity": "error", "data": {"shortBytes": 8589934592, "hostBytesNeeded": 8657043456, "hostShort": false}}},
+  {"name": "image equal to the need is silent", "state": "mounted", "imageBytes": 25769803776, "needBytes": 25769803776, "hostFreeBytes": 1, "expect": {"finding": null}},
+  {"name": "no declared need (null) is itself a finding input error, never silence", "state": "mounted", "imageBytes": 17179869184, "needBytes": null, "hostFreeBytes": 1, "expect": {"finding": "storage.image-need-unknown", "severity": "error"}}
+ ],
+ "texts": {
+  "detail.en": "The image holds {imageBytes} bytes, the minimum of this platform is {needBytes}. It is {shortBytes} bytes short. Growing it needs {hostBytesNeeded} free host bytes; the host has {hostFreeBytes}. Run `repo doctor --repair` or regrow the image before building.",
+  "detail.de": "Das Image fasst {imageBytes} Bytes, das Minimum dieser Plattform ist {needBytes}. Es fehlen {shortBytes} Bytes. Zum Vergrößern braucht der Host {hostBytesNeeded} freie Bytes; frei sind {hostFreeBytes}. Vor dem Bauen `repo doctor --repair` ausführen oder das Image vergrößern."
+ }
+}

@@ -1,0 +1,106 @@
+[
+  [
+    "unrelated tool removed",
+    "remove-other",
+    "rustc",
+    [
+      "--print=sysroot"
+    ],
+    true
+  ],
+  [
+    "tool order changed",
+    "reverse",
+    "rustc",
+    [
+      "-vV"
+    ],
+    true
+  ],
+  [
+    "unrelated tool environment changed",
+    "other-environment",
+    "rustup",
+    [
+      "which",
+      "rustc"
+    ],
+    true
+  ],
+  [
+    "selected launch environment changed",
+    "owner-environment",
+    "rustc",
+    [
+      "--print=sysroot"
+    ],
+    false
+  ],
+  [
+    "shared launch environment changed",
+    "global-environment",
+    "rustc",
+    [
+      "--print=sysroot"
+    ],
+    false
+  ],
+  [
+    "selected capacity changed",
+    "owner-capacity",
+    "rustc",
+    [
+      "--print=sysroot"
+    ],
+    false
+  ],
+  [
+    "unrelated change plus extra operand",
+    "reverse",
+    "rustc",
+    [
+      "--print=sysroot",
+      "source.rs"
+    ],
+    false
+  ],
+  [
+    "unrelated change plus delegated rustup run",
+    "reverse",
+    "rustup",
+    [
+      "run",
+      "nightly",
+      "rustc",
+      "--print=sysroot"
+    ],
+    false
+  ],
+  [
+    "unrelated change plus nonquery rustc output",
+    "reverse",
+    "rustc",
+    [
+      "--print=link-args"
+    ],
+    false
+  ],
+  [
+    "selected alias ownership changed",
+    "owner-id",
+    "rustc",
+    [
+      "--print=sysroot"
+    ],
+    false
+  ],
+  [
+    "global command ownership invalid",
+    "duplicate",
+    "rustc",
+    [
+      "--print=sysroot"
+    ],
+    false
+  ]
+]

@@ -1,0 +1,45 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🛬️ingress/📄️blob-page/📥️session/🦀️.rs
+@@ -0,0 +1,33 @@
++//! 📥️ One paid, page-bounded original media owner for folder blob requests.
++use super::{BlobPageLoan,BlobPageVerifier};
++use semio_framework_value::{ByteReadSource,RetainedAllocationEffect,RetainedCloneProgress,ValueError,ValueRefusalKind,paged::PagedBytes};
++use semio_framework_value_persistent::list::{PagedListReservationFailure,PagedListReservationOutcome};
++use std::mem::size_of;
++fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"invalid blob page ingress frontier")}
++/// 🔐️ The original page owner is visible only after authentication, and retires through the standard owner.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct VerifiedOwnedBlobPage{loan:BlobPageLoan,bytes:PagedBytes<{isize::MAX as usize}>,next:[u8;32]}
++impl VerifiedOwnedBlobPage{pub fn loan(&self)->BlobPageLoan{self.loan}pub fn bytes(&self)->&PagedBytes<{isize::MAX as usize}>{&self.bytes}pub fn next(&self)->[u8;32]{self.next}}
++/// 📦️ A session retains at most one incoming encoded page and authenticates before handoff.
++pub struct BlobPageIngress{loan:BlobPageLoan,total:usize,bytes:PagedBytes<{isize::MAX as usize}>,verifier:BlobPageVerifier,next:Option<[u8;32]>,cancelled:bool,taken:bool}
++impl BlobPageIngress{
++ pub fn new(loan:BlobPageLoan)->Result<Self,ValueError>{let verifier=BlobPageVerifier::new(loan)?;let total=56+(loan.size-u64::from(loan.index)*65480).min(65480)as usize;Ok(Self{loan,total,bytes:Default::default(),verifier,next:None,cancelled:false,taken:false})}
++ pub fn accepted(&self)->usize{self.bytes.len()}pub fn ready(&self)->bool{self.next.is_some()&&!self.cancelled&&!self.taken}
++ pub fn cancel(&mut self){self.cancelled=true;self.verifier.cancel()}
++ /// 📬️ Accepts only the next original 4 KiB window under its paid physical page authority.
++ pub fn push(&mut self,offset:usize,input:&[u8],effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{
++  if self.cancelled||self.taken||self.next.is_some()||offset!=self.bytes.len()||input.len()>4096||input.len()>self.total-self.bytes.len(){return Err(invalid())}if input.is_empty(){return Ok(Default::default())}
++  let list=self.bytes.retained_bytes_mut();if !list.has_reserved_slot(){return match list.reserve_capacity_one_funded(self.total,effect).result{Ok(PagedListReservationOutcome::Ready(progress))=>Ok(progress),Ok(PagedListReservationOutcome::Denied)=>Ok(Default::default()),Err(PagedListReservationFailure::Work(error))=>Err(error),Err(PagedListReservationFailure::Allocation{error,..})=>Err(ValueError::from(error.refusal()).with_retained_progress(RetainedCloneProgress{copied_items:usize::from(error.allocated_bytes!=0),retained_capacity_bytes:error.allocated_bytes,..Default::default()}))}}
++  let demand=list.push_reserved_source_demand().map_err(ValueError::from)?;let work_each=list.push_reserved_source_work_demand().map_err(ValueError::from)?+1;let grant=effect.grant();let available=grant.maximum_copy_bytes.saturating_sub(size_of::<usize>())/demand.copy_bytes.max(1);let work=usize::try_from(effect.remaining_work_units()?/work_each).unwrap_or(usize::MAX);let count=input.len().min(list.capacity()-list.len()).min(available).min(work);
++  if count==0||grant.maximum_items==0||grant.maximum_depth<demand.depth{return Ok(Default::default())}let copy=demand.copy_bytes*count+size_of::<usize>();if !effect.performed(work_each*count as u64)?{return Ok(Default::default())}for(index,&byte)in input[..count].iter().enumerate(){list.push_reserved(byte).map_err(|_|ValueError::invariant("blob page reserved slot disappeared").with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes*index+size_of::<usize>(),..Default::default()}))?}Ok(RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})
++ }
++ /// 🔁️ Authenticates a repeated acknowledged prefix without writing it a second time.
++ pub fn replay(&self,offset:usize,input:&[u8],effect:&mut RetainedAllocationEffect<'_>)->Result<Option<(usize,RetainedCloneProgress)>,ValueError>{if self.cancelled||self.taken||offset>=self.bytes.len()||input.is_empty()||input.len()>4096{return Err(invalid())}let count=input.len().min(self.bytes.len()-offset);let g=effect.grant();if g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<count||effect.remaining_work_units()?<count as u64{return Ok(None)}let mut scratch=[0;4096];if !effect.performed(count as u64)?{return Ok(None)}let read=self.bytes.read_bytes(offset,&mut scratch[..count]);let p=RetainedCloneProgress{copied_items:1,copied_bytes:read,..Default::default()};if read!=count||scratch[..count]!=input[..count]{return Err(invalid().with_retained_progress(p))}Ok(Some((offset+count,p)))}
++ /// 🔏️ Verifies the complete page in bounded original-effect turns.
++ pub fn verify(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{if self.cancelled||self.taken||self.next.is_some()||self.bytes.len()!=self.total{return Err(invalid())}let grant=effect.grant();let overhead=size_of::<Option<[u8;32]>>();if grant.maximum_copy_bytes<overhead{return Ok(Default::default())}let child=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-overhead,..grant};match self.verifier.step(&self.bytes,&mut effect.nested(child)){Ok((mut progress,page))=>{if let Some(page)=page{self.next=Some(page.next());progress.copied_bytes+=overhead}Ok(progress)},Err(error)=>{self.cancelled=true;Err(error)}}}
++ /// 🤝️ Transfers exactly the authenticated owner after original handoff authority.
++ pub fn take(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<(VerifiedOwnedBlobPage,RetainedCloneProgress)>,ValueError>{let Some(next)=self.next else{return Ok(None)};if self.cancelled||self.taken{return Err(invalid())}let copy=size_of::<VerifiedOwnedBlobPage>()+size_of::<PagedBytes<{isize::MAX as usize}>>();let g=effect.grant();if g.maximum_items==0||g.maximum_copy_bytes<copy||g.maximum_depth==0||effect.remaining_work_units()?==0{return Ok(None)}if !effect.performed(1)?{return Ok(None)}let page=VerifiedOwnedBlobPage{loan:self.loan,bytes:std::mem::take(&mut self.bytes),next};self.taken=true;Ok(Some((page,RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})))}
++ /// ♻️ Returns refused or cancelled physical pages to the original retirement owner.
++ pub fn take_unverified(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<(PagedBytes<{isize::MAX as usize}>,RetainedCloneProgress)>,ValueError>{if !self.cancelled||self.taken{return Ok(None)}let copy=2*size_of::<PagedBytes<{isize::MAX as usize}>>();let g=effect.grant();if g.maximum_items==0||g.maximum_copy_bytes<copy||g.maximum_depth==0||effect.remaining_work_units()?==0{return Ok(None)}if !effect.performed(1)?{return Ok(None)}self.taken=true;Ok(Some((std::mem::take(&mut self.bytes),RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})))}
++}
++impl Drop for BlobPageIngress{fn drop(&mut self){assert!(std::thread::panicking()||self.bytes.retained_bytes().terminal_is_empty(),"blob page ingress requires paid handoff or retirement")}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🛬️ingress/📄️blob-page/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🛬️ingress/📄️blob-page/🦀️.rs
+@@ -29,3 +29,6 @@
+   self.ready=true;Ok((progress,Some(VerifiedBlobPage{loan:self.loan,source,payload_offset:HEADER,payload_len:length,next})))
+  }
+ }
++
++#[path = "📥️session/🦀️.rs"]
++pub mod session;

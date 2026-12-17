@@ -1,0 +1,25 @@
+[
+  {
+    "name": "compiler output split across chunks",
+    "chunks": [
+      "   Compil",
+      "ing unit\n"
+    ],
+    "progress": 1
+  },
+  {
+    "name": "fragmented heartbeat is not work",
+    "chunks": [
+      "[repo] still work",
+      "ing after 12 s\n"
+    ],
+    "progress": 0
+  },
+  {
+    "name": "mixed heartbeat and compiler line",
+    "chunks": [
+      "[x] still running after 12 s\n   Compiling unit\n"
+    ],
+    "progress": 1
+  }
+]

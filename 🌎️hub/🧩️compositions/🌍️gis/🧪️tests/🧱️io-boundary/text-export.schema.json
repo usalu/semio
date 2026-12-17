@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rows"
+  ],
+  "properties": {
+    "rows": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "owner",
+          "domain",
+          "kind",
+          "standard",
+          "definition"
+        ],
+        "properties": {
+          "name": {
+            "enum": [
+              "map",
+              "terrain"
+            ]
+          },
+          "owner": {
+            "type": "string"
+          },
+          "domain": {
+            "enum": [
+              "GISMAP",
+              "GISTERRAIN"
+            ]
+          },
+          "kind": {
+            "const": "s.stdio.txt"
+          },
+          "standard": {
+            "const": "utf-8"
+          },
+          "definition": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

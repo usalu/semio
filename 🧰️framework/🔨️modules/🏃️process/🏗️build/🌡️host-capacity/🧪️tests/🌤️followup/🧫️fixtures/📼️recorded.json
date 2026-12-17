@@ -322,9 +322,6 @@
   "files": {
    "ceilingBasisPoints": 8000
   },
-  "attaches": {
-   "maximum": 32
-  },
   "wait": {
    "pollMilliseconds": 1000,
    "progressMilliseconds": 5000,

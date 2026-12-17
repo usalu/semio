@@ -1,0 +1,96 @@
+[
+  {
+    "sheet": "rId1",
+    "ordinal": 0,
+    "ids": [
+      "rId1!B2"
+    ],
+    "anchor": "Original",
+    "want": [
+      1,
+      2,
+      0,
+      "Original"
+    ]
+  },
+  {
+    "sheet": "rId2",
+    "ordinal": 1,
+    "ids": [
+      "rId2!D8",
+      "rId2!b2",
+      "rId1!A1",
+      "bad"
+    ],
+    "anchor": "BottomRight",
+    "want": [
+      1,
+      2,
+      1,
+      "BottomRight"
+    ]
+  },
+  {
+    "sheet": "rId1",
+    "ordinal": 0,
+    "ids": [
+      "rId1!A1",
+      "rId1!XFD1048576"
+    ],
+    "anchor": "Middle",
+    "want": [
+      0,
+      1,
+      0,
+      "TopLeft"
+    ]
+  },
+  {
+    "sheet": "sheet!x",
+    "ordinal": 3,
+    "ids": [
+      "sheet!x!c03",
+      "sheet!x!C4"
+    ],
+    "anchor": "Original",
+    "want": [
+      2,
+      3,
+      3,
+      "Original"
+    ]
+  },
+  {
+    "sheet": "rId1",
+    "ordinal": 2,
+    "ids": [
+      "rId1!A0",
+      "rId1!XFE2",
+      "rId1!A2z"
+    ],
+    "anchor": "Original",
+    "want": [
+      0,
+      1,
+      2,
+      "TopLeft"
+    ]
+  },
+  {
+    "sheet": "rId1",
+    "ordinal": 0,
+    "ids": [],
+    "anchor": "Centroid",
+    "explicit": [
+      3,
+      7,
+      0
+    ],
+    "want": [
+      3,
+      7,
+      0,
+      "Centroid"
+    ]
+  }
+]

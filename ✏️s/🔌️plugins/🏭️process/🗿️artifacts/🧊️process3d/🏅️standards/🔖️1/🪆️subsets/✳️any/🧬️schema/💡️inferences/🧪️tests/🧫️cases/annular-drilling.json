@@ -1,0 +1,38 @@
+{
+  "stock": {
+    "width": 0.3,
+    "depth": 0.2,
+    "height": 0.04
+  },
+  "tool": {
+    "outerRadius": 0.017,
+    "wallThickness": 0.002,
+    "strokeDepth": 0.05,
+    "entry": [
+      0,
+      0,
+      0.02
+    ]
+  },
+  "expected": {
+    "innerRadius": 0.015000000000000001,
+    "coreVolume": 0.000028274333882308148,
+    "removedVolume": 0.000008042477193189869,
+    "outerVolume": 0.0023636831889245016
+  },
+  "materials": [
+    "mildSteel",
+    "concrete"
+  ],
+  "invalid": [
+    "blindStroke",
+    "nonPositiveWall",
+    "wallAtLeastRadius",
+    "offEdge",
+    "tiltedAxis",
+    "wrongMaterial",
+    "magneticHoldBelow6mm",
+    "wallAtKernelTolerance",
+    "edgeAtKernelTolerance"
+  ]
+}

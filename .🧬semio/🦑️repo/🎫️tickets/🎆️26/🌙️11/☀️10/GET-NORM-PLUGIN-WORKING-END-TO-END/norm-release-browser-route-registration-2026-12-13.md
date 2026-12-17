@@ -1,0 +1,9 @@
+# Norm release browser route registration
+
+The full Norm browser-routes entry imports its authored all-family checks, including bilingual DIN 16798 pressure, wind and steady-airflow interactions. It was not included in the `@semio-tech/norm-js:test` package plan, and the separate Norm `browser-acceptance` target exercises the EN 1993 two-human journey instead.
+
+`repo run @semio-tech/semio-tech-play:test-release-norm-routes --configuration=release` now leases and verifies the exact published Play page cohort, serves it with the existing release service and origin map, and runs the complete Norm browser-routes entry. `NORM_ROUTE_IDS=din16798` narrows the run when desired. It keeps the browser dependency and never starts a substitute development site. Release artifact verification and service teardown use the same primitives as Play `test-release`. The target remains separate from normal source tests.
+
+Registration red/green: `20261213T052213399Z-26653-5eg1h2` / `20261213T052240063Z-27139-znux2q`; complete package-plan checks 3/3 (`20261213T052251500Z-27328-lqpmwj`); independent project plan assertion (`20261213T052323984Z-27808-jnozpj`); DIN 16798 authored-control and trace static gate (`20261213T051822716Z-22721-6f513d`). The live repo project query `20261213T052309776Z-27659-0jdc1k` could not read a sealed graph because no serving generation was published. Direct Play module import `20261213T052256172Z-27413-fhvlnb` exposed a missing framework export; after the framework owner repaired the dependency cohort, import passed `20261213T053915533Z-43706-wqjli6`. No hosted browser execution or release artifact verification is claimed without a published serving graph and release cohort.
+
+The gate checks the Original native caller authority before acquiring the cohort and rejects any mode other than `release`; prototype is not a release receipt. Neutral mode cases agree with AJV and the package plan test (`20261213T053856181Z-43388-2uvczv`).

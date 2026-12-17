@@ -1,0 +1,154 @@
+{
+  "holds": [
+    {
+      "name": "a dev server holds 1500 MB: it never counts as freeing soon",
+      "floor": 3276,
+      "drain": 11108,
+      "soon": 9608,
+      "held": 1500,
+      "holders": [
+        {
+          "label": "dev server",
+          "jobs": 1,
+          "megabytes": 1500
+        }
+      ],
+      "blocked": true
+    },
+    {
+      "name": "without any service everything frees",
+      "floor": 3276,
+      "drain": 11108,
+      "soon": 11108,
+      "held": 0,
+      "holders": [],
+      "blocked": false
+    },
+    {
+      "name": "serve and daemon runs count like an interactive service, a short command beside them frees",
+      "floor": 3276,
+      "drain": 12108,
+      "soon": 10408,
+      "held": 2000,
+      "holders": [
+        {
+          "label": "graph daemon",
+          "jobs": 1,
+          "megabytes": 1200
+        },
+        {
+          "label": "serve serve-",
+          "jobs": 1,
+          "megabytes": 800
+        }
+      ],
+      "blocked": false
+    },
+    {
+      "name": "a service that booked more than it holds still charges its whole booking to the budget",
+      "floor": 3276,
+      "drain": 4108,
+      "soon": 4008,
+      "held": 4000,
+      "holders": [
+        {
+          "label": "dev server",
+          "jobs": 1,
+          "megabytes": 4000
+        }
+      ],
+      "blocked": true
+    },
+    {
+      "name": "lent and nested grants are not ours to count",
+      "floor": 3276,
+      "drain": 8108,
+      "soon": 8108,
+      "held": 0,
+      "holders": [],
+      "blocked": false
+    }
+  ],
+  "scenarios": {
+    "incident": {
+      "legacy": {
+        "admittedAtSecond": null,
+        "refusedAtSecond": 28805,
+        "rule": "unreachable"
+      },
+      "bounded": {
+        "admittedAtSecond": null,
+        "refusedAtSecond": 1800,
+        "rule": "service-held",
+        "holders": [
+          {
+            "label": "dev server",
+            "jobs": 1,
+            "megabytes": 1500
+          }
+        ],
+        "soon": 1608,
+        "held": 1500,
+        "spentMilliseconds": 1800000
+      }
+    },
+    "services-stop": {
+      "legacy": {
+        "admittedAtSecond": 1000,
+        "refusedAtSecond": null,
+        "rule": null
+      },
+      "bounded": {
+        "admittedAtSecond": 1000,
+        "refusedAtSecond": null,
+        "rule": null
+      }
+    },
+    "short-runs-churn": {
+      "legacy": {
+        "admittedAtSecond": 300,
+        "refusedAtSecond": null,
+        "rule": null
+      },
+      "bounded": {
+        "admittedAtSecond": 300,
+        "refusedAtSecond": null,
+        "rule": null
+      }
+    },
+    "fast-refusal-kept": {
+      "legacy": {
+        "admittedAtSecond": null,
+        "refusedAtSecond": 15,
+        "rule": "unreachable"
+      },
+      "bounded": {
+        "admittedAtSecond": null,
+        "refusedAtSecond": 15,
+        "rule": "unreachable"
+      }
+    },
+    "service-stops-then-returns": {
+      "legacy": {
+        "admittedAtSecond": null,
+        "refusedAtSecond": null,
+        "rule": null
+      },
+      "bounded": {
+        "admittedAtSecond": null,
+        "refusedAtSecond": 2400,
+        "rule": "service-held",
+        "holders": [
+          {
+            "label": "dev server",
+            "jobs": 1,
+            "megabytes": 1500
+          }
+        ],
+        "soon": 1608,
+        "held": 1500,
+        "spentMilliseconds": 1800000
+      }
+    }
+  }
+}

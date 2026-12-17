@@ -1,0 +1,55 @@
+{
+  "contract": "semio.claimed-download-reserved-close/v1",
+  "cases": [
+    {
+      "stage": "before",
+      "pages": 1,
+      "release": 0,
+      "held": 100
+    },
+    {
+      "stage": "denied",
+      "pages": 1,
+      "release": 0,
+      "held": 100
+    },
+    {
+      "stage": "observed",
+      "pages": 0,
+      "release": 8,
+      "held": 92
+    },
+    {
+      "stage": "settled",
+      "pages": 0,
+      "release": 8,
+      "held": 0
+    }
+  ],
+  "pageCustody": [
+    {
+      "state": "queued",
+      "queue": 1,
+      "resident": 0,
+      "retired": 0
+    },
+    {
+      "state": "denied",
+      "queue": 1,
+      "resident": 0,
+      "retired": 0
+    },
+    {
+      "state": "resident",
+      "queue": 0,
+      "resident": 1,
+      "retired": 0
+    },
+    {
+      "state": "retired",
+      "queue": 0,
+      "resident": 0,
+      "retired": 1
+    }
+  ]
+}

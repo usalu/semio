@@ -1,6 +1,8 @@
 //! 🛡️ Viewer actions and transaction outcomes: the transaction prepare outcome, the ephemeral snapshot and the reserved viewer and time-travel action ids. See [`super`].
 
-use super::*;
+use semio_framework::{Fault, REVERT_TO_COMMAND_ACTION_ID};
+use semio_framework::history_edit::HISTORY_EDIT_ACTION_IDS;
+use semio_os_kernel as protocol;
 
 /// 🔀️ `PluginApp::transaction_prepare`'s result: `foreign` is this member's own recursively
 /// discovered foreign steps (contract §5.4 — empty when its prepared ops touch no other

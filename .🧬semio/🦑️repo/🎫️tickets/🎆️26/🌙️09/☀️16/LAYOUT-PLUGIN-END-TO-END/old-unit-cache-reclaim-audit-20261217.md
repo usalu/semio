@@ -1,0 +1,7 @@
+# Old unit-cache reclamation audit
+
+The native area accepts an explicit unit-cache root: repo cache gc --area=cargo-unit-hashes --store=/Users/ueli/Documents/semio/.cache/b/r/m/u --dry-run --bytes --reclaim=<bytes>. This is a source-derived command shape, not an executed dry run. The parser selects the sole Cargo area and the native collector derives its Cargo store from the named root's parent. Its configured unit bases do not explicitly name the nested vl path.
+
+The selected area is not restricted to cached unit objects: its collection stages include compiler temporaries, stale Cargo hashes, idle lanes, budget eviction, component runs and stale targets. The native single-flight apply also retires stale entry indexes, prunes missing entries and spill files, and can reclaim candidates through the host CAS store. The native lane path checks held lane markers, restart holds, compiler and per-unit locks; retirement checks live pins and describes shared CAS protection for pins, leases, holders and recent access. The old root's exact active-reader inventory and the host CAS's complete visibility of references from the nested private cache were not established. Therefore neither the broad area command nor the wrapper gc is proven to reclaim strictly old-root unused objects while leaving all nested active objects untouched.
+
+No command was executed, no heavy scan was made, and no data or process was changed.

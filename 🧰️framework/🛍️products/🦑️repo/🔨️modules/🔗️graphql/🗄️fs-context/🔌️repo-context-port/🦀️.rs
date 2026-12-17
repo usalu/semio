@@ -146,11 +146,13 @@ impl RepoContext for FsRepoContext {
             None if self.may_read() => self.tickets(None, None, None, None)?,
             None => return Err(ContextError::new("request cancelled")),
         };
+        let prefix = emoji_text(entity("ticket"));
         Ok(tickets
             .into_iter()
+            .filter(|ticket| !ticket.interactions.is_empty())
             .flat_map(|ticket| {
-                let id = emoji_text(entity("ticket")) + &flat(&ticket.slug);
-                let goal = ticket.goal.clone();
+                let id = format!("{prefix}{}", flat(&ticket.slug));
+                let goal = ticket.goal;
                 ticket.interactions.into_iter().map(move |interaction| InteractionResource { interaction, source_kind: "ticket".to_string(), source_id: id.clone(), goal_id: goal.clone(), ticket_id: id.clone() })
             })
             .collect())

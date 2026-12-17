@@ -160,6 +160,45 @@ func recordingHost(t *testing.T, values map[string]string) (Host, *recorded) {
 	}, log
 }
 
+type seeded struct {
+	host Host
+	log  *recorded
+	root string
+	exe  string
+}
+
+// 🌱️ Seeds a recording host with the registry's pinned runtime when requested.
+func seededHost(t *testing.T, env map[string]string, provisioned bool) seeded {
+	t.Helper()
+	root, cache := testRoot(t), launcherSandbox(t)
+	if env == nil {
+		env = make(map[string]string)
+	}
+	env["SEMIO_RUNTIME_CACHE"] = cache
+	env["SEMIO_WORKSPACE_ROOT"] = root
+	host, log := recordingHost(t, env)
+	runtime := loadRegistry(t).Runtimes["bun"]
+	distribution, ok := runtime.Distribution("linux", "x64", false)
+	if !ok {
+		t.Fatal("Bun's Linux x64 distribution is missing")
+	}
+	directory := filepath.Join(cache, "bun", distribution.Sha256)
+	executable := filepath.Join(directory, runtime.ExecutableName())
+	if provisioned {
+		if err := os.MkdirAll(directory, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(executable, []byte("x"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		receipt := []byte(`{"archive":"` + distribution.Sha256 + `"}`)
+		if err := os.WriteFile(filepath.Join(directory, receiptName), receipt, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return seeded{host: host, log: log, root: root, exe: executable}
+}
+
 const syntheticVersion = "9.9.9"
 
 func syntheticRuntime(version string) string {

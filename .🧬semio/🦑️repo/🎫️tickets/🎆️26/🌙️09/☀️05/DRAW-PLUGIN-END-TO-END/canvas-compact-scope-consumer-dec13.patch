@@ -1,0 +1,89 @@
+--- guarded/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs
++++ guarded/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs
+@@ -354,10 +354,10 @@
+ /// 🧭 Retains a private Canvas plan and advances one operation per call.
+ pub struct CanvasGroupPainter {
+     layers: Vec<CanvasLayer>,
+-    ops: Vec<semio_renderer_wgpu_scene_state::CanvasScopeOp>,
++    ops: crate::compact_scope_buffer::CanvasCompactScopeBuffer,
+     sources: Vec<(String, String)>,
+     requests: Option<CanvasRasterRequests>,
+-    stack: Vec<(usize, semio_ui_draw_contract::GroupMark)>,
++    stack: crate::compact_scope_stack::CanvasCompactScopeStack,
+     order: Option<CanvasPaintOrder>,
+     viewport: Viewport,
+     inner: Rect,
+@@ -379,15 +379,14 @@
+     }
+ 
+     /// 📦 Takes prevalidated, privately owned inputs and an already computed viewport.
+-    pub fn new(layers: Vec<CanvasLayer>, ops: Vec<semio_renderer_wgpu_scene_state::CanvasScopeOp>, sources: Vec<(String, String)>, requests: CanvasRasterRequests, viewport: Viewport, inner: Rect, item_limit: usize, byte_limit: usize, overlay: bool, checkerboard: bool, empty: bool) -> Result<Self, CanvasCandidatePaintError> {
+-        let mut stack = Vec::new();
+-        stack.try_reserve_exact(semio_ui_draw_contract::GROUP_ALPHA_DEPTH).map_err(|_| CanvasCandidatePaintError::Allocation)?;
+-        Ok(Self { layers, ops, sources, requests: Some(requests), stack, order: None, viewport, inner, item_limit, byte_limit, index: 0, serial: 0, phase: 0, overlay, checkerboard, empty })
++    pub fn new(layers: Vec<CanvasLayer>, ops: crate::compact_scope_buffer::CanvasCompactScopeBuffer, sources: Vec<(String, String)>, requests: CanvasRasterRequests, viewport: Viewport, inner: Rect, item_limit: usize, byte_limit: usize, overlay: bool, checkerboard: bool, empty: bool) -> Result<Self, CanvasCandidatePaintError> {
++        Ok(Self { layers, ops, sources, requests: Some(requests), stack: crate::compact_scope_stack::CanvasCompactScopeStack::default(), order: None, viewport, inner, item_limit, byte_limit, index: 0, serial: 0, phase: 0, overlay, checkerboard, empty })
+     }
+ 
+     /// 🧩 Paints one plan operation into a caller-owned unpublished candidate.
+     pub fn step(&mut self, scene: &UiComponentSceneNode, ctx: &mut FrameworkWidgetContext<'_>) -> Result<bool, CanvasCandidatePaintError> {
+-        use semio_renderer_wgpu_scene_state::{CanvasScopeIdentity, CanvasScopeOp};
++        use crate::indexed_scope_planner::CanvasCompactScopeOp;
++        if !self.ops.matches_input(&self.layers) { return Err(CanvasCandidatePaintError::InvalidPlan); }
+         let inner = self.inner;
+         let viewport = &self.viewport;
+         let theme = ctx.theme;
+@@ -409,29 +408,39 @@
+                 order.quad(ctx.draw);
+                 draw_text(ctx, CANVAS_2D_EMPTY_LABEL, inner.x + inner.w * 0.5 - 36.0, inner.y + inner.h * 0.5, theme.font_size_small, theme.text_muted);
+             }
+-            semio_renderer_wgpu_canvas2d_host::paint(scene, inner, (f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom)), ctx.theme, ctx.draw);
++            semio_renderer_wgpu_canvas2d_host::paint(scene, &self.layers, inner, (f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom)), ctx.theme, ctx.draw);
+             order.close(ctx.draw);
+             if self.overlay { ctx.draw.end_overlay_route(); }
+             ctx.draw.finish_retained_output().map_err(CanvasCandidatePaintError::Output)?;
+             self.phase = 2;
+             return Ok(true);
+         }
+-        match &self.ops[self.index] {
+-            CanvasScopeOp::Begin(scope) => {
+-                if self.stack.len() == semio_ui_draw_contract::GROUP_ALPHA_DEPTH { return Err(CanvasCandidatePaintError::InvalidPlan); }
++        let operation = self.ops.get(self.index).ok_or(CanvasCandidatePaintError::InvalidPlan)?;
++        match operation {
++            op @ (CanvasCompactScopeOp::BeginGroup(_) | CanvasCompactScopeOp::BeginLayer(_)) => {
++                if !self.stack.can_begin() { return Err(CanvasCandidatePaintError::InvalidPlan); }
++                let (opacity, mode) = match op {
++                    CanvasCompactScopeOp::BeginGroup(reference) => {
++                        let group = self.layers.get(reference.layer).and_then(|layer| layer.groups.get(reference.depth)).ok_or(CanvasCandidatePaintError::InvalidPlan)?;
++                        (group.opacity, group.blend_mode.as_str())
++                    }
++                    CanvasCompactScopeOp::BeginLayer(index) => {
++                        let layer = self.layers.get(index).ok_or(CanvasCandidatePaintError::InvalidPlan)?;
++                        (layer.opacity.unwrap_or(1.0), layer.blend_mode.as_deref().unwrap_or("normal"))
++                    }
++                    _ => return Err(CanvasCandidatePaintError::InvalidPlan),
++                };
+                 self.serial = self.serial.checked_add(1).ok_or(CanvasCandidatePaintError::InvalidPlan)?;
+-                let blend = canvas_group_blend(&scope.blend_mode).ok_or(CanvasCandidatePaintError::InvalidPlan)?;
+-                let mark = ctx.draw.begin_group(inner, scope.opacity, blend, true, self.serial).map_err(CanvasCandidatePaintError::Group)?;
+-                self.stack.push((self.index, mark));
+-            }
+-            CanvasScopeOp::End(identity) => {
+-                let (opened, mark) = self.stack.pop().ok_or(CanvasCandidatePaintError::InvalidPlan)?;
+-                if !matches!(&self.ops[opened], CanvasScopeOp::Begin(scope) if &scope.identity == identity) { return Err(CanvasCandidatePaintError::InvalidPlan); }
++                let blend = canvas_group_blend(mode).ok_or(CanvasCandidatePaintError::InvalidPlan)?;
++                let mark = ctx.draw.begin_group(inner, opacity, blend, true, self.serial).map_err(CanvasCandidatePaintError::Group)?;
++                if !self.stack.begin(op, mark) { return Err(CanvasCandidatePaintError::InvalidPlan); }
++            }
++            op @ (CanvasCompactScopeOp::EndGroup(_) | CanvasCompactScopeOp::EndLayer(_)) => {
++                let mark = self.stack.end(op).ok_or(CanvasCandidatePaintError::InvalidPlan)?;
+                 ctx.draw.end_group(mark).map_err(CanvasCandidatePaintError::Group)?;
+             }
+-            CanvasScopeOp::Paint(index) => {
+-                let index = *index;
+-                let isolated_node = matches!(self.stack.last().and_then(|(opened, _)| self.ops.get(*opened)), Some(CanvasScopeOp::Begin(scope)) if matches!(&scope.identity, CanvasScopeIdentity::Layer(open) if *open == index));
++            CanvasCompactScopeOp::Paint(index) => {
++                let isolated_node = self.stack.isolates(index);
+                 let layer = self.layers.get(index).ok_or(CanvasCandidatePaintError::InvalidPlan)?;
+                 let sources = &self.sources;
+                 let requests = self.requests.as_mut().ok_or(CanvasCandidatePaintError::InvalidPlan)?;

@@ -1,0 +1,1 @@
+import assert from 'node:assert/strict';const {plannedEdits}=await import('./compose-wood-glue-press-replay.mjs');let e=plannedEdits.find(([p])=>p.endsWith('🌳tree/🧮️evaluation/🦀️.rs'))[2];for(const match of e.matchAll(/joined_member\([^\n]*/g))console.log(match[0].slice(0,200));console.log('Glue match appearances',e.split('ProcessMeasure::GluePressLamination').length-1);

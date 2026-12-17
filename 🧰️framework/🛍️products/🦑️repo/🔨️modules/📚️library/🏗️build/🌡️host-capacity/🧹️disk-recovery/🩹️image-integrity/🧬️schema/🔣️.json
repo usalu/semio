@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Cache image integrity and growth admission / Integrität und Wachstumszulassung der Cache-Images",
+  "definitions": {
+    "Policy": {
+      "description": "EN: A sparse cache image fills the host volume without any other tenant, and a write into it that hits a full backing store corrupts its inner filesystem for good. Growth is therefore admitted only while the bytes the writer needs fit into the host free bytes minus the reserve, and an image that shows corruption symptoms (these error codes on a plain create, or a failed read-only filesystem check) is retired whole and born again, which is zero-touch because every image is derived. DE: Ein dünn besetztes Cache-Image füllt den Host ohne weiteren Mieter, und ein Schreibzugriff, der auf einen vollen Träger trifft, zerstört sein inneres Dateisystem dauerhaft. Wachstum wird daher nur zugelassen, solange die Bytes, die der Schreiber braucht, in den freien Host-Platz abzüglich der Reserve passen, und ein Image mit Beschädigungszeichen (diese Fehlercodes bei einem einfachen Anlegen oder eine fehlgeschlagene schreibgeschützte Dateisystemprüfung) wird ganz entfernt und neu angelegt, was ohne Handgriff geht, weil jedes Image ableitbar ist.",
+      "const": {
+        "symptomCodes": ["EILSEQ", "EFAULT", "EIO", "ENOTEMPTY", "EUCLEAN"],
+        "probeName": ".semio-integrity-probe",
+        "messages": {
+          "admitted": {
+            "en": "Image growth of {need} admitted: {free} free on the host, {reserve} reserved",
+            "de": "Image-Wachstum von {need} zugelassen: {free} auf dem Host frei, {reserve} reserviert"
+          },
+          "refused": {
+            "en": "Image growth of {need} refused: only {headroom} of {free} free host bytes lie above the reserve of {reserve}; a sparse image written past that corrupts itself. Free host space first (`repo cache gc`)",
+            "de": "Image-Wachstum von {need} abgelehnt: nur {headroom} der {free} freien Host-Bytes liegen über der Reserve von {reserve}; ein dünn besetztes Image, das darüber hinaus beschrieben wird, zerstört sich selbst. Zuerst Host-Platz freigeben (`repo cache gc`)"
+          },
+          "healthy": {
+            "en": "Image {id} is intact",
+            "de": "Image {id} ist unversehrt"
+          },
+          "corrupt": {
+            "en": "Image {id} is corrupt ({symptom}); retiring it whole, the next opener births it again and its content is recomputed",
+            "de": "Image {id} ist beschädigt ({symptom}); es wird ganz entfernt, der nächste Öffner legt es neu an und sein Inhalt wird neu berechnet"
+          },
+          "healed": {
+            "en": "Image {id} was retired and is born again by the next opener",
+            "de": "Image {id} wurde entfernt und wird vom nächsten Öffner neu angelegt"
+          },
+          "unhealed": {
+            "en": "Warning: image {id} is corrupt ({symptom}) and could not be retired now: {reason}; the collection goes on, the next one tries again",
+            "de": "Warnung: Image {id} ist beschädigt ({symptom}) und konnte jetzt nicht entfernt werden: {reason}; die Sammlung läuft weiter, die nächste versucht es erneut"
+          }
+        }
+      }
+    }
+  }
+}

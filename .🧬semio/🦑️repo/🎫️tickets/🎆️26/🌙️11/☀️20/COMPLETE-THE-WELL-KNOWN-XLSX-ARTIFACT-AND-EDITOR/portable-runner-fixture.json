@@ -1,0 +1,28 @@
+{
+  "platforms": [
+    "darwin",
+    "linux",
+    "win32"
+  ],
+  "roles": [
+    "stdio",
+    "stdio-office",
+    "space",
+    "session",
+    "activation",
+    "served",
+    "ready"
+  ],
+  "selectors": [
+    {
+      "name": "mixed-clipboard-en",
+      "script": "e2e-mixed-clipboard.ts",
+      "locale": "en"
+    },
+    {
+      "name": "mixed-clipboard-de",
+      "script": "e2e-mixed-clipboard.ts",
+      "locale": "de"
+    }
+  ]
+}

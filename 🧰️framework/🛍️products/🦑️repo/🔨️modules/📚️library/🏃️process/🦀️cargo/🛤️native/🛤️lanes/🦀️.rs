@@ -678,6 +678,33 @@ pub fn lane_holders(root: &Path, ids: &[String]) -> String {
     if named.len() > listed { format!("{shown}; and {} more", named.len() - listed) } else { shown }
 }
 
+/// 🛡️ Keeps whole lanes with unresolved receipt custody, links, unreadable entries or an exceeded scan bound.
+pub fn lane_removal_unencumbered(base: &Path) -> bool {
+    let Ok(root) = std::fs::symlink_metadata(base) else { return false };
+    if !root.is_dir() || root.file_type().is_symlink() { return false; }
+    let mut pending = std::collections::VecDeque::from([base.to_path_buf()]);
+    let mut directories = 1u64;
+    let mut entries = 0u64;
+    while let Some(directory) = pending.pop_front() {
+        let Ok(rows) = std::fs::read_dir(directory) else { return false };
+        for row in rows {
+            let Ok(row) = row else { return false };
+            entries += 1;
+            if entries > retention::limit("scanMaximumEntries") { return false; }
+            let name = row.file_name();
+            if name == retention::removal_binding() || name == retention::layout("destination") || name == retention::rules()["ledger"].as_str().expect("ledger name") { return false; }
+            let Ok(kind) = row.file_type() else { return false };
+            if kind.is_symlink() { return false; }
+            if kind.is_dir() {
+                directories += 1;
+                if directories > retention::limit("scanMaximumDirectories") { return false; }
+                pending.push_back(row.path());
+            } else if !kind.is_file() { return false; }
+        }
+    }
+    true
+}
+
 /// 🗑️ Removes one idle lane under its own claim, never while a live marker exists or a restart hold runs; `false` when the lane is held, live or already gone.
 pub fn remove_idle_lane(root: &Path, id: &str, now: u64) -> bool { remove_idle_lane_if(root, id, now, &|| true) }
 
@@ -685,7 +712,7 @@ pub fn remove_idle_lane(root: &Path, id: &str, now: u64) -> bool { remove_idle_l
 pub fn remove_idle_lane_if(root: &Path, id: &str, now: u64, still: &dyn Fn() -> bool) -> bool {
     let Some(paths) = lane_paths(root, id) else { return false };
     let Some(claim) = try_claim(&root.join(layout("locks")), &format!("lane-{id}"), None) else { return false };
-    let removable = !lane_live(&paths) && !read_lane(root, id).and_then(|row| row.hold_until_ms).is_some_and(|until| now < until) && still();
+    let removable = !lane_live(&paths) && !read_lane(root, id).and_then(|row| row.hold_until_ms).is_some_and(|until| now < until) && still() && lane_removal_unencumbered(&paths.base);
     let removed = removable && std::fs::remove_dir_all(&paths.base).is_ok();
     claim.release();
     removed
@@ -974,7 +1001,7 @@ pub fn make_room(settle: &Settle<'_>, now: u64, requested: &[String], placing: b
 }
 
 /// 🔐️ A lane taken for one Cargo process: its claim and live marker are held until [`PooledLane::release`], which records the size of the lane and enforces the budget of the pool again.
-pub struct PooledLane { pub paths: LanePaths, pub choice: String, entered: Entered, claim: Option<Claim>, root: PathBuf, bounds: PoolBounds, capacity_bytes: u64, flavour: Option<String>, crate_key: String, ledger: Option<PathBuf>, since_ms: u64, host: Option<HostDisk> }
+pub struct PooledLane { pub paths: LanePaths, pub choice: String, entered: Entered, claim: Option<Claim>, root: PathBuf, bounds: PoolBounds, capacity_bytes: u64, flavour: Option<String>, crate_key: String, ledger: Option<PathBuf>, since_ms: u64 }
 
 fn size_measured_at(root: &Path, id: &str) -> Option<u64> {
     let row: Value = serde_json::from_slice(&std::fs::read(lane_paths(root, id)?.size).ok()?).ok()?;
@@ -988,7 +1015,7 @@ impl PooledLane {
         if size_measured_at(&self.root, &id).is_none_or(|at| at < self.since_ms) { record_lane_size(&self.root, &id); }
         self.entered.release();
         if let Some(claim) = self.claim.take() { claim.release(); }
-        let settle = Settle { root: &self.root, bounds: &self.bounds, capacity_bytes: self.capacity_bytes, flavour: self.flavour.as_deref(), crate_key: Some(self.crate_key.as_str()), ledger: self.ledger.as_deref(), host: self.host };
+        let settle = Settle { root: &self.root, bounds: &self.bounds, capacity_bytes: self.capacity_bytes, flavour: self.flavour.as_deref(), crate_key: Some(self.crate_key.as_str()), ledger: self.ledger.as_deref(), host: None };
         make_room(&settle, now_ms(), &[id], false);
     }
 }
@@ -996,7 +1023,7 @@ impl PooledLane {
 /// 📣️ Facts a wait or a choice reports.
 pub enum Report<'a> { Chose { lane: &'a str, choice: &'a str, live: usize, maximum: usize }, Waiting { holders: &'a str }, Pool { text: &'a str } }
 
-/// 🧾️ What an acquisition needs: the quota of the idle lanes, the capacity of the image and the phase ledger file that receives the pool decisions.
+/// 🧾️ What an acquisition needs: the quota of the idle lanes, the capacity of the image, the phase ledger and the host disk observation read before each new placement.
 pub struct Acquire<'a> {
     pub share: bool,
     pub workspace: Option<&'a Path>,
@@ -1007,7 +1034,7 @@ pub struct Acquire<'a> {
     pub owner: Option<Owner>,
     pub flavour: Option<String>,
     pub fresh: bool,
-    pub host: Option<HostDisk>,
+    pub host: &'a dyn Fn() -> Option<HostDisk>,
 }
 
 /// 🔐️ Takes a lane for one Cargo process: exactly one process holds a lane (its claim, a file created exclusively), so no two Cargo processes share a build directory and Cargo's unit locks never form a cycle between processes. The lane of the same crate set is preferred, so its incremental state stays warm; a lane held by a live process for the same owner and crate set is waited for as long as it lives. Before a new lane is placed the pool makes room (`make_room`): it removes its least valuable idle lanes, and it refuses with a bilingual message (an `Err`) when even a fully trimmed pool cannot hold the lane; afterwards the idle lanes are trimmed to the bounds. At the live maximum the acquisition waits by polling and holds nothing; it returns `None` when `cancelled` says stop.
@@ -1039,7 +1066,7 @@ pub fn acquire_pooled_lane_prepared(root: &Path, request: &Acquire<'_>, prepare:
     let backoff = protocol("waitBackoffBasisPoints").as_u64().expect("backoff");
     let (mut noticed, mut reported, mut pool_said) = (0u64, false, false);
     let unavailable = BTreeSet::new();
-    let settle = || Settle { root, bounds: &bounds, capacity_bytes: request.capacity_bytes, flavour: request.flavour.as_deref(), crate_key: Some(key.as_str()), ledger: request.ledger.as_deref(), host: request.host };
+    let settle = |host| Settle { root, bounds: &bounds, capacity_bytes: request.capacity_bytes, flavour: request.flavour.as_deref(), crate_key: Some(key.as_str()), ledger: request.ledger.as_deref(), host };
     loop {
         if cancelled() { return Ok(None); }
         let Some(catalog) = try_claim(&locks, policy()["pool"]["catalogClaim"].as_str().expect("catalog claim"), None) else {
@@ -1066,7 +1093,7 @@ pub fn acquire_pooled_lane_prepared(root: &Path, request: &Acquire<'_>, prepare:
             }
             other => {
                 if matches!(other, Choice::New) {
-                    let made = make_room(&settle(), now, &[], true);
+                    let made = make_room(&settle((request.host)()), now, &[], true);
                     if made.waiting.is_none() || !pool_said {
                         if let Some(text) = made.said.as_deref() { report(Report::Pool { text }); }
                     }
@@ -1093,10 +1120,10 @@ pub fn acquire_pooled_lane_prepared(root: &Path, request: &Acquire<'_>, prepare:
         if let Some((id, claim, entered, kind)) = acquired {
             let counted = lanes.iter().filter(|lane| !lane.held).count();
             report(Report::Chose { lane: &id, choice: kind, live: counted + usize::from(kind == "new"), maximum: bounds.maximum_live_lanes });
-            let made = make_room(&settle(), now_ms(), &[id.clone()], false);
+            let made = make_room(&settle(None), now_ms(), &[id.clone()], false);
             if let Some(text) = made.said.as_deref() { report(Report::Pool { text }); }
             for text in enforce_workspace_cap(root, now_ms(), &[id.clone()]).said { report(Report::Pool { text: &text }); }
-            return Ok(Some(PooledLane { paths: entered.paths.clone(), choice: kind.to_owned(), entered, claim: Some(claim), root: root.to_owned(), bounds, capacity_bytes: request.capacity_bytes, flavour: request.flavour.clone(), crate_key: key.clone(), ledger: request.ledger.clone(), since_ms: now, host: request.host }));
+            return Ok(Some(PooledLane { paths: entered.paths.clone(), choice: kind.to_owned(), entered, claim: Some(claim), root: root.to_owned(), bounds, capacity_bytes: request.capacity_bytes, flavour: request.flavour.clone(), crate_key: key.clone(), ledger: request.ledger.clone(), since_ms: now }));
         }
         std::thread::sleep(Duration::from_millis(poll));
         poll = maximum_poll.min((poll * backoff).div_ceil(10000));
@@ -1237,7 +1264,10 @@ pub fn capacity_from(environment: &dyn Fn(&str) -> Option<String>, path: &Path) 
 /// 🗣️ A message of a schema `Messages` table in English and German, `{name}` placeholders filled; an unknown placeholder becomes empty as in the TypeScript lanes.
 pub fn bilingual(messages: &Value, name: &str, values: &[(&str, String)]) -> (String, String) {
     let say = |language: &str| {
-        let template = messages[name][language].as_str().unwrap_or(name);
+        let Some(template) = messages[name][language].as_str() else {
+            semio_framework_runtime_language::report("unknown-key", name);
+            return semio_framework_runtime_language::fallback(name, &values.iter().map(|(key, value)| (*key, value.as_str())).collect::<Vec<_>>());
+        };
         let mut text = String::with_capacity(template.len());
         let mut rest = template;
         while let Some(open) = rest.find('{') {
@@ -1303,6 +1333,7 @@ pub mod retention {
     #[cfg(test)]
     pub(super) fn message(name: &str) -> &'static Value { &SCHEMA["definitions"]["Messages"]["const"][name] }
     pub(super) fn limit(name: &str) -> u64 { rules()[name].as_u64().expect("retention limit") }
+    pub(super) fn removal_binding() -> &'static str { SCHEMA["definitions"]["RemovalGuard"]["const"]["binding"].as_str().expect("removal binding") }
     fn say(name: &str, values: &[(&str, String)]) -> String { joined(&bilingual(&SCHEMA["definitions"]["Messages"]["const"], name, values)) }
     fn failure(name: &str, values: &[(&str, String)]) -> std::io::Error { std::io::Error::other(say(name, values)) }
 

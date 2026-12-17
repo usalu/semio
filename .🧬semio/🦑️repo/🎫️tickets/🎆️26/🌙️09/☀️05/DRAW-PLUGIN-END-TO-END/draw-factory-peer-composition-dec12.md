@@ -1,0 +1,9 @@
+# Draw Factory Peer Composition
+
+The 1125 coordinator archive captured 24,995 events. Its proof catalog peer is b503a536be9a1a0bf4d7fe6c872c1ba7ca8635002d16542a33e29a6bb20282fd; the different live catalog 4bb1cd3828bc69bd6c23de021a7cd7a528c691e6c8066a8cf59474915468db3d is preserved in that archive.
+
+Guarded stage .cache/drft2 retains exactly the original 21-path drft scope. It adds precisely the DrawingLayersRangeProof declaration and proof-chain entry to the peer catalog. Removing those two additions recovers the peer bytes exactly, preserving every peer row. Every other staged file is byte-identical to drft. The new catalog SHA-256 is 569c695df70a59e832b7abf2d54aea99eac16d0e0e4f9751adac7b6111145f20. The guarded stage base is still the local 4bb1 variant, so this preserves the peer as an explicit staged change; no live file was modified.
+
+For drprepare, the captured latest journal variants match its five non-null bases, but the 1125 local bytes differ in all five paths. The original, peer and local bytes remain preserved. Separate .cache/drprepare2 retains the six-path scope and applies the exact seven drprepare hunk groups to the archived local files with unique contexts. Local changes include the archive blob trait and delegation, Draw picker and rendering, and the typed host observer. Its five stage bases are the captured local hashes; the new owned-command path remains absent. This is a byte composition, not a Rust typecheck or integration proof.
+
+An independent max-HLC selection for each of the six drprepare paths across the snapshot entry and all captured 24,995 events confirms every original drprepare base equals the newest captured coordinator version, including the absent owned-command path. Therefore original drprepare remains the coordinator-based stage; drprepare2 is the additional local-preserving composition.

@@ -1,0 +1,7 @@
+# Raster Guest Build Progress
+
+Read-only snapshot at 09:02:39 UTC of run `20261213T075711119Z-94766-n50r61`: its direct ingress is `repo cargo --store=shared --configuration=prototype --parallelism=1 --capture=… --hold -- build --frozen --manifest-path 🌎️hub/Cargo.toml -p semio-hub-raster-component --lib --target wasm32-wasip2`, in lane `pf8095`. The lane identifies the Raster component crate and prototype configuration.
+
+The log had 887 `Compiling` rows, most recently the Raster viewer app, Raster aggregate, and Raster editor app; its latest write was 09:02:06 UTC. Cargo process 95939 was alive and child rustc 99810 was running the editor app, with 32.54 CPU seconds in 33 elapsed at observation. The wrapper and capacity reservation were also alive. This establishes current work and progression from the prior 874-row observation, not an estimated percentage.
+
+The direct ingress does not leave the component builder's `unit-graph-prototype-00-lean.json` and `cargo-prototype-00-lean.jsonl` telemetry used by `raster-guest-unit-progress-2026-12-10.py`. The two retained component-builder run directories are dated December 11 and do not establish this build's unit graph. The 853 target crate directories under the lane build tree have creation-era mtimes around 07:59 UTC and are not an artifact completion denominator. Root component compilation/linking and capture have not been observed complete. Exact remaining Cargo units and an ETA cannot be inferred safely from the available metadata. No build, cleanup, process signal or lane change was performed.

@@ -1,0 +1,9 @@
+// Proposed addition to the existing effects interface, not yet generated or installed.
+record clipboard-raster-request-effect {
+  req: request-id,
+  origin: typed-operation-result-token,
+}
+// effect variant: clipboard-raster-request(clipboard-raster-request-effect)
+// Only the mounted reserved paste owner may mint this variant and request id.
+// A job-supplied attributed variant must be rejected before it reaches any outbox.
+// Completion uses the existing completed(req, ok(empty-pack)) event.

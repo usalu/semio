@@ -1,0 +1,54 @@
+{
+  "workshop": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "saw",
+        "patch": {
+          "label": null,
+          "iconId": null,
+          "capabilities": [
+            {
+              "id": "pocket",
+              "label": "Pocket",
+              "iconId": "square",
+              "recipe": {
+                "recipe": "pocketCut",
+                "diameter": "diameter",
+                "depth": "depth"
+              },
+              "parameters": [
+                {
+                  "id": "diameter",
+                  "label": "Diameter",
+                  "value": 0.125
+                },
+                {
+                  "id": "depth",
+                  "label": "Depth",
+                  "value": 0.25
+                }
+              ],
+              "rules": [
+                {
+                  "kind": "min",
+                  "quantity": "width",
+                  "parameter": "diameter",
+                  "margin": 0.0625
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "stockId": null,
+  "stockLabel": null,
+  "stockPose": null,
+  "stockPayload": null,
+  "stockSolid": null,
+  "stepPayloads": null
+}

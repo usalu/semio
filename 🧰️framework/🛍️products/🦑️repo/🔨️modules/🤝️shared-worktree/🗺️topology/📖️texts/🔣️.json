@@ -465,6 +465,30 @@
       "en": "pending: the native bootstrap has not completed ({marker} is missing), so this machine syncs but cannot build yet; run the provisioning script again to retry it, the log is {log}",
       "de": "ausstehend: Der native Bootstrap ist nicht abgeschlossen ({marker} fehlt), diese Maschine synchronisiert, kann aber noch nicht bauen; das Provisioning-Skript erneut ausführen, um ihn zu wiederholen, das Log ist {log}"
     },
+    "preflight.name.watchdog": {
+      "en": "liveness watchdog",
+      "de": "Lebendigkeitswächter"
+    },
+    "preflight.watchdog.ok": {
+      "en": "the watchdog ticked {seconds} s ago: a wedged machine captures evidence and restarts itself",
+      "de": "der Wächter hat vor {seconds} s getickt: eine festgefahrene Maschine sichert Beweise und startet sich selbst neu"
+    },
+    "preflight.watchdog.missing": {
+      "en": "watchdog not installed (no heartbeat): this machine cannot recover from a wedge without a person cutting the power; install it once with the operator command: {command}",
+      "de": "Wächter nicht installiert (kein Herzschlag): diese Maschine erholt sich von einem Festfahren nicht, ohne dass jemand den Strom trennt; einmal mit dem Operator-Befehl installieren: {command}"
+    },
+    "preflight.watchdog.stale": {
+      "en": "watchdog stalled: the last tick was {seconds} s ago, the service does not run; install it again with: {command}",
+      "de": "Wächter steht: der letzte Tick liegt {seconds} s zurück, der Dienst läuft nicht; erneut installieren mit: {command}"
+    },
+    "preflight.watchdog.disabled": {
+      "en": "watchdog switched off by the file {state}/disabled: remove it to switch the watchdog on again",
+      "de": "Wächter durch die Datei {state}/disabled ausgeschaltet: Datei entfernen, um ihn wieder einzuschalten"
+    },
+    "preflight.watchdog.container": {
+      "en": "skipped: a container has no service manager of its own, its host runs the watchdog",
+      "de": "übersprungen: ein Container hat keinen eigenen Dienstmanager, sein Host führt den Wächter aus"
+    },
     "preflight.watcher.ok": {
       "en": "the recursive file watcher runs; the scans are only the safety net",
       "de": "der rekursive Dateiwächter läuft; die Scans sind nur das Sicherheitsnetz"

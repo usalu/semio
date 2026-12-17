@@ -1,0 +1,31 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
+@@ -686,7 +686,7 @@
+           const binding = documentBindings.get(instanceId);
+           const documentPort = binding?.port;
+           const park = makeDrainPark(instanceId, actorId, activation, binding);
+-          if (pendingSnapshotReads.has(actorId)) console.debug("[snapshot-park] drain-queue");
++          if (pendingSnapshotReads.has(actorId)) console.debug("[snapshot-park] drain-queue", actorId);
+           const settled = await withTypedOperationCall(actorId, `operation-drain#${instanceId}`, (call) =>
+             serializeCommandIngressForActor(actorId, async () => {
+               activation.assertActive();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/🟦️.ts
+@@ -116,7 +116,9 @@
+  * settle — passes none, so those may legitimately wait behind an input's follow-up but keep their
+  * relative order. Absent everywhere ⇒ plain FIFO, byte-for-byte the pre-`order` behaviour. */
+ export function serializeCommandIngressForActor<T>(actorId: string, run: () => Promise<T>, lane: "Interactive" | "UserVisible" | "Background" | "Maintenance" = "Interactive", order?: number): Promise<T> {
++  const caller = new Error().stack?.split("\n").slice(2, 5).map(line => line.trim().split("?")[0]).join(" | ");
+   return serializePerActor(`command-ingress:${actorId}`, async () => {
++    console.debug("[snapshot-park] lane-open", actorId, lane, caller);
+     ingressHolds.set(actorId, (ingressHolds.get(actorId) ?? 0) + 1);
+     try {
+       return await run();
+@@ -124,6 +126,7 @@
+       try {
+         await drainIngressBoundaryRunsV1(actorId);
+       } finally {
++        console.debug("[snapshot-park] lane-close", actorId, lane, caller);
+         const holders = ingressHolds.get(actorId) ?? 1;
+         if (holders === 1) ingressHolds.delete(actorId);
+         else ingressHolds.set(actorId, holders - 1);

@@ -1,4 +1,3 @@
-import{detachTestMountV1}from"../../../../../../../🔨️modules/🏃️process/💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";
 /**
  * 🧊️ Adapter of the dashboard execution case: the bootstrap library installs the native dashboard as immutable bytes, decides
  * from a source digest and a compiled freshness basis whether the installation is current, and starts it with the original
@@ -86,13 +85,9 @@ function fixtureRoot(ctx: AdapterContext): string {
   return root;
 }
 
-/** 🧹️ Detaches the cache volumes a fixture root mounted, then removes it. */
+/** 🧹️ Removes a fixture root. */
 async function cleanupFixtureRoot(ctx: AdapterContext, root: string): Promise<void> {
-  const control = scriptCompilerAdmissionControlV1(ctx.invocation, "dashboard:fixture-cleanup", 120000);
-  if (process.platform === "darwin") for (const partition of ["r", "t", "l"]) {
-    const mounted = join(root, ".cache/b", partition, "m");
-    if (existsSync(mounted) && statSync(mounted).dev !== statSync(dirname(mounted)).dev) detachTestMountV1(mounted, false);
-  }
+  scriptCompilerAdmissionControlV1(ctx.invocation, "dashboard:fixture-cleanup", 120000);
   rmSync(root, { recursive: true, force: true });
 }
 

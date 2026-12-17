@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "sha256",
+    "bytes",
+    "entries",
+    "live",
+    "free",
+    "pageBytes",
+    "recordBytes"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "entries": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "live": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "free": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "pageBytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "recordBytes": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

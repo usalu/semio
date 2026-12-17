@@ -32,7 +32,7 @@ test("the declared needs satisfy their closed schema under the in-repo validator
  expect(validateTestFileDocumentV1("Policy",policy)).toEqual([]);
  const check=new Ajv({strict:false,allowUnionTypes:true}).compile({$schema:schema.$schema,definitions:schema.definitions,$ref:"#/definitions/Policy"});
  expect(check(policy),JSON.stringify(check.errors?.[0])).toBe(true);
- const mutations:Record<string,(value:any)=>void>={extraNeed:value=>{value.needs.files[0].extra=1;},noFile:value=>{delete value.needs.files[0].file;},badTool:value=>{value.needs.files[0].managed=["Not A Tool"];},badKind:value=>{value.needs.conditions["dependency-image-headroom"].kind="free-beer";},badPlatform:value=>{value.needs.system.hdiutil.platforms=["plan9"];},noNeeds:value=>{delete value.needs;},badPointer:value=>{value.needs.conditions["dependency-image-headroom"].reference.pointer="partitions";}};
+ const mutations:Record<string,(value:any)=>void>={extraNeed:value=>{value.needs.files[0].extra=1;},noFile:value=>{delete value.needs.files[0].file;},badTool:value=>{value.needs.files[0].managed=["Not A Tool"];},badKind:value=>{value.needs.conditions["dependency-image-headroom"].kind="free-beer";},badPlatform:value=>{value.needs.system.sw_vers.platforms=["plan9"];},noNeeds:value=>{delete value.needs;},badPointer:value=>{value.needs.conditions["dependency-image-headroom"].reference.pointer="partitions";}};
  for(const [name,mutate] of Object.entries(mutations)){
   const copy=JSON.parse(JSON.stringify(policy));mutate(copy);
   expect(check(copy),name+" ajv").toBe(false);
@@ -78,6 +78,12 @@ test("a file whose source launches Chromium needs the pinned browser, and one th
  expect(testFileNeedV1(file,rules)).toBeUndefined();
 });
 
+test("a file whose source asks for the pinned Python needs uv and the interpreter provisioned on demand, and one that only names Python in text needs nothing",()=>{
+ const file="🧰️framework/x/🧪️tests/🟦️.ts",part=(...words:string[])=>words.join("");
+ for(const source of ["const python="+part("testPython","V1")+"();","await "+part("managedTest","PythonV1")+"();","const path="+part("requirePinnedTest","ToolV1")+"(\"python\");","const path="+part("testTool","PathV1")+"('python');"])expect(testFileNeedV1(file,rules,source),source).toEqual({file,managed:["uv","python"]});
+ for(const source of ['const text = "python is a language";',"const path="+part("testTool","PathV1")+'("ripgrep");'])expect(testFileNeedV1(file,rules,source),source).toBeUndefined();
+});
+
 test("a machine that has the managed tools runs the file as it is; a missing one is provisioned through the tool setup first and checked again",async()=>{
  const have=machine({tools:["cargo-nextest"]});
  expect(await ensureTestFileNeedsV1({file:"a",managed:["cargo-nextest"]},have.ports,signal,rules)).toEqual({met:true,provisioned:[]});
@@ -96,15 +102,15 @@ test("a managed tool that stays missing after the tool setup is named, a thrown 
  const throwing=machine(),failing:TestFileNeedsPortsV1={...throwing.ports,provision:async()=>{throw Error("offline");}};
  expect(await ensureTestFileNeedsV1({file:"a",managed:["go"]},failing,signal,rules)).toMatchObject({met:false,unmet:[{kind:"managed",id:"go"}]});
  const bare=machine();
- expect(await ensureTestFileNeedsV1({file:"a",system:["hdiutil"],conditions:["dependency-image-headroom"]},bare.ports,signal,rules)).toEqual({met:false,unmet:[{kind:"system",id:"hdiutil"},{kind:"condition",id:"dependency-image-headroom"}],provisioned:[]});
+ expect(await ensureTestFileNeedsV1({file:"a",system:["sw_vers"],conditions:["dependency-image-headroom"]},bare.ports,signal,rules)).toEqual({met:false,unmet:[{kind:"system",id:"sw_vers"},{kind:"condition",id:"dependency-image-headroom"}],provisioned:[]});
  expect(bare.log.some(line=>line.startsWith("provision"))).toBe(false);
- const equipped=machine({system:["hdiutil"],conditions:["dependency-image-headroom"]});
- expect(await ensureTestFileNeedsV1({file:"a",system:["hdiutil"],conditions:["dependency-image-headroom"]},equipped.ports,signal,rules)).toEqual({met:true,provisioned:[]});
+ const equipped=machine({system:["sw_vers"],conditions:["dependency-image-headroom"]});
+ expect(await ensureTestFileNeedsV1({file:"a",system:["sw_vers"],conditions:["dependency-image-headroom"]},equipped.ports,signal,rules)).toEqual({met:true,provisioned:[]});
 });
 
-test("a need that does not apply on this platform or is not declared is unmet, never guessed: hdiutil off macOS, an unknown condition, an unknown system tool",async()=>{
- const linux=machine({platform:"linux",system:["hdiutil"],conditions:["dependency-image-headroom"]});
- expect(await ensureTestFileNeedsV1({file:"a",system:["hdiutil"],conditions:["dependency-image-headroom"]},linux.ports,signal,rules)).toMatchObject({met:false,unmet:[{kind:"system",id:"hdiutil"},{kind:"condition",id:"dependency-image-headroom"}]});
+test("a need that does not apply on this platform or is not declared is unmet, never guessed: sw_vers off macOS, an unknown condition, an unknown system tool",async()=>{
+ const linux=machine({platform:"linux",system:["sw_vers"],conditions:["dependency-image-headroom"]});
+ expect(await ensureTestFileNeedsV1({file:"a",system:["sw_vers"],conditions:["dependency-image-headroom"]},linux.ports,signal,rules)).toMatchObject({met:false,unmet:[{kind:"system",id:"sw_vers"},{kind:"condition",id:"dependency-image-headroom"}]});
  expect(linux.log,"nothing is asked on a platform the need does not apply to").toEqual([]);
  const any=machine({system:["nope"],conditions:["nope"]});
  expect(await ensureTestFileNeedsV1({file:"a",system:["nope"],conditions:["nope"]},any.ports,signal,rules)).toMatchObject({met:false,unmet:[{kind:"system",id:"nope"},{kind:"condition",id:"nope"}]});
@@ -126,11 +132,11 @@ test("a machine without a repo binary has no managed tool and can provision none
 
 test("a row that was not verified is rendered as such in both languages, and a row that ran here says so and why; both satisfy the closed result schema",()=>{
  const row={file:"a.ts",mode:"plain" as const,table:null,suite:"plain",seconds:0};
- const result:TestFileResultV1={version:1,status:"passed",seconds:1,bail:false,counts:{passed:1,failed:0,skipped:1,notRun:0},files:[{...row,status:"skipped",error:"x",unverified:[{kind:"managed",id:"cargo-nextest"},{kind:"system",id:"hdiutil"}]},{...row,file:"b.ts",status:"passed",seconds:2,pass:3,fail:0,ranHere:"fleet-store-full"}]};
+ const result:TestFileResultV1={version:1,status:"passed",seconds:1,bail:false,counts:{passed:1,failed:0,skipped:1,notRun:0},files:[{...row,status:"skipped",error:"x",unverified:[{kind:"managed",id:"cargo-nextest"},{kind:"system",id:"sw_vers"}]},{...row,file:"b.ts",status:"passed",seconds:2,pass:3,fail:0,ranHere:"fleet-store-full"}]};
  expect(validateTestFileDocumentV1("Result",result)).toEqual([]);
  const en=renderTestFileResultV1(result,"en"),de=renderTestFileResultV1(result,"de");
- expect(en).toContain("NOT VERIFIED (no capable worker)  a.ts (plain): managed tool cargo-nextest, system tool hdiutil");
- expect(de).toContain("NICHT VERIFIZIERT (kein fähiger Worker)  a.ts (plain): verwaltetes Werkzeug cargo-nextest, Systemwerkzeug hdiutil");
+ expect(en).toContain("NOT VERIFIED (no capable worker)  a.ts (plain): managed tool cargo-nextest, system tool sw_vers");
+ expect(de).toContain("NICHT VERIFIZIERT (kein fähiger Worker)  a.ts (plain): verwaltetes Werkzeug cargo-nextest, Systemwerkzeug sw_vers");
  expect(en).toContain("ran HERE (not on a worker): fleet-store-full");
  expect(de).toContain("lief HIER (nicht auf einem Worker): fleet-store-full");
  expect(validateTestFileDocumentV1("Result",{...result,files:[{...result.files[0],unverified:[]}]}).length).toBeGreaterThan(0);
@@ -178,7 +184,7 @@ test("cancellation stops the prerequisite sequence at the observed stage", async
    async present(){visit(visited.includes("present")?"recheck":"present");return [];},
    async provision(){visit("provision");},
   };
-  const need={file:"sample",system:["hdiutil"],conditions:["tracked-checkout"],managed:["rust"]};
+  const need={file:"sample",system:["sw_vers"],conditions:["tracked-checkout"],managed:["rust"]};
   await expect(ensureTestFileNeedsV1(need,ports,controller.signal,rules)).rejects.toThrow(reason.message);
   expect(visited).toEqual(row.visited);
  }

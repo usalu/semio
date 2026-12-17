@@ -1,0 +1,11 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs	
+@@ -183,6 +183,7 @@
+             && stock.label == snapshot.stock_label
+             && stock.pose == snapshot.stock_pose
+             && stock.solid == snapshot.stock_payload.solid
++            && stock.material == snapshot.stock_payload.material
+             && entry.scene.steps == snapshot.step_payloads
+     }) {
+         return read(&entry);

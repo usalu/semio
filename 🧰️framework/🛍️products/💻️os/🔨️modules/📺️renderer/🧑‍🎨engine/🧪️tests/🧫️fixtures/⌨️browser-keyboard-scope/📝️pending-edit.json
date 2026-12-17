@@ -1,0 +1,10 @@
+{
+  "initial": "Import",
+  "pending": "Import P",
+  "selection": [
+    6,
+    8
+  ],
+  "external": "External clear",
+  "replacement": "New control"
+}

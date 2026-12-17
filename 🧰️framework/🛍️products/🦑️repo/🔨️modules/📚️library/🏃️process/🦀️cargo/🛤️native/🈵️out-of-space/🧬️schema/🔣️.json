@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Out of space",
+  "description": "What a Cargo launch does when the disk is full: the retries of a full command and the critical free bytes of the host volume.",
+  "definitions": {
+    "Recovery": {
+      "const": {
+        "version": 1,
+        "outOfSpaceRetries": 1
+      }
+    },
+    "Relief": {
+      "const": {
+        "version": 1,
+        "criticalHostFreeBytes": 8589934592,
+        "command": "repo cache gc",
+        "messages": {
+          "critical": {
+            "en": "The host volume {partition} has only {free} free (critical below {critical}): no new lane is started until space is freed. Nothing was lost. Free space with `{command}`, then run the command again.",
+            "de": "Das Host-Volume {partition} hat nur noch {free} frei (kritisch unter {critical}): bis Platz frei ist, wird keine neue Lane begonnen. Es ging nichts verloren. Schaffe Platz mit `{command}` und führe den Befehl erneut aus."
+          }
+        }
+      }
+    }
+  }
+}

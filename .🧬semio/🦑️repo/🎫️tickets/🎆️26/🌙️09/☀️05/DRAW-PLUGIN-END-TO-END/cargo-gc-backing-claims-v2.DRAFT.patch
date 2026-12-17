@@ -1,0 +1,215 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
+@@ -236,7 +236,7 @@
+ }
+ 
+ async function collectMountedCargoImageV1(store:string,capacityBytes:number,dryRun:boolean,language:CacheLanguageV1,ports:CacheRunnerPortsV1,machine:MachinePlanV1|null,reclaimBytes:number):Promise<string>{
+- const{collectRustImageV1,autoReclaimTextV1,RUST_IMAGE_RECLAIM_POLICY_V1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/♻️auto-reclaim/🟦️.ts"),{createHonestMeasureV1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🏦️headroom/🟦️.ts"),{tryClaimV1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts"),{UNIT_CACHE_POLICY_V1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🟦️.ts");
++ const{collectRustImageV1,autoReclaimTextV1,rustImageReclaimDirectoryV1,RUST_IMAGE_RECLAIM_POLICY_V1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/♻️auto-reclaim/🟦️.ts"),{createHonestMeasureV1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🏦️headroom/🟦️.ts"),{tryClaimV1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts");
+  const honest=createHonestMeasureV1(),measure=()=>honest(store,1),quotaBytes=machine?.stores.find(row=>row.id==="rust")?.evictBytes??0,lines:string[]=[];
+  const control=(collector:string):CargoGcControlV1=>{
+   let sequence=0;
+@@ -252,7 +252,7 @@
+  };
+  const run=()=>collectRustImageV1(store,{dryRun,language,demandBytes:reclaimBytes,quotaBytes,measure,control,write:line=>{lines.push(line);}});
+  if(dryRun){await run();return lines.join("\n");}
+- const claim=tryClaimV1(join(store,"u",UNIT_CACHE_POLICY_V1.layout.locks),RUST_IMAGE_RECLAIM_POLICY_V1.claim);
++ const claim=tryClaimV1(rustImageReclaimDirectoryV1(join(store,"u")),RUST_IMAGE_RECLAIM_POLICY_V1.claim);
+  if(!claim)return autoReclaimTextV1("joined",{free:(measure().freeBytes/1024**3).toFixed(1)},language);
+  try{await run();}finally{claim.release();}
+  return lines.join("\n");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/♻️auto-reclaim/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/♻️auto-reclaim/🟦️.ts
+@@ -10,13 +10,16 @@
+ import type {ProfileLeasePortV1,ProfileLivePortV1} from "../🧱️units/🟦️.ts";
+ import type {CargoGcControlV1} from "../📏️tree/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
++import nativeSchema from "../../../../../🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/🔣️.json" with {type:"json"};
+ import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
+ 
+-const policy=schema.definitions.Policy.const,messages=schema.definitions.Messages.const;
+-/** 📐️ What this side still declares of the automatic reclaim of the Rust compiler image: the claim name of the foreground collection. The rest of its policy (due rule, join, cooldown, phase, stamp, kick) is owned by the native area.
++const policy=nativeSchema.definitions.Policy.const.reclaim,messages=schema.definitions.Messages.const;
++/** 📐️ The shared native declaration of the Rust compiler image reclaim claim and control directory.
+  * @see ./🧬️schema/🔣️.json
+  * @see ../../../../../🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/🔣️.json */
+ export const RUST_IMAGE_RECLAIM_POLICY_V1=policy;
++/** 📍️ Places claim files on the backing partition, outside the possibly full mounted image. */
++export function rustImageReclaimDirectoryV1(unitRoot:string):string{const store=dirname(unitRoot);return join(dirname(store),policy.controlDirectory,basename(store));}
+ 
+ /** 🚰️ The free space below which the image is reclaimed and the free space the reclaim works up to. */
+ export type RustImageReclaimRuleV1=Readonly<{softAvailableBytes:number;targetAvailableBytes:number}>;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/♻️auto-reclaim/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/♻️auto-reclaim/🧬️schema/🔣️.json
+@@ -3,11 +3,6 @@
+   "$id": "https://semio.tech/framework/repo/cargo-image-auto-reclaim/v1",
+   "title": "Automatic reclaim of the Rust compiler image: when the honest available space falls below the soft threshold of the ledger the single-flight reclaim of `repo cache gc` runs before more compile work is admitted",
+   "definitions": {
+-    "Policy": {
+-      "const": {
+-        "claim": "rust-image-reclaim"
+-      }
+-    },
+     "Messages": {
+       "const": {
+         "joined": {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/♻️auto-reclaim/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/♻️auto-reclaim/🧪️tests/🟦️.ts
+@@ -1,13 +1,14 @@
+ import {expect,test} from "bun:test";
+ import Ajv from "ajv";
+-import {existsSync,lstatSync,mkdirSync,mkdtempSync,realpathSync,rmSync,utimesSync,writeFileSync} from "node:fs";
++import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+ import schema from "../🧬️schema/🔣️.json";
+ import nativeSchema from "../../../../../../🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/🔣️.json";
+ import nativeFlow from "../../../../../../🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🧫️fixtures/reclaim.json";
+ import fixture from "./🧫️fixtures/🔣️.json";
+-import {autoReclaimTextV1,collectRustImageV1,requestRustImageReclaimV1,rustImageOfV1,RUST_IMAGE_RECLAIM_POLICY_V1,rustImageReclaimRuleV1,type RustImageReclaimRequestV1} from "../🟦️.ts";
++import {autoReclaimTextV1,collectRustImageV1,requestRustImageReclaimV1,rustImageOfV1,rustImageReclaimDirectoryV1,RUST_IMAGE_RECLAIM_POLICY_V1,rustImageReclaimRuleV1,type RustImageReclaimRequestV1} from "../🟦️.ts";
++import {tryClaimV1} from "../../../🔒️lock/🟦️.ts";
+ import type {NativeReclaimRunV1} from "../../🦀️native/🟦️.ts";
+ import {cacheLedgerV1,cacheReclaimShareBytesV1} from "../../../../../💾️storage/🧾️ledger/🟦️.ts";
+ import {createHonestMeasureV1} from "../../🏦️headroom/🟦️.ts";
+@@ -58,6 +59,25 @@
+   expect(holes(row.en),name).toEqual(holes(row.de));expect(row.en).not.toBe(row.de);
+  }
+  expect(autoReclaimTextV1("joined",{free:"13.0"},"de")).toContain("13.0 GiB");expect(RUST_IMAGE_RECLAIM_POLICY_V1.claim).toBe("rust-image-reclaim");
++});
++
++test("foreground and native reclaim share the backing control path and claim wire",()=>{
++ const top=scratch(),store=join(top,"m"),unit=join(store,"u"),native=nativeSchema.definitions.Policy.const.reclaim;
++ try{
++  const directory=rustImageReclaimDirectoryV1(unit);
++  expect(directory).toBe(join(top,native.controlDirectory,"m"));
++  expect(RUST_IMAGE_RECLAIM_POLICY_V1.claim).toBe(native.claim);
++  const outer=tryClaimV1(directory,native.claim);expect(outer).toBeDefined();
++  try{
++   const wire=JSON.parse(readFileSync(outer!.path,"utf8"));
++   expect(outer!.path).toBe(join(directory,native.claim+".lock"));
++   expect(wire.pid).toBeGreaterThan(0);expect(wire.startMs).toBeGreaterThan(0);expect(wire.atMs).toBeGreaterThan(0);expect(typeof wire.token).toBe("string");
++   expect(tryClaimV1(directory,native.claim)).toBeUndefined();
++   const inner=tryClaimV1(directory,nativeSchema.definitions.Policy.const.watch.collectorClaim);expect(inner).toBeDefined();inner!.release();
++   expect(existsSync(join(unit,"k",native.claim+".lock"))).toBe(false);
++  }finally{outer!.release();}
++  const again=tryClaimV1(directory,native.claim);expect(again).toBeDefined();again!.release();
++ }finally{rmSync(top,{recursive:true,force:true});}
+ });
+ 
+ test("a request asks the native area to reclaim the unit root of its image, answers its measurement and the rule of the ledger for the volume, forwards its report and returns its outcome",async()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🚰️gc-once/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🚰️gc-once/🦀️.rs
+@@ -43,7 +43,7 @@
+ 
+ /// 🚰️ Collects once under the collector claim of the root.
+ pub fn collect_once(ask: &Ask<'_>) -> Once {
+-    let locks = ask.u_root.join(policy()["headroom"]["locksDirectory"].as_str().expect("locks directory"));
++    let locks = hashes::reclaim::directory(ask.u_root);
+     let claim_name = policy()["watch"]["collectorClaim"].as_str().expect("collector claim");
+     let claimed = lanes::try_claim(&locks, claim_name, None).or_else(|| if !lanes::claim_held(&locks, claim_name) && relief::release_ballast(ask.u_root) { lanes::try_claim(&locks, claim_name, None) } else { None });
+     let Some(claim) = claimed else { return Once::Running };
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🚰️gc-once/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🚰️gc-once/🧪️tests/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🔬 One collector per cache root: a second caller reports `Running`, the holder prunes the entry that lost an object, and the claim is free again afterwards.
+ use semio_framework_repo_cargo_gc_once::{collect_once, Ask, Once};
+ use semio_framework_repo_cargo_lanes as lanes;
++use semio_framework_repo_cargo_unit_hashes as hashes;
+ use semio_framework_repo_cargo_unit_hashes_policy::policy;
+ use semio_framework_repo_cas_reclaim::Store;
+ use std::path::{Path, PathBuf};
+@@ -17,25 +18,48 @@
+ }
+ 
+ fn claim_of(root: &Path) -> lanes::Claim {
+-    let locks = root.join(policy()["headroom"]["locksDirectory"].as_str().unwrap());
++    let locks = hashes::reclaim::directory(root);
+     lanes::try_claim(&locks, policy()["watch"]["collectorClaim"].as_str().unwrap(), None).expect("claim")
+ }
+ 
+ #[test]
+ fn a_second_collector_finds_the_claim_taken_and_reports_running() {
+-    let root = scratch("running").join("u");
++    let top = scratch("running");
++    let root = top.join("m").join("u");
++    assert_eq!(hashes::reclaim::directory(&root), top.join(policy()["reclaim"]["controlDirectory"].as_str().unwrap()).join("m"));
+     std::fs::create_dir_all(&root).unwrap();
+     let store = Store::new(&scratch("running-store"));
++    let outer = lanes::try_claim(&hashes::reclaim::directory(&root), policy()["reclaim"]["claim"].as_str().unwrap(), None).expect("outer reclaim claim");
+     let held = claim_of(&root);
++    let row: serde_json::Value = serde_json::from_slice(&std::fs::read(hashes::reclaim::directory(&root).join(format!("{}.lock",policy()["watch"]["collectorClaim"].as_str().unwrap()))).unwrap()).unwrap();
++    assert!(row["pid"].as_u64().unwrap() > 0 && row["startMs"].as_u64().unwrap() > 0 && row["atMs"].as_u64().unwrap() > 0 && row["token"].is_string());
++    assert!(!root.join("k").join("gc.lock").exists());
+     assert!(matches!(collect_once(&ask(&root, &store, 1_000_000)), Once::Running));
+     held.release();
+     assert!(matches!(collect_once(&ask(&root, &store, 1_000_000)), Once::Done(_)));
+     assert!(matches!(collect_once(&ask(&root, &store, 1_000_001)), Once::Done(_)), "the claim is released after a collection");
++    outer.release();
++}
++
++#[test]
++fn native_collector_claim_excludes_the_typescript_claimant() {
++    let top = scratch("cross-wire");
++    let root = top.join("m").join("u");
++    std::fs::create_dir_all(&root).unwrap();
++    let held = claim_of(&root);
++    let directory = hashes::reclaim::directory(&root);
++    let module = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts").canonicalize().unwrap();
++    let script = r#"const {pathToFileURL}=await import('node:url');const lock=await import(pathToFileURL(process.env.SEMIO_GC_CLAIM_MODULE).href);const claim=lock.tryClaimV1(process.env.SEMIO_GC_CLAIM_DIRECTORY,process.env.SEMIO_GC_CLAIM_NAME);if(claim){claim.release();process.exit(3)}console.log('cross-claim-held')"#;
++    let output = std::process::Command::new("repo").args(["tools", "exec", "--light", "bun", "--", "-e", script]).env("SEMIO_GC_CLAIM_MODULE", module).env("SEMIO_GC_CLAIM_DIRECTORY", &directory).env("SEMIO_GC_CLAIM_NAME", policy()["watch"]["collectorClaim"].as_str().unwrap()).output().expect("registered Bun claimant");
++    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
++    assert!(String::from_utf8_lossy(&output.stdout).contains("cross-claim-held"));
++    held.release();
++    std::fs::remove_dir_all(top).unwrap();
+ }
+ 
+ #[test]
+ fn the_holder_prunes_an_entry_that_lost_its_object() {
+-    let root = scratch("prune").join("u");
++    let root = scratch("prune").join("m").join("u");
+     let store = Store::new(&scratch("prune-store"));
+     let directory = root.join("e").join("ab").join("unit");
+     std::fs::create_dir_all(&directory).unwrap();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🌊️watch/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🌊️watch/🦀️.rs
+@@ -130,7 +130,7 @@
+ 
+ /// ⌚️ Keeps an image relieved while compiles run: one watcher per cache root (its claim), sensing the image every sense interval and sampling its fill every poll; below the floor it collects at once and after a collection that freed nothing retries only after the poll interval; between floor and target it maintains once and then every maintenance interval; it ends when the image is at the target for the quiet period, after its maximum lifetime, after the stalled rounds in a row that freed nothing, when superseded or when cancelled.
+ pub fn watch(root: &Path, ports: &mut Ports<'_>) -> Watch {
+-    let Some(claim) = lanes::try_claim(&root.join(super::policy()["headroom"]["locksDirectory"].as_str().expect("locks")), rule("watchClaim").as_str().expect("watch claim"), None) else { return Watch::Running };
++    let Some(claim) = lanes::try_claim(&super::reclaim::directory(root), rule("watchClaim").as_str().expect("watch claim"), None) else { return Watch::Running };
+     let started = (ports.now)();
+     let (mut shrunk, mut sampled, mut scanned, mut maintained, mut retry_at) = (None::<u64>, None::<u64>, None::<u64>, None::<u64>, 0u64);
+     let (mut rounds, mut collections, mut freed, mut idle, mut quiet_since) = (0u64, 0u64, 0u64, 0u64, None::<u64>);
+@@ -186,7 +186,7 @@
+         None => unmeasured,
+     };
+     let hosted = || host.get();
+-    let locks = u_root.join(super::policy()["headroom"]["locksDirectory"].as_str().expect("locks"));
++    let locks = super::reclaim::directory(u_root);
+     let mut collect = |at: u64| {
+         let before = sense();
+         let wanted = need_bytes(before.volume_bytes, before.free_bytes).max(host_need_bytes(host.get()));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🦀️.rs
+@@ -1282,7 +1282,9 @@
+ fn watch_run(free: impl Fn(u64) -> u64, collect: &mut dyn FnMut(u64) -> watch::Collected, host: Option<u64>) -> (watch::Watch, u64) {
+     let clock = Cell::new(1_000_000_000u64);
+     let volume = 40u64 << 30;
+-    let root = scratch("watch");
++    let top = scratch("watch");
++    let root = top.join("m").join("u");
++    std::fs::create_dir_all(&root).unwrap();
+     let sense = || watch::Sense { volume_bytes: volume, free_bytes: free(clock.get()), image_need_bytes: 0 };
+     let hosted = || host;
+     let now = || clock.get();
+@@ -1291,7 +1293,7 @@
+     let mut pause = |milliseconds: u64| { clock.set(clock.get() + milliseconds); true };
+     let superseded = || false;
+     let outcome = watch::watch(&root, &mut watch::Ports { sense: &sense, host: &hosted, collect, sample: &mut sample, shrink: &mut shrink, now: &now, pause: &mut pause, superseded: &superseded });
+-    std::fs::remove_dir_all(&root).ok();
++    std::fs::remove_dir_all(&top).ok();
+     (outcome, clock.get())
+ }
+ 

@@ -1,6 +1,8 @@
 {
   "version": 1,
   "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "pdfPin": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "cases": [{"variant":"gis2d","verified":true},{"variant":"stdio-pdf-1-7","verified":true},{"variant":"stdio-pdf-1-7","verified":false}],
   "stages": [
     "overlay-open",
     "catalog-cut",

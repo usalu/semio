@@ -1,0 +1,44 @@
+{
+  "path": "zones[id=zone-office].hourlyComfort",
+  "zone": "zone-office",
+  "revisionByte": 7,
+  "publicationRevision": "506381209866536711",
+  "digest": "9b3a27604d60eb363fa6692468d44985fda4085481ad61c7bc9e2a168c7f1cd2",
+  "cases": [
+    {
+      "name": "selected",
+      "path": "zones[id=zone-office].hourlyComfort",
+      "selection": "zone-office",
+      "revision": "506381209866536711",
+      "accepted": true
+    },
+    {
+      "name": "stale",
+      "path": "zones[id=zone-office].hourlyComfort",
+      "selection": "zone-office",
+      "revision": "1",
+      "accepted": false
+    },
+    {
+      "name": "different-selection",
+      "path": "zones[id=zone-office].hourlyComfort",
+      "selection": "zone-other",
+      "revision": "506381209866536711",
+      "accepted": false
+    },
+    {
+      "name": "other-field",
+      "path": "zones[id=zone-office].co2Ppm",
+      "selection": "zone-office",
+      "revision": "506381209866536711",
+      "accepted": false
+    },
+    {
+      "name": "missing-zone",
+      "path": "zones[id=missing].hourlyComfort",
+      "selection": "missing",
+      "revision": "506381209866536711",
+      "accepted": false
+    }
+  ]
+}

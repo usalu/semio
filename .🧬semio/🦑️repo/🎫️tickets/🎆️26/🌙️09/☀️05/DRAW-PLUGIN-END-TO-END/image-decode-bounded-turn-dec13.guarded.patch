@@ -1,0 +1,53 @@
+--- a/🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🦀️.rs
+@@ -51,6 +51,50 @@
+  pub fn result(&self)->Result<&RasterImage,ImageDecodeError>{self.check()?;if self.phase!="complete"{return Err(ImageDecodeError::Incomplete);}Ok(&self.output)}
+  pub fn take_result(&mut self,grant:RetainedCloneGrant)->Result<Option<(RasterImage,RetainedCloneProgress)>,ImageDecodeError>{self.result()?;if grant.maximum_items==0||grant.maximum_copy_bytes<size_of::<RasterImage>()||grant.maximum_depth==0{return Ok(None);}self.phase="transferred";Ok(Some((std::mem::take(&mut self.output),RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<RasterImage>(),..Default::default()})))}
+ }
++/// 🧾 Keeps the actual retained receipt and work when one image decode action fails.
++#[derive(Debug)]
++pub struct ImageDecodeTurn {
++    pub result: Result<ImageDecodeProgress, ImageDecodeError>,
++    pub progress: RetainedCloneProgress,
++    pub work: u128,
++    pub reconciled: bool,
++}
++
++impl ImageDecodeJob {
++    /// 🪜 Advances at most one admitted child transition and retains its failure receipt.
++    pub fn advance_one(&mut self, source: &str, effect: &mut RetainedAllocationEffect<'_>) -> ImageDecodeTurn {
++        let empty = |result| ImageDecodeTurn { result, progress: Default::default(), work: 0, reconciled: true };
++        if let Err(error) = self.check() { return empty(Err(error)) }
++        if source.as_ptr() as usize != self.source_identity || source.len() != self.source_length { return empty(Err(ImageDecodeError::Invalid("Original encoded image source changed"))) }
++        let grant = effect.grant();
++        if grant.maximum_items == 0 || self.phase == "complete" { return empty(Ok(self.progress())) }
++        let copy = match self.next_copy_byte_demand() { Ok(value) => value, Err(error) => return empty(Err(error)) };
++        let capacity = match self.next_capacity_byte_demand() { Ok(value) => value, Err(error) => return empty(Err(error)) };
++        let depth = match self.next_depth_demand() { Ok(value) => value, Err(error) => return empty(Err(error)) };
++        if copy > grant.maximum_copy_bytes || capacity > grant.maximum_capacity_bytes || depth > grant.maximum_depth { return empty(Ok(self.progress())) }
++        let remaining = match effect.remaining_work_units() { Ok(value) => value, Err(_) => return empty(Err(ImageDecodeError::WorkLimit)) };
++        if remaining == 0 { return empty(Ok(self.progress())) }
++        let phase = self.phase;
++        let child = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: copy, maximum_capacity_bytes: grant.maximum_capacity_bytes, maximum_release_bytes: grant.maximum_release_bytes, maximum_depth: grant.maximum_depth };
++        let before = effect.performed_work();
++        let result = self.step(source, child, effect);
++        let work = effect.performed_work().saturating_sub(before);
++        self.work = self.work.saturating_add(u64::try_from(work).unwrap_or(u64::MAX));
++        match result {
++            Ok(progress) => ImageDecodeTurn { result: Ok(self.progress()), progress, work, reconciled: true },
++            Err(error) => {
++                self.failed = Some(error.clone());
++                let (progress, reconciled) = match phase {
++                    "header" | "validate" | "decode" => (self.source.last_turn_progress(), true),
++                    "png" if !matches!(&error, ImageDecodeError::WorkLimit) => self.png.as_ref().map_or((Default::default(), false), |child| (child.last_turn_progress(), true)),
++                    _ => (Default::default(), false),
++                };
++                ImageDecodeTurn { result: Err(error), progress, work, reconciled }
++            }
++        }
++    }
++}
++
+ /// ⛽️ Records the honest work of one action on the caller's effect; an exhausted authority is its own typed refusal.
+ fn record(effect:&mut RetainedAllocationEffect<'_>,work:u64)->Result<(),ImageDecodeError>{if work==0{return Ok(());}match effect.performed(work){Ok(true)=>Ok(()),Ok(false)=>Err(ImageDecodeError::WorkLimit),Err(error)=>Err(if matches!(error.kind,semio_framework_value::ValueRefusalKind::WorkLimit){ImageDecodeError::WorkLimit}else{ImageDecodeError::Invalid("Image decode work could not be recorded")})}}
+ /// 🚰️ Admission limits of [`decode_encoded_blocking`]: the encoded source and the decoded pixel count are both refused above their cap.

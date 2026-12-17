@@ -1,0 +1,5 @@
+# Cache Store Frame Boundary Restoration
+
+The tool setup command and an existing store test import `outsideRepositoryCacheStoreFramesV1`, but the store owner no longer exported it. The restored generic operation accepts one asynchronous callback and temporarily exits both the original-store and consumer `AsyncLocalStorage` frames. It does not modify the parent frames, their accepted work or leases; a callback that opens its own store still passes the ordinary invocation, image and custody checks. Existing nested invocation refusal remains in place when the boundary is not requested.
+
+The focused Bun test passed one test and four assertions, including SQLite's independent expected value, async context preservation and rejection propagation; importing the real owner confirms the named export exists. The existing actual-image lending fixture was not run because it provisions a private cache image while host disk is constrained. Consequently the real image and exclusive-lock behavior remains unverified by this run. No native build or process signal was performed.

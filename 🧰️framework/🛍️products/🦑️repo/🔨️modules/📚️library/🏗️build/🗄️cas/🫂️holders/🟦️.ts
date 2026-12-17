@@ -5,6 +5,8 @@ import {appendFile,lstat,mkdir,readdir,readFile,unlink} from "node:fs/promises";
 import type {Dirent} from "node:fs";
 import {dirname,join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import unitSchema from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json" with {type:"json"};
+import {compileJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {readCasPinsV1,readCasTransientsV1} from "../📌️pins/🟦️.ts";
 import type {CasPolicyV1} from "../🧬️schema/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
@@ -12,6 +14,7 @@ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 export {planCasHolderEvictionV1,protectCasHolderEntriesV1} from "./🧮️plan.ts";
 export type {CasHolderPlanBlobV1,CasHolderPlanEntryV1,CasHolderPlanV1} from "./🧮️plan.ts";
 
+const unitProvenance=compileJsonSchemaSubset(unitSchema.definitions.Provenance,unitSchema);
 const HOLDER=new RegExp(schema.definitions.Holder.properties.holder.pattern,"u"),KIND=new RegExp(schema.definitions.Holder.properties.kind.pattern,"u"),REFERENCE=new RegExp(schema.definitions.Holder.properties.indexes.items.properties.references.items.pattern,"u"),DIGEST=new RegExp(schema.definitions.Digest.pattern,"u");
 
 /** 🫂️ One folder of a holder's entry files and the dotted paths inside each JSON file whose string values are object digests (`*` stands for every element of an array or every value of an object). */
@@ -22,7 +25,7 @@ export type CasHolderV1=Readonly<{version:1;holder:string;kind:string;root:strin
 /** 🫂️ What a holder declares about itself; its id comes from kind and root, the times from the registration. */
 export type CasHolderDeclarationV1=Readonly<{kind:string;root:string;indexes:readonly CasHolderIndexV1[];evictionLog:string}>;
 /** 🫂️ One entry file of a holder with the object digests it names. */
-export type CasHolderEntryV1=Readonly<{holder:string;file:string;mtimeMs:number;digests:readonly string[]}>;
+export type CasHolderEntryV1=Readonly<{holder:string;file:string;mtimeMs:number;digests:readonly string[];rebuildMs?:number}>;
 /** 🫂️ The live holders, their entries and every digest the entries keep alive (with the first holder naming it). */
 export type CasHeldV1=Readonly<{holders:readonly CasHolderV1[];entries:readonly CasHolderEntryV1[];digests:ReadonlyMap<string,string>}>;
 
@@ -88,15 +91,25 @@ async function* jsonFiles(directory:string,signal?:AbortSignal):AsyncGenerator<s
  }
 }
 
+function unitRebuildMsV1(value:unknown,indexDirectory:string,file:string):number|undefined{
+ if(value===null||typeof value!=="object")return undefined;
+ const {version,key,session,provenance}=value as {version?:unknown;key?:unknown;session?:unknown;provenance?:{wallMs?:unknown}};
+ if(version!==1||session!==undefined||typeof key!=="string"||!DIGEST.test(key)||dirname(file)!==join(indexDirectory,key.slice(0,2),key))return undefined;
+ const wall=provenance?.wallMs;
+ return typeof wall==="number"&&wall>0&&Number.isSafeInteger(wall)&&unitProvenance.validate(provenance).length===0?wall:undefined;
+}
+
 /** 🫂️ Streams the entry files of one holder, one open file at a time, with the digests they name; unreadable files are skipped. */
 export async function* casHolderEntriesV1(holder:CasHolderV1,signal?:AbortSignal):AsyncGenerator<CasHolderEntryV1>{
  for(const index of holder.indexes){
   const paths=index.references.map(path=>path.split("."));
+  const measured=holder.kind==="unit-cache"&&index.directory===join(holder.root,unitSchema.definitions.Policy.const.layout.entries);
   for await(const file of jsonFiles(index.directory,signal)){
    let value:unknown,mtimeMs:number;
    try{[value,mtimeMs]=[JSON.parse(await readFile(file,"utf8")),(await lstat(file)).mtimeMs];}catch{continue;}
    const found=new Set<string>();for(const path of paths)pick(value,path,found);
-   yield{holder:holder.holder,file,mtimeMs,digests:[...found].sort()};
+   const rebuildMs=measured?unitRebuildMsV1(value,index.directory,file):undefined;
+   yield{holder:holder.holder,file,mtimeMs,digests:[...found].sort(),...(rebuildMs===undefined?{}:{rebuildMs})};
   }
  }
 }

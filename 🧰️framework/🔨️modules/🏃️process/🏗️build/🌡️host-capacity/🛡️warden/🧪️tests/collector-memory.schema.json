@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","type":"array","items":{"type":"object","additionalProperties":false,"required":["available","known","age","pressure","danger"],"properties":{"available":{"type":"number"},"known":{"type":"boolean"},"age":{"type":"number"},"pressure":{"enum":["normal","warn","critical"]},"danger":{"type":"boolean"}}}}

@@ -1,0 +1,41 @@
+{
+ "extends": "/home/deck/semio/tsconfig.json",
+ "compilerOptions": {
+  "noEmit": true,
+  "skipLibCheck": true,
+  "incremental": false,
+  "composite": false,
+  "declaration": false,
+  "types": [
+   "bun",
+   "node",
+   "react",
+   "react-dom",
+   "three"
+  ],
+  "typeRoots": [
+   "/home/deck/semio/node_modules/@types"
+  ],
+  "maxNodeModuleJsDepth": 0,
+  "paths": {
+   "@semio-tech/puzzle-wasm": [
+    "/home/deck/semio/.cache/b/p/m/browser/prototype/wasm-packages/d30e56a055ea2d5bde08382c/semio_puzzle.d.ts"
+   ],
+   "@semio-tech/puzzle-wasm/*": [
+    "/home/deck/semio/.cache/b/p/m/browser/prototype/wasm-packages/d30e56a055ea2d5bde08382c/semio_puzzle.d.ts"
+   ]
+  }
+ },
+ "exclude": [
+  "**/node_modules/**",
+  "**/target/**",
+  "**/🗑️generated/**",
+  "**/🤖️generated/**",
+  "**/🧫️fixtures/**",
+  "**/storybook-static/**"
+ ],
+ "files": [
+  "/home/deck/semio/✏️s/🧑‍💻dev/🧩️puzzle/📖️stories/🎭️2d-board/🧪️.story.tsx"
+ ],
+ "include": []
+}

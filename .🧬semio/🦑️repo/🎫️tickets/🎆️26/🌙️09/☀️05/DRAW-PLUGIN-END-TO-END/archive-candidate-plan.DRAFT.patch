@@ -1,0 +1,339 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
+@@ -262,6 +262,9 @@
+     pub blob_roots_to_close: Option<super::archive_root_index::RootIndex>,
+     pub blob_roots_close: semio_framework_value::retained_clone::RetainedCloneClose,
+     pub blob_waiting: Option<([u8;32],u64,u32)>,
++    pub blob_emitter: Option<super::archive_plan_emitter::ArchivePlanEmitter>,
++    pub blob_plan_accepted: bool,
++    pub next_blob_rank: usize,
+     pub(crate) hydration_sequence: u64,
+     pub replacement: Option<ArtifactEnvelopeDecodeOperationHandle>,
+     pub genesis_complete: bool,
+@@ -364,6 +367,9 @@
+             blob_roots_to_close: None,
+             blob_roots_close: Default::default(),
+             blob_waiting: None,
++            blob_emitter: None,
++            blob_plan_accepted: false,
++            next_blob_rank: 0,
+             hydration_sequence: 0,
+             replacement: None,
+             genesis_complete: false,
+@@ -431,7 +437,7 @@
+ 
+     /// 🫙️ Every original input owner is returned; only the encoded fault diagnostic the terminal Fault status carries may remain.
+     pub fn inputs_are_empty(&self) -> bool {
+-        self.archive.is_none() && self.paged_parent.is_none() && self.archive_retirement.is_none() && self.history.is_none() && self.history_custody.is_none() && self.decoded_history.is_none() && self.member.is_none() && self.rejected_ingress.is_none() && self.retained.is_none() && self.hydration.is_none() && self.candidate.is_none() && self.candidate_catalog.is_none() && self.roster_terminal() && self.replacement.is_none() && !self.work.has_live_actions()
++        self.archive.is_none() && self.paged_parent.is_none() && self.archive_retirement.is_none() && self.history.is_none() && self.history_custody.is_none() && self.decoded_history.is_none() && self.member.is_none() && self.rejected_ingress.is_none() && self.retained.is_none() && self.hydration.is_none() && self.candidate.is_none() && self.candidate_catalog.is_none() && self.roster_terminal() && self.blob_emitter.is_none() && self.replacement.is_none() && !self.work.has_live_actions()
+     }
+ 
+     /// ♻️ All archive-closure owners have been returned to the original caller.
+@@ -649,6 +655,7 @@
+                     && self.blob_roster.is_none()
+                     && self.blob_roots_to_close.is_none()
+                     && self.blob_roots_close.is_empty()
++                    && self.blob_emitter.is_none()
+                     && self.replacement.is_none()
+                     && self.fault.capacity() == 0),
+             "recursive document archive operation reached Drop before its retained input owner was terminal empty",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs
+@@ -138,6 +138,9 @@
+         if closing && active.terminal() && active.inputs_are_empty() {
+             return Ok(active.terminal_removal_demands());
+         }
++        if active.blob_emitter.is_some() && (active.terminal_target.is_some() || closing) {
++            return Ok(item);
++        }
+         if !active.roster_terminal() && (active.terminal_target.is_some() || closing) {
+             return active.roster_retirement_demands(body);
+         }
+@@ -174,8 +177,23 @@
+         })
+     }
+ 
+-    pub(crate) fn drive_document_archive_terminal(&mut self, active: &mut ActiveDocumentArchiveLoad<A::Snapshot, A::Mutation>, grant: RetainedCloneGrant, cx:&mut semio_framework_job::StepContext<'_>) -> Result<PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
++    pub(crate) fn drive_document_archive_terminal(&mut self, active: &mut ActiveDocumentArchiveLoad<A::Snapshot, A::Mutation>, instance: Option<u32>, grant: RetainedCloneGrant, cx:&mut semio_framework_job::StepContext<'_>) -> Result<PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+         let target = active.terminal_target.ok_or_else(|| document_load_fault(DOCUMENT_LOAD_FAILED_CODE, "recursive document archive terminal cleanup has no target"))?;
++        if let Some(emitter) = active.blob_emitter.as_mut() {
++            let instance = instance.ok_or_else(|| document_load_fault(DOCUMENT_LOAD_FAILED_CODE, "archive plan host instance is absent"))?;
++            let host = semio_plugin_reactor_tasks::tasks_extension_continuation::host_for_instance(instance);
++            let before = cx.retained_progress();
++            let closed = cx.with_original_retirement(|cx| emitter.close(&host, cx))?;
++            if closed {
++                let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of_val(&active.blob_emitter), ..Default::default() };
++                if !cx.retirement_should_yield() && cx.fuel_remaining() != 0 && grant.maximum_depth != 0 && progress.fits(cx.retained_grant()) {
++                    active.blob_emitter.take();
++                    cx.consume_work(1);
++                    cx.consume_retained(progress)?;
++                }
++            }
++            return Ok(PluginLifecycleStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, cx.retained_progress())?));
++        }
+         if !active.roster_terminal() {
+             return Ok(PluginLifecycleStep::Progress(cx.with_original_retirement(|cx| active.retire_roster(cx))?));
+         }
+@@ -246,12 +264,12 @@
+     ///
+     /// The archive owns the candidate's member handoff until it begins and seals the roster.
+     /// The ordinary replacement lane can still drive a cancelled candidate through retirement.
+-    pub fn advance_document_archive_load(&mut self, stores: &mut InstanceStores<A>, child_composition: &mut ChildComposition<M>, active: &mut ActiveDocumentArchiveLoad<A::Snapshot, A::Mutation>, _instance: Option<u32>, grant: RetainedCloneGrant,cx:&mut semio_framework_job::StepContext<'_>) -> Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
++    pub fn advance_document_archive_load(&mut self, stores: &mut InstanceStores<A>, child_composition: &mut ChildComposition<M>, active: &mut ActiveDocumentArchiveLoad<A::Snapshot, A::Mutation>, instance: Option<u32>, grant: RetainedCloneGrant,cx:&mut semio_framework_job::StepContext<'_>) -> Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+         let empty = RetainedCloneProgress::default();
+         let item = item();
+         let missing = |message: &'static str| document_load_fault(DOCUMENT_LOAD_FAILED_CODE, message);
+         if active.terminal_target.is_some() {
+-            return self.drive_document_archive_terminal(active, grant,cx);
++            return self.drive_document_archive_terminal(active, instance, grant,cx);
+         }
+         if active.state == ActiveDocumentArchiveLoadState::Pending {
+             active.state = ActiveDocumentArchiveLoadState::Running;
+@@ -409,6 +427,19 @@
+                     parent_generation: stores.store.generation_now(),
+                     child_generation: child_composition.child_content_generation,
+                 };
++                if active.blob_roster.is_none() && !active.roster_terminal() {
++                    return Ok(PluginLifecycleStep::Progress(cx.with_original_retirement(|cx|active.retire_roster(cx))?));
++                }
++                if active.blob_roster.is_none() && active.blob_plan_accepted {
++                    let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<ActiveDocumentArchiveLoadPhase>(), ..Default::default() };
++                    if !cx.should_yield() && cx.fuel_remaining()!=0 && grant.maximum_depth!=0 && progress.fits(cx.retained_grant()) {
++                        active.phase=ActiveDocumentArchiveLoadPhase::InstallParent;
++                        cx.consume_work(1);
++                        cx.consume_retained(progress)?;
++                        return Ok(PluginLifecycleStep::Progress(progress));
++                    }
++                    return Ok(idle());
++                }
+                 if active.blob_roster.is_none() {
+                     let bytes = size_of::<Option<ArchiveRootVisit>>();
+                     let Some((result, work)) = cx.with_original_source_effect(grant, |_, effect| {
+@@ -425,8 +456,63 @@
+                     cx.consume_retained(progress)?;
+                     return Ok(PluginLifecycleStep::Progress(progress));
+                 }
++                if active.blob_waiting.is_some() { return Ok(idle()); }
++                let roster = active.blob_roster.as_ref().expect("checked original closure roster");
++                if let Some(roots) = roster.sealed_roots(frontier)? {
++                    if !roots.is_empty() && !active.blob_plan_accepted {
++                        let instance = instance.ok_or_else(|| missing("archive blob plan host instance is absent"))?;
++                        let host = semio_plugin_reactor_tasks::tasks_extension_continuation::host_for_instance(instance);
++                        let before = cx.retained_progress();
++                        if let Some(emitter) = active.blob_emitter.as_mut() {
++                            if !emitter.step(roots, &host, cx)? {
++                                return Ok(PluginLifecycleStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, cx.retained_progress())?));
++                            }
++                            let progress = RetainedCloneProgress { copied_items: 1,
++                                copied_bytes: size_of_val(&active.blob_emitter)+size_of::<bool>(), ..Default::default() };
++                            if !cx.should_yield() && cx.fuel_remaining()!=0 && grant.maximum_depth!=0 && progress.fits(cx.retained_grant()) {
++                                active.blob_emitter.take();
++                                active.blob_plan_accepted = true;
++                                cx.consume_work(1);
++                                cx.consume_retained(progress)?;
++                            }
++                        } else {
++                            let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of_val(&active.blob_emitter), ..Default::default() };
++                            if !cx.should_yield() && cx.fuel_remaining()!=0 && grant.maximum_depth!=0 && progress.fits(cx.retained_grant()) {
++                                active.blob_emitter = Some(semio_plugin_document_media::archive_plan_emitter::ArchivePlanEmitter::new(instance, active.operation, cx)?);
++                                cx.consume_work(1);
++                                cx.consume_retained(progress)?;
++                            }
++                        }
++                        return Ok(PluginLifecycleStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, cx.retained_progress())?));
++                    }
++                    if active.next_blob_rank < roots.len() {
++                        let extra = size_of_val(&active.blob_waiting)+size_of::<usize>();
++                        if grant.maximum_copy_bytes < extra { return Ok(idle()); }
++                        let loan = RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes-extra, ..grant };
++                        let rank = active.next_blob_rank;
++                        let Some((result, work)) = cx.with_original_source_effect(loan, |_, effect| roots.read(rank, effect))? else { return Ok(idle()) };
++                        cx.consume_work(work);
++                        let Some((root, mut progress)) = result? else { return Ok(idle()) };
++                        active.blob_waiting = Some((root.digest, root.size, root.pages));
++                        active.next_blob_rank+=1;
++                        progress.copied_bytes+=extra;
++                        cx.consume_retained(progress)?;
++                        return Ok(PluginLifecycleStep::Progress(progress));
++                    }
++                    if roots.is_empty() && !active.blob_plan_accepted {
++                        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<bool>(), ..Default::default() };
++                        if !cx.should_yield() && cx.fuel_remaining()!=0 && grant.maximum_depth!=0 && progress.fits(cx.retained_grant()) {
++                            active.blob_plan_accepted = true;
++                            cx.consume_work(1);
++                            cx.consume_retained(progress)?;
++                            return Ok(PluginLifecycleStep::Progress(progress));
++                        }
++                        return Ok(idle());
++                    }
++                    return Ok(PluginLifecycleStep::Progress(cx.with_original_retirement(|cx|active.retire_roster(cx))?));
++                }
+                 let roster = active.blob_roster.as_mut().expect("checked original closure roster");
+-                if roster.sealed_roots(frontier)?.is_some() { return Ok(idle()); }
++
+                 let envelope = active.candidate.as_ref().ok_or_else(|| missing("archive candidate owner is absent"))?;
+                 let Some((result, work)) = cx.with_original_source_effect(grant, |_, effect| roster.step(frontier, 512, effect, |positions| {
+                     use semio_plugin_decl_app::ArchiveBlobVisit;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🦀️.rs
+@@ -4,6 +4,14 @@
+ pub mod archive_root_index;
+ #[path = "🗺️archive-root-visit.rs"]
+ pub mod archive_root_visit;
++#[path = "🗺️archive-plan-emitter.rs"]
++pub mod archive_plan_emitter;
++#[path = "📮️archive-plan-request.rs"]
++pub mod archive_plan_request;
++#[path = "🪙️archive-plan-preparation.rs"]
++pub mod archive_plan_preparation;
++#[path = "🗺️archive-plan.rs"]
++pub mod archive_plan;
+ #[path = "🧹️candidate-retirement.rs"]
+ pub mod archive_candidate_retirement;
+ extern crate semio_os_kernel as protocol;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗺️archive-plan.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗺️archive-plan.rs
+@@ -0,0 +1,30 @@
++//! 🧾️ Bounded canonical JSON for the framework archive root plan.
++use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,ValueError,ValueRefusalKind};
++use std::fmt::{self,Write};
++/// 📄️ One bounded request, held without heap allocation until its funded transfer.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct PlanBytes{bytes:[u8;256],len:usize}
++impl Write for PlanBytes{fn write_str(&mut self,s:&str)->fmt::Result{let end=self.len.checked_add(s.len()).ok_or(fmt::Error)?;if end>self.bytes.len(){return Err(fmt::Error)}self.bytes[self.len..end].copy_from_slice(s.as_bytes());self.len=end;Ok(())}}
++impl PlanBytes{
++    fn empty()->Self{Self{bytes:[0;256],len:0}}
++    pub fn as_bytes(&self)->&[u8]{&self.bytes[..self.len]}
++    /// 🔌️ Names the framework extension without allocating a temporary String.
++    pub fn extension()->Self{let mut out=Self::empty();out.write_str("semio.framework").expect("fixed extension fits");out}
++    /// 🗺️ Names the document archive blob-plan capability without allocation.
++    pub fn capability()->Self{let mut out=Self::empty();out.write_str("document-archive.blob-plan").expect("fixed capability fits");out}
++    /// 📦️ Encodes one typed root in first-seen order.
++    pub fn root(operation:u64,ordinal:u64,digest:[u8;32],size:u64,pages:u32)->Result<Self,ValueError>{
++        if operation==0||operation>9007199254740991||ordinal>=1024||size>268435456||u64::from(pages)!=((size+65479)/65480).max(1){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"invalid archive plan root"))}
++        let mut out=Self::empty();write!(&mut out,"{{\"kind\":\"root\",\"operation\":{operation},\"ordinal\":{ordinal},\"root\":\"").map_err(|_|ValueError::invariant("archive plan overflow"))?;
++        const HEX:&[u8;16]=b"0123456789abcdef";for byte in digest{let pair=[HEX[(byte>>4)as usize],HEX[(byte&15)as usize]];out.write_str(std::str::from_utf8(&pair).map_err(|_|ValueError::invariant("archive digest encoding"))?).map_err(|_|ValueError::invariant("archive plan overflow"))?}
++        write!(&mut out,"\",\"size\":{size},\"pages\":{pages}}}").map_err(|_|ValueError::invariant("archive plan overflow"))?;Ok(out)
++    }
++    /// ✅️ Declares the exact number of roots once typed enumeration is complete.
++    pub fn complete(operation:u64,roots:u64)->Result<Self,ValueError>{if operation==0||operation>9007199254740991||roots>1024{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"invalid archive plan completion"))}let mut out=Self::empty();write!(&mut out,"{{\"kind\":\"complete\",\"operation\":{operation},\"roots\":{roots}}}").map_err(|_|ValueError::invariant("archive plan overflow"))?;Ok(out)}
++    /// ⛽️ Pays the fixed upper bound before building one root plan packet.
++    pub fn root_funded(operation:u64,ordinal:u64,digest:[u8;32],size:u64,pages:u32,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{let bytes=std::mem::size_of::<Self>();let grant=effect.grant();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||!effect.performed(256)?{return Ok(None)}Ok(Some((Self::root(operation,ordinal,digest,size,pages)?,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})))}
++    /// ⛽️ Pays the fixed upper bound before building the plan completion packet.
++    pub fn complete_funded(operation:u64,roots:u64,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{let bytes=std::mem::size_of::<Self>();let grant=effect.grant();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||!effect.performed(256)?{return Ok(None)}Ok(Some((Self::complete(operation,roots)?,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})))}
++    /// 🎟️ Copies into one exact caller-owned String only when its allocation is funded.
++    pub fn to_owned_funded(&self,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<(String,RetainedCloneProgress)>,ValueError>{let grant=effect.grant();if effect.actual().is_some()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<self.len||grant.maximum_capacity_bytes<self.len||!effect.performed(self.len as u64)?{return Ok(None)}*effect.actual()=Some(0);let text=String::from_utf8(self.as_bytes().to_vec()).map_err(|_|ValueError::invariant("archive plan is not UTF-8"))?;*effect.actual()=Some(text.capacity());Ok(Some((text,RetainedCloneProgress{copied_items:1,copied_bytes:self.len,retained_capacity_bytes:self.len,..Default::default()})))}
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🪙️archive-plan-preparation.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🪙️archive-plan-preparation.rs
+@@ -0,0 +1,21 @@
++//! 🧰️ Incremental original-funded construction of a retained plan request.
++use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,ValueError,retained_clone::RetainedCloneGrant};
++use super::archive_plan::PlanBytes;
++/// 📦️ Keeps every partial String until complete transfer or controlled retirement.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct ArchivePlanPreparation{packet:Option<PlanBytes>,extension:Option<String>,capability:Option<String>,body:Option<String>}
++impl ArchivePlanPreparation{
++    pub fn new(packet:PlanBytes)->Self{Self{packet:Some(packet),extension:None,capability:None,body:None}}
++    pub fn is_ready(&self)->bool{self.extension.is_some()&&self.capability.is_some()&&self.body.is_some()}
++    /// 📥️ Funds and transfers at most one exact String allocation per source turn.
++    pub fn step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{
++        if self.is_ready(){return Ok(Default::default())}let overhead=std::mem::size_of::<Option<String>>();let grant=effect.grant();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<overhead||!effect.performed(64)?{return Ok(Default::default())}let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-overhead,..grant};
++        let value=if self.extension.is_none(){PlanBytes::extension().to_owned_funded(&mut effect.nested(child))?}else if self.capability.is_none(){PlanBytes::capability().to_owned_funded(&mut effect.nested(child))?}else{self.packet.as_ref().ok_or_else(||ValueError::invariant("archive plan preparation lost its packet"))?.to_owned_funded(&mut effect.nested(child))?};
++        let Some((value,mut progress))=value else{return Ok(Default::default())};if self.extension.is_none(){self.extension=Some(value)}else if self.capability.is_none(){self.capability=Some(value)}else{self.body=Some(value)}progress.copied_bytes=progress.copied_bytes.checked_add(overhead).ok_or_else(||ValueError::invariant("archive plan preparation receipt overflow"))?;Ok(progress)
++    }
++    /// 🎟️ Transfers the complete request only under its exact inline movement grant.
++    pub fn take(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<((String,String,String),RetainedCloneProgress)>,ValueError>{
++        if !self.is_ready(){return Ok(None)}let bytes=3*std::mem::size_of::<Option<String>>()+std::mem::size_of::<Option<PlanBytes>>()+std::mem::size_of::<(String,String,String)>();let grant=effect.grant();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||!effect.performed(1)?{return Ok(None)}let tuple=(self.extension.take().unwrap(),self.capability.take().unwrap(),self.body.take().unwrap());self.packet.take();Ok(Some((tuple,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})))
++    }
++    pub fn terminal_is_empty(&self)->bool{self.packet.is_none()&&self.extension.is_none()&&self.capability.is_none()&&self.body.is_none()}
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📮️archive-plan-request.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📮️archive-plan-request.rs
+@@ -0,0 +1,41 @@
++//! 📮️ Original-owned request and response for one archive plan packet.
++use semio_framework_job::{OriginalSourceBinding,OriginalTurnFailure,StepContext};
++use semio_framework_value::{RetainedCloneProgress,RetainedWorkPoll,ValueError,retirement::controlled::ControlledRetirement};
++use semio_plugin_decl_app::{RequestCancellationIdentity,Host,OwnedRequestRefusal,SharedRequestReceiver};
++
++/// 📬️ Holds the exact request, actor receiver and response until original retirement finishes.
++pub struct ArchivePlanRequest{instance:u32,binding:OriginalSourceBinding,request:Option<(String,String,String)>,request_close:Option<ControlledRetirement<(String,String,String)>>,receiver:Option<SharedRequestReceiver>,cancel:Option<RequestCancellationIdentity>,cancel_marked:bool,cancel_drained:bool,response:Option<Result<Vec<u8>,semio_framework::Fault>>,response_close:Option<ControlledRetirement<Result<Vec<u8>,semio_framework::Fault>>>,accepted:Option<bool>}
++impl ArchivePlanRequest{
++    /// 🪪️ Binds a caller-funded request to its actual Source, operation, generation and instance.
++    pub fn new(instance:u32,request:(String,String,String),cx:&StepContext<'_>)->Result<Self,(ValueError,(String,String,String))>{if let Err(error)=cx.original_source_parent(){return Err((error,request))}Ok(Self{instance,binding:OriginalSourceBinding::borrow(cx),request:Some(request),request_close:None,receiver:None,cancel:None,cancel_marked:false,cancel_drained:false,response:None,response_close:None,accepted:None})}
++    fn validate(&self,cx:&StepContext<'_>)->Result<(),ValueError>{cx.original_source_parent()?;if !self.binding.matches(cx){return Err(ValueError::invariant("archive plan request has another original Source"))}Ok(())}
++    /// 📤️ Admits the exact original request or retains it unchanged on a retryable refusal.
++    pub fn send(&mut self,host:&Host,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++        self.validate(cx)?;if host.scoped_instance()!=self.instance{return Err(ValueError::invariant("archive plan host has another instance").into())}if self.receiver.is_some(){return Ok(true)}if self.request.is_none(){return Err(ValueError::invariant("archive plan request source is absent").into())}
++        let grant=cx.retained_grant();let Some((answer,work))=cx.with_original_source_effect(grant,|_,effect|{let input=self.request.take().expect("request checked");host.extension_retained_inert_funded(input,effect)})?else{return Ok(false)};cx.consume_work(work);
++        match answer{Ok((receiver,progress))=>{self.receiver=Some(receiver);cx.consume_retained(progress)?;Ok(true)},Err(OwnedRequestRefusal::Deferred(_,request))=>{self.request=Some(request);Ok(false)},Err(OwnedRequestRefusal::Fault(fault,_,request))=>{self.request=Some(request);Err(fault.into())}}
++    }
++    /// 📥️ Captures only the registered original reply; empty success is the sole acknowledgement.
++    pub fn receive(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++        self.validate(cx)?;if self.response.is_some()||self.response_close.is_some()||self.accepted.is_some(){return Ok(true)}let bytes=std::mem::size_of::<Option<Result<Vec<u8>,semio_framework::Fault>>>()+std::mem::size_of::<Option<bool>>();let grant=cx.retained_grant();if cx.should_yield()||grant.maximum_items<2||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes+std::mem::size_of::<Option<Result<Vec<u8>,semio_framework::Fault>>>()||cx.fuel_remaining()<2{return Ok(false)}let receiver=self.receiver.as_mut().ok_or_else(||ValueError::invariant("archive plan receiver is absent"))?;let Some(result)=receiver.take_original(cx)?else{return Ok(false)};self.accepted=Some(matches!(&result,Ok(bytes) if bytes.is_empty()));self.response=Some(result);cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)
++    }
++    /// ♻️ Releases request, response and receiver through their exact original retirement owners.
++    pub fn close(&mut self,host:&Host,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++        self.validate(cx)?;let grant=cx.retained_grant();
++        if host.scoped_instance()!=self.instance{return Err(ValueError::invariant("archive plan cancellation Host has another instance").into())}
++        if self.receiver.as_ref().is_some_and(|receiver|receiver.is_pending())&&!self.cancel_marked{let extra=std::mem::size_of::<bool>();if grant.maximum_items<2||grant.maximum_copy_bytes<extra||cx.fuel_remaining()<2{return Ok(false)}let child=semio_framework_value::RetainedCloneGrant{maximum_items:grant.maximum_items-1,maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};let receiver=self.receiver.as_ref().expect("pending receiver checked");let Some((answer,work))=cx.with_original_source_effect(child,|_,effect|receiver.request_cancel(effect))?else{return Ok(false)};cx.consume_work(work);let step=answer?;let complete=matches!(step,semio_framework_value::RetainedCloneStep::Complete(_));cx.consume_retained(step.progress())?;if complete{self.cancel_marked=true;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:extra,..Default::default()})?;cx.consume_fuel(1)}return Ok(false)}
++        if self.cancel_marked&&self.cancel.is_none()&&!self.cancel_drained{let receiver=self.receiver.as_ref().ok_or_else(||ValueError::invariant("marked request lost receiver"))?;match receiver.cancellation_requested(){None=>return Ok(false),Some(false)=>{let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<bool>(),..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.cancel_drained=true;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)},Some(true)=>{}}let extra=std::mem::size_of::<Option<RequestCancellationIdentity>>();if grant.maximum_copy_bytes<extra{return Ok(false)}let child=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};let Some((answer,work))=cx.with_original_source_effect(child,|_,effect|receiver.cancellation_identity(effect))?else{return Ok(false)};cx.consume_work(work);if let Some((identity,mut progress))=answer?{self.cancel=Some(identity);progress.copied_bytes+=extra;cx.consume_retained(progress)?}return Ok(false)}
++        if let Some(identity)=self.cancel.as_ref(){if !self.cancel_drained{let Some((answer,work))=cx.with_original_source_effect(grant,|_,effect|host.cancel_retained_step(identity,&mut self.cancel_drained,effect))?else{return Ok(false)};cx.consume_work(work);cx.consume_retained(answer?.progress())?;return Ok(false)}let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Option<RequestCancellationIdentity>>(),..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.cancel=None;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++        if self.request_close.as_ref().is_some_and(|owner|owner.terminal_is_empty()){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Option<ControlledRetirement<(String,String,String)>>>(),..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.request_close=None;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++        if let Some(owner)=self.request_close.as_mut(){let Some((poll,work))=cx.with_original_effect(grant,|_,effect|owner.step(grant.maximum_copy_bytes,effect))?else{return Ok(false)};cx.consume_work(work);if let RetainedWorkPoll::Complete(turn)=poll{cx.consume_retained(turn.result?.progress())?}return Ok(false)}
++        if self.request.is_some(){let bytes=std::mem::size_of::<Option<(String,String,String)>>()+std::mem::size_of::<Option<ControlledRetirement<(String,String,String)>>>();let p=RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.request_close=self.request.take().map(ControlledRetirement::retain);cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++        if self.response_close.as_ref().is_some_and(|owner|owner.terminal_is_empty()){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Option<ControlledRetirement<Result<Vec<u8>,semio_framework::Fault>>>>(),..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.response_close=None;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++        if let Some(owner)=self.response_close.as_mut(){let Some((poll,work))=cx.with_original_effect(grant,|_,effect|owner.step(grant.maximum_copy_bytes,effect))?else{return Ok(false)};cx.consume_work(work);if let RetainedWorkPoll::Complete(turn)=poll{cx.consume_retained(turn.result?.progress())?}return Ok(false)}
++        if self.response.is_some(){let bytes=std::mem::size_of::<Option<Result<Vec<u8>,semio_framework::Fault>>>()+std::mem::size_of::<Option<ControlledRetirement<Result<Vec<u8>,semio_framework::Fault>>>>();let p=RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.response_close=self.response.take().map(ControlledRetirement::retain);cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++        if let Some(receiver)=self.receiver.as_mut(){if receiver.terminal_is_empty(){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Option<SharedRequestReceiver>>(),..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.receiver=None;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}let Some((answer,work))=cx.with_original_effect(grant,|_,effect|receiver.close_step(effect))?else{return Ok(false)};cx.consume_work(work);cx.consume_retained(answer?.progress())?;return Ok(false)}
++        Ok(true)
++    }
++    pub fn accepted(&self)->Option<bool>{if self.terminal_is_empty(){self.accepted}else{None}}
++    pub fn terminal_is_empty(&self)->bool{self.request.is_none()&&self.request_close.is_none()&&self.receiver.is_none()&&self.cancel.is_none()&&self.response.is_none()&&self.response_close.is_none()}
++}
++impl Drop for ArchivePlanRequest{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"archive plan request reached Drop before original retirement")}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗺️archive-plan-emitter.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗺️archive-plan-emitter.rs
+@@ -0,0 +1,42 @@
++//! 🗺️ Retained sequential emission of one typed document archive root plan.
++use semio_framework_job::{OriginalSourceBinding,OriginalTurnFailure,StepContext};
++use semio_framework_value::{RetainedCloneProgress,RetainedWorkPoll,ValueError,retirement::controlled::ControlledRetirement};
++use semio_plugin_decl_app::Host;
++use super::{archive_plan::PlanBytes,archive_plan_preparation::ArchivePlanPreparation,archive_plan_request::ArchivePlanRequest,archive_root_index::{Root,RootIndex}};
++
++#[derive(Clone,Copy,PartialEq,Eq)]enum Phase{Read,Build,Prepare,Take,Admit,Send,Receive,Close,Done}
++/// 📬️ Keeps the original plan packet and host receipt until each ranked root is acknowledged.
++pub struct ArchivePlanEmitter{instance:u32,operation:u64,binding:OriginalSourceBinding,ordinal:usize,phase:Phase,root:Option<Root>,preparation:Option<ArchivePlanPreparation>,preparation_close:Option<ControlledRetirement<ArchivePlanPreparation>>,tuple:Option<(String,String,String)>,tuple_close:Option<ControlledRetirement<(String,String,String)>>,request:Option<ArchivePlanRequest>}
++impl ArchivePlanEmitter{
++    /// 🪪️ Creates only inline state; the caller must fund the owner transfer.
++    pub fn new(instance:u32,operation:u64,cx:&StepContext<'_>)->Result<Self,ValueError>{cx.original_source_parent()?;if operation==0||operation>9007199254740991{return Err(ValueError::invariant("browser archive plan operation is outside its wire authority"))}Ok(Self{instance,operation,binding:OriginalSourceBinding::borrow(cx),ordinal:0,phase:Phase::Read,root:None,preparation:None,preparation_close:None,tuple:None,tuple_close:None,request:None})}
++    fn validate(&self,cx:&StepContext<'_>)->Result<(),ValueError>{cx.original_source_parent()?;if !self.binding.matches(cx){return Err(ValueError::invariant("archive plan emitter lost its original Source"))}Ok(())}
++    /// 🔂️ Advances one original effect; a completed plan has an empty final host acknowledgement.
++    pub fn step(&mut self,roots:&RootIndex,host:&Host,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++        self.validate(cx)?;if !roots.is_sealed(){return Err(ValueError::invariant("archive plan root roster is not sealed").into())}if host.scoped_instance()!=self.instance{return Err(ValueError::invariant("archive plan Host has another instance").into())}let grant=cx.retained_grant();
++        match self.phase{
++            Phase::Read=>{if self.ordinal>roots.len(){return Err(ValueError::invariant("archive plan root rank moved past its source").into())}if self.ordinal==roots.len(){self.phase=Phase::Build;return Ok(false)}let extra=std::mem::size_of::<Option<Root>>();if grant.maximum_copy_bytes<extra{return Ok(false)}let child=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};let Some((answer,work))=cx.with_original_effect(child,|_,effect|roots.read(self.ordinal,effect))?else{return Ok(false)};cx.consume_work(work);if let Some((root,mut progress))=answer?{self.root=Some(root);progress.copied_bytes+=extra;cx.consume_retained(progress)?;self.phase=Phase::Build}Ok(false)}
++            Phase::Build=>{let extra=std::mem::size_of::<Option<ArchivePlanPreparation>>()+std::mem::size_of::<Option<Root>>();if grant.maximum_copy_bytes<extra{return Ok(false)}let child=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};let root=self.root;let Some((answer,work))=cx.with_original_effect(child,|_,effect|match root{Some(root)=>PlanBytes::root_funded(self.operation,self.ordinal as u64,root.digest,root.size,root.pages,effect),None=>PlanBytes::complete_funded(self.operation,roots.len()as u64,effect)})?else{return Ok(false)};cx.consume_work(work);if let Some((packet,mut progress))=answer?{self.preparation=Some(ArchivePlanPreparation::new(packet));self.root=None;progress.copied_bytes+=extra;cx.consume_retained(progress)?;self.phase=Phase::Prepare}Ok(false)}
++            Phase::Prepare=>{let prep=self.preparation.as_mut().ok_or_else(||ValueError::invariant("archive plan preparation is absent"))?;if prep.is_ready(){self.phase=Phase::Take;return Ok(false)}let Some((answer,work))=cx.with_original_effect(grant,|_,effect|prep.step(effect))?else{return Ok(false)};cx.consume_work(work);cx.consume_retained(answer?)?;Ok(false)}
++            Phase::Take=>{let extra=std::mem::size_of::<Option<ArchivePlanPreparation>>()+std::mem::size_of::<Option<(String,String,String)>>();if grant.maximum_copy_bytes<extra{return Ok(false)}let child=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};let prep=self.preparation.as_mut().ok_or_else(||ValueError::invariant("archive plan preparation is absent"))?;let Some((answer,work))=cx.with_original_effect(child,|_,effect|prep.take(effect))?else{return Ok(false)};cx.consume_work(work);if let Some((tuple,mut progress))=answer?{if !prep.terminal_is_empty(){return Err(ValueError::invariant("archive plan preparation retained an owner").into())}self.preparation=None;self.tuple=Some(tuple);progress.copied_bytes+=extra;cx.consume_retained(progress)?;self.phase=Phase::Admit}Ok(false)}
++            Phase::Admit=>{let bytes=std::mem::size_of::<Option<ArchivePlanRequest>>()+std::mem::size_of::<Option<(String,String,String)>>();let p=RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};if cx.should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}let tuple=self.tuple.take().ok_or_else(||ValueError::invariant("archive plan request tuple is absent"))?;match ArchivePlanRequest::new(self.instance,tuple,cx){Ok(request)=>self.request=Some(request),Err((error,tuple))=>{self.tuple=Some(tuple);return Err(error.into())}}cx.consume_retained(p)?;cx.consume_fuel(1);self.phase=Phase::Send;Ok(false)}
++            Phase::Send=>{if self.request.as_mut().ok_or_else(||ValueError::invariant("archive plan request owner is absent"))?.send(host,cx)?{self.phase=Phase::Receive}Ok(false)}
++            Phase::Receive=>{if self.request.as_mut().ok_or_else(||ValueError::invariant("archive plan receiver is absent"))?.receive(cx)?{self.phase=Phase::Close}Ok(false)}
++            Phase::Close=>{let owner=self.request.as_mut().ok_or_else(||ValueError::invariant("archive plan close owner is absent"))?;if !owner.close(host,cx)?{return Ok(false)}let accepted=owner.accepted().ok_or_else(||ValueError::invariant("archive plan acknowledgement is absent"))?;let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Option<ArchivePlanRequest>>(),..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.request=None;cx.consume_retained(p)?;cx.consume_fuel(1);if !accepted{return Err(ValueError::invariant("archive plan host refused the registered packet").into())}if self.ordinal==roots.len(){self.phase=Phase::Done;return Ok(true)}self.ordinal+=1;self.phase=Phase::Read;Ok(false)}
++            Phase::Done=>Ok(true),
++        }
++    }
++    /// ♻️ Closes every partial request and retains its exact Source until cancellation finishes.
++    pub fn close(&mut self,host:&Host,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++        self.validate(cx)?;let grant=cx.retained_grant();if let Some(request)=self.request.as_mut(){if !request.close(host,cx)?{return Ok(false)}let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Option<ArchivePlanRequest>>(),..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.request=None;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++        if self.preparation_close.as_ref().is_some_and(|owner|owner.terminal_is_empty()){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Option<ControlledRetirement<ArchivePlanPreparation>>>(),..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.preparation_close=None;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++        if let Some(owner)=self.preparation_close.as_mut(){let Some((poll,work))=cx.with_original_effect(grant,|_,effect|owner.step(grant.maximum_copy_bytes,effect))?else{return Ok(false)};cx.consume_work(work);if let RetainedWorkPoll::Complete(turn)=poll{cx.consume_retained(turn.result?.progress())?}return Ok(false)}
++        if self.preparation.is_some(){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Option<ArchivePlanPreparation>>()+std::mem::size_of::<Option<ControlledRetirement<ArchivePlanPreparation>>>(),..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.preparation_close=self.preparation.take().map(ControlledRetirement::retain);cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++        if self.tuple_close.as_ref().is_some_and(|owner|owner.terminal_is_empty()){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Option<ControlledRetirement<(String,String,String)>>>(),..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.tuple_close=None;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++        if let Some(owner)=self.tuple_close.as_mut(){let Some((poll,work))=cx.with_original_effect(grant,|_,effect|owner.step(grant.maximum_copy_bytes,effect))?else{return Ok(false)};cx.consume_work(work);if let RetainedWorkPoll::Complete(turn)=poll{cx.consume_retained(turn.result?.progress())?}return Ok(false)}
++        if self.tuple.is_some(){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Option<(String,String,String)>>()+std::mem::size_of::<Option<ControlledRetirement<(String,String,String)>>>(),..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.tuple_close=self.tuple.take().map(ControlledRetirement::retain);cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}
++        if self.root.is_some(){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Option<Root>>(),..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}self.root=None;cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(false)}Ok(true)
++    }
++    pub fn terminal_is_empty(&self)->bool{self.root.is_none()&&self.preparation.is_none()&&self.preparation_close.is_none()&&self.tuple.is_none()&&self.tuple_close.is_none()&&self.request.is_none()}
++}
++impl Drop for ArchivePlanEmitter{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"archive plan emitter reached Drop before original retirement")}}

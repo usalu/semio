@@ -1,0 +1,6 @@
+[
+ {"name":"verified present matching payload","valid":true,"present":true,"matching":true,"existing":true},
+ {"name":"invalid signature","valid":false,"present":true,"matching":true,"existing":false},
+ {"name":"missing payload","valid":true,"present":false,"matching":true,"existing":false},
+ {"name":"different release","valid":true,"present":true,"matching":false,"existing":false}
+]

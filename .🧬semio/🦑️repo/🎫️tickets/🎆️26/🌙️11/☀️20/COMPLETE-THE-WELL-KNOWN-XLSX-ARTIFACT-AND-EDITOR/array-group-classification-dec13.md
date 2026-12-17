@@ -1,0 +1,7 @@
+# Existing Array Group Classification Candidate
+
+`🗑️generated/array-group-classification/classify.rs` stages a fixed-size classifier for a held worksheet array group. It clips the group against the packet rectangle and returns an exact packet-relative count plan. Singleton groups and nonintersections need no query. For a count issued against the plan’s exact bounds, zero authors leaves the group untouched, an area-sized count permits full replacement, and an intermediate count is a partial-array fault. Counts above the clipped area or returned for different bounds are rejected. `scoped.rs` derives the rectangle from the existing ActionPacket geometry and grid placement.
+
+The existing packet coverage prefix counts actual scalar authors after excluding incoming-array-covered cells. The caller must still authenticate the count query and its bounds under the same packet scope, hold the actual inventory group until acknowledgement, and address ordering of incoming-array updates separately; this pure classifier does not prove those facts. The scoped adapter and production inventory join are staged but not compiled or connected.
+
+Five direct tests passed in runs `20261213T061133129Z-56466-gcu6da` and `20261213T061144442Z-56651-t7cywm`. They cover singleton, no intersection, zero/full/partial, clipped counts, incorrect query bounds and invalid grid extents, plus exhaustive small rectangle/count cases. The fixture models grid constants; it does not exercise packet source custody. No shared production files were changed.

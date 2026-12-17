@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Typed Download Retirement Scenarios",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "name",
+      "owner",
+      "request",
+      "funded",
+      "destination_available",
+      "expected",
+      "action"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "owner": {
+        "type": "object",
+        "required": [
+          "kind",
+          "token"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "typed",
+              "business",
+              "retired"
+            ]
+          },
+          "token": {
+            "$ref": "#/$defs/token"
+          }
+        },
+        "additionalProperties": false
+      },
+      "request": {
+        "$ref": "#/$defs/token"
+      },
+      "funded": {
+        "type": "boolean"
+      },
+      "destination_available": {
+        "type": "boolean"
+      },
+      "expected": {
+        "enum": [
+          "accepted",
+          "pending",
+          "unknown"
+        ]
+      },
+      "action": {
+        "enum": [
+          "read",
+          "retire"
+        ]
+      }
+    },
+    "additionalProperties": false
+  },
+  "$defs": {
+    "token": {
+      "type": "object",
+      "required": [
+        "receiver",
+        "operation",
+        "generation",
+        "sequence",
+        "attempt"
+      ],
+      "properties": {
+        "receiver": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "operation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,52 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/🗃️slots/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/🗃️slots/🦀️.rs
+@@ -25,6 +25,10 @@
+         queue.pages.try_reserve_exact(pages)?;
+         queue.pages.resize_with(pages, Vec::new);
+         Ok(queue)
++    }
++
++    pub(super) fn maximum_tail_page_bytes(slots: usize) -> usize {
++        slots.min(SLOTS_PER_PAGE) * size_of::<Option<Chunk>>()
+     }
+ 
+     pub(super) fn table_bytes(slots: usize) -> usize {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📤️producer/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📤️producer/🦀️.rs
+@@ -7,6 +7,19 @@
+ impl ArtifactOutputChunks {
+     /// 📏️ Quotes one original vector header and bounded output bookkeeping without copying its payload.
+     pub fn original_push_demands()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Vec<u8>>()+5*size_of::<usize>()+size_of::<bool>(),depth:1,..Default::default()}}
++
++    /// 📐️ Quotes the next push and any cold tail page; contention uses the maximum page size.
++    pub fn next_original_push_demand(&self) -> RetirementDemand {
++        let mut demand = Self::original_push_demands();
++        let backing = match self.inner.state.try_lock() {
++            Ok(state) if state.chunks.can_push() => state.chunks.tail_page_bytes(),
++            Ok(_) => 0,
++            Err(_) => ArtifactOutputPages::maximum_tail_page_bytes(self.inner.slots),
++        };
++        demand.copy_bytes += backing;
++        demand.capacity_bytes = backing;
++        demand
++    }
+ 
+     /// 🫴️ Publishes one original allocation only while the actual caller funds both receiving authorities.
+     pub fn push_original(&self,source:&mut Option<Vec<u8>>,credit:Option<&ArtifactMediaExportCredit>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs
+@@ -154,11 +154,11 @@
+  }
+  fn output_demands(&self) -> Result<RetirementDemand, ValueError> {
+   let owners = self.download.original().unwrap();
+-  if owners.chunks.is_none() {
++  let Some(chunks) = owners.chunks.as_ref() else {
+    return ArtifactOutputChunks::original_birth_demands(OUTPUT_LIMIT);
+-  }
++  };
+   if owners.pending_page.is_some() {
+-   return Ok(ArtifactOutputChunks::original_push_demands());
++   return Ok(chunks.next_original_push_demand());
+   }
+   let raw = owners.raw.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "Drawing export output ownership missing"))?;
+   let Some(input) = Self::output_input(raw, self.page, self.cursor) else {

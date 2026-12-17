@@ -1,0 +1,9 @@
+# Native Array Receipt Preview Boundary
+
+The isolated `🗑️generated/native-array-receipt/preview.rs` stages the paid preview admission boundary for a private-field receipt. Within the original packet effect, it verifies the source binding, turn, lease, workbook allocation, current revision, selected worksheet ordinal and matching issued worksheet authority; it then rechecks the held array ordinal, bounds and original formula span. It verifies the normalized formula's pointer, length and capacity before moving that allocation and the exact worksheet authority into the existing preview constructor. It refuses a nonzero formula offset, because the required reference translation has not been connected.
+
+The separate `formula-transfer.rs` fragment stages admission of the accepted owned string to the existing bounded `ArrayFormulaTransfer` compactor, preserving its original source binding and avoiding an unbounded prefix removal. It is an internal primitive and does not issue a packet proof.
+
+Run `20261213T035351440Z-52368-v0l71u` checked the staged source, span, allocation and funded transfer gates; the selected-worksheet authority check was subsequently added. This is structural evidence only; no Rust compilation, native decoding or integration test was run.
+
+The requested complete receipt remains unfinished. There is no source-bound issuer that privately constructs the receipt from the live accepted declaration, materializer, sealed dimensions, origin and placement; no paid cancellation/retirement or preview/proof handback; and no nonzero-offset formula translator. The private struct must not be constructed by a caller from unrelated metadata. Its guard prevents silent destruction of retained formula or preview, but is not a retirement implementation. Keep the array parked until those owners and proof have been implemented and tested. No live product source changed.

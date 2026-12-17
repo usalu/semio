@@ -1,0 +1,14 @@
+import {dirname,join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {mkdir} from 'node:fs/promises';
+const ticket=dirname(fileURLToPath(import.meta.url));let runner=await Bun.file(join(ticket,'test-draw-reserved-flow.mjs')).text();
+function replace(source,old,next){if(source.split(old).length!==2)throw Error('Missing runner anchor: '+old);return source.replace(old,next)}
+runner=replace(runner,'const ticket=dirname(fileURLToPath(import.meta.url));','const ticket='+JSON.stringify(ticket)+';');
+const start=runner.indexOf('const source=['),end=runner.indexOf('const dirs=new Set(',start);if(start<0||end<0)throw Error('Missing source boundaries');
+const replacement=`const source=[...actual,\n"#[path = "+JSON.stringify(join(work,"native_caller.rs"))+"] mod native_caller;",\n"extern crate self as semio_framework_trace_memory_testing; pub use requested::{RequestedAllocator,observe_backing};",\n"extern crate self as semio_framework_value_testing_allocator; pub use allocator::observe_retirement_allocations;",\n"extern crate self as semio_framework_value_testing_effect_bank; pub use bank::{EffectBank,Wallet,demand_grant};",\n"#[path = "+JSON.stringify(join(work,"caller.rs"))+"] mod fixture;",\n"use semio_framework::{MediaType,MediaClass,MediaForm}; use semio_plugin_actor_host::Host;",\nawait Bun.file(join(ticket,'reactor-marked-close-native-law.rs')).text()].join("\\n");\n`;
+runner=runner.slice(0,start)+replacement+runner.slice(end);
+const loop=runner.indexOf('for(const crate of ["semio_plugin_original_job_ownership"'),version=runner.indexOf('const version=Bun.spawnSync',loop);if(loop<0||version<0)throw Error('Missing dependency boundaries');
+runner=runner.slice(0,loop)+`const staged=join(ticket,'🗑️generated/reactor-yield-linked');dirs.add(staged);\nfor await(const file of new Bun.Glob('lib*.rlib').scan({cwd:staged,absolute:true})){const name=file.split('/').at(-1).slice(3,-5);args.push('--extern',name+'='+file)}\nfor(const name of ['semio_plugin_reactor_turn_limits']){if(!await Bun.file(join(staged,'lib'+name+'.rlib')).exists()){const matches=[...artifacts.entries()].filter(([file])=>file.startsWith('lib'+name+'-')&&file.endsWith('.rlib'));if(matches.length!==1)throw Error('Ambiguous '+name);const meta=artifacts.get(matches[0][0].replace(/\\.rlib$/,'.rmeta'));if(meta)args.push('--extern',name+'='+meta);args.push('--extern',name+'='+matches[0][1])}}\n`+runner.slice(version);
+runner=replace(runner,'const work=join(generated,"rf");','const work=join(generated,"reactor-yield-native");');
+const work=join(ticket,'🗑️generated','reactor-yield-runner');await mkdir(work,{recursive:true});const file=join(work,'runner.mjs');await Bun.write(file,runner);
+process.exit(await Bun.spawn(['bun',file,'real_reactor_close_yields'],{stdout:'inherit',stderr:'inherit'}).exited);

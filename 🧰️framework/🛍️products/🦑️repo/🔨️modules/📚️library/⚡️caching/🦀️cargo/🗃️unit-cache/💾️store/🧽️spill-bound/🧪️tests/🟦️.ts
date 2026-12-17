@@ -1,10 +1,10 @@
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {existsSync,mkdirSync,mkdtempSync,readdirSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+import {readFileSync,existsSync,mkdirSync,mkdtempSync,readdirSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
-import {planSpillEvictionV1,pruneSpillV1,SPILL_POLICY_V1,spillBoundBytesV1,type SpillEntryV1,type SpillObjectV1} from "../🟦️.ts";
+import {planSpillEvictionV1,pruneSpillV1,SPILL_POLICY_V1,spillBoundBytesV1,spillVolumeBoundBytesV1,type SpillEntryV1,type SpillObjectV1} from "../🟦️.ts";
 import {dropSpillObjectsV1,putSpillObjectV1,readSpillObjectV1} from "../../🟦️.ts";
 
 const here=dirname(fileURLToPath(import.meta.url)),schemaPath=join(here,"..","..","..","🧬️schema","🔣️.json"),minute=60_000,gib=2**30;
@@ -74,4 +74,9 @@ test("pruning never removes the entry of a waiting unit nor its objects, however
   expect(result.removedEntries).toBe(1);expect(result.removedObjects).toBe(1);
   expect(readdirSync(entries)).toEqual(["waiting.json"]);expect(existsSync(join(directory,name(1)))).toBe(true);expect(existsSync(join(directory,name(2)))).toBe(false);
  }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("host pressure constrains the logical volume according to the shared fixture and Python oracle",()=>{
+ const fixture=JSON.parse(readFileSync(join(here,"🔣️.json"),"utf8")) as {logical:Facts;host:{totalBytes:number;availableBytes:number}}[];
+ for(const row of fixture){const expected=oracle([row.logical,{...row.host,spillBytes:row.logical.spillBytes}],[]).bounds;expect(spillVolumeBoundBytesV1(row.logical,row.host)).toBe(Math.min(...expected));}
 });

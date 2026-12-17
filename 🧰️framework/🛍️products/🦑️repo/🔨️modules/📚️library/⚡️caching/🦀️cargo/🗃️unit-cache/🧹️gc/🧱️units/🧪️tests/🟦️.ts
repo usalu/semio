@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {join,relative,sep} from "node:path";
 import fixture from "./🧫️fixtures/🔣️.json";
 import componentSchema from "../🧬️schema/🔣️.json";
-import {measureUnitsV1,unitProfilesV1,type UnitImagesV1} from "../🟦️.ts";
+import {measureUnitsV1,unitProfilesV1} from "../🟦️.ts";
 
 const hour=3600000;
 
@@ -16,7 +16,6 @@ function unit(store:string,profile:string,crate:string,hash:string,bytes:number,
  return path;
 }
 
-const imagesOf=(vector:{mounts:readonly{prefix:string;id:string}[];needs:Readonly<Record<string,number|undefined>>;budgets?:Readonly<Record<string,number|undefined>>}):UnitImagesV1=>({of:path=>vector.mounts.filter(mount=>path.startsWith(mount.prefix+"/")).sort((left,right)=>right.prefix.length-left.prefix.length)[0]?.id??"home",needBytes:id=>vector.needs[id]??0,budgetBytes:id=>vector.budgets?.[id],satisfied:()=>false});
 
 test("profiles are found below the declared bases at two levels, units need a fingerprint, and measuring reads sizes and last change from the files",async()=>{
  const root=mkdtempSync(join(realpathSync(tmpdir()),"units-")),store=join(root,"m");

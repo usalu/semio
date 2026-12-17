@@ -13,6 +13,7 @@
     "dotnet",
     "cmake",
     "ninja",
+    "openssh",
     "wasm-opt",
     "tectonic",
     "wasm-pack",
@@ -25,9 +26,12 @@
   ],
   "omitted": {
     "linux": [
-      "micromamba"
+      "micromamba",
+      "openssh"
     ],
-    "darwin": [],
+    "darwin": [
+      "openssh"
+    ],
     "win32": [
       "micromamba"
     ]

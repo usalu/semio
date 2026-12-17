@@ -1,0 +1,6 @@
+{
+  "filterServiceFrequency": "every six months",
+  "filterTimeSinceService": "eight months",
+  "filterRecordComparison": "record claims a recent change; visual deposits differ",
+  "filterServiceReference": "maintenance log 24 and site survey"
+}

@@ -1,0 +1,63 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs	
+@@ -206,6 +206,8 @@
+     Attach { component: WorkingSolid, pose: Pose },
+     /// 💧️ Keeps concrete moist without adding material.
+     WetCure { duration_seconds: f64, blanket_width: f64, blanket_depth: f64, pose: Pose },
++    /// 🔧️ Changes a rack tool and probes the current workpiece face.
++    ToolChange { tool_index: f64, probe_radius: f64, flange_offset: f64, change_seconds: f64, reach: f64, pose: Pose },
+     /// 🛤️ A vertical flat-end cutter following two authored planar endpoints on the stock top.
+     RoutedPass {
+         #[dsl(unit = "m")]
+@@ -225,12 +227,13 @@
+             ProcessMeasure::Drill { .. } => "drill",
+             ProcessMeasure::Attach { .. } => "attach",
+             ProcessMeasure::WetCure { .. } => "wetCure",
++            ProcessMeasure::ToolChange { .. } => "toolChange",
+         }
+     }
+ 
+     pub fn pose(&self) -> &Pose {
+         match self {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } => pose,
+         }
+     }
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs	
+@@ -60,6 +60,7 @@
+     Drill,
+     Attach,
+     WetCure,
++    ToolChange,
+ }
+ 
+ /// 🌐️ One catalog-sourced text in every supported language, with no default language: machine, capability and parameter labels, descriptions and rule messages.
+@@ -318,6 +319,8 @@
+     SphereAttach { radius: String },
+     /// 💧️ Wet-curing duration and blanket footprint parameter ids.
+     WetCure { duration: String, width: String, depth: String },
++    /// 🔧️ Rack selection and probe measurement parameter ids.
++    ToolChange { tool_index: String, probe_radius: String, flange_offset: String, change_time: String, reach: String },
+     /// 🛤️ A vertical end mill following an explicitly authored planar route.
+     RoutedPass { diameter: String, depth: String },
+ }
+@@ -340,6 +343,7 @@
+             Self::CylinderAttach { radius, length } => vec![(radius, Length), (length, Length)],
+             Self::BoxAttach { width, depth, height } => vec![(width, Length), (depth, Length), (height, Length)],
+             Self::WetCure { duration, width, depth } => vec![(duration, Duration), (width, Length), (depth, Length)],
++            Self::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![(tool_index, ParameterUnit::Count), (probe_radius, Length), (flange_offset, Length), (change_time, Duration), (reach, Length)],
+         }
+     }
+ 
+@@ -348,6 +352,7 @@
+             MeasureRecipe::DiscCut { .. } | MeasureRecipe::BladeCut { .. } | MeasureRecipe::PocketCut { .. } | MeasureRecipe::CountersinkCut { .. } | MeasureRecipe::RoutedPass { .. } | MeasureRecipe::SlotCut { .. } | MeasureRecipe::SphereCut { .. } => MeasureKind::Cut,
+             MeasureRecipe::BoreDrill { .. } => MeasureKind::Drill,
+             MeasureRecipe::WetCure { .. } => MeasureKind::WetCure,
++            MeasureRecipe::ToolChange { .. } => MeasureKind::ToolChange,
+             MeasureRecipe::CylinderAttach { .. } | MeasureRecipe::BoxAttach { .. } | MeasureRecipe::SphereAttach { .. } => MeasureKind::Attach,
+         }
+     }

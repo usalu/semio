@@ -1,7 +1,6 @@
 use super::*;
-use semio_framework_job::{Generation, OperationId, RevisionId};
+use semio_framework_job::{Generation, OperationId, RevisionId, OriginalJobFixtureCaller};
 use semio_framework_value::{RetainedCloneGrant, retirement::controlled::ControlledRetirement};
-use semio_framework_value_testing_admission::{EffectBank, Wallet};
 use serde_json::Value;
 
 #[test]
@@ -24,17 +23,21 @@ fn original_read_matches_the_exact_mounted_publication() {
         };
         assert_eq!(authority.matches(&captured), row["allowed"].as_bool().unwrap());
     }
-    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096,
-        maximum_capacity_bytes: 4096, maximum_release_bytes: 1 << 20, maximum_depth: 16 };
-    let total = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 1 << 20,
-        maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 25, maximum_depth: 16 };
-    let mut wallet = EffectBank::new(Wallet::new(total, 1 << 20));
+    let grant = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 1 << 16,
+        maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 };
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(number(issued, "operation")), Generation(number(issued, "generation")), grant, || Some(1), u64::MAX, 1 << 20);
+    caller.retain_dispatch().unwrap();
     let mut owner = ControlledRetirement::new(authority).unwrap_or_else(|_| panic!("controlled Original read authority"));
     for _ in 0..64 {
         if owner.terminal_is_empty() { break; }
-        let work = owner.next_computational_work(grant.maximum_copy_bytes).unwrap();
-        let _ = wallet.run(grant, work, |effect| owner.step(grant.maximum_copy_bytes, effect));
+        caller.retirement_turn(grant, |cx| {
+            let body = cx.retained_grant().maximum_copy_bytes;
+            let demand = owner.next_demand(body)?;
+            semio_framework_job::close_original_source_effect_step(cx, demand, |effect| owner.step(body, effect))?;
+            Ok(())
+        }).unwrap();
     }
     assert!(owner.terminal_is_empty());
+    caller.retire(grant);
     assert!(registry.pending_ids().is_empty());
 }

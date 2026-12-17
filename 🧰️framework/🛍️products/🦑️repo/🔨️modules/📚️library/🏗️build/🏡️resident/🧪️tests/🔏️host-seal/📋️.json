@@ -1,0 +1,6 @@
+[
+  {"pin":"reader","digest":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","accepted":true},
+  {"pin":"","digest":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","accepted":false},
+  {"pin":"reader","digest":"not-a-digest","accepted":false},
+  {"pin":"reader","digest":"CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC","accepted":false}
+]

@@ -1,0 +1,92 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs
+@@ -341,7 +341,9 @@
+                 .try_id("drawing-inspector.path.simplify").map_err(|_|error())?.try_label(labels.simplify_tolerance.as_str()).map_err(|_|error())?
+                 .try_on_with(Trigger::Commit,action,args.take().ok_or_else(error)?).map_err(|_|error())?.try_build().map_err(|_|error())?;
+             let mut items=semio_plugin::UiFixedList::<BuiltNode>::default();
+-            items.try_push(simplify).map_err(|_|error())?;
++            let row=ui::tree_item(ui::Label(text(labels.simplify_tolerance.as_str())?)).try_id("drawing-inspector.path.simplify.row").map_err(|_|error())?
++                .try_child(simplify).map_err(|_|error())?.try_build().map_err(|_|error())?;
++            items.try_push(row).map_err(|_|error())?;
+             tree=tree.section("drawing-inspector.path",Some(ui::Label(text(labels.simplify.as_str())?)),true,items)?;
+             let mut joins = vec![None;path.segments.len()];
+             let mut closed = false;
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌉️args-bridge/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌉️args-bridge/🦀️.rs
+@@ -45,8 +45,8 @@
+                 .map_err(|error| invalid_args(action, error))?;
+             ("value", rgba.to_value())
+         }
+-        ("editPath", Some("coordinate"), value) | ("editFill", Some("coordinate" | "alpha" | "offset" | "addStop"), value) => {
+-            let field = if kind == Some("addStop") { "offset" } else { "value" };
++        ("editPath", Some("coordinate" | "simplify"), value) | ("editFill", Some("coordinate" | "alpha" | "offset" | "addStop"), value) => {
++            let field = match kind { Some("addStop") => "offset", Some("simplify") => "tolerance", _ => "value" };
+             let number = match value {
+                 DslValue::String(text) => text.trim().parse::<f64>().ok(),
+                 value => value.as_f64(),
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🧪️tests/🎛️selection/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🧪️tests/🎛️selection/🦀️.rs
+@@ -402,7 +402,15 @@
+         let document=DrawingSnapshot{layers:vec![layer].into(),..Default::default()};
+         let view=ViewModel::new(semio_ui_locale::Locale::En,semio_ui_locale::Terminology::Native);
+         let tree=render(&document,&[id],labels,&TreeWindows::for_body(&view,DRAWING_PLAY_BODY_PROPERTIES)).unwrap();
+-        let json=project_and_retire_fixture_tree(built_to_component_tree(tree)).unwrap();assert!(json.contains("path.simplify"));assert!(json.contains(labels.simplify_tolerance.as_str()));
++        let json=project_and_retire_fixture_tree(built_to_component_tree(tree)).unwrap();
++        let root:serde_json::Value=serde_json::from_str(&json).unwrap();
++        let section=root["children"].as_array().unwrap().iter().find(|node|node["key"]=="drawing-inspector.path").unwrap();
++        assert_eq!(section["component"]["type"],"treeSection");
++        let row=section["children"].as_array().unwrap().iter().find(|node|node["key"]=="drawing-inspector.path.simplify.row").unwrap();
++        assert_eq!(row["component"]["type"],"treeItem");
++        let input=row["children"].as_array().unwrap().iter().find(|node|node["key"]=="drawing-inspector.path.simplify").unwrap();
++        assert_eq!(input["component"]["type"],"input");
++        assert!(json.contains(labels.simplify_tolerance.as_str()));
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🌉️args-bridge/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🌉️args-bridge/🦀️.rs
+@@ -31,6 +31,21 @@
+     assert_eq!(command_from_action("editPath", Some(&args)).unwrap(), DrawingCommand::EditPath(edit_path::EditPath { layer_id: "path".into(), edit: Box::new(PathEdit::Coordinate { index: 1, point: PathPoint::Anchor, axis: PathAxis::X, value: 42.5 }) }));
+     let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(r#"{"layerId":"path","edit":"{\"kind\":\"reverse\"}"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+     assert_eq!(command_from_action("editPath", Some(&args)).unwrap(), DrawingCommand::EditPath(edit_path::EditPath { layer_id: "path".into(), edit: Box::new(PathEdit::Reverse) }));
++}
++
++#[test]
++fn path_simplify_input_overrides_tolerance_and_rejects_nonfinite_values() {
++    use semio_s_artifact_draw_drawing_geometry::editing::PathEdit;
++    for (value,expected) in [("50",Some(50.0)),("NaN",None),("inf",None),("invalid",None)] {
++        let json=format!(r#"{{"layerId":"path","edit":{{"kind":"simplify","tolerance":0.5}},"value":"{value}"}}"#);
++        let args=semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&json,semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
++        let result=command_from_action("editPath",Some(&args));
++        if let Some(tolerance)=expected {
++            assert_eq!(result.unwrap(),DrawingCommand::EditPath(edit_path::EditPath {layer_id:"path".into(),edit:Box::new(PathEdit::Simplify {tolerance})}));
++        } else { assert!(result.is_err()); }
++    }
++    let args=semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(r#"{"layerId":"path","edit":{"kind":"simplify","tolerance":0.5}}"#,semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
++    assert_eq!(command_from_action("editPath",Some(&args)).unwrap(),DrawingCommand::EditPath(edit_path::EditPath {layer_id:"path".into(),edit:Box::new(PathEdit::Simplify {tolerance:0.5})}));
+ }
+ 
+ #[test]
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🌉️args-bridge/🔣️.json
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🌉️args-bridge/🔣️.json
+@@ -37,5 +37,20 @@
+         0.25
+       ]
+     }
++  },
++  {
++    "action": "editPath",
++    "args": {
++      "layerId": "path",
++      "edit": {
++        "kind": "simplify",
++        "tolerance": 0.5
++      },
++      "value": "50"
++    },
++    "expectedEdit": {
++      "kind": "simplify",
++      "tolerance": 50
++    }
+   }
+ ]

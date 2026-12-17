@@ -199,11 +199,11 @@ pub fn intersects_protected(path: &Path, prefixes: &[PathBuf]) -> bool {
     prefixes.iter().any(|prefix| candidate.starts_with(prefix) || prefix.starts_with(&candidate))
 }
 
-/// 🧲️ True when a path is a native image backing file, its receipt or mount directory, or a directory holding that pair.
+/// 🧲️ True when a path is the directory a native partition keeps its data in, or a directory holding that directory next to its receipt.
 pub fn is_native_image_path(path: &Path) -> bool {
-    let holds = |directory: &Path| directory.join("image.json").exists() && (directory.join("fixed.dmg").exists() || directory.join("fixed.dir").exists());
+    let holds = |directory: &Path| directory.join("image.json").exists() && directory.join("fixed.dir").exists();
     let resolved = lexical(path);
-    if matches!(file_name(&resolved).as_str(), "fixed.dmg" | "fixed.dir") || holds(&resolved) { return true; }
+    if file_name(&resolved).as_str() == "fixed.dir" || holds(&resolved) { return true; }
     resolved.parent().is_some_and(|parent| parent != resolved && holds(parent))
 }
 

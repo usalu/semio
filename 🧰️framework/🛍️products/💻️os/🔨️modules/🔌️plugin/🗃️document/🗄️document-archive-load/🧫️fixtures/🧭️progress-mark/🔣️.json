@@ -1,0 +1,46 @@
+{
+ "rows": [
+  {
+   "id": "a-long-phase-between-two-finished-operations",
+   "steps": [
+    {
+     "completed": 24,
+     "steppedFuel": 100
+    },
+    {
+     "completed": 24,
+     "steppedFuel": 144
+    }
+   ],
+   "expectMoved": true
+  },
+  {
+   "id": "a-finished-operation-without-fuel",
+   "steps": [
+    {
+     "completed": 24,
+     "steppedFuel": 100
+    },
+    {
+     "completed": 25,
+     "steppedFuel": 100
+    }
+   ],
+   "expectMoved": true
+  },
+  {
+   "id": "a-real-stall-spends-nothing",
+   "steps": [
+    {
+     "completed": 24,
+     "steppedFuel": 100
+    },
+    {
+     "completed": 24,
+     "steppedFuel": 100
+    }
+   ],
+   "expectMoved": false
+  }
+ ]
+}

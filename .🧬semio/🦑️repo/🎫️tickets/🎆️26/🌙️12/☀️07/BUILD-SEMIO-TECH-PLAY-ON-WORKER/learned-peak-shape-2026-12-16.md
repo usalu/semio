@@ -1,0 +1,5 @@
+# Learned Peak Shape Reconciliation
+
+The active admission history reader imported an absent `olderObservationShapeV1`. Its declared policy drops a complete obsolete ledger row and rejects other invalid parsed rows; the old helper only tested for two current fields and would have silently dropped partial or malformed records. The restored predicate recognizes eviction candidates only when both current fields are absent and the remaining row satisfies the current observation schema with neutral field values. It returns no observation and does not migrate or accept an obsolete record.
+
+The language-neutral fixture covers complete obsolete, current, partial, malformed and unrelated values against an independent Ajv schema oracle. The existing observation fixture was corrected to reject the obsolete sample. Run 20261216T125340781Z-66288-uqvk6r passed two tests and 18 assertions; 20261216T125347855Z-66397-sg1lir loaded the full live admission module. Earlier red run 20261216T125301555Z-65592-ydleme demonstrated the missing export, and run 20261216T125325749Z-66027-kp8xrm identified the stale acceptance expectation.

@@ -130,7 +130,10 @@ dashboard_labels! {
     fleet_test_waiting: "Waiting for command discovery; cancel discovery to cancel this request.", "Warte auf die Befehlssuche; Suche abbrechen, um diese Anfrage abzubrechen.";
     fleet_test_unavailable: "The workspace does not currently have a worker test command.", "Für den Arbeitsbereich ist derzeit kein Worker-Testbefehl verfügbar.";
     action_filter_rows: "filter list", "Liste filtern";
-    filter_tasks: "Filter task, status, worker=…", "Aufgabe, Status, worker=… filtern";
+    filter_tasks: "Filter tasks · status=running · worker=…", "Aufgaben filtern · status=running · worker=…";
+    help_task_filter: "Task filters combine text, status=running and worker=…", "Aufgabenfilter kombinieren Text, status=running und worker=…";
+    help_task_filter_status: "Task status= values  pending running ready stopping\n  exited failed interrupted timed_out", "Aufgabenstatus (status=)  pending running ready stopping\n  exited failed interrupted timed_out";
+    help_agent_filter_status: "Agent status= values  running unobserved finished\n  cancelled failed_to_start outcome_unavailable", "Agentenstatus (status=)  running unobserved finished\n  cancelled failed_to_start outcome_unavailable";
     task_requested_worker: "requested worker {worker}", "gewählter Worker {worker}";
     filter_fleet: "Filter by origin or readiness", "Nach Herkunft oder Bereitschaft filtern";
     filter_no_matches: "No matches", "Keine Treffer";

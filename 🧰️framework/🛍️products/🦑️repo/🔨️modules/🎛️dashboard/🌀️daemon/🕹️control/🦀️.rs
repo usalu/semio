@@ -148,12 +148,15 @@ fn satisfied(session: &SessionInfo, wait: Wait) -> Option<bool> {
 
 /// 🛫️ Starts a launch and waits as asked: until the daemon accepted it, until every member that declares
 /// readiness printed its address, or until every member ended. A launch that cannot be served, a member that
-/// ends before it is ready, a cancellation (which stops the group) and the timeout end the wait with an error.
+/// ends before it is ready, a cancellation and the timeout end the wait with an error. A cancellation stops
+/// the group only after its start has been queued.
 pub fn run(connection: &mut Connection, group: SpawnGroup, wait: Wait, timeout: Option<Duration>, cancel: &AtomicBool, progress: &mut dyn FnMut(&SessionInfo)) -> Result<Started, RunError> {
+    if cancel.load(Ordering::SeqCst) { return Err(RunError::Cancelled); }
     if let Some(skew) = connection.skew().filter(Skew::incompatible) { return Err(RunError::Skew(skew)); }
     let group_id = group.group_id.clone();
     let ids: Vec<String> = group.members.iter().map(|member| member.session_id.clone()).collect();
     connection.send(&ClientMsg::Watch {})?;
+    if cancel.load(Ordering::SeqCst) { return Err(RunError::Cancelled); }
     connection.send(&group.message())?;
     let deadline = timeout.map(|timeout| Instant::now() + timeout);
     let mut seen: Vec<Option<SessionInfo>> = vec![None; ids.len()];
@@ -204,6 +207,7 @@ pub enum Followed {
 /// 📜 Writes the output of a session to `out`: what the daemon replays, then with `follow` whatever the
 /// session prints until it ends. Without `follow` it stops where the replay reaches live output.
 pub fn follow(connection: &mut Connection, session_id: &str, out: &mut dyn Write, follow: bool, cancel: &AtomicBool) -> std::io::Result<Followed> {
+    if cancel.load(Ordering::SeqCst) { return Ok(Followed::Cancelled); }
     connection.send(&ClientMsg::Subscribe { session_id: session_id.to_string() })?;
     let mut info: Option<SessionInfo> = None;
     let mut replayed = false;
@@ -230,48 +234,50 @@ pub fn follow(connection: &mut Connection, session_id: &str, out: &mut dyn Write
     }
 }
 
-/// 🛑 What to do to a session.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Action {
-    Stop,
-    Kill,
-    Restart,
-}
+pub use super::ipc::TaskAction as Action;
 
-/// 🎛️ Asks the daemon to stop, kill or restart a session and, with `wait`, waits until the session has left the
-/// state it was in: ended after a stop or kill, running again after a restart.
-pub fn act(connection: &mut Connection, session_id: &str, action: Action, wait: Option<Duration>, cancel: &AtomicBool) -> Result<SessionInfo, RunError> {
-    connection.send(&ClientMsg::Subscribe { session_id: session_id.to_string() })?;
-    let before = loop {
-        match connection.receive(POLL)?.into_iter().find_map(|message| match message {
-            Message::Control(ServerMsg::SessionChanged { session }) if session.session_id == session_id => Some(Ok(*session)),
-            Message::Control(ServerMsg::Error { message, code, session_id }) => Some(Err(RunError::Refused { code: code.map_or_else(String::new, |code| code.as_str().to_string()), message, session_id })),
-            _ => None,
-        }) { Some(found) => break found?, None => if cancel.load(Ordering::SeqCst) { return Err(RunError::Cancelled); } }
-    };
-    connection.send(&match action {
-        Action::Stop => ClientMsg::Stop { session_id: session_id.to_string() },
-        Action::Kill => ClientMsg::Kill { session_id: session_id.to_string() },
-        Action::Restart => ClientMsg::Restart { session_id: session_id.to_string() },
-    })?;
-    let deadline = wait.map(|wait| Instant::now() + wait);
-    let mut last = before.clone();
+/// 🎛️ Acts on the selected incarnation and observes only its correlated admission and settlement.
+pub fn act(connection: &mut Connection, selected: &SessionInfo, action: Action, wait: Option<Duration>, cancel: &AtomicBool) -> Result<SessionInfo, RunError> {
+    use super::ipc::{ErrorCode, TaskActionOutcome};
+    if cancel.load(Ordering::SeqCst) { return Err(RunError::Cancelled); }
+    let request = selected.task_action(action)?;
+    let ClientMsg::TaskAction { request_id, session_id, .. } = &request else { unreachable!() };
+    connection.send(&ClientMsg::Subscribe { session_id: session_id.clone() })?;
+    if cancel.load(Ordering::SeqCst) { return Err(RunError::Cancelled); }
+    connection.send(&request)?;
+    let deadline = Instant::now() + wait.unwrap_or(Duration::from_secs(30));
+    let stale = || RunError::Refused { code: ErrorCode::StaleTask.as_str().into(),
+        message: "the selected task instance is no longer current".into(), session_id: Some(session_id.clone()) };
+    let mut accepted = false;
     loop {
+        if cancel.load(Ordering::SeqCst) { return Err(RunError::Cancelled); }
+        if Instant::now() >= deadline { return Err(RunError::Timeout); }
         for message in connection.receive(POLL)? {
             match message {
-                Message::Control(ServerMsg::SessionChanged { session }) if session.session_id == session_id => last = *session,
-                Message::Control(ServerMsg::Error { message, code, session_id }) => return Err(RunError::Refused { code: code.map_or_else(String::new, |code| code.as_str().to_string()), message, session_id }),
+                Message::Control(ServerMsg::TaskActionResult { request_id: received, session_id: target, outcome })
+                    if received == *request_id && target == *session_id => {
+                    let session = match outcome {
+                        TaskActionOutcome::Accepted { session } => *session,
+                        TaskActionOutcome::Refused { code, message } => return Err(RunError::Refused {
+                            code: code.as_str().into(), message, session_id: Some(target),
+                        }),
+                    };
+                    if action == Action::Restart {
+                        return if session.incarnation != selected.incarnation && session.status == SessionStatus::Running { Ok(session) } else { Err(stale()) };
+                    }
+                    if session.incarnation != selected.incarnation { return Err(stale()); }
+                    if wait.is_none() || !session.status.live() { return Ok(session); }
+                    accepted = true;
+                }
+                Message::Control(ServerMsg::SessionChanged { session }) if accepted && session.session_id == *session_id => {
+                    if session.incarnation != selected.incarnation { return Err(stale()); }
+                    if !session.status.live() { return Ok(*session); }
+                }
+                Message::Control(ServerMsg::SessionRemoved { session_id: removed }) if accepted && removed == *session_id => return Err(stale()),
                 Message::Disconnected(reason) => return Err(RunError::Io(std::io::Error::other(reason))),
                 _ => {}
             }
         }
-        let reached = match action {
-            Action::Stop | Action::Kill => !last.status.live(),
-            Action::Restart => last.status == SessionStatus::Running && last.pid != before.pid,
-        };
-        if reached || deadline.is_none() { return Ok(last); }
-        if cancel.load(Ordering::SeqCst) { return Err(RunError::Cancelled); }
-        if deadline.is_some_and(|deadline| Instant::now() >= deadline) { return Err(RunError::Timeout); }
     }
 }
 
@@ -284,5 +290,86 @@ pub fn logs_offline(root: &Path, session_id: &str, out: &mut dyn Write) -> std::
         if reader.read(&mut chunk)? == 0 { return Ok(written); }
         out.write_all(&chunk)?;
         written += chunk.len() as u64;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use super::super::transport::Listener;
+
+    #[test]
+    fn cancelled_requests_do_not_queue_control_frames() {
+        let root = std::env::temp_dir().join(ipc::fresh_id("control"));
+        std::fs::create_dir(&root).unwrap();
+        let mut listener = Listener::bind(&root).unwrap();
+        let server = std::thread::spawn(move || {
+            let deadline = Instant::now() + Duration::from_secs(8);
+            let mut stream = loop {
+                if let Some(stream) = listener.accept().unwrap() { break stream; }
+                assert!(Instant::now() < deadline, "test connection did not arrive");
+                std::thread::sleep(Duration::from_millis(2));
+            };
+            let attached = ipc::control_frame(&ServerMsg::Attached {
+                daemon_pid: std::process::id(), protocol: ipc::PROTOCOL, build_id: ipc::build_id().to_string(),
+            }).unwrap();
+            assert_eq!(stream.try_write(&attached).unwrap(), attached.len());
+            let mut frames = ipc::FrameBuffer::default();
+            let mut bytes = [0; 1024];
+            let mut received = Vec::new();
+            while Instant::now() < deadline {
+                match stream.try_read(&mut bytes).unwrap() {
+                    Some(0) => break,
+                    Some(count) => frames.extend(&bytes[..count]),
+                    None => std::thread::sleep(Duration::from_millis(2)),
+                }
+                while let Some((kind, body)) = frames.next_frame().unwrap() {
+                    assert_eq!(kind, ipc::KIND_CONTROL);
+                    match ipc::decode_control::<ClientMsg>(body).unwrap() {
+                        ClientMsg::Hello { .. } => received.push("hello"),
+                        ClientMsg::Detach { .. } => { received.push("detach"); return received; }
+                        ClientMsg::Watch { .. } => received.push("watch"),
+                        ClientMsg::SpawnGroup { .. } => received.push("spawn_group"),
+                        ClientMsg::StopGroup { .. } => received.push("stop_group"),
+                        ClientMsg::Subscribe { .. } => received.push("subscribe"),
+                        other => panic!("unexpected frame: {other:?}"),
+                    }
+                }
+            }
+            panic!("test connection did not detach: {received:?}");
+        });
+        let mut connection = Connection::connect_with(&root, "control-test", Vec::new()).unwrap();
+        let cancelled = AtomicBool::new(true);
+        let session = SessionInfo { session_id: "test-session".into(), incarnation: "instance-1-2-3".into(), ..SessionInfo::default() };
+        let fixture = include_str!("🧪️pre-dispatch.tsv");
+        let mut buffered = Vec::new();
+        for row in fixture.lines() {
+            let (operation, expected) = row.split_once('\t').unwrap();
+            let result = match operation {
+                "run" => run(&mut connection, SpawnGroup {
+                    group_id: "control-test".into(), stop: ipc::GroupStop::Independent,
+                    members: vec![ipc::GroupMember { session_id: "test-session".into(), command: ipc::SessionCommand {
+                        cmd: "repo".into(), cwd: root.to_string_lossy().into_owned(), cols: 80, rows: 24,
+                        ..ipc::SessionCommand::default()
+                    }}], requires: vec![],
+                }, Wait::Accepted, None, &cancelled, &mut |_| panic!("unexpected progress"))
+                    .map(|_| ()),
+                "follow" => follow(&mut connection, "test-session", &mut buffered, true, &cancelled)
+                    .map_err(RunError::from).and_then(|result| match result {
+                        Followed::Cancelled => Err(RunError::Cancelled),
+                        _ => Ok(()),
+                    }),
+                "stop" => act(&mut connection, &session, Action::Stop, None, &cancelled).map(|_| ()),
+                "kill" => act(&mut connection, &session, Action::Kill, None, &cancelled).map(|_| ()),
+                "restart" => act(&mut connection, &session, Action::Restart, None, &cancelled).map(|_| ()),
+                _ => panic!("unknown test operation"),
+            };
+            assert_eq!(if matches!(result, Err(RunError::Cancelled)) { "cancelled" } else { "other" }, expected, "{operation}: {result:?}");
+        }
+        drop(connection);
+        let received = server.join().unwrap();
+        std::fs::remove_dir_all(&root).unwrap();
+        assert_eq!(received, ["hello", "detach"]);
+        assert!(buffered.is_empty());
     }
 }

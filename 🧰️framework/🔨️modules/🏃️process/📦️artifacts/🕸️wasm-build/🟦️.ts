@@ -1,4 +1,4 @@
-import {TempfailFactsV1,cargoAdmissionTempfailEvidenceV1,recordFinishedUnitsV1} from "../🏗️native-build/🎟️admission/🔁️tempfail/🟦️.ts";
+import {AdmissionTempfailErrorV1,TempfailFactsV1,recordFinishedUnitsV1} from "../🏗️native-build/🎟️admission/🔁️tempfail/🟦️.ts";
 import{appendCargoProfileConfigurationArgumentsV1}from"../../🏗️build/🎚️mode/⚙️cargo/🟦️.ts";
 import {requireIssuedResourceControlV1,scriptResourceProcessEnvironmentV1,withIssuedResourceOperationV1,withRequestedIssuedResourceControlV1} from "../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import {requireNativeStorageReservationV1,type NativeStorageReservationV1} from "../🏗️native-build/💾️storage/🟦️.ts";
@@ -129,7 +129,7 @@ export const runWasmBuildCommandV1:WasmBuildExecutionPortV1["run"]=async(command
   }catch(error){
     control.signal.throwIfAborted();
     if(full&&options.compilerBuildDirectory&&isOwnedCommandFailureV1(error)&&error.outcome.status!==0&&error.outcome.signal===null&&wasmLaneOwnsFullPathV1(full,options.compilerBuildDirectory))throw new WasmCompilerLaneFullV1(full,error);
-    if(facts.only&&isOwnedCommandFailureV1(error)&&error.outcome.status!==0&&error.outcome.signal===null)throw Error(error.message,{cause:cargoAdmissionTempfailEvidenceV1()});
+    if(facts.only&&isOwnedCommandFailureV1(error)&&error.outcome.status!==0&&error.outcome.signal===null)throw new AdmissionTempfailErrorV1(error.message,error);
     throw error;
   }finally{recordFinishedUnitsV1(facts.finished);}
 };

@@ -359,6 +359,46 @@
           "simplified": {"en": "Wide door bevel", "de": "Breite Türfase"},
           "omitted": {"en": "Hose loops", "de": "Schlauchschleifen"}
         }
+      },
+      "500": {
+       "status": "authored",
+       "denominator": 500,
+       "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+       "geometry": {
+        "elevation": [
+         {"id": "base", "bone": "base", "role": "body", "z": 1, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.08, "kind": "poly", "points": [[0.001, 0.02], [0.021, 0.0], [0.505, 0.0], [0.525, 0.02], [0.525, 0.091], [0.505, 0.111], [0.021, 0.111], [0.001, 0.091]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.299, "z1": 0.299}},
+         {"id": "plinth", "bone": "plinth", "role": "body", "z": 2, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.005], [0.005, 0.0], [0.015, 0.0], [0.02, 0.005], [0.02, 0.11], [0.015, 0.115], [0.005, 0.115], [0.0, 0.11]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.299, "z1": 0.299}},
+         {"id": "door", "bone": "door", "role": "body", "z": 3, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.08, "kind": "poly", "points": [[0.02, 0.0], [0.0, -0.02], [0.0, -0.057], [0.02, -0.077], [0.67, -0.077], [0.69, -0.057], [0.69, -0.02], [0.67, 0.0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.299, "z1": 0.299}},
+         {"id": "pallet", "bone": "pallet", "role": "body", "z": 4, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.04], [0.04, 0.0], [0.76, 0.0], [0.8, 0.04], [0.8, 0.104], [0.76, 0.144], [0.04, 0.144], [0.0, 0.104]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+         {"id": "cabinet", "bone": "body", "role": "body", "z": 5, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.07], [0.05, 0.02], [0.495, 0.02], [0.545, 0.07], [0.545, 0.77], [0.495, 0.82], [0.05, 0.82], [0.0, 0.77]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+         {"id": "worktop", "bone": "worktop", "role": "body", "z": 6, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.008], [0.008, 0.0], [0.592, 0.0], [0.6, 0.008], [0.6, 0.022], [0.592, 0.03], [0.008, 0.03], [0.0, 0.022]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+         {"id": "controls", "bone": "door", "role": "body", "z": 7, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.08, "kind": "poly", "points": [[0.596, -0.067], [0.593, -0.07], [0.593, -0.074], [0.596, -0.077], [0.657, -0.077], [0.66, -0.074], [0.66, -0.07], [0.657, -0.067]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.21, "z1": 0.213}}
+        ],
+        "front": [
+         {"id": "base", "bone": "base", "role": "body", "z": 1, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.08, "kind": "poly", "points": [[0.001, 0.02], [0.021, 0.0], [0.505, 0.0], [0.525, 0.02], [0.525, 0.091], [0.505, 0.111], [0.021, 0.111], [0.001, 0.091]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.299, "z1": 0.299}},
+         {"id": "cabinet", "bone": "body", "role": "body", "z": 2, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.07], [0.05, 0.02], [0.495, 0.02], [0.545, 0.07], [0.545, 0.77], [0.495, 0.82], [0.05, 0.82], [0.0, 0.77]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+         {"id": "plinth", "bone": "plinth", "role": "body", "z": 3, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.005], [0.005, 0.0], [0.015, 0.0], [0.02, 0.005], [0.02, 0.11], [0.015, 0.115], [0.005, 0.115], [0.0, 0.11]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.299, "z1": 0.299}},
+         {"id": "worktop", "bone": "worktop", "role": "body", "z": 4, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.008], [0.008, 0.0], [0.592, 0.0], [0.6, 0.008], [0.6, 0.022], [0.592, 0.03], [0.008, 0.03], [0.0, 0.022]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+         {"id": "door", "bone": "door", "role": "body", "z": 5, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.08, "kind": "poly", "points": [[0.02, 0.0], [0.0, -0.02], [0.0, -0.057], [0.02, -0.077], [0.67, -0.077], [0.69, -0.057], [0.69, -0.02], [0.67, 0.0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.299, "z1": 0.299}},
+         {"id": "pallet", "bone": "pallet", "role": "body", "z": 6, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.04], [0.04, 0.0], [0.76, 0.0], [0.8, 0.04], [0.8, 0.104], [0.76, 0.144], [0.04, 0.144], [0.0, 0.104]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+         {"id": "controls", "bone": "door", "role": "body", "z": 7, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.08, "kind": "poly", "points": [[0.596, -0.067], [0.593, -0.07], [0.593, -0.074], [0.596, -0.077], [0.657, -0.077], [0.66, -0.074], [0.66, -0.07], [0.657, -0.067]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.21, "z1": 0.213}}
+        ],
+        "plan": [
+         {"id": "pallet", "bone": "pallet", "role": "body", "z": 1, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.04], [0.04, 0.0], [0.76, 0.0], [0.8, 0.04], [0.8, 0.104], [0.76, 0.144], [0.04, 0.144], [0.0, 0.104]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+         {"id": "base", "bone": "base", "role": "body", "z": 2, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.08, "kind": "poly", "points": [[0.001, 0.02], [0.021, 0.0], [0.505, 0.0], [0.525, 0.02], [0.525, 0.091], [0.505, 0.111], [0.021, 0.111], [0.001, 0.091]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.299, "z1": 0.299}},
+         {"id": "plinth", "bone": "plinth", "role": "body", "z": 3, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.005], [0.005, 0.0], [0.015, 0.0], [0.02, 0.005], [0.02, 0.11], [0.015, 0.115], [0.005, 0.115], [0.0, 0.11]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.299, "z1": 0.299}},
+         {"id": "door", "bone": "door", "role": "body", "z": 4, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.08, "kind": "poly", "points": [[0.02, 0.0], [0.0, -0.02], [0.0, -0.057], [0.02, -0.077], [0.67, -0.077], [0.69, -0.057], [0.69, -0.02], [0.67, 0.0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.299, "z1": 0.299}},
+         {"id": "cabinet", "bone": "body", "role": "body", "z": 5, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.07], [0.05, 0.02], [0.495, 0.02], [0.545, 0.07], [0.545, 0.77], [0.495, 0.82], [0.05, 0.82], [0.0, 0.77]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+         {"id": "worktop", "bone": "worktop", "role": "body", "z": 6, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.08, "kind": "poly", "points": [[0.0, 0.008], [0.008, 0.0], [0.592, 0.0], [0.6, 0.008], [0.6, 0.022], [0.592, 0.03], [0.008, 0.03], [0.0, 0.022]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.3, "z1": 0.3}},
+         {"id": "controls", "bone": "door", "role": "body", "z": 7, "filled": true, "tone": 0.6, "swatch": "holo", "penMm": 0.08, "kind": "poly", "points": [[0.596, -0.067], [0.593, -0.07], [0.593, -0.074], [0.596, -0.077], [0.657, -0.077], [0.66, -0.074], [0.66, -0.07], [0.657, -0.067]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.21, "z1": 0.213}}
+        ]
+       },
+       "decisions": {
+        "essence": {"en": "Palletised dishwasher pod with tilting front", "de": "Geschirrspüler-Kapsel auf Palette mit kippender Front"},
+        "proportions": {"en": "Lifted front panel with one holo control strip", "de": "Aufgehellte Frontplatte mit einem Holo-Bedienstreifen"},
+        "simplified": {"en": "Chamfered hull blocks instead of panels", "de": "Gefaste Rumpfblöcke statt Blechen"},
+        "omitted": {"en": "Baskets and tray", "de": "Körbe und Lade"}
+       }
       }
     },
     "volumes": {

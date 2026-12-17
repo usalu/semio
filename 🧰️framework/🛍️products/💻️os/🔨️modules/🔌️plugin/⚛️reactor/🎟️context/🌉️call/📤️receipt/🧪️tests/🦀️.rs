@@ -220,3 +220,103 @@ fn pending_and_semantic_yield_preserve_actual_core_wire_receipt() {
         assert!(entry.terminal_is_empty());
     }
 }
+
+/// 🔁️ A first admission that failed and yielded mid-publication keeps its fault and origin; the same wire resumes it once, any other call stays refused.
+#[test]
+fn a_retried_admission_after_a_yielded_failed_first_attempt_resumes_its_origin() {
+    use semio_framework_actor::ActorFailureCallKind::AdmitActorInput;
+    let stock = RetainedCloneGrant { maximum_items: 65_536, maximum_copy_bytes: 16 * 1024 * 1024, maximum_capacity_bytes: 16 * 1024 * 1024, maximum_release_bytes: 16 * 1024 * 1024, maximum_depth: 64 };
+    let operation = 9300;
+    let origin_input = RetainedTurnInput { operation, generation: 1, epoch: 1, grant: stock, work: semio_framework_actor::OriginalActorTurnWork { clock_binding: operation, absolute_deadline_us: u64::MAX, fuel: 1_000_000 } };
+    let clock = || Some(1);
+    let budget = |input: RetainedTurnInput, fuel: u64| super::super::StepBudget::new(fuel, input.work.absolute_deadline_us, input.grant);
+    let wire = [7u8; 16];
+    let pointer = wire.as_ptr() as usize;
+    let fail = |_: &mut StepContext<'_>| Err::<OriginalActorFixedKind, OriginalTurnFailure>(ValueError::literal(ValueRefusalKind::InvalidValue, "first attempt fails").into());
+    let mut entry = super::super::OriginalActorGuestEntry::new();
+    let mut input = origin_input;
+    let settle = |input: &mut RetainedTurnInput, spent, work| {
+        let receipt = input.return_original(spent, work).unwrap();
+        input.epoch += 1;
+        input.grant = receipt.remaining;
+        input.work.fuel = receipt.remaining_fuel;
+    };
+    for _ in 0..64 {
+        if entry.context.is_ready() { break; }
+        let call = entry.admit_step(input, budget(input, input.work.fuel), clock);
+        assert!(call.result.is_ok());
+        settle(&mut input, call.receipt_spent, call.work_units_spent);
+    }
+    assert!(entry.context.is_ready());
+    let mut debit = RetainedCloneProgress::default();
+    let policy = entry.context.dispatch_step(input, budget(input, input.work.fuel), &mut debit, clock, |cx| {
+        cx.select_original_return_acknowledgement(true)?;
+        Ok::<(),OriginalTurnFailure>(())
+    });
+    policy.result.unwrap();
+    settle(&mut input, policy.receipt_spent, policy.work_units_spent);
+    INTERRUPT.set(true);
+    CAPSULE.set(Some(0));
+    let first = entry.dispatch_actor_input_header_step(&wire, false, input, budget(input, input.work.fuel), clock, |_| Ok(None), fail);
+    assert!(matches!(first, Ok(None)), "{first:?}");
+    assert!(!INTERRUPT.get());
+    let (progress, work) = DEBIT.take().unwrap();
+    settle(&mut input, progress, work);
+    assert!(entry.resumes_failed_admission(AdmitActorInput, input, Some((pointer, 16))));
+    let origin = entry.failure_origin.unwrap().reference();
+    assert!(!entry.resumes_failed_admission(AdmitActorInput, input, Some((pointer + 1, 16))));
+    assert!(!entry.resumes_failed_admission(AdmitActorInput, input, None));
+    let other = RetainedTurnInput { operation: operation + 1, ..input };
+    assert!(!entry.resumes_failed_admission(AdmitActorInput, other, Some((pointer, 16))));
+    assert!(entry.dispatch_actor_input_header_step(&[9u8; 16], false, input, budget(input, input.work.fuel), clock, |_| Ok(None), fail).is_err());
+    let retried = entry.dispatch_actor_input_header_step(&wire, false, input, budget(input, input.work.fuel), clock, |_| Ok(None), |_| panic!("a resumed failure never re-runs its producer"));
+    let capsule = CAPSULE.take().unwrap();
+    assert_ne!(capsule, 0, "retry must reach the original escrow writer");
+    if u32::try_from(capsule).is_ok() {
+        let word = retried.unwrap().expect("the retry completes its failure header");
+        assert_eq!(word >> 32, 144);
+        assert!(entry.source_header.owns_pointer(word as u32 as usize));
+    } else {
+        assert_eq!(retried.unwrap(), None, "native addresses outside guest memory must be refused");
+        assert!(entry.source_header.cell.loan().is_none());
+    }
+    assert!(entry.dispatch_actor_input_header_step(&wire, false, input, budget(input, input.work.fuel), clock, |_| Ok(None), fail).is_err());
+    assert_eq!(entry.failure_origin.unwrap().reference(), origin);
+    assert!(entry.value_fault.is_some());
+    let (progress, work) = DEBIT.take().unwrap();
+    settle(&mut input, progress, work);
+
+    for _ in 0..1024 {
+        if !entry.source_header_is_held() { break; }
+        let call = entry.close_source_header_step(input, budget(input, input.work.fuel));
+        assert!(call.result.is_ok(), "{:?}, cause {:?}, epoch {}, prepared {}, prior {:?}", call.result.err(),entry.close_fault.as_ref().map(|e|e.primary.message()),input.epoch,entry.source_header.prepared,entry.cleanup_fault.as_ref().map(|e|e.primary.message()));
+        settle(&mut input, call.receipt_spent, call.work_units_spent);
+    }
+    assert!(!entry.source_header_is_held());
+    acknowledge_value_fault(&mut entry, &mut input, clock);
+    let mut debit = RetainedCloneProgress::default();
+    let call = entry.context.dispatch_core_wire_step(input, budget(input, input.work.fuel), &mut debit, clock, false, |cx| {
+        let (p,n,binding) = entry.pending_input.as_ref().unwrap();
+        assert_eq!((*p,*n),(pointer,wire.len()));
+        assert!(binding.matches(cx));
+        cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of_val(&entry.pending_input),..Default::default()})?;
+        cx.consume_fuel(1);
+        entry.pending_input = None;
+        Ok::<(),OriginalTurnFailure>(())
+    });
+    call.result.unwrap();
+    settle(&mut input, call.receipt_spent, call.work_units_spent);
+    for _ in 0..1024 {
+        if entry.terminal_is_empty() { break; }
+        let call = entry.close_plugin_step(semio_framework_actor::OriginalJobBudget { input, retained_policy: input.grant, fuel: input.work.fuel, deadline_us: input.work.absolute_deadline_us, cancelled: true });
+        assert!(call.result.is_ok(), "{:?}, cause {:?}, epoch {}, prepared {}, prior {:?}", call.result.err(),entry.close_fault.as_ref().map(|e|e.primary.message()),input.epoch,entry.source_header.prepared,entry.cleanup_fault.as_ref().map(|e|e.primary.message()));
+        settle(&mut input, call.receipt_spent, call.work_units_spent);
+    }
+    assert!(entry.terminal_is_empty(),"input {input:?} context {} native {} failure {} origin {} ledger {} source {}",entry.context.terminal_is_empty(),entry.context.native_sources_pending(),entry.value_fault.is_some(),entry.failure_origin.is_some(),entry.value_retirement.is_some(),entry.source_header_is_held());
+}
+
+thread_local! {
+    pub(super) static INTERRUPT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub(super) static DEBIT: std::cell::Cell<Option<(RetainedCloneProgress,u64)>> = const { std::cell::Cell::new(None) };
+    pub(super) static CAPSULE: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+}

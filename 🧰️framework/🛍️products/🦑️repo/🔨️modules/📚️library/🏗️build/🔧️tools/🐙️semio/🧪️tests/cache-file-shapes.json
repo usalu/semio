@@ -1,0 +1,43 @@
+{
+  "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+  "rows": [
+    {
+      "kind": "file",
+      "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+      "size": 1
+    },
+    {
+      "kind": "directory"
+    },
+    {
+      "kind": "symlink",
+      "link": "other"
+    },
+    {
+      "kind": "file",
+      "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+    },
+    {
+      "kind": "file",
+      "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+      "size": 1,
+      "link": "other"
+    },
+    {
+      "kind": "directory",
+      "size": 0
+    },
+    {
+      "kind": "directory",
+      "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+    },
+    {
+      "kind": "symlink"
+    },
+    {
+      "kind": "symlink",
+      "link": "other",
+      "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+    }
+  ]
+}

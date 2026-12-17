@@ -1,0 +1,4 @@
+import {dirname,join} from "node:path";
+import {fileURLToPath} from "node:url";
+import equal from "lodash/isEqual.js";
+const root=dirname(fileURLToPath(import.meta.url));const f=await Bun.file(join(root,"spr-history-operation-law.json")).json();if(!equal(Object.keys(f),["forward","inverse","quarantined","all"]))throw Error("history law");const law=join(process.cwd(),"🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🧪️tests/🧫️fixtures/🔣️.json");const c=Bun.spawn(["repo","tools","exec","--light","python","--",join(root,"test-spr-history-source.py")],{env:{...process.env,SPR_SOURCE_LAW:law,SPR_EDIT_ROOT_LAW:`F:${f.forward},I:${f.inverse}`,SPR_QUARANTINE_LAW:f.quarantined.join(","),SPR_ALL_LAW:f.all.join(",")},stdout:"inherit",stderr:"inherit"});process.exit(await c.exited);

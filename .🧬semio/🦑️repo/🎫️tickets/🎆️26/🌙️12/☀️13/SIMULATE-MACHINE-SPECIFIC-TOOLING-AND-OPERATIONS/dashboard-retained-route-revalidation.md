@@ -1,0 +1,7 @@
+# Dashboard And Retained Route Revalidation
+
+On 2026-12-14, the focused mounted route witness passed all 160 catalogue variants and 480 live Rust renderer mappings, with an independent SQLite renderer map and checks for selected port/example propagation and rejection of unsupported arguments. This is a focused witness, not a full dashboard integration test; no Dashboard command was run.
+
+Port 6022 returned HTTP 200. The existing headless retained browser harness passed: Workshop showed Circular Saw, Band Saw and CNC Router, native geometry reported `crosscut#1`, and there were no captured page or console errors. This is the older retained component: the harness observed the legacy CNC Pocket row and no Routed Pass or Plunge Groove.
+
+The root-owned, tool-independent published route is `repo dev playground process3d react prototype --serve-existing`. In the mounted owner this chooses the published catalogue, runs activation over published components and invokes the existing server; the branch precedes generated prerequisites and compiler preparation. It validates the available publication and activation, and can refuse absent or incompatible inputs. It does not assert freshness relative to the live tree, nor does the standard Dashboard direct route select this flag. The authored request vectors permit it for React and native, reject it for WGPU, and refuse combination with fresh lane or published emitter. This candidate was inspected only; no new server was launched.

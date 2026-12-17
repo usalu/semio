@@ -159,11 +159,11 @@ pub fn solver_rows(solver: &Grid3dSolver, locale: Locale) -> UiAssemblyResult<se
     let mut rows = Vec::new();
     for heuristic in Grid3dHeuristic::ALL {
         let next = Grid3dSolver { heuristic, ..solver.clone() };
-        rows.push(semio_plugin::tree_item_with_action(format!("{WFC_GRID3D_TREE_SOLVER}.heuristic.{}", heuristic.label()), format!("{}: {}", text(locale, "Heuristic", "Heuristik"), heuristic_label(locale, heuristic)).as_str(), mark(solver.heuristic == heuristic), solver_action(&next)?)); 
+        rows.push(semio_plugin::tree_item_with_action(format!("{WFC_GRID3D_TREE_SOLVER}.heuristic.{}", heuristic.label()), format!("{}: {}", text(locale, "Heuristic", "Heuristik"), heuristic_label(locale, heuristic)).as_str(), mark(solver.heuristic == heuristic), solver_action(&next)?));
     }
     for kind in Grid3dRestartKind::ALL {
         let next = Grid3dSolver { restart: if solver.restart.kind == kind { solver.restart.clone() } else { restart_defaults(kind) }, ..solver.clone() };
-        rows.push(semio_plugin::tree_item_with_action(format!("{WFC_GRID3D_TREE_SOLVER}.restart.{}", kind.label()), format!("{}: {}", text(locale, "Restart", "Neustart"), restart_label(locale, kind)).as_str(), mark(solver.restart.kind == kind), solver_action(&next)?)); 
+        rows.push(semio_plugin::tree_item_with_action(format!("{WFC_GRID3D_TREE_SOLVER}.restart.{}", kind.label()), format!("{}: {}", text(locale, "Restart", "Neustart"), restart_label(locale, kind)).as_str(), mark(solver.restart.kind == kind), solver_action(&next)?));
     }
     let unlimited = text(locale, "unlimited", "unbegrenzt");
     rows.push(semio_plugin::tree_item_desc(format!("{WFC_GRID3D_TREE_SOLVER}.max-backtracks"), ui_label(text(locale, "Max backtracks", "Max. Rückschritte"))?, Some(solver.max_backtracks.map_or_else(|| unlimited.to_owned(), |budget| budget.to_string()))));

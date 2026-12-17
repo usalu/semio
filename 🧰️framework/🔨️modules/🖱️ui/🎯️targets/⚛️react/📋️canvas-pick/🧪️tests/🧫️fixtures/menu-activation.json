@@ -1,0 +1,28 @@
+{
+  "candidates": [
+    {
+      "id": "upper",
+      "label": "Upper paint",
+      "domain": "pixel",
+      "generality": 1
+    },
+    {
+      "id": "lower",
+      "label": "Lower paint",
+      "domain": "pixel",
+      "generality": 1
+    }
+  ],
+  "activations": [
+    {
+      "button": "Upper paint",
+      "kind": "keyboard",
+      "selected": "upper"
+    },
+    {
+      "button": "Lower paint",
+      "kind": "pointer",
+      "selected": "lower"
+    }
+  ]
+}

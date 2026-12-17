@@ -1,0 +1,256 @@
+{
+  "units": "metres",
+  "cases": [
+    {
+      "id": "square-crosscut",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.32,
+          0.26,
+          0.044
+        ]
+      ],
+      "certifiedTimber": true,
+      "station": 0.15,
+      "feed": [
+        -0.1,
+        0.36
+      ],
+      "settings": {
+        "radius": 0.092,
+        "kerf": 0.0018,
+        "exposure": 0.058,
+        "tilt": 0,
+        "travel": 0.65,
+        "minSide": 0.03,
+        "shoeLength": 0.2,
+        "shoeWidth": 0.12,
+        "shoeThickness": 0.004,
+        "slotLength": 0.18,
+        "slotWidth": 0.014,
+        "guardThickness": 0.004,
+        "guardStartZ": 0.02,
+        "guardHalfWidth": 0.008,
+        "motorSize": [
+          0.1,
+          0.105,
+          0.065
+        ],
+        "motorOffset": [
+          -0.105,
+          -0.028,
+          0.06
+        ],
+        "minShoeBearing": 0.012
+      },
+      "occupied": [],
+      "accepted": true,
+      "expected": {
+        "pieces": [
+          0.0017057039999999997,
+          0.0019345039999999999
+        ],
+        "removed": 0.000020592
+      }
+    },
+    {
+      "from": "square-crosscut",
+      "accepted": true,
+      "id": "beveled-crosscut",
+      "settings": {
+        "tilt": 0.4
+      },
+      "expected": {
+        "pieces": [
+          0.0018112301844973868,
+          0.0018272129899133457
+        ],
+        "removed": 0.000022356825589267653
+      }
+    },
+    {
+      "from": "square-crosscut",
+      "accepted": false,
+      "id": "uncertified",
+      "certifiedTimber": false
+    },
+    {
+      "from": "square-crosscut",
+      "accepted": false,
+      "id": "bevel-does-not-reach",
+      "settings": {
+        "tilt": 0.7,
+        "exposure": 0.05
+      }
+    },
+    {
+      "from": "square-crosscut",
+      "accepted": false,
+      "id": "inside-edge-interior-wedge",
+      "station": 0.027,
+      "settings": {
+        "tilt": 0.4
+      }
+    },
+    {
+      "from": "square-crosscut",
+      "accepted": false,
+      "id": "offcut-narrows-in-bevel",
+      "station": 0.279,
+      "settings": {
+        "tilt": 0.4
+      }
+    },
+    {
+      "from": "square-crosscut",
+      "accepted": false,
+      "id": "entry-no-clearance",
+      "feed": [
+        -0.06,
+        0.36
+      ]
+    },
+    {
+      "from": "square-crosscut",
+      "accepted": false,
+      "id": "incomplete-exit",
+      "feed": [
+        -0.1,
+        0.33
+      ]
+    },
+    {
+      "from": "square-crosscut",
+      "accepted": false,
+      "id": "travel-limit",
+      "settings": {
+        "travel": 0.43
+      }
+    },
+    {
+      "from": "square-crosscut",
+      "accepted": false,
+      "id": "shoe-slot-too-short",
+      "settings": {
+        "slotLength": 0.15
+      }
+    },
+    {
+      "from": "square-crosscut",
+      "accepted": false,
+      "id": "shoe-slot-too-narrow",
+      "settings": {
+        "slotWidth": 0.002,
+        "tilt": 0.4
+      }
+    },
+    {
+      "from": "square-crosscut",
+      "accepted": false,
+      "id": "missing-shoe-bearing",
+      "settings": {
+        "slotWidth": 0.11
+      }
+    },
+    {
+      "from": "square-crosscut",
+      "accepted": false,
+      "id": "head-collides-with-stock",
+      "settings": {
+        "motorOffset": [
+          -0.105,
+          -0.028,
+          -0.02
+        ]
+      }
+    },
+    {
+      "from": "square-crosscut",
+      "accepted": false,
+      "id": "blade-obstruction",
+      "occupied": [
+        [
+          [
+            0.148,
+            0.09,
+            0.015
+          ],
+          [
+            0.152,
+            0.1,
+            0.025
+          ]
+        ]
+      ]
+    },
+    {
+      "from": "square-crosscut",
+      "accepted": false,
+      "id": "shoe-obstruction",
+      "occupied": [
+        [
+          [
+            0.1,
+            0.09,
+            0.045
+          ],
+          [
+            0.11,
+            0.1,
+            0.05
+          ]
+        ]
+      ]
+    },
+    {
+      "from": "square-crosscut",
+      "accepted": false,
+      "id": "motor-obstruction",
+      "occupied": [
+        [
+          [
+            0.065,
+            0.09,
+            0.1
+          ],
+          [
+            0.075,
+            0.1,
+            0.12
+          ]
+        ]
+      ]
+    },
+    {
+      "from": "square-crosscut",
+      "accepted": true,
+      "id": "clear-neighbor",
+      "expected": {
+        "pieces": [
+          0.0017057039999999997,
+          0.0019345039999999999
+        ],
+        "removed": 0.000020592
+      },
+      "occupied": [
+        [
+          [
+            0.235,
+            0.12,
+            0.05
+          ],
+          [
+            0.25,
+            0.13,
+            0.06
+          ]
+        ]
+      ]
+    }
+  ]
+}

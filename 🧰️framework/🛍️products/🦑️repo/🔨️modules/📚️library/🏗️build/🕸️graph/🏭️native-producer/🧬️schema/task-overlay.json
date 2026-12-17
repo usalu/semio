@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Private selected task overlay authority",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "source",
+    "selection",
+    "owners",
+    "providers",
+    "externalInputs"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "selection": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "roots"
+          ],
+          "properties": {
+            "kind": {
+              "const": "closure"
+            },
+            "roots": {
+              "$ref": "#/$defs/taskList"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "tasks",
+            "excludeDependencies"
+          ],
+          "properties": {
+            "kind": {
+              "const": "tasks"
+            },
+            "tasks": {
+              "$ref": "#/$defs/taskList"
+            },
+            "excludeDependencies": {
+              "const": true
+            }
+          }
+        }
+      ]
+    },
+    "owners": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "providers": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "externalInputs": {
+      "type": "array",
+      "maxItems": 0
+    }
+  },
+  "$defs": {
+    "limits": {"const": {"owners": 64, "manifestBytes": 1048576, "frameBytes": 16777216, "declarationBytes": 262144, "managedScriptBytes": 262144, "taxonomyBytes": 4194304, "targetsPerOwner": 256, "dependenciesPerTarget": 64, "tasks": 1024}},
+    "taskList": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project",
+          "target",
+          "configuration"
+        ],
+        "properties": {
+          "project": {
+            "type": "string",
+            "minLength": 1
+          },
+          "target": {
+            "type": "string",
+            "minLength": 1
+          },
+          "configuration": {
+            "enum": [
+              "prototype",
+              "release"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

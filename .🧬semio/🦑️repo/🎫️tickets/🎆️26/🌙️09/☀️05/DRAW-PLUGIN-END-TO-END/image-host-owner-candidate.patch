@@ -1,0 +1,10 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -103,6 +103,7 @@
+     const current = () => isCurrentEffectOwner(effectOwner);
+     const host = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId)?.handle;
+     if (!host?.openOriginalMediaIngress) throw new Error("original-media.host-unavailable");
++    if (!current() || effectOwner.plugin !== host || effectOwner.session.pluginId !== baseSession.pluginId || effectOwner.session.instanceId !== baseSession.instanceId) return;
+     if (multiple) throw new Error("original-media.selection-count");
+     const request = originalMediaRequest(issued, baseSession.instanceId);
+     const exchange = host.openOriginalMediaIngress(baseSession.instanceId, request);

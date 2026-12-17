@@ -69,7 +69,7 @@ export async function captureOwnedProcess(command: string, args: string[], optio
     let count = 0;
     let finished = false;
     const child = spawn(command, execution.args, { cwd: execution.cwd, env: execution.env, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32", windowsHide: true });
-    const unreap = adoptOwnedChildV1(child.pid);
+    const unreap = adoptOwnedChildV1(child.pid,command);
     const terminate = (cause: NonNullable<OwnedProcessCaptureResult["reason"]>): void => {
       if (reason !== "exit") return;
       reason = cause;

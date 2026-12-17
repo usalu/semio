@@ -1,0 +1,28 @@
+{
+  "completed": 593,
+  "movingPolls": 70,
+  "firstOffset": 10,
+  "advance": 1,
+  "wallUs": 30000000,
+  "pollCeiling": 64,
+  "cases": [
+    {
+      "id": "moving",
+      "before": 10,
+      "after": 11,
+      "reset": true
+    },
+    {
+      "id": "frozen",
+      "before": 11,
+      "after": 11,
+      "reset": false
+    },
+    {
+      "id": "backward",
+      "before": 11,
+      "after": 10,
+      "reset": false
+    }
+  ]
+}

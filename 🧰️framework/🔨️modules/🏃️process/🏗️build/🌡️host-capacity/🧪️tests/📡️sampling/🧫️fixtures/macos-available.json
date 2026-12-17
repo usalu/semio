@@ -1,0 +1,5 @@
+[
+  {"name":"normal pressure credits half of compressor pages","total":16384,"available":6268,"compressed":1561,"pressure":"normal","expected":7048},
+  {"name":"warning pressure does not credit compressor pages","total":16384,"available":6268,"compressed":1561,"pressure":"warn","expected":6268},
+  {"name":"available memory is bounded by total","total":16384,"available":16000,"compressed":1561,"pressure":"normal","expected":16384}
+]

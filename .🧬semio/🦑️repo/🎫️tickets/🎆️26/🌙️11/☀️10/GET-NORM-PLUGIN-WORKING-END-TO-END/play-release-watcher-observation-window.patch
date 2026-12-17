@@ -1,0 +1,35 @@
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/🧰️scripts/play-release-verify-and-routes.py
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/🧰️scripts/play-release-verify-and-routes.py
+@@ -10,7 +10,10 @@
+     parser = argparse.ArgumentParser()
+     parser.add_argument('run_id')
+     parser.add_argument('--tool', choices=['nx', 'bazel', 'semio'], default='nx')
++    parser.add_argument('--timeout-seconds', type=int)
+     options = parser.parse_args()
++    if options.timeout_seconds is not None and options.timeout_seconds <= 0:
++        parser.error('expected a positive monitoring timeout')
+     if not re.fullmatch(r'\d{8}T\d{9}Z-\d+-[a-z0-9]+', options.run_id):
+         parser.error('expected a managed repository run identifier')
+     release = Path('.cache/f/runs') / options.run_id / 'run.json'
+@@ -21,14 +24,17 @@
+             state = json.loads(release.read_text())
+         except (FileNotFoundError, json.JSONDecodeError):
+             state = {}
+-        if state.get('state') in ('done', 'succeeded', 'failed', 'cancelled', 'complete') or state.get('finishedAtMs'):
++        if state and state.get('id') != options.run_id:
++            print('Release producer run ID does not match the requested ID.', flush=True)
++            return 1
++        if state.get('state') in ('done', 'succeeded', 'finished', 'failed', 'cancelled', 'complete') or state.get('finishedAtMs'):
+             if state.get('exitCode') != 0:
+                 print('Release producer did not finish successfully.', state.get('firstFailure') or state.get('result', [])[-1:], flush=True)
+                 return 1
+             break
+-        if time.monotonic() - start > 5400:
+-            print('Release producer did not finish within the monitoring window.', flush=True)
+-            return 1
++        if options.timeout_seconds is not None and time.monotonic() - start > options.timeout_seconds:
++            print('Observation timed out. The producer may still be active.', flush=True)
++            return 2
+         time.sleep(10)
+ 
+     output = Path(__file__).parent.parent / '🗑️generated'

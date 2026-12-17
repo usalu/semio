@@ -1,0 +1,47 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/🦀️.rs
+@@ -42,6 +42,9 @@
+     pub admission: semio_plugin_runtime_ops::ops_document::OriginalDocumentArchiveAdmission,
+     pub admitted: bool,
+     pub cold_witness: Option<semio_plugin_actor_host::cold_authority::ColdPairLoadingLease>,
++    pub cold_registry_seal: semio_plugin_actor_host::registry_seal::RegistrySeal,
++    pub cold_admission_seal: Option<semio_plugin_actor_host::registry_seal::InstalledSeal>,
++    cold_seal_issued: bool,
+     pub cold_fault: semio_plugin_actor_host::cold_fault::ColdFaultCarrier,
+     pub cold_terminal: semio_plugin_actor_host::cold_terminal::ColdTerminalSlot,
+     cold_attach_observed: bool,
+@@ -72,7 +75,7 @@
+         };
+         let files = load.files();
+         let archive = Box::new(store::DocumentArchivePack { parent_pack: files.pack.clone(), parent_spr: files.spr.clone(), members: Vec::new() });
+-        Self { load, operation, cursor, superseded: false, archive, admission: semio_plugin_runtime_ops::ops_document::OriginalDocumentArchiveAdmission::empty(), admitted: false, cold_witness: None, cold_fault: semio_plugin_actor_host::cold_fault::ColdFaultCarrier::new(), cold_terminal: semio_plugin_actor_host::cold_terminal::ColdTerminalSlot::new(), cold_attach_observed: false, cold_attached: false, cold_source: None, cold_reason: 0, cold_outcome: 0, cold_acknowledged: false, cold_cancel_observed: false, cold_cancel_requested: false, cold_result_ready: false, cold_resources_closed: false, cold_output: None, cold_output_retirement: None, observed: None, idle_polls: 0 }
++        Self { load, operation, cursor, superseded: false, archive, admission: semio_plugin_runtime_ops::ops_document::OriginalDocumentArchiveAdmission::empty(), admitted: false, cold_witness: None, cold_registry_seal: semio_plugin_actor_host::registry_seal::RegistrySeal::empty(), cold_admission_seal: None, cold_seal_issued: false, cold_fault: semio_plugin_actor_host::cold_fault::ColdFaultCarrier::new(), cold_terminal: semio_plugin_actor_host::cold_terminal::ColdTerminalSlot::new(), cold_attach_observed: false, cold_attached: false, cold_source: None, cold_reason: 0, cold_outcome: 0, cold_acknowledged: false, cold_cancel_observed: false, cold_cancel_requested: false, cold_result_ready: false, cold_resources_closed: false, cold_output: None, cold_output_retirement: None, observed: None, idle_polls: 0 }
+     }
+ 
+     /// 🎟️ Issues a cold witness from this exact retained verified owner.
+@@ -402,6 +405,25 @@
+     }
+ 
+     /// 📤️ Publishes a prepared not-live receipt without discarding its original output owner.
++    /// 🔐️ Issues an admission seal only for this exact retained ingress slot.
++    pub fn issue_admission_seal(&self, pending: &mut ColdPairDocumentLoad, resident: &semio_plugin_actor_host::requests::ActivationLease, live: Option<ActorInstanceLifetime>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
++        pending.validate_cold_turn(cx)?;
++        let owner = pending.load.owner.borrow();
++        let lifetime = owner.header().lifetime;
++        let index = Self::slot_index(lifetime);
++        if live != Some(lifetime) || self.slots[index].as_ref().is_none_or(|held| !Rc::ptr_eq(held, &pending.load.owner)) || !owner.is_loading() || pending.admitted {
++            return Err(semio_framework_value::ValueError::invariant("cold admission requires its exact live retained ingress slot").into());
++        }
++        drop(owner);
++        if pending.cold_admission_seal.is_some() { return Ok(true); }
++        if pending.cold_seal_issued { return Err(semio_framework_value::ValueError::invariant("cold admission seal already transferred").into()); }
++        let progress = semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of::<Option<semio_plugin_actor_host::registry_seal::InstalledSeal>>() + std::mem::size_of::<bool>(), ..Default::default() };
++        if cx.should_yield() || cx.fuel_remaining() == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1);
++        let Some(seal) = pending.cold_registry_seal.issue(pending.operation, resident, cx)? else { return Ok(false); };
++        pending.cold_admission_seal = Some(seal); pending.cold_seal_issued = true; Ok(true)
++    }
++
+     pub fn finish_not_live_retained(&mut self, pending: &mut ColdPairDocumentLoad, live: Option<ActorInstanceLifetime>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<ColdPairIngressStatus>, semio_framework_job::OriginalTurnFailure> {
+         pending.validate_cold_turn(cx)?;
+         let owner=pending.load.owner.borrow();let header=owner.header();let lifetime=header.lifetime;

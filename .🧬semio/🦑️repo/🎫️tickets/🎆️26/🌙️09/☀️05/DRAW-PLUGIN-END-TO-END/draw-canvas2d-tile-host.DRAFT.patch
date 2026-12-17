@@ -1,0 +1,97 @@
+*** Begin Patch
+*** Add File: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧩️raster-tiles/📐️.json
++{"version":1,"edge":64,"halo":1,"format":"rgba8","sourceList":"ordered [assetId, uri-or-manifest] pairs","manifest":{"kind":"rgba-tiles-v1","width":"positive-u32","height":"positive-u32","lane":"rasterTile.<tile-source-ordinal>","bodyKey":"framework.scene.canvas2d.rasterTile.<tile-source-ordinal>","hash":"lowercase-fnv64-of-concatenated-packets","bytes":"utf8-packet-byte-sum"},"packetFraming":"newline-delimited-json","packet":{"index":"zero-based-row-major","rgbaBase64":"canonical-base64-of-halo-rectangle"},"maxTileBytes":17424,"maxPacketBytes":24000,"maxAssets":1024,"maxTiles":65536}
+*** Add File: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧩️raster-tiles/🟦️.ts
++/** 🧩️ One bounded row-major RGBA tile received from an authenticated window resource. */
++export type Canvas2dRasterTilePacket = Readonly<{ index: number; rgbaBase64: string }>;
++
++/** 🖼️ Incrementally builds a browser-owned image from bounded tile packets. */
++export class Canvas2dRasterTileReceiver {
++  readonly canvas: HTMLCanvasElement;
++  private readonly context: CanvasRenderingContext2D;
++  private readonly columns: number;
++  private readonly count: number;
++  private index = 0;
++  private cancelled = false;
++
++  constructor(readonly width: number, readonly height: number, document: Document) {
++    if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1 || width > 0xffffffff || height > 0xffffffff) throw new Error("Invalid raster tile extent");
++    this.columns = Math.ceil(width / 64);
++    this.count = this.columns * Math.ceil(height / 64);
++    if (!Number.isSafeInteger(this.count)) throw new Error("Invalid raster tile count");
++    this.canvas = document.createElement("canvas");
++    this.canvas.width = width;
++    this.canvas.height = height;
++    const context = this.canvas.getContext("2d");
++    if (!context) throw new Error("Canvas2D tile context unavailable");
++    this.context = context;
++  }
++
++  get progress(): Readonly<{ completed: number; total: number }> {
++    return { completed: this.index, total: this.count };
++  }
++
++  accept(packet: Canvas2dRasterTilePacket): boolean {
++    if (this.cancelled || packet.index !== this.index || this.index >= this.count) throw new Error("Invalid raster tile order");
++    const cx = (this.index % this.columns) * 64;
++    const cy = Math.floor(this.index / this.columns) * 64;
++    const cw = Math.min(64, this.width - cx);
++    const ch = Math.min(64, this.height - cy);
++    const x = Math.max(0, cx - 1);
++    const y = Math.max(0, cy - 1);
++    const right = Math.min(this.width, cx + cw + 1);
++    const bottom = Math.min(this.height, cy + ch + 1);
++    const tileWidth = right - x;
++    const tileHeight = bottom - y;
++    const bytes = tileWidth * tileHeight * 4;
++    if (packet.rgbaBase64.length !== 4 * Math.ceil(bytes / 3)) throw new Error("Invalid raster tile byte length");
++    let binary: string;
++    try { binary = atob(packet.rgbaBase64); } catch { throw new Error("Invalid raster tile encoding"); }
++    if (binary.length !== bytes || btoa(binary) !== packet.rgbaBase64) throw new Error("Invalid raster tile encoding");
++    const rgba = new Uint8ClampedArray(bytes);
++    for (let i = 0; i < bytes; i++) rgba[i] = binary.charCodeAt(i);
++    const image = new ImageData(rgba, tileWidth, tileHeight);
++    this.context.putImageData(image, x, y, cx - x, cy - y, cw, ch);
++    this.index++;
++    return this.index === this.count;
++  }
++
++  finish(): HTMLCanvasElement {
++    if (this.cancelled || this.index !== this.count) throw new Error("Raster tile upload is incomplete");
++    return this.canvas;
++  }
++
++  cancel(): void {
++    this.cancelled = true;
++    this.canvas.width = 0;
++    this.canvas.height = 0;
++  }
++}
++
++
++/** 🧾️ A source manifest entry names one bounded, revision-bound tile lane. */
++export type Canvas2dTileManifest = Readonly<{ kind: "rgba-tiles-v1"; width: number; height: number; lane: string; bodyKey: string; hash: string; bytes: number }>;
++export type Canvas2dRasterSources = Readonly<{ sources: ReadonlyMap<string,string>; tiles: readonly Readonly<{ assetId:string; key:string; manifest:Canvas2dTileManifest }>[] }>;
++
++/** 🪪️ Names the asset and lane revision without using an object-key namespace. */
++export function rasterTileSourceKey(assetId:string, hash:string):string { return "framework.raster-tile.v1." + JSON.stringify([assetId,hash]); }
++
++/** 📥️ Validates URI and tile manifests as one all-or-nothing source list. */
++export function parseCanvas2dRasterSources(json:string):Canvas2dRasterSources {
++  const rows:unknown=JSON.parse(json);
++  if (!Array.isArray(rows) || rows.length > 1024) throw new Error("Invalid raster source list");
++  const sources=new Map<string,string>();const tiles:{assetId:string;key:string;manifest:Canvas2dTileManifest}[]=[];let totalTiles=0;
++  for (const row of rows) {
++    if (!Array.isArray(row) || row.length!==2 || typeof row[0]!=="string" || !row[0] || sources.has(row[0])) throw new Error("Invalid raster source entry");
++    const assetId=row[0],value:unknown=row[1];
++    if (typeof value==="string") { sources.set(assetId,value); continue; }
++    if (!value || typeof value!=="object" || Array.isArray(value)) throw new Error("Invalid raster tile manifest");
++    const m=value as Canvas2dTileManifest;const ordinal=tiles.length;
++    if (m.kind!=="rgba-tiles-v1" || !Number.isSafeInteger(m.width) || !Number.isSafeInteger(m.height) || m.width<1 || m.height<1 || m.width>0xffffffff || m.height>0xffffffff || m.lane!=="rasterTile."+ordinal || m.bodyKey!=="framework.scene.canvas2d.rasterTile."+ordinal || !/^[0-9a-f]{16}$/u.test(m.hash) || !Number.isSafeInteger(m.bytes) || m.bytes<1) throw new Error("Invalid raster tile manifest");
++    totalTiles+=Math.ceil(m.width/64)*Math.ceil(m.height/64);if(!Number.isSafeInteger(totalTiles)||totalTiles>65536)throw new Error("Raster tile manifest limit");
++    const key=rasterTileSourceKey(assetId,m.hash);sources.set(assetId,key);tiles.push({assetId,key,manifest:m});
++  }
++  return {sources,tiles};
++}
++
+*** End Patch

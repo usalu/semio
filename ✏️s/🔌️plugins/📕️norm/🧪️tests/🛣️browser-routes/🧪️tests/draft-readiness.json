@@ -1,0 +1,12 @@
+{
+  "wasm": [
+    "ready",
+    "focus",
+    "ControlOrMeta+A",
+    "paste"
+  ],
+  "fallback": [
+    "fill",
+    "Tab"
+  ]
+}

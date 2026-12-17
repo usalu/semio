@@ -1,0 +1,94 @@
+
+fn mounted_jpeg_grant()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1_048_576,maximum_capacity_bytes:16_777_216,maximum_release_bytes:1_048_576,maximum_depth:4_096}}
+fn mounted_close<T:semio_framework_value::retirement::RetireOwned>(mut owner:semio_framework_value::retirement::controlled::ControlledRetirement<T>){
+ for _ in 0..1_000_000{
+  if owner.terminal_is_empty(){return}
+  let grant=mounted_jpeg_grant();let demand=owner.next_demand(grant.maximum_copy_bytes).unwrap();
+  assert!(semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand));
+  let turn=effect::with_effect(grant,4096,&mut None,|effect|owner.step(grant.maximum_copy_bytes,effect));
+  let outcome=effect::settled(turn);let step=outcome.result.unwrap();let (semio_framework_value::RetainedCloneStep::Progress(receipt)|semio_framework_value::RetainedCloneStep::Complete(receipt))=step;assert!(receipt.fits(grant));
+ }
+ panic!("mounted JPEG close did not finish")
+}
+fn cross_page_jfif(bytes:&[u8])->Vec<u8>{
+ assert_eq!(&bytes[..2],&[255,216]);
+ let mut source=Vec::with_capacity(bytes.len()+4106);source.extend_from_slice(&bytes[..2]);
+ source.extend_from_slice(&[255,225,15,246]);source.resize(source.len()+4084,0);
+ source.extend_from_slice(&[255,224,0,16,74,70,73,70,0,1,1,0,0,1,0,1,0,0]);source.extend_from_slice(&bytes[2..]);
+ assert_eq!(&source[4094..4099],b"JFIF\0");source
+}
+#[test]
+fn jpeg_paged_source_and_output_match_contiguous_and_independent_fixture(){
+ use semio_framework_value::{paged::PagedBytes,retirement::controlled::ControlledRetirement};
+ for row in fixture()["cases"].as_array().unwrap(){
+  let bytes=base64_standard_decode(row["base64"].as_str().unwrap()).unwrap();
+  let reference=image::load_from_memory_with_format(&bytes,image::ImageFormat::Jpeg).unwrap().into_rgba8();
+  let source=if row["name"]=="gray-baseline"{cross_page_jfif(&bytes)}else{bytes.clone()};
+  if row["name"]=="gray-baseline"{
+   for cutoff in [0,1,100]{
+    let data=PagedBytes::<{usize::MAX}>::try_from_slice(&source).unwrap();
+    let input=JpegDecodeInput{data,max_pixels:16_777_216,max_bytes:67_108_864,max_segments:65_536,max_working_bytes:536_870_912};
+    let job=JpegDecodeJob::<_,crate::PagedRaster>::new_with_output(input).unwrap_or_else(|_|panic!("cancellation admission refused"));
+    let mut cancelled=ControlledRetirement::new(job).unwrap_or_else(|_|panic!("cancellation owner refused"));
+    for _ in 0..cutoff{let job=cancelled.original_mut().unwrap();let g=mounted_jpeg_grant();let(_,receipt)=effect::with_effect(g,4096,&mut None,|effect|job.advance(effect)).unwrap();assert!(receipt.fits(g));}
+    cancelled.original_mut().unwrap().cancel();assert!(matches!(cancelled.original().unwrap().result(),Err(JpegDecodeError::Cancelled)));mounted_close(cancelled);
+   }
+  }
+  let pages=PagedBytes::<{usize::MAX}>::try_from_slice(&source).unwrap();
+  if row["name"]=="gray-baseline"{assert_eq!(pages.retained_bytes().contiguous_at(4094).unwrap().len(),2);}
+  let input=JpegDecodeInput{data:pages,max_pixels:16_777_216,max_bytes:67_108_864,max_segments:65_536,max_working_bytes:536_870_912};
+  let paged=JpegDecodeJob::<_,crate::PagedRaster>::new_with_output(input).unwrap_or_else(|_|panic!("paged JPEG admission refused"));
+  let contiguous=JpegDecodeJob::new(JpegDecodeInput{data:source,max_pixels:16_777_216,max_bytes:67_108_864,max_segments:65_536,max_working_bytes:536_870_912}).unwrap_or_else(|_|panic!("contiguous JPEG admission refused"));
+  let mut paged=ControlledRetirement::new(paged).unwrap_or_else(|_|panic!("paged JPEG owner refused"));
+  let mut contiguous=ControlledRetirement::new(contiguous).unwrap_or_else(|_|panic!("contiguous JPEG owner refused"));
+  for _ in 0..1_000_000{
+   let job=paged.original_mut().unwrap();if job.progress().done{break}
+   let g=mounted_jpeg_grant();let (progress,receipt)=effect::with_effect(g,4096,&mut None,|effect|job.advance(effect)).unwrap();assert!(receipt.fits(g));assert!(progress.work>0);
+  }
+  for _ in 0..1_000_000{
+   let job=contiguous.original_mut().unwrap();if job.progress().done{break}
+   let g=mounted_jpeg_grant();let (progress,receipt)=effect::with_effect(g,4096,&mut None,|effect|job.advance(effect)).unwrap();assert!(receipt.fits(g));assert!(progress.work>0);
+  }
+  let paged_image=paged.original().unwrap().result().unwrap();let contiguous_image=contiguous.original().unwrap().result().unwrap();
+  assert_eq!((paged_image.width,paged_image.height),(contiguous_image.width,contiguous_image.height));
+  let samples:Vec<_>=paged_image.samples.iter().flat_map(|sample|sample.iter().copied()).collect();assert_eq!(samples,contiguous_image.pixels);
+  let tolerance=row["oracleTolerance"].as_u64().unwrap()as u8;for(actual,expected)in samples.iter().zip(reference.as_raw()){assert!(actual.abs_diff(*expected)<=tolerance);}
+  mounted_close(paged);mounted_close(contiguous);
+ }
+}
+#[test]
+fn jpeg_invalid_paged_source_restores_the_original_slot(){
+ use semio_framework_value::{paged::PagedBytes,retirement::controlled::ControlledRetirement};
+ let original=PagedBytes::<{usize::MAX}>::try_from_slice(&[0,1,2,3]).unwrap();
+ let mut owner=ControlledRetirement::new(original).unwrap_or_else(|_|panic!("page owner refused"));
+ let pointer=owner.original().unwrap().retained_bytes().contiguous_at(0).unwrap().as_ptr();
+ effect::with_effect(mounted_jpeg_grant(),4096,&mut None,|effect|{
+  assert!(effect.performed(1).unwrap());let slot=owner.original_slot_mut().unwrap();let data=slot.take().unwrap();
+  let input=JpegDecodeInput{data,max_pixels:16_777_216,max_bytes:67_108_864,max_segments:65_536,max_working_bytes:536_870_912};
+  match JpegDecodeJob::<_,crate::PagedRaster>::new_with_output(input){Ok(_)=>panic!("invalid source admitted"),Err((_,input))=>*slot=Some(input.data)}
+ });
+ assert_eq!(owner.original().unwrap().retained_bytes().contiguous_at(0).unwrap().as_ptr(),pointer);
+ mounted_close(owner);
+}
+
+#[test]
+fn jpeg_default_output_waits_for_exact_page_depth(){
+ use semio_framework_value::{paged::PagedBytes,retirement::controlled::ControlledRetirement};
+ let row=&fixture()["cases"][0];let bytes=base64_standard_decode(row["base64"].as_str().unwrap()).unwrap();
+ let input=JpegDecodeInput{data:PagedBytes::<{usize::MAX}>::try_from_slice(&bytes).unwrap(),max_pixels:16_777_216,max_bytes:67_108_864,max_segments:65_536,max_working_bytes:536_870_912};
+ let job=JpegDecodeJob::new(input).unwrap_or_else(|_|panic!("default JPEG admission refused"));
+ let mut owner=ControlledRetirement::new(job).unwrap_or_else(|_|panic!("default JPEG owner refused"));
+ let mut checked=false;
+ for _ in 0..100_000{
+  let job=owner.original_mut().unwrap();let demand=job.next_depth_demand();
+  if demand>1{
+   let before=job.progress();let grant=RetainedCloneGrant{maximum_depth:1,..mounted_jpeg_grant()};
+   let(after,receipt)=effect::with_effect(grant,4096,&mut None,|effect|job.advance(effect)).unwrap();
+   assert_eq!(before,after);assert_eq!(receipt,Default::default());
+   let(after,receipt)=effect::with_effect(mounted_jpeg_grant(),4096,&mut None,|effect|job.advance(effect)).unwrap();
+   assert!(after!=before||receipt!=Default::default());checked=true;break
+  }
+  effect::with_effect(mounted_jpeg_grant(),4096,&mut None,|effect|job.advance(effect)).unwrap();
+ }
+ assert!(checked,"fixture did not reach a paged depth demand");mounted_close(owner);
+}

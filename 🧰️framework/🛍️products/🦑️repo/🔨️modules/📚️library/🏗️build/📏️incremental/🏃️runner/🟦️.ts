@@ -2,9 +2,7 @@ import {bootstrapRepoCommandV1,publicRepoCommandV1,type RepoExecutableV1} from "
 import {constants} from "node:fs";
 import {copyFile,lstat,mkdir,readFile,readlink,readdir,realpath,rm,rmdir,symlink,writeFile} from "node:fs/promises";
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
-import {detachDiskImageAsyncV1,imageDetachRefusalTextV1,imageRunOfThrowingV1,listDiskImagesAsyncV1} from "../../../../../../../🔨️modules/🏃️process/💿️image-detach/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
-import {captureOwnedCommandV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import {incrementalBazelObservationV1,incrementalBazelSpawnsV1,incrementalNxObservationV1} from "../👁️observers/🟦️.ts";
 import {incrementalExpectedV1,incrementalMutateV1,incrementalQuiescentV1,incrementalSliceV1,incrementalVerdictV1,type IncrementalExpectedV1,type IncrementalFamilyV1,type IncrementalObservationV1,type IncrementalPhaseV1,type IncrementalRowV1,type IncrementalScenarioSetV1,type IncrementalScenarioV1,type IncrementalSliceV1,type IncrementalSliceTaskV1,type IncrementalToolV1} from "../🟦️.ts";
 
@@ -173,27 +171,8 @@ export async function incrementalRefreshV1(source:string,destination:string,file
  return Object.freeze({added,updated,removed});
 }
 
-/** 🔎️ Reads the mounts that lie inside a root from the mount table of `mount` (macOS `dev on path (apfs, …)`, Linux `dev on path type ext4 (…)`), deepest first. */
-export function incrementalMountsInsideV1(listing:string,root:string):readonly Readonly<{device:string;path:string}>[]{
- const inside=(path:string)=>path===root||path.startsWith(root.endsWith(sep)?root:root+sep),rows:{device:string;path:string}[]=[];
- for(const line of listing.split("\n")){const match=/^(\S+) on (.+?) (?:\(|type )/u.exec(line);if(match&&inside(match[2]!))rows.push({device:match[1]!,path:match[2]!});}
- return rows.sort((left,right)=>right.path.length-left.path.length);
-}
-
-/** 💽️ Detaches the cache images a disposable copy mounted below its root, which otherwise keep the root busy: `hdiutil detach` on macOS, `umount` on Linux; Windows mounts nothing below the root. */
-export async function incrementalDetachMountsV1(root:string,signal:AbortSignal,platform:string=process.platform):Promise<number>{
- if(platform!=="darwin"&&platform!=="linux")return 0;
- const run=(program:string,args:readonly string[])=>captureOwnedCommandV1(program,args,root,{signal,output:{maximumBytes:policy.maximumLogBytes,maximumLines:policy.maximumLogEntries}});
- const real=await realpath(root).catch(()=>undefined);
- if(!real)return 0;
- const ports={run:imageRunOfThrowingV1(run)},detachMountedImage=async(mount:string)=>{const listed=(await listDiskImagesAsyncV1(ports))?.find(row=>row.mounts.includes(mount));if(listed===undefined)return;const done=await detachDiskImageAsyncV1({image:listed.image,mount,force:"always"},ports);if(!done.detached)throw Error(imageDetachRefusalTextV1(done.reason??"failed",{mount,image:listed.image}));};
- const rows=incrementalMountsInsideV1(await run("mount",[]),real);
- for(const row of rows){if(signal.aborted)throw Error("Cancelled\nAbgebrochen");if(platform==="darwin")await detachMountedImage(row.path);else await run("umount",[row.path]);}
- return rows.length;
-}
-
-/** 🗑️ Removes a disposable root after a run unless it is kept, after it detached the images mounted below it; it refuses the live checkout. */
-export async function incrementalDiscardV1(live:string,disposable:string,signal:AbortSignal=new AbortController().signal):Promise<void>{await incrementalDisposableV1(live,disposable);await incrementalDetachMountsV1(disposable,signal);await rm(disposable,{recursive:true,force:true});}
+/** 🗑️ Removes a disposable root after a run unless it is kept; it refuses the live checkout. */
+export async function incrementalDiscardV1(live:string,disposable:string):Promise<void>{await incrementalDisposableV1(live,disposable);await rm(disposable,{recursive:true,force:true});}
 
 type AdapterTaskV1=Readonly<{id:string;dependencies:readonly string[];definition:Readonly<{inputs?:readonly unknown[];outputs?:unknown}>}>;
 /** 🧩️ The part of the Bazel adapter the slice builder reads: the planner, the cache decision, the coverage classifier, the source index and the input expansion. */

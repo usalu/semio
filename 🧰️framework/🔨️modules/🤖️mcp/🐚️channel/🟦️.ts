@@ -1,3 +1,4 @@
+import type { LocalInteractionCapture } from "@semio-tech/framework/replication";
 import { parseResolvedPluginViewState, type ResolvedPluginViewState } from "../../🛂️manifest/🟦️.ts";
 /** 🐚️ The shell bank of the live artifact route's payload codec — the TypeScript twin of
  * `🐚️channel/🦀️.rs`.
@@ -87,8 +88,10 @@ export type ShellMutationOriginV1 = { readonly kind: "agent"; readonly principal
 /** 📤️ Every command the gateway may send down the live artifact route. */
 export type ShellAppCommandV1 =
   | { readonly kind: "readHistory" }
+  | { readonly kind: "frameworkHistory"; readonly action: { readonly kind: "createAlternative"; readonly name: string } | { readonly kind: "commitCheckpoint"; readonly message: string | null } }
   | { readonly kind: "readArtifact" }
-  | { readonly kind: "pureCommand"; readonly capabilityId: string; readonly input: unknown; readonly context?: ResolvedPluginViewState | null }
+  | { readonly kind: "readLocalInteraction" }
+  | { readonly kind: "pureCommand"; readonly capabilityId: string; readonly input: unknown; readonly context?: ResolvedPluginViewState | null; readonly ownerPluginId?: string; readonly ownerWindowId?: string }
   | { readonly kind: "transactionPrepare"; readonly txnId: string; readonly ops: ShellPreparedOpsV1; readonly origin: ShellMutationOriginV1 }
   | { readonly kind: "transactionCommit"; readonly txnId: string }
   | { readonly kind: "transactionRollback"; readonly txnId: string }
@@ -110,6 +113,7 @@ export type ShellAppFrameV1 =
   | { readonly kind: "transactionRolledBack"; readonly txnId: string }
   | { readonly kind: "transactionUndone"; readonly groupId: string }
   | { readonly kind: "transactionRedone"; readonly groupId: string }
+  | { readonly kind: "localInteraction"; readonly capture: LocalInteractionCapture }
   | { readonly kind: "artifact"; readonly pack: Uint8Array; readonly spr: Uint8Array }
   | { readonly kind: "exported"; readonly port: string; readonly descriptor: Uint8Array; readonly data: Uint8Array }
   | { readonly kind: "error"; readonly code: string; readonly message: string };
@@ -160,10 +164,31 @@ export function decodeShellAppCommand(bytes: Uint8Array): ShellAppCommandV1 {
   switch (kind) {
     case "readHistory":
       return { kind: "readHistory" };
+    case "frameworkHistory": {
+      const action = record.action;
+      if (!action || typeof action !== "object" || Array.isArray(action)) throw new Error("Missing framework history action");
+      const fields = action as Record<string, unknown>;
+      if (fields.kind === "commitCheckpoint") {
+        if (fields.message != null && typeof fields.message !== "string") throw new Error("Invalid checkpoint message");
+        return { kind, action: { kind: fields.kind, message: fields.message == null ? null : fields.message as string } };
+      }
+      if (fields.kind === "createAlternative") {
+        const name = requireString(fields, "name");
+        if (name.trim()) return { kind, action: { kind: fields.kind, name } };
+      }
+      throw new Error("Invalid framework history action");
+    }
     case "readArtifact":
       return { kind: "readArtifact" };
-    case "pureCommand":
-      return { kind: "pureCommand", capabilityId: requireString(record, "capabilityId"), input: record.input, ...(record.context == null ? {} : { context: parseResolvedPluginViewState(record.context) }) };
+    case "readLocalInteraction":
+      return { kind: "readLocalInteraction" };
+    case "pureCommand": {
+      const hasOwner = Object.hasOwn(record, "ownerPluginId") || Object.hasOwn(record, "ownerWindowId");
+      const ownerPluginId = hasOwner ? requireString(record, "ownerPluginId") : undefined;
+      const ownerWindowId = hasOwner ? requireString(record, "ownerWindowId") : undefined;
+      if (hasOwner && (!ownerPluginId?.trim() || !ownerWindowId?.trim())) throw new Error("Invalid window owner");
+      return { kind: "pureCommand", capabilityId: requireString(record, "capabilityId"), input: record.input, ...(record.context == null ? {} : { context: parseResolvedPluginViewState(record.context) }), ...(hasOwner ? { ownerPluginId, ownerWindowId } : {}) };
+    }
     case "transactionPrepare": {
       const ops = (record.ops ?? {}) as Record<string, unknown>;
       const origin = (record.origin ?? {}) as Record<string, unknown>;
@@ -215,6 +240,8 @@ export function shellAppFrameToJson(frame: ShellAppFrameV1): Record<string, unkn
     case "transactionUndone":
     case "transactionRedone":
       return { version, kind: frame.kind, groupId: frame.groupId };
+    case "localInteraction":
+      return { version, kind: frame.kind, capture: frame.capture };
     case "artifact":
       return { version, kind: frame.kind, pack: encodeChannelBase64(frame.pack), spr: encodeChannelBase64(frame.spr) };
     case "exported":

@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Installed Repo Startup Observations",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "mode",
+    "commands"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "mode": {
+      "const": "installed-repeated-spawn"
+    },
+    "commands": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "help",
+        "version"
+      ],
+      "properties": {
+        "help": {
+          "$ref": "#/$defs/command"
+        },
+        "version": {
+          "$ref": "#/$defs/command"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "command": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "warmup",
+        "samples",
+        "distribution"
+      ],
+      "properties": {
+        "warmup": {
+          "$ref": "#/$defs/outcome"
+        },
+        "samples": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/sample"
+          }
+        },
+        "distribution": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/distribution"
+            }
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "warmup": {
+            "const": "ok"
+          },
+          "samples": {
+            "minItems": 1,
+            "items": {
+              "properties": {
+                "outcome": {
+                  "const": "ok"
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "distribution": {
+            "$ref": "#/$defs/distribution"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "distribution": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    "outcome": {
+      "enum": [
+        "ok",
+        "nonzero",
+        "timeout"
+      ]
+    },
+    "sample": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "elapsedUs",
+        "outcome"
+      ],
+      "properties": {
+        "elapsedUs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outcome": {
+          "$ref": "#/$defs/outcome"
+        }
+      }
+    },
+    "distribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "p50Us",
+        "p95Us"
+      ],
+      "properties": {
+        "p50Us": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "p95Us": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "host-request-completion-ack": {
+    "req": "u64",
+    "accepted": "bool"
+  },
+  "document-original-open": {
+    "req": "u64",
+    "document-id": "string",
+    "link": "string",
+    "expected-hash": "list<u8>"
+  },
+  "document-original-poll": {
+    "req": "u64",
+    "owner": "u64"
+  },
+  "document-original-read": {
+    "req": "u64",
+    "owner": "u64",
+    "offset": "u64",
+    "length": "u32"
+  },
+  "document-original-close": {
+    "req": "u64",
+    "owner": "u64"
+  },
+  "document-original-abandon": {
+    "req": "u64",
+    "open-req": "u64"
+  },
+  "document-original-upload-open": {
+    "req": "u64",
+    "document-id": "string",
+    "length": "u64",
+    "media-type": "string"
+  },
+  "document-original-upload-poll": {
+    "req": "u64",
+    "owner": "u64"
+  },
+  "document-original-upload-page": {
+    "req": "u64",
+    "owner": "u64",
+    "offset": "u64",
+    "bytes": "list<u8>"
+  },
+  "document-original-upload-commit": {
+    "req": "u64",
+    "owner": "u64"
+  },
+  "document-original-upload-cancel": {
+    "req": "u64",
+    "owner": "u64"
+  }
+}

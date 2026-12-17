@@ -8,6 +8,8 @@ import {test,expect} from "bun:test";
 import {Database} from "bun:sqlite";
 import Ajv from "ajv";
 import fixture from "./🔣️.json" with {type:"json"};
+import cacheInputs from "./direct-cache-input-authority.json" with {type:"json"};
+import {buildTaskInputsV1,planBuildTasksV1} from "../../../🧮️task-model/🟦️.ts";
 import schema from "../../../🧬️schema/🚪️admission.json" with {type:"json"};
 import {buildInvocationGraphSelectionV1,buildGraphScopeKeyV1,buildSourceDemandV1,buildSourceContractGroupsV1,closeBuildOwnerAdmissionV1,readBuildOwnerRegistryV1,readBuildGraphSelectionV1} from "../🟦️.ts";
 
@@ -146,4 +148,34 @@ test("show targets names one project exactly like show project, and stays whole 
  expect(owners(["show","targets","@scope/name"]).kind).toBe("owners");
  expect(owners(["show","targets"]).kind).toBe("all");
  expect(owners(["show","targets","--json"]).kind).toBe("all");
+});
+
+test("an excluded dependency run admits transitive cache inputs without scheduling dependency tasks",async()=>{
+ const {owners,edges,task,providerGroup,dependencyGroups,expectedOwners,expectedInputOwners,expectedFiles}=cacheInputs;
+ const registry=readBuildOwnerRegistryV1({version:1,owners:Object.entries(owners).map(([name,root])=>({name,root,manifest:root+"/📋️project.json",packages:[]})),catalogProviders:[]});
+ const selected=buildInvocationGraphSelectionV1(["run",task,"--tool=semio","--exclude-dependencies"]);
+ const project=(name:string,root:string)=>({name,root,targets:{build:{execution:{kind:"noop" as const},inputs:[...dependencyGroups.map(group=>"^"+group),{input:providerGroup,projects:["provider"]}],dependsOn:["^build"]}},namedInputs:name==="provider"?{[providerGroup]:["{projectRoot}/tool.ts"]}: {default:["{projectRoot}/**/*.go"]}});
+ const admitted=await closeBuildOwnerAdmissionV1(selected,registry,async owner=>({
+  project:project(owner.name,owner.root),files:[owner.manifest],dependencies:edges.filter(edge=>edge[0]===owner.name).map(edge=>edge[1]!),
+  ...(owner.name==="app"?{dependencyGroups,dependencyInputs:{provider:[providerGroup],library:dependencyGroups}}:{})
+ }));
+ const db=new Database(":memory:");
+ try{
+  db.exec("CREATE TABLE edge(source TEXT,target TEXT)");
+  for(const [source,target] of edges)db.query("INSERT INTO edge VALUES (?,?)").run(source!,target!);
+  const candidates=db.query("WITH RECURSIVE reach(name) AS (SELECT ?1 UNION SELECT target FROM edge JOIN reach ON source=name) SELECT name FROM (SELECT name FROM reach UNION SELECT ?2) ORDER BY name").all("app","provider") as {name:string}[];
+  expect(candidates.map(row=>row.name)).toEqual(expectedOwners);
+ }finally{db.close();}
+ expect(admitted.owners).toEqual(expectedOwners);
+ expect(admitted.inputs).toEqual(expectedInputOwners);
+ expect(admitted.targets).toEqual({app:["build"]});
+ const projects=Object.fromEntries(registry.owners.filter(owner=>admitted.owners.includes(owner.name)).map(owner=>[owner.name,project(owner.name,owner.root)]));
+ const dependencies=edges.filter(([source,target])=>source!==undefined&&target!==undefined&&Object.hasOwn(projects,source)&&Object.hasOwn(projects,target)).map(([source,target])=>({source:source!,target:target!,type:"static" as const}));
+ const graph={version:1 as const,projects,dependencies};
+ const planned=planBuildTasksV1(graph,{tasks:[task],excludeDependencies:true});
+ expect(planned.selected).toEqual([task]);
+ expect(Object.keys(planned.tasks)).toEqual([task]);
+ expect(planned.tasks[task]!.dependencies).toEqual([]);
+ const inputs=buildTaskInputsV1(graph,planned.tasks[task]!);
+ expect(inputs.flatMap(input=>input.kind==="file"?[input.pattern]:[]).sort()).toEqual(expectedFiles);
 });

@@ -1,0 +1,39 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚖️clash/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚖️clash/🟦️.ts
+index b897b4ca389..1f7322d4e80 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚖️clash/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚖️clash/🟦️.ts
+@@ -44,3 +44,34 @@ export function staleRepublishV1(events:readonly ContentEventV1[],hlc:string):Re
+  if(event.sha256===null||event.sha256===predecessor.sha256||event.base===predecessor.sha256)return undefined;
+  return order.slice(0,index-1).some(older=>older.sha256===event.sha256)?{winner:predecessor.sha256}:undefined;
+ }
++
++/** 🧱️ How many admitted contents of a path the admission rule remembers (newest first); a base older than that is foreign. */
++export const ADMISSION_CHAIN_V1=16;
++
++/** 🪪️ One content event of one path as the admission rule sees it: `operation`, the content it leaves (`null` for a delete), the content its author read (`base`, `null` for a create) and the republish marker: a reassert is a daemon echo, never an author act, so it is refused with `echo` unless it leaves the head content. */
++export type AdmissionEventV1=Readonly<{hlc:string;operation:"put"|"delete";sha256:string|null;base:string|null;reassert?:true}>;
++
++/** 🚦️ What the admission rule decides for one event: `admitted` (written on the head, changes it), `noop` (leaves the content the head has, whatever its base), `echo` (a reassert that would change the head), `stale-base` (written on an older admitted content), `foreign-base` (written on content outside the chain) or `no-base` (a blind write over live content). */
++export type AdmissionVerdictV1="admitted"|"noop"|"echo"|"stale-base"|"foreign-base"|"no-base";
++
++/** 📒️ The decisions over the events of one path with the head and the chain they leave (newest first, the head first when it has content). */
++export type AdmissionV1=Readonly<{verdicts:readonly Readonly<{hlc:string;verdict:AdmissionVerdictV1}>[];head:string|null;chain:readonly string[]}>;
++
++/** 🤝️ Compare-and-swap by ancestry as a pure function of the events of one path in hlc order (twin of `admit` in `../⚙️engine/🧬️lineage/🦀️.rs` and of the oracle `🧪️tests/🐍️.py`): an event is admitted when its `base` is the head, refused when it was written on an older content (`stale-base`), on content outside the last 16 (`foreign-base`) or on nothing over live content (`no-base`); an event that leaves the content the head already has changes nothing. A refused event stays in the journal and never moves the head; every machine that holds the same events decides alike, in any listing order.
++ * @see ./🧪️tests/🧫️fixtures/🔣️.json `admission` */
++export function admitV1(events:readonly AdmissionEventV1[]):AdmissionV1{
++ const order=[...events].sort((left,right)=>left.hlc<right.hlc?-1:left.hlc>right.hlc?1:0),verdicts:{hlc:string;verdict:AdmissionVerdictV1}[]=[];
++ let head:string|null=null,chain:string[]=[];
++ for(const event of order){
++  const content=event.operation==="put"?event.sha256:null;
++  let verdict:AdmissionVerdictV1;
++  if(content===head)verdict="noop";
++  else if(event.reassert===true)verdict="echo";
++  else if(event.base===head){verdict="admitted";head=content;if(content!==null)chain=[content,...chain.filter(item=>item!==content)].slice(0,ADMISSION_CHAIN_V1);}
++  else if(event.base===null)verdict="no-base";
++  else if(chain.includes(event.base))verdict="stale-base";
++  else verdict="foreign-base";
++  verdicts.push({hlc:event.hlc,verdict});
++ }
++ return {verdicts,head,chain};
++}

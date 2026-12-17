@@ -1,5 +1,5 @@
 import { refuseProcessV1 } from "../../📖️texts/🟦️.ts";
-import{appendFileSync,closeSync,fstatSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,realpathSync,renameSync,statSync,utimesSync,writeFileSync}from"node:fs";
+import{appendFileSync,closeSync,fstatSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,realpathSync,renameSync,statSync,unlinkSync,utimesSync,writeFileSync}from"node:fs";
 import{uptime}from"node:os";
 import{randomBytes}from"node:crypto";
 import{createRequire}from"node:module";
@@ -9,6 +9,8 @@ import{processPidLivenessV1}from"../../🔖️identity/🫀️pid-existence/🟦
 import{bindCatalogV1,handleTextV1}from"../🗣️language/📖️catalog/🟦️.ts";
 import{machinePathV1}from"../🏠️machine-state/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
+import { forgetProcessWriterCaptureV1, processWriterCaptureV1 } from "./🧵️tee/🟦️.ts";
+import{withWindowsPrivateDirectoryV1,type WindowsPrivateDirectoryV1}from"../../../📁️filesystem/🔐️private-directory/🪟️windows/🟦️.ts";
 
 /** 📜️ The policy of the central run records: where they live below the machine state, the file names and the pattern of a run id.
  * @see ./🧬️schema/🔣️.json */
@@ -18,7 +20,16 @@ export const RUN_RECORD_TEXTS_V1=bindCatalogV1("run-record",schema.definitions.M
 export type RunStateV1="running"|"finished"|"failed"|"cancelled"|"abandoned";
 export type RunAbandonReasonV1="owner-gone"|"pid-reused"|"boot-changed";
 export type RunFirstFailureV1=Readonly<{kind:string;task?:string;line:string}>;
-export type RunRecordV1=Readonly<{version:1;id:string;command:string;pid:number;startedAtMs:number;state:RunStateV1;ticket?:string;agent?:string;finishedAtMs?:number;exitCode?:number;durationMs?:number;signal?:number;result?:readonly string[];reason?:RunAbandonReasonV1;firstFailure?:RunFirstFailureV1}>;
+export type RunStreamCaptureV1 = Readonly<
+  { route: "unknown"; completeness: "unknown" } |
+  { route: "inherited"; completeness: "partial"; reason: "inherited" } |
+  { route: "process-writer"; completeness: "partial"; reason: "child-bypass" } |
+  { route: "supervisor-pipe"; completeness: "pending" | "complete" } |
+  { route: "supervisor-pipe"; completeness: "partial"; reason: "limit" | "write-error" | "relay-error" } |
+  { route: "supervisor-pipe"; completeness: "unknown"; reason: "drain-boundary" | "wait-error" | "abandoned" | "unsettled" }
+>;
+export type RunCaptureV1 = Readonly<{ stdout: RunStreamCaptureV1; stderr: RunStreamCaptureV1 }>;
+export type RunRecordV1=Readonly<{version:1;id:string;command:string;pid:number;startedAtMs:number;state:RunStateV1;ticket?:string;agent?:string;finishedAtMs?:number;exitCode?:number;durationMs?:number;signal?:number;result?:readonly string[];reason?:RunAbandonReasonV1;firstFailure?:RunFirstFailureV1;capture?:RunCaptureV1}>;
 /** 🔎️ The declared first-failure patterns of every kind of output (cargo, tsc, bun test, panic).
  * @see ./🧬️schema/🔣️.json */
 export const RUN_FAILURE_POLICY_V1=schema.definitions.Failure.const;
@@ -68,10 +79,35 @@ export function runReferenceTextV1(key:"run.started"|"run.finished",values:Reado
  return language==="both"?one("en")+" / "+one("de"):one(language);
 }
 
-const writeRecord=(directory:string,record:RunRecordV1):void=>{
- const file=join(directory,RUN_RECORD_POLICY_V1.recordFile),temporary=file+"."+process.pid+".tmp";
- writeFileSync(temporary,JSON.stringify(record)+"\n");renameSync(temporary,file);
+const writeRecord=(directory:string,record:RunRecordV1,owned?:WindowsPrivateDirectoryV1):void=>{
+ const policy=RUN_RECORD_POLICY_V1,name=policy.recordFile+"."+process.pid+".tmp",file=join(directory,policy.recordFile),temporary=join(directory,name);
+ const contents=JSON.stringify(record)+"\n";
+ if(owned)owned.file(name,Buffer.from(contents));
+ const descriptor=owned?undefined:openSync(temporary,"wx",policy.privateStorage.fileMode);
+ try{
+  if(descriptor!==undefined){try{writeFileSync(descriptor,contents);}finally{closeSync(descriptor);}}
+  renameSync(temporary,file);
+ }catch(error){try{unlinkSync(temporary);}catch{}throw error;}
 };
+
+function appendOutput(directory:string,contents:string,owned?:WindowsPrivateDirectoryV1):void{
+ const policy=RUN_RECORD_POLICY_V1;
+ try{
+  if(owned)owned.file(policy.outputFile,Buffer.from(contents),true);
+  else appendFileSync(join(directory,policy.outputFile),contents,{mode:policy.privateStorage.fileMode});
+ }catch{}
+}
+
+function withExistingRunDirectory<T>(directory:string,body:(owned?:WindowsPrivateDirectoryV1)=>T):T|undefined{
+ if(process.platform!=="win32")return body();
+ try{return withWindowsPrivateDirectoryV1(directory,false,owned=>{
+  owned.verifyFile(RUN_RECORD_POLICY_V1.recordFile);
+  return body(owned);
+ });}catch(error){
+  if(["EACCES","ENOENT"].includes((error as NodeJS.ErrnoException).code??""))return undefined;
+  throw error;
+ }
+}
 
 /** 📖️ The record of a run folder, `null` when it is missing or not a record of this version. */
 export function readRunRecordV1(directory:string):RunRecordV1|null{
@@ -82,9 +118,18 @@ export function readRunRecordV1(directory:string):RunRecordV1|null{
  * @see ./🧪️tests/🟦️.ts */
 export function startRunV1(root:string,input:Readonly<{command:string;pid?:number;now?:()=>number;random?:()=>string;ticketFolder?:string;agent?:string}>):Readonly<{id:string;directory:string;outputPath:string;reference:string}>{
  const now=input.now??Date.now,pid=input.pid??process.pid,startedAtMs=now(),id=runIdV1(startedAtMs,pid,(input.random??runRandomV1)()),directory=runDirectoryV1(root,id),outputPath=join(directory,RUN_RECORD_POLICY_V1.outputFile);
- mkdirSync(directory,{recursive:true});
- writeFileSync(outputPath,"",{flag:"a"});
- writeRecord(directory,{version:1,id,command:input.command.slice(0,RUN_RECORD_POLICY_V1.maximumCommandCharacters),pid,startedAtMs,state:"running",...input.ticketFolder===undefined?{}:{ticket:input.ticketFolder},...input.agent===undefined?{}:{agent:input.agent}});
+ const policy=RUN_RECORD_POLICY_V1;
+ const prepare=(owned?:WindowsPrivateDirectoryV1)=>{
+  if(owned)owned.file(policy.outputFile,new Uint8Array());
+  else{
+   mkdirSync(directory,{mode:policy.privateStorage.directoryMode});
+   writeFileSync(outputPath,"",{flag:"ax",mode:policy.privateStorage.fileMode});
+  }
+  writeRecord(directory,{version:1,id,command:input.command.slice(0,policy.maximumCommandCharacters),pid,startedAtMs,state:"running",...input.ticketFolder===undefined?{}:{ticket:input.ticketFolder},...input.agent===undefined?{}:{agent:input.agent}},owned);
+ };
+ mkdirSync(dirname(directory),{recursive:true});
+ if(process.platform==="win32")withWindowsPrivateDirectoryV1(directory,true,prepare);
+ else prepare();
  if(input.ticketFolder!==undefined){
   const folder=join(input.ticketFolder,RUN_RECORD_POLICY_V1.ticketDirectory);
   mkdirSync(folder,{recursive:true});
@@ -173,15 +218,30 @@ export function runKillDiagnosisV1(record:Pick<RunRecordV1,"pid"|"startedAtMs">,
 
 /** ⏹️ Closes the record of a run folder with its exit code, its duration, the signal that ended it (`signal`, else the shell convention of an exit code of 129 to 159), the result lines of its output and, for a failure, the first failing task with its first error line. A folder without a record is ignored, a record that is no longer running is never rewritten. Answers the bilingual line to print, followed by the first failure and, for a run the host warden killed (exit 137 or 143), by the bilingual diagnosis of {@link runKillDiagnosisV1}, which the run output carries as well.
  * @see ./🧪️tests/🟦️.ts */
-export function finishRunDirectoryV1(directory:string,input:Readonly<{exitCode:number;signal?:number;now?:()=>number;wardenDirectory?:string}>):string|undefined{
+type RunFinishInputV1=Readonly<{exitCode:number;signal?:number;now?:()=>number;wardenDirectory?:string}>;
+export function finishRunDirectoryV1(directory:string,input:RunFinishInputV1):string|undefined{
+ return withExistingRunDirectory(directory,owned=>finishRunInDirectory(directory,input,owned));
+}
+
+function finishPendingCapture(capture: RunCaptureV1 | undefined, reason: "abandoned" | "unsettled"): RunCaptureV1 | undefined {
+  if (!capture?.stdout || !capture.stderr) return capture;
+  const finish = (stream: RunStreamCaptureV1): RunStreamCaptureV1 =>
+    stream.completeness === "pending" ? { route: "supervisor-pipe", completeness: "unknown", reason } : stream;
+  return { stdout: finish(capture.stdout), stderr: finish(capture.stderr) };
+}
+
+function finishRunInDirectory(directory:string,input:RunFinishInputV1,owned?:WindowsPrivateDirectoryV1):string|undefined{
  const record=readRunRecordV1(directory);
  if(record===null||record.state!=="running")return undefined;
  const finishedAtMs=(input.now??Date.now)(),diagnosis=runKillDiagnosisV1(record,input.exitCode,finishedAtMs,input.wardenDirectory),output=join(directory,RUN_RECORD_POLICY_V1.outputFile);
  const signal=input.signal??(input.exitCode>128&&input.exitCode<160?input.exitCode-128:undefined),failure=input.exitCode===0?undefined:runFirstFailureV1(output),result=runResultLinesV1(output);
- writeRecord(directory,{...record,state:input.exitCode===0?"finished":"failed",finishedAtMs,durationMs:Math.max(0,finishedAtMs-record.startedAtMs),exitCode:input.exitCode,...signal===undefined?{}:{signal},result,...failure===undefined?{}:{firstFailure:failure}});
+ const writers = processWriterCaptureV1(directory, record.id, record.pid);
+ const capture = finishPendingCapture(record.capture, "unsettled") ?? writers;
+ writeRecord(directory,{...record,...capture===undefined?{}:{capture},state:input.exitCode===0?"finished":"failed",finishedAtMs,durationMs:Math.max(0,finishedAtMs-record.startedAtMs),exitCode:input.exitCode,...signal===undefined?{}:{signal},result,...failure===undefined?{}:{firstFailure:failure}},owned);
+ if (writers) forgetProcessWriterCaptureV1(directory);
  const line=runReferenceTextV1("run.finished",{id:record.id,path:directory,code:input.exitCode}),failureLine=firstFailureTextV1(failure),extra=[failureLine,diagnosis].filter((row):row is string=>row!==undefined);
  if(extra.length===0)return line;
- try{appendFileSync(output,"\n"+line+"\n"+extra.join("\n")+"\n");}catch{}
+ appendOutput(directory,"\n"+line+"\n"+extra.join("\n")+"\n",owned);
  return line+"\n"+extra.join("\n");
 }
 
@@ -263,15 +323,21 @@ export function runAbandonedTextV1(record:Pick<RunRecordV1,"id"|"pid"|"startedAt
 
 /** 🪦️ Finalizes the record of a run whose owner is gone as `abandoned`: its duration up to now, the reason, the last lines of its output as `result` and the first failure found in it; the record of a run that is not running, or whose owner lives, is left as it is. Answers the finalized record, `undefined` when nothing changed. A line saying so is appended to the run output.
  * @see ./🧪️tests/🟦️.ts */
-export function abandonRunDirectoryV1(directory:string,input:Readonly<{now?:()=>number;birth?:(pid:number)=>ProcessStartReadV1;bootAtMs?:number}>={}):RunRecordV1|undefined{
+type RunAbandonInputV1=Readonly<{now?:()=>number;birth?:(pid:number)=>ProcessStartReadV1;bootAtMs?:number}>;
+export function abandonRunDirectoryV1(directory:string,input:RunAbandonInputV1={}):RunRecordV1|undefined{
+ return withExistingRunDirectory(directory,owned=>abandonRunInDirectory(directory,input,owned));
+}
+
+function abandonRunInDirectory(directory:string,input:RunAbandonInputV1,owned?:WindowsPrivateDirectoryV1):RunRecordV1|undefined{
  const record=readRunRecordV1(directory);
  if(record===null)return undefined;
  const reason=runAbandonReasonV1(record,input.birth,input.bootAtMs);
  if(reason===undefined)return undefined;
  const finishedAtMs=(input.now??Date.now)(),output=join(directory,RUN_RECORD_POLICY_V1.outputFile),failure=runFirstFailureV1(output);
- const settled:RunRecordV1={...record,state:"abandoned",finishedAtMs,durationMs:Math.max(0,finishedAtMs-record.startedAtMs),reason,result:runResultLinesV1(output),...failure===undefined?{}:{firstFailure:failure}};
- writeRecord(directory,settled);
- try{appendFileSync(output,"\n"+runAbandonedTextV1(settled,directory)+"\n");}catch{}
+ const capture = finishPendingCapture(record.capture, "abandoned");
+ const settled:RunRecordV1={...record,...capture===undefined?{}:{capture},state:"abandoned",finishedAtMs,durationMs:Math.max(0,finishedAtMs-record.startedAtMs),reason,result:runResultLinesV1(output),...failure===undefined?{}:{firstFailure:failure}};
+ writeRecord(directory,settled,owned);
+ appendOutput(directory,"\n"+runAbandonedTextV1(settled,directory)+"\n",owned);
  return settled;
 }
 

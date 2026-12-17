@@ -3,7 +3,7 @@
  "cases": [
   {
    "path": "a/x.ts",
-   "text": "import { spawnSync } from \"node:child_process\";\n// spawnSync(\"cargo\", [\"x\"]) in a comment\nconst BUN = \"bun\";\nspawnSync(\"git\", [\"status\"]);\nspawnSync(BUN, [\"repo\", \"run\", \"x\"]);\nawait runOwnedCommand(process.execPath, [\"test\", f], root, \"l\", 1);\nBun.spawn([\"cargo\", \"build\"]);\nBun.spawn({ cmd: [\"go\", \"test\"] });\nexecSync(\"nx run x && cargo check\");\nspawn(\"sh\", [\"-c\", \"uv sync\"]);\nconst s = `spawnSync(\"hdiutil\")`;\nawait $`docker ps`;\nspawn(unknownThing, []);\nconst re = /spawn\\(\"npm\"/;\n",
+   "text": "import { spawnSync } from \"node:child_process\";\n// spawnSync(\"cargo\", [\"x\"]) in a comment\nconst BUN = \"bun\";\nspawnSync(\"git\", [\"status\"]);\nspawnSync(BUN, [\"repo\", \"run\", \"x\"]);\nawait runOwnedCommand(process.execPath, [\"test\", f], root, \"l\", 1);\nBun.spawn([\"cargo\", \"build\"]);\nBun.spawn({ cmd: [\"go\", \"test\"] });\nexecSync(\"nx run x && cargo check\");\nspawn(\"sh\", [\"-c\", \"uv sync\"]);\nconst s = `spawnSync(\"vite\")`;\nawait $`docker ps`;\nspawn(unknownThing, []);\nconst re = /spawn\\(\"npm\"/;\n",
    "expected": [
     "4 spawn git",
     "5 spawn repo",

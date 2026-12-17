@@ -4,6 +4,9 @@ import {readFileSync,realpathSync} from "node:fs";
 const mainEntryV1=():boolean=>{const entry=process.argv[1];if(entry===undefined||entry==="")return false;try{const canonical=(path:string):string=>process.platform==="win32"?realpathSync(path).toLowerCase():realpathSync(path);return canonical(entry)===canonical(import.meta.filename);}catch{return false;}};
 
 if(mainEntryV1()){
+ {const{findBuildDoorRootV1}=await import("./🟦️.ts");
+  try{const healed=await(await import("./🧯️dependency-heal/🟨️.mjs")).healDependencyTreeV1(findBuildDoorRootV1(import.meta.dirname));if(healed.directory)(await import("./🧯️dependency-heal/🩹️repair/🟨️.mjs")).registerDependencyHealResolverV1(healed.directory,(healed.packages??[]).map(spec=>spec.slice(0,spec.lastIndexOf("@"))));}
+  catch(error){process.stderr.write(`${(error as Error).message}\n`);process.exit((error as{code?:string}).code==="cancelled"?130:1);}}
  {const state=await import("../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts"),{findBuildDoorRootV1}=await import("./🟦️.ts"),root=findBuildDoorRootV1(import.meta.dirname);
   if(process.platform==="darwin"&&state.machineStateProtectedV1(root)){
    const{gateConsentBlockedV1}=await import("../🏡️resident/🔐️consent/🚧️blocked/🟨️.mjs"),gated=await gateConsentBlockedV1(root,{door:"cli",commandTree:true,environment:process.env});

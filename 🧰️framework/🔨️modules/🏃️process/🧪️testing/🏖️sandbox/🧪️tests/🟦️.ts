@@ -12,7 +12,7 @@ import corpus from "./🧫️fixtures/🔣️.json" with { type: "json" };
 import ledger from "./🧫️fixtures/📒️ledger.json" with { type: "json" };
 import reclaim from "./🧫️fixtures/♻️reclaim.json" with { type: "json" };
 import {
-  abandonedTestSandboxV1, adoptedTestSandboxRootV1, attachedDiskImagesV1, mayHoldDiskImageV1, guardArgumentsV1, testCheckoutRootV1, compileLawV1, createTestSandboxV1, decideListenV1, decideSpawnV1, decideWriteV1, liveTestSandboxesV1, managedNativeParentOfV1, requireArtifactOutsideManagedParentV1, safeTemporaryDirectoryV1, readTestPortLeaseV1,
+  abandonedTestSandboxV1, adoptedTestSandboxRootV1, guardArgumentsV1, testCheckoutRootV1, compileLawV1, createTestSandboxV1, decideListenV1, decideSpawnV1, decideWriteV1, liveTestSandboxesV1, managedNativeParentOfV1, requireArtifactOutsideManagedParentV1, safeTemporaryDirectoryV1, readTestPortLeaseV1,
   reclaimAbandonedTestSandboxesV1, reclaimAgentSessionSandboxesV1, releaseTestPortV1, summarizeGuardReportV1, scanIsTestPathV1, scanLanguageV1, scanOwnerV1, scanSourceV1, testPathInsideV1, testSandboxParentV1, testSandboxEnvironmentV1, testScratchRootV1, createTestScratchDirectoryV1, withTestSandboxV1,
   type GuardContextV1, type GuardViolationKindV1, type ScanLanguageV1, type TestSandboxProtocolV1,
 } from "../🟦️.ts";
@@ -141,10 +141,10 @@ print(json.dumps([host(path) for path in paths]))`;
     const saved = process.env.TMPDIR, base = realpathSync(mkdtempSync(join(fixtureBaseV1(), "mp-"))), partition = join(base, "p"), plain = join(base, "q");
     const inside = join(partition, "m", "tmp"), beside = join(plain, "m", "tmp"), directoryPartition = join(base, "r");
     for (const directory of [inside, beside, join(directoryPartition, "m", "tmp")]) mkdirSync(directory, { recursive: true });
-    writeFileSync(join(partition, "fixed.dmg"), ""); writeFileSync(join(directoryPartition, "fixed.dir"), "");
+    writeFileSync(join(partition, "fixed.dir"), ""); writeFileSync(join(directoryPartition, "fixed.dir"), "");
     try {
       const paths = [inside, join(inside, "deeper"), beside, partition, base, join(directoryPartition, "m", "tmp")];
-      const mount = "m", backings = ["fixed.dmg", "fixed.dir"];
+      const mount = "m", backings = ["fixed.dir", "fixed.dir"];
       const expected = [join(partition, "m"), join(partition, "m"), undefined, undefined, undefined, join(directoryPartition, "m")];
       expect(paths.map((path) => managedNativeParentOfV1(path))).toEqual(expected);
       if (python) {
@@ -165,7 +165,7 @@ print(json.dumps([host(path) for path in paths]))`;
   test("a preset artifact directory inside a managed native parent is refused in both languages, and the inherited temporary directory is replaced", () => {
     const base = realpathSync(mkdtempSync(join(fixtureBaseV1(), "mp-"))), partition = join(base, "p"), inside = join(partition, "m", "tmp", "art"), outside = join(base, "free");
     mkdirSync(inside, { recursive: true }); mkdirSync(outside, { recursive: true });
-    writeFileSync(join(partition, "fixed.dmg"), "");
+    writeFileSync(join(partition, "fixed.dir"), "");
     try {
       let message = "";
       try { requireArtifactOutsideManagedParentV1(inside, declared); } catch (error) { message = (error as Error).message; }
@@ -203,7 +203,7 @@ describe("per-run sandbox", () => {
     expect(existsSync(sandbox.root)).toBe(false);
     expect(() => createTestSandboxV1({ route: "../escape" })).toThrow("Invalid test sandbox route");
   });
-  test("a sandbox lies below a scratch root the boot-sweep reclaims leaked images from, and the two scratch policies agree", () => {
+  test("a sandbox lies below a scratch root of the declared guard policy", () => {
     const sandbox = createTestSandboxV1({ route: "boot-sweep", reclaim: false });
     try {
       const real = (path: string): string => { try { return realpathSync(path); } catch { return path; } };
@@ -211,48 +211,8 @@ describe("per-run sandbox", () => {
       expect(roots.some(scratch => testPathInsideV1(scratch, real(sandbox.root))), sandbox.root).toBe(true);
       expect(testPathInsideV1(real(sandbox.root), real(sandbox.environment.TMPDIR!))).toBe(true);
       expect(testPathInsideV1(real(sandbox.root), real(sandbox.environment[names.artifacts]!))).toBe(true);
-      const schemaPath = join(root, "../../📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🥾️boot/🩹️recovery/🧬️schema/🔣️.json");
-      if (!existsSync(schemaPath)) return;
-      const leaked = JSON.parse(readFileSync(schemaPath, "utf8")).definitions.Protocol.const.leakedImages as { scratchRoots: string[]; environmentRoots: string[] };
-      expect(leaked.scratchRoots).toEqual(declared.guard.scratchRoots);
-      expect(leaked.environmentRoots).toContain(names.artifacts);
-      expect(leaked.environmentRoots).toContain("TMPDIR");
     } finally { sandbox.dispose(); }
   });
-  test.skipIf(process.platform !== "darwin")("disposal detaches an attached image of the sandbox and skips the kernel roster when no image file exists", () => {
-    const quiet = createTestSandboxV1({ route: "no-image", reclaim: false }), started = performance.now();
-    expect(mayHoldDiskImageV1(quiet.root)).toBe(false);
-    quiet.dispose();
-    expect(performance.now() - started).toBeLessThan(1000);
-    const sandbox = createTestSandboxV1({ route: "image", reclaim: false }), image = join(sandbox.images, "probe.dmg"), mount = join(sandbox.images, "mnt");
-    const hdiutil = (...args: string[]) => spawnSync("/usr/bin/hdiutil", args, { encoding: "utf8" });
-    expect(hdiutil("create", "-size", "4m", "-fs", "APFS", "-volname", "sbprobe", image).status).toBe(0);
-    mkdirSync(mount);
-    expect(hdiutil("attach", "-nobrowse", "-mountpoint", mount, image).status).toBe(0);
-    const real = realpathSync(image);
-    expect(attachedDiskImagesV1().some(row => row.image === real)).toBe(true);
-    expect(mayHoldDiskImageV1(sandbox.root)).toBe(true);
-    sandbox.dispose();
-    expect(attachedDiskImagesV1().some(row => row.image === real)).toBe(false);
-    expect(existsSync(sandbox.root)).toBe(false);
-  }, 60000);
-  test.skipIf(process.platform !== "darwin")("a killed run leaves an attached image behind and the next reclaim detaches it and removes the sandbox", async () => {
-    const parent = shortParentV1("sb-k-"), modulePath = join(root, "🟦️.ts");
-    const program = `import {createTestSandboxV1} from ${JSON.stringify(modulePath)};import {spawnSync} from "node:child_process";import {mkdirSync} from "node:fs";import {join} from "node:path";const s=createTestSandboxV1({route:"killed",parent:${JSON.stringify(parent)},reclaim:false});const image=join(s.images,"leak.dmg"),mount=join(s.images,"mnt");spawnSync("/usr/bin/hdiutil",["create","-size","4m","-fs","APFS","-volname","sbleak",image]);mkdirSync(mount);spawnSync("/usr/bin/hdiutil",["attach","-nobrowse","-mountpoint",mount,image]);console.log(JSON.stringify({root:s.root,image}));setInterval(()=>{},1000);`;
-    const child = spawn(process.execPath, ["-e", program], { stdio: ["ignore", "pipe", "inherit"] });
-    try {
-      const facts = await new Promise<{ root: string; image: string }>((done, fail) => { let out = ""; child.stdout.on("data", chunk => { out += chunk; if (out.includes("\n")) done(JSON.parse(out.trim())); }); child.once("error", fail); child.once("close", () => fail(Error("child ended early"))); });
-      const real = realpathSync(facts.image);
-      expect(attachedDiskImagesV1().some(row => row.image === real)).toBe(true);
-      child.kill("SIGKILL");
-      await new Promise<void>(done => child.once("close", () => done()));
-      expect(existsSync(facts.root)).toBe(true);
-      const run = reclaimAbandonedTestSandboxesV1({ parent, force: true });
-      expect(run.reclaimed.map(path => realpathSync(join(path, "..")))).toEqual([realpathSync(join(facts.root, ".."))]);
-      expect(attachedDiskImagesV1().some(row => row.image === real)).toBe(false);
-      expect(existsSync(facts.root)).toBe(false);
-    } finally { child.kill("SIGKILL"); rmSync(parent, { recursive: true, force: true }); }
-  }, 60000);
   test("nested runs adopt the sandbox of their parent and a scratch root follows the caller-owned artifact directory", async () => {
     await withTestSandboxV1({ route: "outer", reclaim: false }, sandbox => {
       expect(adoptedTestSandboxRootV1(sandbox.environment)).toBe(sandbox.root);
@@ -330,11 +290,11 @@ describe("per-run sandbox", () => {
       expect(existsSync(join(base, "b2"))).toBe(false);
     } finally { rmSync(parent, { recursive: true, force: true }); }
   });
-  test("abandoned sandboxes, images and port leases of dead owners are reclaimed and live ones are kept", () => {
+  test("abandoned sandboxes and port leases of dead owners are reclaimed and live ones are kept", () => {
     const parent = mkdtempSync(join(tmpdir(), "sb-rc-")), base = join(parent, declared.layout.parent), dead = spawnSync(process.execPath, ["-e", "0"]).pid!;
     const make = (id: string, row: object | undefined, age = 0): string => {
       const directory = join(base, "d", id);
-      mkdirSync(join(directory, "images"), { recursive: true });
+      mkdirSync(directory, { recursive: true });
       if (row) writeFileSync(join(directory, declared.layout.owner), JSON.stringify(row));
       if (age) { const stamp = (Date.now() - age) / 1000; if (row) utimesSync(join(directory, declared.layout.owner), stamp, stamp); utimesSync(directory, stamp, stamp); }
       return directory;
@@ -345,10 +305,8 @@ describe("per-run sandbox", () => {
       writeFileSync(join(base, declared.ports.directory, "51234", declared.layout.owner), JSON.stringify({ port: 51234, pid: dead, sandbox: "aaaaaaaa" }));
       mkdirSync(join(base, declared.ports.directory, "51235"), { recursive: true });
       writeFileSync(join(base, declared.ports.directory, "51235", declared.layout.owner), JSON.stringify({ port: 51235, pid: process.pid, sandbox: "bbbbbbbb" }));
-      const detached: string[] = [];
-      const run = reclaimAbandonedTestSandboxesV1({ parent, force: true, detach: directory => { detached.push(directory); expect(existsSync(directory)).toBe(true); return []; } });
+      const run = reclaimAbandonedTestSandboxesV1({ parent, force: true });
       expect(run.reclaimed.map(path => path.slice(-8)).sort()).toEqual(["aaaaaaaa", "cccccccc", "eeeeeeee"]);
-      expect(detached.length).toBe(3);
       expect(existsSync(mine) && existsSync(torn)).toBe(true);
       expect([existsSync(gone), existsSync(stale), existsSync(old)]).toEqual([false, false, false]);
       expect(existsSync(join(base, declared.ports.directory, "51234"))).toBe(false);
@@ -378,15 +336,13 @@ describe("runtime guard", () => {
       return { output: child.stdout + child.stderr, report: existsSync(sandbox.environment[names.report]!) ? readFileSync(sandbox.environment[names.report]!, "utf8") : "", checkout: [...(existsSync(checkout) ? readdirSync(checkout) : []), ...(existsSync(join(checkout, ".cache")) ? readdirSync(join(checkout, ".cache")).map(name => ".cache/" + name) : [])].join(",") };
     } finally { sandbox.dispose(); rmSync(checkout, { recursive: true, force: true }); }
   };
-  test("enforce refuses writes into the checkout, kernel image tools outside the sandbox and name-based kills before they act", async () => {
+  test("enforce refuses writes into the checkout and name-based kills before they act", async () => {
     const write = await run("enforce", `test("w",()=>{writeFileSync(join(tmp,"ok.txt"),"ok");writeFileSync(join(checkout,"leak.txt"),"leak");});`, true);
     expect(write.output).toContain("[sandbox-guard] checkout-write refused: writeFileSync");
     expect(write.checkout).not.toContain("leak.txt");
     const protectedWrite = await run("enforce", `test("p",async()=>{await writeFile(join(checkout,".cache","x.json"),"{}");});`, true);
     expect(protectedWrite.output).toContain("protected-write refused: writeFile");
     expect(protectedWrite.checkout).not.toContain("x.json");
-    const kernel = await run("enforce", `test("k",()=>{spawnSync("hdiutil",["attach",join(checkout,".cache","x.dmg")]);});`, true);
-    expect(kernel.output).toContain("kernel-image refused: hdiutil attach");
     const kill = await run("enforce", `test("x",()=>{spawnSync("pkill",["-f","semio-test-never-matches"]);});`, true);
     expect(kill.output).toContain("process-kill refused: pkill");
     const database = await run("enforce", `test("d",()=>{new Database(":memory:").close();const ok=new Database(join(tmp,"ok.sqlite"));ok.close();new Database(join(checkout,".cache","lease.sqlite")).close();});`, true);

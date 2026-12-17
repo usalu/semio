@@ -1,0 +1,12 @@
+# Short Overlay Orphan Sweep Audit
+
+`withShortLandSourceOverlayV1` creates `<land-base>/o-<12 hex>/w` and holds `<land-base>/s/<name>.lock` using `snapshotLeaseTakeV1`, then normally deletes the directory and releases the lease in its cleanup. An abrupt death skips that cleanup.
+
+Two existing collectors can select the same directory without consulting that lease:
+
+- The worker's explicit `repo fleet collect` overlays class uses `fleet-collect/🔌️real/🟦️.ts:214–227`, matching `o-...` under the broad remote name regex and aging by directory mtime. `remote-operation/🧼️clean/🟦️.ts:33` only claims custody for `w-` remote-worker names; its other-name branch removes directly. This is a requested collector, not shown to be a periodic schedule.
+- Host disk recovery `host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts:162–177` is an automatic pressure-triggered writer. It skips an entire base only when `landOverlayBaseLockedV1` finds a live direct child lock, but that function (`land/🏷️checkout/🟦️.ts:45`) does not inspect the short overlay's lock inside `s`. Its candidate filter excludes snapshot directory and remote worker names, not `o-...`. An old live short overlay can therefore be selected on disk pressure; directory age and a checkout-level lock do not prove this per-overlay lease is absent.
+
+Correct ownership requires each deletion path to acquire the exact existing snapshot lease non-reentrantly, recheck directory identity and eligibility after acquisition, and hold it through the deletion; busy or unverified custody must preserve the overlay. Dry-run must avoid claiming that a held overlay is removable, including stale-lock treatment. Preserve other named overlay semantics and the protected snapshot namespace. Lock absence alone has a race with creation and is not sufficient.
+
+Existing tests: `fleet-collect/🧪️tests/🟦️.ts:43` tests snapshot namespace, line 56 worker custody, line 67 age vectors; `land/🏷️checkout/🧪️tests/🟦️.ts:58` exercises disk-recovery land writer; `dev/📸️cut/🪟️overlay/🧪️tests/short.test.ts:24` exercises normal short-overlay disposal; `snapshot/🔒️lease/🧪️tests/🟦️.ts` tests actual lease and stale owners. Add language-agnostic shared lifetime vectors and a third-party oracle per repository policy, with held aged, stale owner, newly claimed race, replacement identity, failed/partial cleanup and both collector paths. No source changes, cleanup runs or builds were made in this audit.

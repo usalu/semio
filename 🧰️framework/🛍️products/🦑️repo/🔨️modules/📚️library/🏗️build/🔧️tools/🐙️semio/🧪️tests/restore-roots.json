@@ -1,0 +1,29 @@
+{
+  "paths": [
+    [
+      "dist/output/a",
+      "dist",
+      "dist-other/a",
+      "dist-other",
+      "single",
+      "dist/tmp/z",
+      "δ/out",
+      "δ/out/a"
+    ],
+    [
+      "n/a/z",
+      "n/a",
+      "n/b/z",
+      "n/b",
+      "n/a/z",
+      "other",
+      "other-plus",
+      "other"
+    ],
+    []
+  ],
+  "cancellation": [
+    "capture",
+    "restore"
+  ]
+}

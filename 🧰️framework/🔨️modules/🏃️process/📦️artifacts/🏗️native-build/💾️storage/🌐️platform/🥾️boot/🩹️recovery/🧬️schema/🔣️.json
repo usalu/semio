@@ -45,7 +45,9 @@
           "sweepMilliseconds": 300000,
           "maximumImages": 256,
           "imageFile": "fixed.dmg",
-          "leaseSibling": "c",
+          "leaseSibling": "l/m/data",
+          "producerPartition": "p",
+          "producerResourcePrefix": "product-producer:",
           "partitionPattern": "^(.+)/\\.cache/b/[a-z]/fixed\\.dmg$",
           "leaseResourcePrefix": "native-fixed-image:",
           "detach": {

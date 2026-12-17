@@ -45,6 +45,9 @@ test("the authored ledger is closed, disjoint and within every budget, and Ajv a
 test("the semantic closure refuses what the schema cannot see",()=>{
  const refused:Array<[string,(document:any)=>void]>=[
   ["duplicate id",document=>{document.areas[1].id=document.areas[0].id;}],
+  ["carved tree without its control home",document=>{document.areas.find((area:{id:string})=>area.id==="run-records").within="boot-recovery";}],
+  ["carved tree equal to its control home",document=>{document.areas.find((area:{id:string})=>area.id==="run-records").directory="f";}],
+  ["uncarved tree inside a control home",document=>{delete document.areas.find((area:{id:string})=>area.id==="run-records").within;}],
   ["overlapping retirement",document=>{document.retirements.push({root:"repository",directory:"go/00",quietMs:0,reason:{en:"x",de:"y"}});}],
   ["pattern matching a declared home",document=>{document.areas.find((area:any)=>area.id==="query-index").pattern="^go$";}],
   ["nested budgets beyond the partition",document=>{document.areas.find((area:any)=>area.id==="nx-artifacts").budget={bytes:2**40};}],
@@ -254,4 +257,10 @@ test("an inode reclaim takes the units with the most files first and ends where 
   expect(oracle[at],row.name).toEqual(expected);
   expect(planCacheCollectionV1(targets,row.nowMs,0,row.reclaimFiles).flatMap(plan=>plan.removals.map(removal=>plan.id+"/"+removal.name)).sort(),row.name).toEqual([...expected].sort());
  });
+});
+
+test("the run records are carved out of the fleet state by owner and keep a budget of their own",()=>{
+ const ledger=readCacheLedgerV1(policy),runs=ledger.areas.find(area=>area.id==="run-records")!;
+ expect([runs.kind,runs.directory,runs.within,runs.managed?.owner]).toEqual(["tree","f/runs","fleet-state","run-record"]);
+ expect(ledger.areas.find(area=>area.id==="fleet-state")!.directory).toBe("f");
 });

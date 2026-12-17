@@ -1,0 +1,173 @@
+{
+  "sections": [
+    {
+      "id": "section",
+      "items": [
+        {
+          "id": "a"
+        },
+        {
+          "id": "g",
+          "items": [
+            {
+              "id": "b"
+            },
+            {
+              "id": "c"
+            }
+          ]
+        },
+        {
+          "id": "d"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "plain replacement",
+      "mode": "multiple",
+      "selected": [
+        "a",
+        "b"
+      ],
+      "target": "d",
+      "anchor": "a",
+      "mods": {},
+      "expected": [
+        "d"
+      ],
+      "expectedAnchor": "d",
+      "walks": 0
+    },
+    {
+      "name": "toggle existing",
+      "mode": "multiple",
+      "selected": [
+        "a",
+        "c"
+      ],
+      "target": "c",
+      "anchor": "a",
+      "mods": {
+        "metaKey": true
+      },
+      "expected": [
+        "a"
+      ],
+      "expectedAnchor": "c",
+      "walks": 0
+    },
+    {
+      "name": "toggle append",
+      "mode": "multiple",
+      "selected": [
+        "a"
+      ],
+      "target": "c",
+      "anchor": "a",
+      "mods": {
+        "ctrlKey": true
+      },
+      "expected": [
+        "a",
+        "c"
+      ],
+      "expectedAnchor": "c",
+      "walks": 0
+    },
+    {
+      "name": "forward range",
+      "mode": "multiple",
+      "selected": [
+        "a"
+      ],
+      "target": "c",
+      "anchor": "a",
+      "mods": {
+        "shiftKey": true
+      },
+      "expected": [
+        "a",
+        "g",
+        "b",
+        "c"
+      ],
+      "expectedAnchor": "a",
+      "walks": 1
+    },
+    {
+      "name": "reverse range",
+      "mode": "multiple",
+      "selected": [
+        "d"
+      ],
+      "target": "b",
+      "anchor": "d",
+      "mods": {
+        "shiftKey": true
+      },
+      "expected": [
+        "b",
+        "c",
+        "d"
+      ],
+      "expectedAnchor": "d",
+      "walks": 1
+    },
+    {
+      "name": "single shift ignores range",
+      "mode": "single",
+      "selected": [
+        "a"
+      ],
+      "target": "d",
+      "anchor": "a",
+      "mods": {
+        "shiftKey": true
+      },
+      "expected": [
+        "d"
+      ],
+      "expectedAnchor": "d",
+      "walks": 0
+    },
+    {
+      "name": "missing range anchor",
+      "mode": "multiple",
+      "selected": [
+        "a"
+      ],
+      "target": "d",
+      "anchor": "missing",
+      "mods": {
+        "shiftKey": true
+      },
+      "expected": [
+        "d"
+      ],
+      "expectedAnchor": "d",
+      "walks": 1
+    },
+    {
+      "name": "shift takes precedence",
+      "mode": "multiple",
+      "selected": [
+        "a"
+      ],
+      "target": "b",
+      "anchor": "a",
+      "mods": {
+        "shiftKey": true,
+        "metaKey": true
+      },
+      "expected": [
+        "a",
+        "g",
+        "b"
+      ],
+      "expectedAnchor": "a",
+      "walks": 1
+    }
+  ]
+}

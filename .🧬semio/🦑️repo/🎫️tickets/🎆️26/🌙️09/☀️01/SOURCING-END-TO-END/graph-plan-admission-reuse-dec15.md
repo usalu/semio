@@ -1,0 +1,9 @@
+# Graph Plan Admission and Reuse, December 15
+
+The active live-root host log shows a graph-plan request for 2048 MB and an interactive-service request for 1536 MB both waiting on host capacity. This is admission, not evidence that the root or service identity is wrong.
+
+The resident plan client includes `SEMIO_HOST_CAPACITY_GRANT` in a plan frame when it is a valid grant ID. The slice pool forwards it as `parentGrant`. `reserveGraphPlanCapacityV1` charges a live, non-quiet parent and seeks any shortfall through the bounded nested extension policy; a quiet or missing parent instead queues at the host gate. The standalone native graph reservation declines a parent grant and the normal parent-aware fallback owns that case. These are issued grants, not an operator override: this audit did not establish that the current producer has a live transferable grant, and did not inject one.
+
+The authored slice policy has a 1536 MB host floor, a 2048 MB minimum and an unmeasured prior of 2048 MB. A known project closure or measured peak informs booking, with guarded reduction and growth; no documented single-target command option for overriding this plan reservation was found. Manually lowering or bypassing the gate would not be supported evidence.
+
+The resident pool shares a queued or running slice when root, tool, graph policy, owner and snapshot agree and the existing selection covers the incoming selection. Compatible selections may be merged before worker start. When clients carry differing grants or an ungranted client joins, the pool drops the common parent grant and reserves separately. Therefore the standalone producer’s waiting plan is reusable by the live launch only if they attach to the same service and match those criteria; the host log alone does not establish that they do. A completed compatible generation may also satisfy later reads under the existing graph policy. No changes or build were made during this audit.

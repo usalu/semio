@@ -48,6 +48,14 @@ name = "lane-scale"
 path = "../../../🧪️tests/🪟️lane-scale/🦀️.rs"
 
 [[test]]
+name = "never-fits"
+path = "../../../🧪️tests/🚫️never-fits/🦀️.rs"
+
+[[test]]
+name = "backing-model"
+path = "../../../🧪️tests/🗜️backing-model/🦀️.rs"
+
+[[test]]
 name = "lane-loan"
 path = "../../../🧪️tests/🎟️lane-loan/🦀️.rs"
 

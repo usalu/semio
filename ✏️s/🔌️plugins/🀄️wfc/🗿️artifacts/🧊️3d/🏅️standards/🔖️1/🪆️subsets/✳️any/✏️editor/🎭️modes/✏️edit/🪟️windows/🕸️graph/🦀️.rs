@@ -23,7 +23,6 @@
 use semio_framework::InteractiveJobClassification;
 use semio_plugin::scene_surface;
 use semio_plugin::ActionArgDef;
-use semio_plugin::ActionArgOption;
 use semio_plugin::CommandDefinition;
 use semio_plugin::ActionKind;
 use semio_plugin::BuiltNode;
@@ -125,14 +124,6 @@ fn z_arg() -> ActionArgDef {
     ActionArgDef::number("z", LocalizedLabel::native("Elevation (Z)", "Höhe über Grund (Z)")).default_value(&0.0)
 }
 
-fn keep_z_arg() -> ActionArgDef {
-    ActionArgDef::number("z", LocalizedLabel::native("Elevation (Z)", "Höhe über Grund (Z)"))
-}
-
-fn keep_depth_arg() -> ActionArgDef {
-    ActionArgDef::number("depth", LocalizedLabel::native("Depth", "Tiefe"))
-}
-
 fn depth_arg() -> ActionArgDef {
     ActionArgDef::number("depth", LocalizedLabel::native("Depth", "Tiefe")).default_value(&1.0)
 }
@@ -164,8 +155,8 @@ pub fn commands() -> Vec<CommandDefinition> {
     let mut commands = vec![
             command("create-slot", "Create Slot", "Slot erstellen", vec![slot_arg(), x_arg(), y_arg(), z_arg(), width_arg(), height_arg(), depth_arg()]),
             command("delete-slot", "Delete Slot", "Slot löschen", vec![slot_arg()]),
-            command("move-slot", "Move Slot", "Slot verschieben", vec![slot_arg(), x_arg(), y_arg(), keep_z_arg()]),
-            command("resize-slot", "Resize Slot", "Slot skalieren", vec![slot_arg(), width_arg(), height_arg(), keep_depth_arg()]),
+            command("move-slot", "Move Slot", "Slot verschieben", vec![slot_arg(), x_arg(), y_arg(), z_arg()]),
+            command("resize-slot", "Resize Slot", "Slot skalieren", vec![slot_arg(), width_arg(), height_arg(), depth_arg()]),
             command("connect-slots", "Connect Slots", "Slots verbinden", vec![
                 ActionArgDef::text("id", LocalizedLabel::native("Adjacency", "Nachbarschaft")).required(),
                 ActionArgDef::text("fromSlotId", LocalizedLabel::native("From Slot", "Von Slot")).required(),
@@ -176,27 +167,6 @@ pub fn commands() -> Vec<CommandDefinition> {
             command("pin-slot", "Pin Slot", "Slot festlegen", vec![slot_arg(), ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel"))]),
             command("unpin-slot", "Unpin Slot", "Slot freigeben", vec![slot_arg()]),
             command("change-seed", "Change Seed", "Seed ändern", vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Seed")).default_value(&0.0)]),
-            command("change-solver", "Change Solver", "Solver ändern", vec![
-                ActionArgDef::select("heuristic", LocalizedLabel::native("Heuristic", "Heuristik"), vec![
-                    ActionArgOption::new("weighted-entropy", LocalizedLabel::native("Weighted entropy", "Gewichtete Entropie")),
-                    ActionArgOption::new("mrv", LocalizedLabel::native("Fewest candidates first", "Wenigste Kandidaten zuerst")),
-                    ActionArgOption::new("scanline", LocalizedLabel::native("Scanline", "Zeilenweise")),
-                ])
-                .required()
-                .default_value(&"weighted-entropy"),
-                ActionArgDef::number("maxBacktracks", LocalizedLabel::native("Backtrack limit (empty = unlimited)", "Rücksprunglimit (leer = unbegrenzt)")),
-                ActionArgDef::select("restart", LocalizedLabel::native("Restart", "Neustart"), vec![
-                    ActionArgOption::new("never", LocalizedLabel::native("Never", "Nie")),
-                    ActionArgOption::new("fixed", LocalizedLabel::native("Fixed budget", "Festes Budget")),
-                    ActionArgOption::new("geometric", LocalizedLabel::native("Geometric budget", "Geometrisches Budget")),
-                    ActionArgOption::new("luby", LocalizedLabel::native("Luby budget", "Luby-Budget")),
-                ])
-                .required()
-                .default_value(&"never"),
-                ActionArgDef::number("restartBase", LocalizedLabel::native("Restart base (at least 1)", "Neustart-Basis (mindestens 1)")),
-                ActionArgDef::number("restartFactor", LocalizedLabel::native("Restart factor (above 1, geometric only)", "Neustart-Faktor (über 1, nur geometrisch)")),
-                ActionArgDef::number("maxAttempts", LocalizedLabel::native("Attempts (at least 1)", "Versuche (mindestens 1)")).required().default_value(&1.0),
-            ]),
     ];
     for command in &mut commands {
         command.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;

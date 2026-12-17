@@ -1,0 +1,47 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs
+@@ -18,6 +18,7 @@
+     semio_framework::ToolExecutionContract::resumable(4_096, 4_096, 512, OUTPUT_LIMIT, 7_500, 1, 1);
+ const PAGE_INPUT:usize=ArtifactOutputChunks::CHUNK_BYTES/4*3;
+ const ENCODING:&str="base64";
++const OUTPUT_SLICE_STEPS:usize=16;
+ 
+ struct Header<'a> {
+  stem: &'a str,
+@@ -195,6 +196,23 @@
+   if self.page < raw.pages.len() { self.page += 1; } else { self.cursor += input.len(); }
+   cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes, ..Default::default() })?;
+   cx.consume_fuel(1);
++  Ok(())
++ }
++ fn advance_output_batch(&mut self, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++  let maximum_steps = if cx.semantic_step_limit().is_some() { 1 } else { OUTPUT_SLICE_STEPS };
++  let start = cx.retained_progress();
++  let reserved = cx.reserved_return_progress();
++  for _ in 0..maximum_steps {
++   if self.phase != "output" || cx.should_yield() || cx.is_cancelled() { break; }
++   let preceding = cx.fresh_retained_progress_since(start, reserved)?;
++   let before = cx.retained_progress();
++   let fuel = cx.fuel_remaining();
++   if let Err(mut failure) = self.advance_output(cx) {
++    failure.effects = preceding.saturating_add(failure.effects);
++    return Err(failure);
++   }
++   if cx.retained_progress() == before && cx.fuel_remaining() == fuel { break; }
++  }
+   Ok(())
+  }
+  fn download_demands() -> RetirementDemand {
+@@ -251,9 +269,10 @@
+         if matches!(self.phase, "handoff-output" | "handoff-fault") { return self.handoff(cx); }
+         if self.phase == "output" {
+             let before = cx.retained_progress();
+-            self.advance_output(cx)?;
++            let fuel = cx.fuel_remaining();
++            self.advance_output_batch(cx)?;
+             let stage = self.phase;
+-            return Ok(if cx.retained_progress() == before {
++            return Ok(if cx.retained_progress() == before && cx.fuel_remaining() == fuel {
+                 cx.note_silent_gate(stage, None);
+                 ArtifactCommandWorkStep::Pending { stage, preview: b"" }
+             } else {

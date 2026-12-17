@@ -1,5 +1,5 @@
 import {test,expect} from "bun:test";
-import {attachFixedImagesV1,danglingModulesV1,ensureFixedImageMarkersV1,fixedImagePolicyV1,fixedImagesNoticesV1,fixedImagesV1,mountedInV1} from "../🟨️.mjs";
+import {attachCasVolumeV1,attachFixedImagesV1,danglingModulesV1,ensureFixedImageMarkersV1,fixedImagePolicyV1,fixedImagesNoticesV1,fixedImagesV1,mountedInV1} from "../🟨️.mjs";
 import {lstatSync,readFileSync,mkdirSync,mkdtempSync,rmSync,statSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -151,4 +151,18 @@ test("a read-only image is left as it is when the caller asks to keep it",()=>{
   const result=attachFixedImagesV1(root,{platform:"darwin",keepReadOnly:true,ports:{...quiet,mountTable:()=>table,detach:()=>{calls.push("detach");return{ok:true,message:""};},repair:()=>({ok:true,message:""}),attach:()=>({ok:true,message:""})}});
   expect(result.present).toEqual(["r"]);expect(calls).toEqual([]);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("the elastic CAS volume is attached by the same opener: its store root is asked, other platforms never are, and a refusal or throw is a failure said in English and German",async()=>{
+ const home=mkdtempSync(join(tmpdir(),"cas-home-")),asked:string[]=[],lines:string[]=[];
+ try{
+  const root=join(home,".cache","semio","cas"),heal=(outcome:"absent"|"mounted"|"healed"|"failed")=>async(given:string)=>{asked.push(given);return outcome;};
+  expect(await attachCasVolumeV1(home,{platform:"linux",heal:heal("healed"),say:line=>lines.push(line)})).toBe("absent");expect(asked).toEqual([]);
+  expect(await attachCasVolumeV1(home,{platform:"darwin",heal:heal("healed"),say:line=>lines.push(line)})).toBe("healed");expect(asked).toEqual([root]);
+  expect(await attachCasVolumeV1(home,{platform:"darwin",heal:heal("mounted"),say:line=>lines.push(line)})).toBe("mounted");
+  expect(await attachCasVolumeV1(home,{platform:"darwin",heal:heal("absent"),say:line=>lines.push(line)})).toBe("absent");
+  expect(await attachCasVolumeV1(home,{platform:"darwin",heal:heal("failed"),say:line=>lines.push(line)})).toBe("failed");
+  expect(await attachCasVolumeV1(home,{platform:"darwin",heal:async()=>{throw Error("boom");},say:line=>lines.push(line)})).toBe("failed");
+  const said=lines.join("\n");expect(said).toContain("boom");expect(said).toContain("CAS volume");expect(said).toContain("CAS-Volume");
+ }finally{rmSync(home,{recursive:true,force:true});}
 });

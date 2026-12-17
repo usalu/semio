@@ -1,0 +1,3 @@
+# EN1990 initial shell source audit
+
+The editor reference birth constructs `En1990Snapshot::example(De)`, containing one `case-durability` (`E90.04`, years 50). Its first palette sample, `high-consequence-office`, is a 2,710-byte committed DSL whose `cases` table is empty. The editor `examples()` also eagerly constructs and DSL-encodes a full-catalogue document before returning the palette. EN1991 and EN1997 also eagerly construct catalogue examples, so this is not by itself a demonstrated cause of the 240-second EN1990 shell wait. Browser evidence of whether the failure occurs before reference birth, only for the seeded case, or during example construction is needed. No files outside this note were edited and no additional browser or native run was launched.

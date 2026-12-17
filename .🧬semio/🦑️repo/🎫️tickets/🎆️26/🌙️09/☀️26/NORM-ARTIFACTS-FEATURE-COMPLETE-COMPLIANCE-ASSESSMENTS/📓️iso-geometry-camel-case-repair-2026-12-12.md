@@ -1,0 +1,3 @@
+# ISO Geometry Camel Case Wire Repair
+
+Root-supervised static-box run `20261212T214200227Z-2085-7bfknx` failed before tests because `GeometryNode` declared `serde(rename_all_fields = "camelCase")` without the matching first-party value declaration. The schema now specifies the same rule for its first-party decoder. The language-neutral `🔣️geometry-wire.json` covers `geometryId` and nested `rotationDeg`; `static_box_geometry_node_wire_matches_serde_for_camel_case_fields` compares the actual first-party decoding against serde_json. The new regression and corrected schema remain uncompiled and unrun; no duplicate Cargo run was started.

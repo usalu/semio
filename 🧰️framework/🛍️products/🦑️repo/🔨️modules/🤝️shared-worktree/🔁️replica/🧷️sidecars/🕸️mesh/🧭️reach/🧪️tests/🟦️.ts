@@ -57,13 +57,12 @@ test("a roster entry signature verifies with the origin key, a changed body or k
  expect(meshEntryVerifyV1(entry,publicKey)).toBe(false);
  expect(meshEntryVerifyV1({...entry,signature},"AAAA")).toBe(false);
  for(const row of fixture.entryBody)expect(meshEntryBodyV1(row.entry)).toBe(row.expected);
- for(const row of fixture.admit)expect(meshEntryAdmittedV1(row.facts,row.nowMs,fixture.policy),row.name).toBe(row.expected);
- expect(meshPolicyV1.signature).toEqual(fixture.policy.signature);
+ for(const row of fixture.admit)expect(meshEntryAdmittedV1(row.facts),row.name).toBe(row.expected);
 });
 
-test("an entry with a forged signature or no signature after the cut-over gives no authorized key",()=>{
+test("an entry with a forged signature or no signature gives no authorized key",()=>{
  const key=`ssh-ed25519 ${"A".repeat(68)}`,entry={version:1,originId:"g1-m01",platform:"macos",user:"u",port:22977,addresses:["192.168.178.77"],macs:[],userKeys:[{key,fingerprint:"SHA256:x",createdMs:0,activeFromMs:0,retiresMs:9e15}],hostKeys:[{key,fingerprint:"SHA256:y",createdMs:0,activeFromMs:0,retiresMs:9e15}],sequence:2,wallMs:fixture.signed.entry.wallMs};
- const nowMs=fixture.policy.signature.requiredFromMs+1,input={revocations:{entries:[]},nowMs:Math.min(nowMs,entry.wallMs+1000),gateCommand:"/bin/sh m gate {peer}",policy:{...meshPolicyV1,signature:{requiredFromMs:0}}};
+ const input={revocations:{entries:[]},nowMs:entry.wallMs+1000,gateCommand:"/bin/sh m gate {peer}",policy:meshPolicyV1};
  expect(meshAuthorizedKeysV1({...input,roster:[entry],originKeys:{}})).toBe("");
  const signed={...entry,signature:meshEntrySignV1(entry,fixture.rfc8032.privateKey)};
  expect(meshAuthorizedKeysV1({...input,roster:[signed],originKeys:{"g1-m01":fixture.rfc8032.publicKey}})).toContain("semio-mesh:g1-m01");

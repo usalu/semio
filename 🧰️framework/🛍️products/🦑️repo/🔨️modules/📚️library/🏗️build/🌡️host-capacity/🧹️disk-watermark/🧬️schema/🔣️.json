@@ -33,14 +33,12 @@
     "lineMaximumCharacters",
     "state",
     "admission",
-    "images",
     "reclaimMode",
     "escalateStallMilliseconds",
     "failureMaximumMilliseconds",
     "unmanaged",
     "priorityEnvironment",
-    "inodes",
-    "floor"
+    "inodes"
   ],
   "properties": {
     "version": {
@@ -52,7 +50,10 @@
     },
     "workerAreas": {
       "type": "array",
-      "items": {"type": "string", "minLength": 1},
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
       "minItems": 1,
       "uniqueItems": true,
       "$comment": "EN: What the hard reclaim of a worker clears while workerBuildCaches is false: temporary areas only, no build cache. DE: Was die harte Rückgewinnung eines Workers leert, solange workerBuildCaches false ist: nur temporäre Bereiche, kein Build-Cache."
@@ -145,8 +146,7 @@
         "pollMilliseconds",
         "progressMilliseconds",
         "startGraceMilliseconds",
-        "maximumWaitMilliseconds",
-        "hostEmergencyBytes"
+        "maximumWaitMilliseconds"
       ],
       "properties": {
         "heavyOperations": {
@@ -180,89 +180,6 @@
           "type": "integer",
           "minimum": 1000,
           "maximum": 86400000
-        },
-        "hostEmergencyBytes": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "The host free bytes below which even a command whose writes go into an already allocated image waits: the host still needs room for its own temporary files, logs and the growth of sparse images."
-        }
-      }
-    },
-    "images": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "partitions",
-        "soft",
-        "hard",
-        "hysteresis",
-        "areas",
-        "compactMinimumBytes",
-        "compactMinimumPercent",
-        "compactArguments",
-        "compactRunMaximumMilliseconds",
-        "growTargets",
-        "growEnvironment"
-      ],
-      "properties": {
-        "partitions": {
-          "type": "array",
-          "minItems": 1,
-          "items": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9-]{0,39}$"
-          },
-          "uniqueItems": true
-        },
-        "soft": {
-          "$ref": "#/$defs/Rule"
-        },
-        "hard": {
-          "$ref": "#/$defs/Rule"
-        },
-        "hysteresis": {
-          "$ref": "#/$defs/Rule"
-        },
-        "areas": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "type": "string",
-              "pattern": "^[a-z][a-z0-9-]{0,39}$"
-            }
-          }
-        },
-        "compactMinimumBytes": {
-          "$ref": "#/$defs/bytes"
-        },
-        "compactMinimumPercent": {
-          "$ref": "#/$defs/percent"
-        },
-        "compactArguments": {
-          "type": "array",
-          "minItems": 1,
-          "items": {
-            "type": "string"
-          }
-        },
-        "compactRunMaximumMilliseconds": {
-          "type": "integer",
-          "minimum": 60000,
-          "maximum": 3600000,
-          "$comment": "EN: The longest an image compaction (the detach/attach cycle that returns freed host blocks) may run; the warden ends it with SIGTERM beyond, so a compaction never holds the cache lease longer than this. DE: Die längste Laufzeit einer Abbild-Verdichtung; danach beendet sie der Wächter mit SIGTERM."
-        },
-        "growTargets": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$"
-          }
-        },
-        "growEnvironment": {
-          "type": "string",
-          "pattern": "^[A-Z][A-Z0-9_]{2,63}$"
         }
       }
     },
@@ -380,59 +297,6 @@
         },
         "usefulFiles": {
           "$ref": "#/$defs/files"
-        }
-      }
-    },
-    "floor": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "engageBelow",
-        "lookaheadSharePercent",
-        "lookaheadMaximum",
-        "compactBeforeEvict",
-        "sparseImages"
-      ],
-      "properties": {
-        "engageBelow": {
-          "$ref": "#/$defs/volumeScaledBytes"
-        },
-        "lookaheadSharePercent": {
-          "$ref": "#/$defs/percent"
-        },
-        "lookaheadMaximum": {
-          "$ref": "#/$defs/volumeScaledBytes"
-        },
-        "compactBeforeEvict": {
-          "type": "boolean"
-        },
-        "sparseImages": {
-          "type": "array",
-          "uniqueItems": true,
-          "$comment": "EN: Sparse images outside the cache partitions (the snapshot overlay volume, the shared object store) whose unwritten capacity counts as outstanding host growth in the lookahead; `{home}` is the home directory. DE: Dünne Abbilder ausserhalb der Cache-Partitionen, deren ungeschriebene Kapazität im Vorlauf als ausstehendes Wachstum zählt.",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "id",
-              "backing",
-              "mount"
-            ],
-            "properties": {
-              "id": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9-]{0,39}$"
-              },
-              "backing": {
-                "type": "string",
-                "minLength": 1
-              },
-              "mount": {
-                "type": "string",
-                "minLength": 1
-              }
-            }
-          }
         }
       }
     }
@@ -598,22 +462,6 @@
         },
         "hysteresis": {
           "$ref": "#/$defs/OverrideRule"
-        },
-        "images": {
-          "type": "object",
-          "additionalProperties": false,
-          "minProperties": 1,
-          "properties": {
-            "soft": {
-              "$ref": "#/$defs/OverrideRule"
-            },
-            "hard": {
-              "$ref": "#/$defs/OverrideRule"
-            },
-            "hysteresis": {
-              "$ref": "#/$defs/OverrideRule"
-            }
-          }
         }
       }
     },
@@ -679,10 +527,54 @@
       }
     },
     "Dispatcher": {
-      "$comment": {"en": "What the warden recorded about the installed `repo` dispatcher its reclaims run: the verified path, or the finding `dispatcher-missing` when none is known, so the attestation names it instead of a reclaim failing silently at the hard watermark.", "de": "Was der Wächter über den installierten `repo`-Dispatcher festgehalten hat, den seine Rückgewinnungen starten: der geprüfte Pfad oder der Befund `dispatcher-missing`, wenn keiner bekannt ist, damit die Attestierung ihn nennt, statt dass eine Rückgewinnung am harten Wasserstand still scheitert."},
+      "$comment": {
+        "en": "What the warden recorded about the installed `repo` dispatcher its reclaims run: the verified path, or the finding `dispatcher-missing` when none is known, so the attestation names it instead of a reclaim failing silently at the hard watermark.",
+        "de": "Was der Wächter über den installierten `repo`-Dispatcher festgehalten hat, den seine Rückgewinnungen starten: der geprüfte Pfad oder der Befund `dispatcher-missing`, wenn keiner bekannt ist, damit die Attestierung ihn nennt, statt dass eine Rückgewinnung am harten Wasserstand still scheitert."
+      },
       "oneOf": [
-        {"type": "object", "additionalProperties": false, "required": ["version", "atMs", "dispatcher"], "properties": {"version": {"const": 1}, "atMs": {"type": "integer", "minimum": 0}, "dispatcher": {"type": "string", "minLength": 1}}},
-        {"type": "object", "additionalProperties": false, "required": ["version", "atMs", "finding"], "properties": {"version": {"const": 1}, "atMs": {"type": "integer", "minimum": 0}, "finding": {"const": "dispatcher-missing"}}}
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "atMs",
+            "dispatcher"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "atMs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "dispatcher": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "atMs",
+            "finding"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "atMs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "finding": {
+              "const": "dispatcher-missing"
+            }
+          }
+        }
       ]
     },
     "State": {
@@ -839,17 +731,6 @@
             "nextMs": {
               "type": "integer",
               "minimum": 0
-            },
-            "scope": {
-              "enum": [
-                "host",
-                "image",
-                "compact",
-                "grow"
-              ]
-            },
-            "image": {
-              "type": "string"
             }
           }
         },
@@ -899,34 +780,63 @@
             "freedFiles": {
               "type": "integer",
               "minimum": 0
-            },
-            "scope": {
-              "enum": [
-                "host",
-                "image",
-                "compact",
-                "grow"
-              ]
-            },
-            "image": {
-              "type": "string"
             }
           }
         },
         "backoff": {
           "type": "array",
-          "items": {"type": "object", "additionalProperties": false, "required": ["key", "passes", "untilMs"], "properties": {"key": {"type": "string", "minLength": 1}, "passes": {"type": "integer", "minimum": 1}, "untilMs": {"type": "integer", "minimum": 0}}}
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "passes",
+              "untilMs"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "passes": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "untilMs": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
         },
         "stuck": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["level", "sinceMs", "passes", "nextMs"],
+          "required": [
+            "level",
+            "sinceMs",
+            "passes",
+            "nextMs"
+          ],
           "properties": {
-            "level": {"enum": ["soft", "hard"]},
-            "sinceMs": {"type": "integer", "minimum": 0},
-            "passes": {"type": "integer", "minimum": 1},
-            "nextMs": {"type": "integer", "minimum": 0},
-            "help": {"type": "object", "additionalProperties": false, "required": ["kind", "bytes"], "properties": {"kind": {"enum": ["build-images"]}, "bytes": {"type": "integer", "minimum": 0}}}
+            "level": {
+              "enum": [
+                "soft",
+                "hard"
+              ]
+            },
+            "sinceMs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "passes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "nextMs": {
+              "type": "integer",
+              "minimum": 0
+            }
           }
         },
         "counters": {
@@ -962,52 +872,6 @@
             }
           }
         },
-        "images": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "id",
-              "capacityBytes",
-              "freeBytes",
-              "level"
-            ],
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "capacityBytes": {
-                "$ref": "#/$defs/bytes"
-              },
-              "freeBytes": {
-                "$ref": "#/$defs/bytes"
-              },
-              "allocatedBytes": {
-                "$ref": "#/$defs/bytes"
-              },
-              "reclaimableBytes": {
-                "$ref": "#/$defs/bytes"
-              },
-              "level": {
-                "enum": [
-                  "ok",
-                  "soft",
-                  "hard"
-                ]
-              },
-              "softBytes": {
-                "$ref": "#/$defs/bytes"
-              },
-              "hardBytes": {
-                "$ref": "#/$defs/bytes"
-              },
-              "partition": {
-                "type": "string"
-              }
-            }
-          }
-        },
         "unmanaged": {
           "type": "array",
           "items": {
@@ -1024,18 +888,6 @@
               "bytes": {
                 "$ref": "#/$defs/bytes"
               }
-            }
-          }
-        },
-        "floor": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "lookaheadBytes"
-          ],
-          "properties": {
-            "lookaheadBytes": {
-              "$ref": "#/$defs/bytes"
             }
           }
         }
@@ -1150,21 +1002,17 @@
             "en": "[disk] {free} free on {partition}, below the {level} watermark {mark}: observe mode, `repo cache gc {arguments}` not started.",
             "de": "[disk] {free} frei auf {partition}, unter dem {level}en Wasserstand {mark}: Beobachtungsmodus, `repo cache gc {arguments}` nicht gestartet."
           },
-          "startedFloor": {
-            "en": "[disk] {free} free on {partition}, minus {lookahead} the cache images may still claim = {judged}, below the {level} watermark {mark}: starting `repo cache gc {arguments}` (goal {reclaim}).",
-            "de": "[disk] {free} frei auf {partition}, abzüglich {lookahead}, die die Cache-Images noch belegen dürfen = {judged}, unter dem {level}en Wasserstand {mark}: `repo cache gc {arguments}` startet (Ziel {reclaim})."
-          },
           "memoryBlocked": {
             "en": "[disk] {free} free on {partition}: no reclaim starts while the memory guard is at its danger level (it would be terminated again); the disk waits for the memory to recover.",
             "de": "[disk] {free} frei auf {partition}: solange der Speicherwächter auf der Gefahrenstufe steht, startet keine Rückgewinnung (sie würde sofort wieder beendet); die Platte wartet auf die Erholung des Speichers."
           },
           "backedOff": {
-            "en": "[disk] the {scope} reclaim ended without result {passes} time(s) in a row ({outcome}): the next attempt waits {seconds} s.",
-            "de": "[disk] die Rückgewinnung ({scope}) endete {passes} Mal in Folge ohne Ergebnis ({outcome}): der nächste Versuch wartet {seconds} s."
+            "en": "[disk] the reclaim ended without result {passes} time(s) in a row ({outcome}): the next attempt waits {seconds} s.",
+            "de": "[disk] die Rückgewinnung endete {passes} Mal in Folge ohne Ergebnis ({outcome}): der nächste Versuch wartet {seconds} s."
           },
           "deferred": {
-            "en": "[disk] {free} free on {partition}, below the soft watermark {mark}: Deferring soft reclaim while the memory guard holds new work; hard, image and inode work is never deferred.",
-            "de": "[disk] {free} frei auf {partition}, unter dem weichen Wasserstand {mark}: Weiche Rückgewinnung wird zurückgestellt, solange der Speicherwächter neue Arbeit hält; harte Arbeit, Image- und Inode-Arbeit wird nie zurückgestellt."
+            "en": "[disk] {free} free on {partition}, below the soft watermark {mark}: Deferring soft reclaim while the memory guard holds new work; hard and inode work is never deferred.",
+            "de": "[disk] {free} frei auf {partition}, unter dem weichen Wasserstand {mark}: Weiche Rückgewinnung wird zurückgestellt, solange der Speicherwächter neue Arbeit hält; harte Arbeit und Inode-Arbeit wird nie zurückgestellt."
           },
           "undeferred": {
             "en": "[disk] {free} free on {partition}: soft reclaim is no longer deferred, relief is pending.",
@@ -1214,10 +1062,6 @@
             "en": "[disk] refused: {free} free on {partition}, this build needs {required}; the disk reclaim found nothing it may remove in {passes} passes; {help}.",
             "de": "[disk] abgelehnt: {free} frei auf {partition}, dieser Build braucht {required}; die Plattenrückgewinnung fand in {passes} Läufen nichts, was sie entfernen darf; {help}."
           },
-          "stuck.help.build-images": {
-            "en": "only the build images, {bytes}, could free space; that needs a decision by a person",
-            "de": "nur die Build-Images, {bytes}, könnten Platz schaffen; das braucht eine Entscheidung durch eine Person"
-          },
           "stuck.help.none": {
             "en": "no cache of this machine could free space; a person has to free space",
             "de": "kein Cache dieser Maschine könnte Platz schaffen; eine Person muss Platz schaffen"
@@ -1249,38 +1093,6 @@
           "progress.pending": {
             "en": "about to start",
             "de": "steht bevor"
-          },
-          "statusImage": {
-            "en": "Image {id}: {free} free of {capacity} inside (soft {soft}, hard {hard}), host holds {allocated}, {reclaimable} reclaimable at host level; level {level}.",
-            "de": "Image {id}: {free} frei von {capacity} im Inneren (weich {soft}, hart {hard}), Host belegt {allocated}, davon {reclaimable} auf Host-Ebene rückgewinnbar; Stufe {level}."
-          },
-          "startedImage": {
-            "en": "[disk] image {image}: {free} free inside, below the {level} watermark {mark}: starting `repo {arguments}` (goal {reclaim}).",
-            "de": "[disk] Image {image}: {free} frei im Inneren, unter dem {level}en Wasserstand {mark}: `repo {arguments}` startet (Ziel {reclaim})."
-          },
-          "startedCompact": {
-            "en": "[disk] host {free} free, image {image} holds {reclaimable} the host could get back: starting `repo {arguments}` (compaction).",
-            "de": "[disk] Host {free} frei, Image {image} belegt {reclaimable}, die der Host zurückbekommen könnte: `repo {arguments}` startet (Verdichtung)."
-          },
-          "scope.host": {
-            "en": "host",
-            "de": "Host"
-          },
-          "scope.image": {
-            "en": "image",
-            "de": "Image"
-          },
-          "scope.compact": {
-            "en": "compaction",
-            "de": "Verdichtung"
-          },
-          "scope.grow": {
-            "en": "growth",
-            "de": "Vergrößerung"
-          },
-          "startedGrow": {
-            "en": "[disk] image {image}: {free} free inside, below the hard watermark {mark}, the host has {host} free above its soft watermark {soft}: growing the image in place (`repo {arguments}`), nothing writes to it meanwhile.",
-            "de": "[disk] Image {image}: {free} frei im Inneren, unter dem harten Wasserstand {mark}, der Host hat {host} frei über seinem weichen Wasserstand {soft}: das Image wird an Ort und Stelle vergrößert (`repo {arguments}`), währenddessen schreibt nichts hinein."
           },
           "statusUnmanaged": {
             "en": "Build directories outside the managed caches hold {total} the reclaim cannot free ({list}); remove one when no build uses it, or point native builds at a managed lane so the reclaim can see it.",

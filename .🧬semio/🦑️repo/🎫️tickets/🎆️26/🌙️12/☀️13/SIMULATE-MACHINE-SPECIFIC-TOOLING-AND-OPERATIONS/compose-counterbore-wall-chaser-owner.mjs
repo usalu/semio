@@ -1,0 +1,4 @@
+import assert from "node:assert/strict";const previous=await import("./compose-counterbore-wall-chaser.mjs"),files=new Map(previous.plannedEdits.map(([p,,a])=>[p,a])),initial=new Map(previous.plannedEdits.map(([p,b])=>[p,b]));globalThis.capabilityOwnerPrefix=files;
+const owner=await import("./stage-prefixed-capability-measure-owner.mjs");for(const [p,b,a] of owner.plannedEdits){if(!initial.has(p))initial.set(p,b);assert.equal(files.get(p)??b,b,p);files.set(p,a)}
+for(const [p,b] of initial){const f=Bun.file(p);if(b===null){assert(!await f.exists(),p)}else{assert.deepEqual(new Uint8Array(await f.arrayBuffer()),typeof b==="string"?new TextEncoder().encode(b):new Uint8Array(b),p)}}
+assert(!Bun.argv.includes("--apply"));export const plannedEdits=[...files].map(([p,a])=>[p,initial.get(p),a]);console.log("Counterbore, wall chaser and capability owner dry-composed: "+plannedEdits.length+" paths.");

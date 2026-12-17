@@ -1,0 +1,5 @@
+[
+  {"name":"no progress", "copiedItems":0, "copiedBytes":0, "capacityBytes":0, "releasedBytes":0},
+  {"name":"one copied item", "copiedItems":1, "copiedBytes":4, "capacityBytes":0, "releasedBytes":0},
+  {"name":"paid retirement", "copiedItems":0, "copiedBytes":0, "capacityBytes":0, "releasedBytes":64}
+]

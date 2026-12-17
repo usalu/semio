@@ -1,0 +1,15 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🖍️draw-scalar-encoding-and-raster-delegates/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🖍️draw-scalar-encoding-and-raster-delegates/🦀️.rs
+@@
+             DrawMeasureCursor::GroupEnd(..) => {
++                if let Some(group) = self.group_open.last().copied().filter(|group| group.composite_space == semio_ui_draw_contract::GroupCompositeSpace::CanvasSrgb) {
++                    let pool = self.group_pool.as_ref().ok_or_else(|| "Canvas group target lease was missing".to_string())?;
++                    let (layout, pipeline) = self.group_blend.as_ref().ok_or_else(|| "Canvas group blend pipeline was missing".to_string())?;
++                    let composite = self.composite_color.as_ref().ok_or_else(|| "Canvas group composite target was missing".to_string())?;
++                    super::group_scratch::close_canvas_group(&self.roots.device, &self.roots.queue, &self.pipelines, packet, pool,
++                        self.group_scratch.as_ref(), layout, pipeline, composite, group, self.group_open.len() - 1,
++                        self.width, self.height, self.dpr, self.color_target_format)?;
++                    self.group_open.pop();
++                    return Ok(());
++                }
+                 let Some(group) = self.group_open.pop() else { return Ok(()) };

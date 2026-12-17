@@ -1,0 +1,15 @@
+import {readFileSync,writeFileSync} from "node:fs";
+const H="/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity";
+const {readHostCapacityPolicyV1}=await import(`${H}/🟦️.ts`);
+const {randomHostCaseV1,randomRampCaseV1,seededRandomV1,sqliteHostOracleV1}=await import(`${H}/🧪️tests/🔮️sqlite/🟦️.ts`);
+const file=`${H}/🧪️tests/🧫️fixtures/🔣️.json`;
+const fixture=JSON.parse(readFileSync(file,"utf8"));
+const policy=readHostCapacityPolicyV1(fixture.policy);
+const pinned=readHostCapacityPolicyV1({...fixture.policy,gates:{...fixture.policy.gates,cargo:{...fixture.policy.gates.cargo,megabytes:32768}}});
+const plain=(value:unknown)=>JSON.parse(JSON.stringify(value));
+let random=seededRandomV1(fixture.seed);
+fixture.corpus=fixture.corpus.map((_:unknown,index:number)=>{const fresh=plain(randomHostCaseV1(random,index));return {...fresh,expect:plain(sqliteHostOracleV1(policy,fresh))};});
+random=seededRandomV1(20261026);
+fixture.rampCorpus=fixture.rampCorpus.map((_:unknown,index:number)=>{const fresh=plain(randomRampCaseV1(random,index));return {...fresh,expect:plain(sqliteHostOracleV1(pinned,fresh))};});
+writeFileSync(file,JSON.stringify(fixture,null,2)+"\n");
+console.log("regenerated",fixture.corpus.length,fixture.rampCorpus.length);

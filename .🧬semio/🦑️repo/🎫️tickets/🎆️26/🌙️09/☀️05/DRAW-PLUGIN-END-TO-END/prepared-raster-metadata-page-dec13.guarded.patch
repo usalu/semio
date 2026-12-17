@@ -1,0 +1,63 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📊️credits-limits-and-fixed-lists/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📊️credits-limits-and-fixed-lists/🦀️.rs
+@@ -123,6 +123,34 @@
+ }
+ 
+ impl<T> PreparedFixedList<T> {
++    pub fn next_push_page_demand(&self) -> Result<semio_framework_value::RetirementDemand, ValueError> {
++        if self.len >= PREPARED_RENDER_METADATA_ITEMS { return Err(ValueError::invariant("prepared raster metadata is full")) }
++        let index = self.head.checked_add(self.len).ok_or_else(|| ValueError::invariant("prepared raster metadata index overflow"))? % PREPARED_RENDER_METADATA_ITEMS;
++        let bytes = if self.pages[index / PREPARED_RENDER_METADATA_PAGE_ITEMS].is_some() { 0 } else { size_of::<PreparedFixedPage<T>>() };
++        Ok(semio_framework_value::RetirementDemand { copy_bytes: bytes, capacity_bytes: bytes, depth: 1, ..Default::default() })
++    }
++
++    pub fn next_push_page_ready(&self) -> bool {
++        self.next_push_page_demand().is_ok_and(|demand| demand.capacity_bytes == 0)
++    }
++
++    pub fn prepare_next_push_page(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<RetainedCloneProgress>, ValueError> {
++        let demand = self.next_push_page_demand()?;
++        if demand.capacity_bytes == 0 { return Ok(None) }
++        let grant = effect.grant();
++        if grant.maximum_items == 0 || !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) || effect.remaining_work_units()? == 0 || effect.actual().is_some() { return Ok(None) }
++        if !effect.performed(1)? { return Err(ValueError::invariant("prepared raster metadata work refused")) }
++        let index = (self.head + self.len) % PREPARED_RENDER_METADATA_ITEMS / PREPARED_RENDER_METADATA_PAGE_ITEMS;
++        let layout = std::alloc::Layout::new::<PreparedFixedPage<T>>();
++        *effect.actual() = Some(0);
++        let raw = unsafe { std::alloc::alloc(layout) }.cast::<PreparedFixedPage<T>>();
++        if raw.is_null() { return Err(ValueError::invariant("prepared raster metadata allocation refused")) }
++        unsafe { raw.write(PreparedFixedPage::default()); }
++        *effect.actual() = Some(layout.size());
++        self.pages[index] = Some(unsafe { Box::from_raw(raw) });
++        Ok(Some(RetainedCloneProgress { copied_items: 1, copied_bytes: layout.size(), retained_capacity_bytes: layout.size(), ..Default::default() }))
++    }
++
+     pub fn try_push(&mut self, value: T) -> Result<(), T> {
+         if self.len == PREPARED_RENDER_METADATA_ITEMS {
+             return Err(value);
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📮️render-input-and-mailbox/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📮️render-input-and-mailbox/🦀️.rs
+@@ -236,6 +236,23 @@
+             return Err(producer);
+         }
+         self.raster_producers.try_push(producer)
++    }
++
++    pub fn next_frame_raster_page_demand(&self) -> Result<semio_framework_value::RetirementDemand, ValueError> {
++        if self.raster_producers.len().checked_add(self.uploads.len()).is_none_or(|items| items >= self.limits.max_upload_items) { return Err(ValueError::invariant("frame raster upload item credits exceeded")) }
++        self.raster_producers.next_push_page_demand()
++    }
++
++    pub fn frame_raster_page_ready(&self) -> bool { self.raster_producers.next_push_page_ready() }
++
++    pub fn prepare_frame_raster_page(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<RetainedCloneProgress>, ValueError> {
++        self.next_frame_raster_page_demand()?;
++        self.raster_producers.prepare_next_push_page(effect)
++    }
++
++    pub fn try_admit_preallocated_frame_raster_producer(&mut self, producer: PreparedRasterProducer) -> Result<(), (PreparedRasterProducer, &'static str)> {
++        if !self.frame_raster_page_ready() { return Err((producer, "frame raster metadata page is not prepared")) }
++        self.try_admit_frame_raster_producer(producer)
+     }
+ 
+     /// 🧷 Transfers a producer into this private input and binds its generation only after insertion.

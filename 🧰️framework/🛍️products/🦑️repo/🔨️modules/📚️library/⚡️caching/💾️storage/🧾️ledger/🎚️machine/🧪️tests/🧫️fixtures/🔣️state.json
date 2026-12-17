@@ -1,0 +1,8 @@
+{
+  "partition": "state",
+  "usedBytes": 2147483648,
+  "envelopeBytes": 4294967296,
+  "evictableBytes": 2147483648,
+  "expectedEvictBytes": 0,
+  "expectedResizeToBytes": null
+}

@@ -2,7 +2,8 @@
   "backend": "nx",
   "arguments": [
     "run",
-    "example:build"
+    "example:build",
+    "--exclude-dependencies"
   ],
   "mutations": [
     "runtime",

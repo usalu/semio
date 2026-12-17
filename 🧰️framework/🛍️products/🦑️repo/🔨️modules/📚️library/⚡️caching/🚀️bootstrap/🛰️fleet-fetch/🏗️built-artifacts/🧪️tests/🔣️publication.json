@@ -1,0 +1,12 @@
+{
+  "owner": "release-test",
+  "files": {
+    "repo": "binary bytes\n",
+    "release-source.json": "{}\n",
+    "built-artifacts.json": "manifest bytes\n"
+  },
+  "artifacts": [
+    "repo",
+    "release-source.json"
+  ]
+}

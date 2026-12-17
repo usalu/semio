@@ -1,7 +1,7 @@
 //! 🧮️ Derives findings, wait chains and process phases from one facts document; a pure function of the facts, the policy and the rule catalogue.
 //! @see ../🧮️analysis/🟦️.ts
 
-use crate::{areas, clip, fill_data, label, num, protocol, round, Json, Q, BUDGET, PATTERNS, POLICY, RULES};
+use crate::{areas, clip, fill_data, label, num, protocol, round, Json, Q, PATTERNS, POLICY, RULES};
 use std::collections::{HashMap, HashSet};
 
 /// 🔎️ One catalogued finding.
@@ -164,22 +164,7 @@ pub fn analyze(facts: &Json) -> Analysis {
             let percent = (100.0 * open / maximum).floor();
             if percent >= hp.g("openFilesWarnPercent").n() { sink.add("host.open-files-high", "warn", "files", d(&[("openFiles", f(open)), ("openFilesMaximum", f(maximum)), ("percent", f(percent))]), None); }
         }
-        if let Some(images) = host.g("attachedImages").on() {
-            if images >= hp.g("imagesError").n() { sink.add("host.images-many", "error", "images", d(&[("attachedImages", f(images)), ("limit", f(hp.g("imagesError").n()))]), None); } else if images >= hp.g("imagesWarn").n() { sink.add("host.images-many", "warn", "images", d(&[("attachedImages", f(images)), ("limit", f(hp.g("imagesWarn").n()))]), None); }
-        }
         if host.g("governor").s() == "off" { sink.add("capacity.governor-off", "warn", "SEMIO_HOST_CAPACITY", d(&[]), None); }
-    }
-
-    let arbitration = facts.g("diskArbitration");
-    if !arbitration.is_null() {
-        let ap = policy.g("diskArbitration");
-        let (hung, orphans) = (arbitration.g("hungProcesses").n(), arbitration.g("orphanImageHelpers").on());
-        let recovery = ap.g("recoveryCommand").clone();
-        if arbitration.g("probe").s() == "timedOut" {
-            sink.add("host.disk-arbitration-wedged", "error", "diskarbitrationd", d(&[("probeSeconds", f(arbitration.g("probeSeconds").n())), ("hungProcesses", f(hung)), ("orphanImageHelpers", o(orphans)), ("recovery", recovery)]), None);
-        } else if hung >= ap.g("hungProcessesWarn").n() || orphans.is_some_and(|count| count >= ap.g("orphanImageHelpersWarn").n()) {
-            sink.add("host.disk-arbitration-hung-processes", "warn", "diskarbitrationd", d(&[("hungProcesses", f(hung)), ("orphanImageHelpers", o(orphans)), ("hungAgeSeconds", f(ap.g("hungAgeSeconds").n())), ("recovery", recovery)]), None);
-        }
     }
 
     let daemons = policy.g("eventDaemons");
@@ -190,9 +175,17 @@ pub fn analyze(facts: &Json) -> Analysis {
         sink.add("host.event-daemon-heavy", severity, program, d(&[("program", Json::str(program)), ("pid", f(daemon.g("pid").n())), ("rssMegabytes", f(rss)), ("cpuPercent", f(tenth(cpu))), ("rssWarnMegabytes", f(daemons.g("rssWarnMegabytes").n())), ("cpuWarnPercent", f(daemons.g("cpuWarnPercent").n())), ("recovery", Json::str(format!("{} {program}", daemons.g("recoveryCommand").s())))]), None);
     }
 
+    let rate = facts.g("changeRate");
+    if let Some(per_minute) = rate.g("changesPerMinute").on() {
+        let limit = policy.g("changeRate").g("warnChangesPerMinute").n();
+        if per_minute >= limit {
+            let daemon = facts.g("eventDaemons").as_array().iter().find(|row| row.g("program").s() == "fseventsd");
+            sink.add("host.tree-change-rate-high", "warn", "fseventsd", d(&[("changesPerMinute", f(tenth(per_minute))), ("warnChangesPerMinute", f(limit)), ("windowSeconds", f(rate.g("windowSeconds").n())), ("truncated", rate.g("truncated").clone()), ("fseventsdMegabytes", o(daemon.map(|row| row.g("rssMegabytes").n()))), ("restartAboveMegabytes", f(daemons.g("rssWarnMegabytes").n())), ("recovery", Json::str(format!("{} fseventsd", daemons.g("recoveryCommand").s())))]), None);
+        }
+    }
+
     if !storage.is_null() {
         let sp = policy.g("storage");
-        let directory = |id: &str| BUDGET.g("partitions").g(id).g("directory").s().to_owned();
         if let (Some(free), Some(total)) = (storage.g("hostFreeBytes").on(), storage.g("hostTotalBytes").on()) {
             if total > 0.0 {
                 let data = d(&[("freeBytes", f(free)), ("totalBytes", f(total)), ("freePercent", f((100.0 * free / total).floor()))]);
@@ -201,26 +194,11 @@ pub fn analyze(facts: &Json) -> Analysis {
         }
         for part in storage.g("partitions").as_array() {
             let id = part.g("id").s();
-            let pid = d(&[("partition", t(id))]);
-            let state = part.g("state").s();
-            if part.g("image").s() == "damaged" { sink.add("storage.image-damaged", "error", id, pid.clone(), None); }
-            if part.g("image").s() == "ok" && state == "absent" && part.g("backing").s() == "missing" { sink.add("storage.backing-missing", "error", id, pid.clone(), None); }
-            if state == "misplaced" { sink.add("storage.image-misplaced", "error", id, d(&[("partition", t(id)), ("attachedAt", Json::Str(part.g("attachedAt").as_str().unwrap_or("-").to_owned())), ("device", Json::Str(part.g("device").as_str().unwrap_or("-").to_owned())), ("directory", Json::Str(directory(id)))]), None); }
-            if state == "detached" { sink.add(if storage.g("loaderBlocked").as_bool() == Some(true) { "storage.image-detached-blocking" } else { "storage.image-detached" }, "error", id, d(&[("partition", t(id)), ("directory", Json::Str(directory(id)))]), None); }
             if part.g("publication").s() != "none" {
                 let age = part.g("publicationAgeSeconds").on().unwrap_or(0.0);
                 sink.add("storage.publication-pending", if age >= sp.g("publicationErrorSeconds").n() { "error" } else { "info" }, id, d(&[("partition", t(id)), ("which", part.g("publication").clone()), ("ageSeconds", f(age))]), None);
-            }
-            if let (true, "ok", Some(image), Some(need)) = (state == "mounted", part.g("image").s(), part.g("imageBytes").on(), part.g("needBytes").on()) {
-                if need > 0.0 && image - sp.g("imageTrailerBytes").n() + sp.g("imageUnitBytes").n() < need { sink.add("storage.image-below-need", "error", id, d(&[("partition", t(id)), ("imageBytes", f(image)), ("needBytes", f(need))]), None); }
-            }
-            if let (true, Some(free), Some(capacity)) = (state == "mounted", part.g("freeBytes").on(), part.g("capacityBytes").on()) {
-                if capacity > 0.0 {
-                    let floor = sp.g("floorBytes").g(id).on();
-                    let percent = (100.0 * free / capacity).floor();
-                    let data = d(&[("partition", t(id)), ("freeBytes", f(free)), ("capacityBytes", f(capacity)), ("freePercent", f(percent))]);
-                    if let Some(floor) = floor.filter(|floor| free < *floor) { sink.add("storage.image-below-floor", "error", id, d(&[("partition", t(id)), ("freeBytes", f(free)), ("floorBytes", f(floor))]), None); } else if percent < sp.g("freePercentError").n() { sink.add("storage.image-low", "error", id, data, None); } else if percent < sp.g("freePercentWarn").n() { sink.add("storage.image-low", "warn", id, data, None); }
-                }
+            } else if part.g("state").s() == "published-backing-missing" {
+                sink.add("storage.published-backing-missing", "error", id, d(&[("partition", t(id))]), None);
             }
         }
     }

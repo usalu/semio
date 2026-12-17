@@ -1,0 +1,13 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
+@@ -273,7 +273,8 @@
+         Some(result) => result.outputs[0].clone(),
+         None => {
+             let handle = solid_for_spec(session.kernel_mut(), &scene.stock.solid, &scene.stock.pose)?;
+-            let record = record_of(session.kernel(), handle)?;
++            let mut record = record_of(session.kernel(), handle)?;
++            if scene.stock.material == Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete) { record.curing = Some(crate::curing::ConcreteCuringState::default()); }
+             session.tables.insert(stock_signature, Arc::new(StepResult { outputs: vec![record.clone()], component: None, failure: None }));
+             record
+         }

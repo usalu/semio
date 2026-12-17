@@ -6,7 +6,6 @@ import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeF
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createIssuedResourceControlV1,receiveScriptProcessInvocation} from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import {nativeImageHdiutilProgramV1} from"../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🛠️hdiutil/🟦️.ts";
 import {nativeImageAttachedV1,nativeImageBackingFilenameV1,nativeImageFilesystemBytesV1,nativeImageRootV1,nativeImageSpaceV1,nativeStatfsV1} from"../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {openNativePlatformStorageV1,retireNativePlatformStorageV1} from"../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
 import {acquireNativeStorageV1} from"../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
@@ -15,7 +14,6 @@ import {nativeStorageBackendsV1,nativeStorageSelectionV1,selectedNativeStorageDe
 const names={backend:"SEMIO_NATIVE_STORAGE_BACKEND",child:"SEMIO_STORAGE_CONFORMANCE_CHILD"};
 
 const filesystemBytes=33554432,maximumPhysicalBytes=34603008,payloadBytes=1048576;
-const tool=(args:string[])=>spawnSync(nativeImageHdiutilProgramV1,args,{encoding:"utf8"});
 const python=(code:string,...args:string[])=>spawnSync("python3",["-I","-c",code,...args],{encoding:"utf8"});
 const walkedBytes=(root:string)=>Number(python("import os,sys\nt=0\nfor d,_,fs in os.walk(sys.argv[1]):\n for f in fs:\n  p=os.path.join(d,f)\n  if os.path.isfile(p) and not os.path.islink(p): t+=os.lstat(p).st_blocks*512\nprint(t)",root).stdout.trim());
 
@@ -23,10 +21,7 @@ const walkedBytes=(root:string)=>Number(python("import os,sys\nt=0\nfor d,_,fs i
 async function conform(expected:string){
  const declaration=selectedNativeStorageDeclarationV1();assert.equal(declaration.id,expected);assert.equal(nativeImageBackingFilenameV1(),declaration.backingFilename);
  const sandbox=realpathSync(mkdtempSync(join(testScratchRootV1("conformance"),"sc-")));
- const hostNeedsCaseSensitiveVolume=process.platform==="darwin"&&!declaration.capabilities.includes("mounted-volume"),volume=join(sandbox,"cs");
- let scratch=sandbox;
- if(hostNeedsCaseSensitiveVolume){mkdirSync(volume);const created=tool(["create","-size","256m","-fs","Case-sensitive APFS","-volname","semio-sandbox","-ov",join(sandbox,"cs.dmg")]);assert.equal(created.status,0,created.stdout+created.stderr);const attached=tool(["attach","-nobrowse","-noautoopen","-mountpoint",volume,join(sandbox,"cs.dmg")]);assert.equal(attached.status,0,attached.stdout+attached.stderr);scratch=realpathSync(volume);}
- const directory=join(scratch,"p"),leaseDirectory=join(scratch,"leases"),root=nativeImageRootV1(directory);
+ const directory=join(sandbox,"p"),leaseDirectory=join(sandbox,"leases"),root=nativeImageRootV1(directory);
  mkdirSync(leaseDirectory);
  try{
   await receiveScriptProcessInvocation(process.env,async original=>{
@@ -50,15 +45,13 @@ async function conform(expected:string){
    const second=await openNativePlatformStorageV1(options("reopen"));assert.equal(second.root,root);assert.equal(nativeImageAttachedV1(second.image,second.root),true);
    assert.equal(readFileSync(join(second.root,"payload.bin")).byteLength,payloadBytes);
    await second.close();
-   const spare=join(scratch,"q"),spareOptions=(name:string)=>({...options(name),directory:spare});
+   const spare=join(sandbox,"q"),spareOptions=(name:string)=>({...options(name),directory:spare});
    const third=await openNativePlatformStorageV1(spareOptions("spare-open"));assert.equal(existsSync(join(spare,declaration.backingFilename)),true);await third.close();
    assert.equal(await retireNativePlatformStorageV1(spareOptions("spare-retire")),true);
    assert.equal(existsSync(join(spare,declaration.backingFilename)),false);
    console.log(JSON.stringify({version:1,backend:expected,completed:true}));
   });});
  }finally{
-  if(declaration.capabilities.includes("mounted-volume"))tool(["detach","-force",root]);
-  if(hostNeedsCaseSensitiveVolume)tool(["detach","-force",volume]);
   rmSync(sandbox,{recursive:true,force:true});
  }
 }

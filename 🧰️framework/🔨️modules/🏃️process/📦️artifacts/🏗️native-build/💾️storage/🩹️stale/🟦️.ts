@@ -1,7 +1,6 @@
 import{existsSync,lstatSync,rmSync,unlinkSync}from"node:fs";
 import{isAbsolute,join,relative,resolve,sep}from"node:path";
 import{nativeStorageForceDetachV1,nativeStorageMountPointsV1}from"../🔌️backends/📋️contract/🟦️.ts";
-import{nativeStorageSiblingMountOfV1}from"../📍️sibling/🟦️.ts";
 import"../🔌️backends/🧩️builtin/🟦️.ts";
 
 /** 🔌️ What retiring a stale generation asks of the host: the mounted images and the detach of one. */
@@ -17,14 +16,14 @@ const directoriesOf=(event:unknown):readonly string[]=>{
  const row=event as{allocation?:{child?:{directory?:unknown}};namespace?:{directory?:unknown};child?:{directory?:unknown}};
  return[row.allocation?.child?.directory,row.namespace?.directory,row.child?.directory].filter((value):value is string=>typeof value==="string");
 };
-/** 🧭️ Reads the stale journal leniently, line by line, without converting anything: it is recognised only when every line is a JSON object with a string `type`; it plans the first path segment below `root` of every recorded directory and the funded sibling children of the parent (`<parent directory>-<hash>`, the only place outside the root), never the root and never any other path outside it. */
+/** 🧭️ Reads the stale journal leniently, line by line, without converting anything: it is recognised only when every line is a JSON object with a string `type`; it plans the first path segment below `root` of every recorded directory, never the root and never anything outside it. */
 export function planStaleNativeStorageRetirementV1(root:string,text:string):NativeStorageStalePlanV1|undefined{
  const base=resolve(root),targets=new Set<string>();
  if(!text.endsWith("\n"))return undefined;
  for(const line of text.slice(0,-1).split("\n")){
   let event:unknown;try{event=JSON.parse(line);}catch{return undefined;}
   if(!event||typeof event!=="object"||Array.isArray(event)||typeof(event as{type?:unknown}).type!=="string")return undefined;
-  for(const directory of directoriesOf(event)){const rel=relative(base,resolve(directory));if(!rel||rel===".."||rel.startsWith(".."+sep)||isAbsolute(rel)){if(rel&&nativeStorageSiblingMountOfV1(base,join(resolve(directory),"m")))targets.add(resolve(directory));continue;}targets.add(join(base,rel.split(sep)[0]!));}
+  for(const directory of directoriesOf(event)){const rel=relative(base,resolve(directory));if(!rel||rel===".."||rel.startsWith(".."+sep)||isAbsolute(rel))continue;targets.add(join(base,rel.split(sep)[0]!));}
  }
  return Object.freeze({targets:Object.freeze([...targets].sort())});
 }

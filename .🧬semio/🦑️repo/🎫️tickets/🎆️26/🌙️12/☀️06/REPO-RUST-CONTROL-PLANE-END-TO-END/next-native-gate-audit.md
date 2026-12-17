@@ -1,0 +1,7 @@
+# Next Native Gate Audit
+
+Priority: port `verify tool-declarations` as one complete gate. `📚️library/🎛️commands/✅️verify/🟦️.ts:61` dispatches directly to `⚖️laws/🧰️direct-tool-declarations/⌨️command/🟦️.ts:13`. Its public contract is `--json` and `--report`, scanning tracked and untracked declarative files, with 0 for clean and 1 for findings. The law already has authored policy `🔣️.json`, schema `🧬️schema`, language-neutral fixture `🧪️tests/🧫️fixtures/🔣️.json`, TypeScript tests and independent Python oracle `🧪️tests/🐍️.py`. Port scanning and output together and run both existing oracle and Rust fixture tests; verify untracked files, allowed paths, exit status, JSON/report and English/German. No native Rust match for the command names appeared in the live repo modules scan.
+
+Second: `verify tool-spawns` (`✅️verify/🟦️.ts:66`, `⚖️laws/🧰️direct-tool-spawn/⌨️command/🟦️.ts:4`) includes report, strict and mutable ledger prune/accept-new modes, and is therefore a wider cut. Preserve production/test distinction and ledger semantics when porting.
+
+Third: test-rust is already partly native. `🏗️build/🦀️test-rust/⌨️command/🦀️.rs:30` admits direct `--no-merge` with paths, rejecting unsupported flags, snapshot environments, invalid worker policy and changed live policy; merged routing has a separate `merged.rs`, so do not equate that rejection with a whole-command TypeScript fallback. Stage test/typecheck changes span staging and execution and need a dedicated admission audit. No expensive commands were run.

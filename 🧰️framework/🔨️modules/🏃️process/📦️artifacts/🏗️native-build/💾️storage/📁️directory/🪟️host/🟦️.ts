@@ -12,6 +12,7 @@ export type NativeWindowsBindingV1=Readonly<{
  flushFileBuffers(handle:bigint):number;
  closeHandle(handle:bigint):number;
  setCaseInformation(handle:bigint,status:Buffer,information:Buffer,bytes:number,informationClass:number):number;
+ queryCaseInformation(handle:bigint,status:Buffer,information:Buffer,bytes:number,informationClass:number):number;
  getDiskFreeSpaceEx(path:Buffer,available:Buffer,total:Buffer):number;
  lastError():number;
  close():void;
@@ -23,6 +24,7 @@ export type NativeWindowsHostPortV1=Readonly<{
  moveFile(from:string,to:string):NativeWindowsResultV1;
  flushDirectory(path:string):NativeWindowsResultV1;
  setCaseSensitive(path:string,sensitive?:boolean):Readonly<{opened:boolean;error:number;status:number}>;
+ prepareCaseSensitiveVolume(path:string,inherited:boolean):void;
  availableBytes(path:string):Readonly<{ok:boolean;error:number;bytes:number;totalBytes:number|undefined}>;
  openExclusive(path:string):NativeWindowsResultV1;
 }>;
@@ -42,6 +44,8 @@ export const nativeWindowsUtf16V1=(text:string):Buffer=>Buffer.from(text+"\0","u
 export function createNativeWindowsHostPortV1(binding:NativeWindowsBindingV1):NativeWindowsHostPortV1{
  const invalid=BigInt(windows.invalidHandle),open=(path:string,access:number,flags:number,share:number=windows.createFile.shareAll)=>{const handle=binding.createFile(nativeWindowsUtf16V1(nativeWindowsExtendedPathV1(path)),access,share,windows.createFile.openExisting,flags);return handle===0n||handle===invalid?undefined:handle;};
  const finish=(handle:bigint,ok:boolean,error:number):NativeWindowsResultV1=>{const closed=binding.closeHandle(handle)===1;return Object.freeze(closed?{ok,error}:ok?{ok:false,error:binding.lastError()}:{ok,error});};
+ const {flag,informationBytes,informationClass,statusBlockBytes,statusBlockInformationOffset}=windows.caseSensitive;
+ const setCase=(handle:bigint,sensitive:boolean):number=>{const information=Buffer.alloc(informationBytes);information.writeUInt32LE(sensitive?flag:0);return binding.setCaseInformation(handle,Buffer.alloc(statusBlockBytes),information,informationBytes,informationClass)>>>0;};
  return Object.freeze({
   moveFile:(from:string,to:string)=>binding.moveFileEx(nativeWindowsUtf16V1(nativeWindowsExtendedPathV1(from)),nativeWindowsUtf16V1(nativeWindowsExtendedPathV1(to)),windows.moveWriteThrough)===1?Object.freeze({ok:true,error:0}):Object.freeze({ok:false,error:binding.lastError()}),
   flushDirectory:(path:string)=>{const handle=open(path,(windows.createFile.genericRead|windows.createFile.genericWrite)>>>0,windows.createFile.backupSemantics|windows.createFile.openReparsePoint);if(handle===undefined)return Object.freeze({ok:false,error:binding.lastError()});const ok=binding.flushFileBuffers(handle)===1;return finish(handle,ok,ok?0:binding.lastError());},
@@ -51,7 +55,23 @@ export function createNativeWindowsHostPortV1(binding:NativeWindowsBindingV1):Na
    const ok=binding.getDiskFreeSpaceEx(nativeWindowsUtf16V1(nativeWindowsExtendedPathV1(path)),available,total)!==0;
    return Object.freeze(ok?{ok:true,error:0,bytes:Number(available.readBigUInt64LE(0)),totalBytes:Number(total.readBigUInt64LE(0))}:{ok:false,error:binding.lastError(),bytes:0,totalBytes:undefined});
   },
-  setCaseSensitive:(path:string,sensitive:boolean=true)=>{const handle=open(path,windows.createFile.fileWriteAttributes,windows.createFile.backupSemantics);if(handle===undefined)return Object.freeze({opened:false,error:binding.lastError(),status:0});const information=Buffer.alloc(windows.caseSensitive.informationBytes);information.writeUInt32LE(sensitive?windows.caseSensitive.flag:0,0);const status=binding.setCaseInformation(handle,Buffer.alloc(windows.caseSensitive.statusBlockBytes),information,information.length,windows.caseSensitive.informationClass)>>>0;binding.closeHandle(handle);return Object.freeze({opened:true,error:0,status});}
+  setCaseSensitive:(path:string,sensitive:boolean=true)=>{const handle=open(path,windows.createFile.fileWriteAttributes,windows.createFile.backupSemantics);if(handle===undefined)return Object.freeze({opened:false,error:binding.lastError(),status:0});const status=setCase(handle,sensitive);binding.closeHandle(handle);return Object.freeze({opened:true,error:0,status});},
+  prepareCaseSensitiveVolume:(path:string,inherited:boolean)=>{
+   const {fileReadAttributes,fileWriteAttributes,backupSemantics,openReparsePoint}=windows.createFile;
+   const handle=open(path,fileReadAttributes|(inherited?0:fileWriteAttributes),backupSemantics|openReparsePoint);
+   if(handle===undefined){requireNativeWindowsCaseStatusV1({opened:false,error:binding.lastError(),status:0});return;}
+   let verified=false;
+   try{
+    if(!inherited)requireNativeWindowsCaseStatusV1({opened:true,error:0,status:setCase(handle,true)});
+    const io=Buffer.alloc(statusBlockBytes),information=Buffer.alloc(informationBytes);
+    const status=binding.queryCaseInformation(handle,io,information,informationBytes,informationClass)>>>0;
+    const returned=io.readBigUInt64LE(statusBlockInformationOffset),observed=information.readUInt32LE();
+    if(status!==0||returned!==BigInt(informationBytes)||observed!==flag)throw Error(protocol.refusals.caseUnverified,{cause:`NTSTATUS 0x${status.toString(16).padStart(8,"0")}, ${returned} bytes, flags 0x${observed.toString(16)}`});
+    verified=true;
+   }finally{
+    if(binding.closeHandle(handle)!==1&&verified)throw Error(protocol.refusals.caseUnverified,{cause:`CloseHandle Win32 error ${binding.lastError()}`});
+   }
+  }
  });
 }
 
@@ -71,7 +91,7 @@ export function requireNativeWindowsCaseStatusV1(result:Readonly<{opened:boolean
 /** 🔓️ Loads kernel32 and ntdll through bun:ffi; anything but Windows x64 or arm64 under Bun is a precise refusal. */
 export function openNativeWindowsBindingV1():NativeWindowsBindingV1{
  if(process.platform!=="win32"||!runtimeSupportsV1("ffi"))throw Error("Actual Windows Bun receiver required");
- const{dlopen,FFIType:f}=runtimeNativeSystemV1(),kernel=dlopen(windows.libraries.kernel,{MoveFileExW:{args:[f.ptr,f.ptr,f.u32],returns:f.i32},CreateFileW:{args:[f.ptr,f.u32,f.u32,f.ptr,f.u32,f.u32,f.u64],returns:f.u64},FlushFileBuffers:{args:[f.u64],returns:f.i32},CloseHandle:{args:[f.u64],returns:f.i32},GetLastError:{args:[],returns:f.u32},GetDiskFreeSpaceExW:{args:[f.ptr,f.ptr,f.ptr,f.ptr],returns:f.i32}}),nt=(()=>{try{return dlopen(windows.libraries.nt,{NtSetInformationFile:{args:[f.u64,f.ptr,f.ptr,f.u32,f.u32],returns:f.i32}});}catch(error){kernel.close();throw error;}})();
+ const{dlopen,FFIType:f}=runtimeNativeSystemV1(),kernel=dlopen(windows.libraries.kernel,{MoveFileExW:{args:[f.ptr,f.ptr,f.u32],returns:f.i32},CreateFileW:{args:[f.ptr,f.u32,f.u32,f.ptr,f.u32,f.u32,f.u64],returns:f.u64},FlushFileBuffers:{args:[f.u64],returns:f.i32},CloseHandle:{args:[f.u64],returns:f.i32},GetLastError:{args:[],returns:f.u32},GetDiskFreeSpaceExW:{args:[f.ptr,f.ptr,f.ptr,f.ptr],returns:f.i32}}),nt=(()=>{try{return dlopen(windows.libraries.nt,{NtSetInformationFile:{args:[f.u64,f.ptr,f.ptr,f.u32,f.u32],returns:f.i32},NtQueryInformationFile:{args:[f.u64,f.ptr,f.ptr,f.u32,f.u32],returns:f.i32}});}catch(error){kernel.close();throw error;}})();
  const k=kernel.symbols as unknown as Record<string,(...args:unknown[])=>unknown>,n=nt.symbols as unknown as Record<string,(...args:unknown[])=>unknown>;
  return Object.freeze({
   moveFileEx:(from,to,flags)=>Number(k.MoveFileExW!(from,to,flags)),
@@ -79,6 +99,7 @@ export function openNativeWindowsBindingV1():NativeWindowsBindingV1{
   flushFileBuffers:handle=>Number(k.FlushFileBuffers!(handle)),
   closeHandle:handle=>Number(k.CloseHandle!(handle)),
   setCaseInformation:(handle,status,information,bytes,informationClass)=>Number(n.NtSetInformationFile!(handle,status,information,bytes,informationClass)),
+  queryCaseInformation:(handle,status,information,bytes,informationClass)=>Number(n.NtQueryInformationFile!(handle,status,information,bytes,informationClass)),
   getDiskFreeSpaceEx:(path,available,total)=>Number(k.GetDiskFreeSpaceExW!(path,available,total,null)),
   lastError:()=>Number(k.GetLastError!()),
   close:()=>{let failure:unknown,failed=false;for(const library of[kernel,nt])try{library.close();}catch(error){if(!failed){failed=true;failure=error;}}if(failed)throw failure;}

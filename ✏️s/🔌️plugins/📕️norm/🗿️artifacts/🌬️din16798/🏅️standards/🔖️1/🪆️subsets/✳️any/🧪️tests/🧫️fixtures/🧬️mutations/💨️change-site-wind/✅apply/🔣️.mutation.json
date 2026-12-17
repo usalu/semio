@@ -1,0 +1,13 @@
+{
+  "ChangeSiteWind": {
+    "value": {
+      "referenceWindSpeedMps": 4.0,
+      "siteRoughnessFactor": 0.8,
+      "siteTopographyFactor": 1.0,
+      "meteorologicalRoughnessFactor": 1.0,
+      "meteorologicalTopographyFactor": 1.0,
+      "weatherReference": "weather",
+      "exposureReference": "site"
+    }
+  }
+}

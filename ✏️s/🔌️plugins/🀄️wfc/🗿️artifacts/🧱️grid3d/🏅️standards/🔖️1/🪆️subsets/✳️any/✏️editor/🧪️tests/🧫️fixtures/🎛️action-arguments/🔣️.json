@@ -21,75 +21,6 @@
       "commandJson": "{\"ChangePeriodicity\":{\"periodic_x\":true,\"periodic_y\":false,\"periodic_z\":false}}"
     },
     {
-      "action": "changeRule",
-      "args": {
-        "id": "roof-right",
-        "tileAId": "roof",
-        "tileBId": "roof",
-        "direction": "LEFT",
-        "allowed": false
-      },
-      "commandJson": "{\"ChangeRule\":{\"id\":\"roof-right\",\"tile_a_id\":\"roof\",\"tile_b_id\":\"roof\",\"direction\":\"LEFT\",\"allowed\":false}}"
-    },
-    {
-      "action": "changeSolver",
-      "args": {
-        "heuristic": "mrv",
-        "maxBacktracks": 1000,
-        "restart": "geometric",
-        "restartBase": 4,
-        "restartFactor": 1.5,
-        "maxAttempts": 3
-      },
-      "commandJson": "{\"ChangeSolver\":{\"heuristic\":\"mrv\",\"max_backtracks\":1000,\"restart\":\"geometric\",\"restart_base\":4,\"restart_factor\":1.5,\"max_attempts\":3}}"
-    },
-    {
-      "action": "changeTileColor",
-      "args": {
-        "tileId": "roof",
-        "r": 70,
-        "g": 80,
-        "b": 90,
-        "a": 255
-      },
-      "commandJson": "{\"ChangeTileColor\":{\"tile_id\":\"roof\",\"r\":70,\"g\":80,\"b\":90,\"a\":255}}"
-    },
-    {
-      "action": "changeTileLabel",
-      "args": {
-        "tileId": "roof",
-        "label": "Roof"
-      },
-      "commandJson": "{\"ChangeTileLabel\":{\"tile_id\":\"roof\",\"label\":\"Roof\"}}"
-    },
-    {
-      "action": "changeTileShape",
-      "args": {
-        "tileId": "roof",
-        "shape": "wedge"
-      },
-      "commandJson": "{\"ChangeTileShape\":{\"tile_id\":\"roof\",\"shape\":\"wedge\"}}"
-    },
-    {
-      "action": "changeTileWeight",
-      "args": {
-        "tileId": "roof",
-        "weight": 2
-      },
-      "commandJson": "{\"ChangeTileWeight\":{\"tile_id\":\"roof\",\"weight\":2.0}}"
-    },
-    {
-      "action": "createRule",
-      "args": {
-        "id": "roof-right",
-        "tileAId": "roof",
-        "tileBId": "roof",
-        "direction": "RIGHT",
-        "allowed": true
-      },
-      "commandJson": "{\"CreateRule\":{\"id\":\"roof-right\",\"tile_a_id\":\"roof\",\"tile_b_id\":\"roof\",\"direction\":\"RIGHT\",\"allowed\":true}}"
-    },
-    {
       "action": "createTile",
       "args": {
         "id": "roof",
@@ -103,13 +34,6 @@
       "commandJson": "{\"CreateTile\":{\"id\":\"roof\",\"label\":\"Roof\",\"weight\":1.0,\"r\":70,\"g\":80,\"b\":90,\"a\":255}}"
     },
     {
-      "action": "deleteRule",
-      "args": {
-        "id": "roof-right"
-      },
-      "commandJson": "{\"DeleteRule\":{\"id\":\"roof-right\"}}"
-    },
-    {
       "action": "deleteTile",
       "args": {
         "id": "roof"
@@ -117,12 +41,41 @@
       "commandJson": "{\"DeleteTile\":{\"id\":\"roof\"}}"
     },
     {
-      "action": "renameTile",
+      "action": "changeTileWeight",
       "args": {
         "tileId": "roof",
-        "newId": "gable"
+        "weight": 2
       },
-      "commandJson": "{\"RenameTile\":{\"tile_id\":\"roof\",\"new_id\":\"gable\"}}"
+      "commandJson": "{\"ChangeTileWeight\":{\"tile_id\":\"roof\",\"weight\":2.0}}"
+    },
+    {
+      "action": "changeTileColor",
+      "args": {
+        "tileId": "roof",
+        "r": 70,
+        "g": 80,
+        "b": 90,
+        "a": 255
+      },
+      "commandJson": "{\"ChangeTileColor\":{\"tile_id\":\"roof\",\"r\":70,\"g\":80,\"b\":90,\"a\":255}}"
+    },
+    {
+      "action": "createRule",
+      "args": {
+        "id": "roof-right",
+        "tileAId": "roof",
+        "tileBId": "roof",
+        "direction": "RIGHT",
+        "allowed": true
+      },
+      "commandJson": "{\"CreateRule\":{\"id\":\"roof-right\",\"tile_a_id\":\"roof\",\"tile_b_id\":\"roof\",\"direction\":\"RIGHT\",\"allowed\":true}}"
+    },
+    {
+      "action": "deleteRule",
+      "args": {
+        "id": "roof-right"
+      },
+      "commandJson": "{\"DeleteRule\":{\"id\":\"roof-right\"}}"
     },
     {
       "action": "setCamera",
@@ -136,6 +89,41 @@
         "zoom": 1
       },
       "commandJson": "{\"SetCamera\":{\"x\":5.0,\"y\":5.0,\"z\":5.0,\"target_x\":0.0,\"target_y\":0.0,\"target_z\":0.0,\"zoom\":1.0}}"
+    },
+    {
+      "action": "changeTileLabel",
+      "args": {
+        "tileId": "roof",
+        "label": "Roof"
+      },
+      "commandJson": "{\"ChangeTileLabel\":{\"tile_id\":\"roof\",\"label\":\"Roof\"}}"
+    },
+    {
+      "action": "renameTile",
+      "args": {
+        "tileId": "roof",
+        "newId": "gable"
+      },
+      "commandJson": "{\"RenameTile\":{\"tile_id\":\"roof\",\"new_id\":\"gable\"}}"
+    },
+    {
+      "action": "changeTileShape",
+      "args": {
+        "tileId": "roof",
+        "shape": "wedge"
+      },
+      "commandJson": "{\"ChangeTileShape\":{\"tile_id\":\"roof\",\"shape\":\"wedge\"}}"
+    },
+    {
+      "action": "changeRule",
+      "args": {
+        "id": "roof-right",
+        "tileAId": "roof",
+        "tileBId": "roof",
+        "direction": "LEFT",
+        "allowed": false
+      },
+      "commandJson": "{\"ChangeRule\":{\"id\":\"roof-right\",\"tile_a_id\":\"roof\",\"tile_b_id\":\"roof\",\"direction\":\"LEFT\",\"allowed\":false}}"
     }
   ]
 }

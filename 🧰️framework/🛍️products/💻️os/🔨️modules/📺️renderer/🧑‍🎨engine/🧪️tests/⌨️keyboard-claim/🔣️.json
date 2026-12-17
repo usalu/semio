@@ -1,0 +1,5 @@
+[
+  { "name": "paste is owned by the app keybinding, the palette leaves it", "key": "v", "appBinds": true, "expectedApp": 1, "expectedPalette": 0, "expectedDefaultPrevented": false },
+  { "name": "copy is prevented by the app keybinding, the palette leaves it", "key": "c", "appBinds": true, "expectedApp": 1, "expectedPalette": 0, "expectedDefaultPrevented": true },
+  { "name": "a chord only the palette binds still reaches the palette once", "key": "k", "appBinds": false, "expectedApp": 0, "expectedPalette": 1, "expectedDefaultPrevented": true }
+]

@@ -1,0 +1,7 @@
+case	requested_window	requested_kind	projected_window	projected_kind	roster_window	roster_kind	projected_utility	map_utility	valid
+match	left	graph	left	graph	left	graph	pan	pan	1
+sibling	right	graph	left	graph	left	graph	pan	pan	0
+wrong_kind	left	other	left	graph	left	graph	pan	pan	0
+stale_utility	left	graph	left	graph	left	graph	wrong	pan	0
+roster_kind	left	graph	left	graph	left	other	pan	pan	0
+cleared	left	graph	left	graph	left	graph	NULL	NULL	1

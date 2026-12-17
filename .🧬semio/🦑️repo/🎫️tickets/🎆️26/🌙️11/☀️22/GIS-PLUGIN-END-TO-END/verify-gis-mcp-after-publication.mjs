@@ -3,10 +3,10 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { machinePathV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 
 const script = fileURLToPath(import.meta.url);
 const ticket = dirname(script);
-const backing = resolve(".cache/b/r/m");
 const manifest = resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📦️packages/🦀️rust/Cargo.toml");
 const iconName = resolve("🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🪪️icon-name/🦀️.rs");
 const gatewayJobs = resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/💡️inference/💼️jobs/🦀️.rs");
@@ -19,7 +19,7 @@ const intervalMilliseconds = 20_000;
 
 export async function readNativeGisPublicationOnce(run = execute) {
   try {
-    const { stdout } = await run(process.execPath, ["--experimental-transform-types", observer, backing, manifest, iconName, gatewayJobs], {
+    const { stdout } = await run(process.execPath, ["--experimental-transform-types", observer, machinePathV1(process.cwd(), ".cache", "b", "r", "m"), manifest, iconName, gatewayJobs], {
       timeout: 4500, killSignal: "SIGKILL", maxBuffer: 128 * 1024,
     });
     if (!stdout.trim()) return null;

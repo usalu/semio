@@ -1,0 +1,7 @@
+{
+  "ahuPressureBeforePa": -60.0,
+  "ahuPressureAfterPa": 95,
+  "filterPressureBeforePa": 92,
+  "filterPressureAfterPa": 45,
+  "method1PressureTestReference": "Method 1 test at common operating point and gauge"
+}

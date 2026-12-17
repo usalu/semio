@@ -1,0 +1,206 @@
+{
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0.45,
+      0.25,
+      0.03
+    ]
+  ],
+  "tool": {
+    "radius": 0.0825,
+    "kerf": 0.0022,
+    "depth": 0.009,
+    "minWeb": 0.01,
+    "travel": 0.22
+  },
+  "tests": [
+    {
+      "id": "rotatedStoppedGroove",
+      "start": [
+        0.08,
+        0.07,
+        0.03
+      ],
+      "end": [
+        0.23,
+        0.12,
+        0.03
+      ],
+      "timber": true
+    },
+    {
+      "id": "edgeClipping",
+      "start": [
+        0.018,
+        0.07,
+        0.03
+      ],
+      "end": [
+        0.23,
+        0.12,
+        0.03
+      ],
+      "timber": true
+    },
+    {
+      "id": "outOfFeed",
+      "start": [
+        0.08,
+        0.07,
+        0.03
+      ],
+      "end": [
+        0.36,
+        0.16,
+        0.03
+      ],
+      "timber": true
+    },
+    {
+      "id": "topMismatch",
+      "start": [
+        0.08,
+        0.07,
+        0.029
+      ],
+      "end": [
+        0.23,
+        0.12,
+        0.03
+      ],
+      "timber": true
+    },
+    {
+      "id": "wrongMaterial",
+      "start": [
+        0.08,
+        0.07,
+        0.03
+      ],
+      "end": [
+        0.23,
+        0.12,
+        0.03
+      ],
+      "timber": false
+    },
+    {
+      "id": "stationary",
+      "start": [
+        0.08,
+        0.07,
+        0.03
+      ],
+      "end": [
+        0.08,
+        0.07,
+        0.03
+      ],
+      "timber": true
+    }
+  ],
+  "expected": {
+    "fits": [
+      "rotatedStoppedGroove"
+    ],
+    "chord": 0.037469987990390384,
+    "removedVolume": 0.000004131184193464878
+  },
+  "clearance": [
+    {
+      "id": "off-plane",
+      "occupied": [
+        [
+          [
+            0.1,
+            0.2,
+            0.038
+          ],
+          [
+            0.12,
+            0.22,
+            0.048
+          ]
+        ]
+      ],
+      "clear": true
+    },
+    {
+      "id": "feed",
+      "occupied": [
+        [
+          [
+            0.1549,
+            0.0949,
+            0.096
+          ],
+          [
+            0.1551,
+            0.0951,
+            0.1
+          ]
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "id": "approach-only",
+      "occupied": [
+        [
+          [
+            0.0799,
+            0.0699,
+            0.191
+          ],
+          [
+            0.0801,
+            0.0701,
+            0.192
+          ]
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "id": "retract-only",
+      "occupied": [
+        [
+          [
+            0.2299,
+            0.1199,
+            0.191
+          ],
+          [
+            0.2301,
+            0.1201,
+            0.192
+          ]
+        ]
+      ],
+      "clear": false
+    },
+    {
+      "id": "above-retraction",
+      "occupied": [
+        [
+          [
+            0.2299,
+            0.1199,
+            0.198
+          ],
+          [
+            0.2301,
+            0.1201,
+            0.199
+          ]
+        ]
+      ],
+      "clear": true
+    }
+  ]
+}

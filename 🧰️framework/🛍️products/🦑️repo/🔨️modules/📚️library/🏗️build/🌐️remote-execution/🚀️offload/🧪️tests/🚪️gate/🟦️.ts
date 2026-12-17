@@ -60,20 +60,6 @@ test("the overhead estimate follows the fleet: it starts at the first measuremen
   writeOffloadOverheadV1(root, Number.NaN);writeOffloadOverheadV1(root, -1);expect(readOffloadOverheadV1(root)).toBe(15000);
 });
 
-test("a learned overhead that no offload has refreshed decays to the authored floor, so a fleet that stopped receiving work is tried again", () => {
-  const root = fresh(), floor = OFFLOAD_POLICY_V1.limits.roundTripMilliseconds, half = OFFLOAD_POLICY_V1.limits.overheadHalfLifeMilliseconds, now = Date.now();
-  writeOffloadOverheadV1(root, 32000);
-  expect(readOffloadOverheadV1(root, now)).toBeCloseTo(32000, -1);
-  for (const [ages, expected] of [[0.5, 24971], [1, 20000], [2, 14000], [3, 11000], [6, 8375], [40, 8000]] as const) expect(readOffloadOverheadV1(root, now + ages * half), `age ${ages} half-lives`).toBeCloseTo(expected, -1);
-  expect(worthARoundTripV1(root, "unit", 0)).toBe("unmeasured");
-  writeUnitCostV1(root, "unit", 12000);
-  expect(worthARoundTripV1(root, "unit", 0, now)).toBe("cheap");
-  expect(worthARoundTripV1(root, "unit", 0, now + 6 * half)).toBe("worth");
-  expect(floor).toBe(8000);
-  writeOffloadOverheadV1(root, 8000, now + 40 * half);
-  expect(readOffloadOverheadV1(root, now + 40 * half)).toBe(8000);
-});
-
 test("the offload gate agrees with an independent model over every combination of its signals", async () => {
   const rows: Record<string, unknown>[] = [];
   for (const mode of ["never", "pin", "distribute"]) for (const expensive of [false, true]) for (const fits of [false, true]) for (const beyondHost of [false, true]) for (const slotNow of [false, true]) for (const slotWait of [false, true]) for (const door of [false, true]) for (const worth of ["worth", "cheap", "unmeasured"]) for (const slotQueueMilliseconds of [0, 1499, 1500]) for (const host of ["admit", "wait", "held"]) for (const broker of ["admit", "wait", "unknown"]) rows.push({ mode, expensive, fits, beyondHost, slotNow, slotWait, door, worth, slotQueueMilliseconds, host, broker });

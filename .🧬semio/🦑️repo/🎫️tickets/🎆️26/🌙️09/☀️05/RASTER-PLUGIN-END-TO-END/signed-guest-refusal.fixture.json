@@ -1,0 +1,6 @@
+{
+  "guestReason": "action-guest-refused: sample.frame.invalid: queue full",
+  "guestCode": "sample.frame.invalid",
+  "guestDetail": "sample.frame.invalid: queue full",
+  "transportReason": "browser-actor-action: queue full"
+}

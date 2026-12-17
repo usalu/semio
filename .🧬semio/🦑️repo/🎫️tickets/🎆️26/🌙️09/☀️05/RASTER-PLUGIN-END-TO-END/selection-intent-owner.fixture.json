@@ -1,0 +1,7 @@
+{
+  "hoverPreserves": true,
+  "selectionInvalidates": true,
+  "sameValueInvalidates": true,
+  "foreignOwnerRejected": true,
+  "closeInvalidates": true
+}

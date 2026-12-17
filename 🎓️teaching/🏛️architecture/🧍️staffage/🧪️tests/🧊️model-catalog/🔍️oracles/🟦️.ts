@@ -17,6 +17,7 @@ import type { Asset } from "../../../🧬️schema/🟦️.ts";
 import { VIEWS, type View } from "../../../🔨️modules/🔗️contracts/🟦️.ts";
 import { qualityOf } from "../../../🔨️modules/🧊️volume/⏱️job/🟦️.ts";
 import { MODES, authoredScales, modeOf, modelOfAsset, sceneIdOf } from "../../../🔨️modules/🧊️volume/🟦️.ts";
+import { MODEL_BUDGET, glbMessage, trianglesMessage } from "../../../🔨️modules/🗂️catalog/💰️budget/🟦️.ts";
 import { scopedId } from "../../../🔨️modules/🧊️volume/🪪️ids/🟦️.ts";
 import { resolveScenes } from "../../../🔨️modules/📤️export/🗿️model/🧩️scenes/🟦️.ts";
 import { type Extent, loadFbx, loadGlb, sceneExtent, validateGlb } from "../../🧰️support/🧊️.ts";
@@ -35,8 +36,8 @@ export const extentTolerance = (length: number): number => Math.max(0.08 * lengt
 /** 🎚️ The preset scales the budget is measured at. */
 export const SCALES = [50, 100, 200, 500] as const;
 
-/** 🚨️ The budget of a model: a GLB above 8 MB or an asset above 400 000 triangles at 1:50 is an outlier. */
-export const BUDGET = { glbBytes: 8 * 1024 * 1024, triangles: 400_000 } as const;
+/** 🚨️ The budget of a model, the one of the catalog check CLI: {@link MODEL_BUDGET}. */
+export const BUDGET = MODEL_BUDGET;
 
 /** 🔤️ The seven variants of every GLB in file order. */
 export const VARIANT_ORDER = ["dark-line", "dark-solid", "light-line", "light-solid", "thermal", "forces", "moments"] as const;
@@ -384,7 +385,7 @@ export async function auditGeometry(asset: Asset): Promise<{ readonly facts: { r
     const row = scenes.filter((s) => s.mode === mode).sort((a, b) => a.scale - b.scale);
     for (let i = 1; i < row.length; i++) if (row[i]!.triangles > row[i - 1]!.triangles) findings.push({ check: "budget", item: asset.id, message: `${mode} triangles grow from 1:${row[i - 1]!.scale} (${row[i - 1]!.triangles}) to 1:${row[i]!.scale} (${row[i]!.triangles})` });
     const finest = row[0];
-    if (finest !== undefined && finest.triangles > BUDGET.triangles) findings.push({ check: "budget", item: asset.id, message: `${finest.triangles} ${mode} triangles at 1:${finest.scale} (budget ${BUDGET.triangles})` });
+    if (finest !== undefined && finest.triangles > BUDGET.triangles) findings.push({ check: "budget", item: asset.id, message: trianglesMessage(mode, finest.scale, finest.triangles).en });
   }
   const glyphs = reports.filter((r) => r.glyph).length;
   return { facts: { nodes: document.nodes.length, solids: document.solids.length, glyphs, scenes, byKind, degenerate: reports.reduce((n, r) => n + r.degenerate, 0), nonFinite: reports.reduce((n, r) => n + r.nonFinite, 0) }, solids: reports, findings };
@@ -481,7 +482,7 @@ export async function auditFiles(asset: Asset, files: readonly SetFile[], read: 
         }
       }
       if (report.facts.triangles !== entry.triangles) findings.push({ check: "set", item, message: `manifest says ${entry.triangles} triangles, file ${report.facts.triangles}` });
-      if (bytes.length > BUDGET.glbBytes) findings.push({ check: "budget", item, message: `GLB of ${(bytes.length / 1048576).toFixed(1)} MB (budget 8 MB)` });
+      if (bytes.length > BUDGET.glbBytes) findings.push({ check: "budget", item, message: glbMessage(bytes.length).en });
     } else if (planned.kind === "fbx") {
       const clip = asset.clips.find((c) => c.id === planned.item)!;
       const report = await checkFbx(bytes, item, { clip: clip.id, durationS: clip.durationS, fps: clip.fps, bones });

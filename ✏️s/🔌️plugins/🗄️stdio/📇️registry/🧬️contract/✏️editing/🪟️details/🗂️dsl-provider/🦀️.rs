@@ -158,6 +158,20 @@ impl<S: ArtifactDsl + ToValue> SnapshotDetailsProvider for DslSnapshotDetailsPro
         self.with_path(path, |value, path| value.value_key_at_path(path, index))
     }
 
+    fn keyed_rename(&self, path: &[SnapshotDetailPathSegment]) -> Option<(String, String)> {
+        let (SnapshotDetailPathSegment::Index(_), parent) = path.split_last()? else { return None };
+        let root = self.schema.as_ref()?;
+        if self.path_read_only(root, path) { return None; }
+        let schema = self.schema_at_path(root, parent)?;
+        let DslValue::String(field) = object_field(schema, "x-semio-keyed-by")? else { return None };
+        let mut key_path = path.to_vec();
+        key_path.push(SnapshotDetailPathSegment::Key(field.clone()));
+        let DslValue::String(key) = self.scalar(&key_path)? else { return None };
+        let mut virtual_path = parent.to_vec();
+        virtual_path.push(SnapshotDetailPathSegment::Key(key.clone()));
+        Some((pointer(&virtual_path), key))
+    }
+
     fn source(&self) -> Option<String> {
         match &self.value {
             DslSnapshotDetailsValue::Snapshot(snapshot) => Some(snapshot_edit_source(*snapshot)),

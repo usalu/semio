@@ -123,3 +123,15 @@ mod original_host{
 /// 🪪️ The authored import implementation participates in the interpreter engine identity.
 pub const ORIGINAL_HOST_SOURCE:&str=include_str!("🦀️.rs");
 pub use original_host::{OriginalHostState,advance};
+
+/// 🔐️ A trusted actor lease remains bound to its original execution Source until retirement.
+pub trait OriginalHostLease: Send {
+ fn source(&self)->semio_framework_job::OriginalSourceBinding;
+ fn epoch(&self)->u64;
+ fn actor<'a>(&'a self,cx:&semio_framework_job::StepContext<'_>)->Result<&'a str,semio_framework_job::OriginalTurnFailure>;
+ fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>;
+ fn terminal_is_empty(&self)->bool;
+}
+#[path = "🪪️query-lease/🦀️.rs"]
+mod query_lease;
+pub use query_lease::{OriginalQueryActorAuthority,OriginalQueryHostLease};

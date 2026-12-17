@@ -18,6 +18,7 @@ path = "../../🦀️.rs"
 
 [dependencies]
 semio-framework-io-ordered-json = { path = "../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+semio-framework-physical-lock = { path = "../../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/📦️packages/🦀️rust" }
 semio-framework-process-machine-state = { path = "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
 
 [dev-dependencies]

@@ -1,0 +1,9 @@
+# Machine-state selection on the fleet checkout
+
+The fleet entry's machine-local `entry.json` and `worktree` name this checkout, but neither declares a machine-state directory. The launchd environment likewise has no machine-state declaration. The current directory `/Users/ueli/Library/Caches/semio/state/3f08bbea` is the canonical macOS protected-checkout default: `3f08bbea` is the first eight SHA-256 digits of the canonical checkout path. This derives identity, not ownership or consent to replace an already provisioned checkout cache.
+
+The resolver at `🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts` preserves an explicitly declared directory first. Otherwise, a protected checkout with a real `.cache/b` directory is provisioned. It probes the checkout tools image, and when no program is found it treats the probe as successful and keeps the checkout. The local state-choice marker is absent. The build door calls this resolver before invoking the sealed implementation.
+
+The checkout state is mixed: `.cache/b/d/fixed.dmg` and `.cache/b/g/fixed.dmg` are symbolic links to the corresponding images under the canonical state root, but `.cache/b/l/fixed.dmg` and `.cache/b/o/fixed.dmg` are distinct real files, with separate image records from their counterparts under the canonical root. The dependency and graph aliases therefore do not prove that the *whole* machine state belongs at the canonical root; switching would also redirect leases and other stores. No mounts, services or shared state were changed.
+
+No small unambiguous contract violation was established. An explicit machine-local placement declaration persisted by the owning fleet setup, with a defined transition for existing checkout state and cross-platform ownership, would be needed before automatic routing can safely replace the current decision. A per-command `SEMIO_MACHINE_STATE_DIRECTORY` remains the explicit existing declaration; this investigation does not change it.

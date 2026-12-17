@@ -1,0 +1,10 @@
+{
+  "dependency": {
+    "path": "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/🗑️generated/wgpu-group-scopes-dec13.zip",
+    "sha256": "26fadea7a8b6da76e5bea98c296dcc4a8ddcb45a861b7ad09170a1d88814a5a5"
+  },
+  "bases": {
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎨️scene-canvas2d/🦀️.rs": "fcf459158cf7ac01bb4eacf6d5949045993bb3406c8f2bcefe2cad12bfef30b2",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🦀️.rs": "7223f5c1b6f70143da43960325f29bd2a55c2ae90d4e7f1372ee81bfde0178ce"
+  }
+}

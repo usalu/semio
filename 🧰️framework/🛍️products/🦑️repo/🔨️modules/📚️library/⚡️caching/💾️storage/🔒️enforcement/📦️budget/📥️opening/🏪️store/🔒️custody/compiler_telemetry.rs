@@ -20,12 +20,11 @@ fn backend(root:&Path,env:&dyn Fn(&str)->Option<String>,stop:&dyn Fn()->bool)->O
     let protocol=&BACKENDS["definitions"]["Protocol"]["const"];
     let setting=|key:&str|protocol["environment"][key].as_str().and_then(env).filter(|value|!value.is_empty());
     if setting("require").is_some()||setting("prefer").is_some(){return None;}
-    let default=if cfg!(target_os="macos"){"mounted-image"}else{"directory-partition"};
-    match setting("backend").as_deref().unwrap_or(default){
-        "mounted-image" if cfg!(target_os="macos")=>Some(GraphStoreBackend::Mounted),
-        "directory-partition"=>Some(GraphStoreBackend::Directory),
-        _=>None,
-    }
+    select_backend(setting("backend").as_deref())
+}
+
+fn select_backend(explicit:Option<&str>)->Option<GraphStoreBackend>{
+    match explicit.unwrap_or("directory-partition") { "directory-partition"=>Some(GraphStoreBackend::Directory), _=>None }
 }
 
 fn one(image:&Workspace,file:&str,unit:&str,stop:&dyn Fn()->bool)->Option<u64>{
@@ -75,5 +74,20 @@ pub fn compiler_peak_worker(args:&[OsString],observe:impl FnOnce(&str)->Option<R
         Some(Err(semio_framework_capacity_run_request::Error::Cancelled))=>130,
         Some(Err(_))=>2,
         None=>75,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn directory_backend_selection_matches_contract() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧪️tests/🧭️selection/🧫️fixtures/🔣️.json")).unwrap();
+        for row in cases["rows"].as_array().unwrap() {
+            let selection = &row["selection"];
+            if selection["require"].is_array() || selection["prefer"].is_array() || selection["platform"].as_str().is_none_or(|value| !["darwin", "linux", "win32"].contains(&value)) { continue; }
+            let selected = select_backend(selection["backend"].as_str());
+            assert_eq!(selected.map(|_| "directory-partition"), row["expect"].as_str(), "{}", row["id"]);
+        }
     }
 }

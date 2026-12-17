@@ -1,0 +1,55 @@
+--- 🧰️framework/🔨️modules/⏳️async/🔔️worker-parking/🦀️.rs
++++ 🧰️framework/🔨️modules/⏳️async/🔔️worker-parking/🦀️.rs
+@@ -45,9 +45,29 @@
+     sleeps: AtomicU64,
+ }
+ 
++/// 🎫️ Holds the parking mutex until a published job is signalled.
++pub struct WorkSignalPermit<'a> {
++    parking: &'a WorkerParking,
++    state: std::sync::MutexGuard<'a, ParkState>,
++}
++
++impl WorkSignalPermit<'_> {
++    /// 📣️ Publishes the signal while holding the same mutex used by park.
++    pub fn signal(self) {
++        self.parking.signal.fetch_add(1, Ordering::SeqCst);
++        if self.state.sleepers > 0 { self.parking.work.notify_one(); }
++        else if self.state.keeper { self.parking.timer.notify_one(); }
++    }
++}
++
+ impl WorkerParking {
+     pub fn new() -> Self {
+         Self { signal: AtomicU64::new(0), idle: AtomicUsize::new(0), keeper: AtomicBool::new(false), timer_moved: AtomicBool::new(false), state: Mutex::new(ParkState { sleepers: 0, keeper: false, closed: false }), work: Condvar::new(), timer: Condvar::new(), #[cfg(feature = "testkit")] sleeps: AtomicU64::new(0) }
++    }
++
++    /// 🎫️ Reserves a wake before a caller moves a job into its queue.
++    pub fn try_reserve_work_signal(&self) -> Result<WorkSignalPermit<'_>, std::sync::TryLockError<std::sync::MutexGuard<'_, ParkState>>> {
++        self.state.try_lock().map(|state| WorkSignalPermit { parking: self, state })
+     }
+ 
+     /// 👁️ The signal generation a worker scans under; pass it back to [`Self::park`].
+--- 🧰️framework/🔨️modules/⏳️async/🖥️native-pool/🦀️.rs
++++ 🧰️framework/🔨️modules/⏳️async/🖥️native-pool/🦀️.rs
+@@ -378,6 +378,11 @@
+         if self.is_shutdown() {
+             return Err(WorkerSubmitError { kind: WorkerSubmitErrorKind::Shutdown, job });
+         }
++        let wake = match self.inner.parking.try_reserve_work_signal() {
++            Ok(wake) => wake,
++            Err(std::sync::TryLockError::WouldBlock) => return Err(WorkerSubmitError { kind: WorkerSubmitErrorKind::Contended, job }),
++            Err(std::sync::TryLockError::Poisoned(_)) => return Err(WorkerSubmitError { kind: WorkerSubmitErrorKind::Poisoned, job }),
++        };
+         let index = self.inner.next_submit.fetch_add(1, Ordering::SeqCst) % self.inner.workers.len();
+         let mut queue = match self.inner.workers[index].queues[lane.index()].try_lock() {
+             Ok(queue) => queue,
+@@ -390,7 +395,7 @@
+         queue.push_back(job);
+         self.inner.workers[index].publish(lane, &queue);
+         drop(queue);
+-        self.inner.notify_idle();
++        wake.signal();
+         Ok(())
+     }
+ 

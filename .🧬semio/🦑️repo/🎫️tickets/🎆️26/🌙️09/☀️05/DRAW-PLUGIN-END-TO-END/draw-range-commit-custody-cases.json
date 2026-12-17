@@ -1,0 +1,34 @@
+[
+  {
+    "name": "current",
+    "wrong_scope": false,
+    "wrong_lease": false,
+    "refusal": false,
+    "applied": true,
+    "retained": false
+  },
+  {
+    "name": "wrong_scope",
+    "wrong_scope": true,
+    "wrong_lease": false,
+    "refusal": false,
+    "applied": false,
+    "retained": true
+  },
+  {
+    "name": "wrong_lease",
+    "wrong_scope": false,
+    "wrong_lease": true,
+    "refusal": false,
+    "applied": false,
+    "retained": true
+  },
+  {
+    "name": "funding_refusal",
+    "wrong_scope": false,
+    "wrong_lease": false,
+    "refusal": true,
+    "applied": false,
+    "retained": true
+  }
+]

@@ -1,0 +1,85 @@
+{
+  "material": "timber",
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0.4,
+      0.15,
+      0.025
+    ]
+  ],
+  "tool": {
+    "radius": 0.1016,
+    "width": 0.012,
+    "exposure": 0.008,
+    "remainingWeb": 0.01,
+    "travel": 0.6
+  },
+  "tests": [
+    {
+      "id": "fullFeed",
+      "feed": [
+        -0.042,
+        0.442
+      ],
+      "fence": 0.07,
+      "material": "timber"
+    },
+    {
+      "id": "shortEntry",
+      "feed": [
+        -0.015,
+        0.45
+      ],
+      "fence": 0.07,
+      "material": "timber"
+    },
+    {
+      "id": "shortExit",
+      "feed": [
+        -0.05,
+        0.42
+      ],
+      "fence": 0.07,
+      "material": "timber"
+    },
+    {
+      "id": "overTravel",
+      "feed": [
+        -0.11,
+        0.501
+      ],
+      "fence": 0.07,
+      "material": "timber"
+    },
+    {
+      "id": "sideEscape",
+      "feed": [
+        -0.042,
+        0.442
+      ],
+      "fence": 0.003,
+      "material": "timber"
+    },
+    {
+      "id": "incorrectMaterial",
+      "feed": [
+        -0.042,
+        0.442
+      ],
+      "fence": 0.07,
+      "material": "mildSteel"
+    }
+  ],
+  "expected": {
+    "accepted": [
+      "fullFeed"
+    ],
+    "bottomHalfChord": 0.03951708491273112,
+    "removedVolume": 0.000038400000000000005
+  }
+}

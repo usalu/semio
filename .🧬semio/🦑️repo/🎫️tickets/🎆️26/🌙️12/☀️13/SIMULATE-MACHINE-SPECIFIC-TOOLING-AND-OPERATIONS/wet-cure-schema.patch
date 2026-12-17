@@ -1,0 +1,30 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json	
+@@ -428,6 +428,8 @@
+             }
+           }
+         }
++      ,
++        {"type":"object","additionalProperties":false,"required":["recipe","duration","width","depth"],"properties":{"recipe":{"const":"wetCure"},"duration":{"type":"string","minLength":1},"width":{"type":"string","minLength":1},"depth":{"type":"string","minLength":1}}}
+       ]
+     },
+     "Process3dCapabilityParameter": {
+@@ -664,6 +666,8 @@
+         "pose": {
+           "$ref": "#/$defs/Process3dPose"
+         }
++      ,
++        "material": {"type":"string","enum":["concrete"]}
+       }
+     },
+     "Process3dStepOrigin": {
+@@ -734,6 +738,8 @@
+             }
+           }
+         }
++      ,
++        {"type":"object","additionalProperties":false,"required":["measure","durationSeconds","blanketWidth","blanketDepth","pose"],"properties":{"measure":{"const":"wetCure"},"durationSeconds":{"type":"number","exclusiveMinimum":0},"blanketWidth":{"type":"number","exclusiveMinimum":0},"blanketDepth":{"type":"number","exclusiveMinimum":0},"pose":{"$ref":"#/$defs/Process3dPose"}}}
+       ]
+     },
+     "Process3dStep": {

@@ -52,6 +52,10 @@ export class DevLocalHubScript extends BundleScript {
    }
    return withMaterializedTrustedCatalogBundleV1(host,context.control,selection,async(receipt,actualPhase)=>{await validateAndPublishTrustedStdioGisCandidate(host,actualPhase,receipt);return serveQualified(host,context,actualPhase);});
   };
+  if(request.sourceCutDigest&&process.env.SEMIO_RETAINED_HUB_CHILD!=="1"){
+   const {withRetainedHubChildV1}=await import("./📸️child/🟦️.ts");
+   return withRetainedHubChildV1(this.repoRoot,this.invocation,segments,request.sourceCutDigest);
+  }
   if(request.sourceCut){
    const use=async(snapshotSourceRoot:string)=>{
     requireNativeBuildSchedulerCompatibilityV1({cwd:snapshotSourceRoot,originCwd:this.repoRoot,schedulerFromPreparedCut:true,environment:{...process.env,SEMIO_BUILD_MODE:"release"}});
@@ -63,7 +67,9 @@ export class DevLocalHubScript extends BundleScript {
     const root=join(checkoutSnapshotBaseV1(this.repoRoot),checkoutSnapshotIdV1(request.sourceCutDigest));
     return withExistingCheckoutSnapshotV1(this.repoRoot,root,phase.signal,snapshot=>{if(snapshot.digest!==request.sourceCutDigest)throw Error("Exact retained Hub digest required");return use(snapshot.root);});
    }
-   return withCheckoutSnapshotV1({workspace:this.repoRoot,signal:phase.signal,omitGeneratedOutputLinks:true},snapshot=>use(snapshot.root));
+   if(process.env.SEMIO_RETAINED_HUB_CHILD==="1")throw Error("Retained Hub child requires an exact digest");
+   const {withFreshRetainedHubChildV1,withRetainedHubChildV1}=await import("./📸️child/🟦️.ts");
+   return withCheckoutSnapshotV1({workspace:this.repoRoot,signal:phase.signal,omitGeneratedOutputLinks:true},snapshot=>withFreshRetainedHubChildV1(segments,snapshot.digest,args=>withRetainedHubChildV1(this.repoRoot,this.invocation,args,snapshot.digest)));
   }
   return withBuiltLocalHubHostV1(this.invocation,phase,serve,{
    snapshotSources:true,...(!request.packages?{developmentState:true}:{})

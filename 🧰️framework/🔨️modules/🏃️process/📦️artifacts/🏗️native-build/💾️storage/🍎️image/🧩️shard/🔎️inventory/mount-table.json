@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "name": "nested",
+      "output": "/dev/disk1s1 on /Volumes/cache (apfs, local, journaled)\n/dev/disk2s1 on /Volumes/cache/child space (apfs, local)\n",
+      "mounts": [
+        "/Volumes/cache",
+        "/Volumes/cache/child space"
+      ]
+    },
+    {
+      "name": "invalid",
+      "output": "not a mount\n/dev/disk3 on /tmp/unclosed (apfs\n",
+      "mounts": []
+    },
+    {
+      "name": "root",
+      "output": "/dev/disk1s1 on / (apfs, local, read-only)\n",
+      "mounts": [
+        "/"
+      ]
+    }
+  ]
+}

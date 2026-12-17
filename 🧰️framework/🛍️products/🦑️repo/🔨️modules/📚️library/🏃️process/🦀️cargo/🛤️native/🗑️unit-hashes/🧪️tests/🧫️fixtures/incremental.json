@@ -1,0 +1,404 @@
+{
+  "comment": "Incremental session vectors: the oldest sessions of a lane above its budget go, busy or not; space pressure takes the oldest sessions of lanes no live process holds; never a session whose rustc lock is held, one still being written or one younger than the minimum age.",
+  "vectors": [
+    {
+      "name": "a lane within its budget and no need keeps everything",
+      "input": {
+        "nowMs": 3600000000,
+        "minimumAgeMs": 600000,
+        "laneBudgetBytes": 100,
+        "needBytes": 0,
+        "sessions": [
+          {
+            "path": "a",
+            "lane": "l1",
+            "bytes": 40,
+            "usedMs": 3582000000,
+            "held": false,
+            "working": false,
+            "busy": false
+          },
+          {
+            "path": "b",
+            "lane": "l1",
+            "bytes": 40,
+            "usedMs": 3585600000,
+            "held": false,
+            "working": false,
+            "busy": false
+          }
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "a lane above its budget loses its least recently used session first",
+      "input": {
+        "nowMs": 3600000000,
+        "minimumAgeMs": 600000,
+        "laneBudgetBytes": 100,
+        "needBytes": 0,
+        "sessions": [
+          {
+            "path": "a",
+            "lane": "l1",
+            "bytes": 40,
+            "usedMs": 3582000000,
+            "held": false,
+            "working": false,
+            "busy": false
+          },
+          {
+            "path": "b",
+            "lane": "l1",
+            "bytes": 40,
+            "usedMs": 3585600000,
+            "held": false,
+            "working": false,
+            "busy": false
+          },
+          {
+            "path": "c",
+            "lane": "l1",
+            "bytes": 40,
+            "usedMs": 3589200000,
+            "held": false,
+            "working": false,
+            "busy": false
+          }
+        ]
+      },
+      "expect": [
+        "a"
+      ]
+    },
+    {
+      "name": "the budget goes on until the lane fits",
+      "input": {
+        "nowMs": 3600000000,
+        "minimumAgeMs": 600000,
+        "laneBudgetBytes": 100,
+        "needBytes": 0,
+        "sessions": [
+          {
+            "path": "a",
+            "lane": "l1",
+            "bytes": 60,
+            "usedMs": 3582000000,
+            "held": false,
+            "working": false,
+            "busy": false
+          },
+          {
+            "path": "b",
+            "lane": "l1",
+            "bytes": 60,
+            "usedMs": 3585600000,
+            "held": false,
+            "working": false,
+            "busy": false
+          },
+          {
+            "path": "c",
+            "lane": "l1",
+            "bytes": 60,
+            "usedMs": 3589200000,
+            "held": false,
+            "working": false,
+            "busy": false
+          }
+        ]
+      },
+      "expect": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "name": "a session whose rustc lock is held is never removed, the next oldest goes instead",
+      "input": {
+        "nowMs": 3600000000,
+        "minimumAgeMs": 600000,
+        "laneBudgetBytes": 100,
+        "needBytes": 0,
+        "sessions": [
+          {
+            "path": "a",
+            "lane": "l1",
+            "bytes": 40,
+            "usedMs": 3582000000,
+            "held": true,
+            "working": false,
+            "busy": false
+          },
+          {
+            "path": "b",
+            "lane": "l1",
+            "bytes": 40,
+            "usedMs": 3585600000,
+            "held": false,
+            "working": false,
+            "busy": false
+          },
+          {
+            "path": "c",
+            "lane": "l1",
+            "bytes": 40,
+            "usedMs": 3589200000,
+            "held": false,
+            "working": false,
+            "busy": false
+          }
+        ]
+      },
+      "expect": [
+        "b"
+      ]
+    },
+    {
+      "name": "a session still being written and a young one stay",
+      "input": {
+        "nowMs": 3600000000,
+        "minimumAgeMs": 600000,
+        "laneBudgetBytes": 100,
+        "needBytes": 0,
+        "sessions": [
+          {
+            "path": "a",
+            "lane": "l1",
+            "bytes": 50,
+            "usedMs": 3582000000,
+            "held": false,
+            "working": true,
+            "busy": false
+          },
+          {
+            "path": "b",
+            "lane": "l1",
+            "bytes": 50,
+            "usedMs": 3599700000,
+            "held": false,
+            "working": false,
+            "busy": false
+          },
+          {
+            "path": "c",
+            "lane": "l1",
+            "bytes": 50,
+            "usedMs": 3585600000,
+            "held": false,
+            "working": false,
+            "busy": false
+          }
+        ]
+      },
+      "expect": [
+        "c"
+      ]
+    },
+    {
+      "name": "a busy lane is bounded by its budget too",
+      "input": {
+        "nowMs": 3600000000,
+        "minimumAgeMs": 600000,
+        "laneBudgetBytes": 100,
+        "needBytes": 0,
+        "sessions": [
+          {
+            "path": "a",
+            "lane": "l1",
+            "bytes": 60,
+            "usedMs": 3582000000,
+            "held": false,
+            "working": false,
+            "busy": true
+          },
+          {
+            "path": "b",
+            "lane": "l1",
+            "bytes": 60,
+            "usedMs": 3585600000,
+            "held": false,
+            "working": false,
+            "busy": true
+          }
+        ]
+      },
+      "expect": [
+        "a"
+      ]
+    },
+    {
+      "name": "pressure takes the oldest sessions of idle lanes across lanes and never those of a busy lane",
+      "input": {
+        "nowMs": 3600000000,
+        "minimumAgeMs": 600000,
+        "laneBudgetBytes": 1000,
+        "needBytes": 50,
+        "sessions": [
+          {
+            "path": "a",
+            "lane": "busy",
+            "bytes": 40,
+            "usedMs": 3567600000,
+            "held": false,
+            "working": false,
+            "busy": true
+          },
+          {
+            "path": "b",
+            "lane": "l1",
+            "bytes": 40,
+            "usedMs": 3582000000,
+            "held": false,
+            "working": false,
+            "busy": false
+          },
+          {
+            "path": "c",
+            "lane": "l2",
+            "bytes": 40,
+            "usedMs": 3578400000,
+            "held": false,
+            "working": false,
+            "busy": false
+          },
+          {
+            "path": "d",
+            "lane": "l2",
+            "bytes": 40,
+            "usedMs": 3592800000,
+            "held": false,
+            "working": false,
+            "busy": false
+          }
+        ]
+      },
+      "expect": [
+        "c",
+        "b"
+      ]
+    },
+    {
+      "name": "pressure stops when the need is covered",
+      "input": {
+        "nowMs": 3600000000,
+        "minimumAgeMs": 600000,
+        "laneBudgetBytes": 1000,
+        "needBytes": 40,
+        "sessions": [
+          {
+            "path": "a",
+            "lane": "l1",
+            "bytes": 40,
+            "usedMs": 3582000000,
+            "held": false,
+            "working": false,
+            "busy": false
+          },
+          {
+            "path": "b",
+            "lane": "l1",
+            "bytes": 40,
+            "usedMs": 3585600000,
+            "held": false,
+            "working": false,
+            "busy": false
+          },
+          {
+            "path": "c",
+            "lane": "l1",
+            "bytes": 40,
+            "usedMs": 3589200000,
+            "held": false,
+            "working": false,
+            "busy": false
+          }
+        ]
+      },
+      "expect": [
+        "a"
+      ]
+    },
+    {
+      "name": "the bytes the budget frees count against the need",
+      "input": {
+        "nowMs": 3600000000,
+        "minimumAgeMs": 600000,
+        "laneBudgetBytes": 60,
+        "needBytes": 60,
+        "sessions": [
+          {
+            "path": "a",
+            "lane": "l1",
+            "bytes": 60,
+            "usedMs": 3582000000,
+            "held": false,
+            "working": false,
+            "busy": false
+          },
+          {
+            "path": "b",
+            "lane": "l1",
+            "bytes": 60,
+            "usedMs": 3585600000,
+            "held": false,
+            "working": false,
+            "busy": false
+          },
+          {
+            "path": "c",
+            "lane": "l2",
+            "bytes": 60,
+            "usedMs": 3589200000,
+            "held": false,
+            "working": false,
+            "busy": false
+          }
+        ]
+      },
+      "expect": [
+        "a"
+      ]
+    },
+    {
+      "name": "pressure never takes a held, working or young session of an idle lane",
+      "input": {
+        "nowMs": 3600000000,
+        "minimumAgeMs": 600000,
+        "laneBudgetBytes": 1000,
+        "needBytes": 1000,
+        "sessions": [
+          {
+            "path": "a",
+            "lane": "l1",
+            "bytes": 40,
+            "usedMs": 3582000000,
+            "held": true,
+            "working": false,
+            "busy": false
+          },
+          {
+            "path": "b",
+            "lane": "l1",
+            "bytes": 40,
+            "usedMs": 3585600000,
+            "held": false,
+            "working": true,
+            "busy": false
+          },
+          {
+            "path": "c",
+            "lane": "l1",
+            "bytes": 40,
+            "usedMs": 3599940000,
+            "held": false,
+            "working": false,
+            "busy": false
+          }
+        ]
+      },
+      "expect": []
+    }
+  ]
+}

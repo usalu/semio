@@ -1,0 +1,5 @@
+# Bounded Formula Reference Resolver
+
+The staged `🗑️generated/native-formula-scanner/resolver.rs` adds a fixed-memory candidate resolver using the staged row/column arithmetic. It incrementally handles cell, row-range and column-range candidates, identifier continuations and quoted, bracketed or unquoted sheet-qualifier lookahead. The updated scanner accepts only an opaque completed decision tied to its source pointer, length and candidate position; it no longer exposes unchecked endpoint resolution. The formula owner must keep the original allocation immutable until the decision is consumed.
+
+Run `20261213T043449720Z-84976-8bniam` checked structure, decision opacity, source binding and lack of heap containers. The targeted source fixture `resolver-fixture.rs` was staged but not executed: compiler run `20261213T043409070Z-84427-2ovu8r` was cancelled at the shared memory gate. No executable parity, Work or cancellation evidence exists. The paid stepping, output owner and native integration remain open; the nonzero-offset preview guard must remain. No live product source changed.

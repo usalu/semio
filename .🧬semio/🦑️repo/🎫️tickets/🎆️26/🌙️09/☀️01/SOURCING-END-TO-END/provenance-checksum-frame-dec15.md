@@ -1,0 +1,7 @@
+# Provenance Checksum Frame, Dec 15
+
+The retained Sourcing build produced aggregate component `.d` files containing the overlong path. The unit-cache wrapper compiles in the workspace frame and `cargoDepInfoV1` rewrites make-rule paths for Cargo’s original crate directory, but left `# checksum:blake3=... file_len:... <path>` comments unchanged. Cargo consumed both spellings and emitted the workspace-relative checksum path under the crate directory, duplicating the subtree. For example, the unit `.d` lists `../../🦀️.rs` in its rule but the workspace-relative catalog source in its checksum; the aggregate contains both the correct source and the duplicated absolute path.
+
+`cargoDepInfoV1` now rewrites checksum source paths into the same Cargo frame as make-rule paths, preserving absolute paths, checksum bytes, lengths, and unrelated comments. It leaves the 256 UTF-16-unit observer budget intact; it does not skip actual over-budget inputs. The language-neutral fixture covers relative and absolute sources, spaces and an environment comment. The independent Python model reproduces the expected output.
+
+Test-first: `repo tools exec --light bun -- test ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🧪️tests/🖼️frame/🟦️.ts` initially failed only the new vector (4 pass/1 fail), then passed 5/5 with the fix. The active build started before the fix and remains an old-source observation; no new component build was started.

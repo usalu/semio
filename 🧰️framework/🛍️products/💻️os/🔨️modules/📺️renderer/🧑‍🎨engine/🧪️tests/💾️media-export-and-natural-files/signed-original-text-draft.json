@@ -1,0 +1,60 @@
+{
+  "cases": [
+    {
+      "field": "actionSequence",
+      "accepted": false
+    },
+    {
+      "field": "kind",
+      "accepted": false
+    },
+    {
+      "field": "session",
+      "accepted": false
+    },
+    {
+      "field": "controller",
+      "accepted": false
+    },
+    {
+      "field": "runtime",
+      "accepted": false
+    },
+    {
+      "field": "client",
+      "accepted": false
+    },
+    {
+      "field": "document",
+      "accepted": false
+    },
+    {
+      "field": "operation",
+      "accepted": false
+    },
+    {
+      "field": "generation",
+      "accepted": false
+    },
+    {
+      "field": "instance",
+      "accepted": false
+    },
+    {
+      "field": "revision",
+      "accepted": false
+    },
+    {
+      "field": "digest",
+      "accepted": false
+    },
+    {
+      "field": "space",
+      "accepted": false
+    },
+    {
+      "field": "exact",
+      "accepted": true
+    }
+  ]
+}

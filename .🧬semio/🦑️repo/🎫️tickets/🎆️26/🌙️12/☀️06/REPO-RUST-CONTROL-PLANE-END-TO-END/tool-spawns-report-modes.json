@@ -1,0 +1,91 @@
+[
+  {
+    "id": "empty-clean",
+    "args": [],
+    "stale": false,
+    "directFinding": false,
+    "rawProblem": false,
+    "status": 0
+  },
+  {
+    "id": "stale-text",
+    "args": [],
+    "stale": true,
+    "directFinding": false,
+    "rawProblem": false,
+    "status": 0
+  },
+  {
+    "id": "stale-strict",
+    "args": [
+      "--strict"
+    ],
+    "stale": true,
+    "directFinding": false,
+    "rawProblem": false,
+    "status": 1
+  },
+  {
+    "id": "stale-text-report",
+    "args": [
+      "--strict",
+      "--report"
+    ],
+    "stale": true,
+    "directFinding": true,
+    "rawProblem": true,
+    "status": 0
+  },
+  {
+    "id": "stale-json-report",
+    "args": [
+      "--strict",
+      "--report",
+      "--json"
+    ],
+    "stale": true,
+    "directFinding": false,
+    "rawProblem": false,
+    "status": 1
+  },
+  {
+    "id": "stale-json",
+    "args": [
+      "--json"
+    ],
+    "stale": true,
+    "directFinding": false,
+    "rawProblem": false,
+    "status": 0
+  },
+  {
+    "id": "registered-finding",
+    "args": [],
+    "stale": false,
+    "directFinding": true,
+    "rawProblem": false,
+    "status": 1
+  },
+  {
+    "id": "raw-problem-json-report",
+    "args": [
+      "--report",
+      "--json"
+    ],
+    "stale": false,
+    "directFinding": false,
+    "rawProblem": true,
+    "status": 1
+  },
+  {
+    "id": "sites-report",
+    "args": [
+      "--sites",
+      "--report"
+    ],
+    "stale": false,
+    "directFinding": true,
+    "rawProblem": true,
+    "status": 0
+  }
+]

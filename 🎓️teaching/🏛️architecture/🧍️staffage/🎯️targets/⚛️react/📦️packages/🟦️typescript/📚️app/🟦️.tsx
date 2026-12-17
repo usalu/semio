@@ -167,7 +167,7 @@ function Navigation({ phone }: { readonly phone: boolean }): ReactElement {
             </Button>
           )}
           {phone ? null : links.map(link => (
-            <ButtonLink key={link.href} grouped href={link.href} icon={link.icon} variant="quiet" aria-label={link.label} title={link.label} aria-current={link.active ? "page" : undefined} className={cn("hidden md:inline-flex", link.active && "text-primary")}>
+            <ButtonLink key={link.href} grouped href={link.href} icon={link.icon} variant="quiet" aria-label={link.label} title={link.label} aria-current={link.active ? "page" : undefined} className={cn(link.active && "text-primary")}>
               <span className="hidden xl:inline">{link.label}</span>
             </ButtonLink>
           ))}

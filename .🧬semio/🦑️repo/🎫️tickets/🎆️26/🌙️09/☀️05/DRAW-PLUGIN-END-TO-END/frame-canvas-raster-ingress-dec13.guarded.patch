@@ -1,0 +1,216 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📤️staging/🎞️raster-reservation-and-producer/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📤️staging/🎞️raster-reservation-and-producer/🦀️.rs
+@@ -199,6 +199,8 @@
+ }
+ 
+ impl PreparedRasterProducer {
++    pub fn key(&self) -> &str { &self.key }
++
+     #[cfg(feature = "testkit")]
+     pub fn original_source(&self) -> &[u8] { &self.source }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🧾️frame-build/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🧾️frame-build/🦀️.rs
+@@ -250,7 +250,66 @@
+     pub retirement: Option<AppFramePreparation>,
+ }
+ 
++/// 🧺 Owns a frame's private Canvas producers until admission or funded retirement.
++pub struct FrameCanvasRasterBatch {
++    slots: [Option<semio_ui_prepared::PreparedRasterProducer>; 16],
++    next: usize,
++    len: usize,
++    retiring: bool,
++    closing: bool,
++}
++
++impl Default for FrameCanvasRasterBatch {
++    fn default() -> Self { Self::new() }
++}
++
++impl FrameCanvasRasterBatch {
++    pub fn new() -> Self { Self { slots: std::array::from_fn(|_| None), next: 0, len: 0, retiring: false, closing: false } }
++
++    pub fn push(&mut self, producer: semio_ui_prepared::PreparedRasterProducer) -> Result<(), semio_ui_prepared::PreparedRasterProducer> {
++        if self.retiring || self.next != 0 || self.len == self.slots.len() || self.slots[..self.len].iter().flatten().any(|entry| entry.key() == producer.key()) { return Err(producer) }
++        self.slots[self.len] = Some(producer);
++        self.len += 1;
++        Ok(())
++    }
++
++    pub fn remaining(&self) -> usize { self.len - self.next }
++
++    pub fn take_next(&mut self) -> Option<semio_ui_prepared::PreparedRasterProducer> {
++        if self.retiring || self.next == self.len { return None }
++        let producer = self.slots[self.next].take()?;
++        self.next += 1;
++        Some(producer)
++    }
++
++    pub fn restore_last(&mut self, producer: semio_ui_prepared::PreparedRasterProducer) -> Result<(), semio_ui_prepared::PreparedRasterProducer> {
++        if self.retiring || self.next == 0 || self.slots[self.next - 1].is_some() { return Err(producer) }
++        self.next -= 1;
++        self.slots[self.next] = Some(producer);
++        Ok(())
++    }
++
++    pub fn terminal_is_empty(&self) -> bool { self.slots.iter().all(Option::is_none) }
++
++    pub fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<InteractiveJobCloseStep, semio_framework_job::OriginalTurnFailure> {
++        self.retiring = true;
++        if self.next == self.len { return Ok(InteractiveJobCloseStep::Complete { progress: Default::default() }) }
++        let slot = &mut self.slots[self.next];
++        if !self.closing {
++            if let Some(owner) = slot.as_mut() { owner.begin_close(); }
++            self.closing = true;
++        }
++        let step = semio_renderer_wgpu_scene_state::close_pending_raster_producer(slot, cx)?;
++        if slot.is_none() {
++            self.next += 1;
++            self.closing = false;
++        }
++        Ok(match step { InteractiveJobCloseStep::Complete { progress } => InteractiveJobCloseStep::Pending { progress }, step => step })
++    }
++}
++
+ pub struct FrameBuildCursor {
++    pub private_canvas_rasters: Option<FrameCanvasRasterBatch>,
+     pub retained: semio_framework_job::RetainedCloneGrant,
+     pub phase: FrameBuildPhase,
+     pub retained_clock_index: usize,
+@@ -317,6 +376,12 @@
+ }
+ 
+ impl FrameBuildCursor {
++    pub fn install_canvas_rasters(&mut self, batch: FrameCanvasRasterBatch) -> Result<(), FrameCanvasRasterBatch> {
++        if self.private_canvas_rasters.is_some() { return Err(batch) }
++        self.private_canvas_rasters = Some(batch);
++        Ok(())
++    }
++
+     pub fn new(presentation_witness: RuntimePresentationWitness, retained: semio_framework_job::RetainedCloneGrant) -> Self {
+         Self {
+             retained,
+@@ -324,6 +389,7 @@
+             retained_clock_index: 0,
+             retained_clock_deadline: None,
+             presentation_witness,
++            private_canvas_rasters: None,
+             input_candidate: None,
+             fullscreen: None,
+             previous_draw: None,
+@@ -354,6 +420,12 @@
+     fn close_original_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure> {
+         if cx.should_yield(){return Ok(InteractiveJobCloseStep::Pending{progress:Default::default()})}
+         let grant=cx.retained_grant();
++        if let Some(owner) = self.private_canvas_rasters.as_mut() {
++            if !owner.terminal_is_empty() { return frame_received_child(owner.close_step(cx), grant, owner.terminal_is_empty()) }
++            if let Some(step) = frame_inline_gate(grant, std::mem::size_of::<Option<FrameCanvasRasterBatch>>()).map_err(|error| semio_framework_job::OriginalTurnFailure::debit_original(error, cx))? { return Ok(step) }
++            self.private_canvas_rasters = None;
++            return frame_receive_close(frame_inline_progress(std::mem::size_of::<Option<FrameCanvasRasterBatch>>()), cx);
++        }
+         if let Some(draw) = self.previous_draw.as_mut() {
+             if !draw.retirement_is_empty() {
+                 let demand = frame_draw_retirement_demand(draw).map_err(|error| semio_framework_job::OriginalTurnFailure::debit_original(error, cx))?;
+@@ -410,7 +482,8 @@
+     }
+ 
+     pub fn terminal_is_empty(&self) -> bool {
+-        self.previous_draw.is_none()
++        self.private_canvas_rasters.is_none()
++            && self.previous_draw.is_none()
+             && self.previous_overlay.is_none()
+             && self.engine_rejected.is_none()
+             && self.world_rejected.is_none()
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧾️frame-transaction/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧾️frame-transaction/🦀️.rs
+@@ -3,7 +3,7 @@
+ //! 🧭️ The files WP3 staged for this crate (`wp3-tools/crate-map.json`) are mounted here from their place in the renderer tree; the renderer root re-exports this crate.
+ 
+ extern crate infinite_canvas as infinite_world;
+-use semio_renderer_wgpu_app_runtime::{AppFrameAfterChrome, AppFrameBuild, AppHandle, AppMailbox, AppRuntime, FrameBuildBoundaryStep, FrameBuildCursor, FrameFinishBoundaryStep, FrameFinishCursor, discard_frame_input_candidate, frame_child_step, frame_inline_gate, frame_inline_progress, frame_receive_close, frame_received_child, frame_unpriced_child, step_world3d_camera_fit_after_snapshot, world3d_ingest_trace, world3d_interaction_trace};
++use semio_renderer_wgpu_app_runtime::{AppFrameAfterChrome, AppFrameBuild, AppHandle, AppMailbox, AppRuntime, FrameBuildBoundaryStep, FrameBuildCursor, FrameCanvasRasterBatch, FrameFinishBoundaryStep, FrameFinishCursor, discard_frame_input_candidate, frame_child_step, frame_inline_gate, frame_inline_progress, frame_receive_close, frame_received_child, frame_unpriced_child, step_world3d_camera_fit_after_snapshot, world3d_ingest_trace, world3d_interaction_trace};
+ use semio_renderer_wgpu_frame_actions::{AppInteractionState, FrameActionOwners, FrameDirectives, FrameInputActionStep, WORLD3D_DEADLINE_ID_BYTES, transfer_frame_input_action};
+ use semio_renderer_wgpu_frame_presentation::AppPresenter;
+ use semio_renderer_wgpu_runtime_mailbox::{EFFECT_STORM_BUDGET, RuntimeApply, RuntimeMailbox, RuntimePresentationWitness};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🧾️frame-build/🧮️frame-transaction/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🧾️frame-build/🧮️frame-transaction/🦀️.rs
+@@ -23,6 +23,7 @@
+     pub build_cursor: Option<FrameBuildCursor>,
+     finish_cursor: Option<FrameFinishCursor>,
+     pub after_chrome: Option<AppFrameAfterChrome>,
++    private_canvas_rasters: Option<FrameCanvasRasterBatch>,
+     raster_uploads: Option<semio_renderer_wgpu_scene_state::PendingRasterUploadCursor>,
+     raster_rejected: Option<semio_ui_prepared::PreparedRasterProducer>,
+ }
+@@ -138,6 +139,7 @@
+             build_cursor: None,
+             finish_cursor: None,
+             after_chrome: None,
++            private_canvas_rasters: None,
+             raster_uploads: None,
+             raster_rejected: None,
+         }
+@@ -387,6 +389,7 @@
+                 match app.frame_before_input_step(handle, directives, cursor, context) {
+                     FrameBuildBoundaryStep::Pending => AppFrameTransactionStep::Pending,
+                     FrameBuildBoundaryStep::Complete(partial) => {
++                        self.private_canvas_rasters = cursor.private_canvas_rasters.take();
+                         self.build_cursor = None;
+                         self.after_chrome = Some(partial);
+                         self.stage = FrameTransactionStage::RouteIntents;
+@@ -731,6 +734,32 @@
+                 }
+             }
+             AppFrameTransactionPhase::RasterUploads => {
++                if let Some(batch) = self.private_canvas_rasters.as_mut() {
++                    if batch.remaining() == 0 {
++                        self.private_canvas_rasters = None;
++                        return AppFrameTransactionStep::Pending;
++                    }
++                    let Some(input) = self.after_chrome.as_mut().and_then(|partial| partial.resource_input.as_mut()) else {
++                        runtime.record_frame_fault("private canvas raster input lost ownership");
++                        self.phase = AppFrameTransactionPhase::Terminal;
++                        return AppFrameTransactionStep::Fault;
++                    };
++                    let Some(producer) = batch.take_next() else {
++                        runtime.record_frame_fault("private canvas raster batch lost ownership");
++                        self.phase = AppFrameTransactionPhase::Terminal;
++                        return AppFrameTransactionStep::Fault;
++                    };
++                    if let Err((producer, fault)) = input.try_admit_frame_raster_producer(producer) {
++                        if let Err(mut producer) = batch.restore_last(producer) {
++                            producer.begin_close();
++                            self.raster_rejected = Some(producer);
++                        }
++                        runtime.record_frame_fault(fault);
++                        self.phase = AppFrameTransactionPhase::Terminal;
++                        return AppFrameTransactionStep::Fault;
++                    }
++                    return AppFrameTransactionStep::Pending;
++                }
+                 if let Some(upload) = semio_ui_wgpu_paint::take_ui_image_upload() {
+                     semio_renderer_wgpu_scene_canvas2d::queue_decoded_raster_upload("ui-image", upload.key, upload.width, upload.height, upload.pixels);
+                     return AppFrameTransactionStep::Pending;
+@@ -823,6 +852,12 @@
+     pub fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure> {
+         if cx.should_yield(){return Ok(InteractiveJobCloseStep::Pending{progress:Default::default()})}
+         let grant=cx.retained_grant();
++        if let Some(owner) = self.private_canvas_rasters.as_mut() {
++            if !owner.terminal_is_empty() { return frame_received_child(owner.close_step(cx), grant, owner.terminal_is_empty()) }
++            if let Some(step) = frame_inline_gate(grant, std::mem::size_of::<Option<FrameCanvasRasterBatch>>()).map_err(|error| semio_framework_job::OriginalTurnFailure::debit_original(error, cx))? { return Ok(step) }
++            self.private_canvas_rasters = None;
++            return frame_receive_close(frame_inline_progress(std::mem::size_of::<Option<FrameCanvasRasterBatch>>()), cx);
++        }
+         if self.raster_rejected.is_some() {
+             return frame_received_child(semio_renderer_wgpu_scene_state::close_pending_raster_producer(&mut self.raster_rejected, cx), grant, self.raster_rejected.is_none());
+         }
+@@ -885,7 +920,7 @@
+ 
+     /// 🧭️ Other nested frame children still require their own physical retirement witnesses.
+     pub fn terminal_is_empty(&self) -> bool {
+-        self.directives.is_none() && self.scene_camera_cursor.is_none() && self.build_cursor.is_none() && self.finish_cursor.is_none() && self.after_chrome.is_none() && self.raster_uploads.is_none() && self.raster_rejected.is_none()
++        self.private_canvas_rasters.is_none() && self.directives.is_none() && self.scene_camera_cursor.is_none() && self.build_cursor.is_none() && self.finish_cursor.is_none() && self.after_chrome.is_none() && self.raster_uploads.is_none() && self.raster_rejected.is_none()
+     }
+ 
+     pub fn discard_presented_input_candidate(&mut self, runtime: &AppMailbox) -> bool {

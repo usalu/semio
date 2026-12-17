@@ -1,0 +1,14 @@
+{
+  "schema": "semio.portable-document-archive/v1",
+  "magic": "SEMIOAP1",
+  "byteOrder": "big",
+  "layout": [
+    "magic:8",
+    "canonicalArchiveBytes:u64",
+    "blobClosureBytes:u64",
+    "canonicalArchive:canonicalArchiveBytes",
+    "blobClosure:blobClosureBytes"
+  ],
+  "canonicalArchiveSchema": "semio.document-archive/v1",
+  "blobClosureSchema": "semio.blob-closure/v1"
+}

@@ -1,0 +1,17 @@
+{
+  "worksheetXml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"2\"><c r=\"B2\" s=\"4\"><v>1.00</v><extLst/></c><c r=\"B2\"><v>99</v></c><c><v>-2</v></c></row><row r=\"1\"><c r=\"A1\" t=\"n\"><v>3e0</v></c><c r=\"B1\"><f>1+1</f><v>2</v></c></row></sheetData></worksheet>",
+  "cells": [
+    { "row": 1, "column": 0, "lexeme": "-4.25" },
+    { "row": 2, "column": 1, "lexeme": "1.5e2" },
+    { "row": 2, "column": 2, "lexeme": "0" }
+  ],
+  "oldLexemes": ["3e0", "1.00", "-2"],
+  "physicalPaths": [[0, 0, 0, 0, 0], [0, 0, 2, 0, 0], [0, 1, 0, 0, 0]],
+  "expectedLexemes": ["-4.25", "1.5e2", "0"],
+  "arrayPoints": [
+    { "row": 1, "column": 0, "accepted": true },
+    { "row": 2, "column": 1, "accepted": false },
+    { "row": 2, "column": 2, "accepted": false }
+  ],
+  "untouchedDuplicate": "99"
+}

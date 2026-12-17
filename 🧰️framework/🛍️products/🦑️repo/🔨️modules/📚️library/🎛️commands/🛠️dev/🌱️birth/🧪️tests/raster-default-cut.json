@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "wgpu",
+        "prototype"
+      ],
+      "default": true
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "wgpu",
+        "release"
+      ],
+      "default": false
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "wgpu",
+        "prototype",
+        "--fresh-lane"
+      ],
+      "default": false
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "wgpu",
+        "prototype",
+        "--source-cut"
+      ],
+      "default": false
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "wgpu",
+        "prototype",
+        "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "default": false
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "react",
+        "prototype"
+      ],
+      "default": false
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "generation3d",
+        "wgpu",
+        "prototype"
+      ],
+      "default": false
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "native",
+        "prototype"
+      ],
+      "default": false
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "wgpu",
+        "prototype",
+        "--unknown"
+      ],
+      "default": false
+    }
+  ]
+}

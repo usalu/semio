@@ -1,0 +1,11 @@
+# WGPU Download And Cancellation Audit
+
+The WGPU typed-page drive now passes pages through the existing per-instance typed-operation router before acknowledging them. Claimed lane 9 publishes its bounded source token before terminal; ordinary downloads wait for a matching completion. The instance handle uses its exact actor ID for segmented reads and paid mounted turns, including generation. The frame worker uses the shared claimed sink protocol. The direct reservation service uses its self-issued original-turn driver and owner/operation/offset checks.
+
+Independent Ajv and Bun action fixtures and WGPU custody fixtures pass (20261213T220105094Z-98084-dh3lcn); the broader WGPU turn/drain and claimed sink tests passed 31 cases (20261213T215800440Z-95834-kcq1l7). Bun parsed both new entry surfaces (20261213T215903693Z-96642-2fw7d7). These are not a mounted native/browser acceptance or TypeScript typecheck.
+
+The separately attempted WGPU host cancellation test cannot load because its producer cohort is absent (20261213T215855559Z-96563-8inhwz). Its authored test requires `wgpuCancellationAdmissions`, exact operation/generation/sequence/attempt admission and bounded pre-load cancellation, terminal tracking, bridge registration and archive progress, and filtering of lane 17 acknowledgement until admission. The current WGPU owner, bridge and drive do not provide this cohort. The held 3f08 source and 61 private custody archives inspected lack the missing owner. A one-symbol stub would silently acknowledge cancellation without authority and cannot be accepted as restoration. A matching authored source cohort or complete schema-first implementation and end-to-end proofs are required.
+
+The DIN18599 editor check originally used a direct Cargo tool entry and was refused by current compiler ingress; it has been resubmitted through the prescribed enforcing `repo cargo` launcher.
+
+DIN18599 editor `repo cargo --store=shared --configuration=prototype --parallelism=1 --offload=never -- check --manifest-path ... -p semio-s-artifact-norm-din18599-editor` passed (20261213T220326133Z-99445-cncwmi), including the restored common remedy conversion. Final WGPU custody plus actual turn drivers passed 32 tests (20261213T220414828Z-632-3si2vn); the foreign receiver is refused before acknowledgement even on retry.

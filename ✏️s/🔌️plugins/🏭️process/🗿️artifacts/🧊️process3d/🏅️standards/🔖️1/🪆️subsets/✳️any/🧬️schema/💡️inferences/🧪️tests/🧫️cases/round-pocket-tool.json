@@ -1,0 +1,8 @@
+{
+  "stockSize": 1.0,
+  "diameter": 0.6,
+  "depth": 0.2,
+  "position": [0.0, 0.0, 0.0],
+  "removedVolume": 0.05654866776461628,
+  "volumeTolerance": 0.0005
+}

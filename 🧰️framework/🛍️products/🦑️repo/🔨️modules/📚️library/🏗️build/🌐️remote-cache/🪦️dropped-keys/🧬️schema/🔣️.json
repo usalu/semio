@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Miss": {
+      "const": {
+        "header": "x-semio-cache-miss",
+        "reasons": [
+          "new",
+          "evicted",
+          "stale"
+        ],
+        "text": {
+          "new": {"en": "No cache entry has been seen for the key", "de": "Für diesen Schlüssel ist kein Cache-Eintrag bekannt"},
+          "evicted": {"en": "Retention removed the cache entry", "de": "Die Aufbewahrung hat den Cache-Eintrag entfernt"},
+          "stale": {"en": "The cached result references missing content", "de": "Das Cache-Ergebnis verweist auf fehlende Inhalte"}
+        }
+      }
+    }
+  }
+}

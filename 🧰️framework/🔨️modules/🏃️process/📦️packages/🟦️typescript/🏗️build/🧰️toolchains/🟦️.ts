@@ -37,6 +37,7 @@ export {
   dotnetDirectoryBuildPropsV1,
   nativeToolSpecV1,
   nativeDistributionV1,
+  nativeToolSupportsHostV1,
   nativeToolUrlV1,
   nativeToolDirectoryV1,
   nativeToolBinaryDirectoryV1,

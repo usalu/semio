@@ -1,0 +1,68 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔧️capability-recipes/🧩️law/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔧️capability-recipes/🧩️law/🦀️.rs	
+@@ -88,7 +88,8 @@
+             for capability in &machine.capabilities {
+                 let name = format!("{catalog_id} | {} | {}", machine.id, capability.id);
+                 let [width, depth, height] = stock_satisfying_rules(capability);
+-                let stock = Stock { solid: WorkingSolid::Box { width, depth, height }, ..Stock::default() };
++                let material = matches!(&capability.recipe, MeasureRecipe::WetCure { .. }).then_some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete);
++                let stock = Stock { material, solid: WorkingSolid::Box { width, depth, height }, ..Stock::default() };
+                 let context = validation_context_for_stock(&stock).expect("box stock extent");
+                 let mut outcomes = parameter_range_outcomes(capability);
+                 outcomes.extend(evaluate_capability(capability, &context));
+@@ -98,19 +99,20 @@
+                 }
+                 let measure = measure_for_capability(capability, Some([0.0, 0.0, height / 2.0]));
+                 let additive = matches!(measure, ProcessMeasure::Attach { .. });
++                let curing = matches!(measure, ProcessMeasure::WetCure { .. });
+                 let scene = ProcessWorkingScene { stock, steps: vec![ProcessStep { id: "step".into(), label: "Step".into(), input: "stock".into(), enabled: true, origin: None, measure }] };
+                 let (before, after, mesh) = (processed_volume(&scene, Some(0)), processed_volume(&scene, Some(1)), processed_mesh(&scene, None));
+                 let (Ok(before), Ok(after), Ok(Some(_))) = (&before, &after, &mesh) else {
+                     failures.push(format!("{name}: preview failed: before {before:?}, after {after:?}, mesh {:?}", mesh.map(|mesh| mesh.is_some())));
+-                    table.push(format!("| {catalog_id} | {} | {} | {} | FAIL preview | |", machine.id, capability.id, if additive { "increase" } else { "decrease" }));
++                    table.push(format!("| {catalog_id} | {} | {} | {} | FAIL preview | |", machine.id, capability.id, if curing { "unchanged" } else if additive { "increase" } else { "decrease" }));
+                     continue;
+                 };
+                 let delta = after - before;
+-                let correct = if additive { delta > before * 1e-9 } else { delta < -before * 1e-9 };
++                let correct = if curing { delta.abs() <= before * 1e-9 } else if additive { delta > before * 1e-9 } else { delta < -before * 1e-9 };
+                 if !correct {
+-                    failures.push(format!("{name}: expected {}, volume {before} -> {after}", if additive { "increase" } else { "decrease" }));
++                    failures.push(format!("{name}: expected {}, volume {before} -> {after}", if curing { "unchanged" } else if additive { "increase" } else { "decrease" }));
+                 }
+-                table.push(format!("| {catalog_id} | {} | {} | {} | {} stock {width}x{depth}x{height}, {before:.6e} -> {after:.6e}, delta {delta:.3e} | |", machine.id, capability.id, if additive { "increase" } else { "decrease" }, if correct { "ok" } else { "FAIL" }));
++                table.push(format!("| {catalog_id} | {} | {} | {} | {} stock {width}x{depth}x{height}, {before:.6e} -> {after:.6e}, delta {delta:.3e} | |", machine.id, capability.id, if curing { "unchanged" } else if additive { "increase" } else { "decrease" }, if correct { "ok" } else { "FAIL" }));
+             }
+         }
+     }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛠️workshop/🧪️tests/🔬️unit/🧩️contributions/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛠️workshop/🧪️tests/🔬️unit/🧩️contributions/🦀️.rs	
+@@ -204,6 +204,8 @@
+     let (pack, extensions) = shipped_extension_inputs();
+     let mut app = context::unseeded_app_with_registry();
+     context::install_contributions(&mut app, pack);
++    settled_action(&mut app, "setStock", Some(&DslValue::object([("kind".into(), DslValue::String("box".into())), ("material".into(), DslValue::String("concrete".into()))])));
++    assert_eq!(app.snapshot().expect("concrete stock").stock_payload.material, Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete));
+     let stock_id = app.snapshot().expect("document").stock_id.clone();
+     let patch = |app: &mut context::Process3dApp, target: &str, field: &str, value: f64| {
+         let args = DslValue::object([("target".into(), DslValue::String(target.into())), ("field".into(), DslValue::String(field.into())), ("value".into(), DslValue::float(value))]);
+@@ -245,7 +247,7 @@
+                 let removal = DslValue::object([("id".into(), DslValue::String(full.steps[before_steps].id.clone()))]);
+                 settled_action(&mut app, "removeStep", Some(&removal));
+                 let (expected, before, after) = match (processed_volume(&scene, Some(0)), processed_volume(&scene, Some(1)), processed_mesh(&scene, None)) {
+-                    (Ok(before), Ok(after), Ok(Some(_))) => (if matches!(scene.steps[0].measure, ProcessMeasure::Attach { .. }) { "increase" } else { "decrease" }, before, after),
++                    (Ok(before), Ok(after), Ok(Some(_))) => (if matches!(scene.steps[0].measure, ProcessMeasure::WetCure { .. }) { "unchanged" } else if matches!(scene.steps[0].measure, ProcessMeasure::Attach { .. }) { "increase" } else { "decrease" }, before, after),
+                     (before, after, mesh) => {
+                         failures.push(format!("{name}: preview failed: before {before:?}, after {after:?}, mesh {:?}", mesh.map(|mesh| mesh.is_some())));
+                         table.push(format!("| {catalog_id} | {} | {} | preview | FAIL preview {before:?} {after:?} | |", machine.id, capability.id));
+@@ -253,7 +255,7 @@
+                     }
+                 };
+                 let delta = after - before;
+-                let correct = if expected == "increase" { delta > before * 1e-9 } else { delta < -before * 1e-9 };
++                let correct = if expected == "unchanged" { delta.abs() <= before * 1e-9 } else if expected == "increase" { delta > before * 1e-9 } else { delta < -before * 1e-9 };
+                 if !correct {
+                     failures.push(format!("{name}: expected {expected}, volume {before} -> {after}"));
+                 }

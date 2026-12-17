@@ -1,0 +1,7 @@
+{
+  "capacity": 64,
+  "denied": "preserve",
+  "paid": "retire-once",
+  "elementBytes": 1,
+  "releasedBytes": 64
+}

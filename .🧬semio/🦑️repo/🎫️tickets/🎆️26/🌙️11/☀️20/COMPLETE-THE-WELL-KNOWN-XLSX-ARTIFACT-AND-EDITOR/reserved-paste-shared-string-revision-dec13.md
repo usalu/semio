@@ -1,0 +1,19 @@
+# Reserved Paste Shared-String Revision
+
+Occupied cell revision now uses the same canonical stream for the cell address and any referenced shared-string entry. The staged inference first hashes the fixed physical cell path, uses the canonical namespace-aware cell-type cursor to discover a reference, then pays for workbook and shared-string relationship lookup. The table cursor supplies the exact selected XML entry for retained subtree hashing. If the table or referenced entry is missing, the cell-only hash remains the canonical result. Lookup scratch is owned within the future and returned against release grants before transfer.
+
+The occupied address adapter now checks the reserved Store read at capture and keeps the original strong snapshot owner across the future. The temporary borrowed read can end before the future is polled. The completed private hash receipt is still checked against the exact route, original job and worksheet when projecting the typed address or reclaiming its buffers. The resident caller must revalidate the original request each turn before forwarding the paid mailbox grant. The address consumer receives an announced, separately paid final transfer.
+
+## Verified
+
+- `20261213T045936087Z-3305-dqkrf4` passed two direct Rust fixture tests using the actual revision mailbox and exact staged adapter. They exercised numeric cells, shared-string lookup of distinct entries, absent entries, one-unit grants, scratch release after successful lookup, canceled scratch and canceled final transfer. XML selection and hashing backends were modeled for these fixture tests.
+- `20261213T045800294Z-2410-ti6hth` passed four direct address and proof tests. One specifically constructs the future with a temporary original read and drops that read before polling. The fixture also exercises a Unicode namespace, foreign routes and paid field projection and reclaim. The canonical hash producer and physical effect scheduler are modeled there.
+- Five production inference files were applied only to the existing isolated FE overlay. Their exact original bytes are preserved, and all candidate and preimage digests are recorded in `🗑️generated/paste-shared-revision/overlay-sources.json`. The registered `worksheet_cursor_laws` test `retained_occupied_revision_matches_canonical_shared_and_plain_cells` uses real XLSX model construction and compares retained address hashes against canonical inference for numeric and shared-string cells. It also checks that changing shared text changes the revision, that cancellation prevents final transfer and that capacity receipts balance. The overlay syntax and hashes were verified. The managed test still needs to run. The latest capacity check showed 2.08 GiB free under hard reclaim, below the previous 8 GiB admission floor.
+
+## Integration still open
+
+The reserved paste driver needs to use the exact captured target and pay and validate each mailbox step. Then it must emit the canonical mutation and recalculate dependent formulas in a private post-edit view before a single atomic Store publication. Shared-string lookup currently starts with a bounded workbook and table selection per occupied source cell. A large arbitrary paste needs shared selection reuse or a sparse batch entry inventory to avoid repeated scans, especially for high indices.
+
+The current mounted synchronous suite already covers occupied shared-string replacement and dependent COUNTIF recalculation with Calamine, save and durable undo and redo. The reserved mounted regression should suspend admitted paste, publish a competing revision, and confirm the original paste is refused before rerunning against the new revision. Testing stale typed set-cell alone cannot prove stale reserved paste refusal.
+
+No work in this checkpoint was applied to the live shared product tree. The goal remains active.

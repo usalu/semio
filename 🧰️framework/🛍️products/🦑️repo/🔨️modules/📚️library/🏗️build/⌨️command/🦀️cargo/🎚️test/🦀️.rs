@@ -47,6 +47,15 @@ fn step_code(root_cwd: &Path, step: &policy::Step, selectors: &[String], metadat
         if step.capture {
             let captured = metadata.join("binaries-metadata.json");
             policy::os::redirect_stdout(&captured, || crate::repo_cli::tools::try_light_exec(&words)).unwrap_or_else(|error| { eprintln!("{error}"); None })
+        } else if step.phase == "assert" {
+            let mut results: Vec<String> = Vec::new();
+            let code = policy::os::tee_stdout(|| crate::repo_cli::tools::try_light_exec(&words), &mut |line| { if line.starts_with("test result: ") { results.push(line.trim_end().to_owned()); } })
+                .unwrap_or_else(|error| { eprintln!("{error}"); None });
+            let lines: Vec<&str> = results.iter().map(String::as_str).collect();
+            if code == Some(0) && policy::zero_tests::zero(&lines) {
+                eprintln!("{}", policy::refuse("zeroTests", &[("args", step.args.join(" ")), ("binaries", policy::zero_tests::totals(&lines).0.to_string())]));
+                Some(1)
+            } else { code }
         } else { crate::repo_cli::tools::try_light_exec(&words) }
     });
     if expired {

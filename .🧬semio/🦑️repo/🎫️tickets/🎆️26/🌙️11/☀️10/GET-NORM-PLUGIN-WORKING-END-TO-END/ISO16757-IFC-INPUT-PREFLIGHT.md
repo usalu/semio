@@ -1,0 +1,19 @@
+# ISO 16757 IFC Input Preflight
+
+Added `IfcCataloguePreflight` in the IFC admission module. It scans the context strings and the five indexed row collections without allocation, at most one row per paid original-Source turn. Each row enforces the IFC identifier/text UTF-8 limits and a caller-selected cumulative byte budget. The cursor binds the original Source, snapshot address, generation, revision and input limit; a denied turn preserves state, and a changed authority, changed budget or cancellation refuses without advancing it. `prepare_job` now requires a ready preflight for that exact original source before taking the captured snapshot.
+
+The shared JSON vectors cover empty, Unicode, exact-budget, field-limit and cumulative-budget cases. Their Bun/Ajv and TextEncoder oracle passed five cases and eleven assertions. Native test source covers denied funding, incomplete token, budget boundary, changed budget, stale revision, foreign Source and cancellation after progress. `repo limits` reported no near or over limits. Native execution was not started because the parent already owns the managed ISO build; the latest earlier retry stopped on an unrelated missing framework method, subsequently repaired by the parent.
+
+This is a funded admission phase only. The existing IFC index still allocates BTreeMap entries and the Part21 projection allocates outside the original allocation effect; the catalogue producer is not mounted or safe for full export yet. The preflight does not certify projection allocation or every later nested property value, and it does not assert product-catalogue IFC conformance.
+
+## Projection funding follow-up
+
+The current `IfcCatalogueIndex::advance` clones identifiers into five `BTreeMap`s, and each map insertion can allocate without the original allocation effect. Projection then allocates `Part21Builder` instances and value trees, `groups` and property `BTreeMap`/`BTreeSet` entries, and reference vectors. The index passes its definition map into the property projector and consumes the other maps in deterministic key order, so replacing an isolated call with a paid work counter does not fund or preserve the resulting owned allocations.
+
+A complete funded projection needs a source-bound resumable ordered index with explicit effect-funded storage, followed by a Part 21 builder and property cursor that reserve and record every retained allocation through that same original effect. Each error must retain partial ownership for controlled retirement. Until those seams are implemented and exercised, the preflight is admission only, and the existing `IfcExportJob::advance` must not be mounted as funded work.
+
+## Nested projected inputs
+
+The original-source preflight now inspects each product static property definition ID one at a time, and pays for each product-boundary transition even when it has no properties. It also accounts for the preferred class and product labels that projection emits. Each turn retains the existing cancellation, original source, revision and grant checks; a denied turn does not advance, and a repeated Ready does not count the bytes again. The native tests cover a nested 1,022-byte ID, denied/retried nested turn, cancellation before nested work, and repeat Ready; those native tests remain unrun while the shared compiler is active.
+
+The language-neutral UTF-8 budget fixture now includes exact 1,020-byte and over-limit 1,022-byte property identifiers. The independent Bun/Ajv and TextEncoder witness passed 15 assertions (`20261213T185119726Z-14296-vc9cu5`). Shared values and property descriptions are conditionally projected through membership, override and unit resolution, so this slice does not reject all such values prematurely. The preflight remains a bounded input admission phase: projection allocations and actual end-to-end catalogue download remain unfinished. This work postdates the held Play source cut.

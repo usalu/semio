@@ -6,7 +6,9 @@
       "gc",
       "--reclaim=1"
     ],
-    "marker": "1"
+    "marker": "1",
+    "hostPartition": "/selected-backing",
+    "backing": "/selected-backing"
   },
   {
     "scope": "image",
@@ -15,7 +17,9 @@
       "gc",
       "--area=dependencies"
     ],
-    "marker": "1"
+    "marker": "1",
+    "hostPartition": "/selected-backing",
+    "backing": null
   },
   {
     "scope": "grow",
@@ -23,6 +27,8 @@
       "run",
       "repo-cache-reset:cache-regrow-rust"
     ],
-    "marker": null
+    "marker": null,
+    "hostPartition": "/selected-backing",
+    "backing": null
   }
 ]

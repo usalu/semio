@@ -14,6 +14,17 @@
     {"argv":["cache","status","--tasks","--tool=semio","--json=true"],"native":false},
     {"argv":["cache","status","--tasks","--tool=semio","--tool=nx"],"native":false},
     {"argv":["cache","status","--tasks","--tool=semio","--help"],"native":false},
-    {"argv":["cache","status","--tasks","--tool=semio","--", "--json"],"native":false}
+    {"argv":["cache","status","--tasks","--tool=semio","--", "--json"],"native":false},
+    {"argv":["cache","status","--tasks","--tool=semio","--json","--task=sample:check","--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"native":true},
+    {"argv":["cache","status","--tasks","--tool=semio","--json","--task","sample:check","--action-key","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"native":true},
+    {"argv":["cache","status","--tasks","--tool=semio","--task=sample:check","--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"native":false},
+    {"argv":["cache","status","--tasks","--tool=semio","--json","--task=sample:check"],"native":false},
+    {"argv":["cache","status","--tasks","--tool=semio","--json","--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"native":false},
+    {"argv":["cache","status","--tasks","--tool=semio","--json","--task=sample:check","--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","--task=sample:check"],"native":false},
+    {"argv":["cache","status","--tasks","--tool=semio","--json","--task=sample:check","--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"native":false},
+    {"argv":["cache","status","--tasks","--tool=semio","--json","--task=sample:check","--action-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"],"native":false},
+    {"argv":["cache","status","--tasks","--tool=semio","--json","--task=sample:check","--action-key=../invalid"],"native":false},
+    {"argv":["cache","status","--tasks","--tool=semio","--json","--task=","--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"native":false},
+    {"argv":["cache","status","--tasks","--tool=semio","--json","--task=bad\nname","--action-key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"native":false}
   ]
 }

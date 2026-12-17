@@ -1,0 +1,73 @@
+[
+  {
+    "name": "GIS plug-in",
+    "package": "gis-component",
+    "kind": "plugin",
+    "crateTypes": [
+      "cdylib"
+    ],
+    "target": "component",
+    "eligible": true
+  },
+  {
+    "name": "extension",
+    "package": "gis-component",
+    "kind": "extension",
+    "crateTypes": [
+      "cdylib"
+    ],
+    "target": "component",
+    "eligible": true
+  },
+  {
+    "name": "regular Rust package",
+    "package": "gis-component",
+    "kind": "library",
+    "crateTypes": [
+      "cdylib"
+    ],
+    "target": "component",
+    "eligible": false
+  },
+  {
+    "name": "Rust dylib",
+    "package": "gis-component",
+    "kind": "plugin",
+    "crateTypes": [
+      "dylib"
+    ],
+    "target": "component",
+    "eligible": false
+  },
+  {
+    "name": "multiple crate forms",
+    "package": "gis-component",
+    "kind": "plugin",
+    "crateTypes": [
+      "cdylib",
+      "rlib"
+    ],
+    "target": "component",
+    "eligible": false
+  },
+  {
+    "name": "wrong registry owner",
+    "package": "other",
+    "kind": "plugin",
+    "crateTypes": [
+      "cdylib"
+    ],
+    "target": "component",
+    "eligible": false
+  },
+  {
+    "name": "undeclared target",
+    "package": "gis-component",
+    "kind": "plugin",
+    "crateTypes": [
+      "cdylib"
+    ],
+    "target": "other",
+    "eligible": false
+  }
+]

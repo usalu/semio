@@ -64,6 +64,8 @@ const workspace = (): string => {
   writeFileSync(join(root, "package.json"), JSON.stringify({ workspaces: ["a"] }));
   writeFileSync(join(root, "a", "package.json"), "{}");
   writeFileSync(join(root, "bun.lock"), "lock");
+  mkdirSync(join(root, "🧰️framework", "🛍️products", "🦑️repo", "🔨️modules", "🚀️launcher", "🗂️registry"), { recursive: true });
+  writeFileSync(join(root, "🧰️framework", "🛍️products", "🦑️repo", "🔨️modules", "🚀️launcher", "🗂️registry", "🔣️.json"), JSON.stringify({ implementation: { entries: { build: { script: "door.ts", prefix: ["repo"] } } } }));
   writeFileSync(join(root, ".cache", "b", "d", "m", "generation", "s.x.receipt.json"), "{}");
   return root;
 };

@@ -1,0 +1,5 @@
+# Fleet installer custody check
+
+Read-only search of `.cache/f/lost`, `/Users/ueli/.lv/o/3f08/s/source-bf30dda1`, and gzip archives under `/Users/ueli/.cache/semio-norms-custody` found no newer installer or installer test implementation to restore. At the time of inspection, live installer SHA-256 `ac1db3a009b04b9144acbe2256be77e6737dbdf574f45b2f868341f6f5954df2` and test SHA-256 `1ee206d93c287d4ee67c1af4b88b04204d0101f49c814c03c5a79957206653e1` both matched the held producer source and `g1-m08-working-tree-20261213T175608Z.tar.gz`. No matching installer path occurred under lost preimages. The test file subsequently changed concurrently and these hashes describe the observed pre-change state only.
+
+The existing `claim-vectors.json`, `claim-wait.json`, `claim-replies.json` and their schemas are separate evidence assets. Their presence does not establish a preserved newer implementation. The observed original test includes the `stored-unrestorable` case, but no reference to `claim-vectors.json`. No installer or test changes were made in this audit.

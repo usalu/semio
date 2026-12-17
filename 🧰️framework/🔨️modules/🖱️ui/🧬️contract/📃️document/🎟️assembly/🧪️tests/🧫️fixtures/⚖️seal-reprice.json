@@ -1,0 +1,8 @@
+{
+  "minimumItemDelta": -1,
+  "minimumByteDelta": -1,
+  "surfaceItemDelta": 1,
+  "surfaceByteDelta": 1,
+  "aggregateByteDelta": 1,
+  "expected": ["quote-items", "quote-bytes", "invalid-items", "invalid-bytes", "aggregate-bytes"]
+}

@@ -1,0 +1,124 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
+@@ -4,7 +4,6 @@
+  * @see https://man.openbsd.org/sshd#SSH_KNOWN_HOSTS_FILE_FORMAT
+  */
+ import {spawn,spawnSync} from "node:child_process";
+-import {detachDiskImageV1,listDiskImagesV1} from "./🛡️detach/🟨️.mjs";
+ import {createHash,randomBytes} from "node:crypto";
+ import {appendFileSync,closeSync,constants as fsConstants,existsSync,fstatSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,renameSync,rmSync,rmdirSync,statSync,writeFileSync,chmodSync,ftruncateSync,writeSync} from "node:fs";
+ import {homedir,loadavg,networkInterfaces,uptime,userInfo} from "node:os";
+@@ -48,7 +47,7 @@
+  const [verb,...args]=words,rule=Object.hasOwn(policy.verbs,verb)?policy.verbs[verb]:undefined;
+  if(rule===undefined)return {ok:false,verb:null,reason:"verb-unknown"};
+  if(!rule.enabled)return {ok:false,verb,reason:"verb-refused"};
+- const fits=rule.arguments==="none"?args.length===0:rule.arguments==="pids"?args.length>=1&&args.length<=64&&args.every(arg=>/^[1-9][0-9]{0,9}$/u.test(arg)):rule.arguments==="digest"?args.length===1&&/^[0-9a-f]{64}$/u.test(args[0]):rule.arguments==="cancel-word"?args.length===0||args.length===1&&args[0]===policy.rebaseline.cancelWord:true;
++ const fits=rule.arguments==="none"?args.length===0:rule.arguments==="pids"?args.length>=1&&args.length<=64&&args.every(arg=>/^[1-9][0-9]{0,9}$/u.test(arg)):rule.arguments==="digest"?args.length===1&&/^[0-9a-f]{64}$/u.test(args[0]):true;
+  return fits?{ok:true,verb,args}:{ok:false,verb,reason:"argument-invalid"};
+ }
+ 
+@@ -382,39 +381,6 @@
+  return Number.isInteger(lock?.pid)?lock.pid:null;
+ };
+ 
+-/** 🗄️ What a rebaseline kept of this worktree under `.cache/f/lost/<hlc>/...` (`Policy.lost`): rounds, files, bytes and the first `samples` paths with their size, walked breadth first and bounded by `maximumEntries`; `null` without the directory.
+- * @see ./🧬️schema/🔣️.json `DaemonFacts.lost` */
+-export function meshLostFactsV1(worktree,policy=meshPolicyV1.lost){
+- if(typeof worktree!=="string")return null;
+- const root=join(worktree,...policy.directory.split("/"));let rounds;
+- try{rounds=readdirSync(root,{withFileTypes:true}).filter(entry=>entry.isDirectory());}catch{return null;}
+- const sample=[];let files=0,bytes=0,seen=0,truncated=false;
+- const queue=rounds.map(entry=>[join(root,entry.name),entry.name]);
+- while(queue.length>0&&!truncated){
+-  const [directory,relative]=queue.shift();let entries;
+-  try{entries=readdirSync(directory,{withFileTypes:true});}catch{continue;}
+-  for(const entry of entries){
+-   if(++seen>policy.maximumEntries){truncated=true;break;}
+-   const path=join(directory,entry.name),shown=`${relative}/${entry.name}`;
+-   if(entry.isDirectory()){queue.push([path,shown]);continue;}
+-   let size=0;try{size=lstatSync(path).size;}catch{}
+-   files++;bytes+=size;if(sample.length<policy.samples)sample.push({path:shown.slice(0,240),bytes:size});
+-  }
+- }
+- return {rounds:rounds.length,files,bytes,truncated,sample};
+-}
+-
+-/** 🔌️ Turns the replica of this worktree on again (`sync-on`): removes the pause switch `.cache/f/sync.json` (`Policy.sync`), which the running daemon notices on its next pass; answers whether it was paused.
+- * @see ../../🟦️.ts `setSyncEnabledV1` */
+-export function meshSyncOnV1(platform=meshPlatformV1()){
+- const worktree=entryManifest(platform)?.worktree;
+- if(typeof worktree!=="string")throw Error("no worktree / kein Arbeitsbaum");
+- const file=join(worktree,...meshPolicyV1.sync.file.split("/")),switchFile=readJson(file);
+- if(switchFile===undefined)return {was:"on"};
+- rmSync(file,{force:true});
+- return {was:switchFile.enabled===false?"off":"on"};
+-}
+-
+ /** 🩻️ What the files of the worktree (`.cache/f`) say about the daemon child while it hangs or loads, structured and without any log text (`DaemonFacts` of the schema): the beat of the daemon (phase, activity, event-loop lag, turns, age), whether it declared itself ready, the single-instance lock (pid, alive), the age of the health and status records, the size and age of the state checkpoint and write-ahead log (a daemon that loads hundreds of megabytes is busy, not blocked), the markers of a resync (`rebaseline.json`, `resynced.json`). Every file is read locally and bounded; `null` while the machine has no worktree. */
+ export function meshDaemonFactsV1(worktree,nowMs=Date.now(),alive=pid=>{if(!Number.isInteger(pid)||pid<=0)return false;try{process.kill(pid,0);return true;}catch(error){return error?.code==="EPERM";}}){
+  if(typeof worktree!=="string")return null;
+@@ -430,8 +396,7 @@
+   checkpoint:file("state.ckp"),
+   journal:file("state.wal"),
+   resync:{rebaseline:file(join("boot","rebaseline.json"))!==null,resynced:file(join("boot","resynced.json"))!==null},
+-  sync:sync===undefined?null:{enabled:typeof sync.enabled==="boolean"?sync.enabled:null,ageMs:file("sync.json")?.ageMs??null},
+-  lost:meshLostFactsV1(worktree)
++  sync:sync===undefined?null:{enabled:typeof sync.enabled==="boolean"?sync.enabled:null,ageMs:file("sync.json")?.ageMs??null}
+  };
+ }
+ 
+@@ -527,27 +492,6 @@
+ }
+ 
+ const sleep=milliseconds=>new Promise(done=>{setTimeout(done,milliseconds);});
+-
+-/** 🧭️ The bytes of the rebaseline marker the replica reads (`markRebaselineAtV1`): `{version,sequence,atMs,by,reason}` as compact JSON.
+- * @see ./🧬️schema/🔣️.json `Policy.rebaseline`
+- * @see ../../🟦️.ts `markRebaselineAtV1` */
+-export const meshRebaselineMarkerV1=(atMs,policy=meshPolicyV1)=>JSON.stringify({version:1,sequence:0,atMs,by:policy.rebaseline.by,reason:policy.rebaseline.reason});
+-
+-/** 🔄️ Makes this worktree receive-only until it caught up with the mesh (`rebaseline`), or takes the marker away again while no catch-up finished (`rebaseline cancel`): the marker is written atomically, then the replica restarts so the daemon boots receive-only; files differing from the mesh head are kept under `.cache/f/lost/` by the replica. */
+-export function meshRebaselineV1(cancel,platform=meshPlatformV1(),nowMs=Date.now(),restart=meshRestartReplicaV1){
+- const worktree=entryManifest(platform)?.worktree;
+- if(typeof worktree!=="string")throw Error("no worktree / kein Arbeitsbaum");
+- const marker=join(worktree,...meshPolicyV1.rebaseline.file.split("/")),resynced=existsSync(join(worktree,...meshPolicyV1.rebaseline.resyncedFile.split("/"))),there=existsSync(marker);
+- if(cancel){
+-  if(!there)return {cancelled:false,reason:resynced?"lifted":"absent"};
+-  rmSync(marker,{force:true});
+-  return {cancelled:true,restarted:restart(platform)};
+- }
+- if(there)return {marked:true,already:true,restarted:restart(platform)};
+- mkdirSync(dirname(marker),{recursive:true});
+- const temp=`${marker}.${process.pid}.tmp`;writeFileSync(temp,meshRebaselineMarkerV1(nowMs));renameSync(temp,marker);
+- return {marked:true,already:false,restarted:restart(platform)};
+-}
+ 
+ /** ▶️ Resumes the named processes that are stopped and look like agents (`agentNames`, exact names); others are listed as refused. */
+ export function meshResumeV1(directory,pids,platform=meshPlatformV1(),policy=meshPolicyV1){
+@@ -740,7 +684,7 @@
+  mounted:mount=>{const ran=spawnSync("/sbin/mount",[],{encoding:"utf8",timeout:policy.mountsMilliseconds});return ran.status===0&&ran.stdout.split("\n").some(line=>line.includes(` on ${mount} (`));},
+  nested:mount=>{const ran=spawnSync("/sbin/mount",[],{encoding:"utf8",timeout:policy.mountsMilliseconds});return ran.status!==0?[]:ran.stdout.split("\n").map(line=>/ on (.+?) \(/u.exec(line)?.[1]).filter(path=>typeof path==="string"&&path.startsWith(`${mount}/`)).sort((left,right)=>right.length-left.length);},
+  open:mount=>{const ran=spawnSync("/usr/sbin/lsof",["-n","-P","-Fp","--",mount],{encoding:"utf8",timeout:policy.imageDetachMilliseconds});return ran.status===0?ran.stdout.split("\n").filter(line=>/^p\d+$/u.test(line)).map(line=>Number(line.slice(1))):ran.error===undefined?[]:[0];},
+- detach:(mount,image)=>{const run=(program,args)=>{const ran=spawnSync(program,args,{encoding:"utf8",timeout:policy.imageDetachMilliseconds});return{status:ran.status,stdout:String(ran.stdout??""),message:String(ran.stderr||ran.error?.message||"").trim().split("\n")[0]??""};},expected=image??listDiskImagesV1({run})?.find(row=>row.mounts.includes(mount))?.image;return expected!==undefined&&detachDiskImageV1({image:expected,mount,force:"never"},{run}).detached;}
++ detach:mount=>spawnSync("/usr/bin/hdiutil",["detach",mount],{encoding:"utf8",timeout:policy.imageDetachMilliseconds}).status===0
+ });
+ 
+ /** 🖼️ Retires the build images (`.cache/b/<partition>/fixed.dmg`, caches that are rebuilt or fetched again) of this worktree while the free space is below the reclaim trigger (`meshReclaimV1`: the floor plus `reclaimTriggerMarginBytes`) and until it is back at the reclaim target (the floor plus `reclaimTargetMarginBytes`): least recently written first; an image written within `imageQuietMilliseconds`, one a process has open files on, or one that refuses a plain (never forced) detach is kept; volumes mounted inside an image (`ports.nested`, deepest first) are detached the same way first, because a parent image never detaches while a child volume is mounted on it. Each image takes the image, its record and its empty mount directory; every step is appended in both languages to `<mesh>/collect.jsonl`, the loop ends between images when `ports.cancelled()` (default: `<mesh>/collect.cancel` newer than the run) or `ports.spent()` says so, and the rows (`images` of `CollectResult`) carry the size and the bytes each freed. */
+@@ -768,7 +712,7 @@
+    if(inner)continue;
+    const holders=ports.open(mount);
+    if(holders.length>0){say(row,"held","mesh.image-held",{name:row.name,size,holder:holders.some(pid=>pid>0)?`process ${holders.filter(pid=>pid>0).join(", ")}`:"an unreadable holder"});continue;}
+-   if(!ports.detach(mount,row.image)){say(row,"held","mesh.image-held",{name:row.name,size,holder:"the mounted volume (detach refused)"});continue;}
++   if(!ports.detach(mount)){say(row,"held","mesh.image-held",{name:row.name,size,holder:"the mounted volume (detach refused)"});continue;}
+   }
+   appendLine(log,{atMs:Date.now(),name:row.name,state:"removing",bytes:row.bytes,...meshNoticeV1("mesh.image-removing",{name:row.name,size,age:Math.floor(age/3_600_000),free:gib(free()===Infinity?0:free()),floor:gib(trigger)})});
+   try{rmSync(row.image,{force:true});rmSync(join(base,"image.json"),{force:true});try{rmdirSync(mount);}catch{}}catch(error){say(row,"failed","mesh.image-failed",{name:row.name,size,error:String(error?.code??error?.message??error)});continue;}
+@@ -888,7 +832,7 @@
+  const verdict=meshGateVerdictV1(command??""),atMs=Date.now(),log=join(directory,"gate.jsonl");
+  if(!verdict.ok){const notice=meshNoticeV1("gate.refused",{verb:verdict.verb??String(command??"").split(" ")[0].slice(0,40),peer,reason:meshNoticeV1(`reason.${verdict.reason}`)});appendLine(log,{atMs,peer,command:String(command??"").slice(0,200),ok:false,reason:verdict.reason});return {status:77,answer:{ok:false,reason:verdict.reason,notice}};}
+  try{
+-  const args=verdict.args,result=verdict.verb==="ping"?{atMs:Date.now()}:verdict.verb==="status"?meshGateStatusV1(directory,platform):verdict.verb==="stopped"?meshProcessCensusV1(directory,Date.now(),platform):verdict.verb==="resume"?meshResumeV1(directory,args,platform):verdict.verb==="restart-replica"?meshRestartReplicaV1(platform):verdict.verb==="rebaseline"?meshRebaselineV1(args.length===1,platform):verdict.verb==="sync-on"?meshSyncOnV1(platform):verdict.verb==="adopt"?await meshAdoptV1(args[0],process.stdin,platform):verdict.verb==="reap"?await meshReapV1(directory,platform):verdict.verb==="log"?meshLogV1(platform):verdict.verb==="collect"?meshCollectV1(directory,platform):undefined;
++  const args=verdict.args,result=verdict.verb==="ping"?{atMs:Date.now()}:verdict.verb==="status"?meshGateStatusV1(directory,platform):verdict.verb==="stopped"?meshProcessCensusV1(directory,Date.now(),platform):verdict.verb==="resume"?meshResumeV1(directory,args,platform):verdict.verb==="restart-replica"?meshRestartReplicaV1(platform):verdict.verb==="adopt"?await meshAdoptV1(args[0],process.stdin,platform):verdict.verb==="reap"?await meshReapV1(directory,platform):verdict.verb==="log"?meshLogV1(platform):verdict.verb==="collect"?meshCollectV1(directory,platform):undefined;
+   if(verdict.verb==="collect"&&result.reached===false&&result.freedBytes===0){
+    const gib=bytes=>bytes===null?"?":(bytes/1073741824).toFixed(1),blocked=result.blocked.slice(0,4).map(row=>`${row.name} ${gib(row.bytes)} GiB (${row.reason})`).join(", "),notice=meshNoticeV1("gate.failed",{verb:"collect",peer,error:`freed nothing, free ${gib(result.freeBeforeBytes)} of floor ${gib(result.floorBytes)} GiB${result.steps.some(step=>step.note==="timed out")?", timed out":""}; blocked by: ${blocked===""?"nothing named":blocked}`});
+    appendLine(log,{atMs,peer,verb:"collect",ok:false,error:notice.en});return {status:1,answer:{ok:false,verb:"collect",result,notice}};

@@ -5,6 +5,7 @@ import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,symlinkSync,write
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {bootstrapSeedArgumentsV1,registryAuthorityDigestV1} from "../../🟨️.mjs";
+import {launcherHandoffRefusedV1} from "../../../../💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import vectors from "../🔐️authority/🧪️tests/🔣️.json" with {type:"json"};
 
@@ -62,12 +63,21 @@ test("editing texts never breaks a built seed, editing the runtime pin or the en
    expect(run.stderr).toContain("Übergabe der Repo-Laufzeitregistratur verweigert");
   };
   accepted(real);
+  const verify=()=>spawnSync(binary,[marker(sha(readFileSync(file))),"--semio-seed-verify"],{cwd:root,env:{...process.env,SEMIO_WORKSPACE_ROOT:root},encoding:"utf8"});
+  const verified=verify();
+  expect(verified.status,verified.stderr).toBe(0);
+  expect(verified.stdout).toBe("");
+  expect(launcherHandoffRefusedV1(binary,root)).toBe(false);
+  expect(launcherHandoffRefusedV1(join(base,"absent"),root)).toBe(false);
   accepted(edit(registry=>{registry.messages.ready.en+=" (edited)";},2));
   accepted(edit(registry=>{registry.languages=[...registry.languages].reverse();}));
   accepted("\n"+real);
   const bun=Object.keys(JSON.parse(real).runtimes)[0];
   const pinned=edit(registry=>{registry.runtimes[bun].version="0.0.1";});
   refused(pinned,sha(pinned));
+  expect(verify().status).toBe(2);
+  expect(verify().stderr).toContain("Repository runtime registry handoff refused");
+  expect(launcherHandoffRefusedV1(binary,root)).toBe(true);
   const moved=edit(registry=>{registry.implementation.entries.build.script="elsewhere.ts";});
   refused(moved,sha(moved));
   const contract=edit(registry=>{registry.contract+=1;});

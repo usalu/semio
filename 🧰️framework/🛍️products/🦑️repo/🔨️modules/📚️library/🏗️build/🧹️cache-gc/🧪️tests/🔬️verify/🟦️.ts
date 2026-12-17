@@ -37,7 +37,7 @@ test("a cancelled verification says so and exits 130, and a host without the dee
 
 function fake(free:number[],log:string[],index?:GraphReclaimPortsV1["index"]):GraphReclaimPortsV1{
  let at=0;
- return{exclusive:async()=>({release:()=>{log.push("release");}}),open:async()=>({close:async()=>{log.push("close");}}),...(index?{index:async image=>{log.push("index");return index(image);}}:{}),free:async()=>free[Math.min(at++,free.length-1)]!,selected:async()=>{log.push("selected");},optional:async()=>{log.push("optional");}};
+ return{exclusive:async()=>({release:()=>{log.push("release");}}),open:async()=>({close:async()=>{log.push("close");}}),...(index?{index:async image=>{log.push("index");return index(image);}}:{}),free:async()=>free[Math.min(at++,free.length-1)]!,selected:async()=>{log.push("selected");},optional:async()=>{log.push("optional");return{consumed:true as const,acquired:false as const};}};
 }
 const target=ledger.areas.find(area=>area.id==="graph-inference")!.reclaim!.targetAvailableBytes;
 
@@ -47,5 +47,5 @@ test("the reclaim indexes first and reports it, even when there is nothing to re
  expect(log).toEqual(["index","release","close"]);
  const planned:string[]=[];expect(await reclaimGraphOptionalV1("/w",ledger,true,"de",fake([GIB],planned,async()=>work))).toBe("Das Graph-Image hat 1.00 GiB frei bei einem Ziel von 2.00 GiB; würde optionale Caches zurückgewinnen");expect(planned).not.toContain("index");
  const quiet:string[]=[];expect(await reclaimGraphOptionalV1("/w",ledger,false,"en",fake([target+1],quiet,async()=>({groups:3,indexed:0,busy:0,refused:0,compacted:0,cancelled:false})))).toBe("The graph image has 2.00 GiB free, at least the target of 2.00 GiB; nothing to reclaim");
- const cancelled:string[]=[];expect(await reclaimGraphOptionalV1("/w",ledger,false,"en",fake([GIB],cancelled,async()=>({...work,cancelled:true})))).toBe("Indexed 12 optional graph leaves in 3 groups (1 groups busy, 2 leaves refused, 1 indexes compacted)\nCache collection cancelled");expect(cancelled).toEqual(["selected","optional","index","release","close"]);
+ const cancelled:string[]=[];expect(await reclaimGraphOptionalV1("/w",ledger,false,"en",fake([GIB],cancelled,async()=>({...work,cancelled:true})))).toBe("Indexed 12 optional graph leaves in 3 groups (1 groups busy, 2 leaves refused, 1 indexes compacted)\nCache collection cancelled");expect(cancelled).toEqual(["selected","index","release","close"]);
 });

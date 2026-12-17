@@ -3,6 +3,7 @@ import {existsSync, readFileSync} from "node:fs";
 import {delimiter, dirname, join} from "node:path";
 import {validateJsonSchemaSubset} from "../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {resolveLanguageV1} from "../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+import {machinePathV1} from "../🏠️machine-state/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type: "json"};
 import document from "./🔣️.json" with {type: "json"};
 
@@ -15,13 +16,13 @@ export type ToolchainHostV1 = (typeof document.hosts)[number];
 /** 🧰️ The toolchain classes keyed by identity. */
 export type ToolchainKindV1 = "python" | "dotnet" | "cmake" | "go";
 /** 🔨️ The pinned archive tools provisioned below the tools partition. */
-export type NativeToolV1 = "cmake" | "ninja" | "go" | "uv" | CargoToolV1;
+export type NativeToolV1 = "cmake" | "ninja" | "go" | "uv" | "openssh" | CargoToolV1;
 /** 🦀️ Cargo archive tool names are owned by the closed pin document. */
 export type CargoToolV1 = keyof typeof document.cargo;
 /** 🧲️ The pinned Cargo tools in their authored provisioning order. */
 export const CARGO_TOOL_IDS_V1: readonly CargoToolV1[] = Object.freeze(Object.keys(document.cargo) as CargoToolV1[]);
 /** 🧲️ Every pinned archive tool, in the order the repository provisions them. */
-export const NATIVE_TOOL_IDS_V1: readonly NativeToolV1[] = Object.freeze(["go", "uv", "cmake", "ninja", ...CARGO_TOOL_IDS_V1] as const);
+export const NATIVE_TOOL_IDS_V1: readonly NativeToolV1[] = Object.freeze(["go", "uv", "cmake", "ninja", "openssh", ...CARGO_TOOL_IDS_V1] as const);
 /** 📦️ One pinned archive of one tool for one host. */
 export type NativeDistributionV1 = (typeof document.cmake.cmake.distributions)[number];
 /** 🐍️ One uv project of the policy. */
@@ -76,7 +77,10 @@ export function toolchainMessageV1(key: keyof typeof document.messages.texts, va
 
 /** 🏠️ The dependencies and tools partition roots of one checkout. */
 export function toolchainRootsV1(workspace: string): ToolchainRootsV1 {
-  return Object.freeze({dependencies: join(workspace, ...document.roots.dependencies.split("/")), tools: join(workspace, ...document.roots.tools.split("/"))});
+  return Object.freeze({
+    dependencies: machinePathV1(workspace, ...document.roots.dependencies.split("/")),
+    tools: machinePathV1(workspace, ...document.roots.tools.split("/")),
+  });
 }
 
 /** 🎯️ The CPython series a named managed interpreter of the pin file is set to, so every registry reads the one pin. */
@@ -240,7 +244,12 @@ export function dotnetDirectoryBuildPropsV1(): string {
 
 /** 📕️ The pinned release of one tool: version, release address, version arguments and archives. */
 export function nativeToolSpecV1(tool: NativeToolV1): typeof document.cmake.cmake {
-  return tool === "go" ? document.go.tool : tool === "uv" ? document.python.tool : tool === "cargo-nextest" || tool === "cargo-llvm-cov" ? document.cargo[tool] : document.cmake[tool];
+  return tool === "go" ? document.go.tool : tool === "uv" ? document.python.tool : tool === "openssh" ? document.openssh : tool === "cargo-nextest" || tool === "cargo-llvm-cov" ? document.cargo[tool] : document.cmake[tool];
+}
+
+/** 🖥️ Whether the pins carry an archive of one tool for one host: every tool has one for every host except `openssh`, which exists for the Windows hosts only (everywhere else the system `sshd` is the only one). */
+export function nativeToolSupportsHostV1(tool: NativeToolV1, host: ToolchainHostV1): boolean {
+  return nativeToolSpecV1(tool).distributions.some(candidate => candidate.host === host);
 }
 
 /** 💻️ Selects the pinned archive of one tool for one host. */

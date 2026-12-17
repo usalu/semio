@@ -120,6 +120,10 @@
         }
       }
     },
+    "x-semio-keyed-by": {
+      "type": "string",
+      "minLength": 1
+    },
     "x-semio-link": {
       "type": "string"
     },

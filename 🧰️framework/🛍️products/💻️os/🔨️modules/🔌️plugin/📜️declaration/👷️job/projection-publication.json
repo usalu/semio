@@ -1,0 +1,11 @@
+{
+  "cases": [
+    { "name": "current-funded", "operation": 17, "session": "owner", "receipt": "owner", "frontier": "current", "funded": true, "called": true, "inputRetained": false },
+    { "name": "unfunded", "operation": 17, "session": "owner", "receipt": "owner", "frontier": "current", "funded": false, "called": false, "inputRetained": true },
+    { "name": "foreign-operation", "operation": 18, "session": "owner", "receipt": "owner", "frontier": "current", "funded": true, "called": false, "inputRetained": true },
+    { "name": "foreign-session", "operation": 17, "session": "other", "receipt": "owner", "frontier": "current", "funded": true, "called": false, "inputRetained": true },
+    { "name": "foreign-receipt", "operation": 17, "session": "owner", "receipt": "other", "frontier": "current", "funded": true, "called": false, "inputRetained": true },
+    { "name": "edited", "operation": 17, "session": "owner", "receipt": "owner", "frontier": "edited", "funded": true, "called": false, "inputRetained": true },
+    { "name": "undo-aba", "operation": 17, "session": "owner", "receipt": "owner", "frontier": "undo-aba", "funded": true, "called": false, "inputRetained": true }
+  ]
+}

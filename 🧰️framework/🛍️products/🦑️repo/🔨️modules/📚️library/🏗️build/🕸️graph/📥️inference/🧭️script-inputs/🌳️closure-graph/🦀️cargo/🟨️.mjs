@@ -1,6 +1,6 @@
 import{createHash}from"node:crypto";
 import{readFileSync,readdirSync}from"node:fs";
-import{join,relative,resolve}from"node:path";
+import{dirname,join,relative,resolve}from"node:path";
 import"../../../🟨️.mjs";
 import{cargoSourceSetV1,nativeDependencies,nativeWorkspaceV1}from"../../../🦀️native-manifests/🟨️.mjs";
 import{cargoManifestProjectionV1}from"../../../🦀️native-manifests/📐️projection/🟨️.mjs";
@@ -16,6 +16,10 @@ export const cargoSourcesKeyV1=(name,tests)=>JSON.stringify(["sources",name,test
 const SOURCE_DIRECTORIES_V1=Object.freeze(["src","src/bin","tests","examples","benches"]);
 const fileSha256V1=path=>{try{return createHash("sha256").update(readFileSync(path)).digest("hex");}catch{return null;}};
 const stampsOf=(workspaceRoot,paths)=>paths.map(path=>[workspaceNameV1(workspaceRoot,path),pathStampV1(path)??null]);
+const workspaceEvidenceV1=(crate,parsed,workspace)=>{
+ const paths=[];let current=parsed.package?.workspace?resolve(crate,parsed.package.workspace):crate;
+ for(;;){paths.push(join(current,"Cargo.toml"));if(current===workspace)return paths;const parent=dirname(current);if(parent===current)throw Error("Cargo workspace evidence escaped its selected root");current=parent;}
+};
 
 /** 🦀️ The nodes of one crate and of every crate it depends on by path, as nodes of the module closure graph: a crate node (digest: the `graph` and `sources` projections of its manifest, the parts a compilation and its path dependencies are read from) with edges to the crate nodes of its direct path dependencies (GR18's reader `nativeDependencies` with the crate's own Cargo workspace for inherited paths, development dependencies only at a test root; the closure of the graph is the closure Cargo compiles it with), to its sources node and to the leaves of its workspace manifest and lock file; a sources node (digest: the file list of the crate's static Rust reading, or the reason there is none) with edges to the leaves of those files (the SHA-256 of their bytes); for a crate without a static reading (a build script without an assertion, a macro mount) the leaves of every file below its directory; a manifest without entry points (a virtual workspace) has no sources. So an edit of one crate's sources moves its leaves, its sources node and the closures of exactly the crates whose dependency closure reaches it; an edit of the lock file moves every crate of that Cargo workspace; an edit of a file the crate does not read moves nothing. `held(key)` answers a node this machine already trusts (it is reused, not read again); `nodes` collects what was built. Reads go through detached observations, so nothing is recorded into a running inference. */
 export function cargoCrateNodesV1(workspaceRoot,directory,{tests=true,held=()=>undefined,nodes=new Map(),facts=new Map()}={}){
@@ -28,7 +32,7 @@ export function cargoCrateNodesV1(workspaceRoot,directory,{tests=true,held=()=>u
   const children=[...new Set(nativeDependencies(parsed,declaration).filter(dependency=>asRoot||dependency.kind!=="dev-dependencies").map(dependency=>resolve(dependency.workspace?workspace:crate,dependency.path)))].filter(child=>child!==crate).sort();
   const sources=sourcesNode(crate,name,asRoot),workspaceManifest=fileLeafNodeV1(workspaceRoot,join(workspace,"Cargo.toml")),lock=fileLeafNodeV1(workspaceRoot,join(workspace,"Cargo.lock"));
   for(const leaf of[workspaceManifest,lock])if(!nodes.has(leaf.key))nodes.set(leaf.key,leaf);
-  const record={key,name,kind:"crate",digest:moduleNodeDigestV1({kind:"crate",name,tests:asRoot,graph:cargoManifestProjectionV1(parsed,asRoot?"graph-tests":"graph"),sources:cargoManifestProjectionV1(parsed,asRoot?"sources-tests":"sources")}),edges:[...children.map(child=>cargoCrateKeyV1(workspaceNameV1(workspaceRoot,child),false)),sources,workspaceManifest.key,lock.key],extra:{stamps:stampsOf(workspaceRoot,[manifestPath]),sha256:fileSha256V1(manifestPath)}};
+  const record={key,name,kind:"crate",digest:moduleNodeDigestV1({kind:"crate",name,tests:asRoot,graph:cargoManifestProjectionV1(parsed,asRoot?"graph-tests":"graph"),sources:cargoManifestProjectionV1(parsed,asRoot?"sources-tests":"sources")}),edges:[...children.map(child=>cargoCrateKeyV1(workspaceNameV1(workspaceRoot,child),false)),sources,workspaceManifest.key,lock.key],extra:{workspaceEvidence:1,stamps:stampsOf(workspaceRoot,[...new Set([manifestPath,...workspaceEvidenceV1(crate,parsed,workspace)])]),sha256:fileSha256V1(manifestPath)}};
   nodes.set(key,record);
   for(const child of children)visit(child,false);
   return key;
@@ -72,7 +76,7 @@ function treeFilesV1(crate){
 export function cargoNodeStampHoldsV1(workspaceRoot,record,memo=new Map()){
  if(record.kind==="file"||record.kind==="glob")return leafStampHoldsV1(workspaceRoot,record,memo);
  const stamps=record.extra?.stamps;
- if(!Array.isArray(stamps)||record.kind!=="crate"&&record.kind!=="sources")return false;
+ if(!Array.isArray(stamps)||record.kind!=="crate"&&record.kind!=="sources"||record.kind==="crate"&&record.extra?.workspaceEvidence!==1)return false;
  return stamps.every(([name,stamp])=>{if(typeof stamp!=="string"||typeof name!=="string")return false;const path=workspacePathV1(workspaceRoot,name);let now=memo.get(path);if(now===undefined){now=pathStampV1(path,Number.POSITIVE_INFINITY,0)??"?";memo.set(path,now);}return now===stamp;});
 }
 

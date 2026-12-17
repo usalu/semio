@@ -1,0 +1,70 @@
+[
+ {
+  "name": "wait for the initial document",
+  "js": "(async()=>'w')()",
+  "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+  "timeoutMs": 420000,
+  "settleMs": 2000
+ },
+ {
+  "name": "M0 document loaded",
+  "js": "(async()=>{const h=window.__h;await h.actions();window.__m={HDR:['METAL','CONCRETE','ROBOTIC','WOOD'],k:0,\nOFFS:[[0,0],[-0.03,0.02],[0.03,-0.02],[-0.02,-0.03],[0.02,0.03],[-0.04,0],[0.04,0],[0,-0.04],[0,0.04],[-0.03,-0.02],[0.03,0.02]],\noffset(){return this.OFFS[this.k%this.OFFS.length]},\nutil(){const e=document.querySelector('.semio-world-3d-host');return e&&e.dataset.selectionJson?JSON.parse(e.dataset.selectionJson).activeUtility:null},\ninstalled(){const l=window.__h.labels();const hdr=['CAPABILITY',...this.HDR].map(x=>l.indexOf(x)).filter(i=>i>=0);const end=hdr.length?Math.min(...hdr):l.length;return l.slice(0,end)},\nasync only(sec){const h=window.__h;let n=0;for(const s of document.querySelectorAll('[data-slot=tree-section-row]')){const nm=s.innerText.trim().split('\\n')[0].trim();if(!this.HDR.includes(nm))continue;const want=nm===sec;if((s.getAttribute('aria-expanded')==='true')!==want){s.click();n++;await h.wait(700)}}return n},\nasync install(label,sec){const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'workshop rows');if(this.installed().includes(label))return 'already';const row=()=>{const s=[...document.querySelectorAll('[data-slot=tree-section-row]')].find(s=>s.innerText.trim().split('\\n')[0].trim()===sec);const w=s&&s.closest('[data-slot=tree-section-wrapper]');return w?h.find(label,w):h.find(label)};for(let i=0;i<3&&!row();i++){await this.only(sec);await h.wait(600)}if(!row())throw new Error('ASSERT row '+label+' missing; sections '+h.json([...document.querySelectorAll('[data-slot=tree-section-row]')].map(s=>s.innerText.trim().split('\\n')[0]+':'+s.getAttribute('aria-expanded')))+' labels '+h.json(h.labels().slice(0,60)));row().click();await h.until(()=>this.installed().includes(label),60000,label+' installed');return 'installed'},\nasync openRoot(){for(const s of document.querySelectorAll('[data-slot=tree-section-row]')){if(/^panel:framework\\.panel\\.catalogue\\/.*catalogue\\.workshop$/.test(s.id)&&s.getAttribute('aria-expanded')!=='true'){s.click();await window.__h.wait(700)}}},\nasync expandCat(sec){await this.only(sec)},\nasync arm(machine,cap,sec){const h=window.__h;await h.panel('Catalogue');await window.__m.openRoot();await h.until(()=>h.labels().some(l=>l.includes(' — ')),30000,'catalogue');await this.expandCat(sec);const lab=machine+' — '+cap;const find=()=>[...document.querySelectorAll('[data-slot=tree-label]')].find(e=>{const t=window.__h.nm(e).replace(/^[⚠✕]\\s*/,'');return t===lab});const el=await h.until(find,30000,'catalogue row '+lab);const row=el.closest('[data-slot=tree-row-content]');const b=[...row.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim()==='Place capability');if(!b)throw new Error('ASSERT not placeable: '+el.innerText.trim());b.click();await h.until(()=>this.util()==='placeCapability',20000,'armed '+lab);return lab},\nasync params(cap){const h=window.__h;if(!document.querySelector('input[aria-label=\"Kerf (mm)\"]')){const b=h.find(cap);if(b)b.click();await h.until(()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]'),15000,'parameter rows of '+cap)}return true},\nasync snap(){const h=window.__h;await h.actions();return h.steps()},\nasync doc(){const h=window.__h;await h.actions();const s=h.steps();await h.panel('Artifact');return {steps:s,rows:h.labels(),picker:document.querySelector('[role=combobox][aria-label=Example]').innerText.trim()}}};await h.stepsNow(s=>s.n===4,150000,'demo steps');return h.json(await window.__m.doc())})()",
+  "settleMs": 300,
+  "timeoutMs": 170000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "R1 Inspection of the Table Saw lists Kerf in millimetres within the capability bounds",
+  "js": "(async()=>{const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Table Saw'),30000,'row');h.find('Table Saw').click();await h.wait(1200);await h.panel('Inspection');await h.until(()=>document.querySelector('input[aria-label=Label]'),20000,'inspection label');await window.__m.params('RIP');await h.until(()=>document.querySelector('input[aria-label=\\\"Kerf (mm)\\\"]'),20000,'kerf input');const b={\"min\": 2.0, \"max\": 5.0, \"step\": 0.2};const v=+document.querySelector('input[aria-label=\"Kerf (mm)\"]').value;h.ok(v>=b.min-1e-6&&v<=b.max+1e-6,'kerf '+v+' outside '+h.json(b));window.__r={b,start:v};return h.json({b,v})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "R2 well inside: typing 5 mm is committed clamped to the bounds and snapped to the step (fixture: in range)",
+  "js": "(async()=>{const h=window.__h;\nconst b=window.__r.b,typed=5.0;const input=()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]');\nconst snap=x=>{const c=Math.min(b.max,Math.max(b.min,x));return Math.min(b.max,Math.max(b.min,b.min+Math.round((c-b.min)/b.step)*b.step))};\nconst want=snap(typed);h.setInput(input(),typed);\nawait h.until(()=>Math.abs(+input().value-want)<1e-3,20000,'kerf committed as '+want+' have '+input().value);await h.wait(1500);\nconst got=+input().value;h.ok(got>=b.min-1e-6&&got<=b.max+1e-6,'stored value escaped the bounds '+got);\nconst text=document.body.innerText.replace(/\\s+/g,' ');\nfor(const p of [\"is out of range\", \"au\\u00dferhalb des Bereichs\"])h.ok(!text.includes(p),'a stored value cannot be out of range, yet the page shows '+p);\nreturn h.json({case:\"well inside\",typed,got,want,fixture:\"in range\"});})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ },
+ {
+  "name": "R3 at the maximum: typing 100 mm is committed clamped to the bounds and snapped to the step (fixture: in range)",
+  "js": "(async()=>{const h=window.__h;\nconst b=window.__r.b,typed=100.0;const input=()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]');\nconst snap=x=>{const c=Math.min(b.max,Math.max(b.min,x));return Math.min(b.max,Math.max(b.min,b.min+Math.round((c-b.min)/b.step)*b.step))};\nconst want=snap(typed);h.setInput(input(),typed);\nawait h.until(()=>Math.abs(+input().value-want)<1e-3,20000,'kerf committed as '+want+' have '+input().value);await h.wait(1500);\nconst got=+input().value;h.ok(got>=b.min-1e-6&&got<=b.max+1e-6,'stored value escaped the bounds '+got);\nconst text=document.body.innerText.replace(/\\s+/g,' ');\nfor(const p of [\"is out of range\", \"au\\u00dferhalb des Bereichs\"])h.ok(!text.includes(p),'a stored value cannot be out of range, yet the page shows '+p);\nreturn h.json({case:\"at the maximum\",typed,got,want,fixture:\"in range\"});})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ },
+ {
+  "name": "R4 at the minimum: typing 1 mm is committed clamped to the bounds and snapped to the step (fixture: in range)",
+  "js": "(async()=>{const h=window.__h;\nconst b=window.__r.b,typed=1.0;const input=()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]');\nconst snap=x=>{const c=Math.min(b.max,Math.max(b.min,x));return Math.min(b.max,Math.max(b.min,b.min+Math.round((c-b.min)/b.step)*b.step))};\nconst want=snap(typed);h.setInput(input(),typed);\nawait h.until(()=>Math.abs(+input().value-want)<1e-3,20000,'kerf committed as '+want+' have '+input().value);await h.wait(1500);\nconst got=+input().value;h.ok(got>=b.min-1e-6&&got<=b.max+1e-6,'stored value escaped the bounds '+got);\nconst text=document.body.innerText.replace(/\\s+/g,' ');\nfor(const p of [\"is out of range\", \"au\\u00dferhalb des Bereichs\"])h.ok(!text.includes(p),'a stored value cannot be out of range, yet the page shows '+p);\nreturn h.json({case:\"at the minimum\",typed,got,want,fixture:\"in range\"});})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ },
+ {
+  "name": "R5 above the maximum: typing 500 mm is committed clamped to the bounds and snapped to the step (fixture: diagnostic {\"operator\": \"≤\", \"bound\": \"100\", \"value\": \"500\"})",
+  "js": "(async()=>{const h=window.__h;\nconst b=window.__r.b,typed=500.0;const input=()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]');\nconst snap=x=>{const c=Math.min(b.max,Math.max(b.min,x));return Math.min(b.max,Math.max(b.min,b.min+Math.round((c-b.min)/b.step)*b.step))};\nconst want=snap(typed);h.setInput(input(),typed);\nawait h.until(()=>Math.abs(+input().value-want)<1e-3,20000,'kerf committed as '+want+' have '+input().value);await h.wait(1500);\nconst got=+input().value;h.ok(got>=b.min-1e-6&&got<=b.max+1e-6,'stored value escaped the bounds '+got);\nconst text=document.body.innerText.replace(/\\s+/g,' ');\nfor(const p of [\"is out of range\", \"au\\u00dferhalb des Bereichs\"])h.ok(!text.includes(p),'a stored value cannot be out of range, yet the page shows '+p);\nreturn h.json({case:\"above the maximum\",typed,got,want,fixture:\"diagnostic {\\\"operator\\\": \\\"\\u2264\\\", \\\"bound\\\": \\\"100\\\", \\\"value\\\": \\\"500\\\"}\"});})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ },
+ {
+  "name": "R6 far above the maximum: typing 2000 mm is committed clamped to the bounds and snapped to the step (fixture: diagnostic {\"operator\": \"≤\", \"bound\": \"100\", \"value\": \"2000\"})",
+  "js": "(async()=>{const h=window.__h;\nconst b=window.__r.b,typed=2000.0;const input=()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]');\nconst snap=x=>{const c=Math.min(b.max,Math.max(b.min,x));return Math.min(b.max,Math.max(b.min,b.min+Math.round((c-b.min)/b.step)*b.step))};\nconst want=snap(typed);h.setInput(input(),typed);\nawait h.until(()=>Math.abs(+input().value-want)<1e-3,20000,'kerf committed as '+want+' have '+input().value);await h.wait(1500);\nconst got=+input().value;h.ok(got>=b.min-1e-6&&got<=b.max+1e-6,'stored value escaped the bounds '+got);\nconst text=document.body.innerText.replace(/\\s+/g,' ');\nfor(const p of [\"is out of range\", \"au\\u00dferhalb des Bereichs\"])h.ok(!text.includes(p),'a stored value cannot be out of range, yet the page shows '+p);\nreturn h.json({case:\"far above the maximum\",typed,got,want,fixture:\"diagnostic {\\\"operator\\\": \\\"\\u2264\\\", \\\"bound\\\": \\\"100\\\", \\\"value\\\": \\\"2000\\\"}\"});})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ },
+ {
+  "name": "R7 below the minimum: typing 0 mm is committed clamped to the bounds and snapped to the step (fixture: diagnostic {\"operator\": \"≥\", \"bound\": \"1\", \"value\": \"0\"})",
+  "js": "(async()=>{const h=window.__h;\nconst b=window.__r.b,typed=0.0;const input=()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]');\nconst snap=x=>{const c=Math.min(b.max,Math.max(b.min,x));return Math.min(b.max,Math.max(b.min,b.min+Math.round((c-b.min)/b.step)*b.step))};\nconst want=snap(typed);h.setInput(input(),typed);\nawait h.until(()=>Math.abs(+input().value-want)<1e-3,20000,'kerf committed as '+want+' have '+input().value);await h.wait(1500);\nconst got=+input().value;h.ok(got>=b.min-1e-6&&got<=b.max+1e-6,'stored value escaped the bounds '+got);\nconst text=document.body.innerText.replace(/\\s+/g,' ');\nfor(const p of [\"is out of range\", \"au\\u00dferhalb des Bereichs\"])h.ok(!text.includes(p),'a stored value cannot be out of range, yet the page shows '+p);\nreturn h.json({case:\"below the minimum\",typed,got,want,fixture:\"diagnostic {\\\"operator\\\": \\\"\\u2265\\\", \\\"bound\\\": \\\"1\\\", \\\"value\\\": \\\"0\\\"}\"});})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ },
+ {
+  "name": "R8 the fixture's German template names the same rule as the English one",
+  "js": "(async()=>{const h=window.__h;const t={\"en\": \"\\u2715 Error: {label} is out of range (needs {operator} {bound}mm, have {value}mm)\", \"de\": \"{label} liegt au\\u00dferhalb des Bereichs (ben\\u00f6tigt {operator} {bound}mm, vorhanden {value}mm)\"};h.ok(t.en.includes('{operator}')&&t.de.includes('{operator}')&&t.en.includes('{bound}')&&t.de.includes('{bound}')&&t.en.includes('{value}')&&t.de.includes('{value}'),'templates '+h.json(t));return 'ok'})()",
+  "settleMs": 300
+ },
+ {
+  "name": "R9 restore the Kerf and leave the document unchanged",
+  "js": "(async()=>{const h=window.__h;const input=document.querySelector('input[aria-label=\"Kerf (mm)\"]');h.setInput(input,window.__r.start);await h.until(()=>Math.abs(+document.querySelector('input[aria-label=\"Kerf (mm)\"]').value-window.__r.start)<1e-3,20000,'kerf restored');await h.actions();const s=h.steps();h.ok(s.n===4,'steps '+h.json(s));return h.json(s)})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ }
+]

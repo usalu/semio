@@ -1,0 +1,11 @@
+method	load	capacity	basis	load_reference	capacity_reference	expected
+method2	45	60	Net area A	Load L	Inventory I	info
+method2	0	0	Net area A	Load L	Inventory I	info
+method2		60	Net area A	Load L	Inventory I	unverified
+method2	45		Net area A	Load L	Inventory I	unverified
+method2	45	60		Load L	Inventory I	unverified
+method2	45	60	Net area A		Inventory I	unverified
+method2	45	60	Net area A	Load L		unverified
+method2	-1	60	Net area A	Load L	Inventory I	unverified
+method1	45	60	Net area A	Load L	Inventory I	absent
+	45	60	Net area A	Load L	Inventory I	absent

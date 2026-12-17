@@ -1,0 +1,250 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Retired source-cut products",
+ "description": "A source cut is one immutable checkout snapshot (`<short base>/c/<id>`, the id is the first `idCharacters` of its digest); everything built for it lands in the products image below `c/<sourceDigest>`. A cut is retired by the snapshot retention, which knows nothing of the products image, so its outputs would stay for ever and fill the image up to the point where a capture meets ENOSPC (an attached image cannot be stretched, so growth never rescues a running capture). The gc retires `c/<digest>` once no live snapshot carries its id, nothing wrote below it for the declared age and the live set could be read; a name that is no digest, an unreadable live set and a younger directory keep it. / Ein Quellschnitt ist ein unveränderlicher Checkout-Schnappschuss (`<kurze Basis>/c/<id>`, die id sind die ersten `idCharacters` seines Digests); alles, was dafür gebaut wird, liegt im Produkt-Image unter `c/<sourceDigest>`. Die Schnappschuss-Aufbewahrung entfernt einen Schnitt, ohne das Produkt-Image zu kennen, seine Ausgaben blieben ewig und füllten das Image, bis eine Erfassung auf ENOSPC trifft (ein angehängtes Image lässt sich nicht strecken, Wachstum rettet also keine laufende Erfassung). Der gc entfernt `c/<digest>`, sobald kein lebender Schnappschuss seine id trägt, nichts darunter für das festgelegte Alter geschrieben wurde und die lebende Menge lesbar war; ein Name ohne Digest, eine unlesbare lebende Menge und ein jüngeres Verzeichnis behalten es. The same verdict also runs when a launch creates its cut (before any stage writes into the image) and when the products storage admission would refuse a write; the current cut and every cut a live snapshot carries are never touched, and the reclaimed bytes are reported in both languages. / Dasselbe Urteil läuft auch, wenn ein Start seinen Schnitt anlegt (bevor eine Stufe ins Image schreibt) und wenn die Produkt-Speicherzulassung einen Schreibvorgang verweigern würde; der aktuelle Schnitt und jeder Schnitt, den ein lebender Schnappschuss trägt, bleiben unberührt, die freigegebenen Bytes werden in beiden Sprachen gemeldet.",
+ "type": "object",
+ "required": [
+  "policy"
+ ],
+ "properties": {
+  "policy": {
+   "type": "object",
+   "required": [
+    "directory",
+    "digestPattern",
+    "minimumAgeMilliseconds",
+    "maximumRetiredPerRun",
+    "removeRetries",
+    "messages"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "directory": {
+     "const": "c"
+    },
+    "digestPattern": {
+     "const": "^[0-9a-f]{64}$"
+    },
+    "minimumAgeMilliseconds": {
+     "const": 600000
+    },
+    "maximumRetiredPerRun": {
+     "const": 256
+    },
+    "removeRetries": {
+     "const": 3
+    },
+    "messages": {
+     "type": "object",
+     "required": [
+      "retired",
+      "wouldRetire",
+      "none",
+      "unknown",
+      "busy",
+      "reclaimedLaunch",
+      "reclaimedAdmission",
+      "failed"
+     ],
+     "properties": {
+      "retired": {
+       "type": "object",
+       "required": [
+        "en",
+        "de"
+       ],
+       "properties": {
+        "en": {
+         "const": "Retired {count} source-cut product directories whose cuts no longer exist, freed {bytes}."
+        },
+        "de": {
+         "const": "{count} Produktverzeichnisse nicht mehr vorhandener Quellschnitte entfernt, {bytes} frei."
+        }
+       }
+      },
+      "wouldRetire": {
+       "type": "object",
+       "required": [
+        "en",
+        "de"
+       ],
+       "properties": {
+        "en": {
+         "const": "Would retire {count} source-cut product directories whose cuts no longer exist."
+        },
+        "de": {
+         "const": "{count} Produktverzeichnisse nicht mehr vorhandener Quellschnitte würden entfernt."
+        }
+       }
+      },
+      "none": {
+       "type": "object",
+       "required": [
+        "en",
+        "de"
+       ],
+       "properties": {
+        "en": {
+         "const": "No retired source-cut products."
+        },
+        "de": {
+         "const": "Keine Produkte entfernter Quellschnitte."
+        }
+       }
+      },
+      "unknown": {
+       "type": "object",
+       "required": [
+        "en",
+        "de"
+       ],
+       "properties": {
+        "en": {
+         "const": "Source-cut products kept: the live source cuts could not be read."
+        },
+        "de": {
+         "const": "Produkte der Quellschnitte behalten: die lebenden Quellschnitte waren nicht lesbar."
+        }
+       }
+      },
+      "busy": {
+       "type": "object",
+       "required": [
+        "en",
+        "de"
+       ],
+       "properties": {
+        "en": {
+         "const": "Source-cut products kept: the products image is in use."
+        },
+        "de": {
+         "const": "Produkte der Quellschnitte behalten: das Produkt-Image wird benutzt."
+        }
+       }
+      },
+      "reclaimedLaunch": {
+       "type": "object",
+       "required": [
+        "en",
+        "de"
+       ],
+       "properties": {
+        "en": {
+         "const": "Reclaimed {bytes} of products of {count} dead source cuts before this launch writes."
+        },
+        "de": {
+         "const": "{bytes} Produkte von {count} toten Quellschnitten vor dem Schreiben dieses Starts freigegeben."
+        }
+       }
+      },
+      "reclaimedAdmission": {
+       "type": "object",
+       "required": [
+        "en",
+        "de"
+       ],
+       "properties": {
+        "en": {
+         "const": "Reclaimed {bytes} of products of {count} dead source cuts because the products image ran short."
+        },
+        "de": {
+         "const": "{bytes} Produkte von {count} toten Quellschnitten freigegeben, weil das Produkt-Image knapp wurde."
+        }
+       }
+      },
+      "failed": {
+       "type": "object",
+       "required": [
+        "en",
+        "de"
+       ],
+       "properties": {
+        "en": {
+         "const": "Dead source-cut products could not be reclaimed: {reason}."
+        },
+        "de": {
+         "const": "Produkte toter Quellschnitte konnten nicht freigegeben werden: {reason}."
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "Case": {
+   "type": "object",
+   "required": [
+    "name",
+    "facts",
+    "expected"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "facts": {
+     "type": "object"
+    },
+    "expected": {
+     "type": "object"
+    }
+   }
+  },
+  "Notice": {
+   "type": "object",
+   "required": [
+    "name",
+    "outcome",
+    "scope",
+    "expected"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "outcome": {
+     "type": "object",
+     "required": [
+      "status",
+      "count",
+      "bytes"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "retired",
+        "wouldRetire",
+        "none",
+        "unknown",
+        "busy",
+        "failed"
+       ]
+      },
+      "count": {
+       "type": "integer"
+      },
+      "bytes": {
+       "type": "integer"
+      },
+      "reason": {
+       "type": "string"
+      }
+     }
+    },
+    "scope": {
+     "enum": [
+      "launch",
+      "admission"
+     ]
+    },
+    "expected": {
+     "type": "object",
+     "required": [
+      "en",
+      "de"
+     ]
+    }
+   }
+  }
+ }
+}

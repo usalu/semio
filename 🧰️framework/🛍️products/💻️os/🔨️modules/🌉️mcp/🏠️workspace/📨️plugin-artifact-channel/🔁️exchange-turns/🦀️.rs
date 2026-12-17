@@ -2,6 +2,30 @@
 
 use super::*;
 
+fn retain_unadmitted<T>(events: &mut Vec<T>, admitted: bool) {
+    if admitted && !events.is_empty() { events.remove(0); }
+}
+
+#[cfg(test)]
+mod offered_input_tests {
+    use super::retain_unadmitted;
+    #[test]
+    fn offered_events_are_retained_across_continuations_until_admitted() {
+        let mut events = vec![11, 12];
+        retain_unadmitted(&mut events, false);
+        assert_eq!(events, vec![11, 12]);
+        events.push(13);
+        retain_unadmitted(&mut events, false);
+        assert_eq!(events, vec![11, 12, 13]);
+        retain_unadmitted(&mut events, true);
+        assert_eq!(events, vec![12, 13]);
+    }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "projection-gis.rs"]
+mod projection_gis_tests;
+
 //#region 🔖️ArtifactChannel
 #[cfg(not(target_arch = "wasm32"))]
 impl PluginArtifactChannel {
@@ -205,26 +229,29 @@ impl PluginArtifactChannel {
         let deadline = scope.clamp_before(std::time::Instant::now() + COMMAND_RESUME_WALL_BUDGET, std::time::Duration::ZERO);
         let mut foreign: Vec<u64> = Vec::new();
         let mut next_events = vec![semio_framework::kernel::Event::Wake];
-        while matches!(response, PendingResponsePage::Empty) {
-            let outcome = self.with_native_turn_scoped(instance, &next_events, scope, |channel, turn| {
+        while matches!(response, PendingResponsePage::Empty) || next_events.iter().any(|event| !matches!(event, semio_framework::kernel::Event::Wake)) {
+            let outcome = self.with_native_turn_scoped_disposition(instance, &next_events[..1], scope, |channel, turn| {
                 for effect in &turn.effects {
                     channel.note_deferred(effect);
                     if let semio_framework::kernel::Effect::Respond { req, .. } = effect { foreign.push(req.0); }
                     let Some(payload) = shell_app_frame_payload(instance, effect) else { continue; };
                     let Some(prefix) = store::app_frame_reply_prefix(payload) else { continue; };
-                    if prefix.answers(seq) { response.admit_frame(payload); }
+                    if prefix.answers(seq) && matches!(response, PendingResponsePage::Empty) { response.admit_frame(payload); }
                 }
                 Ok(matches!(turn.status, semio_framework::kernel::TurnStatus::Idle) && turn.next_wake.is_none())
             });
             if outcome.is_err() { self.discard_instance(instance); }
-            let mut idle = outcome?;
-            next_events = vec![semio_framework::kernel::Event::Wake];
+            let (mut idle, admitted) = outcome?;
+            retain_unadmitted(&mut next_events, admitted);
+            if next_events.is_empty() { next_events.push(semio_framework::kernel::Event::Wake); }
             let invocations = self.take_deferred_invocations();
-            if !invocations.is_empty() && matches!(response, PendingResponsePage::Empty) {
-                next_events = self.settle_invocations(instance, &invocations, scope)?;
+            if !invocations.is_empty() {
+                let completed = self.settle_invocations(instance, &invocations, scope)?;
+                if next_events.len() == 1 && matches!(next_events[0], semio_framework::kernel::Event::Wake) { next_events.clear(); }
+                next_events.extend(completed);
                 idle = false;
             }
-            if matches!(response, PendingResponsePage::Empty) && idle {
+            if matches!(response, PendingResponsePage::Empty) && idle && admitted {
                 if !foreign.is_empty() {
                     return Err(Fault { code: "channel.not-wired".to_string(), message: format!("the guest acknowledged command seq {seq} and answered request(s) {foreign:?} instead") });
                 }

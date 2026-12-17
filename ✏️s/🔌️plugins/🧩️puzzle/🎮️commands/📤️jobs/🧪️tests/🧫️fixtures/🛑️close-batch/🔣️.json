@@ -1,0 +1,9 @@
+{
+  "schema": "puzzle.close-batch-work.v1",
+  "owners": 200,
+  "unitWork": 1,
+  "actionsPerBatchCeiling": null,
+  "workPerBatchCeiling": null,
+  "movingClockMicrosPerRead": 400,
+  "brakeMicros": 1000
+}

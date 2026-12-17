@@ -1,0 +1,12 @@
+{
+  "action": "source-a/action-1",
+  "publication": "source-a/final-post",
+  "cases": [
+    { "name": "unsettled write", "proof": null, "accepted": false, "published": false, "release": false },
+    { "name": "foreign action", "proof": "source-b/action-1", "accepted": false, "published": false, "release": false },
+    { "name": "rejected write", "proof": "source-a/action-1", "accepted": false, "published": false, "release": false },
+    { "name": "accepted write remains private", "proof": "source-a/action-1", "accepted": true, "published": false, "release": false },
+    { "name": "foreign final publication", "proof": "source-a/action-1", "accepted": true, "published": true, "postProof": "source-b/final-post", "release": false },
+    { "name": "accepted final publication", "proof": "source-a/action-1", "accepted": true, "published": true, "postProof": "source-a/final-post", "release": true }
+  ]
+}

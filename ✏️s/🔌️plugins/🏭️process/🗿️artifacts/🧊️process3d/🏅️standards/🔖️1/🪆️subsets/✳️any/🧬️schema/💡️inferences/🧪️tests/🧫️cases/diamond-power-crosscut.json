@@ -1,0 +1,256 @@
+{
+  "units": "metres",
+  "cases": [
+    {
+      "id": "paver-crosscut",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.32,
+          0.24,
+          0.08
+        ]
+      ],
+      "certifiedConcrete": true,
+      "tool": {
+        "radius": 0.175,
+        "kerf": 0.004,
+        "exposure": 0.125,
+        "maxDepth": 0.125,
+        "maxTravel": 0.7,
+        "minSide": 0.04,
+        "guardHalfWidth": 0.008,
+        "guardThickness": 0.004,
+        "guardStartZ": 0.02,
+        "headSize": [
+          0.14,
+          0.16,
+          0.12
+        ],
+        "headOffset": [
+          -0.13,
+          -0.02,
+          0.1
+        ],
+        "handleSize": [
+          0.05,
+          0.12,
+          0.04
+        ],
+        "handleOffset": [
+          -0.13,
+          -0.02,
+          0.2
+        ],
+        "supportClearance": 0.01,
+        "minSupport": 0.06
+      },
+      "station": 0.15,
+      "feed": [
+        -0.18,
+        0.42
+      ],
+      "supports": [
+        [
+          [
+            0,
+            0,
+            -0.02
+          ],
+          [
+            0.13,
+            0.24,
+            0
+          ]
+        ],
+        [
+          [
+            0.17,
+            0,
+            -0.02
+          ],
+          [
+            0.32,
+            0.24,
+            0
+          ]
+        ]
+      ],
+      "occupied": [],
+      "accepted": true,
+      "expected": {
+        "pieces": [
+          0.0028416,
+          0.0032256
+        ],
+        "removed": 0.0000768
+      }
+    },
+    {
+      "id": "uncertified",
+      "from": "paver-crosscut",
+      "certifiedConcrete": false,
+      "accepted": false
+    },
+    {
+      "id": "too-deep",
+      "from": "paver-crosscut",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.32,
+          0.24,
+          0.13
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "incomplete-entry",
+      "from": "paver-crosscut",
+      "feed": [
+        -0.1,
+        0.42
+      ],
+      "accepted": false
+    },
+    {
+      "id": "incomplete-exit",
+      "from": "paver-crosscut",
+      "feed": [
+        -0.18,
+        0.32
+      ],
+      "accepted": false
+    },
+    {
+      "id": "short-feed-rating",
+      "from": "paver-crosscut",
+      "tool": {
+        "maxTravel": 0.5
+      },
+      "accepted": false
+    },
+    {
+      "id": "small-offcut",
+      "from": "paver-crosscut",
+      "station": 0.03,
+      "accepted": false
+    },
+    {
+      "id": "left-unsupported",
+      "from": "paver-crosscut",
+      "supports": [
+        [
+          [
+            0,
+            0,
+            -0.02
+          ],
+          [
+            0.03,
+            0.24,
+            0
+          ]
+        ],
+        [
+          [
+            0.17,
+            0,
+            -0.02
+          ],
+          [
+            0.32,
+            0.24,
+            0
+          ]
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "blade-strikes-support",
+      "from": "paver-crosscut",
+      "supports": [
+        [
+          [
+            0,
+            0,
+            -0.02
+          ],
+          [
+            0.149,
+            0.24,
+            0
+          ]
+        ],
+        [
+          [
+            0.17,
+            0,
+            -0.02
+          ],
+          [
+            0.32,
+            0.24,
+            0
+          ]
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "head-collision",
+      "from": "paver-crosscut",
+      "occupied": [
+        [
+          [
+            0.01,
+            0.1,
+            0.18
+          ],
+          [
+            0.02,
+            0.11,
+            0.19
+          ]
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "clear-neighbor",
+      "from": "paver-crosscut",
+      "occupied": [
+        [
+          [
+            0.5,
+            0.4,
+            0.01
+          ],
+          [
+            0.55,
+            0.45,
+            0.05
+          ]
+        ]
+      ],
+      "accepted": true,
+      "expected": {
+        "pieces": [
+          0.0028416,
+          0.0032256
+        ],
+        "removed": 0.0000768
+      }
+    }
+  ]
+}

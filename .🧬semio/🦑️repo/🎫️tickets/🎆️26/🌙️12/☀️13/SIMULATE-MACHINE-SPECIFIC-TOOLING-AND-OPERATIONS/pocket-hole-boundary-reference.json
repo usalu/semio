@@ -1,0 +1,7 @@
+{
+  "fixture": "pocket-hole-jig.json#nominal",
+  "removedVolume": 0.0000021845826238942495,
+  "maximumAbsoluteVolumeError": 2.2e-9,
+  "method": "independent clipped-disk integration; Three.js orientation basis",
+  "integrationSteps": 131072
+}

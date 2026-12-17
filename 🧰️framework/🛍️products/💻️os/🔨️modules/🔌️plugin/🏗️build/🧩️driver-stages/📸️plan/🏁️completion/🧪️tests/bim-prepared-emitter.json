@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "expected": {
+    "version": 1,
+    "mode": "prototype",
+    "platform": "darwin",
+    "binarySha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receiptSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "indexSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  "cases": [
+    {
+      "mutate": null,
+      "value": null,
+      "accepted": true
+    },
+    {
+      "mutate": "binarySha256",
+      "value": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "accepted": false
+    },
+    {
+      "mutate": "receiptSha256",
+      "value": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "accepted": false
+    },
+    {
+      "mutate": "indexSha256",
+      "value": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "accepted": false
+    },
+    {
+      "mutate": "mode",
+      "value": "release",
+      "accepted": false
+    },
+    {
+      "mutate": "platform",
+      "value": "linux",
+      "accepted": false
+    },
+    {
+      "mutate": "version",
+      "value": 2,
+      "accepted": false
+    },
+    {
+      "mutate": "pin",
+      "value": null,
+      "accepted": false
+    }
+  ]
+}

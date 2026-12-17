@@ -1,0 +1,19 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🟦️.ts
+@@ -71,6 +71,8 @@
+         if (payload.kind === "typed-download") {
+           if (payload.origin.receiver !== request.instanceId) throw new Error("action-owner-mismatch");
+           const origin = { ...payload.origin, operation: BigInt(payload.origin.operation), generation: BigInt(payload.origin.generation) };
++          const captured = this.session.typedDownloads.find(origin);
++          if (!captured || captured.child !== child || captured.lifetime !== this.session.lifetime) throw new Error("signed-download-owner-unavailable");
+           const value = await this.hub.lanes.invokeTypedDownload(child, payload.action === "read" ? "readTypedDownload" : "retireTypedDownload", origin as never, () => this.hub.backbone.assertDocumentOwnerCurrent());
+           if (!value || typeof value !== "object" || !("outcome" in value) || !("refusal" in value)) throw new Error("typed-download.receipt-invalid");
+           const receipt = value as { outcome: unknown; refusal: unknown };
+@@ -88,6 +90,7 @@
+             if (receipt.outcome !== "accepted" && receipt.outcome !== "pending" && receipt.outcome !== "unknown") throw new Error("typed-download.retirement-invalid");
+             result = { tag: receipt.outcome };
+           }
++          if (!this.session.typedDownloads.observe(captured)) throw new Error("signed-download-custody-changed");
+           const transferred = payload.action === "retire" ? (receipt.outcome === "accepted" || receipt.outcome === "unknown") : (receipt.outcome as { tag: string }).tag === "complete";
+           if (transferred) {
+             const assertCaptured = () => {

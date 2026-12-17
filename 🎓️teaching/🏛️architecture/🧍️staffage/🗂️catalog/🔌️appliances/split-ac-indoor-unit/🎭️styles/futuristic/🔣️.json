@@ -107,6 +107,37 @@
           "simplified": {"en": "Strong outlet blade", "de": "Kräftige Auslassklappe"},
           "omitted": {"en": "Fastener heads", "de": "Schraubenköpfe"}
         }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "geometry": {
+          "elevation": [
+            {"id": "tell-tale", "bone": "unit", "role": "body", "z": 27.63, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.07, "kind": "poly", "points": [[0.2, 0.16], [0.208, 0.16], [0.21, 0.235], [0.202, 0.235]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.2, "z1": 0.35}},
+            {"id": "guide", "bone": "vane", "role": "body", "z": 33.92, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.07, "kind": "poly", "points": [[-0.005, 0.0009], [0.0065, -0.0072], [0.0751, -0.0076], [0.076, 0.0036]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.392, "z1": 0.392}},
+            {"id": "cover", "bone": "unit", "role": "body", "z": 34.04, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.07, "kind": "poly", "points": [[0.175, 0.084], [0.205, 0.099], [0.208, 0.212], [0.178, 0.276], [0.159, 0.273]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.404, "z1": 0.404}},
+            {"id": "wall-hull", "bone": "unit", "role": "body", "z": 34.25, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.07, "kind": "poly", "points": [[0.0, 0.016], [0.036, 0.0], [0.151, 0.0], [0.208, 0.067], [0.211, 0.219], [0.174, 0.29], [0.012, 0.29], [0.0, 0.261]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.425, "z1": 0.425}}
+          ],
+          "front": [
+            {"id": "guide", "bone": "vane", "role": "body", "z": 31.83, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.07, "kind": "poly", "points": [[-0.005, 0.0009], [0.0065, -0.0072], [0.0751, -0.0076], [0.076, 0.0036]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.392, "z1": 0.392}},
+            {"id": "cover", "bone": "unit", "role": "body", "z": 32.08, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.07, "kind": "poly", "points": [[0.175, 0.084], [0.205, 0.099], [0.208, 0.212], [0.178, 0.276], [0.159, 0.273]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.404, "z1": 0.404}},
+            {"id": "wall-hull", "bone": "unit", "role": "body", "z": 32.09, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.07, "kind": "poly", "points": [[0.0, 0.016], [0.036, 0.0], [0.151, 0.0], [0.208, 0.067], [0.211, 0.219], [0.174, 0.29], [0.012, 0.29], [0.0, 0.261]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.425, "z1": 0.425}},
+            {"id": "tell-tale", "bone": "unit", "role": "body", "z": 32.1, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.07, "kind": "poly", "points": [[0.2, 0.16], [0.208, 0.16], [0.21, 0.235], [0.202, 0.235]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.2, "z1": 0.35}}
+          ],
+          "plan": [
+            {"id": "guide", "bone": "vane", "role": "body", "z": 30.48, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.07, "kind": "poly", "points": [[-0.005, 0.0009], [0.0065, -0.0072], [0.0751, -0.0076], [0.076, 0.0036]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.392, "z1": 0.392}},
+            {"id": "tell-tale", "bone": "unit", "role": "body", "z": 31.98, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.07, "kind": "poly", "points": [[0.2, 0.16], [0.208, 0.16], [0.21, 0.235], [0.202, 0.235]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.2, "z1": 0.35}},
+            {"id": "cover", "bone": "unit", "role": "body", "z": 32.76, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.07, "kind": "poly", "points": [[0.175, 0.084], [0.205, 0.099], [0.208, 0.212], [0.178, 0.276], [0.159, 0.273]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.404, "z1": 0.404}},
+            {"id": "wall-hull", "bone": "unit", "role": "body", "z": 32.9, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.07, "kind": "poly", "points": [[0.0, 0.016], [0.036, 0.0], [0.151, 0.0], [0.208, 0.067], [0.211, 0.219], [0.174, 0.29], [0.012, 0.29], [0.0, 0.261]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.425, "z1": 0.425}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A navy faceted wall hull with a raised cover plate, a dark guide blade under its chin and one cyan tell-tale on its face.", "de": "Ein marineblauer facettierter Wandrumpf mit erhabener Deckplatte, einem dunklen Leitblatt unter dem Kinn und einem cyanfarbenen Kontrolllicht auf der Front."},
+          "proportions": {"en": "Hull in eight facets over the full 0.85 m; the tell-tale is widened from 11 by 62 mm to 75 by 150 mm, the smallest light that prints at 1:500; pens thinned to 0.07 mm.", "de": "Rumpf in acht Facetten über die vollen 0,85 m; das Kontrolllicht ist von 11 mal 62 mm auf 75 mal 150 mm verbreitert, das kleinste Licht, das bei 1:500 druckt; Stifte auf 0,07 mm verdünnt."},
+          "simplified": {"en": "Every plate has the role body; the display register merges into the cover plate.", "de": "Jede Platte hat die Rolle Körper; das Anzeigeregister geht in der Deckplatte auf."},
+          "omitted": {"en": "The visor register, seams and every construction line.", "de": "Das Visierregister, Fugen und jede Konstruktionslinie."}
+        }
       }
     },
     "volumes": {

@@ -1,0 +1,7 @@
+# Power Trowel Editor Stage
+
+The unmounted interaction and workshop law are staged in `stage-power-trowel-float-editor.mjs` and `stage-power-trowel-float-editor-law.mjs`. They follow the previously staged trowel replay, presentation and blade/swath ghost. The full predecessor chain dry-composes 89 guarded paths with `--with-trowel-editor`; `check-power-trowel-float-editor.mjs` also applies the prospective manifest-owner overlay and parses the generated Rust.
+
+Arming requires explicit finite substrate corners and both consolidation and surface-readiness witnesses. The transient witness binds the selected member revision signature, insertion cursor, resolved machine recipe and substrate. A false, missing or malformed re-arm clears the witness and first pick. The first pointer pick is ephemeral; the second calls the same cached placement proof and rules as direct insertion. Both picks must resolve against the same witnessed member and cursor. Escape cancels the pending pick. The preview uses the same proof to show the blade, swath and guarded hardware; the operation keeps the same solid and records surface coverage.
+
+The staged real-App law covers missing readiness, unaligned finish, Escape, false re-arm, source revision change between picks, accepted two-pick placement, retained solid and direct insertion. It is not yet a compiled or executed native test. The source closure with manifest owner is in `power-trowel-float-editor-closure.md`; editor, manifest, modes and workshop target are below the source cap. The editor stages remain unmounted.

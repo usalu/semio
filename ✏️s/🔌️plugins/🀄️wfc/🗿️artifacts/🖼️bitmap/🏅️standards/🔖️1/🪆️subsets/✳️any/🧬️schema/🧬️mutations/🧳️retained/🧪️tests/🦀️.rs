@@ -109,7 +109,7 @@ fn every_portable_decision_and_inverse_matches_its_independent_contract(){
   }
   close(&mut p);
  }
- assert_eq!(variants.len(),13);
+ assert_eq!(variants.len(),14);
 }
 #[test]
 fn every_pin_assignment_decision_frontier_remains_cancelable(){
@@ -122,6 +122,13 @@ fn every_pin_assignment_inverse_frontier_remains_cancelable(){
  let fixture:serde_json::Value=serde_json::from_str(CASES).unwrap();let case=fixture["cases"].as_array().unwrap().iter().find(|c|c["mutation"].get("PinSolution").is_some()&&c["classification"]=="applied").unwrap();let plain=case.get("base").unwrap_or(&fixture["base"]);let original:BitmapSnapshot=decode(plain);let mutation:M=decode(&case["mutation"]);
  let m=source(mutation.clone());let base=source(original.clone());let mut p=Preparation::new();let(_,d,_,_)=decision(&mut p,&m,&base,None).unwrap();let ds=source(d.clone());let mut turns=0;loop{turns+=1;if matches!(inverse_turn(&mut p,&m,&base,&ds),RetainedCloneStep::Complete(_)){break;}assert!(turns<100000);}close(&mut p);
  for cancel in 0..=turns{let m=source(mutation.clone());let base=source(original.clone());let mut p=Preparation::new();let(_,d,_,_)=decision(&mut p,&m,&base,None).unwrap();let ds=source(d);for _ in 0..cancel{inverse_turn(&mut p,&m,&base,&ds);}assert_eq!(base.borrow().get(),&original);close(&mut p);assert!(p.terminal_is_empty());}
+}
+#[test]
+fn solver_decision_and_inverse_remain_cancelable_at_each_frontier(){
+ let fixture:serde_json::Value=serde_json::from_str(CASES).unwrap();let case=fixture["cases"].as_array().unwrap().iter().find(|c|c["id"]=="solver-changes").unwrap();let original:BitmapSnapshot=decode(case.get("base").unwrap_or(&fixture["base"]));let mutation:M=decode(&case["mutation"]);
+ let m=source(mutation.clone());let base=source(original.clone());let mut p=Preparation::new();let(_,d,rows,turns)=decision(&mut p,&m,&base,None).unwrap();drain(rows);let ds=source(d);let mut inverse_turns=0;loop{inverse_turns+=1;if matches!(inverse_turn(&mut p,&m,&base,&ds),RetainedCloneStep::Complete(_)){break;}assert!(inverse_turns<100000);}close(&mut p);
+ for cancel in 0..turns{let m=source(mutation.clone());let base=source(original.clone());let mut p=Preparation::new();assert!(decision(&mut p,&m,&base,Some(cancel)).is_none());assert_eq!(base.borrow().get(),&original);close(&mut p);assert!(p.terminal_is_empty());}
+ for cancel in 0..=inverse_turns{let m=source(mutation.clone());let base=source(original.clone());let mut p=Preparation::new();let(_,d,rows,_)=decision(&mut p,&m,&base,None).unwrap();drain(rows);let ds=source(d);for _ in 0..cancel{inverse_turn(&mut p,&m,&base,&ds);}assert_eq!(base.borrow().get(),&original);close(&mut p);assert!(p.terminal_is_empty());}
 }
 #[test]
 fn an_unfunded_decision_neither_allocates_nor_reads_a_variable_payload(){

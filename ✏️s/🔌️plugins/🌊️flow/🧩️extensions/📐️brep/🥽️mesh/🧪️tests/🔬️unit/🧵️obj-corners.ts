@@ -24,7 +24,7 @@ test("Three OBJLoader retains hard authored normals and intentionally zero UVs",
   }
   if (process.env.SEMIO_TEST_OBJ_NORMAL_ONLY) {
     const withoutUv = readFileSync(process.env.SEMIO_TEST_OBJ_NORMAL_ONLY, "utf8");
-    expect(channels(withoutUv)).toEqual({ ...expected, uv: undefined });
+    expect(channels(withoutUv) as unknown).toEqual({ ...expected, uv: undefined });
     expect(withoutUv.split("\n").filter(line => line.startsWith("f ")).every(line => /\d+\/\/\d+/.test(line))).toBe(true);
   }
 });

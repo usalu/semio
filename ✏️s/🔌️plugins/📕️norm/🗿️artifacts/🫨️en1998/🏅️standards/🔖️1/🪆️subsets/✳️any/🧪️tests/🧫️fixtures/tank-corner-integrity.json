@@ -1,0 +1,162 @@
+[
+  {
+    "name": "anchored together",
+    "anchorage": "anchored",
+    "location": "Tank T-10, north shell-to-bottom weld",
+    "analysis": "Seismic corner analysis S-10",
+    "criteria": "Connection criteria C-10",
+    "stress": "acceptable",
+    "strain": "acceptable",
+    "status": "pass"
+  },
+  {
+    "name": "unanchored together",
+    "anchorage": "unanchored",
+    "location": "Tank T-10, north shell-to-bottom weld",
+    "analysis": "Seismic corner analysis S-10",
+    "criteria": "Connection criteria C-10",
+    "stress": "acceptable",
+    "strain": "acceptable",
+    "status": "pass"
+  },
+  {
+    "name": "stress failure",
+    "anchorage": "anchored",
+    "location": "Tank T-10, north shell-to-bottom weld",
+    "analysis": "Seismic corner analysis S-10",
+    "criteria": "Connection criteria C-10",
+    "stress": "deficient",
+    "strain": "acceptable",
+    "status": "fail"
+  },
+  {
+    "name": "strain failure",
+    "anchorage": "unanchored",
+    "location": "Tank T-10, north shell-to-bottom weld",
+    "analysis": "Seismic corner analysis S-10",
+    "criteria": "Connection criteria C-10",
+    "stress": "acceptable",
+    "strain": "deficient",
+    "status": "fail"
+  },
+  {
+    "name": "both fail",
+    "anchorage": "anchored",
+    "location": "Tank T-10, north shell-to-bottom weld",
+    "analysis": "Seismic corner analysis S-10",
+    "criteria": "Connection criteria C-10",
+    "stress": "deficient",
+    "strain": "deficient",
+    "status": "fail"
+  },
+  {
+    "name": "one failure wins missing strain",
+    "anchorage": "anchored",
+    "location": "Tank T-10, north shell-to-bottom weld",
+    "analysis": "Seismic corner analysis S-10",
+    "criteria": "Connection criteria C-10",
+    "stress": "deficient",
+    "strain": "unreviewed",
+    "status": "fail"
+  },
+  {
+    "name": "one failure wins missing stress",
+    "anchorage": "unanchored",
+    "location": "Tank T-10, north shell-to-bottom weld",
+    "analysis": "Seismic corner analysis S-10",
+    "criteria": "Connection criteria C-10",
+    "stress": "unreviewed",
+    "strain": "deficient",
+    "status": "fail"
+  },
+  {
+    "name": "strain still unreviewed",
+    "anchorage": "anchored",
+    "location": "Tank T-10, north shell-to-bottom weld",
+    "analysis": "Seismic corner analysis S-10",
+    "criteria": "Connection criteria C-10",
+    "stress": "acceptable",
+    "strain": "unreviewed",
+    "status": "unverified"
+  },
+  {
+    "name": "stress still unreviewed",
+    "anchorage": "unanchored",
+    "location": "Tank T-10, north shell-to-bottom weld",
+    "analysis": "Seismic corner analysis S-10",
+    "criteria": "Connection criteria C-10",
+    "stress": "unreviewed",
+    "strain": "acceptable",
+    "status": "unverified"
+  },
+  {
+    "name": "empty inputs",
+    "anchorage": "unconfirmed",
+    "location": "",
+    "analysis": "",
+    "criteria": "",
+    "stress": "unreviewed",
+    "strain": "unreviewed",
+    "status": "unverified"
+  },
+  {
+    "name": "anchorage not established",
+    "anchorage": "unconfirmed",
+    "location": "Tank T-10, north shell-to-bottom weld",
+    "analysis": "Seismic corner analysis S-10",
+    "criteria": "Connection criteria C-10",
+    "stress": "acceptable",
+    "strain": "acceptable",
+    "status": "unverified"
+  },
+  {
+    "name": "unknown anchorage",
+    "anchorage": "other",
+    "location": "Tank T-10, north shell-to-bottom weld",
+    "analysis": "Seismic corner analysis S-10",
+    "criteria": "Connection criteria C-10",
+    "stress": "acceptable",
+    "strain": "acceptable",
+    "status": "unverified"
+  },
+  {
+    "name": "corner not identified",
+    "anchorage": "anchored",
+    "location": " ",
+    "analysis": "Seismic corner analysis S-10",
+    "criteria": "Connection criteria C-10",
+    "stress": "acceptable",
+    "strain": "acceptable",
+    "status": "unverified"
+  },
+  {
+    "name": "analysis absent",
+    "anchorage": "unanchored",
+    "location": "Tank T-10, north shell-to-bottom weld",
+    "analysis": " ",
+    "criteria": "Connection criteria C-10",
+    "stress": "acceptable",
+    "strain": "acceptable",
+    "status": "unverified"
+  },
+  {
+    "name": "criteria absent",
+    "anchorage": "unanchored",
+    "location": "Tank T-10, north shell-to-bottom weld",
+    "analysis": "Seismic corner analysis S-10",
+    "criteria": " ",
+    "stress": "deficient",
+    "strain": "acceptable",
+    "status": "unverified"
+  },
+  {
+    "name": "unrecognized disposition",
+    "anchorage": "anchored",
+    "location": "Tank T-10, north shell-to-bottom weld",
+    "analysis": "Seismic corner analysis S-10",
+    "criteria": "Connection criteria C-10",
+    "stress": "acceptable",
+    "strain": "conditional",
+    "status": "unverified"
+  }
+]

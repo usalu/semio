@@ -1,0 +1,927 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs	
+@@ -236,6 +236,8 @@
+     VibrateConcrete { needle_radius: f64, needle_length: f64, immersion_depth: f64, action_radius: f64, duration_seconds: f64, pose: Pose },
+     /// ✂️ Separates mild-steel sheet along a straight guillotine stroke.
+     ShearSheet { gap: f64, length: f64, max_thickness: f64, rake: f64, pose: Pose },
++    /// 📐️ Forms a constant-thickness mild-steel sheet in an idealized press brake.
++    AirBend { die_opening: f64, bend_length: f64, max_stroke: f64, bend_radius: f64, bend_angle: f64, max_thickness: f64, table_length: f64, pose: Pose },
+     /// 🛤️ A vertical flat-end cutter following two authored planar endpoints on the stock top.
+     RoutedPass {
+         #[dsl(unit = "m")]
+@@ -259,12 +261,13 @@
+             ProcessMeasure::ToolChange { .. } => "toolChange",
+             ProcessMeasure::VibrateConcrete { .. } => "vibrateConcrete",
+             ProcessMeasure::ShearSheet { .. } => "shearSheet",
++            ProcessMeasure::AirBend { .. } => "airBend",
+         }
+     }
+ 
+     pub fn pose(&self) -> &Pose {
+         match self {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } => pose,
+         }
+     }
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs	
+@@ -63,6 +63,7 @@
+     ToolChange,
+     VibrateConcrete,
+     ShearSheet,
++    AirBend,
+ }
+ 
+ /// 🌐️ One catalog-sourced text in every supported language, with no default language: machine, capability and parameter labels, descriptions and rule messages.
+@@ -327,6 +328,8 @@
+     VibrateConcrete { needle_radius: String, needle_length: String, immersion_depth: String, action_radius: String, duration: String },
+     /// ✂️ Blade clearance, length, rating and rake parameter ids.
+     ShearSheet { gap: String, length: String, max_thickness: String, rake: String },
++    /// 📐️ Press tooling, capacity and measured finished bend parameter ids.
++    AirBend { die_opening: String, bend_length: String, max_stroke: String, bend_radius: String, bend_angle: String, max_thickness: String, table_length: String },
+     /// 🛤️ A vertical end mill following an explicitly authored planar route.
+     RoutedPass { diameter: String, depth: String },
+ }
+@@ -352,6 +355,7 @@
+             Self::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![(tool_index, ParameterUnit::Count), (probe_radius, Length), (flange_offset, Length), (change_time, Duration), (reach, Length)],
+             Self::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => vec![(needle_radius, Length), (needle_length, Length), (immersion_depth, Length), (action_radius, Length), (duration, Duration)],
+             Self::ShearSheet { gap, length, max_thickness, rake } => vec![(gap, Length), (length, Length), (max_thickness, Length), (rake, Angle)],
++            Self::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => vec![(die_opening, Length), (bend_length, Length), (max_stroke, Length), (bend_radius, Length), (bend_angle, Angle), (max_thickness, Length), (table_length, Length)],
+         }
+     }
+ 
+@@ -363,6 +367,7 @@
+             MeasureRecipe::ToolChange { .. } => MeasureKind::ToolChange,
+             MeasureRecipe::VibrateConcrete { .. } => MeasureKind::VibrateConcrete,
+             MeasureRecipe::ShearSheet { .. } => MeasureKind::ShearSheet,
++            MeasureRecipe::AirBend { .. } => MeasureKind::AirBend,
+             MeasureRecipe::CylinderAttach { .. } | MeasureRecipe::BoxAttach { .. } | MeasureRecipe::SphereAttach { .. } => MeasureKind::Attach,
+         }
+     }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
+@@ -225,7 +225,7 @@
+         ProcessMeasure::Cut { tool, pose } => solid_for_spec(kernel, tool, pose),
+         ProcessMeasure::Drill { radius, depth, pose } => solid_for_spec(kernel, &WorkingSolid::Cylinder { radius: *radius, height: *depth }, pose),
+         ProcessMeasure::Attach { component, pose } => solid_for_spec(kernel, component, pose),
+-        ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } => Err(BrepError::Operation("operation has no material tool solid".into())),
++        ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } => Err(BrepError::Operation("operation has no material tool solid".into())),
+     }
+ }
+ 
+@@ -510,7 +510,7 @@
+         ProcessMeasure::Drill { radius, depth, .. } => std::f64::consts::PI * radius * radius * depth,
+         ProcessMeasure::Countersink { bore_radius, top_radius, depth, .. } => std::f64::consts::PI * depth * (top_radius * top_radius + top_radius * bore_radius - 2.0 * bore_radius * bore_radius) / 3.0,
+         ProcessMeasure::Attach { component, .. } => solid_volume(component),
+-        ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } => 0.0,
++        ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } => 0.0,
+     }
+ }
+ 
+@@ -642,10 +642,11 @@
+         MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => ProcessMeasure::ToolChange { tool_index: value(tool_index), probe_radius: value(probe_radius), flange_offset: value(flange_offset), change_seconds: value(change_time), reach: value(reach), pose: Pose::default() },
+         MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => ProcessMeasure::VibrateConcrete { needle_radius: value(needle_radius), needle_length: value(needle_length), immersion_depth: value(immersion_depth), action_radius: value(action_radius), duration_seconds: value(duration), pose: Pose::default() },
+         MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => ProcessMeasure::ShearSheet { gap: value(gap), length: value(length), max_thickness: value(max_thickness), rake: value(rake), pose: Pose::default() },
++        MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => ProcessMeasure::AirBend { die_opening: value(die_opening), bend_length: value(bend_length), max_stroke: value(max_stroke), bend_radius: value(bend_radius), bend_angle: value(bend_angle), max_thickness: value(max_thickness), table_length: value(table_length), pose: Pose::default() },
+     };
+     if let Some(position) = position {
+         let pose = match &mut measure {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } => pose,
+         };
+         pose.position = position;
+     }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🦀️.rs	
+@@ -265,19 +265,18 @@
+             [vec![error("minimumThickness", stock(Height), AtLeast, constant(0.0005), 1.0, TOO_THIN), error("maximumThickness", stock(Height), AtMost, constant(0.003), 1.0, ("Resistance spot welding is limited to about 3 mm per sheet.", "Das Widerstandspunktschweißen ist auf etwa 3 mm pro Blech begrenzt.")), error("throat", stock(Depth), AtMost, param("throatDepth"), 1.0, TOO_DEEP), error("nuggetSize", param("nuggetRadius"), AtLeast, stock(Height), 0.75, ("The nugget diameter is below 1.5 times the sheet thickness; the joint would shear off.", "Der Punktdurchmesser liegt unter dem 1,5-fachen der Blechdicke; die Verbindung würde abscheren.")), warning("nuggetSizeRecommended", param("nuggetRadius"), AtLeast, stock(Height), 1.25, ("The nugget diameter is below 2.5 times the sheet thickness; the joint is weak.", "Der Punktdurchmesser liegt unter dem 2,5-fachen der Blechdicke; die Verbindung ist schwach."))], edge_clearance("nuggetRadius", 3.0, 5.0)].concat(),
+             (20.0, 5.0e7))]),
+         machine("pressBrake", ("Press Brake", "Abkantpresse"), ("Hydraulic press brake that bends sheet and plate along a straight line between punch and V-die.", "Hydraulische Abkantpresse, die Blech und Platten zwischen Stempel und V-Gesenk entlang einer Geraden biegt."), "layers", vec![capability(
+-            "airBend", ("Air Bend", "Freibiegen"), ("Bends along a line; the die groove marks the bend zone. The bend radius may not fall below the minimum bend radius of the sheet.", "Biegt entlang einer Linie; die Gesenknut markiert die Biegezone. Der Biegeradius darf den Mindestbiegeradius des Blechs nicht unterschreiten."),
+-            MeasureRecipe::SlotCut { width: s("dieOpening"), length: s("bendLength"), depth: s("punchDepth") },
+-            vec![length("dieOpening", ("V-Die Opening", "Gesenköffnung"), 0.016, 0.004, 0.2, 0.002), length("bendLength", ("Bend Length", "Biegelänge"), 1.0, 0.05, 4.0, 0.05), length("punchDepth", ("Punch Depth", "Stempeleindringtiefe"), 0.004, 0.0005, 0.03, 0.0005), length("bendRadius", ("Inside Bend Radius", "Biegeinnenradius"), 0.003, 0.0005, 0.05, 0.0005), parameter("bendAngle", ("Bend Angle", "Biegewinkel"), 1.5707963267948966, ParameterUnit::Angle, 0.0, 2.792526803190927, 0.017453292519943295), length("maxThickness", ("Rated Sheet Thickness", "Nenn-Blechdicke"), 0.01, 0.001, 0.03, 0.001), length("tableLength", ("Table Length", "Tischlänge"), 3.0, 1.0, 4.0, 0.1)],
++            "airBend", ("Air Bend", "Freibiegen"), ("Forms a sheet at the specified inside radius and final angle; the ideal stroke follows the die opening and sheet thickness.", "Formt ein Blech mit angegebenem Innenradius und Endwinkel; der ideale Hub folgt aus Gesenköffnung und Blechdicke."),
++            MeasureRecipe::AirBend { die_opening: s("dieOpening"), bend_length: s("bendLength"), max_stroke: s("maxStroke"), bend_radius: s("bendRadius"), bend_angle: s("bendAngle"), max_thickness: s("maxThickness"), table_length: s("tableLength") },
++            vec![length("dieOpening", ("V-Die Opening", "Gesenköffnung"), 0.032, 0.004, 0.2, 0.002), length("bendLength", ("Bend Length", "Biegelänge"), 1.0, 0.05, 4.0, 0.05), length("maxStroke", ("Maximum Stroke", "Maximalhub"), 0.03, 0.0005, 0.1, 0.0005), length("bendRadius", ("Inside Bend Radius", "Biegeinnenradius"), 0.008, 0.0005, 0.05, 0.0005), parameter("bendAngle", ("Bend Angle", "Biegewinkel"), 1.5707963267948966, ParameterUnit::Angle, 0.0, 2.792526803190927, 0.017453292519943295), length("maxThickness", ("Rated Sheet Thickness", "Nenn-Blechdicke"), 0.01, 0.001, 0.03, 0.001), length("tableLength", ("Table Length", "Tischlänge"), 3.0, 1.0, 4.0, 0.1)],
+             vec![error("stockHeight", stock(Height), AtMost, param("maxThickness"), 1.0, TOO_TALL), error("stockWidth", stock(Width), AtMost, param("tableLength"), 1.0, TOO_WIDE), error("bendLengthWithinTable", param("bendLength"), AtMost, param("tableLength"), 1.0, ("The bend line is longer than the press table.", "Die Biegelinie ist länger als der Pressentisch.")), error("minimumThickness", stock(Height), AtLeast, constant(0.0005), 1.0, TOO_THIN),
+                 error("minBendRadius", param("bendRadius"), AtLeast, stock(Height), 1.0, ("The inside bend radius is below the sheet thickness; the outer fibre would crack.", "Der Biegeinnenradius liegt unter der Blechdicke; die Außenfaser würde reißen.")),
+                 warning("minBendRadiusRecommended", param("bendRadius"), AtLeast, stock(Height), 1.5, ("The inside bend radius is below 1.5 times the thickness; hard or stainless grades may crack.", "Der Biegeinnenradius liegt unter dem 1,5-fachen der Dicke; harte oder rostfreie Güten können reißen.")),
+                 error("dieOpening", param("dieOpening"), AtLeast, stock(Height), 6.0, ("The V-die opening is below 6 times the thickness; the press force becomes excessive.", "Die Gesenköffnung liegt unter dem 6-fachen der Dicke; die Presskraft wird unzulässig hoch.")),
+                 warning("dieOpeningRecommended", param("dieOpening"), AtLeast, stock(Height), 8.0, ("The V-die opening is below 8 times the thickness; the bend line is marked.", "Die Gesenköffnung liegt unter dem 8-fachen der Dicke; die Biegelinie zeichnet sich ab.")),
+                 warning("dieOpeningWide", param("dieOpening"), AtMost, stock(Height), 12.0, ("The V-die opening exceeds 12 times the thickness; the radius grows and short flanges slip in.", "Die Gesenköffnung überschreitet das 12-fache der Dicke; der Radius wächst und kurze Schenkel rutschen ein.")),
+-                warning("punchDepthRatio", param("punchDepth"), AtMost, param("dieOpening"), 0.5, ("The punch penetrates deeper than half the die opening; the sheet would be coined.", "Der Stempel dringt tiefer als die halbe Gesenköffnung ein; das Blech würde geprägt.")),
+                 error("flangeLength", edge(), AtLeast, param("dieOpening"), 0.7, ("The flange is shorter than 0.7 times the die opening; the sheet would slip into the die.", "Der Schenkel ist kürzer als das 0,7-fache der Gesenköffnung; das Blech würde ins Gesenk rutschen.")),
+                 warning("flangeLengthRecommended", edge(), AtLeast, param("dieOpening"), 1.0, ("The flange is shorter than the die opening; the bend is hard to hold accurately.", "Der Schenkel ist kürzer als die Gesenköffnung; die Biegung ist schwer maßhaltig zu halten."))],
+-            (90.0, 2.5e5))]),
++            (90.0, 0.0))]),
+         machine("deburringMachine", ("Deburring Machine", "Entgratmaschine"), ("Brush, belt and cutter station that breaks sharp edges and removes burrs after cutting.", "Bürsten-, Band- und Fräsestation, die scharfe Kanten bricht und Grate nach dem Schneiden entfernt."), "layers", vec![
+             capability("chamferEdge", ("Break Edge", "Kante brechen"), ("Chamfers the sheet edge along its length; the pass must sit on an edge.", "Fast die Blechkante auf ganzer Länge an; der Durchgang muss an einer Kante liegen."),
+                 MeasureRecipe::SlotCut { width: s("chamferWidth"), length: s("edgeLength"), depth: s("chamferDepth") },
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs	
+@@ -43,7 +43,7 @@
+     steps.iter().map(|step| match &step.measure {
+         ProcessMeasure::Cut { tool, .. } => Some(tool),
+         ProcessMeasure::Attach { component, .. } => Some(component),
+-        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } => None,
++        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } => None,
+     })
+ }
+ 
+@@ -100,6 +100,9 @@
+             params.push(FlowParam { key: "blanketWidth".into(), value: blanket_width.to_string() });
+             params.push(FlowParam { key: "blanketDepth".into(), value: blanket_depth.to_string() });
+         }
++        ProcessMeasure::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length, .. } => {
++            for (key, value) in [("dieOpening", die_opening), ("bendLength", bend_length), ("maxStroke", max_stroke), ("bendRadius", bend_radius), ("bendAngle", bend_angle), ("maxThickness", max_thickness), ("tableLength", table_length)] { params.push(FlowParam { key: key.into(), value: value.to_string() }); }
++        }
+         ProcessMeasure::ShearSheet { gap, length, max_thickness, rake, .. } => {
+             for (key, value) in [("gap", gap), ("length", length), ("maxThickness", max_thickness), ("rake", rake)] { params.push(FlowParam { key: key.into(), value: value.to_string() }); }
+         }
+@@ -162,6 +165,10 @@
+             if top_radius <= bore_radius || pose.angle != 0.0 { return Err("invalid countersink".into()); }
+             ProcessMeasure::Countersink { bore_radius, top_radius, depth, pose }
+         }
++        "airBend" => ProcessMeasure::AirBend {
++            die_opening: required_positive("dieOpening")?, bend_length: required_positive("bendLength")?, max_stroke: required_positive("maxStroke")?, bend_radius: required_positive("bendRadius")?, bend_angle: required_positive("bendAngle")?, max_thickness: required_positive("maxThickness")?, table_length: required_positive("tableLength")?,
++            pose: Pose { position: [required_finite("posePositionX")?, required_finite("posePositionY")?, required_finite("posePositionZ")?], axis: [required_finite("poseAxisX")?, required_finite("poseAxisY")?, required_finite("poseAxisZ")?], angle: required_finite("poseAngle")? },
++        },
+         "shearSheet" => ProcessMeasure::ShearSheet {
+             gap: required_positive("gap")?, length: required_positive("length")?, max_thickness: required_positive("maxThickness")?, rake: required_finite("rake")?,
+             pose: Pose { position: [required_finite("posePositionX")?, required_finite("posePositionY")?, required_finite("posePositionZ")?], axis: [required_finite("poseAxisX")?, required_finite("poseAxisY")?, required_finite("poseAxisZ")?], angle: required_finite("poseAngle")? },
+@@ -242,7 +249,7 @@
+         let solid = match &step.measure {
+             ProcessMeasure::Cut { tool, .. } => Some(tool),
+             ProcessMeasure::Attach { component, .. } => Some(component),
+-            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } => None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } => None,
+         };
+         if let Some(solid) = solid {
+             let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
+@@ -617,3 +617,19 @@
+     malformed.params.retain(|parameter| parameter.key != "rake");
+     assert!(process_step_from_flow_node(&malformed).is_err());
+ }
++
++/// 📐️ A flow node retains all brake settings and the bend location.
++#[test]
++fn air_bend_flow_round_trips_every_parameter() {
++    use semio_s_artifact_process_process3d_model::snapshot::{flow_node_from_process_step, process_step_from_flow_node};
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️cases/press-brake.json")).unwrap();
++    let op = &fixture["tool"];
++    let number = |name| op[name].as_f64().unwrap();
++    let pose = Pose { position: serde_json::from_value(op["pose"]["position"].clone()).unwrap(), ..Pose::default() };
++    let step = ProcessStep { id: "bend".into(), label: "Bend".into(), input: "stock".into(), enabled: true, origin: Some(StepOrigin { machine_id: "pressBrake".into(), capability_id: "airBend".into() }), measure: ProcessMeasure::AirBend { die_opening: number("dieOpening"), bend_length: number("span"), max_stroke: number("maxStroke"), bend_radius: number("insideRadius"), bend_angle: number("angle"), max_thickness: number("ratedThickness"), table_length: number("tableLength"), pose } };
++    let node = flow_node_from_process_step(&step, 0, None);
++    assert_eq!(process_step_from_flow_node(&node).unwrap(), step);
++    let mut malformed = node;
++    malformed.params.retain(|parameter| parameter.key != "maxStroke");
++    assert!(process_step_from_flow_node(&malformed).is_err());
++}
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql	
+@@ -52,3 +52,5 @@
+ CREATE TABLE process3_measure_vibrate_concrete (id INTEGER PRIMARY KEY, measure_id INTEGER NOT NULL REFERENCES process3_measure(id), needle_radius REAL, needle_length REAL, immersion_depth REAL, action_radius REAL, duration_seconds REAL, needle_radius_ieee754_bits INTEGER NOT NULL, needle_radius_numeric_class TEXT NOT NULL, needle_length_ieee754_bits INTEGER NOT NULL, needle_length_numeric_class TEXT NOT NULL, immersion_depth_ieee754_bits INTEGER NOT NULL, immersion_depth_numeric_class TEXT NOT NULL, action_radius_ieee754_bits INTEGER NOT NULL, action_radius_numeric_class TEXT NOT NULL, duration_seconds_ieee754_bits INTEGER NOT NULL, duration_seconds_numeric_class TEXT NOT NULL);
+ CREATE TABLE process3_recipe_shear_sheet (id INTEGER PRIMARY KEY, capability_id INTEGER NOT NULL REFERENCES process3_capability(id), gap TEXT NOT NULL, length TEXT NOT NULL, max_thickness TEXT NOT NULL, rake TEXT NOT NULL);
+ CREATE TABLE process3_measure_shear_sheet (id INTEGER PRIMARY KEY, measure_id INTEGER NOT NULL REFERENCES process3_measure(id), gap REAL, length REAL, max_thickness REAL, rake REAL, gap_ieee754_bits INTEGER NOT NULL, gap_numeric_class TEXT NOT NULL, length_ieee754_bits INTEGER NOT NULL, length_numeric_class TEXT NOT NULL, max_thickness_ieee754_bits INTEGER NOT NULL, max_thickness_numeric_class TEXT NOT NULL, rake_ieee754_bits INTEGER NOT NULL, rake_numeric_class TEXT NOT NULL);
++CREATE TABLE process3_recipe_air_bend (id INTEGER PRIMARY KEY, capability_id INTEGER NOT NULL REFERENCES process3_capability(id), die_opening TEXT NOT NULL, bend_length TEXT NOT NULL, max_stroke TEXT NOT NULL, bend_radius TEXT NOT NULL, bend_angle TEXT NOT NULL, max_thickness TEXT NOT NULL, table_length TEXT NOT NULL);
++CREATE TABLE process3_measure_air_bend (id INTEGER PRIMARY KEY, measure_id INTEGER NOT NULL REFERENCES process3_measure(id), die_opening REAL, bend_length REAL, max_stroke REAL, bend_radius REAL, bend_angle REAL, max_thickness REAL, table_length REAL, die_opening_ieee754_bits INTEGER NOT NULL, die_opening_numeric_class TEXT NOT NULL, bend_length_ieee754_bits INTEGER NOT NULL, bend_length_numeric_class TEXT NOT NULL, max_stroke_ieee754_bits INTEGER NOT NULL, max_stroke_numeric_class TEXT NOT NULL, bend_radius_ieee754_bits INTEGER NOT NULL, bend_radius_numeric_class TEXT NOT NULL, bend_angle_ieee754_bits INTEGER NOT NULL, bend_angle_numeric_class TEXT NOT NULL, max_thickness_ieee754_bits INTEGER NOT NULL, max_thickness_numeric_class TEXT NOT NULL, table_length_ieee754_bits INTEGER NOT NULL, table_length_numeric_class TEXT NOT NULL);
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs	
+@@ -16,7 +16,7 @@
+     SqliteDatabase, SqliteRow, SqliteSnapshotControl, SqliteSnapshotPhase,
+ };
+ const SQL: &str = include_str!("🗄️.sql");
+-const TABLES: [(&str, usize); 51] = [
++const TABLES: [(&str, usize); 53] = [
+     ("process3_document", 3),
+     ("process3_stock_pose", 23),
+     ("process3_stock_payload", 5),
+@@ -68,6 +68,8 @@
+     ("process3_measure_vibrate_concrete", 17),
+     ("process3_recipe_shear_sheet", 6),
+     ("process3_measure_shear_sheet", 14),
++    ("process3_recipe_air_bend", 9),
++    ("process3_measure_air_bend", 23),
+ ];
+ const ROUTED_RECIPE_TABLE: usize = 39;
+ const ROUTED_MEASURE_TABLE: usize = 40;
+@@ -84,7 +86,7 @@
+ const RULE: [FloatColumn; 2] = [FloatColumn::Binary64(6), FloatColumn::Binary64(7)];
+ fn columns(table: usize) -> &'static [FloatColumn] {
+     match table {
+-        1 | 3 | 28 => &POSE,
++        1 | 3 | 28 | 52 => &POSE,
+         5 | 37 | 42 | 46 => &THREE,
+         6 | 26 | ROUTED_MEASURE_TABLE => &TWO,
+         ROUTED_POINT_TABLE => &ROUTE_POINT,
+@@ -120,6 +122,7 @@
+         MeasureRecipe::ToolChange { .. } => "toolChange",
+         MeasureRecipe::VibrateConcrete { .. } => "vibrateConcrete",
+         MeasureRecipe::ShearSheet { .. } => "shearSheet",
++        MeasureRecipe::AirBend { .. } => "airBend",
+     }
+ }
+ fn operand_variant(value: &RuleOperand) -> &'static str {
+@@ -308,6 +311,9 @@
+         MeasureRecipe::WetCure { duration, width, depth } => {
+             put(out, 38, &[Cell::Integer(owner), Cell::Text(duration), Cell::Text(width), Cell::Text(depth)])?;
+         }
++        MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => {
++            put(out, 51, &[Cell::Integer(owner), Cell::Text(die_opening), Cell::Text(bend_length), Cell::Text(max_stroke), Cell::Text(bend_radius), Cell::Text(bend_angle), Cell::Text(max_thickness), Cell::Text(table_length)])?;
++        }
+         MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => {
+             put(out, 49, &[Cell::Integer(owner), Cell::Text(gap), Cell::Text(length), Cell::Text(max_thickness), Cell::Text(rake)])?;
+         }
+@@ -389,6 +395,9 @@
+             ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => {
+                 put(&mut out, 37, &[Cell::Integer(measure), Cell::Real(*duration_seconds), Cell::Real(*blanket_width), Cell::Real(*blanket_depth)])?;
+             }
++            ProcessMeasure::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length, .. } => {
++                put(&mut out, 52, &[Cell::Integer(measure), Cell::Real(*die_opening), Cell::Real(*bend_length), Cell::Real(*max_stroke), Cell::Real(*bend_radius), Cell::Real(*bend_angle), Cell::Real(*max_thickness), Cell::Real(*table_length)])?;
++            }
+             ProcessMeasure::ShearSheet { gap, length, max_thickness, rake, .. } => {
+                 put(&mut out, 50, &[Cell::Integer(measure), Cell::Real(*gap), Cell::Real(*length), Cell::Real(*max_thickness), Cell::Real(*rake)])?;
+             }
+@@ -505,6 +514,10 @@
+             let row = rows.one(38, parent, c)?;
+             MeasureRecipe::WetCure { duration: text(row, 2, c)?, width: text(row, 3, c)?, depth: text(row, 4, c)? }
+         }
++        "airBend" => {
++            let row = rows.one(51, parent, c)?;
++            MeasureRecipe::AirBend { die_opening: text(row, 2, c)?, bend_length: text(row, 3, c)?, max_stroke: text(row, 4, c)?, bend_radius: text(row, 5, c)?, bend_angle: text(row, 6, c)?, max_thickness: text(row, 7, c)?, table_length: text(row, 8, c)? }
++        }
+         "shearSheet" => {
+             let row = rows.one(49, parent, c)?;
+             MeasureRecipe::ShearSheet { gap: text(row, 2, c)?, length: text(row, 3, c)?, max_thickness: text(row, 4, c)?, rake: text(row, 5, c)? }
+@@ -688,6 +701,10 @@
+                 let row = rows.one(37, measure.rowid, c)?;
+                 ProcessMeasure::WetCure { duration_seconds: scalar(row, 2, &THREE, c)?, blanket_width: scalar(row, 3, &THREE, c)?, blanket_depth: scalar(row, 4, &THREE, c)?, pose }
+             }
++            "airBend" => {
++                let row = rows.one(52, measure.rowid, c)?;
++                ProcessMeasure::AirBend { die_opening: scalar(row, 2, &POSE, c)?, bend_length: scalar(row, 3, &POSE, c)?, max_stroke: scalar(row, 4, &POSE, c)?, bend_radius: scalar(row, 5, &POSE, c)?, bend_angle: scalar(row, 6, &POSE, c)?, max_thickness: scalar(row, 7, &POSE, c)?, table_length: scalar(row, 8, &POSE, c)?, pose }
++            }
+             "shearSheet" => {
+                 let row = rows.one(50, measure.rowid, c)?;
+                 ProcessMeasure::ShearSheet { gap: scalar(row, 2, &FOUR, c)?, length: scalar(row, 3, &FOUR, c)?, max_thickness: scalar(row, 4, &FOUR, c)?, rake: scalar(row, 5, &FOUR, c)?, pose }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧮️semantic/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧮️semantic/🦀️.rs	
+@@ -28,11 +28,11 @@
+  s.add(8)?;s.texts([v.stock_id.as_str(),v.stock_label.as_str()])?;s.pose(&v.stock_pose)?;s.add(16)?;s.texts([v.stock_payload.id.as_str(),v.stock_payload.label.as_str()])?;s.pose(&v.stock_payload.pose)?;s.solid(&v.stock_payload.solid)?;if let Some(material)=v.stock_payload.material{s.text(material.key())?;}s.add(24)?;s.child(&v.stock_solid,false)?;s.child(&v.steps,false)?;
+  for m in &v.workshop.machines{s.add(24)?;s.texts([m.id.as_str(),m.label.en.as_str(),m.label.de.as_str(),m.description.en.as_str(),m.description.de.as_str(),m.icon_id.as_str()])?;if let Some(v)=&m.catalog_id{s.text(v)?;}for cap in &m.capabilities{
+   s.add(40)?;s.texts([cap.id.as_str(),cap.label.en.as_str(),cap.label.de.as_str(),cap.description.en.as_str(),cap.description.de.as_str(),cap.icon_id.as_str(),recipe_variant(&cap.recipe)])?;s.float(cap.duration.setup_seconds)?;s.float(cap.duration.seconds_per_cubic_meter)?;
+-  match &cap.recipe{MeasureRecipe::DiscCut{diameter,kerf,orientation}=>{s.texts([diameter.as_str(),kerf.as_str()])?;match orientation{crate::snapshot::DiscOrientation::Axial{}=>s.text("axial")?,crate::snapshot::DiscOrientation::EdgeOn{}=>s.text("edgeOn")?,crate::snapshot::DiscOrientation::Bevel{angle}=>s.texts(["bevel",angle])?,crate::snapshot::DiscOrientation::Miter{angle}=>s.texts(["miter",angle])?}},MeasureRecipe::BladeCut{kerf,length,depth}=>s.texts([kerf.as_str(),length.as_str(),depth.as_str()])?,MeasureRecipe::PocketCut{diameter,depth}|MeasureRecipe::RoutedPass{diameter,depth}=>s.texts([diameter.as_str(),depth.as_str()])?,MeasureRecipe::CountersinkCut{bore,cutter,depth,angle}=>s.texts([bore.as_str(),cutter.as_str(),depth.as_str(),angle.as_str()])?,MeasureRecipe::SlotCut{width,length,depth}=>s.texts([width.as_str(),length.as_str(),depth.as_str()])?,MeasureRecipe::SphereCut{radius}|MeasureRecipe::SphereAttach{radius}=>s.text(radius)?,MeasureRecipe::BoreDrill{radius,depth}=>s.texts([radius.as_str(),depth.as_str()])?,MeasureRecipe::CylinderAttach{radius,length}=>s.texts([radius.as_str(),length.as_str()])?,MeasureRecipe::BoxAttach{width,depth,height}=>s.texts([width.as_str(),depth.as_str(),height.as_str()])?,MeasureRecipe::WetCure{duration,width,depth}=>s.texts([duration.as_str(),width.as_str(),depth.as_str()])?,MeasureRecipe::ToolChange{tool_index,probe_radius,flange_offset,change_time,reach}=>s.texts([tool_index.as_str(),probe_radius.as_str(),flange_offset.as_str(),change_time.as_str(),reach.as_str()])?,MeasureRecipe::VibrateConcrete{needle_radius,needle_length,immersion_depth,action_radius,duration}=>s.texts([needle_radius.as_str(),needle_length.as_str(),immersion_depth.as_str(),action_radius.as_str(),duration.as_str()])?,MeasureRecipe::ShearSheet{gap,length,max_thickness,rake}=>s.texts([gap.as_str(),length.as_str(),max_thickness.as_str(),rake.as_str()])?}
++  match &cap.recipe{MeasureRecipe::DiscCut{diameter,kerf,orientation}=>{s.texts([diameter.as_str(),kerf.as_str()])?;match orientation{crate::snapshot::DiscOrientation::Axial{}=>s.text("axial")?,crate::snapshot::DiscOrientation::EdgeOn{}=>s.text("edgeOn")?,crate::snapshot::DiscOrientation::Bevel{angle}=>s.texts(["bevel",angle])?,crate::snapshot::DiscOrientation::Miter{angle}=>s.texts(["miter",angle])?}},MeasureRecipe::BladeCut{kerf,length,depth}=>s.texts([kerf.as_str(),length.as_str(),depth.as_str()])?,MeasureRecipe::PocketCut{diameter,depth}|MeasureRecipe::RoutedPass{diameter,depth}=>s.texts([diameter.as_str(),depth.as_str()])?,MeasureRecipe::CountersinkCut{bore,cutter,depth,angle}=>s.texts([bore.as_str(),cutter.as_str(),depth.as_str(),angle.as_str()])?,MeasureRecipe::SlotCut{width,length,depth}=>s.texts([width.as_str(),length.as_str(),depth.as_str()])?,MeasureRecipe::SphereCut{radius}|MeasureRecipe::SphereAttach{radius}=>s.text(radius)?,MeasureRecipe::BoreDrill{radius,depth}=>s.texts([radius.as_str(),depth.as_str()])?,MeasureRecipe::CylinderAttach{radius,length}=>s.texts([radius.as_str(),length.as_str()])?,MeasureRecipe::BoxAttach{width,depth,height}=>s.texts([width.as_str(),depth.as_str(),height.as_str()])?,MeasureRecipe::WetCure{duration,width,depth}=>s.texts([duration.as_str(),width.as_str(),depth.as_str()])?,MeasureRecipe::ToolChange{tool_index,probe_radius,flange_offset,change_time,reach}=>s.texts([tool_index.as_str(),probe_radius.as_str(),flange_offset.as_str(),change_time.as_str(),reach.as_str()])?,MeasureRecipe::VibrateConcrete{needle_radius,needle_length,immersion_depth,action_radius,duration}=>s.texts([needle_radius.as_str(),needle_length.as_str(),immersion_depth.as_str(),action_radius.as_str(),duration.as_str()])?,MeasureRecipe::ShearSheet{gap,length,max_thickness,rake}=>s.texts([gap.as_str(),length.as_str(),max_thickness.as_str(),rake.as_str()])?,MeasureRecipe::AirBend{die_opening,bend_length,max_stroke,bend_radius,bend_angle,max_thickness,table_length}=>s.texts([die_opening.as_str(),bend_length.as_str(),max_stroke.as_str(),bend_radius.as_str(),bend_angle.as_str(),max_thickness.as_str(),table_length.as_str()])?}
+   for p in &cap.parameters{s.add(24)?;s.texts([p.id.as_str(),p.label.en.as_str(),p.label.de.as_str(),unit_name(p.unit)])?;for f in[p.value,p.min,p.max,p.step]{s.float(f)?;}}
+   for r in &cap.rules{s.add(24)?;s.texts([r.id.as_str(),comparison_name(r.comparison),severity_name(r.severity),r.message.en.as_str(),r.message.de.as_str()])?;s.float(r.factor)?;s.float(r.margin)?;for o in[&r.left,&r.right]{s.add(24)?;s.text(operand_variant(o))?;match o{RuleOperand::Stock{quantity:q}=>s.text(quantity(*q))?,RuleOperand::Parameter{id}=>s.text(id)?,RuleOperand::Placement{quantity:q}=>s.text(placement_quantity(*q))?,RuleOperand::Constant{value}=>{s.add(16)?;s.float(*value)?;}}}}
+  }}
+- for p in &v.step_payloads{s.add(32)?;s.texts([p.id.as_str(),p.label.as_str(),p.input.as_str()])?;if let Some(o)=&p.origin{s.add(16)?;s.texts([o.machine_id.as_str(),o.capability_id.as_str()])?;}s.add(16)?;s.text(p.measure.kind_slug())?;s.pose(p.measure.pose())?;match &p.measure{ProcessMeasure::Cut{tool,..}=>{s.add(24)?;s.solid(tool)?;},ProcessMeasure::Attach{component,..}=>{s.add(24)?;s.solid(component)?;},ProcessMeasure::Drill{radius,depth,..}=>{s.add(16)?;s.float(*radius)?;s.float(*depth)?;},ProcessMeasure::Countersink{bore_radius,top_radius,depth,..}=>{s.add(16)?;s.float(*bore_radius)?;s.float(*top_radius)?;s.float(*depth)?;},ProcessMeasure::RoutedPass{diameter,depth,path,..}=>{s.add(16)?;s.float(*diameter)?;s.float(*depth)?;for point in path{s.add(24)?;s.float(point[0])?;s.float(point[1])?;}},ProcessMeasure::WetCure{duration_seconds,blanket_width,blanket_depth,..}=>{s.add(24)?;s.float(*duration_seconds)?;s.float(*blanket_width)?;s.float(*blanket_depth)?;},ProcessMeasure::ToolChange{tool_index,probe_radius,flange_offset,change_seconds,reach,..}=>{s.add(40)?;s.float(*tool_index)?;s.float(*probe_radius)?;s.float(*flange_offset)?;s.float(*change_seconds)?;s.float(*reach)?;},ProcessMeasure::VibrateConcrete{needle_radius,needle_length,immersion_depth,action_radius,duration_seconds,..}=>{s.add(40)?;s.float(*needle_radius)?;s.float(*needle_length)?;s.float(*immersion_depth)?;s.float(*action_radius)?;s.float(*duration_seconds)?;},ProcessMeasure::ShearSheet{gap,length,max_thickness,rake,..}=>{s.add(32)?;s.float(*gap)?;s.float(*length)?;s.float(*max_thickness)?;s.float(*rake)?;}}}
++ for p in &v.step_payloads{s.add(32)?;s.texts([p.id.as_str(),p.label.as_str(),p.input.as_str()])?;if let Some(o)=&p.origin{s.add(16)?;s.texts([o.machine_id.as_str(),o.capability_id.as_str()])?;}s.add(16)?;s.text(p.measure.kind_slug())?;s.pose(p.measure.pose())?;match &p.measure{ProcessMeasure::Cut{tool,..}=>{s.add(24)?;s.solid(tool)?;},ProcessMeasure::Attach{component,..}=>{s.add(24)?;s.solid(component)?;},ProcessMeasure::Drill{radius,depth,..}=>{s.add(16)?;s.float(*radius)?;s.float(*depth)?;},ProcessMeasure::Countersink{bore_radius,top_radius,depth,..}=>{s.add(16)?;s.float(*bore_radius)?;s.float(*top_radius)?;s.float(*depth)?;},ProcessMeasure::RoutedPass{diameter,depth,path,..}=>{s.add(16)?;s.float(*diameter)?;s.float(*depth)?;for point in path{s.add(24)?;s.float(point[0])?;s.float(point[1])?;}},ProcessMeasure::WetCure{duration_seconds,blanket_width,blanket_depth,..}=>{s.add(24)?;s.float(*duration_seconds)?;s.float(*blanket_width)?;s.float(*blanket_depth)?;},ProcessMeasure::ToolChange{tool_index,probe_radius,flange_offset,change_seconds,reach,..}=>{s.add(40)?;s.float(*tool_index)?;s.float(*probe_radius)?;s.float(*flange_offset)?;s.float(*change_seconds)?;s.float(*reach)?;},ProcessMeasure::VibrateConcrete{needle_radius,needle_length,immersion_depth,action_radius,duration_seconds,..}=>{s.add(40)?;s.float(*needle_radius)?;s.float(*needle_length)?;s.float(*immersion_depth)?;s.float(*action_radius)?;s.float(*duration_seconds)?;},ProcessMeasure::ShearSheet{gap,length,max_thickness,rake,..}=>{s.add(32)?;s.float(*gap)?;s.float(*length)?;s.float(*max_thickness)?;s.float(*rake)?;},ProcessMeasure::AirBend{die_opening,bend_length,max_stroke,bend_radius,bend_angle,max_thickness,table_length,..}=>{s.add(56)?;s.float(*die_opening)?;s.float(*bend_length)?;s.float(*max_stroke)?;s.float(*bend_radius)?;s.float(*bend_angle)?;s.float(*max_thickness)?;s.float(*table_length)?;}}}
+  for t in &v.tool_solids{s.child(t,true)?;}Ok(())
+ }
+ fn en<T:semio_framework_dsl_record::DslField>(v:&F)->Result<T,ValueError>{T::from_value(v).map_err(|_|invalid())}
+@@ -52,10 +52,10 @@
+ fn child<C:Check>(s:&mut Cells<'_,C>,r:&R,ordered:bool)->Result<(),ValueError>{s.add(if ordered{24}else{16})?;texts(s,r,&[0])?;texts(s,record(field(r,1)?)?,&[0,1,2,3])}
+ pub(super) fn borrowed(r:&R,maximum:usize,native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<(),ValueError>{native.scoped_stage(|native|{
+  native.begin_stage(0)?;let mut s=Cells{control:native,bytes:0,maximum};s.add(8)?;texts(&mut s,r,&[1,2])?;pose(&mut s,record(field(r,3)?)?)?;let stock=record(field(r,4)?)?;s.add(16)?;texts(&mut s,stock,&[0,1])?;pose(&mut s,record(field(stock,3)?)?)?;solid(&mut s,field(stock,2)?)?;if let Some(v)=stock.get(4).filter(|v|!matches!(v,F::Absent)){s.text(en::<crate::snapshot::StockMaterial>(v)?.key())?;}s.add(24)?;child(&mut s,record(field(r,5)?)?,false)?;child(&mut s,record(field(r,6)?)?,false)?;
+- for m in list(record(field(r,0)?)?.get(0))?{let m=record(m)?;s.add(24)?;text_pair(&mut s,field(m,1)?)?;text_pair(&mut s,field(m,2)?)?;texts(&mut s,m,&[0,3])?;if let Some(v)=m.get(4).filter(|v|!matches!(v,F::Absent)){s.text(text(v)?)?;}for cap in list(m.get(5))?{let cap=record(cap)?;s.add(40)?;text_pair(&mut s,field(cap,1)?)?;text_pair(&mut s,field(cap,2)?)?;texts(&mut s,cap,&[0,3])?;let dur=record(field(cap,7)?)?;float(&mut s,field(dur,0)?)?;float(&mut s,field(dur,1)?)?;let(tag,recipe)=tagged(field(cap,4)?)?;let(sql,count)=match tag{"disc-cut"=>("discCut",2),"blade-cut"=>("bladeCut",3),"pocket-cut"=>("pocketCut",2),"countersink-cut"=>("countersinkCut",4),"routed-pass"=>("routedPass",2),"slot-cut"=>("slotCut",3),"sphere-cut"=>("sphereCut",1),"bore-drill"=>("boreDrill",2),"cylinder-attach"=>("cylinderAttach",2),"box-attach"=>("boxAttach",3),"sphere-attach"=>("sphereAttach",1),"wet-cure"=>("wetCure",3),"tool-change"=>("toolChange",5),"vibrate-concrete"=>("vibrateConcrete",5),"shear-sheet"=>("shearSheet",4),_=>return Err(invalid())};s.text(sql)?;for id in 0..count{texts(&mut s,recipe,&[id])?;}if tag=="disc-cut"{let(kind,orientation)=tagged(field(recipe,2)?)?;let sql=match kind{"axial"=>"axial","edge-on"=>"edgeOn","bevel"=>"bevel","miter"=>"miter",_=>return Err(invalid())};s.text(sql)?;if kind=="bevel"||kind=="miter"{texts(&mut s,orientation,&[0])?;}}
++ for m in list(record(field(r,0)?)?.get(0))?{let m=record(m)?;s.add(24)?;text_pair(&mut s,field(m,1)?)?;text_pair(&mut s,field(m,2)?)?;texts(&mut s,m,&[0,3])?;if let Some(v)=m.get(4).filter(|v|!matches!(v,F::Absent)){s.text(text(v)?)?;}for cap in list(m.get(5))?{let cap=record(cap)?;s.add(40)?;text_pair(&mut s,field(cap,1)?)?;text_pair(&mut s,field(cap,2)?)?;texts(&mut s,cap,&[0,3])?;let dur=record(field(cap,7)?)?;float(&mut s,field(dur,0)?)?;float(&mut s,field(dur,1)?)?;let(tag,recipe)=tagged(field(cap,4)?)?;let(sql,count)=match tag{"disc-cut"=>("discCut",2),"blade-cut"=>("bladeCut",3),"pocket-cut"=>("pocketCut",2),"countersink-cut"=>("countersinkCut",4),"routed-pass"=>("routedPass",2),"slot-cut"=>("slotCut",3),"sphere-cut"=>("sphereCut",1),"bore-drill"=>("boreDrill",2),"cylinder-attach"=>("cylinderAttach",2),"box-attach"=>("boxAttach",3),"sphere-attach"=>("sphereAttach",1),"wet-cure"=>("wetCure",3),"tool-change"=>("toolChange",5),"vibrate-concrete"=>("vibrateConcrete",5),"shear-sheet"=>("shearSheet",4),"air-bend"=>("airBend",7),_=>return Err(invalid())};s.text(sql)?;for id in 0..count{texts(&mut s,recipe,&[id])?;}if tag=="disc-cut"{let(kind,orientation)=tagged(field(recipe,2)?)?;let sql=match kind{"axial"=>"axial","edge-on"=>"edgeOn","bevel"=>"bevel","miter"=>"miter",_=>return Err(invalid())};s.text(sql)?;if kind=="bevel"||kind=="miter"{texts(&mut s,orientation,&[0])?;}}
+   for p in list(cap.get(5))?{let p=record(p)?;s.add(24)?;texts(&mut s,p,&[0])?;text_pair(&mut s,field(p,1)?)?;s.text(unit_name(en::<ParameterUnit>(field(p,3)?)?))?;for id in[2,4,5,6]{float(&mut s,field(p,id)?)?;}}
+   for r in list(cap.get(6))?{let r=record(r)?;s.add(24)?;texts(&mut s,r,&[0])?;text_pair(&mut s,field(r,7)?)?;s.texts([comparison_name(en::<Comparison>(field(r,2)?)?),severity_name(en::<RuleSeverity>(field(r,6)?)?)])?;float(&mut s,field(r,4)?)?;float(&mut s,field(r,5)?)?;for id in[1,3]{operand(&mut s,field(r,id)?)?;}}
+  }}
+- for p in list(r.get(7))?{let p=record(p)?;s.add(32)?;texts(&mut s,p,&[0,1,2])?;if let Some(v)=p.get(4).filter(|v|!matches!(v,F::Absent)){s.add(16)?;texts(&mut s,record(v)?,&[0,1])?;}let(tag,m)=tagged(field(p,5)?)?;s.add(16)?;s.text(match tag{"wet-cure"=>"wetCure","routed-pass"=>"routedPass","tool-change"=>"toolChange","vibrate-concrete"=>"vibrateConcrete","shear-sheet"=>"shearSheet",_=>tag})?;match tag{"cut"|"attach"=>{pose(&mut s,record(field(m,1)?)?)?;s.add(24)?;solid(&mut s,field(m,0)?)?;},"drill"=>{pose(&mut s,record(field(m,2)?)?)?;s.add(16)?;float(&mut s,field(m,0)?)?;float(&mut s,field(m,1)?)?;},"countersink"=>{pose(&mut s,record(field(m,3)?)?)?;s.add(16)?;for id in 0..3{float(&mut s,field(m,id)?)?;}},"routed-pass"=>{pose(&mut s,record(field(m,3)?)?)?;s.add(16)?;float(&mut s,field(m,0)?)?;float(&mut s,field(m,1)?)?;let F::Tuple(points)=field(m,2)? else{return Err(invalid())};if points.len()!=2{return Err(invalid())}for point in points{let F::Tuple(point)=point else{return Err(invalid())};if point.len()!=2{return Err(invalid())}s.add(24)?;float(&mut s,&point[0])?;float(&mut s,&point[1])?;}},"wet-cure"=>{pose(&mut s,record(field(m,3)?)?)?;s.add(24)?;for id in 0..3{float(&mut s,field(m,id)?)?;}},"tool-change"=>{pose(&mut s,record(field(m,5)?)?)?;s.add(40)?;for id in 0..5{float(&mut s,field(m,id)?)?;}},"vibrate-concrete"=>{pose(&mut s,record(field(m,5)?)?)?;s.add(40)?;for id in 0..5{float(&mut s,field(m,id)?)?;}},"shear-sheet"=>{pose(&mut s,record(field(m,4)?)?)?;s.add(32)?;for id in 0..4{float(&mut s,field(m,id)?)?;}},_=>return Err(invalid())}}
++ for p in list(r.get(7))?{let p=record(p)?;s.add(32)?;texts(&mut s,p,&[0,1,2])?;if let Some(v)=p.get(4).filter(|v|!matches!(v,F::Absent)){s.add(16)?;texts(&mut s,record(v)?,&[0,1])?;}let(tag,m)=tagged(field(p,5)?)?;s.add(16)?;s.text(match tag{"wet-cure"=>"wetCure","routed-pass"=>"routedPass","tool-change"=>"toolChange","vibrate-concrete"=>"vibrateConcrete","shear-sheet"=>"shearSheet","air-bend"=>"airBend",_=>tag})?;match tag{"cut"|"attach"=>{pose(&mut s,record(field(m,1)?)?)?;s.add(24)?;solid(&mut s,field(m,0)?)?;},"drill"=>{pose(&mut s,record(field(m,2)?)?)?;s.add(16)?;float(&mut s,field(m,0)?)?;float(&mut s,field(m,1)?)?;},"countersink"=>{pose(&mut s,record(field(m,3)?)?)?;s.add(16)?;for id in 0..3{float(&mut s,field(m,id)?)?;}},"routed-pass"=>{pose(&mut s,record(field(m,3)?)?)?;s.add(16)?;float(&mut s,field(m,0)?)?;float(&mut s,field(m,1)?)?;let F::Tuple(points)=field(m,2)? else{return Err(invalid())};if points.len()!=2{return Err(invalid())}for point in points{let F::Tuple(point)=point else{return Err(invalid())};if point.len()!=2{return Err(invalid())}s.add(24)?;float(&mut s,&point[0])?;float(&mut s,&point[1])?;}},"wet-cure"=>{pose(&mut s,record(field(m,3)?)?)?;s.add(24)?;for id in 0..3{float(&mut s,field(m,id)?)?;}},"tool-change"=>{pose(&mut s,record(field(m,5)?)?)?;s.add(40)?;for id in 0..5{float(&mut s,field(m,id)?)?;}},"vibrate-concrete"=>{pose(&mut s,record(field(m,5)?)?)?;s.add(40)?;for id in 0..5{float(&mut s,field(m,id)?)?;}},"shear-sheet"=>{pose(&mut s,record(field(m,4)?)?)?;s.add(32)?;for id in 0..4{float(&mut s,field(m,id)?)?;}},"air-bend"=>{pose(&mut s,record(field(m,7)?)?)?;s.add(56)?;for id in 0..7{float(&mut s,field(m,id)?)?;}},_=>return Err(invalid())}}
+  for t in list(r.get(8))?{child(&mut s,record(t)?,true)?;}Ok(())
+ })}
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts	
+@@ -6,10 +6,10 @@
+ import type{Process3dSnapshot,Process3dPose,Process3dWorkingSolid,Process3dMeasureRecipe,Process3dMeasure,Process3dStep,Process3dCapability,Process3dCatalogText,Process3dRuleOperand,Process3dParameterUnit,Process3dComparison,Process3dRuleSeverity,Process3dPlacementQuantity,ArtifactChildHandle,StockQuantity}from"../../../🧬️schema/📸️snapshot/🟦️.ts";
+ import type { Process3dRoutePath, Process3dStockMaterial } from "../../../🧬️schema/📸️snapshot/🟦️.ts";
+ import sql from"./🗄️.sql"with{type:"text"};
+-const tables=["process3_document","process3_stock_pose","process3_stock_payload","process3_stock_payload_pose","process3_solid","process3_solid_box","process3_solid_cylinder","process3_solid_sphere","process3_solid_imported_mesh","process3_solid_imported_solid","process3_solid_reference","process3_stock_payload_solid","process3_machine","process3_capability","process3_recipe_disc_cut","process3_recipe_blade_cut","process3_recipe_pocket_cut","process3_recipe_bore_drill","process3_recipe_cylinder_attach","process3_recipe_box_attach","process3_parameter","process3_rule","process3_step","process3_step_origin","process3_measure","process3_measure_cut","process3_measure_drill","process3_measure_attach","process3_measure_pose","process3_stock_solid_child","process3_steps_child","process3_tool_solid_child","process3_recipe_slot_cut","process3_recipe_sphere_cut","process3_recipe_sphere_attach","process3_rule_operand","process3_rule_operand_constant","process3_measure_wet_cure","process3_recipe_wet_cure","process3_recipe_routed_pass","process3_measure_routed_pass","process3_routed_point","process3_solid_frustum","process3_recipe_countersink_cut","process3_recipe_tool_change","process3_measure_tool_change","process3_measure_countersink","process3_recipe_vibrate_concrete","process3_measure_vibrate_concrete","process3_recipe_shear_sheet","process3_measure_shear_sheet"]as const;
+-const widths=[3,23,5,23,2,11,8,5,3,3,3,3,10,16,6,5,4,4,4,5,19,14,7,4,3,3,8,3,23,7,7,8,5,3,3,5,5,11,5,4,8,9,11,6,7,17,11,7,17,6,14];
++const tables=["process3_document","process3_stock_pose","process3_stock_payload","process3_stock_payload_pose","process3_solid","process3_solid_box","process3_solid_cylinder","process3_solid_sphere","process3_solid_imported_mesh","process3_solid_imported_solid","process3_solid_reference","process3_stock_payload_solid","process3_machine","process3_capability","process3_recipe_disc_cut","process3_recipe_blade_cut","process3_recipe_pocket_cut","process3_recipe_bore_drill","process3_recipe_cylinder_attach","process3_recipe_box_attach","process3_parameter","process3_rule","process3_step","process3_step_origin","process3_measure","process3_measure_cut","process3_measure_drill","process3_measure_attach","process3_measure_pose","process3_stock_solid_child","process3_steps_child","process3_tool_solid_child","process3_recipe_slot_cut","process3_recipe_sphere_cut","process3_recipe_sphere_attach","process3_rule_operand","process3_rule_operand_constant","process3_measure_wet_cure","process3_recipe_wet_cure","process3_recipe_routed_pass","process3_measure_routed_pass","process3_routed_point","process3_solid_frustum","process3_recipe_countersink_cut","process3_recipe_tool_change","process3_measure_tool_change","process3_measure_countersink","process3_recipe_vibrate_concrete","process3_measure_vibrate_concrete","process3_recipe_shear_sheet","process3_measure_shear_sheet","process3_recipe_air_bend","process3_measure_air_bend"]as const;
++const widths=[3,23,5,23,2,11,8,5,3,3,3,3,10,16,6,5,4,4,4,5,19,14,7,4,3,3,8,3,23,7,7,8,5,3,3,5,5,11,5,4,8,9,11,6,7,17,11,7,17,6,14,9,23];
+ const poseColumns:readonly Ieee754Column[]=[{index:2,width:64},{index:3,width:64},{index:4,width:64},{index:5,width:64},{index:6,width:64},{index:7,width:64},{index:8,width:64}];
+-const columns:Readonly<Record<number,readonly Ieee754Column[]>>={1:poseColumns,3:poseColumns,28:poseColumns,5:[{index:2,width:64},{index:3,width:64},{index:4,width:64}],6:[{index:2,width:64},{index:3,width:64}],7:[{index:2,width:64}],36:[{index:2,width:64}],13:[{index:10,width:64},{index:11,width:64}],20:[{index:6,width:64},{index:8,width:64},{index:9,width:64},{index:10,width:64}],21:[{index:6,width:64},{index:7,width:64}],26:[{index:2,width:64},{index:3,width:64}],37:[{index:2,width:64},{index:3,width:64},{index:4,width:64}],40:[{index:2,width:64},{index:3,width:64}],41:[{index:3,width:64},{index:4,width:64}],42:[{index:2,width:64},{index:3,width:64},{index:4,width:64}],45:[{index:2,width:64},{index:3,width:64},{index:4,width:64},{index:5,width:64},{index:6,width:64}],46:[{index:2,width:64},{index:3,width:64},{index:4,width:64}],48:[{index:2,width:64},{index:3,width:64},{index:4,width:64},{index:5,width:64},{index:6,width:64}],50:[{index:2,width:64},{index:3,width:64},{index:4,width:64},{index:5,width:64}]};
++const columns:Readonly<Record<number,readonly Ieee754Column[]>>={1:poseColumns,3:poseColumns,28:poseColumns,5:[{index:2,width:64},{index:3,width:64},{index:4,width:64}],6:[{index:2,width:64},{index:3,width:64}],7:[{index:2,width:64}],36:[{index:2,width:64}],13:[{index:10,width:64},{index:11,width:64}],20:[{index:6,width:64},{index:8,width:64},{index:9,width:64},{index:10,width:64}],21:[{index:6,width:64},{index:7,width:64}],26:[{index:2,width:64},{index:3,width:64}],37:[{index:2,width:64},{index:3,width:64},{index:4,width:64}],40:[{index:2,width:64},{index:3,width:64}],41:[{index:3,width:64},{index:4,width:64}],42:[{index:2,width:64},{index:3,width:64},{index:4,width:64}],45:[{index:2,width:64},{index:3,width:64},{index:4,width:64},{index:5,width:64},{index:6,width:64}],46:[{index:2,width:64},{index:3,width:64},{index:4,width:64}],48:[{index:2,width:64},{index:3,width:64},{index:4,width:64},{index:5,width:64},{index:6,width:64}],50:[{index:2,width:64},{index:3,width:64},{index:4,width:64},{index:5,width:64}],52:poseColumns};
+ function bits(v:Binary64):Binary64{return parseBinary64(v)}
+ function f(row:SqliteRow,n:number,table:number):Binary64{return readBinary64(row,n,columns[table]!)}
+ function t(row:SqliteRow,n:number):string{const v=row.values[n];if(typeof v!=="string")throw Error("Process3d TEXT required");return v}
+@@ -28,11 +28,11 @@
+  const poseRow=(n:number,owner:bigint,p:Process3dPose)=>put(n,[owner,bits(p.position[0]),bits(p.position[1]),bits(p.position[2]),bits(p.axis[0]),bits(p.axis[1]),bits(p.axis[2]),bits(p.angle)]);
+  const childRow=(n:number,owner:bigint,c:ArtifactChildHandle,order?:number)=>put(n,[owner,...(order===undefined?[]:[BigInt(order)]),c.childId,c.target.artifactId,c.target.dialect.artifactKind,c.target.dialect.standard,c.target.dialect.subset]);
+  const solid=async(v:Process3dWorkingSolid)=>{const id=await put(4,[v.kind]);switch(v.kind){case"box":await put(5,[id,bits(v.width),bits(v.depth),bits(v.height)]);break;case"cylinder":await put(6,[id,bits(v.radius),bits(v.height)]);break;case"frustum":await put(42,[id,bits(v.bottomRadius),bits(v.topRadius),bits(v.height)]);break;case"sphere":await put(7,[id,bits(v.radius)]);break;case"importedMesh":await put(8,[id,v.meshUrl]);break;case"importedSolid":await put(9,[id,v.brepPack]);break;case"reference":await put(10,[id,v.referenceId]);break;default:throw Error("Process3d unknown solid")};return id};
+- const recipe=async(id:bigint,v:Process3dMeasureRecipe)=>{switch(v.recipe){case"discCut":await put(14,[id,v.diameter,v.kerf,v.orientation.kind,"angle" in v.orientation?v.orientation.angle:null]);break;case"bladeCut":await put(15,[id,v.kerf,v.length,v.depth]);break;case"pocketCut":await put(16,[id,v.diameter,v.depth]);break;case"countersinkCut":await put(43,[id,v.bore,v.cutter,v.depth,v.angle]);break;case"boreDrill":await put(17,[id,v.radius,v.depth]);break;case"cylinderAttach":await put(18,[id,v.radius,v.length]);break;case"boxAttach":await put(19,[id,v.width,v.depth,v.height]);break;case"slotCut":await put(32,[id,v.width,v.length,v.depth]);break;case"sphereCut":await put(33,[id,v.radius]);break;case"sphereAttach":await put(34,[id,v.radius]);break;case"wetCure":await put(38,[id,v.duration,v.width,v.depth]);break;case"routedPass":await put(39,[id,v.diameter,v.depth]);break;case"toolChange":await put(44,[id,v.toolIndex,v.probeRadius,v.flangeOffset,v.changeTime,v.reach]);break;case"vibrateConcrete":await put(47,[id,v.needleRadius,v.needleLength,v.immersionDepth,v.actionRadius,v.duration]);break;case"shearSheet":await put(49,[id,v.gap,v.length,v.maxThickness,v.rake]);break;default:throw Error("Process3d unknown recipe")}};
++ const recipe=async(id:bigint,v:Process3dMeasureRecipe)=>{switch(v.recipe){case"discCut":await put(14,[id,v.diameter,v.kerf,v.orientation.kind,"angle" in v.orientation?v.orientation.angle:null]);break;case"bladeCut":await put(15,[id,v.kerf,v.length,v.depth]);break;case"pocketCut":await put(16,[id,v.diameter,v.depth]);break;case"countersinkCut":await put(43,[id,v.bore,v.cutter,v.depth,v.angle]);break;case"boreDrill":await put(17,[id,v.radius,v.depth]);break;case"cylinderAttach":await put(18,[id,v.radius,v.length]);break;case"boxAttach":await put(19,[id,v.width,v.depth,v.height]);break;case"slotCut":await put(32,[id,v.width,v.length,v.depth]);break;case"sphereCut":await put(33,[id,v.radius]);break;case"sphereAttach":await put(34,[id,v.radius]);break;case"wetCure":await put(38,[id,v.duration,v.width,v.depth]);break;case"routedPass":await put(39,[id,v.diameter,v.depth]);break;case"toolChange":await put(44,[id,v.toolIndex,v.probeRadius,v.flangeOffset,v.changeTime,v.reach]);break;case"vibrateConcrete":await put(47,[id,v.needleRadius,v.needleLength,v.immersionDepth,v.actionRadius,v.duration]);break;case"shearSheet":await put(49,[id,v.gap,v.length,v.maxThickness,v.rake]);break;case"airBend":await put(51,[id,v.dieOpening,v.bendLength,v.maxStroke,v.bendRadius,v.bendAngle,v.maxThickness,v.tableLength]);break;default:throw Error("Process3d unknown recipe")}};
+  const operand=async(rule:bigint,n:number,v:Process3dRuleOperand)=>{const name=v.operand==="stock"||v.operand==="placement"?v.quantity:v.operand==="parameter"?v.id:"";const id=await put(35,[rule,BigInt(n),v.operand,name]);if(v.operand==="constant")await put(36,[id,bits(v.value)])};
+  const doc=await put(0,[s.stockId,s.stockLabel]);await poseRow(1,doc,s.stockPose);const stock=await put(2,[doc,s.stockPayload.id,s.stockPayload.label,s.stockPayload.material??null]);await poseRow(3,stock,s.stockPayload.pose);await put(11,[stock,await solid(s.stockPayload.solid)]);await childRow(29,doc,s.stockSolid);await childRow(30,doc,s.steps);
+  for(const[n,m]of s.workshop.machines.entries()){const id=await put(12,[doc,BigInt(n),m.id,m.label.en,m.label.de,m.description.en,m.description.de,m.iconId,m.catalogId??null]);for(const[n,c]of m.capabilities.entries()){const cap=await put(13,[id,BigInt(n),c.id,c.label.en,c.label.de,c.description.en,c.description.de,c.iconId,c.recipe.recipe,bits(c.duration.setupSeconds),bits(c.duration.secondsPerCubicMeter)]);await recipe(cap,c.recipe);for(const[n,p]of c.parameters.entries())await put(20,[cap,BigInt(n),p.id,p.label.en,p.label.de,bits(p.value),p.unit,bits(p.min),bits(p.max),bits(p.step)]);for(const[n,r]of c.rules.entries()){const rule=await put(21,[cap,BigInt(n),r.id,r.comparison,r.severity,bits(r.factor),bits(r.margin),r.message.en,r.message.de]);await operand(rule,0,r.left);await operand(rule,1,r.right)}}}
+- for(const[n,step]of s.stepPayloads.entries()){const id=await put(22,[doc,BigInt(n),step.id,step.label,step.input,step.enabled?1n:0n]);if(step.origin!==undefined)await put(23,[id,step.origin.machineId,step.origin.capabilityId]);const measure=await put(24,[id,step.measure.measure]);await poseRow(28,measure,step.measure.pose);switch(step.measure.measure){case"cut":await put(25,[measure,await solid(step.measure.tool)]);break;case"drill":await put(26,[measure,bits(step.measure.radius),bits(step.measure.depth)]);break;case"attach":await put(27,[measure,await solid(step.measure.component)]);break;case"wetCure":await put(37,[measure,bits(step.measure.durationSeconds),bits(step.measure.blanketWidth),bits(step.measure.blanketDepth)]);break;case"toolChange":await put(45,[measure,bits(step.measure.toolIndex),bits(step.measure.probeRadius),bits(step.measure.flangeOffset),bits(step.measure.changeSeconds),bits(step.measure.reach)]);break;case"vibrateConcrete":await put(48,[measure,bits(step.measure.needleRadius),bits(step.measure.needleLength),bits(step.measure.immersionDepth),bits(step.measure.actionRadius),bits(step.measure.durationSeconds)]);break;case"shearSheet":await put(50,[measure,bits(step.measure.gap),bits(step.measure.length),bits(step.measure.maxThickness),bits(step.measure.rake)]);break;case"countersink":await put(46,[measure,bits(step.measure.boreRadius),bits(step.measure.topRadius),bits(step.measure.depth)]);break;case"routedPass":{const route=await put(40,[measure,bits(step.measure.diameter),bits(step.measure.depth)]);for(const[n,[x,y]]of step.measure.path.entries())await put(41,[route,BigInt(n),bits(x),bits(y)]);break}default:throw Error("Process3d unknown measure")}}
++ for(const[n,step]of s.stepPayloads.entries()){const id=await put(22,[doc,BigInt(n),step.id,step.label,step.input,step.enabled?1n:0n]);if(step.origin!==undefined)await put(23,[id,step.origin.machineId,step.origin.capabilityId]);const measure=await put(24,[id,step.measure.measure]);await poseRow(28,measure,step.measure.pose);switch(step.measure.measure){case"cut":await put(25,[measure,await solid(step.measure.tool)]);break;case"drill":await put(26,[measure,bits(step.measure.radius),bits(step.measure.depth)]);break;case"attach":await put(27,[measure,await solid(step.measure.component)]);break;case"wetCure":await put(37,[measure,bits(step.measure.durationSeconds),bits(step.measure.blanketWidth),bits(step.measure.blanketDepth)]);break;case"toolChange":await put(45,[measure,bits(step.measure.toolIndex),bits(step.measure.probeRadius),bits(step.measure.flangeOffset),bits(step.measure.changeSeconds),bits(step.measure.reach)]);break;case"vibrateConcrete":await put(48,[measure,bits(step.measure.needleRadius),bits(step.measure.needleLength),bits(step.measure.immersionDepth),bits(step.measure.actionRadius),bits(step.measure.durationSeconds)]);break;case"shearSheet":await put(50,[measure,bits(step.measure.gap),bits(step.measure.length),bits(step.measure.maxThickness),bits(step.measure.rake)]);break;case"airBend":await put(52,[measure,bits(step.measure.dieOpening),bits(step.measure.bendLength),bits(step.measure.maxStroke),bits(step.measure.bendRadius),bits(step.measure.bendAngle),bits(step.measure.maxThickness),bits(step.measure.tableLength)]);break;case"countersink":await put(46,[measure,bits(step.measure.boreRadius),bits(step.measure.topRadius),bits(step.measure.depth)]);break;case"routedPass":{const route=await put(40,[measure,bits(step.measure.diameter),bits(step.measure.depth)]);for(const[n,[x,y]]of step.measure.path.entries())await put(41,[route,BigInt(n),bits(x),bits(y)]);break}default:throw Error("Process3d unknown measure")}}
+  for(const[n,c]of s.toolSolids.entries())await childRow(31,doc,c,n);await artifactSqliteCheckpoint(options,"projectSnapshot",total,total);return out.finish()
+ }
+ class Rows{
+@@ -43,7 +43,7 @@
+  one(n:number,parent:bigint,required=true):SqliteRow|undefined{const rows=this.groups[n]!.get(parent)??[];this.groups[n]!.delete(parent);if(rows.length>1||required&&rows.length!==1)throw Error("Process3d singleton cardinality differs");return rows.length?this.consume(n,rows[0]!):undefined}
+  async list(n:number,parent:bigint):Promise<SqliteRow[]>{const rows=this.groups[n]!.get(parent)??[];this.groups[n]!.delete(parent);const sorted=await artifactSqliteOrderedRowsControlled(rows,2,this.options);return sorted.map(row=>this.consume(n,row))}
+  solid(id:bigint):Process3dWorkingSolid{const row=this.ids[4]!.get(id);if(!row)throw Error("Process3d missing or repeated solid");this.consume(4,row);const kind=t(row,1);switch(kind){case"box":{const r=this.one(5,id)!;return{kind,width:f(r,2,5),depth:f(r,3,5),height:f(r,4,5)}}case"cylinder":{const r=this.one(6,id)!;return{kind,radius:f(r,2,6),height:f(r,3,6)}}case"frustum":{const r=this.one(42,id)!;return{kind,bottomRadius:f(r,2,42),topRadius:f(r,3,42),height:f(r,4,42)}}case"sphere":return{kind,radius:f(this.one(7,id)!,2,7)};case"importedMesh":return{kind,meshUrl:t(this.one(8,id)!,2)};case"importedSolid":return{kind,brepPack:t(this.one(9,id)!,2)};case"reference":return{kind,referenceId:t(this.one(10,id)!,2)};default:throw Error("Process3d solid variant differs")}}
+- recipe(id:bigint,recipe:string):Process3dMeasureRecipe{switch(recipe){case"discCut":{const r=this.one(14,id)!,kind=t(r,4),angle=optional(r,5);if((kind==="axial"||kind==="edgeOn")&&angle===undefined)return{recipe,diameter:t(r,2),kerf:t(r,3),orientation:{kind}};if((kind==="bevel"||kind==="miter")&&angle!==undefined)return{recipe,diameter:t(r,2),kerf:t(r,3),orientation:{kind,angle}};throw Error("Invalid disc orientation")}case"bladeCut":{const r=this.one(15,id)!;return{recipe,kerf:t(r,2),length:t(r,3),depth:t(r,4)}}case"pocketCut":{const r=this.one(16,id)!;return{recipe,diameter:t(r,2),depth:t(r,3)}}case"countersinkCut":{const r=this.one(43,id)!;return{recipe,bore:t(r,2),cutter:t(r,3),depth:t(r,4),angle:t(r,5)}}case"boreDrill":{const r=this.one(17,id)!;return{recipe,radius:t(r,2),depth:t(r,3)}}case"cylinderAttach":{const r=this.one(18,id)!;return{recipe,radius:t(r,2),length:t(r,3)}}case"boxAttach":{const r=this.one(19,id)!;return{recipe,width:t(r,2),depth:t(r,3),height:t(r,4)}}case"slotCut":{const r=this.one(32,id)!;return{recipe,width:t(r,2),length:t(r,3),depth:t(r,4)}}case"sphereCut":return{recipe,radius:t(this.one(33,id)!,2)};case"sphereAttach":return{recipe,radius:t(this.one(34,id)!,2)};case"wetCure":{const r=this.one(38,id)!;return{recipe,duration:t(r,2),width:t(r,3),depth:t(r,4)}}case"routedPass":{const r=this.one(39,id)!;return{recipe,diameter:t(r,2),depth:t(r,3)}}case"toolChange":{const r=this.one(44,id)!;return{recipe,toolIndex:t(r,2),probeRadius:t(r,3),flangeOffset:t(r,4),changeTime:t(r,5),reach:t(r,6)}}case"vibrateConcrete":{const r=this.one(47,id)!;return{recipe,needleRadius:t(r,2),needleLength:t(r,3),immersionDepth:t(r,4),actionRadius:t(r,5),duration:t(r,6)}}case"shearSheet":{const r=this.one(49,id)!;return{recipe,gap:t(r,2),length:t(r,3),maxThickness:t(r,4),rake:t(r,5)}}default:throw Error("Process3d recipe variant differs")}}
++ recipe(id:bigint,recipe:string):Process3dMeasureRecipe{switch(recipe){case"discCut":{const r=this.one(14,id)!,kind=t(r,4),angle=optional(r,5);if((kind==="axial"||kind==="edgeOn")&&angle===undefined)return{recipe,diameter:t(r,2),kerf:t(r,3),orientation:{kind}};if((kind==="bevel"||kind==="miter")&&angle!==undefined)return{recipe,diameter:t(r,2),kerf:t(r,3),orientation:{kind,angle}};throw Error("Invalid disc orientation")}case"bladeCut":{const r=this.one(15,id)!;return{recipe,kerf:t(r,2),length:t(r,3),depth:t(r,4)}}case"pocketCut":{const r=this.one(16,id)!;return{recipe,diameter:t(r,2),depth:t(r,3)}}case"countersinkCut":{const r=this.one(43,id)!;return{recipe,bore:t(r,2),cutter:t(r,3),depth:t(r,4),angle:t(r,5)}}case"boreDrill":{const r=this.one(17,id)!;return{recipe,radius:t(r,2),depth:t(r,3)}}case"cylinderAttach":{const r=this.one(18,id)!;return{recipe,radius:t(r,2),length:t(r,3)}}case"boxAttach":{const r=this.one(19,id)!;return{recipe,width:t(r,2),depth:t(r,3),height:t(r,4)}}case"slotCut":{const r=this.one(32,id)!;return{recipe,width:t(r,2),length:t(r,3),depth:t(r,4)}}case"sphereCut":return{recipe,radius:t(this.one(33,id)!,2)};case"sphereAttach":return{recipe,radius:t(this.one(34,id)!,2)};case"wetCure":{const r=this.one(38,id)!;return{recipe,duration:t(r,2),width:t(r,3),depth:t(r,4)}}case"routedPass":{const r=this.one(39,id)!;return{recipe,diameter:t(r,2),depth:t(r,3)}}case"toolChange":{const r=this.one(44,id)!;return{recipe,toolIndex:t(r,2),probeRadius:t(r,3),flangeOffset:t(r,4),changeTime:t(r,5),reach:t(r,6)}}case"vibrateConcrete":{const r=this.one(47,id)!;return{recipe,needleRadius:t(r,2),needleLength:t(r,3),immersionDepth:t(r,4),actionRadius:t(r,5),duration:t(r,6)}}case"shearSheet":{const r=this.one(49,id)!;return{recipe,gap:t(r,2),length:t(r,3),maxThickness:t(r,4),rake:t(r,5)}}case"airBend":{const r=this.one(51,id)!;return{recipe,dieOpening:t(r,2),bendLength:t(r,3),maxStroke:t(r,4),bendRadius:t(r,5),bendAngle:t(r,6),maxThickness:t(r,7),tableLength:t(r,8)}}default:throw Error("Process3d recipe variant differs")}}
+  async operand(rule:bigint):Promise<[Process3dRuleOperand,Process3dRuleOperand]>{const rows=await this.list(35,rule);if(rows.length!==2)throw Error("Process3d rule needs exactly two operands");const read=(r:SqliteRow):Process3dRuleOperand=>{const variant=t(r,3),name=t(r,4);switch(variant){case"stock":return{operand:"stock",quantity:oneOf<StockQuantity>(name,stockQuantities,"stock quantity")};case"parameter":return{operand:"parameter",id:name};case"placement":return{operand:"placement",quantity:oneOf<Process3dPlacementQuantity>(name,["edgeDistance"],"placement quantity")};case"constant":return{operand:"constant",value:f(this.one(36,r.rowid)!,2,36)};default:throw Error("Process3d operand variant differs")}};return[read(rows[0]!),read(rows[1]!)]}
+  finish():void{if(this.ids.some(rows=>rows.size))throw Error("Process3d unowned or alternate-variant row")}
+ }
+@@ -51,6 +51,6 @@
+ export async function process3dSnapshotFromSqliteDatabase(database:SqliteDatabase,options:ArtifactSqliteOptions={}):Promise<Process3dSnapshot>{
+  const rows=await Rows.create(database,options),doc=rows.one(0,0n)!,stock=rows.one(2,doc.rowid)!;const material=optional(stock,4);const stockPayload={id:t(stock,2),label:t(stock,3),...(material===undefined?{}:{material:oneOf<Process3dStockMaterial>(material,["concrete","freshConcrete","mildSteel"],"stock material")}),pose:pose(rows.one(3,stock.rowid)!),solid:rows.solid(i(rows.one(11,stock.rowid)!,2))};
+  const machines=[];for(const m of await rows.list(12,doc.rowid)){const capabilities:Process3dCapability[]=[];for(const c of await rows.list(13,m.rowid)){const parameters=[];for(const p of await rows.list(20,c.rowid))parameters.push({id:t(p,3),label:text(p,4),value:f(p,6,20),unit:oneOf<Process3dParameterUnit>(t(p,7),["length","angle","count","ratio","duration"],"parameter unit"),min:f(p,8,20),max:f(p,9,20),step:f(p,10,20)});const rules=[];for(const r of await rows.list(21,c.rowid)){const[left,right]=await rows.operand(r.rowid);rules.push({id:t(r,3),left,comparison:oneOf<Process3dComparison>(t(r,4),["atLeast","atMost"],"comparison"),right,factor:f(r,6,21),margin:f(r,7,21),severity:oneOf<Process3dRuleSeverity>(t(r,5),["error","warning"],"rule severity"),message:text(r,8)})}capabilities.push({id:t(c,3),label:text(c,4),description:text(c,6),iconId:t(c,8),recipe:rows.recipe(c.rowid,t(c,9)),parameters,rules,duration:{setupSeconds:f(c,10,13),secondsPerCubicMeter:f(c,11,13)}})}machines.push({id:t(m,3),label:text(m,4),description:text(m,6),iconId:t(m,8),catalogId:optional(m,9),capabilities})}
+- const stepPayloads:Process3dStep[]=[];for(const step of await rows.list(22,doc.rowid)){const origin=rows.one(23,step.rowid,false),m=rows.one(24,step.rowid)!,p=pose(rows.one(28,m.rowid)!);let measure:Process3dMeasure;switch(t(m,2)){case"cut":measure={measure:"cut",tool:rows.solid(i(rows.one(25,m.rowid)!,2)),pose:p};break;case"drill":{const r=rows.one(26,m.rowid)!;measure={measure:"drill",radius:f(r,2,26),depth:f(r,3,26),pose:p};break}case"attach":measure={measure:"attach",component:rows.solid(i(rows.one(27,m.rowid)!,2)),pose:p};break;case"wetCure":{const r=rows.one(37,m.rowid)!;measure={measure:"wetCure",durationSeconds:f(r,2,37),blanketWidth:f(r,3,37),blanketDepth:f(r,4,37),pose:p};break}case"shearSheet":{const r=rows.one(50,m.rowid)!;measure={measure:"shearSheet",gap:f(r,2,50),length:f(r,3,50),maxThickness:f(r,4,50),rake:f(r,5,50),pose:p};break}case"vibrateConcrete":{const i=48,r=rows.one(i,m.rowid)!;measure={measure:"vibrateConcrete",needleRadius:f(r,2,i),needleLength:f(r,3,i),immersionDepth:f(r,4,i),actionRadius:f(r,5,i),durationSeconds:f(r,6,i),pose:p};break}case"toolChange":{const r=rows.one(45,m.rowid)!,i=45;measure={measure:"toolChange",toolIndex:f(r,2,i),probeRadius:f(r,3,i),flangeOffset:f(r,4,i),changeSeconds:f(r,5,i),reach:f(r,6,i),pose:p};break}case"countersink":{const r=rows.one(46,m.rowid)!;measure={measure:"countersink",boreRadius:f(r,2,46),topRadius:f(r,3,46),depth:f(r,4,46),pose:p};break}case"routedPass":{const r=rows.one(40,m.rowid)!,points=await rows.list(41,r.rowid);if(points.length!==2)throw Error("Process3d route requires two points");const point=(row:SqliteRow):Process3dRoutePath[number]=>[f(row,3,41),f(row,4,41)];measure={measure:"routedPass",diameter:f(r,2,40),depth:f(r,3,40),path:[point(points[0]!),point(points[1]!)],pose:p};break}default:throw Error("Process3d measure variant differs")}const enabled=i(step,6);if(enabled!==0n&&enabled!==1n)throw Error("Process3d boolean differs");stepPayloads.push({id:t(step,3),label:t(step,4),input:t(step,5),enabled:enabled===1n,origin:origin?{machineId:t(origin,2),capabilityId:t(origin,3)}:undefined,measure})}
++ const stepPayloads:Process3dStep[]=[];for(const step of await rows.list(22,doc.rowid)){const origin=rows.one(23,step.rowid,false),m=rows.one(24,step.rowid)!,p=pose(rows.one(28,m.rowid)!);let measure:Process3dMeasure;switch(t(m,2)){case"cut":measure={measure:"cut",tool:rows.solid(i(rows.one(25,m.rowid)!,2)),pose:p};break;case"drill":{const r=rows.one(26,m.rowid)!;measure={measure:"drill",radius:f(r,2,26),depth:f(r,3,26),pose:p};break}case"attach":measure={measure:"attach",component:rows.solid(i(rows.one(27,m.rowid)!,2)),pose:p};break;case"wetCure":{const r=rows.one(37,m.rowid)!;measure={measure:"wetCure",durationSeconds:f(r,2,37),blanketWidth:f(r,3,37),blanketDepth:f(r,4,37),pose:p};break}case"airBend":{const r=rows.one(52,m.rowid)!;measure={measure:"airBend",dieOpening:f(r,2,52),bendLength:f(r,3,52),maxStroke:f(r,4,52),bendRadius:f(r,5,52),bendAngle:f(r,6,52),maxThickness:f(r,7,52),tableLength:f(r,8,52),pose:p};break}case"shearSheet":{const r=rows.one(50,m.rowid)!;measure={measure:"shearSheet",gap:f(r,2,50),length:f(r,3,50),maxThickness:f(r,4,50),rake:f(r,5,50),pose:p};break}case"vibrateConcrete":{const i=48,r=rows.one(i,m.rowid)!;measure={measure:"vibrateConcrete",needleRadius:f(r,2,i),needleLength:f(r,3,i),immersionDepth:f(r,4,i),actionRadius:f(r,5,i),durationSeconds:f(r,6,i),pose:p};break}case"toolChange":{const r=rows.one(45,m.rowid)!,i=45;measure={measure:"toolChange",toolIndex:f(r,2,i),probeRadius:f(r,3,i),flangeOffset:f(r,4,i),changeSeconds:f(r,5,i),reach:f(r,6,i),pose:p};break}case"countersink":{const r=rows.one(46,m.rowid)!;measure={measure:"countersink",boreRadius:f(r,2,46),topRadius:f(r,3,46),depth:f(r,4,46),pose:p};break}case"routedPass":{const r=rows.one(40,m.rowid)!,points=await rows.list(41,r.rowid);if(points.length!==2)throw Error("Process3d route requires two points");const point=(row:SqliteRow):Process3dRoutePath[number]=>[f(row,3,41),f(row,4,41)];measure={measure:"routedPass",diameter:f(r,2,40),depth:f(r,3,40),path:[point(points[0]!),point(points[1]!)],pose:p};break}default:throw Error("Process3d measure variant differs")}const enabled=i(step,6);if(enabled!==0n&&enabled!==1n)throw Error("Process3d boolean differs");stepPayloads.push({id:t(step,3),label:t(step,4),input:t(step,5),enabled:enabled===1n,origin:origin?{machineId:t(origin,2),capabilityId:t(origin,3)}:undefined,measure})}
+  const toolSolids=[];for(const row of await rows.list(31,doc.rowid))toolSolids.push(child(row,3));const result:Process3dSnapshot={workshop:{machines},stockId:t(doc,1),stockLabel:t(doc,2),stockPose:pose(rows.one(1,doc.rowid)!),stockPayload,stockSolid:child(rows.one(29,doc.rowid)!,2),steps:child(rows.one(30,doc.rowid)!,2),stepPayloads,toolSolids};rows.finish();await artifactSqliteCheckpoint(options,"reconstructSnapshot",1,1);return result
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs	
+@@ -36,6 +36,7 @@
+     }
+     let (machine_id, capability_id) = chosen?;
+     let (machine, capability) = find_capability(&snapshot.workshop, machine_id, capability_id)?;
++    if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::AirBend { .. }) && snapshot.stock_payload.material != Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::MildSteel) { return None; }
+     if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::ShearSheet { .. }) && snapshot.stock_payload.material != Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::MildSteel) { return None; }
+     if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::VibrateConcrete { .. }) && snapshot.stock_payload.material != Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::FreshConcrete) { return None; }
+     if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::WetCure { .. }) && !snapshot.stock_payload.material.is_some_and(|material| material.is_concrete()) { return None; }
+@@ -53,6 +54,7 @@
+ /// 🧲️ Validates an installed tool against stock before a pointer position is available.
+ pub fn can_arm_placement(snapshot: &Process3dSnapshot, machine_id: &str, capability_id: &str) -> bool {
+     let Some((_, capability)) = find_capability(&snapshot.workshop, machine_id, capability_id) else { return false; };
++    if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::AirBend { .. }) && snapshot.stock_payload.material != Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::MildSteel) { return false; }
+     if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::ShearSheet { .. }) && snapshot.stock_payload.material != Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::MildSteel) { return false; }
+     if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::VibrateConcrete { .. }) && snapshot.stock_payload.material != Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::FreshConcrete) { return false; }
+     if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::RoutedPass { .. } | semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::VibrateConcrete { .. })
+@@ -73,6 +75,7 @@
+         ProcessMeasure::Countersink { bore_radius, top_radius, depth, .. } => Some([*bore_radius, *top_radius, *depth]),
+         ProcessMeasure::RoutedPass { diameter, depth, .. } => Some([*diameter, *diameter, *depth]),
+         ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => Some([*duration_seconds, *blanket_width, *blanket_depth]),
++        ProcessMeasure::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length, .. } => if [*bend_angle, *max_thickness, *table_length, *bend_radius].into_iter().all(|value| value.is_finite() && value > 0.0) { Some([*die_opening, *bend_length, *max_stroke]) } else { None },
+         ProcessMeasure::ShearSheet { gap, length, max_thickness, rake, .. } => if rake.is_finite() && *rake >= 0.0 { Some([*gap, *length, *max_thickness]) } else { None },
+         ProcessMeasure::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration_seconds, .. } => if *action_radius > 0.0 && *duration_seconds > 0.0 { Some([*needle_radius, *needle_length, *immersion_depth]) } else { None },
+         ProcessMeasure::ToolChange { tool_index, probe_radius, flange_offset, change_seconds, reach, .. } => if tool_index.fract() == 0.0 && *change_seconds > 0.0 && *reach > 0.0 { Some([*tool_index, *probe_radius, *flange_offset]) } else { None },
+@@ -186,6 +189,23 @@
+     semio_framework_pack_json::to_json_string(&DslValue::Array(items))
+ }
+ 
++/// 📐️ Draws the verified bent sheet with sampled exact circular edges.
++pub fn air_bend_ghost_json(plan: &semio_s_artifact_process_process3d_inferences::press_brake::AirBendPlan, state: &str) -> String {
++    let mut segments = Vec::new();
++    let point = |x: f64, yz: [f64; 2]| [x, yz[0], yz[1]];
++    for x in plan.span {
++        for (a, b) in [(0, 1), (2, 3), (3, 4), (4, 5), (6, 7), (7, 0)] { segments.push((point(x, plan.outline[a]), point(x, plan.outline[b]))); }
++        for radius in [plan.inside_radius + plan.thickness, plan.inside_radius] {
++            let arc = |i: u32| { let angle = -std::f64::consts::FRAC_PI_2 + plan.angle * f64::from(i) / 32.0; [x, plan.arc_center[0] + radius * angle.cos(), plan.arc_center[1] + radius * angle.sin()] };
++            for i in 0..32 { segments.push((arc(i), arc(i + 1))); }
++        }
++    }
++    for yz in plan.outline { segments.push((point(plan.span[0], yz), point(plan.span[1], yz))); }
++    let coord = |p: [f64; 3]| DslValue::Array(p.into_iter().map(DslValue::float).collect());
++    let items = segments.into_iter().map(|(from, to)| DslValue::object([("kind".into(), DslValue::String("segment".into())), ("role".into(), DslValue::String("airBend".into())), ("state".into(), DslValue::String(state.into())), ("from".into(), coord(from)), ("to".into(), coord(to))])).collect::<Vec<_>>();
++    semio_framework_pack_json::to_json_string(&DslValue::Array(items))
++}
++
+ /// 📐️ The ghost of the upcoming measure without evaluating a Boolean: the tool's own wireframe (box, cylinder, slot box, sphere), every segment stamped with the placement's `state` (`ok`, `warning`, `blocked`) the scene paints by.
+ pub fn preview_json(snapshot: &Process3dSnapshot, utility: &str, chosen: Option<(&str, &str)>, position: [f64; 3]) -> Option<String> {
+     ghost_json(snapshot, assess_placement(snapshot, utility, chosen, position)?)
+@@ -206,7 +226,7 @@
+             pose.position[2] -= depth / 2.0;
+             (ghost_segments(&WorkingSolid::Frustum { bottom_radius: bore_radius, top_radius, height: depth }), pose)
+         }
+-        ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ShearSheet { .. } => return None,
++        ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } => return None,
+         ProcessMeasure::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration_seconds, pose } => {
+             let z = needle_length / 2.0 - immersion_depth;
+             let mut segments: Vec<_> = ghost_segments(&WorkingSolid::Cylinder { radius: needle_radius, height: needle_length }).into_iter().map(|(mut a, mut b)| { a[2] += z; b[2] += z; (a, b) }).collect();
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🦀️.rs	
+@@ -193,6 +193,7 @@
+         ProcessMeasure::RoutedPass { diameter, depth, .. } => format!("Ø {} mm, {} {} mm", millimetres(*diameter), labels.field_depth.as_str(), millimetres(*depth)),
+         ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => format!("{} × {} mm, {} s", millimetres(*blanket_width), millimetres(*blanket_depth), duration_seconds),
+         ProcessMeasure::Countersink { bore_radius, top_radius, depth, .. } => format!("Ø {}–{} × {} mm", millimetres(2.0 * bore_radius), millimetres(2.0 * top_radius), millimetres(*depth)),
++        ProcessMeasure::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, .. } => format!("V {} mm · {} mm · R {} mm · {:.1}° · {} mm", millimetres(*die_opening), millimetres(*bend_length), millimetres(*bend_radius), bend_angle.to_degrees(), millimetres(*max_stroke)),
+         ProcessMeasure::ShearSheet { gap, length, max_thickness, rake, .. } => format!("{} mm · {} mm · {} mm · {:.1}°", millimetres(*gap), millimetres(*length), millimetres(*max_thickness), rake.to_degrees()),
+         ProcessMeasure::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration_seconds, .. } => format!("Ø {} mm × {} mm · {} mm · R {} mm · {} s", millimetres(needle_radius * 2.0), millimetres(*needle_length), millimetres(*immersion_depth), millimetres(*action_radius), duration_seconds),
+         ProcessMeasure::ToolChange { tool_index, probe_radius, flange_offset, change_seconds, .. } => format!("#{} · Ø {} mm · {} mm · {} s", tool_index, millimetres(2.0 * probe_radius), millimetres(probe_radius + flange_offset), change_seconds),
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	
+@@ -24,6 +24,13 @@
+         window_main: native_en "Workpiece", native_de "Werkstück", reuse_en "Workpiece", reuse_de "Werkstück";
+         moist_curing_time: native_en "Moist curing time", native_de "Feuchtnachbehandlungszeit", reuse_en "Moist curing time", reuse_de "Feuchtnachbehandlungszeit";
+         countersink: native_en "Countersink", native_de "Senkung", reuse_en "Countersink", reuse_de "Senkung";
++        air_bend: native_en "Air Bend", native_de "Freibiegen", reuse_en "Air Bend", reuse_de "Freibiegen";
++        die_opening: native_en "Die Opening", native_de "Gesenköffnung", reuse_en "Die Opening", reuse_de "Gesenköffnung";
++        bend_length: native_en "Bend Length", native_de "Biegelänge", reuse_en "Bend Length", reuse_de "Biegelänge";
++        max_stroke: native_en "Maximum Stroke", native_de "Maximalhub", reuse_en "Maximum Stroke", reuse_de "Maximalhub";
++        bend_radius: native_en "Inside Bend Radius", native_de "Biegeinnenradius", reuse_en "Inside Bend Radius", reuse_de "Biegeinnenradius";
++        bend_angle: native_en "Bend Angle", native_de "Biegewinkel", reuse_en "Bend Angle", reuse_de "Biegewinkel";
++        table_length: native_en "Table Length", native_de "Tischlänge", reuse_en "Table Length", reuse_de "Tischlänge";
+         shear_sheet: native_en "Shear Sheet", native_de "Blech scheren", reuse_en "Shear Sheet", reuse_de "Blech scheren";
+         shear_gap: native_en "Blade Gap", native_de "Schneidspalt", reuse_en "Blade Gap", reuse_de "Schneidspalt";
+         blade_length: native_en "Blade Length", native_de "Messerlänge", reuse_en "Blade Length", reuse_de "Messerlänge";
+@@ -145,6 +152,7 @@
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ToolChange { .. } => "wrench",
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::VibrateConcrete { .. } => "sparkles",
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ShearSheet { .. } => "scissors",
++        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::AirBend { .. } => "fold-vertical",
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::RoutedPass { .. } => "cpu",
+     }
+ }
+@@ -160,6 +168,7 @@
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ToolChange { .. } => labels.tool_change,
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::VibrateConcrete { .. } => labels.vibrate_concrete,
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ShearSheet { .. } => labels.shear_sheet,
++        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::AirBend { .. } => labels.air_bend,
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::RoutedPass { .. } => labels.routed_pass,
+     }
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	
+@@ -256,6 +256,16 @@
+             push_field(&mut fields, "process3d-play-inspector.step.y", labels.field_pos_y.as_str(), pose.position[1].to_string());
+             push_field(&mut fields, "process3d-play-inspector.step.z", labels.field_pos_z.as_str(), pose.position[2].to_string());
+         }
++        ProcessMeasure::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length, pose } => {
++            push_editable(&mut fields, "process3d-play-inspector.step.die-opening", labels.die_opening.as_str(), die_opening, "dieOpening", InputKind::Number);
++            push_editable(&mut fields, "process3d-play-inspector.step.bend-length", labels.bend_length.as_str(), bend_length, "bendLength", InputKind::Number);
++            push_editable(&mut fields, "process3d-play-inspector.step.max-stroke", labels.max_stroke.as_str(), max_stroke, "maxStroke", InputKind::Number);
++            push_editable(&mut fields, "process3d-play-inspector.step.bend-radius", labels.bend_radius.as_str(), bend_radius, "bendRadius", InputKind::Number);
++            push_editable(&mut fields, "process3d-play-inspector.step.bend-angle", labels.bend_angle.as_str(), bend_angle, "bendAngle", InputKind::Number);
++            push_editable(&mut fields, "process3d-play-inspector.step.bend-rating", labels.shear_rating.as_str(), max_thickness, "maxThickness", InputKind::Number);
++            push_editable(&mut fields, "process3d-play-inspector.step.table-length", labels.table_length.as_str(), table_length, "tableLength", InputKind::Number);
++            push_pose_fields(&mut fields, "process3d-play-inspector.step.pose", pose, labels);
++        }
+         ProcessMeasure::ShearSheet { gap, length, max_thickness, rake, pose } => {
+             push_editable(&mut fields, "process3d-play-inspector.step.shear-gap", labels.shear_gap.as_str(), gap, "gap", InputKind::Number);
+             push_editable(&mut fields, "process3d-play-inspector.step.blade-length", labels.blade_length.as_str(), length, "length", InputKind::Number);
+@@ -299,7 +309,7 @@
+ 
+ fn step_position(measure: &ProcessMeasure) -> [f64; 3] {
+     match measure {
+-        ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } => pose.position,
++        ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } => pose.position,
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🦀️.rs	
+@@ -92,7 +92,7 @@
+     let mut measure = step.measure.clone();
+     let pose = match &mut measure {
+         ProcessMeasure::RoutedPass { .. } | ProcessMeasure::Countersink { .. } => return None,
+-        ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } => pose,
++        ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } => pose,
+     };
+     if !apply_pose_patch(pose, field, number) {
+         let dimension = match &mut measure {
+@@ -105,6 +105,7 @@
+             ProcessMeasure::WetCure { blanket_width, .. } if field == "blanketWidth" => Some(blanket_width),
+             ProcessMeasure::WetCure { blanket_depth, .. } if field == "blanketDepth" => Some(blanket_depth),
+             ProcessMeasure::WetCure { .. } | ProcessMeasure::Countersink { .. } => None,
++            ProcessMeasure::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length, .. } => match field { "dieOpening" => Some(die_opening), "bendLength" => Some(bend_length), "maxStroke" => Some(max_stroke), "bendRadius" => Some(bend_radius), "bendAngle" => Some(bend_angle), "maxThickness" => Some(max_thickness), "tableLength" => Some(table_length), _ => None },
+             ProcessMeasure::ShearSheet { gap, length, max_thickness, rake, .. } => match field { "gap" => Some(gap), "length" => Some(length), "maxThickness" => Some(max_thickness), "rake" => Some(rake), _ => None },
+             ProcessMeasure::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration_seconds, .. } => match field { "needleRadius" => Some(needle_radius), "needleLength" => Some(needle_length), "immersionDepth" => Some(immersion_depth), "actionRadius" => Some(action_radius), "durationSeconds" => Some(duration_seconds), _ => None },
+             ProcessMeasure::ToolChange { tool_index, probe_radius, flange_offset, change_seconds, reach, .. } => match field { "toolIndex" => Some(tool_index), "probeRadius" => Some(probe_radius), "flangeOffset" => Some(flange_offset), "changeSeconds" => Some(change_seconds), "reach" => Some(reach), _ => None },
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs	
+@@ -73,6 +73,11 @@
+         }
+         let origin = StepOrigin { machine_id: machine.id, capability_id: capability.id.clone() };
+         let step = ProcessStep { id: next_step_id(fixture), label: capability.label.resolve(locale).to_owned(), input, enabled: true, origin: Some(origin), measure };
++        if matches!(step.measure, ProcessMeasure::AirBend { .. }) {
++            let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(fixture);
++            let cursor = insert_step_index(fixture, &step, cfg.snapshot.resolved_up_to);
++            semio_s_artifact_process_process3d_inferences::validate_air_bend_at(&scene, cursor, &step.input, &step.measure).map_err(|error| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("process3d.air-bend.invalid"), error.to_string()))?;
++        }
+         if matches!(step.measure, ProcessMeasure::ShearSheet { .. }) {
+             let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(fixture);
+             let cursor = insert_step_index(fixture, &step, cfg.snapshot.resolved_up_to);
+@@ -318,13 +323,13 @@
+ 
+     fn pose_of(measure: &ProcessMeasure) -> &semio_s_artifact_process_process3d_model::snapshot::Pose {
+         match measure {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } => pose,
+         }
+     }
+ 
+     fn pose_of_mut(measure: &mut ProcessMeasure) -> &mut semio_s_artifact_process_process3d_model::snapshot::Pose {
+         match measure {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } => pose,
+         }
+     }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs	
+@@ -73,6 +73,7 @@
+             ProcessMeasure::ToolChange { .. } => TreeMeasureKind::ToolChange,
+             ProcessMeasure::VibrateConcrete { .. } => TreeMeasureKind::VibrateConcrete,
+             ProcessMeasure::ShearSheet { .. } => TreeMeasureKind::ShearSheet,
++            ProcessMeasure::AirBend { .. } => TreeMeasureKind::AirBend,
+         };
+         let attachment = matches!(step.measure, ProcessMeasure::Attach { .. }).then(|| AttachmentNode { id: attachment_id(&step.id), step: step.id.clone(), volume: 0.0, bounds: BoundingBox::default() });
+         StepNode { id: step.id.clone(), label: step.label.clone(), kind, input: step.input.clone(), enabled: step.enabled, state, attachment, outputs: outputs.into_iter().map(|id| piece(snapshot, cursor, id)).collect() }
+@@ -129,6 +130,7 @@
+         TreeMeasureKind::ToolChange => "wrench",
+         TreeMeasureKind::VibrateConcrete => "sparkles",
+         TreeMeasureKind::ShearSheet => "scissors",
++        TreeMeasureKind::AirBend => "fold-vertical",
+     }
+ }
+ fn admission(scope: &'static str) -> PluginAssemblyError {
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌍️world/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌍️world/🦀️.rs	
+@@ -191,10 +191,12 @@
+             })
+         };
+         let step = step.and_then(|step| {
+-            if !matches!(step.measure, ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::ShearSheet { .. }) { return Some(step); }
++            if !matches!(step.measure, ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. }) { return Some(step); }
+             let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(fixture);
+             let cursor = semio_s_artifact_process_process3d_mutations::insert_step_index(fixture, &step, cfg.snapshot.resolved_up_to);
+-            let result = if matches!(step.measure, ProcessMeasure::ShearSheet { .. }) {
++            let result = if matches!(step.measure, ProcessMeasure::AirBend { .. }) {
++                semio_s_artifact_process_process3d_inferences::validate_air_bend_at(&scene, cursor, &step.input, &step.measure)
++            } else if matches!(step.measure, ProcessMeasure::ShearSheet { .. }) {
+                 semio_s_artifact_process_process3d_inferences::validate_shear_at(&scene, cursor, &step.input, &step.measure)
+             } else if matches!(step.measure, ProcessMeasure::VibrateConcrete { .. }) {
+                 semio_s_artifact_process_process3d_inferences::validate_vibration_at(&scene, cursor, &step.input, &step.measure)
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs	
+@@ -308,11 +308,27 @@
+             }
+         }
+     }
++    let mut bend_plan = None;
++    if let Some(assessment) = assessment.as_mut().filter(|assessment| matches!(assessment.measure, semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::AirBend { .. })) {
++        let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(snapshot);
++        let input = semio_s_artifact_process_process3d_kit::piece_actions::placement_input(snapshot, selected_ids);
++        let after_producer = semio_s_artifact_process_process3d_model::snapshot::piece_producer(&input).and_then(|(producer, _)| snapshot.step_payloads.iter().position(|step| step.id == producer)).map_or(0, |index| index + 1);
++        let cursor = config.resolved_up_to.unwrap_or(scene.steps.len()).min(scene.steps.len()).max(after_producer);
++        match semio_s_artifact_process_process3d_inferences::air_bend_plan_at(&scene, cursor, &input, &assessment.measure) {
++            Ok(plan) => bend_plan = Some(plan),
++            Err(_) => {
++                use semio_s_artifact_process_process3d_model::snapshot::{CatalogText, Comparison, ParameterUnit, RuleSeverity};
++                assessment.preview.state = semio_s_artifact_process_process3d_panels::preview::PreviewState::Blocked;
++                assessment.preview.outcomes.push(semio_s_artifact_process_process3d_inferences::RuleOutcome { rule_id: "air-bend-contact".into(), severity: RuleSeverity::Error, passed: false, has_comparison: false, actual: 0.0, required: 0.0, comparison: Comparison::AtLeast, unit: ParameterUnit::Length, message: CatalogText::new("The sheet or press tooling cannot make this bend.", "Das Blech oder das Presswerkzeug kann diese Biegung nicht ausführen.") });
++            }
++        }
++    }
+     let labels = <semio_s_artifact_process_process3d_kit::editor::process3d::terminology::Process3dLabels as semio_ui_locale::AppLabels>::labels(locale, semio_ui_locale::Terminology::Native);
+     let notice = assessment.as_ref().and_then(|assessment| placement::notice_of(assessment, labels));
+     let active_tool = active_capability.map(|(machine, capability)| format!("{} · {}", machine.label.resolve(locale), capability.label.resolve(locale)));
+     let shear_ghost = shear_plan.as_ref().and_then(|plan| assessment.as_ref().map(|assessment| placement::shear_ghost_json(plan, assessment.preview.state.slug())));
+-    let ghost = shear_ghost.or_else(|| anchor.zip(position).and_then(|(anchor, end)| placement::routed_ghost_json(snapshot, chosen, selected_ids, anchor, end))).or_else(|| assessment.and_then(|assessment| placement::ghost_json(snapshot, assessment)));
++    let bend_ghost = bend_plan.as_ref().and_then(|plan| assessment.as_ref().map(|assessment| placement::air_bend_ghost_json(plan, assessment.preview.state.slug())));
++    let ghost = bend_ghost.or(shear_ghost).or_else(|| anchor.zip(position).and_then(|(anchor, end)| placement::routed_ghost_json(snapshot, chosen, selected_ids, anchor, end))).or_else(|| assessment.and_then(|assessment| placement::ghost_json(snapshot, assessment)));
+     let route_instruction = routed.then(|| match anchor.zip(position) {
+         Some((start, end)) if start != end && ghost.is_none() => labels.route_invalid.as_str(),
+         _ if anchor.is_some() => labels.route_pick_end.as_str(),
+@@ -322,6 +338,7 @@
+     use semio_plugin::{plugin_app_close_prelude::HasStackLayout, Buildable, HasBase, HasChildren};
+     let fixed = |scope: &'static str| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", scope);
+     let Some(mut message) = active_tool else { return Ok(surface); };
++    if let Some(plan) = &bend_plan { message.push_str(&format!(" · {} {:.2} mm", if labels.is_de() { "Hub" } else { "Stroke" }, plan.stroke * 1000.0)); }
+     if let Some(plan) = &shear_plan {
+         let spans = plan.pieces.map(|bounds| (bounds[1][1] - bounds[0][1]) * 1000.0);
+         message.push_str(&format!(" · {} {:.1} / {:.1} mm", if labels.is_de() { "Teile" } else { "Pieces" }, spans[0], spans[1]));
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs	
+@@ -78,7 +78,7 @@
+     match measure {
+         ProcessMeasure::Cut { tool, .. } => process3d_solid_bytes(tool),
+         ProcessMeasure::Attach { component, .. } => process3d_solid_bytes(component),
+-        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } => Ok(0),
++        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } => Ok(0),
+     }
+ }
+ 
+@@ -105,20 +105,21 @@
+ }
+ 
+ fn process3d_recipe_bytes(recipe: &MeasureRecipe) -> Result<usize, semio_framework_value::ValueError> {
+-    let parts: [&str; 5] = match recipe {
+-        MeasureRecipe::SlotCut { width, length, depth } => [width, length, depth, "", ""],
+-        MeasureRecipe::SphereCut { radius } | MeasureRecipe::SphereAttach { radius } => [radius, "", "", "", ""],
+-        MeasureRecipe::WetCure { duration, width, depth } => [duration, width, depth, "", ""],
+-        MeasureRecipe::DiscCut { diameter, kerf, orientation } => [diameter, kerf, match orientation { semio_s_artifact_process_process3d_model::snapshot::DiscOrientation::Bevel { angle } | semio_s_artifact_process_process3d_model::snapshot::DiscOrientation::Miter { angle } => angle, _ => "" }, "", ""],
+-        MeasureRecipe::BladeCut { kerf, length, depth } => [kerf, length, depth, "", ""],
+-        MeasureRecipe::PocketCut { diameter, depth } | MeasureRecipe::RoutedPass { diameter, depth } => [diameter, depth, "", "", ""],
+-        MeasureRecipe::CountersinkCut { bore, cutter, depth, angle } => [bore, cutter, depth, angle, ""],
+-        MeasureRecipe::BoreDrill { radius, depth } => [radius, depth, "", "", ""],
+-        MeasureRecipe::CylinderAttach { radius, length } => [radius, length, "", "", ""],
+-        MeasureRecipe::BoxAttach { width, depth, height } => [width, depth, height, "", ""],
+-        MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => [tool_index, probe_radius, flange_offset, change_time, reach],
+-        MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => [needle_radius, needle_length, immersion_depth, action_radius, duration],
+-        MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => [gap, length, max_thickness, rake, ""],
++    let parts: [&str; 7] = match recipe {
++        MeasureRecipe::SlotCut { width, length, depth } => [width, length, depth, "", "", "", ""],
++        MeasureRecipe::SphereCut { radius } | MeasureRecipe::SphereAttach { radius } => [radius, "", "", "", "", "", ""],
++        MeasureRecipe::WetCure { duration, width, depth } => [duration, width, depth, "", "", "", ""],
++        MeasureRecipe::DiscCut { diameter, kerf, orientation } => [diameter, kerf, match orientation { semio_s_artifact_process_process3d_model::snapshot::DiscOrientation::Bevel { angle } | semio_s_artifact_process_process3d_model::snapshot::DiscOrientation::Miter { angle } => angle, _ => "" }, "", "", "", ""],
++        MeasureRecipe::BladeCut { kerf, length, depth } => [kerf, length, depth, "", "", "", ""],
++        MeasureRecipe::PocketCut { diameter, depth } | MeasureRecipe::RoutedPass { diameter, depth } => [diameter, depth, "", "", "", "", ""],
++        MeasureRecipe::CountersinkCut { bore, cutter, depth, angle } => [bore, cutter, depth, angle, "", "", ""],
++        MeasureRecipe::BoreDrill { radius, depth } => [radius, depth, "", "", "", "", ""],
++        MeasureRecipe::CylinderAttach { radius, length } => [radius, length, "", "", "", "", ""],
++        MeasureRecipe::BoxAttach { width, depth, height } => [width, depth, height, "", "", "", ""],
++        MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => [tool_index, probe_radius, flange_offset, change_time, reach, "", ""],
++        MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => [needle_radius, needle_length, immersion_depth, action_radius, duration, "", ""],
++        MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => [gap, length, max_thickness, rake, "", "", ""],
++        MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => [die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length],
+     };
+     parts.iter().try_fold(0usize, |bytes, part| -> Result<usize, semio_framework_value::ValueError> { Ok(bytes.saturating_add(process3d_text_bytes(part)?)) })
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧪️tests/🔬️unit/🦀️.rs	
+@@ -17,6 +17,7 @@
+         MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![tool_index, probe_radius, flange_offset, change_time, reach],
+         MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => vec![needle_radius, needle_length, immersion_depth, action_radius, duration],
+         MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => vec![gap, length, max_thickness, rake],
++        MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => vec![die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length],
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧪️tests/🔬️unit/🦀️.rs	
+@@ -17,6 +17,7 @@
+         MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![tool_index, probe_radius, flange_offset, change_time, reach],
+         MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => vec![needle_radius, needle_length, immersion_depth, action_radius, duration],
+         MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => vec![gap, length, max_thickness, rake],
++        MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => vec![die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length],
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧪️tests/🔬️unit/🦀️.rs	
+@@ -17,6 +17,7 @@
+         MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![tool_index, probe_radius, flange_offset, change_time, reach],
+         MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => vec![needle_radius, needle_length, immersion_depth, action_radius, duration],
+         MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => vec![gap, length, max_thickness, rake],
++        MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => vec![die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length],
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧪️tests/🔬️unit/🦀️.rs	
+@@ -17,6 +17,7 @@
+         MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![tool_index, probe_radius, flange_offset, change_time, reach],
+         MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => vec![needle_radius, needle_length, immersion_depth, action_radius, duration],
+         MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => vec![gap, length, max_thickness, rake],
++        MeasureRecipe::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => vec![die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length],
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs	
+@@ -247,6 +247,7 @@
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::ToolChange => "toolChange",
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::VibrateConcrete => "vibrateConcrete",
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::ShearSheet => "shearSheet",
++            semio_s_artifact_process_process3d_model::snapshot::MeasureKind::AirBend => "airBend",
+         };
+         assert_eq!(step.measure.kind_slug(), expected, "step {} measure matches its capability's recipe kind", step.id);
+     }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs	
+@@ -65,7 +65,7 @@
+         let solid = match &step.measure {
+             ProcessMeasure::Cut { tool, .. } => tool,
+             ProcessMeasure::Attach { component, .. } => component,
+-            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } => return None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } => return None,
+         };
+         let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);
+         assert!(loaded.tool_solids.contains(&handle));
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
+@@ -194,6 +194,9 @@
+             ProcessMeasure::Countersink { bore_radius, top_radius, depth, .. } => {
+                 for value in [bore_radius, top_radius, depth] { assert_eq!(value.to_bits(), w); }
+             }
++            ProcessMeasure::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length, .. } => {
++                for value in [die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length] { assert_eq!(value.to_bits(), w); }
++            }
+             ProcessMeasure::ShearSheet { gap, length, max_thickness, rake, .. } => {
+                 for value in [gap, length, max_thickness, rake] { assert_eq!(value.to_bits(), w); }
+             }
+@@ -261,6 +264,20 @@
+     }
+ }
+ #[test]
++fn sqlite_snapshot_process3d_air_bend_native_formats_round_trip() {
++    for word in words() {
++        let mut expected = full(word);
++        let f = f64::from_bits(word);
++        expected.workshop.machines[0].capabilities[0].recipe = MeasureRecipe::AirBend { die_opening: "die".into(), bend_length: "length".into(), max_stroke: "stroke".into(), bend_radius: "radius".into(), bend_angle: "angle".into(), max_thickness: "rating".into(), table_length: "table".into() };
++        expected.stock_payload.material = Some(crate::snapshot::StockMaterial::MildSteel);
++        expected.step_payloads.push(ProcessStep { id: "bend".into(), label: String::new(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::AirBend { die_opening: f, bend_length: f, max_stroke: f, bend_radius: f, bend_angle: f, max_thickness: f, table_length: f, pose: pose(f) } });
++        let text = Process3dSnapshot::parse_dsl(&expected.print_dsl()).unwrap();
++        assert_full(&text, &expected, word);
++        let binary = Process3dSnapshot::decode_pack(&expected.encode_pack_with(&store::PackEncodeOptions::default()).unwrap()).unwrap();
++        assert_full(&binary, &expected, word);
++    }
++}
++#[test]
+ fn sqlite_snapshot_process3d_tool_change_native_formats_round_trip() {
+     for word in words() {
+         let mut expected = full(word);
+@@ -314,7 +331,7 @@
+             let mut exported = None;
+             assert!(original_owners::with_decoding(|native_owner|(capability.export)(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA, &dialect, &input, &mut exported, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).result.is_ok(), "native export turn");
+             let database = exported.expect("export output").unwrap().value;
+-            assert_eq!(database.tables.len(), 51);
++            assert_eq!(database.tables.len(), 53);
+             assert_eq!(database.table("process3_document").unwrap().single_row().unwrap().text(1).unwrap(), expected.stock_id);
+             assert_eq!(database.table("process3_stock_payload").unwrap().single_row().unwrap().text(2).unwrap(), expected.stock_payload.id);
+             let mut imported = None;
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔧️capability-recipes/🧩️law/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔧️capability-recipes/🧩️law/🦀️.rs	
+@@ -87,8 +87,8 @@
+         for machine in machines {
+             for capability in &machine.capabilities {
+                 let name = format!("{catalog_id} | {} | {}", machine.id, capability.id);
+-                let [width, depth, height] = if matches!(capability.recipe, MeasureRecipe::ShearSheet { .. }) { [1.0, 0.6, 0.005] } else { stock_satisfying_rules(capability) };
+-                let material = match &capability.recipe { MeasureRecipe::WetCure { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete), MeasureRecipe::VibrateConcrete { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::FreshConcrete), MeasureRecipe::ShearSheet { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::MildSteel), _ => None };
++                let [width, depth, height] = if matches!(capability.recipe, MeasureRecipe::ShearSheet { .. }) { [1.0, 0.6, 0.005] } else if matches!(capability.recipe, MeasureRecipe::AirBend { .. }) { [1.0, 0.6, 0.004] } else { stock_satisfying_rules(capability) };
++                let material = match &capability.recipe { MeasureRecipe::WetCure { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete), MeasureRecipe::VibrateConcrete { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::FreshConcrete), MeasureRecipe::ShearSheet { .. } | MeasureRecipe::AirBend { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::MildSteel), _ => None };
+                 let stock = Stock { material, solid: WorkingSolid::Box { width, depth, height }, ..Stock::default() };
+                 let context = validation_context_for_stock(&stock).expect("box stock extent");
+                 let mut outcomes = parameter_range_outcomes(capability);
+@@ -111,7 +111,7 @@
+                     measure_for_capability(capability, Some(position))
+                 };
+                 let additive = matches!(measure, ProcessMeasure::Attach { .. });
+-                let curing = matches!(measure, ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. });
++                let curing = matches!(measure, ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. });
+                 let mut steps = Vec::new();
+                 let mut input = stock.id.clone();
+                 if let MeasureRecipe::CountersinkCut { bore, .. } = &capability.recipe {
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛠️workshop/🧪️tests/🔬️unit/🧩️contributions/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛠️workshop/🧪️tests/🔬️unit/🧩️contributions/🦀️.rs	
+@@ -231,7 +231,8 @@
+             for capability in &machine.capabilities {
+                 let name = format!("{catalog_id} | {} | {}", machine.id, capability.id);
+                 let fresh = matches!(capability.recipe, MeasureRecipe::VibrateConcrete { .. });
+-                let shear = matches!(capability.recipe, MeasureRecipe::ShearSheet { .. });
++                let bend = matches!(capability.recipe, MeasureRecipe::AirBend { .. });
++                let shear = matches!(capability.recipe, MeasureRecipe::ShearSheet { .. }) || bend;
+                 let desired = if shear { "mildSteel" } else if fresh { "freshConcrete" } else { "concrete" };
+                 let material = app.snapshot().expect("stock").stock_payload.material.expect("stock material").key();
+                 if material != desired {
+@@ -241,7 +242,7 @@
+                     let text = semio_os_kernel::os_store::text_format::ArtifactTextFiles { dsl, ops: current.ops };
+                     ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::load_document_text(&mut app.0, &text, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())).expect("set stock material");
+                 }
+-                let stock = if shear { [1.0, 0.6, 0.005] } else { stock_satisfying_rules(capability) };
++                let stock = if bend { [1.0, 0.6, 0.004] } else if shear { [1.0, 0.6, 0.005] } else { stock_satisfying_rules(capability) };
+                 let current = app.snapshot().expect("document").stock_payload;
+                 let WorkingSolid::Box { width, depth, height } = current.solid else { panic!("expected a box stock") };
+                 let wanted = [("width", stock[0], width), ("depth", stock[1], depth), ("height", stock[2], height), ("posX", 0.0, current.pose.position[0]), ("posY", 0.0, current.pose.position[1]), ("posZ", 0.0, current.pose.position[2])];
+@@ -293,7 +294,7 @@
+                     settled_action(&mut app, "removeStep", Some(&DslValue::object([("id".into(), DslValue::String(pilot))])));
+                 }
+                 let (expected, before, after) = match (processed_volume(&scene, Some(prefix)), processed_volume(&scene, Some(prefix + 1)), processed_mesh(&scene, None)) {
+-                    (Ok(before), Ok(after), Ok(Some(_))) => (if matches!(scene.steps[prefix].measure, ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. }) { "unchanged" } else if matches!(scene.steps[prefix].measure, ProcessMeasure::Attach { .. }) { "increase" } else { "decrease" }, before, after),
++                    (Ok(before), Ok(after), Ok(Some(_))) => (if matches!(scene.steps[prefix].measure, ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. }) { "unchanged" } else if matches!(scene.steps[prefix].measure, ProcessMeasure::Attach { .. }) { "increase" } else { "decrease" }, before, after),
+                     (before, after, mesh) => {
+                         failures.push(format!("{name}: preview failed: before {before:?}, after {after:?}, mesh {:?}", mesh.map(|mesh| mesh.is_some())));
+                         table.push(format!("| {catalog_id} | {} | {} | preview | FAIL preview {before:?} {after:?} | |", machine.id, capability.id));
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts	
+@@ -135,3 +135,19 @@
+     expect(sqlite.query("PRAGMA foreign_key_check").all()).toEqual([]);
+   } finally { sqlite.close(); }
+ });
++
++// 📐️ A brake retains seven physical settings in the exact SQLite projection.
++test("Process3d SQLite round-trips an air bend", async () => {
++  const expected = full("0000000000000000");
++  const word = (value: number) => { const data = new DataView(new ArrayBuffer(8)); data.setFloat64(0, value); return { bits: data.getBigUint64(0) }; };
++  expected.stockPayload.material = "mildSteel";
++  expected.workshop.machines[0]!.capabilities[0]!.recipe = { recipe: "airBend", dieOpening: "dieOpening", bendLength: "bendLength", maxStroke: "maxStroke", bendRadius: "bendRadius", bendAngle: "bendAngle", maxThickness: "maxThickness", tableLength: "tableLength" };
++  expected.stepPayloads.push({ id: "bend", input: expected.stockId, label: "Bend", enabled: true, origin: { machineId: "pressBrake", capabilityId: "airBend" }, measure: { measure: "airBend", dieOpening: word(0.032), bendLength: word(1), maxStroke: word(0.03), bendRadius: word(0.008), bendAngle: word(Math.PI / 2), maxThickness: word(0.01), tableLength: word(3), pose: expected.stockPayload.pose } });
++  const database = await snapshotSqlite0.process3dSnapshotToSqliteDatabase(expected);
++  expect(await snapshotSqlite0.process3dSnapshotFromSqliteDatabase(database)).toEqual(expected);
++  const sqlite = Database.deserialize(await exportSqliteDatabase(database), { safeIntegers: true });
++  try {
++    expect(sqlite.query("SELECT bend_radius_ieee754_bits, bend_angle_ieee754_bits FROM process3_measure_air_bend").get()).toEqual({ bend_radius_ieee754_bits: word(0.008).bits, bend_angle_ieee754_bits: word(Math.PI / 2).bits });
++    expect(sqlite.query("PRAGMA foreign_key_check").all()).toEqual([]);
++  } finally { sqlite.close(); }
++});
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json	
+@@ -132,7 +132,9 @@
+     "process3_recipe_vibrate_concrete": 7,
+     "process3_measure_vibrate_concrete": 17,
+     "process3_recipe_shear_sheet": 6,
+-    "process3_measure_shear_sheet": 14
++    "process3_measure_shear_sheet": 14,
++    "process3_recipe_air_bend": 9,
++    "process3_measure_air_bend": 23
+   },
+   "operandVariants": [
+     "stock",
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🚦️public/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🚦️public/🔣️.json	
+@@ -10,7 +10,7 @@
+   ],
+   "applicationId": 1397576526,
+   "userVersion": 1,
+-  "domainTables": 51,
++  "domainTables": 53,
+   "domainRows": 368,
+   "metadataRows": 1,
+   "routeHops": 1,
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🚦️public/🟦️.ts	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🚦️public/🟦️.ts	
+@@ -11,7 +11,7 @@
+ 
+ test("Process3d declared public I/O has one closed 3d parent contract", () => {
+   
+-  expect(fixture).toEqual({"dialect":{"artifactKind":"s.process.process3d","standard":"1","subset":"*"},"encodings":["binary","text"],"applicationId":1397576526,"userVersion":1,"domainTables":51,"domainRows":368,"metadataRows":1,"routeHops":1,"fidelity":"exact","exportPhases":["DecodeNative","ProjectSnapshot","WritePages"],"importPhases":["ReadPages","ReconstructSnapshot","EncodeNative"],"independentEdit":{"table":"process3_stock_payload","column":"label","value":"independent public payload 文🌠"},"metadataColumns":["id","artifact_kind","standard","subset","schema_version","native_encoding"],"retirement":"explicit"});
++  expect(fixture).toEqual({"dialect":{"artifactKind":"s.process.process3d","standard":"1","subset":"*"},"encodings":["binary","text"],"applicationId":1397576526,"userVersion":1,"domainTables":53,"domainRows":368,"metadataRows":1,"routeHops":1,"fidelity":"exact","exportPhases":["DecodeNative","ProjectSnapshot","WritePages"],"importPhases":["ReadPages","ReconstructSnapshot","EncodeNative"],"independentEdit":{"table":"process3_stock_payload","column":"label","value":"independent public payload 文🌠"},"metadataColumns":["id","artifact_kind","standard","subset","schema_version","native_encoding"],"retirement":"explicit"});
+   
+   
+   expect(fixture.dialect).toEqual(corpus.dialect);
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌍️world/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌍️world/🧪️tests/🔬️unit/🦀️.rs	
+@@ -106,3 +106,33 @@
+     assert!(matches!(&place([0.0, 0.075, 0.004]).artifact_mutations[..], [Process3dMutation::CreateStep(_)]));
+     assert!(place([0.0, 0.3, 0.004]).artifact_mutations.is_empty());
+ }
++
++/// 📐️ A pointer gesture bends only a certified steel sheet within press capacity.
++#[semio_framework_async_macros::async_test]
++async fn air_bend_pointer_placement_requires_a_valid_sheet_and_stroke() {
++    use semio_plugin::{AppOperationContext, HistoryView};
++    use semio_s_artifact_process_process3d_model::snapshot::{CapabilityParameter, CatalogText, MeasureRecipe, ParameterUnit, StockMaterial, WorkingSolid};
++    let mut snapshot = semio_s_artifact_process_process3d_model::standards::v1::subsets::any::io::text::snapshot::default_document();
++    snapshot.stock_payload.material = Some(StockMaterial::MildSteel);
++    snapshot.stock_payload.solid = WorkingSolid::Box { width: 0.8, depth: 0.6, height: 0.004 };
++    snapshot.stock_pose.position = [0.0, 0.0, 0.002];
++    snapshot.step_payloads.clear();
++    let machine = &mut snapshot.workshop.machines[0];
++    machine.id = "pressBrake".into();
++    let capability = &mut machine.capabilities[0];
++    capability.id = "airBend".into();
++    capability.recipe = MeasureRecipe::AirBend { die_opening: "die".into(), bend_length: "length".into(), max_stroke: "stroke".into(), bend_radius: "radius".into(), bend_angle: "angle".into(), max_thickness: "rating".into(), table_length: "table".into() };
++    capability.parameters = [("die", 0.032, ParameterUnit::Length), ("length", 1.25, ParameterUnit::Length), ("stroke", 0.03, ParameterUnit::Length), ("radius", 0.008, ParameterUnit::Length), ("angle", std::f64::consts::FRAC_PI_2, ParameterUnit::Angle), ("rating", 0.01, ParameterUnit::Length), ("table", 2.0, ParameterUnit::Length)].into_iter().map(|(id, value, unit)| CapabilityParameter { id: id.into(), label: CatalogText::new(id, id), value, unit, min: 0.0001, max: 10.0, step: 0.0001 }).collect();
++    capability.rules.clear();
++    let history = HistoryView::empty();
++    let operation = AppOperationContext { app_instance_id: 1, parent_document_id: "brake-world".into(), operation_id: 1, generation: 0, canonical_base_revision: [0; 32], retained: Default::default(), authoring_seed: "brake".into() };
++    let doc = ArtifactView::with_operation(&snapshot, &history, operation);
++    let config = Process3dConfig::default();
++    let cfg = ConfigView { snapshot: &config, window: None };
++    let view = semio_plugin::ViewModel { active_utility_id: Some(placement::PLACE_CAPABILITY_UTILITY.into()), ..semio_plugin::ViewModel::new(semio_plugin::Locale::En, semio_plugin::Terminology::Native) };
++    let ctx = semio_s_artifact_process_process3d_kit::Process3dDispatchCtx { interaction: Default::default(), view_state: Some(&view) };
++    let chosen = Some(("pressBrake", "airBend"));
++    let place = |position| world_pointer_down::handle_placement(&world_pointer_down::WorldPointerDown { position }, &doc, &cfg, &ctx, chosen).unwrap();
++    assert!(matches!(&place([0.0, 0.05, 0.004]).artifact_mutations[..], [Process3dMutation::CreateStep(_)]));
++    assert!(place([0.0, 0.295, 0.004]).artifact_mutations.is_empty());
++}

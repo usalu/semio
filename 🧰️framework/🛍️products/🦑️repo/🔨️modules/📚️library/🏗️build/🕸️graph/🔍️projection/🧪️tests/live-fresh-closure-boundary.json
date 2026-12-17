@@ -1,0 +1,26 @@
+{
+  "generation": 19,
+  "head": "d57a9895b167c47a54102b5d223f603e9af329c24e6c3d73d1692cd4bf0f8a62",
+  "manifest": "660e41a41adc5c492ba25d634f64070a0e84db46c900badd1fb4fda0438c91bf",
+  "registry": "f0c41a4ba100a4a67b24fbdcf2b2ff684e5f00caba76b5a37e050b8f3d32619f",
+  "taxonomy": "025ba440724729cdbe2a00d3adb352914a6ea550a07809005b956a5828e2e8b1",
+  "name": "generate",
+  "mode": "release",
+  "firstRefusal": "owner-script-present",
+  "generator": "styling-tokens",
+  "owners": [
+    {
+      "name": "@semio-tech/ui-styling-py",
+      "frame": "af6bee9de37f2c63c43ed58e151ad47dba19b8e7562a411cd32b5c670e041d90",
+      "declared": "d88e216c02944bd2c85794d2168bd27eeafcc0703a9b3119609e46089b06cb69",
+      "script": "4ddf9fc31bab80d681690ef9af2499baf8707eb541e03f05849746c5b038a426"
+    },
+    {
+      "name": "@semio-tech/ui-styling-tokens",
+      "frame": "c372ebef5ad1aa903dda3f58d51fbae69f47984207a6eab65e3c5801fd89dfb1",
+      "declared": "2c7e3f56ab107acdf305c9b665fdac04065c31d7f33fe523145072144976dd28",
+      "script": "ff2e49d5af273e6aa043096f4e3e385cc75b5f027fc94476a784b49f179b6e05",
+      "cargo": "aaf199d9d4c7d62b93274ff9a33ffe1da295694d30503acc2d8a4c58929acf55"
+    }
+  ]
+}

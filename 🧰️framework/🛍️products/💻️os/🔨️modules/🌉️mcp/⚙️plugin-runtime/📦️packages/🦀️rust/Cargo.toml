@@ -23,9 +23,10 @@ path = "../../🦀️.rs"
 doctest = false
 
 [features]
-testkit = []
+testkit = ["semio-os-mcp-compiled-components/testkit"]
 
 [dependencies]
+semio-os-mcp-compiled-components = { path = "../../../🏠️workspace/🧊️compiled-components/📦️packages/🦀️rust" }
 framework_hash = { path = "../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust", package = "semio-framework-hash" }
 semio-framework = { workspace = true }
 semio-framework-actor = { path = "../../../../../../../🔨️modules/🎭️actor/📦️packages/🦀️rust" }
@@ -46,6 +47,7 @@ semio-framework-job = { workspace = true }
 semio-framework-job-worker = { path = "../../../../../../../🔨️modules/🧵️job/👷️worker/📦️packages/🦀️rust" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+semio-os-mcp-frame-projection = { path = "../../../🏠️workspace/🧩️artifact-app-frames/🔎️projection/📦️packages/🦀️rust" }
 semio-plugin = { path = "../../../../🔌️plugin/📦️packages/🦀️rust" }
 semio-plugin-guest-contract = { workspace = true }
 semio-plugin-host = { path = "../../../../🔌️plugin/🖥️host/📦️packages/🦀️rust" }

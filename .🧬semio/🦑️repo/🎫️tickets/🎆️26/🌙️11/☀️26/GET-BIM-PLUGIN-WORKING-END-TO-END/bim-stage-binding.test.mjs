@@ -2,15 +2,29 @@ import {test,expect} from "bun:test";
 import Ajv from "ajv";
 import {Database} from "bun:sqlite";
 import {readFile} from "node:fs/promises";
+import {createHash} from "node:crypto";
 import {STAGED_CONTRACTS_V1,validateStageDescriptorV1,checkStageSourceRowsV1,checkStageSourceOnlyV1,withReviewedStageSourceV1,withOwnedReviewedStageSourceV1} from "./bim-stage-binding.mjs";
 
-test("reviewed stage descriptor and patch are exact and classes are complete",async()=>{
+
+const sha256=value=>createHash("sha256").update(value).digest("hex");
+
+test("reviewed stage descriptor binds exact bytes, patch bytes, and source classes",()=>{
+ const patch=Buffer.from("reviewed patch"),patchSha256=sha256(patch);
+ const stage={version:1,lane:"ifc",patch:"input.patch",patchSha256,files:[{path:"prod.rs",post:"a".repeat(64)}],inputs:[{path:"input.json",sha256:"b".repeat(64)}]};
+ const descriptor=Buffer.from(JSON.stringify(stage));
+ const contract={descriptorSha256:sha256(descriptor),patchSha256,classes:{"prod.rs":"runtime"}};
+ expect(validateStageDescriptorV1(descriptor,patch,contract)).toEqual(stage);
+ expect(()=>validateStageDescriptorV1(Buffer.concat([descriptor,Buffer.from(" ")]),patch,contract)).toThrow();
+ expect(()=>validateStageDescriptorV1(descriptor,Buffer.concat([patch,Buffer.from(" ")]),contract)).toThrow();
+ expect(()=>validateStageDescriptorV1(descriptor,patch,{...contract,classes:{}})).toThrow();
+});
+test("reviewed stage contracts retain their classifications",()=>{
  for(const [name,count,runtime] of [["pw",25,16],["q0",27,17],["qb",28,18],["qe",28,18],["qi",28,18],["ql",28,18],["qq",28,18],["qt",28,18],["qv",28,18],["qw",28,18],["qy",28,18],["qz",28,18],["rb",28,18],["rd",32,20],["rf",33,21],["ri",36,24],["rk",36,24],["rn",36,24],["rp",36,24],["rr",36,24],["ry",36,24],["rz",36,24],["sd",40,26]]){
- const base=new URL("./🗑️generated/"+name+"/",import.meta.url),descriptor=await readFile(new URL("patch-stage.json",base)),patch=await readFile(new URL("input.patch",base)),contract=STAGED_CONTRACTS_V1[name];
- const stage=validateStageDescriptorV1(descriptor,patch,contract);expect(stage.files.length).toBe(count);expect(Object.values(contract.classes).filter(x=>x==="runtime").length).toBe(runtime);
- await expect(async()=>validateStageDescriptorV1(Buffer.concat([descriptor,Buffer.from(" ")]),patch,contract)).toThrow();
- await expect(async()=>validateStageDescriptorV1(descriptor,Buffer.concat([patch,Buffer.from(" ")]),contract)).toThrow();
- const classes={...contract.classes};delete classes[stage.files[0].path];expect(()=>validateStageDescriptorV1(descriptor,patch,{...contract,classes})).toThrow();
+  const {classes,descriptorSha256,patchSha256}=STAGED_CONTRACTS_V1[name];
+  expect(Object.keys(classes)).toHaveLength(count);
+  expect(Object.values(classes).filter(kind=>kind==="runtime")).toHaveLength(runtime);
+  expect(descriptorSha256).toMatch(/^[a-f0-9]{64}$/u);
+  expect(patchSha256).toMatch(/^[a-f0-9]{64}$/u);
  }
  expect(STAGED_CONTRACTS_V1.qe.classes).toEqual(STAGED_CONTRACTS_V1.qb.classes);
  expect(STAGED_CONTRACTS_V1.qe.externalInputs).toEqual(STAGED_CONTRACTS_V1.qb.externalInputs);

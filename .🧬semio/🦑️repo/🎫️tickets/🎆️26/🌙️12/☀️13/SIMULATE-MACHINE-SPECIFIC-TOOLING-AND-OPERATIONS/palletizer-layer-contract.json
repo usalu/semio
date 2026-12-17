@@ -1,0 +1,66 @@
+{
+  "schema": "semio.process3d.palletizer-layer-contract/v1",
+  "installed": {
+    "extension": "robotic",
+    "machine": "palletisingRobot",
+    "capability": "stackLayer",
+    "previousRecipe": "boxAttach"
+  },
+  "measure": {
+    "tag": 35,
+    "kind": "PalletizeLayer",
+    "slug": "palletizeLayer",
+    "memberInputs": [
+      "pickupBed",
+      "destinationPallet"
+    ],
+    "source": "processStep.input",
+    "authored": [
+      "station",
+      "payloadMass",
+      "workcellOrigin"
+    ],
+    "resolved": [
+      "liftZ"
+    ],
+    "boundsAre": "worldAxisAligned",
+    "destinationStation": "xy"
+  },
+  "recipe": {
+    "tag": 38,
+    "kind": "PalletizeLayer",
+    "slug": "palletizeLayer",
+    "settings": [
+      "workcellWidth",
+      "workcellDepth",
+      "workcellHeight",
+      "minimumLift",
+      "maximumOpening",
+      "jawThickness",
+      "jawLength",
+      "jawElevation",
+      "jawHeight",
+      "releaseGap",
+      "headHalfWidth",
+      "headHalfDepth",
+      "headHeight",
+      "headClearance",
+      "maximumMass",
+      "maximumStack",
+      "clearance"
+    ]
+  },
+  "units": {
+    "mass": "kg",
+    "length": "m"
+  },
+  "machine": "overhead-cartesian",
+  "status": "neutral-boundary-passed",
+  "verification": [
+    "explicitly-authored-member-certificate",
+    "pairwise-distinct-live-members",
+    "total-remaining-volume",
+    "selected-timestamp-and-tree-prefix",
+    "rollback-on-cancel-or-failure"
+  ]
+}

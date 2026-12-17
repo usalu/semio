@@ -1214,10 +1214,6 @@
       "en": "the admin signing key of the group server is missing",
       "de": "der Admin-Signaturschlüssel des Gruppenservers fehlt"
     },
-    "remote-execution.the-products-image-could-not-be-attached": {
-      "en": "the products image {image} holds the cache index and could not be attached: {reason}",
-      "de": "das Products-Image {image} enthält den Cache-Index und ließ sich nicht anhängen: {reason}"
-    },
     "remote-execution.the-cache-sidecar-runs-on-the-group": {
       "en": "the cache sidecar runs on the group server only",
       "de": "der Cache-Sidecar läuft nur auf dem Gruppenserver"

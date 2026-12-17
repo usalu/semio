@@ -1,0 +1,5 @@
+# Native Custody Image Closure
+
+Installer run `20261217T003909487Z-68535-x4vvcx` against compiler cut `b155caee00f1` failed with E0433 and E0425 on `MountedGraphAttachment` in custody `read.rs`. The cache-store crate root exports `DirectoryAttachment` but does not include or reexport the old `🍎️mounted` module, even though its files exist in the cut.
+
+The regression includes more than the two lines reported by rustc: custody `request.rs` also declares `GraphStoreBackend::Mounted` and dispatches to the mounted observer. Cache GC's Rust status `🎬️tasks/🦀️.rs` maps `mounted-image` to that enum in production and has a corresponding test match arm. Removing the enum without reconciling those consumers would create another unresolved variant. The graph generation reader selects `Directory`. The other direct cache-store names found in the custody crate are present in its root exports; this lexical check does not prove all transitive types compile. Toolchain owns the repair. No source, service or compiler state was changed in this audit.

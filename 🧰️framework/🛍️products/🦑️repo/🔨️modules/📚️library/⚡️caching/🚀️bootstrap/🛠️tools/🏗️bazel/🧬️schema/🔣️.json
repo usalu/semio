@@ -115,7 +115,6 @@
     "PlatformPolicy": {
       "const": {
         "version": 1,
-        "darwinImageTool": "/usr/bin/hdiutil",
         "downloadStepPercent": 10,
         "windowsLauncherFailure": "ClassNotFoundException com.google.devtools.build.lib.bazel.Bazel"
       }
@@ -127,7 +126,6 @@
         "platform",
         "exchange",
         "caseSensitive",
-        "imageTool",
         "paths"
       ],
       "properties": {
@@ -156,9 +154,6 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 256
-        },
-        "imageTool": {
-          "type": "boolean"
         },
         "paths": {
           "type": "array",

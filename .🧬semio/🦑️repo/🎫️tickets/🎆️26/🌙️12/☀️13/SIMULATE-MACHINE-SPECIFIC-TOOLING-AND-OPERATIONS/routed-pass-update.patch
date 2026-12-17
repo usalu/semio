@@ -1,0 +1,17 @@
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs
+@@ -209,2 +209,11 @@
+-        let operations = [
+-            (previous.label != step.label).then(|| Process3dMutation::RenameStep(RenameStep { id: step.id.clone(), new_label: step.label })),
++        if previous.measure != step.measure || previous.origin != step.origin {
++            if let ProcessMeasure::RoutedPass { path, pose, .. } = &step.measure {
++                let invalid = || Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("process3d.route.invalid"), "Invalid routed pass".into());
++                let origin = step.origin.as_ref().ok_or_else(invalid)?;
++                let (_, capability) = find_capability(&doc.snapshot.workshop, &origin.machine_id, &origin.capability_id).ok_or_else(invalid)?;
++                let resolved = semio_s_artifact_process_process3d_inferences::routed_measure_for_capability(capability, &doc.snapshot.stock_payload, &previous.input, pose.position, path).map_err(|_| invalid())?;
++                if resolved != step.measure { return Err(invalid()); }
++            }
++        }
++        let operations = [
++            (previous.label != step.label).then(|| Process3dMutation::RenameStep(RenameStep { id: step.id.clone(), new_label: step.label })),

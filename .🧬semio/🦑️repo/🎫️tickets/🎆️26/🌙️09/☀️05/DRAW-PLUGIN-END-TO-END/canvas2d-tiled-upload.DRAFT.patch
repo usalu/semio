@@ -1,0 +1,40 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🖌️renderer/🖌️canvas-2d-session/🦀️.rs
+@@
++/// 🧩️ Uploads one original bounded tile per turn into a browser-owned image surface.
++pub struct Canvas2dTileUpload<'a>{
++    tiles:&'a semio_framework_value::PagedList<super::RasterTile,{usize::MAX}>,
++    canvas:HtmlCanvasElement,context:CanvasRenderingContext2d,width:u32,height:u32,at:usize,cancelled:bool,
++}
++impl<'a> Canvas2dTileUpload<'a>{
++    pub fn new(document:&web_sys::Document,width:u32,height:u32,tiles:&'a semio_framework_value::PagedList<super::RasterTile,{usize::MAX}>)->Result<Self,JsValue>{
++        if width==0||height==0{return Err(JsValue::from_str("tile image extent is empty"))}
++        let columns=width.div_ceil(64) as usize;let rows=height.div_ceil(64) as usize;
++        if columns.checked_mul(rows)!=Some(tiles.len()){return Err(JsValue::from_str("tile image count does not match its extent"))}
++        let canvas=document.create_element("canvas")?.dyn_into::<HtmlCanvasElement>()?;
++        canvas.set_width(width);canvas.set_height(height);
++        let context=canvas.get_context("2d")?.ok_or_else(||JsValue::from_str("tile image context unavailable"))?.dyn_into::<CanvasRenderingContext2d>()?;
++        Ok(Self{tiles,canvas,context,width,height,at:0,cancelled:false})
++    }
++    pub fn cancel(&mut self){self.cancelled=true;self.canvas.set_width(0);self.canvas.set_height(0)}
++    pub fn advance(&mut self)->Result<bool,JsValue>{
++        if self.cancelled{return Err(JsValue::from_str("tile image upload cancelled"))}
++        if self.at==self.tiles.len(){return Ok(true)}
++        let tile=self.tiles.get(self.at).ok_or_else(||JsValue::from_str("tile image source changed"))?;
++        let columns=self.width.div_ceil(64) as usize;let cx=((self.at%columns)*64) as u32;let cy=((self.at/columns)*64) as u32;
++        let cw=(self.width-cx).min(64);let ch=(self.height-cy).min(64);let x=cx.saturating_sub(1);let y=cy.saturating_sub(1);
++        let right=cx.saturating_add(cw).saturating_add(1).min(self.width);let bottom=cy.saturating_add(ch).saturating_add(1).min(self.height);
++        if (tile.x,tile.y,tile.width,tile.height,tile.core_x,tile.core_y,tile.core_width,tile.core_height)!=(x,y,right-x,bottom-y,cx,cy,cw,ch)
++            || tile.pixels.len()!=(tile.width as usize)*(tile.height as usize)*4{return Err(JsValue::from_str("tile image geometry is invalid"))}
++        let pixels=ImageData::new_with_u8_clamped_array_and_sh(Clamped(tile.pixels.as_slice()),tile.width,tile.height)?;
++        self.context.put_image_data_with_dirty_x_and_dirty_y_and_dirty_width_and_dirty_height(&pixels,f64::from(x),f64::from(y),f64::from(cx-x),f64::from(cy-y),f64::from(cw),f64::from(ch))?;
++        self.at+=1;Ok(self.at==self.tiles.len())
++    }
++    pub fn draw(&self,context:&CanvasRenderingContext2d)->Result<(),JsValue>{
++        if self.cancelled||self.at!=self.tiles.len(){return Err(JsValue::from_str("tile image upload is incomplete"))}
++        context.draw_image_with_html_canvas_element(&self.canvas,0.0,0.0)
++    }
++}
++
+ struct CanvasImage {
+*** End Patch

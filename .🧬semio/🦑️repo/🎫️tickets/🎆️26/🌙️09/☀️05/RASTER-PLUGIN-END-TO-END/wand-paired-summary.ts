@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+
+type Turn={requestId:string;actorId:string;slot:number;answeredAtEpochMs:number;timings:{postedAtEpochMs:number|null;receivedAtEpochMs:number;guestEnteredAtEpochMs:number|null;guestLeftAtEpochMs:number|null;repliedAtEpochMs:number|null;drivePolls?:number}};
+type Poll={start:number;end:number;monotonic:number;operation:number;overlap:boolean;stage:null};
+export function summarizeWandPair(record:{turns:{startEpochMs:number;endEpochMs:number;rows:Turn[];dropped:number};visibleEpochMs:number;workers:{url:string;data:{rows:Poll[];dropped:number}}[]}){
+ const {startEpochMs:start,endEpochMs:end,rows:turns,dropped}=record.turns;assert(Number.isFinite(start)&&Number.isFinite(end)&&start<=record.visibleEpochMs&&record.visibleEpochMs<=end);
+ const valid=turns.filter(t=>{const x=t.timings;return typeof x.postedAtEpochMs==="number"&&typeof x.guestEnteredAtEpochMs==="number"&&typeof x.guestLeftAtEpochMs==="number"&&x.postedAtEpochMs>=start&&t.answeredAtEpochMs<=end&&x.postedAtEpochMs<=x.receivedAtEpochMs&&x.receivedAtEpochMs<=x.guestEnteredAtEpochMs&&x.guestEnteredAtEpochMs<=x.guestLeftAtEpochMs&&x.guestLeftAtEpochMs<=t.answeredAtEpochMs+0.2;});
+ const sums={receiveMs:0,decodeMs:0,guestMs:0,replyMs:0};for(const t of valid){const x=t.timings;sums.receiveMs+=x.receivedAtEpochMs-x.postedAtEpochMs!;sums.decodeMs+=x.guestEnteredAtEpochMs!-x.receivedAtEpochMs;sums.guestMs+=x.guestLeftAtEpochMs!-x.guestEnteredAtEpochMs!;sums.replyMs+=Math.max(0,t.answeredAtEpochMs-x.guestLeftAtEpochMs!);}
+ let unique=0,ambiguous=0,overlap=0,unmatched=0,monotonic=0,operation=0;
+ for(const w of record.workers)for(const p of w.data.rows){if(p.start<start||p.end>end)continue;monotonic+=p.monotonic;operation+=p.operation;if(p.overlap){overlap++;continue;}const hits=valid.filter(t=>t.timings.guestEnteredAtEpochMs!<=p.start&&p.end<=t.timings.guestLeftAtEpochMs!);if(hits.length===1)unique++;else if(hits.length>1)ambiguous++;else unmatched++;}
+ return {visibleMs:record.visibleEpochMs-start,tailMs:end-record.visibleEpochMs,turns:turns.length,validTurns:valid.length,turnsDropped:dropped,workerPollsDropped:record.workers.reduce((n,w)=>n+w.data.dropped,0),sums,workerWidePollClockImports:{monotonic,operation},pollAttribution:{uniqueTemporal:unique,ambiguous,overlap,unmatched},stage:"unknown",crossContextToleranceMs:0.2,note:"Cross-context ordering allows 0.2 ms timestamp rounding and clamps negative reply times. Temporal containment is not request identity; summed turns may overlap and are not additive wall time."};
+}
+if(import.meta.main){const path=process.argv[2];assert(path,"Pass the paired diagnostic JSON");const value=await Bun.file(path).json();console.log(JSON.stringify(summarizeWandPair(value),null,2));}

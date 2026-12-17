@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "id": "fresh-tree-same-node-and-slot-stamp",
+      "expected": "different incarnation; acquisition returns stale"
+    },
+    {
+      "id": "tree-move",
+      "expected": "incarnation moves with tree"
+    },
+    {
+      "id": "unadmitted-tree",
+      "expected": "no source slot"
+    },
+    {
+      "id": "contention",
+      "expected": "one attempt returns Busy without changing tree"
+    },
+    {
+      "id": "exhaustion",
+      "expected": "one attempt returns Exhausted without changing tree"
+    },
+    {
+      "id": "concurrent-successes",
+      "expected": "issued incarnations do not repeat"
+    }
+  ]
+}

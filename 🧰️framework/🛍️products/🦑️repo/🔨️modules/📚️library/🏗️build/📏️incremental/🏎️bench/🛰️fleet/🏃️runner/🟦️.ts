@@ -102,7 +102,7 @@ async function wrappedUnit(directory:string,environment:Readonly<Record<string,s
 async function offloadPressure(directory:string,root:string):Promise<FleetValuesV1>{
  const entry=fileURLToPath(new URL("../../../../🌐️remote-execution/🏃️entry/🟦️.ts",import.meta.url)),services=await startFleetServicesV1(directory),children=new Set<ChildProcess>();
  const idle=join(directory,"idle-host.json");
- writeFileSync(idle,JSON.stringify({host:{version:1,atMs:Date.now()+86400000,platform:process.platform==="darwin"?"darwin":"linux",cores:16,totalMegabytes:65536,availableMegabytes:48000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0.5,openFiles:null,openFilesMaximum:null,attachedImages:null},grants:[],waiters:[]}));
+ writeFileSync(idle,JSON.stringify({host:{version:1,atMs:Date.now()+86400000,platform:process.platform==="darwin"?"darwin":"linux",cores:16,totalMegabytes:65536,availableMegabytes:48000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0.5,openFiles:null,openFilesMaximum:null},grants:[],waiters:[]}));
  try{
   for(let index=0;index<policy.offload.workers;index++){
    const name="w"+index,work=join(directory,"worker-"+name);mkdirSync(work,{recursive:true});
@@ -233,16 +233,16 @@ async function fleetReady():Promise<FleetValuesV1>{
 }
 
 async function host16g():Promise<FleetValuesV1>{
- const [{BUILD_HOST_CAPACITY_POLICY_V1:capacity},{evaluateHostCapacityV1,hostFloorMegabytesV1,sizeHostRequestV1},elastic,budget]=await Promise.all([import("../../../../🌡️host-capacity/🎛️control/🟦️.ts"),import("../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts"),import("../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/🟦️.ts"),import("../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json",{with:{type:"json"}})]);
+ const [{BUILD_HOST_CAPACITY_POLICY_V1:capacity},{evaluateHostCapacityV1,hostFloorMegabytesV1,sizeHostRequestV1},budget]=await Promise.all([import("../../../../🌡️host-capacity/🎛️control/🟦️.ts"),import("../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts"),import("../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json",{with:{type:"json"}})]);
  const sizing=policy.host,now=1_800_000_000_000,memory=[] as ReturnType<typeof fleetMemoryLawsV1>[];
- const sample=(free:number,pressure:"normal"|"warn"|"critical")=>({version:1,atMs:now,platform:"darwin",cores:sizing.cores,totalMegabytes:sizing.totalMegabytes,availableMegabytes:Math.floor(sizing.totalMegabytes*free),pressure,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:null,openFilesMaximum:null,attachedImages:null}) as never;
+ const sample=(free:number,pressure:"normal"|"warn"|"critical")=>({version:1,atMs:now,platform:"darwin",cores:sizing.cores,totalMegabytes:sizing.totalMegabytes,availableMegabytes:Math.floor(sizing.totalMegabytes*free),pressure,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:null,openFilesMaximum:null}) as never;
  const waiters=Array.from({length:sizing.requests},(_,index)=>({request:{...sizeHostRequestV1(capacity,{id:"fleetreq"+String(index).padStart(3,"0"),operation:sizing.operation,preferredJobs:sizing.cores-1,kinds:["build"]})!},arrivedAtMs:now-1000-index,pid:5000+index})) as never;
  for(const [free,pressure] of [...sizing.freeFractions.map(fraction=>[fraction,"normal"] as const),[sizing.freeFractions[0]!,"critical"] as const]){
   const host=sample(free,pressure),evaluation=evaluateHostCapacityV1(capacity,host,[],waiters,now);
   memory.push(fleetMemoryLawsV1({cores:sizing.cores,floorMegabytes:hostFloorMegabytesV1(capacity,host),availableMegabytes:Math.floor(sizing.totalMegabytes*free),pressure,decisions:evaluation.decisions}));
  }
- const rules=budget.default as {partitions:Record<string,{capacityBytes:number;hostSharePercent?:number;needBytes?:Record<string,number>}>;elastic:Record<string,Parameters<typeof elastic.elasticCapacityV1>[0]>},born=Object.entries(rules.partitions).map(([id,row])=>{const rule=rules.elastic[id];return rule?elastic.elasticCapacityV1(rule,elastic.elasticMinimumV1(rule,rule.minimumBytes,sizing.freeDiskBytes),sizing.freeDiskBytes):elastic.hostShareCapacityV1(row.capacityBytes,row.hostSharePercent!,sizing.freeDiskBytes,elastic.partitionNeedBytesV1(budget.default as never,id,"darwin"));});
- return fleetHostV1({memory,disk:fleetDiskLawsV1({freeBytes:sizing.freeDiskBytes,images:born.map(capacityBytes=>({capacityBytes,allocatedBytes:0})),sharePercent:sizing.diskSharePercent,mebibyte:sizing.mebibyte}),mebibyte:sizing.mebibyte});
+ const born=Object.values((budget.default as {partitions:Record<string,{capacityBytes:number}>}).partitions).map(row=>row.capacityBytes);
+ return fleetHostV1({memory,disk:fleetDiskLawsV1({freeBytes:sizing.freeDiskBytes,partitions:born.map(capacityBytes=>({capacityBytes,allocatedBytes:0})),sharePercent:sizing.diskSharePercent,mebibyte:sizing.mebibyte}),mebibyte:sizing.mebibyte});
 }
 
 /** 🏁️ Runs one fleet scenario inside this process on a scratch directory: every machine is a second workspace and cache directory of this host, every server listens on loopback and every unit is a small slice; the values are closed against the scenario's declared metrics. */

@@ -1,0 +1,762 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
+@@ -60,6 +60,8 @@
+     Entry { id: "C98-33", part: "EN 1998-3:2005+AC:2013", clause: "A.4.4.4(3)", en: "FRP end-lap plastic rotation factor", de: "Plastischer Drehfaktor eines Faserverbund-Endstoßes", inputs: &["lap_rotation_basis", "lap_rotation_source", "lap_rotation_length", "lap_rotation_wrap", "lap_rotation_bar", "lap_rotation_yield", "lap_rotation_concrete", "lap_rotation_confinement", "lap_rotation_bars"], eval: evaluators::retrofit::end_lap_rotation },
+     Entry { id: "C98-34", part: "EN 1998-4:2006", clause: "4.5.1.3(3)", en: "Tank wall at pipe attachment", de: "Tankwand am Rohrleitungsanschluss", inputs: &["tank_attachment_basis", "tank_attachment_source", "tank_attachment_factor", "tank_attachment_action", "tank_attachment_elastic"], eval: evaluators::tank_pipe_attachment },
+     Entry { id: "C98-35", part: "EN 1998-4:2006", clause: "6.6(3) and (4)", en: "Fault crossing orientation", de: "Orientierung der Verwerfungsquerung", inputs: &["pipe_orientation_basis", "pipe_orientation_source", "pipe_orientation_fault", "pipe_orientation_angle", "pipe_orientation_practical", "pipe_orientation_strike_projection"], eval: evaluators::pipe_fault_orientation },
++    Entry { id: "C98-36", part: "EN 1998-4:2006", clause: "4.5.2.3(1) and (2)P", en: "Tank piping displacement and connection yielding", de: "Rohrleitungsverschiebung und Fließbeginn am Tankanschluss", inputs: &["tank_uls_basis", "tank_uls_source", "tank_uls_anchor_distance", "tank_uls_ground_displacement", "tank_uls_applied_displacement", "tank_uls_overstrength", "tank_uls_pipe_resistance", "tank_uls_connection_resistance"], eval: evaluators::tank_piping_uls },
++    Entry { id: "C98-37", part: "EN 1998-4:2006", clause: "4.6.1(1)P–(3)P", en: "Secondary containment for tanks", de: "Sekundärumschließung von Tanks", inputs: &["tank_bund_scope", "tank_bund_layout_source", "tank_bund_layout", "tank_bund_consequence", "tank_bund_integrity", "tank_bund_integrity_source"], eval: evaluators::tank_bunding },
+ ];
+ 
+ fn case_entry(e: &'static Entry) -> CaseEntry {
+@@ -77,16 +79,19 @@
+             .into_iter()
+             .map(|row| {
+                 let builder = base(row.key, format!("{} – {}", e.en, row.en), format!("{} – {}", e.de, row.de))
+-                    .explanation(LocalizedCopy::new(row.steps.clone(), row.steps))
++                    .explanation(row.steps)
+                     .remedies_attached_by("evaluate_case");
+-                let computed = Quantity::new(row.kind, row.demand);
++                let Some((kind, demand, capacity)) = row.values else {
++                    return builder.status(row.status.unwrap_or(CheckStatus::UnverifiedBasis)).build();
++                };
++                let computed = Quantity::new(kind, demand);
+                 if row.status == Some(CheckStatus::Info) {
+                     return builder.informative(computed).build();
+                 }
+                 if row.status == Some(CheckStatus::UnverifiedBasis) {
+                     return builder.status(CheckStatus::UnverifiedBasis).build();
+                 }
+-                let builder = builder.utilization(computed, Quantity::new(row.kind, row.capacity));
++                let builder = builder.utilization(computed, Quantity::new(kind, capacity));
+                 match row.status {
+                     Some(status) => builder.status(status).build(),
+                     None => builder.build(),
+@@ -136,6 +141,8 @@
+             case.values = case.values.with_text(key, "unconfirmed");
+         }
+         if entry.id == "C98-32" { case.values = design_case::CaseValues::default().with_text("effective_frp_basis", "unconfirmed"); }
++        if entry.id == "C98-37" { case.values = design_case::CaseValues::default().with_text("tank_bund_scope", "unconfirmed"); }
++        if entry.id == "C98-36" { case.values = design_case::CaseValues::default().with_text("tank_uls_basis", "unconfirmed"); }
+         if entry.id == "C98-34" { case.values = design_case::CaseValues::default().with_text("tank_attachment_basis", "unconfirmed"); }
+         if entry.id == "C98-35" { case.values = design_case::CaseValues::default().with_text("pipe_orientation_basis", "unconfirmed"); }
+         if entry.id == "C98-33" { case.values = design_case::CaseValues::default().with_text("lap_rotation_basis", "unconfirmed"); }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
+@@ -274,4 +274,18 @@
+     InputSpec::number("tank_attachment_action", "Matched seismic pipe force", "Zugeordnete seismische Rohrleitungskraft", UnitId::Newton).example(10000.0).scope("C98-34"),
+     InputSpec::number("tank_attachment_elastic", "Documented elastic force limit of tank attachment", "Dokumentierter elastischer Kraftgrenzwert am Tankanschluss", UnitId::Newton).example(13000.0).scope("C98-34"),
+     InputSpec::number("lap_rotation_bars", "Total number of lapped bars", "Gesamtzahl der gestoßenen Stäbe", UnitId::One).example(8.0).scope("C98-33"),
++    InputSpec::choice("tank_uls_basis", "Basis for the most adverse relative displacement", "Grundlage der ungünstigsten Relativverschiebung", &[InputChoice::new("unconfirmed", "Basis unconfirmed", "Grundlage unbestätigt"), InputChoice::new("simplified", "Use expression (4.1) where better data or analysis are unavailable", "Gleichung (4.1) bei fehlenden zuverlässigeren Daten oder Berechnungen anwenden"), InputChoice::new("project", "Use documented project displacement in the most adverse direction", "Dokumentierte Projektverschiebung in ungünstigster Richtung ansetzen")]).example_text("simplified").scope("C98-36"),
++    InputSpec::text("tank_uls_source", "Source for displacement, force mode and resistances", "Quelle für Verschiebung, Kraftrichtung und Widerstände").example_text("Connection calculation ULS-1").scope("C98-36"),
++    InputSpec::number("tank_uls_anchor_distance", "Distance from the first pipe anchor to the tank connection", "Abstand vom ersten Rohrfestpunkt zum Tankanschluss", UnitId::Metre).example(100.0).scope("C98-36"),
++    InputSpec::number("tank_uls_ground_displacement", "Design ground displacement for expression (4.1)", "Bemessungswert der Bodenverschiebung für Gleichung (4.1)", UnitId::Metre).example(0.2).scope("C98-36"),
++    InputSpec::number("tank_uls_applied_displacement", "Relative displacement included in the connection analysis", "Im Anschlussnachweis berücksichtigte Relativverschiebung", UnitId::Metre).example(0.04).scope("C98-36"),
++    InputSpec::number("tank_uls_overstrength", "Selected national piping overstrength factor γp2", "Gewählter nationaler Überfestigkeitsbeiwert der Rohrleitung γp2", UnitId::One).example(1.3).scope("C98-36"),
++    InputSpec::number("tank_uls_pipe_resistance", "Design resistance of the pipe in the matched force mode", "Bemessungswiderstand der Rohrleitung in zugeordneter Kraftrichtung", UnitId::Newton).example(10000.0).scope("C98-36"),
++    InputSpec::number("tank_uls_connection_resistance", "Design force at first yield of the tank connection", "Bemessungskraft bei Fließbeginn am Tankanschluss", UnitId::Newton).example(13000.0).scope("C98-36"),
++    InputSpec::choice("tank_bund_scope", "Tanks within the leakage-control scope", "Tanks im Anwendungsbereich der Leckagebegrenzung", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("single", "Single tank with leakage-control duty", "Einzeltank mit Pflicht zur Leckagebegrenzung"), InputChoice::new("group", "Tank group with leakage-control duty", "Tankgruppe mit Pflicht zur Leckagebegrenzung")]).example_text("group").scope("C98-37"),
++    InputSpec::text("tank_bund_layout_source", "Layout and consequence assessment reference", "Quelle zur Anordnung und Folgenbewertung").example_text("Containment layout L-1").scope("C98-37"),
++    InputSpec::choice("tank_bund_layout", "Secondary containment arrangement", "Anordnung der Sekundärumschließung", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("none", "No secondary containment", "Keine Sekundärumschließung"), InputChoice::new("individual", "Individual containment for every tank", "Eigene Sekundärumschließung für jeden Tank"), InputChoice::new("shared", "Shared containment for the tank group", "Gemeinsame Sekundärumschließung der Tankgruppe")]).example_text("individual").scope("C98-37"),
++    InputSpec::choice("tank_bund_consequence", "Consequences of shared containment failure", "Folgen eines Versagens der gemeinsamen Sekundärumschließung", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("severe", "Severe under the project assessment", "Schwerwiegend nach Projektbewertung"), InputChoice::new("non-severe", "Assessed and not classified as severe", "Bewertet und als nicht schwerwiegend eingestuft")]).example_text("severe").scope("C98-37"),
++    InputSpec::choice("tank_bund_integrity", "Leak-tightness under the enclosed system’s design earthquake", "Dichtheit beim Bemessungserdbeben des umschlossenen Systems", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("leak-tight", "Assessment confirms leak-tightness", "Nachweis bestätigt die Dichtheit"), InputChoice::new("leakage", "Assessment identifies leakage or lost integrity", "Nachweis ergibt Leckage oder Verlust der Integrität")]).example_text("leak-tight").scope("C98-37"),
++    InputSpec::text("tank_bund_integrity_source", "Ultimate-limit-state containment assessment reference", "Quelle zum Nachweis der Sekundärumschließung im Grenzzustand der Tragfähigkeit").example_text("Containment calculation C-1").scope("C98-37"),
+ ];
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
+@@ -3663,6 +3663,133 @@
+       "example": 13000,
+       "scope": "C98-36",
+       "confidence": "high"
++    },
++    {
++      "key": "tank_bund_scope",
++      "kind": "choice",
++      "en": "Tanks within the leakage-control scope",
++      "de": "Tanks im Anwendungsbereich der Leckagebegrenzung",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "single",
++          "en": "Single tank with leakage-control duty",
++          "de": "Einzeltank mit Pflicht zur Leckagebegrenzung"
++        },
++        {
++          "value": "group",
++          "en": "Tank group with leakage-control duty",
++          "de": "Tankgruppe mit Pflicht zur Leckagebegrenzung"
++        }
++      ],
++      "example": "group",
++      "scope": "C98-37",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_bund_layout_source",
++      "kind": "text",
++      "en": "Layout and consequence assessment reference",
++      "de": "Quelle zur Anordnung und Folgenbewertung",
++      "example": "Containment layout L-1",
++      "scope": "C98-37",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_bund_layout",
++      "kind": "choice",
++      "en": "Secondary containment arrangement",
++      "de": "Anordnung der Sekundärumschließung",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "none",
++          "en": "No secondary containment",
++          "de": "Keine Sekundärumschließung"
++        },
++        {
++          "value": "individual",
++          "en": "Individual containment for every tank",
++          "de": "Eigene Sekundärumschließung für jeden Tank"
++        },
++        {
++          "value": "shared",
++          "en": "Shared containment for the tank group",
++          "de": "Gemeinsame Sekundärumschließung der Tankgruppe"
++        }
++      ],
++      "example": "individual",
++      "scope": "C98-37",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_bund_consequence",
++      "kind": "choice",
++      "en": "Consequences of shared containment failure",
++      "de": "Folgen eines Versagens der gemeinsamen Sekundärumschließung",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "severe",
++          "en": "Severe under the project assessment",
++          "de": "Schwerwiegend nach Projektbewertung"
++        },
++        {
++          "value": "non-severe",
++          "en": "Assessed and not classified as severe",
++          "de": "Bewertet und als nicht schwerwiegend eingestuft"
++        }
++      ],
++      "example": "severe",
++      "scope": "C98-37",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_bund_integrity",
++      "kind": "choice",
++      "en": "Leak-tightness under the enclosed system’s design earthquake",
++      "de": "Dichtheit beim Bemessungserdbeben des umschlossenen Systems",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "leak-tight",
++          "en": "Assessment confirms leak-tightness",
++          "de": "Nachweis bestätigt die Dichtheit"
++        },
++        {
++          "value": "leakage",
++          "en": "Assessment identifies leakage or lost integrity",
++          "de": "Nachweis ergibt Leckage oder Verlust der Integrität"
++        }
++      ],
++      "example": "leak-tight",
++      "scope": "C98-37",
++      "confidence": "high"
++    },
++    {
++      "key": "tank_bund_integrity_source",
++      "kind": "text",
++      "en": "Ultimate-limit-state containment assessment reference",
++      "de": "Quelle zum Nachweis der Sekundärumschließung im Grenzzustand der Tragfähigkeit",
++      "example": "Containment calculation C-1",
++      "scope": "C98-37",
++      "confidence": "high"
+     }
+   ]
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs
+@@ -3,7 +3,7 @@
+ use crate::horizontal::diaphragm;
+ use crate::{part_1, part_5};
+ use semio_s_plugin_norm_compliance::design_case::DesignCase;
+-use semio_s_plugin_norm_compliance::{CheckStatus, QuantityKind};
++use semio_s_plugin_norm_compliance::{CheckStatus, LocalizedCopy, QuantityKind};
+ 
+ #[path = "🧱️retrofit/🦀️.rs"]
+ pub mod retrofit;
+@@ -13,22 +13,26 @@
+ 
+ #[path = "tank-attachment.rs"]
+ mod tank_attachment;
++
++#[path = "tank-bunding.rs"]
++mod tank_bunding;
+ 
+ /// 📏️ One verification row: what is demanded, what is available and the worked steps.
+ pub struct Row {
+     pub key: &'static str,
+     pub en: &'static str,
+     pub de: &'static str,
+-    pub kind: QuantityKind,
+-    pub demand: f64,
+-    pub capacity: f64,
+-    pub steps: String,
++    pub values: Option<(QuantityKind, f64, f64)>,
++    pub steps: LocalizedCopy,
+     pub status: Option<CheckStatus>,
+ }
+ 
+ impl Row {
+     pub fn new(key: &'static str, en: &'static str, de: &'static str, kind: QuantityKind, demand: f64, capacity: f64, steps: String) -> Self {
+-        Self { key, en, de, kind, demand, capacity, steps, status: None }
++        Self { key, en, de, values: Some((kind, demand, capacity)), steps: LocalizedCopy::new(steps.clone(), steps), status: None }
++    }
++    pub fn evidence(key: &'static str, en: &'static str, de: &'static str, status: CheckStatus, steps: LocalizedCopy) -> Self {
++        Self { key, en, de, values: None, steps, status: Some(status) }
+     }
+     pub fn status(mut self, status: CheckStatus) -> Self {
+         self.status = Some(status);
+@@ -595,3 +599,64 @@
+     };
+     Ok(vec![Row::new("elastic", "Amplified pipe force against elastic tank limit", "Überhöhte Rohrleitungskraft gegen elastischen Tankgrenzwert", QuantityKind::Force, demand, limit, format!("γp1 × F = {demand:.3} N; elastic limit = {limit:.3} N; source/Quelle: {source}."))])
+ }
++
++/// 🔧 Assesses documented tank piping displacement and yielding under EN 1998-4:2006 §4.5.2.3(1)–(2)P.
++pub fn tank_piping_uls(q: &Inputs<'_>) -> Outcome {
++    let unresolved = || Row::new("evidence", "Document the assessed displacement, selected factor and matched resistances", "Berücksichtigte Verschiebung, gewählten Beiwert und zugeordnete Widerstände dokumentieren", QuantityKind::Force, 0.0, 0.0, String::new()).status(CheckStatus::UnverifiedBasis);
++    let source = q.t("tank_uls_source").unwrap_or("").trim();
++    if source.is_empty() {
++        return Ok(vec![unresolved()]);
++    }
++    let mut rows = Vec::with_capacity(2);
++    let minimum = match q.t("tank_uls_basis").as_deref() {
++        Ok("simplified") => {
++            let Some(minimum) = q.n("tank_uls_anchor_distance").ok().zip(q.n("tank_uls_ground_displacement").ok())
++                .and_then(|(distance, ground)| tank_attachment::minimum_pipe_displacement(distance, ground)) else {
++                return Ok(vec![unresolved()]);
++            };
++            rows.push(Row::new("minimum-displacement", "Minimum imposed relative displacement", "Mindestens anzusetzende Relativverschiebung", QuantityKind::Length, minimum, 0.0,
++                format!("Δ = (x / 500 m) × d_g = {minimum:.6} m; source/Quelle: {source}.")).status(CheckStatus::Info));
++            Some(minimum)
++        }
++        Ok("project") => None,
++        _ => return Ok(vec![unresolved()]),
++    };
++    let applied = q.n("tank_uls_applied_displacement").ok();
++    let result = tank_attachment::piping_connection_uls(source, applied, minimum, q.n("tank_uls_overstrength").ok(), q.n("tank_uls_pipe_resistance").ok(), q.n("tank_uls_connection_resistance").ok());
++    rows.push(match result {
++        Some((demand, limit)) => Row::new("connection-yielding", "Piping overstrength against tank connection yield limit", "Überfestigkeit der Rohrleitung gegen Fließgrenze des Tankanschlusses", QuantityKind::Force, demand, limit,
++            format!("γp2 × R_pipe = {demand:.3} N; R_connection = {limit:.3} N; Δ = {:.6} m; source/Quelle: {source}.", applied.unwrap_or_default())),
++        None => unresolved(),
++    });
++    Ok(rows)
++}
++
++/// ⚗️ Reports separately the secondary containment layout and documented leak-tightness under the enclosed system ULS action.
++pub fn tank_bunding(q: &Inputs<'_>) -> Outcome {
++    use tank_bunding::{Arrangement, Integrity};
++
++    let text = |key| q.t(key).unwrap_or("").trim();
++    let layout_source = text("tank_bund_layout_source");
++    let integrity_source = text("tank_bund_integrity_source");
++    let (arrangement, integrity) = tank_bunding::assess(text("tank_bund_scope"), layout_source, text("tank_bund_layout"),
++        text("tank_bund_consequence"), text("tank_bund_integrity"), integrity_source);
++    let (layout_status, layout_en, layout_de) = match arrangement {
++        Arrangement::Individual => (CheckStatus::Pass, "Individual containment is recorded for every tank in scope.", "Für jeden betroffenen Tank ist eine eigene Sekundärumschließung dokumentiert."),
++        Arrangement::Shared => (CheckStatus::Pass, "The project assessment supports shared containment for this group.", "Die Projektbewertung stützt die gemeinsame Sekundärumschließung dieser Tankgruppe."),
++        Arrangement::Missing => (CheckStatus::Fail, "The documented layout has no containment for the tanks in scope.", "Die dokumentierte Anordnung hat keine Sekundärumschließung für die betroffenen Tanks."),
++        Arrangement::SharedSingle => (CheckStatus::Fail, "The recorded group arrangement does not cover this single tank.", "Die dokumentierte Gruppenanordnung deckt diesen Einzeltank nicht ab."),
++        Arrangement::SharedSevere => (CheckStatus::Fail, "Severe failure consequences require individual containment.", "Bei schwerwiegenden Versagensfolgen ist eine eigene Sekundärumschließung für jeden Tank erforderlich."),
++        Arrangement::Unverified => (CheckStatus::UnverifiedBasis, "Document the tank scope, containment layout and, for shared containment, the consequences of failure.", "Tankumfang, Anordnung der Sekundärumschließung und bei gemeinsamer Umschließung die Versagensfolgen dokumentieren."),
++    };
++    let (integrity_status, integrity_en, integrity_de) = match integrity {
++        Integrity::LeakTight => (CheckStatus::Pass, "The referenced assessment confirms leak-tightness under the enclosed system’s design earthquake at ULS.", "Der angegebene Nachweis bestätigt die Dichtheit beim Bemessungserdbeben des umschlossenen Systems im Grenzzustand der Tragfähigkeit."),
++        Integrity::Leakage => (CheckStatus::Fail, "The referenced ULS assessment reports leakage or loss of integrity.", "Der angegebene Nachweis im Grenzzustand der Tragfähigkeit ergibt Leckage oder Verlust der Integrität."),
++        Integrity::Unverified => (CheckStatus::UnverifiedBasis, "Document a leak-tightness assessment under the enclosed system’s ULS seismic action.", "Dichtheitsnachweis unter der seismischen Einwirkung des umschlossenen Systems im Grenzzustand der Tragfähigkeit dokumentieren."),
++    };
++    let evidence = |en, de, source: &str| if source.is_empty() { LocalizedCopy::new(en, de) }
++        else { LocalizedCopy::new(format!("{en} Source: {source}."), format!("{de} Quelle: {source}.")) };
++    Ok(vec![
++        Row::evidence("arrangement", "Secondary containment arrangement", "Anordnung der Sekundärumschließung", layout_status, evidence(layout_en, layout_de, layout_source)),
++        Row::evidence("integrity", "Seismic leak-tightness", "Dichtheit beim Bemessungserdbeben", integrity_status, evidence(integrity_en, integrity_de, integrity_source)),
++    ])
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/tank-attachment.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/tank-attachment.rs
+@@ -8,6 +8,24 @@
+     let limit = limit.filter(|v| v.is_finite() && *v > 0.0)?;
+     let demand = factor * action;
+     demand.is_finite().then_some((demand, limit))
++}
++
++/// 📐 Minimum relative displacement from EN 1998-4:2006 §4.5.2.3(1), expression (4.1).
++pub(super) fn minimum_pipe_displacement(distance: f64, ground: f64) -> Option<f64> {
++    if !distance.is_finite() || distance <= 0.0 || !ground.is_finite() || ground < 0.0 {
++        return None;
++    }
++    let displacement = (distance / 500.0) * ground;
++    displacement.is_finite().then_some(displacement)
++}
++
++/// 🧷 Checks matched single-mode connection yielding after the assessed displacement is established.
++pub(super) fn piping_connection_uls(source: &str, applied: Option<f64>, minimum: Option<f64>, factor: Option<f64>, pipe: Option<f64>, limit: Option<f64>) -> Option<(f64, f64)> {
++    let applied = applied.filter(|value| value.is_finite() && *value >= 0.0)?;
++    if minimum.is_some_and(|minimum| applied.next_up() < minimum) {
++        return None;
++    }
++    elastic_limit(true, source, factor, pipe.filter(|value| *value > 0.0), limit)
+ }
+ 
+ #[cfg(test)]
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/tank-bunding.rs
+@@ -0,0 +1,39 @@
++//! 🛟️ Evidence classification for tank bunding under EN 1998-4:2006 §4.6.1.
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(super) enum Arrangement {
++    Individual,
++    Shared,
++    Missing,
++    SharedSingle,
++    SharedSevere,
++    Unverified,
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(super) enum Integrity {
++    LeakTight,
++    Leakage,
++    Unverified,
++}
++
++/// 🧾 Classifies the documented layout and the enclosed system’s separate seismic integrity assessment.
++pub(super) fn assess(scope: &str, layout_source: &str, layout: &str, consequence: &str, integrity: &str, integrity_source: &str) -> (Arrangement, Integrity) {
++    if !matches!(scope, "single" | "group") || layout_source.trim().is_empty() {
++        return (Arrangement::Unverified, Integrity::Unverified);
++    }
++    let arrangement = match (scope, layout, consequence) {
++        (_, "none", _) => Arrangement::Missing,
++        (_, "individual", _) => Arrangement::Individual,
++        ("single", "shared", _) => Arrangement::SharedSingle,
++        ("group", "shared", "severe") => Arrangement::SharedSevere,
++        ("group", "shared", "non-severe") => Arrangement::Shared,
++        _ => Arrangement::Unverified,
++    };
++    let integrity = match (layout, integrity, integrity_source.trim().is_empty()) {
++        ("individual" | "shared", "leak-tight", false) => Integrity::LeakTight,
++        ("individual" | "shared", "leakage", false) => Integrity::Leakage,
++        _ => Integrity::Unverified,
++    };
++    (arrangement, integrity)
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
+@@ -386,7 +386,7 @@
+             if value == "-" { case.values.numbers.remove(key); } else { case.values.numbers.insert(key.into(),value.parse().unwrap()); }
+         }
+         let result = (ENTRIES.iter().find(|e| e.id == "C98-30").unwrap().eval)(&Inputs(&case)).unwrap();
+-        let row_status = |row: &evaluators::Row| match row.status { Some(CheckStatus::UnverifiedBasis) => "unverified", None if row.demand <= row.capacity => "pass", None => "fail", _ => panic!("unexpected row") };
++        let row_status = |row: &evaluators::Row| match row.status { Some(CheckStatus::UnverifiedBasis) => "unverified", None if row.values.is_some_and(|(_, demand, capacity)| demand <= capacity) => "pass", None => "fail", _ => panic!("unexpected row") };
+         assert_eq!((row_status(&result[0]),row_status(&result[1])),(fields[6],fields[7]),"{}",fields[0]);
+         assert_eq!(result[2].status,Some(CheckStatus::UnverifiedBasis));
+         if fields[0] == "boundary" {
+@@ -509,3 +509,66 @@
+     missing.values = missing.values.with_text("pipe_orientation_source", "Fault study F-17").with_number("pipe_orientation_angle", 91.0);
+     assert_eq!(evaluate_design_case(&missing, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
+ }
++
++#[test]
++fn tank_piping_uls_keeps_the_displacement_basis_and_yielding_separate() {
++    let entry = design_case::entry::<En1998Cases>("C98-36").expect("tank piping ULS");
++    let fresh = En1998Cases::new_document_case(&entry, "piping-uls");
++    assert_eq!(evaluate_design_case(&fresh, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/tank-pipe-uls.json")).unwrap();
++    for row in vectors {
++        let mut case = fresh.clone();
++        case.values = case.values.with_text("tank_uls_basis", row["basis"].as_str().unwrap())
++            .with_text("tank_uls_source", row["source"].as_str().unwrap());
++        for (key, field) in [
++            ("tank_uls_anchor_distance", "distance"), ("tank_uls_ground_displacement", "ground"),
++            ("tank_uls_applied_displacement", "applied"), ("tank_uls_overstrength", "factor"),
++            ("tank_uls_pipe_resistance", "pipe"), ("tank_uls_connection_resistance", "connection"),
++        ] {
++            if let Some(value) = row[field].as_f64() {
++                case.values = case.values.with_number(key, value);
++            }
++        }
++        let results = evaluate_design_case(&case, AnnexChoice::En);
++        if let Some(minimum) = row["minimum"].as_f64() {
++            assert_eq!(results[0].status, CheckStatus::Info);
++            assert!((results[0].computed.value - minimum).abs() < 1e-12);
++        } else {
++            assert_eq!(results.len(), 1);
++        }
++        let result = results.last().unwrap();
++        let expected = match row["status"].as_str().unwrap() {
++            "pass" => CheckStatus::Pass,
++            "fail" => CheckStatus::Fail,
++            _ => CheckStatus::UnverifiedBasis,
++        };
++        assert_eq!(result.status, expected, "{row}");
++        if let Some(force) = row["demand"].as_f64() {
++            assert!((result.computed.value - force).abs() < 1e-8);
++        }
++    }
++}
++
++#[test]
++fn tank_bunding_keeps_arrangement_and_integrity_independent() {
++    let entry = design_case::entry::<En1998Cases>("C98-37").expect("tank bunding");
++    let case = En1998Cases::new_document_case(&entry, "bunding");
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/tank-bunding.json")).unwrap();
++    let expected = |s: &str| match s {
++        "pass" => CheckStatus::Pass,
++        "fail" => CheckStatus::Fail,
++        _ => CheckStatus::UnverifiedBasis,
++    };
++    assert!(evaluate_design_case(&case, AnnexChoice::En).iter().all(|result| result.status == CheckStatus::UnverifiedBasis));
++    for row in vectors {
++        let mut case = case.clone();
++        for field in ["scope", "layout_source", "layout", "consequence", "integrity", "integrity_source"] {
++            case.values = case.values.with_text(&format!("tank_bund_{field}"), row[field].as_str().unwrap());
++        }
++        let results = evaluate_design_case(&case, AnnexChoice::En);
++        assert!(results[0].id.contains(".arrangement."));
++        assert!(results[1].id.contains(".integrity."));
++        assert_eq!(results[0].status, expected(row["arrangement_status"].as_str().unwrap()), "{row}");
++        assert_eq!(results[1].status, expected(row["integrity_status"].as_str().unwrap()), "{row}");
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/tank-bunding.json
+@@ -0,0 +1,122 @@
++[
++  {
++    "scope": "single",
++    "layout_source": "L-1",
++    "layout": "individual",
++    "consequence": "unconfirmed",
++    "integrity": "leak-tight",
++    "integrity_source": "C-1",
++    "arrangement_status": "pass",
++    "integrity_status": "pass"
++  },
++  {
++    "scope": "single",
++    "layout_source": "L-1",
++    "layout": "none",
++    "consequence": "unconfirmed",
++    "integrity": "leak-tight",
++    "integrity_source": "C-1",
++    "arrangement_status": "fail",
++    "integrity_status": "unverified"
++  },
++  {
++    "scope": "single",
++    "layout_source": "L-1",
++    "layout": "shared",
++    "consequence": "non-severe",
++    "integrity": "leak-tight",
++    "integrity_source": "C-1",
++    "arrangement_status": "fail",
++    "integrity_status": "pass"
++  },
++  {
++    "scope": "group",
++    "layout_source": "L-1",
++    "layout": "shared",
++    "consequence": "severe",
++    "integrity": "leak-tight",
++    "integrity_source": "C-1",
++    "arrangement_status": "fail",
++    "integrity_status": "pass"
++  },
++  {
++    "scope": "group",
++    "layout_source": "L-1",
++    "layout": "shared",
++    "consequence": "non-severe",
++    "integrity": "leak-tight",
++    "integrity_source": "C-1",
++    "arrangement_status": "pass",
++    "integrity_status": "pass"
++  },
++  {
++    "scope": "group",
++    "layout_source": "L-1",
++    "layout": "shared",
++    "consequence": "unconfirmed",
++    "integrity": "leak-tight",
++    "integrity_source": "C-1",
++    "arrangement_status": "unverified",
++    "integrity_status": "pass"
++  },
++  {
++    "scope": "group",
++    "layout_source": "L-1",
++    "layout": "individual",
++    "consequence": "severe",
++    "integrity": "leakage",
++    "integrity_source": "C-1",
++    "arrangement_status": "pass",
++    "integrity_status": "fail"
++  },
++  {
++    "scope": "group",
++    "layout_source": "L-1",
++    "layout": "individual",
++    "consequence": "severe",
++    "integrity": "leak-tight",
++    "integrity_source": " ",
++    "arrangement_status": "pass",
++    "integrity_status": "unverified"
++  },
++  {
++    "scope": "group",
++    "layout_source": "L-1",
++    "layout": "unknown",
++    "consequence": "severe",
++    "integrity": "leak-tight",
++    "integrity_source": "C-1",
++    "arrangement_status": "unverified",
++    "integrity_status": "unverified"
++  },
++  {
++    "scope": "unknown",
++    "layout_source": "L-1",
++    "layout": "individual",
++    "consequence": "severe",
++    "integrity": "leak-tight",
++    "integrity_source": "C-1",
++    "arrangement_status": "unverified",
++    "integrity_status": "unverified"
++  },
++  {
++    "scope": "group",
++    "layout_source": " ",
++    "layout": "individual",
++    "consequence": "severe",
++    "integrity": "leak-tight",
++    "integrity_source": "C-1",
++    "arrangement_status": "unverified",
++    "integrity_status": "unverified"
++  },
++  {
++    "scope": "group",
++    "layout_source": "L-1",
++    "layout": "individual",
++    "consequence": "unconfirmed",
++    "integrity": "unconfirmed",
++    "integrity_source": "C-1",
++    "arrangement_status": "pass",
++    "integrity_status": "unverified"
++  }
++]
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
+@@ -131,7 +131,9 @@
+     "ST-11",
+     "ST-12",
+     "ST-13",
+-    "ST-14"
++    "ST-14",
++    "ST-15",
++    "ST-16"
+    ]
+   },
+   {
+@@ -238,7 +240,9 @@
+   "AS-17",
+   "AS-18",
+   "ST-13",
+-  "ST-14"
++  "ST-14",
++  "ST-15",
++  "ST-16"
+  ],
+  "items": [
+   {
+@@ -1563,6 +1567,32 @@
+     "en": "Review documented strike-slip elongation direction and the project's smallest practical acute reverse-fault crossing angle; pipeline capacity and detailed ground response remain external.",
+     "de": "Dokumentierte Dehnungsrichtung aus Blattverschiebung und den kleinsten praktisch möglichen spitzen Querungswinkel bei Aufschiebung prüfen; Rohrtragfähigkeit und detaillierte Bodenreaktion bleiben extern."
+    }
++  },
++  {
++   "id": "ST-15",
++   "clause": "EN 1998-4:2006 §4.5.2.3(1) and (2)P",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-36"
++   },
++   "description": {
++    "en": "Determine the minimum relative displacement from the first pipe anchorage and assess a documented force mode for yielding at the tank connection, with the selected national piping overstrength factor.",
++    "de": "Die Mindestrelativverschiebung vom ersten Rohrfestpunkt ermitteln und für eine dokumentierte Kraftrichtung den Fließbeginn am Tankanschluss mit dem gewählten nationalen Überfestigkeitsbeiwert der Rohrleitung nachweisen."
++   }
++  },
++  {
++   "id": "ST-16",
++   "clause": "EN 1998-4:2006 §4.6.1(1)P–(3)P",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-37"
++   },
++   "description": {
++    "en": "Check the documented arrangement for tanks requiring leakage control, including individual containment where shared failure has severe consequences, and record the ULS leak-tightness assessment.",
++    "de": "Die dokumentierte Sekundärumschließung für Tanks mit Leckagebegrenzung prüfen, bei schwerwiegenden Folgen eines gemeinsamen Versagens Einzelumschließungen verlangen und den Dichtheitsnachweis im Grenzzustand der Tragfähigkeit erfassen."
++   }
+   }
+  ]
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
+@@ -2,10 +2,10 @@
+ 
+ use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
+ 
+-/// 🧭️ Traceability of the EN 1998 target spec: 89 ids, each with its clause, entity and realisation.
++/// 🧭️ Traceability of the EN 1998 target spec: 91 ids, each with its clause, entity and realisation.
+ pub const TABLE: SpecTraceTable = SpecTraceTable { code: "en1998", standard: "EN 1998", spec: "📐️specs/en1997-en1998-target.md", spec_ids: SPEC_IDS, items: ITEMS };
+ 
+-const SPEC_IDS: &[&str] = &["SEI-01", "SEI-02", "SEI-03", "SEI-04", "SEI-05", "SEI-06", "SEI-10", "SEI-11", "SEI-20", "SEI-30", "SEI-35", "SEI-40", "SEI-41", "SEI-42", "SEI-43", "SEI-44", "SEI-45", "SEI-46", "SEI-47", "SEI-48", "SEI-49", "SEI-50", "SEI-51", "SEI-52", "SEI-53", "SEI-54", "GE-01", "GE-02", "GE-03", "GE-04", "GE-05", "GE-06", "GE-07", "GE-08", "GE-09", "GE-10", "GE-11", "GE-12", "BR-01", "BR-02", "BR-03", "BR-04", "BR-05", "BR-06", "BR-07", "BR-08", "BR-09", "BR-10", "BR-11", "BR-12", "BR-15", "BR-16", "AS-01", "AS-02", "AS-03", "AS-04", "AS-05", "AS-06", "AS-07", "AS-08", "AS-09", "AS-10", "AS-11", "AS-12", "AS-13", "AS-14", "AS-15", "ST-01", "ST-02", "ST-03", "ST-04", "ST-05", "ST-06", "ST-07", "ST-08", "ST-09", "ST-10", "ST-11", "TW-01", "TW-02", "TW-03", "TW-04", "TW-05", "ST-12", "AS-16", "AS-17", "AS-18", "ST-13", "ST-14"];
++const SPEC_IDS: &[&str] = &["SEI-01", "SEI-02", "SEI-03", "SEI-04", "SEI-05", "SEI-06", "SEI-10", "SEI-11", "SEI-20", "SEI-30", "SEI-35", "SEI-40", "SEI-41", "SEI-42", "SEI-43", "SEI-44", "SEI-45", "SEI-46", "SEI-47", "SEI-48", "SEI-49", "SEI-50", "SEI-51", "SEI-52", "SEI-53", "SEI-54", "GE-01", "GE-02", "GE-03", "GE-04", "GE-05", "GE-06", "GE-07", "GE-08", "GE-09", "GE-10", "GE-11", "GE-12", "BR-01", "BR-02", "BR-03", "BR-04", "BR-05", "BR-06", "BR-07", "BR-08", "BR-09", "BR-10", "BR-11", "BR-12", "BR-15", "BR-16", "AS-01", "AS-02", "AS-03", "AS-04", "AS-05", "AS-06", "AS-07", "AS-08", "AS-09", "AS-10", "AS-11", "AS-12", "AS-13", "AS-14", "AS-15", "ST-01", "ST-02", "ST-03", "ST-04", "ST-05", "ST-06", "ST-07", "ST-08", "ST-09", "ST-10", "ST-11", "TW-01", "TW-02", "TW-03", "TW-04", "TW-05", "ST-12", "AS-16", "AS-17", "AS-18", "ST-13", "ST-14", "ST-15", "ST-16"];
+ 
+ const ITEMS: &[SpecTrace] = &[
+     SpecTrace::new("SEI-01", "3.1.2", "", Realisation::Check(&[".groundClass", ".profile.siteResponse"]), SpecText::new("Table 3.1 ground type A to E, S1 and S2 from the site's v_s,30, N_SPT, c_u, soft clay, liquefiable and alluvium inputs and from the layered soil profile (threshold rows unverified); S1 and S2 need a special study", "Tabelle 3.1 Baugrundklasse A bis E, S1 und S2 aus den Eingaben v_s,30, N_SPT, c_u, weicher Ton, verflüssigbar und Alluvium des Standorts sowie aus dem geschichteten Bodenprofil (Schwellenwertzeilen ungeprüft); S1 und S2 erfordern eine Sonderuntersuchung")),
+@@ -97,6 +97,8 @@
+     SpecTrace::new("AS-18", "EN 1998-3:2005+AC:2013 A.4.4.4(3)", "CaseRow", Realisation::DesignCase("C98-33"), SpecText::new("Estimate the plastic-rotation reduction for documented rectangular FRP-wrapped members with straight end lap-splices; total deformation capacity remains open.", "Den plastischen Drehfaktor für dokumentierte rechteckige Faserverbundbauteile mit geraden Endstößen schätzen; die gesamte Verformungskapazität bleibt offen.")),
+     SpecTrace::new("ST-13", "EN 1998-4:2006 §4.5.1.3(3)", "CaseRow", Realisation::DesignCase("C98-34"), SpecText::new("Compare the documented elastic force limit of the tank attachment with the matching pipe force amplified by an explicitly selected national γp1. The complete tank and pipe analysis remains external.", "Vergleicht den dokumentierten elastischen Kraftgrenzwert des Tankanschlusses mit der zugehörigen, durch einen ausdrücklich gewählten nationalen γp1 überhöhten Rohrkraft. Die vollständige Tank- und Rohrleitungsanalyse bleibt extern.")),
+     SpecTrace::new("ST-14", "EN 1998-4:2006 §6.6(3) and (4)", "CaseRow", Realisation::DesignCase("C98-35"), SpecText::new("Review documented strike-slip elongation direction and the project's smallest practical acute reverse-fault crossing angle; pipeline capacity and detailed ground response remain external.", "Dokumentierte Dehnungsrichtung aus Blattverschiebung und den kleinsten praktisch möglichen spitzen Querungswinkel bei Aufschiebung prüfen; Rohrtragfähigkeit und detaillierte Bodenreaktion bleiben extern.")),
++    SpecTrace::new("ST-15", "EN 1998-4:2006 §4.5.2.3(1) and (2)P", "CaseRow", Realisation::DesignCase("C98-36"), SpecText::new("Determine the minimum relative displacement from the first pipe anchorage and assess a documented force mode for yielding at the tank connection, with the selected national piping overstrength factor.", "Die Mindestrelativverschiebung vom ersten Rohrfestpunkt ermitteln und für eine dokumentierte Kraftrichtung den Fließbeginn am Tankanschluss mit dem gewählten nationalen Überfestigkeitsbeiwert der Rohrleitung nachweisen.")),
++    SpecTrace::new("ST-16", "EN 1998-4:2006 §4.6.1(1)P–(3)P", "CaseRow", Realisation::DesignCase("C98-37"), SpecText::new("Check the documented arrangement for tanks requiring leakage control, including individual containment where shared failure has severe consequences, and record the ULS leak-tightness assessment.", "Die dokumentierte Sekundärumschließung für Tanks mit Leckagebegrenzung prüfen, bei schwerwiegenden Folgen eines gemeinsamen Versagens Einzelumschließungen verlangen und den Dichtheitsnachweis im Grenzzustand der Tragfähigkeit erfassen.")),
+ ];
+ 
+ /// 📑️ Ordered overview sections and their associated trace rows.
+@@ -105,6 +107,6 @@
+     SpecTraceSection { id: "spec-trace-geotechnical", designation: None, title: SpecText::new("Geotechnical and foundation design", "Geotechnik und Gründungsbemessung"), rows: &[26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 48] },
+     SpecTraceSection { id: "spec-trace-bridges", designation: None, title: SpecText::new("Bridge seismic design", "Erdbebenbemessung von Brücken"), rows: &[38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51] },
+     SpecTraceSection { id: "spec-trace-assessment", designation: None, title: SpecText::new("Assessment and retrofitting", "Beurteilung und Ertüchtigung"), rows: &[52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 84, 85, 86] },
+-    SpecTraceSection { id: "spec-trace-silos-tanks-pipelines", designation: None, title: SpecText::new("Silos, tanks and pipelines", "Silos, Tankbauwerke und Rohrleitungen"), rows: &[67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 83, 87, 88] },
++    SpecTraceSection { id: "spec-trace-silos-tanks-pipelines", designation: None, title: SpecText::new("Silos, tanks and pipelines", "Silos, Tankbauwerke und Rohrleitungen"), rows: &[67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 83, 87, 88, 89, 90] },
+     SpecTraceSection { id: "spec-trace-towers", designation: None, title: SpecText::new("Towers, masts and chimneys", "Türme, Masten und Schornsteine"), rows: &[78, 79, 80, 81, 82] },
+ ];
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts
+@@ -75,7 +75,7 @@
+     { row: "D-50", entry: "DINA-12" },
+   ],
+   en1993: [{ row: "V-505", entry: "C93-31" }, { row: "V-609b", entry: "C93-35" }, { row: "V-609c", entry: "C93-36" }],
+-  en1998: [{ row: "ST-11", entry: "C98-29" }, { row: "AS-18", entry: "C98-33" }],
++  en1998: [{ row: "ST-11", entry: "C98-29" }, { row: "AS-18", entry: "C98-33" }, { row: "ST-15", entry: "C98-36" }, { row: "ST-16", entry: "C98-37" }],
+ };
+ 
+ function inputSequence(page: Page): Promise<number> {
+@@ -216,9 +216,53 @@
+   });
+ }
+ 
++
++async function exerciseTankPipingUls(page: Page, shell: import("playwright").Locator, locale: Locale): Promise<void> {
++  const { choose, write, writeNumber } = await caseControls(page, shell, "en1998", "case-c98-36");
++  await choose("tank_uls_basis", locale === "en" ? "Basis for the most adverse relative displacement" : "Grundlage der ungünstigsten Relativverschiebung",
++    locale === "en" ? "Use expression (4.1) where better data or analysis are unavailable" : "Gleichung (4.1) bei fehlenden zuverlässigeren Daten oder Berechnungen anwenden");
++  await write("tank_uls_source", locale === "en" ? "Source for displacement, force mode and resistances" : "Quelle für Verschiebung, Kraftrichtung und Widerstände", "Connection calculation ULS-1");
++  const decimal = (en: string) => locale === "en" ? en : en.replace(".", ",");
++  const valuesByField: Readonly<Record<string, Readonly<Record<string, string>>>> = {
++    tank_uls_anchor_distance: { m: "100", mm: "100000" },
++    tank_uls_ground_displacement: { m: decimal("0.2"), mm: "200" },
++    tank_uls_applied_displacement: { m: decimal("0.04"), mm: "40" },
++    tank_uls_overstrength: { "": decimal("1.3"), "1": decimal("1.3") },
++    tank_uls_pipe_resistance: { N: "10000", kN: "10" },
++    tank_uls_connection_resistance: { N: "13000", kN: "13" },
++  };
++  for (const [key, values] of Object.entries(valuesByField)) await writeNumber(key, values);
++
++  await inspectCaseResult(page, shell, locale, {
++    artifact: "en1998", clause: "ST-15", check: "en1998.c98-36.connection-yielding.case-c98-36",
++    label: locale === "en" ? "Piping overstrength against tank connection yield limit" : "Überfestigkeit der Rohrleitung gegen Fließgrenze des Tankanschlusses",
++    computed: /^13(?:[.,]0+)?\s*kN$|^13[.,\s]?000(?:[.,]0+)?\s*N$/u,
++  });
++}
++
++
++async function exerciseTankBunding(page: Page, shell: import("playwright").Locator, locale: Locale): Promise<void> {
++  const { choose, write } = await caseControls(page, shell, "en1998", "case-c98-37");
++  const language = (en: string, de: string) => locale === "en" ? en : de;
++  await choose("tank_bund_scope", language("Tanks within the leakage-control scope", "Tanks im Anwendungsbereich der Leckagebegrenzung"),
++    language("Tank group with leakage-control duty", "Tankgruppe mit Pflicht zur Leckagebegrenzung"));
++  await write("tank_bund_layout_source", language("Layout and consequence assessment reference", "Quelle zur Anordnung und Folgenbewertung"), "Containment layout L-1");
++  await choose("tank_bund_layout", language("Secondary containment arrangement", "Anordnung der Sekundärumschließung"),
++    language("Individual containment for every tank", "Eigene Sekundärumschließung für jeden Tank"));
++  await choose("tank_bund_integrity", language("Leak-tightness under the enclosed system’s design earthquake", "Dichtheit beim Bemessungserdbeben des umschlossenen Systems"),
++    language("Assessment confirms leak-tightness", "Nachweis bestätigt die Dichtheit"));
++  await write("tank_bund_integrity_source", language("Ultimate-limit-state containment assessment reference", "Quelle zum Nachweis der Sekundärumschließung im Grenzzustand der Tragfähigkeit"), "Containment calculation C-1");
++
++  await inspectCaseResult(page, shell, locale, {
++    artifact: "en1998", clause: "ST-16", check: "en1998.c98-37.integrity.case-c98-37",
++    label: language("Seismic leak-tightness", "Dichtheit beim Bemessungserdbeben"),
++  });
++  await shell.getByText(language("Source: Containment calculation C-1", "Quelle: Containment calculation C-1")).first().waitFor({ timeout: policy.actionWaitMs });
++}
++
+ async function inspectCaseResult(
+   page: Page, shell: import("playwright").Locator, locale: Locale,
+-  result: Readonly<{ artifact: string; clause: string; check: string; label: string; computed: string }>,
++  result: Readonly<{ artifact: string; clause: string; check: string; label: string; computed?: string | RegExp }>,
+ ): Promise<void> {
+   const section = overview.get(result.artifact)!.sections.find(row => row.specIds.includes(result.clause))!;
+   const panel = (name: string) => shell.locator(`[role="tab"][id$="-norm-${result.artifact}-${name}"]`);
+@@ -235,7 +279,7 @@
+   const checkId = shell.locator(rowSelector("norm-inspection.check.id"));
+   if (!await checkId.isVisible()) await panel("inspection").click({ timeout: policy.actionWaitMs });
+   await checkId.getByText(result.check, { exact: true }).waitFor({ timeout: policy.actionWaitMs });
+-  await shell.locator(rowSelector("norm-inspection.check.computed")).getByText(result.computed, { exact: true }).waitFor({ timeout: policy.actionWaitMs });
++  if (result.computed !== undefined) await shell.locator(rowSelector("norm-inspection.check.computed")).getByText(result.computed, { exact: true }).waitFor({ timeout: policy.actionWaitMs });
+ }
+ 
+ test("each standard route has an authored overview", () => {
+@@ -513,6 +557,8 @@
+             }
+             if (id === "en1993" && directCase.entry === "C93-36") await exerciseTransientRestrainedBar(page, shell, locale);
+             if (id === "en1998" && directCase.entry === "C98-33") await exerciseEndLapRotation(page, shell, locale);
++            if (id === "en1998" && directCase.entry === "C98-36") await exerciseTankPipingUls(page, shell, locale);
++            if (id === "en1998" && directCase.entry === "C98-37") await exerciseTankBunding(page, shell, locale);
+           }
+         } finally {
+           await page.close();
+@@ -521,7 +567,7 @@
+     } finally {
+       await browser.close();
+     }
+-  }, 2 * (policy.shellWaitMs + (4 + 3 * (overview.get(id)?.sections?.length ?? 0) + 7 * directCases.length + (id === "din4108" ? 68 : ["en1993", "en1998"].includes(id) ? 52 : 0)) * policy.actionWaitMs));
++  }, 2 * (policy.shellWaitMs + (4 + 3 * (overview.get(id)?.sections?.length ?? 0) + 7 * directCases.length + (id === "din4108" ? 68 : id === "en1998" ? 114 : id === "en1993" ? 52 : 0)) * policy.actionWaitMs));
+ }
+ 
+ 

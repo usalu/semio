@@ -22502,28 +22502,302 @@
     }
    },
    "500": {
-    "status": "unavailable",
+    "status": "authored",
     "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "At 1:500 the case is 1.6 x 0.5 mm and the violin 1.2 x 0.4 mm on paper, under the 3 mm a recognisable drawing needs; neck, bow and strap fall below the 0.2 mm minimum feature. Draw it at 1:200 or larger.",
-     "de": "Bei 1:500 ist der Koffer 1,6 x 0,5 mm und die Geige 1,2 x 0,4 mm auf Papier groß, unter den 3 mm, die eine erkennbare Zeichnung braucht; Hals, Bogen und Gurt fallen unter das Mindestmerkmal von 0,2 mm. Bei 1:200 oder größer zeichnen."
+    "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+    "pens": {"body": 0.2, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+    "hatches": [],
+    "geometry": {
+     "elevation": [
+      {
+       "id": "lid",
+       "bone": "lid",
+       "role": "body",
+       "z": 1,
+       "filled": true,
+       "tone": 0.2,
+       "kind": "poly",
+       "points": [[0.0, 0.0], [0.245, 0.0], [0.245, 0.045], [0.0, 0.045]],
+       "closed": true,
+       "solid": {"kind": "extruded", "sweep": "u", "z0": 0, "z1": 0.8},
+       "region": "case-cover",
+       "material": "covered-plywood"
+      },
+      {
+       "id": "bow",
+       "bone": "bow",
+       "role": "body",
+       "z": 1.5,
+       "filled": true,
+       "tone": 0.3,
+       "kind": "poly",
+       "points": [[0.0, 0.0195], [0.725, 0.01525], [0.725, 0.02075], [0.0, 0.0281]],
+       "closed": true,
+       "solid": {"kind": "extruded", "sweep": "w", "z0": 0.168532, "z1": 0.177132},
+       "region": "bow",
+       "material": "brazilwood"
+      },
+      {
+       "id": "violin",
+       "bone": "violin",
+       "role": "body",
+       "z": 2,
+       "filled": true,
+       "tone": 0.45,
+       "kind": "poly",
+       "points": [[0.013, -0.064], [0.062, -0.1015], [0.115, -0.0985], [0.18, -0.056], [0.25, -0.082], [0.315, -0.079], [0.337, -0.0375], [0.593, -0.0375], [0.593, 0.0375], [0.337, 0.0375], [0.315, 0.079], [0.25, 0.082], [0.18, 0.056], [0.115, 0.0985], [0.062, 0.1015], [0.013, 0.064]],
+       "closed": true,
+       "solid": {"kind": "extruded", "sweep": "v", "z0": -0.0455, "z1": 0.0295},
+       "regions": ["violin-back", "violin-top", "violin-neck", "worn-varnish", "fingerboard-fittings", "chinrest", "bridge", "strings"],
+       "material": "maple-flamed"
+      },
+      {
+       "id": "lining",
+       "bone": "case",
+       "role": "body",
+       "z": 2.5,
+       "filled": true,
+       "tone": 0.32,
+       "kind": "poly",
+       "points": [[0.006, -0.1165], [0.794, -0.1165], [0.794, 0.1165], [0.006, 0.1165]],
+       "closed": true,
+       "solid": {"kind": "extruded", "sweep": "v", "z0": -0.074, "z1": -0.066},
+       "region": "case-lining",
+       "material": "velvet-lining"
+      },
+      {
+       "id": "case",
+       "bone": "case",
+       "role": "body",
+       "z": 3,
+       "filled": true,
+       "tone": 0.18,
+       "kind": "poly",
+       "points": [[0.0, -0.1225], [0.8, -0.1225], [0.8, 0.1225], [0.0, 0.1225]],
+       "closed": true,
+       "solid": {"kind": "extruded", "sweep": "v", "z0": -0.08, "z1": 0},
+       "regions": ["case-cover", "case-hardware"],
+       "material": "covered-plywood"
+      },
+      {
+       "id": "strap",
+       "bone": "strap",
+       "role": "body",
+       "z": 5,
+       "filled": true,
+       "tone": 0.15,
+       "kind": "poly",
+       "points": [[0.01556, -0.010904], [0.37, 0.494892], [0.72444, -0.010904], [0.75556, 0.010904], [0.37, 0.561108], [-0.01556, 0.010904]],
+       "closed": true,
+       "solid": {"kind": "extruded", "sweep": "w", "z0": -0.132, "z1": -0.129},
+       "region": "strap",
+       "material": "pp-webbing"
+      }
+     ],
+     "front": [
+      {
+       "id": "lid",
+       "bone": "lid",
+       "role": "body",
+       "z": 4,
+       "filled": true,
+       "tone": 0.2,
+       "kind": "poly",
+       "points": [[0.0, 0.0], [0.245, 0.0], [0.245, 0.045], [0.0, 0.045]],
+       "closed": true,
+       "solid": {"kind": "extruded", "sweep": "u", "z0": 0, "z1": 0.8},
+       "region": "case-cover",
+       "material": "covered-plywood"
+      },
+      {
+       "id": "bow",
+       "bone": "bow",
+       "role": "body",
+       "z": 4.5,
+       "filled": true,
+       "tone": 0.3,
+       "kind": "poly",
+       "points": [[0.0, 0.0195], [0.725, 0.01525], [0.725, 0.02075], [0.0, 0.0281]],
+       "closed": true,
+       "solid": {"kind": "extruded", "sweep": "w", "z0": 0.168532, "z1": 0.177132},
+       "region": "bow",
+       "material": "brazilwood"
+      },
+      {
+       "id": "violin",
+       "bone": "violin",
+       "role": "body",
+       "z": 2,
+       "filled": true,
+       "tone": 0.45,
+       "kind": "poly",
+       "points": [[0.013, -0.064], [0.062, -0.1015], [0.115, -0.0985], [0.18, -0.056], [0.25, -0.082], [0.315, -0.079], [0.337, -0.0375], [0.593, -0.0375], [0.593, 0.0375], [0.337, 0.0375], [0.315, 0.079], [0.25, 0.082], [0.18, 0.056], [0.115, 0.0985], [0.062, 0.1015], [0.013, 0.064]],
+       "closed": true,
+       "solid": {"kind": "extruded", "sweep": "v", "z0": -0.0455, "z1": 0.0295},
+       "regions": ["violin-back", "violin-top", "violin-neck", "worn-varnish", "fingerboard-fittings", "chinrest", "bridge", "strings"],
+       "material": "maple-flamed"
+      },
+      {
+       "id": "lining",
+       "bone": "case",
+       "role": "body",
+       "z": 2.5,
+       "filled": true,
+       "tone": 0.32,
+       "kind": "poly",
+       "points": [[0.006, -0.1165], [0.794, -0.1165], [0.794, 0.1165], [0.006, 0.1165]],
+       "closed": true,
+       "solid": {"kind": "extruded", "sweep": "v", "z0": -0.074, "z1": -0.066},
+       "region": "case-lining",
+       "material": "velvet-lining"
+      },
+      {
+       "id": "case",
+       "bone": "case",
+       "role": "body",
+       "z": 3,
+       "filled": true,
+       "tone": 0.18,
+       "kind": "poly",
+       "points": [[0.0, -0.1225], [0.8, -0.1225], [0.8, 0.1225], [0.0, 0.1225]],
+       "closed": true,
+       "solid": {"kind": "extruded", "sweep": "v", "z0": -0.08, "z1": 0},
+       "regions": ["case-cover", "case-hardware"],
+       "material": "covered-plywood"
+      },
+      {
+       "id": "strap",
+       "bone": "strap",
+       "role": "body",
+       "z": 5,
+       "filled": true,
+       "tone": 0.15,
+       "kind": "poly",
+       "points": [[0.01556, -0.010904], [0.37, 0.494892], [0.72444, -0.010904], [0.75556, 0.010904], [0.37, 0.561108], [-0.01556, 0.010904]],
+       "closed": true,
+       "solid": {"kind": "extruded", "sweep": "w", "z0": -0.132, "z1": -0.129},
+       "region": "strap",
+       "material": "pp-webbing"
+      }
+     ],
+     "plan": [
+      {
+       "id": "lid",
+       "bone": "lid",
+       "role": "body",
+       "z": 2,
+       "filled": true,
+       "tone": 0.2,
+       "kind": "poly",
+       "points": [[0.0, 0.0], [0.245, 0.0], [0.245, 0.045], [0.0, 0.045]],
+       "closed": true,
+       "solid": {"kind": "extruded", "sweep": "u", "z0": 0, "z1": 0.8},
+       "region": "case-cover",
+       "material": "covered-plywood"
+      },
+      {
+       "id": "bow",
+       "bone": "bow",
+       "role": "body",
+       "z": 2.5,
+       "filled": true,
+       "tone": 0.3,
+       "kind": "poly",
+       "points": [[0.0, 0.0195], [0.725, 0.01525], [0.725, 0.02075], [0.0, 0.0281]],
+       "closed": true,
+       "solid": {"kind": "extruded", "sweep": "w", "z0": 0.168532, "z1": 0.177132},
+       "region": "bow",
+       "material": "brazilwood"
+      },
+      {
+       "id": "violin",
+       "bone": "violin",
+       "role": "body",
+       "z": 4,
+       "filled": true,
+       "tone": 0.45,
+       "kind": "poly",
+       "points": [[0.013, -0.064], [0.062, -0.1015], [0.115, -0.0985], [0.18, -0.056], [0.25, -0.082], [0.315, -0.079], [0.337, -0.0375], [0.593, -0.0375], [0.593, 0.0375], [0.337, 0.0375], [0.315, 0.079], [0.25, 0.082], [0.18, 0.056], [0.115, 0.0985], [0.062, 0.1015], [0.013, 0.064]],
+       "closed": true,
+       "solid": {"kind": "extruded", "sweep": "v", "z0": -0.0455, "z1": 0.0295},
+       "regions": ["violin-back", "violin-top", "violin-neck", "worn-varnish", "fingerboard-fittings", "chinrest", "bridge", "strings"],
+       "material": "maple-flamed"
+      },
+      {
+       "id": "lining",
+       "bone": "case",
+       "role": "body",
+       "z": 1.5,
+       "filled": true,
+       "tone": 0.32,
+       "kind": "poly",
+       "points": [[0.006, -0.1165], [0.794, -0.1165], [0.794, 0.1165], [0.006, 0.1165]],
+       "closed": true,
+       "solid": {"kind": "extruded", "sweep": "v", "z0": -0.074, "z1": -0.066},
+       "region": "case-lining",
+       "material": "velvet-lining"
+      },
+      {
+       "id": "case",
+       "bone": "case",
+       "role": "body",
+       "z": 1,
+       "filled": true,
+       "tone": 0.18,
+       "kind": "poly",
+       "points": [[0.0, -0.1225], [0.8, -0.1225], [0.8, 0.1225], [0.0, 0.1225]],
+       "closed": true,
+       "solid": {"kind": "extruded", "sweep": "v", "z0": -0.08, "z1": 0},
+       "regions": ["case-cover", "case-hardware"],
+       "material": "covered-plywood"
+      },
+      {
+       "id": "strap",
+       "bone": "strap",
+       "role": "body",
+       "z": 0.5,
+       "filled": true,
+       "tone": 0.15,
+       "kind": "poly",
+       "points": [[0.01556, -0.010904], [0.37, 0.494892], [0.72444, -0.010904], [0.75556, 0.010904], [0.37, 0.561108], [-0.01556, 0.010904]],
+       "closed": true,
+       "solid": {"kind": "extruded", "sweep": "w", "z0": -0.132, "z1": -0.129},
+       "region": "strap",
+       "material": "pp-webbing"
+      }
+     ]
     },
-    "limitingFeature": {
-     "en": "The whole case, 0.80 m long",
-     "de": "Der ganze Koffer, 0,80 m lang"
-    },
-    "limitingSizeM": 0.8,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
+    "decisions": {
+     "silhouette": {
+      "en": "Side, 1.6 mm by 0.65 mm on paper: the open case as a low bar with its lid standing behind it, the bow a line in the lid and the violin a rim above the tray, the strap a line in front on the ground. Front, 1.8 mm by 0.65 mm: tray, standing lid and the strap running out to the right of the case. Plan, 1.6 mm by 1.8 mm: the violin as a waisted outline with its neck in the lined tray, the lid a strip behind, the strap a V on the floor.",
+      "de": "Seite, 1,6 mm auf 0,65 mm auf Papier: der offene Koffer als niedriger Balken, dahinter stehend sein Deckel, der Bogen eine Linie im Deckel und die Geige ein Rand über der Wanne, der Gurt eine Linie davor am Boden. Vorderansicht, 1,8 mm auf 0,65 mm: Wanne, stehender Deckel und der Gurt, der rechts vom Koffer ausläuft. Grundriss, 1,6 mm auf 1,8 mm: die Geige als taillierter Umriss mit Hals in der gefütterten Wanne, der Deckel ein Streifen dahinter, der Gurt ein V auf dem Boden."
      },
-     {
-      "kind": "scale",
-      "denominator": 100
+     "retained": {
+      "en": "Case 0.8 x 0.245 m and 80 mm deep, lid 245 mm high leaning 8 degrees, violin 0.58 m long with its waist of 112 mm and bouts of 203 and 164 mm, bow 0.725 m, the strap loop reaching 0.56 m out.",
+      "de": "Koffer 0,8 x 0,245 m und 80 mm tief, Deckel 245 mm hoch und 8 Grad geneigt, Geige 0,58 m lang mit Taille von 112 mm und Bügen von 203 und 164 mm, Bogen 0,725 m, die Gurtschlaufe 0,56 m ausgreifend."
+     },
+     "merged": {
+      "en": "Shell walls and bottom are one tray, lid walls and top one slab; violin body, neck, fingerboard, chinrest, bridge and strings one outline of 16 points and 75 mm height; stick and hair one bow; hooks join the strap.",
+      "de": "Wannenwände und Boden sind eine Wanne, Deckelwände und Deckelplatte eine Platte; Geigenkorpus, Hals, Griffbrett, Kinnhalter, Steg und Saiten ein Umriss aus 16 Punkten und 75 mm Höhe; Stange und Haar ein Bogen; die Haken gehen im Gurt auf."
+     },
+     "omitted": {
+      "en": "Scroll and pegs, f-holes, the worn patches, the accessory compartment, latches and hinges, the lid lining.",
+      "de": "Schnecke und Wirbel, F-Löcher, die abgegriffenen Stellen, das Zubehörfach, Schlösser und Scharniere, das Deckelfutter."
+     },
+     "thinElements": {
+      "en": "The bow of 9 mm (0.02 mm), the strap of 3 mm webbing and 38 mm width (0.08 mm) and the violin rim of 9 mm above the tray print as the 0.2 mm body line.",
+      "de": "Der Bogen von 9 mm (0,02 mm), der Gurt aus 3 mm Gewebe und 38 mm Breite (0,08 mm) und der Geigenrand von 9 mm über der Wanne drucken als Körperlinie von 0,2 mm."
+     },
+     "hatching": {"en": "None.", "de": "Keine."},
+     "styles": {
+      "en": "Case 0.18, lid 0.2, lining 0.32, violin 0.45, bow 0.3, strap 0.15; one body pen of 0.2 mm.",
+      "de": "Koffer 0,18, Deckel 0,2, Futter 0,32, Geige 0,45, Bogen 0,3, Gurt 0,15; ein Körperstift von 0,2 mm."
+     },
+     "overlays": {
+      "en": "Six extruded solids serve the three views; the violin outline lists its eight merged regions, the case the hardware; lid and strap are solids because their bones are twisted.",
+      "de": "Sechs extrudierte Körper bedienen die drei Ansichten; der Geigenumriss führt seine acht zusammengeführten Regionen, der Koffer die Beschläge; Deckel und Gurt sind Körper, weil ihre Knochen verdreht sind."
      }
-    ]
+    }
    }
   },
   "symbols": [],

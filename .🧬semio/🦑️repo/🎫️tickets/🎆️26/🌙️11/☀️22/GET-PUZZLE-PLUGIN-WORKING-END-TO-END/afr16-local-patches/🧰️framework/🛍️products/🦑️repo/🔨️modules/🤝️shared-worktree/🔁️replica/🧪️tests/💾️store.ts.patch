@@ -1,0 +1,37 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/💾️store.ts
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/💾️store.ts
+@@ -106,8 +106,8 @@
+  write(a,"good.txt","good bytes");write(a,"bad.txt","bad bytes");await publish(a);
+  writeFileSync(blobPathV1(store,sha("bad bytes")),"tampered!!");
+  const result=await follow(b);
+- expect(result).toMatchObject({applied:0,queued:2});
+- expect(read(b,"good.txt")).toBeUndefined();expect(read(b,"bad.txt")).toBeUndefined();
++ expect(result).toMatchObject({applied:1,queued:1});
++ expect(read(b,"good.txt")).toBe("good bytes");expect(read(b,"bad.txt")).toBeUndefined();
+  expect(b.events.filter(event=>event.event==="blob-missing"&&event.reason==="blob-corrupt")).toHaveLength(1);
+  expect(walk(join(b.options.worktree,".cache","f","tmp"))).toEqual([]);
+  for(const who of [a,b])await shut(who);
+@@ -132,7 +132,7 @@
+  for(const who of [a,b])await shut(who);
+ },60000);
+ 
+-test("a replica far behind consumes the backlog slice by slice, holds its own change until the catch-up is complete and loses nothing",async()=>{
++test("a replica far behind consumes the backlog slice by slice, keeps publishing its own change in between and loses nothing",async()=>{
+  const {store,machines:[a,b,c]}=await fleet(["a","b","c"]) as {store:string;machines:[Machine,Machine,Machine]};
+  const source=join(temp("blob"),"x");writeFileSync(source,"shared");await writeBlobV1(store,"far",sha("shared"),source);
+  const events:FleetEventV1[]=Array.from({length:3000},(_,index)=>({version:1,hlc:formatHlcV1({ms:Date.now()-60_000+Math.floor(index/500),counter:index%500},"far"),operation:"put",path:`far/d${index%30}/f${index}.txt`,sha256:sha("shared"),bytes:6,executable:false,base:null}));
+@@ -146,12 +146,11 @@
+   expect(first.events).toBeGreaterThan(0);expect(first.events).toBeLessThanOrEqual(1024);
+   expect(b.replica!.cursors.far!.bytes>0||b.replica!.cursors.far!.segment>0).toBe(true);
+   write(b,"mine.txt","published while catching up");
+-  expect(await publish(b,["mine.txt"])).toMatchObject({published:0,retry:["mine.txt"]});
+-  expect(Object.keys(await walkFiles(b)).filter(path=>path.startsWith("far/")).length).toBeLessThan(3000);
+-  for(let guard=0;guard<400;guard++){const next=await slow(b);sizes.push(next.events);if(next.events===0&&next.queued===0)break;}
+   expect((await publish(b,["mine.txt"])).published).toBe(1);
+   for(let guard=0;guard<20&&!existsSync(join(c.options.worktree,"mine.txt"));guard++)await follow(c);
+   expect(read(c,"mine.txt")).toBe("published while catching up");
++  expect(Object.keys(await walkFiles(b)).filter(path=>path.startsWith("far/")).length).toBeLessThan(3000);
++  for(let guard=0;guard<400;guard++){const next=await slow(b);sizes.push(next.events);if(next.events===0&&next.queued===0)break;}
+  }
+  expect(sizes.every(size=>size<=1024)).toBe(true);expect(sizes.filter(size=>size>0).length).toBeGreaterThanOrEqual(3);
+  expect(sizes.reduce((sum,size)=>sum+size,0)).toBe(3000);

@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "expired-request",
+      "target": "leases",
+      "control": "present",
+      "writer": false,
+      "cancelled": true,
+      "result": "cancelled"
+    },
+    {
+      "id": "boot-writer-held",
+      "target": "leases",
+      "control": "present",
+      "writer": true,
+      "cancelled": false,
+      "result": "busy"
+    },
+    {
+      "id": "boot-writer-free",
+      "target": "leases",
+      "control": "present",
+      "writer": false,
+      "cancelled": false,
+      "result": "held"
+    },
+    {
+      "id": "boot-namespace-absent",
+      "target": "leases",
+      "control": "absent",
+      "writer": false,
+      "cancelled": false,
+      "result": "unavailable"
+    },
+    {
+      "id": "lease-store-detached",
+      "target": "dependencies",
+      "control": "present",
+      "writer": false,
+      "cancelled": false,
+      "result": "unavailable"
+    }
+  ]
+}

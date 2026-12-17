@@ -1,10 +1,10 @@
+import {sendRecordedSignalV1} from "../../../🪓️termination/🟦️.ts";
 import {requireDirectoryCapacityWriterV1} from "./📋️rows/🟦️.ts";
 import{machinePathV1}from"../../🏠️machine-state/🟦️.ts";
 import {ConcurrentEditErrorV1,concurrentEditOfV1,concurrentEditV1,filesystemBusyErrorV1,retryOnConcurrentEditSyncV1,retryOnConcurrentEditV1,type ChurnOptionsV1} from "../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 
 import {spawnSync} from "node:child_process";
 import {createHash,randomBytes} from "node:crypto";
-import {hostTreeResidentMegabytesV1,readHostProcessRowsV1} from "../🧺️unmanaged/🟦️.ts";
 import {observedTreeTotalsV1,type ObservedTreeV1} from "../📏️decision/👁️observation/🟦️.ts";
 import {appendFileSync,existsSync,mkdirSync,readdirSync,readFileSync,renameSync,rmdirSync,rmSync,statSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {physicalLockBackendV1} from "../../../🔒️leases/📁️physical/🟦️.ts";
@@ -12,14 +12,14 @@ import {homedir,uptime} from "node:os";
 import {isAbsolute,join} from "node:path";
 import {beginAdmissionWaitV1,liveChildPidsV1,onScriptProcessWaitEdgeV1,scriptProcessWaitEpisodeV1} from "../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import {checkResourceLeaseControl,requireMaterializedPathV1,type ResourceLeaseControl} from "../../../🔒️leases/🎛️control/🟦️.ts";
-import {hostAncestorOverrideV1,reclaimHostGrantV1,hostEnvironmentPriorityV1,hostStageRequestV1,hostStageAncestryV1,decideHostHandoverV1,describeHostBlockersV1,hostBlockersV1,hostBootAnchorV1,hostUnderPressureV1,type HostBootAnchorV1,describeHostHandoverRefusalV1,describeHostReasonV1,evaluateHostCapacityV1,withUnmanagedHostV1,followHostGrantPlanV1,formatHostCapacityV1,hostCapacityErrorV1,isCurrentHostGrantV1,isHostCapacityV1,planHostCapacityV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,softHostReasonV1,hostWaitDeadlineMillisecondsV1,hostRequestNeverFitsV1,hostAncestorDeadlockV1,creditHostRequestV1,hostNestedLeaseV1,resolveHostWaitDeadlockV1,type HostCapacityPolicyV1,type HostEvaluationV1,type HostGrantV1,type HostGrowthSettleV1,type HostHandoverV1,type HostPlanV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1,type HostDecisionV1,unsatisfiableHostRequestV1} from "../📏️decision/🟦️.ts";
+import {hostAncestorOverrideV1,reclaimHostGrantV1,hostEnvironmentPriorityV1,hostStageRequestV1,hostStageAncestryV1,decideHostHandoverV1,describeHostBlockersV1,hostBlockersV1,hostBootAnchorV1,hostUnderPressureV1,type HostBootAnchorV1,describeHostHandoverRefusalV1,describeHostReasonV1,evaluateHostCapacityV1,withUnmanagedHostV1,followHostGrantPlanV1,formatHostCapacityV1,hostCapacityErrorV1,isCurrentHostGrantV1,isHostCapacityV1,planHostCapacityV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,softHostReasonV1,hostWaitDeadlineMillisecondsV1,hostRequestNeverFitsV1,hostAncestorDeadlockV1,hostNestedLeaseV1,resolveHostWaitDeadlockV1,type HostCapacityPolicyV1,type HostEvaluationV1,type HostGrantV1,type HostGrowthSettleV1,type HostHandoverV1,type HostPlanV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1,type HostDecisionV1,unsatisfiableHostRequestV1} from "../📏️decision/🟦️.ts";
 import {currentHostProbeV1,observeTreeMegabytesV1,readHostSampleV1,type HostSampleRecordV1} from "../📡️sampling/🟦️.ts";
 import {blockerKeyV1,describeForeignHostGrantV1,hostAdmissionOfV1,hostHeavyWaiterV1,hostQueueWaitedLineV1,hostRegrowMegabytesV1,hostWaitNoticeV1,retainsHostReservationV1,type HostWaitNoticeStateV1} from "../📏️decision/🟦️.ts";
 import {hostLeastMegabytesV1,hostPossibleMegabytesV1,hostRequestUnreachableV1,hostUnreachableSinceV1,resolveHostHoldAndWaitV1} from "../⛓️hold-and-wait/🟦️.ts";
 import type {HostReasonV1} from "../📏️decision/🟦️.ts";
 import {defaultCurrentDecisionPortsV1,evaluateCurrentHostCapacityV1} from "./🔁️current-decision/🟦️.ts";
 import {hostGrantMayServeV1,hostLadderClassV1,planHostClassPreemptionV1,requireHostGrantV1,resumeHostClassPauseV1,splitHostGrantLadderV1,type HostLadderGrantV1} from "../🧗️ladder/🟦️.ts";
-import {committedHostMegabytesV1} from "../📏️decision/🟦️.ts";
+import {committedHostMegabytesV1,hostChargeViewV1} from "../📏️decision/🟦️.ts";
 const decisionPorts=defaultCurrentDecisionPortsV1();
 import {systemAncestryV1,WINDOWS_PROCESS_LISTING_V1} from "../../../🪪️agent-sessions/🧭️ancestry/🟦️.ts";
 import {processPidExistsV1,type ProcessStartReadV1} from "../../../🔖️identity/🟦️.ts";
@@ -27,7 +27,6 @@ import {hostDeclarationKeyV1} from "../🪞️profile/🟦️.ts";
 import {HOST_PHASES_V1,hostPhaseSegmentsV1,type HostPhaseTransitionV1,type HostPhaseV1} from "../🪜️phases/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import ledger from "./🧬️schema/ledger.json" with {type:"json"};
-import {hostChargeViewV1} from "../📏️decision/🟦️.ts";
 import {decideLaneAdmissionV1,hostLaneRowV1} from "../🛤️lanes/🚪️admission/🟦️.ts";
 import {describeLaneV1} from "../🛤️lanes/🟦️.ts";
 import {HOST_WARDEN_POLICY_V1,formatHostWardenHoldV1,formatHostWardenHoldersV1,hostWardenHoldsV1,type HostWardenStateV1} from "../🛡️warden/🟦️.ts";
@@ -57,7 +56,7 @@ export type HostGrantRebuildV1=(signal?:AbortSignal)=>Promise<boolean>;
 export type HostGrantShrinkV1=(megabytes:number)=>Promise<number>;
 
 import {realHostScheduleV1} from "./⏱️schedule/🟦️.ts";
-import type {HostCapacityOptionsV1,HostImageSweepV1,HostScheduleV1,HostCapacityPortsV1,HostCapacityWaitV1,HostLedgerPrimitivesV1,HostProcessIdentityV1} from "./📋️contract/🟦️.ts";
+import type {HostCapacityOptionsV1,HostScheduleV1,HostCapacityPortsV1,HostCapacityWaitV1,HostLedgerPrimitivesV1,HostProcessIdentityV1} from "./📋️contract/🟦️.ts";
 import {followAbort} from "../../../../⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import { refuseProcessV1 } from "../../../📖️texts/🟦️.ts";
 export {realHostScheduleV1};
@@ -151,6 +150,7 @@ export async function writeGrantV1(directory:string,grant:HostGrantV1,options:Ho
    if(busy!==undefined&&error instanceof ConcurrentEditErrorV1&&error.reason==="busy")throw busy;throw error;
   }
  }
+ if(ladder===undefined){options.signal?.throwIfAborted();options.check?.();remove(ladderPath(directory,grant.id));}
 }
 /** 🧹️ The files of the grants directory that belong to no grant any more: `<id>.<suffix>` whose `<id>.json` row is gone and that are older than `graceMilliseconds` (a younger one may belong to a grant being written). A holder that died without its cleanup (a killed run, a crash) leaves them for weeks. Pure; shared vector with the Rust ledger.
  * @see ../🧪️tests/🧹️stray-grant-files/🔣️.json */
@@ -423,12 +423,6 @@ export const holdsHostLockV1=holdsLock;
 /** 🪧️ The grant rows (gate directory and id) of other formats this process already told the reader about: each is announced once per process, however many admissions it makes or waits it goes through. */
 const announcedForeignV1=new Set<string>();
 
-/** 💿️ Detaches the images of dead test sandboxes in every directory the layout can place sandboxes in (the workspace of the caller, the temporary directory and the short host base) before an image count refuses a request, and counts what is ours, leaked and foreign. */
-async function sweepLeakedImagesV1(environment:Readonly<Record<string,string|undefined>>):Promise<HostImageSweepV1>{
- const{sweepSandboxParentsV1}=await import("../../../🧪️testing/🏖️sandbox/🧹️image-sweep/🟦️.ts"),root=environment.SEMIO_WORKSPACE_ROOT;
- return sweepSandboxParentsV1({extra:root===undefined?[]:[machinePathV1(root,".cache","test-sandbox")]});
-}
-
 /** 🚧️ The state of the host warden when it holds the request back (the level is not calm and the request is heavy), else null: no new heavy work starts while the host memory is tight or critical. A state that cannot be read never holds. */
 function heldByWardenV1(read:()=>HostWardenStateV1|null,request:HostRequestV1,nowMs:number):HostWardenStateV1|null{
  try{
@@ -484,10 +478,10 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
   const queuedAtMs=now(),arrivedAtMs=request.queuedSinceMs!==undefined&&request.queuedSinceMs<=queuedAtMs?Math.max(request.queuedSinceMs,queuedAtMs-protocol.queuedSinceMaximumMilliseconds):queuedAtMs,waiterPath=queuePath(directory,arrivedAtMs,request.id),inheritedToken=environment[protocol.inheritEnvironment],recorded=hostStageRequestV1(request,{descends:(options.descends??descendsFromStageV1)(pid,holderStartV1(pid).startMs),explicit:hostEnvironmentPriorityV1(environment)}),inheritedRequest:HostRequestV1=inheritedToken!==undefined&&/^[A-Za-z0-9._:-]{1,128}$/u.test(inheritedToken)?Object.freeze({...recorded,inherit:inheritedToken}):recorded,record:HostWaiterV1={request:inheritedRequest,arrivedAtMs,pid,...holderStartV1(pid),...options.session===undefined?{}:{session:options.session.address,weight:options.session.weight},...requester===undefined?{}:{requester}};
  writeJson(waiterPath,record);
  let noticed:HostWaitNoticeStateV1|undefined,grant:HostGrantV1|undefined,admittedHost:HostSampleV1|undefined,lastProgress=-Infinity,continuation:(()=>Promise<T>)|undefined,lastWait:HostDecisionV1["reason"]|undefined;
- let sweptAtMs=-Infinity,split:string|undefined,unreachableSince:number|undefined,preemptNoticeAt=-Infinity,laneSaidAt=-Infinity;
+ let unreachableSince:number|undefined,preemptNoticeAt=-Infinity,laneSaidAt=-Infinity;
  const pausedForMe=new Set<string>();
  const endAdmissionWait=beginAdmissionWaitV1();
- let credited=0,ancestry:ReadonlySet<number>|undefined,nested:ReturnType<typeof hostNestedLeaseV1>;
+ let ancestry:ReadonlySet<number>|undefined,nested:ReturnType<typeof hostNestedLeaseV1>;
  const treeOf=new Map<number,readonly number[]>(),ancestryOf=options.ancestryOf??((first:number):ReadonlySet<number>=>new Set([...ancestorPidsV1(first)].filter(row=>row!==first))),treeOfPid=(pid:number):readonly number[]=>{let row=treeOf.get(pid);if(row===undefined){row=[...ancestryOf(pid)];treeOf.set(pid,row);}return row;};
  const ancestorsOf=(ledger:readonly HostGrantV1[])=>{
   const parentPid=options.ppid??(pid===process.pid?process.ppid:undefined);ancestry??=parentPid===undefined?new Set():ancestorPidsV1(parentPid);
@@ -497,16 +491,7 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
   while(!grant){
    checkResourceLeaseControl(options.control);
    if(requesterGone())throw hostCapacityErrorV1("abandoned",{},environment);
-   let host=await currentSample(directory,policy,options.control,options,environment);
-   if(host.attachedImages!==null&&host.attachedImages>=policy.attaches.maximum&&now()-sweptAtMs>=policy.wait.pollMilliseconds*2){
-    sweptAtMs=now();
-    try{
-     const swept=await(options.sweepImages??(()=>sweepLeakedImagesV1(environment)))();
-     const sweepText=await import("../../../🧪️testing/🏖️sandbox/🧹️image-sweep/🟦️.ts");
-     split=sweepText.describeImageSplitV1(language,swept)+(swept.leakedSandboxes===undefined||swept.leakedSandboxes.length===0?"":"; "+sweepText.describeLeakedSandboxesV1(language,swept.leakedSandboxes));
-     if(swept.detached>0){host=Object.freeze({...host,attachedImages:Math.max(0,host.attachedImages-swept.detached)});write("[capacity] "+(await import("../../../🧪️testing/🏖️sandbox/🧹️image-sweep/🟦️.ts")).describeImageSweepV1(language,swept.detached));}
-    }catch{}
-   }
+   const host=await currentSample(directory,policy,options.control,options,environment);
    try{utimesSync(waiterPath,new Date(),new Date());}catch{}
    let progressAt:number|undefined,waitFacts:HostCapacityWaitV1|undefined;
    const held=wardenState===undefined?null:heldByWardenV1(wardenState,request,now());
@@ -522,12 +507,6 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
     try{
      options.beforeAdmissionRosterRead?.();
      const at=now(),ledger=readGrants(directory,at,policy,undefined,options.control.signal);
-     if(request.exclusiveKey===undefined&&request.quiet!==true){
-      const lenders=ancestorsOf(ledger).filter(row=>row.lentSinceMs===undefined&&row.nestedIn===undefined);
-      let credit=0;
-      if(hostNestedLeaseV1(policy,{request,ancestors:lenders,ledger})===undefined)for(const row of lenders){const used=await(options.resident??((root:number,except:number)=>readHostProcessRowsV1().then(rows=>rows.length===0?null:hostTreeResidentMegabytesV1(rows,root,except))))(row.pid,pid);credit+=used===null?0:Math.max(0,row.reservedMegabytes-used);}
-      if(credit!==credited){credited=credit;(record as {request:HostRequestV1}).request=creditHostRequestV1(inheritedRequest,credit);writeJson(waiterPath,record);}
-     }
      const waiters=readWaiters(directory,at,policy,options.control.signal);
      const newer=ledger.find(row=>row.foreign?.relation==="newer");
      if(newer?.foreign!==undefined)throw hostCapacityErrorV1("binaryOutdated",{operation:request.operation,format:newer.foreign.format??"none",current:protocol.grantFormat,command:"repo run repo-mcp:install"},environment);
@@ -582,8 +561,10 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
        if(verdict.deadlocked)throw hostCapacityErrorV1("ancestorHolds",{operation:request.operation,minimum,holders:ancestors.map(row=>row.label??row.operation).join(", "),held,possible:verdict.possibleMegabytes,seconds:Math.round((at-arrivedAtMs)/1000),needed:minimum},environment);
       }
       const live=ledger.filter(row=>row.id!==request.id&&row.lentSinceMs===undefined),kin=live.filter(row=>ancestors.includes(row)||row.pid===pid).length,need=hostLeastMegabytesV1(policy,request);
-      if(mine.reason==="memory"&&hostAncestorOverrideV1(policy,{kin,foreignRunning:live.length-kin,waitedMilliseconds:at-arrivedAtMs,needMegabytes:need,availableMegabytes:host.availableMegabytes,soft:softHostReasonV1(policy,host)!==undefined,quiet:request.quiet===true,elastic:request.elastic===true}))mine=Object.freeze({id:request.id,verdict:"admit",jobs:request.minimumJobs,reservedMegabytes:need,reason:"override"});
+      if(mine.reason==="memory"&&hostAncestorOverrideV1(policy,{kin,foreignRunning:live.length-kin,waitedMilliseconds:at-arrivedAtMs,needMegabytes:need,headroomMegabytes:evaluation.headroomMegabytes,soft:softHostReasonV1(policy,host)!==undefined,quiet:request.quiet===true,elastic:request.elastic===true}))mine=Object.freeze({id:request.id,verdict:"admit",jobs:request.minimumJobs,reservedMegabytes:need,reason:"override"});
      }
+     const heavy=hostHeavyWaiterV1(policy,Math.max(0,host.totalMegabytes-evaluation.floorMegabytes),{request});
+     if(mine.verdict==="admit"&&nested===undefined&&heavy&&(mine.jobs<request.preferredJobs||mine.reservedMegabytes<request.fixedMegabytes+request.preferredJobs*request.perJobMegabytes||ledger.some(row=>row.id!==request.id&&row.heavy===true&&row.lentSinceMs===undefined)))mine=Object.freeze({id:request.id,verdict:"wait",jobs:0,reservedMegabytes:0,reason:"queue-order"});
      let laneDeferred=false;
      if(mine.verdict==="admit"&&nested===undefined&&(mine.reason==="fits"||mine.reason==="reduced")){
       const ancestorRows=new Set(ancestorsOf(ledger)),charges=hostChargeViewV1(policy,host,ledger,at);
@@ -597,7 +578,7 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
      const before=lastWait;if(mine.verdict==="wait")lastWait=mine.reason;
      if(mine.verdict==="admit"){
       if(!fence.holds())continue;
-      const offeredGrant:HostGrantV1={...requireHostCapacityV1<HostGrantV1>("Grant",{id:request.id,operation:request.operation,...request.exclusiveKey===undefined?{}:{exclusiveKey:request.exclusiveKey},jobs:mine.jobs,cpu:mine.jobs*request.cpuPerJob,reservedMegabytes:mine.reservedMegabytes,admittedAtMs:at,observedMegabytes:null,...request.durationMilliseconds===undefined?{}:{durationMilliseconds:request.durationMilliseconds},pid,...holderStartV1(pid),bootAtMs:hostGrantBootAtV1(directory,at),checkout:process.cwd(),...options.session===undefined?{}:{session:options.session.address},...request.label===undefined?{}:{label:request.label},...nested===undefined?{}:{nestedIn:nested.ancestor},...request.holder===undefined||mine.reason!=="lent"?{}:{holder:request.holder},...request.rampMilliseconds===undefined?{}:{rampMilliseconds:request.rampMilliseconds},...request.rampSlot===undefined?{}:{rampSlot:request.rampSlot},...request.curveMegabytes===undefined?{}:{curveMegabytes:request.curveMegabytes},...request.unitPeakMegabytes===undefined?{}:{unitPeakMegabytes:request.unitPeakMegabytes},...request.expectedMilliseconds===undefined?{}:{expectedMilliseconds:request.expectedMilliseconds},...request.quiet===true?{quiet:true}:{},arrivedAtMs,...request.retainReservation===true?{retainReservation:true}:{},...request.priority==="lent"?{}:{priority:request.priority==="speculative"?"batch":request.priority},...request.operation==="graph-plan"&&request.fixedMegabytes+request.preferredJobs*request.perJobMegabytes>mine.reservedMegabytes?{wantedMegabytes:request.fixedMegabytes+request.preferredJobs*request.perJobMegabytes}:{},...mine.trace===undefined?{}:{admission:hostAdmissionOfV1(mine.reason,mine.trace,host.availableMegabytes)}}),...request.pausable===true?{pausable:true}:{},...hostHeavyWaiterV1(policy,Math.max(0,host.totalMegabytes-evaluation.floorMegabytes),{request})?{heavy:true}:{},...request.priority==="speculative"?{priority:"speculative" as const}:{}};
+      const offeredGrant:HostGrantV1={...requireHostCapacityV1<HostGrantV1>("Grant",{id:request.id,operation:request.operation,...request.exclusiveKey===undefined?{}:{exclusiveKey:request.exclusiveKey},jobs:mine.jobs,cpu:mine.jobs*request.cpuPerJob,reservedMegabytes:mine.reservedMegabytes,admittedAtMs:at,observedMegabytes:null,...request.durationMilliseconds===undefined?{}:{durationMilliseconds:request.durationMilliseconds},pid,...holderStartV1(pid),bootAtMs:hostGrantBootAtV1(directory,at),checkout:process.cwd(),...options.session===undefined?{}:{session:options.session.address},...request.label===undefined?{}:{label:request.label},...nested===undefined?{}:{nestedIn:nested.ancestor},...request.holder===undefined||mine.reason!=="lent"?{}:{holder:request.holder},...request.rampMilliseconds===undefined?{}:{rampMilliseconds:request.rampMilliseconds},...request.rampSlot===undefined?{}:{rampSlot:request.rampSlot},...request.curveMegabytes===undefined?{}:{curveMegabytes:request.curveMegabytes},...request.unitPeakMegabytes===undefined?{}:{unitPeakMegabytes:request.unitPeakMegabytes},...request.expectedMilliseconds===undefined?{}:{expectedMilliseconds:request.expectedMilliseconds},...request.quiet===true?{quiet:true}:{},arrivedAtMs,...request.retainReservation===true?{retainReservation:true}:{},...request.priority==="lent"?{}:{priority:request.priority==="speculative"?"batch":request.priority},...request.operation==="graph-plan"&&request.fixedMegabytes+request.preferredJobs*request.perJobMegabytes>mine.reservedMegabytes?{wantedMegabytes:request.fixedMegabytes+request.preferredJobs*request.perJobMegabytes}:{},...mine.trace===undefined?{}:{admission:hostAdmissionOfV1(mine.reason,mine.trace,host.availableMegabytes)}}),...request.pausable===true?{pausable:true}:{},...heavy?{heavy:true}:{},...request.priority==="speculative"?{priority:"speculative" as const}:{}};
       await writeGrantV1(directory,offeredGrant,{signal:options.control.signal,check:()=>{
        checkResourceLeaseControl(options.control);if(!fence.holds())throw refuseProcessV1("failed","build.host-grant-writer-lost-ledger-custody");
       }});
@@ -620,7 +601,7 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
       lastProgress=at;
       const limit=hostWaitDeadlineMillisecondsV1(policy,request.priority);
       const blockers=hostBlockersV1(policy,ledger,waiters,evaluation,request.id,at),past=at-arrivedAtMs>=limit,seconds=Math.round((at-arrivedAtMs)/1000);
-      const line=hostWaitingLineV1(language,request,host,evaluation,ledger.length,seconds,policy,ledger,waiters,at,options.onWait===undefined?undefined:facts=>{waitFacts=facts;},laneDeferred?"occupied":mine.reason as HostCapacityWaitV1["reason"])+(split!==undefined&&mine.reason==="attaches"?"; "+split:"")+(past?formatHostCapacityV1(language,"pastDeadline",{limit:Math.round(limit/1000),holders:describeHostBlockersV1(language,blockers)}):"");
+      const line=hostWaitingLineV1(language,request,host,evaluation,ledger.length,seconds,policy,ledger,waiters,at,options.onWait===undefined?undefined:facts=>{waitFacts=facts;},laneDeferred?"occupied":mine.reason as HostCapacityWaitV1["reason"])+(past?formatHostCapacityV1(language,"pastDeadline",{limit:Math.round(limit/1000),holders:describeHostBlockersV1(language,blockers)}):"");
       const state={reason:mine.reason,blockers:blockerKeyV1(blockers),pastDeadline:past},notice=hostWaitNoticeV1(noticed,{...state,nowMs:at});
       if(notice==="full"&&!laneDeferred)write(line);
       else if(notice==="again"&&!laneDeferred)write(formatHostCapacityV1(language,"waitingAgain",{seconds,operation:request.operation,reason:describeHostReasonV1(language,mine.reason as Exclude<HostDecisionV1["reason"],"fits"|"reduced"|"override"|"shrunk"|"lent"|"backfilled">)}));
@@ -789,7 +770,7 @@ async function holdHostGrantV1<T>(options:HostCapacityOptionsV1,held:HostGrantV1
  const watch=adopted?undefined:options.orphan??currentHostOrphanWatchV1(),orphaned=watch?schedule.every(()=>{if(holding&&!stopped&&watch.lost())watch.stop();},policy.wait.heartbeatMilliseconds):undefined;
  const preemption=new AbortController(),preemptFile=hostPreemptPathV1(directory,held.id);let preemptedAtMs:number|undefined,preemptStage=0,rebuildAsked=false,pausedAtMs:number|undefined,pausedPids:readonly number[]=[];
  const classLine=(name:"pausedClass"|"resumedClass"|"preemptedClass"|"preempted",values:Readonly<Record<string,string|number>>):void=>{try{(options.write??(line=>process.stderr.write(line+"\n")))(formatHostCapacityV1(resolveHostCapacityLanguageV1(environment),name,values));}catch{}};
- const signalTree=(signal:"SIGSTOP"|"SIGCONT",pids:readonly number[]):void=>{for(const child of pids)try{(options.signalProcess??((target:number,name:"SIGSTOP"|"SIGCONT")=>{process.kill(target,name);}))(child,signal);}catch{}};
+ const signalTree=(signal:"SIGSTOP"|"SIGCONT",pids:readonly number[]):void=>{for(const child of pids)try{sendRecordedSignalV1(child,signal,"Host capacity class preemption");}catch{}};
  const preemptWatcher=adopted?undefined:schedule.every(()=>{
   if(!holding||stopped)return;
   const at=now();

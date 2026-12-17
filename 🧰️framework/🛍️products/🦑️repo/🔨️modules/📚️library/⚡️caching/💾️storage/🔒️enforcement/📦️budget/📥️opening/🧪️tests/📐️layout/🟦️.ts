@@ -13,16 +13,15 @@ test("the machine state has an image of its own: its declared artifact budget le
   expect(state.maximumArtifactBytes).toBe(persistentStateArtifactBudgetV1(state.filesystemBytes));
  }finally{db.close();}
 });
-test("no recomputable image shares its filesystem with the machine state: Products keeps its whole filesystem, State is neither essential nor elastic",()=>{
+test("no recomputable image shares its filesystem with the machine state: Products keeps its whole filesystem, State is not essential",()=>{
  const budget=readRepositoryCacheBudgetV1(policy),products=budget.partitions.products;
  expect(products.maximumArtifactBytes).toBe(products.filesystemBytes);
  expect((policy.partitions.state as{essential?:boolean}).essential).toBeUndefined();
- expect(Object.keys(policy.elastic)).not.toContain("state");
  expect(budget.partitions.state.directory).not.toBe(products.directory);
 });
 test("development State opens its own partition and Products opens without any layout reconciliation",()=>{
  const opening=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),store=readFileSync(new URL("../../🏪️store/🟦️.ts",import.meta.url),"utf8");
- expect(opening).toContain('image=repositoryPartitionElasticV1(id)?await openRepositoryElasticChargeV1(workspace,id,control,open):await open()');
+ expect(opening).toContain('image=await open();restoreCarriedPathsV1');
  expect(opening).toContain('await open(workspace,"state",control)');expect(opening).toContain('parentPolicy:stateChargePolicyV1(workspace,scope.image.root)');
  expect(opening).not.toContain("productsChargePolicyV1");expect(opening).not.toContain("openRepositoryProductsLayoutV1");
  expect(store).toContain("await openRepositoryCachePartitionV1(workspace,id,");

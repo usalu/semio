@@ -69,6 +69,7 @@ pub struct GuestPoll<T: NativeReceive<DslValue> + RetireOwned + Sync,R:GuestPoll
     pub failed: bool,
     pub resident: bool,
     pub output_captured: bool,
+    pub input_pending: bool,
     pub capsule: Option<(u32,u32)>,
     pub frozen: bool,
     pub core_quiescent:bool,
@@ -114,6 +115,16 @@ fn charge_capture<T: RetireOwned>(cx: &mut StepContext<'_>) -> Result<bool, Orig
     if cx.retirement_should_yield() || grant.maximum_items==0 || grant.maximum_copy_bytes<bytes || grant.maximum_depth==0 { return Ok(false); }
     cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)
 }
+fn retire_inline_decode(receipt: &mut Option<ControlledRetirement<OriginalJsonOutputOutcome>>, cx: &mut StepContext<'_>) -> Result<Option<bool>, OriginalTurnFailure> {
+    let bytes = std::mem::size_of_val(receipt);
+    let Some(slot) = receipt.as_mut().and_then(ControlledRetirement::original_slot_mut) else { return Ok(None) };
+    if !slot.as_ref().is_some_and(|outcome| outcome.value.is_ok() && outcome.receiving_refusal.is_none()) { return Ok(None); }
+    if !charge_frame(cx, bytes)? { return Ok(Some(false)); }
+    slot.take();
+    receipt.take();
+    Ok(Some(true))
+}
+
 fn charge_frame(cx: &mut StepContext<'_>, bytes: usize) -> Result<bool, OriginalTurnFailure> {
     let grant=cx.retained_grant();if cx.retirement_should_yield()||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(false)}
     cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)
@@ -122,7 +133,7 @@ fn charge_frame(cx: &mut StepContext<'_>, bytes: usize) -> Result<bool, Original
 impl<T: NativeReceive<DslValue> + RetireOwned + Sync,R:GuestPollFailureReceiving> GuestPoll<T,R> {
     /// 🌱️ No guest allocation or decoder Source is admitted by construction.
     pub fn new(policy: OriginalNativeDecodePolicy, limits: JsonReadLimits,receiver:R) -> Self {
-        Self { origin_binding:None,origin_address:None,decode_policy:policy,decode_limits:limits,receiver,binding: None, home_address: None, unit: GuestRelayUnitFlow::empty(), decoder: OriginalJsonOutputSource::new(policy, limits), captured: None, capture_close: None, outcome: None, settlement: None, return_place: OriginalCallerReturnPlace::empty(), scalar_progress: None, scalar_result: None,scalar_received:None, transport_failure: None, fixed: None, fixed_seen: None, operation: None, close_kind: None, budget: None, input_budget: None, raw_word: None, input_progress_pending: false, awaiting_input_budget: false, prepared: None, pointer: 0, length: 0, phase: Phase::Boot, scalar_started: false, failed: false, resident: false, output_captured: false, capsule: None, frozen: false,core_quiescent:false,actor_failure:None,failure_fetch:ActorFailureFetch::empty(),failure_plan:None,failure_budget:None,failure_received:None,failure_active:false,failure_begin_place:OriginalCallerReturnPlace::empty(),failure_born:None,failure_releasing:false,failure_pointer:0,failure_length:0,failure_recipient_accepted:None,failure_ack_frame:None,failure_ack_lower:None,failure_ack_host:None,failure_acknowledged:None, bootstrap_identity:None,bootstrap_returned:None,bootstrap_status:None,bootstrap_resume:None,journal_identity:None,header_returned:None }
+        Self { origin_binding:None,origin_address:None,decode_policy:policy,decode_limits:limits,receiver,binding: None, home_address: None, unit: GuestRelayUnitFlow::empty(), decoder: OriginalJsonOutputSource::new(policy, limits), captured: None, capture_close: None, outcome: None, settlement: None, return_place: OriginalCallerReturnPlace::empty(), scalar_progress: None, scalar_result: None,scalar_received:None, transport_failure: None, fixed: None, fixed_seen: None, operation: None, close_kind: None, budget: None, input_budget: None, raw_word: None, input_progress_pending: false, awaiting_input_budget: false, prepared: None, pointer: 0, length: 0, phase: Phase::Boot, scalar_started: false, failed: false, resident: false, output_captured: false, input_pending: false, capsule: None, frozen: false,core_quiescent:false,actor_failure:None,failure_fetch:ActorFailureFetch::empty(),failure_plan:None,failure_budget:None,failure_received:None,failure_active:false,failure_begin_place:OriginalCallerReturnPlace::empty(),failure_born:None,failure_releasing:false,failure_pointer:0,failure_length:0,failure_recipient_accepted:None,failure_ack_frame:None,failure_ack_lower:None,failure_ack_host:None,failure_acknowledged:None, bootstrap_identity:None,bootstrap_returned:None,bootstrap_status:None,bootstrap_resume:None,journal_identity:None,header_returned:None }
     }
     fn validate(&self, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
         cx.original_source_parent()?.validate_borrowed_context(cx)?;
@@ -320,6 +331,7 @@ impl<T: NativeReceive<DslValue> + RetireOwned + Sync,R:GuestPollFailureReceiving
             self.settlement.take();
             return Ok(false);
         }
+        if let Some(retired) = retire_inline_decode(&mut self.outcome, cx)? { return Ok(retired); }
         if let Some(outcome) = self.outcome.as_mut() {
             if !outcome.terminal_is_empty() {
                 let address = (&mut self.settlement as *mut _) as usize;
@@ -427,8 +439,8 @@ impl<T: NativeReceive<DslValue> + RetireOwned + Sync,R:GuestPollFailureReceiving
     pub fn accept_journaled_step(&mut self,view:&semio_plugin_host_wake::GuestJournaledReceipt<'_>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
         self.validate(cx)?;if !self.frozen{return Err(invalid("Poll receipt is not frozen"))}let call=view.actor_call()?;let expected=if self.phase==Phase::Input{self.input_budget}else{self.budget}.ok_or_else(||invalid("Poll receipt lost its issued guest scope"))?;if call.input!=expected.input{return Err(invalid("Poll receipt changed its issued guest input"))}if let Some(identity)=self.journal_identity{if identity!=view.identity()||self.fixed!=Some(call){return Err(invalid("Poll journaled receipt changed while held"))}return Ok(true)}
         let valid=matches!((self.phase,call.kind),(Phase::Boot,OriginalActorFixedKind::Admission{..})|(Phase::CloseContext,OriginalActorFixedKind::Close{..})|(Phase::CloseContext,OriginalActorFixedKind::QuiescentForCoreRetirement)|(Phase::Input,OriginalActorFixedKind::InputAdmission{..})|(Phase::Input,OriginalActorFixedKind::InputFailure{..})|(Phase::Poll,OriginalActorFixedKind::TurnOutput{..})|(Phase::CloseOutput,OriginalActorFixedKind::Close{..})|(_,OriginalActorFixedKind::Failure{..}));if !valid{return Err(invalid("Poll fixed receipt has another actual frontier"))}
-        let bytes=std::mem::size_of_val(&self.fixed)+std::mem::size_of_val(&self.journal_identity)+std::mem::size_of_val(&self.close_kind)+std::mem::size_of_val(&self.capsule)+2*std::mem::size_of::<bool>();if !charge_frame(cx,bytes)?{return Ok(false)}
-        match call.kind{OriginalActorFixedKind::Failure{authority:None} if matches!(self.phase,Phase::Poll|Phase::Input)=>self.failed=true,OriginalActorFixedKind::TurnOutput{ready,captured,pointer,length,..}=>{if self.output_captured&&!captured{return Err(invalid("Poll captured flag regressed before CloseOutput"))}self.output_captured=captured;if ready{self.capsule=Some((pointer,length));self.resident=true;}},OriginalActorFixedKind::QuiescentForCoreRetirement|OriginalActorFixedKind::Admission{..}|OriginalActorFixedKind::Close{..}=>self.close_kind=Some(call.kind),_=>{}}self.fixed=Some(call);self.journal_identity=Some(view.identity());
+        let bytes=std::mem::size_of_val(&self.fixed)+std::mem::size_of_val(&self.journal_identity)+std::mem::size_of_val(&self.close_kind)+std::mem::size_of_val(&self.capsule)+3*std::mem::size_of::<bool>();if !charge_frame(cx,bytes)?{return Ok(false)}
+        match call.kind{OriginalActorFixedKind::Failure{authority:None} if matches!(self.phase,Phase::Poll|Phase::Input)=>self.failed=true,OriginalActorFixedKind::TurnOutput{ready,captured,input_pending,pointer,length}=>{if self.output_captured&&!captured{return Err(invalid("Poll captured flag regressed before CloseOutput"))}self.output_captured=captured;if ready{self.input_pending=input_pending;self.capsule=Some((pointer,length));self.resident=true;}},OriginalActorFixedKind::QuiescentForCoreRetirement|OriginalActorFixedKind::Admission{..}|OriginalActorFixedKind::Close{..}=>self.close_kind=Some(call.kind),_=>{}}self.fixed=Some(call);self.journal_identity=Some(view.identity());
         Ok(true)
     }
     /// ▶️ The frozen bytes stay immutable until the caller has observed their complete committed receipt.
@@ -516,7 +528,7 @@ impl<T: NativeReceive<DslValue> + RetireOwned + Sync,R:GuestPollFailureReceiving
     pub fn begin_next_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
         self.validate(cx)?;if !self.terminal_is_empty(){return Ok(false)}if self.origin_binding.is_none()||self.origin_address.is_none()||self.failed||self.core_quiescent{return Err(invalid("next Poll command requires its original successful settled round"))}if cx.original_retirement_active()||cx.is_cancelled()||cx.should_yield(){return Ok(false)}
         let bytes=std::mem::size_of_val(&self.unit)+std::mem::size_of_val(&self.decoder)+std::mem::size_of_val(&self.prepared)+std::mem::size_of_val(&self.phase)+3*std::mem::size_of::<bool>()+2*std::mem::size_of::<u32>();if !charge_frame(cx,bytes)?{return Ok(false)}
-        self.unit=GuestRelayUnitFlow::empty();self.decoder=OriginalJsonOutputSource::new(self.decode_policy,self.decode_limits);self.prepared=None;self.phase=Phase::Encode;self.resident=false;self.output_captured=false;self.awaiting_input_budget=false;self.pointer=0;self.length=0;Ok(true)
+        self.unit=GuestRelayUnitFlow::empty();self.decoder=OriginalJsonOutputSource::new(self.decode_policy,self.decode_limits);self.prepared=None;self.phase=if self.input_pending{Phase::Poll}else{Phase::Encode};self.resident=false;self.output_captured=false;self.awaiting_input_budget=false;self.pointer=0;self.length=0;Ok(true)
     }
     pub fn terminal_is_empty(&self) -> bool { self.phase == Phase::Complete && self.binding.is_none() && self.home_address.is_none() && self.return_place.terminal_is_empty() && self.budget.is_none() && self.input_budget.is_none() && self.unit.terminal_is_empty() && self.decoder.terminal_is_empty() && self.captured.is_none() && self.capture_close.is_none() && self.outcome.is_none() && self.settlement.is_none() && self.scalar_progress.is_none() && self.scalar_result.is_none() && self.scalar_received.is_none() && self.transport_failure.is_none() && self.fixed.is_none() && self.raw_word.is_none() && self.prepared.is_none() && self.capsule.is_none() && !self.input_progress_pending && !self.scalar_started && !self.frozen && self.journal_identity.is_none()&&self.header_returned.is_none()&&self.failure_terminal_is_empty()&&self.bootstrap_identity.is_none()&&self.bootstrap_returned.is_none()&&self.bootstrap_status.is_none()&&self.bootstrap_resume.is_none() }
     fn close_payload_step(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {

@@ -32,6 +32,7 @@ mod flight;
 const QUIET: &str = "Waiting for a quiet source tree before the install captures it ({path} changed within {seconds} s; a peer's edit may be half done). / Warte auf einen ruhigen Quellbaum, bevor die Installation ihn erfasst ({path} änderte sich innerhalb von {seconds} s; eine Änderung eines Kollegen ist womöglich unfertig).";
 const RECAPTURE: &str = "The install build failed in {file}, which changed after the capture; capturing the tree again and rebuilding ({attempt} of {maximum}). / Der Installationsbau scheiterte in {file}, das sich nach der Erfassung änderte; der Baum wird erneut erfasst und gebaut ({attempt} von {maximum}).";
 const CHANGED: &str = "The compile error is in {file}, which changed after the capture (still changing: {changing}); gave up after {attempts} recaptures. / Der Compilerfehler liegt in {file}, das sich nach der Erfassung änderte (ändert sich noch: {changing}); nach {attempts} Neuerfassungen aufgegeben.";
+const TRANSIENT: &str = "The repo install ended transiently ({status}: preempted for memory or stopped by a signal); running it again in {seconds} s ({attempt} of {maximum}). / Die Installation von repo endete vorübergehend ({status}: für Speicher verdrängt oder durch ein Signal gestoppt); sie läuft in {seconds} s erneut ({attempt} von {maximum}).";
 const NO_GENERATION: &str = "none";
 
 fn text(key: &str) -> &'static str { POLICY[key].as_str().expect("reinstall policy text") }
@@ -75,11 +76,12 @@ pub(super) fn step(baseline: &Option<String>, maximum: u64, look: &Observation) 
 enum Route { Off, Handoff(PathBuf), Running, Debounced, Settled { ok: bool }, Start }
 
 /// 🧭 The route of one stale call: a running flight is left alone first (a flight that holds the lock always wins), then at most one automatic reinstall per `automaticMinimumIntervalSeconds` whatever the sources did meanwhile, then a snapshot whose install already ran stays settled however old it is; only a call that passes all three starts, and it never waits.
-fn route(enabled: bool, moved: Option<PathBuf>, held: bool, record: Option<&flight::Record>, snapshot: &str, now: u64) -> Route {
+fn route(enabled: bool, moved: Option<PathBuf>, held: bool, record: Option<&flight::Record>, snapshot: impl FnOnce() -> Option<String>, now: u64) -> Route {
     if !enabled { return Route::Off; }
     if let Some(binary) = moved { return Route::Handoff(binary); }
     if held { return Route::Running; }
     if record.is_some_and(|last| now.saturating_sub(last.at_ms) < number("automaticMinimumIntervalSeconds") * 1000) { return Route::Debounced; }
+    let Some(snapshot) = snapshot() else { return Route::Off };
     match record.filter(|last| last.snapshot == snapshot) { Some(last) => Route::Settled { ok: last.ok }, None => Route::Start }
 }
 
@@ -211,14 +213,28 @@ fn run_teeing(binary: &Path, args: &[String], nonce: &str) -> std::io::Result<(s
     Ok((status, text))
 }
 
-/// 🔁 The install child of the flight holder with the recapture loop: after a failure whose compile error names a file that changed after the capture (its mtime is later than the start of that run) the tree is captured again, after the closure's quiet window, and the install runs again, at most `recaptureMaximum` times; the failure that ends the loop names the file and whether it was still changing.
-fn install_with_recapture(root: &Path, binary: &Path, args: &[String], nonce: &str, quiet: &dyn Fn(), found: &dyn Fn() -> PathBuf) -> Outcome {
-    let mut attempt = 0;
+/// ⏳ The pause before the next run of an install child that ended transiently (`tempfailExitCode`, or `terminatedExitCode` when the caller did not cancel): doubles from `retryPauseSeconds` up to `retryPauseMaximumSeconds`; `None` for any other end or once `retryMaximum` runs were repeated.
+pub(super) fn transient_pause(code: Option<i32>, cancelled: bool, repeated: u64) -> Option<std::time::Duration> {
+    let transient = code.is_some_and(|code| code as u64 == number("tempfailExitCode") || (code as u64 == number("terminatedExitCode") && !cancelled));
+    (transient && repeated < number("retryMaximum")).then(|| std::time::Duration::from_secs(number("retryPauseSeconds").saturating_mul(1 << repeated.min(16)).min(number("retryPauseMaximumSeconds"))))
+}
+
+/// 🔁 The install child of the flight holder with the recapture loop: after a transient end (see `transient_pause`) the same install runs again once the pause is over; after a failure whose compile error names a file that changed after the capture (its mtime is later than the start of that run) the tree is captured again, after the closure's quiet window, and the install runs again, at most `recaptureMaximum` times; the failure that ends the loop names the file and whether it was still changing.
+fn install_with_recapture(root: &Path, binary: &Path, args: &[String], nonce: &str, quiet: &dyn Fn(), found: &dyn Fn() -> PathBuf, cancelled: &dyn Fn() -> bool) -> Outcome {
+    let (mut attempt, mut repeated) = (0, 0);
     loop {
         quiet();
         let captured = flight::now_ms();
         let (status, output) = match run_teeing(&binary, args, nonce) { Ok(done) => done, Err(error) => return Outcome::Failed(NOT_STARTED.replace("{reason}", &error.to_string())) };
         if status.success() { return Outcome::Installed(found()); }
+        if let Some(pause) = transient_pause(Some(status.code().unwrap_or(number("terminatedExitCode") as i32)), cancelled(), repeated) {
+            repeated += 1;
+            eprintln!("{}", TRANSIENT.replace("{status}", &status.to_string()).replace("{seconds}", &pause.as_secs().to_string()).replace("{attempt}", &repeated.to_string()).replace("{maximum}", &number("retryMaximum").to_string()));
+            let until = std::time::Instant::now() + pause;
+            while std::time::Instant::now() < until && !cancelled() { std::thread::sleep(std::time::Duration::from_millis(number("pollMilliseconds"))); }
+            if cancelled() { return Outcome::Cancelled; }
+            continue;
+        }
         let window = number("quietWindowSeconds") * 1000;
         let moved: Vec<(String, bool)> = flight::compile_error_files(&output).into_iter()
             .filter(|file| flight::modified_ms(&root.join(file)) > captured)
@@ -266,7 +282,7 @@ pub(crate) fn guard(words: &[String], args: &[String], cancelled: &dyn Fn() -> b
         }
     };
     let outcome = flight::single_flight(&directory, &|| flight::snapshot(&root, flight::now_ms()), &baseline, &active, cancelled, &found, &timed_out, &mut say, &mut |nonce| {
-        install_with_recapture(&root, &binary, args, nonce, &quiet, &found)
+        install_with_recapture(&root, &binary, args, nonce, &quiet, &found, cancelled)
     });
     Some(exit_code(outcome, &mut say))
 }
@@ -280,12 +296,12 @@ pub(crate) fn heal(args: &[String]) -> Option<i32> {
 
     let on = enabled(&env);
     let (held, record) = if on && moved.is_none() { (flight::held(&directory), flight::last(&directory)) } else { (false, None) };
-    let snapshot = if on && moved.is_none() && !held {
-        let root = match flight_root(&env) { Ok(root) => root, Err(error) => { eprintln!("{error}"); return None; } };
-        flight::snapshot(&root, flight::now_ms())
-    } else { String::new() };
+    let snapshot = || match flight_root(&env) {
+        Ok(root) => Some(flight::snapshot(&root, flight::now_ms())),
+        Err(error) => { eprintln!("{error}"); None }
+    };
     let log = directory.join(text("logFile"));
-    act(route(on, moved, held, record.as_ref(), &snapshot, flight::now_ms()), &mut Detached { binary, log: log.clone() }, &log, &mut |line| eprintln!("{line}")).map(|target| reexec(&target, args, handoffs(&env)))
+    act(route(on, moved, held, record.as_ref(), snapshot, flight::now_ms()), &mut Detached { binary, log: log.clone() }, &log, &mut |line| eprintln!("{line}")).map(|target| reexec(&target, args, handoffs(&env)))
 }
 
 #[cfg(test)]
@@ -294,6 +310,14 @@ mod tests {
     use super::flight::Record;
     use serde_json::Value;
     use std::path::{Path, PathBuf};
+
+    #[test]
+    fn a_transient_end_of_the_install_child_is_repeated_with_a_doubling_pause_and_never_a_cancellation() {
+        let secs = |code, cancelled, repeated| super::transient_pause(code, cancelled, repeated).map(|pause| pause.as_secs());
+        assert_eq!((secs(Some(75), false, 0), secs(Some(75), false, 1), secs(Some(75), false, 4)), (Some(30), Some(60), Some(300)));
+        assert_eq!((secs(Some(75), false, 5), secs(Some(143), false, 0), secs(Some(143), true, 0)), (None, Some(30), None));
+        assert_eq!((secs(Some(1), false, 0), secs(Some(0), false, 0), secs(None, false, 0)), (None, None, None));
+    }
 
     #[test]
     fn published_argv_uses_the_host_gate_environment() {
@@ -321,14 +345,14 @@ mod tests {
 
     #[test]
     fn a_stale_call_starts_one_background_flight_and_returns_at_once_with_the_reason() {
-        let (target, starts, said) = handle(route(true, None, false, None, "s1", NOW), Ok(()));
+        let (target, starts, said) = handle(route(true, None, false, None, || Some("s1".into()), NOW), Ok(()));
         assert_eq!((target, starts, said.len()), (None, 1, 1));
         assert!(said[0].contains("contract or schema version") && said[0].contains("background") && said[0].contains("/store/reinstall.log") && said[0].contains(" / "));
     }
 
     #[test]
     fn a_running_flight_is_left_alone_and_never_started_twice() {
-        let (target, starts, said) = handle(route(true, None, true, Some(&record("s0", false, 1)), "s1", NOW), Ok(()));
+        let (target, starts, said) = handle(route(true, None, true, Some(&record("s0", false, 1)), || Some("s1".into()), NOW), Ok(()));
         assert_eq!((target, starts, said.len()), (None, 0, 1));
         assert!(said[0].contains("already running"));
     }
@@ -336,11 +360,11 @@ mod tests {
     #[test]
     fn a_failed_install_never_runs_again_on_the_same_snapshot_however_old_it_is_but_runs_when_the_snapshot_changes() {
         let failed = record("broken", false, 1);
-        assert_eq!(route(true, None, false, Some(&failed), "broken", NOW), Route::Settled { ok: false });
-        let (target, starts, said) = handle(route(true, None, false, Some(&failed), "broken", NOW), Ok(()));
+        assert_eq!(route(true, None, false, Some(&failed), || Some("broken".into()), NOW), Route::Settled { ok: false });
+        let (target, starts, said) = handle(route(true, None, false, Some(&failed), || Some("broken".into()), NOW), Ok(()));
         assert_eq!((target, starts, said.len()), (None, 0, 1));
         assert!(said[0].contains("does not start again until the sources change") && said[0].contains("failed"));
-        assert_eq!(route(true, None, false, Some(&failed), "edited", NOW), Route::Start);
+        assert_eq!(route(true, None, false, Some(&failed), || Some("edited".into()), NOW), Route::Start);
         assert_eq!(handle(Route::Start, Ok(())).1, 1);
     }
 
@@ -349,11 +373,11 @@ mod tests {
         let interval = super::number("automaticMinimumIntervalSeconds") * 1000;
         for ok in [true, false] {
             let recent = record("older", ok, NOW - interval + 1000);
-            assert_eq!(route(true, None, false, Some(&recent), "edited", NOW), Route::Debounced, "ok {ok}");
+            assert_eq!(route(true, None, false, Some(&recent), || Some("edited".into()), NOW), Route::Debounced, "ok {ok}");
             let old = record("older", ok, NOW - interval);
-            assert_eq!(route(true, None, false, Some(&old), "edited", NOW), Route::Start, "ok {ok}");
+            assert_eq!(route(true, None, false, Some(&old), || Some("edited".into()), NOW), Route::Start, "ok {ok}");
         }
-        assert_eq!(route(true, None, true, Some(&record("older", true, NOW - 1)), "edited", NOW), Route::Running, "a running flight is named before the debounce");
+        assert_eq!(route(true, None, true, Some(&record("older", true, NOW - 1)), || Some("edited".into()), NOW), Route::Running, "a running flight is named before the debounce");
         let (target, starts, said) = handle(Route::Debounced, Ok(()));
         assert_eq!((target, starts, said.len()), (None, 0, 1));
         assert!(said[0].contains("at most one automatic reinstall") && said[0].contains(" / "));
@@ -366,29 +390,32 @@ mod tests {
         assert_eq!(interval, super::number("automaticMinimumIntervalSeconds"));
         for case in vector["routeCases"]["cases"].as_array().unwrap() {
             let last = case["last"].as_object().map(|row| record(row["snapshot"].as_str().unwrap(), row["ok"].as_bool().unwrap(), now - row["ageSeconds"].as_u64().unwrap() * 1000));
-            let found = match route(true, None, case["held"].as_bool().unwrap(), last.as_ref(), case["snapshot"].as_str().unwrap(), now) {
+            let calls = std::cell::Cell::new(0);
+            let capture = || { calls.set(calls.get() + 1); case["snapshot"].as_str().map(str::to_owned) };
+            let found = match route(true, None, case["held"].as_bool().unwrap(), last.as_ref(), capture, now) {
                 Route::Start => "start".to_owned(), Route::Running => "running".to_owned(), Route::Debounced => "debounced".to_owned(),
                 Route::Settled { ok } => format!("settled-{}", if ok { "ok" } else { "failed" }), other => format!("{other:?}"),
             };
             assert_eq!(found, case["route"].as_str().unwrap(), "{}", case["name"]);
+            assert_eq!(calls.get(), usize::from(case["readsSnapshot"].as_bool().unwrap()), "{}", case["name"]);
         }
     }
 
     #[test]
     fn an_install_that_succeeded_on_this_snapshot_is_not_repeated_either() {
-        assert_eq!(route(true, None, false, Some(&record("s1", true, 1)), "s1", NOW), Route::Settled { ok: true });
+        assert_eq!(route(true, None, false, Some(&record("s1", true, 1)), || Some("s1".into()), NOW), Route::Settled { ok: true });
     }
 
     #[test]
     fn an_installation_that_already_moved_on_is_followed_without_starting_anything() {
-        let route = route(true, Some(target()), true, Some(&record("s1", false, 1)), "s1", NOW);
+        let route = route(true, Some(target()), true, Some(&record("s1", false, 1)), || panic!("handoff must not scan"), NOW);
         let (followed, starts, _) = handle(route, Ok(()));
         assert_eq!((followed, starts), (Some(target()), 0));
     }
 
     #[test]
     fn an_opted_out_call_gets_the_plain_refusal_and_nothing_starts() {
-        let (followed, starts, said) = handle(route(false, Some(target()), false, None, "s1", NOW), Ok(()));
+        let (followed, starts, said) = handle(route(false, Some(target()), false, None, || panic!("opt-out must not scan"), NOW), Ok(()));
         assert_eq!((followed, starts, said.len()), (None, 0, 0));
     }
 

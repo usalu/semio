@@ -74,7 +74,7 @@ test("a rustc working session is found below an incremental directory or crate",
  expect(cleanRustIncrementalHasWorkingSession(join(root,"inc","nothing"))).toBe(true);
 });
 test("native image paths are the backing files, their receipt directory and its children",()=>{
- expect(cleanIsNativeImagePath(absolute("imgs/vm"))).toBe(true);expect(cleanIsNativeImagePath(absolute("imgs/vm/fixed.dmg"))).toBe(true);expect(cleanIsNativeImagePath(absolute("imgs/vm/image.json"))).toBe(true);expect(cleanIsNativeImagePath(absolute("src"))).toBe(false);expect(cleanIsNativeImagePath(absolute("nothing/fixed.dir"))).toBe(true);
+ expect(cleanIsNativeImagePath(absolute("imgs/vm"))).toBe(true);expect(cleanIsNativeImagePath(absolute("imgs/vm/fixed.dir"))).toBe(true);expect(cleanIsNativeImagePath(absolute("imgs/vm/image.json"))).toBe(true);expect(cleanIsNativeImagePath(absolute("src"))).toBe(false);expect(cleanIsNativeImagePath(absolute("nothing/fixed.dir"))).toBe(true);
 });
 test("the corpus is closed under its schema",()=>{const ajv=new Ajv({strict:true});expect(ajv.validate(schema,corpus),JSON.stringify(ajv.errors)).toBe(true);});
 test("the independent Python model reaches the same verdicts",()=>{

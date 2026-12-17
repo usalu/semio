@@ -1,0 +1,17 @@
+[workspace]
+
+[package]
+name = "iso-step-delivery-witness"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+semio-framework-job = { path = "../../../../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
+semio-framework-value = { path = "../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-trace = { path = "../../../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust" }
+semio-s-spatial-kernel-semio-session = { path = "../../../../../../../../../✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-step-geometry = { path = "../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📦️packages/🦀️rust" }
+
+[[test]]
+name = "iso-box-paid"
+path = "../../../../../../../../../✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/iso-box-paid.rs"

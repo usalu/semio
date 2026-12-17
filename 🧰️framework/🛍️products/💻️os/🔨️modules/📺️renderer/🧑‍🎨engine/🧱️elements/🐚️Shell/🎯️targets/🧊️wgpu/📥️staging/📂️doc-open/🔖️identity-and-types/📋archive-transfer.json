@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {"command": "exportArtifactDocument", "owner": "shell", "operation": "export"},
+    {"command": "importArtifactDocument", "owner": "shell", "operation": "import"},
+    {"command": "exportPng", "owner": "program", "operation": null},
+    {"command": "importPng", "owner": "program", "operation": null},
+    {"command": "", "owner": "program", "operation": null}
+  ]
+}

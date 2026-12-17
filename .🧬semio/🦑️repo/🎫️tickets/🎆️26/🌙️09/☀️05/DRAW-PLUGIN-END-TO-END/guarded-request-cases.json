@@ -1,0 +1,18 @@
+[
+ {"id":"draw","argv":["dev","playground","draw","react","prototype","--guarded-stage","$STAGE","--guarded-stage-digest","$HASH","--source-cut"],"valid":true},
+ {"id":"s","argv":["dev","playground","s","react","prototype","--guarded-stage-digest","$HASH","--guarded-stage","$STAGE","--source-cut"],"valid":true},
+ {"id":"missing-digest","argv":["dev","playground","draw","react","prototype","--guarded-stage","$STAGE","--source-cut"],"valid":false},
+ {"id":"missing-directory","argv":["dev","playground","draw","react","prototype","--guarded-stage-digest","$HASH","--source-cut"],"valid":false},
+ {"id":"missing-cut","argv":["dev","playground","draw","react","prototype","--guarded-stage","$STAGE","--guarded-stage-digest","$HASH"],"valid":false},
+ {"id":"relative","argv":["dev","playground","draw","react","prototype","--guarded-stage","relative","--guarded-stage-digest","$HASH","--source-cut"],"valid":false},
+ {"id":"bad-hash","argv":["dev","playground","draw","react","prototype","--guarded-stage","$STAGE","--guarded-stage-digest","ABC","--source-cut"],"valid":false},
+ {"id":"repeated","argv":["dev","playground","draw","react","prototype","--guarded-stage","$STAGE","--guarded-stage","$STAGE","--guarded-stage-digest","$HASH","--source-cut"],"valid":false},
+ {"id":"release","argv":["dev","playground","draw","react","release","--guarded-stage","$STAGE","--guarded-stage-digest","$HASH","--source-cut"],"valid":false},
+ {"id":"wrong-renderer","argv":["dev","playground","draw","wgpu","prototype","--guarded-stage","$STAGE","--guarded-stage-digest","$HASH","--source-cut"],"valid":false},
+ {"id":"wrong-variant","argv":["dev","playground","cad","react","prototype","--guarded-stage","$STAGE","--guarded-stage-digest","$HASH","--source-cut"],"valid":false},
+ {"id":"retained-alias","argv":["dev","playground","draw","react","prototype","--guarded-stage","$STAGE","--guarded-stage-digest","$HASH","--source-cut=$HASH"],"valid":false},
+ {"id":"scoped-alias","argv":["dev","playground","s","react","prototype","--guarded-stage","$STAGE","--guarded-stage-digest","$HASH","--source-cut=gis"],"valid":false},
+ {"id":"fresh","argv":["dev","playground","draw","react","prototype","--fresh-lane","--guarded-stage","$STAGE","--guarded-stage-digest","$HASH","--source-cut"],"valid":false},
+ {"id":"emitter","argv":["dev","playground","draw","react","prototype","--published-emitter","$PIN","--guarded-stage","$STAGE","--guarded-stage-digest","$HASH","--source-cut"],"valid":false},
+ {"id":"existing","argv":["dev","playground","draw","react","prototype","--serve-existing","--guarded-stage","$STAGE","--guarded-stage-digest","$HASH","--source-cut"],"valid":false}
+]

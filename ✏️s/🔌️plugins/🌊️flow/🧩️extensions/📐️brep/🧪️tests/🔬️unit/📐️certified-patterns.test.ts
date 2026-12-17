@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { Box3, BoxGeometry, Matrix4, Quaternion, SphereGeometry, Vector3 } from "three";
+import { Box3, BoxGeometry, BufferAttribute, Matrix4, Quaternion, SphereGeometry, Vector3 } from "three";
 import fixture from "./🔣️certified-patterns.json";
 
 type Parameters = Record<string, number | number[]>;
@@ -12,9 +12,9 @@ test("Three.js transforms agree with certified output order and separation", () 
     const source = row.source;
     const bounds = source.kind === "box"
       ? new Box3(origin.clone(), vector(source.size!))
-      : new Box3().setFromBufferAttribute(new SphereGeometry(source.radius!).getAttribute("position"));
+      : new Box3().setFromBufferAttribute(new SphereGeometry(source.radius!).getAttribute("position") as BufferAttribute);
     bounds.translate(vector(source.origin));
-    const p: Parameters = row.parameters as Parameters;
+    const p: Parameters = row.parameters as unknown as Parameters;
     const offset = (key: string, amount: number) => vector(p[key] as number[]).multiplyScalar(amount);
     const boxes: Box3[] = [];
     for (const [index, expected] of row.centers.entries()) {
@@ -35,7 +35,7 @@ test("Three.js transforms agree with certified output order and separation", () 
     }
   }
   const source = new BoxGeometry(1, 2, 1.5);
-  const original = new Box3().setFromBufferAttribute(source.getAttribute("position"));
+  const original = new Box3().setFromBufferAttribute(source.getAttribute("position") as BufferAttribute);
   const overlap = fixture.overlap;
   expect(original.intersectsBox(original.clone().translate(vector(overlap.direction).multiplyScalar(overlap.spacing)))).toBe(true);
 });

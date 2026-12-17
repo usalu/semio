@@ -1,0 +1,102 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧵️job/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧵️job/🦀️.rs
+@@ -45,6 +45,7 @@
+ use semio_s_artifact_draw_drawing_editor_interaction::clipboard::media_type;
+ use semio_framework::kernel::PasteAnchor;
+ use semio_framework::kernel::ClipboardFragment;
++use semio_plugin::plugin_app_close_prelude::semio_plugin_document_media::{archive_export_owner::ArchiveExportOwner,archive_root_index::Root,archive_root_visit::{ArchiveRootFrontier,ArchiveRootObservation}};
+ use semio_framework::kernel::PastePlacement;
+ use semio_s_artifact_draw_drawing_editor_interaction::clipboard::metadata;
+ struct TreeCursor{address:DrawingLayerAddress,children:[usize;MAX_DEPTH],base:usize,entered:bool,complete:bool,all_roots:bool}
+@@ -70,12 +71,12 @@
+ macro_rules! source_doc{($workspace:expr)=>{$workspace.source.as_ref().expect("Drawing clipboard seals its source before any read").borrow().get()}}
+ #[derive(RetireOwned)]
+ #[value(send_only)]
+-struct Workspace{source:Option<RetainedCloneSource<DrawingSnapshot,store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>>,unsealed:Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>,sealing:store::os_store::snapshot_read::SnapshotReadSourceStaging<DrawingSnapshot>,input:Option<ArtifactReservedToolInput>,input_captured:bool,packet:Option<DrawingClipboard>,encoder:Option<semio_framework_pack_json::JsonWriteCursor<encode::ClipboardJsonSource>>,parser:Option<semio_framework_pack_json::JsonGrammarCursor<DslValue>>,hydration:Option<decode::ClipboardHydration>,placement:Option<Box<semio_s_artifact_draw_drawing_scene_paint::placement::DrawingScenePlacementJob>>,text:String,buffer_admitted:usize,roots:Vec<String>,retired_ids:Vec<String>,selected:Vec<String>,assets:Vec<String>,mutations:Vec<DrawingMutation>,effects:Vec<Effect>,interaction_writes:Vec<semio_plugin::InteractionWrite>,interaction_targets:Vec<protocol::InteractionTarget>,fragment:Option<ClipboardFragment>,pending_asset:Option<(String,DrawingImageAsset)>,rejected_completion:Option<crate::completion::RejectedCompletion>,parent:Option<String>,addresses:metadata::Table<DrawingLayerAddress>,visited:metadata::Table<()>,removed:metadata::Table<()>,identities:metadata::Table<String>,asset_identities:metadata::Table<String>,cycle_active:metadata::Table<()>,cycle_done:metadata::Table<()>,cycle_stack:Vec<(DrawingLayerAddress,usize)>,pending_native:NativeText,rejected_native:Option<NativeText>,retired_native:NativeRetired,target:NativeText}
++struct Workspace{roster:ArchiveExportOwner,roster_body:Option<Vec<u8>>,source:Option<RetainedCloneSource<DrawingSnapshot,store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>>,unsealed:Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>,sealing:store::os_store::snapshot_read::SnapshotReadSourceStaging<DrawingSnapshot>,input:Option<ArtifactReservedToolInput>,input_captured:bool,packet:Option<DrawingClipboard>,encoder:Option<semio_framework_pack_json::JsonWriteCursor<encode::ClipboardJsonSource>>,parser:Option<semio_framework_pack_json::JsonGrammarCursor<DslValue>>,hydration:Option<decode::ClipboardHydration>,placement:Option<Box<semio_s_artifact_draw_drawing_scene_paint::placement::DrawingScenePlacementJob>>,text:String,buffer_admitted:usize,roots:Vec<String>,retired_ids:Vec<String>,selected:Vec<String>,assets:Vec<String>,mutations:Vec<DrawingMutation>,effects:Vec<Effect>,interaction_writes:Vec<semio_plugin::InteractionWrite>,interaction_targets:Vec<protocol::InteractionTarget>,fragment:Option<ClipboardFragment>,pending_asset:Option<(String,DrawingImageAsset)>,rejected_completion:Option<crate::completion::RejectedCompletion>,parent:Option<String>,addresses:metadata::Table<DrawingLayerAddress>,visited:metadata::Table<()>,removed:metadata::Table<()>,identities:metadata::Table<String>,asset_identities:metadata::Table<String>,cycle_active:metadata::Table<()>,cycle_done:metadata::Table<()>,cycle_stack:Vec<(DrawingLayerAddress,usize)>,pending_native:NativeText,rejected_native:Option<NativeText>,retired_native:NativeRetired,target:NativeText}
+ impl Workspace{
+     /// 📤️ A source whose publication is half done can neither be read nor retired until its staging hands over the last fields.
+     fn publishing_source(&self)->bool{self.source.as_ref().is_some_and(RetainedCloneSource::publication_pending)}
+ }
+-pub struct DrawingClipboardJob{owner:Option<Workspace>,retirement:RetainedCloneClose,outcomes:DrawingJobOutcomes,layer_clone:Option<Clone<DrawingLayerNode>>,asset_clone:Option<Clone<DrawingImageAsset>>,encoding:Option<NativeEncodeContinuation>,decoding:Option<NativeDecodeContinuation>,placement:PastePlacement,phase:u8,at:usize,closing:bool,complete:bool,locator:Option<DrawingLayerLocator>,footprint:Option<DrawingLayerCloneWorkAuthority>,source_root:Option<DrawingLayerAddress>,path:[usize;MAX_DEPTH],children:[usize;MAX_DEPTH],depth:usize,entered:bool,reference:usize,admitted_bytes:usize,normalize_other:usize,asset_append:usize,tree:Option<TreeCursor>,asset_search:usize,located_asset:Option<usize>,ordinal:usize,destination:[f64;6],inverse:[f64;6],offset:[f64;2],insertion:usize,scratch:[u8;MAX_ID_BYTES],material:[u8;MAX_ID_BYTES*2+64],mapped:[u8;76]}
++pub struct DrawingClipboardJob{has_compact:bool,owner:Option<Workspace>,retirement:RetainedCloneClose,outcomes:DrawingJobOutcomes,layer_clone:Option<Clone<DrawingLayerNode>>,asset_clone:Option<Clone<DrawingImageAsset>>,encoding:Option<NativeEncodeContinuation>,decoding:Option<NativeDecodeContinuation>,placement:PastePlacement,phase:u8,at:usize,closing:bool,complete:bool,locator:Option<DrawingLayerLocator>,footprint:Option<DrawingLayerCloneWorkAuthority>,source_root:Option<DrawingLayerAddress>,path:[usize;MAX_DEPTH],children:[usize;MAX_DEPTH],depth:usize,entered:bool,reference:usize,admitted_bytes:usize,normalize_other:usize,asset_append:usize,tree:Option<TreeCursor>,asset_search:usize,located_asset:Option<usize>,ordinal:usize,destination:[f64;6],inverse:[f64;6],offset:[f64;2],insertion:usize,scratch:[u8;MAX_ID_BYTES],material:[u8;MAX_ID_BYTES*2+64],mapped:[u8;76]}
+ fn fault(error:impl std::fmt::Display)->semio_framework::Fault{semio_framework::Fault::from(error.to_string())}
+ fn refused()->ValueError{ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"Invalid drawing clipboard input / Ungültige Zeichnungsdaten in der Zwischenablage")}
+ fn property<'a>(value:&'a mut DslValue,key:&str)->Option<&'a mut DslValue>{let DslValue::Object(entries)=value else{return None;};entries.iter_mut().find(|(name,_)|name==key).map(|(_,value)|value)}
+@@ -103,7 +104,7 @@
+ fn copy_identity(source:&str,admitted:&mut usize,cx:&mut StepContext<'_>)->Result<String,semio_framework::Fault>{if source.is_empty()||source.len()>MAX_ID_BYTES{return Err(fault(refused()));}let mut accepted=|_|!cx.is_cancelled();let mut control=NativeDecodeControl::new(MAX_NATIVE_BYTES.checked_sub(*admitted).ok_or_else(||fault(refused()))?,&mut accepted);let result=control.copy_text(source).map_err(fault);*admitted=(*admitted).checked_add(control.owned_bytes()).ok_or_else(||fault(refused()))?;result}
+ impl DrawingClipboardJob{
+     fn vacant()->Self{
+-        Self{owner:Some(Workspace{source:None,unsealed:None,sealing:Default::default(),input:None,input_captured:false,packet:None,encoder:None,parser:None,hydration:None,placement:None,text:String::new(),buffer_admitted:0,roots:Vec::new(),retired_ids:Vec::new(),selected:Vec::new(),assets:Vec::new(),mutations:Vec::new(),effects:Vec::new(),interaction_writes:Vec::new(),interaction_targets:Vec::new(),fragment:None,pending_asset:None,rejected_completion:None,parent:None,addresses:metadata::Table::new(),visited:metadata::Table::new(),removed:metadata::Table::new(),identities:metadata::Table::new(),asset_identities:metadata::Table::new(),cycle_active:metadata::Table::new(),cycle_done:metadata::Table::new(),cycle_stack:Vec::new(),pending_native:Default::default(),rejected_native:None,retired_native:Default::default(),target:Default::default()}),retirement:RetainedCloneClose::default(),outcomes:DrawingJobOutcomes::new(),layer_clone:None,asset_clone:None,encoding:None,decoding:None,placement:Default::default(),phase:0,at:0,closing:false,complete:false,locator:None,footprint:None,source_root:None,path:[0;MAX_DEPTH],children:[0;MAX_DEPTH],depth:0,entered:false,reference:0,admitted_bytes:0,normalize_other:0,asset_append:0,tree:None,asset_search:0,located_asset:None,ordinal:0,destination:[1.0,0.0,0.0,1.0,0.0,0.0],inverse:[1.0,0.0,0.0,1.0,0.0,0.0],offset:[0.0;2],insertion:0,scratch:[0;MAX_ID_BYTES],material:[0;MAX_ID_BYTES*2+64],mapped:[0;76]}
++        Self{has_compact:false,owner:Some(Workspace{roster:ArchiveExportOwner::empty(),roster_body:None,source:None,unsealed:None,sealing:Default::default(),input:None,input_captured:false,packet:None,encoder:None,parser:None,hydration:None,placement:None,text:String::new(),buffer_admitted:0,roots:Vec::new(),retired_ids:Vec::new(),selected:Vec::new(),assets:Vec::new(),mutations:Vec::new(),effects:Vec::new(),interaction_writes:Vec::new(),interaction_targets:Vec::new(),fragment:None,pending_asset:None,rejected_completion:None,parent:None,addresses:metadata::Table::new(),visited:metadata::Table::new(),removed:metadata::Table::new(),identities:metadata::Table::new(),asset_identities:metadata::Table::new(),cycle_active:metadata::Table::new(),cycle_done:metadata::Table::new(),cycle_stack:Vec::new(),pending_native:Default::default(),rejected_native:None,retired_native:Default::default(),target:Default::default()}),retirement:RetainedCloneClose::default(),outcomes:DrawingJobOutcomes::new(),layer_clone:None,asset_clone:None,encoding:None,decoding:None,placement:Default::default(),phase:0,at:0,closing:false,complete:false,locator:None,footprint:None,source_root:None,path:[0;MAX_DEPTH],children:[0;MAX_DEPTH],depth:0,entered:false,reference:0,admitted_bytes:0,normalize_other:0,asset_append:0,tree:None,asset_search:0,located_asset:None,ordinal:0,destination:[1.0,0.0,0.0,1.0,0.0,0.0],inverse:[1.0,0.0,0.0,1.0,0.0,0.0],offset:[0.0;2],insertion:0,scratch:[0;MAX_ID_BYTES],material:[0;MAX_ID_BYTES*2+64],mapped:[0;76]}
+     }
+     fn prepare(&mut self,request:&mut ArtifactReservedToolJobRequest<App>,cx:&mut StepContext<'_>)->Result<(),semio_framework::Fault>{
+         let workspace=self.owner.as_mut().ok_or_else(||fault("Clipboard owner is closing"))?;
+@@ -196,9 +197,34 @@
+             },
+             3=>{
+                 cx.set_stage("clipboard-asset-copy");
+-                if self.at==workspace.assets.len(){let packet=workspace.packet.take().unwrap();workspace.encoder=Some(semio_framework_pack_json::JsonWriteCursor::new(encode::ClipboardJsonSource{packet}));self.phase=4;return Ok(false);}
+-                let id=&workspace.assets[self.at];if self.located_asset.is_none(){let Some((key,_))=source_doc!(workspace).assets.entry_at(self.asset_search)else{return Err(fault("Copied image asset no longer exists / Kopierte Bildressource ist nicht mehr vorhanden"));};let index=self.asset_search;self.asset_search+=1;if key.len()==id.len()&&key==id.as_str(){self.located_asset=Some(index);}return Ok(false);}let located=self.located_asset.unwrap();source_doc!(workspace).assets.entry_at(located).ok_or_else(||fault(refused()))?;let asset_ref=workspace.source.as_ref().unwrap().borrow().project(2,move|snapshot|snapshot.assets.entry_at(located).expect("sealed clipboard asset remains addressable").1);let asset=asset_ref.get();if self.asset_clone.is_none(){self.admitted_bytes=self.admitted_bytes.checked_add(asset.samples.allocated_bytes()).and_then(|bytes|bytes.checked_add(size_of::<DrawingImageAsset>()+id.len())).filter(|bytes|*bytes<=COPY_NATIVE_BYTES).ok_or_else(||fault(refused()))?;}
++                if self.at==workspace.assets.len(){if self.has_compact{self.phase=41;}else{let packet=workspace.packet.take().unwrap();workspace.encoder=Some(semio_framework_pack_json::JsonWriteCursor::new(encode::ClipboardJsonSource{packet}));self.phase=4;}return Ok(false);}
++                let id=&workspace.assets[self.at];if self.located_asset.is_none(){let Some((key,_))=source_doc!(workspace).assets.entry_at(self.asset_search)else{return Err(fault("Copied image asset no longer exists / Kopierte Bildressource ist nicht mehr vorhanden"));};let index=self.asset_search;self.asset_search+=1;if key.len()==id.len()&&key==id.as_str(){self.located_asset=Some(index);}return Ok(false);}let located=self.located_asset.unwrap();source_doc!(workspace).assets.entry_at(located).ok_or_else(||fault(refused()))?;let asset_ref=workspace.source.as_ref().unwrap().borrow().project(2,move|snapshot|snapshot.assets.entry_at(located).expect("sealed clipboard asset remains addressable").1);let asset=asset_ref.get();if asset.blob.is_some(){self.has_compact=true;}if self.asset_clone.is_none(){self.admitted_bytes=self.admitted_bytes.checked_add(asset.samples.allocated_bytes()).and_then(|bytes|bytes.checked_add(size_of::<DrawingImageAsset>()+id.len())).filter(|bytes|*bytes<=COPY_NATIVE_BYTES).ok_or_else(||fault(refused()))?;}
+                 if workspace.pending_asset.is_none(){let copier=self.asset_clone.get_or_insert_with(Clone::new);if !copier.step(asset_ref,cx).map_err(fault)?{return Ok(false);}let key=copy_identity(id,&mut workspace.buffer_admitted,cx)?;let asset=copier.take().ok_or_else(||fault(refused()))?;workspace.pending_asset=Some((key,asset));}let mut accepted=|_|!cx.is_cancelled();let mut control=NativeDecodeControl::new(MAX_NATIVE_BYTES.checked_sub(workspace.buffer_admitted).ok_or_else(||fault(refused()))?,&mut accepted);let result=workspace.packet.as_mut().unwrap().assets.append_candidate_step(&mut workspace.pending_asset,&mut self.asset_append,&mut control);workspace.buffer_admitted=workspace.buffer_admitted.checked_add(control.owned_bytes()).ok_or_else(||fault(refused()))?;if !result.map_err(fault)?{return Ok(false);}self.asset_clone=None;self.asset_search=0;self.located_asset=None;self.at+=1;
++            },
++            41=>{
++                cx.set_stage("clipboard-raster-roster");
++                let frontier=ArchiveRootFrontier{operation:cx.operation().0,parent_generation:cx.generation().0,child_generation:0};
++                let packet=workspace.packet.as_ref().ok_or_else(||fault(refused()))?;
++                let ready=workspace.roster.advance(frontier,cx,|positions|{
++                    let Some((_,asset))=packet.assets.entry_at(positions[0]) else{return Ok(ArchiveRootObservation::Complete)};
++                    positions[0]+=1;
++                    match &asset.blob{
++                        None=>Ok(ArchiveRootObservation::Pending),
++                        Some(blob) if asset.valid_storage()=>{let checked=blob.checked().map_err(|_|ValueError::literal(ValueRefusalKind::InvalidValue,"invalid clipboard raster reference"))?;Ok(ArchiveRootObservation::Root(Root{digest:checked.blob.root,size:checked.blob.size,pages:checked.blob.pages}))},
++                        Some(_)=>Err(ValueError::literal(ValueRefusalKind::InvalidValue,"invalid clipboard raster reference")),
++                    }
++                }).map_err(|_|fault("clipboard roster original effect refused"))?;
++                if !ready{return Ok(false);}
++                let grant=cx.retained_grant();
++                let Some((result,work))=cx.with_original_source_effect(grant,|_,effect|{
++                    let bytes=2*size_of::<Option<Vec<u8>>>();let grant=effect.grant();
++                    if grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0||!effect.performed(1)?{return Ok(RetainedCloneProgress::default());}
++                    workspace.roster_body=Some(workspace.roster.take(frontier)?);
++                    Ok(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})
++                }).map_err(|_|fault("clipboard roster source refused"))? else{return Ok(false)};
++                cx.consume_work(work);let progress=match result{Ok(progress)=>progress,Err(error)=>{cx.consume_retained(error.retained_progress()).map_err(fault)?;return Err(fault(error));}};cx.consume_retained(progress).map_err(fault)?;
++                if workspace.roster_body.is_none(){return Ok(false);}
++                let packet=workspace.packet.take().unwrap();workspace.encoder=Some(semio_framework_pack_json::JsonWriteCursor::new(encode::ClipboardJsonSource{packet}));self.phase=4;
+             },
+             4=>{
+                 cx.set_stage("clipboard-encode");let grant=cx.retained_grant();let mut accepted=|_|!cx.is_cancelled();
+@@ -254,6 +280,21 @@
+                 cx.set_stage("clipboard-publication-admission");
+                 if request.tool_id!="paste"{initial_vec(&mut workspace.effects,1,&mut workspace.buffer_admitted,cx)?;workspace.fragment=Some(ClipboardFragment{schema:String::new(),media_type:media_type(),dsl_text:String::new(),pack_bytes:None,source_app:String::new(),label:String::new()});}
+                 if request.tool_id!="copy"{initial_vec(&mut workspace.interaction_writes,1,&mut workspace.buffer_admitted,cx)?;initial_vec(&mut workspace.interaction_targets,if request.tool_id=="paste"{workspace.selected.len()}else{0},&mut workspace.buffer_admitted,cx)?;}
++                self.phase=42;self.at=0;
++            },
++            42=>{
++                cx.set_stage("clipboard-roster-publication");
++                if workspace.roster_body.is_some(){
++                    let grant=cx.retained_grant();
++                    let Some((result,work))=cx.with_original_source_effect(grant,|_,effect|{
++                        let bytes=2*size_of::<Option<Vec<u8>>>();let grant=effect.grant();
++                        if grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0||!effect.performed(1)?{return Ok::<_,ValueError>(RetainedCloneProgress::default());}
++                        workspace.fragment.as_mut().expect("clipboard fragment is admitted").pack_bytes=workspace.roster_body.take();
++                        Ok(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})
++                    }).map_err(|_|fault("clipboard roster source refused"))? else{return Ok(false)};
++                    cx.consume_work(work);let progress=match result{Ok(progress)=>progress,Err(error)=>{cx.consume_retained(error.retained_progress()).map_err(fault)?;return Err(fault(error));}};cx.consume_retained(progress).map_err(fault)?;
++                    if workspace.roster_body.is_some(){return Ok(false);}
++                }
+                 self.phase=38;self.at=0;
+             },
+             38=>{
+@@ -426,7 +467,7 @@
+     fn turn(&mut self,request:&mut ArtifactReservedToolJobRequest<App>,cx:&mut StepContext<'_>)->DrawingJobTurn{
+         if self.outcomes.faulted(){return DrawingJobTurn::Fault;}
+         if self.closing||cx.is_cancelled(){return DrawingJobTurn::Cancelled;}if self.complete{return DrawingJobTurn::Complete;}
+-        while !cx.should_yield(){if cx.is_cancelled(){return DrawingJobTurn::Cancelled;}let effect_turn=matches!(self.phase,5|34);let fuel_before=cx.fuel_remaining();let result=self.advance(request,cx);if cx.fuel_remaining()==fuel_before{if effect_turn&&matches!(&result,Ok(false)){return DrawingJobTurn::Yield;}cx.consume_fuel(1);}match result{Ok(true)=>return self.publish(request,Ok(())),Ok(false)=>{},Err(error)=>return self.publish(request,Err(error))}}
++        while !cx.should_yield(){if cx.is_cancelled(){return DrawingJobTurn::Cancelled;}let effect_turn=matches!(self.phase,5|34|41|42);let fuel_before=cx.fuel_remaining();let result=self.advance(request,cx);if cx.fuel_remaining()==fuel_before{if effect_turn&&matches!(&result,Ok(false)){return DrawingJobTurn::Yield;}cx.consume_fuel(1);}match result{Ok(true)=>return self.publish(request,Ok(())),Ok(false)=>{},Err(error)=>return self.publish(request,Err(error))}}
+         DrawingJobTurn::Yield
+     }
+ }

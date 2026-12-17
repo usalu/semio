@@ -1,0 +1,92 @@
+
+#[test]
+fn pdf_write_paged_xref_records_match_document_and_work_bound() {
+ let law: Value = serde_json::from_str(include_str!("xref-records.json")).unwrap();
+ let count = law["vectorCount"].as_u64().unwrap() as usize;
+ let image = std::sync::Arc::new(semio_framework_pixels::RasterImage {
+  width: 1, height: 1, pixels: vec![255, 0, 0, 255],
+ });
+ let plan = || DocumentScenePlan {
+  nodes: (0..count).map(|index| DocumentSceneNode {
+   source_path: vec![index], locked_ancestors: 0, id: index.to_string(), groups: Vec::new(),
+   transform: [1.0, 0.0, 0.0, 1.0, (index % 2) as f64, 0.0],
+   opacity: law["opacity"].as_f64().unwrap(), blend_mode: "normal".into(), visible: true,
+   content: DocumentSceneContent::Image { asset: "red".into(), width: 1.0, height: 1.0 },
+  }).collect(),
+  assets: vec![RasterSceneAsset { id: "red".into(), image: image.clone() }],
+ };
+ let limits = PdfWriteLimits { max_output_bytes: 1 << 20, ..limits() };
+ let mut output = None;
+ for grant in law["grants"].as_array().unwrap() {
+  let grant = grant.as_u64().unwrap() as usize;
+  let mut job = PdfWriteJob::new(plan(), limits);
+  let mut xref_work = 0;
+  let bytes = if grant == 1 {
+   loop {
+    let before = job.progress();
+    let after = job.advance(1).unwrap();
+    if before.phase == "xref" { xref_work += after.work - before.work; }
+    if after.done { break job.result().unwrap().iter().flatten().copied().collect::<Vec<_>>(); }
+   }
+  } else {
+   finish(&mut job, grant)
+  };
+  let trailer = bytes.windows(b"startxref\n".len()).rposition(|value| value == b"startxref\n").unwrap();
+  let pointer = &bytes[trailer + b"startxref\n".len()..];
+  let parse = |value: &[u8]| std::str::from_utf8(value).unwrap().parse::<usize>().unwrap();
+  let start = parse(pointer.split(|&byte| byte == b'\n').next().unwrap());
+  let xref = &bytes[start..trailer];
+  assert!(xref.starts_with(b"xref\n0 "));
+  let header_end = 7 + xref[7..].iter().position(|&byte| byte == b'\n').unwrap();
+  let count = parse(&xref[7..header_end]);
+  let entries = &xref[header_end+1..][..count*20];
+  assert!(entries.len() > PAGE * 2);
+  assert_eq!(&entries[..20][10..], b" 65535 f \n");
+  let mut free = Vec::new();
+  for (id, row) in entries.chunks_exact(20).enumerate().skip(1) {
+   let offset = parse(&row[..10]);
+   match &row[10..] {
+    b" 00000 n \n" => assert!(bytes[offset..].starts_with(format!("{id} 0 obj\n").as_bytes())),
+    b" 00000 f \n" => free.push((id, offset)),
+    _ => panic!("invalid xref record"),
+   }
+  }
+  assert_eq!(parse(&entries[..10]), free.first().unwrap().0);
+  assert!(free.windows(2).all(|pair| pair[0].1 == pair[1].0));
+  assert_eq!(free.last().unwrap().1, 0);
+  if grant == 1 {
+   assert!(xref_work <= count as u64 + law["maximumOverheadSteps"].as_u64().unwrap(), "{xref_work} work for {count} records");
+  }
+  if let Some(expected) = output.as_ref() { assert_eq!(expected, &bytes); } else { output = Some(bytes); }
+  let (retired, pages) = job.into_retirement();
+  close(retired);
+  close(pages.unwrap());
+ }
+ let mut original = PdfWriteJob::new(plan(), limits);
+ let actual = finish_original(&mut original, &law);
+ let expected = output.unwrap();
+ assert_eq!(actual, expected);
+ assert_eq!(render(&[actual])[0], [255, 0, 0, 255, 255, 0, 0, 255]);
+ let (retired, pages) = original.into_retirement();
+ close(retired);
+ close(pages.unwrap());
+ assert_eq!(std::sync::Arc::strong_count(&image), 1);
+ close(semio_framework_pixels::retirement::RasterLease(image));
+}
+
+#[test]
+fn pdf_xref_split_denial_and_cancel_never_publish() {
+ let image=std::sync::Arc::new(semio_framework_pixels::RasterImage{width:1,height:1,pixels:vec![255,0,0,255]});
+ let nodes=(0..48).map(|index|DocumentSceneNode{source_path:vec![index],locked_ancestors:0,id:index.to_string(),groups:Vec::new(),transform:[1.0,0.0,0.0,1.0,0.0,0.0],opacity:1.0,blend_mode:"normal".into(),visible:true,content:DocumentSceneContent::Image{asset:"red".into(),width:1.0,height:1.0}}).collect();
+ let mut job=PdfWriteJob::new(DocumentScenePlan{nodes,assets:vec![RasterSceneAsset{id:"red".into(),image:image.clone()}]},PdfWriteLimits{max_output_bytes:1<<20,..limits()});
+ let stock=RetainedCloneGrant{maximum_items:1<<17,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<24,maximum_release_bytes:1<<24,maximum_depth:256};
+ let mut caller=OriginalJobFixtureCaller::admit(OperationId(31),Generation(1),stock,||Some(0),u64::MAX,1<<24);
+ let mut reached=false;
+ for _ in 0..100000 {
+  caller.bare_turn(stock,|cx|cx.with_original_work_loan(1,u64::MAX,|cx|{job.advance_original(cx).unwrap();Ok(())})).unwrap();
+  if job.phase==51 && job.xref_record_at>0 {reached=true;break;}
+ }
+ assert!(reached);let before=(job.object,job.xref_record_at,job.owners.output.length,job.work);
+ caller.bare_turn(RetainedCloneGrant{maximum_copy_bytes:0,..stock},|cx|{let progress=cx.retained_progress();let result=job.advance_original(cx).unwrap();assert_eq!((job.object,job.xref_record_at,job.owners.output.length,job.work),before);assert_eq!(cx.retained_progress(),progress);assert!(!result.done);Ok(())}).unwrap();
+ job.cancel();assert!(job.result().is_err());let(retired,output)=job.into_retirement();assert!(output.is_none());close(retired);caller.retire_exact();assert_eq!(std::sync::Arc::strong_count(&image),1);close(semio_framework_pixels::retirement::RasterLease(image));
+}

@@ -1,0 +1,124 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Proposed finite Go suite planning transport",
+  "definitions": {
+    "Digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "Coordinate": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[^\\x00-\\x1f\\x7f\\\\:]+$"
+    },
+    "Nonce": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "Binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request",
+        "task",
+        "module",
+        "sourceDigest",
+        "layoutDigest"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/definitions/Nonce"
+        },
+        "task": {
+          "const": "@semio-tech/repo-launcher-go:test"
+        },
+        "module": {
+          "const": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📦️packages/🐹️go"
+        },
+        "sourceDigest": {
+          "$ref": "#/definitions/Digest"
+        },
+        "layoutDigest": {
+          "$ref": "#/definitions/Digest"
+        }
+      }
+    },
+    "Package": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(\\.|\\./[^\\x00-\\x1f\\x7f\\\\:]+)$"
+    },
+    "OverlayRow": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "$ref": "#/definitions/Coordinate"
+      }
+    },
+    "Overlay": {
+      "type": "array",
+      "maxItems": 65536,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/definitions/OverlayRow"
+      }
+    },
+    "Request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "operation",
+        "binding"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "operation": {
+          "const": "go-suite"
+        },
+        "binding": {
+          "$ref": "#/definitions/Binding"
+        }
+      }
+    },
+    "Reply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "binding",
+        "packages",
+        "sourceReplacements",
+        "testReplacements"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "binding": {
+          "$ref": "#/definitions/Binding"
+        },
+        "packages": {
+          "type": "array",
+          "maxItems": 65536,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/Package"
+          }
+        },
+        "sourceReplacements": {
+          "$ref": "#/definitions/Overlay"
+        },
+        "testReplacements": {
+          "$ref": "#/definitions/Overlay"
+        }
+      }
+    }
+  },
+  "$ref": "#/definitions/Request"
+}

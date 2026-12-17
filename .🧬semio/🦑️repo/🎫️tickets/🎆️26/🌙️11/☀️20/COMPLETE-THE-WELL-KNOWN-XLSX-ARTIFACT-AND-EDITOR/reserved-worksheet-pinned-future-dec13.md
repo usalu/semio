@@ -1,0 +1,13 @@
+# Reserved Worksheet Pinned Future
+
+The staged worksheet-read code now shares one pinned future and paid allocation path across the original worksheet command and reserved paste. A sealed source contract permits the command's owned Store read and the reserved strong snapshot alias. Both feed the existing stable revision walker. The reserved allocation and publication verify the guarded original read, lease, job, generation, revision and owner. A short grant leaves the cursor, alias and control in their incoming slots. A repeated publication validates the same authority before reporting its existing success. The command keeps its original allocation and publication signatures.
+
+The exact future birth and reserved source compiled with modeled Store, scheduler and cursor boundaries. Run `20261213T030345036Z-5642-cw8yen` passed six tests. They cover both source types, an unfunded allocation, rejection of a different lease before and after publication, exact allocation layout, and handback of the identical cursor and control. The digest manifest is in `🗑️generated/rev-future/manifest.json`. The stage includes the preceding revision Work-accounting fix. The reserved polling driver still needs to validate the original view on every active poll, and the session must hand back the owners through its paid retirement sequence. Mounted execution of this stage is pending.
+
+The insertion path has a separate staged shared future with the same authority requirement. [Insertion future](insertion-generic-future-dec13.md)
+
+## Mounted Store result
+
+Run `20261212T220304839Z-25191-fnrjkz` passed the full registered macOS Base `mounted_store` target on the BCF overlay. Cargo captured `test --locked --manifest-path <BCF Base Cargo.toml> --test mounted_store` with no test filter and exit zero. The test binary reported 26 passed and zero failed in 65.50 seconds. The dense registered array cancellation case took over 60 seconds. That duration is for the whole test and needs breakdown before attributing it to cancellation latency.
+
+The capture recorded 837 observed units and the receipt SHA-256 `77c09637ae565d3237de14d13a6a064e6db5c706110b614557aa99c149e710dd`. Evidence is in `🗑️generated/mounted-clipboard-history-closure/full-mounted-capture.json` and its adjacent receipt. The suite exercised original Store read custody and retirement, mounted formula paste, error and cancellation paths, save and reopen, shared and array edits, and history. This verifies the actual BCF cut. The newly staged reserved paste and metering changes are outside that cut. Bilingual full-shell coverage, Linux and Windows, and current-cut scale validation remain open.

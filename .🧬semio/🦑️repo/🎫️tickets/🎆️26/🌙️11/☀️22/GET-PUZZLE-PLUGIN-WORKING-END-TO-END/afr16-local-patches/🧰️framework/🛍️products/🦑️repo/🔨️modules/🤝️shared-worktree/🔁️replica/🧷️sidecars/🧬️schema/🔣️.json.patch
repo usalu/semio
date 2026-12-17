@@ -1,0 +1,58 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧬️schema/🔣️.json
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧬️schema/🔣️.json
+@@ -93,45 +93,6 @@
+       },
+       "description": "EN: the times of the adoption protocol (a record counts as alive for 15 s, a lease lives 2 h), the bound of a child log and the heartbeat rule (a running child that wrote none of its declared heartbeats for staleMilliseconds, checked every heartbeatCheckMilliseconds, is ended and restarted with the usual back-off). DE: Die Zeiten des Übernahmeprotokolls, die Grenze eines Kindlogs und die Herzschlagregel."
+     },
+-    "Retirement": {
+-      "const": {
+-        "values": ["none", "record", "held"],
+-        "starts": {
+-          "stop": [],
+-          "run": ["record", "held"],
+-          "execute-only": ["record"]
+-        },
+-        "texts": {
+-          "none": {
+-            "en": "Not retired: every wanted child runs.",
+-            "de": "Nicht stillgelegt: jedes gewünschte Kind läuft."
+-          },
+-          "record": {
+-            "en": "Retired by record (retired.json) while the checkout still follows the fleet: children that run and children that execute only start.",
+-            "de": "Per Eintrag stillgelegt (retired.json), während der Arbeitsbaum der Flotte weiter folgt: laufende und ausführende Kinder starten."
+-          },
+-          "held": {
+-            "en": "Sync is switched off or the retirement is not read yet, so the checkout may be stale: only children that run start.",
+-            "de": "Die Synchronisation ist abgeschaltet oder die Stilllegung noch nicht gelesen, der Arbeitsbaum kann also veraltet sein: nur laufende Kinder starten."
+-          }
+-        },
+-        "modes": {
+-          "stop": {
+-            "en": "Waits with the replica while the origin is retired.",
+-            "de": "Wartet mit dem Replikat, solange der Ursprung stillgelegt ist."
+-          },
+-          "run": {
+-            "en": "Runs while the origin is retired; writes nothing to the tree.",
+-            "de": "Läuft, solange der Ursprung stillgelegt ist; schreibt nichts in den Baum."
+-          },
+-          "execute-only": {
+-            "en": "Runs offloaded jobs against the replicated checkout while the origin is retired; the puts of a retired origin are refused by every receiver.",
+-            "de": "Führt ausgelagerte Aufträge gegen den replizierten Arbeitsbaum aus, solange der Ursprung stillgelegt ist; die Puts eines stillgelegten Ursprungs lehnt jeder Empfänger ab."
+-          }
+-        }
+-      },
+-      "description": "EN: Which retirement lets a child of which `onRetired` mode start (a child starts when nothing is retired in every mode): `none` (no retirement), `record` (retired.json in force and the checkout follows), `held` (sync off or the retirement not yet read). DE: Welche Stilllegung ein Kind welchen Modus `onRetired` starten lässt (ohne Stilllegung starten alle Modi): `none`, `record` (retired.json gilt, der Arbeitsbaum folgt), `held` (Synchronisation aus oder Stilllegung noch nicht gelesen)."
+-    },
+     "Case": {
+       "type": "object",
+       "required": [
+@@ -150,8 +111,7 @@
+                 "claim",
+                 "gate",
+                 "stalled",
+-                "tail",
+-                "starts"
++                "tail"
+               ]
+             }
+           }

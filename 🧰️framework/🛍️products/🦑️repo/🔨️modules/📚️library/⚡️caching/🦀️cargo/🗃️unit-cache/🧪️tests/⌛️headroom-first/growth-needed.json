@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"name":"growth","wait":true,"growthNeeded":true,"valid":true,"outcome":"growth"},
+    {"name":"ready","wait":false,"valid":true,"outcome":"admit"},
+    {"name":"contention","wait":true,"valid":true,"outcome":"timeout"},
+    {"name":"false-marker","wait":true,"growthNeeded":false,"valid":false,"outcome":"none"}
+  ]
+}

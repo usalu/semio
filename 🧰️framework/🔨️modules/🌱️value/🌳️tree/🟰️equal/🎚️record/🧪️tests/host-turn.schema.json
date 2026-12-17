@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","required":["value","birthActions","equal"],"additionalProperties":false,"properties":{"value":{"type":"integer","minimum":0},"birthActions":{"type":"integer","const":3},"equal":{"type":"boolean"}}}

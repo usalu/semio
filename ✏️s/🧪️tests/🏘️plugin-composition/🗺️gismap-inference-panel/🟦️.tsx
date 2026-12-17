@@ -44,11 +44,24 @@ describe("GIS inference presentation", () => {
       "40.71–40.73",
     ]);
     expect(container.querySelector("[data-semio-inference-overlay]")?.getAttribute("aria-label")).toBe("Vorgeschlagene Grenzen auf der Karte");
-    expect(container.querySelector("[data-semio-inference-overlay] path")?.getAttribute("d")).toBe("M 0 100 L 100 100 L 100 0 L 0 0 L 0 100 Z");
+    const path = container.querySelector("[data-semio-inference-overlay] path")?.getAttribute("d");
+    expect(path).toBeTruthy();
+    const coordinates = path!.match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/giu)!.map(Number);
+    [0, 100, 100, 100, 100, 0, 0, 0, 0, 100].forEach((value, index) => expect(coordinates[index]).toBeCloseTo(value, 8));
     fireEvent.click(screen.getByRole("button", { name: "Vorschlag ablehnen" }));
     expect(onAction).toHaveBeenCalledWith({ kind: "cancel" });
     fireEvent.click(screen.getByRole("button", { name: "Vorschlag freigeben" }));
     expect(onAction).toHaveBeenCalledWith({ kind: "approve" });
+  });
+
+  it("renders a point-sized proposal visibly", () => {
+    const point = [8, 47] as const;
+    const preview = { ...inferencePreview, ring: [point, point, point, point, point] as const };
+    const { container } = render(<InferencePortPanel status={{ ...offeredInferenceStatus(inferencePreview), preview }} locale="en" onAction={vi.fn()} />);
+    const circle = container.querySelector("[data-semio-inference-overlay] circle");
+    expect(circle?.getAttribute("cx")).toBe("50");
+    expect(circle?.getAttribute("cy")).toBe("50");
+    expect(container.querySelector("[data-semio-inference-overlay] path")).toBeNull();
   });
 
   it("lets a map document request inference and keeps cancel on the in-flight job", () => {

@@ -1,0 +1,321 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
+@@ -7256,6 +7256,120 @@
+       "example": 0.1,
+       "scope": "C98-63",
+       "confidence": "high"
++    },
++    {
++      "key": "pipe_harmonic_strain_basis",
++      "kind": "choice",
++      "en": "Compatible zero-mean strain model",
++      "de": "Kompatibles mittelwertfreies Dehnungsmodell",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "harmonic",
++          "en": "Common wavelength and single-plane bending documented",
++          "de": "Gemeinsame Wellenlänge und einachsige Biegung dokumentiert"
++        },
++        {
++          "value": "outside",
++          "en": "Other project response model applies",
++          "de": "Anderes projektbezogenes Beanspruchungsmodell anwendbar"
++        }
++      ],
++      "example": "harmonic",
++      "scope": "C98-64",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_harmonic_strain_reference",
++      "kind": "text",
++      "en": "Segment and compatible strain analysis reference",
++      "de": "Abschnitt und Quelle der kompatiblen Dehnungsanalyse",
++      "example": "Segment S-12, wave report W-8",
++      "scope": "C98-64",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_harmonic_strain_radius",
++      "kind": "number",
++      "en": "Pipe radius for the strain limit",
++      "de": "Rohrradius für die Dehnungsgrenze",
++      "unitId": "Metre",
++      "example": 0.2,
++      "scope": "C98-64",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_harmonic_strain_thickness",
++      "kind": "number",
++      "en": "Pipe wall thickness",
++      "de": "Rohrwanddicke",
++      "unitId": "Metre",
++      "example": 0.005,
++      "scope": "C98-64",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_harmonic_strain_axial",
++      "kind": "number",
++      "en": "Peak axial strain amplitude",
++      "de": "Maximale Axialdehnungsamplitude",
++      "unitId": "One",
++      "example": 0.0006,
++      "scope": "C98-64",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_harmonic_strain_bending",
++      "kind": "number",
++      "en": "Peak bending strain amplitude at the outer fibre",
++      "de": "Maximale Biegedehnungsamplitude an der Randfaser",
++      "unitId": "One",
++      "example": 0.0008,
++      "scope": "C98-64",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_harmonic_strain_phase",
++      "kind": "number",
++      "en": "Strain phase difference at one outer fibre",
++      "de": "Phasendifferenz der Dehnungen an einer Randfaser",
++      "unitId": "Degree",
++      "example": 90,
++      "scope": "C98-64",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_harmonic_strain_elastic_limit",
++      "kind": "number",
++      "en": "Documented elastic range of combined strain",
++      "de": "Dokumentierte elastische Grenze der kombinierten Dehnung",
++      "unitId": "One",
++      "example": 0.002,
++      "scope": "C98-64",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_harmonic_strain_global",
++      "kind": "number",
++      "en": "Global buckling utilisation for the same design action",
++      "de": "Ausnutzungsgrad für globales Knicken bei derselben Bemessungssituation",
++      "unitId": "One",
++      "example": 0.8,
++      "scope": "C98-64",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_harmonic_strain_global_source",
++      "kind": "text",
++      "en": "Global buckling analysis reference",
++      "de": "Quelle der Berechnung für globales Knicken",
++      "example": "Segment S-12, stability check G-2",
++      "scope": "C98-64",
++      "confidence": "high"
+     }
+   ]
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
+@@ -506,4 +506,14 @@
+     InputSpec::number("pipe_transverse_transfer_fibre_distance", "Distance from the neutral axis to the assessed pipe fibre", "Abstand der bewerteten Rohrfaser von der neutralen Achse", UnitId::Metre).example(0.15).scope("C98-63"),
+     InputSpec::number("pipe_transverse_transfer_strain_limit", "Project elastic bending strain limit", "Projektbezogene elastische Biegedehnungsgrenze", UnitId::One).example(0.002).scope("C98-63"),
+     InputSpec::number("pipe_transverse_transfer_slip_limit", "Project elastic soil slip limit", "Projektbezogene elastische Bodenverschiebungsgrenze", UnitId::Metre).example(0.1).scope("C98-63"),
++    InputSpec::choice("pipe_harmonic_strain_basis", "Compatible zero-mean strain model", "Kompatibles mittelwertfreies Dehnungsmodell", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("harmonic", "Common wavelength and single-plane bending documented", "Gemeinsame Wellenlänge und einachsige Biegung dokumentiert"), InputChoice::new("outside", "Other project response model applies", "Anderes projektbezogenes Beanspruchungsmodell anwendbar")]).example_text("harmonic").scope("C98-64"),
++    InputSpec::text("pipe_harmonic_strain_reference", "Segment and compatible strain analysis reference", "Abschnitt und Quelle der kompatiblen Dehnungsanalyse").example_text("Segment S-12, wave report W-8").scope("C98-64"),
++    InputSpec::number("pipe_harmonic_strain_radius", "Pipe radius for the strain limit", "Rohrradius für die Dehnungsgrenze", UnitId::Metre).example(0.2).scope("C98-64"),
++    InputSpec::number("pipe_harmonic_strain_thickness", "Pipe wall thickness", "Rohrwanddicke", UnitId::Metre).example(0.005).scope("C98-64"),
++    InputSpec::number("pipe_harmonic_strain_axial", "Peak axial strain amplitude", "Maximale Axialdehnungsamplitude", UnitId::One).example(0.0006).scope("C98-64"),
++    InputSpec::number("pipe_harmonic_strain_bending", "Peak bending strain amplitude at the outer fibre", "Maximale Biegedehnungsamplitude an der Randfaser", UnitId::One).example(0.0008).scope("C98-64"),
++    InputSpec::number("pipe_harmonic_strain_phase", "Strain phase difference at one outer fibre", "Phasendifferenz der Dehnungen an einer Randfaser", UnitId::Degree).example(90.0).scope("C98-64"),
++    InputSpec::number("pipe_harmonic_strain_elastic_limit", "Documented elastic range of combined strain", "Dokumentierte elastische Grenze der kombinierten Dehnung", UnitId::One).example(0.002).scope("C98-64"),
++    InputSpec::number("pipe_harmonic_strain_global", "Global buckling utilisation for the same design action", "Ausnutzungsgrad für globales Knicken bei derselben Bemessungssituation", UnitId::One).example(0.8).scope("C98-64"),
++    InputSpec::text("pipe_harmonic_strain_global_source", "Global buckling analysis reference", "Quelle der Berechnung für globales Knicken").example_text("Segment S-12, stability check G-2").scope("C98-64"),
+ ];
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs
+@@ -88,6 +88,9 @@
+ 
+ #[path = "buried-pipe-transverse-wave-transfer.rs"]
+ pub mod buried_pipe_transverse_wave_transfer;
++
++#[path = "buried-pipe-combined-harmonic-strain.rs"]
++pub mod buried_pipe_combined_harmonic_strain;
+ 
+ use semio_s_artifact_norm_en1998_schema_formulas::tank_shell as tank_shell_buckling;
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
+@@ -88,6 +88,7 @@
+     Entry { id: "C98-61", part: "EN 1998-4:2006", clause: "5.2.2(1)P–(2)P and 6.2.2(1)P–(2)P", en: "Pipeline ultimate seismic action and rupture risk", de: "Erdbebeneinwirkung für den Grenzzustand der Tragfähigkeit und Bruchrisiko der Rohrleitung", inputs: &["pipe_ultimate_risk_scope", "pipe_ultimate_risk_reference", "pipe_ultimate_risk_rupture", "pipe_ultimate_risk_remoteness", "pipe_ultimate_risk_population", "pipe_ultimate_risk_environment", "pipe_ultimate_risk_environment_source", "pipe_ultimate_risk_environment_risk", "pipe_ultimate_risk_action"], eval: evaluators::pipe_ultimate_action_risk::evaluate },
+     Entry { id: "C98-62", part: "EN 1998-4:2006", clause: "6.4(1)P / Annex B.2(5)–(6)", en: "Buried pipeline axial response with soil springs", de: "Axiale Beanspruchung erdverlegter Rohrleitungen mit Bodenfedern", inputs: &["pipe_axial_transfer_basis", "pipe_axial_transfer_reference", "pipe_axial_transfer_amplitude", "pipe_axial_transfer_wavelength", "pipe_axial_transfer_rigidity", "pipe_axial_transfer_soil", "pipe_axial_transfer_strain_limit", "pipe_axial_transfer_slip_limit"], eval: evaluators::buried_pipe_axial_wave_transfer::evaluate },
+     Entry { id: "C98-63", part: "EN 1998-4:2006", clause: "6.4(1)P / Annex B.2(5)–(6)", en: "Buried pipeline transverse response with soil springs", de: "Querbeanspruchung erdverlegter Rohrleitungen mit Bodenfedern", inputs: &["pipe_transverse_transfer_basis", "pipe_transverse_transfer_reference", "pipe_transverse_transfer_amplitude", "pipe_transverse_transfer_wavelength", "pipe_transverse_transfer_modulus", "pipe_transverse_transfer_section_moment", "pipe_transverse_transfer_soil", "pipe_transverse_transfer_fibre_distance", "pipe_transverse_transfer_strain_limit", "pipe_transverse_transfer_slip_limit"], eval: evaluators::buried_pipe_transverse_wave_transfer::evaluate },
++    Entry { id: "C98-64", part: "EN 1998-4:2006", clause: "6.5.2(2)P", en: "Combined axial and bending strain in welded pipe", de: "Kombinierte Axial- und Biegedehnung im geschweißten Rohr", inputs: &["pipe_harmonic_strain_basis", "pipe_harmonic_strain_reference", "pipe_harmonic_strain_radius", "pipe_harmonic_strain_thickness", "pipe_harmonic_strain_axial", "pipe_harmonic_strain_bending", "pipe_harmonic_strain_phase", "pipe_harmonic_strain_elastic_limit", "pipe_harmonic_strain_global", "pipe_harmonic_strain_global_source"], eval: evaluators::buried_pipe_combined_harmonic_strain::evaluate },
+ ];
+ 
+ fn case_entry(e: &'static Entry) -> CaseEntry {
+@@ -187,6 +188,7 @@
+         if entry.id == "C98-61" { case.values = design_case::CaseValues::default().with_text("pipe_ultimate_risk_scope", "unconfirmed"); }
+         if entry.id == "C98-62" { case.values = design_case::CaseValues::default().with_text("pipe_axial_transfer_basis", "unconfirmed"); }
+         if entry.id == "C98-63" { case.values = design_case::CaseValues::default().with_text("pipe_transverse_transfer_basis", "unconfirmed"); }
++        if entry.id == "C98-64" { case.values = design_case::CaseValues::default().with_text("pipe_harmonic_strain_basis", "unconfirmed"); }
+         if entry.id == "C98-56" { case.values = design_case::CaseValues::default().with_text("cyclic_frp_basis", "unconfirmed"); }
+         if entry.id == "C98-42" { case.values = design_case::CaseValues::default().with_text("tank_plate_membrane_basis", "unconfirmed"); }
+         if entry.id == "C98-41" { case.values = design_case::CaseValues::default().with_text("tank_corner_anchorage", "unconfirmed"); }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
+@@ -1082,3 +1082,43 @@
+         }
+     }
+ }
++
++#[test]
++fn combined_harmonic_pipe_strain_checks_local_and_global_buckling() {
++    use evaluators::buried_pipe_combined_harmonic_strain::peak_strain;
++
++    let entry = design_case::entry::<En1998Cases>("C98-64").expect("combined harmonic pipe strain");
++    let empty = En1998Cases::new_document_case(&entry, "pipeline");
++    assert_eq!(evaluate_design_case(&empty, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/buried-pipe-combined-harmonic-strain.json")).unwrap();
++    for row in vectors {
++        let mut case = empty.clone();
++        for field in ["basis", "reference", "global_source"] {
++            case.values = case.values.with_text(&format!("pipe_harmonic_strain_{field}"), row[field].as_str().unwrap());
++        }
++        for field in ["radius", "thickness", "axial", "bending", "phase", "elastic_limit", "global"] {
++            if let Some(value) = row[field].as_f64() {
++                case.values = case.values.with_number(&format!("pipe_harmonic_strain_{field}"), value);
++            }
++        }
++        let expected = row["expected"].as_array().unwrap().iter().map(|value| match value.as_str().unwrap() {
++            "Pass" => CheckStatus::Pass,
++            "Fail" => CheckStatus::Fail,
++            "UnverifiedBasis" => CheckStatus::UnverifiedBasis,
++            "NotApplicable" => CheckStatus::NotApplicable,
++            _ => panic!("unexpected fixture state"),
++        }).collect::<Vec<_>>();
++        let results = evaluate_design_case(&case, AnnexChoice::En);
++        assert_eq!(results.iter().map(|result| result.status).collect::<Vec<_>>(), expected, "{row}");
++        if results.len() == 3 {
++            for (result, key) in results.iter().zip(["tension", "local-buckling", "global-buckling"]) {
++                assert_eq!(result.id, format!("en1998.c98-64.{key}.pipeline"), "{row}");
++            }
++            assert_eq!(results[2].evidence_only, results[2].status == CheckStatus::UnverifiedBasis, "{row}");
++        }
++        if let Some(peak) = row["peak"].as_f64() {
++            let [axial, bending, phase] = ["axial", "bending", "phase"].map(|field| row[field].as_f64().unwrap());
++            assert!((peak_strain(axial, bending, phase).unwrap() - peak).abs() <= 1e-14, "{row}");
++        }
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
+@@ -179,6 +179,7 @@
+     "ST-41",
+     "ST-42",
+     "ST-04",
++    "ST-43",
+     "ST-07",
+     "ST-06",
+     "ST-35",
+@@ -325,7 +326,8 @@
+   "ST-39",
+   "ST-40",
+   "ST-41",
+-  "ST-42"
++  "ST-42",
++  "ST-43"
+  ],
+  "items": [
+   {
+@@ -2042,6 +2044,19 @@
+     "en": "Use a documented quasi-static transverse spring idealization for a long uniform pipe to derive peak curvature, bending strain and relative soil slip within the project elastic ranges.",
+     "de": "Mit einem dokumentierten quasistatischen Querfedermodell für ein langes gleichförmiges Rohr maximale Krümmung, Biegedehnung und relative Bodenverschiebung innerhalb der projektbezogenen elastischen Bereiche bestimmen."
+    }
++  },
++  {
++   "id": "ST-43",
++   "clause": "EN 1998-4:2006 §6.5.2(2)P",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-64"
++   },
++   "description": {
++    "en": "Compare the combined zero-mean axial and bending strain in welded pipe using a documented common wavelength and phase. Check tensile strain, local buckling and documented global buckling for the same design action.",
++    "de": "Kombinierte mittelwertfreie Axial- und Biegedehnung im geschweißten Rohr bei dokumentierter gemeinsamer Wellenlänge und Phase vergleichen. Zugdehnung, lokales Knicken und dokumentiertes globales Knicken für dieselbe Bemessungssituation prüfen."
++   }
+   }
+  ]
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
+@@ -2,10 +2,10 @@
+ 
+ use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
+ 
+-/// 🧭️ Traceability of the EN 1998 target spec: 119 ids, each with its clause, entity and realisation.
++/// 🧭️ Traceability of the EN 1998 target spec: 120 ids, each with its clause, entity and realisation.
+ pub const TABLE: SpecTraceTable = SpecTraceTable { code: "en1998", standard: "EN 1998", spec: "📐️specs/en1997-en1998-target.md", spec_ids: SPEC_IDS, items: ITEMS };
+ 
+-const SPEC_IDS: &[&str] = &["SEI-01", "SEI-02", "SEI-03", "SEI-04", "SEI-05", "SEI-06", "SEI-10", "SEI-11", "SEI-20", "SEI-30", "SEI-35", "SEI-40", "SEI-41", "SEI-42", "SEI-43", "SEI-44", "SEI-45", "SEI-46", "SEI-47", "SEI-48", "SEI-49", "SEI-50", "SEI-51", "SEI-52", "SEI-53", "SEI-54", "GE-01", "GE-02", "GE-03", "GE-04", "GE-05", "GE-06", "GE-07", "GE-08", "GE-09", "GE-10", "GE-11", "GE-12", "BR-01", "BR-02", "BR-03", "BR-04", "BR-05", "BR-06", "BR-07", "BR-08", "BR-09", "BR-10", "BR-11", "BR-12", "BR-15", "BR-16", "AS-01", "AS-02", "AS-03", "AS-04", "AS-05", "AS-06", "AS-07", "AS-08", "AS-09", "AS-10", "AS-11", "AS-12", "AS-13", "AS-14", "AS-15", "ST-01", "ST-02", "ST-03", "ST-04", "ST-05", "ST-06", "ST-07", "ST-08", "ST-09", "ST-10", "ST-11", "TW-01", "TW-02", "TW-03", "TW-04", "TW-05", "ST-12", "AS-16", "AS-17", "AS-18", "AS-19", "AS-20", "ST-13", "ST-14", "ST-15", "ST-16", "ST-17", "ST-18", "ST-19", "ST-20", "ST-21", "ST-22", "ST-23", "ST-24", "ST-25", "ST-26", "ST-27", "ST-28", "ST-29", "ST-30", "ST-31", "ST-32", "ST-33", "ST-34", "ST-35", "ST-36", "ST-37", "ST-38", "ST-39", "ST-40", "ST-41", "ST-42"];
++const SPEC_IDS: &[&str] = &["SEI-01", "SEI-02", "SEI-03", "SEI-04", "SEI-05", "SEI-06", "SEI-10", "SEI-11", "SEI-20", "SEI-30", "SEI-35", "SEI-40", "SEI-41", "SEI-42", "SEI-43", "SEI-44", "SEI-45", "SEI-46", "SEI-47", "SEI-48", "SEI-49", "SEI-50", "SEI-51", "SEI-52", "SEI-53", "SEI-54", "GE-01", "GE-02", "GE-03", "GE-04", "GE-05", "GE-06", "GE-07", "GE-08", "GE-09", "GE-10", "GE-11", "GE-12", "BR-01", "BR-02", "BR-03", "BR-04", "BR-05", "BR-06", "BR-07", "BR-08", "BR-09", "BR-10", "BR-11", "BR-12", "BR-15", "BR-16", "AS-01", "AS-02", "AS-03", "AS-04", "AS-05", "AS-06", "AS-07", "AS-08", "AS-09", "AS-10", "AS-11", "AS-12", "AS-13", "AS-14", "AS-15", "ST-01", "ST-02", "ST-03", "ST-04", "ST-05", "ST-06", "ST-07", "ST-08", "ST-09", "ST-10", "ST-11", "TW-01", "TW-02", "TW-03", "TW-04", "TW-05", "ST-12", "AS-16", "AS-17", "AS-18", "AS-19", "AS-20", "ST-13", "ST-14", "ST-15", "ST-16", "ST-17", "ST-18", "ST-19", "ST-20", "ST-21", "ST-22", "ST-23", "ST-24", "ST-25", "ST-26", "ST-27", "ST-28", "ST-29", "ST-30", "ST-31", "ST-32", "ST-33", "ST-34", "ST-35", "ST-36", "ST-37", "ST-38", "ST-39", "ST-40", "ST-41", "ST-42", "ST-43"];
+ 
+ const ITEMS: &[SpecTrace] = &[
+     SpecTrace::new("SEI-01", "3.1.2", "", Realisation::Check(&[".groundClass", ".profile.siteResponse"]), SpecText::new("Table 3.1 ground type A to E, S1 and S2 from the site's v_s,30, N_SPT, c_u, soft clay, liquefiable and alluvium inputs and from the layered soil profile (threshold rows unverified); S1 and S2 need a special study", "Tabelle 3.1 Baugrundklasse A bis E, S1 und S2 aus den Eingaben v_s,30, N_SPT, c_u, weicher Ton, verflüssigbar und Alluvium des Standorts sowie aus dem geschichteten Bodenprofil (Schwellenwertzeilen ungeprüft); S1 und S2 erfordern eine Sonderuntersuchung")),
+@@ -127,6 +127,7 @@
+     SpecTrace::new("ST-40", "EN 1998-4:2006 §6.2.2(1)P–(2)P and §5.2.2", "CaseRow", Realisation::DesignCase("C98-61"), SpecText::new("Document location, population exposure and rupture consequences in the ultimate seismic action basis, including environmental rupture impact in the acceptable-risk basis for sensitive areas.", "Lage, Bevölkerungsexposition und Bruchfolgen in der Grundlage der Erdbebeneinwirkung für den Grenzzustand der Tragfähigkeit dokumentieren. In umweltsensiblen Gebieten die Bruchauswirkungen in der Grundlage des vertretbaren Risikos berücksichtigen.")),
+     SpecTrace::new("ST-41", "EN 1998-4:2006 §6.4(1)P / Annex B.2(5)–(6)", "CaseRow", Realisation::DesignCase("C98-62"), SpecText::new("Use a documented quasi-static axial spring idealization for a long uniform pipe to derive peak axial strain and relative soil slip under a sinusoidal ground displacement, within the project elastic ranges.", "Mit einem dokumentierten quasistatischen Axialfedermodell für ein langes gleichförmiges Rohr maximale Axialdehnung und relative Bodenverschiebung unter sinusförmiger Bodenverschiebung innerhalb der projektbezogenen elastischen Bereiche bestimmen.")),
+     SpecTrace::new("ST-42", "EN 1998-4:2006 §6.4(1)P / Annex B.2(5)–(6)", "CaseRow", Realisation::DesignCase("C98-63"), SpecText::new("Use a documented quasi-static transverse spring idealization for a long uniform pipe to derive peak curvature, bending strain and relative soil slip within the project elastic ranges.", "Mit einem dokumentierten quasistatischen Querfedermodell für ein langes gleichförmiges Rohr maximale Krümmung, Biegedehnung und relative Bodenverschiebung innerhalb der projektbezogenen elastischen Bereiche bestimmen.")),
++    SpecTrace::new("ST-43", "EN 1998-4:2006 §6.5.2(2)P", "CaseRow", Realisation::DesignCase("C98-64"), SpecText::new("Compare the combined zero-mean axial and bending strain in welded pipe using a documented common wavelength and phase. Check tensile strain, local buckling and documented global buckling for the same design action.", "Kombinierte mittelwertfreie Axial- und Biegedehnung im geschweißten Rohr bei dokumentierter gemeinsamer Wellenlänge und Phase vergleichen. Zugdehnung, lokales Knicken und dokumentiertes globales Knicken für dieselbe Bemessungssituation prüfen.")),
+ ];
+ 
+ /// 📑️ Ordered overview sections and their associated trace rows.
+@@ -138,6 +139,6 @@
+     SpecTraceSection { id: "spec-trace-silos", designation: None, title: SpecText::new("Silos", "Silobauwerke"), rows: &[67, 75, 83] },
+     SpecTraceSection { id: "spec-trace-tank-systems", designation: None, title: SpecText::new("Tank systems", "Tankbauwerke"), rows: &[89, 91, 92, 93, 68, 97, 95, 96, 94] },
+     SpecTraceSection { id: "spec-trace-above-ground-pipelines", designation: None, title: SpecText::new("Above-ground pipelines", "Oberirdische Rohrleitungen"), rows: &[107, 105, 115, 100, 106, 104, 102, 99, 103, 98, 101] },
+-    SpecTraceSection { id: "spec-trace-buried-pipelines", designation: None, title: SpecText::new("Buried pipelines", "Erdverlegte Rohrleitungen"), rows: &[69, 114, 108, 112, 116, 110, 117, 118, 70, 73, 72, 111, 71, 113, 90, 109, 77, 74, 76] },
++    SpecTraceSection { id: "spec-trace-buried-pipelines", designation: None, title: SpecText::new("Buried pipelines", "Erdverlegte Rohrleitungen"), rows: &[69, 114, 108, 112, 116, 110, 117, 118, 70, 119, 73, 72, 111, 71, 113, 90, 109, 77, 74, 76] },
+     SpecTraceSection { id: "spec-trace-towers", designation: None, title: SpecText::new("Towers, masts and chimneys", "Türme, Masten und Schornsteine"), rows: &[78, 79, 80, 81, 82] },
+ ];
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -114,7 +114,8 @@
+         assert_eq!(table.rows[5].id, "ST-34");
+         assert_eq!(table.rows[6].id, "ST-41");
+         assert_eq!(table.rows[7].id, "ST-42");
+-        for (row_id, case_id) in [("ST-38", "C98-60"), ("ST-32", "C98-53"), ("ST-36", "C98-58"), ("ST-40", "C98-61"), ("ST-34", "C98-55"), ("ST-41", "C98-62"), ("ST-42", "C98-63"), ("ST-35", "C98-57"), ("ST-37", "C98-59"), ("ST-33", "C98-54")] {
++        assert_eq!(table.rows[9].id, "ST-43");
++        for (row_id, case_id) in [("ST-38", "C98-60"), ("ST-32", "C98-53"), ("ST-36", "C98-58"), ("ST-40", "C98-61"), ("ST-34", "C98-55"), ("ST-41", "C98-62"), ("ST-42", "C98-63"), ("ST-43", "C98-64"), ("ST-35", "C98-57"), ("ST-37", "C98-59"), ("ST-33", "C98-54")] {
+             let row = table.rows.iter().find(|row| row.id == row_id).unwrap();
+             assert!(row.cells.iter().any(|cell| matches!(cell, CatalogueCell::DesignCase(id) if *id == case_id)));
+             assert!(semio_s_plugin_norm_app_surface::insert_case_edit::<semio_s_artifact_norm_en1998_inferences::case_catalogue::En1998Cases>(&[], case_id, 0).is_ok());
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts
+@@ -77,7 +77,7 @@
+     { row: "D-68", entry: "DINL-07" },
+   ],
+   en1993: [{ row: "V-505", entry: "C93-31" }, { row: "V-609b", entry: "C93-35" }, { row: "V-609c", entry: "C93-36" }],
+-  en1998: [{ row: "ST-11", entry: "C98-29" }, { row: "AS-18", entry: "C98-33" }, { row: "AS-20", entry: "C98-56" }, { row: "ST-15", entry: "C98-36" }, { row: "ST-16", entry: "C98-37" }, { row: "ST-17", entry: "C98-38" }, { row: "ST-21", entry: "C98-42" }, { row: "ST-19", entry: "C98-40" }, { row: "ST-20", entry: "C98-41" }, { row: "ST-18", entry: "C98-39" }, { row: "ST-22", entry: "C98-43" }, { row: "ST-23", entry: "C98-44" }, { row: "ST-24", entry: "C98-45" }, { row: "ST-25", entry: "C98-46" }, { row: "ST-26", entry: "C98-47" }, { row: "ST-27", entry: "C98-48" }, { row: "ST-28", entry: "C98-49" }, { row: "ST-29", entry: "C98-50" }, { row: "ST-30", entry: "C98-51" }, { row: "ST-31", entry: "C98-52" }, { row: "ST-32", entry: "C98-53" }, { row: "ST-33", entry: "C98-54" }, { row: "ST-34", entry: "C98-55" }, { row: "ST-35", entry: "C98-57" }, { row: "ST-36", entry: "C98-58" }, { row: "ST-37", entry: "C98-59" }, { row: "ST-38", entry: "C98-60" }, { row: "ST-40", entry: "C98-61" }, { row: "ST-41", entry: "C98-62" }, { row: "ST-42", entry: "C98-63" }],
++  en1998: [{ row: "ST-11", entry: "C98-29" }, { row: "AS-18", entry: "C98-33" }, { row: "AS-20", entry: "C98-56" }, { row: "ST-15", entry: "C98-36" }, { row: "ST-16", entry: "C98-37" }, { row: "ST-17", entry: "C98-38" }, { row: "ST-21", entry: "C98-42" }, { row: "ST-19", entry: "C98-40" }, { row: "ST-20", entry: "C98-41" }, { row: "ST-18", entry: "C98-39" }, { row: "ST-22", entry: "C98-43" }, { row: "ST-23", entry: "C98-44" }, { row: "ST-24", entry: "C98-45" }, { row: "ST-25", entry: "C98-46" }, { row: "ST-26", entry: "C98-47" }, { row: "ST-27", entry: "C98-48" }, { row: "ST-28", entry: "C98-49" }, { row: "ST-29", entry: "C98-50" }, { row: "ST-30", entry: "C98-51" }, { row: "ST-31", entry: "C98-52" }, { row: "ST-32", entry: "C98-53" }, { row: "ST-33", entry: "C98-54" }, { row: "ST-34", entry: "C98-55" }, { row: "ST-35", entry: "C98-57" }, { row: "ST-36", entry: "C98-58" }, { row: "ST-37", entry: "C98-59" }, { row: "ST-38", entry: "C98-60" }, { row: "ST-40", entry: "C98-61" }, { row: "ST-41", entry: "C98-62" }, { row: "ST-42", entry: "C98-63" }, { row: "ST-43", entry: "C98-64" }],
+ };
+ 
+ function inputSequence(page: Page): Promise<number> {
+@@ -1087,8 +1087,8 @@
+ 
+ test("the EN 1998 buried pipeline overview leads with site screening and groups the fault crossing measures", () => {
+   const section = overview.get("en1998")!.sections.find(section => section.id === "buried-pipelines")!;
+-  expect(section.specIds.slice(0, 9)).toEqual(["ST-03", "ST-38", "ST-32", "ST-36", "ST-40", "ST-34", "ST-41", "ST-42", "ST-04"]);
+-  expect(section.specIds.slice(11, 13)).toEqual(["ST-35", "ST-05"])
++  expect(section.specIds.slice(0, 10)).toEqual(["ST-03", "ST-38", "ST-32", "ST-36", "ST-40", "ST-34", "ST-41", "ST-42", "ST-04", "ST-43"]);
++  expect(section.specIds.slice(12, 14)).toEqual(["ST-35", "ST-05"])
+   const above = overview.get("en1998")!.sections.find(section => section.id === "above-ground-pipelines")!;
+   expect(above.specIds.slice(0, 3)).toEqual(["ST-31", "ST-29", "ST-39"]);
+   const ultimateActionRows = overview.get("en1998")!.items.filter(item => item.id === "ST-39" || item.id === "ST-40");

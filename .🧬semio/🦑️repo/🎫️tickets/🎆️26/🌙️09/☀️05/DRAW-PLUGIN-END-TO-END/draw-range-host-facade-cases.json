@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "commit",
+      "expected": "commit"
+    },
+    {
+      "id": "dispose",
+      "expected": "retire"
+    },
+    {
+      "id": "revision",
+      "expected": "retire"
+    },
+    {
+      "id": "owner",
+      "expected": "retire"
+    },
+    {
+      "id": "reject",
+      "expected": "retire"
+    },
+    {
+      "id": "foreign",
+      "expected": "retire"
+    },
+    {
+      "id": "commit_cancel",
+      "expected": "retire"
+    }
+  ]
+}

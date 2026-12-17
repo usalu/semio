@@ -1,0 +1,5 @@
+# Large Raster Preflight
+
+No deterministic startup failure was established for the initial mounted PNG/JPEG runs with short attempt names. The JPEG failure screenshot path is 175 plus the ASCII attempt length in JavaScript UTF-16 units, or 201 plus the attempt length in UTF-8 bytes. Keep attempts to at most 55 ASCII characters to satisfy the 256-byte path bound; the harness checks only UTF-16 length and therefore permits longer byte paths. For example, `dec11` produces 180 UTF-16 units and 206 UTF-8 bytes.
+
+The workspace resolves the required Ajv, Sharp, canvas, Playwright and BLAKE3 dependencies. The held browser fixture JSON and oracle exist. The planned PNG and JPEG values match the large-raster fixture and select the blank drawing. The 420-second section limit also includes fixture generation, portable archive and clipboard checks, SVG/PDF export, history, reopening and viewer rendering; it can time out but no deterministic failure follows from inspection. No browser or compiler was started.

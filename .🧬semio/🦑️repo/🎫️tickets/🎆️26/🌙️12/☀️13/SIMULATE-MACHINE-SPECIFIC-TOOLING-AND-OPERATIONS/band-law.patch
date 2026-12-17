@@ -1,0 +1,33 @@
+Index: /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔧️capability-recipes/🧩️law/🦀️.rs
+===================================================================
+--- /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔧️capability-recipes/🧩️law/🦀️.rs
++++ /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔧️capability-recipes/🧩️law/🦀️.rs
+@@ -86,10 +86,10 @@
+     for (catalog_id, machines) in &extensions {
+         for machine in machines {
+             for capability in &machine.capabilities {
+                 let name = format!("{catalog_id} | {} | {}", machine.id, capability.id);
+-                let [width, depth, height] = if matches!(capability.recipe, MeasureRecipe::ShearSheet { .. }) { [1.0, 0.6, 0.005] } else if matches!(capability.recipe, MeasureRecipe::AirBend { .. }) { [1.0, 0.6, 0.004] } else { stock_satisfying_rules(capability) };
+-                let material = match &capability.recipe { MeasureRecipe::WetCure { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete), MeasureRecipe::VibrateConcrete { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::FreshConcrete), MeasureRecipe::ShearSheet { .. } | MeasureRecipe::AirBend { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::MildSteel), _ => None };
++                let [width, depth, height] = if matches!(capability.recipe, MeasureRecipe::BandSawCurve { .. }) { [0.08, 0.08, 0.02] } else if matches!(capability.recipe, MeasureRecipe::ShearSheet { .. }) { [1.0, 0.6, 0.005] } else if matches!(capability.recipe, MeasureRecipe::AirBend { .. }) { [1.0, 0.6, 0.004] } else { stock_satisfying_rules(capability) };
++                let material = match &capability.recipe { MeasureRecipe::BandSawCurve { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Timber), MeasureRecipe::WetCure { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete), MeasureRecipe::VibrateConcrete { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::FreshConcrete), MeasureRecipe::ShearSheet { .. } | MeasureRecipe::AirBend { .. } => Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::MildSteel), _ => None };
+                 let stock = Stock { material, solid: WorkingSolid::Box { width, depth, height }, ..Stock::default() };
+                 let context = validation_context_for_stock(&stock).expect("box stock extent");
+                 let mut outcomes = parameter_range_outcomes(capability);
+                 outcomes.extend(evaluate_capability(capability, &context));
+@@ -97,9 +97,14 @@
+                     failures.push(format!("{name}: the chosen stock violates its own rules: {outcomes:?}"));
+                     continue;
+                 }
+                 let position = [0.0, 0.0, height / 2.0];
+-                let measure = if matches!(&capability.recipe, MeasureRecipe::RoutedPass { .. }) {
++                let measure = if matches!(&capability.recipe, MeasureRecipe::BandSawCurve { .. }) {
++                    let mut measure = measure_for_capability(capability, Some([0.04, 0.02, 0.01]));
++                    let ProcessMeasure::BandSawCurve { path, .. } = &mut measure else { unreachable!() };
++                    *path = [[0.0,0.0],[0.07071067811865475-0.08,0.07071067811865475-0.06],[-0.02,0.02]];
++                    measure
++                } else if matches!(&capability.recipe, MeasureRecipe::RoutedPass { .. }) {
+                     let path = [[-width / 8.0, 0.0], [width / 8.0, 0.0]];
+                     match routed_measure_for_capability(capability, &stock.id, &stock.solid, &stock.pose, &stock.id, position, &path) {
+                         Ok(measure) => measure,
+                         Err(reason) => {

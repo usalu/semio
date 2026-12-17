@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "name": "ready row removed ahead of a different task",
+      "selected": ["open_ready", "api"],
+      "rows": [["session", "api"], ["session", "worker"]],
+      "expected": ["session", "api"]
+    },
+    {
+      "name": "ready row removed when another filtered task is first",
+      "selected": ["open_ready", "worker"],
+      "rows": [["session", "api"], ["session", "worker"]],
+      "expected": ["session", "worker"]
+    },
+    {
+      "name": "the same ready action remains visible after a refresh",
+      "selected": ["open_ready", "api"],
+      "rows": [["session", "worker"], ["session", "api"], ["open_ready", "api"]],
+      "expected": ["open_ready", "api"]
+    },
+    {
+      "name": "selected session row remains preferred to its ready action",
+      "selected": ["session", "api"],
+      "rows": [["session", "worker"], ["session", "api"], ["open_ready", "api"]],
+      "expected": ["session", "api"]
+    },
+    {
+      "name": "the selected identity is outside the visible projection",
+      "selected": ["open_ready", "api"],
+      "rows": [["session", "worker"], ["open_ready", "worker"]],
+      "expected": null
+    }
+  ]
+}

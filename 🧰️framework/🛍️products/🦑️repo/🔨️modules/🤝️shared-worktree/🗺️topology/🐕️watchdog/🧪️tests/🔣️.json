@@ -1,0 +1,551 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "healthy ticks do nothing",
+   "limits": {
+    "failureThreshold": 3,
+    "windowSeconds": 60,
+    "graceSeconds": 60,
+    "bootGraceSeconds": 120,
+    "maxReboots": 2,
+    "rebootWindowSeconds": 1000
+   },
+   "reboots": [],
+   "steps": [
+    {
+     "at": 100000,
+     "uptime": 5000,
+     "failed": false,
+     "action": "none"
+    },
+    {
+     "at": 100030,
+     "uptime": 5030,
+     "failed": false,
+     "action": "none"
+    },
+    {
+     "at": 100060,
+     "uptime": 5060,
+     "failed": false,
+     "action": "none"
+    }
+   ]
+  },
+  {
+   "name": "a transient failure recovers and the next one starts a new episode",
+   "limits": {
+    "failureThreshold": 3,
+    "windowSeconds": 60,
+    "graceSeconds": 60,
+    "bootGraceSeconds": 120,
+    "maxReboots": 2,
+    "rebootWindowSeconds": 1000
+   },
+   "reboots": [],
+   "steps": [
+    {
+     "at": 100000,
+     "uptime": 5000,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100030,
+     "uptime": 5030,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100060,
+     "uptime": 5060,
+     "failed": false,
+     "action": "none"
+    },
+    {
+     "at": 100090,
+     "uptime": 5090,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100120,
+     "uptime": 5120,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100140,
+     "uptime": 5140,
+     "failed": true,
+     "action": "none"
+    }
+   ]
+  },
+  {
+   "name": "the failed ticks must span the window, not only reach the count",
+   "limits": {
+    "failureThreshold": 3,
+    "windowSeconds": 60,
+    "graceSeconds": 60,
+    "bootGraceSeconds": 120,
+    "maxReboots": 2,
+    "rebootWindowSeconds": 1000
+   },
+   "reboots": [],
+   "steps": [
+    {
+     "at": 100000,
+     "uptime": 5000,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100010,
+     "uptime": 5010,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100020,
+     "uptime": 5020,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100030,
+     "uptime": 5030,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100059,
+     "uptime": 5059,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100060,
+     "uptime": 5060,
+     "failed": true,
+     "action": "evidence"
+    }
+   ]
+  },
+  {
+   "name": "a wedge escalates: evidence, detach, grace, reboot, and the boot is not counted",
+   "limits": {
+    "failureThreshold": 3,
+    "windowSeconds": 60,
+    "graceSeconds": 60,
+    "bootGraceSeconds": 120,
+    "maxReboots": 2,
+    "rebootWindowSeconds": 1000
+   },
+   "reboots": [],
+   "steps": [
+    {
+     "at": 100000,
+     "uptime": 5000,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100030,
+     "uptime": 5030,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100060,
+     "uptime": 5060,
+     "failed": true,
+     "action": "evidence"
+    },
+    {
+     "at": 100090,
+     "uptime": 5090,
+     "failed": true,
+     "action": "detach"
+    },
+    {
+     "at": 100120,
+     "uptime": 5120,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100150,
+     "uptime": 5150,
+     "failed": true,
+     "action": "reboot"
+    },
+    {
+     "at": 100180,
+     "uptime": 20,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100210,
+     "uptime": 50,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100240,
+     "uptime": 80,
+     "failed": true,
+     "action": "none"
+    }
+   ]
+  },
+  {
+   "name": "recovery after the detach ends the episode and a new one starts from zero",
+   "limits": {
+    "failureThreshold": 3,
+    "windowSeconds": 60,
+    "graceSeconds": 60,
+    "bootGraceSeconds": 120,
+    "maxReboots": 2,
+    "rebootWindowSeconds": 1000
+   },
+   "reboots": [],
+   "steps": [
+    {
+     "at": 100000,
+     "uptime": 5000,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100030,
+     "uptime": 5030,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100060,
+     "uptime": 5060,
+     "failed": true,
+     "action": "evidence"
+    },
+    {
+     "at": 100090,
+     "uptime": 5090,
+     "failed": true,
+     "action": "detach"
+    },
+    {
+     "at": 100120,
+     "uptime": 5120,
+     "failed": false,
+     "action": "none"
+    },
+    {
+     "at": 100150,
+     "uptime": 5150,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100180,
+     "uptime": 5180,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100210,
+     "uptime": 5210,
+     "failed": true,
+     "action": "evidence"
+    }
+   ]
+  },
+  {
+   "name": "the reboot budget is spent: rate-limited once, then a reboot when the window frees a slot",
+   "limits": {
+    "failureThreshold": 2,
+    "windowSeconds": 30,
+    "graceSeconds": 60,
+    "bootGraceSeconds": 120,
+    "maxReboots": 2,
+    "rebootWindowSeconds": 1000
+   },
+   "reboots": [
+    100500,
+    100800
+   ],
+   "steps": [
+    {
+     "at": 101000,
+     "uptime": 5000,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 101030,
+     "uptime": 5030,
+     "failed": true,
+     "action": "evidence"
+    },
+    {
+     "at": 101060,
+     "uptime": 5060,
+     "failed": true,
+     "action": "detach"
+    },
+    {
+     "at": 101090,
+     "uptime": 5090,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 101120,
+     "uptime": 5120,
+     "failed": true,
+     "action": "rate-limited"
+    },
+    {
+     "at": 101150,
+     "uptime": 5150,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 101480,
+     "uptime": 5480,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 101500,
+     "uptime": 5500,
+     "failed": true,
+     "action": "reboot"
+    },
+    {
+     "at": 101530,
+     "uptime": 30,
+     "failed": true,
+     "action": "none"
+    }
+   ]
+  },
+  {
+   "name": "one reboot per window: the second episode ends in rate-limited",
+   "limits": {
+    "failureThreshold": 3,
+    "windowSeconds": 60,
+    "graceSeconds": 60,
+    "bootGraceSeconds": 120,
+    "maxReboots": 1,
+    "rebootWindowSeconds": 1000
+   },
+   "reboots": [],
+   "steps": [
+    {
+     "at": 100000,
+     "uptime": 5000,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100030,
+     "uptime": 5030,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100060,
+     "uptime": 5060,
+     "failed": true,
+     "action": "evidence"
+    },
+    {
+     "at": 100090,
+     "uptime": 5090,
+     "failed": true,
+     "action": "detach"
+    },
+    {
+     "at": 100150,
+     "uptime": 5150,
+     "failed": true,
+     "action": "reboot"
+    },
+    {
+     "at": 100200,
+     "uptime": 10,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100300,
+     "uptime": 160,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100330,
+     "uptime": 190,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100360,
+     "uptime": 220,
+     "failed": true,
+     "action": "evidence"
+    },
+    {
+     "at": 100390,
+     "uptime": 250,
+     "failed": true,
+     "action": "detach"
+    },
+    {
+     "at": 100450,
+     "uptime": 310,
+     "failed": true,
+     "action": "rate-limited"
+    },
+    {
+     "at": 100480,
+     "uptime": 340,
+     "failed": true,
+     "action": "none"
+    }
+   ]
+  },
+  {
+   "name": "the incident of 2026-12-13 with the real limits: ssh banner and home fail while the kernel runs, evidence after 300 s, detach, reboot after 510 s, the boot is not counted",
+   "limits": {},
+   "reboots": [],
+   "steps": [
+    {
+     "at": 100000,
+     "uptime": 50000,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100030,
+     "uptime": 50030,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100060,
+     "uptime": 50060,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100090,
+     "uptime": 50090,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100120,
+     "uptime": 50120,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100150,
+     "uptime": 50150,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100180,
+     "uptime": 50180,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100210,
+     "uptime": 50210,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100240,
+     "uptime": 50240,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100270,
+     "uptime": 50270,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100300,
+     "uptime": 50300,
+     "failed": true,
+     "action": "evidence"
+    },
+    {
+     "at": 100330,
+     "uptime": 50330,
+     "failed": true,
+     "action": "detach"
+    },
+    {
+     "at": 100360,
+     "uptime": 50360,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100390,
+     "uptime": 50390,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100420,
+     "uptime": 50420,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100450,
+     "uptime": 50450,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100480,
+     "uptime": 50480,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100510,
+     "uptime": 50510,
+     "failed": true,
+     "action": "reboot"
+    },
+    {
+     "at": 100570,
+     "uptime": 40,
+     "failed": true,
+     "action": "none"
+    },
+    {
+     "at": 100600,
+     "uptime": 70,
+     "failed": false,
+     "action": "none"
+    }
+   ]
+  }
+ ]
+}

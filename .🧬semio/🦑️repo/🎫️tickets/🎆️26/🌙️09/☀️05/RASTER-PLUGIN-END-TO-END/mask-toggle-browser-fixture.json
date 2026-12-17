@@ -1,0 +1,10 @@
+{
+  "imageSize": 32,
+  "selectionWidth": 7,
+  "selectionHeight": 5,
+  "alphaRange": [
+    1,
+    254
+  ],
+  "sliderFraction": 0.5
+}

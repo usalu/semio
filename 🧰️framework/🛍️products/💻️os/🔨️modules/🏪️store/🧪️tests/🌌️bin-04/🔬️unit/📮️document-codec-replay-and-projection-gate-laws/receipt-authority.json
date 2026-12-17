@@ -1,0 +1,11 @@
+{
+  "sessionByte": 7,
+  "counterByte": 9,
+  "cases": [
+    { "name": "current", "sessionByte": 7, "receiptSessionByte": 7, "counterByte": 9, "generation": 0, "accepted": true },
+    { "name": "other-session", "sessionByte": 8, "receiptSessionByte": 7, "counterByte": 9, "generation": 0, "accepted": false },
+    { "name": "other-receipt", "sessionByte": 7, "receiptSessionByte": 7, "counterByte": 8, "generation": 0, "accepted": false },
+    { "name": "edit", "sessionByte": 7, "receiptSessionByte": 7, "counterByte": 9, "generation": 1, "accepted": false },
+    { "name": "undo-aba", "sessionByte": 7, "receiptSessionByte": 7, "counterByte": 9, "generation": 2, "accepted": false }
+  ]
+}

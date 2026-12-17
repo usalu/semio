@@ -1,0 +1,7 @@
+# Compiler Observation Contract
+
+The installer encountered a complete stored observation containing `peakChargedBytes` and `pressured`, while the live learned-peaks schema had reverted to a closed older shape. The live TypeScript producer had also merged charged and resident peaks. Existing ledger rows and the authenticated `60f15c7c` snapshot demonstrate the separated current contract. No ledger was edited or deleted.
+
+The shared schema again permits separate nonnegative charged peaks and boolean pressure and contains the authored pressure thresholds. The TypeScript broker records resident and charged peaks separately and marks observed swap or disproportionate charged memory. Forecasts use complete non-pressured observations; older rows remain readable and stored but do not train forecasts. The Rust history reader validates the same schema and applies the same trust rule after preserving its existing refinement ordering. A neutral history case covers trusted, pressured and older records, and a JSON fixture checks acceptance and forecast selection against SQLite.
+
+The registered Bun direct run passed six observation and pressure tests (26 assertions), including the independent Python pressure oracle and SQLite observation oracle. A focused existing history and observation run passed four tests (49 assertions). Rust history fixture coverage was added but no Rust compiler or installer was started, so the Rust code remains uncompiled in this validation.

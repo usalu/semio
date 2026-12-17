@@ -1,0 +1,54 @@
+{
+  "formats": [
+    {
+      "bytes": "png",
+      "media": "image/png",
+      "expected": "Png"
+    },
+    {
+      "bytes": "png",
+      "media": "application/octet-stream",
+      "expected": "Png"
+    },
+    {
+      "bytes": "jpeg",
+      "media": "image/jpeg",
+      "expected": "Jpeg"
+    },
+    {
+      "bytes": "jpeg",
+      "media": "image/jpg",
+      "expected": "Jpeg"
+    },
+    {
+      "bytes": "jpeg",
+      "media": "application/octet-stream",
+      "expected": "Jpeg"
+    },
+    {
+      "bytes": "jpeg",
+      "media": "image/png",
+      "expected": null
+    },
+    {
+      "bytes": "png",
+      "media": "image/jpeg",
+      "expected": null
+    },
+    {
+      "bytes": "png",
+      "media": "image/gif",
+      "expected": null
+    },
+    {
+      "bytes": "truncated",
+      "media": "application/octet-stream",
+      "expected": null
+    },
+    {
+      "bytes": "empty",
+      "media": "application/octet-stream",
+      "expected": null
+    }
+  ]
+}

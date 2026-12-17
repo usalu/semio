@@ -1,0 +1,7 @@
+# DIN EN 16798 site-sampling owner wire
+
+`VentilationInspectionEvidence` carries independent optional `onSiteInspectedScope`, `onSiteMeasurementCount` and `onSiteSamplingReference`. Absent, authored empty text and zero are distinct. The schema bounds the count as unsigned 32-bit; snapshot Rust, TypeScript, GraphQL and Proto mirrors carry it. Existing inspection mutations preserve all sibling evidence, and nested `setField` routes address each field independently. Bilingual field metadata admits those routes and uses the blank-aware optional integer control with range 0–4294967295.
+
+SQLite stores the optional count as a nullable checked integer in the inspection row, and stores each optional text as an independently present keyed cell. Native borrowed admission, retained work accounting and reconstruction match this shape. Nine shared fixture before-images are retained in `din16798-site-sampling-fixture-preimages.json`.
+
+Independent JSON Schema/AJV, typed mutation wire and SQLite tests cover absent, empty, zero, explicit values and unsigned boundaries (`20261213T053238570Z-36939-rpjbrw`, 2 passed, 18 assertions). The full cohort passed 38 tests and 227 assertions (`20261213T053326554Z-37466-tudr5z`). Rustfmt parsed the native sources (`20261213T053213731Z-36698-v7ycbh`); native type-check and named mutation, metadata and SQLite laws were not run while the coordinated DIN build was active.

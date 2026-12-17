@@ -1,0 +1,103 @@
+{
+  "selected": [
+    0,
+    1,
+    9
+  ],
+  "authored": [
+    "-1.2E+2",
+    "3",
+    "0002"
+  ],
+  "cases": [
+    {
+      "id": "exact",
+      "patch": [
+        {
+          "column": 1,
+          "text": "3"
+        }
+      ],
+      "decisions": [
+        "keep",
+        "replace",
+        "keep"
+      ],
+      "accepted": true
+    },
+    {
+      "id": "wrong replacement",
+      "patch": [
+        {
+          "column": 1,
+          "text": "5"
+        }
+      ],
+      "decisions": [
+        "keep"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "unexpected change before selected",
+      "patch": [
+        {
+          "column": 0,
+          "text": "3"
+        }
+      ],
+      "decisions": [],
+      "accepted": false
+    },
+    {
+      "id": "missing intended change",
+      "patch": [
+        {
+          "column": 9,
+          "text": "3"
+        }
+      ],
+      "decisions": [
+        "keep"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "unexpected unchanged rewrite",
+      "patch": [
+        {
+          "column": 1,
+          "text": "3"
+        },
+        {
+          "column": 9,
+          "text": "0002"
+        }
+      ],
+      "decisions": [
+        "keep",
+        "replace"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "unmatched trailing leaf",
+      "patch": [
+        {
+          "column": 1,
+          "text": "3"
+        },
+        {
+          "column": 10,
+          "text": "2"
+        }
+      ],
+      "decisions": [
+        "keep",
+        "replace",
+        "keep"
+      ],
+      "accepted": false
+    }
+  ]
+}

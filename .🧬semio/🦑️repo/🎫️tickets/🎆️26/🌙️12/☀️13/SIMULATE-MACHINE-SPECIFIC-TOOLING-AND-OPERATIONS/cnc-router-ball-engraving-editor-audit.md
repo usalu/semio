@@ -1,0 +1,7 @@
+# Ball-Nose Engraving Editor Verification
+
+The full candidate composes 125 guarded paths over the prior machine sequence. The selected timber, exact timeline revision, installed capability, vacuum bed, cups and extraction feed the same certified placement function in the Workpiece preview and committed command. The grouped transient contract accepts the complete authored fixture and rejects a different measure kind, short datum or axis, nonboolean vacuum confirmation, and extra fields. The signed, downward axis and exact sphere path remain separate in the stored measure.
+
+The drawing shows the ball profile, the contact rim and spherical cap, the shank, vertical entry and withdrawal, bed and swept hardware. Four standalone machine drawing modules now compile under the existing Preview owner and are re-exported to Workpiece placement. This reduces the modes closure from 260,198 to 249,141 bytes. The Preview package remains below its limit at 207,816 bytes. The existing workshop contribution/acceptance target holds 245,654 bytes after panel-view laws moved intact to their separate 17,178-byte test target. Native and Wasm source census agree for these owners. The physical SQLite law passed 192 assertions.
+
+The guarded source checks and pinned Rust syntax checks are not a native type or mounted runtime result. The focused exact BRep, replay and App laws are staged and still require an actual native run. None of the engraving candidate has been mounted.

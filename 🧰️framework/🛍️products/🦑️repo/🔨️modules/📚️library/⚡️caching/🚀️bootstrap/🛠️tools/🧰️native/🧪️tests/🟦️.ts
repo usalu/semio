@@ -4,9 +4,9 @@ import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {delimiter, join} from "node:path";
+import {delimiter, dirname, join} from "node:path";
 import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import {NATIVE_TOOLCHAINS_V1, nativeToolSpecV1, pythonInterpreterBinaryV1, pythonInterpreterHomeV1, pythonInterpreterUrlV1, nativeToolBinaryDirectoryV1, nativeToolDirectoryV1, type NativeToolV1, type ToolchainHostV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
+import {NATIVE_TOOLCHAINS_V1, nativeToolSpecV1, pythonInterpreterBinaryV1, pythonInterpreterHomeV1, pythonInterpreterUrlV1, nativeToolBinaryDirectoryV1, nativeToolDirectoryV1, nativeToolIdentityV1, type NativeToolV1, type ToolchainHostV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
 import {pinnedCargoToolsEnvironmentV1, pinnedGoEnvironmentV1, pinnedUvEnvironmentV1, prepareInterpreterV1, provisionInterpretersV1, prepareNativeToolV1, preparedNativeToolV1, verifyExtractedTreeV1, withPinnedNativePathV1, type NativeToolPortV1} from "../🟦️.ts";
 
 setDefaultTimeout(120000);
@@ -259,6 +259,40 @@ describe.skipIf(python === null || windows)("the provisioning of a pinned archiv
     expect(existsSync(nativeToolDirectoryV1("cmake", host, root))).toBe(false);
   });
 
+  test("checks prepared executables over stream boundaries and refuses an aborted reuse", async () => {
+    const tools = fresh(), directory = nativeToolDirectoryV1("ninja", host, tools), executable = join(directory, "ninja");
+    const fixture = JSON.parse(readFileSync(new URL("../../../../../🏗️build/🧰️native-tools/🧪️tests/stream-digests.json", import.meta.url), "utf8")) as {byteModulo: number; vectors: {bytes: number; sha256: string}[]};
+    mkdirSync(directory, {recursive: true});
+    for (const {bytes, sha256} of fixture.vectors) {
+      const payload = Buffer.alloc(bytes);
+      for (let offset = 0; offset < bytes; offset++) payload[offset] = offset % fixture.byteModulo;
+      writeFileSync(executable, payload);
+      writeFileSync(join(directory, ".toolchain.json"), JSON.stringify({owner: "workspace:native-tools", identity: nativeToolIdentityV1("ninja", host), files: {ninja: sha256}}) + "\n");
+      expect(preparedNativeToolV1("ninja", host, tools, {SEMIO_LANGUAGE: "en"})).toBe(directory);
+    }
+    const stop = new AbortController();
+    const reason = new Error("cancelled before checking a prepared receipt");
+    stop.abort(reason);
+    await expect(prepareNativeToolV1("ninja", host, tools, portOf(new Map(), process.platform), stop.signal)).rejects.toBe(reason);
+  });
+
+
+  test("accepts a pinned receipt through the authored byte ceiling", () => {
+    const tools = fresh(), directory = nativeToolDirectoryV1("ninja", host, tools), executable = join(directory, "ninja"), path = join(directory, ".toolchain.json");
+    const fixture = JSON.parse(readFileSync(new URL("../../../../../🏗️build/🧰️native-tools/🧪️tests/receipt-read-limit.json", import.meta.url), "utf8")) as {overLimit: number; expected: string}[];
+    const contents = Buffer.from("pinned executable");
+    const receipt = JSON.stringify({owner: "workspace:native-tools", identity: nativeToolIdentityV1("ninja", host), files: {ninja: createHash("sha256").update(contents).digest("hex")}});
+    mkdirSync(directory, {recursive: true});
+    writeFileSync(executable, contents);
+    const prepared = () => preparedNativeToolV1("ninja", host, tools, {SEMIO_LANGUAGE: "en"});
+    for (const {overLimit, expected} of fixture) {
+      const bytes = NATIVE_TOOLCHAINS_V1.receiptMaximumBytes + overLimit;
+      writeFileSync(path, receipt + " ".repeat(bytes - Buffer.byteLength(receipt)));
+      if (expected === "accepted") expect(prepared()).toBe(directory);
+      else expect(prepared).toThrow(/differs from its receipt/u);
+    }
+  });
+
   test("detects a changed executable and a foreign receipt", async () => {
     const root = fresh(), served = new Map([[url("ninja"), pin("ninja", {})]]);
     const binaries = await prepareNativeToolV1("ninja", host, root, portOf(served, "linux"), AbortSignal.timeout(60000));
@@ -275,15 +309,31 @@ describe.skipIf(python === null || windows)("the provisioning of a pinned archiv
 });
 
 describe("the helpers", () => {
+  test("stops a queued tree verification before reading the remaining entries", async () => {
+    const root = fresh(), signal = new AbortController();
+    const fixture = JSON.parse(readFileSync(new URL("../../../../../🏗️build/🧰️native-tools/🧪️tests/tree-verification.json", import.meta.url), "utf8")) as {files: string[]; expectedEntries: number; cancel: boolean};
+    for (const relativePath of fixture.files) {
+      const file = join(root, relativePath);
+      mkdirSync(dirname(file), {recursive: true});
+      writeFileSync(file, "fixture");
+    }
+    expect(await verifyExtractedTreeV1(root, signal.signal)).toBe(fixture.expectedEntries);
+    const reason = new Error("cancel tree verification");
+    const verification = verifyExtractedTreeV1(root, signal.signal);
+    if (fixture.cancel) queueMicrotask(() => signal.abort(reason));
+    await expect(verification).rejects.toBe(reason);
+  });
+
   test("verify a tree: links inside pass, links outside fail, special files fail", async () => {
     const root = mkdtempSync(join(sandbox, "tree-"));
     mkdirSync(join(root, "a/b"), {recursive: true});
     writeFileSync(join(root, "a/file"), "x");
     if (!windows) {
+      const signal = new AbortController().signal;
       symlinkSync("../file", join(root, "a/b/inside"));
-      expect(await verifyExtractedTreeV1(root)).toBe(4);
+      expect(await verifyExtractedTreeV1(root, signal)).toBe(4);
       symlinkSync("../../../escape", join(root, "a/b/outside"));
-      await expect(verifyExtractedTreeV1(root)).rejects.toThrow(/leaves its tree/u);
+      await expect(verifyExtractedTreeV1(root, signal)).rejects.toThrow(/leaves its tree/u);
     }
   });
 

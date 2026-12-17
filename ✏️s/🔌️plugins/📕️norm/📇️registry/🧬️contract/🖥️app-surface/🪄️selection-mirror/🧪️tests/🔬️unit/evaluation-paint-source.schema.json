@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 4,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "committed",
+      "overlay",
+      "retained"
+    ],
+    "properties": {
+      "committed": {
+        "type": "boolean"
+      },
+      "overlay": {
+        "type": "boolean"
+      },
+      "retained": {
+        "type": "boolean"
+      }
+    }
+  }
+}

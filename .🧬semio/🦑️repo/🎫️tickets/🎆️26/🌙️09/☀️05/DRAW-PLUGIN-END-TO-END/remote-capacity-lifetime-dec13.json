@@ -1,0 +1,8 @@
+[
+  {"case":"two-independent-admissions","expected":"second-waits"},
+  {"case":"inherited-or-bypassed-grant","expected":"refused"},
+  {"case":"child-inherits-acquired-grant","expected":"same-grant"},
+  {"case":"reap-rejected","expected":"grant-remains"},
+  {"case":"reap-succeeds","expected":"grant-released"},
+  {"case":"cancel-before-admission","expected":"no-grant"}
+]

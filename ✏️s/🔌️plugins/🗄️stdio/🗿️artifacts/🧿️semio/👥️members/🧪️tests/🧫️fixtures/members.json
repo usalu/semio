@@ -1,0 +1,25 @@
+{
+  "kind": "s.stdio.semio",
+  "standard": "v1",
+  "schema": "stdio.semio",
+  "subsets": [
+    "animation",
+    "audio",
+    "brep",
+    "cad",
+    "document",
+    "drawing",
+    "flow",
+    "graph",
+    "image",
+    "kit",
+    "mesh",
+    "model",
+    "object",
+    "presentation",
+    "table",
+    "text",
+    "value",
+    "video"
+  ]
+}

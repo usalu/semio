@@ -1,0 +1,13 @@
+[
+  {
+    "name": "Cancellation after a physical copy stops consumption and removes its stage",
+    "entry": "input",
+    "content": "physical source\n",
+    "expected": {
+      "milestones": [
+        "copy-observed"
+      ],
+      "remaining": []
+    }
+  }
+]

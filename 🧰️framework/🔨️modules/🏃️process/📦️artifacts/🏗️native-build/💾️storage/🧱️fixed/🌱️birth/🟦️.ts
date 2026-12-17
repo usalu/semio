@@ -1,9 +1,10 @@
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
-import{lstatSync,mkdirSync,readdirSync,renameSync,statSync}from"node:fs";
-import{basename,dirname,join}from"node:path";
+import{lstatSync,mkdirSync,readdirSync,realpathSync,renameSync,statSync}from"node:fs";
+import{refuseNativeBuildV1}from"../../../📖️texts/🟦️.ts";
+import{basename,dirname,join,sep}from"node:path";
 
-/** 🌱️ Admits an interrupted creation envelope without deriving authority from its payload. */
-export function nativeFixedIncompleteBirthV1(entries:readonly string[],attached:boolean):boolean{const expected=schema.definitions.IncompleteBirthRetention.const.entries;return !attached&&entries.length===expected.length&&entries.every((name,index)=>name===expected[index]);}
+/** 🌱️ Admits an interrupted creation envelope without deriving authority from its payload; the declared sidecars (a recovery ledger an earlier boot left beside the root) never make an anchorless partition live. */
+export function nativeFixedIncompleteBirthV1(entries:readonly string[],attached:boolean):boolean{const{entries:expected,sidecars}=schema.definitions.IncompleteBirthRetention.const,rest=entries.filter(name=>!(sidecars as readonly string[]).includes(name));return !attached&&rest.length===expected.length&&rest.every((name,index)=>name===expected[index]);}
 
 
 /** 🫥️ Whether `path` holds nothing but directories and regular files. */
@@ -12,3 +13,41 @@ function nativeFixedPlainTreeV1(path:string):boolean{for(const name of readdirSy
 /** 🛟️ Content that writers left below the unmounted root of an unpublished birth (a cargo run writes below `m` while no image is mounted) moves whole into a sibling `<directory>-stranded-<ms>` quarantine and is never deleted, so the root is empty again and the birth can be retained; a mounted image, a link or a special entry below the root, a root on another device and an empty root change nothing. Returns the quarantine path or `undefined`.
  * @see ../🧪️tests/🌱️birth/🟦️.ts */
 export function quarantineNativeFixedStrayRootV1(directory:string,root:string,attached:boolean,stamp:number=Date.now()):string|undefined{if(attached)return undefined;let names:string[];try{const row=lstatSync(root);if(!row.isDirectory()||row.isSymbolicLink()||statSync(root).dev!==statSync(directory).dev)return undefined;names=readdirSync(root);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;}if(!names.length||!nativeFixedPlainTreeV1(root))return undefined;const quarantine=join(dirname(directory),`${basename(directory)}-stranded-${stamp}`);mkdirSync(quarantine);for(const name of names)renameSync(join(root,name),join(quarantine,name));return quarantine;}
+
+
+/** 🩺️ What one cache partition directory physically holds; the closed input of the verdict, so any language implements the same decision. */
+export type NativeFixedPartitionFactsV1=Readonly<{anchor:"absent"|"file"|"other";receipt:"absent"|"file"|"other";root:"absent"|"directory"|"other";rootDevice:"none"|"same"|"other";holdsRuntime:boolean;entries:readonly string[]}>;
+/** ⚖️ `open` hands the partition to the strict opener, `rebirth` treats it as unborn and retains it, `retain-mounted` retains it too although the root is another device's mount (the mount follows the rename and ends at the next restart), `refuse-mounted` stops because that mount lies in the partition that holds the runtime the installed launcher was seeded with. */
+export type NativeFixedPartitionVerdictV1="open"|"rebirth"|"retain-mounted"|"refuse-mounted";
+
+/** ⚖️ Decides whether a cache partition in any state is opened, reborn, retained with its foreign mount or refused; a partition whose anchor is not a regular file is unborn unless it is an empty shell or a bare root, because caches are rebuildable and no per-format knowledge is needed; an envelope with no anchor (a bare `m`, a recovery sidecar, an empty directory) is unborn and retained whole like any other, never left to the strict opener.
+ * @see ../🧪️tests/🩺️self-heal/🔣️.json */
+export function decideNativeFixedPartitionV1(facts:NativeFixedPartitionFactsV1):NativeFixedPartitionVerdictV1{
+ if(facts.rootDevice==="other")return facts.holdsRuntime?"refuse-mounted":"retain-mounted";
+ if(facts.anchor==="file")return"open";
+ return"rebirth";
+}
+
+/** 🧭️ The environment variable that relocates the runtime store of the launcher (the registry declares it as `cache.environment`); a seed installed with it set holds its runtime below that directory.
+ * @see ../../../../../../../../🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json */
+export const NATIVE_FIXED_RUNTIME_STORE_VARIABLE_V1="SEMIO_RUNTIME_CACHE";
+
+/** 🧭️ Whether the runtime that executes this code, or the runtime store the launcher was told to use, lies inside the partition `directory`: moving that partition away would remove the runtime an installed launcher without the user-cache fallback execs on the next start. */
+export function nativeFixedHoldsRuntimeV1(directory:string,environment:NodeJS.ProcessEnv=process.env,executable:string=process.execPath):boolean{
+ const real=(path:string|undefined)=>{if(!path)return undefined;try{return realpathSync(path);}catch{return undefined;}},home=real(directory);
+ return home!==undefined&&[executable,environment[NATIVE_FIXED_RUNTIME_STORE_VARIABLE_V1]].map(real).some(path=>path!==undefined&&(path===home||path.startsWith(home+sep)));
+}
+
+/** 🔎️ Reads the facts of one partition without following links; a missing member is `absent`. */
+export function observeNativeFixedPartitionFactsV1(directory:string,anchor:string,receipt:string,root:string):NativeFixedPartitionFactsV1{
+ const kind=(path:string)=>{const row=lstatSync(path,{throwIfNoEntry:false});return row===undefined?"absent":row.isSymbolicLink()?"other":row.isFile()?"file":row.isDirectory()?"directory":"other";},rootKind=kind(root),device=rootKind==="absent"?"none":lstatSync(root).dev===lstatSync(directory).dev?"same":"other",anchorKind=kind(anchor),receiptKind=kind(receipt);
+ return Object.freeze({anchor:anchorKind==="directory"?"other":anchorKind,receipt:receiptKind==="directory"?"other":receiptKind,root:rootKind==="file"?"other":rootKind,rootDevice:device,holdsRuntime:device==="other"&&nativeFixedHoldsRuntimeV1(directory),entries:Object.freeze(readdirSync(directory).sort())});
+}
+
+/** 🩺️ Reads the verdict of one cache partition directory that exists; a mount of another device inside the partition that holds the launcher runtime raises the bilingual refusal naming the path and the operator action; any other foreign mount is `retain-mounted`.
+ * @see ../🧪️tests/🩺️self-heal/🟦️.ts */
+export function nativeFixedPartitionVerdictV1(directory:string,anchor:string,receipt:string,root:string):Exclude<NativeFixedPartitionVerdictV1,"refuse-mounted">{
+ const verdict=decideNativeFixedPartitionV1(observeNativeFixedPartitionFactsV1(directory,anchor,receipt,root));
+ if(verdict==="refuse-mounted")throw refuseNativeBuildV1("failed","storage.cache-partition-holds-the-runtime-of-the-launcher-and-has-a-mount",{directory,root});
+ return verdict;
+}

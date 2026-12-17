@@ -128,6 +128,21 @@ function bulletsCoverArea(text: string, paths: string[], keywords: readonly stri
   return bulletsMentionPathTokens(text, paths);
 }
 
+/** 🗺️The staged areas the bullets must cover and how many significant paths each holds, in check order. */
+export function stagedAreaCounts(staged: string[]): [string, number][] {
+  const significant = staged.filter((p) => !isInsignificantStagedPath(p));
+  const matched = new Set<string>();
+  const counts: [string, number][] = [];
+  for (const area of STAGED_CHANGE_AREAS) {
+    const files = significant.filter((p) => area.match(p));
+    files.forEach((p) => matched.add(p));
+    if (files.length > 0) counts.push([area.id, files.length]);
+  }
+  const other = significant.filter((p) => !matched.has(p)).length;
+  if (other > 0) counts.push(["other staged paths", other]);
+  return counts;
+}
+
 /** 🧪️Returns staged area ids not reflected in bullets (empty = ok). */
 export function uncoveredStagedAreas(bullets: string[], staged: string[]): string[] {
   const significant = staged.filter((p) => !isInsignificantStagedPath(p));

@@ -14,6 +14,7 @@ const recorder=(script:{handle?:bigint;moveOk?:boolean;flushOk?:boolean;closeOk?
   flushFileBuffers:handle=>{calls.push(["FlushFileBuffers",handle]);return script.flushOk===false?0:1;},
   closeHandle:handle=>{calls.push(["CloseHandle",handle]);return script.closeOk===false?0:1;},
   setCaseInformation:(handle,status,information,bytes,informationClass)=>{calls.push(["NtSetInformationFile",handle,status.length,information.toString("hex"),bytes,informationClass]);return script.status??0;},
+  queryCaseInformation:()=>0,
   getDiskFreeSpaceEx:(path,available,total)=>{calls.push(["GetDiskFreeSpaceExW",path.toString("hex"),available.length,total.length]);available.writeBigUInt64LE(BigInt(script.free??0));total.writeBigUInt64LE(BigInt(script.total??0));return script.freeOk===false?0:1;},
   lastError:()=>script.error??0,
   close:()=>{}
@@ -117,7 +118,7 @@ test.skipIf(process.platform==="win32")("the real FFI binding is refused off Win
 });
 
 test("the Windows census substitute refuses a busy directory with the declared message and passes a free one",async()=>{
- const{requireNativeDirectoryUnusedV1}=await import("../../🟦️.ts"),seen:string[]=[],host={moveFile:()=>({ok:true,error:0}),flushDirectory:()=>({ok:true,error:0}),setCaseSensitive:()=>({opened:true,error:0,status:0}),availableBytes:()=>({ok:true,error:0,bytes:0,totalBytes:undefined}),openExclusive:(path:string)=>{seen.push(path);return path.endsWith("busy")?{ok:false,error:32}:path.endsWith("odd")?{ok:false,error:5}:{ok:true,error:0};}};
+ const{requireNativeDirectoryUnusedV1}=await import("../../🟦️.ts"),seen:string[]=[],host={moveFile:()=>({ok:true,error:0}),flushDirectory:()=>({ok:true,error:0}),setCaseSensitive:()=>({opened:true,error:0,status:0}),prepareCaseSensitiveVolume:()=>{},availableBytes:()=>({ok:true,error:0,bytes:0,totalBytes:undefined}),openExclusive:(path:string)=>{seen.push(path);return path.endsWith("busy")?{ok:false,error:32}:path.endsWith("odd")?{ok:false,error:5}:{ok:true,error:0};}};
  requireNativeDirectoryUnusedV1(["C:\\a","C:\\b"],host);expect(seen).toEqual(["C:\\a","C:\\b"]);
  expect(()=>requireNativeDirectoryUnusedV1(["C:\\a","C:\\busy","C:\\never"],host)).toThrow(protocol.refusals.windowsInUse);expect(seen).not.toContain("C:\\never");
  expect(()=>requireNativeDirectoryUnusedV1(["C:\\odd"],host)).toThrow("Win32 error 5");

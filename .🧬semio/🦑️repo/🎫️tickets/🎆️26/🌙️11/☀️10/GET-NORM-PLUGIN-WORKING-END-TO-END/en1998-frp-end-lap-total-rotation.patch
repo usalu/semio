@@ -1,0 +1,458 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
+@@ -3394,7 +3394,7 @@
+       "example": 0.015
+     },
+     {
+-      "scope": "C98-33",
++      "scope": "C98-33,C98-66",
+       "confidence": "high",
+       "key": "lap_rotation_basis",
+       "kind": "choice",
+@@ -3415,7 +3415,7 @@
+       "example": "confirmed"
+     },
+     {
+-      "scope": "C98-33",
++      "scope": "C98-33,C98-66",
+       "confidence": "high",
+       "key": "lap_rotation_source",
+       "kind": "text",
+@@ -3424,7 +3424,7 @@
+       "example": "Project assessment A-1"
+     },
+     {
+-      "scope": "C98-33",
++      "scope": "C98-33,C98-66",
+       "confidence": "high",
+       "key": "lap_rotation_length",
+       "kind": "number",
+@@ -3435,7 +3435,7 @@
+       "example": 500.0
+     },
+     {
+-      "scope": "C98-33",
++      "scope": "C98-33,C98-66",
+       "confidence": "high",
+       "key": "lap_rotation_wrap",
+       "kind": "number",
+@@ -3446,7 +3446,7 @@
+       "example": 700.0
+     },
+     {
+-      "scope": "C98-33",
++      "scope": "C98-33,C98-66",
+       "confidence": "high",
+       "key": "lap_rotation_bar",
+       "kind": "number",
+@@ -3457,7 +3457,7 @@
+       "example": 16.0
+     },
+     {
+-      "scope": "C98-33",
++      "scope": "C98-33,C98-66",
+       "confidence": "high",
+       "key": "lap_rotation_yield",
+       "kind": "number",
+@@ -3468,7 +3468,7 @@
+       "example": 400.0
+     },
+     {
+-      "scope": "C98-33",
++      "scope": "C98-33,C98-66",
+       "confidence": "high",
+       "key": "lap_rotation_concrete",
+       "kind": "number",
+@@ -3479,7 +3479,7 @@
+       "example": 25.0
+     },
+     {
+-      "scope": "C98-33",
++      "scope": "C98-33,C98-66",
+       "confidence": "high",
+       "key": "lap_rotation_confinement",
+       "kind": "number",
+@@ -3490,12 +3490,12 @@
+       "example": 0.1
+     },
+     {
+-      "scope": "C98-33",
++      "scope": "C98-33,C98-66",
+       "confidence": "high",
+       "key": "lap_rotation_bars",
+       "kind": "number",
+-      "en": "Total number of lapped bars",
+-      "de": "Gesamtzahl der gestoßenen Stäbe",
++      "en": "Lapped longitudinal bars along the section perimeter",
++      "de": "Gestoßene Längsstäbe entlang des Querschnittsumfangs",
+       "unit": "1",
+       "unitId": "One",
+       "example": 8.0
+@@ -7445,6 +7445,71 @@
+       "example": 0.9,
+       "scope": "C98-65",
+       "confidence": "high"
++    },
++    {
++      "key": "lap_total_basis",
++      "kind": "choice",
++      "en": "Basis of the near-collapse end-lap rotation",
++      "de": "Grundlage der Endstoßrotation im Versagensgrenzzustand",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Rotation basis unconfirmed",
++          "de": "Drehgrundlage unbestätigt"
++        },
++        {
++          "value": "documented",
++          "en": "Lap-adjusted yield and transverse-steel-only plastic rotation documented",
++          "de": "Stoßbereinigte Fließdrehung und plastische Drehung nur mit Querbewehrung dokumentiert"
++        },
++        {
++          "value": "outside",
++          "en": "Other lap or reinforcement type",
++          "de": "Anderer Stoß- oder Bewehrungstyp"
++        }
++      ],
++      "example": "documented",
++      "scope": "C98-66",
++      "confidence": "high"
++    },
++    {
++      "key": "lap_total_reference",
++      "kind": "text",
++      "en": "Member end, loading direction and rotation calculation reference",
++      "de": "Referenz für Bauteilende, Lastrichtung und Drehwinkelberechnung",
++      "example": "Column C1 end A, worksheet R-1",
++      "scope": "C98-66",
++      "confidence": "high"
++    },
++    {
++      "key": "lap_total_yield",
++      "kind": "number",
++      "en": "Yield chord rotation accounting for the end lap",
++      "de": "Sehnendrehung beim Fließen unter Berücksichtigung des Endstoßes",
++      "unitId": "Radian",
++      "example": 0.005,
++      "scope": "C98-66",
++      "confidence": "high"
++    },
++    {
++      "key": "lap_total_plastic",
++      "kind": "number",
++      "en": "A.3 plastic chord rotation before lap reduction, with transverse steel confinement only",
++      "de": "Plastische Sehnendrehung nach A.3 vor Stoßabminderung, nur mit Umschnürung durch Querbewehrung",
++      "unitId": "Radian",
++      "example": 0.04,
++      "scope": "C98-66",
++      "confidence": "high"
++    },
++    {
++      "key": "lap_total_demand",
++      "kind": "number",
++      "en": "Near-collapse chord rotation demand at this end",
++      "de": "Sehnendreheinwirkung im Versagensgrenzzustand an diesem Ende",
++      "unitId": "Radian",
++      "example": 0.03,
++      "scope": "C98-66",
++      "confidence": "high"
+     }
+   ]
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
+@@ -260,20 +260,20 @@
+     InputSpec::number("effective_frp_modulus", "FRP elastic modulus", "Elastizitätsmodul des Faserverbunds", UnitId::NewtonPerSquareMillimetre).example(165000.0).scope("C98-32,C98-65"),
+     InputSpec::number("effective_frp_strength", "FRP ultimate strength", "Faserverbundzugfestigkeit", UnitId::NewtonPerSquareMillimetre).example(3000.0).scope("C98-32,C98-65"),
+     InputSpec::number("effective_frp_concrete", "Applicable concrete strength fc", "Anwendbare Betonfestigkeit fc", UnitId::NewtonPerSquareMillimetre).example(30.0).scope("C98-32,C98-65"),
+-    InputSpec::choice("lap_rotation_basis", "End-lap and FRP evidence", "Nachweis für Endstoß und Faserverbund", &[InputChoice::new("unconfirmed", "End lap and wrapping not confirmed", "Endstoß und Umschnürung unbestätigt"), InputChoice::new("confirmed", "Rectangular member, straight ribbed end lap and FRP wrap documented", "Rechteckbauteil, gerader gerippter Endstoß und Faserverbundumschnürung dokumentiert")]).example_text("confirmed").scope("C98-33"),
+-    InputSpec::text("lap_rotation_source", "Source for geometry, materials and confinement", "Quelle für Geometrie, Werkstoffe und Umschnürung").example_text("Project assessment A-1").scope("C98-33"),
+-    InputSpec::number("lap_rotation_length", "Straight end-lap length", "Gerade Endstoßlänge", UnitId::Millimetre).example(500.0).scope("C98-33"),
+-    InputSpec::number("lap_rotation_wrap", "FRP wrap length over the lap", "Faserverbundlänge über dem Stoß", UnitId::Millimetre).example(700.0).scope("C98-33"),
+-    InputSpec::number("lap_rotation_bar", "Lapped bar diameter", "Durchmesser der gestoßenen Stäbe", UnitId::Millimetre).example(16.0).scope("C98-33"),
+-    InputSpec::number("lap_rotation_yield", "Documented adjusted bar yield strength", "Dokumentierte angepasste Streckgrenze des Stahls", UnitId::NewtonPerSquareMillimetre).example(400.0).scope("C98-33"),
+-    InputSpec::number("lap_rotation_concrete", "Applicable concrete strength", "Maßgebende Betonfestigkeit", UnitId::NewtonPerSquareMillimetre).example(25.0).scope("C98-33"),
+-    InputSpec::number("lap_rotation_confinement", "Documented FRP confinement parameter αρf ff,e/fc", "Dokumentierter Faserverbund-Umschnürungsparameter αρf ff,e/fc", UnitId::One).example(0.1).scope("C98-33"),
++    InputSpec::choice("lap_rotation_basis", "End-lap and FRP evidence", "Nachweis für Endstoß und Faserverbund", &[InputChoice::new("unconfirmed", "End lap and wrapping not confirmed", "Endstoß und Umschnürung unbestätigt"), InputChoice::new("confirmed", "Rectangular member, straight ribbed end lap and FRP wrap documented", "Rechteckbauteil, gerader gerippter Endstoß und Faserverbundumschnürung dokumentiert")]).example_text("confirmed").scope("C98-33,C98-66"),
++    InputSpec::text("lap_rotation_source", "Source for geometry, materials and confinement", "Quelle für Geometrie, Werkstoffe und Umschnürung").example_text("Project assessment A-1").scope("C98-33,C98-66"),
++    InputSpec::number("lap_rotation_length", "Straight end-lap length", "Gerade Endstoßlänge", UnitId::Millimetre).example(500.0).scope("C98-33,C98-66"),
++    InputSpec::number("lap_rotation_wrap", "FRP wrap length over the lap", "Faserverbundlänge über dem Stoß", UnitId::Millimetre).example(700.0).scope("C98-33,C98-66"),
++    InputSpec::number("lap_rotation_bar", "Lapped bar diameter", "Durchmesser der gestoßenen Stäbe", UnitId::Millimetre).example(16.0).scope("C98-33,C98-66"),
++    InputSpec::number("lap_rotation_yield", "Documented adjusted bar yield strength", "Dokumentierte angepasste Streckgrenze des Stahls", UnitId::NewtonPerSquareMillimetre).example(400.0).scope("C98-33,C98-66"),
++    InputSpec::number("lap_rotation_concrete", "Applicable concrete strength", "Maßgebende Betonfestigkeit", UnitId::NewtonPerSquareMillimetre).example(25.0).scope("C98-33,C98-66"),
++    InputSpec::number("lap_rotation_confinement", "Documented FRP confinement parameter αρf ff,e/fc", "Dokumentierter Faserverbund-Umschnürungsparameter αρf ff,e/fc", UnitId::One).example(0.1).scope("C98-33,C98-66"),
+     InputSpec::choice("tank_attachment_basis", "Tank attachment action and elastic resistance evidence", "Nachweis der Einwirkung und des elastischen Widerstands am Tankanschluss", &[InputChoice::new("unconfirmed", "Evidence not confirmed", "Nachweis unbestätigt"), InputChoice::new("confirmed", "Matched action, resistance and factor documented", "Zugeordnete Einwirkung, Widerstand und Beiwert dokumentiert")]).example_text("confirmed").scope("C98-34"),
+     InputSpec::text("tank_attachment_source", "Source for matching action, elastic resistance and factor", "Quelle für zugeordnete Einwirkung, elastischen Widerstand und Beiwert").example_text("Project calculation A-1").scope("C98-34"),
+     InputSpec::number("tank_attachment_factor", "Selected national amplification factor γp1", "Gewählter nationaler Überhöhungsbeiwert γp1", UnitId::One).example(1.3).scope("C98-34"),
+     InputSpec::number("tank_attachment_action", "Matched seismic pipe force", "Zugeordnete seismische Rohrleitungskraft", UnitId::Newton).example(10000.0).scope("C98-34"),
+     InputSpec::number("tank_attachment_elastic", "Documented elastic force limit of tank attachment", "Dokumentierter elastischer Kraftgrenzwert am Tankanschluss", UnitId::Newton).example(13000.0).scope("C98-34"),
+-    InputSpec::number("lap_rotation_bars", "Total number of lapped bars", "Gesamtzahl der gestoßenen Stäbe", UnitId::One).example(8.0).scope("C98-33"),
++    InputSpec::number("lap_rotation_bars", "Lapped longitudinal bars along the section perimeter", "Gestoßene Längsstäbe entlang des Querschnittsumfangs", UnitId::One).example(8.0).scope("C98-33,C98-66"),
+     InputSpec::choice("tank_uls_basis", "Basis for the most adverse relative displacement", "Grundlage der ungünstigsten Relativverschiebung", &[InputChoice::new("unconfirmed", "Basis unconfirmed", "Grundlage unbestätigt"), InputChoice::new("simplified", "Use expression (4.1) where better data or analysis are unavailable", "Gleichung (4.1) bei fehlenden zuverlässigeren Daten oder Berechnungen anwenden"), InputChoice::new("project", "Use documented project displacement in the most adverse direction", "Dokumentierte Projektverschiebung in ungünstigster Richtung ansetzen")]).example_text("simplified").scope("C98-36"),
+     InputSpec::text("tank_uls_source", "Source for displacement, force mode and resistances", "Quelle für Verschiebung, Kraftrichtung und Widerstände").example_text("Connection calculation ULS-1").scope("C98-36"),
+     InputSpec::number("tank_uls_anchor_distance", "Distance from the first pipe anchor to the tank connection", "Abstand vom ersten Rohrfestpunkt zum Tankanschluss", UnitId::Metre).example(100.0).scope("C98-36"),
+@@ -522,4 +522,9 @@
+     InputSpec::number("frp_rotation_demand", "Near-collapse chord rotation demand at the same end", "Sehnendreheinwirkung im Versagensgrenzzustand am selben Ende", UnitId::Radian).example(0.03).scope("C98-65"),
+     InputSpec::number("frp_rotation_gamma", "End moment overstrength factor used for the envelope", "Überfestigkeitsbeiwert des Endmoments für die Hüllkurve", UnitId::One).example(1.3).scope("C98-65"),
+     InputSpec::number("frp_rotation_outside", "Peak yield utilisation in the unwrapped region over that envelope", "Größter Fließausnutzungsgrad im nicht umwickelten Bereich aus dieser Hüllkurve", UnitId::One).example(0.9).scope("C98-65"),
++    InputSpec::choice("lap_total_basis", "Basis of the near-collapse end-lap rotation", "Grundlage der Endstoßrotation im Versagensgrenzzustand", &[InputChoice::new("unconfirmed", "Rotation basis unconfirmed", "Drehgrundlage unbestätigt"), InputChoice::new("documented", "Lap-adjusted yield and transverse-steel-only plastic rotation documented", "Stoßbereinigte Fließdrehung und plastische Drehung nur mit Querbewehrung dokumentiert"), InputChoice::new("outside", "Other lap or reinforcement type", "Anderer Stoß- oder Bewehrungstyp")]).example_text("documented").scope("C98-66"),
++    InputSpec::text("lap_total_reference", "Member end, loading direction and rotation calculation reference", "Referenz für Bauteilende, Lastrichtung und Drehwinkelberechnung").example_text("Column C1 end A, worksheet R-1").scope("C98-66"),
++    InputSpec::number("lap_total_yield", "Yield chord rotation accounting for the end lap", "Sehnendrehung beim Fließen unter Berücksichtigung des Endstoßes", UnitId::Radian).example(0.005).scope("C98-66"),
++    InputSpec::number("lap_total_plastic", "A.3 plastic chord rotation before lap reduction, with transverse steel confinement only", "Plastische Sehnendrehung nach A.3 vor Stoßabminderung, nur mit Umschnürung durch Querbewehrung", UnitId::Radian).example(0.04).scope("C98-66"),
++    InputSpec::number("lap_total_demand", "Near-collapse chord rotation demand at this end", "Sehnendreheinwirkung im Versagensgrenzzustand an diesem Ende", UnitId::Radian).example(0.03).scope("C98-66"),
+ ];
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs
+@@ -310,16 +310,63 @@
+     )])
+ }
+ 
++fn end_lap_parameters(q: &Inputs<'_>, source: &str) -> Result<(f64, f64), String> {
++    if q.t("lap_rotation_basis")? != "confirmed" || source.trim().is_empty() {
++        return Err("Confirm the end-lap basis and provide its source. Endstoßgrundlage bestätigen und Quelle angeben.".into());
++    }
++    frp_end_lap::estimate(q.n("lap_rotation_length")?, q.n("lap_rotation_wrap")?, q.n("lap_rotation_bar")?, q.n("lap_rotation_yield")?, q.n("lap_rotation_concrete")?, q.n("lap_rotation_confinement")?, q.n("lap_rotation_bars")?)
++        .ok_or_else(|| "Check positive inputs, whole bar count and wrap length. Positive Werte, ganzzahlige Stabzahl und Umschnürungslänge prüfen.".into())
++}
++
+ /// 🧵️ Reports the end-lap plastic-rotation factor without claiming retrofit compliance.
+ pub fn end_lap_rotation(q: &Inputs<'_>) -> Outcome {
+     let source = q.t("lap_rotation_source")?;
+-    if q.t("lap_rotation_basis")? != "confirmed" || source.trim().is_empty() {
+-        return Err("Confirm the end-lap basis and provide its source. Endstoßgrundlage bestätigen und Quelle angeben.".into());
+-    }
+-    let (minimum, reduction) = frp_end_lap::estimate(q.n("lap_rotation_length")?, q.n("lap_rotation_wrap")?, q.n("lap_rotation_bar")?, q.n("lap_rotation_yield")?, q.n("lap_rotation_concrete")?, q.n("lap_rotation_confinement")?, q.n("lap_rotation_bars")?)
+-        .ok_or("Check positive inputs, whole bar count and wrap length. Positive Werte, ganzzahlige Stabzahl und Umschnürungslänge prüfen.")?;
++    let (minimum, reduction) = end_lap_parameters(q, source)?;
+     Ok(vec![
+         Row::new("minimum-lap", "Estimated minimum lap length", "Geschätzte Mindeststoßlänge", QuantityKind::Length, minimum / 1000.0, 0.0, format!("l₀u,min = {minimum:.3} mm; source/Quelle: {source}")).status(CheckStatus::Info),
+         Row::new("plastic-factor", "Plastic-rotation factor only", "Nur Faktor des plastischen Drehanteils", QuantityKind::Dimensionless, reduction, 0.0, format!("min(1, l₀/l₀u,min) = {reduction:.6}; source/Quelle: {source}")).status(CheckStatus::Info),
+     ])
+ }
++
++
++/// 🧮️ Verifies total chord rotation with a separately evaluated yield component and a reduced plastic component.
++pub fn end_lap_total_rotation(q: &Inputs<'_>) -> Outcome {
++    let basis = q.t("lap_total_basis").unwrap_or("");
++    let reference = q.t("lap_total_reference").unwrap_or("").trim();
++    let evidence = |key, status, steps| Row::evidence(
++        key, "FRP end-lap chord rotation basis", "Grundlage der Faserverbund-Endstoßrotation", status, steps,
++    );
++    if basis == "outside" {
++        return Ok(vec![evidence("outside", CheckStatus::NotApplicable, LocalizedCopy::new(
++            "Use the project verification for the applicable lap and reinforcement type.",
++            "Projektbezogenen Nachweis für den anwendbaren Stoß- und Bewehrungstyp verwenden.",
++        ))]);
++    }
++    let qualify = || {
++        if basis != "documented" || reference.is_empty() {
++            return None;
++        }
++        let source = q.t("lap_rotation_source").ok()?;
++        let (minimum, reduction) = end_lap_parameters(q, source).ok()?;
++        let yield_rotation = q.n("lap_total_yield").ok()?;
++        let plastic_rotation = q.n("lap_total_plastic").ok()?;
++        let demand = q.n("lap_total_demand").ok()?;
++        if !yield_rotation.is_finite() || yield_rotation <= 0.0
++            || ![plastic_rotation, demand].into_iter().all(|value| value.is_finite() && value >= 0.0)
++        {
++            return None;
++        }
++        let capacity = yield_rotation + reduction * plastic_rotation;
++        capacity.is_finite().then_some((minimum, reduction, yield_rotation, plastic_rotation, demand, capacity))
++    };
++    let Some((minimum, reduction, yield_rotation, plastic_rotation, demand, capacity)) = qualify() else {
++        return Ok(vec![evidence("unconfirmed", CheckStatus::UnverifiedBasis, LocalizedCopy::new(
++            "Document the straight ribbed end lap, wrap coverage, lap-adjusted yield rotation and A.3 plastic capacity using doubled compression reinforcement and transverse steel confinement for the same end.",
++            "Geraden gerippten Endstoß, Umschnürungslänge, stoßbereinigte Fließdrehung und plastische Drehkapazität nach A.3 mit doppelter Druckbewehrung und Umschnürung durch Querbewehrung für dasselbe Ende dokumentieren.",
++        ))]);
++    };
++    Ok(vec![Row::new("near-collapse", "Near-collapse chord rotation at the FRP-wrapped end lap",
++        "Sehnendrehung im Versagensgrenzzustand am umwickelten Endstoß", QuantityKind::Dimensionless,
++        demand, capacity, format!("l₀u,min = {minimum:.6} mm, θEd = {demand:.8e} rad, θum = {yield_rotation:.8e} + {reduction:.8e} × {plastic_rotation:.8e} = {capacity:.8e} rad ({reference})"),
++    )])
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
+@@ -90,6 +90,7 @@
+     Entry { id: "C98-63", part: "EN 1998-4:2006", clause: "6.4(1)P / Annex B.2(5)–(6)", en: "Buried pipeline transverse response with soil springs", de: "Querbeanspruchung erdverlegter Rohrleitungen mit Bodenfedern", inputs: &["pipe_transverse_transfer_basis", "pipe_transverse_transfer_reference", "pipe_transverse_transfer_amplitude", "pipe_transverse_transfer_wavelength", "pipe_transverse_transfer_modulus", "pipe_transverse_transfer_section_moment", "pipe_transverse_transfer_soil", "pipe_transverse_transfer_fibre_distance", "pipe_transverse_transfer_strain_limit", "pipe_transverse_transfer_slip_limit"], eval: evaluators::buried_pipe_transverse_wave_transfer::evaluate },
+     Entry { id: "C98-64", part: "EN 1998-4:2006", clause: "6.5.2(2)P", en: "Combined axial and bending strain in welded pipe", de: "Kombinierte Axial- und Biegedehnung im geschweißten Rohr", inputs: &["pipe_harmonic_strain_basis", "pipe_harmonic_strain_reference", "pipe_harmonic_strain_radius", "pipe_harmonic_strain_thickness", "pipe_harmonic_strain_axial", "pipe_harmonic_strain_bending", "pipe_harmonic_strain_phase", "pipe_harmonic_strain_elastic_limit", "pipe_harmonic_strain_global", "pipe_harmonic_strain_global_source"], eval: evaluators::buried_pipe_combined_harmonic_strain::evaluate },
+     Entry { id: "C98-65", part: "EN 1998-3:2005+AC:2013", clause: "A.4.4.3(6)–(7) / A.1", en: "FRP-wrapped member end chord rotation", de: "Sehnendrehung am faserverbundverstärkten Bauteilende", inputs: &["frp_rotation_basis", "frp_rotation_reference", "frp_rotation_baseline", "frp_rotation_demand", "frp_rotation_gamma", "frp_rotation_outside", "effective_frp_basis", "effective_frp_source", "effective_frp_material", "effective_frp_width", "effective_frp_height", "effective_frp_radius", "effective_frp_thickness", "effective_frp_modulus", "effective_frp_strength", "effective_frp_concrete"], eval: evaluators::retrofit::frp_chord_rotation },
++    Entry { id: "C98-66", part: "EN 1998-3:2005+AC:2013", clause: "A.4.4.4(3) / A.3.2.2(4)", en: "FRP-wrapped straight end-lap chord rotation", de: "Sehnendrehung am umwickelten geraden Endstoß", inputs: &["lap_total_basis", "lap_total_reference", "lap_total_yield", "lap_total_plastic", "lap_total_demand", "lap_rotation_basis", "lap_rotation_source", "lap_rotation_length", "lap_rotation_wrap", "lap_rotation_bar", "lap_rotation_yield", "lap_rotation_concrete", "lap_rotation_confinement", "lap_rotation_bars"], eval: evaluators::retrofit::end_lap_total_rotation },
+ ];
+ 
+ fn case_entry(e: &'static Entry) -> CaseEntry {
+@@ -191,6 +192,7 @@
+         if entry.id == "C98-63" { case.values = design_case::CaseValues::default().with_text("pipe_transverse_transfer_basis", "unconfirmed"); }
+         if entry.id == "C98-64" { case.values = design_case::CaseValues::default().with_text("pipe_harmonic_strain_basis", "unconfirmed"); }
+         if entry.id == "C98-65" { case.values = design_case::CaseValues::default().with_text("frp_rotation_basis", "unconfirmed"); }
++        if entry.id == "C98-66" { case.values = design_case::CaseValues::default().with_text("lap_total_basis", "unconfirmed"); }
+         if entry.id == "C98-56" { case.values = design_case::CaseValues::default().with_text("cyclic_frp_basis", "unconfirmed"); }
+         if entry.id == "C98-42" { case.values = design_case::CaseValues::default().with_text("tank_plate_membrane_basis", "unconfirmed"); }
+         if entry.id == "C98-41" { case.values = design_case::CaseValues::default().with_text("tank_corner_anchorage", "unconfirmed"); }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
+@@ -1164,3 +1164,50 @@
+         }
+     }
+ }
++
++
++#[test]
++fn frp_end_lap_verifies_yield_plus_reduced_plastic_rotation() {
++    let entry = design_case::entry::<En1998Cases>("C98-66").expect("FRP end-lap rotation case");
++    let empty = En1998Cases::new_document_case(&entry, "column-end");
++    assert_eq!(evaluate_design_case(&empty, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/frp-end-lap-total-rotation.json")).unwrap();
++    let text_fields = [
++        ("basis", "lap_total_basis"), ("lap_basis", "lap_rotation_basis"),
++        ("source", "lap_rotation_source"), ("reference", "lap_total_reference"),
++    ];
++    let number_fields = [
++        ("lap", "lap_rotation_length"), ("wrap", "lap_rotation_wrap"), ("bar", "lap_rotation_bar"),
++        ("steel_yield", "lap_rotation_yield"), ("concrete", "lap_rotation_concrete"),
++        ("confinement", "lap_rotation_confinement"), ("bars", "lap_rotation_bars"),
++        ("yield_rotation", "lap_total_yield"), ("plastic_rotation", "lap_total_plastic"), ("demand", "lap_total_demand"),
++    ];
++    for row in vectors {
++        let mut case = empty.clone();
++        for (field, key) in text_fields {
++            case.values = case.values.with_text(key, row[field].as_str().unwrap());
++        }
++        for (field, key) in number_fields {
++            if let Some(value) = row[field].as_f64() {
++                case.values = case.values.with_number(key, value);
++            }
++        }
++        let expected = match row["status"].as_str().unwrap() {
++            "Pass" => CheckStatus::Pass,
++            "Fail" => CheckStatus::Fail,
++            "UnverifiedBasis" => CheckStatus::UnverifiedBasis,
++            "NotApplicable" => CheckStatus::NotApplicable,
++            _ => panic!("unexpected expected status"),
++        };
++        let report = evaluate_design_case(&case, AnnexChoice::En);
++        assert_eq!(report.len(), 1, "{row}");
++        let result = &report[0];
++        assert_eq!(result.status, expected, "{row}");
++        if let Some(capacity) = row["capacity"].as_f64() {
++            assert_eq!(result.id, "en1998.c98-66.near-collapse.column-end", "{row}");
++            assert!((result.limit.value - capacity).abs() <= 1e-12, "{row}");
++        } else {
++            assert!(result.evidence_only, "{row}");
++        }
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
+@@ -110,6 +110,7 @@
+     "AS-17",
+     "AS-21",
+     "AS-18",
++    "AS-22",
+     "AS-19",
+     "AS-20"
+    ]
+@@ -329,7 +330,8 @@
+   "ST-41",
+   "ST-42",
+   "ST-43",
+-  "AS-21"
++  "AS-21",
++  "AS-22"
+  ],
+  "items": [
+   {
+@@ -1261,8 +1263,8 @@
+    "realisation": {
+     "kind": "not-modelled",
+     "reason": {
+-     "en": "C98-24 to C98-26 and C98-32 cover specific FRP confinement, effective stress and cyclic hinge contributions; C98-27 and C98-31 estimate circular and rounded-rectangular FRP lap-splice clamping. C98-56 checks total cyclic shear for a documented fully wrapped hinge. C98-65 checks near-collapse chord rotation of a wrapped rounded rectangular end with continuous bars. C98-33 reports the plastic-rotation lap factor. Other splice and deformation cases, jacket interfaces and the full intervention procedure remain open.",
+-     "de": "C98-24 bis C98-26 und C98-32 behandeln einzelne Faserverbund-Umschnürungsdrücke, wirksame Spannungen und zyklische Gelenkanteile; C98-27 und C98-31 schätzen die Faserverbund-Klemmung von Rundstützen und gerundet rechteckigen Stützen. C98-56 prüft den gesamten zyklischen Schubwiderstand eines dokumentierten vollständig umwickelten Gelenks. C98-65 prüft die Sehnendrehung im Versagensgrenzzustand eines umwickelten gerundet rechteckigen Endes mit durchlaufender Bewehrung. C98-33 liefert den Stoßfaktor des plastischen Drehanteils. Weitere Stoß- und Verformungsfälle, Mantelfugen und das vollständige Ertüchtigungsverfahren stehen aus."
++     "en": "C98-24 to C98-26 and C98-32 cover specific FRP confinement, effective stress and cyclic hinge contributions; C98-27 and C98-31 estimate circular and rounded-rectangular FRP lap-splice clamping. C98-56 checks total cyclic shear for a documented fully wrapped hinge. C98-65 checks near-collapse chord rotation of a wrapped rounded rectangular end with continuous bars. C98-33 reports the plastic-rotation lap factor. C98-66 checks near-collapse chord rotation for a documented wrapped straight end lap. Other splice and deformation cases, jacket interfaces and the full intervention procedure remain open.",
++     "de": "C98-24 bis C98-26 und C98-32 behandeln einzelne Faserverbund-Umschnürungsdrücke, wirksame Spannungen und zyklische Gelenkanteile; C98-27 und C98-31 schätzen die Faserverbund-Klemmung von Rundstützen und gerundet rechteckigen Stützen. C98-56 prüft den gesamten zyklischen Schubwiderstand eines dokumentierten vollständig umwickelten Gelenks. C98-65 prüft die Sehnendrehung im Versagensgrenzzustand eines umwickelten gerundet rechteckigen Endes mit durchlaufender Bewehrung. C98-33 liefert den Stoßfaktor des plastischen Drehanteils. C98-66 prüft die Sehnendrehung im Versagensgrenzzustand an einem dokumentierten umwickelten geraden Endstoß. Weitere Stoß- und Verformungsfälle, Mantelfugen und das vollständige Ertüchtigungsverfahren stehen aus."
+     }
+    },
+    "description": {
+@@ -1625,8 +1627,8 @@
+     "entry": "C98-33"
+    },
+    "description": {
+-    "en": "Estimate the plastic-rotation reduction for documented rectangular FRP-wrapped members with straight end lap-splices; total deformation capacity remains open.",
+-    "de": "Den plastischen Drehfaktor für dokumentierte rechteckige Faserverbundbauteile mit geraden Endstößen schätzen; die gesamte Verformungskapazität bleibt offen."
++    "en": "Estimate the plastic-rotation reduction for documented rectangular FRP-wrapped members with straight end lap-splices. AS-22 uses the factor in the scoped chord-rotation check.",
++    "de": "Den plastischen Drehfaktor für dokumentierte rechteckige Faserverbundbauteile mit geraden Endstößen schätzen. AS-22 verwendet den Faktor für den zugehörigen Sehnendrehnachweis."
+    }
+   },
+   {
+@@ -2072,6 +2074,19 @@
+     "en": "Verify near-collapse chord rotation of a wrapped rounded rectangular member end with continuous longitudinal reinforcement. Add the corrected FRP confinement increment to A.1 after verifying the unwrapped region at the documented end overstrength.",
+     "de": "Sehnendrehung im Versagensgrenzzustand am umwickelten gerundet rechteckigen Bauteilende mit durchlaufender Längsbewehrung nachweisen. Den korrigierten Umschnürungsanteil nach A.1 nach Prüfung des nicht umwickelten Bereichs bei dokumentierter Endüberfestigkeit berücksichtigen."
+    }
++  },
++  {
++   "id": "AS-22",
++   "clause": "EN 1998-3:2005+AC:2013 A.4.4.4(3), A.3.2.2(4), A.3.2.4(3)",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-66"
++   },
++   "description": {
++    "en": "Verify near-collapse chord rotation of a documented wrapped straight ribbed end lap. Combine the lap-adjusted yield component with the A.3 plastic component reduced by the FRP lap factor.",
++    "de": "Sehnendrehung im Versagensgrenzzustand an einem dokumentierten umwickelten geraden gerippten Endstoß nachweisen. Die stoßbereinigte Fließdrehung mit dem durch den Faserverbund-Stoßfaktor abgeminderten plastischen Anteil nach A.3 kombinieren."
++   }
+   }
+  ]
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
+@@ -2,10 +2,10 @@
+ 
+ use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
+ 
+-/// 🧭️ Traceability of the EN 1998 target spec: 121 ids, each with its clause, entity and realisation.
++/// 🧭️ Traceability of the EN 1998 target spec: 122 ids, each with its clause, entity and realisation.
+ pub const TABLE: SpecTraceTable = SpecTraceTable { code: "en1998", standard: "EN 1998", spec: "📐️specs/en1997-en1998-target.md", spec_ids: SPEC_IDS, items: ITEMS };
+ 
+-const SPEC_IDS: &[&str] = &["SEI-01", "SEI-02", "SEI-03", "SEI-04", "SEI-05", "SEI-06", "SEI-10", "SEI-11", "SEI-20", "SEI-30", "SEI-35", "SEI-40", "SEI-41", "SEI-42", "SEI-43", "SEI-44", "SEI-45", "SEI-46", "SEI-47", "SEI-48", "SEI-49", "SEI-50", "SEI-51", "SEI-52", "SEI-53", "SEI-54", "GE-01", "GE-02", "GE-03", "GE-04", "GE-05", "GE-06", "GE-07", "GE-08", "GE-09", "GE-10", "GE-11", "GE-12", "BR-01", "BR-02", "BR-03", "BR-04", "BR-05", "BR-06", "BR-07", "BR-08", "BR-09", "BR-10", "BR-11", "BR-12", "BR-15", "BR-16", "AS-01", "AS-02", "AS-03", "AS-04", "AS-05", "AS-06", "AS-07", "AS-08", "AS-09", "AS-10", "AS-11", "AS-12", "AS-13", "AS-14", "AS-15", "ST-01", "ST-02", "ST-03", "ST-04", "ST-05", "ST-06", "ST-07", "ST-08", "ST-09", "ST-10", "ST-11", "TW-01", "TW-02", "TW-03", "TW-04", "TW-05", "ST-12", "AS-16", "AS-17", "AS-18", "AS-19", "AS-20", "ST-13", "ST-14", "ST-15", "ST-16", "ST-17", "ST-18", "ST-19", "ST-20", "ST-21", "ST-22", "ST-23", "ST-24", "ST-25", "ST-26", "ST-27", "ST-28", "ST-29", "ST-30", "ST-31", "ST-32", "ST-33", "ST-34", "ST-35", "ST-36", "ST-37", "ST-38", "ST-39", "ST-40", "ST-41", "ST-42", "ST-43", "AS-21"];
++const SPEC_IDS: &[&str] = &["SEI-01", "SEI-02", "SEI-03", "SEI-04", "SEI-05", "SEI-06", "SEI-10", "SEI-11", "SEI-20", "SEI-30", "SEI-35", "SEI-40", "SEI-41", "SEI-42", "SEI-43", "SEI-44", "SEI-45", "SEI-46", "SEI-47", "SEI-48", "SEI-49", "SEI-50", "SEI-51", "SEI-52", "SEI-53", "SEI-54", "GE-01", "GE-02", "GE-03", "GE-04", "GE-05", "GE-06", "GE-07", "GE-08", "GE-09", "GE-10", "GE-11", "GE-12", "BR-01", "BR-02", "BR-03", "BR-04", "BR-05", "BR-06", "BR-07", "BR-08", "BR-09", "BR-10", "BR-11", "BR-12", "BR-15", "BR-16", "AS-01", "AS-02", "AS-03", "AS-04", "AS-05", "AS-06", "AS-07", "AS-08", "AS-09", "AS-10", "AS-11", "AS-12", "AS-13", "AS-14", "AS-15", "ST-01", "ST-02", "ST-03", "ST-04", "ST-05", "ST-06", "ST-07", "ST-08", "ST-09", "ST-10", "ST-11", "TW-01", "TW-02", "TW-03", "TW-04", "TW-05", "ST-12", "AS-16", "AS-17", "AS-18", "AS-19", "AS-20", "ST-13", "ST-14", "ST-15", "ST-16", "ST-17", "ST-18", "ST-19", "ST-20", "ST-21", "ST-22", "ST-23", "ST-24", "ST-25", "ST-26", "ST-27", "ST-28", "ST-29", "ST-30", "ST-31", "ST-32", "ST-33", "ST-34", "ST-35", "ST-36", "ST-37", "ST-38", "ST-39", "ST-40", "ST-41", "ST-42", "ST-43", "AS-21", "AS-22"];
+ 
+ const ITEMS: &[SpecTrace] = &[
+     SpecTrace::new("SEI-01", "3.1.2", "", Realisation::Check(&[".groundClass", ".profile.siteResponse"]), SpecText::new("Table 3.1 ground type A to E, S1 and S2 from the site's v_s,30, N_SPT, c_u, soft clay, liquefiable and alluvium inputs and from the layered soil profile (threshold rows unverified); S1 and S2 need a special study", "Tabelle 3.1 Baugrundklasse A bis E, S1 und S2 aus den Eingaben v_s,30, N_SPT, c_u, weicher Ton, verflüssigbar und Alluvium des Standorts sowie aus dem geschichteten Bodenprofil (Schwellenwertzeilen ungeprüft); S1 und S2 erfordern eine Sonderuntersuchung")),
+@@ -68,7 +68,7 @@
+     SpecTrace::new("AS-06", "A.3.3", "assessments", Realisation::Check(&[".cyclicShear"]), SpecText::new("Cyclic shear capacity V_R = (1/γ_el)[(h − x)/(2 L_V) min(N; 0.55 A_c f_c) + (1 − 0.05 min(5; μ_pl)) (0.16 max(0.5; 100 ρ_tot)(1 − 0.16 min(5; L_V/h)) √f_c A_c + V_w)] degrading with the plastic ductility demand μ_pl = θ_Ed/θ_y − 1 (definition assumed, not a spec value), strengths f_m/(CF γ_m); x is the yield neutral axis depth, ρ_tot counts all longitudinal reinforcement, A_s1 + A_s2 + the input intermediateSteelAreaM2 (side and web bars), over b h, tension gives no axial term (all coefficients unverified registry rows ndp.en1998.en3.shear.*); E_d is the new input shearForceDemandN", "Zyklische Querkrafttragfähigkeit V_R = (1/γ_el)[(h − x)/(2 L_V) min(N; 0,55 A_c f_c) + (1 − 0,05 min(5; μ_pl)) (0,16 max(0,5; 100 ρ_tot)(1 − 0,16 min(5; L_V/h)) √f_c A_c + V_w)], abnehmend mit der plastischen Duktilitätsforderung μ_pl = θ_Ed/θ_y − 1 (Definition angenommen, kein Spezifikationswert), Festigkeiten f_m/(CF γ_m); x ist die Druckzonenhöhe beim Fließen, ρ_tot zählt die gesamte Längsbewehrung, A_s1 + A_s2 + die Eingabe intermediateSteelAreaM2 (Seiten- und Stegstäbe), über b h, Zug liefert keinen Normalkraftanteil (alle Koeffizienten ungeprüfte Registerzeilen ndp.en1998.en3.shear.*); E_d ist die neue Eingabe shearForceDemandN")),
+     SpecTrace::new("AS-07", "4.4", "assessments", Realisation::Check(&[".chordRotation", ".cyclicShear"]), SpecText::new("Verification rule: ductile mechanisms D/C = θ_Ed/θ_Rd ≤ 1 (chord rotation check with the limit state capacity), brittle mechanisms E_d ≤ R_d (cyclic shear check, strengths f_m/(CF γ_m)); kernel part_3_state::{demand_capacity_ratio, verified, member_ratios} also feeds the D/C colour of the 3D member and the diagram assessment-dc", "Nachweisregel: duktile Mechanismen D/C = θ_Ed/θ_Rd ≤ 1 (Sehnendrehwinkelnachweis mit der Kapazität des Grenzzustands), spröde Mechanismen E_d ≤ R_d (Nachweis der zyklischen Querkraft, Festigkeiten f_m/(CF γ_m)); die Kernfunktionen part_3_state::{demand_capacity_ratio, verified, member_ratios} speisen auch die D/C-Farbe des 3D-Bauteils und das Diagramm assessment-dc")),
+     SpecTrace::new("AS-08", "4.3.3", "assessments", Realisation::Check(&["en1998.3.*.analysisMethod"]), SpecText::new("Analysis methods lateral force, modal response spectrum, nonlinear static (N2 pushover with the equal displacement and short period rules) and nonlinear time history as typed kernel enum part_3_state::AnalysisMethod, gated by the knowledge level (analysis method check warns when the pushover is used at KL1); the N2 target displacement is checked at SD and NC; the nonlinear time history of EN 1998-3 is the accelerograms collection of EN 1998-1 and has no assessment-specific check; the method is the typed enum input `analysisMethod` (`derived` keeps the model-derived choice: pushover when every storey has a shear resistance), and a method the knowledge level does not permit warns with the remedies to raise the level or to choose a permitted method", "Berechnungsverfahren Ersatzkraft, modale Antwortspektren, nichtlinear statisch (N2-Pushover mit den Regeln gleicher Verschiebung und kurzer Perioden) und nichtlineare Zeitverlaufsberechnung als typisierte Kernaufzählung part_3_state::AnalysisMethod, begrenzt nach dem Kenntnisstand (der Nachweis des Berechnungsverfahrens warnt, wenn bei KL1 der Pushover verwendet wird); die N2-Zielverschiebung wird bei SD und NC nachgewiesen; die nichtlineare Zeitverlaufsberechnung ist die Akzelerogramm-Sammlung von EN 1998-1 ohne eigenen Bewertungsnachweis; das Verfahren ist die typisierte Aufzählungseingabe `analysisMethod` (`derived` behält die aus dem Modell abgeleitete Wahl: Pushover, wenn jedes Geschoss einen Schubwiderstand hat), und ein vom Kenntnisstand nicht erlaubtes Verfahren warnt mit den Abhilfen, die Stufe anzuheben oder ein erlaubtes Verfahren zu wählen")),
+-    SpecTrace::new("AS-09", "5, 6", "assessments", Realisation::NotModelled(SpecText::new("C98-24 to C98-26 and C98-32 cover specific FRP confinement, effective stress and cyclic hinge contributions; C98-27 and C98-31 estimate circular and rounded-rectangular FRP lap-splice clamping. C98-56 checks total cyclic shear for a documented fully wrapped hinge. C98-65 checks near-collapse chord rotation of a wrapped rounded rectangular end with continuous bars. C98-33 reports the plastic-rotation lap factor. Other splice and deformation cases, jacket interfaces and the full intervention procedure remain open.", "C98-24 bis C98-26 und C98-32 behandeln einzelne Faserverbund-Umschnürungsdrücke, wirksame Spannungen und zyklische Gelenkanteile; C98-27 und C98-31 schätzen die Faserverbund-Klemmung von Rundstützen und gerundet rechteckigen Stützen. C98-56 prüft den gesamten zyklischen Schubwiderstand eines dokumentierten vollständig umwickelten Gelenks. C98-65 prüft die Sehnendrehung im Versagensgrenzzustand eines umwickelten gerundet rechteckigen Endes mit durchlaufender Bewehrung. C98-33 liefert den Stoßfaktor des plastischen Drehanteils. Weitere Stoß- und Verformungsfälle, Mantelfugen und das vollständige Ertüchtigungsverfahren stehen aus.")), SpecText::new("Retrofit checks for jackets, shear capacity, confinement and reinforcement splices.", "Ertüchtigungsnachweise für Ummantelung, Querkrafttragfähigkeit, Umschnürung und Bewehrungsstöße.")),
++    SpecTrace::new("AS-09", "5, 6", "assessments", Realisation::NotModelled(SpecText::new("C98-24 to C98-26 and C98-32 cover specific FRP confinement, effective stress and cyclic hinge contributions; C98-27 and C98-31 estimate circular and rounded-rectangular FRP lap-splice clamping. C98-56 checks total cyclic shear for a documented fully wrapped hinge. C98-65 checks near-collapse chord rotation of a wrapped rounded rectangular end with continuous bars. C98-33 reports the plastic-rotation lap factor. C98-66 checks near-collapse chord rotation for a documented wrapped straight end lap. Other splice and deformation cases, jacket interfaces and the full intervention procedure remain open.", "C98-24 bis C98-26 und C98-32 behandeln einzelne Faserverbund-Umschnürungsdrücke, wirksame Spannungen und zyklische Gelenkanteile; C98-27 und C98-31 schätzen die Faserverbund-Klemmung von Rundstützen und gerundet rechteckigen Stützen. C98-56 prüft den gesamten zyklischen Schubwiderstand eines dokumentierten vollständig umwickelten Gelenks. C98-65 prüft die Sehnendrehung im Versagensgrenzzustand eines umwickelten gerundet rechteckigen Endes mit durchlaufender Bewehrung. C98-33 liefert den Stoßfaktor des plastischen Drehanteils. C98-66 prüft die Sehnendrehung im Versagensgrenzzustand an einem dokumentierten umwickelten geraden Endstoß. Weitere Stoß- und Verformungsfälle, Mantelfugen und das vollständige Ertüchtigungsverfahren stehen aus.")), SpecText::new("Retrofit checks for jackets, shear capacity, confinement and reinforcement splices.", "Ertüchtigungsnachweise für Ummantelung, Querkrafttragfähigkeit, Umschnürung und Bewehrungsstöße.")),
+     SpecTrace::new("AS-10", "NA-DE EN 1998-3", "assessments", Realisation::Check(&["en1998.3.*.limitState", "en1998.3.*.capacity"]), SpecText::new("NA-DE of EN 1998-3: the return period is fixed to T_R = 475 yr (registry row ndp.en1998.en3.na.return-period, a_gR of Table NA.1) and CF per NA (the spec states no NA value, so the registry CF rows hold the recommended ones for the German annex too); the limit state check reports the NA period under the German annex and the capacity checks apply it to every limit state (a_g factor 1.0; the N2 diagrams keep the three EN periods; UNVERIFIED: the return periods of EN 1998-3 are an NDP of clause 2.1, so the clause to read is the NDP to clause 2.1(2)P-(4) of the National Annex to EN 1998-3 (DIN EN 1998-3/NA), not DIN EN 1998-1/NA; the check explanation flags the assumption)", "NA-DE zu EN 1998-3: die Wiederkehrperiode ist auf T_R = 475 a festgelegt (Registerzeile ndp.en1998.en3.na.return-period, a_gR nach Tabelle NA.1) und CF nach NA (die Spezifikation nennt keinen NA-Wert, daher enthalten die CF-Zeilen des Registers auch für den deutschen Anhang die empfohlenen Werte); der Grenzzustandsnachweis weist unter dem deutschen Anhang die NA-Periode aus und die Tragfähigkeitsnachweise wenden sie auf jeden Grenzzustand an (a_g-Faktor 1,0; die N2-Diagramme behalten die drei EN-Perioden; UNGEPRÜFT: die Wiederkehrperioden von EN 1998-3 sind ein NDP von Abschnitt 2.1, die zu lesende Stelle ist daher der NDP zu 2.1(2)P-(4) des Nationalen Anhangs zu EN 1998-3 (DIN EN 1998-3/NA), nicht DIN EN 1998-1/NA; die Erläuterung des Nachweises weist die Annahme aus)")),
+     SpecTrace::new("AS-11", "EN 1998-3:2005+AC1 A.4.2.2", "CaseRow", Realisation::DesignCase("C98-15"), SpecText::new("Adjust the stated monolithic shear resistance, yield moment and chord-rotation capacities with the corrigendum.", "Monolithischen Schubwiderstand, Fließmoment und Sehnenrotationen nach der Berichtigung anpassen.")),
+     SpecTrace::new("AS-12", "EN 1998-3:2005+AC1 A.4.3.2", "CaseRow", Realisation::DesignCase("C98-16"), SpecText::new("Calculate the additive shear resistance of an elastic steel jacket for straps or continuous plates.", "Zusätzlichen Schubwiderstand eines elastischen Stahlmantels mit Bändern oder durchgehenden Blechen berechnen.")),
+@@ -94,7 +94,7 @@
+     SpecTrace::new("ST-12", "EN 1998-4:2006 §3.5.2.3(1)P", "CaseRow", Realisation::DesignCase("C98-30"), SpecText::new("Compare separately documented structure and foundation connection resistances with 1.25 times the matched silo anchoring-element resistance. Elasticity, ductility and full anchorage design remain unverified.", "Vergleicht getrennt belegte Anschlusswiderstände an Tragwerk und Gründung mit dem 1,25-Fachen des zugehörigen Siloverankerungswiderstands. Elastizität, Duktilität und vollständige Verankerungsbemessung bleiben ungeprüft.")),
+     SpecTrace::new("AS-16", "EN 1998-3:2005+AC:2013 A.4.4.4(2)", "CaseRow", Realisation::DesignCase("C98-31"), SpecText::new("Estimate the pressure and FRP jacket thickness for a documented lap splice in a rounded rectangular column; use bw in the considered direction and ks = 2R/max(bw,h).", "Klemmdruck und Faserverbunddicke für den dokumentierten Übergreifungsstoß einer gerundet rechteckigen Stütze schätzen; bw in der betrachteten Richtung und ks = 2R/max(bw,h) verwenden.")),
+     SpecTrace::new("AS-17", "EN 1998-3:2005+AC:2013 A.4.4.3(6), A.35–A.36", "CaseRow", Realisation::DesignCase("C98-32"), SpecText::new("Report corrected effective FRP stress and the confinement parameter for a documented wrapped rounded rectangular section. AS-21 uses those parameters in the scoped chord-rotation check.", "Korrigierte wirksame Faserverbundspannung und Umschnürungsparameter für einen dokumentierten umwickelten gerundet rechteckigen Querschnitt ausweisen. AS-21 verwendet diese Parameter im zugehörigen Sehnendrehnachweis.")),
+-    SpecTrace::new("AS-18", "EN 1998-3:2005+AC:2013 A.4.4.4(3)", "CaseRow", Realisation::DesignCase("C98-33"), SpecText::new("Estimate the plastic-rotation reduction for documented rectangular FRP-wrapped members with straight end lap-splices; total deformation capacity remains open.", "Den plastischen Drehfaktor für dokumentierte rechteckige Faserverbundbauteile mit geraden Endstößen schätzen; die gesamte Verformungskapazität bleibt offen.")),
++    SpecTrace::new("AS-18", "EN 1998-3:2005+AC:2013 A.4.4.4(3)", "CaseRow", Realisation::DesignCase("C98-33"), SpecText::new("Estimate the plastic-rotation reduction for documented rectangular FRP-wrapped members with straight end lap-splices. AS-22 uses the factor in the scoped chord-rotation check.", "Den plastischen Drehfaktor für dokumentierte rechteckige Faserverbundbauteile mit geraden Endstößen schätzen. AS-22 verwendet den Faktor für den zugehörigen Sehnendrehnachweis.")),
+     SpecTrace::new("AS-19", "EN 1998-3:2005+AC:2013 A.3.3 and A.4.4.2(9)", "assessments", Realisation::Check(&["en1998.3.*.retrofit.frp-shear.*.verification"]), SpecText::new("Verify cyclic shear for a documented fully FRP-wrapped hinge associated with one assessment; this is not a complete retrofit or deformation-capacity assessment.", "Zyklische Querkraft eines dokumentierten vollständig mit FRP umwickelten Gelenks für eine Bewertung nachweisen; dies ist keine vollständige Ertüchtigungs- oder Verformungskapazitätsbewertung.")),
+     SpecTrace::new("AS-20", "EN 1998-3:2005+AC:2013 A.3.3 and A.4.4.2(9)", "CaseRow", Realisation::DesignCase("C98-56"), SpecText::new("Document a fully wrapped FRP hinge and associate it with one assessment for the scoped cyclic-shear verification.", "Ein vollständig mit FRP umwickeltes Gelenk dokumentieren und einer Bewertung für den begrenzten zyklischen Querkraftnachweis zuordnen.")),
+     SpecTrace::new("ST-13", "EN 1998-4:2006 §4.5.1.3(3)", "CaseRow", Realisation::DesignCase("C98-34"), SpecText::new("Compare the documented elastic force limit of the tank attachment with the matching pipe force amplified by an explicitly selected national γp1. The complete tank and pipe analysis remains external.", "Vergleicht den dokumentierten elastischen Kraftgrenzwert des Tankanschlusses mit der zugehörigen, durch einen ausdrücklich gewählten nationalen γp1 überhöhten Rohrkraft. Die vollständige Tank- und Rohrleitungsanalyse bleibt extern.")),
+@@ -129,6 +129,7 @@
+     SpecTrace::new("ST-42", "EN 1998-4:2006 §6.4(1)P / Annex B.2(5)–(6)", "CaseRow", Realisation::DesignCase("C98-63"), SpecText::new("Use a documented quasi-static transverse spring idealization for a long uniform pipe to derive peak curvature, bending strain and relative soil slip within the project elastic ranges.", "Mit einem dokumentierten quasistatischen Querfedermodell für ein langes gleichförmiges Rohr maximale Krümmung, Biegedehnung und relative Bodenverschiebung innerhalb der projektbezogenen elastischen Bereiche bestimmen.")),
+     SpecTrace::new("ST-43", "EN 1998-4:2006 §6.5.2(2)P", "CaseRow", Realisation::DesignCase("C98-64"), SpecText::new("Compare the combined zero-mean axial and bending strain in welded pipe on stable soil using a documented common wavelength and phase. Check tensile strain, local buckling and documented global buckling for the same design action.", "Kombinierte mittelwertfreie Axial- und Biegedehnung im geschweißten Rohr in stabilem Boden bei dokumentierter gemeinsamer Wellenlänge und Phase vergleichen. Zugdehnung, lokales Knicken und dokumentiertes globales Knicken für dieselbe Bemessungssituation prüfen.")),
+     SpecTrace::new("AS-21", "EN 1998-3:2005+AC:2013 A.4.4.3(6)–(7), A.1", "CaseRow", Realisation::DesignCase("C98-65"), SpecText::new("Verify near-collapse chord rotation of a wrapped rounded rectangular member end with continuous longitudinal reinforcement. Add the corrected FRP confinement increment to A.1 after verifying the unwrapped region at the documented end overstrength.", "Sehnendrehung im Versagensgrenzzustand am umwickelten gerundet rechteckigen Bauteilende mit durchlaufender Längsbewehrung nachweisen. Den korrigierten Umschnürungsanteil nach A.1 nach Prüfung des nicht umwickelten Bereichs bei dokumentierter Endüberfestigkeit berücksichtigen.")),
++    SpecTrace::new("AS-22", "EN 1998-3:2005+AC:2013 A.4.4.4(3), A.3.2.2(4), A.3.2.4(3)", "CaseRow", Realisation::DesignCase("C98-66"), SpecText::new("Verify near-collapse chord rotation of a documented wrapped straight ribbed end lap. Combine the lap-adjusted yield component with the A.3 plastic component reduced by the FRP lap factor.", "Sehnendrehung im Versagensgrenzzustand an einem dokumentierten umwickelten geraden gerippten Endstoß nachweisen. Die stoßbereinigte Fließdrehung mit dem durch den Faserverbund-Stoßfaktor abgeminderten plastischen Anteil nach A.3 kombinieren.")),
+ ];
+ 
+ /// 📑️ Ordered overview sections and their associated trace rows.
+@@ -136,7 +137,7 @@
+     SpecTraceSection { id: "spec-trace-buildings", designation: None, title: SpecText::new("Seismic actions and building design", "Erdbebeneinwirkungen und Gebäudebemessung"), rows: &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26] },
+     SpecTraceSection { id: "spec-trace-geotechnical", designation: None, title: SpecText::new("Geotechnical and foundation design", "Geotechnik und Gründungsbemessung"), rows: &[26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 48] },
+     SpecTraceSection { id: "spec-trace-bridges", designation: None, title: SpecText::new("Bridge seismic design", "Erdbebenbemessung von Brücken"), rows: &[38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51] },
+-    SpecTraceSection { id: "spec-trace-assessment", designation: None, title: SpecText::new("Assessment and retrofitting", "Beurteilung und Ertüchtigung"), rows: &[52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 84, 85, 120, 86, 87, 88] },
++    SpecTraceSection { id: "spec-trace-assessment", designation: None, title: SpecText::new("Assessment and retrofitting", "Beurteilung und Ertüchtigung"), rows: &[52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 84, 85, 120, 86, 121, 87, 88] },
+     SpecTraceSection { id: "spec-trace-silos", designation: None, title: SpecText::new("Silos", "Silobauwerke"), rows: &[67, 75, 83] },
+     SpecTraceSection { id: "spec-trace-tank-systems", designation: None, title: SpecText::new("Tank systems", "Tankbauwerke"), rows: &[89, 91, 92, 93, 68, 97, 95, 96, 94] },
+     SpecTraceSection { id: "spec-trace-above-ground-pipelines", designation: None, title: SpecText::new("Above-ground pipelines", "Oberirdische Rohrleitungen"), rows: &[107, 105, 115, 100, 106, 104, 102, 99, 103, 98, 101] },

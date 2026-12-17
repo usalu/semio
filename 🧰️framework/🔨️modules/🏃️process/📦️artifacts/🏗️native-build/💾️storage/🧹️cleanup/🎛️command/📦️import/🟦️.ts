@@ -37,7 +37,7 @@ function receiptAt(path:string):Record<string,unknown>|undefined{
 /** 🥾️ Prepares a charged Darwin image with its own published receipt before the normal receiver activates it. */
 export async function preparePersistentNativeImportedBackingV1(request:Request,check:()=>void):Promise<string>{
  const {root,stage,directory,leaseDirectory,claim,writer,control,filesystemBytes,maximumPhysicalBytes}=request;
- const childRoot=nativeImageRootV1(directory),backing=join(directory,"fixed.dmg"),receipt=join(directory,"image.json");
+ const childRoot=nativeImageRootV1(directory),backing=join(directory,"fixed.dir"),receipt=join(directory,"image.json");
  check();
  const outer=lstatSync(root);
  if(!outer.isDirectory()||outer.isSymbolicLink()||stage===backing||claim.byteLength>maximumPhysicalBytes)throw Error("Exact bounded State import root required");
@@ -55,7 +55,7 @@ export async function preparePersistentNativeImportedBackingV1(request:Request,c
  }
  const child=lstatSync(directory);
  if(!child.isDirectory()||child.isSymbolicLink()||child.dev!==outer.dev)throw Error("Foreign State import directory retained");
- inventory(directory,["m","fixed.dmg","image.json"],check);
+ inventory(directory,["m","fixed.dir","image.json"],check);
  const exactDirectory=()=>{
   check();
   const current=lstatSync(directory);

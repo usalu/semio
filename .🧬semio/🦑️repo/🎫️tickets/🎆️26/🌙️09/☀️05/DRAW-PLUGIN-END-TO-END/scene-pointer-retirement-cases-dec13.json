@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "fields": [
+    {
+      "field": "host",
+      "capacity": 257
+    },
+    {
+      "field": "window",
+      "capacity": 43
+    },
+    {
+      "field": "surface",
+      "capacity": 91
+    },
+    {
+      "field": "explicit-key",
+      "capacity": 1301
+    },
+    {
+      "field": "owner",
+      "capacity": 0
+    }
+  ],
+  "expectedRelease": 1692,
+  "steps": 5
+}

@@ -1,0 +1,179 @@
+{
+ "rule": "EN: A process that holds less than `smallUngrantedMegabytes` and has no grant is never the first victim of the warden, and never cancelled for being overdue (suspended beyond the maximum), while a granted process over its booking exists: the over-booking granted process goes first. Without such a process the old rules hold. DE: Ein Prozess unter `smallUngrantedMegabytes` ohne Zuteilung ist nie das erste Opfer des Wächters und wird nie wegen Überfälligkeit abgebrochen, solange ein zugeteilter Prozess über seiner Buchung existiert: dieser kommt zuerst.",
+ "source": "LIV run of `repo typecheck`: the warden cancelled `bun-eval` at 144 MB used against a null grant, reason `overdue`, while the large granted processes stayed (coordination.md, coordinator note after COORD 17:06).",
+ "smallUngrantedMegabytes": 256,
+ "note": "smallUngrantedMegabytes is a proposed authored policy field of the warden schema (value to decide); `grantMegabytes` and `command` are proposed subject fields (the subject table carries the grant of the owning process; null = no grant). The numbers of host and subjects follow the shape of fixture `overdue suspended subject is cancelled below calm`.",
+ "cases": [
+  {
+   "name": "a small ungranted overdue process is spared while a granted one is over its booking",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1500,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "warn",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p77",
+     "pid": 77,
+     "kind": "k60",
+     "rank": 60,
+     "elapsedSeconds": 10,
+     "megabytes": 144,
+     "suspended": true,
+     "suspendedSeconds": 130,
+     "canSuspend": true,
+     "canCancel": true,
+     "command": "bun-eval",
+     "grantMegabytes": null
+    },
+    {
+     "id": "p91",
+     "pid": 91,
+     "kind": "k20",
+     "rank": 20,
+     "elapsedSeconds": 10,
+     "megabytes": 2500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 1536,
+     "command": "graph-worker"
+    },
+    {
+     "id": "p92",
+     "pid": 92,
+     "kind": "k30",
+     "rank": 30,
+     "elapsedSeconds": 10,
+     "megabytes": 1400,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 2048,
+     "command": "graph-worker"
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 0
+   },
+   "expect": {
+    "neverCancel": [
+     "p77"
+    ],
+    "firstVictim": "p91"
+   }
+  },
+  {
+   "name": "without a granted process over its booking the overdue rule holds as before",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1500,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "warn",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p77",
+     "pid": 77,
+     "kind": "k60",
+     "rank": 60,
+     "elapsedSeconds": 10,
+     "megabytes": 144,
+     "suspended": true,
+     "suspendedSeconds": 130,
+     "canSuspend": true,
+     "canCancel": true,
+     "command": "bun-eval",
+     "grantMegabytes": null
+    },
+    {
+     "id": "p92",
+     "pid": 92,
+     "kind": "k30",
+     "rank": 30,
+     "elapsedSeconds": 10,
+     "megabytes": 1400,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 2048,
+     "command": "graph-worker"
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 0
+   },
+   "expect": {
+    "cancel": [
+     "p77"
+    ]
+   }
+  },
+  {
+   "name": "an ungranted process at or above the limit is no exception",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1500,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "warn",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p77",
+     "pid": 77,
+     "kind": "k60",
+     "rank": 60,
+     "elapsedSeconds": 10,
+     "megabytes": 256,
+     "suspended": true,
+     "suspendedSeconds": 130,
+     "canSuspend": true,
+     "canCancel": true,
+     "command": "bun-eval",
+     "grantMegabytes": null
+    },
+    {
+     "id": "p91",
+     "pid": 91,
+     "kind": "k20",
+     "rank": 20,
+     "elapsedSeconds": 10,
+     "megabytes": 2500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 1536,
+     "command": "graph-worker"
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 0
+   },
+   "expect": {
+    "cancel": [
+     "p77"
+    ]
+   }
+  }
+ ]
+}

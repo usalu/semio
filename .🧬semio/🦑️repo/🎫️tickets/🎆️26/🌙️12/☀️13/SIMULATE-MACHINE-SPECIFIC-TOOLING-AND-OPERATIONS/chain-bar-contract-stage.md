@@ -1,0 +1,7 @@
+# Chain Bar Durable Contract Stage
+
+`stage-chain-bar-core.mjs`, `stage-chain-bar-flow.mjs` and `stage-chain-bar-flow-tests.mjs` generate ticket-only patches. `compose-chain-bar.mjs` and `apply-chain-bar.mjs --check` verified seven current file anchors; nothing has been mounted. SQLite and the remaining crosscut integration are intentionally deferred until horizontal-band changes land.
+
+The native shared scalar `ChainBarFamily` has `Timber` and `DiamondConcrete` with canonical `timber` and `diamondConcrete` tokens. The recipe fixes that family and binds seven named chain settings plus three housing and three handle parameters. The durable measure records those dimensions, station and a two-coordinate complete X feed without a pose. Flow round-trips both fixture families, refuses duplicate or unknown family, nonpositive settings and body dimensions, nonfinite station/feed, reversed feed and a pose. Machine replay remains responsible for material provenance, geometry and clearance. Host size accounting includes all thirteen parameter identifiers.
+
+The staged Flow test reads `🧬️schema/💡️inferences/🧪️tests/🧫️cases/chain-saw-square-cut.json`; the ticket neutral fixture must be copied to that location when the coordinated feature lands. Integrated Rust tests and type checking await that landing and have not been claimed here. The pure planner now uses the installed full bar length from housing top minus bar length to housing top; the entire loop and nose envelopes participate in conservative obstruction checks.

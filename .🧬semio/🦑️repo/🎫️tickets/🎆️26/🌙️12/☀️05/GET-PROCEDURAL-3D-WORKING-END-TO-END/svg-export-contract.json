@@ -1,0 +1,61 @@
+{
+  "$schema": "./svg-export-contract.schema.json",
+  "version": 1,
+  "port": {
+    "id": "drawing:svg",
+    "class": "TwoD",
+    "form": "Vector",
+    "formatKind": "s.stdio.svg@1.1",
+    "mime": "image/svg+xml",
+    "filename": "drawing.svg",
+    "labels": {
+      "en": "Export Drawing as SVG",
+      "de": "Zeichnung als SVG exportieren"
+    }
+  },
+  "history": [
+    {
+      "state": "initial",
+      "width": 30,
+      "height": 10,
+      "page": [
+        62,
+        42
+      ]
+    },
+    {
+      "state": "edit",
+      "width": 31,
+      "height": 10,
+      "page": [
+        63,
+        42
+      ]
+    },
+    {
+      "state": "undo",
+      "width": 30,
+      "height": 10,
+      "page": [
+        62,
+        42
+      ]
+    },
+    {
+      "state": "redo",
+      "width": 31,
+      "height": 10,
+      "page": [
+        63,
+        42
+      ]
+    }
+  ],
+  "margin": 16,
+  "refusals": [
+    "stale-revision",
+    "evaluation-pending",
+    "empty-drawing",
+    "cancelled"
+  ]
+}

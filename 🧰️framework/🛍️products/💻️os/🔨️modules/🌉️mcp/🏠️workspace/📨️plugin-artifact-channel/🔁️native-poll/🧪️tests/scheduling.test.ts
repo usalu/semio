@@ -37,7 +37,7 @@ test("native poll yields only on full bursts while observing every stop", async 
   const source = await Bun.file(new URL("../🦀️.rs", import.meta.url)).text();
   const hotLoop = source.slice(source.indexOf("pub(super) fn poll_turn"), source.indexOf("fn poll_fault"));
   expect(source).toContain(`const POLL_STEPS_PER_YIELD: usize = ${fixture.stepsPerYield};`);
-  expect(hotLoop).toMatch(/loop \{\s*scope\.checkpoint\(\)\?;\s*let status = poll\.drive_step/u);
+  expect(hotLoop).toMatch(/loop \{\s*scope\.checkpoint\(\)\?;\s*drive_steps \+= 1;\s*DRIVE_STEPS\.with\(\|steps\| steps\.set\(steps\.get\(\)\.saturating_add\(1\)\)\);\s*let status = poll\.drive_step/u);
   expect(hotLoop).toContain("GuestPollSessionStatus::Pending | GuestPollSessionStatus::Delivered if std::time::Instant::now() < deadline");
   expect(hotLoop).toMatch(/steps_since_yield \+= 1;\s*if steps_since_yield == POLL_STEPS_PER_YIELD \{\s*std::thread::yield_now\(\);\s*steps_since_yield = 0;/u);
 });

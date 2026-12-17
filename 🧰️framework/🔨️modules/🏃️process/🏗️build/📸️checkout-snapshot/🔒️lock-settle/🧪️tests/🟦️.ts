@@ -12,6 +12,21 @@ import{snapshotCargoHomeDiagnosticV1,snapshotCargoResultV1,settleSnapshotCargoLo
 import fixture from"./🔣️.json"with{type:"json"};
 import scoped from"./scoped.json"with{type:"json"};
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
+import progressCases from "./progress.json" with {type:"json"};
+import {scriptProcessProgressAgeMillisecondsV1,useScriptProcessClockV1} from "../../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
+import {Database} from "bun:sqlite";
+
+test("only completed workspace settlements renew watchdog progress",async()=>{
+ const output=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!output)throw Error("Ticket output required");
+ const stage=mkdtempSync(join(output,"lock-progress-")),files=["Cargo.toml","Cargo.lock"],db=new Database(":memory:");let now=0;
+ writeFileSync(join(stage,"Cargo.toml"),manifestText);writeFileSync(join(stage,"Cargo.lock"),staleLock);
+ const restore=useScriptProcessClockV1({now:()=>now,monotonic:()=>now,every:()=>({clear(){}}),after:()=>({clear(){}}),sleep:async()=>{}});
+ try{for(const row of progressCases){const stop=new AbortController();let release!:()=>void,started!:()=>void;const gate=new Promise<void>(resolve=>release=resolve),entered=new Promise<void>(resolve=>started=resolve);now+=100;
+  const task=settleSnapshotCargoLocksV1({stage,files,signal:stop.signal,language:"en",strict:true,ensure:async()=>{started();await gate;if(row.kind==="cancelled")stop.signal.throwIfAborted();if(row.kind==="failed")throw Error("failed");if(row.kind==="changed")writeFileSync(join(stage,"Cargo.lock"),currentLock);return "current";}});
+  await entered;now+=10;const before=scriptProcessProgressAgeMillisecondsV1();expect(before).toBeGreaterThanOrEqual(10);if(row.kind==="cancelled")stop.abort(Error("cancelled"));release();if(row.progress)await task;else await expect(task).rejects.toThrow();
+  const expected=db.query<{value:number},[number,number]>("select case when ? then 0 else ? end as value").get(Number(row.progress),before)!.value;expect(scriptProcessProgressAgeMillisecondsV1()).toBe(expected);
+ }}finally{restore();db.close();rmSync(stage,{recursive:true,force:true});}
+});
 
 const sha=(text:string)=>createHash("sha256").update(text).digest("hex");
 const manifestText="[package]\nname=\"a\"\nversion=\"2.0.0\"\n",staleLock="# lock for 1.0.0\n",currentLock="# lock for "+sha(manifestText)+"\n";

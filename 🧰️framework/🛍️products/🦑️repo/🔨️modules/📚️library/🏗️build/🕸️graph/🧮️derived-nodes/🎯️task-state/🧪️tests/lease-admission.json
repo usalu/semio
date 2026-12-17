@@ -1,0 +1,22 @@
+[
+  {
+    "phase": "open",
+    "queued": false,
+    "allowed": true
+  },
+  {
+    "phase": "pending",
+    "queued": false,
+    "allowed": false
+  },
+  {
+    "phase": "raced",
+    "queued": true,
+    "allowed": false
+  },
+  {
+    "phase": "reopened",
+    "queued": false,
+    "allowed": true
+  }
+]

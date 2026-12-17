@@ -17,7 +17,7 @@
       "partial": false,
       "top": [
        {
-        "path": "fixed.dmg",
+        "path": "fixed.dir",
         "files": 1,
         "bytes": 33284988928,
         "allocatedBytes": 33284988928
@@ -46,7 +46,7 @@
       "partial": true,
       "top": [
        {
-        "path": "fixed.dmg",
+        "path": "fixed.dir",
         "files": 1,
         "bytes": 103079256064,
         "allocatedBytes": 103079256064
@@ -75,7 +75,7 @@
       "partial": false,
       "top": [
        {
-        "path": "fixed.dmg",
+        "path": "fixed.dir",
         "files": 1,
         "bytes": 8588926976,
         "allocatedBytes": 8588926976
@@ -297,7 +297,7 @@
       "allocatedBytes": 103079215104,
       "top": [
        {
-        "path": "fixed.dmg",
+        "path": "fixed.dir",
         "allocatedBytes": 103079215104
        },
        {

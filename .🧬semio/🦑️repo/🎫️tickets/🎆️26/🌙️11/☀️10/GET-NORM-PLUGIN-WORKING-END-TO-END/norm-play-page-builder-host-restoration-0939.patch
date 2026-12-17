@@ -1,0 +1,22 @@
+--- 🏢️semio-tech/🎡️play/🔨️modules/📦️site/📄pages/🟦️.ts
++++ 🏢️semio-tech/🎡️play/🔨️modules/📦️site/📄pages/🟦️.ts
+@@ -1,3 +1,4 @@
++import { playPageHost } from "./🌐️host/🟦️.ts";
+ import { buildModePolicy, readBuildMode } from "../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
+ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+ import { createHash } from "node:crypto";
+@@ -32,14 +33,6 @@
+   readonly directories: readonly string[];
+   readonly bytes: number;
+ };
+-
+-/** 🌐️ Asset-only pages are served under `assets.semio-tech.com`. The app page keeps its own host. */
+-export const PLAY_ASSET_PAGE_SUFFIX = "assets.semio-tech.com";
+-
+-/** 🌐️ `play.semio-tech.com` for the app, `modules.assets.semio-tech.com` for an asset page. */
+-export function playPageHost(name: string, apex: string): string {
+-  return name === "play" ? apex : `${name}.${PLAY_ASSET_PAGE_SUFFIX}`;
+-}
+ 
+ /** 🧭️ Route prefix to absolute origin for every satellite directory. */
+ export function playPageOrigins(apex: string): Record<string, string> {

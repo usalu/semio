@@ -1,7 +1,7 @@
 import {statfsSync} from "node:fs";
 import {homedir} from "node:os";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
-import {DISK_WATERMARK_POLICY_V1,diskVolumeScaledBytesV1} from "../../🌡️host-capacity/🧹️disk-watermark/🟦️.ts";
+import {repositoryHostFloorBytesV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🛡️floor/🟦️.ts";
 
 /** 📏️ The sizing rule of the policy (`remoteCache.server.sizing`): the share of the room kept free as headroom (basis points), and the bounds the derived size never leaves. */
 export type RemoteCacheSizingPolicyV1=Readonly<{headroomBasisPoints:number;minimumBytes:number;maximumBytes:number}>;
@@ -15,10 +15,10 @@ export function remoteCacheDerivedBytesV1(facts:RemoteCacheSizingFactsV1,policy:
  return Math.min(policy.maximumBytes,Math.max(policy.minimumBytes,facts.usedBytes+kept));
 }
 
-/** 🔎️ Reads the facts of a cache directory: the free bytes of its volume, those of the host (`hostPath`, the home directory by default) and the floor of the disk policy scaled to the host volume. */
+/** 🔎️ Reads the facts of a cache directory: the free bytes of its volume, those of the host (`hostPath`, the home directory by default) and the host floor of the repository budget for the host volume. */
 export function observeRemoteCacheSizingFactsV1(directory:string,usedBytes:number,hostPath:string=homedir()):RemoteCacheSizingFactsV1{
  const volume=statfsSync(directory),host=statfsSync(hostPath);
- return Object.freeze({usedBytes,volumeFreeBytes:volume.bavail*volume.bsize,hostFreeBytes:host.bavail*host.bsize,hostFloorBytes:diskVolumeScaledBytesV1(DISK_WATERMARK_POLICY_V1.floor.engageBelow,host.blocks*host.bsize)});
+ return Object.freeze({usedBytes,volumeFreeBytes:volume.bavail*volume.bsize,hostFreeBytes:host.bavail*host.bsize,hostFloorBytes:repositoryHostFloorBytesV1(host.blocks*host.bsize)});
 }
 
 /** 📏️ The size of the cache in `directory` now, from the policy and the disk; before the directory exists it holds nothing. */

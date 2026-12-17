@@ -1,0 +1,7 @@
+# Indexed retained owner native check
+
+The four isolated fe overlay inputs and exact SHA-256 preimages are in `🗑️generated/indexed-owner-native/inputs.json`, with every source predecessor preserved as `*.before`. The indexed field, its bound witness, and the shared owner are implemented beside `RetainedOwnedProjectionAdmission` in the `semio-framework-value-clone-source` package; `RetainedCloneBinding` and its private projection coordinates are owned by that same crate. The modified projection-admission macro originates in `semio-framework-value-native-clone-engine` and expands beside those private fields. The clone source and retained-clone contract explicitly reexport all three indexed types; the framework facade exposes them under `semio_framework_value::retained_clone`.
+
+Two direct repository Cargo checks completed with exit 0: clone source run `20261212T193401883Z-46106-z8p4hs` (28 units), and framework value facade run `20261212T193426169Z-46751-bttcp0` (84 units). Captures are `🗑️generated/indexed-owner-native/{capture,facade-capture}.json`. Both emitted warnings, with no compiler errors. This verifies compilation and the export chain, not mounted product integration, paid closure, or runtime behavior.
+
+The repository Cargo wrapper automatically refreshed `🧰️framework/Cargo.lock` in fe before its first check despite the requested `--locked`; its prior bytes were not captured in this stage. This is confined to the isolated fe overlay and must be considered when reconstructing that overlay. No bcf or live sources were modified.

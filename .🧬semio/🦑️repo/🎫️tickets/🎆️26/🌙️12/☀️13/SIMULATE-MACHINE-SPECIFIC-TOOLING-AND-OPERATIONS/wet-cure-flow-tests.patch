@@ -1,0 +1,25 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🧪️tests/🔬️unit/🦀️.rs	
+@@ -204,7 +204,21 @@
+     assert_eq!(back.measure, step.measure);
+ }
+ 
++/// 💧️ Wet-cure authored scalars survive the flow and missing or duplicate values are refused.
+ #[semio_framework_async_macros::async_test]
++async fn wet_cure_flow_round_trips_and_rejects_malformed_parameters() {
++    let step = ProcessStep { origin: Some(StepOrigin { machine_id: "curingSystem".into(), capability_id: "wetCure".into() }), ..sample_step("cure", ProcessMeasure::WetCure { duration_seconds: 604800.0, blanket_width: 2.0, blanket_depth: 2.0, pose: Pose::default() }) };
++    let node = flow_node_from_process_step(&step, 0, None);
++    assert_eq!(process_step_from_flow_node(&node).unwrap(), step);
++    let mut missing = node.clone();
++    missing.params.retain(|parameter| parameter.key != "durationSeconds");
++    assert!(process_step_from_flow_node(&missing).is_err());
++    let mut duplicate = node.clone();
++    duplicate.params.push(duplicate.params.iter().find(|parameter| parameter.key == "durationSeconds").unwrap().clone());
++    assert!(process_step_from_flow_node(&duplicate).is_err());
++}
++
++#[semio_framework_async_macros::async_test]
+ async fn flow_snapshot_for_steps_is_a_real_linear_chain() {
+     let steps = vec![sample_step("a", ProcessMeasure::Drill { radius: 0.1, depth: 0.1, pose: Pose::default() }), sample_step_on("b", "a#0", ProcessMeasure::Drill { radius: 0.1, depth: 0.1, pose: Pose::default() })];
+     let flow = flow_snapshot_for_steps(&steps, &Default::default());

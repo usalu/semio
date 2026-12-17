@@ -1,0 +1,15 @@
+{
+  "backends": [
+    {"name":"snapshot","backend":{"id":"pid-snapshot","establishedBeforeExecution":false,"preventsEscape":false,"provesEmpty":false},"admit":false},
+    {"name":"unsealed","backend":{"id":"early-job","establishedBeforeExecution":false,"preventsEscape":true,"provesEmpty":true},"admit":false},
+    {"name":"unproven","backend":{"id":"no-empty-proof","establishedBeforeExecution":true,"preventsEscape":true,"provesEmpty":false},"admit":false},
+    {"name":"controlled","backend":{"id":"controlled","establishedBeforeExecution":true,"preventsEscape":true,"provesEmpty":true},"admit":true}
+  ],
+  "receipts": [
+    {"name":"matching","receipt":{"identity":{"id":"job-a","generation":"one"},"empty":true},"release":true},
+    {"name":"other-job","receipt":{"identity":{"id":"job-b","generation":"one"},"empty":true},"release":false},
+    {"name":"old-generation","receipt":{"identity":{"id":"job-a","generation":"old"},"empty":true},"release":false},
+    {"name":"nonempty","receipt":{"identity":{"id":"job-a","generation":"one"},"empty":false},"release":false},
+    {"name":"unreadable","receipt":null,"release":false}
+  ]
+}

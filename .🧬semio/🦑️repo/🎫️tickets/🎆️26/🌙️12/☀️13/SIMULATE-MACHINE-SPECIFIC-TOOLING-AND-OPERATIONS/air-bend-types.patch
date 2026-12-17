@@ -1,0 +1,63 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs	
+@@ -236,6 +236,8 @@
+     VibrateConcrete { needle_radius: f64, needle_length: f64, immersion_depth: f64, action_radius: f64, duration_seconds: f64, pose: Pose },
+     /// ✂️ Separates mild-steel sheet along a straight guillotine stroke.
+     ShearSheet { gap: f64, length: f64, max_thickness: f64, rake: f64, pose: Pose },
++    /// 📐️ Forms a constant-thickness mild-steel sheet in an idealized press brake.
++    AirBend { die_opening: f64, bend_length: f64, max_stroke: f64, bend_radius: f64, bend_angle: f64, max_thickness: f64, table_length: f64, pose: Pose },
+     /// 🛤️ A vertical flat-end cutter following two authored planar endpoints on the stock top.
+     RoutedPass {
+         #[dsl(unit = "m")]
+@@ -259,12 +261,13 @@
+             ProcessMeasure::ToolChange { .. } => "toolChange",
+             ProcessMeasure::VibrateConcrete { .. } => "vibrateConcrete",
+             ProcessMeasure::ShearSheet { .. } => "shearSheet",
++            ProcessMeasure::AirBend { .. } => "airBend",
+         }
+     }
+ 
+     pub fn pose(&self) -> &Pose {
+         match self {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } => pose,
+         }
+     }
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs	
+@@ -63,6 +63,7 @@
+     ToolChange,
+     VibrateConcrete,
+     ShearSheet,
++    AirBend,
+ }
+ 
+ /// 🌐️ One catalog-sourced text in every supported language, with no default language: machine, capability and parameter labels, descriptions and rule messages.
+@@ -327,6 +328,8 @@
+     VibrateConcrete { needle_radius: String, needle_length: String, immersion_depth: String, action_radius: String, duration: String },
+     /// ✂️ Blade clearance, length, rating and rake parameter ids.
+     ShearSheet { gap: String, length: String, max_thickness: String, rake: String },
++    /// 📐️ Press tooling, capacity and measured finished bend parameter ids.
++    AirBend { die_opening: String, bend_length: String, max_stroke: String, bend_radius: String, bend_angle: String, max_thickness: String, table_length: String },
+     /// 🛤️ A vertical end mill following an explicitly authored planar route.
+     RoutedPass { diameter: String, depth: String },
+ }
+@@ -352,6 +355,7 @@
+             Self::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![(tool_index, ParameterUnit::Count), (probe_radius, Length), (flange_offset, Length), (change_time, Duration), (reach, Length)],
+             Self::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => vec![(needle_radius, Length), (needle_length, Length), (immersion_depth, Length), (action_radius, Length), (duration, Duration)],
+             Self::ShearSheet { gap, length, max_thickness, rake } => vec![(gap, Length), (length, Length), (max_thickness, Length), (rake, Angle)],
++            Self::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length } => vec![(die_opening, Length), (bend_length, Length), (max_stroke, Length), (bend_radius, Length), (bend_angle, Angle), (max_thickness, Length), (table_length, Length)],
+         }
+     }
+ 
+@@ -363,6 +367,7 @@
+             MeasureRecipe::ToolChange { .. } => MeasureKind::ToolChange,
+             MeasureRecipe::VibrateConcrete { .. } => MeasureKind::VibrateConcrete,
+             MeasureRecipe::ShearSheet { .. } => MeasureKind::ShearSheet,
++            MeasureRecipe::AirBend { .. } => MeasureKind::AirBend,
+             MeasureRecipe::CylinderAttach { .. } | MeasureRecipe::BoxAttach { .. } | MeasureRecipe::SphereAttach { .. } => MeasureKind::Attach,
+         }
+     }

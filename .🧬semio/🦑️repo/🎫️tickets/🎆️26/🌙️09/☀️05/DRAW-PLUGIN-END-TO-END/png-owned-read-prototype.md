@@ -1,0 +1,7 @@
+# One-Unit PNG Owner Prototype
+
+`png-owned-read-prototype.rs` is a standalone Rust model of exclusive ownership over a 16-way page tree. It detaches one `Vec<Page>` into a fixed-depth owned frame stack per step, reads source bytes without consuming them, retains partial Base64 groups, and rejoins all detached pages before completion or cancellation. The root allocation identity and source bytes survived cancellation at 400 tested cuts. Denied item/work grants and a denied copy grant caused no progress.
+
+The pinned native Rust compiler built the prototype on a RAM volume. Both Rust tests passed. An independent Python standard-library Base64 oracle passed 113 source-length/page-size combinations. For a 1 MiB source with 4096-byte pages, the optimized prototype reported 2,796,774 one-unit turns and 3,888,422 modeled copy bytes. This is a conservative local accounting schedule, not actual framework effect receipts.
+
+The prototype is not a production patch: it preallocates source pages and contiguous output outside the measured operation, has no framework `RetireOwned`, no controlled allocation or retirement, no protected drop, and no bulk page writes. It still needs integration with the actual `PagedList` private page representation, real allocation/copy/depth/work effects, bounded failure recovery and exhaustive funded cancellation before adoption. The RAM build artifacts were removed when the temporary volume disappeared; the input source remains in this ticket.

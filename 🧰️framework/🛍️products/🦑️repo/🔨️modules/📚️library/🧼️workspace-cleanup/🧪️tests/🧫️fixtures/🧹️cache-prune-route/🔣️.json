@@ -1,0 +1,8 @@
+{
+  "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/📜️script.ts",
+  "cases": [
+    {"dry": true, "commands": [], "arguments": [["cache-prune", "--dry-run"]]},
+    {"dry": false, "commands": [], "arguments": [["dependency-preservations"], ["cache-prune"]]},
+    {"dry": true, "commands": ["nx run @semio-tech/draw:build"], "arguments": []}
+  ]
+}

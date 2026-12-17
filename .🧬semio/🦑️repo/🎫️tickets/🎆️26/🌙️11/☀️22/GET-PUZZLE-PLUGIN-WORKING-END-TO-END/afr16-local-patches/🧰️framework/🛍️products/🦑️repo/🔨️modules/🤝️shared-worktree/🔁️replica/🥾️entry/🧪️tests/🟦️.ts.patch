@@ -1,0 +1,188 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🟦️.ts
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🟦️.ts
+@@ -8,7 +8,7 @@
+ import {codeDigestV1} from "../../../🩺️attest/🟦️.ts";
+ import {sealCodeV1} from "../../../🛡️resilience/🟦️.ts";
+ import {applyQueue,closeReplicaV1,followOnceV1,joinV1,openReplicaV1,publishOnceV1,runV1,seedV1,type ReplicaEventV1,type ReplicaOptionsV1} from "../../🟦️.ts";
+-import {nativePromotionProofV1,nativePromotionHoldsV1,promoteNativeV1,gateCompanionsV1,runBootV1,nativeUpgradeHoldV1,rebaseliningV1,bootChannelPolicyV1,diskPressureV1,freeDiskInBackgroundV1,lockHolderV1,clearReplicaTmpV1,startWatchdogV1,bootProgressV1,selfTestScaleV1,pruneRunsV1,selectRunFoldersV1,restoreGateV1,pruneSnapshots,recordBootFaultV1,adoptNativeV1,bootChannelV1,gateNativeV1,refreshGateV1,limitsV1,nativeEngineV1,nativePublicationV1,nativeRecordsV1,nativeSourceDigestsV1,nativeUpgradeV1,publishBootstrapV1,publishNativeV1,stageNativeV1,upgradeNativeFromStoreV1} from "../🟨️.mjs";
++import {bootChannelPolicyV1,diskPressureV1,freeDiskInBackgroundV1,lockHolderV1,clearReplicaTmpV1,startWatchdogV1,bootProgressV1,selfTestScaleV1,pruneRunsV1,selectRunFoldersV1,restoreGateV1,pruneSnapshots,recordBootFaultV1,adoptNativeV1,bootChannelV1,gateNativeV1,refreshGateV1,limitsV1,nativeEngineV1,nativePublicationV1,nativeRecordsV1,nativeSourceDigestsV1,nativeUpgradeV1,publishBootstrapV1,publishNativeV1,stageNativeV1,upgradeNativeFromStoreV1} from "../🟨️.mjs";
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import nativeSchema from "../../🔄️native/🧬️schema/🔣️.json" with {type:"json"};
+ import nativeFixture from "../../🔄️native/🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
+@@ -123,9 +123,9 @@
+  const policy=(schema as {definitions:{BootChannel:{const:{readerFile:string;readerSource:string}}}}).definitions.BootChannel.const;
+  expect(bootChannelPolicyV1.readerFile).toBe(policy.readerFile);expect(bootChannelPolicyV1.readerSource).toBe(policy.readerSource);
+  expect(readerInstalled).toBe(policy.readerFile);expect(join(sourceDirectory,...policy.readerSource.split("/"))).toBe(readerSource);expect(existsSync(readerSource)).toBe(true);
+- const lone=temp("reader-missing");mkdirSync(join(lone,"src"));for(const name of [program,"🐚️.sh","🔵️.ps1"])copyFileSync(join(sourceDirectory,name),join(lone,"src",name));
+- const run=Bun.spawnSync([process.execPath,join(lone,"src",program),"install","--worktree",lone],{env:cleanEnvironment({SEMIO_FLEET_ENTRY_DIR:join(lone,"entry")}),stdout:"pipe",stderr:"pipe"});
+- expect(run.exitCode).not.toBe(0);expect(run.stdout.toString()+run.stderr.toString()).toContain("statfs");
++ const lone=temp("reader-missing");mkdirSync(join(lone,"src"));copyFileSync(join(sourceDirectory,program),join(lone,"src",program));
++ const run=Bun.spawnSync([process.execPath,join(lone,"src",program),"verify"],{env:cleanEnvironment({SEMIO_FLEET_ENTRY_DIR:join(lone,"entry")}),stdout:"pipe",stderr:"pipe"});
++ expect(run.exitCode).not.toBe(0);expect(run.stderr.toString()).toContain("statfs");
+ });
+ 
+ test("a scratch worktree never redirects the boot program of the machine, only provisioning takes it over",()=>{
+@@ -450,29 +450,6 @@
+   const records=row.records.map(record=>({version:1 as const,bytes:1,generation:null,publisher:"g1-m01",...record}));
+   expect(nativeUpgradeV1({records,installed:row.installed,target:row.target,nowMs:row.nowMs}),row.name).toEqual({action:row.expect.action as "none"|"current"|"stage",sha256:row.expect.sha256});
+  }
+- for(const row of nativeFixture.hold)expect(nativeUpgradeHoldV1(row),row.name).toBe(row.expect);
+- for(const row of nativeFixture.proof)expect(nativePromotionProofV1(row),row.name).toBe(row.proof);
+- for(const row of nativeFixture.promotion)expect(nativePromotionHoldsV1(row.record,row.marker),row.name).toBe(row.holds);
+-});
+-
+-test("a promotion is written once by a landed flight into the record directory, only then a daemon adopts the record, and a newer record without a promotion is ignored",async()=>{
+- const box=sandbox("promotion",{store:true}),limits={...limitsV1({}),gateMs:20_000},environment=cleanEnvironment(),file=join(box.entry,"native","repo"),source=join(box.base,"binary"),target=nativeTarget();
+- const sources="b".repeat(64),next="c".repeat(64),old=reporting(null,join(box.base,"calls.txt"),"# old"),first=reporting(sources,join(box.base,"calls.txt"),"# first"),second=reporting(next,join(box.base,"calls.txt"),"# second");
+- writeFileSync(source,old);
+- expect((await stageNativeV1(box.entry,source,environment,limits)).action).toBe("staged");
+- const installedAt=Math.floor(statSync(file).mtimeMs);
+- writeFileSync(source,first);expect(publishNativeV1(box.store,source,{sourceDigest:sources,publisher:"g1-m01",nowMs:installedAt+10_000})).toBe(true);
+- expect(await upgradeNativeFromStoreV1(box.entry,box.store,environment,limits,undefined,installedAt+20_000),"an unpromoted record is never adopted").toEqual({action:"none",digest:null});
+- expect(promoteNativeV1(box.store,{flight:"flight-86",nowMs:installedAt+30_000})).toEqual({promoted:true,already:false,target,sha256:sha(first)});
+- expect(promoteNativeV1(box.store,{flight:"flight-86",nowMs:installedAt+31_000}).already).toBe(true);
+- writeFileSync(source,second);expect(publishNativeV1(box.store,source,{sourceDigest:next,publisher:"g1-m01",nowMs:installedAt+40_000})).toBe(true);
+- const staged=await upgradeNativeFromStoreV1(box.entry,box.store,environment,limits,undefined,installedAt+50_000);
+- expect(staged.action,"the newer unpromoted record waits, the promoted one is adopted").toBe("staged");expect(staged.digest).toBe(sha(first));
+- expect(await upgradeNativeFromStoreV1(box.entry,box.store,environment,limits,undefined,installedAt+60_000)).toEqual({action:"current",digest:null});
+- expect(()=>promoteNativeV1(box.store,{flight:"",nowMs:1})).toThrow();
+- expect(()=>promoteNativeV1(box.store,{flight:"flight-86",sha256:"9".repeat(64)})).toThrow();
+- expect(promoteNativeV1(box.store,{flight:"flight-87",sha256:sha(second),nowMs:installedAt+70_000}).promoted).toBe(true);
+- expect((await upgradeNativeFromStoreV1(box.entry,box.store,environment,limits,undefined,installedAt+80_000)).action).toBe("staged");
+ });
+ 
+ test("a published native binary is listed once, only the newest records stay, and a malformed record is skipped",()=>{
+@@ -494,7 +471,7 @@
+  const copy=(shell?:boolean,program?:string)=>{
+   const target=join(tree,"🧷️sidecars","🕸️mesh");mkdirSync(join(target,"🧬️schema"),{recursive:true});mkdirSync(from,{recursive:true});
+   const schema=JSON.parse(readFileSync(join(meshReal,"🧬️schema","🔣️.json"),"utf8"));if(shell===true)schema.definitions.Policy.const.verbs.shell.enabled=true;
+-  writeFileSync(join(target,"🧬️schema","🔣️.json"),JSON.stringify(schema,null,1));writeFileSync(join(target,"🟨️.mjs"),program??readFileSync(join(meshReal,"🟨️.mjs"),"utf8"));if(program===undefined)copyGateCompanions(meshReal,target);
++  writeFileSync(join(target,"🧬️schema","🔣️.json"),JSON.stringify(schema,null,1));writeFileSync(join(target,"🟨️.mjs"),program??readFileSync(join(meshReal,"🟨️.mjs"),"utf8"));
+  };
+  expect(refreshGateV1({from,environment})).toEqual({action:"no-source"});
+  copy();
+@@ -1102,7 +1079,7 @@
+ test("a gate program beside a schema of another gate version is refused and leaves the installed gate untouched, and a matching pair is refreshed",()=>{
+  const meshReal=join(sourceDirectory,"..","🧷️sidecars","🕸️mesh"),tree=temp("gate-pair-tree"),from=join(tree,"🥾️entry"),mesh=temp("gate-pair-mesh"),environment=cleanEnvironment({SEMIO_FLEET_MESH_DIR:mesh,SEMIO_FLEET_ENTRY_DIR:temp("gate-pair-entry")});
+  const target=join(tree,"🧷️sidecars","🕸️mesh"),program=readFileSync(join(meshReal,"🟨️.mjs"),"utf8"),schema=JSON.parse(readFileSync(join(meshReal,"🧬️schema","🔣️.json"),"utf8"));
+- mkdirSync(join(target,"🧬️schema"),{recursive:true});mkdirSync(from,{recursive:true});writeFileSync(join(target,"🟨️.mjs"),program);copyGateCompanions(meshReal,target);
++ mkdirSync(join(target,"🧬️schema"),{recursive:true});mkdirSync(from,{recursive:true});writeFileSync(join(target,"🟨️.mjs"),program);
+  const old={"mesh.mjs":"// old gate\n","mesh-schema.json":"{}\n"};for(const [name,body] of Object.entries(old))writeFileSync(join(mesh,name),body);
+  const version=Number(/export const meshGateVersionV1=(\d+);/u.exec(program)?.[1]);
+  expect(schema.definitions.Policy.const.gateVersion,"the schema names the gate version of its program").toBe(version);
+@@ -1117,29 +1094,10 @@
+  expect(refreshGateV1({from,environment})).toEqual({action:"refreshed"});
+ });
+ 
+-const copyGateCompanions=(from:string,to:string):void=>{for(const path of gateCompanionsV1(readFileSync(join(from,"🟨️.mjs"),"utf8"))){mkdirSync(dirname(join(to,path)),{recursive:true});writeFileSync(join(to,path),readFileSync(join(from,path)));}};
+-
+-test("the gate companions are the relative program imports of the gate: no schema, every one exists beside the gate, and the refresh installs them and the restore puts them back",()=>{
+- const meshReal=join(sourceDirectory,"..","🧷️sidecars","🕸️mesh"),program=readFileSync(join(meshReal,"🟨️.mjs"),"utf8"),companions=gateCompanionsV1(program);
+- expect(companions.length).toBeGreaterThan(0);
+- for(const path of companions){expect(path.endsWith(".json")).toBe(false);expect(existsSync(join(meshReal,path)),path).toBe(true);}
+- expect(gateCompanionsV1('import {a} from "./x/y.mjs";\nimport s from "./s.json" with {type:"json"};\nimport {b} from "node:fs";\nimport {c} from "./x/y.mjs";')).toEqual(["x/y.mjs"]);
+- const from=temp("gate-comp-from"),entry=temp("gate-comp-entry"),mesh=temp("gate-comp-mesh"),environment=cleanEnvironment({SEMIO_FLEET_MESH_DIR:mesh,SEMIO_FLEET_ENTRY_DIR:entry}),bundled=join(from,"mesh-source");
+- mkdirSync(join(bundled,"🧬️schema"),{recursive:true});writeFileSync(join(bundled,"🧬️schema","🔣️.json"),readFileSync(join(meshReal,"🧬️schema","🔣️.json")));writeFileSync(join(bundled,"🟨️.mjs"),program);
+- writeFileSync(join(mesh,"mesh.mjs"),"// old\n");writeFileSync(join(mesh,"mesh-schema.json"),"{}\n");
+- expect(refreshGateV1({from,environment,entry}).action,"a source without its companions is refused").toBe("no-source");
+- copyGateCompanions(meshReal,bundled);
+- expect(refreshGateV1({from,environment,entry}).action).toBe("refreshed");
+- for(const path of companions){expect(readFileSync(join(mesh,path),"utf8")).toBe(readFileSync(join(meshReal,path),"utf8"));expect(existsSync(join(entry,"gate",path)),path).toBe(true);}
+- rmSync(join(mesh,companions[0]!));
+- expect(restoreGateV1({entry,environment}).action).toBe("restored");
+- expect(existsSync(join(mesh,companions[0]!))).toBe(true);
+-});
+-
+ test("a gate source that travels beside the staged boot program (the channel path) refreshes the installed gate, and a refusal names exit, signal and stderr",()=>{
+  const meshReal=join(sourceDirectory,"..","🧷️sidecars","🕸️mesh"),from=temp("gate-staged"),mesh=temp("gate-staged-mesh"),environment=cleanEnvironment({SEMIO_FLEET_MESH_DIR:mesh,SEMIO_FLEET_ENTRY_DIR:temp("gate-staged-entry")});
+  const bundled=join(from,"mesh-source");mkdirSync(join(bundled,"🧬️schema"),{recursive:true});
+- writeFileSync(join(bundled,"🧬️schema","🔣️.json"),readFileSync(join(meshReal,"🧬️schema","🔣️.json")));writeFileSync(join(bundled,"🟨️.mjs"),readFileSync(join(meshReal,"🟨️.mjs")));copyGateCompanions(meshReal,bundled);
++ writeFileSync(join(bundled,"🧬️schema","🔣️.json"),readFileSync(join(meshReal,"🧬️schema","🔣️.json")));writeFileSync(join(bundled,"🟨️.mjs"),readFileSync(join(meshReal,"🟨️.mjs")));
+  writeFileSync(join(mesh,"mesh.mjs"),"// old\n");writeFileSync(join(mesh,"mesh-schema.json"),"{}\n");
+  expect(refreshGateV1({from,environment}).action).toBe("refreshed");
+  expect(readFileSync(join(mesh,"mesh.mjs"),"utf8")).toContain("meshGateV1");
+@@ -1166,7 +1124,7 @@
+  expect(restoreGateV1({entry,environment})).toEqual({action:"no-source"});
+  const bundled=join(from,"mesh-source");mkdirSync(join(bundled,"🧬️schema"),{recursive:true});
+  const program=readFileSync(join(meshReal,"🟨️.mjs"),"utf8");
+- writeFileSync(join(bundled,"🧬️schema","🔣️.json"),readFileSync(join(meshReal,"🧬️schema","🔣️.json")));writeFileSync(join(bundled,"🟨️.mjs"),program);copyGateCompanions(meshReal,bundled);
++ writeFileSync(join(bundled,"🧬️schema","🔣️.json"),readFileSync(join(meshReal,"🧬️schema","🔣️.json")));writeFileSync(join(bundled,"🟨️.mjs"),program);
+  writeFileSync(join(mesh,"mesh.mjs"),"// an older gate\n");writeFileSync(join(mesh,"mesh-schema.json"),"{}\n");
+  expect(refreshGateV1({from,environment,entry}).action).toBe("refreshed");
+  const refreshed=readFileSync(join(mesh,"mesh.mjs"),"utf8"),refreshedSchema=readFileSync(join(mesh,"mesh-schema.json"),"utf8");
+@@ -1226,7 +1184,7 @@
+ test("a new gate whose status would block on a wedged file passes the check of the boot program on the spot, because its status answers within its own limit and names the blocked step",()=>{
+  const meshReal=join(sourceDirectory,"..","🧷️sidecars","🕸️mesh"),from=temp("gate-wedge-from"),mesh=temp("gate-wedge-mesh"),entry=temp("gate-wedge-entry"),environment=cleanEnvironment({SEMIO_FLEET_MESH_DIR:mesh,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_PARTS_MS:"2000"});
+  const bundled=join(from,"mesh-source");mkdirSync(join(bundled,"🧬️schema"),{recursive:true});
+- writeFileSync(join(bundled,"🧬️schema","🔣️.json"),readFileSync(join(meshReal,"🧬️schema","🔣️.json")));writeFileSync(join(bundled,"🟨️.mjs"),readFileSync(join(meshReal,"🟨️.mjs")));copyGateCompanions(meshReal,bundled);
++ writeFileSync(join(bundled,"🧬️schema","🔣️.json"),readFileSync(join(meshReal,"🧬️schema","🔣️.json")));writeFileSync(join(bundled,"🟨️.mjs"),readFileSync(join(meshReal,"🟨️.mjs")));
+  writeFileSync(join(mesh,"mesh.mjs"),"// the old gate\n");writeFileSync(join(mesh,"mesh-schema.json"),"{}\n");
+  expect(spawnSync("mkfifo",[join(entry,"state.json")]).status).toBe(0);
+  const result=refreshGateV1({from,environment,entry});
+@@ -1257,8 +1215,7 @@
+  const first="c".repeat(64),second="d".repeat(64),lines=()=>existsSync(started)?readFileSync(started,"utf8").trim().split("\n"):[];
+  writeFileSync(source,daemon("old",first));
+  expect((await stageNativeV1(box.entry,source,environment,limits)).action).toBe("staged");
+- const controller=new AbortController(),shimEnvironment=cleanEnvironment({SEMIO_FLEET_ENTRY_DIR:box.entry,SEMIO_FLEET_ENTRY_EARLY_MS:"200",SEMIO_FLEET_ENTRY_READY_MS:"20000",SEMIO_FLEET_ENTRY_POLL_MS:"50",SEMIO_FLEET_ENTRY_BACKOFF_MS:"100",SEMIO_FLEET_ENTRY_BACKOFF_MAX_MS:"200",SEMIO_FLEET_ENTRY_GRACE_MS:"3000",SEMIO_FLEET_ENTRY_STORE_MS:"2000",SEMIO_FLEET_ENTRY_TAKEOVER_MS:"400",SEMIO_FLEET_ENTRY_GATE_MS:"20000"});
+- const shim=runBootV1({entry:box.entry,worktree:box.repo,moduleRel:relative,storeRoot:()=>box.store,environment:shimEnvironment,limits:{...limitsV1(shimEnvironment),takeoverDwellMs:0,takeoverQuietMs:0},args:["run"],say:()=>{}},controller.signal);
++ const shim=startShim(box,{SEMIO_FLEET_ENTRY_EARLY_MS:"200",SEMIO_FLEET_ENTRY_TAKEOVER_MS:"400",SEMIO_FLEET_ENTRY_GATE_MS:"20000"});
+  await until(()=>lines().length===1&&phaseOf(box)==="running",60_000);
+  expect(lines()).toEqual(["old"]);
+  await Bun.sleep(1500);expect(lines()).toEqual(["old"]);
+@@ -1267,7 +1224,7 @@
+  await until(()=>lines().length===2,60_000);
+  expect(lines()).toEqual(["old","new"]);expect(readFileSync(join(box.entry,"native","repo.digest"),"utf8")).toBe(second);
+  await Bun.sleep(2500);expect(lines()).toEqual(["old","new"]);
+- controller.abort();expect<unknown>([0,143]).toContain(await shim);
++ expect<unknown>([0,143]).toContain(await stopShim(shim));
+ });
+ 
+ test("a running native daemon hands over to an installed binary that replaced the one it runs although the store holds nothing newer, once",async()=>{
+@@ -1286,47 +1243,3 @@
+  await Bun.sleep(2500);expect(lines()).toEqual(["old","new"]);
+  expect<unknown>([0,143]).toContain(await stopShim(shim));
+ });
+-
+-test("a running daemon is held while a rebaseline runs, before its dwell and before the newest record stood quiet, and takes over only after all three",async()=>{
+- const box=sandbox("upgrade-hold",{store:true}),limits={...limitsV1({}),gateMs:20_000},environment=cleanEnvironment(),counter=join(box.base,"calls.txt"),file=join(box.entry,"native","repo"),source=join(box.base,"binary");
+- const sources="b".repeat(64),body=reporting(sources,counter,"# published"),old=reporting(null,counter,"# old");
+- writeFileSync(source,old);
+- expect((await stageNativeV1(box.entry,source,environment,limits)).action).toBe("staged");
+- const installedAt=Math.floor(statSync(file).mtimeMs),published=installedAt+10_000,dwell=nativePublicationV1.takeoverDwellMilliseconds,quiet=nativePublicationV1.takeoverQuietMilliseconds;
+- writeFileSync(source,body);
+- expect(publishNativeV1(box.store,source,{sourceDigest:sources,publisher:"g1-m01",nowMs:published})).toBe(true);
+- expect(await upgradeNativeFromStoreV1(box.entry,box.store,environment,limits,undefined,published+quiet,{uptimeMs:dwell,rebaselining:true})).toEqual({action:"held",digest:null,reason:"rebaseline"});
+- expect(await upgradeNativeFromStoreV1(box.entry,box.store,environment,limits,undefined,published+quiet,{uptimeMs:dwell-1,rebaselining:false})).toEqual({action:"held",digest:null,reason:"dwell"});
+- expect(await upgradeNativeFromStoreV1(box.entry,box.store,environment,limits,undefined,published+quiet-1,{uptimeMs:dwell,rebaselining:false})).toEqual({action:"held",digest:null,reason:"quiet"});
+- expect(readFileSync(file,"utf8")).toBe(old);
+- expect((await upgradeNativeFromStoreV1(box.entry,box.store,environment,limits,undefined,published+quiet,{uptimeMs:dwell,rebaselining:false})).action).toBe("staged");
+- expect(readFileSync(file,"utf8")).toBe(body);
+-});
+-
+-test("the promote verb runs from the source entry of a checkout against a store it finds by its worktree: publish, promote, adopt, and a failed promotion exits non-zero",async()=>{
+- const box=sandbox("promote-cli",{store:true}),limits={...limitsV1({}),gateMs:20_000},environment=cleanEnvironment(),file=join(box.entry,"native","repo"),source=join(box.base,"binary"),target=nativeTarget(),program=join(sourceDirectory,"🟨️.mjs"),calls=join(box.base,"calls.txt");
+- const sources="b".repeat(64),old=reporting(null,calls,"# old"),fresh=reporting(sources,calls,"# fresh"),run=(...args:string[])=>Bun.spawnSync(["node",program,"promote",...args],{env:{...environment,SEMIO_FLEET_ENTRY_DIR:join(box.base,"no-entry")},stdout:"pipe",stderr:"pipe"});
+- writeFileSync(source,old);
+- expect((await stageNativeV1(box.entry,source,environment,limits)).action).toBe("staged");
+- const installedAt=Math.floor(statSync(file).mtimeMs);
+- writeFileSync(source,fresh);expect(publishNativeV1(box.store,source,{sourceDigest:sources,publisher:"g1-m01",nowMs:installedAt+10_000})).toBe(true);
+- expect(await upgradeNativeFromStoreV1(box.entry,box.store,environment,limits,undefined,installedAt+20_000)).toEqual({action:"none",digest:null});
+- expect(run().exitCode,"no flight").toBe(2);
+- expect(run("--flight","fly86").exitCode,"no store").toBe(2);
+- const ran=run("--flight","fly86","--worktree",box.repo);
+- expect(ran.exitCode,ran.stderr.toString()).toBe(0);
+- expect(JSON.parse(ran.stdout.toString().trim())).toEqual({results:[{promoted:true,already:false,target,sha256:sha(fresh)}]});
+- expect(JSON.parse(run("--flight","fly86","--store",box.store).stdout.toString().trim()).results[0].already).toBe(true);
+- const staged=await upgradeNativeFromStoreV1(box.entry,box.store,environment,limits,undefined,installedAt+30_000);
+- expect(staged.action).toBe("staged");expect(staged.digest).toBe(sha(fresh));
+- rmSync(join(box.store,"v1","native"),{recursive:true,force:true});
+- expect(run("--flight","fly86","--store",box.store).exitCode,"nothing to promote").toBe(3);
+-});
+-
+-test("a worktree is rebaselining while its marker exists and it is not yet resynced",()=>{
+- const worktree=join(sandbox("rebaselining",{store:true}).base,"tree");
+- mkdirSync(join(worktree,".cache","f","boot"),{recursive:true});
+- expect(rebaseliningV1(worktree)).toBe(false);
+- writeFileSync(join(worktree,".cache","f","boot","rebaseline.json"),"{}");expect(rebaseliningV1(worktree)).toBe(true);
+- writeFileSync(join(worktree,".cache","f","boot","resynced.json"),"{}");expect(rebaseliningV1(worktree)).toBe(false);
+-});

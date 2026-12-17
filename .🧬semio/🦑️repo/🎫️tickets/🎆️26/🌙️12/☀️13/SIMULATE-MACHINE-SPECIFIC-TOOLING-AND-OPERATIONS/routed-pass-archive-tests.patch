@@ -1,0 +1,17 @@
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
+@@ -55,1 +55,2 @@
+-        MeasureRecipe::WetCure { duration: literal.into(), width: literal.into(), depth: literal.into() },
++        MeasureRecipe::WetCure { duration: literal.into(), width: literal.into(), depth: literal.into() },
++        MeasureRecipe::RoutedPass { diameter: literal.into(), depth: literal.into() },
+@@ -94,1 +95,2 @@
+-    steps.push(ProcessStep { id: "wet-cure".into(), label: String::new(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::WetCure { duration_seconds: f, blanket_width: f, blanket_depth: f, pose: pose(f) } });
++    steps.push(ProcessStep { id: "wet-cure".into(), label: String::new(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::WetCure { duration_seconds: f, blanket_width: f, blanket_depth: f, pose: pose(f) } });
++    steps.push(ProcessStep { id: "routed-pass".into(), label: String::new(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::RoutedPass { diameter: f, depth: f, path: [[f, f], [f, f]], pose: pose(f) } });
+@@ -183,1 +185,4 @@
+-            ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => {
++            ProcessMeasure::RoutedPass { diameter, depth, path, .. } => {
++                for value in [diameter, depth, &path[0][0], &path[0][1], &path[1][0], &path[1][1]] { assert_eq!(value.to_bits(), w); }
++            }
++            ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => {

@@ -1,0 +1,25 @@
+{
+  "maxBytes": 8,
+  "cases": [
+    {
+      "id": "exact-byte-limit",
+      "text": "010;1;Acme;D.H.001;2026;UTF-8;1\n100;A;Zone;éééé;29\n",
+      "accept": true
+    },
+    {
+      "id": "body-multibyte-over-limit",
+      "text": "010;1;Acme;D.H.001;2026;UTF-8;1\n100;A;Zone;ééééé;29\n",
+      "accept": false
+    },
+    {
+      "id": "header-over-limit",
+      "text": "010;1;Manufacturer;D.H.001;2026;UTF-8;1\n100;A;Zone;Box;29\n",
+      "accept": false
+    },
+    {
+      "id": "body-final-field-over-limit",
+      "text": "010;1;Acme;D.H.001;2026;UTF-8;1\n100;A;Zone;Box;29;123456789\n",
+      "accept": false
+    }
+  ]
+}

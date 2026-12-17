@@ -21,11 +21,11 @@ pub(crate) fn unsupported(reason:impl Into<String>) -> HeadError {
     HeadError::Unsupported
 }
 
-/// 🔎️ Whether the latest `Unsupported` decline of this thread recorded exactly this reason code.
-pub fn unsupported_reason_is(code:&str) -> bool { REASON.with(|slot|*slot.borrow()==code) }
-
 /// 🧾️ Takes the reason code recorded by the latest `Unsupported` decline of this thread.
 pub fn take_unsupported_reason() -> String { REASON.with(|slot|std::mem::take(&mut *slot.borrow_mut())) }
+
+/// 🔎️ Compares the latest unsupported reason without consuming it.
+pub fn unsupported_reason_is(reason:&str) -> bool { REASON.with(|slot|slot.borrow().as_str()==reason) }
 
 /// 📇️ The manifest and implementation freshness of a fully witnessed local catalogue.
 pub struct CatalogueHead {

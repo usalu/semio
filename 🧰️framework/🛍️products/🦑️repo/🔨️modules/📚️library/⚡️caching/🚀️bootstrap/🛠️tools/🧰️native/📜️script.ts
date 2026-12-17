@@ -4,7 +4,7 @@ import {join, resolve} from "node:path";
 import {createIssuedResourceControlV1, receiveScriptProcessInvocation, Script, ScriptRouter} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {withResourceLeases} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {requireNativeStorageReservationV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
-import {NATIVE_TOOLCHAINS_V1, NATIVE_TOOL_IDS_V1, pythonEnvironmentOfProjectV1, pythonProjectForRootV1, toolchainIdentityV1, toolchainHostV1, toolchainMessageV1, type ToolchainKindV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
+import {NATIVE_TOOLCHAINS_V1, NATIVE_TOOL_IDS_V1, nativeToolSupportsHostV1, pythonEnvironmentOfProjectV1, pythonProjectForRootV1, toolchainIdentityV1, toolchainHostV1, toolchainMessageV1, type ToolchainKindV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
 import {repositoryCachePartitionRootV1} from "../../../../📦️packages/🟦️typescript/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 import {getWorkspaceRoot} from "../../../../📦️packages/🟦️typescript/📇️inventory/🗂️workspaces/🟦️.ts";
 import {withRepositoryToolingStoreV1} from "../../../../📦️packages/🟦️typescript/💾️storage/🔒️enforcement/🛠️tools/🟦️.ts";
@@ -14,7 +14,7 @@ import { isMainModuleV1 } from "../../../../../../../../📦️packages/🟦️t
 
 const kinds: readonly ToolchainKindV1[] = ["python", "dotnet", "cmake", "go"];
 
-/** 📥️ Provisions the checksum-pinned Go, uv, CMake and Ninja below the tools partition once; later calls find them. */
+/** 📥️ Provisions the checksum-pinned Go, uv, CMake, Ninja, OpenSSH (Windows only) and Cargo tools below the tools partition once; later calls find them. */
 export class PrepareScript extends Script {
   async run(args: string[]): Promise<void> {
     if (args.length) throw new Error(toolchainMessageV1("usage", {command: "prepare", choices: "no arguments"}));
@@ -25,7 +25,7 @@ export class PrepareScript extends Script {
       if (store.root !== repositoryCacheStorePartitionRootV1(store,workspace,"tools")) throw new Error(toolchainMessageV1("directory", {path: store.root}));
       const signal = actual.signal;
       await withResourceLeases({directory: machinePathV1(workspace, ".cache/b/l/m/data"), signal, control: actual, resources: [{resource: "native-tools:v1", mode: "exclusive"}]}, async () => {
-        await provisionNativeToolsV1(NATIVE_TOOL_IDS_V1, store.root, ownedNativeToolPortV1(store.environment, actual), signal);
+        await provisionNativeToolsV1(NATIVE_TOOL_IDS_V1.filter(tool => nativeToolSupportsHostV1(tool, toolchainHostV1())), store.root, ownedNativeToolPortV1(store.environment, actual), signal);
       });
     });
   }

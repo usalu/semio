@@ -19,6 +19,8 @@ pub mod steps;
 pub mod counter;
 #[path = "📋️prepare-commands/🦀️.rs"]
 pub mod prepare_commands;
+#[path = "🗜️digest/🦀️.rs"]
+pub mod digest;
 #[path = "🔸️bullets/🦀️.rs"]
 pub mod bullets;
 #[path = "📜️body/🦀️.rs"]

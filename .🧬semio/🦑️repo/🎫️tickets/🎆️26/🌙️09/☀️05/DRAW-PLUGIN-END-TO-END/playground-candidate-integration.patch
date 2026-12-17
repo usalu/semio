@@ -1,0 +1,140 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts
+@@ -2,10 +2,10 @@
+ import {createHash,randomBytes} from "node:crypto";
+ import {createReadStream} from "node:fs";
+ import {lstat,readdir,realpath} from "node:fs/promises";
+-import {requireIssuedResourceControlDescendantV1,requireIssuedResourceControlRefinementV1,scriptInvocationEnvironment,withIssuedResourceControlV1,withRequestedIssuedResourceControlV1,type ScriptInvocation} from "@semio-tech/process/routing";
++import {requireIssuedResourceControlDescendantV1,requireIssuedResourceControlRefinementV1,requireIssuedResourceControlInvocationV1,withIssuedResourceOperationV1,scriptInvocationEnvironment,withIssuedResourceControlV1,withRequestedIssuedResourceControlV1,type ScriptInvocation} from "@semio-tech/process/routing";
+ import {withOwnedCommandChannelV1,withOwnedResidentCommandChannelV1,readOwnedCommandChannelLineV1,writeOwnedCommandChannelV1,streamOwnedCommandChannelV1,type OwnedCommandChannelSinksV1,type OwnedCommandChannelV1} from "@semio-tech/process/execution";
+ import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+-import {captureCheckoutSnapshotV1,checkoutSnapshotBaseOfV1,checkoutSnapshotIdV1,checkoutSnapshotProtocolV1,holdCheckoutSnapshotV1,requireCheckoutSnapshotRootV1,verifyCheckoutSnapshotV1,withExistingCheckoutSnapshotV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
++import {withGuardedCheckoutEditsV1,captureCheckoutSnapshotV1,checkoutSnapshotBaseOfV1,checkoutSnapshotIdV1,checkoutSnapshotProtocolV1,holdCheckoutSnapshotV1,requireCheckoutSnapshotRootV1,verifyCheckoutSnapshotV1,withExistingCheckoutSnapshotV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+ import {readOwnedBuildInvocationV1} from "../../../🏗️build/📥️caller/🟦️.ts";
+ import {rootDevPlaygroundRequestV1,rootDevPlaygroundPreparedChildV1} from "../🌱️birth/📨️playground-request/🟦️.ts";
+ import {sourceCutResumeArgumentsV1} from "../🌱️birth/📸️cut-flag/🟦️.ts";
+@@ -59,7 +59,7 @@
+  requireOwnedPlaygroundSourceCutV1(invocation,value);return cuts.get(value as object)!.retained;
+ }
+ 
+-async function captureOwnedPlaygroundSourceCutV1(workspace:string,invocation:ScriptInvocation,argv:readonly string[],control:ResourceLeaseControl,digest?:string,selected?:ReadonlySet<string>,borrow:boolean=false):Promise<PlaygroundSourceCutV1>{
++async function captureOwnedPlaygroundSourceCutV1(workspace:string,invocation:ScriptInvocation,argv:readonly string[],control:ResourceLeaseControl,digest?:string,selected?:ReadonlySet<string>,borrow:boolean=false,held?:Readonly<{root:string;digest:string}>):Promise<PlaygroundSourceCutV1>{
+  checkResourceLeaseControl(control);
+  const excluded=new Set(checkoutSnapshotProtocolV1().excludeRootEntries),rootEntries=async()=>playgroundSourceEntriesV1(await readdir(workspace),excluded);
+  const entries=borrow?[]:await rootEntries();checkResourceLeaseControl(control);
+@@ -67,15 +67,15 @@
+  const dependencyRoot=repositoryCachePartitionRootDataV1(workspace,"dependencies");
+  const request=rootDevPlaygroundRequestV1(argv);
+  const settle=digest===undefined&&request?.variant==="stdio-xlsx"&&request.renderer==="react"&&request.profile==="prototype"&&!request.sourceCutDigest&&!request.sourceCutComponent&&selected?(await import("./🔒️xlsx-lock-scope.ts")).xlsxSnapshotLockSettlerV1(workspace,selected,request.publishedEmitter!==undefined):undefined;
+- const snapshot=digest===undefined?await captureCheckoutSnapshotV1({workspace,entries,churn:"tolerant",...settle?{settle}:{},omitGeneratedOutputLinks:true,omitGeneratedDependencyBindingLink:path=>isJavascriptDependencyStageLinkV1(workspace,dependencyRoot,path),signal:control.signal,onProgress:()=>{checkResourceLeaseControl(control);}}):await (async()=>{const id=checkoutSnapshotIdV1(digest),root=join(checkoutSnapshotBaseOfV1(workspace,id),id);await holdCheckoutSnapshotV1(workspace,id);const proof=await requireCheckoutSnapshotRootV1(root,workspace);if(proof.digest!==digest)throw refuseDevV1("failed","cut.retained-playground-source-digest-changed");const protocol=checkoutSnapshotProtocolV1(),heldEntries=playgroundSourceEntriesV1(await readdir(root),excluded,new Set([protocol.receiptName,protocol.rowsName]));if(!borrow&&JSON.stringify(entries)!==JSON.stringify(heldEntries))throw refuseDevV1("invalid","cut.retained-playground-source-root-entries-differ");const verified=await verifyCheckoutSnapshotV1(root,{signal:control.signal,strictLinks:true,onProgress:()=>{checkResourceLeaseControl(control);}});if(!verified.ok||verified.digest!==digest)throw refuseDevV1("failed","cut.retained-playground-source-verification-failed");return{root,digest};})();
++ const snapshot=held??(digest===undefined?await captureCheckoutSnapshotV1({workspace,entries,churn:"tolerant",...settle?{settle}:{},omitGeneratedOutputLinks:true,omitGeneratedDependencyBindingLink:path=>isJavascriptDependencyStageLinkV1(workspace,dependencyRoot,path),signal:control.signal,onProgress:()=>{checkResourceLeaseControl(control);}}):await (async()=>{const id=checkoutSnapshotIdV1(digest),root=join(checkoutSnapshotBaseOfV1(workspace,id),id);await holdCheckoutSnapshotV1(workspace,id);const proof=await requireCheckoutSnapshotRootV1(root,workspace);if(proof.digest!==digest)throw refuseDevV1("failed","cut.retained-playground-source-digest-changed");const protocol=checkoutSnapshotProtocolV1(),heldEntries=playgroundSourceEntriesV1(await readdir(root),excluded,new Set([protocol.receiptName,protocol.rowsName]));if(!borrow&&JSON.stringify(entries)!==JSON.stringify(heldEntries))throw refuseDevV1("invalid","cut.retained-playground-source-root-entries-differ");const verified=await verifyCheckoutSnapshotV1(root,{signal:control.signal,strictLinks:true,onProgress:()=>{checkResourceLeaseControl(control);}});if(!verified.ok||verified.digest!==digest)throw refuseDevV1("failed","cut.retained-playground-source-verification-failed");return{root,digest};})());
+  if(!borrow&&JSON.stringify(entries)!==JSON.stringify(await rootEntries()))throw refuseDevV1("failed","cut.playground-source-root-entries-changed-during-capture");
+  checkResourceLeaseControl(control);
+  const proof=await requireCheckoutSnapshotRootV1(snapshot.root,workspace);
+  if(proof.digest!==snapshot.digest)throw refuseDevV1("failed","cut.captured-playground-source-digest-changed");
+  const cut=Object.freeze({version:1 as const,sourceRoot:snapshot.root,sourceDigest:proof.digest});
+- registerRestartResumptionV1("playground-source-cut",argv=>sourceCutResumeArgumentsV1(argv,cut.sourceDigest),pid=>holdCheckoutSnapshotV1(workspace,checkoutSnapshotIdV1(cut.sourceDigest),process.env,pid));
++ if(!held)registerRestartResumptionV1("playground-source-cut",argv=>sourceCutResumeArgumentsV1(argv,cut.sourceDigest),pid=>holdCheckoutSnapshotV1(workspace,checkoutSnapshotIdV1(cut.sourceDigest),process.env,pid));
+  if(validateJsonSchemaSubset(schema,cut).length)throw refuseDevV1("invalid","cut.closed-playground-source-cut-required");
+- cuts.set(cut,{invocation,control,workspace:resolve(workspace),argv:Object.freeze([...argv]),retained:digest!==undefined});return cut;
++ cuts.set(cut,{invocation,control,workspace:resolve(workspace),argv:Object.freeze([...argv]),retained:!held&&digest!==undefined});return cut;
+ }
+ 
+ function requirePlaygroundCutRequestV1(workspace:string,invocation:ScriptInvocation,argv:readonly string[]):void{
+@@ -83,6 +83,42 @@
+  if(!request?.sourceCut)throw refuseDevV1("invalid","cut.exact-react-playground-source-cut-request-required");
+  const original=readOwnedBuildInvocationV1(workspace,invocation,argv);
+  if(original.buildMode!==request.profile||!sameWorkspaceCheckoutV1(original,workspace))throw refuseDevV1("invalid","cut.original-playground-source-and-profile-required");
++}
++
++
++type GuardedStageTokenV1=Readonly<{version:1}>;
++type HeldStageBytesV1=Readonly<{path:string;base:string|null;after:string|null;bytes:Uint8Array|null}>;
++const heldStages=new WeakMap<object,Readonly<{workspace:string;invocation:ScriptInvocation;control:ResourceLeaseControl;argv:readonly string[];entries:readonly HeldStageBytesV1[]}>>();
++
++/** 🛂️ Requires stage bytes held by the exact issued playground request and control. */
++export function requireOwnedPlaygroundStageV1(workspace:string,invocation:ScriptInvocation,argv:readonly string[],control:ResourceLeaseControl,value:unknown):void{
++ requirePlaygroundCutRequestV1(workspace,invocation,argv);
++ requireIssuedResourceControlInvocationV1(control,invocation);
++ if(!value||typeof value!=="object")throw Error("Actual held stage required");
++ const owner=heldStages.get(value);
++ if(!owner||owner.invocation!==invocation||owner.workspace!==resolve(workspace)||JSON.stringify(owner.argv)!==JSON.stringify(argv))throw Error("Exact original playground stage required");
++ requireIssuedResourceControlRefinementV1(owner.control,control);
++ checkResourceLeaseControl(control);
++}
++
++/** 🧷️ Retains captured stage bytes while the overlay writer and original playground control remain held. */
++export async function withOwnedPlaygroundStageV1<T>(workspace:string,invocation:ScriptInvocation,argv:readonly string[],control:ResourceLeaseControl,stageRequest:import("../../../🏗️build/🚉️land/🎭️stage-run/🟦️.ts").StageRunRequestV1,ports:import("../../../🏗️build/🚉️land/🎭️stage-run/🟦️.ts").StageRunPortsV1,body:(stage:GuardedStageTokenV1)=>Promise<T>):Promise<T>{
++ requirePlaygroundCutRequestV1(workspace,invocation,argv);
++ requireIssuedResourceControlInvocationV1(control,invocation);
++ if(resolve(stageRequest.root)!==resolve(workspace))throw Error("Exact stage workspace required");
++ return withIssuedResourceOperationV1(control,async()=>{
++  const {withStageOverlayV1}=await import("../../../🏗️build/🚉️land/🎭️stage-run/🟦️.ts");
++  return withStageOverlayV1({...stageRequest,signal:control.signal},ports,async(_overlay,changeset)=>{
++   const entries=changeset.entries.map(entry=>{
++    const bytes=entry.op==="write"?changeset.bytes.get(entry.path):undefined;
++    if(entry.op==="write"&&(!bytes||createHash("sha256").update(bytes).digest("hex")!==entry.after))throw Error("Exact staged payload required");
++    return Object.freeze({path:entry.path,base:entry.base,after:entry.after,bytes:bytes?Uint8Array.from(bytes):null});
++   });
++   const token=Object.freeze({version:1 as const});heldStages.set(token,{workspace:resolve(workspace),invocation,control,argv:Object.freeze([...argv]),entries:Object.freeze(entries)});
++   try{requireOwnedPlaygroundStageV1(workspace,invocation,argv,control,token);return await body(token);}
++   finally{heldStages.delete(token);}
++  });
++ });
+ }
+ 
+ /** 📸️ Retains one observed checkout cut inside the exact issued React s request. */
+@@ -122,6 +158,53 @@
+   try{const proof=await prepare(control,capture);const retry=preparationCutRetryErrorV1(proof);if(retry)return {retry} as const;if(!cut)throw refuseDevV1("invalid","cut.prepared-source-cut-was-not-captured");requireOwnedPlaygroundSourceCutV1(invocation,cut);const result=await body(cut,control,proof as P);checkResourceLeaseControl(control);return {result} as const;}finally{if(cut)cuts.delete(cut);}
+  });
+  if("retry" in outcome)throw outcome.retry;return outcome.result;
++}
++
++
++/** 🧩 Captures a held staged candidate only through an owned playground preparation batch. */
++export async function withOwnedGuardedPlaygroundPreparedCutV1<P,T>(workspace:string,invocation:ScriptInvocation,argv:readonly string[],control:ResourceLeaseControl,stage:GuardedStageTokenV1,prepare:(control:ResourceLeaseControl,candidate:Readonly<{root:string;digest:string}>,capture:CapturePreparedCutV1)=>Promise<P|PreparationCutRetryV1>,body:(cut:PlaygroundSourceCutV1,control:ResourceLeaseControl,proof:P)=>Promise<T>):Promise<T>{
++ requireOwnedPlaygroundStageV1(workspace,invocation,argv,control,stage);
++ if(rootDevPlaygroundRequestV1(argv)?.sourceCutDigest)throw Error("Guarded candidate cannot select a retained digest");
++ const staged=heldStages.get(stage)!;
++ const edits=await Promise.all(staged.entries.map(async entry=>{
++  const facts=await lstat(join(workspace,...entry.path.split("/"))).catch((error:NodeJS.ErrnoException)=>{if(error.code!=="ENOENT")throw error;});
++  if(facts?.isSymbolicLink()||facts&&(!facts.isFile()||(facts.mode&0o111)!==0))throw Error("Guarded executable and non-file edits require mode custody");
++  return {path:entry.path,base:entry.base,bytes:entry.bytes===null?null:Uint8Array.from(entry.bytes),executable:false};
++ }));
++ const excluded=new Set(checkoutSnapshotProtocolV1().excludeRootEntries),entries=playgroundSourceEntriesV1(await readdir(workspace),excluded);
++ return withGuardedCheckoutEditsV1({workspace,entries,omitGeneratedOutputLinks:true,signal:control.signal},control,edits,async candidate=>{
++  requireOwnedPlaygroundStageV1(workspace,invocation,argv,control,stage);
++  let cut:PlaygroundSourceCutV1|undefined,capturing=false;
++  const capture:CapturePreparedCutV1=async(held,batch,batchControl,selected)=>{
++   if(cut||capturing)throw Error("One guarded prepared source cut required");capturing=true;
++   try{
++    requireOwnedPlaygroundStageV1(workspace,invocation,argv,control,stage);
++    requireIssuedResourceControlRefinementV1(control,batchControl);
++    const {requirePendingCargoPreparationBatchV1,requireHeldCargoPreparationV1}=await import("../../../🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts");
++    requirePendingCargoPreparationBatchV1(batch,held,batchControl);
++    if(held.some(item=>resolve(requireHeldCargoPreparationV1(item,batchControl).root)!==resolve(workspace)))throw Error("Guarded batch workspace mismatch");
++    const verified=await verifyCheckoutSnapshotV1(candidate.root,{signal:control.signal,strictLinks:true,immutableFiles:true});
++    if(!verified.ok||verified.extra.length||verified.digest!==candidate.digest)throw Error("Guarded candidate changed before capture");
++    cut=await captureOwnedPlaygroundSourceCutV1(workspace,invocation,argv,control,candidate.digest,selected,true,candidate);
++    requirePendingCargoPreparationBatchV1(batch,held,batchControl);
++    return cut;
++   }catch(error){capturing=false;throw error;}
++  };
++  try{
++   const proof=await prepare(control,Object.freeze({root:candidate.root,digest:candidate.digest}),capture);
++   const retry=preparationCutRetryErrorV1(proof);if(retry)throw retry;
++   if(!cut)throw Error("Guarded prepared source cut was not captured");
++   requireOwnedPlaygroundStageV1(workspace,invocation,argv,control,stage);
++   requireOwnedPlaygroundSourceCutControlV1(invocation,cut,control);
++   const verified=await verifyCheckoutSnapshotV1(candidate.root,{signal:control.signal,strictLinks:true,immutableFiles:true});
++   if(!verified.ok||verified.extra.length||verified.digest!==candidate.digest)throw Error("Guarded candidate changed before use");
++   const result=await body(cut,control,proof as P);
++   requireOwnedPlaygroundStageV1(workspace,invocation,argv,control,stage);
++   const after=await verifyCheckoutSnapshotV1(candidate.root,{signal:control.signal,strictLinks:true,immutableFiles:true});
++   if(!after.ok||after.extra.length||after.digest!==candidate.digest)throw Error("Guarded candidate changed during use");
++   return result;
++  }finally{if(cut)cuts.delete(cut);}
++ });
+ }
+ 
+ export type PlaygroundSourceOverlayV1=Readonly<{version:1;root:string;sourceDigest:string}>;

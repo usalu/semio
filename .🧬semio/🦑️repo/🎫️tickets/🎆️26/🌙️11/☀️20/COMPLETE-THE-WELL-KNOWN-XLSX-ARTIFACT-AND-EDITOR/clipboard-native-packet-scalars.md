@@ -1,0 +1,9 @@
+# Native XLSX Packet Scalars
+
+The staged lexer now finishes numeric conversion before issuing any original number token. The finish uses the Pack number parser's bounded significant-digit reread, has a separate Work quote and issues a finite binary64 value. It preserves the sign of lexical negative zero. A number in an overwritten field is checked before the duplicate can replace it. The grammar and worksheet consumers now settle the copy receipt for a refused child only when that child actually performed its paid step.
+
+The staged cell decoder can now materialize the typed blank, Boolean, number, inline UTF-8 string, formula expression with absent cache, or error string. Decoded strings are measured and written through the same Pack scalar decoder, reserve their measured capacity once, and move the native allocation into the cell rather than cloning it. The cursor holds original source identity, and the parent reservation must keep its fragment immutable through completion or controlled retirement.
+
+Thirteen numeric values and four full packet cases passed Python float and Decimal checks, including negative zero, subnormal boundaries, very long decimal digits, and overflow in replaced fields. Eight UTF-8 measurement and exact-byte cases matched both Python JSON and SQLite. These are neutral checks. Bit-for-bit parity with the linked serde_json feature graph still needs native differential testing, and no maximum-workload timing or mounted paste claim is made. Array handling, typed geometry and mutation publication still need to join this producer.
+
+The verified twelve-member cut `🗑️generated/native-json/native-xlsx-scalar-cut.tar.gz` has SHA-256 `2fb2f950d9af009bef87976ec95e32c9e8dcd224f7ece2be2072feb57c53650e`. [Number Work audit](📋️json-number-work-audit.md) [Packet shape](clipboard-native-packet-shape.md)

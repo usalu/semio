@@ -1,0 +1,7 @@
+# Mutation Taxonomy Model
+
+Each mutation leaf has an ordered `edits` array, empty when no explicit edit rule maps to it. Every entry preserves the declaring Rust source, path, selector order, rule kind and payload argument names. Alternative paths with the same kind remain separate entries; they are not merged or treated as simultaneous edits. Explicit set-field companion arguments retain their source kind and value on the matching path. Owned row declarations remain attached to matching removal paths. Move rules preserve their source and destination arguments. Rules in an editor's root and its external table crate are read from their actual files.
+
+The Python mutation oracle must choose an applicable mapping based on the payload and document and use the explicit companion mappings; it must not guess that every alternative path is a separate write. JSON Schema validates the resulting representation independently of the extractor.
+
+The v2 checker validates 2,812 current leaves, rejects missing edit sources and confirms unique identities. Real-source tests cover the EN 1992, EN 1993 and EN 1994 split tables, EN 1997's multi-field companions, VDI 3805's alternate paths, and an EN 1992 move rule. The Python oracle's four focused apply and inverse tests pass. The scoped TypeScript typecheck passed before the final unreadable-rule guard was added; the final source test and taxonomy checker passed after it.

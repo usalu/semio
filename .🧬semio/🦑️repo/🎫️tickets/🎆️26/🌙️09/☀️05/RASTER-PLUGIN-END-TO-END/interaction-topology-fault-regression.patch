@@ -1,0 +1,71 @@
+===================================================================
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-foundation/🎛️test-app-artifact-app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-foundation/🎛️test-app-artifact-app/🦀️.rs
+@@ -21,8 +21,13 @@
+         std::sync::Arc::new(semio_framework_value::factory::OwnedValueRetirementFactory::<PublicationTransientMutation>::default()),
+     ))
+ }
+ 
++thread_local! { static INTERACTION_TOPOLOGY_FAULT_ONCE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
++impl<const RETAINED: bool, const TOOLS: u8> TestApp<RETAINED, TOOLS> {
++    pub fn fail_next_interaction_topology() { INTERACTION_TOPOLOGY_FAULT_ONCE.with(|flag| flag.set(true)); }
++}
++
+     impl<const RETAINED: bool, const TOOLS: u8> ArtifactApp for TestApp<RETAINED, TOOLS> {
+         fn owned_mutation_batch_birth_bytes() -> Option<usize> { Some(store::MemberStoreOwnedBatch::scaffold_byte_demand::<TestMutation>()) }
+         fn admit_owned_mutation_batch(values: &mut Option<Vec<TestMutation>>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<Option<(store::MemberStoreOwnedBatch, semio_framework_value::retained_clone::RetainedCloneProgress)>, semio_framework_value::ValueError> { store::MemberStoreOwnedBatch::admit(values, grant) }
+         const DIALECT: Dialect = TEST_APP_DIALECT;
+@@ -301,8 +306,9 @@
+         /// them) is `HierarchyProvider::Topology`-backed by a single synthetic id, "item-1", present
+         /// exactly when `doc.snapshot.label` is non-empty — lets a test simulate "delete the selected
+         /// node" by setting the label back to empty and observing `validate_state` prune it.
+         async fn interaction_topology(doc: &ArtifactView<'_, TestSnapshot>, _cfg: &ConfigView<'_, TestConfig>) -> Result<InteractionTopology, semio_framework_value::ValueError> {
++            if INTERACTION_TOPOLOGY_FAULT_ONCE.with(|flag| flag.replace(false)) { return Err(semio_framework_value::ValueError::invariant("injected interaction topology failure")); }
+             let mut domains = BTreeMap::new();
+             let ordered = if doc.snapshot.label.is_empty() { Vec::new() } else { vec![TopologyNode { id: "item-1".into(), granularity: "item".into(), parent: None }] };
+             domains.insert("items".to_string(), DomainTopology { ordered });
+             Ok(InteractionTopology { domains })
+===================================================================
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-5/🎚️selection-modes-verbs-and-hover/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-5/🎚️selection-modes-verbs-and-hover/🦀️.rs
+@@ -160,8 +160,40 @@
+     
+         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+     }
+ 
++
++    #[semio_framework_async_macros::async_test]
++    async fn topology_failure_preserves_pruned_selection_for_retry() {
++        let mut caller = semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("caller admission");
++        let mut context = caller.context();
++        let cx = &mut context;
++        let result = async {
++            let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
++            let policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant };
++            let started = std::time::Instant::now();
++            let mut progress = |value: semio_framework_value::native_encoding::NativeEncodeProgress| value.owned_bytes <= 1_048_576 && started.elapsed() < std::time::Duration::from_secs(60);
++            let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("identity authority");
++            let mut app = interaction_app_under_test(policy, &mut identity).await;
++            app.dispatch_typed(TestCommand::SetLabel { value: "seed".into() }, &meta(), &mut identity, cx).await.expect("seed");
++            reserved_action(&mut app, INTERACTION_SELECT_ACTION_ID, Some(&interaction_target_args(json!({ "domainId": "items", "merge": "replace", "method": "pick" }), "item-1")), &mut identity, cx).await;
++            app.dispatch_typed(TestCommand::SetLabel { value: "".into() }, &meta(), &mut identity, cx).await.expect("delete");
++            let expected = app.interaction.interaction_pruned_selection.clone().expect("delete retained a pruned selection");
++            assert_eq!(expected.get("items").map(|selection| selection.ids.clone()), Some(vec!["item-1".to_string()]));
++            app.interaction.interaction_topology_memo = None;
++            TestApp::<false>::fail_next_interaction_topology();
++            let failure = app.0.render_ctx().revalidate_interaction_on_document_change(&mut identity).await.expect_err("one-shot topology failure must reach the mounted caller");
++            assert!(failure.message.contains("injected interaction topology failure"));
++            assert_eq!(app.interaction.interaction_pruned_selection.as_ref(), Some(&expected), "failed revalidation must preserve pruned selection");
++            app.0.render_ctx().revalidate_interaction_on_document_change(&mut identity).await.expect("retry succeeds");
++            assert_eq!(app.interaction.interaction_pruned_selection.as_ref(), Some(&expected));
++            app.dispatch_typed(TestCommand::SetLabel { value: "seed".into() }, &meta(), &mut identity, cx).await.expect("restore item at a fresh generation");
++            assert_eq!(app.interaction_state().await.selection.get("items").map(|selection| selection.ids.clone()), Some(vec!["item-1".to_string()]));
++            artifact_app_laws::close_registered_fixture_app(&mut app.0, app.1, cx).expect("close");
++        }.await;
++        let fuel = cx.fuel_remaining(); drop(context); caller.retire(fuel).expect("caller retirement"); result
++    }
++
+     /// ↩️ A selection pruned because its id left the document is selected again when the document names that id again (the undo of a delete).
+     #[semio_framework_async_macros::async_test]
+     async fn a_pruned_selection_is_restored_when_the_document_names_its_ids_again() {
+         let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{

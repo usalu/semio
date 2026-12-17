@@ -1,0 +1,9 @@
+# DIN 18599 owner wire recovery and verification
+
+The optional heat-led cogeneration evidence uses the existing Renewables owner across snapshot, mutation, diff and SQLite. Structural wire contracts retain draft values; the annual-evidence schema separately defines the verified calculation domain. The absence, invalid draft, replacement and clear paths have focused tests. Preimages are retained in `din18599-cogen-wire-preimages.json` and `din18599-cogen-fixture-preimages.json`.
+
+Occupancy-profile model, edit, diff, units, SQLite and fixture gaps were recovered by guarded merges from the manifest-verified private archive `~/.local/share/semio/source-recovery/norm-din18599-occupancy-work-2026-12-13-0054.tgz`. Its incremental row also depends on building category. Existing concurrent cogeneration additions were preserved. Fixture and source preimages are retained in `din18599-occupancy-fixture-preimages.json` and `din18599-occupancy-merge-preimages.json`.
+
+Present PV monthly evidence requires an explicit operatingMode, either siteUse or fullGridExport, in the schema, native and TypeScript contracts, mutations, diffs and SQLite. Existing generic/site-use fixture evidence was made explicit. Preimages are in `din18599-pv-mode-preimages.json`.
+
+Verification: the DIN SQLite Bun suite passed 52 tests and 1,374 assertions in run `20261213T034717016Z-39319-ghroh4`; it includes independent Ajv schema checks, both PV modes, invalid and missing modes, occupancy, cogeneration and SQLite round trips. An additional focused non-SQLite mutation and diff test for both PV modes passed in `20261213T035038487Z-41859-thbj6s`. The bounded 256 MB Rust parser passed six current snapshot, diff, edit-rule, SQLite and text-mutation sources in `20261213T034946415Z-41117-a6kf1r`. Rust type-checking and native tests remain pending: available disk is below the managed Cargo threshold, so no broad build was queued.

@@ -1,0 +1,7 @@
+# Bounded Native Character Stage
+
+`🗑️generated/bounded-character-native/character.rs` is an isolated source candidate based on `native-finite-and-ascii/4-after.rs` SHA-256 `caa1aaf329cec26a964f36a48abd2cadbb4856a51b39624139f1b2cc2ee97307`; candidate SHA-256 `c1ee4733c62fb135220305e3d8b4ed09f87a09b64735bd2ba768aaa35b439a9f`. It retains one paid original octet and processes one decoder transition per subsequent turn. The original source is checked before each transition; pending denial leaves state intact and fixed state is retired through the existing child close. ASCII and quote transitions retain the 3-Work path; other transitions quote 6 Work, with source reads separate. Result publication is paid in its final transition.
+
+The extracted Rust decoder in `law.rs` matched the canonical Rust character parser on 515,536 byte sequences, including malformed-input diagnostics and consumed lengths. A variant of the existing transient fixture compiled the full adapter except its numeric-source specialization and passed 379 clipped driver cases, including Unicode, rejection, and cancellation; its allocation/effect provider is a fixture, not native. The earlier independent CPython model covers 29,952 valid scalar cases.
+
+The candidate is not mounted. The numeric specialization and Work=6 physical accounting have not been native compiled or measured. Exact cancellation across every individual decoder phase remains to be established in the native effect harness.

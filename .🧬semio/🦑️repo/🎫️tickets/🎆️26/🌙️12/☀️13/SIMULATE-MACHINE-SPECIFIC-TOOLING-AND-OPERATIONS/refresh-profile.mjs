@@ -1,0 +1,11 @@
+await import('./stage-profile-model.mjs');
+await import('./stage-profile-flow.mjs');
+await import('./stage-profile-sql-ts.mjs');
+await import('./stage-profile-sql-rust.mjs');
+await import('./stage-profile-semantic.mjs');
+await import('./stage-profile-tests.mjs');
+await import('./stage-profile-exhaustive.mjs');
+await import('./stage-profile-flow-test.mjs');
+await import('./stage-profile-editor.mjs');
+await import('./stage-profile-law.mjs');
+await import('./stage-profile-native-sql-test.mjs');

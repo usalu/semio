@@ -1,0 +1,8 @@
+import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {resolve} from 'node:path';
+const base='✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/',cut=base+'🔨️modules/🪚️cut-planning/🦀️.rs',inf=base+'🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/',owner=inf+'🛠️machine-planning/🦀️.rs',lib=inf+'🦀️.rs',prefix=globalThis.gluePressPrefix,out=[];
+const once=(s,a,b)=>{assert.equal(s.split(a).length,2,a);return s.replace(a,()=>b)};async function edit(p,f){let s=prefix?.get(p)??await readFile(p,'utf8');out.push([p,s,f(s)])}
+let planner=await readFile(import.meta.dir+'/wood-glue-press-lamination.rs','utf8');planner=planner.slice(planner.indexOf('\n')+1);
+await edit(cut,s=>s+'\n/// 🪵️ Exact geometric adhesive setup for two certified timber panels.\npub mod glue_press_lamination {\n'+planner+'\n}\n');
+await edit(owner,s=>once(s,'pub use process3d_cut_plans::chain_bar;','pub use process3d_cut_plans::chain_bar;\npub use process3d_cut_plans::glue_press_lamination;'));
+await edit(lib,s=>once(s,'machine_planning::{','machine_planning::{glue_press_lamination,'));
+for(const[p,,s]of out){assert(Buffer.byteLength(resolve(p))<=256,p);let r=Bun.spawnSync([process.env.SEMIO_PLACEMENT_RUSTFMT,'--edition','2024','--config','skip_children=true','--emit','stdout'],{stdin:Buffer.from(s),stdout:'ignore',stderr:'pipe'});assert.equal(r.exitCode,0,p+' '+r.stderr.toString())}export{out as plannedEdits};console.log('Glue Press planner staged in cut-planning owner.');

@@ -1,128 +1,5 @@
 {
   "$comment": "Handcrafted language-agnostic cases; the expected values are also produced by the independent Python model in the test, not only by the TypeScript code.",
-  "bounds": [
-    {
-      "id": "declared policy",
-      "path": [],
-      "value": null,
-      "valid": true
-    },
-    {
-      "id": "dependencies at its old 36 GiB image",
-      "path": [
-        "partitions",
-        "dependencies",
-        "capacityBytes"
-      ],
-      "value": 38654705664,
-      "valid": false
-    },
-    {
-      "id": "dependencies at 36 GiB are fine once split",
-      "path": [
-        "partitions",
-        "dependencies",
-        "imageShards",
-        "enabled"
-      ],
-      "value": true,
-      "extra": {
-        "path": [
-          "partitions",
-          "dependencies",
-          "capacityBytes"
-        ],
-        "value": 38654705664
-      },
-      "valid": true
-    },
-    {
-      "id": "rust unsplit at its old 96 GiB image",
-      "path": [
-        "partitions",
-        "rust",
-        "imageShards",
-        "enabled"
-      ],
-      "value": false,
-      "valid": false
-    },
-    {
-      "id": "tools one byte above the cap",
-      "path": [
-        "partitions",
-        "tools",
-        "capacityBytes"
-      ],
-      "value": 34359738369,
-      "valid": false
-    },
-    {
-      "id": "elastic rust maximum at its old 96 GiB",
-      "path": [
-        "elastic",
-        "rust",
-        "maximumBytes"
-      ],
-      "value": 103080263680,
-      "valid": false
-    },
-    {
-      "id": "elastic graph minimum one byte above the cap",
-      "path": [
-        "elastic",
-        "graph",
-        "minimumBytes"
-      ],
-      "value": 34359738369,
-      "valid": false
-    },
-    {
-      "id": "elastic products floor one byte above the cap",
-      "path": [
-        "elastic",
-        "products",
-        "floorBytes"
-      ],
-      "value": 34359738369,
-      "valid": false
-    },
-    {
-      "id": "shard maximum twice the cap",
-      "path": [
-        "partitions",
-        "rust",
-        "imageShards",
-        "maximumImageBytes"
-      ],
-      "value": 68719476736,
-      "valid": false
-    },
-    {
-      "id": "shard maximum exactly the cap",
-      "path": [
-        "partitions",
-        "rust",
-        "imageShards",
-        "maximumImageBytes"
-      ],
-      "value": 34359738368,
-      "valid": true
-    },
-    {
-      "id": "shard root working set above the cap",
-      "path": [
-        "partitions",
-        "rust",
-        "imageShards",
-        "roots",
-        0,
-        "needBytes"
-      ],
-      "value": 34359738369,
-      "valid": false
-    }
-  ],
   "plans": [
     {
       "id": "first layout of a live tree",
@@ -255,5 +132,26 @@
       ],
       "content": "lane-a"
     }
-  ]
+  ],
+  "rule": {
+    "enabled": true,
+    "headroomPercent": 100,
+    "roots": [
+      {
+        "prefix": "u/l",
+        "pattern": "^[a-z0-9]{1,12}$",
+        "needBytes": 8589934592
+      },
+      {
+        "prefix": "u",
+        "pattern": "^(sealed|w)$",
+        "needBytes": 4294967296
+      },
+      {
+        "prefix": "",
+        "pattern": "^(cargo|components)$",
+        "needBytes": 8589934592
+      }
+    ]
+  }
 }

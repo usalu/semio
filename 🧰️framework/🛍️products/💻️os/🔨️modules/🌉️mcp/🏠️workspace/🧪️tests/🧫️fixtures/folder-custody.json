@@ -92,7 +92,8 @@
       "storedAlias": "s.wfc.bitmap",
       "ownerSchema": null,
       "schema": null,
-      "error": "PLUGIN_UNAVAILABLE"
+      "error": "PLUGIN_UNAVAILABLE",
+      "retryable": true
     },
     {
       "id": "missing",
@@ -100,7 +101,8 @@
       "storedAlias": null,
       "ownerSchema": null,
       "schema": null,
-      "error": "PLUGIN_UNAVAILABLE"
+      "error": "NOT_FOUND",
+      "retryable": false
     }
   ],
   "reopenIdentity": {

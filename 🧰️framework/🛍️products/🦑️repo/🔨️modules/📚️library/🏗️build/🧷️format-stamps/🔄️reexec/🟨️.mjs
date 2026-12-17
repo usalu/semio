@@ -77,7 +77,7 @@ export async function runWithStaleReexecV1(run,{environment=process.env,outermos
   if(!canRestart())throw error;
   const stale=staleImplementationOfV1(error,environment);
   if(!stale){const dangling=danglingDependencyStoreOfV1(error);throw dangling?new DanglingDependencyStoreErrorV1(dangling,formatStampLanguagesV1(environment),error):error;}
-  if(stale.origin==="edit"&&sealedPhaseV1())throw error;
+  if(stale.origin==="edit"&&sealedPhaseV1(error))throw error;
   const supervised=outermost?supervisionOfV1(environment,parentPid):undefined,replace=async(delta,args)=>{
    if(!supervised)return{status:"reexecuted",code:await superviseReplacementsV1({launch,execPath,execArgv,argv:resume(args),environment,first:delta})};
    try{requestReplacementV1(supervised,resume(args,await retainRestartResumptionsV1(parentPid)),delta);}catch(failure){write(String(failure?.message??failure)+"\n");return{status:"exhausted",code:protocol.exitCode};}

@@ -1,0 +1,90 @@
+[
+  [
+    "empty frame",
+    0,
+    false,
+    false,
+    false,
+    false,
+    true,
+    "accepted",
+    true
+  ],
+  [
+    "two documents",
+    4,
+    false,
+    false,
+    false,
+    false,
+    true,
+    "accepted",
+    true
+  ],
+  [
+    "platform failure",
+    4,
+    false,
+    false,
+    false,
+    false,
+    false,
+    "surface",
+    true
+  ],
+  [
+    "duplicate host",
+    2,
+    true,
+    false,
+    false,
+    false,
+    true,
+    "stale",
+    false
+  ],
+  [
+    "stale owner",
+    4,
+    false,
+    false,
+    true,
+    false,
+    true,
+    "stale",
+    false
+  ],
+  [
+    "missing effect",
+    2,
+    false,
+    true,
+    false,
+    false,
+    true,
+    "invalid",
+    false
+  ],
+  [
+    "busy scene",
+    2,
+    false,
+    false,
+    false,
+    true,
+    true,
+    "pending",
+    false
+  ],
+  [
+    "above frame scene capacity",
+    17,
+    false,
+    false,
+    false,
+    false,
+    true,
+    "capacity",
+    false
+  ]
+]

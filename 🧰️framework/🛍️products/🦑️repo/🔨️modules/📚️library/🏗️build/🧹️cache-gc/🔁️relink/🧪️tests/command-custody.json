@@ -1,0 +1,11 @@
+{
+  "forbiddenModules": [
+    "../🔁️relink/🟦️.ts"
+  ],
+  "forbiddenSymbols": [
+    "relinkAndRetireV1",
+    "realRelinkPortsV1",
+    "relinkReplacementV1"
+  ],
+  "retentionMessage": "kept: a live link of the checkout points into it"
+}

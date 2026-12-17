@@ -1,0 +1,18 @@
+# Cargo check and retained release source
+
+The official local workspace shorthand is `repo cargo check --configuration=prototype --lib --bins <workspace>`. It expands to the shared-store Cargo request with `check --keep-going` and the workspace manifest. An exact package selection or additional Cargo arguments require the literal delimiter form. Both routes use the native Cargo preparation hooks. [Route evidence `20261217T001617709Z-98755-esxw1z`]
+
+The native source hook recognizes an adjacent `<snapshot>.receipt.json` through `SEMIO_SOURCE_SNAPSHOT_RECEIPT`. It checks root mode, version, live-root identity, the adjacent name, and a working directory within the named snapshot. That origin binding differs from the private release capture's internal `.snapshot.json` and retained holder. The snapshot hook does not verify the retained release digest or holder. Even when it recognizes a source root, the compile prehook creates `lock::Request` with `immutable: false` before invoking Cargo. Supplying `--locked` controls the later Cargo child, so it leaves the Repo lock preparation behavior in place. [Source and lock evidence `20261217T001720835Z-164-gi4srd` and `20261217T001948732Z-2864-c0ial6`]
+
+The public `repo tools exec` path resolves the Cargo tool from the admitted registry and can carry an allowed working directory. Its native path performs registry observation before granting execution and relies on an existing Cargo lane path instead of placing one. The earlier managed tools attempt against the live checkout stopped before compilation. This path supplies no retained release-holder proof or immutable preparation receipt. Fleet Cargo check has its own replica and admission semantics. The Bazel Cargo check action declares its input files and uses ordinary Cargo ingress. Neither declares the private release export as its source authority. [Tool and worker evidence `20261217T002104603Z-4180-58u0s1` and `20261217T001910573Z-2192-evgp2r`]
+
+The existing exact source-carrying operation is [the private release replay](private-frozen-release.ts). It retains the named generation for the callback lifetime with `withExistingCheckoutSnapshotV1`, compares the full prepared source digest, and hands the source root and manifest to the repository artifact owner. The artifact plan makes Cargo lock custody immutable when its live ledger root differs from its source cwd. Its public build options permit `build` and `rustc`, and the private runner requests release `--bins`. It provides a full release build for the retained cut and has no check-only variant. [Artifact evidence `20261217T001648962Z-99531-fkxzrx` and `20261217T001747166Z-569-9419dn`]
+
+If the coordinator chooses the existing full release gate, it can reuse the retained cut without capturing a new one. Run from the live checkout with the same physical ticket directory, prepared cut path and full digest. The current live script backend must still load successfully.
+
+```sh
+SEMIO_REPO_SELF_REINSTALL=off repo tools exec --tool=semio --light --language=en bun -- \
+  "$ticket/private-frozen-release.ts" --run --language=en --jobs 1 --resume-cut "$cut" "$digest"
+```
+
+The managed Cargo check is a compiler job. The scheduler has package-closure buckets up to 64 and falls back to its learned compile class when the closure is larger or unresolved. The native CLI manifest declares 110 direct local path dependencies, so explicitly naming the CLI package does not select a small bucket. The earlier queued one-job check requested 6617 MB. The exact demand is learned and may change with host history. Cargo's worker limit does not reduce that admission estimate. No new check, build, source capture, or fleet operation ran during this audit.

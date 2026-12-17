@@ -1,0 +1,32 @@
+[
+  {
+    "phase": "open",
+    "outerQueued": false,
+    "count": 2
+  },
+  {
+    "phase": "absent",
+    "outerQueued": false,
+    "count": 0
+  },
+  {
+    "phase": "pending",
+    "outerQueued": false,
+    "count": 0
+  },
+  {
+    "phase": "busy",
+    "outerQueued": true,
+    "count": 0
+  },
+  {
+    "phase": "raced",
+    "outerQueued": true,
+    "count": 0
+  },
+  {
+    "phase": "reopened",
+    "outerQueued": false,
+    "count": 2
+  }
+]

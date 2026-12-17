@@ -1,0 +1,20 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛠️workshop/🧪️tests/🔬️unit/🧩️contributions/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛠️workshop/🧪️tests/🔬️unit/🧩️contributions/🦀️.rs	
+@@ -248,6 +248,7 @@
+                         ("end".into(), coordinates(&[stock[0] / 8.0, 0.0])),
+                     ]);
+                 }
++                if machine.id == "toolChanger" { args.push(("position".into(), DslValue::Array([0.0, 0.0, stock[2] / 2.0].into_iter().map(DslValue::float).collect()))); }
+                 let action = if routed { "addRoutedPass" } else { "addStep" };
+                 let added = published_a_document_mutation(&settled_action(&mut app, action, Some(&DslValue::object(args))).1);
+                 let snapshot = app.snapshot().expect("document after addStep");
+@@ -264,7 +265,7 @@
+                 let removal = DslValue::object([("id".into(), DslValue::String(full.steps[before_steps].id.clone()))]);
+                 settled_action(&mut app, "removeStep", Some(&removal));
+                 let (expected, before, after) = match (processed_volume(&scene, Some(0)), processed_volume(&scene, Some(1)), processed_mesh(&scene, None)) {
+-                    (Ok(before), Ok(after), Ok(Some(_))) => (if matches!(scene.steps[0].measure, ProcessMeasure::WetCure { .. }) { "unchanged" } else if matches!(scene.steps[0].measure, ProcessMeasure::Attach { .. }) { "increase" } else { "decrease" }, before, after),
++                    (Ok(before), Ok(after), Ok(Some(_))) => (if matches!(scene.steps[0].measure, ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. }) { "unchanged" } else if matches!(scene.steps[0].measure, ProcessMeasure::Attach { .. }) { "increase" } else { "decrease" }, before, after),
+                     (before, after, mesh) => {
+                         failures.push(format!("{name}: preview failed: before {before:?}, after {after:?}, mesh {:?}", mesh.map(|mesh| mesh.is_some())));
+                         table.push(format!("| {catalog_id} | {} | {} | preview | FAIL preview {before:?} {after:?} | |", machine.id, capability.id));

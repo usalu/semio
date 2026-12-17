@@ -1,0 +1,8 @@
+{
+  "domain": "architecture",
+  "partCount": 40,
+  "fastenerEvery": 2,
+  "editedPartCount": 39,
+  "cuts": [1, 2, 3, 4, 5, 8, 16, 40],
+  "deepCuts": [100, 200]
+}

@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "mode": "newest",
+      "limit": 256,
+      "count": 300
+    },
+    {
+      "mode": "newest",
+      "limit": 3,
+      "count": 12
+    },
+    {
+      "mode": "lossless",
+      "limit": 3,
+      "count": 12
+    }
+  ]
+}

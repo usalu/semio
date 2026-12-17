@@ -11,10 +11,10 @@ test("a collector that never advances still refreshes the result, so the stall w
  const files=new Map<string,string>(),key=(origin:string,name:string)=>origin+"/"+name;
  const io={origins:()=>["req","worker"],files:(origin:string)=>[...files.keys()].filter(row=>row.startsWith(origin+"/")).map(row=>row.slice(origin.length+1)),read:(origin:string,name:string)=>files.get(key(origin,name)),present:(origin:string,name:string)=>files.has(key(origin,name)),write:(origin:string,name:string,text:string)=>{files.set(key(origin,name),text);},remove:(origin:string,name:string)=>{files.delete(key(origin,name));}};
  const clock={at:1_000};
- const request=createFleetCollectRequestV1({requester:"req",target:"worker",classes:["leaked-images"],dryRun:true,nowMs:clock.at,id:"123456abcdef"});
+ const request=createFleetCollectRequestV1({requester:"req",target:"worker",classes:["leaked-processes"],dryRun:true,nowMs:clock.at,id:"123456abcdef"});
  writeFleetCollectRequestV1(io,signing("req"),request,clock.at);
  const release=Promise.withResolvers<void>(),entered=Promise.withResolvers<void>();
- const ports={origin:"worker",io,signing:signing("worker"),now:()=>clock.at,busy:()=>null,report:()=>{},collectors:{"leaked-images":async()=>{entered.resolve();await release.promise;return{bytes:0};}}};
+ const ports={origin:"worker",io,signing:signing("worker"),now:()=>clock.at,busy:()=>null,report:()=>{},collectors:{"leaked-processes":async()=>{entered.resolve();await release.promise;return{bytes:0};}}};
  const running=runFleetCollectRequestV1(ports as never,request);
  await entered.promise;
  const first=await readFleetCollectResultV1(io,signing("req"),request);

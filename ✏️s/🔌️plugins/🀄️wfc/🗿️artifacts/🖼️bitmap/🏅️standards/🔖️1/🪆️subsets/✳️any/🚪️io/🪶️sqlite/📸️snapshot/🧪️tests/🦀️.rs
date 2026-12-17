@@ -1,4 +1,4 @@
-use crate::standards::v1::subsets::any::schema::snapshot::{BitmapHeuristic, BitmapRestart, BitmapRestartKind, BitmapSolver};
+use crate::standards::v1::subsets::any::schema::snapshot::{BitmapRestart, BitmapSolver};
 use crate::{standards::v1::subsets::any::schema::snapshot::BitmapSnapshot, standards::v1::subsets::any::schema::snapshot::BitmapInput, standards::v1::subsets::any::schema::snapshot::BitmapOutputSpec, standards::v1::subsets::any::schema::snapshot::BitmapOverlappingModel, standards::v1::subsets::any::schema::snapshot::BitmapColor, standards::v1::subsets::any::schema::snapshot::BitmapPinnedPixel};
 use semio_os_kernel::{sqlite_snapshot::SqliteDatabase, sqlite_snapshot::SqliteSnapshotControl, sqlite_snapshot::SqliteSnapshotPhase, sqlite_snapshot::SqliteValue, sqlite_snapshot::SnapshotEncoding};
 use semio_framework_test_fixtures::fixture_text;
@@ -12,7 +12,7 @@ use semio_framework_test_original_snapshot_owners as original_owners;
 use pack::snapshot::ArtifactSqliteSnapshot as _;
 use crate::standards::v1::subsets::any::io::sqlite::snapshot::*;
 use semio_os_kernel::{sqlite_snapshot::*,os_store::serialization::ArtifactSqliteSnapshotHost};
-fn fixture()->BitmapSnapshot{let f:serde_json::Value=serde_json::from_str(fixture_text!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();BitmapSnapshot{schema:f["schema"].as_str().unwrap().into(),seed:f["seed"].as_str().unwrap().parse().unwrap(),solver:BitmapSolver{heuristic:BitmapHeuristic::Scanline,max_backtracks:Some(u64::MAX),restart:BitmapRestart{kind:BitmapRestartKind::Geometric,base:Some(7),factor:Some(2.5)},max_attempts:u32::MAX},input:BitmapInput{width:f["input"]["width"].as_u64().unwrap() as u32,height:f["input"]["height"].as_u64().unwrap() as u32,palette:f["input"]["palette"].as_array().unwrap().iter().map(|c|BitmapColor{r:c["r"].as_u64().unwrap() as u32,g:c["g"].as_u64().unwrap() as u32,b:c["b"].as_u64().unwrap() as u32,a:c["a"].as_u64().unwrap() as u32}).collect(),pixels:crate::standards::v1::subsets::any::io::text::snapshot::decode_base64(f["input"]["pixels"].as_str().unwrap()).unwrap()},output:BitmapOutputSpec{width:f["output"]["width"].as_u64().unwrap() as u32,height:f["output"]["height"].as_u64().unwrap() as u32,periodic:true},model:BitmapOverlappingModel{pattern_size:u32::MAX,symmetry:8,periodic_input:false,ground:Some(u32::MAX)},pinned:vec![BitmapPinnedPixel{x:u32::MAX,y:1,color:u32::MAX},BitmapPinnedPixel{x:0,y:0,color:0}]}}
+fn fixture()->BitmapSnapshot{let f:serde_json::Value=serde_json::from_str(fixture_text!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();BitmapSnapshot{schema:f["schema"].as_str().unwrap().into(),seed:f["seed"].as_str().unwrap().parse().unwrap(),solver:BitmapSolver{heuristic:"scanline".into(),max_backtracks:Some(u64::MAX),restart:BitmapRestart{kind:"geometric".into(),base:Some(7),factor:Some(2.5)},max_attempts:u32::MAX},input:BitmapInput{width:f["input"]["width"].as_u64().unwrap() as u32,height:f["input"]["height"].as_u64().unwrap() as u32,palette:f["input"]["palette"].as_array().unwrap().iter().map(|c|BitmapColor{r:c["r"].as_u64().unwrap() as u32,g:c["g"].as_u64().unwrap() as u32,b:c["b"].as_u64().unwrap() as u32,a:c["a"].as_u64().unwrap() as u32}).collect(),pixels:crate::standards::v1::subsets::any::io::text::snapshot::decode_base64(f["input"]["pixels"].as_str().unwrap()).unwrap()},output:BitmapOutputSpec{width:f["output"]["width"].as_u64().unwrap() as u32,height:f["output"]["height"].as_u64().unwrap() as u32,periodic:true},model:BitmapOverlappingModel{pattern_size:u32::MAX,symmetry:8,periodic_input:false,ground:Some(u32::MAX)},pinned:vec![BitmapPinnedPixel{x:u32::MAX,y:1,color:u32::MAX},BitmapPinnedPixel{x:0,y:0,color:0}]}}
 fn project(s:&BitmapSnapshot)->SqliteDatabase{original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|s.to_sqlite_database(sqlite_control)).unwrap()}
 fn restore(d:&SqliteDatabase)->Result<BitmapSnapshot,semio_framework_value::ValueError>{original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|BitmapSnapshot::from_sqlite_database(d, sqlite_control))}
 #[test]fn sqlite_snapshot_wfc_bitmap_all_native_fields(){let s=fixture();let d=project(&s);assert_eq!(d.tables.len(),7);let bytes=export_sqlite_database(&d,SqliteDatabaseLimits::default(),&mut |_|true).unwrap();let actual=restore(&import_sqlite_database(&bytes,SqliteDatabaseLimits::default(),&mut |_|true).unwrap()).unwrap();assert_eq!(actual,s);assert_eq!(pack::snapshot::ArtifactPack::encode_pack(&actual),pack::snapshot::ArtifactPack::encode_pack(&s));assert_eq!(pack::snapshot::ArtifactDsl::print_dsl(&actual),pack::snapshot::ArtifactDsl::print_dsl(&s));let mut arbitrary=s;arbitrary.input.pixels=b"invalid native scalar".to_vec();arbitrary.input.palette.clear();arbitrary.model.ground=None;assert_eq!(restore(&project(&arbitrary)).unwrap(),arbitrary);}
@@ -68,4 +68,41 @@ fn sqlite_snapshot_bitmap_output_real_collection_and_unicode_frontiers(){
   assert!(interior);assert!(error.0.contains("Canceled"),"{error:?}");
   assert!(original_owners::encode_native(&source,encoding,&mut SqliteSnapshotControl::new(&mut |_|true,SqliteDatabaseLimits{max_value_bytes:f["controlledAdmission"]["smallOwnedBytes"].as_u64().unwrap() as usize,..SqliteDatabaseLimits::default()})).is_err());
  }
+}
+
+#[test]
+fn sqlite_snapshot_bitmap_solver_shape_vectors() {
+    let corpus: serde_json::Value = serde_json::from_str(fixture_text!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let projection = project(&fixture());
+    for row in corpus["solverCases"].as_array().unwrap() {
+        let id = row["id"].as_str().unwrap();
+        let base = row["base"].as_str();
+        let factor = row["factor"].as_f64();
+        let solver = BitmapSolver {
+            heuristic: row["heuristic"].as_str().unwrap().into(),
+            max_backtracks: None,
+            restart: BitmapRestart {
+                kind: row["kind"].as_str().unwrap().into(),
+                base: base.map(|value| value.parse().unwrap()),
+                factor,
+            },
+            max_attempts: row["maxAttempts"].as_u64().unwrap() as u32,
+        };
+        let source = BitmapSnapshot { solver: solver.clone(), ..fixture() };
+        if row["valid"].as_bool().unwrap() {
+            assert_eq!(restore(&project(&source)).unwrap().solver, solver, "{id}");
+        } else {
+            let encoded = original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(), &mut |_| true, |control| source.to_sqlite_database(control));
+            assert!(encoded.is_err(), "{id}");
+            let mut malformed = projection.clone();
+            let values = &mut malformed.table_mut("wfc_bitmap_solver").unwrap().rows[0].values;
+            values[1] = SqliteValue::Text(solver.heuristic);
+            values[2] = SqliteValue::Null;
+            values[3] = SqliteValue::Text(solver.restart.kind);
+            values[4] = base.map_or(SqliteValue::Null, |value| SqliteValue::Text(value.into()));
+            values[5] = factor.map_or(SqliteValue::Null, SqliteValue::Real);
+            values[6] = SqliteValue::Integer(i64::from(solver.max_attempts));
+            assert!(restore(&malformed).is_err(), "{id}");
+        }
+    }
 }

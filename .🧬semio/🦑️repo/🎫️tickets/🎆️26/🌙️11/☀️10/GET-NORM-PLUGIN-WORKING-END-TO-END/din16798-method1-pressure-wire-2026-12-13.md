@@ -1,0 +1,7 @@
+# DIN EN 16798-17 Method 1 Pressure Evidence Wire
+
+The inspection evidence owns four nullable signed pressure measurements and a nullable common Method 1 record, operating point and gauge reference. The canonical snapshot schema, native model and edit route, GraphQL/Proto/TypeScript snapshots, field metadata, SQLite schema, native retained admission, independent TypeScript SQLite path and existing mutation vectors carry the same fields. Nullable edit routes reject non-finite numbers. SQLite uses its existing IEEE sidecar so finite values including negative zero preserve their exact bits.
+
+The neutral `🌬️pressure.json` witness is checked by Ajv and the wire reader. The SQLite suite passed 40/40 tests and 233 assertions in run `20261213T055034281Z-53144-g84j3x`; this includes a negative-zero SQLite word queried independently and a round trip with distinct signed pressures and reference. Native source syntax parsing passed for all six modified Rust files in `20261213T055106287Z-53831-d6rkwr`; this is not a native type check or test execution. Native compilation and editor hosted acceptance remain pending the coordinated DIN build.
+
+The report and central-only rendered controls are owned separately. Source context: [public project deliverable, page 96](https://www.smartlivingepc.eu/en/Project%20Results%20%20Documents/Deliverables/D2.1.pdf#page=96), [DIN edition](https://www.dinmedia.de/en/standard/din-en-16798-17/307217372).

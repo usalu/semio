@@ -21,7 +21,6 @@ path = "../../🦀️.rs"
 [dependencies]
 semio-framework-repo-cargo-unit-hashes = { path = "../../../🗑️unit-hashes/📦️packages/🦀️rust" }
 semio-framework-repo-cargo-unit-hashes-policy = { path = "../../../🗑️unit-hashes/🧬️schema/📦️packages/🦀️rust" }
-semio-framework-repo-cargo-image-shards = { path = "../../../🖼️image-shards/📦️packages/🦀️rust" }
 semio-framework-repo-cargo-spill = { path = "../../../🧽️spill/📦️packages/🦀️rust" }
 serde_json.workspace = true
 semio-framework-repo-cargo-unit-hashes-relief = { path = "../../../🗑️unit-hashes/🪫️relief/📦️packages/🦀️rust" }

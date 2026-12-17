@@ -7,6 +7,6 @@ test("shooting captured camera remains stable through viewport navigation", () =
   live.position.fromArray(fixture.captured);
   const captured = live.clone();
   live.position.fromArray(fixture.navigated);
-  expect(captured.position.toArray()).toEqual(fixture.expected);
-  expect(live.position.toArray()).toEqual(fixture.navigated);
+  expect(captured.position.toArray() as unknown).toEqual(fixture.expected);
+  expect(live.position.toArray() as unknown).toEqual(fixture.navigated);
 });

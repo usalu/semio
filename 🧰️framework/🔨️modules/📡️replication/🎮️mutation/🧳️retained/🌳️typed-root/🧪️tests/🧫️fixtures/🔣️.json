@@ -1,0 +1,9 @@
+{
+  "cuts": 40,
+  "cases": [
+    {"id": "forward", "base": 1, "set": 7, "refused": false, "expected": 7},
+    {"id": "same", "base": 7, "set": 7, "refused": false, "expected": 7},
+    {"id": "negative", "base": 5, "set": -3, "refused": false, "expected": -3},
+    {"id": "refused-decision", "base": 4, "set": 9, "refused": true, "expected": 4}
+  ]
+}

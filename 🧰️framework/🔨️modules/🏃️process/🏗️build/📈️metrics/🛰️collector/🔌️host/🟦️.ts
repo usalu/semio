@@ -41,7 +41,7 @@ export function hostMetricsSourcesV1(input:Readonly<{volumes:()=>readonly string
   gate:()=>{
    const host=sample();if(host===null||host===undefined||typeof host.atMs!=="number"||now()-host.atMs>P.sampleFreshMilliseconds)return null;
    const whole=(value:unknown):number|null=>typeof value==="number"&&Number.isFinite(value)?value:null;
-   return {totalMegabytes:whole(host.totalMegabytes)??0,availableMegabytes:whole(host.availableMegabytes)??0,swapUsedMegabytes:whole(host.swapUsedMegabytes),swapOutMegabytesPerSecond:whole(host.swapOutMegabytesPerSecond),compressedMegabytes:whole(host.compressedMegabytes),pressure:host.pressure==="warn"||host.pressure==="critical"?host.pressure:"normal",openFiles:whole(host.openFiles),attachedImages:whole(host.attachedImages)};
+   return {totalMegabytes:whole(host.totalMegabytes)??0,availableMegabytes:whole(host.availableMegabytes)??0,swapUsedMegabytes:whole(host.swapUsedMegabytes),swapOutMegabytesPerSecond:whole(host.swapOutMegabytesPerSecond),compressedMegabytes:whole(host.compressedMegabytes),pressure:host.pressure==="warn"||host.pressure==="critical"?host.pressure:"normal",openFiles:whole(host.openFiles)};
   },
   volumes:()=>{
    const rows:{freeBytes:number;totalBytes:number}[]=[];

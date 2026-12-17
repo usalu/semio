@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "actions": [
+    {
+      "name": "restart before subscribe",
+      "action": "kill",
+      "picked": "run-a",
+      "subscribed": "run-b",
+      "current": "run-b",
+      "live": true,
+      "wire": true,
+      "legacyMutates": "run-b",
+      "result": "stale_task",
+      "guardedMutates": null
+    },
+    {
+      "name": "restart after subscribe",
+      "action": "stop",
+      "picked": "run-a",
+      "subscribed": "run-a",
+      "current": "run-b",
+      "live": true,
+      "wire": true,
+      "legacyMutates": "run-b",
+      "result": "stale_task",
+      "guardedMutates": null
+    },
+    {
+      "name": "reused PID and start stamp",
+      "action": "kill",
+      "picked": "run-a",
+      "subscribed": "run-b",
+      "current": "run-b",
+      "live": true,
+      "wire": true,
+      "legacyMutates": "run-b",
+      "result": "stale_task",
+      "guardedMutates": null
+    },
+    {
+      "name": "different pending admission",
+      "action": "stop",
+      "picked": "pending-a",
+      "subscribed": "pending-b",
+      "current": "pending-b",
+      "live": true,
+      "wire": true,
+      "legacyMutates": "pending-b",
+      "result": "stale_task",
+      "guardedMutates": null
+    },
+    {
+      "name": "same pending admission starts",
+      "action": "stop",
+      "picked": "pending-a",
+      "subscribed": "pending-a",
+      "current": "pending-a",
+      "live": true,
+      "wire": true,
+      "legacyMutates": "pending-a",
+      "result": "accepted",
+      "guardedMutates": "pending-a"
+    },
+    {
+      "name": "same running admission escalates",
+      "action": "kill",
+      "picked": "run-a",
+      "subscribed": "run-a",
+      "current": "run-a",
+      "live": true,
+      "wire": true,
+      "legacyMutates": "run-a",
+      "result": "accepted",
+      "guardedMutates": "run-a"
+    },
+    {
+      "name": "same admission already ended",
+      "action": "stop",
+      "picked": "run-a",
+      "subscribed": "run-a",
+      "current": "run-a",
+      "live": false,
+      "wire": true,
+      "legacyMutates": null,
+      "result": "not_running",
+      "guardedMutates": null
+    },
+    {
+      "name": "restart same ended admission",
+      "action": "restart",
+      "picked": "run-a",
+      "subscribed": "run-a",
+      "current": "run-a",
+      "live": false,
+      "wire": true,
+      "legacyMutates": "run-a",
+      "result": "accepted",
+      "guardedMutates": "run-a"
+    },
+    {
+      "name": "ended admission replaced before restart",
+      "action": "restart",
+      "picked": "run-a",
+      "subscribed": "run-a",
+      "current": "run-b",
+      "live": true,
+      "wire": true,
+      "legacyMutates": "run-b",
+      "result": "stale_task",
+      "guardedMutates": null
+    },
+    {
+      "name": "selected record forgotten",
+      "action": "restart",
+      "picked": "run-a",
+      "subscribed": "run-a",
+      "current": null,
+      "live": false,
+      "wire": true,
+      "legacyMutates": null,
+      "result": "stale_task",
+      "guardedMutates": null
+    },
+    {
+      "name": "malformed action identity",
+      "action": "kill",
+      "picked": "run-a",
+      "subscribed": "run-a",
+      "current": "run-a",
+      "live": true,
+      "wire": false,
+      "legacyMutates": "run-a",
+      "result": "invalid",
+      "guardedMutates": null
+    }
+  ],
+  "replies": [
+    {
+      "name": "unrelated error",
+      "request": "r1",
+      "received": "r2",
+      "phase": "refused",
+      "expected": "ignore"
+    },
+    {
+      "name": "unsolicited session status",
+      "request": "r1",
+      "received": null,
+      "phase": "status",
+      "expected": "ignore"
+    },
+    {
+      "name": "guarded refusal",
+      "request": "r1",
+      "received": "r1",
+      "phase": "refused",
+      "expected": "refused"
+    },
+    {
+      "name": "restart acknowledgement with same PID",
+      "request": "r1",
+      "received": "r1",
+      "phase": "accepted",
+      "resultIncarnation": "run-b",
+      "expected": "accepted"
+    }
+  ]
+}

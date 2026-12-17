@@ -1,0 +1,66 @@
+[
+  {
+    "id": "declared-kelvin",
+    "declared": "K",
+    "factor": 1,
+    "value": 273.15,
+    "supplied": null,
+    "expected": "KELVIN"
+  },
+  {
+    "id": "declared-celsius",
+    "declared": "°C",
+    "factor": 1,
+    "value": -40,
+    "supplied": null,
+    "expected": "DEGREE_CELSIUS"
+  },
+  {
+    "id": "quantity-preserves-explicit-celsius",
+    "declared": "K",
+    "factor": 1,
+    "value": 20,
+    "supplied": "°C",
+    "expected": "DEGREE_CELSIUS"
+  },
+  {
+    "id": "quantity-preserves-explicit-kelvin",
+    "declared": "°C",
+    "factor": 1,
+    "value": 295.15,
+    "supplied": "K",
+    "expected": "KELVIN"
+  },
+  {
+    "id": "unrecognized-scale",
+    "declared": "°F",
+    "factor": 1,
+    "value": 68,
+    "supplied": null,
+    "expected": null
+  },
+  {
+    "id": "unsupported-offset-quantity",
+    "declared": "K",
+    "factor": 1,
+    "value": 68,
+    "supplied": "°F",
+    "expected": null
+  },
+  {
+    "id": "declared-celsius-multiplier",
+    "declared": "°C",
+    "factor": 2,
+    "value": 20,
+    "supplied": null,
+    "expected": null
+  },
+  {
+    "id": "quantity-kelvin-multiplier",
+    "declared": "K",
+    "factor": 0.001,
+    "value": 20,
+    "supplied": "K",
+    "expected": null
+  }
+]

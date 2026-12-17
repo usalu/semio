@@ -156,7 +156,7 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
     : undefined;
   const nativeChild = bunChild ? undefined : spawn(routed.command, [...routed.arguments], { cwd, env: admissionWaitRelayEnvironmentV1(routed.environment) as NodeJS.ProcessEnv, detached: process.platform !== "win32", stdio: [options.input === undefined ? "inherit" : "pipe", outputPipe ? "pipe" : "ignore", "pipe", ...(descriptor!==undefined?[auxiliary?"pipe" as const:"ignore" as const,descriptor]:auxiliary?["pipe" as const]:[])], windowsHide: true });return{bunChild,nativeChild};}finally{if(descriptor!==undefined)try{closeSync(descriptor);}catch{}}})();
   const child = bunChild ?? nativeChild!;
-  const unreap = adoptOwnedChildV1(child.pid);
+  const unreap = adoptOwnedChildV1(child.pid,routed.command);
   let stopped = "", stopRefusal: RepoErrorV1 | ResourceLoanDeadlineExhaustedV1 | undefined, closed = false, publicationRefused = false, publicationFailure: unknown, interruptPublication!: () => void;
   const pending = new Set<Promise<void>>(), interrupted = new Promise<void>(accept => { interruptPublication = accept; });
   let terminating = false;
@@ -245,7 +245,7 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
     stopTimeout = (): void => { stopFixed(); stopLive?.(); };
   let auxiliaryFailed=false,auxiliaryFailure:unknown;
   try {
-    const auxiliaryPublication=auxiliary?publishOwnedAuxiliaryInputV1(bunChild?.auxiliary??nativeChild?.stdio[3] as import("node:stream").Writable|null,auxiliary.text,(error,phase)=>{if(!auxiliaryFailed){auxiliaryFailed=true;auxiliaryFailure=new OwnedAuxiliaryPublicationFailureV1(error,phase);}terminate("auxiliary input publication refused");}):Promise.resolve();
+    const auxiliaryPublication=auxiliary?publishOwnedAuxiliaryInputV1(bunChild?.auxiliary??nativeChild?.stdio[3] as import("node:stream").Writable|null,"text" in auxiliary?auxiliary.text:auxiliary.bytes,(error,phase)=>{if(!auxiliaryFailed){auxiliaryFailed=true;auxiliaryFailure=new OwnedAuxiliaryPublicationFailureV1(error,phase);}terminate("auxiliary input publication refused");}):Promise.resolve();
     const inputPublication = options.input === undefined || !child.stdin ? Promise.resolve() : new Promise<void>(accept => {
       child.stdin!.once("finish", accept); child.stdin!.once("close", accept);
       child.stdin!.once("error", () => { if (!closed && !stopped) terminate("input publication refused"); accept(); });

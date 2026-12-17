@@ -1,0 +1,11 @@
+# Pen Escape Routing
+
+The React shell consumes Escape to deactivate the active utility or tool before checking app keybindings. Draw declares Escape as `canvasEscape`, so an active Pen draft is left in the drawing session. Enter can then invoke `canvasCommitDraft` and publish that draft. The drawing state machine does transition from drafting to idle on `canvasEscape`; the existing actor test only checked a single point and did not invoke Enter afterwards.
+
+The candidate patch gives the focused mounted canvas owner its declared, effective, unreserved Escape binding before the shell fallback. It starts cancellation without waiting for earlier key commands, then puts its completion and the generation-guarded deactivation on the key chain so a subsequent Enter waits. The patch has not been applied or validated. The language-neutral surface fixture and drawing actor law now specify three points, Escape and Enter with zero added layers.
+
+Base source SHA-256: `1643b354036c01352b59460f6a96153a79865000f76ac99a525b88a0b7d81f0e`.
+
+The guarded live candidate was subsequently exercised in a fresh Vite browser and Escape followed by Enter still added a layer. `DRAW_PEN_ROUTE_TRACE=1` on the isolated ticket journey now records the served module URL and code marker, keyboard capture/bubble and default state, and host entry, scope and dispatch decisions. The response-only instrumentation is confined to that browser run; replacement counts make missing instrumentation explicit.
+
+The traced candidate run loaded the modified host module, but the Escape key reached window capture and did not reach the shell handler. The UI window-pane exclusivity arbiter registers a document capture listener that claims Escape when an active Window has an expanded pane; it then prevents and stops the event. The journey opens engagement to inspect layer count and may leave the utility pane open. Existing component laws explicitly cover pane-first Escape, so the trace alone does not establish a product defect. Re-run after folding all panes before Escape, and do not call the state helper until after Enter because it may reopen engagement. Await the stop-propagation stack and controlled browser result.

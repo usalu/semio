@@ -1,0 +1,7 @@
+# Native Frontend Iteration Profile
+
+The existing Repo profile law already distinguishes native prototype and release. Prototype selects opt level 0, 256 codegen units, incremental mode and LTO off. Release selects opt level 3, one codegen unit, incremental off and ThinLTO. Both currently set debug to zero. The public signed cut uses the release profile. The exact observed frontend package is `semio-framework-repo-cli` and the final link target is `repo`. The current release crate is additionally admitted to one backend thread. [Qualified release context](frozen-compiler-headroom.md)
+
+The normal edit loop can build an authenticated prototype frontend for branch-free private validation in the existing shared-worktree model. Add a focused normal-entrypoint benchmark and expose phase timings before proposing a different release profile. Preserving production startup and memory requires comparing an exact source and toolchain with identical command outputs. Measure cold and warm prototype, isolated release frontend recompilation and public startup separately. Include resident memory, physical disk growth, receipt stability and Warden pause/cancellation. The profile contract already supports native per-package codegen overrides for selected owners. Evaluate any frontend override through that contract after the current signed producer and consumers settle.
+
+Profile definitions and the actual CLI Cargo package were inspected in `20261216T123121472Z-72708-xakwq5`. No alternative profile build or startup comparison has been run.

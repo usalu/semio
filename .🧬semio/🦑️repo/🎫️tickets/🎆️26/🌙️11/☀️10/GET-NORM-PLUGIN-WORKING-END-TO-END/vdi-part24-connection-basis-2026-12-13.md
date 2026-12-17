@@ -1,0 +1,7 @@
+# VDI 3805 Part 24 connection designation basis
+
+The official [VDI/BDH correction 24-0005](https://www.vdi3805.eu/fileadmin/user_upload/vdi3805/vdi_3805_24_stellantriebe_102020.pdf#page=3), effective October 2020, changes the designation AD to ADP for adaptation between valve and actuator and MA to MSA for a measuring connection in record 970.01. The registered current Part 24 edition is 2019-04. This evidence does not establish a field position or a complete enumeration.
+
+A bilingual unverified-basis finding is restricted to the explicit current profile, valid as-of month October 2020 or later, Part 24, and an actual native 970.01 record whose payload identifies the same family. It states the documented designation change without interpreting a field, changing the payload, or validating complete product or system semantics. The original VD-24-97001 not-modelled trace remains open; VD-24-97001-BASIS records the narrower disclosure.
+
+The language-neutral fixture covers nine current, dated, earlier, invalid, wrong-profile, wrong-sheet and wrong-record cases. Independent SQLite evaluation via Bun passed all nine in run 20261213T035533221Z-45106-pwlssr. The focused Rust evaluator test is authored but has not been run: current host disk admission prevents a safe managed Rust build. Full stock specification trace verification passed in run 20261213T035740398Z-46345-cs7eal, including VDI 140 entries.

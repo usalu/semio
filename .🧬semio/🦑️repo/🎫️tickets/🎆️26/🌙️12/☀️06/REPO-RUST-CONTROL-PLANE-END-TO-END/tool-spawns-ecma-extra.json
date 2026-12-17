@@ -1,0 +1,17 @@
+[
+  {
+    "id": "array",
+    "path": "example/extra.ts",
+    "text": "const command = \"git\";\nBun.spawn([\"cargo\", \"check\"]);\nBun.spawnSync({cwd: \".\", cmd: [command, \"diff\"]});\nBun.spawnSync({cmd: [\"bun\", \"repo\", \"verify\"]});\nBun.spawn(\"bun\", [\"repo\"]);\nother.spawn([\"git\", \"status\"]);\nBun .spawn([\"cargo\"]);\nBunx.spawn([\"bun\"]);\n"
+  },
+  {
+    "id": "shell-text",
+    "path": "example/tests/extra.ts",
+    "text": "fork(\"node\", [\"repo\"]);\nexec(\"cargo check && git status\");\nexecSync(`bun repo verify | git status`);\nexec(`cargo check ${flags}`);\nexec(dynamic);\n"
+  },
+  {
+    "id": "tagged",
+    "path": "example/extra.ts",
+    "text": "Bun.$`cargo check | git status`;\n$`bun repo verify`;\n$ `cargo test`;\nconst text = \"$`git status`\";\n"
+  }
+]

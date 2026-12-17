@@ -1,0 +1,9 @@
+# Selected IFC Queue and Source Authority Audit
+
+The host-only `exportIfcGeometry` factory admits the selected command through the retained tool producer. The job transfers its original `ArtifactOutputChunks` option into the producer using paid move progress before starting work. The producer owns that queue, its current page and metadata strings in `ControlledRetirement<Owners>`; `push_original` and `seal_original` operate on the original queue, and close visits its remaining ownership through the original effect. The retained job controls any queue that has not transferred.
+
+Each producer work step checks cancellation and calls `static_box::authority`, which requires the original snapshot read, the same source binding, pointer equality with the input snapshot, and current generation and canonical revision. The check is repeated just before returning an ordinary `CompleteDownload`.
+
+At the time of this read, the returned download moves into the retained job and publication happens in a subsequent `Publish` turn. That turn calls `complete_download` without the geometry authority check. A canonical revision can therefore change after the producer check and before publication; this is a source-authority gap, subject to any later host-side guard. A busy completion cell returns the download and ephemeral owners to the job, but the job reports a reducer fault instead of retrying publication. The claimed completion route must retain the queue and metadata across pending handoffs, validate the original authority in the actual publishing turn, and use the durable publication seal to avoid republishing after successful custody transfer.
+
+This is a read-only audit of live source. No selected IFC geometry files were changed; the active producer may evolve during the shared-worktree task. No mounted or concurrency test was run.

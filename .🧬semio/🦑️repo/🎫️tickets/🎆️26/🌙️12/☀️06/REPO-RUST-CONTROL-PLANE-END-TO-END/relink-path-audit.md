@@ -1,0 +1,5 @@
+# Relink Path Audit
+
+The prior investigation in `NORM-ARTIFACTS-FEATURE-COMPLETE-COMPLIANCE-ASSESSMENTS/cache-gc-relink-path-investigation.md` traces the duplicated checkout prefix to the cache GC command joining an already absolute `repositoryCacheBudgetV1` partition directory to the checkout root. `relinkReplacementV1` staged `relink-dependencies-<timestamp>/node_modules` there. That investigation reports the command no longer invokes the relink path, and an isolated TypeScript compiler regression checks this.
+
+A path-only correction is insufficient: the launcher requires a hexadecimal generation name, store location, receipt and consumer claim. Relink staging satisfies none of these. Re-enabling requires a coordinated launcher-approved publication and retention design. This audit did not independently verify the current source or run that regression. The nested cache directory observed at audit time included `relink-dependencies-1796970789391`. No deletion or production changes were made.

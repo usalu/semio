@@ -1,0 +1,40 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗺️archive-plan-emitter.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗺️archive-plan-emitter.rs
+@@ -1,6 +1,6 @@
+ //! 🗺️ Retained sequential emission of one typed document archive root plan.
+-use semio_framework_job::{OriginalSourceBinding,OriginalTurnFailure,StepContext};
+-use semio_framework_value::{RetainedCloneProgress,RetainedWorkPoll,ValueError,retirement::controlled::ControlledRetirement};
++use semio_framework_job::{OriginalSourceBinding,OriginalTurnFailure,StepContext,receive_original_retained_work};
++use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,ValueError,retirement::controlled::ControlledRetirement};
+ use crate::Host;
+ use super::{archive_plan::PlanBytes,archive_plan_preparation::ArchivePlanPreparation,archive_plan_request::ArchivePlanRequest,archive_root_index::{Root,RootIndex}};
+ 
+@@ -38,7 +38,27 @@
+         match self.phase{
+             Phase::Read=>{if self.ordinal>roots.len(){return Err(ValueError::invariant("archive plan root rank moved past its source").into())}if self.ordinal==roots.len(){self.set_phase(Phase::Build,cx)?;return Ok(false)}let extra=std::mem::size_of::<Option<Root>>()+std::mem::size_of::<Phase>();if grant.maximum_copy_bytes<extra{return Ok(false)}let child=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};let Some((answer,work))=cx.with_original_effect(child,|_,effect|roots.read(self.ordinal,effect))?else{return Ok(false)};cx.consume_work(work);if let Some((root,mut progress))=answer?{self.root=Some(root);progress.copied_bytes+=extra;cx.consume_retained(progress)?;self.phase=Phase::Build}Ok(false)}
+             Phase::Build=>{let extra=std::mem::size_of::<Option<ArchivePlanPreparation>>()+std::mem::size_of::<Option<Root>>()+std::mem::size_of::<Phase>();if grant.maximum_copy_bytes<extra{return Ok(false)}let child=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};let root=self.root;let Some((answer,work))=cx.with_original_effect(child,|_,effect|match root{Some(root)=>PlanBytes::root_funded(self.operation,self.ordinal as u64,root.digest,root.size,root.pages,effect),None=>PlanBytes::complete_funded(self.operation,roots.len()as u64,effect)})?else{return Ok(false)};cx.consume_work(work);if let Some((packet,mut progress))=answer?{self.preparation=Some(ArchivePlanPreparation::new(packet,self.snapshot));self.root=None;progress.copied_bytes+=extra;cx.consume_retained(progress)?;self.phase=Phase::Prepare}Ok(false)}
+-            Phase::BuildClose=>{let extra=std::mem::size_of::<Option<ArchivePlanPreparation>>()+std::mem::size_of::<Phase>();if grant.maximum_copy_bytes<extra{return Ok(false)}let child=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};let Some((answer,work))=cx.with_original_effect(child,|_,effect|PlanBytes::close_funded(self.operation,effect))?else{return Ok(false)};cx.consume_work(work);if let Some((packet,mut progress))=answer?{self.preparation=Some(ArchivePlanPreparation::new(packet,true));progress.copied_bytes+=extra;cx.consume_retained(progress)?;self.phase=Phase::Prepare}Ok(false)}
++            Phase::BuildClose => {
++                let extra = std::mem::size_of::<Option<ArchivePlanPreparation>>() + std::mem::size_of::<Phase>();
++                if grant.maximum_copy_bytes < extra {
++                    return Ok(false);
++                }
++                let child = RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes - extra, ..grant };
++                let Some((answer, work)) = cx.with_original_effect(child, |_, effect| PlanBytes::close_funded(self.operation, effect))? else {
++                    return Ok(false);
++                };
++                let result = answer.map(|packet| match packet {
++                    Some((packet, mut progress)) => {
++                        self.preparation = Some(ArchivePlanPreparation::new(packet, true));
++                        self.phase = Phase::Prepare;
++                        progress.copied_bytes += extra;
++                        RetainedCloneStep::Complete(progress)
++                    }
++                    None => RetainedCloneStep::Progress(Default::default()),
++                });
++                receive_original_retained_work(cx, RetainedWorkOutcome { result, work })?;
++                Ok(false)
++            }
+             Phase::Prepare=>{let prep=self.preparation.as_mut().ok_or_else(||ValueError::invariant("archive plan preparation is absent"))?;if prep.is_ready(){self.set_phase(Phase::Take,cx)?;return Ok(false)}let Some((answer,work))=cx.with_original_effect(grant,|_,effect|prep.step(effect))?else{return Ok(false)};cx.consume_work(work);cx.consume_retained(answer?)?;Ok(false)}
+             Phase::Take=>{let extra=std::mem::size_of::<Option<ArchivePlanPreparation>>()+std::mem::size_of::<Option<(String,String,String)>>()+std::mem::size_of::<Phase>();if grant.maximum_copy_bytes<extra{return Ok(false)}let child=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};let prep=self.preparation.as_mut().ok_or_else(||ValueError::invariant("archive plan preparation is absent"))?;let Some((answer,work))=cx.with_original_effect(child,|_,effect|prep.take(effect))?else{return Ok(false)};cx.consume_work(work);if let Some((tuple,mut progress))=answer?{if !prep.terminal_is_empty(){return Err(ValueError::invariant("archive plan preparation retained an owner").into())}self.preparation=None;self.tuple=Some(tuple);progress.copied_bytes+=extra;cx.consume_retained(progress)?;self.phase=Phase::Admit}Ok(false)}
+             Phase::Admit=>{let bytes=std::mem::size_of::<Option<ArchivePlanRequest>>()+std::mem::size_of::<Option<(String,String,String)>>()+std::mem::size_of::<Phase>();let p=RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};if cx.retirement_should_yield()||grant.maximum_depth==0||!p.fits(grant)||cx.fuel_remaining()==0{return Ok(false)}let tuple=self.tuple.take().ok_or_else(||ValueError::invariant("archive plan request tuple is absent"))?;match ArchivePlanRequest::new(self.instance,tuple,cx){Ok(request)=>self.request=Some(request),Err((error,tuple))=>{self.tuple=Some(tuple);return Err(error.into())}}cx.consume_retained(p)?;cx.consume_fuel(1);self.phase=Phase::Send;Ok(false)}

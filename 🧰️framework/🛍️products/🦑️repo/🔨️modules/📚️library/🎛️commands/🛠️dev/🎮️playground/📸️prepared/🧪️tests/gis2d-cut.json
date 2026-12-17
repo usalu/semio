@@ -4,6 +4,8 @@
     "gis3d"
   ],
   "root": "gis",
+  "emitterBeforeRenderer": ["verifyPreparedDescriptorEmitterV1", "buildPreparedDescriptorEmitterV1", "buildPreparedRendererEnginesV1"],
+  "preparedOrder": ["support", "boot", "renderer", "wgpu", "fonts", "activation"],
   "expected": [
     "gis",
     "stdio"

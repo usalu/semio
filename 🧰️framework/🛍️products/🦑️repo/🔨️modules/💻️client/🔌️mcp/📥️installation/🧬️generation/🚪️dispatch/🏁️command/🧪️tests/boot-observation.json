@@ -1,0 +1,22 @@
+[
+  {
+    "path": "public-entry",
+    "holdsGeneration": false,
+    "dispatches": true
+  },
+  {
+    "path": "generation",
+    "holdsGeneration": true,
+    "dispatches": false
+  },
+  {
+    "path": "public-alias",
+    "holdsGeneration": false,
+    "dispatches": false
+  },
+  {
+    "path": "generation-alias",
+    "holdsGeneration": true,
+    "dispatches": false
+  }
+]

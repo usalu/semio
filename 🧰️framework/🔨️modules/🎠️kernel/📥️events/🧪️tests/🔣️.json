@@ -436,6 +436,20 @@
       }
     },
     {
+      "variant": "documentOriginalCompleted",
+      "input": {
+        "documentOriginalCompleted": {
+          "req": 13,
+          "result": {
+            "ok": [
+              4,
+              8
+            ]
+          }
+        }
+      }
+    },
+    {
       "variant": "httpChunk",
       "input": {
         "httpChunk": {

@@ -1,0 +1,7 @@
+# Translated screw shell orientation
+
+The failure at machining replay line 101 column 921 was the translated screw's validation, not the wood or the earlier pilot. The local screw passed construction, topology, volume, and independent inside/outside probes; its translated copy was not validated in the previous direct law. That law now validates the translated screw explicitly.
+
+The validation job and synchronous signed-shell measure previously summed independently approximated face divergence integrals around the world origin. For a small screw at a metre-scale offset, a small residual in trimmed face normal integrals is multiplied by the translation and can change the signed sum. Both paths now choose the same deterministic first-face reference for each shell (first loop vertex, or a finite surface point fallback) and integrate each face relative to that reference. The straight-edge and curved-trim paths use the same local origin; volume-only quadrature subtracts it from sample points without cloning geometry. Existing world-frame mass moments retain their original origin.
+
+The five changed Rust source files pass pinned rustfmt parsing. Production source closures are queries 166,799 bytes / 3,555 active lines and validation 131,789 bytes / 2,185 active lines. The focused native machining law is pending the coordinator's warm retry. Existing true inward-shell rejection must continue to pass; this change adds no tolerance or orientation exemption.

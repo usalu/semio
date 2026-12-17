@@ -1,0 +1,34 @@
+{
+  "base": {
+    "domain": "architecture",
+    "meta": {"kindCompatibility": [{"source": "a", "target": "b"}]},
+    "objects": [{"id": "o1", "label": "one", "vortices": [{"id": "v1"}, {"id": "v2"}]}, {"id": "o2"}],
+    "attractions": [{"id": "t1", "attracting": "v1", "attracted": "v3"}],
+    "targetVolumes": [{"id": "w1"}],
+    "references": [{"id": "r1", "source": {"url": "u"}}]
+  },
+  "cases": [
+    {"id": "domain-alone", "diff": {"domain": "games"}, "expected": {"domain": "games"}},
+    {"id": "meta-catalogs-alone", "diff": {"meta": {"kindCatalogs": {"cables": [{"id": "c", "label": "C"}]}}}, "expected": {"meta": {"kindCatalogs": {"cables": [{"id": "c", "label": "C"}]}, "kindCompatibility": [{"source": "a", "target": "b"}]}}},
+    {"id": "meta-kind-compatibility-alone", "diff": {"meta": {"kindCompatibility": {"inserted": [[1, {"source": "c", "target": "d"}]]}}}, "expected": {"meta": {"kindCompatibility": [{"source": "a", "target": "b"}, {"source": "c", "target": "d"}]}}},
+    {"id": "objects-alone", "diff": {"objects": {"inserted": [[2, {"id": "o3"}]], "modified": [["o1", {"label": "uno", "vortices": {"removed": [[0, "v1"]], "inserted": [[1, {"id": "v3"}]]}}]]}}, "expected": {"objects": [{"id": "o1", "label": "uno", "vortices": [{"id": "v2"}, {"id": "v3"}]}, {"id": "o2"}, {"id": "o3"}]}},
+    {"id": "attractions-alone", "diff": {"attractions": {"modified": [["t1", {"gap": 2}]]}}, "expected": {"attractions": [{"id": "t1", "attracting": "v1", "attracted": "v3", "gap": 2}]}},
+    {"id": "target-volumes-alone", "diff": {"targetVolumes": {"inserted": [[1, {"id": "w2"}]]}}, "expected": {"targetVolumes": [{"id": "w1"}, {"id": "w2"}]}},
+    {"id": "references-alone", "diff": {"references": {"modified": [["r1", {"widthWorld": 5}]]}}, "expected": {"references": [{"id": "r1", "source": {"url": "u"}, "widthWorld": 5}]}},
+    {"id": "combined-fields", "diff": {"domain": "games", "meta": {"kindCompatibility": {"removed": [[0, ["a", "b"]]]}}, "objects": {"moved": [["o2", 1, 0]], "modified": [["o1", {"hidden": true}]]}, "attractions": {"removed": [[0, "t1"]]}, "targetVolumes": {"modified": [["w1", {"locked": true}]]}, "references": {"inserted": [[0, {"id": "r0", "source": {"url": "z"}}]]}},
+     "expected": {"domain": "games", "meta": {"kindCompatibility": []}, "objects": [{"id": "o2"}, {"id": "o1", "label": "one", "hidden": true, "vortices": [{"id": "v1"}, {"id": "v2"}]}], "attractions": [], "targetVolumes": [{"id": "w1", "locked": true}], "references": [{"id": "r0", "source": {"url": "z"}}, {"id": "r1", "source": {"url": "u"}}]}},
+    {"id": "delete-object-cascade", "diff": {"objects": {"removed": [[0, "o1"]]}, "attractions": {"removed": [[0, "t1"]]}}, "expected": {"objects": [{"id": "o2"}], "attractions": []}},
+    {"id": "remove-absent-object-refused", "diff": {"objects": {"removed": [[0, "zz"]]}}, "expected": null},
+    {"id": "remove-absent-nested-vortex-refused", "diff": {"objects": {"modified": [["o1", {"vortices": {"removed": [[0, "zz"]]}}]]}}, "expected": null},
+    {"id": "remove-absent-kind-compatibility-refused", "diff": {"meta": {"kindCompatibility": {"removed": [[0, ["x", "y"]]]}}}, "expected": null},
+    {"id": "refusal-after-admitted-fields", "diff": {"domain": "games", "objects": {"modified": [["o1", {"label": "uno"}]]}, "references": {"removed": [[0, "zz"]]}}, "expected": null}
+  ],
+  "refusals": [
+    {"id": "refuse-kind-compatibility", "field": "meta", "diff": {"meta": {"kindCompatibility": {"removed": [[0, ["x", "y"]]]}}}},
+    {"id": "refuse-object", "field": "objects", "diff": {"objects": {"removed": [[0, "zz"]]}}},
+    {"id": "refuse-nested-vortex", "field": "objects", "diff": {"objects": {"modified": [["o1", {"vortices": {"removed": [[0, "zz"]]}}]]}}},
+    {"id": "refuse-attraction", "field": "attractions", "diff": {"attractions": {"removed": [[0, "zz"]]}}},
+    {"id": "refuse-target-volume", "field": "targetVolumes", "diff": {"targetVolumes": {"removed": [[0, "zz"]]}}},
+    {"id": "refuse-reference", "field": "references", "diff": {"references": {"removed": [[0, "zz"]]}}}
+  ]
+}

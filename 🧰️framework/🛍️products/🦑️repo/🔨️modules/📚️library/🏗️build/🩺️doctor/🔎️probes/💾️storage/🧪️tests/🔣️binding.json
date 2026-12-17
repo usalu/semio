@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "unprovisioned",
+      "layout": [],
+      "disk": "none",
+      "blocked": false
+    },
+    {
+      "id": "current directory",
+      "layout": [
+        "fixed.dir",
+        "m/"
+      ],
+      "disk": "current",
+      "blocked": false
+    },
+    {
+      "id": "missing published backing",
+      "layout": [
+        "image.json",
+        "m/"
+      ],
+      "disk": "none",
+      "blocked": true
+    },
+    {
+      "id": "stale mounted predecessor",
+      "layout": [
+        "image.json",
+        "m/"
+      ],
+      "disk": "none",
+      "blocked": true
+    },
+    {
+      "id": "published directory",
+      "layout": [
+        "image.json",
+        "fixed.dir",
+        "m/"
+      ],
+      "disk": "current",
+      "blocked": false
+    },
+    {
+      "id": "publication in progress",
+      "layout": [
+        "image.json",
+        "m/",
+        "swap.json"
+      ],
+      "disk": "none",
+      "blocked": false
+    }
+  ]
+}

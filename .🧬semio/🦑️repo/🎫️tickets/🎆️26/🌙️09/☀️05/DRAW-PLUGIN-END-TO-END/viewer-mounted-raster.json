@@ -1,0 +1,52 @@
+{
+  "assetId": "same-image",
+  "width": 1,
+  "height": 1,
+  "before": [
+    255,
+    0,
+    0,
+    255
+  ],
+  "after": [
+    0,
+    0,
+    255,
+    255
+  ],
+  "frames": [
+    {
+      "display": "before",
+      "expected": [
+        255,
+        0,
+        0,
+        255
+      ]
+    },
+    {
+      "display": "before",
+      "expected": [
+        255,
+        0,
+        0,
+        255
+      ]
+    },
+    {
+      "display": "after",
+      "expected": [
+        0,
+        0,
+        255,
+        255
+      ]
+    }
+  ],
+  "instance": 7,
+  "base": 11,
+  "revision": 1,
+  "nextRevision": 2,
+  "build": 41,
+  "nextBuild": 42
+}

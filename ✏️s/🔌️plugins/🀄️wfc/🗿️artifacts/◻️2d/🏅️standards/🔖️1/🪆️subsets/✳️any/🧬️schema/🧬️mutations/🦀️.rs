@@ -39,7 +39,6 @@ pub enum Wfc2dMutation {
     ChangeTileLabel(crate::standards::v1::subsets::any::schema::mutations::change_tile_label::ChangeTileLabel),
     ChangeRule(crate::standards::v1::subsets::any::schema::mutations::change_rule::ChangeRule),
     ChangeEdgeRelation(crate::standards::v1::subsets::any::schema::mutations::change_edge_relation::ChangeEdgeRelation),
-    ChangeSolver(crate::standards::v1::subsets::any::schema::mutations::change_solver::ChangeSolver),
 }
 #[path = "🎯️history-target/🦀️.rs"]
 mod history_target;
@@ -70,7 +69,6 @@ pub const KINDS: &[&str] = &[
     "change-tile-label",
     "change-rule",
     "change-edge-relation",
-    "change-solver",
 ];
 //#endregion 🏷️Kinds
 //#endregion 🔖️Mutations
@@ -188,10 +186,5 @@ pub fn change_rule(id: String, tile_a_id: String, tile_b_id: String, relation: O
 /// 🏗️ Builder of the `change_edge_relation` leaf for this aggregate; the leaf builder stays generic over its aggregate.
 pub fn change_edge_relation(id: String, relation: String) -> Wfc2dMutation {
     crate::standards::v1::subsets::any::schema::mutations::change_edge_relation::change_edge_relation::<Wfc2dMutation>(id, relation)
-}
-
-/// 🏗️ Builder of the `change_solver` leaf for this aggregate; the leaf builder stays generic over its aggregate.
-pub fn change_solver(solver: crate::schema::snapshot::Wfc2dSolver) -> Wfc2dMutation {
-    crate::standards::v1::subsets::any::schema::mutations::change_solver::change_solver::<Wfc2dMutation>(solver)
 }
 //#endregion 🔖️ConcreteBuilders

@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CATALOG_LANGUAGES_V1, handleTextV1, qualifiedKeyV1, type CatalogHandleV1, type TextValuesV1 } from "../📖️catalog/🟦️.ts";
+import { CATALOG_LANGUAGES_V1, LanguageTextErrorV1, fallbackTextV1, handleTextV1, qualifiedKeyV1, reportLanguageTextFindingV1, textV1, type CatalogHandleV1, type TextValuesV1 } from "../📖️catalog/🟦️.ts";
 import { isRepoErrorV1, renderRepoErrorV1, repoErrorExitCodeV1, type RepoErrorV1 } from "../🚨️error/🟦️.ts";
 import { resolveLanguageV1, type LanguageEnvironmentV1, type OsLanguageListV1 } from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import { createRequire } from "node:module";
@@ -34,14 +34,20 @@ const scope = new AsyncLocalStorage<ProgressSinkV1>();
 
 /** 🧱️ Builds one progress event of a catalog message and proves at the call site that both languages render with exactly these values. */
 export function progressV1(handle: CatalogHandleV1, key: string, values: TextValuesV1 = {}, level: ProgressLevelV1 = "info"): ProgressEventV1 {
-  for (const language of CATALOG_LANGUAGES_V1) handleTextV1(handle, key, language, values);
+  for (const language of CATALOG_LANGUAGES_V1) textV1(handle.catalog, key, language, values);
   return Object.freeze({ version: 1, key: `${handle.id}.${key}`, values: Object.freeze({ ...values }), level });
 }
 
 /** 🖨️ Renders one event in one language from the catalog its key names. */
 export function renderProgressV1(event: ProgressEventV1, language: string): string {
-  const { handle, key } = qualifiedKeyV1(event.key);
-  return handleTextV1(handle, key, language, event.values);
+  try {
+    const { handle, key } = qualifiedKeyV1(event.key);
+    return handleTextV1(handle, key, language, event.values);
+  } catch (caught) {
+    if (!(caught instanceof LanguageTextErrorV1) || (caught.reason !== "unknown-key" && caught.reason !== "unknown-catalog")) throw caught;
+    reportLanguageTextFindingV1({ reason: caught.reason, key: event.key, detail: caught.detail });
+    return fallbackTextV1(event.key, event.values);
+  }
 }
 
 /** 🖍️ Writes to the diagnostic stream of the process; the one default writer of the CLI boundary. */

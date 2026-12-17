@@ -1,0 +1,16 @@
+# Frame and producer retained credits
+
+Guarded stage `wgpu-canvas-frame-producer-partition-dec13.zip`, SHA-256 `daefc990ff2d1d9d856dce44b6d09012340eec9f72c98dfc2135fad29b3a80ca`, is based on `wgpu-mounted-canvas-current-owner-candidate-dec13.zip` SHA-256 `89fd39e82aff5a2052b7f0d7abd7cff3797fd154cbad0f71636454d72e5d00dc`.
+
+The staged partition reserves at least the frame's quoted demand, then divides the remaining retained items, copy, capacity and release credits between the frame and producer. Depth remains a shared ceiling. A caller-selected alternating priority resolves odd-sized shares; callers must actually alternate it. `run_partitioned_canvas_frame` prepays the output and failure slots, keeps the callback result resident before the original loan settles, and retains a loan failure separately. The caller must settle the frame's returned receipt against the reserved frame share.
+
+The stage adds a native `CanvasFrameDecoderOwner` to `UiDocumentFrameCursor`. It retains independent scope, receipt and original-failure owners and retires them incrementally before closing the decoder on its original Source, after the document producer is terminal. It provides accessors for the future same-turn loan. wasm32 does not expose this native owner. The source-owned decoder's pending paired actions must be recovered by the producer before its retirement and decoder close.
+
+Two native tests with the original-job fixture passed in run `20261213T072220490Z-45875-ef867j`: disjoint frame/producer receipts and denied quotation, and retirement of a 3,000-byte refusal plus separate receipt and original-failure owners. SQLite 3.50.4 independently checked all small per-axis partitions, and the staged consumer parsed. This does not link the full UI crate or execute the production frame callback. The executor and decoder loan are not yet invoked from the paint path; no scheduler producer is installed, and activation remains guarded until their combined receipt, recovery and failure ownership are verified.
+# Persistent frame turn result, follow-up
+
+The guarded child `wgpu-canvas-frame-producer-partition-dec13.zip` has SHA-256 `586484483c93e76769ed8ee1fafaa18fe7534c40a2045b957e3dd951ebda8265` and depends on parent `89fd39e82aff5a2052b7f0d7abd7cff3797fd154cbad0f71636454d72e5d00dc`. It adds `run_partitioned_canvas_frame_into`, whose callback writes the result before the producer loan settles, and a separate owned frame-receipt refusal. It also retains distinct decoder scope, decoder receipt, inner turn, outer partition, and producer failures. None of these changes activates the managed paint path.
+
+The bounded native test run `20261213T072939640Z-52074-kpkd6z` passed three tests, including a failure after the callback stored its result followed by paid retirement, and SQLite 3.50.4 matched the finite grant-partition cases. This tests the extracted owner and original job fixture, not the actual renderer or recovery of an interrupted native receiving action.
+
+The production paint attachment remains open. In particular, it needs a persistent frame result and exactly-once receipt settlement, producer failure capture at the scene host, and producer cancellation through the same-source decoder before the decoder is retired. The existing combined parent must not be interpreted as demonstrating those properties.

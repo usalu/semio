@@ -1,0 +1,37 @@
+{
+  "verbs": ["ping", "status", "stopped", "resume", "restart-replica", "rebaseline", "sync-on", "sync-off", "adopt", "collect", "reap", "end-orphans", "log"],
+  "arguments": [
+    {"id": "reach", "args": ["reach"], "parsed": {"action": "reach", "json": false}},
+    {"id": "reach json", "args": ["reach", "--json"], "parsed": {"action": "reach", "json": true}},
+    {"id": "language is consumed", "args": ["probe", "--language", "de", "--json"], "parsed": {"action": "probe", "json": true}},
+    {"id": "call", "args": ["call", "g1-m08", "resume", "12", "34"], "parsed": {"action": "call", "json": false, "origin": "g1-m08", "verb": "resume", "args": ["12", "34"]}},
+    {"id": "call without verb", "args": ["call", "g1-m08"], "refused": true},
+    {"id": "unknown action", "args": ["enrol"], "refused": true},
+    {"id": "no action", "args": [], "refused": true},
+    {"id": "unknown option", "args": ["reach", "--all"], "refused": true},
+    {"id": "repeated json", "args": ["reach", "--json", "--json"], "refused": true},
+    {"id": "reach takes no word", "args": ["reach", "g1-m08"], "refused": true}
+  ],
+  "calls": [
+    {"id": "ping", "origin": "g1-m08", "verb": "ping", "args": []},
+    {"id": "resume pids", "origin": "g1-m08", "verb": "resume", "args": ["123", "4567"]},
+    {"id": "resume without pids", "origin": "g1-m08", "verb": "resume", "args": [], "refusal": "refuse.verb"},
+    {"id": "resume bad pid", "origin": "g1-m08", "verb": "resume", "args": ["0"], "refusal": "refuse.verb"},
+    {"id": "adopt digest", "origin": "g1-m08", "verb": "adopt", "args": ["0000000000000000000000000000000000000000000000000000000000000000"]},
+    {"id": "adopt short digest", "origin": "g1-m08", "verb": "adopt", "args": ["abc"], "refusal": "refuse.verb"},
+    {"id": "ping with argument", "origin": "g1-m08", "verb": "ping", "args": ["x"], "refusal": "refuse.verb"},
+    {"id": "shell is disabled", "origin": "g1-m08", "verb": "shell", "args": ["id"], "refusal": "refuse.verb"},
+    {"id": "unknown verb", "origin": "g1-m08", "verb": "reboot", "args": [], "refusal": "refuse.verb"},
+    {"id": "argument with a space", "origin": "g1-m08", "verb": "resume", "args": ["1 2"], "refusal": "refuse.verb"},
+    {"id": "origin with a shell word", "origin": "g1-m08;id", "verb": "ping", "args": [], "refusal": "refuse.origin"},
+    {"id": "upper case origin", "origin": "G1-M08", "verb": "ping", "args": [], "refusal": "refuse.origin"}
+  ],
+  "reach": [
+    {"originId": "g1-m01", "cause": "stale-entry", "fix": "restart-mesh"},
+    {"originId": "g1-m02", "cause": "parked", "fix": "none"},
+    {"originId": "g1-m03", "cause": "sshd-off", "fix": "operator"},
+    {"originId": "g1-m04", "cause": "not-in-roster", "fix": "enrol"},
+    {"originId": "g1-m05", "cause": "reachable", "fix": "none"}
+  ],
+  "probe": {"g1-m01": "ok:ping", "g1-m02": "skipped", "g1-m03": "failed:status", "g1-m04": "skipped", "g1-m05": "ok:status"}
+}

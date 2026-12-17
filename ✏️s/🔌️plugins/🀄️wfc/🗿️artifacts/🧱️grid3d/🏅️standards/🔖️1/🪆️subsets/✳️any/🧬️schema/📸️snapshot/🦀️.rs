@@ -252,142 +252,6 @@ pub struct Grid3dCell {
 }
 //#endregion 🔖️Cells
 
-//#region 🔖️Solver
-/// 🎯️ Which unresolved cell the solver collapses next — the wire twin of the engine's `ObserveHeuristic`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, ToValue, FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[value(rename_all = "kebab-case")]
-pub enum Grid3dHeuristic {
-    #[default]
-    WeightedEntropy,
-    Mrv,
-    Scanline,
-}
-
-impl Grid3dHeuristic {
-    pub const ALL: [Grid3dHeuristic; 3] = [Grid3dHeuristic::WeightedEntropy, Grid3dHeuristic::Mrv, Grid3dHeuristic::Scanline];
-
-    /// 🔤️ The wire token of this heuristic.
-    pub fn label(self) -> &'static str {
-        match self {
-            Grid3dHeuristic::WeightedEntropy => "weighted-entropy",
-            Grid3dHeuristic::Mrv => "mrv",
-            Grid3dHeuristic::Scanline => "scanline",
-        }
-    }
-
-    /// 🔤️ The heuristic a wire token names.
-    pub fn parse(token: &str) -> Option<Grid3dHeuristic> {
-        Self::ALL.into_iter().find(|heuristic| heuristic.label() == token)
-    }
-}
-
-/// 🎰️ Which restart schedule the solver follows once an attempt spends its backtrack budget.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, ToValue, FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[value(rename_all = "kebab-case")]
-pub enum Grid3dRestartKind {
-    #[default]
-    Never,
-    Fixed,
-    Geometric,
-    Luby,
-}
-
-impl Grid3dRestartKind {
-    pub const ALL: [Grid3dRestartKind; 4] = [Grid3dRestartKind::Never, Grid3dRestartKind::Fixed, Grid3dRestartKind::Geometric, Grid3dRestartKind::Luby];
-
-    /// 🔤️ The wire token of this restart kind.
-    pub fn label(self) -> &'static str {
-        match self {
-            Grid3dRestartKind::Never => "never",
-            Grid3dRestartKind::Fixed => "fixed",
-            Grid3dRestartKind::Geometric => "geometric",
-            Grid3dRestartKind::Luby => "luby",
-        }
-    }
-
-    /// 🔤️ The restart kind a wire token names.
-    pub fn parse(token: &str) -> Option<Grid3dRestartKind> {
-        Self::ALL.into_iter().find(|kind| kind.label() == token)
-    }
-}
-
-/// 🎰️ The restart schedule: `never` carries neither `base` nor `factor`; `fixed` and `luby` carry a
-/// `base >= 1` and no `factor`; `geometric` carries a `base >= 1` and a finite `factor > 1`.
-#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[value(rename_all = "camelCase")]
-pub struct Grid3dRestart {
-    pub kind: Grid3dRestartKind,
-    #[value(default, skip_serializing_if = "Option::is_none")]
-    pub base: Option<u64>,
-    #[value(default, skip_serializing_if = "Option::is_none")]
-    pub factor: Option<f64>,
-}
-
-/// ⚙️ The persisted solver settings of this document — authored only via `change-solver`, never
-/// ambient, so the solve inference's `DepHash` caching stays sound. The default reproduces the
-/// engine's `WfcJobConfig::default()`: weighted entropy, unlimited backtracks, no restarts, one attempt.
-#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[value(rename_all = "camelCase")]
-pub struct Grid3dSolver {
-    pub heuristic: Grid3dHeuristic,
-    #[value(default, skip_serializing_if = "Option::is_none")]
-    pub max_backtracks: Option<u64>,
-    pub restart: Grid3dRestart,
-    pub max_attempts: u32,
-}
-
-impl Default for Grid3dSolver {
-    fn default() -> Self {
-        Self { heuristic: Grid3dHeuristic::WeightedEntropy, max_backtracks: None, restart: Grid3dRestart::default(), max_attempts: 1 }
-    }
-}
-
-impl Grid3dSolver {
-    /// 🛡️ Why these settings are refused, `None` when they are admissible.
-    pub fn refusal(&self) -> Option<&'static str> {
-        if self.max_attempts == 0 {
-            return Some("grid3d-solver-max-attempts-below-one");
-        }
-        let Grid3dRestart { kind, base, factor } = self.restart;
-        match kind {
-            Grid3dRestartKind::Never if base.is_some() || factor.is_some() => Some("grid3d-solver-restart-never-takes-no-parameters"),
-            Grid3dRestartKind::Fixed | Grid3dRestartKind::Luby if base.is_none_or(|base| base == 0) || factor.is_some() => Some("grid3d-solver-restart-needs-base-at-least-one-and-no-factor"),
-            Grid3dRestartKind::Geometric if base.is_none_or(|base| base == 0) || factor.is_none_or(|factor| !factor.is_finite() || factor <= 1.0) => Some("grid3d-solver-restart-geometric-needs-base-at-least-one-and-factor-above-one"),
-            _ => None,
-        }
-    }
-
-    /// 🔌️ The ONE mapping from these settings to the engine's job configuration — host inference and
-    /// interactive fill both read it, so a cached solve equals the interactive preview. Out-of-range
-    /// values are clamped like every reader of this document (`attempts >= 1`, `base >= 1`, `factor > 1`).
-    pub fn job_config(&self) -> semio_s_plugin_wfc_engine::job::WfcJobConfig {
-        use semio_s_plugin_wfc_engine::job::{ObserveHeuristic, RestartSchedule, WfcJobConfig};
-        let base = self.restart.base.unwrap_or(1).max(1);
-        let factor = self.restart.factor.filter(|factor| factor.is_finite() && *factor > 1.0).unwrap_or(2.0);
-        WfcJobConfig {
-            heuristic: match self.heuristic {
-                Grid3dHeuristic::WeightedEntropy => ObserveHeuristic::WeightedEntropy,
-                Grid3dHeuristic::Mrv => ObserveHeuristic::Mrv,
-                Grid3dHeuristic::Scanline => ObserveHeuristic::Scanline,
-            },
-            max_backtracks: self.max_backtracks,
-            restart: match self.restart.kind {
-                Grid3dRestartKind::Never => RestartSchedule::Never,
-                Grid3dRestartKind::Fixed => RestartSchedule::Fixed(base),
-                Grid3dRestartKind::Geometric => RestartSchedule::Geometric { base, factor },
-                Grid3dRestartKind::Luby => RestartSchedule::Luby(base),
-            },
-            max_attempts: self.max_attempts.max(1),
-            ..WfcJobConfig::default()
-        }
-    }
-}
-//#endregion 🔖️Solver
-
 //#region 🔖️Snapshot
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, ArtifactSchema, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[value(rename_all = "camelCase")]
@@ -440,10 +304,6 @@ pub struct Grid3dSnapshot {
     #[value(default)]
     #[dsl(table)]
     pub masked: Vec<Grid3dCell>,
-    /// ⚙️ Solver settings — PERSISTED, authored only via `change-solver`; the solve inference reads
-    /// them through [`Grid3dSolver::job_config`].
-    #[state(artifact)]
-    pub solver: Grid3dSolver,
 }
 
 impl Default for Grid3dSnapshot {
@@ -464,7 +324,6 @@ impl Default for Grid3dSnapshot {
             rules: Vec::new(),
             pinned: Vec::new(),
             masked: Vec::new(),
-            solver: Grid3dSolver::default(),
         }
     }
 }

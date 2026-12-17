@@ -1,0 +1,241 @@
+{
+  "cases": [
+    {
+      "name": "outside",
+      "bounds": [
+        1,
+        0,
+        2,
+        1
+      ],
+      "entries": [
+        [
+          1,
+          2,
+          true
+        ],
+        [
+          3,
+          0,
+          true
+        ]
+      ],
+      "want": "untouched"
+    },
+    {
+      "name": "complete with unchanged entries",
+      "bounds": [
+        1,
+        0,
+        2,
+        1
+      ],
+      "entries": [
+        [
+          1,
+          0,
+          true
+        ],
+        [
+          1,
+          1,
+          true
+        ],
+        [
+          2,
+          0,
+          true
+        ],
+        [
+          2,
+          1,
+          true
+        ]
+      ],
+      "want": "full"
+    },
+    {
+      "name": "ragged missing position",
+      "bounds": [
+        1,
+        0,
+        2,
+        1
+      ],
+      "entries": [
+        [
+          1,
+          0,
+          true
+        ],
+        [
+          1,
+          1,
+          true
+        ],
+        [
+          2,
+          0,
+          true
+        ]
+      ],
+      "want": "partial"
+    },
+    {
+      "name": "incoming array consumed one",
+      "bounds": [
+        1,
+        0,
+        2,
+        1
+      ],
+      "entries": [
+        [
+          1,
+          0,
+          false
+        ],
+        [
+          1,
+          1,
+          true
+        ],
+        [
+          2,
+          0,
+          true
+        ],
+        [
+          2,
+          1,
+          true
+        ]
+      ],
+      "want": "partial"
+    },
+    {
+      "name": "incoming array consumed all",
+      "bounds": [
+        1,
+        0,
+        2,
+        1
+      ],
+      "entries": [
+        [
+          1,
+          0,
+          false
+        ],
+        [
+          1,
+          1,
+          false
+        ],
+        [
+          2,
+          0,
+          false
+        ],
+        [
+          2,
+          1,
+          false
+        ]
+      ],
+      "want": "untouched"
+    },
+    {
+      "name": "single existing array skipped",
+      "bounds": [
+        1,
+        0,
+        1,
+        0
+      ],
+      "entries": [
+        [
+          1,
+          0,
+          true
+        ]
+      ],
+      "want": "singleton"
+    },
+    {
+      "name": "empty source",
+      "bounds": [
+        1,
+        0,
+        1048576,
+        16383
+      ],
+      "entries": [],
+      "want": "untouched"
+    },
+    {
+      "name": "huge sparse",
+      "bounds": [
+        1,
+        0,
+        1048576,
+        16383
+      ],
+      "entries": [
+        [
+          1,
+          0,
+          true
+        ],
+        [
+          1048576,
+          16383,
+          true
+        ]
+      ],
+      "want": "partial"
+    },
+    {
+      "name": "outside columns interleaved",
+      "bounds": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "entries": [
+        [
+          1,
+          0,
+          true
+        ],
+        [
+          1,
+          1,
+          true
+        ],
+        [
+          1,
+          2,
+          true
+        ],
+        [
+          1,
+          3,
+          true
+        ],
+        [
+          2,
+          1,
+          true
+        ],
+        [
+          2,
+          2,
+          true
+        ]
+      ],
+      "want": "full"
+    }
+  ]
+}

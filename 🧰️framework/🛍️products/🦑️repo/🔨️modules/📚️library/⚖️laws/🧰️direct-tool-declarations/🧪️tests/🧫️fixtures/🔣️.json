@@ -370,8 +370,14 @@
      3
     ]
    ]
-  }
- ],
+  },
+    {"id": "json-repo-verb", "path": "component/🧬️schema/stage.json", "text": "{\n  \"definitions\": {\n    \"Cargo\": {\"const\": {\"repoVerb\": \"cargo\"}}\n  }\n}\n", "findings": []},
+    {"id": "json-compiler-program", "path": "component/🧬️schema/compiler.json", "text": "{\n  \"definitions\": {\n    \"Compiler\": {\"const\": {\"program\": \"cargo\"}}\n  }\n}\n", "findings": [["cargo", 3]]},
+    {"id": "registered-unit-compiler-alias", "path": "component/🧬️schema/unit.json", "text": "{\"definitions\":{\"Python\":{\"const\":{\"toolAlias\":\"python3\",\"arguments\":[\"-m\",\"py_compile\"]}}}}", "findings": []},
+    {"id": "direct-unit-compiler-argv", "path": "component/🧬️schema/unit.json", "text": "{\"definitions\":{\"Python\":{\"const\":{\"argv\":[\"python3\",\"-m\",\"py_compile\"]}}}}", "findings": [["python", 1]]},
+    {"id": "registered-typeset-and-dotnet-aliases", "path": "component/🧬️schema/unit.json", "text": "{\"definitions\":{\"TeX\":{\"const\":{\"toolAlias\":\"tectonic\"}},\"Dotnet\":{\"const\":{\"toolAlias\":\"dotnet\"}}}}", "findings": []},
+    {"id": "direct-typeset-and-dotnet-programs", "path": "component/🧬️schema/unit.json", "text": "{\"definitions\":{\"TeX\":{\"const\":{\"program\":\"tectonic\"}},\"Dotnet\":{\"const\":{\"program\":\"dotnet\"}}}}", "findings": [["tectonic", 1], ["dotnet", 1]]}
+  ],
  "paths": [
   {
    "id": "ticket-excluded",

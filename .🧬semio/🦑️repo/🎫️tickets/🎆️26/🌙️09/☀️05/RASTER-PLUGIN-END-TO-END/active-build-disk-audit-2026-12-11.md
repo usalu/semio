@@ -1,0 +1,47 @@
+# Active Build Disk Audit
+
+Read-only bounded sample during run `20261210T222822583Z-51529-4c8ejs`: workspace, Rust, products and short-source base reported approximately 2.17 GiB free; output image approximately 1.77 GiB. Separate mount device IDs do not imply independent backing capacity. A later workspace sample was 2.15 GiB.
+
+The prior governed reclaim `20261210T235151532Z-16632-4iignk` found two compiler-held lanes, zero stale or idle units and reclaimed zero; its Rust image compaction refused because a compiler was active. Do not remove active lanes or force image compaction. The current cache status reports large dependencies, graph and product image usage, but quota-based eviction estimates do not establish eligible content, exclusive leases, or physically unique reclaimable blocks. Prior scoped Raster clone/overlay cleanup freed no physical blocks. The roughly 600 MB Playwright area supports the pending browser and is not a suitable target. The remaining short overlay has not been shown unheld or physically unique.
+
+No safe fast multi-gigabyte candidate was established from bounded owner metadata; no reclaim or build was started by this audit. Preserve the active cut, guest, compiler lanes and accepted browser products.
+
+## Interrupted run and MCP staging
+
+Capacity status subsequently reported 3,323,166,720 B free and the latest hard-recovery pass reclaimed 1,080,799,232 B. MCP staging PID 35262 still holds actual Rust writer and exclusive qf3ff80 lane custody; its last standing phase is `cargo:artifact-plan:{"bytes":15009415,"units":1116}`. Its managed Cargo log `.cache/b/r/m/u/l/qf3ff80/semio-cargo-logs/cargo-artifacts-3RxGKR.log` says final `semio_os_mcp_plugin_runtime` unit was judged larger than the local machine, remote cache health could not be reached, and it fell back to local compilation under the warden. That message alone does not establish its present scheduler wait. No documented safe job-specific stop/retire route preserving that MCP service was established; a quiet or overdue lease is not proof of abandonment.
+
+Interrupted Raster lane `p15bcb4` records the crate `semio-hub-raster-component`, its interrupted build, and restart hold until Unix ms `1796949253123` (00:34:13 UTC). Its measured 7,484,403,962 bytes are logical lane data, not proved reclaimable physical blocks. The unit-cache lane policy expressly preserves finished units of an interrupted build, and excludes restart-held lanes from ordinary collection (`⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🟦️.ts:120,184,205`). A later normal managed rerun may reuse eligible units, subject to source/recipe validation and availability; exact reuse is not guaranteed. No processes, lanes or images were changed during this audit.
+
+The managed pool chooses the newest free lane with the same workspace and sorted crate-set key, including a restart-held lane (`⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🟦️.ts:50–53`; native equivalent `🏃️process/🦀️cargo/🛤️native/🛤️lanes/🦀️.rs:46,548,916`). The normal identical playground invocation without a fresh-lane request can select `p15bcb4`: workspace `3f08bbea4d32`, crate key `3328ae0e0530`, crate `semio-hub-raster-component`. Whole-snapshot digest is not in this lane selection, but actual source/recipe fingerprints decide which units can be reused. A concurrent claim or newer matching lane may change selection. No supported exact lane-ID selector was established.
+
+## Managed retry and old cache cleanup
+
+The managed retry started in `20261211T000801981Z-15970-ehtkeh` and uses the ordinary warm lane selector. System storage recovered above 5.7 GiB during preparation, then fell while the renderer populated its build artifacts. Before Raster guest compilation, `20261211T001638124Z-55762-1y3x85` retired eight older Raster-only compiler trace directories. Their root Cargo target, held cut fingerprints, age, absent lease claims and absent live process paths were checked first. Current and comparative published browser artifacts, the latest compiler traces, and the interrupted warm lane remain available. The old traces represented about 678 MB of allocated space inside the Rust image. Host free bytes rose by 245,760 immediately after the deletion.
+
+The idle Nx cache-clear operation `20261211T000230048Z-97980-9vcwx6` failed at an obsolete `namespace-created` event in the generated image journal. Current repository source and Raster builds use separate storage. Two non-forced eject attempts stalled. Only the exact timeout clients and filesystem probes from the audit were retired in `20261211T001213662Z-42943-wrya9v`. The unresolved Nx journal did not change the Raster build configuration.
+
+## Retry artifact comparison
+
+Compared old `components/runs/wuhAA35/l/cargo-prototype-00-lean.jsonl` and retry `components/runs/wJ4kBHI/l/cargo-prototype-00-lean.jsonl`, matching source-cut-normalized package identity, target, target platform, features and profile. At sampling: 929 prior artifact records, 932 retry records, 929 matched; 54 had identical output paths and were fresh, while 875 matched records had different output paths. Matching descriptors does not establish binary equivalence or that either output is inactive. The 1,744 old paths from different-path records were still present with 2,637,611,008 allocated bytes summed by stat, but every file had multiple hardlinks, so removing these paths alone cannot free the underlying blocks. They reside in the actively reused p15bcb4 lane and remain subject to managed unit-cache ownership. No safe targeted physical reclaim identified and no files changed.
+
+## Exact retained cut restart
+
+The cut `/Users/ueli/.lv/o/3f08/c/45ee4df2e9a7/.snapshot.json` currently names full digest `45ee4df2e9a7107cc1e9818c319092c86a514c7a2ac80fedc9262abb17c31260` and the workspace origin. The authored root request accepts a final full-digest cut option:
+
+`repo ./📜️script.ts dev playground raster wgpu prototype --source-cut=45ee4df2e9a7107cc1e9818c319092c86a514c7a2ac80fedc9262abb17c31260`
+
+The closed request schema explicitly supports Raster WGPU prototype with this option; it cannot be combined with fresh lane. The production retained path `🎛️commands/🛠️dev/🎮️playground/📸️prepared/🟦️.ts:104–114` acquires the cut and an issued preparation overlay, executes owned Cargo preparation, seals the component cut and launches the normal managed playground. `🎛️commands/🛠️dev/📸️cut/🟦️.ts:62–76,180–198` obtains the actual snapshot hold and verifies full digest and strict links; no fabricated capability or direct nested compiler call is needed. It still performs normal preparation and requires enough disk; receipt existence alone does not establish that full verification or compilation will succeed. If the exact cut remains valid, its Rust source path can avoid the specific new-cut path churn observed between 916345 and 45ee; unit reuse is still conditional on fingerprints and surviving outputs. No build was started during this inspection.
+
+## Retained replay headroom
+
+Retained WGPU startup unconditionally creates and validates the writable preparation overlay before normal Cargo preparation (`🎮️playground/📸️prepared/🟦️.ts:104–114`; `📸️cut/🟦️.ts:192–198`). No supported overlay-free WGPU replay was found. The requested source-volume gate is policy-driven and cannot be bypassed merely because the snapshot is already held.
+
+The managed unit-cache lane pruner `⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🪦️lane-units/🟦️.ts` excludes a live or restart-held lane and needs enough completed reference builds with newer units of the same crate and kind. It exposes no cut-digest selector. Both 916345 and 45ee artifact generations coexist in p15bcb4; the observed old files have other hardlinks. The separate compact-compiler recovery `⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/♻️recovery/🟦️.ts` is invoked under issued writer/storage custody and chooses inactive units by recency, not source cut; it is not an established user-facing selective unit-cache command and cannot guarantee preserving the desired generation. No supported, verified route to reclaim 2.1 GB of only old 916345 units while preserving 45ee and qf3ff80 was found. No deletion, process change or build was performed in this audit.
+
+## Worker cache recovery
+
+The retained launch hit its clone-overlay reserve. Its inspected policy required 5,073,387,301 free bytes for the verified source, including the 4 GiB floor. Host free space was about 3.02 GB. The launch timed out without starting Cargo and its watcher exited.
+
+The local remote-execution worker held about 11.6 million KiB of read-through blobs and an empty action workspace. Fleet doctor still returned shared-store unavailable in `20261211T004408688Z-28369-hqk5kf`. The workspace’s blob-cache API reported 19,069 eligible inactive entries in dry run `20261211T004654271Z-31167-b4zxju`, using its normal ten-minute protection and a 7 GiB one-shot limit. In `20261211T004718335Z-31509-k9079f`, the owner API retired those entries under the mounted cache’s directory identity. Host free space increased from 3,018,383,360 to 7,394,512,896 bytes. The cap was supplied to the ticket helper and did not change fleet or repository policy.
+
+Managed retry `20261211T004743964Z-31924-udhbuo` keeps the exact 45ee cut and the same 1,792 MiB startup reservation. Pinned acceptance watcher `20261211T004806032Z-32731-d6qreo` verified the full digest against the active launcher.

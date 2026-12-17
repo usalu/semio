@@ -1,0 +1,61 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📤️producer/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📤️producer/🧪️tests/🦀️.rs
+@@ -114,11 +114,17 @@
+         let borrowed=source.as_ref().unwrap().as_ptr();
+         expected.push(borrowed);
+         let before=cx.retained_progress();
++        let demanded=chunks.next_original_push_demand();
+         if matches!(index,0|64) {
++            assert_eq!((demanded.copy_bytes,demanded.capacity_bytes),(header+page,page));
++            let old=RetainedCloneGrant{maximum_copy_bytes:header,maximum_capacity_bytes:0,..stock()};
++            assert!(!cx.with_retained_loan(old,|cx|chunks.push_original(&mut source,Some(&credit),cx)).unwrap());
++            assert_eq!(cx.retained_progress(),before);
++            assert_eq!(source.as_ref().unwrap().as_ptr(),borrowed);
+             let denied=RetainedCloneGrant{maximum_capacity_bytes:page-1,..stock()};
+             assert!(!cx.with_retained_loan(denied,|cx|chunks.push_original(&mut source,Some(&credit),cx)).unwrap());
+             assert_eq!(cx.retained_progress(),before);
+-            let exactly=RetainedCloneGrant{maximum_capacity_bytes:page,maximum_copy_bytes:header+page,..stock()};
++            let exactly=RetainedCloneGrant{maximum_capacity_bytes:demanded.capacity_bytes,maximum_copy_bytes:demanded.copy_bytes,..stock()};
+             assert!(!cx.with_retained_loan(exactly,|cx|chunks.push_original(&mut source,Some(&credit),cx)).unwrap());
+             assert_eq!(cx.retained_progress().retained_capacity_bytes,before.retained_capacity_bytes+page);
+             assert_eq!(source.as_ref().unwrap().as_ptr(),borrowed);
+@@ -127,7 +133,10 @@
+             paid+=page;
+         }
+         let before_donation=cx.retained_progress();
+-        assert!(chunks.push_original(&mut source,Some(&credit),&mut cx).unwrap());
++        let demanded=chunks.next_original_push_demand();
++        assert_eq!((demanded.copy_bytes,demanded.capacity_bytes),(header,0));
++        let exactly=RetainedCloneGrant{maximum_copy_bytes:demanded.copy_bytes,maximum_capacity_bytes:demanded.capacity_bytes,..stock()};
++        assert!(cx.with_retained_loan(exactly,|cx|chunks.push_original(&mut source,Some(&credit),cx)).unwrap());
+         assert_eq!(cx.retained_progress().retained_capacity_bytes,before_donation.retained_capacity_bytes);
+         assert!(source.is_none());
+     }
+@@ -156,3 +165,27 @@
+     drop(cx);
+     parent.retire(stock());
+ }
++
++#[test]
++fn cold_demand_is_conservative_during_queue_contention_and_retires_originals() {
++    let chunks = ArtifactOutputChunks::new(65 * 4096);
++    let mut parent = parent(32768);
++    let mut source = Some(vec![1, 2, 3]);
++    let original = source.as_ref().unwrap().as_ptr();
++    let guard = chunks.inner.state.try_lock().unwrap();
++    let demand = chunks.next_original_push_demand();
++    let page = 64 * size_of::<Option<Vec<u8>>>();
++    assert_eq!(demand.capacity_bytes, page);
++    assert_eq!(demand.copy_bytes, ArtifactOutputChunks::original_push_demands().copy_bytes + page);
++    let mut cx = parent.lend_context();
++    let before = cx.retained_progress();
++    assert!(!chunks.push_original(&mut source, None, &mut cx).unwrap());
++    assert_eq!(before, cx.retained_progress());
++    assert_eq!(original, source.as_ref().unwrap().as_ptr());
++    drop(cx);
++    drop(guard);
++    let mut cx = parent.lend_context();
++    close((source, chunks), &mut cx);
++    drop(cx);
++    parent.retire(stock());
++}

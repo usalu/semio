@@ -1,6 +1,5 @@
 import {withScratchDirectoryV1} from "../../../../../../../../../../🔨️modules/🏃️process/🧹️scratch/🟦️.ts";
 import {withBuildGraphProjectSourceV1,withBuildGraphStagingV1} from "../../../../../📥️inputs/💾️storage/🟨️.mjs";
-import {createPhaseProfileV1,sampleProfileEveryV1} from "../📊️phases/🟨️.mjs";
 
 /** 👷️ Answers `owner-facts` with the admission facts and observed source rows of one owner. A request that carries `registrySource` (the registry a held snapshot settled to in the parent) makes every registry read of the child answer that text, so the child holds the registry of its parent and a giant owner never falls back to the parent for it. Optional receipts stay in private scratch for the observation round. A refused job returns its failure to the parent for local discovery.
  * @see ../🟨️.mjs */
@@ -23,12 +22,10 @@ export async function openDeriverV1(workspaceRoot){
   if(request.epoch!==epoch){epoch=request.epoch;caches={native:new Map(),closures:new Map()};}
   const {registry,owners}=registryOf(request.registryDigest),owner=owners.get(request.owner);
   if(owner===undefined)throw refuse("OWNER_FARM_OWNER","The owner is unknown to the child: "+request.owner);
-  const profile=createPhaseProfileV1(),stopSampling=sampleProfileEveryV1(profile,250);
   const inProjection=body=>request.projectSource===undefined?body():withBuildGraphProjectSourceV1(request.projectSource.workspace,request.projectSource.sourceRoot,body);
-  let captured;
-  try{captured=await inProjection(()=>withScratchDirectoryV1("owner-facts",root=>withBuildGraphStagingV1({root},()=>withObservationRoundV1(()=>captureObservedSourceInputsV1(
-   ()=>derive(owner,request.targets,registry,{workspaceRoot,selection:request.selection,nativeCache:caches.native,nativeClosures:caches.closures,preparationControl:{advance:async()=>{}},onOwnerDiscoveryPhase:phase=>profile.mark(phase)},request),undefined,false
-  ))),{root:workspaceRoot}));}finally{stopSampling();}
-  return {fact:{facts:captured.value,rows:captured.observations,phases:profile.finish()},parts:[]};
+  const {value,observations}=await inProjection(()=>withScratchDirectoryV1("owner-facts",root=>withBuildGraphStagingV1({root},()=>withObservationRoundV1(()=>captureObservedSourceInputsV1(
+   ()=>derive(owner,request.targets,registry,{workspaceRoot,selection:request.selection,nativeCache:caches.native,nativeClosures:caches.closures,preparationControl:{advance:async()=>{}}},request),undefined,false
+  ))),{root:workspaceRoot}));
+  return {fact:{facts:value,rows:observations},parts:[]};
  };
 }

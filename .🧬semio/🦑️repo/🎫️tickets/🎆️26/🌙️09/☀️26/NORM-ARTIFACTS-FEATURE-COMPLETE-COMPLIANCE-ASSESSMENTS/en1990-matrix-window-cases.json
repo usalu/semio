@@ -1,0 +1,172 @@
+[
+  {
+    "families": [
+      {
+        "id": "str",
+        "count": 31
+      },
+      {
+        "id": "equ",
+        "count": 2
+      }
+    ],
+    "actions": [
+      {
+        "id": "Q-00",
+        "kinds": [
+          "gamma",
+          "psi0",
+          "psi1",
+          "psi2"
+        ],
+        "overrides": []
+      },
+      {
+        "id": "Q-01",
+        "kinds": [
+          "gamma",
+          "psi0",
+          "psi1",
+          "psi2"
+        ],
+        "overrides": []
+      },
+      {
+        "id": "Q-02",
+        "kinds": [
+          "gamma",
+          "psi0",
+          "psi1",
+          "psi2"
+        ],
+        "overrides": []
+      },
+      {
+        "id": "Q-03",
+        "kinds": [
+          "gamma",
+          "psi0",
+          "psi1",
+          "psi2"
+        ],
+        "overrides": []
+      },
+      {
+        "id": "Q-04",
+        "kinds": [
+          "gamma",
+          "psi0",
+          "psi1",
+          "psi2"
+        ],
+        "overrides": []
+      },
+      {
+        "id": "Q-05",
+        "kinds": [
+          "gamma",
+          "psi0",
+          "psi1",
+          "psi2"
+        ],
+        "overrides": []
+      },
+      {
+        "id": "Q-06",
+        "kinds": [
+          "gamma",
+          "psi0",
+          "psi1",
+          "psi2"
+        ],
+        "overrides": []
+      },
+      {
+        "id": "Q-07",
+        "kinds": [
+          "gamma",
+          "psi0",
+          "psi1",
+          "psi2"
+        ],
+        "overrides": []
+      },
+      {
+        "id": "Q-08",
+        "kinds": [
+          "gamma",
+          "psi0",
+          "psi1",
+          "psi2"
+        ],
+        "overrides": []
+      },
+      {
+        "id": "Q-09",
+        "kinds": [
+          "gamma",
+          "psi0",
+          "psi1",
+          "psi2"
+        ],
+        "overrides": []
+      },
+      {
+        "id": "Q-10",
+        "kinds": [
+          "gamma",
+          "psi0",
+          "psi1",
+          "psi2"
+        ],
+        "overrides": []
+      },
+      {
+        "id": "Q-11",
+        "kinds": [
+          "gamma",
+          "psi0",
+          "psi1",
+          "psi2"
+        ],
+        "overrides": []
+      },
+      {
+        "id": "Q-12",
+        "kinds": [
+          "gamma",
+          "psi0",
+          "psi1",
+          "psi2"
+        ],
+        "overrides": [
+          "psi1"
+        ]
+      },
+      {
+        "id": "Q-13",
+        "kinds": [
+          "gamma",
+          "psi0",
+          "psi1",
+          "psi2"
+        ],
+        "overrides": []
+      }
+    ],
+    "editing": true
+  },
+  {
+    "families": [],
+    "actions": [
+      {
+        "id": "G",
+        "kinds": [
+          "gamma"
+        ],
+        "overrides": []
+      }
+    ],
+    "editing": false
+  }
+]

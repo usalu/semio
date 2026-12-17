@@ -29,6 +29,7 @@ path = "../../🧪️tests/🧪️.rs"
 testkit = []
 
 [dependencies]
+semio-framework-runtime-language = { path = "../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
 semio-framework-replica-journal = { path = "../../../../📒️journal/📦️packages/🦀️rust" }
 semio-framework-replica-boundary = { path = "../../../../🚧️boundary/📦️packages/🦀️rust" }
 semio-framework-watch-policy = { path = "../../../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/📦️packages/🦀️rust" }

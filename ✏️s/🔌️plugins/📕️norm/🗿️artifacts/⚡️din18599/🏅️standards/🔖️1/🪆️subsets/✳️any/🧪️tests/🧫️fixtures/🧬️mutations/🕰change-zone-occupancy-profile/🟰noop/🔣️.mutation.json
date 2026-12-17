@@ -1,0 +1,5 @@
+{
+  "mutation": "changeZoneOccupancyProfile",
+  "zoneId": "zone-living",
+  "newOccupancyProfile": null
+}

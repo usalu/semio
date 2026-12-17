@@ -1,0 +1,6 @@
+{
+  "ChangeZoneVentilationEffectivenessReference": {
+    "zoneId": "zone-office",
+    "newVentilationEffectivenessReference": "Project design report"
+  }
+}

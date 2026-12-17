@@ -167,6 +167,146 @@
       "profile": "prototype",
       "sourceCut": false,
       "accept": false
+    },
+    {
+      "variant": "bitmap",
+      "renderer": "react",
+      "profile": "prototype",
+      "sourceCut": true,
+      "accept": true
+    },
+    {
+      "variant": "bitmap",
+      "renderer": "wgpu",
+      "profile": "prototype",
+      "sourceCut": true,
+      "accept": false
+    },
+    {
+      "variant": "bitmap",
+      "renderer": "react",
+      "profile": "release",
+      "sourceCut": true,
+      "accept": false
+    },
+    {
+      "variant": "bitmap",
+      "renderer": "react",
+      "profile": "prototype",
+      "sourceCut": false,
+      "accept": false
+    },
+    {
+      "variant": "grid2d",
+      "renderer": "react",
+      "profile": "prototype",
+      "sourceCut": true,
+      "accept": true
+    },
+    {
+      "variant": "grid2d",
+      "renderer": "wgpu",
+      "profile": "prototype",
+      "sourceCut": true,
+      "accept": false
+    },
+    {
+      "variant": "grid2d",
+      "renderer": "react",
+      "profile": "release",
+      "sourceCut": true,
+      "accept": false
+    },
+    {
+      "variant": "grid2d",
+      "renderer": "react",
+      "profile": "prototype",
+      "sourceCut": false,
+      "accept": false
+    },
+    {
+      "variant": "wfc2d",
+      "renderer": "react",
+      "profile": "prototype",
+      "sourceCut": true,
+      "accept": true
+    },
+    {
+      "variant": "wfc2d",
+      "renderer": "wgpu",
+      "profile": "prototype",
+      "sourceCut": true,
+      "accept": false
+    },
+    {
+      "variant": "wfc2d",
+      "renderer": "react",
+      "profile": "release",
+      "sourceCut": true,
+      "accept": false
+    },
+    {
+      "variant": "wfc2d",
+      "renderer": "react",
+      "profile": "prototype",
+      "sourceCut": false,
+      "accept": false
+    },
+    {
+      "variant": "grid3d",
+      "renderer": "react",
+      "profile": "prototype",
+      "sourceCut": true,
+      "accept": true
+    },
+    {
+      "variant": "grid3d",
+      "renderer": "wgpu",
+      "profile": "prototype",
+      "sourceCut": true,
+      "accept": false
+    },
+    {
+      "variant": "grid3d",
+      "renderer": "react",
+      "profile": "release",
+      "sourceCut": true,
+      "accept": false
+    },
+    {
+      "variant": "grid3d",
+      "renderer": "react",
+      "profile": "prototype",
+      "sourceCut": false,
+      "accept": false
+    },
+    {
+      "variant": "wfc3d",
+      "renderer": "react",
+      "profile": "prototype",
+      "sourceCut": true,
+      "accept": true
+    },
+    {
+      "variant": "wfc3d",
+      "renderer": "wgpu",
+      "profile": "prototype",
+      "sourceCut": true,
+      "accept": false
+    },
+    {
+      "variant": "wfc3d",
+      "renderer": "react",
+      "profile": "release",
+      "sourceCut": true,
+      "accept": false
+    },
+    {
+      "variant": "wfc3d",
+      "renderer": "react",
+      "profile": "prototype",
+      "sourceCut": false,
+      "accept": false
     }
   ],
   "browser": {

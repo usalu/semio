@@ -3557,6 +3557,7 @@ dependencies = [
  "semio-framework-value-call",
  "semio-framework-value-control-contract",
  "semio-framework-value-derive",
+ "semio-framework-value-native-decoding",
  "semio-framework-value-native-outcome",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-frame",
@@ -4627,6 +4628,7 @@ name = "semio-framework-replication-frames"
 version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
+ "semio-framework-pack-json",
  "semio-framework-replication-causal",
  "semio-framework-replication-error",
  "semio-framework-replication-ids",
@@ -9099,6 +9101,7 @@ dependencies = [
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
  "semio-plugin-decl-natural-file-media",
+ "semio-plugin-decl-projection",
  "semio-plugin-decl-tool-contract",
  "semio-plugin-decl-views",
  "semio-plugin-interaction",
@@ -9187,6 +9190,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-plugin-decl-original-read"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-job",
+ "semio-framework-value",
+ "semio-plugin-actor-host",
+ "semio-plugin-decl-media",
+ "semio-plugin-decl-views",
+]
+
+[[package]]
+name = "semio-plugin-decl-projection"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-job",
+ "semio-framework-job-payload",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin-original-job-ownership",
+ "semio-plugin-ownership",
+]
+
+[[package]]
 name = "semio-plugin-decl-registry"
 version = "0.1.0"
 dependencies = [
@@ -9271,6 +9299,29 @@ dependencies = [
  "semio-plugin-mounted-owner",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
+]
+
+[[package]]
+name = "semio-plugin-decl-tool-records"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-async",
+ "semio-framework-diagnostic",
+ "semio-framework-job",
+ "semio-framework-job-payload",
+ "semio-framework-job-publication",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin-ownership",
+]
+
+[[package]]
+name = "semio-plugin-decl-viewer-actions"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-os-kernel",
 ]
 
 [[package]]
@@ -9719,6 +9770,7 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-decl-tool-records",
  "semio-plugin-decl-views",
  "semio-plugin-document-media",
  "semio-plugin-instance-children",
@@ -9770,6 +9822,7 @@ dependencies = [
  "semio-plugin-instance-stores",
  "semio-plugin-interaction",
  "semio-plugin-job",
+ "semio-plugin-mounted-owner",
  "semio-plugin-operation",
  "semio-plugin-ownership",
  "semio-plugin-reactor-app",
@@ -10215,6 +10268,7 @@ dependencies = [
  "semio-plugin-composition-publication",
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
+ "semio-plugin-decl-tool-records",
  "semio-plugin-decl-views",
  "semio-plugin-instance-children",
  "semio-plugin-instance-dispatch",
@@ -10298,6 +10352,8 @@ dependencies = [
  "semio-os-store-engine-replay",
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
+ "semio-plugin-decl-tool-records",
+ "semio-plugin-decl-viewer-actions",
  "semio-plugin-decl-views",
  "semio-plugin-host-configuration",
  "semio-plugin-interaction",
@@ -10373,6 +10429,7 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-tool-typing-edit",
  "semio-framework-value",
+ "semio-os-kernel",
  "semio-plugin-ownership",
 ]
 
@@ -10474,6 +10531,8 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-decl-tool-records",
+ "semio-plugin-decl-viewer-actions",
  "semio-plugin-decl-views",
  "semio-plugin-document-media",
  "semio-plugin-interaction",
@@ -10571,6 +10630,7 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-job",
  "semio-framework-job-payload",
+ "semio-framework-job-receiving",
  "semio-framework-job-worker",
  "semio-framework-pack-json",
  "semio-framework-schema-state",
@@ -10860,6 +10920,8 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-decl-original-read",
+ "semio-plugin-decl-tool-records",
  "semio-plugin-decl-views",
  "semio-plugin-job",
  "semio-plugin-job-receiving",
@@ -10885,6 +10947,7 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-decl-tool-contract",
  "semio-plugin-decl-views",
 ]
 
@@ -10910,6 +10973,7 @@ dependencies = [
  "semio-plugin-plugin-program",
  "semio-plugin-reactor-app",
  "semio-plugin-reactor-lifecycle",
+ "semio-plugin-retained-command-operation",
  "semio-plugin-runtime-instances",
  "semio-plugin-runtime-ops",
  "semio-plugin-window-config",
@@ -12156,6 +12220,61 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-puzzle-2d-diff"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-replication",
+ "semio-framework-schema",
+ "semio-framework-schema-composition",
+ "semio-framework-schema-registry",
+ "semio-framework-schema-state",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-persistent",
+ "semio-os-kernel",
+ "semio-s-artifact-puzzle-2d-schema",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-puzzle-2d-diff-retained-tests"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-replication",
+ "semio-framework-test-fixtures",
+ "semio-framework-trace",
+ "semio-framework-value",
+ "semio-framework-value-clone-source-testing",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-snapshot-projection",
+ "semio-os-kernel",
+ "semio-s-artifact-puzzle-2d-diff",
+ "semio-s-artifact-puzzle-2d-records",
+ "semio-s-artifact-puzzle-2d-schema",
+ "semio-s-artifact-puzzle-2d-snapshot",
+ "semio-s-plugin-puzzle-jobs",
+ "semio-s-plugin-puzzle-retained",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-puzzle-2d-edge-preparation"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-s-artifact-puzzle-2d-diff",
+ "semio-s-artifact-puzzle-2d-mutations",
+ "semio-s-artifact-puzzle-2d-records",
+ "semio-s-artifact-puzzle-2d-schema",
+ "semio-s-artifact-puzzle-2d-snapshot",
+]
+
+[[package]]
 name = "semio-s-artifact-puzzle-2d-engine"
 version = "0.1.0"
 dependencies = [
@@ -12496,6 +12615,40 @@ dependencies = [
  "serde_json",
  "wasm-bindgen",
  "web-sys",
+]
+
+[[package]]
+name = "semio-s-artifact-puzzle-2d-kit"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack-json",
+ "semio-framework-trace",
+ "semio-framework-value",
+ "semio-framework-value-clone-source-testing",
+ "semio-framework-value-native-owned",
+ "semio-os-kernel",
+ "semio-s-artifact-puzzle-2d-diff",
+ "semio-s-artifact-puzzle-2d-mut-any-10",
+ "semio-s-artifact-puzzle-2d-mutations",
+ "semio-s-artifact-puzzle-2d-node-preparation",
+ "semio-s-artifact-puzzle-2d-records",
+ "semio-s-artifact-puzzle-2d-schema",
+ "semio-s-artifact-puzzle-2d-snapshot",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-puzzle-2d-literal-id-inverse"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+ "semio-os-kernel",
+ "semio-s-artifact-puzzle-2d-diff",
+ "semio-s-artifact-puzzle-2d-mutations",
+ "semio-s-artifact-puzzle-2d-records",
+ "semio-s-artifact-puzzle-2d-schema",
+ "semio-s-artifact-puzzle-2d-snapshot",
 ]
 
 [[package]]
@@ -13257,6 +13410,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-puzzle-2d-node-preparation"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-async-macros",
+ "semio-framework-pack-json",
+ "semio-framework-test-fixtures",
+ "semio-framework-trace",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+ "semio-os-kernel",
+ "semio-s-artifact-puzzle-2d-diff",
+ "semio-s-artifact-puzzle-2d-literal-id-inverse",
+ "semio-s-artifact-puzzle-2d-mutations",
+ "semio-s-artifact-puzzle-2d-records",
+ "semio-s-artifact-puzzle-2d-schema",
+ "semio-s-artifact-puzzle-2d-snapshot",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-s-artifact-puzzle-2d-pdf-export"
 version = "0.1.0"
 dependencies = [
@@ -13498,6 +13671,22 @@ dependencies = [
  "serde_json",
  "wasm-bindgen",
  "web-sys",
+]
+
+[[package]]
+name = "semio-s-artifact-puzzle-2d-selection-tests"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-async",
+ "semio-framework-diagnostic",
+ "semio-framework-pack-json",
+ "semio-framework-test-fixtures",
+ "semio-os-kernel",
+ "semio-s-artifact-puzzle-2d-diff",
+ "semio-s-artifact-puzzle-2d-mutations",
+ "semio-s-artifact-puzzle-2d-records",
+ "semio-s-artifact-puzzle-2d-snapshot",
+ "serde_json",
 ]
 
 [[package]]

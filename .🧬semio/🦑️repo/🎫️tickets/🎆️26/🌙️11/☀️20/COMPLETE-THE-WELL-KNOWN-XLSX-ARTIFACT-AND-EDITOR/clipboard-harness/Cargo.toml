@@ -1,0 +1,16 @@
+[package]
+name = "clipboard-combined-candidate"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[lib]
+path = "../clipboard-combined-harness.rs"
+
+[dependencies]
+semio-framework-value = { path = "../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = "=1.0.149"
+semio-framework-value-clone-source-testing = { path = "../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }

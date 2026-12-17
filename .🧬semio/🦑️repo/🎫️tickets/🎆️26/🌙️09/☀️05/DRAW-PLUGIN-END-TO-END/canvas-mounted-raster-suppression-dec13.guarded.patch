@@ -1,0 +1,133 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🧾️frame-build/🧮️frame-transaction/🧺️mounted-canvas-rasters/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🧾️frame-build/🧮️frame-transaction/🧺️mounted-canvas-rasters/🦀️.rs
+@@ -3,6 +3,7 @@
+ use super::{AppFrameAfterChrome, InteractiveJobCloseStep, RetainedCloneGrant, RetainedCloneProgress, frame_inline_gate, frame_inline_progress, frame_receive_close};
+ use semio_framework_job::{OriginalTurnFailure, StepContext, receive_original_retained_work};
+ use semio_framework_value::{RetainedAllocationEffect, RetainedCloneStep, RetainedWorkOutcome, RetirementDemand, ValueError, ValueRefusalKind};
++use semio_ui_draw_contract::{DrawList, RasterSuppressionCursor};
+ use semio_renderer_wgpu_scene_canvas2d::{FrameCanvasRasterConversion, FrameCanvasRasterStep};
+ use semio_renderer_wgpu_ui_engine::scene_interaction::{
+     CanvasMountedRasterLease, CanvasMountedRasterTake, acknowledge_mounted_canvas_rasters,
+@@ -13,6 +14,8 @@
+     lease: CanvasMountedRasterLease,
+     conversion: FrameCanvasRasterConversion,
+     closing: bool,
++    draw_suppression: RasterSuppressionCursor,
++    overlay_suppression: RasterSuppressionCursor,
+ }
+ 
+ #[derive(Default)]
+@@ -61,6 +64,65 @@
+     Ok(())
+ }
+ 
++fn suppress_draw(
++    draw: &mut DrawList,
++    cursor: &mut RasterSuppressionCursor,
++    key: &str,
++    cx: &mut StepContext<'_>,
++) -> Result<bool, OriginalTurnFailure> {
++    let offered = cx.fuel_remaining();
++    let Some((work, demand)) = draw.next_raster_suppression_turn(cursor, key, offered) else {
++        return Ok(true);
++    };
++    if offered < work || !cx.retained_work_can_enter(demand) { return Ok(false); }
++    let grant = effect_grant(cx.retained_grant(), demand);
++    let deadline = cx.original_absolute_deadline_us();
++    cx.with_original_work_loan(work, deadline, |cx| {
++        original_step(cx, grant, |effect| match draw.raster_suppression_step(cursor, key, offered, effect) {
++            Ok(progress) => FrameCanvasRasterStep::Pending(progress),
++            Err(_) => FrameCanvasRasterStep::Fault("mounted Canvas raster suppression refused", Default::default()),
++        })?;
++        Ok(false)
++    })
++}
++
++impl ActiveCanvasRaster {
++    fn suppress_failed_content(
++        &mut self,
++        input: &mut semio_ui_prepared::PreparedRenderInput,
++        cx: &mut StepContext<'_>,
++    ) -> Result<bool, OriginalTurnFailure> {
++        let Some(key) = self.conversion.failed_content_key() else { return Ok(false) };
++        if !suppress_draw(&mut input.draw, &mut self.draw_suppression, key, cx)? {
++            return Ok(true);
++        }
++        if let Some(draw) = input.overlay.as_mut() {
++            if !suppress_draw(draw, &mut self.overlay_suppression, key, cx)? {
++                return Ok(true);
++            }
++        }
++        let bytes = 2 * std::mem::size_of::<RasterSuppressionCursor>() + 2 * std::mem::size_of::<bool>();
++        let demand = RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() };
++        if cx.fuel_remaining() == 0 || !cx.retained_work_can_enter(demand) { return Ok(true); }
++        let grant = effect_grant(cx.retained_grant(), demand);
++        let deadline = cx.original_absolute_deadline_us();
++        cx.with_original_work_loan(1, deadline, |cx| {
++            original_step(cx, grant, |effect| match effect.performed(1) {
++                Ok(true) if self.conversion.begin_discard_content() => {
++                    self.draw_suppression = Default::default();
++                    self.overlay_suppression = Default::default();
++                    FrameCanvasRasterStep::Pending(RetainedCloneProgress {
++                        copied_items: 1, copied_bytes: bytes, ..Default::default()
++                    })
++                }
++                Ok(false) => FrameCanvasRasterStep::Pending(Default::default()),
++                _ => FrameCanvasRasterStep::Fault("mounted Canvas raster discard admission refused", Default::default()),
++            })
++        })?;
++        Ok(true)
++    }
++}
++
+ impl MountedCanvasRasters {
+     pub(super) fn finished(&self) -> bool { self.finished }
+ 
+@@ -80,6 +142,9 @@
+         let Some(input) = frame.resource_input.as_mut() else { return Err(refusal("mounted Canvas raster input owner is missing").into()) };
+         let grant = cx.retained_grant();
+         if let Some(active) = self.active.as_mut() {
++            if !active.conversion.discarding_content() && active.suppress_failed_content(input, cx)? {
++                return Ok(Pending);
++            }
+             if !active.conversion.terminal_is_empty() {
+                 let body = grant.maximum_copy_bytes;
+                 let Some(demand) = active.conversion.next_demand(input, body)
+@@ -92,8 +157,18 @@
+                 if cx.fuel_remaining() < work { return Ok(Pending); }
+                 let deadline = cx.original_absolute_deadline_us();
+                 let complete = cx.with_original_work_loan(work, deadline, |cx| {
+-                    original_step(cx, effect_grant(grant, demand), |effect| active.conversion.step(input, effect))
+-                        .map(|step| matches!(step, RetainedCloneStep::Complete(_)))
++                    original_step(cx, effect_grant(grant, demand), |effect| {
++                        if active.conversion.discarding_content() {
++                            return active.conversion.discard_content_step(effect);
++                        }
++                        let step = active.conversion.step(input, effect);
++                        match step {
++                            FrameCanvasRasterStep::Fault(_, progress) if active.conversion.failed_content_key().is_some() =>
++                                FrameCanvasRasterStep::Pending(progress),
++                            _ => step,
++                        }
++                    })
++                    .map(|step| matches!(step, RetainedCloneStep::Complete(_)))
+                 })?;
+                 if complete && !active.conversion.terminal_is_empty() {
+                     return Err(refusal("completed Canvas raster conversion retained an original owner").into());
+@@ -114,7 +189,7 @@
+             return Ok(Pending);
+         }
+ 
+-        let header = std::mem::size_of::<FrameCanvasRasterConversion>();
++        let header = std::mem::size_of::<FrameCanvasRasterConversion>() + 2 * std::mem::size_of::<RasterSuppressionCursor>();
+         let collector_grant = RetainedCloneGrant {
+             maximum_copy_bytes: grant.maximum_copy_bytes.saturating_sub(header), ..grant
+         };
+@@ -127,6 +202,7 @@
+             Ok(CanvasMountedRasterTake::Requests { owner, collector, mut progress }) => {
+                 self.active = Some(ActiveCanvasRaster {
+                     lease: owner, conversion: FrameCanvasRasterConversion::new(collector, input.preview_generation), closing: false,
++                    draw_suppression: Default::default(), overlay_suppression: Default::default(),
+                 });
+                 progress.copied_bytes += header;
+                 receive_move(cx, progress)?;

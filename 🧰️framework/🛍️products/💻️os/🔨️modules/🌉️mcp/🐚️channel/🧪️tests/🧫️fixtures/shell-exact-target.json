@@ -1,0 +1,107 @@
+{
+  "instances": [
+    {
+      "instanceId": "map-1",
+      "pluginId": "gis",
+      "appId": "s.gis.map",
+      "artifactRef": "document-map",
+      "windowIds": [
+        "map-window"
+      ]
+    },
+    {
+      "instanceId": "terrain-1",
+      "pluginId": "gis",
+      "appId": "s.gis.terrain",
+      "artifactRef": "document-terrain",
+      "windowIds": [
+        "terrain-window"
+      ]
+    },
+    {
+      "instanceId": "map-2",
+      "pluginId": "gis",
+      "appId": "s.gis.map",
+      "artifactRef": "document-map-2",
+      "windowIds": []
+    },
+    {
+      "instanceId": "duplicate-1",
+      "pluginId": "gis",
+      "appId": "s.gis.map",
+      "artifactRef": "duplicated",
+      "windowIds": []
+    },
+    {
+      "instanceId": "duplicate-2",
+      "pluginId": "gis",
+      "appId": "s.gis.map",
+      "artifactRef": "duplicated",
+      "windowIds": []
+    },
+    {
+      "instanceId": "collision",
+      "pluginId": "gis",
+      "appId": "s.gis.map",
+      "artifactRef": "collision-map",
+      "windowIds": []
+    },
+    {
+      "instanceId": "collision",
+      "pluginId": "gis",
+      "appId": "s.gis.terrain",
+      "artifactRef": "collision-terrain",
+      "windowIds": []
+    }
+  ],
+  "cases": [
+    {
+      "pluginId": "gis",
+      "appId": "s.gis.map",
+      "artifactRef": "document-map",
+      "expected": "map-1"
+    },
+    {
+      "pluginId": "gis",
+      "appId": "s.gis.terrain",
+      "artifactRef": "document-terrain",
+      "expected": "terrain-1"
+    },
+    {
+      "pluginId": "gis",
+      "appId": "s.gis.map",
+      "artifactRef": "document-terrain",
+      "expected": null
+    },
+    {
+      "pluginId": "gis",
+      "appId": "s.gis.map",
+      "artifactRef": "missing",
+      "expected": null
+    },
+    {
+      "pluginId": "gis",
+      "appId": "",
+      "artifactRef": "document-map",
+      "expected": null
+    },
+    {
+      "pluginId": "",
+      "appId": "s.gis.map",
+      "artifactRef": "document-map",
+      "expected": null
+    },
+    {
+      "pluginId": "gis",
+      "appId": "s.gis.map",
+      "artifactRef": "duplicated",
+      "expected": null
+    },
+    {
+      "pluginId": "gis",
+      "appId": "s.gis.map",
+      "artifactRef": "collision-map",
+      "expected": null
+    }
+  ]
+}

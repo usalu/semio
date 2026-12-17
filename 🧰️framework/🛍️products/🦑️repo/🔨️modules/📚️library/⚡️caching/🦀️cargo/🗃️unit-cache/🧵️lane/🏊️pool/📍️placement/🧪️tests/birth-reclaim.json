@@ -1,0 +1,5 @@
+[
+ {"name":"explicit forecast above default","wanted":9663676416,"minimum":9126805504,"hostFree":31353261260,"floor":24513562214,"percent":100,"align":1073741824,"required":9663676416,"target":34177238630},
+ {"name":"default minimum only","wanted":6442450944,"minimum":0,"hostFree":31353261260,"floor":24513562214,"percent":100,"align":1073741824,"required":4294967296,"target":28808529510},
+ {"name":"share cap requires additional host free","wanted":9663676416,"minimum":9126805504,"hostFree":31353261260,"floor":24513562214,"percent":25,"align":1073741824,"required":9663676416,"target":38654705664}
+]

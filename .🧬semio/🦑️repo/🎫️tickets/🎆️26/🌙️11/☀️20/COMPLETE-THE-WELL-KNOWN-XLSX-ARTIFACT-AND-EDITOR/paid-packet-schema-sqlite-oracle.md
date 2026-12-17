@@ -1,0 +1,5 @@
+# Paid schema receipt SQLite oracle
+
+`🗑️generated/paid-packet-schema/receipt-oracle.py` independently queries SQLite for Work-8 schema-prefix and terminal decisions against staged raw source SHA-256 `968835ac30db8b90afc36f811186db6e39295d3481215071b31cfd97c22a8fba`. Managed run `20261212T194505905Z-56723-fxfffp` passed eight cases and a recursive full exact match in eight turns. It covers prefix offset receipt, final match and late/early mismatch phase receipt, missing schema, and zero progress on insufficient Work, item count or copy grant.
+
+The SQL model uses explicit illustrative child/state/phase copy sizes 16/8/1, a Work-8 parent envelope and the candidate fixed-text quote. It verifies source markers and the independent results; it does not execute the Rust method, prove target-specific enum layout or source identity, or verify allocator/effect settlement. Earlier failed runs were oracle harness mistakes (missing SQL rowid and reporting available rather than actual child Work), corrected before the final pass. Native source-effect integration still requires its own test. No live source or Cargo build was changed.

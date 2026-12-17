@@ -1,0 +1,312 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/🫥️group-alpha/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/🫥️group-alpha/🦀️.rs
+@@ -1,13 +1,36 @@
+-//! 🫥️ Group alpha: CSS `opacity` as a real group. Every layer from the begin layer up to the next layer outside the group carries the innermost group (groups nest to [`GROUP_ALPHA_DEPTH`] levels; a layer back in the parent after an inner group carries the parent); the prepared encoder paints those layers (and their glass and shared borders) into one pooled offscreen target and composites it once with the group alpha, so overlapping children are not individually faded. See [`super`].
+-
++//! 🫥️ Isolated group packet boundaries and admitted group scopes.
+ use super::*;
+ 
+-/// 🪜️ How deep group-alpha groups nest; a deeper group is refused like a full-alpha one.
++/// 🪜️ Legacy opacity groups preserve their existing nesting limit.
+ pub const GROUP_ALPHA_DEPTH: usize = 4;
++/// 🪜️ Explicit group depth is bounded by the packet cursor.
++pub const GROUP_DEPTH: usize = u8::MAX as usize;
+ 
+-/// 🫥️ The group a layer belongs to: its alpha, the logical clip its composite covers, whether this layer opens it and its nesting level (one for an outermost group).
++/// 🎨 Blend operation applied against the actual parent backdrop.
++#[repr(u32)]
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub enum GroupBlendMode {
++    #[default]
++    Normal = 0, Multiply = 1, Screen = 2, Overlay = 3, Darken = 4, Lighten = 5,
++    ColorDodge = 6, ColorBurn = 7, HardLight = 8, SoftLight = 9, Difference = 10,
++    Exclusion = 11, Hue = 12, Saturation = 13, Color = 14, Luminosity = 15,
++}
++
++/// 🌈 Compositing coordinates and attachment policy.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum GroupCompositeSpace { CanvasSrgb, LinearAttachment }
++
++/// ❌ Explicit group metadata or admission was invalid.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum GroupError { InvalidOpacity, InvalidBounds, Depth, Allocation, Capacity, MismatchedEnd }
++
++/// 🫥️ The innermost group carried by a draw layer.
+ #[derive(Clone, Copy, Debug, PartialEq)]
+ pub struct GroupAlpha {
++    pub identity: u64,
++    pub isolated: bool,
++    pub blend: GroupBlendMode,
++    pub composite_space: GroupCompositeSpace,
+     pub alpha: f32,
+     pub bounds: ScissorRect,
+     pub begin: bool,
+@@ -15,48 +38,70 @@
+ }
+ 
+ impl GroupAlpha {
+-    pub fn continued(self) -> Self {
+-        Self { begin: false, ..self }
++    pub fn continued(self) -> Self { Self { begin: false, ..self } }
++}
++
++/// 🎟️ Scope generation and its previous inline state.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct GroupMark {
++    generation: u64,
++    parent_generation: u64,
++    parent: Option<GroupAlpha>,
++}
++
++/// 🔖️ Proof of a legacy opacity group opening.
++#[derive(Clone, Copy, Debug)]
++pub struct GroupAlphaMark(Option<GroupMark>);
++
++impl DrawList {
++    /// 🫥️ The innermost open group.
++    pub(super) fn active_group(&self) -> Option<GroupAlpha> { self.group_active }
++
++    fn open_group(&mut self, bounds: semio_ui_theme::geometry::Rect, alpha: f32, blend: GroupBlendMode, isolated: bool, identity: u64, composite_space: GroupCompositeSpace, limit: usize) -> Result<GroupMark, GroupError> {
++        let parent = self.group_active;
++        let level = parent.map_or(0, |group| group.depth as usize);
++        if level >= limit { return Err(GroupError::Depth); }
++        let generation = self.group_sequence.checked_add(1).ok_or(GroupError::Capacity)?;
++        if !self.claim_retained_output(1, size_of::<DrawLayer>()) { return Err(GroupError::Capacity); }
++        let mut clip = ScissorRect::from_rect(bounds, self.screen_h);
++        if let Some(scissor) = self.scissor_stack.last() { clip = scissor.intersect(&clip); }
++        if let Some(parent) = parent { clip = parent.bounds.intersect(&clip); }
++        let group = GroupAlpha { identity, isolated, blend, composite_space, alpha, bounds: clip, begin: false, depth: level as u8 + 1 };
++        let layer = DrawLayer { scissor: self.scissor_stack.last().copied(), clip: self.clip_stack.last().cloned(), foreground_of: self.active_foreground_of(), group: Some(GroupAlpha { begin: true, ..group }), ..DrawLayer::default() };
++        self.layers.try_push(layer).map_err(|_| GroupError::Allocation)?;
++        let mark = GroupMark { generation, parent_generation: self.group_active_generation, parent };
++        self.group_sequence = generation;
++        self.group_active_generation = generation;
++        self.group_active = Some(group);
++        Ok(mark)
++    }
++
++    /// 🫥️ Opens an explicit scope; discard the candidate on error.
++    pub fn begin_group(&mut self, bounds: semio_ui_theme::geometry::Rect, alpha: f32, blend: GroupBlendMode, isolated: bool, identity: u64) -> Result<GroupMark, GroupError> {
++        if !alpha.is_finite() || !(0.0..=1.0).contains(&alpha) { return Err(GroupError::InvalidOpacity); }
++        if ![bounds.x, bounds.y, bounds.w, bounds.h, bounds.x + bounds.w, bounds.y + bounds.h].iter().all(|v| v.is_finite()) || bounds.w < 0.0 || bounds.h < 0.0 { return Err(GroupError::InvalidBounds); }
++        self.open_group(bounds, alpha, blend, isolated, identity, GroupCompositeSpace::CanvasSrgb, GROUP_DEPTH)
++    }
++
++    /// 🫥️ Closes the exact innermost scope; discard the candidate on error.
++    pub fn end_group(&mut self, mark: GroupMark) -> Result<(), GroupError> {
++        if self.group_active.is_none() || self.group_active_generation != mark.generation { return Err(GroupError::MismatchedEnd); }
++        if !self.claim_retained_output(1, size_of::<DrawLayer>()) { return Err(GroupError::Capacity); }
++        let layer = DrawLayer { scissor: self.scissor_stack.last().copied(), clip: self.clip_stack.last().cloned(), foreground_of: self.active_foreground_of(), group: mark.parent.map(GroupAlpha::continued), ..DrawLayer::default() };
++        self.layers.try_push(layer).map_err(|_| GroupError::Allocation)?;
++        self.group_active = mark.parent;
++        self.group_active_generation = mark.parent_generation;
++        Ok(())
++    }
++
++    /// 🫥️ Opens a legacy opacity group when its original limits permit it.
++    pub fn begin_group_alpha(&mut self, bounds: semio_ui_theme::geometry::Rect, alpha: f32) -> GroupAlphaMark {
++        if !alpha.is_finite() || alpha >= 1.0 { return GroupAlphaMark(None); }
++        GroupAlphaMark(self.open_group(bounds, alpha.max(0.0), GroupBlendMode::Normal, true, 0, GroupCompositeSpace::LinearAttachment, GROUP_ALPHA_DEPTH).ok())
++    }
++
++    /// 🫥️ Closes a legacy opacity group if its mark is current.
++    pub fn end_group_alpha(&mut self, mark: GroupAlphaMark) {
++        if let Some(mark) = mark.0 { let _ = self.end_group(mark); }
+     }
+ }
+-
+-/// 🔖️ Proof that [`DrawList::begin_group_alpha`] opened a group; closing a refused one does nothing.
+-#[derive(Clone, Copy, Debug)]
+-pub struct GroupAlphaMark(bool);
+-
+-impl DrawList {
+-    /// 🫥️ The innermost open group, the one every new layer joins.
+-    pub(super) fn active_group(&self) -> Option<GroupAlpha> {
+-        self.group_stack.iter().rev().flatten().next().copied()
+-    }
+-
+-    /// 🫥️ Opens a group over `bounds` (clipped to the active scissor and the enclosing group) painted at `alpha`. Groups nest up to [`GROUP_ALPHA_DEPTH`] levels, and an alpha of one or more is no group.
+-    pub fn begin_group_alpha(&mut self, bounds: semio_ui_theme::geometry::Rect, alpha: f32) -> GroupAlphaMark {
+-        let parent = self.active_group();
+-        let level = self.group_stack.iter().flatten().count();
+-        if level >= GROUP_ALPHA_DEPTH || !alpha.is_finite() || alpha >= 1.0 || !self.claim_retained_output(1, size_of::<DrawLayer>()) {
+-            return GroupAlphaMark(false);
+-        }
+-        let mut clip = ScissorRect::from_rect(bounds, self.screen_h);
+-        if let Some(scissor) = self.scissor_stack.last() {
+-            clip = scissor.intersect(&clip);
+-        }
+-        if let Some(parent) = parent {
+-            clip = parent.bounds.intersect(&clip);
+-        }
+-        let group = GroupAlpha { alpha: alpha.max(0.0), bounds: clip, begin: false, depth: level as u8 + 1 };
+-        self.group_stack[level] = Some(group);
+-        self.layers.push(DrawLayer { scissor: self.scissor_stack.last().copied(), clip: self.clip_stack.last().cloned(), foreground_of: self.active_foreground_of(), group: Some(GroupAlpha { begin: true, ..group }), ..DrawLayer::default() });
+-        GroupAlphaMark(true)
+-    }
+-
+-    /// 🫥️ Closes the innermost group `mark` opened: later paint lands in a layer outside it, back in the enclosing group when there is one.
+-    pub fn end_group_alpha(&mut self, mark: GroupAlphaMark) {
+-        let Some(level) = self.group_stack.iter().rposition(Option::is_some).filter(|_| mark.0) else { return };
+-        self.group_stack[level] = None;
+-        if !self.claim_retained_output(1, size_of::<DrawLayer>()) {
+-            return;
+-        }
+-        self.layers.push(DrawLayer { scissor: self.scissor_stack.last().copied(), clip: self.clip_stack.last().cloned(), foreground_of: self.active_foreground_of(), group: self.active_group().map(GroupAlpha::continued), ..DrawLayer::default() });
+-    }
+-}
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/🦀️.rs
+@@ -33,7 +33,7 @@
+ 
+ #[path = "🫥️group-alpha/🦀️.rs"]
+ mod group_alpha;
+-pub use group_alpha::{GroupAlpha, GroupAlphaMark, GROUP_ALPHA_DEPTH};
++pub use group_alpha::{GroupAlpha, GroupAlphaMark, GroupBlendMode, GroupCompositeSpace, GroupError, GroupMark, GROUP_ALPHA_DEPTH, GROUP_DEPTH};
+ 
+ #[cfg(test)]
+ #[path = "🫥️group-alpha/🧪️tests/🔬️unit/🦀️.rs"]
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/📋️draw-list-and-retained-output/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/📋️draw-list-and-retained-output/🦀️.rs
+@@ -43,7 +43,9 @@
+     pub(super) clock_seconds: f32,
+     pub(super) reduced_motion: bool,
+     pub(super) motion_pending: bool,
+-    pub(super) group_stack: [Option<GroupAlpha>; GROUP_ALPHA_DEPTH],
++    pub(super) group_active: Option<GroupAlpha>,
++    pub(super) group_active_generation: u64,
++    pub(super) group_sequence: u64,
+     pub(super) retained_output: Option<RetainedOutputGrant>,
+     pub(super) prepared_items: usize,
+     pub(super) prepared_bytes: usize,
+@@ -70,7 +72,7 @@
+         Self {
+             scene_passes: self.scene_passes.clone(), layers, shared_borders: self.shared_borders.clone(), glass_regions: self.glass_regions.clone(),
+             scissor_stack: self.scissor_stack.clone(), clip_stack: self.clip_stack.clone(), glass_content_stack: self.glass_content_stack.clone(),
+-            screen_h: self.screen_h, clock_seconds: self.clock_seconds, reduced_motion: self.reduced_motion, motion_pending: self.motion_pending, group_stack: self.group_stack, retained_output: self.retained_output,
++            screen_h: self.screen_h, clock_seconds: self.clock_seconds, reduced_motion: self.reduced_motion, motion_pending: self.motion_pending, group_active: self.group_active, group_active_generation: self.group_active_generation, group_sequence: self.group_sequence, retained_output: self.retained_output,
+             prepared_items: self.prepared_items, prepared_bytes: self.prepared_bytes, border_finalize,
+             border_retained_bytes: 0, border_finalized: self.border_finalized,
+             retained_append: self.retained_append.clone(), append_sequence: self.append_sequence,
+@@ -117,7 +119,7 @@
+             clock_seconds: 0.0,
+             reduced_motion: false,
+             motion_pending: false,
+-            group_stack: [None; GROUP_ALPHA_DEPTH],
++            group_active: None, group_active_generation: 0, group_sequence: 0,
+             retained_output: None,
+             prepared_items: 0,
+             prepared_bytes: 0,
+@@ -291,7 +293,7 @@
+             clock_seconds: 0.0,
+             reduced_motion: false,
+             motion_pending: false,
+-            group_stack: [None; GROUP_ALPHA_DEPTH],
++            group_active: None, group_active_generation: 0, group_sequence: 0,
+             retained_output: None,
+             prepared_items: 0,
+             prepared_bytes: 0,
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/🖊️draw-list-queries-and-push/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/🖊️draw-list-queries-and-push/🦀️.rs
+@@ -126,7 +126,7 @@
+         self.clip_stack.clear();
+         self.glass_content_stack.clear();
+         self.motion_pending = false;
+-        self.group_stack = [None; GROUP_ALPHA_DEPTH];
++        self.group_active = None; self.group_active_generation = 0;
+         self.retained_output = None;
+     }
+ 
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/📥️retained-append/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/📥️retained-append/🦀️.rs
+@@ -71,7 +71,7 @@
+         if self.retained_append.is_some() { return (Err(RetainedOutputError::AppendActive), progress); }
+         if self.border_finalize.is_some() { return (Err(RetainedOutputError::AppendActive), progress); }
+         if self.border_finalized || candidate.border_finalized { return (Err(RetainedOutputError::Finalized), progress); }
+-        if !candidate.scissor_stack.is_empty() || !candidate.clip_stack.is_empty() || !candidate.glass_content_stack.is_empty() || candidate.retained_output.is_some() || candidate.border_finalize.is_some() || candidate.retained_append.is_some() || candidate.overlay_route != 0 { return (Err(RetainedOutputError::Capacity), progress); }
++        if candidate.group_active.is_some() || !candidate.scissor_stack.is_empty() || !candidate.clip_stack.is_empty() || !candidate.glass_content_stack.is_empty() || candidate.retained_output.is_some() || candidate.border_finalize.is_some() || candidate.retained_append.is_some() || candidate.overlay_route != 0 { return (Err(RetainedOutputError::Capacity), progress); }
+         let Some(sequence) = self.append_sequence.checked_add(1) else { return (Err(RetainedOutputError::Capacity), progress) };
+         let mut owner = Vec::new();
+         if owner.try_reserve_exact(1).is_err() { return (Err(RetainedOutputError::Allocation), progress); }
+@@ -81,7 +81,9 @@
+             progress.released_bytes = progress.retained_capacity_bytes;
+             return (Err(RetainedOutputError::LimitExceeded), progress);
+         }
+-        let source = std::mem::replace(candidate, DrawList::empty());
++        let mut empty = DrawList::empty();
++        empty.group_sequence = candidate.group_sequence;
++        let source = std::mem::replace(candidate, empty);
+         progress.copied_bytes = size_of::<RetainedAppendWork>();
+         let token = RetainedAppendToken(sequence);
+         owner.push(RetainedAppendWork::new(token, source, self, base_items, base_bytes, base_grant));
+@@ -186,10 +188,22 @@
+                 else if !self.layers.has_reserved_slot() { reserve(&mut self.layers, progress)?; }
+                 else {
+                     let foreground = match work.source.layers.last().ok_or(RetainedOutputError::Capacity)?.foreground_of { Some(region) => Some(region.checked_add(work.glass_base).ok_or(RetainedOutputError::Capacity)?), None => self.glass_content_stack.last().copied() };
++                    if let (Some(parent), Some(group)) = (self.active_group(), work.source.layers.last().and_then(|layer| layer.group)) {
++                        group.depth.checked_add(parent.depth).ok_or(RetainedOutputError::Capacity)?;
++                    }
+                     let mut layer = work.source.layers.pop().ok_or(RetainedOutputError::Capacity)?;
+                     layer.scissor = match (layer.scissor, self.scissor_stack.last().copied()) { (Some(local), Some(parent)) => Some(local.intersect(&parent)), (local, parent) => local.or(parent) };
+                     layer.foreground_of = foreground;
+-                    if let Some(group) = self.active_group() { layer.group = Some(group); }
++                    if let Some(parent) = self.active_group() {
++                        layer.group = match layer.group {
++                            Some(mut group) => {
++                                group.depth = group.depth.checked_add(parent.depth).ok_or(RetainedOutputError::Capacity)?;
++                                group.bounds = group.bounds.intersect(&parent.bounds);
++                                Some(group)
++                            }
++                            None => Some(parent.continued()),
++                        };
++                    }
+                     work.local_clip = layer.clip.take();
+                     if work.local_clip.is_some() || self.clip_stack.last().is_some() { layer.clip = Some(ClipRegion { scissors: PagedVec::new() }); }
+                     work.pending = Some(layer); work.left = 0; work.right = 0; work.phase = 1;
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/🫥️group-alpha/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/🫥️group-alpha/🧪️tests/🔬️unit/🦀️.rs
+@@ -55,3 +55,44 @@
+     marks.into_iter().rev().for_each(|mark| draw.end_group_alpha(mark));
+     assert!(draw.layers.last().unwrap().group.is_none());
+ }
++
++#[test]
++fn explicit_groups_keep_identity_blend_and_nested_boundaries() {
++    let mut draw = DrawList::default();
++    let rect = Rect::new(0.0, 0.0, 8.0, 8.0);
++    let outer = draw.begin_group(rect, 1.0, GroupBlendMode::Multiply, true, 11).unwrap();
++    let inner = draw.begin_group(rect, 0.5, GroupBlendMode::Screen, true, 12).unwrap();
++    assert_eq!(draw.end_group(outer), Err(GroupError::MismatchedEnd));
++    draw.end_group(inner).unwrap();
++    draw.end_group(outer).unwrap();
++    let groups: Vec<_> = draw.layers.iter().map(|layer| layer.group).collect();
++    assert_eq!(groups[1].unwrap().identity, 11);
++    assert_eq!(groups[1].unwrap().blend as u32, 1);
++    assert_eq!(groups[2].unwrap().blend as u32, 2);
++    assert_eq!(groups[3].unwrap().identity, 11);
++    assert!(groups[4].is_none());
++}
++
++#[test]
++fn explicit_group_invalid_input_and_depth_are_reported() {
++    let mut draw = DrawList::default();
++    let rect = Rect::new(0.0, 0.0, 8.0, 8.0);
++    assert_eq!(draw.begin_group(rect, f32::NAN, GroupBlendMode::Normal, true, 1), Err(GroupError::InvalidOpacity));
++    let mut marks = Vec::new();
++    for id in 0..GROUP_DEPTH {
++        marks.push(draw.begin_group(rect, 1.0, GroupBlendMode::Normal, true, id as u64).unwrap());
++    }
++    assert_eq!(draw.begin_group(rect, 1.0, GroupBlendMode::Normal, true, 999), Err(GroupError::Depth));
++    while let Some(mark) = marks.pop() { draw.end_group(mark).unwrap(); }
++    assert!(draw.layers.last().unwrap().group.is_none());
++}
++
++#[test]
++fn retained_append_refuses_unclosed_group_without_consuming_candidate() {
++    let mut target = DrawList::default();
++    let mut candidate = DrawList::default();
++    let mark = candidate.begin_group(Rect::new(0.0, 0.0, 4.0, 4.0), 1.0, GroupBlendMode::Normal, true, 1).unwrap();
++    assert!(matches!(target.begin_retained_append(&mut candidate).0, Err(RetainedOutputError::Capacity)));
++    assert!(candidate.active_group().is_some());
++    candidate.end_group(mark).unwrap();
++}

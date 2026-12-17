@@ -1,0 +1,21 @@
+{
+  "step": "s.wfc.bitmap.solve",
+  "issued": {
+    "maximumItems": 1048576,
+    "maximumCopyBytes": 1048576,
+    "maximumCapacityBytes": 1048576,
+    "maximumReleaseBytes": 1048576
+  },
+  "remaining": {
+    "maximumItems": 1034070,
+    "maximumCopyBytes": 28557,
+    "maximumCapacityBytes": 877294,
+    "maximumReleaseBytes": 976581
+  },
+  "required": {
+    "maximumItems": 93,
+    "maximumCopyBytes": 30642,
+    "maximumCapacityBytes": 13128,
+    "maximumReleaseBytes": 13128
+  }
+}

@@ -1,0 +1,47 @@
+[
+  {
+    "name": "empty directory rewritten",
+    "before": {
+      "mtimeMs": 10,
+      "entries": 0
+    },
+    "after": {
+      "mtimeMs": 20,
+      "entries": 0
+    },
+    "same": true
+  },
+  {
+    "name": "empty directory created",
+    "before": null,
+    "after": {
+      "mtimeMs": 20,
+      "entries": 0
+    },
+    "same": true
+  },
+  {
+    "name": "empty directory receives a unit",
+    "before": {
+      "mtimeMs": 10,
+      "entries": 0
+    },
+    "after": {
+      "mtimeMs": 20,
+      "entries": 1
+    },
+    "same": false
+  },
+  {
+    "name": "a populated directory changes its units",
+    "before": {
+      "mtimeMs": 10,
+      "entries": 1
+    },
+    "after": {
+      "mtimeMs": 20,
+      "entries": 1
+    },
+    "same": false
+  }
+]

@@ -1,0 +1,7 @@
+[
+  {"name":"short grant","parentGiB":4,"overheadGiB":0,"port":true,"fleetOnly":false,"growth":true},
+  {"name":"driver overhead","parentGiB":8,"overheadGiB":3,"port":true,"fleetOnly":false,"growth":true},
+  {"name":"paid grant","parentGiB":8,"overheadGiB":0,"port":true,"fleetOnly":false,"growth":false},
+  {"name":"permanent shortfall","parentGiB":4,"overheadGiB":0,"port":false,"fleetOnly":false,"growth":false},
+  {"name":"fleet placement","parentGiB":4,"overheadGiB":0,"port":true,"fleetOnly":true,"growth":false}
+]

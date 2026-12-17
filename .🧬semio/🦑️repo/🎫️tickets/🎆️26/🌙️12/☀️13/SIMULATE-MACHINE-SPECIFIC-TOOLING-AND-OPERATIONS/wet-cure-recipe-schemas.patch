@@ -1,0 +1,74 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏭create-machine/🧬️schema/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏭create-machine/🧬️schema/🔣️.json	
+@@ -807,6 +807,33 @@
+                         "de": "Kugelanbau"
+                       }
+                     }
++                  },
++                  {
++                    "type": "object",
++                    "additionalProperties": false,
++                    "required": [
++                      "recipe",
++                      "duration",
++                      "width",
++                      "depth"
++                    ],
++                    "properties": {
++                      "recipe": {
++                        "const": "wetCure"
++                      },
++                      "duration": {
++                        "type": "string",
++                        "minLength": 1
++                      },
++                      "width": {
++                        "type": "string",
++                        "minLength": 1
++                      },
++                      "depth": {
++                        "type": "string",
++                        "minLength": 1
++                      }
++                    }
+                   }
+                 ],
+                 "x-semio-ui": {
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁replace-machine/🧬️schema/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁replace-machine/🧬️schema/🔣️.json	
+@@ -723,6 +723,33 @@
+                     "de": "Kugelanbau"
+                   }
+                 }
++              },
++              {
++                "type": "object",
++                "additionalProperties": false,
++                "required": [
++                  "recipe",
++                  "duration",
++                  "width",
++                  "depth"
++                ],
++                "properties": {
++                  "recipe": {
++                    "const": "wetCure"
++                  },
++                  "duration": {
++                    "type": "string",
++                    "minLength": 1
++                  },
++                  "width": {
++                    "type": "string",
++                    "minLength": 1
++                  },
++                  "depth": {
++                    "type": "string",
++                    "minLength": 1
++                  }
++                }
+               }
+             ],
+             "x-semio-ui": {

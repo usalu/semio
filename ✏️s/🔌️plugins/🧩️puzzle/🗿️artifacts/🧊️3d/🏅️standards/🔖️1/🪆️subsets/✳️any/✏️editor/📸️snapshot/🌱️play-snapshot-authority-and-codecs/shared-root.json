@@ -1,0 +1,10 @@
+{
+  "schema": "puzzle.3d",
+  "domain": "architecture",
+  "objectCount": 40,
+  "verticesPerObject": 3,
+  "attractionEvery": 2,
+  "editedObjectCount": 39,
+  "cuts": [1, 2, 3, 4, 5, 8, 16, 40],
+  "deepCuts": [100, 200]
+}

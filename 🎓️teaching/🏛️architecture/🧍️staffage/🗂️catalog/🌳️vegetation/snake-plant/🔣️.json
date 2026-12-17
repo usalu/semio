@@ -102,8 +102,8 @@
     }
    ],
    "notes": {
-    "en": "All ten leaves are stated by hand with their rosette, base, azimuth, lean, length, width and the slight sinuous twist of the blade; the blade outline, the trifasciata bands, the pot and saucer profiles are hand-chosen numbers that a generator script only formats (`T/🧰️scripts/PW-17/snake-plant.ts`). At 1:200 the leaves of each rosette are drawn and modelled as one turned fan; the 1:500 drawing is unavailable (leaf width 0.12 mm on paper) with a plan symbol, while a digital 1:500 model exists.",
-    "de": "Alle zehn Blätter sind von Hand mit Rosette, Ansatz, Azimut, Neigung, Länge, Breite und der leichten Wellung der Spreite angegeben; Blattumriss, trifasciata-Bänder, Topf- und Untersetzerprofile sind von Hand gewählte Zahlen, die ein Generatorskript nur formatiert (`T/🧰️scripts/PW-17/snake-plant.ts`). Bei 1:200 werden die Blätter jeder Rosette als ein gedrehter Fächer gezeichnet und modelliert; die Zeichnung 1:500 ist nicht verfügbar (Blattbreite 0,12 mm auf dem Papier), mit einem Grundrisssymbol, während ein digitales Modell 1:500 besteht."
+    "en": "All ten leaves are stated by hand with their rosette, base, azimuth, lean, length, width and the slight sinuous twist of the blade; the blade outline, the trifasciata bands, the pot and saucer profiles are hand-chosen numbers that a generator script only formats (`T/🧰️scripts/PW-17/snake-plant.ts`). At 1:200 the leaves of each rosette are drawn and modelled as one turned fan. At 1:500 the fans form a single pointed crown.",
+    "de": "Alle zehn Blätter sind von Hand mit Rosette, Ansatz, Azimut, Neigung, Länge, Breite und der leichten Wellung der Spreite angegeben; Blattumriss, trifasciata-Bänder, Topf- und Untersetzerprofile sind von Hand gewählte Zahlen, die ein Generatorskript nur formatiert (`T/🧰️scripts/PW-17/snake-plant.ts`). Bei 1:200 werden die Blätter jeder Rosette als ein gedrehter Fächer gezeichnet und modelliert. Bei 1:500 bilden die Fächer eine einzige gezackte Krone."
    }
   },
   "dimensions": {
@@ -110590,8 +110590,8 @@
     ],
     "decisions": [
      {
-      "en": "Body at 1:500 (digital model only, the drawing is below the printable feature): three fans on six stations at least 75 mm thick, a two-point pot and saucer.",
-      "de": "Körper bei 1:500 (nur digitales Modell, die Zeichnung liegt unter dem druckbaren Merkmal): drei Fächer auf sechs Stationen, mindestens 75 mm dick, Topf und Untersetzer aus zwei Punkten."
+      "en": "Body at 1:500: three fans on six stations at least 75 mm thick, a two-point pot and saucer.",
+      "de": "Körper bei 1:500: drei Fächer auf sechs Stationen, mindestens 75 mm dick, Topf und Untersetzer aus zwei Punkten."
      },
      {
       "en": "Thermal and structure at 1:500 as at 1:200.",
@@ -127882,28 +127882,437 @@
     }
    },
    "500": {
-    "status": "unavailable",
-    "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "At 1:500 the 0.9 m plant is 1.8 mm high and a 6 cm sword leaf is 0.12 mm wide, below the 0.2 mm printable feature; even merged into rosette fans the leaves would only print as a blot on the pot.",
-     "de": "Bei 1:500 ist die 0,9 m hohe Pflanze 1,8 mm hoch und ein 6 cm breites Schwertblatt 0,12 mm breit, unter dem druckbaren Merkmal von 0,2 mm; selbst zu Rosettenfächern zusammengefasst würden die Blätter nur als Klecks auf dem Topf drucken."
-    },
-    "limitingFeature": {
-     "en": "Width of a sword leaf (6 cm)",
-     "de": "Breite eines Schwertblatts (6 cm)"
-    },
-    "limitingSizeM": 0.06,
-    "alternatives": [
-     {
-      "kind": "symbol",
-      "symbol": "snake-plant-plan-symbol"
+     "status": "authored",
+     "denominator": 500,
+     "validRange": {
+       "minDenominator": 350,
+       "maxDenominator": 1000
      },
-     {
-      "kind": "scale",
-      "denominator": 200
+     "pens": {
+       "body": 0.15,
+       "detail": null,
+       "texture": null,
+       "glazing": null,
+       "ground": 0.25
+     },
+     "hatches": [],
+     "geometry": {
+       "elevation": [
+         {
+           "id": "crown",
+           "bone": "pot",
+           "role": "body",
+           "filled": true,
+           "tone": 0.48,
+           "region": "leaf-blades",
+           "material": "sansevieria-leaf",
+           "kind": "poly",
+           "closed": true,
+           "z": 2.9,
+           "points": [
+             [
+               0.23,
+               0.06
+             ],
+             [
+               0.445,
+               0.115
+             ],
+             [
+               0.835,
+               0.17
+             ],
+             [
+               0.85,
+               0.105
+             ],
+             [
+               0.785,
+               0.03
+             ],
+             [
+               0.825,
+               0.018
+             ],
+             [
+               0.825,
+               -0.055
+             ],
+             [
+               0.893,
+               -0.08
+             ],
+             [
+               0.878,
+               -0.135
+             ],
+             [
+               0.76,
+               -0.135
+             ],
+             [
+               0.73,
+               -0.187
+             ],
+             [
+               0.6,
+               -0.163
+             ],
+             [
+               0.23,
+               -0.057
+             ]
+           ]
+         },
+         {
+           "id": "pot",
+           "bone": "pot",
+           "role": "body",
+           "filled": true,
+           "tone": 0.22,
+           "regions": [
+             "pot-wall",
+             "soil-surface"
+           ],
+           "material": "glazed-stoneware",
+           "z": 3.0,
+           "kind": "poly",
+           "closed": true,
+           "points": [
+             [
+               0.032,
+               -0.105
+             ],
+             [
+               0.252,
+               -0.118
+             ],
+             [
+               0.252,
+               0.118
+             ],
+             [
+               0.032,
+               0.105
+             ]
+           ]
+         },
+         {
+           "id": "saucer",
+           "bone": "pot",
+           "role": "body",
+           "filled": true,
+           "tone": 0.3,
+           "region": "saucer",
+           "material": "glazed-stoneware",
+           "z": 3.1,
+           "kind": "poly",
+           "closed": true,
+           "points": [
+             [
+               0.0,
+               0.128
+             ],
+             [
+               0.0,
+               -0.128
+             ],
+             [
+               0.032,
+               -0.135
+             ],
+             [
+               0.032,
+               0.135
+             ]
+           ]
+         }
+       ],
+       "front": [
+         {
+           "id": "crown",
+           "bone": "pot",
+           "role": "body",
+           "filled": true,
+           "tone": 0.48,
+           "region": "leaf-blades",
+           "material": "sansevieria-leaf",
+           "kind": "poly",
+           "closed": true,
+           "z": 2.9,
+           "points": [
+             [
+               -0.06,
+               0.23
+             ],
+             [
+               -0.141,
+               0.78
+             ],
+             [
+               -0.141,
+               0.823
+             ],
+             [
+               -0.12,
+               0.828
+             ],
+             [
+               -0.117,
+               0.878
+             ],
+             [
+               -0.066,
+               0.893
+             ],
+             [
+               -0.031,
+               0.795
+             ],
+             [
+               0.041,
+               0.852
+             ],
+             [
+               0.09,
+               0.82
+             ],
+             [
+               0.164,
+               0.817
+             ],
+             [
+               0.156,
+               0.702
+             ],
+             [
+               0.165,
+               0.686
+             ],
+             [
+               0.074,
+               0.23
+             ]
+           ]
+         },
+         {
+           "id": "pot",
+           "bone": "pot",
+           "role": "body",
+           "filled": true,
+           "tone": 0.22,
+           "regions": [
+             "pot-wall",
+             "soil-surface"
+           ],
+           "material": "glazed-stoneware",
+           "z": 3.0,
+           "kind": "poly",
+           "closed": true,
+           "points": [
+             [
+               0.105,
+               0.032
+             ],
+             [
+               0.118,
+               0.252
+             ],
+             [
+               -0.118,
+               0.252
+             ],
+             [
+               -0.105,
+               0.032
+             ]
+           ]
+         },
+         {
+           "id": "saucer",
+           "bone": "pot",
+           "role": "body",
+           "filled": true,
+           "tone": 0.3,
+           "region": "saucer",
+           "material": "glazed-stoneware",
+           "z": 3.1,
+           "kind": "poly",
+           "closed": true,
+           "points": [
+             [
+               -0.128,
+               0.0
+             ],
+             [
+               0.128,
+               0.0
+             ],
+             [
+               0.135,
+               0.032
+             ],
+             [
+               -0.135,
+               0.032
+             ]
+           ]
+         }
+       ],
+       "plan": [
+         {
+           "id": "pot",
+           "bone": "pot",
+           "role": "body",
+           "filled": true,
+           "tone": 0.22,
+           "regions": [
+             "pot-wall",
+             "saucer",
+             "soil-surface"
+           ],
+           "material": "glazed-stoneware",
+           "z": 2.9,
+           "kind": "ellipse",
+           "cx": 0.0,
+           "cy": 0.0,
+           "rx": 0.135,
+           "ry": 0.135
+         },
+         {
+           "id": "crown",
+           "bone": "pot",
+           "role": "body",
+           "filled": true,
+           "tone": 0.48,
+           "region": "leaf-blades",
+           "material": "sansevieria-leaf",
+           "kind": "poly",
+           "closed": true,
+           "z": 3.0,
+           "points": [
+             [
+               -0.092,
+               -0.052
+             ],
+             [
+               -0.169,
+               0.065
+             ],
+             [
+               -0.12,
+               0.165
+             ],
+             [
+               -0.08,
+               0.143
+             ],
+             [
+               -0.05,
+               0.105
+             ],
+             [
+               0.06,
+               0.162
+             ],
+             [
+               0.145,
+               0.144
+             ],
+             [
+               0.13,
+               0.103
+             ],
+             [
+               0.048,
+               0.021
+             ],
+             [
+               0.142,
+               0.047
+             ],
+             [
+               0.187,
+               0.034
+             ],
+             [
+               0.163,
+               -0.004
+             ],
+             [
+               0.109,
+               -0.051
+             ],
+             [
+               0.136,
+               -0.117
+             ],
+             [
+               0.09,
+               -0.119
+             ],
+             [
+               0.053,
+               -0.099
+             ],
+             [
+               0.016,
+               -0.131
+             ],
+             [
+               -0.018,
+               -0.141
+             ],
+             [
+               -0.035,
+               -0.107
+             ],
+             [
+               -0.026,
+               -0.045
+             ],
+             [
+               -0.073,
+               -0.058
+             ]
+           ]
+         }
+       ]
+     },
+     "decisions": {
+       "silhouette": {
+         "en": "A crown of pointed swords rises above the tapered pot and shallow saucer. In plan a star of leaves covers the pot.",
+         "de": "Eine Krone spitzer Schwerter erhebt sich über dem konischen Topf und dem flachen Untersetzer. Im Grundriss bedeckt ein Blattstern den Topf."
+       },
+       "retained": {
+         "en": "The crown with its leaf tips, and the pot with its saucer.",
+         "de": "Die Krone mit ihren Blattspitzen und der Topf mit seinem Untersetzer."
+       },
+       "merged": {
+         "en": "Seven fans form one crown. The saucer joins the pot in plan.",
+         "de": "Sieben Fächer bilden eine Krone. Im Grundriss verschmilzt der Untersetzer mit dem Topf."
+       },
+       "omitted": {
+         "en": "The single blades and their overlaps, the tone steps between the fans, the banding, the pot rim and the soil.",
+         "de": "Die einzelnen Blätter und ihre Überschneidungen, die Tonstufen zwischen den Fächern, die Bänderung, der Topfrand und die Erde."
+       },
+       "thinElements": {
+         "en": "None: leaf tips narrower than 0.1 mm on paper are drawn as the corners of the crown outline, not as lines.",
+         "de": "Keine: Blattspitzen, die auf Papier schmaler als 0,1 mm sind, sind als Ecken des Kronenumrisses gezeichnet, nicht als Linien."
+       },
+       "hatching": {
+         "en": "None.",
+         "de": "Keine."
+       },
+       "styles": {
+         "en": "A middle tone for the leaves over the dark pot; body pen 0.15 mm, no detail pen, ground 0.25 mm.",
+         "de": "Ein mittlerer Ton für die Blätter über dem dunklen Topf; Körperstift 0,15 mm, kein Detailstift, Boden 0,25 mm."
+       },
+       "overlays": {
+         "en": "The wall and soil share the pot shape. The saucer has its own outline in both elevations.",
+         "de": "Wand und Erde teilen die Topfform. Der Untersetzer hat in beiden Ansichten einen eigenen Umriss."
+       }
      }
-    ]
    }
   },
   "symbols": [

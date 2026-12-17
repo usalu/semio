@@ -17,8 +17,8 @@ use crate::editor::wfc2d::panels::artifact as artifact_panel;
 use crate::editor::wfc2d::modes::edit::tools::{drag, fill};
 use crate::editor::wfc2d::modes::edit::windows::{graph, preview};
 use crate::editor::wfc2d::transient::{Wfc2dTransient, Wfc2dTransientMutation};
-use crate::mutations::{change_edge_relation, change_rule, change_seed, change_solver, change_tile_label, change_tile_media, change_tile_weight, connect_slots, create_rule, create_slot, create_tile, delete_rule, delete_slot, delete_tile, disconnect_slots, move_slot, pin_slot, resize_slot, unpin_slot};
-use crate::schema::snapshot::{Wfc2dSolver, Wfc2dRule, Wfc2dSlot, Wfc2dSlotEdge, Wfc2dTile, Wfc2dTileMedia};
+use crate::mutations::{change_edge_relation, change_rule, change_seed, change_tile_label, change_tile_media, change_tile_weight, connect_slots, create_rule, create_slot, create_tile, delete_rule, delete_slot, delete_tile, disconnect_slots, move_slot, pin_slot, resize_slot, unpin_slot};
+use crate::schema::snapshot::{Wfc2dRule, Wfc2dSlot, Wfc2dSlotEdge, Wfc2dTile, Wfc2dTileMedia};
 use crate::{Wfc2dMutation, Wfc2dSnapshot, WFC_2D_DIALECT, WFC_2D_DOCUMENT_SCHEMA};
 use semio_framework::{ToolExecutionContract, ToolFactoryKey, ToolJobFactoryError};
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload};
@@ -80,7 +80,7 @@ pub use graph_view_args_and_gestures::{
     WFC_2D_GRAPH_VIEW_SCALE,
 };
 use graph_view_args_and_gestures::{
-    arg_bool, arg_f64, arg_optional_f64, arg_optional_string, arg_optional_u64, arg_string, arg_u64, require_edge, wfc2d_authored_media, wfc2d_fresh_edge_id, wfc2d_fresh_id, wfc2d_unknown_body, require_fresh,
+    arg_bool, arg_f64, arg_optional_string, arg_string, arg_u64, require_edge, wfc2d_authored_media, wfc2d_fresh_edge_id, wfc2d_fresh_id, wfc2d_unknown_body, require_fresh,
     require_rule, require_slot, require_tile, wfc2d_load_document_effect,
 };
 

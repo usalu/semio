@@ -1,0 +1,39 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🧠️runtime/⏭️cursor/🧭️cursor-state-and-construction/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧠️runtime/⏭️cursor/🧭️cursor-state-and-construction/🦀️.rs
+@@ -125,6 +125,20 @@
+         }
+     }
+ 
++    /// 🔎 Captures bounded owner counters for a failed reconcile credit admission.
++    pub fn credit_failure_sample(&self) -> impl std::fmt::Debug {
++        (
++            self.stage,
++            self.diff_index,
++            self.record_diff.as_ref().map(|record| (record.field, record.fresh.is_some())),
++            self.pending_op.get().is_some(),
++            self.usage,
++            self.semantic_usage.bytes,
++            self.assembly.allocated_bytes().ok(),
++            self.ops.allocated_bytes(),
++        )
++    }
++
+     pub fn usage(&self) -> SurfaceReconcileUsage {
+         self.usage
+     }
+--- a/🧰️framework/🔨️modules/🖱️ui/🧠️runtime/♻️reconcile/🏃️reconcile-job/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧠️runtime/♻️reconcile/🏃️reconcile-job/🦀️.rs
+@@ -194,6 +194,13 @@
+                         SurfaceReconcileJobStep::MoreWork
+                     }
+                     SurfaceReconcileStep::Fault(fault) => {
++                        if matches!(&fault, SurfaceReconcileFault::Credits { .. }) {
++                            eprintln!(
++                                "surface reconcile credit detail generation={} cursors={:?}",
++                                generation,
++                                cursor.credit_failure_sample(),
++                            );
++                        }
+                         state.fault = Some(fault);
+                         state.phase = SurfaceReconcileJobPhase::Fault;
+                         SurfaceReconcileJobStep::Fault

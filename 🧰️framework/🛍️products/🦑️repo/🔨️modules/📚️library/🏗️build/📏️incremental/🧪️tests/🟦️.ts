@@ -10,12 +10,11 @@ import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
-import mounts from "./🧫️fixtures/💽️mounts/🔣️.json" with {type:"json"};
 import rootBudget from "./🧫️fixtures/📍️root-budget/🔣️.json" with {type:"json"};
 import scenarios from "../📋️scenarios/🔣️.json" with {type:"json"};
 import {incrementalComparisonsV1,incrementalExpectedV1,incrementalLabelV1,incrementalMutateV1,incrementalQuiescentV1,incrementalRdepsExpressionV1,incrementalRdepsPackageV1,incrementalRdepsTasksV1,incrementalReportV1,incrementalScenarioIssuesV1,incrementalSliceV1,incrementalVerdictV1,renderIncrementalReportV1,renderIncrementalScenariosV1,type IncrementalExpectedV1,type IncrementalObservationV1,type IncrementalScenarioSetV1,type IncrementalSliceV1,type IncrementalToolV1} from "../🟦️.ts";
 import {incrementalBazelObservationV1,incrementalBazelSpawnsV1,incrementalNxObservationV1} from "../👁️observers/🟦️.ts";
-import {incrementalDetachMountsV1,incrementalMountsInsideV1,incrementalRefreshV1,incrementalChildEnvironmentV1,incrementalCliArgumentsV1,incrementalCliPortsV1,incrementalCloneV1,incrementalDisposableV1,incrementalInsideV1,incrementalPlanTasksV1,incrementalRunScenarioV1,incrementalRunV1,incrementalSelectV1,incrementalSliceFromGraphV1,type IncrementalAdapterV1,type IncrementalHostV1,type IncrementalPortsV1} from "../🏃️runner/🟦️.ts";
+import {incrementalRefreshV1,incrementalChildEnvironmentV1,incrementalCliArgumentsV1,incrementalCliPortsV1,incrementalCloneV1,incrementalDisposableV1,incrementalInsideV1,incrementalPlanTasksV1,incrementalRunScenarioV1,incrementalRunV1,incrementalSelectV1,incrementalSliceFromGraphV1,type IncrementalAdapterV1,type IncrementalHostV1,type IncrementalPortsV1} from "../🏃️runner/🟦️.ts";
 import {incrementalArgumentsV1,incrementalDefaultRootV1,incrementalTrackedFilesV1,incrementalOptionNamesV1,renderIncrementalPlanV1,runIncrementalCommandV1,type IncrementalCommandPortsV1} from "../⌨️command/🟦️.ts";
 import {incrementalBootstrapV1,incrementalFleetProvisionV1} from "../⌨️command/🟦️.ts";
 import catalog from "../../⚙️operations/🔣️catalog.json" with {type:"json"};
@@ -508,21 +507,6 @@ test("the inventory of a checkout lists what git lists plus the ignored generate
  }finally{rmSync(base,{recursive:true,force:true});}
 });
 
-for(const row of mounts.cases)test(`mounts below a disposable root ${row.id} are found deepest first`,()=>{
- expect(incrementalMountsInsideV1(row.listing,row.root)).toEqual(row.expected);
-});
-
-test("detaching the mounts of a root that holds none, or does not exist, detaches nothing, and the real mount table lists no mount below a fresh directory",async()=>{
- const base=realpathSync(mkdtempSync(join(tmpdir(),"incr-mnt-")));
- try{
-  expect(await incrementalDetachMountsV1(base,new AbortController().signal)).toBe(0);
-  expect(await incrementalDetachMountsV1(join(base,"absent"),new AbortController().signal)).toBe(0);
-  expect(await incrementalDetachMountsV1(base,new AbortController().signal,"win32")).toBe(0);
-  const table=spawnSync("mount",[],{encoding:"utf8"});expect(table.status).toBe(0);
-  expect(incrementalMountsInsideV1(table.stdout,base)).toEqual([]);
-  expect(incrementalMountsInsideV1(table.stdout,"/").length).toBeGreaterThan(0);
- }finally{rmSync(base,{recursive:true,force:true});}
-});
 
 test("refreshing a prepared root adds what is missing, replaces what differs, removes what the checkout dropped and keeps what the bootstrap built, reports progress and stops when cancelled",async()=>{
  const base=realpathSync(mkdtempSync(join(tmpdir(),"incr-refresh-")));

@@ -170,6 +170,106 @@
           "simplified": {"en": "Three thick guards.", "de": "Drei kräftige Gitterstäbe."},
           "omitted": {"en": "Fine surface textures.", "de": "Feine Oberflächentexturen."}
         }
+      },
+      "500": {
+       "status": "authored",
+       "denominator": 500,
+       "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+       "geometry": {
+        "elevation": [
+         {"id": "foot", "bone": "body", "tone": 0.4, "swatch": "shade", "role": "body", "filled": true, "z": 1.0, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.0795, "ry": 0.0921, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.0029, 0.0], "rx": 0.082, "ry": 0.095, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.0151, 0.0], "rx": 0.082, "ry": 0.095, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.018, 0.0], "rx": 0.0795, "ry": 0.0921, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}]},
+         {"id": "shell", "bone": "body", "tone": 0.95, "swatch": "cream", "role": "body", "filled": true, "z": 1.08, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.012, 0.0], "rx": 0.084, "ry": 0.093, "exponent": 5, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.039, 0.0], "rx": 0.095, "ry": 0.113, "exponent": 5, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [-0.004, 0.225, 0.0], "rx": 0.094, "ry": 0.111, "exponent": 5, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [-0.004, 0.286, 0.0], "rx": 0.083, "ry": 0.101, "exponent": 5, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [-0.006, 0.307, 0.0], "rx": 0.065, "ry": 0.09, "exponent": 5, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}]},
+         {"id": "grille-seat", "bone": "body", "tone": 0.4, "swatch": "shade", "role": "body", "filled": true, "z": 1.16, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.053, -0.11], "rx": 0.0766, "ry": 0.0097, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.0834, -0.11], "rx": 0.079, "ry": 0.01, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.2126, -0.11], "rx": 0.079, "ry": 0.01, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.243, -0.11], "rx": 0.0766, "ry": 0.0097, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}]},
+         {
+          "id": "coil",
+          "bone": "body",
+          "role": "body",
+          "z": 1.24,
+          "filled": true,
+          "tone": 0.85,
+          "kind": "ellipse",
+          "cx": 0.0,
+          "cy": 0.147,
+          "rx": 0.066,
+          "ry": 0.077,
+          "swatch": "sunflower",
+          "penMm": 0.04
+         },
+         {
+          "id": "guard-0",
+          "bone": "body",
+          "role": "body",
+          "z": 1.32,
+          "filled": true,
+          "tone": 0.7,
+          "kind": "capsule",
+          "x0": -0.059,
+          "y0": 0.069,
+          "x1": -0.059,
+          "y1": 0.224,
+          "r0": 0.01,
+          "r1": 0.01,
+          "swatch": "sky",
+          "penMm": 0.04
+         },
+         {
+          "id": "guard-1",
+          "bone": "body",
+          "role": "body",
+          "z": 1.4,
+          "filled": true,
+          "tone": 0.7,
+          "kind": "capsule",
+          "x0": 0.059,
+          "y0": 0.069,
+          "x1": 0.059,
+          "y1": 0.224,
+          "r0": 0.01,
+          "r1": 0.01,
+          "swatch": "sky",
+          "penMm": 0.04
+         },
+         {
+          "id": "dial",
+          "bone": "knob",
+          "role": "body",
+          "z": 1.48,
+          "filled": true,
+          "tone": 0.5,
+          "kind": "ellipse",
+          "cx": 0.0372,
+          "cy": 0.0815,
+          "rx": 0.026,
+          "ry": 0.026,
+          "swatch": "cherry",
+          "penMm": 0.04
+         }
+        ],
+        "front": [
+         {"id": "foot", "bone": "body", "tone": 0.4, "swatch": "shade", "role": "body", "filled": true, "z": 1.0, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.0795, "ry": 0.0921, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.0029, 0.0], "rx": 0.082, "ry": 0.095, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.0151, 0.0], "rx": 0.082, "ry": 0.095, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.018, 0.0], "rx": 0.0795, "ry": 0.0921, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}]},
+         {"id": "shell", "bone": "body", "tone": 0.95, "swatch": "cream", "role": "body", "filled": true, "z": 1.08, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.012, 0.0], "rx": 0.084, "ry": 0.093, "exponent": 5, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.039, 0.0], "rx": 0.095, "ry": 0.113, "exponent": 5, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [-0.004, 0.225, 0.0], "rx": 0.094, "ry": 0.111, "exponent": 5, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [-0.004, 0.286, 0.0], "rx": 0.083, "ry": 0.101, "exponent": 5, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [-0.006, 0.307, 0.0], "rx": 0.065, "ry": 0.09, "exponent": 5, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}]},
+         {"id": "grille-seat", "bone": "body", "tone": 0.4, "swatch": "shade", "role": "body", "filled": true, "z": 1.16, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.053, -0.11], "rx": 0.0766, "ry": 0.0097, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.0834, -0.11], "rx": 0.079, "ry": 0.01, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.2126, -0.11], "rx": 0.079, "ry": 0.01, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.243, -0.11], "rx": 0.0766, "ry": 0.0097, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}]}
+        ],
+        "plan": [{"id": "foot", "bone": "body", "tone": 0.4, "swatch": "shade", "role": "body", "filled": true, "z": 1.0, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.0, 0.0], "rx": 0.0795, "ry": 0.0921, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.0029, 0.0], "rx": 0.082, "ry": 0.095, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.0151, 0.0], "rx": 0.082, "ry": 0.095, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.018, 0.0], "rx": 0.0795, "ry": 0.0921, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}]}, {"id": "shell", "bone": "body", "tone": 0.95, "swatch": "cream", "role": "body", "filled": true, "z": 1.08, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.012, 0.0], "rx": 0.084, "ry": 0.093, "exponent": 5, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.039, 0.0], "rx": 0.095, "ry": 0.113, "exponent": 5, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [-0.004, 0.225, 0.0], "rx": 0.094, "ry": 0.111, "exponent": 5, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [-0.004, 0.286, 0.0], "rx": 0.083, "ry": 0.101, "exponent": 5, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [-0.006, 0.307, 0.0], "rx": 0.065, "ry": 0.09, "exponent": 5, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}]}, {"id": "grille-seat", "bone": "body", "tone": 0.4, "swatch": "shade", "role": "body", "filled": true, "z": 1.16, "penMm": 0.04, "kind": "loft", "sections": [{"at": [0.0, 0.053, -0.11], "rx": 0.0766, "ry": 0.0097, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.0834, -0.11], "rx": 0.079, "ry": 0.01, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.2126, -0.11], "rx": 0.079, "ry": 0.01, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}, {"at": [0.0, 0.243, -0.11], "rx": 0.0766, "ry": 0.0097, "exponent": 7, "rotation": [-0.707107, 0.0, 0.0, -0.707107]}]}]
+       },
+       "decisions": {
+        "essence": {
+         "en": "A cream pill of a heater with a sunflower coil glowing between two sky-blue guards and a cherry dial.",
+         "de": "Eine cremefarbene Heizlüfter-Pille mit sonnengelber Wendel zwischen zwei himmelblauen Bügeln und einem kirschroten Drehknopf."
+        },
+        "proportions": {
+         "en": "Extents of the styled body: 0.307 m high, 0.193 m long, the guards 19 mm proud of the side; pen of 0.04 mm on every shape.",
+         "de": "Maße des Stilkörpers: 0,307 m hoch, 0,193 m lang, die Bügel 19 mm vor der Seite; Stift von 0,04 mm auf jeder Form."
+        },
+        "simplified": {
+         "en": "Capsules and ellipses only; the two guards read as one bar in front view and plan.",
+         "de": "Nur Kapseln und Ellipsen; die zwei Bügel lesen sich in Vorderansicht und Grundriss als ein Balken."
+        },
+        "omitted": {
+         "en": "The spindle and the cream index of the dial.",
+         "de": "Die Spindel und der cremefarbene Zeiger des Drehknopfs."
+        }
+       }
       }
     },
     "volumes": {

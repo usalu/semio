@@ -1,0 +1,7 @@
+# Boxed control backing modeled execution
+
+The capacity status observed before a new stage showed 9,941,540,864 free bytes, a 12,255,359,795-byte disk lookahead and hard admission/GC. An independent cold managed overlay was not created while the other named owners were using their own lanes.
+
+`🗑️generated/boxed-control-backing/model-fixture.rs` compiles the exact staged `owner.rs` and moved `backing-new.rs`. Its PagedList, selection, effect and grant contracts are modeled from the existing worksheet fixture, not the real framework implementations. Managed scheduler Rust compile succeeded in run `20261212T185934968Z-10455-40sqwy`; execution `20261212T185939956Z-10621-6kp8cw` passed two tests: zero-Work birth/cancel and moving the whole outer owner between distinct allocations on every reservation and release turn, with aggregate modeled retained/released bytes returning to zero. A first compile failed only on missing mock imports and was corrected before this passing run.
+
+This exercises Rust type compatibility between the exact two candidate source files and the modeled interfaces, basic Box allocation/initialization and cancellation/retirement composition. It does not validate real PagedList selection binding, exact real Work, real effect issuance and allocation marker settlement, independent allocator accounting, native Cargo dependency graph, 16,384 cells or mounted Store. The staged native test remains required on a separately admitted exact source overlay. No live source or other agent overlay was changed.

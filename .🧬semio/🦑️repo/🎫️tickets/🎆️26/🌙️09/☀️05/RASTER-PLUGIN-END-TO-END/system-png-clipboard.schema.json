@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/kernel/clipboard/png/v1",
+  "title": "System PNG Clipboard Fragment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "mediaType", "dslText", "packBytes", "sourceApp", "label"],
+  "properties": {
+    "schema": { "const": "semio.clipboard.png.v1" },
+    "mediaType": { "type": "object", "additionalProperties": false, "required": ["class", "form"], "properties": { "class": { "const": "twoD" }, "form": { "const": "raster" } } },
+    "dslText": { "const": "" },
+    "packBytes": { "type": "array", "minItems": 8, "maxItems": 1258291, "items": { "type": "integer", "minimum": 0, "maximum": 255 } },
+    "sourceApp": { "const": "system-clipboard" },
+    "label": { "const": "" }
+  }
+}

@@ -1,0 +1,1 @@
+{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","repository","original","pressure","maintenance","refuse"],"properties":{"id":{"type":"string"},"repository":{"type":"string"},"original":{"type":"string"},"pressure":{"type":"boolean"},"maintenance":{"type":"boolean"},"refuse":{"type":"boolean"}}}}

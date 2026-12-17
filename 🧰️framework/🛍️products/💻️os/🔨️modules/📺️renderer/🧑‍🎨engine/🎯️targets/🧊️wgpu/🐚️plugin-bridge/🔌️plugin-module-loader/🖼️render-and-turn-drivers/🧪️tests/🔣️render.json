@@ -1,0 +1,60 @@
+[
+  {
+    "name": "pending render waits for requested surface",
+    "turns": [
+      {
+        "status": "more-work",
+        "revision": 1
+      },
+      {
+        "status": "more-work",
+        "revision": 2
+      }
+    ],
+    "expectedRevision": 2,
+    "expectedTurns": 2
+  },
+  {
+    "name": "quiescent unchanged render reuses the surface",
+    "turns": [
+      {
+        "status": "more-work",
+        "revision": 1
+      },
+      {
+        "status": "idle",
+        "revision": 1
+      }
+    ],
+    "expectedRevision": 1,
+    "expectedTurns": 2
+  },
+  {
+    "name": "another surface cannot satisfy requested publication",
+    "turns": [
+      {
+        "status": "more-work",
+        "revision": 1,
+        "other": 2
+      },
+      {
+        "status": "idle",
+        "revision": 2
+      }
+    ],
+    "expectedRevision": 2,
+    "expectedTurns": 2
+  },
+  {
+    "name": "acknowledgement follow-up publishes requested surface",
+    "turns": [
+      {
+        "status": "more-work",
+        "revision": 1,
+        "ackRevision": 2
+      }
+    ],
+    "expectedRevision": 2,
+    "expectedTurns": 1
+  }
+]

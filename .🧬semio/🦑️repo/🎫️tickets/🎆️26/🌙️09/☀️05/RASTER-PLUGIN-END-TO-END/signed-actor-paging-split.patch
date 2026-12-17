@@ -1,0 +1,12 @@
+--- a/actor-wire-helpers/🟦️.ts
++++ b/actor-wire-helpers/🟦️.ts
+@@
+ export function browserActorAppCommandV1(request: BrowserActorActionRequestV1, fields: DocumentExecutionTargetLeaseFieldsV1, windowKeys: ReadonlySet<string>): Readonly<{ bytes: Uint8Array; surfaceKey: string; actionId: string | undefined }> {
+   if (request.payload.kind !== "app-command") throw new Error("document browser actor: invalid command payload");
+-  const bytes = Uint8Array.from(request.payload.bytes),
+-    command = decodeAppCommand(bytes);
++  return validateBrowserActorCommandBytesV1(request, Uint8Array.from(request.payload.bytes), fields, windowKeys);
++}
++
++function validateBrowserActorCommandBytesV1(request: BrowserActorActionRequestV1, bytes: Uint8Array, fields: DocumentExecutionTargetLeaseFieldsV1, windowKeys: ReadonlySet<string>): Readonly<{ bytes: Uint8Array; surfaceKey: string; actionId: string | undefined }> {
++  const command = decodeAppCommand(bytes);

@@ -215,23 +215,13 @@
    }
   },
   {
-   "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🍎️mounted-image/✍️sealing/🟦️.ts",
+   "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/✍️sealing/🟦️.ts",
    "program": "<dynamic>",
    "count": 1,
    "class": "os-primitive",
    "reason": {
     "en": "Ad-hoc re-signs a mounted-image executable on macOS, where an unsigned binary is killed.",
     "de": "Signiert eine Programmdatei des gemounteten Images unter macOS ad hoc neu, wo eine unsignierte Datei beendet wird."
-   }
-  },
-  {
-   "path": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🖼️images/🟦️.ts",
-   "program": "/usr/bin/plutil",
-   "count": 1,
-   "class": "os-primitive",
-   "reason": {
-    "en": "Reads the property list of a disk image with the macOS tool.",
-    "de": "Liest die Property-List eines Disk-Images mit dem macOS-Werkzeug."
    }
   },
   {

@@ -1,0 +1,13 @@
+# JCO-only diagnostic plan
+
+No diagnostic was launched. The current public browser-bundle script accepts runtime-check and pending-host-close-check, each using its synthetic fixture, not an arbitrary component. Its authentic retained role requires a real captured-source proof and retained Host; an old file path alone cannot establish that authority.
+
+For diagnostic measurement only, the closest same-tool entry is generate exported by @bytecodealliance/jco/component, resolving in the physical stage to the pinned jco 1.39.0 dist/browser.js and jco-transpile 0.20.0 component, under Bun 1.4.2. The exact options are browser-bundle/📜️script.ts:525: name browser-actor; async instantiation and JSPI with exported browserActorAsyncImports; noNodejsCompat true; base64Cutoff 0; identity map over exported browserActorInterfaces; noTypescript false; tlaCompat, validLiftingOptimization, tracing, noNamespacedExports, multiMemory, bindgenEnableWasmExnref, strict and asmjs false. The high-level jco transpile CLI uses a different preprocessing route, so equivalent output cannot be presumed.
+
+A known prior actual component is .cache/b/p/m/c/6749cb1e0dee33adbba1c8aa1b12982c8c6b0391b4124c249dc2162c52d7110c/browser/release/component-models/43f7aeacc6bf1db2c4ec3e32/f42f710343d2c8401a21dab6/📦️component.wasm; its receipt gives 308292427 bytes, SHA-256 f79192f7b6b9b891353222a999e4680dd3ff6cb70520f19637cb713b9861715b. This is diagnostic data only, not current producer custody.
+
+Count returned JS bytes against 8 MiB and raw cores against the 1 GiB bound; stream each generated core through DEFLATE raw level 9 and sum 4×ceil(compressed bytes/3), plus non-core generated actor text, to estimate the final 64 MiB actor boundary. JCO materializes its output files before streaming compression, and the final wrapper/bundle adds bytes, so this is not final actor validation. The 308 MB input, returned cores and JCO compiler memory coexist; no measured peak or demonstrably modest safe grant is available. Any such experiment must use normal capacity and owned scratch, and must not claim end-to-end or issue a receipt.
+
+## Prepared measured diagnostic
+
+The retained 308,292,427-byte input is still present in the machine-owned products cache. cad-jco-measure.ts imports the pinned generator, verifies the exact input length and digest, measures the returned JavaScript and raw core sizes, and streams DEFLATE without writing generated Wasm files. The script passed Bun transpilation. The owned 2,048 MiB diagnostic request 20261213T225102477Z-72797-blfwsi was queued and withdrawn with exit 130 while the authentic native Hub had live capacity requests. No generator output was produced.

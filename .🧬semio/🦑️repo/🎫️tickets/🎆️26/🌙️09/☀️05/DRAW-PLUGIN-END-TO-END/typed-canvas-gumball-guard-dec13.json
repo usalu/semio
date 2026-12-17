@@ -1,0 +1,10 @@
+{
+  "peer_archive": "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/🗑️generated/wgpu-group-scopes-dec13.zip",
+  "peer_sha256": "26fadea7a8b6da76e5bea98c296dcc4a8ddcb45a861b7ad09170a1d88814a5a5",
+  "peer_bases": {
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/✍️editor-ink-gumball-and-canvas-layer-wire/🦀️.rs": "c4ad94ed86afbcd05c8ca5c0c70b79732e640ba100621fbf3749097408c3003d",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/🦀️.rs": "74c98dba76c2f2389bbd9dcad4c6b3d1d69fd3c19b00db993ac6c0ad29ddd590",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🦀️.rs": "6855450fc2fa072eb85a737600e156d3c7488f57ab36fa80dd8034b5503d8b51",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/📦️packages/🦀️rust/Cargo.toml": "a13291100315d08a12da3177afa722bf18118550acb01c455c0106310034ffb2"
+  }
+}

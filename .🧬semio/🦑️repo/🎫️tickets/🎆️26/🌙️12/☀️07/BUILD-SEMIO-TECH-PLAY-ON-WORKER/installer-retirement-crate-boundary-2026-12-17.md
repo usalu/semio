@@ -1,0 +1,5 @@
+# Installer Retirement Crate Boundary
+
+Installer run `20261217T001953920Z-49984-27njsn` reports 195 errors compiling `semio-framework-value-native-decoding-retirement`, beginning with too many `super` levels and unresolved native-decoding crate-root names. The sealed standalone manifest names `♻️retirement/🦀️.rs` as its `[lib]` root. That source is also included as the private `retirement_loan` module of the native-decoding crate, where its `super` and `crate` references have their intended parent context. Live manifest and implementation were byte-identical to the failing seal at inspection; no fix had landed there yet.
+
+Native-decoding already publicly reexports `NativeRetirementDecodeControl`, `NativeDecodeCloseControl` and `NativePreparedDecodeControl` from the inline module. The standalone dependency is referenced in the job step manifest and the job context uses its `NativeRetirementDecodeControl`, so it is not simply unused. The implementation accesses parent-private state, making a true extraction a substantive boundary change rather than an import-only fix. Toolchain owns the repair; no compiler or daemon was started for this audit.

@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import { readFile,writeFile } from "node:fs/promises";
+const path="✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs";
+const before=await readFile(path,"utf8");
+const unqualified='Fault::new(semio_plugin::FaultOrigin::App,FaultCode::new("process3d.curing-compound.invalid")';
+assert.equal(before.split(unqualified).length,2);
+let after=before.replace(unqualified,unqualified.replace(",FaultCode::",",semio_plugin::FaultCode::"));
+const lines=after.split("\n");
+let faults=0;
+after=lines.map(line=>{
+    if(!line.includes("Fault::new(")||!line.includes("if ctx.labels().is_de()"))return line;
+    const corrected=line.replace(/(else\s*\{"[^"]*"\})\.into\(\)(?=\))/, "$1");
+    if(corrected!==line)faults++;
+    return corrected;
+}).join("\n");
+assert(faults>0,"unexpected localized command faults: "+faults);
+const fmt=Bun.spawnSync(["/Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustfmt","--edition","2024","--config","skip_children=true","--emit","stdout"],{stdin:Buffer.from(after),stdout:"ignore",stderr:"pipe"});
+assert.equal(fmt.exitCode,0,fmt.stderr.toString());
+assert.equal(await readFile(path,"utf8"),before);
+await writeFile(path,after);
+assert.equal(await readFile(path,"utf8"),after);
+console.log("Fixed the curing compound fault-code reference and "+faults+" ambiguous localized fault arguments.");

@@ -5,6 +5,7 @@
     "transport": "stdio|http",
     "profile": "prototype|release"
   },
+  "componentTarget": {"name": "component", "kinds": ["plugin", "extension"], "crateType": "cdylib", "output": "{receipt}"},
   "families": [
     { "id": "prepare", "owner": "@semio-tech/framework-os-dev", "name": "prepare-{variant}-{renderer}-{profile}", "outputs": [] },
     { "id": "serve", "owner": "@semio-tech/framework-os-dev", "name": "serve-{variant}-{renderer}-{profile}", "outputs": [] },

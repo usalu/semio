@@ -1,0 +1,7 @@
+# Live warden handover audit
+
+At 2026-12-16 23:23 UTC the machine-wide warden state was fresh and showed PID 41882, enforce mode, calm, loaded source digest 57842e6c5f1edf9c, and the active Layout process tree. The log shows that this holder started after the disk-watermark module failed to import hostAllocationV1; it has not subsequently logged a candidate startup or a stop. Its memory sampling continues, but the repaired disk watermark is not active in this process.
+
+The current digest is 255f29c989326e82. All 44 paths of the current warden Sources schema were physically present when examined; the schema's last modification timestamp precedes the holder's 23:16:27 UTC start. This is evidence against a missing current digest input, not a proof of the process's in-memory source list. The entrypoint was modified at 23:16:31 UTC, just after the holder started. A partially loaded old entrypoint/new successor callback could explain a silently rejected candidate, but cannot be proven from on-disk files alone.
+
+The authored ensureHostWardenV1 leaves a live fresh different-code holder in place and reports replacing; it does not force a new holder. While the guarded compile is active, retaining this healthy memory guard is the lowest-risk supported choice. Once activity is idle, ordinary cleanup and the next ensure can activate current code. There is no demonstrated no-gap forced reload API for this old in-memory process. No process was signalled, restarted or modified during this audit.

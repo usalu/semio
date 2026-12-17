@@ -18,7 +18,7 @@ const write=(letter:string,ageMs:number,rows:number,header:boolean)=>{
 };
 const ports=(log:string[]):GraphReclaimPortsV1=>({
  exclusive:async()=>({release:()=>{log.push("release");}}),open:async()=>({close:async()=>{log.push("close");}}),free:async()=>target+GIB,
- selected:async()=>{log.push("selected");},optional:async()=>{log.push("optional");},
+ selected:async()=>{log.push("selected");},optional:async()=>{log.push("optional");return{consumed:true as const,acquired:false as const};},
  journals:async(_image,dryRun)=>graphStaleBuildJournalsV1(root,dryRun,new AbortController().signal)
 });
 beforeAll(()=>{root=mkdtempSync(join(tmpdir(),"graph-journals-"));directory=join(root,"generations","j");mkdirSync(directory,{recursive:true});});

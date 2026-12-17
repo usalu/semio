@@ -27,7 +27,7 @@ test("Manifold independently measures partial rotated-box sets, holes and island
           expect(components.reduce((sum, component) => sum + component.genus(), 0)).toBe(expected.holes);
           if ("pieces" in expected) {
             const pieces = components.map(component => [component.volume(), component.surfaceArea()]).sort(([a], [b]) => a! - b!);
-            for (const [i, piece] of expected.pieces.entries()) {
+            for (const [i, piece] of expected.pieces!.entries()) {
               expect(pieces[i]?.[0]).toBeCloseTo(piece[0]!, 9);
               expect(pieces[i]?.[1]).toBeCloseTo(piece[1]!, 9);
             }

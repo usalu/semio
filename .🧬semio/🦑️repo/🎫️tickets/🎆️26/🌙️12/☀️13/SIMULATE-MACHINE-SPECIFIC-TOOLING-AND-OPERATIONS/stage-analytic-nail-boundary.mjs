@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";import {readFile} from "node:fs/promises";
+const base="🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/",registry=base+"🧠️native-registry/",source=registry+"🔩️screw/🦀️.rs",root=registry+"🦀️.rs",engine=base+"📮️native-publication/🦀️.rs",out=[];
+const read=async p=>globalThis.woodNailGunPrefix?.get(p)??readFile(p,"utf8");
+const once=(s,a,b)=>{assert.equal(s.split(a).length,2,a);return s.replace(a,b)};
+const nail=`
+/// 🔨️ Builds an ideal nail with a conical point and an exact flat-headed annular shoulder.
+pub fn build_nail_outer(radius:f64,tip:f64,shaft:f64,head_radius:f64,head:f64)->Option<Body>{
+ use semio_framework_3d_brep_construction::primitives::planar_pcurve;
+ use semio_framework_3d_brep_surface::Surface;
+ let tolerance=Tol::DEFAULT.value();
+ if ![radius,tip,shaft,head_radius,head].into_iter().all(f64::is_finite)||radius<=tolerance||tip<=tolerance||shaft<=tolerance||head<=tolerance||head_radius-radius<=tolerance{return None}
+ let up=Frame3::WORLD;let down=Frame3{origin:Pnt3::new(0.0,0.0,tip),x:Vec3::X,y:-Vec3::Y,z:-Vec3::Z};
+ let cone=SolidPrimitive::Cone{frame:down,radius,height:tip};
+ let cylinder=SolidPrimitive::Cylinder{frame:Frame3{origin:Pnt3::new(0.0,0.0,tip),..up},radius,height:shaft};
+ let cap=SolidPrimitive::Cylinder{frame:Frame3{origin:Pnt3::new(0.0,0.0,tip+shaft),..up},radius:head_radius,height:head};
+ cone.validate().ok()?;cylinder.validate().ok()?;cap.validate().ok()?;
+ let points=[cone.vertex(0),cylinder.vertex(0),cylinder.vertex(1),cap.vertex(0),cap.vertex(1)];
+ let remap=|mut edge:PrimitiveEdge,vertices:[usize;2]|{edge.vertices=vertices;edge};
+ let specs=[remap(cylinder.edge(0),[1,1]),remap(cylinder.edge(1),[2,2]),remap(cap.edge(0),[3,3]),remap(cap.edge(1),[4,4]),remap(cone.edge(1),[1,0]),remap(cylinder.edge(2),[1,2]),remap(cap.edge(2),[3,4])];
+ let trim=|ring:usize,member:usize|->PrimitiveTrim{
+  if ring==0 {let mut t=cone.trim(0,member);if t.edge==0{t.edge=0;t.forward=!t.forward;t.curve=Curve2::Line{origin:Pnt2::new(0.0,tip),dir:Vec2::new(1.0,0.0)};}else{t.edge=4;}return t}
+  if ring==1{let mut t=cylinder.trim(0,member);t.edge=[0,1,5][t.edge];return t}
+  if ring==2{let mut t=cap.trim(0,member);t.edge=[2,3,6][t.edge];return t}
+  if ring==3{let mut t=cap.trim(1,member);t.edge=2;return t}
+  if ring==4{let mut t=cap.trim(2,member);t.edge=3;return t}
+  let Surface::Plane{frame}=cap.surface(1) else{unreachable!()};
+  let edge=1;let spec=cylinder.edge(1);PrimitiveTrim{edge,forward:true,curve:planar_pcurve(&spec.curve,frame),range:spec.range}
+ };
+ let mut body=Body::new();let mut rec=OpRecorder::new();
+ let vertices:Vec<_>=points.into_iter().map(|p|make_vertex(&mut body,p,Tol::DEFAULT,&mut rec)).collect();
+ let edges:Vec<_>=specs.into_iter().map(|e|{let curve=body.curves3.insert(e.curve);make_edge(&mut body,curve,e.range,vertices[e.vertices[0]],vertices[e.vertices[1]],Tol::DEFAULT,&mut rec)}).collect();
+ let mut rings=Vec::new();
+ for (ring,size) in [3usize,4,4,1,1,1].into_iter().enumerate(){
+  let trims:Vec<_>=(0..size).map(|m|trim(ring,m)).collect();
+  let members:Vec<_>=trims.iter().map(|t|(edges[t.edge],t.forward)).collect();
+  let id=make_loop(&mut body,FaceId::from_raw(0,0),&members);
+  for (coedge,t) in body.loop_coedges(id).into_iter().zip(trims){let curve=body.curves2.insert(t.curve);let c=body.coedges.get_mut(coedge)?;c.pcurve=Some(curve);c.prange=t.range;}
+  rings.push(id);
+ }
+ let surfaces=[cone.surface(0),cylinder.surface(0),cap.surface(0),cap.surface(1),cap.surface(2)];
+ let mut faces=Vec::new();
+ for face in 0..5{let surface=body.surfaces.insert(surfaces[face].clone());let inner=if face==3{vec![rings[5]]}else{vec![]};let id=add_face(&mut body,surface,Some(rings[face]),inner,false,Tol::DEFAULT,&mut rec);body.loops.get_mut(rings[face])?.face=id;if face==3{body.loops.get_mut(rings[5])?.face=id}faces.push(id);}
+ let shell=add_shell(&mut body,faces,&mut rec);add_solid(&mut body,shell,vec![],&mut rec);Some(body)
+}
+`;
+for(const [p,fnc] of [[source,s=>s+"\n"+nail],[root,s=>once(s,"pub use screw::build_screw_outer;","pub use screw::{build_screw_outer,build_nail_outer};")],[engine,s=>once(s,"    pub fn screw_outer_sync(",`    /// 🔨️ Publishes a closed conical-point nail with an annular flat-head shoulder.
+    pub fn nail_outer_sync(&mut self,radius:f64,tip:f64,shaft:f64,head_radius:f64,head:f64)->Result<GeometryHandle,BrepError>{
+        let body=semio_framework_3d_brep_native_registry::build_nail_outer(radius,tip,shaft,head_radius,head)
+            .ok_or_else(||BrepError::InvalidInput("invalid nail exterior".into()))?;
+        let issues:Vec<_>=validate_body(&body).into_iter().filter(|issue|!issue.code.starts_with("warning-")).collect();
+        if !issues.is_empty(){return Err(BrepError::Operation(format!("nail boundary failed validation: {issues:?}")))}
+        self.native.merge_representation(body).into_iter().next().ok_or_else(||BrepError::Operation("nail publication has no solid".into()))
+    }
+    pub fn screw_outer_sync(`) ]]){const before=await read(p),after=fnc(before);const r=Bun.spawnSync(["/Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustfmt","--edition","2024","--config","skip_children=true","--emit","stdout"],{stdin:Buffer.from(after),stdout:"ignore",stderr:"pipe"});assert.equal(r.exitCode,0,p+" "+r.stderr.toString());out.push([p,before,after]);}
+export const plannedEdits=out;assert(!Bun.argv.includes("--apply"));console.log("Analytic flat-headed nail boundary staged.");

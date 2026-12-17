@@ -1,0 +1,4 @@
+[
+  { "command": { "type": "setPanelPath", "anchor": "left", "path": ["artifacts"] }, "frames": ["shellCommandResult", "shellState"] },
+  { "command": { "type": "selectConflict", "conflictId": "missing" }, "frames": ["shellCommandResult"] }
+]

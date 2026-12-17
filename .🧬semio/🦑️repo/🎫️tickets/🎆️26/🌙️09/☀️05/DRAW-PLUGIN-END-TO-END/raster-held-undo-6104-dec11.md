@@ -1,0 +1,5 @@
+# Held Raster Undo: Browser Target
+
+The 6104 run did not reach undo. Playwright resolved the editor canvas but the requested point, 5 pixels from its top-left, was intercepted for the full 30-second click timeout by a mode-dock tab. The held request was then released by the test’s finally block and later blob reads resumed. The failure does not establish an undo, serialization, or late-completion defect. The failure screenshot shows the canvas underneath the top and side chrome.
+
+The adjacent guarded journey-only candidate finds an unobscured point on the visible canvas using elementFromPoint and performs an ordinary Playwright click there before issuing the existing undo. It retains the page hold, keyboard action, layer assertions, redo, replacement request comparison and cleanup. It fails explicitly if no sampled canvas point is available. It has not been run in a browser. A rerun must observe the actual undo and redo before drawing conclusions about cancellation and late completion.

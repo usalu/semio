@@ -1,0 +1,38 @@
+[
+  {
+    "name": "failed",
+    "initial": "heading\n",
+    "append": "failure detail",
+    "events": [
+      {
+        "kind": "failed",
+        "atMs": 1001,
+        "reason": "exited"
+      }
+    ],
+    "output": [
+      "heading",
+      "failure detail"
+    ]
+  },
+  {
+    "name": "stopped",
+    "initial": "heading\n",
+    "append": "shutdown detail\n",
+    "events": [
+      {
+        "kind": "stop-requested",
+        "atMs": 1001
+      },
+      {
+        "kind": "exited",
+        "atMs": 1002,
+        "code": 0
+      }
+    ],
+    "output": [
+      "heading",
+      "shutdown detail"
+    ]
+  }
+]

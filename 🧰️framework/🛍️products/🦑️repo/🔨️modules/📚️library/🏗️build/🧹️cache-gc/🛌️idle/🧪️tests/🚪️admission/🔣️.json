@@ -1,0 +1,226 @@
+[
+{
+"belowReserve": false,
+"due": false,
+"tooSoon": false,
+"hostFree": false,
+"compilersRunning": false
+},
+{
+"belowReserve": false,
+"due": false,
+"tooSoon": false,
+"hostFree": false,
+"compilersRunning": true
+},
+{
+"belowReserve": false,
+"due": false,
+"tooSoon": false,
+"hostFree": true,
+"compilersRunning": false
+},
+{
+"belowReserve": false,
+"due": false,
+"tooSoon": false,
+"hostFree": true,
+"compilersRunning": true
+},
+{
+"belowReserve": false,
+"due": false,
+"tooSoon": true,
+"hostFree": false,
+"compilersRunning": false
+},
+{
+"belowReserve": false,
+"due": false,
+"tooSoon": true,
+"hostFree": false,
+"compilersRunning": true
+},
+{
+"belowReserve": false,
+"due": false,
+"tooSoon": true,
+"hostFree": true,
+"compilersRunning": false
+},
+{
+"belowReserve": false,
+"due": false,
+"tooSoon": true,
+"hostFree": true,
+"compilersRunning": true
+},
+{
+"belowReserve": false,
+"due": true,
+"tooSoon": false,
+"hostFree": false,
+"compilersRunning": false
+},
+{
+"belowReserve": false,
+"due": true,
+"tooSoon": false,
+"hostFree": false,
+"compilersRunning": true
+},
+{
+"belowReserve": false,
+"due": true,
+"tooSoon": false,
+"hostFree": true,
+"compilersRunning": false
+},
+{
+"belowReserve": false,
+"due": true,
+"tooSoon": false,
+"hostFree": true,
+"compilersRunning": true
+},
+{
+"belowReserve": false,
+"due": true,
+"tooSoon": true,
+"hostFree": false,
+"compilersRunning": false
+},
+{
+"belowReserve": false,
+"due": true,
+"tooSoon": true,
+"hostFree": false,
+"compilersRunning": true
+},
+{
+"belowReserve": false,
+"due": true,
+"tooSoon": true,
+"hostFree": true,
+"compilersRunning": false
+},
+{
+"belowReserve": false,
+"due": true,
+"tooSoon": true,
+"hostFree": true,
+"compilersRunning": true
+},
+{
+"belowReserve": true,
+"due": false,
+"tooSoon": false,
+"hostFree": false,
+"compilersRunning": false
+},
+{
+"belowReserve": true,
+"due": false,
+"tooSoon": false,
+"hostFree": false,
+"compilersRunning": true
+},
+{
+"belowReserve": true,
+"due": false,
+"tooSoon": false,
+"hostFree": true,
+"compilersRunning": false
+},
+{
+"belowReserve": true,
+"due": false,
+"tooSoon": false,
+"hostFree": true,
+"compilersRunning": true
+},
+{
+"belowReserve": true,
+"due": false,
+"tooSoon": true,
+"hostFree": false,
+"compilersRunning": false
+},
+{
+"belowReserve": true,
+"due": false,
+"tooSoon": true,
+"hostFree": false,
+"compilersRunning": true
+},
+{
+"belowReserve": true,
+"due": false,
+"tooSoon": true,
+"hostFree": true,
+"compilersRunning": false
+},
+{
+"belowReserve": true,
+"due": false,
+"tooSoon": true,
+"hostFree": true,
+"compilersRunning": true
+},
+{
+"belowReserve": true,
+"due": true,
+"tooSoon": false,
+"hostFree": false,
+"compilersRunning": false
+},
+{
+"belowReserve": true,
+"due": true,
+"tooSoon": false,
+"hostFree": false,
+"compilersRunning": true
+},
+{
+"belowReserve": true,
+"due": true,
+"tooSoon": false,
+"hostFree": true,
+"compilersRunning": false
+},
+{
+"belowReserve": true,
+"due": true,
+"tooSoon": false,
+"hostFree": true,
+"compilersRunning": true
+},
+{
+"belowReserve": true,
+"due": true,
+"tooSoon": true,
+"hostFree": false,
+"compilersRunning": false
+},
+{
+"belowReserve": true,
+"due": true,
+"tooSoon": true,
+"hostFree": false,
+"compilersRunning": true
+},
+{
+"belowReserve": true,
+"due": true,
+"tooSoon": true,
+"hostFree": true,
+"compilersRunning": false
+},
+{
+"belowReserve": true,
+"due": true,
+"tooSoon": true,
+"hostFree": true,
+"compilersRunning": true
+}
+]

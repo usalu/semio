@@ -1,0 +1,21 @@
+{
+  "actions": [
+    "norm.handle.tab.forward", "norm.handle.tab.backward",
+    "norm.handle.cycle-grip.forward", "norm.handle.cycle-grip.backward",
+    "norm.handle.enter.normal", "norm.handle.escape.normal",
+    "norm.handle.arrow-left.fine", "norm.handle.arrow-left.normal", "norm.handle.arrow-left.large",
+    "norm.handle.arrow-right.fine", "norm.handle.arrow-right.normal", "norm.handle.arrow-right.large",
+    "norm.handle.arrow-up.fine", "norm.handle.arrow-up.normal", "norm.handle.arrow-up.large",
+    "norm.handle.arrow-down.fine", "norm.handle.arrow-down.normal", "norm.handle.arrow-down.large"
+  ],
+  "semanticControl": "viewportSetCamera",
+  "audience": "input",
+  "inPalette": false,
+  "descriptors": [
+    {"pluginId":"norm","path":"🌎️hub/🧩️compositions/📕️norm/🧩️component/🔣️.json","windows":8},
+    {"pluginId":"norm-energy","path":"🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📒️energy/🧩️component/🔣️.json","windows":2},
+    {"pluginId":"norm-eurocode-materials","path":"🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🧩️component/🔣️.json","windows":6},
+    {"pluginId":"norm-eurocode-structural","path":"🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📓️eurocode-structural/🧩️component/🔣️.json","windows":6},
+    {"pluginId":"norm-eurocode","path":"🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🧩️component/🔣️.json","windows":8}
+  ]
+}

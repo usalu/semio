@@ -1,0 +1,5 @@
+# Held WFC Component Parallel Build Audit
+
+No supported standalone component command was found that issues the live prepared-cut authority for digest `6ae1d6746f4b851b032860e8a883167a87f9ff472a86867ae5ce5b83d447c12b` and publishes its cut-qualified completion. `repo components iterate wfc --source-snapshot <path>` is a prototype browser component build but passes `snapshotSources` alone, not the `PreparedComponentCutV1` held proof. It can only be treated as potential cache warming, not proof of reusable held-cut receipts.
+
+The prepared playground owns its source overlay, prepares and seals the component cut, then calls `buildComponentClosureV1` with that proof. Completion publication requires the prepared cut and binds source digest, model generation, emitter and browser receipt. The proof is scoped to the issued parent and control, so it is not transferable as a CLI option. The retained serve-existing path instead requires already verified completion. Launching another compiler under the current capacity grant risks contention and duplicate work. No commands were launched or source files changed in this audit.

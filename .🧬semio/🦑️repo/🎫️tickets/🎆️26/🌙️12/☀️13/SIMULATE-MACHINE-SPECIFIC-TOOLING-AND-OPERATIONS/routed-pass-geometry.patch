@@ -1,0 +1,33 @@
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+@@ -187,2 +187,27 @@
+-fn tool_solid_for_measure(kernel: &mut Brep, measure: &ProcessMeasure) -> Result<GeometryHandle, BrepError> {
+-    match measure {
++/// 🛤️ Sweeps a vertical, flat-ended cutter along a planar polyline at the stock top.
++fn routed_pass_tool(kernel: &mut Brep, diameter: f64, depth: f64, path: &[[f64; 2]], pose: &Pose) -> Result<GeometryHandle, BrepError> {
++    if !diameter.is_finite() || diameter <= 0.0 || !depth.is_finite() || depth <= 0.0 || path.len() != 2
++        || !pose.position.iter().all(|v| v.is_finite()) || !pose.angle.is_finite() || pose.angle != 0.0
++        || !path.iter().flatten().all(|v| v.is_finite()) {
++        return Err(BrepError::InvalidInput("invalid routed pass".into()));
++    }
++    let radius = diameter / 2.0;
++    let z = pose.position[2] - depth / 2.0;
++    let cylinder = |kernel: &mut Brep, point: [f64; 2]| solid_for_spec(kernel, &WorkingSolid::Cylinder { radius, height: depth }, &Pose { position: [pose.position[0] + point[0], pose.position[1] + point[1], z], ..Pose::default() });
++    let mut result = cylinder(kernel, path[0])?;
++    for segment in path.windows(2) {
++        let dx = segment[1][0] - segment[0][0];
++        let dy = segment[1][1] - segment[0][1];
++        let length = dx.hypot(dy);
++        if !length.is_finite() || length <= 0.0 { return Err(BrepError::InvalidInput("invalid routed segment".into())); }
++        let body = solid_for_spec(kernel, &WorkingSolid::Box { width: length, depth: diameter, height: depth }, &Pose { position: [pose.position[0] + (segment[0][0] + segment[1][0]) / 2.0, pose.position[1] + (segment[0][1] + segment[1][1]) / 2.0, z], axis: [0.0, 0.0, 1.0], angle: dy.atan2(dx) })?;
++        result = kernel.fuse(&result, &body)?;
++        let end = cylinder(kernel, segment[1])?;
++        result = kernel.fuse(&result, &end)?;
++    }
++    Ok(result)
++}
++
++fn tool_solid_for_measure(kernel: &mut Brep, measure: &ProcessMeasure) -> Result<GeometryHandle, BrepError> {
++    match measure {
++        ProcessMeasure::RoutedPass { diameter, depth, path, pose } => routed_pass_tool(kernel, *diameter, *depth, path, pose),

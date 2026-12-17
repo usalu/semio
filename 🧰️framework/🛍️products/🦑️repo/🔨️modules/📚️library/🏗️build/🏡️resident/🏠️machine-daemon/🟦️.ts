@@ -5,6 +5,7 @@ import{join}from"node:path";
 import policyData from"./🔣️.json"with{type:"json"};
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 import{validateJsonSchemaSubset}from"../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import{DRAIN_POLICY_V1,drainVerdictV1}from"../🛡️drain/🟦️.ts";
 import{noticeLanguagesV1}from"../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 
 /** 🏠️ The core of the one repo daemon of a machine: its identity (the sealed tool snapshot and the user, never a checkout or a code edit), the memory plan that keeps all clients and worktrees inside one budget, the table that attributes every request to an agent and cancels it with its connection, and the hand-over between two snapshots. The wire (frames, capabilities, cancel, progress) stays the one of `🏡️resident/📨️protocol`.
@@ -18,7 +19,7 @@ export type DaemonMemoryInputV1=Readonly<{clients:number;worktrees:readonly Daem
 export type DaemonEvictionV1=Readonly<{worktree:string;reason:"idle"|"pressure"}>;
 export type DaemonReadVerdictV1=Readonly<{id:string;verdict:"admit"|"defer"|"refuse"}>;
 export type DaemonMemoryPlanV1=Readonly<{baseBytes:number;clientBytes:number;warmBytes:number;readBytes:number;usedBytes:number;budgetBytes:number;fits:boolean;evict:readonly DaemonEvictionV1[];reads:readonly DaemonReadVerdictV1[]}>;
-export type DaemonProcessV1=Readonly<{snapshot:string;inFlight:number;idleMilliseconds:number}>;
+export type DaemonProcessV1=Readonly<{snapshot:string;inFlight:number;clients:number;idleMilliseconds:number}>;
 export type DaemonHandoverRowV1=Readonly<{snapshot:string;action:"retain"|"drain"|"stop"}>;
 export type DaemonHandoverPlanV1=Readonly<{start:boolean;rows:readonly DaemonHandoverRowV1[]}>;
 
@@ -75,10 +76,10 @@ export function planDaemonMemoryV1(input:DaemonMemoryInputV1,policy:DaemonPolicy
  return{baseBytes:base,clientBytes,warmBytes:warm(),readBytes,usedBytes:used,budgetBytes:total,fits:used<=total&&kept.length<=budget.maximumWorktrees,evict,reads};
 }
 
-/** 🤝️ What to do with the daemons of a machine when the promoted snapshot is `wanted`: keep the one that runs it, start one when none does, let the others finish their requests (drain) and stop them once idle. */
+/** 🤝️ What to do with the daemons of a machine when the promoted snapshot is `wanted`: keep the one that runs it, start one when none does, let the others keep their clients and requests (drain) and stop them only once they have neither. */
 export function planDaemonHandoverV1(wanted:string,daemons:readonly DaemonProcessV1[]):DaemonHandoverPlanV1{
- const rows=[...daemons].sort((left,right)=>left.snapshot<right.snapshot?-1:left.snapshot>right.snapshot?1:0).map(row=>({snapshot:row.snapshot,action:row.snapshot===wanted?"retain" as const:row.inFlight>0?"drain" as const:"stop" as const}));
- return{start:!daemons.some(row=>row.snapshot===wanted),rows};
+ const verdicts=drainVerdictV1({wanted,stallMs:DRAIN_POLICY_V1.stuckAfterMilliseconds,services:daemons.map(row=>({generation:row.snapshot,clients:row.clients,inFlight:row.inFlight,stalledMs:0}))});
+ return{start:!daemons.some(row=>row.snapshot===wanted),rows:verdicts.map(row=>({snapshot:row.generation,action:row.action}))};
 }
 
 /** 🛑 A request the daemon refuses, with both languages. */

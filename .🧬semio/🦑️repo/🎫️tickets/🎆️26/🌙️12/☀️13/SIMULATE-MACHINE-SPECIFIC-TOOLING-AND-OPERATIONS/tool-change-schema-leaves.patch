@@ -1,0 +1,142 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql	
+@@ -52,7 +52,7 @@
+   message: Process3dCatalogText!
+ }
+ 
+-union Process3dMeasureRecipe = Process3dMeasureRecipeDiscCut | Process3dMeasureRecipeBladeCut | Process3dMeasureRecipePocketCut | Process3dMeasureRecipeCountersinkCut | Process3dMeasureRecipeSlotCut | Process3dMeasureRecipeSphereCut | Process3dMeasureRecipeBoreDrill | Process3dMeasureRecipeCylinderAttach | Process3dMeasureRecipeBoxAttach | Process3dMeasureRecipeSphereAttach | Process3dMeasureRecipeWetCure | Process3dMeasureRecipeRoutedPass
++union Process3dMeasureRecipe = Process3dMeasureRecipeDiscCut | Process3dMeasureRecipeBladeCut | Process3dMeasureRecipePocketCut | Process3dMeasureRecipeCountersinkCut | Process3dMeasureRecipeSlotCut | Process3dMeasureRecipeSphereCut | Process3dMeasureRecipeBoreDrill | Process3dMeasureRecipeCylinderAttach | Process3dMeasureRecipeBoxAttach | Process3dMeasureRecipeSphereAttach | Process3dMeasureRecipeWetCure | Process3dMeasureRecipeRoutedPass | Process3dMeasureRecipeToolChange
+ union Process3dDiscOrientation = Process3dDiscAxial | Process3dDiscEdgeOn | Process3dDiscBevel | Process3dDiscMiter
+ type Process3dDiscAxial { kind: String! }
+ type Process3dDiscEdgeOn { kind: String! }
+@@ -70,6 +70,7 @@
+ type Process3dMeasureRecipeSphereAttach { recipe: String! radius: String! }
+ type Process3dMeasureRecipeWetCure { recipe: String! duration: String! width: String! depth: String! }
+ type Process3dMeasureRecipeRoutedPass { recipe: String! diameter: String! depth: String! }
++type Process3dMeasureRecipeToolChange { recipe: String! toolIndex: String! probeRadius: String! flangeOffset: String! changeTime: String! reach: String! }
+ 
+ type Process3dCapabilityParameter {
+   id: String!
+@@ -134,13 +135,14 @@
+   capabilityId: String!
+ }
+ 
+-union Process3dMeasure = Process3dMeasureCut | Process3dMeasureDrill | Process3dMeasureAttach | Process3dMeasureWetCure | Process3dMeasureRoutedPass
++union Process3dMeasure = Process3dMeasureCut | Process3dMeasureDrill | Process3dMeasureAttach | Process3dMeasureWetCure | Process3dMeasureRoutedPass | Process3dMeasureToolChange
+ type Process3dMeasureCut { measure: String! tool: Process3dWorkingSolid! pose: Process3dPose! }
+ type Process3dMeasureDrill { measure: String! radius: Binary64Word! depth: Binary64Word! pose: Process3dPose! }
+ type Process3dMeasureAttach { measure: String! component: Process3dWorkingSolid! pose: Process3dPose! }
+ type Process3dMeasureWetCure { measure: String! durationSeconds: Binary64Word! blanketWidth: Binary64Word! blanketDepth: Binary64Word! pose: Process3dPose! }
+ type Process3dRoutePoint { x: Binary64Word! y: Binary64Word! }
+ type Process3dMeasureRoutedPass { measure: String! diameter: Binary64Word! depth: Binary64Word! path: [Process3dRoutePoint!]! pose: Process3dPose! }
++type Process3dMeasureToolChange { measure: String! toolIndex: Binary64Word! probeRadius: Binary64Word! flangeOffset: Binary64Word! changeSeconds: Binary64Word! reach: Binary64Word! pose: Process3dPose! }
+ 
+ type Process3dStep {
+   id: String!
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto	
+@@ -108,6 +108,7 @@
+     Process3dMeasureRecipeWetCure wet_cure = 10;
+     Process3dMeasureRecipeCountersinkCut countersink_cut = 12;
+     Process3dMeasureRecipeRoutedPass routed_pass = 11;
++    Process3dMeasureRecipeToolChange tool_change = 13;
+   }
+ }
+ message Process3dDiscOrientation { oneof kind { bool axial = 1; bool edge_on = 2; string bevel = 3; string miter = 4; } }
+@@ -123,6 +124,7 @@
+ message Process3dMeasureRecipeSphereAttach { string radius = 1; }
+ message Process3dMeasureRecipeWetCure { string duration = 1; string width = 2; string depth = 3; }
+ message Process3dMeasureRecipeRoutedPass { string diameter = 1; string depth = 2; }
++message Process3dMeasureRecipeToolChange { string tool_index = 1; string probe_radius = 2; string flange_offset = 3; string change_time = 4; string reach = 5; }
+ 
+ message Process3dCapabilityParameter {
+   string id = 1;
+@@ -207,6 +209,7 @@
+     Process3dMeasureAttach attach = 3;
+     Process3dMeasureWetCure wet_cure = 4;
+     Process3dMeasureRoutedPass routed_pass = 5;
++    Process3dMeasureToolChange tool_change = 7;
+   }
+ }
+ message Process3dMeasureCut { Process3dWorkingSolid tool = 1; Process3dPose pose = 2; }
+@@ -215,6 +218,7 @@
+ message Process3dMeasureWetCure { double duration_seconds = 1; double blanket_width = 2; double blanket_depth = 3; Process3dPose pose = 4; }
+ message Process3dRoutePoint { double x = 1; double y = 2; }
+ message Process3dMeasureRoutedPass { double diameter = 1; double depth = 2; repeated Process3dRoutePoint path = 3; Process3dPose pose = 4; }
++message Process3dMeasureToolChange { double tool_index = 1; double probe_radius = 2; double flange_offset = 3; double change_seconds = 4; double reach = 5; Process3dPose pose = 6; }
+ 
+ message Process3dStep {
+   string id = 1;
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql	
+@@ -52,7 +52,7 @@
+   message: Process3dCatalogText!
+ }
+ 
+-union Process3dMeasureRecipe = Process3dMeasureRecipeDiscCut | Process3dMeasureRecipeBladeCut | Process3dMeasureRecipePocketCut | Process3dMeasureRecipeCountersinkCut | Process3dMeasureRecipeSlotCut | Process3dMeasureRecipeSphereCut | Process3dMeasureRecipeBoreDrill | Process3dMeasureRecipeCylinderAttach | Process3dMeasureRecipeBoxAttach | Process3dMeasureRecipeSphereAttach | Process3dMeasureRecipeWetCure | Process3dMeasureRecipeRoutedPass
++union Process3dMeasureRecipe = Process3dMeasureRecipeDiscCut | Process3dMeasureRecipeBladeCut | Process3dMeasureRecipePocketCut | Process3dMeasureRecipeCountersinkCut | Process3dMeasureRecipeSlotCut | Process3dMeasureRecipeSphereCut | Process3dMeasureRecipeBoreDrill | Process3dMeasureRecipeCylinderAttach | Process3dMeasureRecipeBoxAttach | Process3dMeasureRecipeSphereAttach | Process3dMeasureRecipeWetCure | Process3dMeasureRecipeRoutedPass | Process3dMeasureRecipeToolChange
+ union Process3dDiscOrientation = Process3dDiscAxial | Process3dDiscEdgeOn | Process3dDiscBevel | Process3dDiscMiter
+ type Process3dDiscAxial { kind: String! }
+ type Process3dDiscEdgeOn { kind: String! }
+@@ -70,6 +70,7 @@
+ type Process3dMeasureRecipeSphereAttach { recipe: String! radius: String! }
+ type Process3dMeasureRecipeWetCure { recipe: String! duration: String! width: String! depth: String! }
+ type Process3dMeasureRecipeRoutedPass { recipe: String! diameter: String! depth: String! }
++type Process3dMeasureRecipeToolChange { recipe: String! toolIndex: String! probeRadius: String! flangeOffset: String! changeTime: String! reach: String! }
+ 
+ type Process3dCapabilityParameter {
+   id: String!
+@@ -134,13 +135,14 @@
+   capabilityId: String!
+ }
+ 
+-union Process3dMeasure = Process3dMeasureCut | Process3dMeasureDrill | Process3dMeasureAttach | Process3dMeasureWetCure | Process3dMeasureRoutedPass
++union Process3dMeasure = Process3dMeasureCut | Process3dMeasureDrill | Process3dMeasureAttach | Process3dMeasureWetCure | Process3dMeasureRoutedPass | Process3dMeasureToolChange
+ type Process3dMeasureCut { measure: String! tool: Process3dWorkingSolid! pose: Process3dPose! }
+ type Process3dMeasureDrill { measure: String! radius: Binary64Word! depth: Binary64Word! pose: Process3dPose! }
+ type Process3dMeasureAttach { measure: String! component: Process3dWorkingSolid! pose: Process3dPose! }
+ type Process3dMeasureWetCure { measure: String! durationSeconds: Binary64Word! blanketWidth: Binary64Word! blanketDepth: Binary64Word! pose: Process3dPose! }
+ type Process3dRoutePoint { x: Binary64Word! y: Binary64Word! }
+ type Process3dMeasureRoutedPass { measure: String! diameter: Binary64Word! depth: Binary64Word! path: [Process3dRoutePoint!]! pose: Process3dPose! }
++type Process3dMeasureToolChange { measure: String! toolIndex: Binary64Word! probeRadius: Binary64Word! flangeOffset: Binary64Word! changeSeconds: Binary64Word! reach: Binary64Word! pose: Process3dPose! }
+ 
+ type Process3dStep {
+   id: String!
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto	
+@@ -108,6 +108,7 @@
+     Process3dMeasureRecipeWetCure wet_cure = 10;
+     Process3dMeasureRecipeCountersinkCut countersink_cut = 12;
+     Process3dMeasureRecipeRoutedPass routed_pass = 11;
++    Process3dMeasureRecipeToolChange tool_change = 13;
+   }
+ }
+ message Process3dDiscOrientation { oneof kind { bool axial = 1; bool edge_on = 2; string bevel = 3; string miter = 4; } }
+@@ -123,6 +124,7 @@
+ message Process3dMeasureRecipeSphereAttach { string radius = 1; }
+ message Process3dMeasureRecipeWetCure { string duration = 1; string width = 2; string depth = 3; }
+ message Process3dMeasureRecipeRoutedPass { string diameter = 1; string depth = 2; }
++message Process3dMeasureRecipeToolChange { string tool_index = 1; string probe_radius = 2; string flange_offset = 3; string change_time = 4; string reach = 5; }
+ 
+ message Process3dCapabilityParameter {
+   string id = 1;
+@@ -207,6 +209,7 @@
+     Process3dMeasureAttach attach = 3;
+     Process3dMeasureWetCure wet_cure = 4;
+     Process3dMeasureRoutedPass routed_pass = 5;
++    Process3dMeasureToolChange tool_change = 7;
+   }
+ }
+ message Process3dMeasureCut { Process3dWorkingSolid tool = 1; Process3dPose pose = 2; }
+@@ -215,6 +218,7 @@
+ message Process3dMeasureWetCure { double duration_seconds = 1; double blanket_width = 2; double blanket_depth = 3; Process3dPose pose = 4; }
+ message Process3dRoutePoint { double x = 1; double y = 2; }
+ message Process3dMeasureRoutedPass { double diameter = 1; double depth = 2; repeated Process3dRoutePoint path = 3; Process3dPose pose = 4; }
++message Process3dMeasureToolChange { double tool_index = 1; double probe_radius = 2; double flange_offset = 3; double change_seconds = 4; double reach = 5; Process3dPose pose = 6; }
+ 
+ message Process3dStep {
+   string id = 1;

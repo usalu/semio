@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "name": "accepted funded transfer", "sameWorker": true, "sameSource": true, "funded": true, "cancelled": false, "transfer": true, "acknowledge": true },
+    { "name": "short grant retains outcome", "sameWorker": true, "sameSource": true, "funded": false, "cancelled": false, "transfer": false, "acknowledge": false },
+    { "name": "foreign worker retains outcome", "sameWorker": false, "sameSource": true, "funded": true, "cancelled": false, "transfer": false, "acknowledge": false },
+    { "name": "foreign source retains outcome", "sameWorker": true, "sameSource": false, "funded": true, "cancelled": false, "transfer": false, "acknowledge": false },
+    { "name": "cancel does not transfer", "sameWorker": true, "sameSource": true, "funded": true, "cancelled": true, "transfer": false, "acknowledge": false }
+  ]
+}

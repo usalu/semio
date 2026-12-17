@@ -1,12 +1,13 @@
 //! 🎟️ Instance-scoped original requests issued by retained command workers.
 
 use std::{mem::size_of, task::Waker};
-use semio_framework::{Fault, FaultCode, FaultOrigin};
+use semio_framework::Fault;
 use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, RetirementDemand, ValueError};
 use semio_framework_value::retained_clone::{OriginalEffectReply, OriginalEffectReplyComplete, retained_clone_grant_admits};
-use semio_framework_value::retirement::{OriginalRetirementFailure, RetireOwned, RetirementCursor, RetirementStep};
+use semio_framework_value::OriginalRetirementFailure;
+use semio_framework_value::retirement::{RetireOwned, RetirementCursor, RetirementStep};
 
-use super::{Host, requests::{RetainedRegistryScope, SharedRequestReceiver}};
+use super::requests::{OriginalOpenIdentity, OriginalRequest, RetainedRegistryScope, SharedRequestReceiver};
 
 /// 🛂️ A retained worker can issue original requests while the actor still owns the same instance epoch.
 pub struct RetainedOriginalHost(RetainedRegistryScope);
@@ -16,24 +17,38 @@ impl RetainedOriginalHost {
 
     pub fn instance_id(&self) -> u32 { self.0.instance_id() }
 
-    fn host(&self) -> Result<Host, Fault> {
-        self.0.upgrade().map(Host::new).ok_or_else(|| Fault::new(FaultOrigin::Plugin, FaultCode::new("plugin.original.closed"), "original host instance closed or saturated"))
-    }
+    /// 🔗️ Shares the same revocable instance epoch without allocating a new request.
+    pub fn alias(&self) -> Self { Self(self.0.clone()) }
 
     pub fn original_open_retained(&self, document_id: String, link: String, expected_hash: [u8; 32], wake: Waker) -> Result<SharedRequestReceiver, Fault> {
-        self.host()?.original_open_retained(document_id, link, expected_hash, wake)
+        self.0.issue(OriginalRequest::Open { document_id, link, expected_hash }, wake)
     }
 
     pub fn original_poll_retained(&self, owner: u64, wake: Waker) -> Result<SharedRequestReceiver, Fault> {
-        self.host()?.original_poll_retained(owner, wake)
+        self.0.issue(OriginalRequest::Poll(owner), wake)
     }
 
     pub fn original_read_retained(&self, owner: u64, offset: u64, length: u32, wake: Waker) -> Result<SharedRequestReceiver, Fault> {
-        self.host()?.original_read_retained(owner, offset, length, wake)
+        self.0.issue(OriginalRequest::Read { owner, offset, length }, wake)
     }
 
     pub fn original_close_retained(&self, owner: u64, wake: Waker) -> Result<SharedRequestReceiver, Fault> {
-        self.host()?.original_close_retained(owner, wake)
+        self.0.issue(OriginalRequest::Close(owner), wake)
+    }
+
+    /// 🛑️ Reconciles the issued open request through the same instance and registry epoch.
+    pub fn original_abandon_retained(&self, open: &OriginalOpenIdentity, wake: Waker) -> Result<SharedRequestReceiver, Fault> {
+        self.0.issue(OriginalRequest::Abandon(*open), wake)
+    }
+
+    /// 📏️ Quotes the fixed metadata move for disconnecting an exact pending receiver.
+    pub fn cancel_original_receiver_demand() -> RetirementDemand {
+        RetainedRegistryScope::cancel_receiver_demand()
+    }
+
+    /// 🎯️ Disconnects only the pending receiver associated with the issuer and exact wake.
+    pub fn cancel_original_receiver(&self, receiver: &mut SharedRequestReceiver, wake: &Waker, effect: &mut RetainedAllocationEffect<'_>) -> Result<semio_framework_value::RetainedCloneStep, ValueError> {
+        self.0.cancel_receiver(receiver, wake, effect)
     }
 }
 

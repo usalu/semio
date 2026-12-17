@@ -1,0 +1,7 @@
+# Coordinator Root Lock Comparison
+
+The root lock in `draw-native-coordinator-journal-candidate.json` has SHA-256 `1b40406cefdd5f755ce023b9de9b5716c14a3a9d3c1fcad141ee0c4f501d939d` and does not fully incorporate coordinator `c881c7c4239469423ba9c9daadcdaee07948daff7ac27e24823957e5ab48872e`. Independent `@iarna/toml` package comparison of the verified earlier coordinator blob `b3bc6314…`, latest blob, held lock, staged lock and candidate found four changed peer package rows. The candidate matches three; `semio-plugin-tests-05-3@0.1.0` retains `semio-framework-value-testing-admission`, which latest peer removes. The earlier coordinator, held and staged versions retain it, and the staged row has no independent change, so the latest peer deletion is missing from this merge.
+
+The saved post-cut journal scan contains no later root `Cargo.lock` event. This comparison does not certify future coordinator events or a locked Cargo graph. No source or stage was modified.
+
+The held and live `🔌️plugin/🧷️companions/🫒️tests-05-3/📦️packages/🦀️rust/Cargo.toml` have SHA-256 `988c88c5cb0990dc8096f72e73f38e2fda8ea8911b0b56e2919673271e0e18f3` and both explicitly depend on `semio-framework-value-testing-admission`. Preserve that lock dependency for the held/local graph. The corresponding peer manifest and dependency closure were outside the scanned scope and remain unverified; compare them before deciding the coordinator lock deletion.

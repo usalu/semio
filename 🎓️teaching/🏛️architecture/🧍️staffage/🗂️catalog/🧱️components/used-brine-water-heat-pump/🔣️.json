@@ -4644,28 +4644,40 @@
     }
    },
    "500": {
-    "status": "unavailable",
+    "status": "authored",
     "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "At 1:500 the stored heat pump is 1.6 mm by 2.8 mm on paper, under the 3 mm a recognisable drawing needs, and its largest inner parts (compressor 240 mm, pumps 100 mm) are 0.48 and 0.2 mm, at or below the 0.2 mm office-laser minimum; draw it at 1:200 or larger.",
-     "de": "Bei 1:500 ist die gelagerte Wärmepumpe 1,6 mm mal 2,8 mm groß auf Papier, unter den 3 mm, die eine erkennbare Zeichnung braucht, und ihre größten inneren Teile (Verdichter 240 mm, Pumpen 100 mm) messen 0,48 und 0,2 mm, an oder unter dem Mindestmerkmal von 0,2 mm des Büro-Laserdrucks; bei 1:200 oder größer zeichnen."
+    "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+    "pens": {"body": 0.13, "detail": null, "texture": null, "glazing": null, "ground": 0.18},
+    "hatches": [],
+    "geometry": {
+     "elevation": [
+      {"id": "pallet", "bone": "pallet", "role": "body", "z": 5.3, "filled": true, "tone": 0.55, "region": "pallet", "material": "softwood", "kind": "rect", "x": -0.4, "y": 0.0, "w": 0.8, "h": 0.144},
+      {"id": "casing", "bone": "unit", "role": "body", "z": 5.3, "filled": true, "tone": 0.86, "regions": ["casing", "lining", "base-frame", "compressor", "evaporator", "condenser", "pumps", "controls"], "material": "casing-panel", "kind": "rect", "x": -0.35, "y": 0.0, "w": 0.7, "h": 1.15},
+      {"id": "hoses-heating", "bone": "unit", "role": "body", "z": 5.237, "filled": true, "tone": 0.5, "region": "heating-lines", "material": "stainless-hose", "kind": "rect", "x": -0.3, "y": 1.15, "w": 0.2, "h": 0.126}
+     ],
+     "front": [
+      {"id": "pallet", "bone": "pallet", "role": "body", "z": 5.4, "filled": true, "tone": 0.55, "region": "pallet", "material": "softwood", "kind": "rect", "x": -0.3, "y": 0.0, "w": 0.6, "h": 0.144},
+      {"id": "casing", "bone": "unit", "role": "body", "z": 5.35, "filled": true, "tone": 0.86, "regions": ["casing", "lining", "base-frame", "compressor", "evaporator", "condenser", "pumps", "controls"], "material": "casing-panel", "kind": "rect", "x": -0.3, "y": 0.144, "w": 0.6, "h": 1.15},
+      {"id": "hoses-heating", "bone": "unit", "role": "body", "z": 4.9, "filled": true, "tone": 0.5, "region": "heating-lines", "material": "stainless-hose", "kind": "rect", "x": -0.2365, "y": 1.294, "w": 0.075, "h": 0.126},
+      {"id": "hoses-brine", "bone": "unit", "role": "body", "z": 4.9, "filled": true, "tone": 0.2, "region": "brine-lines", "material": "armaflex", "kind": "rect", "x": 0.162, "y": 1.294, "w": 0.075, "h": 0.126}
+     ],
+     "plan": [
+      {"id": "pallet", "bone": "pallet", "role": "body", "z": 5.144, "filled": true, "tone": 0.55, "region": "pallet", "material": "softwood", "kind": "rect", "x": -0.4, "y": -0.3, "w": 0.8, "h": 0.6},
+      {"id": "casing", "bone": "unit", "role": "body", "z": 6.294, "filled": true, "tone": 0.86, "regions": ["casing", "lining", "base-frame", "compressor", "evaporator", "condenser", "pumps", "controls"], "material": "casing-panel", "kind": "rect", "x": -0.35, "y": -0.3, "w": 0.7, "h": 0.6},
+      {"id": "hoses-heating", "bone": "unit", "role": "body", "z": 6.42, "filled": true, "tone": 0.5, "region": "heating-lines", "material": "stainless-hose", "kind": "rect", "x": -0.3, "y": -0.2365, "w": 0.2, "h": 0.075},
+      {"id": "hoses-brine", "bone": "unit", "role": "body", "z": 6.42, "filled": true, "tone": 0.2, "region": "brine-lines", "material": "armaflex", "kind": "rect", "x": -0.3, "y": 0.162, "w": 0.2, "h": 0.075}
+     ]
     },
-    "limitingFeature": {
-     "en": "Circulators of 100 mm",
-     "de": "Umwälzpumpen von 100 mm"
-    },
-    "limitingSizeM": 0.1,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
-     },
-     {
-      "kind": "scale",
-      "denominator": 100
-     }
-    ]
+    "decisions": {
+     "silhouette": {"en": "The closed cabinet on its pallet with the two hose bundles standing out of the top (1.6 x 2.8 mm on paper).", "de": "Der geschlossene Schrank auf seiner Palette mit den zwei Schlauchbündeln oben heraus (1,6 x 2,8 mm auf Papier)."},
+     "retained": {"en": "Overall width, height and depth, the pallet wider than the cabinet, the hoses at the back of the top.", "de": "Gesamtbreite, -höhe und -tiefe, die Palette breiter als der Schrank, die Schläuche hinten auf dem Deckel."},
+     "merged": {"en": "Plinth, panels, lining, compressor, exchangers, pumps and controls are one cabinet that names all their regions; each hose pair is one bundle; the pallet is one slab.", "de": "Sockel, Bleche, Dämmung, Verdichter, Übertrager, Pumpen und Regler sind ein Schrank, der alle ihre Regionen nennt; jedes Schlauchpaar ist ein Bündel; die Palette ist eine Platte."},
+     "omitted": {"en": "The open front with its inner parts, the pallet blocks and the chocks.", "de": "Die offene Front mit ihren Innenteilen, die Palettenklötze und die Keile."},
+     "thinElements": {"en": "None; the 75 mm hose bundles are the thinnest parts.", "de": "Keine; die 75-mm-Schlauchbündel sind die dünnsten Teile."},
+     "hatching": {"en": "No hatch.", "de": "Keine Schraffur."},
+     "styles": {"en": "Outline 0.13 mm.", "de": "Kontur 0,13 mm."},
+     "overlays": {"en": "Cabinet, hose bundles and pallet are separate cells; the brine bundle is hidden behind the heating bundle in the elevation.", "de": "Schrank, Schlauchbündel und Palette sind getrennte Zellen; das Solebündel liegt in der Ansicht hinter dem Heizungsbündel."}
+    }
    }
   },
   "symbols": [],

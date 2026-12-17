@@ -1,0 +1,13 @@
+{
+  "baseline": {
+    "proofCheckpoint": 64,
+    "factoryCheckpoint": 16,
+    "equal": false
+  },
+  "candidate": {
+    "proofCheckpoint": 16,
+    "factoryCheckpoint": 16,
+    "equal": true
+  },
+  "progress": 16
+}

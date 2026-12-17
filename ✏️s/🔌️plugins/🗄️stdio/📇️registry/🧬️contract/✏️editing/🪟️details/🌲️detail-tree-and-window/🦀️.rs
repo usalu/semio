@@ -106,8 +106,8 @@ fn scalar_control(
     }
 }
 
-fn rename_control(id: &str, path: &str, key: &str, labels: Labels, controller_id: &str, publication_revision: Option<ui_contract::UiPublicationRevision>) -> UiAssemblyResult<BuiltNode> {
-    let draft_target = input_draft_target(controller_id, RENAME_SNAPSHOT_KEY_ACTION_ID, path);
+fn rename_control(id: &str, path: &str, draft_path: &str, key: &str, labels: Labels, controller_id: &str, publication_revision: Option<ui_contract::UiPublicationRevision>) -> UiAssemblyResult<BuiltNode> {
+    let draft_target = input_draft_target(controller_id, RENAME_SNAPSHOT_KEY_ACTION_ID, draft_path);
     if UiText::try_from_str(key).is_none() || draft_target.is_none() {
         return action_text_draft(&format!("{id}-key-draft"), key.into(), None, RENAME_SNAPSHOT_KEY_ACTION_ID, Some(path_args(path)?), labels, publication_revision);
     }
@@ -208,6 +208,7 @@ fn item_controls(
     id: &str,
     path: &str,
     key: Option<&str>,
+    rename_path: &str,
     array_index: Option<(usize, usize)>,
     value: Option<SnapshotDetailValue>,
     template: Option<DslValue>,
@@ -221,7 +222,7 @@ fn item_controls(
     let mut controls = Vec::new();
     if capabilities.rename {
         let key = key.ok_or_else(|| error("ui.snapshot-details.rename-without-key"))?;
-        controls.push(rename_control(id, path, key, labels, controller_id, publication_revision));
+        controls.push(rename_control(id, rename_path, path, key, labels, controller_id, publication_revision));
     }
     if let Some(value) = value {
         controls.push(if capabilities.edit {
@@ -271,7 +272,7 @@ fn charge_fixed_nodes(windows: &TreeWindows<'_>, row_id: &str, node: &BuiltNode)
     if windows.try_debit_row_chrome(row_id, records) { Ok(()) } else { Err(PluginAssemblyError::new("ui.fixed-capacity", "snapshot details row controls exceed the body node ledger")) }
 }
 
-fn detail_node<P: SnapshotDetailsProvider + ?Sized>(
+pub(super) fn detail_node<P: SnapshotDetailsProvider + ?Sized>(
     provider: &P,
     path: &[SnapshotDetailPathSegment],
     title: &str,
@@ -294,7 +295,9 @@ fn detail_node<P: SnapshotDetailsProvider + ?Sized>(
     let path_pointer = pointer(path);
     let is_collection = matches!(value, SnapshotDetailValue::Array | SnapshotDetailValue::Object);
     let scalar = (!is_collection).then(|| value.clone());
-    let capabilities = provider.item_capabilities(path);
+    let keyed_rename = provider.keyed_rename(path).filter(|(path, _)| path_is_bindable(path));
+    let mut capabilities = provider.item_capabilities(path);
+    capabilities.rename |= keyed_rename.is_some();
     let (template, enum_values, allows_untyped_creation) = if capabilities.edit {
         (provider.creation_template(path, false), provider.enum_values(path), provider.allows_untyped_creation(path))
     } else {
@@ -302,7 +305,7 @@ fn detail_node<P: SnapshotDetailsProvider + ?Sized>(
     };
     let immutable = !(capabilities.edit || capabilities.rename || capabilities.remove || capabilities.reorder);
     let controls = if path_is_bindable(&path_pointer) || immutable {
-        item_controls(&id, &path_pointer, key, array_index, scalar, template, &enum_values, allows_untyped_creation, capabilities, labels, controller_id, publication_revision)?
+        item_controls(&id, &path_pointer, keyed_rename.as_ref().map(|(_, key)| key.as_str()).or(key), keyed_rename.as_ref().map_or(path_pointer.as_str(), |(path, _)| path.as_str()), array_index, scalar, template, &enum_values, allows_untyped_creation, capabilities, labels, controller_id, publication_revision)?
     } else {
         text_draft(&format!("{id}-source-fallback"), provider.source().ok_or_else(|| error("ui.snapshot-details.unbindable-path-without-source"))?, None, labels, publication_revision)?
     };

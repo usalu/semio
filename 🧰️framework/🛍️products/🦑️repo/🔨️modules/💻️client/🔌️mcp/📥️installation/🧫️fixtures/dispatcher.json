@@ -1,0 +1,68 @@
+[
+  {
+    "name": "raw arguments and child exit",
+    "arguments": [
+      "--repo",
+      "folder with spaces",
+      "run",
+      "--",
+      "--help",
+      "=literal",
+      ""
+    ],
+    "profile": null,
+    "frontActive": false,
+    "frontExit": null,
+    "childExit": 17,
+    "expected": {
+      "route": "child",
+      "status": 17
+    }
+  },
+  {
+    "name": "MCP client profile stays with front",
+    "arguments": [
+      "--language=de",
+      "mcp",
+      "--repo",
+      "another checkout"
+    ],
+    "profile": "codex",
+    "frontActive": false,
+    "frontExit": 23,
+    "childExit": 0,
+    "expected": {
+      "route": "front",
+      "status": 23
+    }
+  },
+  {
+    "name": "active MCP marker stays with backend routing",
+    "arguments": [
+      "mcp",
+      "--front-health"
+    ],
+    "profile": "terminal",
+    "frontActive": true,
+    "frontExit": null,
+    "childExit": 29,
+    "expected": {
+      "route": "child",
+      "status": 29
+    }
+  },
+  {
+    "name": "launcher interruption reaches the caller",
+    "arguments": [
+      "--version"
+    ],
+    "profile": null,
+    "frontActive": false,
+    "frontExit": null,
+    "childExit": null,
+    "expected": {
+      "route": "child",
+      "error": "interrupted"
+    }
+  }
+]

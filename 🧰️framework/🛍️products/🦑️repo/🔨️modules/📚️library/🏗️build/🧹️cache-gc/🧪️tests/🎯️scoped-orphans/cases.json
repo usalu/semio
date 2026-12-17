@@ -1,0 +1,54 @@
+[
+  {
+    "id": "global",
+    "scoped": false,
+    "dry": false,
+    "sweeps": 2,
+    "args": [
+      "gc"
+    ]
+  },
+  {
+    "id": "scoped",
+    "scoped": true,
+    "dry": false,
+    "sweeps": 0,
+    "args": [
+      "gc",
+      "--area",
+      "retired"
+    ]
+  },
+  {
+    "id": "global-dry",
+    "scoped": false,
+    "dry": true,
+    "sweeps": 0,
+    "args": [
+      "gc",
+      "--dry-run"
+    ]
+  },
+  {
+    "id": "scoped-dry",
+    "scoped": true,
+    "dry": true,
+    "sweeps": 0,
+    "args": [
+      "gc",
+      "--area",
+      "retired",
+      "--dry-run"
+    ]
+  },
+  {
+    "id": "scoped-image",
+    "scoped": true,
+    "dry": false,
+    "sweeps": 0,
+    "args": [
+      "gc",
+      "--area=rust"
+    ]
+  }
+]

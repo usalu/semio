@@ -129,8 +129,8 @@ pub(super) fn observe(directory: &Path, filesystem_bytes: u64, maximum_physical_
         return Err(Invalid);
     }
     let fold = match anchor_value["caseFold"].as_str() {
-        Some("insensitive") if cfg!(windows) => ",\"caseFold\":\"insensitive\"",
-        Some(_) => return Err(DirectoryAttachmentError::Unsupported),
+        Some("insensitive") => r#","caseFold":"insensitive""#,
+        Some(_) => return Err(Invalid),
         None => "",
     };
     let canonical_anchor = format!("{{\"version\":1,\"kind\":\"{}\",\"filesystemBytes\":{filesystem_bytes},\"maximumPhysicalBytes\":{maximum_physical_bytes},\"underlying\":{}{fold}}}\n",

@@ -358,6 +358,23 @@
    }
   },
   {
+   "name": "cancellation leaves the inventory unknown without declaring a wedge",
+   "platform": "darwin",
+   "list": "answered",
+   "cancelled": true,
+   "attachedImages": 0,
+   "processes": [],
+   "expect": {
+    "facts": {
+     "probe": "failed",
+     "probeSeconds": 10,
+     "hungProcesses": 0,
+     "orphanImageHelpers": null
+    },
+    "finding": null
+   }
+  },
+  {
    "name": "linux is not applicable",
    "platform": "linux",
    "list": "timedOut",

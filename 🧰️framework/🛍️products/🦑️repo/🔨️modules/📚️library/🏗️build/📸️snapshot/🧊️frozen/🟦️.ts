@@ -1,13 +1,17 @@
 import {createHash} from "node:crypto";
-import {appendFileSync,closeSync,constants,copyFileSync,fstatSync,lstatSync,openSync,mkdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
-import {dirname,join} from "node:path";
+import {appendFileSync,closeSync,constants,copyFileSync,fstatSync,lstatSync,openSync,mkdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {dirname,join,resolve} from "node:path";
 import manifestPolicy from "../📜️manifest/🔣️.json" with {type:"json"};
 import policy from "../🔣️.json" with {type:"json"};
 import {snapshotInClosureV1} from "../⏩️advance/🟦️.ts";
 import {readUsedRecordV1,recordUsedV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📋️used-record/🟦️.ts";
-import {snapshotEnumerateV1,snapshotObservedFilesV1,snapshotLeasedDeltaV1,snapshotFingerprintV1,snapshotRequirePackedManifestV1,validateSnapshotDocumentV1,type SnapshotToolV1} from "../🟦️.ts";
+import {snapshotEnumerateV1,snapshotObservedFilesV1,snapshotLeasedDeltaV1,snapshotFingerprintV1,snapshotDigestV1,snapshotRequirePackedManifestV1,validateSnapshotDocumentV1,type SnapshotToolV1} from "../🟦️.ts";
 import {SNAPSHOT_OWN_BACKUP_SUFFIX_V1,type SnapshotPolicyV1} from "../🪨️lane-store/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+
+import {comparePhysicalSourceExtentV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import {snapshotRequireLeaseV1} from "../🔒️lease/🟦️.ts";
+import {snapshotPackedExtentV1} from "./🗺️extent/🟦️.ts";
 
 const rules=policy as SnapshotPolicyV1;
 const place=(root:string,path:string):string=>join(root,...path.split("/"));
@@ -97,6 +101,8 @@ function readCutV1(source:string|number):FrozenCutV1&{lockfiles:ReadonlyMap<stri
  return {prints:entries.column(0) as ReadonlyMap<string,string>,hashes,lockfiles};
 }
 
+type HeldLane=Readonly<{base:string;lane:string;release:()=>void}>;
+
 /** 📌️ Holds the admitted file independently of subsequent atomic replacement of its lane path. */
 export function snapshotHoldCutV1(path:string){
  const handle=openSync(path,"r");
@@ -109,6 +115,13 @@ export function snapshotHoldCutV1(path:string){
   try{return same(statSync(path,{bigint:true,throwIfNoEntry:false}));}catch{return false;}
  };
  const requireBound=()=>{if(!same(fstatSync(handle,{bigint:true})))throw refuseBuildV1("failed","snapshot.snapshot-manifest-changed");};
+ const requireHeld=(lease:HeldLane,signal:AbortSignal,limits:SnapshotPolicyV1)=>{
+  signal.throwIfAborted();requireOpen();requireBound();
+  if(resolve(path)!==resolve(lease.base,lease.lane+"."+limits.storage.manifestFile))throw refuseBuildV1("invalid","snapshot.actual-held-snapshot-lease-required");
+  snapshotRequireLeaseV1(lease.release,lease.base,lease.lane,limits.storage.lockSuffix);
+  const physical=lstatSync(path,{bigint:true,throwIfNoEntry:false});
+  if(!physical?.isFile()||physical.nlink!==1n||physical.ctimeNs!==pinned.ctimeNs||!same(physical))throw refuseBuildV1("failed","snapshot.snapshot-manifest-changed");
+ };
  return {
   read(){
    requireOpen();if(cached)return cached;
@@ -118,6 +131,30 @@ export function snapshotHoldCutV1(path:string){
    signal?.throwIfAborted();requireOpen();if(!current())return undefined;
    try{const result=await run(path);return current()?result:undefined;}
    catch(error){if(signal?.aborted||current())throw error;return undefined;}
+  },
+  async extent(lease:HeldLane,selection:unknown,signal:AbortSignal,limits:SnapshotPolicyV1=rules){
+   const check=()=>requireHeld(lease,signal,limits);
+   check();
+   const packed=snapshotRequirePackedManifestV1(handle),entries=await snapshotPackedExtentV1(packed.entries,selection,signal);
+   const binding=entries&&Object.freeze({lane:lease.lane,manifestDigest:packed.digest()});
+   check();
+   return binding&&Object.freeze({version:1 as const,binding,entries:entries!});
+  },
+  async physicalExtent(lease:HeldLane,selection:unknown,expectedDigest:string,signal:AbortSignal,limits:SnapshotPolicyV1=rules){
+   const check=()=>requireHeld(lease,signal,limits);
+   check();
+   if(!/^sha256:[a-f0-9]{64}$/u.test(expectedDigest))return;
+   const packed=snapshotRequirePackedManifestV1(handle),entries=await snapshotPackedExtentV1(packed.entries,selection,signal);
+   if(!entries){check();return;}
+   const hashes=packed.entries.column(1);
+   for(const hash of hashes.values())if(typeof hash!=="string"){check();return;}
+   const sourceDigest=snapshotDigestV1(hashes as ReadonlyMap<string,string>,packed.entries.column(0) as ReadonlyMap<string,string>);
+   if(sourceDigest!==expectedDigest){check();return;}
+   const root=resolve(lease.base,lease.lane),physical=join(realpathSync(lease.base),lease.lane);
+   if(!await comparePhysicalSourceExtentV1(root,physical,entries,signal,check)){check();return;}
+   const binding=Object.freeze({lane:lease.lane,manifestDigest:packed.digest()});
+   check();
+   return Object.freeze({version:1 as const,binding,entries,sourceDigest});
   },
   close(){if(!closed){closed=true;closeSync(handle);}}
  };

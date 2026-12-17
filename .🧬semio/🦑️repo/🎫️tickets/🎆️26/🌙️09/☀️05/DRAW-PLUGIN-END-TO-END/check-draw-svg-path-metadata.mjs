@@ -1,0 +1,7 @@
+import {dirname,join,resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+const ticket=dirname(fileURLToPath(import.meta.url)),lane=resolve(process.argv[2]??".cache/b/r/m/u/l/p2eb5c/debug/build"),out=join(ticket,"🗑️generated");
+const prep=Bun.spawn([process.execPath,join(ticket,"run-draw-svg-path-retirement.mjs"),lane],{stdout:"inherit",stderr:"inherit"});if(await prep.exited)process.exit(1);
+const dirs=new Set();for await(const file of new Bun.Glob("**/*.{rmeta,dylib}").scan(lane))dirs.add(dirname(join(lane,file)));
+const externs=[["semio_framework_value","semio-framework-value/8521061f396ea96a/out/libsemio_framework_value-8521061f396ea96a"],["semio_s_artifact_draw_drawing_model","semio-s-artifact-draw-drawing-model/0334b06959615d98/out/libsemio_s_artifact_draw_drawing_model-0334b06959615d98"],["semio_s_artifact_stdio_svg_snapshot","semio-s-artifact-stdio-svg-snapshot/aa08899ce8a51cd1/out/libsemio_s_artifact_stdio_svg_snapshot-aa08899ce8a51cd1"]];
+const rust=join(process.env.HOME,".rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustc"),args=["--edition=2021","--crate-name","draw_svg_path_real","--crate-type=lib","--emit=metadata","-Awarnings",join(out,"draw-svg-path-retirement-test.rs"),"-o",join(out,"libdraw_svg_path_real.rmeta"),...externs.flatMap(([n,p])=>["--extern",n+"="+join(lane,p+".rmeta")]),...[...dirs].flatMap(d=>["-L","dependency="+d])];const child=Bun.spawn([rust,...args],{stdout:"inherit",stderr:"inherit"});process.exit(await child.exited);

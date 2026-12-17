@@ -1,0 +1,16 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧾️typed-operations/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧾️typed-operations/🦀️.rs
+@@ -360,1 +360,9 @@
+ thread_local!{static SILENT_TYPED_OPERATION_UNITS:std::cell::Cell<u64>=const{std::cell::Cell::new(0)};}
++#[cfg(feature = "artifact-app-testing")]
++thread_local! { static TEST_CONTINUATION_ENTRIES: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; }
++#[cfg(feature = "artifact-app-testing")]
++#[doc(hidden)]
++pub fn reset_test_continuation_entries() { TEST_CONTINUATION_ENTRIES.with(|count| count.set(0)); }
++#[cfg(feature = "artifact-app-testing")]
++#[doc(hidden)]
++pub fn test_continuation_entries() -> u64 { TEST_CONTINUATION_ENTRIES.with(|count| count.get()) }
+@@ -390,1 +398,3 @@
++                #[cfg(feature = "artifact-app-testing")]
++                TEST_CONTINUATION_ENTRIES.with(|count| count.set(count.get() + 1));
+                 let output=advance_typed_operation_output(&mut active.app, instance, &mut pages, identity,cx)?;

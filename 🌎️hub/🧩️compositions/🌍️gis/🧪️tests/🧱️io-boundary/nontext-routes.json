@@ -1,0 +1,171 @@
+{
+  "rows": [
+    {
+      "family": "map",
+      "suffix": "SVG",
+      "kind": "s.stdio.svg",
+      "standard": "1.1",
+      "subset": "*",
+      "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+      "definition": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🪪️artifact-declaration/🦀️.rs",
+      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1"
+    },
+    {
+      "family": "map",
+      "suffix": "PNG",
+      "kind": "s.stdio.png",
+      "standard": "1.2",
+      "subset": "*",
+      "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+      "definition": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🪪️artifact-declaration/🦀️.rs",
+      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📷️png/🏅️standards/🔖️1.2"
+    },
+    {
+      "family": "map",
+      "suffix": "JSON",
+      "kind": "s.stdio.json",
+      "standard": "rfc8259",
+      "subset": "*",
+      "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+      "definition": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🪪️artifact-declaration/🦀️.rs",
+      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259"
+    },
+    {
+      "family": "map",
+      "suffix": "GEOJSON",
+      "kind": "s.stdio.json",
+      "standard": "rfc8259",
+      "subset": "geojson",
+      "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+      "definition": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🪪️artifact-declaration/🦀️.rs",
+      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259"
+    },
+    {
+      "family": "map",
+      "suffix": "DWG",
+      "kind": "s.stdio.dwg",
+      "standard": "ac1018",
+      "subset": "*",
+      "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+      "definition": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🪪️artifact-declaration/🦀️.rs",
+      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/4️⃣ac1018"
+    },
+    {
+      "family": "map",
+      "suffix": "DXF",
+      "kind": "s.stdio.dxf",
+      "standard": "r12",
+      "subset": "*",
+      "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+      "definition": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🪪️artifact-declaration/🦀️.rs",
+      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12"
+    },
+    {
+      "family": "map",
+      "suffix": "PDF",
+      "kind": "s.stdio.pdf",
+      "standard": "1.4",
+      "subset": "*",
+      "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🦀️.rs",
+      "definition": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🦀️.rs",
+      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/4️⃣1.4"
+    },
+    {
+      "family": "terrain",
+      "suffix": "LAS",
+      "kind": "s.stdio.las",
+      "standard": "1.0",
+      "subset": "*",
+      "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+      "definition": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🦀️.rs",
+      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/☁️las/🏅️standards/🔖️1.0"
+    },
+    {
+      "family": "terrain",
+      "suffix": "PLY",
+      "kind": "s.stdio.ply",
+      "standard": "1.0",
+      "subset": "*",
+      "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+      "definition": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🦀️.rs",
+      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧱️ply/🏅️standards/🔖️1.0"
+    },
+    {
+      "family": "terrain",
+      "suffix": "STL",
+      "kind": "s.stdio.stl",
+      "standard": "ascii",
+      "subset": "*",
+      "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+      "definition": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🦀️.rs",
+      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔺️stl/🏅️standards/🔖️ascii"
+    },
+    {
+      "family": "terrain",
+      "suffix": "GLTF",
+      "kind": "s.stdio.gltf",
+      "standard": "2.0",
+      "subset": "*",
+      "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+      "definition": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🦀️.rs",
+      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0"
+    },
+    {
+      "family": "terrain",
+      "suffix": "OBJ",
+      "kind": "s.stdio.obj",
+      "standard": "3.0",
+      "subset": "*",
+      "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+      "definition": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🦀️.rs",
+      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/🏅️standards/🔖️3.0"
+    }
+  ],
+  "imports": [
+    {
+      "family": "map",
+      "suffix": "DWG",
+      "kind": "s.stdio.dwg",
+      "standard": "ac1018",
+      "subset": "*",
+      "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/4️⃣ac1018"
+    },
+    {
+      "family": "map",
+      "suffix": "DXF",
+      "kind": "s.stdio.dxf",
+      "standard": "r12",
+      "subset": "*",
+      "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12"
+    },
+    {
+      "family": "map",
+      "suffix": "JSON",
+      "kind": "s.stdio.json",
+      "standard": "rfc8259",
+      "subset": "*",
+      "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259"
+    },
+    {
+      "family": "map",
+      "suffix": "GEOJSON",
+      "kind": "s.stdio.json",
+      "standard": "rfc8259",
+      "subset": "geojson",
+      "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259"
+    },
+    {
+      "family": "terrain",
+      "suffix": "JSON",
+      "kind": "s.stdio.json",
+      "standard": "rfc8259",
+      "subset": "*",
+      "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+      "stdio": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259"
+    }
+  ]
+}

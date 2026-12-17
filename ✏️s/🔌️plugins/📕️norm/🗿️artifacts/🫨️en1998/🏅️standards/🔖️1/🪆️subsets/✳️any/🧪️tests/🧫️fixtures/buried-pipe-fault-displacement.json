@@ -1,0 +1,19 @@
+[
+  {"name":"aligned","basis":"rigid","reference":"F-2 model","x":3,"y":4,"z":5,"heading":0,"inclination":0,"axial":3,"side":4,"normal":5,"status":"Info"},
+  {"name":"normal-heading","basis":"rigid","reference":"F-2 model","x":3,"y":4,"z":5,"heading":90,"inclination":0,"axial":4,"side":-3,"normal":5,"status":"Info"},
+  {"name":"vertical-pipe","basis":"rigid","reference":"F-2 model","x":3,"y":4,"z":5,"heading":0,"inclination":90,"axial":5,"side":4,"normal":-3,"status":"Info"},
+  {"name":"diagonal","basis":"rigid","reference":"F-2 model","x":1,"y":1,"z":2,"heading":45,"inclination":0,"axial":1.4142135623730951,"side":0,"normal":2,"status":"Info"},
+  {"name":"reverse-heading","basis":"rigid","reference":"F-2 model","x":3,"y":4,"z":5,"heading":180,"inclination":0,"axial":-3,"side":-4,"normal":5,"status":"Info"},
+  {"name":"uphill","basis":"rigid","reference":"F-2 model","x":2,"y":0,"z":0,"heading":0,"inclination":30,"axial":1.7320508075688772,"side":0,"normal":-1,"status":"Info"},
+  {"name":"downhill","basis":"rigid","reference":"F-2 model","x":2,"y":0,"z":0,"heading":0,"inclination":-30,"axial":1.7320508075688772,"side":0,"normal":1,"status":"Info"},
+  {"name":"descending-rotation","basis":"rigid","reference":"F-2 model","x":3,"y":4,"z":5,"heading":90,"inclination":-90,"axial":-5,"side":-3,"normal":4,"status":"Info"},
+  {"name":"complete-revolution","basis":"rigid","reference":"F-2 model","x":-2,"y":-3,"z":-4,"heading":360,"inclination":0,"axial":-2,"side":-3,"normal":-4,"status":"Info"},
+  {"name":"zero-motion","basis":"rigid","reference":"F-2 model","x":0,"y":0,"z":0,"heading":123,"inclination":62,"axial":0,"side":0,"normal":0,"status":"Info"},
+  {"name":"outside","basis":"outside","reference":"","x":null,"y":null,"z":null,"heading":null,"inclination":null,"axial":null,"side":null,"normal":null,"status":"NotApplicable"},
+  {"name":"unselected","basis":"unconfirmed","reference":"F-2 model","x":3,"y":4,"z":5,"heading":0,"inclination":0,"axial":null,"side":null,"normal":null,"status":"UnverifiedBasis"},
+  {"name":"missing-source","basis":"rigid","reference":" ","x":3,"y":4,"z":5,"heading":0,"inclination":0,"axial":null,"side":null,"normal":null,"status":"UnverifiedBasis"},
+  {"name":"missing-component","basis":"rigid","reference":"F-2 model","x":3,"y":null,"z":5,"heading":0,"inclination":0,"axial":null,"side":null,"normal":null,"status":"UnverifiedBasis"},
+  {"name":"missing-heading","basis":"rigid","reference":"F-2 model","x":3,"y":4,"z":5,"heading":null,"inclination":0,"axial":null,"side":null,"normal":null,"status":"UnverifiedBasis"},
+  {"name":"invalid-heading","basis":"rigid","reference":"F-2 model","x":3,"y":4,"z":5,"heading":361,"inclination":0,"axial":null,"side":null,"normal":null,"status":"UnverifiedBasis"},
+  {"name":"invalid-inclination","basis":"rigid","reference":"F-2 model","x":3,"y":4,"z":5,"heading":0,"inclination":-91,"axial":null,"side":null,"normal":null,"status":"UnverifiedBasis"}
+]

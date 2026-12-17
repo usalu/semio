@@ -1,0 +1,12 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🗃️state/📦️typed-download.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🗃️state/📦️typed-download.ts
+@@ -40,5 +40,9 @@
+     this.observed.delete(key);
+     return this.rows.delete(key);
+   }
++  retireOwner(child: Child, lifetime: Lifetime): boolean {
++    if ([...this.rows.values()].some(row => row.child !== child || row.lifetime !== lifetime)) return false;
++    this.rows.clear(); this.observed.clear(); return true;
++  }
+   get size(): number { return this.rows.size; }
+ }

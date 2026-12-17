@@ -1,0 +1,12 @@
+[
+ {"name":"funded guarded admission","source":"exact","receiving":"exact","policy":"guarded","owner":"live","operation":"absent","funded":true,"status":"capture","witness":true},
+ {"name":"unfunded retry","source":"exact","receiving":"exact","policy":"guarded","owner":"live","operation":"absent","funded":false,"status":"wait","witness":false},
+ {"name":"cancelled or yielded turn","source":"exact","receiving":"exact","policy":"guarded","owner":"live","operation":"absent","funded":false,"status":"wait","witness":false},
+ {"name":"missing intent owner","source":"exact","receiving":"exact","policy":"guarded","owner":"missing","operation":"absent","funded":true,"status":"capture-unavailable","witness":false},
+ {"name":"unguarded command","source":"exact","receiving":"exact","policy":"none","owner":"live","operation":"absent","funded":true,"status":"ordinary","witness":false},
+ {"name":"foreign caller","source":"foreign","receiving":"exact","policy":"guarded","owner":"live","operation":"absent","funded":true,"status":"reject","witness":false},
+ {"name":"foreign receiving channel","source":"exact","receiving":"foreign","policy":"guarded","owner":"live","operation":"absent","funded":true,"status":"reject","witness":false},
+ {"name":"rerun uses captured witness","source":"exact","receiving":"exact","policy":"guarded","owner":"live","operation":"captured","funded":true,"status":"resume","witness":true},
+ {"name":"rerun never adopts new selection","source":"exact","receiving":"exact","policy":"guarded","owner":"changed","operation":"captured","funded":true,"status":"resume","witness":true},
+ {"name":"rerun missing capture stays unavailable","source":"exact","receiving":"exact","policy":"guarded","owner":"live","operation":"unavailable","funded":true,"status":"resume-unavailable","witness":false}
+]

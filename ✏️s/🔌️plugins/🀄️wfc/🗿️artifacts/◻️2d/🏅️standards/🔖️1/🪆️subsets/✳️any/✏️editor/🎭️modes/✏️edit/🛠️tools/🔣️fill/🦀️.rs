@@ -216,7 +216,7 @@ impl FillRunReason {
 
 //#region 🧱️Payload
 /// 🧩 One collapse or discard the preview keeps on screen after the search moves on.
-#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned)]
 #[value(rename_all = "camelCase")]
 pub struct Wfc2dFillTraceEvent {
     pub slot_id: String,

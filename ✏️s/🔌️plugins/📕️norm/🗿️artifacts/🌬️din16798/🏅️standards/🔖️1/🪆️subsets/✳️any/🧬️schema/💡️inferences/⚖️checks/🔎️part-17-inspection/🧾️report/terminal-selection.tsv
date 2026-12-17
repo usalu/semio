@@ -1,0 +1,7 @@
+case	method	state	scope	guidance	reference	expected
+present	method1	present	north supply and west extract	select representative branches	survey	info
+no-guidance	method1	present	north supply		survey	unverified
+absent	method1	absent	no airflow measurements		survey	info
+unknown	method1	unknown				unverified
+unknown-method		present	north supply	branch selection	survey	unverified
+method2	method2	present	north supply	branch selection	survey	omitted

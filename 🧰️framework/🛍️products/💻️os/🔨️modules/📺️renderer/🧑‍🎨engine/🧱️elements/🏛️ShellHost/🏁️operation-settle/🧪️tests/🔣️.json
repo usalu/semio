@@ -1,0 +1,8 @@
+{
+  "instanceId": 17,
+  "operation": "42",
+  "revision": "3",
+  "waiterLimit": 32,
+  "ringLimit": 64,
+  "watchdogMs": 30000
+}

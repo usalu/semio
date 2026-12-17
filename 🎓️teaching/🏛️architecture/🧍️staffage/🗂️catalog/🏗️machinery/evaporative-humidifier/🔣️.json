@@ -2305,28 +2305,37 @@
         }
       },
       "500": {
-        "status": "unavailable",
-        "cause": "below-printable-feature",
+        "status": "authored",
         "denominator": 500,
-        "reason": {
-          "en": "At 1:500 the unit is only 1 mm wide on paper and its smallest parts, the 20 mm drops and the 3 mm trough wall, are far below every print profile.",
-          "de": "Bei 1:500 ist das Gerät auf Papier nur 1 mm breit, und seine kleinsten Teile, die 20 mm großen Tropfen und die 3 mm starke Rinnenwand, liegen weit unter jedem Druckprofil."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.15, "detail": null, "texture": null, "glazing": 0.13, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "casing", "bone": "casing", "role": "body", "filled": true, "tone": 0.9, "region": "casing", "material": "galvanised-steel", "z": 3, "kind": "rect", "x": 0.0, "y": 0.0, "w": 0.5, "h": 0.6, "penMm": 0.18},
+            {"id": "water", "bone": "water", "role": "body", "filled": true, "tone": 0.45, "region": "sump", "material": "water", "z": 3.2, "penMm": 0.18, "kind": "rect", "x": 0.02, "y": 0.01, "w": 0.44, "h": 0.04},
+            {"id": "tower", "bone": "pad", "role": "body", "filled": true, "tone": 0.65, "material": "cellulose", "z": 3.3, "regions": ["pad", "trough"], "kind": "poly", "closed": true, "points": [[-0.02, -0.01], [0.2, -0.01], [0.2, 0.4], [0.22, 0.4], [0.22, 0.46], [-0.02, 0.46]]}
+          ],
+          "front": [
+            {"id": "casing", "bone": "casing", "role": "body", "filled": true, "tone": 0.9, "region": "casing", "material": "galvanised-steel", "z": 3, "kind": "rect", "x": -0.2, "y": 0.0, "w": 0.4, "h": 0.6, "penMm": 0.18},
+            {"id": "water", "bone": "water", "role": "body", "filled": true, "tone": 0.45, "region": "sump", "material": "water", "z": 3.2, "penMm": 0.18, "kind": "rect", "x": -0.2, "y": 0.03, "w": 0.4, "h": 0.04},
+            {"id": "tower", "bone": "pad", "role": "body", "filled": true, "tone": 0.65, "material": "cellulose", "z": 3.3, "regions": ["pad", "trough"], "kind": "rect", "x": -0.2, "y": 0.07, "w": 0.4, "h": 0.47}
+          ],
+          "plan": [
+            {"id": "casing", "bone": "casing", "role": "body", "filled": true, "tone": 0.9, "region": "casing", "material": "galvanised-steel", "z": 3, "kind": "rect", "x": -0.25, "y": -0.2, "w": 0.5, "h": 0.4, "penMm": 0.18},
+            {"id": "tower", "bone": "pad", "role": "body", "filled": true, "tone": 0.65, "material": "cellulose", "z": 3.3, "regions": ["trough", "pad"], "kind": "rect", "x": -0.12, "y": -0.2, "w": 0.24, "h": 0.4}
+          ]
         },
-        "limitingFeature": {
-          "en": "The 20 mm drops and the 3 mm trough wall",
-          "de": "Die 20 mm großen Tropfen und die 3 mm starke Rinnenwand"
-        },
-        "limitingSizeM": 0.003,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
-          },
-          {
-            "kind": "scale",
-            "denominator": 100
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "A 1 mm by 1.2 mm humidifier in the same sections as the finer scales: the light casing box, the wet tower of pad and trough as one stepped mass and the water slab on the floor. Front: water and tower fill the casing width. Plan: the tower as a band across the casing.", "de": "Ein 1 mm mal 1,2 mm großer Befeuchter in denselben Schnitten wie die feineren Maßstäbe: der helle Gehäusekasten, der nasse Turm aus Matte und Rinne als eine gestufte Masse und die Wasserschicht am Boden. Vorderansicht: Wasser und Turm füllen die Gehäusebreite. Grundriss: der Turm als Band quer über das Gehäuse."},
+          "retained": {"en": "Casing, water slab and the wet tower.", "de": "Gehäuse, Wasserschicht und der nasse Turm."},
+          "merged": {"en": "Base, shell and both end frames are one casing box; pad and trough one tower.", "de": "Sockel, Mantel und beide Stirnrahmen sind ein Gehäusekasten; Matte und Rinne ein Turm."},
+          "omitted": {"en": "The bulkhead line, sheet thicknesses, the openings of the end frames, the drops and, in plan, the two water surfaces beside the tower.", "de": "Die Schottlinie, Blechdicken, die Öffnungen der Stirnrahmen, die Tropfen und im Grundriss die zwei Wasserflächen neben dem Turm."},
+          "thinElements": {"en": "The 40 mm water slab is 0.08 mm on paper and carries its own 0.18 mm pen so that it prints.", "de": "Die 40 mm dicke Wasserschicht misst auf Papier 0,08 mm und trägt einen eigenen 0,18-mm-Stift, damit sie druckt."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "The casing is nearly white, the tower a middle tone and the water the darkest; body pen 0.15 mm, no detail pen, ground 0.25 mm.", "de": "Das Gehäuse ist fast weiß, der Turm ein mittlerer Ton und das Wasser der dunkelste; Körperstift 0,15 mm, kein Detailstift, Boden 0,25 mm."},
+          "overlays": {"en": "Casing and sump keep their own masses; pad and trough share the tower.", "de": "Gehäuse und Sumpf behalten ihre eigenen Massen; Matte und Rinne teilen sich den Turm."}
+        }
       }
     },
     "symbols": [],
@@ -7484,24 +7493,49 @@
         "denominator": 500,
         "body": [
           {
-            "id": "base",
-            "kind": "box",
-            "bone": "casing",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.25,
-            "size": [
-              0.5,
-              0.03,
-              0.4
+           "id": "base",
+           "kind": "extrude",
+           "bone": "casing",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.25,
+           "plane": "xy",
+           "profile": [
+            [
+             0,
+             0
             ],
-            "transform": {
-              "translation": [
-                0.25,
-                0.015,
-                0
-              ]
-            }
+            [
+             0.5,
+             0
+            ],
+            [
+             0.5,
+             0.075
+            ],
+            [
+             0.46,
+             0.075
+            ],
+            [
+             0.46,
+             0.03
+            ],
+            [
+             0.04,
+             0.03
+            ],
+            [
+             0.04,
+             0.075
+            ],
+            [
+             0,
+             0.075
+            ]
+           ],
+           "from": -0.2,
+           "to": 0.2
           },
           {
             "id": "casing-shell",
@@ -7553,61 +7587,62 @@
             ]
           },
           {
-            "id": "end-frame-inlet",
-            "kind": "extrude",
-            "bone": "casing",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.3,
-            "profile": [
-              [
-                0.031,
-                -0.199
-              ],
-              [
-                0.599,
-                -0.199
-              ],
-              [
-                0.599,
-                0.199
-              ],
-              [
-                0.031,
-                0.199
-              ]
+           "id": "end-frame-inlet",
+           "kind": "extrude",
+           "bone": "casing",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.3,
+           "profile": [
+            [
+             0.031,
+             -0.199
             ],
-            "plane": "yz",
-            "from": 0,
-            "to": 0.03,
-            "holes": [
-              [
-                [
-                  0.09,
-                  -0.17
-                ],
-                [
-                  0.57,
-                  -0.17
-                ],
-                [
-                  0.57,
-                  0.17
-                ],
-                [
-                  0.09,
-                  0.17
-                ]
-              ]
+            [
+             0.599,
+             -0.199
             ],
-            "repeat": {
-              "count": 2,
-              "translation": [
-                0.47,
-                0,
-                0
-              ]
-            }
+            [
+             0.599,
+             0.199
+            ],
+            [
+             0.031,
+             0.199
+            ]
+           ],
+           "plane": "yz",
+           "from": 0,
+           "to": 0.001,
+           "holes": [
+            [
+             [
+              0.09,
+              -0.17
+             ],
+             [
+              0.57,
+              -0.17
+             ],
+             [
+              0.57,
+              0.17
+             ],
+             [
+              0.09,
+              0.17
+             ]
+            ]
+           ],
+           "repeat": {
+            "count": 2,
+            "translation": [
+             0.47,
+             0,
+             0
+            ]
+           },
+           "sheet": true
           },
           {
             "id": "water",
@@ -7650,24 +7685,24 @@
             }
           },
           {
-            "id": "trough-floor",
-            "bone": "trough",
-            "material": "pp-plastic",
-            "role": "body",
-            "tone": 0.4,
-            "kind": "box",
-            "size": [
-              0.24,
-              0.06,
-              0.398
-            ],
-            "transform": {
-              "translation": [
-                0.12,
-                0.03,
-                0
-              ]
-            }
+           "id": "trough-floor",
+           "bone": "trough",
+           "material": "pp-plastic",
+           "role": "body",
+           "tone": 0.4,
+           "kind": "box",
+           "size": [
+            0.24,
+            0.075,
+            0.398
+           ],
+           "transform": {
+            "translation": [
+             0.12,
+             0.03,
+             0
+            ]
+           }
           }
         ],
         "thermal": [
@@ -7801,36 +7836,37 @@
             "region": "trough"
           },
           {
-            "id": "th-outlet-air",
-            "kind": "revolve",
-            "bone": "casing",
-            "material": "cellulose",
-            "role": "body",
-            "tone": 0.9,
-            "profile": [
-              [
-                -0.01,
-                0.15
-              ],
-              [
-                0,
-                0.15
-              ]
+           "id": "th-outlet-air",
+           "kind": "revolve",
+           "bone": "casing",
+           "material": "cellulose",
+           "role": "body",
+           "tone": 0.9,
+           "profile": [
+            [
+             -0.01,
+             0.15
             ],
-            "axis": [
-              1,
-              0,
-              0
-            ],
-            "origin": [
-              0.5,
-              0.3,
-              0
-            ],
-            "tags": [
-              "outlet-air"
-            ],
-            "region": "pad"
+            [
+             0,
+             0.15
+            ]
+           ],
+           "axis": [
+            1,
+            0,
+            0
+           ],
+           "origin": [
+            0.5,
+            0.3,
+            0
+           ],
+           "tags": [
+            "outlet-air"
+           ],
+           "region": "pad",
+           "sheet": true
           }
         ],
         "structure": [
@@ -7841,64 +7877,66 @@
             "part": "member"
           },
           {
-            "id": "st-edge-low",
-            "kind": "box",
-            "bone": "casing",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.35,
-            "size": [
-              0.5,
-              0.045,
-              0.045
-            ],
-            "transform": {
-              "translation": [
-                0.25,
-                0.0525,
-                -0.1775
-              ]
-            },
-            "repeat": {
-              "count": 2,
-              "translation": [
-                0,
-                0,
-                0.35500000000000004
-              ]
-            },
-            "member": "casing",
-            "part": "member"
+           "id": "st-edge-low",
+           "kind": "box",
+           "bone": "casing",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.35,
+           "size": [
+            0.5,
+            0.045,
+            0.045
+           ],
+           "transform": {
+            "translation": [
+             0.25,
+             0.0525,
+             -0.1775
+            ]
+           },
+           "repeat": {
+            "count": 2,
+            "translation": [
+             0,
+             0,
+             0.35500000000000004
+            ]
+           },
+           "member": "casing",
+           "part": "member",
+           "slender": true
           },
           {
-            "id": "st-edge-high",
-            "kind": "box",
-            "bone": "casing",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.35,
-            "size": [
-              0.5,
-              0.045,
-              0.045
-            ],
-            "transform": {
-              "translation": [
-                0.25,
-                0.5775,
-                -0.1775
-              ]
-            },
-            "repeat": {
-              "count": 2,
-              "translation": [
-                0,
-                0,
-                0.35500000000000004
-              ]
-            },
-            "member": "casing",
-            "part": "member"
+           "id": "st-edge-high",
+           "kind": "box",
+           "bone": "casing",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.35,
+           "size": [
+            0.5,
+            0.045,
+            0.045
+           ],
+           "transform": {
+            "translation": [
+             0.25,
+             0.5775,
+             -0.1775
+            ]
+           },
+           "repeat": {
+            "count": 2,
+            "translation": [
+             0,
+             0,
+             0.35500000000000004
+            ]
+           },
+           "member": "casing",
+           "part": "member",
+           "slender": true
           },
           {
             "id": "st-end-frame-inlet",
@@ -7907,34 +7945,34 @@
             "part": "member"
           },
           {
-            "id": "st-cassette-post",
-            "kind": "box",
-            "bone": "pad",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.32,
-            "size": [
-              0.2,
-              0.4,
-              0.03
-            ],
-            "transform": {
-              "translation": [
-                0.1,
-                0.2,
-                -0.184
-              ]
-            },
-            "repeat": {
-              "count": 2,
-              "translation": [
-                0,
-                0,
-                0.368
-              ]
-            },
-            "member": "pad",
-            "part": "member"
+           "id": "st-cassette-post",
+           "kind": "box",
+           "bone": "pad",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.32,
+           "size": [
+            0.2,
+            0.4,
+            0.075
+           ],
+           "transform": {
+            "translation": [
+             0.1,
+             0.2,
+             -0.184
+            ]
+           },
+           "repeat": {
+            "count": 2,
+            "translation": [
+             0,
+             0,
+             0.368
+            ]
+           },
+           "member": "pad",
+           "part": "member"
           },
           {
             "id": "st-trough-floor",
@@ -7949,124 +7987,124 @@
             "of": "pad"
           },
           {
-            "id": "st-trough-seat",
-            "kind": "box",
-            "bone": "trough",
-            "material": "pp-plastic",
-            "role": "body",
-            "tone": 0.5,
-            "size": [
-              0.2,
-              0.03,
-              0.03
-            ],
-            "transform": {
-              "translation": [
-                0.12,
-                0.015,
-                -0.184
-              ]
-            },
-            "repeat": {
-              "count": 2,
-              "translation": [
-                0,
-                0,
-                0.368
-              ]
-            },
-            "member": "trough",
-            "part": "joint"
+           "id": "st-trough-seat",
+           "kind": "box",
+           "bone": "trough",
+           "material": "pp-plastic",
+           "role": "body",
+           "tone": 0.5,
+           "size": [
+            0.2,
+            0.075,
+            0.075
+           ],
+           "transform": {
+            "translation": [
+             0.12,
+             0.015,
+             -0.184
+            ]
+           },
+           "repeat": {
+            "count": 2,
+            "translation": [
+             0,
+             0,
+             0.368
+            ]
+           },
+           "member": "trough",
+           "part": "joint"
           },
           {
-            "id": "mass-water",
-            "bone": "water",
-            "material": "water",
-            "role": "body",
-            "tone": 0.45,
-            "member": "water",
-            "part": "mass",
-            "kind": "box",
-            "size": [
-              0.34,
-              0.032,
-              0.3
-            ],
-            "transform": {
-              "translation": [
-                0.22,
-                0.02,
-                0
-              ]
-            }
+           "id": "mass-water",
+           "bone": "water",
+           "material": "water",
+           "role": "body",
+           "tone": 0.45,
+           "member": "water",
+           "part": "mass",
+           "kind": "box",
+           "size": [
+            0.34,
+            0.04,
+            0.3
+           ],
+           "transform": {
+            "translation": [
+             0.22,
+             0.02,
+             0
+            ]
+           }
           },
           {
-            "id": "mass-casing",
-            "kind": "ellipsoid",
-            "bone": "casing",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.35,
-            "radii": [
-              0.03,
-              0.03,
-              0.03
-            ],
-            "transform": {
-              "translation": [
-                0.25,
-                0.26,
-                0
-              ]
-            },
-            "member": "casing",
-            "part": "mass"
+           "id": "mass-casing",
+           "kind": "ellipsoid",
+           "bone": "casing",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.35,
+           "radii": [
+            0.0375,
+            0.0375,
+            0.0375
+           ],
+           "transform": {
+            "translation": [
+             0.25,
+             0.26,
+             0
+            ]
+           },
+           "member": "casing",
+           "part": "mass"
           },
           {
-            "id": "runner-inlet-contact-pad",
-            "kind": "box",
-            "bone": "casing",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.4,
-            "size": [
-              0.04,
-              0.03,
-              0.4
-            ],
-            "transform": {
-              "translation": [
-                0.06,
-                0.015,
-                0
-              ]
-            },
-            "member": "casing",
-            "part": "support",
-            "anchor": "runner-inlet-contact"
+           "id": "runner-inlet-contact-pad",
+           "kind": "box",
+           "bone": "casing",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.4,
+           "size": [
+            0.075,
+            0.075,
+            0.4
+           ],
+           "transform": {
+            "translation": [
+             0.06,
+             0.0375,
+             0
+            ]
+           },
+           "member": "casing",
+           "part": "support",
+           "anchor": "runner-inlet-contact"
           },
           {
-            "id": "runner-outlet-contact-pad",
-            "kind": "box",
-            "bone": "casing",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.4,
-            "size": [
-              0.04,
-              0.03,
-              0.4
-            ],
-            "transform": {
-              "translation": [
-                0.44,
-                0.015,
-                0
-              ]
-            },
-            "member": "casing",
-            "part": "support",
-            "anchor": "runner-outlet-contact"
+           "id": "runner-outlet-contact-pad",
+           "kind": "box",
+           "bone": "casing",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.4,
+           "size": [
+            0.075,
+            0.075,
+            0.4
+           ],
+           "transform": {
+            "translation": [
+             0.44,
+             0.0375,
+             0
+            ]
+           },
+           "member": "casing",
+           "part": "support",
+           "anchor": "runner-outlet-contact"
           }
         ],
         "decisions": [

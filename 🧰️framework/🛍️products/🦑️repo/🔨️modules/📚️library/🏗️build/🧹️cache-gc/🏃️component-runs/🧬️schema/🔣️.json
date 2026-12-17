@@ -1,0 +1,123 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Retired component runs",
+ "description": "Every warm native build run owns the directory `components/runs/w<random>` (about a gibibyte) and records its owner in `owner.json` (see the run owner schema); a run removes its own work when it ends, so a directory with heavy content whose owner is gone is a run that died. The gc takes the verdict from the owner record, never from guessing: a live owner (this host, process exists, run not ended) keeps the directory whatever its age; a directory written within the declared age stays; a dead or ended run is trimmed to its report folder at once and removed whole once the report outlived the retention; a directory without a readable owner record (or of another host) is removed once nothing wrote below it for the retention; a name that is no run stays. At most the declared number is handled per run, the rest is deferred. / Jeder warme native Build-Lauf besitzt das Verzeichnis `components/runs/w<zufall>` (etwa ein Gibibyte) und hält seinen Besitzer in `owner.json` fest (siehe Schema des Laufbesitzers); ein Lauf entfernt seine Arbeit selbst, wenn er endet, ein Verzeichnis mit schwerem Inhalt und verschwundenem Besitzer ist also ein gestorbener Lauf. Der gc nimmt das Urteil aus dem Besitzereintrag, nie aus Raten: ein lebender Besitzer (dieser Rechner, Prozess existiert, Lauf nicht beendet) behält das Verzeichnis gleich welchen Alters; ein Verzeichnis, in das innerhalb des festgelegten Alters geschrieben wurde, bleibt; ein toter oder beendeter Lauf wird sofort auf seinen Berichtsordner gekürzt und ganz entfernt, sobald der Bericht die Aufbewahrung überlebt hat; ein Verzeichnis ohne lesbaren Besitzereintrag (oder eines anderen Rechners) wird entfernt, sobald die Aufbewahrung lang nichts darunter geschrieben wurde; ein Name, der kein Lauf ist, bleibt. Höchstens die festgelegte Zahl wird je Lauf behandelt, der Rest wird aufgeschoben.",
+ "type": "object",
+ "required": [
+  "policy"
+ ],
+ "properties": {
+  "policy": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "directory",
+    "minimumAgeMilliseconds",
+    "retentionMilliseconds",
+    "maximumHandledPerRun",
+    "activityDirectories",
+    "removeRetries",
+    "messages"
+   ],
+   "properties": {
+    "directory": {
+     "const": "components/runs"
+    },
+    "minimumAgeMilliseconds": {
+     "const": 600000
+    },
+    "retentionMilliseconds": {
+     "const": 86400000
+    },
+    "maximumHandledPerRun": {
+     "const": 256
+    },
+    "activityDirectories": {
+     "const": [
+      "l",
+      "r",
+      "j",
+      "w"
+     ]
+    },
+    "removeRetries": {
+     "const": 3
+    },
+    "messages": {
+     "type": "object",
+     "required": [
+      "retired",
+      "wouldRetire",
+      "none"
+     ],
+     "properties": {
+      "retired": {
+       "type": "object",
+       "required": [
+        "en",
+        "de"
+       ],
+       "properties": {
+        "en": {
+         "const": "Retired {count} component runs of ended or dead builds ({trimmed} trimmed to their report), freed {bytes}; {live} running builds untouched."
+        },
+        "de": {
+         "const": "{count} Komponentenläufe beendeter oder gestorbener Builds entfernt ({trimmed} auf ihren Bericht gekürzt), {bytes} frei; {live} laufende Builds unberührt."
+        }
+       }
+      },
+      "wouldRetire": {
+       "type": "object",
+       "required": [
+        "en",
+        "de"
+       ],
+       "properties": {
+        "en": {
+         "const": "Would retire {count} component runs of ended or dead builds ({trimmed} trimmed to their report); {live} running builds untouched."
+        },
+        "de": {
+         "const": "{count} Komponentenläufe beendeter oder gestorbener Builds würden entfernt ({trimmed} auf ihren Bericht gekürzt); {live} laufende Builds unberührt."
+        }
+       }
+      },
+      "none": {
+       "type": "object",
+       "required": [
+        "en",
+        "de"
+       ],
+       "properties": {
+        "en": {
+         "const": "No component runs of ended or dead builds."
+        },
+        "de": {
+         "const": "Keine Komponentenläufe beendeter oder gestorbener Builds."
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "Case": {
+   "type": "object",
+   "required": [
+    "name",
+    "facts",
+    "expected"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "facts": {
+     "type": "object"
+    },
+    "expected": {
+     "type": "object"
+    }
+   }
+  }
+ }
+}

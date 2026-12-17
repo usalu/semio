@@ -12,9 +12,6 @@ pub mod slots;
 #[path = "🕸️mesh/🦀️.rs"]
 pub mod mesh;
 
-#[path = "🕸️mesh/🧭️reach/🦀️.rs"]
-pub mod reach;
-
 #[path = "🚑️healer/🦀️.rs"]
 pub mod healer;
 

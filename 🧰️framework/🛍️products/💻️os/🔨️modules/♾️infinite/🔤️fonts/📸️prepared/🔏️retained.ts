@@ -46,8 +46,8 @@ export function sealRetainedFontPreparationV1(value:unknown,invocation:ScriptInv
  if(!value||typeof value!=="object")throw Error("Pending retained font preparation required");const scope=pending.get(value);if(!scope)throw Error("Pending retained font preparation required");
  requireCompletedCargoPreparationBatchV1(scope.batch,control);requireIssuedResourceControlInvocationV1(retainedControl,invocation);requireIssuedResourceControlRefinementV1(retainedControl,control);check(scope,invocation,control);pending.delete(value);const token=Object.freeze({}) as RetainedFontPreparationV1;claims.set(token,{...scope,control:retainedControl});return token;
 }
-export function requireRetainedFontPreparationV1(value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl):Source{
- if(!value||typeof value!=="object")throw Error("Live retained font preparation required");const scope=claims.get(value);if(!scope?.active)throw Error("Live retained font preparation required");return check(scope,invocation,control);
+export function requireRetainedFontPreparationV1(value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl):Source&Readonly<{artifactSourceCut:PlaygroundSourceCutV1}>{
+ if(!value||typeof value!=="object")throw Error("Live retained font preparation required");const scope=claims.get(value);if(!scope?.active)throw Error("Live retained font preparation required");return Object.freeze({...check(scope,invocation,control),artifactSourceCut:scope.retained.cut});
 }
 export async function withRetainedFontPreparationV1<T>(value:RetainedFontPreparationV1,invocation:ScriptInvocation,control:ResourceLeaseControl,body:(claim:RetainedFontPreparationV1)=>Promise<T>):Promise<T>{
  const scope=claims.get(value);if(!scope||scope.borrowing||typeof body!=="function")throw Error("Sealed retained font preparation required");if(scope.invocation!==invocation)throw Error("Exact retained font Original required");requireIssuedResourceControlInvocationV1(control,invocation);requireIssuedResourceControlRefinementV1(scope.control,control);scope.borrowing=true;

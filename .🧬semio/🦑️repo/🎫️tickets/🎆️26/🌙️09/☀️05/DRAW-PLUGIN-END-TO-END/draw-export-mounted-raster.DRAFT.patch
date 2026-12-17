@@ -1,0 +1,41 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs
+@@ -84,12 +84,26 @@
+   if let Some(close)=&self.raster_close{return Ok(semio_framework_value::RetirementDemand{copy_bytes:close.next_copy_byte_demand()?,capacity_bytes:close.next_capacity_byte_demand(body)?,release_bytes:close.next_release_byte_demand()?,depth:close.next_depth_demand()?.max(1)});}
+   Ok(Default::default())
+  }
+- pub fn advance(&mut self,generation:u64,revision:[u8;32],cx:&mut StepContext<'_>)->Result<bool,Fault>{self.advance_with_rasters(None,generation,revision,cx)}
++ /// 🖼️ Advances export with a short borrow of a current mounted raster cache when present.
++ pub fn advance(&mut self, generation: u64, revision: [u8; 32], cx: &mut StepContext<'_>) -> Result<bool, Fault> {
++  let Some(issuer) = self.raster_lookup_issuer() else {
++   return self.advance_with_rasters(None, generation, revision, cx);
++  };
++  semio_s_artifact_draw_drawing_scene_mounted::with_snapshot_raster_lookup(issuer, generation, revision, |rasters| {
++   self.advance_with_rasters(rasters, generation, revision, cx)
++  })
++ }
++
++ fn raster_lookup_issuer(&self) -> Option<usize> {
++  self.read.as_ref().and_then(|read| read.lease_identity().map(|(issuer, _, _)| issuer))
++   .or_else(|| self.vector.as_ref().and_then(DocumentVectorJob::snapshot_lease_issuer))
++   .or_else(|| self.raster.as_ref().and_then(DocumentRasterJob::snapshot_lease_issuer))
++ }
+  /// 🖼️ Borrows a revision-bound verified raster cache for the held export source.
+  pub fn advance_with_rasters(&mut self,rasters:Option<(&dyn SnapshotRasterLookup,SnapshotRasterRevision)>,generation:u64,revision:[u8;32],cx:&mut StepContext<'_>)->Result<bool,Fault>{
+   if let Some((_,captured))=rasters{
+    if captured.generation!=generation||captured.canonical!=revision{return Err(Fault::from("Drawing export raster cache revision mismatch"))}
+-   let issuer=self.read.as_ref().and_then(|read|read.lease_identity().map(|(issuer,_,_)|issuer)).or_else(||self.vector.as_ref().and_then(DocumentVectorJob::snapshot_lease_issuer)).or_else(||self.raster.as_ref().and_then(DocumentRasterJob::snapshot_lease_issuer));
++   let issuer = self.raster_lookup_issuer();
+    if issuer.is_some_and(|issuer|issuer!=captured.issuer){return Err(Fault::from("Drawing export raster cache issuer mismatch"))}
+   }
+   if self.closing||cx.is_cancelled(){return Err(Fault::from("Drawing export cancelled or terminal"));}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml
+@@ -35,6 +35,7 @@
+ semio-s-artifact-draw-drawing-io = { workspace = true }
+ semio-s-artifact-draw-drawing-model = { workspace = true }
+ semio-s-artifact-draw-drawing-scene = { workspace = true }
++semio-s-artifact-draw-drawing-scene-mounted = { path = "../../../../🧬️schema/🎬️scene/🧵️mounted/📦️packages/🦀️rust" }
+ semio-s-artifact-draw-drawing-scene-paint = { workspace = true }
+ semio-s-artifact-stdio-json = { workspace = true }
+ semio-s-artifact-stdio-semio-base = { workspace = true }

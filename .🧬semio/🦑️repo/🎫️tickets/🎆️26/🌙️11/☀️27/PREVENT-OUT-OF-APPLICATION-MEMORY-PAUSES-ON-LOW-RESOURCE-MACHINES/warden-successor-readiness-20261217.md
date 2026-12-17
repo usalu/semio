@@ -1,0 +1,7 @@
+# Warden successor readiness
+
+A changed source digest previously caused the holder to start a detached successor and immediately release its lock. An invalid or partially replicated policy could kill the successor during startup, leaving no warden.
+
+The successor now has an inherited private pipe; only after imports, policy validation, initialization and observation of the original holder's lock does it acknowledge its process ID and source digest. The holder verifies that exact child, digest, liveness and current sources. Its sampling loop continues while startup is pending. A five-second bound, child exit, malformed acknowledgment, digest mismatch, cancellation or startup failure keeps the holder; its own signal and idle cleanup still cancel pending children. The holder completes detachable watermark and suspension cleanup, rechecks candidate liveness and source immediately before synchronous lock release, and continues guarding if the candidate is lost during cleanup.
+
+The focused pinned Bun run passed six tests and 25 assertions, including real private-pipe children, silent timeout, bad digest, missing entry, continued sampling, cancellation and candidate loss during cleanup. A language-neutral decision corpus was checked against an independent Python oracle. No live warden was restarted and no heavy promotion was started. Live adoption still requires the ordinary supervised promotion.

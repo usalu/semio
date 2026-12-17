@@ -9,6 +9,7 @@
     "PARENT": "{\"title\":\"Parent ticket\",\"status\":\"open\"}",
     "PARENT/CHILD": "{\"title\":\"Descendant of a ticket\",\"status\":\"open\"}"
   },
+  "interactionListing": {"slug":"GROUP/OPEN","goal":"FIXTURE-GOAL","record":{"kind":"ticket-open","date":"2026-02-03T08:00:00Z","author":"Fixture","system":"test","client":"codex","checkpoint":"","prompt":"Verify indexed interaction projection"}},
   "queries": [
     {"slug":"GROUP/OPEN","title":"Addressed ticket","reads":["GROUP/OPEN"]},
     {"slug":"OTHER","title":"Sibling ticket","reads":["OTHER"]},

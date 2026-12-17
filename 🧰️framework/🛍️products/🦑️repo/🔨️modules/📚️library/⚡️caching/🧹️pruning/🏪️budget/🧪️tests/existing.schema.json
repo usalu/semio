@@ -1,0 +1,1 @@
+{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name","condition","skip","error"],"properties":{"name":{"type":"string"},"condition":{"enum":["absent","born","other","failure"]},"skip":{"type":"boolean"},"error":{"type":"boolean"}}}}

@@ -1,0 +1,8 @@
+{
+  "length": 1100000,
+  "modulus": 251,
+  "maxCopyBytes": 4096,
+  "maxCapacityBytes": 65536,
+  "maxReleaseBytes": 65536,
+  "maxDepth": 64
+}

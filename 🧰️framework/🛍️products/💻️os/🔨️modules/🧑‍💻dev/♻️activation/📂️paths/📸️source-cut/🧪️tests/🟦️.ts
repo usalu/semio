@@ -40,7 +40,7 @@ test("Vite binds its serve roots to the selected cut", () => {
   expect(source).toContain("readSourceCutViteChannelV1(cutChannel, repoRoot)");
   expect(source).toContain("sourceCutProductsRootV1(products, sourceCut)");
   expect(source).toContain("workspaceRoot = cutData?.workspaceRoot ?? repoRoot");
-  expect(source).toContain("path.resolve(repoRoot, componentOwnerRootV1(target.cratePath))");
+  expect(source).toContain("path.resolve(cutData?.sourceRoot ?? repoRoot, componentOwnerRootV1(target.cratePath))");
   expect(source).toContain("serveInstanceRootsV1(workspaceRoot, profile, process.env, sourceCut)");
   expect(source).toContain("builtPluginModulesRootIn(workspaceRoot, buildMode, sourceCut)");
   expect(source).toContain("playgroundSessionsRootV1(workspaceRoot, buildMode, sourceCut)");
@@ -55,5 +55,7 @@ test("support publisher requires received cut before selecting its source and ou
   const source = readFileSync(new URL("../../../../../🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts", import.meta.url), "utf8");
   expect(source).toContain("requireReceivedPlaygroundCutV1(this.invocation, cut)");
   expect(source).toContain("builtPluginModulesRootIn(this.repoRoot,mode,sourceCut)");
-  expect(source).toContain("ensurePreview2ShimVendorAt(vendor,sourceRoot)");
+  expect(source).toContain("requirePreparedComponentDependencyRootV1(proof,this.invocation,control)");
+  expect(source).toContain("requirePreview2DependencyIdentityV1(sourceRoot,dependencyRoot)");
+  expect(source).toContain("ensurePreview2ShimVendorAt(vendor,dependencyRoot??sourceRoot)");
 });

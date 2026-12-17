@@ -1,0 +1,7 @@
+# Retained Generation 3D Playground Restart
+
+The held snapshot receipt for `/Users/ueli/.lv/o/3f08/c/705d88652690` names digest `705d88652690a4749778a568d9380e4ee79e47b5a1131ae4a6af139e41d826a0`. The 02:55 managed prototype Darwin descriptor emitter has binary SHA-256 `74d39561d7d38c815361fe3f6b3347346043404005fe2af893320f88cd7a350e`, compiler receipt SHA-256 `43790a829e56bd0832e8bb0e64018b921a47169cd15d4b1657ec49805b6688db`, and index SHA-256 `8e242495dc728c8321589db2025d1f3023627647560d570921c66e0691e948ec`. Its receipt index records the same held source root and cwd.
+
+The root request admits `repo dev playground generation3d react prototype --published-emitter <binary:receipt:index> --source-cut=<digest>`, with source cut last. The retained preparation verifies and holds the snapshot, prepares the full component selection, builds the boot closure, publishes activation, and starts a demand producer for remaining selected components. The pin selects the existing emitter instead of compiling a fresh descriptor emitter; component compilation and support preparation can still run.
+
+The parent-level `verifyPreparedDescriptorEmitterV1` origin and freshness check is explicitly used for CAD and stdio-pdf-1-7, not generation3d. The component driver still verifies the selected managed emitter and its compiler witness; its observed recorded origin equals this cut, but inspection alone does not establish that the generation3d path performs the stronger parent check. Component completion and restart success remain unverified. No process was started or stopped.

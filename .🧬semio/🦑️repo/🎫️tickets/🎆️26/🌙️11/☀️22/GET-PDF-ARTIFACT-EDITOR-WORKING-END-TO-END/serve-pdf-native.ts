@@ -37,7 +37,10 @@ if (process.env.PDF_ISOLATED_EDITOR === "1") {
     },
   });
 }
-const configFile = hubUrl && process.env.PDF_CONNECTED_ASSETS_ROOT
+if (process.env.PDF_PRIVATE_ACTIVATION_ROOT && (hubUrl || process.env.PDF_ISOLATED_EDITOR === "1")) throw new Error("Private PDF activation cannot use connected or isolated editor overrides");
+const configFile = process.env.PDF_PRIVATE_ACTIVATION_ROOT
+  ? join(import.meta.dir, "vite-private-pdf.ts")
+  : hubUrl && process.env.PDF_CONNECTED_ASSETS_ROOT
   ? join(import.meta.dir, "vite-connected-space.ts")
   : join(owner, "🏗️builder/🌐️vite/🟦️.ts");
 const server = await createServer({ plugins, mode: "prototype", configFile, configLoader: "native", server: { host: "127.0.0.1", port, strictPort: true, hmr: false } });

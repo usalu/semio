@@ -1,0 +1,17 @@
+--- a/draw-reserved-image-candidate.rs
++++ b/draw-reserved-image-candidate.rs
+@@ -36,7 +36,13 @@
+   if identity!=live{return Err(ValueError::invariant("image picker changed document identity").into());}
+   let operation=ImagePublicationOperation{canonical_base_revision:&request.canonical_base_revision,app_instance_id:request.app_instance_id,operation_id:identity.operation_id,generation:identity.generation,authoring_seed:&request.authoring_seed};
+   if self.prepared{
+-   self.decoder.begin_close();self.jpeg.begin_close();if !self.decoder.terminal_is_empty(){cx.with_original_retirement(|cx|self.decoder.close(cx))?;return Ok(None);}if !self.jpeg.terminal_is_empty(){cx.with_original_retirement(|cx|self.jpeg.close(cx))?;return Ok(None);}
++   self.decoder.begin_close();self.jpeg.begin_close();
++   while !cx.retirement_should_yield()&&(!self.decoder.terminal_is_empty()||!self.jpeg.terminal_is_empty()){
++    let before=cx.retained_progress();let fuel=cx.fuel_remaining();
++    if !self.decoder.terminal_is_empty(){cx.with_original_retirement(|cx|self.decoder.close(cx))?;}else{cx.with_original_retirement(|cx|self.jpeg.close(cx))?;}
++    if before==cx.retained_progress()&&fuel==cx.fuel_remaining(){break}
++   }
++   if !self.decoder.terminal_is_empty()||!self.jpeg.terminal_is_empty(){return Ok(None);}
+    if let Some(stage)=self.stage.as_mut().filter(|stage|!stage.terminal_is_empty()){let body=cx.retained_grant().maximum_copy_bytes;let demand=stage.next_demand(body)?;close_original_effect_step(cx,demand,|effect|stage.step(body,effect))?;return Ok(None);}
+    if request.completion.complete_emit_original(&mut self.emit,&mut self.published,cx)?{return Ok(JobOutcomeBorrow::admit_complete(cx,None,None)?);}return Ok(None);
+   }

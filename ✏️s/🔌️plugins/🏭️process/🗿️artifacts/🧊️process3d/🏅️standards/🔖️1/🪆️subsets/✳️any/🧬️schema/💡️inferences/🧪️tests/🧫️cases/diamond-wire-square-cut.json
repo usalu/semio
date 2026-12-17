@@ -1,0 +1,313 @@
+{
+  "version": 1,
+  "units": "metres",
+  "contract": "diamond-wire-square-crosscut",
+  "stock": {
+    "shape": "certifiedAlignedBox",
+    "material": "concrete",
+    "min": [
+      0,
+      0,
+      0
+    ],
+    "max": [
+      1,
+      0.6,
+      0.4
+    ]
+  },
+  "rig": {
+    "wireDiameter": 0.011,
+    "wireSpan": 3,
+    "maxSection": 2.5,
+    "station": 0.5,
+    "guideY": [
+      -0.11,
+      0.71
+    ],
+    "sideClearance": 0.05,
+    "approachZ": 0.42,
+    "finishZ": -0.02,
+    "returnX": 1.2,
+    "driveWidth": 0.06,
+    "railHalfWidth": 0.025,
+    "guidePitchRadius": 0.05,
+    "drivePitchRadius": 0.08,
+    "guideWidth": 0.04,
+    "driveHousing": [
+      0.12,
+      0.12,
+      0.1
+    ]
+  },
+  "expected": {
+    "pieces": [
+      [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.4945,
+          0.6,
+          0.4
+        ]
+      ],
+      [
+        [
+          0.5055,
+          0,
+          0
+        ],
+        [
+          1,
+          0.6,
+          0.4
+        ]
+      ]
+    ],
+    "volumes": [
+      0.11868,
+      0.11868
+    ],
+    "removed": 0.00264
+  },
+  "cases": [
+    {
+      "id": "cut",
+      "accept": true
+    },
+    {
+      "id": "fresh-concrete",
+      "stock": {
+        "material": "freshConcrete"
+      },
+      "accept": false
+    },
+    {
+      "id": "unknown-shape",
+      "stock": {
+        "shape": "mesh"
+      },
+      "accept": false
+    },
+    {
+      "id": "wrong-material",
+      "stock": {
+        "material": "timber"
+      },
+      "accept": false
+    },
+    {
+      "id": "insufficient-guide-span",
+      "rig": {
+        "guideY": [
+          0.01,
+          0.59
+        ]
+      },
+      "accept": false
+    },
+    {
+      "id": "span-capacity-exceeded",
+      "rig": {
+        "wireSpan": 0.7
+      },
+      "accept": false
+    },
+    {
+      "id": "section-capacity-exceeded",
+      "rig": {
+        "maxSection": 0.3
+      },
+      "accept": false
+    },
+    {
+      "id": "insufficient-approach",
+      "rig": {
+        "approachZ": 0.402
+      },
+      "accept": false
+    },
+    {
+      "id": "insufficient-exit",
+      "rig": {
+        "finishZ": -0.002
+      },
+      "accept": false
+    },
+    {
+      "id": "guide-obstacle",
+      "obstacle": {
+        "min": [
+          0.58,
+          -0.117,
+          0.1
+        ],
+        "max": [
+          0.59,
+          -0.112,
+          0.15
+        ]
+      },
+      "accept": false
+    },
+    {
+      "id": "return-obstacle",
+      "obstacle": {
+        "min": [
+          1.19,
+          0.2,
+          0.1
+        ],
+        "max": [
+          1.21,
+          0.3,
+          0.15
+        ]
+      },
+      "accept": false
+    },
+    {
+      "id": "drive-obstacle",
+      "obstacle": {
+        "min": [
+          1.185,
+          -0.1,
+          0.1
+        ],
+        "max": [
+          1.19,
+          -0.09,
+          0.15
+        ]
+      },
+      "accept": false
+    },
+    {
+      "id": "rail-obstacle",
+      "obstacle": {
+        "min": [
+          0.54,
+          -0.2,
+          0.1
+        ],
+        "max": [
+          0.56,
+          -0.19,
+          0.15
+        ]
+      },
+      "accept": false
+    },
+    {
+      "id": "near-edge",
+      "rig": {
+        "station": 0.002
+      },
+      "accept": false
+    },
+    {
+      "id": "cut-obstacle",
+      "obstacle": {
+        "min": [
+          0.498,
+          -0.05,
+          0.1
+        ],
+        "max": [
+          0.502,
+          -0.04,
+          0.15
+        ]
+      },
+      "accept": false
+    },
+    {
+      "id": "connector0-obstacle",
+      "obstacle": {
+        "min": [
+          0.8,
+          -0.162,
+          0.1
+        ],
+        "max": [
+          0.82,
+          -0.158,
+          0.15
+        ]
+      },
+      "accept": false
+    },
+    {
+      "id": "connector1-obstacle",
+      "obstacle": {
+        "min": [
+          0.8,
+          0.758,
+          0.1
+        ],
+        "max": [
+          0.82,
+          0.762,
+          0.15
+        ]
+      },
+      "accept": false
+    },
+    {
+      "id": "zero-wire",
+      "rig": {
+        "wireDiameter": 0
+      },
+      "accept": false
+    },
+    {
+      "id": "insufficient-return-separation",
+      "rig": {
+        "returnX": 0.6
+      },
+      "accept": false
+    },
+    {
+      "id": "undersized-drive-width",
+      "rig": {
+        "driveWidth": 0.005
+      },
+      "accept": false
+    },
+    {
+      "id": "motor-obstacle",
+      "obstacle": {
+        "min": [
+          1.1,
+          -0.09,
+          0.5
+        ],
+        "max": [
+          1.11,
+          -0.08,
+          0.52
+        ]
+      },
+      "accept": false
+    },
+    {
+      "id": "returnrail-obstacle",
+      "obstacle": {
+        "min": [
+          1.22,
+          0.7,
+          0.1
+        ],
+        "max": [
+          1.23,
+          0.71,
+          0.15
+        ]
+      },
+      "accept": false
+    }
+  ]
+}

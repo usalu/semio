@@ -1,0 +1,14 @@
+[
+  {
+    "sheet": "Sheet 1",
+    "expression": "ROW()"
+  },
+  {
+    "sheet": "Ç音楽🙂\n\"\\",
+    "expression": "=A1+\tB2"
+  },
+  {
+    "sheet": "a\u0000\u001f\r ",
+    "expression": "<>&\"\\\r\n\t"
+  }
+]

@@ -1,0 +1,33 @@
+[
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "generation2d",
+      "react",
+      "prototype",
+      "--serve-existing"
+    ]
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "generation3d",
+      "react",
+      "prototype",
+      "--serve-existing"
+    ]
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "bim",
+      "react",
+      "prototype",
+      "--serve-existing",
+      "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+  }
+]

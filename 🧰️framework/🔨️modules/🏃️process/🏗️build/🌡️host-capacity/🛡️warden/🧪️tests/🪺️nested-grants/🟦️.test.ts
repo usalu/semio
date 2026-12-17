@@ -25,17 +25,15 @@ test("a playground stage child is a subject of its own and the server subject do
  expect(byPid(subjects,14).kind).toBe("local-unit");
 });
 
-const unused=(grant:number,...held:number[])=>Math.max(0,grant-held.reduce((sum,value)=>sum+value,0));
-
-test("every subject is judged against the nearest grant above it, a grant below a grant also by the part its ancestor does not use: stage children, cargo against the stage that started it, the server against the root",()=>{
+test("each recorded grant sets its own limit and unbooked descendants inherit the nearest grant",()=>{
  const granted=grantedWardenSubjectsV1(rows,subjects,[grant("root",10,1280),grant("stage",12,1536)],Date.now());
  expect(byPid(granted,11).grantMegabytes).toBe(1280);
- const stageGrant=1536+unused(1280,60,150);
+ const stageGrant=1536;
  expect(byPid(granted,12).grantMegabytes).toBe(stageGrant);
  expect(byPid(granted,13).grantMegabytes).toBe(stageGrant);
  expect(byPid(granted,14).grantMegabytes).toBe(stageGrant);
  const own=grantedWardenSubjectsV1(rows,subjects,[grant("root",10,1280),grant("stage",12,1536),grant("cargo",13,2048)],Date.now());
- const cargoGrant=2048+unused(1536,900);
+ const cargoGrant=2048;
  expect(byPid(own,13).grantMegabytes).toBe(cargoGrant);
  expect(byPid(own,14).grantMegabytes).toBe(cargoGrant);
  expect(byPid(own,12).grantMegabytes).toBe(stageGrant);
@@ -52,6 +50,6 @@ test("a holder that is no subject carries its tree without the trees of descenda
   expect(byPid(granted,20).megabytes).toBe(count(20));
   expect(byPid(granted,20).megabytes).toBe(240);
   expect(byPid(granted,21).megabytes).toBe(800);
-  expect(byPid(granted,21).grantMegabytes).toBe(800+unused(1000,40,200));
+  expect(byPid(granted,21).grantMegabytes).toBe(800);
  }finally{database.close();}
 });

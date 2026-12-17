@@ -39,6 +39,32 @@ pub(super) async fn arm_transaction_prepare<PA: PluginApp>(
     Ok(())
 }
 
+/// 🪪 Lends the current turn to transaction authoring while retaining the caller's allocation receipt.
+pub(super) async fn arm_transaction_publication<PA: PluginApp>(
+    runtime: &PluginRuntime<PA>,
+    instance_id: u32,
+    identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,
+    frames: &mut Vec<protocol::AppFrame>,
+    flags: &mut ExchangeFlags,
+    command: &mut protocol::AppCommand,
+    cx: &mut semio_framework_job::StepContext<'_>,
+) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+    use semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority;
+    let mut publish = async |authority: &mut EntityIdentityAuthority<'_>| {
+        match command {
+            protocol::AppCommand::TransactionCommit { .. } => arm_transaction_commit(runtime, instance_id, authority, frames, flags, command).await,
+            protocol::AppCommand::TransactionUndo { .. } => arm_transaction_undo(runtime, instance_id, authority, frames, flags, command).await,
+            protocol::AppCommand::TransactionRedo { .. } => arm_transaction_redo(runtime, instance_id, authority, frames, flags, command).await,
+            _ => unreachable!("only transaction publication commands borrow identity work"),
+        }
+    };
+    if identity.needs_forwarded_work_lender() {
+        semio_plugin_retained_command_operation::typed_operation::with_forwarded_identity_work(identity, cx, publish).await?
+    } else {
+        publish(identity).await
+    }
+}
+
 /// 💾️ Commits a prepared transaction.
 pub(super) async fn arm_transaction_commit<PA: PluginApp>(
     runtime: &PluginRuntime<PA>,

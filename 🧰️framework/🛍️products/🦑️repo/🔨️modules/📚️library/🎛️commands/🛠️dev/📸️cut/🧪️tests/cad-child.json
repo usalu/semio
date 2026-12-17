@@ -13,6 +13,18 @@
       "refuse": true
     },
     {
+      "variant": "stdio-pdf-1-7",
+      "cut": "digest",
+      "demand": true,
+      "strip": true
+    },
+    {
+      "variant": "stdio-pdf-1-7",
+      "cut": "digest",
+      "demand": false,
+      "refuse": true
+    },
+    {
       "variant": "raster",
       "cut": "digest",
       "demand": true,

@@ -1,0 +1,22 @@
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
+@@ -135,3 +135,19 @@
+     expect(sqlite.query("PRAGMA foreign_key_check").all()).toEqual([]);
+   } finally { sqlite.close(); }
+ });
++
++// 📐️ A brake retains seven physical settings in the exact SQLite projection.
++test("Process3d SQLite round-trips an air bend", async () => {
++  const expected = full("0000000000000000");
++  const word = (value: number) => { const data = new DataView(new ArrayBuffer(8)); data.setFloat64(0, value); return { bits: data.getBigUint64(0) }; };
++  expected.stockPayload.material = "mildSteel";
++  expected.workshop.machines[0]!.capabilities[0]!.recipe = { recipe: "airBend", dieOpening: "dieOpening", bendLength: "bendLength", maxStroke: "maxStroke", bendRadius: "bendRadius", bendAngle: "bendAngle", maxThickness: "maxThickness", tableLength: "tableLength" };
++  expected.stepPayloads.push({ id: "bend", input: expected.stockId, label: "Bend", enabled: true, origin: { machineId: "pressBrake", capabilityId: "airBend" }, measure: { measure: "airBend", dieOpening: word(0.032), bendLength: word(1), maxStroke: word(0.03), bendRadius: word(0.008), bendAngle: word(Math.PI / 2), maxThickness: word(0.01), tableLength: word(3), pose: expected.stockPayload.pose } });
++  const database = await snapshotSqlite0.process3dSnapshotToSqliteDatabase(expected);
++  expect(await snapshotSqlite0.process3dSnapshotFromSqliteDatabase(database)).toEqual(expected);
++  const sqlite = Database.deserialize(await exportSqliteDatabase(database), { safeIntegers: true });
++  try {
++    expect(sqlite.query("SELECT bend_radius_ieee754_bits, bend_angle_ieee754_bits FROM process3_measure_air_bend").get()).toEqual({ bend_radius_ieee754_bits: word(0.008).bits, bend_angle_ieee754_bits: word(Math.PI / 2).bits });
++    expect(sqlite.query("PRAGMA foreign_key_check").all()).toEqual([]);
++  } finally { sqlite.close(); }
++});

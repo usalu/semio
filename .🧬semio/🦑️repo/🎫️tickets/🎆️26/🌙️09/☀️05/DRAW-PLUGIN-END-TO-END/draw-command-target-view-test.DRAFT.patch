@@ -1,0 +1,14 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🧪️tests/🟦️.ts
+@@ -17,6 +17,9 @@
+ 
+ test("the command phase hands the plugin the resolved view context", () => {
+   const command = read("../🔸️command/🟦️.tsx");
+-  expect(command.includes("injectActiveUtility(resolvedTargetViewState(session))")).toBe(true);
+-  expect(command.includes("injectActiveUtility(session.viewState)")).toBe(false);
++  const target = command.match(/const (\w+) = resolveSyncTargetSession\(\);/)?.[1];
++  expect(target).toBeDefined();
++  expect(command).toContain(`injectActiveUtility(resolvedTargetViewState(${target}))`);
++  expect(command).not.toContain("injectActiveUtility(session.viewState)");
++  expect(command).not.toContain(`injectActiveUtility(${target}.viewState)`);
+ });

@@ -1,0 +1,59 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
+@@ -224,7 +224,7 @@
+         ProcessMeasure::Cut { tool, pose } => solid_for_spec(kernel, tool, pose),
+         ProcessMeasure::Drill { radius, depth, pose } => solid_for_spec(kernel, &WorkingSolid::Cylinder { radius: *radius, height: *depth }, pose),
+         ProcessMeasure::Attach { component, pose } => solid_for_spec(kernel, component, pose),
+-        ProcessMeasure::WetCure { .. } => Err(BrepError::Operation("wet cure has no material tool solid".into())),
++        ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } => Err(BrepError::Operation("operation has no material tool solid".into())),
+     }
+ }
+ 
+@@ -494,13 +494,13 @@
+         }
+         ProcessMeasure::Drill { radius, depth, .. } => std::f64::consts::PI * radius * radius * depth,
+         ProcessMeasure::Attach { component, .. } => solid_volume(component),
+-        ProcessMeasure::WetCure { .. } => 0.0,
++        ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } => 0.0,
+     }
+ }
+ 
+ /// ⏱️ The capability's step duration estimate: setup plus the per-cubic-meter rate times the tool volume.
+ pub fn estimate_duration_seconds(capability: &Capability, measure: &ProcessMeasure) -> f64 {
+-    capability.duration.setup_seconds + match measure { ProcessMeasure::WetCure { duration_seconds, .. } => *duration_seconds, _ => capability.duration.seconds_per_cubic_meter * tool_volume(measure) }
++    capability.duration.setup_seconds + match measure { ProcessMeasure::WetCure { duration_seconds, .. } => *duration_seconds, ProcessMeasure::ToolChange { change_seconds, .. } => *change_seconds, _ => capability.duration.seconds_per_cubic_meter * tool_volume(measure) }
+ }
+ 
+ /// 📐️ Conservatively requires the aligned blanket to cover the authored stock footprint.
+@@ -606,10 +606,11 @@
+         MeasureRecipe::BoxAttach { width, depth, height } => ProcessMeasure::Attach { component: WorkingSolid::Box { width: value(width), depth: value(depth), height: value(height) }, pose: Pose::default() },
+         MeasureRecipe::SphereAttach { radius } => ProcessMeasure::Attach { component: WorkingSolid::Sphere { radius: value(radius) }, pose: Pose::default() },
+         MeasureRecipe::WetCure { duration, width, depth } => ProcessMeasure::WetCure { duration_seconds: value(duration), blanket_width: value(width), blanket_depth: value(depth), pose: Pose::default() },
++        MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => ProcessMeasure::ToolChange { tool_index: value(tool_index), probe_radius: value(probe_radius), flange_offset: value(flange_offset), change_seconds: value(change_time), reach: value(reach), pose: Pose::default() },
+     };
+     if let Some(position) = position {
+         let pose = match &mut measure {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } => pose,
+         };
+         pose.position = position;
+     }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🦀️.rs	
+@@ -293,10 +293,10 @@
+         ]),
+         machine("toolChanger", ("Automatic Tool Changer", "Automatischer Werkzeugwechsler"), ("Quick-change flange and tool rack that swaps end effectors and re-measures the tool length.", "Schnellwechselflansch und Werkzeugablage, die Endeffektoren wechseln und die Werkzeuglänge neu vermessen."), "wrench", vec![capability(
+             "toolChange", ("Change Tool and Probe", "Werkzeug wechseln und antasten"), ("Docks the old tool, picks the next one and touches the stock to calibrate the tool length.", "Legt das alte Werkzeug ab, nimmt das nächste auf und tastet das Werkstück zur Kalibrierung der Werkzeuglänge an."),
+-            MeasureRecipe::SphereCut { radius: s("probeRadius") },
+-            vec![length("probeRadius", ("Probe Tip Radius", "Tastspitzenradius"), 0.002, 0.0005, 0.005, 0.0005), length("toolRadius", ("Tool Envelope Radius", "Werkzeug-Hüllradius"), 0.08, 0.02, 0.2, 0.01), parameter("changeTime", ("Change Time", "Wechselzeit"), 12.0, ParameterUnit::Duration, 3.0, 60.0, 1.0), reach_parameter(2.0)],
+-            [reach_rules(4.0), vec![error("probeThickness", stock(Height), AtLeast, param("probeRadius"), 2.0, WEB), error("toolEnvelope", param("toolRadius"), AtMost, constant(0.15), 1.0, ("The tool envelope exceeds the 150 mm radius of the changer interface; it would collide with the rack.", "Die Werkzeughülle überschreitet den Radius von 150 mm der Wechselschnittstelle; sie würde mit der Ablage kollidieren.")), warning("toolEnvelopeRecommended", param("toolRadius"), AtMost, constant(0.1), 1.0, ("The tool envelope exceeds 100 mm; rack spacing and docking clearance are tight.", "Die Werkzeughülle überschreitet 100 mm; Ablageabstand und Andockfreiraum sind knapp.")), error("changeTimeLimit", param("changeTime"), AtMost, constant(30.0), 1.0, ("The change takes longer than 30 seconds; the coupling is jammed or the lock sensor fails.", "Der Wechsel dauert länger als 30 Sekunden; die Kupplung klemmt oder der Verriegelungssensor versagt.")), warning("changeTimeRecommended", param("changeTime"), AtMost, constant(20.0), 1.0, ("The change takes longer than 20 seconds; check the rack alignment.", "Der Wechsel dauert länger als 20 Sekunden; die Ausrichtung der Ablage prüfen.")), warning("dockClearance", edge(), AtLeast, param("toolRadius"), 1.0, ("The probe point is closer to the edge than the tool radius; the fresh tool may hit the fixture.", "Der Antastpunkt liegt näher am Rand als der Werkzeugradius; das neue Werkzeug kann die Vorrichtung treffen."))]].concat(),
+-            (30.0, 1.0e8))]),
++            MeasureRecipe::ToolChange { tool_index: s("toolIndex"), probe_radius: s("probeRadius"), flange_offset: s("flangeOffset"), change_time: s("changeTime"), reach: s("reach") },
++            vec![parameter("toolIndex", ("Rack Tool", "Ablagewerkzeug"), 2.0, ParameterUnit::Count, 1.0, 3.0, 1.0), length("probeRadius", ("Probe Tip Radius", "Tastspitzenradius"), 0.002, 0.0005, 0.005, 0.0005), length("flangeOffset", ("Flange to Probe Center", "Flansch bis Tastkugelmitte"), 0.2, 0.01, 1.0, 0.01), parameter("changeTime", ("Change Time", "Wechselzeit"), 12.0, ParameterUnit::Duration, 3.0, 60.0, 1.0), reach_parameter(2.0)],
++            [reach_rules(4.0), vec![error("changeTimeLimit", param("changeTime"), AtMost, constant(30.0), 1.0, ("The coupling or lock sensor did not complete the change within 30 seconds.", "Die Kupplung oder der Verriegelungssensor hat den Wechsel nicht in 30 Sekunden abgeschlossen.")), warning("changeTimeRecommended", param("changeTime"), AtMost, constant(20.0), 1.0, ("Check rack alignment; the change is slow.", "Ausrichtung der Ablage prüfen; der Wechsel ist langsam.")), error("probeClearance", edge(), AtLeast, param("probeRadius"), 1.0, ("The probe ball overhangs the workpiece face.", "Die Tastkugel ragt über die Werkstückfläche hinaus."))]].concat(),
++            (0.0, 0.0))]),
+         machine("palletisingRobot", ("Palletizing Robot", "Palettierroboter"), ("Robot with a layer gripper that picks parts and stacks them on a pallet.", "Roboter mit Lagengreifer, der Teile aufnimmt und auf einer Palette stapelt."), "component", vec![capability(
+             "stackLayer", ("Stack Layer", "Lage stapeln"), ("Picks a layer and places it on the pallet; the stack must stay within the vertical reach and the gripper span.", "Nimmt eine Lage auf und setzt sie auf die Palette; der Stapel muss in der vertikalen Reichweite und der Greiferspannweite bleiben."),
+             MeasureRecipe::BoxAttach { width: s("layerWidth"), depth: s("layerDepth"), height: s("layerHeight") },

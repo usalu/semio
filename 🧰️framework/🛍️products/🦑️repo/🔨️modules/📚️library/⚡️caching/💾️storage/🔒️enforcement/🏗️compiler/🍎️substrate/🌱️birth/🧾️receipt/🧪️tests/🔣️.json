@@ -1,0 +1,72 @@
+[
+  {
+    "id": "exact issued funded sibling and staged receipt",
+    "fault": "none",
+    "accepted": true
+  },
+  {
+    "id": "another allocation purpose",
+    "fault": "owner",
+    "accepted": false
+  },
+  {
+    "id": "another child policy digest",
+    "fault": "policy",
+    "accepted": false
+  },
+  {
+    "id": "an unfunded sibling path",
+    "fault": "foreign",
+    "accepted": false
+  },
+  {
+    "id": "another kernel writer",
+    "fault": "proof",
+    "accepted": false
+  },
+  {
+    "id": "another receipt intent",
+    "fault": "receipt",
+    "accepted": false
+  },
+  {
+    "id": "detached file identity changed",
+    "fault": "backing",
+    "accepted": false
+  },
+  {
+    "id": "receipt remains at the armed stage",
+    "fault": "unpublished",
+    "accepted": false
+  },
+  {
+    "id": "another requested child purpose",
+    "fault": "purpose",
+    "accepted": false
+  },
+  {
+    "id": "directory backend owns the same child slot",
+    "fault": "alternate",
+    "accepted": false
+  },
+  {
+    "id": "funded extent exceeds the Darwin physical cap",
+    "fault": "cap",
+    "accepted": false
+  },
+  {
+    "id": "receipt asserts another backend",
+    "fault": "cross-backend",
+    "accepted": false
+  },
+  {
+    "id": "selection receipt asserts another parent",
+    "fault": "parent",
+    "accepted": false
+  },
+  {
+    "id": "selection receipt omits the funded metadata charge",
+    "fault": "charge",
+    "accepted": false
+  }
+]

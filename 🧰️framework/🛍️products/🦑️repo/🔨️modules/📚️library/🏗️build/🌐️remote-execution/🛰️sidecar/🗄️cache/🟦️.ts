@@ -21,6 +21,7 @@ import {sidecarRestartPolicyForV1,sidecarRestartTextV1} from "../🟦️.ts";
 import {cacheStatusMetricsSourcesV1,startFleetScopeMetricsV1} from "../📈️metrics/🟦️.ts";
 import {createActivityWakeV1,sidecarHandsOverV1,settleSidecarSuccessorV1,createLoopLagWatchV1,createStallProfilerV1,type RemoteExecutionSidecarContextV1,sleep} from "../🧰️shared/🟦️.ts";
 import {readdirSync,renameSync,writeFileSync} from "node:fs";
+import {sidecarFileEventGateV1,sidecarWriteEventsV1} from "../📉️file-events/🟦️.ts";
 import {sidecarProgressSignalV1,type SidecarProgressStateV1} from "../🩺️listener-watch/🟦️.ts";
 import {REMOTE_CACHE_MEMORY_POLICY_V1,remoteCacheMemoryTextV1,remoteCacheRecycleDueV1,startRemoteCacheMemoryGovernorV1,type RemoteCacheMemoryLevelV1} from "../../../🌐️remote-cache/🧠️memory/🟦️.ts";
 import {casTransientsCacheSizeV1,dropCasTransientsCacheV1} from "../../../🗄️cas/📌️pins/🟦️.ts";
@@ -32,7 +33,6 @@ export async function runCache(context:RemoteExecutionSidecarContextV1):Promise<
  if(machine===undefined||machine.storeRoot===undefined||machine.originId!==`${machine.group}-server`)throw refuseBuildV1("invalid","remote-execution.the-cache-sidecar-runs-on-the-group");
  const fleetStore:string=machine.storeRoot;
  await syncFleetIdentityV1({root:context.root});
- await(await import("./🧷️products-image/🟦️.ts")).ensureProductsImageAttachedV1(context.root);
  const admin=loadFleetSignerV1(context.root,"admin");
  if(admin===undefined)throw refuseBuildV1("failed","remote-execution.the-admin-signing-key-of-the-group");
  const view=await fleetGroupViewV1(context.root,context.environment),network=await fleetNetworkV1(context.root,context.environment),previous=readLocalFleetCacheFactsV1(context.root)?.candidates.map(endpoint=>{try{return new URL(endpoint).hostname;}catch{return"";}})??[];
@@ -51,8 +51,7 @@ export async function runCache(context:RemoteExecutionSidecarContextV1):Promise<
  const pinned=Object.fromEntries(Object.entries(view?.links??{}).filter(([,link])=>link.serverKey!==undefined).map(([peer,link])=>[`${peer}-server`,link.serverKey!]));
  const served=await remoteCacheServedHomeV1(context.root),directory=served.directory,maximumBytes=served.maximumBytes,{createCasStoreV1,casRootV1}=await import("../../../🗄️cas/🗃️store/🟦️.ts");
  const hostCasRoot=casRootV1(environment);
- const {createCasVolumeGateOfRootV1,casVolumeGateRefusalV1}=await import("../../../🗄️cas/🧊️volume/🚪️gate/🟦️.ts"),volumeGate=environment.SEMIO_CAS_ROOT===undefined?createCasVolumeGateOfRootV1(hostCasRoot):undefined;
- if(environment.SEMIO_CAS_ROOT===undefined){const{ensureCasVolumeV1,casVolumeRunV1}=await import("../../../🗄️cas/🧊️volume/🟦️.ts");await ensureCasVolumeV1(casRootV1(environment),{run:casVolumeRunV1,say,signal:context.signal}).catch(error=>say(String(error)));}
+ if(environment.SEMIO_CAS_ROOT===undefined){const{ensureCasVolumeV1}=await import("../../../🗄️cas/🧊️volume/🟦️.ts");await ensureCasVolumeV1(casRootV1(environment),{say,signal:context.signal}).catch(error=>say(String(error)));}
  const chosen=environment[policy.environment.toolchains]?.split(",").map(row=>row.trim()).filter(row=>/^[0-9a-f]{64}$/u.test(row)),toolchains=chosen===undefined||chosen.length===0?undefined:new Set(chosen);
  let scanSaidMs=0,pressure:()=>RemoteCacheMemoryLevelV1=()=>0;
  let progress:SidecarProgressStateV1={ticks:0,sentMs:0,ready:false};
@@ -60,7 +59,7 @@ export async function runCache(context:RemoteExecutionSidecarContextV1):Promise<
   const step=sidecarProgressSignalV1(progress,event,Date.now());progress=step.state;
   if(step.message!==undefined)try{process.send?.(step.message);}catch{}
  };
- const open=()=>startRemoteCacheServerV1({report:say,writeGate:()=>volumeGate===undefined||volumeGate.open()?undefined:casVolumeGateRefusalV1(hostCasRoot),pressure:()=>pressure(),reusePort:true,successor:context.environment.SEMIO_SIDECAR_SUCCESSOR==="1",startupScan:"background",sliceMilliseconds:policy.responsiveness.sliceMilliseconds,closeMilliseconds:policy.responsiveness.closeSeconds*1000,stopGraceMilliseconds:policy.responsiveness.stopGraceSeconds*1000,onEvent:event=>{progressed(event);if(event.stage==="scan"&&Date.now()-scanSaidMs>=30_000){scanSaidMs=Date.now();say(sidecarRestartTextV1("scanning",{role:"cache",entries:event.entries}));}else if(event.stage==="ready"&&context.environment.SEMIO_SIDECAR_SUCCESSOR==="1")say(sidecarRestartTextV1("scanned",{role:"cache",entries:event.entries}));},onActivity:createActivityWakeV1(context.work),hostStore:createCasStoreV1({root:hostCasRoot,refuseOverCap:true,evicting:say}),relieveVolume:async request=>{const{relieveMachineVolumeV1}=await import("../../../🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts");await relieveMachineVolumeV1({workspace:context.root,home:homedir(),tmp:tmpdir(),uid:process.getuid?.()??0,environment,language:"both",report:say},request);},directory,host:bound??"127.0.0.1",additionalHosts,port,maximumBytes,maximumEntryBytes:Math.min(policy.maximumEntryBytes,Math.floor(maximumBytes/2)),maximumAgeDays:policy.maximumAgeDays,graceMilliseconds:policy.graceSeconds*1000,defaultInstance:all.defaults.instance,tokens:{},validation:policy.actionResults as "complete",maximumActionResultBytes:policy.maximumActionResultBytes,maintenanceSeconds:policy.maintenanceSeconds,blobSharePercent:policy.blobSharePercent,blobRoom:policy.blobRoom,retention:{minimumAgeMilliseconds:policy.retention.minimumAgeSeconds*1000,targetHours:policy.retention.targetHours,consistencyBatch:policy.retention.consistencyBatch,dropLogBytes:policy.retention.dropLogBytes},graph:policy.graph,staleness:{mode:policy.staleness.mode as "off"|"dry-run"|"enforce",workspace:context.root,recheckSeconds:policy.staleness.recheckSeconds,manifestNames:policy.staleness.manifestNames,examples:policy.staleness.examples,...toolchains===undefined?{}:{toolchains:()=>toolchains}},mirror:{directory:join(directory,"mirror")},fleet:{storeRoot:fleetStore,group:machine.group,root:context.root,inGroup,...(view?.enforceNetwork===true?{networks:declared}:{}),peerStores,pinned},peers:createFleetPeerReadThroughV1({transports}),signal:context.signal});
+ const open=()=>startRemoteCacheServerV1({report:say,pressure:()=>pressure(),reusePort:true,successor:context.environment.SEMIO_SIDECAR_SUCCESSOR==="1",startupScan:"background",sliceMilliseconds:policy.responsiveness.sliceMilliseconds,closeMilliseconds:policy.responsiveness.closeSeconds*1000,stopGraceMilliseconds:policy.responsiveness.stopGraceSeconds*1000,onEvent:event=>{progressed(event);if(event.stage==="scan"&&Date.now()-scanSaidMs>=30_000){scanSaidMs=Date.now();say(sidecarRestartTextV1("scanning",{role:"cache",entries:event.entries}));}else if(event.stage==="ready"&&context.environment.SEMIO_SIDECAR_SUCCESSOR==="1")say(sidecarRestartTextV1("scanned",{role:"cache",entries:event.entries}));},onActivity:createActivityWakeV1(context.work),hostStore:createCasStoreV1({root:hostCasRoot,refuseOverCap:true,evicting:say}),relieveVolume:async request=>{const{relieveMachineVolumeV1}=await import("../../../🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts");await relieveMachineVolumeV1({workspace:context.root,home:homedir(),tmp:tmpdir(),uid:process.getuid?.()??0,environment,language:"both",report:say},request);},directory,host:bound??"127.0.0.1",additionalHosts,port,maximumBytes,maximumEntryBytes:Math.min(policy.maximumEntryBytes,Math.floor(maximumBytes/2)),maximumAgeDays:policy.maximumAgeDays,graceMilliseconds:policy.graceSeconds*1000,defaultInstance:all.defaults.instance,tokens:{},validation:policy.actionResults as "complete",maximumActionResultBytes:policy.maximumActionResultBytes,maintenanceSeconds:policy.maintenanceSeconds,blobSharePercent:policy.blobSharePercent,blobRoom:policy.blobRoom,retention:{minimumAgeMilliseconds:policy.retention.minimumAgeSeconds*1000,targetHours:policy.retention.targetHours,consistencyBatch:policy.retention.consistencyBatch,dropLogBytes:policy.retention.dropLogBytes},graph:policy.graph,staleness:{mode:policy.staleness.mode as "off"|"dry-run"|"enforce",workspace:context.root,recheckSeconds:policy.staleness.recheckSeconds,manifestNames:policy.staleness.manifestNames,examples:policy.staleness.examples,...toolchains===undefined?{}:{toolchains:()=>toolchains}},mirror:{directory:join(directory,"mirror")},fleet:{storeRoot:fleetStore,group:machine.group,root:context.root,inGroup,...(view?.enforceNetwork===true?{networks:declared}:{}),peerStores,pinned},peers:createFleetPeerReadThroughV1({transports}),signal:context.signal});
  const waits=sidecarRestartPolicyForV1("cache"),poll=waits.busyPollMilliseconds!,maximum=waits.busyWaitMilliseconds!,began=Date.now();
  let told=false;
  const server=await(async()=>{
@@ -91,10 +90,11 @@ export async function runCache(context:RemoteExecutionSidecarContextV1):Promise<
   recycled=true;const text=remoteCacheMemoryTextV1("recycle",{seconds:REMOTE_CACHE_MEMORY_POLICY_V1.recycleAfterSeconds,sheds});say(`${text.en} / ${text.de}`);
   try{process.send?.({type:"successor"});}catch{recycled=false;}
  },10000);recycleTimer.unref();
+ const factsGate=sidecarFileEventGateV1("role","cache");
  const heapFacts=await import("bun:jsc").then(module=>module as {heapSize():number;heapStats():{extraMemorySize:number;objectCount:number;objectTypeCounts:Record<string,number>}},()=>undefined);if(heapFacts!==undefined)server.store.observeHeap(()=>heapFacts.heapSize());let factsTicks=0,countingMilliseconds=0,counted:{extra:number;objects:number;types:Record<string,number>;atMs:number}|undefined;const factsTimer=setInterval(()=>{
   try{
    if(heapFacts!==undefined&&(counted===undefined||countingMilliseconds<250||(countingMilliseconds<2000?factsTicks%15===0:factsTicks%60===0))){const began=performance.now(),stats=heapFacts.heapStats();countingMilliseconds=performance.now()-began;counted={extra:stats.extraMemorySize,objects:stats.objectCount,types:Object.fromEntries(Object.entries(stats.objectTypeCounts).sort((left,right)=>right[1]-left[1]).slice(0,12)),atMs:Date.now()};}
-   factsTicks++;const file=join(directory,"v1","memory-facts.json");
+   factsTicks++;if(!factsGate.allow(sidecarWriteEventsV1))return;const file=join(directory,"v1","memory-facts.json");
    writeFileSync(file+".tmp",JSON.stringify({version:1,atMs:Date.now(),level:memory.level(),heapBytes:heapFacts?.heapSize()??null,countedAtMs:counted?.atMs??null,countingMilliseconds:Math.round(countingMilliseconds),extraBytes:counted?.extra??null,objects:counted?.objects??null,types:counted?.types??{},rss:process.memoryUsage.rss(),rows:server.store.memoryRows(),phases:server.store.phases(),leases:casTransientsCacheSizeV1(casRootV1(environment))})+"\n");renameSync(file+".tmp",file);}catch{}
  },60000);factsTimer.unref();
  try{process.send?.({type:"listening"});}catch{}
@@ -106,30 +106,9 @@ export async function runCache(context:RemoteExecutionSidecarContextV1):Promise<
   }catch(error){say(`publishing the fleet facts failed: ${(error as Error).message}`);}
  };
  await publish();
- let measuring:Promise<boolean>|undefined,compacting=false,healing=false;
- const keepVolume=async():Promise<void>=>{
-  if(healing||compacting||process.platform!=="darwin"||environment.SEMIO_CAS_ROOT!==undefined)return;
-  healing=true;
-  try{const{healCasVolumeV1,casVolumeRunV1}=await import("../../../🗄️cas/🧊️volume/🟦️.ts");const outcome=await healCasVolumeV1(hostCasRoot,{run:casVolumeRunV1,say,signal:context.signal});volumeGate?.mark(outcome!=="failed");}
-  catch(error){volumeGate?.mark(false);say(`keeping the volume attached failed: ${(error as Error).message}`);}
-  finally{healing=false;}
- };
- const volumeTimer=setInterval(()=>{void keepVolume();},5000);volumeTimer.unref();
- const compactOnRequest=async():Promise<void>=>{
-  if(compacting||process.platform!=="darwin"||environment.SEMIO_CAS_ROOT!==undefined)return;
-  const{readCasVolumeCompactRequestV1,clearCasVolumeCompactRequestV1,compactCasVolumeV1,casVolumeCompactTextV1}=await import("../../../🗄️cas/🧊️volume/🗜️compact/🟦️.ts"),{casVolumeRunV1}=await import("../../../🗄️cas/🧊️volume/🟦️.ts"),root=hostCasRoot,request=readCasVolumeCompactRequestV1(root);
-  if(request===undefined)return;
-  compacting=true;
-  try{
-   const GiB=1073741824,text=casVolumeCompactTextV1("requested",{root,free:Math.round(request.hostFreeBytes/GiB*10)/10,floor:Math.round(request.hostFloorBytes/GiB*10)/10,margin:Math.round(request.marginBytes/GiB*10)/10,low:Math.round(request.lowMarginBytes/GiB*10)/10});
-   say(text);
-   const result=await compactCasVolumeV1(root,{run:casVolumeRunV1,say:line=>say(line),signal:context.signal},{always:true});
-   if(result.state!=="held")clearCasVolumeCompactRequestV1(root);else if(Date.now()-request.atMs>86_400_000)clearCasVolumeCompactRequestV1(root);
-  }catch(error){say(`compaction failed: ${(error as Error).message}`);}
-  finally{compacting=false;}
- };
+ let measuring:Promise<boolean>|undefined;
  const collect=createRealFleetCollectPickupV1({root:context.root,environment:{...environment,SEMIO_FLEET_STORE_ROOT:machine.storeRoot},origin:machine.originId,say,signal:context.signal,cacheHostCasRoot:hostCasRoot,
   draining:()=>context.drain?.aborted===true});
  const retirement=createUnitRetirementScheduleV1({root:environment.SEMIO_UNIT_CACHE_ROOT||join(repositoryCachePartitionRootDataV1(context.root,"rust"),"u"),workspace:context.root,say,signal:context.signal,relieve:()=>server.store.collect(),reclaim:bytes=>new Promise((done,fail)=>execFile(environment.SEMIO_REPO_BINARY||"repo",["cache","gc",`--reclaim=${bytes}`],{cwd:context.root,windowsHide:true,signal:context.signal,maxBuffer:1<<24,env:{...process.env,...environment}},error=>error===null?done(undefined):fail(error)))});
- try{while(!context.signal.aborted){await sleep(CAS_ADMISSION_V1.retirement.tickMilliseconds,context.signal);if(!context.signal.aborted){await keepVolume();if(volumeGate===undefined||volumeGate.open()){measuring??=remeasureStaleCasUsageV1(casRootV1(environment)).finally(()=>{measuring=undefined;});await retirement.tick().catch(()=>undefined);void collect?.tick();await compactOnRequest();}await publish();}}}finally{leaving.abort();memory.stop();stopMetrics();await collect?.stop();await retirement.settle().catch(()=>undefined);await measuring?.catch(()=>undefined);await server.stop().catch(()=>{});await exchange.catch(()=>{});}
+ try{while(!context.signal.aborted){await sleep(CAS_ADMISSION_V1.retirement.tickMilliseconds,context.signal);if(!context.signal.aborted){measuring??=remeasureStaleCasUsageV1(casRootV1(environment)).finally(()=>{measuring=undefined;});await retirement.tick().catch(()=>undefined);void collect?.tick();await publish();}}}finally{leaving.abort();memory.stop();stopMetrics();await collect?.stop();await retirement.settle().catch(()=>undefined);await measuring?.catch(()=>undefined);await server.stop().catch(()=>{});await exchange.catch(()=>{});}
 }

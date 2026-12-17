@@ -176,7 +176,7 @@ test("the fingerprint of the working directory of a script-started command equal
 });
 
 const sharedGate=(directory:string)=>{
- const host={version:1,atMs:Date.now(),platform:process.platform,cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:null,openFilesMaximum:null,attachedImages:null};
+ const host={version:1,atMs:Date.now(),platform:process.platform,cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:null,openFilesMaximum:null};
  const policyOf:SchedulerPolicyV1={...SCHEDULER_POLICY_V1,pollMs:5,heartbeatTimeoutMs:60000};
  return{policyOf,store:createFileSchedulerStoreV1(join(directory,"queue"),policyOf,{host:()=>({budgetMegabytes:100000})}),sample:(async()=>({host,swappedOutMegabytes:0})) as never,environment:()=>({HOME:directory,SEMIO_BUILD_TOOL:"nx",SEMIO_LANGUAGE:"en"} as NodeJS.ProcessEnv)};
 };

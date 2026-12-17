@@ -12,7 +12,7 @@ import base from "../../🧫️fixtures/🔣️.json";
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(realpathSync(tmpdir()),"ladder-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const policy=readHostCapacityPolicyV1({...base.policy,memory:{...base.policy.memory,serving:{afterMilliseconds:0,keepMegabytes:256,keepBasisPoints:15000}},wait:{...base.policy.wait,pollMilliseconds:10,progressMilliseconds:50,bypassMilliseconds:100,deadlockMilliseconds:100000,unreachableMilliseconds:100000,sampleMaximumAgeMilliseconds:0,classPreempt:{afterMilliseconds:100,pauseMaximumMilliseconds:5000,victimLimit:4}}} as never);
-const host=(availableMegabytes:number,load=0):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:2,totalMegabytes:16384,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load,openFiles:8000,openFilesMaximum:245760,attachedImages:0}) as never;
+const host=(availableMegabytes:number,load=0):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:2,totalMegabytes:16384,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load,openFiles:8000,openFilesMaximum:245760}) as never;
 const control=(signal=new AbortController().signal)=>({signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined});
 const request=(fixedMegabytes:number,more:object={}):HostRequestV1=>({id:newHostCapacityIdV1(),operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes,perJobMegabytes:0,cpuPerJob:1,...more}) as HostRequestV1;
 const ports=(directory:string,sample:()=>HostSampleV1,lines:string[],language="en_US.UTF-8",more:object={})=>({directory,policy,environment:{LANG:language},write:(line:string)=>{lines.push(line);if(process.env.LADDER_TRACE)console.log(line);},observe:async()=>null,sample:async()=>({host:sample(),swappedOutMegabytes:0}),...more});
@@ -43,7 +43,9 @@ test("an interactive request that waits for memory cancels the speculative grant
 test("an interactive request that waits for a core pauses the pausable speculative grant (SIGSTOP of its tree) and the grant continues (SIGCONT) once the request ran",async()=>{
  const directory=fresh(),lines:string[]=[],signals:string[]=[];let load=0;
  const child=424242,tree=(pid:number)=>new Map<number,readonly number[]>([[pid,[child]]]);
- const speculative=withHostCapacityV1({...ports(directory,()=>host(12000,load),lines,"en_US.UTF-8",{tree,signalProcess:(pid:number,name:string)=>{signals.push(`${name}:${pid}`);}}),request:request(1000,{priority:"speculative",pausable:true,cpuPerJob:4,label:"spec-warm"}),control:control()},async handle=>{
+ const rows=[{pid:process.ppid,parent:1,group:process.ppid,start:500,uid:0},{pid:process.pid,parent:process.ppid,group:process.pid,start:1000,uid:0},{pid:child,parent:process.pid,group:child,start:2000,uid:0}];
+ const guard={table:()=>rows,self:()=>({pid:process.pid,uid:0,ancestors:[process.ppid]}),send:(pid:number,name:string)=>{signals.push(`${name}:${pid}`);},journal:()=>undefined,report:()=>undefined};
+ const speculative=withHostCapacityV1({...ports(directory,()=>host(12000,load),lines,"en_US.UTF-8",{tree,guard}),request:request(1000,{priority:"speculative",pausable:true,cpuPerJob:4,label:"spec-warm"}),control:control()},async handle=>{
   const started=Date.now();
   while(!signals.includes(`SIGCONT:${child}`)&&Date.now()-started<8000)await sleep(20);
   return handle.id;

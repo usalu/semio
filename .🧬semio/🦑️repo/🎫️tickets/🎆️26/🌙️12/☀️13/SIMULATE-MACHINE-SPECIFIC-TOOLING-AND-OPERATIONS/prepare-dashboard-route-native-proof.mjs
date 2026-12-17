@@ -1,0 +1,6 @@
+import assert from "node:assert/strict";import {writeFile} from "node:fs/promises";
+const {plannedEdits}=await import('./compose-dashboard-playground-direct.mjs');const route=plannedEdits.find(([p])=>p.endsWith('🚀️resolve-and-launch/🦀️.rs'))[2];const line=route.split('\n').find(x=>x.includes('let owned_renderer = match renderer'));assert(line);
+const catalog=await Bun.file('✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🚀️playgrounds.json').json();assert.equal(catalog.length,160);
+const literal=JSON.stringify(catalog.map(x=>x.variant));
+const source='struct Entry { id: &\'static str }\nfn map(renderer:&str)->Result<&str,String>{let entry=Entry{id:"fixture"};\n'+line+'\nOk(owned_renderer)}\nfn main(){let variants:&[&str]=&'+literal+';for variant in variants { assert!(!variant.is_empty());for (r,e) in [("react","react"),("wgpu-wasm","wgpu"),("wgpu-native","native")] {let got=map(r).unwrap();assert_eq!(got,e);assert_eq!(["dev","playground",variant,got,"prototype"].len(),5);} }assert!(map("invalid").is_err());println!("{} variants, {} exact production renderer mappings",variants.len(),variants.len()*3);}\n';
+await writeFile(import.meta.dir+'/🗑️generated/dashboard-route-proof.rs',source);console.log('Prepared exact extracted production mapping harness.');

@@ -1,0 +1,7 @@
+# Cone Inverse UV Audit
+
+The cone surface defines radius as axial parameter times tangent of half-angle, with the axial parameter itself equal to local Z. Its valid domain is the forward nappe, including the apex. The classification and mass-properties inverse mappings divided local Z by tangent, which breaks trim lookup except at 45 degrees. The staged correction returns local Z directly. Negative local Z stays negative so the opposite nappe remains outside the domain; at the apex it remains zero. The curve-surface intersector already rejects the opposite nappe and reports axial Z; intersection numerics also use local Z.
+
+The ticket stage script changes both inverses and adds a separate native integration target, avoiding growth of the existing queries unit-test closure, which already reports 4269 active lines against the 4000 limit. It includes a fixture-driven rotated-frame inverse and a cone solid inside/outside classification. Rust syntax and manifest parsing pass; the native test has not run. The independent Three.js oracle validates non-45-degree forward cases, the apex, a rotated translated frame, and the excluded signed opposite nappe.
+
+The screw tip frame, cone surface and trim use the same axial convention; no independently established topology orientation error was found. The paired-probe native run has not yet supplied a terminal result. The parent mounted all five staged paths after the initial audit. The separate integration source has 13 physical lines, a conservative upper bound below the 4000-line limit. Native execution is pending.

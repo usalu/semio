@@ -1,0 +1,11 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🌿️stage/🦀️.rs
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🌿️stage/🦀️.rs
+@@ -254,7 +254,7 @@
+             if chunk.is_empty() { finished = true; break; }
+             for path in chunk {
+                 visited += 1;
+-                if (examined >= ABSORB_MINIMUM && taken == 0) || ((examined >= ABSORB_MINIMUM || visited >= 8 * ABSORB_MINIMUM) && started.elapsed() >= budget) { break 'pass; }
++                if (examined >= ABSORB_MINIMUM || visited >= 8 * ABSORB_MINIMUM) && started.elapsed() >= budget { break 'pass; }
+                 self.loose.absorb_cursor = Some(path.clone());
+                 let Some(oid) = loose_object_id(&path) else { continue };
+                 let Some(entry) = self.manifest.get(&path).filter(|entry| matches!(entry.operation, Operation::Put { .. })).cloned() else { continue };

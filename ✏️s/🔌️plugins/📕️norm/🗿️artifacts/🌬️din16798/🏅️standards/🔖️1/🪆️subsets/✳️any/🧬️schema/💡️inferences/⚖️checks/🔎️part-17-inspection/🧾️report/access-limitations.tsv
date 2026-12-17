@@ -1,0 +1,7 @@
+case	method	state	scope	reason	reference	expected
+limited-1	method1	present	roof fan	locked hatch	survey	info
+limited-2	method2	present	cooling coil	no safe access	survey	info
+reason-missing	method1	present	roof fan		survey	unverified
+none	method1	absent	plant room		survey	info
+unknown	method2	unknown				unverified
+no-reference	method2	present	roof fan	locked		unverified

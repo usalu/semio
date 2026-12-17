@@ -1,0 +1,7 @@
+# Component warm route
+
+The component lane owner already supports warming a fresh private Cargo lane from the shared content-addressed unit cache. It first obtains a native storage reservation, plans and admits headroom, and acquires the pooled lane; cache restoration cannot remove the fresh-lane admission requirement. Warm selection includes the workspace, crate set, flavour, and component origin. The origin owner hashes the real physical source-root path; it is not itself a source-content digest. A regular native lane without that component origin is not an eligible warm component lane.
+
+The activation preparation owner does not compile: it checks the staged component closure against the concrete session and refuses an unhealthy or missing required component. It also checks browser support, selected engine package custody, and the published font. The current native compiler backing and the descriptor emitter receipt alone therefore do not establish an activatable current guest.
+
+No additional managed route or command was established that both reuses the native backing and avoids the existing private-lane admission while preserving the owner receipts. A matching existing component lane or independently authenticated, current staged guest closure could be used by the normal component/activation owners, subject to their own admission and receipt checks; neither was demonstrated in this audit. No build, placement change, or receipt manipulation was performed.

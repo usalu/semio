@@ -43,5 +43,3 @@ record change-tile-label tag=14
 field body bytes
 record change-rule tag=15
 field body bytes
-record change-solver tag=16
-field body bytes

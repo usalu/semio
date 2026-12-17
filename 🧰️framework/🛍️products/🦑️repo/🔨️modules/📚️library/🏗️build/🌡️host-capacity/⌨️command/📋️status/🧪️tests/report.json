@@ -1,5 +1,5 @@
 {
-  "sample": {"version":1,"platform":"darwin","cores":8,"totalMegabytes":16384,"availableMegabytes":12000,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":2,"openFiles":10,"openFilesMaximum":1000,"attachedImages":0},
+  "sample": {"version":1,"platform":"darwin","cores":8,"totalMegabytes":16384,"availableMegabytes":12000,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":2,"openFiles":10,"openFilesMaximum":1000},
   "bootAtMs": 1000,
   "grant": {"id":"capacity-idle","operation":"command","jobs":1,"cpu":1,"reservedMegabytes":2048,"observedMegabytes":30,"retainReservation":true,"session":"0123456789ab.agent"},
   "waiter": {"id":"capacity-wait","operation":"command","priority":"batch","minimumJobs":1,"preferredJobs":1,"fixedMegabytes":256,"perJobMegabytes":512,"cpuPerJob":1},
@@ -17,7 +17,6 @@
     "thresholds":{"softBytes":8589934592,"hardBytes":4294967296,"targetBytes":12884901888},
     "gc":{"state":"running","level":"hard","startFreeBytes":1073741824,"reclaimBytes":3221225472,"progress":"completed 3/7"},
     "last":{"level":"soft","outcome":"reclaimed","freedBytes":123456789},
-    "images":[{"id":"fixture-image","capacityBytes":10737418240,"freeBytes":1073741824,"level":"soft","reclaimableBytes":1048576}],
     "unmanaged":[{"path":"fixture-owned","bytes":536870912}],"counters":{"started":3,"escalated":1,"cancelled":0,"failed":1,"futile":1}
   },
   "alarm":{"version":1,"observed":true,"level":"guard","action":"report","reason":"guard","id":"fixture-owner","kind":"build","owner":"fixture","megabytes":500,"text":{"en":"Observed fixture pressure","de":"Druck im Prüffall erkannt"}},

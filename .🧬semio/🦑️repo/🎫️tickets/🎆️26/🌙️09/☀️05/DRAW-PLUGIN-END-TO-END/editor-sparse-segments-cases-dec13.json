@@ -1,0 +1,131 @@
+{
+  "schema": "semio.draw.canvas-sparse-segments.v1",
+  "cases": [
+    {
+      "name": "unsorted-valid",
+      "patch": {
+        "id": "red",
+        "segmentEdits": [
+          {
+            "index": 2,
+            "segment": {
+              "kind": "line",
+              "to": [
+                24,
+                20
+              ],
+              "extra": "allowed"
+            }
+          },
+          {
+            "index": 1,
+            "segment": {
+              "kind": "line",
+              "to": [
+                24,
+                4
+              ]
+            }
+          }
+        ]
+      },
+      "accepted": true
+    },
+    {
+      "name": "duplicate",
+      "patch": {
+        "id": "red",
+        "segmentEdits": [
+          {
+            "index": 1,
+            "segment": {
+              "kind": "line",
+              "to": [
+                24,
+                4
+              ]
+            }
+          },
+          {
+            "index": 1,
+            "segment": {
+              "kind": "line",
+              "to": [
+                24,
+                4
+              ]
+            }
+          }
+        ]
+      },
+      "accepted": false
+    },
+    {
+      "name": "wrong-kind",
+      "patch": {
+        "id": "red",
+        "segmentEdits": [
+          {
+            "index": 1,
+            "segment": {
+              "kind": "move",
+              "to": [
+                24,
+                4
+              ]
+            }
+          }
+        ]
+      },
+      "accepted": false
+    },
+    {
+      "name": "out-of-range",
+      "patch": {
+        "id": "red",
+        "segmentEdits": [
+          {
+            "index": 5,
+            "segment": {
+              "kind": "line",
+              "to": [
+                24,
+                4
+              ]
+            }
+          }
+        ]
+      },
+      "accepted": false
+    },
+    {
+      "name": "extra-edit-field",
+      "patch": {
+        "id": "red",
+        "segmentEdits": [
+          {
+            "index": 1,
+            "segment": {
+              "kind": "line",
+              "to": [
+                24,
+                4
+              ]
+            },
+            "extra": 1
+          }
+        ]
+      },
+      "accepted": false
+    },
+    {
+      "name": "mutually-exclusive",
+      "patch": {
+        "id": "red",
+        "segments": [],
+        "segmentEdits": []
+      },
+      "accepted": false
+    }
+  ]
+}

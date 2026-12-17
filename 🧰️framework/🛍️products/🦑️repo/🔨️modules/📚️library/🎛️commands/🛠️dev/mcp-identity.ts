@@ -2,7 +2,8 @@ import {createHash} from "node:crypto";
 import {createReadStream,existsSync} from "node:fs";
 import {basename,dirname,isAbsolute,resolve} from "node:path";
 import {runToolV1} from "../../../../../../🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts";
-import {cargoEnvironmentStampV1,cargoFingerprintV1,cargoRuntimeInputsV1} from "../../🏗️build/🧭️invocation/🗓️schedule/🟦️.ts";
+import {cargoFingerprintInWorkerV1} from "../../🏗️build/🧭️invocation/🗓️schedule/🦀️fingerprint/🟦️.ts";
+import {cargoEnvironmentStampV1,cargoRuntimeInputsV1} from "../../🏗️build/🧭️invocation/🗓️schedule/🟦️.ts";
 import {mcpBuildChildEnvironmentV1} from "../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🟦️.ts";
 import {mcpPreparationKeyV1} from "../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/flight.ts";
 import producerSchema from "../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🏗️staging/🧬️schema/🔣️.json" with {type:"json"};
@@ -41,7 +42,7 @@ export async function mcpPreparationIdentityV1(root:string,mode:string,environme
   signal.throwIfAborted();
   const inputs=mcpPreparationEnvironmentV1(environment);
   if(inputs===undefined)return undefined;
-  const source=cargoFingerprintV1(root,root,args,Object.fromEntries(inputs));
+  const source=await cargoFingerprintInWorkerV1(root,root,args,Object.fromEntries(inputs),signal);
   if(!/^[a-f0-9]{64}$/u.test(source))return undefined;
   return mcpPreparationKeyV1(resolve(root),manifest,mode,source,JSON.stringify([toolchain,producer]),inputs);
  }catch(error){signal.throwIfAborted();return undefined;}

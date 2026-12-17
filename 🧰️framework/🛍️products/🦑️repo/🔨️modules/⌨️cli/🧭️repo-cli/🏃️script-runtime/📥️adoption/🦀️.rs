@@ -1,11 +1,11 @@
 //! 📥️ Publishes a verified tools-partition runtime to the per-user Windows cache.
-use super::namespace::{allowed_path, bounded_file, hex, same_file};
+use semio_framework_repo_launcher_workspaces::{allowed_path, bounded_file, hex, same_file};
 
 #[path = "🎒️fleet-archive/🦀️.rs"]
-pub(super) mod fleet_archive;
+pub mod fleet_archive;
 
 #[path = "🌐️download/🦀️.rs"]
-pub(super) mod download;
+pub mod download;
 use semio_framework_hash::{Sha256, hex_lower};
 use serde_json::Value;
 use std::collections::hash_map::RandomState;
@@ -76,17 +76,20 @@ fn verify_peer(dest: &Path, executable: &str, archive: &str, maximum: u64,
     Ok(path)
 }
 
-pub(super) enum DownloadLease {
+/// 🧲 Owns runtime provisioning or the executable already installed by a peer.
+pub enum DownloadLease {
     Owned(Lock),
     Installed(PathBuf),
 }
 
-pub(super) struct Lock { path: PathBuf, file: File }
+/// 🏷 Retains the physical provisioning claim until its owner finishes.
+pub struct Lock { path: PathBuf, file: File }
 
-impl Lock {
-    pub(super) fn refresh(&self) {
-        let _ = self.file.set_modified(std::time::SystemTime::now());
-    }
+/// 🗝️ Identifies the expected executable in the managed runtime cache.
+pub struct Installation<'a> {
+    pub directory: &'a Path,
+    pub executable: &'a str,
+    pub digest: &'a str,
 }
 
 impl Drop for Lock {
@@ -97,21 +100,22 @@ impl Drop for Lock {
     }
 }
 
-pub(super) fn download_lease(
-    stores: &super::super::version::RuntimeStores<'_>, maximum: u64,
+/// ⏳ Claims runtime provisioning or waits for the current peer.
+pub fn download_lease(
+    pin: &Installation<'_>, maximum: u64,
     cancelled: &mut impl FnMut() -> bool, waiting: impl FnOnce(),
 ) -> io::Result<DownloadLease> {
     use std::time::{Duration, Instant};
-    if !hex(stores.archive, 64) { return Err(invalid()); }
-    let parent = stores.user.parent().ok_or_else(invalid)?;
-    let path = parent.join(format!(".lock-{}", &stores.archive[..16]));
+    if !hex(pin.digest, 64) { return Err(invalid()); }
+    let parent = pin.directory.parent().ok_or_else(invalid)?;
+    let path = parent.join(format!(".lock-{}", &pin.digest[..16]));
     if !allowed_path(&path) { return Err(invalid()); }
     fs::create_dir_all(parent)?;
     let mut waiting = Some(waiting);
     let deadline = Instant::now() + Duration::from_secs(1800);
     loop {
         cancellation(cancelled)?;
-        if let Ok(path) = verify_peer(&stores.user, stores.executable, stores.archive, maximum, cancelled) {
+        if let Ok(path) = verify_peer(pin.directory, pin.executable, pin.digest, maximum, cancelled) {
             return Ok(DownloadLease::Installed(path));
         }
         let mut open = OpenOptions::new();
@@ -166,9 +170,9 @@ impl Staging {
     }
 }
 
-/// 🔏️ Copies one installed executable and its receipt, then publishes them together by directory rename.
+/// 🔏️ Copies the verified bundled runtime and its receipt into the managed user namespace in one publication.
 #[cfg(any(windows, test))]
-pub(super) fn adopt(tools: &Path, dest: &Path, executable: &str, archive: &str, maximum: u64,
+pub fn adopt(tools: &Path, dest: &Path, executable: &str, archive: &str, maximum: u64,
     mut cancelled: impl FnMut() -> bool) -> io::Result<PathBuf> {
     cancellation(&mut cancelled)?;
     let parent = dest.parent().ok_or_else(invalid)?;

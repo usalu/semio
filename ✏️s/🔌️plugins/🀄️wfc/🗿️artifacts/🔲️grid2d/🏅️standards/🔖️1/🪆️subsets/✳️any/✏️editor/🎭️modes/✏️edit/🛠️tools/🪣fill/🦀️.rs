@@ -15,21 +15,17 @@ use semio_plugin::ToolDefinition;
 use semio_plugin::ToolRunJobPort;
 use semio_framework_tool_run::{
     JobKindId, ToolRunCounter, ToolRunCounterDefinition, ToolRunDefinition, ToolRunIdentity, ToolRunProgress, ToolRunRebasePolicy, ToolRunReasonDefinition, ToolRunReconfigurePolicy, ToolRunSettingsReads,
-    ToolRunStageDefinition, ToolRunState, ToolRunId, ToolRunStepArg, ToolRunStepKind, ToolRunTickWriter, ToolRunTraceKind, ToolRunVerdict, TOOL_RUN_ARG_TOOL_ID, TOOL_RUN_ARG_WINDOW_ID, TOOL_RUN_START_ACTION_ID,
+    ToolRunStageDefinition, ToolRunState, ToolRunStepArg, ToolRunStepKind, ToolRunTickWriter, ToolRunTraceKind, ToolRunVerdict, TOOL_RUN_ARG_TOOL_ID, TOOL_RUN_ARG_WINDOW_ID, TOOL_RUN_START_ACTION_ID,
 };
 use semio_s_plugin_wfc_engine as wfc;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet, VecDeque};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 //#region 🔖️Constants
 pub const TOOL_ID: &str = "fill";
 pub const RUN_JOB_KIND: &str = "s.wfc.grid2d.fill.run";
 pub const COMMIT_FILL_ACTION_ID: &str = "commit-fill";
-/// 🔑 Published ticks between two keyframes; every other tick carries only what changed since the previous one.
-pub const KEYFRAME_INTERVAL: u32 = 64;
-/// 🧵 Trace events the job and the consumer fold keep.
-pub const TRACE_RING: usize = 512;
 pub const PAYLOAD_SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
 /// 📏️ The fault code a solve too large for one tick or commit publishes; the editor maps it to a localized notice.
 pub const TOOL_TOO_LARGE_FAULT: &str = "wfc.grid2d.solve.too-large";
@@ -47,15 +43,6 @@ pub struct Grid2dFillTraceEvent {
     pub discarded: bool,
 }
 
-/// 🕳️ One cell a delta tick reopened.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
-#[serde(rename_all = "camelCase")]
-#[value(rename_all = "camelCase")]
-pub struct Grid2dFillRemoved {
-    pub x: u32,
-    pub y: u32,
-}
-
 /// 🧩 One cell in a fill tick: `tile_id` is absent while the cell is still open.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
 #[serde(rename_all = "camelCase")]
@@ -68,7 +55,7 @@ pub struct Grid2dFillCell {
     pub tile_id: Option<String>,
 }
 
-/// 📦 The preview payload every fill tick publishes. A keyframe (`delta: false`) lists every decided cell in `assignments` and the whole trace ring; a delta lists only the cells decided or reopened since the previous tick (`base`) and the trace events since then. `run` names the run generation, `revision` numbers its ticks from 1.
+/// 📦 The preview payload every fill tick publishes — partial cell assignments plus terminal flags.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
 #[serde(rename_all = "camelCase")]
 #[value(rename_all = "camelCase")]
@@ -79,24 +66,6 @@ pub struct Grid2dFillPayload {
     #[serde(default)]
     #[value(default)]
     pub trace: Vec<Grid2dFillTraceEvent>,
-    #[serde(default)]
-    #[value(default)]
-    pub delta: bool,
-    #[serde(default)]
-    #[value(default)]
-    pub run: u64,
-    #[serde(default)]
-    #[value(default)]
-    pub revision: u64,
-    #[serde(default)]
-    #[value(default)]
-    pub base: u64,
-    #[serde(default)]
-    #[value(default)]
-    pub removed: Vec<Grid2dFillRemoved>,
-    #[serde(default)]
-    #[value(default)]
-    pub decided: u32,
 }
 
 /// 🔗️ A completed solve bound to the canonical document revision it read.
@@ -108,11 +77,8 @@ pub struct Grid2dCachedSolve {
 }
 
 impl Grid2dFillPayload {
-    /// 🔢 How many cells already carry a tile; a delta states the running total in `decided`.
+    /// 🔢 How many cells already carry a tile.
     pub fn decided_count(&self) -> usize {
-        if self.delta {
-            return self.decided as usize;
-        }
         self.assignments.iter().filter(|cell| cell.tile_id.is_some()).count()
     }
 
@@ -131,224 +97,6 @@ impl Grid2dFillPayload {
 
     pub fn decode(bytes: &[u8]) -> Option<Self> {
         serde_json::from_slice(bytes).ok()
-    }
-}
-
-/// 🧮 The consumer-side fold of a run's ticks: a keyframe replaces it, a delta whose `base` is the held `revision` extends it, anything else is ignored until the next keyframe.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Grid2dFillFold {
-    pub run: u64,
-    pub revision: u64,
-    pub cells: BTreeMap<(u32, u32), String>,
-    pub trace: VecDeque<Grid2dFillTraceEvent>,
-    pub contradiction: bool,
-    pub done: bool,
-}
-
-impl Grid2dFillFold {
-    /// 🧩 Folds one tick; reports whether it was admitted.
-    pub fn apply(&mut self, tick: &Grid2dFillPayload) -> bool {
-        if !tick.delta {
-            self.cells = tick.assignments.iter().filter_map(|cell| cell.tile_id.clone().map(|tile| ((cell.x, cell.y), tile))).collect();
-            self.trace = tick.trace.iter().cloned().collect();
-        } else {
-            if self.revision == 0 || tick.run != self.run || tick.base != self.revision {
-                return false;
-            }
-            for cell in &tick.removed {
-                self.cells.remove(&(cell.x, cell.y));
-            }
-            for cell in &tick.assignments {
-                match &cell.tile_id {
-                    Some(tile) => self.cells.insert((cell.x, cell.y), tile.clone()),
-                    None => self.cells.remove(&(cell.x, cell.y)),
-                };
-            }
-            self.trace.extend(tick.trace.iter().cloned());
-            while self.trace.len() > TRACE_RING {
-                self.trace.pop_front();
-            }
-        }
-        self.run = tick.run;
-        self.revision = tick.revision;
-        self.contradiction = tick.contradiction;
-        self.done = tick.done;
-        true
-    }
-
-    /// 📜 Folds a newline-separated tick log, skipping what does not parse or chain.
-    pub fn from_log(log: &str) -> Self {
-        let mut fold = Self::default();
-        for tick in log.lines().filter_map(|line| Grid2dFillPayload::decode(line.as_bytes())) {
-            fold.apply(&tick);
-        }
-        fold
-    }
-
-    /// 🏁 The keyframe-shaped payload the fold stands for.
-    pub fn as_payload(&self) -> Grid2dFillPayload {
-        Grid2dFillPayload {
-            assignments: self.cells.iter().map(|((x, y), tile)| Grid2dFillCell { x: *x, y: *y, tile_id: Some(tile.clone()) }).collect(),
-            contradiction: self.contradiction,
-            done: self.done,
-            trace: self.trace.iter().cloned().collect(),
-            run: self.run,
-            revision: self.revision,
-            decided: self.cells.len() as u32,
-            ..Default::default()
-        }
-    }
-}
-
-/// 📒 The job-side ledger behind the tick stream: the live decided cells, the cells touched since the last published tick (with the value that tick left them at) and the trace events not yet sent. Every operation is O(changed); `resync` is the one O(cells) re-read after a backtrack.
-#[derive(Clone, Debug)]
-pub struct Grid2dFillLedger {
-    width: u32,
-    tiles: Vec<String>,
-    run: u64,
-    interval: u32,
-    revision: u64,
-    since_key: u32,
-    decided: BTreeMap<u32, u32>,
-    touched: BTreeMap<u32, Option<u32>>,
-    unsent: Vec<Grid2dFillTraceEvent>,
-    ring: VecDeque<Grid2dFillTraceEvent>,
-}
-
-impl Grid2dFillLedger {
-    pub fn new(width: u32, tiles: Vec<String>, run: u64, interval: u32) -> Self {
-        Self { width: width.max(1), tiles, run, interval, revision: 0, since_key: 0, decided: BTreeMap::new(), touched: BTreeMap::new(), unsent: Vec::new(), ring: VecDeque::new() }
-    }
-
-    pub fn decided(&self) -> &BTreeMap<u32, u32> {
-        &self.decided
-    }
-
-    pub fn tiles_mut(&mut self) -> &mut Vec<String> {
-        &mut self.tiles
-    }
-
-    fn cell(&self, node: u32) -> (u32, u32) {
-        (node % self.width, node / self.width)
-    }
-
-    fn tile_cell(&self, node: u32, pattern: Option<u32>) -> Grid2dFillCell {
-        let (x, y) = self.cell(node);
-        Grid2dFillCell { x, y, tile_id: pattern.and_then(|pattern| self.tiles.get(pattern as usize).cloned()) }
-    }
-
-    /// 👁️ Records one visible collapse (`discarded: false`) or discard of `node`; reports whether it named a known tile.
-    pub fn flip(&mut self, node: u32, pattern: u32, discarded: bool) -> bool {
-        let Some(tile_id) = self.tiles.get(pattern as usize).cloned() else {
-            return false;
-        };
-        self.touched.entry(node).or_insert_with(|| self.decided.get(&node).copied());
-        if discarded {
-            self.decided.remove(&node);
-        } else {
-            self.decided.insert(node, pattern);
-        }
-        let (x, y) = self.cell(node);
-        let event = Grid2dFillTraceEvent { x, y, tile_id, discarded };
-        if self.ring.len() == TRACE_RING {
-            self.ring.pop_front();
-        }
-        if self.unsent.len() == TRACE_RING {
-            self.unsent.remove(0);
-        }
-        self.unsent.push(event.clone());
-        self.ring.push_back(event);
-        true
-    }
-
-    /// 🔁 Replaces the decided cells by a fresh scan of the child's singletons and marks every cell that differs as touched; returns how many it newly touched.
-    pub fn resync(&mut self, next: BTreeMap<u32, u32>) -> usize {
-        let before = self.touched.len();
-        for (node, old) in &self.decided {
-            if next.get(node) != Some(old) {
-                self.touched.entry(*node).or_insert(Some(*old));
-            }
-        }
-        for node in next.keys() {
-            if !self.decided.contains_key(node) {
-                self.touched.entry(*node).or_insert(None);
-            }
-        }
-        self.decided = next;
-        self.touched.len().saturating_sub(before)
-    }
-
-    /// 🧱 Stamps `payload` as the next keyframe: it is the new baseline, so nothing stays pending.
-    pub fn stamp_key(&mut self, mut payload: Grid2dFillPayload) -> Grid2dFillPayload {
-        self.revision += 1;
-        payload.delta = false;
-        payload.run = self.run;
-        payload.revision = self.revision;
-        payload.base = 0;
-        payload.decided = payload.decided_count() as u32;
-        payload.trace = self.ring.iter().cloned().collect();
-        self.touched.clear();
-        self.unsent.clear();
-        self.since_key = 0;
-        payload
-    }
-
-    /// 🎞️ The next live tick: a keyframe first, after `interval` deltas and when `done`; otherwise a delta of the touched cells that did not return to their published state.
-    pub fn next_tick(&mut self, contradiction: bool, done: bool) -> Grid2dFillPayload {
-        if done || self.revision == 0 || self.since_key >= self.interval {
-            let assignments = self.decided.iter().map(|(node, pattern)| self.tile_cell(*node, Some(*pattern))).collect();
-            return self.stamp_key(Grid2dFillPayload { assignments, contradiction, done, ..Default::default() });
-        }
-        let mut payload = Grid2dFillPayload { contradiction, delta: true, run: self.run, base: self.revision, revision: self.revision + 1, decided: self.decided.len() as u32, ..Default::default() };
-        for (node, old) in std::mem::take(&mut self.touched) {
-            let current = self.decided.get(&node).copied();
-            match (current, old) {
-                (current, old) if current == old => {}
-                (Some(pattern), _) => payload.assignments.push(self.tile_cell(node, Some(pattern))),
-                (None, _) => {
-                    let (x, y) = self.cell(node);
-                    payload.removed.push(Grid2dFillRemoved { x, y });
-                }
-            }
-        }
-        payload.trace = std::mem::take(&mut self.unsent);
-        self.revision = payload.revision;
-        self.since_key += 1;
-        payload
-    }
-}
-
-static FOLDS: Mutex<BTreeMap<(u32, u64), Grid2dFillFold>> = Mutex::new(BTreeMap::new());
-
-/// 🧮 Ephemeral local-only store of each live run's fold: the job folds every tick it publishes (O(changed)), the preview reads it because the framework payload keeps only the latest tick. Never persisted, never shared; one run per app instance, dropped when the job closes.
-pub struct Grid2dFillFolds;
-
-impl Grid2dFillFolds {
-    /// 📥 Folds one published tick of `id`'s run; a new run of the same instance evicts the previous one.
-    pub fn publish(id: ToolRunId, tick: &Grid2dFillPayload) {
-        let Ok(mut folds) = FOLDS.lock() else { return };
-        folds.retain(|(instance, run), _| *instance != id.app_instance_id || *run == id.run);
-        folds.entry((id.app_instance_id, id.run)).or_default().apply(tick);
-    }
-
-    /// 🔎 The fold of `id`'s run, when it still lives.
-    pub fn get(id: ToolRunId) -> Option<Grid2dFillFold> {
-        FOLDS.lock().ok()?.get(&(id.app_instance_id, id.run)).cloned()
-    }
-
-    /// 🗑️ Drops `id`'s fold.
-    pub fn retire(id: ToolRunId) {
-        if let Ok(mut folds) = FOLDS.lock() {
-            folds.remove(&(id.app_instance_id, id.run));
-        }
-    }
-
-    /// 🏁 A delta tick resolved into the keyframe-shaped payload its run's fold stands for; a keyframe is its own resolution.
-    pub fn resolve(id: ToolRunId, tick: Grid2dFillPayload) -> Option<Grid2dFillPayload> {
-        if !tick.delta {
-            return Some(tick);
-        }
-        Self::get(id).filter(|fold| fold.run == tick.run && fold.revision >= tick.revision).map(|fold| fold.as_payload())
     }
 }
 //#endregion 🔖️Payload
@@ -529,14 +277,12 @@ impl FillCounter {
 pub enum FillReason {
     Collapsed,
     Contradiction,
-    BacktrackBudgetExhausted,
-    AttemptsExhausted,
     Cancelled,
     Fault,
 }
 
 impl FillReason {
-    pub const ALL: [Self; 6] = [Self::Collapsed, Self::Contradiction, Self::BacktrackBudgetExhausted, Self::AttemptsExhausted, Self::Cancelled, Self::Fault];
+    pub const ALL: [Self; 4] = [Self::Collapsed, Self::Contradiction, Self::Cancelled, Self::Fault];
 
     pub fn code(self) -> u16 {
         self as u16
@@ -546,8 +292,6 @@ impl FillReason {
         match self {
             Self::Collapsed => "collapsed",
             Self::Contradiction => "contradiction",
-            Self::BacktrackBudgetExhausted => "backtrack-budget-exhausted",
-            Self::AttemptsExhausted => "attempts-exhausted",
             Self::Cancelled => "cancelled",
             Self::Fault => "fault",
         }
@@ -556,7 +300,7 @@ impl FillReason {
     pub fn verdict(self) -> ToolRunVerdict {
         match self {
             Self::Collapsed | Self::Contradiction => ToolRunVerdict::Success,
-            Self::BacktrackBudgetExhausted | Self::AttemptsExhausted | Self::Cancelled => ToolRunVerdict::Warning,
+            Self::Cancelled => ToolRunVerdict::Warning,
             Self::Fault => ToolRunVerdict::Danger,
         }
     }
@@ -565,8 +309,6 @@ impl FillReason {
         match self {
             Self::Collapsed => LocalizedLabel::native("Collapsed with {0} decided cells", "Kollabiert mit {0} festgelegten Zellen"),
             Self::Contradiction => LocalizedLabel::native("Contradiction: the grid is unsatisfiable", "Widerspruch: das Raster ist unerfüllbar"),
-            Self::BacktrackBudgetExhausted => LocalizedLabel::native("Gave up: the backtrack budget is spent", "Aufgegeben: das Rückschritt-Budget ist aufgebraucht"),
-            Self::AttemptsExhausted => LocalizedLabel::native("Gave up: every attempt failed", "Aufgegeben: alle Versuche sind fehlgeschlagen"),
             Self::Cancelled => LocalizedLabel::native("Cancelled", "Abgebrochen"),
             Self::Fault => LocalizedLabel::native("Fault: {0}", "Fehler: {0}"),
         }
@@ -622,22 +364,17 @@ pub struct Grid2dFillRunJob {
     observations: u64,
     backtracks: u64,
     last_payload: Grid2dFillPayload,
-    total_cells: u64,
-    ledger: Grid2dFillLedger,
     pending_tick: bool,
     pending_finish: Option<(bool, Grid2dFillPayload)>,
     settled: Option<FillSettled>,
     publication: Option<Box<wfc::job::Publication>>,
     closing: bool,
     committed: bool,
-    failure: Option<wfc::job::WfcFailureKind>,
+    trace: VecDeque<Grid2dFillTraceEvent>,
 }
 
 impl Grid2dFillRunJob {
     pub fn new(identity: ToolRunIdentity, window_id: &str, snapshot: Arc<Grid2dSnapshot>, port: ToolRunJobPort) -> Self {
-        let masked: HashSet<(u32, u32)> = snapshot.masked.iter().map(|cell| (cell.x, cell.y)).filter(|&(x, y)| x < snapshot.width && y < snapshot.height).collect();
-        let total_cells = (snapshot.width as u64 * snapshot.height as u64).saturating_sub(masked.len() as u64);
-        let ledger = Grid2dFillLedger::new(snapshot.width, Vec::new(), identity.id.run.wrapping_shl(32) | u64::from(identity.generation), KEYFRAME_INTERVAL);
         Self {
             identity,
             window_id: window_id.into(),
@@ -661,15 +398,13 @@ impl Grid2dFillRunJob {
             observations: 0,
             backtracks: 0,
             last_payload: Grid2dFillPayload::default(),
-            total_cells,
-            ledger,
             pending_tick: false,
             pending_finish: None,
             settled: None,
             publication: None,
             closing: false,
             committed: false,
-            failure: None,
+            trace: VecDeque::new(),
         }
     }
 
@@ -697,10 +432,19 @@ impl Grid2dFillRunJob {
     }
 
     fn empty_payload(&self, contradiction: bool, done: bool) -> Grid2dFillPayload {
-        Grid2dFillPayload { contradiction, done, ..Default::default() }
+        let mut assignments = Vec::with_capacity((self.snapshot.width as usize).saturating_mul(self.snapshot.height as usize));
+        for y in 0..self.snapshot.height {
+            for x in 0..self.snapshot.width {
+                if self.is_masked(x, y) {
+                    continue;
+                }
+                assignments.push(Grid2dFillCell { x, y, tile_id: None });
+            }
+        }
+        Grid2dFillPayload { assignments, contradiction, done, trace: Vec::new() }
     }
 
-    /// 🏁 Builds the finished payload from the child's dense assignment vector; only decided cells are listed.
+    /// 🏁 Builds the finished payload from the child's dense assignment vector.
     fn payload_from_commit(&self, commit: &wfc::job::WfcCommit, done: bool) -> Grid2dFillPayload {
         let width = self.snapshot.width as usize;
         let mut assignments = Vec::new();
@@ -710,32 +454,39 @@ impl Grid2dFillRunJob {
             if self.is_masked(x, y) {
                 continue;
             }
-            if let Some(tile_id) = self.tile_ids.get(*pattern as usize).cloned() {
-                assignments.push(Grid2dFillCell { x, y, tile_id: Some(tile_id) });
-            }
+            let tile_id = self.tile_ids.get(*pattern as usize).cloned();
+            assignments.push(Grid2dFillCell { x, y, tile_id });
         }
-        Grid2dFillPayload { assignments, done, ..Default::default() }
+        Grid2dFillPayload { assignments, contradiction: false, done, trace: Vec::new() }
     }
 
-    /// 🧮 Reference scan of the live singletons, the dense truth the ledger's decided map must equal.
-    pub fn singleton_map(&self) -> BTreeMap<u32, u32> {
+    /// 👁️ Live singletons. Cells the search has since undone are absent here and stay visible through `trace`.
+    fn payload_from_child(&self, contradiction: bool, done: bool) -> Grid2dFillPayload {
         let Some(child) = self.child.as_ref() else {
-            return BTreeMap::new();
+            return self.empty_payload(contradiction, done);
         };
-        let width = (self.snapshot.width as usize).max(1);
+        let width = self.snapshot.width as usize;
         let mut patterns = Vec::new();
         child.write_singleton_patterns(&mut patterns);
-        patterns
-            .iter()
-            .enumerate()
-            .filter(|(index, pattern)| **pattern != u32::MAX && !self.is_masked((index % width) as u32, (index / width) as u32) && self.tile_ids.get(**pattern as usize).is_some())
-            .map(|(index, pattern)| (index as u32, *pattern))
-            .collect()
+        let mut assignments = Vec::with_capacity(patterns.len());
+        for y in 0..self.snapshot.height {
+            for x in 0..self.snapshot.width {
+                if self.is_masked(x, y) {
+                    continue;
+                }
+                let index = (y as usize).saturating_mul(width).saturating_add(x as usize);
+                let tile_id = patterns.get(index).copied().filter(|pattern| *pattern != u32::MAX).and_then(|pattern| self.tile_ids.get(pattern as usize).cloned());
+                assignments.push(Grid2dFillCell { x, y, tile_id });
+            }
+        }
+        Grid2dFillPayload { assignments, contradiction, done, trace: Vec::new() }
     }
 
-    fn resync(&mut self) -> usize {
-        let next = self.singleton_map();
-        self.ledger.resync(next)
+    fn remember(&mut self, event: Grid2dFillTraceEvent) {
+        if self.trace.len() == 512 {
+            self.trace.pop_front();
+        }
+        self.trace.push_back(event);
     }
 
     fn note_visible_flip(&mut self, index: usize, pattern: u32, discarded: bool) -> bool {
@@ -748,26 +499,11 @@ impl Grid2dFillRunJob {
         if y >= self.snapshot.height || self.is_masked(x, y) {
             return false;
         }
-        self.ledger.flip(index as u32, pattern, discarded)
-    }
-
-    fn tile_cell(&self, node: u32, pattern: u32) -> Grid2dFillCell {
-        let width = self.snapshot.width.max(1);
-        Grid2dFillCell { x: node % width, y: node / width, tile_id: self.tile_ids.get(pattern as usize).cloned() }
-    }
-
-    fn stage_key(&mut self, payload: Grid2dFillPayload) {
-        self.last_payload = self.ledger.stamp_key(payload);
-    }
-
-    fn stage_live(&mut self) {
-        self.last_payload = self.ledger.next_tick(false, false);
-    }
-
-    /// 🧪️ The ledger's decided cells beside a fresh dense scan; a test-law hook, not part of the tool surface.
-    #[doc(hidden)]
-    pub fn decided_for_laws(&self) -> (BTreeMap<u32, u32>, BTreeMap<u32, u32>) {
-        (self.ledger.decided().clone(), self.singleton_map())
+        let Some(tile) = self.tile_ids.get(pattern as usize) else {
+            return false;
+        };
+        self.remember(Grid2dFillTraceEvent { x, y, tile_id: tile.clone(), discarded });
+        true
     }
 
     fn drain_child(&mut self, context: &mut StepContext<'_>) -> FillRun {
@@ -797,10 +533,7 @@ impl Grid2dFillRunJob {
             }
             let (observations, _, backtracks) = self.child.as_ref().expect("child").metrics();
             self.observations = observations;
-            if backtracks != self.backtracks {
-                self.backtracks = backtracks;
-                fresh += self.resync();
-            }
+            self.backtracks = backtracks;
             match pulse {
                 wfc::job::SearchPulse::Solved => {
                     solved = true;
@@ -829,7 +562,6 @@ impl Grid2dFillRunJob {
             return self.finish_success(contradiction, Some(payload));
         }
         if unsatisfiable {
-            self.failure = self.child.as_ref().and_then(|child| child.failure()).map(|failure| failure.kind);
             if let Some(child) = self.child.as_mut() {
                 child.begin_close();
             }
@@ -841,7 +573,7 @@ impl Grid2dFillRunJob {
         if let Some(child) = self.child.as_ref() {
             self.stage = FillStage::of(child.preview(0).stage);
         }
-        self.stage_live();
+        self.last_payload = self.payload_from_child(false, false);
         self.publish_tick(ToolRunState::Running, None, None)
     }
 
@@ -856,7 +588,7 @@ impl Grid2dFillRunJob {
             state,
             stage: self.stage.index(),
             completed: decided,
-            total: Some(self.total_cells),
+            total: Some(self.last_payload.assignments.len() as u64),
             counters: vec![
                 ToolRunCounter { counter: FillCounter::Observations.index(), value: self.observations },
                 ToolRunCounter { counter: FillCounter::Decided.index(), value: decided },
@@ -866,10 +598,11 @@ impl Grid2dFillRunJob {
             conflicts: 0,
             steps: semio_framework_tool_run::ToolRunStepRing::new(),
         });
+        self.last_payload.trace.clear();
+        self.last_payload.trace.extend(self.trace.iter().cloned());
         self.writer.payload(self.last_payload.encode());
         match self.writer.finish().and_then(|tick| tick.encode().ok()) {
             Some(bytes) => {
-                Grid2dFillFolds::publish(self.identity.id, &self.last_payload);
                 self.publication = Some(wfc::job::Publication::new(wfc::job::PublicationKind::Preview, bytes, Vec::new()));
                 self.settled = settled;
             }
@@ -883,8 +616,7 @@ impl Grid2dFillRunJob {
 
     fn fault(&mut self, message: &str) -> FillRun {
         let _ = self.writer.step(ToolRunStepKind::Danger, self.stage.index(), FillReason::Fault.code(), None, &[]);
-        let payload = self.empty_payload(false, true);
-        self.stage_key(payload);
+        self.last_payload = self.empty_payload(false, true);
         self.publish_tick(ToolRunState::Faulted, Some((FillReason::Fault, &[])), Some(FillSettled::Fault(message.as_bytes().to_vec())))
     }
 
@@ -896,21 +628,14 @@ impl Grid2dFillRunJob {
     }
 
     fn finish_success(&mut self, contradiction: bool, payload: Option<Grid2dFillPayload>) -> FillRun {
-        let payload = payload.unwrap_or_else(|| {
-            if contradiction || self.child.is_none() {
+        self.last_payload = payload.unwrap_or_else(|| {
+            if contradiction {
                 self.empty_payload(true, true)
             } else {
-                let assignments = self.singleton_map().into_iter().map(|(node, pattern)| self.tile_cell(node, pattern)).collect();
-                Grid2dFillPayload { assignments, done: true, ..Default::default() }
+                self.payload_from_child(false, true)
             }
         });
-        self.stage_key(payload);
-        let reason = match (contradiction, self.failure) {
-            (false, _) => FillReason::Collapsed,
-            (true, Some(wfc::job::WfcFailureKind::BacktrackBudgetExhausted)) => FillReason::BacktrackBudgetExhausted,
-            (true, Some(wfc::job::WfcFailureKind::AttemptsExhausted)) => FillReason::AttemptsExhausted,
-            (true, _) => FillReason::Contradiction,
-        };
+        let reason = if contradiction { FillReason::Contradiction } else { FillReason::Collapsed };
         let decided = ToolRunStepArg::Unsigned(self.last_payload.decided_count() as u64);
         self.stage = FillStage::Complete;
         let run = self.publish_tick(ToolRunState::Complete, Some((reason, &[decided])), Some(FillSettled::Complete));
@@ -931,7 +656,6 @@ impl Grid2dFillRunJob {
                     self.tiles.push(id);
                     self.tile_of.insert(tile.id.clone(), self.cursor);
                     self.tile_ids.push(tile.id.clone());
-                    self.ledger.tiles_mut().push(tile.id.clone());
                     self.cursor += 1;
                 } else if self.snapshot.tiles.is_empty() {
                     self.prep = PrepStage::Solve;
@@ -1006,8 +730,7 @@ impl Grid2dFillRunJob {
                     let model = self.model.take().expect("compiled model");
                     let topology = self.topology.take().expect("compiled topology");
                     let fixed = std::mem::take(&mut self.fixed);
-                    self.child = Some(wfc::job::WfcJob::new(operation, model, topology, self.snapshot.solver.job_config(), None, fixed));
-                    self.resync();
+                    self.child = Some(wfc::job::WfcJob::new(operation, model, topology, wfc::job::WfcJobConfig::default(), None, fixed));
                     self.prep = PrepStage::Solve;
                 }
             }
@@ -1037,7 +760,7 @@ impl Grid2dFillRunJob {
             }
             context.consume_fuel(1);
             if self.prep == PrepStage::Solve {
-                self.stage_live();
+                self.last_payload = self.empty_payload(false, false);
                 return self.publish_tick(ToolRunState::Running, None, None);
             }
             return FillRun::Yield;
@@ -1159,7 +882,6 @@ impl InteractiveJob for Grid2dFillRunJob {
                 return Ok(match step { InteractiveJobCloseStep::Complete { progress } => InteractiveJobCloseStep::Pending { progress }, step => step });
             }
             let window_id = std::mem::take(&mut self.window_id);
-            Grid2dFillFolds::retire(self.identity.id);
             cx.consume_fuel(1);
             Ok(InteractiveJobCloseStep::Complete { progress: RetainedCloneProgress { copied_items: 1, released_bytes: window_id.capacity(), ..Default::default() } })
         })

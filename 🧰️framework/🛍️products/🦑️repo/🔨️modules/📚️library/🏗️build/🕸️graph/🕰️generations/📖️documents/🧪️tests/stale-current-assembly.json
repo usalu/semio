@@ -8,5 +8,7 @@
   {"output": "project-report", "stale": false, "accept": true},
   {"output": "project-report", "stale": true, "accept": false},
   {"output": "whole-report", "stale": true, "heldPublication": true, "accept": true},
-  {"output": "project-report", "stale": true, "heldPublication": true, "accept": true}
+  {"output": "project-report", "stale": true, "heldPublication": true, "accept": true},
+  {"output": "task-inputs", "stale": true, "accept": true},
+  {"output": "selected-frames", "stale": true, "accept": true}
 ]

@@ -1,0 +1,13 @@
+{
+  "description": "A fleet content store that refuses the writes of this machine (a retired identity) answers 401 or 403 to every upload. The offload of a unit then ends at once as a local compile, remembers the refusal for the declared window and never uploads again within it, also while the unit waits for a larger machine.",
+  "cases": [
+    { "name": "401 on a blob upload (retired identity)", "status": 401 },
+    { "name": "403 on a blob upload (forbidden)", "status": 403 }
+  ],
+  "expected": {
+    "reason": "no-credential",
+    "uploadsOfLaterAttempts": 0,
+    "maximumMilliseconds": 5000,
+    "beyondHostReason": "beyond-host-local"
+  }
+}

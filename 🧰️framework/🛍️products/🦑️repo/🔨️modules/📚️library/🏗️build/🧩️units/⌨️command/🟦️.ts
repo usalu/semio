@@ -5,7 +5,7 @@ import {bazelUnitsV1, nxUnitTargetsV1, NX_EMISSION_V1, UNITS_BZL_V1, unitSpecPat
 import {fileUnitsStoreV1, memoryUnitsStoreV1, runUnitsV1, unitsMessageV1, type ExecuteOutcomeV1, type ExecuteRequestV1, type UnitsRunResultV1} from "../🏃️engine/🟦️.ts";
 import {goOverlayInventoryV1, goUnitExecutorV1, planGoUnitsV1, type GoBuildContextV1, type GoWorkspaceSnapshotV1} from "../🐹️go/🟦️.ts";
 import {cmakeReplyToCppProjectV1, cppUnitExecutorV1, planCppUnitsV1, type CppProjectV1} from "../🛠️cpp/🟦️.ts";
-import {dotnetUnitExecutorV1, planDotnetUnitsV1} from "../🔷️dotnet/🟦️.ts";
+import {dotnetUnitExecutorV1, planDotnetUnitsV1, runDotnetUnitToolV1} from "../🔷️dotnet/🟦️.ts";
 import {planTexUnitsV1, texUnitExecutorV1} from "../📓️tex/🟦️.ts";
 import {planWitUnitsV1, witUnitExecutorV1} from "../🕸️wit/🟦️.ts";
 import {planPythonUnitsV1, pythonUnitExecutorV1, type PythonModuleV1} from "../🐍️python/🟦️.ts";
@@ -329,15 +329,25 @@ export async function unitsCommandPortsV1(root: string, invocation: import("../.
     run: async (argv, options) => {
       try {
         const env = {...process.env, ...options.env};
-        if (argv[0] === "tectonic") {
+        const [alias, ...arguments_] = argv;
+        if (alias === "tectonic" || alias === "python3" || alias === "dotnet") {
           const {createToolAdmissionV1,findToolV1,resolveRegisteredToolV1,runToolV1} = await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts");
           const {BUILD_HOST_CAPACITY_POLICY_V1} = await import("../../🌡️host-capacity/🟦️.ts");
           const {default: capture} = await import("../../🧰️tool-registry/⌨️command/📥️capture/🔣️.json");
+          const registered = {root, cwd: options.cwd, env, signal: options.signal, capture: true, check: false,
+            maxBuffer: capture.definitions.Limits.const.maximumStreamBytes, timeout: capture.definitions.Limits.const.executionMilliseconds,
+            admission: createToolAdmissionV1(BUILD_HOST_CAPACITY_POLICY_V1, {environment: env})};
+          if (alias === "dotnet") {
+            const result = await runDotnetUnitToolV1(arguments_, registered);
+            return {code: result.status === 0 ? 0 : 1, output: result.stdout + result.stderr};
+          }
+          if (alias === "python3") {
+            const result = await runToolV1("python", arguments_, {...registered, command: alias, caller: import.meta.url});
+            return {code: result.status === 0 ? 0 : 1, output: result.stdout + result.stderr};
+          }
           const compiler = resolveRegisteredToolV1(findToolV1("tectonic")!, root, {env});
           if (!compiler.pin.version) throw refuseBuildV1("invalid","units.pinned-tex-compiler-required");
-          const result = await runToolV1("tectonic", argv.slice(1), {root, cwd: options.cwd, env, signal: options.signal, caller: import.meta.url,
-            capture: true, check: false, expectedProbe: "Tectonic " + compiler.pin.version, maxBuffer: capture.definitions.Limits.const.maximumStreamBytes,
-            timeout: capture.definitions.Limits.const.executionMilliseconds, admission: createToolAdmissionV1(BUILD_HOST_CAPACITY_POLICY_V1, {environment: env})});
+          const result = await runToolV1("tectonic", arguments_, {...registered, caller: import.meta.url, expectedProbe: "Tectonic " + compiler.pin.version});
           return {code: result.status ?? 1, output: result.stdout + result.stderr};
         }
         return {code: 0, output: await execution.captureOwnedCommandV1(argv[0]!, argv.slice(1), options.cwd, {env, signal: options.signal})};

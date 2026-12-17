@@ -74,6 +74,8 @@ export const PLAYGROUND_EN = {
   "playground.nextPage": "Next page",
   "playground.pageRange": "{start}–{end} of {total}",
   "playground.palette": "Assets",
+  "playground.paletteCategory": "Category",
+  "playground.paletteAllCategories": "All categories",
   "playground.paletteSearch": "Search assets",
   "playground.paletteEmpty": "No ready asset matches",
   "playground.add": "Place {title} on the ground line",

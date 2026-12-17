@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "output",
+          "worker",
+          "workerTurn",
+          "expected"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "output": {
+            "type": "boolean"
+          },
+          "worker": {
+            "type": "boolean"
+          },
+          "workerTurn": {
+            "type": "boolean"
+          },
+          "expected": {
+            "enum": [
+              "output",
+              "worker",
+              "authority"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

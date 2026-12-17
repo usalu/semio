@@ -1,0 +1,9 @@
+# Host Block Reclaim Candidates
+
+Read-only inspection on 2026-12-13 did not identify a supported owner able to return the required 2.5 GiB while preserving the active workspace Rotary compiler and retained app. No cache content was removed.
+
+The canonical home dependency image is mounted at `/Users/ueli/Library/Caches/semio/state/3f08bbea/b/d/m` (a different device from its parent). Its backing is 8,441,712,640 host-allocated bytes while its filesystem reports 2,049,157 used 4096-byte blocks, or 8,393,347,072 bytes. Their roughly 48 MB difference is not a guaranteed compaction yield and is far below the requirement. The checkout dependency backing is a symlink to that home image; checkout status reports detached, so its status cannot be used to calculate the home image's reclaimability.
+
+Workspace status estimated reclaimable image blocks of 34,377,728 for tools, 140,972,032 for graph, and 3,158,016 for diagnostics. Workspace Rust estimated 2,016,120,832 but has an active Rotary compiler and is outside this audit's permitted scope. The ledger records 423,460,864 bytes for owner-managed source snapshots; that total is neither an eviction plan nor proof of freeable host blocks. The generic collector protects entire snapshot namespaces to avoid deleting active generations. An earlier targeted canonical unit-cache dry run proposed a single 4096-byte temporary file, preserved lane p4063b1 as in use or locked, and retained 12 component runs; it does not support deleting that lane. A prior owner-run collection returned 50.3 MiB from one superseded component run, not the requested capacity.
+
+The remote cache status reports a remote server; its entries and counters do not establish local host blocks, so a remote eviction is not evidence of local capacity returned. Reported allocation and ledger values are time-sensitive and must be remeasured before any independently authorized owner operation.

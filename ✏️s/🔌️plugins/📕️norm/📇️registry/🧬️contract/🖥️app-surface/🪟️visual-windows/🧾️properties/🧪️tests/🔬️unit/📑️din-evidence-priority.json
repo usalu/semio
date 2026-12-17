@@ -1,0 +1,50 @@
+{
+  "cases": [
+    {
+      "collection": "zones",
+      "entity": "zone-office",
+      "fields": [
+        "id",
+        "name",
+        "hourlyComfort",
+        "localThermalComfort"
+      ],
+      "leading": [
+        "hourlyComfort",
+        "localThermalComfort",
+        "id"
+      ]
+    },
+    {
+      "collection": "ventSystems",
+      "entity": "vent-central",
+      "fields": [
+        "id",
+        "name",
+        "inspectionEvidence"
+      ],
+      "leading": [
+        "inspectionEvidence",
+        "id"
+      ]
+    }
+  ],
+  "draft": {
+    "editAction": "issueHourlySource",
+    "editArgument": "publicationRevision",
+    "editArguments": {
+      "path": "zones[id=zone-office].hourlyComfort"
+    },
+    "commit": "explicit",
+    "publicationRevision": "7"
+  },
+  "layout": {
+    "rows": [
+      3,
+      2
+    ],
+    "columns": [
+      1
+    ]
+  }
+}

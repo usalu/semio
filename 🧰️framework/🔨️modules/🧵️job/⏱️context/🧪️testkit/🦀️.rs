@@ -12,7 +12,7 @@
     #[path="🧪️tests/publisher.rs"]
     mod publisher_tests;
     /// 🧪️ Narrows the capacity grant so the next capacity-paying receipt of a birth chain is refused after its allocation happened.
-    pub fn narrow_birth_receipt(cx:&mut StepContext<'_>,progress:RetainedCloneProgress){if progress.retained_capacity_bytes>0&&NEXT_BIRTH_REFUSAL.with(|flag|flag.replace(false)){cx.retained.maximum_capacity_bytes=cx.retained_progress().retained_capacity_bytes}}
+    pub fn narrow_birth_receipt<T>(cx:&mut StepContext<'_>,progress:RetainedCloneProgress,accept:impl FnOnce(&mut StepContext<'_>)->T)->T{let previous=cx.retained.maximum_capacity_bytes;if progress.retained_capacity_bytes>0&&NEXT_BIRTH_REFUSAL.with(|flag|flag.replace(false)){cx.retained.maximum_capacity_bytes=cx.retained_progress().retained_capacity_bytes}let result=accept(cx);cx.retained.maximum_capacity_bytes=previous;result}
     pub fn set_cancel_receipt_refusal(value:bool){NEXT_CANCEL_REFUSAL.with(|flag|flag.set(value))}
     pub(crate) fn narrow_loan_receipt(cx:&mut StepContext<'_>){if NEXT_LOAN_REFUSAL.with(|flag|flag.replace(false)){cx.retained.maximum_items=cx.retained_progress().copied_items}}
     pub(crate) fn narrow_cancel_receipt(cx:&mut StepContext<'_>){if NEXT_CANCEL_REFUSAL.with(|flag|flag.replace(false)){cx.retained_policy=Some((RetainedCloneGrant::default(),cx.retained_progress()))}}

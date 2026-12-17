@@ -251,6 +251,40 @@
           "simplified": {"en": "Broader crust bevel", "de": "Breitere Krustenfase"},
           "omitted": {"en": "Lever ribs", "de": "Tastenrippen"}
         }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "geometry": {
+          "elevation": [
+            {"id": "bread-right", "bone": "slices", "role": "body", "z": 29.71, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.07, "kind": "poly", "points": [[-0.069, -0.006], [-0.06, -0.015], [0.075, -0.015], [0.084, -0.006], [0.084, 0.104], [0.075, 0.113], [-0.06, 0.113], [-0.069, 0.104]], "closed": true},
+            {"id": "browning", "bone": "dial", "role": "body", "z": 30.16, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.07, "kind": "poly", "points": [[-0.003, -0.011], [0.002, -0.016], [0.007, -0.016], [0.012, -0.011], [0.012, 0.011], [0.007, 0.016], [0.002, 0.016], [-0.003, 0.011]], "closed": true},
+            {"id": "latch", "bone": "lever", "role": "body", "z": 30.2, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.07, "kind": "poly", "points": [[-0.004, -0.004], [0.0, -0.008], [0.012, -0.008], [0.016, -0.004], [0.016, 0.005], [0.012, 0.009], [0.0, 0.009], [-0.004, 0.005]], "closed": true},
+            {"id": "bread-left", "bone": "slices", "role": "body", "z": 30.43, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.07, "kind": "poly", "points": [[-0.072, 0.002], [-0.055, -0.015], [0.071, -0.015], [0.088, 0.002], [0.088, 0.098], [0.071, 0.115], [-0.055, 0.115], [-0.072, 0.098]], "closed": true},
+            {"id": "case", "bone": "base", "role": "body", "z": 30.85, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.07, "kind": "poly", "points": [[-0.134, 0.035], [-0.099, 0.0], [0.099, 0.0], [0.134, 0.035], [0.134, 0.153], [0.099, 0.188], [-0.099, 0.188], [-0.134, 0.153]], "closed": true}
+          ],
+          "front": [
+            {"id": "bread-right", "bone": "slices", "role": "body", "z": 30.74, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.07, "kind": "rect", "x": 0.026, "y": 0.07, "w": 0.017, "h": 0.128},
+            {"id": "bread-left", "bone": "slices", "role": "body", "z": 30.78, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.07, "kind": "rect", "x": -0.043, "y": 0.07, "w": 0.017, "h": 0.13},
+            {"id": "case", "bone": "base", "role": "body", "z": 31.34, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.07, "kind": "poly", "points": [[-0.0561, 0.0], [0.0561, 0.0], [0.0561, 0.0226], [0.085, 0.0226], [0.085, 0.1654], [0.0561, 0.1654], [0.0561, 0.188], [-0.0561, 0.188], [-0.0561, 0.1654], [-0.085, 0.1654], [-0.085, 0.0226], [-0.0561, 0.0226]], "closed": true},
+            {"id": "browning", "bone": "dial", "role": "body", "z": 31.46, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.07, "kind": "poly", "points": [[-0.0106, 0.04], [0.0106, 0.04], [0.016, 0.0438], [0.016, 0.0682], [0.0106, 0.072], [-0.0106, 0.072], [-0.016, 0.0682], [-0.016, 0.0438]], "closed": true},
+            {"id": "latch", "bone": "lever", "role": "body", "z": 31.5, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.07, "kind": "poly", "points": [[-0.0124, 0.132], [0.0124, 0.132], [0.02, 0.134], [0.02, 0.147], [0.0124, 0.149], [-0.0124, 0.149], [-0.02, 0.147], [-0.02, 0.134]], "closed": true}
+          ],
+          "plan": [
+            {"id": "browning", "bone": "dial", "role": "body", "z": 30.72, "filled": true, "tone": 0.14, "swatch": "hull-deep", "penMm": 0.07, "kind": "rect", "x": 0.131, "y": -0.016, "w": 0.015, "h": 0.032},
+            {"id": "latch", "bone": "lever", "role": "body", "z": 31.49, "filled": true, "tone": 0.86, "swatch": "cyan", "penMm": 0.07, "kind": "rect", "x": 0.13, "y": -0.02, "w": 0.02, "h": 0.04},
+            {"id": "case", "bone": "base", "role": "body", "z": 31.88, "filled": true, "tone": 0.26, "swatch": "hull", "penMm": 0.07, "kind": "poly", "points": [[-0.134, -0.0561], [-0.1144, -0.0561], [-0.1144, -0.085], [0.1144, -0.085], [0.1144, -0.0561], [0.134, -0.0561], [0.134, 0.0561], [0.1144, 0.0561], [0.1144, 0.085], [-0.1144, 0.085], [-0.1144, 0.0561], [-0.134, 0.0561]], "closed": true},
+            {"id": "bread-right", "bone": "slices", "role": "body", "z": 31.98, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.07, "kind": "rect", "x": -0.079, "y": 0.026, "w": 0.153, "h": 0.017},
+            {"id": "bread-left", "bone": "slices", "role": "body", "z": 32.0, "filled": true, "tone": 0.42, "swatch": "hull-lift", "penMm": 0.07, "kind": "rect", "x": -0.082, "y": -0.043, "w": 0.16, "h": 0.017}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A navy chamfered case with two raised bread plates and one cyan latch light on the narrow end.", "de": "Ein marineblaues gefastes Gehäuse mit zwei erhabenen Brotplatten und einem cyanfarbenen Riegellicht an der schmalen Stirn."},
+          "proportions": {"en": "Case chamfers of 35 mm in the side view; front and top view show the stepped depth of the case honestly, 0.112 m core and 0.17 m over the cheeks; pens thinned to 0.07 mm.", "de": "Gehäusefasen von 35 mm in der Seitenansicht; Vorder- und Draufsicht zeigen die gestufte Tiefe des Gehäuses ehrlich, 0,112 m Kern und 0,17 m über die Wangen; Stifte auf 0,07 mm verdünnt."},
+          "simplified": {"en": "The three tiers of every part are one plate per view; every plate has the role body.", "de": "Die drei Stufen jedes Teils sind eine Platte je Ansicht; jede Platte hat die Rolle Körper."},
+          "omitted": {"en": "Both slot plates, seams and every construction line.", "de": "Beide Schlitzplatten, Fugen und jede Konstruktionslinie."}
+        }
       }
     },
     "volumes": {

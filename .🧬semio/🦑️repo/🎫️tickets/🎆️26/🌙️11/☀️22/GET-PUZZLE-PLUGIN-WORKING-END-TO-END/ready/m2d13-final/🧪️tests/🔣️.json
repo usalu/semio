@@ -1,0 +1,334 @@
+{
+ "base": {
+  "schema": "board.ports.directed.v1",
+  "nodes": [
+   {
+    "id": "a",
+    "anchor": "fixed",
+    "x": 1.0,
+    "y": 2.0,
+    "handles": [],
+    "nodeKind": "door",
+    "iconKind": "lock",
+    "text": "hello",
+    "scale": 2.0,
+    "visible": true,
+    "locked": false,
+    "root": false
+   },
+   {
+    "id": "b",
+    "anchor": "derived",
+    "x": 3.0,
+    "y": 4.0,
+    "handles": []
+   }
+  ],
+  "edges": []
+ },
+ "cases": [
+  {
+   "id": "move-node",
+   "mutation": {
+    "mutation": "moveNode",
+    "id": "a",
+    "newX": 5.0,
+    "newY": 2.0
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "a": {
+     "x": 5.0,
+     "y": 2.0
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "moveNode",
+     "id": "a",
+     "newX": 1.0,
+     "newY": 2.0
+    }
+   ]
+  },
+  {
+   "id": "move-node-second-row",
+   "mutation": {
+    "mutation": "moveNode",
+    "id": "b",
+    "newX": 3.0,
+    "newY": 9.0
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "b": {
+     "x": 3.0,
+     "y": 9.0
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "moveNode",
+     "id": "b",
+     "newX": 3.0,
+     "newY": 4.0
+    }
+   ]
+  },
+  {
+   "id": "move-node-no-op",
+   "mutation": {
+    "mutation": "moveNode",
+    "id": "a",
+    "newX": 1.0,
+    "newY": 2.0
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {
+    "a": {
+     "x": 1.0,
+     "y": 2.0
+    }
+   },
+   "inverse": []
+  },
+  {
+   "id": "move-node-missing",
+   "mutation": {
+    "mutation": "moveNode",
+    "id": "zz",
+    "newX": 5.0,
+    "newY": 2.0
+   },
+   "verdict": "refused",
+   "messages": 1
+  },
+  {
+   "id": "scale-node",
+   "mutation": {
+    "mutation": "scaleNode",
+    "id": "a",
+    "newScale": 3.0
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "a": {
+     "scale": 3.0
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "scaleNode",
+     "id": "a",
+     "newScale": 2.0
+    }
+   ]
+  },
+  {
+   "id": "scale-node-invalid",
+   "mutation": {
+    "mutation": "scaleNode",
+    "id": "a",
+    "newScale": -1.0
+   },
+   "verdict": "refused",
+   "messages": 1
+  },
+  {
+   "id": "change-node-visible",
+   "mutation": {
+    "mutation": "changeNodeVisible",
+    "id": "a",
+    "newVisible": false
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "a": {
+     "visible": false
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeNodeVisible",
+     "id": "a",
+     "newVisible": true
+    }
+   ]
+  },
+  {
+   "id": "change-node-locked",
+   "mutation": {
+    "mutation": "changeNodeLocked",
+    "id": "a",
+    "newLocked": true
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "a": {
+     "locked": true
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeNodeLocked",
+     "id": "a",
+     "newLocked": false
+    }
+   ]
+  },
+  {
+   "id": "change-node-root",
+   "mutation": {
+    "mutation": "changeNodeRoot",
+    "id": "a",
+    "newRoot": true
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "a": {
+     "root": true
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeNodeRoot",
+     "id": "a",
+     "newRoot": false
+    }
+   ]
+  },
+  {
+   "id": "change-node-anchor",
+   "mutation": {
+    "mutation": "changeNodeAnchor",
+    "id": "a",
+    "newAnchor": "derived"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "a": {
+     "anchor": "derived"
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeNodeAnchor",
+     "id": "a",
+     "newAnchor": "fixed"
+    }
+   ]
+  },
+  {
+   "id": "change-node-kind",
+   "mutation": {
+    "mutation": "changeNodeKind",
+    "id": "a",
+    "newNodeKind": "window"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "a": {
+     "nodeKind": "window"
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeNodeKind",
+     "id": "a",
+     "newNodeKind": "door"
+    }
+   ]
+  },
+  {
+   "id": "change-node-kind-from-none",
+   "mutation": {
+    "mutation": "changeNodeKind",
+    "id": "b",
+    "newNodeKind": "window"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "b": {
+     "nodeKind": "window"
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeNodeKind",
+     "id": "b",
+     "newNodeKind": null
+    }
+   ]
+  },
+  {
+   "id": "change-node-icon",
+   "mutation": {
+    "mutation": "changeNodeIcon",
+    "id": "a",
+    "newIconKind": "key"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "a": {
+     "iconKind": "key"
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "changeNodeIcon",
+     "id": "a",
+     "newIconKind": "lock"
+    }
+   ]
+  },
+  {
+   "id": "edit-node-text",
+   "mutation": {
+    "mutation": "editNodeText",
+    "id": "a",
+    "newText": "goodbye"
+   },
+   "verdict": "admitted",
+   "messages": 0,
+   "post": {
+    "a": {
+     "text": "goodbye"
+    }
+   },
+   "inverse": [
+    {
+     "mutation": "editNodeText",
+     "id": "a",
+     "newText": "hello"
+    }
+   ]
+  },
+  {
+   "id": "edit-node-text-no-op",
+   "mutation": {
+    "mutation": "editNodeText",
+    "id": "a",
+    "newText": "hello"
+   },
+   "verdict": "admitted",
+   "messages": 1,
+   "post": {
+    "a": {
+     "text": "hello"
+    }
+   },
+   "inverse": []
+  }
+ ]
+}

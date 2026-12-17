@@ -41,6 +41,7 @@ mod queue {
 #[path = "../.."]
 mod status {
     use semio_framework_repo_scheduler_command::seam::{number, policy, snapshot, store, store_protocol};
+    use semio_framework_repo_scheduler_command::seam::tick::{expire, Owner};
     use serde_json::Value;
 
     #[path = "🧪️tests/⌨️command/🦀️.rs"]

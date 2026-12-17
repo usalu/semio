@@ -46,7 +46,7 @@
     },
     {
       "name": "a line that names the platform does not guard a program",
-      "text": "if(process.platform===\"darwin\")spawnSync(\"hdiutil\",[\"info\"]);",
+      "text": "if(process.platform===\"darwin\")spawnSync(\"sysctl\",[\"info\"]);",
       "expected": {
         "unconditioned": [],
         "conditioned": [
@@ -135,7 +135,7 @@
     },
     {
       "name": "an absolute system tool",
-      "text": "const t=\"/usr/bin/python3\";\ntest(\"a\",()=>{use(\"/usr/bin/hdiutil\");});",
+      "text": "const t=\"/usr/bin/python3\";\ntest(\"a\",()=>{use(\"/usr/bin/sysctl\");});",
       "expected": {
         "unconditioned": [
           "posix-program"

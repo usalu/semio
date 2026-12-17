@@ -195,15 +195,15 @@ test("H159: a file with declared needs sends them with its request, a fleet with
 });
 
 test("H159: a file whose declared needs no machine meets is not verified: nothing runs, the row is skipped with the typed unmet needs, and the notice and the error name them in the language asked for",async()=>{
- const rules={...policy,needs:{...policy.needs,files:[{file:"n.ts",managed:["cargo-nextest"],system:["hdiutil"]}]}} as unknown as TestFilePolicyV1,notices:string[]=[],provisions:string[]=[];
+ const rules={...policy,needs:{...policy.needs,files:[{file:"n.ts",managed:["cargo-nextest"],system:["sw_vers"]}]}} as unknown as TestFilePolicyV1,notices:string[]=[],provisions:string[]=[];
  const remote:TestFileRemoteV1=async()=>({kind:"local",reason:"no-capable-worker",detail:"nobody has it",attempted:true});
  const needs={platform:"darwin" as const,present:async()=>[],provision:async(ids:readonly string[])=>{provisions.push(ids.join(","));},system:async()=>false,condition:async()=>false};
  const result=await runTestFileRoutesV1(root,[route("n.ts")],{bail:false,json:false,language:"de"},{policy:rules,remote,needs,notice:line=>{notices.push(line);},tables:new Map()});
- expect(result.files).toEqual([{file:"n.ts",mode:"plain",table:null,suite:"plain",status:"skipped",seconds:0,error:"Systemwerkzeug hdiutil, verwaltetes Werkzeug cargo-nextest",unverified:[{kind:"system",id:"hdiutil"},{kind:"managed",id:"cargo-nextest"}]}]);
- expect(notices.some(line=>line.includes("n.ts ist nicht verifiziert: keine Maschine hat Systemwerkzeug hdiutil")),notices.join("\n")).toBe(true);
+ expect(result.files).toEqual([{file:"n.ts",mode:"plain",table:null,suite:"plain",status:"skipped",seconds:0,error:"Systemwerkzeug sw_vers, verwaltetes Werkzeug cargo-nextest",unverified:[{kind:"system",id:"sw_vers"},{kind:"managed",id:"cargo-nextest"}]}]);
+ expect(notices.some(line=>line.includes("n.ts ist nicht verifiziert: keine Maschine hat Systemwerkzeug sw_vers")),notices.join("\n")).toBe(true);
  expect(provisions,"the managed tool was provisioned once before it was declared unmet; the system tool never").toEqual(["cargo-nextest"]);
  expect(validateTestFileDocumentV1("Result",result)).toEqual([]);
- expect(renderTestFileResultV1(result,"en")).toContain("NOT VERIFIED (no capable worker)  n.ts (plain): system tool hdiutil, managed tool cargo-nextest");
+ expect(renderTestFileResultV1(result,"en")).toContain("NOT VERIFIED (no capable worker)  n.ts (plain): system tool sw_vers, managed tool cargo-nextest");
  const again=await runTestFileRoutesV1(root,[route("n.ts","one"),route("n.ts","two")],{bail:false,json:false,language:"en"},{policy:rules,remote,needs,notice:()=>{},tables:new Map()});
  expect(again.files.map(row=>row.status)).toEqual(["skipped","skipped"]);
  expect(provisions,"one check per file per run").toEqual(["cargo-nextest","cargo-nextest"]);
@@ -260,7 +260,7 @@ test("remote-only parallel offers never fall through on lost or refused workers"
 
 test("forced remote offer is attempted even when the local host admits work",async()=>{let calls=0;const offload=(async()=>{calls++;return{kind:"local",reason:"no-idle-machine",detail:""};}) as unknown as Offload;const remote=(await createTestFileRemoteV1(root,{SEMIO_TEST_FILE_OFFLOAD:"always"},{memoRoot:freshMemo(),host:async()=>"admit",idle:async()=>1,offload}))!;expect(await remote("a.ts",1000,input())).toMatchObject({kind:"local",attempted:true});expect(calls).toBe(1);});
 
-test("remote-only never provisions local declared tools after worker refusal",async()=>{const rules={...policy,needs:{...policy.needs,files:[{file:"n.ts",managed:["cargo-nextest"],system:["hdiutil"]}]}} as unknown as TestFilePolicyV1;let calls=0;const needs={platform:"darwin" as const,present:async()=>{calls++;return[];},provision:async()=>{calls++;},system:async()=>{calls++;return false;},condition:async()=>{calls++;return false;}};const remote:TestFileRemoteV1=async()=>({kind:"local",reason:"no-capable-worker",detail:"",attempted:true});const result=await runTestFileRoutesV1(root,[route("n.ts")],{bail:false,json:true,language:"en",remoteOnly:true},{policy:rules,remote,needs,notice:()=>{},tables:new Map()});expect(result.status).toBe("failed");expect(calls).toBe(0);});
+test("remote-only never provisions local declared tools after worker refusal",async()=>{const rules={...policy,needs:{...policy.needs,files:[{file:"n.ts",managed:["cargo-nextest"],system:["sw_vers"]}]}} as unknown as TestFilePolicyV1;let calls=0;const needs={platform:"darwin" as const,present:async()=>{calls++;return[];},provision:async()=>{calls++;},system:async()=>{calls++;return false;},condition:async()=>{calls++;return false;}};const remote:TestFileRemoteV1=async()=>({kind:"local",reason:"no-capable-worker",detail:"",attempted:true});const result=await runTestFileRoutesV1(root,[route("n.ts")],{bail:false,json:true,language:"en",remoteOnly:true},{policy:rules,remote,needs,notice:()=>{},tables:new Map()});expect(result.status).toBe("failed");expect(calls).toBe(0);});
 
 
 test("a file never waits for fleet placement longer than the declared bound: progress lines name the typed reason, then it runs here with queue-timeout",async()=>{

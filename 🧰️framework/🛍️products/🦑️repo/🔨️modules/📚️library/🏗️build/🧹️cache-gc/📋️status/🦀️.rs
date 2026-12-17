@@ -42,7 +42,6 @@ static LEDGER: LazyLock<Ledger> = LazyLock::new(|| serde_json::from_str(include_
 static RUNTIME: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(SCHEMA).expect("authored cache schema")["$defs"]["runtime"]["const"].clone());
 static BUDGET: LazyLock<BudgetPolicy> = LazyLock::new(|| serde_json::from_str::<BudgetPolicy>(include_str!("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json")).expect("authored cache partition budget"));
 static PARTITIONS: LazyLock<&BTreeMap<String, PartitionBudget>> = LazyLock::new(|| &BUDGET.partitions);
-static ELASTIC: LazyLock<&BTreeMap<String, ElasticRange>> = LazyLock::new(|| &BUDGET.elastic);
 static SIZES_SCHEMA: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| OwnedJsonSchemaValidator::compile(&json!({"$defs":serde_json::from_str::<Value>(SCHEMA).unwrap()["$defs"],"$ref":"#/$defs/sizeLedger"}).to_string()).expect("authored cache size schema"));
 
 #[derive(Deserialize)]
@@ -72,14 +71,7 @@ fn ordered_roots<'de, D: Deserializer<'de>>(input: D) -> Result<Vec<(String, Roo
 struct Root { directory: String, maximum_bytes: u64, undeclared_unused_age_ms: u64, ignored: Vec<String> }
 
 #[derive(Deserialize)]
-struct BudgetPolicy { partitions: BTreeMap<String, PartitionBudget>, #[serde(default)] elastic: BTreeMap<String, ElasticRange> }
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct ElasticRange { minimum_bytes: u64, maximum_bytes: u64 }
-/// 📐️ Whether an elastic partition's image has a size its rule admits (minimum to maximum): it grew under pressure and stays that size, so the status never calls it a recreate pending. Mirrors `elasticImageSizeAdmittedV1`.
-fn elastic_size_admitted(partition: &str, envelope: Option<u64>) -> bool {
-    ELASTIC.get(partition).zip(envelope).is_some_and(|(range, bytes)| bytes >= range.minimum_bytes && bytes <= range.maximum_bytes)
-}
+struct BudgetPolicy { partitions: BTreeMap<String, PartitionBudget> }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct PartitionBudget { directory: String, capacity_bytes: u64, maximum_logical_bytes: u64 }
@@ -139,6 +131,9 @@ struct PartitionRow {
     recreate: bool,
     #[serde(skip_serializing_if = "Option::is_none")] host_allocated_bytes: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")] reclaimable_bytes: Option<u64>,
+}
+fn partition_use(row:&PartitionRow)->machine::Use {
+    machine::Use { id:row.id.clone(),used_bytes:row.measure.used_bytes.unwrap_or(0),envelope_bytes:row.envelope_bytes.or(row.capacity_bytes),allocated_bytes:row.host_allocated_bytes.or(row.measure.used_bytes),evictable_bytes:None }
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -378,7 +373,7 @@ fn build_report(workspace: &Path, home: &Path, req: &Request, cancelled: &(dyn F
         if area.kind == Kind::Partition {
             let partition = area.partition.as_ref().ok_or(ProbeError::Unavailable)?;
             let state = &observations[partition.as_str()];
-            partitions.push(PartitionRow { id: area.id.clone(), kind: "partition", directory, state: state.name, measure: state.measure, budget_bytes, capacity_bytes: state.capacity_bytes, owner, envelope_bytes: state.envelope_bytes, declared_bytes: Some(PARTITIONS[partition].capacity_bytes), recreate: area.recreate.as_deref()==Some("derived") && !elastic_size_admitted(partition, state.envelope_bytes), host_allocated_bytes: state.host_allocated_bytes, reclaimable_bytes: state.reclaimable_bytes });
+            partitions.push(PartitionRow { id: area.id.clone(), kind: "partition", directory, state: state.name, measure: state.measure, budget_bytes, capacity_bytes: state.capacity_bytes, owner, envelope_bytes: state.envelope_bytes, declared_bytes: Some(PARTITIONS[partition].capacity_bytes), recreate: false, host_allocated_bytes: state.host_allocated_bytes, reclaimable_bytes: state.reclaimable_bytes });
         } else {
             let (present,measure,_) = sizes(&area.id,&[directory.clone()])?;
             if owner == "fleet" && present { count(root_rows.iter_mut().find(|row|row.id==area.root).unwrap(),measure); }
@@ -446,7 +441,7 @@ fn build_report(workspace: &Path, home: &Path, req: &Request, cancelled: &(dyn F
     }
     if let Some(walk)=walk { walk.publish(&size_path)?; }
     let total = machine::load_total(&roots["repository"],req.budget.as_deref()).map_err(ProbeError::Refused)?;
-    let mut uses: Vec<_> = partitions.iter().filter(|row|row.kind=="partition").map(|row| machine::Use { id:row.id.clone(),used_bytes:row.measure.used_bytes.unwrap_or(0),envelope_bytes:row.envelope_bytes.or(row.capacity_bytes),allocated_bytes:observe::fixed_blocks(&row.directory),evictable_bytes:None }).collect();
+    let mut uses: Vec<_> = partitions.iter().filter(|row|row.kind=="partition").map(partition_use).collect();
     let protected: u64 = partitions.iter().filter(|row|row.kind=="control" && row.owner=="fleet").filter_map(|row|row.measure.used_bytes).sum();
     let used_bytes: u64 = root_rows.iter().map(|root|root.used_bytes).sum();
     uses.push(machine::Use{id:"loose".to_owned(),used_bytes,evictable_bytes:Some(used_bytes.saturating_sub(protected)),..machine::Use::default()});

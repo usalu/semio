@@ -1,0 +1,93 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🧠️runtime/🧱️primitives/🚧️limits/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧠️runtime/🧱️primitives/🚧️limits/🦀️.rs
+@@ -53,6 +53,8 @@
+ pub enum SurfaceReconcileFault {
+     PublicationAuthority(&'static str),
+     AliasCapacity,
++    DocumentAssembly(ui_contract::UiDocumentAssemblyErrorKind),
++    DocumentSeal(ui_contract::UiDocumentAssemblyErrorKind),
+     CounterOverflow,
+     DuplicateSiblingKey,
+     IdentifierBytes { actual: usize, max: usize },
+--- a/🧰️framework/🔨️modules/🖱️ui/🧠️runtime/⏭️cursor/🧩️component-advance-and-retirement/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧠️runtime/⏭️cursor/🧩️component-advance-and-retirement/🦀️.rs
+@@ -170,14 +170,14 @@
+             match self.assembly.open_with_permit(&mut self.assembly_credit, &mut self.assembly_surface, ui_contract::UiDocumentAssemblyIdentity { generation: self.assembly_generation, revision: self.base_revision, root, layout_epoch: 0 }, 1, SURFACE_RECONCILE_PAGE_BYTES) {
+                 Ok(progress) => { self.assembly_open = progress.progressed; return SurfaceReconcileStep::Yield { nodes: 0, bytes: progress.initialized_bytes + progress.moved_bytes }; }
+                 Err(error) if error.kind == ui_contract::UiDocumentAssemblyErrorKind::Contended => return SurfaceReconcileStep::Yield { nodes: 0, bytes: 0 },
+-                Err(_) => return self.fail(SurfaceReconcileFault::AliasCapacity),
++                Err(error) => return self.fail(SurfaceReconcileFault::DocumentAssembly(error.kind)),
+             }
+         }
+         let id = self.record_diff.as_ref().unwrap().id;
+         let requested = match self.assembly.next_allocation_bytes() {
+             Ok(bytes) => bytes,
+             Err(error) if error.kind == ui_contract::UiDocumentAssemblyErrorKind::Contended => return SurfaceReconcileStep::Yield { nodes: 0, bytes: 0 },
+-            Err(_) => return self.fail(SurfaceReconcileFault::AliasCapacity),
++            Err(error) => return self.fail(SurfaceReconcileFault::DocumentAssembly(error.kind)),
+         };
+         let mut projected = self.usage;
+         if requested > SURFACE_RECONCILE_PAGE_BYTES || !projected.include(0, usize::from(requested != 0), requested) || !projected.fits(self.limits) {
+@@ -186,7 +186,7 @@
+         let progress = match self.assembly.place_one(&mut self.record_diff.as_mut().unwrap().record.0, 1, SURFACE_RECONCILE_PAGE_BYTES) {
+             Ok(progress) => progress,
+             Err(error) if error.kind == ui_contract::UiDocumentAssemblyErrorKind::Contended => return SurfaceReconcileStep::Yield { nodes: 0, bytes: 0 },
+-            Err(error) => { self.usage.include(0, usize::from(error.allocated_bytes != 0), error.allocated_bytes); return self.fail(SurfaceReconcileFault::AliasCapacity); }
++            Err(error) => { self.usage.include(0, usize::from(error.allocated_bytes != 0), error.allocated_bytes); return self.fail(SurfaceReconcileFault::DocumentAssembly(error.kind)); }
+         };
+         if !self.usage.include(0, usize::from(progress.allocated_bytes != 0), progress.allocated_bytes) || !self.usage.fits(self.limits) {
+             return self.fail(SurfaceReconcileFault::Credits { usage: self.usage, limits: self.limits });
+--- a/🧰️framework/🔨️modules/🖱️ui/🧠️runtime/♻️reconcile/🏃️reconcile-job/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧠️runtime/♻️reconcile/🏃️reconcile-job/🦀️.rs
+@@ -224,7 +224,7 @@
+                     Ok(true) => { state.phase = SurfaceReconcileJobPhase::Ready; SurfaceReconcileJobStep::Ready }
+                     Ok(false) => SurfaceReconcileJobStep::MoreWork,
+                     Err(error) if error.kind == ui_contract::UiDocumentAssemblyErrorKind::Contended => SurfaceReconcileJobStep::MoreWork,
+-                    Err(_) => { state.fault = Some(SurfaceReconcileFault::AliasCapacity); state.phase = SurfaceReconcileJobPhase::Fault; SurfaceReconcileJobStep::Fault }
++                    Err(error) => { state.fault = Some(SurfaceReconcileFault::DocumentSeal(error.kind)); state.phase = SurfaceReconcileJobPhase::Fault; SurfaceReconcileJobStep::Fault }
+                 }
+             }
+             SurfaceReconcileJobPhase::Ready => SurfaceReconcileJobStep::Ready,
+--- a/🧰️framework/🔨️modules/🖱️ui/🧠️runtime/🧪️tests/🔬️cursor-unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧠️runtime/🧪️tests/🔬️cursor-unit/🦀️.rs
+@@ -10,6 +10,40 @@
+ mod canonical_document_tests;
+ 
+ //#region ⏭️ResumableCursor
++#[test]
++fn duplicate_assembly_record_preserves_refusal_and_retained_shadow() {
++    let _guard = registry_guard();
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
++    let records = fixture["records"].as_array().unwrap();
++    assert_eq!(records.len(), 2);
++    assert_eq!(records[0], records[1]);
++    let current = SurfaceShadow::from_text("s");
++    let before = current.snapshot();
++    let mut cursor = SurfaceReconcileCursor::new(tree(container("root", vec![leaf("child")])), &current);
++    let mut injected = false;
++    for _ in 0..4_096 {
++        if !injected && cursor.stage == SurfaceReconcileStage::DiffRecords {
++            let first = cursor.postorder[0];
++            let duplicate = cursor.postorder[1];
++            cursor.ids[duplicate] = cursor.ids[first];
++            injected = true;
++        }
++        match cursor.step(&current) {
++            SurfaceReconcileStep::Yield { .. } => {}
++            SurfaceReconcileStep::Fault(SurfaceReconcileFault::DocumentAssembly(kind)) => {
++                assert!(injected);
++                assert_eq!(format!("{kind:?}"), fixture["expected"].as_str().unwrap());
++                assert_eq!(current.snapshot(), before);
++                return;
++            }
++            outcome => panic!("unexpected duplicate record outcome: {}", match outcome {
++                SurfaceReconcileStep::Fault(_) => "different fault",
++                _ => "completed",
++            }),
++        }
++    }
++    panic!("duplicate record did not terminate");
++}
+ #[test]
+ fn abandoned_large_tree_cursor_leaves_the_retained_shadow_and_revision_unchanged() {
+     let _guard = registry_guard();

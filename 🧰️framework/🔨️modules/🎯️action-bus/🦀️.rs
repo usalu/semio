@@ -364,6 +364,10 @@ impl InteractiveJob for ErasedToolJob {
         self.inner()?.borrow_outcome(descriptor)
     }
 
+    fn take_completed_payload(&mut self, output: &mut Option<semio_framework_job_payload::RetainedJobPayload>, cx: &mut StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        self.inner.as_mut().ok_or_else(|| semio_framework_value::ValueError::invariant("original erased job is physically retired"))?.take_completed_payload(output, cx)
+    }
+
     fn begin_close(&mut self) { if let Some(inner) = self.inner.as_mut() { inner.begin_close(); } }
 
     fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<semio_framework_job::InteractiveJobCloseStep, semio_framework_job::OriginalTurnFailure> {

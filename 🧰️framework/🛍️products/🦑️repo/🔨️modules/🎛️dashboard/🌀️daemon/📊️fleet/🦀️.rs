@@ -97,6 +97,11 @@ fn client_source(client: &Client) -> Source { Source::from_environment(client.en
 fn deliver(client: &mut Client, snapshot: &Arc<Snapshot>, now: Instant, policy: &Policy) {
     let Some(watch) = client.fleet.as_mut() else { return; };
     watch.next = now + Duration::from_millis(watch.request.range.refresh_ms());
+    notify(client, snapshot, now, policy);
+}
+
+fn notify(client: &mut Client, snapshot: &Arc<Snapshot>, now: Instant, policy: &Policy) {
+    let Some(watch) = client.fleet.as_mut() else { return; };
     let changed = watch.sent.as_ref().is_none_or(|(at, last)| !last.same_content(snapshot)
         || now.saturating_duration_since(*at) >= Duration::from_millis(policy.heartbeat_ms));
     if changed {
@@ -128,6 +133,7 @@ impl Feed {
             match event {
                 Observation::Saved(saved) => {
                     let Some(work) = self.pending.get_mut(&source) else { continue; };
+                    if work.cancelled.load(Ordering::Acquire) { continue; }
                     work.saved = saved;
                     if work.saved.is_none() { work.preview = None; }
                     let Some(saved) = &work.saved else { continue; };
@@ -152,6 +158,7 @@ impl Feed {
                 }
                 Observation::Complete(reader, snapshot) => {
                     let Some(work) = self.pending.remove(&source) else { continue; };
+                    if work.cancelled.load(Ordering::Acquire) { continue; }
                     self.readers.insert(source.clone(), reader);
                     let snapshot = Arc::new(if snapshot.store == StoreState::Unavailable {
                         unavailable(&work, &work.request)
@@ -187,6 +194,12 @@ impl Feed {
             let source = client_source(client);
             let request = client.fleet.as_ref().expect("a due fleet watch").request.clone();
             if let Some(work) = self.pending.get(&source) {
+                if work.cancelled.load(Ordering::Acquire) {
+                    if work.overdue(now, policy) {
+                        notify(client, &Arc::new(read_snapshot(None, &request, ipc::now_ms())), now, policy);
+                    }
+                    continue;
+                }
                 if work.overdue(now, policy) {
                     deliver(client, &Arc::new(unavailable(work, &request)), now, policy);
                 } else if let Some(saved) = work.saved.as_ref().filter(|snapshot| snapshot.answers(&request)
@@ -240,7 +253,7 @@ impl Feed {
                 let _ = sender.send((key, Observation::Complete(reader, snapshot)));
                 wake.wake();
                 if let (Some(path), Some(snapshot)) = (origins, persisted) {
-                    let _ = observation::save(&directory, &path, &work, &snapshot);
+                    if !stop.load(Ordering::Acquire) { let _ = observation::save(&directory, &path, &work, &snapshot); }
                 }
             });
             if spawned.is_ok() {
@@ -292,6 +305,63 @@ mod tests {
         assert!(Arc::ptr_eq(first, second));
     }
 
+
+    #[cfg(unix)]
+    #[test]
+    fn cancelled_fleet_work_cannot_settle_a_replacement_watch() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🌀️control-plane/fleet-cancellation.json")).unwrap();
+        let policy = Policy::get();
+        let root = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(std::env::temp_dir, std::path::PathBuf::from);
+        let poller = super::super::transport::Poller::new().unwrap();
+        for row in fixture["cases"].as_array().unwrap() {
+            let name = row["name"].as_str().unwrap();
+            let now = Instant::now();
+            let request = Request { range: dashboard_fleet::Range::Minutes5, columns: 16, origin: None };
+            let (stream, _peer) = super::super::transport::Stream::pair().unwrap();
+            let mut client = Client::new(1, stream);
+            client.environment = Some(vec![(STORE_ROOT_ENVIRONMENT.into(), String::new())]);
+            let source = client_source(&client);
+            let mut watch = Watch::new(request.clone());
+            if row["due"] != true { watch.next = now + Duration::from_secs(60); }
+            client.fleet = Some(watch);
+            let mut clients = BTreeMap::new();
+            let mut feed = Feed::default();
+            let started = if row["overdue"] == true { now - Duration::from_millis(policy.store_read_milliseconds) } else { now };
+            let cancelled = Arc::new(AtomicBool::new(false));
+            let original = Arc::clone(&cancelled);
+            let saved = || read_snapshot(None, &request, ipc::now_ms());
+            feed.pending.insert(source.clone(), Pending {
+                id: 1, request: request.clone(), started, saved: (row["saved"] == true).then(saved), preview: None, cancelled,
+            });
+            if row["cancelled"] == true {
+                feed.pump(&mut clients, &root, &poller.waker());
+                assert!(original.load(Ordering::Acquire), "{name}");
+            }
+            clients.insert(1, client);
+            let event = match row["event"].as_str().unwrap() {
+                "saved" => Some(Observation::Saved(Some(saved()))),
+                "complete" => Some(Observation::Complete(Reader::default(), saved())),
+                "preview" => Some(Observation::Preview(saved())),
+                _ => None,
+            };
+            if let Some(event) = event { feed.sender.send((source.clone(), event)).unwrap(); }
+            feed.pump(&mut clients, &root, &poller.waker());
+            let sent = clients[&1].fleet.as_ref().unwrap().sent.is_some();
+            assert_eq!(sent, row["receives"] == true, "{name}");
+            if row["receivesUnavailableWhileDue"] == true {
+                let watch = clients[&1].fleet.as_ref().unwrap();
+                assert_eq!(watch.sent.as_ref().unwrap().1.store, StoreState::Unavailable, "{name}");
+                assert!(watch.next <= Instant::now(), "{name}");
+            }
+            assert_eq!(feed.pending.contains_key(&source), row["pending"] == true, "{name}");
+            assert_eq!(feed.readers.contains_key(&source), row["reader"] == true, "{name}");
+            if row["fresh"] == true {
+                let fresh = &feed.pending[&source].cancelled;
+                assert!(!Arc::ptr_eq(&original, fresh) && !fresh.load(Ordering::Acquire), "{name}");
+                fresh.store(true, Ordering::Release);
+            }
+        }
+    }
     #[test]
     fn a_delayed_source_has_an_independent_deadline() {
         let now = Instant::now();

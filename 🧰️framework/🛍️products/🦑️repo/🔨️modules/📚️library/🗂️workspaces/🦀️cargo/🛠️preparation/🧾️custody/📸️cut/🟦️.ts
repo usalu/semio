@@ -25,7 +25,8 @@ export function assertCargoPreparationCutInputsV1(origin:string,cut:string,input
 export function assertCargoPreparationCutObservationsV1(origin:string,cut:string,observations:readonly CargoPhysicalObservationV1[]):void{
  if(!Array.isArray(observations)||!observations.length)throw refuseWorkspacesV1("invalid","cargo.held-cargo-physical-observations-required");origin=resolve(origin);cut=resolve(cut);
  const projected=observations.map(row=>{const local=relative(origin,row.path);if(!isAbsolute(row.path)||isAbsolute(local)||local===".."||local.startsWith(".."+sep))throw refuseWorkspacesV1("invalid","cargo.held-workspace-observation-required");return{operation:row.operation,path:join(cut,local),stamp:row.stamp,...(row.entries?{entries:row.entries}:{})};});
- if(!cargoPhysicalObservationsHoldV1(cut,projected))throw concurrentEditV1("input",origin,"Held Cargo workspace discovery differs from captured cut","build");
+ const failure:{detail?:Readonly<{operation:string;path:string;expected?:string;observed?:string}>}={};
+ if(!cargoPhysicalObservationsHoldV1(cut,projected,detail=>{failure.detail=detail;})){const row=failure.detail,detail=row?JSON.stringify({...row,path:relative(cut,row.path).split(sep).join("/")||"."}).slice(0,policy.definitions.Policy.const.maximumDiagnosticCharacters):"unknown";throw concurrentEditV1("input",origin,"Held Cargo workspace discovery differs from captured cut: "+detail,"build");}
 }
 
 /** 🔍️ Compares tracked in-workspace recipe files to their captured cut; this check issues no authority. */

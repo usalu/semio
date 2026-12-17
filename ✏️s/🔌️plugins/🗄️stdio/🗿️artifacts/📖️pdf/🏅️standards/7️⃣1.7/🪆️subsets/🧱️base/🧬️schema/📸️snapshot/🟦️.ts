@@ -1,6 +1,6 @@
 /** 🧬️ Canonical owned PDF1.7 domain with explicit admission from its native JSON schema. */
 import { validateRoleInputs, type PdfAdmittedStreamRole } from "../🪪️stream-roles/🟦️.ts";
-import schema from "./🔣️.json" with { type: "json" };
+import { ownedSnapshotSchema as schema } from "./📦️owned/🟦️.ts";
 import type { ObjRef, PdfCcittParameters, PdfDecimal, PdfDictEntry, PdfObject, PdfPredictor, PdfStreamFilter } from "./🧩️cos/🟦️.ts";
 import type { PdfIndirectObject, PdfNamedColorSpace, PdfNamedProperties, PdfPage } from "./📄️document/🟦️.ts";
 import type { PdfEmbeddedFile, PdfEncryption, PdfEncryptionAlgorithm, PdfInfo, PdfMarkInfo, PdfOutputIntent, PdfPageLayout, PdfPageMode, PdfViewerPreferences } from "./📇️metadata/🟦️.ts";

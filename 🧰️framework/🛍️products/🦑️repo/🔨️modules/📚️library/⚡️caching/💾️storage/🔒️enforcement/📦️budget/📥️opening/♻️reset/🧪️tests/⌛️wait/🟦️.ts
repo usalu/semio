@@ -15,6 +15,7 @@ import {readNativeImageAncestryV1,requireNativeImageAncestryBindingV1} from "../
 import {requireNativeStorageRootCapabilityV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🛂️root-capability/🟦️.ts";
 import {readNativeImageRetirementFileV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🟦️.ts";
 import {nativeImageReclaimMechanismV1,reclaimNativeImageV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts";
+import {nativeImageProgramV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🛠️hdiutil/🟦️.ts";
 import nativeStorageSchema from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️json/🟦️.ts";
 import nativeMountSchema from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🧬️schema/🔣️json/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -80,20 +81,21 @@ test("the Rust wait uses the real fair writer, requalifies after release and iss
   const notices:string[]=[],releasedLeases=new WeakMap<object,Awaited<ReturnType<typeof leases.acquireQueuedResourceLease>>>();
   const holder=await leases.withLeaseTaskV1(()=>leases.acquireQueuedResourceLease({directory:catalog,resource,mode:"shared",owner:"fixture-live-holder",signal:control.signal,sharedCohort:true}));
   try{
-   const route=waitRoute({process:{platform:row.fault==="platform"?"linux":"darwin",env:{}},console:{error:(line:string)=>notices.push(line)},formatStampLanguagesV1:()=>["en"],refuseCachingV1:(_kind:string,code:string)=>Error(code),schema:settings,protocol:settings.$defs.InactivePublicationProtocol.const,join,randomBytes,validateJsonSchemaSubset,nativeStorageSchema,nativeMountSchema,nativeImageReclaimMechanismV1,repositoryRustReclaimWaitDueV1,captureNativeImageBackingAncestryV1,requireNativeImagePublicationSettledV1,readNativeImageAncestryV1,requireNativeImageAncestryBindingV1,readNativeImageRetirementFileV1,
+   const capture=async(program:string,args:string[],_directory:string,options:{control?:unknown})=>{
+    expect(granted).toBe(true);commands.push({cleaning,controlled:options.control!==undefined});
+    if(args[0]==="info"){expect(program).toBe("/usr/bin/hdiutil");if(row.fault==="inventory")throw Error("Private inventory unavailable");}
+    if(args[0]==="detach"){expect(program).toBe("/usr/bin/hdiutil");if(row.fault==="detach")throw Error("Private mounted device busy");if(args[1]==="/dev/disk2"&&row.fault==="attach-cleanup-release")throw Error("Private cleanup detach failed");}
+    if(args[0]==="image"&&row.fault==="attach-cleanup-release")throw Error("Native attach\u001b refused\n"+"x".repeat(2000)+"\ndisk is busy");
+    return "private kernel inventory";
+   };
+   const route=waitRoute({process:{platform:row.fault==="platform"?"linux":"darwin",env:{}},console:{error:(line:string)=>notices.push(line)},formatStampLanguagesV1:()=>["en"],refuseCachingV1:(_kind:string,code:string)=>Error(code),schema:settings,protocol:settings.$defs.InactivePublicationProtocol.const,join,randomBytes,validateJsonSchemaSubset,nativeStorageSchema,nativeMountSchema,nativeImageReclaimMechanismV1,nativeImageProgramV1,repositoryRustReclaimWaitDueV1,captureNativeImageBackingAncestryV1,requireNativeImagePublicationSettledV1,readNativeImageAncestryV1,requireNativeImageAncestryBindingV1,readNativeImageRetirementFileV1,
     requireIssuedResourceControlInvocationV1:routing.requireIssuedResourceControlInvocationV1,checkResourceLeaseControl:leases.checkResourceLeaseControl,ResourceLeaseTimeoutErrorV1:leases.ResourceLeaseTimeoutErrorV1,captureResourceLeaseWriterProofV1:(lease:Awaited<ReturnType<typeof leases.acquireQueuedResourceLease>>,...args:Parameters<typeof leases.captureResourceLeaseWriterProofV1> extends [unknown,...infer Rest]?Rest:never)=>{if(row.fault==="writer-proof")throw Error("Private writer proof refused");return leases.captureResourceLeaseWriterProofV1(releasedLeases.get(lease)??lease,...args);},requireResourceLeaseWriterProofV1:leases.requireResourceLeaseWriterProofV1,resourceLeasePathV1:leases.resourceLeasePathV1,
     requireNativeStorageRootCapabilityV1,callerOriginalRootV1:(cap:unknown)=>{expect(cap).toBe(original.capabilities);return area;},repositoryCacheBudgetV1:()=>({partitions:{rust:{directory,filesystemBytes,capacityBytes}}}),nativeImageRootV1:()=>root,repositoryLeaseDirectoryV1:()=>catalog,nativeRecomputableRetirementPendingV1:()=>row.fault==="retiring",
     lstatSync:(path:string)=>{const stat=lstatSync(path,{bigint:true});if(path===root)stat.dev+=1n;if(path===image)stat.blocks=BigInt(allocated)/512n;return stat;},
-    statfsSync:(path:string)=>path===directory?{bsize:1,bavail:free,blocks:1e12}:{bsize:1,blocks:1e11,bfree:1e11-used,bavail:mountFree},
+    nativeStatfsSyncV1:(path:string)=>path===directory?{bsize:1,bavail:free,blocks:1e12}:{bsize:1,blocks:1e11,bfree:1e11-used,bavail:mountFree},
     nativeImageVolumeUsedBytesSyncV1:()=>used,
     acquireQueuedResourceLease:async(options:leases.QueuedLeaseOptions)=>{expect(options.control).toBe(control);expect(options.resource).toBe(resource);expect(options.mode).toBe("exclusive");expect(options.yielding).toBe(false);expect(options.timeoutMs).toBe(120000);if(row.fault==="lease-failed")throw Error("Private catalog read failed");const lease=await leases.acquireQueuedResourceLease({...options,timeoutMs:row.fault==="timeout"?300:options.timeoutMs,onWait:async event=>{blocked=true;if(row.fault==="lost-while-waiting")free=60000000000;waiting.resolve();await options.onWait?.(event);}});granted=true;if(row.fault!=="attach-cleanup-release")return lease;const wrapped={...lease,release(){lease.release();throw Error("Private lease release failed");}};releasedLeases.set(wrapped,lease);return wrapped;},
-    captureOwnedCommandV1:async(program:string,args:string[],_directory:string,options:{control?:unknown})=>{
-     expect(granted).toBe(true);commands.push({cleaning,controlled:options.control!==undefined});
-     if(args[0]==="info"){expect(program).toBe("/usr/bin/hdiutil");if(row.fault==="inventory")throw Error("Private inventory unavailable");}
-     if(args[0]==="detach"){expect(program).toBe("/usr/bin/hdiutil");if(row.fault==="detach")throw Error("Private mounted device busy");if(args[1]==="/dev/disk2"&&row.fault==="attach-cleanup-release")throw Error("Private cleanup detach failed");}
-     if(args[0]==="image"&&row.fault==="attach-cleanup-release")throw Error("Native attach\u001b refused\n"+"x".repeat(2000)+"\ndisk is busy");
-     return "private kernel inventory";
-    },
+    repositoryImageCommandPortsV1:()=>({run:(program:string,args:string[])=>capture(program,args,directory,{control}),cleanupRun:(program:string,args:string[])=>capture(program,args,directory,{}),settle:async()=>{}}),
     nativeImageInventoryV1:()=>({images:[{"image-path":image,"system-entities":[{"dev-entry":"/dev/disk1"},{"dev-entry":"/dev/disk1s1","mount-point":row.fault==="mapping"?area:root}]}]}),
     createNativeImageReclaimPortV1:(_platform:string,{run,cleanupRun}:{run:(program:string,args:string[])=>Promise<string>;cleanupRun:(program:string,args:string[])=>Promise<string>})=>{
      let detached=false;

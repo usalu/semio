@@ -131,6 +131,23 @@
       }
     },
     {
+      "id": "state",
+      "root": "native",
+      "kind": "partition",
+      "directory": "b/s",
+      "partition": "state",
+      "managed": {
+        "owner": "image"
+      },
+      "writers": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json"
+      ],
+      "purpose": {
+        "en": "Machine state image: persistent state that no recomputable image shares.",
+        "de": "Maschinenzustands-Image: persistenter Zustand, den kein neu berechenbares Image teilt."
+      }
+    },
+    {
       "id": "nx",
       "root": "native",
       "kind": "partition",

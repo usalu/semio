@@ -1,0 +1,27 @@
+# Frozen Release Frontend Retry
+
+The exact `39c037a69e1d` frozen producer `20261216T085558709Z-56934-nyxp8y` compiled the installer and CLI libraries. Its first frontend compiler received SIGTERM (wrapper status 143). The parent logged automatic retry 2 of 3 and readmitted it. Retry 2 retained the compiled dependencies and emitted the dispatcher. At 10:06 UTC the frontend compiler was live below Cargo and the managed scheduler. The frozen source holder and independent installer archive watcher remained active.
+
+The matching Warden alarm for PID 2949, a descendant of the producer and `--crate-name repo`, recorded this sequence.
+
+| Action | Unit footprint | Pressure | Host available | Host headroom | Swap-out |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Suspend | 721 MB | warn | 2,940 MB | 3,923 MB | 144.99 MB/s |
+| Resume | 740 MB | normal | 6,812 MB | 7,795 MB | 0 MB/s |
+| Cancel | 843 MB | critical | 2,270 MB | 3,253 MB | 564.19 MB/s |
+
+The cancellation trigger was `compressed`. Host backing at that sample was 9,101 MB compressed plus 4,936 MB swapped. Available-memory guard and danger were 1,638 MB and 819 MB. Headroom guard and danger were 3,440 MB and 2,048 MB. The compressed danger rule can fire with critical kernel pressure even when instantaneous free memory is above the floor. The 843 MB victim was below the generic 4,096 MB final unit budget. The cancellation row omitted `grantMegabytes`. The current read-only process ancestry and grant census found no machine capacity grant associated with the private producer tree. These observations identify host pressure rather than a unit exceeding its allocation.
+
+The Rust host Cargo grant learner requires a cancelled unit that exceeded its recorded grant and cannot learn from this record. The TypeScript artifact broker separately considers named recent cancellations, even without that field. Its retry prediction is the maximum of the normal history/cold forecast and 125% of the cancelled unit footprint, approximately 1,054 MB from this record. Native primary links also require physical headroom after a 15% admission margin. The concurrent status and logs did not disclose the actual forecast or budget charged to retry 2.
+
+The actual frozen frontend command used opt-level 3, ThinLTO and one codegen unit. The authored shared profile schema under `🏗️build/🎚️mode/🦀️profile` defines `nativeReleaseCodegenOverrides`, mapped by both languages to package-scoped Cargo selectors. Existing entries use eight CGUs for several Hub packages and the root workspace's `semio-os-mcp-plugin-runtime`. There is no current override for `semio-framework-repo-cli`. This mechanism would affect its library and both bins, would need measured validation, and would require a new sealed cut. The LTO-off field is workspace-owner-wide and currently lists only the Hub. This audit found no sanctioned flag confined to the existing frozen frontend target. No profile, process, gate, or volume was changed.
+
+Read-only evidence runs include `20261216T100227143Z-7637-6o3ot8` (retry cause), `20261216T100502283Z-11301-kuejgt` (Warden trajectory), `20261216T100540995Z-13072-h0evr6` (ancestry and backing), `20261216T100637554Z-14914-j0avz8` (retry process tree), and `20261216T100619710Z-14542-lun0oq` (authored profile).
+
+## Cargo Jobs and LLVM Units
+
+The private release driver converts its explicit `--jobs=1` into `CARGO_BUILD_JOBS` only after refusing a preexisting inherited pool. `🏗️native-build/🎰️jobserver/🟦️.ts::localCargoJobserverTokensV1` clamps to that value, and `🌱️growth/🟦️.ts::openCargoJobPoolV1` creates the clamped pool and prevents adaptive growth for an explicit bound. `🎟️admission/🦀️.rs::compiler_parallelism` serializes LLVM when admitted tokens equal one. `bounded_argfiles` binds compiler frontend threads and actual exec appends `-Z no-parallel-backend`. These scheduler steps leave `-C codegen-units` as supplied by the authored profile. A read-only native process argument allowlist confirmed the active q4 retry frontend used `-C opt-level=3 -C lto=thin -C codegen-units=1 -Z threads=1 -Z threads=1 -Z no-parallel-backend` (`20261216T100823680Z-17249-6veu8i`). Cargo's error displayed the original `threads=0` wrapper input and was insufficient to establish actual parallelism.
+
+The existing measured fixture `🎟️admission/🧪️tests/🧵️frontend-threads/🟦️.ts:79-98` asserts a synthetic 16-CGU ThinLTO shared-library build stays below a CPU-to-wall ratio of 1.25 under either one or four admitted worker tokens. It shows multiple CGUs can still use serial workers under the scheduler's serial policy. The fixture establishes neither a measured native Repo frontend peak nor whether multiple partitions would lower its peak. A later exact cut could qualify the package CGU override while preserving the jobs bound and measuring actual compiler-tree RSS, timing and startup. This retry remains on its original profile.
+
+The authored package override is stored at `🏗️build/🎚️mode/🦀️profile/🧬️schema/🔣️.json:599-649` with its row shape at lines 1048-1069. TypeScript `🟦️.ts::planCargoProfilePolicyV1` selects entries for the exact owning manifest for native repository release artifacts, and `renderCargoProfileConfigurationV1` emits `profile.release.package."<package>".codegen-units`. Rust `🦀️.rs` implements the same selection and selector at lines 162-188. Both consume authored policy. New values cannot be asserted through the frozen launcher's input.

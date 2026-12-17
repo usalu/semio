@@ -1,0 +1,11 @@
+{
+  "rows": 54,
+  "mapLimit": 32,
+  "textBytes": 512,
+  "textLengthBytes": 2,
+  "copies": 3,
+  "pageBytes": 4096,
+  "modeledDirectoryBytes": 392,
+  "observedUsage": 8393348,
+  "ceiling": 8388608
+}

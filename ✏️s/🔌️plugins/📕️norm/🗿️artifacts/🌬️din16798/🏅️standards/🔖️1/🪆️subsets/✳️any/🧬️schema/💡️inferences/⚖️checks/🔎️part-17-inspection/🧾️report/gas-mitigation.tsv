@@ -1,0 +1,7 @@
+id	state	operation	scope	reference	expected
+running	present	running	radon extraction	survey	info
+stopped	present	stopped	radon extraction	survey	info
+absent	absent		no system installed	survey	info
+inaccessible	inaccessible	unknown	locked cellar	survey	unverified
+unknown-operation	present	unknown	radon extraction	survey	unverified
+missing-reference	present	running	radon extraction		unverified

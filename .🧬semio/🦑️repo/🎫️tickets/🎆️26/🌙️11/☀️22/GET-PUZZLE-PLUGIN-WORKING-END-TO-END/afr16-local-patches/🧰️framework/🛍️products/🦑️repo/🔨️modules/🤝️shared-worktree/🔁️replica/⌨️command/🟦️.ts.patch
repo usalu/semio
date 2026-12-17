@@ -1,0 +1,44 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+@@ -26,7 +26,6 @@
+ import quarantineTexts from "../🚧️quarantine/📖️texts/🔣️.json" with {type:"json"};
+ import {gitHeadHashV1,quarantineStalePutsV1,releaseHeldPutsV1} from "../🚧️quarantine/🟦️.ts";
+ import {randomBytes} from "node:crypto";
+-import {openConflictsV1,queueResolutionV1} from "../📣️conflicts/🔒️holds/🟦️.ts";
+ import {acknowledgeConflictsV1,listConflictsV1,pendingNoticeV1,publicConflictV1,readLocalConflictsV1,retrieveConflictV1,type ConflictHomeV1} from "../📣️conflicts/🟦️.ts";
+ import {relocateV1,RelocateRefusedV1,type RelocatePhaseV1} from "../📍️relocate/🟦️.ts";
+ import {listAccessV1} from "../../🔐️access/🟦️.ts";
+@@ -68,7 +67,7 @@
+   fleet:{valued:["--worktree","--store","--language","--wait"],plain:["--json","--diff"]},
+   retire:{valued:["--worktree","--store","--language","--reason"],plain:["--undo","--force","--stay"]},
+   touch:{valued:["--worktree","--language"],plain:["--stdin","--hook"]},
+-  conflicts:{valued:["--worktree","--store","--language","--loser","--show","--out","--resolve"],plain:["--json","--ack","--keep-local","--take-theirs","--merge"]},
++  conflicts:{valued:["--worktree","--store","--language","--loser","--show","--out"],plain:["--json","--ack"]},
+   confirm:{valued:["--worktree","--origin","--language"],plain:["--discard"]},
+   undo:{valued:["--worktree","--store","--origin","--since","--until","--language"],plain:["--dry-run","--json"]},
+   intend:{valued:["--worktree","--store","--origin","--prefix","--path","--max","--minutes","--reason","--agent","--language"],plain:["--revert"]},
+@@ -494,16 +493,6 @@
+   if(result==="ok"){say("conflicts.shown",{sha:show,file,bytes:(await stat(file)).size});return {exitCode:0};}
+   say(result==="missing"?"conflicts.missing":"conflicts.corrupt",{sha:show});
+   return {exitCode:1};
+- }
+- const resolve=values["--resolve"];
+- if(resolve!==undefined){
+-  const picked=(["--keep-local","--take-theirs","--merge"] as const).filter(flag=>parsed.flags.has(flag));
+-  if(picked.length!==1)throw Error(both("conflicts.resolve.choice"));
+-  const choice=picked[0]!.slice(2) as "keep-local"|"take-theirs"|"merge";
+-  if(!openConflictsV1(options.worktree).has(resolve)){say("conflicts.resolve.none",{path:resolve});return {exitCode:1};}
+-  queueResolutionV1(options.worktree,resolve,choice);
+-  say("conflicts.resolve.queued",{path:resolve,choice:`@conflicts.choice.${choice}`});
+-  return {exitCode:0};
+  }
+  const own=(await readLocalConflictsV1(home)).map(publicConflictV1),loser=values["--loser"];
+  const seen=new Set(own.map(item=>`${item.path}\0${item.winnerHlc}\0${item.loserSha256}`)),stored=(await listConflictsV1(options.storeRoot).catch(()=>[])).filter(item=>!seen.has(`${item.path}\0${item.winnerHlc}\0${item.loserSha256}`));
+@@ -649,7 +638,6 @@
+    if(event.event==="code-reverted")say("event.code-reverted",{digest:(event.reason??"").slice(0,12),reason:event.message??"-"});
+    if(event.event==="retired")say("event.retired",{origin:options.originId,by:event.origin??"-",reason:event.message===""?"-":event.message??"-"});
+    if(event.event==="superseded")say("event.superseded",{path:event.path??"",winner:event.winner??"",reason:event.reason??"-"});
+-   if(event.event==="held-ancestor")say("event.held-ancestor",{origin:event.origin??"",path:event.path??"",sha:(event.loser??"").slice(0,12),commit:(event.reason??"").slice(0,12)});
+    if(event.event==="stale-put-held")say("event.stale-put-held",{origin:event.origin??"",path:event.path??"",sha:(event.loser??"").slice(0,12),base:(event.message??"").split("base=")[1]?.split(" ")[0]??"-"});
+    if(event.event==="stale-base-write")say("event.stale-base-write",{path:event.path??"",sha:(event.loser??"").slice(0,12),base:event.hlc??"-"});
+    if(event.event==="stale-republish")say("event.stale-republish",{path:event.path??""});

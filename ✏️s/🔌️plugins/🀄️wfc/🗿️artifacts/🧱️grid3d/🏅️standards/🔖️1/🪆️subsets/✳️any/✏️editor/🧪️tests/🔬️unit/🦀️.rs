@@ -56,7 +56,7 @@ fn the_grid_declares_one_whole_artifact_command_per_document_verb() {
     assert!(grid::definition().actions.iter().all(|action| action.kind != semio_plugin::ActionKind::Mutation || ["pickCell", grid::ACTION_WORLD_SELECT, "setActiveTile", grid::ACTION_SET_HOVER, grid::ACTION_WORLD_PICK, "setCamera", "solve"].contains(&action.id.as_str())));
     let commands = grid::commands();
     let ids: Vec<&str> = commands.iter().map(|command| command.id.as_str()).collect();
-    for verb in ["changeSeed", "changeSolver", "resizeGrid", "changeCellSizes", "changePeriodicity", "createTile", "deleteTile", "changeTileWeight", "changeTileColor", "changeTileLabel", "renameTile", "changeTileShape", "changeRule", "createRule", "deleteRule", "pinCell", "unpinCell", "maskCell", "unmaskCell"] {
+    for verb in ["changeSeed", "resizeGrid", "changeCellSizes", "changePeriodicity", "createTile", "deleteTile", "changeTileWeight", "changeTileColor", "changeTileLabel", "renameTile", "changeTileShape", "changeRule", "createRule", "deleteRule", "pinCell", "unpinCell", "maskCell", "unmaskCell"] {
         assert!(ids.contains(&verb), "the grid window must declare {verb}");
     }
 }
@@ -78,7 +78,6 @@ fn the_armed_utility_defaults_to_select_when_no_window_has_one() {
 fn every_command_maps_onto_a_real_mutation_builder() {
     let commands = vec![
         Grid3dEditorCommand::ChangeSeed { seed: 1 },
-        Grid3dEditorCommand::ChangeSolver { heuristic: crate::schema::snapshot::Grid3dHeuristic::Mrv, max_backtracks: Some(0), restart: crate::schema::snapshot::Grid3dRestartKind::Geometric, restart_base: Some(4), restart_factor: Some(1.5), max_attempts: 3 },
         Grid3dEditorCommand::ResizeGrid { width: 2, height: 2, depth: 2 },
         Grid3dEditorCommand::ChangePeriodicity { periodic_x: true, periodic_y: false, periodic_z: false },
         Grid3dEditorCommand::DeleteTile { id: "wall".into() },
@@ -105,7 +104,6 @@ fn every_declared_action_bridges_to_the_command_it_names() {
     let staged = |args: &[semio_plugin::ActionArgDef]| semio_framework::effective_action_args(args, &semio_framework_value::DslValue::Object(Vec::new()), None);
     let arguments: std::collections::BTreeMap<&str, semio_framework_value::DslValue> = [
         ("changeSeed", semio_framework_pack_json::parse(r#"{"seed":7}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
-        ("changeSolver", semio_framework_pack_json::parse(r#"{"heuristic":"scanline","maxBacktracks":5,"restart":"luby","restartBase":8,"maxAttempts":2}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
         ("resizeGrid", semio_framework_pack_json::parse(r#"{"width":2,"height":2,"depth":2}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
         ("changeCellSizes", semio_framework_pack_json::parse(r#"{"axis":"x","sizes":[1.0,2.0]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
         ("createTile", semio_framework_pack_json::parse(r#"{"id":"air"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
@@ -419,15 +417,4 @@ fn an_oversized_resize_is_refused_with_the_limit_code() {
     let outcome = <crate::Grid3dMutation as protocol::ColdMutation<crate::Grid3dSnapshot>>::diff(&emit.artifact_mutations[0], &document);
     let message = outcome.messages().first().expect("a refusal");
     assert_eq!(message.code.0, "mutation.limit");
-}
-
-#[test]
-fn change_solver_emits_one_artifact_mutation_that_installs_the_staged_settings() {
-    use crate::schema::snapshot::{Grid3dHeuristic, Grid3dRestartKind};
-    let command = command_from_action("changeSolver", Some(&semio_framework::dsl_value!({"heuristic":"scanline","restart":"never","maxAttempts":4}))).expect("the form bridges");
-    assert_eq!(command, Grid3dEditorCommand::ChangeSolver { heuristic: Grid3dHeuristic::Scanline, max_backtracks: None, restart: Grid3dRestartKind::Never, restart_base: None, restart_factor: None, max_attempts: 4 });
-    assert!(command_from_action("changeSolver", Some(&semio_framework::dsl_value!({"heuristic":"nonsense"}))).is_err());
-    let declared = grid::commands().into_iter().find(|row| row.id == "changeSolver").expect("declared");
-    let ids: Vec<&str> = declared.args.iter().map(|arg| arg.id.as_str()).collect();
-    assert_eq!(ids, ["heuristic", "maxBacktracks", "restart", "restartBase", "restartFactor", "maxAttempts"]);
 }

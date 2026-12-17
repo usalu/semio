@@ -1,0 +1,29 @@
+{
+  "maximum": 32,
+  "cases": [
+    {
+      "count": null,
+      "reason": null
+    },
+    {
+      "count": 0,
+      "reason": null
+    },
+    {
+      "count": 10,
+      "reason": null
+    },
+    {
+      "count": 31,
+      "reason": null
+    },
+    {
+      "count": 32,
+      "reason": "attaches"
+    },
+    {
+      "count": 33,
+      "reason": "attaches"
+    }
+  ]
+}

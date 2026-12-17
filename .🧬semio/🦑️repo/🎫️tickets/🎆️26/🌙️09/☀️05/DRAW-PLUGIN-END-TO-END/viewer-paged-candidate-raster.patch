@@ -1,0 +1,33 @@
+--- a/viewer-candidate-raster.rs
++++ b/viewer-candidate-raster.rs
+@@ -1,5 +1,5 @@
+ //! 🎬 Candidate-scene raster stage held by the original geometry job.
+-use semio_s_artifact_draw_drawing_scene::{asset::{PreparedRasterSourceWork,PreparedRasterUri},identity::SceneIdentity,preparation::DocumentScenePlan};
++use semio_s_artifact_draw_drawing_scene::{asset::{PagedPreparedRasterSourceWork as PreparedRasterSourceWork,PagedPreparedRasterUri as PreparedRasterUri},identity::SceneIdentity,preparation::DocumentScenePlan};
+ use semio_framework_value::{OriginalRetirementPoll,RetainedAllocationEffect,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetirementDemand,ValueError,ValueRefusalKind};
+ fn fault()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"drawing.candidate-raster-stale")}
+ /// 🧷 The work retains its raster lease and exact plan/build until paid close.
+@@ -20,15 +20,17 @@
+  pub fn output_ready(&self)->bool{self.work.output_ready()}
+  pub fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{self.work.demands(body)}
+  /// ▶️ The caller settles the returned retained progress and work on the original turn.
+- pub fn advance(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,body:usize,grant:RetainedCloneGrant)->RetainedWorkOutcome{
+-  if !self.current(source,build,plan){return RetainedWorkOutcome{result:Err(fault()),work:0}}self.work.advance(body,grant)
++ pub fn advance(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{
++  if !self.current(source,build,plan){return Err(fault())}self.work.advance(body,effect)
+  }
+  /// ⛽️ Advances one original turn, debiting actual child work and its retained receipt.
+  pub fn advance_original(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,cx:&mut semio_framework_job::StepContext<'_>)->Result<RetainedCloneStep,semio_framework_job::OriginalTurnFailure>{
+-  if cx.should_yield()||cx.fuel_remaining()<43{return Ok(RetainedCloneStep::Progress(Default::default()))}
+-  let body=usize::try_from(cx.fuel_remaining().min(4096)).unwrap_or(4096);
+-  let turn=self.advance(source,build,plan,body,cx.retained_grant());
+-  semio_framework_job::receive_original_retained_work(cx,turn)
++  if cx.should_yield()||cx.fuel_remaining()==0{return Ok(RetainedCloneStep::Progress(Default::default()))}
++  let body=usize::try_from(cx.fuel_remaining().min(4096)).unwrap_or(4096);let grant=cx.retained_grant();
++  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|self.advance(source,build,plan,body,effect))?else{return Ok(RetainedCloneStep::Progress(Default::default()))};
++  cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));
++  let step=result.map_err(|error|semio_framework_job::OriginalTurnFailure::debit_original(error,cx))?;
++  cx.consume_retained(step.progress())?;Ok(step)
+  }
+  /// 📤️ The source must still be the same candidate before the funded URI moves.
+  pub fn take(&mut self,source:SceneIdentity,build:u64,plan:&DocumentScenePlan,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(PreparedRasterUri,RetainedCloneProgress)>>{

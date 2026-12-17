@@ -401,7 +401,9 @@ install_daemon() {
   chown root:wheel "$target"
   if [ "$CHANGED" = 1 ]; then launchctl bootout "system/$label" 2>/dev/null || true; fi
 }
-agent_domain_present() { launchctl print "gui/$WORKER_UID" >/dev/null 2>&1; }
+agent_domain() { local domain; for domain in "gui/$WORKER_UID" "user/$WORKER_UID"; do if launchctl print "$domain" >/dev/null 2>&1; then printf '%s' "$domain"; return 0; fi; done; return 1; }
+agent_domain_present() { agent_domain >/dev/null; }
+agent_bootout() { launchctl bootout "gui/$WORKER_UID/$1" 2>/dev/null || true; launchctl bootout "user/$WORKER_UID/$1" 2>/dev/null || true; }
 retire_system_daemon() {
   local label=$1 plist=/Library/LaunchDaemons/$1.plist
   [ -f "$plist" ] || return 0
@@ -416,21 +418,21 @@ install_agent() {
   run_as mkdir -p "$(dirname "$target")"
   install_text "$target" 644 "$2"
   chown "$WORKER_USER" "$target"
-  if [ "$CHANGED" = 1 ] && agent_domain_present; then launchctl bootout "gui/$WORKER_UID/$label" 2>/dev/null || true; fi
+  if [ "$CHANGED" = 1 ] && agent_domain_present; then agent_bootout "$label"; fi
 }
 load_agent() {
-  local label created=0
+  local label domain created=0
   label=$(basename "$1" .plist)
   ensure_daemon_logs "$1"
-  if ! agent_domain_present; then say "WARNING: $WORKER_USER has no graphical login session, so $label starts at the next login (log in at the screen, then accept the prompt that asks for the worktree folder)"; return 0; fi
-  if launchctl print "gui/$WORKER_UID/$label" >/dev/null 2>&1; then say "already loaded $label"; [ "$created" = 0 ] || launchctl kickstart -k "gui/$WORKER_UID/$label"
-  else launchctl bootstrap "gui/$WORKER_UID" "$1"; say "loaded $label"; fi
+  domain=$(agent_domain) || { say "WARNING: $WORKER_USER has no login session, so $label starts at the next login (enable automatic login of $WORKER_USER in System Settings > Users & Groups, or log in at the screen, then accept the prompt that asks for the worktree folder)"; return 0; }
+  if launchctl print "$domain/$label" >/dev/null 2>&1; then say "already loaded $label"; [ "$created" = 0 ] || launchctl kickstart -k "$domain/$label"
+  else launchctl bootstrap "$domain" "$1"; say "loaded $label in $domain"; fi
 }
 stop_services() {
   local label
   if [ "$PLATFORM" = macos ]; then
     for label in replica compact relay; do
-      launchctl bootout "gui/$WORKER_UID/tech.semio.fleet.$label" 2>/dev/null || true
+      agent_bootout "tech.semio.fleet.$label"
       launchctl bootout "system/tech.semio.fleet.$label" 2>/dev/null || true
     done
   else
@@ -686,6 +688,18 @@ native_environment() {
   done
   [ -z "$token" ] || printf "SEMIO_REMOTE_CACHE_TOKEN='%s'\n" "$token"
 }
+install_ssh() {
+  [ "$PLATFORM" = linux ] || return 0
+  [ -x /usr/sbin/sshd ] || [ -x /usr/local/sbin/sshd ] || [ -x /usr/bin/sshd ] || command -v sshd >/dev/null 2>&1 && { [ -x /usr/bin/ssh-keygen ] || [ -x /usr/local/bin/ssh-keygen ]; } && return 0
+  [ "$(id -u)" = 0 ] || { say "WARNING: no OpenSSH on this machine and no root to install it: install openssh-server and openssh-client so that the fleet mesh can run its user-level sshd"; return 0; }
+  say "installing OpenSSH (the fleet mesh runs its own user-level sshd from the distribution binary)"
+  if command -v apt-get >/dev/null 2>&1; then apt-get install -y openssh-server openssh-client
+  elif command -v dnf >/dev/null 2>&1; then dnf install -y openssh-server openssh-clients
+  elif command -v zypper >/dev/null 2>&1; then zypper --non-interactive install openssh
+  elif command -v pacman >/dev/null 2>&1; then pacman -S --noconfirm openssh
+  else say "WARNING: install OpenSSH (openssh-server, openssh-client) so that the fleet mesh can run its user-level sshd"; return 0; fi
+  if command -v systemctl >/dev/null 2>&1; then systemctl disable --now ssh sshd >/dev/null 2>&1 || true; fi
+}
 native_bootstrap() {
   local command="bash $WORKTREE/$NATIVE_BOOTSTRAP setup" status environment="$WORKTREE/.cache/f/native-environment"
   if [ "$NEEDS_NATIVE" = 0 ]; then say "native bootstrap complete ($BOOTSTRAP_MARKER)"; return 0; fi
@@ -915,6 +929,53 @@ if [ "$PLAN" = 1 ]; then
   exit 0
 fi
 
+POWER_SETTINGS="sleep=0 disksleep=0 displaysleep=10 womp=1 autorestart=1 powernap=0 tcpkeepalive=1"
+power_values() { pmset -g custom 2>/dev/null | awk -v key="$1" '$1 == key { print $2 }' | sort -u; }
+ensure_power() {
+  local pair key want have changed="" unsupported="" failed=""
+  [ "$PLATFORM" = macos ] || return 0
+  if grep -q InternalBattery <<< "$(pmset -g batt 2>/dev/null || true)"; then say "power: this Mac has a battery, so the always-on settings are left as they are (they are meant for desktop workers on AC power)"; return 0; fi
+  for pair in $POWER_SETTINGS; do
+    key=${pair%%=*}; want=${pair#*=}; have=$(power_values "$key")
+    if [ -z "$have" ]; then unsupported="$unsupported $key"; continue; fi
+    [ "$have" = "$want" ] && continue
+    if pmset -a "$key" "$want"; then changed="$changed $key:$(printf '%s' "$have" | tr '\n' '/')->$want"; else failed="$failed $key"; fi
+  done
+  [ -z "$changed" ] || say "power: pmset changed$changed (the worker never sleeps, starts again after a power loss and wakes on the network / der Arbeiter schläft nie, startet nach Stromausfall neu und wacht per Netzwerk auf)"
+  [ -n "$changed$failed" ] || say "power: pmset already holds $POWER_SETTINGS"
+  [ -z "$unsupported" ] || say "power: this Mac has no pmset setting for$unsupported, skipped"
+  [ -z "$failed" ] || say "WARNING: pmset refused$failed: the machine may sleep or stay off after a power loss"
+}
+ensure_limits() {
+  local target definition
+  [ "$PLATFORM" = macos ] || return 0
+  target=$(fleet worker-service --group "$GROUP_ID" --platform macos --part limits-target)
+  definition=$(fleet worker-service --group "$GROUP_ID" --platform macos --part limits-definition)
+  install_daemon "$target" "$definition"
+  launchctl limit maxfiles 65536 524288 >/dev/null 2>&1 || say "WARNING: launchctl limit maxfiles was refused: the LaunchDaemon $target sets it at the next boot"
+  load_daemon "$target"
+  say "limits: launchd maxfiles is $(launchctl limit maxfiles | awk '{print $2 "/" $3}') now and after every boot"
+}
+ensure_hygiene() {
+  local volume state result table line
+  [ "$PLATFORM" = macos ] || return 0
+  grep -q '^hygiene()' "$ENTRY_DIRECTORY/boot.sh" 2>/dev/null || { say "hygiene: the installed boot shim is older than this script and has no hygiene command, the next boot program update brings it"; return 0; }
+  result=$(run_as sh "$ENTRY_DIRECTORY/boot.sh" hygiene 2>&1 || true)
+  say "hygiene: Time Machine and Spotlight exclusions of the caches${result:+: $result}"
+  table=$(mount)
+  for volume in "$WORKTREE"/.cache/b/*/m; do
+    [ -d "$volume" ] || continue
+    line=$(grep -F " on $volume (" <<< "$table" | head -n 1 || true)
+    [ -n "$line" ] || continue
+    grep -q nobrowse <<< "$line" || say "WARNING: $volume is mounted without nobrowse: it shows up in Finder and is offered to Spotlight and Time Machine until the cache images are attached again by the boot shim"
+    state=$(mdutil -s "$volume" 2>/dev/null || true)
+    case "$state" in *"Indexing disabled"*) ;; *) if mdutil -i off "$volume" >/dev/null 2>&1; then say "hygiene: Spotlight indexing switched off on $volume"; else say "WARNING: mdutil -i off was refused on $volume (the marker .metadata_never_index keeps Spotlight out)"; fi ;; esac
+  done
+}
+say "step 4c: host availability (sleep, restart after power loss, launchd file limit)"
+ensure_power
+ensure_limits
+
 xml_escape() {
   local value=$1
   shopt -u patsub_replacement 2>/dev/null || :
@@ -965,6 +1026,7 @@ ENTRY_PROGRAM=$(ls "$FLEET_REPLICA_DIRECTORY"/🥾️entry/*.mjs 2>/dev/null | h
 ENTRY_RESULT=$(cd "$WORKTREE" && run_as env -u XDG_DATA_HOME -u SEMIO_FLEET_ENTRY_DIR repo "$ENTRY_PROGRAM" install --worktree "$WORKTREE" --store "$STORE_ROOT" --take-over | tail -n 1 || true)
 say "boot program: ${ENTRY_RESULT:-no result}"
 [ -f "$ENTRY_DIRECTORY/entry.json" ] || fail "the boot program could not be installed into $ENTRY_DIRECTORY (${ENTRY_RESULT:-no result}): the services would have nothing to run, fix the cause and run again"
+ensure_hygiene
 UNITS_CHANGED=0
 SERVICE_TARGET=$(fleet worker-service --group "$GROUP_ID" --platform "$PLATFORM" --part target | fill)
 COMPACT_TARGET=$(fleet worker-service --group "$GROUP_ID" --platform "$PLATFORM" --part compact-target | fill)
@@ -1044,6 +1106,7 @@ if [ "$RELOCATE" = 1 ] && [ "$ACCESS_PENDING" = 0 ]; then
   say "the old worktree $OLD_WORKTREE is retired (marker .cache/f/relocated.json) and not deleted: delete it yourself when you are sure"
 fi
 say "fleet ready: $ORIGIN_ID is a member of group $GROUP_ID and syncs"
+install_ssh
 native_bootstrap
 if [ "$ACCESS_PENDING" = 1 ]; then
   say "exit code 4: fleet ready, but the macOS agents wait for the consent to read $WORKTREE"

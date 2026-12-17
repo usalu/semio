@@ -8,7 +8,7 @@ import fixture from "./🧫️cases.json";
 
 type Decision=Parameters<typeof settleGraphPlanDecisionV1>[0];
 const policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity),now=1_000_000_000;
-const sample=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:100,openFilesMaximum:100000,attachedImages:0,compressedMegabytes:0,unmanagedMegabytes:0} as HostSampleV1);
+const sample=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:100,openFilesMaximum:100000,compressedMegabytes:0,unmanagedMegabytes:0} as HostSampleV1);
 const grant=(id:string,reservedMegabytes:number,observedMegabytes:number,over:Partial<HostGrantV1>):HostGrantV1=>({id,operation:"graph-plan",jobs:1,cpu:1,reservedMegabytes,admittedAtMs:now-600000,observedMegabytes,priority:"interactive",pid:100,bootAtMs:0,retainReservation:true,label:"graph-plan",...over} as HostGrantV1);
 const waiter=(id:string):HostWaiterV1=>({arrivedAtMs:now-1000,pid:500,startMs:1,request:{queuedSinceMs:now-3600000,id,operation:"graph-plan",priority:"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:fixture.requestedMegabytes,perJobMegabytes:0,cpuPerJob:1,retainReservation:true,label:"graph-plan",minimumMegabytes:fixture.minimumMegabytes} as HostRequestV1});
 

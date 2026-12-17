@@ -7565,28 +7565,45 @@
     }
    },
    "500": {
-    "status": "unavailable",
+    "status": "authored",
     "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "At 1:500 the boiler on its bearers is 2.0 mm long, 1.2 mm wide and 2.1 mm high on paper, under the 3 mm a recognisable drawing needs, and the 60 mm burner door, the 50 mm base channels and the 52 mm capped stubs shrink to about 0.1 mm, below the printable feature; draw it at 1:200 or larger.",
-     "de": "Bei 1:500 ist der Kessel auf seinen Kanthölzern auf Papier 2,0 mm lang, 1,2 mm breit und 2,1 mm hoch, unter den 3 mm, die eine erkennbare Zeichnung braucht, und die 60 mm tiefe Brennertür, die 50 mm hohen Grundschienen und die 52 mm großen Verschlusskappen schrumpfen auf etwa 0,1 mm, unter das druckbare Merkmal; bei 1:200 oder größer zeichnen."
+    "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+    "pens": {"body": 0.13, "detail": null, "texture": null, "glazing": null, "ground": 0.18},
+    "hatches": [],
+    "geometry": {
+     "elevation": [
+      {"id": "bearer-right", "bone": "bearers", "role": "body", "z": 5.27, "filled": true, "tone": 0.62, "region": "bearers", "material": "softwood", "kind": "rect", "x": -0.02, "y": 0.0, "w": 1.0, "h": 0.1},
+      {"id": "jacket", "bone": "boiler", "role": "body", "z": 5.31, "filled": true, "tone": 0.74, "regions": ["jacket", "steelwork", "stubs"], "material": "painted-steel", "kind": "rect", "x": 0.1, "y": 0.0, "w": 0.8, "h": 0.85},
+      {"id": "control-panel", "bone": "boiler", "role": "body", "z": 5.3, "filled": true, "tone": 0.5, "region": "control-panel", "material": "painted-steel", "kind": "rect", "x": 0.7, "y": 0.85, "w": 0.2, "h": 0.1},
+      {"id": "burner-door", "bone": "boiler", "role": "body", "z": 5.2, "filled": true, "tone": 0.3, "regions": ["doors", "blanking-plate"], "material": "cast-iron", "kind": "rect", "x": 0.9, "y": 0.42, "w": 0.075, "h": 0.36},
+      {"id": "flue-spigot", "bone": "boiler", "role": "body", "z": 5.075, "filled": true, "tone": 0.34, "region": "flue-spigot", "material": "flue-steel", "kind": "rect", "x": -0.03, "y": 0.605, "w": 0.13, "h": 0.15}
+     ],
+     "front": [
+      {"id": "bearer-right", "bone": "bearers", "role": "body", "z": 5.98, "filled": true, "tone": 0.62, "region": "bearers", "material": "softwood", "kind": "rect", "x": -0.27, "y": 0.0, "w": 0.1, "h": 0.1},
+      {"id": "bearer-left", "bone": "bearers", "role": "body", "z": 5.98, "filled": true, "tone": 0.62, "region": "bearers", "material": "softwood", "kind": "rect", "x": 0.17, "y": 0.0, "w": 0.1, "h": 0.1},
+      {"id": "jacket", "bone": "boiler", "role": "body", "z": 5.9, "filled": true, "tone": 0.74, "regions": ["jacket", "steelwork", "stubs"], "material": "painted-steel", "kind": "rect", "x": -0.31, "y": 0.1, "w": 0.62, "h": 0.85},
+      {"id": "control-panel", "bone": "boiler", "role": "body", "z": 5.9, "filled": true, "tone": 0.5, "region": "control-panel", "material": "painted-steel", "kind": "rect", "x": -0.3, "y": 0.95, "w": 0.6, "h": 0.1},
+      {"id": "burner-door", "bone": "boiler", "role": "body", "z": 5.975, "filled": true, "tone": 0.3, "regions": ["doors", "blanking-plate"], "material": "cast-iron", "kind": "rect", "x": -0.2, "y": 0.52, "w": 0.4, "h": 0.36}
+     ],
+     "plan": [
+      {"id": "bearer-right", "bone": "bearers", "role": "body", "z": 5.1, "filled": true, "tone": 0.62, "region": "bearers", "material": "softwood", "kind": "rect", "x": -0.02, "y": -0.27, "w": 1.0, "h": 0.1},
+      {"id": "bearer-left", "bone": "bearers", "role": "body", "z": 5.1, "filled": true, "tone": 0.62, "region": "bearers", "material": "softwood", "kind": "rect", "x": -0.02, "y": 0.17, "w": 1.0, "h": 0.1},
+      {"id": "jacket", "bone": "boiler", "role": "body", "z": 5.95, "filled": true, "tone": 0.74, "regions": ["jacket", "steelwork", "stubs"], "material": "painted-steel", "kind": "rect", "x": 0.1, "y": -0.31, "w": 0.8, "h": 0.62},
+      {"id": "control-panel", "bone": "boiler", "role": "body", "z": 6.05, "filled": true, "tone": 0.5, "region": "control-panel", "material": "painted-steel", "kind": "rect", "x": 0.7, "y": -0.3, "w": 0.2, "h": 0.6},
+      {"id": "burner-door", "bone": "boiler", "role": "body", "z": 5.88, "filled": true, "tone": 0.3, "regions": ["doors", "blanking-plate"], "material": "cast-iron", "kind": "rect", "x": 0.9, "y": -0.2, "w": 0.075, "h": 0.4},
+      {"id": "flue-spigot", "bone": "boiler", "role": "body", "z": 5.855, "filled": true, "tone": 0.34, "region": "flue-spigot", "material": "flue-steel", "kind": "rect", "x": -0.03, "y": -0.075, "w": 0.13, "h": 0.15}
+     ]
     },
-    "limitingFeature": {
-     "en": "Burner door 60 mm deep",
-     "de": "Brennertür 60 mm tief"
-    },
-    "limitingSizeM": 0.06,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
-     },
-     {
-      "kind": "scale",
-      "denominator": 100
-     }
-    ]
+    "decisions": {
+     "silhouette": {"en": "The boiler block with the control panel on top, the burner-door boss in front and the flue spigot at the back, on its two bearers (2.0 x 2.1 mm on paper).", "de": "Der Kesselblock mit dem Schaltfeld obenauf, dem Brennertürstutzen vorn und dem Abgasstutzen hinten, auf seinen zwei Kanthölzern (2,0 x 2,1 mm auf Papier)."},
+     "retained": {"en": "Overall length, height and depth, the bearers apart, the door boss and the spigot as the two ends.", "de": "Gesamtlänge, -höhe und -tiefe, die Kanthölzer getrennt, Türstutzen und Abgasstutzen als die beiden Enden."},
+     "merged": {"en": "Base frame, jacket, capped stubs and cleaning cover are the block; burner door and blanking plate are one boss.", "de": "Grundrahmen, Mantel, verschlossene Stutzen und Putzdeckel sind der Block; Brennertür und Blinddeckel sind ein Stutzen."},
+     "omitted": {"en": "The 30 mm cleaning cover, the 52 mm stubs and the 50 mm base channels (0.06 to 0.1 mm on paper).", "de": "Der 30-mm-Putzdeckel, die 52-mm-Stutzen und die 50-mm-Grundprofile (0,06 bis 0,1 mm auf Papier)."},
+     "thinElements": {"en": "None; the thinnest drawn part is the 75 mm door boss.", "de": "Keine; das dünnste gezeichnete Teil ist der 75-mm-Türstutzen."},
+     "hatching": {"en": "No hatch.", "de": "Keine Schraffur."},
+     "styles": {"en": "Outline 0.13 mm.", "de": "Kontur 0,13 mm."},
+     "overlays": {"en": "Block, control panel, door, spigot and bearers are separate cells.", "de": "Block, Schaltfeld, Tür, Stutzen und Kanthölzer sind getrennte Zellen."}
+    }
    }
   },
   "symbols": [],

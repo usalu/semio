@@ -1,0 +1,167 @@
+[
+  {
+    "label": "fresh",
+    "scope": "unconfirmed",
+    "reference": "",
+    "influence": "unknown",
+    "consequences": "unknown",
+    "redundancy": "unknown",
+    "redundancyReference": "",
+    "status": "unverified",
+    "classification": "unconfirmed"
+  },
+  {
+    "label": "out of scope",
+    "scope": "outside",
+    "reference": "",
+    "influence": "unknown",
+    "consequences": "unknown",
+    "redundancy": "unknown",
+    "redundancyReference": "",
+    "status": "not-applicable",
+    "classification": "outside"
+  },
+  {
+    "label": "single independent line",
+    "scope": "above-ground",
+    "reference": "Pipeline P-1, defined service boundary and seismic dependency review",
+    "influence": "independent",
+    "consequences": "line-only",
+    "redundancy": "unknown",
+    "redundancyReference": "",
+    "status": "info",
+    "classification": "single"
+  },
+  {
+    "label": "contradictory isolated and redundant evidence",
+    "scope": "above-ground",
+    "reference": "Pipeline P-1, defined service boundary and seismic dependency review",
+    "influence": "independent",
+    "consequences": "line-only",
+    "redundancy": "demonstrated",
+    "redundancyReference": "Independent alternative path report",
+    "status": "unverified",
+    "classification": "conflicting"
+  },
+  {
+    "label": "claimed redundant without evidence",
+    "scope": "above-ground",
+    "reference": "Pipeline P-1, defined service boundary and seismic dependency review",
+    "influence": "dependent",
+    "consequences": "broader",
+    "redundancy": "demonstrated",
+    "redundancyReference": " ",
+    "status": "unverified",
+    "classification": "network-review"
+  },
+  {
+    "label": "type unresolved for interacting lines",
+    "scope": "above-ground",
+    "reference": "Pipeline P-1, defined service boundary and seismic dependency review",
+    "influence": "dependent",
+    "consequences": "line-only",
+    "redundancy": "unknown",
+    "redundancyReference": "",
+    "status": "unverified",
+    "classification": "network-review"
+  },
+  {
+    "label": "failure affects other services",
+    "scope": "above-ground",
+    "reference": "Pipeline P-1, defined service boundary and seismic dependency review",
+    "influence": "independent",
+    "consequences": "broader",
+    "redundancy": "unknown",
+    "redundancyReference": "",
+    "status": "unverified",
+    "classification": "network-review"
+  },
+  {
+    "label": "supported network from linked pipelines",
+    "scope": "above-ground",
+    "reference": "Pipeline P-1, defined service boundary and seismic dependency review",
+    "influence": "dependent",
+    "consequences": "broader",
+    "redundancy": "demonstrated",
+    "redundancyReference": "Verified alternate supply during line failure",
+    "status": "info",
+    "classification": "network"
+  },
+  {
+    "label": "supported network from broader services",
+    "scope": "above-ground",
+    "reference": "Pipeline P-1, defined service boundary and seismic dependency review",
+    "influence": "independent",
+    "consequences": "broader",
+    "redundancy": "demonstrated",
+    "redundancyReference": "Verified alternate supply during line failure",
+    "status": "info",
+    "classification": "network"
+  },
+  {
+    "label": "missing dependency decision",
+    "scope": "above-ground",
+    "reference": "Pipeline P-1, defined service boundary and seismic dependency review",
+    "influence": "unknown",
+    "consequences": "line-only",
+    "redundancy": "unknown",
+    "redundancyReference": "",
+    "status": "unverified",
+    "classification": "unconfirmed"
+  },
+  {
+    "label": "missing consequence decision",
+    "scope": "above-ground",
+    "reference": "Pipeline P-1, defined service boundary and seismic dependency review",
+    "influence": "independent",
+    "consequences": "unknown",
+    "redundancy": "unknown",
+    "redundancyReference": "",
+    "status": "unverified",
+    "classification": "unconfirmed"
+  },
+  {
+    "label": "network evidence while dependency decision unknown",
+    "scope": "above-ground",
+    "reference": "Pipeline P-1, defined service boundary and seismic dependency review",
+    "influence": "unknown",
+    "consequences": "unknown",
+    "redundancy": "demonstrated",
+    "redundancyReference": "Verified alternative supply paths",
+    "status": "info",
+    "classification": "network"
+  },
+  {
+    "label": "documented absence of redundant path",
+    "scope": "above-ground",
+    "reference": "Pipeline P-1, defined service boundary and seismic dependency review",
+    "influence": "dependent",
+    "consequences": "line-only",
+    "redundancy": "not-demonstrated",
+    "redundancyReference": "No independent route",
+    "status": "unverified",
+    "classification": "network-review"
+  },
+  {
+    "label": "line basis reference missing",
+    "scope": "above-ground",
+    "reference": " ",
+    "influence": "independent",
+    "consequences": "line-only",
+    "redundancy": "unknown",
+    "redundancyReference": "",
+    "status": "unverified",
+    "classification": "unconfirmed"
+  },
+  {
+    "label": "network basis reference missing",
+    "scope": "above-ground",
+    "reference": " ",
+    "influence": "dependent",
+    "consequences": "broader",
+    "redundancy": "demonstrated",
+    "redundancyReference": "Verified alternative supply paths",
+    "status": "unverified",
+    "classification": "unconfirmed"
+  }
+]

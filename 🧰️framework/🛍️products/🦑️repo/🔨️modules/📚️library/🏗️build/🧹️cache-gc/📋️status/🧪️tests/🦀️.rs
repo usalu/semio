@@ -6,6 +6,18 @@ pub(super) struct Scratch(pub(super) PathBuf);
 impl Drop for Scratch { fn drop(&mut self) { let _=fs::remove_dir_all(&self.0); } }
 
 #[test]
+fn partition_use_reports_observed_allocation() {
+    let mut row=PartitionRow { id:"test".into(),kind:"partition",directory:PathBuf::new(),state:"mounted",measure:Measured{used_bytes:Some(20),..Measured::UNKNOWN},budget_bytes:None,capacity_bytes:Some(100),owner:String::new(),envelope_bytes:None,declared_bytes:None,recreate:false,host_allocated_bytes:None,reclaimable_bytes:None };
+    let measured=partition_use(&row);
+    assert_eq!((measured.used_bytes,measured.envelope_bytes,measured.allocated_bytes),(20,Some(100),Some(20)));
+    row.host_allocated_bytes=Some(30);
+    assert_eq!(partition_use(&row).allocated_bytes,Some(30));
+    row.host_allocated_bytes=None;
+    row.measure=Measured::UNKNOWN;
+    assert_eq!(partition_use(&row).allocated_bytes,None);
+}
+
+#[test]
 fn shallow_report_preserves_sizes_retires_and_loose_totals() {
     let input: Value = serde_json::from_str(include_str!("🧫️fixtures/shallow-ledger.json")).unwrap();
     let parent=std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);

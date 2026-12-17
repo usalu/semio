@@ -1,0 +1,59 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🟦️.ts
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🟦️.ts
+@@ -5,7 +5,7 @@
+ import {chmodSync,copyFileSync,existsSync,mkdirSync,symlinkSync,utimesSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+ import {networkInterfaces,tmpdir} from "node:os";
+ import {basename,join} from "node:path";
+-import {meshLostFactsV1,meshSyncOnV1,meshRebaselineV1,meshRebaselineMarkerV1,meshLogV1,meshMountsV1,meshPathFlagsV1,meshPathKindV1,meshPathOpenV1,meshStatusPartsV1,meshAdoptV1,meshGateVersionV1,meshGateVersionOfV1,meshCollectV1,meshReclaimV1,meshLedgerTreesV1,meshGateV1,meshDiskCensusV1,meshDiskStatusV1,meshAdoptNativeV1,meshBootStatusV1,meshGateStatusV1,meshAuthorizedKeysV1,meshBinaryV1,meshCallV1,meshDefaultRouteMacV1,meshEnsureKeysV1,meshFingerprintV1,meshGateVerdictV1,meshHardwareAddressV1,meshKnownHostsV1,meshMacVerdictV1,meshNoticeV1,meshPlatformV1,meshPolicyV1,meshProvisionV1,meshReadStoreV1,meshRevokeV1,meshRotationV1,meshRouteDeviceV1,meshSchemaV1,meshServeReportV1,meshCommandFailureV1,meshReplicaChangedV1} from "../🟨️.mjs";
++import {meshLogV1,meshMountsV1,meshPathFlagsV1,meshPathKindV1,meshPathOpenV1,meshStatusPartsV1,meshAdoptV1,meshGateVersionV1,meshGateVersionOfV1,meshCollectV1,meshReclaimV1,meshLedgerTreesV1,meshGateV1,meshDiskCensusV1,meshDiskStatusV1,meshAdoptNativeV1,meshBootStatusV1,meshGateStatusV1,meshAuthorizedKeysV1,meshBinaryV1,meshCallV1,meshDefaultRouteMacV1,meshEnsureKeysV1,meshFingerprintV1,meshGateVerdictV1,meshHardwareAddressV1,meshKnownHostsV1,meshMacVerdictV1,meshNoticeV1,meshPlatformV1,meshPolicyV1,meshProvisionV1,meshReadStoreV1,meshRevokeV1,meshRotationV1,meshRouteDeviceV1,meshSchemaV1,meshServeReportV1,meshCommandFailureV1,meshReplicaChangedV1} from "../🟨️.mjs";
+ import {compileJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ 
+ const here=import.meta.dir,readerSource=join(import.meta.dir,"..","..","..","..","..","..","..","..","🔨️modules","🏃️process","🆓️free-space","📖️statfs-reader","🟨️.mjs"),fixture=JSON.parse(readFileSync(join(here,"🧫️fixtures","🔣️.json"),"utf8")),scratch:string[]=[],children:ChildProcess[]=[];
+@@ -19,7 +19,6 @@
+  expect(validate("Fixture",fixture)).toBe(true);
+  for(const row of fixture.gate)expect(meshGateVerdictV1(row.command)).toEqual(row.expected);
+  for(const row of fixture.rotation)expect(meshRotationV1(row.createdMs,fixture.nowMs)).toBe(row.expected);
+- for(const row of fixture.rebaseline)expect(meshRebaselineMarkerV1(row.atMs)).toBe(row.marker);
+  const input={roster:fixture.roster,revocations:fixture.revocations,nowMs:fixture.nowMs,gateCommand:fixture.gateCommand,policy:meshPolicyV1};
+  expect(meshAuthorizedKeysV1(input)).toBe(fixture.authorized);
+  expect(meshKnownHostsV1(input)).toBe(fixture.known);
+@@ -606,39 +605,3 @@
+   }
+  }finally{process.env["PATH"]=path;}
+ });
+-
+-test("rebaseline writes the marker atomically once, restarts, answers already on a second call, and cancel removes it while no catch-up finished",()=>{
+- const worktree=temporary(),entry=temporary(),previous=process.env["SEMIO_FLEET_ENTRY_DIR"];
+- writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree}));process.env["SEMIO_FLEET_ENTRY_DIR"]=entry;
+- try{
+-  const calls:string[]=[],restart=(platform?:string)=>{calls.push(String(platform));return {before:1,after:2};},marker=join(worktree,".cache","f","boot","rebaseline.json");
+-  expect(meshRebaselineV1(false,"linux",1796900000000,restart)).toEqual({marked:true,already:false,restarted:{before:1,after:2}});
+-  expect(readFileSync(marker,"utf8")).toBe(meshRebaselineMarkerV1(1796900000000));
+-  expect(meshRebaselineV1(false,"linux",1796900000001,restart).already).toBe(true);
+-  expect(readFileSync(marker,"utf8")).toBe(meshRebaselineMarkerV1(1796900000000));
+-  expect(meshRebaselineV1(true,"linux",0,restart).cancelled).toBe(true);expect(existsSync(marker)).toBe(false);
+-  expect(meshRebaselineV1(true,"linux",0,restart)).toEqual({cancelled:false,reason:"absent"});
+-  mkdirSync(join(worktree,".cache","f","boot"),{recursive:true});writeFileSync(join(worktree,".cache","f","boot","resynced.json"),"{}");
+-  expect(meshRebaselineV1(true,"linux",0,restart)).toEqual({cancelled:false,reason:"lifted"});
+-  expect(calls.length).toBe(3);
+- }finally{if(previous===undefined)delete process.env["SEMIO_FLEET_ENTRY_DIR"];else process.env["SEMIO_FLEET_ENTRY_DIR"]=previous;}
+-});
+-
+-test("lost lists what a rebaseline kept (rounds, files, bytes, bounded sample) and is null without the directory; sync-on removes only a pause switch",()=>{
+- const worktree=temporary(),entry=temporary(),previous=process.env["SEMIO_FLEET_ENTRY_DIR"];
+- writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree}));process.env["SEMIO_FLEET_ENTRY_DIR"]=entry;
+- try{
+-  expect(meshLostFactsV1(worktree)).toBeNull();
+-  const lost=join(worktree,".cache","f","lost");
+-  mkdirSync(join(lost,"h1","a","b"),{recursive:true});mkdirSync(join(lost,"h2"),{recursive:true});
+-  writeFileSync(join(lost,"h1","a","b","x.ts"),"12345");writeFileSync(join(lost,"h1","y.ts"),"123");writeFileSync(join(lost,"h2","z.ts"),"1");
+-  const facts=meshLostFactsV1(worktree) as {rounds:number;files:number;bytes:number;truncated:boolean;sample:{path:string;bytes:number}[]};
+-  expect({rounds:facts.rounds,files:facts.files,bytes:facts.bytes,truncated:facts.truncated}).toEqual({rounds:2,files:3,bytes:9,truncated:false});
+-  expect(facts.sample.map(row=>row.path).sort()).toEqual(["h1/a/b/x.ts","h1/y.ts","h2/z.ts"]);
+-  expect(meshLostFactsV1(worktree,{directory:".cache/f/lost",maximumEntries:2,samples:1})).toMatchObject({truncated:true,sample:[{}]});
+-  const file=join(worktree,".cache","f","sync.json");
+-  expect(meshSyncOnV1("linux")).toEqual({was:"on"});
+-  writeFileSync(file,JSON.stringify({version:1,enabled:false}));
+-  expect(meshSyncOnV1("linux")).toEqual({was:"off"});expect(existsSync(file)).toBe(false);
+- }finally{if(previous===undefined)delete process.env["SEMIO_FLEET_ENTRY_DIR"];else process.env["SEMIO_FLEET_ENTRY_DIR"]=previous;}
+-});

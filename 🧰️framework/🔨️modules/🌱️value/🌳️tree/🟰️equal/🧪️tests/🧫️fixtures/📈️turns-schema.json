@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://semio.dev/schema/value/equality-turns.json",
+  "title": "Equality full-traversal turn counts",
+  "description": "Each row wraps a u64 leaf in a single-child chain of the declared wrapping and states the number of funded advance turns of one full equal traversal per depth; the counts are exactly affine in depth: base plus perLevel times depth.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rows"
+  ],
+  "properties": {
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "wrap",
+          "leaf",
+          "depths",
+          "turns",
+          "base",
+          "perLevel"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "wrap": {
+            "enum": [
+              "sequence",
+              "variant",
+              "variantSequence",
+              "record",
+              "optional"
+            ]
+          },
+          "leaf": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "depths": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "turns": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "base": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "perLevel": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  }
+}

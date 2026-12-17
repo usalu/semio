@@ -1,0 +1,341 @@
+{
+  "schema": "semio.draw.canvas-isolated-group-blend.v1",
+  "modes": [
+    "source-over",
+    "multiply",
+    "screen",
+    "overlay",
+    "darken",
+    "lighten",
+    "color-dodge",
+    "color-burn",
+    "hard-light",
+    "soft-light",
+    "difference",
+    "exclusion",
+    "hue",
+    "saturation",
+    "color",
+    "luminosity"
+  ],
+  "cases": [
+    {
+      "name": "opaque",
+      "backdrop": [
+        51,
+        153,
+        204,
+        255
+      ],
+      "source": [
+        204,
+        102,
+        51,
+        255
+      ],
+      "opacity": 1
+    },
+    {
+      "name": "group-opacity",
+      "backdrop": [
+        51,
+        153,
+        204,
+        255
+      ],
+      "source": [
+        204,
+        102,
+        51,
+        255
+      ],
+      "opacity": 0.5
+    },
+    {
+      "name": "translucent-both",
+      "backdrop": [
+        160,
+        80,
+        40,
+        120
+      ],
+      "source": [
+        64,
+        208,
+        130,
+        160
+      ],
+      "opacity": 0.67
+    },
+    {
+      "name": "translucent-source",
+      "backdrop": [
+        200,
+        150,
+        20,
+        255
+      ],
+      "source": [
+        140,
+        29,
+        220,
+        128
+      ],
+      "opacity": 0.75
+    },
+    {
+      "name": "translucent-backdrop",
+      "backdrop": [
+        15,
+        120,
+        128,
+        96
+      ],
+      "source": [
+        220,
+        42,
+        16,
+        255
+      ],
+      "opacity": 0.7
+    },
+    {
+      "name": "transparent-source",
+      "backdrop": [
+        29,
+        83,
+        147,
+        180
+      ],
+      "source": [
+        255,
+        19,
+        64,
+        0
+      ],
+      "opacity": 0.8
+    },
+    {
+      "name": "transparent-backdrop",
+      "backdrop": [
+        145,
+        130,
+        36,
+        0
+      ],
+      "source": [
+        63,
+        180,
+        118,
+        200
+      ],
+      "opacity": 0.4
+    },
+    {
+      "name": "zero-opacity",
+      "backdrop": [
+        17,
+        102,
+        221,
+        255
+      ],
+      "source": [
+        120,
+        49,
+        221,
+        223
+      ],
+      "opacity": 0
+    },
+    {
+      "name": "boundary-channels",
+      "backdrop": [
+        0,
+        255,
+        128,
+        255
+      ],
+      "source": [
+        255,
+        0,
+        128,
+        255
+      ],
+      "opacity": 1
+    },
+    {
+      "name": "boundary-channels-reversed",
+      "backdrop": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "source": [
+        0,
+        255,
+        255,
+        255
+      ],
+      "opacity": 1
+    },
+    {
+      "name": "equal-components",
+      "backdrop": [
+        128,
+        128,
+        128,
+        255
+      ],
+      "source": [
+        180,
+        180,
+        180,
+        255
+      ],
+      "opacity": 0.6
+    },
+    {
+      "name": "soft-light-both-curves",
+      "backdrop": [
+        32,
+        64,
+        168,
+        255
+      ],
+      "source": [
+        221,
+        175,
+        13,
+        255
+      ],
+      "opacity": 1
+    }
+  ],
+  "sequence": {
+    "name": "same-depth-sibling-closures",
+    "backdrop": [
+      30,
+      120,
+      220,
+      255
+    ],
+    "groups": [
+      {
+        "source": [
+          220,
+          40,
+          60,
+          255
+        ],
+        "mode": 0,
+        "opacity": 0.3
+      },
+      {
+        "source": [
+          50,
+          220,
+          180,
+          255
+        ],
+        "mode": 1,
+        "opacity": 0.84
+      }
+    ],
+    "untouched": [
+      78,
+      190,
+      106,
+      255
+    ]
+  },
+  "nested": {
+    "name": "nested-groups-cropped-to-two-pixels",
+    "backdrop": [
+      [
+        71,
+        190,
+        101,
+        255
+      ],
+      [
+        91,
+        150,
+        210,
+        255
+      ],
+      [
+        140,
+        50,
+        210,
+        200
+      ],
+      [
+        220,
+        90,
+        110,
+        255
+      ]
+    ],
+    "outerBase": [
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        195,
+        32,
+        90,
+        255
+      ],
+      [
+        70,
+        101,
+        160,
+        170
+      ],
+      [
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "innerSource": [
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        34,
+        200,
+        197,
+        200
+      ],
+      [
+        192,
+        201,
+        49,
+        255
+      ],
+      [
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "inner": {
+      "mode": 2,
+      "opacity": 0.62
+    },
+    "outer": {
+      "mode": 3,
+      "opacity": 0.78
+    }
+  }
+}

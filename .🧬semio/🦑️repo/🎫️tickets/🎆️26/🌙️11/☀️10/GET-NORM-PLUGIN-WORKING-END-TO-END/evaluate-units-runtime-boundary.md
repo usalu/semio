@@ -1,0 +1,11 @@
+# Evaluate Units Runtime Boundary
+
+The editor advertises `evaluateUnits` as rerunning the supplied check units, or all units. The generated handler ignores both payload members and asks for a budgeted paint report. A paint report catches up changed input, but settled memo entries are reused; it does not force any rerun. The transient event records the requested unit IDs but does not schedule them. The reason is parsed as scheduling priority but is not consumed by a scheduler.
+
+The common `NormFamily` interface passes `LiveRequest` through every registered editor family's `live_responsive` override into `live_report!`, which provides a central place to carry a selection. The command handler has no public window ID and currently uses the instance owner; window pools remain separate. On wasm, a single budgeted step does not ensure the instance session will be advanced again. Preparing a rerun and starting it under separate locks also permits an older command to adopt a document after newer work. A correct solution needs an atomic admission and scheduling operation, cancellation and progress, and a guaranteed continuation for the owning session on wasm. The planner has no reason-based priority. The requested rerun is still unimplemented.
+
+Entity positions now use one bounded whole-number parser for direct live commands and the action bridge. The JSON fixture and serde_json oracle cover valid integer spellings, fractions, negatives, overflow and wrong types.
+
+The UI audit found no production `evaluateUnits` action caller. The checks window can render Cancel, but current Norm window constructors leave that capability disabled. The registered command remains callable outside that UI.
+
+The shared Norm retained-command reducer already receives `ArtifactOwnedToolJobContext.view_state` with the originating window ID. Its generic worker is one step and does not report progress. The existing ISO 16757 geometry exporters and DIN 16798 hourly source work implement multi-turn `ArtifactCommandWork`. That is the closest local precedent for delivering targeted evaluation with the correct window owner, bounded turns, cancellation and progress. Adopting it still requires a resumable evaluation operation with atomic revision and session admission.

@@ -26,7 +26,7 @@ Feature: Native Source Observation Scope
       | all       | every declared| none    |
 
   Scenario: Image observation laws demand runtime Source and preserve explicit compilation
-    Given the actual native-image-observation route runs Bun tests and excludes TypeScript noEmit
+    Given the actual native-directory-observation route runs Bun tests and excludes TypeScript noEmit
     When its authored own-file input is observed
     Then the input is freshness-only and the full runtime command closure is still traced
     And an explicit compilation entry remains compilation-demanded

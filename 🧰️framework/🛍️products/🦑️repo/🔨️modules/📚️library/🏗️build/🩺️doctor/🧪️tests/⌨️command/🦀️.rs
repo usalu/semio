@@ -7,12 +7,12 @@ use semio_framework_repo_doctor::arguments::Arguments;
 use std::sync::atomic::AtomicBool;
 
 fn context(cancelled: Arc<dyn Fn() -> bool + Send + Sync>, lines: Arc<Mutex<Vec<String>>>) -> Arc<Ctx> {
-    Arc::new(Ctx { root: std::env::temp_dir(), cancelled, progress: Arc::new(move |line| lines.lock().unwrap().push(line.to_owned())), images: Arc::new(Hdiutil) })
+    Arc::new(Ctx { root: std::env::temp_dir(), cancelled, progress: Arc::new(move |line| lines.lock().unwrap().push(line.to_owned())) })
 }
 
 fn quiet() -> Arc<Ctx> { context(Arc::new(|| false), Arc::default()) }
 
-fn host() -> Json { Json::obj().with("cores", Json::Int(10)).with("totalMegabytes", Json::Int(32768)).with("availableMegabytes", Json::Int(20000)).with("floorMegabytes", Json::Int(6553)).with("pressure", Json::str("normal")).with("swapUsedMegabytes", Json::Int(0)).with("swapOutMegabytesPerSecond", Json::Int(0)).with("load", Json::Int(1)).with("openFiles", Json::Int(1)).with("openFilesMaximum", Json::Int(1000)).with("attachedImages", Json::Int(1)).with("governor", Json::str("on")) }
+fn host() -> Json { Json::obj().with("cores", Json::Int(10)).with("totalMegabytes", Json::Int(32768)).with("availableMegabytes", Json::Int(20000)).with("floorMegabytes", Json::Int(6553)).with("pressure", Json::str("normal")).with("swapUsedMegabytes", Json::Int(0)).with("swapOutMegabytesPerSecond", Json::Int(0)).with("load", Json::Int(1)).with("openFiles", Json::Int(1)).with("openFilesMaximum", Json::Int(1000)).with("governor", Json::str("on")) }
 
 fn healthy(_: &Ctx, _: &Input) -> Result<Outcome, String> { Ok(Outcome::Sections(vec![("host", host()), ("capacity", Json::obj().with("headroomMegabytes", Json::Int(1)).with("grants", Json::arr([])).with("waiters", Json::arr([])))])) }
 

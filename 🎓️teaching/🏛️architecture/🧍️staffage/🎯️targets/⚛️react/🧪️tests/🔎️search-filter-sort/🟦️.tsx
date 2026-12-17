@@ -62,7 +62,7 @@ describe("filters", () => {
     expect(formatPowerW(999.4, "de")).toBe("999 W");
     expect(formatPowerW(1675.3, "en")).toBe("1.68 kW");
     expect(formatPowerW(1675.3, "de")).toBe("1,68 kW");
-    expect(formatPowerW(12000, "de")).toBe("12,0 kW");
+    expect(formatPowerW(12000, "de")).toBe("12 kW");
     expect(formatPowerW(150000, "en")).toBe("150 kW");
     expect(formatPowerW(495000, "de")).toBe("495 kW");
   });

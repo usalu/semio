@@ -1,15 +1,14 @@
-# BIM End-to-End Runbook (Playground on 6302)
+# BIM End-to-End Playground Runbook
 
 `T` below means this ticket folder. Paths are relative to the workspace root.
 
 ## Before the acceptance run
-- The runner's default `--url` is `http://127.0.0.1:6307`, so always pass `--url http://127.0.0.1:6302`. The value must be an origin (path `/`, no query or hash).
-- There is no Playwright. The browser driver is `T/bim-browser-smoke.ts`, which uses the repo-managed Chromium. Run it via `repo tools exec bun --`.
-- The selectors and House counts have never been checked against a completed run. Confirm that the server renders before running the acceptance runner.
+- Pass the origin printed by the playground launch to `--url`. The launcher can allocate an agent-specific port. Use the origin with no query or hash.
+- The acceptance runner drives repo-managed Chromium through `T/bim-browser-smoke.ts`. Run it via `repo tools exec bun --`.
 
 ## 1. Serve
 - Start the playground with `T/serve-bim-playground.sh`, which runs `repo ./📜️script.ts dev playground bim react prototype`.
-- `curl http://127.0.0.1:6302/` must return 200.
+- Check that the root of the printed origin returns HTTP 200.
 - The receipt at `/🔌️plugin-modules/🏬️bim/🧾️receipt.json` (URL-encoded path) must be JSON with `wasmSha256`.
 
 ## 2. URLs
@@ -44,7 +43,7 @@ Expected counts are in `T/bim-browser-expectations.json`:
 
 ## 4. Acceptance runner
 ```sh
-repo tools exec --light bun -- 'T/bim-acceptance-runner.mjs' --url http://127.0.0.1:6302 \
+repo tools exec --light bun -- 'T/bim-acceptance-runner.mjs' --url '<printed playground origin>' \
   --source-root '<pinned source capture>' --provenance '<cargo-unit-provenance-release.json of this run>' \
   --component-sha256 '<served wasmSha256>' --source '<relative changed input>' --ifc-reader installed
 ```
@@ -74,6 +73,6 @@ repo tools exec --light bun -- 'T/bim-acceptance-runner.mjs' --url http://127.0.
 The installed oracle environments are under `.cache/b/d/m/python/environments/workspace-*/lib/python3.14/site-packages` and contain ifcopenshell 0.8.4.post1, lxml, pypdf and shapely. They are Python 3.14, while the uv path uses 3.12.
 
 ## 6. Known gaps
-- House BCF and PDF navigation has never been observed in a browser.
 - The Demo archive export needs a short writable data root, for example `🗑️generated/a`.
 - The publication, provenance and digest inputs must all come from the same successful run.
+- Preserve the verdict, component digest, scenario and format outcomes, and oracle results in a Markdown report at the ticket root. The generated browser evidence can be cleaned at ticket closure.

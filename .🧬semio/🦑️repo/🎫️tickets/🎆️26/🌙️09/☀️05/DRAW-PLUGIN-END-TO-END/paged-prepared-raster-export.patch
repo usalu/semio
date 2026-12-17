@@ -1,0 +1,13 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️asset/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️asset/🦀️.rs
+@@ -61,6 +61,10 @@
+  pub fn terminal_is_empty(&self)->bool{self.source.as_ref().is_none_or(ControlledRetirement::terminal_is_empty)&&self.worker.as_ref().is_none_or(RasterUriWork::terminal_is_empty)&&self.rejected.as_ref().is_none_or(ControlledRetirement::terminal_is_empty)}
+ }
+ 
++#[path="📄️paged.rs"]
++mod paged;
++pub use paged::{PagedPreparedRasterSourceWork,PagedPreparedRasterUri};
++
+ #[cfg(test)]
+ #[path="🧪️tests/🦀️.rs"]
+ mod tests;

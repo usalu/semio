@@ -1,0 +1,2 @@
+/** 🎯️ Selects a declared entry only under the authenticated matching cut scope. */
+export function selectScopedBrowserEntryV1(ordinary:string,scoped:Readonly<{variant:string;sourceCutComponent:string;browserEntry:string}>|undefined,variant:string,cut:Readonly<{sourceCutComponent?:string}>|undefined):string{return scoped&&cut?.sourceCutComponent===scoped.sourceCutComponent&&variant===scoped.variant?scoped.browserEntry:ordinary;}

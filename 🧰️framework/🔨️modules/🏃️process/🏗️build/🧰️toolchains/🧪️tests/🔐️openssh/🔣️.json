@@ -1,0 +1,45 @@
+{
+  "version": "10.4p1",
+  "versionArguments": [
+    "-V"
+  ],
+  "release": "https://github.com/PowerShell/Win32-OpenSSH/releases/download/10.4.0.0p1-Preview",
+  "versionOutput": "OpenSSH_for_Windows_10.4p1, LibreSSL 4.2.1",
+  "hosts": [
+    "win32-arm64",
+    "win32-x64"
+  ],
+  "unsupported": [
+    "darwin-arm64",
+    "darwin-x64",
+    "linux-arm64",
+    "linux-x64"
+  ],
+  "executables": [
+    "ssh.exe",
+    "sshd.exe",
+    "ssh-keygen.exe",
+    "sshd-session.exe",
+    "sshd-auth.exe"
+  ],
+  "distributions": [
+    {
+      "host": "win32-arm64",
+      "archive": "OpenSSH-ARM64.zip",
+      "prefix": "OpenSSH-ARM64",
+      "bytes": 5330882,
+      "sha256": "d2b1928225479fec9e0c938f527fdb5ed676446cca1bbcc5af84aca1f272842e"
+    },
+    {
+      "host": "win32-x64",
+      "archive": "OpenSSH-Win64.zip",
+      "prefix": "OpenSSH-Win64",
+      "bytes": 6021393,
+      "sha256": "b67ff8becd203502190ec42ac7787c24c2cd3325ed7700485fe7a1c83d2a7957"
+    }
+  ],
+  "layout": {
+    "win32-x64": "native/openssh/10.4p1/win32-x64-b67ff8becd203502",
+    "win32-arm64": "native/openssh/10.4p1/win32-arm64-d2b1928225479fec"
+  }
+}

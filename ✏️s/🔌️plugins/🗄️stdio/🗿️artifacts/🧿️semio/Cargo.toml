@@ -4,6 +4,7 @@ cargo-features = [ "trim-paths" ]
 resolver = "2"
 members = [
     "🏅️standards/🔖️v1/🪆️subsets/✉️base/✏️editor/📦️packages/🦀️rust",
+    "🏅️standards/🔖️v1/🪆️subsets/✉️base/📇️registry/📦️packages/🦀️rust",
     "🏅️standards/🔖️v1/🪆️subsets/✉️base/📚️examples/📦️packages/🦀️rust",
     "🏅️standards/🔖️v1/🪆️subsets/✉️base/📚️examples/🪜️examples-2/📦️packages/🦀️rust",
     "🏅️standards/🔖️v1/🪆️subsets/✉️base/📦️packages/🦀️rust",
@@ -194,6 +195,7 @@ members = [
     "🏅️standards/🔖️v1/🪆️subsets/🧰️kit/🧬️schema/📦️packages/🦀️rust",
     "🏅️standards/🔖️v1/🪆️subsets/🧰️kit/🧬️schema/📸️snapshot/📦️packages/🦀️rust",
     "🏅️standards/🔖️v1/🪆️subsets/🧰️kit/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
+    "👥️members/📦️packages/🦀️rust",
     "📦️packages/🦀️rust",
     "🧩️composition/📦️packages/🦀️rust",
     "🧪️tests/🥣️inverts-tests/📦️packages/🦀️rust",

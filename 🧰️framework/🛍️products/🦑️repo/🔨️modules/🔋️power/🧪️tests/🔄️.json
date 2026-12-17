@@ -1,0 +1,16 @@
+[
+ {"scenario":"two observers race","cycles":1},
+ {"scenario":"lost acknowledgement","cycles":1,"pending":true},
+ {"scenario":"maintenance during digest","cycles":0,"pending":false},
+ {"scenario":"device preflight failed","cycles":0,"pending":false},
+ {"scenario":"no restart proof","cycles":0},
+ {"scenario":"target still reporting","cycles":0},
+ {"scenario":"work in progress","cycles":0},
+ {"scenario":"missing authority","cycles":0},
+ {"scenario":"target maintenance marker","cycles":0,"pending":false},
+ {"scenario":"global maintenance","cycles":0},
+ {"scenario":"other recovery pending","cycles":0},
+ {"scenario":"healthy worker returns","cycles":1},
+ {"scenario":"worker service absent","cycles":1},
+ {"scenario":"controller restart","cycles":1}
+]

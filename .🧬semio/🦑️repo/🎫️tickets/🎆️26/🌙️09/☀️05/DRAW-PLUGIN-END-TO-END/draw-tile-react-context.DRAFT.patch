@@ -1,0 +1,43 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🖼️surface-views/🟦️.tsx
+@@
+ import { useSceneResourceTexts } from "../🚚️surface-scene-lanes/⚛️receive/🟦️.ts";
++import { useSceneRasterTiles } from "../🚚️surface-scene-lanes/⚛️receive/🧩️raster-tiles.ts";
++import { Canvas2dRasterTilesContext } from "../../📐️Canvas2dHost/🧩️raster-tiles/⚛️context.ts";
+@@
+   const { texts, progress, failed, incompleteMarkers } = useSceneResourceTexts(record, store, declared, lanes);
++  const rasterSourcesText = texts.get("framework.scene.canvas2d.rasterSources") ?? surfaceLaneTexts(record, store.getState(), declared, lanes).get("framework.scene.canvas2d.rasterSources");
++  const rasterCanvases = useSceneRasterTiles(record, store, declared, rasterSourcesText);
+@@
+-  return failed ? null : <>{renderComponentSceneHost(record, component, context.onAction, store.getState().surface, context.requestContextMenu, assemble, surfaceTriggerFor(record, context))}</>;
++  return failed ? null : <Canvas2dRasterTilesContext.Provider value={rasterCanvases}>{renderComponentSceneHost(record, component, context.onAction, store.getState().surface, context.requestContextMenu, assemble, surfaceTriggerFor(record, context))}</Canvas2dRasterTilesContext.Provider>;
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx
+@@
+ import { Canvas2dCameraSyncContext, Canvas2dWindowInputContext } from "../📷️camera-owner/🟦️.ts";
++import { Canvas2dRasterTilesContext } from "../🧩️raster-tiles/⚛️context.ts";
+@@
+   const cameraSync = useContext(Canvas2dCameraSyncContext);
++  const tiledCanvases = useContext(Canvas2dRasterTilesContext);
+@@
+-  const onSessionReady = useCallback((session: WasmCanvasSession) => {
+-    if (session instanceof JsonLayersCanvasSession) demandingSessionRef.current = session;
+-  }, []);
++  const tiledCanvasesRef = useRef(tiledCanvases);
++  tiledCanvasesRef.current = tiledCanvases;
++  const onSessionReady = useCallback((session: WasmCanvasSession) => {
++    if (session instanceof JsonLayersCanvasSession) {
++      demandingSessionRef.current = session;
++      for (const [key, canvas] of tiledCanvasesRef.current) session.installTiledRaster(key, canvas);
++    }
++  }, []);
+@@
+   useEffect(() => {
+     sessionRef.current?.syncLayersJson();
+   }, [scene?.layersJson, scene?.rasterSourcesJson, scene?.framing]);
++  useEffect(() => {
++    const session = demandingSessionRef.current ?? sessionRef.current;
++    if (!session) return;
++    for (const [key, canvas] of tiledCanvases) session.installTiledRaster(key, canvas);
++    return () => { for (const [key, canvas] of tiledCanvases) session.removeTiledRaster(key, canvas); };
++  }, [tiledCanvases, sessionFactory]);
+*** End Patch

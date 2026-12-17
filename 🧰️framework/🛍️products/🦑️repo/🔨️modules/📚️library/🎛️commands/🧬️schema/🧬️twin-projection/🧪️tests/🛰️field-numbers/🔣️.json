@@ -1,0 +1,59 @@
+{
+  "schema": {
+    "$id": "https://example.test/fixture/patch.json",
+    "title": "Patch",
+    "type": "object",
+    "properties": {
+      "evidenceOnly": {
+        "type": "boolean"
+      },
+      "legacyValue": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4294967295
+      }
+    },
+    "required": [
+      "legacyValue"
+    ],
+    "x-semio-protobuf-field-numbers": {
+      "legacyValue": 1,
+      "evidenceOnly": 16
+    }
+  },
+  "invalid": [
+    {
+      "legacyValue": 1
+    },
+    {
+      "legacyValue": 1,
+      "evidenceOnly": 16,
+      "unknown": 17
+    },
+    {
+      "legacyValue": 1,
+      "evidenceOnly": 1
+    },
+    {
+      "legacyValue": 1,
+      "evidenceOnly": 19000
+    },
+    {
+      "legacyValue": 1,
+      "evidenceOnly": 536870912
+    },
+    {
+      "legacyValue": 1,
+      "evidenceOnly": 0
+    },
+    {
+      "legacyValue": 1,
+      "evidenceOnly": 1.5
+    }
+  ],
+  "fields": {
+    "legacyValue": 1,
+    "evidenceOnly": 16
+  },
+  "encoded": "0807800101"
+}

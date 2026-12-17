@@ -1,0 +1,283 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "closed-directory-and-absences",
+      "rows": [
+        "M/go.mod",
+        "M/internal/z.go",
+        "M/a.go",
+        "M2/ignored.go",
+        "go.work"
+      ],
+      "pick": [
+        [
+          "M",
+          "directory",
+          true
+        ],
+        [
+          "go.work",
+          "file",
+          true
+        ],
+        [
+          "go.work.sum",
+          "file",
+          false
+        ],
+        [
+          "tests",
+          "directory",
+          false
+        ]
+      ],
+      "want": [
+        [
+          "M",
+          [
+            "M/a.go",
+            "M/go.mod",
+            "M/internal/z.go"
+          ]
+        ],
+        [
+          "go.work",
+          [
+            "go.work"
+          ]
+        ],
+        [
+          "go.work.sum",
+          []
+        ],
+        [
+          "tests",
+          []
+        ]
+      ]
+    },
+    {
+      "name": "file-is-directory",
+      "rows": [
+        "go.work/a"
+      ],
+      "pick": [
+        [
+          "go.work",
+          "file",
+          false
+        ]
+      ],
+      "want": null
+    },
+    {
+      "name": "directory-is-file",
+      "rows": [
+        "M"
+      ],
+      "pick": [
+        [
+          "M",
+          "directory",
+          false
+        ]
+      ],
+      "want": null
+    },
+    {
+      "name": "missing-required",
+      "rows": [
+        "other"
+      ],
+      "pick": [
+        [
+          "go.work",
+          "file",
+          true
+        ]
+      ],
+      "want": null
+    },
+    {
+      "name": "unproved-link",
+      "rows": [
+        "M/source.go"
+      ],
+      "link": "M/source.go",
+      "pick": [
+        [
+          "M",
+          "directory",
+          true
+        ]
+      ],
+      "want": null
+    },
+    {
+      "name": "unhashed-member",
+      "rows": [
+        "M/source.go"
+      ],
+      "unhashed": "M/source.go",
+      "pick": [
+        [
+          "M",
+          "directory",
+          true
+        ]
+      ],
+      "want": null
+    },
+    {
+      "name": "member-case-alias",
+      "rows": [
+        "M/A/go.go",
+        "M/a/test.go"
+      ],
+      "pick": [
+        [
+          "M",
+          "directory",
+          true
+        ]
+      ],
+      "want": null
+    },
+    {
+      "name": "selection-case-alias",
+      "rows": [
+        "m/go.go"
+      ],
+      "pick": [
+        [
+          "M",
+          "directory",
+          false
+        ]
+      ],
+      "want": null
+    },
+    {
+      "name": "ancestor-leaf",
+      "rows": [
+        "M"
+      ],
+      "pick": [
+        [
+          "M/go.work",
+          "file",
+          false
+        ]
+      ],
+      "want": null
+    },
+    {
+      "name": "overlapping-query",
+      "rows": [
+        "M/go.work"
+      ],
+      "pick": [
+        [
+          "M",
+          "directory",
+          false
+        ],
+        [
+          "M/go.work",
+          "file",
+          false
+        ]
+      ],
+      "want": null
+    },
+    {
+      "name": "duplicate-packed-row",
+      "rows": [
+        "M/go.work",
+        "M/go.work"
+      ],
+      "pick": [
+        [
+          "M",
+          "directory",
+          true
+        ]
+      ],
+      "want": null
+    },
+    {
+      "name": "escaped-and-utf8-keys",
+      "rows": [
+        "M/é.go",
+        "M/漢.go"
+      ],
+      "escaped": "M/é.go",
+      "pick": [
+        [
+          "M",
+          "directory",
+          true
+        ]
+      ],
+      "want": [
+        [
+          "M",
+          [
+            "M/é.go",
+            "M/漢.go"
+          ]
+        ]
+      ]
+    }
+  ],
+  "physical": [
+    {
+      "name": "exact",
+      "want": true
+    },
+    {
+      "name": "changed",
+      "write": "M/a.go",
+      "value": "other",
+      "want": false
+    },
+    {
+      "name": "missing",
+      "remove": "M/a.go",
+      "want": false
+    },
+    {
+      "name": "extra",
+      "write": "M/extra.go",
+      "want": false
+    },
+    {
+      "name": "empty-directory",
+      "directory": "M/empty",
+      "want": false
+    },
+    {
+      "name": "unselected",
+      "write": "other.txt",
+      "value": "other",
+      "want": true
+    },
+    {
+      "name": "optional-now-present",
+      "write": "go.work",
+      "want": false
+    },
+    {
+      "name": "file-link",
+      "remove": "M/a.go",
+      "symlink": "M/a.go",
+      "want": false
+    },
+    {
+      "name": "receipt-digest",
+      "wrongDigest": true,
+      "want": false
+    }
+  ]
+}

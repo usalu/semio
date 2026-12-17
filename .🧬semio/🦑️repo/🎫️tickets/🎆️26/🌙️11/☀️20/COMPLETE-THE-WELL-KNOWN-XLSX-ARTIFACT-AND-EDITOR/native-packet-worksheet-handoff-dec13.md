@@ -1,0 +1,17 @@
+# Native Packet Handoff to the Worksheet Worker
+
+The isolated candidate binds a settled native ActionPacket to the original reserved worksheet read. It extends the existing ingress success receipt with the identity of the published retained argument root. This detects a replacement even if it occupies the same packet slot. Before invoking the worksheet callback it checks the original request, source turn, native decoder, empty settlement slots and completed native status, then verifies the current Store epoch. The callback receives the original guarded snapshot, the same mutable packet and the current original effect, with no transfer or clone of either owner. Packet decode failures retain their typed value and their partial work receipt is posted to the job ledger.
+
+The candidate uses the ActionPacket producer already present in the FE native ingress crate. The newer experimental RawReady frontier handles a separate CountedPacket source shape and does not provide the ActionPacket geometry and routing methods the worksheet code uses. Attempting to bridge the two owners would introduce duplicate source custody. The source custody audit stays available for the eventual cancellation review. [Frontier handback audit](clipboard-frontier-handback-bridge.md)
+
+## Evidence
+
+- Run `20261213T014107668Z-1409-wha4i8` passed 15/15. The fixture executes the extracted receipt method and staged guard with a modeled packet, decoder and job context. It checks missing grant, non-native status, changed packet slot, changed decoder, changed source in the same slot, Store epoch changes and typed failure accounting. The prior 11 formula, worksheet and completion tests also passed. Two existing nightly deprecation warnings remain in the fixture Source issuer.
+- Run `20261213T014129624Z-1943-avj4d0` parsed the full two Rust candidates and verified their SHA-256 digests and current FE preimages. Exact files and paths are in `🗑️generated/native-worksheet-handoff/sources.json`. The two production files were staged, without a dependency-closed native build.
+- The ephemeral owner and unpublished emission retirement were examined in parallel. Both candidates still need native integration. A returned completion tuple needs a paid split before controlled retirement of each owner. [Ephemeral owner](ephemeral-owner-investigation-dec13.md) [Unpublished emission retirement](unpublished-emission-retirement-dec13.md)
+
+## Unfinished Integration
+
+The worksheet child still calls the older request snapshot accessor and passes an unrestricted StepContext through the index and presence phases. Port those active phases to the guarded original snapshot and the original source proof they actually require while preserving the separately funded close pathway. Sequence geometry, coordinator, worksheet index, packet route, mutation emission and native ingress cleanup in the typed editor worker. Split work where the Store epoch check and the worksheet operation exceed a single grant and confirm forward progress at the minimum supported grant. The FE registered editor still needs the typed hook.
+
+At the latest capacity sample the host remained below its hard disk floor, with 1,195 MB of managed headroom. The requested Store and packet test lanes remained queued. No live product path, replica state or Git state was changed in this turn. Mounted, browser and cross-platform acceptance remain open.

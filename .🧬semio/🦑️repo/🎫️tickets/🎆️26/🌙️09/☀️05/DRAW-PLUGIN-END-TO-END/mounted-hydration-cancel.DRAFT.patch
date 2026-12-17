@@ -1,0 +1,94 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
+@@ -20,7 +20,8 @@
+ #[path="🖼️candidate-assets/🦀️.rs"]
+ mod candidate_assets;
+ use candidate_assets::CandidateAssets;
+-use crate::authenticated_raster_cache::AuthenticatedRasterCache;
++use crate::authenticated_raster_cache::{AuthenticatedRasterCache,RasterCacheBuilder,Roots};
++use semio_framework_value::work::RetainedWorkLedger;
+ #[path="🧮candidate-json/🦀️.rs"]
+ mod candidate_json;
+ #[path="🗺scene-bindings/🦀️.rs"]
+@@ -62,7 +63,7 @@
+ pub struct MountedEditorArtboard{pub dimensions:[f64;2],pub authored:Option<[f64;2]>}
+ struct State{
+  identity:SceneIdentity,job_id:u64,projection:SceneProjection,producer:Option<DocumentVectorJob<'static>>,cache:Option<ScenePaintJob>,paint_cleanup:Option<ScenePaintRetirement>,cleanup:Option<DocumentVectorRetirement<'static>>,returned:Option<ControlledRetirement<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>>,
+- raster_cache:Option<ControlledRetirement<AuthenticatedRasterCache>>,retire_raster_cache:bool,
++ raster_cache:Option<ControlledRetirement<AuthenticatedRasterCache>>,retire_raster_cache:bool,hydration:Option<RasterCacheBuilder>,hydration_read:Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>,hydration_retire:Option<ControlledRetirement<Roots>>,deferred_transfer:Option<SceneTransfer>,
+  raster:Option<CandidateAssets>,assets:Option<Vec<RasterText>>,assets_retire:Option<ControlledRetirement<Vec<RasterText>>>,retire_assets:bool,
+  lane_spare:Option<Vec<LaneSegment>>,lane_spare_retire:Option<ControlledRetirement<Vec<LaneSegment>>>,lane:Option<OwnedLane>,lane_retire:Option<ControlledRetirement<OwnedLane>>,
+  framing_work:Option<FramingWork>,framing:Option<[f64;4]>,artboard_work:Option<ArtboardWork>,json_stage:Option<CandidateJson>,frame:Option<SceneFrame>,json:Option<SceneLaneBytes>,json_retire:Option<ControlledRetirement<SceneLaneBytes>>,retire_json:bool,
+@@ -70,7 +71,7 @@
+  scan:Option<SceneKeyScan>,keys:Option<SceneKeys>,delta:Option<SceneDelta>,decided:bool,staged:Option<DocumentScenePlan>,alias:Option<SceneIdentity>,
+ }
+ impl State{
+- fn new(identity:SceneIdentity,job_id:u64,projection:SceneProjection,read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>)->Self{Self{identity,job_id,projection,producer:Some(DocumentVectorJob::from_snapshot_read(read,limits(),algorithms())),cache:None,paint_cleanup:None,cleanup:None,returned:None,raster_cache:None,retire_raster_cache:false,raster:None,assets:None,assets_retire:None,retire_assets:false,lane_spare:None,lane_spare_retire:None,lane:None,lane_retire:None,framing_work:None,framing:None,artboard_work:None,json_stage:None,frame:None,json:None,json_retire:None,retire_json:false,visual:None,discard:None,raw_discard:None,cancelled:false,work:0,scan:Some(SceneKeyScan::new(limits().max_nodes,limits().max_references)),keys:None,delta:None,decided:false,staged:None,alias:None}}
++ fn new(identity:SceneIdentity,job_id:u64,projection:SceneProjection,read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>)->Self{Self{identity,job_id,projection,producer:Some(DocumentVectorJob::from_snapshot_read(read,limits(),algorithms())),cache:None,paint_cleanup:None,cleanup:None,returned:None,raster_cache:None,retire_raster_cache:false,hydration:None,hydration_read:None,hydration_retire:None,deferred_transfer:None,raster:None,assets:None,assets_retire:None,retire_assets:false,lane_spare:None,lane_spare_retire:None,lane:None,lane_retire:None,framing_work:None,framing:None,artboard_work:None,json_stage:None,frame:None,json:None,json_retire:None,retire_json:false,visual:None,discard:None,raw_discard:None,cancelled:false,work:0,scan:Some(SceneKeyScan::new(limits().max_nodes,limits().max_references)),keys:None,delta:None,decided:false,staged:None,alias:None}}
+  /// 🔐️ Retains only a published raster cache bound to this exact captured read.
+  fn accept_verified_rasters(&mut self,cache:&mut Option<AuthenticatedRasterCache>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   let Some(candidate)=cache.as_ref()else{return Ok(false)};
+@@ -91,11 +92,27 @@
+     };
+     let g=cx.retained_grant();let bytes=std::mem::size_of::<Option<SceneFrame>>()+std::mem::size_of::<Option<ArtboardWork>>();if cx.should_yield()||cx.fuel_remaining()==0||g.maximum_items==0||g.maximum_depth==0||g.maximum_copy_bytes<bytes{return Ok(())}let [w,h]=dimensions.unwrap();self.frame=Some(SceneFrame::new(w,h).with_authored(authored));self.artboard_work=None;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(())
+     }
+- fn transfer(&mut self,outcome:SceneTransfer){self.retire_raster_cache=true;let adopt=outcome==SceneTransfer::Publish;if outcome==SceneTransfer::Discard{self.cancelled=true;if let Some(stage)=self.json_stage.as_mut(){stage.cancel()}self.retire_json=true;if let Some(raster)=self.raster.as_mut(){raster.cancel();}self.retire_assets=true;}if let Some(mut cache)=self.cache.take(){if !adopt{cache.cancel();}let(cleanup,output)=cache.into_retirement();self.paint_cleanup=Some(cleanup);if adopt{self.visual=Some(output.expect("only complete cache output may publish"));}else if let Some(scene)=output{self.discard=Some(PreparedSceneCloseJob::new(scene));}}if let Some(job)=self.producer.take(){let(cleanup,output)=job.into_retirement();self.cleanup=Some(cleanup);if let Some(plan)=output{self.raw_discard=Some(ScenePlanCloseJob::new(plan));}}if let Some(plan)=self.staged.take(){self.raw_discard=Some(ScenePlanCloseJob::new(plan));}}
+- fn cleanup_pending(&self)->bool{self.retire_raster_cache&&self.raster_cache.is_some()||self.paint_cleanup.is_some()||self.discard.is_some()||self.raw_discard.is_some()||self.cleanup.is_some()||self.returned.is_some()||self.cancelled&&self.raster.is_some()||self.assets_retire.is_some()||self.retire_assets&&self.assets.is_some()||self.retire_json&&(self.json_stage.is_some()||self.json.is_some())||self.json_retire.is_some()||self.retire_json&&(self.artboard_work.is_some()||self.frame.is_some()||self.framing_work.is_some()||self.framing.is_some()||self.lane.is_some()||self.lane_spare.is_some())||self.lane_retire.is_some()||self.lane_spare_retire.is_some()}
++ fn transfer(&mut self,outcome:SceneTransfer){if self.hydration.is_some()||self.hydration_read.is_some()||self.hydration_retire.is_some(){if outcome==SceneTransfer::Discard{self.cancelled=true}if let Some(builder)=self.hydration.as_mut(){builder.cancel()}self.deferred_transfer=Some(if self.cancelled{SceneTransfer::Discard}else{outcome});return}self.retire_raster_cache=true;let adopt=outcome==SceneTransfer::Publish;if outcome==SceneTransfer::Discard{self.cancelled=true;if let Some(stage)=self.json_stage.as_mut(){stage.cancel()}self.retire_json=true;if let Some(raster)=self.raster.as_mut(){raster.cancel();}self.retire_assets=true;}if let Some(mut cache)=self.cache.take(){if !adopt{cache.cancel();}let(cleanup,output)=cache.into_retirement();self.paint_cleanup=Some(cleanup);if adopt{self.visual=Some(output.expect("only complete cache output may publish"));}else if let Some(scene)=output{self.discard=Some(PreparedSceneCloseJob::new(scene));}}if let Some(job)=self.producer.take(){let(cleanup,output)=job.into_retirement();self.cleanup=Some(cleanup);if let Some(plan)=output{self.raw_discard=Some(ScenePlanCloseJob::new(plan));}}if let Some(plan)=self.staged.take(){self.raw_discard=Some(ScenePlanCloseJob::new(plan));}}
++ fn cleanup_pending(&self)->bool{self.deferred_transfer.is_some()||self.retire_raster_cache&&self.raster_cache.is_some()||self.paint_cleanup.is_some()||self.discard.is_some()||self.raw_discard.is_some()||self.cleanup.is_some()||self.returned.is_some()||self.cancelled&&self.raster.is_some()||self.assets_retire.is_some()||self.retire_assets&&self.assets.is_some()||self.retire_json&&(self.json_stage.is_some()||self.json.is_some())||self.json_retire.is_some()||self.retire_json&&(self.artboard_work.is_some()||self.frame.is_some()||self.framing_work.is_some()||self.framing.is_some()||self.lane.is_some()||self.lane_spare.is_some())||self.lane_retire.is_some()||self.lane_spare_retire.is_some()}
+  fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,PluginLifecycleFailure>{
+   let grant=effect.grant();
+   if grant.maximum_items==0||grant.maximum_depth==0{return Ok(RetainedCloneStep::Progress(Default::default()));}
++  if self.deferred_transfer.is_some(){
++  if let Some(builder)=self.hydration.take(){
++   let mut work=RetainedWorkLedger::new(grant);plugin_pay_unit(effect)?;
++   match builder.into_parts(&mut work){
++    Ok((read,roots))=>{self.hydration_read=Some(read);self.hydration_retire=Some(ControlledRetirement::retain(roots));}
++    Err(builder)=>self.hydration=Some(builder),
++   }
++   return Ok(RetainedCloneStep::Progress(work.receipt()))
++  }
++  if self.hydration_read.is_some(){
++   if grant.maximum_copy_bytes<DocumentVectorJob::snapshot_hydration_return_bytes(){return Ok(RetainedCloneStep::Progress(Default::default()))}
++   let producer=self.producer.as_mut().ok_or_else(||ValueError::invariant("drawing.hydration.producer-missing"))?;
++   plugin_pay_unit(effect)?;
++   let progress=producer.return_snapshot_from_hydration(&mut self.hydration_read,grant).map_err(|_|ValueError::invariant("drawing.hydration.read-mismatch"))?;
++   if let Some(progress)=progress{return Ok(RetainedCloneStep::Progress(progress))}
++   return Ok(RetainedCloneStep::Progress(Default::default()))
++  }
++  if let Some(child)=self.hydration_retire.as_mut(){if !child.terminal_is_empty(){return plugin_settle_poll(child.step(body,effect))}plugin_pay_unit(effect)?;self.hydration_retire=None;return Ok(RetainedCloneStep::Progress(Default::default()))}
++  if self.deferred_transfer.is_some(){plugin_pay_unit(effect)?;let outcome=self.deferred_transfer.take().unwrap();self.transfer(outcome);return Ok(RetainedCloneStep::Progress(Default::default()))}
++  }
+   let progress=RetainedCloneProgress{copied_items:1,..Default::default()};
+   if let Some(child)=&mut self.lane_retire{if !child.terminal_is_empty(){return plugin_settle_poll(child.step(body,effect))}plugin_pay_unit(effect)?;self.lane_retire=None;
+   }else if self.retire_json&&self.lane.is_some(){plugin_pay_unit(effect)?;self.lane_retire=Some(ControlledRetirement::retain(self.lane.take().unwrap()));
+@@ -153,6 +170,10 @@
+  }
+  fn demands(&self,body:usize)->Result<[usize;4],ValueError>{
+   macro_rules! child{($child:expr)=>{if let Some(child)=$child{if child.terminal_is_empty(){return Ok([0,0,0,1]);}let demand=child.next_demand(body)?;return Ok([demand.copy_bytes,demand.capacity_bytes,demand.release_bytes,demand.depth]);}}}
++  if self.deferred_transfer.is_some(){
++  if self.hydration.is_some(){return Ok([RasterCacheBuilder::cancel_take_bytes(),0,0,1])}
++  if self.hydration_read.is_some(){return Ok([DocumentVectorJob::snapshot_hydration_return_bytes(),0,0,1])}
++  child!(&self.hydration_retire);
++  if self.deferred_transfer.is_some(){return Ok([0,0,0,1])}
++  }
+   child!(&self.lane_retire);if self.retire_json&&self.lane.is_some(){return Ok([0,0,0,1])}
+   child!(&self.lane_spare_retire);if self.retire_json&&self.lane_spare.is_some(){return Ok([0,0,0,1])}
+   if self.retire_json&&self.json_stage.is_none()&&(self.artboard_work.is_some()||self.frame.is_some()||self.framing_work.is_some()||self.framing.is_some()){return Ok([0,0,0,1])}
+@@ -169,7 +190,7 @@
+   Ok([0;4])
+  }
+  fn begin_close(&mut self){self.cancelled=true;self.transfer(SceneTransfer::Discard);if let Some(scene)=self.visual.take(){self.discard=Some(PreparedSceneCloseJob::new(scene));}}
+- fn empty(&self)->bool{self.raster_cache.is_none()&&self.producer.is_none()&&self.cache.is_none()&&self.paint_cleanup.is_none()&&self.cleanup.is_none()&&self.returned.is_none()&&self.visual.is_none()&&self.discard.is_none()&&self.raw_discard.is_none()&&self.staged.is_none()&&self.raster.is_none()&&self.assets.is_none()&&self.assets_retire.is_none()&&self.json_stage.is_none()&&self.json.is_none()&&self.json_retire.is_none()&&self.artboard_work.is_none()&&self.frame.is_none()&&self.framing_work.is_none()&&self.framing.is_none()&&self.lane_spare.is_none()&&self.lane_spare_retire.is_none()&&self.lane.is_none()&&self.lane_retire.is_none()}
++ fn empty(&self)->bool{self.hydration.is_none()&&self.hydration_read.is_none()&&self.hydration_retire.is_none()&&self.deferred_transfer.is_none()&&self.raster_cache.is_none()&&self.producer.is_none()&&self.cache.is_none()&&self.paint_cleanup.is_none()&&self.cleanup.is_none()&&self.returned.is_none()&&self.visual.is_none()&&self.discard.is_none()&&self.raw_discard.is_none()&&self.staged.is_none()&&self.raster.is_none()&&self.assets.is_none()&&self.assets_retire.is_none()&&self.json_stage.is_none()&&self.json.is_none()&&self.json_retire.is_none()&&self.artboard_work.is_none()&&self.frame.is_none()&&self.framing_work.is_none()&&self.framing.is_none()&&self.lane_spare.is_none()&&self.lane_spare_retire.is_none()&&self.lane.is_none()&&self.lane_retire.is_none()}
+ }
+ #[derive(Clone,Copy)]
+ struct Instance{identity:SceneIdentity,candidate:Option<usize>,visual:Option<usize>,pending:Option<usize>,pending_projection:SceneProjection,failed:bool}
+@@ -243,6 +264,7 @@
+   let Some(state)=shell.as_mut()else{return JobStep::Failed(b"drawing.geometry.owner-missing".to_vec())};
+   if state.job_id!=self.job||!state.identity.matches(self.identity){return JobStep::Failed(b"drawing.geometry.factory-stale".to_vec());}
+   if !current||state.cancelled{state.transfer(SceneTransfer::Discard);fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.cancelled".to_vec());}
++  if state.hydration.is_some()||state.hydration_read.is_some()||state.hydration_retire.is_some(){return JobStep::Running(None)}
+   let previous_work=state.work;
+   while !cx.should_yield(){
+    if let Some(scan)=state.scan.as_mut(){

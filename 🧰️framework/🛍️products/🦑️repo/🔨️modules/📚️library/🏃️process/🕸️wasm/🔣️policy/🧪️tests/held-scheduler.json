@@ -1,0 +1,63 @@
+[
+  {
+    "name": "issued host scheduler",
+    "workspace": "/repo",
+    "source": "/cut",
+    "repository": "/repo",
+    "code": "/repo",
+    "held": true,
+    "valid": true,
+    "selected": "/repo"
+  },
+  {
+    "name": "foreign host tool",
+    "workspace": "/repo",
+    "source": "/cut",
+    "repository": "/repo",
+    "code": "/other",
+    "held": true,
+    "valid": true,
+    "selected": "/cut"
+  },
+  {
+    "name": "ordinary snapshot",
+    "workspace": "/repo",
+    "source": "/cut",
+    "repository": "/repo",
+    "code": "/repo",
+    "held": false,
+    "valid": true,
+    "selected": "/cut"
+  },
+  {
+    "name": "forged cut",
+    "workspace": "/repo",
+    "source": "/cut",
+    "repository": "/repo",
+    "code": "/repo",
+    "held": true,
+    "valid": false,
+    "selected": null
+  },
+  {
+    "name": "foreign caller",
+    "workspace": "/repo",
+    "source": "/cut",
+    "repository": "/other",
+    "code": "/repo",
+    "held": true,
+    "valid": true,
+    "selected": "/cut"
+  },
+  {
+    "name": "wrong cut source",
+    "workspace": "/repo",
+    "source": "/cut",
+    "repository": "/repo",
+    "code": "/repo",
+    "held": true,
+    "valid": true,
+    "cutSource": "/other",
+    "selected": null
+  }
+]

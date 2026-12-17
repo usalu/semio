@@ -1,0 +1,61 @@
+{
+  "classes": {
+    "bim/runtime.rs": "runtime",
+    "framework/derive.rs": "host",
+    "bim/model.test.json": "test",
+    "bim/model.ifc": "data"
+  },
+  "payloads": {
+    "bim/runtime.rs": "runtime",
+    "framework/derive.rs": "host",
+    "bim/model.test.json": "test",
+    "bim/model.ifc": "data"
+  },
+  "cases": [
+    {
+      "id": "exact",
+      "ok": true,
+      "schemaOk": true
+    },
+    {
+      "id": "duplicate-path",
+      "ok": false,
+      "schemaOk": true
+    },
+    {
+      "id": "relative-escape",
+      "ok": false,
+      "schemaOk": false
+    },
+    {
+      "id": "invalid-digest",
+      "ok": false,
+      "schemaOk": false
+    },
+    {
+      "id": "missing-class",
+      "ok": false,
+      "schemaOk": true
+    },
+    {
+      "id": "changed-class",
+      "ok": false,
+      "schemaOk": true
+    },
+    {
+      "id": "changed-host-source",
+      "ok": false,
+      "schemaOk": true
+    },
+    {
+      "id": "unpinned-stage",
+      "ok": false,
+      "schemaOk": true
+    },
+    {
+      "id": "changed-bytes",
+      "ok": false,
+      "schemaOk": true
+    }
+  ]
+}

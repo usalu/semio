@@ -1,0 +1,321 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
+@@ -6123,6 +6123,124 @@
+       "example": "",
+       "scope": "C98-53",
+       "confidence": "high"
++    },
++    {
++      "key": "fault_orientation_scope",
++      "kind": "choice",
++      "en": "Crossing scope",
++      "de": "Anwendungsbereich der Querung",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "crossing",
++          "en": "Buried pipeline crossing a potentially active fault",
++          "de": "Erdverlegte Rohrleitung an einer möglicherweise aktiven Verwerfung"
++        },
++        {
++          "value": "outside",
++          "en": "Outside fault crossing scope",
++          "de": "Außerhalb des Anwendungsbereichs für Verwerfungsquerungen"
++        }
++      ],
++      "example": "crossing",
++      "scope": "C98-54",
++      "confidence": "high"
++    },
++    {
++      "key": "fault_orientation_reference",
++      "kind": "text",
++      "en": "Crossing and project fault movement analysis",
++      "de": "Querung und projektbezogene Analyse der Verwerfungsbewegung",
++      "example": "Crossing F-2, alignment and fault movement analysis A-14",
++      "scope": "C98-54",
++      "confidence": "high"
++    },
++    {
++      "key": "fault_orientation_movement",
++      "kind": "choice",
++      "en": "Fault movement relevant to the selected alignment",
++      "de": "Für die gewählte Trasse maßgebende Verwerfungsbewegung",
++      "choices": [
++        {
++          "value": "unknown",
++          "en": "Unverified",
++          "de": "Ungeprüft"
++        },
++        {
++          "value": "strike-slip",
++          "en": "Strike-slip movement",
++          "de": "Blattverschiebung"
++        },
++        {
++          "value": "reverse",
++          "en": "Reverse fault movement",
++          "de": "Aufschiebung"
++        },
++        {
++          "value": "mixed",
++          "en": "Reverse fault with significant strike-slip movement",
++          "de": "Aufschiebung mit erheblicher Blattverschiebung"
++        }
++      ],
++      "example": "strike-slip",
++      "scope": "C98-54",
++      "confidence": "high"
++    },
++    {
++      "key": "fault_orientation_axial",
++      "kind": "choice",
++      "en": "Axial response under strike-slip or mixed movement",
++      "de": "Axialbeanspruchung bei Blattverschiebung oder gemischter Bewegung",
++      "choices": [
++        {
++          "value": "unknown",
++          "en": "Unverified",
++          "de": "Ungeprüft"
++        },
++        {
++          "value": "tension",
++          "en": "Alignment promotes tensile elongation",
++          "de": "Trasse begünstigt Zugdehnung"
++        },
++        {
++          "value": "compression",
++          "en": "Alignment induces compression",
++          "de": "Trasse führt zu Druckbeanspruchung"
++        }
++      ],
++      "example": "tension",
++      "scope": "C98-54",
++      "confidence": "high"
++    },
++    {
++      "key": "fault_orientation_angle",
++      "kind": "choice",
++      "en": "Practical intersection angle for reverse movement",
++      "de": "Praktisch möglicher Schnittwinkel bei Aufschiebung",
++      "choices": [
++        {
++          "value": "unknown",
++          "en": "Unverified",
++          "de": "Ungeprüft"
++        },
++        {
++          "value": "lowest",
++          "en": "Smallest practical intersection angle",
++          "de": "Kleinster praktisch möglicher Schnittwinkel"
++        },
++        {
++          "value": "larger",
++          "en": "A smaller practical intersection angle is available",
++          "de": "Kleinerer praktisch möglicher Schnittwinkel verfügbar"
++        }
++      ],
++      "example": "unknown",
++      "scope": "C98-54",
++      "confidence": "high"
+     }
+   ]
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
+@@ -428,4 +428,9 @@
+     InputSpec::text("buried_site_screening_lateral_model", "Lateral spreading model reference", "Nachweisquelle für das Modell des seitlichen Bodenfließens").example_text("").scope("C98-53"),
+     InputSpec::choice("buried_site_screening_other", "Other concentrated or permanent soil deformation", "Weitere konzentrierte oder bleibende Bodenverformung", &[InputChoice::new("unknown", "Unverified", "Ungeprüft"), InputChoice::new("excluded", "Excluded by the site investigation", "Durch die Standortuntersuchung ausgeschlossen"), InputChoice::new("possible", "Possible at the assessed segment", "Am bewerteten Leitungsabschnitt möglich")]).example_text("excluded").scope("C98-53"),
+     InputSpec::text("buried_site_screening_other_model", "Other soil deformation model reference", "Nachweisquelle für das Modell weiterer Bodenverformungen").example_text("").scope("C98-53"),
++    InputSpec::choice("fault_orientation_scope", "Crossing scope", "Anwendungsbereich der Querung", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("crossing", "Buried pipeline crossing a potentially active fault", "Erdverlegte Rohrleitung an einer möglicherweise aktiven Verwerfung"), InputChoice::new("outside", "Outside fault crossing scope", "Außerhalb des Anwendungsbereichs für Verwerfungsquerungen")]).example_text("crossing").scope("C98-54"),
++    InputSpec::text("fault_orientation_reference", "Crossing and project fault movement analysis", "Querung und projektbezogene Analyse der Verwerfungsbewegung").example_text("Crossing F-2, alignment and fault movement analysis A-14").scope("C98-54"),
++    InputSpec::choice("fault_orientation_movement", "Fault movement relevant to the selected alignment", "Für die gewählte Trasse maßgebende Verwerfungsbewegung", &[InputChoice::new("unknown", "Unverified", "Ungeprüft"), InputChoice::new("strike-slip", "Strike-slip movement", "Blattverschiebung"), InputChoice::new("reverse", "Reverse fault movement", "Aufschiebung"), InputChoice::new("mixed", "Reverse fault with significant strike-slip movement", "Aufschiebung mit erheblicher Blattverschiebung")]).example_text("strike-slip").scope("C98-54"),
++    InputSpec::choice("fault_orientation_axial", "Axial response under strike-slip or mixed movement", "Axialbeanspruchung bei Blattverschiebung oder gemischter Bewegung", &[InputChoice::new("unknown", "Unverified", "Ungeprüft"), InputChoice::new("tension", "Alignment promotes tensile elongation", "Trasse begünstigt Zugdehnung"), InputChoice::new("compression", "Alignment induces compression", "Trasse führt zu Druckbeanspruchung")]).example_text("tension").scope("C98-54"),
++    InputSpec::choice("fault_orientation_angle", "Practical intersection angle for reverse movement", "Praktisch möglicher Schnittwinkel bei Aufschiebung", &[InputChoice::new("unknown", "Unverified", "Ungeprüft"), InputChoice::new("lowest", "Smallest practical intersection angle", "Kleinster praktisch möglicher Schnittwinkel"), InputChoice::new("larger", "A smaller practical intersection angle is available", "Kleinerer praktisch möglicher Schnittwinkel verfügbar")]).example_text("unknown").scope("C98-54"),
+ ];
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs
+@@ -61,6 +61,9 @@
+ 
+ #[path = "buried-pipe-site-screening.rs"]
+ mod buried_pipe_site_screening;
++
++#[path = "buried-pipe-fault-orientation.rs"]
++pub mod buried_pipe_fault_orientation;
+ 
+ use semio_s_artifact_norm_en1998_schema_formulas::tank_shell as tank_shell_buckling;
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
+@@ -78,6 +78,7 @@
+     Entry { id: "C98-51", part: "EN 1998-4:2006", clause: "5.1(2)", en: "Pipeline support layout acceptance", de: "Nachweis der Rohrleitungsauflageranordnung", inputs: &["pipe_layout_scope", "pipe_layout_reference", "pipe_layout_strain_authority", "pipe_layout_strain_reference", "pipe_layout_strain_demand", "pipe_layout_strain_limit", "pipe_layout_equipment_scope", "pipe_layout_equipment_authority", "pipe_layout_equipment_reference", "pipe_layout_force_demand", "pipe_layout_force_limit", "pipe_layout_moment_demand", "pipe_layout_moment_limit"], eval: evaluators::pipe_support_layout_limits },
+     Entry { id: "C98-52", part: "EN 1998-4:2006", clause: "5.1(4)P–(5)P", en: "Pipeline system classification", de: "Einordnung des Rohrleitungssystems", inputs: &["pipe_system_class_scope", "pipe_system_class_reference", "pipe_system_class_influence", "pipe_system_class_consequences", "pipe_system_class_redundancy", "pipe_system_class_redundancy_reference"], eval: evaluators::pipe_system_classification },
+     Entry { id: "C98-53", part: "EN 1998-4:2006", clause: "6.3.4(1)P and 6.5.1(1)–(2)P", en: "Buried pipeline site screening", de: "Standortbewertung erdverlegter Rohrleitungen", inputs: &["buried_site_screening_scope", "buried_site_screening_reference", "buried_site_screening_ground", "buried_site_screening_fault", "buried_site_screening_fault_model", "buried_site_screening_liquefaction", "buried_site_screening_liquefaction_model", "buried_site_screening_landslide", "buried_site_screening_landslide_model", "buried_site_screening_lateral", "buried_site_screening_lateral_model", "buried_site_screening_other", "buried_site_screening_other_model"], eval: evaluators::buried_pipe_site_screening },
++    Entry { id: "C98-54", part: "EN 1998-4:2006", clause: "6.6(3)–(4) and (9)", en: "Buried pipeline fault crossing orientation", de: "Ausrichtung erdverlegter Rohrleitungen an Verwerfungen", inputs: &["fault_orientation_scope", "fault_orientation_reference", "fault_orientation_movement", "fault_orientation_axial", "fault_orientation_angle"], eval: evaluators::buried_pipe_fault_orientation::evaluate },
+ ];
+ 
+ fn case_entry(e: &'static Entry) -> CaseEntry {
+@@ -168,6 +169,7 @@
+         if entry.id == "C98-51" { case.values = design_case::CaseValues::default().with_text("pipe_layout_scope", "unconfirmed"); }
+         if entry.id == "C98-52" { case.values = design_case::CaseValues::default().with_text("pipe_system_class_scope", "unconfirmed"); }
+         if entry.id == "C98-53" { case.values = design_case::CaseValues::default().with_text("buried_site_screening_scope", "unconfirmed"); }
++        if entry.id == "C98-54" { case.values = design_case::CaseValues::default().with_text("fault_orientation_scope", "unconfirmed"); }
+         if entry.id == "C98-42" { case.values = design_case::CaseValues::default().with_text("tank_plate_membrane_basis", "unconfirmed"); }
+         if entry.id == "C98-41" { case.values = design_case::CaseValues::default().with_text("tank_corner_anchorage", "unconfirmed"); }
+         if entry.id == "C98-40" { case.values = design_case::CaseValues::default().with_text("tank_base_plate_basis", "unconfirmed"); }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
+@@ -400,3 +400,30 @@
+         }
+     }
+ }
++
++#[test]
++fn buried_pipeline_fault_orientation_follows_documented_movement_and_alignment() {
++    let entry = design_case::entry::<En1998Cases>("C98-54").expect("fault crossing orientation");
++    let empty = En1998Cases::new_document_case(&entry, "crossing");
++    assert_eq!(evaluate_design_case(&empty, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/buried-pipe-fault-orientation.json")).unwrap();
++    for row in vectors {
++        let mut case = empty.clone();
++        for field in ["scope", "reference", "movement", "axial", "angle"] {
++            case.values = case.values.with_text(&format!("fault_orientation_{field}"), row[field].as_str().unwrap());
++        }
++        let status = match row["status"].as_str().unwrap() {
++            "Info" => CheckStatus::Info,
++            "Warning" => CheckStatus::Warning,
++            "NotApplicable" => CheckStatus::NotApplicable,
++            "UnverifiedBasis" => CheckStatus::UnverifiedBasis,
++            _ => panic!("unexpected fixture state"),
++        };
++        let key = row["key"].as_str().unwrap();
++        let results = evaluate_design_case(&case, AnnexChoice::En);
++        assert_eq!(results.len(), 1, "{row}");
++        assert_eq!(results[0].id, format!("en1998.c98-54.{key}.crossing"), "{row}");
++        assert_eq!(results[0].status, status, "{row}");
++        assert!(results[0].evidence_only, "{row}");
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
+@@ -5,7 +5,7 @@
+ /// 🧭️ Traceability of the EN 1998 target spec: 107 ids, each with its clause, entity and realisation.
+ pub const TABLE: SpecTraceTable = SpecTraceTable { code: "en1998", standard: "EN 1998", spec: "📐️specs/en1997-en1998-target.md", spec_ids: SPEC_IDS, items: ITEMS };
+ 
+-const SPEC_IDS: &[&str] = &["SEI-01", "SEI-02", "SEI-03", "SEI-04", "SEI-05", "SEI-06", "SEI-10", "SEI-11", "SEI-20", "SEI-30", "SEI-35", "SEI-40", "SEI-41", "SEI-42", "SEI-43", "SEI-44", "SEI-45", "SEI-46", "SEI-47", "SEI-48", "SEI-49", "SEI-50", "SEI-51", "SEI-52", "SEI-53", "SEI-54", "GE-01", "GE-02", "GE-03", "GE-04", "GE-05", "GE-06", "GE-07", "GE-08", "GE-09", "GE-10", "GE-11", "GE-12", "BR-01", "BR-02", "BR-03", "BR-04", "BR-05", "BR-06", "BR-07", "BR-08", "BR-09", "BR-10", "BR-11", "BR-12", "BR-15", "BR-16", "AS-01", "AS-02", "AS-03", "AS-04", "AS-05", "AS-06", "AS-07", "AS-08", "AS-09", "AS-10", "AS-11", "AS-12", "AS-13", "AS-14", "AS-15", "ST-01", "ST-02", "ST-03", "ST-04", "ST-05", "ST-06", "ST-07", "ST-08", "ST-09", "ST-10", "ST-11", "TW-01", "TW-02", "TW-03", "TW-04", "TW-05", "ST-12", "AS-16", "AS-17", "AS-18", "ST-13", "ST-14", "ST-15", "ST-16", "ST-17", "ST-18", "ST-19", "ST-20", "ST-21", "ST-22", "ST-23", "ST-24", "ST-25", "ST-26", "ST-27", "ST-28", "ST-29", "ST-30", "ST-31", "ST-32"];
++const SPEC_IDS: &[&str] = &["SEI-01", "SEI-02", "SEI-03", "SEI-04", "SEI-05", "SEI-06", "SEI-10", "SEI-11", "SEI-20", "SEI-30", "SEI-35", "SEI-40", "SEI-41", "SEI-42", "SEI-43", "SEI-44", "SEI-45", "SEI-46", "SEI-47", "SEI-48", "SEI-49", "SEI-50", "SEI-51", "SEI-52", "SEI-53", "SEI-54", "GE-01", "GE-02", "GE-03", "GE-04", "GE-05", "GE-06", "GE-07", "GE-08", "GE-09", "GE-10", "GE-11", "GE-12", "BR-01", "BR-02", "BR-03", "BR-04", "BR-05", "BR-06", "BR-07", "BR-08", "BR-09", "BR-10", "BR-11", "BR-12", "BR-15", "BR-16", "AS-01", "AS-02", "AS-03", "AS-04", "AS-05", "AS-06", "AS-07", "AS-08", "AS-09", "AS-10", "AS-11", "AS-12", "AS-13", "AS-14", "AS-15", "ST-01", "ST-02", "ST-03", "ST-04", "ST-05", "ST-06", "ST-07", "ST-08", "ST-09", "ST-10", "ST-11", "TW-01", "TW-02", "TW-03", "TW-04", "TW-05", "ST-12", "AS-16", "AS-17", "AS-18", "ST-13", "ST-14", "ST-15", "ST-16", "ST-17", "ST-18", "ST-19", "ST-20", "ST-21", "ST-22", "ST-23", "ST-24", "ST-25", "ST-26", "ST-27", "ST-28", "ST-29", "ST-30", "ST-31", "ST-32", "ST-33"];
+ 
+ const ITEMS: &[SpecTrace] = &[
+     SpecTrace::new("SEI-01", "3.1.2", "", Realisation::Check(&[".groundClass", ".profile.siteResponse"]), SpecText::new("Table 3.1 ground type A to E, S1 and S2 from the site's v_s,30, N_SPT, c_u, soft clay, liquefiable and alluvium inputs and from the layered soil profile (threshold rows unverified); S1 and S2 need a special study", "Tabelle 3.1 Baugrundklasse A bis E, S1 und S2 aus den Eingaben v_s,30, N_SPT, c_u, weicher Ton, verflüssigbar und Alluvium des Standorts sowie aus dem geschichteten Bodenprofil (Schwellenwertzeilen ungeprüft); S1 und S2 erfordern eine Sonderuntersuchung")),
+@@ -77,7 +77,7 @@
+     SpecTrace::new("AS-15", "EN 1998-3:2005+AC:2013 A.4.4.4(1)", "CaseRow", Realisation::DesignCase("C98-27"), SpecText::new("Estimate the pressure and FRP jacket thickness for clamping a documented circular-column lap splice.", "Klemmdruck und Faserverbunddicke für den dokumentierten Übergreifungsstoß einer Rundstütze schätzen.")),
+     SpecTrace::new("ST-01", "EN 1998-4 §3", "silos", Realisation::Check(&["en1998.4.*.wall", "en1998.4.*.anchor"]), SpecText::new("Silo shell axial force and support anchorage from the stated filled mass and design acceleration. ST-09 handles local normal pressure of granular contents. Wall friction and shell resistance under the resulting membrane forces remain open.", "Axialkraft der Siloschale und Verankerung der Auflager aus angegebener Füllmasse und Bemessungsbeschleunigung. ST-09 erfasst den örtlichen Normaldruck des Schüttguts. Wandreibung und Schalentragfähigkeit unter den resultierenden Membrankräften bleiben offen.")),
+     SpecTrace::new("ST-02", "A.3", "tanks", Realisation::Check(&[".pressure", ".slosh"]), SpecText::new("rigid circular tank: Housner impulsive and convective masses, the Veletsos wall pressure scaled to them with the hydrostatic pressure, the hoop stress of the shell and the sloshing wave height against the freeboard (coefficient 0.84 unverified NDP); flexible-wall amplification and base uplift are not modelled", "starrer kreisförmiger Tank: impulsive und konvektive Massen nach Housner, der auf sie skalierte Wanddruck nach Veletsos mit hydrostatischem Druck, die Ringspannung der Schale und die Schwappwellenhöhe gegenüber dem Freibord (Koeffizient 0,84 ungeprüfter NDP); Verstärkung bei flexibler Wand und Abheben der Bodenplatte sind nicht modelliert")),
+-    SpecTrace::new("ST-03", "EN 1998-4:2006 §6.3, §6.5 and §6.6", "tanks", Realisation::NotModelled(SpecText::new("ST-04 through ST-08 cover wave passage, project limit checks and specified fault-crossing protection extents; ST-10 and ST-11 record alignment, burial and interface-friction evidence. Site response, project-specific capacities and other crossing design measures require additional models.", "ST-04 bis ST-08 erfassen Wellendurchgang, Projektnachweise und Schutzlängen; ST-10 und ST-11 erfassen Nachweise zu Rohrleitungsführung, Verlegetiefe und Grenzflächenreibung. Standortreaktion, projektbezogene Grenzwerte und weitere konstruktive Maßnahmen erfordern zusätzliche Modelle.")), SpecText::new("Buried pipeline soil deformation, pipe joints, concrete restraint and fault crossing.", "Bodenverformungen, Rohrverbindungen, Betonrohre und Verwerfungsquerungen erdverlegter Rohrleitungen.")),
++    SpecTrace::new("ST-03", "EN 1998-4:2006 §6.3, §6.5 and §6.6", "tanks", Realisation::NotModelled(SpecText::new("Use the site screening to select the assessment route. The checks below cover wave passage, supplied section or joint limits, and selected fault-crossing measures. Deriving site-specific displacement demands and project resistance requires separate engineering models.", "Mit der Standortbewertung den Nachweisweg wählen. Die folgenden Prüfungen erfassen Wellendurchgang, vorgegebene Querschnitts- oder Verbindungsgrenzen und ausgewählte Maßnahmen an Verwerfungsquerungen. Standortspezifische Verschiebungsbeanspruchungen und Projektwiderstände erfordern gesonderte Ingenieurmodelle.")), SpecText::new("Buried pipeline soil deformation, pipe joints, concrete restraint and fault crossing.", "Bodenverformungen, Rohrverbindungen, Betonrohre und Verwerfungsquerungen erdverlegter Rohrleitungen.")),
+     SpecTrace::new("ST-04", "EN 1998-4:2006 §6.4, §6.5.2 and Annex B", "CaseRow", Realisation::DesignCase("C98-11"), SpecText::new("The documented welded-steel pipe on stable soil checks Annex B wave passage, the perfect-bond demand, and the §6.5.2 tensile and compressive limits for the axial and bending strain envelope.", "Für das dokumentierte geschweißte Stahlrohr auf stabilem Baugrund werden der Wellendurchgang nach Anhang B, der Verbundbedarf und die Zug- und Druckdehnungsgrenzen nach 6.5.2 geprüft.")),
+     SpecTrace::new("ST-05", "EN 1998-4:2006 §6.5.3(1)P and §6.5.2(2)P", "CaseRow", Realisation::DesignCase("C98-19"), SpecText::new("Welded steel pipe under differential soil movement: verify project tensile and compressive strain envelopes and global buckling utilization for the affected segment.", "Geschweißtes Stahlrohr bei unterschiedlichen Bodenbewegungen: Nachweis der Zug- und Druckdehnung sowie der Ausnutzung für globales Knicken des betroffenen Abschnitts anhand der Projektberechnung.")),
+     SpecTrace::new("ST-06", "EN 1998-4:2006 §6.5.2(3)P and (4)P", "CaseRow", Realisation::DesignCase("C98-20"), SpecText::new("Concrete and reinforcement strain under the governing combined seismic response and the reinforcement tension limit derived from project residual cracking and leak-tightness evidence.", "Beton- und Bewehrungsdehnungen bei maßgebender kombinierter Erdbebenbeanspruchung sowie die Bewehrungszugdehnungsgrenze aus dem projektbezogenen Nachweis verbleibender Risse und der Dichtheit.")),
+@@ -115,6 +115,7 @@
+     SpecTrace::new("ST-30", "EN 1998-4:2006 §5.1(2)", "CaseRow", Realisation::DesignCase("C98-51"), SpecText::new("Check piping strain and selected equipment load components from the identified support arrangement against corresponding documented facility-owner or manufacturer limits.", "Dehnung der Rohrleitung und gewählte Belastungskomponenten der Betriebsmittel bei bezeichneter Auflageranordnung mit zugehörigen dokumentierten Grenzen des Anlagenbetreibers oder Herstellers vergleichen.")),
+     SpecTrace::new("ST-31", "EN 1998-4:2006 §5.1(4)P–(5)P", "CaseRow", Realisation::DesignCase("C98-52"), SpecText::new("Distinguish a single line from a documented redundant network. Consider dependencies on other lines and the actual services affected by failure.", "Eine Einzelleitung von einem dokumentierten redundanten Netz unterscheiden. Abhängigkeiten von anderen Leitungen und die vom Ausfall betroffenen Versorgungsfunktionen berücksichtigen.")),
+     SpecTrace::new("ST-32", "EN 1998-4:2006 §6.3.4(1)P and §6.5.1(1)–(2)P", "CaseRow", Realisation::DesignCase("C98-53"), SpecText::new("Resolve whether wave passage alone can be considered for the documented buried segment. Identify site-specific models needed for possible concentrated or permanent soil displacement.", "Für den dokumentierten erdverlegten Abschnitt prüfen, ob der Wellendurchgang allein betrachtet werden kann. Standortbezogene Modelle für mögliche konzentrierte oder bleibende Bodenverschiebungen bestimmen.")),
++    SpecTrace::new("ST-33", "EN 1998-4:2006 §6.6(3)–(4) and (9)", "CaseRow", Realisation::DesignCase("C98-54"), SpecText::new("Review the documented orientation against the relevant fault movement. Check whether the alignment promotes tension for strike-slip movement, or whether the intersection angle is the smallest practical one for reverse movement.", "Dokumentierte Ausrichtung gegenüber der maßgebenden Verwerfungsbewegung prüfen. Bei Blattverschiebung die Begünstigung von Zugdehnung oder bei Aufschiebung den kleinsten praktisch möglichen Schnittwinkel prüfen.")),
+ ];
+ 
+ /// 📑️ Ordered overview sections and their associated trace rows.
+@@ -126,6 +127,6 @@
+     SpecTraceSection { id: "spec-trace-silos", designation: None, title: SpecText::new("Silos", "Silobauwerke"), rows: &[67, 75, 83] },
+     SpecTraceSection { id: "spec-trace-tank-systems", designation: None, title: SpecText::new("Tank systems", "Tankbauwerke"), rows: &[87, 89, 90, 91, 68, 95, 93, 94, 92] },
+     SpecTraceSection { id: "spec-trace-above-ground-pipelines", designation: None, title: SpecText::new("Above-ground pipelines", "Oberirdische Rohrleitungen"), rows: &[105, 103, 98, 104, 102, 100, 97, 101, 96, 99] },
+-    SpecTraceSection { id: "spec-trace-buried-pipelines", designation: None, title: SpecText::new("Buried pipelines", "Erdverlegte Rohrleitungen"), rows: &[69, 106, 70, 73, 72, 71, 88, 77, 74, 76] },
++    SpecTraceSection { id: "spec-trace-buried-pipelines", designation: None, title: SpecText::new("Buried pipelines", "Erdverlegte Rohrleitungen"), rows: &[69, 106, 70, 73, 72, 71, 88, 107, 77, 74, 76] },
+     SpecTraceSection { id: "spec-trace-towers", designation: None, title: SpecText::new("Towers, masts and chimneys", "Türme, Masten und Schornsteine"), rows: &[78, 79, 80, 81, 82] },
+ ];
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
+@@ -174,6 +174,7 @@
+     "ST-06",
+     "ST-05",
+     "ST-14",
++    "ST-33",
+     "ST-11",
+     "ST-08",
+     "ST-10"
+@@ -301,7 +302,8 @@
+   "ST-29",
+   "ST-30",
+   "ST-31",
+-  "ST-32"
++  "ST-32",
++  "ST-33"
+  ],
+  "items": [
+   {
+@@ -1362,8 +1364,8 @@
+    "realisation": {
+     "kind": "not-modelled",
+     "reason": {
+-     "en": "ST-04 through ST-08 cover wave passage, project limit checks and specified fault-crossing protection extents; ST-10 and ST-11 record alignment, burial and interface-friction evidence. Site response, project-specific capacities and other crossing design measures require additional models.",
+-     "de": "ST-04 bis ST-08 erfassen Wellendurchgang, Projektnachweise und Schutzlängen; ST-10 und ST-11 erfassen Nachweise zu Rohrleitungsführung, Verlegetiefe und Grenzflächenreibung. Standortreaktion, projektbezogene Grenzwerte und weitere konstruktive Maßnahmen erfordern zusätzliche Modelle."
++     "en": "Use the site screening to select the assessment route. The checks below cover wave passage, supplied section or joint limits, and selected fault-crossing measures. Deriving site-specific displacement demands and project resistance requires separate engineering models.",
++     "de": "Mit der Standortbewertung den Nachweisweg wählen. Die folgenden Prüfungen erfassen Wellendurchgang, vorgegebene Querschnitts- oder Verbindungsgrenzen und ausgewählte Maßnahmen an Verwerfungsquerungen. Standortspezifische Verschiebungsbeanspruchungen und Projektwiderstände erfordern gesonderte Ingenieurmodelle."
+     }
+    },
+    "description": {
+@@ -1860,6 +1862,19 @@
+     "en": "Resolve whether wave passage alone can be considered for the documented buried segment. Identify site-specific models needed for possible concentrated or permanent soil displacement.",
+     "de": "Für den dokumentierten erdverlegten Abschnitt prüfen, ob der Wellendurchgang allein betrachtet werden kann. Standortbezogene Modelle für mögliche konzentrierte oder bleibende Bodenverschiebungen bestimmen."
+    }
++  },
++  {
++    "id": "ST-33",
++    "clause": "EN 1998-4:2006 §6.6(3)–(4) and (9)",
++    "entity": "CaseRow",
++    "realisation": {
++      "kind": "design-case",
++      "entry": "C98-54"
++    },
++    "description": {
++      "en": "Review the documented orientation against the relevant fault movement. Check whether the alignment promotes tension for strike-slip movement, or whether the intersection angle is the smallest practical one for reverse movement.",
++      "de": "Dokumentierte Ausrichtung gegenüber der maßgebenden Verwerfungsbewegung prüfen. Bei Blattverschiebung die Begünstigung von Zugdehnung oder bei Aufschiebung den kleinsten praktisch möglichen Schnittwinkel prüfen."
++    }
+   }
+  ]
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -104,9 +104,16 @@
+     use super::*;
+ 
+     #[test]
+-    fn rupture_alignment_trace_exposes_an_addable_case() {
++    fn buried_pipeline_trace_exposes_addable_screening_orientation_and_alignment_cases() {
+         let tables = reference_tables();
+-        let row = tables.iter().find(|table| table.id == "spec-trace-buried-pipelines").unwrap().rows.iter().find(|row| row.id == "ST-10").unwrap();
++        let table = tables.iter().find(|table| table.id == "spec-trace-buried-pipelines").unwrap();
++        assert_eq!(table.rows[1].id, "ST-32");
++        for (row_id, case_id) in [("ST-32", "C98-53"), ("ST-33", "C98-54")] {
++            let row = table.rows.iter().find(|row| row.id == row_id).unwrap();
++            assert!(row.cells.iter().any(|cell| matches!(cell, CatalogueCell::DesignCase(id) if *id == case_id)));
++            assert!(semio_s_plugin_norm_app_surface::insert_case_edit::<semio_s_artifact_norm_en1998_inferences::case_catalogue::En1998Cases>(&[], case_id, 0).is_ok());
++        }
++        let row = table.rows.iter().find(|row| row.id == "ST-10").unwrap();
+         assert!(row.cells.iter().any(|cell| matches!(cell, CatalogueCell::DesignCase("C98-28"))));
+         assert!(semio_s_plugin_norm_app_surface::insert_case_edit::<semio_s_artifact_norm_en1998_inferences::case_catalogue::En1998Cases>(&[], "C98-28", 0).is_ok());
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts
+@@ -75,7 +75,7 @@
+     { row: "D-50", entry: "DINA-12" },
+   ],
+   en1993: [{ row: "V-505", entry: "C93-31" }, { row: "V-609b", entry: "C93-35" }, { row: "V-609c", entry: "C93-36" }],
+-  en1998: [{ row: "ST-11", entry: "C98-29" }, { row: "AS-18", entry: "C98-33" }, { row: "ST-15", entry: "C98-36" }, { row: "ST-16", entry: "C98-37" }, { row: "ST-17", entry: "C98-38" }, { row: "ST-21", entry: "C98-42" }, { row: "ST-19", entry: "C98-40" }, { row: "ST-20", entry: "C98-41" }, { row: "ST-18", entry: "C98-39" }, { row: "ST-22", entry: "C98-43" }, { row: "ST-23", entry: "C98-44" }, { row: "ST-24", entry: "C98-45" }, { row: "ST-25", entry: "C98-46" }, { row: "ST-26", entry: "C98-47" }, { row: "ST-27", entry: "C98-48" }, { row: "ST-28", entry: "C98-49" }, { row: "ST-29", entry: "C98-50" }, { row: "ST-30", entry: "C98-51" }, { row: "ST-31", entry: "C98-52" }, { row: "ST-32", entry: "C98-53" }],
++  en1998: [{ row: "ST-11", entry: "C98-29" }, { row: "AS-18", entry: "C98-33" }, { row: "ST-15", entry: "C98-36" }, { row: "ST-16", entry: "C98-37" }, { row: "ST-17", entry: "C98-38" }, { row: "ST-21", entry: "C98-42" }, { row: "ST-19", entry: "C98-40" }, { row: "ST-20", entry: "C98-41" }, { row: "ST-18", entry: "C98-39" }, { row: "ST-22", entry: "C98-43" }, { row: "ST-23", entry: "C98-44" }, { row: "ST-24", entry: "C98-45" }, { row: "ST-25", entry: "C98-46" }, { row: "ST-26", entry: "C98-47" }, { row: "ST-27", entry: "C98-48" }, { row: "ST-28", entry: "C98-49" }, { row: "ST-29", entry: "C98-50" }, { row: "ST-30", entry: "C98-51" }, { row: "ST-31", entry: "C98-52" }, { row: "ST-32", entry: "C98-53" }, { row: "ST-33", entry: "C98-54" }],
+ };
+ 
+ function inputSequence(page: Page): Promise<number> {

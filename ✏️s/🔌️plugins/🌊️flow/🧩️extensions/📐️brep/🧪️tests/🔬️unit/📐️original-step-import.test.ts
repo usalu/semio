@@ -11,7 +11,7 @@ test("Three.js agrees with the original STEP box extents, boundary and measures"
     const [x, y, z] = row.origin as [number, number, number];
     const mesh = new BoxGeometry(w, d, h).translate(x + w / 2, y + d / 2, z + h / 2);
     mesh.computeBoundingBox();
-    expect(mesh.boundingBox!.min.toArray()).toEqual(row.origin);
+    expect(mesh.boundingBox!.min.toArray() as unknown).toEqual(row.origin);
     expect(mesh.boundingBox!.max.toArray()).toEqual([x + w, y + d, z + h]);
     const positions = mesh.getAttribute("position");
     const vertex = (i: number) => new Vector3().fromBufferAttribute(positions, i);

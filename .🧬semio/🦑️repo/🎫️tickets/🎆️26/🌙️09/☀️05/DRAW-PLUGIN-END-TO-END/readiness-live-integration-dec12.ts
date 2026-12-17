@@ -1,0 +1,25 @@
+/** 🧪️ Tests the published Draw receipt using the production source admission functions. */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { componentSourceVerdictV1, liveSourceSha256V1, parseComponentSourcesV1, readComponentSourceVerdictV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
+const root = process.cwd(), module = resolve(".cache/b/p/m/browser/prototype/modules/🖍️draw");
+const receipt = JSON.parse(readFileSync(join(module, "🧾️receipt.json"), "utf8"));
+const sources = parseComponentSourcesV1(readFileSync(join(module, "🧾️sources.json"), "utf8"));
+assert.equal(sources.sourceTreeDigest, receipt.sourceTreeDigest);
+const observed = readComponentSourceVerdictV1(module, root);
+const direct = componentSourceVerdictV1(receipt.sourceTreeDigest, sources, path => liveSourceSha256V1(root, path));
+assert.deepEqual(observed, direct);
+const recorded = new Map(sources.rows);
+assert.deepEqual(componentSourceVerdictV1(receipt.sourceTreeDigest, sources, path => recorded.get(path)), { kind: "current" });
+const first = sources.rows[0]![0];
+const isolated = componentSourceVerdictV1(receipt.sourceTreeDigest, sources, path => path === first ? "0".repeat(64) : recorded.get(path));
+assert.equal(isolated.kind, "stale");
+assert.equal(isolated.changedCount, 1);
+assert.equal(isolated.changed[0]?.path, first);
+const altered = componentSourceVerdictV1(receipt.sourceTreeDigest, sources, path => path === first ? "0".repeat(64) : liveSourceSha256V1(root, path));
+assert.equal(altered.kind, "stale");
+assert(altered.changed.some(row => row.path === first) || altered.changedCount > altered.changed.length);
+assert.deepEqual(componentSourceVerdictV1(undefined, sources, () => null), { kind: "unattested", reason: "receipt-missing" });
+assert.deepEqual(componentSourceVerdictV1("0".repeat(64), sources, () => null), { kind: "unattested", reason: "sources-unbound" });
+console.log(JSON.stringify({ component: receipt.wasmSha256, sourceTreeDigest: receipt.sourceTreeDigest, rows: sources.rows.length, live: observed, changedProbe: first, changedProbeVerdict: altered.kind, missingReceipt: "unattested", unboundReceipt: "unattested" }));

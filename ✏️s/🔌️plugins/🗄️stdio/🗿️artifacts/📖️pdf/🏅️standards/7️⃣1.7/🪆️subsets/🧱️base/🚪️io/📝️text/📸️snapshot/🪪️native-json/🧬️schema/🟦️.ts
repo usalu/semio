@@ -204,13 +204,7 @@ export const schema={
       "anyOf": [
         {
           "type": "array",
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 0
-            }
-          },
+          "items": { "type": "string", "contentEncoding": "base64" },
           "minItems": 2,
           "maxItems": 2
         },

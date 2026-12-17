@@ -1,0 +1,64 @@
+{
+  "schema": "semio.projection-oracle/v1",
+  "referenceHex": "000102030405060708",
+  "pageBytes": 4,
+  "receipt": "1111111111111111111111111111111101000000000000000000000000000000",
+  "secondReceipt": "1111111111111111111111111111111102000000000000000000000000000000",
+  "steps": [
+    {
+      "operation": "begin",
+      "id": 1,
+      "expected": "done"
+    },
+    {
+      "operation": "ack",
+      "id": 1,
+      "expected": "refused"
+    },
+    {
+      "operation": "ready",
+      "id": 1,
+      "expected": "ready"
+    },
+    {
+      "operation": "page",
+      "id": 1,
+      "offset": 0,
+      "expected": "00010203",
+      "terminal": false
+    },
+    {
+      "operation": "page",
+      "id": 1,
+      "offset": 4,
+      "expected": "04050607",
+      "terminal": false
+    },
+    {
+      "operation": "page",
+      "id": 1,
+      "offset": 8,
+      "expected": "08",
+      "terminal": true
+    },
+    {
+      "operation": "ack",
+      "id": 1,
+      "expected": "done"
+    },
+    {
+      "operation": "begin",
+      "id": 2,
+      "expected": "done"
+    },
+    {
+      "operation": "cancel",
+      "id": 2,
+      "expected": "done"
+    },
+    {
+      "operation": "discard",
+      "expected": "done"
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "begin",
+    "poll",
+    "ack",
+    "receiptByte",
+    "maximumBytes",
+    "expectedPoll",
+    "ackTurns",
+    "earlyAck",
+    "cancelBegin",
+    "cancel",
+    "cancelTurns",
+    "foreignAck",
+    "foreignOperation"
+  ],
+  "properties": {
+    "begin": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "poll": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ack": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "receiptByte": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "maximumBytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "expectedPoll": {
+      "const": "running"
+    },
+    "ackTurns": {
+      "const": 2
+    },
+    "earlyAck": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "cancelBegin": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "cancel": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "cancelTurns": {
+      "const": 2
+    },
+    "foreignAck": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "foreignOperation": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

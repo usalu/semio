@@ -30,7 +30,10 @@
       "const": {
         "namespace": "descriptor-emitter",
         "binary": "semio-plugin-describe",
-        "preparedVariants": ["generation3d", "stdio-xlsx", "cad", "stdio-pdf-1-7"],
+        "preparedVariants": [
+          "bim", "generation3d", "stdio-xlsx", "cad", "stdio-pdf-1-7"
+        ],
+        "retainedVerificationVariants": ["bim", "cad", "stdio-pdf-1-7"],
         "observation": "compilation/receipt.json",
         "compilation": "compilation",
         "pinBinding": "emitter.json",

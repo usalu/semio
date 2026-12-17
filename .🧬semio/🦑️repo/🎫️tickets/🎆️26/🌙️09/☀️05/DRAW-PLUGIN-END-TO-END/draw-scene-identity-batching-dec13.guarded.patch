@@ -1,0 +1,84 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
+@@ -140,6 +140,7 @@
+ impl Frame{const EMPTY:Self=Self{path:[0;32],depth:0,at:0,matrix:[1.0,0.0,0.0,1.0,0.0,0.0],visible:true,locks:0,groups:[0;32],group_count:0};}
+ const SCENE_ID_INDEX_LIMIT: usize = 1024;
+ const SCENE_ID_COMPARE_BYTES: usize = 64;
++const SCENE_ID_INDEX_UNITS: usize = 16;
+ 
+ const fn scene_identity_order() -> [u16; SCENE_ID_INDEX_LIMIT] {
+     let mut order = [0; SCENE_ID_INDEX_LIMIT];
+@@ -209,6 +210,14 @@
+     }
+ 
+     fn advance<'a>(&mut self, len: usize, key: impl Fn(usize) -> &'a str) {
++        for _ in 0..SCENE_ID_INDEX_UNITS {
++            if self.sorted(len) || !self.merge_step(len, &key) {
++                break;
++            }
++        }
++    }
++
++    fn merge_step<'a>(&mut self, len: usize, key: &impl Fn(usize) -> &'a str) -> bool {
+         use std::cmp::Ordering;
+         let middle = (self.run + self.width).min(len);
+         let end = (middle + self.width).min(len);
+@@ -218,7 +227,7 @@
+             true
+         } else {
+             let Some(order) = self.comparison.advance(key(self.position(self.left)), key(self.position(self.right))) else {
+-                return;
++                return false;
+             };
+             order != Ordering::Greater
+         };
+@@ -234,10 +243,11 @@
+         } else if self.output == end {
+             self.run = end;
+         } else {
+-            return;
++            return true;
+         }
+         self.left = self.run;
+         self.right = (self.run + self.width).min(len);
++        true
+     }
+ }
+ 
+@@ -263,21 +273,23 @@
+         key: impl Fn(usize) -> &'a str,
+     ) -> SceneIdentityMatch {
+         use std::cmp::Ordering;
+-        let upper = *self.upper.get_or_insert(len);
+-        if self.lower == upper {
+-            *self = Self::default();
+-            return SceneIdentityMatch::Missing;
+-        }
+-        let middle = self.lower + (upper - self.lower) / 2;
+-        let position = index.position(middle);
+-        match self.comparison.advance(needle, key(position)) {
+-            Some(Ordering::Equal) => {
++        for _ in 0..SCENE_ID_INDEX_UNITS {
++            let upper = *self.upper.get_or_insert(len);
++            if self.lower == upper {
+                 *self = Self::default();
+-                return SceneIdentityMatch::Found(position);
++                return SceneIdentityMatch::Missing;
+             }
+-            Some(Ordering::Less) => self.upper = Some(middle),
+-            Some(Ordering::Greater) => self.lower = middle + 1,
+-            None => {}
++            let middle = self.lower + (upper - self.lower) / 2;
++            let position = index.position(middle);
++            match self.comparison.advance(needle, key(position)) {
++                Some(Ordering::Equal) => {
++                    *self = Self::default();
++                    return SceneIdentityMatch::Found(position);
++                }
++                Some(Ordering::Less) => self.upper = Some(middle),
++                Some(Ordering::Greater) => self.lower = middle + 1,
++                None => break,
++            }
+         }
+         SceneIdentityMatch::Pending
+     }

@@ -1,0 +1,88 @@
+Index: /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+===================================================================
+--- /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
++++ /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+@@ -75,8 +75,10 @@
+     ("process3_recipe_annular_drill", 6),
+     ("process3_measure_annular_drill", 12),
+     ("process3_recipe_through_profile", 10),
+     ("process3_measure_through_profile", 34),
++    ("process3_recipe_thread_tap", 8),
++    ("process3_measure_thread_tap", 18),
+ ];
+ const ROUTED_RECIPE_TABLE: usize = 39;
+ const ROUTED_MEASURE_TABLE: usize = 40;
+ const ROUTED_POINT_TABLE: usize = 41;
+@@ -97,9 +99,9 @@
+         1 | 3 | 28 | 52 => &POSE,
+         5 | 37 | 42 | 46 | 56 => &THREE,
+         6 | 26 | ROUTED_MEASURE_TABLE => &TWO,
+         ROUTED_POINT_TABLE => &ROUTE_POINT,
+-        45 | 48 => &FIVE,
++        45 | 48 | 60 => &FIVE,
+         50 => &FOUR,
+         54 => &ELEVEN,
+         58 => &PROFILE,
+         7 | 36 => &ONE,
+@@ -135,8 +137,9 @@
+         MeasureRecipe::AirBend { .. } => "airBend",
+         MeasureRecipe::BandSawCurve { .. } => "bandSawCurve",
+         MeasureRecipe::AnnularDrill { .. } => "annularDrill",
+         MeasureRecipe::ThroughProfile { .. } => "throughProfile",
++        MeasureRecipe::ThreadTap { .. } => "threadTap",
+     }
+ }
+ fn operand_variant(value: &RuleOperand) -> &'static str {
+     match value {
+@@ -324,8 +327,12 @@
+         }
+         MeasureRecipe::WetCure { duration, width, depth } => {
+             put(out, 38, &[Cell::Integer(owner), Cell::Text(duration), Cell::Text(width), Cell::Text(depth)])?;
+         }
++        MeasureRecipe::ThreadTap {minor_radius,major_radius,pitch,stroke_depth,lead_length,required_material} => {
++            if *required_material != crate::snapshot::StockMaterial::MildSteel {return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid tap material"));}
++            put(out,59,&[Cell::Integer(owner),Cell::Text(minor_radius),Cell::Text(major_radius),Cell::Text(pitch),Cell::Text(stroke_depth),Cell::Text(lead_length),Cell::Text(required_material.key())])?;
++        }
+         MeasureRecipe::ThroughProfile { process, edge_start, kerf, nozzle_diameter, standoff, max_standoff, max_thickness, max_length } => {
+             put(out,57,&[Cell::Integer(owner),Cell::Text(process.key()),Cell::Integer(i64::from(*edge_start)),Cell::Text(kerf),Cell::Text(nozzle_diameter),Cell::Text(standoff),Cell::Text(max_standoff),Cell::Text(max_thickness),Cell::Text(max_length)])?;
+         }
+         MeasureRecipe::AnnularDrill { diameter, wall_thickness, stroke_depth, required_material } => {
+@@ -418,8 +425,12 @@
+             }
+             ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => {
+                 put(&mut out, 37, &[Cell::Integer(measure), Cell::Real(*duration_seconds), Cell::Real(*blanket_width), Cell::Real(*blanket_depth)])?;
+             }
++            ProcessMeasure::ThreadTap {minor_radius,major_radius,pitch,stroke_depth,lead_length,required_material,..} => {
++                if *required_material != crate::snapshot::StockMaterial::MildSteel {return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid tap material"));}
++                put(&mut out,60,&[Cell::Integer(measure),Cell::Real(*minor_radius),Cell::Real(*major_radius),Cell::Real(*pitch),Cell::Real(*stroke_depth),Cell::Real(*lead_length),Cell::Text(required_material.key())])?;
++            }
+             ProcessMeasure::ThroughProfile { process,edge_start,kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length,path,.. } => {
+                 put(&mut out,58,&[Cell::Integer(measure),Cell::Text(process.key()),Cell::Integer(i64::from(*edge_start)),Cell::Real(*kerf),Cell::Real(*nozzle_diameter),Cell::Real(*standoff),Cell::Real(*max_standoff),Cell::Real(*max_thickness),Cell::Real(*max_length),Cell::Real(path[0][0]),Cell::Real(path[0][1]),Cell::Real(path[1][0]),Cell::Real(path[1][1])])?;
+             }
+             ProcessMeasure::AnnularDrill { outer_radius, wall_thickness, stroke_depth, required_material, .. } => {
+@@ -547,8 +558,12 @@
+         "wetCure" => {
+             let row = rows.one(38, parent, c)?;
+             MeasureRecipe::WetCure { duration: text(row, 2, c)?, width: text(row, 3, c)?, depth: text(row, 4, c)? }
+         }
++        "threadTap" => {
++            let row=rows.one(59,parent,c)?;if row.text(7)?!="mildSteel" {return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid tap material"));}
++            MeasureRecipe::ThreadTap {minor_radius:text(row,2,c)?,major_radius:text(row,3,c)?,pitch:text(row,4,c)?,stroke_depth:text(row,5,c)?,lead_length:text(row,6,c)?,required_material:crate::snapshot::StockMaterial::MildSteel}
++        }
+         "throughProfile" => {
+             let row=rows.one(57,parent,c)?;
+             let process=crate::snapshot::ProfileProcess::from_key(row.text(2)?).ok_or_else(||ValueError::new(ValueRefusalKind::InvalidValue,"invalid profile process"))?;
+             let edge_start=match row.integer(3)? {0=>false,1=>true,_=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid edgeStart"))};
+@@ -749,8 +764,12 @@
+             "wetCure" => {
+                 let row = rows.one(37, measure.rowid, c)?;
+                 ProcessMeasure::WetCure { duration_seconds: scalar(row, 2, &THREE, c)?, blanket_width: scalar(row, 3, &THREE, c)?, blanket_depth: scalar(row, 4, &THREE, c)?, pose }
+             }
++            "threadTap" => {
++                let row=rows.one(60,measure.rowid,c)?;if row.text(7)?!="mildSteel" {return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid tap material"));}
++                ProcessMeasure::ThreadTap {minor_radius:scalar(row,2,&FIVE,c)?,major_radius:scalar(row,3,&FIVE,c)?,pitch:scalar(row,4,&FIVE,c)?,stroke_depth:scalar(row,5,&FIVE,c)?,lead_length:scalar(row,6,&FIVE,c)?,required_material:crate::snapshot::StockMaterial::MildSteel,pose}
++            }
+             "throughProfile" => {
+                 let row=rows.one(58,measure.rowid,c)?;
+                 let process=crate::snapshot::ProfileProcess::from_key(row.text(2)?).ok_or_else(||ValueError::new(ValueRefusalKind::InvalidValue,"invalid profile process"))?;
+                 let edge_start=match row.integer(3)? {0=>false,1=>true,_=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid edgeStart"))};

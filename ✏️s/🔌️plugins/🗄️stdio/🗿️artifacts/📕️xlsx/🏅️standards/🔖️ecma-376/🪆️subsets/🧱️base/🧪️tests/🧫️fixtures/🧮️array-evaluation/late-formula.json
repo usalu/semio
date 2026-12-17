@@ -1,0 +1,18 @@
+{
+  "schema": "semio.xlsx.late-formula-presence/v1",
+  "sheets": [
+    {
+      "name": "Sheet",
+      "cells": {
+        "A2": 2
+      }
+    },
+    {
+      "name": "Later",
+      "cells": {
+        "A1": "=Sheet!A2"
+      }
+    }
+  ],
+  "expectedFirstFormulaSheet": "Later"
+}

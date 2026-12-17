@@ -97,9 +97,9 @@
   "backings": [
     {
       "names": [
-        "fixed.dmg"
+        "fixed.dir"
       ],
-      "expected": "fixed.dmg"
+      "expected": "fixed.dir"
     },
     {
       "names": [
@@ -114,7 +114,7 @@
     {
       "names": [
         "fixed.dir",
-        "fixed.dmg"
+        "fixed.dir"
       ],
       "expected": null
     },

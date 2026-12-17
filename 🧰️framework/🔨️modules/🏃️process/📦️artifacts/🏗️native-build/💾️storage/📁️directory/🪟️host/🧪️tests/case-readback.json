@@ -1,0 +1,11 @@
+[
+  {"id": "set-and-query", "inherited": false, "setStatus": 0, "queryStatus": 0, "returnedBytes": 4, "flags": 1, "closeOk": true, "replaced": false, "outcome": "sensitive"},
+  {"id": "verify-inherited", "inherited": true, "setStatus": 0, "queryStatus": 0, "returnedBytes": 4, "flags": 1, "closeOk": true, "replaced": false, "outcome": "sensitive"},
+  {"id": "unsupported-volumes-can-fold", "inherited": false, "setStatus": 3221225659, "queryStatus": 0, "returnedBytes": 0, "flags": 0, "closeOk": true, "replaced": false, "outcome": "fold-safe"},
+  {"id": "successful-set-returned-folding", "inherited": false, "setStatus": 0, "queryStatus": 0, "returnedBytes": 4, "flags": 0, "closeOk": true, "replaced": false, "outcome": "refused"},
+  {"id": "inherited-probe-disagrees-with-volume", "inherited": true, "setStatus": 0, "queryStatus": 0, "returnedBytes": 4, "flags": 0, "closeOk": true, "replaced": false, "outcome": "refused"},
+  {"id": "missing-query-bytes", "inherited": false, "setStatus": 0, "queryStatus": 0, "returnedBytes": 3, "flags": 1, "closeOk": true, "replaced": false, "outcome": "refused"},
+  {"id": "failed-query-after-set", "inherited": false, "setStatus": 0, "queryStatus": 3221225506, "returnedBytes": 4, "flags": 1, "closeOk": true, "replaced": false, "outcome": "refused"},
+  {"id": "failed-handle-close-after-query", "inherited": false, "setStatus": 0, "queryStatus": 0, "returnedBytes": 4, "flags": 1, "closeOk": false, "replaced": false, "outcome": "refused"},
+  {"id": "different-directory-after-query", "inherited": false, "setStatus": 0, "queryStatus": 0, "returnedBytes": 4, "flags": 1, "closeOk": true, "replaced": true, "outcome": "refused"}
+]

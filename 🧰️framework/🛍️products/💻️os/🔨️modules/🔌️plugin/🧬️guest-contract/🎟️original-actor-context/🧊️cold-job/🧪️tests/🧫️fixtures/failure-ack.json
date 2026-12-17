@@ -1,0 +1,5 @@
+[
+  {"failure":false,"epoch":2,"close":false},
+  {"failure":true,"epoch":1,"close":false},
+  {"failure":true,"epoch":2,"close":true}
+]

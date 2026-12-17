@@ -1,0 +1,32 @@
+{
+  "files": {
+    "Cargo.toml": "[workspace]\n",
+    "pkg/src/lib.rs": "pub fn example() {}\n"
+  },
+  "cases": [
+    {
+      "name": "new",
+      "stop": "never",
+      "foreign": false,
+      "published": true
+    },
+    {
+      "name": "cancelled",
+      "stop": "during-write",
+      "foreign": false,
+      "published": false
+    },
+    {
+      "name": "competing",
+      "stop": "never",
+      "foreign": true,
+      "published": false
+    },
+    {
+      "name": "raced",
+      "stop": "compete-after-write",
+      "foreign": true,
+      "published": false
+    }
+  ]
+}

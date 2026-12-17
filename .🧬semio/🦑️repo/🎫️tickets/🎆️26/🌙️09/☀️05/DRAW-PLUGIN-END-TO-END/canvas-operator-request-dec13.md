@@ -1,0 +1,9 @@
+# Guarded frame-job producer request
+
+The guarded child `wgpu-canvas-operator-request-dec13.zip`, SHA-256 `f050d0e4dee57130ce29d1deccef95334c6f04e5985457d8446ce3874af00f99`, is based on `wgpu-mounted-canvas-shell-candidate-dec13.zip`, SHA-256 `32d377e74944b8c7753e8db0380dd8e4b0159f47907fd7ac32d0dc215938d717`.
+
+The original frame job calls `render_chrome_step` from `FrameBuildPhase::Chrome`. The staged branch invokes the existing paid shell admission there, at main-window phase 4, only when `certified_canvas_settings` supplies settings. That certificate currently returns `None`: no candidate source witness and disjoint producer/frame paint loan are yet presented to this point. Therefore the request and managed paint remain disabled. The branch propagates original-turn failures to the enclosing frame job and retains the caller's existing behavior when no certificate exists.
+
+`bounded_canvas_operator_limits` caps source bytes, layer and raster counts, parse and group depth, native work, retained painter backing, and raster request limits against the frame's current grant and fixed maxima. It preserves the supplied visual flags and bounds, rather than inventing scene settings. These are conservative admission ceilings, not proof that the full document fits or that work will complete under a later grant.
+
+Run `20261213T080204159Z-84930-zv011v` parsed the staged source, compiled the exact limits and protected request branch against native doubles, verified that the empty certificate makes no request, and compared bounded values with SQLite 3.50.4. Run `20261213T080255081Z-87489-3zmbvn` additionally linked the derivation against the concrete mounted producer limits, painter settings, and original grant types. Neither run typechecked the full shell or rendered a frame. The certificate must eventually bind the correct window, candidate node and revision, visual settings, same original Source, and disjoint frame/producer credits before activation.

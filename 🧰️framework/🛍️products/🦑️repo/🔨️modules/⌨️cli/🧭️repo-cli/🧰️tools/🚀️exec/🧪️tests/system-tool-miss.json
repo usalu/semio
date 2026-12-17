@@ -1,0 +1,109 @@
+{
+  "diagnostics": [
+    {
+      "tool": "docker",
+      "platform": "darwin",
+      "language": "en",
+      "tried": [
+        "SEMIO_TOOL_DOCKER",
+        "PATH docker"
+      ],
+      "hint": "brew install --cask docker",
+      "output": "Internal error: Tool docker not found (tried SEMIO_TOOL_DOCKER, PATH docker). Provision it with: brew install --cask docker. (reference cb7ffb4e)"
+    },
+    {
+      "tool": "docker",
+      "platform": "linux",
+      "language": "de",
+      "tried": [
+        "SEMIO_TOOL_DOCKER",
+        "PATH docker"
+      ],
+      "hint": "apt-get install docker.io",
+      "output": "Interner Fehler: Werkzeug docker nicht gefunden (versucht: SEMIO_TOOL_DOCKER, PATH docker). Bereitstellen mit: apt-get install docker.io. (Referenz e3cea4a1)"
+    },
+    {
+      "tool": "docker",
+      "platform": "win32",
+      "language": "en",
+      "tried": [
+        "SEMIO_TOOL_DOCKER",
+        "PATH docker"
+      ],
+      "hint": "winget install Docker.DockerDesktop",
+      "output": "Internal error: Tool docker not found (tried SEMIO_TOOL_DOCKER, PATH docker). Provision it with: winget install Docker.DockerDesktop. (reference 07fa1754)"
+    },
+    {
+      "tool": "git",
+      "platform": "linux",
+      "language": "en",
+      "tried": [
+        "SEMIO_TOOL_GIT",
+        "PATH git"
+      ],
+      "hint": "apt-get install git",
+      "output": "Internal error: Tool git not found (tried SEMIO_TOOL_GIT, PATH git). Provision it with: apt-get install git. (reference b8a1f8ac)"
+    },
+    {
+      "tool": "cxx",
+      "platform": "linux",
+      "language": "de",
+      "tried": [
+        "SEMIO_TOOL_CXX",
+        "PATH c++"
+      ],
+      "hint": "repo setup native",
+      "output": "Interner Fehler: Werkzeug cxx nicht gefunden (versucht: SEMIO_TOOL_CXX, PATH c++). Bereitstellen mit: repo setup native. (Referenz fb072886)"
+    }
+  ],
+  "routes": [
+    {
+      "tool": "docker",
+      "operand": "docker",
+      "platform": "darwin",
+      "eligible": true
+    },
+    {
+      "tool": "docker",
+      "operand": "docker-compose",
+      "platform": "linux",
+      "eligible": false
+    },
+    {
+      "tool": "docker",
+      "operand": "/usr/bin/docker",
+      "platform": "linux",
+      "eligible": false
+    },
+    {
+      "tool": "docker",
+      "operand": "docker",
+      "platform": "freebsd",
+      "eligible": false
+    },
+    {
+      "tool": "bun",
+      "operand": "bun",
+      "platform": "linux",
+      "eligible": false
+    },
+    {
+      "tool": "python",
+      "operand": "python",
+      "platform": "win32",
+      "eligible": false
+    },
+    {
+      "tool": "nx",
+      "operand": "nx",
+      "platform": "linux",
+      "eligible": false
+    },
+    {
+      "tool": "cc",
+      "operand": "cc",
+      "platform": "linux",
+      "eligible": false
+    }
+  ]
+}

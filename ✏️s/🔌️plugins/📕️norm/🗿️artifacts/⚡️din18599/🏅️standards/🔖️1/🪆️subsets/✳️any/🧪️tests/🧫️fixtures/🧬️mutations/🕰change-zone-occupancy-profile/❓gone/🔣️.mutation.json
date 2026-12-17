@@ -1,0 +1,5 @@
+{
+  "mutation": "changeZoneOccupancyProfile",
+  "zoneId": "ghost",
+  "newOccupancyProfile": "lectureHallAuditorium2018"
+}

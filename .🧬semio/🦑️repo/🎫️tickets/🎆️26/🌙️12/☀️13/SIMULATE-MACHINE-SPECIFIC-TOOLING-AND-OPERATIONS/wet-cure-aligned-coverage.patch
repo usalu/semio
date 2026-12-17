@@ -1,0 +1,23 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
+@@ -127,8 +127,9 @@
+     Ok(PieceRecord { handle, volume, bounds: BoundingBox { min: bounds.min, max: bounds.max }, curing: None })
+ }
+ 
+-fn run_step(kernel: &mut Brep, input: &PieceRecord, measure: &ProcessMeasure) -> Result<StepResult, BrepError> {
++fn run_step(kernel: &mut Brep, input: &PieceRecord, stock_pose: &Pose, measure: &ProcessMeasure) -> Result<StepResult, BrepError> {
+     if let ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, pose } = measure {
++        if !stock_pose.angle.is_finite() || stock_pose.angle != 0.0 || !pose.angle.is_finite() || pose.angle != 0.0 { return Err(BrepError::Operation("wet-cure coverage requires aligned stock and blanket".into())); }
+         if !blanket_width.is_finite() || *blanket_width <= 0.0 || !blanket_depth.is_finite() || *blanket_depth <= 0.0 { return Err(BrepError::Operation("invalid wet-cure blanket dimensions".into())); }
+         for x in [input.bounds.min[0], input.bounds.max[0]] {
+             for y in [input.bounds.min[1], input.bounds.max[1]] {
+@@ -325,7 +326,7 @@
+             let result = match session.tables.get(step_signature) {
+                 Some(result) => result,
+                 None => {
+-                    let result = Arc::new(run_step(session.kernel_mut(), &input_record, &step.measure).unwrap_or_else(|error| StepResult { outputs: Vec::new(), component: None, failure: Some(error) }));
++                    let result = Arc::new(run_step(session.kernel_mut(), &input_record, &scene.stock.pose, &step.measure).unwrap_or_else(|error| StepResult { outputs: Vec::new(), component: None, failure: Some(error) }));
+                     session.tables.insert(step_signature, Arc::clone(&result));
+                     result
+                 }

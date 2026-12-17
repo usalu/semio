@@ -1,0 +1,11 @@
+# Two-Frame APNG Fixture
+
+`apng-two-frame.fixture.json` declares two 2×2 opaque frames, red then blue, with 1/10-second delay each and infinite loop. `apng-two-frame.ts` makes both source PNGs with Sharp, assembles one bounded APNG with CRC-checked IHDR/acTL/fcTL/IDAT/fcTL/fdAT/IEND and independently decodes a reconstructed second-frame PNG with pngjs. Run 20261213T183323302Z-17727-85cxkj passed these structure, CRC, frame data and delay-field checks.
+
+The installed Sharp/libvips returned only the red default 2×2 frame even with `animated:true`; it did not report animation metadata. System Python lacks Pillow, and registered ffmpeg was not installed. macOS ImageIO independently decoded both APNG frames as exact red and blue RGBA: `apng-imageio-oracle.py` passed run 20261213T183416193Z-18289-y6tyu3. This validates frame count and pixels using ImageIO, while the delay fields are verified by the fixture parser rather than ImageIO. It does not imply cross-platform ImageIO availability.
+
+`apng-import-refusal-browser.ts` is a proposed refusal regression: the public picker must report an animation-specific refusal and preserve exact existing layers, full PNG and Undo/Redo history. It deliberately fails if Raster silently accepts the APNG. Its syntax and workflow anchor passed run 20261213T183444077Z-18615-0ev1sb; no browser ran. This encodes a proposed safe refusal policy, not an already-established product requirement. If the intended product semantics instead import frames as separate layers, replace the refusal assertion with explicit layer-order, frame-pixel and delay semantics before calling it green. The imported default frame alone is not proof of animation preservation.
+
+## Headed normal React observation
+
+Run `20261213T183721551Z-20410-3o1xwo` entered the real ordinary PNG chooser signature with a valid two-frame asset named `two-frame.png`. The app created a single 2 × 2 static image layer without a notice. The exported PNG contained exactly four red pixels at the center and no blue pixels. The two-frame source was independently decoded as red and blue in ImageIO. This reproduces the silent default-frame behavior in the shipped React editor. The test stopped at that observed behavior. Animation-preserving import and the separate staged no-loss mitigation remain unverified.

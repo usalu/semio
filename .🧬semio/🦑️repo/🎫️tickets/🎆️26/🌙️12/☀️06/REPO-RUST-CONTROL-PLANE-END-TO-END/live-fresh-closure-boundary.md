@@ -1,0 +1,11 @@
+# Live fresh two-task closure boundary
+
+The authored `@semio-tech/ui-styling-py:generate:release` target is a no-op aggregate. Its only declared prerequisite is `@semio-tech/ui-styling-tokens:generate:release`. In the generation-19 retained graph, the token generator has no task prerequisite. Both the TypeScript Semio dry planner and the existing held native dry-run worker produced precisely those two configured tasks and that one edge in runs `20261216T044937455Z-57756-ferwzu` and `20261216T045408435Z-65115-ph0oa0`. The latter verified both public head pointer digests stayed unchanged.
+
+The fixture binds the current registry and taxonomy bytes, both working-tree project declarations, both source scripts, the native leaf's Cargo manifest, and both retained project frame ranges to their observed SHA-256 digests. The proof checks each frame against its manifest fragment and compares whole dry-run documents. It reads no unselected project frame, does not call the public fresh graph operation, and does not execute either task.
+
+The original private fresh closure first stopped at the Python owner's existing `📜️script.ts`. After authenticating its manifest, the declaration-only loader checked the owner sidecars and declined before it could traverse the aggregate's literal prerequisite. The selected no-op does not use this script, but the closure loader cannot yet rule out generated or inferred target changes from a script-bearing owner. Once that first gate is addressed, the leaf has its own script and Cargo manifest, declares a Source command and generated outputs, and is the owner and native consumer of the `styling-tokens` taxonomy contract. Admitting the leaf requires the generator and command-source facts rather than translating the authored `dependsOn` text alone.
+
+The public fresh direct planner still requires `--exclude-dependencies`. These retained plans characterize the exact two-task target and the source boundary. There is no proof yet that a fresh native producer can independently derive the leaf's generated source facts.
+
+The [managed owner follow-up](managed-fresh-closure-owner.md) authenticates the Python script beside the declaration and advances the private boundary to the unresolved Source generator facts.

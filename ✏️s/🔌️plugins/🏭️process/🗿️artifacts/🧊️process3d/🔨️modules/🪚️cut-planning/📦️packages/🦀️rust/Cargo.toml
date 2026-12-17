@@ -1,0 +1,17 @@
+[package]
+workspace = "../../../.."
+name = "semio-s-artifact-process-process3d-cut-planning"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Process3D physical cutting machine planning"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+name = "process3d_cut_plans"
+path = "../../🦀️.rs"

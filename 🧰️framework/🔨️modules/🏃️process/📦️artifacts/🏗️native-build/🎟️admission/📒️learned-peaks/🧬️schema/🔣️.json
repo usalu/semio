@@ -14,7 +14,9 @@
         "unitHistoryReadMaximumBytes": 16777216,
         "unitHistoryReadMaximumLineBytes": 4096,
         "unitHistoryGrowthFactor": 1.1,
-        "forecastSizeToleranceBasisPoints": 2500
+        "forecastSizeToleranceBasisPoints": 2500,
+    "pressureChargedFactor": 2,
+    "pressureChargedMinimumBytes": 268435456
       }
     },
     "ObservationV1": {
@@ -41,11 +43,20 @@
           "maxLength": 512
         },
         "peakRssBytes": {
-          "description": "The larger of the unit's peak resident bytes and its largest charged sample (phys_footprint on macOS): what the OS charges the compiler with, also when its pages are compressed or swapped.",
-          "type": "integer",
-          "minimum": 0
-        },
-        "outputBytes": {
+     "description": "The unit's peak resident bytes alone: what the compiler really held in memory. It is never raised by the charged measure, which a swapping or compressing host inflates (a 40-line crate was once charged 3 to 4 GB for 220 MB resident); the forecast is drawn from this measure.",
+     "type": "integer",
+     "minimum": 0
+    },
+    "peakChargedBytes": {
+     "description": "The unit's largest charged sample (phys_footprint on macOS), 0 when no sample arrived: what the OS charges the compiler with, also when its pages are compressed or swapped. The ceiling watchdog kills on it; the forecast never reads it.",
+     "type": "integer",
+     "minimum": 0
+    },
+    "pressured": {
+     "description": "True when the unit ran under memory pressure: the host swapped out faster than the swap threshold while it ran, or its charged peak exceeds pressureChargedFactor times its resident peak by at least pressureChargedMinimumBytes (compression or swap growth). Such a row is untrusted: the forecast ignores it, so it can never raise a prediction above the trusted history. A row without this field is of an older shape and is dropped when the ledger is read.",
+     "type": "boolean"
+    },
+    "outputBytes": {
           "type": "integer",
           "minimum": 0
         },

@@ -10,9 +10,9 @@ use crate::editor::grid2d::modes::edit::tools::fill as fill_tool;
 use crate::editor::grid2d::modes::edit::windows::{grid, preview};
 use crate::editor::grid2d::window::{self, Grid2dWindowConfig};
 use crate::mutations::{
-    change_cell_size, change_periodicity, change_rule, change_seed, change_solver, change_tile_label, change_tile_media, change_tile_weight, create_rule, create_tile, delete_rule, delete_tile, mask_cell, pin_cell, resize_grid, unmask_cell, unpin_cell,
+    change_cell_size, change_periodicity, change_rule, change_seed, change_tile_label, change_tile_media, change_tile_weight, create_rule, create_tile, delete_rule, delete_tile, mask_cell, pin_cell, resize_grid, unmask_cell, unpin_cell,
 };
-use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcColor, WfcHeuristic2d, WfcPathSegment, WfcPoint2, WfcRestart2d, WfcRestartKind2d, WfcSolver2d, WfcTile2d, WfcTileMedia2d, WfcVectorPath};
+use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcColor, WfcPathSegment, WfcPoint2, WfcTile2d, WfcTileMedia2d, WfcVectorPath};
 use crate::{Grid2dMutation, Grid2dSnapshot, WFC_GRID2D_DIALECT, WFC_GRID2D_DOCUMENT_SCHEMA};
 use semio_framework::{ToolExecutionContract, ToolFactoryKey, ToolJobFactoryError};
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedCommandInputs, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload};
@@ -86,8 +86,6 @@ pub enum Grid2dEditorCommand {
     ChangeTileLabel { id: String, label: Option<String> },
     #[dsl(key = "change-rule")]
     ChangeRule { id: String, direction: String, allowed: bool },
-    #[dsl(key = "change-solver")]
-    ChangeSolver { heuristic: String, max_backtracks: Option<u64>, restart: String, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u32 },
     #[dsl(key = "create-rule")]
     CreateRule { id: String, tile_a_id: String, tile_b_id: String, direction: String, allowed: bool },
     #[dsl(key = "delete-rule")]
@@ -170,7 +168,6 @@ pub const GRID2D_TOOL_IDS: &[&str] = &[
     "change-tile-media",
     "change-tile-label",
     "change-rule",
-    "change-solver",
     "create-rule",
     "delete-rule",
     "pin-cell",
@@ -208,7 +205,6 @@ pub fn grid2d_command_id(command: &Grid2dEditorCommand) -> &'static str {
         Grid2dEditorCommand::ChangeTileMedia { .. } => "change-tile-media",
         Grid2dEditorCommand::ChangeTileLabel { .. } => "change-tile-label",
         Grid2dEditorCommand::ChangeRule { .. } => "change-rule",
-        Grid2dEditorCommand::ChangeSolver { .. } => "change-solver",
         Grid2dEditorCommand::CreateRule { .. } => "create-rule",
         Grid2dEditorCommand::DeleteRule { .. } => "delete-rule",
         Grid2dEditorCommand::PinCell { .. } => "pin-cell",
@@ -269,7 +265,6 @@ const GRID2D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     artifact_route("change-tile-media"),
     artifact_route("change-tile-label"),
     artifact_route("change-rule"),
-    artifact_route("change-solver"),
     artifact_route("create-rule"),
     artifact_route("delete-rule"),
     artifact_route("pin-cell"),
@@ -427,30 +422,6 @@ fn arg_u64(args: Option<&semio_framework_value::DslValue>, key: &str, fallback: 
     }
 }
 
-fn arg_optional_f64(args: Option<&semio_framework_value::DslValue>, key: &str) -> Option<f64> {
-    match arg(args, key)? {
-        semio_framework_value::DslValue::String(text) if text.trim().is_empty() => None,
-        _ => Some(arg_f64(args, key, f64::NAN)).filter(|value| value.is_finite()),
-    }
-}
-
-fn arg_optional_u64(args: Option<&semio_framework_value::DslValue>, key: &str) -> Option<u64> {
-    arg_optional_f64(args, key).filter(|value| *value >= 0.0).map(|value| value as u64)
-}
-
-/// 🎛️ The solver settings one `change-solver` form states: tokens are parsed, parameters the chosen restart kind does not take are dropped, and a missing base or factor falls back to `1` and `2.0`. Admissibility (`maxAttempts >= 1`, …) stays the mutation's own refusal.
-pub fn solver_from_command(heuristic: &str, max_backtracks: Option<u64>, restart: &str, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u32) -> Result<WfcSolver2d, Fault> {
-    let heuristic = WfcHeuristic2d::parse(heuristic).ok_or_else(|| Fault::from(format!("wfc-grid2d-invalid-solver-heuristic:{heuristic}")))?;
-    let kind = WfcRestartKind2d::parse(restart).ok_or_else(|| Fault::from(format!("wfc-grid2d-invalid-solver-restart:{restart}")))?;
-    let base = restart_base.unwrap_or(1);
-    let restart = match kind {
-        WfcRestartKind2d::Never => WfcRestart2d { kind, base: None, factor: None },
-        WfcRestartKind2d::Fixed | WfcRestartKind2d::Luby => WfcRestart2d { kind, base: Some(base), factor: None },
-        WfcRestartKind2d::Geometric => WfcRestart2d { kind, base: Some(base), factor: Some(restart_factor.unwrap_or(2.0)) },
-    };
-    Ok(WfcSolver2d { heuristic, max_backtracks, restart, max_attempts })
-}
-
 fn arg_bool(args: Option<&semio_framework_value::DslValue>, key: &str, fallback: bool) -> bool {
     match arg(args, key) {
         Some(semio_framework_value::DslValue::Bool(value)) => *value,
@@ -495,9 +466,6 @@ pub fn example_load_mutations(current: &Grid2dSnapshot, target: &Grid2dSnapshot)
     }
     if current.seed != target.seed {
         steps.push(change_seed(target.seed));
-    }
-    if current.solver != target.solver {
-        steps.push(change_solver(target.solver));
     }
     if (current.cell_width, current.cell_height) != (target.cell_width, target.cell_height) {
         steps.push(change_cell_size(target.cell_width, target.cell_height));
@@ -614,7 +582,6 @@ impl Grid2dEditor {
                 let direction = crate::standards::v1::subsets::any::io::text::snapshot::direction_from_token(direction).map_err(|error| Fault::from(format!("wfc-grid2d-invalid-direction:{error}")))?;
                 change_rule(id.clone(), direction, *allowed)
             }
-            Grid2dEditorCommand::ChangeSolver { heuristic, max_backtracks, restart, restart_base, restart_factor, max_attempts } => change_solver(solver_from_command(heuristic, *max_backtracks, restart, *restart_base, *restart_factor, *max_attempts)?),
             Grid2dEditorCommand::CreateRule { id, tile_a_id, tile_b_id, direction, allowed } => {
                 let direction = crate::standards::v1::subsets::any::io::text::snapshot::direction_from_token(direction).map_err(|error| Fault::from(format!("wfc-grid2d-invalid-direction:{error}")))?;
                 create_rule(WfcAdjacencyRule2d { id: id.clone(), tile_a_id: tile_a_id.clone(), tile_b_id: tile_b_id.clone(), direction, allowed: *allowed })
@@ -796,7 +763,6 @@ impl ArtifactEditor for Grid2dEditor {
             "change-tile-media",
             "change-tile-label",
             "change-rule",
-            "change-solver",
             "create-rule",
             "delete-rule",
             "pin-cell",
@@ -863,14 +829,6 @@ impl ArtifactEditor for Grid2dEditor {
             "change-tile-media" => Grid2dEditorCommand::ChangeTileMedia { id: arg_string(args, "id"), kind: arg_string_any(args, &["kind"]), color: arg_color(args, "color") },
             "change-tile-label" => Grid2dEditorCommand::ChangeTileLabel { id: arg_string(args, "id"), label: Some(arg_string(args, "label")).filter(|label| !label.is_empty()) },
             "change-rule" => Grid2dEditorCommand::ChangeRule { id: arg_string(args, "id"), direction: arg_string(args, "direction"), allowed: arg_bool(args, "allowed", true) },
-            "change-solver" => Grid2dEditorCommand::ChangeSolver {
-                heuristic: arg_string_any(args, &["heuristic"]),
-                max_backtracks: arg_optional_u64(args, "maxBacktracks"),
-                restart: arg_string_any(args, &["restart"]),
-                restart_base: arg_optional_u64(args, "restartBase"),
-                restart_factor: arg_optional_f64(args, "restartFactor"),
-                max_attempts: arg_u32(args, "maxAttempts", 1),
-            },
             "create-rule" => Grid2dEditorCommand::CreateRule {
                 id: arg_string(args, "id"),
                 tile_a_id: arg_string(args, "tileAId"),
@@ -994,7 +952,6 @@ pub fn create_grid2d_editor() -> semio_plugin::AppDefinition {
         .action_describe("change-tile-media", semio_ui_locale::LocalizedLabel::native("Redraws one tile as a solid colour, either a filled vector square or a one-pixel bitmap; its id, weight, rules and pins stay unchanged.", "Zeichnet eine Kachel als einfarbige Fläche neu, entweder als gefülltes Vektorquadrat oder als Ein-Pixel-Bitmap; Id, Gewicht, Regeln und Anheftungen bleiben unverändert."))
         .action_describe("change-tile-label", semio_ui_locale::LocalizedLabel::native("Renames the display label of one tile; leave the label empty to clear it. Its id, weight, rules and pins stay unchanged.", "Benennt die Bezeichnung einer Kachel um; eine leere Bezeichnung entfernt sie. Id, Gewicht, Regeln und Anheftungen bleiben unverändert."))
         .action_describe("change-rule", semio_ui_locale::LocalizedLabel::native("Edits one existing adjacency rule: moves it to another direction and/or allows or forbids the pair; the rule id and tile pair stay.", "Bearbeitet eine bestehende Nachbarschaftsregel: legt sie auf eine andere Richtung und/oder erlaubt bzw. verbietet das Paar; Regel-Id und Kachelpaar bleiben."))
-        .action_describe("change-solver", semio_ui_locale::LocalizedLabel::native("Sets how the solve searches: which cell it collapses next, how many backtracks it may spend (empty = unlimited), the restart schedule with its base and factor, and how many attempts it may make; the same settings, seed, tiles and rules always produce the same tiling.", "Legt fest, wie der Löser sucht: welche Zelle er als Nächstes festlegt, wie viele Rückschritte er aufwenden darf (leer = unbegrenzt), den Neustart-Plan mit Basis und Faktor und wie viele Versuche er machen darf; dieselben Einstellungen, derselbe Startwert und dieselben Kacheln und Regeln ergeben immer dieselbe Kachelung."))
         .action_describe("create-rule", semio_ui_locale::LocalizedLabel::native("Allows or forbids tile B next to tile A in one direction; pairs without a rule are forbidden, so the rules are the complete whitelist.", "Erlaubt oder verbietet Kachel B in einer Richtung neben Kachel A; Paare ohne Regel sind verboten, die Regeln bilden also die vollständige Positivliste."))
         .action_describe("delete-rule", semio_ui_locale::LocalizedLabel::native("Removes one adjacency rule by id; the tile pair falls back to forbidden in that direction.", "Entfernt eine Nachbarschaftsregel anhand ihrer Id; das Kachelpaar gilt in dieser Richtung wieder als verboten."))
         .action_describe("pin-cell", semio_ui_locale::LocalizedLabel::native("Fixes the cell at column x, row y to the given tile before solving; the solve must keep it.", "Legt die Zelle in Spalte x, Zeile y vor dem Lösen auf die angegebene Kachel fest; der Löser muss sie beibehalten."))

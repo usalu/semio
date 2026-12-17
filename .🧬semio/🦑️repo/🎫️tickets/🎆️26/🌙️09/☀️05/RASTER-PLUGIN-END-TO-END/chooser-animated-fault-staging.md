@@ -1,0 +1,9 @@
+# Chooser Animated PNG Refusal Staging
+
+Real V4 chooser run 20261213T225224490Z-46657-bvh5o2 reached PNG import and failed with undeclared interactive-job.worker-continuation Domain. RasterImportJob admits CodecFailure as a Domain primary, while the mounted full operation publishes an authored Fault primary. Adding a notice string alone does not establish that authority.
+
+The ticket-only chooser-animated-fault-candidate.ts composes after repairClipboardConstruction of the V4 map. It keeps generic decoding and generic Domain handling unchanged, retains the typed sticky Animated decoder state only in file work, and constructs the existing ClipboardFaultStage under original construction admission. It moves the paid Fault through the existing authored failure route. Cancellation and yield defer progress; close resumes an interrupted construction before retiring admission, stage, remaining fault and import state. Shared PNG decode names are made ingress-neutral. No source was applied.
+
+Source composition and guard passed 20261213T230327306Z-53750-j3tgpk. Candidate SHA-256: parent reserved-import 46f1e0b85d7c707f97e43a2ea28219ebbc6bc796d0ceb8a233914055fe575670; file chooser 97a0dd307a436648a2c35ee82e52dd6f470210a3b463f15d9b0b0ca8d6c66fc2; base64 ingress 70957c9f69aab2b8018e59048d44a4f3bdfd4018155fe67d7ed6a2b0d7aa3abe; Clipboard Paste 66afc6cc10eb8fc1f616036463d1bc4bf7a581cade5e718fbf34b00617d2bf9c. The generator asserts chooser live preimage 249f50cc951c6b04150adb50971fe3826940f3b07049c28a0aa51e6838559d8b and anchor uniqueness; the caller must verify the repaired V4 map against its receipts.
+
+This is an experimental source candidate, not a native or behavioral pass. The real exact native editor check, tight-grant interrupted-construction and cancellation tests, and mounted EN/DE APNG chooser and Clipboard tests are still required. In particular close and Source ownership need execution evidence; source inspection alone cannot prove settlement.

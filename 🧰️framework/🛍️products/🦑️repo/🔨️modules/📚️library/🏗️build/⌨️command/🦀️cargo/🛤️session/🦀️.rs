@@ -7,7 +7,7 @@ use semio_framework_repo_cargo_base::{message, process_alive};
 use semio_framework_repo_cargo_broker as broker;
 use semio_framework_repo_cargo_capture as capture;
 use semio_framework_repo_cargo_lanes as lanes;
-use semio_framework_repo_cargo_jobserver::Jobserver;
+use semio_framework_repo_cargo_jobserver::{local_cargo_limit, Jobserver};
 use semio_framework_repo_cargo_ledger::Ledger;
 use semio_framework_repo_cargo_receipts as receipts;
 use std::collections::BTreeMap;
@@ -38,8 +38,6 @@ fn cargo_home_lies_in_the_rust_backing() {
 
 #[path = "🪝️hooks/🦀️.rs"]
 pub(super) mod hooks;
-#[path = "🔌️store/🦀️.rs"]
-pub(super) mod store;
 #[path = "🔗️unit-cache/🦀️.rs"]
 mod unit_cache;
 const SOCKET_BYTES: usize = 100;
@@ -344,20 +342,19 @@ pub(super) fn place(store: &Path, root: &Path, cargo: &[String], fresh: bool, co
     let cache = store.join("u");
     let crates = semio_framework_repo_cargo_base::focus(cargo);
     let share = lanes::incremental_environment(cargo.first().map(String::as_str)).1 == "0";
-    let request = lanes::Acquire { share, workspace: Some(root), crates: &crates, quota_bytes: lanes::pool_quota_bytes(lanes::capacity_of(&cache), None), capacity_bytes: lanes::capacity_of(&cache), ledger: Some(store.join("timing").join("cargo-phases.jsonl")), owner: lanes::owner_from_environment(), flavour: lanes::flavour_of_mode(configuration), fresh, host: host_disk() };
+    let last_floor = std::cell::Cell::new(None);
+    let observe_host = || lanes::host_disk_for_placement(&last_floor, host_disk(), || {
+        lanes::volume_bytes(store).map(|(_, free)| free)
+    });
+    let request = lanes::Acquire { share, workspace: Some(root), crates: &crates, quota_bytes: lanes::pool_quota_bytes(lanes::capacity_of(&cache), None), capacity_bytes: lanes::capacity_of(&cache), ledger: Some(store.join("timing").join("cargo-phases.jsonl")), owner: lanes::owner_from_environment(), flavour: lanes::flavour_of_mode(configuration), fresh, host: &observe_host };
     let mut report = |fact: lanes::Report<'_>| match fact {
         lanes::Report::Chose { lane, choice, live, maximum } => eprintln!("{}", message("lane", &[("lane", lane.to_owned()), ("choice", choice.to_owned()), ("live", live.to_string()), ("maximum", maximum.to_string())])),
         lanes::Report::Waiting { holders } => eprintln!("{}", message("laneWaiting", &[("holders", holders.to_owned())])),
         lanes::Report::Pool { text } => eprintln!("{text}"),
     };
-    let platform = if cfg!(windows) { "win32" } else if cfg!(target_os = "macos") { "darwin" } else { "linux" };
-    let mut prepare = |id: &str| {
-        let outcome = semio_framework_repo_cargo_image_shards::lane_growth::ensure_lane_image(&cache, id, platform, 15_000, &mut semio_framework_repo_cargo_image_shards::lane_growth::Host { cancelled });
-        if let Some(text) = semio_framework_repo_cargo_image_shards::lane_growth::report_text(id, &outcome) { eprintln!("{text}"); }
-    };
     let (mut waited, mut reported): (Option<Instant>, Option<Instant>) = (None, None);
     loop {
-        match lanes::acquire_pooled_lane_prepared(&cache, &request, &mut prepare, cancelled, &mut report) {
+        match lanes::acquire_pooled_lane(&cache, &request, cancelled, &mut report) {
             Ok(Some(lane)) => return Some(LaneHold { lane, root: cache, fresh }),
             Ok(None) => return None,
             Err(error) if error.kind() == std::io::ErrorKind::StorageFull => {
@@ -374,12 +371,7 @@ pub(super) fn place(store: &Path, root: &Path, cargo: &[String], fresh: bool, co
 
 impl Launch {
     /// 🆕 Starts the ledger of a launch and sweeps the session directories of ended builds.
-    pub(super) fn begin(root: &Path, cargo: &[String], compile: bool) -> Result<Self, String> { Self::begin_at(root, cargo, compile, &store::System, cfg!(target_os = "macos")) }
-
-    /// 🔒️ {@link Launch::begin} against explicit host effects: the store gate runs first, so no ledger, profile record or lane is written below the bare mount point of a detached or missing image, whichever command (`cargo`, `test-rust`) starts the launch.
-    /// @see ./🔌️store/🦀️.rs
-    pub(super) fn begin_at(root: &Path, cargo: &[String], compile: bool, host: &dyn store::Host, images: bool) -> Result<Self, String> {
-        store::require_at(&root.join(STORE).parent().map(Path::to_path_buf).unwrap_or_default(), host, images)?;
+    pub(super) fn begin(root: &Path, cargo: &[String], compile: bool) -> Result<Self, String> {
         let store = store_of(root);
         let mut ledger = Ledger::begin(cargo);
         ledger.mark("store", "begin");
@@ -555,14 +547,15 @@ impl Session for Launch {
             let (reader, writer) = std::io::pipe()?;
             capture.template = Some(Template::of(child));
             child.stdout(Stdio::from(writer));
-            *capture.observer.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = capture::Observer::new();
+            capture.observer = Arc::new(Mutex::new(capture::Observer::new()));
             let (observer, injected) = (capture.observer.clone(), capture.injected);
             capture.readers.push(std::thread::spawn(move || relay(reader, observer, injected)));
         }
         if !self.compile { self.ledger.mark("child", "begin"); return Ok(()); }
         self.ledger.mark("scheduler", "begin");
         let directory = self.directory()?;
-        let tokens = jobs.max(1) as usize;
+        let configured = child_environment(child, "CARGO_BUILD_JOBS").as_deref().and_then(local_cargo_limit);
+        let tokens = configured.map_or(jobs.max(1), |limit| jobs.max(1).min(limit)) as usize;
         match &self.jobserver {
             Some(pool) => { let _ = pool.resize(tokens); }
             None => match Jobserver::create(tokens, &directory) {
@@ -570,8 +563,11 @@ impl Session for Launch {
                 Err(error) => eprintln!("{}", message("poolUnavailable", &[("reason", error.to_string())])),
             },
         }
-        if let Some(pool) = &self.jobserver { for (name, value) in pool.environment() { child.env(name, value); } }
-        if self.grower.is_none() && self.preferred > tokens as u64 {
+        if let Some(pool) = &self.jobserver {
+            if configured.is_some() { child.env_remove("CARGO_BUILD_JOBS"); }
+            for (name, value) in pool.environment() { child.env(name, value); }
+        }
+        if self.grower.is_none() && configured.is_none() && self.preferred > tokens as u64 {
             if let Some(pool) = self.jobserver.clone() { self.grower = grow_tokens(pool, tokens as u64, self.preferred); }
         }
         if self.broker.is_none() && memory_megabytes > 0 {
@@ -600,59 +596,16 @@ impl Session for Launch {
     fn into_any(self: Box<Self>) -> Box<dyn std::any::Any> { self }
 }
 
-#[cfg(test)]
-#[test]
-fn a_launch_refuses_an_unmounted_store_before_anything_is_written_below_it() {
-    use store::Host;
-    use std::cell::Cell;
-    struct Fake { mounted: Cell<bool>, works: bool }
-    impl Host for Fake {
-        fn mounted(&self, _: &Path, _: &Path) -> bool { self.mounted.get() }
-        fn attach(&self, _: &Path, _: &Path) -> Result<(), String> { self.mounted.set(self.works); Ok(()) }
-    }
-    let cases: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/unmounted-launch.json")).unwrap();
-    for (index, row) in cases.as_array().unwrap().iter().enumerate() {
-        let root = std::env::temp_dir().join(format!("semio-launch-gate-{}-{index}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let partition = root.join(".cache").join("b").join("r");
-        std::fs::create_dir_all(&partition).unwrap();
-        if row["image"].as_bool().unwrap() { std::fs::write(partition.join("fixed.dmg"), "image").unwrap(); }
-        match row["mount"].as_str().unwrap() {
-            "stray" => { std::fs::create_dir_all(partition.join("m").join("timing")).unwrap(); std::fs::write(partition.join("m").join("profile-guard.json"), "{}").unwrap(); }
-            "empty" => std::fs::create_dir_all(partition.join("m")).unwrap(),
-            _ => {}
-        }
-        let before: Vec<String> = std::fs::read_dir(partition.join("m")).map(|rows| rows.flatten().map(|row| row.file_name().to_string_lossy().into_owned()).collect()).unwrap_or_default();
-        let host = Fake { mounted: Cell::new(row["mounted"].as_bool().unwrap()), works: row["attachWorks"].as_bool().unwrap() };
-        let outcome = Launch::begin_at(&root, &["test".to_owned()], false, &host, row["images"].as_bool().unwrap());
-        assert_eq!(outcome.is_err(), row["refused"].as_bool().unwrap(), "{}", row["name"]);
-        if row["refused"].as_bool().unwrap() {
-            let mut after: Vec<String> = std::fs::read_dir(partition.join("m")).map(|rows| rows.flatten().map(|row| row.file_name().to_string_lossy().into_owned()).collect()).unwrap_or_default();
-            let mut expected = before.clone();
-            after.sort();
-            expected.sort();
-            assert_eq!(after, expected, "{}: nothing is written below an unmounted store", row["name"]);
-        }
-        let _ = std::fs::remove_dir_all(&root);
-    }
-}
-
 #[cfg(all(test, unix))]
 #[test]
 fn a_launch_in_a_lane_whose_store_is_a_link_holds_and_reports_the_real_store() {
-    use store::Host;
-    struct Mounted;
-    impl Host for Mounted {
-        fn mounted(&self, _: &Path, _: &Path) -> bool { true }
-        fn attach(&self, _: &Path, _: &Path) -> Result<(), String> { Ok(()) }
-    }
     let base = std::env::temp_dir().join(format!("semio-held-store-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     let (machine, lane) = (base.join("machine").join("m"), base.join("lane"));
     std::fs::create_dir_all(&machine).unwrap();
     std::fs::create_dir_all(lane.join(".cache").join("b").join("r")).unwrap();
     std::os::unix::fs::symlink(&machine, lane.join(STORE)).unwrap();
-    let launch = Launch::begin_at(&lane, &["check".to_owned()], false, &Mounted, false).unwrap();
+    let launch = Launch::begin(&lane, &["check".to_owned()], false).unwrap();
     let real = std::fs::canonicalize(&machine).unwrap();
     assert_eq!(launch.store, real);
     assert_eq!(store_of(&lane), real);

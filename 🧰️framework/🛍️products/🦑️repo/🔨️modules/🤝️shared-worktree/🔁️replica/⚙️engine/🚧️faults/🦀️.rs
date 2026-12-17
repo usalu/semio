@@ -55,9 +55,10 @@ impl Faults {
 pub fn finding(fault: &Fault) -> Value {
     let say = |language: &str| {
         let after = (fault.last_ms.saturating_sub(fault.since_ms) / 1000).to_string();
-        MESSAGES[format!("fault.{}", fault.kind)][language].as_str().expect("fault message")
-            .replace("{origin}", &fault.origin).replace("{segment}", fault.segment.as_deref().unwrap_or("?")).replace("{byte}", &fault.byte.map_or_else(|| "?".into(), |byte| byte.to_string()))
-            .replace("{reason}", &fault.reason).replace("{event}", fault.event.as_deref().unwrap_or("?")).replace("{path}", fault.path.as_deref().unwrap_or("?")).replace("{after}", &after)
+        let byte = fault.byte.map_or_else(|| "?".into(), |byte| byte.to_string());
+        let values = [("origin", fault.origin.as_str()), ("segment", fault.segment.as_deref().unwrap_or("?")), ("byte", byte.as_str()), ("reason", fault.reason.as_str()), ("event", fault.event.as_deref().unwrap_or("?")), ("path", fault.path.as_deref().unwrap_or("?")), ("after", after.as_str())];
+        let key = format!("fault.{}", fault.kind);
+        semio_framework_runtime_language::render(MESSAGES[key.as_str()][language].as_str(), &key, &values)
     };
     let mut value = json!({"version": 1, "kind": fault.kind, "origin": fault.origin, "reason": fault.reason, "count": fault.count, "sinceMs": fault.since_ms, "lastMs": fault.last_ms, "sample": [], "en": say("en"), "de": say("de")});
     for (key, found) in [("path", fault.path.clone().map(Value::from)), ("segment", fault.segment.clone().map(Value::from)), ("byte", fault.byte.map(Value::from)), ("event", fault.event.clone().map(Value::from))] { if let Some(found) = found { value[key] = found; } }

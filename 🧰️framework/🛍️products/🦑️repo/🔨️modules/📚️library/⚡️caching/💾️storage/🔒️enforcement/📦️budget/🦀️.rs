@@ -49,32 +49,36 @@ fn overlap(a: &str, b: &str) -> bool {
 }
 
 impl RepositoryBudget {
-    /// 🔒️ The partitions the authored policy marks `essential`: every read needs their published image, and a partition without the mark keeps its authored capacity when its image is missing.
-    pub fn essential_images() -> impl Iterator<Item = &'static str> {
+    /// 🔒️ Lists the partitions whose published capacities are required to resolve the ledger.
+    pub fn essential_partitions() -> impl Iterator<Item = &'static str> {
         POLICY["partitions"].as_object().expect("authored cache partitions").iter().filter(|(_, row)| row["essential"] == true).map(|(id, _)| id)
     }
 
-    /// 📖️ Reads a bounded policy, preserving the physical capacity of existing oversized images.
-    pub fn read(source: &str, existing: bool, cancelled: &dyn Fn() -> bool) -> Result<Self, BudgetError> {
+    /// 📖️ Validates and projects a bounded directory partition policy.
+    pub fn read(source: &str, cancelled: &dyn Fn() -> bool) -> Result<Self, BudgetError> {
         if cancelled() { return Err(BudgetError::Cancelled); }
         let value = parse_bounded_buffer(source, JsonBufferBounds::for_bytes(262144), cancelled)
             .map_err(|_| if cancelled() { BudgetError::Cancelled } else { BudgetError::Invalid })?;
-        Self::project(&value, existing, cancelled)
+        Self::project(&value, cancelled)
     }
 
-    /// 🗺️ Enumerates the authored checkout-relative directories used to observe existing image receipts.
-    pub fn image_directories() -> impl Iterator<Item = (&'static str, &'static str)> {
+    /// 🗺️ Enumerates the checkout-relative directories of the authored partitions.
+    pub fn partition_directories() -> impl Iterator<Item = (&'static str, &'static str)> {
         POLICY["partitions"].as_object().expect("authored cache partitions").iter()
             .map(|(id, row)| (id, row["directory"].as_str().expect("authored partition directory")))
     }
 
-    /// 💽️ Resolves the authored ledger when every partition already has a published size.
-    pub fn for_existing_images(capacities: &BTreeMap<String, u64>, cancelled: &dyn Fn() -> bool) -> Result<Self, BudgetError> {
+    /// 💽️ Resolves the ledger from published partition capacities and authored optional bounds.
+    pub fn for_existing_partitions(capacities: &BTreeMap<String, u64>, cancelled: &dyn Fn() -> bool) -> Result<Self, BudgetError> {
+        Self::project_existing(&POLICY, capacities, cancelled)
+    }
+
+    fn project_existing(policy: &JsonValue, capacities: &BTreeMap<String, u64>, cancelled: &dyn Fn() -> bool) -> Result<Self, BudgetError> {
         use BudgetError::Invalid;
-        let policy = &*POLICY;
+        let maximum = Self::project(policy, cancelled)?.maximum_bytes;
         let declared = policy["partitions"].as_object().ok_or(Invalid)?;
-        if capacities.len() > declared.len() || Self::essential_images().any(|id| !capacities.contains_key(id)) || capacities.keys().any(|id| !declared.contains_key(id)) { return Err(Invalid); }
-        let maximum = field(policy, "maximumBytes");
+        if declared.iter().any(|(id, row)| row["essential"] == true && !capacities.contains_key(id)) ||
+            capacities.keys().any(|id| !declared.contains_key(id)) { return Err(Invalid); }
         let mut total = maximum;
         let mut ledger = policy.clone();
         for (id, original) in declared.iter() {
@@ -96,7 +100,7 @@ impl RepositoryBudget {
             let mut candidate = policy.clone();
             candidate.as_object_mut().ok_or(Invalid)?.insert("maximumBytes", (maximum - before + bytes).into());
             candidate.get_mut("partitions").and_then(JsonValue::as_object_mut).ok_or(Invalid)?.insert(id, row.clone());
-            match Self::project(&candidate, true, cancelled) {
+            match Self::project(&candidate, cancelled) {
                 Ok(_) => {
                     ledger.get_mut("partitions").and_then(JsonValue::as_object_mut).ok_or(Invalid)?.insert(id, row);
                     total = total - before + bytes;
@@ -106,34 +110,23 @@ impl RepositoryBudget {
             }
         }
         ledger.as_object_mut().ok_or(Invalid)?.insert("maximumBytes", total.into());
-        let resolved = Self::project(if total == maximum { policy } else { &ledger }, true, cancelled)?;
+        let resolved = Self::project(&ledger, cancelled)?;
         static STRICT: LazyLock<JsonValue> = LazyLock::new(|| document(include_str!("../../../🔣️policy.json")));
         let strict = &STRICT["storage"]["strictStorage"];
         let rust = resolved.partitions.get("rust").ok_or(Invalid)?;
         let strict_capacity = field(strict, "capacityBytes");
         let strict_filesystem = field(strict, "filesystemBytes");
-        if rust.capacity_bytes != capacities["rust"] || Some(rust.directory.as_str()) != strict["directory"].as_str() ||
+        if Some(&rust.capacity_bytes) != capacities.get("rust") || Some(rust.directory.as_str()) != strict["directory"].as_str() ||
             strict_filesystem % 1_048_576 != 0 || strict_filesystem.checked_add(1_048_576).is_none_or(|v| v > strict_capacity) ||
             field(strict, "maximumArtifactBytes") > strict_filesystem || field(strict, "maximumWorkspaceBytes") > strict_filesystem ||
             strict_capacity.checked_sub(strict_filesystem) != rust.capacity_bytes.checked_sub(rust.filesystem_bytes) { return Err(Invalid); }
         Ok(resolved)
     }
 
-    fn project(value: &JsonValue, existing: bool, cancelled: &dyn Fn() -> bool) -> Result<Self, BudgetError> {
+    fn project(value: &JsonValue, cancelled: &dyn Fn() -> bool) -> Result<Self, BudgetError> {
         use BudgetError::Invalid;
-        let mut adjusted;
-        let input = if existing {
-            adjusted = value.clone();
-            let cap = field(&SCHEMA["$defs"]["imageCap"]["const"], "maximumImageBytes");
-            let partitions = adjusted.get_mut("partitions").and_then(JsonValue::as_object_mut).ok_or(Invalid)?;
-            for (_, row) in partitions.iter_mut() {
-                if row["imageShards"]["enabled"].as_bool() != Some(true) && row["capacityBytes"].as_u64().is_some_and(|bytes| bytes > cap) {
-                    row.as_object_mut().ok_or(Invalid)?.insert("capacityBytes", cap.into());
-                }
-            }
-            &adjusted
-        } else { value };
-        VALIDATOR.validate_value_observing(input, &Default::default(), cancelled)
+        if cancelled() { return Err(BudgetError::Cancelled); }
+        VALIDATOR.validate_value_observing(value, &Default::default(), cancelled)
             .map_err(|err| if matches!(err, SchemaError::Cancelled) { BudgetError::Cancelled } else { Invalid })?;
         let maximum_bytes = value["maximumBytes"].as_u64().ok_or(Invalid)?;
         let maximum_control_bytes = value["maximumControlBytes"].as_u64().ok_or(Invalid)?;

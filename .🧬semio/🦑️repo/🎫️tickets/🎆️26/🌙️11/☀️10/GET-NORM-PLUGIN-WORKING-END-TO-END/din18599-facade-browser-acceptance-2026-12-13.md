@@ -1,0 +1,5 @@
+# DIN façade-daylight browser acceptance
+
+The focused acceptance file uses the authored cooled-office example, selects zone-living through the outliner, fills and saves the façade draft in English and German, checks applied action and committed revision, and waits for canonical localized draft contents. It follows DE-34-FACADE-DAYLIGHT in the building-systems catalogue to inspection, checks the computed 13.125 m² and measurement reference, then clears the evidence and checks a new revision, empty draft and disappearance of the result. The static source test checks actual labels, non-residential example identity and trace mapping.
+
+Run 20261213T042403774Z-66499-yy5wja passed the static discovery (1 test, 20 assertions); the two hosted browser cases were skipped because no origin was configured. The earlier command without a ./ prefix was refused by the repo wrapper and did not scan the workspace. An exact current signed target has not been proven, so no hosted execution or end-to-end pass is claimed.

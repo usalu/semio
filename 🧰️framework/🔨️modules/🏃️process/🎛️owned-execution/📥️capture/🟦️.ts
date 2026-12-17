@@ -167,7 +167,7 @@ async function captureOwnedCommandLiveV1(command:string,args:readonly string[],c
  const child=nativeInput
   ?spawnOwnedBunCommandV1(routed.command,routed.arguments,cwd,admissionWaitRelayEnvironmentV1(routed.environment),{input,output:true})
   :spawn(routed.command,[...routed.arguments],{cwd,env:admissionWaitRelayEnvironmentV1(routed.environment) as NodeJS.ProcessEnv,shell:false,detached:process.platform!=="win32",stdio:[input||conversation?"pipe":"ignore","pipe","pipe"],windowsHide:true});
- const unreap=adoptOwnedChildV1(child.pid);
+ const unreap=adoptOwnedChildV1(child.pid,routed.command);
  let failed=false,stopped:unknown,closed=false,channel:ChannelOwner|undefined,rejectResidentHandshake:((error:unknown)=>void)|undefined;
  const stop=(cause:unknown)=>{if(!failed){failed=true;stopped=cause;rejectResidentHandshake?.(cause);conversation?.resident?.stop.abort(cause);}if(channel){channel.accepting=false;channelEnd(channel,{error:stopped});}if(!closed)terminateOwnedChildTree(child);};
  const release=options.onSpawn!==undefined&&child.pid!==undefined?options.onSpawn(child.pid,()=>{if(!closed)terminateOwnedChildTree(child);}):undefined;

@@ -1,0 +1,70 @@
+{
+  "cases": [
+    {
+      "name": "no-work",
+      "workUnitsSpent": 0,
+      "spent": {
+        "copiedItems": 0,
+        "copiedBytes": 0,
+        "retainedCapacityBytes": 0,
+        "releasedBytes": 0
+      },
+      "paidWork": false
+    },
+    {
+      "name": "work-units",
+      "workUnitsSpent": 1,
+      "spent": {
+        "copiedItems": 0,
+        "copiedBytes": 0,
+        "retainedCapacityBytes": 0,
+        "releasedBytes": 0
+      },
+      "paidWork": true
+    },
+    {
+      "name": "copiedItems",
+      "workUnitsSpent": 0,
+      "spent": {
+        "copiedItems": 1,
+        "copiedBytes": 0,
+        "retainedCapacityBytes": 0,
+        "releasedBytes": 0
+      },
+      "paidWork": true
+    },
+    {
+      "name": "copiedBytes",
+      "workUnitsSpent": 0,
+      "spent": {
+        "copiedItems": 0,
+        "copiedBytes": 1,
+        "retainedCapacityBytes": 0,
+        "releasedBytes": 0
+      },
+      "paidWork": true
+    },
+    {
+      "name": "retainedCapacityBytes",
+      "workUnitsSpent": 0,
+      "spent": {
+        "copiedItems": 0,
+        "copiedBytes": 0,
+        "retainedCapacityBytes": 1,
+        "releasedBytes": 0
+      },
+      "paidWork": true
+    },
+    {
+      "name": "releasedBytes",
+      "workUnitsSpent": 0,
+      "spent": {
+        "copiedItems": 0,
+        "copiedBytes": 0,
+        "retainedCapacityBytes": 0,
+        "releasedBytes": 1
+      },
+      "paidWork": true
+    }
+  ]
+}

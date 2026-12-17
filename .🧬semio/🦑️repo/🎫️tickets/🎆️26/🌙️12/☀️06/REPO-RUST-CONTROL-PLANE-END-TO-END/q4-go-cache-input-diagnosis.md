@@ -1,0 +1,7 @@
+# Q4 Go Cache Input Diagnosis
+
+Run 20261216T102928694Z-68729-4s8sjr answered and verified its plan, then failed the single Go launcher test before any Go package result. Its narrow diagnostic is: `Unknown build input project: @semio-tech/repo-script-providers`. The pair record 20261216T091413825Z-87313-6o8wze records attempt 1 status 1, one failed settlement and zero Go results, citing that run.
+
+The exact throwing boundary is library/🏗️build/🧮️task-model/🟦️.ts:118: groups(project) rejects when graph.projects lacks the requested owner. Line 143 expands a declared input with explicit project owners. The semio scheduler at library/🏗️build/🔧️tools/🐙️semio/🏁️scheduler/🟦️.ts:183-188 calls input expansion for a cacheable task before file inventory, digest, cache lookup or task execution. The live provider project declaration exists at library/🏃️process/🔌️providers/📋️project.json. Thus the proven failure is the execution graph lacking an input owner during cache-key preparation, not a proven failed source authority digest or a Go test failure. Whether the slice omitted an explicit input owner or the graph otherwise lost it requires inspecting the graph construction and authored target inputs.
+
+The run separately reports that 12 of 211846 planning snapshot files changed in the live checkout, first the BIM model Cargo.lock. This establishes live movement but not that it caused the missing input owner. No run was retried and no product source was edited.

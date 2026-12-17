@@ -1,0 +1,34 @@
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+@@ -195,1 +195,29 @@
+-fn mesh_from_handle(kernel: &Brep, handle: &GeometryHandle) -> Result<semio_plugin::MeshData, BrepError> {
++/// 🖼️ Bounded analytic wire for the same two-point flat-end sweep used by replay.
++pub fn routed_pass_wire_segments(measure: &ProcessMeasure) -> Result<Vec<([f64; 3], [f64; 3])>, BrepError> {
++    let ProcessMeasure::RoutedPass { diameter, depth, path, pose } = measure else { return Err(BrepError::InvalidInput("expected routed pass".into())); };
++    if path.len() != 2 || !diameter.is_finite() || *diameter <= 0.0 || !depth.is_finite() || *depth <= 0.0 || pose.angle != 0.0 || !pose.position.iter().chain(path.iter().flatten()).all(|v| v.is_finite()) { return Err(BrepError::InvalidInput("invalid routed pass".into())); }
++    let dx = path[1][0] - path[0][0];
++    let dy = path[1][1] - path[0][1];
++    let length = dx.hypot(dy);
++    if !length.is_finite() || length <= 0.0 { return Err(BrepError::InvalidInput("invalid routed segment".into())); }
++    let tangent = [dx / length, dy / length];
++    let normal = [-tangent[1], tangent[0]];
++    let radius = diameter / 2.0;
++    let at = |i: usize, side: f64, z: f64| [pose.position[0] + path[i][0] + side * radius * normal[0], pose.position[1] + path[i][1] + side * radius * normal[1], z];
++    let mut segments = Vec::with_capacity(56);
++    for z in [pose.position[2], pose.position[2] - depth] {
++        for side in [-1.0, 1.0] { segments.push((at(0, side, z), at(1, side, z))); }
++        for end in 0..2 {
++            let arc = |i: usize| {
++                let angle = -std::f64::consts::FRAC_PI_2 + std::f64::consts::PI * i as f64 / 12.0;
++                let direction = if end == 0 { -1.0 } else { 1.0 };
++                [pose.position[0] + path[end][0] + radius * (direction * tangent[0] * angle.cos() + normal[0] * angle.sin()), pose.position[1] + path[end][1] + radius * (direction * tangent[1] * angle.cos() + normal[1] * angle.sin()), z]
++            };
++            for i in 0..12 { segments.push((arc(i), arc(i + 1))); }
++        }
++    }
++    for end in 0..2 { for side in [-1.0, 1.0] { segments.push((at(end, side, pose.position[2]), at(end, side, pose.position[2] - depth))); } }
++    Ok(segments)
++}
++
++fn mesh_from_handle(kernel: &Brep, handle: &GeometryHandle) -> Result<semio_plugin::MeshData, BrepError> {

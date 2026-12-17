@@ -35,7 +35,7 @@ export async function runPolicyOnlyMain(scriptUrl: string): Promise<void> {
 }
 
 /** 📜️Workspace root `script.ts` entry (no policy dispatch). */
-export async function runWorkspaceScriptMain(router: ScriptRouter, options:Readonly<{argv?:readonly string[];capacityEnvironment?:Readonly<Record<string,string>>;capacityPending?:Promise<Readonly<Record<string,string>>>;freshCapabilities?:()=>Promise<Readonly<Record<string,unknown>>>;retryFreshBuild?:boolean;withReceivedInvocation?:(invocation:ScriptInvocation,dispatch:()=>Promise<void>)=>Promise<void>}>={}): Promise<void> {
+export async function runWorkspaceScriptMain(router: ScriptRouter, options:Readonly<{argv?:readonly string[];capacityEnvironment?:Readonly<Record<string,string>>;capacityPending?:Promise<Readonly<Record<string,string>>>|(()=>Promise<Readonly<Record<string,string>>>);freshCapabilities?:()=>Promise<Readonly<Record<string,unknown>>>;retryFreshBuild?:boolean;withReceivedInvocation?:(invocation:ScriptInvocation,dispatch:()=>Promise<void>)=>Promise<void>}>={}): Promise<void> {
   const argv = options.argv === undefined ? undefined : Object.freeze([...options.argv]);
   const run = (invocation: ScriptInvocation) => withScriptInvocationCapacityV1(invocation,options.capacityEnvironment??{},()=>runScriptMain(router, { invocation, argv }),options.capacityPending);
   if (process.env[SCRIPT_PROCESS_INVOCATION_ENV] !== undefined) return receiveScriptProcessInvocation(process.env, invocation => withScriptInvocationCapacityV1(invocation,options.capacityEnvironment??{},()=>options.withReceivedInvocation ? options.withReceivedInvocation(invocation, () => run(invocation)) : run(invocation),options.capacityPending));

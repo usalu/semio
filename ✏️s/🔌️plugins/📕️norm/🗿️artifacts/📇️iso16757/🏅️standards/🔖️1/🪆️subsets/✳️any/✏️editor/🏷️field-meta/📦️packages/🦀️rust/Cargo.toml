@@ -1,0 +1,20 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-norm-iso16757-field-meta"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "ISO 16757 editor field metadata table"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-s-artifact-norm-iso16757-mutations = { workspace = true }
+semio-s-plugin-norm-app-surface = { workspace = true }

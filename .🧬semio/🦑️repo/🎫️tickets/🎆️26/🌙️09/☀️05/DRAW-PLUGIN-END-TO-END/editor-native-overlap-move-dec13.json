@@ -1,0 +1,71 @@
+{
+  "objects": [
+    {
+      "id": "lower",
+      "color": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "bounds": [
+        10,
+        10,
+        20,
+        20
+      ]
+    },
+    {
+      "id": "upper",
+      "color": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "bounds": [
+        40,
+        10,
+        20,
+        20
+      ]
+    }
+  ],
+  "expected": {
+    "selected": "lower",
+    "upper": "upper",
+    "start": [
+      20,
+      20
+    ],
+    "intermediate": [
+      45,
+      20
+    ],
+    "end": [
+      50,
+      20
+    ],
+    "preview": [
+      25,
+      30
+    ],
+    "cancelled": 0,
+    "committed": 1,
+    "matrix": [
+      1,
+      0,
+      0,
+      1,
+      30,
+      0
+    ],
+    "order": [
+      "lower",
+      "upper"
+    ],
+    "originalOverlapHit": "upper",
+    "committedOverlapHit": "upper",
+    "previewGapAuthoredHit": null
+  }
+}

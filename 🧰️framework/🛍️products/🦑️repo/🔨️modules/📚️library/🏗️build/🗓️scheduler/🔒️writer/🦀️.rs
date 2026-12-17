@@ -106,7 +106,7 @@ fn load_per_core() -> Option<f64> {
     { None }
 }
 
-struct Host { budget: u64, available: u64, shedding: bool }
+struct Host { budget: u64, available: Option<u64>, shedding: bool }
 
 fn host(env: Environment<'_>) -> Option<Host> {
     let (total, available) = memory()?;
@@ -118,19 +118,21 @@ fn host(env: Environment<'_>) -> Option<Host> {
     let state = host_capacity::warden_state(&directory, session_store::now());
     let shedding = state.is_some_and(|row| row["hold"] == true && (row["level"] == "danger"
         || row["suspended"].as_array().is_some_and(|processes| !processes.is_empty())));
-    Some(Host { budget: host_budget(total)?, available: available.map_or(total, |bytes| (bytes >> 20).min(total.min(declared))), shedding })
+    Some(Host { budget: host_budget(total)?, available: available.map(|bytes| (bytes >> 20).min(total.min(declared))), shedding })
 }
 
-fn read_pause(env: Environment<'_>, pid: u64, expected_start: Option<&str>, at: u64) -> Option<super::warden_pause::Pause> {
+/// 🗂️ Resolves the owned host-capacity path before a bounded scheduler snapshot leaves its caller.
+pub(super) fn pause_root(env: Environment<'_>) -> Option<std::path::PathBuf> {
+    let key = text(&HOST["definitions"]["Protocol"]["const"]["directoryEnvironment"]);
+    env(key).filter(|path| !path.is_empty()).map(std::path::PathBuf::from)
+        .or_else(|| store::cache_base(env).map(|path| path.join("semio/host-capacity")))
+}
+
+fn read_pause(root: Option<&Path>, pid: u64, expected_start: Option<&str>, at: u64) -> Option<super::warden_pause::Pause> {
     #[cfg(any(target_os = "linux", target_os = "macos"))]
-    {
-        let key = text(&HOST["definitions"]["Protocol"]["const"]["directoryEnvironment"]);
-        let root = env(key).filter(|path| !path.is_empty()).map(std::path::PathBuf::from)
-            .or_else(|| store::cache_base(env).map(|path| path.join("semio/host-capacity")))?;
-        super::warden_pause::read(&root, pid, expected_start, at.max(session_store::now()))
-    }
+    { super::warden_pause::read(root?, pid, expected_start, at.max(session_store::now())) }
     #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-    { let _ = (env,pid,expected_start,at); None }
+    { let _ = (root, pid, expected_start, at); None }
 }
 
 /// 💤️ The instant the host last woke from sleep, as the TypeScript detector shared it (`awake` of the store protocol); nothing when it never slept or the file is unreadable.
@@ -139,24 +141,37 @@ fn awake_since(directory: &Path, at: u64) -> Option<u64> {
     serde_json::from_str::<Value>(&raw).ok()?["atMs"].as_u64().filter(|woke| *woke <= at)
 }
 
-fn evaluate<T>(directory:&Path,env:Environment<'_>,host:Host,state:&mut Value,at:u64,written:&mut Vec<Value>,
-    body:impl FnOnce(&mut Value,&mut Vec<Value>,u64)->io::Result<T>)->io::Result<T>{
-    let load = load_per_core();
-    let awake = awake_since(directory, at);
-    let queued = queue::queued_ticket_owners(&directory);
+/// 👁️ Reuses one liveness observation across all tickets inspected by an operation.
+fn observe_tickets<T>(directory: &Path, root: Option<&Path>, at: u64, inspect: impl FnOnce(
+    &dyn Fn(&Value) -> Option<super::warden_pause::Pause>, &dyn Fn(&Value) -> tick::Owner, Option<f64>, Option<u64>,
+) -> T) -> T {
+    let queued = std::cell::OnceCell::new();
     let owners = std::cell::RefCell::new(std::collections::HashMap::new());
-    let ticket_owner = |subject: &Value| {
+    let owner = |subject: &Value| {
         let Some(key) = subject["pid"].as_u64().zip(subject["start"].as_str()).map(|(pid, start)| (pid, start.to_owned())) else { return tick::Owner::Unknown; };
         if let Some(owner) = owners.borrow().get(&key).copied() { return owner; }
-        let owner = queue::ticket_owner(&queued, subject);
+        let owner = queue::ticket_owner(queued.get_or_init(|| queue::queued_ticket_owners(directory)), subject);
         owners.borrow_mut().insert(key, owner);
         owner
     };
-    let ticket_pause = |subject: &Value| read_pause(env,subject["pid"].as_u64()?,Some(subject["start"].as_str()?),at);
-    tick::apply(policy(), state, written, at, host.budget, host.available, host.shedding, &ticket_pause, &ticket_owner, load, awake).ok_or_else(|| refuse("tickRejected"))?;
-    let result = body(state, written, at)?;
-    tick::apply(policy(), state, written, at, host.budget, host.available, host.shedding, &ticket_pause, &ticket_owner, load, awake).ok_or_else(|| refuse("tickRejected"))?;
-    Ok(result)
+    let pause = |subject: &Value| read_pause(root, subject["pid"].as_u64()?, Some(subject["start"].as_str()?), at);
+    inspect(&pause, &owner, load_per_core(), awake_since(directory, at))
+}
+
+pub(super) fn live_view(directory: &Path, root: Option<&Path>, state: &mut Value, at: u64) -> Option<()> {
+    observe_tickets(directory, root, at, |pause, owner, load, awake| {
+        tick::expire(policy(), state, &mut Vec::new(), at, pause, owner, load, awake)
+    })
+}
+
+fn evaluate<T>(directory:&Path,env:Environment<'_>,host:Host,state:&mut Value,at:u64,written:&mut Vec<Value>,
+    body:impl FnOnce(&mut Value,&mut Vec<Value>,u64)->io::Result<T>)->io::Result<T>{
+    observe_tickets(directory, pause_root(env).as_deref(), at, |pause, owner, load, awake| {
+        tick::apply(policy(), state, written, at, host.budget, host.available, host.shedding, pause, owner, load, awake).ok_or_else(|| refuse("tickRejected"))?;
+        let result = body(state, written, at)?;
+        tick::apply(policy(), state, written, at, host.budget, host.available, host.shedding, pause, owner, load, awake).ok_or_else(|| refuse("tickRejected"))?;
+        Ok(result)
+    })
 }
 
 fn optimistic<T>(directory:&Path,env:Environment<'_>,check:&dyn Fn()->io::Result<()>,
@@ -180,7 +195,7 @@ pub(super) fn transact<T>(directory: &Path, env: Environment<'_>, operation: &st
     fs::create_dir_all(&directory)?;
     let lock = physical::PhysicalLock::open(&directory.join(text(&store_protocol()["lock"])))?;
     let mut sampled = None;
-    let held = queue::wait_turn(&directory, &lock, operation, &mut check, &mut || { sampled = Some(host(env).ok_or_else(|| refuse("hostUnsampled"))?); Ok(()) }, &mut waiting, &|pid,at| read_pause(env,pid,None,at))?;
+    let held = queue::wait_turn(&directory, &lock, operation, &mut check, &mut || { sampled = Some(host(env).ok_or_else(|| refuse("hostUnsampled"))?); Ok(()) }, &mut waiting, &|pid,at| read_pause(pause_root(env).as_deref(),pid,None,at))?;
     let host = sampled.ok_or_else(|| refuse("hostUnsampled"))?;
     check()?;
     let mut journal = store::try_load_journal(&directory).map_err(refuse)?;

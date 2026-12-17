@@ -1,0 +1,12 @@
+id	height	source	sections	elastic	plastic
+complete	10	yes	base:0:5:pass:pass:yes;upper:5:10:pass:pass:yes	pass	pass
+upper-fail	10	yes	base:0:5:pass:pass:yes;upper:5:10:fail:pass:yes	fail	pass
+missing-middle	10	yes	base:0:3:pass:pass:yes;upper:5:10:pass:pass:yes	unverified	unverified
+missing-elastic-evidence	10	yes	base:0:5:pass:pass:yes;upper:5:10:pass:pass:no	unverified	pass
+plastic-fail-with-gap	10	yes	base:0:3:pass:fail:yes;upper:5:10:pass:pass:yes	unverified	fail
+duplicate	10	yes	base:0:5:pass:pass:yes;base:5:10:pass:pass:yes	unverified	unverified
+no-roster-source	10	no	base:0:10:pass:pass:yes	unverified	unverified
+no-sections	10	yes	-	unverified	unverified
+unverified-elastic	10	yes	base:0:5:unverified:pass:yes;upper:5:10:pass:pass:yes	unverified	pass
+overlap	10	yes	base:0:6:pass:pass:yes;upper:5:10:pass:pass:yes	unverified	unverified
+missing-base	10	yes	upper:1:10:pass:pass:yes	unverified	unverified

@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const root="✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/",path=root+"🦀️.rs";
+const fields=Object.keys(JSON.parse(await readFile(import.meta.dir+"/table-rip-cut.json","utf8")).cases[0].tool).map(s=>s.replace(/[A-Z]/g,x=>"_"+x.toLowerCase())),all=[...fields,"station","fence","feed[0]","feed[1]"],names=fields.join(","),once=(s,a,b)=>{assert(a);assert.equal(s.split(a).length,2,a);return s.replace(a,b)},before=await readFile(path,"utf8");let s=before;
+let a='    ("process3_recipe_diamond_wire_crosscut", 18),';
+const placeholder='\n    ("process3_measure_cold_saw_crosscut", 83),\n    ("process3_recipe_cold_saw_crosscut", 28),';
+if(!s.includes('"process3_measure_cold_saw_crosscut"'))s=once(s,a,a+placeholder);
+a='    ("process3_recipe_cold_saw_crosscut", 28),';s=once(s,a,a+'\n    ("process3_measure_table_rip", 71),\n    ("process3_recipe_table_rip", 21),');
+a='const DIAMOND_WIRE: [FloatColumn; 17]';s=once(s,a,'const TABLE_RIP: [FloatColumn; 23] = ['+all.map((_,i)=>'FloatColumn::Binary64('+(i+2)+')').join(', ')+'];\n'+a);
+a='        75 => &DIAMOND_WIRE,';s=once(s,a,a+'\n        79 => &TABLE_RIP,');
+a='        MeasureRecipe::DiamondWireCrosscut { .. } => "diamondWireCrosscut",';s=once(s,a,a+'\n        MeasureRecipe::TableRip { .. } => "tableRip",');
+a='        MeasureRecipe::DiamondWireCrosscut {';let i=s.indexOf(a);assert(i>=0);s=s.slice(0,i)+'        MeasureRecipe::TableRip {'+names+'} => {put(out,80,&[Cell::Integer(owner),'+fields.map(x=>'Cell::Text('+x+')').join(',')+'])?;}\n'+s.slice(i);
+a='            ProcessMeasure::DiamondWireCrosscut {';i=s.indexOf(a);assert(i>=0);s=s.slice(0,i)+'            ProcessMeasure::TableRip {'+names+',station,fence,feed} => {put(&mut out,79,&[Cell::Integer(measure),'+all.map(x=>'Cell::Real('+(/[[]/.test(x)?x:'*'+x)+')').join(',')+'])?;}\n'+s.slice(i);
+a='        "diamondWireCrosscut" =>';i=s.indexOf(a);assert(i>=0);s=s.slice(0,i)+'        "tableRip" => {let row=rows.one(80,parent,c)?;MeasureRecipe::TableRip {'+fields.map((x,i)=>x+':text(row,'+(i+2)+',c)?').join(',')+'}}\n'+s.slice(i);
+a='        let measure = if measure.text(2)?=="coldSawCrosscut" {';s=once(s,a,'        let measure = if measure.text(2)?=="tableRip" {\n            if !rows.children(28,measure.rowid,false,c)?.is_empty() {return Err(ValueError::new(ValueRefusalKind::InvalidValue,"table rip has no pose"));}\n            let row=rows.one(79,measure.rowid,c)?;ProcessMeasure::TableRip {'+fields.map((x,i)=>x+':scalar(row,'+(i+2)+',&TABLE_RIP,c)?').join(',')+',station:scalar(row,21,&TABLE_RIP,c)?,fence:scalar(row,22,&TABLE_RIP,c)?,feed:[scalar(row,23,&TABLE_RIP,c)?,scalar(row,24,&TABLE_RIP,c)?]}\n        } else if measure.text(2)?=="coldSawCrosscut" {');
+const fmt=Bun.spawnSync(["/Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustfmt","--edition","2024","--config","skip_children=true","--emit","stdout"],{stdin:Buffer.from(s),stdout:"ignore",stderr:"pipe"});assert.equal(fmt.exitCode,0,fmt.stderr.toString());
+assert(!Bun.argv.includes("--apply"));export const plannedEdits=[[path,before,s]];console.log("Table rip Rust SQLite preview reserves 77/78 for cold, 79/80 for rip.");

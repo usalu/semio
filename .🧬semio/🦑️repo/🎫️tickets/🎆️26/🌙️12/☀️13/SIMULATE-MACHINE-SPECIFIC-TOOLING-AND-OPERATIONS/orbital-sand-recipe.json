@@ -1,0 +1,15 @@
+{
+  "recipe": "orbitalSand",
+  "requiredMaterial": "timber",
+  "padRadius": "padRadius",
+  "orbitRadius": "orbitRadius",
+  "abrasionDepth": "abrasionDepth",
+  "minRemaining": "minRemaining",
+  "rowPitch": "rowPitch",
+  "headRadius": "headRadius",
+  "headHeight": "headHeight",
+  "grit": "grit",
+  "grainAngle": "grainAngle",
+  "orbitHz": "orbitHz",
+  "feedSpeed": "feedSpeed"
+}

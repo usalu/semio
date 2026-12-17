@@ -1,0 +1,11 @@
+[
+ {"name":"exact owner","source":"same","operation":"same","generation":"same","intent":"same","drop":false,"take":true,"takeAgain":false},
+ {"name":"missing owner","source":"same","operation":"same","generation":"same","intent":"missing","drop":false,"take":false},
+ {"name":"foreign caller","source":"foreign","operation":"same","generation":"same","intent":"same","drop":false,"take":false},
+ {"name":"foreign operation","source":"same","operation":"foreign","generation":"same","intent":"same","drop":false,"take":false},
+ {"name":"stale generation","source":"same","operation":"same","generation":"foreign","intent":"same","drop":false,"take":false},
+ {"name":"changed selection intent","source":"same","operation":"same","generation":"same","intent":"changed","drop":false,"take":false},
+ {"name":"foreign selection owner","source":"same","operation":"same","generation":"same","intent":"foreign","drop":false,"take":false},
+ {"name":"retired owner","source":"same","operation":"same","generation":"same","intent":"retired","drop":false,"take":false},
+ {"name":"dropped capture","source":"same","operation":"same","generation":"same","intent":"same","drop":true,"take":false}
+]

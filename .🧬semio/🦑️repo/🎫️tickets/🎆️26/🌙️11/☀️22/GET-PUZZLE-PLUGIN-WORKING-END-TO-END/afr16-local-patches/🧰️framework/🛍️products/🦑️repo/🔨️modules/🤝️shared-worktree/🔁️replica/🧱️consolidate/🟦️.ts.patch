@@ -1,0 +1,21 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧱️consolidate/🟦️.ts
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧱️consolidate/🟦️.ts
+@@ -1,8 +1,7 @@
+ import {spawn} from "node:child_process";
+ import {randomBytes} from "node:crypto";
+-import {lstat,mkdir,readdir,readFile,rename,rm,stat,statfs,unlink,writeFile} from "node:fs/promises";
++import {chmod,lstat,mkdir,readdir,readFile,rename,rm,stat,statfs,unlink,writeFile} from "node:fs/promises";
+ import {join} from "node:path";
+-import {chmodFileOnlyV1} from "../../🔏️file-mode/🟦️.ts";
+ import {GIT_PINS_V1,resolveGitV1,sweepGitGarbageV1} from "../../🌿️git/🟦️.ts";
+ import {planPacksV1,readPackNamesV1} from "../🥾️bootstrap/🧺️packs/🟦️.ts";
+ import {authorisePacksV1} from "../🧷️packgate/🟦️.ts";
+@@ -47,7 +46,7 @@
+  catch(error){
+   const code=(error as {code?:string}).code;
+   if(code==="ENOENT")return;
+-  await chmodFileOnlyV1(file,0o666);
++  await chmod(file,0o666).catch(()=>{});
+   await rm(file,{force:true});
+  }
+ }

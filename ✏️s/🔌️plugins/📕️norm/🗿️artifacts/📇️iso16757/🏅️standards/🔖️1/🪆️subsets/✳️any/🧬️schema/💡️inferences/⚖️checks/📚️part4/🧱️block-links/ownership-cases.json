@@ -1,0 +1,11 @@
+[
+ {"id":"rooted","subjects":[["p","ProductClass"],["b","PropertyBlock"]],"edges":[["HasBlock","p","b"]],"target":"b","expected":"Valid"},
+ {"id":"part","subjects":[["a","PropertyBlock"],["b","PropertyBlock"]],"edges":[["HasPart","a","b"]],"target":"b","expected":"Valid"},
+ {"id":"shared","subjects":[["p","ProductClass"],["c","CatalogueMetadata"],["b","Port"]],"edges":[["HasBlock","p","b"],["HasBlock","c","b"]],"target":"b","expected":"Valid"},
+ {"id":"orphan","subjects":[["b","PropertyBlock"]],"edges":[],"target":"b","expected":"Invalid"},
+ {"id":"invalid-parent","subjects":[["p","ProductClass"],["b","PropertyBlock"]],"edges":[["HasPart","p","b"]],"target":"b","expected":"Invalid"},
+ {"id":"dangling-parent","subjects":[["b","PropertyBlock"]],"edges":[["HasBlock","missing","b"]],"target":"b","expected":"Unknown"},
+ {"id":"unmapped-parent","subjects":[["p","ProductGroup"],["b","PropertyBlock"]],"edges":[["HasBlock","p","b"]],"target":"b","expected":"Unknown"},
+ {"id":"duplicate-target","subjects":[["b","PropertyBlock"],["b","Port"]],"edges":[],"target":"b","expected":"Unknown"},
+ {"id":"valid-and-unknown","subjects":[["p","ProductClass"],["b","PropertyBlock"]],"edges":[["HasBlock","missing","b"],["HasBlock","p","b"]],"target":"b","expected":"Valid"}
+]

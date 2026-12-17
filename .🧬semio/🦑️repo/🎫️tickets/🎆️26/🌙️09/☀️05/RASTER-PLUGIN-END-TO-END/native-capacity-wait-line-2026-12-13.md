@@ -1,0 +1,7 @@
+# Native capacity wait-line correction
+
+The native light-lane wrapper and queue pressure adjustment now attach the already-schema-defined optional display fields laneMegabytes and chargedMegabytes using the exact pre/post available figures. They do not change capacity calculations or decisions. The native notice expands both placeholders and computes the remainder from available minus lane, pressure charge, floor, unrealized and the evaluated headroom, for every binding. Existing special upgrade arithmetic is unchanged.
+
+The focused native harness compiles the actual decision and notice sources using cached native serde metadata; its adapter provides only ledger types and schema loading. All four notice tests passed in managed 256 MB run 20261213T160220422Z-98034-evadly, including a real evaluation with lane 512 MB and pressure charge 4500 MB and both localized equations. The independent maintained TypeScript and SQLite wait-equation oracle passed seven tests in 20261213T155846653Z-95706-dhf5cw. This does not constitute a full Cargo build or running-daemon upgrade.
+
+The original historical corpus failed on upgrade-30 because its load reason text predated the current shared schema. An in-memory corpus with only that reason wording refreshed passed all historic rows (20261213T160206207Z-97774-iidz7d); the exact six English and six German old strings in the corpus were then changed to the current schema wording, and the actual corpus passed in the final native run.

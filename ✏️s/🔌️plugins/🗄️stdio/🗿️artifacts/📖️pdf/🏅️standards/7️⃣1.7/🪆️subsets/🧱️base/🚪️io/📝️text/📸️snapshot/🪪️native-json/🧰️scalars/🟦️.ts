@@ -1,6 +1,7 @@
 /** 🧰️ The explicit finite scalar and list admission of PDF native JSON that every native JSON converter builds on. */
 
 import type { PdfStreamFilter } from "../../../../../🧬️schema/📸️snapshot/🧩️cos/🟦️.ts";
+import { base64StandardDecode } from "@semio-tech/framework/io/base64";
 import { binary64 } from "@semio-tech/framework/value/ieee754";
 import type { Binary64 } from "@semio-tech/framework/value/ieee754";
 
@@ -15,6 +16,9 @@ export function boolean(value: unknown): boolean { if (typeof value !== "boolean
 export function integer(value: unknown): number { if (typeof value !== "number" || !Number.isSafeInteger(value)) throw new Error("PDF native JSON integer cannot be represented exactly"); return value; }
 
 export function integers(value: unknown): number[] { return array(value).map(integer); }
+
+/** 🔠️ Admits a native JSON intrinsic octet string into the owned PDF model. */
+export function nativeBytes(value: unknown): number[] { return Array.from(base64StandardDecode(text(value))); }
 
 export function real(value: unknown): Binary64 { if (typeof value !== "number" || !Number.isFinite(value)) throw new Error("PDF native JSON REAL must be finite"); return binary64(value); }
 
@@ -37,7 +41,7 @@ export function filters(value: unknown): PdfStreamFilter[] {
       case "lzw": return { kind, predictor: predictor(), earlyChange: boolean(row.earlyChange) };
       case "asciiHex": case "ascii85": case "runLength": case "jpx": return { kind };
       case "dct": return { kind, colorTransform: row.colorTransform == null ? null : integer(row.colorTransform) };
-      case "jbig2": return { kind, globals: row.globals == null ? null : integers(row.globals) };
+      case "jbig2": return { kind, globals: row.globals == null ? null : nativeBytes(row.globals) };
       case "crypt": return { kind, name: row.name == null ? null : text(row.name) };
       case "ccitt": { const value = record(row.parameters); return { kind, parameters: { k: integer(value.k ?? 0), columns: integer(value.columns ?? 1728), rows: integer(value.rows ?? 0), blackIs1: boolean(value.blackIs1 ?? false), encodedByteAlign: boolean(value.encodedByteAlign ?? false), endOfLine: boolean(value.endOfLine ?? false), endOfBlock: boolean(value.endOfBlock ?? true), damagedRowsBeforeError: integer(value.damagedRowsBeforeError ?? 0) } }; }
       default: throw new Error("Unknown PDF native JSON filter");

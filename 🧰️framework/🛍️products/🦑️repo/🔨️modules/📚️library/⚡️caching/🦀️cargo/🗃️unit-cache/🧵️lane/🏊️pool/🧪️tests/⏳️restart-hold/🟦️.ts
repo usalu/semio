@@ -2,19 +2,45 @@
  * @see ../../🟦️.ts */
 import{test,expect}from"bun:test";
 import{spawnSync}from"node:child_process";
-import{existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync}from"node:fs";
+import{existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync,realpathSync}from"node:fs";
+import{createHash}from"node:crypto";
+import{Database}from"bun:sqlite";
+import Ajv from"ajv";
 import{tmpdir}from"node:os";
 import{join,resolve}from"node:path";
 import{fileURLToPath}from"node:url";
 import{requireTestToolV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import{UNIT_CACHE_POLICY_V1}from"../../../../🔏️key/🟦️.ts";
-import{holdLaneOfBuildDirectoryV1,holdLaneV1,laneRetainedV1,listLanesV1,readLaneV1,recordLaneSizeV1,removeLaneV1}from"../../../🟦️.ts";
+import{extendGuardedLaneRestartHoldV1,holdLaneOfBuildDirectoryV1,holdLaneV1,laneRetainedV1,listLanesV1,readLaneV1,recordLaneSizeV1,removeLaneV1}from"../../../🟦️.ts";
 import{acquirePooledLaneV1,boundedPoolV1,planPoolAcquireV1,planPoolTrimV1,poolBoundsV1,readPoolV1,type PoolLaneV1}from"../../🟦️.ts";
 import{planGcV1}from"../../../../🧹️gc/🟦️.ts";
 import corpus from"./🔣️.json";
+import guard from"./guard.json";
+import guardSchema from"./guard.schema.json";
 
 const base=resolve(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir());mkdirSync(base,{recursive:true});
 const scratch=()=>mkdtempSync(join(base,"lh-")),lanesOf=(rows:readonly Record<string,unknown>[]):PoolLaneV1[]=>rows.map(row=>({retained:row.held===true,...row}) as PoolLaneV1);
+
+test("guarded restart extension only admits the exact idle held lane",async()=>{
+ expect(new Ajv({strict:false}).validate(guardSchema,guard)).toBe(true);using db=new Database(":memory:");
+ for(const row of guard){
+  const root=scratch(),source=join(root,"source"),owner={session:"session",agent:"agent"};mkdirSync(source);const canonical=realpathSync(source),origin=createHash("sha256").update(canonical).digest("hex"),now=Date.now();
+  try{
+   const lane=await acquirePooledLaneV1(root,{crates:["hub"],workspace:root,origin,owner,quotaBytes:Number.MAX_SAFE_INTEGER}),id=lane.paths.id;
+   writeFileSync(join(lane.paths.build,"semio-snapshot-root.json"),JSON.stringify({version:1,root:canonical}));
+   expect(holdLaneV1(root,id,now)).toBe(true);if(row.change!=="claim")lane.release();
+   const before=readLaneV1(root,id)!,builds=readFileSync(lane.paths.builds,"utf8"),expected={workspace:before.workspace!,crateKey:before.crateKey!,origin,session:owner.session,agent:owner.agent,snapshotRoot:canonical,holdUntilMs:before.holdUntilMs!};
+   if(["workspace","crateKey","origin","session","agent"].includes(row.change))expected[row.change as "workspace"]+="-other";
+   if(row.change==="source")expected.snapshotRoot=root;
+   if(row.change==="deadline")expected.holdUntilMs++;
+   const result=extendGuardedLaneRestartHoldV1(root,id,expected,row.change==="expired"?before.holdUntilMs!:now+1);
+   expect(result!==undefined,row.change).toBe(row.allowed);expect(row.allowed).toBe(Boolean(db.query("select ?1 = 'none'").values(row.change)[0]![0]));
+   expect(readLaneV1(root,id)?.holdUntilMs).toBe(row.allowed?now+1+UNIT_CACHE_POLICY_V1.pool.restartHoldMilliseconds:before.holdUntilMs);
+   expect(readFileSync(lane.paths.builds,"utf8")).toBe(builds);
+   if(row.change==="claim")lane.release();
+  }finally{rmSync(root,{recursive:true,force:true});}
+ }
+});
 
 test("the corpus policy is the authored policy",()=>{
  expect(corpus.policy).toEqual({productPrefix:UNIT_CACHE_POLICY_V1.pool.product.prefix,retainMilliseconds:UNIT_CACHE_POLICY_V1.pool.product.retainMilliseconds});

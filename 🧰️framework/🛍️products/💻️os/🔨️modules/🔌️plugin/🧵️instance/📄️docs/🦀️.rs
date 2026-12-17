@@ -28,3 +28,4 @@ pub mod native_checkpoint_export;
 
 pub use semio_plugin_instance_docs_envelope::ingress as docs_ingress;
 pub use semio_plugin_instance_docs_envelope::maintenance_ladder as docs_maintenance_ladder;
+pub use semio_plugin_instance_docs_envelope::projection_mount;

@@ -115,15 +115,15 @@ fn a_sample_that_cannot_tile_the_output_reports_a_contradiction() {
 /// 🎛️ The solver settings of the snapshot reach the engine job: a spec solved under every heuristic and restart schedule still yields a bitmap for the same seed, an unlimited budget is the default behaviour, and a contradictory spec under any limits ends either as the contradiction verdict or as a typed engine failure code — never as a wrong bitmap.
 #[test]
 fn the_snapshot_solver_settings_reach_the_engine_job() {
-    use crate::schema::snapshot::{BitmapHeuristic, BitmapRestart, BitmapRestartKind, BitmapSolver};
+    use crate::schema::snapshot::{BitmapRestart, BitmapSolver};
     let base = stripes();
     let baseline = solve_with_clock(&base, semio_framework_job::logical_now_us).expect("the default solver completes");
     assert!(!baseline.contradiction);
-    let explicit_default = BitmapSnapshot { solver: BitmapSolver { heuristic: BitmapHeuristic::WeightedEntropy, max_backtracks: None, restart: BitmapRestart { kind: BitmapRestartKind::Never, base: None, factor: None }, max_attempts: 1 }, ..base.clone() };
+    let explicit_default = BitmapSnapshot { solver: BitmapSolver { heuristic: "weighted-entropy".into(), max_backtracks: None, restart: BitmapRestart { kind: "never".into(), base: None, factor: None }, max_attempts: 1 }, ..base.clone() };
     assert_eq!(solve_with_clock(&explicit_default, semio_framework_job::logical_now_us).expect("explicit default completes"), baseline, "the default solver is the engine default");
-    for heuristic in BitmapHeuristic::ALL {
-        for restart in [BitmapRestart { kind: BitmapRestartKind::Never, base: None, factor: None }, BitmapRestart { kind: BitmapRestartKind::Fixed, base: Some(50), factor: None }, BitmapRestart { kind: BitmapRestartKind::Geometric, base: Some(10), factor: Some(2.0) }, BitmapRestart { kind: BitmapRestartKind::Luby, base: Some(10), factor: None }] {
-            let snapshot = BitmapSnapshot { solver: BitmapSolver { heuristic, max_backtracks: Some(1_000_000), restart, max_attempts: 3 }, ..base.clone() };
+    for heuristic in crate::schema::snapshot::BITMAP_HEURISTICS {
+        for restart in [BitmapRestart { kind: "never".into(), base: None, factor: None }, BitmapRestart { kind: "fixed".into(), base: Some(50), factor: None }, BitmapRestart { kind: "geometric".into(), base: Some(10), factor: Some(2.0) }, BitmapRestart { kind: "luby".into(), base: Some(10), factor: None }] {
+            let snapshot = BitmapSnapshot { solver: BitmapSolver { heuristic: heuristic.into(), max_backtracks: Some(1_000_000), restart: restart.clone(), max_attempts: 3 }, ..base.clone() };
             let solved = solve_with_clock(&snapshot, semio_framework_job::logical_now_us).unwrap_or_else(|failure| panic!("{heuristic:?} {restart:?} must complete: {failure:?}"));
             assert!(!solved.contradiction && solved.pixels.len() == 24, "{heuristic:?} {restart:?}");
             assert_eq!(resumable_result(&snapshot).expect("resumable run completes"), solved, "{heuristic:?} {restart:?} is deterministic across the resumable path");
@@ -135,7 +135,7 @@ fn the_snapshot_solver_settings_reach_the_engine_job() {
         output: BitmapOutputSpec { width: 3, height: 1, periodic: false },
         model: BitmapOverlappingModel { pattern_size: 2, symmetry: 1, periodic_input: true, ground: None },
         pinned: vec![BitmapPinnedPixel { x: 0, y: 0, color: 1 }, BitmapPinnedPixel { x: 1, y: 0, color: 1 }],
-        solver: BitmapSolver { max_backtracks: Some(0), restart: BitmapRestart { kind: BitmapRestartKind::Fixed, base: Some(1), factor: None }, max_attempts: 4, ..BitmapSolver::default() },
+        solver: BitmapSolver { max_backtracks: Some(0), restart: BitmapRestart { kind: "fixed".into(), base: Some(1), factor: None }, max_attempts: 4, ..BitmapSolver::default() },
         ..BitmapSnapshot::default()
     };
     match solve_with_clock(&contradictory, semio_framework_job::logical_now_us) {

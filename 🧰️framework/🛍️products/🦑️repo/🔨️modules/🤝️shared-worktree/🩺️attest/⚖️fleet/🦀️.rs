@@ -73,7 +73,7 @@ fn capabilities(origins: &[String], attestations: &BTreeMap<String, Value>) -> V
         if guards["volume"]["symlinks"] != true && guards["links"].as_u64().unwrap_or(0) > 0 { warnings.push(warning(origin, "symlinks", guards["links"].to_string())); }
     }
     for origin in origins { let item = &attestations[origin]; if item["legacy"] == true { warnings.push(warning(origin, "guards-unknown", clip(item["code"].as_str().unwrap_or(""), 12))); } }
-    for (name, kind, window) in [("blob-wanted", "blobs", 120_000), ("blocked-disk-short", "disk-short", 120_000), ("apply-stalled", "apply-stalled", 21_600_000), ("storagekit-wedged", "storagekit-wedged", 1_200_000)] {
+    for (name, kind, window) in [("blob-wanted", "blobs", 120_000), ("blocked-disk-short", "disk-short", 120_000), ("apply-stalled", "apply-stalled", 21_600_000)] {
         for origin in origins {
             let item = &attestations[origin];
             let wall = item["wallMs"].as_i64().unwrap_or(0);

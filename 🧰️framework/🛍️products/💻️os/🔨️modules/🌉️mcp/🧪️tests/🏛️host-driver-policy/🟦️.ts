@@ -73,3 +73,18 @@ test("administrative funding is required before workspace and actor construction
  expect(open).toContain("operation_policy,");
  expect(channel).toContain("pub operation_policy:semio_os_mcp_port::channel_port::HostOperationPolicy");
 });
+
+test("the Note session can prepare a transaction after edit, undo, redo and a no-change action", () => {
+  const { releaseBytesIssued, releaseBytesAvailable, transportReserve } = typedNoteOpen.afterRedoAndNoChange;
+  const transit = JSON.parse(readFileSync(MCP_HOST_OPERATION_POLICY_PATH, "utf8")).transit.retained;
+  const database = new Database(":memory:");
+  try {
+    const balance = database.query<{ available: number }, [number, number, number]>("select ?1 - ?2 + ?3 as available");
+    const available = policy.operation.maximumReleaseBytes - releaseBytesIssued + releaseBytesAvailable;
+    expect(balance.get(policy.operation.maximumReleaseBytes, releaseBytesIssued, releaseBytesAvailable)?.available).toBe(available);
+    expect(transportReserve).toBe(transit.maximumReleaseBytes);
+    expect(available).toBeGreaterThanOrEqual(transportReserve + policy.drive.maximumReleaseBytes);
+  } finally {
+    database.close();
+  }
+});

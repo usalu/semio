@@ -1,0 +1,6 @@
+{
+  "key": "ui.host.canvasSurface",
+  "role": "application",
+  "tabindex": "0",
+  "labels": { "en": "Drawing canvas", "de": "Zeichenfläche" }
+}

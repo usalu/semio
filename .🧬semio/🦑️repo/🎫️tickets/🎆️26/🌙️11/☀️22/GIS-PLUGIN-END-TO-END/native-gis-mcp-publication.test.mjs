@@ -69,3 +69,19 @@ test("reports a direct bounded publication observation without launching repo ag
   assert.equal(await readNativeGisPublicationOnce(async () => { throw timeout; }), null);
   await assert.rejects(readNativeGisPublicationOnce(async () => ({ stdout: '{"kind":"current-mcp-publication","builtAtMs":"unknown","receipt":"x"}' })), /Invalid native GIS publication/);
 });
+
+test("publication observation reads the declared machine-state backing", async () => {
+  const name = "SEMIO_MACHINE_STATE_DIRECTORY";
+  const previous = process.env[name];
+  const state = resolve(generated, "state");
+  process.env[name] = state;
+  try {
+    await readNativeGisPublicationOnce(async (_binary, args) => {
+      assert.equal(args[2], join(state, "b", "r", "m"));
+      return { stdout: "" };
+    });
+  } finally {
+    if (previous === undefined) delete process.env[name];
+    else process.env[name] = previous;
+  }
+});

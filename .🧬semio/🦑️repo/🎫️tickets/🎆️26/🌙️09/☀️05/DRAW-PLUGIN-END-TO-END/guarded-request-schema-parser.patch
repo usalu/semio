@@ -1,0 +1,135 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json
+@@ -28,6 +28,8 @@
+         "publishedEmitterFlag": "--published-emitter",
+         "defaultSourceCutOperands": ["s", "react", "prototype"],
+         "sourceCutFlag": "--source-cut",
++        "guardedStageFlag": "--guarded-stage",
++        "guardedStageDigestFlag": "--guarded-stage-digest",
+         "sourceCutScopes": {
+           "gis": ["gis"],
+           "norm": ["norm", "norm-energy", "norm-eurocode"]
+@@ -114,6 +116,15 @@
+         "sourceCutComponent": {
+           "enum": ["gis", "norm"]
+         },
++        "guardedStage": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": ["directory", "digest"],
++          "properties": {
++            "directory": {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "^(?:/|[A-Za-z]:[\\\\/]|\\\\\\\\)[^\\u0000]*$"},
++            "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
++          }
++        },
+         "freshLane": {
+           "const": true
+         },
+@@ -122,6 +133,14 @@
+         }
+       },
+       "allOf": [
++        {
++          "if": {"required": ["guardedStage"]},
++          "then": {
++            "required": ["sourceCut"],
++            "properties": {"variant": {"enum": ["s", "draw"]}, "renderer": {"const": "react"}, "profile": {"const": "prototype"}},
++            "not": {"anyOf": [{"required": ["sourceCutDigest"]}, {"required": ["sourceCutComponent"]}, {"required": ["freshLane"]}, {"required": ["publishedEmitter"]}, {"required": ["serveExisting"]}]}
++          }
++        },
+         {
+           "if": {"required": ["serveExisting"], "properties": {"serveExisting": true}},
+           "then": {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/📨️playground-request/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/📨️playground-request/🟦️.ts
+@@ -1,19 +1,23 @@
++import {isAbsolute} from "node:path";
+ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
+ import { validateJsonSchemaSubset } from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import {sourceCutOptionV1} from "../📸️cut-flag/🟦️.ts";
+ 
+-export type PlaygroundServeRequestV1 = Readonly<{ variant: string; renderer: "react" | "wgpu" | "native"; profile: "prototype" | "release"; publishedEmitter?: string; sourceCut?: true; sourceCutComponent?: "gis" | "norm"; sourceCutDigest?:string; freshLane?: true; serveExisting?: true }>;
++export type PlaygroundServeRequestV1 = Readonly<{ variant: string; renderer: "react" | "wgpu" | "native"; profile: "prototype" | "release"; publishedEmitter?: string; guardedStage?: Readonly<{directory:string;digest:string}>; sourceCut?: true; sourceCutComponent?: "gis" | "norm"; sourceCutDigest?:string; freshLane?: true; serveExisting?: true }>;
+ 
+ /** 🎮️ Admits only the complete root request for the playground owner. It stays free of the playground owner's modules so a provider closure that names the request reaches no generated output.
+  * @see ../🧬️schema/🔣️.json */
+ export function rootDevPlaygroundRequestV1(argv: readonly string[]): PlaygroundServeRequestV1 | null {
+-  const { prefix, operands, publishedEmitterFlag, sourceCutFlag, freshLaneFlag, serveExistingFlag } = schema.$defs.PlaygroundProtocol.const;
++  const { prefix, operands, publishedEmitterFlag, sourceCutFlag, guardedStageFlag, guardedStageDigestFlag, freshLaneFlag, serveExistingFlag } = schema.$defs.PlaygroundProtocol.const;
+   if (!prefix.every((word, index) => argv[index] === word) || argv.length < operands) return null;
+   const [, , variant, renderer, profile] = argv;
++  let guardedStageDirectory:string|undefined,guardedStageDigest:string|undefined;
+   let publishedEmitter: string | undefined, sourceCut = false, sourceCutComponent: "gis" | "norm" | undefined, sourceCutDigest:string|undefined, freshLane = false, serveExisting = false;
+   for (let index = operands; index < argv.length; index++) {
+     const flag = argv[index]!;
+-    if (flag === freshLaneFlag && !freshLane) freshLane = true;
++    if (flag === guardedStageFlag && guardedStageDirectory === undefined && argv[index + 1] !== undefined) guardedStageDirectory = argv[++index];
++    else if (flag === guardedStageDigestFlag && guardedStageDigest === undefined && argv[index + 1] !== undefined) guardedStageDigest = argv[++index];
++    else if (flag === freshLaneFlag && !freshLane) freshLane = true;
+     else if (flag === serveExistingFlag && !serveExisting) serveExisting = true;
+     else if (flag === publishedEmitterFlag && publishedEmitter === undefined && argv[index + 1] !== undefined) publishedEmitter = argv[++index];
+     else if (index === argv.length - 1 && sourceCutOptionV1(flag)) {
+@@ -27,7 +31,9 @@
+     else return null;
+   }
+   if (sourceCut && freshLane) return null;
+-  const request = { variant, renderer, profile, ...(publishedEmitter === undefined ? {} : { publishedEmitter }), ...(sourceCut ? { sourceCut: true } : {}), ...(sourceCutComponent ? { sourceCutComponent } : {}), ...(sourceCutDigest ? { sourceCutDigest } : {}), ...(freshLane ? { freshLane: true } : {}), ...(serveExisting ? { serveExisting: true } : {}) };
++  if ((guardedStageDirectory === undefined)!==(guardedStageDigest === undefined)) return null;
++  if (guardedStageDirectory !== undefined && (!isAbsolute(guardedStageDirectory) || guardedStageDirectory.includes("\0"))) return null;
++  const request = { variant, renderer, profile, ...(guardedStageDirectory === undefined ? {} : {guardedStage:{directory:guardedStageDirectory,digest:guardedStageDigest}}), ...(publishedEmitter === undefined ? {} : { publishedEmitter }), ...(sourceCut ? { sourceCut: true } : {}), ...(sourceCutComponent ? { sourceCutComponent } : {}), ...(sourceCutDigest ? { sourceCutDigest } : {}), ...(freshLane ? { freshLane: true } : {}), ...(serveExisting ? { serveExisting: true } : {}) };
+   if (validateJsonSchemaSubset(schema.$defs.PlaygroundRequest, request).length) return null;
+   return Object.freeze(request as PlaygroundServeRequestV1);
+ }
+@@ -39,4 +45,8 @@
+   if (request === null || request.variant !== "cad" || request.sourceCutDigest === undefined || request.publishedEmitter === undefined) return undefined;
+   const { publishedEmitterFlag } = schema.$defs.PlaygroundProtocol.const, at = argv.indexOf(publishedEmitterFlag);
+   return Object.freeze([...argv.slice(0, at), ...argv.slice(at + 2)]);
+-}+}
++/** 🚧️ Refuses guarded execution until its prepared source and stage custody are connected. */
++export function requirePlaygroundRequestExecutableV1(request:PlaygroundServeRequestV1):void {
++  if (request.guardedStage) throw Error("Guarded playground execution is not yet available");
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🟦️.ts
+@@ -51,9 +51,10 @@
+     }
+     if (segments[0] === "playground") {
+       const argv = ["dev", ...segments];
+-      const { rootDevPlaygroundRequestV1 } = await import("./🌱️birth/📨️playground-request/🟦️.ts");
++      const { rootDevPlaygroundRequestV1, requirePlaygroundRequestExecutableV1 } = await import("./🌱️birth/📨️playground-request/🟦️.ts");
+       const request = rootDevPlaygroundRequestV1(argv);
+       if (!request) throw Error("usage: dev playground <variant> <react|wgpu|native> <prototype|release> [--published-emitter <binary:receipt:index>] [--source-cut]");
++      requirePlaygroundRequestExecutableV1(request);
+       const { readNativeCallerAuthorityV1 } = await import("../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts");
+       const workspace = readNativeCallerAuthorityV1(this.invocation.capabilities).repositoryRoot;
+       const { readOwnedBuildInvocationV1 } = await import("../../🏗️build/📥️caller/🟦️.ts");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🟦️.ts
+@@ -682,6 +682,7 @@
+ export async function serveRootPlaygroundV1(workspace: string, invocation: ScriptInvocation, argv: readonly string[]): Promise<void> {
+   const request = rootDevPlaygroundRequestV1(argv);
+   if (!request) throw refuseDevV1("failed","playground.usage-dev-playground-variant-react-wgpu-native");
++  if (request.guardedStage) throw Error("Guarded playground execution is not yet available");
+   const original = readOwnedBuildInvocationV1(workspace, invocation, argv);
+   if (original.buildMode !== request.profile) throw refuseDevV1("invalid","playground.playground-profile-must-match-the-original-native");
+   issueRepositoryScriptProvidersV1(process.env);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts
+@@ -81,6 +81,7 @@
+ function requirePlaygroundCutRequestV1(workspace:string,invocation:ScriptInvocation,argv:readonly string[]):void{
+  const request=rootDevPlaygroundRequestV1(argv);
+  if(!request?.sourceCut)throw refuseDevV1("invalid","cut.exact-react-playground-source-cut-request-required");
++ if(request.guardedStage)throw Error("Guarded playground execution is not yet available");
+  const original=readOwnedBuildInvocationV1(workspace,invocation,argv);
+  if(original.buildMode!==request.profile||!sameWorkspaceCheckoutV1(original,workspace))throw refuseDevV1("invalid","cut.original-playground-source-and-profile-required");
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🟦️.ts
+@@ -57,6 +57,7 @@
+ export async function rootDevPlaygroundFreshCapabilitiesV1(root: string, argv: readonly string[], environment: NodeJS.ProcessEnv): Promise<Readonly<Record<string, unknown>> | null> {
+   const request = rootDevPlaygroundRequestV1(argv);
+   if (!request) return null;
++  if (request.guardedStage) throw Error("Guarded playground execution is not yet available");
+   if (environment.SEMIO_BUILD_MODE !== undefined && environment.SEMIO_BUILD_MODE !== request.profile) {
+     throw refuseDevV1("invalid","birth.playground-profile-disagrees-with-the-requested-build");
+   }

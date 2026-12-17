@@ -1,0 +1,427 @@
+{
+  "schema": "semio.draw.canvas-isolated-group.v1",
+  "size": [
+    16,
+    16
+  ],
+  "cases": [
+    {
+      "name": "overlapping-half-opacity",
+      "layers": [
+        {
+          "id": "red",
+          "kind": "path",
+          "opacity": 1,
+          "blendMode": "normal",
+          "groups": [
+            {
+              "id": "scope",
+              "opacity": 0.5,
+              "blendMode": "normal"
+            }
+          ],
+          "fill": {
+            "kind": "solid",
+            "color": [
+              1,
+              0,
+              0,
+              1
+            ]
+          },
+          "segments": [
+            {
+              "kind": "move",
+              "to": [
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                10,
+                1
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                10,
+                10
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                1,
+                10
+              ]
+            },
+            {
+              "kind": "close"
+            }
+          ]
+        },
+        {
+          "id": "blue",
+          "kind": "path",
+          "opacity": 1,
+          "blendMode": "normal",
+          "groups": [
+            {
+              "id": "scope",
+              "opacity": 0.5,
+              "blendMode": "normal"
+            }
+          ],
+          "fill": {
+            "kind": "solid",
+            "color": [
+              0,
+              0,
+              1,
+              1
+            ]
+          },
+          "segments": [
+            {
+              "kind": "move",
+              "to": [
+                6,
+                1
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                14,
+                1
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                14,
+                10
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                6,
+                10
+              ]
+            },
+            {
+              "kind": "close"
+            }
+          ]
+        }
+      ],
+      "sample": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          8,
+          2
+        ],
+        [
+          12,
+          2
+        ]
+      ],
+      "isolated": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          255,
+          0,
+          0,
+          128
+        ],
+        [
+          0,
+          0,
+          255,
+          128
+        ],
+        [
+          0,
+          0,
+          255,
+          128
+        ]
+      ],
+      "flat": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ]
+      ]
+    },
+    {
+      "name": "multiply-on-colored-backdrop",
+      "layers": [
+        {
+          "id": "base",
+          "kind": "path",
+          "opacity": 1,
+          "blendMode": "normal",
+          "fill": {
+            "kind": "solid",
+            "color": [
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "segments": [
+            {
+              "kind": "move",
+              "to": [
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                16,
+                0
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                16,
+                16
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                0,
+                16
+              ]
+            },
+            {
+              "kind": "close"
+            }
+          ]
+        },
+        {
+          "id": "red",
+          "kind": "path",
+          "opacity": 1,
+          "blendMode": "normal",
+          "groups": [
+            {
+              "id": "scope",
+              "opacity": 1,
+              "blendMode": "multiply"
+            }
+          ],
+          "fill": {
+            "kind": "solid",
+            "color": [
+              1,
+              0,
+              0,
+              1
+            ]
+          },
+          "segments": [
+            {
+              "kind": "move",
+              "to": [
+                1,
+                1
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                10,
+                1
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                10,
+                10
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                1,
+                10
+              ]
+            },
+            {
+              "kind": "close"
+            }
+          ]
+        },
+        {
+          "id": "yellow",
+          "kind": "path",
+          "opacity": 1,
+          "blendMode": "normal",
+          "groups": [
+            {
+              "id": "scope",
+              "opacity": 1,
+              "blendMode": "multiply"
+            }
+          ],
+          "fill": {
+            "kind": "solid",
+            "color": [
+              1,
+              1,
+              0,
+              1
+            ]
+          },
+          "segments": [
+            {
+              "kind": "move",
+              "to": [
+                6,
+                1
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                14,
+                1
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                14,
+                10
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                6,
+                10
+              ]
+            },
+            {
+              "kind": "close"
+            }
+          ]
+        }
+      ],
+      "sample": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          8,
+          2
+        ],
+        [
+          12,
+          2
+        ]
+      ],
+      "isolated": [
+        [
+          0,
+          255,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          0,
+          255
+        ],
+        [
+          0,
+          255,
+          0,
+          255
+        ],
+        [
+          0,
+          255,
+          0,
+          255
+        ]
+      ],
+      "flat": [
+        [
+          0,
+          255,
+          255,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          255,
+          0,
+          255
+        ],
+        [
+          255,
+          255,
+          0,
+          255
+        ]
+      ]
+    }
+  ]
+}

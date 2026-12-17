@@ -31,7 +31,7 @@ export const VIEWER_EN = {
   "viewer.theme.dark": "Dark",
   "viewer.contrast": "This ground and this representation have little contrast; choose \"By representation\" or another representation.",
   "viewer.stage": "Drawing of {title}",
-  "viewer.stageHelp": "Drag to pan; Control and scroll, or plus and minus, zoom; 0 fits; 1 shows print size; Alt and the arrow keys pan.",
+  "viewer.stageHelp": "Drag to pan; scroll, pinch on a trackpad, or plus and minus, zoom; 0 fits; 1 shows print size; Alt and the arrow keys pan.",
   "viewer.zoom": "Zoom",
   "viewer.zoomIn": "Zoom in",
   "viewer.zoomOut": "Zoom out",

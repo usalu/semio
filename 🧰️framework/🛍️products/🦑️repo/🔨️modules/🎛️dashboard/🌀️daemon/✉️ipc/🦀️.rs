@@ -11,7 +11,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 /// 🔢 The wire revision both ends state when a connection opens; a mismatch is reported, never tolerated silently.
-pub const PROTOCOL: u32 = 5;
+pub const PROTOCOL: u32 = 6;
 pub const MAX_ATTACH_RESUME: usize = 128;
 pub const KIND_CONTROL: u8 = 1;
 pub const KIND_OUTPUT: u8 = 2;
@@ -90,11 +90,9 @@ pub enum ClientMsg {
     },
     Input { session_id: String, data: Vec<u8> },
     Resize { session_id: String, cols: u16, rows: u16 },
-    Kill { session_id: String },
-    Stop { session_id: String },
+    TaskAction { request_id: String, session_id: String, incarnation: String, action: TaskAction },
     StopRun { session_id: String, pid: u32, started_ms: u64 },
     StopLaunch { session_id: String, receipt: LaunchReceipt },
-    Restart { session_id: String },
     StopGroup { group_id: String },
     KillGroup { group_id: String },
     Forget { session_id: String },
@@ -107,6 +105,19 @@ pub enum ClientMsg {
     Ping {},
 }
 
+/// 🎛️ A single-session operation guarded by its selected incarnation.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum TaskAction { Stop, Kill, Restart }
+
+/// 🧾️ The daemon reports action admission separately from ordinary session updates.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(tag = "status", rename_all = "snake_case", deny_unknown_fields)]
+pub enum TaskActionOutcome {
+    Accepted { session: Box<SessionInfo> },
+    Refused { code: ErrorCode, message: String },
+}
+
 /// 📣 Daemon → client control envelope (JSON).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
@@ -114,6 +125,7 @@ pub enum ServerMsg {
     Attached { daemon_pid: u32, protocol: u32, build_id: String },
     LaunchEpoch { epoch: String },
     SessionChanged { session: Box<SessionInfo> },
+    TaskActionResult { request_id: String, session_id: String, outcome: TaskActionOutcome },
     SessionRemoved { session_id: String },
     Sessions { sessions: Vec<SessionInfo>, #[serde(default)] more: bool },
     ReplayStart { session_id: String, #[serde(default)] truncated: bool },
@@ -315,6 +327,8 @@ impl SessionStatus {
 #[serde(deny_unknown_fields)]
 pub struct SessionInfo {
     pub session_id: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub incarnation: String,
     pub command: SessionCommand,
     pub status: SessionStatus,
     #[serde(deserialize_with = "nullable")]
@@ -340,6 +354,20 @@ fn invalid(message: &str) -> std::io::Error { std::io::Error::new(std::io::Error
 fn validate_id(id: &str) -> std::io::Result<()> {
     if id.is_empty() || id.chars().count() > 128 { return Err(invalid("invalid session identifier")); }
     Ok(())
+}
+
+fn validate_incarnation(value: &str) -> std::io::Result<()> {
+    if value.len() <= 80 {
+        if let Some(parts) = value.strip_prefix("instance-") {
+            let mut count = 0;
+            if parts.split('-').all(|part| {
+                count += 1;
+                count <= 3 && !part.is_empty()
+                    && part.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+            }) && count == 3 { return Ok(()); }
+        }
+    }
+    Err(invalid("invalid session incarnation"))
 }
 
 fn validate_agent_workspace(workspace: &str) -> std::io::Result<()> {
@@ -426,8 +454,15 @@ impl SessionCommand {
 }
 
 impl SessionInfo {
+    /// 📌️ Creates a single-session action from this observed incarnation.
+    pub fn task_action(&self, action: TaskAction) -> std::io::Result<ClientMsg> {
+        validate_incarnation(&self.incarnation)?;
+        Ok(ClientMsg::TaskAction { request_id: fresh_id("action"), session_id: self.session_id.clone(), incarnation: self.incarnation.clone(), action })
+    }
+
     pub fn validate(&self) -> std::io::Result<()> {
         validate_id(&self.session_id)?;
+        if !self.incarnation.is_empty() { validate_incarnation(&self.incarnation)?; }
         if self.pid == Some(0) { return Err(invalid("invalid session pid")); }
         if let Some(group) = &self.group { validate_id(group)?; }
         self.command.validate()
@@ -460,7 +495,12 @@ impl ClientMsg {
                 validate_id(session_id)
             }
             Self::StopLaunch { session_id, receipt } => { validate_id(session_id)?; receipt.validate() }
-            Self::Input { session_id, .. } | Self::Stop { session_id } | Self::Kill { session_id } | Self::Restart { session_id } | Self::Subscribe { session_id } | Self::Unsubscribe { session_id } | Self::Forget { session_id } => validate_id(session_id),
+            Self::TaskAction { request_id, session_id, incarnation, .. } => {
+                validate_id(request_id)?;
+                validate_id(session_id)?;
+                validate_incarnation(incarnation)
+            }
+            Self::Input { session_id, .. } | Self::Subscribe { session_id } | Self::Unsubscribe { session_id } | Self::Forget { session_id } => validate_id(session_id),
             Self::Resize { session_id, cols, rows } => {
                 validate_id(session_id)?;
                 if *cols == 0 || *rows == 0 || *cols > 32767 || *rows > 32767 { return Err(invalid("invalid terminal size")); }
@@ -489,6 +529,16 @@ impl ServerMsg {
             Self::Attached { daemon_pid: 0, .. } => Err(invalid("invalid daemon pid")),
             Self::LaunchEpoch { epoch } => validate_id(epoch),
             Self::SessionChanged { session } => session.validate(),
+            Self::TaskActionResult { request_id, session_id, outcome } => {
+                validate_id(request_id)?;
+                validate_id(session_id)?;
+                if let TaskActionOutcome::Accepted { session } = outcome {
+                    if session.session_id != *session_id { return Err(invalid("action result session differs")); }
+                    validate_incarnation(&session.incarnation)?;
+                    session.validate()?;
+                }
+                Ok(())
+            }
             Self::SessionRemoved { session_id } | Self::ReplayStart { session_id, .. } => validate_id(session_id),
             Self::ReplayComplete { session_id: Some(session_id) } => validate_id(session_id),
             Self::Sessions { sessions, .. } => sessions.iter().try_for_each(SessionInfo::validate),

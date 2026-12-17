@@ -225,47 +225,11 @@
    "expected": []
   },
   {
-   "id": "image-without-sandbox",
-   "path": "x/🧪️tests/a/🟦️.ts",
-   "language": "ts",
-   "text": "import {test} from \"bun:test\";\ntest(\"a\",async()=>{await withNativeImageStorageV1(options,body);});\n",
-   "expected": [
-    {
-     "rule": "native-image-unsandboxed",
-     "line": 2
-    }
-   ]
-  },
-  {
-   "id": "image-with-mkdtemp-only",
-   "path": "x/🧪️tests/a/🟦️.ts",
-   "language": "ts",
-   "text": "import {test} from \"bun:test\";\ntest(\"a\",async()=>{const root=mkdtempSync(join(tmpdir(),\"i-\"));await withNativeImageStorageV1(options,body);});\n",
-   "expected": [
-    {
-     "rule": "native-image-unsandboxed",
-     "line": 2
-    }
-   ]
-  },
-  {
    "id": "image-with-scratch-root",
    "path": "x/🧪️tests/a/🟦️.ts",
    "language": "ts",
    "text": "import {test} from \"bun:test\";\ntest(\"a\",async()=>{const root=mkdtempSync(join(testScratchRootV1(\"i\"),\"i-\"));await withNativeImageStorageV1(options,body);});\n",
    "expected": []
-  },
-  {
-   "id": "hdiutil-spawn",
-   "path": "x/🧪️tests/a/🟦️.ts",
-   "language": "ts",
-   "text": "import {test} from \"bun:test\";\ntest(\"a\",()=>{spawnSync(\"hdiutil\",[\"attach\",image]);});\n",
-   "expected": [
-    {
-     "rule": "native-image-unsandboxed",
-     "line": 2
-    }
-   ]
   },
   {
    "id": "fixed-listen",
@@ -1062,131 +1026,6 @@
   }
  ],
  "spawns": [
-  {
-   "id": "hdiutil-attach-sandbox-image",
-   "context": {
-    "cwd": "/work/repo/pkg",
-    "platform": "linux",
-    "checkout": "/work/repo",
-    "allowed": [
-     "/tmp/st/ab12cd34",
-     "/private/tmp",
-     "/tmp"
-    ],
-    "sandboxRoots": [
-     "/tmp/st/ab12cd34"
-    ],
-    "protectedPrefixes": [
-     ".cache",
-     ".🧬semio",
-     ".git",
-     "node_modules"
-    ],
-    "allowedCheckoutPrefixes": [
-     ".cache/b/o/m/tests"
-    ]
-   },
-   "command": "/usr/bin/hdiutil",
-   "args": [
-    "attach",
-    "/tmp/st/ab12cd34/images/a.dmg"
-   ],
-   "expected": null
-  },
-  {
-   "id": "hdiutil-attach-checkout-image",
-   "context": {
-    "cwd": "/work/repo/pkg",
-    "platform": "linux",
-    "checkout": "/work/repo",
-    "allowed": [
-     "/tmp/st/ab12cd34",
-     "/private/tmp",
-     "/tmp"
-    ],
-    "sandboxRoots": [
-     "/tmp/st/ab12cd34"
-    ],
-    "protectedPrefixes": [
-     ".cache",
-     ".🧬semio",
-     ".git",
-     "node_modules"
-    ],
-    "allowedCheckoutPrefixes": [
-     ".cache/b/o/m/tests"
-    ]
-   },
-   "command": "hdiutil",
-   "args": [
-    "attach",
-    "-nobrowse",
-    "/work/repo/.cache/b/d/image.dmg"
-   ],
-   "expected": "kernel-image"
-  },
-  {
-   "id": "hdiutil-info-has-no-path",
-   "context": {
-    "cwd": "/work/repo/pkg",
-    "platform": "linux",
-    "checkout": "/work/repo",
-    "allowed": [
-     "/tmp/st/ab12cd34",
-     "/private/tmp",
-     "/tmp"
-    ],
-    "sandboxRoots": [
-     "/tmp/st/ab12cd34"
-    ],
-    "protectedPrefixes": [
-     ".cache",
-     ".🧬semio",
-     ".git",
-     "node_modules"
-    ],
-    "allowedCheckoutPrefixes": [
-     ".cache/b/o/m/tests"
-    ]
-   },
-   "command": "hdiutil",
-   "args": [
-    "info",
-    "-plist"
-   ],
-   "expected": null
-  },
-  {
-   "id": "diskutil-eject-relative",
-   "context": {
-    "cwd": "/work/repo/pkg",
-    "platform": "linux",
-    "checkout": "/work/repo",
-    "allowed": [
-     "/tmp/st/ab12cd34",
-     "/private/tmp",
-     "/tmp"
-    ],
-    "sandboxRoots": [
-     "/tmp/st/ab12cd34"
-    ],
-    "protectedPrefixes": [
-     ".cache",
-     ".🧬semio",
-     ".git",
-     "node_modules"
-    ],
-    "allowedCheckoutPrefixes": [
-     ".cache/b/o/m/tests"
-    ]
-   },
-   "command": "diskutil",
-   "args": [
-    "eject",
-    "./vol/x"
-   ],
-   "expected": "kernel-image"
-  },
   {
    "id": "pkill-always",
    "context": {

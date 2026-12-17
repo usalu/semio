@@ -409,3 +409,17 @@ fn directory_modes_are_counted_and_sampled_as_the_shared_vectors_say() {
         assert_eq!(found, serde_json::json!({"count": case["count"], "sample": case["sample"]}));
     }
 }
+
+#[test]
+fn the_change_meter_states_the_events_per_minute_of_the_last_window_like_the_independent_model() {
+    let steps: Vec<(u64, u64)> = (0..40u64).map(|index| (1_000_000 + index * 7_000, index * index * 3 + index)).collect();
+    let mut meter = super::report::ChangeMeter::default();
+    let actual: Vec<f64> = steps.iter().map(|(wall, events)| meter.sample(*wall, *events)["eventsPerMinute"].as_f64().unwrap()).collect();
+    let script = "import json,sys\nsteps=json.loads(sys.argv[1]);out=[];kept=[]\nfor wall,events in steps:\n    kept.append((wall,events))\n    while len(kept)>2 and wall-kept[1][0]>=60000:kept.pop(0)\n    w0,e0=kept[0];span=max(wall-w0,1)\n    out.append((events-e0)*60000.0/span)\nprint(json.dumps(out))";
+    let encoded = format!("[{}]", steps.iter().map(|(wall, events)| format!("[{wall},{events}]")).collect::<Vec<_>>().join(","));
+    let run = std::process::Command::new("python3").args(["-I", "-c", script, &encoded]).output().expect("python3 model");
+    let model: Vec<f64> = serde_json::from_slice(&run.stdout).expect("model rates");
+    assert_eq!(actual.len(), model.len());
+    for (left, right) in actual.iter().zip(&model) { assert!((left - right).abs() < 1e-6, "{left} != {right}"); }
+    assert!(actual.last().unwrap() > &0.0);
+}

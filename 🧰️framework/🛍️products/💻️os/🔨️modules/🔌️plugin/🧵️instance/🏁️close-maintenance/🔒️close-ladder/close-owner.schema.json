@@ -1,0 +1,1 @@
+{"title":"Close owner precedence","format":"csv","columns":{"rung":"CloseRung","pending":"boolean 0 or 1","redirect":"boolean 0 or 1"}}

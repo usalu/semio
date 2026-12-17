@@ -1,4 +1,4 @@
-"""🎯️ Independent oracle of the expected size of a new lane: nearest-rank percentile of the recorded sizes of the lanes of its flavour and crate set (else its flavour), at least the floor; the vectors are `../🧫️fixtures/🧱️room.json` (`expected`). Also computes the refusal of the room from the same vectors (the lanes still to grow and the free floor count). Also pins the constants to the sizing a lane image is born with (`laneSizing` of the growth schema) in both copies of the pool policy.
+"""🎯️ Independent oracle of the expected size of a new lane: nearest-rank percentile of the recorded sizes of the lanes of its flavour and crate set (else its flavour), at least the floor; the vectors are `../🧫️fixtures/🧱️room.json` (`expected`). Also computes the refusal of the room from the same vectors (the lanes still to grow and the free floor count). Also pins the two copies of the pool policy to each other.
 Run: python3 -I 🐍️.py (exit status 0 when every vector, the numpy cross-check and the pins hold)."""
 import json, math, os, sys
 
@@ -6,7 +6,6 @@ here = os.path.dirname(os.path.abspath(__file__))
 library = os.path.normpath(os.path.join(here, *[".."] * 6))
 native = os.path.join(here, "..", "..", "🧬️schema", "🔣️.json")
 unit_cache = os.path.join(library, "⚡️caching", "🦀️cargo", "🗃️unit-cache", "🧬️schema", "🔣️.json")
-growth = os.path.normpath(os.path.join(library, "..", "..", "..", "..", "🔨️modules", "🏃️process", "📦️artifacts", "🏗️native-build", "💾️storage", "🍎️image", "🪜️growth", "🧬️schema", "🔣️.json"))
 
 
 def load(path):
@@ -56,8 +55,6 @@ def shortage(case):
 def main():
     estimates = [load(native)["definitions"]["UnitCache"]["const"]["pool"]["estimate"], load(unit_cache)["definitions"]["Policy"]["const"]["pool"]["estimate"]]
     assert estimates[0] == estimates[1], "the two copies of the pool policy differ"
-    sizing = load(growth)["definitions"]["Protocol"]["const"]["laneSizing"]
-    assert estimates[0]["percentileBasisPoints"] == sizing["percentileBasisPoints"] and estimates[0]["floorBytes"] == sizing["floorBytes"], "the estimate is not the lane image sizing"
     rows = load(os.path.join(here, "..", "🧫️fixtures", "🧱️room.json"))["expected"]
     try:
         import numpy  # noqa: F401

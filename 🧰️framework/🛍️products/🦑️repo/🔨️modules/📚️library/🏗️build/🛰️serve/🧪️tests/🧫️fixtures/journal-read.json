@@ -1,0 +1,41 @@
+{
+  "nowMs": 5500,
+  "heartbeatAtMs": 5000,
+  "supervisorPid": 42,
+  "log": "èvidence\n",
+  "journal": [
+    {
+      "kind": "started",
+      "atMs": 1000,
+      "name": "fixture",
+      "argv": [
+        "repo",
+        "run",
+        "fixture:serve"
+      ],
+      "supervisorPid": 42,
+      "logFile": "{log}"
+    },
+    {
+      "kind": "output",
+      "atMs": 1800
+    },
+    "{torn",
+    {
+      "kind": "ready",
+      "atMs": 3200,
+      "url": "http://localhost:19191"
+    }
+  ],
+  "expect": {
+    "phase": "ready",
+    "name": "fixture",
+    "url": "http://localhost:19191",
+    "startedAtMs": 1000,
+    "readyAtMs": 3200,
+    "heartbeatAtMs": 5000,
+    "firstFailure": null,
+    "supervisorPid": 42,
+    "logBytes": 10
+  }
+}

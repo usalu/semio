@@ -1,0 +1,26 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️curing/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️curing/🦀️.rs	
+@@ -6,6 +6,13 @@
+     pub moist_seconds: f64,
+ }
+ 
++/// 📐️ Tests a centered axis-aligned blanket against the input footprint.
++pub fn covers_aligned_footprint(input_center: [f64; 2], input_extent: [f64; 2], blanket_center: [f64; 2], blanket_extent: [f64; 2]) -> bool {
++    input_center.into_iter().chain(input_extent).chain(blanket_center).chain(blanket_extent).all(f64::is_finite)
++        && input_extent.into_iter().chain(blanket_extent).all(|value| value > 0.0)
++        && (0..2).all(|axis| (input_center[axis] - blanket_center[axis]).abs() + input_extent[axis] / 2.0 <= blanket_extent[axis] / 2.0)
++}
++
+ /// ⏱️ Applies an enabled wet-curing duration without inferring strength or changing geometry.
+ pub fn advance_wet_cure(state: ConcreteCuringState, duration_seconds: f64, enabled: bool) -> Option<ConcreteCuringState> {
+     if !state.moist_seconds.is_finite() || state.moist_seconds < 0.0 || !duration_seconds.is_finite() || duration_seconds <= 0.0 {
+@@ -45,6 +52,8 @@
+         for cursor in fixture["timeline"]["cursors"].as_array().unwrap() {
+             assert_eq!(replay_lineage_wet_curing(ConcreteCuringState::default(), &steps, cursor["index"].as_u64().unwrap() as usize).unwrap().moist_seconds, cursor["expectedMoistCuringSeconds"].as_f64().unwrap());
+         }
++        assert!(covers_aligned_footprint([0.0, 0.0], [1.0, 1.0], [0.0, 0.0], [2.0, 2.0]));
++        assert!(!covers_aligned_footprint([0.0, 0.0], [1.0, 1.0], [1.0, 0.0], [2.0, 2.0]));
+         assert!(advance_wet_cure(ConcreteCuringState::default(), f64::NAN, true).is_none());
+         assert!(advance_wet_cure(ConcreteCuringState::default(), 0.0, true).is_none());
+         assert!(advance_wet_cure(ConcreteCuringState { moist_seconds: -1.0 }, 1.0, true).is_none());

@@ -251,6 +251,28 @@ test("warm gateway serves a client while staging runs, then splices in the real 
   expect(await served).toBe(0);
 }, 30000);
 
+for (const admission of ["pending", "refused"]) test(`native prelude serves initialize and ping while publication is ${admission}`, async () => {
+  const { request, ping } = corpus.resumedInitialize;
+  const input = new PassThrough(), output = new PassThrough();
+  const frames: WarmMcpFrame[] = [];
+  output.on("data", chunk => frames.push(JSON.parse(String(chunk))));
+  const staged = Promise.withResolvers<number>();
+  const served = serveWarmMcpGateway({
+    nativeReply: warmMcpReply(request as WarmMcpFrame)!, expected: admission === "refused" ? Promise.resolve(false) : new Promise<boolean>(() => {}),
+    stage: () => staged.promise, command: () => process.execPath, args: [], cwd: process.cwd(), env: process.env, input, output,
+  });
+  try {
+    input.write(JSON.stringify(request) + "\n" + JSON.stringify(ping) + "\n");
+    await new Promise(resolve => setImmediate(resolve));
+    expect(frames.map(frame => frame.id)).toEqual([request.id, ping.id]);
+    InitializeResultSchema.parse(frames[0]!.result);
+  } finally {
+    input.end();
+    staged.resolve(1);
+    await served;
+  }
+});
+
 test("warm gateway ends cleanly when the client leaves during staging", async () => {
   const input = new PassThrough();
   let aborted = false;

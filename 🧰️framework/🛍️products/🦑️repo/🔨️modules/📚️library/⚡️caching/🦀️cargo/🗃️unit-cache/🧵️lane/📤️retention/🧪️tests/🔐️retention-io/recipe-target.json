@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"id":"owned","binding":"owned","accept":true},{"id":"foreign-build","binding":"foreign","accept":false},{"id":"foreign-target","binding":"outside","accept":false},{"id":"different-destination","binding":"conflict","accept":false}]}

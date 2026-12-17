@@ -1,0 +1,7 @@
+# DIN EN 16798-17 Documentation Review
+
+[SmartLivingEPC D2.1, Table 17](https://www.smartlivingepc.eu/en/Project%20Results%20%20Documents/Deliverables/D2.1.pdf#page=95) lists missing/outdated documents and priorities for gathering missing information (§5.3.6), and discrepancies between documentation and installed components or drawings (§§6.3, 7.3), for both inspection methods.
+
+The optional inspection record stores separate deficiency, site-priority, as-built comparison and reference observations. Blank remains unverified; an inspector may explicitly record no deficiency or no discrepancy. The shared bilingual Properties group, typed edit paths, native snapshot and retained admission, schema mirrors and both SQLite directions retain partial records. The qualitative report provides information only when all observations and reference are documented; it does not assert a complete audit verdict.
+
+The neutral `documentation-review.tsv` covers discrepancy, explicit none and incomplete cases. A native report witness is staged for both methods and an unset-method witness asserts the same shared behavior; editor projection and mutation tests are also staged. Independent SQLite/Ajv passed 47/47 (276 assertions) in `20261213T065154716Z-31458-5rgry4`, with the pre-wire red test `20261213T064942769Z-28702-ixjqo7`. All-family stock trace passed `20261213T065154693Z-31457-uhlheh`. Native and mounted editor verification remain pending the coordinated build.

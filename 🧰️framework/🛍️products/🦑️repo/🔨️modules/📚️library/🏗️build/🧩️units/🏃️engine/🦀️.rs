@@ -40,8 +40,7 @@ struct ResultRows<'a>{
 pub struct RunOutcome{pub text:String,pub failed:usize,pub blocked:usize}
 
 fn message(language:&str,status:&str,id:&str,milliseconds:u64,diagnostics:&str)->String{
-    POLICY["messages"]["texts"][status][language].as_str().unwrap()
-        .replace("{unit}",id).replace("{milliseconds}",&milliseconds.to_string()).replace("{dependency}",diagnostics)
+    semio_framework_runtime_language::render(POLICY["messages"]["texts"][status][language].as_str(),status,&[("unit",id),("milliseconds",&milliseconds.to_string()),("dependency",diagnostics)])
 }
 
 fn output(files:&Inputs<'_>,paths:&[(PathBuf,String)])->Result<(),i32>{

@@ -1,0 +1,24 @@
+{
+  "baseStyles": [
+    { "applyNumberFormat": "invalid" },
+    { "numFmtId": "170", "applyNumberFormat": "1" },
+    { "numFmtId": "invalid" }
+  ],
+  "cellStyles": [
+    { "numFmtId": "0" },
+    { "xfId": "1" },
+    { "xfId": "1", "numFmtId": "196" },
+    { "xfId": "2" }
+  ],
+  "customFormats": {
+    "170": "yyyy-mm-dd",
+    "196": "0.00",
+    "197": "0.0"
+  },
+  "selection": [2, 1, 1],
+  "formats": [
+    { "index": 1, "base": 1, "id": 170, "code": "yyyy-mm-dd" },
+    { "index": 2, "base": 1, "id": 196, "code": "0.00" }
+  ],
+  "invalidSelectedIndex": 3
+}

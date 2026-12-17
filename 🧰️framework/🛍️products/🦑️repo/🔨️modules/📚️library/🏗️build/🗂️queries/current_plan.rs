@@ -239,13 +239,14 @@ pub(crate) fn serve(root: &Path, args: &[String], registry: &Value, env: version
         }
         None
     };
-    let attempt = || semio_framework_repo_profile::phase(&format!("{phase}.ingress"), None, || projection::current::read_task_plan(root, &budget, backend, &plan, executing, deadline, &stop, &progress));
+    let attempt = || semio_framework_repo_profile::phase(&format!("{phase}.ingress"), None, || projection::current::read_task_plan(root, &budget, backend, &plan, projection::current::TaskPlanScope::Current, deadline, &stop, &progress));
     let mut read = attempt();
     for _ in 0..rule("Policy")["maximumRetries"].as_u64().unwrap_or(0) {
         if matches!(read, Err(projection::current::HeadError::Changed | projection::current::HeadError::Incomplete)) && !stop() && Instant::now() < deadline { read = attempt(); }
     }
     if stop() { return finish(run, 130); }
     let answer = match read { Ok(answer) => answer, Err(error) => return decline(&format!("{error:?}")) };
+    if executing && answer.stale { return decline("Changed"); }
     if !contract() || public_catalogue::storage_backend(root, env, &stop) != Some(backend) { return decline("Changed"); }
     let Some(notices) = answer.notices(language, crate::repo_cli::session_store::now()) else { return decline("Unsupported"); };
     if let Ok(mut output) = WorkerOutput::stderr(&stop) { for notice in notices { let _ = writeln!(output, "{notice}"); } }

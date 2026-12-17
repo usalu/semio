@@ -50,6 +50,11 @@ pub fn app_command_seq_mut(command: &mut store::AppCommand) -> &mut u64 {
         | store::AppCommand::CancelMediaExport { seq, .. }
         | store::AppCommand::ReadDocumentIdentity { seq }
         | store::AppCommand::ReadChildHeads { seq }
+        | store::AppCommand::BeginProjectionCapture { seq, .. }
+        | store::AppCommand::PollProjectionCapture { seq, .. }
+        | store::AppCommand::ReadProjectionCapturePage { seq, .. }
+        | store::AppCommand::CancelProjectionCapture { seq, .. }
+        | store::AppCommand::AcknowledgeProjectionCapture { seq, .. }
         | store::AppCommand::MergeDocumentArchive { seq, .. }
         | store::AppCommand::TakeMediaExportChunk { seq, .. } => seq,
     }
@@ -78,6 +83,8 @@ pub fn app_frame_reply_seq(frame: &store::AppFrame) -> Option<u64> {
         | store::AppFrame::MediaExportStatus { in_reply_to, .. }
         | store::AppFrame::DocumentIdentity { in_reply_to, .. }
         | store::AppFrame::ChildHeads { in_reply_to, .. }
+        | store::AppFrame::ProjectionCaptureStatus { in_reply_to, .. }
+        | store::AppFrame::ProjectionCapturePage { in_reply_to, .. }
         | store::AppFrame::MediaExportChunk { in_reply_to, .. } => Some(*in_reply_to),
         store::AppFrame::Error { in_reply_to, .. } | store::AppFrame::MergeReport { in_reply_to, .. } | store::AppFrame::Conflicts { in_reply_to, .. } | store::AppFrame::UiPatch { in_reply_to, .. } => *in_reply_to,
         store::AppFrame::DocumentChanged { .. }
@@ -135,6 +142,8 @@ pub fn app_frame_tag(frame: &store::AppFrame) -> &'static str {
         store::AppFrame::LocalInteractionQuery { .. } => "LocalInteractionQuery",
         store::AppFrame::DocumentIdentity { .. } => "DocumentIdentity",
         store::AppFrame::ChildHeads { .. } => "ChildHeads",
+        store::AppFrame::ProjectionCaptureStatus { .. } => "ProjectionCaptureStatus",
+        store::AppFrame::ProjectionCapturePage { .. } => "ProjectionCapturePage",
         store::AppFrame::DocumentArchive { .. } => "DocumentArchive",
         store::AppFrame::DocumentArchiveLoad { .. } => "DocumentArchiveLoad",
         store::AppFrame::MediaExportSubmitted { .. } => "MediaExportSubmitted",

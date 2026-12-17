@@ -13,7 +13,6 @@ use std::time::UNIX_EPOCH;
 
 #[path = "📈️fill/🦀️.rs"]
 pub mod fill;
-use semio_framework_repo_cargo_unit_hashes_kick as kick;
 #[path = "♻️reclaim/🦀️.rs"]
 pub mod reclaim;
 use semio_framework_repo_cargo_unit_hashes_relief as relief;
@@ -753,11 +752,7 @@ pub fn render_collection(collection: &Collection, language: &str) -> String {
 
 /// 🧷️ The `repo cache gc` request this area answers: `reclaim_bytes` (`--reclaim`) is the volume the caller needs freed, which also turns on the pressure rules and the budget collection; `store` (`--store`) names the `u` root to collect instead of the repository's own; `bytes` (`--bytes`) appends the machine-readable [`bytes_line`]; `only` when it is the single selected area, none when `--area` selects others, an error when it is mixed with others.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Request { pub dry_run: bool, pub only: bool, pub reclaim_bytes: Option<u64>, pub capacity_bytes: u64, pub bytes: bool, pub store: Option<String>, pub flow: Option<Flow>, pub sample: bool, pub lease: bool, pub watch: bool }
-
-/// ♻️ A reclaim request of the compiler image (`--request`): the image backing file (`--image`) and its mount point (`--mount`) when the in-place kick should follow a collection; the measurement and the rule come from the caller (see [`reclaim::serve`]).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Flow { pub image: Option<String>, pub mount: Option<String> }
+pub struct Request { pub dry_run: bool, pub only: bool, pub reclaim_bytes: Option<u64>, pub capacity_bytes: u64, pub bytes: bool, pub store: Option<String>, pub request: bool, pub sample: bool, pub lease: bool, pub watch: bool }
 
 /// 🔍️ Claims `gc` arguments: no `--area` is the whole collection (this area first, the others follow), `--area=cargo-unit-hashes` alone is this area, a mix is refused, other areas are not ours.
 pub fn parse(arguments: &[String]) -> Option<Result<Request, ()>> {
@@ -771,22 +766,20 @@ pub fn parse(arguments: &[String]) -> Option<Result<Request, ()>> {
                 if language.replace(value).is_some() { return Some(Err(())); }
             } else { return Some(Err(())); }
         }
-        return Some(if store.is_some() && language.is_some() { Ok(Request { dry_run: false, only: true, reclaim_bytes: None, capacity_bytes: 0, bytes: false, store, flow: None, sample: false, lease: true, watch: false }) } else { Err(()) });
+        return Some(if store.is_some() && language.is_some() { Ok(Request { dry_run: false, only: true, reclaim_bytes: None, capacity_bytes: 0, bytes: false, store, request: false, sample: false, lease: true, watch: false }) } else { Err(()) });
     }
     if arguments.first()?.as_str() != "gc" { return None; }
     if arguments.iter().any(|word| word == policy()["lease"]["flag"].as_str().expect("lease flag") || word.starts_with("--lease=")) { return Some(Err(())); }
     if arguments.iter().any(|word| matches!(word.as_str(), "-h" | "--help")) { return None; }
-    let (mut dry_run, mut selected, mut reclaim_bytes, mut capacity_bytes, mut bytes, mut store, mut sample, mut requested, mut image, mut mount, lease, mut watching) = (false, Vec::new(), None, 0u64, false, None, false, false, None, None, false, false);
+    let (mut dry_run, mut selected, mut reclaim_bytes, mut capacity_bytes, mut bytes, mut store, mut sample, mut request, lease, mut watching) = (false, Vec::new(), None, 0u64, false, None, false, false, false, false);
     let mut rest = arguments[1..].iter();
     while let Some(argument) = rest.next() {
         if argument == "--" { break; }
         if argument == "--dry-run" { dry_run = true; }
         if argument == "--bytes" { bytes = true; }
         if argument == "--sample" { sample = true; }
-        if argument == "--request" { requested = true; }
+        if argument == "--request" { request = true; }
         if argument == "--watch" { watching = true; }
-        if let Some(path) = argument.strip_prefix("--image=") { image = Some(path.to_owned()); continue; }
-        if let Some(path) = argument.strip_prefix("--mount=") { mount = Some(path.to_owned()); continue; }
         let named = if argument == "--store" { rest.next().map(String::as_str) } else { argument.strip_prefix("--store=") };
         if let Some(path) = named { store = Some(path.to_owned()); continue; }
         let reclaim = if argument == "--reclaim" { rest.next().map(String::as_str) } else { argument.strip_prefix("--reclaim=") };
@@ -796,10 +789,9 @@ pub fn parse(arguments: &[String]) -> Option<Result<Request, ()>> {
         let value = if argument == "--area" { rest.next().map(String::as_str) } else { argument.strip_prefix("--area=") };
         if let Some(value) = value { selected.extend(value.split(',').map(str::to_owned)); }
     }
-    let flow = requested.then_some(Flow { image, mount });
-    if selected.is_empty() { return Some(Ok(Request { dry_run, only: false, reclaim_bytes, capacity_bytes, bytes, store, flow, sample, lease, watch: watching })); }
+    if selected.is_empty() { return Some(Ok(Request { dry_run, only: false, reclaim_bytes, capacity_bytes, bytes, store, request, sample, lease, watch: watching })); }
     if !selected.iter().any(|name| name == area()) { return None; }
-    Some(if selected.len() == 1 { Ok(Request { dry_run, only: true, reclaim_bytes, capacity_bytes, bytes, store, flow, sample, lease, watch: watching }) } else { Err(()) })
+    Some(if selected.len() == 1 { Ok(Request { dry_run, only: true, reclaim_bytes, capacity_bytes, bytes, store, request, sample, lease, watch: watching }) } else { Err(()) })
 }
 
 /// 🪜️ Runs the reclaim stages in order until `free()` reaches `gate`: after each stage `say` receives its bilingual line with what it freed. Answers whether the gate is met. A stage that frees nothing never stops the next.

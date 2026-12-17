@@ -1,0 +1,1 @@
+{"cases":[{"name":"Café.png","mediaType":"image/png","valid":true},{"name":"図形.jpeg","mediaType":"image/jpeg","valid":true},{"name":"a","mediaType":"application/octet-stream","valid":true},{"name":"","mediaType":"image/png","valid":false},{"name":"bad.png","mediaType":"IMAGE/PNG","valid":false},{"name":"bad.png","mediaType":"image/png;profile=x","valid":false}]}

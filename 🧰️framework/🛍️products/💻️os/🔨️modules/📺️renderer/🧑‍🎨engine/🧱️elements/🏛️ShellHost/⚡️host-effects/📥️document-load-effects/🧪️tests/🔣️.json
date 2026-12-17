@@ -1,0 +1,15 @@
+{
+  "pluginId": "raster",
+  "instanceId": 17,
+  "windowId": "raster-editor",
+  "operationId": "42",
+  "generation": "7",
+  "operationHex": "000000000000002a",
+  "generationHex": "0000000000000007",
+  "fileName": "image.png",
+  "payload": "data:image/png;base64,AA==",
+  "signedRefusal": {
+    "encodedCharacters": 70000,
+    "reason": "action-guest-refused: raster.import-invalid: Invalid PNG"
+  }
+}

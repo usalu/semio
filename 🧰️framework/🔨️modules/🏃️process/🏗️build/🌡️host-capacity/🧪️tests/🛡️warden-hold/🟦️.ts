@@ -13,7 +13,7 @@ import decisionFixture from "../🧫️fixtures/🔣️.json";
 const policy=readHostCapacityPolicyV1({...decisionFixture.policy,wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"hc-hold-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
-const host=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10});
+const host=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760});
 const control=(signal=new AbortController().signal)=>({signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined});
 const request=(fixedMegabytes:number)=>({id:newHostCapacityIdV1(),operation:"cargo-build",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes,perJobMegabytes:0,cpuPerJob:1});
 const state=(over:Partial<HostWardenStateV1>={}):HostWardenStateV1=>({version:1,atMs:Date.now(),pid:1,mode:"enforce",code:"c",level:"guard",hold:true,trigger:"swap-used",host:{totalMegabytes:16384,availableMegabytes:2300,swapUsedMegabytes:6000,swapOutMegabytesPerSecond:0,compressedMegabytes:1200,pressure:"normal",swapFreeMegabytes:null,swapVolumeFreeMegabytes:null},...over} as HostWardenStateV1);

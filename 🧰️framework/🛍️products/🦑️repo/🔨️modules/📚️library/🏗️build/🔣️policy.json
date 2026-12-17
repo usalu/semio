@@ -284,9 +284,6 @@
     "files": {
       "ceilingBasisPoints": 8000
     },
-    "attaches": {
-      "maximum": 32
-    },
     "wait": {
       "unreachableYieldMilliseconds": 60000, "heavyBasisPoints": 5000, "classPreempt": {"afterMilliseconds": 15000, "pauseMaximumMilliseconds": 120000, "victimLimit": 4},
       "pollMilliseconds": 1000,
@@ -528,7 +525,7 @@
     "enabled": true,
     "protocol": "json",
     "localJobs": {
-      "maximum": 8
+      "maximum": 4
     },
     "memory": {
       "hostShareBasisPoints": 3000,
@@ -643,7 +640,6 @@
         "pressure-critical": "worker",
         "pressure-warn": "class",
         "files": "worker",
-        "attaches": "worker",
         "load": "worker",
         "queue-order": "worker",
         "ramp": "worker",

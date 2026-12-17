@@ -1,0 +1,45 @@
+{
+  "sheet": {
+    "material": "mildSteel",
+    "min": [-0.4, -0.3, 0],
+    "max": [0.4, 0.3, 0.004]
+  },
+  "tool": {
+    "insideRadius": 0.008,
+    "angle": 1.5707963267948966,
+    "span": 1.25,
+    "dieOpening": 0.032,
+    "maxStroke": 0.03,
+    "tableLength": 2.0,
+    "ratedThickness": 0.01,
+    "pose": { "position": [0, 0.05, 0.004], "axis": [0, 0, 1], "angle": 0 }
+  },
+  "expected": {
+    "volume": 0.00192,
+    "thickness": 0.004,
+    "neutralRadius": 0.01,
+    "stroke": 0.01185786437626905,
+    "developedArcLength": 0.015707963267948967,
+    "firstFlangeLength": 0.3421460183660255,
+    "secondFlangeLength": 0.2421460183660255,
+    "firstNeutralEnd": [0.04214601836602552, 0.002],
+    "movingNeutralTip": [0.05214601836602552, 0.2541460183660255]
+  },
+  "cases": [
+    { "id": "quarter-turn", "admitted": true },
+    { "id": "shallow-bend", "angle": 0.35, "admitted": true },
+    { "id": "obtuse-travel", "angle": 2.2, "admitted": true },
+    { "id": "full-fold-over", "angle": 3.141592653589793, "admitted": false },
+    { "id": "zero-radius", "insideRadius": 0, "admitted": false },
+    { "id": "arc-runs-off-edge", "position": [0, 0.295, 0.004], "admitted": false },
+    { "id": "short-flange-cannot-reach-shoulder", "position": [0, 0.28, 0.004], "admitted": false },
+    { "id": "stroke-beyond-machine-limit", "maxStroke": 0.005, "admitted": false },
+    { "id": "shoulders-inside-arc", "dieOpening": 0.012, "admitted": false },
+    { "id": "partial-span", "span": 0.7, "admitted": false },
+    { "id": "short-table", "tableLength": 0.7, "admitted": false },
+    { "id": "too-thick-for-die", "ratedThickness": 0.003, "admitted": false },
+    { "id": "offset-from-top", "position": [0, 0.05, 0.003], "admitted": false },
+    { "id": "undeclared-material", "material": null, "admitted": false },
+    { "id": "rotated-sheet", "stockAngle": 0.2, "admitted": false }
+  ]
+}

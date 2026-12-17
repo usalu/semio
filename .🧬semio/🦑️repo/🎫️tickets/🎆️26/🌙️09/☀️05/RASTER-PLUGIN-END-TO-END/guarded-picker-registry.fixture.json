@@ -1,0 +1,102 @@
+[
+  {
+    "name": "declared",
+    "tools": [
+      "importPng",
+      "brush"
+    ],
+    "host": [
+      "importPng"
+    ],
+    "decls": [
+      [
+        "importPng",
+        1381191758,
+        "importPngFile"
+      ]
+    ],
+    "ok": true
+  },
+  {
+    "name": "none",
+    "tools": [
+      "importPng"
+    ],
+    "host": [
+      "importPng"
+    ],
+    "decls": [],
+    "ok": true
+  },
+  {
+    "name": "forged",
+    "tools": [
+      "importPng"
+    ],
+    "host": [
+      "importPng"
+    ],
+    "decls": [
+      [
+        "forged",
+        1381191758,
+        "importPngFile"
+      ]
+    ],
+    "ok": false
+  },
+  {
+    "name": "duplicate",
+    "tools": [
+      "importPng"
+    ],
+    "host": [
+      "importPng"
+    ],
+    "decls": [
+      [
+        "importPng",
+        1,
+        "importPngFile"
+      ],
+      [
+        "importPng",
+        2,
+        "importPngFile"
+      ]
+    ],
+    "ok": false
+  },
+  {
+    "name": "wrong lane",
+    "tools": [
+      "brush"
+    ],
+    "host": [],
+    "decls": [
+      [
+        "brush",
+        1,
+        "importPngFile"
+      ]
+    ],
+    "ok": false
+  },
+  {
+    "name": "empty completion",
+    "tools": [
+      "importPng"
+    ],
+    "host": [
+      "importPng"
+    ],
+    "decls": [
+      [
+        "importPng",
+        1,
+        ""
+      ]
+    ],
+    "ok": false
+  }
+]

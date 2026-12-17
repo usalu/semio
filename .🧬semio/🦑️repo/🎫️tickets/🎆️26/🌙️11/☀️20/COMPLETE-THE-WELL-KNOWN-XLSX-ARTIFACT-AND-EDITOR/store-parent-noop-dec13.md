@@ -1,0 +1,9 @@
+# Parent-bound no-op dispositions
+
+The isolated `🗑️generated/store-parent-noop` candidate captures a fresh native clone directly into the parent-owned stable seat before any mutable seat can escape. On that untouched clone, an accepted open sheet batch and exact next DenseSlot are required to begin either an original-absence plus incoming Empty disposition or an authenticated direct-boolean equality disposition. Equality is rejected for the array anchor. Previous committed changes invalidate the pristine-seat path; general mixed-edit support remains separate.
+
+Each no-op records its own construction and Work action. The parent cannot start another no-op or cancel its child while that receipt is pending. A refused receipt clears the pending marker without advancing; an accepted receipt advances exactly one scalar. Refused boolean witness settlement fences equality and permits fixed-owner release and a fresh attempt. Worksheet publication remains explicitly fenced.
+
+The direct Rust fixture passed 18 tests in run `20261213T105012922Z-83625-rxfycw`. It exercises actual staged cursor/slot owners with modeled effect, receipt, native clone and retirement facilities: missing C4 and equal D4 are consumed in order; each parent action is refused and retried before acceptance, a refused equality witness is released and re-created, wrong receipt and duplicate admission are rejected, and the private candidate is compared with the original before and after. This is not a full native Store integration test.
+
+The candidate currently covers only a fresh unchanged clone and direct boolean equality. Numeric/text/shared-string/formula equality, changed and no-op operations on the same seat, final child commit, typed refused parent-birth recovery, native reply settlement of every child turn, and whole-sheet publication proof remain open.

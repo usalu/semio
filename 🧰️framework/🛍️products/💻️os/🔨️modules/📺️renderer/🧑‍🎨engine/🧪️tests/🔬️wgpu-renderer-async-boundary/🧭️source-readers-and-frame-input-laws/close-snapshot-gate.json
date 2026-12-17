@@ -1,0 +1,37 @@
+[
+  {
+    "name": "idle output",
+    "occupied": false,
+    "fault": false,
+    "suppress": false,
+    "runtime_fault": false
+  },
+  {
+    "name": "pending close",
+    "occupied": true,
+    "fault": false,
+    "suppress": true,
+    "runtime_fault": false
+  },
+  {
+    "name": "close with presentation fault",
+    "occupied": true,
+    "fault": true,
+    "suppress": false,
+    "runtime_fault": false
+  },
+  {
+    "name": "fault without close",
+    "occupied": false,
+    "fault": true,
+    "suppress": false,
+    "runtime_fault": false
+  },
+  {
+    "name": "close with runtime fault",
+    "occupied": true,
+    "fault": false,
+    "runtime_fault": true,
+    "suppress": false
+  }
+]

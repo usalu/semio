@@ -1,0 +1,10 @@
+case,witness,revision,generation,gate_sequence,gate_revision,gate_generation,frame_packet,gpu_closed,transfer,gate_kept,outcome
+owned,1,1,1,1,1,1,0,1,1,0,ready
+foreign_sequence,1,1,1,2,1,1,0,1,0,1,ready
+foreign_revision,1,2,1,1,1,1,0,1,0,1,ready
+foreign_generation,1,1,2,1,1,1,0,1,0,1,ready
+no_witness,0,0,0,1,1,1,0,1,0,1,ready
+no_gate,1,1,1,0,0,0,0,1,0,0,ready
+frame_owned,0,0,0,0,0,0,1,1,0,0,ready
+duplicate,1,1,1,1,1,1,1,1,0,1,fault
+uncertain,1,1,1,1,1,1,0,0,0,1,pending

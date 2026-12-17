@@ -158,14 +158,19 @@ fn weighted_doc_length(fields: &[WeightedField]) -> f64 {
 }
 
 /// 🔎️ Ranks every capability in `catalog` (after `filters`) against `query` via BM25F-style scoring
-/// over the five weighted fields. Empty/no-match query → empty result (never all-zero-score noise).
+/// over the weighted fields. Blank queries enumerate filtered capabilities in id order.
 /// Ties broken by capability id — deterministic across repeated calls on the same catalog.
 pub fn search(catalog: &Catalog, query: &str, filters: &SearchFilters) -> Vec<RankedHit> {
+    let candidates: Vec<&CapabilityDefinition> = catalog.entries.iter().filter(|capability| passes_filters(capability, filters)).collect();
+    if query.trim().is_empty() {
+        let mut hits: Vec<RankedHit> = candidates.iter().map(|capability| RankedHit { capability_id: capability.id.as_str().to_owned(), score: 0.0 }).collect();
+        hits.sort_unstable_by(|left, right| left.capability_id.cmp(&right.capability_id));
+        return hits;
+    }
     let query_tokens = tokenize(query);
     if query_tokens.is_empty() {
         return Vec::new();
     }
-    let candidates: Vec<&CapabilityDefinition> = catalog.entries.iter().filter(|capability| passes_filters(capability, filters)).collect();
     if candidates.is_empty() {
         return Vec::new();
     }
@@ -187,7 +192,7 @@ pub fn search(catalog: &Catalog, query: &str, filters: &SearchFilters) -> Vec<Ra
         }
     }
 
-    let mut scored: Vec<(String, f64)> = Vec::new();
+    let mut scored: Vec<(&CapabilityDefinition, f64)> = Vec::new();
     for (index, capability) in candidates.iter().enumerate() {
         let fields = &field_sets[index];
         let doc_length = doc_lengths[index];
@@ -203,12 +208,38 @@ pub fn search(catalog: &Catalog, query: &str, filters: &SearchFilters) -> Vec<Ra
             score += inverse_document_frequency * (term_frequency * (K1 + 1.0)) / (term_frequency + K1 * (1.0 - B + B * normalization));
         }
         if score > 0.0 {
-            scored.push((capability.id.as_str().to_string(), score));
+            scored.push((capability, score));
         }
     }
 
-    scored.sort_by(|left, right| right.1.partial_cmp(&left.1).unwrap_or(std::cmp::Ordering::Equal).then_with(|| left.0.cmp(&right.0)));
-    scored.into_iter().map(|(capability_id, score)| RankedHit { capability_id, score }).collect()
+    let rank = |left: &(&CapabilityDefinition, f64), right: &(&CapabilityDefinition, f64)| {
+        right.1.total_cmp(&left.1).then_with(|| left.0.id.as_str().cmp(right.0.id.as_str()))
+    };
+    scored.sort_unstable_by(rank);
+    let mut variants = BTreeMap::new();
+    for (capability, score) in &mut scored {
+        let Some(intent) = dialect_intent(capability) else { continue };
+        let count = variants.entry(intent).or_insert(0_u32);
+        *count += 1;
+        *score /= f64::from(*count);
+    }
+    scored.sort_unstable_by(rank);
+    scored.into_iter().map(|(capability, score)| RankedHit { capability_id: capability.id.as_str().to_owned(), score }).collect()
+}
+
+/// 🎛️ Groups variants of an editor verb or file conversion so one operation cannot fill a result page.
+fn dialect_intent(capability: &CapabilityDefinition) -> Option<(&str, &str, &str, &str)> {
+    let CapabilityOwner::Plugin { plugin_id, app_id, .. } = &capability.owner else { return None };
+    if let crate::catalog::CapabilitySource::Descriptor { category, id } = &capability.source {
+        if category != "io" { return None; }
+        let (owner, _) = id.split_once(':')?;
+        return Some((plugin_id, owner, category, ""));
+    }
+    let app = app_id.as_deref()?;
+    let (kind, dialect) = app.split_once('@')?;
+    let (_, role) = dialect.split_once('#')?;
+    let (_, verb) = capability.id.as_str().split_once(app)?;
+    Some((plugin_id, kind, role, verb))
 }
 
 //#endregion 🔖️Bm25

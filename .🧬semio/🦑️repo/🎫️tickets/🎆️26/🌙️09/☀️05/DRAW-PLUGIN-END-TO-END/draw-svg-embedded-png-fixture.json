@@ -1,0 +1,49 @@
+{
+  "schema": "semio.draw.svg.embedded-png-contract.v1",
+  "width": 2,
+  "height": 2,
+  "rgba": [
+    220,
+    40,
+    90,
+    255,
+    10,
+    180,
+    60,
+    255,
+    50,
+    80,
+    240,
+    255,
+    240,
+    210,
+    20,
+    255
+  ],
+  "cases": [
+    {
+      "name": "href",
+      "attribute": "href",
+      "uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAG0lEQVR4nGO4oxH1n2uLzX8Go4AP/z9cEvkPAE+aCZ2mTCdMAAAAAElFTkSuQmCC",
+      "accepted": true
+    },
+    {
+      "name": "xlink",
+      "attribute": "xlink:href",
+      "uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAG0lEQVR4nGO4oxH1n2uLzX8Go4AP/z9cEvkPAE+aCZ2mTCdMAAAAAElFTkSuQmCC",
+      "accepted": true
+    },
+    {
+      "name": "external",
+      "attribute": "href",
+      "uri": "https://example.invalid/a.png",
+      "accepted": false
+    },
+    {
+      "name": "malformed",
+      "attribute": "href",
+      "uri": "data:image/png;base64,%%%",
+      "accepted": false
+    }
+  ]
+}

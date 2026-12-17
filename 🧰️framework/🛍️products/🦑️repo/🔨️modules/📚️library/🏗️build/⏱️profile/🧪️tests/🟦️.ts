@@ -76,7 +76,7 @@ test("A real process prints a schema valid JSON profile on exit and counts the c
 });
 
 test("Child process events are named after the program in a neutral spelling that is a valid phase name",()=>{
- for(const [command,label] of [["/usr/bin/vm_stat","spawn.vm-stat"],["sysctl","spawn.sysctl"],[["/usr/bin/hdiutil","info"],"spawn.hdiutil"],["C:\\\\tools\\\\Python3.11.exe","spawn.python3-11-exe"],["","spawn.unknown"],[[],"spawn.unknown"],["/opt/7z","spawn.x7z"]] as const){
+ for(const [command,label] of [["/usr/bin/vm_stat","spawn.vm-stat"],["sysctl","spawn.sysctl"],[["/usr/bin/sw_vers","-x"],"spawn.sw-vers"],["C:\\\\tools\\\\Python3.11.exe","spawn.python3-11-exe"],["","spawn.unknown"],[[],"spawn.unknown"],["/opt/7z","spawn.x7z"]] as const){
   expect(repoProfileSpawnLabelV1(command),String(command)).toBe(label);expect(REPO_PROFILE_PHASE_PATTERN_V1.test(label),label).toBe(true);
  }
 });

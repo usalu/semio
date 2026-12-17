@@ -1,0 +1,201 @@
+{
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0.4,
+      0.15,
+      0.046
+    ]
+  ],
+  "datum": [
+    0.16,
+    0.071,
+    0.046
+  ],
+  "settings": {
+    "radius": 0.0175,
+    "flatDepth": 0.02,
+    "spurRadius": 0.0024,
+    "spurDepth": 0.002,
+    "clearance": 0.006,
+    "quillTravel": 0.052,
+    "projection": 0.045,
+    "chuckRadius": 0.02,
+    "chuckHeight": 0.032,
+    "edgeWeb": 0.004,
+    "bottomWeb": 0.006
+  },
+  "nominal": {
+    "floor": 0.026,
+    "point": 0.024,
+    "chuck": 0.071,
+    "volume": 0.00001925431871902727
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok"
+    },
+    {
+      "id": "translated",
+      "shift": [
+        5.5,
+        -4.7,
+        2
+      ],
+      "expect": "Ok"
+    },
+    {
+      "id": "near-edge",
+      "datum": [
+        0.02,
+        0.071,
+        0.046
+      ],
+      "expect": "EdgeWeb"
+    },
+    {
+      "id": "wrong-face",
+      "datum": [
+        0.16,
+        0.071,
+        0.04
+      ],
+      "expect": "Datum"
+    },
+    {
+      "id": "wrong-material",
+      "timber": false,
+      "expect": "TimberRequired"
+    },
+    {
+      "id": "point-breakthrough",
+      "dimensions": [
+        [
+          0,
+          0,
+          0.022
+        ],
+        [
+          0.4,
+          0.15,
+          0.046
+        ]
+      ],
+      "expect": "BottomWeb"
+    },
+    {
+      "id": "stroke-limit",
+      "settings": {
+        "quillTravel": 0.026
+      },
+      "expect": "Travel"
+    },
+    {
+      "id": "chuck-contact",
+      "settings": {
+        "projection": 0.024
+      },
+      "expect": "ChuckClearance"
+    },
+    {
+      "id": "invalid-radius",
+      "settings": {
+        "spurRadius": 0.0175
+      },
+      "expect": "Invalid"
+    },
+    {
+      "id": "invalid-bounds",
+      "dimensions": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.4,
+          0,
+          0.046
+        ]
+      ],
+      "expect": "Invalid"
+    },
+    {
+      "id": "rim-obstruction",
+      "obstacles": [
+        [
+          [
+            0.174,
+            0.07,
+            0.05
+          ],
+          [
+            0.181,
+            0.075,
+            0.054
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "chuck-obstruction",
+      "obstacles": [
+        [
+          [
+            0.175,
+            0.07,
+            0.089
+          ],
+          [
+            0.183,
+            0.075,
+            0.091
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "near-chuck-corner-clear",
+      "obstacles": [
+        [
+          [
+            0.178,
+            0.089,
+            0.092
+          ],
+          [
+            0.181,
+            0.095,
+            0.098
+          ]
+        ]
+      ],
+      "expect": "Ok"
+    },
+    {
+      "id": "unrelated",
+      "obstacles": [
+        [
+          [
+            0.27,
+            0.09,
+            0.04
+          ],
+          [
+            0.32,
+            0.1,
+            0.2
+          ]
+        ]
+      ],
+      "expect": "Ok"
+    }
+  ]
+}

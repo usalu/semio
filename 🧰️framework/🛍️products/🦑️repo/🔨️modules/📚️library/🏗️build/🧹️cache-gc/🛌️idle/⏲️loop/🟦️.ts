@@ -21,7 +21,7 @@ export function startIdleCompactionLoopV1(input:Readonly<{ports:IdleCompactionLo
  return Object.freeze({stop,settled:()=>running});
 }
 
-/** 🛌️ The real pass of one machine: `repo cache gc --idle` of this workspace as a child at the lowest scheduling priority and in the background marker environment, bounded by the signal (a killed child leaves its image whole: the reclaim cycle cleans up on SIGTERM). Never on the critical path of a command: the loop owns it, no command waits for it; while another idle collector of the machine lives (of this sidecar or of any other process) nothing is spawned. */
+/** 🛌️ The real pass of one machine: `repo cache gc --idle` of this workspace as a child at the lowest scheduling priority and in the background marker environment, bounded by the signal. Never on the critical path of a command: the loop owns it, no command waits for it; while another idle collector of the machine lives (of this sidecar or of any other process) nothing is spawned. */
 export async function runIdleCompactionChildV1(workspace:string,environment:Readonly<Record<string,string|undefined>>,signal:AbortSignal):Promise<void>{
  const{backgroundCacheCollectorCommandV1}=await import("../../🚀️launch/🟦️.ts"),{hostCapacityDirectoryV1}=await import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts"),{liveIdleCollectorV1}=await import("../🔒️single/🟦️.ts");
  const [command,args,env]=backgroundCacheCollectorCommandV1(workspace,["--idle"],environment);

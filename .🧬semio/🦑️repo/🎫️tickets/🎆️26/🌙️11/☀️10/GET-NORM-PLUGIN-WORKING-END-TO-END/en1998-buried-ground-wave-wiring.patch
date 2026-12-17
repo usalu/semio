@@ -1,0 +1,280 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🔣️.json
+@@ -6236,6 +6236,81 @@
+       "example": "unknown",
+       "scope": "C98-54",
+       "confidence": "high"
++    },
++    {
++      "key": "pipe_ground_wave_basis",
++      "kind": "choice",
++      "en": "Aligned travelling-wave model",
++      "de": "Modell der entlang der Rohrleitung laufenden Welle",
++      "choices": [
++        {
++          "value": "unconfirmed",
++          "en": "Unconfirmed",
++          "de": "Unbestätigt"
++        },
++        {
++          "value": "annex-b",
++          "en": "Annex B idealization is supported for this segment",
++          "de": "Modellvereinfachung nach Anhang B ist für diesen Abschnitt belegt"
++        },
++        {
++          "value": "outside",
++          "en": "The Annex B idealization is not applicable",
++          "de": "Modellvereinfachung nach Anhang B ist nicht anwendbar"
++        }
++      ],
++      "example": "annex-b",
++      "scope": "C98-55",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_ground_wave_reference",
++      "kind": "text",
++      "en": "Segment and geophysical basis for the selected wave components and speeds",
++      "de": "Abschnitt und geophysikalische Grundlage der gewählten Wellenanteile und Geschwindigkeiten",
++      "example": "Segment S-12, wave selection and propagation model G-6",
++      "scope": "C98-55",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_ground_wave_velocity",
++      "kind": "number",
++      "en": "Peak longitudinal ground particle velocity",
++      "de": "Maximale Längsgeschwindigkeit der Bodenteilchen",
++      "unitId": "MetrePerSecond",
++      "example": 0.3,
++      "scope": "C98-55",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_ground_wave_long_speed",
++      "kind": "number",
++      "en": "Apparent speed of the longitudinal wave component",
++      "de": "Scheinbare Ausbreitungsgeschwindigkeit des Längswellenanteils",
++      "unitId": "MetrePerSecond",
++      "example": 300,
++      "scope": "C98-55",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_ground_wave_acceleration",
++      "kind": "number",
++      "en": "Peak transverse ground particle acceleration",
++      "de": "Maximale Querbeschleunigung der Bodenteilchen",
++      "unitId": "MetrePerSecondSquared",
++      "example": 0.9,
++      "scope": "C98-55",
++      "confidence": "high"
++    },
++    {
++      "key": "pipe_ground_wave_trans_speed",
++      "kind": "number",
++      "en": "Apparent speed of the transverse wave component",
++      "de": "Scheinbare Ausbreitungsgeschwindigkeit des Querwellenanteils",
++      "unitId": "MetrePerSecond",
++      "example": 150,
++      "scope": "C98-55",
++      "confidence": "high"
+     }
+   ]
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/🦀️.rs
+@@ -433,4 +433,10 @@
+     InputSpec::choice("fault_orientation_axial", "Governing axial response of the selected alignment", "Maßgebende Axialbeanspruchung der gewählten Trasse", &[InputChoice::new("unknown", "Unverified", "Ungeprüft"), InputChoice::new("tension", "Alignment induces tension", "Trasse führt zu Zugbeanspruchung"), InputChoice::new("compression", "Alignment induces compression", "Trasse führt zu Druckbeanspruchung")]).example_text("tension").scope("C98-54"),
+     InputSpec::choice("fault_orientation_bending", "Documented bending accompanying tension", "Dokumentierte Biegung bei Zugbeanspruchung", &[InputChoice::new("unknown", "Unverified", "Ungeprüft"), InputChoice::new("at-most-moderate", "At most moderate bending", "Höchstens mäßige Biegung"), InputChoice::new("more-than-moderate", "More than moderate bending", "Mehr als mäßige Biegung")]).example_text("at-most-moderate").scope("C98-54"),
+     InputSpec::choice("fault_orientation_compression", "Documented compression strain check", "Dokumentierter Druckdehnungsnachweis", &[InputChoice::new("unknown", "Unverified", "Ungeprüft"), InputChoice::new("within", "Within the project wrinkling and local buckling limit", "Innerhalb der projektbezogenen Grenze für Faltenbildung und lokales Beulen"), InputChoice::new("above", "Exceeds the project wrinkling or local buckling limit", "Überschreitet die projektbezogene Grenze für Faltenbildung oder lokales Beulen")]).example_text("unknown").scope("C98-54"),
++    InputSpec::choice("pipe_ground_wave_basis", "Aligned travelling-wave model", "Modell der entlang der Rohrleitung laufenden Welle", &[InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"), InputChoice::new("annex-b", "Annex B idealization is supported for this segment", "Modellvereinfachung nach Anhang B ist für diesen Abschnitt belegt"), InputChoice::new("outside", "The Annex B idealization is not applicable", "Modellvereinfachung nach Anhang B ist nicht anwendbar")]).example_text("annex-b").scope("C98-55"),
++    InputSpec::text("pipe_ground_wave_reference", "Segment and geophysical basis for the selected wave components and speeds", "Abschnitt und geophysikalische Grundlage der gewählten Wellenanteile und Geschwindigkeiten").example_text("Segment S-12, wave selection and propagation model G-6").scope("C98-55"),
++    InputSpec::number("pipe_ground_wave_velocity", "Peak longitudinal ground particle velocity", "Maximale Längsgeschwindigkeit der Bodenteilchen", UnitId::MetrePerSecond).example(0.3).scope("C98-55"),
++    InputSpec::number("pipe_ground_wave_long_speed", "Apparent speed of the longitudinal wave component", "Scheinbare Ausbreitungsgeschwindigkeit des Längswellenanteils", UnitId::MetrePerSecond).example(300.0).scope("C98-55"),
++    InputSpec::number("pipe_ground_wave_acceleration", "Peak transverse ground particle acceleration", "Maximale Querbeschleunigung der Bodenteilchen", UnitId::MetrePerSecondSquared).example(0.9).scope("C98-55"),
++    InputSpec::number("pipe_ground_wave_trans_speed", "Apparent speed of the transverse wave component", "Scheinbare Ausbreitungsgeschwindigkeit des Querwellenanteils", UnitId::MetrePerSecond).example(150.0).scope("C98-55"),
+ ];
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs
+@@ -64,6 +64,9 @@
+ 
+ #[path = "buried-pipe-fault-orientation.rs"]
+ pub mod buried_pipe_fault_orientation;
++
++#[path = "buried-pipe-ground-wave.rs"]
++pub mod buried_pipe_ground_wave;
+ 
+ use semio_s_artifact_norm_en1998_schema_formulas::tank_shell as tank_shell_buckling;
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
+@@ -79,6 +79,7 @@
+     Entry { id: "C98-52", part: "EN 1998-4:2006", clause: "5.1(4)P–(5)P", en: "Pipeline system classification", de: "Einordnung des Rohrleitungssystems", inputs: &["pipe_system_class_scope", "pipe_system_class_reference", "pipe_system_class_influence", "pipe_system_class_consequences", "pipe_system_class_redundancy", "pipe_system_class_redundancy_reference"], eval: evaluators::pipe_system_classification },
+     Entry { id: "C98-53", part: "EN 1998-4:2006", clause: "6.3.4(1)P and 6.5.1(1)–(2)P", en: "Buried pipeline site screening", de: "Standortbewertung erdverlegter Rohrleitungen", inputs: &["buried_site_screening_scope", "buried_site_screening_reference", "buried_site_screening_ground", "buried_site_screening_fault", "buried_site_screening_fault_model", "buried_site_screening_liquefaction", "buried_site_screening_liquefaction_model", "buried_site_screening_landslide", "buried_site_screening_landslide_model", "buried_site_screening_lateral", "buried_site_screening_lateral_model", "buried_site_screening_other", "buried_site_screening_other_model"], eval: evaluators::buried_pipe_site_screening },
+     Entry { id: "C98-54", part: "EN 1998-4:2006", clause: "6.6(9)", en: "Welded steel pipe deformation at a fault crossing", de: "Verformung geschweißter Stahlrohre an einer Verwerfungsquerung", inputs: &["fault_orientation_scope", "fault_orientation_reference", "fault_orientation_axial", "fault_orientation_bending", "fault_orientation_compression"], eval: evaluators::buried_pipe_fault_orientation::evaluate },
++    Entry { id: "C98-55", part: "EN 1998-4:2006", clause: "6.3.3(1)P and (3)P / Annex B", en: "Buried pipeline travelling-wave soil deformation", de: "Bodenverformung durch Wellendurchgang bei erdverlegten Rohrleitungen", inputs: &["pipe_ground_wave_basis", "pipe_ground_wave_reference", "pipe_ground_wave_velocity", "pipe_ground_wave_long_speed", "pipe_ground_wave_acceleration", "pipe_ground_wave_trans_speed"], eval: evaluators::buried_pipe_ground_wave::evaluate },
+ ];
+ 
+ fn case_entry(e: &'static Entry) -> CaseEntry {
+@@ -170,6 +171,7 @@
+         if entry.id == "C98-52" { case.values = design_case::CaseValues::default().with_text("pipe_system_class_scope", "unconfirmed"); }
+         if entry.id == "C98-53" { case.values = design_case::CaseValues::default().with_text("buried_site_screening_scope", "unconfirmed"); }
+         if entry.id == "C98-54" { case.values = design_case::CaseValues::default().with_text("fault_orientation_scope", "unconfirmed"); }
++        if entry.id == "C98-55" { case.values = design_case::CaseValues::default().with_text("pipe_ground_wave_basis", "unconfirmed"); }
+         if entry.id == "C98-42" { case.values = design_case::CaseValues::default().with_text("tank_plate_membrane_basis", "unconfirmed"); }
+         if entry.id == "C98-41" { case.values = design_case::CaseValues::default().with_text("tank_corner_anchorage", "unconfirmed"); }
+         if entry.id == "C98-40" { case.values = design_case::CaseValues::default().with_text("tank_base_plate_basis", "unconfirmed"); }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
+@@ -427,3 +427,47 @@
+         assert!(results[0].evidence_only, "{row}");
+     }
+ }
++
++#[test]
++fn buried_pipeline_travelling_wave_reports_geophysics_and_soil_deformation() {
++    use crate::part_4::pipe_wave::travelling_wave_ground_deformation;
++
++    let entry = design_case::entry::<En1998Cases>("C98-55").expect("buried pipeline wave model");
++    let empty = En1998Cases::new_document_case(&entry, "wave");
++    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/buried-pipe-travelling-wave.json")).unwrap();
++    let fields = ["velocity", "long_speed", "acceleration", "trans_speed"];
++    for row in vectors {
++        let mut case = empty.clone();
++        for field in ["basis", "reference"] {
++            case.values = case.values.with_text(&format!("pipe_ground_wave_{field}"), row[field].as_str().unwrap());
++        }
++        for field in fields {
++            if let Some(value) = row[field].as_f64() {
++                case.values = case.values.with_number(&format!("pipe_ground_wave_{field}"), value);
++            }
++        }
++        let results = evaluate_design_case(&case, AnnexChoice::En);
++        assert!(results.iter().all(|result| result.evidence_only), "{row}");
++        match row["status"].as_str().unwrap() {
++            "Info" => {
++                let [velocity, long_speed, acceleration, trans_speed] = fields.map(|field| row[field].as_f64().unwrap());
++                let ground = travelling_wave_ground_deformation(velocity, long_speed, acceleration, trans_speed).unwrap();
++                assert!((ground.axial_strain - row["strain"].as_f64().unwrap()).abs() < 1e-12, "{row}");
++                assert!((ground.curvature_per_m - row["curvature"].as_f64().unwrap()).abs() < 1e-12, "{row}");
++                assert_eq!(results.len(), 2, "{row}");
++                assert_eq!(results[0].id, "en1998.c98-55.soil-strain.wave", "{row}");
++                assert_eq!(results[1].id, "en1998.c98-55.soil-curvature.wave", "{row}");
++                assert!(results.iter().all(|result| result.status == CheckStatus::Info), "{row}");
++            }
++            "NotApplicable" => {
++                assert_eq!(results.len(), 1, "{row}");
++                assert_eq!(results[0].status, CheckStatus::NotApplicable, "{row}");
++            }
++            "UnverifiedBasis" => {
++                assert_eq!(results.len(), 1, "{row}");
++                assert_eq!(results[0].status, CheckStatus::UnverifiedBasis, "{row}");
++            }
++            _ => panic!("unexpected fixture state"),
++        }
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
+@@ -169,6 +169,7 @@
+    "specIds": [
+     "ST-03",
+     "ST-32",
++    "ST-34",
+     "ST-04",
+     "ST-07",
+     "ST-06",
+@@ -303,7 +304,8 @@
+   "ST-30",
+   "ST-31",
+   "ST-32",
+-  "ST-33"
++  "ST-33",
++  "ST-34"
+  ],
+  "items": [
+   {
+@@ -1875,6 +1877,19 @@
+     "en": "Review whether the selected welded steel pipe alignment develops tension with at most moderate bending, and document the project strain check against wrinkling and local buckling where compression occurs.",
+     "de": "Prüfen, ob die gewählte Trasse geschweißter Stahlrohre Zug mit höchstens mäßiger Biegung entwickelt, und bei Druck den projektbezogenen Dehnungsnachweis gegen Faltenbildung und lokales Beulen dokumentieren."
+    }
++  },
++  {
++   "id": "ST-34",
++   "clause": "EN 1998-4:2006 §6.3.3(1)P and (3)P / Annex B",
++   "entity": "CaseRow",
++   "realisation": {
++    "kind": "design-case",
++    "entry": "C98-55"
++   },
++   "description": {
++    "en": "Record the geophysical basis for the chosen wave components and apparent propagation speeds. For a documented aligned travelling-wave idealization, derive the peak ground strain and curvature as inputs to the pipe response.",
++    "de": "Geophysikalische Grundlage für gewählte Wellenanteile und scheinbare Ausbreitungsgeschwindigkeiten erfassen. Beim dokumentierten Modell einer entlang der Rohrleitung laufenden Welle maximale Bodendehnung und Krümmung als Eingaben für die Rohrbeanspruchung ermitteln."
++   }
+   }
+  ]
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
+@@ -2,10 +2,10 @@
+ 
+ use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
+ 
+-/// 🧭️ Traceability of the EN 1998 target spec: 108 ids, each with its clause, entity and realisation.
++/// 🧭️ Traceability of the EN 1998 target spec: 109 ids, each with its clause, entity and realisation.
+ pub const TABLE: SpecTraceTable = SpecTraceTable { code: "en1998", standard: "EN 1998", spec: "📐️specs/en1997-en1998-target.md", spec_ids: SPEC_IDS, items: ITEMS };
+ 
+-const SPEC_IDS: &[&str] = &["SEI-01", "SEI-02", "SEI-03", "SEI-04", "SEI-05", "SEI-06", "SEI-10", "SEI-11", "SEI-20", "SEI-30", "SEI-35", "SEI-40", "SEI-41", "SEI-42", "SEI-43", "SEI-44", "SEI-45", "SEI-46", "SEI-47", "SEI-48", "SEI-49", "SEI-50", "SEI-51", "SEI-52", "SEI-53", "SEI-54", "GE-01", "GE-02", "GE-03", "GE-04", "GE-05", "GE-06", "GE-07", "GE-08", "GE-09", "GE-10", "GE-11", "GE-12", "BR-01", "BR-02", "BR-03", "BR-04", "BR-05", "BR-06", "BR-07", "BR-08", "BR-09", "BR-10", "BR-11", "BR-12", "BR-15", "BR-16", "AS-01", "AS-02", "AS-03", "AS-04", "AS-05", "AS-06", "AS-07", "AS-08", "AS-09", "AS-10", "AS-11", "AS-12", "AS-13", "AS-14", "AS-15", "ST-01", "ST-02", "ST-03", "ST-04", "ST-05", "ST-06", "ST-07", "ST-08", "ST-09", "ST-10", "ST-11", "TW-01", "TW-02", "TW-03", "TW-04", "TW-05", "ST-12", "AS-16", "AS-17", "AS-18", "ST-13", "ST-14", "ST-15", "ST-16", "ST-17", "ST-18", "ST-19", "ST-20", "ST-21", "ST-22", "ST-23", "ST-24", "ST-25", "ST-26", "ST-27", "ST-28", "ST-29", "ST-30", "ST-31", "ST-32", "ST-33"];
++const SPEC_IDS: &[&str] = &["SEI-01", "SEI-02", "SEI-03", "SEI-04", "SEI-05", "SEI-06", "SEI-10", "SEI-11", "SEI-20", "SEI-30", "SEI-35", "SEI-40", "SEI-41", "SEI-42", "SEI-43", "SEI-44", "SEI-45", "SEI-46", "SEI-47", "SEI-48", "SEI-49", "SEI-50", "SEI-51", "SEI-52", "SEI-53", "SEI-54", "GE-01", "GE-02", "GE-03", "GE-04", "GE-05", "GE-06", "GE-07", "GE-08", "GE-09", "GE-10", "GE-11", "GE-12", "BR-01", "BR-02", "BR-03", "BR-04", "BR-05", "BR-06", "BR-07", "BR-08", "BR-09", "BR-10", "BR-11", "BR-12", "BR-15", "BR-16", "AS-01", "AS-02", "AS-03", "AS-04", "AS-05", "AS-06", "AS-07", "AS-08", "AS-09", "AS-10", "AS-11", "AS-12", "AS-13", "AS-14", "AS-15", "ST-01", "ST-02", "ST-03", "ST-04", "ST-05", "ST-06", "ST-07", "ST-08", "ST-09", "ST-10", "ST-11", "TW-01", "TW-02", "TW-03", "TW-04", "TW-05", "ST-12", "AS-16", "AS-17", "AS-18", "ST-13", "ST-14", "ST-15", "ST-16", "ST-17", "ST-18", "ST-19", "ST-20", "ST-21", "ST-22", "ST-23", "ST-24", "ST-25", "ST-26", "ST-27", "ST-28", "ST-29", "ST-30", "ST-31", "ST-32", "ST-33", "ST-34"];
+ 
+ const ITEMS: &[SpecTrace] = &[
+     SpecTrace::new("SEI-01", "3.1.2", "", Realisation::Check(&[".groundClass", ".profile.siteResponse"]), SpecText::new("Table 3.1 ground type A to E, S1 and S2 from the site's v_s,30, N_SPT, c_u, soft clay, liquefiable and alluvium inputs and from the layered soil profile (threshold rows unverified); S1 and S2 need a special study", "Tabelle 3.1 Baugrundklasse A bis E, S1 und S2 aus den Eingaben v_s,30, N_SPT, c_u, weicher Ton, verflüssigbar und Alluvium des Standorts sowie aus dem geschichteten Bodenprofil (Schwellenwertzeilen ungeprüft); S1 und S2 erfordern eine Sonderuntersuchung")),
+@@ -116,6 +116,7 @@
+     SpecTrace::new("ST-31", "EN 1998-4:2006 §5.1(4)P–(5)P", "CaseRow", Realisation::DesignCase("C98-52"), SpecText::new("Distinguish a single line from a documented redundant network. Consider dependencies on other lines and the actual services affected by failure.", "Eine Einzelleitung von einem dokumentierten redundanten Netz unterscheiden. Abhängigkeiten von anderen Leitungen und die vom Ausfall betroffenen Versorgungsfunktionen berücksichtigen.")),
+     SpecTrace::new("ST-32", "EN 1998-4:2006 §6.3.4(1)P and §6.5.1(1)–(2)P", "CaseRow", Realisation::DesignCase("C98-53"), SpecText::new("Resolve whether wave passage alone can be considered for the documented buried segment. Identify site-specific models needed for possible concentrated or permanent soil displacement.", "Für den dokumentierten erdverlegten Abschnitt prüfen, ob der Wellendurchgang allein betrachtet werden kann. Standortbezogene Modelle für mögliche konzentrierte oder bleibende Bodenverschiebungen bestimmen.")),
+     SpecTrace::new("ST-33", "EN 1998-4:2006 §6.6(9)", "CaseRow", Realisation::DesignCase("C98-54"), SpecText::new("Review whether the selected welded steel pipe alignment develops tension with at most moderate bending, and document the project strain check against wrinkling and local buckling where compression occurs.", "Prüfen, ob die gewählte Trasse geschweißter Stahlrohre Zug mit höchstens mäßiger Biegung entwickelt, und bei Druck den projektbezogenen Dehnungsnachweis gegen Faltenbildung und lokales Beulen dokumentieren.")),
++    SpecTrace::new("ST-34", "EN 1998-4:2006 §6.3.3(1)P and (3)P / Annex B", "CaseRow", Realisation::DesignCase("C98-55"), SpecText::new("Record the geophysical basis for the chosen wave components and apparent propagation speeds. For a documented aligned travelling-wave idealization, derive the peak ground strain and curvature as inputs to the pipe response.", "Geophysikalische Grundlage für gewählte Wellenanteile und scheinbare Ausbreitungsgeschwindigkeiten erfassen. Beim dokumentierten Modell einer entlang der Rohrleitung laufenden Welle maximale Bodendehnung und Krümmung als Eingaben für die Rohrbeanspruchung ermitteln.")),
+ ];
+ 
+ /// 📑️ Ordered overview sections and their associated trace rows.
+@@ -127,6 +128,6 @@
+     SpecTraceSection { id: "spec-trace-silos", designation: None, title: SpecText::new("Silos", "Silobauwerke"), rows: &[67, 75, 83] },
+     SpecTraceSection { id: "spec-trace-tank-systems", designation: None, title: SpecText::new("Tank systems", "Tankbauwerke"), rows: &[87, 89, 90, 91, 68, 95, 93, 94, 92] },
+     SpecTraceSection { id: "spec-trace-above-ground-pipelines", designation: None, title: SpecText::new("Above-ground pipelines", "Oberirdische Rohrleitungen"), rows: &[105, 103, 98, 104, 102, 100, 97, 101, 96, 99] },
+-    SpecTraceSection { id: "spec-trace-buried-pipelines", designation: None, title: SpecText::new("Buried pipelines", "Erdverlegte Rohrleitungen"), rows: &[69, 106, 70, 73, 72, 71, 88, 107, 77, 74, 76] },
++    SpecTraceSection { id: "spec-trace-buried-pipelines", designation: None, title: SpecText::new("Buried pipelines", "Erdverlegte Rohrleitungen"), rows: &[69, 106, 108, 70, 73, 72, 71, 88, 107, 77, 74, 76] },
+     SpecTraceSection { id: "spec-trace-towers", designation: None, title: SpecText::new("Towers, masts and chimneys", "Türme, Masten und Schornsteine"), rows: &[78, 79, 80, 81, 82] },
+ ];
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -108,7 +108,8 @@
+         let tables = reference_tables();
+         let table = tables.iter().find(|table| table.id == "spec-trace-buried-pipelines").unwrap();
+         assert_eq!(table.rows[1].id, "ST-32");
+-        for (row_id, case_id) in [("ST-32", "C98-53"), ("ST-33", "C98-54")] {
++        assert_eq!(table.rows[2].id, "ST-34");
++        for (row_id, case_id) in [("ST-32", "C98-53"), ("ST-34", "C98-55"), ("ST-33", "C98-54")] {
+             let row = table.rows.iter().find(|row| row.id == row_id).unwrap();
+             assert!(row.cells.iter().any(|cell| matches!(cell, CatalogueCell::DesignCase(id) if *id == case_id)));
+             assert!(semio_s_plugin_norm_app_surface::insert_case_edit::<semio_s_artifact_norm_en1998_inferences::case_catalogue::En1998Cases>(&[], case_id, 0).is_ok());
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts
+@@ -77,7 +77,7 @@
+     { row: "D-68", entry: "DINL-07" },
+   ],
+   en1993: [{ row: "V-505", entry: "C93-31" }, { row: "V-609b", entry: "C93-35" }, { row: "V-609c", entry: "C93-36" }],
+-  en1998: [{ row: "ST-11", entry: "C98-29" }, { row: "AS-18", entry: "C98-33" }, { row: "ST-15", entry: "C98-36" }, { row: "ST-16", entry: "C98-37" }, { row: "ST-17", entry: "C98-38" }, { row: "ST-21", entry: "C98-42" }, { row: "ST-19", entry: "C98-40" }, { row: "ST-20", entry: "C98-41" }, { row: "ST-18", entry: "C98-39" }, { row: "ST-22", entry: "C98-43" }, { row: "ST-23", entry: "C98-44" }, { row: "ST-24", entry: "C98-45" }, { row: "ST-25", entry: "C98-46" }, { row: "ST-26", entry: "C98-47" }, { row: "ST-27", entry: "C98-48" }, { row: "ST-28", entry: "C98-49" }, { row: "ST-29", entry: "C98-50" }, { row: "ST-30", entry: "C98-51" }, { row: "ST-31", entry: "C98-52" }, { row: "ST-32", entry: "C98-53" }, { row: "ST-33", entry: "C98-54" }],
++  en1998: [{ row: "ST-11", entry: "C98-29" }, { row: "AS-18", entry: "C98-33" }, { row: "ST-15", entry: "C98-36" }, { row: "ST-16", entry: "C98-37" }, { row: "ST-17", entry: "C98-38" }, { row: "ST-21", entry: "C98-42" }, { row: "ST-19", entry: "C98-40" }, { row: "ST-20", entry: "C98-41" }, { row: "ST-18", entry: "C98-39" }, { row: "ST-22", entry: "C98-43" }, { row: "ST-23", entry: "C98-44" }, { row: "ST-24", entry: "C98-45" }, { row: "ST-25", entry: "C98-46" }, { row: "ST-26", entry: "C98-47" }, { row: "ST-27", entry: "C98-48" }, { row: "ST-28", entry: "C98-49" }, { row: "ST-29", entry: "C98-50" }, { row: "ST-30", entry: "C98-51" }, { row: "ST-31", entry: "C98-52" }, { row: "ST-32", entry: "C98-53" }, { row: "ST-33", entry: "C98-54" }, { row: "ST-34", entry: "C98-55" }],
+ };
+ 
+ function inputSequence(page: Page): Promise<number> {
+@@ -788,7 +788,7 @@
+ 
+ test("the EN 1998 buried pipeline overview leads with site screening and groups the fault crossing measures", () => {
+   const section = overview.get("en1998")!.sections.find(section => section.id === "buried-pipelines")!;
+-  expect(section.specIds.slice(0, 3)).toEqual(["ST-03", "ST-32", "ST-04"]);
++  expect(section.specIds.slice(0, 4)).toEqual(["ST-03", "ST-32", "ST-34", "ST-04"]);
+   expect(section.specIds.slice(-5)).toEqual(["ST-14", "ST-33", "ST-11", "ST-08", "ST-10"]);
+ });
+ 

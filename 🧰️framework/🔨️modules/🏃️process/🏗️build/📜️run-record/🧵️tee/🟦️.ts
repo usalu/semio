@@ -5,6 +5,16 @@ import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 const P=schema.definitions.Policy.const;
 export type RunTeeStreamV1={write(chunk:string|Uint8Array,...rest:unknown[]):boolean};
 const copies=new WeakMap<RunTeeStreamV1,(chunk:string|Uint8Array,rest:readonly unknown[])=>void>();
+const owners = new Map<string, Readonly<{ id: string; pid: number }>>();
+const processWriter = { route: "process-writer", completeness: "partial", reason: "child-bypass" } as const;
+
+export function processWriterCaptureV1(directory: string, id: string, pid: number) {
+  const owner = owners.get(directory);
+  return owner?.id === id && owner.pid === pid ? { stdout: processWriter, stderr: processWriter } : undefined;
+}
+
+export function forgetProcessWriterCaptureV1(directory: string): void { owners.delete(directory); }
+
 /** 📋️ Copies a direct writer's bytes into its owning run log without writing to the stream twice. */
 export function copyOwnedRunOutputV1(stream:RunTeeStreamV1,chunk:string|Uint8Array):void{copies.get(stream)?.(chunk,[]);}
 
@@ -14,10 +24,12 @@ export function copyOwnedRunOutputV1(stream:RunTeeStreamV1,chunk:string|Uint8Arr
 export function teeRunOutputV1(environment:Readonly<Record<string,string|undefined>>,streams:Readonly<{stdout:RunTeeStreamV1;stderr:RunTeeStreamV1}>=process as unknown as Readonly<{stdout:RunTeeStreamV1;stderr:RunTeeStreamV1}>,options:Readonly<{pid?:number;maximumBytes?:number}>={}):boolean{
  const directory=environment[P.environmentDirectory];
  if(directory===undefined||directory==="")return false;
- let fd:number;
+ let fd:number,id:unknown;
+ const pid=options.pid??process.pid;
  try{
-  const record=JSON.parse(readFileSync(join(directory,P.recordFile),"utf8")) as{pid?:unknown;state?:unknown};
-  if(record.pid!==(options.pid??process.pid)||record.state!=="running")return false;
+  const record=JSON.parse(readFileSync(join(directory,P.recordFile),"utf8")) as{id?:unknown;pid?:unknown;state?:unknown};
+  if(record.pid!==pid||record.state!=="running")return false;
+  id=record.id;
   fd=openSync(join(directory,P.outputFile),"a");
  }catch{return false;}
  const limit=options.maximumBytes??P.maximumOutputBytes;
@@ -35,5 +47,6 @@ export function teeRunOutputV1(environment:Readonly<Record<string,string|undefin
   const original=stream.write.bind(stream);
   stream.write=(chunk:string|Uint8Array,...rest:unknown[]):boolean=>{copy(chunk,rest);return original(chunk,...rest);};
  }
+ if(typeof id==="string")owners.set(directory,{id,pid});
  return true;
 }

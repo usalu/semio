@@ -1,0 +1,137 @@
+[
+ {
+  "name": "wait for the initial document",
+  "js": "(async()=>'w')()",
+  "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+  "timeoutMs": 420000,
+  "settleMs": 2000
+ },
+ {
+  "name": "M0 document loaded",
+  "js": "(async()=>{const h=window.__h;await h.actions();window.__m={HDR:['METAL','CONCRETE','ROBOTIC','WOOD'],k:0,\nOFFS:[[0,0],[-0.03,0.02],[0.03,-0.02],[-0.02,-0.03],[0.02,0.03],[-0.04,0],[0.04,0],[0,-0.04],[0,0.04],[-0.03,-0.02],[0.03,0.02]],\noffset(){return this.OFFS[this.k%this.OFFS.length]},\nutil(){const e=document.querySelector('.semio-world-3d-host');return e&&e.dataset.selectionJson?JSON.parse(e.dataset.selectionJson).activeUtility:null},\ninstalled(){const l=window.__h.labels();const hdr=['CAPABILITY',...this.HDR].map(x=>l.indexOf(x)).filter(i=>i>=0);const end=hdr.length?Math.min(...hdr):l.length;return l.slice(0,end)},\nasync only(sec){const h=window.__h;let n=0;for(const s of document.querySelectorAll('[data-slot=tree-section-row]')){const nm=s.innerText.trim().split('\\n')[0].trim();if(!this.HDR.includes(nm))continue;const want=nm===sec;if((s.getAttribute('aria-expanded')==='true')!==want){s.click();n++;await h.wait(700)}}return n},\nasync install(label,sec){const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'workshop rows');if(this.installed().includes(label))return 'already';const row=()=>{const s=[...document.querySelectorAll('[data-slot=tree-section-row]')].find(s=>s.innerText.trim().split('\\n')[0].trim()===sec);const w=s&&s.closest('[data-slot=tree-section-wrapper]');return w?h.find(label,w):h.find(label)};for(let i=0;i<3&&!row();i++){await this.only(sec);await h.wait(600)}if(!row())throw new Error('ASSERT row '+label+' missing; sections '+h.json([...document.querySelectorAll('[data-slot=tree-section-row]')].map(s=>s.innerText.trim().split('\\n')[0]+':'+s.getAttribute('aria-expanded')))+' labels '+h.json(h.labels().slice(0,60)));row().click();await h.until(()=>this.installed().includes(label),60000,label+' installed');return 'installed'},\nasync openRoot(){for(const s of document.querySelectorAll('[data-slot=tree-section-row]')){if(/^panel:framework\\.panel\\.catalogue\\/.*catalogue\\.workshop$/.test(s.id)&&s.getAttribute('aria-expanded')!=='true'){s.click();await window.__h.wait(700)}}},\nasync expandCat(sec){await this.only(sec)},\nasync arm(machine,cap,sec){const h=window.__h;await h.panel('Catalogue');await window.__m.openRoot();await h.until(()=>h.labels().some(l=>l.includes(' — ')),30000,'catalogue');await this.expandCat(sec);const lab=machine+' — '+cap;const find=()=>[...document.querySelectorAll('[data-slot=tree-label]')].find(e=>{const t=window.__h.nm(e).replace(/^[⚠✕]\\s*/,'');return t===lab});const el=await h.until(find,30000,'catalogue row '+lab);const row=el.closest('[data-slot=tree-row-content]');const b=[...row.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim()==='Place capability');if(!b)throw new Error('ASSERT not placeable: '+el.innerText.trim());b.click();await h.until(()=>this.util()==='placeCapability',20000,'armed '+lab);return lab},\nasync params(cap){const h=window.__h;if(!document.querySelector('input[aria-label=\"Kerf (mm)\"]')){const b=h.find(cap);if(b)b.click();await h.until(()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]'),15000,'parameter rows of '+cap)}return true},\nasync snap(){const h=window.__h;await h.actions();return h.steps()},\nasync doc(){const h=window.__h;await h.actions();const s=h.steps();await h.panel('Artifact');return {steps:s,rows:h.labels(),picker:document.querySelector('[role=combobox][aria-label=Example]').innerText.trim()}}};await h.stepsNow(s=>s.n===4,150000,'demo steps');return h.json(await window.__m.doc())})()",
+  "settleMs": 300,
+  "timeoutMs": 170000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "I0 well inside: Import Document opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Import Document…');await window.__pickFile('semio-archive',b);return h.json(window.__fileReq.slice(b))})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\"semio-archive\")).pop()",
+   "paths": [
+    "🗑️generated/range-archives/process-range-0.semio-archive"
+   ]
+  }
+ },
+ {
+  "name": "I0 well inside (must show no range diagnostic)",
+  "js": "(async()=>{const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'saw row');h.find('Generic Saw').click();await h.wait(1200);await h.panel('Inspection');await h.until(()=>document.querySelector('input[aria-label=Label]'),20000,'inspection label');if(!document.querySelector('input[aria-label=\"Kerf (mm)\"]')){const b=h.find('CUT');if(b)b.click()}await h.until(()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]'),20000,'kerf input');\nconst want=5.0,input=()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]');\nawait h.until(()=>Math.abs(+input().value-want)<1e-3,60000,'imported kerf '+want+' have '+input().value);\nconst text=()=>document.body.innerText.replace(/\\s+/g,' ');\nconst expected=null;\nif(expected)await h.until(()=>text().includes(expected),30000,'diagnostic '+expected);else{await h.wait(1500);h.ok(!text().includes('is out of range'),'unexpected diagnostic in '+text().slice(0,600))}\nreturn h.json({kerf:+input().value,expected});})()",
+  "settleMs": 300,
+  "timeoutMs": 150000
+ },
+ {
+  "name": "I1 at the maximum: Import Document opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Import Document…');await window.__pickFile('semio-archive',b);return h.json(window.__fileReq.slice(b))})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\"semio-archive\")).pop()",
+   "paths": [
+    "🗑️generated/range-archives/process-range-1.semio-archive"
+   ]
+  }
+ },
+ {
+  "name": "I1 at the maximum (must show no range diagnostic)",
+  "js": "(async()=>{const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'saw row');h.find('Generic Saw').click();await h.wait(1200);await h.panel('Inspection');await h.until(()=>document.querySelector('input[aria-label=Label]'),20000,'inspection label');if(!document.querySelector('input[aria-label=\"Kerf (mm)\"]')){const b=h.find('CUT');if(b)b.click()}await h.until(()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]'),20000,'kerf input');\nconst want=100.0,input=()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]');\nawait h.until(()=>Math.abs(+input().value-want)<1e-3,60000,'imported kerf '+want+' have '+input().value);\nconst text=()=>document.body.innerText.replace(/\\s+/g,' ');\nconst expected=null;\nif(expected)await h.until(()=>text().includes(expected),30000,'diagnostic '+expected);else{await h.wait(1500);h.ok(!text().includes('is out of range'),'unexpected diagnostic in '+text().slice(0,600))}\nreturn h.json({kerf:+input().value,expected});})()",
+  "settleMs": 300,
+  "timeoutMs": 150000
+ },
+ {
+  "name": "I2 at the minimum: Import Document opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Import Document…');await window.__pickFile('semio-archive',b);return h.json(window.__fileReq.slice(b))})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\"semio-archive\")).pop()",
+   "paths": [
+    "🗑️generated/range-archives/process-range-2.semio-archive"
+   ]
+  }
+ },
+ {
+  "name": "I2 at the minimum (must show no range diagnostic)",
+  "js": "(async()=>{const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'saw row');h.find('Generic Saw').click();await h.wait(1200);await h.panel('Inspection');await h.until(()=>document.querySelector('input[aria-label=Label]'),20000,'inspection label');if(!document.querySelector('input[aria-label=\"Kerf (mm)\"]')){const b=h.find('CUT');if(b)b.click()}await h.until(()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]'),20000,'kerf input');\nconst want=1.0,input=()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]');\nawait h.until(()=>Math.abs(+input().value-want)<1e-3,60000,'imported kerf '+want+' have '+input().value);\nconst text=()=>document.body.innerText.replace(/\\s+/g,' ');\nconst expected=null;\nif(expected)await h.until(()=>text().includes(expected),30000,'diagnostic '+expected);else{await h.wait(1500);h.ok(!text().includes('is out of range'),'unexpected diagnostic in '+text().slice(0,600))}\nreturn h.json({kerf:+input().value,expected});})()",
+  "settleMs": 300,
+  "timeoutMs": 150000
+ },
+ {
+  "name": "I3 above the maximum: Import Document opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Import Document…');await window.__pickFile('semio-archive',b);return h.json(window.__fileReq.slice(b))})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\"semio-archive\")).pop()",
+   "paths": [
+    "🗑️generated/range-archives/process-range-3.semio-archive"
+   ]
+  }
+ },
+ {
+  "name": "I3 above the maximum (must show ✕ Error: Kerf is out of range (needs ≤ 100mm, have 500mm))",
+  "js": "(async()=>{const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'saw row');h.find('Generic Saw').click();await h.wait(1200);await h.panel('Inspection');await h.until(()=>document.querySelector('input[aria-label=Label]'),20000,'inspection label');if(!document.querySelector('input[aria-label=\"Kerf (mm)\"]')){const b=h.find('CUT');if(b)b.click()}await h.until(()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]'),20000,'kerf input');\nconst want=500.0,input=()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]');\nawait h.until(()=>Math.abs(+input().value-want)<1e-3,60000,'imported kerf '+want+' have '+input().value);\nconst text=()=>document.body.innerText.replace(/\\s+/g,' ');\nconst expected=\"\\u2715 Error: Kerf is out of range (needs \\u2264 100mm, have 500mm)\";\nif(expected)await h.until(()=>text().includes(expected),30000,'diagnostic '+expected);else{await h.wait(1500);h.ok(!text().includes('is out of range'),'unexpected diagnostic in '+text().slice(0,600))}\nreturn h.json({kerf:+input().value,expected});})()",
+  "settleMs": 300,
+  "timeoutMs": 150000
+ },
+ {
+  "name": "I4 far above the maximum: Import Document opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Import Document…');await window.__pickFile('semio-archive',b);return h.json(window.__fileReq.slice(b))})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\"semio-archive\")).pop()",
+   "paths": [
+    "🗑️generated/range-archives/process-range-4.semio-archive"
+   ]
+  }
+ },
+ {
+  "name": "I4 far above the maximum (must show ✕ Error: Kerf is out of range (needs ≤ 100mm, have 2000mm))",
+  "js": "(async()=>{const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'saw row');h.find('Generic Saw').click();await h.wait(1200);await h.panel('Inspection');await h.until(()=>document.querySelector('input[aria-label=Label]'),20000,'inspection label');if(!document.querySelector('input[aria-label=\"Kerf (mm)\"]')){const b=h.find('CUT');if(b)b.click()}await h.until(()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]'),20000,'kerf input');\nconst want=2000.0,input=()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]');\nawait h.until(()=>Math.abs(+input().value-want)<1e-3,60000,'imported kerf '+want+' have '+input().value);\nconst text=()=>document.body.innerText.replace(/\\s+/g,' ');\nconst expected=\"\\u2715 Error: Kerf is out of range (needs \\u2264 100mm, have 2000mm)\";\nif(expected)await h.until(()=>text().includes(expected),30000,'diagnostic '+expected);else{await h.wait(1500);h.ok(!text().includes('is out of range'),'unexpected diagnostic in '+text().slice(0,600))}\nreturn h.json({kerf:+input().value,expected});})()",
+  "settleMs": 300,
+  "timeoutMs": 150000
+ },
+ {
+  "name": "I5 below the minimum: Import Document opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Import Document…');await window.__pickFile('semio-archive',b);return h.json(window.__fileReq.slice(b))})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\"semio-archive\")).pop()",
+   "paths": [
+    "🗑️generated/range-archives/process-range-5.semio-archive"
+   ]
+  }
+ },
+ {
+  "name": "I5 below the minimum (must show ✕ Error: Kerf is out of range (needs ≥ 1mm, have 0mm))",
+  "js": "(async()=>{const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'saw row');h.find('Generic Saw').click();await h.wait(1200);await h.panel('Inspection');await h.until(()=>document.querySelector('input[aria-label=Label]'),20000,'inspection label');if(!document.querySelector('input[aria-label=\"Kerf (mm)\"]')){const b=h.find('CUT');if(b)b.click()}await h.until(()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]'),20000,'kerf input');\nconst want=0.0,input=()=>document.querySelector('input[aria-label=\"Kerf (mm)\"]');\nawait h.until(()=>Math.abs(+input().value-want)<1e-3,60000,'imported kerf '+want+' have '+input().value);\nconst text=()=>document.body.innerText.replace(/\\s+/g,' ');\nconst expected=\"\\u2715 Error: Kerf is out of range (needs \\u2265 1mm, have 0mm)\";\nif(expected)await h.until(()=>text().includes(expected),30000,'diagnostic '+expected);else{await h.wait(1500);h.ok(!text().includes('is out of range'),'unexpected diagnostic in '+text().slice(0,600))}\nreturn h.json({kerf:+input().value,expected});})()",
+  "settleMs": 300,
+  "timeoutMs": 150000
+ },
+ {
+  "name": "DE0 choose German using the labeled Settings language control",
+  "js": "(async()=>{const h=window.__h;const language=()=>document.querySelector('[role=combobox][id=\"framework.settings.language\"]');if(!language()){const tab=h.tabBtn(\"Settings\")||h.find(\"Settings\");h.ok(tab,'missing '+\"Settings\");tab.click()}const control=await h.until(language,20000,'language settings');h.ok(control.getAttribute('aria-labelledby')==='framework.settings.language.label','language control lacks its accessible label');control.click();const option=await h.until(()=>[...document.querySelectorAll('[role=option]')].find(o=>/^(German|Deutsch)$/.test(o.textContent.trim())),10000,'language option');option.click();return h.nm(option)})()",
+  "settleMs": 300,
+  "timeoutMs": 35000
+ },
+ {
+  "name": "DE1 the same imported document shows the fixture's German diagnostic",
+  "js": "(async()=>{const h=window.__h;const expected=\"Schnittfuge liegt au\\u00dferhalb des Bereichs (ben\\u00f6tigt \\u2265 1mm, vorhanden 0mm)\";await h.until(()=>document.body.innerText.replace(/\\s+/g,' ').includes(expected),30000,'German diagnostic '+expected);return expected})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ }
+]

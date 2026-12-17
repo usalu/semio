@@ -1,0 +1,16 @@
+{
+  "watts": [11, 18, 12, 16, 11, 19, 15, 13, 14, 17, 15, 12, 20, 10, 18, 12],
+  "matching": [22, 36, 24, 32, 22, 38, 30, 26, 28, 34, 30, 24, 40, 20, 36, 24],
+  "opposite": [78, 64, 76, 68, 78, 62, 70, 74, 72, 66, 70, 76, 60, 80, 64, 76],
+  "cases": [
+    { "name": "server load competes with worker load", "workers": { "g1-server": "matching", "g1-m02": "opposite" }, "status": "candidate", "first": "g1-server", "score": 1 },
+    { "name": "positive match wins over inverse match", "workers": { "m1": "matching", "m2": "opposite" }, "status": "candidate", "first": "m1", "score": 1 },
+    { "name": "same correlation is ambiguous", "workers": { "m1": "matching", "m2": "matching" }, "status": "ambiguous", "first": "m1", "score": 1 },
+    { "name": "inverse correlation is weak", "workers": { "m1": "opposite" }, "status": "weak", "first": "m1", "score": -1 },
+    { "name": "too few aligned minutes", "workers": { "m1": "matching" }, "truncate": 11, "status": "insufficient" },
+    { "name": "constant wattage is insufficient", "workers": { "m1": "matching" }, "watts": 11, "status": "insufficient" },
+    { "name": "constant CPU is insufficient", "workers": { "m1": 10 }, "status": "insufficient" },
+    { "name": "minute alignment excludes disjoint series", "workers": { "m1": "matching" }, "offset": 20, "status": "insufficient" },
+    { "name": "minimum aligned coverage passes", "workers": { "m1": "matching" }, "offset": 4, "status": "weak", "first": "m1", "score": 0.36708795642254205 }
+  ]
+}

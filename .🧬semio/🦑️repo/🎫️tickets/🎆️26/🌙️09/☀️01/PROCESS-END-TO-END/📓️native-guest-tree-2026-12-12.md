@@ -1,0 +1,5 @@
+# Native guest tree fixture
+
+The receipt-bound Wasmtime fixture now supplies the stock input for the first cut and the first cut’s output for the second. Its moveStep attempts to put the dependent child before its producer; the expected rendered order remains unchanged. This follows the tree editor regression that refuses reordering a chained step before its input producer. The test continues to bind the guest component hash, transfer a canonical Pack/SPR pair and verify lifetime-bound rendering and stale authority refusal.
+
+`repo cargo --store=shared --configuration=prototype -- test --manifest-path 🌎️hub/🧩️compositions/🏭️process/📦️packages/🦀️rust/Cargo.toml --test component_cold_process_patch --no-run` refreshed the Hub lock and queued for machine capacity and was cancelled before compilation to leave capacity for the current browser build. The full `repo run @semio-tech/process-plugin:guest-instance-check` is needed for the genuine component run, and does not cover archive export or reopen.

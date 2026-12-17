@@ -256,6 +256,33 @@ const rolesOf = (schema: any): string[] => schema.$defs.Shape.oneOf.map((branch:
 export default defineTestAdapter({
   implementation: "typescript",
   scenarios: {
+    "complete-matrix": {
+      subject: async () => {
+        const manifest = read("../../🗂️catalog/🔣️.json") as Manifest;
+        const folders = new Map(manifest.categories.map((category) => [category.id, category.folder]));
+        const missing: string[] = [];
+        for (const entry of manifest.entries) {
+          const folder = folders.get(entry.category)!;
+          for (const style of twin.STYLE_IDS) {
+            if (!entry.styles.includes(style)) missing.push(`${entry.id}/${style}/manifest`);
+            const model = style === "realistic"
+              ? (JSON.parse(readFileSync(join(DEFAULT_CATALOG_ROOT, folder, entry.id, "🔣️.json"), "utf8")) as AssetDocument).asset
+              : (await readRendition(folder, entry.id, style))?.rendition;
+            for (const scale of twin.SCALE_DENOMINATORS) {
+              const key = `${scale}` as const;
+              if (style === "realistic" && entry.representations[key] !== "authored") missing.push(`${entry.id}/manifest/${scale}`);
+              const drawing = model?.representations[key];
+              const volume = model?.volumes[key];
+              if (drawing?.status !== "authored" || !drawing.geometry.elevation.length || !drawing.geometry.front.length || !drawing.geometry.plan.length) missing.push(`${entry.id}/${style}/representations/${scale}`);
+              if (volume?.status !== "authored" || !volume.body.length) missing.push(`${entry.id}/${style}/volumes/${scale}`);
+            }
+          }
+        }
+        missing.sort();
+        expect(missing).toEqual([]);
+        return { projection: { missing } };
+      },
+    },
     "schema-contract": {
       subject: async () => {
         await run("schema-contract");

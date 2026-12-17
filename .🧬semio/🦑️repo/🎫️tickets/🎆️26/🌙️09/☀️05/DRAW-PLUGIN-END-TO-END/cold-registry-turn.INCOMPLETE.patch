@@ -1,0 +1,32 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧊️cold-pair-loads-and-process-pool/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧊️cold-pair-loads-and-process-pool/🦀️.rs
+@@ -42,15 +42,21 @@
+         if semio_framework_trace::guest_linear_memory_over_refusal_ceiling() {
+             return Ok(refuse_cold_pair_document_load(runtime,lifetime.instance_id,pending,"plugin.cold-pair.guest-memory-ceiling","the guest's linear memory passed its refusal ceiling, so the document load is refused instead of allocated into an abort").await);
+         }
+-        if !pending.admitted {
+-            if pending.superseded { return Ok(finish(pending.load,Err(b"cold-pair.load-cancelled".to_vec()))); }
+-            match semio_plugin_runtime_ops::ops_document::plugin_begin_document_archive_load(runtime,lifetime.instance_id,pending.operation,&mut *pending.archive,&mut pending.admission,cx).await {
+-                Ok(true)=>pending.admitted=true,
+-                Ok(false)=>suspend!(),
+-                Err(failure)=>return Ok(finish(pending.load,Err(semio_framework_diagnostic::encode_fault_bytes(&admission_fault(&failure))))),
+-            }
+-        }
++        if pending.superseded && !pending.admitted { return Ok(finish(pending.load,Err(b"cold-pair.load-cancelled".to_vec()))); }
+         if !attempt!(pending.begin_cold_turn(cx)) { suspend!(); }
++    }
++    attempt!(pending.validate_cold_turn(cx));
++    if !pending.admitted {
++        let admitted=attempt!(semio_plugin_runtime_ops::ops_document::plugin_with_cold_resident(runtime,lifetime,live,cx,|app,resident,loan| {
++            COLD_PAIR_INGRESS.with(|slot| {
++                let registry=slot.borrow();
++                if !registry.issue_admission_seal(&mut pending,resident,live,loan)? { return Ok(false); }
++                app.begin_cold_archive(pending.operation,&mut *pending.archive,&mut pending.admission,&mut pending.cold_admission_seal,loan)
++            })
++        }));
++        let Some(admitted)=admitted else { suspend!(); };
++        if !admitted { suspend!(); }
++        pending.admitted=true;
+     }
+     attempt!(pending.validate_cold_turn(cx));
+     if live.is_none() && pending.cold_reason!=NOT_LIVE {

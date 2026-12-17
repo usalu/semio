@@ -1,0 +1,13 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts
+@@ -80,9 +80,7 @@
+ export async function sweepDisplaced(directory:string):Promise<void>{
+  for(const name of await readdir(directory).catch(()=>[] as string[])){
+   if(!name.startsWith(displacedPrefix))continue;
+-  const file=join(directory,name);
+-  await chmod(file,0o666).catch(()=>{});
+-  await rm(file,{force:true}).catch(()=>{});
++  await unlink(join(directory,name)).catch(()=>{});
+  }
+ }
+ 

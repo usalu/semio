@@ -1,0 +1,121 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🦀️.rs
+@@ -4,6 +4,7 @@
+ extern crate semio_os_kernel as protocol;
+ extern crate semio_os_kernel as store;
+ pub use semio_plugin_actor_host::requests::{ActivationLease,ActivationOwner};
++pub use semio_plugin_actor_host::{cold_attachment::ColdArchiveAttachment,cold_authority::ColdPairLoadingLease};
+ pub use semio_plugin_actor_host::document_blob;
+ 
+ #[path="🌱️original/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
+@@ -247,6 +247,8 @@
+ {
+     pub operation: u64,
+     pub mounted_activation: Option<semio_plugin_decl_app::ActivationLease>,
++    pub cold_attachment: semio_plugin_decl_app::ColdArchiveAttachment,
++    cold_fault_taken: bool,
+     blob_source: Option<semio_framework_job::OriginalSourceBinding>,
+     pub archive: Option<Box<protocol::DocumentArchivePack>>,
+     pub paged_parent: Option<super::paged_parent::PagedArchiveParent<P>>,
+@@ -355,6 +357,8 @@
+         Self {
+             operation,
+             mounted_activation: None,
++            cold_attachment: semio_plugin_decl_app::ColdArchiveAttachment::empty(),
++            cold_fault_taken: false,
+             blob_source: None,
+             archive: Some(Box::new(archive)),
+             paged_parent: None,
+@@ -425,6 +429,17 @@
+         cx.consume_fuel(1);
+         Ok(true)
+     }
++    /// 🧊️ Attaches a cold witness only to the exact resident operation.
++    pub fn attach_cold(&mut self, input: &mut Option<semio_plugin_decl_app::ColdPairLoadingLease>, lifetime: semio_framework::kernel::ActorInstanceLifetime, live: Option<semio_framework::kernel::ActorInstanceLifetime>, issuer: &semio_plugin_decl_app::ActivationLease, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
++        if self.terminal() || self.terminal_target.is_some() { return Err(ValueError::invariant("terminal archive cannot accept a cold witness").into()); }
++        let resident = self.mounted_activation.as_ref().ok_or_else(|| ValueError::invariant("archive has no resident activation"))?;
++        if !resident.matches(issuer) || input.as_ref().and_then(|lease| lease.operation(lifetime, live, cx)) != Some(self.operation) {
++            return Err(ValueError::invariant("cold archive attachment authority mismatch").into());
++        }
++        if !self.bind_blob_source(issuer, cx)? { return Ok(false); }
++        let resident = self.mounted_activation.as_ref().ok_or_else(|| ValueError::invariant("archive has no resident activation"))?;
++        self.cold_attachment.attach(input, self.operation, lifetime, live, resident, issuer, cx)
++    }
+     pub fn status(&self) -> protocol::DocumentArchiveLoadStatus {
+         self.status_with_decoded(0)
+     }
+@@ -435,6 +450,32 @@
+     }
+ 
+     /// 📊️ The status with the records the awaited replacement decoded so far (`live_decoded`) counted as discovered and done at once: the long phase after the fold moves neither a stage nor a member, and this is the count that still moves.
++    /// 🔎️ Borrows an exact terminal fault under its original Source.
++    pub fn borrow_cold_terminal_fault<'a>(&'a self, operation: u64, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<&'a [u8]>, semio_framework_job::OriginalTurnFailure> {
++        cx.original_source_parent()?;
++        if self.operation != operation || !self.terminal() || !self.inputs_are_empty() || self.cold_fault_taken || self.blob_source.is_none_or(|binding| !binding.matches(cx)) {
++            return Err(ValueError::invariant("cold archive fault borrow requires its exact terminal operation and original Source").into());
++        }
++        if cx.retirement_should_yield() || cx.fuel_remaining() == 0 { return Ok(None); }
++        cx.consume_fuel(1);
++        Ok(Some(&self.fault))
++    }
++
++    /// 📤️ Moves an exact terminal fault to its original Source without cloning its bytes.
++    pub fn take_cold_terminal_fault(&mut self, operation: u64, output: &mut Option<Vec<u8>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
++        cx.original_source_parent()?;
++        if self.operation != operation || !self.terminal() || !self.inputs_are_empty() || self.cold_fault_taken || self.blob_source.is_none_or(|binding| !binding.matches(cx)) || output.is_some() {
++            return Err(ValueError::invariant("cold archive fault transfer requires its exact terminal operation and original Source").into());
++        }
++        let progress = semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of::<Vec<u8>>() + std::mem::size_of::<Option<Vec<u8>>>() + std::mem::size_of::<bool>(), ..Default::default() };
++        if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?;
++        cx.consume_fuel(1);
++        *output = Some(std::mem::take(&mut self.fault));
++        self.cold_fault_taken = true;
++        Ok(true)
++    }
++
+     pub fn status_with_decoded(&self, live_decoded: u64) -> protocol::DocumentArchiveLoadStatus {
+         let decoded = live_decoded.max(self.replacement_decoded);
+         let state = match self.state {
+@@ -460,7 +501,7 @@
+ 
+     /// 🫙️ Every original input owner is returned; only the encoded fault diagnostic the terminal Fault status carries may remain.
+     pub fn inputs_are_empty(&self) -> bool {
+-        self.archive.is_none() && self.paged_parent.is_none() && self.archive_retirement.is_none() && self.history.is_none() && self.history_custody.is_none() && self.decoded_history.is_none() && self.member.is_none() && self.rejected_ingress.is_none() && self.retained.is_none() && self.hydration.is_none() && self.candidate.is_none() && self.candidate_catalog.is_none() && self.roster_terminal() && self.blob_emitter.is_none() && self.replacement.is_none() && !self.work.has_live_actions()
++        self.archive.is_none() && self.paged_parent.is_none() && self.archive_retirement.is_none() && self.history.is_none() && self.history_custody.is_none() && self.decoded_history.is_none() && self.member.is_none() && self.rejected_ingress.is_none() && self.retained.is_none() && self.hydration.is_none() && self.candidate.is_none() && self.candidate_catalog.is_none() && self.roster_terminal() && self.blob_emitter.is_none() && self.cold_attachment.is_empty() && self.replacement.is_none() && !self.work.has_live_actions()
+     }
+ 
+     /// ♻️ All archive-closure owners have been returned to the original caller.
+@@ -679,6 +720,7 @@
+                     && self.blob_roots_to_close.is_none()
+                     && self.blob_roots_close.is_empty()
+                     && self.blob_emitter.is_none()
++                    && self.cold_attachment.is_empty()
+                     && self.replacement.is_none()
+                     && self.fault.capacity() == 0),
+             "recursive document archive operation reached Drop before its retained input owner was terminal empty",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs
+@@ -138,6 +138,7 @@
+         if closing && active.terminal() && active.inputs_are_empty() {
+             return Ok(active.terminal_removal_demands());
+         }
++        if !active.cold_attachment.is_empty() && (active.terminal_target.is_some() || closing) { return Ok(item); }
+         if active.blob_emitter.is_some() && (active.terminal_target.is_some() || closing) {
+             return Ok(item);
+         }
+@@ -192,6 +193,12 @@
+                     cx.consume_retained(progress)?;
+                 }
+             }
++            return Ok(PluginLifecycleStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, cx.retained_progress())?));
++        }
++        if !active.cold_attachment.is_empty() {
++            let before = cx.retained_progress();
++            let resident = active.mounted_activation.as_ref().ok_or_else(|| document_load_fault(DOCUMENT_LOAD_FAILED_CODE, "cold archive activation is absent during retirement"))?;
++            cx.with_original_retirement(|cx| active.cold_attachment.close(resident, cx))?;
+             return Ok(PluginLifecycleStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, cx.retained_progress())?));
+         }
+         if !active.roster_terminal() {

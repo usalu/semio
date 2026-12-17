@@ -1,0 +1,75 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🔣️.json
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🔣️.json
+@@ -230,56 +230,6 @@
+    "expected": {
+     "ok": false,
+     "verb": "ping",
+-    "reason": "argument-invalid"
+-   }
+-  },
+-  {
+-   "command": "rebaseline",
+-   "expected": {
+-    "ok": true,
+-    "verb": "rebaseline",
+-    "args": []
+-   }
+-  },
+-  {
+-   "command": "rebaseline cancel",
+-   "expected": {
+-    "ok": true,
+-    "verb": "rebaseline",
+-    "args": [
+-     "cancel"
+-    ]
+-   }
+-  },
+-  {
+-   "command": "rebaseline now",
+-   "expected": {
+-    "ok": false,
+-    "verb": "rebaseline",
+-    "reason": "argument-invalid"
+-   }
+-  },
+-  {
+-   "command": "rebaseline cancel cancel",
+-   "expected": {
+-    "ok": false,
+-    "verb": "rebaseline",
+-    "reason": "argument-invalid"
+-   }
+-  },
+-  {
+-   "command": "sync-on",
+-   "expected": {
+-    "ok": true,
+-    "verb": "sync-on",
+-    "args": []
+-   }
+-  },
+-  {
+-   "command": "sync-on now",
+-   "expected": {
+-    "ok": false,
+-    "verb": "sync-on",
+     "reason": "argument-invalid"
+    }
+   }
+@@ -601,15 +551,5 @@
+    "hardwareText": "",
+    "expected": null
+   }
+- ],
+- "rebaseline": [
+-  {
+-   "atMs": 1796900000000,
+-   "marker": "{\"version\":1,\"sequence\":0,\"atMs\":1796900000000,\"by\":\"mesh-gate\",\"reason\":\"remote-rebaseline\"}"
+-  },
+-  {
+-   "atMs": 0,
+-   "marker": "{\"version\":1,\"sequence\":0,\"atMs\":0,\"by\":\"mesh-gate\",\"reason\":\"remote-rebaseline\"}"
+-  }
+  ]
+ }

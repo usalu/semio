@@ -16,6 +16,15 @@ fn matching_snapshot(document: &ProtocolArtifactId, expected: &CheckpointPublica
     valid_snapshot(document, expected) && valid_snapshot(document, actual) && actual == expected
 }
 
+fn capture_frontier_matches(scope: &DocumentScope, snapshot: &CheckpointPublicationSnapshot, expected: &os_directory::ArtifactFrontier) -> bool {
+    valid_snapshot(&db_artifact_id(scope), snapshot)
+        && expected.document_id == scope.document_id
+        && expected.head_edit_ordinal == snapshot.frontier.head_seq
+        && expected.last_commit_seq == snapshot.frontier.commit_seq
+        && expected.chain_hash.0 == snapshot.frontier.chain_hash
+        && expected.head_edit_id == snapshot.head_edit_id.as_ref().map(|id| id.0.as_str()).unwrap_or("")
+}
+
 /// 🔐️ Holds the exact live session bindings and parent write exclusion around one actor snapshot.
 /// This is not a roster, guest pair witness, member authorization, or commit capability.
 pub(crate) struct MemberQueryFrontierGuard<'a> {
@@ -38,6 +47,11 @@ impl<'a> MemberQueryFrontierGuard<'a> {
         let snapshot = tokio::time::timeout_at(deadline, handle.checkpoint_publication_snapshot()).await.ok()?.ok()?;
         if !valid_snapshot(&db_artifact_id(scope), &snapshot) || !session_is_current(state, live, scope, deadline).await { return None }
         Some(Self { state, live, handle, scope, snapshot, _bindings: bindings, _write: write })
+    }
+    /// 📥️ Admits capture only against the authenticated socket's exact current frontier.
+    pub(crate) async fn acquire_capture(state: &'a HubState, live: &'a SocketLiveLeaseV1, handle: &'a db::ArtifactHandle, expected: &os_directory::ArtifactFrontier, deadline: tokio::time::Instant) -> Option<Self> {
+        let guard = Self::acquire(state, live, handle, deadline).await?;
+        capture_frontier_matches(guard.scope, &guard.snapshot, expected).then_some(guard)
     }
     /// 🧭️ Borrows the exact actor snapshot while the original session and write gates remain held.
     pub(crate) fn snapshot(&self) -> &CheckpointPublicationSnapshot { &self.snapshot }
@@ -104,6 +118,23 @@ mod tests {
                 "genesisHead" => observed.head_edit_id = Some(protocol::MutationId("unexpected".into())), _ => panic!("unknown fixture case"),
             }
             assert_eq!(matching_snapshot(&document, &base, &observed), case["accepted"].as_bool().unwrap(), "{}", case["id"]);
+        }
+    }
+}
+
+#[cfg(test)]
+mod capture_tests {
+    use super::*;
+    #[test]
+    fn original_capture_requires_the_exact_socket_frontier() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("📥️capture-frontier.json")).unwrap();
+        let scope = DocumentScope::new("space", "doc");
+        let document = db_artifact_id(&scope);
+        for row in fixture["cases"].as_array().unwrap() {
+            let genesis = row["id"] == "genesis";
+            let snapshot = CheckpointPublicationSnapshot { authority_generation: 1, frontier: db::engine::Frontier { document: document.clone(), head_seq: if genesis {0} else {3}, commit_seq: if genesis {0} else {2}, chain_hash: if genesis {[0;32]} else {[7;32]}, epoch: 1 }, head_edit_id: (!genesis).then(|| protocol::MutationId("e1".into())) };
+            let expected = os_directory::ArtifactFrontier { document_id: row["document"].as_str().unwrap().into(), head_edit_ordinal: row["head"].as_u64().unwrap(), head_edit_id: row["edit"].as_str().unwrap().into(), last_commit_seq: row["commit"].as_u64().unwrap(), chain_hash: os_directory::ArtifactHash([row["hash"].as_u64().unwrap() as u8;32]) };
+            assert_eq!(capture_frontier_matches(&scope, &snapshot, &expected), row["accepted"].as_bool().unwrap(), "{}", row["id"]);
         }
     }
 }

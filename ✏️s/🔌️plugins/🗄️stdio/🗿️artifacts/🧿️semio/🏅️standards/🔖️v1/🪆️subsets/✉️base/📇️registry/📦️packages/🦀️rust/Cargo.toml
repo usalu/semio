@@ -1,0 +1,55 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-s-artifact-stdio-semio-base-registry"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Semio base wildcard IO registry"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-os-kernel = { workspace = true }
+semio-framework-pack = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+semio-framework-diagnostic = { workspace = true }
+semio-framework-artifact-reference = { workspace = true }
+semio-framework-schema-registry = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-stdio-semio-schema = { path = "../../../🧬️schema/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-snapshot = { path = "../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-inferences = { path = "../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-editor = { path = "../../../✏️editor/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-animation = { workspace = true }
+semio-s-artifact-stdio-semio-audio = { workspace = true }
+semio-s-artifact-stdio-semio-brep = { workspace = true }
+semio-s-artifact-stdio-semio-cad = { workspace = true }
+semio-s-artifact-stdio-semio-document = { workspace = true }
+semio-s-artifact-stdio-semio-drawing = { workspace = true }
+semio-s-artifact-stdio-semio-flow = { workspace = true }
+semio-s-artifact-stdio-semio-graph = { workspace = true }
+semio-s-artifact-stdio-semio-image = { workspace = true }
+semio-s-artifact-stdio-semio-kit = { workspace = true }
+semio-s-artifact-stdio-semio-mesh = { workspace = true }
+semio-s-artifact-stdio-semio-model = { workspace = true }
+semio-s-artifact-stdio-semio-object = { workspace = true }
+semio-s-artifact-stdio-semio-presentation = { workspace = true }
+semio-s-artifact-stdio-semio-table = { workspace = true }
+semio-s-artifact-stdio-semio-text = { workspace = true }
+semio-s-artifact-stdio-semio-value = { workspace = true }
+semio-s-artifact-stdio-semio-video = { workspace = true }
+semio-s-artifact-stdio-semio-audio-model = { workspace = true }
+semio-s-artifact-stdio-semio-table-model = { workspace = true }
+semio-s-artifact-stdio-semio-text-model = { workspace = true }
+semio-s-artifact-stdio-semio-value-model = { workspace = true }
+semio-s-artifact-stdio-semio-video-model = { workspace = true }
+
+[dev-dependencies]
+semio-framework-async-macros = { workspace = true }
+semio-framework-dsl = { workspace = true }

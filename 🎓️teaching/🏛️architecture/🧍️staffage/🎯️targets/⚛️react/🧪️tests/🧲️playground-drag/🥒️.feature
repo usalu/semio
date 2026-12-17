@@ -35,3 +35,9 @@ Feature: Placements move by keyboard and pointer, and every edit is announced an
     Given placements exist
     When the page is mounted again
     Then the same placements are shown, in the reader's language
+
+  Scenario: Pinching across a placement leaves it draggable
+    Given a house has been placed on the floor plan
+    When two fingers pinch over its footprint before the first finger has moved
+    Then the plan zooms without moving the house
+    And dragging the house immediately afterwards changes its position

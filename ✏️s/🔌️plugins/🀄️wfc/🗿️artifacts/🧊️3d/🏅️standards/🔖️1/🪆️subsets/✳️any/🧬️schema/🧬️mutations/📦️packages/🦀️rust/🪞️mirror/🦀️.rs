@@ -177,21 +177,6 @@ pub mod standards {
                             pub mod tests_rewires_the_corridor_edge;
                         }
                         #[path = "."]
-                        pub mod change_solver {
-                            pub use semio_s_artifact_wfc_3d_set_slot_positions::standards::v1::subsets::any::schema::mutations::change_solver::*;
-                            pub use semio_s_artifact_wfc_3d_set_slot_positions::standards::v1::subsets::any::schema::mutations::change_solver::diff;
-                            pub use semio_s_artifact_wfc_3d_set_slot_positions::standards::v1::subsets::any::schema::mutations::change_solver::inverse;
-                            #[cfg(test)]
-                            #[path = "../../../⚙️change-solver/🧪️tests/⚙️retunes/🦀️.rs"]
-                            pub mod tests_retunes_the_solver;
-                            #[cfg(test)]
-                            #[path = "../../../⚙️change-solver/🧪️tests/⛔️rejects-zero-attempts/🦀️.rs"]
-                            pub mod tests_rejects_zero_attempts;
-                            #[cfg(test)]
-                            #[path = "../../../⚙️change-solver/🧪️tests/💤️keeps-the-default-solver/🦀️.rs"]
-                            pub mod tests_keeps_the_default_solver;
-                        }
-                        #[path = "."]
                         pub mod change_tile_media {
                             pub use semio_s_artifact_wfc_3d_mut_family::standards::v1::subsets::any::schema::mutations::change_tile_media::*;
                             pub use semio_s_artifact_wfc_3d_mut_family::standards::v1::subsets::any::schema::mutations::change_tile_media::diff;

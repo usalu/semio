@@ -21,6 +21,7 @@
           "dotnet": 1536,
           "cmake": 512,
           "ninja": 64,
+          "openssh": 64,
           "wasm-opt": 256,
           "tectonic": 2048,
           "wasm-pack": 512,

@@ -10,7 +10,8 @@ const pwsh=Bun.which("pwsh"),here=import.meta.dirname,topologyDirectory=resolve(
 const named=(directory:string,suffix:string):string=>join(directory,readdirSync(directory).find(name=>name.endsWith(suffix))!);
 const provisionDirectory=named(topologyDirectory,"provision"),script=named(provisionDirectory,".ps1"),harness=named(here,".ps1");
 const moduleDirectory=resolve(here,"../.."),native=named(named(named(modules,"native"),"bootstrap"),".ps1"),topologyScript=named(topologyDirectory,"script.ts"),replicaScript=named(named(moduleDirectory,"replica"),"script.ts"),entryProgram=named(named(named(moduleDirectory,"replica"),"entry"),".mjs");
-const checkoutFiles=[native,topologyScript,replicaScript,entryProgram].map(file=>relative(repository,file));
+const watchdogDirectory=named(topologyDirectory,"watchdog");
+const checkoutFiles=[native,topologyScript,replicaScript,entryProgram,named(watchdogDirectory,".ps1"),named(watchdogDirectory,".json")].map(file=>relative(repository,file));
 /** 📍️ The committed topology carries no address, so every rendering of a plan binds the resolved address of each store role first (`nfs.<group>.example.test`). */
 const bound=(topology:unknown)=>bindFleetHostsV1(readTopologyV1(topology),Object.fromEntries(fixture.topology.groups.map(group=>[`${group.id}-server`,`nfs.${group.id}.example.test`])));
 const smb=structuredClone(fixture.topology) as any;
@@ -18,11 +19,13 @@ smb.groups[1].server={platform:"linux",protocol:"nfs",network:"10.2.0.0/16"};
 smb.groups[1].nfs.export="/srv/store-b";
 smb.groups[2].server.protocol="smb";
 const TAR=`#!/bin/sh\nn=$#\nwhile [ $n -gt 0 ]; do a=$1; shift; case "$a" in [A-Za-z]:*) a="$HARNESS_ROOT/\${a%%:*}/$(printf %s "\${a#?:}" | tr '\\\\' /)";; esac; set -- "$@" "$a"; n=$((n-1)); done\nexec tar "$@"\n`;
+const WATCHDOG_PARTS=["watchdog-program-directory","watchdog-state-directory","watchdog-evidence-directory","watchdog-config","watchdog-target","watchdog-definition"],WATCHDOG_ICACLS="icacls C:\\ProgramData\\semio\\watchdog /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX";
+const watchdogCalls=(group:string):string[]=>{const part=(name:string):string=>`repo topology worker-service --group ${group} --platform windows --part ${name}`;return [part("watchdog-program-directory"),part("watchdog-state-directory"),part("watchdog-evidence-directory"),WATCHDOG_ICACLS,part("watchdog-config"),part("watchdog-target"),part("watchdog-definition"),"Register-ScheduledTask -Force True -TaskName semio-fleet-watchdog -Xml"];};
 function plansOf(topology:unknown,group:string):Record<string,string>{
  const plans:Record<string,string>={},context={platform:"win32",topology},add=(...args:string[]):void=>{try{plans[args.join(" ")]=runTopologyCommandV1(args,context);}catch{}};
  add("facts","--group",group,"--platform","windows","--shell","powershell");
  add("env","--group",group,"--shell","powershell");
- for(const part of[undefined,"target","compact-target","mount-target","mount-definition"])add("worker-service","--group",group,"--platform","windows",...part?["--part",part]:[]);
+ for(const part of[undefined,"target","compact-target","mount-target","mount-definition",...WATCHDOG_PARTS])add("worker-service","--group",group,"--platform","windows",...part?["--part",part]:[]);
  for(const role of["worker","server"])add("worker-service","--group",group,"--platform","windows","--part","compact-definition","--role",role);
  try{for(const part of Object.keys(serverPartsV1(bound(topology),group)))add("server-plan","--group",group,"--part",part);}catch{}
  return plans;
@@ -131,7 +134,8 @@ const WORKER=(group:string,origin:string,cacheLines:string[],mountLines:string[]
  `Register-ScheduledTask -Force True -TaskName semio-fleet-replica -User ${user} -Xml`,
  `repo topology worker-service --group ${group} --platform windows --part compact-target`,
  `repo topology worker-service --group ${group} --platform windows --part compact-definition --role worker`,
- `Register-ScheduledTask -Force True -TaskName semio-fleet-compact -User ${user} -Xml`
+ `Register-ScheduledTask -Force True -TaskName semio-fleet-compact -User ${user} -Xml`,
+ ...watchdogCalls(group)
 ];
 
 run("a first machine of a Linux-served group sets long paths, mounts over Client for NFS, registers the tasks, seeds and starts the replica",()=>{
@@ -180,7 +184,7 @@ run("re-provisioning the same identity skips seed, join and settle, leaves uncha
   const outcome=provision({group:"a1",flags,checkout:true,mounted:true,identity:{originId:"a1-m01",groupId:"a1"},...CACHED,features:{"ServicesForNFS-ClientOnly":true,"ClientForNFS-Infrastructure":true}});
   expect(outcome.error).toBeNull();
   fresh(outcome,/^New-ItemProperty/u,/^Enable-WindowsOptionalFeature/u,/^mount\.exe/u,/ (seed|join|bootstrap-settle) /u);
-  expect(outcome.calls.filter(call=>call.startsWith("Register-ScheduledTask")).map(call=>call.split(" ")[4])).toEqual(["semio-fleet-store-mount","semio-fleet-replica","semio-fleet-compact"]);
+  expect(outcome.calls.filter(call=>call.startsWith("Register-ScheduledTask")).map(call=>call.split(" ")[4])).toEqual(["semio-fleet-store-mount","semio-fleet-replica","semio-fleet-compact","semio-fleet-watchdog"]);
   for(const text of["unchanged LongPathsEnabled","unchanged RemoteWriteCache","unchanged FileAttributeCache","unchanged feature ServicesForNFS-ClientOnly","already mounted S:","already joined as a1-m01 in group a1"])expect(outcome.out).toContain(text);
   expect(outcome.started).toEqual(["semio-fleet-store-mount","semio-fleet-replica"]);
   forget(outcome);

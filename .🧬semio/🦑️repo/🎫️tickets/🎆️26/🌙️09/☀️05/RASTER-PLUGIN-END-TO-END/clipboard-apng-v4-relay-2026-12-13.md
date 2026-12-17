@@ -1,0 +1,7 @@
+# Clipboard APNG V4 Persistent Relay
+
+Ticket-only `clipboard-apng-v4-relay.ts` prepares a separate persistent 6196 React relay using the existing SHA-pinned `🗑️generated/react-surface-preview.ts` and the V4 web directory. The preliminary `--check` succeeded `20261213T213919409Z-3237-u6o8vk`; it only parses and verifies the relay source pin because the V4 package is pending. No listener or browser was started and 6195 remains untouched.
+
+After the temporary V4 package completes successfully and releases 6196, call `--check --package=<exact-successful-package-run-id>`. That mode requires the actual successful package run and its four-scenario marker, the source and web proof identities and 6196, the matching raw artifact and receipt hashes, exact four declared web asset names, lengths and file digests. It binds and verifies no socket. Run the same command without `--check` only after that succeeds: it starts its own child on 6196, waits for that child’s actual listening marker, verifies the page and served bytes against the web proof and then remains alive. An occupied port or changed source/proof/asset fails closed. It does not replace or stop 6195, does not recompile or modify package assets, and does not itself execute browser scenarios.
+
+The full package-aware preflight and served verification cannot pass until a real successful V4 package exists. The short check is not evidence that the final package or server is valid.

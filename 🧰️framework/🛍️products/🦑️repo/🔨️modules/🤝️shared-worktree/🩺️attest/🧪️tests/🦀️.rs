@@ -333,28 +333,3 @@ fn a_retirement_is_stamped_with_the_digest_of_the_injected_code_probe() {
     assert_eq!(calls.get(), 2);
     assert_eq!(read_retirement_audit(&store, "m03").iter().map(|row| row["code"].as_str().unwrap().to_owned()).collect::<Vec<_>>(), vec![digest.clone(), digest]);
 }
-
-struct Faulty;
-impl Ports for Faulty {
-    fn now(&self) -> u64 { 1_000_000 }
-    fn code(&mut self) -> Option<String> { Some("d".repeat(64)) }
-    fn reachable(&mut self) -> bool { true }
-    fn admit(&mut self, _digest: &str) -> Result<(), String> { Ok(()) }
-    fn faults(&self) -> Vec<Value> { (0..7).map(|index| json!({"kind": format!("k{index}"), "count": 3, "sinceMs": 1, "lastMs": 2, "en": "a fault", "de": "ein Fehler", "path": "dropped"})).collect() }
-}
-
-#[test]
-fn the_attestation_states_the_top_faults_of_the_daemon_at_most_five_with_both_languages() {
-    let store = std::env::temp_dir().join(format!("attester-faults-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&store);
-    fs::create_dir_all(&store).unwrap();
-    let mut attester = Attester::new(Faulty, Options::new(store.clone(), "a1", "g1", "linux"));
-    assert!(attester.start());
-    let snapshot = Snapshot { sync: true, files: 1, expected: None, unappliable: None, manifest_rows: None, manifest_digest: None, manifest_finding: None, manifest_explained: None, manifest_judged: None, publish_ground: None, manifest_basis: None, manifest_heads: None, queue_blobs: Vec::new(), manifest: "1".repeat(64), cursors: Default::default(), incoming: 0, hlc: "0000001000000-000000-a1".into(), buckets: None, busy: false };
-    assert_eq!(attester.tick(&snapshot), Tick::Written);
-    let written = read_attestation(&store, "a1").unwrap();
-    assert_eq!(written["faults"].as_array().unwrap().len(), 5);
-    assert_eq!(written["faults"][0]["de"], "ein Fehler");
-    assert!(written["faults"][0].get("path").is_none());
-    let _ = fs::remove_dir_all(&store);
-}

@@ -1,0 +1,9 @@
+# Combined Native Resumption — 16 December
+
+The failed warm run `w9mgXE7` did link the combined Sourcing component and sealed Cargo provenance before Products publication failed. Its run folder now holds only an ended owner record, timeline and the 7,645,180-byte provenance document; the private linked stage was cleaned. The provenance names source cut `b1f920ab88f5`.
+
+A raw linked file still exists in the shared Cargo lane at `.cache/b/r/m/u/l/pfd75d9/t-ce555540/wasm32-wasip2/prototype/semio_hub_sourcing_component.wasm` (297,075,229 bytes), alongside its dependency file. The warm owner can naturally reuse compiler store and stage cache, but this raw file and the Cargo provenance document are not an admitted model publication. The actual model producer retains its linked-component identity, descriptor emission and writer custody in a live scope; the ended process cannot resume that authority. No supported command to promote this raw leftover as the failed run was found.
+
+There is an older, fully published combined Sourcing model under the Products model key `cbf896c91e23510832f5791a`, generation `cfaeefd7b82fc830f726f7ea`: receipt size 297,070,167 bytes, hash prefix `e9b3be6e`. Its bytes differ in length from the failed run's linked file, so it is not the failed publication. A pre-existing standalone browser module and its receipt likewise do not prove this combined failed build. The active `wxH96mP` unit graph references source cut `7dae966e0863`, while the failed provenance references `b1f920ab88f5`; no assertion that one is an admissible replacement for the other follows from this observation. The existing model reader must authenticate its own current provenance before any reuse.
+
+No build, cancellation, copying, product mutation or manual promotion was performed. Observations are snapshots of mutable caches; the active owner may continue to update them.

@@ -1,0 +1,10 @@
+[
+  {"name":"checked-source","verb":"check","event":"compile","base":"original","calls":1,"status":"passed"},
+  {"name":"built-source","verb":"build","event":"compile","base":"original","calls":1,"status":"passed"},
+  {"name":"build-wrong-base","verb":"build","event":"compile","base":"wrong","calls":0,"status":"declined"},
+  {"name":"tested-source","verb":"test","event":"compile","base":"original","calls":1,"status":"passed"},
+  {"name":"unknown-base","verb":"test","event":"compile","base":"wrong","calls":0,"status":"declined"},
+  {"name":"fresh-source","verb":"test","event":"compile","base":null,"calls":0,"status":"declined"},
+  {"name":"overlay-edit","verb":"test","event":"overlay","base":"original","calls":1,"status":"failed"},
+  {"name":"stage-edit","verb":"test","event":"stage","base":"original","calls":1,"status":"failed"}
+]

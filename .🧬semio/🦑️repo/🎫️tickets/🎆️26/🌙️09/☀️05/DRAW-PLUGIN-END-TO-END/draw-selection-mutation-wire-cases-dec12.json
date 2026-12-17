@@ -1,0 +1,58 @@
+[
+  {
+    "id": "clear",
+    "input": {
+      "domain": "draw-layers"
+    },
+    "accept": true
+  },
+  {
+    "id": "select",
+    "input": {
+      "domain": "draw-layers",
+      "selection": {
+        "granularity": "layer",
+        "ids": [
+          "layer-4"
+        ],
+        "anchorId": "layer-4"
+      }
+    },
+    "accept": true
+  },
+  {
+    "id": "missing domain",
+    "input": {},
+    "accept": false
+  },
+  {
+    "id": "missing ids",
+    "input": {
+      "domain": "draw-layers",
+      "selection": {
+        "granularity": "layer"
+      }
+    },
+    "accept": false
+  },
+  {
+    "id": "bad anchor",
+    "input": {
+      "domain": "draw-layers",
+      "selection": {
+        "granularity": "layer",
+        "ids": [],
+        "anchorId": 0
+      }
+    },
+    "accept": false
+  },
+  {
+    "id": "unknown field",
+    "input": {
+      "domain": "draw-layers",
+      "source": "unrelated"
+    },
+    "accept": false
+  }
+]

@@ -1,0 +1,94 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🐚️.sh
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🐚️.sh
+@@ -18,9 +18,9 @@
+ # Fleet enrollment uses a small native seed. The machine is already syncing when full developer setup runs, so a fix for a broken build can arrive through the shared worktree. The native bootstrap runs last with its output in .cache/f/native-bootstrap.log (ignored local state); a completion marker .cache/f/native-bootstrap.done is written only after it succeeded. When it fails (or the build tools are missing and cannot be installed), the script prints in English the failing command and the log, leaves the marker absent so that the next run retries it, and exits with code 3; the fleet setup stays as it is. `preflight` shows the same state as the warning `native-build`.
+ # Exit codes: 0 fleet ready and native build complete; 1 error (usage errors 2), nothing after the failing step ran; 3 fleet ready, native build pending (the machine syncs; run the script again after the cause is fixed or the fix has arrived); 4 fleet ready but the macOS agents wait for the consent to read the worktree folder (accept the prompt in the logged-in session, then run `preflight`); 5 the fleet code of the checkout is older than this script and the store offers no newer sealed code (a fleet command failed on an unknown option or a missing module; the message names the checkout; nothing after that step ran).
+ # Fleet code is never older than this script: before its first `fleet` or `replica` call on a checkout that has not joined yet (an old checkout to join, a tree just extracted from the bootstrap archive, a relocation target), the script reads the digest that the group server attests from the store, verifies the sealed code snapshot of that digest (`v1/bootstrap/code/<digest>/sealed.json`: size and sha256 of every file) and copies each sealed file into the worktree as the worker account; every replaced file that differs is kept under .cache/f/lost/provision-code-<stamp>/<path>, nothing is deleted, and the counts replaced / added / identical are printed. --plan does the same (the plan cannot run on older code). A joined machine, a server and the first machine are skipped: their replica keeps the code current. The kit this script comes from is published by the group server from the same sealed files (`v1/bootstrap/kit`, receipt `published`).
+-# macOS services that run `repo` (replica, compact, relay; the remote cache is a role of the replica) are LaunchAgents of the account in its graphical session: a launchd job cannot read ~/Documents without a consent, the consent is given once to the launcher (the process that launchd starts stays the responsible binary after it execs the runtime, so a runtime update does not ask again) and a LaunchDaemon has no session to ask in. The store mounts stay LaunchDaemons.
++# macOS services that run `repo` (replica, compact, relay, cache) are LaunchAgents of the account in its graphical session: a launchd job cannot read ~/Documents without a consent, the consent is given once to the launcher (the process that launchd starts stays the responsible binary after it execs the runtime, so a runtime update does not ask again) and a LaunchDaemon has no session to ask in. The store mounts stay LaunchDaemons.
+ # A tree that this script extracted itself is marked in .cache/f/bootstrap-extract (`started` while tar runs, `complete` after it, removed after `join`): until the machine has joined, a later run settles such a tree before it joins, and extracts again over one whose extraction was interrupted. A worktree that already holds a checkout skips the archive; a worktree that is neither empty (a lone root .git is tolerated) nor a checkout is refused. The first machine of a fleet has no archive: put a checkout at the canonical path and pass --first-machine.
+-# The cache server needs no token file: the cache is a role of the replica and answers by the signature of the fleet identity; a build tool outside the fleet gets SEMIO_REMOTE_CACHE_TOKEN from the operator, never from here.
++# Tokens of the cache server are not written here (the profile files are world-readable): the runbook says how to give the account SEMIO_REMOTE_CACHE_TOKEN.
+ # #endregion 🔖️Header
+ set -euo pipefail
+ 
+@@ -429,12 +429,12 @@
+ stop_services() {
+   local label
+   if [ "$PLATFORM" = macos ]; then
+-    for label in replica compact relay; do
++    for label in replica compact relay cache; do
+       launchctl bootout "gui/$WORKER_UID/tech.semio.fleet.$label" 2>/dev/null || true
+       launchctl bootout "system/tech.semio.fleet.$label" 2>/dev/null || true
+     done
+   else
+-    systemctl stop "semio-fleet-replica@$WORKER_USER.service" "semio-fleet-compact@$WORKER_USER.timer" "semio-fleet-compact@$WORKER_USER.service" semio-fleet-relay.service 2>/dev/null || true
++    systemctl stop "semio-fleet-replica@$WORKER_USER.service" "semio-fleet-compact@$WORKER_USER.timer" "semio-fleet-compact@$WORKER_USER.service" semio-fleet-relay.service semio-fleet-cache.service 2>/dev/null || true
+   fi
+ }
+ load_daemon() {
+@@ -834,7 +834,7 @@
+   mkdir -p "$FLEET_STORE_MOUNT"
+   if [ "$SERVER" = 1 ]; then
+     install_nfs_server
+-    install -d -o "$WORKER_USER" "$FLEET_SERVER_DIRECTORY"
++    install -d -o "$WORKER_USER" "$FLEET_SERVER_DIRECTORY" "$FLEET_SERVER_CACHE_DIRECTORY"
+     install -d -m 0750 -o root -g "$(id -gn "$WORKER_USER")" /etc/semio
+     install_text "$(server_part exports-target)" 644 "$(server_part exports)"
+     SERVER_SYSCTL_TARGET=$(server_part sysctl-target)
+@@ -877,7 +877,7 @@
+     else mount "$FLEET_STORE_MOUNT"; say "mounted $FLEET_STORE_MOUNT"; fi
+   fi
+ elif [ "$SERVER" = 1 ]; then
+-  install -d -o "$WORKER_USER" "$FLEET_SERVER_DIRECTORY"
++  install -d -o "$WORKER_USER" "$FLEET_SERVER_DIRECTORY" "$FLEET_SERVER_CACHE_DIRECTORY"
+   install -d -m 0750 -o "$WORKER_USER" /etc/semio
+   write_block /etc/exports "$(server_part exports | fill)"
+   filter_unresolved_exports /etc/exports
+@@ -986,15 +986,26 @@
+ fi
+ 
+ if [ "$SERVER" = 1 ]; then
+-  say "step 6b: group server services (relay; the remote cache runs inside the replica)"
++  say "step 6b: group server services (remote cache and relay)"
++  TOKENS=$(server_part cache-environment-target)
++  [ -f "$TOKENS" ] || fail "$TOKENS does not exist: create it with the real tokens (lines of: server-plan --group $GROUP_ID --part cache-environment), then run again"
++  while IFS= read -r line; do
++    token=${line%%=*}
++    grep -q "^$token=[^<]" "$TOKENS" || fail "$TOKENS has no real value for $token"
++  done <<< "$(server_part cache-environment)"
+   if [ "$PLATFORM" = linux ]; then
++    chown "root:$(id -gn "$WORKER_USER")" "$TOKENS"; chmod 640 "$TOKENS"
++    install_text "$(server_part cache-target)" 644 "$(server_part cache-unit | fill)"
+     install_text "$(server_part relay-target)" 644 "$(server_part relay-unit | fill)"
++    install_launch "$(server_part cache-launch-target | fill)" "$(server_part cache-launch | fill)"
+     install_launch "$(server_part relay-launch-target | fill)" "$(server_part relay-launch | fill)"
+-    RELAY_UNIT=$(basename "$(server_part relay-target)")
++    CACHE_UNIT=$(basename "$(server_part cache-target)"); RELAY_UNIT=$(basename "$(server_part relay-target)")
+     systemctl daemon-reload
+-    systemctl enable "$RELAY_UNIT"
++    systemctl enable "$CACHE_UNIT" "$RELAY_UNIT"
+   else
+-    RELAY_TARGET=$(server_part relay-target | fill)
++    chown "$WORKER_USER" "$TOKENS"; chmod 600 "$TOKENS"
++    CACHE_TARGET=$(server_part cache-target | fill); RELAY_TARGET=$(server_part relay-target | fill)
++    install_agent "$CACHE_TARGET" "$(server_part cache-unit | fill_plist | plist_with_environment)"
+     install_agent "$RELAY_TARGET" "$(server_part relay-unit | fill_plist | plist_with_environment)"
+   fi
+ fi
+@@ -1022,13 +1033,13 @@
+ 
+ say "step 8: start the services"
+ if [ "$PLATFORM" = linux ]; then
+-  STARTED=("$INSTANCE"); [ "$SERVER" = 0 ] || STARTED+=("$RELAY_UNIT")
++  STARTED=("$INSTANCE"); [ "$SERVER" = 0 ] || STARTED+=("$CACHE_UNIT" "$RELAY_UNIT")
+   [ "$UNITS_CHANGED" = 0 ] || systemctl try-restart "${STARTED[@]}"
+   systemctl enable --now "${STARTED[@]}" "$TIMER"
+   say "started ${STARTED[*]} and $TIMER"
+ else
+   for target in "$SERVICE_TARGET" "$COMPACT_TARGET"; do load_agent "$target"; done
+-  if [ "$SERVER" = 1 ]; then for target in "$RELAY_TARGET"; do load_agent "$target"; done; fi
++  if [ "$SERVER" = 1 ]; then for target in "$CACHE_TARGET" "$RELAY_TARGET"; do load_agent "$target"; done; fi
+ fi
+ ACCESS_PENDING=0
+ if [ "$PLATFORM" = macos ]; then

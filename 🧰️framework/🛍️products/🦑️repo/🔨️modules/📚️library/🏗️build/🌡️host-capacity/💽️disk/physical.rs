@@ -1,10 +1,10 @@
-//! 📐️ Measures the authorized CAS, workspace and supported Rust-image volumes.
+//! 📐️ Measures the authorized CAS and workspace volumes, plain directory partitions included.
 
 use super::{number,read_limit,Observation,Volume,POLICY,SCHEMA};
 use semio_framework_agent_sessions as session_store;
 use semio_framework_filesystem_workspace::Workspace;
 use semio_framework_repo_cas_status::{disk_admission_laws,disk_admission_partition};
-use semio_framework_repo_preflight::physical::{platform,volume};
+use semio_framework_repo_preflight::physical::platform;
 use semio_framework_repo_preflight::disk_admission::{Rule,hard_bytes};
 use serde_json::Value;
 use std::{io,path::{Path,PathBuf}};
@@ -35,23 +35,19 @@ fn rule(base:&Value,variation:&Value)->Rule {
     Rule{bytes:setting("bytes"),percent:setting("percent")}
 }
 
-pub(super) fn hard_mark(platform:&str,total:u64,image:bool,overrides:Option<&Value>)->u64 {
-    let rules=if image { &POLICY["images"] } else { POLICY["platforms"].get(platform).unwrap_or(&POLICY["platforms"]["linux"]) };
+pub(super) fn hard_mark(platform:&str,total:u64,overrides:Option<&Value>)->u64 {
+    let rules=POLICY["platforms"].get(platform).unwrap_or(&POLICY["platforms"]["linux"]);
     let alignment=number(&POLICY,"alignBytes");
     let overrides=overrides.filter(|value|session_store::validates(value,&SCHEMA["$defs"]["Override"],&SCHEMA)).unwrap_or(&Value::Null);
-    let adjusted=if image { &overrides["images"] } else { overrides };
     hard_bytes(total,alignment,rule(&rules["hard"],&Value::Null),
-        rule(&rules["hard"],&adjusted["hard"]),rule(&rules["soft"],&adjusted["soft"]))
+        rule(&rules["hard"],&overrides["hard"]),rule(&rules["soft"],&overrides["soft"]))
 }
 
 pub(super) struct Scope {
     cas:PathBuf,
     workspace:PathBuf,
-    image:PathBuf,
     mount:String,
     anchor:String,
-    shards:String,
-    backing:String,
     budget:PathBuf,
     budget_name:String,
     maximum_depth:usize,
@@ -76,25 +72,17 @@ impl Scope {
         let directories=document(&author,&directories_path)?;
         #[cfg(target_os="linux")]
         if author.read_opened_record(&directories_path,DIRECTORY_PARTITION_SCHEMA.len(),&||false).ok()??!=DIRECTORY_PARTITION_SCHEMA.as_bytes(){return None;}
-        let shards=storage("🍎️image/🧩️shard/🧬️schema/🔣️.json")?;
         let backends=storage("🔌️backends/🧬️schema/🔣️.json")?;
         let selection=backends.pointer("/definitions/Protocol/const/environment")?;
         if selection.as_object()?.values().any(|key|key.as_str().and_then(env).is_some_and(|value|!value.is_empty())){return None;}
-        let backend=backends.pointer("/definitions/Protocol/const/backends")?.as_array()?.iter()
-            .find(|row|row["id"]=="mounted-image"&&row["platforms"].as_array().is_some_and(|platforms|platforms.iter().any(|name|name==platform())));
-        let backing=backend.and_then(|row|row["backingFilename"].as_str()).unwrap_or_default().to_owned();
         let mount=field(&protocol,"/definitions/ImageProtocol/const/mountDirectory")?.to_owned();
         let anchor=field(&directories,"/definitions/Protocol/const/anchor")?.to_owned();
-        let shard_file=field(&shards,"/definitions/Protocol/const/ledgerFile")?.to_owned();
-        let path=field(&budget,"/partitions/rust/directory")?;
         let cache_root=field(&ledger,"/roots/repository/directory")?;
         let budget_name=machine["file"].as_str()?.to_owned();
-        for name in [path,cache_root,&mount,&anchor,&shard_file,&budget_name]{semio_framework_filesystem_workspace::validate_relative(name).ok()?;}
-        if !backing.is_empty(){semio_framework_filesystem_workspace::validate_relative(&backing).ok()?;}
+        for name in [cache_root,&mount,&anchor,&budget_name]{semio_framework_filesystem_workspace::validate_relative(name).ok()?;}
         if !cas.is_absolute()||!workspace.is_absolute(){return None;}
-        let image=machine_state::path(workspace,path.split('/'),env);
         let maximum_depth=directories.pointer("/definitions/Protocol/const/maximumDepth")?.as_u64()?.try_into().ok()?;
-        Some(Self {cas,workspace:workspace.into(),image,mount,anchor,shards:shard_file,backing,budget:workspace.join(cache_root),budget_name,maximum_depth})
+        Some(Self {cas,workspace:workspace.into(),mount,anchor,budget:workspace.join(cache_root),budget_name,maximum_depth})
     }
 
     fn overrides(&self)->Result<Value,()> {
@@ -119,47 +107,12 @@ impl Scope {
         })
     }
 
-    fn image(&self,overrides:&Value,cancelled:&dyn Fn()->bool,progress:&mut dyn FnMut(u64))->Result<Option<Volume>,()> {
-        let mount=self.image.join(&self.mount);
-        if absent(&mount){return Ok(None);}
-        if !absent(&self.image.join(&self.anchor)){
-            #[cfg(target_os="linux")]
-            {
-                if !absent(&self.image.join(&self.shards)){return Err(());}
-                let space=self.declared(&self.image,cancelled,progress)?;
-                return Ok(space.attached.then(||Volume{name:"image rust".into(),free:space.free_bytes,
-                    minimum:hard_mark(platform(),space.declared_bytes,true,Some(overrides))}));
-            }
-            #[cfg(not(target_os="linux"))]
-            {let _=(cancelled,progress);return Err(());}
-        }
-        let root=Workspace::new(&self.image).map_err(|_|())?;
-        let child=Workspace::new(&mount).map_err(|_|())?;
-        let host=root.root_identity().map_err(|_|())?;
-        let image=child.root_identity().map_err(|_|())?;
-        if host.0==image.0{return Ok(None);}
-        if self.backing.is_empty()||!absent(&self.image.join(&self.shards)){return Err(());}
-        let (size,free)=root.with_indexed_entry(&self.backing,u64::MAX,&||false,|facts|{
-            let size=facts.byte_length();
-            let free=volume(&mount).map_err(|_|())?.available_bytes.min(size);
-            Ok((size,free))
-        }).map_err(|_|())??;
-        let current=Workspace::new(&mount).map_err(|_|())?.root_identity().map_err(|_|())?;
-        let current_host=Workspace::new(&self.image).map_err(|_|())?.root_identity().map_err(|_|())?;
-        if host!=current_host{return Err(());}
-        if image!=current||!absent(&self.image.join(&self.shards)){return Err(());}
-        Ok(Some(Volume{name:"image rust".into(),free,minimum:hard_mark(platform(),size,true,Some(overrides))}))
-    }
-
     pub(super) fn supports(&self)->bool {
         #[cfg(target_os="linux")]
         {
-            let image=self.image.join(&self.anchor);
-            let attached=!absent(&image);
             let cas=self.partition(&self.cas);
             let workspace=self.partition(&self.workspace);
-            if attached||cas.is_some()||workspace.is_some() {
-                if attached&&(!absent(&self.image.join(&self.shards))||!supports_directory_partition(&self.image)){return false;}
+            if cas.is_some()||workspace.is_some() {
                 return [cas,workspace].into_iter().flatten().all(supports_directory_partition)&&self.overrides().is_ok();
             }
         }
@@ -199,9 +152,9 @@ impl Scope {
                 _=>return Ok(Observation::Unmeasurable),
             };
             let overrides=self.overrides()?;
-            let minimum=hard_mark(platform(),partition.total_bytes,false,Some(&overrides));
+            let minimum=hard_mark(platform(),partition.total_bytes,Some(&overrides));
             let host=Volume{name:partition.mount,free:partition.free_bytes,minimum};
-            Ok(Observation::Measured {host,rust_image:self.image(&overrides,cancelled,progress)?})
+            Ok(Observation::Measured {host})
         };
         selected().unwrap_or(Observation::Retained)
     }

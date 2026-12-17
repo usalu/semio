@@ -1,0 +1,7 @@
+# Native repo release lock settlement
+
+The native release producer in 💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts calls captureFrozenRepoReleaseSourceV1 before withRepositoryCargoArtifactPlanV1 acquires the compilation plan. The exact capture caller is 📦️release/checkout.ts:22–30, which passes scopedSnapshotLockSettlerV1(releaseSnapshotLockScopeV1(manifest)) and the issued resource control's signal. It holds the generic issued resource control, but that path does not acquire or thread the managed Cargo compiler store, registry CARGO_HOME, or its workspace write custody.
+
+The generic 🏃️process/🏗️build/📸️checkout-snapshot/🔒️lock-settle/🟦️.ts:125 constructs its child environment from process.env plus CARGO_NET_OFFLINE=true. The reinstall log's CARGO_HOME=null therefore records the default Cargo home, not proof the managed registry was searched. The reported capture remains lenient on failed offline settlement and can seal its captured lock; compiler-plan acquisition occurs afterward.
+
+A focused existing regression is 📦️release/🧪️tests/checkout-store.test.ts: it expects withRepositoryCompilerStoreV1 to expose managed CARGO_HOME, an offline-workspace-lock writer, and the offline Cargo child under that writer. The current source uses the generic scoped settler instead, so that test targets the missing ownership path; no test verdict is asserted here. Generic lock-settle fixtures and tests cover lock scoping, failure, and Cargo-home diagnostics. No source was modified and no build or test run was started in this audit.

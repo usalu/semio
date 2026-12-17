@@ -1,0 +1,570 @@
+{
+  "material": "MildSteel",
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0.5,
+      0.36,
+      0.02
+    ]
+  ],
+  "datum": [
+    0.25,
+    0.18,
+    0.02
+  ],
+  "axis": [
+    0,
+    0,
+    -1
+  ],
+  "nozzle": {
+    "entryRadius": 0.0015,
+    "exitRadius": 0.0011,
+    "ratedThickness": 0.02,
+    "nozzleDiameter": 0.001,
+    "standoff": 0.002,
+    "maxStandoff": 0.004,
+    "approach": 0.04,
+    "bodyRadius": 0.028,
+    "bodyHeight": 0.09,
+    "primePressure": 70000000,
+    "piercePressure": 180000000,
+    "maxPressure": 240000000,
+    "primeSeconds": 0.25,
+    "pierceSeconds": 0.9,
+    "breakthroughRate": 0.03,
+    "maxStationarySeconds": 3,
+    "bedWidth": 3,
+    "bedDepth": 1.5,
+    "catchClearance": 0.015,
+    "minWaterDepth": 0.08
+  },
+  "setup": {
+    "bed": [
+      [
+        -0.38,
+        -0.3,
+        -0.25
+      ],
+      [
+        0.88,
+        0.66,
+        0.3
+      ]
+    ],
+    "catcher": [
+      [
+        0.15,
+        -0.04,
+        -0.2
+      ],
+      [
+        0.35,
+        0.4,
+        -0.01
+      ]
+    ],
+    "leftSupport": [
+      [
+        -0.02,
+        -0.02,
+        -0.025
+      ],
+      [
+        0.17,
+        0.38,
+        0
+      ]
+    ],
+    "rightSupport": [
+      [
+        0.33,
+        -0.02,
+        -0.025
+      ],
+      [
+        0.52,
+        0.38,
+        0
+      ]
+    ],
+    "waterLevel": -0.045,
+    "caught": true,
+    "abrasiveReady": true,
+    "breakthroughObserved": true
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok",
+      "reference": {
+        "volume": 1.070235897322923e-7
+      }
+    },
+    {
+      "id": "translated",
+      "shift": [
+        14,
+        -8,
+        3
+      ],
+      "expect": "Ok",
+      "reference": {
+        "volume": 1.070235897322923e-7
+      }
+    },
+    {
+      "id": "blind-no-confirmation",
+      "setup": {
+        "breakthroughObserved": false
+      },
+      "expect": "Setup"
+    },
+    {
+      "id": "empty-abrasive",
+      "setup": {
+        "abrasiveReady": false
+      },
+      "expect": "Setup"
+    },
+    {
+      "id": "catcher-not-confirmed",
+      "setup": {
+        "caught": false
+      },
+      "expect": "Setup"
+    },
+    {
+      "id": "material",
+      "material": "Timber",
+      "expect": "Material"
+    },
+    {
+      "id": "outward-axis",
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "expect": "Axis"
+    },
+    {
+      "id": "yawed-axis",
+      "axis": [
+        0,
+        0.01,
+        -1
+      ],
+      "expect": "Axis"
+    },
+    {
+      "id": "wrong-plane",
+      "datum": [
+        0.25,
+        0.18,
+        0.019
+      ],
+      "expect": "Datum"
+    },
+    {
+      "id": "unsupported-depth",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.5,
+          0.36,
+          0.021
+        ]
+      ],
+      "datum": [
+        0.25,
+        0.18,
+        0.021
+      ],
+      "expect": "Depth"
+    },
+    {
+      "id": "jet-near-stock-edge",
+      "datum": [
+        0.001,
+        0.18,
+        0.02
+      ],
+      "expect": "Edge"
+    },
+    {
+      "id": "nozzle-touch",
+      "nozzle": {
+        "standoff": 0
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "excessive-standoff",
+      "nozzle": {
+        "standoff": 0.005
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "equal-radius-calibration",
+      "nozzle": {
+        "exitRadius": 0.0015
+      },
+      "expect": "Ok",
+      "reference": {
+        "volume": 1.413716694115407e-7
+      }
+    },
+    {
+      "id": "negative-taper",
+      "nozzle": {
+        "exitRadius": 0.0016
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "outlet-smaller-than-nozzle",
+      "nozzle": {
+        "exitRadius": 0.0007
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "prime-ramp-backwards",
+      "nozzle": {
+        "primePressure": 190000000
+      },
+      "expect": "Pressure"
+    },
+    {
+      "id": "pierce-pressure-above-cap",
+      "nozzle": {
+        "piercePressure": 250000000
+      },
+      "expect": "Pressure"
+    },
+    {
+      "id": "underdwell",
+      "nozzle": {
+        "pierceSeconds": 0.6
+      },
+      "expect": "Time"
+    },
+    {
+      "id": "overdwell",
+      "nozzle": {
+        "pierceSeconds": 3.1
+      },
+      "expect": "Time"
+    },
+    {
+      "id": "water-depth-low",
+      "setup": {
+        "waterLevel": -0.126
+      },
+      "expect": "Catch"
+    },
+    {
+      "id": "water-level-above-stock",
+      "setup": {
+        "waterLevel": 0.005
+      },
+      "expect": "Catch"
+    },
+    {
+      "id": "catcher-too-close",
+      "setup": {
+        "catcher": [
+          [
+            0.242,
+            -0.04,
+            -0.2
+          ],
+          [
+            0.35,
+            0.4,
+            -0.01
+          ]
+        ]
+      },
+      "expect": "Catch"
+    },
+    {
+      "id": "support-in-jet",
+      "setup": {
+        "leftSupport": [
+          [
+            -0.02,
+            -0.02,
+            -0.025
+          ],
+          [
+            0.247,
+            0.38,
+            0
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "support-gap-below-part",
+      "setup": {
+        "rightSupport": [
+          [
+            0.33,
+            -0.02,
+            -0.025
+          ],
+          [
+            0.52,
+            0.38,
+            -0.001
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "left-barely-holds",
+      "setup": {
+        "leftSupport": [
+          [
+            -0.02,
+            -0.02,
+            -0.025
+          ],
+          [
+            0.02,
+            0.38,
+            0
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "upper-stock-obstructs-nozzle",
+      "occupied": [
+        [
+          [
+            0.25,
+            0.18,
+            0.06
+          ],
+          [
+            0.3,
+            0.23,
+            0.09
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "foreign-body-in-catch-void",
+      "occupied": [
+        [
+          [
+            0.24,
+            0.177,
+            -0.027
+          ],
+          [
+            0.251,
+            0.182,
+            -0.02
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "outside-jet",
+      "occupied": [
+        [
+          [
+            0.31,
+            0.24,
+            0.02
+          ],
+          [
+            0.32,
+            0.25,
+            0.1
+          ]
+        ]
+      ],
+      "expect": "Ok",
+      "reference": {
+        "volume": 1.070235897322923e-7
+      }
+    },
+    {
+      "id": "bed-too-small-for-head",
+      "setup": {
+        "bed": [
+          [
+            -0.38,
+            -0.3,
+            -0.25
+          ],
+          [
+            0.88,
+            0.66,
+            0.11
+          ]
+        ]
+      },
+      "expect": "Bed"
+    },
+    {
+      "id": "oversized-bed",
+      "setup": {
+        "bed": [
+          [
+            -2,
+            -0.3,
+            -0.25
+          ],
+          [
+            2,
+            0.66,
+            0.3
+          ]
+        ]
+      },
+      "expect": "Bed"
+    },
+    {
+      "id": "overlapping-supports",
+      "setup": {
+        "rightSupport": [
+          [
+            0.16,
+            -0.02,
+            -0.025
+          ],
+          [
+            0.52,
+            0.38,
+            0
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "negative-preflow",
+      "nozzle": {
+        "primeSeconds": -0.03
+      },
+      "expect": "Time"
+    },
+    {
+      "id": "excessive-total-stationary-time",
+      "nozzle": {
+        "primeSeconds": 2.4,
+        "pierceSeconds": 0.9
+      },
+      "expect": "Time"
+    },
+    {
+      "id": "catcher-outside-bed",
+      "setup": {
+        "catcher": [
+          [
+            0.15,
+            -0.04,
+            -0.3
+          ],
+          [
+            0.35,
+            0.4,
+            -0.01
+          ]
+        ]
+      },
+      "expect": "Bed"
+    },
+    {
+      "id": "inverted-fixture",
+      "setup": {
+        "catcher": [
+          [
+            0.15,
+            -0.04,
+            -0.01
+          ],
+          [
+            0.35,
+            0.4,
+            -0.2
+          ]
+        ]
+      },
+      "expect": "Invalid"
+    },
+    {
+      "id": "support-obstruction-deeper",
+      "setup": {
+        "leftSupport": [
+          [
+            -0.02,
+            -0.02,
+            -0.03
+          ],
+          [
+            0.244,
+            0.38,
+            0
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "slightly-yawed-axis",
+      "axis": [
+        1e-8,
+        0,
+        -1
+      ],
+      "expect": "Axis"
+    },
+    {
+      "id": "valid-thinner-stock",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.5,
+          0.36,
+          0.015
+        ]
+      ],
+      "datum": [
+        0.25,
+        0.18,
+        0.015
+      ],
+      "expect": "Ok",
+      "reference": {
+        "volume": 8.026769229921921e-8
+      }
+    }
+  ]
+}

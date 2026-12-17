@@ -1,0 +1,5 @@
+{
+  "appId": "s.bim.model@1/*#editor",
+  "commands": ["clearConditions", "removeClassification", "removeProperty"],
+  "approval": "whenDestructive"
+}

@@ -916,7 +916,8 @@
             "bundler",
             "file-watcher",
             "archiver",
-            "media-encoder"
+            "media-encoder",
+            "remote-shell"
           ]
         },
         "summary": {
@@ -1008,6 +1009,10 @@
         "command": {
           "type": "string",
           "minLength": 1
+        },
+        "exactArguments": {
+          "const": true,
+          "description": "Requires the entire argument list to match argumentsPrefix, including its length."
         },
         "argumentsPrefix": {
           "type": "array",

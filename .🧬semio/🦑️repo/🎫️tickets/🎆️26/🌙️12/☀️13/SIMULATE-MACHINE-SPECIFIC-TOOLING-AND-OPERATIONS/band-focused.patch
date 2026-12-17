@@ -1,0 +1,52 @@
+Index: 🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
+===================================================================
+--- 🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
++++ 🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
+@@ -277,8 +277,19 @@
+         assert_full(&binary, &expected, word);
+     }
+ }
+ #[test]
++fn sqlite_snapshot_process3d_band_saw_native_formats_round_trip() {
++    for word in words() {
++        let mut expected = full(word); let f = f64::from_bits(word);
++        expected.workshop.machines[0].capabilities[0].recipe = MeasureRecipe::BandSawCurve { kerf:"kerf".into(), blade_width:"width".into(), minimum_radius:"radius".into(), throat_depth:"throat".into(), max_cut_height:"height".into() };
++        expected.stock_payload.material = Some(crate::snapshot::StockMaterial::Timber);
++        expected.step_payloads.push(ProcessStep { id:"band".into(),label:String::new(),input:String::new(),enabled:true,origin:None,measure:ProcessMeasure::BandSawCurve { kerf:f,blade_width:f,minimum_radius:f,throat_depth:f,max_cut_height:f,path:[[f;2];3],pose:pose(f) } });
++        let text=Process3dSnapshot::parse_dsl(&expected.print_dsl()).unwrap();assert_full(&text,&expected,word);
++        let binary=Process3dSnapshot::decode_pack(&expected.encode_pack_with(&store::PackEncodeOptions::default()).unwrap()).unwrap();assert_full(&binary,&expected,word);
++    }
++}
++#[test]
+ fn sqlite_snapshot_process3d_tool_change_native_formats_round_trip() {
+     for word in words() {
+         let mut expected = full(word);
+         let f = f64::from_bits(word);
+Index: ✏️editor/🎮️commands/🌍️world/🧪️tests/🔬️unit/🦀️.rs
+===================================================================
+--- ✏️editor/🎮️commands/🌍️world/🧪️tests/🔬️unit/🦀️.rs
++++ ✏️editor/🎮️commands/🌍️world/🧪️tests/🔬️unit/🦀️.rs
+@@ -135,4 +135,23 @@
+     let place = |position| world_pointer_down::handle_placement(&world_pointer_down::WorldPointerDown { position }, &doc, &cfg, &ctx, chosen).unwrap();
+     assert!(matches!(&place([0.0, 0.05, 0.004]).artifact_mutations[..], [Process3dMutation::CreateStep(_)]));
+     assert!(place([0.0, 0.295, 0.004]).artifact_mutations.is_empty());
+ }
++
++/// 🪚️ The ghost uses the exact profile intersection, rather than offsets at the centreline endpoints.
++#[test]
++fn band_saw_preview_uses_the_proven_profile_edges() {
++    use semio_s_artifact_process_process3d_inferences::band_saw::{BandSawSettings,resolve_band_saw};
++    use semio_s_artifact_process_process3d_model::snapshot::Pose;
++    let settings = BandSawSettings { kerf:0.0015,blade_width:0.01,minimum_radius:0.04,throat_depth:0.44,max_cut_height:0.3 };
++    let pose = Pose { position:[0.08,0.06,0.02], ..Pose::default() };
++    let path=[[0.0,0.0],[0.07071067811865475-0.08,0.07071067811865475-0.06],[-0.02,0.02]];
++    let plan=resolve_band_saw(settings,&path,&pose,[[0.0,0.0,0.0],[0.08,0.08,0.02]],true).unwrap();
++    let json=placement::band_saw_ghost_json(&plan,"ok");
++    let segments: serde_json::Value=serde_json::from_str(&json).unwrap();
++    let rows=segments.as_array().unwrap();
++    for profile in &plan.pieces {
++        let start=profile.outline[profile.arc_index];
++        assert!(rows.iter().any(|row| row["from"][0].as_f64().is_some_and(|x|(x-start[0]).abs()<1e-12) && row["from"][1].as_f64().is_some_and(|y|(y-start[1]).abs()<1e-12)));
++    }
++    assert!(rows.iter().any(|row| row["from"][2].as_f64()==Some(0.0) && row["to"][2].as_f64()==Some(0.02)));
++}

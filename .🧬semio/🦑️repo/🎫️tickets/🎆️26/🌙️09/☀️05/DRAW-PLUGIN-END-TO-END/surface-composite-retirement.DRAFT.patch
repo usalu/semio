@@ -1,0 +1,26 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/🦀️.rs
+@@
+ const TURN_WORK:u64=1_000_000_000;
++
++/// ♻️ Keeps a superseded composite until its original owner is fully retired.
++#[derive(Default)]
++struct RetiredComposite {owner:Option<semio_framework_pixels::compositing::layers::RasterStackRetirement>}
++impl RetiredComposite {
++    fn occupied(&self)->bool{self.owner.is_some()}
++    fn retain(&mut self,mut job:RasterStackJob)->Result<(),RasterStackJob>{
++        if self.owner.is_some(){return Err(job)}
++        job.cancel();
++        let (owner,output)=job.into_retirement();
++        debug_assert!(output.is_none());
++        self.owner=Some(owner);
++        Ok(())
++    }
++    fn demand(&self,copy:usize)->Result<Option<semio_framework_value::RetirementDemand>,semio_framework_value::ValueError>{self.owner.as_ref().map(|owner|owner.next_demand(copy)).transpose()}
++    fn close_step(&mut self,body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Option<semio_framework_value::OriginalRetirementPoll>{
++        let owner=self.owner.as_mut()?;
++        if owner.terminal_is_empty(){self.owner=None;return None}
++        Some(owner.close_step(body,effect))
++    }
++}
+*** End Patch

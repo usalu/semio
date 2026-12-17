@@ -1,0 +1,23 @@
+[
+  {
+    "node": "reference",
+    "geometryId": "box-1"
+  },
+  {
+    "node": "transform",
+    "translation": [
+      0,
+      0,
+      0
+    ],
+    "rotationDeg": [
+      0,
+      0,
+      90
+    ],
+    "child": {
+      "node": "reference",
+      "geometryId": "box-1"
+    }
+  }
+]

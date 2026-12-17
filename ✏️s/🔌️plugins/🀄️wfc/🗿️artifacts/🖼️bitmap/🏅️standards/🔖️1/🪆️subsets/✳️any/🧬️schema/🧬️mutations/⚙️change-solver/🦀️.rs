@@ -31,7 +31,7 @@ where
     const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "change", entity: "solver", kind: "change-solver", record: "ChangedSolver" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Change solver to {} with {} attempt(s)", self.solver.heuristic.label(), self.solver.max_attempts), &format!("Solver auf {} mit {} Versuch(en) ändern", self.solver.heuristic.label(), self.solver.max_attempts))
+        semio_ui_locale::LocalizedLabel::native(&format!("Change solver to {} with {} attempt(s)", self.solver.heuristic.as_str(), self.solver.max_attempts), &format!("Solver auf {} mit {} Versuch(en) ändern", self.solver.heuristic.as_str(), self.solver.max_attempts))
     }
 }
 

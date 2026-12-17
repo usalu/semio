@@ -1,0 +1,145 @@
+===================================================================
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🦀️.rs	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🦀️.rs	
+@@ -7,6 +7,8 @@
+ pub(crate) mod bridge;
+ #[path = "📥️command-owner.rs"]
+ pub(crate) mod command_owner;
++#[path = "🧬️metadata.rs"]
++pub(crate) mod metadata;
+ #[path = "🛂️guest.rs"]
+ pub(crate) mod guest;
+ #[path = "🪪️natural-source-gate.rs"]
+===================================================================
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🛂️guest.rs	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🛂️guest.rs	
+@@ -1,6 +1,6 @@
+ //! 🔐 Binds paid guest media ingress and its format input to the caller's Original source.
+ 
+-use super::{bridge::OriginalMediaCommandBinding, command_owner::{OriginalMediaCommand, OriginalMediaFormatInput}, ingress::OriginalMediaLoan, receiver::MediaOrigin};
++use super::{metadata::OriginalMediaMetadata, bridge::OriginalMediaCommandBinding, command_owner::{OriginalMediaCommand, OriginalMediaFormatInput}, ingress::OriginalMediaLoan, receiver::MediaOrigin};
+ use semio_framework_job::{
+     InteractiveJobCloseStep, OriginalSourceBinding, OriginalTurnFailure, StepContext, close_original_effect_step,
+ };
+@@ -25,6 +25,7 @@
+ pub struct OriginalMediaGuest<T, const N: usize> {
+     source: OriginalSourceBinding,
+     command: OriginalMediaCommand<T, N>,
++    metadata: OriginalMediaMetadata,
+ }
+ 
+ /// 🎟️ A format factory receives a page owner and the same original caller authority.
+@@ -33,6 +34,8 @@
+     #[value(retire_with = "std::mem::drop")]
+     source: OriginalSourceBinding,
+     input: OriginalMediaFormatInput<T, N>,
++    #[value(retire_with = "std::mem::drop")]
++    metadata: OriginalMediaMetadata,
+     cancelled: bool,
+ }
+ 
+@@ -95,6 +98,10 @@
+ impl<T, const N: usize> OriginalGuestMediaInput<T, N> {
+     /// 🪪 Lends the immutable request coordinates while its format owner holds the source.
+     pub fn loan(&self) -> OriginalMediaLoan<'_> { self.input.loan() }
++    /// 🏷️ Borrows the picked name held under the same media loan.
++    pub fn name(&self) -> &str { self.metadata.name() }
++    /// 🎞️ Borrows the validated original media type under the same loan.
++    pub fn media_type(&self) -> &str { self.metadata.media_type() }
+ 
+     /// 🧬 Rechecks the full live PDF revision and Original source before a format job borrows the input.
+     pub fn current_input(
+@@ -130,7 +137,7 @@
+     /// 🌱 Opens one paid receiver before any command page is taken from the Original input.
+     pub fn begin(
+         intent: &mut OriginalMediaPickerIntent<T>, offered: &OriginalMediaCommandBinding<'_>, current: OriginalMediaLoan<'_>,
+-        slot: &mut Option<Self>, cx: &mut StepContext<'_>,
++        name: &str, media_type: &str, slot: &mut Option<Self>, cx: &mut StepContext<'_>,
+     ) -> Result<bool, OriginalTurnFailure> {
+         let source = OriginalSourceBinding::borrow(cx);
+         validate_source(source, cx)?;
+@@ -140,11 +147,18 @@
+             return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "Original media begin changed or reused its issued picker").into());
+         }
+         run(cx, |effect| {
++            let extra = OriginalMediaMetadata::copy_work(name, media_type).ok_or_else(|| ValueError::invariant("Original media metadata work overflow"))?;
++            let mut demand = OriginalMediaCommand::<T, N>::birth_demand();
++            demand.copy_bytes = demand.copy_bytes.checked_add(size_of::<Option<Self>>() + size_of::<bool>()).ok_or_else(|| ValueError::invariant("Original media metadata birth overflow"))?;
++            if !retained_clone_grant_admits(effect.grant(), demand) || effect.remaining_work_units()? < OriginalMediaCommand::<T, N>::BIRTH_WORK.saturating_add(extra) { return Ok((false, Default::default())); }
++            if !effect.performed(extra)? { return Ok((false, Default::default())); }
++            if !OriginalMediaMetadata::valid(name, media_type) { return Err(ValueError::invariant("Original media metadata was not validated")); }
+             let mut command = None;
+             let receipt = OriginalMediaCommand::admit_with_metadata(offered, current, intent.target, intent.maximum, &mut command,
+                 size_of::<Option<Self>>() + size_of::<bool>(), effect)?;
+             let Some(command) = command else { return Ok((false, receipt)); };
+-            *slot = Some(Self { source, command });
++            let metadata = OriginalMediaMetadata::new(name, media_type).ok_or_else(|| ValueError::invariant("Original media metadata was not validated"))?;
++            *slot = Some(Self { source, command, metadata });
+             intent.spent = true;
+             Ok((true, receipt))
+         }).map(|value| value.unwrap_or(false))
+@@ -187,13 +201,16 @@
+         cx: &mut StepContext<'_>,
+     ) -> Result<bool, OriginalTurnFailure> {
+         let source = self.source;
+-        let command = self.command(cx)?;
++        validate_source(source, cx)?;
++        let command = &mut self.command;
++        if cx.is_cancelled() { command.abandon(); }
++        let metadata = &self.metadata;
+         if slot.is_some() { return Ok(false); }
+         run(cx, |effect| {
+             let mut output = None;
+             let receipt = command.complete_with_metadata(current, &mut output, size_of::<Option<OriginalGuestMediaInput<T, N>>>(), effect)?;
+             let Some(input) = output else { return Ok((false, receipt)); };
+-            *slot = Some(OriginalGuestMediaInput { source, input, cancelled: false });
++            *slot = Some(OriginalGuestMediaInput { source, input, metadata: *metadata, cancelled: false });
+             Ok((true, receipt))
+         }).map(|value| value.unwrap_or(false))
+     }
+===================================================================
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧾️picker.rs	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧾️picker.rs	
+@@ -228,7 +228,7 @@
+                 }
+                 let binding = command_binding(offered, transport);
+                 let intent = self.intent.as_mut().expect("matched picker loan");
+-                if !OriginalMediaGuest::begin(intent, &binding, current, &mut self.ingress, cx)? {
++                if !OriginalMediaGuest::begin(intent, &binding, current, name, media_type, &mut self.ingress, cx)? {
+                     return Ok(reject(ResultCode::Retry));
+                 }
+                 self.active = Some(transport);
+===================================================================
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-read-test.rs	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/picker-read-test.rs	
+@@ -13,7 +13,8 @@
+   let mut caller=OriginalJobFixtureCaller::admit(OperationId(801),Generation(1),grant(),semio_framework_job::default_now_us,u64::MAX,1<<20);caller.retain_dispatch().unwrap();
+   let initial=OriginalMediaLoan{operation_id:801,generation:law["generation"].as_u64().unwrap(),instance_id:4,document_id:document,base_revision:&original_revision};
+   let bytes=PagedBytes::<8192>::try_from_slice(&[11,22,33]).unwrap();let pointer=bytes.retained_bytes().contiguous_at(0).unwrap().as_ptr();let owner=ControlledRetirement::new(bytes).unwrap_or_else(|_|panic!("fixture original owner"));
+-  let binding=caller.turn(grant(),|cx|Ok(OriginalSourceBinding::borrow(cx))).unwrap();let format=OriginalMediaFormatInput::fixture(initial,0u8,owner).unwrap();let mut input=Box::new(OriginalGuestMediaInput{source:binding,input:format,cancelled:false});
++  let binding=caller.turn(grant(),|cx|Ok(OriginalSourceBinding::borrow(cx))).unwrap();let format=OriginalMediaFormatInput::fixture(initial,0u8,owner).unwrap();let mut input=Box::new(OriginalGuestMediaInput{source:binding,input:format,metadata:OriginalMediaMetadata::new("fixture.png","image/png").unwrap(),cancelled:false});
++  assert_eq!(input.name(),"fixture.png");assert_eq!(input.media_type(),"image/png");
+   let mut cursor=None;assert!(caller.turn(grant(),|cx|PickerPagedRead::admit(&mut input,initial,&mut cursor,cx)).unwrap());let mut cursor=cursor.unwrap();
+   let mut denied=[0xa5;3];assert_eq!(caller.turn(grant(),|cx|cx.with_original_work_loan(1,u64::MAX,|cx|cursor.advance(&mut input,initial,&mut denied,cx))).unwrap(),None);assert_eq!(denied,[0xa5;3]);assert_eq!(cursor.position(),0);
+   let revision=[row["revisionByte"].as_u64().unwrap() as u8;32];let current=OriginalMediaLoan{operation_id:801,generation:row["generation"].as_u64().unwrap(),instance_id:4,document_id:row["document"].as_str().unwrap(),base_revision:&revision};
+===================================================================
+--- /dev/null	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🧬️metadata.rs	
+@@ -0,0 +1,17 @@
++//! 🪪️ Fixed-size file metadata carried by one authenticated original-media loan.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct OriginalMediaMetadata { name:[u8;1020],name_len:u16,media_type:[u8;255],media_type_len:u8 }
++impl OriginalMediaMetadata {
++ pub fn valid(name:&str,media_type:&str)->bool{
++  let valid_token=|part:&str|{let mut bytes=part.bytes();let alnum=|byte:u8|byte.is_ascii_lowercase()||byte.is_ascii_digit();bytes.next().is_some_and(alnum)&&bytes.all(|byte|alnum(byte)||matches!(byte,b'.'|b'+'|b'-'))};
++  !name.is_empty()&&name.chars().take(256).count()<=255&&name.len()<=1020&&media_type.len()<=255&&media_type.split_once('/').is_some_and(|(a,b)|valid_token(a)&&valid_token(b))
++ }
++ pub fn new(name:&str,media_type:&str)->Option<Self>{
++  if !Self::valid(name,media_type){return None;}
++  let mut result=Self{name:[0;1020],name_len:name.len() as u16,media_type:[0;255],media_type_len:media_type.len() as u8};
++  result.name[..name.len()].copy_from_slice(name.as_bytes());result.media_type[..media_type.len()].copy_from_slice(media_type.as_bytes());Some(result)
++ }
++ pub fn name(&self)->&str{std::str::from_utf8(&self.name[..self.name_len as usize]).expect("metadata is captured from UTF-8")}
++ pub fn media_type(&self)->&str{std::str::from_utf8(&self.media_type[..self.media_type_len as usize]).expect("media type is captured from UTF-8")}
++ pub fn copy_work(name:&str,media_type:&str)->Option<u64>{u64::try_from(name.len().checked_add(media_type.len())?.checked_mul(3)?.checked_add(std::mem::size_of::<Self>())?).ok()}
++}

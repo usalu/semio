@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "clean-build",
+      "requested": true,
+      "diskFull": false,
+      "compilerTemporary": false,
+      "hold": true
+    },
+    {
+      "name": "terminal-compile-error",
+      "requested": true,
+      "diskFull": false,
+      "compilerTemporary": false,
+      "hold": true
+    },
+    {
+      "name": "compiler-temporary-failure",
+      "requested": true,
+      "diskFull": false,
+      "compilerTemporary": true,
+      "hold": false
+    },
+    {
+      "name": "disk-full-recovery",
+      "requested": true,
+      "diskFull": true,
+      "compilerTemporary": false,
+      "hold": false
+    },
+    {
+      "name": "both-recovery-signals",
+      "requested": true,
+      "diskFull": true,
+      "compilerTemporary": true,
+      "hold": false
+    },
+    {
+      "name": "no-hold-request",
+      "requested": false,
+      "diskFull": false,
+      "compilerTemporary": false,
+      "hold": false
+    }
+  ]
+}

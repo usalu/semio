@@ -29,7 +29,7 @@ mod python;
 pub use python::{header_body as python_header_body,parse_import as parse_python_import,tokens as python_tokens,Import as PythonImport};
 #[path = "../🐹️go/🦀️.rs"]
 mod go;
-pub use go::overlay::{inventory as go_overlay_inventory,Limits as GoOverlayLimits};
+pub use go::overlay::{inventory as go_overlay_inventory, suite as go_suite_plan, Limits as GoOverlayLimits, Suite as GoSuitePlan};
 use semio_framework_repo_library_build_unit_emission as emit;
 pub use emit::{unit_target_name,BAZEL_RULE,NxEmission};
 #[path = "../../🟦️typescript/🧩️units/🦀️.rs"]

@@ -17,7 +17,7 @@ for (const row of fixture.cases) {
     const [positive, negative] = stock.splitByPlane(normal.toArray(), distance);
     for (const [solid, expected] of [[positive, row.positive], [negative, row.negative]] as const) {
       expect(solid.volume()).toBeCloseTo(expected.volume, 8);
-      expect(solid.boundingBox()).toEqual({ min: expected.bounds[0], max: expected.bounds[1] });
+      expect(solid.boundingBox() as unknown).toEqual({ min: expected.bounds[0], max: expected.bounds[1] });
       expect(solid.genus()).toBe(0);
     }
     expect(positive.volume() + negative.volume()).toBeCloseTo(stock.volume(), 8);

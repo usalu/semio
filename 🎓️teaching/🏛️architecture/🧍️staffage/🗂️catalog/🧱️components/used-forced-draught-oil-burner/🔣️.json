@@ -10654,29 +10654,333 @@
     }
    },
    "500": {
-    "status": "unavailable",
-    "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "At 1:500 the crate is 1.24 x 0.35 mm and the burner 0.85 x 0.48 mm on paper, under the 3 mm a recognisable drawing needs, and the blast tube of 89 mm is 0.18 mm, below the 0.2 mm minimum feature; draw it at 1:200 or larger.",
-     "de": "Bei 1:500 ist die Kiste 1,24 x 0,35 mm und der Brenner 0,85 x 0,48 mm auf Papier groß, unter den 3 mm, die eine erkennbare Zeichnung braucht, und das Flammrohr von 89 mm misst 0,18 mm, unter dem Mindestmerkmal von 0,2 mm; bei 1:200 oder größer zeichnen."
-    },
-    "limitingFeature": {
-     "en": "Blast tube of 89 mm diameter",
-     "de": "Flammrohr von 89 mm Durchmesser"
-    },
-    "limitingSizeM": 0.089,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
-     },
-     {
-      "kind": "scale",
-      "denominator": 100
-     }
-    ]
-   }
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {
+          "minDenominator": 350,
+          "maxDenominator": 1000
+        },
+        "pens": {
+          "body": 0.13,
+          "detail": null,
+          "texture": null,
+          "glazing": null,
+          "ground": 0.18
+        },
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {
+              "id": "crate",
+              "bone": "crate",
+              "role": "body",
+              "z": 5.21,
+              "filled": true,
+              "tone": 0.6,
+              "region": "crate",
+              "material": "pine",
+              "kind": "rect",
+              "x": 0,
+              "y": 0,
+              "w": 0.62,
+              "h": 0.175
+            },
+            {
+              "id": "housing",
+              "bone": "burner",
+              "role": "body",
+              "z": 5.152,
+              "filled": true,
+              "tone": 0.55,
+              "regions": [
+                "housing",
+                "motor",
+                "pump",
+                "flange",
+                "gasket"
+              ],
+              "material": "housing-alu",
+              "kind": "rect",
+              "x": -0.27,
+              "y": -0.13,
+              "w": 0.278,
+              "h": 0.24
+            },
+            {
+              "id": "control-box",
+              "bone": "burner",
+              "role": "body",
+              "z": 5.065,
+              "filled": true,
+              "tone": 0.22,
+              "region": "controls",
+              "material": "polyamide",
+              "kind": "rect",
+              "x": -0.265,
+              "y": 0.11,
+              "w": 0.12,
+              "h": 0.055,
+              "penMm": 0.2
+            },
+            {
+              "id": "blast-tube",
+              "bone": "burner",
+              "role": "body",
+              "z": 5.045,
+              "filled": true,
+              "tone": 0.42,
+              "regions": [
+                "blast-tube",
+                "combustion-head"
+              ],
+              "material": "stainless-tube",
+              "kind": "rect",
+              "x": 0.008,
+              "y": -0.0445,
+              "w": 0.142,
+              "h": 0.089,
+              "penMm": 0.2
+            },
+            {
+              "id": "hoses",
+              "bone": "hoses",
+              "role": "body",
+              "z": 5.146,
+              "filled": true,
+              "tone": 0.35,
+              "regions": [
+                "oil-hoses",
+                "hose-fittings"
+              ],
+              "material": "braided-hose",
+              "penMm": 0.2,
+              "kind": "rect",
+              "x": 0,
+              "y": -0.02,
+              "w": 0.362,
+              "h": 0.04
+            }
+          ],
+          "front": [
+            {
+              "id": "crate",
+              "bone": "crate",
+              "role": "body",
+              "z": 5.62,
+              "filled": true,
+              "tone": 0.6,
+              "region": "crate",
+              "material": "pine",
+              "kind": "rect",
+              "x": -0.21,
+              "y": 0,
+              "w": 0.42,
+              "h": 0.175
+            },
+            {
+              "id": "housing",
+              "bone": "burner",
+              "role": "body",
+              "z": 5.368,
+              "filled": true,
+              "tone": 0.55,
+              "regions": [
+                "housing",
+                "motor",
+                "pump",
+                "flange",
+                "gasket"
+              ],
+              "material": "housing-alu",
+              "kind": "rect",
+              "x": -0.152,
+              "y": 0.063,
+              "w": 0.334,
+              "h": 0.24
+            },
+            {
+              "id": "control-box",
+              "bone": "burner",
+              "role": "body",
+              "z": 5.215,
+              "filled": true,
+              "tone": 0.22,
+              "region": "controls",
+              "material": "polyamide",
+              "kind": "rect",
+              "x": -0.065,
+              "y": 0.303,
+              "w": 0.13,
+              "h": 0.055,
+              "penMm": 0.2
+            },
+            {
+              "id": "blast-tube",
+              "bone": "burner",
+              "role": "body",
+              "z": 5.51,
+              "filled": true,
+              "tone": 0.42,
+              "regions": [
+                "blast-tube",
+                "combustion-head"
+              ],
+              "material": "stainless-tube",
+              "kind": "rect",
+              "x": -0.0445,
+              "y": 0.1485,
+              "w": 0.089,
+              "h": 0.089,
+              "penMm": 0.2
+            },
+            {
+              "id": "hoses",
+              "bone": "hoses",
+              "role": "body",
+              "z": 5.52,
+              "filled": true,
+              "tone": 0.35,
+              "regions": [
+                "oil-hoses",
+                "hose-fittings"
+              ],
+              "material": "braided-hose",
+              "penMm": 0.2,
+              "kind": "rect",
+              "x": -0.146,
+              "y": 0.07,
+              "w": 0.04,
+              "h": 0.06
+            }
+          ],
+          "plan": [
+            {
+              "id": "crate",
+              "bone": "crate",
+              "role": "body",
+              "z": 5.175,
+              "filled": true,
+              "tone": 0.6,
+              "region": "crate",
+              "material": "pine",
+              "kind": "rect",
+              "x": 0,
+              "y": -0.21,
+              "w": 0.62,
+              "h": 0.42
+            },
+            {
+              "id": "housing",
+              "bone": "burner",
+              "role": "body",
+              "z": 5.303,
+              "filled": true,
+              "tone": 0.55,
+              "regions": [
+                "housing",
+                "motor",
+                "pump",
+                "flange",
+                "gasket"
+              ],
+              "material": "housing-alu",
+              "kind": "rect",
+              "x": 0.09,
+              "y": -0.152,
+              "w": 0.278,
+              "h": 0.334
+            },
+            {
+              "id": "control-box",
+              "bone": "burner",
+              "role": "body",
+              "z": 5.358,
+              "filled": true,
+              "tone": 0.22,
+              "region": "controls",
+              "material": "polyamide",
+              "kind": "rect",
+              "x": 0.095,
+              "y": -0.065,
+              "w": 0.12,
+              "h": 0.13,
+              "penMm": 0.2
+            },
+            {
+              "id": "blast-tube",
+              "bone": "burner",
+              "role": "body",
+              "z": 5.237,
+              "filled": true,
+              "tone": 0.42,
+              "regions": [
+                "blast-tube",
+                "combustion-head"
+              ],
+              "material": "stainless-tube",
+              "kind": "rect",
+              "x": 0.368,
+              "y": -0.0445,
+              "w": 0.142,
+              "h": 0.089,
+              "penMm": 0.2
+            },
+            {
+              "id": "hoses",
+              "bone": "hoses",
+              "role": "body",
+              "z": 5.128,
+              "filled": true,
+              "tone": 0.35,
+              "regions": [
+                "oil-hoses",
+                "hose-fittings"
+              ],
+              "material": "braided-hose",
+              "penMm": 0.2,
+              "kind": "rect",
+              "x": 0.16,
+              "y": -0.146,
+              "w": 0.362,
+              "h": 0.04
+            }
+          ]
+        },
+        "decisions": {
+          "silhouette": {
+            "en": "The burner block with its control box standing in the crate, the blast tube pointing forward (1.2 x 0.7 mm on paper).",
+            "de": "Der Brennerblock mit seinem Steuerkasten in der Kiste stehend, das Flammrohr nach vorn (1,2 x 0,7 mm auf Papier)."
+          },
+          "retained": {
+            "en": "Crate length, width and height, the block above the crate rim, the blast tube and the control box.",
+            "de": "Kistenlänge, -breite und -höhe, der Block über dem Kistenrand, das Flammrohr und der Steuerkasten."
+          },
+          "merged": {
+            "en": "Housing, motor, pump, flange and gasket are one block; the two hoses are one band; skids, tray and walls are one crate.",
+            "de": "Gehäuse, Motor, Pumpe, Flansch und Dichtung sind ein Block; die zwei Schläuche sind ein Band; Kufen, Boden und Wände sind eine Kiste."
+          },
+          "omitted": {
+            "en": "Ignition transformer, solenoid coil, air damper and the crate rim line.",
+            "de": "Zündtrafo, Magnetspule, Luftklappe und die Kistenrandlinie."
+          },
+          "thinElements": {
+            "en": "The 16 mm hoses are drawn as one 40 mm band with a 0.2 mm outline.",
+            "de": "Die 16-mm-Schläuche sind als ein 40-mm-Band mit 0,2 mm Kontur gezeichnet."
+          },
+          "hatching": {
+            "en": "No hatch.",
+            "de": "Keine Schraffur."
+          },
+          "styles": {
+            "en": "The crate and housing use 0.13 mm. The control box, blast tube and hose band use 0.2 mm.",
+            "de": "Kiste und Gehäuse erhalten 0,13 mm. Steuerkasten, Flammrohr und Schlauchband erhalten 0,2 mm."
+          },
+          "overlays": {
+            "en": "Crate, block, control box, blast tube and hoses are separate cells.",
+            "de": "Kiste, Block, Steuerkasten, Flammrohr und Schläuche sind getrennte Zellen."
+          }
+        }
+      }
   },
   "symbols": [],
   "poses": [
@@ -17051,48 +17355,8 @@
       "of": "hose-b",
       "region": "oil-hoses"
      },
-     {
-      "id": "th-motor-face",
-      "kind": "box",
-      "bone": "burner",
-      "material": "motor-steel",
-      "role": "body",
-      "tone": 0.35,
-      "size": [
-       0.11,
-       0.11,
-       0.002
-      ],
-      "transform": {
-       "translation": [
-        -0.2,
-        -0.02,
-        0.171
-       ]
-      },
-      "region": "motor"
-     },
-     {
-      "id": "th-pump-face",
-      "kind": "box",
-      "bone": "burner",
-      "material": "pump-alu",
-      "role": "body",
-      "tone": 0.7,
-      "size": [
-       0.07,
-       0.09,
-       0.002
-      ],
-      "transform": {
-       "translation": [
-        -0.2,
-        -0.03,
-        -0.141
-       ]
-      },
-      "region": "pump"
-     },
+     {"id": "th-motor-face", "kind": "box", "bone": "burner", "material": "motor-steel", "role": "body", "tone": 0.35, "size": [0.11, 0.11, 0.002], "transform": {"translation": [-0.2, -0.02, 0.171]}, "region": "motor", "sheet": true},
+     {"id": "th-pump-face", "kind": "box", "bone": "burner", "material": "pump-alu", "role": "body", "tone": 0.7, "size": [0.07, 0.09, 0.002], "transform": {"translation": [-0.2, -0.03, -0.141]}, "region": "pump", "sheet": true},
      {
       "id": "th-flange-ring",
       "kind": "revolve",
@@ -17107,11 +17371,11 @@
        ],
        [
         0,
-        0.085
+        0.1
        ],
        [
         0.002,
-        0.085
+        0.1
        ],
        [
         0.002,
@@ -17149,11 +17413,11 @@
        ],
        [
         0,
-        0.085
+        0.1
        ],
        [
         0.002,
-        0.085
+        0.1
        ],
        [
         0.002,
@@ -17229,14 +17493,14 @@
        ],
        [
         0,
-        0.0115
+        0.02
        ],
        [
-        0.03,
-        0.0115
+        0.04,
+        0.02
        ],
        [
-        0.03,
+        0.04,
         0.008
        ],
        [
@@ -17270,14 +17534,14 @@
        ],
        [
         0,
-        0.0115
+        0.02
        ],
        [
-        0.03,
-        0.0115
+        0.04,
+        0.02
        ],
        [
-        0.03,
+        0.04,
         0.008
        ],
        [

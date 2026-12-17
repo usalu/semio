@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';import Ajv2020 from 'ajv/dist/2020';import {measure} from './finishing-booth-oil-wipe-plane-contract.mjs';
+process.env.SEMIO_DOVETAIL_RUSTFMT=process.env.SEMIO_PLACEMENT_RUSTFMT='/Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustfmt';
+const old=console.log;console.log=()=>{};const edits=(await import('./compose-finishing-booth-oil-wipe-editor.mjs')).plannedEdits;console.log=old;
+assert.equal(edits.length,112);
+const prefix=new Map(edits.map(([p,,a])=>[p,a]));const root='✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/';
+const placement=JSON.parse(prefix.get(root+'✏️editor/🫧️transient/👆️placement/🧬️schema/🔣️.json')),mutation=JSON.parse(prefix.get(root+'🧬️schema/🧬️mutations/📐replace-step-measure/🧬️schema/🔣️.json'));
+const transient=prefix.get(root+'✏️editor/🫧️transient/👆️placement/🦀️.rs');assert(transient.includes('format!("{signature}:{cursor}:{machine}:{capability_id}:{settings:?}:{fixture:?}")'));assert(transient.includes('format!("{signature}:{cursor}:{}:{}:{settings:?}:{fixture:?}",target.machine_id,target.capability_id)'));
+const ajv=new Ajv2020({strict:false,validateFormats:false,validateSchema:false});ajv.addSchema(mutation);const valid=ajv.compile(placement);
+const fixture={fixtures:{oilFixture:measure,oilMember:'stock',oilSignature:'revision'}};assert(valid(fixture),JSON.stringify(valid.errors));
+for(const x of [{fixtures:{...fixture.fixtures,oilFixture:{...measure,measure:'cncRouterSlotRoute'}}},{fixtures:{...fixture.fixtures,oilFixture:{...measure,datum:[0,1]}}},{fixtures:{...fixture.fixtures,oilFixture:{...measure,ventilation:1}}},{fixtures:{...fixture.fixtures,unexpected:true}}])assert(!valid(x),JSON.stringify(x));
+console.log('AJV accepts the Oil grouped fixture and rejects wrong discriminator, short datum, nonboolean ventilation and unknown fixture field.');

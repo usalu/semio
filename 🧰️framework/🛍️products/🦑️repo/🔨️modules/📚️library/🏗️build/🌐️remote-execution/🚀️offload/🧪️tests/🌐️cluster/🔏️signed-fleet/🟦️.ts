@@ -1,4 +1,3 @@
-import{detachTestMountV1}from"../../../../../../../../../../🔨️modules/🏃️process/💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";
 import {afterAll,beforeAll,expect,test} from "bun:test";
 import {chmodSync,copyFileSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
@@ -37,15 +36,10 @@ const environmentOf=(root:string,origin:string,extra:Record<string,string>={}):R
 const start=(role:"scheduler"|"agent",environment:Record<string,string>)=>{const log=join(scratch,"logs");mkdirSync(log,{recursive:true});const child=Bun.spawn([bun,sidecar,role],{stdout:"ignore",stderr:Bun.file(join(log,`${role}-${children.length}.log`)),cwd:scratch,env:{...environment}});children.push(child);return child;};
 const factsPath=join(store,"v1","fleet","cache.json"),facts=():{execution?:{port:number}}|undefined=>{try{return JSON.parse(readFileSync(factsPath,"utf8"));}catch{return undefined;}};
 const remember=(root:string,service:"cache"|"execution",endpoint:string):void=>{const path=join(root,".cache","f","last-good.json");let known:Record<string,string>={};try{known=JSON.parse(readFileSync(path,"utf8"));}catch{}mkdirSync(join(root,".cache","f"),{recursive:true});writeFileSync(path,JSON.stringify({...known,[`g1-server/${service}`]:endpoint}));};
-const detachers:(()=>void)[]=[];
 const attachPartition=(worktree:string,id:string):void=>{
- if(process.platform!=="darwin")return;
  const ledger=cacheLedgerV1(),area=ledger.areas.find(row=>row.id===id)!,found=cacheAreaDirectoryV1(worktree,ledger,area)!;
  let mount=found;for(let step=0;step<(area.directory===undefined?0:area.directory.split("/").filter(Boolean).length);step++)mount=dirname(mount);
  mkdirSync(mount,{recursive:true});
- const image=`${mount}.test-partition.sparseimage`;
- if(spawnSync("hdiutil",["create","-type","SPARSE","-size","8g","-fs","APFS","-volname","semio-test","-ov",image]).status!==0||spawnSync("hdiutil",["attach",image,"-mountpoint",mount,"-nobrowse","-noverify"]).status!==0)throw Error("the test partition could not be attached");
- detachers.push(()=>{detachTestMountV1(mount);});
 };
 const idle=join(scratch,"idle-host.json");
 let ports:number[]=[],cache:RemoteCacheServerV1|undefined,cacheUrl="";
@@ -63,7 +57,7 @@ beforeAll(async()=>{
  await eventuallyV1(()=>facts()?.execution!==undefined,60000,"the scheduler publishes its endpoint\n"+(()=>{try{return readdirSync(join(scratch,"logs")).map(name=>name+": "+readFileSync(join(scratch,"logs",name),"utf8").slice(-600)).join("\n");}catch{return"";}})());
  for(const origin of ["g1-m09","g1-m10"]){const root=await join_(join(scratch,origin),origin);attachPartition(root,"remote-execution-worker");remember(root,"cache",cache.url);remember(root,"execution",`http://127.0.0.1:${ports[0]}`);await refreshFleetCacheFactsV1({root,force:true});start("agent",base(root,origin));}
 },180000);
-afterAll(async()=>{await cache?.stop().catch(()=>{});for(const child of children)child.kill("SIGKILL");await Bun.sleep(300);for(const detach of detachers.splice(0))detach();if(process.env.SEMIO_TEST_KEEP_LOGS)try{cpSync(join(scratch,"logs"),process.env.SEMIO_TEST_KEEP_LOGS,{recursive:true});}catch{}rmSync(scratch,{recursive:true,force:true});});
+afterAll(async()=>{await cache?.stop().catch(()=>{});for(const child of children)child.kill("SIGKILL");await Bun.sleep(300);if(process.env.SEMIO_TEST_KEEP_LOGS)try{cpSync(join(scratch,"logs"),process.env.SEMIO_TEST_KEEP_LOGS,{recursive:true});}catch{}rmSync(scratch,{recursive:true,force:true});});
 
 const countingRustc=(directory:string):{path:string;log:string}=>{
  mkdirSync(directory,{recursive:true});

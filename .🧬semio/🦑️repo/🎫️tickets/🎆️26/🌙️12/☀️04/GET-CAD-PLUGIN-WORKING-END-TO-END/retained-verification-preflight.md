@@ -1,0 +1,13 @@
+# Retained Verification Preflight
+
+The existing checkout snapshot script accepts `verify ROOT`, but it calls `verifyCheckoutSnapshotV1(root)` without `strictLinks`, does not check origin, and exits on `ok` while the verifier reports unexpected paths separately in `extra`. It is not equivalent to the retained route. The owner exports `requireCheckoutSnapshotRootV1` (receipt origin and row digest), `verifyCheckoutSnapshotV1` (file hashes, strict recorded links and separate extras), and the root membership and managed binding helpers. These can be invoked directly through `repo tools exec --light bun -- -e` without capture, Browser startup or snapshot-store writes. The wrapper still records its normal run metadata and output.
+
+An exact file-verification invocation, not executed in this audit, is:
+
+```sh
+repo tools exec --light bun -- -e 'import {requireCheckoutSnapshotRootV1,verifyCheckoutSnapshotV1} from "./🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts"; const root="/Users/ueli/.l/3f08/c/e74fb2869974", digest="e74fb286997464f44acfb3d8fa2d5dd9cfd514050bb5b741589802a10782a6aa", stop=new AbortController(); process.once("SIGINT",()=>stop.abort()); process.once("SIGTERM",()=>stop.abort()); const proof=await requireCheckoutSnapshotRootV1(root,process.cwd()); const result=await verifyCheckoutSnapshotV1(root,{strictLinks:true,signal:stop.signal}); console.log(JSON.stringify({proof,result})); if(proof.digest!==digest||!result.ok||result.digest!==digest||result.extra.length)process.exitCode=1;'
+```
+
+This checks content, recorded link targets, receipt origin/digest and extra paths. To reproduce the complete retained preflight, additionally apply the membership and `retainedRootDependencyBindingV1` checks before this scan, and repeat the binding witness after it; the prior root-level preview already established those conditions at that earlier instant only. The existing independent reader holds the cut; a standalone verifier does not acquire or extend its hold. A fresh check should confirm that hold persists throughout; without it the diagnostic is not a custody guarantee.
+
+A genuine verification necessarily walks and hashes the 185,112-file, approximately 1,796 MiB cut, reads and parses its approximately 46 MB row ledger into maps, hashes that ledger for the origin check and again in verification, and checks links. The default observer batches four local files at a time; it is bounded but has meaningful disk, page-cache, CPU and metadata-memory cost while Hub is active. No accurate wall time or peak memory is established. This audit did not launch the scan.

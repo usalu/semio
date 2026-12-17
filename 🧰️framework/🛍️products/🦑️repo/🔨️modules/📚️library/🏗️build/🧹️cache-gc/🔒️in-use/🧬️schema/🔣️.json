@@ -1,0 +1,39 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "In-use registry of the collectors / In-Benutzung-Register der Sammler",
+ "description": "EN: One declarative registry every collector consults before it deletes: a path is in use when a live pin, a lease or a symlink consumer claims it, or anything below it, or a directory above it. DE: Ein deklaratives Register, das jeder Sammler vor dem Loeschen befragt: ein Pfad ist in Benutzung, wenn ein lebender Pin, eine Lease oder ein Symlink-Verbraucher ihn, etwas darunter oder ein Verzeichnis darueber beansprucht.",
+ "type": "object",
+ "required": ["policy", "texts", "vectors", "collectors"],
+ "policy": {
+  "kinds": ["live-pin", "lease", "symlink-consumer"],
+  "maximumSymlinkEntries": 200000,
+  "maximumSymlinkDepth": 12
+ },
+ "texts": {
+  "refused": {
+   "en": "{path} is in use ({kind} of {holder}) and was not deleted",
+   "de": "{path} ist in Benutzung ({kind} von {holder}) und wurde nicht gelöscht"
+  },
+  "unknown": {
+   "en": "the in-use claims of {path} could not be read; nothing was deleted",
+   "de": "die Benutzungsansprüche von {path} waren nicht lesbar; nichts wurde gelöscht"
+  }
+ },
+ "collectors": {
+  "description": "EN: Every file that deletes cache or build state must call the registry, or be exempt with a stated reason because it deletes only its own temporaries. DE: Jede Datei, die Cache- oder Build-Zustand loescht, muss das Register befragen oder mit Begruendung ausgenommen sein, weil sie nur ihre eigenen Temporaerdateien loescht.",
+  "scan": ["🏗️build/🧹️cache-gc", "⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc"],
+  "guard": "requireNotInUseV1(",
+  "exempt": {}
+ },
+ "vectors": [
+  {"name": "free", "path": "/c/b/r", "claims": [], "verdict": ["delete", "free"]},
+  {"name": "equal pin", "path": "/c/b/r", "claims": [{"kind": "live-pin", "target": "/c/b/r", "holder": "p1"}], "verdict": ["keep", "live-pin"]},
+  {"name": "claim below the path", "path": "/c/b/r", "claims": [{"kind": "lease", "target": "/c/b/r/m/u", "holder": "l1"}], "verdict": ["keep", "lease"]},
+  {"name": "claim above the path", "path": "/c/b/r/m/u", "claims": [{"kind": "live-pin", "target": "/c/b/r", "holder": "p2"}], "verdict": ["keep", "live-pin"]},
+  {"name": "sibling with a shared prefix", "path": "/c/b/r", "claims": [{"kind": "lease", "target": "/c/b/rx", "holder": "l2"}], "verdict": ["delete", "free"]},
+  {"name": "symlink consumer into the path", "path": "/c/b/d", "claims": [{"kind": "symlink-consumer", "target": "/c/b/d/m/node_modules", "holder": "/w/node_modules"}], "verdict": ["keep", "symlink-consumer"]},
+  {"name": "first claim in kind order wins", "path": "/c/b/d", "claims": [{"kind": "symlink-consumer", "target": "/c/b/d", "holder": "s"}, {"kind": "lease", "target": "/c/b/d", "holder": "l"}, {"kind": "live-pin", "target": "/c/b/d", "holder": "p"}], "verdict": ["keep", "live-pin"]},
+  {"name": "trailing separators and dot segments", "path": "/c/b/r/", "claims": [{"kind": "lease", "target": "/c/b/./r/../r", "holder": "l3"}], "verdict": ["keep", "lease"]},
+  {"name": "root claim covers everything", "path": "/c/b/r", "claims": [{"kind": "live-pin", "target": "/", "holder": "p3"}], "verdict": ["keep", "live-pin"]}
+ ]
+}

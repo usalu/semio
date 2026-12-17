@@ -42,7 +42,7 @@ fn media(base: WfcColor, speckle: WfcColor) -> WfcTileMedia2d {
 
 fn tiles() -> Vec<WfcTile2d> {
     let mut tiles: Vec<WfcTile2d> =
-        TILES.iter().map(|(id, label, weight, base, speckle)| WfcTile2d { id: (*id).into(), label: Some((*label).into()), weight: *weight, media: media(*base, *speckle) }).collect();
+        TILES.iter().map(|(id, label, weight, base, speckle)| WfcTile2d { id: (*id).into(), label: Some((*label).into()), weight: *weight, media: media(*base, *speckle), symmetry: Default::default() }).collect();
     tiles.sort_by(|left, right| left.id.cmp(&right.id));
     tiles
 }

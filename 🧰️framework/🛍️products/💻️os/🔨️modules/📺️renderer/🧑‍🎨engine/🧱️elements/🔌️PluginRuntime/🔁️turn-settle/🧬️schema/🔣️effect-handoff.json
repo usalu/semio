@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["effects", "admittedTags", "remainingTags"],
+  "properties": {
+    "effects": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tag", "val"],
+        "properties": { "tag": { "type": "string" }, "val": { "type": "object" } }
+      }
+    },
+    "admittedTags": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "remainingTags": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+  }
+}

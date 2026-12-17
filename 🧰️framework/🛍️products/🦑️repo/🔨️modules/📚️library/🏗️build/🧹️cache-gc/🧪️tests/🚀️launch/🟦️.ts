@@ -128,14 +128,14 @@ function fake(free:number[],log:string[],options:{lease?:boolean;failOptional?:b
   open:async()=>{log.push("open");return{close:async()=>{log.push("close");}};},
   free:async()=>{log.push("free");return free[Math.min(index++,free.length-1)]!;},
   selected:async(_image,request)=>{log.push("selected:"+request.minimumAvailableBytes+":"+request.wait);},
-  optional:async(_image,request)=>{log.push("optional:"+request.minimumAvailableBytes);if(options.failOptional)throw Error("scope busy");}
+  optional:async(_image,request)=>{log.push("optional:"+request.minimumAvailableBytes);if(options.failOptional)throw Error("scope busy");return{consumed:true,acquired:true,availableBytes:free[Math.min(index,free.length-1)]!};}
  };
 }
 
 test("the reclaim takes a single-flight lease, uses only the two shared scoped recoveries, stops as soon as the target is met and always lets go",async()=>{
  const target=reclaim.targetAvailableBytes,log:string[]=[];
  const done=await reclaimGraphOptionalV1("/w",ledger,false,"en",fake([GIB,GIB,target+GIB],log));
- expect(log).toEqual(["open","lease:repository-graph-optional-collector:/w","free","selected:"+target+":false","free","optional:"+target,"free","release","close"]);
+ expect(log).toEqual(["open","lease:repository-graph-optional-collector:/w","free","selected:"+target+":false","free","free","release","close"]);
  expect(done).toBe("Reclaimed 2.00 GiB of optional graph caches; 3.00 GiB free, target 2.00 GiB");
  const sparing:string[]=[];
  await reclaimGraphOptionalV1("/w",ledger,false,"de",fake([GIB,target],sparing));
@@ -161,10 +161,10 @@ test("the reclaim takes a single-flight lease, uses only the two shared scoped r
 
 test("physical pressure reclaims idle graph scopes before the queued closure scan",async()=>{
  const target=reclaim.targetAvailableBytes;
- for(const free of [[GIB,target],[GIB,GIB,target]]){
+ for(const free of [[GIB,target]]){
   const log:string[]=[],ports=fake(free,log);
   const answer=await reclaimGraphOptionalV1("/w",ledger,false,"en",{...ports,closures:async()=>{throw Error("closure writer still active");}});
-  expect(log).toEqual(["open","lease:repository-graph-optional-collector:/w","free","selected:"+target+":false","free",...(free.length===3?["optional:"+target,"free"]:[]),"release","close"]);
+  expect(log).toEqual(["open","lease:repository-graph-optional-collector:/w","free","selected:"+target+":false","free","release","close"]);
   expect(answer).toBe("Reclaimed 1.00 GiB of optional graph caches; 2.00 GiB free, target 2.00 GiB");
  }
 });
@@ -175,7 +175,7 @@ test("pressure remaining after scoped relief reaches graph-owned inventory retir
   expect(dryRun).toBe(false);log.push("closure inventory retirement");
   return{candidates:1,removed:1,bytes:GIB,busy:0,unvouched:0,cancelled:false};
  }});
- expect(log).toEqual(["open","lease:repository-graph-optional-collector:/w","free","selected:"+target+":false","free","optional:"+target,"free","closure inventory retirement","free","release","close"]);
+ expect(log).toEqual(["open","lease:repository-graph-optional-collector:/w","free","selected:"+target+":false","free","closure inventory retirement","free","optional:"+target,"release","close"]);
  expect(answer).toContain("Reclaimed 1.00 GiB");
 });
 

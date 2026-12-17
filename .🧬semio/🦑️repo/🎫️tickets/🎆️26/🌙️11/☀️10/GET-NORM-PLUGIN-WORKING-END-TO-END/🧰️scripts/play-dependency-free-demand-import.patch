@@ -1,0 +1,10 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧩️demand/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧩️demand/🟦️.ts
+@@ -1,6 +1,6 @@
+ import {createServer,type IncomingMessage,type ServerResponse} from "node:http";
+ import {randomBytes,timingSafeEqual} from "node:crypto";
+-import {validateJsonSchemaSubset} from "@semio-tech/schema-validator-ts";
++import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ import { refuseDevV1 } from "../../📖️texts/🟦️.ts";
+ 

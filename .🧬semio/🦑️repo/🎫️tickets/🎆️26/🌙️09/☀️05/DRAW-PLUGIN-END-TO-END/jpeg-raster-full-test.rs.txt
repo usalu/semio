@@ -1,0 +1,37 @@
+use jpeg::{JpegDecodeInput,JpegDecodeJob};
+use semio_framework_value::{RetainedCloneGrant,retirement::controlled::ControlledRetirement,paged::PagedBytes};
+#[path="effect.rs"] mod effect;
+fn decode_batch<S:jpeg::JpegByteSource>(job:&mut JpegDecodeJob<S>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<(jpeg::JpegDecodeProgress,semio_framework_value::RetainedCloneProgress),jpeg::JpegDecodeError>{
+ let grant=effect.grant();let mut total=semio_framework_value::RetainedCloneProgress::default();
+ while total.copied_items<grant.maximum_items&&effect.remaining_work_units().map_err(|_|jpeg::JpegDecodeError::WorkLimit)?>0&&!job.progress().done{
+  let child=RetainedCloneGrant{maximum_items:grant.maximum_items-total.copied_items,maximum_copy_bytes:grant.maximum_copy_bytes-total.copied_bytes,maximum_capacity_bytes:grant.maximum_capacity_bytes-total.retained_capacity_bytes,maximum_release_bytes:grant.maximum_release_bytes-total.released_bytes,maximum_depth:grant.maximum_depth};
+  let before=job.progress();let (after,p)=job.advance(&mut effect.nested(child))?;
+  assert!(p.fits(child));
+  total.copied_items+=p.copied_items;total.copied_bytes+=p.copied_bytes;total.retained_capacity_bytes+=p.retained_capacity_bytes;total.released_bytes+=p.released_bytes;
+  if p.retained_capacity_bytes>0||p.released_bytes>0||before==after&&p==Default::default(){break}
+ }
+ Ok((job.progress(),total))
+}
+fn main(){
+ let args:Vec<_>=std::env::args().collect();
+ let bytes=std::fs::read(&args[1]).unwrap();let expected=std::fs::read(&args[2]).unwrap();
+ let pages=ControlledRetirement::new(PagedBytes::<8388608>::try_from_slice(&bytes).unwrap()).unwrap_or_else(|_|panic!("page owner"));
+ let input=JpegDecodeInput{data:pages,max_pixels:16777216,max_bytes:8388608,max_segments:65536,max_working_bytes:536870912};
+ let job=JpegDecodeJob::new(input).unwrap_or_else(|_|panic!("bad fixture"));
+ let mut owner=ControlledRetirement::new(job).unwrap_or_else(|_|panic!("job owner"));
+ let mut max_birth=0;
+ for n in 0..8000000 {
+  let job=owner.original_mut().unwrap();
+  if job.progress().done{println!("completed in {n} turns; work {}",job.progress().work);break}
+  let g=RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:1048576,maximum_capacity_bytes:16777216,maximum_release_bytes:1048576,maximum_depth:4096};
+  let (_,receipt)=effect::with_effect(g,4096,&mut None,|e|decode_batch(job,e)).unwrap();
+  assert!(receipt.fits(g));max_birth=max_birth.max(receipt.retained_capacity_bytes);
+  if n>0&&n%1000000==0{println!("turn {n} {}",job.progress().phase);}
+ }
+ let job=owner.original().unwrap();assert!(job.progress().done,"did not finish");
+ let image=job.result().unwrap();assert_eq!((image.width,image.height),(1600,1600));
+ let mut max=0;let mut index=0;
+ for pixel in image.samples.iter(){for byte in pixel {max=max.max(byte.abs_diff(expected[index]));index+=1}}
+ assert_eq!(index,expected.len());println!("Sharp maximum channel delta {max}; largest birth {max_birth}");
+ std::mem::forget(owner);
+}

@@ -1,0 +1,7 @@
+[
+ {"name":"spawn-failure","started":false,"expect":"complete"},
+ {"name":"normal-exit-descendant-live","started":true,"observations":[1,1,0],"expect":"complete"},
+ {"name":"aborted-descendant-live","started":true,"observations":[2,0],"expect":"complete"},
+ {"name":"unavailable-process-table","started":true,"observations":["unavailable"],"expect":"refuse"},
+ {"name":"survivor-past-deadline","started":true,"observations":[1,1,1],"expect":"refuse"}
+]

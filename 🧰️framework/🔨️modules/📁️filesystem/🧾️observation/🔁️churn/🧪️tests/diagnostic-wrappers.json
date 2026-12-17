@@ -1,0 +1,6 @@
+[
+ {"wrapper":"primary","recover":true},
+ {"wrapper":"cause-primary-cause","recover":true},
+ {"wrapper":"unknown-aggregate","recover":false},
+ {"wrapper":"secondary-only","recover":false}
+]

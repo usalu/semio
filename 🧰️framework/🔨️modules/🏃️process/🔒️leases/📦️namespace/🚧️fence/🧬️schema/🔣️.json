@@ -1,0 +1,81 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:process:lease-namespace-fence:v1",
+  "title": "Durable Lease Namespace Fence",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "namespaceSegments": ["m", "data"],
+        "resourcePrefix": "native-fixed-image:",
+        "recordPrefix": "lease-fence-",
+        "recordSuffix": ".json",
+        "pendingSuffix": ".next",
+        "maximumRecordBytes": 2048,
+        "refusals": {
+          "physical": "The original lease namespace generation changed",
+          "record": "Invalid durable lease namespace record",
+          "pending": "Lease namespace transition pending",
+          "conflict": "Lease namespace fence conflict"
+        }
+      }
+    },
+    "Request": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "kind", "expectedRevision", "transition"],
+      "properties": {
+        "version": { "const": 1 },
+        "kind": { "enum": ["begin", "reopen"] },
+        "expectedRevision": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+        "transition": { "type": "string", "pattern": "^[0-9a-f]{32}$" }
+      }
+    },
+    "Record": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "partition", "generation", "revision", "phase", "transition"],
+      "properties": {
+        "version": { "const": 1 },
+        "partition": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "generation": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "revision": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "phase": { "enum": ["open", "pending"] },
+        "transition": { "type": "string", "pattern": "^[0-9a-f]{32}$" }
+      }
+    },
+    "AdmissionFixture": {
+      "type": "array", "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "state", "result"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "state": { "enum": ["absent", "pending", "open", "staged", "changed", "malformed"] },
+          "result": { "enum": ["open", "pending", "changed", "invalid"] }
+        }
+      }
+    },
+    "GraphDocumentAdmissionFixture": {
+      "type": "array", "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "situation", "outcome"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "situation": { "enum": ["pre", "race", "contention", "foreign"] },
+          "outcome": { "enum": ["busy", "invalid"] }
+        }
+      }
+    },
+    "Fixture": {
+      "type": "array", "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "request", "physical", "outcome", "revision", "phase"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "request": { "$ref": "#/definitions/Request" },
+          "physical": { "enum": ["current", "changed"] },
+          "outcome": { "enum": ["accepted", "refused"] },
+          "revision": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "phase": { "enum": ["open", "pending"] }
+        }
+      }
+    }
+  }
+}

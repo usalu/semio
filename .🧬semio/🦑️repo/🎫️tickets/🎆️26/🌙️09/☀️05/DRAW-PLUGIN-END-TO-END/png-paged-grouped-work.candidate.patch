@@ -1,0 +1,51 @@
+--- a/🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🦀️.rs
+@@ -327,1 +327,2 @@
+- /// 🪜️ Advance only while the caller permits the next funded transition.
++ /// 🪜️ Advance only while the caller permits the next funded transition.
++ /// 📦️ One paged decoder effect is one retained payload item; every byte, work unit and allocation remains separately funded.
+@@ -330,1 +331,8 @@
+-  for _ in 0..grant.maximum_items{if self.phase=="complete"||!continue_work()||effect.remaining_work_units().map_err(|_|PngDecodeError::WorkLimit)?<self.paged_work_demand()?||self.defers_range_reservation(effect)||(self.paged_initializing()&&effect.actual().is_some()&&!self.paged_output.as_ref().unwrap().samples.has_reserved_slot()){break;}let copy=self.next_copy_byte_demand()?;let capacity=self.next_capacity_byte_demand()?;if self.next_depth_demand()?>grant.maximum_depth||copy>grant.maximum_copy_bytes.saturating_sub(receipt.copied_bytes)||capacity>grant.maximum_capacity_bytes.saturating_sub(receipt.retained_capacity_bytes){break;}
++  let transitions=if self.paged_output.is_some() && grant.maximum_items!=0 {
++   usize::try_from(effect.remaining_work_units().map_err(|_|PngDecodeError::WorkLimit)?).unwrap_or(usize::MAX)
++  } else { grant.maximum_items };
++  for _ in 0..transitions {
++   if self.phase=="complete" || !continue_work() || effect.remaining_work_units().map_err(|_|PngDecodeError::WorkLimit)?<self.paged_work_demand()? || self.defers_range_reservation(effect) || (self.paged_initializing() && effect.actual().is_some() && !self.paged_output.as_ref().unwrap().samples.has_reserved_slot()) { break; }
++   let copy=self.next_copy_byte_demand()?;
++   let capacity=self.next_capacity_byte_demand()?;
++   if self.next_depth_demand()?>grant.maximum_depth || copy>grant.maximum_copy_bytes.saturating_sub(receipt.copied_bytes) || capacity>grant.maximum_capacity_bytes.saturating_sub(receipt.retained_capacity_bytes) { break; }
+@@ -331,1 +339,33 @@
+-   self.partial_allocated=0;let recorded=effect.performed_work();let result=if self.paged_initializing(){self.paged_initialize(effect)}else{match self.phase{"chunks"=>self.chunk_step(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:grant.maximum_capacity_bytes-receipt.retained_capacity_bytes,maximum_release_bytes:0,maximum_depth:grant.maximum_depth},effect),"allocation"=>self.allocation_step(),"pixels"=>self.pixel_step(effect).map(|_|0),_=>self.inflate_step(grant.maximum_capacity_bytes-receipt.retained_capacity_bytes)}};if effect.performed_work()==recorded&&!effect.performed(1).map_err(|_|PngDecodeError::WorkLimit)?{return Err(PngDecodeError::WorkLimit)}let allocated=match result{Ok(value)=>value,Err(error)=>{self.last_work+=1;receipt.copied_items+=1;receipt.copied_bytes+=copy;receipt.retained_capacity_bytes+=self.partial_allocated;self.last_progress=receipt;self.failed=Some(error.clone());return Err(error);}};self.work+=1;self.last_work+=1;receipt.copied_items+=1;receipt.copied_bytes+=copy;receipt.retained_capacity_bytes+=allocated;self.last_progress=receipt;if allocated!=0{break;}
++   self.partial_allocated=0;
++   let recorded=effect.performed_work();
++   let result=if self.paged_initializing() {
++    self.paged_initialize(effect)
++   } else {
++    match self.phase {
++     "chunks"=>self.chunk_step(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:grant.maximum_capacity_bytes-receipt.retained_capacity_bytes,maximum_release_bytes:0,maximum_depth:grant.maximum_depth},effect),
++     "allocation"=>self.allocation_step(),
++     "pixels"=>self.pixel_step(effect).map(|_|0),
++     _=>self.inflate_step(grant.maximum_capacity_bytes-receipt.retained_capacity_bytes),
++    }
++   };
++   if effect.performed_work()==recorded && !effect.performed(1).map_err(|_|PngDecodeError::WorkLimit)? { return Err(PngDecodeError::WorkLimit); }
++   let performed=if self.paged_output.is_some(){u64::try_from(effect.performed_work().saturating_sub(recorded)).unwrap_or(u64::MAX)}else{1};
++   let allocated=match result {
++    Ok(value)=>value,
++    Err(error)=>{
++     self.last_work=self.last_work.saturating_add(performed);
++     if self.paged_output.is_none() || receipt.copied_items==0 { receipt.copied_items+=1; }
++     receipt.copied_bytes+=copy;
++     receipt.retained_capacity_bytes+=self.partial_allocated;
++     self.last_progress=receipt;
++     self.failed=Some(error.clone());
++     return Err(error);
++    }
++   };
++   self.work+=1;
++   self.last_work=self.last_work.saturating_add(performed);
++   if self.paged_output.is_none() || receipt.copied_items==0 { receipt.copied_items+=1; }
++   receipt.copied_bytes+=copy;
++   receipt.retained_capacity_bytes+=allocated;
++   self.last_progress=receipt;
++   if allocated!=0 { break; }

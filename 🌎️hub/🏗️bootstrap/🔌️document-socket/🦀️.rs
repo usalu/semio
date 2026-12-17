@@ -50,6 +50,10 @@ use semio_hub_route_models::document_socket::{AGENT_COMMAND_PATIENCE_MS, Admitte
 
 #[path = "🔒️member-query/🦀️.rs"]
 mod member_query;
+#[path = "🔒️original-query-evidence/🦀️.rs"]
+mod original_query_evidence;
+#[path = "📦️original-upload/🦀️.rs"]
+mod original_upload;
 
 //#region 🔖️WebSocket
 
@@ -745,9 +749,11 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
     let mut authorization_tick = tokio::time::interval(std::time::Duration::from_secs(1));
 
     let mut atomic_ingress = AtomicSocketEdit::default();
+    let mut original_upload = original_upload::OriginalUpload::default();
     loop {
         tokio::select! {
             _ = authorization_tick.tick() => {
+                original_upload.expire().await;
                 match socket_live_authority(&state, &socket_grant, &socket_live.id).await {
                     Ok(_) => {
                         #[cfg(test)]
@@ -893,6 +899,18 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
                                 }
                             }
                     }
+                    Some(Ok(Message::Text(text))) => {
+                        let Some(message)=protocol::original::decode_upload_client(&text) else { continue };
+                        let frontier=original_upload.frontier_for(&message);
+                        if socket_live_authority(&state, &socket_grant, &socket_live.id).await.is_err() { break; }
+                        let response=original_upload.handle(&state, &socket_live, &handle, message).await;
+                        if socket_live_authority(&state, &socket_grant, &socket_live.id).await.is_err() { break; }
+                        if let Some(frontier)=frontier {
+                            if !original_upload.reply_current(&state, &socket_live, &handle, &frontier).await { break; }
+                        }
+                        let Some(text)=protocol::original::encode_upload_server(&response) else { break; };
+                        if !matches!(tokio::time::timeout(std::time::Duration::from_secs(2), sender.send(Message::Text(text.into()))).await, Ok(Ok(()))) { break; }
+                    }
                     Some(Ok(Message::Ping(payload))) => {
                         if sender.send(Message::Pong(payload)).await.is_err() {
                             break;
@@ -957,6 +975,7 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
         }
     }
 
+    original_upload.close().await;
     if let Some(session) = sync_session {
         let view = connection_view(&state, &session).await;
         let _ = state.directory.record_sync_session_close(&session.id).await;

@@ -1,0 +1,26 @@
+[
+  {
+    "name": "current",
+    "generation": 10,
+    "afterPumpGeneration": 10,
+    "revision": 42,
+    "afterPumpRevision": 42,
+    "applied": true
+  },
+  {
+    "name": "advanced_pump",
+    "generation": 10,
+    "afterPumpGeneration": 11,
+    "revision": 42,
+    "afterPumpRevision": 42,
+    "applied": false
+  },
+  {
+    "name": "mismatched_revision",
+    "generation": 10,
+    "afterPumpGeneration": 10,
+    "revision": 42,
+    "afterPumpRevision": 43,
+    "applied": false
+  }
+]

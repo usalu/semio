@@ -1,3 +1,5 @@
+import buildPolicy from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
+import {readHostCapacityPolicyV1} from "../../../📏️decision/🟦️.ts";
 import {TEST_WARDEN_INPUT_V1} from "../🎛️policy/🟦️.ts";
 import {expect,test} from "bun:test";
 import {mkdtempSync,readFileSync,writeFileSync,mkdirSync} from "node:fs";
@@ -8,6 +10,7 @@ import {testPythonV1} from "../../../../../📦️packages/🟦️typescript/�
 import {decideHostWardenV1,foreignWardenHoldersV1,grantedWardenSubjectsV1,HOST_WARDEN_POLICY_V1,type HostWardenHostV1,type HostWardenPolicyV1,type HostWardenRowV1,type HostWardenSubjectV1} from "../../🟦️.ts";
 import {foreignHostMegabytesV1,readHostWardenGrantsV1,readHostWardenStateV1,runHostWardenLoopV1,spawnHostWardenSuccessorV1,type HostWardenPortsV1} from "../../🔁️loop/🟦️.ts";
 import fixture from "../🧫️fixtures/🔣️.json";
+import handoverCases from "./🧫️handover/🔣️.json";
 
 /** 🧱️ The containment of the whole machine: grants enforced whatever their process runs, memory outside the grants counted, a guard that never has a gap, and the swap exhaustion of the 2026-11-27 incident.
  * @see ../🐍️.py (the independent oracle: `--granted`, `--foreign`, `--decide`) */
@@ -122,16 +125,57 @@ test("MOUNTED: a warden whose sources changed starts its successor before it end
  let successors=0,digest="old";
  const ports=portsOf(directory,()=>rows([row(60,1,50,"/usr/bin/runner")]),()=>calm,[],[]);
  writeFileSync(join(base,"grants.keep"),"");mkdirSync(join(base,"grants"),{recursive:true});writeFileSync(join(base,"grants","a.json"),JSON.stringify({id:"a",pid:60,reservedMegabytes:100}));
- const old=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...policy,codeCheckMilliseconds:1},tables,code:"old",sources:()=>{digest="new";return digest;},successor:()=>{successors++;expect(readFileSync(join(directory,"lock.json"),"utf8"),"the lock is still held when the successor starts").toContain(String(process.pid));}});
+ const old=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...policy,codeCheckMilliseconds:1},tables,code:"old",sources:()=>{digest="new";return digest;},successor:async()=>{successors++;expect(readFileSync(join(directory,"lock.json"),"utf8"),"the lock is still held when the successor starts").toContain(String(process.pid));return{alive:()=>true};}});
  expect(old.reason).toBe("code");expect(successors).toBe(1);
- const spawned:string[][]=[];
- spawnHostWardenSuccessorV1({directory:base,spawn:(_command,args)=>{spawned.push([...args]);}});
- expect(spawned[0]!.slice(1,3),"the successor names the pid it takes over from").toEqual(["--handover",String(process.pid)]);
  writeFileSync(join(directory,"lock.json"),JSON.stringify({pid:process.pid,start:""}));
  const waiting=runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy,tables,maxTicks:2,code:"new",handover:process.pid});
  await Bun.sleep(150);
  await import("node:fs").then(fs=>fs.rmSync(join(directory,"lock.json")));
  expect((await waiting).reason,"the successor took the lock once it was released").toBe("limit");
+});
+
+test("a failed candidate leaves the holder sampling with its lock",async()=>{
+ const base=mkdtempSync(join(tmpdir(),"warden-invalid-successor-")),directory=join(base,"warden");mkdirSync(directory,{recursive:true});let samples=0;
+ const ports=portsOf(directory,()=>rows([row(60,1,50,"/usr/bin/runner")]),()=>{samples++;return calm;},[],[]);
+ const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...policy,codeCheckMilliseconds:1,idleMilliseconds:60000},tables,code:"old",sources:()=>"invalid",maxTicks:8,successor:async()=>undefined});
+ expect(result.reason).toBe("limit");expect(samples).toBeGreaterThan(1);
+});
+
+test("a candidate lost during cleanup never releases the holder",async()=>{
+ const base=mkdtempSync(join(tmpdir(),"warden-cleanup-loss-")),directory=join(base,"warden");mkdirSync(directory,{recursive:true});let alive=true,samples=0;
+ const ports=portsOf(directory,()=>rows([]),()=>{samples++;return calm;},[],[]),watermark={tick:()=>{},busy:()=>false,stop:async()=>{alive=false;}};
+ const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...policy,codeCheckMilliseconds:0,idleMilliseconds:60000},tables,code:"old",sources:()=>"next",maxTicks:3,watermark,successor:async()=>({alive:()=>alive})});
+ expect(result.reason).toBe("limit");expect(samples).toBe(3);
+});
+
+test("a slow candidate never blocks sampling and is cancelled on shutdown",async()=>{
+ const base=mkdtempSync(join(tmpdir(),"warden-slow-successor-")),directory=join(base,"warden");mkdirSync(directory,{recursive:true});let samples=0,cancelled=false;
+ const ports=portsOf(directory,()=>rows([]),()=>{samples++;return calm;},[],[]);
+ const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...policy,codeCheckMilliseconds:0,idleMilliseconds:60000},tables,code:"old",sources:()=>"next",maxTicks:4,successor:async(_code,signal)=>new Promise(resolve=>signal.addEventListener("abort",()=>{cancelled=true;resolve(undefined);},{once:true}))});
+ expect(result.reason).toBe("limit");expect(samples).toBe(4);expect(cancelled).toBe(true);
+});
+
+test("handover decisions match the language-neutral corpus and independent oracle",async()=>{
+ const oracle=Bun.spawnSync([testPythonV1()??Bun.which("python3")??"python3","-I",fileURLToPath(new URL("./🧫️handover/🐍️.py",import.meta.url))]);expect(oracle.exitCode).toBe(0);const expected=JSON.parse(oracle.stdout.toString()) as string[];
+ for(const [index,row] of handoverCases.cases.entries()){
+  const base=mkdtempSync(join(tmpdir(),"warden-handover-case-")),directory=join(base,"warden");mkdirSync(directory,{recursive:true});let reads=0;
+  const ports=portsOf(directory,()=>rows([]),()=>calm,[],[]);
+  const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...policy,codeCheckMilliseconds:0,idleMilliseconds:60000},tables,code:"old",maxTicks:2,sources:()=>row.same?"next":(++reads===1?"next":"later"),successor:async()=>row.ready?{alive:()=>row.alive}:undefined});
+  expect(expected[index],row.name).toBe(row.reason);expect(result.reason,row.name).toBe(row.reason);
+ }
+});
+
+test("the private candidate pipe accepts only its own live process and expected digest",async()=>{
+ const base=mkdtempSync(join(tmpdir(),"warden-pipe-")),main=fileURLToPath(new URL("./🧪️candidate.mjs",import.meta.url)),abort=new AbortController();
+ const candidate=await spawnHostWardenSuccessorV1({directory:base,main,code:"next",signal:abort.signal,timeoutMilliseconds:1000});
+ expect(candidate?.alive()).toBe(true);abort.abort();
+ const mismatch=await spawnHostWardenSuccessorV1({directory:base,main,code:"other",signal:new AbortController().signal,timeoutMilliseconds:1000});
+ expect(mismatch).toBeUndefined();
+ const missing=await spawnHostWardenSuccessorV1({directory:base,main:join(base,"missing.ts"),code:"next",signal:new AbortController().signal,timeoutMilliseconds:1000});
+ expect(missing).toBeUndefined();
+ const silent=fileURLToPath(new URL("./🧪️silent.mjs",import.meta.url)),began=Date.now();
+ const timedOut=await spawnHostWardenSuccessorV1({directory:base,main:silent,code:"next",signal:new AbortController().signal,timeoutMilliseconds:50});
+ expect(timedOut).toBeUndefined();expect(Date.now()-began).toBeLessThan(2000);
 });
 
 test("the footprint tool failing as a whole because one process ended is asked again process by process",async()=>{
@@ -157,4 +201,9 @@ test("regression 18:40-19:10: sticky compressed memory on a healthy host (4-5 GB
  }
  const incident={...healthy,availableMegabytes:2980,swapUsedMegabytes:3060,swapFreeMegabytes:160,swapOutMegabytesPerSecond:705,compressedMegabytes:8260,compressedGrowthMegabytesPerMinute:2000,compressedOwnedMegabytes:8000,pressure:"warn"} as HostWardenHostV1;
  expect(decideHostWardenV1(HOST_WARDEN_POLICY_V1,incident,[worker({})],{level:"calm",calmTicks:0}).level,"the 17:30:20 counters still fire").toBe("danger");
+});
+
+
+test("the shipped host policy conforms to the warden startup schema",()=>{
+ expect(()=>readHostCapacityPolicyV1(buildPolicy.hostCapacity)).not.toThrow();
 });

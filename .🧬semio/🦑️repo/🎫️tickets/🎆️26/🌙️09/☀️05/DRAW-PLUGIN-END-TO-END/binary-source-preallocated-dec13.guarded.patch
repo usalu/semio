@@ -1,0 +1,186 @@
+--- a/🧰️framework/🔨️modules/🚪️io/🔢️binary/📥️source/🦀️.rs
++++ b/🧰️framework/🔨️modules/🚪️io/🔢️binary/📥️source/🦀️.rs
+@@ -56,7 +56,7 @@
+   let validating=self.phase=="validate";
+   if self.at==self.source_length{
+    if self.quad_at!=0{return Err(invalid("Invalid base64 length"));}
+-   if validating{if self.total_bytes<self.min_bytes{return Err(invalid("Encoded source is too short"));}if self.total_bytes!=0 && actual.is_some(){return Err(invalid("Binary source allocation marker occupied"));}if self.total_bytes!=0{*actual=Some(0);}let reserved=self.binary.try_reserve_exact(self.total_bytes);if self.total_bytes!=0{*actual=Some(self.binary.capacity());}reserved.map_err(|_|invalid("Encoded source allocation refused"))?;self.at=self.body_start;self.phase="decode";}
++   if validating{if self.total_bytes<self.min_bytes{return Err(invalid("Encoded source is too short"));}if self.binary.capacity()<self.total_bytes{if actual.is_some(){return Err(invalid("Binary source allocation marker occupied"));}*actual=Some(0);let reserved=self.binary.try_reserve_exact(self.total_bytes);*actual=Some(self.binary.capacity());reserved.map_err(|_|invalid("Encoded source allocation refused"))?;}self.at=self.body_start;self.phase="decode";}
+    else{self.output=std::mem::take(&mut self.binary);self.phase="complete";}
+    return Ok(());
+   }
+@@ -70,7 +70,7 @@
+  }
+  pub fn progress(&self)->BinarySourceProgress{BinarySourceProgress{phase:self.phase,source_completed:self.read,source_total:self.source_total,bytes:self.bytes,total_bytes:self.total_bytes,work:self.work,done:self.phase=="complete"}}
+  pub fn next_copy_byte_demand(&self)->usize{if matches!(self.phase,"complete"|"transferred"){0}else{32}}
+- pub fn next_capacity_byte_demand(&self)->usize{if self.phase=="validate"&&self.at==self.source_length&&self.quad_at==0{self.total_bytes}else{0}}
++ pub fn next_capacity_byte_demand(&self)->usize{if self.phase=="validate"&&self.at==self.source_length&&self.quad_at==0&&self.binary.capacity()<self.total_bytes{self.total_bytes}else{0}}
+  pub fn last_turn_progress(&self)->RetainedCloneProgress{self.last_progress}
+  pub fn last_turn_work(&self)->u64{self.last_work}
+  pub fn advance(&mut self,source:&str,grant:RetainedCloneGrant)->Result<(BinarySourceProgress,RetainedCloneProgress),BinarySourceError>{
+@@ -89,7 +89,7 @@
+     if source.len() != self.source_length || source.as_ptr() as usize != self.source_identity { return (Err(invalid("Original binary source changed")), Default::default()) }
+     let grant = effect.grant();
+     if self.phase == "complete" || grant.maximum_items == 0 || grant.maximum_depth == 0 || self.next_copy_byte_demand() > grant.maximum_copy_bytes || self.next_capacity_byte_demand() > grant.maximum_capacity_bytes || effect.remaining_work_units().unwrap_or(0) == 0 { return (Ok(self.progress()), Default::default()) }
+-    let allocating = self.phase == "validate" && self.at == self.source_length && self.total_bytes != 0;
++    let allocating = self.phase == "validate" && self.at == self.source_length && self.binary.capacity() < self.total_bytes;
+     if allocating && effect.actual().is_some() { return (Ok(self.progress()), Default::default()) }
+     if !matches!(effect.performed(1), Ok(true)) { return (Err(invalid("Binary source work refused")), Default::default()) }
+     let copy = self.next_copy_byte_demand();
+@@ -105,6 +105,23 @@
+     (Ok(self.progress()), progress)
+ }
+ 
++    /// 🧺 Quotes a move of the original empty binary backing without allocating.
++    pub fn preallocated_source_demand(&self, frame_generation: u64) -> Option<(BinarySourceStorageRequest, semio_framework_value::RetirementDemand)> {
++        if frame_generation == 0 || self.check().is_err() || self.phase != "validate" || self.at != self.source_length || self.quad_at != 0 || self.total_bytes == 0 || self.binary.capacity() != 0 { return None }
++        Some((BinarySourceStorageRequest { frame_generation, source_identity: self.source_identity, source_length: self.source_length, bytes: self.total_bytes }, semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<BinarySourceStorage>(), depth: 1, ..Default::default() }))
++    }
++
++    /// 📥 Moves an already paid, empty allocation only when the exact decoder source accepts it.
++    pub fn install_preallocated_source(&mut self, frame_generation: u64, buffer: &mut Option<BinarySourceStorage>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<RetainedCloneProgress>, BinarySourceError> {
++        let Some((request, demand)) = self.preallocated_source_demand(frame_generation) else { return Ok(None) };
++        let Some(original) = buffer.as_ref() else { return Ok(None) };
++        if !original.buffer.is_empty() || original.funded_bytes != original.buffer.capacity() || original.funded_bytes < request.bytes || original.request != request { return Ok(None) }
++        if effect.grant().maximum_items == 0 || !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(), demand) || effect.remaining_work_units().unwrap_or(0) == 0 { return Ok(None) }
++        if !matches!(effect.performed(1), Ok(true)) { return Err(invalid("Binary source handoff work refused")) }
++        self.binary = buffer.take().expect("funded original binary backing").buffer;
++        Ok(Some(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
++    }
++
+  pub fn cancel(&mut self){self.cancelled=true;}
+  pub fn result(&self)->Result<&[u8],BinarySourceError>{self.check()?;if self.phase!="complete"{return Err(BinarySourceError::Incomplete);}Ok(&self.output)}
+  pub fn take_result(&mut self,grant:RetainedCloneGrant)->Result<Option<(Vec<u8>,RetainedCloneProgress)>,BinarySourceError>{self.check()?;if self.phase!="complete"{return Err(BinarySourceError::Incomplete);}if grant.maximum_items==0||grant.maximum_copy_bytes<size_of::<Vec<u8>>()||grant.maximum_depth==0{return Ok(None);}self.phase="transferred";Ok(Some((std::mem::take(&mut self.output),RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Vec<u8>>(),..Default::default()})))}
+@@ -112,3 +129,103 @@
+ #[cfg(test)]
+ #[path="🧪️tests/🦀️.rs"]
+ mod tests;
++
++/// 🧺 Keeps the worker allocation owner with the caller on every refusal.
++pub enum BinarySourceStorageStep {
++    Pending,
++    Ready(RetainedCloneProgress),
++    Refused(RetainedCloneProgress),
++}
++
++/// 🪪 Names the exact validated binary source requiring an empty allocation.
++#[derive(Clone, Copy, PartialEq, Eq, semio_framework_value::RetireOwned)]
++pub struct BinarySourceStorageRequest { frame_generation: u64, source_identity: usize, source_length: usize, bytes: usize }
++
++impl BinarySourceStorageRequest {
++    pub fn required_bytes(self) -> usize { self.bytes }
++}
++
++/// 🧺 Retains a real worker-funded backing until handoff or controlled retirement.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct BinarySourceStorage { buffer: Vec<u8>, funded_bytes: usize, request: BinarySourceStorageRequest }
++
++impl BinarySourceStorage {
++    pub fn empty(request: BinarySourceStorageRequest) -> Self { Self { buffer: Vec::new(), funded_bytes: 0, request } }
++    pub fn capacity(&self) -> usize { self.buffer.capacity() }
++    pub fn backing_ptr(&self) -> *const u8 { self.buffer.as_ptr() }
++}
++
++/// 🏭 Allocates one empty source buffer under the worker's original effect.
++pub fn reserve_binary_source_storage(storage: &mut BinarySourceStorage, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> BinarySourceStorageStep {
++    let bytes = storage.request.bytes;
++    let buffer = &mut storage.buffer;
++    if !buffer.is_empty() || buffer.capacity() != 0 || storage.funded_bytes != 0 || bytes == 0 { return BinarySourceStorageStep::Refused(Default::default()) }
++    let grant = effect.grant();
++    if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_capacity_bytes < bytes || effect.remaining_work_units().unwrap_or(0) == 0 || effect.actual().is_some() { return BinarySourceStorageStep::Pending }
++    if !matches!(effect.performed(1), Ok(true)) { return BinarySourceStorageStep::Refused(Default::default()) }
++    *effect.actual() = Some(0);
++    let allocation = buffer.try_reserve_exact(bytes);
++    let actual = buffer.capacity();
++    *effect.actual() = Some(actual);
++    let progress = RetainedCloneProgress { copied_items: 1, retained_capacity_bytes: actual, ..Default::default() };
++    if allocation.is_err() || actual < bytes || actual > grant.maximum_capacity_bytes { return BinarySourceStorageStep::Refused(progress) }
++    storage.funded_bytes = actual;
++    BinarySourceStorageStep::Ready(progress)
++}
++
++/// 🚦 Reports one nonblocking movement of an original funded source buffer.
++pub enum BinarySourceMailboxStep {
++    Busy,
++    Empty,
++    Full,
++    Cancelled,
++    Pending,
++    Fault,
++    Moved(RetainedCloneProgress),
++}
++
++/// 📬 Keeps one original source storage owner until the receiver or cancellation drains it.
++pub struct BinarySourceStorageMailbox {
++    slot: semio_framework_value::retirement::controlled::RetainedOwnerGate<Option<BinarySourceStorage>>,
++    cancelled: std::sync::atomic::AtomicBool,
++}
++
++impl BinarySourceStorageMailbox {
++    pub const fn new() -> Self { Self { slot: semio_framework_value::retirement::controlled::RetainedOwnerGate::new(None), cancelled: std::sync::atomic::AtomicBool::new(false) } }
++    pub fn cancel(&self) { self.cancelled.store(true, std::sync::atomic::Ordering::Release); }
++    pub fn terminal_is_empty(&mut self) -> bool { self.slot.get_mut().is_none() }
++    pub fn try_terminal_is_empty(&self) -> Option<bool> { self.slot.try_lock().ok().map(|slot| slot.is_none()) }
++    pub fn next_move_demand() -> semio_framework_value::RetirementDemand { semio_framework_value::RetirementDemand { copy_bytes: 2 * std::mem::size_of::<Option<BinarySourceStorage>>(), depth: 1, ..Default::default() } }
++
++    pub fn try_publish(&self, source: &mut Option<BinarySourceStorage>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> BinarySourceMailboxStep {
++        let Ok(mut slot) = self.slot.try_lock() else { return BinarySourceMailboxStep::Busy };
++        if self.cancelled.load(std::sync::atomic::Ordering::Acquire) { return BinarySourceMailboxStep::Cancelled }
++        if slot.is_some() { return BinarySourceMailboxStep::Full }
++        let Some(original) = source.as_ref() else { return BinarySourceMailboxStep::Empty };
++        if original.funded_bytes == 0 || original.funded_bytes != original.buffer.capacity() { return BinarySourceMailboxStep::Fault }
++        let demand = Self::next_move_demand();
++        if effect.grant().maximum_items == 0 || !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(), demand) || effect.remaining_work_units().unwrap_or(0) == 0 { return BinarySourceMailboxStep::Pending }
++        if !matches!(effect.performed(1), Ok(true)) { return BinarySourceMailboxStep::Fault }
++        *slot = source.take();
++        BinarySourceMailboxStep::Moved(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })
++    }
++
++    pub fn try_take(&self, destination: &mut Option<BinarySourceStorage>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> BinarySourceMailboxStep {
++        let Ok(mut slot) = self.slot.try_lock() else { return BinarySourceMailboxStep::Busy };
++        if destination.is_some() { return BinarySourceMailboxStep::Full }
++        if slot.is_none() { return BinarySourceMailboxStep::Empty }
++        let demand = Self::next_move_demand();
++        if effect.grant().maximum_items == 0 || !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(), demand) || effect.remaining_work_units().unwrap_or(0) == 0 { return BinarySourceMailboxStep::Pending }
++        if !matches!(effect.performed(1), Ok(true)) { return BinarySourceMailboxStep::Fault }
++        *destination = slot.take();
++        BinarySourceMailboxStep::Moved(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })
++    }
++
++    #[cfg(test)]
++    pub fn test_lock(&self) -> impl Drop + '_ { self.slot.try_lock().expect("test mailbox idle") }
++}
++
++impl Drop for BinarySourceStorageMailbox {
++    fn drop(&mut self) { assert!(std::thread::panicking() || self.slot.get_mut().is_none(), "binary source mailbox dropped before draining"); }
++}
++
+--- a/🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🖼️ Original encoded sources and physical image children publish under independent grants.
+ use super::{RasterImage,png_decoding::{PngDecodeInput,PngDecodeJob},jpeg_decoding::{JpegDecodeError,JpegDecodeInput,JpegDecodeJob}};
+ use semio_framework_io_binary_source::{BinarySourceInput,BinarySourceJob,BinarySourceProgress};
++pub use semio_framework_io_binary_source::{BinarySourceStorage, BinarySourceStorageRequest};
+ use semio_framework_value::retained_clone::{RetainedCloneGrant,RetainedCloneProgress};
+ use semio_framework_value::RetainedAllocationEffect;
+ use semio_framework_2d_retire::{BlockingTurns,EffectTurns};
+@@ -61,6 +62,18 @@
+ }
+ 
+ impl ImageDecodeJob {
++    /// 🧺 Quotes the stable binary source backing that can arrive from an off-frame producer.
++    pub fn preallocated_source_demand(&self, frame_generation: u64) -> Option<(semio_framework_io_binary_source::BinarySourceStorageRequest, semio_framework_value::RetirementDemand)> {
++        if self.check().is_err() || !matches!(self.phase, "header" | "validate" | "decode") { return None }
++        self.source.preallocated_source_demand(frame_generation)
++    }
++
++    /// 📥 Transfers the original paid binary backing without creating another allocation.
++    pub fn install_preallocated_source(&mut self, frame_generation: u64, buffer: &mut Option<semio_framework_io_binary_source::BinarySourceStorage>, effect: &mut RetainedAllocationEffect<'_>) -> Result<Option<RetainedCloneProgress>, ImageDecodeError> {
++        if self.check().is_err() || !matches!(self.phase, "header" | "validate" | "decode") { return Ok(None) }
++        self.source.install_preallocated_source(frame_generation, buffer, effect).map_err(|_| ImageDecodeError::Invalid("Encoded image source backing handoff refused"))
++    }
++
+     /// ⏱️ Quotes one source or PNG action without activating the unaccounted JPEG route.
+     pub fn next_canvas_work_demand(&self) -> Result<u64, ImageDecodeError> {
+         self.check()?;

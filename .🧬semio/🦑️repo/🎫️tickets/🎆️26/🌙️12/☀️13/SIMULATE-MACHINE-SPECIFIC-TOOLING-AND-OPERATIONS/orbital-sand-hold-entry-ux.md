@@ -1,0 +1,9 @@
+# Orbital Sand Assumed-Hold Controls
+
+Select exactly one live timber member and its top face. The ephemeral authoring panel displays **Modeled coverage — workholding assumed** / **Modellierte Abdeckung — Vakuumspannung angenommen**. It must not present the numbers as measured, verified, or machine-safe. The current production toolkit already supports object, number and vector action arguments.
+
+Expose two required 2D world-coordinate vectors for cup centers (m); required numeric cup radius (m), pressure differential (Pa), friction coefficient (ratio), maximum lateral load (N), maximum upward load (N), and safety factor (ratio). Include the world top-face position (3D m). Initialize these controls empty; do not infer or persist their values from the fixture. Package them as the typed `AssumedVacuumHold` object only after all inputs are supplied. Workholding and cursor drafts are ephemeral local-only and are discarded on Escape, changed selection, revision replacement or deletion.
+
+On every edit, call the same selected-revision `orbital_sand_placement_at` and installed capability/range rules used for commit. Show the normalized raster, eccentric envelope and covered interior rectangle from that returned plan, with the surrounding untreated perimeter visibly distinct. Block commit with localized reason while any input, load margin, collision or stock certificate is invalid. The commit passes machine/capability identity, top-face position and the explicit assumed hold into `addOrbitalSand`. Revalidate against the selected prefix on execution; only then persist the normalized measure. A later geometry change invalidates prior coverage evidence, while an unchanged semantic step retains it and a member translation moves it.
+
+This is a controls sketch, not a mounted panel or sensor workflow. No current control reports verified vacuum pressure or safe real-machine operation.

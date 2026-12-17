@@ -16,7 +16,7 @@ const scratch:string[]=[];
 afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
 const NOW=1_800_000_000_000,SWAP=BUILD_HOST_CAPACITY_POLICY_V1.swap.activeBasisPointsPerSecond;
 const F=readRemoteExecutionPolicyV1().worker.codegen.fairShareThreads,EXTRA=readRemoteExecutionPolicyV1().worker.codegen.extraMegabytesPerThread;
-const host=(total:number,available:number,pressure:"normal"|"warn"|"critical",swap:number|null)=>({version:1,atMs:NOW,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes:available,pressure,swapUsedMegabytes:0,swapOutMegabytesPerSecond:swap,load:null,openFiles:1000,openFilesMaximum:200000,attachedImages:0});
+const host=(total:number,available:number,pressure:"normal"|"warn"|"critical",swap:number|null)=>({version:1,atMs:NOW,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes:available,pressure,swapUsedMegabytes:0,swapOutMegabytesPerSecond:swap,load:null,openFiles:1000,openFilesMaximum:200000});
 const view=(total:number,available:number,pressure:"normal"|"warn"|"critical"="normal",swap:number|null=0):RemoteExecutionHostViewV1=>({host:host(total,available,pressure,swap),grants:[],waiters:[]} as never);
 
 test("The pressure gate equals the Python oracle: critical refuses every unit, warn alone refuses a large unit or growing swap only",()=>{

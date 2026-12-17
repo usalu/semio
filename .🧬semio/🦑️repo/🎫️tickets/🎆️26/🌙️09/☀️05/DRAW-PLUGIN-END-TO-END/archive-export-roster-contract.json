@@ -1,0 +1,27 @@
+{
+  "magic": "SBR1",
+  "version": 1,
+  "maxRoots": 1024,
+  "headerBytes": 6,
+  "entryBytes": 38,
+  "roots": [
+    {
+      "root": "1111111111111111111111111111111111111111111111111111111111111111",
+      "size": 65481,
+      "pages": 2
+    },
+    {
+      "root": "7373737373737373737373737373737373737373737373737373737373737373",
+      "size": 152,
+      "pages": 1
+    }
+  ],
+  "invalid": [
+    "magic",
+    "truncated",
+    "padded",
+    "duplicate",
+    "page-count",
+    "too-many"
+  ]
+}

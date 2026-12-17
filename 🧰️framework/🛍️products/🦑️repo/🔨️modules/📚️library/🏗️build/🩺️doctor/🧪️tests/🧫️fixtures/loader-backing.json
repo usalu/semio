@@ -26,14 +26,6 @@
   {
     "loaderBlocked": true,
     "id": "dependencies",
-    "state": "detached",
-    "backing": "present",
-    "image": "ok",
-    "expected": "storage.image-detached-blocking:dependencies"
-  },
-  {
-    "loaderBlocked": true,
-    "id": "dependencies",
     "state": "absent",
     "backing": "missing",
     "image": "ok",

@@ -1,4 +1,4 @@
-//! 📖️ Compiles root help and indexes the operation pages independently.
+//! 📖️ Compiles the localized root, operation and subcommand help pages.
 use serde_json::{json, Value};
 use std::fmt::Write as _;
 use std::path::Path;
@@ -6,6 +6,9 @@ use std::path::Path;
 #[path = "../📊️table/🦀️.rs"]
 mod layout;
 use layout::*;
+#[path = "../🧾️values/🦀️.rs"]
+mod values;
+use values::{rows, string};
 
 fn render_root(catalogue: &Value, alternatives: &str, language: &str) -> String {
     let label = |key: &str| string(&catalogue["labels"][key][language]);
@@ -31,11 +34,60 @@ fn render_root(catalogue: &Value, alternatives: &str, language: &str) -> String 
 }
 
 
-fn write_root_appendices(pages: &mut String, catalogue: &Value, command_tree: &str, launcher_registry: &str) {
+fn render_operation(catalogue: &Value, alternatives: &str, operation: &Value, subcommand: Option<&Value>, language: &str) -> String {
+    let label = |key: &str| string(&catalogue["labels"][key][language]);
+    let row = subcommand.unwrap_or(operation);
+    let name = string(&operation["name"]);
+    let synopsis = string(&row["synopsis"]);
+    let command = subcommand.map_or_else(|| name.into(), |_| synopsis.split_whitespace().take(2).collect::<Vec<_>>().join(" "));
+    let flags = rows(row.get("flags").unwrap_or(&operation["flags"]));
+    let options = if flags.is_empty() { String::new() } else { format!(" [{}]", label("options").to_lowercase()) };
+    let mut lines = vec![
+        format!("repo {command} - {}", string(&row["summary"][language])),
+        String::new(),
+        format!("{}:", label("usage")),
+        format!("  repo [--tool={alternatives}] {synopsis}{options}"),
+    ];
+    if let Some(subcommands) = operation.get("subcommands").filter(|_| subcommand.is_none()) {
+        headings(&mut lines, label("subcommands"));
+        summary_table(&mut lines, rows(subcommands), language);
+    }
+    if !flags.is_empty() {
+        headings(&mut lines, label("options"));
+        table(&mut lines, flags.iter().map(|key| {
+            let candidates = rows(&catalogue["flags"]).iter().filter(|flag| &flag["name"] == key);
+            let flag = candidates.clone().find(|flag| rows(&flag["operations"]).iter().any(|entry| entry == name))
+                .or_else(|| candidates.into_iter().next()).expect("documented operation flag");
+            (flag_spelling(flag), string(&flag["description"][language]).into())
+        }).collect(), 46);
+    }
+    global_options(&mut lines, catalogue, language);
+    headings(&mut lines, label("examples"));
+    let examples = rows(row.get("examples").unwrap_or(&operation["examples"]));
+    let prefix = synopsis.split_whitespace().take_while(|word| {
+        word.starts_with(|character: char| character.is_ascii_lowercase())
+            && word.bytes().all(|byte| byte.is_ascii_lowercase() || byte == b'-')
+    }).collect::<Vec<_>>().join(" ");
+    let prefix = format!("repo {prefix}");
+    let scoped = examples.iter().filter(|example| string(&example["command"]).starts_with(&prefix));
+    if subcommand.is_some_and(|row| row.get("examples").is_none()) && scoped.clone().next().is_some() {
+        example_lines(&mut lines, scoped, language);
+    } else {
+        example_lines(&mut lines, examples, language);
+    }
+    let notes = rows(&operation["notes"]);
+    if !notes.is_empty() {
+        headings(&mut lines, label("notes"));
+        lines.extend(notes.iter().map(|note| format!("  - {}", string(&note[language]))));
+    }
+    lines.join("\n")
+}
+
+fn write_root(pages: &mut String, catalogue: &Value, alternatives: &str, command_tree: &str, launcher_registry: &str) {
     let commands: Value = serde_json::from_str(command_tree).expect("native command catalogue");
     let launcher: Value = serde_json::from_str(launcher_registry).expect("launcher registry");
     let messages = &launcher["messages"];
-    pages.push_str("fn root_appendix(language: &str) -> (&'static str, &'static str) {\n    match language {\n");
+    pages.push_str("fn root_help(language: &str) -> (&'static str, usize, &'static str) {\n    match language {\n");
     for language in rows(&catalogue["languages"]).iter().map(string) {
         let mut summaries: Vec<_> = rows(&commands).iter()
             .map(|row| (string(&row["usage"]).to_owned(), string(&row["summary"][language]).to_owned())).collect();
@@ -48,7 +100,9 @@ fn write_root_appendices(pages: &mut String, catalogue: &Value, command_tree: &s
             .collect::<std::collections::BTreeSet<_>>().into_iter().collect::<Vec<_>>().join(", ");
         let mut lines = vec![string(&messages["helpNative"][language]).to_owned()];
         table(&mut lines, summaries, usize::MAX);
-        writeln!(pages, "        {language:?} => ({:?}, {words:?}),", lines.join("\n")).unwrap();
+        let base = render_root(catalogue, alternatives, language);
+        let full = format!("{base}\n\n{}", lines.join("\n"));
+        writeln!(pages, "        {language:?} => ({full:?}, {}, {words:?}),", base.len()).unwrap();
     }
     pages.push_str("        _ => unreachable!(\"supported help language\"),\n    }\n}\n");
 }
@@ -79,7 +133,7 @@ fn write_flag_dispatch(pages: &mut String, flags: &[Value]) {
     pages.push_str("        _ => None,\n    }\n}\n");
 }
 
-/// 🧾️ Writes localized root pages, request metadata and one descriptor per operation.
+/// 🧾️ Writes localized help pages and request metadata from the authored catalogue.
 pub fn write(out: &Path, command_tree: &str, launcher_registry: &str) {
     const CATALOGUE: &str = include_str!("../../../../📚️library/🏗️build/⚙️operations/📖️help/🗜️runtime/🔣️.json");
     const BACKENDS: &str = include_str!("../../../../📚️library/🏗️build/🔌️backends/📋️registry/🔣️.json");
@@ -87,24 +141,26 @@ pub fn write(out: &Path, command_tree: &str, launcher_registry: &str) {
     let alternatives = rows(&backends["backends"]).iter().map(|row| string(&row["id"])).collect::<Vec<_>>().join("|");
     let catalogue: Value = serde_json::from_str(&CATALOGUE.replace("{backends}", &alternatives)).expect("parse operation catalogue");
     let operations = rows(&catalogue["operations"]);
-    let mut pages = String::from("fn render_root(language: &str) -> String {\n    match language {\n");
-    for language in rows(&catalogue["languages"]).iter().map(string) {
-        writeln!(pages, "        {language:?} => {:?}.to_owned(),", render_root(&catalogue, &alternatives, language)).unwrap();
-    }
-    pages.push_str("        _ => unreachable!(\"supported help language\"),\n    }\n}\n");
-    write_root_appendices(&mut pages, &catalogue, command_tree, launcher_registry);
+    let mut pages = String::new();
+    write_root(&mut pages, &catalogue, &alternatives, command_tree, launcher_registry);
     write_flag_dispatch(&mut pages, rows(&catalogue["flags"]));
     writeln!(pages, "const HELP_LANGUAGES: &str = {:?};", catalogue["languages"].to_string()).unwrap();
     writeln!(pages, "const HELP_BACKENDS: &str = {alternatives:?};").unwrap();
-    pages.push_str("fn operation_help(name: &str) -> Option<&'static str> {\n    match name {\n");
+    pages.push_str("fn operation_help(name: &str, subcommand: Option<&str>, language: &str) -> Option<&'static str> {\n    match (name, subcommand, language) {\n");
     for operation in operations {
         let name = string(&operation["name"]);
-        let text = operation.to_string();
-        writeln!(pages, "        {name:?} => Some({text:?}),").unwrap();
+        for language in rows(&catalogue["languages"]).iter().map(string) {
+            for subcommand in rows(&operation["subcommands"]) {
+                let sub = string(&subcommand["name"]);
+                let text = render_operation(&catalogue, &alternatives, operation, Some(subcommand), language);
+                writeln!(pages, "        ({name:?}, Some({sub:?}), {language:?}) => Some({text:?}),").unwrap();
+            }
+            let text = render_operation(&catalogue, &alternatives, operation, None, language);
+            writeln!(pages, "        ({name:?}, _, {language:?}) => Some({text:?}),").unwrap();
+        }
     }
     pages.push_str("        _ => None,\n    }\n}\n");
-    let index = json!({"operations":operations.iter().map(|op| &op["name"]).collect::<Vec<_>>(),
-        "languages":catalogue["languages"], "flags":catalogue["flags"], "labels":catalogue["labels"], "alternatives":alternatives});
+    let index = json!({"flags":catalogue["flags"], "labels":catalogue["labels"]});
     std::fs::write(out.join("build-help.rs"), pages).expect("write static build help");
     std::fs::write(out.join("build-help-index.json"), index.to_string()).expect("write build help index");
 }

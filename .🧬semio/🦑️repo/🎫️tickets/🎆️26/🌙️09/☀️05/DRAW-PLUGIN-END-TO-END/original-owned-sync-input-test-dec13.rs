@@ -1,0 +1,11 @@
+use semio_framework_job::{OperationId,Generation,OriginalTurnFailure,RetainedCloneGrant};
+use semio_framework_job_park::{OriginalParkExt,OriginalOwnedCallerReturn};
+use semio_framework_job_testing_caller::OriginalJobFixtureCaller;
+fn grant()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1024,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:128}}
+#[test]
+fn unready_and_worker_failure_return_the_owned_input(){
+ for ready in [false,true] {let stock=RetainedCloneGrant{maximum_items:1<<24,maximum_copy_bytes:1<<32,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:1024};let mut caller=OriginalJobFixtureCaller::admit(OperationId(1031+u64::from(ready)),Generation(9),stock,||Some(0),u64::MAX,1<<30);caller.retain_dispatch().unwrap();caller.bind_source_epoch(19);caller.renew_each_turn(1024,1<<30);caller.birth_returns(grant());let mut parked=None;
+ caller.turn(grant(),|cx|{let parent=cx.original_source_parent()?;assert!(!parent.park_owned_turn(&mut parked,cx)?);if ready {assert!(parent.park_owned_turn(&mut parked,cx)?);}Ok::<_,OriginalTurnFailure>(())}).unwrap();let turn=parked.take().unwrap();let mut returned=std::thread::spawn(move||turn.execute_owned([3u8;1024],|input,_,_|{input[0]=7;Err(semio_framework_value::ValueError::invariant("fixture refusal").into())})).join().unwrap();
+ let demand=OriginalOwnedCallerReturn::<([u8;1024],Result<(),OriginalTurnFailure>)>::funded_original_demand().unwrap();let (input,status)=caller.turn(grant(),|cx|{let before=cx.retained_progress();let outcome=returned.take_original_funded_on_caller(cx)?.unwrap();assert_eq!(cx.retained_progress().copied_bytes-before.copied_bytes,demand.copy_bytes);assert!(outcome.receiving_refusal.is_none());Ok::<_,OriginalTurnFailure>(outcome.original.unwrap())}).unwrap();assert!(status.is_err());assert_eq!(input[0],if ready{7}else{3});assert!(input[1..].iter().all(|v|*v==3));
+ for _ in 0..100 {if returned.terminal_is_empty(){break}caller.turn(grant(),|cx|{let parent=cx.original_source_parent()?;let _=returned.close_source(parent,cx)?;Ok::<_,OriginalTurnFailure>(())}).unwrap();}assert!(returned.terminal_is_empty());drop(returned);caller.retire_exact();}
+}

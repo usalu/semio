@@ -108,15 +108,6 @@ fn the_storage_gate_charges_each_running_pass_what_it_still_has_to_write() {
 }
 
 #[test]
-fn the_image_grows_only_while_idle_and_never_into_the_host_reserve() {
-    for row in rows(&vectors(), "growDecisions") {
-        let facts = field(row, "facts");
-        let got = storage_grow_decision(&GrowFacts { need_bytes: num(facts, "needBytes"), running: num(facts, "running") as u64, image_bytes: num(facts, "imageBytes"), host_free_bytes: facts.get("hostFreeBytes").and_then(Json::as_f64), host_reserve_bytes: num(facts, "hostReserveBytes"), align_bytes: num(facts, "alignBytes"), initial_bytes: num(facts, "initialBytes") });
-        same(field(row, "result"), &got.json(), &row.compact());
-    }
-}
-
-#[test]
 fn mount_headroom_and_lane_shortfalls_follow_the_typescript() {
     let fx = vectors();
     for row in rows(&fx, "headrooms") {

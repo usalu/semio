@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/site-wind/schema.json",
+  "title": "Documented reference wind and site correction",
+  "description": "Wind speed at the meteorological 10 m reference height and the documented site and meteorological terrain factors for an EN 16798-7 exposure correction.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "referenceWindSpeedMps",
+    "siteRoughnessFactor",
+    "siteTopographyFactor",
+    "meteorologicalRoughnessFactor",
+    "meteorologicalTopographyFactor",
+    "weatherReference",
+    "exposureReference"
+  ],
+  "properties": {
+    "referenceWindSpeedMps": {
+      "type": "number",
+      "minimum": 0
+    },
+    "siteRoughnessFactor": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "siteTopographyFactor": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "meteorologicalRoughnessFactor": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "meteorologicalTopographyFactor": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "weatherReference": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "exposureReference": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  }
+}

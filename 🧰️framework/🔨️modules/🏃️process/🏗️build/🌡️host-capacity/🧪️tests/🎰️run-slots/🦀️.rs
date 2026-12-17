@@ -10,7 +10,7 @@ fn policy() -> Value {
 }
 
 fn verdict(held: &[Value]) -> Value {
-    let host = json!({"version":1,"atMs":1_000_000,"platform":"darwin","cores":16,"totalMegabytes":16384,"availableMegabytes":14000,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":0,"openFiles":1000,"openFilesMaximum":245760,"attachedImages":0});
+    let host = json!({"version":1,"atMs":1_000_000,"platform":"darwin","cores":16,"totalMegabytes":16384,"availableMegabytes":14000,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":0,"openFiles":1000,"openFilesMaximum":245760});
     let waiter = json!({"request":{"id":"m08-run-1xxxxx","operation":"run","priority":"batch","minimumJobs":1,"preferredJobs":1,"fixedMegabytes":256,"perJobMegabytes":0,"cpuPerJob":1},"arrivedAtMs":999_001,"pid":1});
     evaluate(&policy(), &host, held, &[waiter], 1_000_000., &|| false).unwrap()["decisions"][0].clone()
 }

@@ -1,0 +1,67 @@
+{
+  "description": "Flat-end routed pass on an axis-aligned stock top; all dimensions in meters.",
+  "diameter": 0.012,
+  "depth": 0.02,
+  "path": [
+    [
+      0,
+      0
+    ],
+    [
+      0.1,
+      0
+    ]
+  ],
+  "pose": {
+    "position": [
+      0,
+      0,
+      0.05
+    ],
+    "axis": [
+      0,
+      0,
+      1
+    ],
+    "angle": 0
+  },
+  "stock": {
+    "min": [
+      -0.1,
+      -0.1,
+      0
+    ],
+    "max": [
+      0.2,
+      0.1,
+      0.05
+    ]
+  },
+  "bed": {
+    "min": [
+      -0.2,
+      -0.2,
+      0
+    ],
+    "max": [
+      0.3,
+      0.2,
+      0.2
+    ]
+  },
+  "expected": {
+    "bounds": {
+      "min": [
+        -0.006,
+        -0.006,
+        0.03
+      ],
+      "max": [
+        0.106,
+        0.006,
+        0.05
+      ]
+    },
+    "sweptVolume": 0.000026261946710584653
+  }
+}

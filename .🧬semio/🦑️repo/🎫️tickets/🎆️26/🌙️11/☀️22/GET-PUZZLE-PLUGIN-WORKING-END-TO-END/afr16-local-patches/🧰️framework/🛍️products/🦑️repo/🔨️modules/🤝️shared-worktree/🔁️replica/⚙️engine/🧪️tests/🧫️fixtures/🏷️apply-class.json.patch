@@ -1,0 +1,78 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🏷️apply-class.json
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🏷️apply-class.json
+@@ -1,6 +1,6 @@
+ {
+  "version": 1,
+- "description": "Apply class of a queued path: 0 manifests and source of the working tree and the files of .git/objects/pack/, 1 other working-tree paths, 2 other .git paths (refs, HEAD), 3 .git/objects. Newest first inside a class: milliseconds, then hlc counter, then path ascending.",
++ "description": "Apply class of a queued path: 0 manifests and source of the working tree and the files of .git/objects/pack (a kept pack applied here lets the replica absorb the loose objects it holds without a store read), 1 other working-tree paths, 2 other .git paths (refs, HEAD), 3 .git/objects. Newest first inside a class: milliseconds, then hlc counter, then path ascending.",
+  "cases": [
+   {
+    "path": "Cargo.toml",
+@@ -64,6 +64,14 @@
+   },
+   {
+    "path": ".git/objects/pack/pack-1.pack",
++   "class": 0
++  },
++  {
++   "path": ".git/objects/pack/pack-1.idx",
++   "class": 0
++  },
++  {
++   "path": ".git/objects/pack/pack-1.keep",
+    "class": 0
+   }
+  ],
+@@ -158,35 +166,35 @@
+    ]
+   },
+   {
+-   "name": "the files of a pack come before every class, newest first",
++   "name": "the files of a kept pack come before every source file and every object, newest pack first",
+    "entries": [
+     {
+-     "path": "a/Cargo.toml",
+-     "ms": 50
+-    },
+-    {
+-     "path": ".git/objects/aa/1",
+-     "ms": 60
++     "path": "src/a/🟦️.ts",
++     "ms": 9000
++    },
++    {
++     "path": ".git/objects/ab/cdef",
++     "ms": 8000
++    },
++    {
++     "path": ".git/objects/pack/pack-1.pack",
++     "ms": 10
+     },
+     {
+      "path": ".git/objects/pack/pack-1.idx",
+-     "ms": 10
+-    },
+-    {
+-     "path": ".git/objects/pack/pack-1.pack",
+      "ms": 20
+     },
+     {
+-     "path": ".git/refs/heads/r1",
+-     "ms": 40
++     "path": "docs/readme.md",
++     "ms": 7000
+     }
+    ],
+    "expected": [
++    ".git/objects/pack/pack-1.idx",
+     ".git/objects/pack/pack-1.pack",
+-    ".git/objects/pack/pack-1.idx",
+-    "a/Cargo.toml",
+-    ".git/refs/heads/r1",
+-    ".git/objects/aa/1"
++    "src/a/🟦️.ts",
++    "docs/readme.md",
++    ".git/objects/ab/cdef"
+    ]
+   }
+  ]

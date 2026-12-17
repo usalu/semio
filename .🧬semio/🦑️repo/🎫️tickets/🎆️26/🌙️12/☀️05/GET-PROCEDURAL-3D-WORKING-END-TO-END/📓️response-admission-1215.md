@@ -1,0 +1,9 @@
+# Generation 3D response admission
+
+The staged Box Fillet journey evaluated all five rows, then the first tessellation response failed original command admission and terminated the actor. The invariant error covers multiple conditions and does not report the wire length. Source inspection identified a concrete mismatch: the paged response producer permits 8 MiB while editor and viewer had registered all five flow commands at 64 KiB. Admission compares the actual wire with the registered row before decoding.
+
+Editor and viewer now publish distinct response factories for `flowEvalResolve` and `flowTessellateResolve`, using the response producer's shared IDs and 8 MiB bound. The three control commands retain 64 KiB. Both surfaces' job construction uses the matching bound. Other inspected 64 KiB limits apply to import storage or preview bookkeeping, not this command admission.
+
+The language-neutral `flow-wire-contract.json` fixture is checked by both surface unit suites, including their emitted bounded proof rows and a 70,000-byte threshold. An independent SQLite query over that fixture passed: a 70,000-byte response fits precisely the two response rows and fails all three control rows. This validates the fixture's classification, not the live admission path. No native compile or rerun of the live journey has yet verified this change; resource-heavy checks were deferred while other native builds run.
+
+The existing 3,000-triangle response-wire witness was not registered with Cargo because it lives outside Cargo's implicit test directory. The editor manifest now registers it as `--test response-wire` without adding dependencies. Its two tests check typed/cursor byte equality and actual original producer pages with allocation and retirement receipts over a fixture exceeding 65,536 bytes; neither drives native registry admission. The target and fixture paths were checked, but the newly registered test has not yet been compiled or run.

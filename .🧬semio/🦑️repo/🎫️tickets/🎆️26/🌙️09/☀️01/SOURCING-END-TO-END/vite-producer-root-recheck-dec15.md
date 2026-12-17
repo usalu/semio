@@ -1,0 +1,11 @@
+# Retained Vite Producer Root Recheck
+
+The managed Vite preflight selects missing outputs and `repositoryViteInputProducePortV1` executes `repo run <target>` with the caller authority `repositoryRoot` as cwd. `requestInvocationPlanInnerV1` passes its root to `requestPlanV1` and spawns the graph service with that root as cwd. The live client forwards root to `connectHostV1` and `retireHostServiceV1`; live successor status also forwards root. `🧭️start-identity` has a regression for a requested root different from cwd; the prior ticket report records 10/0 for that suite.
+
+The retained overlay `/Users/ueli/.lv/o/3f08/o-102fa0ecd11f/w` for cut `e1e2a41dc5d89db431fd8c0686bd172bd271c22da24c0150742cebc4628a5af7` has the earlier client: connect and retire omit root, and successor status omits root. Its Vite preflight and producer port bytes match live, but its start-identity test lacks the live regression. This is a captured-source mismatch, not yet proof that the nested `repo run` loads that client: the command may route through the installed or sealed implementation. Determine actual code and cwd at the child before asserting an endpoint failure.
+
+The current retained log reaches `framework-editor-rs:wasm` and reports graph bootstrap waiting for exclusive `rustup:home` behind a shared holder. That occurs before endpoint attachment and is distinct from the earlier confirmed root mismatch. No build was started and no source was changed in this recheck.
+
+## Active loader proof
+
+The observed nested repo-plan command uses the overlay’s `153a76e209ea144f8f1f3b0599af1c2bb9c135e548e9aa4f1172ea0f9a33a018.loader.js` with snapshot `4f356b0442bd3bfa56abb0be49c7d54142a7e9ac46a99f2032fd94f655c97149`. Its snapshot JSON names the retained overlay as root. The captured resident-client source digest `0afda41c35bf4c7a72659c6c4e2480ad97d08b24b25dcb04c7b4db72fd6ae083` contains the root omissions at connect and retire; its invocation-plan source also omits root in successor status. The log’s ‘live tree’ refers to this overlay checkout, not the shared live workspace. This proves which captured code the loader receives, but endpoint mismatch still depends on the active child’s cwd and requested root. No supported mechanism was found to substitute current live runtime into the immutable cut without changing its identity.

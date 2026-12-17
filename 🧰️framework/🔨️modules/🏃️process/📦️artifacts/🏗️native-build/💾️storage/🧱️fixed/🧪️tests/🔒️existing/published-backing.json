@@ -1,0 +1,35 @@
+[
+  {
+    "name": "no partition directory",
+    "directory": false,
+    "members": [],
+    "status": "absent"
+  },
+  {
+    "name": "no published receipt",
+    "directory": true,
+    "members": [
+      "m"
+    ],
+    "status": "unpublished"
+  },
+  {
+    "name": "publication record without an anchor",
+    "directory": true,
+    "members": [
+      "image.json",
+      "m"
+    ],
+    "status": "missing-backing"
+  },
+  {
+    "name": "foreign backing beside a retained publication",
+    "directory": true,
+    "members": [
+      "image.json",
+      "fixed.dmg",
+      "m"
+    ],
+    "status": "missing-backing"
+  }
+]

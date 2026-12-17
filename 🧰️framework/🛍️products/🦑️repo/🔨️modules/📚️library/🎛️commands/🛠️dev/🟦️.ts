@@ -5,9 +5,10 @@ import {scriptCompilerAdmissionControlV1} from "../../../../../../🔨️modules
 import { readBuildMode } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import { daemonBudgetOpts, runCmd } from "../../🏃️process/🟦️.ts";
 import { resolveMcpBin } from "../../🚨️policy/🖥️cli/🟦️.ts";
-import { Script, createIssuedResourceControlV1, createRequestedIssuedResourceControlV1, scriptInvocationEnvironment, type ScriptCommand } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { existsSync, statSync } from "node:fs";
+import { Script, createIssuedResourceControlV1, createRequestedIssuedResourceControlV1, scriptInvocationEnvironment, withScriptInvocationCapacityReadyV1, type ScriptCommand } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { inspectorServerV1 } from "./inspector.ts";
 import { refuseDevV1, sayDevV1 } from "./📖️texts/🟦️.ts";
 
 const REPO_MCP_PROFILE_ENV = "SEMIO_REPO_MCP_CLIENT";
@@ -87,7 +88,9 @@ export class DevScript extends Script {
         const { serveRootPlaygroundV1 } = await withRepositoryCacheStoreV1(this.repoRoot, "dependencies", this.invocation, control, (_dependencies, phase) =>
           withRepositoryCacheStoreV1(this.repoRoot, "products", this.invocation, phase, () => import("./🎮️playground/🟦️.ts")),
         );
-        return serveRootPlaygroundV1(this.repoRoot, this.invocation, argv);
+        return request.renderer === "react" && !request.serveExisting
+          ? serveRootPlaygroundV1(this.repoRoot, this.invocation, argv)
+          : withScriptInvocationCapacityReadyV1(this.invocation,()=>serveRootPlaygroundV1(this.repoRoot, this.invocation, argv));
       });
     }
     if (segments[0] === "time-travel") {
@@ -170,12 +173,25 @@ export class DevScript extends Script {
       this.runMcpStdioRepo(rest);
       return;
     }
-    if (a !== undefined && a !== "repo") {
+    const server = inspectorServerV1(segments);
+    if (a !== undefined && !server) {
       sayDevV1("dev.dev-unknown-mcp-route-expected-stdio-repo",{detail:JSON.stringify(segments.join(" "))},"error");
       process.exit(1);
     }
     const host = process.env.DEVCONTAINER === "true" ? "0.0.0.0" : "127.0.0.1";
-    if (a === "repo") {
+    if (server === "semio") {
+      const config = JSON.parse(readFileSync(join(this.root, ".mcp.json"), "utf8")).mcpServers.semio;
+      if (config.type !== "stdio" || typeof config.command !== "string" || !Array.isArray(config.args) || !config.args.every((arg: unknown) => typeof arg === "string")) throw Error("Invalid semio MCP configuration");
+      const command = process.platform === "win32" && config.command === "repo" ? Bun.which("repo.exe") : config.command;
+      if (!command) throw Error("repo.exe is required on Windows");
+      runCmd(process.execPath, ["x", "@modelcontextprotocol/inspector@2.19.0", "--web", "--", command, ...config.args], {
+        cwd: this.root,
+        env: { ...process.env, ...config.env, HOST: host },
+        ...daemonBudgetOpts(),
+      });
+      return;
+    }
+    if (server === "repo") {
       runCmd(process.execPath, ["x", "@modelcontextprotocol/inspector", "--config", ".mcp.json", "--server", "repo"], {
         cwd: this.root,
         env: { ...process.env, HOST: host },

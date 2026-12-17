@@ -1,0 +1,20 @@
+{
+  "windowKinds": [
+    { "id": "framework.window.table", "purpose": "grid", "editorOnly": false, "ownedActions": [] },
+    { "id": "framework.window.tree", "purpose": "navigator", "editorOnly": false, "ownedActions": [] },
+    { "id": "s.stdio.window.snapshot-details", "purpose": "details", "editorOnly": true, "ownedActions": [] },
+    { "id": "s.stdio.window.snapshot-source", "purpose": "source", "editorOnly": true, "ownedActions": [] }
+  ],
+  "windowOptionActions": [
+    { "action": "set-worksheet-pin", "windowKind": "framework.window.table", "inPalette": false }
+  ],
+  "advancedPath": {
+    "audit": "V8",
+    "windowKind": "s.stdio.window.snapshot-source",
+    "afterWindowKind": "s.stdio.window.snapshot-details",
+    "command": "replaceSnapshotSource",
+    "documentation": "Typed raw XML Apply stays as an advanced path: Details gestures cover most edits, so Source is tabbed behind Details, never opens first, has no palette command and exists in editors only."
+  },
+  "identicalInBothLanguages": [],
+  "labels": []
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/structure/mutation/replace-drawing-content/schema.json",
+  "title": "ReplaceDrawingContent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "title",
+    "layers",
+    "assets",
+    "artboard"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "replaceDrawingContent"
+    },
+    "title": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/drawing/drawing/artifact.json#/$defs/DrawingLayerNode"
+      }
+    },
+    "assets": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/drawing/drawing/artifact.json#/$defs/DrawingImageAsset"
+      }
+    },
+    "artboard": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/drawing/drawing/artifact.json#/$defs/DrawingArtboard"
+        }
+      ]
+    }
+  }
+}

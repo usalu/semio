@@ -1,0 +1,125 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql	
+@@ -50,3 +50,5 @@
+ CREATE TABLE process3_measure_countersink (id INTEGER PRIMARY KEY, measure_id INTEGER NOT NULL REFERENCES process3_measure(id), bore_radius REAL, top_radius REAL, depth REAL, bore_radius_ieee754_bits INTEGER NOT NULL, bore_radius_numeric_class TEXT NOT NULL, top_radius_ieee754_bits INTEGER NOT NULL, top_radius_numeric_class TEXT NOT NULL, depth_ieee754_bits INTEGER NOT NULL, depth_numeric_class TEXT NOT NULL);
+ CREATE TABLE process3_recipe_vibrate_concrete (id INTEGER PRIMARY KEY, capability_id INTEGER NOT NULL REFERENCES process3_capability(id), needle_radius TEXT NOT NULL, needle_length TEXT NOT NULL, immersion_depth TEXT NOT NULL, action_radius TEXT NOT NULL, duration TEXT NOT NULL);
+ CREATE TABLE process3_measure_vibrate_concrete (id INTEGER PRIMARY KEY, measure_id INTEGER NOT NULL REFERENCES process3_measure(id), needle_radius REAL, needle_length REAL, immersion_depth REAL, action_radius REAL, duration_seconds REAL, needle_radius_ieee754_bits INTEGER NOT NULL, needle_radius_numeric_class TEXT NOT NULL, needle_length_ieee754_bits INTEGER NOT NULL, needle_length_numeric_class TEXT NOT NULL, immersion_depth_ieee754_bits INTEGER NOT NULL, immersion_depth_numeric_class TEXT NOT NULL, action_radius_ieee754_bits INTEGER NOT NULL, action_radius_numeric_class TEXT NOT NULL, duration_seconds_ieee754_bits INTEGER NOT NULL, duration_seconds_numeric_class TEXT NOT NULL);
++CREATE TABLE process3_recipe_shear_sheet (id INTEGER PRIMARY KEY, capability_id INTEGER NOT NULL REFERENCES process3_capability(id), gap TEXT NOT NULL, length TEXT NOT NULL, max_thickness TEXT NOT NULL, rake TEXT NOT NULL);
++CREATE TABLE process3_measure_shear_sheet (id INTEGER PRIMARY KEY, measure_id INTEGER NOT NULL REFERENCES process3_measure(id), gap REAL, length REAL, max_thickness REAL, rake REAL, gap_ieee754_bits INTEGER NOT NULL, gap_numeric_class TEXT NOT NULL, length_ieee754_bits INTEGER NOT NULL, length_numeric_class TEXT NOT NULL, max_thickness_ieee754_bits INTEGER NOT NULL, max_thickness_numeric_class TEXT NOT NULL, rake_ieee754_bits INTEGER NOT NULL, rake_numeric_class TEXT NOT NULL);
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs	
+@@ -16,7 +16,7 @@
+     SqliteDatabase, SqliteRow, SqliteSnapshotControl, SqliteSnapshotPhase,
+ };
+ const SQL: &str = include_str!("🗄️.sql");
+-const TABLES: [(&str, usize); 49] = [
++const TABLES: [(&str, usize); 51] = [
+     ("process3_document", 3),
+     ("process3_stock_pose", 23),
+     ("process3_stock_payload", 5),
+@@ -66,12 +66,15 @@
+     ("process3_measure_countersink", 11),
+     ("process3_recipe_vibrate_concrete", 7),
+     ("process3_measure_vibrate_concrete", 17),
++    ("process3_recipe_shear_sheet", 6),
++    ("process3_measure_shear_sheet", 14),
+ ];
+ const ROUTED_RECIPE_TABLE: usize = 39;
+ const ROUTED_MEASURE_TABLE: usize = 40;
+ const ROUTED_POINT_TABLE: usize = 41;
+ const POSE: [FloatColumn; 7] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3), FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6), FloatColumn::Binary64(7), FloatColumn::Binary64(8)];
+ const FIVE: [FloatColumn; 5] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3), FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6)];
++const FOUR: [FloatColumn; 4] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3), FloatColumn::Binary64(4), FloatColumn::Binary64(5)];
+ const THREE: [FloatColumn; 3] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3), FloatColumn::Binary64(4)];
+ const TWO: [FloatColumn; 2] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3)];
+ const ROUTE_POINT: [FloatColumn; 2] = [FloatColumn::Binary64(3), FloatColumn::Binary64(4)];
+@@ -86,6 +89,7 @@
+         6 | 26 | ROUTED_MEASURE_TABLE => &TWO,
+         ROUTED_POINT_TABLE => &ROUTE_POINT,
+         45 | 48 => &FIVE,
++        50 => &FOUR,
+         7 | 36 => &ONE,
+         13 => &CAPABILITY,
+         20 => &PARAMETER,
+@@ -115,6 +119,7 @@
+         MeasureRecipe::WetCure { .. } => "wetCure",
+         MeasureRecipe::ToolChange { .. } => "toolChange",
+         MeasureRecipe::VibrateConcrete { .. } => "vibrateConcrete",
++        MeasureRecipe::ShearSheet { .. } => "shearSheet",
+     }
+ }
+ fn operand_variant(value: &RuleOperand) -> &'static str {
+@@ -303,6 +308,9 @@
+         MeasureRecipe::WetCure { duration, width, depth } => {
+             put(out, 38, &[Cell::Integer(owner), Cell::Text(duration), Cell::Text(width), Cell::Text(depth)])?;
+         }
++        MeasureRecipe::ShearSheet { gap, length, max_thickness, rake } => {
++            put(out, 49, &[Cell::Integer(owner), Cell::Text(gap), Cell::Text(length), Cell::Text(max_thickness), Cell::Text(rake)])?;
++        }
+         MeasureRecipe::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => {
+             put(out, 47, &[Cell::Integer(owner), Cell::Text(needle_radius), Cell::Text(needle_length), Cell::Text(immersion_depth), Cell::Text(action_radius), Cell::Text(duration)])?;
+         }
+@@ -381,6 +389,9 @@
+             ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => {
+                 put(&mut out, 37, &[Cell::Integer(measure), Cell::Real(*duration_seconds), Cell::Real(*blanket_width), Cell::Real(*blanket_depth)])?;
+             }
++            ProcessMeasure::ShearSheet { gap, length, max_thickness, rake, .. } => {
++                put(&mut out, 50, &[Cell::Integer(measure), Cell::Real(*gap), Cell::Real(*length), Cell::Real(*max_thickness), Cell::Real(*rake)])?;
++            }
+             ProcessMeasure::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration_seconds, .. } => {
+                 put(&mut out, 48, &[Cell::Integer(measure), Cell::Real(*needle_radius), Cell::Real(*needle_length), Cell::Real(*immersion_depth), Cell::Real(*action_radius), Cell::Real(*duration_seconds)])?;
+             }
+@@ -494,6 +505,10 @@
+             let row = rows.one(38, parent, c)?;
+             MeasureRecipe::WetCure { duration: text(row, 2, c)?, width: text(row, 3, c)?, depth: text(row, 4, c)? }
+         }
++        "shearSheet" => {
++            let row = rows.one(49, parent, c)?;
++            MeasureRecipe::ShearSheet { gap: text(row, 2, c)?, length: text(row, 3, c)?, max_thickness: text(row, 4, c)?, rake: text(row, 5, c)? }
++        }
+         "vibrateConcrete" => {
+             let row = rows.one(47, parent, c)?;
+             MeasureRecipe::VibrateConcrete { needle_radius: text(row, 2, c)?, needle_length: text(row, 3, c)?, immersion_depth: text(row, 4, c)?, action_radius: text(row, 5, c)?, duration: text(row, 6, c)? }
+@@ -673,6 +688,10 @@
+                 let row = rows.one(37, measure.rowid, c)?;
+                 ProcessMeasure::WetCure { duration_seconds: scalar(row, 2, &THREE, c)?, blanket_width: scalar(row, 3, &THREE, c)?, blanket_depth: scalar(row, 4, &THREE, c)?, pose }
+             }
++            "shearSheet" => {
++                let row = rows.one(50, measure.rowid, c)?;
++                ProcessMeasure::ShearSheet { gap: scalar(row, 2, &FOUR, c)?, length: scalar(row, 3, &FOUR, c)?, max_thickness: scalar(row, 4, &FOUR, c)?, rake: scalar(row, 5, &FOUR, c)?, pose }
++            }
+             "vibrateConcrete" => {
+                 let row = rows.one(48, measure.rowid, c)?;
+                 ProcessMeasure::VibrateConcrete { needle_radius: scalar(row, 2, &FIVE, c)?, needle_length: scalar(row, 3, &FIVE, c)?, immersion_depth: scalar(row, 4, &FIVE, c)?, action_radius: scalar(row, 5, &FIVE, c)?, duration_seconds: scalar(row, 6, &FIVE, c)?, pose }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧮️semantic/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧮️semantic/🦀️.rs	
+@@ -28,11 +28,11 @@
+  s.add(8)?;s.texts([v.stock_id.as_str(),v.stock_label.as_str()])?;s.pose(&v.stock_pose)?;s.add(16)?;s.texts([v.stock_payload.id.as_str(),v.stock_payload.label.as_str()])?;s.pose(&v.stock_payload.pose)?;s.solid(&v.stock_payload.solid)?;if let Some(material)=v.stock_payload.material{s.text(material.key())?;}s.add(24)?;s.child(&v.stock_solid,false)?;s.child(&v.steps,false)?;
+  for m in &v.workshop.machines{s.add(24)?;s.texts([m.id.as_str(),m.label.en.as_str(),m.label.de.as_str(),m.description.en.as_str(),m.description.de.as_str(),m.icon_id.as_str()])?;if let Some(v)=&m.catalog_id{s.text(v)?;}for cap in &m.capabilities{
+   s.add(40)?;s.texts([cap.id.as_str(),cap.label.en.as_str(),cap.label.de.as_str(),cap.description.en.as_str(),cap.description.de.as_str(),cap.icon_id.as_str(),recipe_variant(&cap.recipe)])?;s.float(cap.duration.setup_seconds)?;s.float(cap.duration.seconds_per_cubic_meter)?;
+-  match &cap.recipe{MeasureRecipe::DiscCut{diameter,kerf,orientation}=>{s.texts([diameter.as_str(),kerf.as_str()])?;match orientation{crate::snapshot::DiscOrientation::Axial{}=>s.text("axial")?,crate::snapshot::DiscOrientation::EdgeOn{}=>s.text("edgeOn")?,crate::snapshot::DiscOrientation::Bevel{angle}=>s.texts(["bevel",angle])?,crate::snapshot::DiscOrientation::Miter{angle}=>s.texts(["miter",angle])?}},MeasureRecipe::BladeCut{kerf,length,depth}=>s.texts([kerf.as_str(),length.as_str(),depth.as_str()])?,MeasureRecipe::PocketCut{diameter,depth}|MeasureRecipe::RoutedPass{diameter,depth}=>s.texts([diameter.as_str(),depth.as_str()])?,MeasureRecipe::CountersinkCut{bore,cutter,depth,angle}=>s.texts([bore.as_str(),cutter.as_str(),depth.as_str(),angle.as_str()])?,MeasureRecipe::SlotCut{width,length,depth}=>s.texts([width.as_str(),length.as_str(),depth.as_str()])?,MeasureRecipe::SphereCut{radius}|MeasureRecipe::SphereAttach{radius}=>s.text(radius)?,MeasureRecipe::BoreDrill{radius,depth}=>s.texts([radius.as_str(),depth.as_str()])?,MeasureRecipe::CylinderAttach{radius,length}=>s.texts([radius.as_str(),length.as_str()])?,MeasureRecipe::BoxAttach{width,depth,height}=>s.texts([width.as_str(),depth.as_str(),height.as_str()])?,MeasureRecipe::WetCure{duration,width,depth}=>s.texts([duration.as_str(),width.as_str(),depth.as_str()])?,MeasureRecipe::ToolChange{tool_index,probe_radius,flange_offset,change_time,reach}=>s.texts([tool_index.as_str(),probe_radius.as_str(),flange_offset.as_str(),change_time.as_str(),reach.as_str()])?,MeasureRecipe::VibrateConcrete{needle_radius,needle_length,immersion_depth,action_radius,duration}=>s.texts([needle_radius.as_str(),needle_length.as_str(),immersion_depth.as_str(),action_radius.as_str(),duration.as_str()])?}
++  match &cap.recipe{MeasureRecipe::DiscCut{diameter,kerf,orientation}=>{s.texts([diameter.as_str(),kerf.as_str()])?;match orientation{crate::snapshot::DiscOrientation::Axial{}=>s.text("axial")?,crate::snapshot::DiscOrientation::EdgeOn{}=>s.text("edgeOn")?,crate::snapshot::DiscOrientation::Bevel{angle}=>s.texts(["bevel",angle])?,crate::snapshot::DiscOrientation::Miter{angle}=>s.texts(["miter",angle])?}},MeasureRecipe::BladeCut{kerf,length,depth}=>s.texts([kerf.as_str(),length.as_str(),depth.as_str()])?,MeasureRecipe::PocketCut{diameter,depth}|MeasureRecipe::RoutedPass{diameter,depth}=>s.texts([diameter.as_str(),depth.as_str()])?,MeasureRecipe::CountersinkCut{bore,cutter,depth,angle}=>s.texts([bore.as_str(),cutter.as_str(),depth.as_str(),angle.as_str()])?,MeasureRecipe::SlotCut{width,length,depth}=>s.texts([width.as_str(),length.as_str(),depth.as_str()])?,MeasureRecipe::SphereCut{radius}|MeasureRecipe::SphereAttach{radius}=>s.text(radius)?,MeasureRecipe::BoreDrill{radius,depth}=>s.texts([radius.as_str(),depth.as_str()])?,MeasureRecipe::CylinderAttach{radius,length}=>s.texts([radius.as_str(),length.as_str()])?,MeasureRecipe::BoxAttach{width,depth,height}=>s.texts([width.as_str(),depth.as_str(),height.as_str()])?,MeasureRecipe::WetCure{duration,width,depth}=>s.texts([duration.as_str(),width.as_str(),depth.as_str()])?,MeasureRecipe::ToolChange{tool_index,probe_radius,flange_offset,change_time,reach}=>s.texts([tool_index.as_str(),probe_radius.as_str(),flange_offset.as_str(),change_time.as_str(),reach.as_str()])?,MeasureRecipe::VibrateConcrete{needle_radius,needle_length,immersion_depth,action_radius,duration}=>s.texts([needle_radius.as_str(),needle_length.as_str(),immersion_depth.as_str(),action_radius.as_str(),duration.as_str()])?,MeasureRecipe::ShearSheet{gap,length,max_thickness,rake}=>s.texts([gap.as_str(),length.as_str(),max_thickness.as_str(),rake.as_str()])?}
+   for p in &cap.parameters{s.add(24)?;s.texts([p.id.as_str(),p.label.en.as_str(),p.label.de.as_str(),unit_name(p.unit)])?;for f in[p.value,p.min,p.max,p.step]{s.float(f)?;}}
+   for r in &cap.rules{s.add(24)?;s.texts([r.id.as_str(),comparison_name(r.comparison),severity_name(r.severity),r.message.en.as_str(),r.message.de.as_str()])?;s.float(r.factor)?;s.float(r.margin)?;for o in[&r.left,&r.right]{s.add(24)?;s.text(operand_variant(o))?;match o{RuleOperand::Stock{quantity:q}=>s.text(quantity(*q))?,RuleOperand::Parameter{id}=>s.text(id)?,RuleOperand::Placement{quantity:q}=>s.text(placement_quantity(*q))?,RuleOperand::Constant{value}=>{s.add(16)?;s.float(*value)?;}}}}
+  }}
+- for p in &v.step_payloads{s.add(32)?;s.texts([p.id.as_str(),p.label.as_str(),p.input.as_str()])?;if let Some(o)=&p.origin{s.add(16)?;s.texts([o.machine_id.as_str(),o.capability_id.as_str()])?;}s.add(16)?;s.text(p.measure.kind_slug())?;s.pose(p.measure.pose())?;match &p.measure{ProcessMeasure::Cut{tool,..}=>{s.add(24)?;s.solid(tool)?;},ProcessMeasure::Attach{component,..}=>{s.add(24)?;s.solid(component)?;},ProcessMeasure::Drill{radius,depth,..}=>{s.add(16)?;s.float(*radius)?;s.float(*depth)?;},ProcessMeasure::Countersink{bore_radius,top_radius,depth,..}=>{s.add(16)?;s.float(*bore_radius)?;s.float(*top_radius)?;s.float(*depth)?;},ProcessMeasure::RoutedPass{diameter,depth,path,..}=>{s.add(16)?;s.float(*diameter)?;s.float(*depth)?;for point in path{s.add(24)?;s.float(point[0])?;s.float(point[1])?;}},ProcessMeasure::WetCure{duration_seconds,blanket_width,blanket_depth,..}=>{s.add(24)?;s.float(*duration_seconds)?;s.float(*blanket_width)?;s.float(*blanket_depth)?;},ProcessMeasure::ToolChange{tool_index,probe_radius,flange_offset,change_seconds,reach,..}=>{s.add(40)?;s.float(*tool_index)?;s.float(*probe_radius)?;s.float(*flange_offset)?;s.float(*change_seconds)?;s.float(*reach)?;},ProcessMeasure::VibrateConcrete{needle_radius,needle_length,immersion_depth,action_radius,duration_seconds,..}=>{s.add(40)?;s.float(*needle_radius)?;s.float(*needle_length)?;s.float(*immersion_depth)?;s.float(*action_radius)?;s.float(*duration_seconds)?;}}}
++ for p in &v.step_payloads{s.add(32)?;s.texts([p.id.as_str(),p.label.as_str(),p.input.as_str()])?;if let Some(o)=&p.origin{s.add(16)?;s.texts([o.machine_id.as_str(),o.capability_id.as_str()])?;}s.add(16)?;s.text(p.measure.kind_slug())?;s.pose(p.measure.pose())?;match &p.measure{ProcessMeasure::Cut{tool,..}=>{s.add(24)?;s.solid(tool)?;},ProcessMeasure::Attach{component,..}=>{s.add(24)?;s.solid(component)?;},ProcessMeasure::Drill{radius,depth,..}=>{s.add(16)?;s.float(*radius)?;s.float(*depth)?;},ProcessMeasure::Countersink{bore_radius,top_radius,depth,..}=>{s.add(16)?;s.float(*bore_radius)?;s.float(*top_radius)?;s.float(*depth)?;},ProcessMeasure::RoutedPass{diameter,depth,path,..}=>{s.add(16)?;s.float(*diameter)?;s.float(*depth)?;for point in path{s.add(24)?;s.float(point[0])?;s.float(point[1])?;}},ProcessMeasure::WetCure{duration_seconds,blanket_width,blanket_depth,..}=>{s.add(24)?;s.float(*duration_seconds)?;s.float(*blanket_width)?;s.float(*blanket_depth)?;},ProcessMeasure::ToolChange{tool_index,probe_radius,flange_offset,change_seconds,reach,..}=>{s.add(40)?;s.float(*tool_index)?;s.float(*probe_radius)?;s.float(*flange_offset)?;s.float(*change_seconds)?;s.float(*reach)?;},ProcessMeasure::VibrateConcrete{needle_radius,needle_length,immersion_depth,action_radius,duration_seconds,..}=>{s.add(40)?;s.float(*needle_radius)?;s.float(*needle_length)?;s.float(*immersion_depth)?;s.float(*action_radius)?;s.float(*duration_seconds)?;},ProcessMeasure::ShearSheet{gap,length,max_thickness,rake,..}=>{s.add(32)?;s.float(*gap)?;s.float(*length)?;s.float(*max_thickness)?;s.float(*rake)?;}}}
+  for t in &v.tool_solids{s.child(t,true)?;}Ok(())
+ }
+ fn en<T:semio_framework_dsl_record::DslField>(v:&F)->Result<T,ValueError>{T::from_value(v).map_err(|_|invalid())}
+@@ -52,10 +52,10 @@
+ fn child<C:Check>(s:&mut Cells<'_,C>,r:&R,ordered:bool)->Result<(),ValueError>{s.add(if ordered{24}else{16})?;texts(s,r,&[0])?;texts(s,record(field(r,1)?)?,&[0,1,2,3])}
+ pub(super) fn borrowed(r:&R,maximum:usize,native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<(),ValueError>{native.scoped_stage(|native|{
+  native.begin_stage(0)?;let mut s=Cells{control:native,bytes:0,maximum};s.add(8)?;texts(&mut s,r,&[1,2])?;pose(&mut s,record(field(r,3)?)?)?;let stock=record(field(r,4)?)?;s.add(16)?;texts(&mut s,stock,&[0,1])?;pose(&mut s,record(field(stock,3)?)?)?;solid(&mut s,field(stock,2)?)?;if let Some(v)=stock.get(4).filter(|v|!matches!(v,F::Absent)){s.text(en::<crate::snapshot::StockMaterial>(v)?.key())?;}s.add(24)?;child(&mut s,record(field(r,5)?)?,false)?;child(&mut s,record(field(r,6)?)?,false)?;
+- for m in list(record(field(r,0)?)?.get(0))?{let m=record(m)?;s.add(24)?;text_pair(&mut s,field(m,1)?)?;text_pair(&mut s,field(m,2)?)?;texts(&mut s,m,&[0,3])?;if let Some(v)=m.get(4).filter(|v|!matches!(v,F::Absent)){s.text(text(v)?)?;}for cap in list(m.get(5))?{let cap=record(cap)?;s.add(40)?;text_pair(&mut s,field(cap,1)?)?;text_pair(&mut s,field(cap,2)?)?;texts(&mut s,cap,&[0,3])?;let dur=record(field(cap,7)?)?;float(&mut s,field(dur,0)?)?;float(&mut s,field(dur,1)?)?;let(tag,recipe)=tagged(field(cap,4)?)?;let(sql,count)=match tag{"disc-cut"=>("discCut",2),"blade-cut"=>("bladeCut",3),"pocket-cut"=>("pocketCut",2),"countersink-cut"=>("countersinkCut",4),"routed-pass"=>("routedPass",2),"slot-cut"=>("slotCut",3),"sphere-cut"=>("sphereCut",1),"bore-drill"=>("boreDrill",2),"cylinder-attach"=>("cylinderAttach",2),"box-attach"=>("boxAttach",3),"sphere-attach"=>("sphereAttach",1),"wet-cure"=>("wetCure",3),"tool-change"=>("toolChange",5),"vibrate-concrete"=>("vibrateConcrete",5),_=>return Err(invalid())};s.text(sql)?;for id in 0..count{texts(&mut s,recipe,&[id])?;}if tag=="disc-cut"{let(kind,orientation)=tagged(field(recipe,2)?)?;let sql=match kind{"axial"=>"axial","edge-on"=>"edgeOn","bevel"=>"bevel","miter"=>"miter",_=>return Err(invalid())};s.text(sql)?;if kind=="bevel"||kind=="miter"{texts(&mut s,orientation,&[0])?;}}
++ for m in list(record(field(r,0)?)?.get(0))?{let m=record(m)?;s.add(24)?;text_pair(&mut s,field(m,1)?)?;text_pair(&mut s,field(m,2)?)?;texts(&mut s,m,&[0,3])?;if let Some(v)=m.get(4).filter(|v|!matches!(v,F::Absent)){s.text(text(v)?)?;}for cap in list(m.get(5))?{let cap=record(cap)?;s.add(40)?;text_pair(&mut s,field(cap,1)?)?;text_pair(&mut s,field(cap,2)?)?;texts(&mut s,cap,&[0,3])?;let dur=record(field(cap,7)?)?;float(&mut s,field(dur,0)?)?;float(&mut s,field(dur,1)?)?;let(tag,recipe)=tagged(field(cap,4)?)?;let(sql,count)=match tag{"disc-cut"=>("discCut",2),"blade-cut"=>("bladeCut",3),"pocket-cut"=>("pocketCut",2),"countersink-cut"=>("countersinkCut",4),"routed-pass"=>("routedPass",2),"slot-cut"=>("slotCut",3),"sphere-cut"=>("sphereCut",1),"bore-drill"=>("boreDrill",2),"cylinder-attach"=>("cylinderAttach",2),"box-attach"=>("boxAttach",3),"sphere-attach"=>("sphereAttach",1),"wet-cure"=>("wetCure",3),"tool-change"=>("toolChange",5),"vibrate-concrete"=>("vibrateConcrete",5),"shear-sheet"=>("shearSheet",4),_=>return Err(invalid())};s.text(sql)?;for id in 0..count{texts(&mut s,recipe,&[id])?;}if tag=="disc-cut"{let(kind,orientation)=tagged(field(recipe,2)?)?;let sql=match kind{"axial"=>"axial","edge-on"=>"edgeOn","bevel"=>"bevel","miter"=>"miter",_=>return Err(invalid())};s.text(sql)?;if kind=="bevel"||kind=="miter"{texts(&mut s,orientation,&[0])?;}}
+   for p in list(cap.get(5))?{let p=record(p)?;s.add(24)?;texts(&mut s,p,&[0])?;text_pair(&mut s,field(p,1)?)?;s.text(unit_name(en::<ParameterUnit>(field(p,3)?)?))?;for id in[2,4,5,6]{float(&mut s,field(p,id)?)?;}}
+   for r in list(cap.get(6))?{let r=record(r)?;s.add(24)?;texts(&mut s,r,&[0])?;text_pair(&mut s,field(r,7)?)?;s.texts([comparison_name(en::<Comparison>(field(r,2)?)?),severity_name(en::<RuleSeverity>(field(r,6)?)?)])?;float(&mut s,field(r,4)?)?;float(&mut s,field(r,5)?)?;for id in[1,3]{operand(&mut s,field(r,id)?)?;}}
+  }}
+- for p in list(r.get(7))?{let p=record(p)?;s.add(32)?;texts(&mut s,p,&[0,1,2])?;if let Some(v)=p.get(4).filter(|v|!matches!(v,F::Absent)){s.add(16)?;texts(&mut s,record(v)?,&[0,1])?;}let(tag,m)=tagged(field(p,5)?)?;s.add(16)?;s.text(match tag{"wet-cure"=>"wetCure","routed-pass"=>"routedPass","tool-change"=>"toolChange","vibrate-concrete"=>"vibrateConcrete",_=>tag})?;match tag{"cut"|"attach"=>{pose(&mut s,record(field(m,1)?)?)?;s.add(24)?;solid(&mut s,field(m,0)?)?;},"drill"=>{pose(&mut s,record(field(m,2)?)?)?;s.add(16)?;float(&mut s,field(m,0)?)?;float(&mut s,field(m,1)?)?;},"countersink"=>{pose(&mut s,record(field(m,3)?)?)?;s.add(16)?;for id in 0..3{float(&mut s,field(m,id)?)?;}},"routed-pass"=>{pose(&mut s,record(field(m,3)?)?)?;s.add(16)?;float(&mut s,field(m,0)?)?;float(&mut s,field(m,1)?)?;let F::Tuple(points)=field(m,2)? else{return Err(invalid())};if points.len()!=2{return Err(invalid())}for point in points{let F::Tuple(point)=point else{return Err(invalid())};if point.len()!=2{return Err(invalid())}s.add(24)?;float(&mut s,&point[0])?;float(&mut s,&point[1])?;}},"wet-cure"=>{pose(&mut s,record(field(m,3)?)?)?;s.add(24)?;for id in 0..3{float(&mut s,field(m,id)?)?;}},"tool-change"=>{pose(&mut s,record(field(m,5)?)?)?;s.add(40)?;for id in 0..5{float(&mut s,field(m,id)?)?;}},"vibrate-concrete"=>{pose(&mut s,record(field(m,5)?)?)?;s.add(40)?;for id in 0..5{float(&mut s,field(m,id)?)?;}},_=>return Err(invalid())}}
++ for p in list(r.get(7))?{let p=record(p)?;s.add(32)?;texts(&mut s,p,&[0,1,2])?;if let Some(v)=p.get(4).filter(|v|!matches!(v,F::Absent)){s.add(16)?;texts(&mut s,record(v)?,&[0,1])?;}let(tag,m)=tagged(field(p,5)?)?;s.add(16)?;s.text(match tag{"wet-cure"=>"wetCure","routed-pass"=>"routedPass","tool-change"=>"toolChange","vibrate-concrete"=>"vibrateConcrete","shear-sheet"=>"shearSheet",_=>tag})?;match tag{"cut"|"attach"=>{pose(&mut s,record(field(m,1)?)?)?;s.add(24)?;solid(&mut s,field(m,0)?)?;},"drill"=>{pose(&mut s,record(field(m,2)?)?)?;s.add(16)?;float(&mut s,field(m,0)?)?;float(&mut s,field(m,1)?)?;},"countersink"=>{pose(&mut s,record(field(m,3)?)?)?;s.add(16)?;for id in 0..3{float(&mut s,field(m,id)?)?;}},"routed-pass"=>{pose(&mut s,record(field(m,3)?)?)?;s.add(16)?;float(&mut s,field(m,0)?)?;float(&mut s,field(m,1)?)?;let F::Tuple(points)=field(m,2)? else{return Err(invalid())};if points.len()!=2{return Err(invalid())}for point in points{let F::Tuple(point)=point else{return Err(invalid())};if point.len()!=2{return Err(invalid())}s.add(24)?;float(&mut s,&point[0])?;float(&mut s,&point[1])?;}},"wet-cure"=>{pose(&mut s,record(field(m,3)?)?)?;s.add(24)?;for id in 0..3{float(&mut s,field(m,id)?)?;}},"tool-change"=>{pose(&mut s,record(field(m,5)?)?)?;s.add(40)?;for id in 0..5{float(&mut s,field(m,id)?)?;}},"vibrate-concrete"=>{pose(&mut s,record(field(m,5)?)?)?;s.add(40)?;for id in 0..5{float(&mut s,field(m,id)?)?;}},"shear-sheet"=>{pose(&mut s,record(field(m,4)?)?)?;s.add(32)?;for id in 0..4{float(&mut s,field(m,id)?)?;}},_=>return Err(invalid())}}
+  for t in list(r.get(8))?{child(&mut s,record(t)?,true)?;}Ok(())
+ })}

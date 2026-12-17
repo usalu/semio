@@ -22,15 +22,19 @@ test("a batch promotes every entry once, never more than the limit at a time, an
   expect(results.map(row=>"value" in row?row.value:"error:"+(row.error as Error).message)).toEqual(["A","B","C","error:d failed","E","F"]);
  }
  expect(await promoteBatchV1([],async()=>1,4)).toEqual([]);
+ for(const invalid of [NaN,0,-1,1.5]){
+  expect(await promoteBatchV1(["a","b"],async path=>path,invalid)).toEqual([{value:"a"},{value:"b"}]);
+ }
+
 });
 
 test("the shipped policy gives the batch a bound in the schema: promotion.verify.stageParallel",()=>{expect(policyData.promotion.verify.stageParallel).toBeGreaterThanOrEqual(1);expect(policyData.promotion.verify.stageParallel).toBeLessThanOrEqual(16);});
 
-test("one start passes one read generation and one start time to the promotion of the door and of every kernel, and promotes the kernels in parallel",async()=>{
+test("one inherited grant promotes the door and every kernel serially with one read generation and start time",async()=>{
  const{startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),root=makeFixtureWorkspaceV1("A");roots.push(root);
  const generationOf:unknown[]=[],starts=new Set<unknown>(),entries:string[]=[],exit=process.exitCode;let inFlight=0,peak=0;
  try{
-  await startImplementationV1(root,["repo","run","os-hub-ts:two-client-e2e"],{SEMIO_REPO_SEAL:"sealed"},{promote:async(_root,entry,_environment,_write,_stage,generation,_demand,startedAtMs)=>{
+  await startImplementationV1(root,["repo","run","os-hub-ts:two-client-e2e"],{SEMIO_REPO_SEAL:"sealed",SEMIO_HOST_CAPACITY_GRANT:"fixture-root"},{promote:async(_root,entry,_environment,_write,_stage,generation,_demand,startedAtMs)=>{
    generationOf.push(generation);starts.add(startedAtMs);entries.push(entry);inFlight++;peak=Math.max(peak,inFlight);await pause(20);inFlight--;
    const store=sealedEntryOfV1(root,entry);mkdirSync(store.directory,{recursive:true});writeFileSync(store.pointer,JSON.stringify({version:1,entry,digest:"a".repeat(64),loader:"b".repeat(64),bytes:1,files:1,promotedAtMs:Date.now(),previous:[]}));
    return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
@@ -40,7 +44,7 @@ test("one start passes one read generation and one start time to the promotion o
   expect(new Set(rounds.map(round=>round[0])).size,"a new round of the coherence loop reads a new generation").toBe(rounds.length);
   expect(rounds[0]!.length,"the first round promotes the door and every kernel").toBeGreaterThan(2);
   expect(starts.size,"every promotion shares the start of the command").toBe(1);expect(typeof [...starts][0]).toBe("number");
-  expect(peak,"the kernels overlap").toBeGreaterThan(1);expect(peak).toBeLessThanOrEqual(policyData.promotion.verify.stageParallel);
+  expect(peak,"the inherited grant funds one capture at a time").toBe(1);
  }finally{process.exitCode=exit??0;}
 });
 

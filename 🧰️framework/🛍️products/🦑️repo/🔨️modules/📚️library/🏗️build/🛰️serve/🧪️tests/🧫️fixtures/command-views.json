@@ -1,0 +1,81 @@
+[
+  {
+    "name": "starting",
+    "events": [],
+    "phase": "starting",
+    "status": 0,
+    "wait": 3,
+    "contains": []
+  },
+  {
+    "name": "building",
+    "events": [
+      {
+        "kind": "output",
+        "atMs": 1001
+      }
+    ],
+    "phase": "building",
+    "status": 0,
+    "wait": 3,
+    "contains": [
+      "27"
+    ]
+  },
+  {
+    "name": "ready",
+    "events": [
+      {
+        "kind": "ready",
+        "atMs": 1001,
+        "url": "http://127.0.0.1:8412/fixture"
+      }
+    ],
+    "phase": "ready",
+    "status": 0,
+    "wait": 0,
+    "contains": [
+      "http://127.0.0.1:8412/fixture"
+    ]
+  },
+  {
+    "name": "stopped",
+    "events": [
+      {
+        "kind": "stop-requested",
+        "atMs": 1001
+      },
+      {
+        "kind": "exited",
+        "atMs": 1002,
+        "code": 0
+      }
+    ],
+    "phase": "stopped",
+    "status": 0,
+    "wait": 1,
+    "contains": []
+  },
+  {
+    "name": "failed",
+    "events": [
+      {
+        "kind": "failure-line",
+        "atMs": 1001,
+        "line": "fixture failure text"
+      },
+      {
+        "kind": "exited",
+        "atMs": 1002,
+        "code": 23
+      }
+    ],
+    "phase": "failed",
+    "status": 1,
+    "wait": 1,
+    "contains": [
+      "fixture failure text",
+      "23"
+    ]
+  }
+]

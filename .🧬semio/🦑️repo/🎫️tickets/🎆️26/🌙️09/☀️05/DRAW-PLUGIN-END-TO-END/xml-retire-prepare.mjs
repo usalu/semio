@@ -1,0 +1,12 @@
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const ticket=dirname(fileURLToPath(import.meta.url));
+const root=process.cwd();
+const cursor=join(root,"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️document-cursor/🦀️.rs");
+const generated=join(ticket,'🗑️generated');
+await mkdir(generated,{recursive:true});
+const overlay=join(generated,'xml-retire-cursor.rs');
+await writeFile(overlay,(await readFile(cursor,'utf8'))+'\n'+(await readFile(join(ticket,'xml-retire-transfer-candidate.rs'),'utf8')));
+const harness=(await readFile(join(ticket,'xml-retire-transfer-harness.rs'),'utf8')).replace('"__OVERLAY_PATH__"',JSON.stringify(resolve(overlay)));
+await writeFile(join(generated,'xml-retire-harness.rs'),harness);

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "normal",
+    "diagnostics": 0,
+    "stdout": "challenge",
+    "status": 0,
+    "signal": null,
+    "accept": true
+  },
+  {
+    "id": "long-progress",
+    "diagnostics": 300,
+    "stdout": "challenge",
+    "status": 0,
+    "signal": null,
+    "accept": true
+  },
+  {
+    "id": "wrong-output",
+    "diagnostics": 20,
+    "stdout": "extra",
+    "status": 0,
+    "signal": null,
+    "accept": false
+  },
+  {
+    "id": "oversized-output",
+    "diagnostics": 20,
+    "stdout": "oversized",
+    "status": 0,
+    "signal": null,
+    "accept": false
+  },
+  {
+    "id": "child-failed",
+    "diagnostics": 20,
+    "stdout": "challenge",
+    "status": 1,
+    "signal": null,
+    "accept": false
+  },
+  {
+    "id": "child-interrupted",
+    "diagnostics": 20,
+    "stdout": "challenge",
+    "status": 0,
+    "signal": "SIGTERM",
+    "accept": false
+  }
+]

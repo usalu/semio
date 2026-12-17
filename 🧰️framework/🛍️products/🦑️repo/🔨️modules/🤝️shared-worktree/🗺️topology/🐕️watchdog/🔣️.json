@@ -1,0 +1,44 @@
+{
+ "version": 1,
+ "limits": {
+  "intervalSeconds": 30,
+  "probeTimeoutSeconds": 20,
+  "failureThreshold": 5,
+  "windowSeconds": 300,
+  "graceSeconds": 180,
+  "bootGraceSeconds": 600,
+  "maxReboots": 3,
+  "rebootWindowSeconds": 21600,
+  "commandSeconds": 20,
+  "evidenceKeep": 20,
+  "evidenceMaxBytes": 4194304,
+  "logMaxBytes": 1048576
+ },
+ "probes": ["exec", "home", "worktree", "state", "ssh"],
+ "paths": {
+  "macosProgram": "/Library/Application Support/semio/watchdog",
+  "macosState": "/var/db/semio-watchdog",
+  "macosEvidence": "/Library/Logs/semio-watchdog",
+  "linuxProgram": "/usr/local/libexec/semio-watchdog",
+  "linuxState": "/var/lib/semio-watchdog",
+  "linuxEvidence": "/var/log/semio-watchdog",
+  "windowsProgram": "C:\\ProgramData\\semio\\watchdog",
+  "windowsState": "C:\\ProgramData\\semio\\watchdog\\state",
+  "windowsEvidence": "C:\\ProgramData\\semio\\watchdog\\evidence"
+ },
+ "labels": {
+  "macosLabel": "tech.semio.fleet.watchdog",
+  "linuxService": "semio-fleet-watchdog",
+  "windowsTask": "semio-fleet-watchdog"
+ },
+ "texts": {
+  "enEvidence": "liveness probes failed for {seconds} s: evidence captured in {directory}",
+  "enDetach": "liveness probes still fail: capturing detach-stage evidence",
+  "enReboot": "liveness probes still fail after the grace period: rebooting",
+  "enRateLimited": "liveness probes still fail but {count} reboots happened within {hours} h: staying up, evidence kept in {directory}",
+  "deEvidence": "Die Lebendigkeitsprüfungen scheitern seit {seconds} s: Beweise in {directory} gesichert",
+  "deDetach": "Die Lebendigkeitsprüfungen scheitern weiter: Beweise der Trennstufe werden gesichert",
+  "deReboot": "Die Lebendigkeitsprüfungen scheitern nach der Karenzzeit weiter: Neustart",
+  "deRateLimited": "Die Lebendigkeitsprüfungen scheitern weiter, aber {count} Neustarts liefen innerhalb von {hours} h: die Maschine bleibt oben, Beweise liegen in {directory}"
+ }
+}

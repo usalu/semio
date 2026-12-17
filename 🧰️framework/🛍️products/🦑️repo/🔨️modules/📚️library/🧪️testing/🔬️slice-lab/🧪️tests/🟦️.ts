@@ -6,9 +6,8 @@ import {join} from "node:path";
 import {createRequire} from "node:module";
 import {existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir,userInfo} from "node:os";
-import {SLICE_LAB_POLICY_V1 as P,sliceLabFootprintV1,readSliceLabOptionsV1,sliceLabEnvironmentV1,sliceLabNxLinkV1,sliceLabWatcherPidsV1,sliceLabImagesV1,sliceLabActivityV1,sliceLabDiskPreflightV1,sliceLabLimitMegabytesV1,sliceLabLiveFilesV1,sliceLabDuplicatesV1,sliceLabFleetSummaryV1,treeChurnV1,sliceLabPhaseV1,sliceLabPlansV1,sliceLabProcessRowsV1,sliceLabReportV1,sliceLabRuntimeDirectoryV1,sliceLabStagesV1,sliceLabTextV1,sliceLabVerdictV1,type SliceLabSampleV1} from "../🟦️.ts";
+import {SLICE_LAB_POLICY_V1 as P,sliceLabFootprintV1,readSliceLabOptionsV1,sliceLabEnvironmentV1,sliceLabNxLinkV1,sliceLabWatcherPidsV1,sliceLabActivityV1,sliceLabDiskPreflightV1,sliceLabLimitMegabytesV1,sliceLabLiveFilesV1,sliceLabDuplicatesV1,sliceLabFleetSummaryV1,treeChurnV1,sliceLabPhaseV1,sliceLabPlansV1,sliceLabProcessRowsV1,sliceLabReportV1,sliceLabRuntimeDirectoryV1,sliceLabStagesV1,sliceLabTextV1,sliceLabVerdictV1,type SliceLabSampleV1} from "../🟦️.ts";
 import {parseFootprintsV1} from "../../../🏗️build/🌐️remote-execution/🛰️sidecar/🕸️graph/🔬️stall/🌳️tree/🟦️.ts";
-import budget from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {hostProfileV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🪞️profile/🟦️.ts";
 
@@ -16,9 +15,8 @@ import {hostProfileV1} from "../../../../../../../🔨️modules/🏃️process/
 const options=readSliceLabOptionsV1({machines:2,memoryMegabytes:8192,cores:4,slice:["a","b"],timeoutSeconds:60});
 const sample=(patch:Partial<SliceLabSampleV1>={}):SliceLabSampleV1=>({atSeconds:2,machine:"m1",stage:"workspace",state:"running",phase:"taking",done:3,total:40,owners:{},processes:4,busy:2,footprintMegabytes:900,cpu:100,loopLagMs:null,activity:"-",...patch});
 describe("slice lab",()=>{
- test("a lab starts only on a volume that can carry the fixed rust image and its own footprint",()=>{
+ test("a lab starts only when its work volume has the declared free space",()=>{
   const gib=1073741824;
-  expect(P.minimumFreeBytes).toBeGreaterThanOrEqual(budget.elastic.rust.minimumBytes+8*gib);
   expect(sliceLabDiskPreflightV1(P.minimumFreeBytes)).toMatchObject({ok:true,needBytes:P.minimumFreeBytes});
   expect(sliceLabDiskPreflightV1(P.minimumFreeBytes-1).ok).toBe(false);
   expect(sliceLabDiskPreflightV1(31.4*gib).ok).toBe(false);
@@ -90,17 +88,13 @@ print(json.dumps([[len(os.fsencode(path)), probe(path)] for path in sys.argv[1:]
   const rows=sliceLabProcessRowsV1(text,"ab12");
   expect(rows.map(row=>[row.pid,row.machine,row.rssMegabytes])).toEqual([[10,"m1",2],[11,"m2",4]]);expect(rows.map(row=>row.nice)).toEqual([0,5]);
  });
- test("the image table keeps the images below a directory with their device",()=>{
-  const text=["framework: 1","================================================","image-path      : /work/m1/s/b/g/fixed.dmg","/dev/disk9           \tGUID_partition_scheme","/dev/disk9s1\tApple_APFS","================================================","image-path      : /elsewhere/x.dmg","/dev/disk8\tGUID_partition_scheme"].join("\n");
-  expect(sliceLabImagesV1(text,"/work")).toEqual([{path:"/work/m1/s/b/g/fixed.dmg",device:"/dev/disk9"}]);
- });
  test("the phase of the read is parsed from its progress line",()=>{
   expect(sliceLabPhaseV1("Reading the project graph slice (12 s): taken 3 of 40.")).toEqual({phase:"taken",done:3,total:40});
   expect(sliceLabPhaseV1("Reading the project graph slice (4800 s): taken (pass 2) 155 of 596.")).toEqual({phase:"taken",done:155,total:596});
   expect(sliceLabPhaseV1("something else")).toBeUndefined();
  });
  test("the verdict names the wall with stage, phase, text and the last twenty lines",()=>{
-  const tail=Array.from({length:30},(_,at)=>`line ${at}`),verdict=sliceLabVerdictV1({options:{...options,machines:1},machines:["m1"],samples:[sample(),sample({atSeconds:4,phase:"inferring",done:5,total:40,footprintMegabytes:4000})],results:{m1:{ready:false,failure:{stage:"workspace",code:"stage-failed",exit:1,tail},timings:[{stage:"workspace",seconds:9,outcome:"stage-failed"}]}},duplicateOwners:0,leftoverProcesses:0,leftoverImages:0,elapsedSeconds:9,load:3,timedOut:false});
+  const tail=Array.from({length:30},(_,at)=>`line ${at}`),verdict=sliceLabVerdictV1({options:{...options,machines:1},machines:["m1"],samples:[sample(),sample({atSeconds:4,phase:"inferring",done:5,total:40,footprintMegabytes:4000})],results:{m1:{ready:false,failure:{stage:"workspace",code:"stage-failed",exit:1,tail},timings:[{stage:"workspace",seconds:9,outcome:"stage-failed"}]}},duplicateOwners:0,leftoverProcesses:0,elapsedSeconds:9,load:3,timedOut:false});
   expect(verdict.outcome).toBe("wall");
   expect(verdict.pass).toBe(false);
   expect(verdict.walls[0]).toMatchObject({stage:"workspace",phase:"inferring",code:"stage-failed",text:"line 29"});
@@ -111,7 +105,7 @@ print(json.dumps([[len(os.fsencode(path)), probe(path)] for path in sys.argv[1:]
   expect(sliceLabReportV1("de",options,verdict,[sample()])).toContain("an einer Wand gestoppt: Stufe workspace, Phase inferring");
  });
  test("ready on every machine with no leftovers passes, a leftover process fails",()=>{
-  const ok={options:{...options,machines:1},machines:["m1"],samples:[sample()],results:{m1:{ready:true,failure:null,timings:[]}},duplicateOwners:0,leftoverProcesses:0,leftoverImages:0,elapsedSeconds:9,load:3,timedOut:false};
+  const ok={options:{...options,machines:1},machines:["m1"],samples:[sample()],results:{m1:{ready:true,failure:null,timings:[]}},duplicateOwners:0,leftoverProcesses:0,elapsedSeconds:9,load:3,timedOut:false};
   expect(sliceLabVerdictV1(ok)).toMatchObject({outcome:"ready",pass:true});
   expect(sliceLabVerdictV1({...ok,leftoverProcesses:1})).toMatchObject({outcome:"ready",pass:false});
   expect(sliceLabVerdictV1({...ok,results:{}})).toMatchObject({outcome:"timeout",pass:false});
@@ -131,7 +125,7 @@ print(json.dumps([[len(os.fsencode(path)), probe(path)] for path in sys.argv[1:]
   expect(sliceLabFootprintV1([{pid:7,rssMegabytes:300}],new Map())).toEqual({footprintMegabytes:300,rssMegabytes:300,measured:0});
  });
  test("the verdict judges the footprint, names the resident peak beside it, and a footprint over the limit still fails",()=>{
-  const run=(footprintMegabytes:number)=>sliceLabVerdictV1({options:{...options,machines:1,memoryMegabytes:8192},machines:["m1"],samples:[sample({footprintMegabytes,rssMegabytes:3531})],results:{m1:{ready:true,failure:null,timings:[]}},duplicateOwners:0,leftoverProcesses:0,leftoverImages:0,elapsedSeconds:9,load:3,timedOut:false,liveFiles:[],lowered:0});
+  const run=(footprintMegabytes:number)=>sliceLabVerdictV1({options:{...options,machines:1,memoryMegabytes:8192},machines:["m1"],samples:[sample({footprintMegabytes,rssMegabytes:3531})],results:{m1:{ready:true,failure:null,timings:[]}},duplicateOwners:0,leftoverProcesses:0,elapsedSeconds:9,load:3,timedOut:false,liveFiles:[],lowered:0});
   const within=run(2800),over=run(3531);
   expect(sliceLabLimitMegabytesV1(8192)).toBe(3276);
   expect(within.withinLimit).toBe(true);expect(within.peakFootprintMegabytes.m1).toBe(2800);expect(within.peakResidentMegabytes.m1).toBe(3531);
@@ -150,7 +144,7 @@ print(json.dumps([[len(os.fsencode(path)), probe(path)] for path in sys.argv[1:]
   expect(sliceLabActivityV1("")).toBe("-");
  });
  test("the verdict fails on a parent loop lag of 200 ms and names the seconds per activity and the busy share",()=>{
-  const ok={options:{...options,machines:1},machines:["m1"],samples:[sample({activity:"tools",loopLagMs:20,processes:4,busy:1}),sample({activity:"build:selected-declaration",loopLagMs:150,processes:4,busy:3})],results:{m1:{ready:true,failure:null,timings:[]}},duplicateOwners:0,leftoverProcesses:0,leftoverImages:0,elapsedSeconds:9,load:3,timedOut:false};
+  const ok={options:{...options,machines:1},machines:["m1"],samples:[sample({activity:"tools",loopLagMs:20,processes:4,busy:1}),sample({activity:"build:selected-declaration",loopLagMs:150,processes:4,busy:3})],results:{m1:{ready:true,failure:null,timings:[]}},duplicateOwners:0,leftoverProcesses:0,elapsedSeconds:9,load:3,timedOut:false};
   expect(sliceLabVerdictV1({...ok,published:["a".repeat(64)+".json"]})).toMatchObject({pass:true,lagWithin:true,loopLagMaxMs:150,busyShare:50,activitySeconds:{tools:2,"build:selected-declaration":2},published:["a".repeat(64)+".json"]});
   const slow=sliceLabVerdictV1({...ok,samples:[sample({loopLagMs:200})]});
   expect(slow).toMatchObject({lagWithin:false,pass:false});
@@ -165,10 +159,9 @@ print(json.dumps([[len(os.fsencode(path)), probe(path)] for path in sys.argv[1:]
  });
  test("the verdict reports the owners a machine had at most and the seconds from its own start to ready",()=>{
   const ledger=(present:number,fetched:number,here:number)=>({total:10,present,fetched,here});
-  const verdict=sliceLabVerdictV1({options,machines:["m1","m2"],samples:[sample({machine:"m1",atSeconds:30,owners:ledger(0,0,10)}),sample({machine:"m2",atSeconds:50,owners:ledger(0,4,0)}),sample({machine:"m2",atSeconds:60,owners:ledger(2,8,0)})],results:{m1:{ready:true,failure:null,timings:[]},m2:{ready:true,failure:null,timings:[]}},duplicateOwners:0,leftoverProcesses:0,leftoverImages:0,elapsedSeconds:70,load:3,timedOut:false,starts:{m1:0,m2:40},detached:4});
+  const verdict=sliceLabVerdictV1({options,machines:["m1","m2"],samples:[sample({machine:"m1",atSeconds:30,owners:ledger(0,0,10)}),sample({machine:"m2",atSeconds:50,owners:ledger(0,4,0)}),sample({machine:"m2",atSeconds:60,owners:ledger(2,8,0)})],results:{m1:{ready:true,failure:null,timings:[]},m2:{ready:true,failure:null,timings:[]}},duplicateOwners:0,leftoverProcesses:0,elapsedSeconds:70,load:3,timedOut:false,starts:{m1:0,m2:40},detached:4});
   expect(verdict.ownersSeen).toEqual({m1:{total:10,present:0,fetched:0,here:10},m2:{total:10,present:2,fetched:8,here:0}});
   expect(verdict.readySeconds).toEqual({m1:30,m2:20});
-  expect(verdict.detached).toBe(4);
   expect(sliceLabReportV1("en",options,verdict,[])).toContain("2 / 8 / 0 of 10");
   expect(sliceLabReportV1("de",options,verdict,[])).toContain("2 / 8 / 0 of 10");
  });

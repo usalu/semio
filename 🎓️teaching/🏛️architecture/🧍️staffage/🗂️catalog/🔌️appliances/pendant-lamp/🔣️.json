@@ -1640,28 +1640,39 @@
         }
       },
       "500": {
-        "status": "unavailable",
-        "cause": "below-printable-feature",
+        "status": "authored",
         "denominator": 500,
-        "reason": {
-          "en": "At 1:500 the 0.8 m lamp is 1.6 mm tall and its cord 0.013 mm wide, the bulb is a 0.12 mm dot, below every print profile.",
-          "de": "Bei 1:500 ist die 0,8 m lange Lampe 1,6 mm hoch, ihr Kabel 0,013 mm breit und die Glühlampe ein 0,12-mm-Punkt, unter jedem Druckprofil."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.18, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "rose", "bone": "rose", "role": "body", "z": 3, "filled": true, "tone": 0.7, "region": "rose", "material": "rose-polymer", "kind": "poly", "points": [[0, 0.05], [0.024, 0.05], [0.03, 0.044], [0.03, -0.044], [0.024, -0.05], [0, -0.05]], "closed": true},
+            {"id": "cord", "bone": "cord", "role": "body", "z": 3, "filled": true, "tone": 0.15, "region": "cord", "material": "textile-cord", "kind": "rect", "x": 0, "y": -0.008, "w": 0.6, "h": 0.016},
+            {"id": "bulb", "bone": "bulb", "role": "body", "z": 3.3, "filled": true, "tone": 0.85, "region": "bulb-glass", "material": "bulb-glass", "kind": "poly", "points": [[0.028, 0.018], [0.058, 0.03], [0.086, 0.029], [0.101, 0.019], [0.108, 0.007], [0.108, -0.007], [0.101, -0.019], [0.086, -0.029], [0.058, -0.03], [0.028, -0.018]], "closed": true},
+            {"id": "shade", "bone": "shade", "role": "body", "z": 3.4, "filled": true, "tone": 0.4, "regions": ["shade", "lampholder"], "material": "enamel-white", "kind": "poly", "points": [[-0.03, 0.0155], [0, 0.0155], [0.004, 0.043], [0.022, 0.076], [0.056, 0.103], [0.1, 0.122], [0.1385, 0.133], [0.1385, -0.133], [0.1, -0.122], [0.056, -0.103], [0.022, -0.076], [0.004, -0.043], [0, -0.0155], [-0.03, -0.0155]], "closed": true}
+          ],
+          "front": [
+            {"id": "rose", "bone": "rose", "role": "body", "z": 3, "filled": true, "tone": 0.7, "region": "rose", "material": "rose-polymer", "kind": "poly", "points": [[0, 0.05], [0.024, 0.05], [0.03, 0.044], [0.03, -0.044], [0.024, -0.05], [0, -0.05]], "closed": true, "solid": {"kind": "revolved", "axis": "u", "axisX": 0, "mirror": true, "axisBone": "rose"}},
+            {"id": "cord", "bone": "cord", "role": "body", "z": 3, "filled": true, "tone": 0.15, "region": "cord", "material": "textile-cord", "kind": "rect", "x": 0, "y": -0.008, "w": 0.6, "h": 0.016, "solid": {"kind": "revolved", "axis": "u", "axisX": 0, "mirror": true, "axisBone": "cord"}},
+            {"id": "bulb", "bone": "bulb", "role": "body", "z": 3.3, "filled": true, "tone": 0.85, "region": "bulb-glass", "material": "bulb-glass", "kind": "poly", "points": [[0.028, 0.018], [0.058, 0.03], [0.086, 0.029], [0.101, 0.019], [0.108, 0.007], [0.108, -0.007], [0.101, -0.019], [0.086, -0.029], [0.058, -0.03], [0.028, -0.018]], "closed": true, "solid": {"kind": "revolved", "axis": "u", "axisX": 0, "mirror": true, "axisBone": "bulb"}},
+            {"id": "shade", "bone": "shade", "role": "body", "z": 3.4, "filled": true, "tone": 0.4, "regions": ["shade", "lampholder"], "material": "enamel-white", "kind": "poly", "points": [[-0.03, 0.0155], [0, 0.0155], [0.004, 0.043], [0.022, 0.076], [0.056, 0.103], [0.1, 0.122], [0.1385, 0.133], [0.1385, -0.133], [0.1, -0.122], [0.056, -0.103], [0.022, -0.076], [0.004, -0.043], [0, -0.0155], [-0.03, -0.0155]], "closed": true, "solid": {"kind": "revolved", "axis": "u", "axisX": 0, "mirror": true, "axisBone": "shade"}}
+          ],
+          "plan": [
+            {"id": "plan-shade", "bone": "shade", "role": "body", "z": 3.4, "filled": true, "tone": 0.4, "regions": ["shade", "lampholder"], "material": "enamel-white", "kind": "poly", "points": [[-0.03, 0.0155], [0, 0.0155], [0.004, 0.043], [0.022, 0.076], [0.056, 0.103], [0.1, 0.122], [0.1385, 0.133], [0.1385, -0.133], [0.1, -0.122], [0.056, -0.103], [0.022, -0.076], [0.004, -0.043], [0, -0.0155], [-0.03, -0.0155]], "closed": true, "solid": {"kind": "revolved", "axis": "u", "axisX": 0, "mirror": true, "axisBone": "shade"}},
+            {"id": "plan-rose", "bone": "rose", "role": "body", "z": 3.6, "filled": true, "tone": 0.7, "region": "rose", "material": "rose-polymer", "kind": "poly", "points": [[0, 0.05], [0.024, 0.05], [0.03, 0.044], [0.03, -0.044], [0.024, -0.05], [0, -0.05]], "closed": true, "solid": {"kind": "revolved", "axis": "u", "axisX": 0, "mirror": true, "axisBone": "rose"}}
+          ]
         },
-        "limitingFeature": {
-          "en": "Cord diameter of 6.6 mm",
-          "de": "Kabeldurchmesser von 6,6 mm"
-        },
-        "limitingSizeM": 0.0066,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
-          },
-          {
-            "kind": "scale",
-            "denominator": 100
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "A hanging sign 1.6 mm by 0.53 mm on paper: a short bar under the ceiling, a hair of cord and a bell whose rim is the widest line of the figure. Front view: the same turned figure. Top view: the 0.266 m shade disc under the 0.1 m rose.", "de": "Ein hängendes Zeichen von 1,6 mm mal 0,53 mm auf Papier: ein kurzer Balken unter der Decke, ein Haar von Kabel und eine Glocke, deren Rand die breiteste Linie der Figur ist. Vorderansicht: dieselbe gedrehte Figur. Draufsicht: die Schirmscheibe von 0,266 m unter der Rosette von 0,1 m."},
+          "retained": {"en": "Height 0.8 m, shade width 0.266 m, the 0.6 m cord drop, the dome of the bell in five stations and the bulb crown below the rim.", "de": "Höhe 0,8 m, Schirmbreite 0,266 m, die Abhängung von 0,6 m, die Kuppel der Glocke in fünf Stationen und die Lampenkuppe unter dem Rand."},
+          "merged": {"en": "Collar, lampholder and shade are one bell with a 31 mm neck (the shape lists shade and lampholder as merged regions); cap and glass are one pear behind the bell; the chamfered rose is one bar.", "de": "Hülse, Fassung und Schirm sind eine Glocke mit 31 mm Hals (die Form führt Schirm und Fassung als zusammengeführte Regionen); Sockel und Glas sind eine Birne hinter der Glocke; die gefaste Rosette ist ein Balken."},
+          "omitted": {"en": "Rolled rim, cord grip, thread, filament, highlight, pull-switch and the wall thickness of the shade. The top view omits cord and bulb, which hang under the rose and inside the shade.", "de": "Wulstrand, Zugentlastung, Gewinde, Wendel, Glanzlicht, Zugschalter und die Wandstärke des Schirms. Die Draufsicht lässt Kabel und Lampe weg, die unter der Rosette und im Schirm hängen."},
+          "thinElements": {"en": "The cord is widened from 6.6 to 16 mm (0.03 mm on paper) so that fill and the 0.18 mm pen reach the 0.2 mm feature width; the bulb crown is drawn 10.5 mm instead of 7.5 mm below the rim (0.02 mm) for the same reason; the rose keeps its true 30 mm (0.06 mm).", "de": "Das Kabel ist von 6,6 auf 16 mm verbreitert (0,03 mm auf Papier), damit Füllung und 0,18-mm-Stift die Merkmalsbreite von 0,2 mm erreichen; die Lampenkuppe ist aus demselben Grund 10,5 mm statt 7,5 mm unter dem Rand gezeichnet (0,02 mm); die Rosette behält ihre wahren 30 mm (0,06 mm)."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Rose 0.7, cord 0.15, shade 0.4, bulb 0.85; one body pen of 0.18 mm, no detail pen.", "de": "Rosette 0,7, Kabel 0,15, Schirm 0,4, Lampe 0,85; ein Körperstift von 0,18 mm, kein Detailstift."},
+          "overlays": {"en": "The bell lists shade and lampholder as merged regions; rose, cord and bulb carry their own regions.", "de": "Die Glocke führt Schirm und Fassung als zusammengeführte Regionen; Rosette, Kabel und Lampe tragen ihre eigenen Regionen."}
+        }
       }
     },
     "symbols": [],

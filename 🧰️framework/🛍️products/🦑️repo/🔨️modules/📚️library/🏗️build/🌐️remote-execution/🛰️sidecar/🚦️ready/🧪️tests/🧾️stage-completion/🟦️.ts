@@ -113,7 +113,7 @@ posix("the normal readiness loop consumes a fresh physical completion and become
  const f=await fixture(0),abort=new AbortController(),last=await f.ports();
  try{
   writeFileSync(f.stop,"");
-  await runReadyV1({...last,disk:()=>null,heal:async()=>({grown:0,unfit:null,small:null}),diskUnknown:()=>[],memory:()=>({ok:true,availableMegabytes:4096}),
+  await runReadyV1({...last,disk:()=>null,heal:async()=>({grown:0,unfit:null}),diskUnknown:()=>[],memory:()=>({ok:true,availableMegabytes:4096}),
    status:{update(patch){if(patch.ready===true)abort.abort();}},
    sleep:async()=>{if(!abort.signal.aborted)throw Error("fixture never waits");}},abort.signal);
   const state=last.state.read();

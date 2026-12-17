@@ -13,7 +13,7 @@ const factsOf=(path:string)=>({other:"kept",binary:{name:"repo",sha256:sha(path)
 /** 🔏️ The release receipt records the digest of the signed bytes, so every later digest check (pair, dispatcher, next install) sees the signature; the real `codesign` is the third-party oracle. */
 describe("signed release binary",()=>{
  test("off macOS, switched off, or refused by the tool the compiler's binary and receipt are returned unchanged",async()=>{
-  const directory=mkdtempSync(join(tmpdir(),"release-sign-"));
+  const directory=mkdtempSync(join(process.env.SEMIO_RELEASE_PROOF_DIRECTORY??tmpdir(),"release-sign-"));
   try{
    const source=join(directory,"in");copyFileSync(process.execPath,source);const facts=factsOf(source),lines:string[]=[];
    expect(await signedReleaseBinaryV1(source,facts,directory,{platform:"linux"})).toEqual({source,facts});
@@ -23,7 +23,7 @@ describe("signed release binary",()=>{
   }finally{rmSync(directory,{recursive:true,force:true});}
  });
  test.skipIf(!darwin)("a signed copy has the fixed requirement and the receipt names its digest and size; the compiler's file is untouched",async()=>{
-  const directory=mkdtempSync(join(tmpdir(),"release-sign-"));
+  const directory=mkdtempSync(join(process.env.SEMIO_RELEASE_PROOF_DIRECTORY??tmpdir(),"release-sign-"));
   try{
    const source=join(directory,"in");copyFileSync("/usr/bin/true",source);const before=sha(source),facts=factsOf(source);
    const signed=await signedReleaseBinaryV1(source,facts,directory);
@@ -34,6 +34,14 @@ describe("signed release binary",()=>{
    execFileSync("codesign",["--verify","--strict","-R=identifier \"semio.repo\"",signed.source],{stdio:"ignore"});
    const again=await signedReleaseBinaryV1(signed.source,signed.facts,directory);
    expect(again.facts.binary.sha256).toBe(signed.facts.binary.sha256);
+   const dispatcherSource=join(directory,"thin");copyFileSync("/usr/bin/false",dispatcherSource);
+   const dispatcherInput=factsOf(dispatcherSource);
+   const dispatcher=await signedReleaseBinaryV1(dispatcherSource,{binary:{...dispatcherInput.binary,name:"repo-dispatch"}},directory);
+   expect(sha(dispatcherSource)).toBe(dispatcherInput.binary.sha256);
+   expect(dispatcher.facts.binary.sha256).toBe(sha(dispatcher.source));
+   expect(dispatcher.facts.binary.sha256).not.toBe(signed.facts.binary.sha256);
+   expect(dispatcher.facts.binary.bytes).toBe(statSync(dispatcher.source).size);
+   execFileSync("codesign",["--verify","--strict","-R=identifier \"semio.repo\"",dispatcher.source],{stdio:"ignore"});
   }finally{rmSync(directory,{recursive:true,force:true});}
  });
 });

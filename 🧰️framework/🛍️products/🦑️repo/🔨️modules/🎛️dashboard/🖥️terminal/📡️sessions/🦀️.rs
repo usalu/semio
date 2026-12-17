@@ -250,7 +250,7 @@ impl Dashboard {
     pub fn cancel_pending_start(&mut self, tui: &mut Tui, session_id: &str) -> bool {
         let Some(position) = self.link.pending.iter().position(|message| matches!(message, ClientMsg::SpawnGroup { members, requires, .. } if members.iter().chain(requires).any(|member| member.session_id == session_id))) else { return false };
         self.link.pending.remove(position);
-        if let Some(mut session) = self.sessions.get(session_id).cloned() { session.status = SessionStatus::Exited; session.code = Some(130); self.update_session(tui, session); }
+        self.finish_unconfirmed_start(tui, session_id, SessionStatus::Exited, None);
         true
     }
 
@@ -309,16 +309,18 @@ impl Dashboard {
     /// 🌐️ Queues a verified address once without starting a process inside event dispatch.
     pub fn request_open_ready(&mut self, session_id: &str) {
         if self.opening_url.is_some() || self.effects.iter().any(|effect| matches!(effect, super::windows::Effect::OpenReady(_))) { self.notice = Some(self.opening_notice()); return; }
-        let address = self.sessions.get(session_id).and_then(|session| dashboard_cli::browser::ready_url(session.status, session.ready_url.as_deref())).map(str::to_string);
+        let address = self.sessions.get(session_id).and_then(|session| dashboard_cli::browser::ready_url(session.status, session.ready_url.as_deref()).map(|url| super::windows::ReadyRequest { session_id: session_id.to_owned(), pid: session.pid, started_ms: session.started_ms, url: url.to_owned() }));
         match address {
-            Some(url) => { self.effects.push(super::windows::Effect::OpenReady(url)); self.notice = Some(self.opening_notice()); }
+            Some(request) => { self.effects.push(super::windows::Effect::OpenReady(request)); self.notice = Some(self.opening_notice()); }
             None => self.notice = Some(self.text().open_unavailable.as_str().into()),
         }
     }
 
     /// ▶️ Starts the opener outside the UI loop and reports its completion through the wake queue.
-    pub fn begin_open_ready(&mut self, url: &str) {
-        match dashboard_cli::browser::Job::start(url, self.waker.clone()) {
+    pub fn begin_open_ready(&mut self, request: &super::windows::ReadyRequest, start: impl FnOnce(&str, Option<semio_ui_tui_terminal::backend::Waker>) -> std::io::Result<dashboard_cli::browser::Job>) {
+        let current = self.sessions.get(&request.session_id).is_some_and(|session| session.pid == request.pid && session.started_ms == request.started_ms && dashboard_cli::browser::ready_url(session.status, session.ready_url.as_deref()) == Some(request.url.as_str()));
+        if !current { self.notice = Some(self.text().open_unavailable.as_str().into()); return; }
+        match start(&request.url, self.waker.clone()) {
             Ok(job) => { self.opening_url = Some(job); self.notice = Some(self.opening_notice()); }
             Err(error) => self.notice = Some(self.text().open_failed.fill(&[("problem", &error.to_string())]).into_string()),
         }
@@ -703,8 +705,10 @@ impl Dashboard {
     /// 🎛️ Restarts, stops or kills the task selected in the overview or open in an output window.
     pub fn control_session(&mut self, tui: &mut Tui, index: usize, action: &str) {
         let Some(session_id) = self.selected_session_id(index).map(str::to_owned) else { return };
-        if action != "restart-task" && self.cancel_pending_start(tui, &session_id) { return; }
         if action != "restart-task" {
+            if self.cancel_pending_start(tui, &session_id) || self.sessions.get(&session_id).is_some_and(|session| {
+                session.status == SessionStatus::Exited && session.pid.is_none() && session.started_ms == 0 && session.code == Some(130)
+            }) { return; }
             if let Some(start) = self.link.sent_starts.get_mut(&session_id) {
                 if action == "stop-task" && matches!(start.message, ClientMsg::SpawnGroup { receipt: Some(_), .. }) {
                     if start.state == LaunchState::Awaiting { start.state = LaunchState::StopPending; }

@@ -1,0 +1,5 @@
+# Pointer Cancel Ownership
+
+Pointer cancellation now ignores IDs not tracked by the gesture recognizer, removes the matching tracked pointer and clears pan state, and cancels editing only when that ID owns the active drag or discrete pick. Bucket, Wand and Eyedropper retain a distinct discrete pointer owner while their run is pending; it is cleared on matching pointer-up, completion, cancellation or owner reset. The change retains the existing cancellation signal and native operation semantics: it does not introduce cancellation of an already admitted selection or paint operation.
+
+The maintained React regressions use the existing language-neutral pointer fixture. Before the fix, run 20261213T164554827Z-99443-bsful5 failed the unrelated-touch-stroke and unrelated-Bucket-signal cases; the owner-Bucket abort passed, as did 93 other tests. After the fix, run 20261213T164646426Z-2931-duqqz9 passed 96/96 under a 512 MB reservation, including owned Bucket pre-admission abort and touch pinch cancellation. Simulated PointerEvents do not constitute a physical-device or headed proof.

@@ -1,0 +1,21 @@
+[
+  {
+    "source": "#[value(rename_all = \"camelCase\", default)]\n/// Sparse patch.\npub struct Patch { pub base_interface_reference: Option<String>, pub clear_base_interface_reference: Option<bool>, }",
+    "expected": [
+      "baseInterfaceReference",
+      "clearBaseInterfaceReference"
+    ]
+  },
+  {
+    "source": "#[value(rename_all = \"camelCase\")]\n\npub struct Patch { pub load_cases: String, }",
+    "expected": [
+      "loadCases"
+    ]
+  },
+  {
+    "source": "#[value(rename_all = \"camelCase\")]\npub struct First { pub test_field: String, }\npub struct Patch { pub load_cases: String, }",
+    "expected": [
+      "load_cases"
+    ]
+  }
+]

@@ -1,0 +1,5 @@
+{
+  "argument": "--help",
+  "launcher": ["dispatch.installed.select", "dispatch.arguments", "dispatch.native", "dispatch.mcp.select", "dispatch.handoff"],
+  "frontend": ["boot.arguments", "selection.fast"]
+}

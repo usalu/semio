@@ -1,0 +1,35 @@
+# Repo control plane progress
+
+Updated December 17, 2026 at 01:39 CET.
+
+## Delivery and release
+
+- The live Rust library and both binary entrypoints, `repo` and `repo-dispatch`, passed the latest macOS arm64 metadata check using the retained dependency archives and a 768 MB admission. That run checked the recent Cargo hook change. Linking, signing, installation, and installed runtime qualification remain open. See [live archive check](cli-live-archive-refresh.md).
+- The held release attempt ran for 69 minutes and exited before linking and signing after finding outdated command-journal and task-cache callers. Those callers now pass focused verification and the live metadata check. The next candidate needs a check against its own immutable source, then a full release build and installation. See [macOS release preflight](macos-successor-preflight.md).
+- The native Cargo prehook now preserves explicit `--locked` and `--frozen` custody. Twelve shared cases passed using the Rust implementation and an independent Ajv check. The release-side managed Cargo route still needs its own exact retained-source handoff and validation. See [Cargo lock custody](native-cargo-explicit-lock.md) and [retained-cut design](exact-cut-cargo-check-design.md).
+- Dashboard work includes task-incarnation checks for stop, kill, and restart so a delayed action cannot hit a replacement task. The two-client service test and shared contract checks passed. The installed TUI and the cross-platform task-start and fleet-monitoring flows still need verification. See [dashboard task actions](dashboard-guarded-task-action.md).
+- The latest directory-pressure and snapshot/bootstrap route checks passed 11 tests and 131 assertions. The live cache-budget policy and old field readers are still being reconciled with directory storage.
+
+## Problems found and handled
+
+- A published directory-storage receipt with its backing missing now fails with a specific diagnosis before creation. Four shared layout cases passed with an independent SQLite check, including preservation of existing mounted payload. The current host lease namespace has a live image and mount, so it requires a coordinated handover with lease and waiter custody.
+- The cold-storage integration reached real allocation under the issued runtime provider and correctly refused the case-insensitive host filesystem. The registered checkout scratch path exceeds the test sandbox's limit, causing fallback to the host temp directory. The test command also scrubs the artifact-directory override. An audit of the short, owned scratch placement is active. See [storage and scratch audit](lease-partition-bootstrap-audit.md).
+- The live managed tool currently refuses the removed `attaches` policy field and falls back to the last sealed generation. The directory-budget changes have independently passed 22 live TypeScript and Rust vectors and are being published separately. The live host-capacity refusal is in the build root policy, whose schema and consumers need their own verified update. The fleet readiness check returned zero eligible peers, so work has continued on the local Repo capacity path.
+- The memory guard previously cancelled two managed jobs during critical pressure. The latest capacity sample shows normal pressure, roughly 5 GB of admissible spare memory, and about 39 GiB of disk free. The earlier approximately 6.6 GB monolithic check exceeded local admission even at one Cargo job. The 768 MB check, focused regressions, and parallel source work keep the machine useful while the retained-source check is being made admissible.
+
+## Next milestone and timing
+
+The next observable milestone is a macOS arm64 candidate that links, signs, installs, and demonstrates startup plus the public CLI and headless dashboard-service checks on that exact source digest. The working estimate is 90–120 minutes from an admitted verified source cut and accepted release start, based on the previous producer duration plus link, signing, and qualification. The cut has yet to start. Launch timing depends on the retained-source check and a coherent live policy. Native Windows and Linux, devcontainer bootstrap, eligible fleet execution, and the complete installed interaction path still need separate proofs, so an overall finish date would be speculative.
+
+## Resource use
+
+The four available collaboration slots are assigned to main coordination, two implementation tracks, and one read-only audit. The current split covers the managed retained-source Cargo path, the directory-budget and host-policy path, and the scratch-placement audit. Local execution uses Repo scheduling and capacity controls while eligible fleet workers are unavailable. Four interactive service grants and no queued jobs were visible in the capacity sample. Continuous CPU saturation is unverified. Memory and disk reserves protect the build and the interactive session.
+
+## Changes that would speed up future development
+
+1. **Give build checks and release production the same immutable input.** Issue source, graph, toolchain, lockfile, and policy identity once. Run a low-cost whole-binary metadata check and focused tests on that identity before investing in linking. Attach a machine-readable verdict to the producer so another agent can resume the same cut without collecting it again.
+2. **Publish policy, schema, and consumers together.** Validate the actual checked-in policy and its complete consumer graph before promoting a sealed generation. Run the same language-neutral fixtures against Rust and the independent validators. Return the exact offending field and affected owner. This would shorten diagnosis of the capacity policy drift and prevent distant callers from breaking late in a build.
+3. **Make the test harness own its platform requirements.** Reserve short scratch paths with explicit case behavior, validate suitability at admission, and include the actual placement in results. Use the same registered production route to exercise cold birth, published reopen, and interrupted handover on each platform.
+4. **Schedule from measured resource use.** Split check, compile, link, sign, and qualification into independently admitted phases with observed memory and I/O profiles. Keep artifact and source identities through retries. Let local and fleet workers consume the same work description, with an explicit reason when a peer cannot run it.
+5. **Keep the CLI, MCP, dashboard, and fleet on the same typed operations.** Share command validation, cancellation, progress events, error codes, and projections. Add small independent contract checks that can be run before full builds, and headless user journeys that establish parity across frontends.
+6. **Measure developer latency as well as startup.** Record cold and warm launcher time, first useful UI frame, task submission latency, time to first diagnostic, seal age, queue duration, and cache reuse. Use representative baselines and compare changes across platforms. The previous roughly 20 ms local `repo --version` baseline belongs to the installed generation and needs to be repeated on the successor.

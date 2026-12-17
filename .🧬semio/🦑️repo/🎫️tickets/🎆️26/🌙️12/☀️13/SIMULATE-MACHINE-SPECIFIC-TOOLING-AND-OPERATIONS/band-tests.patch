@@ -1,0 +1,87 @@
+Index: 🧪️tests/🧫️fixtures/🔣️.json
+===================================================================
+--- 🧪️tests/🧫️fixtures/🔣️.json
++++ 🧪️tests/🧫️fixtures/🔣️.json
+@@ -133,9 +133,11 @@
+     "process3_measure_vibrate_concrete": 17,
+     "process3_recipe_shear_sheet": 6,
+     "process3_measure_shear_sheet": 14,
+     "process3_recipe_air_bend": 9,
+-    "process3_measure_air_bend": 23
++    "process3_measure_air_bend": 23,
++    "process3_recipe_band_saw_curve": 7,
++    "process3_measure_band_saw_curve": 35
+   },
+   "operandVariants": [
+     "stock",
+     "parameter",
+Index: 🧪️tests/🧫️fixtures/🚦️public/🔣️.json
+===================================================================
+--- 🧪️tests/🧫️fixtures/🚦️public/🔣️.json
++++ 🧪️tests/🧫️fixtures/🚦️public/🔣️.json
+@@ -9,9 +9,9 @@
+     "text"
+   ],
+   "applicationId": 1397576526,
+   "userVersion": 1,
+-  "domainTables": 53,
++  "domainTables": 55,
+   "domainRows": 368,
+   "metadataRows": 1,
+   "routeHops": 1,
+   "fidelity": "exact",
+Index: 🧪️tests/🚦️public/🟦️.ts
+===================================================================
+--- 🧪️tests/🚦️public/🟦️.ts
++++ 🧪️tests/🚦️public/🟦️.ts
+@@ -10,9 +10,9 @@
+ import { importSqliteDatabase } from "@semio-tech/framework/io/sqlite-snapshot";
+ 
+ test("Process3d declared public I/O has one closed 3d parent contract", () => {
+   
+-  expect(fixture).toEqual({"dialect":{"artifactKind":"s.process.process3d","standard":"1","subset":"*"},"encodings":["binary","text"],"applicationId":1397576526,"userVersion":1,"domainTables":53,"domainRows":368,"metadataRows":1,"routeHops":1,"fidelity":"exact","exportPhases":["DecodeNative","ProjectSnapshot","WritePages"],"importPhases":["ReadPages","ReconstructSnapshot","EncodeNative"],"independentEdit":{"table":"process3_stock_payload","column":"label","value":"independent public payload 文🌠"},"metadataColumns":["id","artifact_kind","standard","subset","schema_version","native_encoding"],"retirement":"explicit"});
++  expect(fixture).toEqual({"dialect":{"artifactKind":"s.process.process3d","standard":"1","subset":"*"},"encodings":["binary","text"],"applicationId":1397576526,"userVersion":1,"domainTables":55,"domainRows":368,"metadataRows":1,"routeHops":1,"fidelity":"exact","exportPhases":["DecodeNative","ProjectSnapshot","WritePages"],"importPhases":["ReadPages","ReconstructSnapshot","EncodeNative"],"independentEdit":{"table":"process3_stock_payload","column":"label","value":"independent public payload 文🌠"},"metadataColumns":["id","artifact_kind","standard","subset","schema_version","native_encoding"],"retirement":"explicit"});
+   
+   
+   expect(fixture.dialect).toEqual(corpus.dialect);
+   expect(fixture.metadataColumns).toEqual(["id", "artifact_kind", "standard", "subset", "schema_version", "native_encoding"]);
+Index: 🧪️tests/🦀️.rs
+===================================================================
+--- 🧪️tests/🦀️.rs
++++ 🧪️tests/🦀️.rs
+@@ -330,9 +330,9 @@
+             };
+             let mut exported = None;
+             assert!(original_owners::with_decoding(|native_owner|(capability.export)(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA, &dialect, &input, &mut exported, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).result.is_ok(), "native export turn");
+             let database = exported.expect("export output").unwrap().value;
+-            assert_eq!(database.tables.len(), 53);
++            assert_eq!(database.tables.len(), 55);
+             assert_eq!(database.table("process3_document").unwrap().single_row().unwrap().text(1).unwrap(), expected.stock_id);
+             assert_eq!(database.table("process3_stock_payload").unwrap().single_row().unwrap().text(2).unwrap(), expected.stock_payload.id);
+             let mut imported = None;
+             assert!(original_owners::with_encoding(|native_owner|(capability.import)(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA, &dialect, &mut Some(database), encoding, &mut imported, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).result.is_ok(), "native import turn");
+Index: 🧪️tests/🟦️.ts
+===================================================================
+--- 🧪️tests/🟦️.ts
++++ 🧪️tests/🟦️.ts
+@@ -150,4 +150,20 @@
+     expect(sqlite.query("SELECT bend_radius_ieee754_bits, bend_angle_ieee754_bits FROM process3_measure_air_bend").get()).toEqual({ bend_radius_ieee754_bits: word(0.008).bits, bend_angle_ieee754_bits: word(Math.PI / 2).bits });
+     expect(sqlite.query("PRAGMA foreign_key_check").all()).toEqual([]);
+   } finally { sqlite.close(); }
+ });
++
++import bandFixture from "../../../../🧬️schema/💡️inferences/🧪️tests/🧫️cases/band-saw-curve.json";
++test("Process3d SQLite preserves authored band saw contour words", async () => {
++  const expected = full("0000000000000000");
++  const word = (value: number) => { const data = new DataView(new ArrayBuffer(8)); data.setFloat64(0,value); return { bits:data.getBigUint64(0) }; };
++  const [start,mid,end] = bandFixture.points as [[number,number],[number,number],[number,number]];
++  const path: [[ReturnType<typeof word>,ReturnType<typeof word>],[ReturnType<typeof word>,ReturnType<typeof word>],[ReturnType<typeof word>,ReturnType<typeof word>]] = [[word(0),word(0)],[word(mid[0]-start[0]),word(mid[1]-start[1])],[word(end[0]-start[0]),word(end[1]-start[1])]];
++  expected.stockPayload.material = "timber";
++  expected.workshop.machines[0]!.capabilities[0]!.recipe = { recipe:"bandSawCurve",kerf:"kerf",bladeWidth:"bladeWidth",minimumRadius:"minimumRadius",throatDepth:"throatDepth",maxCutHeight:"maxCutHeight" };
++  expected.stepPayloads.push({ id:"band",input:expected.stockId,label:"Curve",enabled:true,origin:undefined,measure:{measure:"bandSawCurve",kerf:word(bandFixture.blade.kerf),bladeWidth:word(bandFixture.blade.width),minimumRadius:word(bandFixture.blade.minimumRadius),throatDepth:word(bandFixture.blade.throat),maxCutHeight:word(bandFixture.blade.maxHeight),path,pose:{...expected.stockPose,position:[word(start[0]),word(start[1]),word(bandFixture.stock.max[2]!)]}}});
++  const database = await snapshotSqlite0.process3dSnapshotToSqliteDatabase(expected);
++  expect(await snapshotSqlite0.process3dSnapshotFromSqliteDatabase(database)).toEqual(expected);
++  const sqlite=Database.deserialize(await exportSqliteDatabase(database),{safeIntegers:true});
++  expect(sqlite.query("SELECT path1_x_ieee754_bits FROM process3_measure_band_saw_curve").get()).toEqual({path1_x_ieee754_bits:BigInt.asIntN(64,path[1][0].bits)});
++  expect(sqlite.query("PRAGMA foreign_key_check").all()).toEqual([]);sqlite.close();
++});

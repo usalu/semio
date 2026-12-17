@@ -2,7 +2,7 @@
  * @see ../../📤️promotion/🟦️.ts `missingExportRowsOfSnapshotV1` */
 import{expect,test}from"bun:test";
 import ts from"typescript";
-import{missingExportRowsOfSnapshotV1}from"../../📤️promotion/🟦️.ts";
+import{affectedFilesOfSnapshotV1,missingExportRowsOfSnapshotV1,schemaRowsOfSnapshotV1}from"../../📤️promotion/🟦️.ts";
 import policy from"../../🔣️.json"with{type:"json"};
 
 const encode=(path:string,text:string)=>({path,base64:Buffer.from(text).toString("base64")});
@@ -59,4 +59,18 @@ test("the refusal prints both languages with the export and the module, and is b
  expect(policy.texts.exportMissing.en).toContain("{name}");expect(policy.texts.exportMissing.de).toContain("{name}");expect(policy.texts.exportMissing.de).toContain("{module}");
  const many:Record<string,string>={"m/lib.ts":""};for(let index=0;index<policy.maximumBlockedRows+20;index++)many["m/f"+index+".ts"]='import{gone}from"./lib.ts";';
  expect(missingExportRowsOfSnapshotV1(files(many),policy as never).length).toBe(policy.maximumBlockedRows);
+});
+
+test("checking only the files that changed and their importers finds exactly the rows a full check finds",()=>{
+ const base={"a/x.ts":'export const one=1;export function two(){return 2;}',"a/y.ts":'import{one,two}from"./x.ts";export const y=one+two();',"a/z.ts":'import{y}from"./y.ts";import s from"./s.json";export const z=y+s.definitions.Name.const;',"b/w.ts":'export const w=1;',"a/s.json":'{"definitions":{"Name":{"const":1}}}'};
+ const cut=(rows:Record<string,string>,paths:string[])=>files(Object.fromEntries(Object.entries(rows).filter(([path])=>paths.includes(path))));
+ const imports:Record<string,Record<string,string>>={"a/y.ts":{"./x.ts":"a/x.ts"},"a/z.ts":{"./y.ts":"a/y.ts","./s.json":"a/s.json"}};
+ const rows=(texts:Record<string,string>)=>Object.entries(texts).map(([path,text])=>({...encode(path,text),imports:imports[path]??{}}));
+ const text=(rows:readonly{path:string;message:string}[])=>rows.map(row=>row.path+" "+row.message).sort();
+ for(const[name,edited,changed]of[["an export is cut",{...base,"a/x.ts":'export const one=1;'},["a/x.ts"]],["a schema definition is cut",{...base,"a/s.json":'{"definitions":{}}'},["a/s.json"]],["nothing changed",base,[]],["an unrelated file changed",{...base,"b/w.ts":'export const w=2;'},["b/w.ts"]]] as const){
+  const snapshot=rows(edited),affected=affectedFilesOfSnapshotV1(snapshot,new Set(changed));
+  expect(text([...missingExportRowsOfSnapshotV1(snapshot,policy as never,affected),...schemaRowsOfSnapshotV1(snapshot,policy as never,affected)]),name).toEqual(text([...missingExportRowsOfSnapshotV1(snapshot,policy as never),...schemaRowsOfSnapshotV1(snapshot,policy as never)]));
+ }
+ expect(affectedFilesOfSnapshotV1(rows(base),new Set(["a/x.ts"])).map(file=>file.path).sort()).toEqual(["a/x.ts","a/y.ts"]);
+ expect(cut(base,["a/x.ts"]).length).toBe(1);
 });

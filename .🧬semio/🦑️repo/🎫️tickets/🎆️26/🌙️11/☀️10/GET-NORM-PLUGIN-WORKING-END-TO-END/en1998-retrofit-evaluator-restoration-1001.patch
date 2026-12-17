@@ -1,0 +1,77 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs
+@@ -179,3 +179,74 @@
+         Row::new("jacket-thickness", "Estimated FRP jacket thickness", "Geschätzte Dicke der Faserverbundumschnürung", QuantityKind::Length, thickness / 1000.0, 0.0, format!("tf = {thickness:.6} mm; EN 1998-3 A.37; clamping estimate only")).status(CheckStatus::Info),
+     ])
+ }
++
++/// 🪢️ Rounded rectangular FRP lap-splice clamping and jacket thickness estimates.
++pub fn rectangular_frp_splice(q: &Inputs<'_>) -> Outcome {
++    use crate::retrofit::FrpSpliceClamp;
++    if q.t("rect_splice_basis")? != "confirmed" {
++        return Err("Geometrie und Werkstoffe des gerundet rechteckigen Stoßes bestätigen. Confirm geometry and materials for the rounded rectangular splice.".into());
++    }
++    let input = FrpSpliceClamp {
++        diameter: q.n("rect_splice_width")?,
++        bar_area: q.n("frp_splice_bar_area")?,
++        bar_strength: q.n("frp_splice_strength")?,
++        perimeter: q.n("frp_splice_perimeter")?,
++        bar_count: q.n("frp_splice_count")?,
++        bar_diameter: q.n("frp_splice_bar_diameter")?,
++        cover: q.n("frp_splice_cover")?,
++        splice_length: q.n("frp_splice_length")?,
++        existing_pressure: q.n("frp_splice_existing")?,
++        frp_modulus: q.n("frp_splice_modulus")?,
++    };
++    let (pressure, thickness) = input
++        .estimate_rectangular(q.n("rect_splice_height")?, q.n("rect_splice_radius")?)
++        .ok_or("Geometrie, Werkstoffe und vorhandenen Klemmdruck prüfen. Check geometry, materials and existing clamping pressure.")?;
++    let pressure_pa = pressure * 1e6;
++    if !pressure_pa.is_finite() {
++        return Err("Der Klemmdruck liegt außerhalb des Zahlenbereichs. Clamping pressure exceeds the numerical range.".into());
++    }
++    Ok(vec![
++        Row::new("clamping-pressure", "Required lap-splice clamping pressure", "Erforderlicher Klemmdruck des Bewehrungsstoßes", QuantityKind::Pressure, pressure_pa, 0.0, format!("σl = {pressure:.6} MPa (EN 1998-3 A.38)")).status(CheckStatus::Info),
++        Row::new("jacket-thickness", "Estimated FRP jacket thickness", "Geschätzte Dicke der Faserverbundumschnürung", QuantityKind::Length, thickness / 1000.0, 0.0, format!("tf = {thickness:.6} mm (EN 1998-3 A.4.4.4(2))")).status(CheckStatus::Info),
++    ])
++}
++
++/// 🧵️ Corrected effective FRP stress and confinement parameter for a documented wrapped section.
++pub fn effective_frp_parameters(q: &Inputs<'_>) -> Outcome {
++    let source = q.t("effective_frp_source")?;
++    let (_, _, stress, confinement) = crate::retrofit::frp_effective::effective_frp(
++        q.t("effective_frp_basis")?,
++        source,
++        q.t("effective_frp_material")?,
++        q.n("effective_frp_width")?,
++        q.n("effective_frp_height")?,
++        q.n("effective_frp_radius")?,
++        q.n("effective_frp_thickness")?,
++        q.n("effective_frp_modulus")?,
++        q.n("effective_frp_strength")?,
++        q.n("effective_frp_concrete")?,
++    ).ok_or("Umschnürung, Geometrie und Werkstoffnachweis prüfen. Check wrapping, geometry and material evidence.")?;
++    let stress_pa = stress * 1e6;
++    if !stress_pa.is_finite() {
++        return Err("Die wirksame Spannung liegt außerhalb des Zahlenbereichs. Effective stress exceeds the numerical range.".into());
++    }
++    Ok(vec![
++        Row::new("effective-stress", "Corrected effective FRP stress", "Korrigierte wirksame Faserverbundspannung", QuantityKind::Pressure, stress_pa, 0.0, format!("ff,e = {stress:.6} MPa (A.35); source/Quelle: {source}")).status(CheckStatus::Info),
++        Row::new("confinement-parameter", "FRP confinement parameter", "Faserverbund-Umschnürungsparameter", QuantityKind::Dimensionless, confinement, 0.0, format!("αρf ff,e/fc = {confinement:.6} (A.36); source/Quelle: {source}")).status(CheckStatus::Info),
++    ])
++}
++
++
++/// 🧵️ Reports the end-lap plastic-rotation factor without claiming retrofit compliance.
++pub fn end_lap_rotation(q: &Inputs<'_>) -> Outcome {
++    let source = q.t("lap_rotation_source")?;
++    if q.t("lap_rotation_basis")? != "confirmed" || source.trim().is_empty() {
++        return Err("Confirm the end-lap basis and provide its source. Endstoßgrundlage bestätigen und Quelle angeben.".into());
++    }
++    let (minimum, reduction) = frp_end_lap::estimate(q.n("lap_rotation_length")?, q.n("lap_rotation_wrap")?, q.n("lap_rotation_bar")?, q.n("lap_rotation_yield")?, q.n("lap_rotation_concrete")?, q.n("lap_rotation_confinement")?, q.n("lap_rotation_bars")?)
++        .ok_or("Check positive inputs, whole bar count and wrap length. Positive Werte, ganzzahlige Stabzahl und Umschnürungslänge prüfen.")?;
++    Ok(vec![
++        Row::new("minimum-lap", "Estimated minimum lap length", "Geschätzte Mindeststoßlänge", QuantityKind::Length, minimum / 1000.0, 0.0, format!("l₀u,min = {minimum:.3} mm; source/Quelle: {source}")).status(CheckStatus::Info),
++        Row::new("plastic-factor", "Plastic-rotation factor only", "Nur Faktor des plastischen Drehanteils", QuantityKind::Dimensionless, reduction, 0.0, format!("min(1, l₀/l₀u,min) = {reduction:.6}; source/Quelle: {source}")).status(CheckStatus::Info),
++    ])
++}

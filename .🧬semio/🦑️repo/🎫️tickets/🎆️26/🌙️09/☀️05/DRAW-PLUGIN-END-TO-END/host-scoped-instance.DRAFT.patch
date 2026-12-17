@@ -1,0 +1,16 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs
+@@
+     pub fn for_instance(&self, instance: u32) -> Self {
+         Self { inner: self.inner.clone(), instance }
+     }
++    /// 🪪️ Returns the actor instance captured by this request authority.
++    pub fn scoped_instance(&self) -> u32 { self.instance }
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🦀️.rs
+@@
+     pub fn new(registry: RequestRegistry) -> Self {
+         Self { backend: HostBackend::Poll(registry) }
+     }
++    /// 🪪️ Returns the actor instance captured by this Host's request authority.
++    pub fn scoped_instance(&self) -> u32 { match &self.backend { HostBackend::Poll(registry) => registry.scoped_instance() } }
+*** End Patch

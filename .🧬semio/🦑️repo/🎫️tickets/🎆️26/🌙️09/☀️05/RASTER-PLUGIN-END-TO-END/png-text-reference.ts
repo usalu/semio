@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import { deflateSync, inflateSync } from "node:zlib";
+import sharp from "sharp";
+const values=[{kind:"tEXt",key:"Title",value:"café"},{kind:"zTXt",key:"Comment",value:"hello"},{kind:"iTXt",key:"Description",value:"雪"}] as const;
+const crc=(data:Uint8Array)=>{let n=0xffffffff;for(const byte of data){n^=byte;for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0);}return (n^0xffffffff)>>>0;};
+const chunk=(kind:string,data:Buffer)=>{const label=Buffer.from(kind),length=Buffer.alloc(4),sum=Buffer.alloc(4);length.writeUInt32BE(data.length);sum.writeUInt32BE(crc(Buffer.concat([label,data])));return Buffer.concat([length,label,data,sum]);};
+const raw=Buffer.alloc(32*32*4);for(let y=0;y<32;y++)for(let x=0;x<32;x++)raw.set([2+6*x,3+6*y,20+3*x+4*y,255],(y*32+x)*4);
+const base=await sharp(raw,{raw:{width:32,height:32,channels:4}}).png().toBuffer();
+const texts=[Buffer.from("Title\0café","latin1"),Buffer.concat([Buffer.from("Comment\0\0"),deflateSync(Buffer.from("hello","latin1"))]),Buffer.concat([Buffer.from("Description\0\0\0en\0\0"),Buffer.from("雪")])];
+assert.equal(inflateSync(texts[1].subarray(Buffer.byteLength("Comment")+2)).toString("latin1"),"hello");
+const png=Buffer.concat([base.subarray(0,33),...values.map((entry,i)=>chunk(entry.kind,texts[i])),base.subarray(33)]);
+const decoded=await sharp(png).ensureAlpha().raw().toBuffer({resolveWithObject:true});assert.deepEqual([decoded.info.width,decoded.info.height],[32,32]);assert.deepEqual(decoded.data,raw);
+console.log("[PNG TEXT FIXTURE]",JSON.stringify({bytes:png.length,expected:values,rgbaBytes:raw.length}));
+export {png,raw,values};

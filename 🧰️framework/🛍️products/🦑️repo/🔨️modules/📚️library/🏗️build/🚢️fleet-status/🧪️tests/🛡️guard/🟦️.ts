@@ -51,7 +51,7 @@ test("the command writes nothing but the capacity sample cache, takes no lease a
   expect(snapshot(box.leases)).toBe(leasesBefore);
   expect(snapshot(box.environment.SEMIO_LEASE_REGISTRY_DIRECTORY)).toBe(registryBefore);
   const children=events.filter(event=>event.op==="child").map(event=>event.subject.split(" ")[0]!.split("/").pop()!);
-  expect(children.filter(command=>!["ps","vm_stat","sysctl","memory_pressure","df","lsof","powershell","pwsh","hdiutil","diskutil"].includes(command)),"a child that is no read-only probe").toEqual([]);
+  expect(children.filter(command=>!["ps","vm_stat","sysctl","memory_pressure","df","lsof","powershell","pwsh"].includes(command)),"a child that is no read-only probe").toEqual([]);
  }finally{held.stop();}
 },180_000);
 

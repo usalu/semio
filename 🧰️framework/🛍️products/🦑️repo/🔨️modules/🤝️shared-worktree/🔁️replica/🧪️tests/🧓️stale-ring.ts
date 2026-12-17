@@ -40,6 +40,31 @@ test("a put of an older content on an older known base is held and audited, a pu
  }finally{await closeReplicaV1(b);}
 },120_000);
 
+test("a same-batch reassert cannot replace an authored head",async()=>{
+ const {tree,put,open}=await world();
+ const b=await open();
+ try{
+  await put("good","one\n",-9000,null);await followOnceV1(b);
+  await put("good","two\n",-8000,sha("one\n"));
+  await put("good","one\n",-7000,sha("two\n"),true);await followOnceV1(b);
+  expect(readFileSync(join(tree,path),"utf8")).toBe("two\n");
+  await put("good","one\n",-6000,sha("two\n"));await followOnceV1(b);
+  expect(readFileSync(join(tree,path),"utf8")).toBe("one\n");
+ }finally{await closeReplicaV1(b);}
+},120_000);
+
+test("a same-batch reassert restores a deleted path",async()=>{
+ const {tree,store,put,open}=await world();
+ const b=await open();
+ try{
+  await put("good","one\n",-9000,null);await followOnceV1(b);
+  await put("good","two\n",-8000,sha("one\n"));await followOnceV1(b);
+  await appendEventsV1(store,"good",[{version:1,hlc:formatHlcV1({ms:Date.now()-7000,counter:0},"good"),operation:"delete",path,base:sha("two\n")}]);
+  await put("good","one\n",-6000,null,true);await followOnceV1(b);
+  expect(readFileSync(join(tree,path),"utf8")).toBe("one\n");
+ }finally{await closeReplicaV1(b);}
+},120_000);
+
 test("a put on an unknown base applies and the ring survives a restart",async()=>{
  const {tree,put,open,events}=await world();
  let b=await open();
@@ -175,6 +200,38 @@ test("a put without a base or on an older base stays held, the explicit republis
   await put("g1-m14","one\n",-6000,sha("one\n"),true);await followOnceV1(b);
   expect(readFileSync(join(tree,path),"utf8")).toBe("three\n");
   await put("g1-m14","one\n",-5000,sha("three\n"));await followOnceV1(b);
+  expect(readFileSync(join(tree,path),"utf8")).toBe("one\n");
+ }finally{await closeReplicaV1(b);}
+},120_000);
+
+test("replay LIV 17:05: holders that reassert the old bytes on the revert as base are echoes, the revert stays and the head is never published again",async()=>{
+ const {tree,put,open,events}=await world();
+ const b=await open();
+ try{
+  await put("g1-server","original\n",-9000,null);await followOnceV1(b);
+  await put("g1-server","liv text\n",-8000,sha("original\n"));await followOnceV1(b);
+  await put("g1-server","original\n",-7000,sha("liv text\n"));await followOnceV1(b);
+  expect(readFileSync(join(tree,path),"utf8")).toBe("original\n");
+  for(const [index,holder] of ["g1-m15","g1-m12","g1-m14"].entries()){await put(holder,"liv text\n",-6000+index*10,sha("original\n"),true);await followOnceV1(b);}
+  expect(readFileSync(join(tree,path),"utf8")).toBe("original\n");
+  expect((await publishOnceV1(b)).published).toBe(0);
+  expect(events.filter(event=>event.event==="echo-refused").length).toBe(3);
+  await put("g1-server","next\n",-5000,sha("original\n"));await followOnceV1(b);
+  expect(readFileSync(join(tree,path),"utf8")).toBe("next\n");
+ }finally{await closeReplicaV1(b);}
+},120_000);
+
+test("a restore marker over a deleted head stays admitted, a reassert over a live head is refused whatever its base",async()=>{
+ const {tree,store,put,open}=await world();
+ const b=await open();
+ try{
+  await put("good","one\n",-9000,null);await followOnceV1(b);
+  await put("good","two\n",-8000,sha("one\n"));await followOnceV1(b);
+  await put("m14","one\n",-7000,sha("two\n"),true);await followOnceV1(b);
+  expect(readFileSync(join(tree,path),"utf8")).toBe("two\n");
+  await appendEventsV1(store,"good",[{version:1,hlc:formatHlcV1({ms:Date.now()-6000,counter:0},"good"),operation:"delete",path,base:sha("two\n")}]);await followOnceV1(b);
+  expect(existsSync(join(tree,path))).toBe(false);
+  await put("good","one\n",-5000,null,true);await followOnceV1(b);
   expect(readFileSync(join(tree,path),"utf8")).toBe("one\n");
  }finally{await closeReplicaV1(b);}
 },120_000);

@@ -1,0 +1,308 @@
+{
+  "plans": [
+    {
+      "id": "shrink-stable-order",
+      "acceptNew": false,
+      "ledger": {
+        "version": 1,
+        "reason": {
+          "de": "Gründe 🦀",
+          "en": "Recorded\nreason"
+        },
+        "entries": [
+          {
+            "path": "tests/second.ts",
+            "tool": "bun",
+            "form": "spawn",
+            "count": 1
+          },
+          {
+            "path": "tests/first.ts",
+            "tool": "git",
+            "form": "shell",
+            "count": 5
+          },
+          {
+            "path": "tests/second.ts",
+            "tool": "bun",
+            "form": "spawn",
+            "count": 4
+          },
+          {
+            "path": "tests/gone.rs",
+            "tool": "cargo",
+            "form": "spawn",
+            "count": 2
+          }
+        ]
+      },
+      "summary": {
+        "entries": [
+          {
+            "path": "tests/new.rs",
+            "tool": "cargo",
+            "form": "spawn",
+            "count": 1,
+            "scope": "test"
+          },
+          {
+            "path": "tests/first.ts",
+            "tool": "git",
+            "form": "shell",
+            "count": 2,
+            "scope": "test"
+          },
+          {
+            "path": "tests/second.ts",
+            "tool": "bun",
+            "form": "spawn",
+            "count": 8,
+            "scope": "test"
+          },
+          {
+            "path": "app/live.ts",
+            "tool": "cargo",
+            "form": "spawn",
+            "count": 7,
+            "scope": "prod"
+          }
+        ],
+        "declared": [
+          {
+            "tool": "cargo",
+            "scope": "test",
+            "count": 44
+          }
+        ]
+      }
+    },
+    {
+      "id": "explicit-new-and-raised-counts",
+      "acceptNew": true,
+      "ledger": {
+        "version": 1,
+        "reason": {
+          "en": "Policy",
+          "de": "Grund"
+        },
+        "entries": [
+          {
+            "path": "tests/second.ts",
+            "tool": "bun",
+            "form": "spawn",
+            "count": 1
+          },
+          {
+            "path": "tests/first.ts",
+            "tool": "git",
+            "form": "shell",
+            "count": 5
+          },
+          {
+            "path": "tests/second.ts",
+            "tool": "bun",
+            "form": "spawn",
+            "count": 4
+          },
+          {
+            "path": "tests/gone.rs",
+            "tool": "cargo",
+            "form": "spawn",
+            "count": 2
+          }
+        ]
+      },
+      "summary": {
+        "entries": [
+          {
+            "path": "tests/new.rs",
+            "tool": "cargo",
+            "form": "spawn",
+            "count": 1,
+            "scope": "test"
+          },
+          {
+            "path": "tests/first.ts",
+            "tool": "git",
+            "form": "shell",
+            "count": 2,
+            "scope": "test"
+          },
+          {
+            "path": "tests/second.ts",
+            "tool": "bun",
+            "form": "spawn",
+            "count": 8,
+            "scope": "test"
+          },
+          {
+            "path": "app/live.ts",
+            "tool": "cargo",
+            "form": "spawn",
+            "count": 7,
+            "scope": "prod"
+          }
+        ],
+        "declared": []
+      }
+    },
+    {
+      "id": "empty-keeps-reason",
+      "acceptNew": false,
+      "ledger": {
+        "version": 1,
+        "reason": {
+          "en": "Keep",
+          "de": "Erhalten"
+        },
+        "entries": [
+          {
+            "path": "tests/second.ts",
+            "tool": "bun",
+            "form": "spawn",
+            "count": 1
+          },
+          {
+            "path": "tests/first.ts",
+            "tool": "git",
+            "form": "shell",
+            "count": 5
+          },
+          {
+            "path": "tests/second.ts",
+            "tool": "bun",
+            "form": "spawn",
+            "count": 4
+          },
+          {
+            "path": "tests/gone.rs",
+            "tool": "cargo",
+            "form": "spawn",
+            "count": 2
+          }
+        ]
+      },
+      "summary": {
+        "entries": [],
+        "declared": []
+      }
+    },
+    {
+      "id": "production-only-means-empty",
+      "acceptNew": true,
+      "ledger": {
+        "version": 1,
+        "reason": {
+          "en": "Only tests",
+          "de": "Nur Tests"
+        },
+        "entries": []
+      },
+      "summary": {
+        "entries": [
+          {
+            "path": "src/a",
+            "tool": "git",
+            "form": "spawn",
+            "count": 4,
+            "scope": "prod"
+          }
+        ],
+        "declared": []
+      }
+    },
+    {
+      "id": "integral-json-notation",
+      "priorText": "{\"version\": 1.0, \"reason\": {\"de\": \"Grund\", \"en\": \"Reason\"}, \"entries\": [{\"path\": \"tests/a\", \"tool\": \"git\", \"form\": \"spawn\", \"count\": 4e0}]}",
+      "acceptNew": false,
+      "ledger": {
+        "version": 1,
+        "reason": {
+          "de": "Grund",
+          "en": "Reason"
+        },
+        "entries": [
+          {
+            "path": "tests/a",
+            "tool": "git",
+            "form": "spawn",
+            "count": 4
+          }
+        ]
+      },
+      "summary": {
+        "entries": [
+          {
+            "path": "tests/a",
+            "tool": "git",
+            "form": "spawn",
+            "count": 6,
+            "scope": "test"
+          }
+        ],
+        "declared": []
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "id": "wrong-form",
+      "ledger": {
+        "version": 1,
+        "reason": {
+          "en": "Keep",
+          "de": "Grund"
+        },
+        "entries": [
+          {
+            "path": "tests/f.ts",
+            "tool": "git",
+            "form": "declared",
+            "count": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "zero-count",
+      "ledger": {
+        "version": 1,
+        "reason": {
+          "en": "Keep",
+          "de": "Grund"
+        },
+        "entries": [
+          {
+            "path": "tests/f.ts",
+            "tool": "git",
+            "form": "spawn",
+            "count": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "unsupported-version",
+      "ledger": {
+        "version": 2,
+        "reason": {
+          "en": "Keep",
+          "de": "Grund"
+        },
+        "entries": []
+      }
+    },
+    {
+      "id": "extra-key",
+      "ledger": {
+        "version": 1,
+        "reason": {
+          "en": "Keep",
+          "de": "Grund"
+        },
+        "entries": [],
+        "optional": true
+      }
+    }
+  ]
+}

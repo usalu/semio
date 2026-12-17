@@ -1,0 +1,636 @@
+# live-sha256 a880da4a5623e12401af97f2c6e094e6ace4983eb2b37c13fa0552e1ce2a044e
+# preimage-sha256 f703a8827cfdb67e49ea95095adb1a81fa134ca527a21ecf061b48377e69451f
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json
++++ .cache/f/lost/1796954474453-000002-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json
+@@ -4,8 +4,8 @@
+   "title":"En1998Artifact",
+   "type":"object",
+   "additionalProperties":false,
+-  "properties":{"annex":{"type":"string","x-semio-state":"artifact","x-semio-rust":{"type":"AnnexChoice"}},"site":{"$ref":"#/$defs/En1998Site","x-semio-state":"artifact"},"buildings":{"type":"array","items":{"$ref":"#/$defs/En1998Building"},"x-semio-state":"artifact"},"bridges":{"type":"array","items":{"$ref":"#/$defs/En1998Bridge"},"x-semio-state":"artifact"},"assessments":{"type":"array","items":{"$ref":"#/$defs/En1998Assessment"},"x-semio-state":"artifact"},"silos":{"type":"array","items":{"$ref":"#/$defs/En1998Silo"},"x-semio-state":"artifact"},"tanks":{"type":"array","items":{"$ref":"#/$defs/En1998Tank"},"x-semio-state":"artifact"},"foundations":{"type":"array","items":{"$ref":"#/$defs/En1998Foundation"},"x-semio-state":"artifact"},"retainingWalls":{"type":"array","items":{"$ref":"#/$defs/En1998RetainingWall"},"x-semio-state":"artifact"},"towers":{"type":"array","items":{"$ref":"#/$defs/En1998Tower"},"x-semio-state":"artifact"},"soilLayers":{"type":"array","items":{"$ref":"#/$defs/En1998SoilLayer"},"x-semio-state":"artifact"},"diaphragms":{"type":"array","items":{"$ref":"#/$defs/En1998Diaphragm"},"x-semio-state":"artifact"},"accelerograms":{"type":"array","items":{"$ref":"#/$defs/En1998Accelerogram"},"x-semio-state":"artifact"},"piers":{"type":"array","items":{"$ref":"#/$defs/En1998Pier"},"x-semio-state":"artifact"},"bearings":{"type":"array","items":{"$ref":"#/$defs/En1998Bearing"},"x-semio-state":"artifact"},"joints":{"type":"array","items":{"$ref":"#/$defs/En1998Joint"},"x-semio-state":"artifact"},"placements":{"type":"array","items":{"$ref":"#/$defs/En1998Placement"},"x-semio-state":"artifact"},"tieBeams":{"type":"array","items":{"$ref":"#/$defs/En1998TieBeam"},"x-semio-state":"artifact"},"slopes":{"type":"array","items":{"$ref":"#/$defs/En1998Slope"},"x-semio-state":"artifact"},"isolationSystems":{"type":"array","items":{"$ref":"#/$defs/En1998IsolationSystem"},"x-semio-state":"artifact"},"pierBases":{"type":"array","items":{"$ref":"#/$defs/En1998PierBase"},"x-semio-state":"artifact"},"criticalRegions":{"type":"array","items":{"$ref":"#/$defs/En1998CriticalRegion"},"x-semio-state":"artifact"},"cases":{"type":"array","items":{"$ref":"#/$defs/CaseRow"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}}},
+-  "required":["annex","site","buildings","bridges","assessments","silos","tanks","foundations","retainingWalls","towers","soilLayers","diaphragms","accelerograms","piers","bearings","joints","placements","tieBeams","slopes","isolationSystems","pierBases","criticalRegions","cases"],
++  "properties":{"annex":{"type":"string","x-semio-state":"artifact","x-semio-rust":{"type":"AnnexChoice"}},"site":{"$ref":"#/$defs/En1998Site","x-semio-state":"artifact"},"buildings":{"type":"array","items":{"$ref":"#/$defs/En1998Building"},"x-semio-state":"artifact"},"bridges":{"type":"array","items":{"$ref":"#/$defs/En1998Bridge"},"x-semio-state":"artifact"},"assessments":{"type":"array","items":{"$ref":"#/$defs/En1998Assessment"},"x-semio-state":"artifact"},"silos":{"type":"array","items":{"$ref":"#/$defs/En1998Silo"},"x-semio-state":"artifact"},"tanks":{"type":"array","items":{"$ref":"#/$defs/En1998Tank"},"x-semio-state":"artifact"},"foundations":{"type":"array","items":{"$ref":"#/$defs/En1998Foundation"},"x-semio-state":"artifact"},"retainingWalls":{"type":"array","items":{"$ref":"#/$defs/En1998RetainingWall"},"x-semio-state":"artifact"},"towers":{"type":"array","items":{"$ref":"#/$defs/En1998Tower"},"x-semio-state":"artifact"},"soilLayers":{"type":"array","items":{"$ref":"#/$defs/En1998SoilLayer"},"x-semio-state":"artifact"},"diaphragms":{"type":"array","items":{"$ref":"#/$defs/En1998Diaphragm"},"x-semio-state":"artifact"},"accelerograms":{"type":"array","items":{"$ref":"#/$defs/En1998Accelerogram"},"x-semio-state":"artifact"},"piers":{"type":"array","items":{"$ref":"#/$defs/En1998Pier"},"x-semio-state":"artifact"},"bearings":{"type":"array","items":{"$ref":"#/$defs/En1998Bearing"},"x-semio-state":"artifact"},"joints":{"type":"array","items":{"$ref":"#/$defs/En1998Joint"},"x-semio-state":"artifact"},"placements":{"type":"array","items":{"$ref":"#/$defs/En1998Placement"},"x-semio-state":"artifact"},"tieBeams":{"type":"array","items":{"$ref":"#/$defs/En1998TieBeam"},"x-semio-state":"artifact"},"slopes":{"type":"array","items":{"$ref":"#/$defs/En1998Slope"},"x-semio-state":"artifact"},"isolationSystems":{"type":"array","items":{"$ref":"#/$defs/En1998IsolationSystem"},"x-semio-state":"artifact"},"pierBases":{"type":"array","items":{"$ref":"#/$defs/En1998PierBase"},"x-semio-state":"artifact"},"criticalRegions":{"type":"array","items":{"$ref":"#/$defs/En1998CriticalRegion"},"x-semio-state":"artifact"},"cases":{"type":"array","items":{"$ref":"#/$defs/CaseRow"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"tankShellAssessments":{"type":"array","items":{"$ref":"#/$defs/En1998TankShellAssessment"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}}},
++  "required":["annex","site","buildings","bridges","assessments","silos","tanks","foundations","retainingWalls","towers","soilLayers","diaphragms","accelerograms","piers","bearings","joints","placements","tieBeams","slopes","isolationSystems","pierBases","criticalRegions","cases","tankShellAssessments"],
+   "$defs":{
+     "EnGroundType":{"title":"EnGroundType","type":"string","enum":["a","b","c","d","e"],"x-semio-ui":{"options":{"a":{"en":"Ground type A","de":"Baugrundtyp A"},"b":{"en":"Ground type B","de":"Baugrundtyp B"},"c":{"en":"Ground type C","de":"Baugrundtyp C"},"d":{"en":"Ground type D","de":"Baugrundtyp D"},"e":{"en":"Ground type E","de":"Baugrundtyp E"}}},"x-semio-formats":["🔣️jsonschema","🟦️typescript","🔗️graphql"]},
+     "EnSpectrumType":{"title":"EnSpectrumType","type":"string","enum":["type1","type2"],"x-semio-ui":{"options":{"type1":{"en":"Type 1 spectrum","de":"Spektrum Typ 1"},"type2":{"en":"Type 2 spectrum","de":"Spektrum Typ 2"}}},"x-semio-formats":["🔣️jsonschema","🟦️typescript","🔗️graphql"]},
+@@ -53,6 +53,8 @@
+     "En1998CriticalRegion":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"},"buildingId":{"type":"string"},"memberId":{"type":"string"},"sectionWidthM":{"type":"number"},"sectionDepthM":{"type":"number"},"clearLengthM":{"type":"number"},"hoopedLengthM":{"type":"number"},"coreWidthM":{"type":"number"},"coreDepthM":{"type":"number"},"axialForceN":{"type":"number"},"concreteDesignStrengthMpa":{"type":"number"},"steelDesignYieldMpa":{"type":"number"},"hoopDesignYieldMpa":{"type":"number"},"longitudinalSteelAreaM2":{"type":"number"},"longitudinalBarDiameterM":{"type":"number"},"longitudinalBarMaxDiameterM":{"type":"number"},"hoopDiameterM":{"type":"number"},"hoopSpacingM":{"type":"number"},"hoopLegsX":{"type":"number"},"hoopLegsY":{"type":"number"},"restrainedBarCount":{"type":"number"},"restrainedBarSpacingM":{"type":"number"}},"required":["id","buildingId","memberId","sectionWidthM","sectionDepthM","clearLengthM","hoopedLengthM","coreWidthM","coreDepthM","axialForceN","concreteDesignStrengthMpa","steelDesignYieldMpa","hoopDesignYieldMpa","longitudinalSteelAreaM2","longitudinalBarDiameterM","longitudinalBarMaxDiameterM","hoopDiameterM","hoopSpacingM","hoopLegsX","hoopLegsY","restrainedBarCount","restrainedBarSpacingM"],"title":"En1998CriticalRegion","x-semio-rust":{"doc":["🔩 Local ductility detailing of one critical region of an RC beam or column (EN 1998-1 5.4.3, 5.5.3): section, confined core, hoops and restrained bars."]}},
+     "CaseNumber":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"},"value":{"type":"number","format":"double"}},"required":["id","value"]},
+     "CaseText":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"},"value":{"type":"string"}},"required":["id","value"]},
++    "En1998TankShellSection":{"type":"object","additionalProperties":false,"required":["id","bottomM","topM","source","radiusM","thicknessM","modulusPa","yieldPa","minPressurePa","maxPressurePa","quality","elasticDemandPa","plasticDemandPa","elasticCoverageSource"],"properties":{"id":{"type":"string","minLength":1,"x-semio-ui":{"label":{"en":"Identity","de":"Kennung"}}},"bottomM":{"type":"number","minimum":0,"x-semio-ui":{"label":{"en":"Course bottom","de":"Schussunterkante"}}},"topM":{"type":"number","exclusiveMinimum":0,"x-semio-ui":{"label":{"en":"Course top","de":"Schussoberkante"}}},"source":{"type":"string","x-semio-ui":{"label":{"en":"Evidence source","de":"Nachweisquelle"}}},"radiusM":{"type":"number","minimum":0,"x-semio-ui":{"label":{"en":"Radius","de":"Radius"}}},"thicknessM":{"type":"number","minimum":0,"x-semio-ui":{"label":{"en":"Wall thickness","de":"Wanddicke"}}},"modulusPa":{"type":"number","minimum":0,"x-semio-ui":{"label":{"en":"Elastic modulus","de":"Elastizitätsmodul"}}},"yieldPa":{"type":"number","minimum":0,"x-semio-ui":{"label":{"en":"Yield strength","de":"Streckgrenze"}}},"minPressurePa":{"type":"number","minimum":0,"x-semio-ui":{"label":{"en":"Minimum pressure","de":"Mindestdruck"}}},"maxPressurePa":{"type":"number","minimum":0,"x-semio-ui":{"label":{"en":"Maximum pressure","de":"Höchstdruck"}}},"quality":{"enum":["unconfirmed","normal","quality","very-high"],"x-semio-ui":{"label":{"en":"Construction quality","de":"Ausführungsqualität"}}},"elasticDemandPa":{"type":"number","minimum":0,"x-semio-ui":{"label":{"en":"Elastic compression demand","de":"Elastische Druckbeanspruchung"}}},"plasticDemandPa":{"type":"number","minimum":0,"x-semio-ui":{"label":{"en":"Elastic-plastic compression demand","de":"Elastisch-plastische Druckbeanspruchung"}}},"elasticCoverageSource":{"type":"string","x-semio-ui":{"label":{"en":"Elastic coverage source","de":"Quelle der elastischen Abdeckung"}}}}},
++    "En1998TankShellAssessment":{"title":"EN 1998-4 steel tank shell section coverage","type":"object","additionalProperties":false,"required":["id","tankId","scope","heightM","rosterSource","sections"],"properties":{"id":{"type":"string","minLength":1,"x-semio-ui":{"label":{"en":"Identity","de":"Kennung"}}},"tankId":{"type":"string","minLength":1,"x-semio-ui":{"label":{"en":"Tank","de":"Tank"}}},"scope":{"enum":["unconfirmed","cylindrical-steel"],"x-semio-ui":{"label":{"en":"Tank scope","de":"Tankanwendungsbereich"}}},"heightM":{"type":"number","exclusiveMinimum":0,"x-semio-ui":{"label":{"en":"Wall height","de":"Wandhöhe"}}},"rosterSource":{"type":"string","x-semio-ui":{"label":{"en":"Course roster source","de":"Quelle der Schussliste"}}},"sections":{"type":"array","items":{"$ref":"#/$defs/En1998TankShellSection"},"x-semio-ui":{"label":{"en":"Wall courses","de":"Wandschüsse"}}}}},
+     "CaseRow":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"},"labelEn":{"type":"string"},"labelDe":{"type":"string"},"entryId":{"type":"string"},"numbers":{"type":"array","items":{"$ref":"#/$defs/CaseNumber"}},"texts":{"type":"array","items":{"$ref":"#/$defs/CaseText"}}},"required":["id","labelEn","labelDe","entryId","numbers","texts"]}
+   },
+   "x-semio-rust":{"doc":[],"derive":["Clone","Debug","PartialEq","ArtifactSchema","value_derive::ToValue","value_derive::FromValue","semio_framework_dsl_record_derive::DslRecord"],"artifactSchema":"s.norm-eurocode.en1998","attributes":["#[cfg_attr(any(test, feature = \"test-support\"), derive(serde::Serialize, serde::Deserialize))]","#[cfg_attr(any(test, feature = \"test-support\"), serde(rename_all = \"camelCase\"))]","#[value(rename_all = \"camelCase\")]"]}
+
+# live-sha256 09f3722013e6b9ac6a32cf35c7755d4f47ce60f8c536e4b60eaeb04d77b0280a
+# preimage-sha256 3092d348f3f4eadc4584d8febd87e05d3b7413c72c74e557b2ea130b01b879e5
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto
++++ .cache/f/lost/1796954474453-000000-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto
+@@ -47,6 +47,8 @@
+   repeated En1998CriticalRegion critical_regions = 22;
+   // @state artifact
+   repeated CaseRow cases = 23;
++  // @state artifact
++  repeated En1998TankShellAssessment tank_shell_assessments = 24;
+ }
+ message En1998Site {
+   double s_ap_r = 1;
+@@ -446,6 +448,30 @@
+   string id = 1;
+   string value = 2;
+ }
++message En1998TankShellSection {
++  string id = 1;
++  double bottom_m = 2;
++  double top_m = 3;
++  string source = 4;
++  double radius_m = 5;
++  double thickness_m = 6;
++  double modulus_pa = 7;
++  double yield_pa = 8;
++  double min_pressure_pa = 9;
++  double max_pressure_pa = 10;
++  string quality = 11;
++  double elastic_demand_pa = 12;
++  double plastic_demand_pa = 13;
++  string elastic_coverage_source = 14;
++}
++message En1998TankShellAssessment {
++  string id = 1;
++  string tank_id = 2;
++  string scope = 3;
++  double height_m = 4;
++  string roster_source = 5;
++  repeated En1998TankShellSection sections = 6;
++}
+ message CaseRow {
+   string id = 1;
+   string label_en = 2;
+
+# live-sha256 141def08a2367bfa207f995ed1a0e476efe0fa2e4067fa099a3ec7ed58d827a0
+# preimage-sha256 a86c3950713a273631b5f88e5cea81b499de5bc1612a0b80d79f08333a8a2785
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs
++++ .cache/f/lost/1796954459158-000253-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs
+@@ -66,6 +66,8 @@
+     #[dsl(table)]
+     #[state(artifact)]
+     pub cases: Vec<CaseRow>,
++    #[state(artifact)]
++    pub tank_shell_assessments: Vec<En1998TankShellAssessment>,
+ }
+ //#endregion 🔖️Artifact
+ 
+@@ -79,6 +81,7 @@
+             assessments: self.assessments.clone(),
+             silos: self.silos.clone(),
+             tanks: self.tanks.clone(),
++            tank_shell_assessments: self.tank_shell_assessments.clone(),
+             foundations: self.foundations.clone(),
+             retaining_walls: self.retaining_walls.clone(),
+             towers: self.towers.clone(),
+@@ -107,6 +110,7 @@
+             assessments: snapshot.assessments,
+             silos: snapshot.silos,
+             tanks: snapshot.tanks,
++            tank_shell_assessments: snapshot.tank_shell_assessments,
+             foundations: snapshot.foundations,
+             retaining_walls: snapshot.retaining_walls,
+             towers: snapshot.towers,
+@@ -164,6 +168,8 @@
+ pub mod cracked_stiffness;
+ 
+ pub use semio_s_artifact_norm_en1998_schema_formulas::{critical_region, isolation, liquefaction_hazard, na_de, part_1, part_2, part_3, part_3_state, part_4, part_5, part_6, soil_structure};
++pub use semio_s_artifact_norm_en1998_schema_formulas::{tank_shell_coverage, tank_shell_model};
++pub use semio_s_artifact_norm_en1998_schema_formulas::retrofit;
+ 
+ /// 🇪️🇺️ Resolved seismic-action model.
+ #[derive(Clone, Debug, PartialEq)]
+
+# live-sha256 cace3e3bde97e316c2d8806be59eb64b29a215f57fc4dbfb4ab752c2eb8150b9
+# preimage-sha256 46770b00f6ab01846201504e64fdf5cad394c8564ee394f3bae2b5f2400d357d
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json
++++ .cache/f/lost/1796964341657-000102-g1-m01/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json
+@@ -4,8 +4,8 @@
+   "title":"En1998Snapshot",
+   "type":"object",
+   "additionalProperties":false,
+-  "required":["annex","site","buildings","bridges","assessments","silos","tanks","foundations","retainingWalls","towers","soilLayers","diaphragms","accelerograms","piers","bearings","joints","placements","tieBeams","slopes","isolationSystems","pierBases","criticalRegions","cases"],
+-  "properties":{"annex":{"type":"string","x-semio-state":"artifact","enum":["En","De"],"x-semio-rust":{"type":"AnnexChoice"}},"site":{"$ref":"#/$defs/En1998Site","x-semio-state":"artifact"},"buildings":{"type":"array","items":{"$ref":"#/$defs/En1998Building"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"bridges":{"type":"array","items":{"$ref":"#/$defs/En1998Bridge"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"assessments":{"type":"array","items":{"$ref":"#/$defs/En1998Assessment"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"silos":{"type":"array","items":{"$ref":"#/$defs/En1998Silo"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"tanks":{"type":"array","items":{"$ref":"#/$defs/En1998Tank"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"foundations":{"type":"array","items":{"$ref":"#/$defs/En1998Foundation"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"retainingWalls":{"type":"array","items":{"$ref":"#/$defs/En1998RetainingWall"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"towers":{"type":"array","items":{"$ref":"#/$defs/En1998Tower"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"soilLayers":{"type":"array","items":{"$ref":"#/$defs/En1998SoilLayer"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"diaphragms":{"type":"array","items":{"$ref":"#/$defs/En1998Diaphragm"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"accelerograms":{"type":"array","items":{"$ref":"#/$defs/En1998Accelerogram"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"piers":{"type":"array","items":{"$ref":"#/$defs/En1998Pier"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"bearings":{"type":"array","items":{"$ref":"#/$defs/En1998Bearing"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"joints":{"type":"array","items":{"$ref":"#/$defs/En1998Joint"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"placements":{"type":"array","items":{"$ref":"#/$defs/En1998Placement"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"tieBeams":{"type":"array","items":{"$ref":"#/$defs/En1998TieBeam"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"slopes":{"type":"array","items":{"$ref":"#/$defs/En1998Slope"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"isolationSystems":{"type":"array","items":{"$ref":"#/$defs/En1998IsolationSystem"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"pierBases":{"type":"array","items":{"$ref":"#/$defs/En1998PierBase"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"criticalRegions":{"type":"array","items":{"$ref":"#/$defs/En1998CriticalRegion"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"cases":{"type":"array","items":{"$ref":"#/$defs/CaseRow"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}}},
++  "required":["annex","site","buildings","bridges","assessments","silos","tanks","foundations","retainingWalls","towers","soilLayers","diaphragms","accelerograms","piers","bearings","joints","placements","tieBeams","slopes","isolationSystems","pierBases","criticalRegions","cases","tankShellAssessments"],
++  "properties":{"annex":{"type":"string","x-semio-state":"artifact","enum":["En","De"],"x-semio-rust":{"type":"AnnexChoice"}},"site":{"$ref":"#/$defs/En1998Site","x-semio-state":"artifact"},"buildings":{"type":"array","items":{"$ref":"#/$defs/En1998Building"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"bridges":{"type":"array","items":{"$ref":"#/$defs/En1998Bridge"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"assessments":{"type":"array","items":{"$ref":"#/$defs/En1998Assessment"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"silos":{"type":"array","items":{"$ref":"#/$defs/En1998Silo"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"tanks":{"type":"array","items":{"$ref":"#/$defs/En1998Tank"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"foundations":{"type":"array","items":{"$ref":"#/$defs/En1998Foundation"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"retainingWalls":{"type":"array","items":{"$ref":"#/$defs/En1998RetainingWall"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"towers":{"type":"array","items":{"$ref":"#/$defs/En1998Tower"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"soilLayers":{"type":"array","items":{"$ref":"#/$defs/En1998SoilLayer"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"diaphragms":{"type":"array","items":{"$ref":"#/$defs/En1998Diaphragm"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"accelerograms":{"type":"array","items":{"$ref":"#/$defs/En1998Accelerogram"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"piers":{"type":"array","items":{"$ref":"#/$defs/En1998Pier"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"bearings":{"type":"array","items":{"$ref":"#/$defs/En1998Bearing"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"joints":{"type":"array","items":{"$ref":"#/$defs/En1998Joint"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"placements":{"type":"array","items":{"$ref":"#/$defs/En1998Placement"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"tieBeams":{"type":"array","items":{"$ref":"#/$defs/En1998TieBeam"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"slopes":{"type":"array","items":{"$ref":"#/$defs/En1998Slope"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"isolationSystems":{"type":"array","items":{"$ref":"#/$defs/En1998IsolationSystem"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"pierBases":{"type":"array","items":{"$ref":"#/$defs/En1998PierBase"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"criticalRegions":{"type":"array","items":{"$ref":"#/$defs/En1998CriticalRegion"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"cases":{"type":"array","items":{"$ref":"#/$defs/CaseRow"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}},"tankShellAssessments":{"type":"array","items":{"$ref":"#/$defs/En1998TankShellAssessment"},"x-semio-state":"artifact","x-semio-dsl":{"table":true}}},
+   "$defs":{
+     "AnnexChoice":{"title":"AnnexChoice","type":"string","enum":["En","De"],"x-semio-ui":{"options":{"En":{"en":"Recommended CEN values (EN)","de":"Empfohlene CEN-Werte (EN)"},"De":{"en":"German national annex (DIN EN)","de":"Deutscher Nationaler Anhang (DIN EN)"}}},"x-semio-formats":["🔣️jsonschema","🟦️typescript"]},
+     "EnGroundType":{"title":"EnGroundType","type":"string","enum":["a","b","c","d","e"],"x-semio-ui":{"options":{"a":{"en":"Ground type A","de":"Baugrundtyp A"},"b":{"en":"Ground type B","de":"Baugrundtyp B"},"c":{"en":"Ground type C","de":"Baugrundtyp C"},"d":{"en":"Ground type D","de":"Baugrundtyp D"},"e":{"en":"Ground type E","de":"Baugrundtyp E"}}},"x-semio-formats":["🔣️jsonschema","🟦️typescript","🔗️graphql"]},
+@@ -54,6 +54,8 @@
+     "En1998CriticalRegion":{"title":"En1998CriticalRegion","type":"object","additionalProperties":false,"required":["id","buildingId","memberId","sectionWidthM","sectionDepthM","clearLengthM","hoopedLengthM","coreWidthM","coreDepthM","axialForceN","concreteDesignStrengthMpa","steelDesignYieldMpa","hoopDesignYieldMpa","longitudinalSteelAreaM2","longitudinalBarDiameterM","longitudinalBarMaxDiameterM","hoopDiameterM","hoopSpacingM","hoopLegsX","hoopLegsY","restrainedBarCount","restrainedBarSpacingM"],"properties":{"id":{"type":"string"},"buildingId":{"type":"string","x-semio-ui":{"label":{"en":"Owning building","de":"Zugehöriges Gebäude"}}},"memberId":{"type":"string"},"sectionWidthM":{"type":"number","x-semio-ui":{"label":{"en":"Member section width b","de":"Querschnittsbreite b"}}},"sectionDepthM":{"type":"number","x-semio-ui":{"label":{"en":"Section depth","de":"Querschnittshöhe"}}},"clearLengthM":{"type":"number","x-semio-ui":{"label":{"en":"Clear length","de":"Lichte Länge"}}},"hoopedLengthM":{"type":"number","x-semio-ui":{"label":{"en":"Provided hooped length","de":"Vorhandene Bügellänge"}}},"coreWidthM":{"type":"number","x-semio-ui":{"label":{"en":"Confined core width b_0 (to stirrup centre line)","de":"Breite des Kerns b_0 (bis Bügelachse)"}}},"coreDepthM":{"type":"number","x-semio-ui":{"label":{"en":"Core depth","de":"Kernhöhe"}}},"axialForceN":{"type":"number","x-semio-ui":{"label":{"en":"Axial force N (compression positive)","de":"Normalkraft N (Druck positiv)"}}},"concreteDesignStrengthMpa":{"type":"number","x-semio-ui":{"label":{"en":"Design concrete strength","de":"Bemessungsfestigkeit des Betons"}}},"steelDesignYieldMpa":{"type":"number","x-semio-ui":{"label":{"en":"Design yield strength of the longitudinal steel","de":"Bemessungs-Streckgrenze der Längsbewehrung"}}},"hoopDesignYieldMpa":{"type":"number","x-semio-ui":{"label":{"en":"Design yield strength of the hoops","de":"Bemessungs-Streckgrenze der Bügel"}}},"longitudinalSteelAreaM2":{"type":"number","x-semio-ui":{"label":{"en":"Longitudinal steel area","de":"Längsbewehrungsquerschnitt"}}},"longitudinalBarDiameterM":{"type":"number","x-semio-ui":{"label":{"en":"Longitudinal bar diameter","de":"Längsstabdurchmesser"}}},"longitudinalBarMaxDiameterM":{"type":"number","x-semio-ui":{"label":{"en":"Largest longitudinal bar diameter","de":"Größter Längsstabdurchmesser"}}},"hoopDiameterM":{"type":"number","x-semio-ui":{"label":{"en":"Hoop diameter","de":"Bügeldurchmesser"}}},"hoopSpacingM":{"type":"number","x-semio-ui":{"label":{"en":"Hoop spacing","de":"Bügelabstand"}}},"hoopLegsX":{"type":"number","x-semio-ui":{"label":{"en":"Hoop legs in width direction","de":"Bügelschenkel in Breitenrichtung"}}},"hoopLegsY":{"type":"number","x-semio-ui":{"label":{"en":"Hoop legs in depth direction","de":"Bügelschenkel in Höhenrichtung"}}},"restrainedBarCount":{"type":"number","x-semio-ui":{"label":{"en":"Restrained bar count","de":"Anzahl gehaltener Stäbe"}}},"restrainedBarSpacingM":{"type":"number","x-semio-ui":{"label":{"en":"Spacing b_i of the restrained bars","de":"Abstand b_i der gehaltenen Längsstäbe"}}}},"x-semio-formats":["🔣️jsonschema","🟦️typescript","🔗️graphql","🛰️protobuf"],"x-semio-rust":{"doc":["🔩 Local ductility detailing of one critical region of an RC beam or column (EN 1998-1 5.4.3, 5.5.3): section, confined core, hoops and restrained bars."],"derive":["Clone","Debug","PartialEq","semio_framework_dsl_record_derive::DslRecord","value_derive::ToValue","value_derive::FromValue","semio_framework_value::CanonicalJsonTree","semio_framework_value::RetireOwned","semio_framework_value::RetainedClone"],"attributes":["#[canonical_json(owner = semio_framework_pack_json)]","#[cfg_attr(any(test, feature = \"test-support\"), derive(serde::Serialize, serde::Deserialize))]","#[cfg_attr(any(test, feature = \"test-support\"), serde(rename_all = \"camelCase\"))]","#[value(rename_all = \"camelCase\")]"]}},
+     "CaseNumber":{"title":"CaseNumber","type":"object","additionalProperties":false,"required":["id","value"],"properties":{"id":{"type":"string","x-semio-ui":{"widget":"text","label":{"en":"Input key","de":"Eingabeschlüssel"}}},"value":{"type":"number","x-semio-ui":{"label":{"en":"Value","de":"Wert"},"widget":"stepper","precision":6,"step":0.1}}},"x-semio-formats":["🔣️jsonschema","🟦️typescript"]},
+     "CaseText":{"title":"CaseText","type":"object","additionalProperties":false,"required":["id","value"],"properties":{"id":{"type":"string","x-semio-ui":{"widget":"text","label":{"en":"Input key","de":"Eingabeschlüssel"}}},"value":{"type":"string","x-semio-ui":{"widget":"text","label":{"en":"Value","de":"Wert"}}}},"x-semio-formats":["🔣️jsonschema","🟦️typescript"]},
++    "En1998TankShellSection":{"type":"object","additionalProperties":false,"required":["id","bottomM","topM","source","radiusM","thicknessM","modulusPa","yieldPa","minPressurePa","maxPressurePa","quality","elasticDemandPa","plasticDemandPa","elasticCoverageSource"],"properties":{"id":{"type":"string","minLength":1,"x-semio-ui":{"label":{"en":"Identity","de":"Kennung"}}},"bottomM":{"type":"number","minimum":0,"x-semio-ui":{"label":{"en":"Course bottom","de":"Schussunterkante"}}},"topM":{"type":"number","exclusiveMinimum":0,"x-semio-ui":{"label":{"en":"Course top","de":"Schussoberkante"}}},"source":{"type":"string","x-semio-ui":{"label":{"en":"Evidence source","de":"Nachweisquelle"}}},"radiusM":{"type":"number","minimum":0,"x-semio-ui":{"label":{"en":"Radius","de":"Radius"}}},"thicknessM":{"type":"number","minimum":0,"x-semio-ui":{"label":{"en":"Wall thickness","de":"Wanddicke"}}},"modulusPa":{"type":"number","minimum":0,"x-semio-ui":{"label":{"en":"Elastic modulus","de":"Elastizitätsmodul"}}},"yieldPa":{"type":"number","minimum":0,"x-semio-ui":{"label":{"en":"Yield strength","de":"Streckgrenze"}}},"minPressurePa":{"type":"number","minimum":0,"x-semio-ui":{"label":{"en":"Minimum pressure","de":"Mindestdruck"}}},"maxPressurePa":{"type":"number","minimum":0,"x-semio-ui":{"label":{"en":"Maximum pressure","de":"Höchstdruck"}}},"quality":{"enum":["unconfirmed","normal","quality","very-high"],"x-semio-ui":{"label":{"en":"Construction quality","de":"Ausführungsqualität"}}},"elasticDemandPa":{"type":"number","minimum":0,"x-semio-ui":{"label":{"en":"Elastic compression demand","de":"Elastische Druckbeanspruchung"}}},"plasticDemandPa":{"type":"number","minimum":0,"x-semio-ui":{"label":{"en":"Elastic-plastic compression demand","de":"Elastisch-plastische Druckbeanspruchung"}}},"elasticCoverageSource":{"type":"string","x-semio-ui":{"label":{"en":"Elastic coverage source","de":"Quelle der elastischen Abdeckung"}}}}},
++    "En1998TankShellAssessment":{"title":"EN 1998-4 steel tank shell section coverage","type":"object","additionalProperties":false,"required":["id","tankId","scope","heightM","rosterSource","sections"],"properties":{"id":{"type":"string","minLength":1,"x-semio-ui":{"label":{"en":"Identity","de":"Kennung"}}},"tankId":{"type":"string","minLength":1,"x-semio-ui":{"label":{"en":"Tank","de":"Tank"}}},"scope":{"enum":["unconfirmed","cylindrical-steel"],"x-semio-ui":{"label":{"en":"Tank scope","de":"Tankanwendungsbereich"}}},"heightM":{"type":"number","exclusiveMinimum":0,"x-semio-ui":{"label":{"en":"Wall height","de":"Wandhöhe"}}},"rosterSource":{"type":"string","x-semio-ui":{"label":{"en":"Course roster source","de":"Quelle der Schussliste"}}},"sections":{"type":"array","items":{"$ref":"#/$defs/En1998TankShellSection"},"x-semio-ui":{"label":{"en":"Wall courses","de":"Wandschüsse"}}}}},
+     "CaseRow":{"title":"CaseRow","type":"object","additionalProperties":false,"required":["id","labelEn","labelDe","entryId","numbers","texts"],"properties":{"id":{"type":"string"},"labelEn":{"type":"string","x-semio-ui":{"widget":"text","label":{"en":"English label","de":"Englische Bezeichnung"}}},"labelDe":{"type":"string","x-semio-ui":{"widget":"text","label":{"en":"German label","de":"Deutsche Bezeichnung"}}},"entryId":{"type":"string","x-semio-ui":{"widget":"text","label":{"en":"Catalogue entry","de":"Katalogeintrag"},"description":{"en":"Verification id C94-nn of the EN 1994 catalogue.","de":"Nachweis-Id C94-nn des EN-1994-Katalogs."}}},"numbers":{"type":"array","items":{"$ref":"#/$defs/CaseNumber"},"x-semio-ui":{"label":{"en":"Numeric inputs","de":"Zahlenwerte"}}},"texts":{"type":"array","items":{"$ref":"#/$defs/CaseText"},"x-semio-ui":{"label":{"en":"Text inputs","de":"Textwerte"}}}},"x-semio-formats":["🔣️jsonschema","🟦️typescript"]}
+   },
+   "x-semio-rust":{"doc":["📸️ Persisted EN 1998 project snapshot."],"derive":["Clone","Debug","PartialEq","semio_framework_dsl_record_derive::DslRecord","ArtifactSchema","value_derive::ToValue","value_derive::FromValue","semio_framework_value::RetireOwned","semio_framework_value::RetainedClone"],"artifactSchema":"s.norm-eurocode.en1998","attributes":["#[cfg_attr(any(test, feature = \"test-support\"), derive(serde::Serialize, serde::Deserialize))]","#[cfg_attr(any(test, feature = \"test-support\"), serde(rename_all = \"camelCase\"))]","#[value(rename_all = \"camelCase\")]"]},
+
+# live-sha256 e07c81700d364ebb717ca6f7ad18767277cf260b58503cf9f34d9f18d4e76700
+# preimage-sha256 26e8b3b9c9062ded144aa45842cb499ab92030650b93c406775393cc492e8b2b
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto
++++ .cache/f/lost/1796964341657-000106-g1-m01/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto
+@@ -47,6 +47,8 @@
+   repeated En1998CriticalRegion critical_regions = 22;
+   // @state artifact
+   repeated CaseRow cases = 23;
++  // @state artifact
++  repeated En1998TankShellAssessment tank_shell_assessments = 24;
+ }
+ message En1998Site {
+   double s_ap_r = 1;
+@@ -438,3 +440,27 @@
+   double restrained_bar_count = 21;
+   double restrained_bar_spacing_m = 22;
+ }
++message En1998TankShellSection {
++  string id = 1;
++  double bottom_m = 2;
++  double top_m = 3;
++  string source = 4;
++  double radius_m = 5;
++  double thickness_m = 6;
++  double modulus_pa = 7;
++  double yield_pa = 8;
++  double min_pressure_pa = 9;
++  double max_pressure_pa = 10;
++  string quality = 11;
++  double elastic_demand_pa = 12;
++  double plastic_demand_pa = 13;
++  string elastic_coverage_source = 14;
++}
++message En1998TankShellAssessment {
++  string id = 1;
++  string tank_id = 2;
++  string scope = 3;
++  double height_m = 4;
++  string roster_source = 5;
++  repeated En1998TankShellSection sections = 6;
++}
+
+# live-sha256 67e65f8ea2cddafa85cde7d84a85bae7fd6ef8216e60a12b48ef1a83339c55c5
+# preimage-sha256 0cb7ea9f366a9178c5cbb1f863eab6e60d9110b7f02761d27cadddb30287ec0e
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts
++++ .cache/f/lost/1796964341657-000105-g1-m01/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts
+@@ -50,6 +50,7 @@
+   criticalRegions: En1998CriticalRegion[];
+   /** @state artifact */
+   cases: CaseRow[];
++  tankShellAssessments: En1998TankShellAssessment[];
+ }
+ 
+ export type AnnexChoice = "En" | "De";
+@@ -262,6 +263,32 @@
+   shellThicknessM: number;
+ }
+ 
++export interface En1998TankShellSection {
++  id: string;
++  bottomM: number;
++  topM: number;
++  source: string;
++  radiusM: number;
++  thicknessM: number;
++  modulusPa: number;
++  yieldPa: number;
++  minPressurePa: number;
++  maxPressurePa: number;
++  quality: "unconfirmed" | "normal" | "quality" | "very-high";
++  elasticDemandPa: number;
++  plasticDemandPa: number;
++  elasticCoverageSource: string;
++}
++
++export interface En1998TankShellAssessment {
++  id: string;
++  tankId: string;
++  scope: "unconfirmed" | "cylindrical-steel";
++  heightM: number;
++  rosterSource: string;
++  sections: En1998TankShellSection[];
++}
++
+ export interface En1998Foundation {
+   id: string;
+   supportedBuildingId: string;
+@@ -519,7 +546,7 @@
+   texts: CaseText[];
+ }
+ 
+-export const parseEn1998Snapshot: NormWireReader<En1998Snapshot> = normWireObject<En1998Snapshot>({ annex: normWireRequired(normWireLiteral("En", "De")), site: normWireRequired(normWireRef(() => parseEn1998Site)), buildings: normWireRequired(normWireArray(normWireRef(() => parseEn1998Building))), bridges: normWireRequired(normWireArray(normWireRef(() => parseEn1998Bridge))), assessments: normWireRequired(normWireArray(normWireRef(() => parseEn1998Assessment))), silos: normWireRequired(normWireArray(normWireRef(() => parseEn1998Silo))), tanks: normWireRequired(normWireArray(normWireRef(() => parseEn1998Tank))), foundations: normWireRequired(normWireArray(normWireRef(() => parseEn1998Foundation))), retainingWalls: normWireRequired(normWireArray(normWireRef(() => parseEn1998RetainingWall))), towers: normWireRequired(normWireArray(normWireRef(() => parseEn1998Tower))), soilLayers: normWireRequired(normWireArray(normWireRef(() => parseEn1998SoilLayer))), diaphragms: normWireRequired(normWireArray(normWireRef(() => parseEn1998Diaphragm))), accelerograms: normWireRequired(normWireArray(normWireRef(() => parseEn1998Accelerogram))), piers: normWireRequired(normWireArray(normWireRef(() => parseEn1998Pier))), bearings: normWireRequired(normWireArray(normWireRef(() => parseEn1998Bearing))), joints: normWireRequired(normWireArray(normWireRef(() => parseEn1998Joint))), placements: normWireRequired(normWireArray(normWireRef(() => parseEn1998Placement))), tieBeams: normWireRequired(normWireArray(normWireRef(() => parseEn1998TieBeam))), slopes: normWireRequired(normWireArray(normWireRef(() => parseEn1998Slope))), isolationSystems: normWireRequired(normWireArray(normWireRef(() => parseEn1998IsolationSystem))), pierBases: normWireRequired(normWireArray(normWireRef(() => parseEn1998PierBase))), criticalRegions: normWireRequired(normWireArray(normWireRef(() => parseEn1998CriticalRegion))), cases: normWireRequired(normWireArray(normWireRef(() => parseCaseRow))) });
++export const parseEn1998Snapshot: NormWireReader<En1998Snapshot> = normWireObject<En1998Snapshot>({ annex: normWireRequired(normWireLiteral("En", "De")), site: normWireRequired(normWireRef(() => parseEn1998Site)), buildings: normWireRequired(normWireArray(normWireRef(() => parseEn1998Building))), bridges: normWireRequired(normWireArray(normWireRef(() => parseEn1998Bridge))), assessments: normWireRequired(normWireArray(normWireRef(() => parseEn1998Assessment))), silos: normWireRequired(normWireArray(normWireRef(() => parseEn1998Silo))), tanks: normWireRequired(normWireArray(normWireRef(() => parseEn1998Tank))), foundations: normWireRequired(normWireArray(normWireRef(() => parseEn1998Foundation))), retainingWalls: normWireRequired(normWireArray(normWireRef(() => parseEn1998RetainingWall))), towers: normWireRequired(normWireArray(normWireRef(() => parseEn1998Tower))), soilLayers: normWireRequired(normWireArray(normWireRef(() => parseEn1998SoilLayer))), diaphragms: normWireRequired(normWireArray(normWireRef(() => parseEn1998Diaphragm))), accelerograms: normWireRequired(normWireArray(normWireRef(() => parseEn1998Accelerogram))), piers: normWireRequired(normWireArray(normWireRef(() => parseEn1998Pier))), bearings: normWireRequired(normWireArray(normWireRef(() => parseEn1998Bearing))), joints: normWireRequired(normWireArray(normWireRef(() => parseEn1998Joint))), placements: normWireRequired(normWireArray(normWireRef(() => parseEn1998Placement))), tieBeams: normWireRequired(normWireArray(normWireRef(() => parseEn1998TieBeam))), slopes: normWireRequired(normWireArray(normWireRef(() => parseEn1998Slope))), isolationSystems: normWireRequired(normWireArray(normWireRef(() => parseEn1998IsolationSystem))), pierBases: normWireRequired(normWireArray(normWireRef(() => parseEn1998PierBase))), criticalRegions: normWireRequired(normWireArray(normWireRef(() => parseEn1998CriticalRegion))), cases: normWireRequired(normWireArray(normWireRef(() => parseCaseRow))), tankShellAssessments: normWireRequired(normWireArray(normWireRef(() => parseEn1998TankShellAssessment))) });
+ export const parseAnnexChoice: NormWireReader<AnnexChoice> = normWireLiteral("En", "De");
+ export const parseEnGroundType: NormWireReader<EnGroundType> = normWireLiteral("a", "b", "c", "d", "e");
+ export const parseEnSpectrumType: NormWireReader<EnSpectrumType> = normWireLiteral("type1", "type2");
+@@ -541,6 +568,8 @@
+ export const parseEn1998Assessment: NormWireReader<En1998Assessment> = normWireObject<En1998Assessment>({ id: normWireRequired(normWireString), knowledgeLevel: normWireRequired(normWireRef(() => parseKnowledgeLevel)), limitState: normWireRequired(normWireRef(() => parseLimitState)), supportedBuildingId: normWireRequired(normWireString), rKN: normWireRequired(normWireNumber), gammaEl: normWireRequired(normWireNumber), chordRotationDemandRad: normWireRequired(normWireNumber), chordRotationYieldRad: normWireRequired(normWireNumber), chordRotationUltimateRad: normWireRequired(normWireNumber), sectionDepthM: normWireRequired(normWireNumber), sectionWidthM: normWireRequired(normWireNumber), effectiveDepthM: normWireRequired(normWireNumber), shearSpanM: normWireRequired(normWireNumber), axialForceN: normWireRequired(normWireNumber), tensionSteelAreaM2: normWireRequired(normWireNumber), compressionSteelAreaM2: normWireRequired(normWireNumber), barDiameterMm: normWireRequired(normWireNumber), steelYieldMpa: normWireRequired(normWireNumber), concreteStrengthMpa: normWireRequired(normWireNumber), stirrupLegAreaM2: normWireRequired(normWireNumber), stirrupSpacingM: normWireRequired(normWireNumber), stirrupYieldMpa: normWireRequired(normWireNumber), coreWidthM: normWireRequired(normWireNumber), coreDepthM: normWireRequired(normWireNumber), restrainedBarCount: normWireRequired(normWireNumber), restrainedBarSpacingM: normWireRequired(normWireNumber), diagonalReinforcementRatio: normWireRequired(normWireNumber), shearCrackingBeforeYield: normWireRequired(normWireNumber), shearForceDemandN: normWireRequired(normWireNumber), intermediateSteelAreaM2: normWireRequired(normWireNumber), analysisMethod: normWireRequired(normWireRef(() => parseAnalysisMethodChoice)) });
+ export const parseEn1998Silo: NormWireReader<En1998Silo> = normWireObject<En1998Silo>({ id: normWireRequired(normWireString), heightM: normWireRequired(normWireNumber), radiusM: normWireRequired(normWireNumber), permanentGkN: normWireRequired(normWireNumber), contentQkN: normWireRequired(normWireNumber), contentCategory: normWireRequired(normWireRef(() => parseImposedCategory)), fillingRatio: normWireRequired(normWireNumber), nRdN: normWireRequired(normWireNumber), vRdN: normWireRequired(normWireNumber), qNominal: normWireRequired(normWireNumber) });
+ export const parseEn1998Tank: NormWireReader<En1998Tank> = normWireObject<En1998Tank>({ id: normWireRequired(normWireString), heightM: normWireRequired(normWireNumber), radiusM: normWireRequired(normWireNumber), permanentGkN: normWireRequired(normWireNumber), contentQkN: normWireRequired(normWireNumber), contentCategory: normWireRequired(normWireRef(() => parseImposedCategory)), fillingRatio: normWireRequired(normWireNumber), vRdN: normWireRequired(normWireNumber), shellStrengthMpa: normWireRequired(normWireNumber), shellThicknessM: normWireRequired(normWireNumber) });
++export const parseEn1998TankShellSection: NormWireReader<En1998TankShellSection> = normWireObject<En1998TankShellSection>({ id: normWireRequired(normWireString), bottomM: normWireRequired(normWireNumber), topM: normWireRequired(normWireNumber), source: normWireRequired(normWireString), radiusM: normWireRequired(normWireNumber), thicknessM: normWireRequired(normWireNumber), modulusPa: normWireRequired(normWireNumber), yieldPa: normWireRequired(normWireNumber), minPressurePa: normWireRequired(normWireNumber), maxPressurePa: normWireRequired(normWireNumber), quality: normWireRequired(normWireLiteral("unconfirmed", "normal", "quality", "very-high")), elasticDemandPa: normWireRequired(normWireNumber), plasticDemandPa: normWireRequired(normWireNumber), elasticCoverageSource: normWireRequired(normWireString) });
++export const parseEn1998TankShellAssessment: NormWireReader<En1998TankShellAssessment> = normWireObject<En1998TankShellAssessment>({ id: normWireRequired(normWireString), tankId: normWireRequired(normWireString), scope: normWireRequired(normWireLiteral("unconfirmed", "cylindrical-steel")), heightM: normWireRequired(normWireNumber), rosterSource: normWireRequired(normWireString), sections: normWireRequired(normWireArray(normWireRef(() => parseEn1998TankShellSection))) });
+ export const parseEn1998Foundation: NormWireReader<En1998Foundation> = normWireObject<En1998Foundation>({ id: normWireRequired(normWireString), supportedBuildingId: normWireRequired(normWireString), areaM2: normWireRequired(normWireNumber), pRdPa: normWireRequired(normWireNumber), passiveResistanceN: normWireRequired(normWireNumber), kFoundation: normWireRequired(normWireNumber), kSoil: normWireRequired(normWireNumber), liqN160: normWireRequired(normWireNumber), liqFinesPercent: normWireRequired(normWireNumber), liqDepthM: normWireRequired(normWireNumber), liqWaterDepthM: normWireRequired(normWireNumber), liqUnitWeightNM3: normWireRequired(normWireNumber), liqMagnitude: normWireRequired(normWireNumber), liqLayerThicknessM: normWireRequired(normWireNumber), footingWidthM: normWireRequired(normWireNumber), bearingAxialN: normWireRequired(normWireNumber), bearingShearN: normWireRequired(normWireNumber), bearingMomentNm: normWireRequired(normWireNumber), bearingNMaxN: normWireRequired(normWireNumber), soilFrictionAngleDeg: normWireRequired(normWireNumber), pileDiameterM: normWireRequired(normWireNumber), pileLengthM: normWireRequired(normWireNumber), pileModulusPa: normWireRequired(normWireNumber), pileSubgradeModulusNM3: normWireRequired(normWireNumber), pileHeadShearN: normWireRequired(normWireNumber), pileHeadFixed: normWireRequired(normWireNumber), pileInterfaceDepthM: normWireRequired(normWireNumber), pileUpperVsMS: normWireRequired(normWireNumber), pileLowerVsMS: normWireRequired(normWireNumber), pileMomentRdNm: normWireRequired(normWireNumber), baseFrictionAngleDeg: normWireRequired(normWireNumber), basePorePressurePa: normWireRequired(normWireNumber), pileAxialLoadN: normWireRequired(normWireRange(normWireNumber, {"minimum":-1000000000000,"maximum":1000000000000})) });
+ export const parseEn1998RetainingWall: NormWireReader<En1998RetainingWall> = normWireObject<En1998RetainingWall>({ id: normWireRequired(normWireString), heightM: normWireRequired(normWireNumber), phiDeg: normWireRequired(normWireNumber), soilGamma: normWireRequired(normWireNumber), r: normWireRequired(normWireNumber), hRdNPerM: normWireRequired(normWireNumber), waterHeightM: normWireRequired(normWireNumber), saturatedGamma: normWireRequired(normWireNumber), permeabilityMS: normWireRequired(normWireNumber) });
+ export const parseEn1998SoilLayer: NormWireReader<En1998SoilLayer> = normWireObject<En1998SoilLayer>({ id: normWireRequired(normWireString), foundationId: normWireRequired(normWireString), thicknessM: normWireRequired(normWireNumber), unitWeightNM3: normWireRequired(normWireNumber), shearWaveVelocityMS: normWireRequired(normWireNumber), n160: normWireRequired(normWireNumber), finesPercent: normWireRequired(normWireNumber) });
+
+# live-sha256 aec08d264032fb9597aa88fab3613adef8de70aa49ae17e7c10ca656ef39157b
+# preimage-sha256 e5d2b6322ad324b44bf336ecfd95f1a0dbee130089e73bff172ff5558a647fd8
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
++++ .cache/f/lost/1796964341657-000104-g1-m01/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
+@@ -89,6 +89,9 @@
+     #[dsl(table)]
+     #[state(artifact)]
+     pub cases: Vec<CaseRow>,
++    #[dsl(table)]
++    #[state(artifact)]
++    pub tank_shell_assessments: Vec<En1998TankShellAssessment>,
+ }
+ //#endregion 🔖️Snapshot
+ 
+@@ -248,6 +251,7 @@
+             isolation_systems: vec![],
+             pier_bases: vec![],
+             critical_regions: vec![],
++            tank_shell_assessments: vec![],
+             cases: vec![],
+         }
+     }
+@@ -1357,6 +1361,56 @@
+     pub shell_thickness_m: f64,
+ }
+ 
++/// 🛢️ One documented constant-thickness steel tank wall course.
++#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
++#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
++#[value(rename_all = "camelCase")]
++pub struct En1998TankShellSection {
++    pub id: String,
++    #[dsl(unit = "m")]
++    pub bottom_m: f64,
++    #[dsl(unit = "m")]
++    pub top_m: f64,
++    pub source: String,
++    #[dsl(unit = "m")]
++    pub radius_m: f64,
++    #[dsl(unit = "m")]
++    pub thickness_m: f64,
++    #[dsl(unit = "Pa")]
++    pub modulus_pa: f64,
++    #[dsl(unit = "Pa")]
++    pub yield_pa: f64,
++    #[dsl(unit = "Pa")]
++    pub min_pressure_pa: f64,
++    #[dsl(unit = "Pa")]
++    pub max_pressure_pa: f64,
++    pub quality: String,
++    #[dsl(unit = "Pa")]
++    pub elastic_demand_pa: f64,
++    #[dsl(unit = "Pa")]
++    pub plastic_demand_pa: f64,
++    pub elastic_coverage_source: String,
++}
++
++/// 📋️ A tank's documented steel shell section assessment.
++#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
++#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
++#[value(rename_all = "camelCase")]
++pub struct En1998TankShellAssessment {
++    pub id: String,
++    pub tank_id: String,
++    pub scope: String,
++    #[dsl(unit = "m")]
++    pub height_m: f64,
++    pub roster_source: String,
++    #[dsl(table)]
++    pub sections: Vec<En1998TankShellSection>,
++}
++
+ /// 🪨 Foundation for EN 1998-5.
+ #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+
+# live-sha256 eee431942cd53970b26ae0b05178a62abe4f9eb525bff8a1e06f99fdbacec556
+# preimage-sha256 2fbccfe1ed9579d1cef97f019977162f2188a206f41727681bae5876ceb2e3d9
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql
++++ .cache/f/lost/1796964341657-000103-g1-m01/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql
+@@ -8,6 +8,7 @@
+   assessments: [En1998Assessment!]!
+   silos: [En1998Silo!]!
+   tanks: [En1998Tank!]!
++  tankShellAssessments: [En1998TankShellAssessment!]!
+   foundations: [En1998Foundation!]!
+   retainingWalls: [En1998RetainingWall!]!
+   towers: [En1998Tower!]!
+@@ -261,6 +262,32 @@
+   shellStrengthMpa: Float!
+   shellThicknessM: Float!
+ }
++type En1998TankShellSection {
++  id: String!
++  bottomM: Float!
++  topM: Float!
++  source: String!
++  radiusM: Float!
++  thicknessM: Float!
++  modulusPa: Float!
++  yieldPa: Float!
++  minPressurePa: Float!
++  maxPressurePa: Float!
++  quality: String!
++  elasticDemandPa: Float!
++  plasticDemandPa: Float!
++  elasticCoverageSource: String!
++}
++
++type En1998TankShellAssessment {
++  id: String!
++  tankId: String!
++  scope: String!
++  heightM: Float!
++  rosterSource: String!
++  sections: [En1998TankShellSection!]!
++}
++
+ type En1998Foundation {
+   id: String!
+   supportedBuildingId: String!
+
+# live-sha256 e57d33806c43e1f04ceef3a76216d1a1173204076aaa07f66a05358a32a6ff83
+# preimage-sha256 fe89008617aa6a6534a25c0939a10c2ed699923740873dfafe0daba2f030d024
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json
++++ .cache/f/lost/1796964341657-000116-g1-m01/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json
+@@ -4,8 +4,14 @@
+   "title":"En1998Diff",
+   "type":"object",
+   "additionalProperties":false,
+-  "properties":{"annex":{"anyOf":[{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1998/snapshot.json#/properties/annex"},{"type":"null"}],"x-semio-state":"artifact","x-semio-rust":{"type":"semio_s_plugin_norm_compliance::AnnexChoice"}},"site":{"anyOf":[{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1998/snapshot.json#/properties/site"},{"type":"null"}],"x-semio-state":"artifact"},"buildings":{"anyOf":[{"$ref":"#/$defs/En1998BuildingDelta"}],"x-semio-state":"artifact"},"bridges":{"anyOf":[{"$ref":"#/$defs/En1998BridgeDelta"}],"x-semio-state":"artifact"},"assessments":{"anyOf":[{"$ref":"#/$defs/En1998AssessmentDelta"}],"x-semio-state":"artifact"},"silos":{"anyOf":[{"$ref":"#/$defs/En1998SiloDelta"}],"x-semio-state":"artifact"},"tanks":{"anyOf":[{"$ref":"#/$defs/En1998TankDelta"}],"x-semio-state":"artifact"},"foundations":{"anyOf":[{"$ref":"#/$defs/En1998FoundationDelta"}],"x-semio-state":"artifact"},"retainingWalls":{"anyOf":[{"$ref":"#/$defs/En1998RetainingWallDelta"}],"x-semio-state":"artifact"},"towers":{"anyOf":[{"$ref":"#/$defs/En1998TowerDelta"}],"x-semio-state":"artifact"},"soilLayers":{"anyOf":[{"$ref":"#/$defs/En1998SoilLayerDelta"}],"x-semio-state":"artifact"},"diaphragms":{"anyOf":[{"$ref":"#/$defs/En1998DiaphragmDelta"}],"x-semio-state":"artifact"},"accelerograms":{"anyOf":[{"$ref":"#/$defs/En1998AccelerogramDelta"}],"x-semio-state":"artifact"},"piers":{"anyOf":[{"$ref":"#/$defs/En1998PierDelta"}],"x-semio-state":"artifact"},"bearings":{"anyOf":[{"$ref":"#/$defs/En1998BearingDelta"}],"x-semio-state":"artifact"},"joints":{"anyOf":[{"$ref":"#/$defs/En1998JointDelta"}],"x-semio-state":"artifact"},"tieBeams":{"anyOf":[{"$ref":"#/$defs/En1998TieBeamDelta"}],"x-semio-state":"artifact"},"slopes":{"anyOf":[{"$ref":"#/$defs/En1998SlopeDelta"}],"x-semio-state":"artifact"},"placements":{"anyOf":[{"$ref":"#/$defs/En1998PlacementDelta"}],"x-semio-state":"artifact"},"isolationSystems":{"anyOf":[{"$ref":"#/$defs/En1998IsolationSystemDelta"}],"x-semio-state":"artifact"},"pierBases":{"anyOf":[{"$ref":"#/$defs/En1998PierBaseDelta"}],"x-semio-state":"artifact"},"criticalRegions":{"anyOf":[{"$ref":"#/$defs/En1998CriticalRegionDelta"}],"x-semio-state":"artifact"},"cases":{"$ref":"#/$defs/CaseRowDelta","x-semio-state":"artifact","x-semio-rust":{"type":"semio_s_plugin_norm_compliance::design_case::CaseRowDelta"}}},
++  "properties":{"annex":{"anyOf":[{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1998/snapshot.json#/properties/annex"},{"type":"null"}],"x-semio-state":"artifact","x-semio-rust":{"type":"semio_s_plugin_norm_compliance::AnnexChoice"}},"site":{"anyOf":[{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1998/snapshot.json#/properties/site"},{"type":"null"}],"x-semio-state":"artifact"},"buildings":{"anyOf":[{"$ref":"#/$defs/En1998BuildingDelta"}],"x-semio-state":"artifact"},"bridges":{"anyOf":[{"$ref":"#/$defs/En1998BridgeDelta"}],"x-semio-state":"artifact"},"assessments":{"anyOf":[{"$ref":"#/$defs/En1998AssessmentDelta"}],"x-semio-state":"artifact"},"silos":{"anyOf":[{"$ref":"#/$defs/En1998SiloDelta"}],"x-semio-state":"artifact"},"tanks":{"anyOf":[{"$ref":"#/$defs/En1998TankDelta"}],"x-semio-state":"artifact"},"tankShellAssessments":{"anyOf":[{"$ref":"#/$defs/En1998TankShellAssessmentDelta"}],"x-semio-state":"artifact"},"foundations":{"anyOf":[{"$ref":"#/$defs/En1998FoundationDelta"}],"x-semio-state":"artifact"},"retainingWalls":{"anyOf":[{"$ref":"#/$defs/En1998RetainingWallDelta"}],"x-semio-state":"artifact"},"towers":{"anyOf":[{"$ref":"#/$defs/En1998TowerDelta"}],"x-semio-state":"artifact"},"soilLayers":{"anyOf":[{"$ref":"#/$defs/En1998SoilLayerDelta"}],"x-semio-state":"artifact"},"diaphragms":{"anyOf":[{"$ref":"#/$defs/En1998DiaphragmDelta"}],"x-semio-state":"artifact"},"accelerograms":{"anyOf":[{"$ref":"#/$defs/En1998AccelerogramDelta"}],"x-semio-state":"artifact"},"piers":{"anyOf":[{"$ref":"#/$defs/En1998PierDelta"}],"x-semio-state":"artifact"},"bearings":{"anyOf":[{"$ref":"#/$defs/En1998BearingDelta"}],"x-semio-state":"artifact"},"joints":{"anyOf":[{"$ref":"#/$defs/En1998JointDelta"}],"x-semio-state":"artifact"},"tieBeams":{"anyOf":[{"$ref":"#/$defs/En1998TieBeamDelta"}],"x-semio-state":"artifact"},"slopes":{"anyOf":[{"$ref":"#/$defs/En1998SlopeDelta"}],"x-semio-state":"artifact"},"placements":{"anyOf":[{"$ref":"#/$defs/En1998PlacementDelta"}],"x-semio-state":"artifact"},"isolationSystems":{"anyOf":[{"$ref":"#/$defs/En1998IsolationSystemDelta"}],"x-semio-state":"artifact"},"pierBases":{"anyOf":[{"$ref":"#/$defs/En1998PierBaseDelta"}],"x-semio-state":"artifact"},"criticalRegions":{"anyOf":[{"$ref":"#/$defs/En1998CriticalRegionDelta"}],"x-semio-state":"artifact"},"cases":{"$ref":"#/$defs/CaseRowDelta","x-semio-state":"artifact","x-semio-rust":{"type":"semio_s_plugin_norm_compliance::design_case::CaseRowDelta"}}},
+   "$defs":{
++    "En1998TankShellAssessmentDelta":{"type":"object","additionalProperties":false,"properties":{"removed":{"type":"array","items":{"$ref":"#/$defs/En1998TankShellAssessmentRemoval"}},"inserted":{"type":"array","items":{"$ref":"#/$defs/En1998TankShellAssessmentInsertion"}},"moved":{"type":"array","items":{"$ref":"#/$defs/En1998TankShellAssessmentRelocation"}},"modified":{"type":"array","items":{"$ref":"#/$defs/En1998TankShellAssessmentModification"}}},"required":["removed","inserted","moved","modified"]},
++    "En1998TankShellAssessmentRemoval":{"type":"object","additionalProperties":false,"required":["id","index"],"properties":{"id":{"type":"string"},"index":{"type":"integer","minimum":0,"maximum":4294967295}}},
++    "En1998TankShellAssessmentInsertion":{"type":"object","additionalProperties":false,"required":["index","row"],"properties":{"index":{"type":"integer","minimum":0,"maximum":4294967295},"row":{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1998/snapshot.json#/$defs/En1998TankShellAssessment"}}},
++    "En1998TankShellAssessmentRelocation":{"type":"object","additionalProperties":false,"required":["id","from","to"],"properties":{"id":{"type":"string"},"from":{"type":"integer","minimum":0,"maximum":4294967295},"to":{"type":"integer","minimum":0,"maximum":4294967295}}},
++    "En1998TankShellAssessmentModification":{"type":"object","additionalProperties":false,"required":["id","patch"],"properties":{"id":{"type":"string"},"patch":{"$ref":"#/$defs/En1998TankShellAssessmentPatch"}}},
++    "En1998TankShellAssessmentPatch":{"type":"object","additionalProperties":false,"properties":{"tankId":{"anyOf":[{"type":"string"},{"type":"null"}]},"scope":{"anyOf":[{"type":"string"},{"type":"null"}]},"heightM":{"anyOf":[{"type":"number"},{"type":"null"}]},"rosterSource":{"anyOf":[{"type":"string"},{"type":"null"}]},"sections":{"anyOf":[{"type":"array","items":{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1998/snapshot.json#/$defs/En1998TankShellSection"}},{"type":"null"}]}}},
+     "En1998SystemDelta":{"type":"object","additionalProperties":false,"properties":{"removed":{"type":"array","items":{"$ref":"#/$defs/En1998SystemRemoval"}},"inserted":{"type":"array","items":{"$ref":"#/$defs/En1998SystemInsertion"}},"moved":{"type":"array","items":{"$ref":"#/$defs/En1998SystemRelocation"}},"modified":{"type":"array","items":{"$ref":"#/$defs/En1998SystemModification"}}},"required":["removed","inserted","moved","modified"]},
+     "En1998SystemRemoval":{"type":"object","additionalProperties":false,"required":["id","index"],"properties":{"id":{"type":"string"},"index":{"type":"integer","minimum":0,"maximum":4294967295}}},
+     "En1998SystemInsertion":{"type":"object","additionalProperties":false,"required":["index","row"],"properties":{"index":{"type":"integer","minimum":0,"maximum":4294967295},"row":{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1998/snapshot.json#/$defs/En1998System"}}},
+@@ -169,5 +175,5 @@
+     "CaseRowRelocation":{"title":"CaseRowRelocation","type":"object","additionalProperties":false,"required":["id","from","to"],"properties":{"id":{"type":"string"},"from":{"type":"integer","minimum":0},"to":{"type":"integer","minimum":0}},"x-semio-formats":["🔣️jsonschema","🟦️typescript"]},
+     "CaseRowModification":{"title":"CaseRowModification","type":"object","additionalProperties":false,"required":["id","patch"],"properties":{"id":{"type":"string"},"patch":{"$ref":"#/$defs/CaseRowPatch"}},"x-semio-formats":["🔣️jsonschema","🟦️typescript"]}
+   },
+-  "required":["buildings","bridges","assessments","silos","tanks","foundations","retainingWalls","towers","soilLayers","diaphragms","accelerograms","piers","bearings","joints","tieBeams","slopes","placements","isolationSystems","pierBases","criticalRegions","cases"]
++  "required":["buildings","bridges","assessments","silos","tanks","foundations","retainingWalls","towers","soilLayers","diaphragms","accelerograms","piers","bearings","joints","tieBeams","slopes","placements","isolationSystems","pierBases","criticalRegions","cases","tankShellAssessments"]
+ }
+
+# live-sha256 dd5fe5af93aa65aef9bf321fcfa8753e9f3b1301c3be27677f642569b5838825
+# preimage-sha256 a573021de7b2ef0a77a39f4b22013b025fc4af761c3600df3c3fb9295ff35822
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto
++++ .cache/f/lost/1796964341657-000120-g1-m01/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto
+@@ -47,6 +47,8 @@
+   bytes critical_regions = 22;
+   // @state artifact
+   CaseRowDelta cases = 23;
++  // @state artifact
++  bytes tank_shell_assessments = 24;
+ }
+ message En1998SystemDelta {
+   repeated En1998SystemRemoval removed = 1;
+@@ -411,6 +413,36 @@
+   optional double shell_strength_mpa = 8;
+   optional double shell_thickness_m = 9;
+ }
++message En1998TankShellAssessmentDelta {
++  repeated En1998TankShellAssessmentRemoval removed = 1;
++  repeated En1998TankShellAssessmentInsertion inserted = 2;
++  repeated En1998TankShellAssessmentRelocation moved = 3;
++  repeated En1998TankShellAssessmentModification modified = 4;
++}
++message En1998TankShellAssessmentRemoval {
++  string id = 1;
++  uint32 index = 2;
++}
++message En1998TankShellAssessmentInsertion {
++  uint32 index = 1;
++  En1998TankShellAssessment row = 2;
++}
++message En1998TankShellAssessmentRelocation {
++  string id = 1;
++  uint32 from = 2;
++  uint32 to = 3;
++}
++message En1998TankShellAssessmentModification {
++  string id = 1;
++  En1998TankShellAssessmentPatch patch = 2;
++}
++message En1998TankShellAssessmentPatch {
++  optional string tank_id = 1;
++  optional string scope = 2;
++  optional double height_m = 3;
++  optional string roster_source = 4;
++  optional bytes sections = 5;
++}
+ message En1998FoundationDelta {
+   repeated En1998FoundationRemoval removed = 1;
+   repeated En1998FoundationInsertion inserted = 2;
+
+# live-sha256 eba74c38fc5280cde547062ba6fea46f54dbcd4f44675cf4c5d9e4b9adbc6504
+# preimage-sha256 abd218d44bcbb375bb3b4553eccf7726c86c4d723a20e025180cb47cc6a58337
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts
++++ .cache/f/lost/1796964341657-000119-g1-m01/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts
+@@ -2,7 +2,7 @@
+  * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
+  * @see ./🔣️.json */
+ import { normWireAny, normWireArray, normWireBoolean, normWireInteger, normWireLiteral, normWireNullable, normWireNumber, normWireObject, normWireOptional, normWireRange, normWireRef, normWireRequired, normWireString, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
+-import { type AnalysisDirection, parseAnalysisDirection, type AnalysisMethodChoice, parseAnalysisMethodChoice, type BearingDevice, parseBearingDevice, type CaseNumber, parseCaseNumber, type CaseRow, parseCaseRow, type CaseText, parseCaseText, type DiaphragmMaterial, parseDiaphragmMaterial, type DriftLimitClass, parseDriftLimitClass, type DuctilityClass, parseDuctilityClass, type En1998Accelerogram, parseEn1998Accelerogram, type En1998Assessment, parseEn1998Assessment, type En1998Bearing, parseEn1998Bearing, type En1998Bridge, parseEn1998Bridge, type En1998Building, parseEn1998Building, type En1998CriticalRegion, parseEn1998CriticalRegion, type En1998Diaphragm, parseEn1998Diaphragm, type En1998Foundation, parseEn1998Foundation, type En1998IsolationSystem, parseEn1998IsolationSystem, type En1998Joint, parseEn1998Joint, type En1998Member, parseEn1998Member, type En1998Pier, parseEn1998Pier, type En1998PierBase, parseEn1998PierBase, type En1998Placement, parseEn1998Placement, type En1998RetainingWall, parseEn1998RetainingWall, type En1998Silo, parseEn1998Silo, type En1998Site, parseEn1998Site, type En1998Slope, parseEn1998Slope, type En1998SoilLayer, parseEn1998SoilLayer, type En1998Storey, parseEn1998Storey, type En1998System, parseEn1998System, type En1998Tank, parseEn1998Tank, type En1998TieBeam, parseEn1998TieBeam, type En1998Tower, parseEn1998Tower, type En1998VariableAction, parseEn1998VariableAction, type ImposedCategory, parseImposedCategory, type KnowledgeLevel, parseKnowledgeLevel, type LimitState, parseLimitState, type PierStiffnessBasis, parsePierStiffnessBasis, type StructuralMaterial, parseStructuralMaterial, type SystemType, parseSystemType, type T1Method, parseT1Method } from "../📸️snapshot/🟦️.ts";
++import { type AnalysisDirection, parseAnalysisDirection, type AnalysisMethodChoice, parseAnalysisMethodChoice, type BearingDevice, parseBearingDevice, type CaseNumber, parseCaseNumber, type CaseRow, parseCaseRow, type CaseText, parseCaseText, type DiaphragmMaterial, parseDiaphragmMaterial, type DriftLimitClass, parseDriftLimitClass, type DuctilityClass, parseDuctilityClass, type En1998Accelerogram, parseEn1998Accelerogram, type En1998Assessment, parseEn1998Assessment, type En1998Bearing, parseEn1998Bearing, type En1998Bridge, parseEn1998Bridge, type En1998Building, parseEn1998Building, type En1998CriticalRegion, parseEn1998CriticalRegion, type En1998Diaphragm, parseEn1998Diaphragm, type En1998Foundation, parseEn1998Foundation, type En1998IsolationSystem, parseEn1998IsolationSystem, type En1998Joint, parseEn1998Joint, type En1998Member, parseEn1998Member, type En1998Pier, parseEn1998Pier, type En1998PierBase, parseEn1998PierBase, type En1998Placement, parseEn1998Placement, type En1998RetainingWall, parseEn1998RetainingWall, type En1998Silo, parseEn1998Silo, type En1998Site, parseEn1998Site, type En1998Slope, parseEn1998Slope, type En1998SoilLayer, parseEn1998SoilLayer, type En1998Storey, parseEn1998Storey, type En1998System, parseEn1998System, type En1998Tank, parseEn1998Tank, type En1998TankShellAssessment, parseEn1998TankShellAssessment, type En1998TankShellSection, parseEn1998TankShellSection, type En1998TieBeam, parseEn1998TieBeam, type En1998Tower, parseEn1998Tower, type En1998VariableAction, parseEn1998VariableAction, type ImposedCategory, parseImposedCategory, type KnowledgeLevel, parseKnowledgeLevel, type LimitState, parseLimitState, type PierStiffnessBasis, parsePierStiffnessBasis, type StructuralMaterial, parseStructuralMaterial, type SystemType, parseSystemType, type T1Method, parseT1Method } from "../📸️snapshot/🟦️.ts";
+ 
+ export interface En1998Diff {
+   /** @state artifact */
+@@ -19,6 +19,7 @@
+   silos: En1998SiloDelta;
+   /** @state artifact */
+   tanks: En1998TankDelta;
++  tankShellAssessments: En1998TankShellAssessmentDelta;
+   /** @state artifact */
+   foundations: En1998FoundationDelta;
+   /** @state artifact */
+@@ -470,6 +471,42 @@
+   shellThicknessM?: number | null;
+ }
+ 
++export interface En1998TankShellAssessmentDelta {
++  removed: En1998TankShellAssessmentRemoval[];
++  inserted: En1998TankShellAssessmentInsertion[];
++  moved: En1998TankShellAssessmentRelocation[];
++  modified: En1998TankShellAssessmentModification[];
++}
++
++export interface En1998TankShellAssessmentRemoval {
++  id: string;
++  index: number;
++}
++
++export interface En1998TankShellAssessmentInsertion {
++  index: number;
++  row: En1998TankShellAssessment;
++}
++
++export interface En1998TankShellAssessmentRelocation {
++  id: string;
++  from: number;
++  to: number;
++}
++
++export interface En1998TankShellAssessmentModification {
++  id: string;
++  patch: En1998TankShellAssessmentPatch;
++}
++
++export interface En1998TankShellAssessmentPatch {
++  tankId?: string | null;
++  scope?: string | null;
++  heightM?: number | null;
++  rosterSource?: string | null;
++  sections?: En1998TankShellSection[] | null;
++}
++
+ export interface En1998FoundationDelta {
+   removed: En1998FoundationRemoval[];
+   inserted: En1998FoundationInsertion[];
+@@ -1191,7 +1228,7 @@
+   patch: CaseRowPatch;
+ }
+ 
+-export const parseEn1998Diff: NormWireReader<En1998Diff> = normWireObject<En1998Diff>({ annex: normWireOptional(normWireNullable(normWireLiteral("En", "De"))), site: normWireOptional(normWireNullable(parseEn1998Site)), buildings: normWireRequired(normWireAny<[En1998BuildingDelta]>(normWireRef(() => parseEn1998BuildingDelta))), bridges: normWireRequired(normWireAny<[En1998BridgeDelta]>(normWireRef(() => parseEn1998BridgeDelta))), assessments: normWireRequired(normWireAny<[En1998AssessmentDelta]>(normWireRef(() => parseEn1998AssessmentDelta))), silos: normWireRequired(normWireAny<[En1998SiloDelta]>(normWireRef(() => parseEn1998SiloDelta))), tanks: normWireRequired(normWireAny<[En1998TankDelta]>(normWireRef(() => parseEn1998TankDelta))), foundations: normWireRequired(normWireAny<[En1998FoundationDelta]>(normWireRef(() => parseEn1998FoundationDelta))), retainingWalls: normWireRequired(normWireAny<[En1998RetainingWallDelta]>(normWireRef(() => parseEn1998RetainingWallDelta))), towers: normWireRequired(normWireAny<[En1998TowerDelta]>(normWireRef(() => parseEn1998TowerDelta))), soilLayers: normWireRequired(normWireAny<[En1998SoilLayerDelta]>(normWireRef(() => parseEn1998SoilLayerDelta))), diaphragms: normWireRequired(normWireAny<[En1998DiaphragmDelta]>(normWireRef(() => parseEn1998DiaphragmDelta))), accelerograms: normWireRequired(normWireAny<[En1998AccelerogramDelta]>(normWireRef(() => parseEn1998AccelerogramDelta))), piers: normWireRequired(normWireAny<[En1998PierDelta]>(normWireRef(() => parseEn1998PierDelta))), bearings: normWireRequired(normWireAny<[En1998BearingDelta]>(normWireRef(() => parseEn1998BearingDelta))), joints: normWireRequired(normWireAny<[En1998JointDelta]>(normWireRef(() => parseEn1998JointDelta))), tieBeams: normWireRequired(normWireAny<[En1998TieBeamDelta]>(normWireRef(() => parseEn1998TieBeamDelta))), slopes: normWireRequired(normWireAny<[En1998SlopeDelta]>(normWireRef(() => parseEn1998SlopeDelta))), placements: normWireRequired(normWireAny<[En1998PlacementDelta]>(normWireRef(() => parseEn1998PlacementDelta))), isolationSystems: normWireRequired(normWireAny<[En1998IsolationSystemDelta]>(normWireRef(() => parseEn1998IsolationSystemDelta))), pierBases: normWireRequired(normWireAny<[En1998PierBaseDelta]>(normWireRef(() => parseEn1998PierBaseDelta))), criticalRegions: normWireRequired(normWireAny<[En1998CriticalRegionDelta]>(normWireRef(() => parseEn1998CriticalRegionDelta))), cases: normWireRequired(normWireRef(() => parseCaseRowDelta)) });
++export const parseEn1998Diff: NormWireReader<En1998Diff> = normWireObject<En1998Diff>({ annex: normWireOptional(normWireNullable(normWireLiteral("En", "De"))), site: normWireOptional(normWireNullable(parseEn1998Site)), buildings: normWireRequired(normWireAny<[En1998BuildingDelta]>(normWireRef(() => parseEn1998BuildingDelta))), bridges: normWireRequired(normWireAny<[En1998BridgeDelta]>(normWireRef(() => parseEn1998BridgeDelta))), assessments: normWireRequired(normWireAny<[En1998AssessmentDelta]>(normWireRef(() => parseEn1998AssessmentDelta))), silos: normWireRequired(normWireAny<[En1998SiloDelta]>(normWireRef(() => parseEn1998SiloDelta))), tanks: normWireRequired(normWireAny<[En1998TankDelta]>(normWireRef(() => parseEn1998TankDelta))), tankShellAssessments: normWireRequired(normWireAny<[En1998TankShellAssessmentDelta]>(normWireRef(() => parseEn1998TankShellAssessmentDelta))), foundations: normWireRequired(normWireAny<[En1998FoundationDelta]>(normWireRef(() => parseEn1998FoundationDelta))), retainingWalls: normWireRequired(normWireAny<[En1998RetainingWallDelta]>(normWireRef(() => parseEn1998RetainingWallDelta))), towers: normWireRequired(normWireAny<[En1998TowerDelta]>(normWireRef(() => parseEn1998TowerDelta))), soilLayers: normWireRequired(normWireAny<[En1998SoilLayerDelta]>(normWireRef(() => parseEn1998SoilLayerDelta))), diaphragms: normWireRequired(normWireAny<[En1998DiaphragmDelta]>(normWireRef(() => parseEn1998DiaphragmDelta))), accelerograms: normWireRequired(normWireAny<[En1998AccelerogramDelta]>(normWireRef(() => parseEn1998AccelerogramDelta))), piers: normWireRequired(normWireAny<[En1998PierDelta]>(normWireRef(() => parseEn1998PierDelta))), bearings: normWireRequired(normWireAny<[En1998BearingDelta]>(normWireRef(() => parseEn1998BearingDelta))), joints: normWireRequired(normWireAny<[En1998JointDelta]>(normWireRef(() => parseEn1998JointDelta))), tieBeams: normWireRequired(normWireAny<[En1998TieBeamDelta]>(normWireRef(() => parseEn1998TieBeamDelta))), slopes: normWireRequired(normWireAny<[En1998SlopeDelta]>(normWireRef(() => parseEn1998SlopeDelta))), placements: normWireRequired(normWireAny<[En1998PlacementDelta]>(normWireRef(() => parseEn1998PlacementDelta))), isolationSystems: normWireRequired(normWireAny<[En1998IsolationSystemDelta]>(normWireRef(() => parseEn1998IsolationSystemDelta))), pierBases: normWireRequired(normWireAny<[En1998PierBaseDelta]>(normWireRef(() => parseEn1998PierBaseDelta))), criticalRegions: normWireRequired(normWireAny<[En1998CriticalRegionDelta]>(normWireRef(() => parseEn1998CriticalRegionDelta))), cases: normWireRequired(normWireRef(() => parseCaseRowDelta)) });
+ export const parseEn1998SystemDelta: NormWireReader<En1998SystemDelta> = normWireObject<En1998SystemDelta>({ removed: normWireRequired(normWireArray(normWireRef(() => parseEn1998SystemRemoval))), inserted: normWireRequired(normWireArray(normWireRef(() => parseEn1998SystemInsertion))), moved: normWireRequired(normWireArray(normWireRef(() => parseEn1998SystemRelocation))), modified: normWireRequired(normWireArray(normWireRef(() => parseEn1998SystemModification))) });
+ export const parseEn1998SystemRemoval: NormWireReader<En1998SystemRemoval> = normWireObject<En1998SystemRemoval>({ id: normWireRequired(normWireString), index: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });
+ export const parseEn1998SystemInsertion: NormWireReader<En1998SystemInsertion> = normWireObject<En1998SystemInsertion>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), row: normWireRequired(parseEn1998System) });
+@@ -1246,6 +1283,12 @@
+ export const parseEn1998TankRelocation: NormWireReader<En1998TankRelocation> = normWireObject<En1998TankRelocation>({ id: normWireRequired(normWireString), from: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), to: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });
+ export const parseEn1998TankModification: NormWireReader<En1998TankModification> = normWireObject<En1998TankModification>({ id: normWireRequired(normWireString), patch: normWireRequired(normWireRef(() => parseEn1998TankPatch)) });
+ export const parseEn1998TankPatch: NormWireReader<En1998TankPatch> = normWireObject<En1998TankPatch>({ heightM: normWireOptional(normWireNullable(normWireNumber)), radiusM: normWireOptional(normWireNullable(normWireNumber)), permanentGkN: normWireOptional(normWireNullable(normWireNumber)), contentQkN: normWireOptional(normWireNullable(normWireNumber)), contentCategory: normWireOptional(normWireNullable(parseImposedCategory)), fillingRatio: normWireOptional(normWireNullable(normWireNumber)), vRdN: normWireOptional(normWireNullable(normWireNumber)), shellStrengthMpa: normWireOptional(normWireNullable(normWireNumber)), shellThicknessM: normWireOptional(normWireNullable(normWireNumber)) });
++export const parseEn1998TankShellAssessmentDelta: NormWireReader<En1998TankShellAssessmentDelta> = normWireObject<En1998TankShellAssessmentDelta>({ removed: normWireRequired(normWireArray(normWireRef(() => parseEn1998TankShellAssessmentRemoval))), inserted: normWireRequired(normWireArray(normWireRef(() => parseEn1998TankShellAssessmentInsertion))), moved: normWireRequired(normWireArray(normWireRef(() => parseEn1998TankShellAssessmentRelocation))), modified: normWireRequired(normWireArray(normWireRef(() => parseEn1998TankShellAssessmentModification))) });
++export const parseEn1998TankShellAssessmentRemoval: NormWireReader<En1998TankShellAssessmentRemoval> = normWireObject<En1998TankShellAssessmentRemoval>({ id: normWireRequired(normWireString), index: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });
++export const parseEn1998TankShellAssessmentInsertion: NormWireReader<En1998TankShellAssessmentInsertion> = normWireObject<En1998TankShellAssessmentInsertion>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), row: normWireRequired(parseEn1998TankShellAssessment) });
++export const parseEn1998TankShellAssessmentRelocation: NormWireReader<En1998TankShellAssessmentRelocation> = normWireObject<En1998TankShellAssessmentRelocation>({ id: normWireRequired(normWireString), from: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), to: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });
++export const parseEn1998TankShellAssessmentModification: NormWireReader<En1998TankShellAssessmentModification> = normWireObject<En1998TankShellAssessmentModification>({ id: normWireRequired(normWireString), patch: normWireRequired(normWireRef(() => parseEn1998TankShellAssessmentPatch)) });
++export const parseEn1998TankShellAssessmentPatch: NormWireReader<En1998TankShellAssessmentPatch> = normWireObject<En1998TankShellAssessmentPatch>({ tankId: normWireOptional(normWireNullable(normWireString)), scope: normWireOptional(normWireNullable(normWireString)), heightM: normWireOptional(normWireNullable(normWireNumber)), rosterSource: normWireOptional(normWireNullable(normWireString)), sections: normWireOptional(normWireNullable(normWireArray(parseEn1998TankShellSection))) });
+ export const parseEn1998FoundationDelta: NormWireReader<En1998FoundationDelta> = normWireObject<En1998FoundationDelta>({ removed: normWireRequired(normWireArray(normWireRef(() => parseEn1998FoundationRemoval))), inserted: normWireRequired(normWireArray(normWireRef(() => parseEn1998FoundationInsertion))), moved: normWireRequired(normWireArray(normWireRef(() => parseEn1998FoundationRelocation))), modified: normWireRequired(normWireArray(normWireRef(() => parseEn1998FoundationModification))) });
+ export const parseEn1998FoundationRemoval: NormWireReader<En1998FoundationRemoval> = normWireObject<En1998FoundationRemoval>({ id: normWireRequired(normWireString), index: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });
+ export const parseEn1998FoundationInsertion: NormWireReader<En1998FoundationInsertion> = normWireObject<En1998FoundationInsertion>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), row: normWireRequired(parseEn1998Foundation) });
+
+# live-sha256 6c6b28951023b67d8c43d8300b4c3da52f1151fb3711057fdc3612d6d17d1a8d
+# preimage-sha256 ff6656d6ae424c19909dcb64e142be5ee81271a295b8d93bb2cdcf4f8d5baccf
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🦀️.rs
++++ .cache/f/lost/1796964341657-000118-g1-m01/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🦀️.rs
+@@ -16,7 +16,7 @@
+ pub use semio_s_artifact_norm_en1998_diff_rows_buildings::{En1998BuildingDelta, En1998BuildingPatch, En1998CriticalRegionDelta, En1998CriticalRegionDeltaKey, En1998CriticalRegionPatch, En1998DiaphragmDelta, En1998DiaphragmDeltaKey, En1998DiaphragmPatch, En1998MemberDelta, En1998MemberPatch, En1998StoreyDelta, En1998StoreyPatch, En1998SystemDelta, En1998SystemPatch, En1998TieBeamDelta, En1998TieBeamDeltaKey, En1998TieBeamPatch};
+ pub use semio_s_artifact_norm_en1998_diff_rows_bridges::{En1998BearingDelta, En1998BearingDeltaKey, En1998BearingPatch, En1998BridgeDelta, En1998BridgePatch, En1998IsolationSystemDelta, En1998IsolationSystemDeltaKey, En1998IsolationSystemPatch, En1998JointDelta, En1998JointDeltaKey, En1998JointPatch, En1998PierBaseDelta, En1998PierBaseDeltaKey, En1998PierBasePatch, En1998PierDelta, En1998PierDeltaKey, En1998PierPatch};
+ pub use semio_s_artifact_norm_en1998_diff_rows_geotechnical::{En1998AccelerogramDelta, En1998AccelerogramDeltaKey, En1998AccelerogramPatch, En1998FoundationDelta, En1998FoundationPatch, En1998RetainingWallDelta, En1998RetainingWallPatch, En1998SlopeDelta, En1998SlopeDeltaKey, En1998SlopePatch, En1998SoilLayerDelta, En1998SoilLayerPatch};
+-pub use semio_s_artifact_norm_en1998_diff_rows_assets::{En1998AssessmentDelta, En1998AssessmentPatch, En1998PlacementDelta, En1998PlacementPatch, En1998SiloDelta, En1998SiloPatch, En1998TankDelta, En1998TankPatch, En1998TowerDelta, En1998TowerPatch};
++pub use semio_s_artifact_norm_en1998_diff_rows_assets::{En1998AssessmentDelta, En1998AssessmentPatch, En1998PlacementDelta, En1998PlacementPatch, En1998SiloDelta, En1998SiloPatch, En1998TankDelta, En1998TankPatch, En1998TankShellAssessmentDelta, En1998TankShellAssessmentPatch, En1998TowerDelta, En1998TowerPatch};
+ pub use semio_s_artifact_norm_en1998_diff_rows_loads::{En1998VariableActionPatch, En1998VariableActionDelta};
+ //#endregion 🧱️RowGroups
+ 
+@@ -74,6 +74,8 @@
+     pub critical_regions: En1998CriticalRegionDelta,
+     #[state(artifact)]
+     pub cases: semio_s_plugin_norm_compliance::design_case::CaseRowDelta,
++    #[state(artifact)]
++    pub tank_shell_assessments: En1998TankShellAssessmentDelta,
+ }
+ //#endregion 🔖️Diff
+ 
+@@ -92,6 +94,7 @@
+         self.assessments.absorb(other.assessments);
+         self.silos.absorb(other.silos);
+         self.tanks.absorb(other.tanks);
++        self.tank_shell_assessments.absorb(other.tank_shell_assessments);
+         self.foundations.absorb(other.foundations);
+         self.retaining_walls.absorb(other.retaining_walls);
+         self.towers.absorb(other.towers);
+@@ -123,6 +126,7 @@
+         next.assessments = self.assessments.commit_onto(&base.assessments, capability).map_err(|error| error.under(["assessments"]))?;
+         next.silos = self.silos.commit_onto(&base.silos, capability).map_err(|error| error.under(["silos"]))?;
+         next.tanks = self.tanks.commit_onto(&base.tanks, capability).map_err(|error| error.under(["tanks"]))?;
++        next.tank_shell_assessments = self.tank_shell_assessments.commit_onto(&base.tank_shell_assessments, capability).map_err(|error| error.under(["tankShellAssessments"]))?;
+         next.foundations = self.foundations.commit_onto(&base.foundations, capability).map_err(|error| error.under(["foundations"]))?;
+         next.retaining_walls = self.retaining_walls.commit_onto(&base.retaining_walls, capability).map_err(|error| error.under(["retainingWalls"]))?;
+         next.towers = self.towers.commit_onto(&base.towers, capability).map_err(|error| error.under(["towers"]))?;
+@@ -152,6 +156,7 @@
+             && self.assessments.is_empty()
+             && self.silos.is_empty()
+             && self.tanks.is_empty()
++            && self.tank_shell_assessments.is_empty()
+             && self.foundations.is_empty()
+             && self.retaining_walls.is_empty()
+             && self.towers.is_empty()
+@@ -180,6 +185,7 @@
+             assessments: self.assessments.inverse(&base.assessments),
+             silos: self.silos.inverse(&base.silos),
+             tanks: self.tanks.inverse(&base.tanks),
++            tank_shell_assessments: self.tank_shell_assessments.inverse(&base.tank_shell_assessments),
+             foundations: self.foundations.inverse(&base.foundations),
+             retaining_walls: self.retaining_walls.inverse(&base.retaining_walls),
+             towers: self.towers.inverse(&base.towers),
+
+# live-sha256 0e14a8407f04e180028d1f6fecfaaad789eca8a2919565ad06833d6f1eef2592
+# preimage-sha256 4dc9ef20152f6d30a9a8503465efddbab1a4772fa1c5cf7d79c3979247e27fa7
+--- ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql
++++ .cache/f/lost/1796964341657-000117-g1-m01/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql
+@@ -10,6 +10,7 @@
+   assessments: JSON!
+   silos: JSON!
+   tanks: JSON!
++  tankShellAssessments: JSON!
+   foundations: JSON!
+   retainingWalls: JSON!
+   towers: JSON!
+@@ -390,6 +391,36 @@
+   shellStrengthMpa: Float
+   shellThicknessM: Float
+ }
++type En1998TankShellAssessmentDelta {
++  removed: [En1998TankShellAssessmentRemoval!]!
++  inserted: [En1998TankShellAssessmentInsertion!]!
++  moved: [En1998TankShellAssessmentRelocation!]!
++  modified: [En1998TankShellAssessmentModification!]!
++}
++type En1998TankShellAssessmentRemoval {
++  id: String!
++  index: UInt32!
++}
++type En1998TankShellAssessmentInsertion {
++  index: UInt32!
++  row: En1998TankShellAssessment!
++}
++type En1998TankShellAssessmentRelocation {
++  id: String!
++  from: UInt32!
++  to: UInt32!
++}
++type En1998TankShellAssessmentModification {
++  id: String!
++  patch: En1998TankShellAssessmentPatch!
++}
++type En1998TankShellAssessmentPatch {
++  tankId: String
++  scope: String
++  heightM: Float
++  rosterSource: String
++  sections: JSON
++}
+ type En1998FoundationDelta {
+   removed: [En1998FoundationRemoval!]!
+   inserted: [En1998FoundationInsertion!]!

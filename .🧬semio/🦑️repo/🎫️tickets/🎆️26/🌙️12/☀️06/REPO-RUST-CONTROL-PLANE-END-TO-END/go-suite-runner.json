@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "mode": "native",
+      "events": [
+        "pin",
+        "native",
+        "hold",
+        "write",
+        "go",
+        "cleanup",
+        "release"
+      ],
+      "argv": [
+        "test",
+        "-buildvcs=false",
+        "-overlay=/scratch/owner/run/overlay.json",
+        "-count=1",
+        "./pkg"
+      ]
+    },
+    {
+      "mode": "managed",
+      "events": [
+        "pin",
+        "native",
+        "managed",
+        "write",
+        "go",
+        "cleanup"
+      ],
+      "argv": [
+        "test",
+        "-buildvcs=false",
+        "-overlay=/scratch/owner/run/overlay.json",
+        "-count=1",
+        "./pkg"
+      ]
+    },
+    {
+      "mode": "cancelled",
+      "events": [
+        "pin",
+        "native"
+      ],
+      "error": "fixture cancelled"
+    },
+    {
+      "mode": "failed",
+      "events": [
+        "pin",
+        "native",
+        "hold",
+        "write",
+        "go",
+        "cleanup",
+        "release"
+      ],
+      "error": "fixture Go failed"
+    },
+    {
+      "mode": "outside",
+      "events": [
+        "pin",
+        "native",
+        "hold",
+        "release"
+      ],
+      "error": "Go compiler package is outside the canonical plan: ./outside"
+    }
+  ]
+}

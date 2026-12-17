@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {homedir} from "node:os";
+import {join} from "node:path";
+const descriptor=Bun.TOML.parse(await Bun.file(join(process.cwd(),"rust-toolchain.toml")).text());
+const family={darwin:"apple-darwin",linux:"unknown-linux-gnu",win32:"pc-windows-msvc"}[process.platform];
+const arch={arm64:"aarch64",x64:"x86_64"}[process.arch];
+const channel=descriptor.toolchain.channel;
+const pinned=family&&arch&&typeof channel==="string"?join(process.env.RUSTUP_HOME??join(homedir(),".rustup"),"toolchains",channel+"-"+arch+"-"+family,"bin","rustfmt"+(process.platform==="win32"?".exe":"")):undefined;
+const formatter=process.env.SEMIO_PLACEMENT_RUSTFMT??(pinned&&await Bun.file(pinned).exists()?pinned:Bun.which("rustfmt"));
+assert(formatter,"The repo-pinned Rust formatter is required.");
+process.env.SEMIO_PLACEMENT_RUSTFMT=formatter;
+process.env.SEMIO_DOVETAIL_RUSTFMT=formatter;

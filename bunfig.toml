@@ -5,6 +5,7 @@ preload = ["./🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀�
 pathIgnorePatterns = ["**/🗑️generated/**", "**/generated/**", "**/target*/**", "**/dist/**", "**/bazel-out/**", "**/.cache/**", "**/.nx/**"]
 
 [install]
+auto = "disable"
 linker = "hoisted"
 globalStore = false
 publicHoistPattern = []

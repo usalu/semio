@@ -198,6 +198,14 @@
       "en": "{changed} of the {used} files this command used changed on the live tree while it ran (first: {first}): the result describes the snapshot; run again to check the live tree.",
       "de": "{changed} der {used} Dateien, die dieser Befehl benutzt hat, haben sich im lebenden Baum während des Laufs geändert (zuerst: {first}): das Ergebnis beschreibt die Momentaufnahme; zur Prüfung des lebenden Baums erneut ausführen."
     },
+    "planning.verdict.valid": {
+      "en": "The graph used a planning snapshot whose {used} files still match the live checkout. The command ran in the live checkout.",
+      "de": "Der Projektgraph nutzte eine Quelltext-Momentaufnahme, deren {used} Dateien weiterhin mit der Arbeitskopie übereinstimmen. Der Befehl lief in der Arbeitskopie."
+    },
+    "planning.verdict.void": {
+      "en": "The graph used a planning snapshot. During the run, {changed} of its {used} files changed in the live checkout, starting with {first}. The command ran in the live checkout.",
+      "de": "Der Projektgraph nutzte eine Quelltext-Momentaufnahme. Während des Laufs gab es in der Arbeitskopie Änderungen an {changed} der {used} Dateien, zuerst an {first}. Der Befehl lief in der Arbeitskopie."
+    },
     "read.bound": {
       "en": "The project graph is read from the source snapshot {digest} of this command: edits of the live tree meanwhile neither restart the read nor change its result, and reach the next command.",
       "de": "Der Projektgraph wird aus der Quelltext-Momentaufnahme {digest} dieses Befehls gelesen: Änderungen des lebenden Baums währenddessen starten das Lesen weder neu noch ändern sie sein Ergebnis, sie erreichen den nächsten Befehl."

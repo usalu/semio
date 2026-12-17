@@ -2,7 +2,7 @@ import {ensureInfiniteFontPublicationV1} from "../../../../../../💻️os/🔨�
 import { lstatSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
-import { BundleScript, createRequestedIssuedResourceControlV1, withContainedScriptInvocationV1, type ScriptCommand, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { BundleScript, createRequestedIssuedResourceControlV1, withContainedScriptInvocationV1, withScriptInvocationCapacityReadyV1, type ScriptCommand, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { advanceScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🟦️.ts";
 import { scriptCompilerAdmissionControlV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import type { ResourceLeaseControl } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -811,6 +811,7 @@ export async function serveRootPlaygroundV1(workspace: string, invocation: Scrip
     const pathFor = (id: string) => join(modules, moduleDirectoryName(id, runtimeCatalogBuildInventoryV1().moduleDirectories));
     let activate = activationRequired;
     const attempt = async () => {
+      await withScriptInvocationCapacityReadyV1(invocation,async()=>undefined);
       const outcome = await withContainedScriptInvocationV1(invocation, async current => {
         if (required) {
           requireBootVerdictsV1(required, verdicts(), pathFor);

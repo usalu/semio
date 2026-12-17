@@ -1,0 +1,7 @@
+# Horizontal Bandsaw Durable Contract Stage
+
+`stage-horizontal-band-core.mjs`, `stage-horizontal-band-sql-rust.mjs`, `stage-horizontal-band-sql-ts.mjs`, `stage-horizontal-band-semantic.mjs`, `stage-horizontal-band-tests.mjs` and `stage-horizontal-band-fixtures.mjs` generate ticket-only patches. `compose-horizontal-band.mjs` combines them; `apply-horizontal-band.mjs --check` verified 21 exact source anchors. Production sources are unchanged.
+
+The durable event contains seven named length settings plus signed finite world-X station, with no pose or persisted path. The recipe contains the seven parameter identifiers. Flow rejects a pose and non-finite station; exact machine admission is replay's responsibility. SQLite uses measure table 71 and recipe table 72, preserving all eight binary64 words, with semantic census and host and extension accounting. The staged tests cover neutral-fixture numerical settings, native text and binary archive words, signed Flow station, invalid station, TypeScript archive round trip, no pose, schema table counts and foreign keys. These integrated tests await coordinated model, language schema and replay landing; only dry anchors have been checked.
+
+The root replay owns the certified stock, station resolution, blade geometry, occupancy clearance, result pieces, tree kind and editor exhaustiveness. No operation uses the pure planner as a substitute for certified geometry or whole-machine clearance.

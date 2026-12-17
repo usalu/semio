@@ -1,0 +1,326 @@
+{
+  "schema": "semio.process3d.pocket-jig/v1",
+  "length": "m",
+  "angle": "rad",
+  "cases": [
+    {
+      "id": "nominal",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.2,
+          0.15,
+          0.019
+        ]
+      ],
+      "entry": [
+        0.1,
+        0.119,
+        0.019
+      ],
+      "occupied": [],
+      "success": true,
+      "expected": {
+        "axis": [
+          0,
+          0.9659258262890683,
+          -0.25881904510252074
+        ],
+        "shoulder": [
+          0.1,
+          0.14507999730980484,
+          0.012011885782231939
+        ],
+        "tip": [
+          0.1,
+          0.1557051813989846,
+          0.00916487628610421
+        ]
+      },
+      "tool": {
+        "angle": 0.2617993877991494,
+        "pocketRadius": 0.005,
+        "pilotRadius": 0.002,
+        "shoulderDepth": 0.027,
+        "stopDepth": 0.038,
+        "web": 0.002,
+        "guideInside": 0.0058,
+        "guideOutside": 0.009,
+        "guideNear": 0.036,
+        "guideLength": 0.024,
+        "collarRadius": 0.011,
+        "collarLength": 0.005,
+        "padSpacing": 0.024,
+        "padHalfWidth": 0.006,
+        "padHalfLength": 0.008,
+        "padOffset": 0.01,
+        "padHeight": 0.009,
+        "minimumStock": 0.019
+      }
+    },
+    {
+      "id": "translated",
+      "from": "nominal",
+      "stock": [
+        [
+          4,
+          -3,
+          2
+        ],
+        [
+          4.2,
+          -2.85,
+          2.019
+        ]
+      ],
+      "entry": [
+        4.1,
+        -2.881,
+        2.019
+      ],
+      "success": true,
+      "expected": {
+        "axis": [
+          0,
+          0.9659258262890683,
+          -0.25881904510252074
+        ],
+        "shoulder": [
+          4.1,
+          -2.854920002690195,
+          2.012011885782232
+        ],
+        "tip": [
+          4.1,
+          -2.8442948186010155,
+          2.0091648762861043
+        ]
+      }
+    },
+    {
+      "id": "separated-neighbor",
+      "from": "nominal",
+      "occupied": [
+        [
+          [
+            0.14,
+            0.095,
+            0.019
+          ],
+          [
+            0.15,
+            0.12,
+            0.028
+          ]
+        ]
+      ],
+      "success": true
+    },
+    {
+      "id": "not-top",
+      "from": "nominal",
+      "entry": [
+        0.1,
+        0.119,
+        0.018
+      ],
+      "fault": "OffTop"
+    },
+    {
+      "id": "side-web",
+      "from": "nominal",
+      "entry": [
+        0.006,
+        0.119,
+        0.019
+      ],
+      "fault": "ThinWeb"
+    },
+    {
+      "id": "bottom-web",
+      "from": "nominal",
+      "stock": [
+        [
+          0,
+          0,
+          0.0078
+        ],
+        [
+          0.2,
+          0.15,
+          0.019
+        ]
+      ],
+      "fault": "ThinWeb"
+    },
+    {
+      "id": "counterbore-shoulder",
+      "from": "nominal",
+      "tool": {
+        "shoulderDepth": 0.024
+      },
+      "fault": "ExposedShoulder"
+    },
+    {
+      "id": "counterbore-end",
+      "from": "nominal",
+      "entry": [
+        0.1,
+        0.123,
+        0.019
+      ],
+      "fault": "ExposedShoulder"
+    },
+    {
+      "id": "blind-pilot",
+      "from": "nominal",
+      "entry": [
+        0.1,
+        0.11,
+        0.019
+      ],
+      "fault": "BlindPilot"
+    },
+    {
+      "id": "partial-outlet",
+      "from": "nominal",
+      "entry": [
+        0.1,
+        0.1135,
+        0.019
+      ],
+      "fault": "BlindPilot"
+    },
+    {
+      "id": "unseated-guide",
+      "from": "nominal",
+      "tool": {
+        "guideNear": 0.025
+      },
+      "fault": "InvalidTool"
+    },
+    {
+      "id": "too-small-guide",
+      "from": "nominal",
+      "tool": {
+        "guideInside": 0.004
+      },
+      "fault": "InvalidTool"
+    },
+    {
+      "id": "invalid-step",
+      "from": "nominal",
+      "tool": {
+        "pilotRadius": 0.005
+      },
+      "fault": "InvalidTool"
+    },
+    {
+      "id": "unsupported-pad",
+      "from": "nominal",
+      "entry": [
+        0.025,
+        0.119,
+        0.019
+      ],
+      "fault": "UnsupportedPads"
+    },
+    {
+      "id": "guide-only-obstruction",
+      "from": "nominal",
+      "occupied": [
+        [
+          [
+            0.095,
+            0.071,
+            0.036
+          ],
+          [
+            0.105,
+            0.075,
+            0.039
+          ]
+        ]
+      ],
+      "fault": "Occupied"
+    },
+    {
+      "id": "pad-only-obstruction",
+      "from": "nominal",
+      "occupied": [
+        [
+          [
+            0.12,
+            0.104,
+            0.02
+          ],
+          [
+            0.13,
+            0.11,
+            0.026
+          ]
+        ]
+      ],
+      "fault": "Occupied"
+    },
+    {
+      "id": "parked-collar-obstruction",
+      "from": "nominal",
+      "occupied": [
+        [
+          [
+            0.096,
+            0,
+            0.052
+          ],
+          [
+            0.104,
+            0.006,
+            0.056
+          ]
+        ]
+      ],
+      "fault": "Occupied"
+    },
+    {
+      "id": "pilot-exit-obstruction",
+      "from": "nominal",
+      "occupied": [
+        [
+          [
+            0.099,
+            0.151,
+            0.008
+          ],
+          [
+            0.101,
+            0.154,
+            0.011
+          ]
+        ]
+      ],
+      "fault": "Occupied"
+    },
+    {
+      "id": "degenerate-stock",
+      "from": "nominal",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.2,
+          0.15,
+          0
+        ]
+      ],
+      "fault": "InvalidStock"
+    }
+  ]
+}

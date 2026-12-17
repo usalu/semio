@@ -1,0 +1,8 @@
+[
+  {"now": 10, "scene": null, "directory": null, "busy": false, "wake": null},
+  {"now": 10, "scene": 120, "directory": null, "busy": false, "wake": 120},
+  {"now": 10, "scene": 120, "directory": 90, "busy": false, "wake": 90},
+  {"now": 90, "scene": 80, "directory": 120, "busy": false, "wake": 106},
+  {"now": 90, "scene": null, "directory": 80, "busy": false, "wake": 106},
+  {"now": 10, "scene": null, "directory": null, "busy": true, "wake": 26}
+]

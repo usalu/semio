@@ -113,31 +113,9 @@
           "prefer": "SEMIO_NATIVE_STORAGE_PREFER"
         },
         "preferred": [
-          "kernel-quota"
+          "declared-envelope"
         ],
         "backends": [
-          {
-            "id": "mounted-image",
-            "platforms": [
-              "darwin"
-            ],
-            "capabilities": [
-              "kernel-quota",
-              "mounted-volume",
-              "volume-events"
-            ],
-            "backingFilename": "fixed.dmg",
-            "dispatch": {
-              "darwin": "darwin"
-            },
-            "modules": [
-              "🍎️image",
-              "🧹️cleanup/🎛️command",
-              "📤️publication/🎛️owner/🌅️initial",
-              "📤️publication/📚️witness/🍎️events",
-              "🔌️backends/🍎️mounted-image"
-            ]
-          },
           {
             "id": "directory-partition",
             "platforms": [

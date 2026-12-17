@@ -1,0 +1,33 @@
+{
+  "input": "ISO-10303-21;",
+  "denied": "preserve",
+  "foreign": "refuse",
+  "release": "original",
+  "cases": [
+    "complete",
+    "cancel",
+    "cancel-before-custody"
+  ],
+  "transferCases": [
+    {
+      "sameSource": true,
+      "copyGranted": false,
+      "transfer": false
+    },
+    {
+      "sameSource": false,
+      "copyGranted": true,
+      "transfer": false
+    },
+    {
+      "sameSource": true,
+      "copyGranted": true,
+      "transfer": true
+    }
+  ],
+  "loanOrder": "before-download-transfer",
+  "otherFormat": {
+    "filename": "geometry.ifc",
+    "mime": "application/x-step"
+  }
+}

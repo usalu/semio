@@ -1,0 +1,14 @@
+case	stack	link	lining	control	insulation-first	insulation-last	last-before-vent	board-sd	control-mu	lining-r	control-r	status	exterior-sd	interior-sd	room-share
+boundary-one	roof	roof	lining	air	ins	ins	board	0.1	10.0	0.1	0.2	Pass	0.1	1.0	0.03333333333333333
+boundary-two	roof	roof	lining	air	ins	ins	board	0.3	20.0	0.1	0.2	Pass	0.3	2.0	0.03333333333333333
+boundary-two-binary-roundoff	roof	roof	lining	air	ins	ins	board	0.30000000000000004	19.0	0.1	0.2	Fail	0.30000000000000004	1.9000000000000001	0.03333333333333333
+after-boundary-two	roof	roof	lining	air	ins	ins	board	0.301	18.0	0.1	0.2	Fail	0.301	1.8	0.03333333333333333
+boundary-three	roof	roof	lining	air	ins	ins	board	2.0	120.0	0.1	0.2	Pass	2.0	12.0	0.03333333333333333
+outside-table	roof	roof	lining	air	ins	ins	board	2.01	130.0	0.1	0.2	Fail	2.01	13.0	0.03333333333333333
+resistance-exceeds	roof	roof	lining	air	ins	ins	board	0.1	10.0	3.8	0.2	Fail	0.1	1.0	0.5671641791044776
+cap-sheet-included-in-sd	roof	roof	lining	air	ins	board	board	0.1	10.0	0.1	0.2	Pass	0.0	1.0	0.03333333333333333
+split-segment	segments	roof	lining	air	ins	ins	board	0.1	10.0	0.1	0.2	UnverifiedBasis	-	-	-
+bad-order	roof	roof	lining	ins	air	air	board	0.1	10.0	0.1	0.2	UnverifiedBasis	-	-	-
+wrong-element	roof	wall	lining	air	ins	ins	board	0.1	10.0	0.1	0.2	UnverifiedBasis	-	-	-
+duplicate-id	duplicate	roof	lining	air	ins	ins	board	0.1	10.0	0.1	0.2	UnverifiedBasis	-	-	-
+unknown-boundary	roof	roof	lining	air	ins	ins	unknown	0.1	10.0	0.1	0.2	UnverifiedBasis	-	-	-

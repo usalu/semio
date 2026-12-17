@@ -1,0 +1,1138 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs	
+@@ -198,11 +198,21 @@
+     Attach { component: WorkingSolid, pose: Pose },
+     /// 💧️ Keeps concrete moist without adding material.
+     WetCure { duration_seconds: f64, blanket_width: f64, blanket_depth: f64, pose: Pose },
++    /// 🛤️ A vertical flat-end cutter following two authored planar endpoints on the stock top.
++    RoutedPass {
++        #[dsl(unit = "m")]
++        diameter: f64,
++        #[dsl(unit = "m")]
++        depth: f64,
++        path: [[f64; 2]; 2],
++        pose: Pose,
++    },
+ }
+ 
+ impl ProcessMeasure {
+     pub fn kind_slug(&self) -> &'static str {
+         match self {
++            ProcessMeasure::RoutedPass { .. } => "routedPass",
+             ProcessMeasure::Cut { .. } => "cut",
+             ProcessMeasure::Drill { .. } => "drill",
+             ProcessMeasure::Attach { .. } => "attach",
+@@ -212,7 +222,7 @@
+ 
+     pub fn pose(&self) -> &Pose {
+         match self {
+-            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
+         }
+     }
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧮️semantic/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧮️semantic/🦀️.rs	
+@@ -27,11 +27,11 @@
+  s.add(8)?;s.texts([v.stock_id.as_str(),v.stock_label.as_str()])?;s.pose(&v.stock_pose)?;s.add(16)?;s.texts([v.stock_payload.id.as_str(),v.stock_payload.label.as_str()])?;s.pose(&v.stock_payload.pose)?;s.solid(&v.stock_payload.solid)?;if v.stock_payload.material.is_some(){s.text("concrete")?;}s.add(24)?;s.child(&v.stock_solid,false)?;s.child(&v.steps,false)?;
+  for m in &v.workshop.machines{s.add(24)?;s.texts([m.id.as_str(),m.label.en.as_str(),m.label.de.as_str(),m.description.en.as_str(),m.description.de.as_str(),m.icon_id.as_str()])?;if let Some(v)=&m.catalog_id{s.text(v)?;}for cap in &m.capabilities{
+   s.add(40)?;s.texts([cap.id.as_str(),cap.label.en.as_str(),cap.label.de.as_str(),cap.description.en.as_str(),cap.description.de.as_str(),cap.icon_id.as_str(),recipe_variant(&cap.recipe)])?;s.float(cap.duration.setup_seconds)?;s.float(cap.duration.seconds_per_cubic_meter)?;
+-  match &cap.recipe{MeasureRecipe::DiscCut{diameter,kerf,orientation}=>{s.texts([diameter.as_str(),kerf.as_str()])?;match orientation{crate::snapshot::DiscOrientation::Axial{}=>s.text("axial")?,crate::snapshot::DiscOrientation::EdgeOn{}=>s.text("edgeOn")?,crate::snapshot::DiscOrientation::Bevel{angle}=>s.texts(["bevel",angle])?,crate::snapshot::DiscOrientation::Miter{angle}=>s.texts(["miter",angle])?}},MeasureRecipe::BladeCut{kerf,length,depth}=>s.texts([kerf.as_str(),length.as_str(),depth.as_str()])?,MeasureRecipe::PocketCut{diameter,depth}=>s.texts([diameter.as_str(),depth.as_str()])?,MeasureRecipe::SlotCut{width,length,depth}=>s.texts([width.as_str(),length.as_str(),depth.as_str()])?,MeasureRecipe::SphereCut{radius}|MeasureRecipe::SphereAttach{radius}=>s.text(radius)?,MeasureRecipe::BoreDrill{radius,depth}=>s.texts([radius.as_str(),depth.as_str()])?,MeasureRecipe::CylinderAttach{radius,length}=>s.texts([radius.as_str(),length.as_str()])?,MeasureRecipe::BoxAttach{width,depth,height}=>s.texts([width.as_str(),depth.as_str(),height.as_str()])?,MeasureRecipe::WetCure{duration,width,depth}=>s.texts([duration.as_str(),width.as_str(),depth.as_str()])?}
++  match &cap.recipe{MeasureRecipe::DiscCut{diameter,kerf,orientation}=>{s.texts([diameter.as_str(),kerf.as_str()])?;match orientation{crate::snapshot::DiscOrientation::Axial{}=>s.text("axial")?,crate::snapshot::DiscOrientation::EdgeOn{}=>s.text("edgeOn")?,crate::snapshot::DiscOrientation::Bevel{angle}=>s.texts(["bevel",angle])?,crate::snapshot::DiscOrientation::Miter{angle}=>s.texts(["miter",angle])?}},MeasureRecipe::BladeCut{kerf,length,depth}=>s.texts([kerf.as_str(),length.as_str(),depth.as_str()])?,MeasureRecipe::PocketCut{diameter,depth}|MeasureRecipe::RoutedPass{diameter,depth}=>s.texts([diameter.as_str(),depth.as_str()])?,MeasureRecipe::SlotCut{width,length,depth}=>s.texts([width.as_str(),length.as_str(),depth.as_str()])?,MeasureRecipe::SphereCut{radius}|MeasureRecipe::SphereAttach{radius}=>s.text(radius)?,MeasureRecipe::BoreDrill{radius,depth}=>s.texts([radius.as_str(),depth.as_str()])?,MeasureRecipe::CylinderAttach{radius,length}=>s.texts([radius.as_str(),length.as_str()])?,MeasureRecipe::BoxAttach{width,depth,height}=>s.texts([width.as_str(),depth.as_str(),height.as_str()])?,MeasureRecipe::WetCure{duration,width,depth}=>s.texts([duration.as_str(),width.as_str(),depth.as_str()])?}
+   for p in &cap.parameters{s.add(24)?;s.texts([p.id.as_str(),p.label.en.as_str(),p.label.de.as_str(),unit_name(p.unit)])?;for f in[p.value,p.min,p.max,p.step]{s.float(f)?;}}
+   for r in &cap.rules{s.add(24)?;s.texts([r.id.as_str(),comparison_name(r.comparison),severity_name(r.severity),r.message.en.as_str(),r.message.de.as_str()])?;s.float(r.factor)?;s.float(r.margin)?;for o in[&r.left,&r.right]{s.add(24)?;s.text(operand_variant(o))?;match o{RuleOperand::Stock{quantity:q}=>s.text(quantity(*q))?,RuleOperand::Parameter{id}=>s.text(id)?,RuleOperand::Placement{quantity:q}=>s.text(placement_quantity(*q))?,RuleOperand::Constant{value}=>{s.add(16)?;s.float(*value)?;}}}}
+  }}
+- for p in &v.step_payloads{s.add(32)?;s.texts([p.id.as_str(),p.label.as_str(),p.input.as_str()])?;if let Some(o)=&p.origin{s.add(16)?;s.texts([o.machine_id.as_str(),o.capability_id.as_str()])?;}s.add(16)?;s.text(p.measure.kind_slug())?;s.pose(p.measure.pose())?;match &p.measure{ProcessMeasure::Cut{tool,..}=>{s.add(24)?;s.solid(tool)?;},ProcessMeasure::Attach{component,..}=>{s.add(24)?;s.solid(component)?;},ProcessMeasure::Drill{radius,depth,..}=>{s.add(16)?;s.float(*radius)?;s.float(*depth)?;},ProcessMeasure::WetCure{duration_seconds,blanket_width,blanket_depth,..}=>{s.add(24)?;s.float(*duration_seconds)?;s.float(*blanket_width)?;s.float(*blanket_depth)?;}}}
++ for p in &v.step_payloads{s.add(32)?;s.texts([p.id.as_str(),p.label.as_str(),p.input.as_str()])?;if let Some(o)=&p.origin{s.add(16)?;s.texts([o.machine_id.as_str(),o.capability_id.as_str()])?;}s.add(16)?;s.text(p.measure.kind_slug())?;s.pose(p.measure.pose())?;match &p.measure{ProcessMeasure::Cut{tool,..}=>{s.add(24)?;s.solid(tool)?;},ProcessMeasure::Attach{component,..}=>{s.add(24)?;s.solid(component)?;},ProcessMeasure::Drill{radius,depth,..}=>{s.add(16)?;s.float(*radius)?;s.float(*depth)?;},ProcessMeasure::RoutedPass{diameter,depth,path,..}=>{s.add(16)?;s.float(*diameter)?;s.float(*depth)?;for point in path{s.add(24)?;s.float(point[0])?;s.float(point[1])?;}},ProcessMeasure::WetCure{duration_seconds,blanket_width,blanket_depth,..}=>{s.add(24)?;s.float(*duration_seconds)?;s.float(*blanket_width)?;s.float(*blanket_depth)?;}}}
+  for t in &v.tool_solids{s.child(t,true)?;}Ok(())
+ }
+ fn en<T:semio_framework_dsl_record::DslField>(v:&F)->Result<T,ValueError>{T::from_value(v).map_err(|_|invalid())}
+@@ -51,10 +51,10 @@
+ fn child<C:Check>(s:&mut Cells<'_,C>,r:&R,ordered:bool)->Result<(),ValueError>{s.add(if ordered{24}else{16})?;texts(s,r,&[0])?;texts(s,record(field(r,1)?)?,&[0,1,2,3])}
+ pub(super) fn borrowed(r:&R,maximum:usize,native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<(),ValueError>{native.scoped_stage(|native|{
+  native.begin_stage(0)?;let mut s=Cells{control:native,bytes:0,maximum};s.add(8)?;texts(&mut s,r,&[1,2])?;pose(&mut s,record(field(r,3)?)?)?;let stock=record(field(r,4)?)?;s.add(16)?;texts(&mut s,stock,&[0,1])?;pose(&mut s,record(field(stock,3)?)?)?;solid(&mut s,field(stock,2)?)?;if let Some(v)=stock.get(4).filter(|v|!matches!(v,F::Absent)){let material=en::<crate::snapshot::StockMaterial>(v)?;match material{crate::snapshot::StockMaterial::Concrete=>s.text("concrete")?,}}s.add(24)?;child(&mut s,record(field(r,5)?)?,false)?;child(&mut s,record(field(r,6)?)?,false)?;
+- for m in list(record(field(r,0)?)?.get(0))?{let m=record(m)?;s.add(24)?;text_pair(&mut s,field(m,1)?)?;text_pair(&mut s,field(m,2)?)?;texts(&mut s,m,&[0,3])?;if let Some(v)=m.get(4).filter(|v|!matches!(v,F::Absent)){s.text(text(v)?)?;}for cap in list(m.get(5))?{let cap=record(cap)?;s.add(40)?;text_pair(&mut s,field(cap,1)?)?;text_pair(&mut s,field(cap,2)?)?;texts(&mut s,cap,&[0,3])?;let dur=record(field(cap,7)?)?;float(&mut s,field(dur,0)?)?;float(&mut s,field(dur,1)?)?;let(tag,recipe)=tagged(field(cap,4)?)?;let(sql,count)=match tag{"disc-cut"=>("discCut",2),"blade-cut"=>("bladeCut",3),"pocket-cut"=>("pocketCut",2),"slot-cut"=>("slotCut",3),"sphere-cut"=>("sphereCut",1),"bore-drill"=>("boreDrill",2),"cylinder-attach"=>("cylinderAttach",2),"box-attach"=>("boxAttach",3),"sphere-attach"=>("sphereAttach",1),"wet-cure"=>("wetCure",3),_=>return Err(invalid())};s.text(sql)?;for id in 0..count{texts(&mut s,recipe,&[id])?;}if tag=="disc-cut"{let(kind,orientation)=tagged(field(recipe,2)?)?;let sql=match kind{"axial"=>"axial","edge-on"=>"edgeOn","bevel"=>"bevel","miter"=>"miter",_=>return Err(invalid())};s.text(sql)?;if kind=="bevel"||kind=="miter"{texts(&mut s,orientation,&[0])?;}}
++ for m in list(record(field(r,0)?)?.get(0))?{let m=record(m)?;s.add(24)?;text_pair(&mut s,field(m,1)?)?;text_pair(&mut s,field(m,2)?)?;texts(&mut s,m,&[0,3])?;if let Some(v)=m.get(4).filter(|v|!matches!(v,F::Absent)){s.text(text(v)?)?;}for cap in list(m.get(5))?{let cap=record(cap)?;s.add(40)?;text_pair(&mut s,field(cap,1)?)?;text_pair(&mut s,field(cap,2)?)?;texts(&mut s,cap,&[0,3])?;let dur=record(field(cap,7)?)?;float(&mut s,field(dur,0)?)?;float(&mut s,field(dur,1)?)?;let(tag,recipe)=tagged(field(cap,4)?)?;let(sql,count)=match tag{"disc-cut"=>("discCut",2),"blade-cut"=>("bladeCut",3),"pocket-cut"=>("pocketCut",2),"routed-pass"=>("routedPass",2),"slot-cut"=>("slotCut",3),"sphere-cut"=>("sphereCut",1),"bore-drill"=>("boreDrill",2),"cylinder-attach"=>("cylinderAttach",2),"box-attach"=>("boxAttach",3),"sphere-attach"=>("sphereAttach",1),"wet-cure"=>("wetCure",3),_=>return Err(invalid())};s.text(sql)?;for id in 0..count{texts(&mut s,recipe,&[id])?;}if tag=="disc-cut"{let(kind,orientation)=tagged(field(recipe,2)?)?;let sql=match kind{"axial"=>"axial","edge-on"=>"edgeOn","bevel"=>"bevel","miter"=>"miter",_=>return Err(invalid())};s.text(sql)?;if kind=="bevel"||kind=="miter"{texts(&mut s,orientation,&[0])?;}}
+   for p in list(cap.get(5))?{let p=record(p)?;s.add(24)?;texts(&mut s,p,&[0])?;text_pair(&mut s,field(p,1)?)?;s.text(unit_name(en::<ParameterUnit>(field(p,3)?)?))?;for id in[2,4,5,6]{float(&mut s,field(p,id)?)?;}}
+   for r in list(cap.get(6))?{let r=record(r)?;s.add(24)?;texts(&mut s,r,&[0])?;text_pair(&mut s,field(r,7)?)?;s.texts([comparison_name(en::<Comparison>(field(r,2)?)?),severity_name(en::<RuleSeverity>(field(r,6)?)?)])?;float(&mut s,field(r,4)?)?;float(&mut s,field(r,5)?)?;for id in[1,3]{operand(&mut s,field(r,id)?)?;}}
+  }}
+- for p in list(r.get(7))?{let p=record(p)?;s.add(32)?;texts(&mut s,p,&[0,1,2])?;if let Some(v)=p.get(4).filter(|v|!matches!(v,F::Absent)){s.add(16)?;texts(&mut s,record(v)?,&[0,1])?;}let(tag,m)=tagged(field(p,5)?)?;s.add(16)?;s.text(if tag=="wet-cure"{"wetCure"}else{tag})?;match tag{"cut"|"attach"=>{pose(&mut s,record(field(m,1)?)?)?;s.add(24)?;solid(&mut s,field(m,0)?)?;},"drill"=>{pose(&mut s,record(field(m,2)?)?)?;s.add(16)?;float(&mut s,field(m,0)?)?;float(&mut s,field(m,1)?)?;},"wet-cure"=>{pose(&mut s,record(field(m,3)?)?)?;s.add(24)?;for id in 0..3{float(&mut s,field(m,id)?)?;}},_=>return Err(invalid())}}
++ for p in list(r.get(7))?{let p=record(p)?;s.add(32)?;texts(&mut s,p,&[0,1,2])?;if let Some(v)=p.get(4).filter(|v|!matches!(v,F::Absent)){s.add(16)?;texts(&mut s,record(v)?,&[0,1])?;}let(tag,m)=tagged(field(p,5)?)?;s.add(16)?;s.text(if tag=="wet-cure"{"wetCure"}else{tag})?;match tag{"cut"|"attach"=>{pose(&mut s,record(field(m,1)?)?)?;s.add(24)?;solid(&mut s,field(m,0)?)?;},"drill"=>{pose(&mut s,record(field(m,2)?)?)?;s.add(16)?;float(&mut s,field(m,0)?)?;float(&mut s,field(m,1)?)?;},"routed-pass"=>{pose(&mut s,record(field(m,3)?)?)?;s.add(16)?;float(&mut s,field(m,0)?)?;float(&mut s,field(m,1)?)?;let F::Tuple(points)=field(m,2)? else{return Err(invalid())};if points.len()!=2{return Err(invalid())}for point in points{let F::Tuple(point)=point else{return Err(invalid())};if point.len()!=2{return Err(invalid())}s.add(24)?;float(&mut s,&point[0])?;float(&mut s,&point[1])?;}},"wet-cure"=>{pose(&mut s,record(field(m,3)?)?)?;s.add(24)?;for id in 0..3{float(&mut s,field(m,id)?)?;}},_=>return Err(invalid())}}
+  for t in list(r.get(8))?{child(&mut s,record(t)?,true)?;}Ok(())
+ })}
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
+@@ -184,8 +184,42 @@
+     }
+ }
+ 
++/// 🛤️ Sweeps a vertical, flat-ended cutter along a planar polyline at the stock top.
++fn routed_pass_tool(kernel: &mut Brep, diameter: f64, depth: f64, path: &[[f64; 2]], pose: &Pose) -> Result<GeometryHandle, BrepError> {
++    if !diameter.is_finite() || diameter <= 0.0 || !depth.is_finite() || depth <= 0.0 || path.len() != 2
++        || !pose.position.iter().all(|v| v.is_finite()) || !pose.angle.is_finite() || pose.angle != 0.0
++        || !path.iter().flatten().all(|v| v.is_finite()) {
++        return Err(BrepError::InvalidInput("invalid routed pass".into()));
++    }
++    let radius = diameter / 2.0;
++    let z = pose.position[2] - depth / 2.0;
++    let cylinder = |kernel: &mut Brep, point: [f64; 2]| solid_for_spec(kernel, &WorkingSolid::Cylinder { radius, height: depth }, &Pose { position: [pose.position[0] + point[0], pose.position[1] + point[1], z], ..Pose::default() });
++    let mut result = cylinder(kernel, path[0])?;
++    for segment in path.windows(2) {
++        let dx = segment[1][0] - segment[0][0];
++        let dy = segment[1][1] - segment[0][1];
++        let length = dx.hypot(dy);
++        if !length.is_finite() || length <= 0.0 { return Err(BrepError::InvalidInput("invalid routed segment".into())); }
++        let body = solid_for_spec(kernel, &WorkingSolid::Box { width: length, depth: diameter, height: depth }, &Pose { position: [pose.position[0] + (segment[0][0] + segment[1][0]) / 2.0, pose.position[1] + (segment[0][1] + segment[1][1]) / 2.0, z], axis: [0.0, 0.0, 1.0], angle: dy.atan2(dx) })?;
++        result = kernel.fuse(&result, &body)?;
++        let end = cylinder(kernel, segment[1])?;
++        result = kernel.fuse(&result, &end)?;
++    }
++    Ok(result)
++}
++
++/// 📏️ Checks the model-owned swept bounds against axis-aligned stock and machine bed bounds.
++pub fn validate_routed_pass(diameter: f64, depth: f64, path: &[[f64; 2]], pose: &Pose, stock_min: [f64; 3], stock_max: [f64; 3], bed_min: [f64; 3], bed_max: [f64; 3]) -> Result<(), &'static str> {
++    let path: &[[f64; 2]; 2] = path.try_into().map_err(|_| "route requires two points")?;
++    let (min, max) = semio_s_artifact_process_process3d_model::snapshot::routed_pass_bounds(diameter, depth, path, pose).ok_or("invalid routed pass")?;
++    if !(0..3).all(|axis| stock_min[axis].is_finite() && stock_max[axis].is_finite() && bed_min[axis].is_finite() && bed_max[axis].is_finite() && stock_min[axis] < stock_max[axis] && bed_min[axis] < bed_max[axis]) { return Err("invalid bounds"); }
++    if pose.position[2] != stock_max[2] || (0..3).any(|axis| min[axis] < stock_min[axis] || max[axis] > stock_max[axis] || min[axis] < bed_min[axis] || max[axis] > bed_max[axis]) { return Err("routed footprint outside stock or bed"); }
++    Ok(())
++}
++
+ fn tool_solid_for_measure(kernel: &mut Brep, measure: &ProcessMeasure) -> Result<GeometryHandle, BrepError> {
+     match measure {
++        ProcessMeasure::RoutedPass { diameter, depth, path, pose } => routed_pass_tool(kernel, *diameter, *depth, path, pose),
+         ProcessMeasure::Cut { tool, pose } => solid_for_spec(kernel, tool, pose),
+         ProcessMeasure::Drill { radius, depth, pose } => solid_for_spec(kernel, &WorkingSolid::Cylinder { radius: *radius, height: *depth }, pose),
+         ProcessMeasure::Attach { component, pose } => solid_for_spec(kernel, component, pose),
+@@ -193,6 +227,34 @@
+     }
+ }
+ 
++/// 🖼️ Bounded analytic wire for the same two-point flat-end sweep used by replay.
++pub fn routed_pass_wire_segments(measure: &ProcessMeasure) -> Result<Vec<([f64; 3], [f64; 3])>, BrepError> {
++    let ProcessMeasure::RoutedPass { diameter, depth, path, pose } = measure else { return Err(BrepError::InvalidInput("expected routed pass".into())); };
++    if path.len() != 2 || !diameter.is_finite() || *diameter <= 0.0 || !depth.is_finite() || *depth <= 0.0 || pose.angle != 0.0 || !pose.position.iter().chain(path.iter().flatten()).all(|v| v.is_finite()) { return Err(BrepError::InvalidInput("invalid routed pass".into())); }
++    let dx = path[1][0] - path[0][0];
++    let dy = path[1][1] - path[0][1];
++    let length = dx.hypot(dy);
++    if !length.is_finite() || length <= 0.0 { return Err(BrepError::InvalidInput("invalid routed segment".into())); }
++    let tangent = [dx / length, dy / length];
++    let normal = [-tangent[1], tangent[0]];
++    let radius = diameter / 2.0;
++    let at = |i: usize, side: f64, z: f64| [pose.position[0] + path[i][0] + side * radius * normal[0], pose.position[1] + path[i][1] + side * radius * normal[1], z];
++    let mut segments = Vec::with_capacity(56);
++    for z in [pose.position[2], pose.position[2] - depth] {
++        for side in [-1.0, 1.0] { segments.push((at(0, side, z), at(1, side, z))); }
++        for end in 0..2 {
++            let arc = |i: usize| {
++                let angle = -std::f64::consts::FRAC_PI_2 + std::f64::consts::PI * i as f64 / 12.0;
++                let direction = if end == 0 { -1.0 } else { 1.0 };
++                [pose.position[0] + path[end][0] + radius * (direction * tangent[0] * angle.cos() + normal[0] * angle.sin()), pose.position[1] + path[end][1] + radius * (direction * tangent[1] * angle.cos() + normal[1] * angle.sin()), z]
++            };
++            for i in 0..12 { segments.push((arc(i), arc(i + 1))); }
++        }
++    }
++    for end in 0..2 { for side in [-1.0, 1.0] { segments.push((at(end, side, pose.position[2]), at(end, side, pose.position[2] - depth))); } }
++    Ok(segments)
++}
++
+ fn mesh_from_handle(kernel: &Brep, handle: &GeometryHandle) -> Result<semio_plugin::MeshData, BrepError> {
+     let mesh = kernel.tessellate(handle, PROCESS3D_TESSELLATION_TOLERANCE)?;
+     if mesh.index.is_empty() {
+@@ -425,6 +487,10 @@
+ pub fn tool_volume(measure: &ProcessMeasure) -> f64 {
+     match measure {
+         ProcessMeasure::Cut { tool, .. } => solid_volume(tool),
++        ProcessMeasure::RoutedPass { diameter, depth, path, .. } => {
++            let length = (path[1][0] - path[0][0]).hypot(path[1][1] - path[0][1]);
++            (diameter * length + std::f64::consts::PI * diameter * diameter / 4.0) * depth
++        }
+         ProcessMeasure::Drill { radius, depth, .. } => std::f64::consts::PI * radius * radius * depth,
+         ProcessMeasure::Attach { component, .. } => solid_volume(component),
+         ProcessMeasure::WetCure { .. } => 0.0,
+@@ -484,6 +550,35 @@
+ 
+ /// 🪚️ Builds the process tool geometry from the capability's bound dimensions.
+ /// Run `parameter_range_outcomes` before committing a step.
++/// 🛤️ Resolves and validates the same machine-owned route for preview and committed replay.
++pub fn routed_measure_for_capability(capability: &Capability, stock: &Stock, input: &str, position: [f64; 3], path: &[[f64; 2]]) -> Result<ProcessMeasure, &'static str> {
++    let MeasureRecipe::RoutedPass { diameter, depth } = &capability.recipe else { return Err("capability is not a routed pass"); };
++    let diameter = parameter_value(capability, diameter).ok_or("missing diameter")?;
++    let depth = parameter_value(capability, depth).ok_or("missing depth")?;
++    let bed_width = parameter_value(capability, "bedWidth").ok_or("missing bed width")?;
++    let bed_depth = parameter_value(capability, "bedDepth").ok_or("missing bed depth")?;
++    let WorkingSolid::Box { width, depth: stock_depth, height } = &stock.solid else { return Err("routed stock must be rectangular"); };
++    if stock.pose.angle != 0.0 { return Err("tilted stock is unsupported"); }
++    let center = stock.pose.position;
++    let stock_min = [center[0] - width / 2.0, center[1] - stock_depth / 2.0, center[2] - height / 2.0];
++    let stock_max = [center[0] + width / 2.0, center[1] + stock_depth / 2.0, center[2] + height / 2.0];
++    let bed_min = [-bed_width / 2.0, -bed_depth / 2.0, stock_min[2]];
++    let bed_max = [bed_width / 2.0, bed_depth / 2.0, stock_max[2]];
++    let pose = Pose { position, ..Pose::default() };
++    let path: [[f64; 2]; 2] = path.try_into().map_err(|_| "route requires two points")?;
++    let measure = ProcessMeasure::RoutedPass { diameter, depth, path, pose };
++    semio_s_artifact_process_process3d_model::snapshot::validate_routed_step(stock, input, &measure)?;
++    let pose = measure.pose();
++    validate_routed_pass(diameter, depth, &path, pose, stock_min, stock_max, bed_min, bed_max)?;
++    let context = validation_context_for_stock(stock).ok_or("invalid stock")?;
++    if blocks(&parameter_range_outcomes(capability)) { return Err("invalid capability parameters"); }
++    for point in path {
++        let vertex = [position[0] + point[0], position[1] + point[1], position[2]];
++        if blocks(&evaluate_capability(capability, &context.with_world_placement(&stock.pose, vertex))) { return Err("capability rule failed"); }
++    }
++    Ok(measure)
++}
++
+ pub fn measure_for_capability(capability: &Capability, position: Option<[f64; 3]>) -> ProcessMeasure {
+     let value = |id: &str| parameter_value(capability, id).unwrap_or(0.0);
+     let mut measure = match &capability.recipe {
+@@ -502,6 +597,7 @@
+         },
+         MeasureRecipe::BladeCut { kerf, length, depth } => ProcessMeasure::Cut { tool: WorkingSolid::Box { width: value(kerf), depth: value(length), height: value(depth) }, pose: Pose::default() },
+         MeasureRecipe::PocketCut { diameter, depth } => ProcessMeasure::Cut { tool: WorkingSolid::Cylinder { radius: value(diameter) / 2.0, height: value(depth) }, pose: Pose::default() },
++        MeasureRecipe::RoutedPass { diameter, depth } => ProcessMeasure::RoutedPass { diameter: value(diameter), depth: value(depth), path: [[0.0, 0.0]; 2], pose: Pose::default() },
+         MeasureRecipe::SlotCut { width, length, depth } => ProcessMeasure::Cut { tool: WorkingSolid::Box { width: value(width), depth: value(length), height: value(depth) }, pose: Pose::default() },
+         MeasureRecipe::SphereCut { radius } => ProcessMeasure::Cut { tool: WorkingSolid::Sphere { radius: value(radius) }, pose: Pose::default() },
+         MeasureRecipe::BoreDrill { radius, depth } => ProcessMeasure::Drill { radius: value(radius), depth: value(depth), pose: Pose::default() },
+@@ -512,7 +608,7 @@
+     };
+     if let Some(position) = position {
+         let pose = match &mut measure {
+-            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
+         };
+         pose.position = position;
+     }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs	
+@@ -316,6 +316,8 @@
+     SphereAttach { radius: String },
+     /// 💧️ Wet-curing duration and blanket footprint parameter ids.
+     WetCure { duration: String, width: String, depth: String },
++    /// 🛤️ A vertical end mill following an explicitly authored planar route.
++    RoutedPass { diameter: String, depth: String },
+ }
+ 
+ impl MeasureRecipe {
+@@ -328,7 +330,7 @@
+                 values
+             }
+             Self::BladeCut { kerf, length, depth } => vec![(kerf, Length), (length, Length), (depth, Length)],
+-            Self::PocketCut { diameter, depth } => vec![(diameter, Length), (depth, Length)],
++            Self::PocketCut { diameter, depth } | Self::RoutedPass { diameter, depth } => vec![(diameter, Length), (depth, Length)],
+             Self::SlotCut { width, length, depth } => vec![(width, Length), (length, Length), (depth, Length)],
+             Self::SphereCut { radius } | Self::SphereAttach { radius } => vec![(radius, Length)],
+             Self::BoreDrill { radius, depth } => vec![(radius, Length), (depth, Length)],
+@@ -340,7 +342,7 @@
+ 
+     pub fn measure_kind(&self) -> MeasureKind {
+         match self {
+-            MeasureRecipe::DiscCut { .. } | MeasureRecipe::BladeCut { .. } | MeasureRecipe::PocketCut { .. } | MeasureRecipe::SlotCut { .. } | MeasureRecipe::SphereCut { .. } => MeasureKind::Cut,
++            MeasureRecipe::DiscCut { .. } | MeasureRecipe::BladeCut { .. } | MeasureRecipe::PocketCut { .. } | MeasureRecipe::RoutedPass { .. } | MeasureRecipe::SlotCut { .. } | MeasureRecipe::SphereCut { .. } => MeasureKind::Cut,
+             MeasureRecipe::BoreDrill { .. } => MeasureKind::Drill,
+             MeasureRecipe::WetCure { .. } => MeasureKind::WetCure,
+             MeasureRecipe::CylinderAttach { .. } | MeasureRecipe::BoxAttach { .. } | MeasureRecipe::SphereAttach { .. } => MeasureKind::Attach,
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🦀️.rs	
+@@ -179,8 +179,8 @@
+                 (30.0, 1.0e6)),
+         ]),
+         machine("cncRouter", ("CNC Router", "CNC-Fräse"), ("Three-axis CNC router with a vacuum bed for panels and joinery.", "Dreiachsige CNC-Fräse mit Vakuumtisch für Platten und Holzverbindungen."), "cpu", vec![
+-            capability("pocket", ("Pocket", "Tasche"), ("Clears a round pocket with an end mill.", "Fräst eine runde Tasche mit einem Schaftfräser aus."),
+-                MeasureRecipe::PocketCut { diameter: s("endmillDiameter"), depth: s("pocketDepth") },
++            capability("pocket", ("Routed Pass", "Fräsbahn"), ("Routes an authored path with an end mill.", "Fräst eine vorgegebene Bahn mit einem Schaftfräser."),
++                MeasureRecipe::RoutedPass { diameter: s("endmillDiameter"), depth: s("pocketDepth") },
+                 [vec![length("endmillDiameter", ("End Mill Diameter", "Fräserdurchmesser"), 0.012, 0.002, 0.05, 0.001), length("pocketDepth", ("Pocket Depth", "Taschentiefe"), 0.02, 0.002, 0.08, 0.002)], bed_parameters()].concat(),
+                 [vec![error("remainingThickness", stock(Height), AtLeast, param("pocketDepth"), 1.5, WEB), warning("depthRatio", param("pocketDepth"), AtMost, param("endmillDiameter"), 2.0, ("The pocket is deeper than twice the cutter diameter.", "Die Tasche ist tiefer als der doppelte Fräserdurchmesser.")), error("depthRatioLimit", param("pocketDepth"), AtMost, param("endmillDiameter"), 4.0, ("The pocket is deeper than four times the cutter diameter.", "Die Tasche ist tiefer als der vierfache Fräserdurchmesser."))], bed_limits(), edge_clearance("endmillDiameter", 0.5, 1.0)].concat(),
+                 (60.0, 1.5e7)),
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs	
+@@ -43,7 +43,7 @@
+     steps.iter().map(|step| match &step.measure {
+         ProcessMeasure::Cut { tool, .. } => Some(tool),
+         ProcessMeasure::Attach { component, .. } => Some(component),
+-        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } => None,
++        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } => None,
+     })
+ }
+ 
+@@ -83,6 +83,11 @@
+     params.push(FlowParam { key: "poseAxisZ".into(), value: pose.axis[2].to_string() });
+     params.push(FlowParam { key: "poseAngle".into(), value: pose.angle.to_string() });
+     match &step.measure {
++        ProcessMeasure::RoutedPass { diameter, depth, path, .. } => {
++            params.push(FlowParam { key: "diameter".into(), value: diameter.to_string() });
++            params.push(FlowParam { key: "depth".into(), value: depth.to_string() });
++            params.push(FlowParam { key: "path".into(), value: path.iter().map(|p| format!("{},{}", p[0], p[1])).collect::<Vec<_>>().join(";") });
++        }
+         ProcessMeasure::Drill { radius, depth, .. } => {
+             params.push(FlowParam { key: "radius".into(), value: radius.to_string() });
+             params.push(FlowParam { key: "depth".into(), value: depth.to_string() });
+@@ -123,6 +128,14 @@
+     };
+     let pose = Pose { position: [f("posePositionX"), f("posePositionY"), f("posePositionZ")], axis: [f("poseAxisX"), f("poseAxisY"), f("poseAxisZ")], angle: f("poseAngle") };
+     let measure = match node.kind.as_str() {
++        "routedPass" => {
++            let path: [[f64; 2]; 2] = param("path").and_then(|path| path.split(';').map(|point| { let (x, y) = point.split_once(',')?; Some([x.parse().ok()?, y.parse().ok()?]) }).collect::<Option<Vec<[f64; 2]>>>()).and_then(|path| path.try_into().ok()).ok_or("invalid routed path")?;
++            if ["diameter", "depth", "posePositionX", "posePositionY", "posePositionZ", "poseAxisX", "poseAxisY", "poseAxisZ", "poseAngle"].iter().any(|key| param(key).and_then(|value| value.parse::<f64>().ok()).is_none()) { return Err("invalid routed parameters".into()); }
++            let diameter = f("diameter");
++            let depth = f("depth");
++            if !diameter.is_finite() || diameter <= 0.0 || !depth.is_finite() || depth <= 0.0 || !path.iter().flatten().all(|v| v.is_finite()) || path[0] == path[1] || !(path[1][0] - path[0][0]).hypot(path[1][1] - path[0][1]).is_finite() || !pose.position.iter().chain(pose.axis.iter()).all(|v| v.is_finite()) || !pose.angle.is_finite() || pose.angle != 0.0 { return Err("invalid routed pass".into()); }
++            ProcessMeasure::RoutedPass { diameter, depth, path, pose }
++        }
+         "drill" => ProcessMeasure::Drill { radius: f("radius"), depth: f("depth"), pose },
+         "attach" => ProcessMeasure::Attach { component: WorkingSolid::default(), pose },
+         "wetCure" => ProcessMeasure::WetCure {
+@@ -197,7 +210,7 @@
+         let solid = match &step.measure {
+             ProcessMeasure::Cut { tool, .. } => Some(tool),
+             ProcessMeasure::Attach { component, .. } => Some(component),
+-            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } => None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } => None,
+         };
+         if let Some(solid) = solid {
+             let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs	
+@@ -16,7 +16,7 @@
+     SqliteDatabase, SqliteRow, SqliteSnapshotControl, SqliteSnapshotPhase,
+ };
+ const SQL: &str = include_str!("🗄️.sql");
+-const TABLES: [(&str, usize); 39] = [
++const TABLES: [(&str, usize); 42] = [
+     ("process3_document", 3),
+     ("process3_stock_pose", 23),
+     ("process3_stock_payload", 5),
+@@ -56,10 +56,14 @@
+     ("process3_rule_operand_constant", 5),
+     ("process3_measure_wet_cure", 11),
+     ("process3_recipe_wet_cure", 5),
++    ("process3_recipe_routed_pass", 4),
++    ("process3_measure_routed_pass", 8),
++    ("process3_routed_point", 9),
+ ];
+ const POSE: [FloatColumn; 7] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3), FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6), FloatColumn::Binary64(7), FloatColumn::Binary64(8)];
+ const THREE: [FloatColumn; 3] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3), FloatColumn::Binary64(4)];
+ const TWO: [FloatColumn; 2] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3)];
++const ROUTE_POINT: [FloatColumn; 2] = [FloatColumn::Binary64(3), FloatColumn::Binary64(4)];
+ const ONE: [FloatColumn; 1] = [FloatColumn::Binary64(2)];
+ const CAPABILITY: [FloatColumn; 2] = [FloatColumn::Binary64(10), FloatColumn::Binary64(11)];
+ const PARAMETER: [FloatColumn; 4] = [FloatColumn::Binary64(6), FloatColumn::Binary64(8), FloatColumn::Binary64(9), FloatColumn::Binary64(10)];
+@@ -69,6 +73,8 @@
+         1 | 3 | 28 => &POSE,
+         5 | 37 => &THREE,
+         6 | 26 => &TWO,
++        n if n == TABLES.len() - 2 => &TWO,
++        n if n == TABLES.len() - 1 => &ROUTE_POINT,
+         7 | 36 => &ONE,
+         13 => &CAPABILITY,
+         20 => &PARAMETER,
+@@ -87,6 +93,7 @@
+         MeasureRecipe::DiscCut { .. } => "discCut",
+         MeasureRecipe::BladeCut { .. } => "bladeCut",
+         MeasureRecipe::PocketCut { .. } => "pocketCut",
++        MeasureRecipe::RoutedPass { .. } => "routedPass",
+         MeasureRecipe::SlotCut { .. } => "slotCut",
+         MeasureRecipe::SphereCut { .. } => "sphereCut",
+         MeasureRecipe::BoreDrill { .. } => "boreDrill",
+@@ -171,9 +178,8 @@
+     for step in &value.step_payloads {
+         add(4)?;
+         add(usize::from(step.origin.is_some()))?;
+-        if matches!(&step.measure, ProcessMeasure::Cut { .. } | ProcessMeasure::Attach { .. }) {
+-            add(2)?;
+-        }
++        if matches!(&step.measure, ProcessMeasure::Cut { .. } | ProcessMeasure::Attach { .. }) { add(2)?; }
++        if let ProcessMeasure::RoutedPass { path, .. } = &step.measure { add(path.len())?; }
+     }
+     c.checkpoint(phase, units, units)?;
+     Ok(total)
+@@ -249,6 +255,9 @@
+         MeasureRecipe::BladeCut { kerf, length, depth } => {
+             put(out, 15, &[Cell::Integer(owner), Cell::Text(kerf), Cell::Text(length), Cell::Text(depth)])?;
+         }
++        MeasureRecipe::RoutedPass { diameter, depth } => {
++            put(out, TABLES.len() - 3, &[Cell::Integer(owner), Cell::Text(diameter), Cell::Text(depth)])?;
++        }
+         MeasureRecipe::PocketCut { diameter, depth } => {
+             put(out, 16, &[Cell::Integer(owner), Cell::Text(diameter), Cell::Text(depth)])?;
+         }
+@@ -328,6 +337,10 @@
+                 let solid = solid(&mut out, tool)?;
+                 put(&mut out, 25, &[Cell::Integer(measure), Cell::Integer(solid)])?;
+             }
++            ProcessMeasure::RoutedPass { diameter, depth, path, .. } => {
++                let route = put(&mut out, TABLES.len() - 2, &[Cell::Integer(measure), Cell::Real(*diameter), Cell::Real(*depth)])?;
++                for (i, point) in path.iter().enumerate() { put(&mut out, TABLES.len() - 1, &[Cell::Integer(route), Cell::Integer(ordinal(i)?), Cell::Real(point[0]), Cell::Real(point[1])])?; }
++            }
+             ProcessMeasure::Drill { radius, depth, .. } => {
+                 put(&mut out, 26, &[Cell::Integer(measure), Cell::Real(*radius), Cell::Real(*depth)])?;
+             }
+@@ -401,6 +414,10 @@
+             let row = rows.one(15, parent, c)?;
+             MeasureRecipe::BladeCut { kerf: text(row, 2, c)?, length: text(row, 3, c)?, depth: text(row, 4, c)? }
+         }
++        "routedPass" => {
++            let row = rows.one(TABLES.len() - 3, parent, c)?;
++            MeasureRecipe::RoutedPass { diameter: text(row, 2, c)?, depth: text(row, 3, c)? }
++        }
+         "pocketCut" => {
+             let row = rows.one(16, parent, c)?;
+             MeasureRecipe::PocketCut { diameter: text(row, 2, c)?, depth: text(row, 3, c)? }
+@@ -579,6 +596,14 @@
+                 let id = rows.one(25, measure.rowid, c)?.integer(2)?;
+                 ProcessMeasure::Cut { tool: read_solid(id, &mut rows, c)?, pose }
+             }
++            "routedPass" => {
++                let route = rows.one(TABLES.len() - 2, measure.rowid, c)?;
++                let points = rows.children(TABLES.len() - 1, route.rowid, true, c)?;
++                if points.len() != 2 { return Err(ValueError::new(ValueRefusalKind::InvalidValue, "Process3d route requires two points")); }
++                let mut path = ownership::guarded_collection::<[f64; 2]>(points.len(), c)?;
++                for point in points { path.as_mut().push([scalar(point, 3, &ROUTE_POINT, c)?, scalar(point, 4, &ROUTE_POINT, c)?]); }
++                ProcessMeasure::RoutedPass { diameter: scalar(route, 2, &TWO, c)?, depth: scalar(route, 3, &TWO, c)?, path: path.take().try_into().map_err(|_| ValueError::new(ValueRefusalKind::InvalidValue, "Process3d route requires two points"))?, pose }
++            }
+             "drill" => {
+                 let row = rows.one(26, measure.rowid, c)?;
+                 ProcessMeasure::Drill { radius: scalar(row, 2, &TWO, c)?, depth: scalar(row, 3, &TWO, c)?, pose }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql	
+@@ -35,5 +35,8 @@
+ CREATE TABLE process3_recipe_sphere_attach (id INTEGER PRIMARY KEY, capability_id INTEGER NOT NULL REFERENCES process3_capability(id), radius_parameter TEXT NOT NULL);
+ CREATE TABLE process3_rule_operand (id INTEGER PRIMARY KEY, rule_id INTEGER NOT NULL REFERENCES process3_rule(id), ordinal INTEGER NOT NULL, variant TEXT NOT NULL, name TEXT NOT NULL);
+ CREATE TABLE process3_rule_operand_constant (id INTEGER PRIMARY KEY, operand_id INTEGER NOT NULL REFERENCES process3_rule_operand(id), value REAL, value_ieee754_bits INTEGER NOT NULL, value_numeric_class TEXT NOT NULL);
++CREATE TABLE process3_recipe_routed_pass (id INTEGER PRIMARY KEY, capability_id INTEGER NOT NULL REFERENCES process3_capability(id), diameter_parameter TEXT NOT NULL, depth_parameter TEXT NOT NULL);
++CREATE TABLE process3_measure_routed_pass (id INTEGER PRIMARY KEY, measure_id INTEGER NOT NULL REFERENCES process3_measure(id), diameter REAL, depth REAL, diameter_ieee754_bits INTEGER NOT NULL, diameter_numeric_class TEXT NOT NULL, depth_ieee754_bits INTEGER NOT NULL, depth_numeric_class TEXT NOT NULL);
++CREATE TABLE process3_routed_point (id INTEGER PRIMARY KEY, route_id INTEGER NOT NULL REFERENCES process3_measure_routed_pass(id), ordinal INTEGER NOT NULL, x REAL, y REAL, x_ieee754_bits INTEGER NOT NULL, x_numeric_class TEXT NOT NULL, y_ieee754_bits INTEGER NOT NULL, y_numeric_class TEXT NOT NULL);
+ CREATE TABLE process3_measure_wet_cure (id INTEGER PRIMARY KEY, measure_id INTEGER NOT NULL REFERENCES process3_measure(id), duration_seconds REAL, blanket_width REAL, blanket_depth REAL, duration_seconds_ieee754_bits INTEGER NOT NULL, duration_seconds_numeric_class TEXT NOT NULL, blanket_width_ieee754_bits INTEGER NOT NULL, blanket_width_numeric_class TEXT NOT NULL, blanket_depth_ieee754_bits INTEGER NOT NULL, blanket_depth_numeric_class TEXT NOT NULL);
+ CREATE TABLE process3_recipe_wet_cure (id INTEGER PRIMARY KEY, capability_id INTEGER NOT NULL REFERENCES process3_capability(id), duration TEXT NOT NULL, width TEXT NOT NULL, depth TEXT NOT NULL);
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs	
+@@ -78,7 +78,7 @@
+     match measure {
+         ProcessMeasure::Cut { tool, .. } => process3d_solid_bytes(tool),
+         ProcessMeasure::Attach { component, .. } => process3d_solid_bytes(component),
+-        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } => Ok(0),
++        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } => Ok(0),
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs	
+@@ -47,6 +47,9 @@
+         let Some((machine, capability)) = find_capability(&fixture.workshop, &payload.machine_id, &payload.capability_id) else {
+             return Ok(Emit::default());
+         };
++        if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::RoutedPass { .. }) {
++            return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("process3d.route.required"), ctx.labels().no_valid_stock.as_str().to_owned()));
++        }
+         if !matches!(&fixture.stock_payload.solid, semio_s_artifact_process_process3d_model::snapshot::WorkingSolid::ImportedMesh { .. }) {
+             let stock_limit = |message| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("process3d.capability.stock-limit"), message);
+             let mut context = validation_context_for_stock(&fixture.stock_payload).ok_or_else(|| stock_limit(ctx.labels().no_valid_stock.as_str().to_owned()))?;
+@@ -73,6 +76,28 @@
+     }
+ }
+ 
++/// 🛤️ An authored CNC route in world XY coordinates relative to the stock-top position.
++pub mod add_routed_pass {
++    use super::*;
++    use semio_s_artifact_process_process3d_inferences::routed_measure_for_capability;
++
++    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
++    #[dsl(keyword = "add-routed-pass")]
++    pub struct AddRoutedPass { pub machine_id: String, pub capability_id: String, pub position: [f64; 3], pub path: [[f64; 2]; 2] }
++
++    /// ➕️ Validates an authored route against the selected machine and rectangular stock before insertion.
++    pub fn handle(payload: &AddRoutedPass, doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, ctx: &mut semio_s_artifact_process_process3d_kit::Process3dDispatchCtx) -> Result<Emit<Process3dMutation, Process3dConfigMutation>, Fault> {
++        let invalid = || Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("process3d.capability.stock-limit"), ctx.labels().no_valid_stock.as_str().to_owned());
++        let snapshot = doc.snapshot;
++        let (machine, capability) = find_capability(&snapshot.workshop, &payload.machine_id, &payload.capability_id).ok_or_else(|| invalid())?;
++        let input = semio_s_artifact_process_process3d_kit::piece_actions::placement_input(snapshot, &ctx.interaction.ids);
++        let measure = routed_measure_for_capability(capability, &snapshot.stock_payload, &input, payload.position, &payload.path).map_err(|_| invalid())?;
++        let origin = StepOrigin { machine_id: machine.id.clone(), capability_id: capability.id.clone() };
++        let step = ProcessStep { id: next_step_id(snapshot), label: capability.label.resolve(ctx.locale()).to_owned(), input, enabled: true, origin: Some(origin), measure };
++        insert_step_emit(snapshot, cfg.snapshot, step)
++    }
++}
++
+ /// ➕️ The emit that inserts `step` at the viewer's replay cursor and moves that cursor past it on the config lane.
+ pub fn insert_step_emit(fixture: &Process3dSnapshot, config: &Process3dConfig, step: ProcessStep) -> Result<Emit<Process3dMutation, Process3dConfigMutation>, Fault> {
+     if matches!(fixture.stock_payload.solid, semio_s_artifact_process_process3d_model::snapshot::WorkingSolid::ImportedMesh { .. }) {
+@@ -212,6 +237,15 @@
+     pub fn handle(payload: &UpdateStep, doc: &ArtifactView<'_, Process3dSnapshot>, _cfg: &ConfigView<'_, Process3dConfig>, _ctx: &mut semio_s_artifact_process_process3d_kit::Process3dDispatchCtx) -> Result<Emit<Process3dMutation, Process3dConfigMutation>, Fault> {
+         let step: ProcessStep = semio_framework_pack_json::from_json_str(&payload.step_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| Fault::from(error.to_string()))?;
+         let previous = doc.snapshot.step_payloads.iter().find(|previous| previous.id == step.id).ok_or_else(|| semio_s_artifact_process_process3d_kit::process3d_notice_fault("process3d.step.missing", &[("id", step.id.clone())]))?;
++        if previous.measure != step.measure || previous.origin != step.origin {
++            if let ProcessMeasure::RoutedPass { path, pose, .. } = &step.measure {
++                let invalid = || Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("process3d.route.invalid"), "Invalid routed pass".into());
++                let origin = step.origin.as_ref().ok_or_else(invalid)?;
++                let (_, capability) = find_capability(&doc.snapshot.workshop, &origin.machine_id, &origin.capability_id).ok_or_else(invalid)?;
++                let resolved = semio_s_artifact_process_process3d_inferences::routed_measure_for_capability(capability, &doc.snapshot.stock_payload, &previous.input, pose.position, path).map_err(|_| invalid())?;
++                if resolved != step.measure { return Err(invalid()); }
++            }
++        }
+         let operations = [
+             (previous.label != step.label).then(|| Process3dMutation::RenameStep(RenameStep { id: step.id.clone(), new_label: step.label })),
+             (previous.enabled != step.enabled).then(|| Process3dMutation::ChangeStepEnabled(ChangeStepEnabled { id: step.id.clone(), new_enabled: step.enabled })),
+@@ -263,13 +297,13 @@
+ 
+     fn pose_of(measure: &ProcessMeasure) -> &semio_s_artifact_process_process3d_model::snapshot::Pose {
+         match measure {
+-            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
+         }
+     }
+ 
+     fn pose_of_mut(measure: &mut ProcessMeasure) -> &mut semio_s_artifact_process_process3d_model::snapshot::Pose {
+         match measure {
+-            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
+         }
+     }
+ 
+@@ -290,6 +324,7 @@
+             return Err(ClipboardError::ParseFailed("a display-only mesh takes no process steps".into()));
+         }
+         let copied: Vec<ProcessStep> = semio_framework_pack_json::from_json_str(&fragment.dsl_text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| ClipboardError::ParseFailed(error.to_string()))?;
++        if copied.iter().any(|step| matches!(step.measure, ProcessMeasure::RoutedPass { .. })) { return Err(ClipboardError::ParseFailed("Routed passes must be authored on the selected stock".into())); }
+         let mut ids: Vec<String> = snapshot.step_payloads.iter().map(|step| step.id.clone()).collect();
+         let start = snapshot.step_payloads.len();
+         let count = copied.len();
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	
+@@ -118,7 +118,7 @@
+ use inspector::patch_inspector;
+ use media::{export_model, import_model_file, load_model_request};
+ use pieces::{delete_branch, isolate_piece, rename_step_label, select_piece, show_all_pieces, show_state_after_step};
+-use step::{add_step, drop_step, move_step, remove_selected_step, remove_step, set_step_enabled, update_step};
++use step::{add_routed_pass, add_step, drop_step, move_step, remove_selected_step, remove_step, set_step_enabled, update_step};
+ use stock::set_stock;
+ use sun::{set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun};
+ use workshop::{add_workshop_machine, remove_workshop_machine, update_workshop_machine};
+@@ -177,6 +177,7 @@
+         "renameStep" as "rename-step" => rename_step_label::RenameStepLabel,
+         "showStateAfterStep" as "show-state-after-step" => show_state_after_step::ShowStateAfterStep,
+         "deleteBranch" as "delete-branch" => delete_branch::DeleteBranch,
++        "addRoutedPass" as "add-routed-pass" => add_routed_pass::AddRoutedPass,
+     }
+ }
+ //#endregion 🔖️Commands
+@@ -211,6 +212,7 @@
+             "setSnapshot" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+             "setActiveExample" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+             "addStep" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
++            "addRoutedPass" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+             "addWorkshopMachine" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+             "removeWorkshopMachine" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+             "updateWorkshopMachine" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+@@ -320,6 +322,7 @@
+             .panel_tab_def(workshop_panel::definition())
+             .panel_tab_def(inspection::definition())
+             .command(internal_command("addStep", LocalizedLabel::native("Add Step", "Schritt hinzufügen"), "document", ActionKind::Mutation))
++            .command(internal_command("addRoutedPass", LocalizedLabel::native("Add Routed Pass", "Fräsbahn hinzufügen"), "document", ActionKind::Mutation))
+             .action_with(internal_action("placeCapability", LocalizedLabel::native("Place capability", "Fähigkeit platzieren"), ActionKind::View))
+             .action_args("placeCapability", vec![
+                 ActionArgDef::text("machineId", LocalizedLabel::native("Machine", "Maschine")).required(),
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs	
+@@ -22,7 +22,7 @@
+     match base_body_key {
+         PROCESS_3D_PLAY_BODY_MAIN => {
+             use semio_plugin::{Buildable, HasBase, HasChildren};
+-            let node = workpiece::render_with_placement(doc, config, active_utility, selected_ids, hovered_ids, granularity, hover.position(active_utility), hover.capability(), view_state.locale)?;
++            let node = workpiece::render_with_route_placement(doc, config, active_utility, selected_ids, hovered_ids, granularity, hover.position(active_utility), hover.capability(), hover.anchor(), view_state.locale)?;
+             let node = if document.operations().is_empty() { node } else {
+                 let progress = semio_plugin::app::operation_progress::operation_progress_controls(document.operations(), PROCESS_3D_PLAY_CONTROLLER_ID, view_state.locale)?;
+                 semio_plugin::plugin_app_close_prelude::column().try_id(format!("{body_key}.with-progress"))
+@@ -321,6 +321,12 @@
+                 Ok(Process3dCommand::SetDocument(set_snapshot::SetDocument { json }))
+             }
+             "setActiveExample" => Ok(Process3dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: string_field("exampleId").or_else(|| string_field("example_id")).or_else(|| string_field("id")).unwrap_or_else(|| PROCESS3D_EXAMPLE_DEMO.into()) })),
++            "addRoutedPass" => Ok(Process3dCommand::AddRoutedPass(add_routed_pass::AddRoutedPass {
++                machine_id: required_text(&["machineId"])?,
++                capability_id: required_text(&["capabilityId"])?,
++                position: vec3_field("position").ok_or_else(|| process3d_action_fault(action, "requires position"))?,
++                path: <[[f64; 2]; 2] as semio_framework_value::FromValue>::from_value(field("path").cloned().ok_or_else(|| process3d_action_fault(action, "requires path"))?).map_err(|error| process3d_action_fault(action, format!("invalid path: {error}")))?,
++            })),
+             "addStep" => Ok(Process3dCommand::AddStep(add_step::AddStep {
+                 machine_id: required_text(&["machineId"])?,
+                 capability_id: required_text(&["capabilityId"])?,
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	
+@@ -20,6 +20,7 @@
+     "setSnapshot",
+     "setActiveExample",
+     "addStep",
++    "addRoutedPass",
+     "placeCapability",
+     "addWorkshopMachine",
+     "removeWorkshopMachine",
+@@ -156,6 +157,15 @@
+     let mut ctx = Process3dDispatchCtx { interaction: Process3dInteractionSnapshot { ids: selection.map(|selection| selection.ids.clone()).unwrap_or_default() }, view_state: context.and_then(|context| context.view_state.as_deref()) };
+     if let Process3dCommand::WorldPointerDown(payload) = command {
+         let hover = placement_hover::from_snapshot(context.and_then(|context| context.window_transient.as_ref()));
++        if let Some((machine, capability)) = hover.capability() {
++            if semio_s_artifact_process_process3d_inferences::find_capability(&snapshot.workshop, machine, capability).is_some_and(|(_, c)| matches!(c.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::RoutedPass { .. })) {
++                let Some(anchor) = hover.anchor() else { return Ok(Emit::default()); };
++                let route = step::add_routed_pass::AddRoutedPass { machine_id: machine.into(), capability_id: capability.into(), position: anchor, path: [[0.0, 0.0], [payload.position[0] - anchor[0], payload.position[1] - anchor[1]]] };
++                let mut emit = step::add_routed_pass::handle(&route, &doc, &cfg, &mut ctx)?;
++                emit.config_mutations.extend(workpiece::utility_request_mutation(ctx.view_state().ok(), config, "select"));
++                return Ok(emit);
++            }
++        }
+         return world_pointer_down::handle_placement(payload, &doc, &cfg, &ctx, hover.capability());
+     }
+     command.dispatch(&doc, &cfg, &mut ctx)
+@@ -356,6 +366,7 @@
+         semio_plugin::ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+         semio_plugin::ArtifactToolPublicationContract { tool_id: "placeCapability", lanes: &[semio_plugin::ArtifactToolPublicationLane::EphemeralWrite] },
+         semio_plugin::ArtifactToolPublicationContract { tool_id: "addStep", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config] },
++        semio_plugin::ArtifactToolPublicationContract { tool_id: "addRoutedPass", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config] },
+         semio_plugin::ArtifactToolPublicationContract { tool_id: "addWorkshopMachine", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+         semio_plugin::ArtifactToolPublicationContract { tool_id: "removeWorkshopMachine", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+         semio_plugin::ArtifactToolPublicationContract { tool_id: "updateWorkshopMachine", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/👆️placement/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/👆️placement/🦀️.rs	
+@@ -10,14 +10,15 @@
+     position: Option<[f64; 3]>,
+     machine_id: Option<String>,
+     capability_id: Option<String>,
++    anchor: Option<[f64; 3]>,
+ }
+-semio_framework_value::artifact_retire_struct!(PlacementHover { utility, position, machine_id, capability_id });
++semio_framework_value::artifact_retire_struct!(PlacementHover { utility, position, machine_id, capability_id, anchor });
+ semio_plugin::transient_root! {
+     state: PlacementHover, mutation: PlacementHoverMutation, diff: PlacementHoverDiff,
+     owner: "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/👆️placement",
+     kind: "set-placement-hover", display_name: "Set Process3d Placement Hover",
+     payload_schema: "process.3d.placementhover", envelope: "process.3d.placementhover", extension: "placementhover",
+-    fields: { utility: Option<String>, position: Option<[f64; 3]>, machine_id: Option<String>, capability_id: Option<String> },
++    fields: { utility: Option<String>, position: Option<[f64; 3]>, machine_id: Option<String>, capability_id: Option<String>, anchor: Option<[f64; 3]> },
+ }
+ semio_plugin::window_transient_owners! {
+     state: PlacementHover, mutation: PlacementHoverMutation,
+@@ -25,6 +26,8 @@
+ }
+ 
+ impl PlacementHover {
++    pub(super) fn anchor(&self) -> Option<[f64; 3]> { self.anchor }
++
+     pub(super) fn capability(&self) -> Option<(&str, &str)> {
+         self.machine_id.as_deref().zip(self.capability_id.as_deref())
+     }
+@@ -75,6 +78,11 @@
+             Process3dCommand::WorldPointerMove(payload) if utility == chosen_utility && previous.capability().is_some() => {
+                 PlacementHover { position: Some(payload.position), ..previous.clone() }
+             }
++            Process3dCommand::WorldPointerDown(payload) if utility == chosen_utility && previous.anchor.is_none() && previous.capability().and_then(|(m, c)| semio_s_artifact_process_process3d_inferences::find_capability(&input.snapshot.workshop, m, c)).is_some_and(|(_, c)| matches!(c.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::RoutedPass { .. })) => {
++                let semio_s_artifact_process_process3d_model::snapshot::WorkingSolid::Box { height, .. } = &input.snapshot.stock_payload.solid else { return Ok(ArtifactCommandWorkStep::Complete(emit)); };
++                let anchor = [payload.position[0], payload.position[1], input.snapshot.stock_payload.pose.position[2] + height / 2.0];
++                PlacementHover { anchor: Some(anchor), position: Some(anchor), ..previous.clone() }
++            }
+             Process3dCommand::WorldPointerDown(_) if utility == chosen_utility && emit.artifact_mutations.is_empty() => {
+                 return Ok(ArtifactCommandWorkStep::Complete(emit));
+             }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs	
+@@ -250,13 +250,18 @@
+ 
+ /// 👆️ Renders the armed tool and announces its identity and any placement constraint.
+ pub fn render_with_placement(snapshot: &Process3dSnapshot, config: &Process3dConfig, active_utility: &str, selected_ids: &[String], hovered_ids: &[String], granularity: &str, position: Option<[f64; 3]>, chosen: Option<(&str, &str)>, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
++    render_with_route_placement(snapshot, config, active_utility, selected_ids, hovered_ids, granularity, position, chosen, None, locale)
++}
++
++/// 🛤️ Renders the live swept footprint of the captured routed-pass anchor and cursor.
++pub fn render_with_route_placement(snapshot: &Process3dSnapshot, config: &Process3dConfig, active_utility: &str, selected_ids: &[String], hovered_ids: &[String], granularity: &str, position: Option<[f64; 3]>, chosen: Option<(&str, &str)>, anchor: Option<[f64; 3]>, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
+     let assessment = position.and_then(|position| placement::assess_placement(snapshot, active_utility, chosen, position));
+     let labels = <semio_s_artifact_process_process3d_kit::editor::process3d::terminology::Process3dLabels as semio_ui_locale::AppLabels>::labels(locale, semio_ui_locale::Terminology::Native);
+     let notice = assessment.as_ref().and_then(|assessment| placement::notice_of(assessment, labels));
+     let active_tool = chosen.filter(|_| placement::is_placement_utility(active_utility))
+         .and_then(|(machine, capability)| semio_s_artifact_process_process3d_inferences::find_capability(&snapshot.workshop, machine, capability))
+         .map(|(machine, capability)| format!("{} · {}", machine.label.resolve(locale), capability.label.resolve(locale)));
+-    let ghost = assessment.and_then(|assessment| placement::ghost_json(snapshot, assessment));
++    let ghost = anchor.zip(position).and_then(|(anchor, end)| placement::routed_ghost_json(snapshot, chosen, selected_ids, anchor, end)).or_else(|| assessment.and_then(|assessment| placement::ghost_json(snapshot, assessment)));
+     let surface = render_scene(snapshot, config, active_utility, selected_ids, hovered_ids, granularity, ghost, chosen, locale)?;
+     use semio_plugin::{plugin_app_close_prelude::HasStackLayout, Buildable, HasBase, HasChildren};
+     let fixed = |scope: &'static str| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", scope);
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs	
+@@ -60,6 +60,7 @@
+     let dimensions = match measure {
+         ProcessMeasure::Cut { tool, .. } | ProcessMeasure::Attach { component: tool, .. } => stock_extent(tool),
+         ProcessMeasure::Drill { radius, depth, .. } => Some([*radius, *radius, *depth]),
++        ProcessMeasure::RoutedPass { diameter, depth, .. } => Some([*diameter, *diameter, *depth]),
+         ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => Some([*duration_seconds, *blanket_width, *blanket_depth]),
+     };
+     dimensions.is_some_and(|dimensions| dimensions.into_iter().all(|dimension| dimension.is_finite() && dimension > 0.0))
+@@ -135,6 +136,19 @@
+     segments
+ }
+ 
++/// 🛤️ Resolves the selected stock route and draws the same kernel tool used by replay.
++pub fn routed_ghost_json(snapshot: &Process3dSnapshot, chosen: Option<(&str, &str)>, selected: &[String], anchor: [f64; 3], end: [f64; 3]) -> Option<String> {
++    let (machine, capability) = chosen?;
++    let (_, capability) = find_capability(&snapshot.workshop, machine, capability)?;
++    let input = semio_s_artifact_process_process3d_kit::piece_actions::placement_input(snapshot, selected);
++    let path = [[0.0, 0.0], [end[0] - anchor[0], end[1] - anchor[1]]];
++    let measure = semio_s_artifact_process_process3d_inferences::routed_measure_for_capability(capability, &snapshot.stock_payload, &input, anchor, &path).ok()?;
++    let segments = semio_s_artifact_process_process3d_inferences::routed_pass_wire_segments(&measure).ok()?;
++    let point = |p: [f64; 3]| DslValue::Array(p.into_iter().map(DslValue::float).collect());
++    let items = segments.into_iter().map(|(from, to)| DslValue::object([("kind".into(), DslValue::String("segment".into())), ("role".into(), DslValue::String("routedPass".into())), ("state".into(), DslValue::String("ok".into())), ("from".into(), point(from)), ("to".into(), point(to))])).collect::<Vec<_>>();
++    (!items.is_empty()).then(|| semio_framework_pack_json::to_json_string(&DslValue::Array(items)))
++}
++
+ /// 📐️ The ghost of the upcoming measure without evaluating a Boolean: the tool's own wireframe (box, cylinder, slot box, sphere), every segment stamped with the placement's `state` (`ok`, `warning`, `blocked`) the scene paints by.
+ pub fn preview_json(snapshot: &Process3dSnapshot, utility: &str, chosen: Option<(&str, &str)>, position: [f64; 3]) -> Option<String> {
+     ghost_json(snapshot, assess_placement(snapshot, utility, chosen, position)?)
+@@ -151,6 +165,7 @@
+         ProcessMeasure::Cut { tool, pose } => (ghost_segments(&tool), pose),
+         ProcessMeasure::Attach { component, pose } => (ghost_segments(&component), pose),
+         ProcessMeasure::Drill { radius, depth, pose } => (ghost_segments(&WorkingSolid::Cylinder { radius, height: depth }), pose),
++        ProcessMeasure::RoutedPass { .. } => return None,
+         ProcessMeasure::WetCure { blanket_width, blanket_depth, pose, .. } => {
+             let (x, y) = (blanket_width / 2.0, blanket_depth / 2.0);
+             let corners = [[-x, -y, 0.0], [x, -y, 0.0], [x, y, 0.0], [-x, y, 0.0]];
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
+@@ -223,7 +223,7 @@
+ 
+ fn measure_kind(measure: &ProcessMeasure) -> TreeMeasureKind {
+     match measure {
+-        ProcessMeasure::Cut { .. } => TreeMeasureKind::Cut,
++        ProcessMeasure::Cut { .. } | ProcessMeasure::RoutedPass { .. } => TreeMeasureKind::Cut,
+         ProcessMeasure::Drill { .. } => TreeMeasureKind::Drill,
+         ProcessMeasure::Attach { .. } => TreeMeasureKind::Attach,
+         ProcessMeasure::WetCure { .. } => TreeMeasureKind::WetCure,
+@@ -323,12 +323,17 @@
+         let (input_signature, input_record) = (assembly.slots[input].signature, assembly.slots[input].record.clone());
+         let (state, signatures, results, attachment) = if step.enabled {
+             let step_signature = combine(input_signature, hash_value(&step.measure));
+-            let result = match session.tables.get(step_signature) {
+-                Some(result) => result,
+-                None => {
+-                    let result = Arc::new(run_step(session.kernel_mut(), &input_record, &scene.stock.pose, &step.measure).unwrap_or_else(|error| StepResult { outputs: Vec::new(), component: None, failure: Some(error) }));
+-                    session.tables.insert(step_signature, Arc::clone(&result));
+-                    result
++            let validation = semio_s_artifact_process_process3d_model::snapshot::validate_routed_step(&scene.stock, &step.input, &step.measure);
++            let result = if let Err(reason) = validation {
++                Arc::new(StepResult { outputs: Vec::new(), component: None, failure: Some(BrepError::InvalidInput(reason.into())) })
++            } else {
++                match session.tables.get(step_signature) {
++                    Some(result) => result,
++                    None => {
++                        let result = Arc::new(run_step(session.kernel_mut(), &input_record, &scene.stock.pose, &step.measure).unwrap_or_else(|error| StepResult { outputs: Vec::new(), component: None, failure: Some(error) }));
++                        session.tables.insert(step_signature, Arc::clone(&result));
++                        result
++                    }
+                 }
+             };
+             if let Some(error) = &result.failure {
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
+@@ -97,6 +97,38 @@
+ }
+ 
+ #[test]
++fn routed_pass_matches_independent_capsule_fixture() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️cases/routed-pass.json")).unwrap();
++    let diameter = fixture["diameter"].as_f64().unwrap();
++    let depth = fixture["depth"].as_f64().unwrap();
++    let path: [[f64; 2]; 2] = serde_json::from_value(fixture["path"].clone()).unwrap();
++    let pose: Pose = Pose { position: [0.0, 0.0, 0.05], ..Pose::default() };
++    let stock_min = [-0.1, -0.1, 0.0];
++    let stock_max = [0.2, 0.1, 0.05];
++    let bed_min = [-0.2, -0.2, 0.0];
++    let bed_max = [0.3, 0.2, 0.2];
++    assert!(validate_routed_pass(diameter, depth, &path, &pose, stock_min, stock_max, bed_min, bed_max).is_ok());
++    assert!(validate_routed_pass(diameter, depth, &[[0.0, 0.0], [0.0, 0.0]], &pose, stock_min, stock_max, bed_min, bed_max).is_err());
++    assert!(validate_routed_pass(diameter, depth, &[[0.0, 0.0], [0.2, 0.0]], &pose, stock_min, stock_max, bed_min, bed_max).is_err());
++    assert!(validate_routed_pass(diameter, 0.06, &path, &pose, stock_min, stock_max, bed_min, bed_max).is_err());
++    let scene = ProcessWorkingScene {
++        stock: Stock { id: "stock".into(), label: "Stock".into(), material: None, solid: WorkingSolid::Box { width: 0.3, depth: 0.2, height: 0.05 }, pose: Pose { position: [0.05, 0.0, 0.025], ..Pose::default() } },
++        steps: vec![ProcessStep { id: "route".into(), label: "Route".into(), input: "stock".into(), enabled: true, origin: None, measure: ProcessMeasure::RoutedPass { diameter, depth, path, pose } }],
++    };
++    let actual = processed_volume(&scene, None).unwrap();
++    let expected = 0.3 * 0.2 * 0.05 - fixture["expected"]["sweptVolume"].as_f64().unwrap();
++    assert!((actual - expected).abs() < 1e-8, "remaining volume {actual}, expected {expected}");
++    let wire = routed_pass_wire_segments(&scene.steps[0].measure).unwrap();
++    assert_eq!(wire.len(), 56);
++    for (from, to) in &wire { for point in [from, to] { assert!(point[0] >= -0.006 - 1e-12 && point[0] <= 0.106 + 1e-12 && point[1].abs() <= 0.006 + 1e-12 && point[2] >= 0.03 - 1e-12 && point[2] <= 0.05 + 1e-12); } }
++    let node = semio_s_artifact_process_process3d_model::snapshot::flow_node_from_process_step(&scene.steps[0], 0, None);
++    let restored = semio_s_artifact_process_process3d_model::snapshot::process_step_from_flow_node(&node).unwrap();
++    assert_eq!(restored.measure, scene.steps[0].measure);
++    let preview = ProcessPreviewReplay::shared(|session| session.volume(&scene, None)).unwrap();
++    assert!((preview - actual).abs() < 1e-12);
++}
++
++#[test]
+ fn round_pocket_tool_removes_a_circular_footprint() {
+     use semio_s_artifact_process_process3d_model::snapshot::{CapabilityDuration, CapabilityParameter, CatalogText, ParameterUnit};
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️cases/round-pocket-tool.json")).unwrap();
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🧫️cases/routed-pass.json	
+@@ -0,0 +1,67 @@
++{
++  "description": "Flat-end routed pass on an axis-aligned stock top; all dimensions in meters.",
++  "diameter": 0.012,
++  "depth": 0.02,
++  "path": [
++    [
++      0,
++      0
++    ],
++    [
++      0.1,
++      0
++    ]
++  ],
++  "pose": {
++    "position": [
++      0,
++      0,
++      0.05
++    ],
++    "axis": [
++      0,
++      0,
++      1
++    ],
++    "angle": 0
++  },
++  "stock": {
++    "min": [
++      -0.1,
++      -0.1,
++      0
++    ],
++    "max": [
++      0.2,
++      0.1,
++      0.05
++    ]
++  },
++  "bed": {
++    "min": [
++      -0.2,
++      -0.2,
++      0
++    ],
++    "max": [
++      0.3,
++      0.2,
++      0.2
++    ]
++  },
++  "expected": {
++    "bounds": {
++      "min": [
++        -0.006,
++        -0.006,
++        0.03
++      ],
++      "max": [
++        0.106,
++        0.006,
++        0.05
++      ]
++    },
++    "sweptVolume": 0.000026261946710584653
++  }
++}
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
+@@ -53,6 +53,7 @@
+         MeasureRecipe::BoxAttach { width: String::new(), depth: literal.into(), height: String::new() },
+         MeasureRecipe::SphereAttach { radius: String::new() },
+         MeasureRecipe::WetCure { duration: literal.into(), width: literal.into(), depth: literal.into() },
++        MeasureRecipe::RoutedPass { diameter: literal.into(), depth: literal.into() },
+     ];
+     let text = |en: &str, de: &str| CatalogText { en: en.into(), de: de.into() };
+     let rule = |id: &str, left: RuleOperand, comparison: Comparison, right: RuleOperand, severity: RuleSeverity, message: CatalogText| CapabilityRule { id: id.into(), left, comparison, right, factor: f, margin: f, severity, message };
+@@ -92,6 +93,7 @@
+     }
+     steps.push(ProcessStep { id: literal.into(), label: String::new(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::Drill { radius: f, depth: f, pose: pose(f) } });
+     steps.push(ProcessStep { id: "wet-cure".into(), label: String::new(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::WetCure { duration_seconds: f, blanket_width: f, blanket_depth: f, pose: pose(f) } });
++    steps.push(ProcessStep { id: "routed-pass".into(), label: String::new(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::RoutedPass { diameter: f, depth: f, path: [[f, f], [f, f]], pose: pose(f) } });
+     let mut input: String = l["rootStock"]["id"].as_str().unwrap().into();
+     for (index, step) in steps.iter_mut().enumerate() {
+         if step.id.is_empty() {
+@@ -180,6 +182,9 @@
+                 assert_eq!(radius.to_bits(), w);
+                 assert_eq!(depth.to_bits(), w);
+             }
++            ProcessMeasure::RoutedPass { diameter, depth, path, .. } => {
++                for value in [diameter, depth, &path[0][0], &path[0][1], &path[1][0], &path[1][1]] { assert_eq!(value.to_bits(), w); }
++            }
+             ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => {
+                 for value in [duration_seconds, blanket_width, blanket_depth] { assert_eq!(value.to_bits(), w); }
+             }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🎬️demo/🗣️.dsl.semio	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🎬️demo/🗣️.dsl.semio	
+@@ -62,7 +62,7 @@
+   parameter id=strokeDepth
+ }
+ message=en="Stock height exceeds the stroke depth" de="Werkstück-Höhe überschreitet Hubtiefe" } ] duration=setup-seconds=15 seconds-per-cubic-meter=900
+-bore-drill radius=bitRadius depth=strokeDepth } ] } { id=cncRouter catalog-id=wood icon-id=cpu label=en="CNC Router" de=CNC-Fräse description=en="CNC Router for pocket, bore" de="CNC-Fräse für Tasche, Bohren" capabilities=[ { id=pocket icon-id=cpu label=en=Pocket de=Tasche description=en="Pocket with the CNC Router" de="Tasche mit CNC-Fräse" parameters=[ { id=endmillDiameter value=0.012 unit=length min=0.001 max=0.048 step=0.001 label=en="Endmill Diameter" de=Fräserdurchmesser } { id=pocketDepth value=0.04 unit=length min=0.001 max=0.16 step=0.001 label=en="Pocket Depth" de=Taschentiefe } { id=bedWidth value=1.25 unit=length min=0.001 max=5 step=0.001 label=en="Bed Width" de=Bettbreite } { id=bedDepth value=2.5 unit=length min=0.001 max=10 step=0.001 label=en="Bed Depth" de=Betttiefe } ] rules=[ { id=width-bedWidth comparison=at-most factor=1 margin=0 severity=error
++bore-drill radius=bitRadius depth=strokeDepth } ] } { id=cncRouter catalog-id=wood icon-id=cpu label=en="CNC Router" de=CNC-Fräse description=en="CNC Router for pocket, bore" de="CNC-Fräse für Tasche, Bohren" capabilities=[ { id=pocket icon-id=cpu label=en="Routed Pass" de=Fräsbahn description=en="Routes an authored path with an end mill" de="Fräst eine vorgegebene Bahn mit einem Schaftfräser" parameters=[ { id=endmillDiameter value=0.012 unit=length min=0.001 max=0.048 step=0.001 label=en="Endmill Diameter" de=Fräserdurchmesser } { id=pocketDepth value=0.04 unit=length min=0.001 max=0.16 step=0.001 label=en="Pocket Depth" de=Taschentiefe } { id=bedWidth value=1.25 unit=length min=0.001 max=5 step=0.001 label=en="Bed Width" de=Bettbreite } { id=bedDepth value=2.5 unit=length min=0.001 max=10 step=0.001 label=en="Bed Depth" de=Betttiefe } ] rules=[ { id=width-bedWidth comparison=at-most factor=1 margin=0 severity=error
+ left {
+   stock quantity=width
+ }
+@@ -77,7 +77,7 @@
+   parameter id=bedDepth
+ }
+ message=en="Stock depth exceeds the bed depth" de="Werkstück-Tiefe überschreitet Betttiefe" } ] duration=setup-seconds=20 seconds-per-cubic-meter=600
+-pocket-cut diameter=endmillDiameter depth=pocketDepth } { id=bore icon-id=cpu label=en=Bore de=Bohren description=en="Bore with the CNC Router" de="Bohren mit CNC-Fräse" parameters=[ { id=bitRadius value=0.006 unit=length min=0.0001 max=0.024 step=0.0001 label=en="Bit Radius" de=Bohrerradius } { id=boreDepth value=0.04 unit=length min=0.001 max=0.16 step=0.001 label=en="Bore Depth" de=Bohrtiefe } { id=bedWidth value=1.25 unit=length min=0.001 max=5 step=0.001 label=en="Bed Width" de=Bettbreite } { id=bedDepth value=2.5 unit=length min=0.001 max=10 step=0.001 label=en="Bed Depth" de=Betttiefe } ] rules=[ { id=width-bedWidth comparison=at-most factor=1 margin=0 severity=error
++routed-pass diameter=endmillDiameter depth=pocketDepth } { id=bore icon-id=cpu label=en=Bore de=Bohren description=en="Bore with the CNC Router" de="Bohren mit CNC-Fräse" parameters=[ { id=bitRadius value=0.006 unit=length min=0.0001 max=0.024 step=0.0001 label=en="Bit Radius" de=Bohrerradius } { id=boreDepth value=0.04 unit=length min=0.001 max=0.16 step=0.001 label=en="Bore Depth" de=Bohrtiefe } { id=bedWidth value=1.25 unit=length min=0.001 max=5 step=0.001 label=en="Bed Width" de=Bettbreite } { id=bedDepth value=2.5 unit=length min=0.001 max=10 step=0.001 label=en="Bed Depth" de=Betttiefe } ] rules=[ { id=width-bedWidth comparison=at-most factor=1 margin=0 severity=error
+ left {
+   stock quantity=width
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎮️interaction-behavior/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎮️interaction-behavior/🦀️.rs	
+@@ -45,7 +45,7 @@
+ async fn undo_after_add_step_restores_the_steps_handle() {
+     let mut app = app();
+     let before = app.snapshot().expect("snapshot").steps.clone();
+-    artifact_app_laws::assert_undo_redo_round_trip(&mut app.0, Process3dCommand::AddStep(add_step::AddStep { machine_id: "cncRouter".into(), capability_id: "pocket".into(), position: None }), |app| app.snapshot().expect("snapshot").steps == before, true, false, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())
++    artifact_app_laws::assert_undo_redo_round_trip(&mut app.0, Process3dCommand::AddStep(add_step::AddStep { machine_id: "cncRouter".into(), capability_id: "bore".into(), position: None }), |app| app.snapshot().expect("snapshot").steps == before, true, false, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())
+     .await;
+ }
+ 
+@@ -157,7 +157,7 @@
+ #[semio_framework_async_macros::async_test]
+ async fn registry_enforced_app_accepts_a_declared_operation_action() {
+     let mut app = app_with_registry();
+-    let (_, receipt) = settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { machine_id: "cncRouter".into(), capability_id: "pocket".into(), position: None }));
++    let (_, receipt) = settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { machine_id: "cncRouter".into(), capability_id: "bore".into(), position: None }));
+     assert!(published_a_document_mutation(&receipt), "a declared operation action must reach the document lane");
+ }
+ 
+@@ -167,7 +167,7 @@
+ #[semio_framework_async_macros::async_test]
+ async fn set_step_enabled_is_idempotent_by_value_and_refuses_a_missing_value() {
+     let mut app = app_with_registry();
+-    settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { machine_id: "cncRouter".into(), capability_id: "pocket".into(), position: None }));
++    settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { machine_id: "cncRouter".into(), capability_id: "bore".into(), position: None }));
+     let step = app.snapshot().expect("snapshot with the added step").step_payloads.last().cloned().expect("the added step");
+     let bare = DslValue::object([("id".to_string(), DslValue::String(step.id.clone()))]);
+     assert!(<Process3dPlayApp as ArtifactEditor>::command_from_action("setStepEnabled", &mut Some((bare).clone()), &mut None).is_err(), "setStepEnabled without its value must be refused");
+@@ -273,7 +273,7 @@
+     if let Some(value) = cursor {
+         act(&mut app, "select", "setCursor", serde_json::json!({"value": value.map(|value| value.min(before as u64))}));
+     }
+-    let (result, receipt) = act(&mut app, "select", "placeCapability", serde_json::json!({"machineId": "cncRouter", "capabilityId": "pocket"}));
++    let (result, receipt) = act(&mut app, "select", "placeCapability", serde_json::json!({"machineId": "cncRouter", "capabilityId": "bore"}));
+     assert!(!published_a_document_mutation(&receipt), "arming writes no document mutation");
+     assert!(result.requested_effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { window_id: id, utility_id } if *id == window_id && utility_id == workpiece::placement::PLACE_CAPABILITY_UTILITY)), "arming hands the host SetActiveUtility(placeCapability)");
+     let armed = workpiece::placement::PLACE_CAPABILITY_UTILITY;
+@@ -290,9 +290,9 @@
+     assert_eq!(snapshot.step_payloads.len(), before + 1, "exactly one step is added");
+     let step = &snapshot.step_payloads[cursor.flatten().map_or(before, |value| value.min(before as u64) as usize)];
+     let origin = step.origin.as_ref().expect("origin");
+-    assert_eq!((origin.machine_id.as_str(), origin.capability_id.as_str()), ("cncRouter", "pocket"));
++    assert_eq!((origin.machine_id.as_str(), origin.capability_id.as_str()), ("cncRouter", "bore"));
+     assert!(step.enabled);
+-    assert!(matches!(step.measure, ProcessMeasure::Cut { .. }));
++    assert!(matches!(step.measure, ProcessMeasure::Drill { .. }));
+     assert!(receipt.history_patches.last().is_some_and(|patch| patch.can_undo && !patch.upserts.is_empty()), "the placement's history patch offers Undo to the shell: {:?}", receipt.history_patches);
+     let history = render_body(&mut app, "framework.body.history");
+     assert!(history_action_enabled(&history, "framework.history.undo"), "Undo stays offered after the placement");
+@@ -351,7 +351,7 @@
+ #[semio_framework_async_macros::async_test]
+ async fn a_commit_publishes_its_effect_page_before_its_ephemeral_write() {
+     let mut app = router_placement_app();
+-    let args = semio_framework_pack_json::from_json_str::<DslValue>(r#"{"machineId":"cncRouter","capabilityId":"pocket"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
++    let args = semio_framework_pack_json::from_json_str::<DslValue>(r#"{"machineId":"cncRouter","capabilityId":"bore"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+     let metadata = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(browser_view("select"))), ..artifact_app_laws::meta("local") };
+     let admitted = semio_framework_async::poll::resolve_ready(artifact_app_laws::dispatch_fixture_action(&mut app.0, "placeCapability", Some(args), &metadata, &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("dispatch action");
+     semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle reserved action");
+@@ -379,12 +379,42 @@
+         semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle reserved action");
+         context::settle(app)
+     };
+-    assert!(!published_a_document_mutation(&dispatch(&mut app, "select", "placeCapability", r#"{"machineId":"cncRouter","capabilityId":"pocket"}"#)));
++    assert!(!published_a_document_mutation(&dispatch(&mut app, "select", "placeCapability", r#"{"machineId":"cncRouter","capabilityId":"bore"}"#)));
+     let placed = dispatch(&mut app, workpiece::placement::PLACE_CAPABILITY_UTILITY, "worldPointerDown", r#"{"position":[0.0,0.0,0.1]}"#);
+     assert!(published_a_document_mutation(&placed));
+     assert_eq!(requested_utility(&mut app, &instance), Some(("select".into(), 1)));
+ }
+ 
++/// 🛤️ Two clicks retain one route, its bounded preview, and one undoable edit.
++#[semio_framework_async_macros::async_test]
++async fn routed_pass_uses_two_clicks_and_escape_cancels_the_anchor() {
++    let mut app = router_placement_app();
++    let act = |app: &mut context::Process3dApp, utility: &str, verb: &str, values: serde_json::Value| {
++        let args = semio_framework_pack_json::from_json_str::<DslValue>(&values.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
++        let metadata = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(browser_view(utility))), ..artifact_app_laws::meta("local") };
++        let admitted = semio_framework_async::poll::resolve_ready(artifact_app_laws::dispatch_fixture_action(&mut app.0, verb, Some(args), &metadata, &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("dispatch action");
++        semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle action");
++        context::settle(app)
++    };
++    let armed = workpiece::placement::PLACE_CAPABILITY_UTILITY;
++    let before = app.snapshot().unwrap().step_payloads.len();
++    act(&mut app, "select", "placeCapability", serde_json::json!({"machineId":"cncRouter","capabilityId":"pocket"}));
++    assert!(!published_a_document_mutation(&act(&mut app, armed, "worldPointerDown", serde_json::json!({"position":[0.0,0.0,0.0]}))));
++    assert!(!published_a_document_mutation(&act(&mut app, armed, "worldPointerMove", serde_json::json!({"position":[0.1,0.0,0.0]}))));
++    assert!(render_body(&mut app, PROCESS_3D_PLAY_BODY_MAIN).contains("routedPass"), "preview contains the routed footprint");
++    assert!(published_a_document_mutation(&act(&mut app, armed, "worldPointerDown", serde_json::json!({"position":[0.1,0.0,0.0]}))));
++    let step = app.snapshot().unwrap().step_payloads.last().unwrap();
++    assert!(matches!(&step.measure, semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::RoutedPass { path, .. } if path == &[[0.0,0.0],[0.1,0.0]]));
++    assert_eq!(requested_utility(&mut app, workpiece::PROCESS_3D_PLAY_WINDOW_MAIN), Some(("select".into(), 1)));
++    act(&mut app, "select", "undo", serde_json::json!({}));
++    assert_eq!(app.snapshot().unwrap().step_payloads.len(), before);
++    act(&mut app, "select", "placeCapability", serde_json::json!({"machineId":"cncRouter","capabilityId":"pocket"}));
++    act(&mut app, armed, "worldPointerDown", serde_json::json!({"position":[0.0,0.0,0.0]}));
++    act(&mut app, armed, "engagementAbort", serde_json::json!({}));
++    assert!(!published_a_document_mutation(&act(&mut app, armed, "worldPointerDown", serde_json::json!({"position":[0.1,0.0,0.0]}))));
++    assert_eq!(app.snapshot().unwrap().step_payloads.len(), before);
++}
++
+ //#endregion 🔖️PlacementUtilityReturn
+ 
+ 
+@@ -397,11 +427,11 @@
+     }
+     let mut snapshot = app().snapshot().expect("snapshot").clone();
+     let mut cnc = snapshot.workshop.machines.iter().find(|machine| machine.id == "cncRouter").unwrap().clone();
+-    cnc.id = "cnc".into(); cnc.capabilities.truncate(1); cnc.capabilities[0].id = "pocket".into();
++    cnc.id = "cnc".into(); cnc.capabilities.truncate(1); cnc.capabilities[0].id = "bore".into();
+     let mut drill = cnc.clone(); drill.id = "drill".into(); drill.capabilities[0].id = "bore".into();
+     cnc.capabilities.push(drill.capabilities[0].clone());
+     snapshot.workshop.machines = vec![cnc, drill];
+-    let origin = DslValue::object([("machineId".into(), DslValue::String("cnc".into())), ("capabilityId".into(), DslValue::String("pocket".into()))]);
++    let origin = DslValue::object([("machineId".into(), DslValue::String("cnc".into())), ("capabilityId".into(), DslValue::String("bore".into()))]);
+     let draft = DslValue::object([("newOrigin".into(), origin)]);
+     let pick = |kinds: &[String], row: &str, path: &str| <Process3dPlayApp as ArtifactEditor>::selection_reference_id(&snapshot, kinds, row, path, &draft);
+     assert_eq!(pick(&["capability".into()], "capability:5:drillbore", "/newOrigin/capabilityId"), Some(("bore".into(), Some(("/newOrigin/machineId".into(), "drill".into())))));
+@@ -454,7 +484,7 @@
+     let mut app = app_with_registry();
+     for _ in 0..3 {
+         if app.snapshot().expect("snapshot").step_payloads.len() >= 3 { break; }
+-        let (_, receipt) = settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { machine_id: "cncRouter".into(), capability_id: "pocket".into(), position: None }));
++        let (_, receipt) = settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { machine_id: "cncRouter".into(), capability_id: "bore".into(), position: None }));
+         assert!(published_a_document_mutation(&receipt));
+     }
+     let before = app.snapshot().expect("snapshot");
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	
+@@ -24,6 +24,10 @@
+         window_main: native_en "Workpiece", native_de "Werkstück", reuse_en "Workpiece", reuse_de "Werkstück";
+         moist_curing_time: native_en "Moist curing time", native_de "Feuchtnachbehandlungszeit", reuse_en "Moist curing time", reuse_de "Feuchtnachbehandlungszeit";
+         wet_cure: native_en "Wet Curing", native_de "Feuchtnachbehandlung", reuse_en "Wet Curing", reuse_de "Feuchtnachbehandlung";
++        routed_pass: native_en "Routed Pass", native_de "Fräsbahn", reuse_en "Routed Pass", reuse_de "Fräsbahn";
++        route_start: native_en "Start", native_de "Start", reuse_en "Start", reuse_de "Start";
++        route_end: native_en "End", native_de "Ende", reuse_en "End", reuse_de "Ende";
++        cutter_diameter: native_en "Cutter diameter", native_de "Fräserdurchmesser", reuse_en "Cutter diameter", reuse_de "Fräserdurchmesser";
+         field_width: native_en "Width", native_de "Breite", reuse_en "Width", reuse_de "Breite";
+         field_depth: native_en "Depth", native_de "Tiefe", reuse_en "Depth", reuse_de "Tiefe";
+         field_height: native_en "Height", native_de "Höhe", reuse_en "Height", reuse_de "Höhe";
+@@ -107,6 +111,7 @@
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::Drill { .. } => "circle-dot",
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::Attach { .. } => "plus",
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::WetCure { .. } => "layers",
++        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::RoutedPass { .. } => "cpu",
+     }
+ }
+ 
+@@ -117,6 +122,7 @@
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::Drill { .. } => labels.drill,
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::Attach { .. } => labels.attach,
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::WetCure { .. } => labels.wet_cure,
++        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::RoutedPass { .. } => labels.routed_pass,
+     }
+ }
+ //#endregion 🔖️Resolvers
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🦀️.rs	
+@@ -189,6 +189,7 @@
+     match measure {
+         ProcessMeasure::Cut { tool: solid, .. } | ProcessMeasure::Attach { component: solid, .. } => solid_summary(solid).unwrap_or_default(),
+         ProcessMeasure::Drill { radius, depth, .. } => format!("Ø {} mm, {} {} mm", millimetres(radius * 2.0), labels.field_depth.as_str(), millimetres(*depth)),
++        ProcessMeasure::RoutedPass { diameter, depth, .. } => format!("Ø {} mm, {} {} mm", millimetres(*diameter), labels.field_depth.as_str(), millimetres(*depth)),
+         ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => format!("{} × {} mm, {} s", millimetres(*blanket_width), millimetres(*blanket_depth), duration_seconds),
+     }
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs	
+@@ -66,7 +66,7 @@
+         use semio_s_artifact_process_process3d_inferences::tree::TreeMeasureKind;
+         use semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure;
+         let kind = match step.measure {
+-            ProcessMeasure::Cut { .. } => TreeMeasureKind::Cut,
++            ProcessMeasure::Cut { .. } | ProcessMeasure::RoutedPass { .. } => TreeMeasureKind::Cut,
+             ProcessMeasure::Drill { .. } => TreeMeasureKind::Drill,
+             ProcessMeasure::Attach { .. } => TreeMeasureKind::Attach,
+             ProcessMeasure::WetCure { .. } => TreeMeasureKind::WetCure,
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	
+@@ -227,6 +227,12 @@
+             push_working_solid_fields(&mut fields, "process3d-play-inspector.step.tool", tool, labels);
+             push_pose_fields(&mut fields, "process3d-play-inspector.step.pose", pose, labels);
+         }
++        ProcessMeasure::RoutedPass { diameter, depth, path, pose } => {
++            push_field(&mut fields, "process3d-play-inspector.step.diameter", labels.cutter_diameter.as_str(), diameter);
++            push_field(&mut fields, "process3d-play-inspector.step.depth", labels.field_depth.as_str(), depth);
++            push_field(&mut fields, "process3d-play-inspector.step.start", labels.route_start.as_str(), format!("[{}, {}, {}]", pose.position[0] + path[0][0], pose.position[1] + path[0][1], pose.position[2]));
++            push_field(&mut fields, "process3d-play-inspector.step.end", labels.route_end.as_str(), format!("[{}, {}, {}]", pose.position[0] + path[1][0], pose.position[1] + path[1][1], pose.position[2]));
++        }
+         ProcessMeasure::Drill { radius, depth, pose } => {
+             push_editable(&mut fields, "process3d-play-inspector.step.radius", labels.field_radius.as_str(), radius, "radius", InputKind::Number);
+             push_editable(&mut fields, "process3d-play-inspector.step.depth", labels.field_depth.as_str(), depth, "depth", InputKind::Number);
+@@ -256,7 +262,7 @@
+ 
+ fn step_position(measure: &ProcessMeasure) -> [f64; 3] {
+     match measure {
+-        ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose.position,
++        ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose.position,
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🦀️.rs	
+@@ -87,9 +87,11 @@
+         let label = value.as_str()?;
+         return (step.label != label).then(|| Process3dMutation::RenameStep(RenameStep { id: step.id.clone(), new_label: label.into() }));
+     }
++    if matches!(step.measure, ProcessMeasure::RoutedPass { .. }) { return None; }
+     let number = inspector_number(value)?;
+     let mut measure = step.measure.clone();
+     let pose = match &mut measure {
++        ProcessMeasure::RoutedPass { .. } => return None,
+         ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
+     };
+     if !apply_pose_patch(pose, field, number) {
+@@ -98,7 +100,7 @@
+             ProcessMeasure::Attach { component, .. } => component.dimension_mut(field),
+             ProcessMeasure::Drill { radius, .. } if field == "radius" => Some(radius),
+             ProcessMeasure::Drill { depth, .. } if field == "depth" => Some(depth),
+-            ProcessMeasure::Drill { .. } => None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::RoutedPass { .. } => None,
+             ProcessMeasure::WetCure { duration_seconds, .. } if field == "durationSeconds" => Some(duration_seconds),
+             ProcessMeasure::WetCure { blanket_width, .. } if field == "blanketWidth" => Some(blanket_width),
+             ProcessMeasure::WetCure { blanket_depth, .. } if field == "blanketDepth" => Some(blanket_depth),

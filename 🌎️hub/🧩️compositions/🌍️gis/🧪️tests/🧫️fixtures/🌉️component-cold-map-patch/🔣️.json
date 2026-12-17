@@ -54,6 +54,11 @@
     "stale-lifetime",
     "wrong-descriptor",
     "wrong-action-owner",
-    "changed-component-after-receipt"
+    "changed-component-after-receipt",
+    "stale-transfer",
+    "altered-frontier",
+    "altered-head-id",
+    "altered-commit",
+    "altered-chain"
   ]
 }

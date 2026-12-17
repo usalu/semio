@@ -139,18 +139,6 @@
       }
     },
     {
-      "id": "host.images.attached",
-      "kind": "gauge",
-      "unit": "count",
-      "scope": "origin",
-      "platforms": ["darwin"],
-      "source": "host-sampler",
-      "label": {
-        "en": "Attached disk images",
-        "de": "Eingehängte Datenträgerabbilder"
-      }
-    },
-    {
       "id": "warden.level",
       "kind": "state",
       "unit": "state",

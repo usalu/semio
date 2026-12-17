@@ -2290,28 +2290,160 @@
         }
       },
       "500": {
-        "status": "unavailable",
+        "status": "authored",
         "denominator": 500,
-        "cause": "below-printable-feature",
-        "reason": {
-          "en": "At 1:500 the fan unit is 0.52 mm by 0.52 mm on paper, well under the 3 mm a recognisable drawing needs, and its smallest drawn part, the screw bosses of 14 mm, is 0.03 mm, below the 0.2 mm office-laser minimum feature; draw it at 1:200 or larger.",
-          "de": "Bei 1:500 ist das Lüftergerät 0,52 mm mal 0,52 mm groß auf Papier, deutlich unter den 3 mm, die eine erkennbare Zeichnung braucht, und sein kleinstes gezeichnetes Teil, die Schraubdome von 14 mm, misst 0,03 mm, unter dem Mindestmerkmal von 0,2 mm des Büro-Laserdrucks; bei 1:200 oder größer zeichnen."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.18, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {
+              "id": "plate",
+              "bone": "plate",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.88,
+              "kind": "poly",
+              "points": [[-0.13, -0.13], [0.13, -0.13], [0.13, 0.13], [-0.13, 0.13]],
+              "closed": true,
+              "region": "casing",
+              "material": "abs-plastic"
+            },
+            {
+              "id": "ring",
+              "bone": "ring",
+              "role": "body",
+              "z": 3.05,
+              "filled": true,
+              "tone": 0.7,
+              "kind": "ellipse",
+              "cx": 0.0,
+              "cy": 0.0,
+              "rx": 0.098,
+              "ry": 0.098,
+              "region": "casing",
+              "material": "abs-plastic"
+            },
+            {
+              "id": "core-disc",
+              "bone": "core",
+              "role": "body",
+              "z": 3.2,
+              "filled": true,
+              "tone": 0.62,
+              "kind": "ellipse",
+              "cx": 0.0,
+              "cy": 0.0,
+              "rx": 0.08,
+              "ry": 0.08,
+              "region": "core",
+              "material": "ceramic-honeycomb"
+            },
+            {
+              "id": "rotor-disc",
+              "bone": "rotor",
+              "role": "body",
+              "z": 3.4,
+              "filled": true,
+              "tone": 0.55,
+              "kind": "ellipse",
+              "cx": 0.0,
+              "cy": 0.0,
+              "rx": 0.045,
+              "ry": 0.045,
+              "regions": ["blades", "hub"],
+              "material": "motor-housing"
+            }
+          ],
+          "front": [
+            {
+              "id": "ring",
+              "bone": "ring",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.8,
+              "kind": "poly",
+              "points": [[-0.12, -0.098], [0.12, -0.098], [0.12, 0.098], [-0.12, 0.098]],
+              "closed": true,
+              "region": "casing",
+              "material": "abs-plastic"
+            },
+            {
+              "id": "plate",
+              "bone": "plate",
+              "role": "body",
+              "z": 3.05,
+              "filled": true,
+              "tone": 0.88,
+              "kind": "poly",
+              "points": [[-0.12, -0.13], [-0.1, -0.13], [-0.1, 0.13], [-0.12, 0.13]],
+              "closed": true,
+              "region": "casing",
+              "material": "abs-plastic"
+            }
+          ],
+          "plan": [
+            {
+              "id": "ring",
+              "bone": "ring",
+              "role": "body",
+              "z": 3,
+              "filled": true,
+              "tone": 0.8,
+              "kind": "poly",
+              "points": [[-0.098, -0.12], [0.098, -0.12], [0.098, 0.12], [-0.098, 0.12]],
+              "closed": true,
+              "region": "casing",
+              "material": "abs-plastic"
+            },
+            {
+              "id": "plate",
+              "bone": "plate",
+              "role": "body",
+              "z": 3.05,
+              "filled": true,
+              "tone": 0.88,
+              "kind": "poly",
+              "points": [[-0.13, -0.12], [0.13, -0.12], [0.13, -0.1], [-0.13, -0.1]],
+              "closed": true,
+              "region": "casing",
+              "material": "abs-plastic"
+            }
+          ]
         },
-        "limitingFeature": {
-          "en": "Screw bosses of 14 mm",
-          "de": "Schraubdome von 14 mm"
-        },
-        "limitingSizeM": 0.014,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
+        "decisions": {
+          "silhouette": {
+            "en": "Side (the room face), 0.5 mm square on paper: the square cover plate with the ring of the wall tube, the ceramic core and the rotor as three discs in it. Front and plan, 0.5 mm by 0.5 mm: the tube as one bar with the plate as a line across its room end.",
+            "de": "Seite (die Raumseite), 0,5 mm im Quadrat auf Papier: die quadratische Abdeckplatte mit dem Ring des Wandrohrs, dem Keramikkern und dem Rotor als drei Scheiben darin. Vorderansicht und Grundriss, 0,5 mm auf 0,5 mm: das Rohr als ein Balken mit der Platte als Linie quer vor seinem Raumende."
           },
-          {
-            "kind": "scale",
-            "denominator": 100
+          "retained": {
+            "en": "Plate 0.26 m square, tube 196 mm across and 0.24 m long, core 160 mm, the concentric order plate, ring, core, rotor.",
+            "de": "Platte 0,26 m im Quadrat, Rohr 196 mm im Durchmesser und 0,24 m lang, Kern 160 mm, die konzentrische Folge Platte, Ring, Kern, Rotor."
+          },
+          "merged": {
+            "en": "Sleeve, housing and liner are one tube; the three blades and the hub are one rotor disc of 90 mm; strut and stator join the tube.",
+            "de": "Hülse, Gehäuse und Auskleidung sind ein Rohr; die drei Schaufeln und die Nabe sind eine Rotorscheibe von 90 mm; Strebe und Stator gehen im Rohr auf."
+          },
+          "omitted": {
+            "en": "Blade outlines, strut, stator, screw bosses, honeycomb cells and the shaft section of the front view and plan.",
+            "de": "Schaufelumrisse, Strebe, Stator, Schraubdome, Wabenzellen und der Wellenschnitt von Vorderansicht und Grundriss."
+          },
+          "thinElements": {
+            "en": "The plate is 20 mm thick (0.04 mm) and prints as its 0.18 mm line; the rotor disc of 90 mm (0.18 mm) is the smallest drawn form.",
+            "de": "Die Platte ist 20 mm dick (0,04 mm) und druckt als ihre Linie von 0,18 mm; die Rotorscheibe von 90 mm (0,18 mm) ist die kleinste gezeichnete Form."
+          },
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {
+            "en": "Plate 0.88, ring 0.7 (0.8 from the side), core 0.62, rotor 0.55; one body pen of 0.18 mm.",
+            "de": "Platte 0,88, Ring 0,7 (seitlich 0,8), Kern 0,62, Rotor 0,55; ein Körperstift von 0,18 mm."
+          },
+          "overlays": {
+            "en": "Plate and ring draw the casing, the core disc the core, the rotor disc blades and hub as merged regions.",
+            "de": "Platte und Ring zeichnen das Gehäuse, die Kernscheibe den Kern, die Rotorscheibe Schaufeln und Nabe als zusammengeführte Regionen."
           }
-        ]
+        }
       }
     },
     "symbols": [],

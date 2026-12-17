@@ -1,0 +1,17 @@
+import {dirname,join,resolve} from "node:path";
+const d=import.meta.dir,lane=resolve(".cache/b/r/m/u/l/p2eb5c/debug/build"),out=join(d,"🗑️generated","png-native");
+const dirs=new Set<string>();for await(const file of new Bun.Glob("**/*.{rmeta,rlib,dylib}").scan(lane))dirs.add(dirname(join(lane,file)));
+const libs=[["semio_framework_trace","semio-framework-trace/8cb72022ab0d0bae/out/libsemio_framework_trace-8cb72022ab0d0bae"],["semio_framework_value_retirement_contract","semio-framework-value-retirement-contract/757fe9957609b359/out/libsemio_framework_value_retirement_contract-757fe9957609b359"],["semio_framework_value_control_contract","semio-framework-value-control-contract/e11d2030e427916c/out/libsemio_framework_value_control_contract-e11d2030e427916c"],["semio_framework_value_allocation_return","semio-framework-value-allocation-return/2dcba35019592cc1/out/libsemio_framework_value_allocation_return-2dcba35019592cc1"],["semio_framework_value_paged_list","semio-framework-value-paged-list/8575732401193842/out/libsemio_framework_value_paged_list-8575732401193842"]];
+for(const [n,p] of libs)if(!await Bun.file(join(lane,p+".rmeta")).exists())throw Error("missing "+n);
+const rootPath=resolve("🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️packages/🦀️rust/🦀️.rs"),bodyPath=resolve("🧰️framework/🔨️modules/🌱️value/♻️retirement/🦀️.rs");
+const absolute=(s:string,p:string)=>s.replace(/#\[path\s*=\s*"([^"]+)"\]/g,(_,v)=>"#[path="+JSON.stringify(resolve(dirname(p),v))+"]");
+let body=absolute(await Bun.file(bodyPath).text(),bodyPath);
+const patch=await Bun.file(join(d,"plain-page-retirement.guarded.patch")).text();
+const added=patch.split("\n").filter(x=>x.startsWith("+")&&!x.startsWith("+++")).map(x=>x.slice(1)).join("\n")+"\n";
+const needle="impl<T: RetireOwned, const N: usize> RetirementCursor for PagedListRetirement<T, N> {";
+if(!body.includes(needle))throw Error("retirement anchor changed");body=body.replace(needle,added+needle);
+await Bun.write(join(out,"retirement-body.rs"),body);
+let root=await Bun.file(rootPath).text();root=root.replace('#[path="../../🦀️.rs"]','#[path='+JSON.stringify(join(out,"retirement-body.rs"))+']');root=absolute(root,rootPath);await Bun.write(join(out,"retirement-root.rs"),root);
+const compiler=process.env.DRAW_VIEWER_RUSTC;if(!compiler)throw Error("missing pinned compiler");
+const args=["--edition=2021","-Awarnings","--crate-type=rlib","--emit=link,metadata","--crate-name","retirement_candidate",join(out,"retirement-root.rs"),"-o",join(out,"libretirement_candidate.rlib"),...[...dirs].map(p=>"-Ldependency="+p),...libs.flatMap(([n,p])=>["--extern",n+"="+join(lane,p+".rmeta"),"--extern",n+"="+join(lane,p+".rlib")])];
+const build=Bun.spawnSync([compiler,...args],{stdout:"inherit",stderr:"inherit"});process.exit(build.exitCode??1);

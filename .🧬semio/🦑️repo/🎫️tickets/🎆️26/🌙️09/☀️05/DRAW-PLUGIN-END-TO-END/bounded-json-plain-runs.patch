@@ -1,0 +1,39 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🔨️modules/🎒️pack/🔤️json/🎛️controlled-and-borrowed-bridge/🫗️sink/🦀️.rs
+@@
+-use super::{JsonWriteFrame,JsonWriteSource,JsonWriteOutput,advance_source,MAX_DEPTH};
++use super::{JsonWriteFrame,JsonWriteNode,JsonWriteSource,JsonWriteOutput,advance_source,MAX_DEPTH};
+@@
+-const ATOM_BYTES:usize=64;
++const ATOM_BYTES:usize=256;
++/// 🏃️ Borrows at most one fixed atom of unescaped ASCII without crossing a text chunk.
++fn plain_text_run<'a,S:JsonWriteSource+?Sized>(source:&'a S,path:&[usize],frame:JsonWriteFrame)->Result<Option<&'a str>,ValueError>{
++ if !matches!(frame.state,3|5|6){return Ok(None)}
++ let node=source.node_at_path(path)?;
++ let text=match(frame.state,node){
++  (3,JsonWriteNode::Object(_))=>source.object_key_at_path(path,frame.source_index)?,
++  (5,JsonWriteNode::String(text))=>text,
++  (6,JsonWriteNode::NativeString(text)) if frame.index<text.text_chunk_count()=>text.text_chunk(frame.index).ok_or_else(||ValueError::invariant("JSON native text chunk disappeared"))?,
++  _=>return Ok(None),
++ };
++ let remaining=text.get(frame.position..).ok_or_else(||ValueError::invariant("JSON text run position changed"))?;
++ let count=remaining.as_bytes().iter().take(ATOM_BYTES).take_while(|byte|matches!(**byte,0x20..=0x7f)&&**byte!=b'"'&&**byte!=b'\\').count();
++ Ok((count!=0).then(||&remaining[..count]))
++}
+@@
+-      let mut atom=Atom{bytes:&mut self.pending,length:0};
+-      let result=advance_source(&mut self.frames,&mut self.path,&mut atom,source,control,0,false);
+-      self.pending_length=atom.length;self.pending_position=0;
+-      let metadata=match &result{Ok(bytes)=>*bytes,Err(error)=>error.retained_progress().copied_bytes};
+-      progress=RetainedCloneProgress{copied_items:1,copied_bytes:metadata+atom.length+2*size_of::<usize>(),..Default::default()};
++      let frame=*self.frames.last().unwrap();
++      let run=plain_text_run(source,&self.path,frame);
++      let result=match run{
++       Ok(Some(text))=>{let count=text.len();self.pending[..count].copy_from_slice(text.as_bytes());self.frames.last_mut().unwrap().position+=count;self.pending_length=count;Ok(size_of::<JsonWriteFrame>()+size_of::<usize>())},
++       Ok(None)=>{let mut atom=Atom{bytes:&mut self.pending,length:0};let result=advance_source(&mut self.frames,&mut self.path,&mut atom,source,control,0,false);self.pending_length=atom.length;result},
++       Err(error)=>{self.pending_length=0;Err(error.with_retained_progress(RetainedCloneProgress{copied_bytes:size_of::<JsonWriteFrame>(),..Default::default()}))},
++      };
++      self.pending_position=0;
++      let metadata=match &result{Ok(bytes)=>*bytes,Err(error)=>error.retained_progress().copied_bytes};
++      progress=RetainedCloneProgress{copied_items:1,copied_bytes:metadata+self.pending_length+2*size_of::<usize>(),..Default::default()};
+*** End Patch

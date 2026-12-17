@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""🀄️ An INDEPENDENT second implementation of the `s.wfc.wfc2d` document and its twenty-one typed
+"""🀄️ An INDEPENDENT second implementation of the `s.wfc.wfc2d` document and its twenty typed
 mutations, in Python, serving as this case's differential oracle.
 
 **Why a second implementation and not a third-party library.** A `wfc2d` document is the INPUT to a
@@ -13,7 +13,7 @@ carrier shape.
 **What it was written from.**
 
 * `🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json` — the six members of the snapshot.
-* `…/🧬️schema/🧬️mutations/🔣️.json` — the twenty-one externally tagged payload shapes.
+* `…/🧬️schema/🧬️mutations/🔣️.json` — the twenty externally tagged payload shapes.
 * the twenty-one committed `(before, mutation, diff, outcome, after)` quintets, for the verbs, their
   argument lists, and the four things only they state: that this subset tags its mutations
   EXTERNALLY (`{"CreateSlot": {…}}`, a PascalCase variant name as the single key); that every create
@@ -41,7 +41,7 @@ import sys
 
 
 # region 🔖️Vocabulary
-MEMBERS = ("schema", "seed", "solver", "slots", "edges", "tiles", "rules")
+MEMBERS = ("schema", "seed", "slots", "edges", "tiles", "rules")
 """🗂️ The members the snapshot declares — and the cross-language projection."""
 
 KINDS = (
@@ -65,7 +65,6 @@ KINDS = (
     "change-tile-label",
     "change-rule",
     "change-edge-relation",
-    "change-solver",
 )
 """🏷️ Every kind the catalog declares, in its declared order — also the binary tag order."""
 
@@ -86,7 +85,7 @@ def rows(removed=None, added=None, patched=None):
     return {"removed": removed or [], "added": added or [], "patched": patched or []}
 
 
-EMPTY_DIFF = {"schema": None, "seed": None, "solver": None, "slots": rows(), "edges": rows(), "tiles": rows(), "rules": rows()}
+EMPTY_DIFF = {"schema": None, "seed": None, "slots": rows(), "edges": rows(), "tiles": rows(), "rules": rows()}
 """🔺️ A diff is TOTAL: every lane is present, an untouched one empty."""
 
 
@@ -116,35 +115,6 @@ def diff_of(**lanes):
     row = copy.deepcopy(EMPTY_DIFF)
     row.update(lanes)
     return row
-
-
-HEURISTICS = ("weighted-entropy", "mrv", "scanline")
-RESTART_KINDS = ("never", "fixed", "geometric", "luby")
-
-
-def whole(value):
-    """🔢 A JSON integer (never a bool, never a float)."""
-    return isinstance(value, int) and not isinstance(value, bool)
-
-
-def solver_is_valid(solver):
-    """⚙️ The canonical solver shape: a known heuristic, `maxAttempts` in `1..=2^32-1`, an absent or unsigned64 `maxBacktracks`, and a restart whose
-    `never` carries no `base`/`factor`, whose `fixed`/`luby` carry `base >= 1` only and whose `geometric` carries `base >= 1` and a finite `factor > 1`."""
-    restart = solver["restart"]
-    if solver["heuristic"] not in HEURISTICS or restart["kind"] not in RESTART_KINDS:
-        return False
-    if not whole(solver["maxAttempts"]) or not 1 <= solver["maxAttempts"] <= 2**32 - 1:
-        return False
-    if "maxBacktracks" in solver and not (whole(solver["maxBacktracks"]) and 0 <= solver["maxBacktracks"] <= 2**64 - 1):
-        return False
-    base, factor = restart.get("base"), restart.get("factor")
-    if restart["kind"] == "never":
-        return base is None and factor is None
-    if not (whole(base) and 1 <= base <= 2**64 - 1):
-        return False
-    if restart["kind"] == "geometric":
-        return isinstance(factor, (int, float)) and not isinstance(factor, bool) and math.isfinite(factor) and factor > 1
-    return factor is None
 
 
 def refuse(level, code):
@@ -212,10 +182,6 @@ def legacy_mutate(document, mutation):
         if not moved:
             return diff_of(), partial(missing) + [{"level": "warning", "code": "mutation.no-op"}]
         return diff_of(slots=rows(patched=moved)), partial(missing)
-    if variant == "ChangeSolver":
-        if not solver_is_valid(payload["solver"]):
-            return refuse("fatal", "mutation.invariant")
-        return noop() if document["solver"] == payload["solver"] else (diff_of(solver=payload["solver"]), [])
     if variant == "ChangeSeed":
         return noop() if document["seed"] == payload["seed"] else (diff_of(seed=payload["seed"]), [])
     if variant == "CreateSlot":
@@ -432,8 +398,6 @@ def apply_diff(document, diff):
         result["schema"] = diff["schema"]
     if diff["seed"] is not None:
         result["seed"] = diff["seed"]
-    if diff["solver"] is not None:
-        result["solver"] = copy.deepcopy(diff["solver"])
     for member in COLLECTIONS:
         result[member] = apply_collection(result[member], diff[member], member)
     return result
@@ -456,8 +420,6 @@ def inverse(document, mutation):
         return [{"SetSlotPositions": {"positions": positions}}] if positions else []
     if variant == "ChangeSeed":
         return [{"ChangeSeed": {"seed": document["seed"]}}]
-    if variant == "ChangeSolver":
-        return [{"ChangeSolver": {"solver": copy.deepcopy(document["solver"])}}] if solver_is_valid(payload["solver"]) else []
     if variant == "CreateSlot":
         return [{"DeleteSlot": {"id": payload["slot"]["id"]}}]
     if variant == "DeleteSlot":

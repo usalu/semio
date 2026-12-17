@@ -3,9 +3,17 @@
 From the repository root, after a completed authorized connected owner and while a coordinator-owned official serve process remains live, use the actual observed paths and origin:
 
 ```sh
+repo tools exec --light bun -- "$T/acceptance-official-smoke.ts" "$CUT_MODULE" "$SOURCE_ROOT"
+```
+
+Use the printed `product.json` path as `PROOF`. `CUT_MODULE` is the published PDF module directory for the actual source cut, and `SOURCE_ROOT` is its physical checkout snapshot.
+
+```sh
 PDF_OFFICIAL_URL="$ORIGIN" \
 PDF_OFFICIAL_INSTANCE="$INSTANCE" \
-PDF_ACCEPTANCE_STAGED_PROOF="$T/🗑️generated/transpile-export-command-gBLwbW/verified-components.json" \
+PDF_OFFICIAL_CUT_MODULE="$CUT_MODULE" \
+PDF_OFFICIAL_SOURCE_ROOT="$SOURCE_ROOT" \
+PDF_ACCEPTANCE_STAGED_PROOF="$PROOF" \
 PDF_ACCEPTANCE_CONNECTED_REPORT="$CONNECTED_REPORT" \
 PDF_ACCEPTANCE_JOBS=1 \
 repo tools exec --light bun -- "$T/acceptance.ts"

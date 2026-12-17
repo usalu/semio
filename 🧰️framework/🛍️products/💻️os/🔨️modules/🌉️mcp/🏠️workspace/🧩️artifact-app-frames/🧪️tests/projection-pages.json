@@ -1,0 +1,66 @@
+[
+  {
+    "offset": 0,
+    "total": 3,
+    "maximum": 2,
+    "length": 2,
+    "terminal": false,
+    "valid": true
+  },
+  {
+    "offset": 2,
+    "total": 3,
+    "maximum": 2,
+    "length": 1,
+    "terminal": true,
+    "valid": true
+  },
+  {
+    "offset": 0,
+    "total": 0,
+    "maximum": 1,
+    "length": 0,
+    "terminal": true,
+    "valid": true
+  },
+  {
+    "offset": 0,
+    "total": 3,
+    "maximum": 2,
+    "length": 0,
+    "terminal": false,
+    "valid": false
+  },
+  {
+    "offset": 0,
+    "total": 3,
+    "maximum": 2,
+    "length": 2,
+    "terminal": true,
+    "valid": false
+  },
+  {
+    "offset": 2,
+    "total": 3,
+    "maximum": 2,
+    "length": 2,
+    "terminal": false,
+    "valid": false
+  },
+  {
+    "offset": 0,
+    "total": 3,
+    "maximum": 0,
+    "length": 0,
+    "terminal": false,
+    "valid": false
+  },
+  {
+    "offset": 0,
+    "total": 3,
+    "maximum": 65537,
+    "length": 1,
+    "terminal": false,
+    "valid": false
+  }
+]

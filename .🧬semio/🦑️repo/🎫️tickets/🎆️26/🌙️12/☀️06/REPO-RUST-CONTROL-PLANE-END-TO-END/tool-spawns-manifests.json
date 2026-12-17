@@ -1,0 +1,37 @@
+[
+  {
+    "id": "package-tree",
+    "path": "workspace/package.json",
+    "text": "{\"command\":\"git diff\",\"scripts\":{\"late\":\"git status\",\"10\":\"bun repo verify\",\"2\":\"cargo check\",\"01\":[\"node -v\",{\"second\":\"python --version\"}],\"start\":\"git old\",\"start\":\"bun -v\",\"empty\":false},\"nested\":{\"scripts\":{\"build\":\"cargo test | git status\"}}}"
+  },
+  {
+    "id": "project-tree",
+    "path": "workspace/tests/📋️project.json",
+    "text": "{\"scripts\":{\"skip\":\"git diff\",\"nested\":{\"command\":\"node --version\"}},\"command\":[\"git status\",{\"command\":\"cargo build\",\"deep\":{\"commands\":[\"bun -v\",\"python -V\"],\"note\":\"git diff\"}}],\"description\":\"bun -v\",\"commands\":{\"named\":\"git diff\"},\"embedded\":{\"command\":\"not-a-tool --help\"}}"
+  },
+  {
+    "id": "sequence-and-terminal",
+    "path": "workspace/📋️project.json",
+    "text": "[{\"commands\":[\"env MODE=sample cargo test\",\"git status && git diff\",\"node repo verify\",\"bun -v\",42,null]},0]"
+  },
+  {
+    "id": "strict-json",
+    "path": "workspace/package.json",
+    "text": "{\"scripts\":{\"build\":\"cargo check\",}}"
+  },
+  {
+    "id": "ineligible",
+    "path": "workspace/project.json",
+    "text": "{\"command\":\"git status\"}"
+  },
+  {
+    "id": "case-sensitive",
+    "path": "workspace/Package.json",
+    "text": "{\"scripts\":{\"build\":\"cargo check\"}}"
+  },
+  {
+    "id": "source-excerpt",
+    "path": "workspace/tests/package.json",
+    "text": "{\"scripts\": {\"long\": \"git é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀\"}}"
+  }
+]

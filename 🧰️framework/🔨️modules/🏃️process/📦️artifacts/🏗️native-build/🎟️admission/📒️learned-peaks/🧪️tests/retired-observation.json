@@ -1,0 +1,66 @@
+[
+  {
+    "name": "complete obsolete row",
+    "row": {
+      "v": 1,
+      "key": "p@c|host|release|lib",
+      "peakRssBytes": 10,
+      "outputBytes": 0,
+      "wallMs": 1,
+      "cpuMs": 1,
+      "remainingMs": 1,
+      "atMs": 1
+    },
+    "retired": true
+  },
+  {
+    "name": "current row",
+    "row": {
+      "v": 1,
+      "key": "p@c|host|release|lib",
+      "peakRssBytes": 10,
+      "outputBytes": 0,
+      "wallMs": 1,
+      "cpuMs": 1,
+      "remainingMs": 1,
+      "atMs": 1,
+      "peakChargedBytes": 10,
+      "pressured": false
+    },
+    "retired": false
+  },
+  {
+    "name": "partial shape",
+    "row": {
+      "v": 1,
+      "key": "p@c|host|release|lib",
+      "peakRssBytes": 10,
+      "outputBytes": 0,
+      "wallMs": 1,
+      "cpuMs": 1,
+      "remainingMs": 1,
+      "atMs": 1,
+      "pressured": false
+    },
+    "retired": false
+  },
+  {
+    "name": "malformed obsolete row",
+    "row": {
+      "v": 1,
+      "key": "p@c|host|release|lib",
+      "peakRssBytes": "bad",
+      "outputBytes": 0,
+      "wallMs": 1,
+      "cpuMs": 1,
+      "remainingMs": 1,
+      "atMs": 1
+    },
+    "retired": false
+  },
+  {
+    "name": "unrelated object",
+    "row": {},
+    "retired": false
+  }
+]

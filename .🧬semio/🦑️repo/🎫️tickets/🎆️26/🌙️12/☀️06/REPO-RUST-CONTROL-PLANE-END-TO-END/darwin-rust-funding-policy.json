@@ -1,0 +1,7 @@
+[
+  {"id":"current-rust-staging","parent":"rust","location":"staging","physicalBytes":"authored-rust","mounted":true,"adjacent":false,"layoutFits":false,"headroomFits":false,"parentCeilingFits":false,"backendAvailable":false},
+  {"id":"other-parent-exact-rust","parent":"dependencies","location":"adjacent","physicalBytes":"authored-rust","mounted":true,"adjacent":true,"layoutFits":false,"headroomFits":false,"parentCeilingFits":false,"backendAvailable":false},
+  {"id":"darwin-maximum-child","parent":"dependencies","location":"adjacent","physicalBytes":34359738368,"mounted":true,"adjacent":true,"layoutFits":true,"headroomFits":false,"parentCeilingFits":false,"backendAvailable":false},
+  {"id":"small-mounted-child","parent":"dependencies","location":"adjacent","physicalBytes":67108864,"mounted":true,"adjacent":true,"layoutFits":true,"headroomFits":true,"parentCeilingFits":true,"backendAvailable":false},
+  {"id":"small-directory-control","parent":"dependencies","location":"adjacent","physicalBytes":67108864,"mounted":false,"adjacent":true,"layoutFits":true,"headroomFits":true,"parentCeilingFits":true,"backendAvailable":true}
+]

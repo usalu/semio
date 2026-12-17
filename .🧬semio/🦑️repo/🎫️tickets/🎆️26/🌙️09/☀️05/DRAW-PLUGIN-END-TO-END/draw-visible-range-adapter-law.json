@@ -1,0 +1,115 @@
+{
+  "rows": [
+    {
+      "path": "a",
+      "parent": null,
+      "ordinal": 0,
+      "kind": "shape"
+    },
+    {
+      "path": "g",
+      "parent": null,
+      "ordinal": 1,
+      "kind": "group"
+    },
+    {
+      "path": "g/x",
+      "parent": "g",
+      "ordinal": 0,
+      "kind": "shape"
+    },
+    {
+      "path": "g/h",
+      "parent": "g",
+      "ordinal": 1,
+      "kind": "group"
+    },
+    {
+      "path": "g/h/u",
+      "parent": "g/h",
+      "ordinal": 0,
+      "kind": "shape"
+    },
+    {
+      "path": "g/h/v",
+      "parent": "g/h",
+      "ordinal": 1,
+      "kind": "shape"
+    },
+    {
+      "path": "g/y",
+      "parent": "g",
+      "ordinal": 2,
+      "kind": "shape"
+    },
+    {
+      "path": "bool",
+      "parent": null,
+      "ordinal": 2,
+      "kind": "boolean"
+    },
+    {
+      "path": "bool/ref",
+      "parent": "bool",
+      "ordinal": 0,
+      "kind": "operand"
+    },
+    {
+      "path": "z",
+      "parent": null,
+      "ordinal": 3,
+      "kind": "shape"
+    }
+  ],
+  "cases": [
+    {
+      "name": "closed parent",
+      "open": {
+        "g": false,
+        "bool": true
+      },
+      "expected": [
+        "a",
+        "g",
+        "bool",
+        "z"
+      ]
+    },
+    {
+      "name": "open parent closed nested",
+      "open": {
+        "g": true,
+        "g/h": false,
+        "bool": true
+      },
+      "expected": [
+        "a",
+        "g",
+        "g/x",
+        "g/h",
+        "g/y",
+        "bool",
+        "z"
+      ]
+    },
+    {
+      "name": "open all groups",
+      "open": {
+        "g": true,
+        "g/h": true,
+        "bool": true
+      },
+      "expected": [
+        "a",
+        "g",
+        "g/x",
+        "g/h",
+        "g/h/u",
+        "g/h/v",
+        "g/y",
+        "bool",
+        "z"
+      ]
+    }
+  ]
+}

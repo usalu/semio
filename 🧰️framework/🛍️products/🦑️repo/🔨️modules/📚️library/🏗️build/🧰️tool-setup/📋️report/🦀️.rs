@@ -6,6 +6,8 @@ use std::{io::{self, Read},path::Path,process::Command,sync::LazyLock};
 
 #[path = "native-probe.rs"]
 pub mod native_probe;
+#[path = "native-warm-setup.rs"]
+pub mod native_warm_setup;
 
 pub mod chromium;
 pub mod complete;

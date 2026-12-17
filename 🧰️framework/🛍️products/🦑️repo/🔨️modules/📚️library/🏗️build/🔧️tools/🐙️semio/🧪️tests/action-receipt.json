@@ -1,0 +1,106 @@
+{
+  "query": {
+    "task": "sample:check",
+    "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "cases": [
+    {
+      "name": "empty action",
+      "value": {
+        "version": 1,
+        "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "task": "sample:check",
+        "files": [],
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "status": "matched"
+    },
+    {
+      "name": "another action key",
+      "value": {
+        "version": 1,
+        "key": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "task": "sample:check",
+        "files": [],
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "status": "missing"
+    },
+    {
+      "name": "another task",
+      "value": {
+        "version": 1,
+        "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "task": "sample:other",
+        "files": [],
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "status": "missing"
+    },
+    {
+      "name": "wrong output digest",
+      "value": {
+        "version": 1,
+        "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "task": "sample:check",
+        "files": [],
+        "digest": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "status": "missing"
+    },
+    {
+      "name": "nonempty outputs",
+      "value": {
+        "version": 1,
+        "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "task": "sample:check",
+        "files": [
+          {
+            "path": "out",
+            "mode": 493,
+            "kind": "directory"
+          }
+        ],
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "status": "missing"
+    },
+    {
+      "name": "unrecognized entry field",
+      "value": {
+        "version": 1,
+        "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "task": "sample:check",
+        "files": [],
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "path": "other"
+      },
+      "status": "missing"
+    },
+    {
+      "name": "unsupported entry version",
+      "value": {
+        "version": 2,
+        "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "task": "sample:check",
+        "files": [],
+        "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "status": "missing"
+    },
+    {
+      "name": "invalid JSON",
+      "value": "{",
+      "status": "missing"
+    },
+    {
+      "name": "absent entry",
+      "value": null,
+      "status": "missing"
+    },
+    {"name":"last JSON field owns the record","value":"{\"task\":\"superseded\",\"version\":1,\"key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"task\":\"sample:check\",\"files\":[],\"digest\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\"}","status":"matched"},
+    {"name":"last JSON field differs","value":"{\"version\":1,\"key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"task\":\"sample:check\",\"files\":[],\"digest\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\",\"task\":\"superseded\"}","status":"missing"},
+    {"name":"explicit integer version","value":"{\"version\":1.0,\"key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"task\":\"sample:check\",\"files\":[],\"digest\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\"}","status":"matched"},
+    {"name":"leading UTF-8 byte order mark","value":"\ufeff{\"version\":1,\"key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"task\":\"sample:check\",\"files\":[],\"digest\":\"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\"}","status":"missing"}
+  ]
+}

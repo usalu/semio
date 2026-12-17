@@ -1,0 +1,26 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { publishCatalogFilesV1, renderCatalogFiles } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📽️projection/🟦️.ts";
+import { recordingCatalogViewV1, writeCatalogReceiptV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🧾️catalog-receipt/🟦️.ts";
+import { TAXONOMY } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🔎️discovery/🟦️.ts";
+import { registryCatalogInputView } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟦️.ts";
+import { specificCatalogPublicationV1 } from "../../../../../../../✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🟦️.ts";
+
+const root=process.cwd();
+const publication=specificCatalogPublicationV1(path=>readFileSync(resolve(root,path),"utf8"));
+assert.equal(publication.outputRoot,"✏️s/🧑‍💻dev/🧩️catalog/🤖️generated");
+const source=registryCatalogInputView(root,TAXONOMY);
+const recording=recordingCatalogViewV1(source,root);
+const catalog=renderCatalogFiles(root,recording.view,"exclude",publication);
+assert.equal(catalog.diagnostics.length,0);
+const route=catalog.playgrounds.find(row=>row.variant==="stdio-idf");
+assert.equal(route?.app,"s.energy.model@1/*#editor");
+const procedural=catalog.playgrounds.find(row=>row.variant==="playbook-procedural");
+assert.equal(procedural?.app,"s.playbook.procedural@1/*#editor");
+assert.equal(procedural?.pluginId,"playbook-module-procedural");
+const rootOut=resolve(root,publication.outputRoot);
+publishCatalogFilesV1(rootOut,catalog.files);
+writeCatalogReceiptV1(root,rootOut,recording.observations());
+for(const [file,expected] of Object.entries(catalog.files))assert.equal(readFileSync(resolve(rootOut,file),"utf8"),expected,file);
+console.log(JSON.stringify({output:publication.outputRoot,playgrounds:catalog.playgrounds.length,idf:route.app,procedural:procedural.app,diagnostics:catalog.diagnostics.length}));

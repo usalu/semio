@@ -87,7 +87,7 @@
    "text": "{}"
   },
   {
-   "path": "imgs/vm/fixed.dmg",
+   "path": "imgs/vm/fixed.dir",
    "kind": "file",
    "text": "img"
   },
@@ -170,7 +170,7 @@
    ".🧬semio/🦑️repo/🎫️tickets/26/10/21/OPEN/notes.md",
    ".cache/b/t/x",
    "imgs/vm/image.json",
-   "imgs/vm/fixed.dmg",
+   "imgs/vm/fixed.dir",
    "pkg/target",
    ".generation3d-foo-link",
    ".🧬semio/old-repo",
@@ -205,7 +205,7 @@
    ".🧬semio/🦑️repo/🎫️tickets/26/10/21/OPEN/notes.md",
    ".cache/b/t/x",
    "imgs/vm/image.json",
-   "imgs/vm/fixed.dmg",
+   "imgs/vm/fixed.dir",
    ".🧬semio/🦑️repo/🎫️tickets/26/10/21/DONE/fat.bin",
    ".🧬semio/🦑️repo/🎫️tickets/26/10/21/OPEN/📥️inputs/big.bin",
    ".🧬semio/🦑️repo/🎫️tickets/26/10/21/OPEN/fat.bin",

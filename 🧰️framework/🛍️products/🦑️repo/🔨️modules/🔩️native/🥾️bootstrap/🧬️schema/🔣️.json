@@ -141,12 +141,12 @@
     "Pins": {
       "const": {
         "assets": [
-          {"tool":"node","version":"24.15.0","platform":"darwin","arch":"arm64","url":"https://nodejs.org/dist/v24.15.0/node-v24.15.0-darwin-arm64.tar.xz","sha256":"af5cfaeafe603aaf7599f287fd9d100bb41f16794f49788fa59dd3f25546930f"},
-          {"tool":"node","version":"24.15.0","platform":"darwin","arch":"x64","url":"https://nodejs.org/dist/v24.15.0/node-v24.15.0-darwin-x64.tar.xz","sha256":"5d627245b9f53cb2512cc21b7aa6aad693106affadd91e0c8f42d600fb7ba444"},
-          {"tool":"node","version":"24.15.0","platform":"linux","arch":"arm64","url":"https://nodejs.org/dist/v24.15.0/node-v24.15.0-linux-arm64.tar.xz","sha256":"f3d5a797b5d210ce8e2cb265544c8e482eaedcb8aa409a8b46da7e8595d0dda0"},
-          {"tool":"node","version":"24.15.0","platform":"linux","arch":"x64","url":"https://nodejs.org/dist/v24.15.0/node-v24.15.0-linux-x64.tar.xz","sha256":"472655581fb851559730c48763e0c9d3bc25975c59d518003fc0849d3e4ba0f6"},
-          {"tool":"node","version":"24.15.0","platform":"win32","arch":"arm64","url":"https://nodejs.org/dist/v24.15.0/node-v24.15.0-win-arm64.zip","sha256":"c9eb7402eda26e2ba7e44b6727fc85a8de56c5095b1f71ebd3062892211aa116"},
-          {"tool":"node","version":"24.15.0","platform":"win32","arch":"x64","url":"https://nodejs.org/dist/v24.15.0/node-v24.15.0-win-x64.zip","sha256":"cc5149eabd53779ce1e7bdc5401643622d0c7e6800ade18928a767e940bb0e62"},
+          {"tool":"node","version":"24.22.3","platform":"darwin","arch":"arm64","url":"https://nodejs.org/dist/v24.22.3/node-v24.22.3-darwin-arm64.tar.xz","sha256":"1d64136c8a43d648d1b3bad10797a4c995b1ca032d2bde8799de43b37f058fe5"},
+          {"tool":"node","version":"24.22.3","platform":"darwin","arch":"x64","url":"https://nodejs.org/dist/v24.22.3/node-v24.22.3-darwin-x64.tar.xz","sha256":"4daeec962855c1a6e66cda398a25037319dc1bbd4a0939188b3547afbbfb6490"},
+          {"tool":"node","version":"24.22.3","platform":"linux","arch":"arm64","url":"https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-arm64.tar.xz","sha256":"6e51a2ada00f0011cc266f65d98922b403d7ad88f809ca2aa615a5fe1ce6e86c"},
+          {"tool":"node","version":"24.22.3","platform":"linux","arch":"x64","url":"https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-x64.tar.xz","sha256":"4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb"},
+          {"tool":"node","version":"24.22.3","platform":"win32","arch":"arm64","url":"https://nodejs.org/dist/v24.22.3/node-v24.22.3-win-arm64.zip","sha256":"b3cc74a295b39d4f273271e96f58c06dd2b35757ca12abec64c7d0598b434f14"},
+          {"tool":"node","version":"24.22.3","platform":"win32","arch":"x64","url":"https://nodejs.org/dist/v24.22.3/node-v24.22.3-win-x64.zip","sha256":"e612af99f626ab415ea225af6bce5c971feb448cb5cae250bb1c3fa50c5f7d9f"},
           {"tool":"go","version":"1.26.9","platform":"darwin","arch":"x64","url":"https://dl.google.com/go/go1.26.9.darwin-amd64.tar.gz","sha256":"00c29e3d4c8562f547410daa18d2959b641bd691ab00c4a525ea817a0253d4bd"},
           {"tool":"go","version":"1.26.9","platform":"darwin","arch":"arm64","url":"https://dl.google.com/go/go1.26.9.darwin-arm64.tar.gz","sha256":"f9bb7c0a02506c5d9bf0d1eb1f7ee6c7684f844ae49558308a0427b830e022cc"},
           {"tool":"go","version":"1.26.9","platform":"linux","arch":"x64","url":"https://dl.google.com/go/go1.26.9.linux-amd64.tar.gz","sha256":"42d158b4d8f7b61ac0a830567c940a86098fb7aac52e467a5ebec03ef5cc2f8d"},

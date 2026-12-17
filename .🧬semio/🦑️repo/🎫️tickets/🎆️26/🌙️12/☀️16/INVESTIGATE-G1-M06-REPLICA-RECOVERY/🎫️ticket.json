@@ -1,0 +1,18 @@
+{
+  "title": "Investigate G1 M06 Replica Recovery",
+  "emoji": "🔧",
+  "status": "open",
+  "description": "Identify and safely recover g1-m06 replica and services following fleet recovery instructions.",
+  "goal": "AI-OPTIMIZED-REPO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-16 16:20:11",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "2dab52f85178f2288e999a81f1422a5d11c2d98a",
+      "prompt": "Identify and safely recover g1-m06 replica and services following fleet recovery instructions."
+    }
+  ]
+}

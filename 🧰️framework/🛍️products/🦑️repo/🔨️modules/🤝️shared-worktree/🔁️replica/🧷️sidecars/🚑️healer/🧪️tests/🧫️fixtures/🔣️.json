@@ -1731,5 +1731,25 @@
     "g1-m01"
    ]
   }
+ ],
+ "shapeRefused": [
+  {"name": "matching refusal", "order": {"version": 1, "sequence": 7, "mode": "adopt-store"}, "outcome": {"state": "refused", "reason": "shape", "sequence": 7}, "expected": true},
+  {"name": "different sequence", "order": {"version": 1, "sequence": 7, "mode": "adopt-store"}, "outcome": {"state": "refused", "reason": "shape", "sequence": 6}, "expected": false},
+  {"name": "order without mode", "order": {"version": 1, "sequence": 7}, "outcome": {"state": "refused", "reason": "shape", "sequence": 7}, "expected": false},
+  {"name": "state restarted", "order": {"version": 1, "sequence": 7, "mode": "adopt-store"}, "outcome": {"state": "restarted", "sequence": 7}, "expected": false},
+  {"name": "other reason", "order": {"version": 1, "sequence": 7, "mode": "adopt-store"}, "outcome": {"state": "refused", "reason": "stale", "sequence": 7}, "expected": false},
+  {"name": "missing outcome", "order": {"version": 1, "sequence": 7, "mode": "adopt-store"}, "outcome": null, "expected": false},
+  {"name": "missing order", "order": null, "outcome": {"state": "refused", "reason": "shape", "sequence": 7}, "expected": false},
+  {"name": "missing both", "order": null, "outcome": null, "expected": false}
+ ],
+ "directMode": [
+  {"name": "behind peer adopts the store", "ageMs": 3600000, "digest": "old", "pinned": "pin", "shapeRefused": false, "expected": "adopt-store"},
+  {"name": "behind peer refused the shape restarts plainly", "ageMs": 3600000, "digest": "old", "pinned": "pin", "shapeRefused": true, "expected": "restart"},
+  {"name": "refused behind peer below the rebaseline horizon", "ageMs": 86399999, "digest": "old", "pinned": "pin", "shapeRefused": true, "expected": "restart"},
+  {"name": "refused behind peer at the rebaseline horizon", "ageMs": 86400000, "digest": "old", "pinned": "pin", "shapeRefused": true, "expected": "rebaseline"},
+  {"name": "behind peer at the rebaseline horizon adopts the store without refusal", "ageMs": 86400000, "digest": "old", "pinned": "pin", "shapeRefused": false, "expected": "adopt-store"},
+  {"name": "peer on the pinned code restarts", "ageMs": 3600000, "digest": "pin", "pinned": "pin", "shapeRefused": false, "expected": "restart"},
+  {"name": "no pin restarts", "ageMs": 3600000, "digest": "old", "pinned": null, "shapeRefused": false, "expected": "restart"},
+  {"name": "never attested rebaselines", "ageMs": null, "digest": null, "pinned": "pin", "shapeRefused": true, "expected": "rebaseline"}
  ]
 }

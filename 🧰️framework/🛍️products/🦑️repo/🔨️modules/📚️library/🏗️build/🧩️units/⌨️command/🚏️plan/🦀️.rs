@@ -18,7 +18,13 @@ pub fn try_public(args:&[String])->Option<i32> {
 
 #[path = "../../../🟦️typescript/🧩️units/🚏️plan/🦀️.rs"]
 mod typescript;
-pub(crate) use typescript::configure as configure_typescript;
+#[path = "../../🐹️go/🪆️suite-port/🦀️.rs"]
+mod go_suite;
+
+pub(crate) fn configure_script_planners(command:&mut Command,executable:&Path) {
+    typescript::configure(command,executable);
+    go_suite::configure(command,executable);
+}
 
 use semio_framework_repo_library_build_unit_planner::{admitted::{self,matches_source,plan,port,unavailable,CONTRACT},Plan,Source,POLICY};
 const CANCELLED:i32=130;
@@ -47,7 +53,7 @@ fn run(cancelled: &dyn Fn() -> bool) -> Result<(),i32> {
 
 /// 📥️ Accepts only a bounded inventory and builds the graph and its dependency layers.
 pub fn try_run(arguments: &[OsString]) -> Option<i32> {
-    if let Some(code)=typescript::try_run(arguments) { return Some(code); }
+    if let Some(code)=typescript::try_run(arguments).or_else(||go_suite::try_run(arguments)) { return Some(code); }
     if arguments.len()!=1 || arguments[0]!=port()["argument"].as_str()? { return None; }
     let stop=script_runtime::observe_cancellation()?;
     Some(run(&stop).err().unwrap_or(0))

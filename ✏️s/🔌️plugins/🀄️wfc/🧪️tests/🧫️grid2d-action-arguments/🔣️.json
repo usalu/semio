@@ -21,6 +21,10 @@
       "id",
       "label"
     ],
+    "change-tile-symmetry": [
+      "id",
+      "symmetry"
+    ],
     "change-rule": [
       "id",
       "direction",
@@ -162,6 +166,19 @@
         "ChangeTileLabel": {
           "id": "tile-a",
           "label": "Grass"
+        }
+      }
+    },
+    {
+      "action": "change-tile-symmetry",
+      "args": {
+        "id": "tile-a",
+        "symmetry": "l"
+      },
+      "command": {
+        "ChangeTileSymmetry": {
+          "id": "tile-a",
+          "symmetry": "l"
         }
       }
     },

@@ -203,6 +203,7 @@ export type FigureRun = {
   readonly options: DepictionOptions;
   readonly wrapLoops: boolean;
   readonly liveness: Liveness;
+  readonly fromStart?: boolean;
   readonly time: () => number;
   readonly query: (timeS: number) => EvaluationQuery;
   readonly animated: () => boolean;
@@ -217,19 +218,22 @@ export function runFigure(run: FigureRun): { readonly redraw: () => void; readon
   let live = liveness === "always";
   let off: (() => void) | null = null;
   let held: number | null = null;
+  let origin: number | null = null;
+  const instant = (): number => !run.fromStart ? time() : origin === null ? held ?? 0 : Math.max(0, time() - origin);
   let asked = "";
   let drawn = false;
   let stopped = false;
   let paused = false;
   const progress = liveness === "always" ? null : previewProgress.track({
     hold: () => { paused = true; asked = ""; lease?.cancelPending(); },
-    resume: () => { paused = false; asked = ""; if (!stopped) step(held ?? time()); },
+    resume: () => { paused = false; asked = ""; if (!stopped) step(held ?? instant()); },
   });
   const failed = (error: Error): void => { progress?.stop(); fail(error); };
   const mark = (): void => { if (liveness !== "always") element.dataset.previewState = live ? "live" : "still"; };
   const rest = (): void => { lease?.release(); lease = null; };
   const receive = (drawing: Drawing, at: EvaluationQuery): void => {
     if (stopped) return;
+    if (run.fromStart && !drawn && live) origin = time() + 0.12;
     drawn = true;
     progress?.drawn();
     paint(drawing, at);
@@ -253,15 +257,16 @@ export function runFigure(run: FigureRun): { readonly redraw: () => void; readon
       failed(error instanceof Error ? error : new Error(String(error)));
     }
   };
-  const drive = (): void => { off ??= driveFigure(clock, { element, animated, step: () => step(time()), cancelPending: () => { asked = ""; lease?.cancelPending(); } }); };
+  const drive = (): void => { off ??= driveFigure(clock, { element, animated, step: () => step(instant()), cancelPending: () => { asked = ""; lease?.cancelPending(); } }); };
   const seat = liveness !== "budgeted" ? null : previewLiveSet(element.ownerDocument).seat({ element, live: (next) => {
     if (stopped || live === next) return;
     live = next;
     mark();
     if (next) {
+      if (run.fromStart && drawn) origin = time() - (held ?? 0);
       asked = "";
       drive();
-      step(time());
+      step(instant());
     } else {
       off?.();
       off = null;
@@ -270,9 +275,9 @@ export function runFigure(run: FigureRun): { readonly redraw: () => void; readon
   } });
   mark();
   if (live) drive();
-  step(time());
+  step(instant());
   return {
-    redraw: () => { if (!stopped) step(held ?? time()); },
+    redraw: () => { if (!stopped) step(held ?? instant()); },
     stop: () => {
       stopped = true;
       progress?.stop();

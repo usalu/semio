@@ -1,0 +1,123 @@
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🟦️.ts
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🟦️.ts
+@@ -23,10 +23,15 @@
+   readonly actionSequence: number;
+ };
+ 
++export type TypedDownloadOriginWire = Readonly<{ receiver: number; operation: string; generation: string; sequence: number; attempt: number }>;
++export type TypedDownloadOutcomeWire = Readonly<{ tag: "chunk"; bytes: readonly number[] } | { tag: "complete" | "pending" | "unknown" | "accepted" }>;
++export type TypedDownloadReplyWire = Readonly<{ origin: TypedDownloadOriginWire; action: "read" | "retire"; result: TypedDownloadOutcomeWire }>;
++
+ export type BrowserActorActionPayloadV1 =
+   | { readonly kind: "ui-intent"; readonly bytes: readonly number[] }
+   | { readonly kind: "app-command"; readonly bytes: readonly number[] }
+-  | { readonly kind: "segmented-download"; readonly operationId: string };
++  | { readonly kind: "segmented-download"; readonly operationId: string }
++  | { readonly kind: "typed-download"; readonly action: "read" | "retire"; readonly origin: TypedDownloadOriginWire };
+ 
+ export type BrowserActorActionRequestV1 = BrowserActorActionOwnerV1 & {
+   readonly kind: "browser-actor-action";
+@@ -44,6 +49,7 @@
+   readonly hostEffects: readonly (readonly number[])[];
+   readonly historyPatches: readonly (readonly number[])[];
+   readonly downloadChunk?: { readonly operationId: string; readonly bytes: readonly number[] | null };
++  readonly typedDownload?: TypedDownloadReplyWire;
+   readonly reason?: string;
+ };
+ 
+@@ -129,7 +135,31 @@
+   return decimal;
+ }
+ 
++function typedDownloadOrigin(value: unknown): TypedDownloadOriginWire {
++  const x = object(value, "typed-download.origin", ["receiver", "operation", "generation", "sequence", "attempt"]);
++  const operation = downloadOperationId(x.operation, "typed-download.origin.operation");
++  const generation = decimalU64(x.generation, "typed-download.origin.generation");
++  return { receiver: natural(x.receiver, "typed-download.origin.receiver", 0, 0xffffffff), operation, generation,
++    sequence: natural(x.sequence, "typed-download.origin.sequence", 0, 0xffffffff),
++    attempt: natural(x.attempt, "typed-download.origin.attempt", 0, 0xff) };
++}
++
++function typedDownloadReply(value: unknown): TypedDownloadReplyWire {
++  const x = object(value, "typed-download.reply", ["origin", "action", "result"]);
++  if (x.action !== "read" && x.action !== "retire") throw new Error("typed-download.action: invalid");
++  const result = object(x.result, "typed-download.result", ["tag"], ["bytes"]);
++  if (x.action === "read" && result.tag === "chunk") return { origin: typedDownloadOrigin(x.origin), action: x.action, result: { tag: "chunk", bytes: bytes(result.bytes, "typed-download.bytes", SEGMENTED_DOWNLOAD_CONTRACT.chunkBytes) } };
++  if (Object.hasOwn(result, "bytes") || (x.action === "read" ? !["complete", "pending", "unknown"].includes(String(result.tag)) : !["accepted", "pending", "unknown"].includes(String(result.tag)))) throw new Error("typed-download.result: invalid");
++  return { origin: typedDownloadOrigin(x.origin), action: x.action, result: { tag: result.tag as "complete" | "pending" | "unknown" | "accepted" } };
++}
++
+ function payload(value: unknown): BrowserActorActionPayloadV1 {
++  if (value !== null && typeof value === "object" && "kind" in value && value.kind === "typed-download") {
++    const x = object(value, "typed-download.payload", ["kind", "action", "origin"]);
++    if (x.action !== "read" && x.action !== "retire") throw new Error("typed-download.action: invalid");
++    return { kind: "typed-download", action: x.action, origin: typedDownloadOrigin(x.origin) };
++  }
++
+   if (value !== null && typeof value === "object" && "kind" in value && value.kind === "segmented-download") {
+     const record = object(value, "browserActorAction.payload", ["kind", "operationId"]);
+     return { kind: "segmented-download", operationId: downloadOperationId(record.operationId, "browserActorAction.payload.operationId") };
+@@ -190,7 +220,7 @@
+ 
+ /** 📤️ Decodes the worker's exact action disposition; mutation bodies remain on the ordinary Commands lane. */
+ export function parseBrowserActorActionResultV1(value: unknown): BrowserActorActionResultV1 {
+-  const source = object(value, "browserActorActionResult", ["actionSequence", "activationGeneration", "appChannelVersion", "commit", "historyPatches", "hostEffects", "instanceId", "kind", "mutationCount", "outcome", "scope", "surfaceRevision", "verifiedSurfaceId"], ["reason", "downloadChunk"]);
++  const source = object(value, "browserActorActionResult", ["actionSequence", "activationGeneration", "appChannelVersion", "commit", "historyPatches", "hostEffects", "instanceId", "kind", "mutationCount", "outcome", "scope", "surfaceRevision", "verifiedSurfaceId"], ["reason", "downloadChunk", "typedDownload"]);
+   if (source.kind !== "browser-actor-action-result" || (source.outcome !== "guest-applied" && source.outcome !== "rejected")) throw new Error("browserActorActionResult.outcome: invalid");
+   if ((source.outcome === "rejected") !== (source.reason !== undefined)) throw new Error("browserActorActionResult.reason: invalid pairing");
+   const commit = commitReceipt(source.commit);
+@@ -209,6 +239,8 @@
+       bytes: chunk.bytes === null ? null : bytes(chunk.bytes, "browserActorActionResult.downloadChunk.bytes", SEGMENTED_DOWNLOAD_CONTRACT.chunkBytes),
+     };
+   }
++  const typedDownload = Object.hasOwn(source, "typedDownload") ? typedDownloadReply(source.typedDownload) : undefined;
++  if (typedDownload !== undefined && (source.outcome !== "guest-applied" || mutationCount !== 0 || commit !== null || hostEffects.length !== 0 || historyPatches.length !== 0 || downloadChunk !== undefined)) throw new Error("typed-download.reply: invalid publication");
+   return {
+     kind: "browser-actor-action-result",
+     ...owner(source),
+@@ -218,6 +250,7 @@
+     hostEffects,
+     historyPatches,
+     ...(downloadChunk === undefined ? {} : { downloadChunk }),
++    ...(typedDownload === undefined ? {} : { typedDownload }),
+     ...(source.reason === undefined ? {} : { reason: text(source.reason, "browserActorActionResult.reason") }),
+   };
+ }
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📮️requests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📮️requests/🟦️.ts
+@@ -1,6 +1,6 @@
+ /** 📮️ Bounded, in-order action replies owned by one displayed browser-actor lifetime. */
+ import type { ActionInvocation, CommandInvocation, UiIntent, PluginViewState } from "@semio-tech/framework";
+-import { browserActorActionOwnerMatchesV1, parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1, type BrowserActorActionOwnerV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1 } from "../🟦️.ts";
++import { browserActorActionOwnerMatchesV1, parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1, type BrowserActorActionOwnerV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1, type TypedDownloadOriginWire, type TypedDownloadReplyWire } from "../🟦️.ts";
+ import { createBrowserActorAppCommandRequestV1 } from "../🎛️command/🟦️.ts";
+ import { createBrowserActorUiIntentRequestV1 } from "../🧭️intent/🟦️.ts";
+ 
+@@ -63,6 +63,15 @@
+     }));
+     const chunk = result.downloadChunk?.bytes;
+     return chunk == null ? undefined : Uint8Array.from(chunk);
++  }
++
++  /** 🧾 Sends the exact typed identity over the same ordered action lane. */
++  async typedDownload(owner: Omit<BrowserActorActionOwnerV1, "actionSequence">, action: "read" | "retire", origin: TypedDownloadOriginWire): Promise<TypedDownloadReplyWire> {
++    const result = await this.dispatchRequest(actionSequence => parseBrowserActorActionRequestV1({
++      ...owner, actionSequence, kind: "browser-actor-action", payload: { kind: "typed-download", action, origin },
++    }));
++    if (!result.typedDownload) throw new Error("typed-download.reply-missing");
++    return result.typedDownload;
+   }
+ 
+   /** 📊️ Requests not yet settled: the waiting queue plus the one in flight. */
+@@ -133,7 +142,10 @@
+     if (!browserActorActionOwnerMatchesV1(current.request, result)) return false;
+     if (result.outcome === "guest-applied") {
+       const payload = current.request.payload;
+-      if (payload.kind === "segmented-download" ? result.downloadChunk?.operationId !== payload.operationId : result.downloadChunk !== undefined) return false;
++      if (payload.kind === "typed-download") {
++        const reply = result.typedDownload;
++        if (!reply || result.downloadChunk !== undefined || reply.action !== payload.action || Object.keys(payload.origin).some(key => reply.origin[key as keyof TypedDownloadOriginWire] !== payload.origin[key as keyof TypedDownloadOriginWire])) return false;
++      } else if (result.typedDownload !== undefined || (payload.kind === "segmented-download" ? result.downloadChunk?.operationId !== payload.operationId : result.downloadChunk !== undefined)) return false;
+     }
+     this.retire(current);
+     if (result.outcome === "rejected") current.reject(new Error(result.reason));

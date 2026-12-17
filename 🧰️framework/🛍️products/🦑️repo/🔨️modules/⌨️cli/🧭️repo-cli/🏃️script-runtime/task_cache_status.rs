@@ -20,7 +20,7 @@ pub(super) fn serve(root: &Path, args: &[String], registry: &Value, env: version
     let budget = machine_state::path(root, [".cache/b"], env);
     let observed = profile::phase("cache.tasks.native-ingress", None, || {
         message_language(root, registry, args, env).ok()?;
-        task_status::read(root, &budget, &|name| std::env::var_os(name), cancelled,
+        task_status::read(args, root, &budget, &|name| std::env::var_os(name), cancelled,
             &|phase| profile::mark("cache.tasks.native-resource", Some(phase)),
             &|entries| profile::mark("cache.tasks.native-entries", Some(&entries.to_string())))
     });

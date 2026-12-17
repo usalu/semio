@@ -17,6 +17,33 @@ fn the_rules_of_the_mesh_give_the_verdicts_and_texts_of_the_fixture() {
     for case in fixture["rotation"].as_array().unwrap() { assert_eq!(rotation(case["createdMs"].as_i64().unwrap(), now, policy), case["expected"].as_str().unwrap()); }
     let roster = fixture["roster"].as_array().unwrap();
     for key in roster.iter().flat_map(|entry| entry["userKeys"].as_array().unwrap().iter().chain(entry["hostKeys"].as_array().unwrap())) { assert_eq!(fingerprint(key["key"].as_str().unwrap()).as_deref(), key["fingerprint"].as_str()); }
-    assert_eq!(authorized_keys(roster, &fixture["revocations"], now, fixture["gateCommand"].as_str().unwrap(), policy, &|_| false), fixture["authorized"].as_str().unwrap());
-    assert_eq!(known_hosts(roster, &fixture["revocations"], now, policy, &|_| false), fixture["known"].as_str().unwrap());
+    assert_eq!(authorized_keys(roster, &fixture["revocations"], now, fixture["gateCommand"].as_str().unwrap(), policy, &|entry| !entry["signature"].is_null()), fixture["authorized"].as_str().unwrap());
+    assert_eq!(known_hosts(roster, &fixture["revocations"], now, policy, &|entry| !entry["signature"].is_null()), fixture["known"].as_str().unwrap());
+}
+
+#[test]
+fn the_binary_resolution_of_the_mesh_gives_the_cases_of_its_fixture() {
+    let (fixture, mut root, policy) = (serde_json::from_str::<Value>(include_str!("🧫️fixtures/🧰️binaries.json")).unwrap(), ROOT.clone(), policy());
+    root["$ref"] = json!("#/definitions/BinaryFixture");
+    OwnedJsonSchemaValidator::compile(&root.to_string()).unwrap().validate_json(&fixture.to_string()).unwrap();
+    let text = |value: &Value| value.as_str().map(str::to_owned);
+    for case in fixture["candidates"].as_array().unwrap() { assert_eq!(json!(binary_candidates(case["kind"].as_str().unwrap(), case["platform"].as_str().unwrap(), case["managedDirectory"].as_str(), policy)), case["expected"], "{case}"); }
+    for case in fixture["managedDirectory"].as_array().unwrap() { assert_eq!(managed_directory(&case["listing"], policy), text(&case["expected"]), "{case}"); }
+    for case in fixture["repoCandidates"].as_array().unwrap() { assert_eq!(json!(repo_candidates(case["platform"].as_str().unwrap(), &case["environment"], case["entryDirectory"].as_str().unwrap(), policy)), case["expected"], "{case}"); }
+    for case in fixture["acl"].as_array().unwrap() { assert_eq!(json!(acl_arguments(case["file"].as_str().unwrap(), case["user"].as_str().unwrap())), case["expected"]); }
+}
+
+#[test]
+fn the_identity_paths_and_reason_summaries_give_the_cases_of_their_fixture() {
+    let (fixture, mut root) = (serde_json::from_str::<Value>(include_str!("🧫️fixtures/🪪️identity.json")).unwrap(), ROOT.clone());
+    root["$ref"] = json!("#/definitions/IdentityFixture");
+    OwnedJsonSchemaValidator::compile(&root.to_string()).unwrap().validate_json(&fixture.to_string()).unwrap();
+    for case in fixture["identityPaths"].as_array().unwrap() {
+        let environment = case["environment"].clone();
+        assert_eq!(identity_path(case["worktree"].as_str().unwrap(), &|name| environment[name].as_str().map(str::to_owned)), case["expected"].as_str().unwrap(), "{}", case["name"]);
+    }
+    for case in fixture["reasonSummaries"].as_array().unwrap() {
+        let reasons: Vec<&str> = case["reasons"].as_array().unwrap().iter().map(|row| row.as_str().unwrap()).collect();
+        assert_eq!(reason_summary(&reasons), case["expected"].as_str().unwrap());
+    }
 }

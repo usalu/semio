@@ -7,7 +7,7 @@ import {createSocket} from "node:dgram";
 import {appendFileSync,existsSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
-import {meshAdoptStreamV1,meshCallV1,meshMacVerdictV1,meshDirectoryV1,meshNoticeV1,meshPolicyV1,meshProvisionV1,meshProbeRoundV1,meshSchemaV1,meshServeReportV1,meshStorePathsV1,meshUsableRosterV1} from "../🕸️mesh/🟨️.mjs";
+import {meshAdoptStreamV1,meshCallV1,meshMacVerdictV1,meshDirectoryV1,meshNoticeV1,meshPlatformV1,meshPolicyV1,meshProvisionV1,meshProbeRoundV1,meshSchemaV1,meshServeReportV1,meshStorePathsV1,meshUsableRosterV1} from "../🕸️mesh/🟨️.mjs";
 
 import healSchemaDocument from "./🧬️schema/🔣️.json" with {type:"json"};
 
@@ -188,7 +188,7 @@ export function healEnrolledV1(storeRoot,nowMs=Date.now(),mesh=meshPolicyV1){
  for(const name of names.sort()){
   if(!/^[a-z0-9][a-z0-9-]{0,39}$/u.test(name))continue;
   const attest=readJson(join(root,name,"attest.json")),addresses=readJson(join(root,name,"addresses.json")),attestMs=Number.isInteger(attest?.wallMs)?attest.wallMs:null,seenMs=Math.max(attestMs??0,Number.isInteger(addresses?.observedAtMs)?addresses.observedAtMs:0),clock=Number.parseInt(String(attest?.hlc??"").split("-")[0],10);
-  if(seenMs>0&&nowMs-seenMs<=mesh.rosterStaleDays*86_400_000)rows.push({originId:name,digest:typeof attest?.daemonDigest==="string"?attest.daemonDigest:null,attestAgeMs:attestMs===null?null:Math.max(0,nowMs-attestMs),clockAgeMs:Number.isFinite(clock)?Math.max(0,nowMs-clock):null,activity:healActivityV1(readJson(join(root,name,"activity.json")),name,nowMs)});
+  if(seenMs>0&&nowMs-seenMs<=mesh.rosterStaleDays*86_400_000)rows.push({originId:name,shapeRefused:healShapeRefusedV1(readJson(join(root,name,"supervisor-restart.json")),readJson(join(root,name,"supervisor-outcome.json"))),digest:typeof attest?.daemonDigest==="string"?attest.daemonDigest:null,attestAgeMs:attestMs===null?null:Math.max(0,nowMs-attestMs),clockAgeMs:Number.isFinite(clock)?Math.max(0,nowMs-clock):null,activity:healActivityV1(readJson(join(root,name,"activity.json")),name,nowMs)});
  }
  return rows;
 }
@@ -202,6 +202,17 @@ export function healUnmeshedV1(enrolled,roster,nowMs,policy=healPolicyV1){
   else if(nowMs-entry.wallMs>=limit)rows.push({...row,reason:"stale-entry"});
  }
  return rows;
+}
+
+/** 🧱️ Whether the boot stage of a peer refused the last order because of its shape: the outcome is `refused` with reason `shape` for the sequence of the order, and the order carried a `mode`. A boot stage older than the modes takes only the closed order without `mode`, so the next order to it falls back from `adopt-store` to a plain restart (a `rebaseline` stays, because its staleness forbids a plain restart). A pure function. */
+export function healShapeRefusedV1(order,outcome){
+ return order!==undefined&&outcome!==undefined&&typeof order?.mode==="string"&&outcome?.state==="refused"&&outcome?.reason==="shape"&&outcome?.sequence===order?.sequence;
+}
+
+/** 🧾️ The text of a failed provisioning round for the notice the sidecar logs and publishes (`sidecars.json` tail, `mesh.json`): the message and the first frame of the stack that names a file (path below the module and line), at most 300 characters, so a peer reading the store sees where the round broke instead of guessing. A pure function. */
+export function healFailureTextV1(error){
+ const message=String(error?.message??error),frame=String(error?.stack??"").split("\n").map(line=>line.trim()).find(line=>/\.m?[jt]s:\d+/u.test(line));
+ return `${message}${frame===undefined?"":` @ ${frame.replace(/^at\s+/u,"").replace(/(\(|^)[^()]*?(🔁️replica\/)/u,"$1$2")}`}`.slice(0,300);
 }
 
 /** 🧭️ The mode of a directed restart for a peer out of progress for `ageMs` (null: never attested): `rebaseline` when it is unknown or at least `rebaselineAfterMilliseconds`, the staleness horizon past which its local tree is not trusted to publish on the shared mesh (a stale tree republished as edits reverts the work of everyone since), else `restart`. A pure function; the boot stage and the replica read the order through `DirectiveV1` of `../../🛟️supervisor`. */
@@ -219,7 +230,7 @@ export function healDirectPlanV1(input,policy=healPolicyV1){
   const stuck=!healProgressingV1(row.activity,rule.attestStaleMilliseconds)&&(row.attestAgeMs===null||row.attestAgeMs>=rule.attestStaleMilliseconds||row.clockAgeMs!==null&&row.clockAgeMs>=rule.hlcStaleMilliseconds),last=input.history[`${row.originId}|direct-restart`];
   if(!rule.enabled||!stuck||last!==undefined&&input.nowMs-last<rule.cooldownMilliseconds)continue;
   const age=row.clockAgeMs===null?row.attestAgeMs:row.attestAgeMs===null?row.clockAgeMs:Math.max(row.attestAgeMs,row.clockAgeMs);
-  const mode=healDirectModeV1(age,policy,input.pinned!=null&&row.digest!=null&&row.digest!==input.pinned);
+  const mode=healDirectModeV1(age,policy,row.shapeRefused!==true&&input.pinned!=null&&row.digest!=null&&row.digest!==input.pinned);
   plan.push({peer:row.originId,action:"direct-restart",args:[],mode,reason:{key:mode==="adopt-store"?"heal.direct-adopt-store":mode==="rebaseline"?"heal.direct-rebaseline":"heal.direct-restart",params:{peer:row.originId,why:row.reason,minutes:age===null?"unknown":String(Math.floor(age/60000))}}});budget--;
  }
  return plan;
@@ -286,7 +297,7 @@ export async function healSidecarV1(environment=process.env){
  const storeRoot=environment.SEMIO_FLEET_STORE_ROOT,self=environment.SEMIO_FLEET_ORIGIN,worktree=environment.SEMIO_FLEET_ROOT;
  if(!storeRoot||!self){say("mesh sidecar needs SEMIO_FLEET_STORE_ROOT and SEMIO_FLEET_ORIGIN / Netz-Sidecar braucht SEMIO_FLEET_STORE_ROOT und SEMIO_FLEET_ORIGIN");return 2;}
  const protocol=await import("../🟦️.ts"),identity=await import("../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts"),validator=await import("../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts");
- const compiled=new Map(),validate=(definition,value)=>{let check=compiled.get(definition);if(check===undefined){check=validator.compileJsonSchemaSubset({$ref:`#/definitions/${definition}`},meshSchemaV1);compiled.set(definition,check);}return check.validate(value).length===0;};
+ const compiled=new Map(),validate=(definition,value)=>{let check=compiled.get(definition);if(check===undefined){check=validator.compileJsonSchemaSubset({$ref:`#/definitions/${definition}`},meshSchemaV1);compiled.set(definition,check);}const errors=check.validate(value);validate.lastError=errors.length===0?undefined:JSON.stringify(errors[0]);return errors.length===0;};
  const record=environment.SEMIO_FLEET_SIDECAR_RECORD,base=environment.SEMIO_FLEET_SIDECAR_LEASE,startedMs=Date.now(),entry=fileURLToPath(import.meta.url),entrySha256=protocol.sidecarEntryHashV1(entry)??"0".repeat(64),name=environment.SEMIO_FLEET_SIDECAR??"fleet-mesh";
  let stopping=false;const abort=new AbortController(),stop=()=>{stopping=true;abort.abort();};
  for(const signal of ["SIGTERM","SIGINT"])process.once(signal,stop);
@@ -294,6 +305,7 @@ export async function healSidecarV1(environment=process.env){
   const lease=base?protocol.sidecarLeaseOfV1(base,process.pid):undefined,expire=Number(environment.SEMIO_FLEET_SIDECAR_LEASE_MS)||protocol.sidecarProtocolV1.leaseMilliseconds;
   setInterval(()=>{try{const other=protocol.readSidecarRecordV1(record);if(other!==undefined&&other.pid!==process.pid&&other.startedMs>startedMs&&protocol.sidecarRecordLivesV1(other)){stop();return;}protocol.writeSidecarRecordV1(record,{version:1,name,...identity.ownProcessIdentityV1(),startedMs,wallMs:Date.now(),entrySha256});}catch{}if(lease!==undefined&&protocol.sidecarLeaseExpiredV1(lease,Date.now(),expire,startedMs))stop();},2000).unref();
  }
+ try{const state=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts");const resolved=await state.machineStateResolveV1(worktree??"");if(resolved.notice!==undefined)say(resolved.notice);}catch{}
  const directory=meshDirectoryV1(environment),peers={};
  let probes=readJson(meshStorePathsV1(storeRoot).state(self))?.probes??{};
  let provisioned,notice=null,unmeshed=[],nextRound=Date.now()+healPolicyV1.roundMilliseconds/4;
@@ -301,13 +313,13 @@ export async function healSidecarV1(environment=process.env){
   try{
    provisioned=meshProvisionV1({storeRoot,originId:self,worktree,validate});
    for(const row of provisioned.notices){notice=row;say(text(row));}
-  }catch(error){notice=meshNoticeV1("mesh.service-failed",{service:meshPolicyV1.service.macos,error:String(error.message??error).slice(0,200)});say(text(notice));}
+  }catch(error){notice=meshNoticeV1("mesh.service-failed",{service:meshPolicyV1.service[meshPlatformV1()],error:healFailureTextV1(error)});say(text(notice));}
   if(provisioned!==undefined&&Date.now()>=nextRound){
    nextRound=Date.now()+healPolicyV1.roundMilliseconds+Math.floor(Math.random()*healPolicyV1.jitterMilliseconds);
    try{const round=await healRoundV1({storeRoot,self,directory,roster:provisioned.roster,revocations:provisioned.revocations,originKeys:provisioned.originKeys,log:row=>{say(`${row.outcome} ${text(row.notice)}`);}});for(const fault of healFaultsV1(storeRoot))say(`boot-fault ${text(fault.notice)}`);unmeshed=round.unmeshed.map(row=>({originId:row.originId,reason:row.reason,attestAgeMs:row.attestAgeMs}));for(const target of round.targets)peers[target.origin]={reachable:target.reachable,atMs:Date.now(),...target.reachable||target.error===undefined?{}:{error:String(target.error).slice(0,300)}};}catch(error){say(`healer round failed / Heilrunde fehlgeschlagen: ${error.message??error}`);}
   }
   if(provisioned!==undefined&&!stopping)try{probes=await meshProbeRoundV1({self,roster:meshUsableRosterV1(provisioned.roster,provisioned.revocations,Date.now(),undefined,provisioned.originKeys),probes,nowMs:Date.now(),directory,signal:AbortSignal.any([abort.signal,AbortSignal.timeout(healPolicyV1.probeRoundMaximumMilliseconds)])});}catch{}
-  if(provisioned!==undefined)try{const state={version:1,originId:self,wallMs:Date.now(),service:provisioned.service,accepted:provisioned.accepted,known:provisioned.known,sshd:meshServeReportV1(directory),peers,probes,unmeshed,notice};if(validate("MeshState",state))writeAtomic(meshStorePathsV1(storeRoot).state(self),`${JSON.stringify(state)}\n`);}catch{}
+  if(provisioned!==undefined)try{const state={version:1,originId:self,wallMs:Date.now(),service:provisioned.service,accepted:provisioned.accepted,known:provisioned.known,sshd:meshServeReportV1(directory),peers,probes,unmeshed,notice,diagnosis:provisioned.diagnosis.slice(0,8)};if(validate("MeshState",state))writeAtomic(meshStorePathsV1(storeRoot).state(self),`${JSON.stringify(state)}\n`);}catch{}
   for(let waited=0;waited<meshPolicyV1.provisionMilliseconds&&!stopping;waited+=1000)await sleep(1000);
  }
  return 0;

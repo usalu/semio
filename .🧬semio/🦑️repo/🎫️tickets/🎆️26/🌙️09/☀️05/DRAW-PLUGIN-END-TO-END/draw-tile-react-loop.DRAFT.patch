@@ -1,0 +1,78 @@
+*** Begin Patch
+*** Add File: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧩️raster-tiles/⚛️context.ts
++import { createContext } from "../../⚛️react-port/🟦️.ts";
++
++/** 🖼️ Fully verified raster tile surfaces owned by the containing scene revision. */
++export const Canvas2dRasterTilesContext = createContext<ReadonlyMap<string,HTMLCanvasElement>>(new Map());
++
+*** Add File: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/⚛️receive/🧩️raster-tiles.ts
++import { useContext, useEffect, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
++import { type SceneLane, type SceneLaneRef, type UiNodeRecord } from "@semio-tech/framework";
++import { WINDOW_RESOURCE, type WindowResourcePage } from "@semio-tech/ui-contract/window-resource";
++import { type UiDocumentStore } from "../../../📃️UiDocumentStore/🟦️.tsx";
++import { parseCanvas2dRasterSources } from "../../../📐️Canvas2dHost/🧩️raster-tiles/🟦️.ts";
++import { GuestDocumentWindowContext } from "../../🧭️local-document-owner/🟦️.ts";
++import { useTreeWindowContext } from "../../🪟️tree-windows/🟦️.ts";
++import { surfaceSceneLaneText, utf8ByteLength } from "../🟦️.ts";
++import { findSceneLaneResources } from "../📥️resources/🟦️.ts";
++import { SceneRasterTileSession, sceneRasterTileIdentity } from "../📥️resources/🎛️raster-tile-session.ts";
++
++type Active = { key:string; identity:string; requested?:WindowResourcePage; clear?:()=>void };
++
++/** 🚚️ Receives one addressed tile page at a time without concatenating the tile lane. */
++export function useSceneRasterTiles(record:UiNodeRecord, store:UiDocumentStore, declared:readonly SceneLaneRef[], manifestText:string|undefined):ReadonlyMap<string,HTMLCanvasElement> {
++  const windowId=useContext(GuestDocumentWindowContext);
++  const setFormPage=useTreeWindowContext()?.setFormPage;
++  const [canvases,setCanvases]=useState<ReadonlyMap<string,HTMLCanvasElement>>(()=>new Map());
++  const [,wake]=useState(0);
++  const active=useRef<Active|undefined>(undefined);
++  const failures=useRef(new Set<string>());
++  const manager=useRef<SceneRasterTileSession|undefined>(undefined);
++  if (!manager.current) manager.current=new SceneRasterTileSession(
++    (key,canvas)=>setCanvases(previous=>new Map(previous).set(key,canvas)),
++    (key,canvas)=>setCanvases(previous=>{if(previous.get(key)!==canvas)return previous;const next=new Map(previous);next.delete(key);return next;}),
++  );
++  let entries:ReturnType<typeof parseCanvas2dRasterSources>["tiles"]=[];
++  try { if(manifestText!==undefined) entries=parseCanvas2dRasterSources(manifestText).tiles; } catch {}
++  const dynamic:SceneLane<Record<string,unknown>>[]=entries.map(({manifest})=>({lane:manifest.lane,bodyKey:manifest.bodyKey,field:"rasterTiles",optional:true}));
++  const plans=windowId&&setFormPage?findSceneLaneResources(record,store.getState(),declared,dynamic,windowId):[];
++  const wanted=entries.find(entry=>!canvases.has(entry.key)&&!failures.current.has(entry.key)&&plans.some(plan=>plan.bodyKey===entry.manifest.bodyKey&&plan.ref.hash===entry.manifest.hash&&plan.ref.bytes===entry.manifest.bytes));
++  const plan=wanted&&plans.find(plan=>plan.bodyKey===wanted.manifest.bodyKey&&plan.ref.hash===wanted.manifest.hash&&plan.ref.bytes===wanted.manifest.bytes);
++  const identity=plan&&wanted&&windowId?sceneRasterTileIdentity(plan,windowId,record.key,wanted.manifest.width,wanted.manifest.height):undefined;
++
++  useEffect(()=>{
++    const keys=new Set(entries.map(entry=>entry.key));manager.current?.retain(keys);for(const key of failures.current)if(!keys.has(key))failures.current.delete(key);
++    const current=active.current;
++    if(current&&!entries.some(entry=>entry.key===current.key)){current.clear?.();active.current=undefined;}
++  });
++
++  useEffect(()=>()=>{
++    active.current?.clear?.();active.current=undefined;manager.current?.dispose();
++  },[store,windowId,record.key]);
++
++  useEffect(()=>{
++    if(!wanted||!plan||!identity||!windowId||!setFormPage||!manager.current)return;
++    let current=active.current;
++    if(current?.identity!==identity||current.key!==wanted.key){current?.clear?.();current={key:wanted.key,identity};active.current=current;}
++    try { manager.current.begin(wanted.key,identity,plan,windowId,record.key,wanted.manifest.width,wanted.manifest.height,document); }
++    catch { failures.current.add(wanted.key);current.clear?.();active.current=undefined;return; }
++    const request=manager.current.request(wanted.key,identity);
++    const segment=request&&plan.segments.find(({page})=>page.resource.key===request.resource.key&&page.index===request.index);
++    if(request&&segment?.carrier.children?.length){
++      const text=surfaceSceneLaneText(store.getState(),segment.carrier);
++      const expected=Math.min(request.index*WINDOW_RESOURCE.pageBytes,request.resource.bytes)-manager.current.completedBytes(wanted.key,identity);
++      if(utf8ByteLength(text)>=expected-(request.index===request.resource.pages?0:3)){
++        if(!manager.current.accept(wanted.key,identity,segment.page,text)){failures.current.add(wanted.key);current.clear?.();active.current=undefined;wake(value=>value+1);return;}
++        current.clear?.();current.requested=undefined;current.clear=undefined;wake(value=>value+1);return;
++      }
++    }
++    const next=manager.current.request(wanted.key,identity);
++    if(!next){current.clear?.();active.current=undefined;return;}
++    if(current.requested?.resource.key===next.resource.key&&current.requested.index===next.index)return;
++    current.clear?.();current.requested=next;current.clear=()=>setFormPage(next.resource.key,0);setFormPage(next.resource.key,next.index);
++  });
++
++  return canvases;
++}
++
+*** End Patch

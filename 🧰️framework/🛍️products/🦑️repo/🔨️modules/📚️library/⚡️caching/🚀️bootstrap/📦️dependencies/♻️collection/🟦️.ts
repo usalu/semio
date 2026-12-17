@@ -1,11 +1,11 @@
-import {chmodSync,existsSync,lstatSync,mkdirSync,readdirSync,readFileSync,readlinkSync,realpathSync,renameSync,rmdirSync,statSync,unlinkSync,writeFileSync} from "node:fs";
+import {chmodSync,existsSync,lstatSync,mkdirSync,readdirSync,readFileSync,readlinkSync,realpathSync,renameSync,rmSync,rmdirSync,statSync,symlinkSync,unlinkSync,writeFileSync} from "node:fs";
 import {processPidExistsV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts"
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {readFreeSpaceV1} from "../../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
 import {processTableSnapshot} from "../../../../🏃️process/📋️process-table/🟦️.ts";
 import {readConcurrentPointersV1,writeConcurrentPointerV1} from "../🚦️concurrent/💾️storage/🟦️.ts";
 import {sealConcurrentPointerV1} from "../🚦️concurrent/🟦️.ts";
-import {dependencyBindingsNeutralV1,dependencyConsumerIdV1,dependencyGenerationProvidersV1,pruneDeadDependencyConsumersV1,readDependencyConsumerPinsV1,readDependencyConsumersV1,unbindDependencyLinksV1,type DependencyBindingV1} from "../🔗️consumers/🟦️.ts";
+import {dependencyBindingsNeutralV1,dependencyConsumerIdV1,dependencyGenerationProvidersV1,pruneDeadDependencyConsumersV1,readDependencyConsumerPinsV1,readDependencyConsumersV1,resolveDependencyBindingsV1,unbindDependencyLinksV1,type DependencyBindingV1} from "../🔗️consumers/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 /** ♻️ The closed rules of the collection: where holds and generations live, how long a superseded, retained or unfinished generation rests before it may go, the free fraction of the image below which the rest shrinks to nothing, and how many entries one removal batch deletes. */
@@ -293,6 +293,39 @@ export function danglingDependencyEntryV1(directory:string,maximumEntries:number
   for(const child of children)if(!child.startsWith(".")&&budget>0&&gone(join(directory,name,child)))return join(name,child);
  }
  return undefined;
+}
+
+export type DependencyOwnerLinkStateV1="correct"|"foreign"|"missing"|"wrong";
+export type DependencyOwnerPartitionStateV1="ready"|"stale"|"absent";
+export type DependencyOwnerLinkVerdictV1="keep"|"relink"|"install";
+
+/** 🧭️ What one owner link of a checkout needs: a link into its partition and a real directory or file in its place stay as they are; a missing or wrong link is set again when the partition is whole and otherwise needs an install. Pure; the Python oracle of the tests agrees.
+ * @see ./🧪️tests/🔗️relink.py */
+export function decideDependencyOwnerLinkV1(link:DependencyOwnerLinkStateV1,partition:DependencyOwnerPartitionStateV1):DependencyOwnerLinkVerdictV1{
+ return link==="correct"||link==="foreign"?"keep":partition==="ready"?"relink":"install";
+}
+
+const samePath=(left:string,right:string):boolean=>{try{return realpathSync(left)===realpathSync(right);}catch{return false;}};
+
+/** 🔗️ Sets every owner link of a checkout that is missing or points into another generation back to the whole partition its consumer record names (symbolic link beside it, then rename, so a reader never sees the link absent), and names the scopes whose partition is absent or incomplete: those need an install. A real directory or file in place of a link is never touched. Returns the relinked links (relative to the checkout) and the scopes that need an install. */
+export function relinkDependencyOwnerLinksV1(storeRoot:string,workspace:string):Readonly<{relinked:readonly string[];install:readonly string[]}>{
+ const root=resolve(workspace),id=dependencyConsumerIdV1(root),rows=readDependencyConsumersV1(storeRoot).consumers.find(row=>row.id===id)?.value.rows??[],relinked:string[]=[],install=new Set<string>();
+ for(const row of rows){
+  let bindings:readonly DependencyBindingV1[];
+  try{bindings=resolveDependencyBindingsV1((JSON.parse(readFileSync(join(storeRoot,"j",row.generation.slice(0,20),"bindings.json"),"utf8")) as {bindings:readonly DependencyBindingV1[]}).bindings,root,storeRoot);}catch{install.add(row.scope);continue;}
+  for(const binding of bindings){
+   const link=binding.sourceDirectory,target=binding.targetDirectory;
+   const partition:DependencyOwnerPartitionStateV1=!existsSync(target)?"absent":danglingDependencyEntryV1(target)!==undefined?"stale":"ready";
+   let state:DependencyOwnerLinkStateV1;
+   try{const facts=lstatSync(link);state=!facts.isSymbolicLink()?"foreign":samePath(link,target)?"correct":"wrong";}catch{state="missing";}
+   const verdict=decideDependencyOwnerLinkV1(state,partition);
+   if(verdict==="install"){install.add(row.scope);continue;}
+   if(verdict!=="relink")continue;
+   const temporary=`${link}.relink-${process.pid}`;
+   try{mkdirSync(dirname(link),{recursive:true});rmSync(temporary,{force:true});symlinkSync(target,temporary,"dir");renameSync(temporary,link);relinked.push(relative(root,link).split(sep).join("/"));}catch{rmSync(temporary,{force:true});install.add(row.scope);}
+  }
+ }
+ return Object.freeze({relinked:Object.freeze(relinked.sort()),install:Object.freeze([...install].sort())});
 }
 
 /** 🩹️ Unbinds every recorded link of a checkout that resolves to a `node_modules` holding an entry that does not resolve (a provider generation that was reclaimed), so the next synchronization relinks it to a generation that is whole instead of reporting the binding ready. Returns the removed links. */

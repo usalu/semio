@@ -1,0 +1,329 @@
+{
+  "receipt": {
+    "version": 1,
+    "name": "serve-fixture",
+    "startedAtMs": 350,
+    "bootAtMs": 100,
+    "supervisor": {
+      "pid": 41,
+      "startMs": 300
+    },
+    "child": {
+      "pid": 42,
+      "startMs": 390
+    }
+  },
+  "cases": [
+    {
+      "name": "exact tree",
+      "receipt": true,
+      "initial": "running",
+      "latest": "same",
+      "cancelAt": 0,
+      "supervisorLive": {
+        "pid": 41,
+        "startMs": 300,
+        "bootAtMs": 100
+      },
+      "childLive": {
+        "pid": 42,
+        "startMs": 390,
+        "bootAtMs": 100
+      },
+      "relation": "inside",
+      "childPid": 42,
+      "outcome": "terminated",
+      "signals": 1
+    },
+    {
+      "name": "legacy journal",
+      "receipt": false,
+      "initial": "running",
+      "latest": "same",
+      "cancelAt": 0,
+      "supervisorLive": {
+        "pid": 41,
+        "startMs": 300,
+        "bootAtMs": 100
+      },
+      "childLive": {
+        "pid": 42,
+        "startMs": 390,
+        "bootAtMs": 100
+      },
+      "relation": "inside",
+      "childPid": 42,
+      "outcome": "unproven",
+      "signals": 0
+    },
+    {
+      "name": "terminal at entry",
+      "receipt": true,
+      "initial": "terminal",
+      "latest": "same",
+      "cancelAt": 0,
+      "supervisorLive": {
+        "pid": 41,
+        "startMs": 300,
+        "bootAtMs": 100
+      },
+      "childLive": {
+        "pid": 42,
+        "startMs": 390,
+        "bootAtMs": 100
+      },
+      "relation": "inside",
+      "childPid": 42,
+      "outcome": "terminal",
+      "signals": 0
+    },
+    {
+      "name": "terminal before escalation",
+      "receipt": true,
+      "initial": "running",
+      "latest": "terminal",
+      "cancelAt": 0,
+      "supervisorLive": {
+        "pid": 41,
+        "startMs": 300,
+        "bootAtMs": 100
+      },
+      "childLive": {
+        "pid": 42,
+        "startMs": 390,
+        "bootAtMs": 100
+      },
+      "relation": "inside",
+      "childPid": 42,
+      "outcome": "terminal",
+      "signals": 0
+    },
+    {
+      "name": "missing journal",
+      "receipt": true,
+      "initial": "missing",
+      "latest": "same",
+      "cancelAt": 0,
+      "supervisorLive": {
+        "pid": 41,
+        "startMs": 300,
+        "bootAtMs": 100
+      },
+      "childLive": {
+        "pid": 42,
+        "startMs": 390,
+        "bootAtMs": 100
+      },
+      "relation": "inside",
+      "childPid": 42,
+      "outcome": "unproven",
+      "signals": 0
+    },
+    {
+      "name": "generation changed",
+      "receipt": true,
+      "initial": "running",
+      "latest": "changed",
+      "cancelAt": 0,
+      "supervisorLive": {
+        "pid": 41,
+        "startMs": 300,
+        "bootAtMs": 100
+      },
+      "childLive": {
+        "pid": 42,
+        "startMs": 390,
+        "bootAtMs": 100
+      },
+      "relation": "inside",
+      "childPid": 42,
+      "outcome": "unproven",
+      "signals": 0
+    },
+    {
+      "name": "cancelled at entry",
+      "receipt": true,
+      "initial": "running",
+      "latest": "same",
+      "cancelAt": 1,
+      "supervisorLive": {
+        "pid": 41,
+        "startMs": 300,
+        "bootAtMs": 100
+      },
+      "childLive": {
+        "pid": 42,
+        "startMs": 390,
+        "bootAtMs": 100
+      },
+      "relation": "inside",
+      "childPid": 42,
+      "outcome": "interrupted",
+      "signals": 0
+    },
+    {
+      "name": "cancelled after proof",
+      "receipt": true,
+      "initial": "running",
+      "latest": "same",
+      "cancelAt": 2,
+      "supervisorLive": {
+        "pid": 41,
+        "startMs": 300,
+        "bootAtMs": 100
+      },
+      "childLive": {
+        "pid": 42,
+        "startMs": 390,
+        "bootAtMs": 100
+      },
+      "relation": "inside",
+      "childPid": 42,
+      "outcome": "interrupted",
+      "signals": 0
+    },
+    {
+      "name": "reused supervisor PID",
+      "receipt": true,
+      "initial": "running",
+      "latest": "same",
+      "cancelAt": 0,
+      "supervisorLive": {
+        "pid": 41,
+        "startMs": 405,
+        "bootAtMs": 100
+      },
+      "childLive": {
+        "pid": 42,
+        "startMs": 390,
+        "bootAtMs": 100
+      },
+      "relation": "inside",
+      "childPid": 42,
+      "outcome": "unproven",
+      "signals": 0
+    },
+    {
+      "name": "reused child PID",
+      "receipt": true,
+      "initial": "running",
+      "latest": "same",
+      "cancelAt": 0,
+      "supervisorLive": {
+        "pid": 41,
+        "startMs": 300,
+        "bootAtMs": 100
+      },
+      "childLive": {
+        "pid": 42,
+        "startMs": 410,
+        "bootAtMs": 100
+      },
+      "relation": "inside",
+      "childPid": 42,
+      "outcome": "unproven",
+      "signals": 0
+    },
+    {
+      "name": "another machine boot",
+      "receipt": true,
+      "initial": "running",
+      "latest": "same",
+      "cancelAt": 0,
+      "supervisorLive": {
+        "pid": 41,
+        "startMs": 300,
+        "bootAtMs": 200
+      },
+      "childLive": {
+        "pid": 42,
+        "startMs": 390,
+        "bootAtMs": 100
+      },
+      "relation": "inside",
+      "childPid": 42,
+      "outcome": "unproven",
+      "signals": 0
+    },
+    {
+      "name": "lost supervisor",
+      "receipt": true,
+      "initial": "running",
+      "latest": "same",
+      "cancelAt": 0,
+      "supervisorLive": null,
+      "childLive": {
+        "pid": 42,
+        "startMs": 390,
+        "bootAtMs": 100
+      },
+      "relation": "inside",
+      "childPid": 42,
+      "outcome": "unproven",
+      "signals": 0
+    },
+    {
+      "name": "unrecorded child",
+      "receipt": true,
+      "initial": "running",
+      "latest": "same",
+      "cancelAt": 0,
+      "supervisorLive": {
+        "pid": 41,
+        "startMs": 300,
+        "bootAtMs": 100
+      },
+      "childLive": {
+        "pid": 42,
+        "startMs": 390,
+        "bootAtMs": 100
+      },
+      "relation": "inside",
+      "childPid": null,
+      "outcome": "unproven",
+      "signals": 0
+    },
+    {
+      "name": "disjoint child",
+      "receipt": true,
+      "initial": "running",
+      "latest": "same",
+      "cancelAt": 0,
+      "supervisorLive": {
+        "pid": 41,
+        "startMs": 300,
+        "bootAtMs": 100
+      },
+      "childLive": {
+        "pid": 42,
+        "startMs": 390,
+        "bootAtMs": 100
+      },
+      "relation": "disjoint",
+      "childPid": 42,
+      "outcome": "unproven",
+      "signals": 0
+    },
+    {
+      "name": "unproved ancestry",
+      "receipt": true,
+      "initial": "running",
+      "latest": "same",
+      "cancelAt": 0,
+      "supervisorLive": {
+        "pid": 41,
+        "startMs": 300,
+        "bootAtMs": 100
+      },
+      "childLive": {
+        "pid": 42,
+        "startMs": 390,
+        "bootAtMs": 100
+      },
+      "relation": null,
+      "childPid": 42,
+      "outcome": "unproven",
+      "signals": 0
+    }
+  ]
+}

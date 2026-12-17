@@ -1,0 +1,21 @@
+import { expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { fixtureOriginalWorkStock } from "@semio-tech/framework-actor/retained-turn/bootstrap/testing/fixtures";
+import { resolveWgpuBootDescriptor } from "@semio-tech/framework-renderer-wgpu/boot-descriptor";
+const root = "/Users/ueli/.lv/o/3f08/st-agent-68930a";
+const path = "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚚️browser-frame-transport/🟦️.ts";
+const digest = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
+if (digest(path) !== "424a9e0436a194a88decdd9c283666f60891d51cb735164eef6e2b817785d891" || digest(root + "/" + path) !== "163d49de04416fca5e012db5e2be2e3bbc007b588f28e39854dbe211089039ae") throw Error("catalog test source drift");
+const { BrowserFrameTransport } = await import(root + "/" + path);
+test("ready callback cannot overwrite a newer catalog with the buffered boot snapshot", () => {
+  const messages: any[] = [];
+  const worker: any = { onmessage: null, onerror: null, onmessageerror: null, postMessage: (message: any) => messages.push(message), terminate() {} };
+  let subject: InstanceType<typeof BrowserFrameTransport>;
+  subject = new BrowserFrameTransport({ originalWorkStock: fixtureOriginalWorkStock(), worker, boot: { bindingsModuleUrl: "renderer.js", bindingsWasmUrl: "renderer.wasm", canvas: {} as OffscreenCanvas, width: 1, height: 1, dpr: 1, locale: "en", descriptor: resolveWgpuBootDescriptor({ defaultVariant: "s" }), appearance: { preference: "", systemDark: false }, platform: "MacIntel", storage: {}, catalog: { version: 1, targets: [], hosts: [], playgrounds: [] } }, setTimer: () => 1, clearTimer: () => {}, onReady: () => subject.noteHostLocalCatalog("newer") });
+  subject.noteHostLocalCatalog("old");
+  worker.onmessage({ data: { kind: "booted", lifecycle: 1 } });
+  expect(messages.filter(message => message.kind === "host-local-catalog").map(message => message.catalogJson)).toEqual(["old", "newer"]);
+  expect(subject.status).toBe("ready");
+  subject.close();
+});

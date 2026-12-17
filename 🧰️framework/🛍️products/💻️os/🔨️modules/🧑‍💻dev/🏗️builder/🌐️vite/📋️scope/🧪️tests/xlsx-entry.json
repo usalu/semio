@@ -1,0 +1,1 @@
+[{"variant":"s","scope":"xlsx","expected":"scoped"},{"variant":"s","scope":"gis","expected":"ordinary"},{"variant":"s","scope":"","expected":"ordinary"},{"variant":"gis2d","scope":"xlsx","expected":"ordinary"}]

@@ -1,0 +1,7 @@
+# Borrowed Numeric Preview Admission
+
+The isolated fragment `🗑️generated/numeric-preview-view/methods.rs` contains twelve pairs of replacement methods for `NumericPreview`. Existing owned-read calls delegate through `read.view()`; borrowed variants preserve the original source checks, funded work, ownership transfers and denial handling. The fragment covers receive, lexical step, vacancy scan, overlap growth, scratch release, anchor formula custody, completion and the corresponding retirement paths. Add `WorksheetReadView` to the source import before integrating. The methods belong inside the existing `NumericPreview` implementation, replacing their original counterparts.
+
+Run `20261213T025153680Z-92162-4qnhsc` compared all twelve borrowed bodies to the live originals, allowing only the view type and two necessary borrowed cleanup calls; it verified every original signature and delegate and confirmed retirement keeps its original binding and lease without requiring a current generation. This is a structural check, not a compile or native integration test.
+
+The remaining reference, parser, placement and formula-loan helpers still require the owned read. `ArrayCreationTransfer::receive` depends on an `InsertionRevisionOutput` whose inverse source returns the original owned-read proof, and its later source authentication and finish also depend on that issuer. A complete reserved-array path needs those issuer and helper adaptations plus integration, cancellation and native tests. No live product source changed.

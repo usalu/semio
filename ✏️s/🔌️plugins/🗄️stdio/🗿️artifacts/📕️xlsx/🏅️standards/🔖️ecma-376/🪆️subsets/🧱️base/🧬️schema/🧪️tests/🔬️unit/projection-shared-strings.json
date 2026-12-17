@@ -1,0 +1,5 @@
+{
+  "table": "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:x=\"urn:test\">\n<si><t>plain</t></si>\n<x:si><x:t>foreign</x:t></x:si>\n<si><r><t>rich</t></r><r><t xml:space=\"preserve\"> text</t></r><rPh sb=\"0\" eb=\"3\"><t>phonetic</t></rPh></si>\n<si><t>offscreen</t></si></sst>",
+  "text": ["plain", "rich text", "offscreen"],
+  "invalid": "<unbound:t>broken</unbound:t>"
+}

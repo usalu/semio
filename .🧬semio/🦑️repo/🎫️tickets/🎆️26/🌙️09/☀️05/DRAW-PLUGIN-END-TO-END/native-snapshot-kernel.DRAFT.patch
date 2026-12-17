@@ -1,0 +1,1549 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🖼️snapshot-raster/🗺️scope.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🖼️snapshot-raster/🗺️scope.rs
+@@ -0,0 +1,304 @@
++//! 🗺️ Owns one native actor's authenticated snapshot raster plan and page frontier.
++use serde_json::Value;
++use std::collections::BTreeMap;
++
++const MAX_ROOTS: usize = 1024;
++const MAX_SIZE: u64 = 268_435_456;
++const MAX_OPERATION: u64 = 9_007_199_254_740_991;
++const FOLDER_OPERATION: u64 = 1 << 62;
++const BODY: u64 = 65_480;
++type Digest = [u8; 32];
++
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++pub struct Root { pub digest: Digest, pub size: u64, pub pages: u32 }
++impl Root {
++    pub(super) fn valid(self) -> bool { self.size <= MAX_SIZE && u64::from(self.pages) == self.size.div_ceil(BODY).max(1) }
++}
++
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++pub enum Refusal { Packet, Operation, Roots, Unready, Busy, Page, Stale }
++
++fn integer(value: &Value, low: u64, high: u64) -> Result<u64, Refusal> {
++    let count = value.as_f64().filter(|n| n.fract() == 0.0 && *n >= low as f64 && *n <= high as f64)
++        .ok_or(Refusal::Packet)?;
++    Ok(count as u64)
++}
++
++pub fn digest(text: &str) -> Result<Digest, Refusal> {
++    if text.len() != 64 { return Err(Refusal::Packet); }
++    let hex = |byte| match byte {
++        b'0'..=b'9' => Ok(byte - b'0'),
++        b'a'..=b'f' => Ok(byte - b'a' + 10),
++        _ => Err(Refusal::Packet),
++    };
++    let mut result = [0; 32];
++    for (out, chunk) in result.iter_mut().zip(text.as_bytes().chunks_exact(2)) {
++        *out = hex(chunk[0])? * 16 + hex(chunk[1])?;
++    }
++    Ok(result)
++}
++
++enum Packet { Root(usize, Root), Complete(usize), Close }
++fn archive_operation(value: u64) -> bool {
++    (1..=MAX_OPERATION).contains(&value) || (FOLDER_OPERATION + 1..FOLDER_OPERATION * 2).contains(&value)
++}
++
++fn packet(raw: &str, archive: bool) -> Result<(u64, Packet), Refusal> {
++    if raw.len() > 256 { return Err(Refusal::Packet); }
++    let value: Value = serde_json::from_str(raw).map_err(|_| Refusal::Packet)?;
++    let fields = value.as_object().ok_or(Refusal::Packet)?;
++    let operation = &value["operation"];
++    let operation = match operation.as_str() {
++        Some(text) if archive => {
++            let number: u64 = text.parse().map_err(|_| Refusal::Packet)?;
++            if number <= FOLDER_OPERATION || !archive_operation(number) || number.to_string() != text {
++                return Err(Refusal::Packet);
++            }
++            number
++        }
++        _ => integer(operation, 1, MAX_OPERATION)?,
++    };
++    let packet = match (value["kind"].as_str(), fields.len()) {
++        (Some("root"), 6) => {
++            let ordinal = integer(&value["ordinal"], 0, MAX_ROOTS as u64 - 1)? as usize;
++            let root = Root { digest: digest(value["root"].as_str().ok_or(Refusal::Packet)?)?,
++                size: integer(&value["size"], 0, MAX_SIZE)?, pages: integer(&value["pages"], 1, 4100)? as u32 };
++            if !root.valid() { return Err(Refusal::Packet); }
++            Packet::Root(ordinal, root)
++        }
++        (Some("complete"), 3) => Packet::Complete(integer(&value["roots"], 0, MAX_ROOTS as u64)? as usize),
++        (Some("close"), 2) => Packet::Close,
++        _ => return Err(Refusal::Packet),
++    };
++    Ok((operation, packet))
++}
++
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++struct Frontier { root: Root, digest: Digest, index: u32 }
++
++/// 🪪️ A worker may return bytes only to this page crossing and exact scope.
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++pub struct PageRead { operation: u64, request: u64, advancing: bool, page: Frontier }
++impl PageRead {
++    pub fn digest(self) -> Digest { self.page.digest }
++    pub fn extent(self) -> usize {
++        56 + (self.page.root.size - u64::from(self.page.index) * BODY).min(BODY) as usize
++    }
++    pub fn verify(self, bytes: &[u8]) -> Result<PageReceipt, Refusal> {
++        let page = self.page;
++        let extent = self.extent();
++        if bytes.len() != extent || &bytes[..4] != b"SPB1" ||
++            u32::from_be_bytes(bytes[4..8].try_into().unwrap()) != page.index ||
++            u32::from_be_bytes(bytes[8..12].try_into().unwrap()) != page.root.pages ||
++            u64::from_be_bytes(bytes[12..20].try_into().unwrap()) != page.root.size ||
++            u32::from_be_bytes(bytes[20..24].try_into().unwrap()) as usize != extent - 56 ||
++            semio_framework_hash::Hasher::new().update(bytes).finalize().as_bytes() != &page.digest {
++            return Err(Refusal::Page);
++        }
++        let next: Digest = bytes[24..56].try_into().unwrap();
++        if (page.index + 1 == page.root.pages) != (next == [0; 32]) { return Err(Refusal::Page); }
++        Ok(PageReceipt { read: self, next })
++    }
++}
++
++/// 🔐️ Binds a checked page to its issue token without retaining its body.
++pub struct PageReceipt { read: PageRead, next: Digest }
++
++struct Scope {
++    operation: u64,
++    ordered_roots: Vec<Root>,
++    by_digest: BTreeMap<Digest, usize>,
++    complete: bool,
++    traversals: usize,
++    frontier: Option<Frontier>,
++    prior: Option<Frontier>,
++    pending: Option<PageRead>,
++}
++
++impl Scope {
++    fn open(operation: u64) -> Self {
++        Self { operation, ordered_roots: Vec::new(), by_digest: BTreeMap::new(), complete: false,
++            traversals: 0, frontier: None, prior: None, pending: None }
++    }
++
++    fn record(&mut self, ordinal: usize, root: Root) -> Result<(), Refusal> {
++        if self.complete { return Err(Refusal::Roots); }
++        if let Some(&index) = self.by_digest.get(&root.digest) {
++            if index != ordinal || self.ordered_roots[index] != root { return Err(Refusal::Roots); }
++        } else {
++            if ordinal != self.ordered_roots.len() { return Err(Refusal::Roots); }
++            self.by_digest.insert(root.digest, ordinal);
++            self.ordered_roots.push(root);
++        }
++        Ok(())
++    }
++
++    fn begin_root(&mut self, digest: Digest) -> Result<(), Refusal> {
++        if self.frontier.is_some() { return Ok(()); }
++        let Some(&index) = self.by_digest.get(&digest) else { return Ok(()) };
++        if self.traversals == MAX_ROOTS { return Err(Refusal::Roots); }
++        let root = self.ordered_roots[index];
++        self.frontier = Some(Frontier { root, digest, index: 0 });
++        self.prior = None;
++        self.traversals += 1;
++        Ok(())
++    }
++}
++
++/// 🧾️ Tracks only receipts explicitly proved by this enrolled actor's durable custody owner.
++#[derive(Default)]
++pub struct NativeSnapshotScope {
++    known: BTreeMap<Digest, Root>,
++    highest: u64,
++    requests: u64,
++    active: Option<Scope>,
++}
++
++impl NativeSnapshotScope {
++    pub fn pending(&self, request: PageRead) -> bool { self.active.as_ref().is_some_and(|scope| scope.pending == Some(request)) }
++
++    pub fn operation(&self) -> Option<u64> { self.active.as_ref().map(|scope| scope.operation) }
++
++    pub fn remember(&mut self, roots: &[Root]) -> Result<(), Refusal> {
++        let mut additional = BTreeMap::new();
++        if roots.len() > MAX_ROOTS { return Err(Refusal::Roots); }
++        for &root in roots {
++            if !root.valid() || self.known.get(&root.digest).or_else(|| additional.get(&root.digest))
++                .is_some_and(|earlier| *earlier != root) { return Err(Refusal::Roots); }
++            if !self.known.contains_key(&root.digest) { additional.insert(root.digest, root); }
++        }
++        if self.known.len() + additional.len() > MAX_ROOTS { return Err(Refusal::Roots); }
++        self.known.append(&mut additional);
++        Ok(())
++    }
++
++    pub fn accept(&mut self, raw: &str) -> Result<(), Refusal> {
++        let (operation, packet) = packet(raw, false)?;
++        if let Packet::Close = packet {
++            if operation < self.highest || self.active.as_ref().is_some_and(|scope| scope.operation != operation) {
++                return Err(Refusal::Operation);
++            }
++            self.highest = operation;
++            self.active = None;
++            return Ok(());
++        }
++        if self.active.is_none() {
++            if operation <= self.highest { return Err(Refusal::Operation); }
++            self.highest = operation;
++            self.active = Some(Scope::open(operation));
++        }
++        let scope = self.active.as_mut().unwrap();
++        if scope.operation != operation { return Err(Refusal::Operation); }
++        match packet {
++            Packet::Root(ordinal, root) => scope.record(ordinal, root)?,
++            Packet::Complete(count) => {
++                if count != scope.ordered_roots.len() ||
++                    scope.ordered_roots.iter().any(|root| self.known.get(&root.digest) != Some(root)) {
++                    return Err(Refusal::Roots);
++                }
++                scope.complete = true;
++            }
++            Packet::Close => unreachable!(),
++        }
++        Ok(())
++    }
++
++    pub fn begin(&mut self, digest: Digest) -> Result<PageRead, Refusal> {
++        let scope = self.active.as_mut().filter(|scope| scope.complete).ok_or(Refusal::Unready)?;
++        if scope.pending.is_some() { return Err(Refusal::Busy); }
++        scope.begin_root(digest)?;
++        let forward = scope.frontier.filter(|next| next.digest == digest);
++        let page = forward.or_else(|| scope.prior.filter(|prior| prior.digest == digest)).ok_or(Refusal::Page)?;
++        self.requests = self.requests.checked_add(1).ok_or(Refusal::Busy)?;
++        let read = PageRead { operation: scope.operation, request: self.requests, advancing: forward.is_some(), page };
++        scope.pending = Some(read);
++        Ok(read)
++    }
++
++    pub fn fail(&mut self, read: PageRead) -> Result<(), Refusal> {
++        let scope = self.active.as_mut().filter(|scope| scope.pending == Some(read)).ok_or(Refusal::Stale)?;
++        scope.pending = None;
++        Ok(())
++    }
++
++    pub fn complete(&mut self, receipt: PageReceipt) -> Result<(), Refusal> {
++        let read = receipt.read;
++        self.fail(read)?;
++        if read.advancing {
++            let scope = self.active.as_mut().ok_or(Refusal::Stale)?;
++            let index = read.page.index + 1;
++            scope.prior = Some(read.page);
++            scope.frontier = (index != read.page.root.pages)
++                .then_some(Frontier { root: read.page.root, digest: receipt.next, index });
++        }
++        Ok(())
++    }
++}
++
++/// 📎️ Pins the guest's complete root list to the one load command that owns a staged archive.
++pub struct NativeArchivePlan { scope: Scope, position: usize, requests: u64 }
++
++pub enum ArchivePlanTurn<'a> { Root, Verify(&'a [Root]), Verified }
++
++impl NativeArchivePlan {
++    pub fn new(operation: u64) -> Result<Self, Refusal> {
++        if !archive_operation(operation) { return Err(Refusal::Operation); }
++        Ok(Self { scope: Scope::open(operation), position: 0, requests: 0 })
++    }
++
++    pub fn accept(&mut self, raw: &str) -> Result<ArchivePlanTurn<'_>, Refusal> {
++        let (operation, packet) = packet(raw, true)?;
++        if operation != self.scope.operation { return Err(Refusal::Operation); }
++        match packet {
++            Packet::Root(ordinal, root) => {
++                self.scope.record(ordinal, root)?;
++                Ok(ArchivePlanTurn::Root)
++            }
++            Packet::Complete(count) if count == self.scope.ordered_roots.len() => {
++                if self.scope.complete { Ok(ArchivePlanTurn::Verified) }
++                else { Ok(ArchivePlanTurn::Verify(&self.scope.ordered_roots)) }
++            }
++            _ => Err(Refusal::Roots),
++        }
++    }
++
++    pub(super) fn verified(&mut self) -> &[Root] {
++        self.scope.complete = true;
++        self.scope.frontier = self.scope.ordered_roots.first().map(|&root| Frontier { root, digest: root.digest, index: 0 });
++        &self.scope.ordered_roots
++    }
++
++    pub fn observed(&self) -> bool { self.scope.complete || !self.scope.ordered_roots.is_empty() }
++
++    pub fn complete_roots(&self) -> Option<&[Root]> {
++        (self.scope.complete && self.position == self.scope.ordered_roots.len()).then_some(&self.scope.ordered_roots)
++    }
++
++    pub fn begin(&mut self, digest: Digest) -> Result<PageRead, Refusal> {
++        if !self.scope.complete { return Err(Refusal::Unready); }
++        if self.scope.pending.is_some() { return Err(Refusal::Busy); }
++        let forward = self.scope.frontier.filter(|next| next.digest == digest);
++        let page = forward.or_else(|| self.scope.prior.filter(|prior| prior.digest == digest)).ok_or(Refusal::Page)?;
++        self.requests = self.requests.checked_add(1).ok_or(Refusal::Busy)?;
++        let read = PageRead { operation: self.scope.operation, request: self.requests, advancing: forward.is_some(), page };
++        self.scope.pending = Some(read);
++        Ok(read)
++    }
++
++    pub fn finish(&mut self, read: PageRead, receipt: Option<PageReceipt>) -> Result<(), Refusal> {
++        if self.scope.pending != Some(read) || receipt.as_ref().is_some_and(|receipt| receipt.read != read) {
++            return Err(Refusal::Stale);
++        }
++        self.scope.pending = None;
++        let Some(receipt) = receipt.filter(|_| read.advancing) else { return Ok(()) };
++        let index = read.page.index + 1;
++        self.scope.prior = Some(read.page);
++        self.scope.frontier = if index == read.page.root.pages {
++            self.position += 1;
++            self.scope.ordered_roots.get(self.position).map(|&root| Frontier { root, digest: root.digest, index: 0 })
++        } else {
++            Some(Frontier { root: read.page.root, digest: receipt.next, index })
++        };
++        Ok(())
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🖼️snapshot-raster/📂️folder.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🖼️snapshot-raster/📂️folder.rs
+@@ -0,0 +1,114 @@
++//! 🗂️ Lends the scoped native page worker the exact verified original folder prefix.
++use super::native_snapshot_scope::{NativeSnapshotScope, PageRead, PageReceipt, Refusal, Root};
++use semio_os_store_sync_native::{BlobClosureProgress, FolderEventLogStorage, lifted_sync::NativeFolderBlobReader};
++use std::io::{self, ErrorKind};
++use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
++
++#[derive(Default)]
++pub struct NativeSnapshotFolder {
++    scope: NativeSnapshotScope,
++    cancel: Option<Arc<AtomicBool>>,
++    reader: Option<NativeFolderBlobReader>,
++}
++
++impl NativeSnapshotFolder {
++    pub fn pending(&self, request: PageRead) -> bool { self.scope.pending(request) }
++
++    pub fn active(&self) -> bool { self.scope.operation().is_some() }
++
++    pub fn remember(&mut self, roots: &[Root]) -> Result<(), Refusal> {
++        self.scope.remember(roots)
++    }
++
++    pub fn accept(&mut self, raw: &str) -> Result<(), Refusal> {
++        let original = self.scope.operation();
++        let reply = self.scope.accept(raw);
++        let operation = self.scope.operation();
++        if operation != original {
++            self.retire();
++            self.cancel = operation.map(|_| Arc::new(AtomicBool::new(false)));
++        }
++        reply
++    }
++
++    fn retire(&mut self) {
++        if let Some(cancel) = self.cancel.take() { cancel.store(true, Ordering::Release); }
++        self.reader = None;
++    }
++
++    pub fn begin(&mut self, digest: [u8; 32]) -> Result<FolderRead, Refusal> {
++        let cancel = self.cancel.as_ref().ok_or(Refusal::Unready)?.clone();
++        let request = self.scope.begin(digest)?;
++        Ok(FolderRead { request, cancel, reader: self.reader.take() })
++    }
++
++    pub fn abandon(&mut self, request: PageRead) { let _ = self.scope.fail(request); }
++
++    pub fn finish(&mut self, reply: FolderReply) -> io::Result<Vec<u8>> {
++        let FolderReply { request, reader, result } = reply;
++        match result {
++            Ok((bytes, receipt)) => {
++                self.scope.complete(receipt).map_err(scope_error)?;
++                self.reader = reader;
++                Ok(bytes)
++            }
++            Err(error) => {
++                self.scope.fail(request).map_err(scope_error)?;
++                self.reader = reader;
++                Err(error)
++            }
++        }
++    }
++}
++
++impl Drop for NativeSnapshotFolder {
++    fn drop(&mut self) { self.retire(); }
++}
++
++pub struct FolderRead {
++    request: PageRead,
++    cancel: Arc<AtomicBool>,
++    reader: Option<NativeFolderBlobReader>,
++}
++
++pub struct FolderReply {
++    request: PageRead,
++    reader: Option<NativeFolderBlobReader>,
++    result: io::Result<(Vec<u8>, PageReceipt)>,
++}
++
++fn scope_error(refusal: Refusal) -> io::Error {
++    let kind = if refusal == Refusal::Stale { ErrorKind::Interrupted } else { ErrorKind::InvalidData };
++    io::Error::new(kind, format!("snapshot raster page refused: {refusal:?}"))
++}
++
++impl FolderRead {
++    pub fn key(&self) -> PageRead { self.request }
++
++    /// 📥️ Runs on the folder IO worker and returns only the original request's authenticated result.
++    pub fn read(mut self, store: &FolderEventLogStorage, current: &impl Fn() -> bool,
++        progress: &mut impl FnMut(BlobClosureProgress)) -> FolderReply {
++        let cancelled = || self.cancel.load(Ordering::Acquire) || !current();
++        let result = (|| {
++            if cancelled() { return Err(io::Error::from(ErrorKind::Interrupted)); }
++            if self.reader.is_none() {
++                self.reader = Some(store.open_blob_reader(&cancelled, progress)?);
++            }
++            let reader = self.reader.as_mut().unwrap();
++            let hash = semio_framework_hash::hex_lower(&self.request.digest());
++            let mut bytes = vec![0; self.request.extent()];
++            let length = reader.read_page(&hash, &mut bytes, &cancelled)?
++                .ok_or_else(|| io::Error::from(ErrorKind::NotFound))?;
++            bytes.truncate(length);
++            let receipt = self.request.verify(&bytes).map_err(scope_error)?;
++            if cancelled() { return Err(io::Error::from(ErrorKind::Interrupted)); }
++            Ok((bytes, receipt))
++        })();
++        FolderReply { request: self.request, reader: self.reader, result }
++    }
++
++    /// ↩️ Returns a submission refusal without stranding either the preceding index or the request.
++    pub fn refused(self, error: io::Error) -> FolderReply {
++        FolderReply { request: self.request, reader: self.reader, result: Err(error) }
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🖼️snapshot-raster/📬️route.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🖼️snapshot-raster/📬️route.rs
+@@ -0,0 +1,85 @@
++//! 📬️ Correlates a native actor's snapshot storage to its exact original kernel request.
++use super::native_snapshot_folder::{FolderRead, FolderReply, NativeSnapshotFolder};
++use super::native_snapshot_scope::{PageRead, Root, digest};
++use semio_framework::kernel::{Effect, Event, RequestId, RequestOutcome};
++use semio_os_store_sync_native::{BlobClosureProgress, FolderEventLogStorage};
++use std::io;
++
++pub const EXTENSION: &str = "semio.framework";
++pub const CAPABILITY: &str = "snapshot-raster.blob-plan";
++
++#[derive(Default)]
++pub struct NativeSnapshotRoute {
++    folder: NativeSnapshotFolder,
++}
++
++pub enum Admission {
++    Pass(Effect),
++    Reply(Event),
++    Page(PageRequest),
++}
++
++pub struct PageRequest { request: RequestId, worker: FolderRead }
++pub struct PageReply { request: RequestId, reply: FolderReply }
++
++impl PageRequest {
++    pub fn key(&self) -> PageRead { self.worker.key() }
++
++    pub fn read(self, store: &FolderEventLogStorage, current: &impl Fn() -> bool,
++        progress: &mut impl FnMut(BlobClosureProgress)) -> PageReply {
++        PageReply { request: self.request, reply: self.worker.read(store, current, progress) }
++    }
++
++    pub fn refused(self, error: io::Error) -> PageReply {
++        PageReply { request: self.request, reply: self.worker.refused(error) }
++    }
++}
++
++fn completed(req: RequestId, result: io::Result<Vec<u8>>, fault: impl FnOnce(io::Error) -> Vec<u8>) -> Event {
++    let result = match result {
++        Ok(bytes) => RequestOutcome::Ok(bytes),
++        Err(error) => RequestOutcome::Err(fault(error)),
++    };
++    Event::Completed { req, result }
++}
++
++fn rejected(refusal: super::native_snapshot_scope::Refusal) -> io::Error {
++    io::Error::other(format!("snapshot raster request refused: {refusal:?}"))
++}
++
++impl NativeSnapshotRoute {
++    pub fn active(&self) -> bool { self.folder.active() }
++
++    pub fn while_loading_archive(effect: Effect, fault: impl FnOnce(io::Error) -> Vec<u8>) -> Admission {
++        match effect {
++            Effect::InvokeExtension { req, extension_id, capability, .. } if extension_id == EXTENSION && capability == CAPABILITY =>
++                Admission::Reply(completed(req, Err(io::Error::from(io::ErrorKind::WouldBlock)), fault)),
++            other => Admission::Pass(other),
++        }
++    }
++
++    pub fn remember(&mut self, roots: &[Root]) -> io::Result<()> {
++        self.folder.remember(roots).map_err(rejected)
++    }
++
++    pub fn admit(&mut self, effect: Effect, fault: impl FnOnce(io::Error) -> Vec<u8>) -> Admission {
++        match effect {
++            Effect::InvokeExtension { req, extension_id, capability, request_json, .. } if extension_id == EXTENSION && capability == CAPABILITY => {
++                Admission::Reply(completed(req, self.folder.accept(&request_json).map(|_| Vec::new()).map_err(rejected), fault))
++            }
++            Effect::BlobLoad { req, hash } if self.folder.active() => match digest(&hash).and_then(|digest| self.folder.begin(digest)) {
++                Ok(worker) => Admission::Page(PageRequest { request: req, worker }),
++                Err(refusal) => Admission::Reply(completed(req, Err(rejected(refusal)), fault)),
++            },
++            other => Admission::Pass(other),
++        }
++    }
++
++    pub fn pending(&self, request: PageRead) -> bool { self.folder.pending(request) }
++
++    pub fn abandon(&mut self, request: PageRead) { self.folder.abandon(request); }
++
++    pub fn finish(&mut self, receipt: PageReply, fault: impl FnOnce(io::Error) -> Vec<u8>) -> Event {
++        completed(receipt.request, self.folder.finish(receipt.reply), fault)
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🖼️snapshot-raster/🪪️actor.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🖼️snapshot-raster/🪪️actor.rs
+@@ -0,0 +1,212 @@
++//! 🪪️ Fences each native snapshot worker to its exact enrolled actor lifetime.
++use super::native_snapshot_route::{Admission, NativeSnapshotRoute, PageReply, PageRequest};
++use super::native_snapshot_scope::{PageRead, Root};
++use semio_framework::kernel::{Effect, Event};
++use semio_os_store_sync_native::{BlobClosureProgress, FolderEventLogStorage};
++use std::collections::BTreeMap;
++use std::io::{self, ErrorKind};
++use std::sync::{Arc, Mutex, Weak, atomic::{AtomicBool, Ordering}};
++
++#[derive(Default)]
++pub struct NativeSnapshotActors {
++    actors: BTreeMap<u32, Arc<NativeSnapshotActor>>,
++    live: std::collections::BTreeSet<u32>,
++}
++
++pub struct NativeSnapshotActor {
++    store: Arc<FolderEventLogStorage>,
++    alive: AtomicBool,
++    archive_claimed: AtomicBool,
++    route: Mutex<NativeSnapshotRoute>,
++    progress: Mutex<Option<(PageRead, BlobClosureProgress)>>,
++}
++
++pub enum ActorAdmission {
++    Pass(Effect),
++    Reply(Event),
++    Page(ActorPage),
++}
++
++pub struct ActorPage { actor: Weak<NativeSnapshotActor>, request: PageRequest }
++pub struct ActorPageReply { actor: Weak<NativeSnapshotActor>, reply: PageReply }
++
++struct WorkCancellation { actor: Weak<NativeSnapshotActor>, request: PageRead, stopped: Arc<AtomicBool>, settled: bool }
++
++impl Drop for WorkCancellation {
++    fn drop(&mut self) {
++        if self.settled { return; }
++        self.stopped.store(true, Ordering::Release);
++        if let Some(actor) = self.actor.upgrade() {
++            if let Ok(mut route) = actor.bounded_route() { route.abandon(self.request); }
++        }
++    }
++}
++
++fn revoked() -> io::Error { io::Error::from(ErrorKind::Interrupted) }
++
++impl NativeSnapshotActors {
++    pub fn open(&mut self, instance: u32) -> io::Result<()> {
++        if self.live.insert(instance) { Ok(()) } else { Err(io::Error::from(ErrorKind::AlreadyExists)) }
++    }
++
++    pub fn contains_instance(&self, instance: u32) -> bool { self.live.contains(&instance) }
++
++    pub fn bind(&mut self, instance: u32, store: Arc<FolderEventLogStorage>) -> io::Result<Arc<NativeSnapshotActor>> {
++        if !self.contains_instance(instance) { return Err(revoked()); }
++        let std::collections::btree_map::Entry::Vacant(slot) = self.actors.entry(instance) else {
++            return Err(io::Error::from(ErrorKind::AlreadyExists));
++        };
++        let actor = Arc::new(NativeSnapshotActor { store, alive: AtomicBool::new(true), archive_claimed: AtomicBool::new(false), route: Mutex::default(), progress: Mutex::default() });
++        slot.insert(actor.clone());
++        Ok(actor)
++    }
++
++    pub fn actor(&self, instance: u32) -> Option<Arc<NativeSnapshotActor>> {
++        self.actors.get(&instance).cloned()
++    }
++
++    pub fn retire_instance(&mut self, instance: u32) -> io::Result<()> {
++        self.live.remove(&instance);
++        if let Some(actor) = self.actors.remove(&instance) { actor.retire()?; }
++        Ok(())
++    }
++
++    pub fn retire(&mut self, instance: u32, actor: &Arc<NativeSnapshotActor>) -> io::Result<()> {
++        let held = self.actors.get(&instance).filter(|held| Arc::ptr_eq(held, actor)).ok_or_else(revoked)?;
++        held.retire()?;
++        self.actors.remove(&instance);
++        self.live.remove(&instance);
++        Ok(())
++    }
++}
++
++impl Drop for NativeSnapshotActors {
++    fn drop(&mut self) {
++        for actor in self.actors.values() { let _ = actor.retire(); }
++    }
++}
++
++impl NativeSnapshotActor {
++    pub fn store_is(&self, store: &FolderEventLogStorage) -> bool {
++        self.store.event_path() == store.event_path()
++    }
++
++    pub(super) fn claim_archive(&self) -> io::Result<()> {
++        let route = self.bounded_route()?;
++        if route.active() { return Err(io::Error::from(ErrorKind::WouldBlock)); }
++        self.archive_claimed.compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
++            .map(|_| ()).map_err(|_| io::Error::from(ErrorKind::WouldBlock))
++    }
++
++    pub(super) fn release_archive(&self) { self.archive_claimed.store(false, Ordering::Release); }
++
++    pub fn record_progress(&self, request: PageRead, progress: BlobClosureProgress) {
++        let Ok(route) = self.bounded_route() else { return };
++        if !route.pending(request) { return; }
++        if let Ok(mut held) = self.progress.lock() { *held = Some((request, progress)); }
++    }
++
++    pub fn take_progress(&self) -> Option<BlobClosureProgress> {
++        let route = self.bounded_route().ok()?;
++        let (request, progress) = self.progress.lock().ok()?.take()?;
++        route.pending(request).then_some(progress)
++    }
++
++    pub(super) fn current(&self) -> bool { self.alive.load(Ordering::Acquire) }
++
++    fn bounded_route(&self) -> io::Result<std::sync::MutexGuard<'_, NativeSnapshotRoute>> {
++        let route = self.route.lock().map_err(|_| io::Error::other("native snapshot route unavailable"))?;
++        if self.current() { Ok(route) } else { Err(revoked()) }
++    }
++
++    fn retire(&self) -> io::Result<()> {
++        self.alive.store(false, Ordering::Release);
++        let mut route = self.route.lock().map_err(|_| io::Error::other("native snapshot route unavailable"))?;
++        *route = NativeSnapshotRoute::default();
++        Ok(())
++    }
++
++    pub fn remember(&self, roots: &[Root]) -> io::Result<()> {
++        self.bounded_route()?.remember(roots)
++    }
++
++    pub fn admit(self: &Arc<Self>, effect: Effect, fault: impl FnOnce(io::Error) -> Vec<u8>) -> io::Result<ActorAdmission> {
++        let mut route = self.bounded_route()?;
++        let admission = if self.archive_claimed.load(Ordering::Acquire) {
++            NativeSnapshotRoute::while_loading_archive(effect, fault)
++        } else {
++            route.admit(effect, fault)
++        };
++        Ok(match admission {
++            Admission::Pass(effect) => ActorAdmission::Pass(effect),
++            Admission::Reply(event) => ActorAdmission::Reply(event),
++            Admission::Page(request) => ActorAdmission::Page(ActorPage { actor: Arc::downgrade(self), request }),
++        })
++    }
++
++    pub fn finish(self: &Arc<Self>, response: ActorPageReply, fault: impl FnOnce(io::Error) -> Vec<u8>) -> io::Result<Event> {
++        if !response.actor.ptr_eq(&Arc::downgrade(self)) { return Err(revoked()); }
++        Ok(self.bounded_route()?.finish(response.reply, fault))
++    }
++}
++
++impl ActorPage {
++    pub fn key(&self) -> PageRead { self.request.key() }
++
++    /// ⏳️ Waits for the bounded native IO lane while preserving the original page request.
++    pub async fn read_on(self, pool: &semio_framework_async::WorkerPool,
++        mut progress: impl FnMut(BlobClosureProgress) + Send + 'static) -> io::Result<Option<ActorPageReply>> {
++        use semio_framework_async::{Lane, WorkerSubmitErrorKind, yield_once};
++        use semio_framework_async_sync::oneshot;
++        let actor = self.actor.clone();
++        let stopped = Arc::new(AtomicBool::new(false));
++        let worker_stop = stopped.clone();
++        let mut cancellation = WorkCancellation { actor: actor.clone(), request: self.request.key(), stopped, settled: false };
++        let retained = Arc::new(Mutex::new(Some(self)));
++        let handoff = retained.clone();
++        let (send, receive) = oneshot::channel();
++        let mut job: semio_framework_async::Job = Box::new(move || {
++            let request = handoff.lock().ok().and_then(|mut slot| slot.take());
++            let _ = send.send(request.and_then(|request| request.read_while(&|| !worker_stop.load(Ordering::Acquire), &mut progress)));
++        });
++        let recover = |kind| retained.lock().map_err(|_| io::Error::other("native page worker custody unavailable"))?
++            .take().map(|request| request.refused(io::Error::from(kind)))
++            .ok_or_else(|| io::Error::other("native page worker lost its original request"));
++        loop {
++            if !actor.upgrade().is_some_and(|actor| actor.current()) { return Ok(None); }
++            match pool.try_submit(Lane::Io, job) {
++                Ok(()) => break,
++                Err(refused) => {
++                    let terminal = matches!(refused.kind(), WorkerSubmitErrorKind::Poisoned | WorkerSubmitErrorKind::Shutdown);
++                    job = refused.into_job();
++                    if terminal {
++                        let reply = recover(ErrorKind::BrokenPipe)?;
++                        cancellation.settled = true;
++                        return Ok(Some(reply));
++                    }
++                    yield_once().await;
++                }
++            }
++        }
++        let reply = match receive.await {
++            Ok(reply) => reply,
++            Err(_) => Some(recover(ErrorKind::BrokenPipe)?),
++        };
++        cancellation.settled = true;
++        Ok(reply)
++    }
++
++    pub fn read(self, progress: &mut impl FnMut(BlobClosureProgress)) -> Option<ActorPageReply> {
++        self.read_while(&|| true, progress)
++    }
++
++    fn read_while(self, current: &impl Fn() -> bool, progress: &mut impl FnMut(BlobClosureProgress)) -> Option<ActorPageReply> {
++        let actor = self.actor.upgrade().filter(|actor| actor.current() && current())?;
++        let reply = self.request.read(&actor.store, &|| actor.current() && current(), progress);
++        (actor.current() && current()).then_some(ActorPageReply { actor: self.actor, reply })
++    }
++
++    pub fn refused(self, error: io::Error) -> ActorPageReply {
++        ActorPageReply { actor: self.actor, reply: self.request.refused(error) }
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🖼️snapshot-raster/🔁️kernel.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🖼️snapshot-raster/🔁️kernel.rs
+@@ -0,0 +1,66 @@
++//! 🔁️ Returns native snapshot effects to the exact kernel exchange that emitted them.
++use super::{native_snapshot_actor::{ActorAdmission}, native_snapshot_scope::Root, *};
++use semio_os_store_sync_native::FolderEventLogStorage;
++use std::collections::VecDeque;
++use std::io;
++
++impl KernelClient {
++    pub fn remember_native_snapshot_root(
++        &self, instance: u32, store: Arc<FolderEventLogStorage>, digest: [u8; 32], size: u64, pages: u32,
++    ) -> Result<(), ProgramFault> {
++        self.remember_native_snapshot_roots(instance, store, &[Root { digest, size, pages }])
++    }
++
++    pub fn remember_native_snapshot_roots(
++        &self, instance: u32, store: Arc<FolderEventLogStorage>, roots: &[Root],
++    ) -> Result<(), ProgramFault> {
++        let actor = {
++            let mut registry = self.native_snapshot_actors.lock().map_err(|_| snapshot_registry_fault())?;
++            if !registry.contains_instance(instance) { return Err("native snapshot actor has retired".into()); }
++            match registry.actor(instance) {
++                Some(actor) if actor.store_is(&store) => actor,
++                Some(_) => return Err("native snapshot storage does not match the held actor".into()),
++                None => registry.bind(instance, store).map_err(|error| error.to_string())?,
++            }
++        };
++        actor.remember(roots).map_err(|error| error.to_string().into())
++    }
++
++    pub(super) async fn settle_native_snapshot_effects(
++        &self, instance: u32, mut outcome: ExchangeOutcome,
++    ) -> Result<ExchangeOutcome, ProgramFault> {
++        let actor = self.native_snapshot_actors.lock().map_err(|_| snapshot_registry_fault())?.actor(instance);
++        let Some(actor) = actor else { return Ok(outcome) };
++        let fault = |error| snapshot_fault(instance, error);
++        let mut effects = VecDeque::from(std::mem::take(&mut outcome.effects));
++        while let Some(effect) = effects.pop_front() {
++            let reply = match actor.admit(effect, fault).map_err(|error| error.to_string())? {
++                ActorAdmission::Pass(effect) => { outcome.effects.push(effect); continue; }
++                ActorAdmission::Reply(event) => event,
++                ActorAdmission::Page(page) => {
++                    let request = page.key();
++                    let progress_actor = Arc::downgrade(&actor);
++                    let reply = page.read_on(&crate::renderer_worker_pool(), move |progress| {
++                        if let Some(actor) = progress_actor.upgrade() {
++                            actor.record_progress(request, progress);
++                        }
++                    }).await.map_err(|error| error.to_string())?;
++                    let Some(reply) = reply else { return Err("native snapshot actor has retired".into()) };
++                    actor.finish(reply, fault).map_err(|error| error.to_string())?
++                }
++            };
++            let mut later = self.exchange_events_on_actor(instance, vec![reply]).await?;
++            effects.extend(std::mem::take(&mut later.effects));
++            outcome.absorb(later)?;
++        }
++        Ok(outcome)
++    }
++}
++
++fn snapshot_registry_fault() -> ProgramFault { "native snapshot actor registry is unavailable".into() }
++
++fn snapshot_fault(instance: u32, error: io::Error) -> Vec<u8> {
++    let fault = semio_framework::kernel::extension_routing::extension_fault(
++        "snapshot-raster.host-refused", error.to_string(), "semio.framework", Some(instance));
++    protocol::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&fault))
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🖼️snapshot-raster/📦️archive.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🖼️snapshot-raster/📦️archive.rs
+@@ -0,0 +1,314 @@
++//! 📦️ Frames a portable snapshot and the exact authenticated folder closure.
++use super::native_snapshot_scope::{ArchivePlanTurn, NativeArchivePlan, Refusal, Root, digest};
++use semio_os_store_sync_native::{BlobClosureImportProgress, BlobClosureRef, FolderEventLogStorage};
++use std::collections::BTreeSet;
++use std::io::{self, ErrorKind, Read, Seek, SeekFrom, Write};
++use std::ops::Range;
++
++const HEADER: u64 = 24;
++const EMPTY_CLOSURE: &[u8; 12] = b"SEMIOBP1\0\0\0\0";
++const MAX_ARCHIVE: u64 = semio_os_kernel::DOCUMENT_ARCHIVE_MAXIMUM_BYTES as u64;
++
++fn invalid() -> io::Error { io::Error::new(ErrorKind::InvalidData, "invalid portable Draw archive extent or reference") }
++
++/// 🧾️ Decodes the original paired SBR1 roster before any folder or page is opened.
++pub fn decode_roster(bytes: &[u8]) -> io::Result<Vec<Root>> {
++    if bytes.len() < 6 || &bytes[..4] != b"SBR1" { return Err(invalid()); }
++    let count = u16::from_be_bytes(bytes[4..6].try_into().unwrap()) as usize;
++    if count > 1024 || bytes.len() != 6 + count * 38 { return Err(invalid()); }
++    let mut roots = Vec::with_capacity(count);
++    let mut seen = BTreeSet::new();
++    for row in bytes[6..].chunks_exact(38) {
++        let root = Root { digest: row[..32].try_into().unwrap(),
++            size: u32::from_be_bytes(row[32..36].try_into().unwrap()).into(),
++            pages: u16::from_be_bytes(row[36..38].try_into().unwrap()).into() };
++        if !root.valid() || !seen.insert(root.digest) { return Err(invalid()); }
++        roots.push(root);
++    }
++    Ok(roots)
++}
++
++#[derive(Clone, Debug, Eq, PartialEq)]
++pub struct PortableRanges { pub canonical: Range<u64>, pub closure: Range<u64> }
++
++impl PortableRanges {
++    pub fn from_header(bytes: &[u8; HEADER as usize], extent: u64) -> io::Result<Self> {
++        if &bytes[..8] != b"SEMIOAP1" { return Err(invalid()); }
++        let canonical = u64::from_be_bytes(bytes[8..16].try_into().unwrap());
++        let closure = u64::from_be_bytes(bytes[16..24].try_into().unwrap());
++        let split = HEADER.checked_add(canonical).ok_or_else(invalid)?;
++        if canonical == 0 || canonical > MAX_ARCHIVE || closure < 12 || split.checked_add(closure) != Some(extent) {
++            return Err(invalid());
++        }
++        Ok(Self { canonical: HEADER..split, closure: split..extent })
++    }
++}
++
++/// 🪟️ Lends only the selected archive section of the original owned source.
++pub struct ArchiveWindow<'a, R> { inner: &'a mut R, range: Range<u64>, position: u64 }
++
++impl<'a, R> ArchiveWindow<'a, R> {
++    pub fn new(inner: &'a mut R, range: Range<u64>) -> io::Result<Self> {
++        if range.end < range.start { return Err(invalid()); }
++        Ok(Self { inner, range, position: 0 })
++    }
++
++    fn extent(&self) -> u64 { self.range.end - self.range.start }
++}
++
++impl<R: Read + Seek> Read for ArchiveWindow<'_, R> {
++    fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
++        let remain = self.extent() - self.position;
++        let size = usize::try_from(remain.min(out.len() as u64)).map_err(|_| invalid())?;
++        if size == 0 { return Ok(0); }
++        self.inner.seek(SeekFrom::Start(self.range.start + self.position))?;
++        let read = self.inner.read(&mut out[..size])?;
++        self.position += read as u64;
++        Ok(read)
++    }
++}
++
++impl<R: Read + Seek> Seek for ArchiveWindow<'_, R> {
++    fn seek(&mut self, direction: SeekFrom) -> io::Result<u64> {
++        let extent = self.extent();
++        let wanted = match direction {
++            SeekFrom::Start(position) => Some(position),
++            SeekFrom::End(delta) => extent.checked_add_signed(delta),
++            SeekFrom::Current(delta) => self.position.checked_add_signed(delta),
++        };
++        let position = wanted.filter(|position| *position <= extent).ok_or_else(invalid)?;
++        self.position = position;
++        Ok(position)
++    }
++}
++
++fn references(roots: &[Root]) -> io::Result<(Vec<String>, u64)> {
++    if roots.len() > 1024 { return Err(invalid()); }
++    let mut digests = Vec::with_capacity(roots.len());
++    let mut seen = BTreeSet::new();
++    let mut extent = 12u64;
++    for root in roots {
++        if !root.valid() || !seen.insert(root.digest) { return Err(invalid()); }
++        extent = extent.checked_add(76 + u64::from(root.pages) * 60 + root.size).ok_or_else(invalid)?;
++        digests.push(semio_framework_hash::hex_lower(&root.digest));
++    }
++    Ok((digests, extent))
++}
++
++fn borrowed_roots<'a>(roots: &[Root], digests: &'a [String]) -> Vec<BlobClosureRef<'a>> {
++    roots.iter().zip(digests).map(|(root, digest)| BlobClosureRef {
++        root: digest, size: root.size, pages: root.pages,
++    }).collect()
++}
++
++fn cancelled_error(cancelled: &impl Fn() -> bool) -> io::Result<()> {
++    if cancelled() { Err(io::Error::from(ErrorKind::Interrupted)) } else { Ok(()) }
++}
++
++struct ProgressSink<'a, W, C, P> { inner: &'a mut W, cancelled: &'a C, progress: &'a mut P, at: u64, total: u64 }
++
++impl<W: Write, C: Fn() -> bool, P: FnMut(u64,u64)> Write for ProgressSink<'_, W, C, P> {
++    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
++        cancelled_error(self.cancelled)?;
++        let written = self.inner.write(bytes)?;
++        self.at += written as u64;
++        (self.progress)(self.at, self.total);
++        Ok(written)
++    }
++    fn flush(&mut self) -> io::Result<()> { self.inner.flush() }
++}
++
++fn total_extent(size: u64, closure: u64) -> io::Result<u64> {
++    if size == 0 || size > MAX_ARCHIVE { return Err(invalid()); }
++    HEADER.checked_add(size).and_then(|total| total.checked_add(closure)).ok_or_else(invalid)
++}
++
++/// 📏️ Quotes the exact portable container size for an atomic destination.
++pub fn extent(canonical_len: usize, roots: &[Root]) -> io::Result<u64> {
++    total_extent(canonical_len as u64, references(roots)?.1)
++}
++
++/// 📤️ Writes the exact canonical archive and its authenticated page closure to caller-owned staging.
++pub fn write(
++    canonical: &[u8], roots: &[Root], folder: &FolderEventLogStorage, sink: &mut impl Write,
++    cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(u64,u64),
++) -> io::Result<()> {
++    let size = canonical.len() as u64;
++    let (digests, closure) = references(roots)?;
++    let references = borrowed_roots(roots, &digests);
++    let total = total_extent(size, closure)?;
++    let mut output = ProgressSink { inner: sink, cancelled, progress, at: 0, total };
++    let mut header = [0; HEADER as usize];
++    header[..8].copy_from_slice(b"SEMIOAP1");
++    header[8..16].copy_from_slice(&size.to_be_bytes());
++    header[16..24].copy_from_slice(&closure.to_be_bytes());
++    output.write_all(&header)?;
++    for chunk in canonical.chunks(65_536) { output.write_all(chunk)?; }
++    if roots.is_empty() { output.write_all(EMPTY_CLOSURE)?; }
++    else { folder.write_blob_closure(&references, &mut output, cancelled, &mut |_| {})?; }
++    if output.at != total { return Err(invalid()); }
++    cancelled_error(cancelled)
++}
++
++/// 📥️ Restores only the exact closure selected by the authenticated canonical archive.
++pub async fn restore<R: Read + Seek>(
++    source: &mut R, ranges: PortableRanges, roots: &[Root], folder: &FolderEventLogStorage,
++    cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(BlobClosureImportProgress),
++) -> io::Result<()> {
++    let (digests, extent) = references(roots)?;
++    if ranges.closure.end.checked_sub(ranges.closure.start) != Some(extent) { return Err(invalid()); }
++    let references = borrowed_roots(roots, &digests);
++    let mut closure = ArchiveWindow::new(source, ranges.closure)?;
++    if roots.is_empty() {
++        cancelled_error(cancelled)?;
++        let mut bytes = [0; 12];
++        closure.read_exact(&mut bytes)?;
++        if &bytes != EMPTY_CLOSURE { return Err(invalid()); }
++        return cancelled_error(cancelled);
++    }
++    folder.read_blob_closure(&mut closure, &references, cancelled, progress, &mut |_, _, _| {}).await
++}
++
++/// 📎️ Holds one selected portable source and the original guest load that may use it.
++pub struct PortableImport<R> {
++    source: ArchiveSource<R>,
++    plan: NativeArchivePlan,
++    folder: std::sync::Arc<FolderEventLogStorage>,
++    reader: Option<semio_os_store_sync_native::lifted_sync::NativeFolderBlobReader>,
++}
++
++enum ArchiveSource<R> {
++    Selected { bytes: R, canonical: Range<u64>, portable: Option<PortableRanges> },
++    Kept,
++}
++
++fn plan_refusal(refusal: Refusal) -> io::Error {
++    io::Error::new(ErrorKind::InvalidData, format!("portable archive plan refused: {refusal:?}"))
++}
++
++impl<R: Read + Seek> PortableImport<R> {
++    pub fn open(mut source: R, operation: u64, folder: std::sync::Arc<FolderEventLogStorage>) -> io::Result<Self> {
++        let extent = source.seek(SeekFrom::End(0))?;
++        source.seek(SeekFrom::Start(0))?;
++        let mut header = [0; HEADER as usize];
++        let portable = if extent >= 8 {
++            source.read_exact(&mut header[..8])?;
++            if &header[..8] == b"SEMIOAP1" {
++                source.read_exact(&mut header[8..])?;
++                Some(PortableRanges::from_header(&header, extent)?)
++            } else { None }
++        } else { None };
++        let canonical = match &portable {
++            Some(ranges) => ranges.canonical.clone(),
++            None if (1..=MAX_ARCHIVE).contains(&extent) => 0..extent,
++            None => return Err(invalid()),
++        };
++        let source = ArchiveSource::Selected { bytes: source, canonical, portable };
++        Self::new(source, operation, folder)
++    }
++
++    pub(super) fn kept(operation: u64, folder: std::sync::Arc<FolderEventLogStorage>) -> io::Result<Self> {
++        Self::new(ArchiveSource::Kept, operation, folder)
++    }
++
++    fn new(source: ArchiveSource<R>, operation: u64, folder: std::sync::Arc<FolderEventLogStorage>) -> io::Result<Self> {
++        Ok(Self { source, plan: NativeArchivePlan::new(operation).map_err(plan_refusal)?, folder, reader: None })
++    }
++
++    pub fn read_canonical(
++        &mut self, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(u64,u64),
++    ) -> io::Result<Vec<u8>> {
++        let ArchiveSource::Selected { bytes, canonical, .. } = &mut self.source else { return Err(invalid()) };
++        let mut input = ArchiveWindow::new(bytes, canonical.clone())?;
++        let extent = input.extent();
++        let size = usize::try_from(extent).map_err(|_| invalid())?;
++        let mut bytes = Vec::new();
++        cancelled_error(cancelled)?;
++        bytes.try_reserve_exact(size).map_err(io::Error::other)?;
++        let mut chunk = [0; 4096];
++        while bytes.len() < size {
++            cancelled_error(cancelled)?;
++            let count = (size - bytes.len()).min(chunk.len());
++            input.read_exact(&mut chunk[..count])?;
++            bytes.extend_from_slice(&chunk[..count]);
++            progress(bytes.len() as u64, extent);
++        }
++        cancelled_error(cancelled)?;
++        Ok(bytes)
++    }
++
++    pub async fn accept_plan(
++        &mut self, packet: &str, cancelled: &impl Fn() -> bool,
++        progress: &mut impl FnMut(BlobClosureImportProgress),
++    ) -> io::Result<()> {
++        cancelled_error(cancelled)?;
++        if let ArchivePlanTurn::Verify(roots) = self.plan.accept(packet).map_err(plan_refusal)? {
++            match &mut self.source {
++                ArchiveSource::Selected { bytes, portable: Some(ranges), .. } => {
++                    restore(bytes, ranges.clone(), roots, &self.folder, cancelled, progress).await?;
++                }
++                ArchiveSource::Selected { portable: None, .. } if !roots.is_empty() => return Err(invalid()),
++                _ => {}
++            }
++            cancelled_error(cancelled)?;
++            self.plan.verified();
++        }
++        Ok(())
++    }
++
++    pub fn read_page(
++        &mut self, hash: &str, cancelled: &impl Fn() -> bool,
++    ) -> io::Result<Vec<u8>> {
++        cancelled_error(cancelled)?;
++        let request = self.plan.begin(digest(hash).map_err(plan_refusal)?).map_err(plan_refusal)?;
++        let result = (|| {
++            if self.reader.is_none() {
++                self.reader = Some(self.folder.open_blob_reader(cancelled, &mut |_| {})?);
++            }
++            let mut bytes = vec![0; request.extent()];
++            let length = self.reader.as_mut().unwrap().read_page(hash, &mut bytes, cancelled)?
++                .ok_or_else(|| io::Error::from(ErrorKind::NotFound))?;
++            bytes.truncate(length);
++            cancelled_error(cancelled)?;
++            let receipt = request.verify(&bytes).map_err(plan_refusal)?;
++            Ok((bytes, receipt))
++        })();
++        match result {
++            Ok((bytes, receipt)) => {
++                self.plan.finish(request, Some(receipt)).map_err(plan_refusal)?;
++                Ok(bytes)
++            }
++            Err(error) => {
++                self.plan.finish(request, None).map_err(plan_refusal)?;
++                Err(error)
++            }
++        }
++    }
++
++    pub async fn reply(
++        &mut self, effect: semio_framework::kernel::Effect, cancelled: &impl Fn() -> bool,
++        progress: &mut impl FnMut(BlobClosureImportProgress), fault: impl FnOnce(io::Error) -> Vec<u8>,
++    ) -> Result<semio_framework::kernel::Event, semio_framework::kernel::Effect> {
++        use semio_framework::kernel::{Effect, Event, RequestOutcome};
++        let (req, result) = match effect {
++            Effect::InvokeExtension { req, extension_id, capability, request_json, .. }
++                if extension_id == "semio.framework" && capability == "document-archive.blob-plan" =>
++                (req, self.accept_plan(&request_json, cancelled, progress).await.map(|_| Vec::new())),
++            Effect::BlobLoad { req, hash } => (req, self.read_page(&hash, cancelled)),
++            other => return Err(other),
++        };
++        let result = match result {
++            Ok(bytes) => RequestOutcome::Ok(bytes),
++            Err(error) => RequestOutcome::Err(fault(error)),
++        };
++        Ok(Event::Completed { req, result })
++    }
++
++    pub fn has_closure(&self) -> bool {
++        matches!(self.source, ArchiveSource::Selected { portable: Some(_), .. })
++    }
++
++    pub fn requires_completion(&self) -> bool { self.has_closure() || self.plan.observed() }
++
++    pub fn roots(&self) -> Option<&[Root]> { self.plan.complete_roots() }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🖼️snapshot-raster/📥️archive-io.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🖼️snapshot-raster/📥️archive-io.rs
+@@ -0,0 +1,155 @@
++//! 🔁️ Keeps the selected native archive and each completion with its original actor.
++use super::{native_portable_raster_archive::PortableImport, native_snapshot_actor::NativeSnapshotActor, *};
++use semio_framework_async::{CancelToken, Job, Lane, WorkerSubmitErrorKind, yield_once};
++use semio_framework_async_sync::oneshot;
++use semio_os_store_sync_native::{BlobClosureImportProgress, FolderEventLogStorage};
++use std::collections::VecDeque;
++use std::fs::File;
++use std::io::{self, ErrorKind};
++use std::sync::{Weak, atomic::{AtomicBool, Ordering}};
++
++pub struct NativeArchiveTransfer {
++    instance: u32,
++    operation: u64,
++    actor: Weak<NativeSnapshotActor>,
++    current: Arc<AtomicBool>,
++    import: Option<PortableImport<File>>,
++}
++
++async fn archive_io<T: Send + 'static>(
++    cancel: Option<&CancelToken>, run: impl FnOnce() -> io::Result<T> + Send + 'static,
++) -> io::Result<T> {
++    let (send, receive) = oneshot::channel();
++    let pool = crate::renderer_worker_pool();
++    let mut job: Job = Box::new(move || { let _ = send.send(run()); });
++    loop {
++        if cancel.is_some_and(CancelToken::is_cancelled_now) { return Err(io::Error::from(ErrorKind::Interrupted)); }
++        match pool.try_submit(Lane::Io, job) {
++            Ok(()) => break,
++            Err(refused) => {
++                if matches!(refused.kind(), WorkerSubmitErrorKind::Poisoned | WorkerSubmitErrorKind::Shutdown) {
++                    return Err(io::Error::from(ErrorKind::BrokenPipe));
++                }
++                job = refused.into_job();
++                yield_once().await;
++            }
++        }
++    }
++    receive.await.map_err(|_| io::Error::from(ErrorKind::BrokenPipe))?
++}
++
++fn held(actor: &Weak<NativeSnapshotActor>) -> bool {
++    actor.upgrade().is_some_and(|actor| actor.current())
++}
++
++fn io_fault(error: io::Error) -> ProgramFault { error.to_string().into() }
++
++fn archive_fault(instance: u32, error: io::Error) -> Vec<u8> {
++    let fault = semio_framework::kernel::extension_routing::extension_fault(
++        "document-archive.blob-plan-refused", error.to_string(), "semio.framework", Some(instance));
++    protocol::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&fault))
++}
++
++impl KernelClient {
++    pub fn prepare_native_kept_archive_transfer(
++        &self, instance: u32, operation: u64, folder: Arc<FolderEventLogStorage>,
++    ) -> Result<NativeArchiveTransfer, ProgramFault> {
++        let mut transfer = self.claim_native_archive_transfer(instance, operation, &folder)?;
++        transfer.import = Some(PortableImport::kept(operation, folder).map_err(io_fault)?);
++        Ok(transfer)
++    }
++
++    fn claim_native_archive_transfer(&self, instance: u32, operation: u64, folder: &Arc<FolderEventLogStorage>) -> Result<NativeArchiveTransfer, ProgramFault> {
++        let actor = {
++            let mut registry = self.native_snapshot_actors.lock().map_err(|_| "native archive actor registry unavailable".to_string())?;
++            match registry.actor(instance) {
++                Some(actor) if actor.store_is(folder) => actor,
++                Some(_) => return Err("native archive storage does not match the held actor".into()),
++                None => registry.bind(instance, folder.clone()).map_err(io_fault)?,
++            }
++        };
++        actor.claim_archive().map_err(io_fault)?;
++        Ok(NativeArchiveTransfer { instance, operation, actor: Arc::downgrade(&actor), current: Arc::new(AtomicBool::new(true)), import: None })
++    }
++
++    pub async fn prepare_native_archive_transfer(
++        &self, instance: u32, operation: u64, source: File, folder: Arc<FolderEventLogStorage>, cancel: &CancelToken,
++        mut progress: impl FnMut(u64,u64) + Send + 'static,
++    ) -> Result<(NativeArchiveTransfer, Vec<u8>), ProgramFault> {
++        let mut transfer = self.claim_native_archive_transfer(instance, operation, &folder)?;
++        let owner = transfer.actor.clone();
++        let admitted = transfer.current.clone();
++        let stopped = cancel.clone();
++        let (import, bytes) = archive_io(Some(cancel), move || {
++            let mut import = PortableImport::open(source, operation, folder)?;
++            let bytes = import.read_canonical(&|| stopped.is_cancelled_now() || !admitted.load(Ordering::Acquire) || !held(&owner), &mut progress)?;
++            Ok((import, bytes))
++        }).await.map_err(io_fault)?;
++        transfer.import = Some(import);
++        Ok((transfer, bytes))
++    }
++
++    pub async fn settle_native_archive_effects(
++        &self, transfer: &mut NativeArchiveTransfer, mut outcome: ExchangeOutcome, cancel: &CancelToken,
++        progress: Arc<dyn Fn(BlobClosureImportProgress) + Send + Sync>,
++    ) -> Result<ExchangeOutcome, ProgramFault> {
++        let instance = transfer.instance;
++        let mut effects = VecDeque::from(std::mem::take(&mut outcome.effects));
++        while let Some(effect) = effects.pop_front() {
++            let archive_effect = match &effect {
++                Effect::BlobLoad { .. } => true,
++                Effect::InvokeExtension { extension_id, capability, .. } =>
++                    extension_id == "semio.framework" && capability == "document-archive.blob-plan",
++                _ => false,
++            };
++            if !archive_effect {
++                outcome.effects.push(effect);
++                continue;
++            }
++            if !held(&transfer.actor) { return Err("native archive actor has retired".into()); }
++            let mut import = transfer.import.take().ok_or("native archive transfer lost its source")?;
++            let actor = transfer.actor.clone();
++            let admitted = transfer.current.clone();
++            let stopped = cancel.clone();
++            let report = progress.clone();
++            let (import, reply) = archive_io(None, move || {
++                let reply = semio_framework_async::block_on(import.reply(effect,
++                    &|| stopped.is_cancelled_now() || !admitted.load(Ordering::Acquire) || !held(&actor), &mut |event| report(event), |error| archive_fault(instance,error)));
++                Ok((import, reply))
++            }).await.map_err(io_fault)?;
++            transfer.import = Some(import);
++            let reply = match reply {
++                Ok(reply) => reply,
++                Err(effect) => { outcome.effects.push(effect); continue; }
++            };
++            if !held(&transfer.actor) { return Err("native archive actor has retired".into()); }
++            let mut later = self.exchange_events_on_actor(instance, vec![reply]).await?;
++            effects.extend(std::mem::take(&mut later.effects));
++            outcome.absorb(later)?;
++        }
++        Ok(outcome)
++    }
++}
++
++impl Drop for NativeArchiveTransfer {
++    fn drop(&mut self) {
++        self.current.store(false, Ordering::Release);
++        if let Some(actor) = self.actor.upgrade() { actor.release_archive(); }
++    }
++}
++
++impl NativeArchiveTransfer {
++    pub fn instance(&self) -> u32 { self.instance }
++
++    pub fn operation(&self) -> u64 { self.operation }
++
++    pub fn finish(mut self) -> Result<(), ProgramFault> {
++        let actor = self.actor.upgrade().filter(|actor| actor.current()).ok_or("native archive actor has retired")?;
++        let import = self.import.take().ok_or("native archive transfer lost its source")?;
++        match import.roots() {
++            Some(roots) => actor.remember(roots).map_err(io_fault),
++            None if !import.requires_completion() => Ok(()),
++            None => Err("native archive page traversal did not finish".into()),
++        }
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🖼️snapshot-raster/🚚️archive-drive.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🖼️snapshot-raster/🚚️archive-drive.rs
+@@ -0,0 +1,86 @@
++//! 🔄️ Drives the shared archive admit, poll, cancel and acknowledgement protocol on native actors.
++use super::{native_portable_kernel_adapter::NativeArchiveTransfer, *};
++use semio_framework_async::CancelToken;
++use semio_os_store_sync_native::BlobClosureImportProgress;
++use protocol::{AppFrame, DocumentArchiveLoadHost, DocumentArchiveLoadOutcome,
++    DocumentArchiveLoadRefusal, DocumentArchiveLoadStatus, DocumentArchiveLoadStep};
++
++pub struct NativeArchiveContinuation<'a> {
++    pub owner: NativeArchiveTransfer,
++    pub cancel: &'a CancelToken,
++    pub progress: Arc<dyn Fn(BlobClosureImportProgress) + Send + Sync>,
++}
++
++use protocol::channel::archive_ingress::folder_archive_load::{FolderArchiveLoadReply, FolderArchiveLoadRequest};
++use semio_framework::kernel::{Effect, Event, FolderArchiveLoadEvent, MessageEndpoint};
++
++impl KernelClient {
++    pub async fn exchange_native_kept_archive(
++        &self, request: FolderArchiveLoadRequest<'_>, transfer: &mut NativeArchiveContinuation<'_>,
++    ) -> Result<FolderArchiveLoadReply, String> {
++        let instance = request.key.instance;
++        if transfer.owner.instance() != instance || request.key.operation() != Some(transfer.owner.operation()) {
++            return Err("folder archive request changed its active owner".into());
++        }
++        let payload = request.encode().ok_or("folder archive request exceeded its wire authority")?;
++        let event = Event::FolderArchiveLoad(FolderArchiveLoadEvent { instance, request: payload });
++        let outcome = self.exchange_original_media(instance, event).await.map_err(|error| error.to_string())?;
++        let outcome = self.settle_native_archive_effects(&mut transfer.owner, outcome, transfer.cancel,
++            transfer.progress.clone()).await.map_err(|error| error.to_string())?;
++        let instance = instance.to_string();
++        let mut answer = None;
++        for effect in outcome.effects {
++            let Effect::SendMessage { target: MessageEndpoint::Shell { instance: target }, payload } = effect else { continue };
++            if !FolderArchiveLoadReply::is_wire(&payload) { continue; }
++            if target.0 != instance || answer.is_some() { return Err("folder archive reply changed its Shell instance".into()); }
++            answer = Some(FolderArchiveLoadReply::decode(request, &payload).ok_or("folder archive reply changed its operation")?);
++        }
++        Ok(answer.unwrap_or(FolderArchiveLoadReply::Pending))
++    }
++
++    pub async fn drive_native_archive(
++        &self, instance: u32, mut host: DocumentArchiveLoadHost, mut next: impl FnMut() -> u64,
++        cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(&DocumentArchiveLoadStatus),
++        mut observe: impl AsyncFnMut(&[AppFrame]), describe: impl Fn(&[u8]) -> String,
++        mut transfer: Option<NativeArchiveContinuation<'_>>,
++    ) -> Result<u64, ProgramFault> {
++        if transfer.as_ref().is_some_and(|selected| selected.owner.instance() != instance
++            || host.operation().is_some_and(|operation| operation != selected.owner.operation())) {
++            return Err("native archive operation does not match the held actor".into());
++        }
++        loop {
++            if cancelled() { host.request_cancel(); }
++            let admission = if host.operation().is_none() { transfer.as_ref().map(|selected| selected.owner.operation()) } else { None };
++            let (seq, command) = match host.step(|| admission.unwrap_or_else(&mut next)) {
++                DocumentArchiveLoadStep::Send { seq, command } => (seq, command),
++                DocumentArchiveLoadStep::Finished(DocumentArchiveLoadOutcome::Ready) => {
++                    if let Some(selected) = transfer.take() { selected.owner.finish()?; }
++                    return Ok(host.ahead());
++                }
++                DocumentArchiveLoadStep::Finished(DocumentArchiveLoadOutcome::Cancelled) =>
++                    return Err("document.load-cancelled: the load was cancelled; the previous document is unchanged".into()),
++                DocumentArchiveLoadStep::Finished(DocumentArchiveLoadOutcome::Fault(fault)) =>
++                    return Err(describe(&fault).into()),
++            };
++            let mut outcome = self.exchange_commands(instance, vec![command]).await?;
++            if let Some(selected) = &mut transfer {
++                outcome = self.settle_native_archive_effects(&mut selected.owner, outcome, selected.cancel, selected.progress.clone()).await?;
++            }
++            observe(&outcome.frames).await;
++            let mut replies = outcome.frames.iter().filter(|frame| match *frame {
++                AppFrame::Done { in_reply_to } | AppFrame::DocumentArchiveLoad { in_reply_to, .. } => *in_reply_to == seq,
++                AppFrame::Error { in_reply_to, .. } => *in_reply_to == Some(seq),
++                _ => false,
++            });
++            let answer = replies.next();
++            if replies.next().is_some() { return Err(format!("document archive load: repeated answer for seq {seq}").into()); }
++            match answer.map(|frame| host.answer(seq, frame)) {
++                Some(Ok(Some(status))) => progress(&status),
++                Some(Ok(None)) => {}
++                Some(Err(DocumentArchiveLoadRefusal::Refused(fault))) => return Err(describe(&fault).into()),
++                Some(Err(DocumentArchiveLoadRefusal::Unanswered)) | None =>
++                    return Err(format!("document archive load: the plugin sent no answer for seq {seq}").into()),
++            }
++        }
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🦀️.rs
+@@ -1,5 +1,26 @@
+ //! 📬️ Kernel client: the kernel future, the global client and its request methods.
+ use super::*;
++
++#[path = "🖼️snapshot-raster/🗺️scope.rs"]
++mod native_snapshot_scope;
++#[path = "🖼️snapshot-raster/📂️folder.rs"]
++mod native_snapshot_folder;
++#[path = "🖼️snapshot-raster/📬️route.rs"]
++mod native_snapshot_route;
++#[path = "🖼️snapshot-raster/🪪️actor.rs"]
++mod native_snapshot_actor;
++#[path = "🖼️snapshot-raster/🔁️kernel.rs"]
++mod native_snapshot_kernel_adapter;
++pub use native_snapshot_scope::Root as NativeSnapshotRoot;
++#[path = "🖼️snapshot-raster/📦️archive.rs"]
++mod native_portable_raster_archive;
++#[path = "🖼️snapshot-raster/📥️archive-io.rs"]
++mod native_portable_kernel_adapter;
++#[path = "🖼️snapshot-raster/🚚️archive-drive.rs"]
++mod native_portable_kernel_drive;
++pub use native_portable_kernel_adapter::NativeArchiveTransfer;
++pub use native_portable_kernel_drive::NativeArchiveContinuation;
++pub use native_portable_raster_archive::{decode_roster as decode_native_portable_archive_roster, extent as native_portable_archive_extent, write as write_native_portable_archive};
+ 
+ //#region 🎠️KernelRuntime
+ //#region 🔖️KernelFuture — the leaf `Future` every `ProgramBridgeEntry` async method awaits
+@@ -60,6 +81,7 @@
+     pub queue: Arc<KernelRequestQueue>,
+     _task: Arc<KernelPoolFuture>,
+     close_submissions: Arc<KernelCloseSubmissionRegistry>,
++    native_snapshot_actors: Arc<std::sync::Mutex<native_snapshot_actor::NativeSnapshotActors>>,
+ }
+ 
+ fn global_client() -> &'static OnceLock<KernelClient> {
+@@ -75,7 +97,7 @@
+                 let queue = Arc::new(KernelRequestQueue::default());
+                 let task = KernelPoolFuture::spawn(crate::renderer_worker_pool(), semio_framework_async::Lane::Interactive, run_kernel_pool(queue.clone(),semio_framework_job::default_now_us));
+                 install_job_progress_acknowledge(|token| KernelClient::get().try_acknowledge_job_progress(token));
+-                KernelClient { queue, _task: task, close_submissions: Arc::new(KernelCloseSubmissionRegistry::new()) }
++                KernelClient { queue, _task: task, close_submissions: Arc::new(KernelCloseSubmissionRegistry::new()), native_snapshot_actors: Arc::default() }
+             })
+             .clone()
+     }
+@@ -107,7 +129,12 @@
+         }
+         let owner=open_create_app_source(CreateAppBorrowed{path:wasm_path,plugin:plugin_id,app:app_id,schema:artifact_schema}).await.map_err(ProgramFault::from)?;
+         match self.submit(KernelRequest::CreateApp { owner, purpose }).await {
+-            KernelOutcome::Created(result) => result,
++            KernelOutcome::Created(result) => {
++                let instance = result?;
++                self.native_snapshot_actors.lock().map_err(|_| "native snapshot actor registry is unavailable".to_string())?
++                    .open(instance).map_err(|error| error.to_string())?;
++                Ok(instance)
++            },
+             KernelOutcome::Exchanged(_) => Err("kernel: unexpected Exchanged response for create_app".into()),
+             KernelOutcome::ProductReplayMounted(_) => Err("kernel: unexpected product replay response for create_app".into()),
+         }
+@@ -135,6 +162,8 @@
+             phase: std::sync::atomic::AtomicU8::new(KERNEL_CLOSE_UNADMITTED),
+         });
+         reservation.commit()?;
++        self.native_snapshot_actors.lock().map_err(|_| "native snapshot actor registry is unavailable".to_string())?
++            .retire_instance(instance).map_err(|error| error.to_string())?;
+         let handle = KernelCloseHandle { owner };
+         let _ = handle.poll();
+         Ok(handle)
+@@ -152,6 +181,7 @@
+             phase: std::sync::atomic::AtomicU8::new(KERNEL_CLOSE_UNADMITTED),
+         });
+         reservation.commit()?;
++        *self.native_snapshot_actors.lock().map_err(|_| "native snapshot actor registry is unavailable".to_string())? = Default::default();
+         let handle = KernelCloseHandle { owner };
+         let _ = handle.poll();
+         Ok(handle)
+@@ -194,13 +224,18 @@
+         };
+         let driver = semio_framework::kernel::CommandBatchDriver::new(generation, batch);
+         match self.submit(KernelRequest::ExchangeCommands { instance, driver }).await {
+-            KernelOutcome::Exchanged(result) => result,
++            KernelOutcome::Exchanged(result) => self.settle_native_snapshot_effects(instance, result?).await,
+             KernelOutcome::Created(_) => Err("kernel: unexpected Created response for command exchange".into()),
+             KernelOutcome::ProductReplayMounted(_) => Err("kernel: unexpected product replay response for command exchange".into()),
+         }
+     }
+ 
+     pub async fn exchange_events(&self, instance: u32, events: Vec<Event>) -> Result<ExchangeOutcome, ProgramFault> {
++        let outcome = self.exchange_events_on_actor(instance, events).await?;
++        self.settle_native_snapshot_effects(instance, outcome).await
++    }
++
++    async fn exchange_events_on_actor(&self, instance: u32, events: Vec<Event>) -> Result<ExchangeOutcome, ProgramFault> {
+         let event = match QueuedKernelEvent::try_from_events(events) {
+             Ok(event) => event,
+             Err(owner) => {
+@@ -225,14 +260,14 @@
+             }
+         };
+         match self.submit(KernelRequest::Exchange { instance, event }).await {
+-            KernelOutcome::Exchanged(result) => result,
++            KernelOutcome::Exchanged(result) => self.settle_native_snapshot_effects(instance, result?).await,
+             _ => Err("kernel: unexpected response for original-media exchange".into()),
+         }
+     }
+ 
+     pub async fn advance_retained(&self, instance: u32, surface: SurfaceId) -> Result<ExchangeOutcome, ProgramFault> {
+         match self.submit(KernelRequest::AdvanceRetained { instance, surface }).await {
+-            KernelOutcome::Exchanged(result) => result,
++            KernelOutcome::Exchanged(result) => self.settle_native_snapshot_effects(instance, result?).await,
+             KernelOutcome::Created(_) => Err("kernel: unexpected Created response for retained advance".into()),
+             KernelOutcome::ProductReplayMounted(_) => Err("kernel: unexpected product replay response for retained advance".into()),
+         }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏊️kernel-pool/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏊️kernel-pool/📦️packages/🦀️rust/Cargo.toml
+@@ -36,6 +36,9 @@
+ semio-framework = { path = "../../../../../../../../../../📦️packages/🦀️rust" }
+ semio-framework-actor = { workspace = true }
+ semio-framework-async = { workspace = true, features = ["entrypoint"] }
++semio-framework-async-sync = { workspace = true }
++semio-framework-value = { workspace = true }
++semio-os-store-sync-native = { path = "../../../../../../../🏪️store/🔄️sync/🖥️native/📦️packages/🦀️rust" }
+ semio-framework-hash = { path = "../../../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+ semio-framework-job = { workspace = true }
+ semio-os-kernel = { path = "../../../../../../../../📦️packages/🦀️rust", features = ["sync", "ureq"] }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧠️kernel-runtime/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧠️kernel-runtime/🦀️.rs
+@@ -16,7 +16,7 @@
+ //! 🧭️ Native only. The facade of the four kernel crates plus the scale-bench scenario driver; it re-exports exactly the surface the renderer consumers name.
+ 
+ pub use semio_renderer_wgpu_host_base::KernelPoolFuture;
+-pub use semio_renderer_wgpu_kernel_pool::KernelClient;
++pub use semio_renderer_wgpu_kernel_pool::{KernelClient, NativeSnapshotRoot};
+ #[cfg(any(test, feature = "testkit"))]
+ pub use semio_renderer_wgpu_kernel_protocol::CANCELLED_KERNEL_TURNS;
+ pub use semio_renderer_wgpu_kernel_protocol::{CreateAppBorrowed, CreateAppSourceFailure, CreateAppSourceFailureKind, open_create_app_source, read_native_component, take_job_progress_presentation, ExchangeOutcome, JobProgressPresentationLease, KernelCloseHandle, KernelCloseStatus, MountedProductReplayAdmission};
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -25311,12 +25311,15 @@
+  "semio-framework",
+  "semio-framework-actor",
+  "semio-framework-async",
++ "semio-framework-async-sync",
+  "semio-framework-hash",
+  "semio-framework-job",
+  "semio-framework-pack-json",
+  "semio-framework-trace",
++ "semio-framework-value",
+  "semio-os-kernel",
+  "semio-os-services",
++ "semio-os-store-sync-native",
+  "semio-plugin-host",
+  "semio-plugin-interpreter-runtime",
+  "semio-renderer-wgpu-contracts",
+--- a/✏️s/🧑‍💻dev/💡️services/Cargo.lock
++++ b/✏️s/🧑‍💻dev/💡️services/Cargo.lock
+@@ -14662,11 +14662,14 @@
+  "semio-framework",
+  "semio-framework-actor",
+  "semio-framework-async",
++ "semio-framework-async-sync",
+  "semio-framework-hash",
+  "semio-framework-job",
+  "semio-framework-pack-json",
++ "semio-framework-value",
+  "semio-os-kernel",
+  "semio-os-services",
++ "semio-os-store-sync-native",
+  "semio-plugin-host",
+  "semio-plugin-interpreter-runtime",
+  "semio-renderer-wgpu-contracts",
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock
+@@ -14658,11 +14658,14 @@
+  "semio-framework",
+  "semio-framework-actor",
+  "semio-framework-async",
++ "semio-framework-async-sync",
+  "semio-framework-hash",
+  "semio-framework-job",
+  "semio-framework-pack-json",
++ "semio-framework-value",
+  "semio-os-kernel",
+  "semio-os-services",
++ "semio-os-store-sync-native",
+  "semio-plugin-host",
+  "semio-plugin-interpreter-runtime",
+  "semio-renderer-wgpu-contracts",

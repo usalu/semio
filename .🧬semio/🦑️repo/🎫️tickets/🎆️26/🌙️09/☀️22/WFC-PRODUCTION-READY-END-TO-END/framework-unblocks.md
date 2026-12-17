@@ -26,3 +26,11 @@ Minimal edits to shared framework code that blocked every WFC build.
 
 - **Store re-export:** my `🫴️receiving` re-export edit has been replaced by the fleet head version. It is correct now, because `📜️pair/🧩️job` defines `OriginalPairIdentity` and the related names, so nothing is left to do.
 - **Replica queue:** about 750 files incoming, down from 435k.
+
+## 2026-12-15 21:15 · Watchdog wait-state export
+
+- **Failure:** `actor-typegen` failed on every WFC build with `Export named 'scriptProcessWaitStateRecordV1Of' not found`. Only half of another session's edit landed: the process invocation module imported the export, but the watchdog wait-state module never defined it.
+- **Fix:** `🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🔬️wait-state/🟦️.ts` now exports `scriptProcessWaitStateRecordV1Of(states)`. It is the pure formatter of readings already taken. `scriptProcessWaitStateRecordV1` now calls it, so the record format exists in one place.
+- **Tests:** `repo test-file` on the wait-state tests: 6 passed, 0 failed.
+- **Also seen:** `OriginalMediaWireCommit` was missing from the kernel re-export and broke `semio-framework-kernel-json`. Another session fixed it at 20:51.
+- **Build lock:** the lock is now FIFO via `wfc-build.queue`. It clears a lock directory left without a pid for over a minute, and the script is replaced atomically.

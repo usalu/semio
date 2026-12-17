@@ -1,0 +1,10 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧬️schema/🔣️.json
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧬️schema/🔣️.json
+@@ -37,7 +37,6 @@
+             "race",
+             "follow",
+             "refresh",
+-            "rebaseline",
+             "die",
+             "expect"
+           ]

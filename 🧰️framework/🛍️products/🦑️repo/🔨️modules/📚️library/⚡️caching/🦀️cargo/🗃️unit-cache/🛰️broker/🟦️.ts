@@ -60,22 +60,23 @@ export async function replayCachedUnitV1(environment:Environment,facts:AdmitFact
  return row?.admitted===true;
 }
 
-export type BrokerHeadroomV1=Readonly<{wait:boolean;fleetOnly?:true;predictedBytes?:number}>;
+export type BrokerHeadroomV1=Readonly<{wait:boolean;fleetOnly?:true;growthRequired?:true;predictedBytes?:number}>;
 
 /** 🔎️ Reads the same bounded prediction contract for each broker preview consumer. */
 export function readBrokerHeadroomV1(row:Record<string,unknown>|undefined):BrokerHeadroomV1|undefined{
- if(row===undefined||Object.keys(row).some(key=>!["v","op","wait","fleetOnly","predictedBytes"].includes(key))||row.v!==1||row.op!=="headroom"||typeof row.wait!=="boolean"||(row.fleetOnly!==undefined&&row.fleetOnly!==true)||(row.predictedBytes!==undefined&&(typeof row.predictedBytes!=="number"||!Number.isSafeInteger(row.predictedBytes)||row.predictedBytes<=0)))return undefined;
- return {wait:row.wait,...row.fleetOnly===true?{fleetOnly:true}:{},...row.predictedBytes===undefined?{}:{predictedBytes:row.predictedBytes as number}};
+ if(row===undefined||Object.keys(row).some(key=>!["v","op","wait","fleetOnly","growthRequired","predictedBytes"].includes(key))||row.v!==1||row.op!=="headroom"||typeof row.wait!=="boolean"||(row.fleetOnly!==undefined&&row.fleetOnly!==true)||(row.growthRequired!==undefined&&(row.growthRequired!==true||row.wait!==true||row.fleetOnly!==undefined))||(row.predictedBytes!==undefined&&(typeof row.predictedBytes!=="number"||!Number.isSafeInteger(row.predictedBytes)||row.predictedBytes<=0)))return undefined;
+ return {wait:row.wait,...row.fleetOnly===true?{fleetOnly:true}:{},...row.growthRequired===true?{growthRequired:true}:{},...row.predictedBytes===undefined?{}:{predictedBytes:row.predictedBytes as number}};
 }
 
-/** ⏳️ Waits for the broker's headroom BEFORE the compile slot is taken: a wrapper that held the single slot while its scheduler waited for admission froze every other unit behind it (one stuck admission, 28 queued units). Polls the broker's `probe` (never joins its queue) every `headroomPauseMilliseconds` until it would admit the unit or `headroomMaximumWaitMilliseconds` passed; `"none"` when no broker answers, `"timeout"` when the bound passed (the caller then goes on, and the broker's own bounds end the wait).
+/** ⏳️ Waits for the broker's headroom BEFORE the compile slot is taken: a wrapper that held the single slot while its scheduler waited for admission froze every other unit behind it (one stuck admission, 28 queued units). Polls the broker's `probe` (never joins its queue) every `headroomPauseMilliseconds` until it would admit the unit, signals `growth` for real broker admission without a slot, or `headroomMaximumWaitMilliseconds` passed; `"none"` when no broker answers, `"timeout"` when the bound passed (the caller then goes on, and the broker's own bounds end the wait).
  * @see ./../🧪️tests/⌛️headroom-first/🟦️.ts */
-export async function awaitBrokerHeadroomV1(environment:Environment,facts:AdmitFactsV1,options:Readonly<{maximumWaitMilliseconds?:number;pauseMilliseconds?:number}>={}):Promise<"admit"|"timeout"|"none">{
+export async function awaitBrokerHeadroomV1(environment:Environment,facts:AdmitFactsV1,options:Readonly<{maximumWaitMilliseconds?:number;pauseMilliseconds?:number}>={}):Promise<"admit"|"growth"|"timeout"|"none">{
  const broker=compilerBrokerOfV1(environment);if(!broker)return"none";
  const started=Date.now(),limit=options.maximumWaitMilliseconds??policy.headroomMaximumWaitMilliseconds,pause=options.pauseMilliseconds??policy.headroomPauseMilliseconds;
  for(;;){
   const row=await exchange(broker.endpoint,{v:1,op:"probe",pass:broker.pass,pid:process.pid,...facts},"headroom");
   const preview=readBrokerHeadroomV1(row);if(preview===undefined||preview.fleetOnly===true)return"none";
+  if(preview.growthRequired===true)return"growth";
   if(!preview.wait)return"admit";
   const waited=Date.now()-started;if(waited>=limit)return"timeout";
   await new Promise(done=>setTimeout(done,Math.min(pause,limit-waited)));

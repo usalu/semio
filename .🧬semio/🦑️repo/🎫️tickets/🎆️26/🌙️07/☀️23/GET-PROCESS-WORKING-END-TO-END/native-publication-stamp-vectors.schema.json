@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "pointer",
+    "value",
+    "resource",
+    "cases"
+  ],
+  "properties": {
+    "id": {
+      "const": "native.publication"
+    },
+    "pointer": {
+      "type": "string"
+    },
+    "value": {
+      "type": "string"
+    },
+    "resource": {
+      "type": "string"
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "marker",
+          "stale"
+        ],
+        "properties": {
+          "marker": {
+            "type": "string"
+          },
+          "stale": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

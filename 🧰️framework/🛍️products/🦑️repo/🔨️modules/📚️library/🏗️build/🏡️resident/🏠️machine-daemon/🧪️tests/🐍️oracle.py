@@ -31,7 +31,7 @@ def plan(p,inp):
     warm=sum(w["warmBytes"] for w in kept);used=base+client+warm+rb
     return {"baseBytes":base,"clientBytes":client,"warmBytes":warm,"readBytes":rb,"usedBytes":used,"budgetBytes":total,"fits":used<=total and len(kept)<=b["maximumWorktrees"],"evict":ev,"reads":reads}
 def handover(wanted,ds):
-    rows=[{"snapshot":d["snapshot"],"action":"retain" if d["snapshot"]==wanted else ("drain" if d["inFlight"]>0 else "stop")} for d in sorted(ds,key=lambda d:d["snapshot"])]
+    rows=[{"snapshot":d["snapshot"],"action":"retain" if d["snapshot"]==wanted else ("drain" if d["inFlight"]>0 or d.get("clients",0)>0 else "stop")} for d in sorted(ds,key=lambda d:d["snapshot"])]
     return {"start":not any(d["snapshot"]==wanted for d in ds),"rows":rows}
 d=json.load(sys.stdin);p=d["policy"]
 print(json.dumps({"tags":[tag(p,*c) for c in d["tags"]],"endpoints":[endpoint(p,c) for c in d["endpoints"]],"plans":[plan(p,c) for c in d["plans"]],"handovers":[handover(c["wanted"],c["daemons"]) for c in d["handovers"]]},ensure_ascii=False))

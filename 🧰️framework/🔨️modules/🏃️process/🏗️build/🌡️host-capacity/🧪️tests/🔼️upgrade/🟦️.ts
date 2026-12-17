@@ -36,7 +36,7 @@ function step2(){
 }
 
 function step3(){
- const host:HostSampleV1={version:1,atMs:1000,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:9000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10};
+ const host:HostSampleV1={version:1,atMs:1000,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:9000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760};
  const floor=evaluateHostCapacityV1(policy,host,[],[],1000).floorMegabytes,room=host.availableMegabytes-floor;
  const grant:HostGrantV1={id:"grantaaaa1",operation:"run",jobs:1,cpu:1,reservedMegabytes:1000,admittedAtMs:900,observedMegabytes:800,priority:"interactive",pid:5,startMs:1,bootAtMs:1,quiet:true,arrivedAtMs:900};
  const big=(id:string,fixed:number):HostRequestV1=>({id,operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:fixed,perJobMegabytes:0,cpuPerJob:1});
@@ -50,7 +50,7 @@ function step3(){
 }
 
 function step4(){
- const host:HostSampleV1={version:1,atMs:1000,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:2000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10};
+ const host:HostSampleV1={version:1,atMs:1000,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:2000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760};
  const other:HostGrantV1={id:"otheraaaa01",operation:"run",jobs:1,cpu:1,reservedMegabytes:20000,admittedAtMs:1,observedMegabytes:20000,priority:"interactive",pid:3,startMs:1,bootAtMs:1};
  const grant:HostGrantV1={id:"grantaaaa1",operation:"run",jobs:1,cpu:1,reservedMegabytes:1500,admittedAtMs:900,observedMegabytes:6000,priority:"interactive",pid:5,startMs:1,bootAtMs:1,quiet:true,arrivedAtMs:900};
  const ask=(fixed:number)=>evaluateHostCapacityV1(policy,host,[other,grant],[{request:{id:"grantaaaa1",operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:fixed,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:900,pid:5,startMs:1,upgrade:true}],2000).decisions[0]!;
@@ -59,7 +59,7 @@ function step4(){
 }
 
 function step5(){
- const host:HostSampleV1={version:1,atMs:1000,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:17000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10};
+ const host:HostSampleV1={version:1,atMs:1000,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:17000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760};
  const grant:HostGrantV1={id:"grantaaaa1",operation:"run",jobs:1,cpu:1,reservedMegabytes:1000,admittedAtMs:5000,observedMegabytes:0,priority:"interactive",pid:5,startMs:1,bootAtMs:1,quiet:true,arrivedAtMs:5000};
  const request=(id:string)=>({id,operation:"run",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:8000,perJobMegabytes:0,cpuPerJob:1});
  const decisions=(upgradeArrivedAtMs:number)=>evaluateHostCapacityV1(policy,host,[grant],[{request:request("earlieraa1"),arrivedAtMs:4000,pid:6,startMs:1},{request:request("grantaaaa1"),arrivedAtMs:upgradeArrivedAtMs,pid:5,startMs:1,upgrade:true},{request:request("lateraaaa1"),arrivedAtMs:6000,pid:7,startMs:1}],8000).decisions.map(row=>[row.id,row.verdict]);
@@ -68,7 +68,7 @@ function step5(){
 }
 
 function step6(){
- const host:HostSampleV1={version:1,atMs:250000,platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:3400,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10};
+ const host:HostSampleV1={version:1,atMs:250000,platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:3400,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760};
  const grant:HostGrantV1={id:"heldaaaa01",operation:"command",jobs:1,cpu:1,reservedMegabytes:4096,admittedAtMs:900,observedMegabytes:4096,priority:"batch",pid:5,startMs:1,bootAtMs:1,retainReservation:true,arrivedAtMs:900,rebuildScope:"funding-current"};
  const top:HostRequestV1={id:"topaaaaa01",operation:"command",priority:"top",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,minimumMegabytes:3072,perJobMegabytes:3072,cpuPerJob:1,retainReservation:true};
  const upgrade:HostRequestV1={...top,id:grant.id,priority:"batch",minimumMegabytes:4096,fixedMegabytes:4096,perJobMegabytes:0};
@@ -84,7 +84,7 @@ function step6(){
 }
 
 function step7(){
- const host:HostSampleV1={version:1,atMs:200000,platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:9000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10};
+ const host:HostSampleV1={version:1,atMs:200000,platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:9000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760};
  const floor=evaluateHostCapacityV1(policy,host,[],[],1000).floorMegabytes,cap=host.totalMegabytes-floor;
  const running:HostGrantV1={id:"runningaaa1",operation:"run",jobs:1,cpu:1,reservedMegabytes:Math.floor(cap*0.45),admittedAtMs:1,observedMegabytes:Math.floor(cap*0.45),priority:"interactive",pid:4,startMs:1,bootAtMs:1};
  const request=(id:string,fixed:number,quiet=false):HostRequestV1=>({id,operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:fixed,perJobMegabytes:0,cpuPerJob:1,...quiet?{quiet:true as const}:{}});
@@ -130,7 +130,7 @@ function step10(){
 }
 
 function step11(){
- const host=(available:number):HostSampleV1=>({version:1,atMs:1000,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10});
+ const host=(available:number):HostSampleV1=>({version:1,atMs:1000,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760});
  const grant:HostGrantV1={id:"grantaaaa1",operation:"run",jobs:8,cpu:8,reservedMegabytes:2500,admittedAtMs:900,observedMegabytes:2000,priority:"interactive",pid:5,startMs:1,bootAtMs:1,quiet:true,arrivedAtMs:900};
  const request:HostRequestV1={id:"grantaaaa1",operation:"run",priority:"batch",minimumJobs:8,preferredJobs:8,fixedMegabytes:1536,perJobMegabytes:2048,cpuPerJob:1};
  const floor=evaluateHostCapacityV1(policy,host(20000),[],[],1000).floorMegabytes;

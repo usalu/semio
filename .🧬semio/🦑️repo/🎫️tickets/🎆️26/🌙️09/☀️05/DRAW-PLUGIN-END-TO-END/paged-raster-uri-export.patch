@@ -1,0 +1,12 @@
+--- a/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🦀️.rs
+@@ -12,6 +12,9 @@
+ #[path="🎟️bridge/🦀️.rs"]
+ mod uri_bridge;
+ pub use uri_bridge::{PngDataUri,RasterUriWork};
++#[path="🎟️bridge/📄️paged.rs"]
++mod paged_uri_bridge;
++pub use paged_uri_bridge::PagedRasterUriWork;
+ 
+ /// 🔐️ First-party immutable raster custody supports owned pixels and actual shared read leases.
+ pub trait PngRasterSource:semio_framework_value::retirement::RetireOwned {fn raster(&self)->&RasterImage;}

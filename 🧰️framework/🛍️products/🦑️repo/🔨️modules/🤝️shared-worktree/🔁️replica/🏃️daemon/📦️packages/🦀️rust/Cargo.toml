@@ -22,6 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-runtime-language = { path = "../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
 semio-framework-replica-engine = { path = "../../../⚙️engine/📦️packages/🦀️rust" }
 semio-framework-replica-engine-base = { path = "../../../🧱️engine-base/📦️packages/🦀️rust" }
 semio-framework-replica-engine-follow = { path = "../../../🛬️engine-follow/📦️packages/🦀️rust" }

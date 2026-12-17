@@ -194,7 +194,7 @@ pub fn read(ctx: &Context) -> Result<Json, String> {
         for (offset, input) in requests {
             let (inner, forwarded) = mpsc::channel();
             let root = root.clone();
-            let worker = std::thread::spawn(move || crate::native::sealed_drift::collect(root, Cursor::new(input), inner.clone()).map_err(|error| error.to_string()));
+            let worker = std::thread::spawn(move || crate::native::sealed_drift::collect(root, Cursor::new(input), inner.clone(), None).map_err(|error| error.to_string()));
             for mut message in forwarded {
                 if message["type"] == "complete" { break; }
                 if let Some(index) = message["index"].as_u64() { message["index"] = serde_json::json!(index as usize + offset); }

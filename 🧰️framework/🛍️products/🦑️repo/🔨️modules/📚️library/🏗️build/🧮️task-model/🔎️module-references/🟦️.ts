@@ -274,7 +274,7 @@ export function scanUrlReferencesV1(text:string):readonly string[]{
  * @see ./🧪️tests/🔭️oracle/🟦️.ts `guardedImports` */
 export function optionalModuleSpecifiersV1(text:string):ReadonlyMap<string,number>{
  const counts=new Map<string,number>();
- if(!text.includes("catch"))return counts;
+ if(!text.includes("catch")||!/\bimport\s*[(/]|\\u/u.test(text))return counts;
  const scanner=createTokenizerV1(text,true),tokens:Token[]=[],stack:number[]=[];
  for(let kind=scanner.scan();kind!==EOF;kind=scanner.scan()){
   tokens.push({kind,value:scanner.value,start:scanner.start,end:scanner.end});

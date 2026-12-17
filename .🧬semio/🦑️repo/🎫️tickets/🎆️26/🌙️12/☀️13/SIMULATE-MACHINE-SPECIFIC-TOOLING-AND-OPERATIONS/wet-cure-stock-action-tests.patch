@@ -1,0 +1,21 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧵️command-surface/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧵️command-surface/🦀️.rs	
+@@ -79,7 +79,17 @@
+     assert!(Process3dPlayApp::command_from_action("addStep", &mut Some(DslValue::from(&args)), &mut None).is_ok());
+ }
+ 
++/// 🧱️ Stock creation accepts explicit concrete and refuses unknown material names.
+ #[test]
++fn stock_action_selects_declared_material() {
++    let args = DslValue::from(&serde_json::json!({"kind":"box", "material":"concrete"}));
++    let command = Process3dPlayApp::command_from_action("setStock", &mut Some(args), &mut None).unwrap();
++    assert!(matches!(command, Process3dCommand::SetStock(set_stock::SetStock { material: Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete), .. })));
++    let invalid = DslValue::from(&serde_json::json!({"kind":"box", "material":"unknown"}));
++    assert!(Process3dPlayApp::command_from_action("setStock", &mut Some(invalid), &mut None).is_err());
++}
++
++#[test]
+ fn retained_route_dispositions_are_exact_and_exhaustive() {
+     use semio_framework::{ToolCancellationPolicy, ToolExecutionShape};
+ 

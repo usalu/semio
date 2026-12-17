@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["instanceId", "payload"],
+  "properties": {
+    "instanceId": { "type": "string", "format": "semio-u32-instance-id" },
+    "payload": {
+      "type": "object",
+      "required": ["version", "kind", "ownerPluginId", "ownerWindowId"],
+      "properties": {
+        "version": { "const": 1 },
+        "kind": { "const": "readLocalInteraction" },
+        "ownerPluginId": { "type": "string", "format": "semio-owner-address" },
+        "ownerWindowId": { "type": "string", "format": "semio-owner-address" }
+      }
+    }
+  }
+}

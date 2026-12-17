@@ -1,0 +1,26 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-s-artifact-norm-iso16757-handcrafted"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "ISO 16757 handcrafted workspace: modes, projection and the four signature windows"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-norm-iso16757-model = { workspace = true }
+semio-s-artifact-norm-iso16757-scene = { workspace = true }
+semio-s-plugin-norm-app-surface = { workspace = true }
+semio-s-plugin-norm-compliance = { workspace = true }
+semio-s-plugin-norm-structural-scene = { workspace = true }
+semio-ui-locale = { workspace = true }

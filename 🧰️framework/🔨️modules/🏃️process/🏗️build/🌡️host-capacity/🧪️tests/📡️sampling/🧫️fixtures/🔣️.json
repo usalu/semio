@@ -13,12 +13,10 @@
     "stallPercent": null,
     "openFiles": 8112,
     "openFilesMaximum": 245760,
-    "attachedImages": 2,
     "availableBytes": 13119062016,
     "compressedBytes": 4809179136
    },
-   "filesTable": "kern.num_files: 8112\nkern.maxfiles: 245760\n",
-   "imageInfo": "framework       : 704\ndriver          : 704\nimages          : 2\n================================================\nimage-path      : /Users/x/.cache/b/l/fixed.dmg\nimage-alias     : /Users/x/.cache/b/l/fixed.dmg\nshadow-path     : <none>\n/dev/disk4\tGUID_partition_scheme\t\n/dev/disk5s1\t41504653-0000-11AA-AA11-00306543ECAC\t/Users/x/.cache/b/l/m\n================================================\nimage-path      : /Users/x/.cache/b/o/fixed.dmg\nimage-alias     : /Users/x/.cache/b/o/fixed.dmg\nshadow-path     : <none>\n/dev/disk4\tGUID_partition_scheme\t\n/dev/disk5s1\t41504653-0000-11AA-AA11-00306543ECAC\t/Users/x/.cache/b/o/m\n================================================\n"
+   "filesTable": "kern.num_files: 8112\nkern.maxfiles: 245760\n"
   },
   {
    "name": "quiet-no-swap",
@@ -33,12 +31,10 @@
     "stallPercent": null,
     "openFiles": 200000,
     "openFilesMaximum": 245760,
-    "attachedImages": 0,
     "availableBytes": 13119062016,
     "compressedBytes": 4809179136
    },
-   "filesTable": "kern.num_files: 200000\nkern.maxfiles: 245760\nkern.maxfilesperproc: 122880\n",
-   "imageInfo": "framework       : 704\ndriver          : 704\nimages          : 0\n================================================\n"
+   "filesTable": "kern.num_files: 200000\nkern.maxfiles: 245760\nkern.maxfilesperproc: 122880\n"
   },
   {
    "name": "critical-pressure-gigabyte-swap",
@@ -53,12 +49,10 @@
     "stallPercent": null,
     "openFiles": null,
     "openFilesMaximum": null,
-    "attachedImages": null,
     "availableBytes": 13119062016,
     "compressedBytes": 4809179136
    },
-   "filesTable": "",
-   "imageInfo": null
+   "filesTable": ""
   },
   {
    "name": "telemetry-fixture-small-counts",
@@ -73,12 +67,10 @@
     "stallPercent": null,
     "openFiles": 99,
     "openFilesMaximum": null,
-    "attachedImages": 3,
     "availableBytes": 540672,
     "compressedBytes": null
    },
-   "filesTable": "kern.num_files: 99\n",
-   "imageInfo": "image-path      : /Users/x/.cache/b/a/fixed.dmg\nimage-alias     : /Users/x/.cache/b/a/fixed.dmg\nshadow-path     : <none>\n/dev/disk4\tGUID_partition_scheme\t\n/dev/disk5s1\t41504653-0000-11AA-AA11-00306543ECAC\t/Users/x/.cache/b/a/m\n================================================\nimage-path      : /Users/x/.cache/b/b/fixed.dmg\nimage-alias     : /Users/x/.cache/b/b/fixed.dmg\nshadow-path     : <none>\n/dev/disk4\tGUID_partition_scheme\t\n/dev/disk5s1\t41504653-0000-11AA-AA11-00306543ECAC\t/Users/x/.cache/b/b/m\n================================================\nimage-path      : /Users/x/.cache/b/c/fixed.dmg\nimage-alias     : /Users/x/.cache/b/c/fixed.dmg\nshadow-path     : <none>\n/dev/disk4\tGUID_partition_scheme\t\n/dev/disk5s1\t41504653-0000-11AA-AA11-00306543ECAC\t/Users/x/.cache/b/c/m\n================================================\n"
+   "filesTable": "kern.num_files: 99\n"
   }
  ],
  "linux": [
@@ -98,7 +90,6 @@
     "stallPercent": 12.5,
     "openFiles": 19968,
     "openFilesMaximum": 1048576,
-    "attachedImages": null,
     "compressedBytes": null
    },
    "fileNr": "20480\t512\t1048576\n"
@@ -119,7 +110,6 @@
     "stallPercent": null,
     "openFiles": 1000,
     "openFilesMaximum": 2000,
-    "attachedImages": null,
     "compressedBytes": null
    },
    "fileNr": "1000 0 2000\n"
@@ -140,7 +130,6 @@
     "stallPercent": null,
     "openFiles": null,
     "openFilesMaximum": null,
-    "attachedImages": null,
     "compressedBytes": null
    },
    "fileNr": null
@@ -163,7 +152,6 @@
     "stallPercent": 12.5,
     "openFiles": 5000,
     "openFilesMaximum": 245760,
-    "attachedImages": 4,
     "compressedBytes": null
    },
    "previous": {
@@ -182,8 +170,7 @@
     "swapOutMegabytesPerSecond": 102.4,
     "load": 3.5,
     "openFiles": 5000,
-    "openFilesMaximum": 245760,
-    "attachedImages": 4
+    "openFilesMaximum": 245760
    }
   },
   {
@@ -202,7 +189,6 @@
     "stallPercent": null,
     "openFiles": null,
     "openFilesMaximum": null,
-    "attachedImages": null,
     "compressedBytes": null
    },
    "previous": null,
@@ -218,8 +204,7 @@
     "swapOutMegabytesPerSecond": null,
     "load": 1,
     "openFiles": null,
-    "openFilesMaximum": null,
-    "attachedImages": null
+    "openFilesMaximum": null
    }
   },
   {
@@ -238,7 +223,6 @@
     "stallPercent": null,
     "openFiles": 240000,
     "openFilesMaximum": 245760,
-    "attachedImages": 40,
     "compressedBytes": null
    },
    "previous": null,
@@ -254,8 +238,7 @@
     "swapOutMegabytesPerSecond": null,
     "load": null,
     "openFiles": 240000,
-    "openFilesMaximum": 245760,
-    "attachedImages": 40
+    "openFilesMaximum": 245760
    }
   },
   {
@@ -274,7 +257,6 @@
     "stallPercent": null,
     "openFiles": null,
     "openFilesMaximum": null,
-    "attachedImages": null,
     "compressedBytes": null
    },
    "previous": null,
@@ -290,8 +272,7 @@
     "swapOutMegabytesPerSecond": null,
     "load": 2,
     "openFiles": null,
-    "openFilesMaximum": null,
-    "attachedImages": null
+    "openFilesMaximum": null
    }
   },
   {
@@ -310,8 +291,7 @@
     "pressureLevel": "normal",
     "stallPercent": null,
     "openFiles": null,
-    "openFilesMaximum": null,
-    "attachedImages": null
+    "openFilesMaximum": null
    },
    "previous": null,
    "expect": {
@@ -327,7 +307,6 @@
     "load": 1,
     "openFiles": null,
     "openFilesMaximum": null,
-    "attachedImages": null,
     "compressedMegabytes": 4096
    }
   },
@@ -347,8 +326,7 @@
     "pressureLevel": "normal",
     "stallPercent": null,
     "openFiles": null,
-    "openFilesMaximum": null,
-    "attachedImages": null
+    "openFilesMaximum": null
    },
    "previous": null,
    "expect": {
@@ -364,7 +342,6 @@
     "load": 1,
     "openFiles": null,
     "openFilesMaximum": null,
-    "attachedImages": null,
     "compressedMegabytes": 6144
    }
   },
@@ -384,8 +361,7 @@
     "pressureLevel": "normal",
     "stallPercent": null,
     "openFiles": null,
-    "openFilesMaximum": null,
-    "attachedImages": null
+    "openFilesMaximum": null
    },
    "previous": null,
    "expect": {
@@ -401,7 +377,6 @@
     "load": 1,
     "openFiles": null,
     "openFilesMaximum": null,
-    "attachedImages": null,
     "compressedMegabytes": 10240
    }
   }

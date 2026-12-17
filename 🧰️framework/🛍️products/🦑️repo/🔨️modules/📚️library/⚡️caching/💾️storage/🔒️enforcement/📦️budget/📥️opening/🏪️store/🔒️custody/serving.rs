@@ -250,7 +250,7 @@ mod tests {
         let files = generation(&mount, "head");
         std::fs::write(mount.join("generations/current.json"), format!("{{\"manifest\":\"{}\"}}", stamp('a'))).unwrap();
         assert_eq!(copy.publish(&mount, &stamp('a'), &files, &|| false), Ok(true));
-        let served = read_graph_generations(&budget, GraphStoreBackend::Mounted, Instant::now() + std::time::Duration::from_secs(5), &|| false, &|_| (), |files| {
+        let served = read_graph_generations(&budget, GraphStoreBackend::Directory, Instant::now() + std::time::Duration::from_secs(5), &|| false, &|_| (), |files| {
             let mut bytes = Vec::new();
             files.visit("o/leaf", 1024, &mut |chunk| bytes.extend_from_slice(chunk))?;
             Ok(String::from_utf8(bytes).unwrap())
@@ -265,7 +265,7 @@ mod tests {
         let mut root = std::env::current_dir().unwrap();
         while !root.join(".cache/b/g/image.json").is_file() { assert!(root.pop(), "no checkout with a graph image above the working directory"); }
         let seen = std::cell::RefCell::new(Vec::new());
-        let outcome = read_graph_generations(&root.join(".cache/b"), GraphStoreBackend::Mounted, Instant::now() + std::time::Duration::from_secs(60), &|| false, &|step| seen.borrow_mut().push(step.to_owned()), |files| {
+        let outcome = read_graph_generations(&root.join(".cache/b"), GraphStoreBackend::Directory, Instant::now() + std::time::Duration::from_secs(60), &|| false, &|step| seen.borrow_mut().push(step.to_owned()), |files| {
             let mut bytes = 0;
             files.visit("current.json", 4096, &mut |chunk| bytes += chunk.len())?;
             Ok(bytes)

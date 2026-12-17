@@ -3,6 +3,7 @@
   "title": "Named worker placement decisions",
   "description": "One bounded pure decision over authenticated scheduler registration or checkout readiness supplied by the owning caller.",
   "definitions": {
+    "WorkerNames": {"const": {"en": "Known workers", "de": "Bekannte Rechner"}},
     "Protocol": {"const": {"version": 1, "argument": "--resolve-fleet-placement-v1", "maximumBytes": 8192, "timeoutMilliseconds": 1000, "maximumProperties": 2, "maximumPropertyLength": 64, "property": {"os": "OSFamily", "arch": "Arch"}}},
     "Host": {"const": {"os": {"macos": "darwin", "linux": "linux", "windows": "win32"}, "arch": {"arm64": "arm64", "amd64": "x64"}}},
     "Fault": {"enum": ["worker-observation-timeout", "worker-observation-missing", "worker-registration-missing", "worker-registration-ambiguous", "worker-platform-invalid", "worker-checkout-unavailable", "worker-claimed"]},

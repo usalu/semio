@@ -1,0 +1,157 @@
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🪣️packet-image-and-blend/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🪣️packet-image-and-blend/🦀️.rs
+@@ -292,10 +292,15 @@
+     finalizer: Option<semio_ui_prepared::PreparedRasterFinalize>,
+     identity: Option<semio_ui_prepared::PreparedRasterGeneration>,
+     fault: Option<&'static str>,
++    failure_kind: Option<CanvasRasterFailureKind>,
+     cleaning: bool,
+     closing: bool,
+     unreconciled: bool,
+ }
++
++/// 🚦 Distinguishes safely identified source rejection from infrastructure failures.
++#[derive(Clone,Copy,Debug,PartialEq,Eq)]
++pub enum CanvasRasterFailureKind { Content, Infrastructure }
+ 
+ /// 🚥 Advances one private conversion boundary.
+ pub enum CanvasRasterConversionStep {
+@@ -314,7 +319,8 @@
+         let mime = if request.source.starts_with("data:image/png;") { Some("image/png") } else { None };
+         let decoder = mime.and_then(|mime| semio_framework_pixels::image_decoding::ImageDecodeJob::new(semio_framework_pixels::image_decoding::ImageDecodeInput { mime, data: &request.source, max_source_bytes: RASTER_UPLOAD_BYTE_CAPACITY, max_bytes: RASTER_UPLOAD_BYTE_CAPACITY, max_pixels: RASTER_UPLOAD_BYTE_CAPACITY / 4, max_chunks: 4096 }).ok()).map(semio_framework_value::retirement::controlled::ControlledRetirement::retain);
+         let fault = if decoder.is_none() { Some("raster decoder admission refused") } else { None };
+-        Ok((Self { frame_generation, request: semio_framework_value::retirement::controlled::ControlledRetirement::retain(request), decoder, image: None, reservation: None, extent_claimed: false, rejected: None, finalizer: None, identity: None, fault, cleaning: false, closing: false, unreconciled: false }, semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() }))
++        let failure_kind = if decoder.is_some() { None } else if request.source.starts_with("data:image/jpeg;") { Some(CanvasRasterFailureKind::Infrastructure) } else { Some(CanvasRasterFailureKind::Content) };
++        Ok((Self { frame_generation, request: semio_framework_value::retirement::controlled::ControlledRetirement::retain(request), decoder, image: None, reservation: None, extent_claimed: false, rejected: None, finalizer: None, identity: None, fault, failure_kind, cleaning: false, closing: false, unreconciled: false }, semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() }))
+     }
+ 
+     pub fn step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> CanvasRasterConversionStep {
+@@ -509,6 +515,7 @@
+     conversion: Option<CanvasRasterConversion>,
+     producer: Option<semio_ui_prepared::PreparedRasterProducer>,
+     fault: Option<&'static str>,
++    discarding_content: bool,
+     closing: bool,
+     conversion_closing: bool,
+     unreconciled: bool,
+@@ -563,7 +570,7 @@
+ 
+ impl FrameCanvasRasterConversion {
+     pub fn new(requests: CanvasRasterRequests, generation: u64) -> Self {
+-        Self { generation, requests: ControlledRetirement::retain(requests), pending_request: None, conversion: None, producer: None, fault: None, closing: false, conversion_closing: false, unreconciled: false }
++        Self { generation, requests: ControlledRetirement::retain(requests), pending_request: None, conversion: None, producer: None, fault: None, discarding_content: false, closing: false, conversion_closing: false, unreconciled: false }
+     }
+ 
+     pub fn preallocated_source_demand(&self, effect: &RetainedAllocationEffect<'_>) -> Option<(semio_framework_pixels::image_decoding::BinarySourceStorageRequest, RetirementDemand)> {
+@@ -577,6 +584,40 @@
+         owner.install_preallocated_source(storage, effect)
+     }
+ 
++    /// 🚦 Returns only a positively identified content failure; ambiguous failures stay infrastructure.
++    pub fn failure_kind(&self) -> Option<CanvasRasterFailureKind> {
++        if self.unreconciled { return Some(CanvasRasterFailureKind::Infrastructure) }
++        self.fault.map(|_| self.conversion.as_ref().and_then(|owner| owner.failure_kind).unwrap_or(CanvasRasterFailureKind::Infrastructure))
++    }
++
++    /// 🔑 Borrows the active original request key before its paid local cleanup begins.
++    pub fn failed_content_key(&self) -> Option<&str> {
++        if self.failure_kind() != Some(CanvasRasterFailureKind::Content) || self.discarding_content { return None }
++        Some(self.conversion.as_ref()?.request.original()?.key.as_str())
++    }
++
++    /// 🛑 Arms cleanup of only the failed conversion after the caller has consumed its key.
++    pub fn begin_discard_content(&mut self) -> bool {
++        if self.discarding_content { return !self.closing }
++        if self.closing || self.failed_content_key().is_none() { return false }
++        self.discarding_content = true; true
++    }
++
++    /// 🔎 Reports whether a local content discard is in progress.
++    pub fn discarding_content(&self) -> bool { self.discarding_content }
++
++    /// 🧹 Retires the failed conversion while retaining the rest of the original request collector.
++    pub fn discard_content_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> FrameCanvasRasterStep {
++        if self.closing || !self.discarding_content { return FrameCanvasRasterStep::Fault("canvas content discard is not active", Default::default()) }
++        if self.unreconciled { return FrameCanvasRasterStep::Unreconciled(Default::default(), 0) }
++        let step = self.close_conversion_step(effect);
++        if self.conversion.is_none() && !self.unreconciled {
++            self.discarding_content = false; self.fault = None;
++            return step;
++        }
++        step
++    }
++
+     pub fn begin_close(&mut self) { self.closing = true; }
+ 
+     pub fn terminal_is_empty(&self) -> bool {
+@@ -593,6 +634,7 @@
+     pub fn step(&mut self, input: &mut semio_ui_prepared::PreparedRenderInput, effect: &mut RetainedAllocationEffect<'_>) -> FrameCanvasRasterStep {
+         if self.unreconciled { return FrameCanvasRasterStep::Unreconciled(Default::default(), 0) }
+         if self.closing { return self.close_step(effect) }
++        if self.discarding_content { return FrameCanvasRasterStep::Pending(Default::default()) }
+         if let Some(fault) = self.fault { return FrameCanvasRasterStep::Fault(fault, Default::default()) }
+         if self.producer.is_some() {
+             if !input.frame_raster_page_ready() {
+@@ -656,7 +698,7 @@
+ 
+     pub fn next_demand(&mut self, input: &semio_ui_prepared::PreparedRenderInput, body: usize) -> Result<Option<RetirementDemand>, ValueError> {
+         if self.unreconciled { return Err(ValueError::invariant("canvas child receipt remains unreconciled")) }
+-        if self.closing { return self.next_close_demand(body).map(Some) }
++        if self.closing || self.discarding_content { return self.next_close_demand(body).map(Some) }
+         if self.producer.is_some() {
+             return if input.frame_raster_page_ready() { Ok(Some(RetirementDemand { copy_bytes: std::mem::size_of::<Option<semio_ui_prepared::PreparedRasterProducer>>(), depth: 1, ..Default::default() })) } else { input.next_frame_raster_page_demand().map(Some) };
+         }
+@@ -691,7 +733,7 @@
+         if self.unreconciled { return Err(ValueError::invariant("canvas child receipt remains unreconciled")) }
+         if self.producer.is_some() || self.pending_request.is_some() { return Ok(1) }
+         if let Some(owner) = self.conversion.as_mut() {
+-            if self.closing && !self.conversion_closing { return Ok(1) }
++            if (self.closing || self.discarding_content) && !self.conversion_closing { return Ok(1) }
+             if owner.cleaning {
+                 if let Some(child) = owner.decoder_retirement() { if !child.terminal_is_empty() { return child.next_computational_work(body) } }
+                 if let Some(child) = owner.request_retirement() { if !child.terminal_is_empty() { return child.next_computational_work(body) } }
+@@ -728,19 +770,7 @@
+         Ok(Default::default())
+     }
+ 
+-    pub fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> FrameCanvasRasterStep {
+-        self.closing = true;
+-        if self.unreconciled { return FrameCanvasRasterStep::Unreconciled(Default::default(), 0) }
+-        if let Some(producer) = self.producer.as_mut() {
+-            if !producer.terminal_is_empty() {
+-                let Ok(quote) = producer.next_close_demands(effect.grant().maximum_copy_bytes) else { return FrameCanvasRasterStep::Fault("canvas producer close quote failed", Default::default()) };
+-                if !frame_canvas_quote(effect, quote) { return FrameCanvasRasterStep::Pending(Default::default()) }
+-                producer.begin_close(); return frame_canvas_close_result(producer.close_step(quote), &mut self.unreconciled);
+-            }
+-            let bytes = std::mem::size_of::<Option<semio_ui_prepared::PreparedRasterProducer>>();
+-            if !frame_canvas_copy(effect, bytes) { return FrameCanvasRasterStep::Pending(Default::default()) }
+-            self.producer = None; return FrameCanvasRasterStep::Pending(frame_canvas_progress(bytes));
+-        }
++    fn close_conversion_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> FrameCanvasRasterStep {
+         if let Some(owner) = self.conversion.as_mut() {
+             if owner.is_unreconciled() { return FrameCanvasRasterStep::Unreconciled(Default::default(), 0) }
+             if !self.conversion_closing {
+@@ -768,6 +798,23 @@
+             self.conversion = None; self.conversion_closing = false;
+             return FrameCanvasRasterStep::Pending(frame_canvas_progress(bytes));
+         }
++        FrameCanvasRasterStep::Complete
++    }
++
++    pub fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> FrameCanvasRasterStep {
++        self.closing = true;
++        if self.unreconciled { return FrameCanvasRasterStep::Unreconciled(Default::default(), 0) }
++        if let Some(producer) = self.producer.as_mut() {
++            if !producer.terminal_is_empty() {
++                let Ok(quote) = producer.next_close_demands(effect.grant().maximum_copy_bytes) else { return FrameCanvasRasterStep::Fault("canvas producer close quote failed", Default::default()) };
++                if !frame_canvas_quote(effect, quote) { return FrameCanvasRasterStep::Pending(Default::default()) }
++                producer.begin_close(); return frame_canvas_close_result(producer.close_step(quote), &mut self.unreconciled);
++            }
++            let bytes = std::mem::size_of::<Option<semio_ui_prepared::PreparedRasterProducer>>();
++            if !frame_canvas_copy(effect, bytes) { return FrameCanvasRasterStep::Pending(Default::default()) }
++            self.producer = None; return FrameCanvasRasterStep::Pending(frame_canvas_progress(bytes));
++        }
++        if self.conversion.is_some() { return self.close_conversion_step(effect) }
+         if self.pending_request.is_some() {
+             let Some(requests) = self.requests.original_mut() else { return FrameCanvasRasterStep::Fault("canvas request owner unavailable", Default::default()) };
+             let bytes = std::mem::size_of::<Option<CanvasRasterRequest>>();

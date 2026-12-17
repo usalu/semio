@@ -1,0 +1,6 @@
+{"cases":[
+{"name":"under the cap nothing is dropped","frames":["Welcome","Presence","Commands"],"max":4,"keep":2,"expected":["Welcome","Presence","Commands"]},
+{"name":"droppable kinds go first, oldest first","frames":["Welcome","Presence","Commands","Presence","CreditGrant","Commands"],"max":5,"keep":3,"expected":["Welcome","Commands","Commands"]},
+{"name":"dropping stops once the keep size is reached","frames":["Commands","Presence","Ack","Presence","Commands"],"max":4,"keep":4,"expected":["Commands","Ack","Presence","Commands"]},
+{"name":"only when retained kinds alone exceed the cap the oldest are dropped","frames":["Commands","Ack","Commands","Ack","Commands"],"max":4,"keep":2,"expected":["Ack","Commands"]}
+]}

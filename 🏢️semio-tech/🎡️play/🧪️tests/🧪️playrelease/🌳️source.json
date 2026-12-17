@@ -1,0 +1,84 @@
+{
+  "input": "source.rs",
+  "cases": [
+    {
+      "label": "current",
+      "published": "same",
+      "recorded": "old",
+      "live": "old",
+      "matches": true
+    },
+    {
+      "label": "changed",
+      "published": "same",
+      "recorded": "old",
+      "live": "new",
+      "matches": false
+    },
+    {
+      "label": "missing-source-list",
+      "published": null,
+      "recorded": "old",
+      "live": "old",
+      "matches": false
+    },
+    {
+      "label": "wrong-receipt-digest",
+      "published": "other",
+      "recorded": "old",
+      "live": "old",
+      "matches": false
+    },
+    {
+      "label": "recorded-absence",
+      "published": "same",
+      "recorded": null,
+      "live": null,
+      "matches": true
+    },
+    {
+      "label": "appeared",
+      "published": "same",
+      "recorded": null,
+      "live": "new",
+      "matches": false
+    },
+    {
+      "label": "removed",
+      "published": "same",
+      "recorded": "old",
+      "live": null,
+      "matches": false
+    }
+  ],
+  "cohorts": [
+    {
+      "label": "shared-current",
+      "first": "old",
+      "second": "old",
+      "live": "old",
+      "expected": null
+    },
+    {
+      "label": "shared-conflicting",
+      "first": "old",
+      "second": "new",
+      "live": "old",
+      "expected": "source.rs"
+    },
+    {
+      "label": "presence-conflicting",
+      "first": null,
+      "second": "old",
+      "live": "old",
+      "expected": "source.rs"
+    },
+    {
+      "label": "shared-absent",
+      "first": null,
+      "second": null,
+      "live": null,
+      "expected": null
+    }
+  ]
+}

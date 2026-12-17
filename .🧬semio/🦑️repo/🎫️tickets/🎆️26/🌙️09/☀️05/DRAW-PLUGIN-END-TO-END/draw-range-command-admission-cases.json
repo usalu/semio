@@ -1,0 +1,479 @@
+{
+  "activation": "7",
+  "authority": {
+    "appInstanceId": 0,
+    "generation": "18446744073709551615",
+    "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "topologyRevision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  },
+  "cases": [
+    {
+      "name": "signed-prepare",
+      "action": "prepareLayersRange",
+      "arguments": {
+        "authority": {
+          "appInstanceId": 0,
+          "generation": "18446744073709551615",
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "topologyRevision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        "request": {
+          "version": 1,
+          "requestId": 101,
+          "kind": "prepare",
+          "scope": {
+            "activation": "7",
+            "bodyKey": "drawing.play.layers",
+            "treeKey": "drawing-play-layers",
+            "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "expansionRevision": 33,
+            "selectionRevision": 4
+          },
+          "anchor": "drawing-play-layers␟nested␟row-1",
+          "focus": "drawing-play-layers␟row-192",
+          "expansion": {
+            "drawing-play-layers": true
+          }
+        }
+      },
+      "schema": true,
+      "allowed": true
+    },
+    {
+      "name": "signed-commit",
+      "action": "commitLayersRange",
+      "arguments": {
+        "authority": {
+          "appInstanceId": 0,
+          "generation": "18446744073709551615",
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "topologyRevision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        "request": {
+          "version": 1,
+          "requestId": 101,
+          "kind": "commit",
+          "scope": {
+            "activation": "7",
+            "bodyKey": "drawing.play.layers",
+            "treeKey": "drawing-play-layers",
+            "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "expansionRevision": 33,
+            "selectionRevision": 4
+          },
+          "candidate": "range-1:17"
+        }
+      },
+      "schema": true,
+      "allowed": true
+    },
+    {
+      "name": "owner-correct-retirement",
+      "action": "retireLayersRange",
+      "arguments": {
+        "authority": {
+          "appInstanceId": 0,
+          "generation": "18446744073709551615",
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "topologyRevision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        "request": {
+          "version": 1,
+          "requestId": 101,
+          "kind": "commit",
+          "scope": {
+            "activation": "7",
+            "bodyKey": "drawing.play.layers",
+            "treeKey": "drawing-play-layers",
+            "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "expansionRevision": 33,
+            "selectionRevision": 4
+          },
+          "candidate": "range-1:17"
+        }
+      },
+      "schema": true,
+      "allowed": true
+    },
+    {
+      "name": "scope-external-activation",
+      "action": "prepareLayersRange",
+      "arguments": {
+        "authority": {
+          "appInstanceId": 0,
+          "generation": "18446744073709551615",
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "topologyRevision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        "request": {
+          "version": 1,
+          "requestId": 101,
+          "kind": "prepare",
+          "scope": {
+            "activation": "8",
+            "bodyKey": "drawing.play.layers",
+            "treeKey": "drawing-play-layers",
+            "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "expansionRevision": 33,
+            "selectionRevision": 4
+          },
+          "anchor": "drawing-play-layers␟nested␟row-1",
+          "focus": "drawing-play-layers␟row-192",
+          "expansion": {
+            "drawing-play-layers": true
+          }
+        }
+      },
+      "schema": true,
+      "allowed": false
+    },
+    {
+      "name": "scope-document-mismatch",
+      "action": "prepareLayersRange",
+      "arguments": {
+        "authority": {
+          "appInstanceId": 0,
+          "generation": "18446744073709551615",
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "topologyRevision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        "request": {
+          "version": 1,
+          "requestId": 101,
+          "kind": "prepare",
+          "scope": {
+            "activation": "7",
+            "bodyKey": "drawing.play.layers",
+            "treeKey": "drawing-play-layers",
+            "documentRevision": "1111111111111111111111111111111111111111111111111111111111111111",
+            "expansionRevision": 33,
+            "selectionRevision": 4
+          },
+          "anchor": "drawing-play-layers␟nested␟row-1",
+          "focus": "drawing-play-layers␟row-192",
+          "expansion": {
+            "drawing-play-layers": true
+          }
+        }
+      },
+      "schema": true,
+      "allowed": false
+    },
+    {
+      "name": "foreign-app-instance",
+      "action": "commitLayersRange",
+      "arguments": {
+        "authority": {
+          "appInstanceId": 1,
+          "generation": "18446744073709551615",
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "topologyRevision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        "request": {
+          "version": 1,
+          "requestId": 101,
+          "kind": "commit",
+          "scope": {
+            "activation": "7",
+            "bodyKey": "drawing.play.layers",
+            "treeKey": "drawing-play-layers",
+            "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "expansionRevision": 33,
+            "selectionRevision": 4
+          },
+          "candidate": "range-1:17"
+        }
+      },
+      "schema": true,
+      "allowed": false
+    },
+    {
+      "name": "selection-digest-tail-mismatch",
+      "action": "commitLayersRange",
+      "arguments": {
+        "authority": {
+          "appInstanceId": 0,
+          "generation": "18446744073709551615",
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",
+          "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "topologyRevision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        "request": {
+          "version": 1,
+          "requestId": 101,
+          "kind": "commit",
+          "scope": {
+            "activation": "7",
+            "bodyKey": "drawing.play.layers",
+            "treeKey": "drawing-play-layers",
+            "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "expansionRevision": 33,
+            "selectionRevision": 4
+          },
+          "candidate": "range-1:17"
+        }
+      },
+      "schema": true,
+      "allowed": false
+    },
+    {
+      "name": "topology-digest-tail-mismatch",
+      "action": "retireLayersRange",
+      "arguments": {
+        "authority": {
+          "appInstanceId": 0,
+          "generation": "18446744073709551615",
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "topologyRevision": "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddde"
+        },
+        "request": {
+          "version": 1,
+          "requestId": 101,
+          "kind": "commit",
+          "scope": {
+            "activation": "7",
+            "bodyKey": "drawing.play.layers",
+            "treeKey": "drawing-play-layers",
+            "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "expansionRevision": 33,
+            "selectionRevision": 4
+          },
+          "candidate": "range-1:17"
+        }
+      },
+      "schema": true,
+      "allowed": false
+    },
+    {
+      "name": "wrong-body",
+      "action": "prepareLayersRange",
+      "arguments": {
+        "authority": {
+          "appInstanceId": 0,
+          "generation": "18446744073709551615",
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "topologyRevision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        "request": {
+          "version": 1,
+          "requestId": 101,
+          "kind": "prepare",
+          "scope": {
+            "activation": "7",
+            "bodyKey": "drawing.play.catalogue",
+            "treeKey": "drawing-play-layers",
+            "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "expansionRevision": 33,
+            "selectionRevision": 4
+          },
+          "anchor": "drawing-play-layers␟nested␟row-1",
+          "focus": "drawing-play-layers␟row-192",
+          "expansion": {
+            "drawing-play-layers": true
+          }
+        }
+      },
+      "schema": false,
+      "allowed": false
+    },
+    {
+      "name": "overflow-generation",
+      "action": "prepareLayersRange",
+      "arguments": {
+        "authority": {
+          "appInstanceId": 0,
+          "generation": "18446744073709551616",
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "topologyRevision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        "request": {
+          "version": 1,
+          "requestId": 101,
+          "kind": "prepare",
+          "scope": {
+            "activation": "7",
+            "bodyKey": "drawing.play.layers",
+            "treeKey": "drawing-play-layers",
+            "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "expansionRevision": 33,
+            "selectionRevision": 4
+          },
+          "anchor": "drawing-play-layers␟nested␟row-1",
+          "focus": "drawing-play-layers␟row-192",
+          "expansion": {
+            "drawing-play-layers": true
+          }
+        }
+      },
+      "schema": false,
+      "allowed": false
+    },
+    {
+      "name": "trailing-empty-path",
+      "action": "prepareLayersRange",
+      "arguments": {
+        "authority": {
+          "appInstanceId": 0,
+          "generation": "18446744073709551615",
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "topologyRevision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        "request": {
+          "version": 1,
+          "requestId": 101,
+          "kind": "prepare",
+          "scope": {
+            "activation": "7",
+            "bodyKey": "drawing.play.layers",
+            "treeKey": "drawing-play-layers",
+            "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "expansionRevision": 33,
+            "selectionRevision": 4
+          },
+          "anchor": "drawing-play-layers␟nested␟row-1",
+          "focus": "drawing-play-layers␟",
+          "expansion": {
+            "drawing-play-layers": true
+          }
+        }
+      },
+      "schema": false,
+      "allowed": false
+    },
+    {
+      "name": "foreign-expansion",
+      "action": "prepareLayersRange",
+      "arguments": {
+        "authority": {
+          "appInstanceId": 0,
+          "generation": "18446744073709551615",
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "topologyRevision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        "request": {
+          "version": 1,
+          "requestId": 101,
+          "kind": "prepare",
+          "scope": {
+            "activation": "7",
+            "bodyKey": "drawing.play.layers",
+            "treeKey": "drawing-play-layers",
+            "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "expansionRevision": 33,
+            "selectionRevision": 4
+          },
+          "anchor": "drawing-play-layers␟nested␟row-1",
+          "focus": "drawing-play-layers␟row-192",
+          "expansion": {
+            "outside": true
+          }
+        }
+      },
+      "schema": false,
+      "allowed": false
+    },
+    {
+      "name": "empty-candidate",
+      "action": "commitLayersRange",
+      "arguments": {
+        "authority": {
+          "appInstanceId": 0,
+          "generation": "18446744073709551615",
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "topologyRevision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        "request": {
+          "version": 1,
+          "requestId": 101,
+          "kind": "commit",
+          "scope": {
+            "activation": "7",
+            "bodyKey": "drawing.play.layers",
+            "treeKey": "drawing-play-layers",
+            "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "expansionRevision": 33,
+            "selectionRevision": 4
+          },
+          "candidate": ""
+        }
+      },
+      "schema": false,
+      "allowed": false
+    },
+    {
+      "name": "zero-request",
+      "action": "commitLayersRange",
+      "arguments": {
+        "authority": {
+          "appInstanceId": 0,
+          "generation": "18446744073709551615",
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "topologyRevision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        "request": {
+          "version": 1,
+          "requestId": 0,
+          "kind": "commit",
+          "scope": {
+            "activation": "7",
+            "bodyKey": "drawing.play.layers",
+            "treeKey": "drawing-play-layers",
+            "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "expansionRevision": 33,
+            "selectionRevision": 4
+          },
+          "candidate": "range-1:17"
+        }
+      },
+      "schema": false,
+      "allowed": false
+    },
+    {
+      "name": "target-list-refused",
+      "action": "commitLayersRange",
+      "arguments": {
+        "authority": {
+          "appInstanceId": 0,
+          "generation": "18446744073709551615",
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "topologyRevision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        "request": {
+          "version": 1,
+          "requestId": 101,
+          "kind": "commit",
+          "scope": {
+            "activation": "7",
+            "bodyKey": "drawing.play.layers",
+            "treeKey": "drawing-play-layers",
+            "documentRevision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "expansionRevision": 33,
+            "selectionRevision": 4
+          },
+          "candidate": "range-1:17",
+          "targets": [
+            "row-forge"
+          ]
+        }
+      },
+      "schema": false,
+      "allowed": false
+    }
+  ],
+  "completeDisclosure": 140
+}

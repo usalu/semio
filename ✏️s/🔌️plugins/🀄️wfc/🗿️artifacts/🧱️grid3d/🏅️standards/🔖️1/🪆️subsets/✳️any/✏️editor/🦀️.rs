@@ -12,8 +12,8 @@ use crate::editor::grid3d::panels::artifact as artifact_panel;
 use crate::editor::grid3d::modes::edit::tools::fill as fill_tool;
 use crate::editor::grid3d::modes::edit::windows::{grid, preview};
 use crate::editor::grid3d::window::{addressed_config, config_from_view, Grid3dWindowConfigMutation, Grid3dWindowConfigSetActiveTile, Grid3dWindowConfigSetCamera};
-use crate::mutations::{change_solver, change_cell_sizes, change_periodicity, change_rule, change_seed, change_tile_label, change_tile_media, change_tile_weight, rename_tile, create_rule, create_tile, delete_rule, delete_tile, mask_cell, pin_cell, resize_grid, unmask_cell, unpin_cell};
-use crate::schema::snapshot::{tile_index, Grid3dHeuristic, Grid3dRestart, Grid3dRestartKind, Grid3dSolver, Grid3dAxis, Grid3dCell, Grid3dColor, Grid3dDirection, Grid3dMesh, Grid3dPinnedCell, Grid3dRule, Grid3dTile, Grid3dTileMedia};
+use crate::mutations::{change_cell_sizes, change_periodicity, change_rule, change_seed, change_tile_label, change_tile_media, change_tile_weight, rename_tile, create_rule, create_tile, delete_rule, delete_tile, mask_cell, pin_cell, resize_grid, unmask_cell, unpin_cell};
+use crate::schema::snapshot::{tile_index, Grid3dAxis, Grid3dCell, Grid3dColor, Grid3dDirection, Grid3dMesh, Grid3dPinnedCell, Grid3dRule, Grid3dTile, Grid3dTileMedia};
 use crate::{Grid3dMutation, Grid3dSnapshot, WFC_GRID3D_DIALECT, WFC_GRID3D_DOCUMENT_SCHEMA};
 use semio_plugin::ArtifactEditor;
 use semio_plugin::ArtifactView;
@@ -46,8 +46,6 @@ use crate::editor::grid3d::transient::{Grid3dTransient,Grid3dTransientMutation,S
 pub enum Grid3dEditorCommand {
     #[dsl(key = "changeSeed")]
     ChangeSeed { seed: u64 },
-    #[dsl(key = "changeSolver")]
-    ChangeSolver { heuristic: Grid3dHeuristic, max_backtracks: Option<u64>, restart: Grid3dRestartKind, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u32 },
     #[dsl(key = "resizeGrid")]
     ResizeGrid { width: u32, height: u32, depth: u32 },
     #[dsl(key = "changeCellSizes")]
@@ -201,9 +199,6 @@ pub fn example_load_mutations(current: &Grid3dSnapshot, target: &Grid3dSnapshot)
     if current.seed != target.seed {
         steps.push(change_seed(target.seed));
     }
-    if current.solver != target.solver {
-        steps.push(change_solver(target.solver.clone()));
-    }
     for (axis, now, wanted, extent_changed) in [
         (Grid3dAxis::X, &current.cell_sizes_x, &target.cell_sizes_x, current.width != target.width),
         (Grid3dAxis::Y, &current.cell_sizes_y, &target.cell_sizes_y, current.height != target.height),
@@ -248,14 +243,6 @@ pub fn command_from_action(action: &str, args: Option<&semio_framework_value::Ds
     };
     match action {
         "changeSeed" => Ok(Grid3dEditorCommand::ChangeSeed { seed: float("seed").filter(|seed| *seed >= 0.0).map(|seed| seed as u64).ok_or_else(|| missing("seed"))? }),
-        "changeSolver" => Ok(Grid3dEditorCommand::ChangeSolver {
-            heuristic: text("heuristic").map_or(Some(Grid3dHeuristic::default()), |token| Grid3dHeuristic::parse(&token)).ok_or_else(|| missing("heuristic"))?,
-            max_backtracks: float("maxBacktracks").filter(|budget| *budget >= 0.0).map(|budget| budget as u64),
-            restart: text("restart").map_or(Some(Grid3dRestartKind::default()), |token| Grid3dRestartKind::parse(&token)).ok_or_else(|| missing("restart"))?,
-            restart_base: float("restartBase").filter(|base| *base >= 0.0).map(|base| base as u64),
-            restart_factor: float("restartFactor"),
-            max_attempts: count("maxAttempts").unwrap_or(1),
-        }),
         "resizeGrid" => Ok(Grid3dEditorCommand::ResizeGrid { width: count("width").ok_or_else(|| missing("width"))?, height: count("height").ok_or_else(|| missing("height"))?, depth: count("depth").ok_or_else(|| missing("depth"))? }),
         "changeCellSizes" => {
             let axis = text("axis").and_then(|token| [Grid3dAxis::X, Grid3dAxis::Y, Grid3dAxis::Z].into_iter().find(|axis| axis.label().eq_ignore_ascii_case(&token))).ok_or_else(|| missing("axis"))?;
@@ -341,7 +328,6 @@ pub fn grid3d_command_emit(
     let window_config = config_from_view(cfg);
     let mutation = match command {
         Grid3dEditorCommand::ChangeSeed { seed } => change_seed(*seed),
-        Grid3dEditorCommand::ChangeSolver { heuristic, max_backtracks, restart, restart_base, restart_factor, max_attempts } => change_solver(Grid3dSolver { heuristic: *heuristic, max_backtracks: *max_backtracks, restart: Grid3dRestart { kind: *restart, base: *restart_base, factor: *restart_factor }, max_attempts: *max_attempts }),
         Grid3dEditorCommand::ResizeGrid { width, height, depth } => resize_grid(*width, *height, *depth),
         Grid3dEditorCommand::ChangeCellSizes { axis, sizes } => change_cell_sizes(*axis, sizes.clone()),
         Grid3dEditorCommand::ChangePeriodicity { periodic_x, periodic_y, periodic_z } => change_periodicity(*periodic_x, *periodic_y, *periodic_z),
@@ -445,7 +431,6 @@ pub fn grid3d_command_emit(
 /// window declares it.
 pub const GRID3D_RETAINED_TOOL_IDS: &[&str] = &[
     "changeSeed",
-    "changeSolver",
     "resizeGrid",
     "changeCellSizes",
     "changePeriodicity",
@@ -496,7 +481,6 @@ const fn window_config_route(tool_id: &'static str) -> semio_plugin::ArtifactToo
 pub const GRID3D_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] = &[
     semio_plugin::ArtifactToolPublicationContract { tool_id: "commit-fill", lanes: &[semio_plugin::ArtifactToolPublicationLane::Transient] },
     artifact_route("changeSeed"),
-    artifact_route("changeSolver"),
     artifact_route("resizeGrid"),
     artifact_route("changeCellSizes"),
     artifact_route("changePeriodicity"),
@@ -748,7 +732,6 @@ impl ArtifactEditor for Grid3dEditor {
         match command {
             Grid3dEditorCommand::CommitFill {..}=>"commit-fill",
             Grid3dEditorCommand::ChangeSeed { .. } => "changeSeed",
-            Grid3dEditorCommand::ChangeSolver { .. } => "changeSolver",
             Grid3dEditorCommand::ResizeGrid { .. } => "resizeGrid",
             Grid3dEditorCommand::ChangeCellSizes { .. } => "changeCellSizes",
             Grid3dEditorCommand::ChangePeriodicity { .. } => "changePeriodicity",
@@ -829,7 +812,7 @@ impl ArtifactEditor for Grid3dEditor {
         factory_type: Grid3dRetainedCommandJobFactory,
         contract: semio_framework::ToolExecutionContract::bounded_first_step(GRID3D_RETAINED_RAW_BYTES, 4_096, 1, GRID3D_RETAINED_OUTPUT_BYTES, 7_500),
         tools: [
-            "changeSeed", "changeSolver", "resizeGrid", "changeCellSizes", "changePeriodicity",
+            "changeSeed", "resizeGrid", "changeCellSizes", "changePeriodicity",
             "createTile", "deleteTile", "changeTileWeight", "changeTileColor", "changeTileLabel", "renameTile", "changeTileShape",
             "createRule", "changeRule", "deleteRule",
             "pinCell", "unpinCell", "maskCell", "unmaskCell",
@@ -912,7 +895,6 @@ pub fn create_grid3d_editor() -> semio_plugin::AppDefinition {
         .action_destructive("deleteRule")
         .action_destructive(grid::ACTION_SET_ACTIVE_EXAMPLE)
         .action_describe("changeSeed", semio_ui_locale::LocalizedLabel::native("Sets the random seed the 3D solve starts from; the same seed, tiles and rules always produce the same block arrangement.", "Legt den Zufallsstartwert des 3D-Lösers fest; derselbe Startwert mit denselben Kacheln und Regeln ergibt immer dieselbe Blockanordnung."))
-        .action_describe("changeSolver", semio_ui_locale::LocalizedLabel::native("Sets how the 3D solve searches: which cell it collapses next, how many backtracks one attempt may spend, when it restarts, and how many attempts it makes before giving up; the same settings always give the same result for one seed.", "Legt fest, wie der 3D-Löser sucht: welche Zelle er als nächstes festlegt, wie viele Rückschritte ein Versuch aufbrauchen darf, wann er neu startet und wie viele Versuche er macht, bevor er aufgibt; dieselben Einstellungen ergeben mit demselben Seed immer dasselbe Ergebnis."))
         .action_describe("resizeGrid", semio_ui_locale::LocalizedLabel::native("Sets the 3D grid to the given width, height and depth in cells; refused when a pinned or masked cell would fall outside the new extent.", "Setzt das 3D-Raster auf die angegebene Breite, Höhe und Tiefe in Zellen; wird abgelehnt, wenn eine angeheftete oder ausgeblendete Zelle außerhalb läge."))
         .action_describe("changeCellSizes", semio_ui_locale::LocalizedLabel::native("Rewrites the per-cell sizes along one axis, which makes the 3D grid non-uniform; the list must have one size per cell of that axis.", "Schreibt die Zellgrößen entlang einer Achse neu und macht das 3D-Raster damit ungleichmäßig; die Liste braucht genau eine Größe pro Zelle dieser Achse."))
         .action_describe("changePeriodicity", semio_ui_locale::LocalizedLabel::native("Sets whether the 3D grid wraps around along x, y and z, so blocks on one face must fit the blocks on the opposite face.", "Legt fest, ob das 3D-Raster entlang x, y und z umläuft, sodass Blöcke an einer Seite zu denen an der gegenüberliegenden Seite passen müssen."))

@@ -1,0 +1,640 @@
+{
+ "tools": {
+  "createPart": "addNode",
+  "deletePart": "deleteSelection",
+  "changePart2dHidden": "setSelectionHidden",
+  "changePart2dLocked": "setSelectionLocked",
+  "changeTargetVolumeHidden": "setTargetVolumeHidden",
+  "changeTargetVolumeLocked": "setTargetVolumeLocked",
+  "changePartKind": "patchPart",
+  "changePartAnchor": "patchPart",
+  "changePart2dIcon": "patchPart",
+  "changePart3dMesh": "patchPart",
+  "editPart2dText": "patchPart",
+  "editPart3dLabel": "patchPart",
+  "replacePart2dGeometry": "patchPart",
+  "addPartGrip": "patchGrip",
+  "replacePartGrip": "patchGrip",
+  "removePartGrip": "patchGrip",
+  "movePart2d": "worldRelocate",
+  "movePart3d": "worldRelocate",
+  "moveTargetVolume": "relocateTargetVolume",
+  "rotatePart3d": "rotateSelection",
+  "rotateTargetVolume": "rotateSelection",
+  "scalePart3d": "scaleSelection",
+  "scaleTargetVolume": "scaleSelection",
+  "dragSelection2d": "translateSelection",
+  "dragSelection3d": "translateSelection",
+  "rotateSelection3d": "rotateSelection",
+  "scaleSelection3d": "scaleSelection",
+  "connectGrips": "createFastener",
+  "disconnectGrips": "deleteFastener",
+  "changeFastenerKind": "patchFastener",
+  "replaceFastenerGeometry": "editFastener",
+  "createTargetVolume": "addTargetVolume",
+  "deleteTargetVolume": "deleteTargetVolume",
+  "changeDomain": "importSnapshot",
+  "renamePuzzle5d": "importSnapshot",
+  "changeDescription": "importSnapshot",
+  "replaceKindCatalogs": "importSnapshot",
+  "connectKindCompatibility": "importSnapshot",
+  "disconnectKindCompatibility": "importSnapshot",
+  "spliceSceneRows": "applyBoardEvents",
+  "spliceSceneRowBatch": "applyBoardEvents"
+ },
+ "setup": [
+  {
+   "mutation": "createPart",
+   "part": {
+    "id": "p1",
+    "partKind": "a",
+    "2d": {
+     "x": 1,
+     "y": 2,
+     "shape": "circle",
+     "radius": 3,
+     "text": "t",
+     "iconKind": "i",
+     "hidden": true,
+     "locked": false
+    },
+    "3d": {
+     "origin": [
+      1,
+      2,
+      3
+     ],
+     "meshUrl": "m",
+     "orientation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": 2,
+     "label": "l"
+    },
+    "grips": [
+     {
+      "id": "g",
+      "gripKind": "gk",
+      "2d": {
+       "angle": 0.5,
+       "gripKind": "k2",
+       "radius": 1.5
+      },
+      "3d": {
+       "position": [
+        1,
+        2,
+        3
+       ],
+       "label": "gl"
+      }
+     },
+     {
+      "id": "k"
+     }
+    ]
+   }
+  },
+  {
+   "mutation": "createPart",
+   "part": {
+    "id": "p2"
+   }
+  },
+  {
+   "mutation": "createTargetVolume",
+   "targetVolume": {
+    "id": "v1",
+    "origin": [
+     1,
+     2,
+     3
+    ],
+    "orientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ],
+    "hidden": false,
+    "locked": false
+   }
+  },
+  {
+   "source": "a",
+   "target": "b",
+   "bidirectional": false,
+   "important": true,
+   "specificity": "grip",
+   "mutation": "connectKindCompatibility"
+  },
+  {
+   "mutation": "connectGrips",
+   "id": "f1",
+   "source": "p1:g",
+   "target": "p2:g",
+   "fastenerKind": "k",
+   "gap": 1,
+   "shift": 0,
+   "rise": 0,
+   "rotation": 0,
+   "turn": 0,
+   "tilt": 0,
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "cases": [
+  {
+   "id": "addPartGrip",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "addPartGrip",
+    "partId": "p1",
+    "grip": {
+     "id": "h",
+     "gripKind": "x"
+    }
+   }
+  },
+  {
+   "id": "changeDescription",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "changeDescription",
+    "newDescription": "e"
+   }
+  },
+  {
+   "id": "changeDomain",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "changeDomain",
+    "newDomain": "other"
+   }
+  },
+  {
+   "id": "changeFastenerKind",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "changeFastenerKind",
+    "id": "f1",
+    "newFastenerKind": "j"
+   }
+  },
+  {
+   "id": "changePart2dHidden",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "changePart2dHidden",
+    "id": "p1",
+    "newHidden": false
+   }
+  },
+  {
+   "id": "changePart2dIcon",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "changePart2dIcon",
+    "id": "p1",
+    "newIconKind": "j"
+   }
+  },
+  {
+   "id": "changePart2dLocked",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "changePart2dLocked",
+    "id": "p1",
+    "newLocked": true
+   }
+  },
+  {
+   "id": "changePart3dMesh",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "changePart3dMesh",
+    "id": "p1",
+    "newMeshUrl": "n"
+   }
+  },
+  {
+   "id": "changePartAnchor",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "changePartAnchor",
+    "id": "p1",
+    "newAnchor": "derived"
+   }
+  },
+  {
+   "id": "changePartKind",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "changePartKind",
+    "id": "p1",
+    "newPartKind": "b"
+   }
+  },
+  {
+   "id": "changeTargetVolumeHidden",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "changeTargetVolumeHidden",
+    "id": "v1",
+    "newHidden": true
+   }
+  },
+  {
+   "id": "changeTargetVolumeLocked",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "changeTargetVolumeLocked",
+    "id": "v1",
+    "newLocked": true
+   }
+  },
+  {
+   "id": "connectGrips",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "connectGrips",
+    "id": "f2",
+    "source": "p1:g",
+    "target": "p2:h",
+    "fastenerKind": "j",
+    "gap": 0,
+    "shift": 0,
+    "rise": 0,
+    "rotation": 0,
+    "turn": 0,
+    "tilt": 0,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": "connectKindCompatibility",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "connectKindCompatibility",
+    "source": "c",
+    "target": "d",
+    "bidirectional": true,
+    "important": false,
+    "specificity": "grip"
+   }
+  },
+  {
+   "id": "createPart",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "createPart",
+    "part": {
+     "id": "p3",
+     "partKind": "k"
+    }
+   }
+  },
+  {
+   "id": "createTargetVolume",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "createTargetVolume",
+    "targetVolume": {
+     "id": "v2",
+     "origin": [
+      1,
+      1,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "deletePart",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "deletePart",
+    "id": "p1"
+   }
+  },
+  {
+   "id": "deleteTargetVolume",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "deleteTargetVolume",
+    "id": "v1"
+   }
+  },
+  {
+   "id": "disconnectGrips",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "disconnectGrips",
+    "id": "f1"
+   }
+  },
+  {
+   "id": "disconnectKindCompatibility",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "disconnectKindCompatibility",
+    "source": "a",
+    "target": "b"
+   }
+  },
+  {
+   "id": "dragSelection2d",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "dragSelection2d",
+    "targets": [
+     "p1"
+    ],
+    "dx": 1,
+    "dy": 1
+   }
+  },
+  {
+   "id": "dragSelection3d",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "dragSelection3d",
+    "targets": [
+     "p1"
+    ],
+    "offset": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "id": "editPart2dText",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "editPart2dText",
+    "id": "p1",
+    "newText": "u"
+   }
+  },
+  {
+   "id": "editPart3dLabel",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "editPart3dLabel",
+    "id": "p1",
+    "newLabel": "k"
+   }
+  },
+  {
+   "id": "movePart2d",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "movePart2d",
+    "id": "p1",
+    "newX": 9,
+    "newY": 2
+   }
+  },
+  {
+   "id": "movePart3d",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "movePart3d",
+    "id": "p1",
+    "newOrigin": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "moveTargetVolume",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "moveTargetVolume",
+    "id": "v1",
+    "newOrigin": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "removePartGrip",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "removePartGrip",
+    "partId": "p1",
+    "gripId": "g"
+   }
+  },
+  {
+   "id": "renamePuzzle5d",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "renamePuzzle5d",
+    "newLabel": "M"
+   }
+  },
+  {
+   "id": "replaceFastenerGeometry",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "replaceFastenerGeometry",
+    "id": "f1",
+    "newGap": 2,
+    "newShift": 0,
+    "newRise": 0,
+    "newRotation": 0,
+    "newTurn": 0,
+    "newTilt": 0,
+    "newX": 0,
+    "newY": 7
+   }
+  },
+  {
+   "id": "replaceKindCatalogs",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "replaceKindCatalogs"
+   }
+  },
+  {
+   "id": "replacePart2dGeometry",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "replacePart2dGeometry",
+    "id": "p1",
+    "newShape": "box",
+    "newRadius": 4,
+    "newWidth": 5,
+    "newHeight": 6
+   }
+  },
+  {
+   "id": "replacePartGrip",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "replacePartGrip",
+    "partId": "p1",
+    "gripId": "g",
+    "newGrip": {
+     "id": "g",
+     "gripKind": "gk2",
+     "2d": {
+      "angle": 0.75,
+      "gripKind": "k3",
+      "radius": 2.5
+     },
+     "3d": {
+      "position": [
+       4,
+       5,
+       6
+      ],
+      "label": "gl2"
+     }
+    }
+   }
+  },
+  {
+   "id": "rotatePart3d",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "rotatePart3d",
+    "id": "p1",
+    "newOrientation": [
+     1,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "rotateSelection3d",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "rotateSelection3d",
+    "targets": [
+     "p1"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "angle": 1
+   }
+  },
+  {
+   "id": "rotateTargetVolume",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "rotateTargetVolume",
+    "id": "v1",
+    "newOrientation": [
+     1,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "scalePart3d",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "scalePart3d",
+    "id": "p1",
+    "newScale": [
+     2,
+     2,
+     2
+    ]
+   }
+  },
+  {
+   "id": "scaleSelection3d",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "scaleSelection3d",
+    "targets": [
+     "p1"
+    ],
+    "factors": [
+     2,
+     2,
+     2
+    ]
+   }
+  },
+  {
+   "id": "scaleTargetVolume",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "scaleTargetVolume",
+    "id": "v1",
+    "newScale": 3
+   }
+  },
+  {
+   "id": "spliceSceneRowBatch",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "spliceSceneRowBatch",
+    "edits": [
+     {
+      "table": "parts",
+      "start": 2,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "p3"
+       }
+      ]
+     },
+     {
+      "table": "parts",
+      "start": 3,
+      "deleteCount": 0,
+      "parts": [
+       {
+        "id": "p4"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "spliceSceneRows",
+   "outcome": "admitted",
+   "mutation": {
+    "mutation": "spliceSceneRows",
+    "table": "parts",
+    "start": 1,
+    "deleteCount": 0,
+    "parts": [
+     {
+      "id": "p3"
+     }
+    ]
+   }
+  }
+ ]
+}

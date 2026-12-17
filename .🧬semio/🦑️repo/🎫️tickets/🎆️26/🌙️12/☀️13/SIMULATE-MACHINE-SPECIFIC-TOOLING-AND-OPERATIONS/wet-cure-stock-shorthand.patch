@@ -1,0 +1,36 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪵️stock/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪵️stock/🦀️.rs	
+@@ -28,7 +28,7 @@
+             "sphere" => WorkingSolid::Sphere { radius: 0.5 },
+             _ => WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 },
+         };
+-        let stock = Stock { id: fixture.stock_id.clone(), label: process3d_labels(ctx.view_state()?).stock.into(), solid, pose: Pose::default() };
++        let stock = Stock { material: None, id: fixture.stock_id.clone(), label: process3d_labels(ctx.view_state()?).stock.into(), solid, pose: Pose::default() };
+         let scene = ProcessWorkingScene { stock, steps: Vec::new() };
+         let snapshot = process_working_scene_to_snapshot(&scene, fixture.workshop.clone());
+         Ok(Emit { effects: vec![semio_s_artifact_process_process3d_kit::reset_process3d_document_effect(&snapshot)], ..Default::default() })
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️catalogue/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️catalogue/🧪️tests/🔬️unit/🦀️.rs	
+@@ -48,7 +48,7 @@
+         }).collect())],
+     };
+     for solid in [box_solid, imported_solid] {
+-        fixture.stock_payload = Stock { id: "stock".into(), label: "Stock".into(), solid, pose: Default::default() };
++        fixture.stock_payload = Stock { material: None, id: "stock".into(), label: "Stock".into(), solid, pose: Default::default() };
+         let rendered = project(&fixture, &TreeWindows::unhosted());
+         let projection: serde_json::Value = serde_json::from_str(&rendered).unwrap();
+         let rows = projection["children"][0]["children"].as_array().unwrap();
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs	
+@@ -394,7 +394,7 @@
+     } else {
+         return Err(Process3dImportError::MissingSolid);
+     };
+-    let stock = Stock { id: "stock".into(), label: label.into(), solid, pose: Pose::default() };
++    let stock = Stock { material: None, id: "stock".into(), label: label.into(), solid, pose: Pose::default() };
+     Ok(semio_s_artifact_process_process3d_model::snapshot::process_working_scene_to_snapshot(&ProcessWorkingScene { stock, steps: Vec::new() }, Default::default()))
+ }
+ 

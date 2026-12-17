@@ -1,0 +1,11 @@
+# Explicit Store success without an edit
+
+The staged retained mutation protocol now carries an explicit `Unchanged` decision with its original diagnostics. The XLSX forward owner uses it after exact equality and paid worksheet retirement. The semantic edit driver joins the diagnostics and skips the diff source, preflight, inverse, and commit stages. The paged preparation closes the semantic edit and completes diagnostic preparation before returning an `Unchanged` terminal step. It never enters the edit sealer on this route. Receipt validation rejects an unchanged preparation that still owns a prepared edit root.
+
+Changed edits still require an inverse handoff even if their inverse rows are empty. Refusals still retire an unpublished diff and return the original diagnostics. Native replay consumes an unchanged semantic result as a completed replay step without changing the existing history entry it is replaying.
+
+Repo run `20261213T160952127Z-63712-44ic1c` passed four focused Rust laws mounted from the staged decision, outcome, and preparation methods. The laws verified the distinction among unchanged, changed with empty inverse, and refused, including preservation of diagnostics, paid progress, and the branch that avoids sealing. rustfmt parsed all seven staged source candidates. Repo run `20261213T160659693Z-60983-2c8uof` passed all 18 forward and restore fixture tests. Openpyxl and lxml independently verified the unchanged workbook round trip.
+
+The batch fold, ordinary publication owner, and typed-operation consumer still need to propagate successful no-edit completion, transfer diagnostics and close owners, and avoid moving the history cursor or generation for a wholly unchanged gesture. They currently expect a prepared edit root. The staged patch in `🗑️generated/store-no-change-semantic/semantic-no-change.patch` records current source preimages and is not ready to land independently of those callers. Full native and browser runs remain outstanding. No replicated product source was changed.
+
+The vacant shared-string writer also gained source-bound catalog validation in its staged adapter. The live writer still needs to enforce that adapter. [Shared-string authority](shared-index-authority-dec13.md)

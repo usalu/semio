@@ -1,0 +1,196 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs
+@@ -30,7 +30,7 @@
+  
+ 
+ enum Slot {
+-    Shared { sender: retained::SharedRequestSender, partial: Vec<u8>, cancel_partial: Option<semio_framework_value::retirement::controlled::ControlledRetirement<Vec<u8>>> },
++    Shared { sender: retained::SharedRequestSender, partial: Vec<u8>, cancel_partial: Option<semio_framework_value::retirement::controlled::ControlledRetirement<Vec<u8>>>, cancel_effect: Option<semio_framework_value::retirement::controlled::ControlledRetirement<Effect>>, queue_scan: usize, queue_version: u64 },
+     Receiving,
+     Pending {
+         waker: Option<Waker>,
+@@ -76,7 +76,8 @@
+     /// 📤️ Effects allocated via `request()` since the last `drain()` — `reactor::poll` moves these
+     /// into `turn-result.effects` (subject to `budget.max-effects`; overflow carries over to the
+     /// next turn, see design-abi.md §4's `EffectSink` note).
+-    outbound: std::mem::ManuallyDrop<VecDeque<(u32, Effect)>>,
++    outbound: std::mem::ManuallyDrop<VecDeque<Option<(u32, Effect)>>>,
++    outbound_epoch: u64,
+     pub(crate) allocation_admitted: bool,
+ }
+ 
+@@ -89,7 +90,7 @@
+         }
+         let mut outbound = VecDeque::new();
+         let outbound_admitted = outbound.try_reserve_exact(REQUEST_OUTBOUND_SLOTS).is_ok();
+-        Self { next_id: 0, slots: slots.into_boxed_slice(), occupied: [0; REQUEST_SLOT_WORDS], outbound: std::mem::ManuallyDrop::new(outbound), allocation_admitted: slots_admitted && outbound_admitted }
++        Self { next_id: 0, slots: slots.into_boxed_slice(), occupied: [0; REQUEST_SLOT_WORDS], outbound: std::mem::ManuallyDrop::new(outbound), outbound_epoch: 1, allocation_admitted: slots_admitted && outbound_admitted }
+     }
+ 
+     fn index(id: u64) -> usize {
+@@ -157,7 +158,7 @@
+     /// 🚫️async: E1 pure in-memory slot mutation consumed by `RequestRegistry`'s sync API below — R9.
+     fn complete(&mut self, id: u64, result: Result<Vec<u8>, Fault>) -> Option<Waker> {
+         match self.get_mut(id).map(|entry| &mut entry.value) {
+-            Some(Slot::Shared { sender, partial, cancel_partial }) if partial.is_empty() && cancel_partial.is_none() && sender.cancellation_requested() == Some(None) => {
++            Some(Slot::Shared { sender, partial, cancel_partial, .. }) if partial.is_empty() && cancel_partial.is_none() && sender.cancellation_requested() == Some(None) => {
+                 let mut original=Some(result);
+                 if sender.receive(&mut original) {
+                     self.take(id);
+@@ -295,8 +296,9 @@
+         *effect.actual() = Some(bytes);
+         let effect = build(RequestId(raw), input);
+         inner.next_id = raw;
+-        inner.insert_admitted(SlotEntry { id: raw, instance: self.instance, value: Slot::Shared { sender, partial: Vec::new(), cancel_partial: None } });
+-        inner.outbound.push_back((self.instance, effect));
++        inner.insert_admitted(SlotEntry { id: raw, instance: self.instance, value: Slot::Shared { sender, partial: Vec::new(), cancel_partial: None, cancel_effect: None, queue_scan: 0, queue_version: 0 } });
++        inner.outbound.push_back(Some((self.instance, effect)));
++        inner.outbound_epoch=inner.outbound_epoch.wrapping_add(1);
+         Ok((receiver, RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: bytes, ..Default::default() }))
+     }
+ 
+@@ -309,8 +311,9 @@
+         }
+         let effect = build(RequestId(raw));
+         let (sender, receiver) = retained::pair(wake, raw, None, false);
+-        inner.insert_admitted(SlotEntry { id: raw, instance: self.instance, value: Slot::Shared { sender, partial: Vec::new(), cancel_partial: None } });
+-        inner.outbound.push_back((self.instance, effect));
++        inner.insert_admitted(SlotEntry { id: raw, instance: self.instance, value: Slot::Shared { sender, partial: Vec::new(), cancel_partial: None, cancel_effect: None, queue_scan: 0, queue_version: 0 } });
++        inner.outbound.push_back(Some((self.instance, effect)));
++        inner.outbound_epoch=inner.outbound_epoch.wrapping_add(1);
+         Ok(receiver)
+     }
+ 
+@@ -323,7 +326,8 @@
+         }
+         let effect = build(RequestId(raw));
+         inner.insert_admitted(SlotEntry { id: raw, instance: self.instance, value: Slot::Pending { waker: None, partial: Vec::new() } });
+-        inner.outbound.push_back((self.instance, effect));
++        inner.outbound.push_back(Some((self.instance, effect)));
++        inner.outbound_epoch=inner.outbound_epoch.wrapping_add(1);
+         RequestFuture { registry: self.inner.clone(), id: raw, admission_failed: false }
+     }
+ 
+@@ -351,7 +355,8 @@
+         }
+         let effect = build(RequestId(raw));
+         inner.insert_admitted(SlotEntry { id: raw, instance: self.instance, value: Slot::Continuation { response_action, request_json, partial: Ok(Vec::new()) } });
+-        inner.outbound.push_back((self.instance, effect));
++        inner.outbound.push_back(Some((self.instance, effect)));
++        inner.outbound_epoch=inner.outbound_epoch.wrapping_add(1);
+         Ok(RequestId(raw))
+     }
+ 
+@@ -417,14 +422,14 @@
+ 
+     /// 📥️ Transfers only the admitted request prologue while its original slot remains occupied.
+     #[doc(hidden)]
+-    pub fn take_pending_partial(&self,id:RequestId)->Option<Vec<u8>>{match &mut self.inner.borrow_mut().get_mut(id.0)?.value{Slot::Pending{partial,..}=>Some(std::mem::take(partial)),Slot::Shared{sender,partial,cancel_partial} if cancel_partial.is_none() && sender.cancellation_requested()==Some(None)=>Some(std::mem::take(partial)),_=>None}}
++    pub fn take_pending_partial(&self,id:RequestId)->Option<Vec<u8>>{match &mut self.inner.borrow_mut().get_mut(id.0)?.value{Slot::Pending{partial,..}=>Some(std::mem::take(partial)),Slot::Shared{sender,partial,cancel_partial,..} if cancel_partial.is_none() && sender.cancellation_requested()==Some(None)=>Some(std::mem::take(partial)),_=>None}}
+ 
+     /// 📨️ Hands the funded result to the same parked request without consuming a refused donor.
+     #[doc(hidden)]
+     pub fn resolve_original(&self,id:RequestId,result:&mut Option<Result<Vec<u8>,Fault>>)->bool{let shared = {
+         let mut inner=self.inner.borrow_mut();
+         let Some(entry)=inner.get_mut(id.0)else{return false};
+-        if let Slot::Shared{sender,partial,cancel_partial}=&mut entry.value {
++        if let Slot::Shared{sender,partial,cancel_partial,..}=&mut entry.value {
+             if cancel_partial.is_some() || sender.cancellation_requested()!=Some(None) || !partial.is_empty() || !sender.receive(result) { return false; }
+             entry.value=Slot::Receiving;
+             true
+@@ -501,14 +506,15 @@
+     pub fn emit(&self, effect: Effect) {
+         let mut inner = self.inner.borrow_mut();
+         if inner.allocation_admitted && inner.outbound.len() < REQUEST_OUTBOUND_SLOTS {
+-            inner.outbound.push_back((self.instance, effect));
++            inner.outbound.push_back(Some((self.instance, effect)));
++        inner.outbound_epoch=inner.outbound_epoch.wrapping_add(1);
+         }
+     }
+ 
+     /// 📤️ Drains and returns every effect queued since the last drain, in request order —
+     /// `reactor::poll` calls this once per turn after the executor idles.
+     pub fn drain(&self) -> Vec<Effect> {
+-        self.inner.borrow_mut().outbound.drain(..).map(|(_, effect)| effect).collect()
++        {let mut inner=self.inner.borrow_mut();let count=inner.outbound.len();let mut result=Vec::new();let mut changed=false;for _ in 0..count{match inner.outbound.pop_front().expect("fixed outbound frontier"){None=>changed=true,Some((instance,effect))=>{let hold=cancel_exact::request_id(&effect).and_then(|id|inner.get(id)).is_some_and(|entry|entry.instance==instance&&matches!(&entry.value,Slot::Shared{sender,..} if sender.cancellation_requested()!=Some(None)));if hold{inner.outbound.push_back(Some((instance,effect)))}else{result.push(effect);changed=true}}}}if changed{inner.outbound_epoch=inner.outbound_epoch.wrapping_add(1)}result}
+     }
+ 
+     /// 📸️ `⚛️reactor/📸️checkpoint`'s `pending_requests`: the ids still `Pending` — carried in the
+@@ -536,6 +542,7 @@
+             let detached = {
+                 let Ok(mut inner) = self.inner.try_borrow_mut() else { return RequestCloseStep::Pending };
+                 let index = cursor.index;
++                if inner.get_at(index).is_some_and(|entry|entry.instance==cursor.instance&&matches!(&entry.value,Slot::Shared{sender,..} if sender.cancellation_requested()!=Some(None))){return RequestCloseStep::Pending;}
+                 cursor.index += 1;
+                 if inner.get_at(index).is_some_and(|entry| entry.instance == cursor.instance) {
+                     let id = inner.get_at(index).expect("checked request close slot").id;
+@@ -557,13 +564,14 @@
+             let detached = {
+                 let Ok(mut inner) = self.inner.try_borrow_mut() else { return RequestCloseStep::Pending };
+                 cursor.outbound_remaining -= 1;
++                inner.outbound_epoch=inner.outbound_epoch.wrapping_add(1);
+                 match inner.outbound.pop_front() {
+-                    Some((owner, effect)) if owner == cursor.instance => Some(effect),
+-                    Some(entry) => {
+-                        inner.outbound.push_back(entry);
++                    Some(Some((owner, effect))) if owner == cursor.instance => Some(effect),
++                    Some(Some(entry)) => {
++                        inner.outbound.push_back(Some(entry));
+                         None
+                     }
+-                    None => None,
++                    Some(None) | None => None,
+                 }
+             };
+             drop(detached);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🎯️cancel-exact/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🎯️cancel-exact/🦀️.rs
+@@ -1,28 +1,35 @@
+-//! 🎯️ Source-bound cancellation of one exact actor request after outbound drain.
++//! 🎯️ Source-bound cancellation of one exact actor request, including queued effects.
+ use super::{RequestCancellationIdentity,RequestRegistry,Slot};
++use semio_framework::kernel::Effect;
+ use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,RetainedCloneStep,RetirementPollExit,ValueError};
+ use semio_framework_value::retirement::controlled::ControlledRetirement;
+ 
++pub(super) fn request_id(effect:&Effect)->Option<u64>{match effect{Effect::BlobWrite{req,..}|Effect::BlobLoad{req,..}|Effect::InvokeExtension{req,..}=>Some(req.0),_=>None}}
++
+ impl RequestRegistry {
+-    /// ♻️ Advances the marked request's in-slot response retirement under its own original Source.
+-    pub fn cancel_retained_exact(&self, identity:&RequestCancellationIdentity, drained:&mut bool, effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{
++    /// ♻️ Advances exact queued-effect and in-slot response retirement under the marked Source.
++    pub fn cancel_retained_exact(&self,identity:&RequestCancellationIdentity,drained:&mut bool,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{
+         if *drained{return Ok(RetainedCloneStep::Complete(Default::default()))}
+         if effect.work_source_turn().map(|turn|turn.issuer())!=Some(identity.issuer){return Err(ValueError::invariant("request cancellation changed Source"))}
+         let grant=effect.grant();let Ok(mut inner)=self.inner.try_borrow_mut() else{return Ok(RetainedCloneStep::Progress(Default::default()))};
+-        if !inner.outbound.is_empty(){return Ok(RetainedCloneStep::Progress(Default::default()))}
+-        let Some(entry)=inner.get_mut(identity.id) else {
+-            let bytes=std::mem::size_of::<bool>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||effect.remaining_work_units()?==0||!effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}*drained=true;return Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
+-        };
++        let Some(entry)=inner.get_mut(identity.id) else {let bytes=std::mem::size_of::<bool>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||effect.remaining_work_units()?==0||!effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}*drained=true;return Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))};
+         if entry.instance!=self.instance{return Err(ValueError::invariant("request cancellation changed actor"))}
+-        let Slot::Shared{sender,partial,cancel_partial}=&mut entry.value else{return Err(ValueError::invariant("request cancellation lost its shared slot"))};
++        let Slot::Shared{sender,partial,cancel_partial,cancel_effect,queue_scan,queue_version}=&mut entry.value else{return Err(ValueError::invariant("request cancellation lost its shared slot"))};
+         if !sender.matches_cancellation(*identity)||sender.cancellation_requested()!=Some(Some(identity.issuer)){return Err(ValueError::invariant("request cancellation changed reply identity"))}
+-        if cancel_partial.as_ref().is_some_and(|owner|owner.terminal_is_empty()){
+-            let bytes=std::mem::size_of::<Option<ControlledRetirement<Vec<u8>>>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||effect.remaining_work_units()?==0||!effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}*cancel_partial=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
+-        }
++        if cancel_effect.as_ref().is_some_and(|owner|owner.terminal_is_empty()) {let bytes=std::mem::size_of::<Option<ControlledRetirement<Effect>>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||effect.remaining_work_units()?==0||!effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}*cancel_effect=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))}
++        if let Some(owner)=cancel_effect.as_mut(){return match RetirementPollExit::resume(owner.step(grant.maximum_copy_bytes,effect)){Ok(step)=>Ok(RetainedCloneStep::Progress(step.progress())),Err(RetirementPollExit::Pending(_))=>Ok(RetainedCloneStep::Progress(Default::default())),Err(RetirementPollExit::Failed(error))=>Err(error.into_value_error())}}
++        if cancel_partial.as_ref().is_some_and(|owner|owner.terminal_is_empty()) {let bytes=std::mem::size_of::<Option<ControlledRetirement<Vec<u8>>>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||effect.remaining_work_units()?==0||!effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}*cancel_partial=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))}
+         if let Some(owner)=cancel_partial.as_mut(){return match RetirementPollExit::resume(owner.step(grant.maximum_copy_bytes,effect)){Ok(step)=>Ok(RetainedCloneStep::Progress(step.progress())),Err(RetirementPollExit::Pending(_))=>Ok(RetainedCloneStep::Progress(Default::default())),Err(RetirementPollExit::Failed(error))=>Err(error.into_value_error())}}
+-        let bytes=std::mem::size_of::<super::SlotEntry>()+std::mem::size_of::<Option<ControlledRetirement<Vec<u8>>>>()+std::mem::size_of::<bool>();
++        if partial.capacity()!=0 {let bytes=std::mem::size_of::<Option<ControlledRetirement<Vec<u8>>>>()+std::mem::size_of::<Vec<u8>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||effect.remaining_work_units()?==0||!effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}*cancel_partial=Some(ControlledRetirement::retain(std::mem::take(partial)));return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))}
++        let scan=*queue_scan;let version=*queue_version;let epoch=inner.outbound_epoch;
++        let bytes=std::mem::size_of::<Option<(u32,Effect)>>()+std::mem::size_of::<Option<ControlledRetirement<Effect>>>()+2*std::mem::size_of::<usize>();
+         if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||effect.remaining_work_units()?==0||!effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}
+-        if partial.capacity()!=0{*cancel_partial=Some(ControlledRetirement::retain(std::mem::take(partial)));return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))}
++        if version!=epoch {let Slot::Shared{queue_scan,queue_version,..}=&mut inner.get_mut(identity.id).unwrap().value else{unreachable!()};*queue_scan=0;*queue_version=epoch;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))}
++        if scan<inner.outbound.len(){
++            let matching=inner.outbound.get(scan).and_then(Option::as_ref).is_some_and(|(instance,outbound)|*instance==self.instance&&request_id(outbound)==Some(identity.id));
++            if matching {let (_,original)=inner.outbound.get_mut(scan).unwrap().take().unwrap();inner.outbound_epoch=inner.outbound_epoch.wrapping_add(1);let Slot::Shared{cancel_effect,..}=&mut inner.get_mut(identity.id).unwrap().value else{unreachable!()};*cancel_effect=Some(ControlledRetirement::retain(original));} else {let Slot::Shared{queue_scan,..}=&mut inner.get_mut(identity.id).unwrap().value else{unreachable!()};*queue_scan+=1;}
++            return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
++        }
+         drop(inner.take(identity.id));*drained=true;Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
+     }
+ }

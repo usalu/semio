@@ -77,7 +77,7 @@ fn route(args: &[OsString]) -> Route {
     match words.as_slice() {
         ["--version" | "-V", ..] => Route::Version,
         ["mcp", ..] => Route::Mcp,
-        ["dev", "mcp", "stdio", "os", ..] => Route::Workspace,
+        ["dev", "mcp", "stdio" | "inspector", "os", ..] => Route::Workspace,
         ["micro-commit", ..] => Route::Domain,
         _ => Route::Build,
     }
@@ -107,6 +107,8 @@ fn announce(route: &Route, verb: &str) -> Option<i32> {
 fn main() {
     let original: Vec<OsString> = std::env::args_os().skip(1).collect();
     let Some((args, binding)) = handoff::bind(&original, Path::new(ROOT)) else { refuse_registry() };
+    if !handoff::verify(binding.as_ref()) { refuse_registry(); }
+    if binding.is_some() && args.len() == 1 && args[0] == "--semio-seed-verify" { std::process::exit(0); }
     let planned = route(&args);
     let verb = command_args(&args).first().and_then(|word| word.to_str()).unwrap_or_default();
     if binding.is_none() && args.first().is_some_and(|word| word == "--semio-seed-route") {
@@ -149,7 +151,6 @@ fn main() {
         command.env("PATH", std::env::join_paths(directories).expect("Portable repository bootstrap PATH"))
             .env("SEMIO_WORKSPACE_ROOT", ROOT).env("BUN_RUNTIME_TRANSPILER_CACHE_PATH", "0");
     }
-    if !handoff::verify(binding.as_ref()) { refuse_registry(); }
     let exit = launch(command).unwrap_or_else(|error| {
         eprintln!("Repository bootstrap failed / Repo-Einrichtung fehlgeschlagen: {error}");
         2

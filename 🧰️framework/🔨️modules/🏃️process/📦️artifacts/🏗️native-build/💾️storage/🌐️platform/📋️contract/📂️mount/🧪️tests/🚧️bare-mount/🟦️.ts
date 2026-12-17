@@ -3,11 +3,10 @@
  * @see ./🔣️.json */
 import {hermeticScratchRootV1} from "../../../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
 import {expect,test} from "bun:test";
-import {existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {nativeImageMountPointMountedV1,requireNativeImageMountPointBareV1,requireNativeImageMountedV1} from "../../🟦️.ts";
-import {createCasStoreV1} from "../../../../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/🟦️.ts";
 import vectors from "./🔣️.json";
 
 const scratch=()=>mkdtempSync(join(hermeticScratchRootV1("native-build")??tmpdir(),"semio-bare-"));
@@ -34,16 +33,4 @@ test("a directory on another device than its parent counts as mounted and passes
  expect(nativeImageMountPointMountedV1("/dev")).toBe(true);
  expect(()=>requireNativeImageMountedV1("/dev")).not.toThrow();
  expect(()=>requireNativeImageMountPointBareV1("/dev")).not.toThrow();
-});
-
-test("the object store refuses to open at a root whose image exists but is not mounted",()=>{
- if(process.platform!=="darwin")return;
- const base=scratch();
- try{
-  const root=join(base,"cas");mkdirSync(root);
-  expect(()=>createCasStoreV1({root})).not.toThrow();
-  writeFileSync(root+".dmg","");
-  expect(()=>createCasStoreV1({root})).toThrow();
-  expect(existsSync(join(root,"v1"))).toBe(false);
- }finally{rmSync(base,{recursive:true,force:true});}
 });

@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { resolve } from "node:path";
+import { componentSnapshotLockScopeV1 } from "../📸️plan/🧭️closure/🟦️.ts";
 import Ajv from "ajv";
 import { componentInvocationArgumentsV1, runComponentDescribeV1 } from "../📋️contract/🟦️.ts";
 import supportCases from "./🔣️describe-support.json" with {type:"json"};
@@ -32,10 +34,10 @@ test("the held component cut checks the broker before emitter work",()=>{
   expect(held).toBeGreaterThan(0);expect(run).toBeGreaterThan(held);expect(check).toBeGreaterThan(rooted);expect(emitter).toBeGreaterThan(check);
 });
 
-test("the scheduler follows each proved component source generation",()=>{
+test("held guest uses its admitted host tool generation",()=>{
  const match=/const schedulerSource=(\{[^\n]+\});/u.exec(driver);expect(match).not.toBeNull();
- const code=new Bun.Transpiler({loader:"ts"}).transformSync(`return (${match![1]});`),select=new Function("repoRoot","sourceRoot","heldSource",code),db=new Database(":memory:");
- try{for(const row of schedulerSources){const actual=select(row.origin,row.source,row.held),oracle=db.query("SELECT ?1 <> ?2 AS snapshot").get(row.origin,row.source) as {snapshot:number};expect(actual.cwd,row.name).toBe(row.source);expect(actual.originCwd,row.name).toBe(row.origin);expect(actual.schedulerFromPreparedCut===true,row.name).toBe(Boolean(oracle.snapshot));expect(Boolean(oracle.snapshot),row.name).toBe(row.snapshot);}}finally{db.close();}
+ const code=new Bun.Transpiler({loader:"ts"}).transformSync(`return (${match![1]});`),select=new Function("repoRoot","sourceRoot","heldSource","toolRoot","resolve",code),db=new Database(":memory:");
+ try{for(const row of schedulerSources){const actual=select(row.origin,row.source,row.held,row.code,resolve),oracle=db.query("SELECT ?1 <> ?2 AND NOT (?3 AND ?4 = ?1) AS snapshot").get(row.origin,row.source,Number(row.held),row.code) as {snapshot:number};expect(actual.cwd,row.name).toBe(row.source);expect(actual.originCwd,row.name).toBe(row.origin);expect(actual.schedulerFromPreparedCut===true,row.name).toBe(Boolean(oracle.snapshot));expect(Boolean(oracle.snapshot),row.name).toBe(row.snapshot);}}finally{db.close();}
 });
 
 test("the component route can request a fresh Cargo lane without replacing the emitter selection", () => {
@@ -134,7 +136,7 @@ test("selected and uncertain lock plans retain the admitted Cargo resolver",asyn
  const pass={passes:[{manifest:"/live/plugin/Cargo.toml"}]},ensure=async()=>({}),signal=new AbortController().signal;
  try{for(const row of lockAdmission){
   const calls:string[]=[];
-  const run=new Function("componentSnapshotPlanV1","settleSnapshotCargoLocksV1","relative","sep","DESCRIPTOR_EMITTER_MANIFEST_V1","cargoWorkspaceForManifest",code+";return componentSnapshotLockSettlementV1")(
+  const run=new Function("componentSnapshotPlanV1","settleSnapshotCargoLocksV1","relative","sep","DESCRIPTOR_EMITTER_MANIFEST_V1","cargoWorkspaceForManifest","componentSnapshotLockScopeV1",code+";return componentSnapshotLockSettlementV1")(
    ()=>{if(row.plan==="unresolved")throw Error("uncertain plan");return row.plan==="jobs"?{...pass,jobs:[{}]}:pass;},
    async(input:{ensure?:unknown;scope?:unknown})=>{
     expect(input.ensure).toBe(ensure);
@@ -142,7 +144,7 @@ test("selected and uncertain lock plans retain the admitted Cargo resolver",asyn
     if(row.fails)throw Error("lock resolution failed");
     return [];
    },
-   (_root:string,manifest:string)=>manifest.slice(6),"/","Cargo.toml",()=>({manifest:"Cargo.toml"}));
+   (_root:string,manifest:string)=>manifest.slice(6),"/","Cargo.toml",()=>({manifest:"Cargo.toml"}),componentSnapshotLockScopeV1);
   const pending=run("/live",new Set(["layout"]),"prototype",pass)(ensure)({stage:"/capture",files:[],signal});
   if(row.fails)await expect(pending).rejects.toThrow("lock resolution failed");
   else expect(await pending).toEqual([]);
@@ -198,15 +200,15 @@ test("describe forwards the verified prototype emitter into the normal descripto
   expect(rooted.indexOf("await ensurePinnedDescriptorEmitterV1(")).toBeGreaterThan(rooted.indexOf('if(mode!=="prototype"'));
 });
 
-test("managed source selects manifest and plan before the runtime driver",()=>{const entry=body("buildComponentClosureV1");expect(script).toContain("authority.sourceRoot");expect(entry).toContain("componentSnapshotPlanV1(repoRoot,sourceRoot,pluginIds,mode)");expect(driver).toContain("snapshotTargets?componentStageTargetV1(sourceRoot,toSource(row.manifest))");expect(driver).toContain("workspace:repoRoot,invocation:options.invocation");});
+test("managed source selects manifest and plan before the runtime driver",()=>{const entry=body("buildComponentClosureV1");expect(script).toContain("authority.sourceRoot");expect(entry).toContain("componentSnapshotPlanV1(repoRoot,sourceRoot,pluginIds,mode)");expect(driver).toContain("snapshotTargets?componentStageTargetV1(sourceRoot,toSource(row.manifest),prototype?.productionPackage===row.name?prototype:undefined)");expect(driver).toContain("workspace:repoRoot,invocation:options.invocation");});
 
 
 test("the actual prototype runtime gate uses the declared or requested source",async()=>{
  const rows=JSON.parse(readFileSync(new URL("./🔣️source-gate.json",import.meta.url),"utf8"));
  expect(new Ajv({strict:true,allowUnionTypes:true}).compile({type:"array",items:{type:"object",additionalProperties:false,required:["name","declared","requested","expected","proof","settles"],properties:{name:{type:"string"},declared:{type:"string"},requested:{type:["string","boolean","null"]},expected:{type:"string"},proof:{type:"boolean"},settles:{type:"boolean"}}}})(rows)).toBe(true);
  const source="async function runRepositoryComponentDriverV1"+driver.split("async function runRepositoryComponentDriverV1")[1]!.split("\n}\n")[0]+"\n}";
- const code=new Bun.Transpiler({loader:"ts"}).transformSync(source), names=["readNativeCallerAuthorityV1","runRepositoryComponentDriverRootedV1","checkoutSnapshotOfV1","lstatSync","captureRepositoryComponentSnapshotV1","holdCheckoutSnapshotV1","basename","requireCheckoutSnapshotRootV1","isConcurrentEditV1","forgetCheckoutSnapshotStepV1"];
- for(const row of rows){const seen:string[]=[],settle=()=>async()=>{seen.push("settle");return [];},run=new Function(...names,code+";return runRepositoryComponentDriverV1")(()=>({sourceRoot:row.declared}),async(_workspace:string,root:string)=>{seen.push("run:"+root);return root;},()=>true,()=>({isDirectory:()=>true}),async(_workspace:string,_mode:unknown,_options:unknown,_request:unknown,reconcile?:typeof settle)=>{await reconcile?.()();return "/snapshot";},async()=>{seen.push("hold");},(path:string)=>path,async()=>{seen.push("proof");return {digest:"digest"};},()=>false,async()=>{});
+ const code=new Bun.Transpiler({loader:"ts"}).transformSync(source), names=["readNativeCallerAuthorityV1","runRepositoryComponentDriverRootedV1","checkoutSnapshotOfV1","lstatSync","captureRepositoryComponentSnapshotV1","holdCheckoutSnapshotV1","basename","requireCheckoutSnapshotRootV1","isConcurrentEditV1","forgetCheckoutSnapshotStepV1","snapshotStepOwnerV1"];
+ for(const row of rows){const seen:string[]=[],settle=()=>async()=>{seen.push("settle");return [];},run=new Function(...names,code+";return runRepositoryComponentDriverV1")(()=>({sourceRoot:row.declared}),async(_workspace:string,root:string)=>{seen.push("run:"+root);return root;},()=>true,()=>({isDirectory:()=>true}),async(_workspace:string,_mode:unknown,_options:unknown,_request:unknown,reconcile?:typeof settle)=>{await reconcile?.()();return "/snapshot";},async()=>{seen.push("hold");},(path:string)=>path,async()=>{seen.push("proof");return {digest:"digest"};},()=>false,async()=>{},()=>({step:undefined,owner:undefined}));
   expect(await run("/live","prototype",{}, {invocation:{capabilities:{}},environment:{},control:{},log:()=>{},snapshotSettle:settle,...(row.requested===null?{}:{snapshotSources:row.requested})})).toBe(row.expected);
   expect(seen.includes("proof")).toBe(row.proof);expect(seen.includes("settle")).toBe(row.settles);expect(seen.at(-1)).toBe("run:"+row.expected);
  }

@@ -1,0 +1,45 @@
+[
+  {
+    "id": "case-sensitive issued directory starts its writer",
+    "backend": "directory-partition",
+    "mode": "sensitive",
+    "loss": "none",
+    "accepted": true
+  },
+  {
+    "id": "fold-safe directory cannot start the open-ended writer",
+    "backend": "directory-partition",
+    "mode": "fold-safe",
+    "loss": "none",
+    "accepted": false
+  },
+  {
+    "id": "unreadable anchor cannot start the writer",
+    "backend": "directory-partition",
+    "mode": "sensitive",
+    "loss": "anchor",
+    "accepted": false
+  },
+  {
+    "id": "lost directory custody cannot start the writer",
+    "backend": "directory-partition",
+    "mode": "sensitive",
+    "loss": "recheck",
+    "accepted": false
+  },
+  {
+    "id": "an undeclared backend supplies no directory case proof",
+    "backend": "unregistered",
+    "mode": "sensitive",
+    "loss": "none",
+    "accepted": false
+  },
+  {
+    "id": "case-sensitive Windows target uses its existing directory proof",
+    "platform": "win32",
+    "backend": "directory-partition",
+    "mode": "sensitive",
+    "loss": "none",
+    "accepted": true
+  }
+]

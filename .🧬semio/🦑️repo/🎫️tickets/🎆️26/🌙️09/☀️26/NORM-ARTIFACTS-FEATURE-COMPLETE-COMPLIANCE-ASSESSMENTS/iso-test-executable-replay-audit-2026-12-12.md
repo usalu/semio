@@ -1,0 +1,7 @@
+# ISO test executable replay admission
+
+`repo test-rust --help` selects and groups Cargo invocations; `repo test-file --help` selects the declared suite runner. Neither exposes a prebuilt executable reuse option. `repo tools exec --light` is documented for short queries, and `repo capacity run` requires an owned repo command or registered tool and does not by itself establish artifact provenance or bypass disk admission.
+
+The first-party `runRepositoryCargoTestExecutableV1` in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🧪️testing/📦️executable/🟦️.ts` performs controlled executable selection and execution, but its contract builds, pins and executes: it acquires a repository compiler lane, Cargo build and compiler capacity leases, runs `cargo test --no-run --message-format=json`, attests the invocation where needed, selects a single artifact under the issued store, pins it and executes it under an artifact lease. It has no argument for a previously produced executable. A bounded source search found no separate public trusted replay route that skips this build/admission step. This is absence in the inspected repository interfaces, not proof no private tool can exist.
+
+The prior failing test did invoke a compiled test, and the changed DSL is runtime-read, but replay still needs an owned route that verifies binary provenance, lease custody and current inputs. The documented routes do not provide such a reuse-only operation under a narrower disk admission. No test, build, binary or asset was run or changed in this audit.

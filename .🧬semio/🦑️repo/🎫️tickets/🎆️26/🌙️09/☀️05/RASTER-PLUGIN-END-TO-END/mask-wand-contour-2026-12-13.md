@@ -1,0 +1,5 @@
+# Mask Wand and Bucket
+
+Headed normal React run `20261213T201846114Z-34150-fvjn2e` passed on diagnostic port 6194 with the receipt-verified V2 guest. The fixture contains different RGB regions under a uniform opaque mask. The public Edit Target Mask control published before the Wand click. After Deselect the overlay contained no opaque black or white. The committed Wand contour then showed 22/22 black/white pixels near the left source edge and 21/21 near the right, with 124 opaque black and white pixels in the overlay. Selection preserved the complete 512 × 512 export.
+
+With that selection still active, the public Bucket changed the mask asset and produced an entirely zero RGBA export. Undo matched the exact original colors and alpha. Redo matched the exact transparent export. The color-region Bucket also verified its full independent oracle and exact history earlier in the work. The probe checks the contrasting contour near both opposite edges instead of sampling arbitrary interior pixels. It changes only ticket code. 6194 remains a diagnostic guest because the separate late-Cancel race is still being verified in V3.

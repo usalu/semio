@@ -1,0 +1,11 @@
+# Skip discarded Go replacement tests in production overlays
+
+The managed Go suite planner previously scanned replacement-module tests before discarding their overlay rows. A collision with an authored test file in a replacement module could fail the primary suite even though its overlay used only that module’s production sources. The extended fixture reproduced the error through the normal canonical plan in `20261216T124343233Z-4825-qmgbep`.
+
+The module walker now takes explicit suite or production intent. Suite mode discovers package membership and builds the selected module’s local and language-neutral owner test overlays. Production mode skips test directories before checking their contents or nested module boundaries, and skips owner test adoption. Local replacements and every root in the workspace overlay use production mode. Sources, local replacement parsing, command routing, and the managed artifact and execution lifetimes use the existing paths.
+
+The shared fixture contains an authored Go test at its replacement module’s generated test target. The regular suite and workspace overlay retain production replacements. Selecting that dependency as the primary suite still reports its own collision. The managed assertion also introduces a collision for the primary module’s language-neutral owner case and verifies that the primary suite reports it while workspace overlay succeeds. The final managed run passed 13 tests in `20261216T124547057Z-12370-0ua8ae`, including existing semantic member and Go replacement path cases.
+
+The archive-backed Rust suite and prior inventory law passed 2/2 on the same extended fixture in `20261216T124422288Z-5588-tuwzyj`. Rust also checks that selecting the replacement as the primary suite still declines the collision. The Go package loader identified the collision target as an authored test file and verified five primary package selectors, three primary source overlays, four primary test overlays, and the dependency’s single production overlay in `20261216T124422283Z-5589-42du5z`. The loader query used the standard package reader with the neutral overlay and executed no suite tests.
+
+The native suite remains a bounded library projection. Its integration still needs the issued suite and admitted source-view boundary described in [Native Go suite projection](./native-go-suite-projection.md).

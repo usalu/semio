@@ -8,7 +8,7 @@ import {publishUnitV1} from "../../../💾️store/🟦️.ts";
 import {createFleetClientV1,readFleetSettingsV1} from "../../📡️client/🟦️.ts";
 import {FLEET_POLICY_V1} from "../../🪪️identity/🟦️.ts";
 import {readBuildCountersV1} from "../../📊️counters/🟦️.ts";
-import {drainUploadsV1,enqueueUploadV1,retryJobV1,startUploaderV1,uploaderArgumentsV1,uploaderSpawnOptionsV1,type SpoolJobV1} from "../🟦️.ts";
+import {drainUploadsV1,enqueueUploadV1,retryJobV1,startUploaderV1,uploaderSpawnOptionsV1,type SpoolJobV1} from "../🟦️.ts";
 import {dropSpooledJobsV1,spoolBoundV1,spoolLengthV1,spooledLocalKeysV1} from "../../📏️spool-size/🟦️.ts";
 import {offeredV1} from "../🟦️.ts";
 import {claimHeldV1} from "../../../🔒️lock/🟦️.ts";
@@ -320,46 +320,3 @@ test("an offer whose entry is gone ends once as upload-entry-gone and is settled
  expect(dropSpooledJobsV1(root,new Set(["0".repeat(64)]))).toBe(0);expect(spoolLengthV1(root)).toBe(1);
  expect(dropSpooledJobsV1(root,new Set([other]))).toBe(1);expect(spoolLengthV1(root)).toBe(0);
 },60000);
-
-/** 🕰️ A clock that never waits: `sleep` advances `now` by the requested time and records it. */
-const stepClock=(start:number)=>{let at=start,slept=0;return {now:()=>at,sleep:async(milliseconds:number,signal?:AbortSignal)=>{if(signal?.aborted)return;at+=milliseconds;slept+=milliseconds;},get slept(){return slept;}};};
-const downWorker=(label:string)=>{
- const root=directory(label),workspace=directory(label+"w"),out=directory(label+"o");
- const environment={SEMIO_REMOTE_CACHE_ENDPOINT:"http://127.0.0.1:9",SEMIO_REMOTE_CACHE_INSTANCE:"main",SEMIO_REMOTE_CACHE_ACCESS:"read-write",SEMIO_REMOTE_CACHE_TOKEN:"w-token",SEMIO_CAS_ROOT:directory(label+"c"),SEMIO_UNIT_CACHE_WORKSPACE_ROOT:workspace};
- expect(enqueueUploadV1(root,job({key:"c".repeat(64),localKey:"9".repeat(64),cwd:out,queuedMs:Date.now(),claimed:false}))).toBe(true);
- const state=join(root,fleet.layout.state);mkdirSync(state,{recursive:true});
- writeFileSync(join(state,fleet.layout.down),Array.from({length:fleet.breaker.downFaults},()=>String(Date.now())).join("\n")+"\n");
- return {root,environment};
-};
-
-test("a worker whose cache stays down ends after the declared window instead of living as long as a job may wait, and the job stays for the next worker",async()=>{
- const {root,environment}=downWorker("down-end"),clock=stepClock(Date.now());
- const result=await drainUploadsV1(root,environment,{idleMilliseconds:fleet.uploader.maximumJobAgeMilliseconds,clock});
- expect(result).not.toBe("busy");
- expect(clock.slept).toBeGreaterThanOrEqual(fleet.uploader.downMilliseconds);
- expect(clock.slept).toBeLessThan(fleet.uploader.downMilliseconds+2*fleet.uploader.waitingPollMilliseconds);
- expect(spoolLengthV1(root),"the job waits for the next worker").toBe(1);
- expect(claimHeldV1(join(root,fleet.layout.state),"uploader"),"the lock is released").toBe(false);
-},60000);
-
-test("a worker ends at once when the process that started it has ended, and a worker with a living parent keeps waiting until its window ends",async()=>{
- const {root,environment}=downWorker("parent-end"),gone=stepClock(Date.now());
- await drainUploadsV1(root,environment,{idleMilliseconds:fleet.uploader.maximumJobAgeMilliseconds,clock:gone,parent:{pid:424242,alive:()=>false}});
- expect(gone.slept,"no wait after the parent ended").toBe(0);expect(spoolLengthV1(root)).toBe(1);
- const living=stepClock(Date.now());
- await drainUploadsV1(root,environment,{idleMilliseconds:fleet.uploader.maximumJobAgeMilliseconds,clock:living,parent:{pid:424242,alive:()=>true}});
- expect(living.slept).toBeGreaterThanOrEqual(fleet.uploader.downMilliseconds);
-},60000);
-
-test("a worker handed a signal that is already aborted ends without waiting",async()=>{
- const {root,environment}=downWorker("abort-end"),clock=stepClock(Date.now()),stop=new AbortController();stop.abort();
- await drainUploadsV1(root,environment,{idleMilliseconds:fleet.uploader.maximumJobAgeMilliseconds,clock,signal:stop.signal});
- expect(clock.slept).toBe(0);expect(spoolLengthV1(root)).toBe(1);
-},60000);
-
-test("a worker started by the sidecar is told its parent, and one started by a build is not tied to the build that ended",()=>{
- const root=directory("spawn-parent");
- expect(uploaderSpawnOptionsV1(root,{}).detached).toBe(true);
- expect(uploaderArgumentsV1(root,{succeeding:false,parent:4321})).toEqual(["--semio-unit-cache","fleet-upload","--root",root,"--parent","4321"]);
- expect(uploaderArgumentsV1(root,{succeeding:true})).toEqual(["--semio-unit-cache","fleet-upload","--root",root,"--takeover"]);
-});

@@ -1,0 +1,37 @@
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs
+@@ -267,8 +267,10 @@
+     /// 🔩️ Installs a blind rivet through two certified members.
+     BlindRivet { lower_input:String, shank_radius:f64, body_length:f64, min_grip:f64, max_grip:f64, min_radial_clearance:f64, max_radial_clearance:f64, head_radius:f64, head_height:f64, upset_radius:f64, upset_height:f64, nose_radius:f64, nose_length:f64, mandrel_radius:f64, pose:Pose },
+     /// 🌀️ Drills a certified top-entry blind or through hole.
+     TwistDrill { radius:f64, point_angle:f64, fluted_depth:f64, stroke:f64, bore_depth:f64, remaining_web:f64, clearance:f64, through:bool, required_material:StockMaterial, pose:Pose },
++    /// ↔️ Translates one live member along world axes.
++    MoveMember { offset:[f64;3] },
+     /// 🧱️ Places a declared material box at its lower corner while retaining the existing piece.
+     PlaceMember { width:f64, depth:f64, height:f64, material:StockMaterial, pose:Pose },
+     /// 🔥 A directed straight through cut with its installed nozzle and process.
+     ThroughProfile { process: ProfileProcess, edge_start: bool, kerf: f64, nozzle_diameter: f64, standoff: f64, max_standoff: f64, max_thickness: f64, max_length: f64, path: [[f64; 2]; 2], pose: Pose },
+@@ -307,17 +309,19 @@
+             ProcessMeasure::BandSawCurve { .. } => "bandSawCurve",
+             ProcessMeasure::AnnularDrill { .. } => "annularDrill",
+             ProcessMeasure::ThroughProfile { .. } => "throughProfile",
+             ProcessMeasure::PlaceMember { .. } => "placeMember",
++            ProcessMeasure::MoveMember { .. } => "moveMember",
+             ProcessMeasure::TwistDrill { .. } => "twistDrill",
+             ProcessMeasure::BlindRivet { .. } => "blindRivet",
+             ProcessMeasure::SpotWeld { .. } => "spotWeld",
+         }
+     }
+ 
+-    pub fn pose(&self) -> &Pose {
++    pub fn pose(&self) -> Option<&Pose> {
+         match self {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } | ProcessMeasure::AnnularDrill { pose, .. } | ProcessMeasure::ThroughProfile { pose, .. } | ProcessMeasure::PlaceMember { pose, .. } | ProcessMeasure::SpotWeld { pose, .. } | ProcessMeasure::BlindRivet { pose, .. } | ProcessMeasure::TwistDrill { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } | ProcessMeasure::BandSawCurve { pose, .. } | ProcessMeasure::AnnularDrill { pose, .. } | ProcessMeasure::ThroughProfile { pose, .. } | ProcessMeasure::PlaceMember { pose, .. } | ProcessMeasure::SpotWeld { pose, .. } | ProcessMeasure::BlindRivet { pose, .. } | ProcessMeasure::TwistDrill { pose, .. } => Some(pose),
++            ProcessMeasure::MoveMember { .. } => None,
+         }
+     }
+ }
+ 

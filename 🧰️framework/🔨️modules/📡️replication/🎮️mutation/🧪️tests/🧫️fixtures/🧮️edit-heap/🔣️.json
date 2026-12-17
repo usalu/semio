@@ -1,0 +1,10 @@
+{
+ "schema": "semio.replication.edit-heap",
+ "law": "The heap bytes an Edit reports as owned equal the net allocator retention of building it, so a preparation can post exactly what it retained.",
+ "cases": [
+  {"id": "bare", "editId": 21, "line": null, "forwards": 1, "inverse": 0, "mutationId": 23, "dependencies": 0, "label": null, "group": null, "verb": null, "startedAt": 0, "finishedAt": null},
+  {"id": "one-inverse-row", "editId": 21, "line": 4, "forwards": 1, "inverse": 1, "mutationId": 23, "dependencies": 0, "label": 6, "group": 9, "verb": 12, "startedAt": 0, "finishedAt": null},
+  {"id": "page-boundary", "editId": 21, "line": 4, "forwards": 3, "inverse": 18, "mutationId": 23, "dependencies": 2, "label": 6, "group": 9, "verb": 12, "startedAt": 24, "finishedAt": 24},
+  {"id": "many-inverse-rows", "editId": 21, "line": null, "forwards": 2, "inverse": 300, "mutationId": 23, "dependencies": 5, "label": null, "group": 33, "verb": null, "startedAt": 24, "finishedAt": null}
+ ]
+}

@@ -1,0 +1,9 @@
+# Original payout cancellation and receipt clearing
+
+The isolated generated/ingress-ack-action-cancel candidate extends the action cursor with cancellation of a fresh or granted but unperformed construction action, followed by its actual Source action finish and Work cancellation. A grant callback already started must settle before cancellation proceeds. It separately returns a grant-refused Source action while preserving the original ValueError. An already entered or completed paid body, committed Post, or refused Post is not cancelled by this early path.
+
+The staged slot helper quotes and pays clearing of successful claim, partial Work outcome and scalar grant/progress markers only after the actual action, Work authority, performed receipt and proof have left their slots. It refuses to erase any claim, partial, or grant error. Cancellation and success share that clearing method. The grant-refusal error must first be handed back or retired by a separate paid owner before clearing can finish.
+
+Repository scheduler rustfmt parsed both candidate files, runs 20261212T225206628Z-91670-5sk0em and 20261212T225209843Z-91745-r5m2gv. The small independent source law passed run 20261212T225210666Z-91775-5emnen. This validates only source predicates and ordering, not native execution or types; no Cargo was launched while shared work runs. Exact candidate/predecessor and law hashes are in inputs.json.
+
+The mutation of inline cursor phase and cancellation flag is not yet demonstrated to have its own retained physical grant, nor is the Source-bound paid error handback implemented. Interrupted Source callbacks, post-mutation cancellation, multiple simultaneous refused payouts and typed error retirement remain open in the parent owner. Consequently this is not a complete mounted cancellation path or native-verified lifecycle.

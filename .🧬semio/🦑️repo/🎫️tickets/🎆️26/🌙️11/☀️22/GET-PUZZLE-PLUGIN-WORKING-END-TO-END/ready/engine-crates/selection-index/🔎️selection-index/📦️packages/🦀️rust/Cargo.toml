@@ -1,0 +1,25 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-replication-retained-selection-index"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Bounded-turn sorted index and message cursor for retained selection mutations"
+
+[package.metadata.semio]
+role = "framework"
+id = "replication-retained-selection-index"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-diagnostic = { path = "../../../../../../⚠️diagnostic/📦️packages/🦀️rust" }
+semio-framework-replication-retained-diagnostic = { path = "../../../⚠️diagnostic/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-test-fixtures = { path = "../../../../../../🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

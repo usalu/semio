@@ -1,0 +1,168 @@
+{
+  "graph": {
+    "edges": [],
+    "nodes": {
+      "path": "über"
+    }
+  },
+  "text": "{\n  \"edges\": [],\n  \"nodes\": {\n    \"path\": \"über\"\n  }\n}\n",
+  "cases": [
+    {
+      "name": "write",
+      "fail": false,
+      "cancel": false,
+      "code": 0
+    },
+    {
+      "name": "blocked-sink",
+      "fail": true,
+      "cancel": false,
+      "code": 1
+    },
+    {
+      "name": "cancelled",
+      "fail": false,
+      "cancel": true,
+      "code": 130
+    },
+    {
+      "name": "cancelled-sink",
+      "fail": true,
+      "cancel": true,
+      "code": 130
+    }
+  ],
+  "requests": [
+    {
+      "args": ["graph","--json"],
+      "environment": {"SEMIO_BUILD_GRAPH_POLICY":"fresh"},
+      "stream": true
+    },
+    {
+      "args": ["graph","--json","--graph-policy=current"],
+      "environment": {"SEMIO_BUILD_GRAPH_POLICY":"fresh"},
+      "stream": false
+    },
+    {
+      "args": ["graph","--json","--graph-policy=fresh"],
+      "environment": {"SEMIO_BUILD_GRAPH_POLICY":"current"},
+      "stream": true
+    },
+    {
+      "args": ["graph","--json","--graph-policy=fresh"],
+      "environment": {"SEMIO_SOURCE_SNAPSHOT":"held"},
+      "stream": false
+    },
+    {
+      "args": ["graph","--graph-policy=fresh"],
+      "environment": {"SEMIO_BUILD_REUSE_GRAPH":"true"},
+      "stream": false
+    },
+    {
+      "args": ["graph","--graph-policy=fresh"],
+      "environment": {"SEMIO_BUILD_GENERATION_PIN":"held"},
+      "stream": false
+    },
+    {
+      "args": ["graph","--json","--graph-policy=fresh"],
+      "environment": {"SEMIO_HOST_CAPACITY_GRANT":"held","SEMIO_HOST_CAPACITY_PLAN":"held"},
+      "stream": false
+    },
+    {
+      "args": ["graph","--json","--graph-policy=fresh"],
+      "environment": {"SEMIO_BUILD_GRAPH_VERIFY":"1"},
+      "stream": false
+    },
+    {
+      "args": ["graph","--json","--graph-policy=fresh","--tool=unknown"],
+      "stream": false
+    },
+    {
+      "args": ["graph","--json","--graph-policy=fresh"],
+      "environment": {"SEMIO_BUILD_WORKERS":"invalid"},
+      "stream": false
+    },
+    {
+      "args": [
+        "graph",
+        "--graph-policy=fresh",
+        "--json"
+      ],
+      "stream": true
+    },
+    {
+      "args": [
+        "graph",
+        "--graph-policy",
+        "fresh"
+      ],
+      "stream": true
+    },
+    {
+      "args": [
+        "graph",
+        "--graph-policy=fresh",
+        "--file=graph.json"
+      ],
+      "stream": false
+    },
+    {
+      "args": [
+        "graph",
+        "--file",
+        "graph.json",
+        "--graph-policy=fresh"
+      ],
+      "stream": false
+    },
+    {
+      "args": [
+        "graph",
+        "--graph-policy=fresh",
+        "--file"
+      ],
+      "stream": false
+    },
+    {
+      "args": [
+        "graph",
+        "--graph-policy=current",
+        "--json"
+      ],
+      "stream": false
+    },
+    {
+      "args": [
+        "graph",
+        "--",
+        "--graph-policy=fresh"
+      ],
+      "stream": false
+    },
+    {
+      "args": [
+        "graph",
+        "--graph-policy=fresh",
+        "--graph-policy=current"
+      ],
+      "stream": false
+    },
+    {
+      "args": [
+        "graph",
+        "--graph-policy=current",
+        "--graph-policy",
+        "fresh"
+      ],
+      "stream": false
+    },
+    {
+      "args": [
+        "graph",
+        "--graph-policy=fresh",
+        "-file=graph.json"
+      ],
+      "stream": false
+    }
+  ]
+}

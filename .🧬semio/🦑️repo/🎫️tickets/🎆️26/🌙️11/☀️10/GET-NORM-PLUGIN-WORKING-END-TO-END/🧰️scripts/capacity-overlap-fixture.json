@@ -1,0 +1,85 @@
+{
+  "rows": [
+    {
+      "pid": 20,
+      "parent": 10,
+      "rssKilobytes": 4096,
+      "operation": "unadmitted-run",
+      "observed": true,
+      "birth": 2000,
+      "liveBirth": 2000
+    },
+    {
+      "pid": 21,
+      "parent": 20,
+      "rssKilobytes": 8192,
+      "operation": "command",
+      "observed": true,
+      "birth": 2100,
+      "liveBirth": 2100
+    },
+    {
+      "pid": 30,
+      "parent": 10,
+      "rssKilobytes": 2048,
+      "operation": "unadmitted-run",
+      "observed": true,
+      "birth": 3000,
+      "liveBirth": 3050
+    },
+    {
+      "pid": 40,
+      "parent": 10,
+      "rssKilobytes": 3072,
+      "operation": "unadmitted-run",
+      "observed": false,
+      "birth": 4000,
+      "liveBirth": 4000
+    },
+    {
+      "pid": 50,
+      "parent": 10,
+      "rssKilobytes": 4096,
+      "operation": "unadmitted-run",
+      "observed": true,
+      "birth": 5000,
+      "liveBirth": 5000,
+      "lent": true
+    },
+    {
+      "pid": 60,
+      "parent": 10,
+      "rssKilobytes": 5120,
+      "operation": "unadmitted-run",
+      "observed": true,
+      "birth": 6000,
+      "liveBirth": 6000,
+      "nested": true
+    },
+    {
+      "pid": 70,
+      "parent": 1,
+      "rssKilobytes": 6144,
+      "operation": "unadmitted-run",
+      "observed": true,
+      "birth": 7000,
+      "liveBirth": 7000
+    },
+    {
+      "pid": 80,
+      "parent": 10,
+      "rssKilobytes": 7168,
+      "operation": "unadmitted-run",
+      "observed": true,
+      "birth": 8000,
+      "liveBirth": 8000,
+      "foreign": true
+    }
+  ],
+  "excluded": [
+    20,
+    70
+  ],
+  "parentMegabytes": 22,
+  "wardenMegabytes": 12
+}

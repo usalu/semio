@@ -1,0 +1,1 @@
+{"cases":[{"id":"small","width":7,"height":5},{"id":"medium","width":512,"height":512},{"id":"large","width":1024,"height":1024}],"rgba":"17 * [x mod 16, y mod 16, (x xor y) mod 16, (x + 3*y) mod 16]","filter":0,"maxOutput":524288}

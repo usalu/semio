@@ -24,11 +24,16 @@ def xref_offsets(path):
         assert indirect is not None, (path, "invalid startxref", offset)
         with pymupdf.open(path) as doc:
             assert doc.xref_get_key(int(indirect.group(1)), "Type") == ("name", "/XRef"), (path, offset)
+    entry = rb"\d{10}[ \t]+\d{5}[ \t]+[nf][ \t]*(?:\r\n|\r|\n)"
+    subsection = rb"(\d+)[ \t]+(\d+)[ \t]*(?:\r\n|\r|\n)\s*((?:" + entry + rb"\s*)+)"
+    table_pattern = re.compile(rb"(?<!\S)xref\s+((?:" + subsection + rb")+)trailer\b")
+    if re.match(rb"xref\s", head):
+        assert table_pattern.match(data, offset), (path, "unrecognized terminal xref table", offset)
     sections = 0
-    for table in re.finditer(rb"xref\r?\n((?:\d+ \d+\r?\n(?:\d{10} \d{5} [nf][ \r\n]{2})+)+)trailer", data):
+    for table in table_pattern.finditer(data):
         sections += 1
-        for sub in re.finditer(rb"(\d+) (\d+)\r?\n((?:\d{10} \d{5} [nf][ \r\n]{2})+)", table.group(1)):
-            entries = re.findall(rb"(\d{10}) (\d{5}) ([nf])", sub.group(3))
+        for sub in re.finditer(subsection, table.group(1)):
+            entries = re.findall(rb"(\d{10})[ \t]+(\d{5})[ \t]+([nf])", sub.group(3))
             assert len(entries) == int(sub.group(2)), (path, "xref subsection length", sub.group(1))
             for index, (offset, generation, state) in enumerate(entries):
                 if state == b"n":
@@ -109,9 +114,10 @@ def thumbnail_order(path, marker, page="1"):
     print(f"both readers found {marker!r} only on page {page}")
 
 
-if sys.argv[1] == "thumbnail":
-    thumbnail_order(*sys.argv[2:5])
-elif sys.argv[1] == "ops":
-    ops(*sys.argv[2:5])
-else:
-    every(sys.argv[2])
+if __name__ == "__main__":
+    if sys.argv[1] == "thumbnail":
+        thumbnail_order(*sys.argv[2:5])
+    elif sys.argv[1] == "ops":
+        ops(*sys.argv[2:5])
+    else:
+        every(sys.argv[2])

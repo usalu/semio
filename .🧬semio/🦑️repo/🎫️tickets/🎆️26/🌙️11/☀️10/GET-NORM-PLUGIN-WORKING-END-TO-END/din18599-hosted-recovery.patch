@@ -1,0 +1,188 @@
+--- live-preimage
++++ retained-snapshot
+@@ -1,7 +1,7 @@
+-/** ☀️ Verifies the published DIN V 18599 photovoltaic evidence workflow in each locale. */
++/** ☀️ Verifies the published DIN V 18599 photovoltaic and cogeneration evidence workflows in each locale. */
+ import { expect, test } from "bun:test";
+ import type { Locator } from "playwright";
+-import { fillNormDraft, normRouteBaseUrlV1, normRouteChromiumV1, selectNormRoutesV1 } from "../🏃️driver/🟦️.ts";
++import { openNormRoutePageV1, fillNormDraft, normRouteBaseUrlV1, normRouteChromiumV1, openReadyNormShellV1, selectNormRoutesV1 } from "../🏃️driver/🟦️.ts";
+ import { NORM_ROUTE_POLICY_V1 as policy } from "../⚖️verdict/🟦️.ts";
+ import routeCases from "../🧫️fixtures/🔣️.json" with { type: "json" };
+ 
+@@ -38,28 +38,39 @@
+ }
+ 
+ for (const [locale, properties, checks, save, january, calculated, missing] of labels) {
+-  served(`the DIN V 18599 editor saves, reopens and clears monthly PV evidence in ${locale}`, async () => {
++  served(`the DIN V 18599 editor saves, switches operating mode and clears monthly PV evidence in ${locale}`, async () => {
+     const browser = await normRouteChromiumV1().launch({ args: [...policy.launchArgs] });
+     try {
+-      const page = await browser.newPage({ locale, viewport: { width: 1440, height: 1000 } });
+-      await page.goto(new URL("#din18599", origin!).href, { waitUntil: "commit" });
+-      const shell = page.locator('[data-shell-id="din18599"][data-shell-ready]');
+-      await shell.waitFor({ timeout: policy.shellWaitMs });
++      const page = await openNormRoutePageV1(browser, { locale, viewport: { width: 1440, height: 1000 } });
++      const shell = await openReadyNormShellV1(page, origin!, "din18599");
+       const skip = shell.locator('[id="ui.introduction.skip"]');
+       if (await skip.isVisible()) await skip.click({ timeout: policy.actionWaitMs });
+       const button = shell.getByRole("button", { name: save, exact: true });
+-      const draft = shell.locator('textarea[id="din18599-pv-evidence.editor"], textarea[id="din18599-pv-evidence.textbox"]');
++      const draft = shell.locator('[data-ui-node-key="din18599-pv-evidence"]').getByRole("textbox");
+       const panel = (label: string) => shell.getByText(label, { exact: true }).filter({ visible: true }).first();
+       const reportList = shell.locator('[data-tree-window-key="norm-checks.list"]').filter({ visible: true }).first();
+-      const reportRows = reportList.locator('[id^="norm-checks-check-"]:not([id*="."])');
+-      const yieldRow = reportRows.filter({ hasText: new RegExp(`${january}(?![0-9])`), visible: true }).first();
+-      const checkExplanation = async (text: string) => {
++      const reportRows = reportList.locator('[role="treeitem"][id*="/norm-checks-check-"]');
++      const sequence = () => page.evaluate(() => (globalThis as any).__semioInputLedger?.issued ?? 0);
++      const applied = async (after: number, action: string) => {
++        const receipt = await page.waitForFunction(({ after, action }) => (globalThis as any).__semioInputLedger?.recent?.find((entry: any) => entry.inputSeq > after && entry.action === action && entry.outcome)?.outcome?.kind, { after, action }, { timeout: policy.actionWaitMs });
++        try { expect(await receipt.jsonValue(), action).toBe("applied"); } finally { await receipt.dispose(); }
++      };
++      const inspect = async (title: string, checkId: string, text: string, expectedValue?: string) => {
++        const yieldRow = reportRows.filter({ has: page.locator('[data-slot="tree-label"]').filter({ hasText: new RegExp(`${title}(?![0-9])`) }) }).first();
+         await revealCheck(reportList, yieldRow);
+-        const rowId = await yieldRow.getAttribute("id");
+-        if (!rowId) throw new Error("The PV yield row has no identity");
+-        const detail = reportList.locator(`[id=${JSON.stringify(rowId + ".explanation")}]`);
+-        if (!await detail.isVisible()) await yieldRow.locator('[data-slot="tree-label"]').first().click({ timeout: policy.actionWaitMs });
++        const before = await sequence();
++        await yieldRow.locator('[data-slot="tree-label"]').first().click({ timeout: policy.actionWaitMs });
++        await applied(before, "setSelectedCheckId");
++        const inspection = locale === "en" ? "Inspection" : "Inspektion";
++        const id = shell.locator('[role="treeitem"][id$="/norm-inspection.check.id"]');
++        if (!await id.isVisible()) await panel(inspection).click({ timeout: policy.actionWaitMs });
++        await id.getByText(checkId, { exact: true }).waitFor({ timeout: policy.actionWaitMs });
++        const detail = shell.locator('[role="treeitem"][id$="/norm-inspection.check.explanation"]');
+         await detail.getByText(text, { exact: false }).waitFor({ timeout: policy.actionWaitMs });
++        if (expectedValue !== undefined) {
++          const computed = shell.locator('[role="treeitem"][id$="/norm-inspection.check.computed"]');
++          await computed.getByText(expectedValue, { exact: true }).waitFor({ timeout: policy.actionWaitMs });
++        }
+       };
+       if (!await draft.isVisible()) await panel(properties).click({ timeout: policy.actionWaitMs });
+       await draft.waitFor({ timeout: policy.actionWaitMs });
+@@ -70,23 +81,42 @@
+       const irradiation = horizontal.map((watts, index) => formatNumber(watts * monthDays[index] * 24 / 1000));
+       const initial = await draft.inputValue();
+       for (const month of monthNames) expect(initial).toContain(month);
+-      const withValues = (peak: string, factor: string, months: string[], plane = "") => {
+-        const values = [peak, factor, ...months, plane];
++      const siteUse = locale === "en" ? "On-site use" : "Eigenverbrauch";
++      const fullExport = locale === "en" ? "Full grid export" : "Volleinspeisung";
++      const withValues = (peak: string, factor: string, months: string[], plane = "", mode = "") => {
++        const values = [peak, factor, ...months, plane, mode];
+         return initial.split("\n").map((line, index) => `${line.split("=")[0]}= ${values[index]}`).join("\n");
+       };
+       const selection = locale === "en" ? "crystalline/moderately ventilated" : "kristallin/mäßig belüftet";
+-      await fillNormDraft(draft, withValues("mono/2017/66", selection, Array(12).fill(""), "180/0"));
++      await fillNormDraft(draft, withValues("mono/2017/66", selection, Array(12).fill(""), "180/0", siteUse));
++      const beforeSave = await sequence();
+       await button.click({ timeout: policy.actionWaitMs });
++      await applied(beforeSave, "setField");
+       if (!await reportList.isVisible()) await panel(checks).click({ timeout: policy.actionWaitMs });
+-      await checkExplanation(calculated);
++      await inspect(january, "din18599.9.photovoltaic-yield.1", calculated);
+ 
+       if (!await draft.isVisible()) await panel(properties).click({ timeout: policy.actionWaitMs });
+       await draft.waitFor({ timeout: policy.actionWaitMs });
+-      expect(await draft.inputValue()).toEqual(withValues(formatNumber(10.8108), formatNumber(0.75), irradiation));
++      expect(await draft.inputValue()).toEqual(withValues(formatNumber(10.8108), formatNumber(0.75), irradiation, "", siteUse));
++      await fillNormDraft(draft, withValues(formatNumber(10.8108), formatNumber(0.75), irradiation, "", fullExport));
++      const beforeExport = await sequence();
++      await button.click({ timeout: policy.actionWaitMs });
++      await applied(beforeExport, "setField");
++      if (!await reportList.isVisible()) await panel(checks).click({ timeout: policy.actionWaitMs });
++      const exportTitle = locale === "en" ? "Annual PV export to the grid" : "Jährliche PV-Einspeisung in das Stromnetz";
++      const exportExplanation = locale === "en" ? "exports all documented net monthly production" : "speist die gesamte monatliche Nettostromerzeugung ein";
++      const annualIrradiation = horizontal.reduce((sum, watts, index) => sum + watts * monthDays[index] * 24 / 1000, 0);
++      const annualExport = (annualIrradiation * 10.8108 * 0.75).toFixed(3);
++      await inspect(exportTitle, "din18599.9.photovoltaic.full-grid-export", exportExplanation, `${locale === "de" ? annualExport.replace(".", ",") : annualExport} kWh`);
++      if (!await draft.isVisible()) await panel(properties).click({ timeout: policy.actionWaitMs });
++      await draft.waitFor({ timeout: policy.actionWaitMs });
++      expect(await draft.inputValue()).toEqual(withValues(formatNumber(10.8108), formatNumber(0.75), irradiation, "", fullExport));
+       await fillNormDraft(draft, locale === "en" ? "remove" : "entfernen");
++      const beforeClear = await sequence();
+       await button.click({ timeout: policy.actionWaitMs });
++      await applied(beforeClear, "setField");
+       if (!await reportList.isVisible()) await panel(checks).click({ timeout: policy.actionWaitMs });
+-      await checkExplanation(missing);
++      await inspect(locale === "en" ? "Monthly PV evidence" : "Monatlicher PV-Nachweis", "din18599.9.photovoltaic-yield.evidence", missing);
+       if (!await draft.isVisible()) await panel(properties).click({ timeout: policy.actionWaitMs });
+       await draft.waitFor({ timeout: policy.actionWaitMs });
+       expect(await draft.inputValue()).toEqual(withValues("", "", Array(12).fill("")));
+@@ -95,3 +125,73 @@
+     }
+   }, 2 * (policy.shellWaitMs + 4 * policy.actionWaitMs));
+ }
++
++
++const cogenerationCases = [
++  ["en", "Properties", "Checks", "Inspection", "Save cogeneration evidence", "Annual net electricity from cogeneration", "yes", "remove", "2400.000 kWh"],
++  ["de", "Eigenschaften", "Nachweise", "Inspektion", "KWK-Nachweis speichern", "Jährlicher Nettostrom aus KWK", "ja", "entfernen", "2400,000 kWh"],
++] as const;
++
++for (const [locale, properties, checks, inspection, save, netElectricity, confirm, clear, computedValue] of cogenerationCases) {
++  served(`the DIN V 18599 editor publishes and clears documented cogeneration in ${locale}`, async () => {
++    const browser = await normRouteChromiumV1().launch({ args: [...policy.launchArgs] });
++    try {
++      const page = await openNormRoutePageV1(browser, { locale, viewport: { width: 1440, height: 1000 } });
++      const shell = await openReadyNormShellV1(page, origin!, "din18599");
++      const skip = shell.locator('[id="ui.introduction.skip"]');
++      if (await skip.isVisible()) await skip.click({ timeout: policy.actionWaitMs });
++      const panel = (label: string) => shell.getByText(label, { exact: true }).filter({ visible: true }).first();
++      const draft = shell.locator('[data-ui-node-key="din18599-cogeneration-evidence"]').getByRole("textbox");
++      const saveButton = shell.getByRole("button", { name: save, exact: true });
++      const sequence = () => page.evaluate(() => (globalThis as any).__semioInputLedger?.issued ?? 0);
++      const applied = async (after: number, action: string) => {
++        const receipt = await page.waitForFunction(({ after, action }) => (globalThis as any).__semioInputLedger?.recent?.find((entry: any) => entry.inputSeq > after && entry.action === action && entry.outcome)?.outcome?.kind, { after, action }, { timeout: policy.actionWaitMs });
++        try { expect(await receipt.jsonValue(), action).toBe("applied"); } finally { await receipt.dispose(); }
++      };
++      if (!await draft.isVisible()) await panel(properties).click({ timeout: policy.actionWaitMs });
++      await draft.waitFor({ timeout: policy.actionWaitMs });
++      const initial = await draft.inputValue();
++      const formatNumber = (value: number) => locale === "de" ? String(value).replace(".", ",") : String(value);
++      const numbers = [7200, 0.9, 0.75, 0.4, 0.84, 0.8].map(formatNumber);
++      const draftWith = (reference: string) => {
++        const values = [confirm, ...numbers, reference];
++        return initial.split("\n").map((line, index) => `${line.split("=")[0]}= ${values[index]}`).join("\n");
++      };
++      await fillNormDraft(draft, draftWith("Plant P-17"));
++      const beforeSave = await sequence();
++      await saveButton.click({ timeout: policy.actionWaitMs });
++      await applied(beforeSave, "setField");
++
++      const reportList = shell.locator('[data-tree-window-key="norm-checks.list"]').filter({ visible: true }).first();
++      if (!await reportList.isVisible()) await panel(checks).click({ timeout: policy.actionWaitMs });
++      const row = reportList.locator('[role="treeitem"][id*="/norm-checks-check-"]')
++        .filter({ has: page.locator('[data-slot="tree-label"]').filter({ hasText: netElectricity }) }).first();
++      await revealCheck(reportList, row);
++      const beforeInspect = await sequence();
++      await row.locator('[data-slot="tree-label"]').first().click({ timeout: policy.actionWaitMs });
++      await applied(beforeInspect, "setSelectedCheckId");
++      const id = shell.locator('[role="treeitem"][id$="/norm-inspection.check.id"]');
++      if (!await id.isVisible()) await panel(inspection).click({ timeout: policy.actionWaitMs });
++      await id.getByText("din18599.9.cogeneration.net-electricity", { exact: true }).waitFor({ timeout: policy.actionWaitMs });
++      const computed = shell.locator('[role="treeitem"][id$="/norm-inspection.check.computed"]');
++      await computed.getByText(computedValue, { exact: true }).waitFor({ timeout: policy.actionWaitMs });
++      const explanation = shell.locator('[role="treeitem"][id$="/norm-inspection.check.explanation"]');
++      await explanation.getByText("Plant P-17", { exact: false }).waitFor({ timeout: policy.actionWaitMs });
++
++      if (!await draft.isVisible()) await panel(properties).click({ timeout: policy.actionWaitMs });
++      await draft.waitFor({ timeout: policy.actionWaitMs });
++      expect(await draft.inputValue()).toEqual(draftWith('"Plant P-17"'));
++      await fillNormDraft(draft, clear);
++      const beforeClear = await sequence();
++      await saveButton.click({ timeout: policy.actionWaitMs });
++      await applied(beforeClear, "setField");
++      await page.waitForFunction(key => {
++        const box = document.querySelector<HTMLElement>(`[data-ui-node-key="${key}"] textarea`);
++        return box instanceof HTMLTextAreaElement && !box.value.includes("Plant P-17");
++      }, "din18599-cogeneration-evidence", { timeout: policy.actionWaitMs });
++      expect(await draft.inputValue()).toEqual(initial);
++    } finally {
++      await browser.close();
++    }
++  }, 2 * (policy.shellWaitMs + 4 * policy.actionWaitMs));
++}

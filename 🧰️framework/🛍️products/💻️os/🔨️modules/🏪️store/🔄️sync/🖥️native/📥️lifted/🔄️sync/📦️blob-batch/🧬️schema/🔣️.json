@@ -1,0 +1,8 @@
+{
+  "schema": "semio.native-blob-batch/v1",
+  "maxPageBytes": 65536,
+  "writeWindowBytes": 4096,
+  "identity": "BLAKE3(encoded-page)",
+  "event": "existing-folder-blob-put",
+  "visibility": "publish-reference-after-synced-batch"
+}

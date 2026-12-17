@@ -1,0 +1,6 @@
+/// 🧹 Admission transfers custody; physical return continues in the funded maintenance lane.
+enum typed-download-retirement {
+  accepted,
+  pending,
+  unknown,
+}

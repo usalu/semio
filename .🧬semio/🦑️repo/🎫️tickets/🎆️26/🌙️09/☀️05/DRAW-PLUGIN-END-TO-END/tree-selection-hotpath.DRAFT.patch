@@ -1,0 +1,12 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🟦️.tsx
+@@ -228,8 +228,8 @@
+         return;
+       }
+       const currentSelectedIds = selectionStoreRef.current.getSelectedIds();
+-      const orderedIds = getTreeItemOrderedIds(resolvedSections, sectionItemsById, itemItemsById);
+       const merge = interactionMergeFromModifiers(event);
++      const orderedIds = selectionMode === "multiple" && merge === "range" ? getTreeItemOrderedIds(resolvedSections, sectionItemsById, itemItemsById) : [];
+       const nextSelection = getTreeNextSelectionState({
+         selectionMode,
+         selectedIds: currentSelectedIds,

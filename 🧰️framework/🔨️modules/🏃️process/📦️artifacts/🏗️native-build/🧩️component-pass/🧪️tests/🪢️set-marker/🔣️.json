@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "one release pass of one component",
+      "startedMs": 1765760000000,
+      "plan": {"version": 1, "passes": [{"id": "release-00-lean", "manifest": "Cargo.toml", "target": "wasm32-wasip2", "profile": "release", "packages": [{"name": "cad", "manifest": "a/Cargo.toml"}]}]}
+    },
+    {
+      "name": "package and pass order and the start do not change the set",
+      "startedMs": 1765770000000,
+      "plan": {"version": 1, "passes": [{"id": "release-01", "manifest": "Cargo.toml", "target": "wasm32-wasip2", "profile": "release", "packages": [{"name": "z", "manifest": "z/Cargo.toml"}, {"name": "a", "manifest": "a/Cargo.toml"}]}, {"id": "release-00-lean", "manifest": "Cargo.toml", "target": "wasm32-wasip2", "profile": "release", "packages": [{"name": "cad", "manifest": "a/Cargo.toml"}]}]}
+    },
+    {
+      "name": "another package makes another set",
+      "startedMs": 1765760000000,
+      "plan": {"version": 1, "passes": [{"id": "release-00-lean", "manifest": "Cargo.toml", "target": "wasm32-wasip2", "profile": "release", "packages": [{"name": "hub", "manifest": "h/Cargo.toml"}]}]}
+    },
+    {
+      "name": "another profile makes another set",
+      "startedMs": 1765760000000,
+      "plan": {"version": 1, "passes": [{"id": "release-00-lean", "manifest": "Cargo.toml", "target": "wasm32-wasip2", "profile": "dev", "packages": [{"name": "cad", "manifest": "a/Cargo.toml"}]}]}
+    }
+  ],
+  "sameSet": [[0, 0], [1, 1]],
+  "differentSet": [[0, 1], [0, 2], [0, 3], [2, 3]]
+}

@@ -1,0 +1,45 @@
+--- a/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/📦️document/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/📦️document/🦀️.rs
+@@ -21,6 +21,7 @@
+ pub struct RetainedDocumentDriver{
+  anchor:Anchor,segment:Segment,chunk_segment:Segment,catalog:Catalog,value:Value,ids:ChunkIds,
+  phase:Phase,offset:usize,chunk_offset:usize,input_work:usize,source_complete:bool,chunk_complete:bool,
++ bound_source:Option<(semio_framework_replication_wire_core::OriginalWireSourceIdentity,(usize,usize))>,expected_schema:Option<[u8;32]>,
+  superblock:Option<Superblock>,verified:Option<RetainedPackCatalog>,event:Option<Event>,document_byte:Option<(u64,u8)>,body_ingress:u64,sealed:bool,
+  intrinsic:bool,schema_index:usize,schema_hash:semio_framework_hash::Hasher,chunks:Chunks,pending_id:Option<u64>,chunk_hash:semio_framework_hash::Hasher,closed:bool,last_work:u64,
+ }
+@@ -50,11 +51,16 @@
+  pub(crate) fn last_turn_work(&self)->u64{self.last_work}
+  /// 📦️ Keeps full Pack verification and chunk replay while selecting an ordinary Record root.
+  pub fn record(limits:PackLimits,length:usize,maximum:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<Self,PackRefusal>{Self::declared(limits,length,maximum,false,effect)}
++ /// 🔐️ Binds a record driver to one source, range and exact declared schema before verification.
++ pub fn record_bound<S:RetainedWireByteSource+?Sized>(source:&S,range:(usize,usize),schema:[u8;32],limits:PackLimits,maximum:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<Self,PackRefusal>{
++  let identity=source.original_source_identity();if range.0>range.1||range.1>identity.extent{return Err(invalid("bound Pack source range"))}
++  let mut driver=Self::declared(limits,range.1-range.0,maximum,false,effect)?;driver.bound_source=Some((identity,range));driver.expected_schema=Some(schema);Ok(driver)
++ }
+  fn declared(limits:PackLimits,length:usize,maximum:usize,intrinsic:bool,effect:&mut RetainedAllocationEffect<'_>)->Result<Self,PackRefusal>{
+   let mut segment=Segment::try_new(limits.clone(),maximum)?;let mut chunk_segment=match Segment::try_new(limits.clone(),maximum){Ok(cursor)=>cursor,Err(error)=>{while segment.close_step(1,0)!=Close::Complete{}return Err(error)}};
+   let mut catalog=match Catalog::from_document_limits(limits.clone(),length,maximum){Ok(cursor)=>cursor,Err(error)=>{while segment.close_step(1,0)!=Close::Complete{}while chunk_segment.close_step(1,0)!=Close::Complete{}return Err(catalog_fault(error))}};
+   let value=match if intrinsic{Value::try_new_intrinsic(limits,maximum)}else{Value::try_new(limits,maximum)}{Ok(cursor)=>cursor,Err(error)=>{let grant=effect.grant();while catalog.close_step(1,&mut effect.nested(grant)).map_err(paged)?!=Close::Complete{}while segment.close_step(1,0)!=Close::Complete{}while chunk_segment.close_step(1,0)!=Close::Complete{}return Err(error)}};
+-  Ok(Self{anchor:Anchor::new(),segment,chunk_segment,catalog,value,ids:Default::default(),phase:Phase::Anchor,offset:0,chunk_offset:0,input_work:0,source_complete:false,chunk_complete:false,superblock:None,verified:None,event:None,document_byte:None,body_ingress:0,sealed:false,intrinsic,schema_index:0,schema_hash:semio_framework_hash::Hasher::new(),chunks:Chunks::None,pending_id:None,chunk_hash:semio_framework_hash::Hasher::new(),closed:false,last_work:0})
++  Ok(Self{anchor:Anchor::new(),segment,chunk_segment,catalog,value,ids:Default::default(),phase:Phase::Anchor,offset:0,chunk_offset:0,input_work:0,source_complete:false,chunk_complete:false,bound_source:None,expected_schema:None,superblock:None,verified:None,event:None,document_byte:None,body_ingress:0,sealed:false,intrinsic,schema_index:0,schema_hash:semio_framework_hash::Hasher::new(),chunks:Chunks::None,pending_id:None,chunk_hash:semio_framework_hash::Hasher::new(),closed:false,last_work:0})
+  }
+  fn replay_one<S:RetainedWireByteSource+?Sized>(&mut self,input:&S,range:(usize,usize),maximum:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<Token>,PackRefusal>{
+   if let Some(bytes)=self.value.next_allocation_bytes()?{if bytes>maximum{return Err(capacity())}self.value.reserve_allocation(bytes).map_err(|error|error.fault)?;return Ok(None)}
+@@ -98,6 +104,7 @@
+ impl RetainedValueDriver for RetainedDocumentDriver{
+  fn new(limits:PackLimits,length:usize,maximum:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<Self,PackRefusal>{Self::declared(limits,length,maximum,true,effect)}
+  fn one<S:RetainedWireByteSource+?Sized>(&mut self,input:&S,range:(usize,usize),maximum:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<Token>,PackRefusal>{
++  if self.bound_source.is_some_and(|(source,bound)|source!=input.original_source_identity()||bound!=range){return Err(invalid("bound Pack source changed"))}
+   self.last_work=0;match self.phase{
+    Phase::Anchor=>{self.last_work=1;let event=if self.offset<(range.1-range.0){let event=Source::Byte{offset:self.offset as u64,value:input.byte_at(range.0+self.offset).ok_or_else(||invalid("original Pack anchor byte is absent"))?};self.offset+=1;self.input_work+=1;Some(event)}else if !self.source_complete{self.source_complete=true;Some(Source::Complete{bytes:self.offset as u64,pages:0})}else{None};if self.anchor.grant(event)?{self.superblock=self.anchor.take();self.phase=Phase::Verify;self.offset=0;self.source_complete=false}Ok(None)},
+    Phase::Verify=>{self.last_work=1;
+@@ -106,7 +113,7 @@
+     if self.catalog.progress().complete{self.verified=self.catalog.take(self.superblock.take().ok_or_else(||invalid("missing verified document anchor"))?).map_err(catalog_fault)?;if self.verified.is_none(){return Err(invalid("catalog has no verified manifest"))}self.phase=Phase::Schema;return Ok(None)}
+     let before=self.offset;self.event=segment_one(&mut self.segment,input,range,&mut self.offset,&mut self.source_complete,maximum)?;self.input_work+=self.offset-before;Ok(None)
+    },
+-   Phase::Schema=>{self.last_work=1;if !self.intrinsic{self.segment.replay()?;self.offset=0;self.source_complete=false;self.phase=Phase::Replay;return Ok(None)}if self.schema_index<INTRINSIC_SCHEMA_GRAPH.len(){self.schema_hash.update(&INTRINSIC_SCHEMA_GRAPH[self.schema_index..self.schema_index+1]);self.schema_index+=1;return Ok(None)}let manifest=self.verified.as_ref().ok_or_else(||invalid("missing verified document manifest"))?.manifest;if manifest.field_count!=1||self.schema_hash.finalize().as_bytes()!=&manifest.schema_hash{return Err(invalid("intrinsic document schema mismatch"))}self.segment.replay()?;self.offset=0;self.source_complete=false;self.phase=Phase::Replay;Ok(None)},
++   Phase::Schema=>{self.last_work=1;if !self.intrinsic{if self.expected_schema.is_some_and(|expected|self.verified.as_ref().is_none_or(|catalog|catalog.manifest.schema_hash!=expected)){return Err(invalid("bound Pack schema mismatch"))}self.segment.replay()?;self.offset=0;self.source_complete=false;self.phase=Phase::Replay;return Ok(None)}if self.schema_index<INTRINSIC_SCHEMA_GRAPH.len(){self.schema_hash.update(&INTRINSIC_SCHEMA_GRAPH[self.schema_index..self.schema_index+1]);self.schema_index+=1;return Ok(None)}let manifest=self.verified.as_ref().ok_or_else(||invalid("missing verified document manifest"))?.manifest;if manifest.field_count!=1||self.schema_hash.finalize().as_bytes()!=&manifest.schema_hash{return Err(invalid("intrinsic document schema mismatch"))}self.segment.replay()?;self.offset=0;self.source_complete=false;self.phase=Phase::Replay;Ok(None)},
+    Phase::Replay=>{self.last_work=1;let token=self.replay_one(input,range,maximum,effect)?;if matches!(token,Some(Token::Complete{..})){self.phase=Phase::Complete}Ok(token)},
+    Phase::Complete=>Ok(None),
+   }

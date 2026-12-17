@@ -154,6 +154,18 @@
       "en": "[verify] {breaches} raw process spawn breach(es)",
       "de": "[verify] {breaches} Verstoß/Verstöße gegen rohe Prozessstarts"
     },
+    "root-hygiene.usage": {
+      "en": "Usage: repo verify root-hygiene [--language en|de]",
+      "de": "Aufruf: repo verify root-hygiene [--language en|de]"
+    },
+    "root-hygiene.root": {
+      "en": "[verify root-hygiene] No repository root found",
+      "de": "[verify root-hygiene] Keine Repository-Wurzel gefunden"
+    },
+    "root-hygiene.read": {
+      "en": "[verify root-hygiene] Cannot read the repository root: {detail}",
+      "de": "[verify root-hygiene] Repository-Wurzel kann nicht gelesen werden: {detail}"
+    },
     "root-hygiene.unexpected-entry": {
       "en": "[verify root-hygiene] unexpected entry at the repository root: {name}",
       "de": "[verify root-hygiene] Unerwarteter Eintrag an der Repository-Wurzel: {name}"

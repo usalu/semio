@@ -25,5 +25,11 @@ test("a busy largest group does not hide another eligible group",async()=>{
  }
  const incomplete=await chooseOptionalGroupInvalidationV1(root,directories,[{...rows[0]!,hash:undefined}],new Set(),undefined,hooks);expect(incomplete).toBeUndefined();
  const protectedFirst=await chooseOptionalGroupInvalidationV1(root,directories,rows,new Set([relative(root,directories[0]!)]),undefined,hooks);expect(protectedFirst?.path).toBe(directories[1]);
+ for(const name of ["foreign.selection.json","record.json.123.tmp"]){
+  const excluded=[directories[0]!+"/"+name];
+  const choice=await chooseOptionalGroupInvalidationV1(root,directories,rows,new Set(),undefined,hooks,excluded);
+  const oracle=db.query("select id from (select 'a' id,20 n union all select 'b',10) where id != ?1 order by n desc limit 1").get("a") as {id:string};
+  expect(choice?.path).toBe(group(oracle.id));
+ }
  }finally{db.close();}
 });

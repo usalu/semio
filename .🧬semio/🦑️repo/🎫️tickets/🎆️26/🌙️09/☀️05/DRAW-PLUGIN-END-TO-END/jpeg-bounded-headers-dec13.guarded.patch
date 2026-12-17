@@ -1,0 +1,11 @@
+--- 🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs
++++ 🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs
+@@ -64,7 +64,7 @@
+   JpegAllocationTurn{result:Ok(()),progress:RetainedCloneProgress{copied_items:1,copied_bytes:copy,retained_capacity_bytes:bytes,..Default::default()},actual:Some(bytes),work}
+  }
+  /// ⏱️ Quotes a conservative upper bound for one JPEG action before mutation.
+- pub fn next_work_demand(&self)->u64{match self.phase{"complete"|"transferred"=>0,"markers"=>{let data=&self.input.data;let bound=if data.get(self.at)==Some(&255)&&data.get(self.at.saturating_add(1)).is_some_and(|m|matches!(*m,224..=239|254)){10}else{65537};u64::try_from(data.len().saturating_sub(self.at).clamp(1,bound)).unwrap_or(bound as u64)},"tables"=>2,"entropy"=>{let bound=if self.unit==self.units{1}else if self.scan_component==0&&self.sub_block==0&&self.restart_interval>0&&self.restart_units==self.restart_interval{2}else{1024};u64::try_from(self.input.data.len().saturating_sub(self.at).clamp(1,bound)).unwrap_or(bound as u64)},"initialize"=>256,"transform"=>64,_=>1}}
++ pub fn next_work_demand(&self)->u64{match self.phase{"complete"|"transferred"=>0,"markers"=>{let data=&self.input.data;let bound=if data.get(self.at)==Some(&255)&&data.get(self.at.saturating_add(1)).is_some_and(|m|matches!(*m,224..=239|254)){10}else{19};u64::try_from(data.len().saturating_sub(self.at).clamp(1,bound)).unwrap_or(bound as u64)},"tables"=>2,"entropy"=>{let bound=if self.unit==self.units{1}else if self.scan_component==0&&self.sub_block==0&&self.restart_interval>0&&self.restart_units==self.restart_interval{2}else{1024};u64::try_from(self.input.data.len().saturating_sub(self.at).clamp(1,bound)).unwrap_or(bound as u64)},"initialize"=>{if self.initialize_at<self.component_count*2{let c=&self.components[self.initialize_at/2];if self.initialize_at%2==0{1}else{c.cols.saturating_mul(c.rows).saturating_mul(64).saturating_sub(c.samples.len()).clamp(1,64) as u64}}else{self.width.saturating_mul(self.height).saturating_mul(4).saturating_sub(self.image.pixels.len()).clamp(1,256) as u64}},"transform"=>64,_=>1}}
+  /// 🧱️ Confirms that initialization cannot grow or replace any original backing.
+  fn initialization_is_reserved(&self)->bool{
+   if self.phase!="initialize"{return true}

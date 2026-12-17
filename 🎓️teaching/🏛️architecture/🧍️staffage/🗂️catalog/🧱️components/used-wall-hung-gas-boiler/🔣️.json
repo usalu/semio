@@ -18015,28 +18015,65 @@
     }
    },
    "500": {
-    "status": "unavailable",
-    "denominator": 500,
-    "cause": "below-printable-feature",
-    "reason": {
-     "en": "At 1:500 the whole component on its pallet is 2.4 mm long and 2.1 mm high on paper, under the 3 mm a recognisable drawing needs; the boiler alone is 0.7 by 1.4 mm and its straps, rail and connections are 0.004 to 0.1 mm. Draw it at 1:200 or larger.",
-     "de": "Bei 1:500 ist das ganze Bauteil mit Palette 2,4 mm lang und 2,1 mm hoch auf Papier, unter den 3 mm, die eine erkennbare Zeichnung braucht; der Kessel allein misst 0,7 mal 1,4 mm, Gurte, Schiene und Anschlüsse 0,004 bis 0,1 mm. Bei 1:200 oder größer zeichnen."
-    },
-    "limitingFeature": {
-     "en": "Whole component of 1.22 m on its pallet",
-     "de": "Ganzes Bauteil von 1,22 m mit Palette"
-    },
-    "limitingSizeM": 1.224,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
+     "status": "authored",
+     "denominator": 500,
+     "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+     "pens": {"body": 0.13, "detail": null, "texture": null, "glazing": null, "ground": 0.18},
+     "hatches": [],
+     "geometry": {
+       "elevation": [
+         {"id": "bearer-l", "bone": "pallet", "role": "body", "z": 4.82754, "filled": true, "tone": 0.7, "region": "bearers", "material": "spruce", "kind": "poly", "points": [[0.4, 0.144], [0.8, 0.144], [0.8, 0.224], [0.4, 0.224]], "closed": true},
+         {"id": "strap-back-foot", "bone": "strap-back-foot", "role": "body", "z": 5.05019, "filled": true, "tone": 0.35, "region": "straps", "material": "polyester-webbing", "penMm": 0.2, "kind": "poly", "points": [[0.0, 0.0], [0.148, 0.0], [0.148, 0.002], [0.0, 0.002]], "closed": true},
+         {"id": "strap-back-leg", "bone": "strap-back-leg", "role": "body", "z": 5.05022, "filled": true, "tone": 0.35, "region": "straps", "material": "polyester-webbing", "penMm": 0.2, "kind": "poly", "points": [[0.0, 0.0], [0.733, 0.0], [0.733, 0.002], [0.0, 0.002]], "closed": true},
+         {"id": "strap-back-top", "bone": "strap-back-top", "role": "body", "z": 5.05025, "filled": true, "tone": 0.35, "region": "straps", "material": "polyester-webbing", "penMm": 0.2, "kind": "poly", "points": [[0.0, 0.0], [0.185, 0.0], [0.185, 0.002], [0.0, 0.002]], "closed": true},
+         {"id": "strap-front-foot", "bone": "strap-front-foot", "role": "body", "z": 5.05028, "filled": true, "tone": 0.35, "region": "straps", "material": "polyester-webbing", "penMm": 0.2, "kind": "poly", "points": [[0.0, -0.002], [0.148, -0.002], [0.148, 0.0], [0.0, 0.0]], "closed": true},
+         {"id": "strap-front-leg", "bone": "strap-front-leg", "role": "body", "z": 5.05031, "filled": true, "tone": 0.35, "region": "straps", "material": "polyester-webbing", "penMm": 0.2, "kind": "poly", "points": [[0.0, -0.002], [0.737, -0.002], [0.737, 0.0], [0.0, 0.0]], "closed": true},
+         {"id": "strap-front-top", "bone": "strap-front-top", "role": "body", "z": 5.05034, "filled": true, "tone": 0.35, "region": "straps", "material": "polyester-webbing", "penMm": 0.2, "kind": "poly", "points": [[0.0, -0.002], [0.175, -0.002], [0.175, 0.0], [0.0, 0.0]], "closed": true},
+         {"id": "adapter", "bone": "boiler", "role": "body", "z": 5.12516, "filled": true, "tone": 0.8, "region": "flue-adapter", "material": "flue-aluminium", "penMm": 0.2, "kind": "poly", "points": [[0.0585, 0.0], [0.3085, 0.0], [0.3085, 0.063], [0.0585, 0.063]], "closed": true},
+         {"id": "connections", "bone": "boiler", "role": "body", "z": 5.14513, "filled": true, "tone": 0.5, "regions": ["connections", "condensate-trap"], "material": "brass", "kind": "poly", "points": [[0.1155, -0.755], [0.1905, -0.755], [0.1905, -0.68], [0.1155, -0.68]], "closed": true},
+         {"id": "casing", "bone": "boiler", "role": "body", "z": 5.2201, "filled": true, "tone": 0.86, "regions": ["casing", "controls", "bracket"], "material": "painted-steel-aged", "kind": "poly", "points": [[0.008, -0.68], [0.358, -0.68], [0.358, 0.02], [0.008, 0.02]], "closed": true},
+         {"id": "bearer-r", "bone": "pallet", "role": "body", "z": 5.24757, "filled": true, "tone": 0.7, "region": "bearers", "material": "spruce", "kind": "poly", "points": [[0.4, 0.144], [0.8, 0.144], [0.8, 0.224], [0.4, 0.224]], "closed": true},
+         {"id": "pallet-slab", "bone": "pallet", "role": "body", "z": 5.40001, "filled": true, "tone": 0.58, "region": "pallet", "material": "pallet-pine", "kind": "poly", "points": [[0.0, 0.0], [1.2, 0.0], [1.2, 0.144], [0.0, 0.144]], "closed": true}
+       ],
+       "front": [
+         {"id": "strap-back-foot", "bone": "strap-back-foot", "role": "body", "z": 4.46579, "filled": true, "tone": 0.35, "region": "straps", "material": "polyester-webbing", "penMm": 0.2, "kind": "poly", "points": [[0.0, 0.0], [0.148, 0.0], [0.148, 0.002], [0.0, 0.002]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.05, "z1": 0.05}},
+         {"id": "strap-back-leg", "bone": "strap-back-leg", "role": "body", "z": 4.81541, "filled": true, "tone": 0.35, "region": "straps", "material": "polyester-webbing", "penMm": 0.2, "kind": "poly", "points": [[0.0, 0.0], [0.733, 0.0], [0.733, 0.002], [0.0, 0.002]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.05, "z1": 0.05}},
+         {"id": "strap-back-top", "bone": "strap-back-top", "role": "body", "z": 5.00026, "filled": true, "tone": 0.35, "region": "straps", "material": "polyester-webbing", "penMm": 0.2, "kind": "poly", "points": [[0.0, 0.0], [0.185, 0.0], [0.185, 0.002], [0.0, 0.002]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.05, "z1": 0.05}},
+         {"id": "connections", "bone": "boiler", "role": "body", "z": 5.00764, "filled": true, "tone": 0.5, "regions": ["connections", "condensate-trap"], "material": "brass", "kind": "poly", "points": [[0.1155, -0.755], [0.1905, -0.755], [0.1905, -0.68], [0.1155, -0.68]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.145, "z1": 0.145}},
+         {"id": "adapter", "bone": "boiler", "role": "body", "z": 5.12567, "filled": true, "tone": 0.8, "region": "flue-adapter", "material": "flue-aluminium", "penMm": 0.2, "kind": "poly", "points": [[0.0585, 0.0], [0.3085, 0.0], [0.3085, 0.063], [0.0585, 0.063]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.125, "z1": 0.125}},
+         {"id": "casing", "bone": "boiler", "role": "body", "z": 5.17511, "filled": true, "tone": 0.86, "regions": ["casing", "controls", "bracket"], "material": "painted-steel-aged", "kind": "poly", "points": [[0.008, -0.68], [0.358, -0.68], [0.358, 0.02], [0.008, 0.02]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.22, "z1": 0.22}},
+         {"id": "strap-front-top", "bone": "strap-front-top", "role": "body", "z": 5.17535, "filled": true, "tone": 0.35, "region": "straps", "material": "polyester-webbing", "penMm": 0.2, "kind": "poly", "points": [[0.0, -0.002], [0.175, -0.002], [0.175, 0.0], [0.0, 0.0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.05, "z1": 0.05}},
+         {"id": "bearer-l", "bone": "pallet", "role": "body", "z": 5.20005, "filled": true, "tone": 0.7, "region": "bearers", "material": "spruce", "kind": "poly", "points": [[0.4, 0.144], [0.8, 0.144], [0.8, 0.224], [0.4, 0.224]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.1725, "z1": 0.2475}},
+         {"id": "bearer-r", "bone": "pallet", "role": "body", "z": 5.20008, "filled": true, "tone": 0.7, "region": "bearers", "material": "spruce", "kind": "poly", "points": [[0.4, 0.144], [0.8, 0.144], [0.8, 0.224], [0.4, 0.224]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.2475, "z1": -0.1725}},
+         {"id": "strap-front-leg", "bone": "strap-front-leg", "role": "body", "z": 5.53519, "filled": true, "tone": 0.35, "region": "straps", "material": "polyester-webbing", "penMm": 0.2, "kind": "poly", "points": [[0.0, -0.002], [0.737, -0.002], [0.737, 0.0], [0.0, 0.0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.05, "z1": 0.05}},
+         {"id": "pallet-slab", "bone": "pallet", "role": "body", "z": 5.60002, "filled": true, "tone": 0.58, "region": "pallet", "material": "pallet-pine", "kind": "poly", "points": [[0.0, 0.0], [1.2, 0.0], [1.2, 0.144], [0.0, 0.144]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.4, "z1": 0.4}},
+         {"id": "strap-front-foot", "bone": "strap-front-foot", "role": "body", "z": 5.60704, "filled": true, "tone": 0.35, "region": "straps", "material": "polyester-webbing", "penMm": 0.2, "kind": "poly", "points": [[0.0, -0.002], [0.148, -0.002], [0.148, 0.0], [0.0, 0.0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.05, "z1": 0.05}}
+       ],
+       "plan": [
+         {"id": "pallet-slab", "bone": "pallet", "role": "body", "z": 5.14403, "filled": true, "tone": 0.58, "region": "pallet", "material": "pallet-pine", "kind": "poly", "points": [[0.0, 0.0], [1.2, 0.0], [1.2, 0.144], [0.0, 0.144]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.4, "z1": 0.4}},
+         {"id": "bearer-l", "bone": "pallet", "role": "body", "z": 5.22406, "filled": true, "tone": 0.7, "region": "bearers", "material": "spruce", "kind": "poly", "points": [[0.4, 0.144], [0.8, 0.144], [0.8, 0.224], [0.4, 0.224]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": 0.1725, "z1": 0.2475}},
+         {"id": "bearer-r", "bone": "pallet", "role": "body", "z": 5.22409, "filled": true, "tone": 0.7, "region": "bearers", "material": "spruce", "kind": "poly", "points": [[0.4, 0.144], [0.8, 0.144], [0.8, 0.224], [0.4, 0.224]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.2475, "z1": -0.1725}},
+         {"id": "connections", "bone": "boiler", "role": "body", "z": 5.22415, "filled": true, "tone": 0.5, "regions": ["connections", "condensate-trap"], "material": "brass", "kind": "poly", "points": [[0.1155, -0.755], [0.1905, -0.755], [0.1905, -0.68], [0.1155, -0.68]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.145, "z1": 0.145}},
+         {"id": "strap-front-foot", "bone": "strap-front-foot", "role": "body", "z": 5.28065, "filled": true, "tone": 0.35, "region": "straps", "material": "polyester-webbing", "penMm": 0.2, "kind": "poly", "points": [[0.0, -0.002], [0.148, -0.002], [0.148, 0.0], [0.0, 0.0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.05, "z1": 0.05}},
+         {"id": "strap-back-foot", "bone": "strap-back-foot", "role": "body", "z": 5.28125, "filled": true, "tone": 0.35, "region": "straps", "material": "polyester-webbing", "penMm": 0.2, "kind": "poly", "points": [[0.0, 0.0], [0.148, 0.0], [0.148, 0.002], [0.0, 0.002]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.05, "z1": 0.05}},
+         {"id": "casing", "bone": "boiler", "role": "body", "z": 5.92412, "filled": true, "tone": 0.86, "regions": ["casing", "controls", "bracket"], "material": "painted-steel-aged", "kind": "poly", "points": [[0.008, -0.68], [0.358, -0.68], [0.358, 0.02], [0.008, 0.02]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.22, "z1": 0.22}},
+         {"id": "strap-front-leg", "bone": "strap-front-leg", "role": "body", "z": 5.92493, "filled": true, "tone": 0.35, "region": "straps", "material": "polyester-webbing", "penMm": 0.2, "kind": "poly", "points": [[0.0, -0.002], [0.737, -0.002], [0.737, 0.0], [0.0, 0.0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.05, "z1": 0.05}},
+         {"id": "strap-back-leg", "bone": "strap-back-leg", "role": "body", "z": 5.92554, "filled": true, "tone": 0.35, "region": "straps", "material": "polyester-webbing", "penMm": 0.2, "kind": "poly", "points": [[0.0, 0.0], [0.733, 0.0], [0.733, 0.002], [0.0, 0.002]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.05, "z1": 0.05}},
+         {"id": "strap-back-top", "bone": "strap-back-top", "role": "body", "z": 5.92627, "filled": true, "tone": 0.35, "region": "straps", "material": "polyester-webbing", "penMm": 0.2, "kind": "poly", "points": [[0.0, 0.0], [0.185, 0.0], [0.185, 0.002], [0.0, 0.002]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.05, "z1": 0.05}},
+         {"id": "strap-front-top", "bone": "strap-front-top", "role": "body", "z": 5.92636, "filled": true, "tone": 0.35, "region": "straps", "material": "polyester-webbing", "penMm": 0.2, "kind": "poly", "points": [[0.0, -0.002], [0.175, -0.002], [0.175, 0.0], [0.0, 0.0]], "closed": true, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.05, "z1": 0.05}},
+         {"id": "adapter", "bone": "boiler", "role": "body", "z": 5.96718, "filled": true, "tone": 0.8, "region": "flue-adapter", "material": "flue-aluminium", "penMm": 0.2, "kind": "poly", "points": [[0.3085, 0], [0.29175, 0.0625], [0.246, 0.10825], [0.1835, 0.125], [0.121, 0.10825], [0.07525, 0.0625], [0.0585, 0], [0.07525, -0.0625], [0.121, -0.10825], [0.1835, -0.125], [0.246, -0.10825], [0.29175, -0.0625]], "closed": true, "solid": {"kind": "extruded", "sweep": "v", "z0": 0, "z1": 0.063}}
+       ]
      },
-     {
-      "kind": "scale",
-      "denominator": 100
+     "decisions": {
+       "silhouette": {"en": "Side elevation 2.4 x 2.1 mm: the pallet slab, the upright casing on two bearers with the flue adapter as a cap and the connection block below, one strap line from the pallet edges over the casing; front 1.6 x 2.1 mm: the casing above the slab with the strap as a centre band; plan: the casing rectangle with the adapter circle on the pallet, the band across.", "de": "Seitenansicht 2,4 x 2,1 mm: die Palettenplatte, das stehende Gehäuse auf zwei Lagerhölzern mit dem Abgasadapter als Kappe und dem Anschlussblock darunter, eine Gurtlinie von den Palettenkanten über das Gehäuse; Vorderansicht 1,6 x 2,1 mm: das Gehäuse über der Platte mit dem Gurt als Mittelband; Draufsicht: das Gehäuserechteck mit dem Adapterkreis auf der Palette, das Band quer darüber."},
+       "retained": {"en": "Pallet, bearers, casing, flue adapter, connection row and the lashing with its six strap bones, so it still opens in the poses.", "de": "Palette, Lagerhölzer, Gehäuse, Abgasadapter, Anschlussreihe und die Verzurrung mit ihren sechs Gurtknochen, damit sie sich in den Posen weiter öffnet."},
+       "merged": {"en": "Deck, blocks and skids are one 144 mm slab; casing and control fascia are one box; the two straps are one 100 mm band on the centre line; the connections are one block.", "de": "Deck, Klötze und Kufen sind eine 144-mm-Platte; Gehäuse und Bedienblende sind ein Quader; die zwei Gurte sind ein 100-mm-Band auf der Mittellinie; die Anschlüsse sind ein Block."},
+       "omitted": {"en": "Mounting rail, condensate trap, hooks, ratchets, display and the flue opening.", "de": "Montageschiene, Kondensatsiphon, Haken, Ratschen, Anzeige und die Abgasöffnung."},
+       "thinElements": {"en": "The 2 mm strap sheets keep their true thickness and print as lines of the 0.2 mm pen of the shape; bearers and connection block are 75 mm as in the body.", "de": "Die 2-mm-Gurtbänder behalten ihre wahre Stärke und drucken als Linien des 0,2-mm-Stift der Forms; Lagerhölzer und Anschlussblock sind wie im Körper 75 mm stark."},
+       "hatching": {"en": "None.", "de": "Keine."},
+       "styles": {"en": "The white casing is the lightest tone, the flue adapter slightly darker, brass mid grey, the webbing dark; body pen 0.13 mm, ground 0.18 mm, thin parts 0.2 mm.", "de": "Das weiße Gehäuse ist der hellste Ton, der Abgasadapter etwas dunkler, Messing mittelgrau, das Gurtband dunkel; Körperstift 0,13 mm, Boden 0,18 mm, dünne Teile 0,2 mm."},
+       "overlays": {"en": "Casing, controls and mounting bracket are one merged shape, connections and condensate trap one block; adapter, straps, bearers and pallet keep their own.", "de": "Gehäuse, Bedienung und Montageschiene sind eine verschmolzene Form, Anschlüsse und Kondensatsiphon ein Block; Adapter, Gurte, Lagerhölzer und Palette behalten eigene."}
      }
-    ]
    }
   },
   "symbols": [],

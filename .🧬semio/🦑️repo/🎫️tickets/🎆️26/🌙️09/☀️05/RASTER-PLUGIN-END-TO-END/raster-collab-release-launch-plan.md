@@ -1,0 +1,37 @@
+# Raster Collaboration Release Launch Plan
+
+## Managed entry
+
+The authored project manifest for os-hub declares dev-collaboration as a noncached repo:script target, fixed release, forwardAllArgs true. Its Rust package router selects DevCollaborationScript, which passes its issued ScriptInvocation and compiler admission control to runCollabE2eCli. The ticket scenario bridge requires that same issued control and workspace authority, a candidate capture, a ticket-owned TypeScript entry, and an owned local Hub. The expected outer invocation, subject to a future actual forwarding/issuance check, is:
+
+    repo run os-hub:dev-collaboration --configuration=release --exclude-dependencies -- --ticket-scenario <absolute-ticket>/raster-collab-entry.ts --candidate-capture <absolute-capture>
+
+The project target itself has no declared dependencies. repo run help states --exclude-dependencies still supplies the invocation envelope and resolves the task without the full dependency owner graph; it does not skip the scenario’s own managed Hub or catalog builds. An actual dry-run could not complete its planner: run 20261213T105959952Z-9509-6kq72c queued for 3457 MB (minimum 2048 MB) during 6179 and was cancelled immediately, exit 130. Therefore this is source-established syntax, not an observed successful Script issuance. repo show projects current also failed because no serving sealed generation was published.
+
+## Candidate and materialization
+
+An exact successful release capture may be produced later through the managed Cargo ingress (illustrative output filename below; do not run during 6179):
+
+    repo cargo --store=shared --configuration=release --parallelism=1 --capture=<ticket-generated>/raster-release-capture.json -- build --frozen --manifest-path 🌎️hub/Cargo.toml -p semio-hub-raster-component --lib --target wasm32-wasip2
+
+Cargo supplies its release profile; do not add a competing Cargo profile. The retained artifact must still exist when used. Captures contain a command, exit result, receipt path and receipt digest; the receipt must bind exactly one compiler artifact SHA. Preserve the capture and actual artifact long enough for preflight; avoid holding a Cargo lane in a way that blocks the materializer’s own managed build. The scenario’s independently materialized trusted release component must match the candidate bytes and length exactly, otherwise publication stops. A standalone capture is not sufficient to authorize a mismatch or relabel prototype bytes.
+
+The materializer builds the selected local development catalog plus Raster: each component request is release, recipe release/model/v1, wasm32-wasip2; it verifies component, descriptor, compiler observations and actor producer and enforces the trusted release receipt on publication. It also builds/obtains a local Hub executable, font and browser actor modules. Its source-root and current-source checks may reject a capture built from different live inputs. The exact compiled release command, byte reproducibility, and actor/descriptor path are not yet proven on a real Raster-inclusive run.
+
+Read-only metadata at 11:00 UTC showed only retained lanes pf8095 (Raster prototype) and pedebe (worker prototype). The Rust cache ledger reports 27.7 GB used and eviction pressure; shared unit-cache hit availability for release cannot be determined from those lane names. No currently warm release lane or runtime can be promised. A comparable prototype Raster build ran 67m 15s and its final link requested 5055 MB; this is historical context, not a release estimate. A catalog additionally builds other components and host/actor artifacts. Let managed admission choose grants and account for its finite build budget; no measured release peak or end-to-end duration exists.
+
+## Staged preflight
+
+Ticket-local raster-collab-launch.ts accepts --plan or --run plus an exact capture inside this ticket’s generated directory. It verifies successful capture and receipt SHA, matching Cargo command and receipt args, explicit release plus Raster wasm target, one retained component path, actual compiler SHA and byte length; it rejects resource override environment variables. --plan only prints JSON and the managed argv. --run additionally requires RASTER_COLLAB_HEADFUL_SLOT=reserved and starts that argv. The slot marker records coordination intent; it is not a machine lock. The actor/catalog independent byte and trust checks remain in the entry after materialization.
+
+Run 20261213T110201708Z-10957-835e8z: two mock tests passed, 11 assertions for release acceptance, prototype/command mismatch, altered component, path confinement and candidate digest. Run 20261213T110207032Z-11022-rmt1tm rejected the actual earlier prototype capture before starting work. No release build, Hub, or browser was started by this follow-up. Future work must acquire the shared headed slot, supply a genuine release capture and confirm the issued route, UI geometry, relay cut, and full-image convergence.
+
+A managed dry run first refused 1,553 owners against its inherited default limit of 1,000 (`20261213T122542051Z-78940-pjrafe`). After target budget registration and a graceful local graph service reload, native admission scanned all 1,553 owners. The fact reading stage progressed through 137 owners until the request was cancelled to release the foreground browser capacity (`20261213T123812102Z-88725-0fsrab`). An isolated direct repository script probe refused before selecting a subcommand because it lacked an original parent Script invocation. The actual release candidate build is `20261213T124741502Z-96864-cq5mcw`.
+
+## Optimized Component Retention
+
+The managed optimized Wasm build `20261213T124741502Z-96864-cq5mcw` exited zero after 60m 44s with 1,076 unit entries. Its receipt `9d518af331a55d28e15253cd5b31738f5bfd59c5aa4ca2c1f70edf6831b45c14` records the component path but has no artifact digest. The Rust image collector `20261213T134927399Z-63614-mecz2r` removed lane `pf8095` while the outer Cargo invocation was still assembling its receipt. The preview preflight then correctly refused the missing component before browser launch. These results establish a completed compiler action and an invalid artifact handoff.
+
+The existing supported Cargo `--hold` invokes capture inside lane custody and retains the lane until stdin closes. The held retry `20261213T135149591Z-71137-izzxka` waits for managed memory, verifies the capture receipt and raw component digest, copies verified bytes into ticket-owned generated storage, and releases the hold. The React package watcher verifies the same receipt and source pins again before producing or serving any new assets. The receipt-lifetime ordering fix is being developed separately. The shared products-image lease still blocks the actual issued two-client launch. [Lease diagnosis](collaboration-products-lease-diagnosis.md).
+
+The initial 3,072 MB held retry remained in the admission queue without starting Cargo. Its replacement `20261213T135921425Z-34349-qmfki1` started the same held release recipe with a 1,536 MB initial managed grant and the normal adaptive per-unit growth. Verified package watcher `20261213T135932894Z-34998-uf7us5` will publish the optimized local React comparison only after exact retained artifact verification. The local Cargo capture race fix passed focused outcome and lease ordering checks without claiming full native workspace or live GC acceptance. [Capture custody](cargo-capture-lane-hold.md).

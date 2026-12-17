@@ -1,5 +1,5 @@
 import {createHash} from "node:crypto";
-import {appendFileSync,closeSync,existsSync,linkSync,mkdirSync,openSync,readSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {appendFileSync,closeSync,existsSync,fstatSync,linkSync,mkdirSync,openSync,readSync,rmSync,statSync,writeFileSync,type BigIntStats} from "node:fs";
 import {join} from "node:path";
 import {StringDecoder} from "node:string_decoder";
 
@@ -10,10 +10,20 @@ export function taskLogNameV1(key:string):string{return createHash("sha256").upd
 /** 📍️ The path of the durable log of a task below the machine-local cache of a workspace. */
 export function taskLogPathV1(workspace:string,key:string):string{return join(workspace,".cache","f","task-logs",taskLogNameV1(key));}
 
+function runOutputPath(environment?:NodeJS.ProcessEnv):string|undefined{
+ const directory=environment?.SEMIO_RUN_DIRECTORY;
+ return directory===undefined?undefined:join(directory,"output.log");
+}
+
+function outputIdentity(path:string|undefined):BigIntStats|undefined{
+ if(path===undefined)return undefined;
+ try{return statSync(path,{bigint:true});}catch{return undefined;}
+}
+
 /** 🚪️ Starts the log of the run the caller leads: a log of an earlier run of the same key is replaced, and when the environment names the run folder of this process (`SEMIO_RUN_DIRECTORY`) the log is a hard link to its `output.log`, so everything the launcher forwards, including the output of inherited child processes, lands in it while it is written. */
 export function openTaskLogV1(path:string,environment:NodeJS.ProcessEnv):void{
  mkdirSync(join(path,".."),{recursive:true});rmSync(path,{force:true});
- const output=environment["SEMIO_RUN_DIRECTORY"]===undefined?undefined:join(environment["SEMIO_RUN_DIRECTORY"],"output.log");
+ const output=runOutputPath(environment);
  if(output!==undefined&&existsSync(output))try{linkSync(output,path);return;}catch{}
  writeFileSync(path,"");
 }
@@ -33,19 +43,26 @@ export function taskLogTailV1(text:string,lines:number):string{
  return text.replace(/\n+$/u,"")===""?"":rows.slice(-lines).join("\n");
 }
 
-/** 🔭️ Follows a task log from the start: each `read` answers the complete lines appended since the previous one (the log starts again when a new leader replaced it), `flush` the unfinished last line, and `tail` the last lines of everything read. */
-export function followTaskLogV1(path:string,tailLines:number):Readonly<{read:()=>readonly string[];flush:()=>readonly string[];tail:()=>string;reset:()=>void}>{
- let offset=0,pending="",seen="",decoder=new StringDecoder("utf8");
+/** 🔭️ Replays complete lines from a growing task log, suppressing replay into the same physical run output even through a hard link. */
+export function followTaskLogV1(path:string,tailLines:number,environment?:NodeJS.ProcessEnv):Readonly<{read:()=>readonly string[];flush:()=>readonly string[];tail:()=>string;reset:()=>void}>{
+ const output=runOutputPath(environment);
+ let own=outputIdentity(output),offset=0,pending="",seen="",decoder=new StringDecoder("utf8");
+ const reset=():void=>{offset=0;pending="";seen="";decoder=new StringDecoder("utf8");};
  const read=():readonly string[]=>{
-  let size:number;try{size=statSync(path).size;}catch{return[];}
-  if(size<offset){offset=0;pending="";seen="";decoder=new StringDecoder("utf8");}
-  if(size===offset)return[];
-  const buffer=Buffer.alloc(size-offset),handle=openSync(path,"r");
-  try{readSync(handle,buffer,0,buffer.length,offset);}finally{closeSync(handle);}
-  offset+=buffer.length;const split=splitTaskLogLinesV1(pending,decoder.write(buffer));pending=split.pending;
-  seen=(seen+split.lines.map(line=>line+"\n").join("")).split("\n").slice(-tailLines-1).join("\n");
-  return split.lines;
+  let handle:number;try{handle=openSync(path,"r");}catch{return[];}
+  try{
+   const source=fstatSync(handle,{bigint:true});
+   own??=outputIdentity(output);
+   if(own!==undefined&&source.ino!==0n&&source.dev===own.dev&&source.ino===own.ino){reset();return[];}
+   const size=Number(source.size);
+   if(size<offset)reset();
+   if(size===offset)return[];
+   const buffer=Buffer.alloc(size-offset),count=readSync(handle,buffer,0,buffer.length,offset);
+   offset+=count;const split=splitTaskLogLinesV1(pending,decoder.write(buffer.subarray(0,count)));pending=split.pending;
+   seen=(seen+split.lines.map(line=>line+"\n").join("")).split("\n").slice(-tailLines-1).join("\n");
+   return split.lines;
+  }finally{closeSync(handle);}
  };
  const flush=():readonly string[]=>{const lines=[...read()];if(pending!==""){lines.push(pending);seen+=pending;pending="";}return lines;};
- return{read,flush,tail:()=>taskLogTailV1(seen,tailLines),reset:()=>{offset=0;pending="";seen="";decoder=new StringDecoder("utf8");}};
+ return{read,flush,tail:()=>taskLogTailV1(seen,tailLines),reset};
 }

@@ -6,6 +6,7 @@ import {liveServicesV1} from "../../🏛️service/🌐️host/🟨️.mjs";
 import {hostEndpointsV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
 import {stopServiceJobsV1} from "../../🏗️composition/🌐️host/🍎️launchd/🟨️.mjs";
 import {consentIdentityV1,probeConsentV1} from "../../🔐️consent/🟨️.mjs";
+import {drainTextV1,stopVerdictV1} from "../../🛡️drain/🟦️.ts";
 import {renderHostStatusV1} from "./🔭️status/🟨️.mjs";
 import {HOST_POLICY_V1,renderTextV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 
@@ -32,6 +33,8 @@ export async function runHostCommandV1({services=liveServicesV1,kill=(pid,signal
    print(say("host-started",{pid:found?.pid??"?",workspaces:found?.workspaces.length??0,megabytes:found?.rssMb??0}));return 0;
   }
   case"stop":{
+   const verdict=stopVerdictV1({clients:listed().flatMap(row=>row.clients??[]),force:args.includes("--force")});
+   if(verdict.action==="refuse"){fail(drainTextV1("stopRefused",{count:verdict.clients.length,clients:verdict.clients.join(", ")},languages));return 1;}
    const found=await status(),unload=()=>stopServiceJobsV1({platform,home:environment.HOME,run:launchctl}),pids=[...new Set([...found?[found.pid]:[],...listed().map(row=>row.pid)])];
    if(pids.length===0){unload();print(say("host-down",{}));return 0;}
    if(pids.length>1||!found)print(say("host-stopping-pids",{count:pids.length,pids:pids.join(", ")}));

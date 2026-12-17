@@ -71,7 +71,6 @@ fn reserved(grant: &Value) -> Number { grant.number("reservedMegabytes") }
 fn conflict(host:&Value, policy:&Value) -> Option<&'static str> {
     if host.text("pressure") == "warn" { return Some("pressure-warn"); }
     if host.optional("openFiles").zip(host.optional("openFilesMaximum")).is_some_and(|(used,total)| used>fraction(total,policy["files"].number("ceilingBasisPoints"))) {return Some("files");}
-    if host.optional("attachedImages").is_some_and(|used|used>=policy["attaches"].number("maximum")) {return Some("attaches");}
     None
 }
 
@@ -89,13 +88,19 @@ fn hard(host:&Value, policy:&Value) -> Option<&'static str> {
 /// 🌋️ Determines whether an observed run is under pressure and cannot teach its class.
 pub fn under_pressure(policy:&Value,host:&Value)->bool { host.text("pressure")!="normal" || hard(host,policy).is_some() }
 
-/// 🌡️ Names the soft host condition that lets a lone request through after its wait: pressure warning, open files or attached images.
+/// 🌡️ Names the soft host condition that lets a lone request through after its wait: pressure warning or open files.
 pub fn soft_reason(policy:&Value,host:&Value)->Option<&'static str>{conflict(host,policy)}
 
 /// 🧱️ The free-memory floor on this host, read from the authored policy.
 pub fn floor(policy:&Value, total:Number)->Number{
     let memory=&policy["memory"];
     total.min(fraction(total,memory.number("floorBasisPoints")).floor().min(memory.number("floorMaximumMegabytes")).max(memory.number("floorMinimumMegabytes")))
+}
+
+/// 🗜️ The memory the compressor and the swap hold together (megabytes, whole): the one measure of the backing-store pressure the gate and the memory warden both read. Mirrors `hostBackingPressureMegabytesV1`.
+/// @see ./🟦️.ts (`hostBackingPressureMegabytesV1`)
+pub fn backing_pressure(host:&Value)->Number{
+    host.optional("compressedMegabytes").unwrap_or(0.).round()+host.optional("swapUsedMegabytes").unwrap_or(0.).round()
 }
 
 /// 🧮️ The sample as admission reads it, never more generous than the memory warden: it takes back the memory credited as available for compressor pages beyond `memory.pressureCharge.compressedBasisPoints`, and counts the share `swapBasisPoints` of swap in use above `swapToleratedBasisPoints` of physical memory as occupied. The taken megabytes lower the available memory (never below 0) and raise the unmanaged memory; unchanged without the rule.
@@ -106,7 +111,7 @@ pub fn admission_host(policy:&Value,host:&Value)->Value{
     let compressed=host.number("compressedMegabytes");
     let credited=memory.optional("compressedReclaimBasisPoints").filter(|_|host.text("pressure")=="normal").map_or(0.,|basis|(compressed*basis/10_000.).floor());
     let allowed=(compressed*(10_000.-rules.number("compressedBasisPoints"))/10_000.).floor();
-    let swapped=((host.number("swapUsedMegabytes")-fraction(host.number("totalMegabytes"),rules.number("swapToleratedBasisPoints")).floor()).max(0.)*rules.number("swapBasisPoints")/10_000.).floor();
+    let swapped=match rules.optional("backingBasisPoints"){Some(basis)=>(backing_pressure(host)-fraction(host.number("totalMegabytes"),basis).floor()).max(0.),None=>((host.number("swapUsedMegabytes")-fraction(host.number("totalMegabytes"),rules.number("swapToleratedBasisPoints")).floor()).max(0.)*rules.number("swapBasisPoints")/10_000.).floor()};
     let ceiling=rules.optional("maximumBasisPoints").map_or(f64::INFINITY,|basis|fraction(host.number("totalMegabytes"),basis).floor());
     let taken=host.number("availableMegabytes").min((credited-allowed).max(0.)+swapped).min(ceiling);
     let mut host=host.clone();

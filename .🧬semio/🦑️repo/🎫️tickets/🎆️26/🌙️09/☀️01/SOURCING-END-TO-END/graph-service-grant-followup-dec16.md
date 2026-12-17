@@ -1,0 +1,11 @@
+# Graph Service Grant Follow-up
+
+At 19:16:30 UTC, official status identified live graph service PID 55641, instance `a846a48ed1eb0662`, 481.6 MB RSS, zero in-flight work, zero queue, no workspaces or slice workers, and zero recorded plan requests. Its `clients=1` may include the status request itself. A subsequent Unix descriptor census showed the listener and a peer to its own reaper PID 55667; no independently named client was observed. This is a point-in-time observation and cannot rule out a new caller.
+
+Unlike earlier drained PID 94621, the current host capacity status listed no running or waiting graph-service reservation. The host log records its 18:58 startup waiting for a 1,536 MB interactive-service grant and says light startup may answer while the heavy grant waits; the sampled log did not show a later request or grant. Thus no 1,536 MB reserved grant was shown as recoverable. Stopping the process could release some resident memory, but actual host headroom change is not guaranteed. The official service's draining stop is the relevant supported boundary if independently justified after fresh identity and work checks; this audit neither stopped nor signalled it.
+
+## Scoped drain at 20:18 Berlin
+
+During the PNG compile the active Hub owner requested another 3,151 MB with measured admission headroom of 2,674 MB. The graph service had no separate reservation, but a fresh official status showed exact PID 55641 and instance a846a48ed1eb0662, 519 MiB RSS, one status client, zero in-flight and queued work, zero plan requests and no workspace or slice registrations. The official status run was `20261216T191842168Z-72558-n6nzzb`. The same identity and idle state were rechecked immediately before the tool-owned draining stop `20261216T191858014Z-72786-4g6j6z`.
+
+The stop exited 0. A post-check found the prior graph process, its door and reaper gone. Hub owner PID 6078 and Cargo PID 8233 remained active. Capacity showed the requested 3,151 MB grant and an additional 962 MB growth grant, with no pending Hub waiter and normal pressure. The process recheck was `20261216T191916373Z-73006-ot07cl`. This is the observed sequence. No fixed graph reservation was reclaimed and the exact physical-memory contribution to admission is not known.

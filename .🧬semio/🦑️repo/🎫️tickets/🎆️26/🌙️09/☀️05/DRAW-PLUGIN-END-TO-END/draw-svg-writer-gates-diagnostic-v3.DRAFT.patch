@@ -1,0 +1,98 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🦀️.rs
+@@ -241,24 +241,41 @@
+     if cx.is_cancelled() {
+         OriginalWorkFailure::fold(cx, Some(DocumentSceneError::Cancelled), Default::default(), 0)?;
+     }
+-    while !cx.should_yield() {
++    let diagnostic = semio_framework_job::runtime_diagnostics_enabled();
++    let sample = diagnostic && { std::thread_local! { static CALLS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; } CALLS.with(|calls| { let n=calls.get().saturating_add(1);calls.set(n);n.is_power_of_two() }) };
++    let mut trace_first=sample;
++    loop {
++        let sample=trace_first;
++        trace_first=false;
++        let yielding=cx.should_yield();
++        if yielding { if sample { eprintln!("draw-svg-diagnostic writer=preloop-yield phase={} bytes={} pending={}/{} work={} yield=true latest_us={:?} deadline_us={} fuel={} grant={:?} receipt={:?}",self.phase,self.bytes,self.pending.at,self.pending.len,self.work,cx.latest_us(),cx.deadline_us(),cx.fuel_remaining(),cx.retained_grant(),cx.retained_progress()); } break; }
+         let idle = self.progress();
+         let status = self.check();
+         if status.is_ok() && idle.done { return Ok(idle); }
+         let demand = if status.is_err() || self.work >= self.limits.max_work {
+             Ok(true)
+         } else {
+-            self.next_demand().and_then(|demand| cx.admit_work_step(demand))
++            let quote=self.next_demand();
++            if sample { eprintln!("draw-svg-diagnostic writer=admit phase={} bytes={} pending={}/{} work={} quote={:?} latest_us={:?} deadline_us={} fuel={} grant={:?} receipt={:?}",self.phase,self.bytes,self.pending.at,self.pending.len,self.work,quote,cx.latest_us(),cx.deadline_us(),cx.fuel_remaining(),cx.retained_grant(),cx.retained_progress()); }
++            quote.and_then(|demand| cx.admit_work_step(demand))
+         };
++        if sample { eprintln!("draw-svg-diagnostic writer=admission-result phase={} result={:?} receipt={:?}",self.phase,demand,cx.retained_progress()); }
+         if matches!(demand, Ok(false)) { return Ok(idle); }
+         let before = cx.fuel_remaining();
+-        advance_original_scene(cx, idle, |work, effect| {
++        let mut entered=false;
++        let mut actual_before=None;
++        let mut actual_after=None;
++        let turn=advance_original_scene(cx, idle, |work, effect| {
++            if sample { entered=true; actual_before=Some(effect.actual().is_some()); }
+             if let Err(error) = &demand { return SceneUnit { result: Err(DocumentSceneError::Refused(error.clone())), cpu: 0, semantic: 0, stop: true }; }
+             if let Err(error) = status { return SceneUnit { result: Err(DocumentSceneError::literal(error)), cpu: 0, semantic: 0, stop: true }; }
+             let result = self.advance_step(&mut Storage::Original(work, effect)).map_err(DocumentSceneError::literal);
++            if sample { actual_after=Some(effect.actual().is_some()); }
+             work.note_source(true);
+             SceneUnit { result: result.map(|()| self.progress()), cpu: 1, semantic: 0, stop: true }
+-        }).result?;
++        });
++        if sample { eprintln!("draw-svg-diagnostic writer=scene-return entered={} actual_before={:?} actual_after={:?} phase={} bytes={} work={} fuel_before={} fuel_after={} receipt={:?} error={}",entered,actual_before,actual_after,self.phase,self.bytes,self.work,before,cx.fuel_remaining(),cx.retained_progress(),turn.result.is_err()); }
++        turn.result?;
+         if before == cx.fuel_remaining() { break; }
+     }
+     Ok(self.progress())
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
+@@ -218,6 +218,11 @@
+                     break;
+                 }
+                 if cpu >= fuel || cx.should_yield() || effect.actual().is_some() {
++                    if cx.stage()=="svg-write" && semio_framework_job::runtime_diagnostics_enabled() {
++                        std::thread_local! { static GATES: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; }
++                        let sample=GATES.with(|gates| { let n=gates.get().saturating_add(1);gates.set(n);n.is_power_of_two() });
++                        if sample { eprintln!("draw-svg-diagnostic scene=precallback-gate actual_occupied={} cpu={} offered_fuel={} remaining_fuel={} latest_us={:?} deadline_us={} grant={:?} ledger_receipt={:?} outer_receipt={:?}",effect.actual().is_some(),cpu,fuel,cx.fuel_remaining(),cx.latest_us(),cx.deadline_us(),cx.retained_grant(),work.receipt(),cx.retained_progress()); }
++                    }
+                     break;
+                 }
+                 let before = work.receipt();
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs
+@@ -146,7 +146,16 @@
+   }
+   let owners=self.output.original_mut().ok_or_else(||Fault::from("Drawing export retirement started"))?;
+   if let Some(error)=&owners.failure{return Err(Fault::from(error.as_str()));}
+-  while !cx.should_yield(){
++  loop {
++   let yielding=cx.should_yield();
++   if yielding {
++    if self.phase=="svg-write" && semio_framework_job::runtime_diagnostics_enabled() {
++     std::thread_local! { static GATES: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; }
++     let sample=GATES.with(|gates|{let n=gates.get().saturating_add(1);gates.set(n);n.is_power_of_two()});
++     if sample { eprintln!("draw-svg-diagnostic owner=preloop-yield yield=true latest_us={:?} deadline_us={} fuel={} grant={:?} receipt={:?}",cx.latest_us(),cx.deadline_us(),cx.fuel_remaining(),cx.retained_grant(),cx.retained_progress()); }
++    }
++    break;
++   }
+    if cx.is_cancelled(){return Err(Fault::from("Drawing export cancelled"));}cx.set_stage(self.phase);
+    match self.phase {
+     "vector-prepare"=>{let before = (cx.fuel_remaining(), cx.retained_progress());let diagnostic = self.options.format == "pdf" && semio_framework_job::runtime_diagnostics_enabled();let offered = diagnostic.then(|| cx.retained_grant());let job = self.vector.as_mut().ok_or_else(held)?;let result = match rasters{Some((lookup,captured))=>job.advance_original_with_rasters(lookup,captured,cx),None=>job.advance_original(cx)};if diagnostic {let silent = before == (cx.fuel_remaining(), cx.retained_progress());let phase = result.as_ref().map_or(("failure", "failure"), |progress| (progress.phase, progress.preparation.phase));let paid = before.0.saturating_sub(cx.fuel_remaining());let semantic = job.last_turn_semantic_work();if self.vector_diagnostic.record(phase, paid, semantic, silent) || result.is_err() {let counters = &self.vector_diagnostic;eprintln!("draw-pdf stage=vector calls={} phase={:?} work={} semantic={} silent={} turn_work={} turn_semantic={} turn_silent={} layers={} next_demand={:?} offered={:?} remaining={:?} fuel={} result={}", counters.calls, phase, counters.work, counters.semantic, counters.silent, paid, semantic, silent, result.as_ref().map_or(0, |progress| progress.preparation.layers), job.next_work_demand(), offered, cx.retained_grant(), cx.fuel_remaining(), if result.is_err() {"error"} else {"ok"});}}let progress=result.map_err(|error|Fault::from(error.domain_message()))?;if !progress.done{if before == (cx.fuel_remaining(), cx.retained_progress()) {cx.note_silent_gate(progress.phase, None);return Ok(false);}continue;}let(close,plan)=self.vector.take().ok_or_else(held)?.into_retirement();self.vector_close=Some(close);let plan=plan.ok_or_else(held)?;if self.options.format=="txt"{owners.plan=Some(plan);self.phase="txt-write";}else if matches!(self.options.format,"dxf"|"dwg"){owners.plan=Some(plan);self.phase="semio-project";}else if let Some(view_box)=self.view_box{if self.options.format=="pdf"{owners.pdf=Some(PdfWriteJob::new(plan,PdfWriteLimits{view_box,max_output_bytes:RAW_OUTPUT_LIMIT,max_work:1000000000}));self.phase="pdf-write";}else{owners.svg=Some(SvgWriteJob::new(plan,SvgWriteLimits{view_box,max_output_bytes:RAW_OUTPUT_LIMIT,max_work:1000000000}));self.phase="svg-write";}}else{owners.paint=Some(ScenePaintJob::new(plan,0.005,PaintedSceneLimits{max_nodes:1024,max_segments:65536,max_points:262144,max_contours:65536,max_work:1000000000}));self.phase="vector-paint";}},
+@@ -180,7 +189,14 @@
+         owners.raw.as_mut().ok_or_else(held)?.pages = pages.ok_or_else(held)?;
+         self.phase = "output";
+     },
+-    "svg-write"=>{let progress=owners.svg.as_mut().unwrap().advance_original(cx).map_err(|error|Fault::from(error.domain_message()))?;if !progress.done{return Ok(false);}let(close,pages)=owners.svg.take().unwrap().into_retirement();owners.svg_close=Some(close);owners.raw.as_mut().unwrap().pages=pages.unwrap();self.phase="output";},
++    "svg-write"=>{
++     let diagnostic=semio_framework_job::runtime_diagnostics_enabled();
++     let sample=diagnostic && {std::thread_local! { static CALLS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; } CALLS.with(|calls|{let n=calls.get().saturating_add(1);calls.set(n);n.is_power_of_two()})};
++     let before=sample.then(||(cx.retained_progress(),cx.fuel_remaining(),cx.retained_grant(),cx.latest_us(),cx.deadline_us()));
++     let result=owners.svg.as_mut().unwrap().advance_original(cx);
++     if sample { eprintln!("draw-svg-diagnostic owner=return before={:?} after_receipt={:?} after_fuel={} after_grant={:?} latest_us={:?} deadline_us={} done={:?} error={}",before,cx.retained_progress(),cx.fuel_remaining(),cx.retained_grant(),cx.latest_us(),cx.deadline_us(),result.as_ref().ok().map(|p|p.done),result.is_err()); }
++     let progress=result.map_err(|error|Fault::from(error.domain_message()))?;if !progress.done{return Ok(false);}let(close,pages)=owners.svg.take().unwrap().into_retirement();owners.svg_close=Some(close);owners.raw.as_mut().unwrap().pages=pages.unwrap();self.phase="output";
++    },
+     "raster" => {
+         let before = (cx.fuel_remaining(), cx.retained_progress());
+         let diagnostic = semio_framework_job::runtime_diagnostics_enabled();

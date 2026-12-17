@@ -1,0 +1,23 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
+@@ -444,3 +444,19 @@
+     let expected = tool_volume(&countersink);
+     assert!(((before - after) - expected).abs() < 1e-6 * expected.max(1.0));
+ }
++
++/// 📳️ All measured immersion inputs round-trip through the process flow.
++#[test]
++fn vibration_flow_round_trips_every_parameter() {
++    use semio_s_artifact_process_process3d_model::snapshot::{flow_node_from_process_step, process_step_from_flow_node};
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️cases/concrete-vibration.json")).unwrap();
++    let op = &fixture["operation"];
++    let number = |name| op[name].as_f64().unwrap();
++    let pose = Pose { position: serde_json::from_value(op["pose"]["position"].clone()).unwrap(), ..Pose::default() };
++    let step = ProcessStep { id: "vibrate".into(), label: "Vibrate".into(), input: "stock".into(), enabled: true, origin: Some(StepOrigin { machine_id: "pokerVibrator".into(), capability_id: "vibrate".into() }), measure: ProcessMeasure::VibrateConcrete { needle_radius: number("needleRadius"), needle_length: number("needleLength"), immersion_depth: number("immersionDepth"), action_radius: number("actionRadius"), duration_seconds: number("durationSeconds"), pose } };
++    let node = flow_node_from_process_step(&step, 0, None);
++    assert_eq!(process_step_from_flow_node(&node).unwrap(), step);
++    let mut malformed = node;
++    malformed.params.retain(|parameter| parameter.key != "actionRadius");
++    assert!(process_step_from_flow_node(&malformed).is_err());
++}

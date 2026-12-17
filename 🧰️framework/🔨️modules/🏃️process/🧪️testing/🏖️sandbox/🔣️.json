@@ -10,7 +10,6 @@
  "environment": {
   "sandbox": "SEMIO_TEST_SANDBOX",
   "artifacts": "SEMIO_TEST_ARTIFACT_DIR",
-  "images": "SEMIO_TEST_IMAGE_ROOT",
   "cache": "SEMIO_TEST_CACHE_ROOT",
   "guard": "SEMIO_TEST_GUARD",
   "report": "SEMIO_TEST_GUARD_REPORT",
@@ -23,7 +22,6 @@
   "directories": [
    "artifacts",
    "tmp",
-   "images",
    "cache"
   ],
   "maximumRootLength": 56,
@@ -147,23 +145,9 @@
     0
    ]
   },
-  "kernelPrograms": [
-   "hdiutil",
-   "diskutil"
-  ],
   "killPrograms": [
    "pkill",
    "killall"
-  ],
-  "kernelVerbs": [
-   "attach",
-   "create",
-   "convert",
-   "resize",
-   "mount",
-   "detach",
-   "eject",
-   "unmount"
   ],
   "protectedCheckoutPrefixes": [
    ".cache",
@@ -373,24 +357,6 @@
    "message": {
     "en": "Opens a persistent partition or state child that outlives the process.",
     "de": "Öffnet eine persistente Partition oder ein Zustandskind, das den Prozess überlebt."
-   }
-  },
-  {
-   "id": "native-image-unsandboxed",
-   "severity": "error",
-   "languages": [
-    "ts"
-   ],
-   "scope": "file",
-   "all": [
-    "(^|[^\"'`A-Za-z0-9_$])(withNativeImageStorageV1|openNativeImageStorageV1|publishNativeImagePublicationV1|openNativeDirectoryImageStorageV1|withIssuedNativeImageV1)\\s*[(<]|\\b(spawnSync|execFileSync|spawn|execFile|runCmd|captureOwnedCommandV1)\\(\\s*[\"']hdiutil[\"']"
-   ],
-   "none": [
-    "\\b(createTestSandbox\\w*|withTestSandbox\\w*|testSandbox\\w*|testScratchRootV1|SEMIO_TEST_SANDBOX|SEMIO_TEST_ARTIFACT_DIR|SEMIO_TEST_IMAGE_ROOT|repoTestArtifactEnvironment|repositoryTestArtifact\\w*|withRepositoryTestArtifacts\\w*)\\b"
-   ],
-   "message": {
-    "en": "Creates or attaches disk images without any sandbox root, so a crash leaks a mount.",
-    "de": "Erzeugt oder hängt Images ein ohne Sandbox-Wurzel, ein Absturz hinterlässt einen Mount."
    }
   },
   {

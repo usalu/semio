@@ -1,0 +1,1 @@
+{"type":"array","items":{"type":"object","required":["name","hostLive","runLive","same","accept"],"properties":{"name":{"type":"string"},"hostLive":{"type":"boolean"},"runLive":{"type":"boolean"},"same":{"type":"boolean"},"accept":{"type":"boolean"}}}}

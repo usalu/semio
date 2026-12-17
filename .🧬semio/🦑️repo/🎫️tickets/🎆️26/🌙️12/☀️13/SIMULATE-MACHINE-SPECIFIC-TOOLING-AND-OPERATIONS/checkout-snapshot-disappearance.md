@@ -1,0 +1,16 @@
+# Active checkout snapshot disappearance
+
+The managed dev log records capture of f97354b974c2 and 911 built units before source files disappeared and rustc lost its current working directory. The caller subsequently reported a still-live PID 11566 holder at .holders/f97354b974c2/11566. No intentional removal of the short root was reported by the active task.
+
+The live checkout-snapshot owner is 🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts. Ordinary retirement obtains the generation exclusive lease, rechecks live holders, atomically renames the generation and deletes it. A same-ID replacement also refuses while any holder is live. These paths do not explain an extant live holder at the same base after a successful retirement. A different remover, a time-dependent holder/liveness race, or a mount/base transition remains possible; no responsible caller has yet been identified.
+
+At 2026-12-13 17:18 UTC, /Users/ueli/.l/3f08 and its c child had creation times 17:16:55 UTC and c contained only .locks: both previous holders and snapshot paths had gone. This proves a later whole-base replacement/recreation, but the timing does not establish that it caused the earlier f973 disappearance. The documented SEMIO_LAND_CACHE isolated short base is being used for the retry. No fix is staged because neither a specific active remover nor the cause is established; avoiding an inferred lease change preserves existing retirement behavior.
+
+## Reproduction and fix
+
+The generic source-snapshot ledger treated a complete four-character checkout namespace as a single reclaimable directory. Its guard read older lane `*.lock/owner` markers but did not coordinate with the checkout generation owner, which protects `c/<id>` through a per-generation lease and live `c/.holders/<id>/<pid>` markers. An actual-format regression reproduced deletion of an active checkout and its holder directory by the old generic collector. The same setup also models the gap before a new holder can be registered.
+
+Generic collection now reports snapshot namespaces as owner-managed during the scan and the final pre-removal check. Existing per-generation checkout pruning and per-lane inode and pressure pruning retain their custody protocols. Generic byte-target collection leaves the protected namespace intact. The focused live Bun runner passed both selected tests with 11 assertions. Ordinary eligible cache entries were removed in the same fixture.
+
+The restarted user dev build uses the repository's dedicated short checkout cache at `/Users/ueli/.p` and port 6024. Its source capture completed as `a3a127e1dfe6` and compilation is active. The retained port 6022 remains reachable. The fallback compiler image recovered to about 17 GiB free after the optional workshop build was stopped and its compiler cache was collected. The targeted machine replay restarted. The canonical repair for the fallback dependency image did not reattach it; the fresh run uses the separate authenticated machine state.
+The complete live cache GC suite also passed 32 tests and 241 assertions. It exercises ordinary reclamation, source namespace protection and continued collection across an ENOSPC refusal from a delegated owner.

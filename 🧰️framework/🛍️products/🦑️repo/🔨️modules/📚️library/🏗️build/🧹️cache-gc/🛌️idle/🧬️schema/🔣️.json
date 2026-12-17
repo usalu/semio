@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Idle cache collection: admission",
+  "description": "EN: Below the disk reserve the idle cache collector is queued at the capacity gate with a priority class (a busy host must never starve the collection that frees the disk); above it the collector stays opportunistic and never waits. DE: Unterhalb der Plattenreserve wird der Leerlauf-Cache-Sammler am Kapazitaetstor mit einer Prioritaetsklasse eingereiht (ein ausgelasteter Host darf die Sammlung, die die Platte freigibt, nie aushungern); darueber bleibt er opportunistisch und wartet nie.",
+  "type": "object",
+  "required": ["version", "admission"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": 1},
+    "admission": {
+      "type": "object",
+      "required": ["belowReservePriority", "priorityEnvironment", "skippedExitCode"],
+      "additionalProperties": false,
+      "properties": {
+        "belowReservePriority": {"enum": ["top", "interactive"]},
+        "priorityEnvironment": {"type": "string"},
+        "skippedExitCode": {"type": "integer", "minimum": 1}
+      }
+    }
+  },
+  "const": {
+    "version": 1,
+    "admission": {"belowReservePriority": "interactive", "priorityEnvironment": "SEMIO_HOST_CAPACITY_PRIORITY", "skippedExitCode": 75}
+  }
+}

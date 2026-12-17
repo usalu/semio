@@ -1,0 +1,120 @@
+{
+  "sheets": {
+    "Sales": {
+      "A1": 2,
+      "A2": 3,
+      "A3": "text",
+      "A4": true,
+      "B1": 7,
+      "B2": 5,
+      "B3": 11,
+      "B4": 13,
+      "D1": 11,
+      "D2": 17,
+      "E1": 13,
+      "E2": 19,
+      "F1": "Open",
+      "F2": "Closed",
+      "F3": "Open",
+      "G1": {
+        "error": "#DIV/0!"
+      },
+      "G2": 2,
+      "H1": 0,
+      "H2": 3
+    },
+    "Fixed Rates": {
+      "A4": 10,
+      "A5": 20
+    }
+  },
+  "cases": [
+    {
+      "name": "nonnumeric",
+      "formula": "SUMPRODUCT(Sales!A1:A4,Sales!B1:B4)",
+      "expected": 29,
+      "libreOfficeExpected": 42
+    },
+    {
+      "name": "two-dimensional",
+      "formula": "SUMPRODUCT(Sales!A1:B2,Sales!D1:E2)",
+      "expected": 259
+    },
+    {
+      "name": "cross-sheet",
+      "formula": "SUMPRODUCT(Sales!A1:A2,'Fixed Rates'!A4:A5)",
+      "expected": 80
+    },
+    {
+      "name": "whole-column",
+      "formula": "SUMPRODUCT(Sales!A:A,Sales!B:B)",
+      "expected": 29,
+      "libreOfficeExpected": 42
+    },
+    {
+      "name": "different-dimensions",
+      "formula": "SUMPRODUCT(Sales!A1:A2,Sales!B1:B3)",
+      "expected": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "name": "row-and-column",
+      "formula": "SUMPRODUCT(Sales!A1:A2,Sales!A1:B1)",
+      "expected": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "name": "criteria-product",
+      "formula": "SUMPRODUCT((Sales!A1:A2>2)*Sales!B1:B2)",
+      "expected": 5
+    },
+    {
+      "name": "double-unary",
+      "formula": "SUMPRODUCT(--(Sales!F1:F4=\"Open\"),Sales!B1:B4)",
+      "expected": 18
+    },
+    {
+      "name": "empty-coordinate-default",
+      "formula": "SUMPRODUCT((Sales!J1:J5=0)*2)",
+      "expected": 10
+    },
+    {
+      "name": "zero-times-error",
+      "formula": "SUMPRODUCT(Sales!G1:G2,Sales!H1:H2)",
+      "expected": {
+        "error": "#DIV/0!"
+      }
+    },
+    {
+      "name": "single-argument",
+      "formula": "SUMPRODUCT(Sales!A1:A4)",
+      "expected": 5,
+      "libreOfficeExpected": 6
+    },
+    {
+      "name": "scalar-arguments",
+      "formula": "SUMPRODUCT(2,3)",
+      "expected": 6
+    },
+    {
+      "name": "scalar-and-range",
+      "formula": "SUMPRODUCT(2,Sales!A1:A2)",
+      "expected": {
+        "error": "#VALUE!"
+      }
+    }
+  ],
+  "edit": {
+    "sheet": "Sales",
+    "address": "B2",
+    "value": 8,
+    "expected": {
+      "nonnumeric": 38,
+      "two-dimensional": 316,
+      "whole-column": 38,
+      "criteria-product": 8
+    }
+  }
+}

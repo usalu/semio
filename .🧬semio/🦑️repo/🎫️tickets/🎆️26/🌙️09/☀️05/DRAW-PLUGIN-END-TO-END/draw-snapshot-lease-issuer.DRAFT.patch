@@ -1,0 +1,7 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs
+@@ -1,1 +1,3 @@
+- /// 👁️ The immutable snapshot this job reads.
++ /// 🪪️ Returns the issuer of the held immutable snapshot lease.
++ pub fn snapshot_lease_issuer(&self)->Option<usize>{match &self.source{Some(DocumentVectorSource::SnapshotRead(read))=>read.lease_identity().map(|(issuer,_,_)|issuer),_=>None}}
++ /// 👁️ The immutable snapshot this job reads.

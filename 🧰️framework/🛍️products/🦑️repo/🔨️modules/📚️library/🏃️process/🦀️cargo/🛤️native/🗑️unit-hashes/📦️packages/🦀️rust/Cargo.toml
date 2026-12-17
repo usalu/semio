@@ -24,7 +24,6 @@ path = "../../🧪️tests/🧪️.rs"
 
 [dependencies]
 semio-framework-repo-cargo-unit-hashes-policy = { path = "../../🧬️schema/📦️packages/🦀️rust" }
-semio-framework-repo-cargo-unit-hashes-kick = { path = "../../👟️kick/📦️packages/🦀️rust" }
 semio-framework-repo-cargo-unit-hashes-relief = { path = "../../🪫️relief/📦️packages/🦀️rust" }
 semio-framework-repo-cargo-unit-hashes-headroom = { path = "../../🏦️headroom/📦️packages/🦀️rust" }
 semio-framework-repo-cas-reclaim = { path = "../../../../../../🏗️build/🗄️cas/🪦️reclaim/📦️packages/🦀️rust" }

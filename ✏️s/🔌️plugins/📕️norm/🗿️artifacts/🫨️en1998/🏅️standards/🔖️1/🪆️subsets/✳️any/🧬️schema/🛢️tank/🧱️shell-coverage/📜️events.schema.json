@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://json.schemas.assets.semio-tech.com/norm/en1998/tank-shell-events.json",
+  "title": "EN 1998-4 tank shell assessment events",
+  "oneOf": [
+    {"type": "object", "additionalProperties": false, "required": ["mutation", "assessment"], "properties": {"mutation": {"const": "openTankShellAssessment"}, "index": {"type": ["integer", "null"], "minimum": 0}, "assessment": {"allOf": [{"$ref": "tank-shell-coverage.json"}, {"type": "object", "properties": {"sections": {"type": "array", "maxItems": 0}}}]}}},
+    {"type": "object", "additionalProperties": false, "required": ["mutation", "assessmentId", "tankId", "scope", "heightM"], "properties": {"mutation": {"const": "recordTankShellBasis"}, "assessmentId": {"type": "string", "minLength": 1}, "tankId": {"type": "string", "minLength": 1}, "scope": {"enum": ["unconfirmed", "cylindrical-steel"]}, "heightM": {"type": "number", "exclusiveMinimum": 0}}},
+    {"type": "object", "additionalProperties": false, "required": ["mutation", "assessmentId", "section"], "properties": {"mutation": {"const": "documentTankShellSection"}, "assessmentId": {"type": "string", "minLength": 1}, "index": {"type": ["integer", "null"], "minimum": 0}, "section": {"$ref": "tank-shell-coverage.json#/$defs/section"}}},
+    {"type": "object", "additionalProperties": false, "required": ["mutation", "assessmentId", "sectionId"], "properties": {"mutation": {"const": "withdrawTankShellSection"}, "assessmentId": {"type": "string", "minLength": 1}, "sectionId": {"type": "string", "minLength": 1}}},
+    {"type": "object", "additionalProperties": false, "required": ["mutation", "assessmentId", "source"], "properties": {"mutation": {"const": "recordTankShellRosterEvidence"}, "assessmentId": {"type": "string", "minLength": 1}, "source": {"type": "string"}}},
+    {"type": "object", "additionalProperties": false, "required": ["mutation", "assessmentId"], "properties": {"mutation": {"const": "withdrawTankShellAssessment"}, "assessmentId": {"type": "string", "minLength": 1}}}
+  ]
+}

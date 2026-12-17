@@ -141,6 +141,12 @@ pub struct HostEffectOrigin {
     pub attempt: u8,
 }
 
+#[path = "📦️document-original/🦀️.rs"]
+pub mod document_original;
+
+#[path = "📦️document-original-upload/🦀️.rs"]
+pub mod document_original_upload;
+
 /// 🐚️ A typed side effect the guest emits toward the host — `📓️design-abi.md` §2, replacing [Design notes](README.md#source-notes-114).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValue, FromValue)]
 #[serde(rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -387,6 +393,17 @@ pub enum Effect {
         req: RequestId,
         link: String,
     },
+    HostRequestCompletionAck { req: HostRequestCompletionId, accepted: bool },
+    DocumentOriginalOpen { req: RequestId, document_id: String, link: String, expected_hash: Vec<u8> },
+    DocumentOriginalPoll { req: RequestId, owner: u64 },
+    DocumentOriginalRead { req: RequestId, owner: u64, offset: u64, length: u32 },
+    DocumentOriginalClose { req: RequestId, owner: u64 },
+    DocumentOriginalAbandon { req: HostRequestCompletionId, open_req: HostRequestCompletionId },
+    DocumentOriginalUploadOpen { req: RequestId, document_id: String, length: u64, media_type: String },
+    DocumentOriginalUploadPoll { req: RequestId, owner: u64 },
+    DocumentOriginalUploadPage { req: RequestId, owner: u64, offset: u64, bytes: Vec<u8> },
+    DocumentOriginalUploadCommit { req: RequestId, owner: u64 },
+    DocumentOriginalUploadCancel { req: RequestId, owner: u64 },
     /// 🔍️ On-demand io-dialect lookup — the routing table itself is preloaded in
     /// `Event::InstanceOpen`; this is only for entries that weren't.
     RegistryQuery {
@@ -471,6 +488,68 @@ pub enum Effect {
         action: String,
         payload: DslValue,
     },
+}
+
+/// 🪪️ Preserves the response request's full identity at text and binary boundaries.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, semio_framework_value::RetireOwned)]
+pub struct HostRequestCompletionId(pub u64);
+
+mod host_request_completion_id {
+    use super::HostRequestCompletionId;
+    use semio_framework_value::{
+        DslValue, FromValue, ToValue, ValueError, ValueRefusalKind,
+        native_decoding::{NativeReceive, owned::tree::{NativeScalarReceiver, NativeScalarValue, NativeValueSource}},
+    };
+    use serde::{Deserializer, Serializer};
+
+    fn invalid() -> ValueError { ValueError::literal(ValueRefusalKind::InvalidValue, "invalid host completion request id") }
+
+    fn parse(value: &str) -> Result<HostRequestCompletionId, ValueError> {
+        if value.len() > 20 || !matches!(value.as_bytes().first(), Some(b'1'..=b'9')) || !value.bytes().all(|byte| byte.is_ascii_digit()) {
+            return Err(invalid());
+        }
+        value.parse().map(HostRequestCompletionId).map_err(|_| invalid())
+    }
+
+    impl ToValue for HostRequestCompletionId {
+        fn to_value(&self) -> DslValue { DslValue::String(self.0.to_string()) }
+    }
+
+    impl FromValue for HostRequestCompletionId {
+        fn from_value(value: DslValue) -> Result<Self, ValueError> {
+            match value { DslValue::String(value) => parse(&value), _ => Err(invalid()) }
+        }
+    }
+
+    impl serde::Serialize for HostRequestCompletionId {
+        fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+            if self.0 == 0 { return Err(serde::ser::Error::custom("invalid host completion request id")); }
+            serializer.collect_str(&self.0)
+        }
+    }
+
+    struct Decimal;
+    impl<'de> serde::de::Visitor<'de> for Decimal {
+        type Value = HostRequestCompletionId;
+        fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { formatter.write_str("a nonzero decimal request id") }
+        fn visit_str<E: serde::de::Error>(self, value: &str) -> Result<Self::Value, E> {
+            parse(value).map_err(|_| E::custom("invalid host completion request id"))
+        }
+    }
+
+    impl<'de> serde::Deserialize<'de> for HostRequestCompletionId {
+        fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> { deserializer.deserialize_str(Decimal) }
+    }
+
+    impl<I: NativeValueSource + ?Sized> NativeScalarValue<I> for HostRequestCompletionId {
+        fn read(input: &I) -> Result<Self, ValueError> { parse(input.text()?) }
+        fn read_copy_bytes(_: &I) -> Result<usize, ValueError> { Ok(20) }
+    }
+
+    impl<I: NativeValueSource + ?Sized> NativeReceive<I> for HostRequestCompletionId {
+        type Receiver = NativeScalarReceiver<I, Self>;
+        fn receiver() -> Self::Receiver { Self::Receiver::new() }
+    }
 }
 
 impl Effect {
@@ -690,7 +769,7 @@ pub enum MessageEndpoint {
 pub use ::replication::wire::command_ingress::{
     FixedCommandPage, CommandPageSet, PagedCommand, PagedCommandReader, CommandEnvelope, CommandBatch, CommandEnvelopeSet, RejectedCommandBuild, RejectedCommandBuildRegistry, CommandBatchProgress, CommandBatchDriver, CommandDriverRegistry, CommandPageCursor, CommandIngressStatus, COMMAND_PAGE_MAXIMUM_BYTES, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_BATCH_MAXIMUM_ITEMS, INVOCATION_RESULT_PACK_MAXIMUM_BYTES,
     NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, NaturalSourcePrepare, NaturalSourceControlEvent, NaturalSourceWireDeclaration, NaturalSourceWireLoan, NaturalSourceWireControl, NaturalSourceWirePhase, NaturalSourceWireResult, NaturalSourceWireAck,
-    OriginalMediaWireLoan, OriginalMediaWireControl, OriginalMediaControlEvent, OriginalMediaWirePhase, OriginalMediaWireResult, OriginalMediaWireAck, ORIGINAL_MEDIA_COMMAND_KIND
+    OriginalMediaWireLoan, OriginalMediaWireControl, OriginalMediaControlEvent, OriginalMediaWirePhase, OriginalMediaWireResult, OriginalMediaWireCommit, OriginalMediaWireAck, ORIGINAL_MEDIA_COMMAND_KIND
 };
 
 /// 📬️ Everything the host delivers into a guest's `reactor::poll` — the full inbound contract
@@ -812,6 +891,11 @@ pub enum Event {
     },
 
     Completed {
+        req: RequestId,
+        result: RequestOutcome,
+    },
+    /// 📬️ Returns an exact broker-owned document Original reply to its waiting receiver.
+    DocumentOriginalCompleted {
         req: RequestId,
         result: RequestOutcome,
     },

@@ -1,4 +1,4 @@
-/** 🔀️ Contract: a host service that a newer one superseded keeps every load in flight that still progresses until it answers on the code it started with (drain), and ends only once idle; a load that observed no original work for the stall bound, and every load still running when the service ends for any other reason than missing file access, is handed over: its client receives the refusal `handover` (retry later, both languages) on the wire instead of a dead connection or `shutdown`; the client follows the successor itself, which answers it while its progress keeps reaching the person. The drain decision matches an independent SQLite oracle on the shared case table.
+/** 🔀️ Contract: a host service that a newer one superseded keeps every load in flight that still progresses until it answers on the code it started with (drain), and ends only once it has no client and no plan; a promotion alone never cuts a load, whatever its stall; every load still running when the service ends for an explicit reason (`stop`, memory), other than missing file access, is handed over: its client receives the refusal `handover` (retry later, both languages) on the wire instead of a dead connection or `shutdown`; the client follows the successor itself, which answers it while its progress keeps reaching the person. The drain decision matches an independent SQLite oracle on the shared case table.
  * @see ../../🏛️service/🌐️host/🟨️.mjs `supersededDrainDueV1`, `drainAndExit`
  * @see ../../../🧭️invocation/🛰️plan/🟦️.ts `requestInvocationPlanV1` */
 import {afterAll,expect,test} from "bun:test";
@@ -63,11 +63,11 @@ const supersede=(runtime:{directory:string;tag:string;identity?:unknown},identit
 test("the drain decision of every case of the table equals the table and the SQLite oracle",()=>{
  const db=new Database(":memory:");
  try{
-  const oracle=db.query<{due:number},[number|null,number,number,number,number,number,number,number,number]>("SELECT ?1 IS NOT NULL AND ?2-?1>=?6 AND ((?4=0 AND ?5=0) OR (?4>0 AND ?5=0 AND ?2-MAX(?1,?8)>=?9) OR (?5>0 AND ?2-MAX(?1,?3)>=?7)) AS due");
+  const oracle=db.query<{due:number},[number|null,number,number,number,number]>("SELECT ?1 IS NOT NULL AND ?2-?1>=?3 AND ?4=0 AND ?5=0 AS due");
   for(const row of table.cases){
-   const due=supersededDrainDueV1({supersededSinceMs:row.supersededSinceMs??undefined,nowMs:row.nowMs,lastProgressMs:row.lastProgressMs,lastActivityMs:(row as {lastActivityMs?:number}).lastActivityMs??row.nowMs,connections:row.connections,inFlight:row.inFlight,graceMilliseconds:table.graceMilliseconds,stallMilliseconds:table.stallMilliseconds,idleConnectionMilliseconds:table.idleConnectionMilliseconds});
+   const due=supersededDrainDueV1({supersededSinceMs:row.supersededSinceMs??undefined,nowMs:row.nowMs,connections:row.connections,inFlight:row.inFlight,graceMilliseconds:table.graceMilliseconds});
    expect(due,row.name).toBe(row.due);
-   expect(due,row.name).toBe(Boolean(oracle.get(row.supersededSinceMs,row.nowMs,row.lastProgressMs,row.connections,row.inFlight,table.graceMilliseconds,table.stallMilliseconds,(row as {lastActivityMs?:number}).lastActivityMs??row.nowMs,table.idleConnectionMilliseconds)!.due));
+   expect(due,row.name).toBe(Boolean(oracle.get(row.supersededSinceMs,row.nowMs,table.graceMilliseconds,row.connections,row.inFlight)!.due));
   }
  }finally{db.close();}
  expect(HOST_POLICY_V1.handoverFlushMilliseconds).toBeGreaterThan(0);
@@ -116,16 +116,16 @@ test("a burst of newer generations supersedes once and the service of another ch
  }finally{await h.service.stop("test");}
 },60000);
 
-test("a superseded load without original progress for the stall bound is handed over to its client on the wire, in both languages",async()=>{
- const{env,root}=setup("stall"),h=host("stall",env,{supersededGraceMilliseconds:1000,reload:{drainStallMilliseconds:30000}}),client=await wire(h,root),answer=client.refusal();
+test("a superseded load without original progress for the stall bound is not cut: it keeps its client and answers on the code it pinned",async()=>{
+ const{env,root}=setup("stall"),h=host("stall",env,{supersededGraceMilliseconds:1000,reload:{drainStallMilliseconds:30000}}),answer=h.ask(root);
  await within(h.started);
- supersede(h.runtime);h.service.sweep();h.advance(31000);
- const ticking=setInterval(()=>h.advance(1000),5);
- try{h.service.sweep();const refused=await within(answer);
-  expect(refused.code).toBe("handover");expect(refused.retry).toBe("later");
-  expect(refused.message.en).toContain("superseded");expect(refused.message.de).toContain("superseded");expect(refused.message.de).toContain("nachfolgenden Dienst");
-  expect(await within(h.service.closed)).toBe("superseded");
- }finally{clearInterval(ticking);client.close();}
+ supersede(h.runtime);h.service.sweep();h.advance(10*3_600_000);h.service.sweep();
+ let reason:string|undefined;void h.service.closed.then(value=>{reason=value;});
+ await Bun.sleep(100);
+ expect(reason,"ten silent hours after the supersession").toBeUndefined();
+ expect((await requestHostStatusV1({implementation:h.implementation,environment:env} as never))?.inFlight).toBe(1);
+ h.release();
+ expect((await within(answer)).reply.t).toBe("plan-reply");
 },60000);
 
 test("a service that stops while a load runs hands it over on the wire instead of ending it with shutdown",async()=>{
@@ -142,7 +142,7 @@ test("after a hand-over the client itself follows the successor, which answers, 
  second.state.held=false;await second.service.start();
  const written:string[]=[],answered:{instance?:string}[]=[];let asked=0,begun=false;
  const ticking=setInterval(()=>first.advance(1000),5);
- const handOver=first.started.then(()=>first.service.stop("reload"));
+ const handOver=first.started.then(()=>first.service.stop("stop"));
  try{
   const outcome=await within(requestInvocationPlanV1({root:process.cwd(),request:{arguments:["run","app:test"],tool:"nx",targets:["app:test"]} as never,environment:{SEMIO_BUILD_TOOL:"nx"},agent:"agent-1",write:(line:string)=>written.push(line),ports:{
    requestPlanV1:async(options:any)=>{asked++;const result=await requestPlanV1({...options,root,implementation:first.implementation,identify:()=>second.implementation,environment:env,spawnService:async()=>{if(!begun){begun=true;await first.service.start();}}});answered.push({instance:result.welcome?.service?.instance});return result;},

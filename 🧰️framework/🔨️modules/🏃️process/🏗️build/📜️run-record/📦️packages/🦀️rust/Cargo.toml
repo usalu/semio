@@ -14,8 +14,10 @@ path = "../../🦀️.rs"
 
 [dependencies]
 process_identity = { package = "semio-framework-process-identity", path = "../../../../🔖️identity/📦️packages/🦀️rust" }
+semio-framework-runtime-language = { path = "../../../../../⚙️runtime/🗣️language/📦️packages/🦀️rust" }
 machine_state = { package = "semio-framework-process-machine-state", path = "../../../🏠️machine-state/📦️packages/🦀️rust" }
 semio-framework-agent-sessions = { path = "../../../../🪪️agent-sessions/📦️packages/🦀️rust" }
+semio-framework-physical-lock = { path = "../../../../🔒️leases/📁️physical/📦️packages/🦀️rust" }
 semio-framework-process-owned-child = { path = "../../../../🪓️termination/📦️packages/🦀️rust" }
 semio-framework-repo-cli-launcher-context = { path = "../../../../../../🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🔖️version/📦️packages/🦀️rust" }
 semio-framework-repo-metrics = { path = "../../../../../../🛍️products/🦑️repo/🔨️modules/📊️metrics/📦️packages/🦀️rust" }

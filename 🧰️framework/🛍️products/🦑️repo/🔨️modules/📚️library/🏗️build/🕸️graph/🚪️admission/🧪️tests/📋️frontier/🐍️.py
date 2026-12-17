@@ -56,9 +56,9 @@ def admission(case):
                 if not direct:
                     live.update(path.split("/")[0] for path in row.get("files", []))
                     live.update(row.get("dependencies", []))
-                    for dependency, groups in row.get("inputs", {}).items():
-                        live.add(dependency)
-                        required_inputs[dependency].update(groups)
+                for dependency, groups in row.get("inputs", {}).items():
+                    live.add(dependency)
+                    required_inputs[dependency].update(groups)
                 for target in targets:
                     if target not in available[owner]:
                         raise ValueError("Unknown admitted build target: " + owner + ":" + target)

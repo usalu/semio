@@ -4,14 +4,14 @@ import { readFile } from "node:fs/promises";
 import { SourceTextModule, SyntheticModule, createContext } from "node:vm";
 import * as url from "node:url";
 import * as path from "node:path";
-import { shellAcceptanceStagesV1 } from "./supervisor.mjs";
+import { acceptanceDemoUrlV1, shellAcceptanceStagesV1 } from "./supervisor.mjs";
 
 const entry = new URL("./browser-acceptance.mjs", import.meta.url);
 async function routed(stage, value, mapValue) {
-  const starts = [], env = { SEMIO_GIS_TERRAIN_ARCHIVE: value, SEMIO_GIS_MAP_ARCHIVE: mapValue }, process = { env, argv: ["node", "browser-acceptance.mjs", stage], exitCode: 0 };
+  const starts = [], env = { SEMIO_GIS_ACCEPTANCE_BASE_URL: "http://127.0.0.1:6070/", SEMIO_GIS_TERRAIN_ARCHIVE: value, SEMIO_GIS_MAP_ARCHIVE: mapValue }, process = { env, argv: ["node", "browser-acceptance.mjs", stage], exitCode: 0 };
   const context = createContext({ URL, AbortSignal, process, fetch: async () => ({ ok: true, body: { cancel: async () => {} } }), console: { log: value => starts.push(JSON.parse(value)), error: error => { throw error; } } });
   const modules = {
-    "./supervisor.mjs": { acceptanceDemoUrlV1: () => "http://127.0.0.1:6070/demo" },
+    "./supervisor.mjs": { acceptanceDemoUrlV1 },
     "./terrain-failure-hold.mjs": { holdFailedTerrainStage: async () => {} },
     "node:url": url,
     "node:path": path,
@@ -37,5 +37,14 @@ test("Signed completion requires both archive imports without environment flags"
   for (const value of [undefined, "0", "1"]) for (const mapValue of [undefined, "0", "1"]) {
     const args = (await routed("shell-archives", value, mapValue))[0].slice(1);
     assert.deepEqual(args, ["--exchange", "--strokes", "--capture-map-viewer", "--terrain-archive", "--map-archive"]);
+  }
+});
+
+test("GIS acceptance uses the announced origin for the demo", () => {
+  for (const kind of ["gis2d", "gis3d"]) {
+    assert.equal(acceptanceDemoUrlV1(kind, "http://127.0.0.1:8171/"), "http://127.0.0.1:8171/?example=demo");
+    for (const origin of [undefined, "http://127.0.0.1/", "http://0.0.0.0:8171/", "https://127.0.0.1:8171/", "http://127.0.0.1:8171/a", "http://u@127.0.0.1:8171/", "http://127.0.0.1:8171/?mode=old"]) {
+      assert.throws(() => acceptanceDemoUrlV1(kind, origin));
+    }
   }
 });

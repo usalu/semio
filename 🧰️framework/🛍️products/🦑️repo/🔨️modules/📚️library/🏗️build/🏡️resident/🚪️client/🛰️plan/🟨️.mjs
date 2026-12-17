@@ -2,6 +2,7 @@
 import{explainServiceLossV1,readServiceExitRowsV1,startingServiceV1}from"../../🧾️exit-log/🟨️.mjs";
 import{consentIdentityV1}from"../../🔐️consent/🟨️.mjs";
 import{serviceEndCauseV1,serviceEndMessageV1,wardenCauseOfServiceV1}from"../🪦️service-end/🟨️.mjs";
+import {abandonVerdictV1} from "../../🛡️drain/🟦️.ts";
 import {connect} from "node:net";
 import {closeSync,fstatSync,openSync,readdirSync,readFileSync,readSync,statSync} from "node:fs";
 import {createHash} from "node:crypto";
@@ -192,6 +193,12 @@ export function liveServicesV1({runtime,skip=[],lives=pid=>{try{process.kill(pid
 /** 🤝️ Tells that the service this start spawned ended because another service already holds the endpoint (it exited `adopted`, code 0): that start is not lost, the service that holds the endpoint is the one to wait for.
  * @see ../../🏗️composition/🌐️host/🟨️.mjs where a second start records `adopted` */
 function adoptedExitV1(directory,since){const last=readServiceExitRowsV1(directory).at(-1);return last?.event==="exit"&&last.reason==="adopted"&&last.code===0&&last.at>=since;}
+/** 🧮️ How many clients and plans hold the service whose descriptor is `path` besides the caller: none when the descriptor does not exist yet (nobody can have attached to a service that did not listen), unknown (`null`) when it cannot be read.
+ * @see ../../🛡️drain/🟦️.ts `abandonVerdictV1` */
+function othersAttachedV1(path){
+ try{const found=JSON.parse(readFileSync(path,"utf8"));return Array.isArray(found.clients)?found.clients.length+(Number(found.busy)||0):null;}catch(error){return error?.code==="ENOENT"?0:null;}
+}
+
 /** 🚀 Connects to the host service of `implementation`, starting it through `spawnService` when none answers. Resolves `{socket,runtime,started}`. `spawnService` may resolve a handle `{alive():boolean}` for the process it started: while that process lives the client keeps waiting (a cold start behind a loaded host is silent for minutes, up to `startCeilingMilliseconds`), when it died without a socket the start fails at once as `lost` with the reason from the exit log; without a handle, `startTimeoutMilliseconds` of log silence ends the wait. */
 export async function connectHostV1({implementation,identify,environment=process.env,platform=process.platform,spawnService,signal,onProgress=()=>{},languages=["en"],policy:given=HOST_POLICY_V1,ignorePids=[],fallback=true,equivalent,probe=probeServiceV1,live=liveServicesV1,root}){
  const policy={...HOST_POLICY_V1,...given},runtime=hostEndpointsV1(implementation,environment,platform,undefined,root),say=(key,fields)=>{const rendered=renderTextV1(key,fields,languages);return rendered??{en:key};};
@@ -261,7 +268,7 @@ export async function connectHostV1({implementation,identify,environment=process
    await sleep(policy.startPollMilliseconds,signal);
   }
  }catch(error){
-  if(mine&&typeof handle?.abandon==="function"){try{await handle.abandon();}catch{}}
+  if(mine&&typeof handle?.abandon==="function"&&abandonVerdictV1({others:othersAttachedV1(runtime.descriptor)})==="abandon"){try{await handle.abandon();}catch{}}
   throw error;
  }finally{owner?.close();}
 }

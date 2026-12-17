@@ -2420,28 +2420,43 @@
         }
       },
       "500": {
-        "status": "unavailable",
-        "cause": "below-printable-feature",
+        "status": "authored",
         "denominator": 500,
-        "reason": {
-          "en": "At 1:500 the exchanger is only 1.2 mm wide on paper and its smallest parts, the 0.3 mm plates and the 1 mm spigot and flap sheet, are far below every print profile.",
-          "de": "Bei 1:500 ist der Übertrager auf Papier nur 1,2 mm breit, und seine kleinsten Teile, die 0,3 mm dicken Platten und das 1-mm-Blech von Stutzen und Klappe, liegen weit unter jedem Druckprofil."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.15, "detail": null, "texture": null, "glazing": 0.13, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "spigot-upper-left", "bone": "ports", "role": "body", "filled": true, "material": "galvanised-steel", "tone": 0.42, "region": "ports", "z": 3.2, "kind": "rect", "x": 0.0, "y": 0.082, "w": 0.06, "h": 0.173, "penMm": 0.17},
+            {"id": "spigot-lower-left", "bone": "ports", "role": "body", "filled": true, "material": "galvanised-steel", "tone": 0.42, "region": "ports", "z": 3.2, "kind": "rect", "x": 0.0, "y": -0.255, "w": 0.06, "h": 0.173, "penMm": 0.17},
+            {"id": "spigot-upper-right", "bone": "ports", "role": "body", "filled": true, "material": "galvanised-steel", "tone": 0.42, "region": "ports", "z": 3.2, "kind": "rect", "x": 0.56, "y": 0.082, "w": 0.06, "h": 0.173, "penMm": 0.17},
+            {"id": "spigot-lower-right", "bone": "ports", "role": "body", "filled": true, "material": "galvanised-steel", "tone": 0.42, "region": "ports", "z": 3.2, "kind": "rect", "x": 0.56, "y": -0.255, "w": 0.06, "h": 0.173, "penMm": 0.17},
+            {"id": "casing", "bone": "frame", "role": "body", "filled": true, "material": "galvanised-steel", "tone": 0.35, "region": "frame", "z": 3.3, "kind": "poly", "closed": true, "points": [[0.04, 0.0], [0.08, 0.0], [0.08, 0.03], [0.42, 0.03], [0.42, 0.0], [0.46, 0.0], [0.46, 0.03], [0.5, 0.03], [0.5, 0.6], [0.0, 0.6], [0.0, 0.03], [0.04, 0.03]]},
+            {"id": "core", "bone": "plates", "role": "body", "filled": true, "tone": 0.7, "region": "plates", "material": "aluminium-plate", "z": 3.4, "kind": "poly", "closed": true, "points": [[0.225, -0.256], [0.446, 0.0], [0.225, 0.256], [0.004, 0.0]]},
+            {"id": "flap", "bone": "damper", "role": "body", "filled": true, "material": "galvanised-steel", "tone": 0.3, "region": "damper", "z": 3.6, "penMm": 0.18, "kind": "rect", "x": -0.01, "y": -0.01, "w": 0.41, "h": 0.02}
+          ],
+          "front": [
+            {"id": "casing", "bone": "frame", "role": "body", "filled": true, "material": "galvanised-steel", "tone": 0.35, "region": "frame", "z": 3.3, "kind": "rect", "x": -0.25, "y": 0.0, "w": 0.5, "h": 0.6},
+            {"id": "core", "bone": "plates", "role": "body", "filled": true, "tone": 0.7, "region": "plates", "material": "aluminium-plate", "z": 3.4, "kind": "rect", "x": -0.22, "y": 0.059, "w": 0.44, "h": 0.512},
+            {"id": "flap", "bone": "damper", "role": "body", "filled": true, "material": "galvanised-steel", "tone": 0.3, "region": "damper", "z": 3.6, "penMm": 0.18, "kind": "rect", "x": -0.2, "y": 0.6, "w": 0.4, "h": 0.02}
+          ],
+          "plan": [
+            {"id": "spigot-left", "bone": "ports", "role": "body", "filled": true, "material": "galvanised-steel", "tone": 0.42, "region": "ports", "z": 3.2, "kind": "rect", "x": -0.31, "y": -0.1, "w": 0.06, "h": 0.2, "penMm": 0.17},
+            {"id": "spigot-right", "bone": "ports", "role": "body", "filled": true, "material": "galvanised-steel", "tone": 0.42, "region": "ports", "z": 3.2, "kind": "rect", "x": 0.25, "y": -0.1, "w": 0.06, "h": 0.2, "penMm": 0.17},
+            {"id": "casing", "bone": "frame", "role": "body", "filled": true, "material": "galvanised-steel", "tone": 0.35, "region": "frame", "z": 3.3, "kind": "rect", "x": -0.25, "y": -0.25, "w": 0.5, "h": 0.5},
+            {"id": "flap", "bone": "damper", "role": "body", "filled": true, "material": "galvanised-steel", "tone": 0.3, "region": "damper", "z": 3.6, "penMm": 0.18, "kind": "rect", "x": -0.21, "y": -0.2, "w": 0.41, "h": 0.4}
+          ]
         },
-        "limitingFeature": {
-          "en": "The 0.3 mm plates and the 1 mm sheet of spigots and flap",
-          "de": "Die 0,3 mm dicken Platten und das 1-mm-Blech von Stutzen und Klappe"
-        },
-        "limitingSizeM": 0.0003,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
-          },
-          {
-            "kind": "scale",
-            "denominator": 100
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "A 1.24 mm by 1.24 mm exchanger: the casing on its two rails in one outline, the core as a rhombus from floor to lid, two spigots on each side and the flap as a bar on the lid. Front: the casing with the core as a plain block and the flap. Plan: the lid under the flap with one spigot on each side.", "de": "Ein 1,24 mm mal 1,24 mm großer Übertrager: das Gehäuse auf seinen zwei Schienen in einem Umriss, der Kern als Raute vom Boden bis zum Deckel, je zwei Stutzen an beiden Seiten und die Klappe als Balken auf dem Deckel. Vorderansicht: das Gehäuse mit dem Kern als schlichtem Block und der Klappe. Grundriss: der Deckel unter der Klappe mit je einem Stutzen an beiden Seiten."},
+          "retained": {"en": "Casing with rails, plate core, the four spigots and the bypass flap.", "de": "Gehäuse mit Schienen, Plattenkern, die vier Stutzen und die Bypassklappe."},
+          "merged": {"en": "Floor, lid, end walls, back, cover and both base rails are one casing outline; the plates are one core.", "de": "Boden, Deckel, Stirnwände, Rückwand, Abdeckung und beide Sockelschienen sind ein Gehäuseumriss; die Platten sind ein Kern."},
+          "omitted": {"en": "Sheet thicknesses, folds, the bypass opening in the lid, the single plates and their channels.", "de": "Blechdicken, Falze, die Bypassöffnung im Deckel, die einzelnen Platten und ihre Kanäle."},
+          "thinElements": {"en": "The 20 mm flap is 0.04 mm on paper and carries its own 0.18 mm pen so that it prints; the 40 mm rails are part of the casing outline.", "de": "Die 20 mm dicke Klappe misst auf Papier 0,04 mm und trägt einen eigenen 0,18-mm-Stift, damit sie druckt; die 40 mm breiten Schienen sind Teil des Gehäuseumrisses."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "The core is the light mass in the darker casing, spigots a middle tone, the flap the darkest; body pen 0.15 mm, no detail pen, ground 0.25 mm.", "de": "Der Kern ist die helle Masse im dunkleren Gehäuse, die Stutzen ein mittlerer Ton, die Klappe der dunkelste; Körperstift 0,15 mm, kein Detailstift, Boden 0,25 mm."},
+          "overlays": {"en": "Each of the four regions keeps its own mass: frame the casing, plates the core, ports the spigots, damper the flap.", "de": "Jede der vier Regionen behält ihre eigene Masse: Rahmen das Gehäuse, Platten der Kern, Anschlüsse die Stutzen, Klappe die Klappe."}
+        }
       }
     },
     "symbols": [],
@@ -10357,348 +10372,354 @@
         "denominator": 500,
         "body": [
           {
-            "id": "casing-bottom",
-            "kind": "box",
-            "bone": "frame",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.35,
-            "size": [
-              0.44,
-              0.03,
-              0.44
-            ],
-            "transform": {
-              "translation": [
-                0.25,
-                0.045,
-                0
-              ]
-            }
-          },
-          {
-            "id": "casing-top",
-            "kind": "extrude",
-            "bone": "frame",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.35,
-            "profile": [
-              [
-                -0.22,
-                0.03
-              ],
-              [
-                0.22,
-                0.03
-              ],
-              [
-                0.22,
-                0.47
-              ],
-              [
-                -0.22,
-                0.47
-              ]
-            ],
-            "plane": "zx",
-            "from": 0.57,
-            "to": 0.6,
-            "holes": [
-              [
-                [
-                  -0.18,
-                  0.07
-                ],
-                [
-                  -0.18,
-                  0.43
-                ],
-                [
-                  0.18,
-                  0.43
-                ],
-                [
-                  0.18,
-                  0.07
-                ]
-              ]
+           "id": "casing-bottom",
+           "kind": "box",
+           "bone": "frame",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.35,
+           "size": [
+            0.464,
+            0.018,
+            0.464
+           ],
+           "transform": {
+            "translation": [
+             0.25,
+             0.039,
+             0
             ]
+           },
+           "sheet": true
           },
           {
-            "id": "casing-end-rear",
-            "kind": "extrude",
-            "bone": "frame",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.35,
-            "profile": [
-              [
-                0.03,
-                -0.22
-              ],
-              [
-                0.6,
-                -0.22
-              ],
-              [
-                0.6,
-                0.22
-              ],
-              [
-                0.03,
-                0.22
-              ]
+           "id": "casing-top",
+           "kind": "extrude",
+           "bone": "frame",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.35,
+           "profile": [
+            [
+             -0.232,
+             0.018
             ],
-            "plane": "yz",
-            "from": 0,
-            "to": 0.03,
-            "holes": [
-              [
-                [
-                  0.26,
-                  0
-                ],
-                [
-                  0.230711,
-                  0.070711
-                ],
-                [
-                  0.16,
-                  0.1
-                ],
-                [
-                  0.089289,
-                  0.070711
-                ],
-                [
-                  0.06,
-                  0
-                ],
-                [
-                  0.089289,
-                  -0.070711
-                ],
-                [
-                  0.16,
-                  -0.1
-                ],
-                [
-                  0.230711,
-                  -0.070711
-                ]
-              ],
-              [
-                [
-                  0.57,
-                  0
-                ],
-                [
-                  0.540711,
-                  0.070711
-                ],
-                [
-                  0.47,
-                  0.1
-                ],
-                [
-                  0.399289,
-                  0.070711
-                ],
-                [
-                  0.37,
-                  0
-                ],
-                [
-                  0.399289,
-                  -0.070711
-                ],
-                [
-                  0.47,
-                  -0.1
-                ],
-                [
-                  0.540711,
-                  -0.070711
-                ]
-              ]
-            ]
-          },
-          {
-            "id": "casing-end-front",
-            "kind": "extrude",
-            "bone": "frame",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.35,
-            "profile": [
-              [
-                0.03,
-                -0.22
-              ],
-              [
-                0.6,
-                -0.22
-              ],
-              [
-                0.6,
-                0.22
-              ],
-              [
-                0.03,
-                0.22
-              ]
+            [
+             0.232,
+             0.018
             ],
-            "plane": "yz",
-            "from": 0.47,
-            "to": 0.5,
-            "holes": [
-              [
-                [
-                  0.26,
-                  0
-                ],
-                [
-                  0.230711,
-                  0.070711
-                ],
-                [
-                  0.16,
-                  0.1
-                ],
-                [
-                  0.089289,
-                  0.070711
-                ],
-                [
-                  0.06,
-                  0
-                ],
-                [
-                  0.089289,
-                  -0.070711
-                ],
-                [
-                  0.16,
-                  -0.1
-                ],
-                [
-                  0.230711,
-                  -0.070711
-                ]
-              ],
-              [
-                [
-                  0.57,
-                  0
-                ],
-                [
-                  0.540711,
-                  0.070711
-                ],
-                [
-                  0.47,
-                  0.1
-                ],
-                [
-                  0.399289,
-                  0.070711
-                ],
-                [
-                  0.37,
-                  0
-                ],
-                [
-                  0.399289,
-                  -0.070711
-                ],
-                [
-                  0.47,
-                  -0.1
-                ],
-                [
-                  0.540711,
-                  -0.070711
-                ]
-              ]
+            [
+             0.232,
+             0.482
+            ],
+            [
+             -0.232,
+             0.482
             ]
+           ],
+           "plane": "zx",
+           "from": 0.582,
+           "to": 0.6,
+           "holes": [
+            [
+             [
+              -0.18,
+              0.07
+             ],
+             [
+              -0.18,
+              0.43
+             ],
+             [
+              0.18,
+              0.43
+             ],
+             [
+              0.18,
+              0.07
+             ]
+            ]
+           ],
+           "sheet": true
           },
           {
-            "id": "casing-back",
-            "kind": "box",
-            "bone": "frame",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.35,
-            "size": [
-              0.5,
+           "id": "casing-end-rear",
+           "kind": "extrude",
+           "bone": "frame",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.35,
+           "profile": [
+            [
+             0.03,
+             -0.232
+            ],
+            [
+             0.6,
+             -0.232
+            ],
+            [
+             0.6,
+             0.232
+            ],
+            [
+             0.03,
+             0.232
+            ]
+           ],
+           "plane": "yz",
+           "from": 0,
+           "to": 0.018,
+           "holes": [
+            [
+             [
+              0.26,
+              0
+             ],
+             [
+              0.230711,
+              0.070711
+             ],
+             [
+              0.16,
+              0.1
+             ],
+             [
+              0.089289,
+              0.070711
+             ],
+             [
+              0.06,
+              0
+             ],
+             [
+              0.089289,
+              -0.070711
+             ],
+             [
+              0.16,
+              -0.1
+             ],
+             [
+              0.230711,
+              -0.070711
+             ]
+            ],
+            [
+             [
               0.57,
-              0.03
-            ],
-            "transform": {
-              "translation": [
-                0.25,
-                0.315,
-                0.235
-              ]
-            }
+              0
+             ],
+             [
+              0.540711,
+              0.070711
+             ],
+             [
+              0.47,
+              0.1
+             ],
+             [
+              0.399289,
+              0.070711
+             ],
+             [
+              0.37,
+              0
+             ],
+             [
+              0.399289,
+              -0.070711
+             ],
+             [
+              0.47,
+              -0.1
+             ],
+             [
+              0.540711,
+              -0.070711
+             ]
+            ]
+           ],
+           "sheet": true
           },
           {
-            "id": "casing-cover",
-            "kind": "box",
-            "bone": "frame",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.38,
-            "size": [
-              0.5,
+           "id": "casing-end-front",
+           "kind": "extrude",
+           "bone": "frame",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.35,
+           "profile": [
+            [
+             0.03,
+             -0.232
+            ],
+            [
+             0.6,
+             -0.232
+            ],
+            [
+             0.6,
+             0.232
+            ],
+            [
+             0.03,
+             0.232
+            ]
+           ],
+           "plane": "yz",
+           "from": 0.482,
+           "to": 0.5,
+           "holes": [
+            [
+             [
+              0.26,
+              0
+             ],
+             [
+              0.230711,
+              0.070711
+             ],
+             [
+              0.16,
+              0.1
+             ],
+             [
+              0.089289,
+              0.070711
+             ],
+             [
+              0.06,
+              0
+             ],
+             [
+              0.089289,
+              -0.070711
+             ],
+             [
+              0.16,
+              -0.1
+             ],
+             [
+              0.230711,
+              -0.070711
+             ]
+            ],
+            [
+             [
               0.57,
-              0.03
-            ],
-            "transform": {
-              "translation": [
-                0.25,
-                0.315,
-                -0.235
-              ]
-            }
+              0
+             ],
+             [
+              0.540711,
+              0.070711
+             ],
+             [
+              0.47,
+              0.1
+             ],
+             [
+              0.399289,
+              0.070711
+             ],
+             [
+              0.37,
+              0
+             ],
+             [
+              0.399289,
+              -0.070711
+             ],
+             [
+              0.47,
+              -0.1
+             ],
+             [
+              0.540711,
+              -0.070711
+             ]
+            ]
+           ],
+           "sheet": true
           },
           {
-            "id": "base-rail-rear",
-            "kind": "extrude",
-            "bone": "frame",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.25,
-            "profile": [
-              [
-                0.04,
-                0
-              ],
-              [
-                0.08,
-                0
-              ],
-              [
-                0.08,
-                0.03
-              ],
-              [
-                0.04,
-                0.03
-              ]
+           "id": "casing-back",
+           "kind": "box",
+           "bone": "frame",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.35,
+           "size": [
+            0.5,
+            0.57,
+            0.018
+           ],
+           "transform": {
+            "translation": [
+             0.25,
+             0.315,
+             0.241
+            ]
+           },
+           "sheet": true
+          },
+          {
+           "id": "casing-cover",
+           "kind": "box",
+           "bone": "frame",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.38,
+           "size": [
+            0.5,
+            0.57,
+            0.018
+           ],
+           "transform": {
+            "translation": [
+             0.25,
+             0.315,
+             -0.241
+            ]
+           },
+           "sheet": true
+          },
+          {
+           "id": "base-rail-rear",
+           "kind": "extrude",
+           "bone": "frame",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.25,
+           "profile": [
+            [
+             0.0225,
+             0
             ],
-            "plane": "xy",
-            "from": -0.25,
-            "to": 0.25,
-            "repeat": {
-              "count": 2,
-              "translation": [
-                0.38,
-                0,
-                0
-              ]
-            }
+            [
+             0.0975,
+             0
+            ],
+            [
+             0.0975,
+             0.075
+            ],
+            [
+             0.0225,
+             0.075
+            ]
+           ],
+           "plane": "xy",
+           "from": -0.25,
+           "to": 0.25,
+           "repeat": {
+            "count": 2,
+            "translation": [
+             0.38,
+             0,
+             0
+            ]
+           }
           },
           {
             "id": "plate-pack",
@@ -11148,76 +11169,77 @@
             "region": "ports"
           },
           {
-            "id": "th-supply-air-outlet",
-            "kind": "revolve",
-            "bone": "ports",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.9,
-            "profile": [
-              [
-                -0.006,
-                0.099
-              ],
-              [
-                0,
-                0.099
-              ]
+           "id": "th-supply-air-outlet",
+           "kind": "revolve",
+           "bone": "ports",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.9,
+           "profile": [
+            [
+             -0.006,
+             0.099
             ],
-            "axis": [
-              1,
-              0,
-              0
-            ],
-            "origin": [
-              0.62,
-              -0.155,
-              0
-            ],
-            "tags": [
-              "supply-air"
-            ],
-            "region": "ports"
+            [
+             0,
+             0.099
+            ]
+           ],
+           "axis": [
+            1,
+            0,
+            0
+           ],
+           "origin": [
+            0.62,
+            -0.155,
+            0
+           ],
+           "tags": [
+            "supply-air"
+           ],
+           "region": "ports",
+           "sheet": true
           },
           {
-            "id": "th-exhaust-air-outlet",
-            "kind": "revolve",
-            "bone": "ports",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.9,
-            "profile": [
-              [
-                -0.03,
-                0
-              ],
-              [
-                0,
-                0
-              ],
-              [
-                0,
-                0.099
-              ],
-              [
-                -0.03,
-                0.099
-              ]
+           "id": "th-exhaust-air-outlet",
+           "kind": "revolve",
+           "bone": "ports",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.9,
+           "profile": [
+            [
+             -0.06,
+             0
             ],
-            "axis": [
-              -1,
-              0,
-              0
+            [
+             0,
+             0
             ],
-            "origin": [
-              0,
-              -0.155,
-              0
+            [
+             0,
+             0.099
             ],
-            "tags": [
-              "exhaust-air"
-            ],
-            "region": "ports"
+            [
+             -0.06,
+             0.099
+            ]
+           ],
+           "axis": [
+            -1,
+            0,
+            0
+           ],
+           "origin": [
+            0,
+            -0.155,
+            0
+           ],
+           "tags": [
+            "exhaust-air"
+           ],
+           "region": "ports"
           }
         ],
         "structure": [
@@ -11234,115 +11256,118 @@
             "part": "member"
           },
           {
-            "id": "st-corner-post-rear",
-            "kind": "box",
-            "bone": "frame",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.35,
-            "size": [
-              0.045,
-              0.57,
-              0.045
-            ],
-            "transform": {
-              "translation": [
-                0.0225,
-                0.315,
-                -0.2275
-              ]
-            },
-            "repeat": {
-              "count": 2,
-              "translation": [
-                0,
-                0,
-                0.455
-              ]
-            },
-            "member": "frame",
-            "part": "member"
+           "id": "st-corner-post-rear",
+           "kind": "box",
+           "bone": "frame",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.35,
+           "size": [
+            0.045,
+            0.57,
+            0.045
+           ],
+           "transform": {
+            "translation": [
+             0.0225,
+             0.315,
+             -0.2275
+            ]
+           },
+           "repeat": {
+            "count": 2,
+            "translation": [
+             0,
+             0,
+             0.455
+            ]
+           },
+           "member": "frame",
+           "part": "member",
+           "slender": true
           },
           {
-            "id": "st-corner-post-front",
-            "kind": "box",
-            "bone": "frame",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.35,
-            "size": [
-              0.045,
-              0.57,
-              0.045
-            ],
-            "transform": {
-              "translation": [
-                0.4775,
-                0.315,
-                -0.2275
-              ]
-            },
-            "repeat": {
-              "count": 2,
-              "translation": [
-                0,
-                0,
-                0.455
-              ]
-            },
-            "member": "frame",
-            "part": "member"
+           "id": "st-corner-post-front",
+           "kind": "box",
+           "bone": "frame",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.35,
+           "size": [
+            0.045,
+            0.57,
+            0.045
+           ],
+           "transform": {
+            "translation": [
+             0.4775,
+             0.315,
+             -0.2275
+            ]
+           },
+           "repeat": {
+            "count": 2,
+            "translation": [
+             0,
+             0,
+             0.455
+            ]
+           },
+           "member": "frame",
+           "part": "member",
+           "slender": true
           },
           {
-            "id": "st-top-edge",
-            "kind": "extrude",
-            "bone": "frame",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.35,
-            "profile": [
-              [
-                -0.25,
-                0
-              ],
-              [
-                0.25,
-                0
-              ],
-              [
-                0.25,
-                0.5
-              ],
-              [
-                -0.25,
-                0.5
-              ]
+           "id": "st-top-edge",
+           "kind": "extrude",
+           "bone": "frame",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.35,
+           "profile": [
+            [
+             -0.25,
+             0
             ],
-            "plane": "zx",
-            "from": 0.5549999999999999,
-            "to": 0.6,
-            "holes": [
-              [
-                [
-                  -0.20500000000000002,
-                  0.045
-                ],
-                [
-                  -0.20500000000000002,
-                  0.455
-                ],
-                [
-                  0.20500000000000002,
-                  0.455
-                ],
-                [
-                  0.20500000000000002,
-                  0.045
-                ]
-              ]
+            [
+             0.25,
+             0
             ],
-            "member": "frame",
-            "part": "member"
+            [
+             0.25,
+             0.5
+            ],
+            [
+             -0.25,
+             0.5
+            ]
+           ],
+           "plane": "zx",
+           "from": 0.582,
+           "to": 0.6,
+           "holes": [
+            [
+             [
+              -0.20500000000000002,
+              0.045
+             ],
+             [
+              -0.20500000000000002,
+              0.455
+             ],
+             [
+              0.20500000000000002,
+              0.455
+             ],
+             [
+              0.20500000000000002,
+              0.045
+             ]
+            ]
+           ],
+           "member": "frame",
+           "part": "member",
+           "sheet": true
           },
           {
             "id": "st-core-corner-bar",
@@ -11351,26 +11376,26 @@
             "of": "plate-pack"
           },
           {
-            "id": "st-core-seat",
-            "kind": "box",
-            "bone": "plates",
-            "material": "aluminium-plate",
-            "role": "body",
-            "tone": 0.5,
-            "size": [
-              0.06,
-              0.06,
-              0.44
-            ],
-            "transform": {
-              "translation": [
-                0.225,
-                -0.236,
-                0
-              ]
-            },
-            "member": "plates",
-            "part": "joint"
+           "id": "st-core-seat",
+           "kind": "box",
+           "bone": "plates",
+           "material": "aluminium-plate",
+           "role": "body",
+           "tone": 0.5,
+           "size": [
+            0.075,
+            0.075,
+            0.44
+           ],
+           "transform": {
+            "translation": [
+             0.225,
+             -0.236,
+             0
+            ]
+           },
+           "member": "plates",
+           "part": "joint"
           },
           {
             "id": "st-collar-upper-left",
@@ -11385,116 +11410,116 @@
             "part": "member"
           },
           {
-            "id": "st-spigot-flange-upper",
-            "kind": "revolve",
-            "bone": "ports",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.4,
-            "profile": [
-              [
-                0,
-                0.096
-              ],
-              [
-                0.03,
-                0.096
-              ],
-              [
-                0.03,
-                0.11
-              ],
-              [
-                0,
-                0.11
-              ],
-              [
-                0,
-                0.096
-              ]
+           "id": "st-spigot-flange-upper",
+           "kind": "revolve",
+           "bone": "ports",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.4,
+           "profile": [
+            [
+             0,
+             0.096
             ],
-            "axis": [
-              1,
-              0,
-              0
+            [
+             0.06,
+             0.096
             ],
+            [
+             0.06,
+             0.11
+            ],
+            [
+             0,
+             0.11
+            ],
+            [
+             0,
+             0.096
+            ]
+           ],
+           "axis": [
+            1,
+            0,
+            0
+           ],
+           "origin": [
+            0.56,
+            0.155,
+            0
+           ],
+           "repeat": {
+            "count": 2,
+            "rotationAxis": [
+             0,
+             1,
+             0
+            ],
+            "rotationRad": 3.141592653589793,
             "origin": [
-              0.56,
-              0.155,
-              0
-            ],
-            "repeat": {
-              "count": 2,
-              "rotationAxis": [
-                0,
-                1,
-                0
-              ],
-              "rotationRad": 3.141592653589793,
-              "origin": [
-                0.31,
-                0,
-                0
-              ]
-            },
-            "member": "ports",
-            "part": "joint"
+             0.31,
+             0,
+             0
+            ]
+           },
+           "member": "ports",
+           "part": "joint"
           },
           {
-            "id": "st-spigot-flange-lower",
-            "kind": "revolve",
-            "bone": "ports",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.4,
-            "profile": [
-              [
-                0,
-                0.096
-              ],
-              [
-                0.03,
-                0.096
-              ],
-              [
-                0.03,
-                0.11
-              ],
-              [
-                0,
-                0.11
-              ],
-              [
-                0,
-                0.096
-              ]
+           "id": "st-spigot-flange-lower",
+           "kind": "revolve",
+           "bone": "ports",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.4,
+           "profile": [
+            [
+             0,
+             0.096
             ],
-            "axis": [
-              1,
-              0,
-              0
+            [
+             0.06,
+             0.096
             ],
+            [
+             0.06,
+             0.11
+            ],
+            [
+             0,
+             0.11
+            ],
+            [
+             0,
+             0.096
+            ]
+           ],
+           "axis": [
+            1,
+            0,
+            0
+           ],
+           "origin": [
+            0.56,
+            -0.155,
+            0
+           ],
+           "repeat": {
+            "count": 2,
+            "rotationAxis": [
+             0,
+             1,
+             0
+            ],
+            "rotationRad": 3.141592653589793,
             "origin": [
-              0.56,
-              -0.155,
-              0
-            ],
-            "repeat": {
-              "count": 2,
-              "rotationAxis": [
-                0,
-                1,
-                0
-              ],
-              "rotationRad": 3.141592653589793,
-              "origin": [
-                0.31,
-                0,
-                0
-              ]
-            },
-            "member": "ports",
-            "part": "joint"
+             0.31,
+             0,
+             0
+            ]
+           },
+           "member": "ports",
+           "part": "joint"
           },
           {
             "id": "st-damper",
@@ -11548,118 +11573,118 @@
             }
           },
           {
-            "id": "mass-frame",
-            "kind": "ellipsoid",
-            "bone": "frame",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.35,
-            "radii": [
-              0.03,
-              0.03,
-              0.03
-            ],
-            "transform": {
-              "translation": [
-                0.25,
-                0.3,
-                0
-              ]
-            },
-            "member": "frame",
-            "part": "mass"
+           "id": "mass-frame",
+           "kind": "ellipsoid",
+           "bone": "frame",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.35,
+           "radii": [
+            0.0375,
+            0.0375,
+            0.0375
+           ],
+           "transform": {
+            "translation": [
+             0.25,
+             0.3,
+             0
+            ]
+           },
+           "member": "frame",
+           "part": "mass"
           },
           {
-            "id": "base-contact-rear-outer-pad",
-            "kind": "box",
-            "bone": "frame",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.4,
-            "size": [
-              0.04,
-              0.03,
-              0.5
-            ],
-            "transform": {
-              "translation": [
-                0.06,
-                0.015,
-                0
-              ]
-            },
-            "member": "frame",
-            "part": "support",
-            "anchor": "base-contact-rear-outer"
+           "id": "base-contact-rear-outer-pad",
+           "kind": "box",
+           "bone": "frame",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.4,
+           "size": [
+            0.075,
+            0.075,
+            0.5
+           ],
+           "transform": {
+            "translation": [
+             0.06,
+             0.0375,
+             0
+            ]
+           },
+           "member": "frame",
+           "part": "support",
+           "anchor": "base-contact-rear-outer"
           },
           {
-            "id": "base-contact-rear-inner-pad",
-            "kind": "box",
-            "bone": "frame",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.4,
-            "size": [
-              0.04,
-              0.03,
-              0.5
-            ],
-            "transform": {
-              "translation": [
-                0.06,
-                0.015,
-                0
-              ]
-            },
-            "member": "frame",
-            "part": "support",
-            "anchor": "base-contact-rear-inner"
+           "id": "base-contact-rear-inner-pad",
+           "kind": "box",
+           "bone": "frame",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.4,
+           "size": [
+            0.075,
+            0.075,
+            0.5
+           ],
+           "transform": {
+            "translation": [
+             0.06,
+             0.0375,
+             0
+            ]
+           },
+           "member": "frame",
+           "part": "support",
+           "anchor": "base-contact-rear-inner"
           },
           {
-            "id": "base-contact-front-inner-pad",
-            "kind": "box",
-            "bone": "frame",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.4,
-            "size": [
-              0.04,
-              0.03,
-              0.5
-            ],
-            "transform": {
-              "translation": [
-                0.44,
-                0.015,
-                0
-              ]
-            },
-            "member": "frame",
-            "part": "support",
-            "anchor": "base-contact-front-inner"
+           "id": "base-contact-front-inner-pad",
+           "kind": "box",
+           "bone": "frame",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.4,
+           "size": [
+            0.075,
+            0.075,
+            0.5
+           ],
+           "transform": {
+            "translation": [
+             0.44,
+             0.0375,
+             0
+            ]
+           },
+           "member": "frame",
+           "part": "support",
+           "anchor": "base-contact-front-inner"
           },
           {
-            "id": "base-contact-front-outer-pad",
-            "kind": "box",
-            "bone": "frame",
-            "material": "galvanised-steel",
-            "role": "body",
-            "tone": 0.4,
-            "size": [
-              0.04,
-              0.03,
-              0.5
-            ],
-            "transform": {
-              "translation": [
-                0.44,
-                0.015,
-                0
-              ]
-            },
-            "member": "frame",
-            "part": "support",
-            "anchor": "base-contact-front-outer"
+           "id": "base-contact-front-outer-pad",
+           "kind": "box",
+           "bone": "frame",
+           "material": "galvanised-steel",
+           "role": "body",
+           "tone": 0.4,
+           "size": [
+            0.075,
+            0.075,
+            0.5
+           ],
+           "transform": {
+            "translation": [
+             0.44,
+             0.0375,
+             0
+            ]
+           },
+           "member": "frame",
+           "part": "support",
+           "anchor": "base-contact-front-outer"
           }
         ],
         "decisions": [

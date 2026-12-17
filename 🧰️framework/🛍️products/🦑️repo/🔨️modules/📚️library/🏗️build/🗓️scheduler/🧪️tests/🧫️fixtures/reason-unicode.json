@@ -1,0 +1,6 @@
+{
+  "prefix": "x",
+  "prefixLength": 299,
+  "suffix": "😀tail",
+  "expectedSuffix": "�"
+}

@@ -1,12 +1,12 @@
-import {ensureNativeImageReserveV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🛟️reserve/🟦️.ts";
+import {requireResourceLeaseNamespaceOpenV1} from "../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📦️namespace/🚧️fence/🟦️.ts";
+import {requirePublishedNativeDirectoryBackingV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🟦️.ts";
 import {carriedPathsOfV1,carryPathsBackV1} from "./🧳️carry/🟦️.ts";
-import {refreshStaleImageIfQuiescentV1} from "./🔄️refresh/🟦️.ts";
 import {awaitPartitionSlotV1,partitionFailureTextV1,partitionHasRoomV1,partitionRefusalV1} from "./🚦️admission/🟦️.ts";
 import {noticeLanguagesV1} from "../../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import type{NativeImageMaintenanceCustodyV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import{stateChargePolicyV1}from"./📐️layout/🟦️.ts";
-import{openRepositoryElasticChargeV1,requoteRepositoryCacheChargeOwnedV1}from"./🏪️store/🎟️reservation/🟦️.ts";
-import{readNativeCallerAuthorityV1,sameCallerCheckoutV1}from"../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import{requoteRepositoryCacheChargeOwnedV1}from"./🏪️store/🎟️reservation/🟦️.ts";
+import{callerMachineWorkspaceV1,readNativeCallerAuthorityV1,sameCallerCheckoutV1}from"../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import{withNativePlatformExistingImageReadV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
 import{recheckNativePersistentStateReleaseProofV1,type NativePersistentStateReleaseProofV1}from"../../../../../../../../../🔨️modules/🏃️process/💾️state/🤝️handoff/📥️source/🟦️.ts";
 import{withNativePersistentStateV1,type NativePersistentStateV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/💾️state/🟦️.ts";
@@ -18,9 +18,9 @@ import{withRequestedIssuedResourceControlV1,requireIssuedResourceControlInvocati
 import {repositoryCachePartitionRootDataV1} from "../📂️paths/🟦️.ts";
 import {dirname,join} from "node:path";
 import {lstatSync,mkdirSync,writeFileSync} from "node:fs";
-import {repositoryCacheBudgetV1,repositoryPartitionElasticV1,type RepositoryCachePartitionIdV1} from "../🟦️.ts";
+import {repositoryCacheBudgetV1,repositoryCacheControlDirectoryV1,repositoryPartitionBaseDirectoryV1,type RepositoryCachePartitionIdV1} from "../🟦️.ts";
 import {requireRepositoryWorkspaceRootV1} from "../🧭️root/🟦️.ts";
-import {openNativePlatformStorageV1,requireNativePlatformImageCloseV1,withNativePlatformChildStorageV1,withNativePlatformFundedChildStorageV1,retireNativePlatformFundedChildStorageV1,withNativePlatformMaintenanceChildStorageV1,withNativePlatformDisposableChildStorageV1,requireNativeStoragePathV1,type NativeImageStorageV1,type NativeDisposableImageV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
+import {openNativePlatformStorageV1,requireNativePlatformImageV1,requireNativePlatformImageCloseV1,withNativePlatformChildStorageV1,withNativePlatformFundedChildStorageV1,retireNativePlatformFundedChildStorageV1,withNativePlatformMaintenanceChildStorageV1,withNativePlatformDisposableChildStorageV1,requireNativeStoragePathV1,type NativeImageStorageV1,type NativeDisposableImageV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
 import {checkResourceLeaseControl,requireMaterializedPathV1,type ResourceLeaseControl} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {nativeFreeSpaceSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {freeSpaceSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/🟦️.ts";
@@ -31,12 +31,9 @@ import parentSchema from"./📂️parents/🧬️schema/🔣️.json"with{type:"
 import type{NativeStorageChildFundingV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌱️birth/🟦️.ts";
 import type{NativeStorageReservationV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
 import type{ScriptInvocation as FundedScriptInvocation}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import{declareFormatStampV1}from"../../../../../🏗️build/🧷️format-stamps/🟨️.mjs";
-import nativeStorageSchema from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️json/🟦️.ts";
 
 /** 🪧️ One line of the lease sweep on the standard error: the component tag and the already rendered text of the chosen language. */
 const sweepNoticeV1=(text:string):string=>"[repo leases] "+text+"\n";
-declareFormatStampV1("native.publication",nativeStorageSchema);
 
 /** 📦️ Names the closed authored generated-storage partitions. */
 export type {RepositoryCachePartitionIdV1} from "../🟦️.ts";
@@ -48,6 +45,13 @@ export function repositoryCachePartitionRootV1(workspace:string,id:RepositoryCac
 
 /** 🗃️ Names queued lease writers inside their separate physically finite backing, shared machine-wide: `machinePathV1` resolves it from the live root inside a snapshot lane. */
 export function repositoryLeaseDirectoryV1(workspace:string):string{return requireMaterializedPathV1(join(repositoryCachePartitionRootV1(workspace,"leases"),"data"));}
+
+/** 📍️ Checks published lease backing before operations that require the command's canonical lease namespace. */
+export function requirePublishedRepositoryLeaseBackingV1(workspace:string,control:ResourceLeaseControl):void{
+ checkResourceLeaseControl(control);
+ requirePublishedNativeDirectoryBackingV1(repositoryCachePartitionDirectoryV1(workspace,"leases"));
+ checkResourceLeaseControl(control);
+}
 
 /** 📂️ Materializes only the two authored cache ancestors before the genuine fixed lease-image opener. */
 function prepareRepositoryCacheParentsV1(workspace:string,control:ResourceLeaseControl):void{
@@ -65,7 +69,7 @@ export function touchLeaseRetirementV1(stamp:string):void{try{writeFileSync(stam
 /** 🧹️ Opens the lease image and, when the cross-process stamp is due (every five minutes, every thirty seconds while the store is more than four fifths full), sweeps the lease directory in small slices under the ordinary lease protocol: the sweep needs no exclusive image maintenance, so it runs while the fleet holds the image, and a busy, failed or cancelled sweep never fails the opener. */
 async function openRepositoryLeasePartitionV1(workspace:string,control:ResourceLeaseControl):Promise<NativeImageStorageV1>{
  prepareRepositoryCacheParentsV1(workspace,control);
- const budget=repositoryCacheBudgetV1(workspace),partition=budget.partitions.leases,image=await openNativePlatformStorageV1({directory:partition.directory,leaseDirectory:budget.controlDirectory,filesystemBytes:partition.filesystemBytes,maximumPhysicalBytes:partition.capacityBytes,control,maximumLeaseDatabaseBytes:16384});
+ const budget=repositoryCacheBudgetV1(workspace),partition=budget.partitions.leases,image=await openNativePlatformStorageV1({directory:partition.directory,leaseDirectory:budget.controlDirectory,filesystemBytes:partition.filesystemBytes,maximumPhysicalBytes:partition.capacityBytes,control,maximumLeaseDatabaseBytes:16384,leaseNamespaceFence:true});
  try{const directory=repositoryLeaseDirectoryV1(workspace);await image.recheck();requireNativeStoragePathV1(image.root,directory);const stamp=requireNativeStoragePathV1(image.root,join(directory,parentSchema.definitions.Protocol.const.leaseRetirementStamp));
   if(lstatSync(directory,{throwIfNoEntry:false})===undefined)return image;
   const readRatio=()=>{const space=nativeFreeSpaceSyncV1(directory);return space?.totalBytes?space.availableBytes/space.totalBytes:undefined;},ratio=readRatio(),hostFreeBytes=freeSpaceSyncV1(partition.directory,{nearest:true})?.availableBytes??null;if(leaseRetirementFreshV1(stamp,Date.now(),resourceLeaseSweepModeV1(ratio,hostFreeBytes).pressure?resourceLeaseRetirementIdlePolicyV1.pressureSweepIntervalMilliseconds:undefined))return image;
@@ -76,14 +80,6 @@ async function openRepositoryLeasePartitionV1(workspace:string,control:ResourceL
  }catch(error){try{await image.close();}catch(closing){if(!Object.is(error,closing))throw new AggregateError([error,closing],"Lease image opening and actual close failed");}throw error;}
 }
 
-/** 🔄️ Gives a stale volume its true available space back before the opener could refuse for space: a quiescent image whose volume sampled the host free space when it attached is detached and attached once, an image any process holds is left alone, and nothing here ever fails the opener. */
-async function refreshStaleImageBeforeOpenV1(directory:string,leaseDirectory:string,control:ResourceLeaseControl):Promise<void>{
- try{await refreshStaleImageIfQuiescentV1({directory,leaseDirectory,control});}catch(error){checkResourceLeaseControl(control);}
-}
-
-/** 🛟️ Keeps the reserve of the image whole while it has room, so a volume that reaches zero can still flush and delete after the reserve is released; best effort, never fails the opener. */
-function keepRepositoryImageReserveV1(root:string):void{try{ensureNativeImageReserveV1(root);}catch{}}
-
 /** 🧳️ Puts the paths a whole retirement carried back into the image this opener found or birthed, best effort: a partition that carries nothing, or a retirement that left no stash, costs one existence check, and a failed copy keeps the stash for the next opener. */
 function restoreCarriedPathsV1(id:string,directory:string,root:string):void{
  try{const paths=carriedPathsOfV1(id);if(paths.length>0)carryPathsBackV1(directory,root,paths);}catch{}
@@ -93,12 +89,33 @@ function restoreCarriedPathsV1(id:string,directory:string,root:string):void{
 export async function openRepositoryCachePartitionAttemptV1(workspace:string,id:RepositoryCachePartitionIdV1,control:ResourceLeaseControl,openLeases:()=>Promise<NativeImageStorageV1>):Promise<NativeImageStorageV1>{
  checkResourceLeaseControl(control);requireRepositoryWorkspaceRootV1(workspace);const budget=repositoryCacheBudgetV1(workspace),declaration=budget.partitions[id];if(!declaration||declaration.capacityBytes%1048576||declaration.capacityBytes<34603008)throw Error("Finite generated cache partition required");
  if(id==="leases")return openRepositoryLeasePartitionV1(workspace,control);
- const ambient=ambientLeases.getStore(),shared=ambient!==undefined&&ambient.workspace===workspace,leases=shared?ambient.image:await openLeases();let image:NativeImageStorageV1|undefined;try{const leaseDirectory=repositoryLeaseDirectoryV1(workspace);await leases.recheck();requireNativeStoragePathV1(leases.root,leaseDirectory);mkdirSync(leaseDirectory,{recursive:true});mkdirSync(dirname(declaration.directory),{recursive:true});await refreshStaleImageBeforeOpenV1(declaration.directory,leaseDirectory,control);const open=()=>openNativePlatformStorageV1({directory:declaration.directory,leaseDirectory,filesystemBytes:declaration.filesystemBytes,maximumPhysicalBytes:declaration.capacityBytes,control});image=repositoryPartitionElasticV1(id)?await openRepositoryElasticChargeV1(workspace,id,control,open):await open();keepRepositoryImageReserveV1(image.root);restoreCarriedPathsV1(id,declaration.directory,image.root);if(id==="dependencies")requireRepositoryDependencyFundingSettledV1(declaration.directory,()=>checkResourceLeaseControl(control));const admitted=image,scope:PartitionOwner={id,image:admitted,leases,sharedLeases:shared,control,live:true,accepting:true,failed:false,sequence:0,pending:new Set(),outcomes:new Set(),roots:0,waiters:new Set()};const partition=Object.freeze({...admitted,close:()=>closePartition(scope)});partitionOwners.set(partition,scope);return partition;}catch(error){const errors:unknown[]=[error];for(const owned of[image,...(shared?[]:[leases])])try{await owned?.close();}catch(closeError){if(!errors.some(value=>Object.is(value,closeError)))errors.push(closeError);}if(errors.length===1)throw errors[0];throw new AggregateError(errors,"Partition admission and complete dependency close failed");}
+ const ambient=ambientLeases.getStore(),shared=ambient!==undefined&&ambient.workspace===workspace,leases=shared?ambient.image:await openLeases();let image:NativeImageStorageV1|undefined;try{const leaseDirectory=repositoryLeaseDirectoryV1(workspace);await leases.recheck();requireNativeStoragePathV1(leases.root,leaseDirectory);mkdirSync(leaseDirectory,{recursive:true});mkdirSync(dirname(declaration.directory),{recursive:true});image=await openNativePlatformStorageV1({directory:declaration.directory,leaseDirectory,filesystemBytes:declaration.filesystemBytes,maximumPhysicalBytes:declaration.capacityBytes,control});restoreCarriedPathsV1(id,declaration.directory,image.root);if(id==="dependencies")requireRepositoryDependencyFundingSettledV1(declaration.directory,()=>checkResourceLeaseControl(control));const admitted=image,scope:PartitionOwner={id,image:admitted,leases,sharedLeases:shared,control,live:true,accepting:true,failed:false,sequence:0,pending:new Set(),outcomes:new Set(),roots:0,waiters:new Set()};const partition=Object.freeze({...admitted,close:()=>closePartition(scope)});partitionOwners.set(partition,scope);return partition;}catch(error){const errors:unknown[]=[error];for(const owned of[image,...(shared?[]:[leases])])try{await owned?.close();}catch(closeError){if(!errors.some(value=>Object.is(value,closeError)))errors.push(closeError);}if(errors.length===1)throw errors[0];throw new AggregateError(errors,"Partition admission and complete dependency close failed");}
 }
 
 /** 🧵️ Runs one command's custody work with the command's own open lease image shared by every partition it opens and with physical rechecks reusing a verification younger than the declared window, so a command opens the lease image once instead of once per partition; the partition owners never close the shared image, its opener does. */
 export function withRepositoryCommandCustodyV1<T>(workspace:string,leases:NativeImageStorageV1,body:()=>Promise<T>):Promise<T>{return ambientLeases.run(Object.freeze({workspace,image:leases}),()=>withNativeRecheckWindowV1(body));}
 const ambientLeases=new AsyncLocalStorage<Readonly<{workspace:string;image:NativeImageStorageV1}>>();
+
+/** 🎫️ Retains the real lease backing across early compiler admission and the child partition scopes it opens. */
+export async function withRepositoryCommandLeaseScopeV1<T>(caller:string,invocation:ScriptInvocation,control:ResourceLeaseControl,body:(directory:string)=>Promise<T>):Promise<T>{
+ requireIssuedResourceControlInvocationV1(control,invocation);checkResourceLeaseControl(control);
+ if(!sameCallerCheckoutV1(invocation.capabilities,caller))throw Error("Original compiler lease workspace required");
+ const workspace=callerMachineWorkspaceV1(invocation.capabilities,caller),root=repositoryCachePartitionRootV1(workspace,"leases"),ambient=ambientLeases.getStore();
+ const use=async(image:NativeImageStorageV1)=>{
+  if(image.root!==root)throw Error("Original compiler lease backing required");
+  requireNativePlatformImageV1(image,control);await image.recheck(control);
+  return body(requireNativeStoragePathV1(root,repositoryLeaseDirectoryV1(workspace)));
+ };
+ if(ambient?.image.root===root)return withRepositoryCommandCustodyV1(workspace,ambient.image,()=>use(ambient.image));
+ requireResourceLeaseNamespaceOpenV1({directory:repositoryCacheControlDirectoryV1(workspace),partition:repositoryPartitionBaseDirectoryV1(workspace,"leases")});
+ requireRepositoryWorkspaceRootV1(workspace);
+ const image=await openRepositoryLeasePartitionV1(workspace,control);
+ let failed=false;
+ try{return await withRepositoryCommandCustodyV1(workspace,image,()=>use(image));}
+ catch(error){failed=true;throw error;}
+ finally{try{await image.close();}catch(error){if(!failed)throw error;}}
+}
+
 
 const strictLeases=new AsyncLocalStorage<{readonly workspace:string;readonly invocation:ScriptInvocation;readonly root:string;readonly directory:string;readonly recheck:(control:ResourceLeaseControl)=>Promise<void>;live:boolean}>();
 /** 🗝️ Retains the current command's actual lease-image namespace, ordinary or strictly existing, for one already opened partition read. */
@@ -125,7 +142,7 @@ export async function withExistingRepositoryStrictCommandLeasesV1<T>(workspace:s
  requireIssuedResourceControlInvocationV1(control,invocation);checkResourceLeaseControl(control);requireRepositoryWorkspaceRootV1(workspace);
  if(typeof body!=="function"||!sameCallerCheckoutV1(readIssuedResourceControlCapabilitiesV1(control),workspace))return undefined;
  const budget=repositoryCacheBudgetV1(workspace),partition=budget.partitions.leases;
- return withNativePlatformExistingImageReadV1({directory:partition.directory,leaseDirectory:budget.controlDirectory,filesystemBytes:partition.filesystemBytes,maximumPhysicalBytes:partition.capacityBytes,control,maximumLeaseDatabaseBytes:16384},async read=>{
+ return withNativePlatformExistingImageReadV1({directory:partition.directory,leaseDirectory:budget.controlDirectory,filesystemBytes:partition.filesystemBytes,maximumPhysicalBytes:partition.capacityBytes,control,maximumLeaseDatabaseBytes:16384,leaseNamespaceFence:true},async read=>{
   const directory=repositoryLeaseDirectoryV1(workspace);requireNativeStoragePathV1(read.root,directory);await read.recheck(control);
   const observed=()=>lstatSync(directory,{bigint:true,throwIfNoEntry:false}),before=observed();
   if(!before?.isDirectory()||before.isSymbolicLink())return undefined;

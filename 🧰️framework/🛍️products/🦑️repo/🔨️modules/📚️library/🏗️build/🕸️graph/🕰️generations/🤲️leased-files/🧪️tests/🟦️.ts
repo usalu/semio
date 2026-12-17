@@ -4,12 +4,12 @@ import{mkdirSync,mkdtempSync,readdirSync,rmSync,writeFileSync}from"node:fs";
 import{join}from"node:path";
 import{testScratchRootV1}from"../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
 import{createNodeFilePortV1}from"../../🟨️.mjs";
-import{createNativeImageSharedReaderV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
+import{createNativeDirectorySharedReaderV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";
 import{leasedGenerationFilePortV1}from"../🟦️.ts";
 const none=new AbortController().signal;
 const rig=(refuse=false)=>{
  const log={acquires:0,releases:0};
- const reader=createNativeImageSharedReaderV1({leaseDirectory:"/leases",imageDirectory:"/image",signal:none,port:{async acquire(){if(refuse)throw new Error("lease timed out");log.acquires++;return{release(){log.releases++;}};}}});
+ const reader=createNativeDirectorySharedReaderV1({leaseDirectory:"/leases",imageDirectory:"/image",signal:none,port:{async acquire(){if(refuse)throw new Error("lease timed out");log.acquires++;return{release(){log.releases++;}};}}});
  return{log,reader};
 };
 test("every operation runs under the lease and equals the plain port on a real directory",async()=>{

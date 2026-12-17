@@ -1,0 +1,7 @@
+# Draw PNG to SVG Work Audit
+
+`SvgWriteJob` creates `PagedRasterUriWork<PagedRasterLease>` in phase 20. Phase 21 admits its retained demand, reborrows the original allocation effect with its remaining work, calls `advance`, and records the child retained progress, including error progress. The bridge forwards the same effect to `PagedPngEncodeWork`. The output transfer consumes one work unit.
+
+`advance_step` limits that effect by both remaining caller work and the SVG writer work limit, then records the performed-work delta in `SvgWriteProgress.work`. `advance_original` calls `advance_original_scene`, yields when fuel does not change, and exposes progress to the export producer. `advance(grant)` uses blocking effects bounded by remaining grant and charges a fallback unit only when no effect work was performed. Source reads charged by the supplied effect should therefore propagate through these layers without a duplicate synthetic read charge.
+
+The existing `svg_write_shared_image_matches_foreign_png_and_original_lease` regression exercises cancellation, one-unit standalone turns, original caller fuel and retained-heap accounting, capacity denial, third-party PNG decoding, output parity and source lease preservation. Extend with a multi-page raster; assert per-turn original fuel against progress and budget, underfunded read refusal and subsequent progress, and low SVG max-work. Existing one-unit completion tests in SVG and the PNG URI bridge impose a liveness constraint on any indivisible charge larger than one unit. No test was run during this audit.

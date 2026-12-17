@@ -6,10 +6,10 @@ import {dirname,join} from "node:path";
 import {CACHE_GC_LIMITS_V1} from "../🧬️schema/🟦️.ts";
 import {CACHE_RUNTIME_V1,cacheRecencyMsV1,cacheTextV1,formatCacheBytesV1,type CacheLanguageV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import type {CacheRunnerPortsV1} from "../🏃️runner/🟦️.ts";
-import type {NativeImageSharedReaderV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
+import type {NativeDirectorySharedReaderV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";
 
 /** 👓️ The shared lease of the image the tree lives in: every directory read, stat, hash read, clone, rename and removal of the deduplication runs inside `run`, which keeps the image attached while it works and gives it back between bursts, so a retirement, regrow or detach is never held up for longer than one step. */
-export type DedupeReaderV1=Pick<NativeImageSharedReaderV1,"run">;
+export type DedupeReaderV1=Pick<NativeDirectorySharedReaderV1,"run">;
 
 /** 👯️ One regular file seen by the duplicate census; `identity` names the inode (`device:inode`), `protected` says a recent use or a live-writer name forbids replacing it. */
 export type DedupeFileV1=Readonly<{path:string;size:number;hash:string;identity:string;links:number;protected:boolean}>;

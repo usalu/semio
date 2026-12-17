@@ -5,7 +5,7 @@ use crate::tool_contract::ArtifactToolCompletionValue;
 use semio_framework_value::{ValueError,ErasedSnapshotRetirement,retirement::{RetireOwned,RetirementCursor,RetirementStep},retained_clone::RetainedCloneProgress};
 use std::{mem::ManuallyDrop,sync::{Arc,LockResult,TryLockResult}};
 use semio_framework_value::{Slot,SlotGuard};
-struct Cell<A:ArtifactApp>{genesis_sealed:std::sync::atomic::AtomicBool,genesis_source:Option<(semio_framework_job::OperationId,semio_framework_job::Generation)>,value:Slot<Option<ArtifactToolCompletionValue<A>>>,authoring:Slot<Option<crate::tool_contract::OriginalAuthoringEffect>>}
+struct Cell<A:ArtifactApp>{genesis_sealed:std::sync::atomic::AtomicBool,genesis_source:Option<(semio_framework_job::OperationId,semio_framework_job::Generation)>,value:Slot<Option<ArtifactToolCompletionValue<A>>>,authoring:Slot<Option<semio_plugin_decl_tool_records::OriginalAuthoringEffect>>}
 #[path="🌱️birth/🦀️.rs"]
 mod birth;
 pub use birth::OriginalCompletionBirth;
@@ -14,7 +14,7 @@ impl<A:ArtifactApp> CompletionCell<A>{
     pub fn new()->Self{Self{inner:ManuallyDrop::new(Arc::new(Cell{genesis_sealed:false.into(),genesis_source:None,value:Slot::new(None),authoring:Slot::new(None)})),returned:false}}
     pub fn try_lock(&self)->TryLockResult<SlotGuard<'_,Option<ArtifactToolCompletionValue<A>>>>{self.inner.value.try_lock()}
     pub fn lock(&self)->LockResult<SlotGuard<'_,Option<ArtifactToolCompletionValue<A>>>>{self.inner.value.lock()}
-    pub fn try_lock_authoring(&self)->TryLockResult<SlotGuard<'_,Option<crate::tool_contract::OriginalAuthoringEffect>>>{self.inner.authoring.try_lock()}
+    pub fn try_lock_authoring(&self)->TryLockResult<SlotGuard<'_,Option<semio_plugin_decl_tool_records::OriginalAuthoringEffect>>>{self.inner.authoring.try_lock()}
     pub(crate) fn genesis_source(&self)->Option<(semio_framework_job::OperationId,semio_framework_job::Generation)>{self.inner.genesis_source}
     pub(crate) fn genesis_sealed(&self)->bool{self.inner.genesis_sealed.load(std::sync::atomic::Ordering::Relaxed)}
     pub(crate) fn seal_genesis(&self){self.inner.genesis_sealed.store(true,std::sync::atomic::Ordering::Relaxed);}

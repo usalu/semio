@@ -53,7 +53,7 @@ const request=(extra:object={})=>({version:1 as const,kind:"operation" as const,
 const workerOf=(own:Partial<Parameters<typeof createRemoteOperationsV1>[0]>={})=>createRemoteOperationsV1({root:"/checkout",replica:replica({origin:"g1-m04"}),repo:"/bin/repo",environment:{PATH:"/bin",DROP:undefined},capabilities:["tools","graph"],available:async()=>20000,waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{},now:(()=>{let at=0;return()=>at+=1;})(),directory:temporary(),...own});
 
 test("the catalogue marks exactly the allowed operations remote, each with a record the schema accepts, and refuses every other one",()=>{
- expect([...table.keys()].sort()).toEqual(["cache gc","doctor","fleet clean","graph","leases status","test-file","tools setup","tools verify","typecheck"]);
+ expect([...table.keys()].sort()).toEqual(["cache gc","cargo check","doctor","fleet clean","graph","leases status","test-file","tools setup","tools verify","typecheck"]);
  const valid=ajv.compile(operationsSchema as never);
  expect(valid(catalogue),JSON.stringify(valid.errors?.[0])).toBe(true);
  const broken=JSON.parse(JSON.stringify(catalogue)) as {operations:{name:string;remote?:{mode:string}}[]};

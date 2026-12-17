@@ -1,0 +1,319 @@
+{
+  "approvedByProof": [
+    {
+      "path": "✏️s/Cargo.lock",
+      "incoming": "5d775963fc5b7c472844340549ee377739d82c9d22fc4b8909b5dda5243ab49e",
+      "incomingMtimeNs": 1797190104456742991,
+      "sourceMember": "1797091808632-000000-g1-server/✏️s/Cargo.lock",
+      "prior": "c675fca5b59774d0ebf144dad5f8632fd0ec71192a017bbb03ebe1773962564f",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/📦️packages/🟦️typescript/📇️registry/🧬️contract/🟦️.ts",
+      "incoming": "9dcac7f0e125b57e6d41718ae2805b1dc71b1fe276e064fc32ca0f9ce61fa648",
+      "incomingMtimeNs": 1797190166698066513,
+      "sourceMember": "1796968190382-000062-g1-m06/✏️s/🔌️plugins/📕️norm/📦️packages/🟦️typescript/📇️registry/🧬️contract/🟦️.ts",
+      "prior": "a8c45cc0227d452d0670b311a4e13e45d9e5b2b28c59b2d3b619aec3ebf1c181",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs",
+      "incoming": "0852158e9fc38d678ffee2bcf97797b47be758da129b9f495b7cccf240621c7b",
+      "incomingMtimeNs": 1797190149907167809,
+      "sourceMember": "1797053692221-000000-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs",
+      "prior": "8671b9ed71ef65db398325b81aa55509adeca519ebb9373cbb0979dc36591a22",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹apply-remedy/🦀️.rs",
+      "incoming": "63bd262e9f872131b24c50a216dd20e0f1c15b69e37b7afd7ed3e95bf1e90071",
+      "incomingMtimeNs": 1797190166597020821,
+      "sourceMember": "1796984486380-000056-g1-m05/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹apply-remedy/🦀️.rs",
+      "prior": "ceb2eecfd7ec0974511a9ca77513d3b6a5707dda1cdff5e594ce44cf3504dee5",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧮️incremental/🧪️tests/🔬️unit/🦀️.rs",
+      "incoming": "970c141fc1f419bb11ca2347b6a270d73d0b56753a115ab61c23450661231268",
+      "incomingMtimeNs": 1797190166580313719,
+      "sourceMember": "1796984486380-000187-g1-m05/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧮️incremental/🧪️tests/🔬️unit/🦀️.rs",
+      "prior": "1681828808c49d3c425f96b15f99328e352befa19537921f5f7cdacce212df9d",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+      "incoming": "ca8b8c3dfd1b1e68e8a30c85e1a39f0a0950a93eadd03288583ebc49ed9a53e3",
+      "incomingMtimeNs": 1797190166644202847,
+      "sourceMember": "1796984441082-000015-g1-m05/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+      "prior": "f6be9a90b5444e8e15cde76881c3fe23ff4ffb3bfa1c2c75ee1b6694de9dfda3",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🛂️admission/🦀️.rs",
+      "incoming": "9dba397347fea3b857c07448c930064ecbfa438f819a148ead68f4527cdbf815",
+      "incomingMtimeNs": 1797190166580314553,
+      "sourceMember": "1796984486380-000197-g1-m05/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🛂️admission/🦀️.rs",
+      "prior": "fec4c10482103a0e62903e45d0db32c93ff951c98d9ad7f34561234be409dace",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/💡️lighting-water-cooling-checks/🦀️.rs",
+      "incoming": "227fc7d9fba876374e7cd56c142be234796750e5e1aa3f50986373d0b05c874e",
+      "incomingMtimeNs": 1797190154324101687,
+      "sourceMember": "1796984604818-000109-g1-m05/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/💡️lighting-water-cooling-checks/🦀️.rs",
+      "prior": "be803ea7b56ae53d03ab71bc81af02284cdc3f43cb1b6a5d7a329f70bb4f5060",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/📏️geometry-and-climate-checks/🦀️.rs",
+      "incoming": "82862cfc90f6c37c15e01c0f6849436bcc5571489f8a65de93dd6b1c037b80de",
+      "incomingMtimeNs": 1797190154309694618,
+      "sourceMember": "1796984612595-000016-g1-m05/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/📏️geometry-and-climate-checks/🦀️.rs",
+      "prior": "2eca293a5110d3f74acfe50f00db343c17d877989c490a860c651d62de00deaf",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🤖️automation-and-energy-checks/🦀️.rs",
+      "incoming": "d21d1e106225dae73fd325f44ca5ff399e6d9d5fed8373dcc7bdb156651834da",
+      "incomingMtimeNs": 1797190154318742624,
+      "sourceMember": "1796984604818-000110-g1-m05/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🤖️automation-and-energy-checks/🦀️.rs",
+      "prior": "4a8909b1065e669db734cf74b38505a8f9c175e61d67275666d72efea935556d",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/☀️update-renewables/🔺️diff/🦀️.rs",
+      "incoming": "fe7383777c57833a718093b342950228d1152837e1c84b3d857d54dece6178b6",
+      "incomingMtimeNs": 1797190149916331606,
+      "sourceMember": "1797053692226-000000-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/☀️update-renewables/🔺️diff/🦀️.rs",
+      "prior": "93bdea97a00f0ce75e6e0e0fc036bc0e99520661819bb191ffb0bc78e8ff0dd1",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+      "incoming": "5790d05af3ca6733631075abcded1e22e19b85ad1dd784d4c588a098de648132",
+      "incomingMtimeNs": 1797190149916342023,
+      "sourceMember": "1797053692230-000000-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+      "prior": "74f1ac289a3059080d9a38f1332ffce80b9840e5de2e4ea0cfe8e68594d1da8c",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🌡️comfort/🦀️.rs",
+      "incoming": "79f26b37d51451d23919db7cae4bf9a3e092724756ed0f5719790fb65867e096",
+      "incomingMtimeNs": 1797190176441298244,
+      "sourceMember": "1796918137743-000099-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🌡️comfort/🦀️.rs",
+      "prior": "5ff0405582c0a2da7b0a0a5d6774c7f0b2314389a7f168c52dc6f485b04678ad",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🌬️ventilation/🦀️.rs",
+      "incoming": "365448153caa1c354032b46d0c011a64b38bb0efc0f1f4cb6a0e6c56a98235dd",
+      "incomingMtimeNs": 1797190176435908682,
+      "sourceMember": "1796918137743-000098-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🌬️ventilation/🦀️.rs",
+      "prior": "c9b82c97e388d69f2f25d33bec82b00ead4b69a84f2d2fbca284eff9e8d0406e",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs",
+      "incoming": "5b15e808e13df61148ce58fd3472cf84089db6fc49bfc98adcb3355226477f38",
+      "incomingMtimeNs": 1797190176435848516,
+      "sourceMember": "1796918137743-000100-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs",
+      "prior": "6433888d9fa10bb719f642f99aca0d91fff04cb22795ebf491d72bca07f38e6a",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🌡️comfort-chart/🦀️.rs",
+      "incoming": "eb06799d0fb7fc8fffe0e4d1de67b5187d938355649371cf01ad0e48109dceef",
+      "incomingMtimeNs": 1797190149927853853,
+      "sourceMember": "1797049986282-000000-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🌡️comfort-chart/🦀️.rs",
+      "prior": "99f80e4b95efa76c960b0e99a339ac1f96b91ba5153a3a96b058c8f6d9a80c6e",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏠residential-method3/🗣️.dsl.semio",
+      "incoming": "3acb5de3db73c511a1f0147a170b2a093e880ff7e7a82f342c3dc72cc63715d0",
+      "incomingMtimeNs": 1797190178228823690,
+      "sourceMember": "1796965606809-000015-g1-m06/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏠residential-method3/🗣️.dsl.semio",
+      "prior": "fb01ef36cd285292420be96f059920a0ac9a5a6f4a7f008d9105acfd3997b19d",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs",
+      "incoming": "70eddbf96fbc7b8016fed19a311325b08e61ebf46af14331435b5efac352a9e2",
+      "incomingMtimeNs": 1797190176441304911,
+      "sourceMember": "1796916593875-000177-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs",
+      "prior": "78c0342cb17d321c5827f8d2b4a568285e6823d03f01523f81057dd611a3ac3e",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs",
+      "incoming": "aa58ee67f8bfb4a1c75019b154217554d11f8c36a34cb31e75a700483c2366b4",
+      "incomingMtimeNs": 1797190166682730155,
+      "sourceMember": "1796968965424-000011-g1-m06/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs",
+      "prior": "14a14a2dde1a14ac190e677ec18d68aa25ab9ffc9d9c5e4127a5faff5942ad6b",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧹️clear-vent-monthly-fan-evidence/⏸️absent/🔣️.diff.json",
+      "incoming": "1f4912f1d218bf9838e11b2c1d98d60b8c52b9267f7d8914f64b9234fd793309",
+      "incomingMtimeNs": 1797190191643705648,
+      "sourceMember": "1796989241721-000000-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧹️clear-vent-monthly-fan-evidence/⏸️absent/🔣️.diff.json",
+      "prior": "6e2e576ccbf6c0c01b304f44fa38152282d1971de641b2baf1a67cca9e7b4eb9",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧹️clear-vent-monthly-fan-evidence/✅apply/🔣️.diff.json",
+      "incoming": "d2363ad85a5f566d74ecf1593808959ec1c3d3907dffa9ff90d2893fcea5157f",
+      "incomingMtimeNs": 1797190191669446006,
+      "sourceMember": "1796989241727-000000-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧹️clear-vent-monthly-fan-evidence/✅apply/🔣️.diff.json",
+      "prior": "339938e4ed964d06c666d8921d4db5708ff63e0b30c9c2ed9db7b57a17b8826e",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧽️clear-vent-inspection-evidence/⏸️absent/🔣️.diff.json",
+      "incoming": "1f4912f1d218bf9838e11b2c1d98d60b8c52b9267f7d8914f64b9234fd793309",
+      "incomingMtimeNs": 1797190191611474064,
+      "sourceMember": "1796989241734-000000-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧽️clear-vent-inspection-evidence/⏸️absent/🔣️.diff.json",
+      "prior": "6e2e576ccbf6c0c01b304f44fa38152282d1971de641b2baf1a67cca9e7b4eb9",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧽️clear-vent-inspection-evidence/✅apply/🔣️.diff.json",
+      "incoming": "a5ba1a4ebe8d2f0fd9992c14d8a2af52137c047103a83f75b03b8ad9b0c8fb88",
+      "incomingMtimeNs": 1797190191628766706,
+      "sourceMember": "1796989241740-000000-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧽️clear-vent-inspection-evidence/✅apply/🔣️.diff.json",
+      "prior": "4dd6c3d12ac7b63c9739f0efa88b49f6560769f6b6be12ceac342db8a5366d10",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌙️unoccupied-ventilation/🦀️.rs",
+      "incoming": "cc37245f1e0403b6b807d1c3c1e7754b4eac429db67f8f46b4064b88998af6bc",
+      "incomingMtimeNs": 1797190208231266099,
+      "sourceMember": "1796917744084-000005-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌙️unoccupied-ventilation/🦀️.rs",
+      "prior": "24a2445bda7f62e86cc0ef2e1ad1a8043f9fd9d1b1c1581576733e0afedfc079",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌙️unoccupied-ventilation/🧾️report/🦀️.rs",
+      "incoming": "0bd9a66125a486678e7d953ff9f96c6a32847f13381b0105c88759dbcfdfbecb",
+      "incomingMtimeNs": 1797190280413542669,
+      "sourceMember": "1796914601816-000120-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌙️unoccupied-ventilation/🧾️report/🦀️.rs",
+      "prior": "0c277d35bf3aaf7eada423cb1f43fbf1f8c355a52311e0a1e2c625e06698aee7",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌡️local-comfort/🧾️report/🦀️.rs",
+      "incoming": "7835648235827e08c859f86868c0d5b40de198fc32f1cc7510cb5888b46271b4",
+      "incomingMtimeNs": 1797190280413546794,
+      "sourceMember": "1796914847878-000007-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌡️local-comfort/🧾️report/🦀️.rs",
+      "prior": "effe6562e97d7963ae80c369e5f7ad43347e487b268e1261905f30486fc53b9b",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🎛️comfort-models-and-parsers/🦀️.rs",
+      "incoming": "b5e5c001175812dcee87ee28ad7e6589bff83aef92bbdf985358dc56bd0434da",
+      "incomingMtimeNs": 1797190208231280807,
+      "sourceMember": "1796917744084-000003-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🎛️comfort-models-and-parsers/🦀️.rs",
+      "prior": "fdfacbcf8699dc4822cfa7687b5ec72bf16e2520b13e6098e267a51f9cabf1d6",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs",
+      "incoming": "d3e1b818d19405f1818fbc876e2304f503a8ece6cfbe3c59e08781d7fdca22de",
+      "incomingMtimeNs": 1797190208231291515,
+      "sourceMember": "1796917744084-000002-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs",
+      "prior": "7efee9b1fe5d9ff04c0b26f5e86fea6faa444bed955ad14ee0a7e91678a25d90",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+      "incoming": "f2d84c6bf120cb292c7c579ada8990af6f611bbe3e1970a24e6e660fbbe21baf",
+      "incomingMtimeNs": 1797190186644563110,
+      "sourceMember": "1796995328925-000023-g1-m05/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+      "prior": "fc164a170ae35a16bc78518f3df686fb68eb360e491c9560d644b2adc9b72b16",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🐍️.py",
+      "incoming": "5377a8a66051a7f44a1e05bc6189eedc301460c0e08611633da4235bd1a4e975",
+      "incomingMtimeNs": 1797190204512363889,
+      "sourceMember": "1796959965573-000129-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🐍️.py",
+      "prior": "cc949c1bf07c289cd6b7c447f4b5d4cc294ba921d97fed0cbe7816fffb94c28e",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🔣️hygienic-airflow.json",
+      "incoming": "69bb70552087e9e6f4efd3550101674a10b6881a5aaebc0135c141c570c1fffe",
+      "incomingMtimeNs": 1797190204532482770,
+      "sourceMember": "1796959965573-000128-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🔣️hygienic-airflow.json",
+      "prior": "125d617403a0bef8137f31399a1e87fe3736f134ed444b1fbe4f5ff17fd93c57",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️change-zone-comfort-model/🧬️schema/🔣️.json",
+      "incoming": "40ba5f6a7727f06e912389e304737b5a634b332fe8a67d031b73e985e1fff3cc",
+      "incomingMtimeNs": 1797190208231276099,
+      "sourceMember": "1796917744083-000064-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️change-zone-comfort-model/🧬️schema/🔣️.json",
+      "prior": "824d936fdab1345e5bb81e9df356d649da658bc9e7bfca9cce3fc40710649ef8",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📑️corrected-fields/🚰️pump-hybrid-fields/🦀️.rs",
+      "incoming": "7712d9ce26ade6a0a3e924dc2ae4c75fd0a52d61230c8a766612e9c1d63f7c0f",
+      "incomingMtimeNs": 1797190186616642468,
+      "sourceMember": "1797002025000-000005-g1-m05/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📑️corrected-fields/🚰️pump-hybrid-fields/🦀️.rs",
+      "prior": "1d43dd5e2d027ada80c74c03032619ecd2adebbef2ad622fe3107a2b73e68556",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📑️corrected-fields/🦀️.rs",
+      "incoming": "d28f19a9009ae12e5129f8a48581576766cd6aa25b32119335d28790ddba0eda",
+      "incomingMtimeNs": 1797190204559191041,
+      "sourceMember": "1796959035961-000087-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📑️corrected-fields/🦀️.rs",
+      "prior": "76767ae7dc2799dd596e20f7e2ee824602fe9f8b9b2625c4120dca396e3c58da",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs",
+      "incoming": "1e22ff307fa1c05b4b1403cd8248ae8d93ab47973e1336632aa62ec12c45e825",
+      "incomingMtimeNs": 1797190191624275098,
+      "sourceMember": "1796989241845-000000-g1-server/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs",
+      "prior": "21a11eeefc340cdd6d431b48ea63c6cf6387b63272948f07a40ffc3dd83e4621",
+      "proof": "verified release source"
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌬️part-7/connections.rs",
+      "incoming": "d1c9b746ec193e16a3bdda0b065e00b98d77baa8ec700adc70b039cc54b26778",
+      "incomingMtimeNs": 1797190186580197984,
+      "sourceMember": "1797006307774-000031-g1-m05/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌬️part-7/connections.rs",
+      "prior": "39c4eb5c4dc6f93fd4283bbf25b6107af25b93accf28a90401ba962a5b332d4f",
+      "proof": "verified release source"
+    }
+  ],
+  "needsReview": [],
+  "outsideScope": [
+    "✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.lock",
+    "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.lock",
+    "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.lock",
+    "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock",
+    "🧰️framework/🔨️modules/🏃️process/🔒️leases/⚖️fairness/🟦️.ts",
+    "🧰️framework/🔨️modules/🏃️process/🔒️leases/🟦️.ts",
+    "🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🔬️window-view-context/🦀️.rs",
+    "🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🦀️.rs",
+    "🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/📦️stock/🎟️scope/🦀️.rs",
+    "🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/🦀️.rs",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🪟️surfaces/native.rs",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin.json",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/🟦️.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️graph/🟦️.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🟨️.mjs",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🔌️ports/🟦️.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🟦️.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🟦️.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧬️schema/🔣️.json"
+  ]
+}

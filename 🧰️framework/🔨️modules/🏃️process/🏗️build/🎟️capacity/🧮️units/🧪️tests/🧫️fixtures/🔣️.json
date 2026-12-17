@@ -1,4 +1,9 @@
 {
+  "observedPressure": [
+    {"name":"Darwin backing pressure with a normal kernel flag","platform":"darwin","availableBasisPoints":1000,"compressedBasisPoints":6400,"swapBasisPoints":2700,"stallPercent":0,"expected":"critical"},
+    {"name":"Linux memory stalls despite ample unused RAM","platform":"linux","availableBasisPoints":4500,"compressedBasisPoints":0,"swapBasisPoints":0,"stallPercent":35,"expected":"critical"},
+    {"name":"Darwin healthy cache preserves normal capacity","platform":"darwin","availableBasisPoints":4500,"compressedBasisPoints":1000,"swapBasisPoints":0,"stallPercent":0,"expected":"normal"}
+  ],
   "parallelismLimits": [
     {"limit":"1","needed":null,"expected":1},
     {"limit":"3","needed":2,"expected":2},

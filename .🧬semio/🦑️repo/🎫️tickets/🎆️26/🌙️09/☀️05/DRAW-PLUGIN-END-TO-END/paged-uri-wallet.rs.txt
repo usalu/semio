@@ -1,0 +1,52 @@
+use worker::{PagedPngUriWork,PagedPngDataUri};
+use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,ValueError,paged::PagedBytes,retirement::controlled::ControlledRetirement};
+use semio_framework_value::retained_clone::{OriginalEffectAuthority,OriginalEffectProducer,OriginalEffectReply,OriginalEffectReplyComplete,OriginalSourceTurnIdentity};
+use semio_framework_value::RetainedAllocationEffect;
+use semio_framework_value_testing_effect_bank::{EffectBank,Wallet};
+use semio_framework_value_testing_allocator::observe_retirement_allocations as observed;
+struct Invoked<F,R>{op:Option<F>,out:Option<R>}
+impl<F:FnOnce(&mut RetainedAllocationEffect<'_>)->R,R> OriginalEffectProducer for Invoked<F,R>{
+ type Output=RetainedCloneStep;type Failure=ValueError;type Context<'a,'b>=() where 'b:'a;
+ fn validate_context<'a,'b>(&self,_:&())->Result<(),ValueError>where 'b:'a{Ok(())}
+ fn source_turn<'a,'b>(&self,_:&())->Option<OriginalSourceTurnIdentity>where 'b:'a{None}
+ fn receive<'r,'a,'b>(&mut self,_:&mut (),effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,ValueError>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,ValueError>,ValueError>where 'b:'a{self.out=Some((self.op.take().unwrap())(effect));Ok(reply.complete(Ok(RetainedCloneStep::Complete(Default::default()))))}
+ fn recover<'r,'a,'b>(&mut self,_:&mut (),_:&mut RetainedAllocationEffect<'_>,_:OriginalEffectReply<'r,RetainedCloneStep,ValueError>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,ValueError>,ValueError>where 'b:'a{Err(ValueError::invariant("fixture recovery absent"))}
+}
+fn invoked<R>(effect:&mut RetainedAllocationEffect<'_>,op:impl FnOnce(&mut RetainedAllocationEffect<'_>)->R)->R{
+ let mut authority=OriginalEffectAuthority::new(Invoked{op:Some(op),out:None});let mut action=None;assert!(authority.drive(&mut (),effect,&mut action).unwrap());let mut answer=None;action.as_mut().unwrap().transfer_reply(&mut answer).unwrap();authority.finish(&mut action).unwrap();assert!(answer.unwrap().is_ok());authority.into_producer().ok().unwrap().out.unwrap()
+}
+fn bank()->EffectBank{let stock=RetainedCloneGrant{maximum_items:10_000_000,maximum_copy_bytes:1<<34,maximum_capacity_bytes:1<<28,maximum_release_bytes:1<<28,maximum_depth:4096};EffectBank::new(Wallet::new(stock,100_000_000))}
+fn grant()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1048576,maximum_capacity_bytes:16777216,maximum_release_bytes:1048576,maximum_depth:4096}}
+fn settled<T,E:std::fmt::Debug>(poll:RetainedWorkPoll<T,E>)->(T,u128){let RetainedWorkPoll::Complete(turn)=poll else{panic!("pending")};(turn.result.unwrap(),turn.work)}
+fn advance<const N:usize>(job:&mut PagedPngUriWork<N>,bank:&mut EffectBank)->RetainedCloneProgress{
+ let g=grant();let ((poll,_),heap)=observed(||bank.run(g,4096,|effect|invoked(effect,|effect|{let result=job.advance(4096,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})})));
+ let (step,_)=settled(poll);let p=step.progress();assert!(p.fits(g));bank.post(p,g,heap);assert_eq!(bank.take_admitted(),Some(true));p
+}
+fn close<const N:usize>(job:&mut PagedPngUriWork<N>,bank:&mut EffectBank)->usize{
+ job.cancel();let mut turns=0;
+ while !job.terminal_is_empty()&&turns<100000{turns+=1;let g=grant();let d=job.close_demands(g.maximum_copy_bytes).unwrap();assert!(d.release_bytes<=g.maximum_release_bytes);
+  let ((poll,_),heap)=observed(||bank.run(g,4096,|effect|invoked(effect,|effect|job.close_step(g.maximum_copy_bytes,effect))));
+  let (step,_)=settled(poll);let p=step.progress();assert!(p.fits(g));bank.post(p,g,heap);assert_eq!(bank.take_admitted(),Some(true));
+ }
+ assert!(job.terminal_is_empty());turns
+}
+fn close_output(output:PagedPngDataUri,bank:&mut EffectBank)->usize{
+ let mut owner=ControlledRetirement::new(output).unwrap_or_else(|_|panic!("output owner"));let mut turns=0;
+ while !owner.terminal_is_empty()&&turns<100000{turns+=1;let g=grant();let d=owner.next_demand(g.maximum_copy_bytes).unwrap();assert!(d.release_bytes<=g.maximum_release_bytes);
+  let ((poll,_),heap)=observed(||bank.run(g,4096,|effect|invoked(effect,|effect|owner.step(g.maximum_copy_bytes,effect))));
+  let (step,_)=settled(poll);let p=step.progress();assert!(p.fits(g));bank.post(p,g,heap);assert_eq!(bank.take_admitted(),Some(true));
+ }
+ assert!(owner.terminal_is_empty());turns
+}
+fn main(){
+ let args:Vec<_>=std::env::args().collect();let source=std::fs::read(&args[1]).unwrap();let expected=std::fs::read(&args[2]).unwrap();
+ for cut in [0,1,100]{let pages=PagedBytes::<{usize::MAX}>::try_from_slice(&source).unwrap();let mut work=PagedPngUriWork::new(pages,expected.len()).unwrap_or_else(|_|panic!("URI admit"));let mut wallet=bank();for _ in 0..cut{advance(&mut work,&mut wallet);}let steps=close(&mut work,&mut wallet);println!("cancel {cut}: {steps} paid close turns");}
+ let pages=PagedBytes::<{usize::MAX}>::try_from_slice(&source).unwrap();let mut work=PagedPngUriWork::new(pages,expected.len()).unwrap_or_else(|_|panic!("URI admit"));let mut wallet=bank();let(mut turns,mut max_birth)=(0,0);
+ while !work.output_ready()&&turns<100000{turns+=1;let p=advance(&mut work,&mut wallet);max_birth=max_birth.max(p.retained_capacity_bytes);}
+ assert!(work.output_ready());let g=grant();
+ let ((poll,_),heap)=observed(||wallet.run(g,4096,|effect|invoked(effect,|effect|{assert!(effect.performed(1).unwrap());let turn=work.take_output(g);RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result,work:effect.performed_work()})})));
+ let (result,_)=settled(poll);let(output,p)=result.unwrap();wallet.post(p,g,heap);assert_eq!(wallet.take_admitted(),Some(true));
+ assert_eq!(output.len(),expected.len());for(actual,expected)in output.bytes().iter().zip(expected){assert_eq!(actual,expected);}
+ let source_close=close(&mut work,&mut wallet);let output_close=close_output(output,&mut wallet);
+ println!("URI exact: {turns} turns, max birth {max_birth}, source close {source_close}, URI close {output_close}");
+}

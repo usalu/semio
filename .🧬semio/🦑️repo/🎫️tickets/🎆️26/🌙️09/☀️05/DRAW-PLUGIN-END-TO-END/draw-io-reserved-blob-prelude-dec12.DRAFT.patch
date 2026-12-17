@@ -1,0 +1,108 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/blob_flow.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/blob_flow.rs
+@@ -2,7 +2,7 @@
+ use std::{pin::Pin,sync::Arc};
+ use semio_framework_pixels::PagedRaster;
+ use semio_framework_value::retirement::{arc_custody::ArcLease,controlled::ControlledRetirement};
+-use semio_plugin::{__job::{OriginalTurnFailure,StepContext},__value::{OriginalRetirementFailure,RetainedAllocationEffect,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError,retained_clone::{RetainedCloneClose,retained_clone_grant_admits}},reserved_blob_pages::{ReservedBlobPageExchange,exchange::PageScope,guard::SourceGuard}};
++use semio_plugin::{__job::{OriginalTurnFailure,StepContext},__value::{OriginalRetirementFailure,RetainedAllocationEffect,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError,retained_clone::{RetainedCloneClose,retained_clone_grant_admits}},plugin_app_close_prelude::reserved_blob_pages::{ReservedBlobPageExchange,exchange::PageScope,guard::SourceGuard}};
+ use semio_s_artifact_draw_drawing_model::{DrawingImageAsset,raster_blob::RasterReference};
+ use super::{blob_owner::DrawReservedBlobOwner,page_transfer::PageTransfer,page_retirement::PageRetirement,root_text::RootText,compact_asset};
+ 
+@@ -59,16 +59,16 @@
+    _=>return Err(ValueError::invariant("unknown image page phase").into()),
+   }Ok(None)
+  }
+- fn begin_source_close(&mut self,final_source:bool,dispatch:&semio_plugin::reserved_blob_pages::guard::VerifiedDispatch,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
++ fn begin_source_close(&mut self,final_source:bool,dispatch:&semio_plugin::plugin_app_close_prelude::reserved_blob_pages::guard::VerifiedDispatch,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
+   let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:std::mem::size_of::<ControlledRetirement<ArcLease<PagedRaster>>>()+std::mem::size_of::<Arc<PagedRaster>>(),depth:1,..Default::default()};if (if self.owner.closing{cx.retirement_should_yield()}else{cx.should_yield()})||cx.fuel_remaining()==0||!retained_clone_grant_admits(grant,demand){return Ok(())}
+   let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{if !dispatch.permits(effect){return Err(ValueError::invariant("raster source close changed"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}if final_source{if self.source_close.as_ref().is_none_or(|close|!close.terminal_is_empty()){return Err(ValueError::invariant("chain lease is not closed"))}self.source_close.take();self.owner.chain.take();}let source=if final_source{self.owner.raster.take()}else if self.owner.returned.is_some(){self.owner.returned.take()}else if self.owner.chain.is_none(){self.owner.raster.take()}else{None}.ok_or_else(||ValueError::invariant("raster lease is absent"))?;self.source_close=Some(ControlledRetirement::retain(ArcLease::new(source)));Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})})? else{return Ok(())};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;Ok(())
+  }
+  fn advance_source_close(&mut self,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{let close=self.source_close.as_mut().ok_or_else(||ValueError::invariant("raster close is absent"))?;let body=cx.retained_grant().maximum_copy_bytes;let demand=close.next_demand(body)?;semio_plugin::__job::close_original_effect_step(cx,demand,|effect|close.step(body,effect))?;Ok(())}
+- fn begin_root(&mut self,dispatch:&semio_plugin::reserved_blob_pages::guard::VerifiedDispatch,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
++ fn begin_root(&mut self,dispatch:&semio_plugin::plugin_app_close_prelude::reserved_blob_pages::guard::VerifiedDispatch,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
+   let reference=self.reference.ok_or_else(||ValueError::invariant("raster reference is absent"))?;let bytes=std::mem::size_of::<RootText>();let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:bytes,capacity_bytes:bytes,depth:1,..Default::default()};if cx.should_yield()||cx.fuel_remaining()==0||!retained_clone_grant_admits(grant,demand){return Ok(())}
+   let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{if !dispatch.permits(effect)||effect.actual().is_some(){return Err(ValueError::invariant("root construction source changed"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}let root=RootText::new(reference)?;*effect.actual()=Some(0);self.root=Some(Box::pin(root));*effect.actual()=Some(bytes);Ok(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,retained_capacity_bytes:bytes,..Default::default()})})? else{return Ok(())};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;Ok(())
+  }
+- fn release_root(&mut self,dispatch:&semio_plugin::reserved_blob_pages::guard::VerifiedDispatch,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
++ fn release_root(&mut self,dispatch:&semio_plugin::plugin_app_close_prelude::reserved_blob_pages::guard::VerifiedDispatch,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
+   let bytes=std::mem::size_of::<RootText>();let grant=cx.retained_grant();let demand=RetirementDemand{copy_bytes:std::mem::size_of::<Option<Pin<Box<RootText>>>>(),release_bytes:bytes,depth:1,..Default::default()};if cx.retirement_should_yield()||cx.fuel_remaining()==0||!retained_clone_grant_admits(grant,demand){return Ok(())}
+   let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|{if !dispatch.permits(effect)||self.root.as_ref().is_none_or(|root|!root.as_ref().terminal_is_empty()){return Err(ValueError::invariant("root owner is not retired"))}if effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneProgress::default())}drop(self.root.take());Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:bytes,..Default::default()})})? else{return Ok(())};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));let progress=result.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;Ok(())
+  }
+@@ -90,7 +90,7 @@
+  pub fn terminal_is_empty(&self)->bool{self.owner.closing&&self.owner.port.is_none()&&self.owner.raster.is_none()&&self.owner.chain.is_none()&&self.owner.cursor.is_none()&&self.owner.page.retained_bytes().terminal_is_empty()&&self.owner.copy.is_none()&&self.owner.host_page.is_none()&&self.owner.returned.is_none()&&self.transfer.is_none()&&self.retirement.is_done()&&self.source_close.is_none()&&self.root.is_none()&&self.root_output.is_none()&&self.host_close.is_empty()&&self.cancel_root.is_none()&&self.root_close.is_empty()}
+  pub fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
+   let copy=|bytes|RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};
+-  if let Some(transfer)=self.transfer.as_ref(){let receipt=transfer.receipt_ref();if transfer.has_request(){return Ok(copy(std::mem::size_of::<semio_plugin::reserved_blob_pages::exchange::PageRequest>()))}let port=self.owner.port.as_ref().ok_or_else(||ValueError::invariant("page port disappeared during close"))?;if !port.terminal_is_empty(){if receipt.has_receiver(){if receipt.receiver_is_pending(){return Ok(receipt.cancel_demand())}if !receipt.receiver_is_empty(){return receipt.receiver_demand(body)}return Ok(copy(std::mem::size_of::<PageScope>()+std::mem::size_of::<Option<semio_plugin::reserved_blob_pages::exchange::Cancel<semio_plugin::reserved_blob_pages::RequestCancellationIdentity>>>()))}return Ok(copy(std::mem::size_of::<semio_plugin::reserved_blob_pages::exchange::PageRequest>().max(std::mem::size_of::<semio_plugin::reserved_blob_pages::SharedRequestReceiver>())))}if !receipt.receiver_is_empty(){return receipt.receiver_demand(body)}if !receipt.terminal_is_empty(){return receipt.reply_demand(body)}return Ok(copy(std::mem::size_of::<Option<PageTransfer>>()))}
++  if let Some(transfer)=self.transfer.as_ref(){let receipt=transfer.receipt_ref();if transfer.has_request(){return Ok(copy(std::mem::size_of::<semio_plugin::plugin_app_close_prelude::reserved_blob_pages::exchange::PageRequest>()))}let port=self.owner.port.as_ref().ok_or_else(||ValueError::invariant("page port disappeared during close"))?;if !port.terminal_is_empty(){if receipt.has_receiver(){if receipt.receiver_is_pending(){return Ok(receipt.cancel_demand())}if !receipt.receiver_is_empty(){return receipt.receiver_demand(body)}return Ok(copy(std::mem::size_of::<PageScope>()+std::mem::size_of::<Option<semio_plugin::plugin_app_close_prelude::reserved_blob_pages::exchange::Cancel<semio_plugin::plugin_app_close_prelude::reserved_blob_pages::RequestCancellationIdentity>>>()))}return Ok(copy(std::mem::size_of::<semio_plugin::plugin_app_close_prelude::reserved_blob_pages::exchange::PageRequest>().max(std::mem::size_of::<semio_plugin::plugin_app_close_prelude::reserved_blob_pages::SharedRequestReceiver>())))}if !receipt.receiver_is_empty(){return receipt.receiver_demand(body)}if !receipt.terminal_is_empty(){return receipt.reply_demand(body)}return Ok(copy(std::mem::size_of::<Option<PageTransfer>>()))}
+   if self.owner.host_page.is_some()||!self.host_close.is_empty(){return self.host_close.next_owner_demands::<Vec<u8>>(self.owner.host_page.is_some(),&None,body)}
+   if !self.retirement.is_done(){return self.retirement.close_demand(&self.owner,body)}
+   if let Some(close)=self.source_close.as_ref(){if !close.terminal_is_empty(){return close.next_demand(body)}return Ok(copy(std::mem::size_of_val(&self.source_close)))}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/compact_asset.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/compact_asset.rs
+@@ -2,6 +2,6 @@
+ use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,RetainedWorkOutcome,RetirementDemand,ValueError,paged::PagedUtf8,retained_clone::retained_clone_grant_admits};
+ use semio_s_artifact_draw_drawing_model::{DrawingImageAsset,raster_blob::RasterReference,raster_blob_wire::{DrawingBlobReference,DrawingRasterBlobReference,DrawingRasterFormat}};
+ 
+-pub(crate) fn admit(source:&mut Option<(RasterReference,PagedUtf8<64>)>,output:&mut Option<DrawingImageAsset>,dispatch:&semio_plugin::reserved_blob_pages::guard::VerifiedDispatch,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{
++pub(crate) fn admit(source:&mut Option<(RasterReference,PagedUtf8<64>)>,output:&mut Option<DrawingImageAsset>,dispatch:&semio_plugin::plugin_app_close_prelude::reserved_blob_pages::guard::VerifiedDispatch,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{
+  let before=effect.performed_work();let result=(||{if !dispatch.permits(effect){return Err(ValueError::invariant("compact image source changed"))}if output.is_some(){return Err(ValueError::invariant("compact image receiver is occupied"))}let (reference,root)=source.as_ref().ok_or_else(||ValueError::invariant("compact raster reference is absent"))?;reference.validate().map_err(|_|ValueError::invariant("compact raster extent is invalid"))?;if root.len()!=64{return Err(ValueError::invariant("compact raster root length changed"))}let demand=RetirementDemand{copy_bytes:std::mem::size_of::<DrawingImageAsset>()+std::mem::size_of::<(RasterReference,PagedUtf8<64>)>(),depth:1,..Default::default()};if !retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(Default::default())}if !effect.performed(1)?{return Err(ValueError::invariant("compact raster publication work refused"))}let(reference,root)=source.take().ok_or_else(||ValueError::invariant("compact raster source disappeared"))?;let blob=DrawingRasterBlobReference{width:reference.width,height:reference.height,format:DrawingRasterFormat::Rgba8,blob:DrawingBlobReference{version:reference.blob.version,root,size:reference.blob.size,pages:reference.blob.pages}};*output=Some(DrawingImageAsset{width:reference.width,height:reference.height,samples:Default::default(),blob:Some(blob)});Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})})();RetainedWorkOutcome{result,work:effect.performed_work()-before}
+ }
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/page_retirement.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/page_retirement.rs
+@@ -2,7 +2,7 @@
+ use std::sync::Arc;
+ use semio_framework_pixels::PagedRaster;
+ use semio_framework_value::{RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError,paged::PagedBytes,retained_clone::retained_clone_grant_admits,retirement::{arc_custody::ArcLease,controlled::ControlledRetirement}};
+-use semio_plugin::{__job::{OriginalTurnFailure,StepContext,close_original_effect_step},reserved_blob_pages::{ReservedBlobPageExchange,guard::SourceGuard}};
++use semio_plugin::{__job::{OriginalTurnFailure,StepContext,close_original_effect_step},plugin_app_close_prelude::reserved_blob_pages::{ReservedBlobPageExchange,guard::SourceGuard}};
+ use super::blob_owner::DrawReservedBlobOwner;
+ 
+ type Page=PagedBytes<{usize::MAX}>;
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/page_transfer.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/page_transfer.rs
+@@ -1,6 +1,6 @@
+ //! 📤️ Sends one completed Draw page and receives the original correlated host reply.
+ use std::sync::Arc;
+-use semio_plugin::{__job::{OriginalTurnFailure,StepContext},__value::{RetainedCloneProgress,RetirementDemand,ValueError,retained_clone::retained_clone_grant_admits},reserved_blob_pages::{ReservedBlobPageExchange,exchange::{PageRequest,PageScope},guard::SourceGuard}};
++use semio_plugin::{__job::{OriginalTurnFailure,StepContext},__value::{RetainedCloneProgress,RetirementDemand,ValueError,retained_clone::retained_clone_grant_admits},plugin_app_close_prelude::reserved_blob_pages::{ReservedBlobPageExchange,exchange::{PageRequest,PageScope},guard::SourceGuard}};
+ use super::{blob_owner::DrawReservedBlobOwner,receipt::NativePageReceipt};
+ 
+ pub struct PageTransfer{scope:PageScope,request:Option<PageRequest>,receipt:NativePageReceipt}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/port_close.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/port_close.rs
+@@ -1,6 +1,6 @@
+ //! ♻️ Returns a page port that never entered the image flow.
+ use std::sync::Arc;
+-use semio_plugin::{__job::{OriginalTurnFailure,StepContext,InteractiveJobCloseStep,close_original_retained_effect_step},__value::{RetainedCloneProgress,RetainedCloneStep,RetirementDemand,ValueError},reserved_blob_pages::ReservedBlobPageExchange};
++use semio_plugin::{__job::{OriginalTurnFailure,StepContext,InteractiveJobCloseStep,close_original_retained_effect_step},__value::{RetainedCloneProgress,RetainedCloneStep,RetirementDemand,ValueError},plugin_app_close_prelude::reserved_blob_pages::ReservedBlobPageExchange};
+ pub fn demand(port:&Option<Arc<ReservedBlobPageExchange>>)->RetirementDemand{if port.is_some(){RetirementDemand{copy_bytes:std::mem::size_of::<Option<Arc<ReservedBlobPageExchange>>>(),release_bytes:ReservedBlobPageExchange::allocation_bytes(),depth:1,..Default::default()}}else{Default::default()}}
+ pub fn close(port:&mut Option<Arc<ReservedBlobPageExchange>>,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{
+  let Some(owner)=port.as_ref()else{return Ok(InteractiveJobCloseStep::Complete{progress:Default::default()})};if !owner.terminal_is_empty(){return Ok(InteractiveJobCloseStep::Blocked)}if Arc::weak_count(owner)!=0{return Err(ValueError::invariant("page port has an unowned weak lease").into())}let source=owner.source_identity();cx.original_source_parent()?.validate_borrowed_context(cx)?;let turn=cx.original_source_turn_identity().ok_or_else(||ValueError::invariant("page port close has no source"))?;if turn.issuer()!=source.issuer(){return Err(ValueError::invariant("page port close source changed").into())}let demand=demand(port);
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/receipt.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/receipt.rs
+@@ -1,5 +1,5 @@
+ //! 📮️ Receives the original correlated host page result under its mounted source.
+-use semio_plugin::{__job::{OriginalTurnFailure,StepContext,InteractiveJobCloseStep,close_original_retained_effect_step,close_original_effect_step},__value::{RetainedCloneProgress,RetainedCloneStep,RetainedWorkPoll,RetainedWorkOutcome,OriginalRetirementFailure,RetirementDemand,ValueError,retained_clone::RetainedCloneClose},reserved_blob_pages::{ReservedBlobPageExchange,SharedRequestReceiver,exchange::PageScope,guard::VerifiedDispatch}};
++use semio_plugin::{__job::{OriginalTurnFailure,StepContext,InteractiveJobCloseStep,close_original_retained_effect_step,close_original_effect_step},__value::{RetainedCloneProgress,RetainedCloneStep,RetainedWorkPoll,RetainedWorkOutcome,OriginalRetirementFailure,RetirementDemand,ValueError,retained_clone::RetainedCloneClose},plugin_app_close_prelude::reserved_blob_pages::{ReservedBlobPageExchange,SharedRequestReceiver,exchange::PageScope,guard::VerifiedDispatch}};
+ 
+ pub struct NativePageReceipt{scope:PageScope,receiver:Option<SharedRequestReceiver>,reply:Option<Vec<u8>>,retirement:RetainedCloneClose}
+ impl NativePageReceipt{
+@@ -47,7 +47,7 @@
+  }
+  pub fn receiver_is_empty(&self)->bool{self.receiver.as_ref().is_none_or(SharedRequestReceiver::terminal_is_empty)}
+  pub fn receiver_is_pending(&self)->bool{self.receiver.as_ref().is_some_and(SharedRequestReceiver::is_pending)}
+- pub fn cancel_demand(&self)->RetirementDemand{RetirementDemand{copy_bytes:std::mem::size_of::<Option<semio_framework_value::retained_clone::OriginalSourceTurnIssuerIdentity>>().max(std::mem::size_of::<Option<semio_plugin::reserved_blob_pages::exchange::Cancel<semio_plugin::reserved_blob_pages::RequestCancellationIdentity>>>()),depth:1,..Default::default()}}
++ pub fn cancel_demand(&self)->RetirementDemand{RetirementDemand{copy_bytes:std::mem::size_of::<Option<semio_framework_value::retained_clone::OriginalSourceTurnIssuerIdentity>>().max(std::mem::size_of::<Option<semio_plugin::plugin_app_close_prelude::reserved_blob_pages::exchange::Cancel<semio_plugin::plugin_app_close_prelude::reserved_blob_pages::RequestCancellationIdentity>>>()),depth:1,..Default::default()}}
+  pub fn request_cancel(&self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   let receiver=self.receiver.as_ref().ok_or_else(||ValueError::invariant("cancelled page receiver is absent"))?;if !receiver.is_pending(){return Ok(true)}let demand=self.cancel_demand();let grant=cx.retained_grant();
+   if cx.retirement_should_yield()||cx.fuel_remaining()==0||!semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand){return Ok(false)}
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/🦀️.rs
+@@ -1,5 +1,5 @@
+ //! 🖼️ Original funded image-blob publication.
+-pub use semio_plugin::reserved_blob_pages::{guard,reply};
++pub use semio_plugin::plugin_app_close_prelude::reserved_blob_pages::{guard,reply};
+ #[path="cursor.rs"]
+ pub mod cursor;
+ #[path="chain.rs"]

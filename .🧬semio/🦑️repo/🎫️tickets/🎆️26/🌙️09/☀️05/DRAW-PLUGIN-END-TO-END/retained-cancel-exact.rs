@@ -1,0 +1,28 @@
+//! 🎯️ Source-bound cancellation of one exact actor request after outbound drain.
+use super::{RequestCancellationIdentity,RequestRegistry,Slot};
+use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,RetainedCloneStep,RetirementPollExit,ValueError};
+use semio_framework_value::retirement::controlled::ControlledRetirement;
+
+impl RequestRegistry {
+    /// ♻️ Advances the marked request's in-slot response retirement under its own original Source.
+    pub fn cancel_retained_exact(&self, identity:&RequestCancellationIdentity, drained:&mut bool, effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{
+        if *drained{return Ok(RetainedCloneStep::Complete(Default::default()))}
+        if effect.work_source_turn().map(|turn|turn.issuer())!=Some(identity.issuer){return Err(ValueError::invariant("request cancellation changed Source"))}
+        let grant=effect.grant();let Ok(mut inner)=self.inner.try_borrow_mut() else{return Ok(RetainedCloneStep::Progress(Default::default()))};
+        if !inner.outbound.is_empty(){return Ok(RetainedCloneStep::Progress(Default::default()))}
+        let Some(entry)=inner.get_mut(identity.id) else {
+            let bytes=std::mem::size_of::<bool>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||effect.remaining_work_units()?==0||!effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}*drained=true;return Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
+        };
+        if entry.instance!=self.instance{return Err(ValueError::invariant("request cancellation changed actor"))}
+        let Slot::Shared{sender,partial,cancel_partial}=&mut entry.value else{return Err(ValueError::invariant("request cancellation lost its shared slot"))};
+        if !sender.matches_cancellation(*identity)||sender.cancellation_requested()!=Some(Some(identity.issuer)){return Err(ValueError::invariant("request cancellation changed reply identity"))}
+        if cancel_partial.as_ref().is_some_and(|owner|owner.terminal_is_empty()){
+            let bytes=std::mem::size_of::<Option<ControlledRetirement<Vec<u8>>>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||effect.remaining_work_units()?==0||!effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}*cancel_partial=None;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
+        }
+        if let Some(owner)=cancel_partial.as_mut(){return match RetirementPollExit::resume(owner.step(grant.maximum_copy_bytes,effect)){Ok(step)=>Ok(RetainedCloneStep::Progress(step.progress())),Err(RetirementPollExit::Pending(_))=>Ok(RetainedCloneStep::Progress(Default::default())),Err(RetirementPollExit::Failed(error))=>Err(error.into_value_error())}}
+        let bytes=std::mem::size_of::<super::SlotEntry>()+std::mem::size_of::<Option<ControlledRetirement<Vec<u8>>>>()+std::mem::size_of::<bool>();
+        if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes||effect.remaining_work_units()?==0||!effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}
+        if partial.capacity()!=0{*cancel_partial=Some(ControlledRetirement::retain(std::mem::take(partial)));return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))}
+        drop(inner.take(identity.id));*drained=true;Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
+    }
+}

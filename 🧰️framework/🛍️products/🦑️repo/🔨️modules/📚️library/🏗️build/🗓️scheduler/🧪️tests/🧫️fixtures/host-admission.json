@@ -1,0 +1,58 @@
+[
+  {
+    "id": "unknown-empty",
+    "available": null,
+    "ageMs": 0,
+    "running": false,
+    "start": false
+  },
+  {
+    "id": "unknown-running",
+    "available": null,
+    "ageMs": 0,
+    "running": true,
+    "start": false
+  },
+  {
+    "id": "stale-empty",
+    "available": 8192,
+    "ageMs": 7001,
+    "running": false,
+    "start": false
+  },
+  {
+    "id": "stale-running",
+    "available": 8192,
+    "ageMs": 7001,
+    "running": true,
+    "start": false
+  },
+  {
+    "id": "fresh-empty",
+    "available": 8192,
+    "ageMs": 7000,
+    "running": false,
+    "start": true
+  },
+  {
+    "id": "fresh-running",
+    "available": 8192,
+    "ageMs": 0,
+    "running": true,
+    "start": true
+  },
+  {
+    "id": "low-empty",
+    "available": 0,
+    "ageMs": 0,
+    "running": false,
+    "start": true
+  },
+  {
+    "id": "low-running",
+    "available": 0,
+    "ageMs": 0,
+    "running": true,
+    "start": false
+  }
+]

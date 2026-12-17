@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "name": "both prefer mailbox",
+      "output": true,
+      "worker": true,
+      "workerTurn": false,
+      "expected": "output"
+    },
+    {
+      "name": "both prefer worker",
+      "output": true,
+      "worker": true,
+      "workerTurn": true,
+      "expected": "worker"
+    },
+    {
+      "name": "only output",
+      "output": true,
+      "worker": false,
+      "workerTurn": true,
+      "expected": "output"
+    },
+    {
+      "name": "only worker",
+      "output": false,
+      "worker": true,
+      "workerTurn": false,
+      "expected": "worker"
+    },
+    {
+      "name": "authority last",
+      "output": false,
+      "worker": false,
+      "workerTurn": false,
+      "expected": "authority"
+    }
+  ]
+}

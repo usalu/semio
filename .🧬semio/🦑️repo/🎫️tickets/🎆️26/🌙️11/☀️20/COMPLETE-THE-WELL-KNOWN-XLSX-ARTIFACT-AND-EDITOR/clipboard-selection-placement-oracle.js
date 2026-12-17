@@ -1,0 +1,6 @@
+function test(){
+const reference=id=>{let p=id.lastIndexOf('!');if(p<0)return null;let m=/^([A-Za-z]+)([0-9]+)$/.exec(id.slice(p+1));if(!m)return null;let c=0;for(let x of m[1].toUpperCase()){c=c*26+x.charCodeAt(0)-64;if(c>4294967295)return null}let r=Number(m[2]);if(r<1||r>1048576||c<1||c>16384)return null;return[id.slice(0,p),r,c-1]};
+const incremental=id=>{let b=new TextEncoder().encode(id),bang=null;for(let i=0;i<b.length;i++)if(b[i]===33)bang=i;if(bang===null)return null;let col=0,row=0,digits=false,invalid=false;for(let i=bang+1;i<b.length;i++){let x=b[i],upper=x>=97&&x<=122?x-32:x;if(!digits&&upper>=65&&upper<=90){col=col*26+upper-64;if(col>4294967295){invalid=true;col=0}}else if(x>=48&&x<=57){digits=true;row=row*10+x-48;if(row>4294967295){invalid=true;row=0}}else invalid=true}if(invalid||!digits||col<1||col>16384||row<1||row>1048576)return null;return[new TextDecoder().decode(b.slice(0,bang)),row,col-1]};
+const alphabet=['A','b','Z','0','1','9','!','-','é'];let seed=17;for(let n=0;n<2000;n++){let id='';for(let j=0;j<(n%17);j++){seed=(seed*1664525+1013904223)>>>0;id+=alphabet[seed%alphabet.length]}let a=reference(id),b=incremental(id);if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify({id,a,b}))}return 2000;
+}
+if(test()!==2000)throw Error('wrong count');

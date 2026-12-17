@@ -1,0 +1,9 @@
+import {readFile,writeFile} from "node:fs/promises";import {dirname,join} from "node:path";import {fileURLToPath} from "node:url";
+const ticket=dirname(fileURLToPath(import.meta.url)),out=join(ticket,"🗑️generated");for(const name of ["stage-svg-paged-children.mjs","prepare-svg-input-bounded-svg.mjs"]){const c=Bun.spawn([process.execPath,join(ticket,name)],{stdout:"inherit",stderr:"inherit"});if(await c.exited)process.exit(1);}
+let source=await readFile(join(out,"svg-input-bounded-svg.rs"),"utf8");const once=(a,b)=>{if(source.split(a).length!==2)throw Error("paged binder test anchor changed: "+a);source=source.replace(a,b)};
+source=source.replaceAll("#[cfg(test)]","#[cfg(any())]");
+once("attrs:Vec<SvgAttr>, children:Vec<SvgNode> }, Text", "attrs:Vec<SvgAttr>, children:semio_framework_value::PagedList<SvgNode,{usize::MAX}> }, Text");
+once("Element { name: String, attrs: SvgRetireVec<SvgAttr>, children: SvgRetireVec<SvgNode> },","Element { name: String, attrs: SvgRetireVec<SvgAttr>, children: semio_framework_value::PagedList<SvgNode,{usize::MAX}> },");
+once("attrs: SvgRetireVec(attrs), children: SvgRetireVec(children)","attrs: SvgRetireVec(attrs), children");
+const start=source.indexOf("mod binding {\n"),end=source.indexOf("\npub use binding::{SvgTreeBinding, SvgBindingRetirement};",start);if(start<0||end<0)throw Error("missing actual binder module");let binder=await readFile(join(out,"paged-svg-binding.rs"),"utf8");binder=binder.replace("//! 🌳️","// 🌳️").replaceAll("crate::schema::snapshot::document::svg_retirement_sealed","crate::schema::snapshot::svg_retirement_sealed");source=source.slice(0,start)+"mod binding {\n"+binder+"\n}\n"+source.slice(end);
+source+="\n"+await readFile(join(ticket,"svg-paged-binder-tests.rs"),"utf8");await writeFile(join(out,"svg-paged-binder-test.rs"),source);

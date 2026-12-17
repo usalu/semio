@@ -1,0 +1,13 @@
+# Warden source handover health
+
+The old source-drift branch spawned a detached successor and unconditionally exited, including when the successor failed imports or closed host-policy validation. The successor therefore could die before taking the lock while its predecessor had already released it.
+
+The new successor preflights its imports, closed host policy and disk-watermark initialization. It checks the predecessor PID and recorded nonempty start text against the lock and the actual parent, then sends a closed readiness receipt over the private inherited child IPC channel. The predecessor continues its regular guard ticks while it waits: only its exact live child, matching PID, lock owner and current source observation, before the existing bounded deadline can receive release. Failure, timeout, lost identity or changed source disconnects the offer and retries at the existing source-check interval. The child refuses a different or malformed lock and rechecks the observed source during lock acquisition. An unsuccessful handover never authorizes the predecessor's code exit. Parent cleanup removes only its own matching PID and start lock.
+
+The digest is correlation with the observed live files, not proof that concurrently changing files equal the already-imported bytes. Even a healthy receipt cannot prevent the successor from crashing after the final check. The already-running old generation does not implement this protocol: its legacy successor launch lacks the private channel and is refused, so the first rollout required the separately supervised standalone adoption performed by the coordinator. No live Warden was started or signaled during this implementation.
+
+The neutral cases are validated against the closed JSON schema and an independent SQLite decision. Focused tests passed 6 tests and 45 assertions: fake loop lock retention, failed-start continuation, different-owner lock refusal, stale/dead/version mismatch and cancelled callback; a harmless dummy child exercised the actual spawned private IPC transport. Bun transpilation parsed the main and loop. No end-to-end live Warden takeover was performed.
+
+The checked source SHA-256 values were main `69e569ab0699aa679257c5923d15701c5e1583248543fd8cfb5931a0e489e81c`, loop `c5e576697b5c2cf09b7897dd028e6114fc74955afcc8e9078f6fc4641d42cf31`, Warden schema `76503112644c58685be70bed1c5817ce3be7d34634eeaf63c7ef5971b24cea26`, and handover owner `d3d3f01c5ee1bad33c3ea62860706025317e7910e1f09c94f93a2eccaf54fc14`.
+
+The mounted idle/no-successor regression also passes (1 test, 5 assertions). Its first run exposed a variable shadowing bug introduced during this change; the handover variable was renamed and both focused suites were rerun successfully.

@@ -1,0 +1,25 @@
+{
+  "artboard": [
+    20,
+    10
+  ],
+  "pathBounds": [
+    30,
+    5,
+    40,
+    25
+  ],
+  "strokeWidth": 4,
+  "imageBounds": [
+    10,
+    20,
+    45,
+    33
+  ],
+  "expected": [
+    0,
+    0,
+    45,
+    33
+  ]
+}

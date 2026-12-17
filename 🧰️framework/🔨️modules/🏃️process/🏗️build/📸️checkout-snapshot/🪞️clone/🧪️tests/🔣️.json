@@ -1,0 +1,73 @@
+{
+ "contract": "checkout-clone-v1",
+ "budget": 1000,
+ "decisions": [
+  {
+   "id": "clone-never-refuses",
+   "clone": true,
+   "copied": 999999,
+   "next": 999999,
+   "allowed": true
+  },
+  {
+   "id": "physical-within-budget",
+   "clone": false,
+   "copied": 400,
+   "next": 600,
+   "allowed": true
+  },
+  {
+   "id": "physical-one-byte-over",
+   "clone": false,
+   "copied": 400,
+   "next": 601,
+   "allowed": false
+  },
+  {
+   "id": "physical-single-file-over",
+   "clone": false,
+   "copied": 0,
+   "next": 1001,
+   "allowed": false
+  },
+  {
+   "id": "physical-empty-file",
+   "clone": false,
+   "copied": 1000,
+   "next": 0,
+   "allowed": true
+  }
+ ],
+ "probes": [
+  {
+   "id": "same-device-clone-works",
+   "devices": [
+    7,
+    7
+   ],
+   "clones": true,
+   "clone": true,
+   "reason": "cloned"
+  },
+  {
+   "id": "other-device",
+   "devices": [
+    7,
+    8
+   ],
+   "clones": true,
+   "clone": false,
+   "reason": "other-device"
+  },
+  {
+   "id": "same-device-without-clone",
+   "devices": [
+    7,
+    7
+   ],
+   "clones": false,
+   "clone": false,
+   "reason": "unsupported"
+  }
+ ]
+}

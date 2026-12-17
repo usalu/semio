@@ -3,7 +3,9 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Language } from "@teaching/staffage";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import type { Asset, Language } from "@teaching/staffage";
 import { ArchiveProvider } from "../../🔨️modules/🧭️context/🟦️.tsx";
 import { Viewer } from "../../🔨️modules/🎛️viewer/🟦️.tsx";
 import { translator } from "../../🔨️modules/🌐️i18n/🟦️.ts";
@@ -62,11 +64,24 @@ describe("🔗️ the address carries the viewpoint and the camera", () => {
 });
 
 describe("🎚️ the viewer", () => {
-  function Stateful(props: { readonly initial: ViewerState; readonly patches: Partial<ViewerState>[]; readonly language?: Language }): ReactElement {
+  function Stateful(props: { readonly asset?: Asset; readonly initial: ViewerState; readonly patches: Partial<ViewerState>[]; readonly language?: Language }): ReactElement {
     const [viewer, setViewer] = useState(props.initial);
-    return wrap(<Viewer asset={sampleFigure} viewer={viewer} onChange={(patch) => { props.patches.push(patch); setViewer((current) => ({ ...current, ...patch })); }} />, props.language);
+    return wrap(<Viewer asset={props.asset ?? sampleFigure} viewer={viewer} onChange={(patch) => { props.patches.push(patch); setViewer((current) => ({ ...current, ...patch })); }} />, props.language);
   }
   const clip: ViewerState = { ...DEFAULT_VIEWER, selection: { kind: "clip", clip: "walk" }, timeS: 0.5 };
+
+  it("zooms a named floor plan at constant paper scale and returns to a viewpoint", () => {
+    const { asset } = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../../../🗂️catalog/🏠️houses/slope-cantilever-house/🔣️.json"), "utf8"));
+    const { container } = render(<Stateful asset={asset} initial={{ ...DEFAULT_VIEWER, drawing: "cellar-plan", zoom: 1, timeS: 0 }} patches={[]} />);
+    const width = () => parseFloat(container.querySelector<HTMLElement>('[data-drawing="cellar-plan"]')!.style.width);
+    const original = width();
+    expect(original).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: ENGLISH["viewer.zoomIn"] }));
+    expect(width()).toBeCloseTo(original * 1.25);
+    fireEvent.click(screen.getByText("Plan (top view)"));
+    expect(container.querySelector("[data-drawing]")).toBeNull();
+    expect(container.querySelector('[data-staffage-figure][data-viewpoint="plan"]')).not.toBeNull();
+  });
 
   it("puts a folded inspector before the mobile stage", () => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(max-width: 767px)", media: query, addEventListener() {}, removeEventListener() {} }));

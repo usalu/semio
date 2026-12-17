@@ -1,0 +1,7 @@
+# Wasm unit-cache root audit
+
+The checked source exposes one local unit-cache root per compiler store: unitCacheRootV1(storeRoot) returns storeRoot/u. The launcher constructs SEMIO_UNIT_CACHE_ROOT from its admitted storage, installs the wrapper and lane under that root, and the wrapper calls lookupUnitV1(settings.root, ...) and later publishes, locks, records history, and may collect using that same root. The environment value is therefore not a read-only second source or an import operation. Directly repointing it at the old store would alter its custody and was not attempted.
+
+The wrapper also has a separately configured fleet/remote-cache lookup governed by its remote endpoint and identity contract. The source inspected does not establish that the specific old local entries were published there, that a service for them exists, or that this running Cargo process can acquire a different configuration. It does not establish a local multi-root or read-only import route. No feasible command for this particular old-to-new transfer is proven. Key compatibility and retained-entry validity also remain unverified; equivalent compilation alone does not establish a cache hit.
+
+The old .cache/b/r/m/u directory exists; the separately checked .cache/b/r/m/vl/u does not. This listing alone does not establish the running override's actual nested cache root. No caches, processes or active mounts were changed and no build was started.

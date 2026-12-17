@@ -1,0 +1,298 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/♻️retirement-lift.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/♻️retirement-lift.ts
+@@ -2,14 +2,14 @@
+  * @see ../../🎣️tiers/🧬️schema/🔣️.json `RetirementPolicy` `ProbationPutCase` `RetirementWatchCase` */
+ import {afterAll,expect,test} from "bun:test";
+ import {createHash} from "node:crypto";
+-import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+ import attestFixture from "../../🩺️attest/🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
+ import {liftDrainedRetirementsV1,readRetirementV1,retireAfterProbationBreachV1,writeAttestationV1,writeRetirementV1,type FleetAttestationV1} from "../../🩺️attest/🟦️.ts";
+ import {PUBLISH_FLOOR_POLICY_V1,REBASELINE_POLICY_V1,RETIREMENT_POLICY_V1} from "../../🎣️tiers/🟦️.ts";
+ import {appendEventsV1,formatHlcV1,storeBlobV1,type FleetEventV1} from "../../📒️journal/🟦️.ts";
+-import {closeReplicaV1,followOnceV1,openReplicaV1,publishOnceV1,type ReplicaEventV1,type ReplicaV1} from "../🟦️.ts";
++import {closeReplicaV1,followOnceV1,openReplicaV1,publishNewPathsV1,publishOnceV1,type ReplicaEventV1,type ReplicaV1} from "../🟦️.ts";
+ 
+ const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-lift-${label}-`));scratch.push(path);return path;};
+ afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+@@ -135,3 +135,88 @@
+   expect(events.some(event=>event.event==="refused"&&event.reason==="probation")).toBe(false);
+  }finally{await closeReplicaV1(old);await closeReplicaV1(apply);await closeReplicaV1(third);}
+ },120_000);
++
++const lostTexts=(directory:string):string[]=>{
++ const found:string[]=[];
++ const walk=(at:string):void=>{for(const name of readdirSync(at)){const next=join(at,name);if(statSync(next).isDirectory())walk(next);else found.push(readFileSync(next,"utf8"));}};
++ try{walk(directory);}catch{return [];}
++ return found;
++};
++
++const publishedBy=(store:string,origin:string,path:string,text:string):boolean=>{
++ const directory=join(store,"v1","origins",origin,"segments");
++ if(!existsSync(directory))return false;
++ const sha=createHash("sha256").update(text).digest("hex");
++ return readdirSync(directory).some(name=>readFileSync(join(directory,name),"utf8").split("\n").some(line=>line.includes(JSON.stringify(path))&&line.includes(sha)));
++};
++
++const EDIT="landed live by the retired origin\n";
++
++/** 🚷️ The daemon loop publishes with `publishNewPathsV1` once it has read its own retirement and with `publishOnceV1` before: the first scenario is the loop of a replica that knows it is retired, the second the loop that has not read the record yet. */
++const retiredEdit=async(retiredFirst:boolean):Promise<{published:boolean;disk:string;lost:string[]}>=>{
++ const store=temp("retired-edit"),clock={now:Date.now()},roots={writer:temp("writer"),retired:temp("retired")};
++ const open=(worktree:string,originId:string):Promise<ReplicaV1>=>openReplicaV1({worktree,storeRoot:store,moduleHold:{enabled:false},originId,groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>clock.now});
++ const put=(root:string,text:string):void=>{mkdirSync(join(root,"plants"),{recursive:true});writeFileSync(join(root,"plants","ash.json"),text);clock.now+=1000;};
++ const retire=async():Promise<void>=>{await writeRetirementV1(store,{version:1,originId:"retired",by:"server",hlc:hlcOf(clock.now,"server"),wallMs:clock.now,reason:"test",retired:true});clock.now+=1000;};
++ const writer=await open(roots.writer,"writer");
++ let retired:ReplicaV1|undefined;
++ try{
++  put(roots.writer,"first head\n");await publishOnceV1(writer);
++  if(retiredFirst){await retire();retired=await open(roots.retired,"retired");await followOnceV1(retired);}
++  else{retired=await open(roots.retired,"retired");await followOnceV1(retired);await retire();}
++  expect(readFileSync(join(roots.retired,"plants","ash.json"),"utf8")).toBe("first head\n");
++  put(roots.retired,EDIT);
++  if(retiredFirst)await publishNewPathsV1(retired);else await publishOnceV1(retired);
++  const published=publishedBy(store,"retired","plants/ash.json",EDIT);
++  put(roots.writer,"newer head of the writer\n");await publishOnceV1(writer);await followOnceV1(retired);
++  return {published,disk:readFileSync(join(roots.retired,"plants","ash.json"),"utf8"),lost:lostTexts(join(roots.retired,".cache","f","lost"))};
++ }finally{await closeReplicaV1(writer);if(retired!==undefined)await closeReplicaV1(retired);}
++};
++
++test("a retired origin whose retirement was written first never publishes an edit of a known path and keeps it on disk or in lost against a newer head",async()=>{
++ const result=await retiredEdit(true);
++ expect(result.published,"the edit of a retired origin was never published").toBe(false);
++ expect(result.disk===EDIT||result.lost.includes(EDIT),`the unpublished edit survives on disk or in lost: ${JSON.stringify(result)}`).toBe(true);
++},120_000);
++
++test("an edit published before the retirement was seen is the head of its own origin and is the only copy that a newer head may replace",async()=>{
++ const result=await retiredEdit(false);
++ expect(result.published,"the edit left before the retirement was seen").toBe(true);
++},120_000);
++
++test("kill-after-blob: the unpublished blob of a daemon that died between staging and publishing is not content of others, its edit is published",async()=>{
++ const store=temp("kill-blob"),clock={now:Date.now()},roots={writer:temp("kw"),other:temp("ko")};
++ const open=(worktree:string,originId:string):Promise<ReplicaV1>=>openReplicaV1({worktree,storeRoot:store,moduleHold:{enabled:false},originId,groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>clock.now});
++ const put=(root:string,text:string):void=>{mkdirSync(join(root,"plants"),{recursive:true});writeFileSync(join(root,"plants","ash.json"),text);clock.now+=1000;};
++ const edit="edit whose blob a dead daemon staged\n";
++ const writer=await open(roots.writer,"writer");
++ let other:ReplicaV1|undefined;
++ try{
++  put(roots.writer,"first head\n");await publishOnceV1(writer);
++  other=await open(roots.other,"other");await followOnceV1(other);
++  put(roots.other,edit);
++  await storeBlobV1(store,"other",join(roots.other,"plants","ash.json"));
++  expect(publishedBy(store,"other","plants/ash.json",edit),"no event carries the staged bytes yet").toBe(false);
++  await publishOnceV1(other);
++  expect(publishedBy(store,"other","plants/ash.json",edit),"the edit of the restarted daemon is published").toBe(true);
++ }finally{await closeReplicaV1(writer);if(other!==undefined)await closeReplicaV1(other);}
++},120_000);
++
++test("no-row-older: a file without a row that is older than the head is stale only when an event of the store carries its bytes, otherwise it is an edit made while down",async()=>{
++ const store=temp("no-row"),clock={now:Date.now()},roots={writer:temp("nw"),known:temp("nk"),fresh:temp("nf")};
++ const open=(worktree:string,originId:string):Promise<ReplicaV1>=>openReplicaV1({worktree,storeRoot:store,moduleHold:{enabled:false},originId,groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>clock.now});
++ const put=(root:string,text:string,agedSeconds=0):void=>{mkdirSync(join(root,"plants"),{recursive:true});const file=join(root,"plants","ash.json");writeFileSync(file,text);const at=new Date(clock.now-agedSeconds*1000);utimesSync(file,at,at);clock.now+=1000;};
++ const old="the first head\n",newer="the second head\n",unknown="bytes no event of the store carries\n";
++ const writer=await open(roots.writer,"writer");
++ let known:ReplicaV1|undefined,fresh:ReplicaV1|undefined;
++ try{
++  put(roots.writer,old);await publishOnceV1(writer);
++  put(roots.writer,newer);await publishOnceV1(writer);
++  put(roots.known,old,86_400);put(roots.fresh,unknown,86_400);
++  known=await open(roots.known,"known");await followOnceV1(known);
++  expect(readFileSync(join(roots.known,"plants","ash.json"),"utf8"),"bytes of an older version of the path are stale: the head is applied").toBe(newer);
++  expect(lostTexts(join(roots.known,".cache","f","lost")),"and the stale bytes are kept in lost").toContain(old);
++  fresh=await open(roots.fresh,"fresh");await followOnceV1(fresh);
++  expect(readFileSync(join(roots.fresh,"plants","ash.json"),"utf8"),"bytes no event carries are an edit and stay, however old the file is").toBe(unknown);
++ }finally{await closeReplicaV1(writer);if(known!==undefined)await closeReplicaV1(known);if(fresh!==undefined)await closeReplicaV1(fresh);}
++},120_000);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs
+@@ -466,6 +466,16 @@
+     static POLICY: std::sync::LazyLock<(u64, u64)> = std::sync::LazyLock::new(|| { let schema: Value = serde_json::from_str(include_str!("🧬️schema/🔣️.json")).unwrap(); let policy = &schema["definitions"]["PublishGroundPolicy"]["const"]; (policy["minimumTracked"].as_u64().unwrap(), policy["survivorBasisPoints"].as_u64().unwrap()) });
+     let expected = (manifest_rows + missing).saturating_sub(extra);
+     if !sealed { "unsealed" } else if basis != "journal" { "basis" } else if expected < POLICY.0 { "ok" } else if files * 10_000 < expected * POLICY.1 { "register" } else { "ok" }
++}
++
++/// 🧷️ Whether a local file whose content differs from the head of its path is a stale copy and no edit (schema `UnprovenRevertCase`, twin of `unprovenRevertIsStaleV1`): the content is already in the store (`known`) and the register `row` (mtime, seen) does not prove that the file was written after its last sync.
++pub fn unproven_revert_is_stale(head: Option<&str>, sha256: &str, known: bool, row: Option<(u64, Option<u64>)>, file_mtime_ms: u64) -> bool {
++    head.is_some_and(|head| head != sha256) && known && !row.is_some_and(|(mtime, seen)| mtime > 0 && seen.is_some() && file_mtime_ms > mtime)
++}
++
++/// 🛬️ What an incoming put does to the file of its path (schema `IncomingFateCase`, twin of `incomingFateV1`): `keep` for the same content, `apply` over bytes that equal the register row or a known base, `lost-apply` over an older copy (its bytes kept under `lost/`), else `merge-or-hold`: a local edit, retired origin or not, is merged or held and its bytes are kept.
++pub fn incoming_fate(differs: bool, same: bool, base: bool, older: bool) -> &'static str {
++    if same { "keep" } else if !differs || base { "apply" } else if older { "lost-apply" } else { "merge-or-hold" }
+ }
+ 
+ /// 🧳️ The sender rule after a snapshot jump (schema `JumpCase`): true for a leftover that is never published.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🟦️.ts
+@@ -555,6 +555,20 @@
+ export function heldReleaseVerdictV1(ring:readonly string[],head:string|null,sha256:string,base:string|null):"release"|"hold"{
+  if(head===null)return "release";
+  return base===head&&sha256!==head&&!olderThanHeadV1(ring,head)(sha256)?"release":"hold";
++}
++
++
++/** 🧷️ Whether a local file whose content differs from the head of its path is a stale copy and no edit: the content is already in the store (`known`) and the register `row` does not prove that the file was written after its last sync (a row verified against the bytes, `mtimeMs` above zero and `seenMs` set, and a file written after it).
++ * @see ./🧬️schema/🔣️.json `UnprovenRevertCase` */
++export function unprovenRevertIsStaleV1(head:string|null,sha256:string,known:boolean,row:Readonly<{mtimeMs:number;seenMs:number|null}>|null,fileMtimeMs:number):boolean{
++ return head!==null&&head!==sha256&&known&&!(row!==null&&row.mtimeMs>0&&row.seenMs!==null&&fileMtimeMs>row.mtimeMs);
++}
++
++
++/** 🛬️ What an incoming put does to the file of its path: `keep` for the same content, `apply` over bytes that equal the register row or a known base, `lost-apply` over an older copy (its bytes kept under `lost/`), else `merge-or-hold`: a local edit, retired origin or not, is merged or held and its bytes are kept.
++ * @see ./🧬️schema/🔣️.json `IncomingFateCase` */
++export function incomingFateV1(differs:boolean,same:boolean,base:boolean,older:boolean):"keep"|"apply"|"lost-apply"|"merge-or-hold"{
++ return same?"keep":!differs||base?"apply":older?"lost-apply":"merge-or-hold";
+ }
+ 
+ /** 🧳️ The sender rule after a snapshot jump: a file written before the jump (`mtimeMs` < `jumpMs`) is a leftover of the old tree and never published; `publish` for any later write or without a jump. Pure; the Rust twin and the Python oracle read the same vectors.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs
+@@ -349,6 +349,21 @@
+ }
+ 
+ #[test]
++fn an_incoming_put_never_overwrites_a_local_edit_without_keeping_it_by_the_shared_vectors() {
++    for row in fixture()["incomingFates"].as_array().unwrap() {
++        assert_eq!(incoming_fate(row["differs"].as_bool().unwrap(), row["same"].as_bool().unwrap(), row["base"].as_bool().unwrap(), row["older"].as_bool().unwrap()), row["fate"].as_str().unwrap(), "{}", row["name"]);
++    }
++}
++
++#[test]
++fn an_unproven_revert_to_known_content_is_stale_by_the_shared_vectors() {
++    for row in fixture()["unprovenReverts"].as_array().unwrap() {
++        let register = row["row"].as_object().map(|each| (each["mtimeMs"].as_u64().unwrap(), each["seenMs"].as_u64()));
++        assert_eq!(unproven_revert_is_stale(row["head"].as_str(), row["sha256"].as_str().unwrap(), row["known"].as_bool().unwrap(), register, row["fileMtimeMs"].as_u64().unwrap()), row["stale"].as_bool().unwrap(), "{}", row["name"]);
++    }
++}
++
++#[test]
+ fn probation_puts_and_the_retirement_watch_follow_the_shared_vectors() {
+     for row in fixture()["probationPuts"].as_array().unwrap() {
+         let record = row["retirement"].as_object().map(|each| (each["hlc"].as_str().unwrap(), each["retired"].as_bool().unwrap(), each["probationUntilMs"].as_u64()));
+--- a/🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/🔌️probe/🟦️.ts
++++ b/🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/🔌️probe/🟦️.ts
+@@ -1,6 +1,8 @@
+ /** 🔌️ How a probe of the store root ended: `ok` (listed), `missing` (no directory, nothing mounted), `denied` (the system refuses the listing), `waiting-for-consent` (the root answers a `stat` but the listing never returns: the operating system holds every open of the volume until a consent prompt is answered, as macOS does for a network volume that a service has not been allowed to read) or `stalled` (not even the `stat` returns: a hard mount whose server does not answer). */
+ export type StoreAccessV1="ok"|"missing"|"denied"|"waiting-for-consent"|"stalled";
+ 
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++
+ type Pending={statted:boolean;done:Promise<StoreAccessV1>};
+ type Slot={worker:Worker;pending?:Pending;resolve?:(access:StoreAccessV1)=>void};
+ 
+@@ -18,18 +20,35 @@
+  }catch(error){self.postMessage(failure(error));}
+ };`;
+ 
+-const slots=new Map<string,Slot>();
++const slots=new Map<string,Slot>(),urls=new Map<string,string>();
+ 
++/** 🧵️ The number of probe threads this process holds right now: at most `maximumIdleProbeWorkers` idle ones plus one per root whose probe is still blocked.
++ * @see ../🧬️schema/🔣️.json `Policy` */
++export const storeAccessWorkersV1=():number=>slots.size;
++
++/** 🧵️ Ends the least recently used idle probe threads until one more fits under the bound: a thread whose probe is still blocked is never ended, because the next caller of that root must share it instead of starting another one, so a process with a single store keeps its single thread and a process that probes many distinct roots (a test that opens a fresh store per case) no longer leaks one thread, one event loop and one blob URL per root. */
++function makeRoom():void{
++ const {maximumIdleProbeWorkers}=schema.definitions.Policy.const;
++ for(const [root,slot] of slots){
++  if(slots.size<maximumIdleProbeWorkers)return;
++  if(slot.pending!==undefined)continue;
++  slots.delete(root);slot.worker.terminate();
++ }
++}
++
+ function slotOf(root:string,code:string):Slot{
+  const existing=slots.get(root);
+- if(existing!==undefined)return existing;
+- const url=URL.createObjectURL(new Blob([code],{type:"text/javascript"})),worker=new Worker(url) as Worker&Readonly<{unref():void}>,slot:Slot={worker};
++ if(existing!==undefined){slots.delete(root);slots.set(root,existing);return existing;}
++ makeRoom();
++ let url=urls.get(code);
++ if(url===undefined){url=URL.createObjectURL(new Blob([code],{type:"text/javascript"}));urls.set(code,url);}
++ const worker=new Worker(url) as Worker&Readonly<{unref():void}>,slot:Slot={worker};
+  worker.unref();
+  worker.onmessage=event=>{
+   if(event.data==="statted"){if(slot.pending!==undefined)slot.pending.statted=true;return;}
+   const finish=slot.resolve;slot.pending=undefined;slot.resolve=undefined;finish?.(event.data as StoreAccessV1);
+  };
+- worker.onerror=()=>{const finish=slot.resolve;slot.pending=undefined;slot.resolve=undefined;slots.delete(root);worker.terminate();finish?.("stalled");};
++ worker.onerror=()=>{const finish=slot.resolve;slot.pending=undefined;slot.resolve=undefined;if(slots.get(root)===slot)slots.delete(root);worker.terminate();finish?.("stalled");};
+  slots.set(root,slot);
+  return slot;
+ }
+--- a/🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/🧬️schema/🔣️.json
+@@ -3,8 +3,8 @@
+   "title": "Fleet store gate",
+   "definitions": {
+     "Policy": {
+-      "description": "How long one probe of the shared store may take, how long its verdict counts and after how much of that time a new probe starts in the background; `sharedVerdictMilliseconds` is how long a verdict that another process of this machine wrote (ephemeral, local-only, one file per store under the temporary directory) is adopted without probing again.",
+-      "const": { "probeDeadlineMilliseconds": 5000, "secondaryReadDelayMilliseconds": 3, "verdictMilliseconds": 30000, "renewShare": 0.5, "sharedVerdictMilliseconds": 5000 }
++      "description": "How long one probe of the shared store may take, how long its verdict counts and after how much of that time a new probe starts in the background; `sharedVerdictMilliseconds` is how long a verdict that another process of this machine wrote (ephemeral, local-only, one file per store under the temporary directory) is adopted without probing again; `maximumIdleProbeWorkers` is how many probe threads of idle roots this process keeps before it ends the least recently used one (a thread whose probe is still blocked is never ended).",
++      "const": { "probeDeadlineMilliseconds": 5000, "secondaryReadDelayMilliseconds": 3, "verdictMilliseconds": 30000, "renewShare": 0.5, "sharedVerdictMilliseconds": 5000, "maximumIdleProbeWorkers": 4 }
+     },
+     "Access": {
+       "description": "How a probe of the store root ended; `unknown` before the first probe has ended.",
+--- a/🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/🔌️probe/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/🔌️probe/🧪️tests/🟦️.ts
+@@ -1,4 +1,4 @@
+-/** 🔌️ Contract: a probe of the store root tells a volume that lists from one that answers a `stat` and blocks every open (`waiting-for-consent`), from one that does not answer at all (`stalled`) and from no mount (`missing`), and it never holds more than its own thread.
++/** 🔌️ Contract: a probe of the store root tells a volume that lists from one that answers a `stat` and blocks every open (`waiting-for-consent`), from one that does not answer at all (`stalled`) and from no mount (`missing`), and it never holds more threads than the policy bound.
+  * @see ./🧫️fixtures/🔣️.json the cases */
+ import {expect,test} from "bun:test";
+ import {spawnSync} from "node:child_process";
+@@ -6,7 +6,8 @@
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+ import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+-import {probeStoreAccessV1,storeAccessWorkerSourceV1} from "../🟦️.ts";
++import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
++import {probeStoreAccessV1,storeAccessWorkersV1,storeAccessWorkerSourceV1} from "../🟦️.ts";
+ 
+ const workers:Record<string,string>={
+  normal:storeAccessWorkerSourceV1,
+@@ -30,6 +31,27 @@
+  }finally{rmSync(directory,{recursive:true,force:true});}
+ });
+ 
++test("probing many distinct roots keeps no more probe threads than the policy bound",async()=>{
++ const directories=Array.from({length:fixture.workerBound.distinctRoots},()=>mkdtempSync(join(tmpdir(),"store-gate-probe-")));
++ try{
++  expect(schema.definitions.Policy.const.maximumIdleProbeWorkers).toBe(fixture.workerBound.maximumIdleProbeWorkers);
++  for(const directory of directories){
++   expect<string>(await probeStoreAccessV1(directory,fixture.deadlineMilliseconds,workers.normal)).toBe("ok");
++   expect(storeAccessWorkersV1()).toBeLessThanOrEqual(fixture.workerBound.maximumIdleProbeWorkers);
++  }
++ }finally{for(const directory of directories)rmSync(directory,{recursive:true,force:true});}
++});
++
++test("the thread of a root whose probe is blocked is never ended to make room",async()=>{
++ const blocked=mkdtempSync(join(tmpdir(),"store-gate-probe-")),others=Array.from({length:fixture.workerBound.distinctRoots},()=>mkdtempSync(join(tmpdir(),"store-gate-probe-")));
++ try{
++  expect<string>(await probeStoreAccessV1(blocked,fixture.deadlineMilliseconds,workers["blocks-after-stat"])).toBe(fixture.workerBound.blockedStaysShared);
++  for(const directory of others)await probeStoreAccessV1(directory,fixture.deadlineMilliseconds,workers.normal);
++  expect<string>(await probeStoreAccessV1(blocked,fixture.deadlineMilliseconds,workers.normal)).toBe(fixture.workerBound.blockedStaysShared);
++  expect(storeAccessWorkersV1()).toBeLessThanOrEqual(fixture.workerBound.maximumIdleProbeWorkers+1);
++ }finally{for(const directory of [blocked,...others])rmSync(directory,{recursive:true,force:true});}
++});
++
+ test.skipIf(process.platform==="win32")("a blocking physical open in the probe cannot retain the caller process",()=>{
+  const oracle=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),process.execPath,import.meta.resolve("../🟦️.ts"),String(fixture.deadlineMilliseconds),String(fixture.limitMilliseconds)],{encoding:"utf8",timeout:fixture.limitMilliseconds+2000});
+  expect(oracle.status,oracle.stderr).toBe(0);
+--- a/🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/🔌️probe/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/🔌️probe/🧪️tests/🧫️fixtures/🔣️.json
+@@ -1,9 +1,10 @@
+ {
+- "description": "Probes of the store root: the worker that lists it, the state of the root and what the probe reports. `blocks-after-stat` answers the stat and never lists (macOS holds every open of a network volume until its consent prompt is answered); `blocks-at-stat` never answers (a hard mount whose server is gone).",
++ "description": "Probes of the store root: the worker that lists it, the state of the root and what the probe reports. `blocks-after-stat` answers the stat and never lists (macOS holds every open of a network volume until its consent prompt is answered); `blocks-at-stat` never answers (a hard mount whose server is gone). `workerBound`: probing `distinctRoots` different roots one after another keeps at most `maximumIdleProbeWorkers` probe threads (the value of the store gate policy), and the thread of a root whose probe is still blocked is never ended.",
+  "deadlineMilliseconds": 200,
+  "limitMilliseconds": 3000,
+  "concurrent": {"blocked":"waiting-for-consent","recovered":"ok"},
+  "blockedOpen": {"status":0,"access":"waiting-for-consent"},
++ "workerBound": {"maximumIdleProbeWorkers":4,"distinctRoots":12,"blockedStaysShared":"waiting-for-consent"},
+  "cases": [
+   {"name": "a listed directory", "root": "directory", "worker": "normal", "expect": "ok"},
+   {"name": "a missing mount", "root": "missing", "worker": "normal", "expect": "missing"},

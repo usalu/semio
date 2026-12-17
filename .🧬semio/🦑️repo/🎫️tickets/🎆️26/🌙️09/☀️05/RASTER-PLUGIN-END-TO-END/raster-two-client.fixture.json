@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "catalogPackages": [
+    "stdio",
+    "stdio-text",
+    "gis",
+    "note",
+    "writer",
+    "draw",
+    "puzzle",
+    "sourcing",
+    "space",
+    "raster"
+  ],
+  "artifactKind": "2d.raster",
+  "canvas": {
+    "width": 512,
+    "height": 512
+  },
+  "source": {
+    "width": 32,
+    "height": 32,
+    "rgba": [
+      23,
+      120,
+      80,
+      255
+    ]
+  },
+  "edits": [
+    {
+      "client": 1,
+      "x": 4,
+      "y": 5,
+      "width": 4,
+      "height": 4,
+      "rgba": [
+        200,
+        40,
+        60,
+        255
+      ]
+    },
+    {
+      "client": 2,
+      "x": 20,
+      "y": 19,
+      "width": 4,
+      "height": 4,
+      "rgba": [
+        40,
+        90,
+        220,
+        255
+      ]
+    }
+  ],
+  "outageMs": 15000
+}

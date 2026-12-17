@@ -1,0 +1,7 @@
+# Native Poll Retirement
+
+The isolated candidate `🗑️generated/native-poll-retirement` reuses the existing inline `RetainedCloneStep` leaf in the retirement package (`♻️retirement/📦️packages/🦀️rust/🦀️.rs:20`) and stages a generic `NativeReceivingEffectPoll<E>` retirement implementation in its native owning module. Exact FE predecessor digests are recorded in `inputs.json`. It delegates to the existing controlled `Result` retirement: pending maps to the inline unit branch, completed maps to the original whole `RetainedWorkOutcome`. Its owned error contains child, producer refusal, work refusal, and the complete `OriginalReceivingPrimary`; the existing failure retirement traverses all of these. Unknown child `E` is never treated as a leaf: its declared readiness and controlled-retirement support remain required.
+
+The mapping discards Work metadata only when retirement is explicitly initiated after its settlement. It does not settle a pending child, authenticate a Source, accept a failed Post, or authorize retirement of an unresolved receipt. Those remain caller obligations. The supplied generic `RetireOwned` result cursor and existing native source close must still be composed and checked, including the outer receiving wrapper's own retirement support.
+
+The staged poll fragment passed rustfmt syntax checking (run `20261212T235822950Z-73510-xip7mw`; subsequent change only adds its explicit generic bound). The implementation has not been typechecked against the framework or run under a real effect bank. No live or FE source changed.

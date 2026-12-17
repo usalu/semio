@@ -1,0 +1,39 @@
+# SVG Paged Children Integration — December 10
+
+The guarded ticket-only overlay changes the actual SvgNode element children and binder bound_children to PagedList. Its staged retirement fields preserve the paged children directly. The binder now retains an emitted child in a pending slot and offers original-effect page reservation and placement, and has an advance-until-pending boundary. Its existing advance still performs cold placement and other binding work remains unfunded. Pending ownership is included in the retirement carrier.
+
+The overlay also adapts the base snapshot empty-root constructor, text and binary document-parts decoders, and eager native attribute binder. The latter still makes a contiguous temporary and must be replaced for the bounded route. The separate Draw overlay stages one-swap-at-a-time reversal of paged child lists before popping, preserving order without a full upfront reverse. Draw job steps still lack grants and its other storage and parser source remain incomplete.
+
+The framework PagedList ToValue and FromValue implementations use DslValue::Array, so the intended wire shape remains an array. This was source-checked, not demonstrated with the real derived SvgNode codec. The shared svg-paged-binder-fixture.json was parsed by saxes and confirmed 128 ordered names. A wallet-driven harness uses the exact staged binder with a narrow schema and XML fixture port, checking pending-child denial, page reservation, ordering and controlled retirement. Its Rust execution has not run: repo test-rust timed out at its 300-second MCP boundary, and the pbdb95 native lane was reclaimed before the isolated compiler could start.
+
+More than thirty SVG schema, IO, mutation, subset and Draw files refer to SvgNode::Element; the staged base sources do not yet cover all of them. Actual compilation of the paged schema, codecs and downstream readers is outstanding, as is direct paged construction from the XML parser and fully funded binder stepping. No live production sources were edited.
+
+## Native checked integration
+
+The staged actual XML document, exact SVG scalar definitions, paged SVG document schema, real attribute helpers and staged SvgTreeBinding compiled together as native artifacts in lane p82566. The exact binder test passed with 128 child elements, original-wallet pending-child page reservation and append, zero-grant ownership retention, order checks and controlled retirement. A separate actual paged root with 32768 children was built using funded page reservations and appends and retired with maximum physical release quote 4032 bytes. The external saxes fixture confirms the 128 child names and ordering. The runner is run-native-svg-paged-binder.mjs.
+
+The actual staged SvgNode derived ToValue and FromValue were linked and tested: children serialize to the same array value as Vec<SvgNode> and the node round-trips. The runner is run-svg-paged-schema-wire-test.mjs. The same type graph also ran the exact XML cursor on fixture text, the actual staged paged binder and the exact staged Draw index methods, preserving all 128 names in the saxes order. The runner is run-native-svg-paged-reader.mjs. The XML cursor and Draw index in that test use their existing eager advancement, not a fully funded original-turn route.
+
+The staged base diff, mutation-support, snapshot, demo, text/binary decoders and typed builder were adapted to the paged children field; Tiny/Basic conformance, mutation and test consumers still require compilation and possible changes. The full actual Draw source and editor have not been compiled with these overlays. The XML source tree and several binder allocations remain contiguous or unfunded, and old eager binding can create a temporary contiguous Vec. The isolated repo test request timed out after 300 seconds, but the later p82566 lane supported all pinned-rustc checks above through repo tools exec --light.
+
+
+### Actual owned input execution
+
+The staged complete SvgXmlInput compiles and links with the actual staged XML cursor, paged SVG schema, binder and real framework wallet using the captured p82566 native lane. The native reader harness now passes three tests, including 128 parsed children through the actual input owner, a zero-grant source-adoption refusal, funded binder transfer and child-page placement, ordered output, zero-grant retirement refusal retaining input and output, and controlled retirement. The separate actual cursor to binder to Draw index check and the saxes ordering oracle also pass.
+
+These checks use ordinary XML cursor advance and binder operations outside the paid child-placement seam; they do not prove fully funded parsing or whole Draw job execution. The remaining migration includes downstream source users, XML backing, and full editor compilation. No live sources were modified.
+
+
+Correction: earlier zero-grant observations used AuthoringWallet::run_invoked, which widens its effect for reply handoff. They must not be used as evidence of zero effective grant until rerun using AuthoringWallet::run. The separate paged source and lexical tests have since been rerun with the latter.
+
+## Paged XML equality and clone frontier
+
+PagedList already implements RetainedClone through the actual PagedListCloneEngine; it is not necessary to invent another generic clone. The XML retained materializer and XML diff projections still construct and accept Vec children and need separate migration. The existing retained sequence equality cursor is slice-specific: its inspection retains slice identity and its stepping reads contiguous indexed elements. PagedList uses a radix tree and exposes explicitly work-quoted get_source_step; treating it as a slice or calling uncharged get is invalid. The RetainedEquality work quote has no source argument, so an adapter must conservatively quote lookup work before it binds the source, then retain actual source/work identity across child dispatch and recovery.
+
+The staged paged-equality-pair.rs implements only the one-turn, preflighted pair lookup. It bounds a radix lookup by 4 + 2 * ceil(usize bits / 4), checks both actual quotes, refuses absent item/depth/work, charges both lookups, and checks their actual receipts. Its caller must still bind both original sources, implement the sequence cursor and child recovery, and close that custody. A language-neutral four-case fixture and SQLite oracle plus five native shim tests pass; the shim models the paged list and effect and does not prove the actual framework types. The former native framework lanes were reclaimed. No live framework/XML source was changed.
+
+The staged pair seam now confines the two borrowed elements to a higher-ranked callback and includes callback work in its receipt; six shim tests pass, including nested work accounting. It still cannot be used as a retained equality cursor until genuine original source bindings, recoverable reply custody, and controlled closure are supplied.
+
+A staged PagedPairHeader and PagedPairFrontier now join the pair lookup to a paid scalar header recording both owner addresses, lengths, and the original work binding. Denied close preserves the header; a wrong owner or work issuer is refused. Eight pinned-Rust shim tests and the independent SQLite fixture oracle pass. This remains a scalar/header projection layer, not a complete RetainedEquality cursor: the caller must retain genuine source loans and implement child reply recovery and retirement.
+
+The schema-backed neutral fixture is checked by the repository schema validator and SQLite. A negative pinned-Rust compile also confirms an element borrow cannot escape the scoped callback. The frontier does not implement reply recovery: invoking it again would charge the radix paths again, so it must not be used for a suspended child action until an original invocation route and recovery witness are added.

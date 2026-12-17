@@ -1,0 +1,7 @@
+# Diamond Wire And Cold Saw Editor Drafts
+
+The diamond-wire editor stage uses the admitted rig to show both stations of the tangent loop, separate axle-Z sheaves, motor and clearance envelopes. Normal world placement, direct addStep and the explicit addDiamondWireCrosscut command share selected-prefix placement, installed parameter and capability rules. The draft includes localized status, stock-bound clipboard refusal and panel projections. A mounted contribution-harness law is staged for a concrete edge refusal, valid one-click placement and two output volumes.
+
+The cold-saw catalogue draft retains the original blade diameter equivalence, kerf and height ratings while exposing only the supported square cut and the fixture-based physical pivot, spindle, guard, jaws and table slot. Editor drafts cover normal and direct placement, capability rules, no-pose clipboard refusal, physical blade and guarded movement preview, and localized panel projections. A mounted steel interaction law is also staged.
+
+All prospective scripts passed fresh anchors and pinned Rust syntax checks. The isolated diamond planner and preview passed three tiny native tests including the 22-case neutral corpus; the isolated cold-saw planner and preview passed three tiny native tests. Shipped descriptor serialization, full editor typechecking, mounted test execution and rendered interaction remain pending. No production files were changed by these drafts.

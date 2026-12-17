@@ -36,8 +36,24 @@ impl ArtifactPreparedOperationOutput {
     pub fn byte_at(&self,index:usize)->Option<u8>{self.bytes.get(index).copied()}
     pub fn iter(&self)->impl ExactSizeIterator<Item=u8>+'_ {self.bytes.iter().copied()}
 
+    /// 🚧️ Refuses a fragment that cannot fit the remaining payload extent, before any quote reads the exactly funded final page.
+    #[track_caller]
+    fn admit_extent(&self,fragment:usize)->Result<(),ValueError>{
+        if fragment<=self.maximum_payload_bytes-self.bytes.len(){return Ok(())}
+        if semio_framework_job::runtime_diagnostics_enabled(){
+            static DIAGNOSTICS: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+            use std::sync::atomic::Ordering::Relaxed;
+            if DIAGNOSTICS.fetch_update(Relaxed, Relaxed, |count| (count < 8).then_some(count + 1)).is_ok() {
+                eprintln!("operation output extent at {}: current={} fragment={fragment} bound={}", std::panic::Location::caller(), self.bytes.len(), self.maximum_payload_bytes);
+            }
+        }
+        Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"operation output payload extent exhausted"))
+    }
+
     /// 📏️ Quotes the next original page birth or bounded octet copy before construction.
+    #[track_caller]
     pub fn append_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
+        self.admit_extent(body)?;
         let depth=self.bytes.next_reserve_depth_demand().map_err(refusal)?.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::DepthLimit,"operation append depth overflow"))?;
         if !self.bytes.has_reserved_slot(){return Ok(RetirementDemand{copy_bytes:self.bytes.next_capacity_copy_byte_demand(self.maximum_payload_bytes).map_err(refusal)?,capacity_bytes:self.bytes.next_exact_capacity_allocation_bytes(self.maximum_payload_bytes).map_err(refusal)?.ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"operation output exhausted"))?,depth,..Default::default()})}
         Ok(RetirementDemand{copy_bytes:body.min(64).min(self.bytes.capacity()-self.bytes.len()),depth,..Default::default()})
@@ -56,17 +72,7 @@ impl ArtifactPreparedOperationOutput {
         let grant=effect.grant();
         if self.closing||self.closed||self.contiguous.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"operation output is closing or transferring"));}
         if source.is_empty()||grant.maximum_items==0{return Ok(Default::default());}
-        if source.len() > self.maximum_payload_bytes - self.bytes.len() {
-            if semio_framework_job::runtime_diagnostics_enabled() {
-                static DIAGNOSTICS: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
-                use std::sync::atomic::Ordering::Relaxed;
-                if DIAGNOSTICS.fetch_update(Relaxed, Relaxed, |count| (count < 8).then_some(count + 1)).is_ok() {
-                    let caller = std::panic::Location::caller();
-                    eprintln!("operation output extent at {caller}: current={} fragment={} bound={} grant={grant:?}", self.bytes.len(), source.len(), self.maximum_payload_bytes);
-                }
-            }
-            return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "operation output payload extent exhausted"));
-        }
+        self.admit_extent(source.len())?;
         let depth=self.bytes.next_reserve_depth_demand().map_err(refusal)?.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::DepthLimit,"operation output admission depth overflow"))?;
         if grant.maximum_depth<depth{return Ok(Default::default());}
         if !self.bytes.has_reserved_slot(){

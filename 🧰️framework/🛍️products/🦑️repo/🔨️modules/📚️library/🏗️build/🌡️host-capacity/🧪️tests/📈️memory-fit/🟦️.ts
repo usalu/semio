@@ -30,7 +30,7 @@ function simulate(policy:HostCapacityPolicyV1,learned:boolean,rows:readonly Trac
   minFree=Math.min(minFree,free);concurrent=Math.max(concurrent,grants.length);
   grants=grants.map(grant=>{const age=now-grant.admittedAtMs;return age>=3000&&(age-3000)%policy.wait.heartbeatMilliseconds<STEP?{...grant,observedMegabytes:Math.round(real(waiters.findIndex(row=>row.request.id===grant.id),now))}:grant;});
   const available=Math.max(0,free),pressure=available*10000<TOTAL*policy.pressure.availableCriticalBasisPoints?"critical" as const:available*10000<TOTAL*policy.pressure.availableWarnBasisPoints?"warn" as const:"normal" as const;
-  const host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:8,totalMegabytes:TOTAL,availableMegabytes:Math.round(available),pressure,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:null,openFilesMaximum:null,attachedImages:null};
+  const host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:8,totalMegabytes:TOTAL,availableMegabytes:Math.round(available),pressure,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:null,openFilesMaximum:null};
   const queue=waiters.filter(row=>waiting.has(row.request.id));if(queue.length===0)continue;
   for(const decision of evaluateHostCapacityV1(policy,host,grants,queue,now).decisions)if(decision.verdict==="admit"){
    const waiter=waiters.find(row=>row.request.id===decision.id)!;waiting.delete(decision.id);started.set(decision.id,now);

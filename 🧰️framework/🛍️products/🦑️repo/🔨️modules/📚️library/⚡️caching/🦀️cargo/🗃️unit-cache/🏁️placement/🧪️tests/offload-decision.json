@@ -8,6 +8,7 @@
     {"name": "a failed attempt names its reason and detail", "mode": "pin:g1-server", "crate": "k", "target": "wasm32-wasip2", "offload": false, "queue": false, "reason": "attempt-no-credential", "detail": "Unauthorized: bearer refused"},
     {"name": "finals mode decides too", "mode": "finals", "crate": "c", "target": "host", "offload": false, "queue": false, "reason": "ineligible-primary"},
     {"name": "never prints nothing", "mode": "never", "crate": "c", "target": "host", "offload": false, "queue": false, "reason": "never"},
-    {"name": "hostile text is bounded", "mode": "distribute", "crate": "x\n\"y", "target": "host", "offload": true, "queue": false, "reason": "headroom", "detail": "a b/c\nd"}
+    {"name": "hostile text is bounded", "mode": "distribute", "crate": "x\n\"y", "target": "host", "offload": true, "queue": false, "reason": "headroom", "detail": "a b/c\nd"},
+    {"name": "a fleet-first placement names its trigger and worker", "mode": "distribute", "crate": "serde", "target": "host", "offload": true, "queue": false, "reason": "fleet-first", "detail": "pressure:g1-m03"}
   ]
 }

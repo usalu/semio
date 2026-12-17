@@ -1,0 +1,54 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🟦️.ts
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🟦️.ts
+@@ -993,27 +993,26 @@
+ });
+ 
+ test("a retired daemon reports one retired event, publishes nothing but keeps applying what the fleet publishes, and resumes publishing after the undo",async()=>{
+- const store=temp("store"),a=machine("a",store),b=machine("b",store),awaited=(condition:()=>boolean):Promise<void>=>until(condition,Number.MAX_SAFE_INTEGER);
++ const store=temp("store"),a=machine("a",store),b=machine("b",store);
+  write(a,".gitignore",fixture.gitignore);write(a,"x.txt","one");await seedV1(a.options);await joinV1(b.options);
+  await open(a);
+  await writeRetirementV1(store,retirement("b",true,0));
+  const controller=new AbortController(),running=runV1(b.options,controller.signal,event=>b.events.push(event));
+  try{
+-  await awaited(()=>b.events.some(event=>event.event==="retired"));
+-  write(b,"x.txt","edited while retired");write(a,"y.txt","from a");await publish(a);
+-  await awaited(()=>read(b,"y.txt")==="from a");
++  await until(()=>b.events.some(event=>event.event==="retired"));
++  write(b,"parked.txt","never");write(a,"y.txt","from a");await publish(a);
++  await Bun.sleep(700);
+   expect(b.events.filter(event=>event.event==="retired")).toHaveLength(1);
+   expect(b.events.some(event=>event.event==="published")).toBe(false);
+   expect(await readHeadV1(store,"b")).toBeUndefined();
+-  await awaited(()=>read(b,"y.txt")==="from a");
++  await until(()=>read(b,"y.txt")==="from a");
+   expect(b.events.some(event=>event.event==="published")).toBe(false);
+   expect(await readHeadV1(store,"b")).toBeUndefined();
+   const report=await statusV1(b.options);
+   expect(validator("Status")(report),JSON.stringify(validator("Status").errors?.[0])).toBe(true);
+   expect(report.retired).toEqual({by:"a",reason:"left the fleet",wallMs:1_700_000_000_000});
+-  write(b,"resumed.txt","first put after the undo");
+   await writeRetirementV1(store,retirement("b",false,1000));
+-  await awaited(()=>existsSync(join(store,"v1","origins","b","head.json")));
++  await until(()=>existsSync(join(store,"v1","origins","b","head.json")));
+   expect(b.events.filter(event=>event.event==="retired")).toHaveLength(1);
+   expect(b.events.some(event=>event.event==="sync"&&event.reason==="on")).toBe(true);
+   expect((await statusV1(b.options)).retired).toBeNull();
+@@ -1128,7 +1127,7 @@
+  write(a!,"gate.txt","one\n");await publish(a!);rmSync(at(a!,"gate.txt"));await publish(a!);
+  expect(segmentsOf(held,"a")).toContain("\"path\":\"gate.txt\"");
+  expect(segmentsOf(held,"a")).not.toContain("\"kind\"");
+- expect(JSON.parse(readFileSync(join(held,"v1","origins","a","protocol.json"),"utf8"))).toEqual({version:1,protocol:4});
++ expect(JSON.parse(readFileSync(join(held,"v1","origins","a","protocol.json"),"utf8"))).toEqual({version:1,protocol:3});
+  await shut(a!);
+  const ready=temp("store");elder(ready,true);
+  const {machines:[b]}=await fleet(["b"],ready);
+@@ -1136,7 +1135,7 @@
+  expect(segmentsOf(ready,"b")).toContain("\"kind\":\"file\"");
+  await shut(b!);
+  expect(await fleetProtocolV1(held,"a")).toBe(1);
+- expect(await fleetProtocolV1(held,"a",Date.now()+8*24*3600*1000)).toBe(4);
++ expect(await fleetProtocolV1(held,"a",Date.now()+8*24*3600*1000)).toBe(3);
+  expect(await fleetProtocolV1(ready,"b")).toBe(2);
+ });
+ 

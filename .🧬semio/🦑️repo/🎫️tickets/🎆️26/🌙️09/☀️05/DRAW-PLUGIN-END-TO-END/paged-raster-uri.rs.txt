@@ -1,0 +1,58 @@
+//! 🔗️ The original raster lease, PNG pages and URI pages retain separate funded custody.
+use super::{PagedPngDataUri,PagedPngEncodeWork,PagedPngUriWork,PagedPngRasterSource};
+use crate::retirement::RasterLease;
+use semio_framework_value::{OriginalRetirementPoll,RetainedAllocationEffect,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError,ValueRefusalKind,paged::PagedBytes,retained_clone::{RetainedCloneClose,retained_clone_grant_admits}};
+use std::mem::{ManuallyDrop,size_of};
+fn fault(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,message)}
+fn continuing(poll:OriginalRetirementPoll)->OriginalRetirementPoll{match poll{RetainedWorkPoll::Complete(turn)=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map(|step|RetainedCloneStep::Progress(step.progress())),work:turn.work}),pending=>pending}}
+/// 🧩 Produces a paged URI from the exact retained raster without a contiguous PNG intermediate.
+pub struct PagedRasterUriWork<S:PagedPngRasterSource=RasterLease>{png:Option<PagedPngEncodeWork<S>>,uri:Option<PagedPngUriWork<{usize::MAX}>>,pending:ManuallyDrop<Option<PagedBytes<{usize::MAX}>>>,pending_close:RetainedCloneClose,maximum_uri_bytes:usize,closing:bool,failed:bool}
+impl<S:PagedPngRasterSource> PagedRasterUriWork<S>{
+ pub fn new(source:S,maximum_png_bytes:usize,maximum_uri_bytes:usize)->Result<Self,(ValueError,S)>{
+  let png=PagedPngEncodeWork::new(source,maximum_png_bytes)?;
+  Ok(Self{png:Some(png),uri:None,pending:ManuallyDrop::new(None),pending_close:Default::default(),maximum_uri_bytes,closing:false,failed:false})
+ }
+ pub fn source_owner(&self)->&S{self.png.as_ref().expect("raster URI source remains owned").source()}
+ pub fn output_ready(&self)->bool{!self.closing&&!self.failed&&self.uri.as_ref().is_some_and(PagedPngUriWork::output_ready)}
+ pub fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
+  if self.closing||self.failed{return Err(fault("png.paged-raster-uri-inactive"))}
+  if let Some(uri)=&self.uri{return uri.demands(body)}
+  let png=self.png.as_ref().ok_or_else(||fault("png.paged-raster-uri-source-missing"))?;
+  if png.output_ready(){Ok(RetirementDemand{copy_bytes:size_of::<PagedBytes<{usize::MAX}>>()+size_of::<PagedPngUriWork<{usize::MAX}>>(),depth:1,..Default::default()})}else{png.demands(body)}
+ }
+ pub fn advance(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{
+  if self.closing||self.failed{return Err(fault("png.paged-raster-uri-inactive"))}
+  if let Some(uri)=&mut self.uri{return uri.advance(body,effect)}
+  let demand=self.demands(body)?;let grant=effect.grant();
+  let png=self.png.as_mut().ok_or_else(||fault("png.paged-raster-uri-source-missing"))?;
+  if !png.output_ready(){return png.advance(body,effect)}
+  if grant.maximum_items<2||!retained_clone_grant_admits(grant,demand)||effect.remaining_work_units()?<2||!effect.performed(2)?{return Ok(RetainedCloneStep::Progress(Default::default()))}
+  let moved=png.take_output(grant);let Some((pages,mut progress))=moved.result?else{return Err(fault("png.paged-raster-uri-transfer-refused"))};
+  progress.copied_items+=1;progress.copied_bytes+=size_of::<PagedPngUriWork<{usize::MAX}>>();
+  match PagedPngUriWork::new(pages,self.maximum_uri_bytes){
+   Ok(uri)=>{self.uri=Some(uri);Ok(RetainedCloneStep::Progress(progress))},
+   Err((error,pages))=>{*self.pending=Some(pages);self.failed=true;Err(error.with_retained_progress(progress))}
+  }
+ }
+ pub fn take_output(&mut self,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(PagedPngDataUri,RetainedCloneProgress)>>{
+  if !self.output_ready(){return RetainedWorkOutcome{result:Err(fault("png.paged-raster-uri-output-unavailable")),work:0}}
+  self.uri.as_mut().unwrap().take_output(grant)
+ }
+ pub fn cancel(&mut self){self.closing=true;if let Some(uri)=&mut self.uri{uri.cancel()}if let Some(png)=&mut self.png{png.cancel()}}
+ pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
+  if let Some(uri)=&self.uri{if !uri.terminal_is_empty(){return uri.close_demands(body)}}
+  if self.pending.is_some()||!self.pending_close.is_empty(){return self.pending_close.next_owner_demands::<PagedBytes<{usize::MAX}>>(self.pending.is_some(),&None,body)}
+  if let Some(png)=&self.png{if !png.terminal_is_empty(){return png.close_demands(body)}}Ok(RetirementDemand::default())
+ }
+ pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
+  if !self.closing{return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(fault("png.paged-raster-uri-close-intent-required").into()),work:0})}
+  if let Some(uri)=&mut self.uri{if !uri.terminal_is_empty(){return continuing(uri.close_step(body,effect))}self.uri=None;}
+  if !self.pending_close.is_empty(){return continuing(self.pending_close.step_granted(body,effect))}
+  if self.pending.is_some(){let turn=self.pending_close.begin_granted(&mut self.pending,effect);return continuing(RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map(|step|step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(Into::into),work:turn.work}))}
+  if let Some(png)=&mut self.png{if !png.terminal_is_empty(){return continuing(png.close_step(body,effect))}self.png=None;}
+  RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(Default::default())),work:0})
+ }
+ pub fn terminal_is_empty(&self)->bool{self.png.as_ref().is_none_or(PagedPngEncodeWork::terminal_is_empty)&&self.uri.as_ref().is_none_or(PagedPngUriWork::terminal_is_empty)&&self.pending.is_none()&&self.pending_close.is_empty()}
+}
+impl PagedRasterUriWork<RasterLease>{pub fn source(&self)->&crate::RasterImage{self.source_owner()}}
+impl<S:PagedPngRasterSource> Drop for PagedRasterUriWork<S>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"paged raster URI roots require funded close");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.pending)}}}}

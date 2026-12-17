@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+const root="✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/";
+const prefix=globalThis.rotaryChiselPrefix??new Map();
+const plannedEdits=[];
+const source=async part=>prefix.get(root+part)??await Bun.file(root+part).text();
+function inject(s,key,insert) {
+    const line=s.split("\n").find(x=>x.includes(key));
+    assert(line,key);
+    assert.equal(s.split(line).length,2,line);
+    return s.replace(line,()=>line+"\n"+insert);
+}
+async function edit(part,fn) {
+    const before=await source(part),after=fn(before);
+    assert.notEqual(after,before);
+    plannedEdits.push([root+part,before,after]);
+}
+const editor="🦀️.rs", manifest="📜️manifest/🦀️.rs";
+const formOwner=(await source(editor)).includes('.action_args("armScrewGunDrive"')?editor:manifest;
+const contractOwner=(await source(editor)).includes('"armScrewGunDrive" => ToolExecutionContract')?editor:manifest;
+const base='ActionArgDef::text("machineId",LocalizedLabel::native("Machine","Maschine")).required(),ActionArgDef::text("capabilityId",LocalizedLabel::native("Capability","Fähigkeit")).required()';
+const position='ActionArgDef::vector("position",LocalizedLabel::native("Pass Start (m)","Durchgangsbeginn (m)"),3).required()';
+const support=[
+    'ActionArgDef::vector("platformMin",LocalizedLabel::native("Support Minimum (m)","Auflage Minimum (m)"),3).required()',
+    'ActionArgDef::vector("platformMax",LocalizedLabel::native("Support Maximum (m)","Auflage Maximum (m)"),3).required()',
+    'ActionArgDef::toggle("supported",LocalizedLabel::native("Slab Is Supported","Platte ist abgestützt")).required()',
+    'ActionArgDef::toggle("extractionConfirmed",LocalizedLabel::native("Extraction Is Running","Absaugung läuft")).required()',
+].join(",");
+const contracts=s=>inject(s,'"armScrewGunDrive" => ToolExecutionContract',`            "addRotaryHammerChiselChannel" => ToolExecutionContract::bounded_first_step(8_192,64,1,16_384,7_500),
+            "armRotaryHammerChiselChannel" => ToolExecutionContract::bounded_first_step(8_192,64,1,16_384,7_500),`);
+function forms(s) {
+    s=inject(s,'.action_with(ActionDefinition::new("armScrewGunDrive"',`            .mutation_command("addRotaryHammerChiselChannel",LocalizedLabel::native("Chisel Concrete Channel","Betonschlitz meißeln"),"document")
+            .action_with(ActionDefinition::new("armRotaryHammerChiselChannel",LocalizedLabel::native("Set Chisel Support","Meißelauflage festlegen"),ActionKind::View,"placement"))`);
+    return inject(s,'.action_args("armScrewGunDrive"',`            .command_args("addRotaryHammerChiselChannel",vec![${base},${position},${support}])
+            .action_args("armRotaryHammerChiselChannel",vec![${base},${support}])`);
+}
+if(formOwner===contractOwner) await edit(formOwner,s=>forms(contracts(s)));
+else {
+    await edit(contractOwner,contracts);
+    await edit(formOwner,forms);
+}
+const fmt=process.env.SEMIO_PLACEMENT_RUSTFMT??Bun.which("rustfmt");
+assert(fmt);
+for(const [path,,after] of plannedEdits) {
+    const result=Bun.spawnSync([fmt,"--edition","2024","--config","skip_children=true","--emit","stdout"],{stdin:Buffer.from(after),stdout:"ignore",stderr:"pipe"});
+    assert.equal(result.exitCode,0,path+" "+result.stderr.toString());
+}
+export {plannedEdits};

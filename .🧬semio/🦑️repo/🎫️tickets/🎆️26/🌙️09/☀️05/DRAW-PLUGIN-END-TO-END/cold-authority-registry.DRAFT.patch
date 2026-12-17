@@ -1,0 +1,408 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/🦀️.rs
+@@ -7,124 +7,18 @@
+ 
+ const COLD_PAIR_FAULT_MAXIMUM_BYTES: usize = 4 * 1024;
+ 
+-enum ColdDocumentPairPhase {
+-    Receiving,
+-    Verified,
+-    Loading,
+-    Faulted,
+-    Applied,
+-    Closing,
+-}
+-
+-struct ColdDocumentPairOwner {
+-    pub header: ColdDocumentPairHeader,
+-    pub files: Rc<store::os_store::serialization::ArtifactPackFiles>,
+-    pack_hash: semio_framework_hash::Sha256,
+-    spr_hash: semio_framework_hash::Sha256,
+-    aggregate_hash: semio_framework_hash::Sha256,
+-    reserved_bytes: usize,
+-    reserved_pages: u32,
+-    pub next_page: u32,
+-    pub phase: ColdDocumentPairPhase,
+-}
+-
+-impl ColdDocumentPairOwner {
+-    pub fn reserve(header: ColdDocumentPairHeader) -> Result<Self, &'static str> {
+-        header.validate()?;
+-        let pack_length = usize::try_from(header.pack_length).map_err(|_| "cold-pair.length")?;
+-        let spr_length = usize::try_from(header.spr_length).map_err(|_| "cold-pair.length")?;
+-        let mut pack = Vec::new();
+-        let mut spr = Vec::new();
+-        pack.try_reserve_exact(pack_length).map_err(|_| "cold-pair.capacity")?;
+-        spr.try_reserve_exact(spr_length).map_err(|_| "cold-pair.capacity")?;
+-        let reserved_bytes = pack.capacity().checked_add(spr.capacity()).ok_or("cold-pair.capacity")?;
+-        let reserved_pages = header.page_count;
+-        Ok(Self {
+-            header,
+-            files: Rc::new(store::os_store::serialization::ArtifactPackFiles { pack, spr, ops: String::new() }),
+-            pack_hash: semio_framework_hash::Sha256::new(),
+-            spr_hash: semio_framework_hash::Sha256::new(),
+-            aggregate_hash: semio_framework_hash::Sha256::new(),
+-            reserved_bytes,
+-            reserved_pages,
+-            next_page: 0,
+-            phase: ColdDocumentPairPhase::Receiving,
+-        })
+-    }
+-
+-    pub fn accept(&mut self, page: &ColdDocumentPairPage) -> Result<bool, &'static str> {
+-        if !matches!(self.phase, ColdDocumentPairPhase::Receiving) || page.header != self.header || page.page_index != self.next_page {
+-            return Err("cold-pair.cursor");
+-        }
+-        if page.bytes.len() != self.header.page_length(page.page_index)? {
+-            return Err("cold-pair.page-length");
+-        }
+-        let files = Rc::get_mut(&mut self.files).ok_or("cold-pair.owner-busy")?;
+-        let pack_remaining = usize::try_from(self.header.pack_length).map_err(|_| "cold-pair.length")?.checked_sub(files.pack.len()).ok_or("cold-pair.page-index")?;
+-        let pack_count = page.bytes.len().min(pack_remaining);
+-        let (pack, spr) = page.bytes.split_at(pack_count);
+-        files.pack.extend_from_slice(pack);
+-        files.spr.extend_from_slice(spr);
+-        self.pack_hash.update(pack);
+-        self.spr_hash.update(spr);
+-        self.aggregate_hash.update(&page.bytes);
+-        self.next_page = self.next_page.checked_add(1).ok_or("cold-pair.page-index")?;
+-        Ok(self.next_page == self.header.page_count)
+-    }
+-
+-    fn finish_receiving(&mut self) -> bool {
+-        let verified = self.files.pack.len() as u64 == self.header.pack_length
+-            && self.files.spr.len() as u64 == self.header.spr_length
+-            && self.pack_hash.clone().finalize() == self.header.pack_sha256
+-            && self.spr_hash.clone().finalize() == self.header.spr_sha256
+-            && self.aggregate_hash.clone().finalize() == self.header.aggregate_sha256;
+-        self.phase = if verified { ColdDocumentPairPhase::Verified } else { ColdDocumentPairPhase::Faulted };
+-        verified
+-    }
+-
+-    pub fn cursor(&self) -> ColdDocumentPairCursor {
+-        self.header.cursor(self.next_page.saturating_sub(1).min(self.header.page_count - 1))
+-    }
+-
+-    #[cfg(test)]
+-    pub fn retained_bytes(&self) -> usize {
+-        self.files.pack.len() + self.files.spr.len()
+-    }
+-
+-    pub fn close_step(&mut self) -> ColdDocumentPairCloseStep {
+-        self.phase = ColdDocumentPairPhase::Closing;
+-        let Some(files) = Rc::get_mut(&mut self.files) else {
+-            return ColdDocumentPairCloseStep { wiped_bytes: 0, closed: false };
+-        };
+-        let mut remaining = COLD_PAIR_PAGE_MAXIMUM_BYTES;
+-        let spr_count = remaining.min(files.spr.len());
+-        if spr_count != 0 {
+-            let start = files.spr.len() - spr_count;
+-            files.spr[start..].fill(0);
+-            files.spr.truncate(start);
+-            remaining -= spr_count;
+-        }
+-        let pack_count = remaining.min(files.pack.len());
+-        if pack_count != 0 {
+-            let start = files.pack.len() - pack_count;
+-            files.pack[start..].fill(0);
+-            files.pack.truncate(start);
+-        }
+-        files.ops.clear();
+-        ColdDocumentPairCloseStep { wiped_bytes: spr_count + pack_count, closed: files.pack.is_empty() && files.spr.is_empty() }
+-    }
+-}
++use semio_plugin_actor_host::cold_authority::{ColdPairAuthority as ColdDocumentPairOwner, ColdDocumentPairCloseStep};
+ 
+ pub struct ColdDocumentPairLoad {
+-    pub owner: Rc<RefCell<ColdDocumentPairOwner>>,
+-    pub files: Rc<store::os_store::serialization::ArtifactPackFiles>,
+-    pub finished: bool,
++    owner: Rc<RefCell<ColdDocumentPairOwner>>,
++    files: Rc<store::os_store::serialization::ArtifactPackFiles>,
++    finished: bool,
+ }
+ 
+ impl ColdDocumentPairLoad {
+     #[cfg(test)]
+     pub fn lifetime(&self) -> ActorInstanceLifetime {
+-        self.owner.borrow().header.lifetime
++        self.owner.borrow().header().lifetime
+     }
+ 
+     pub fn files(&self) -> &store::os_store::serialization::ArtifactPackFiles {
+@@ -147,6 +41,7 @@
+     pub archive: Box<store::DocumentArchivePack>,
+     pub admission: semio_plugin_runtime_ops::ops_document::OriginalDocumentArchiveAdmission,
+     pub admitted: bool,
++    pub cold_witness: Option<semio_plugin_actor_host::cold_authority::ColdPairLoadingLease>,
+     observed: Option<(u64, u64)>,
+     idle_polls: u32,
+ }
+@@ -155,10 +50,45 @@
+ pub const COLD_PAIR_LOAD_IDLE_POLL_CEILING: u32 = 4096;
+ 
+ impl ColdPairDocumentLoad {
+-    pub fn new(load: ColdDocumentPairLoad, transfer_generation: u64, cursor: ColdDocumentPairCursor) -> Self {
++    pub fn new(load: ColdDocumentPairLoad) -> Self {
++        let (operation, cursor) = {
++            let owner = load.owner.borrow();
++            let header = owner.header();
++            (COLD_PAIR_DOCUMENT_LOAD_OPERATION | header.transfer_generation, header.cursor(header.page_count - 1))
++        };
+         let files = load.files();
+         let archive = Box::new(store::DocumentArchivePack { parent_pack: files.pack.clone(), parent_spr: files.spr.clone(), members: Vec::new() });
+-        Self { load, operation: COLD_PAIR_DOCUMENT_LOAD_OPERATION | transfer_generation, cursor, superseded: false, archive, admission: semio_plugin_runtime_ops::ops_document::OriginalDocumentArchiveAdmission::empty(), admitted: false, observed: None, idle_polls: 0 }
++        Self { load, operation, cursor, superseded: false, archive, admission: semio_plugin_runtime_ops::ops_document::OriginalDocumentArchiveAdmission::empty(), admitted: false, cold_witness: None, observed: None, idle_polls: 0 }
++    }
++
++    /// 🎟️ Issues a cold witness from this exact retained verified owner.
++    pub fn issue_cold_witness(&mut self, live: Option<ActorInstanceLifetime>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
++        if !self.admitted { return Err(semio_framework_value::ValueError::invariant("cold pair archive is not admitted").into()); }
++        let mut owner = self.load.owner.borrow_mut();
++        let header = owner.header();
++        if self.cursor != header.cursor(header.page_count - 1) || self.operation != (COLD_PAIR_DOCUMENT_LOAD_OPERATION | header.transfer_generation) || !owner.owns_files(&self.load.files) {
++            return Err(semio_framework_value::ValueError::invariant("cold pair source identity changed before witness issuance").into());
++        }
++        if let Some(lease) = self.cold_witness.as_ref() {
++            if lease.operation(self.cursor.lifetime, live, cx) != Some(self.operation) { return Err(semio_framework_value::ValueError::invariant("cold pair witness Source changed").into()); }
++            return Ok(true);
++        }
++        let lease = owner.issue_lease(self.cursor.lifetime, self.cursor.transfer_generation, live, cx)?;
++        if let Some(lease) = lease { self.cold_witness = Some(lease); Ok(true) } else { Ok(false) }
++    }
++    /// ♻️ Returns a witness that was not handed to the active archive.
++    pub fn retire_cold_witness(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
++        let Some(lease) = self.cold_witness.as_mut() else { return Ok(true); };
++        if !lease.release_source(cx)? { return Ok(false); }
++        let progress = semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of_val(&self.cold_witness), ..Default::default() };
++        if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(1); self.cold_witness = None; Ok(true)
++    }
++    /// 🧹️ Returns the gate after the active archive has released its witness.
++    pub fn retire_cold_gate(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
++        let mut owner = self.load.owner.borrow_mut();
++        if !owner.cancel_pending_source(cx)? { return Ok(false); }
++        owner.release_gate_source(cx)
+     }
+ 
+     /// 🌀️ Records one poll's progress reading and answers whether the load has now sat unmoved for [`COLD_PAIR_LOAD_IDLE_POLL_CEILING`] polls.
+@@ -178,17 +108,9 @@
+     fn drop(&mut self) {
+         if !self.finished {
+             let mut owner = self.owner.borrow_mut();
+-            if matches!(owner.phase, ColdDocumentPairPhase::Loading) {
+-                owner.phase = ColdDocumentPairPhase::Faulted;
+-            }
+-        }
+-    }
+-}
+-
+-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+-struct ColdDocumentPairCloseStep {
+-    wiped_bytes: usize,
+-    pub closed: bool,
++            if owner.is_loading() { owner.mark_faulted(); }
++        }
++    }
+ }
+ 
+ #[doc(hidden)]
+@@ -243,7 +165,7 @@
+         let superseded = self.slots[index]
+             .as_ref()
+             .map(|owner| owner.borrow())
+-            .filter(|owner| owner.header.lifetime == page.header.lifetime && owner.header.transfer_generation < page.header.transfer_generation && !matches!(owner.phase, ColdDocumentPairPhase::Loading))
++            .filter(|owner| owner.header().lifetime == page.header.lifetime && owner.header().transfer_generation < page.header.transfer_generation && !owner.is_loading())
+             .map(|owner| owner.cursor());
+         if let Some(stale) = superseded {
+             if !self.close_step(page.header.lifetime).closed {
+@@ -251,7 +173,7 @@
+             }
+         }
+         let owner = if let Some(owner) = &self.slots[index] {
+-            if owner.borrow().header.lifetime != page.header.lifetime {
++            if owner.borrow().header().lifetime != page.header.lifetime {
+                 return Self::fault(cursor, "cold-pair.slot-collision");
+             }
+             Rc::clone(owner)
+@@ -269,7 +191,7 @@
+             };
+             let (reserved_bytes, reserved_pages) = {
+                 let owner = owner.borrow();
+-                (owner.reserved_bytes, owner.reserved_pages)
++                (owner.reserved_bytes(), owner.reserved_pages())
+             };
+             let Some(next_reserved_bytes) = self.reserved_bytes.checked_add(reserved_bytes) else {
+                 return Self::fault(cursor, "cold-pair.capacity");
+@@ -286,7 +208,7 @@
+             owner
+         };
+         let mut owner = owner.borrow_mut();
+-        if !matches!(owner.phase, ColdDocumentPairPhase::Receiving) {
++        if !owner.is_receiving() {
+             return ColdPairIngressStatus::Backpressure(owner.cursor());
+         }
+         let terminal = match owner.accept(page) {
+@@ -312,37 +234,34 @@
+         let owner = Rc::clone(self.slots[Self::slot_index(lifetime)].as_ref()?);
+         let files = {
+             let mut state = owner.borrow_mut();
+-            if state.header.lifetime != lifetime || state.header.transfer_generation != transfer_generation || !matches!(state.phase, ColdDocumentPairPhase::Verified) {
+-                return None;
+-            }
+-            state.phase = ColdDocumentPairPhase::Loading;
+-            Rc::clone(&state.files)
++            if !state.claim_loading(lifetime, transfer_generation, live) { return None; }
++            state.files()
+         };
+         Some(ColdDocumentPairLoad { owner, files, finished: false })
+     }
+ 
+     pub fn finish_load(&mut self, mut load: ColdDocumentPairLoad, result: Result<(), Vec<u8>>, live: Option<ActorInstanceLifetime>) -> ColdPairIngressStatus {
+-        let header = load.owner.borrow().header.clone();
++        let header = load.owner.borrow().header().clone();
+         let cursor = header.cursor(header.page_count - 1);
+         let index = Self::slot_index(header.lifetime);
+-        if self.slots[index].as_ref().is_none_or(|owner| !Rc::ptr_eq(owner, &load.owner)) || !matches!(load.owner.borrow().phase, ColdDocumentPairPhase::Loading) {
++        if self.slots[index].as_ref().is_none_or(|owner| !Rc::ptr_eq(owner, &load.owner)) || !load.owner.borrow().is_loading() {
+             load.finished = true;
+             return Self::fault(cursor, "cold-pair.stale-load");
+         }
+         if live != Some(header.lifetime) {
+-            load.owner.borrow_mut().phase = ColdDocumentPairPhase::Closing;
++            load.owner.borrow_mut().mark_closing();
+             load.finished = true;
+             return Self::fault(cursor, "cold-pair.not-live");
+         }
+         let status = match result {
+             Ok(()) => {
+                 let receipt = ColdDocumentPairApplied { lifetime: header.lifetime, transfer_generation: header.transfer_generation, baseline_frontier: header.baseline_frontier.clone(), aggregate_sha256: header.aggregate_sha256 };
+-                load.owner.borrow_mut().phase = ColdDocumentPairPhase::Applied;
++                load.owner.borrow_mut().mark_applied();
+                 ColdPairIngressStatus::Applied(receipt)
+             }
+             Err(mut fault) => {
+                 fault.truncate(COLD_PAIR_FAULT_MAXIMUM_BYTES);
+-                load.owner.borrow_mut().phase = ColdDocumentPairPhase::Faulted;
++                load.owner.borrow_mut().mark_faulted();
+                 ColdPairIngressStatus::Fault { cursor, fault }
+             }
+         };
+@@ -355,16 +274,16 @@
+         let Some(owner) = self.slots[Self::slot_index(lifetime)].as_ref() else {
+             return false;
+         };
+-        if owner.borrow().header.lifetime != lifetime {
++        if owner.borrow().header().lifetime != lifetime {
+             return false;
+         }
+-        owner.borrow_mut().phase = ColdDocumentPairPhase::Closing;
++        owner.borrow_mut().mark_closing();
+         true
+     }
+ 
+     pub fn preflight_close_instance(&self, key: semio_plugin_reactor_lifecycle::instance_lifetime::NativeCloseKey) -> Result<(), &'static str> {
+         let index = Self::slot_index(key.lifetime());
+-        if self.slots[index].as_ref().is_some_and(|owner| owner.borrow().header.lifetime != key.lifetime()) {
++        if self.slots[index].as_ref().is_some_and(|owner| owner.borrow().header().lifetime != key.lifetime()) {
+             return Err("cold pair slot belongs to another lifetime");
+         }
+         if self.closes[index].is_some_and(|close| close.key != key) {
+@@ -388,10 +307,10 @@
+         let close = self.closes[index].as_mut().filter(|close| close.key == key).ok_or("exact cold pair close reservation missing")?;
+         close.active = true;
+         if let Some(owner) = &self.slots[index] {
+-            if owner.borrow().header.lifetime != key.lifetime() {
++            if owner.borrow().header().lifetime != key.lifetime() {
+                 return Err("cold pair close lifetime changed");
+             }
+-            owner.borrow_mut().phase = ColdDocumentPairPhase::Closing;
++            owner.borrow_mut().mark_closing();
+         }
+         Ok(())
+     }
+@@ -403,9 +322,9 @@
+         };
+         self.close_cursor = (index + 1) % N;
+         let key = self.closes[index].expect("selected cold pair close owner").key;
+-        let complete = self.close_step(key.lifetime()).closed;
+-        self.closes[index].as_mut().expect("retained cold pair close owner").complete = complete;
+-        true
++        let step = self.close_step(key.lifetime());
++        self.closes[index].as_mut().expect("retained cold pair close owner").complete = step.closed;
++        step.closed || step.wiped_bytes != 0
+     }
+ 
+     pub fn close_instance_complete(&self, key: semio_plugin_reactor_lifecycle::instance_lifetime::NativeCloseKey) -> Result<bool, &'static str> {
+@@ -427,14 +346,14 @@
+         let Some(owner) = self.slots[index].as_ref().cloned() else {
+             return ColdDocumentPairCloseStep { wiped_bytes: 0, closed: true };
+         };
+-        if owner.borrow().header.lifetime != lifetime {
++        if owner.borrow().header().lifetime != lifetime {
+             return ColdDocumentPairCloseStep { wiped_bytes: 0, closed: false };
+         }
+         let step = owner.borrow_mut().close_step();
+         if step.closed {
+             let (reserved_bytes, reserved_pages) = {
+                 let owner = owner.borrow();
+-                (owner.reserved_bytes, owner.reserved_pages)
++                (owner.reserved_bytes(), owner.reserved_pages())
+             };
+             self.reserved_bytes = self.reserved_bytes.checked_sub(reserved_bytes).expect("cold pair byte capacity owner");
+             self.reserved_pages = self.reserved_pages.checked_sub(reserved_pages).expect("cold pair page capacity owner");
+@@ -445,19 +364,19 @@
+ 
+     #[cfg(test)]
+     pub fn retained_bytes(&self, lifetime: ActorInstanceLifetime) -> usize {
+-        self.slots[Self::slot_index(lifetime)].as_ref().filter(|owner| owner.borrow().header.lifetime == lifetime).map_or(0, |owner| owner.borrow().retained_bytes())
++        self.slots[Self::slot_index(lifetime)].as_ref().filter(|owner| owner.borrow().header().lifetime == lifetime).map_or(0, |owner| owner.borrow().retained_bytes())
+     }
+ 
+     #[cfg(test)]
+     fn is_mounted(&self, lifetime: ActorInstanceLifetime) -> bool {
+-        self.slots[Self::slot_index(lifetime)].as_ref().is_some_and(|owner| owner.borrow().header.lifetime == lifetime)
++        self.slots[Self::slot_index(lifetime)].as_ref().is_some_and(|owner| owner.borrow().header().lifetime == lifetime)
+     }
+ 
+     #[cfg(test)]
+     fn is_applied(&self, lifetime: ActorInstanceLifetime) -> bool {
+         self.slots[Self::slot_index(lifetime)].as_ref().is_some_and(|owner| {
+             let owner = owner.borrow();
+-            owner.header.lifetime == lifetime && matches!(owner.phase, ColdDocumentPairPhase::Applied)
++            owner.header().lifetime == lifetime && owner.is_applied()
+         })
+     }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/📦️packages/🦀️rust/Cargo.toml
+@@ -30,6 +30,7 @@
+ semio-plugin-plugin-program = { path = "../../../../🏗️builder/🔌️program/📦️packages/🦀️rust" }
+ semio-framework = { path = "../../../../../../../../📦️packages/🦀️rust" }
+ semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
++semio-plugin-actor-host = { path = "../../../../🌐host/📦️packages/🦀️rust" }
+ semio-framework-job = { path = "../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
+ semio-os-kernel = { path = "../../../../../../📦️packages/🦀️rust" }
+ semio-framework-pack-json = { path = "../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧊️cold-pair-loads-and-process-pool/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧊️cold-pair-loads-and-process-pool/🦀️.rs
+@@ -207,7 +207,7 @@
+         if matches!(cold_pair_ingress, semio_framework::kernel::ColdPairIngressStatus::Loading(_)) {
+             let live = native_close_key(runtime, lifetime.instance_id).ok().filter(|key| key.lifetime() == lifetime).map(|key| key.lifetime());
+             let load = COLD_PAIR_INGRESS.with(|ingress| ingress.borrow_mut().begin_load(lifetime, transfer_generation, live));
+-            match load.map(|load| cold_pair::ColdPairDocumentLoad::new(load, transfer_generation, terminal_cursor)) {
++            match load.map(cold_pair::ColdPairDocumentLoad::new) {
+                 Some(pending) => COLD_PAIR_DOCUMENT_LOAD.with(|slot| *slot.borrow_mut() = Some(pending)),
+                 None => cold_pair_ingress = semio_framework::kernel::ColdPairIngressStatus::Fault { cursor: terminal_cursor, fault: b"cold-pair.load-admission".to_vec() },
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/🧪️tests/📥️cold-pair/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/🧪️tests/📥️cold-pair/🦀️.rs
+@@ -120,7 +120,7 @@
+         ingress.accept_page(&page(&pair, &pack, &spr, index), Some(pair.lifetime));
+     }
+     let load = ingress.begin_load(pair.lifetime, pair.transfer_generation, Some(pair.lifetime)).expect("verified pair load");
+-    let mut pending = crate::ColdPairDocumentLoad::new(load, pair.transfer_generation, pair.cursor(pair.page_count - 1));
++    let mut pending = crate::ColdPairDocumentLoad::new(load);
+     assert!(!pending.observe_progress(3, 9), "the first reading only arms the count");
+     for _ in 0..crate::COLD_PAIR_LOAD_IDLE_POLL_CEILING - 1 {
+         assert!(!pending.observe_progress(3, 9));

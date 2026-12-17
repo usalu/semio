@@ -1,0 +1,1 @@
+{"cases":[{"name":"unset","incoming":null,"expected":"1"},{"name":"foreground inherited","incoming":"0","expected":"1"},{"name":"already background","incoming":"1","expected":"1"}]}

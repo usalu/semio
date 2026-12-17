@@ -1,0 +1,60 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
+@@ -54,6 +54,7 @@
+         MeasureRecipe::BoxAttach { width: String::new(), depth: literal.into(), height: String::new() },
+         MeasureRecipe::SphereAttach { radius: String::new() },
+         MeasureRecipe::WetCure { duration: literal.into(), width: literal.into(), depth: literal.into() },
++        MeasureRecipe::ToolChange { tool_index: literal.into(), probe_radius: literal.into(), flange_offset: literal.into(), change_time: literal.into(), reach: literal.into() },
+         MeasureRecipe::RoutedPass { diameter: literal.into(), depth: literal.into() },
+     ];
+     let text = |en: &str, de: &str| CatalogText { en: en.into(), de: de.into() };
+@@ -95,6 +96,7 @@
+     }
+     steps.push(ProcessStep { id: literal.into(), label: String::new(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::Drill { radius: f, depth: f, pose: pose(f) } });
+     steps.push(ProcessStep { id: "wet-cure".into(), label: String::new(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::WetCure { duration_seconds: f, blanket_width: f, blanket_depth: f, pose: pose(f) } });
++    steps.push(ProcessStep { id: "tool-change".into(), label: String::new(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::ToolChange { tool_index: f, probe_radius: f, flange_offset: f, change_seconds: f, reach: f, pose: pose(f) } });
+     steps.push(ProcessStep { id: "routed-pass".into(), label: String::new(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::RoutedPass { diameter: f, depth: f, path: [[f, f], [f, f]], pose: pose(f) } });
+     let mut input: String = l["rootStock"]["id"].as_str().unwrap().into();
+     for (index, step) in steps.iter_mut().enumerate() {
+@@ -191,6 +193,9 @@
+             ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => {
+                 for value in [duration_seconds, blanket_width, blanket_depth] { assert_eq!(value.to_bits(), w); }
+             }
++            ProcessMeasure::ToolChange { tool_index, probe_radius, flange_offset, change_seconds, reach, .. } => {
++                for value in [tool_index, probe_radius, flange_offset, change_seconds, reach] { assert_eq!(value.to_bits(), w); }
++            }
+         }
+     }
+ }
+@@ -249,7 +254,7 @@
+             let mut exported = None;
+             assert!(original_owners::with_decoding(|native_owner|(capability.export)(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA, &dialect, &input, &mut exported, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).result.is_ok(), "native export turn");
+             let database = exported.expect("export output").unwrap().value;
+-            assert_eq!(database.tables.len(), 42);
++            assert_eq!(database.tables.len(), 46);
+             assert_eq!(database.table("process3_document").unwrap().single_row().unwrap().text(1).unwrap(), expected.stock_id);
+             assert_eq!(database.table("process3_stock_payload").unwrap().single_row().unwrap().text(2).unwrap(), expected.stock_payload.id);
+             let mut imported = None;
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts	
+@@ -79,3 +79,18 @@
+   }finally{independent.close();}
+  }
+ });
++
++// 🔧️ The changer retains its selected rack tool and each exact measurement word in SQLite.
++test("Process3d SQLite round-trips tool change and probe measurement", async () => {
++  const expected = full("0000000000000000");
++  const word = (value: number) => { const data = new DataView(new ArrayBuffer(8)); data.setFloat64(0, value); return { bits: data.getBigUint64(0) }; };
++  expected.workshop.machines[0]!.capabilities[0]!.recipe = { recipe: "toolChange", toolIndex: "toolIndex", probeRadius: "probeRadius", flangeOffset: "flangeOffset", changeTime: "changeTime", reach: "reach" };
++  expected.stepPayloads.push({ id: "change", input: expected.stockId, label: "Change tool", enabled: true, origin: { machineId: "toolChanger", capabilityId: "toolChange" }, measure: { measure: "toolChange", toolIndex: word(2), probeRadius: word(0.002), flangeOffset: word(0.2), changeSeconds: word(12), reach: word(2), pose: expected.stockPayload.pose } });
++  const database = await snapshotSqlite0.process3dSnapshotToSqliteDatabase(expected);
++  expect(await snapshotSqlite0.process3dSnapshotFromSqliteDatabase(database)).toEqual(expected);
++  const sqlite = Database.deserialize(await exportSqliteDatabase(database), { safeIntegers: true });
++  try {
++    expect(sqlite.query("SELECT tool_index_ieee754_bits, flange_offset_ieee754_bits FROM process3_measure_tool_change").get()).toEqual({ tool_index_ieee754_bits: word(2).bits, flange_offset_ieee754_bits: word(0.2).bits });
++    expect(sqlite.query("PRAGMA foreign_key_check").all()).toEqual([]);
++  } finally { sqlite.close(); }
++});

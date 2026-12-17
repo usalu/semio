@@ -12,7 +12,7 @@ const MiB = 1024 ** 2;
 const mebibytes = (bytes: number): string => String(Math.round(bytes / MiB));
 const fill = (text: string, values: Readonly<Record<string, string | number>>): string => text.replace(/\{(\w+)\}/gu, (_, name: string) => String(values[name] ?? ""));
 
-/** 🗄️ Names the closed policy of the storage gate: poll and progress intervals, the growth ledger and the grow rules. */
+/** 🗄️ Names the closed policy of the storage gate: poll and progress intervals, and the growth ledger. */
 export const COMPONENT_STORAGE_GATE_POLICY_V1 = policy;
 
 /** 🏃️ One running pass as the gate sees it: what it predicted and the output bytes its finished units already wrote. */
@@ -131,45 +131,26 @@ export function storageGateV1(facts: StorageGateFactsV1): StorageGateV1 {
   return Object.freeze({ admitted: freeBytes >= neededBytes, neededBytes, chargedBytes, freeBytes, shortBytes: Math.max(0, neededBytes - freeBytes) });
 }
 
-/** 🌱️ What a grow decision reads: the bytes missing, the passes running, the image's filesystem bytes, the host's free bytes (`undefined` when unreadable), the host reserve and the image's alignment and initial extent. */
-export type StorageGrowFactsV1 = Readonly<{ needBytes: number; running: number; imageBytes: number; hostFreeBytes: number | undefined; hostReserveBytes: number; alignBytes: number; initialBytes: number }>;
-
-/** 🌱️ The verdict: `grow` to `targetBytes`, or why not: `busy` (an attached image cannot be resized, so only an idle one grows), `host-reserve` (the host must hold the whole larger envelope and would drop below its hard reserve) or `host-unknown`. */
-export type StorageGrowDecisionV1 = Readonly<{ kind: "grow"; targetBytes: number; addedBytes: number; hostFreeAfterBytes: number } | { kind: "busy" } | { kind: "host-reserve"; addedBytes: number; hostFreeAfterBytes: number } | { kind: "host-unknown" }>;
-
-/** 📈️ Decides whether the image may grow by what is missing: never while a pass runs on it, never into the host's hard reserve (CAS7); the host must hold the whole larger envelope plus the initial extent (`hdiutil resize` refuses less, W8). Pure and language-agnostic.
- * @see ../../💾️storage/🍎️image/📈️grow/🟦️.ts
- * @see ./🧪️tests/🐍️oracle/🐍️.py */
-export function storageGrowDecisionV1(facts: StorageGrowFactsV1): StorageGrowDecisionV1 {
-  if (facts.running > 0) return Object.freeze({ kind: "busy" });
-  if (facts.hostFreeBytes === undefined) return Object.freeze({ kind: "host-unknown" });
-  const targetBytes = Math.ceil((facts.imageBytes + facts.needBytes) / facts.alignBytes) * facts.alignBytes, addedBytes = targetBytes - facts.imageBytes, hostFreeAfterBytes = facts.hostFreeBytes - (addedBytes + facts.initialBytes);
-  return Object.freeze(hostFreeAfterBytes < facts.hostReserveBytes ? { kind: "host-reserve", addedBytes, hostFreeAfterBytes } : { kind: "grow", targetBytes, addedBytes, hostFreeAfterBytes });
-}
-
-/** 🔌️ How the gate reaches the image: what it holds now and the one step that grows it to a target (the image is attached while any pass runs, so the step is only called when none does). */
-export type StorageGrowPortV1 = Readonly<{ facts(): Readonly<{ imageBytes: number; hostFreeBytes: number | undefined }>; run(targetBytes: number): Promise<void> }>;
-
-/** 🔌️ Everything one admission needs, so it is testable without a build: the numbers, the running passes, the waiting, the collector, the grow step, cancellation and the log. */
+/** 🔌️ Everything one admission needs, so it is testable without a build: the numbers, the running passes, the waiting, the collector, cancellation and the log. */
 export type StorageGatePortsV1 = Readonly<{
   pass: string; predictedBytes: number; measured: boolean; reserveBytes: number;
   headroom(): number; running(): readonly StorageRunV1[]; settled(): readonly Promise<unknown>[];
   laneShortfall?(neededBytes:number):string|undefined;
   limit?():Readonly<{mount:string;freeBytes:number}>|undefined;
-  reconcile(): void; reclaim?(request: Readonly<{ needBytes: number }>): Promise<void>; grow?: StorageGrowPortV1;
+  reconcile?(): void; reclaim?(request: Readonly<{ needBytes: number }>): Promise<void>;
   hold?(): void; check(): void; log(line: string): void; now(): number; sleep(milliseconds: number): Promise<void>;
   pollMilliseconds?: number; progressMilliseconds?: number;
 }>;
 
 /** 💬️ Renders one closed gate message in both languages on one line (English first, German second), the way the driver logs its other bilingual lines. */
-export function describeStorageGateV1(name: "credit" | "waiting" | "reclaiming" | "grown" | "growthRefused" | "refused", values: Readonly<Record<string, string | number>>, growth?: Readonly<{ key: keyof typeof messages.en.growth; values: Readonly<Record<string, string | number>> }>, limit?: Readonly<{ mount: string; freeBytes: number }>): string {
+export function describeStorageGateV1(name: "credit" | "waiting" | "reclaiming" | "refused", values: Readonly<Record<string, string | number>>, limit?: Readonly<{ mount: string; freeBytes: number }>): string {
   return (["en", "de"] as const).map((language) => {
-    const catalogue = messages[language], text = growth === undefined ? "" : fill(catalogue.growth[growth.key], growth.values);
-    return fill(catalogue[name], { ...values, unmeasured: values.unmeasured === 1 ? catalogue.unmeasured : "", limit: limit === undefined ? "" : fill(catalogue.limit, { mount: limit.mount, free: mebibytes(limit.freeBytes) }), growth: text, reason: values.reason ?? text });
+    const catalogue = messages[language];
+    return fill(catalogue[name], { ...values, unmeasured: values.unmeasured === 1 ? catalogue.unmeasured : "", limit: limit === undefined ? "" : fill(catalogue.limit, { mount: limit.mount, free: mebibytes(limit.freeBytes) }) });
   }).join(" / ");
 }
 
-/** 🚦️ Admits one pass to the shared build directory: it waits while the free bytes less the running passes' remaining charges cannot hold it (re-read every poll, because a running pass lowers its own charge with every byte it writes, not only when it settles), then asks the cache collector, then grows the image when no pass runs and the host keeps its reserve, and refuses with the bilingual error only when all of that failed. The wait line says needed, charged, free and what would release it, every `progressMilliseconds`; cancellation is honored at every wake.
+/** 🚦️ Admits one pass to the shared build directory: it waits while the free bytes less the running passes' remaining charges cannot hold it (re-read every poll, because a running pass lowers its own charge with every byte it writes, not only when it settles), then asks the cache collector, and refuses with the bilingual error only when all of that failed. The wait line says needed, charged, free and what would release it, every `progressMilliseconds`; cancellation is honored at every wake.
  * @see ./🧬️schema/🔣️.json */
 export async function admitPassStorageV1(ports: StorageGatePortsV1): Promise<StorageGateV1> {
   const poll = ports.pollMilliseconds ?? policy.pollMilliseconds, progress = ports.progressMilliseconds ?? policy.progressMilliseconds, unmeasured = ports.measured ? 0 : 1;
@@ -180,38 +161,22 @@ export async function admitPassStorageV1(ports: StorageGatePortsV1): Promise<Sto
   while (!gate.admitted && (ports.running().length > 0 || ports.settled().length > 0)) {
     ports.check();
     if (ports.now() - said >= progress) {
-      ports.reconcile();
+      ports.reconcile?.();
       gate = read();
       if (gate.admitted) return admit(gate);
       said = ports.now();
-      ports.log(describeStorageGateV1("waiting", values(gate), { key: "busy", values: {} }));
+      ports.log(describeStorageGateV1("waiting", values(gate)));
     }
     await Promise.race([...ports.settled(), ports.sleep(poll)]);
     ports.check();
     gate = read();
   }
   if (gate.admitted) return admit(gate);
-  ports.reconcile();
+  ports.reconcile?.();
   gate = read();
   if (gate.admitted) return admit(gate);
-  if (ports.reclaim) { ports.log(describeStorageGateV1("reclaiming", values(gate))); await ports.reclaim({ needBytes: gate.shortBytes }); ports.check(); ports.reconcile(); gate = read(); if (gate.admitted) return admit(gate); }
-  let growth: Readonly<{ key: keyof typeof messages.en.growth; values: Readonly<Record<string, string | number>> }> = { key: "none", values: {} };
-  if (ports.grow) {
-    const held = ports.grow.facts(), decision = storageGrowDecisionV1({ needBytes: gate.shortBytes, running: ports.running().length, imageBytes: held.imageBytes, hostFreeBytes: held.hostFreeBytes, hostReserveBytes: policy.growHostReserveBytes, alignBytes: policy.growAlignBytes, initialBytes: policy.growInitialBytes });
-    if (decision.kind === "grow") {
-      try {
-        await ports.grow.run(decision.targetBytes); ports.check(); ports.reconcile();
-        ports.log(describeStorageGateV1("grown", values(gate, { added: mebibytes(decision.addedBytes), target: mebibytes(decision.targetBytes), hostFree: mebibytes(decision.hostFreeAfterBytes), hostReserve: mebibytes(policy.growHostReserveBytes) })));
-        gate = read();
-        if (gate.admitted) return admit(gate);
-        growth = { key: "grow", values: { added: mebibytes(decision.addedBytes) } };
-      } catch (error) { ports.check(); growth = { key: "failed", values: { error: (error instanceof Error ? error.message : String(error)).split("\n")[0]!.slice(0, 200) } }; ports.log(describeStorageGateV1("growthRefused", values(gate), growth)); }
-    } else {
-      growth = { key: decision.kind, values: { added: mebibytes("addedBytes" in decision ? decision.addedBytes : 0), hostFree: mebibytes("hostFreeAfterBytes" in decision ? decision.hostFreeAfterBytes : 0), hostReserve: mebibytes(policy.growHostReserveBytes) } };
-      ports.log(describeStorageGateV1("growthRefused", values(gate), growth));
-    }
-  }
-  throw new NativeBuildStorageShortfallV1(gate.neededBytes, describeStorageGateV1("refused", values(gate), growth, ports.limit?.()), ports.laneShortfall?.(gate.neededBytes));
+  if (ports.reclaim) { ports.log(describeStorageGateV1("reclaiming", values(gate))); await ports.reclaim({ needBytes: gate.shortBytes }); ports.check(); ports.reconcile?.(); gate = read(); if (gate.admitted) return admit(gate); }
+  throw new NativeBuildStorageShortfallV1(gate.neededBytes, describeStorageGateV1("refused", values(gate), ports.limit?.()), ports.laneShortfall?.(gate.neededBytes));
 }
 
 /** 🔑️ The ledger key of one batch: its profile, target and sorted component names, so the same batch finds its own measured growth again. */

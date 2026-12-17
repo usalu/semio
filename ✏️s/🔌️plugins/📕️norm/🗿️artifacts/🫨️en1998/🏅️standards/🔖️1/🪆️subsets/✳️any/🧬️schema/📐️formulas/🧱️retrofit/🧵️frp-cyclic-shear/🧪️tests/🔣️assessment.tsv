@@ -1,0 +1,8 @@
+case	basis	source	assessment	case_assessment	width_mm	height_mm	depth_mm	length_mm	thickness_mm	strength_mpa	factor	base_n	degradation	gamma_el	demand_n	expected_status	expected_total_n
+strengthened_pass	confirmed	documented	a1	a1	300	500	450	500	1.2	2400	1.5	400000	0.9	1.5	700000	pass	918400
+strengthened_fail	confirmed	documented	a1	a1	300	500	450	500	1.2	2400	1.5	400000	0.9	1.5	1000000	fail	918400
+unconfirmed	unconfirmed	documented	a1	a1	300	500	450	500	1.2	2400	1.5	400000	0.9	1.5	700000	unverified	
+short_wrap	confirmed	documented	a1	a1	300	500	450	499	1.2	2400	1.5	400000	0.9	1.5	700000	unverified	
+wrong_assessment	confirmed	documented	a1	a2	300	500	450	500	1.2	2400	1.5	400000	0.9	1.5	700000	unverified	
+zero_factor	confirmed	documented	a1	a1	300	500	450	500	1.2	2400	0	400000	0.9	1.5	700000	unverified	
+missing_source	confirmed		a1	a1	300	500	450	500	1.2	2400	1.5	400000	0.9	1.5	700000	unverified	

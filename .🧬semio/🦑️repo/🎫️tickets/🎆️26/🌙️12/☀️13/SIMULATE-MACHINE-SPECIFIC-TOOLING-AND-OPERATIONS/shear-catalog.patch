@@ -1,0 +1,17 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🦀️.rs	
+@@ -254,10 +254,10 @@
+             (75.0, 3.0e6))]),
+         machine("guillotineShear", ("Guillotine Shear", "Tafelschere"), ("Straight-blade shear that cuts sheet and thin plate in one stroke without chips.", "Geradmesser-Schere, die Blech und dünne Platten spanlos in einem Hub trennt."), "scissors", vec![capability(
+             "shear", ("Shear Cut", "Scherschnitt"), ("Straight cut by a rake-angled blade; the blade gap must match the sheet thickness.", "Gerader Schnitt mit einem Messer mit Neigungswinkel; der Schneidspalt muss zur Blechdicke passen."),
+-            MeasureRecipe::BladeCut { kerf: s("shearGap"), length: s("bladeLength"), depth: s("maxThickness") },
+-            vec![length("shearGap", ("Shear Gap", "Schneidspalt"), 0.0005, 0.0002, 0.002, 0.0001), length("bladeLength", ("Blade Length", "Messerlänge"), 2.5, 1.0, 4.0, 0.25), length("maxThickness", ("Rated Mild-Steel Thickness", "Nenndicke Baustahl"), 0.006, 0.001, 0.025, 0.001)],
++            MeasureRecipe::ShearSheet { gap: s("shearGap"), length: s("bladeLength"), max_thickness: s("maxThickness"), rake: s("rakeAngle") },
++            vec![length("shearGap", ("Shear Gap", "Schneidspalt"), 0.0005, 0.0002, 0.002, 0.0001), length("bladeLength", ("Blade Length", "Messerlänge"), 2.5, 1.0, 4.0, 0.25), length("maxThickness", ("Rated Mild-Steel Thickness", "Nenndicke Baustahl"), 0.006, 0.001, 0.025, 0.001), parameter("rakeAngle", ("Blade Rake", "Messerneigung"), 0.03490658503988659, ParameterUnit::Angle, 0.0, 0.08726646259971647, 0.008726646259971648)],
+             vec![error("stockHeight", stock(Height), AtMost, param("maxThickness"), 1.0, TOO_TALL), warning("stainlessDerate", stock(Height), AtMost, param("maxThickness"), 0.7, ("The rating applies to mild steel; stainless steel and high-strength grades need about 70 % of it.", "Die Nennleistung gilt für Baustahl; Edelstahl und hochfeste Güten erlauben etwa 70 % davon.")), error("stockWidth", stock(Width), AtMost, param("bladeLength"), 1.0, TOO_WIDE), error("minimumThickness", stock(Height), AtLeast, constant(0.0005), 1.0, TOO_THIN), warning("gapTight", param("shearGap"), AtLeast, stock(Height), 0.05, ("The blade gap is below 5 % of the thickness; the blades wear fast and the edge burnishes.", "Der Schneidspalt liegt unter 5 % der Dicke; die Messer verschleißen schnell und die Kante glänzt ab.")), warning("gapWide", param("shearGap"), AtMost, stock(Height), 0.12, ("The blade gap exceeds 12 % of the thickness; expect a heavy burr and rollover.", "Der Schneidspalt überschreitet 12 % der Dicke; starker Grat und Kanteneinzug sind zu erwarten."))],
+-            (40.0, 2.0e5))]),
++            (40.0, 0.0))]),
+         machine("spotWelder", ("Resistance Spot Welder", "Widerstandspunktschweißgerät"), ("Stationary or gun-type welder that joins overlapping sheet with a weld nugget between two copper electrodes.", "Stationäres oder Zangen-Schweißgerät, das überlappende Bleche mit einem Schweißpunkt zwischen zwei Kupferelektroden verbindet."), "combine", vec![capability(
+             "spotWeld", ("Spot Weld", "Punktschweißen"), ("Fuses a nugget through the sheet stack; the sheet must fit between the electrode arms.", "Verschmilzt einen Schweißpunkt durch das Blechpaket; das Blech muss zwischen die Elektrodenarme passen."),
+             MeasureRecipe::SphereAttach { radius: s("nuggetRadius") },

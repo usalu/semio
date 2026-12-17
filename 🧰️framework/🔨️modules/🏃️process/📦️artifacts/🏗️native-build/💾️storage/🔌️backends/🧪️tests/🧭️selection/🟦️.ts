@@ -38,18 +38,18 @@ test("the selection table gives the same answer in TypeScript and in the indepen
 test("a scoped selection, the declared environment and the host platform feed the same pure function in that order",()=>{
  expect(nativeStorageSelectionV1({},"linux")).toEqual({platform:"linux"});
  expect(nativeStorageSelectionV1({[protocol.environment.backend]:"directory-partition",[protocol.environment.require]:"unprivileged, atomic-exchange"},"darwin")).toEqual({platform:"darwin",backend:"directory-partition",require:["unprivileged","atomic-exchange"]});
- expect(selectedNativeStorageDeclarationV1({platform:"darwin"}).id).toBe("mounted-image");
+ expect(selectedNativeStorageDeclarationV1({platform:"darwin"}).id).toBe("directory-partition");
  expect(withNativeStorageSelectionV1({platform:"darwin",backend:"directory-partition"},()=>selectedNativeStorageDeclarationV1().id)).toBe("directory-partition");
  expect(withNativeStorageSelectionV1({platform:"darwin"},()=>withNativeStorageSelectionV1({backend:"directory-partition"},()=>nativeStorageSelectionV1()))).toMatchObject({platform:"darwin",backend:"directory-partition"});
  expect(withNativeStorageSelectionV1({platform:"darwin",backend:"directory-partition"},()=>nativeStorageDispatchKeyV1())).toBe("linux");
- expect(withNativeStorageSelectionV1({platform:"darwin"},()=>nativeStorageDispatchKeyV1())).toBe("darwin");
+ expect(withNativeStorageSelectionV1({platform:"darwin"},()=>nativeStorageDispatchKeyV1())).toBe("linux");
  expect(withNativeStorageSelectionV1({platform:"win32"},()=>nativeStorageDispatchKeyV1())).toBe("win32");
- expect(nativeStorageHostMountsVolumesV1("darwin")).toBe(true);expect(nativeStorageHostMountsVolumesV1("linux")).toBe(false);expect(nativeStorageHostMountsVolumesV1("win32")).toBe(false);
+ expect(nativeStorageHostMountsVolumesV1("darwin")).toBe(false);expect(nativeStorageHostMountsVolumesV1("linux")).toBe(false);expect(nativeStorageHostMountsVolumesV1("win32")).toBe(false);
 });
 
 test("concurrent scoped selections stay isolated across awaits",async()=>{
- const read=(backend:string)=>withNativeStorageSelectionV1({platform:"darwin",backend},async()=>{await Bun.sleep(5);const before=selectedNativeStorageDeclarationV1().id;await Bun.sleep(5);return[before,selectedNativeStorageDeclarationV1().id];});
- const [first,second]=await Promise.all([read("mounted-image"),read("directory-partition")]);
- expect(first).toEqual(["mounted-image","mounted-image"]);expect(second).toEqual(["directory-partition","directory-partition"]);
+ const read=(platform:"linux"|"win32")=>withNativeStorageSelectionV1({platform,backend:"directory-partition"},async()=>{await Bun.sleep(5);const before=nativeStorageDispatchKeyV1();await Bun.sleep(5);return[before,nativeStorageDispatchKeyV1()];});
+ const [first,second]=await Promise.all([read("linux"),read("win32")]);
+ expect(first).toEqual(["linux","linux"]);expect(second).toEqual(["win32","win32"]);
  expect(nativeStorageBackendsV1.length).toBe(protocol.backends.length);
 });

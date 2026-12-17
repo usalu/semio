@@ -250,7 +250,6 @@ import observationOutputSchema from "./📦️observation/🧬️schema/🔣️.
 import { runtimeParseTomlV1 } from "../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 import {cargoJobserverInheritedV1,openCargoJobPoolV1} from "./🌱️growth/🟦️.ts";
 import { refuseNativeBuildV1 } from "./📖️texts/🟦️.ts";
-import { rebaseBuildDirectoryToSnapshotV1 } from "./🔀️snapshot-rebase/🟦️.ts";
 import {cargoCompilerDiskFullEvidenceV1,type CargoCompilerDiskFullEvidenceV1} from "./🎟️admission/💽️disk-full/🟦️.ts";
 import {isDiskFullV1} from "../../🆓️free-space/💽️disk-full/🟦️.ts";
 export type CargoObservationOutputV1=Readonly<{version:1;directory:string}>;
@@ -266,7 +265,7 @@ export function cargoObservationOutputV1(value:unknown,buildDirectory:string):st
  return directory;
 }
 
-export type CargoArtifactBuildOptionsV1 = { readonly scheduler?:string; readonly ledgerWorkspace?:string; readonly withCargoInputs?:CargoCompilerInputsPortV1; readonly consume:(capture:CapturedCargoArtifactsV1)=>Promise<void>;readonly maximumObservationBytes:number;readonly retainCompilationBytes?:number;readonly retainConsumedSources?:boolean;readonly pinWorkspaceLock?:true;readonly liveSourceOrigin?:Readonly<{workspace:string;control:ResourceLeaseControl}>;readonly control: CompilerAdmissionControl; readonly storage:NativeStorageReservationV1; readonly sourceBoundary:CargoSourceBoundaryPolicyV1; readonly planningPort?:CargoCompilerPlanningPortV1; readonly sourcePort?:CargoSourceAdmissionPortV1; readonly sourceMemo?:CargoSourceAdmissionMemoV1; readonly observationOutput?: CargoObservationOutputV1; readonly renewObservationOutput?:()=>CargoObservationOutputV1; readonly command?: "build" | "rustc"; readonly deliverables?: readonly string[]; readonly output?: string; readonly diagnostic?:(line:string)=>void; readonly sourcesRecord?: string; readonly stagedRecords?: Readonly<Record<string,string>>; readonly validate?: (files: ReadonlyMap<string, string>) => void | Promise<void>; readonly environment?: Readonly<Record<string,string|undefined>>; readonly commandPort?: Readonly<{ command: string; args: readonly string[]; compilerIdentity:string; toolchainIdentity:string }>; readonly provenance?: (receiptPath: string) => void };
+export type CargoArtifactBuildOptionsV1 = { readonly registerRecipeTarget?:(target:string)=>boolean; readonly scheduler?:string; readonly ledgerWorkspace?:string; readonly withCargoInputs?:CargoCompilerInputsPortV1; readonly consume:(capture:CapturedCargoArtifactsV1)=>Promise<void>;readonly maximumObservationBytes:number;readonly retainCompilationBytes?:number;readonly retainConsumedSources?:boolean;readonly pinWorkspaceLock?:true;readonly liveSourceOrigin?:Readonly<{workspace:string;control:ResourceLeaseControl}>;readonly control: CompilerAdmissionControl; readonly storage:NativeStorageReservationV1; readonly sourceBoundary:CargoSourceBoundaryPolicyV1; readonly planningPort?:CargoCompilerPlanningPortV1; readonly sourcePort?:CargoSourceAdmissionPortV1; readonly sourceMemo?:CargoSourceAdmissionMemoV1; readonly observationOutput?: CargoObservationOutputV1; readonly renewObservationOutput?:()=>CargoObservationOutputV1; readonly command?: "build" | "rustc"; readonly deliverables?: readonly string[]; readonly output?: string; readonly diagnostic?:(line:string)=>void; readonly sourcesRecord?: string; readonly stagedRecords?: Readonly<Record<string,string>>; readonly validate?: (files: ReadonlyMap<string, string>) => void | Promise<void>; readonly environment?: Readonly<Record<string,string|undefined>>; readonly commandPort?: Readonly<{ command: string; args: readonly string[]; compilerIdentity:string; toolchainIdentity:string }>; readonly provenance?: (receiptPath: string) => void };
 
 
 /** 📣️ Sends artifact observations through the caller-owned diagnostic lane. */
@@ -454,7 +453,7 @@ async function withCargoArtifactPlanLedgeredV1<T>(manifest:string,args:string[],
       if(produced)return track(async()=>{throw Error("Cargo artifact plan producer already consumed");});produced=true;
       return track(async()=>{actual.requireProduction();let lease:CargoTargetRecipeLeaseV1|undefined;try{
         await recheck();lease=await measureV1("lease:target",()=>acquireCargoTargetRecipeV1({directory:policy.leaseDirectory,recipe:recipe.recipe,control}));
-        requireNativeStoragePathV1(storage.backing.root,lease.targetDirectory);await storage.recheck();
+        requireNativeStoragePathV1(storage.backing.root,lease.targetDirectory);await storage.recheck();if(options.registerRecipeTarget?.(lease.targetDirectory)===false){lease.release();lease=undefined;lease=await measureV1("lease:target-custody",()=>acquireCargoTargetRecipeV1({directory:policy.leaseDirectory,recipe:recipe.recipe,control,custodySlot:true}));requireNativeStoragePathV1(storage.backing.root,lease.targetDirectory);await storage.recheck();if(options.registerRecipeTarget(lease.targetDirectory)===false)throw Error("Cargo recipe target custody remains unresolved");}
         const verifySources=async(units:readonly CargoUnitObservationV1[],scripts:readonly Readonly<Record<string,unknown>>[],witness?:CargoSourceWitnessV1):Promise<void|ConcurrentEditErrorV1>=>{
           await verifyCargoGeneratedSourcesV1(planning,generatedSources,units,scripts,storage.backing.root,control);
           const observed=new Map<string,string|null>();
@@ -1379,7 +1378,6 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
     throw error;
   }
   checkResourceLeaseControl(control);
-  await measureV1("rebase:snapshot-root",()=>rebaseBuildDirectoryToSnapshotV1({buildDirectory:policy.buildDirectory,root:policy.cwd,check:()=>checkResourceLeaseControl(control)}));
   const pool=jobserver?undefined:await openCargoJobPoolV1({environment:options.environment??process.env,granted:facts.parallelism,report:line=>{try{process.stderr.write(line+"\n");}catch{}}});
   const endCargo=phaseLedgerV1().begin("cargo"),cargoStartedMs=Date.now();const child = spawn(commandPort.command, [...commandPort.args, options.command ?? "build", "--locked", "--manifest-path", path, ...cargoArgs, ...cargoTimingsArgumentsV1(options.command,environment), "--message-format=json-render-diagnostics", ...compilerArgs], {windowsHide:true,
     cwd: policy.cwd,

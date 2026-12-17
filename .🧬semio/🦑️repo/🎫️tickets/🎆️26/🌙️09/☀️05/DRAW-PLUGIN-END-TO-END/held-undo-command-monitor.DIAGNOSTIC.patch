@@ -1,0 +1,72 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
+@@ -548,9 +548,12 @@
+         if (importSignal?.aborted) await cancelImportAtBoundary();
+         stage = "settling the acknowledged turns";
+         if (exportTiming) exportTiming.settling = performance.now();
++        console.debug("[snapshot-park] command-settle-start", inspected.actionId, acknowledgements.length);
+         const settled = await settleAcknowledgedPluginTurns(actorId, results, acknowledgements, (turn) => acceptUiPatches(instanceId, turn), activation, call);
+         importSignal?.throwIfAborted();
++        console.debug("[snapshot-park] command-settle-end", inspected.actionId, settled.effects.map(effect => effect.tag));
+         await commitReservedToolSpawnsWhileSerialized(instanceId, actorId, settled.effects, documentTurn.port ?? undefined);
++        console.debug("[snapshot-park] command-reserved-end", inspected.actionId);
+         if (exportTiming) exportTiming.settled = performance.now();
+         return settled;
+       }), inspected.lane, dispatch?.order, cancelsRunningOperation(inspected.actionId)), cancelsRunningOperation(inspected.actionId) ? false : inspected.adoptsTypedOperation);
+@@ -569,10 +572,13 @@
+       else pendingTurnEffects.delete(instanceId);
+       scope.unsolicitedHostEffects.publish(instanceId, partition.unsolicited.map(wireEffectToFriendly).filter((effect) => effect !== null));
+       documentTurn.port?.release();
++      console.debug("[snapshot-park] command-flush-start", inspected.actionId, outFrames.map(frame => Object.keys(decodeAppFrame(frame))));
+       await flushReservedJobDrives();
++      console.debug("[snapshot-park] command-flush-end", inspected.actionId);
+       if (commandIngressNeedsReplyStampV1(outFrames.map(encodedFrameReplySequence), inspected.seq)) {
+         outFrames.push(encodeAppFrame({ Done: { in_reply_to: inspected.seq! } }));
+       }
++      console.debug("[snapshot-park] command-publish", inspected.actionId, outFrames.map(frame => [Object.keys(decodeAppFrame(frame)), encodedFrameReplySequence(frame)]), inspected.seq);
+       turnOutcomes.push({ instanceId, frames: outFrames });
+       if (wireTurnStatusTag(result.status) === "more-work") void drainTypedOperations(instanceId);
+     } catch (error) {
+@@ -686,6 +692,7 @@
+               return settlePluginTurn(actorId, await submitTurn(actorId, [], { lane: "UserVisible", activation }), "UserVisible", new Set(), (turn) => acceptUiPatches(instanceId, turn), false, activation, call, undefined, undefined, undefined, park);
+             }, "UserVisible"), false,
+           );
++          if (pendingSnapshotReads.has(actorId)) console.debug("[snapshot-park] bounded-drain", wireTurnStatusTag(settled.status), settled.effects.map(effect => effect.tag), park.parked);
+           publishDrainTurn(instanceId, settled, documentPort);
+           return { status: park.parked ? "idle" : settled.status, nextWake: settled.nextWake };
+         }, yieldPluginUiContinuation);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
+@@ -129,6 +129,7 @@
+   readonly propagateFailure: boolean;
+ }) {
+   const releaseActionWork = sessionWorkRef.current.begin(targetSession.pluginId, targetSession.instanceId, "typed-operation");
++  const trace = action.action.startsWith("canvasPointer") || action.action === "undo";
+   let releaseSourceWork = holdSourceRevision(core, targetSession, plugin);
+   const releaseClipboard = isWorkspaceClipboardAction(action, { pluginId: targetSession.pluginId, appId: targetSession.app.id }) && (action.action === "copy" || action.action === "cut")
+     ? subscribeWorkspaceClipboardWrites(`${targetSession.pluginId}#${targetSession.instanceId}`, fragment => {
+@@ -143,12 +144,14 @@
+       try {
+       let response: Awaited<ReturnType<typeof plugin.handleAction>>;
+       try {
++        if (trace) console.debug("[snapshot-park] input-invoke", action.action);
+         response = await invokeProgramInputV1(plugin, targetSession.instanceId, action, () => encodeWindowActionInvocation({ ...targetSession, viewState: dispatchViewState }, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision), dispatchViewState, { order: causalOrderKeyV1(entry.provenance) });
+       } catch (invokeError) {
+         if (invokeError instanceof SemioFaultError && invokeError.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) continue;
+         throw invokeError;
+       }
+       const startedOperation = startedTypedOperationV1(response.output);
++      if (trace) console.debug("[snapshot-park] input-invoked", action.action, startedOperation?.operationId, response.uiScope, response.requestedEffects?.map(effect => effect.type));
+       releaseSourceWork?.admit(startedOperation?.operation);
+       if (startedOperation !== undefined && isCurrentEffectOwner(actionOwner)) lifecycle?.started({
+         operationId: startedOperation.operationId,
+@@ -166,7 +169,9 @@
+       if (ownsEffects) {
+         await applyHostEffects(response.requestedEffects ?? [], { ...targetSession, viewState: dispatchViewState }, resolveUiDirtyScope(response.uiScope), actionOwner);
+       }
++      if (trace) console.debug("[snapshot-park] input-effects-end", action.action);
+       const completion = await awaitOperationSettle(targetSession.instanceId, startedOperation?.operation);
++      if (trace) console.debug("[snapshot-park] input-completion", action.action, completion?.operation);
+       if (needsHistoryRefresh) refreshHistorySnapshot({ pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
+       if (completion?.fault?.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) {
+         releaseSourceWork?.finish();

@@ -45,7 +45,17 @@ impl<T> OriginalActorContext<T>{
  fn record_physical(&mut self,progress:RetainedCloneProgress)->Result<(),ValueError>{self.fresh_spent=self.fresh_spent.checked_add(progress)?;self.remaining_grant()?;Ok(())}
  fn validate_policy(input:RetainedTurnInput,policy:RetainedCloneGrant)->Result<(),ValueError>{if !subset(policy,input.grant){return Err(refusal("original call policy exceeds supplied total authority"))}Ok(())}
  fn permits(grant:semio_framework_value::RetainedCloneGrant,demand:RetirementDemand)->bool{grant.maximum_items!=0&&grant.maximum_copy_bytes>=demand.copy_bytes&&grant.maximum_capacity_bytes>=demand.capacity_bytes&&grant.maximum_release_bytes>=demand.release_bytes&&grant.maximum_depth>=demand.depth}
- fn validate_currency(&self,retained:RetainedTurnInput)->Result<(),ValueError>{retained.validate()?;if (retained.epoch==self.epoch&&retained.grant!=self.issued_grant)||(retained.epoch!=self.epoch&&!subset(retained.grant,self.remaining_grant()?)){return Err(refusal("original actor context renewed its physical source authority"))}if (retained.epoch==self.epoch&&retained.work!=self.work)||retained.work.clock_binding!=self.work.clock_binding||retained.work.absolute_deadline_us!=self.work.absolute_deadline_us||(retained.epoch!=self.epoch&&u128::from(retained.work.fuel)>u128::from(self.work.fuel).checked_sub(self.fresh_work()?).ok_or_else(||refusal("original actor work exceeds its total original fuel"))?){return Err(refusal("original actor context changed its issuer clock/deadline or renewed work"))}Ok(())}
+ fn validate_currency(&self,retained:RetainedTurnInput)->Result<(),ValueError>{retained.validate()?;if (retained.epoch==self.epoch&&retained.grant!=self.issued_grant)||(retained.epoch!=self.epoch&&!subset(retained.grant,self.remaining_grant()?)){return Err(refusal("original actor context renewed its physical source authority"))}
+  if retained.work.clock_binding!=self.work.clock_binding{return Err(refusal("original actor context changed its issuer clock"))}
+  if retained.work.absolute_deadline_us!=self.work.absolute_deadline_us{return Err(refusal("original actor context changed its issuer deadline"))}
+  if retained.epoch==self.epoch{
+   if retained.work.fuel!=self.work.fuel{return Err(refusal("original actor context changed work within an epoch"))}
+  }else if retained.work.fuel>self.remaining_work()?.fuel{
+   if cfg!(debug_assertions){return Err(ValueError::new(ValueRefusalKind::InvariantViolated,format!("original actor context renewed work, epochs {} to {}, fuel {} to {}, spent {}, reserved {}",self.epoch,retained.epoch,self.work.fuel,retained.work.fuel,self.work_units_spent,self.reserved_work)))}
+   return Err(refusal("original actor context renewed work"))
+  }
+  Ok(())
+ }
  fn validate(&self,retained:RetainedTurnInput)->Result<(),ValueError>{self.validate_currency(retained)?;if self.identity!=Some((OperationId(retained.operation),Generation(retained.generation))){return Err(refusal("original actor context identity differs from supplied input"))}Ok(())}
  fn begin(&mut self,retained:RetainedTurnInput)->Result<(),ValueError>{self.validate(retained)?;if retained.epoch<=self.epoch{return Err(refusal("original actor context turn epoch was already used"))}self.epoch=retained.epoch;self.work=retained.work;self.issued_grant=retained.grant;self.epoch_fresh_start=self.fresh_spent;self.work_units_spent=0;self.reserved_work=0;Ok(())}
  /// 🌱️ One caller-funded root or ledger birth yields before any semantic producer.

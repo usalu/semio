@@ -1,0 +1,5 @@
+# ISO STEP Static Box Admission Execution
+
+The shared static-box admission was applied with guarded preimages in run `20261212T211740081Z-80510-197xdo`. It extracts the existing IFC unbound primitive box checks into a private ISO owner, retains IFC messages and serializer, and adds neutral-vector and nonfinite tests. The neutral `two-three-four` case explicitly maps width/height/depth 2/3/4 to STEP XYZ 2/4/3. No STEP output is produced by this extraction and no new comparison to the independently read artifact is claimed.
+
+Focused native test `repo cargo --store=shared --configuration=prototype --parallelism=1 -- test --manifest-path <ISO editor Cargo.toml> --lib static_box -- --nocapture` is queued under capacity as run `20261212T211829546Z-92817-9coew2`. `repo test-file --dry-run` could not route the nested unit module (run `20261212T211744988Z-82693-eaiwr1`). The mounted STEP producer, action, original resource custody, cancellation, publication and bilingual browser download remain unimplemented and unverified.

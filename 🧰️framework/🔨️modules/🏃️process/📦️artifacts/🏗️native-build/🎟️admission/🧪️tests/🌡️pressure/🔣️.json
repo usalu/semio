@@ -1,0 +1,196 @@
+{
+ "pressure": [
+  {
+   "id": "swap-growth-marks-a-small-gap",
+   "peakRssBytes": 230686720,
+   "peakChargedBytes": 241172480,
+   "swapped": true,
+   "expected": true
+  },
+  {
+   "id": "compressed-charged-far-above-resident",
+   "peakRssBytes": 230686720,
+   "peakChargedBytes": 3556769792,
+   "swapped": false,
+   "expected": true
+  },
+  {
+   "id": "charged-twice-resident-but-gap-below-minimum",
+   "peakRssBytes": 104857600,
+   "peakChargedBytes": 314572800,
+   "swapped": false,
+   "expected": false
+  },
+  {
+   "id": "gap-above-minimum-but-factor-not-exceeded",
+   "peakRssBytes": 2147483648,
+   "peakChargedBytes": 4294967296,
+   "swapped": false,
+   "expected": false
+  },
+  {
+   "id": "gap-and-factor-both-exceeded",
+   "peakRssBytes": 2147483648,
+   "peakChargedBytes": 4296015872,
+   "swapped": false,
+   "expected": true
+  },
+  {
+   "id": "calm-host-charged-below-resident",
+   "peakRssBytes": 2147483648,
+   "peakChargedBytes": 1992294400,
+   "swapped": false,
+   "expected": false
+  },
+  {
+   "id": "no-charged-sample",
+   "peakRssBytes": 329252864,
+   "peakChargedBytes": 0,
+   "swapped": false,
+   "expected": false
+  }
+ ],
+ "forecast": [
+  {
+   "id": "pdf-lifter-poisoned-ledger",
+   "rows": [
+    [
+     220,
+     220,
+     false
+    ],
+    [
+     583,
+     583,
+     false
+    ],
+    [
+     3392,
+     3392,
+     true
+    ],
+    [
+     585,
+     585,
+     false
+    ],
+    [
+     585,
+     585,
+     false
+    ],
+    [
+     3267,
+     3267,
+     true
+    ],
+    [
+     585,
+     585,
+     false
+    ],
+    [
+     3478,
+     3478,
+     true
+    ]
+   ]
+  },
+  {
+   "id": "newest-row-pressured",
+   "rows": [
+    [
+     300,
+     300,
+     false
+    ],
+    [
+     310,
+     310,
+     false
+    ],
+    [
+     250,
+     3000,
+     true
+    ]
+   ]
+  },
+  {
+   "id": "all-rows-pressured",
+   "rows": [
+    [
+     220,
+     3392,
+     true
+    ],
+    [
+     230,
+     3267,
+     true
+    ]
+   ]
+  },
+  {
+   "id": "no-row-pressured",
+   "rows": [
+    [
+     400,
+     400,
+     false
+    ],
+    [
+     420,
+     420,
+     false
+    ],
+    [
+     450,
+     450,
+     false
+    ]
+   ]
+  },
+  {
+   "id": "older-trusted-outlier-replaced-by-newest",
+   "rows": [
+    [
+     2078,
+     2078,
+     false
+    ],
+    [
+     700,
+     700,
+     false
+    ]
+   ]
+  }
+ ],
+ "forwardProgress": [
+  {
+   "id": "inflated-forecast-beyond-host-trusted-fits",
+   "predictedMiB": 4600,
+   "trustedMiB": 253,
+   "capacityMiB": 2048
+  },
+  {
+   "id": "forecast-fits-stays",
+   "predictedMiB": 900,
+   "trustedMiB": 253,
+   "capacityMiB": 2048
+  },
+  {
+   "id": "trusted-does-not-fit-either",
+   "predictedMiB": 9000,
+   "trustedMiB": 3000,
+   "capacityMiB": 2048
+  },
+  {
+   "id": "no-trusted-history",
+   "predictedMiB": 4600,
+   "trustedMiB": null,
+   "capacityMiB": 2048
+  }
+ ]
+}

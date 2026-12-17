@@ -157,6 +157,8 @@ test("a start chases the coherence of the door and its kernels only inside its o
  expect(partitionRetryAllowedV1({...base,elapsedMilliseconds:lock.followerMaximumMilliseconds}),"an ordinary command is out of time at its bound").toBe(false);
  expect(partitionRetryAllowedV1({...base,elapsedMilliseconds:lock.followerMaximumMilliseconds,current:true}),"a command that needs the current tree has its longer bound").toBe(true);
  expect(partitionRetryAllowedV1({...base,elapsedMilliseconds:lock.currentMaximumMilliseconds,current:true})).toBe(false);
+ expect(partitionRetryAllowedV1({...base,elapsedMilliseconds:lock.currentMaximumMilliseconds*3/4,current:true,lastAttemptMilliseconds:lock.currentMaximumMilliseconds*3/4}),"a round that is expected to end after the bound is not started").toBe(false);
+ expect(partitionRetryAllowedV1({...base,elapsedMilliseconds:1_000,current:true,lastAttemptMilliseconds:1_000})).toBe(true);
  expect(partitionRetryAllowedV1({...base,driftedServed:true}),"the promotion in flight is still flying").toBe(false);
  expect(partitionRetryAllowedV1({...base,accepted:false})).toBe(false);
  expect(partitionRetryAllowedV1({...base,coherent:true})).toBe(false);

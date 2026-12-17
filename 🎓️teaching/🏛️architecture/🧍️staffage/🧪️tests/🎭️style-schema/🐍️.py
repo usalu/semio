@@ -228,9 +228,38 @@ def loader_envelope(ctx):
     return Outcome({"deviations": [round(deviation(realistic), 12), round(deviation({"x0": -0.5, "x1": 2, "y0": 0, "y1": 4}), 12), round(deviation({"x0": 0, "x1": 2, "y0": 0, "y1": 5}), 12)], "loader": result})
 
 
+def complete_matrix(ctx):
+    manifest = load(CATALOG / "🔣️.json")
+    folders = {category["id"]: category["folder"] for category in manifest["categories"]}
+    scales = ["50", "100", "200", "500"]
+    missing = []
+    shapes = {"type": "array", "minItems": 1}
+    views = {name: shapes for name in ("elevation", "front", "plan")}
+    geometry = {"type": "object", "properties": views, "required": list(views)}
+    validators = {}
+    for field, part, schema in (("representations", "geometry", geometry), ("volumes", "body", shapes)):
+        validators[field] = Draft7Validator({"type": "object", "properties": {"status": {"const": "authored"}, part: schema}, "required": ["status", part]})
+    for entry in manifest["entries"]:
+        folder = CATALOG / folders[entry["category"]] / entry["id"]
+        for scale in scales:
+            if entry["representations"].get(scale) != "authored":
+                missing.append(f"{entry['id']}/manifest/{scale}")
+        for style in ("realistic", "goofy", "aquarell", "manga", "futuristic", "retro"):
+            if style not in entry["styles"]:
+                missing.append(f"{entry['id']}/{style}/manifest")
+            path = (folder if style == "realistic" else folder / "🎭️styles" / style) / "🔣️.json"
+            model = load(path)["asset" if style == "realistic" else "rendition"] if path.is_file() else {}
+            for field, check in validators.items():
+                for scale in scales:
+                    if not check.is_valid(model.get(field, {}).get(scale)):
+                        missing.append(f"{entry['id']}/{style}/{field}/{scale}")
+    return Outcome({"missing": sorted(missing)})
+
+
 def adapter() -> Adapter:
     return (
         Adapter("python")
+        .oracle("complete-matrix", complete_matrix)
         .oracle("schema-contract", schema_contract)
         .oracle("vector-verdicts", vector_verdicts)
         .oracle("catalog-documents", catalog_documents)

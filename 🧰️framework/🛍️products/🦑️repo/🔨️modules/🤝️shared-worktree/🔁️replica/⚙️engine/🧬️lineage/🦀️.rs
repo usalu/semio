@@ -1,7 +1,7 @@
 //! 🧬️ The lineage of a path: every put names the version it was derived from, and a put that carries an older version of the path than the current one, without being derived from the current one, is a stale re-publication that neither publishes nor applies. Versions are ordered by derivation, never by wall clock or by the hlc, which only says when a machine published.
 //! @see ../🧪️tests/🧫️fixtures/🧬️lineage.json
 
-use semio_framework_replica_journal::event::{Entry, Event, Operation};
+use semio_framework_replica_journal::event::{Entry, Event, Kind, Operation};
 use std::collections::{HashMap, VecDeque};
 
 const DEPTH: usize = 64;
@@ -47,6 +47,7 @@ pub fn admit(lineage: &mut Lineage, manifest: &HashMap<String, Entry>, bases: &H
         match &event.operation {
             Operation::Put { sha256, .. } => {
                 if current.as_ref().is_some_and(|entry| entry.hlc > event.hlc) { continue; }
+                if matches!(event.kind, Some(Kind::Reassert)) && current.as_ref().is_some_and(|entry| matches!(&entry.operation, Operation::Put { sha256: head, .. } if head != sha256)) { refused[index] = true; continue; }
                 if stale(lineage, path, current.as_ref(), current_base.as_deref(), sha256, event.base.as_deref()) { refused[index] = true; continue; }
                 if let Some(Entry { operation: Operation::Put { sha256: head, .. }, .. }) = &current { if head != sha256 { lineage.supersede(path, head); } }
                 if let Some(base) = &event.base { lineage.supersede(path, base); }

@@ -24,7 +24,7 @@ function matches(row:BigIntStats,claim:Claim,links:bigint):boolean{
 /** 🪝️ Installs the verified Native inode with no replacement and recovers the exact two-link transition. */
 export async function installVerifiedNativeBackingV1(input:Request,requirePublication:()=>void):Promise<void>{
  const {writer,control}=input,claim=Object.freeze({...input.claim}),root=requireMaterializedPathV1(input.root),stage=requireMaterializedPathV1(input.stage),directory=requireMaterializedPathV1(input.directory),leaseDirectory=requireMaterializedPathV1(input.leaseDirectory);
- const destination=requireMaterializedPathV1(join(directory,"fixed.dmg")),suffix=relative(root,directory);
+ const destination=requireMaterializedPathV1(join(directory,"fixed.dir")),suffix=relative(root,directory);
  if(validateJsonSchemaSubset(schema,claim,schema).length||dirname(stage)!==root||stage===destination||!suffix||suffix===".."||suffix.startsWith(".."+sep)||isAbsolute(suffix)||typeof requirePublication!=="function")throw Error("Closed Native backing import request required");
  const resource="native-fixed-image:"+directory,binding={directory:leaseDirectory,resource,path:resourceLeasePathV1(leaseDirectory,resource)};
  const check=()=>{checkResourceLeaseControl(control);requireResourceLeaseWriterProofV1(writer,binding,control);requirePublication();};

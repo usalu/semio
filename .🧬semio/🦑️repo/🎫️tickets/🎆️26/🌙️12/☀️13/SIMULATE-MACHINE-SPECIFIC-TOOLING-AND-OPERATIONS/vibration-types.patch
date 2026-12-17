@@ -1,0 +1,65 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs	
+@@ -230,6 +230,10 @@
+     WetCure { duration_seconds: f64, blanket_width: f64, blanket_depth: f64, pose: Pose },
+     /// 🔧️ Changes a rack tool and probes the current workpiece face.
+     ToolChange { tool_index: f64, probe_radius: f64, flange_offset: f64, change_seconds: f64, reach: f64, pose: Pose },
++    /// 📳️ Immerses a needle to compact fresh concrete without removing material.
++    VibrateConcrete { needle_radius: f64, needle_length: f64, immersion_depth: f64, action_radius: f64, duration_seconds: f64, pose: Pose },
++    /// 📳️ Immerses a needle to compact fresh concrete without removing material.
++    VibrateConcrete { needle_radius: f64, needle_length: f64, immersion_depth: f64, action_radius: f64, duration_seconds: f64, pose: Pose },
+     /// 🛤️ A vertical flat-end cutter following two authored planar endpoints on the stock top.
+     RoutedPass {
+         #[dsl(unit = "m")]
+@@ -251,12 +255,13 @@
+             ProcessMeasure::Attach { .. } => "attach",
+             ProcessMeasure::WetCure { .. } => "wetCure",
+             ProcessMeasure::ToolChange { .. } => "toolChange",
++            ProcessMeasure::VibrateConcrete { .. } => "vibrateConcrete",
+         }
+     }
+ 
+     pub fn pose(&self) -> &Pose {
+         match self {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::Countersink { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } => pose,
+         }
+     }
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs	
+@@ -61,6 +61,7 @@
+     Attach,
+     WetCure,
+     ToolChange,
++    VibrateConcrete,
+ }
+ 
+ /// 🌐️ One catalog-sourced text in every supported language, with no default language: machine, capability and parameter labels, descriptions and rule messages.
+@@ -321,6 +322,8 @@
+     WetCure { duration: String, width: String, depth: String },
+     /// 🔧️ Rack selection and probe measurement parameter ids.
+     ToolChange { tool_index: String, probe_radius: String, flange_offset: String, change_time: String, reach: String },
++    /// 📳️ Needle dimensions, influence radius and duration parameter ids.
++    VibrateConcrete { needle_radius: String, needle_length: String, immersion_depth: String, action_radius: String, duration: String },
+     /// 🛤️ A vertical end mill following an explicitly authored planar route.
+     RoutedPass { diameter: String, depth: String },
+ }
+@@ -344,6 +347,7 @@
+             Self::BoxAttach { width, depth, height } => vec![(width, Length), (depth, Length), (height, Length)],
+             Self::WetCure { duration, width, depth } => vec![(duration, Duration), (width, Length), (depth, Length)],
+             Self::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![(tool_index, ParameterUnit::Count), (probe_radius, Length), (flange_offset, Length), (change_time, Duration), (reach, Length)],
++            Self::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration } => vec![(needle_radius, Length), (needle_length, Length), (immersion_depth, Length), (action_radius, Length), (duration, Duration)],
+         }
+     }
+ 
+@@ -353,6 +357,7 @@
+             MeasureRecipe::BoreDrill { .. } => MeasureKind::Drill,
+             MeasureRecipe::WetCure { .. } => MeasureKind::WetCure,
+             MeasureRecipe::ToolChange { .. } => MeasureKind::ToolChange,
++            MeasureRecipe::VibrateConcrete { .. } => MeasureKind::VibrateConcrete,
+             MeasureRecipe::CylinderAttach { .. } | MeasureRecipe::BoxAttach { .. } | MeasureRecipe::SphereAttach { .. } => MeasureKind::Attach,
+         }
+     }

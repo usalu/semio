@@ -1,0 +1,57 @@
+{
+  "edges": [
+    [
+      "space",
+      "base"
+    ],
+    [
+      "stdio-office",
+      "stdio"
+    ]
+  ],
+  "nodes": [
+    "space",
+    "base",
+    "stdio",
+    "stdio-office"
+  ],
+  "cases": [
+    {
+      "ids": [
+        "space",
+        "base",
+        "stdio",
+        "stdio-office"
+      ],
+      "accepted": true
+    },
+    {
+      "ids": [
+        "space",
+        "base"
+      ],
+      "accepted": true
+    },
+    {
+      "ids": [
+        "space"
+      ],
+      "accepted": false
+    },
+    {
+      "ids": [
+        "space",
+        "base",
+        "stdio-office"
+      ],
+      "accepted": false
+    },
+    {
+      "ids": [
+        "base",
+        "stdio"
+      ],
+      "accepted": false
+    }
+  ]
+}

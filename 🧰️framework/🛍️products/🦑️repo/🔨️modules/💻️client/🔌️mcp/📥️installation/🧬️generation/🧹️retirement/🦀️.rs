@@ -215,8 +215,8 @@ pub(super) fn after_install(store: &Store) {
 mod tests;
 
 /// 🔒️ Claims the generation this process executes from, when it runs from an installed generation.
-pub fn hold_running_generation() -> io::Result<Option<Hold>> {
-    let executable = std::env::current_exe()?.canonicalize()?;
+pub fn hold_running_generation(executable: &Path) -> io::Result<Option<Hold>> {
+    let executable = executable.canonicalize()?;
     let Some(generation) = executable.parent() else { return Ok(None) };
     let Some(id) = generation.file_name().and_then(std::ffi::OsStr::to_str).filter(|id| digest(id)) else { return Ok(None) };
     let Some(directory) = generation.parent().filter(|directory| directory.file_name().and_then(std::ffi::OsStr::to_str) == Some(name("directory"))) else { return Ok(None) };

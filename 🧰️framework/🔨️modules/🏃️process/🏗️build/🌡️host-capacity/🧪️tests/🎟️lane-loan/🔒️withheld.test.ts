@@ -11,7 +11,7 @@ const now=1000000000,policy=readHostCapacityPolicyV1(shipped.hostCapacity as nev
 
 test("a running lane borrower does not take the lane out of the main loop a second time",()=>{
  const borrower={id:"borrowerxxxxxx",operation:"command",jobs:1,cpu:1,reservedMegabytes:fixture.borrowerMegabytes,admittedAtMs:now-5000,observedMegabytes:fixture.borrowerMegabytes,priority:"batch",pid:1,startMs:1,bootAtMs:0,admission:{reason:"lane-loan",rule:"room",availableMegabytes:0,spareMegabytes:0,ahead:0}} as unknown as HostGrantV1;
- const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0} as HostSampleV1,[borrower]);
+ const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760} as HostSampleV1,[borrower]);
  const queue:HostWaiterV1[]=[{request:{id:"quietxxxxxxxxxx",operation:"run",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:fixture.waiterMegabytes,perJobMegabytes:0,cpuPerJob:1,quiet:true},arrivedAtMs:now-1000,pid:2,startMs:1}];
  const evaluation=evaluateHostCapacityV1(policy,host,[borrower],queue,now),decision=evaluation.decisions[0]!;
  expect([decision.verdict,decision.reason]).toEqual([fixture.expect.verdict,fixture.expect.reason]);

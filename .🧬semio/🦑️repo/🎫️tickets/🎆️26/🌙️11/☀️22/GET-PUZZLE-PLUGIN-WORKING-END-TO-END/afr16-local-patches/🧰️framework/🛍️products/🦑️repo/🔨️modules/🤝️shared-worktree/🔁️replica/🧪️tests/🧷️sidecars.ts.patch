@@ -1,0 +1,11 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧷️sidecars.ts
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧷️sidecars.ts
+@@ -25,7 +25,7 @@
+  return {options,events:[] as ReplicaEventV1[],controller:new AbortController(),done:undefined as Promise<void>|undefined};
+ }
+ const settings=(children:SidecarSettingsV1["children"]):SidecarSettingsV1=>({enabled:true,startAfterSeconds:0,graceSeconds:2,restart:{initialMilliseconds:100,maximumMilliseconds:400,stableMilliseconds:60_000},children});
+-const kid=(name:string,mode:string)=>({name,script:"child.ts",arguments:[mode],roles:["member","server"] as ("member"|"server")[],requires:"none" as const,enabled:true,root:"worktree" as const,onRetired:"stop" as const,outlives:false});
++const kid=(name:string,mode:string)=>({name,script:"child.ts",arguments:[mode],roles:["member","server"] as ("member"|"server")[],requires:"none" as const,enabled:true,root:"worktree" as const,onRetired:"stop" as const});
+ const alive=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch{return false;}};
+ 
+ test("the topology declares the build agent for every machine with a platform peer, the scheduler and the cache for the group server, the compile health and the fleet mesh (from the running code) for every machine, and refuses a malformed sidecar setting",()=>{

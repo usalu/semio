@@ -166,7 +166,7 @@ pub(super) fn plan(
         total+=dependencies.len();
         let dependencies=dependencies.keys().map(|unit|json!({"unit":unit,"use":"interface"})).collect::<Vec<_>>();
         let mut argv=tex_policy::arguments(main,"{out}");
-        argv.insert(0,tex_policy::rules()["command"].as_str().unwrap().into());
+        argv.insert(0,tex_policy::rules()["toolAlias"].as_str().unwrap().into());
         let mut env=BTreeMap::from(tex_policy::environment());
         env.insert("SEMIO_TEX_STEM",stem);
         units.push(json!({"id":id,"language":"tex","kind":"document","label":main,"sources":[main],

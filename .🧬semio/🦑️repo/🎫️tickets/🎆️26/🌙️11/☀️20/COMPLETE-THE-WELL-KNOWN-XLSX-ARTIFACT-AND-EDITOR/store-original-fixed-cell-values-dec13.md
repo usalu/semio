@@ -1,0 +1,13 @@
+# Original Boolean and shared-string value projection
+
+The retained styled-clear planner now keeps the physical index of the first SpreadsheetML formula, value, and inline string during its existing namespace walk. The subsequent paid read lends the exact retained source nodes and first unqualified cell type. It rejects a different source cell or request before charging work. It reuses the namespace walk even if extensions shadow a SpreadsheetML prefix or the source repeats a value child.
+
+The fixed-value reader consumes direct XML text and CDATA in document order. It reads Boolean spellings and shared-string index lexemes with fixed state and an upper bound of 256 parsing steps per Store turn. It handles Unicode trimming, text split across children, index overflow, the difference between an omitted formula cache and whitespace in a present cache, and cancellation without borrowing the original cell. The independent index result represents lexical syntax. Workbook shared-string table authority must still establish that the exact entry exists.
+
+A completed ordinary Boolean read can now supply the staged styled-clear gate with a private validation receipt, plus the old typed Boolean for the inverse. The receipt binds the source root, cell, clear request, issuer, Work binding and action. The fixture accepts the matching clear and rejects a different desired value identity. It retires the admitted writer through cancellation. This leaves the actual inverse publication and registered Store transaction outstanding. Shared formula master and follower semantics still require the staged worksheet-aware formula path.
+
+Repo run `20261213T145520197Z-88924-w6o4pv` passed 15 composed tests, including 14 lexical cases. The canonical trim and parse expressions agreed with the staged reader. Independently assembled workbook cases reopened in openpyxl with both Boolean values and the entry selected by the Rust shared-string index. The earlier XML preservation oracle still passes. The standalone namespace classifier and lxml fixture passed in `20261213T145509049Z-88795-f073ga`. These checks mount staged modules with modeled Store effects and cell proof. Product registration, full typed parity, and a mounted current native acceptance run remain open.
+
+The vacant inline plain-string candidate work ran in parallel. Its separate fixture serialized a Rust-authored subtree and openpyxl read the resulting text. Integration needs exact sizing or incremental growth in place of its current pessimistic reservation, followed by cell and Store composition. [Vacant inline plain strings](vacant-inline-plain-dec13.md)
+
+All source changes for this slice stayed in the active ticket staging area. No shared product files were written.

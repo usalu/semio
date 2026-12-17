@@ -1,0 +1,12 @@
+{
+ "$comment": "need_target(rule, platform darwin, declared, hostSharePercent, need, hostFree, allocated, unit) of the rust rule (align 1 GiB, maximum 32 GiB, host free floor 24 GiB or 5 percent): the filesystem bytes a grow goes to for the need the doctor probe reports. Independent oracle: 🐍️need-target.py.",
+ "rule": {"alignBytes": 1073741824, "maximumBytes": 34359738368, "growHostFreeFloorBytes": 25769803776, "growHostFreeFloorPercent": 5},
+ "unit": 1048576,
+ "cases": [
+  {"name": "the learned need of the lanes is the target, aligned up", "declared": 103080263680, "percent": 0, "need": 30698471856, "hostFree": 37580963840, "allocated": 28990021632, "expected": 31137464320},
+  {"name": "the need above the maximum stops at the maximum", "declared": 103080263680, "percent": 0, "need": 34359738368, "hostFree": 37580963840, "allocated": 28990021632, "expected": 34358689792},
+  {"name": "a tight host bounds the target by the free-space watermark", "declared": 103080263680, "percent": 0, "need": 34359738368, "hostFree": 8589934592, "allocated": 28990021632, "expected": 10736369664},
+  {"name": "the declared need alone gives the declared size", "declared": 103080263680, "percent": 0, "need": 25769803776, "hostFree": 107374182400, "allocated": 0, "expected": 25768755200},
+  {"name": "no need leaves the host share", "declared": 25769803776, "percent": 50, "need": 0, "hostFree": 107374182400, "allocated": 0, "expected": 25768755200}
+ ]
+}

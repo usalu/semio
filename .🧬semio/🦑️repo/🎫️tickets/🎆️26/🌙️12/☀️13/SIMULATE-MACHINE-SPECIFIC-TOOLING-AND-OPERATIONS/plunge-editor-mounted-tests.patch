@@ -1,0 +1,79 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛠️workshop/🧪️tests/🔬️unit/🧩️contributions/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛠️workshop/🧪️tests/🔬️unit/🧩️contributions/🦀️.rs	
+@@ -205,6 +205,8 @@
+     use semio_s_artifact_process_process3d_model::snapshot::{process_working_scene_from_snapshot, ProcessWorkingScene};
+     use semio_s_artifact_process_process3d_modes::windows::workpiece::placement::PLACE_CAPABILITY_UTILITY;
+ 
++    let plunge_fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../../🧬️schema/💡️inferences/🧪️tests/🧫️cases/plunge-groove.json")).unwrap();
++    let plunge_points:[[f64;3];2]=[serde_json::from_value(plunge_fixture["tests"][0]["start"].clone()).unwrap(),serde_json::from_value(plunge_fixture["tests"][0]["end"].clone()).unwrap()];
+     let band_fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧬️schema/💡️inferences/🧪️tests/🧫️cases/band-saw-curve.json")).unwrap();
+     let band_stock: [f64; 3] = serde_json::from_value(band_fixture["stock"]["max"].clone()).unwrap();
+     let band_points: [[f64; 2]; 3] = serde_json::from_value(band_fixture["points"].clone()).unwrap();
+@@ -239,10 +241,11 @@
+                 let fresh = matches!(capability.recipe, MeasureRecipe::VibrateConcrete { .. });
+                 let bend = matches!(capability.recipe, MeasureRecipe::AirBend { .. });
+                 let band = matches!(capability.recipe, MeasureRecipe::BandSawCurve { .. });
++                let plunge = matches!(capability.recipe, MeasureRecipe::PlungeGroove { .. });
+                 let shear = matches!(capability.recipe, MeasureRecipe::ShearSheet { .. }) || bend;
+                 let profile = matches!(&capability.recipe, MeasureRecipe::ThroughProfile { .. });
+                 let annular = matches!(&capability.recipe, MeasureRecipe::AnnularDrill { .. });
+-                let desired = if let MeasureRecipe::AnnularDrill { required_material, .. } = &capability.recipe { required_material.key() } else if band { "timber" } else if profile { "mildSteel" } else if shear { "mildSteel" } else if fresh { "freshConcrete" } else { "concrete" };
++                let desired = if let MeasureRecipe::AnnularDrill { required_material, .. } = &capability.recipe { required_material.key() } else if band || plunge { "timber" } else if profile { "mildSteel" } else if shear { "mildSteel" } else if fresh { "freshConcrete" } else { "concrete" };
+                 let material = app.snapshot().expect("stock").stock_payload.material.expect("stock material").key();
+                 if material != desired {
+                     let current = ::semio_framework_async::poll::resolve_ready(app.0.document_text()).expect("document text");
+@@ -251,7 +254,7 @@
+                     let text = semio_os_kernel::os_store::text_format::ArtifactTextFiles { dsl, ops: current.ops };
+                     ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::load_document_text(&mut app.0, &text, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())).expect("set stock material");
+                 }
+-                let stock = if profile { [0.4, 0.3, 0.01] } else if annular && desired == "mildSteel" { [0.4, 0.3, 0.02] } else if annular { [0.4, 0.35, 0.2] } else if band { band_stock } else if bend { [1.0, 0.6, 0.004] } else if shear { [1.0, 0.6, 0.005] } else { stock_satisfying_rules(capability) };
++                let stock = if plunge { [0.45,0.25,0.03] } else if profile { [0.4, 0.3, 0.01] } else if annular && desired == "mildSteel" { [0.4, 0.3, 0.02] } else if annular { [0.4, 0.35, 0.2] } else if band { band_stock } else if bend { [1.0, 0.6, 0.004] } else if shear { [1.0, 0.6, 0.005] } else { stock_satisfying_rules(capability) };
+                 let current = app.snapshot().expect("document").stock_payload;
+                 let WorkingSolid::Box { width, depth, height } = current.solid else { panic!("expected a box stock") };
+                 let wanted = [("width", stock[0], width), ("depth", stock[1], depth), ("height", stock[2], height), ("posX", 0.0, current.pose.position[0]), ("posY", 0.0, current.pose.position[1]), ("posZ", 0.0, current.pose.position[2])];
+@@ -280,7 +283,27 @@
+                 if machine.id == "toolChanger" || fresh || shear || annular || pilot.is_some() {
+                     args.push(("position".into(), DslValue::Array([0.0, 0.0, stock[2] / 2.0].into_iter().map(DslValue::float).collect())));
+                 }
+-                let added = if profile {
++                let added = if plunge {
++                    let arm=||Process3dCommand::PlaceCapability(place_capability::PlaceCapability {machine_id:machine.id.clone(),capability_id:capability.id.clone()});
++                    let points=plunge_points.map(|p|[p[0]-stock[0]/2.0,p[1]-stock[1]/2.0,p[2]-stock[2]/2.0]);
++                    let click=|app:&mut context::Process3dApp,position| {
++                        let command=Process3dCommand::WorldPointerDown(world_pointer_down::WorldPointerDown {position});
++                        published_a_document_mutation(&context::settled_dispatch_with_utility(app,command,PLACE_CAPABILITY_UTILITY).1)
++                    };
++                    assert!(!published_a_document_mutation(&context::settled_dispatch(&mut app,arm()).1));
++                    assert!(!click(&mut app,points[0]),"{name}: first pick must not publish");
++                    let abort=Process3dCommand::EngagementAbort(engagement_abort::EngagementAbort {});
++                    assert!(!published_a_document_mutation(&context::settled_dispatch_with_utility(&mut app,abort,PLACE_CAPABILITY_UTILITY).1));
++                    assert!(!click(&mut app,points[1]),"{name}: aborted pass cannot commit");
++                    assert!(!published_a_document_mutation(&context::settled_dispatch(&mut app,arm()).1));
++                    assert!(!click(&mut app,points[0]),"{name}: first pick");
++                    let invalid=[stock[0],stock[1],points[1][2]];
++                    assert!(!click(&mut app,invalid),"{name}: off-stock end cannot publish");
++                    assert!(click(&mut app,points[1]),"{name}: valid second pick");
++                    let after=app.snapshot().expect("groove document");
++                    assert!(matches!(&after.step_payloads.last().expect("groove").measure,ProcessMeasure::PlungeGroove {start,end,..} if *start==points[0] && *end==points[1]));
++                    true
++                } else if profile {
+                     let arm = Process3dCommand::PlaceCapability(place_capability::PlaceCapability { machine_id: machine.id.clone(), capability_id: capability.id.clone() });
+                     assert!(!published_a_document_mutation(&context::settled_dispatch(&mut app, arm).1));
+                     for (index, position) in [[-stock[0] * 0.5, 0.0, stock[2] * 0.5], [stock[0] * 0.5, 0.0, stock[2] * 0.5]].into_iter().enumerate() {
+@@ -320,13 +343,13 @@
+                     }
+                     continue;
+                 }
+-                if !routed && !band && !annular && !profile && pilot.is_none() {
++                if !routed && !band && !annular && !profile && !plunge && pilot.is_none() {
+                     patch(&mut app, &snapshot.step_payloads[before_steps].id, "posZ", stock[2] / 2.0);
+                 }
+                 let full = process_working_scene_from_snapshot(&app.snapshot().expect("positioned document"));
+                 let prefix = usize::from(pilot.is_some());
+                 let scene = ProcessWorkingScene { stock: full.stock.clone(), steps: full.steps[before_steps - prefix..=before_steps].to_vec() };
+-                if band {
++                if band || plunge {
+                     settled_action(&mut app, "undo", Some(&DslValue::object([])));
+                     assert_eq!(app.snapshot().expect("undone contour").step_payloads.len(), before_steps);
+                 } else {

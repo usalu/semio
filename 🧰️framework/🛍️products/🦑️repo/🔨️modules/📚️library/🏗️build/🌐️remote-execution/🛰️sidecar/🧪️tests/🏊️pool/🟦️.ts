@@ -54,7 +54,7 @@ test("stopping the supervisor never leaves the pool child behind: a child that i
 test("the pool reads the host gate in its own words: the grants book the cores, their untouched reservations are kept free, a waiter shows that the machine's own work queues, and the pool's children are no grants",async()=>{
  const {ownerPoolHostOfV1}=await import("../../🏊️pool/🟦️.ts");
  const {ownerPoolTargetV1}=await import("../../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🟦️.ts");
- const host={version:1,atMs:1,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:12000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:1,openFilesMaximum:100,attachedImages:0};
+ const host={version:1,atMs:1,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:12000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:1,openFilesMaximum:100};
  const grant=(id:string,cpu:number,reserved:number,observed:number,lent?:number)=>({id,operation:"exec",jobs:cpu,cpu,reservedMegabytes:reserved,admittedAtMs:1,observedMegabytes:observed,pid:1,bootAtMs:0,...lent===undefined?{}:{lentSinceMs:lent}});
  const view={host,grants:[grant("a",2,1536,100),grant("b",1,1536,1536),grant("lent",4,9999,0,5)],waiters:[{request:{id:"w",operation:"exec",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:1,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:1,pid:2}]} as never;
  const mapped=ownerPoolHostOfV1(view,31);
@@ -66,7 +66,7 @@ test("the pool reads the host gate in its own words: the grants book the cores, 
 test("the pool tells how long the oldest request of the machine's own work has waited, never counting a farm worker or a lent request, and the pool yields to it after the declared time and never comes back by time",async()=>{
  const {ownerPoolHostOfV1}=await import("../../🏊️pool/🟦️.ts");
  const {ownerPoolTargetV1,OWNER_POOL_POLICY_V1:P}=await import("../../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🟦️.ts");
- const host={version:1,atMs:1,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:12000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:1,openFilesMaximum:100,attachedImages:0};
+ const host={version:1,atMs:1,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:12000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:1,openFilesMaximum:100};
  const waiter=(id:string,arrivedAtMs:number,extra:Record<string,unknown>={})=>({request:{id,operation:"exec",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:1,perJobMegabytes:0,cpuPerJob:1,...extra},arrivedAtMs,pid:2});
  const view=(waiters:unknown[])=>({host,grants:[],waiters}) as never;
  expect(ownerPoolHostOfV1(view([]),100_000).foreground.oldestWaitMilliseconds).toBe(0);
@@ -80,7 +80,7 @@ test("the pool tells how long the oldest request of the machine's own work has w
 test("a farmed owner that holds a reservation nobody measures does not keep the pool from starting children: its untouched memory counts at the declared share, the machine's own work in full",async()=>{
  const {ownerPoolHostOfV1}=await import("../../🏊️pool/🟦️.ts");
  const {ownerPoolTargetV1}=await import("../../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🟦️.ts");
- const host={version:1,atMs:1,platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:12000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:3,openFiles:1,openFilesMaximum:100,attachedImages:0};
+ const host={version:1,atMs:1,platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:12000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:3,openFiles:1,openFilesMaximum:100};
  const grant=(id:string,reserved:number,observed:number,label?:string)=>({id,operation:"exec",jobs:1,cpu:1,reservedMegabytes:reserved,admittedAtMs:1,observedMegabytes:observed,pid:1,bootAtMs:0,...label===undefined?{}:{label}});
  const farm=Array.from({length:6},(_,index)=>grant("f"+index,1536,0,"graph-farm"));
  const mapped=ownerPoolHostOfV1({host,grants:[...farm,grant("own",8000,5000)],waiters:[]} as never,1);

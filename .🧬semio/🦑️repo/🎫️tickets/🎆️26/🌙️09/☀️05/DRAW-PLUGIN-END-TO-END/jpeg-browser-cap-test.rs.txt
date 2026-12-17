@@ -1,0 +1,33 @@
+use jpeg::{JpegDecodeInput,JpegDecodeJob};
+use semio_framework_value::{RetainedCloneGrant,retirement::controlled::ControlledRetirement,paged::PagedBytes};
+#[path="effect.rs"] mod effect;
+fn main(){
+ let bytes=std::fs::read(std::env::args().nth(1).unwrap()).unwrap();
+ let pages=ControlledRetirement::new(PagedBytes::<8388608>::try_from_slice(&bytes).unwrap()).unwrap_or_else(|_|panic!("page owner"));
+ let input=JpegDecodeInput{data:pages,max_pixels:16777216,max_bytes:8388608,max_segments:65536,max_working_bytes:536870912};
+ let job=JpegDecodeJob::new(input).unwrap_or_else(|_|panic!("bad fixture"));
+ let mut owner=ControlledRetirement::new(job).unwrap_or_else(|_|panic!("job owner"));
+ let mut demands=Vec::new();
+ for _ in 0..10000 {
+  let job=owner.original_mut().unwrap();
+  if job.progress().phase=="initialize"{break}
+  let cap=job.next_capacity_byte_demand();
+  assert!(cap<=16777216,"unfundable capacity {cap}");
+  let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1048576,maximum_capacity_bytes:16777216,maximum_release_bytes:1048576,maximum_depth:4096};
+  let (_,receipt)=effect::with_effect(g,4096,&mut None,|e|job.advance(e)).unwrap();
+  if receipt.retained_capacity_bytes>0{demands.push(receipt.retained_capacity_bytes);}
+ }
+ println!("phase {}, allocation receipts {:?}",owner.original().unwrap().progress().phase,demands);
+ assert_eq!(owner.original().unwrap().progress().phase,"initialize");
+ owner.original_mut().unwrap().cancel();
+ let mut max_release=0;
+ for _ in 0..200000{
+  if owner.terminal_is_empty(){break}
+  let body=1048576;
+  let d=owner.next_demand(body).unwrap();max_release=max_release.max(d.release_bytes);
+  if d.release_bytes>1048576{println!("MOUNTED CLOSE BLOCKED release {} bytes (depth {})",d.release_bytes,d.depth);}
+  let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:body.max(d.copy_bytes),maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};
+  effect::with_effect(g,1048576,&mut None,|e|{let _=owner.step(body,e);});
+ }
+ assert!(owner.terminal_is_empty());println!("cleanup max release {max_release}");
+}

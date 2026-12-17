@@ -1385,9 +1385,24 @@ verified_repo() {
   node "$INSTALLATION_VERIFY" "$LAUNCHER_BIN/repo"
 }
 
+refresh_launcher() {
+  [ -x "$LAUNCHER_BIN/repo" ] || return 0
+  [ "$(node "$INSTALLATION_VERIFY" --launcher "$LAUNCHER_BIN/repo")" = stale ] || return 0
+  log "Refreshing the published native repo launcher for this checkout…"
+  local published="$LAUNCHER_BIN/repo" parked="$LAUNCHER_BIN/.repo-stale.$$"
+  mv -f "$published" "$parked" || return $?
+  if install_seed "$LAUNCHER_BIN"; then
+    rm -f "$parked"
+  else
+    mv -f "$parked" "$published"
+    return 1
+  fi
+}
+
 ensure_launcher() {
   local installed physical_seed
   export PATH="$LOCAL_BIN:$PATH"
+  refresh_launcher || return $?
   installed="$(verified_repo)" || installed=""
   if [ -n "$installed" ] && ! "$installed" --help >/dev/null 2>&1; then
     log "The installed native repository command cannot run; rebuilding it from the checkout."

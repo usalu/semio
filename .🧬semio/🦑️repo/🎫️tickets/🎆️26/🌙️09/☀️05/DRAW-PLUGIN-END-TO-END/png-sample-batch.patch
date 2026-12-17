@@ -1,0 +1,64 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🦀️.rs
+@@ -11,6 +11,8 @@
+ impl DrawingImageAdmissionJob{
+  pub fn new(input:ImageDecodeInput<'_>)->Result<Self,ImageDecodeError>{Ok(Self{source_identity:input.data.as_ptr()as usize,source_length:input.data.len(),decoder:ImageDecodeJob::new(input)?,decoding:None,image:None,asset:None,samples:0,work:0,phase:0,cancelled:false,failure:None})}
+  fn check(&self)->Result<(),ImageDecodeError>{if self.cancelled{return Err(ImageDecodeError::Cancelled);}if self.phase==4{return Err(ImageDecodeError::Incomplete);}if let Some(error)=&self.failure{return Err(error.clone());}Ok(())}
++ /// 📐️ Counts already-funded sample slots without crossing a page or phase boundary.
++ pub fn reserved_sample_count(&self)->usize{if self.phase!=2{return 0;}let Some(asset)=self.asset.as_ref()else{return 0;};asset.samples.capacity().saturating_sub(asset.samples.len()).min((asset.width as usize*asset.height as usize).saturating_sub(self.samples))}
+  pub fn progress(&self)->DrawingImageAdmissionProgress{DrawingImageAdmissionProgress{decoding:self.decoding,samples:self.samples,total_samples:self.asset.as_ref().map_or(0,|asset|asset.width as usize*asset.height as usize),work:self.work,done:self.phase==3}}
+  pub fn next_copy_byte_demand(&self)->Result<usize,ImageDecodeError>{match self.phase{0=>self.decoder.next_copy_byte_demand(),1=>Ok(size_of::<RasterImage>()+size_of::<DrawingImageAsset>()),2=>{let asset=self.asset.as_ref().unwrap();Ok(if asset.samples.has_reserved_slot()||self.samples==asset.width as usize*asset.height as usize{4+2*size_of::<usize>()}else{asset.samples.next_reserve_copy_byte_demand().map_err(|_|ImageDecodeError::Invalid("Drawing sample metadata demand refused"))?+2*size_of::<usize>()})},_=>Ok(0)}}
+  /// 🪜️ Quotes the nesting depth of the next transition, which a sample page reservation or the decoder raises above one.
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🦀️.rs
+@@ -15,6 +15,10 @@
+ pub type App=semio_plugin::EditorApp<DrawingPlayApp>;
+ /// 🪙️ Whether the step wallet still funds one whole work turn quoted as `demand`.
+ fn can_enter(grant:RetainedCloneGrant,demand:semio_framework_value::RetirementDemand)->bool{grant.maximum_items>0&&grant.maximum_copy_bytes>=demand.copy_bytes&&grant.maximum_capacity_bytes>=demand.capacity_bytes&&grant.maximum_release_bytes>=demand.release_bytes&&grant.maximum_depth>=demand.depth}
++/// 🧮️ Caps an existing sample-page batch to caller items, fuel and the interaction slice.
++fn sample_batch_items(slots:usize,items:usize,fuel:u64)->usize {
++    slots.min(items).min(usize::try_from(fuel).unwrap_or(usize::MAX)).min(64)
++}
+ #[derive(semio_framework_value::RetireOwned)]
+ #[value(send_only)]
+ struct Workspace {job:Option<DrawingImageAdmissionJob>,publication:Option<DrawingImagePublicationJob>}
+@@ -56,6 +60,9 @@
+     let receipt=publication.advance(input.snapshot,payload,input.operation,grant).map_err(|error|Fault::from(error.into_message()))?;cx.consume_retained(receipt).map_err(|error|Fault::from(error.into_message()))?;cx.set_stage("image-publication");cx.consume_fuel(1);if receipt.copied_items==0{break;}continue;
+    }
+    if workspace.job.as_ref().unwrap().progress().done{let Some((asset,mut receipt))=workspace.job.as_mut().unwrap().take_result(grant).map_err(|_|Fault::from("Image asset handoff refused"))?else{break;};workspace.publication=Some(DrawingImagePublicationJob::new(asset,input.operation));receipt.copied_bytes+=size_of::<DrawingImagePublicationJob>();cx.consume_retained(receipt).map_err(|error|Fault::from(error.into_message()))?;cx.consume_fuel(1);continue;}
++   let slots=workspace.job.as_ref().unwrap().reserved_sample_count();
++   let items=sample_batch_items(slots,cx.retained_grant().maximum_items,cx.fuel_remaining());
++   let grant=RetainedCloneGrant{maximum_items:if items>0{items}else{1},..grant};
+    let mut decoded = None;
+    let invocation = cx.with_original_effect(grant, |_, effect| {
+     let result = workspace.job.as_mut().unwrap().advance(payload.payload.as_str(), effect);
+@@ -62,7 +69,8 @@
+     decoded = Some((result, effect.performed_work()));
+    });
+    if let Some((result, performed)) = &decoded {
+-    cx.consume_fuel(u64::try_from(*performed).unwrap_or(u64::MAX).max(1));
++    let items=result.as_ref().map_or(0,|(_,receipt)|receipt.copied_items);
++    cx.consume_fuel(u64::try_from(*performed).unwrap_or(u64::MAX).max(u64::try_from(items).unwrap_or(u64::MAX)).max(1));
+     if let Ok((_, receipt)) = result {
+      cx.consume_retained(*receipt).map_err(|error|Fault::from(error.into_message()))?;
+     }
+@@ -106,7 +114,7 @@
+     fn keys(&self)->&[semio_framework::ToolFactoryKey] {&self.keys}
+     fn payload_schema_id(&self)->&str {DRAWING_BOUNDED_PAYLOAD_SCHEMA}
+     fn classification(&self)->semio_framework::InteractiveJobClassification {semio_framework::InteractiveJobClassification::Migrated}
+-    fn execution_contract(&self)->semio_framework::ToolExecutionContract {semio_framework::ToolExecutionContract::resumable(DRAWING_IMAGE_RAW_BYTES,4096,1,262144,7500,1,1)}
++    fn execution_contract(&self)->semio_framework::ToolExecutionContract {semio_framework::ToolExecutionContract::resumable(DRAWING_IMAGE_RAW_BYTES,4096,64,262144,7500,1,1)}
+  semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes:DRAWING_IMAGE_RAW_BYTES,checkpoint_resume:false);
+ }
+ impl semio_plugin::ArtifactOwnedToolJobFactory for DrawingImageCommandJobFactory {
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔏️proof-catalogs/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔏️proof-catalogs/🦀️.rs
+@@ -46,7 +46,7 @@
+         artifact_schema: "drawing.document",
+         factory: "DrawingImageCommandJobFactory",
+         factory_type: DrawingImageCommandJobFactory,
+-        contract: semio_framework::ToolExecutionContract::resumable(89_481_584, 4_096, 1, 262_144, 7_500, 1, 1),
++        contract: semio_framework::ToolExecutionContract::resumable(89_481_584, 4_096, 64, 262_144, 7_500, 1, 1),
+         tools: ["importImage"]
+     }
+ }

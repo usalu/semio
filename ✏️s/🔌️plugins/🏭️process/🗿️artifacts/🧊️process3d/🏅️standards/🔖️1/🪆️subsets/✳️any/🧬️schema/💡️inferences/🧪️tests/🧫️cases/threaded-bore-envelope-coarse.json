@@ -1,0 +1,39 @@
+{
+  "stock": {
+    "width": 0.1,
+    "depth": 0.1,
+    "height": 0.02
+  },
+  "tap": {
+    "minorRadius": 0.0033,
+    "majorRadius": 0.004,
+    "pitch": 0.00125,
+    "entryLead": 0.0025,
+    "exitLead": 0.0025,
+    "profile": "triangular",
+    "handedness": "right"
+  },
+  "sampling": {
+    "angularSegments": 32,
+    "axialSegments": 128,
+    "maxSurfaceDeviation": 0.0003,
+    "maxAxialPhaseError": 0.0002,
+    "maxRemovedVolumeRelativeError": 0.05
+  },
+  "expected": {
+    "pilotVolume": 6.842388799518569e-7,
+    "threadVoidVolume": 8.197898763079965e-7,
+    "removedVolume": 1.355509963561396e-7,
+    "remainingVolume": 0.00019918021012369205
+  },
+  "invalid": [
+    "nonPositivePitch",
+    "majorNotGreaterThanMinor",
+    "leadTooShort",
+    "overlappingLeads",
+    "insufficientClearance",
+    "boundExceeded",
+    "unsupportedProfile",
+    "unsupportedHandedness"
+  ]
+}

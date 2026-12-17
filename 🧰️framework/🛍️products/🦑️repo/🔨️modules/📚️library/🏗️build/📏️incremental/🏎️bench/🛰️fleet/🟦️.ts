@@ -1,4 +1,3 @@
-import {nativeImageCommitmentRowCostV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧮️commitment/🟦️.ts";
 import definition from "./🧬️schema/🔣️.json" with {type:"json"};
 import scenarioSet from "./🎯️scenarios/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../../..//🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -56,11 +55,11 @@ export function fleetMemoryLawsV1(input:Readonly<{cores:number;floorMegabytes:nu
  return Object.freeze({value:reserved,breaches:Object.freeze(breaches)});
 }
 
-/** 💽️ Checks declared image alignment and the disk share consumed by allocated blocks and their growth reserves. */
-export function fleetDiskLawsV1(input:Readonly<{freeBytes:number;images:readonly Readonly<{capacityBytes:number;allocatedBytes:number}>[];sharePercent:number;mebibyte:number}>):FleetLawsV1{
- const total=input.images.reduce((sum,image)=>sum+nativeImageCommitmentRowCostV1(image),0),breaches:string[]=[];
- for(const {capacityBytes} of input.images)if(capacityBytes%input.mebibyte!==0)breaches.push(`image of ${capacityBytes} bytes is not a whole number of mebibytes`);
- if(total>input.freeBytes*input.sharePercent/100)breaches.push(`images of ${total} bytes exceed ${input.sharePercent} % of ${input.freeBytes} free bytes`);
+/** 💽️ Checks the declared partition alignment and the disk share consumed by allocated blocks. */
+export function fleetDiskLawsV1(input:Readonly<{freeBytes:number;partitions:readonly Readonly<{capacityBytes:number;allocatedBytes:number}>[];sharePercent:number;mebibyte:number}>):FleetLawsV1{
+ const total=input.partitions.reduce((sum,row)=>sum+row.allocatedBytes,0),breaches:string[]=[];
+ for(const {capacityBytes} of input.partitions)if(capacityBytes%input.mebibyte!==0)breaches.push(`partition of ${capacityBytes} bytes is not a whole number of mebibytes`);
+ if(total>input.freeBytes*input.sharePercent/100)breaches.push(`partitions of ${total} bytes exceed ${input.sharePercent} % of ${input.freeBytes} free bytes`);
  return Object.freeze({value:total,breaches:Object.freeze(breaches)});
 }
 

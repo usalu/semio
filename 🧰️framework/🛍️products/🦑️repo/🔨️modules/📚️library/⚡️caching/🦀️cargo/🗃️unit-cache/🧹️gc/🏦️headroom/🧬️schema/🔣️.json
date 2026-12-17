@@ -451,31 +451,6 @@
         }
       }
     },
-    "WritableCases": {
-      "description": "What a command can write into a mounted image: the image's own free bytes, capped by the host only for the growth of a sparse backing file (host free plus the blocks the file already holds beyond the image's used bytes); a fixed, preallocated image holds every block it will ever need, so only its own free space counts.",
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["name", "input", "expected"],
-        "properties": {
-          "name": {"type": "string", "minLength": 1},
-          "input": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["imageFreeBytes", "imageUsedBytes", "hostFreeBytes"],
-            "properties": {
-              "imageFreeBytes": {"type": "integer", "minimum": 0},
-              "imageUsedBytes": {"type": "integer", "minimum": 0},
-              "hostFreeBytes": {"type": "integer", "minimum": 0},
-              "hostAllocatedBytes": {"type": "integer", "minimum": 0}
-            }
-          },
-          "expected": {"type": "integer", "minimum": 0}
-        }
-      }
-    },
     "SampleCases": {
       "description": "What one finished command is recorded as having written: its lane growth, or more when the image's used bytes grew while no other measured writer ran and the observation was short enough that unmeasured writers cannot have filled it.",
       "type": "array",

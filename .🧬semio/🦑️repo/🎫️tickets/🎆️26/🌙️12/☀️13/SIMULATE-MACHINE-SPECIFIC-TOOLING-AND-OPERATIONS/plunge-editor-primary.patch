@@ -1,0 +1,210 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs	
+@@ -55,6 +55,7 @@
+             return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("process3d.spot-weld.contact-required"),
+                 ctx.labels().requires_weld_contact.as_str().to_owned()));
+         }
++        if matches!(&capability.recipe,semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::PlungeGroove { .. }) {return Err(Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new("process3d.plunge.required"),ctx.labels().plunge_invalid.as_str().to_owned()));}
+         if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::RoutedPass { .. } | semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::BandSawCurve { .. } | semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::ThroughProfile { .. }) {
+             return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("process3d.route.required"), ctx.labels().route_required.as_str().to_owned()));
+         }
+@@ -175,6 +176,33 @@
+     }
+ }
+ 
++/// 🪚️ An exact stopped circular-saw pass on the selected timber member.
++pub mod add_plunge_groove {
++    use super::*;
++    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
++    #[dsl(keyword = "add-plunge-groove")]
++    pub struct AddPlungeGroove { pub machine_id:String, pub capability_id:String, pub start:[f64;3], pub end:[f64;3] }
++
++    /// ➕️ Validates the selected replay prefix, tool and both world-space picks before one edit.
++    pub fn handle(payload:&AddPlungeGroove,doc:&ArtifactView<'_,Process3dSnapshot>,cfg:&ConfigView<'_,Process3dConfig>,ctx:&mut semio_s_artifact_process_process3d_kit::Process3dDispatchCtx)->Result<Emit<Process3dMutation,Process3dConfigMutation>,Fault> {
++        let snapshot=doc.snapshot;
++        let (machine,capability)=find_capability(&snapshot.workshop,&payload.machine_id,&payload.capability_id).ok_or_else(||Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new("process3d.plunge.invalid"),ctx.labels().plunge_invalid.as_str().to_owned()))?;
++        if !matches!(capability.recipe,semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::PlungeGroove { .. }) {return Err(Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new("process3d.plunge.invalid"),ctx.labels().plunge_invalid.as_str().to_owned()));}
++        let input=semio_s_artifact_process_process3d_kit::piece_actions::placement_input(snapshot,&ctx.interaction.ids);
++        let measure=measure_for_capability(capability,None);
++        let mut step=ProcessStep {id:next_step_id(snapshot),label:capability.label.resolve(ctx.locale()).to_owned(),input,enabled:true,origin:Some(StepOrigin {machine_id:machine.id.clone(),capability_id:capability.id.clone()}),measure};
++        let scene=semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(snapshot);
++        let cursor=insert_step_index(snapshot,&step,cfg.snapshot.resolved_up_to);
++        let (measure,_,plan)=semio_s_artifact_process_process3d_inferences::plunge_placement_at(&scene,cursor,&step.input,step.measure,[payload.start,payload.end])
++            .map_err(|error|Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new("process3d.plunge.invalid"),error.to_string()))?;
++        let mut outcomes=parameter_range_outcomes(capability);
++        outcomes.extend(evaluate_capability(capability,&semio_s_artifact_process_process3d_inferences::plunge_rule_context(&plan)));
++        if blocks(&outcomes) {outcomes.retain(|outcome|outcome.severity==RuleSeverity::Error);return Err(Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new("process3d.plunge.stock-limit"),outcome_reason(&outcomes,ctx.locale())));}
++        step.measure=measure;
++        insert_step_emit(snapshot,cfg.snapshot,step)
++    }
++}
++
+ /// 🏗️ Introduces a separate rectangular blank without fusing it to the active member.
+ pub mod place_member {
+     use super::*;
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/👆️placement/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/👆️placement/🦀️.rs	
+@@ -108,6 +108,10 @@
+                 let Some(point) = semio_s_artifact_process_process3d_inferences::snap_profile_edge_at(&scene, cursor, &selected, *process, payload.position) else { return Ok(ArtifactCommandWorkStep::Complete(emit)); };
+                 PlacementHover { anchor: Some(point), position: Some(point), ..previous.clone() }
+             }
++            Process3dCommand::WorldPointerDown(payload) if utility == chosen_utility && previous.anchor.is_none() && previous.capability().and_then(|(m,c)|semio_s_artifact_process_process3d_inferences::find_capability(&input.snapshot.workshop,m,c)).is_some_and(|(_,c)|matches!(c.recipe,semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::PlungeGroove { .. })) => {
++                if !payload.position.iter().all(|value|value.is_finite()) {return Ok(ArtifactCommandWorkStep::Complete(emit));}
++                PlacementHover {anchor:Some(payload.position),position:Some(payload.position),..previous.clone()}
++            }
+             Process3dCommand::WorldPointerDown(payload) if utility == chosen_utility && previous.anchor.is_none() && previous.capability().and_then(|(m, c)| semio_s_artifact_process_process3d_inferences::find_capability(&input.snapshot.workshop, m, c)).is_some_and(|(_, c)| matches!(c.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::RoutedPass { .. })) => {
+                 let semio_s_artifact_process_process3d_model::snapshot::WorkingSolid::Box { height, .. } = &input.snapshot.stock_payload.solid else { return Ok(ArtifactCommandWorkStep::Complete(emit)); };
+                 let top = input.snapshot.stock_pose.position[2] + height / 2.0;
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	
+@@ -21,6 +21,7 @@
+     "setActiveExample",
+     "addStep",
+     "addRoutedPass",
++    "addPlungeGroove",
+     "placeMember",
+     "moveMember",
+     "placeCapability",
+@@ -195,6 +196,13 @@
+                 emit.config_mutations.extend(workpiece::utility_request_mutation(ctx.view_state().ok(), config, "select"));
+                 return Ok(emit);
+             }
++            if semio_s_artifact_process_process3d_inferences::find_capability(&snapshot.workshop,machine,capability).is_some_and(|(_,c)|matches!(c.recipe,semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::PlungeGroove { .. })) {
++                let Some(start)=hover.anchor() else{return Ok(Emit::default());};
++                let command=step::add_plunge_groove::AddPlungeGroove {machine_id:machine.into(),capability_id:capability.into(),start,end:payload.position};
++                let Ok(mut emit)=step::add_plunge_groove::handle(&command,&doc,&cfg,&mut ctx) else{return Ok(Emit::default());};
++                emit.config_mutations.extend(workpiece::utility_request_mutation(ctx.view_state().ok(),config,"select"));
++                return Ok(emit);
++            }
+             if semio_s_artifact_process_process3d_inferences::find_capability(&snapshot.workshop, machine, capability).is_some_and(|(_, c)| matches!(c.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::RoutedPass { .. })) {
+                 let Some(anchor) = hover.anchor() else { return Ok(Emit::default()); };
+                 let Some(path) = semio_s_artifact_process_process3d_inferences::routed_segment_path(anchor, payload.position) else { return Ok(Emit::default()); };
+@@ -405,6 +413,7 @@
+         semio_plugin::ArtifactToolPublicationContract { tool_id: "placeCapability", lanes: &[semio_plugin::ArtifactToolPublicationLane::EphemeralWrite] },
+         semio_plugin::ArtifactToolPublicationContract { tool_id: "addStep", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config] },
+         semio_plugin::ArtifactToolPublicationContract { tool_id: "addRoutedPass", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config] },
++        semio_plugin::ArtifactToolPublicationContract { tool_id: "addPlungeGroove", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config] },
+         semio_plugin::ArtifactToolPublicationContract { tool_id: "placeMember", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config] },
+         semio_plugin::ArtifactToolPublicationContract { tool_id: "moveMember", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config] },
+         semio_plugin::ArtifactToolPublicationContract { tool_id: "addWorkshopMachine", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌍️world/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌍️world/🦀️.rs	
+@@ -171,6 +171,7 @@
+     pub fn handle_placement(payload: &WorldPointerDown, doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, ctx: &semio_s_artifact_process_process3d_kit::Process3dDispatchCtx, chosen: Option<(&str, &str)>) -> Result<Emit<Process3dMutation, Process3dConfigMutation>, Fault> {
+         validate_position("worldPointerDown", payload.position)?;
+         let fixture = doc.snapshot;
++        if chosen.and_then(|(m,c)|semio_s_artifact_process_process3d_inferences::find_capability(&fixture.workshop,m,c)).is_some_and(|(_,c)|matches!(c.recipe,semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::PlungeGroove { .. })) {return Ok(Emit::default());}
+         let utility = ctx.active_utility()?;
+         let is_countersink = chosen.and_then(|(machine, capability)| semio_s_artifact_process_process3d_inferences::find_capability(&fixture.workshop, machine, capability))
+             .is_some_and(|(_, capability)| matches!(capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::CountersinkCut { .. }));
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	
+@@ -118,7 +118,7 @@
+ use inspector::patch_inspector;
+ use media::{export_model, import_model_file, load_model_request};
+ use pieces::{delete_branch, isolate_piece, rename_step_label, select_piece, show_all_pieces, show_state_after_step};
+-use step::{add_routed_pass, add_step, drop_step, move_step, place_member, move_member, remove_selected_step, remove_step, set_step_enabled, update_step};
++use step::{add_plunge_groove, add_routed_pass, add_step, drop_step, move_step, place_member, move_member, remove_selected_step, remove_step, set_step_enabled, update_step};
+ use stock::set_stock;
+ use sun::{set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun};
+ use workshop::{add_workshop_machine, remove_workshop_machine, update_workshop_machine};
+@@ -180,6 +180,7 @@
+         "addRoutedPass" as "add-routed-pass" => add_routed_pass::AddRoutedPass,
+         "placeMember" as "place-member" => place_member::PlaceMember,
+         "moveMember" as "move-member" => move_member::MoveMember,
++        "addPlungeGroove" as "add-plunge-groove" => add_plunge_groove::AddPlungeGroove,
+     }
+ }
+ //#endregion 🔖️Commands
+@@ -214,7 +215,7 @@
+             "setSnapshot" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+             "setActiveExample" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+             "addStep" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+-            "addRoutedPass" | "placeMember" | "moveMember" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
++            "addPlungeGroove" | "addRoutedPass" | "placeMember" | "moveMember" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+             "addWorkshopMachine" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+             "removeWorkshopMachine" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+             "updateWorkshopMachine" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+@@ -325,6 +326,7 @@
+             .panel_tab_def(inspection::definition())
+             .command(internal_command("addStep", LocalizedLabel::native("Add Step", "Schritt hinzufügen"), "document", ActionKind::Mutation))
+             .command(internal_command("addRoutedPass", LocalizedLabel::native("Add Routed Pass", "Fräsbahn hinzufügen"), "document", ActionKind::Mutation))
++            .command(internal_command("addPlungeGroove", LocalizedLabel::native("Add Stopped Groove", "Tauch-Nut hinzufügen"), "document", ActionKind::Mutation))
+             .mutation_command("placeMember", LocalizedLabel::native("Place Member", "Bauteil platzieren"), "document")
+             .mutation_command("moveMember", LocalizedLabel::native("Move Member", "Bauteil verschieben"), "document")
+             .action_with(internal_action("placeCapability", LocalizedLabel::native("Place capability", "Fähigkeit platzieren"), ActionKind::View))
+@@ -394,6 +396,12 @@
+                     ActionArgOption::new("freshConcrete", LocalizedLabel::native("Fresh Concrete", "Frischbeton")),
+                 ]).required(),
+             ])
++            .command_args("addPlungeGroove", vec![
++                ActionArgDef::text("machineId", LocalizedLabel::native("Machine", "Maschine")).required(),
++                ActionArgDef::text("capabilityId", LocalizedLabel::native("Capability", "Fähigkeit")).required(),
++                ActionArgDef::vector("start", LocalizedLabel::native("Start", "Anfang"), 3).required(),
++                ActionArgDef::vector("end", LocalizedLabel::native("End", "Ende"), 3).required(),
++            ])
+             .command_args("addRoutedPass", vec![
+                 ActionArgDef::text("machineId", LocalizedLabel::native("Machine", "Maschine")).required(),
+                 ActionArgDef::text("capabilityId", LocalizedLabel::native("Capability", "Fähigkeit")).required(),
+@@ -469,6 +477,7 @@
+             .action_describe("addStep", LocalizedLabel::native("Adds a step using the selected capability of an installed machine. The position is optional.", "Fügt einen Schritt mit der gewählten Fähigkeit einer installierten Maschine hinzu. Die Position ist optional."))
+             .action_describe("moveMember", LocalizedLabel::native("Moves one selected live member by a world-axis offset in metres.", "Verschiebt ein ausgewähltes aktuelles Bauteil um einen Weltachsenversatz in Metern."))
+             .action_describe("placeMember", LocalizedLabel::native("Places a separate rectangular member using its lower corner and dimensions in metres.", "Platziert ein eigenständiges quaderförmiges Bauteil über seine untere Ecke und Abmessungen in Metern."))
++            .action_describe("addPlungeGroove", LocalizedLabel::native("Cuts a stopped groove between two points on a timber face.", "Schneidet eine Tauch-Nut zwischen zwei Punkten auf einer Holzoberfläche."))
+             .action_describe("addRoutedPass", LocalizedLabel::native("Adds a straight router pass with two planar offsets from a point on the top of the stock.", "Fügt eine gerade Fräsbahn mit zwei ebenen Versätzen von einem Punkt auf der Rohteiloberseite hinzu."))
+             .action_describe("setStock", LocalizedLabel::native("Swaps the stock (the raw part, such as a box or cylinder) for one of the given kind and resets the whole process: every step and the timeline cursor are cleared.", "Tauscht das Rohteil (etwa Quader oder Zylinder) gegen eines der angegebenen Art und setzt den gesamten Prozess zurück: alle Schritte und der Zeitleisten-Cursor werden gelöscht."))
+             .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole process document (stock, workshop and steps) with one of the plugin's bundled examples, by example id.", "Ersetzt das gesamte Prozessdokument (Rohteil, Werkstatt und Schritte) durch eines der mitgelieferten Beispiele, anhand der Beispiel-Id."))
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs	
+@@ -336,6 +336,15 @@
+                     .ok_or_else(|| process3d_action_fault(action, "requires a valid member material"))?;
+                 Ok(Process3dCommand::PlaceMember(place_member::PlaceMember { dimensions, position: position()?, material }))
+             }
++            "addPlungeGroove" => {
++                let point = |key| field(key).and_then(DslValue::as_array).and_then(|values| {
++                    let [x,y,z]=values else{return None;};
++                    Some([x.as_f64()?,y.as_f64()?,z.as_f64()?]).filter(|coords|coords.iter().all(|value|value.is_finite()))
++                }).ok_or_else(||process3d_action_fault(action,format!("requires three finite numbers in '{key}'")));
++                Ok(Process3dCommand::AddPlungeGroove(add_plunge_groove::AddPlungeGroove {
++                    machine_id:required_text(&["machineId"])?,capability_id:required_text(&["capabilityId"])?,start:point("start")?,end:point("end")?,
++                }))
++            }
+             "addRoutedPass" => {
+                 let offset = |key| {
+                     field(key).and_then(DslValue::as_array).and_then(|values| {
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	
+@@ -25,6 +25,10 @@
+         moist_curing_time: native_en "Moist curing time", native_de "Feuchtnachbehandlungszeit", reuse_en "Moist curing time", reuse_de "Feuchtnachbehandlungszeit";
+         countersink: native_en "Countersink", native_de "Senkung", reuse_en "Countersink", reuse_de "Senkung";
+         air_bend: native_en "Air Bend", native_de "Freibiegen", reuse_en "Air Bend", reuse_de "Freibiegen";
++        plunge_groove: native_en "Stopped Groove", native_de "Tauch-Nut", reuse_en "Stopped Groove", reuse_de "Tauch-Nut";
++        plunge_pick_start: native_en "Choose the groove start on the timber face", native_de "Nutanfang auf der Holzoberfläche wählen", reuse_en "Choose the groove start on the timber face", reuse_de "Nutanfang auf der Holzoberfläche wählen";
++        plunge_pick_end: native_en "Choose the groove end on the same face", native_de "Nutende auf derselben Oberfläche wählen", reuse_en "Choose the groove end on the same face", reuse_de "Nutende auf derselben Oberfläche wählen";
++        plunge_invalid: native_en "Choose two points within the saw's safe travel", native_de "Zwei Punkte innerhalb des sicheren Sägewegs wählen", reuse_en "Choose two points within the saw's safe travel", reuse_de "Zwei Punkte innerhalb des sicheren Sägewegs wählen";
+         dado_cut: native_en "Dado Groove", native_de "Nut", reuse_en "Dado Groove", reuse_de "Nut";
+         requires_dado_fence: native_en "Choose the groove line on the top face", native_de "Die Nutlinie auf der Oberseite wählen", reuse_en "Choose the groove line on the top face", reuse_de "Die Nutlinie auf der Oberseite wählen";
+         move_member: native_en "Move Member", native_de "Bauteil verschieben", reuse_en "Move Member", reuse_de "Bauteil verschieben";
+@@ -193,6 +197,7 @@
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::TwistDrill { .. } => "circle-dot",
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::MoveMember { .. } => "move",
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::DadoCut { .. } => "circle",
++        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::PlungeGroove { .. } => "circle",
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::RoutedPass { .. } => "cpu",
+     }
+ }
+@@ -218,6 +223,7 @@
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::TwistDrill { .. } => labels.twist_drill,
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::MoveMember { .. } => labels.move_member,
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::DadoCut { .. } => labels.dado_cut,
++        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::PlungeGroove { .. } => labels.plunge_groove,
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::RoutedPass { .. } => labels.routed_pass,
+     }
+ }

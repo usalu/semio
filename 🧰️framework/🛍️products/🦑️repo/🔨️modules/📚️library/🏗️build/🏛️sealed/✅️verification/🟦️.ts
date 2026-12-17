@@ -1,3 +1,4 @@
+import type {SealedBlockedLocationV1} from "../📊️status/blocked.ts";
 import type {SealedPolicyV1} from "../🟦️.ts";
 
 /** 📏️ The facts a load budget is measured from: how long the last promoted candidate of this entry took to load (`null` when none was measured), the one-minute load average of the host (`null` where the host has none) and its cores. */
@@ -62,7 +63,7 @@ export function sealedCommitVerdictV1(entries:readonly SealedStageOutcomeV1[],ve
 }
 
 /** 📝️ The line a promotion appends to the promotion record of an entry: what was tested against which candidate and how it ended, so the record says what a live snapshot has passed. */
-export type SealedTestedRecordV1=Readonly<{atMs:number;digest:string;verdict:"commit"|"rollback";reason:SealedVerdictReasonV1;notRun?:SealedNotRunV1;tested:Readonly<{command:readonly string[];exitCode:number|null;milliseconds:number}>|null;entries:readonly Readonly<{entry:string;digest:string;outcome:SealedStageOutcomeV1}>[]}>;
+export type SealedTestedRecordV1=Readonly<{atMs:number;digest:string;verdict:"commit"|"rollback";reason:SealedVerdictReasonV1;blockedAgainst?:string;notRun?:SealedNotRunV1;tested:Readonly<{command:readonly string[];exitCode:number|null;milliseconds:number}>|null;entries:readonly Readonly<{entry:string;digest:string;outcome:SealedStageOutcomeV1;blockedLocation?:SealedBlockedLocationV1}>[]}>;
 
 /** 🧯️ The reason a commit that did not end `promoted` names: `no-lock` is a lock that was not obtained, `unstaged` a staged candidate that is gone from the store, `moved` a peer that promoted after the staging, anything else a commit that failed. Pure.
  * @see ./🧪️tests/🐍️.py */

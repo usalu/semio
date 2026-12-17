@@ -1,0 +1,62 @@
+{
+  "path": "zones[id=zone-office].hourlyComfort",
+  "digest": "9b3a27604d60eb363fa6692468d44985fda4085481ad61c7bc9e2a168c7f1cd2",
+  "publicationRevision": "42",
+  "cases": [
+    {
+      "name": "exact",
+      "change": "none",
+      "accepted": true
+    },
+    {
+      "name": "operation",
+      "change": "operation",
+      "accepted": false
+    },
+    {
+      "name": "generation",
+      "change": "generation",
+      "accepted": false
+    },
+    {
+      "name": "instance",
+      "change": "instance",
+      "accepted": false
+    },
+    {
+      "name": "document",
+      "change": "document",
+      "accepted": false
+    },
+    {
+      "name": "controller",
+      "change": "controller",
+      "accepted": false
+    },
+    {
+      "name": "digest",
+      "change": "digest",
+      "accepted": false
+    },
+    {
+      "name": "publication",
+      "change": "publication",
+      "accepted": false
+    },
+    {
+      "name": "canonical-revision",
+      "change": "canonical",
+      "accepted": false
+    },
+    {
+      "name": "superseded-token",
+      "change": "superseded",
+      "accepted": false
+    },
+    {
+      "name": "retired-owner",
+      "change": "retired",
+      "accepted": false
+    }
+  ]
+}

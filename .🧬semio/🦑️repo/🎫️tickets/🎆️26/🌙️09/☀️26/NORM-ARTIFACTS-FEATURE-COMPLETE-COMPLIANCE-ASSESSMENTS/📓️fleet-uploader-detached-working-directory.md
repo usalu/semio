@@ -1,0 +1,7 @@
+# Fleet uploader detached working directory
+
+The supported Rust-image reclamation found the active detached fleet uploader holding the unit-cache root as its working directory, preventing image detach. The uploader now resolves its cache root to an absolute path before spool access and `--root` handoff, and starts with the filesystem root of Windows `SystemRoot` when available, otherwise the running executable’s filesystem root. This is outside the nested compiler image in the observed macOS layout. Existing environment filtering, detached process flags and durable spool behavior remain unchanged; the already-running process is unaffected.
+
+The neutral fixture and focused test verify an absolute existing working directory outside an independently created cache directory and preserve spawn flags. The old implementation failed in `20261212T134752547Z-87766-zwzhx1`; the corrected test passed in `20261212T134911323Z-88734-8woz4x`. The Windows `SystemRoot` branch is exercised conditionally on Windows and was not run on this macOS host. No process signal or live spool mutation was performed.
+
+The `fleet-upload` operator does not install SIGTERM/SIGINT handlers or pass an AbortSignal, although the drainer accepts a signal, waits for in-flight work and releases its uploader lock in its `finally` block. An aborted upload may leave its original spool job and remote claim pending expiry. A graceful termination change would need its own in-flight cancellation and restart test; no signal handling change is included here.

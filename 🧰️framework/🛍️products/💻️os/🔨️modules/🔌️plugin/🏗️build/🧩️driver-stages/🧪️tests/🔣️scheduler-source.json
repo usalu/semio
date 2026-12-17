@@ -1,5 +1,34 @@
 [
-  {"name":"live source","origin":"/live","source":"/live","held":false,"snapshot":false},
-  {"name":"managed snapshot","origin":"/live","source":"/snapshot","held":false,"snapshot":true},
-  {"name":"prepared cut","origin":"/live","source":"/cut","held":true,"snapshot":true}
+  {
+    "name": "live source",
+    "origin": "/live",
+    "source": "/live",
+    "code": "/live",
+    "held": false,
+    "snapshot": false
+  },
+  {
+    "name": "managed snapshot",
+    "origin": "/live",
+    "source": "/snapshot",
+    "code": "/live",
+    "held": false,
+    "snapshot": true
+  },
+  {
+    "name": "held cut with admitted host",
+    "origin": "/live",
+    "source": "/cut",
+    "code": "/live",
+    "held": true,
+    "snapshot": false
+  },
+  {
+    "name": "held cut with separate code",
+    "origin": "/live",
+    "source": "/cut",
+    "code": "/tool",
+    "held": true,
+    "snapshot": true
+  }
 ]

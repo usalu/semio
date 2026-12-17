@@ -5,7 +5,7 @@ import {fileURLToPath,pathToFileURL} from "node:url";
 
 const runPrefix="supervisor-"+Date.now()+"-"+process.pid;
 export function readOwnedReadyV1(kind,line){
- const match=kind==="hub"?/^\[dev-local-hub\] ready at (http:\/\/[^\s;]+);/u.exec(line):kind==="shell"?/^\[dev\] serving s for agent .+ at (http:\/\/\S+)$/u.exec(line):kind==="gis2d"?/^\[dev\] serving gis2d for agent .+ at (http:\/\/\S+)$/u.exec(line):null;
+ const match=kind==="hub"?/^\[dev-local-hub\] ready at (http:\/\/[^\s;]+);/u.exec(line):kind==="shell"?/^\[dev\] serving s for agent .+ at (http:\/\/\S+)$/u.exec(line):kind==="gis2d"?/^\[dev\] serving gis2d for agent .+ at (http:\/\/\S+)$/u.exec(line):kind==="gis3d"?/^\[dev\] serving gis3d for agent .+ at (http:\/\/\S+)$/u.exec(line):null;
  if(!match)return null;try{const url=new URL(match[1]);if(url.protocol!=="http:"||!["127.0.0.1","0.0.0.0"].includes(url.hostname)||!url.port||url.username||url.password||url.pathname!=="/"||url.search||url.hash)return null;url.hostname="127.0.0.1";return url.href;}catch{return null;}
 }
 export function readOwnedPrivateHubLinkV1(line,origin){
@@ -27,7 +27,21 @@ function retainedSourceCut(args,flag){
  return /^[a-f0-9]{64}$/u.test(digest)?"--source-cut="+digest:null;
 }
 export function standaloneGis2dSourceCutV1(args){return retainedSourceCut(args,"--standalone-gis2d");}
+export function standaloneGis3dSourceCutV1(args){return retainedSourceCut(args,"--standalone-gis3d");}
 export function retainedHubSourceCutV1(args){return retainedSourceCut(args,"--retained-hub");}
+/** 🗺️ Opens the demo belonging to the actual announced playground. */
+export function acceptanceDemoUrlV1(kind,origin){
+ if(kind!=="gis2d"&&kind!=="gis3d")throw Error("A GIS playground kind is required");
+ const base=new URL(origin);
+ if(base.protocol!=="http:"||base.hostname!=="127.0.0.1"||!base.port||base.username||base.password||base.pathname!=="/"||base.search||base.hash)throw Error("Expected the announced GIS loopback origin");
+ return new URL("?example=demo",base).href;
+}
+
+/** 🎟️ Requires both signed archives for the exact retained completion run. */
+export function shellAcceptanceStagesV1(retained){
+ return Object.freeze(["shell-first",retained?"shell-archives":"shell","shell-index"]);
+}
+
 export function assertOfferedV1(value){if(!value||typeof value!=="object"||value.offered!==true)throw Error("The local session broker is not offered");}
 
 export function assertSupervisorGrantV1(grant){
@@ -35,9 +49,9 @@ export function assertSupervisorGrantV1(grant){
 }
 
 async function main(){
- const args=process.argv.slice(2),standaloneCut=standaloneGis2dSourceCutV1(args),standalone=standaloneCut!==null;
+ const args=process.argv.slice(2),standaloneCut=standaloneGis2dSourceCutV1(args),standalone=standaloneCut!==null,standalone3dCut=standaloneGis3dSourceCutV1(args),standalone3d=standalone3dCut!==null;
  const privateHubCut=retainedHubSourceCutV1(args),privateSigned=privateHubCut!==null,expectedPrivateDigest=privateHubCut?.split("=")[1];
- if(!standalone&&!privateSigned&&(args.length>1||args.length===1&&args[0]!=="--source-cut=gis"))throw Error("Expected --source-cut=gis, --standalone-gis2d[=<digest>] or --retained-hub[=<digest>]");
+ if(!standalone&&!standalone3d&&!privateSigned&&(args.length>1||args.length===1&&args[0]!=="--source-cut=gis"))throw Error("Expected --source-cut=gis, --standalone-gis2d[=<digest>], --standalone-gis3d[=<digest>] or --retained-hub[=<digest>]");
  const workspace=process.cwd(),ticket=fileURLToPath(new URL(".",import.meta.url)),generated=join(ticket,"\u{1f5d1}\uFE0Fgenerated");mkdirSync(generated,{recursive:true});
  const [{startToolV1},{terminateOwnedChildTreeGracefullyV1},{readLiveHostCapacityReservationV1},{BUILD_HOST_CAPACITY_POLICY_V1}]=await Promise.all([
   import(pathToFileURL(resolve(workspace,"\u{1f9f0}\uFE0Fframework/\u{1f528}\uFE0Fmodules/\u{1f3c3}\uFE0Fprocess/\u{1f9f0}\uFE0Ftools/\u{1f3c3}\uFE0Frun/\u{1f7e6}\uFE0F.ts")).href),
@@ -58,10 +72,22 @@ async function main(){
  const signalPromise=new Promise((_,reject)=>{if(stop.signal.aborted)reject(stop.signal.reason);else stop.signal.addEventListener("abort",()=>reject(stop.signal.reason),{once:true});});
  const waitReady=async handle=>Promise.race([handle.ready,...owned.map(item=>item.exit.then(result=>{throw Error(item.label+" ended before "+handle.label+" readiness: "+String(result.signal??result.status));})),signalPromise]);
  try{
+  if(standalone3d){
+   const view=spawnOwned("gis3d",["./\u{1f4dc}\uFE0Fscript.ts","dev","playground","gis3d","react","prototype",standalone3dCut],process.env,"gis3d");
+   const url=await waitReady(view);say("[supervisor] retained GIS3D ready at "+url);
+   for(const stage of ["gis3d","gis3d-deep"]){
+    say("[supervisor] acceptance "+stage+" started");
+    const run=spawnOwned("acceptance-"+stage,["tools","exec","--light","node","--",join(ticket,"browser-acceptance.mjs"),stage],{...process.env,SEMIO_GIS_ACCEPTANCE_BASE_URL:url});
+    const result=await Promise.race([run.exit,view.exit.then(()=>{throw Error("GIS3D ended during "+stage);}),signalPromise]);
+    if(result.error||result.status!==0||result.signal!==null)throw Error("Acceptance "+stage+" failed: "+String(result.signal??result.status));
+    say("[supervisor] acceptance "+stage+" passed");
+   }
+   return;
+  }
   if(standalone){
    const view=spawnOwned("gis2d",["./\u{1f4dc}\uFE0Fscript.ts","dev","playground","gis2d","react","prototype",standaloneCut],process.env,"gis2d");
    const url=await waitReady(view);say("[supervisor] retained GIS2D ready at "+url);
-   const capture=spawnOwned("acceptance-gis2d",["tools","exec","node","--",join(ticket,"capture-gis2d-standalone.mjs")],{...process.env,SEMIO_GIS_CAPTURE_BASE_URL:url,SEMIO_GIS_CAPTURE_MODE:"retained"});
+   const capture=spawnOwned("acceptance-gis2d",["tools","exec","--light","node","--",join(ticket,"capture-gis2d-standalone.mjs")],{...process.env,SEMIO_GIS_CAPTURE_BASE_URL:url,SEMIO_GIS_CAPTURE_MODE:"retained"});
    const result=await Promise.race([capture.exit,view.exit.then(()=>{throw Error("GIS2D ended during capture");}),signalPromise]);
    if(result.error||result.status!==0||result.signal!==null)throw Error("Retained GIS2D capture failed: "+String(result.signal??result.status));
    say("[supervisor] retained GIS2D capture passed");
@@ -70,7 +96,7 @@ async function main(){
   const hub=spawnOwned("hub",["./\u{1f4dc}\uFE0Fscript.ts","dev","hub",...(privateOrigin?[privateOrigin,"--packages","stdio,gis",privateHubCut]:[])],process.env,"hub");const ready=await waitReady(hub);if(privateOrigin&&(!privateLink||new URL(ready).origin!==privateOrigin||expectedPrivateDigest!==undefined&&privateLink.sourceDigest!==expectedPrivateDigest))throw Error("Owned private Hub broker did not accompany readiness");say("[supervisor] Hub ready");
   const shell=spawnOwned("shell",["./\u{1f4dc}\uFE0Fscript.ts","dev","playground","s","react","prototype",...(privateLink?["--source-cut=gis@"+privateLink.sourceDigest]:args)],privateLink?{...process.env,S_HUB_URL:privateLink.origin,SEMIO_DEV_LOCAL_HUB_PRIVATE_SESSION:JSON.stringify(privateLink)}:process.env,"shell"),url=await waitReady(shell);say("[supervisor] s shell ready at "+url);
   const response=await fetch(new URL("/_semio/dev/local-session",url),{signal:AbortSignal.any([stop.signal,AbortSignal.timeout(10000)]),redirect:"error"});if(!response.ok)throw Error("Local session broker returned HTTP "+response.status);assertOfferedV1(await response.json());say("[supervisor] local session offered: true");
-  for(const stage of ["shell-first","shell","shell-index"]){say("[supervisor] acceptance "+stage+" started");const run=spawnOwned("acceptance-"+stage,["tools","exec","node","--",join(ticket,"browser-acceptance.mjs"),stage],{...process.env,SEMIO_GIS_ACCEPTANCE_BASE_URL:url});const result=await Promise.race([run.exit,hub.exit.then(()=>{throw Error("Hub ended during acceptance");}),shell.exit.then(()=>{throw Error("s shell ended during acceptance");}),signalPromise]);if(result.error||result.status!==0||result.signal!==null)throw Error("Acceptance "+stage+" failed: "+String(result.signal??result.status));say("[supervisor] acceptance "+stage+" passed");}
+  for(const stage of shellAcceptanceStagesV1(privateSigned)){say("[supervisor] acceptance "+stage+" started");const run=spawnOwned("acceptance-"+stage,["tools","exec","--light","node","--",join(ticket,"browser-acceptance.mjs"),stage],{...process.env,SEMIO_GIS_ACCEPTANCE_BASE_URL:url});const result=await Promise.race([run.exit,hub.exit.then(()=>{throw Error("Hub ended during acceptance");}),shell.exit.then(()=>{throw Error("s shell ended during acceptance");}),signalPromise]);if(result.error||result.status!==0||result.signal!==null)throw Error("Acceptance "+stage+" failed: "+String(result.signal??result.status));say("[supervisor] acceptance "+stage+" passed");}
  }finally{stop.abort(Error("Supervisor closing"));for(const handle of [...owned].reverse()){await terminateOwnedChildTreeGracefullyV1(handle.child);await handle.exit;}process.off("SIGINT",cancel);process.off("SIGTERM",cancel);if(interrupted)process.exitCode=130;}
 }
 if(import.meta.main)try{await main();}catch(error){const text="[supervisor] "+(error instanceof Error?error.message:String(error));const directory=fileURLToPath(new URL("🗑️generated/",import.meta.url));mkdirSync(directory,{recursive:true});appendFileSync(join(directory,runPrefix+".log"),text+"\n");console.error(text);process.exitCode??=1;}

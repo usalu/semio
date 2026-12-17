@@ -81,5 +81,31 @@
    "report": true,
    "checkpoint": true
   }
+ ],
+ "advances": [
+  {
+   "name": "the first call pays",
+   "lastMs": null,
+   "nowMs": 0,
+   "due": true
+  },
+  {
+   "name": "a call a moment later waits",
+   "lastMs": 1000,
+   "nowMs": 1050,
+   "due": false
+  },
+  {
+   "name": "a call at the interval pays",
+   "lastMs": 1000,
+   "nowMs": 1200,
+   "due": true
+  },
+  {
+   "name": "a call after a long pause pays",
+   "lastMs": 1000,
+   "nowMs": 60000,
+   "due": true
+  }
  ]
 }

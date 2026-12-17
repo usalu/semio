@@ -1,0 +1,4121 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🧫️fixtures/🔣️.json
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🧫️fixtures/🔣️.json
+@@ -164,55 +164,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -243,55 +239,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -323,55 +315,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -400,55 +388,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -477,55 +461,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -557,55 +537,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -637,55 +613,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -718,55 +690,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -795,55 +763,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -874,55 +838,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -954,55 +914,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -1032,55 +988,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -1111,55 +1063,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -1188,55 +1136,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -1265,55 +1209,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -1344,55 +1284,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -1423,55 +1359,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -1503,55 +1435,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -1580,55 +1508,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -1659,55 +1583,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -1738,55 +1658,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -1814,55 +1730,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -1891,55 +1803,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -1968,55 +1876,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -2045,55 +1949,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -2122,55 +2022,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -2198,55 +2094,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -2275,55 +2167,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -2352,55 +2240,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -2429,55 +2313,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -2506,55 +2386,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -2582,55 +2458,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -2659,55 +2531,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -2736,55 +2604,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -2813,55 +2677,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -2890,55 +2750,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -2966,55 +2822,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -3043,55 +2895,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -3120,55 +2968,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -3197,55 +3041,51 @@
+        "arguments": [
+         "stay"
+        ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "scheduler",
+-       "script": "child.ts",
+-       "roles": [
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "off",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": false,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
+-      },
+-      {
+-       "name": "both",
+-       "script": "child.ts",
+-       "roles": [
+-        "member",
+-        "server"
+-       ],
+-       "requires": "none",
+-       "root": "worktree",
+-       "enabled": true,
+-       "arguments": [
+-        "stay"
+-       ],
+-       "onRetired": "stop",
+-       "outlives": false
++       "onRetired": "stop"
++      },
++      {
++       "name": "scheduler",
++       "script": "child.ts",
++       "roles": [
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "off",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": false,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
++      },
++      {
++       "name": "both",
++       "script": "child.ts",
++       "roles": [
++        "member",
++        "server"
++       ],
++       "requires": "none",
++       "root": "worktree",
++       "enabled": true,
++       "arguments": [
++        "stay"
++       ],
++       "onRetired": "stop"
+       }
+      ]
+     },
+@@ -3768,78 +3608,6 @@
+     }
+    },
+    "expected": null
+-  },
+-  {
+-   "input": {
+-    "kind": "starts",
+-    "mode": "stop",
+-    "retirement": "none"
+-   },
+-   "expected": true
+-  },
+-  {
+-   "input": {
+-    "kind": "starts",
+-    "mode": "stop",
+-    "retirement": "record"
+-   },
+-   "expected": false
+-  },
+-  {
+-   "input": {
+-    "kind": "starts",
+-    "mode": "stop",
+-    "retirement": "held"
+-   },
+-   "expected": false
+-  },
+-  {
+-   "input": {
+-    "kind": "starts",
+-    "mode": "run",
+-    "retirement": "none"
+-   },
+-   "expected": true
+-  },
+-  {
+-   "input": {
+-    "kind": "starts",
+-    "mode": "run",
+-    "retirement": "record"
+-   },
+-   "expected": true
+-  },
+-  {
+-   "input": {
+-    "kind": "starts",
+-    "mode": "run",
+-    "retirement": "held"
+-   },
+-   "expected": true
+-  },
+-  {
+-   "input": {
+-    "kind": "starts",
+-    "mode": "execute-only",
+-    "retirement": "none"
+-   },
+-   "expected": true
+-  },
+-  {
+-   "input": {
+-    "kind": "starts",
+-    "mode": "execute-only",
+-    "retirement": "record"
+-   },
+-   "expected": true
+-  },
+-  {
+-   "input": {
+-    "kind": "starts",
+-    "mode": "execute-only",
+-    "retirement": "held"
+-   },
+-   "expected": false
+   }
+  ]
+ }

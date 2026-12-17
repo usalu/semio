@@ -2515,28 +2515,35 @@
         }
       },
       "500": {
-        "status": "unavailable",
+        "status": "authored",
         "denominator": 500,
-        "cause": "below-printable-feature",
-        "reason": {
-          "en": "At 1:500 the asset is only 0.6 mm wide on paper and its smallest part, the 10 mm pan support rail, is far below every print profile.",
-          "de": "Bei 1:500 ist das Gerät nur 0.6 mm breit auf Papier und sein kleinstes Teil, die 10 mm breite Schiene des Pfannenträgers, liegt weit unter jedem Druckprofil."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.13, "detail": null, "texture": null, "glazing": null, "ground": 0.18},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "plate", "bone": "hob", "role": "body", "filled": true, "tone": 0.3, "regions": ["plate", "housing", "knob"], "material": "steel-enamel", "z": 3.6, "kind": "rect", "x": -0.15, "y": 0.0, "w": 0.3, "h": 0.066},
+            {"id": "trivet-block", "bone": "burner", "role": "body", "filled": true, "tone": 0.45, "regions": ["trivet", "burner", "flame"], "material": "cast-iron", "z": 3.9, "kind": "poly", "points": [[-0.135, 0.0], [-0.135, 0.048], [0.135, 0.048], [0.135, 0.0], [0.115, 0.0], [0.115, 0.028], [0.062, 0.028], [0.062, 0.0], [-0.062, 0.0], [-0.062, 0.028], [-0.115, 0.028], [-0.115, 0.0]], "closed": true}
+          ],
+          "front": [
+            {"id": "plate", "bone": "hob", "role": "body", "filled": true, "tone": 0.3, "regions": ["plate", "housing", "knob"], "material": "steel-enamel", "z": 3.6, "kind": "poly", "points": [[-0.236, 0.0], [0.26, 0.0], [0.26, 0.066], [-0.236, 0.066], [-0.236, 0.053], [-0.26, 0.047], [-0.26, 0.015], [-0.236, 0.009]], "closed": true},
+            {"id": "trivet-block", "bone": "burner", "role": "body", "filled": true, "tone": 0.45, "regions": ["trivet", "burner", "flame"], "material": "cast-iron", "z": 3.9, "kind": "poly", "points": [[-0.105, 0.066], [-0.105, 0.114], [0.165, 0.114], [0.165, 0.066], [0.145, 0.066], [0.145, 0.094], [0.092, 0.094], [0.092, 0.066], [-0.032, 0.066], [-0.032, 0.094], [-0.085, 0.094], [-0.085, 0.066]], "closed": true}
+          ],
+          "plan": [
+            {"id": "plate", "bone": "hob", "role": "body", "filled": true, "tone": 0.3, "regions": ["plate", "housing", "knob", "trivet"], "material": "steel-enamel", "z": 1, "kind": "poly", "points": [[-0.15, -0.236], [0.085, -0.236], [0.089, -0.26], [0.121, -0.26], [0.125, -0.236], [0.15, -0.236], [0.15, 0.26], [-0.15, 0.26]], "closed": true},
+            {"id": "burner", "bone": "burner", "role": "body", "filled": true, "tone": 0.5, "regions": ["burner", "flame"], "material": "brass", "z": 2, "kind": "ellipse", "cx": 0.0, "cy": 0.03, "rx": 0.062, "ry": 0.062}
+          ]
         },
-        "limitingFeature": {
-          "en": "The 10 mm pan support rail",
-          "de": "Die 10 mm breite Schiene des Pfannenträgers"
-        },
-        "limitingSizeM": 0.01,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
-          },
-          {
-            "kind": "scale",
-            "denominator": 100
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "A tray 0.6 mm long and 0.13 mm tall with the pan support on its two posts over the burner, 0.23 mm in all. Front: the tray 1.04 mm wide with the knob stub at its face and the support above. Plan: the tray of 0.6 mm by 1.04 mm with the knob notch and the burner as a disc, the hob sign of a plan.", "de": "Eine Wanne von 0,6 mm Länge und 0,13 mm Höhe mit dem Topfträger auf zwei Pfosten über dem Brenner, zusammen 0,23 mm. Vorderansicht: die Wanne 1,04 mm breit mit dem Knopfstummel an der Front und dem Träger darüber. Draufsicht: die Wanne von 0,6 mm mal 1,04 mm mit der Knopfnase und dem Brenner als Scheibe, dem Kochfeldzeichen eines Grundrisses."},
+          "retained": {"en": "Tray 0.3 m by 0.496 m by 0.066 m, the 0.27 m pan support 48 mm above it, the 124 mm burner and the knob at the face.", "de": "Wanne 0,3 m mal 0,496 m mal 0,066 m, der 0,27 m breite Topfträger 48 mm darüber, der 124-mm-Brenner und der Knopf an der Front."},
+          "merged": {"en": "Pan support, posts, burner and flame are one block with two openings; tray, housing and knob are one outline.", "de": "Topfträger, Pfosten, Brenner und Flamme sind ein Block mit zwei Öffnungen; Wanne, Gehäuse und Knopf sind ein Umriss."},
+          "omitted": {"en": "The 10 mm rails of the pan support in plan, burner cap and ports, the flame, feet and the rounded corners.", "de": "Die 10-mm-Stege des Topfträgers in der Draufsicht, Brennerdeckel und Düsen, die Flamme, Füße und die runden Ecken."},
+          "thinElements": {"en": "The posts are 20 mm wide (0.04 mm) and the support bar 20 mm tall; both are part of the block of 48 mm (0.1 mm). The knob stub of 24 mm belongs to the tray outline.", "de": "Die Pfosten sind 20 mm breit (0,04 mm) und der Trägerbalken 20 mm hoch; beide gehören zum Block von 48 mm (0,1 mm). Der Knopfstummel von 24 mm gehört zum Wannenumriss."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Body pen 0.13 mm; enamel dark, cast iron mid grey, burner brass grey.", "de": "Körperstift 0,13 mm; Email dunkel, Gusseisen mittelgrau, Brenner messinggrau."},
+          "overlays": {"en": "The tray carries plate, housing and knob, in plan also the trivet; the block carries trivet, burner and flame (labelled merged).", "de": "Die Wanne trägt Platte, Gehäuse und Knopf, in der Draufsicht auch den Topfträger; der Block trägt Topfträger, Brenner und Flamme (als zusammengefasst gekennzeichnet)."}
+        }
       }
     },
     "symbols": [],

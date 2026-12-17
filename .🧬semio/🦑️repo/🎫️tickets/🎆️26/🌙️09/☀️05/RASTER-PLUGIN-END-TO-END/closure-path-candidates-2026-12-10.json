@@ -1,0 +1,1742 @@
+{
+  "version": 1,
+  "ticket": "2026/09/05/RASTER-PLUGIN-END-TO-END",
+  "purpose": "Evidence-led closure candidates; not an exhaustive diff or assertion of exclusive ownership.",
+  "sources": [
+    "📋️december-04-touched-path-census.md",
+    "📋️december-05-touched-path-census.md",
+    "session-closure-inventory-2026-12-10.md"
+  ],
+  "policy": {
+    "shared_drift": "Framework and root files can contain concurrent changes; attribution is to session contribution, not all lines.",
+    "removed": "No listed path absent on read; missing is not proof of removal. No removed path independently established.",
+    "prior_scope": "Do not import work from prior closed tickets merely referenced as background.",
+    "unresolved": "Date 4 report explicitly retains unresolved areas; do not infer file authorship from mentions, timestamps, or broad diffs.",
+    "ticket_inputs": "Ticket-local reports and probes are maintained separately and excluded from production/test entries."
+  },
+  "entries": [
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌱️initialization/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌱️initialization/🧪️tests/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎟️resource-policy/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎟️resource-policy/fixture.json",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎭️mask-from-selection/🧬️schema/🔣️.json",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧪️tests/🎟️testkit/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧪️tests/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧵️work/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/🎯️select-pixels/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/🖼️pixel-edit/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🌈️operations/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🎛️selection/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/🎛️selection/🔣️.json",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🌱️ephemeral/🧪️tests/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md",
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️selection/🦀️.rs",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md",
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📥️archive-selection/🦀️.rs",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📥️envelope-and-scene-laws/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md",
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧭️layer-and-camera-laws/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️context/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md",
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️prelude/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️companion/🌈️apply-filter/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️layer/📦️packages/🦀️rust/Cargo.toml",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️layer/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️layer/🧪️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/📦️packages/🦀️rust/Cargo.toml",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🧪️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md",
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️scene/📦️packages/🦀️rust/Cargo.toml",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️scene/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️scene/🧪️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️wire/📦️packages/🦀️rust/Cargo.toml",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️wire/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️wire/🧪️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧪️fill-tool-transactions/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🖱️selection/🔣️.json",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️scene-helpers/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🧪️tests/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md#fresh-viewer-and-hydration-cut"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🖨️mutate-raster-1/🐍️.py",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🖨️mutate-raster-1/🥒️.feature",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🖨️mutate-raster-1/🦀️.rs",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎯️selection/📦️coverage/🧵️builder/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🌲️layer-tree-apply/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧪️tests/🔬️asset-capacity-vectors/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧮️inverse-and-absorb/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-content-and-patch/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🗺️owned-map/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔲write-pixel-region/🧬️schema/🔣️.json",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖇️add-layer-asset/🧪️tests/🖼️declines/🦀️.rs",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🧪️tests/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md",
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪣️fill-region/🧪️tests/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🫗️fill-selection/🧪️tests/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md",
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/borrowed.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/borrowed.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/original.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/receiving.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/receiving.test.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/selection.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md",
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/image.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/📦️packages/🦀️rust/📜️script.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧩️mutation-candidate/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧪️tests/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧪️tests/🧫️fixtures/pixel-work.json",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧪️tests/pixel-work.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🚀️store-initialization/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock",
+      "evidence": [
+        "📋️december-05-touched-path-census.md",
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml",
+      "evidence": [
+        "📋️december-05-touched-path-census.md",
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🧪️tests/🔬️typescript-package-commands/🟦️.ts",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🏗️assembly/🦀️.rs",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🧭️format-claims/🌐️vite/🧪️tests/🔣️.json",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🧭️format-claims/🌐️vite/🧪️tests/🟦️.ts",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🧭️format-claims/🌐️vite/🟦️.ts",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📚️idml/🧾️artifact-declaration/🦀️.rs",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_reported"
+    },
+    {
+      "path": "📜️script.ts",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🛫️encode/🧭️tree/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🛫️encode/🧭️tree/🧪️tests/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🛫️encode/🧭️tree/🧪️tests/🧫️fixtures/🔢️octets.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🎟️context/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🎟️context/🧪️tests/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️capture/📡️channel/🧪️tests/resident.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️capture/📡️channel/🧪️tests/resident.test.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️capture/📡️channel/🧬️schema/🔣️.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️capture/🟦️.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🟦️.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🧪️tests/🧫️fixtures/component-retry.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🧪️tests/🧫️fixtures/lane-retry.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🧪️tests/🟦️.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🟦️.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📁️current/🟦️.ts",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🔲️pixels/🎞️codecs/📦️packages/🦀️rust/Cargo.toml",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/♻️close/🧪️tests/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🧪️tests/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🧪️tests/🧫️fixtures/steady-copy.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🏗️builder/🌐️vite/🕸️wasm/📦️delivery/🧪️tests/🔣️.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🏗️builder/🌐️vite/🕸️wasm/📦️delivery/🧪️tests/🟦️.test.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🏗️builder/🌐️vite/🕸️wasm/📦️delivery/🟦️.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🌳️tree-roving-and-keys/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🌳️tree-keyboard-and-header/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧫️fixtures/🌳️tree-domain-pick/🔣️.json",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🗜️deflate/🧪️tests/🔬️unit/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🗜️deflate/🧪️tests/🧫️fixtures/steady-copy.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🗜️deflate/🚰️inflater/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️testkit/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🧪️tests/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/📦️stock/🎟️scope/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/📦️stock/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/🧪️tests/🎟️scope-quote/🐍️.py",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/🧪️tests/🎟️scope-quote/🔣️.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/🧪️tests/🎟️scope-quote/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/🛬️receiving/🎟️state/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/🛬️receiving/🎟️work/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/🛬️receiving/🧪️tests/🔬️custody/🐍️work-refusal.py",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/🛬️receiving/🧪️tests/🔬️custody/🔣️work-refusal.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/🛬️receiving/🧪️tests/🔬️custody/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/🛬️receiving/🧪️tests/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🔤️fonts/📸️prepared/🧪️tests/ordering.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🔤️fonts/📸️prepared/🧪️tests/ordering.test.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🔤️fonts/📸️prepared/🟦️.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/♻️bounded-value-retirement/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🍎️bin-09/📦️packages/🦀️rust/Cargo.toml",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/📖️reader/🧪️tests/📖️reader/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/📦️packages/🦀️rust/Cargo.toml",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🧪️tests/🔬️octets/🔣️.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🧪️tests/🔬️octets/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🧪️tests/🔬️unit/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🧵️borrowed/🧪️tests/🧵️borrowed/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📜️history/📤️batch/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📜️history/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📦️output/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️mutation/🦀️.rs",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md#fresh-viewer-and-hydration-cut"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️mutation/receiving-quote.json",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md#fresh-viewer-and-hydration-cut"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-worker/🦀️.rs",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md#registration-close-and-phase-5"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏗️compiler/🌐️wasm/📜️script.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏗️compiler/🌐️wasm/🧪️tests/🟦️.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🍽️ui-intake-and-route/🟦️.ts",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🧪️tests/🔣️render.json",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🧪️tests/🟦️.ts",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🟦️.ts",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🧪️tests/🖌️wgpu-paint2d-engine/🧲️marquee-and-navigator-laws/🦀️.rs",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🧪️tests/🖌️wgpu-paint2d-engine/🧲️marquee-and-navigator-laws/navigator-overlay.json",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/🧰️window-actions-and-commands/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/📨️command-dispatch/📨️dispatch-app-switch/🦀️.rs",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md#fresh-viewer-and-hydration-cut"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🖱️pointer-input/🎯️shell-hit/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧫️fixtures/🧰️utility-pointer/🔣️.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🪟️wgpu-window-pane-chrome/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/♻️retirement/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🗄️store-state/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/🧪️tests/🟦️.ts",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🧪️tests/🟦️.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/🎟️root/🧪️tests/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/🎟️root/🧪️tests/🧫️fixtures/borrow-refusal.json",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/🎟️root/🧪️tests/🟦️.ts",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/🔏️sealed/🧪️tests/🔣️continuation.json",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/🔏️sealed/🧪️tests/🟦️.ts",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/🔏️sealed/🟦️.ts",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🧪️tests/🦀️.rs",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📸️prepared/🧪️tests/🔣️.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📸️prepared/🧪️tests/🟦️.test.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📸️prepared/🧬️schema/🔣️.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🛤️lane/🟦️.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/📸️cut-flag/🟦️.ts",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/🔣️raster-cut.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/raster-default-cut.json",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/raster-default-cut.test.ts",
+      "evidence": [
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/retained-cut.test.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md",
+        "session-closure-inventory-2026-12-10.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🧪️tests/🟦️.test.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🟦️.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧊️wgpu/🧪️tests/🧫️renderer-witness.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧊️wgpu/🧪️tests/🟦️.test.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧊️wgpu/🟦️.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🟦️.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🔗️dependencies/🧪️tests/entry-child.test.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🔗️dependencies/🧪️tests/overlay-child.test.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🔤️entries/🟦️.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🧪️tests/🔣️retained-entries.json",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🧪️tests/🔤️encoded.test.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🧪️tests/🔣️.json",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🧪️tests/🟦️.ts",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🧬️schema/🔣️.json",
+      "evidence": [
+        "📋️december-04-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/💾️owner-checkpoint/🟦️.ts",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    },
+    {
+      "path": "🧰️framework/Cargo.lock",
+      "evidence": [
+        "📋️december-05-touched-path-census.md"
+      ],
+      "presence": "present",
+      "attribution": "session_with_shared_drift"
+    }
+  ]
+}

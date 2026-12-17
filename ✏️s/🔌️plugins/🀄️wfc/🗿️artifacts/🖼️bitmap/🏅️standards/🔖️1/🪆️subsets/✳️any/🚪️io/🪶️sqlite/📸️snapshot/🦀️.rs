@@ -1,6 +1,6 @@
 //! 🖼️ Authored overlapping-model bitmap fields and ordered problem entities.
 use pack::snapshot::ArtifactSqliteSnapshot as _;
-use crate::standards::v1::subsets::any::schema::snapshot::{BitmapSnapshot,BitmapInput,BitmapOutputSpec,BitmapOverlappingModel,BitmapColor,BitmapPinnedPixel,BitmapSolver,BitmapHeuristic,BitmapRestart,BitmapRestartKind};
+use crate::standards::v1::subsets::any::schema::snapshot::{BitmapSnapshot,BitmapInput,BitmapOutputSpec,BitmapOverlappingModel,BitmapColor,BitmapPinnedPixel,BitmapSolver,BitmapRestart,BITMAP_HEURISTICS,BITMAP_RESTART_KINDS};
 use semio_os_kernel::{os_store::serialization::ArtifactSqliteSnapshotHost,sqlite_snapshot::{SqliteDatabase,SqliteRow,SqliteSnapshotControl,SqliteSnapshotPhase,SqliteValue,SnapshotEncoding,validate_sqlite_database_schema,artifact::{Cell,RowWriter,Reconstruction,NativeEncodingBound}}};
 use std::collections::BTreeSet;
 use semio_framework_value::{ValueError,ValueRefusalKind};
@@ -15,13 +15,15 @@ fn real_option(r:&SqliteRow,i:usize)->Result<Option<f64>,ValueError>{match r.val
 fn decimal(mut value:u64,buffer:&mut[u8;20])->&str{let mut start=buffer.len();loop{start-=1;buffer[start]=b'0'+(value%10)as u8;value/=10;if value==0{break;}}std::str::from_utf8(&buffer[start..]).expect("decimal digits are ASCII")}
 impl BitmapSnapshot{
  pub(crate) fn admit_sqlite_values(&self,c:&mut SqliteSnapshotControl<'_>,phase:SqliteSnapshotPhase)->Result<(),ValueError>{let mut p=RowWriter::borrowed(c,phase)?;self.write_sqlite_rows(&mut p)?;p.finish_borrowed()}
- fn write_sqlite_rows(&self,p:&mut RowWriter<'_,'_>)->Result<(),ValueError>{let mut seed=[0;20];let mut budget=[0;20];let mut base=[0;20];
+ fn write_sqlite_rows(&self,p:&mut RowWriter<'_,'_>)->Result<(),ValueError>{
+ if let Some(reason)=self.solver.refusal(){return Err(invalid(reason))}
+ let mut seed=[0;20];let mut budget=[0;20];let mut base=[0;20];
  p.insert_key("wfc_bitmap_document",1,&[Cell::Text(&self.schema),Cell::Text(decimal(self.seed,&mut seed))])?;
  p.insert_key("wfc_bitmap_input",1,&[Cell::Integer(i64::from(self.input.width)),Cell::Integer(i64::from(self.input.height)),Cell::Blob(&self.input.pixels)])?;
  p.insert_key("wfc_bitmap_output",1,&[Cell::Integer(i64::from(self.output.width)),Cell::Integer(i64::from(self.output.height)),Cell::Integer(i64::from(self.output.periodic))])?;
  p.insert_key("wfc_bitmap_model",1,&[Cell::Integer(i64::from(self.model.pattern_size)),Cell::Integer(i64::from(self.model.symmetry)),Cell::Integer(i64::from(self.model.periodic_input)),self.model.ground.map_or(Cell::Null,|n|Cell::Integer(i64::from(n)))])?;
  for(i,color)in self.input.palette.iter().enumerate(){p.insert("wfc_bitmap_palette",&[Cell::Integer(1),Cell::Integer(index(i)?),Cell::Integer(i64::from(color.r)),Cell::Integer(i64::from(color.g)),Cell::Integer(i64::from(color.b)),Cell::Integer(i64::from(color.a))])?;}
- p.insert_key("wfc_bitmap_solver",1,&[Cell::Text(self.solver.heuristic.label()),self.solver.max_backtracks.map_or(Cell::Null,|n|Cell::Text(decimal(n,&mut budget))),Cell::Text(self.solver.restart.kind.label()),self.solver.restart.base.map_or(Cell::Null,|n|Cell::Text(decimal(n,&mut base))),self.solver.restart.factor.map_or(Cell::Null,Cell::Real),Cell::Integer(i64::from(self.solver.max_attempts))])?;
+ p.insert_key("wfc_bitmap_solver",1,&[Cell::Text(&self.solver.heuristic),self.solver.max_backtracks.map_or(Cell::Null,|n|Cell::Text(decimal(n,&mut budget))),Cell::Text(&self.solver.restart.kind),self.solver.restart.base.map_or(Cell::Null,|n|Cell::Text(decimal(n,&mut base))),self.solver.restart.factor.map_or(Cell::Null,Cell::Real),Cell::Integer(i64::from(self.solver.max_attempts))])?;
  for(i,pin)in self.pinned.iter().enumerate(){p.insert("wfc_bitmap_pin",&[Cell::Integer(1),Cell::Integer(index(i)?),Cell::Integer(i64::from(pin.x)),Cell::Integer(i64::from(pin.y)),Cell::Integer(i64::from(pin.color))])?;}
  Ok(())
  }
@@ -42,12 +44,17 @@ fn from_sqlite_database(d:&SqliteDatabase,c:&mut SqliteSnapshotControl<'_>)->Res
  validate_sqlite_database_schema(d,Self::SQLITE_SCHEMA,c.limits())?;c.check_database(d,SqliteSnapshotPhase::ReconstructSnapshot)?;
  let document=one(d,"wfc_bitmap_document",3)?;let seed=document.text(2)?.parse::<u64>().map_err(|_|invalid("bitmap seed exceeds unsigned64"))?;if seed.to_string()!=document.text(2)?{return Err(invalid("bitmap seed requires canonical decimal"))}
  let input=one(d,"wfc_bitmap_input",4)?;let output=one(d,"wfc_bitmap_output",4)?;let model=one(d,"wfc_bitmap_model",5)?;
- let solver_row=one(d,"wfc_bitmap_solver",7)?;let solver=BitmapSolver{heuristic:BitmapHeuristic::parse(solver_row.text(1)?).ok_or_else(||invalid("bitmap solver heuristic differs"))?,max_backtracks:decimal_option(solver_row,2)?,restart:BitmapRestart{kind:BitmapRestartKind::parse(solver_row.text(3)?).ok_or_else(||invalid("bitmap solver restart differs"))?,base:decimal_option(solver_row,4)?,factor:real_option(solver_row,5)?},max_attempts:unsigned(solver_row,6)?};
- let ground=match model.values[4]{SqliteValue::Null=>None,_=>Some(unsigned(model,4)?)};
- let mut owned=Reconstruction::new(c)?;let schema=owned.text(document.text(1)?)?;let pixels=owned.blob(input.blob(3)?)?;let mut palette=Vec::new();let mut ids=BTreeSet::new();
+ let solver_row=one(d,"wfc_bitmap_solver",7)?;
+ let heuristic=solver_row.text(1)?;
+ let restart_kind=solver_row.text(3)?;
+ if !BITMAP_HEURISTICS.contains(&heuristic)||!BITMAP_RESTART_KINDS.contains(&restart_kind){return Err(invalid("bitmap solver token differs"))}
+ let mut owned=Reconstruction::new(c)?;
+ let solver=BitmapSolver{heuristic:owned.text(heuristic)?,max_backtracks:decimal_option(solver_row,2)?,restart:BitmapRestart{kind:owned.text(restart_kind)?,base:decimal_option(solver_row,4)?,factor:real_option(solver_row,5)?},max_attempts:unsigned(solver_row,6)?};
+ if let Some(reason)=solver.refusal(){return Err(invalid(reason))}let ground=match model.values[4]{SqliteValue::Null=>None,_=>Some(unsigned(model,4)?)};
+ let schema=owned.text(document.text(1)?)?;let pixels=owned.blob(input.blob(3)?)?;let mut palette=Vec::new();let mut ids=BTreeSet::new();
  for row in d.table("wfc_bitmap_palette")?.ordered_rows(2)?{identity(row,7)?;if row.integer(1)?!=1||!ids.insert(row.rowid){return Err(invalid("bitmap palette ownership differs"))}for _ in 0..4{owned.scalar()?;}palette.push(BitmapColor{r:unsigned(row,3)?,g:unsigned(row,4)?,b:unsigned(row,5)?,a:unsigned(row,6)?});}
  ids.clear();let mut pinned=Vec::new();for row in d.table("wfc_bitmap_pin")?.ordered_rows(2)?{identity(row,6)?;if row.integer(1)?!=1||!ids.insert(row.rowid){return Err(invalid("bitmap pin ownership differs"))}for _ in 0..3{owned.scalar()?;}pinned.push(BitmapPinnedPixel{x:unsigned(row,3)?,y:unsigned(row,4)?,color:unsigned(row,5)?});}
- for _ in 0..16{owned.scalar()?;}owned.checkpoint()?;
+ for _ in 0..14{owned.scalar()?;}owned.checkpoint()?;
  Ok(Self{schema,seed,solver,input:BitmapInput{width:unsigned(input,1)?,height:unsigned(input,2)?,palette,pixels},output:BitmapOutputSpec{width:unsigned(output,1)?,height:unsigned(output,2)?,periodic:boolean(output,3)?},model:BitmapOverlappingModel{pattern_size:unsigned(model,1)?,symmetry:unsigned(model,2)?,periodic_input:boolean(model,3)?,ground},pinned})
  }
 }

@@ -1,0 +1,186 @@
+===================================================================
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json	
+@@ -406,6 +406,15 @@
+             },
+             "downloadChunk": {
+               "$ref": "#/definitions/downloadChunk"
++            },
++            "startedOperation": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": ["operationId", "generation"],
++              "properties": {
++                "operationId": { "$ref": "#/definitions/u64Decimal" },
++                "generation": { "$ref": "#/definitions/u64Decimal" }
++              }
+             }
+           },
+           "allOf": [
+@@ -430,6 +439,7 @@
+                   "commit": {
+                     "type": "null"
+                   },
++                  "startedOperation": false,
+                   "hostEffects": {
+                     "type": "array",
+                     "maxItems": 0
+@@ -468,6 +478,7 @@
+                   "mutationCount": {
+                     "const": 0
+                   },
++                  "startedOperation": false,
+                   "commit": {
+                     "type": "null"
+                   },
+===================================================================
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🟦️.ts	
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🟦️.ts	
+@@ -36,6 +36,8 @@
+ /** 🧾️ Exact native operation terminal captured inside the actor-owned action turn. */
+ export type BrowserActorActionCommitReceiptV1 = Readonly<{ operation: string; revision: string }>;
+ 
++export type BrowserActorStartedOperationV1 = Readonly<{ operationId: string; generation: string }>;
++
+ export type BrowserActorActionResultV1 = BrowserActorActionOwnerV1 & {
+   readonly kind: "browser-actor-action-result";
+   readonly outcome: "guest-applied" | "rejected";
+@@ -44,6 +46,7 @@
+   readonly hostEffects: readonly (readonly number[])[];
+   readonly historyPatches: readonly (readonly number[])[];
+   readonly downloadChunk?: { readonly operationId: string; readonly bytes: readonly number[] | null };
++  readonly startedOperation?: BrowserActorStartedOperationV1;
+   readonly reason?: string;
+ };
+ 
+@@ -100,6 +103,12 @@
+   return value;
+ }
+ 
++/** 🪪️ Validates the exact two-field admitted-operation receipt. */
++export function parseBrowserActorStartedOperationV1(value: unknown): BrowserActorStartedOperationV1 {
++  const row = object(value, "browserActorActionResult.startedOperation", ["operationId", "generation"]);
++  return { operationId: decimalU64(row.operationId, "startedOperation.operationId"), generation: decimalU64(row.generation, "startedOperation.generation") };
++}
++
+ function commitReceipt(value: unknown): BrowserActorActionCommitReceiptV1 | null {
+   if (value === null) return null;
+   const record = object(value, "browserActorActionResult.commit", ["operation", "revision"]);
+@@ -190,9 +199,11 @@
+ 
+ /** 📤️ Decodes the worker's exact action disposition; mutation bodies remain on the ordinary Commands lane. */
+ export function parseBrowserActorActionResultV1(value: unknown): BrowserActorActionResultV1 {
+-  const source = object(value, "browserActorActionResult", ["actionSequence", "activationGeneration", "appChannelVersion", "commit", "historyPatches", "hostEffects", "instanceId", "kind", "mutationCount", "outcome", "scope", "surfaceRevision", "verifiedSurfaceId"], ["reason", "downloadChunk"]);
++  const source = object(value, "browserActorActionResult", ["actionSequence", "activationGeneration", "appChannelVersion", "commit", "historyPatches", "hostEffects", "instanceId", "kind", "mutationCount", "outcome", "scope", "surfaceRevision", "verifiedSurfaceId"], ["reason", "downloadChunk", "startedOperation"]);
+   if (source.kind !== "browser-actor-action-result" || (source.outcome !== "guest-applied" && source.outcome !== "rejected")) throw new Error("browserActorActionResult.outcome: invalid");
+   if ((source.outcome === "rejected") !== (source.reason !== undefined)) throw new Error("browserActorActionResult.reason: invalid pairing");
++  if (source.startedOperation !== undefined && (source.outcome !== "guest-applied" || source.downloadChunk !== undefined)) throw new Error("browserActorActionResult.startedOperation: invalid publication");
++  const startedOperation = source.startedOperation === undefined ? undefined : parseBrowserActorStartedOperationV1(source.startedOperation);
+   const commit = commitReceipt(source.commit);
+   if (source.outcome === "rejected" && commit !== null) throw new Error("browserActorActionResult.commit: rejected publication");
+   const hostEffects = parseBrowserActorHostEffectBytesV1(source.hostEffects);
+@@ -218,6 +229,7 @@
+     hostEffects,
+     historyPatches,
+     ...(downloadChunk === undefined ? {} : { downloadChunk }),
++    ...(startedOperation === undefined ? {} : { startedOperation }),
+     ...(source.reason === undefined ? {} : { reason: text(source.reason, "browserActorActionResult.reason") }),
+   };
+ }
+===================================================================
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📮️requests/🟦️.ts	
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📮️requests/🟦️.ts	
+@@ -133,6 +133,7 @@
+     if (!browserActorActionOwnerMatchesV1(current.request, result)) return false;
+     if (result.outcome === "guest-applied") {
+       const payload = current.request.payload;
++      if (result.startedOperation !== undefined && payload.kind !== "app-command") return false;
+       if (payload.kind === "segmented-download" ? result.downloadChunk?.operationId !== payload.operationId : result.downloadChunk !== undefined) return false;
+     }
+     this.retire(current);
+===================================================================
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📤️publication/🟦️.ts	
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/📤️publication/🟦️.ts	
+@@ -5,7 +5,7 @@
+ import { decodeAppFrame, encodeAppFrame } from "../../../🧾️app-channel/🎞️frame-codec/🟦️.ts";
+ import { faultDisplayMessage } from "../../../🧾️app-channel/📋️report-decoders/🟦️.ts";
+ import { decodeInvocationResultPacks, decodePackValue, encodePackValue, packValueToExactJson } from "../../../🎁️packs/🟦️.ts";
+-import { BROWSER_ACTOR_ACTION_MUTATION_MAXIMUM, BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES, BROWSER_ACTOR_CLIPBOARD_EFFECT_MAXIMUM_BYTES, BROWSER_ACTOR_CLIPBOARD_TEXT_MAXIMUM_BYTES, parseBrowserActorHostEffectBytesV1 } from "../🟦️.ts";
++import { BROWSER_ACTOR_ACTION_MUTATION_MAXIMUM, BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES, BROWSER_ACTOR_CLIPBOARD_EFFECT_MAXIMUM_BYTES, BROWSER_ACTOR_CLIPBOARD_TEXT_MAXIMUM_BYTES, parseBrowserActorStartedOperationV1, type BrowserActorStartedOperationV1, parseBrowserActorHostEffectBytesV1 } from "../🟦️.ts";
+ 
+ /** 🕰️ A pack-encoded `HistoryPatch` the guest published with a result, forwarded verbatim to the Shell's History projection. */
+ export type BrowserActorHistoryPatchBytesV1 = readonly number[] | null;
+@@ -20,7 +20,7 @@
+   | { readonly kind: "completion"; readonly projection: BrowserActorCommandMutationProjectionV1; readonly historyPatch: BrowserActorHistoryPatchBytesV1 };
+ export type BrowserActorIntentPublicationV1 = { readonly kind: "emit" } | { readonly kind: "error"; readonly reason: string; readonly detail: string } | BrowserActorUnsolicitedPublicationV1;
+ type BrowserActorCommandMutationProjectionV1 = ReturnType<typeof decodeInvocationResultPacks>;
+-export type BrowserActorCommandPublicationV1 = { readonly kind: "invocation"; readonly projection: BrowserActorCommandMutationProjectionV1; readonly historyPatch: BrowserActorHistoryPatchBytesV1 } | { readonly kind: "error"; readonly reason: string; readonly detail: string } | BrowserActorUnsolicitedPublicationV1;
++export type BrowserActorCommandPublicationV1 = { readonly kind: "invocation"; readonly projection: BrowserActorCommandMutationProjectionV1; readonly historyPatch: BrowserActorHistoryPatchBytesV1; readonly startedOperation?: BrowserActorStartedOperationV1 } | { readonly kind: "error"; readonly reason: string; readonly detail: string } | BrowserActorUnsolicitedPublicationV1;
+ export type BrowserActorCommandBackboneEnvelopeV1 = Readonly<{
+   mutation_id: string;
+   actor: string;
+@@ -253,6 +253,15 @@
+ }
+ 
+ /** 🎛️ Accepts one matching command result with its exact mutation projection and history patch, plus unsolicited publications. */
++/** 🎟️ Projects only a small typed-operation witness, never arbitrary command output. */
++export function browserActorStartedOperationOutputV1(output: ArrayLike<number>): BrowserActorStartedOperationV1 | undefined {
++  if (output.length === 0 || output.length > 128) return undefined;
++  try {
++    const value = record(packValueToExactJson(decodePackValue(Uint8Array.from(output))));
++    return parseBrowserActorStartedOperationV1({ operationId: value.operationId, generation: value.generation });
++  } catch { return undefined; }
++}
++
+ export function decodeBrowserActorCommandPublicationV1(bytes: Uint8Array, actionSequence: number): BrowserActorCommandPublicationV1 {
+   if (bytes.length === 0 || bytes.length > BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES) throw new Error("browser-actor-publication: invalid frame size");
+   const frame = decodeAppFrame(bytes);
+@@ -263,7 +272,8 @@
+   const completion = unsolicitedCompletion(frame);
+   if (completion !== null) return completion;
+   if (!("Invocation" in frame) || frame.Invocation.in_reply_to !== actionSequence) throw new Error("browser-actor-publication: foreign frame");
+-  return { kind: "invocation", projection: decodeInvocationResultPacks(frame.Invocation), historyPatch: historyPatchBytes(frame.Invocation.history_patch) };
++  const startedOperation = browserActorStartedOperationOutputV1(frame.Invocation.output);
++  return { kind: "invocation", projection: decodeInvocationResultPacks(frame.Invocation), historyPatch: historyPatchBytes(frame.Invocation.history_patch), ...(startedOperation === undefined ? {} : { startedOperation }) };
+ }
+ 
+ /** 🪢️ Proves a redundant Invocation projection names the exact same operations already sent by the bound native backbone.
+===================================================================
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧩️actor-wire-helpers/🟦️.ts	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧩️actor-wire-helpers/🟦️.ts	
+@@ -351,7 +351,7 @@
+   };
+ }
+ 
+-export type BrowserActorActionPublication = { readonly kind: "ui-intent" | "app-command"; readonly sequence: number; frames: number; commit: BrowserActorActionCommitReceiptV1 | null; readonly refusals: string[]; readonly hostEffects: (readonly number[])[]; readonly historyPatches: (readonly number[])[] };
++export type BrowserActorActionPublication = { readonly kind: "ui-intent" | "app-command"; readonly sequence: number; startedOperation?: { readonly operationId: string; readonly generation: string }; frames: number; commit: BrowserActorActionCommitReceiptV1 | null; readonly refusals: string[]; readonly hostEffects: (readonly number[])[]; readonly historyPatches: (readonly number[])[] };
+ 
+ /** 🚫️ The guest refused the action (a typed-operation fault page or its `AppFrame::Error` reply) — raised only after the
+  * whole turn was answered, so the actor stays open; `detail` is the guest's first fault as the shell displays it. */
+===================================================================
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🟦️.ts	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🟦️.ts	
+@@ -95,7 +95,10 @@
+             completions.push(publication);
+             continue;
+           }
+-          if (mode.kind === "app-command") commandPublication = publication as Extract<BrowserActorCommandPublicationV1, { readonly kind: "invocation" }>;
++          if (mode.kind === "app-command") {
++            commandPublication = publication as Extract<BrowserActorCommandPublicationV1, { readonly kind: "invocation" }>;
++            mode.startedOperation = commandPublication.startedOperation;
++          }
+           publications += 1;
+         } else {
+           const publication = decodeBrowserActorUnsolicitedPublicationV1(payload);
+===================================================================
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🟦️.ts	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🟦️.ts	
+@@ -103,7 +103,7 @@
+         if (publication.frames !== 1) throw new Error("action-publication-mismatch");
+         await this.hub.surfaces.refreshDocumentSurfaces(child, () => this.hub.backbone.assertDocumentOwnerCurrent(), command !== null || mutationCount > 0);
+         this.session.artifact.actorRecovery = documentActorRecoveryStepV1(this.session.artifact.actorRecovery, { kind: "applied", atMs: Date.now() }).memory;
+-        return browserActorActionDisposition(request, "guest-applied", mutationCount, publication.commit, parseBrowserActorHostEffectBytesV1(publication.hostEffects), undefined, parseBrowserActorHistoryPatchBytesV1(publication.historyPatches));
++        return { ...browserActorActionDisposition(request, "guest-applied", mutationCount, publication.commit, parseBrowserActorHostEffectBytesV1(publication.hostEffects), undefined, parseBrowserActorHistoryPatchBytesV1(publication.historyPatches)), ...(publication.startedOperation === undefined ? {} : { startedOperation: publication.startedOperation }) };
+       });
+     } catch (error) {
+       const explicitRefusal = error instanceof BrowserActorGuestRefusalV1;

@@ -1,0 +1,11 @@
+unique after earlier	2	0	0,2,5,8,12	100,40,30,10,0	105,41,40,15,2	3
+cold range starts later	3	0	0,2,5,8,12	100,40,30,10,0	105,40,31,15,2	3
+tie is unresolved	2	0	0,2,5,8,12	100,40,30,10,0	105,41,35,15,2	-
+surface alone is not interface	4	0	0,2,5,8,12	100,40,30,10,0	105,41,40,15,2	-
+invalid first index	0	0	0,2,5,8,12	100,40,30,10,0	105,41,40,15,2	-
+condensate already has owner	2	1	0,2,5,8,12	100,40,30,10,0	105,41,40,15,2	-
+denormalized profile is refused	2	0	0,2,5,8,12	100,40,30,10,0	105,41,40,15	-
+pressure excess is refused	2	0	0,2,5,8,12	100,40,30,10,0	105,41,29,15,2	-
+zero gap can be selected	2	0	0,2,5,8,12	100,40,30,10,0	105,41,30,15,2	2
+zero end span is refused	2	0	0,2,5,8,8	100,40,30,10,0	105,41,40,15,2	-
+nonfinite pressure is refused	2	0	0,2,5,8,12	100,40,30,10,0	105,41,40,nan,2	-

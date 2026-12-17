@@ -1,0 +1,11 @@
+# Canvas field receipt window rebase
+
+`stage-canvas-typed-field-receipts-window-dec13.py` verifies candidate parent SHA `dcd9ca4fa4e7ca7bb6bcc3abd40ef38da00dc7400d2d21d34012c798a7113378` and the identical previously tested typed source SHA `4ecd6a950526bdaeafc2da2a60e15d9605278da510659ed7fda0380ee0f165ca`. It emits a generic composer child manifest with exact dependency and base guards. The child archive SHA is `b78cb4ed81ea7e094b13d4d042851b8e7fa88838d37ef87a15483d39227447f8`; its output source SHA `217d1c6cce9ba7a08106398a826df2f8b3bf8b2f277e3a7e235b0dfc276922b6` is identical to the already tested field-receipt output. See `canvas-typed-field-receipts-evidence-dec13.md` for native fixture coverage.
+
+The generic `compose-canvas-owned-stages-dec13.py` composed that child with the specified candidate as `wgpu-mounted-canvas-field-receipts-window-dec13.zip`, SHA `703ddc32ae03c252aa0addf8e770f7cee35a14b2c653bc9b53416a8723733651`. Run `20261213T065352734Z-16525-0tdux4` checked all 149 composed paths and parsed 137 Rust files. This is not a linked build.
+
+# Refusal retirement grant correction
+
+The earlier low-stock batching diagnostic used ordinary `turn`, which services Source birth before the close callback. That was the wrong fixture lifecycle for this question. The actual original caller provides `retirement_turn`, which borrows the same Source without servicing new return births. In run `20261213T065706189Z-20288-qblaq8`, after the real 64 MiB Source refusal and narrowing the idle scope, the failure was retired, the owner closed first through retirement turns using only `cx.retained_grant()`, then the decoder and Job closed. No `fund_closure` or wider effect grant was used for owner close. The actual granted copy ceiling during owner retirement reached 24,656,039 bytes, above the 8,032-byte owner requirement; all 11 native tests passed. Decoder-first also passed under retirement turns (`20261213T065543077Z-18756-rhnbf5`).
+
+This corrects the apparent retirement deadlock in `canvas-batch-original-scope-evidence-dec13.md` for this fixture: valid retirement scheduling resolves it in both tested idle-decoder orders. It does not prove that the mounted production cursor supplies the same retirement scheduling, or cover pending-receiver failure combinations. Batching remains experimental and unstaged.

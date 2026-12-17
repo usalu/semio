@@ -1,0 +1,3 @@
+# Cache reclaim dry run, 2026-12-12
+
+`repo cache gc --dry-run --reclaim=5GiB` initially reported zero eligible stale Cargo compiler temporaries or unit hashes, and protected the two running compiler lanes `p46f90` and `pac8da2`. Its plan left Cargo-owned cache to Cargo and estimated at most 88.10 MiB from Vite duplicate cloning. Its broad dependency duplicate scan then began hashing hundreds of files; the read-only run was cancelled to avoid competing with active compilers (run `20261212T080846869Z-68622-d7j07h`, exit 130, leases released). No deletion was performed. It did not establish an immediately reclaimable 3 GiB; the cache status budget excess is not proof that protected or image-owned bytes can be reclaimed now.

@@ -1,0 +1,140 @@
+{
+  "lower": {
+    "id": "lower-sheet",
+    "origin": [
+      -0.04,
+      -0.03,
+      -0.001
+    ],
+    "dimensions": [
+      0.08,
+      0.06,
+      0.001
+    ],
+    "center": [
+      0,
+      0
+    ],
+    "radius": 0.0025,
+    "material": "mildSteel"
+  },
+  "upper": {
+    "id": "upper-sheet",
+    "origin": [
+      -0.035,
+      -0.028,
+      0
+    ],
+    "dimensions": [
+      0.07,
+      0.056,
+      0.0015
+    ],
+    "center": [
+      0,
+      0
+    ],
+    "radius": 0.0025,
+    "material": "mildSteel"
+  },
+  "pose": [
+    0,
+    0,
+    0.0015
+  ],
+  "tool": {
+    "shankRadius": 0.0024,
+    "bodyLength": 0.012,
+    "minGrip": 0.001,
+    "maxGrip": 0.0096,
+    "minRadialClearance": 0.00005,
+    "maxRadialClearance": 0.0002,
+    "headRadius": 0.00475,
+    "headHeight": 0.001,
+    "upsetRadius": 0.0038,
+    "upsetHeight": 0.002,
+    "noseRadius": 0.005,
+    "noseLength": 0.018,
+    "mandrelRadius": 0.00125
+  },
+  "access": {
+    "above": 0.021,
+    "below": 0.011
+  },
+  "expected": {
+    "contact": 0,
+    "grip": 0.0025,
+    "factory": [
+      0.0015,
+      0.0025
+    ],
+    "shank": [
+      -0.001,
+      0.0015
+    ],
+    "blind": [
+      -0.003,
+      -0.001
+    ],
+    "nose": [
+      0.0025,
+      0.0205
+    ],
+    "lumenRadius": 0.00125,
+    "sleeveVolume": 1.5053072099369395e-7
+  },
+  "invalid": [
+    "duplicateMember",
+    "unsupportedMaterial",
+    "gap",
+    "overlap",
+    "misalignedBore",
+    "missingClearance",
+    "excessClearance",
+    "outOfGrip",
+    "blockedNose",
+    "blockedBlindTail",
+    "tooCloseToEdge",
+    "undersizedBearing",
+    "mandrelConsumesSleeve"
+  ],
+  "occupied": {
+    "empty": [],
+    "obstruction": [
+      [
+        -0.002,
+        -0.002,
+        0.004
+      ],
+      [
+        0.002,
+        0.002,
+        0.005
+      ]
+    ],
+    "shaft": [
+      [
+        -0.0005,
+        -0.0005,
+        -0.0009
+      ],
+      [
+        0.0005,
+        0.0005,
+        0.0014
+      ]
+    ],
+    "away": [
+      [
+        0.02,
+        0.02,
+        -0.003
+      ],
+      [
+        0.03,
+        0.03,
+        0.004
+      ]
+    ]
+  }
+}

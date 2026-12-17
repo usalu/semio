@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "census": [
+    {"id": "ascii-case", "names": ["README.md", "readme.md", "Readme.MD", "src", "lib"], "groups": [["README.md", "Readme.MD", "readme.md"]]},
+    {"id": "nfc-nfd-and-upper", "names": ["caf\u00e9", "cafe\u0301", "CAF\u00c9"], "groups": [["CAF\u00c9", "cafe\u0301", "caf\u00e9"]]},
+    {"id": "nfd-only-pair", "names": ["\u00c5ngstr\u00f6m", "A\u030angstro\u0308m", "angstrom"], "groups": [["A\u030angstro\u0308m", "\u00c5ngstr\u00f6m"]]},
+    {"id": "distinct", "names": ["a", "b", "c"], "groups": []},
+    {"id": "two-groups", "names": ["a", "A", "b", "B", "c"], "groups": [["A", "a"], ["B", "b"]]},
+    {"id": "sharp-s-expansion", "names": ["ss", "\u00df"], "groups": [["ss", "\u00df"]]},
+    {"id": "ligature-expansion", "names": ["ffi", "\ufb03"], "groups": [["ffi", "\ufb03"]]},
+    {"id": "dotted-capital-i-stays-distinct", "names": ["\u0130", "i"], "groups": []},
+    {"id": "greek-sigmas", "names": ["\u03a3", "\u03c3", "\u03c2"], "groups": [["\u03a3", "\u03c2", "\u03c3"]]},
+    {"id": "digraph-title-case", "names": ["\u01c4", "\u01c5", "\u01c6"], "groups": [["\u01c4", "\u01c5", "\u01c6"]]},
+    {"id": "empty", "names": [], "groups": []}
+  ],
+  "allocation": [
+    {"id": "linux-exchange-sensitive", "platform": "linux", "kind": "exchange", "sensitive": true, "expect": "sensitive"},
+    {"id": "linux-exchange-folding-refused", "platform": "linux", "kind": "exchange", "sensitive": false, "expect": "refused"},
+    {"id": "darwin-exchange-sensitive", "platform": "darwin", "kind": "exchange", "sensitive": true, "expect": "sensitive"},
+    {"id": "darwin-exchange-folding-refused", "platform": "darwin", "kind": "exchange", "sensitive": false, "expect": "refused"},
+    {"id": "win32-journaled-sensitive", "platform": "win32", "kind": "journaled", "sensitive": true, "expect": "sensitive"},
+    {"id": "win32-journaled-folding-refused", "platform": "win32", "kind": "journaled", "sensitive": false, "expect": "refused"}
+  ],
+  "tree": [
+    {"id": "clean", "entries": ["a/", "a/x", "a/y", "b/", "b/X"], "collisions": []},
+    {"id": "nested-case", "entries": ["a/", "a/X", "a/x", "b/", "b/y"], "collisions": [{"directory": "/virtual/a", "groups": [["X", "x"]]}]},
+    {"id": "root-and-nested-nfd", "entries": ["caf\u00e9", "cafe\u0301", "d/", "d/Q", "d/q"], "collisions": [{"directory": "/virtual", "groups": [["cafe\u0301", "caf\u00e9"]]}, {"directory": "/virtual/d", "groups": [["Q", "q"]]}]},
+    {"id": "same-name-in-different-directories", "entries": ["a/", "a/x", "b/", "b/X"], "collisions": []}
+  ],
+  "names": [
+    {"id": "sensitive-partition-admits-case-pairs", "mode": "sensitive", "names": ["a", "A"], "admitted": true},
+    {"id": "fold-safe-partition-admits-distinct", "mode": "fold-safe", "names": ["a", "b"], "admitted": true},
+    {"id": "fold-safe-partition-refuses-case-pairs", "mode": "fold-safe", "names": ["a", "A"], "admitted": false},
+    {"id": "fold-safe-partition-refuses-normalization-pairs", "mode": "fold-safe", "names": ["caf\u00e9", "cafe\u0301"], "admitted": false}
+  ],
+  "refusalText": {"foldCollision": {"en": "Fold collision in {directory}: {groups}", "de": "Faltungskollision in {directory}: {groups}"}}
+}

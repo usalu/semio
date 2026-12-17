@@ -1,0 +1,6 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌲️concrete-forest/🗣️.dsl.semio	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌲️concrete-forest/🗣️.dsl.semio	
+@@ -61,1 +61,1 @@
+-axial } ] } ] stock-pose=position=@-5,-2,0 axis=^0,0,1 angle=0rad stock-payload=id=hexagonal-cut-concrete-forest-left label="Hexagonal Cut Concrete Forest Left" pose=position=@-5,-2,0 axis=^0,0,1 angle=0rad
++axial } ] } ] stock-pose=position=@-5,-2,0 axis=^0,0,1 angle=0rad stock-payload=id=hexagonal-cut-concrete-forest-left material=concrete label="Hexagonal Cut Concrete Forest Left" pose=position=@-5,-2,0 axis=^0,0,1 angle=0rad

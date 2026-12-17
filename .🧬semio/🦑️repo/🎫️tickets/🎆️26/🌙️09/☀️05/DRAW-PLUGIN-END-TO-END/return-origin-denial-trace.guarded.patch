@@ -1,0 +1,10 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🔨️modules/🧵️job/📬️outcome/⏸️continuation/🎟️source/🦀️.rs
+@@
+-fn claim_why(_reason:&'static str)->Result<bool,OriginalTurnFailure>{Ok(false)}
++fn claim_why(reason:&'static str)->Result<bool,OriginalTurnFailure>{if semio_framework_trace::runtime_diagnostics_enabled(){static COUNT:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(0);let n=COUNT.fetch_add(1,std::sync::atomic::Ordering::Relaxed);if n%1024==0{eprintln!("[TRACE] original return claim denied count={} reason={}",n,reason);}}Ok(false)}
+*** Update File: 🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs
+@@
+-    pub fn admit_original_return_origin(&mut self)->Result<bool,OriginalTurnFailure>{original_job_continuation::source::admit_original_return_table(self)?;Ok(self.return_budget.as_ref().is_some_and(|budget|budget.get().table().is_some())&&self.original_return_origin_current()?)}
++    pub fn admit_original_return_origin(&mut self)->Result<bool,OriginalTurnFailure>{original_job_continuation::source::admit_original_return_table(self)?;let table=self.return_budget.as_ref().is_some_and(|budget|budget.get().table().is_some());let current=if table{self.original_return_origin_current()?}else{false};if !(table&&current)&&semio_framework_trace::runtime_diagnostics_enabled(){static COUNT:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(0);let n=COUNT.fetch_add(1,std::sync::atomic::Ordering::Relaxed);if n%1024==0{eprintln!("[TRACE] original return origin wait count={} table={} current={} grant={:?} fuel={}",n,table,current,self.retained_grant(),self.fuel_remaining());}}Ok(table&&current)}
+*** End Patch

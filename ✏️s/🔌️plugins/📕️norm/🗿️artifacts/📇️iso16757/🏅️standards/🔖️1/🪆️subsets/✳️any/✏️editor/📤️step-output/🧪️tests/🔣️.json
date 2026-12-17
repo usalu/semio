@@ -1,0 +1,123 @@
+{
+  "cases": [
+    {
+      "id": "one",
+      "size": 1,
+      "pages": 1
+    },
+    {
+      "id": "before-page",
+      "size": 4095,
+      "pages": 1
+    },
+    {
+      "id": "page",
+      "size": 4096,
+      "pages": 1
+    },
+    {
+      "id": "after-page",
+      "size": 4097,
+      "pages": 2
+    },
+    {
+      "id": "cancel-partial",
+      "size": 4097,
+      "cancelAfter": 65,
+      "pages": 0
+    },
+    {
+      "id": "insufficient-release",
+      "size": 1,
+      "releaseLimited": true,
+      "pages": 0
+    },
+    {
+      "id": "insufficient-queue-release",
+      "size": 1,
+      "queueReleaseLimited": true,
+      "pages": 0
+    },
+    {
+      "id": "lazy-queue",
+      "size": 1,
+      "lazyQueue": true,
+      "pages": 1
+    },
+    {
+      "id": "insufficient-second-page-release",
+      "size": 4097,
+      "releaseAfterQueue": true,
+      "pages": 0
+    },
+    {
+      "id": "cancel-before-metadata",
+      "size": 1,
+      "cancelAtMetadata": true,
+      "pages": 0
+    },
+    {
+      "id": "cancel-after-name",
+      "size": 1,
+      "cancelAfterName": true,
+      "pages": 0
+    },
+    {
+      "id": "insufficient-mime-release",
+      "size": 1,
+      "metadataReleaseLimited": true,
+      "pages": 0
+    },
+    {
+      "id": "ifc-one",
+      "size": 1,
+      "pages": 1,
+      "ifc": true
+    }
+  ],
+  "foreign": "refuse",
+  "seededQueue": "measured",
+  "seedAdmission": [
+    {
+      "source": 4097,
+      "queue": 128,
+      "limit": 4224,
+      "admit": false
+    },
+    {
+      "source": 4097,
+      "queue": 128,
+      "limit": 4225,
+      "admit": true
+    }
+  ],
+  "download": {
+    "filename": "geometry.step",
+    "mime": "application/step",
+    "denied": "preserve",
+    "paid": "transfer",
+    "birth": "original-paid"
+  },
+  "metadata": [
+    {
+      "filename": "geometry.step",
+      "mime": "application/step",
+      "accepted": true
+    },
+    {
+      "filename": "geometry.ifc",
+      "mime": "application/x-step",
+      "accepted": true
+    },
+    {
+      "filename": "geometry.step",
+      "mime": "application/x-step",
+      "accepted": false
+    },
+    {
+      "filename": "",
+      "mime": "application/x-step",
+      "accepted": false
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/buried-pipe-axial-wave-transfer.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/buried-pipe-axial-wave-transfer.rs
+@@ -9,6 +9,17 @@
+     pub displacement_fraction: f64,
+     pub pipe_strain: f64,
+     pub soil_slip_m: f64,
++}
++
++/// 🔁️ Evaluates complementary response fractions without subtracting nearly equal floating-point values.
++pub(super) fn transfer_fractions(foundation_wave_number: f64, ground_wave_number: f64, order: i32) -> (f64, f64) {
++    if foundation_wave_number >= ground_wave_number {
++        let ratio = (ground_wave_number / foundation_wave_number).powi(order);
++        (1.0 / (1.0 + ratio), ratio / (1.0 + ratio))
++    } else {
++        let ratio = (foundation_wave_number / ground_wave_number).powi(order);
++        (ratio / (1.0 + ratio), 1.0 / (1.0 + ratio))
++    }
+ }
+ 
+ /// 🧮️ Solves the bounded static axial response with uniform positive stiffness and a sinusoidal ground displacement.
+@@ -23,13 +34,7 @@
+     if !beta.is_finite() || !rho.is_finite() || rho <= 0.0 {
+         return None;
+     }
+-    let (displacement_fraction, slip_fraction) = if rho >= beta {
+-        let ratio = (beta / rho).powi(2);
+-        (1.0 / (1.0 + ratio), ratio / (1.0 + ratio))
+-    } else {
+-        let ratio = (rho / beta).powi(2);
+-        (ratio / (1.0 + ratio), 1.0 / (1.0 + ratio))
+-    };
++    let (displacement_fraction, slip_fraction) = transfer_fractions(rho, beta, 2);
+     let pipe_strain = (amplitude_m * displacement_fraction) * beta;
+     let soil_slip_m = amplitude_m * slip_fraction;
+     (pipe_strain.is_finite() && soil_slip_m.is_finite()).then_some(AxialWaveTransfer {

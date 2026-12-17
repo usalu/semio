@@ -100,12 +100,14 @@
       "description": "EN: The language-agnostic cases of the pure healer rules (plan, lease verdict, assignment), played by `🟨️.mjs`, the Rust twin and the Python oracle. DE: Die sprachunabhängigen Fälle der reinen Heilregeln.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "plan", "lease", "assign"],
+      "required": ["version", "plan", "lease", "assign", "shapeRefused", "directMode"],
       "properties": {
         "version": {"const": 1},
         "plan": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "nowMs", "pinned", "hourCount", "history", "targets", "expected"], "properties": {"name": {"type": "string"}, "nowMs": {"type": "integer"}, "pinned": {"type": ["string", "null"]}, "pinnedBootVersion": {"type": ["integer", "null"]}, "hourCount": {"type": "integer"}, "history": {"type": "object", "additionalProperties": {"type": "integer"}}, "targets": {"type": "array", "items": {"$ref": "#/definitions/Target"}}, "expected": {"type": "array"}}}},
         "lease": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["lease", "nowMs", "self", "expected"], "properties": {"lease": {}, "nowMs": {"type": "integer"}, "self": {"type": "string"}, "expected": {"enum": ["acquire", "renew", "held"]}}}},
-        "assign": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["target", "healers", "count", "expected"], "properties": {"target": {"type": "string"}, "healers": {"type": "array", "items": {"type": "string"}}, "count": {"type": "integer"}, "expected": {"type": "array", "items": {"type": "string"}}}}}
+        "assign": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["target", "healers", "count", "expected"], "properties": {"target": {"type": "string"}, "healers": {"type": "array", "items": {"type": "string"}}, "count": {"type": "integer"}, "expected": {"type": "array", "items": {"type": "string"}}}}},
+        "shapeRefused": {"description": "EN: Whether the boot stage of a peer refused the last order because of its shape (an order with a mode, an outcome refused/shape of the same sequence). `null` stands for a missing file. DE: Ob die Boot-Stufe die letzte Order wegen ihrer Form abgelehnt hat.", "type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "order", "outcome", "expected"], "properties": {"name": {"type": "string"}, "order": {}, "outcome": {}, "expected": {"type": "boolean"}}}},
+        "directMode": {"description": "EN: The mode of the directed restart planned for an unmeshed peer out of progress for `ageMs` that runs `digest` while `pinned` is pinned; a peer whose boot stage refused the shape of the last mode order falls back from adopt-store to restart. DE: Der Modus des gezielten Neustarts.", "type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "ageMs", "digest", "pinned", "shapeRefused", "expected"], "properties": {"name": {"type": "string"}, "ageMs": {"type": ["integer", "null"]}, "digest": {"type": ["string", "null"]}, "pinned": {"type": ["string", "null"]}, "shapeRefused": {"type": "boolean"}, "expected": {"enum": ["restart", "rebaseline", "adopt-store"]}}}}
       }
     }
   }

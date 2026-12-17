@@ -94,6 +94,27 @@
       "breaches": []
     },
     {
+      "name": "whole lowercase hash names and UTF-16 diagnostic order",
+      "entries": [
+        ".AAAAAAA",
+        ".aaaaaa",
+        ".aaaaaaa",
+        ".aaaaaaaaaaa",
+        ".aaaaaaaaaaaa",
+        ".aaaaaaa.tmp",
+        "𐀀",
+        ""
+      ],
+      "breaches": [
+        ".AAAAAAA",
+        ".aaaaaa",
+        ".aaaaaaa.tmp",
+        ".aaaaaaaaaaaa",
+        "𐀀",
+        ""
+      ]
+    },
+    {
       "name": "an empty root",
       "entries": [],
       "breaches": []

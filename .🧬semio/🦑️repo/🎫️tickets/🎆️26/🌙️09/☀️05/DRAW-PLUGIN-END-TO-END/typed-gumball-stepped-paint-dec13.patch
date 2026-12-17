@@ -1,0 +1,5 @@
+--- guarded/shape-fills-and-render/🦀️.rs
++++ guarded/shape-fills-and-render/🦀️.rs
+@@ -1 +1 @@
+-            semio_renderer_wgpu_canvas2d_host::paint(scene, inner, (f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom)), ctx.theme, ctx.draw);
++            semio_renderer_wgpu_canvas2d_host::paint(scene, &self.layers, inner, (f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom)), ctx.theme, ctx.draw);

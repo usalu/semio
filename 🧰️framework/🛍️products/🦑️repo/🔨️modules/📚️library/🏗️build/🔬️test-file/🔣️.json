@@ -137,7 +137,7 @@
   "prerequisites": {"testTargetPattern": "^test(-|$)"},
   "needs": {
     "system": {
-      "hdiutil": {"arguments": ["help"], "platforms": ["darwin"]}
+      "sw_vers": {"arguments": ["-productVersion"], "platforms": ["darwin"]}
     },
     "conditions": {
       "cargo-orchestration-headroom": {"kind": "memory-headroom", "megabytes": 1536, "floorMegabytes": 4096},
@@ -147,7 +147,8 @@
       "declared-source-roots": {"kind": "source-roots", "reference": {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧫️fixtures/✂️node-native-typescript/🔣️.json", "pointer": "/sourceRoots"}}
     },
     "sources": [
-      {"id": "browser", "pattern": "\\b(?:launchChromium|launchBrowserV1|chromiumProvisioned)\\b|\\bchromium\\.launch\\b|from\\s*[\"'](?:@vitest/browser[a-z/-]*|playwright[a-z/-]*)[\"']", "managed": ["chromium"]}
+      {"id": "browser", "pattern": "\\b(?:launchChromium|launchBrowserV1|chromiumProvisioned)\\b|\\bchromium\\.launch\\b|from\\s*[\"'](?:@vitest/browser[a-z/-]*|playwright[a-z/-]*)[\"']", "managed": ["chromium"]},
+      {"id": "python", "pattern": "\\b(?:testPythonV1|managedTestPythonV1)\\b|\\b(?:requireTestToolV1|testToolPathV1|requirePinnedTestToolV1)\\(\\s*[\"']python[\"']", "managed": ["uv", "python"]}
     ],
     "files": [
       {"file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🟦️.ts", "managed": ["rust"], "conditions": ["cargo-orchestration-headroom"]},

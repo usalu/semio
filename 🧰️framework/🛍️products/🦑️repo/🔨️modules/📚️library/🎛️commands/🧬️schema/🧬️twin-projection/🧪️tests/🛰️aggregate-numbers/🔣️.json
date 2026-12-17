@@ -1,0 +1,38 @@
+{
+  "order": [
+    "Alpha",
+    "New",
+    "Beta"
+  ],
+  "numbers": {
+    "Alpha": 1,
+    "Beta": 2,
+    "New": 4
+  },
+  "invalid": [
+    {
+      "Alpha": 1,
+      "Beta": 2
+    },
+    {
+      "Alpha": 1,
+      "Beta": 1,
+      "New": 4
+    },
+    {
+      "Alpha": 1,
+      "Beta": 2,
+      "New": 19000
+    },
+    {
+      "Alpha": 1,
+      "Beta": 2,
+      "New": 4,
+      "Extra": 5
+    }
+  ],
+  "oldWire": "12020807",
+  "newWire": "22020809",
+  "en1997OldWire": "ba03060a0141120142",
+  "en1997NewWire": "8a0d030a0146"
+}

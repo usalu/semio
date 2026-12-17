@@ -20,6 +20,7 @@ function table(env: Record<string, string | undefined> = {}) {
     read: () => source, exists: path => files.has(path), mkdir: path => { files.add(path); }, lock: path => { files.add(path); return true; }, age: () => undefined,
     remove: path => { for (const file of [...files]) if (file === path || file.startsWith(`${path}/`)) files.delete(file); },
     rename: (from, to) => { log.push("rename"); files.delete(from); files.add(to); files.add(join(to, protocol.addon.file)); },
+    repo: () => env.SEMIO_TOOL_REPO,
     compiler: () => "/cargo/bin/rustc",
     run: (_program, arguments_) => { log.push("compile"); files.add(arguments_[arguments_.indexOf("-o") + 1]!); return { status: 0, stderr: "" }; },
     sleep: () => undefined, now: () => 0, staging: () => "t1", notice: () => undefined,
@@ -41,6 +42,30 @@ describe("Node native core prebuild", () => {
     expect(prepareNodeNativeCoreV1(machine.value, () => { asked++; return probes(["cc"]); }).built).toBe(true);
     expect(asked, "a built core needs no prerequisite").toBe(0);
     expect(machine.log).toEqual(["compile", "rename"]);
+  });
+
+  test("managed preparation lets the registry resolve Rust and still diagnoses local linker prerequisites", () => {
+    const managed = table({ SEMIO_TOOL_REPO: "/chosen/repo" });
+    expect(() => prepareNodeNativeCoreV1(managed.value, () => probes(["cc", "rust"]))).toThrow(/missing cc;/u);
+    expect(managed.log).toEqual([]);
+    expect(prepareNodeNativeCoreV1(managed.value, () => probes(["rust"])).built).toBe(true);
+    expect(managed.log).toEqual(["compile", "rename"]);
+  });
+
+  test("managed preparation retains the launcher selected before prerequisite probes", () => {
+    const environment: Record<string, string | undefined> = { SEMIO_TOOL_REPO: "/chosen/repo" };
+    const managed = table(environment);
+    expect(prepareNodeNativeCoreV1({
+      ...managed.value,
+      compiler: () => { throw new Error("raw bootstrap escaped"); },
+      run: (program, argv, options) => {
+        expect(program).toBe("/chosen/repo");
+        return managed.value.run(program, argv, options);
+      },
+    }, () => {
+      delete environment.SEMIO_TOOL_REPO;
+      return probes(["rust"]);
+    }).built).toBe(true);
   });
 
   test("a designated prebuilt core replaces the build and the exit statuses follow the state", () => {

@@ -1,0 +1,68 @@
+{
+  "description": "PNG envelope limits apply to decoded bytes, with strict canonical standard base64. PNG validity is a separate decoder phase.",
+  "maximumDecodedBytes": 14739,
+  "cases": [
+    {
+      "id": "large-exact",
+      "generator": {
+        "kind": "byte-sequence",
+        "length": 14739,
+        "multiplier": 31
+      },
+      "accepted": true
+    },
+    {
+      "id": "minimum",
+      "base64": "iVBORw0KGgo=",
+      "accepted": true
+    },
+    {
+      "id": "too-short",
+      "base64": "iVBORw0KGg==",
+      "accepted": false
+    },
+    {
+      "id": "over-limit",
+      "generator": {
+        "kind": "byte-sequence",
+        "length": 14740,
+        "multiplier": 31
+      },
+      "accepted": false
+    },
+    {
+      "id": "bad-character",
+      "base64": "iVBORw0KGg*=",
+      "accepted": false
+    },
+    {
+      "id": "bad-padding",
+      "base64": "iVBORw0KGgo",
+      "accepted": false
+    },
+    {
+      "id": "noncanonical-bits",
+      "base64": "iVBORw0KGgp=",
+      "accepted": false
+    },
+    {
+      "id": "numeric-array",
+      "value": [
+        137,
+        80,
+        78,
+        71,
+        13,
+        10,
+        26,
+        10
+      ],
+      "accepted": false
+    },
+    {
+      "id": "negative-number",
+      "value": -1,
+      "accepted": false
+    }
+  ]
+}

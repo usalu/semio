@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/build/snapshot/stale-verdict/v1",
+  "title": "Stale verdict: a test verdict is the verdict of the requested files only when their closure is byte-identical between the live tree and the snapshot that ran",
+  "definitions": {
+    "Rule": {
+      "const": {
+        "exitCode": 78,
+        "operations": ["test-file"],
+        "firstFiles": 5,
+        "blockerRows": 5
+      }
+    },
+    "Document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "verdict", "command", "exitCode", "snapshot", "changed"],
+      "properties": {
+        "version": {"const": 1},
+        "verdict": {"const": "stale"},
+        "command": {"type": "string", "minLength": 1},
+        "exitCode": {"type": "integer"},
+        "snapshot": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["digest", "used"],
+          "properties": {"digest": {"type": "string"}, "used": {"type": "integer", "minimum": 0}}
+        },
+        "changed": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["count", "first"],
+          "properties": {"count": {"type": "integer", "minimum": 1}, "first": {"type": "array", "items": {"type": "string"}}}
+        },
+        "implementation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["digest", "ageSeconds", "blockers"],
+          "properties": {
+            "digest": {"type": "string"},
+            "ageSeconds": {"type": "integer", "minimum": 0},
+            "blockers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "line", "column", "message"],
+                "properties": {"path": {"type": "string"}, "line": {"type": "integer"}, "column": {"type": "integer"}, "message": {"type": "string"}}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

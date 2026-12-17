@@ -35,7 +35,8 @@ pub fn due(age: u64, owner: Owner, load: Option<f64>, timeout: u64, cap: u64, gr
     }
 }
 
-pub fn apply(policy: &Value, state: &mut Value, written: &mut Vec<Value>, at: u64, budget: u64, available: u64, shedding: bool, pause: &impl Fn(&Value) -> Option<warden_pause::Pause>, owner: &impl Fn(&Value) -> Owner, load: Option<f64>, awake: Option<u64>) -> Option<()> {
+/// ⌛️ Applies losses and deadlines to a scheduler view before any admission decisions.
+pub fn expire(policy: &Value, state: &mut Value, written: &mut Vec<Value>, at: u64, pause: &dyn Fn(&Value) -> Option<warden_pause::Pause>, owner: &dyn Fn(&Value) -> Owner, load: Option<f64>, awake: Option<u64>) -> Option<()> {
     let active: Vec<Value> = jobs(state)?.into_iter().cloned().collect();
     for job in &active {
         for ticket in store::ordered_keys(&job["tickets"])? {
@@ -63,6 +64,11 @@ pub fn apply(policy: &Value, state: &mut Value, written: &mut Vec<Value>, at: u6
         job["deadlineMs"].as_u64().is_some_and(|deadline| at.checked_sub(number(&job["submittedAt"])).is_some_and(|age| age >= deadline)))
         .map(|job| job["id"].clone()).collect();
     for job in expired { record(policy, state, written, json!({"type":"expired","at":at,"jobId":job}))?; }
+    Some(())
+}
+
+pub fn apply(policy: &Value, state: &mut Value, written: &mut Vec<Value>, at: u64, budget: u64, available: Option<u64>, shedding: bool, pause: &dyn Fn(&Value) -> Option<warden_pause::Pause>, owner: &dyn Fn(&Value) -> Owner, load: Option<f64>, awake: Option<u64>) -> Option<()> {
+    expire(policy, state, written, at, pause, owner, load, awake)?;
     loop {
         let jobs = jobs(state)?;
         let running: Vec<_> = jobs.iter().copied().filter(|job| job["status"] == "running").collect();
@@ -73,7 +79,8 @@ pub fn apply(policy: &Value, state: &mut Value, written: &mut Vec<Value>, at: u6
         let lane_fits = |job: &Value| job["lane"].as_str().and_then(|lane| lanes[lane].as_u64().or_else(|| lane.starts_with(prefix).then_some(1))).is_none_or(|limit| {
             (running.iter().filter(|running| running["lane"] == job["lane"]).count() as u64) < limit
         });
-        let queued_work: Vec<_> = jobs.iter().copied().filter(|job| job["status"] == "queued" && job["class"] != "service").collect();
+        let queued = |job: &Value| job["status"] == "queued" && (available.is_some() || number(&job["reserveMegabytes"]) == 0);
+        let queued_work: Vec<_> = jobs.iter().copied().filter(|job| queued(job) && job["class"] != "service").collect();
         let owners: BTreeSet<_> = running.iter().copied().filter(|job| job["class"] != "service").chain(queued_work.iter().copied()).map(|job| text(&job["owner"])).collect();
         let cap = number(&policy["maxPerAgent"]).max(number(&policy["maxConcurrent"]).div_ceil(owners.len().max(1) as u64));
         let under_share = |job: &Value| {
@@ -83,15 +90,15 @@ pub fn apply(policy: &Value, state: &mut Value, written: &mut Vec<Value>, at: u6
             (work.count() as u64) < cap.saturating_add(allowance) && lane_fits(job)
         };
         let eligible: Vec<_> = jobs.iter().copied().filter(|job| {
-            if job["status"] != "queued" { return false; }
+            if !queued(job) { return false; }
             if job["class"] == "service" { return !running.iter().any(|row| row["owner"] == job["owner"] && row["class"] == "service") && lane_fits(job); }
             lane_fits(job) && (under_share(job) || !queued_work.iter().any(|other| other["owner"] != job["owner"] && under_share(other)))
         }).map(|job| (job, snapshot::effective(policy, job, at))).collect();
         let tag = |job: &Value| number(&state["agents"][text(&job["owner"])]["vt"]).max(number(&state["virtualTime"]));
         let fit = |job: &Value| {
             let reserve = number(&job["reserveMegabytes"]);
-            running.is_empty() || reserved.saturating_add(reserve) <= budget
-                && reserve.saturating_add(number(&policy["availableHeadroomMegabytes"])) <= available
+            available.is_none_or(|available| running.is_empty() || reserved.saturating_add(reserve) <= budget
+                && reserve.saturating_add(number(&policy["availableHeadroomMegabytes"])) <= available)
         };
         let Some(head) = snapshot::pick(policy, &eligible, tag).map(|index| eligible[index].0) else { break; };
         let chosen = if fit(head) { Some(head) }

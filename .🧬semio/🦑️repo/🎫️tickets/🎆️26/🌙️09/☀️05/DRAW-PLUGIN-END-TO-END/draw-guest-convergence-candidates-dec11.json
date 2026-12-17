@@ -1,0 +1,46 @@
+{
+  "baseCommit": "2dab52f85178f2288e999a81f1422a5d11c2d98a",
+  "source": "fleet-browser-head-differences-dec11.zip",
+  "rows": [
+    {
+      "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs",
+      "headSha256": "cd3acc4db420f2278be0fc7624784426a66b3de3401ca4e9a56f454f76f38197",
+      "peerSha256": "715ec36d17e56d89f890385144f3acc69e6e6bc91c7b10e60270029d3f336300",
+      "heldSha256": "b7ec9f338a7ce14c2ea3e1054c03ccf0c11a2bc285291f8ae7f414497e8a75a8",
+      "candidateSha256": "b7ec9f338a7ce14c2ea3e1054c03ccf0c11a2bc285291f8ae7f414497e8a75a8",
+      "mergeTextResult": "clean-held",
+      "candidate": "held-bytes",
+      "guard": "exact held SHA-256; re-read and compare before any application"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs",
+      "headSha256": "88c41a2b060f620a2ff44b7ea5f42fb0f4a3d737d0b74ecf51030af2172260b3",
+      "peerSha256": "8727e8807c48e305fc95b06e9e93c7a09c0f9d442eb1d1d81f715e84b50ce60b",
+      "heldSha256": "9fc21bf9d9ba14d2cebf82b317e517a4f816e5c82d0a3bf2c17e9dac769c326a",
+      "candidateSha256": "9fc21bf9d9ba14d2cebf82b317e517a4f816e5c82d0a3bf2c17e9dac769c326a",
+      "mergeTextResult": "clean-held",
+      "candidate": "held-bytes",
+      "guard": "exact held SHA-256; re-read and compare before any application"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+      "headSha256": "b8883c239a4a93bf70f9273c7631e1afa00a17c32ba8b5ba909d56ba99ba6980",
+      "peerSha256": "bd49b4939740e25288bdab2b32748febc67241007dac6008e5f358538d589ffc",
+      "heldSha256": "140f32a76431026da9f2bd362e52e3b9eb61a36a3d3de1384fe8b22238a58b19",
+      "candidateSha256": "140f32a76431026da9f2bd362e52e3b9eb61a36a3d3de1384fe8b22238a58b19",
+      "mergeTextResult": "conflict-review-required",
+      "candidate": "held-bytes",
+      "guard": "exact held SHA-256; re-read and compare before any application"
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+      "headSha256": "6445e8d64b9f63224087cbf96b7198a3067e0e8a7a844b0b5e71320d90150106",
+      "peerSha256": "77b8e0408334290087140d393e633703c87b2d0db84348a4c7f2be6cd4322fcd",
+      "heldSha256": "d4509e0cc149e698f96fced9ead90b83b9ca7b7ae8fd902d3aea7a5521a65ede",
+      "candidateSha256": "d4509e0cc149e698f96fced9ead90b83b9ca7b7ae8fd902d3aea7a5521a65ede",
+      "mergeTextResult": "conflict-review-required",
+      "candidate": "held-bytes",
+      "guard": "exact held SHA-256; re-read and compare before any application"
+    }
+  ]
+}

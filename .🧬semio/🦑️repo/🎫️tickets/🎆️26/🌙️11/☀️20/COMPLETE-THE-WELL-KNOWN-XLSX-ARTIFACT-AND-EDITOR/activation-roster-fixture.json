@@ -1,0 +1,33 @@
+{
+  "receipt": [
+    "space",
+    "stdio",
+    "stdio-office"
+  ],
+  "cases": [
+    {
+      "selected": [
+        "space",
+        "stdio",
+        "stdio-office"
+      ],
+      "accepted": true
+    },
+    {
+      "selected": [
+        "space",
+        "stdio"
+      ],
+      "accepted": false
+    },
+    {
+      "selected": [
+        "space",
+        "stdio",
+        "stdio-office",
+        "other"
+      ],
+      "accepted": false
+    }
+  ]
+}

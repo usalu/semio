@@ -1506,28 +1506,36 @@
         }
       },
       "500": {
-        "status": "unavailable",
+        "status": "authored",
         "denominator": 500,
-        "cause": "below-printable-feature",
-        "reason": {
-          "en": "At 1:500 the 38 mm tealight is 0.08 mm wide and its flame 0.02 mm, far below every print profile.",
-          "de": "Bei 1:500 ist das 38 mm große Teelicht 0,08 mm breit und seine Flamme 0,02 mm, weit unter jedem Druckprofil."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.2, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "flame", "bone": "flame-body", "role": "body", "z": 3.3, "filled": true, "tone": 0.9, "material": "flame", "region": "flame", "kind": "poly", "points": [[0, 0], [0.0045, 0.0039], [0.0095, 0.0036], [0.022, 0], [0.0095, -0.0036], [0.0045, -0.0039]], "closed": true},
+            {"id": "cup", "bone": "cup", "role": "body", "z": 3.5, "filled": true, "tone": 0.5, "regions": ["cup", "wax", "wick"], "material": "aluminium-cup", "kind": "rect", "x": 0, "y": -0.0185, "w": 0.016, "h": 0.037}
+          ],
+          "front": [
+            {"id": "flame", "bone": "flame-body", "role": "body", "z": 3.3, "filled": true, "tone": 0.9, "material": "flame", "region": "flame", "kind": "poly", "points": [[0, 0.0185], [0.0039, 0.023], [0.0036, 0.028], [0, 0.0405], [-0.0036, 0.028], [-0.0039, 0.023]], "closed": true},
+            {"id": "cup", "bone": "cup", "role": "body", "z": 3.5, "filled": true, "tone": 0.5, "regions": ["cup", "wax", "wick"], "material": "aluminium-cup", "kind": "rect", "x": -0.0185, "y": 0, "w": 0.037, "h": 0.016}
+          ],
+          "plan": [
+            {"id": "cup", "bone": "cup", "role": "body", "z": 3.5, "filled": true, "tone": 0.5, "region": "cup", "material": "aluminium-cup", "kind": "ellipse", "cx": 0, "cy": 0, "rx": 0.0185, "ry": 0.0185},
+            {"id": "wax-top", "bone": "wick", "role": "body", "z": 3.55, "filled": true, "tone": 0.85, "regions": ["wax", "wick"], "material": "aluminium-cup", "kind": "ellipse", "cx": 0, "cy": 0, "rx": 0.0172, "ry": 0.0172},
+            {"id": "flame", "bone": "flame-body", "role": "body", "z": 3.6, "filled": true, "tone": 0.9, "material": "flame", "region": "flame", "kind": "ellipse", "cx": 0, "cy": 0, "rx": 0.0039, "ry": 0.0039}
+          ]
         },
-        "limitingFeature": {
-          "en": "Flame of 8 mm width",
-          "de": "Flamme von 8 mm Breite"
-        },
-        "limitingSizeM": 0.008,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
-          },
-          {
-            "kind": "scale",
-            "denominator": 100
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "A dot with a spark: the cup as one bar of 37 mm by 16 mm (the mean of its 36 to 38 mm cone) and the flame as one six-point drop of 8 mm by 22 mm above it, both in true size; on paper the pen is the drawing, 0.07 mm of cup under a 0.2 mm line. Plan view: the cup disc, the wax disc on the wick bone and the flame disc, so the sunk flame of the unlit pose disappears behind the wax.", "de": "Ein Punkt mit einem Funken: das Schälchen als ein Balken von 37 mm mal 16 mm (das Mittel seines Kegels von 36 auf 38 mm) und die Flamme als ein Tropfen mit sechs Punkten von 8 mm mal 22 mm darüber, beide in wahrer Grösse; auf dem Papier ist der Stift die Zeichnung, 0,07 mm Schälchen unter einer Linie von 0,2 mm. Draufsicht: die Schälchenscheibe, die Wachsscheibe am Dochtknochen und die Flammenscheibe, die versenkte Flamme der gelöschten Pose verschwindet so hinter dem Wachs."},
+          "retained": {"en": "Cup and flame as the two masses of every view; the flame keeps its own bones, so lighting, flicker and lean still move it.", "de": "Schälchen und Flamme als die zwei Massen jeder Ansicht; die Flamme behält ihre Knochen, Anzünden, Flackern und Neigen bewegen sie weiter."},
+          "merged": {"en": "The cone of the cup becomes a straight bar; wax and wick join the cup; the flame drop loses four of its ten points.", "de": "Der Kegel des Schälchens wird ein gerader Balken; Wachs und Docht gehen im Schälchen auf; der Flammentropfen verliert vier seiner zehn Punkte."},
+          "omitted": {"en": "The taper of the cup, the rounded foot of the flame, the tongue, the wax line and the wick.", "de": "Die Verjüngung des Schälchens, der gerundete Flammenfuss, die Zunge, die Wachslinie und der Docht."},
+          "thinElements": {"en": "Nothing is thickened: cup 0.074 mm by 0.032 mm and flame 0.016 mm on paper; the body pen of 0.2 mm alone carries both to the 0.2 mm print feature of the office laser.", "de": "Nichts ist verdickt: Schälchen 0,074 mm mal 0,032 mm und Flamme 0,016 mm auf Papier; allein der Körperstift von 0,2 mm trägt beide auf das Druckmerkmal von 0,2 mm des Bürolasers."},
+          "hatching": {"en": "None.", "de": "Keine."},
+          "styles": {"en": "Cup 0.5, wax 0.85, flame 0.9; one body pen of 0.2 mm.", "de": "Schälchen 0,5, Wachs 0,85, Flamme 0,9; ein Körperstift von 0,2 mm."},
+          "overlays": {"en": "Cup bar and flame carry the same regions as at 1:200.", "de": "Schälchenbalken und Flamme tragen dieselben Regionen wie bei 1:200."}
+        }
       }
     },
     "symbols": [],

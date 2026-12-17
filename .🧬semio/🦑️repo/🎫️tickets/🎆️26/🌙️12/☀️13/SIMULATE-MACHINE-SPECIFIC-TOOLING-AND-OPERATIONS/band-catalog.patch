@@ -1,0 +1,23 @@
+Index: /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🦀️.rs
+===================================================================
+--- /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🦀️.rs
++++ /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🦀️.rs
+@@ -154,13 +154,13 @@
+                 vec![error("remainingThickness", stock(Height), AtLeast, param("slotDepth"), 2.0, WEB), warning("remainingThicknessRecommended", stock(Height), AtLeast, param("slotDepth"), 3.0, WEB), warning("depthRatio", param("slotDepth"), AtMost, param("slotWidth"), 2.0, ("The groove is deep relative to its width.", "Die Nut ist im Verhältnis zu ihrer Breite tief."))],
+                 (40.0, 5.0e5)),
+         ]),
+         machine("bandSaw", ("Band Saw", "Bandsäge"), ("Wood band saw for curves, resawing and irregular stock.", "Holzbandsäge für Kurven, Auftrennen und unregelmäßiges Material."), "scissors", vec![capability(
+-            "curveCut", ("Curve Cut", "Kurvenschnitt"), ("Follows a freehand or templated contour with a narrow blade.", "Folgt einer Freihand- oder Schablonenkontur mit schmalem Blatt."),
+-            MeasureRecipe::BladeCut { kerf: s("kerf"), length: s("throatDepth"), depth: s("maxCutHeight") },
+-            vec![length("kerf", ("Kerf", "Schnittfuge"), 0.0015, 0.0005, 0.004, 0.0001), length("throatDepth", ("Throat Depth", "Ausladung"), 0.44, 0.2, 0.7, 0.01), length("maxCutHeight", ("Max Cut Height", "Maximale Schnitthöhe"), 0.3, 0.1, 0.5, 0.01)],
+-            vec![error("stockHeight", stock(Height), AtMost, param("maxCutHeight"), 1.0, TOO_TALL), error("stockWidth", stock(Width), AtMost, param("throatDepth"), 1.0, TOO_WIDE), warning("thinStock", stock(MinDimension), AtLeast, constant(0.01), 1.0, ("Very thin stock vibrates and burns on the band blade.", "Sehr dünnes Material vibriert und verbrennt am Sägeband."))],
+-            (30.0, 1.5e5))]),
++            "curveCut", ("Curve Cut", "Kurvenschnitt"), ("Cuts a circular contour through adjacent edges of timber.", "Schneidet eine Kreiskontur zwischen benachbarten Holzkanten."),
++            MeasureRecipe::BandSawCurve { kerf: s("kerf"), blade_width: s("bladeWidth"), minimum_radius: s("minimumRadius"), throat_depth: s("throatDepth"), max_cut_height: s("maxCutHeight") },
++            vec![length("kerf", ("Kerf", "Schnittfuge"), 0.0015, 0.0005, 0.004, 0.0001), length("bladeWidth", ("Blade Width", "Blattbreite"), 0.006, 0.003, 0.025, 0.001), length("minimumRadius", ("Minimum Radius", "Mindestradius"), 0.03, 0.005, 0.2, 0.005), length("throatDepth", ("Throat Depth", "Ausladung"), 0.44, 0.2, 0.7, 0.01), length("maxCutHeight", ("Max Cut Height", "Maximale Schnitthöhe"), 0.3, 0.1, 0.5, 0.01)],
++            vec![error("stockHeight", stock(Height), AtMost, param("maxCutHeight"), 1.0, TOO_TALL), warning("thinStock", stock(MinDimension), AtLeast, constant(0.01), 1.0, ("Very thin stock vibrates and burns on the band blade.", "Sehr dünnes Material vibriert und verbrennt am Sägeband."))],
++            (30.0, 0.0))]),
+         machine("chainSaw", ("Chain Saw", "Kettensäge"), ("Petrol or battery chain saw for rough bucking and timber framing.", "Benzin- oder Akku-Kettensäge zum Ablängen und für Zimmermannsarbeiten."), "scissors", vec![capability(
+             "roughCut", ("Rough Cut", "Grobschnitt"), ("Fast, coarse cut through logs and beams.", "Schneller, grober Schnitt durch Stämme und Balken."),
+             MeasureRecipe::BladeCut { kerf: s("kerf"), length: s("barLength"), depth: s("barLength") },
+             vec![length("kerf", ("Kerf", "Schnittfuge"), 0.008, 0.005, 0.012, 0.0005), length("barLength", ("Bar Length", "Schwertlänge"), 0.45, 0.25, 0.9, 0.05)],

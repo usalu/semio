@@ -3,13 +3,10 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { terminateOwnedProcessTree } from "../../🪓️termination/🟦️.ts";
-import { detachDiskImagesUnderV1 } from "../🏖️sandbox/🖼️images/🟦️.ts";
 import { guardArgumentsV1, testCheckoutRootV1, testSandboxEnvironmentV1 } from "../🏖️sandbox/🟦️.ts";
 import { describeTestBudgetV1, sharedHostContentionV1, watchTestBudgetV1, type ContentionSourceV1, type TestBudgetSnapshotV1 } from "../🎚️budget/⏲️contention/🟦️.ts";
 import { bunTestCeilingV1 } from "../🟨️bun/🧯️ceiling/🟦️.ts";
 import { prepareTestCommandV1, testProtocolMessageV1 } from "../🚦️protocol/🟦️.ts";
-
-export { attachedDiskImagesV1, detachDiskImagesUnderV1 } from "../🏖️sandbox/🖼️images/🟦️.ts";
 
 /** 🎛️ Supplies a test command's complete caller-owned process policy. */
 export type TestCommandOptions = Readonly<{
@@ -73,12 +70,11 @@ export async function runBudgetedTestCommand(command: string, args: readonly str
 const scratchRoots = new Map<string, string>();
 let exitGuard = false;
 
-/** 🗑️ Detaches every disk image under a scratch root created by this module, then removes the tree. */
+/** 🗑️ Removes the tree of a scratch root created by this module. */
 export function disposeTestScratchRootV1(root: string): void {
   const real = scratchRoots.get(resolve(root));
   if (!real) throw Error("Scratch root created by createTestScratchRootV1 required");
   try {
-    detachDiskImagesUnderV1(real);
     rmSync(real, { recursive: true, force: true });
   } finally {
     scratchRoots.delete(resolve(root));

@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build:remote-execution:sidecar:file-events:v1",
+  "title": "The file-event budget of every sidecar role and service",
+  "description": "The machine's event service logs every file change, so each background role declares how many file events per minute it may cause and backs off beyond it (a liveness writer slows down to its floor and never falls silent). One row per role of the priority schema and per service; an undeclared role is refused by the test. Costs per write come from the fleet policy (`fileEvents.costs`).",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "windowMilliseconds": 60000,
+        "floorMilliseconds": 10000,
+        "roles": {
+          "cache": 120,
+          "scheduler": 120,
+          "graph": 240,
+          "graph-read": 240,
+          "agent": 240,
+          "pool": 120,
+          "ready": 480,
+          "health": 120,
+          "spool": 600
+        },
+        "services": {
+          "replica": 600,
+          "cache": 120,
+          "relay": 120,
+          "compact": 240
+        }
+      }
+    }
+  }
+}

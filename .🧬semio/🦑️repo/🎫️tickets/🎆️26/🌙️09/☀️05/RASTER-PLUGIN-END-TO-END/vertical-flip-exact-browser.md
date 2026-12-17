@@ -1,0 +1,3 @@
+# Vertical Flip in the React Editor
+
+Headed Chromium run `20261213T165540125Z-15609-7vdgla` passed on 6186. The public Inspection menu flipped an asymmetric 32 × 32 image vertically. A Sharp-decoded source with independently reversed row indices predicted every exported 512 × 512 RGBA byte. Undo and Redo matched the exact original and transformed images. A fresh browser context reopened the editable archive with the transformed bytes, flipped it back exactly, and undid that edit. The original PNG SHA-256 was `e9091e8b95ee40fbb5a12bb67d985f8cbcf9c59560bab24b08c66697a9e32eff` and the flipped PNG SHA-256 was `74aaf29ba722a032d6f9a0e8c176bb961d02eb903be8282076ff606da28be3c0`. [Browser test](vertical-flip-exact-browser.ts).

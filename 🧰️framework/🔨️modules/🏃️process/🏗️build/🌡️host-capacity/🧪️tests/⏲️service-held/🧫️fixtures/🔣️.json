@@ -1,0 +1,46 @@
+{
+  "_comment": "Inputs hand-authored; every expectation lives in expected.json and is computed by the independent Python oracle (python3 ../🐍️.py), never by an implementation. The `incident` scenario restates the failure of 2026-12-15: a request that needs 2112 MB waited from 06:18 to 14:16 (8 h) on a 16 GB machine whose dev server held 1500 MB, because other applications gave memory back for a few seconds every ten minutes and restarted the unreachable timer; it ended with 'this machine could give out only 1368 MB'.",
+  "policy": {
+    "memory": {"floorBasisPoints": 2000, "floorMinimumMegabytes": 1536, "floorMaximumMegabytes": 4096, "budgetBasisPoints": 10000},
+    "wait": {"heartbeatMilliseconds": 15000, "unreachableMilliseconds": 15000, "serviceHeldMilliseconds": 1800000, "longLivedOperations": ["interactive-service", "serve", "daemon"]}
+  },
+  "holds": [
+    {"name": "a dev server holds 1500 MB: it never counts as freeing soon", "totalMegabytes": 16384, "foreignMegabytes": 2000, "least": 9800,
+     "grants": [{"id": "service-aaaa1", "label": "dev server", "operation": "interactive-service", "jobs": 1, "reservedMegabytes": 1500, "observedMegabytes": 1500}]},
+    {"name": "without any service everything frees", "totalMegabytes": 16384, "foreignMegabytes": 2000, "least": 2112,
+     "grants": [{"id": "command-aaaa1", "label": "build", "operation": "command", "jobs": 2, "reservedMegabytes": 3000, "observedMegabytes": 2800}]},
+    {"name": "serve and daemon runs count like an interactive service, a short command beside them frees", "totalMegabytes": 16384, "foreignMegabytes": 1000, "least": 9000,
+     "grants": [{"id": "serve-aaaa11", "operation": "serve", "jobs": 1, "reservedMegabytes": 800, "observedMegabytes": 700},
+                {"id": "daemon-aaaa1", "label": "graph daemon", "operation": "daemon", "jobs": 1, "reservedMegabytes": 1200, "observedMegabytes": 1000},
+                {"id": "command-aaaa1", "label": "build", "operation": "command", "jobs": 1, "reservedMegabytes": 2000, "observedMegabytes": 2000}]},
+    {"name": "a service that booked more than it holds still charges its whole booking to the budget", "totalMegabytes": 16384, "foreignMegabytes": 9000, "least": 4050,
+     "grants": [{"id": "service-aaaa1", "label": "dev server", "operation": "interactive-service", "jobs": 1, "reservedMegabytes": 4000, "observedMegabytes": 100}]},
+    {"name": "lent and nested grants are not ours to count", "totalMegabytes": 16384, "foreignMegabytes": 2000, "least": 2112,
+     "grants": [{"id": "service-aaaa1", "label": "dev server", "operation": "interactive-service", "jobs": 1, "reservedMegabytes": 1500, "observedMegabytes": 1500, "lentSinceMs": 5},
+                {"id": "service-aaaa2", "label": "inner", "operation": "interactive-service", "jobs": 1, "reservedMegabytes": 1500, "observedMegabytes": 1500, "nestedIn": "service-aaaa1"}]}
+  ],
+  "scenarios": [
+    {"name": "incident", "description": "A dev server holds 1500 MB for hours; every ten minutes other applications give memory back for the first 590 s of the cycle so the machine could give out 3108 MB, then take it for 10 s (1368 MB), and the request needs 2112 MB: the old rule restarts its timer at every cycle and refuses only when the last cycle ended in the low.",
+     "horizonSeconds": 30000, "tickSeconds": 5, "totalMegabytes": 16384, "least": 2112,
+     "grants": [{"id": "service-aaaa1", "label": "dev server", "operation": "interactive-service", "reservedMegabytes": 1500, "observedMegabytes": 1500, "fromSecond": 0}],
+     "foreign": {"baseMegabytes": 10000, "peaks": {"everySeconds": 600, "firstSecond": 590, "lengthSeconds": 10, "megabytes": 11740}, "settle": {"fromSecond": 28790, "megabytes": 11740}}},
+    {"name": "services-stop", "description": "The dev server ends after 1000 s: the request is admitted at once and nothing is refused.",
+     "horizonSeconds": 3000, "tickSeconds": 5, "totalMegabytes": 16384, "least": 2112,
+     "grants": [{"id": "service-aaaa1", "label": "dev server", "operation": "interactive-service", "reservedMegabytes": 1500, "observedMegabytes": 1500, "fromSecond": 0, "toSecond": 1000}],
+     "foreign": {"baseMegabytes": 10000}},
+    {"name": "short-runs-churn", "description": "Short commands hold 1500 MB for 300 s of every 600 s: no service holds anything, so the request keeps waiting for them and is admitted once they end.",
+     "horizonSeconds": 3000, "tickSeconds": 5, "totalMegabytes": 16384, "least": 2112,
+     "grants": [{"id": "command-aaaa1", "label": "build", "operation": "command", "reservedMegabytes": 1500, "observedMegabytes": 1500, "fromSecond": 0, "toSecond": 300}],
+     "foreign": {"baseMegabytes": 10000}},
+    {"name": "fast-refusal-kept", "description": "Other applications hold so much that even an empty ledger could give out only 1368 MB: the request is refused after the unreachable time, long before the service limit, with or without a service.",
+     "horizonSeconds": 3000, "tickSeconds": 5, "totalMegabytes": 16384, "least": 2112,
+     "grants": [{"id": "service-aaaa1", "label": "dev server", "operation": "interactive-service", "reservedMegabytes": 1500, "observedMegabytes": 1500, "fromSecond": 0}],
+     "foreign": {"baseMegabytes": 11740}},
+    {"name": "service-stops-then-returns", "description": "A service blocks the request for 600 s and ends, a short command holds 1500 MB for the next 600 s (the count pauses, the request waits for the command), then a service blocks it again: the 1800 s limit is summed over both blocks, never restarted.",
+     "horizonSeconds": 4000, "tickSeconds": 5, "totalMegabytes": 16384, "least": 2112,
+     "grants": [{"id": "service-aaaa1", "label": "dev server", "operation": "interactive-service", "reservedMegabytes": 1500, "observedMegabytes": 1500, "fromSecond": 0, "toSecond": 600},
+                {"id": "command-aaaa1", "label": "build", "operation": "command", "reservedMegabytes": 1500, "observedMegabytes": 1500, "fromSecond": 600, "toSecond": 1200},
+                {"id": "service-aaaa2", "label": "dev server", "operation": "interactive-service", "reservedMegabytes": 1500, "observedMegabytes": 1500, "fromSecond": 1200}],
+     "foreign": {"baseMegabytes": 10000}}
+  ]
+}

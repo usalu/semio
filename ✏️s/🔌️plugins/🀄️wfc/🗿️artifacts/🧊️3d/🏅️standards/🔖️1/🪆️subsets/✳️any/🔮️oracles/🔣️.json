@@ -16,7 +16,7 @@
       ],
       "license": "AGPL-3.0-only",
       "testOnly": true,
-      "rationale": "A second implementation of the `s.wfc.wfc3d` document and all twenty-one typed mutations, in Python, at `../../../../../🧪️tests/🧩️mutate-wfc3d-1/🐍️.py`. It is a real second implementation, not a replay: it decodes each committed `⬅️before` snapshot, applies the committed mutation with its OWN guard order and its OWN cascade rules (delete-slot drops incident edges; delete-tile drops every rule naming the tile and releases every pin on it), builds its own sparse delta, and compares that delta and the resulting document against the committed `🔺️diff` and `➡️after`. Nothing in it links the Rust crate, so a bug that lives in the Rust diff builder cannot also live here. No third-party survey candidate exists: a WFC library computes a COLLAPSE, and none of them carries the problem statement as a document, let alone reads this carrier — the mutation vocabulary under test is this artifact's own editing algebra, not wave function collapse.",
+      "rationale": "A second implementation of the `s.wfc.wfc3d` document and all fifteen typed mutations, in Python, at `../../../../../🧪️tests/🧩️mutate-wfc3d-1/🐍️.py`. It is a real second implementation, not a replay: it decodes each committed `⬅️before` snapshot, applies the committed mutation with its OWN guard order and its OWN cascade rules (delete-slot drops incident edges; delete-tile drops every rule naming the tile and releases every pin on it), builds its own sparse delta, and compares that delta and the resulting document against the committed `🔺️diff` and `➡️after`. Nothing in it links the Rust crate, so a bug that lives in the Rust diff builder cannot also live here. No third-party survey candidate exists: a WFC library computes a COLLAPSE, and none of them carries the problem statement as a document, let alone reads this carrier — the mutation vocabulary under test is this artifact's own editing algebra, not wave function collapse.",
       "kind": "verified-native-second-implementation",
       "engine": {
         "family": "none",
@@ -46,7 +46,7 @@
         "secondImplementationLanguage": "python",
         "specificationSource": "../🧬️schema/📸️snapshot/🔣️.json; ../🧬️schema/🧬️mutations/🔣️.json; each ../🧬️schema/🧬️mutations/*/🧬️schema/🔣️.json",
         "fixtureCoverage": {
-          "vectors": 24,
+          "vectors": 21,
           "capabilitiesCovered": [
             "wfc3d-1-mutate"
           ]
@@ -81,8 +81,7 @@
         "set-slot-positions",
         "change-tile-label",
         "change-rule",
-        "change-edge",
-        "change-solver"
+        "change-edge"
       ],
       "vectors": [
         {
@@ -306,25 +305,6 @@
             {
               "id": "rewires-the-corridor-edge",
               "directoryName": "🔀️rewires"
-            }
-          ]
-        },
-        {
-          "mutationId": "change-solver",
-          "sourceMutationDirectoryName": "⚙️change-solver",
-          "mutationDirectoryName": "⚙️change-solver",
-          "scenarios": [
-            {
-              "id": "retunes-the-solver",
-              "directoryName": "⚙️retunes"
-            },
-            {
-              "id": "rejects-zero-attempts",
-              "directoryName": "⛔️rejects-zero-attempts"
-            },
-            {
-              "id": "keeps-the-default-solver",
-              "directoryName": "💤️keeps-the-default-solver"
             }
           ]
         }
@@ -744,27 +724,6 @@
             "operation": "change-edge",
             "bridgeVersion": 1,
             "variant": "ChangeEdge"
-          },
-          "oracleRequirements": [
-            {
-              "capability": "wfc3d-1-mutate",
-              "qualifyingKind": "verified-native-second-implementation"
-            }
-          ]
-        },
-        {
-          "id": "change-solver",
-          "capability": "wfc3d-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
-          "outcomes": [
-            "applied",
-            "no-op",
-            "rejected"
-          ],
-          "productionDispatch": {
-            "operation": "change-solver",
-            "bridgeVersion": 1,
-            "variant": "ChangeSolver"
           },
           "oracleRequirements": [
             {

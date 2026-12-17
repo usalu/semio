@@ -1,0 +1,36 @@
+{
+  "annex": null,
+  "thetaRmC": null,
+  "outdoorCo2Ppm": null,
+  "envelopeN50HInv": null,
+  "envelopeVolumeM3": null,
+  "cellarAreaM2": null,
+  "cellarVentilationM3H": null,
+  "nightSetbackK": null,
+  "envelopePressureTest": null,
+  "clearEnvelopePressureTest": null,
+  "siteWind": {
+    "referenceWindSpeedMps": 4.0,
+    "siteRoughnessFactor": 0.8,
+    "siteTopographyFactor": 1.0,
+    "meteorologicalRoughnessFactor": 1.0,
+    "meteorologicalTopographyFactor": 1.0,
+    "weatherReference": "weather",
+    "exposureReference": "site"
+  },
+  "clearSiteWind": null,
+  "steadyPressure": null,
+  "clearSteadyPressure": null,
+  "zones": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "ventSystems": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

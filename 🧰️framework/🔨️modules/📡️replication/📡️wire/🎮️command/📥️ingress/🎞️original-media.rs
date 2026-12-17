@@ -45,6 +45,15 @@ pub enum OriginalMediaWirePhase { Begin, Page, Complete, Cancel }
 #[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 pub enum OriginalMediaWireResult { Retry, Pending, Accepted, Stale, Refused }
 
+/// 🧾 Store commit witnessed by an accepted completion: the committed operation and the revision it produced.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[value(crate = "::semio_framework_value", rename_all = "camelCase", deny_unknown_fields)]
+pub struct OriginalMediaWireCommit {
+    pub operation: u64,
+    pub revision: u64,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[value(crate = "::semio_framework_value", rename_all = "camelCase", deny_unknown_fields)]
@@ -56,5 +65,6 @@ pub struct OriginalMediaWireAck {
     pub extent: u32,
     pub phase: OriginalMediaWirePhase,
     pub page_index: Option<u32>,
+    pub commit: Option<OriginalMediaWireCommit>,
     pub result: OriginalMediaWireResult,
 }

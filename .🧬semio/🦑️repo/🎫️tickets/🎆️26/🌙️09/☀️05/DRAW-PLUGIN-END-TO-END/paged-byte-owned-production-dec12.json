@@ -1,0 +1,12 @@
+{
+  "cancellation": {
+    "length": 60,
+    "pageBytes": 2,
+    "seed": 17
+  },
+  "bulk": {
+    "length": 8193,
+    "pageBytes": 4096,
+    "seed": 131
+  }
+}

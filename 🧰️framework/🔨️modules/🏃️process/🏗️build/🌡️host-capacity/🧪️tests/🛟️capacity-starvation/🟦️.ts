@@ -11,7 +11,7 @@ import fixture from "./🧫️fixtures/🔣️.json";
 import schema from "./🧬️schema/🔣️.json";
 
 const origin=1_000_000_000,policy=readHostCapacityPolicyV1({...base.policy,memory:{...base.policy.memory,...fixture.memory},wait:{...base.policy.wait,...fixture.wait}} as never);
-const host=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:origin,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0}) as never;
+const host=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:origin,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760}) as never;
 const grants=(rows:readonly {id:string;operation:string;reservedMegabytes:number;observedMegabytes:number;retainReservation?:boolean}[]):HostGrantV1[]=>rows.map(row=>({...row,jobs:1,cpu:1,admittedAtMs:origin-3_600_000,pid:1,startMs:1,bootAtMs:0,label:row.id}) as never);
 const waiters=(rows:typeof fixture.vectors[number]["waiters"]):HostWaiterV1[]=>rows.map(row=>({request:{id:row.id,operation:row.operation,priority:row.priority,minimumJobs:row.minimumJobs,preferredJobs:row.preferredJobs,fixedMegabytes:row.fixedMegabytes,perJobMegabytes:row.perJobMegabytes,cpuPerJob:1,..."minimumMegabytes" in row?{minimumMegabytes:row.minimumMegabytes}:{},..."upgrade" in row?{retainReservation:true}:{}},arrivedAtMs:origin-row.waitedSeconds*1000,pid:1,startMs:1,..."upgrade" in row?{upgrade:true}:{}}) as never);
 

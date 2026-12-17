@@ -8,7 +8,7 @@ const QUIET_MILLISECONDS: u64 = 6000;
 fn synthetic_host() -> Value {
     json!({"version":1,"atMs":clock(),"platform":"darwin","cores":64,"totalMegabytes":8192,
         "availableMegabytes":8000,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,
-        "load":0,"openFiles":0,"openFilesMaximum":250000,"attachedImages":0})
+        "load":0,"openFiles":0,"openFilesMaximum":250000})
 }
 
 /// 👷️ One admission as its own process; the parent test runs it through the exact test filter.

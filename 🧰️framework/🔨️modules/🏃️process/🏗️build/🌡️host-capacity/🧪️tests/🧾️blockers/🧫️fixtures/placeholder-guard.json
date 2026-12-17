@@ -1,0 +1,176 @@
+{
+ "request": {
+  "id": "dashaaaaaa000001",
+  "operation": "run",
+  "priority": "batch",
+  "minimumJobs": 1,
+  "preferredJobs": 1,
+  "fixedMegabytes": 6000,
+  "perJobMegabytes": 0,
+  "cpuPerJob": 1
+ },
+ "host": {
+  "version": 1,
+  "atMs": 0,
+  "platform": "darwin",
+  "cores": 8,
+  "totalMegabytes": 16384,
+  "availableMegabytes": 6752,
+  "pressure": "normal",
+  "swapUsedMegabytes": 0,
+  "swapOutMegabytesPerSecond": 0,
+  "load": 2,
+  "openFiles": 8000,
+  "openFilesMaximum": 245760
+ },
+ "arrivedAtMs": 1000,
+ "nowMs": 6000,
+ "cases": [
+  {
+   "name": "lane-charge",
+   "evaluation": {
+    "floorMegabytes": 3276,
+    "unrealizedMegabytes": 0,
+    "headroomMegabytes": 429,
+    "binding": "available",
+    "loadRoom": null,
+    "reachableMegabytes": 4000,
+    "decisions": [
+     {
+      "id": "dashaaaaaa000001",
+      "verdict": "wait",
+      "jobs": 0,
+      "reservedMegabytes": 0,
+      "reason": "memory"
+     }
+    ],
+    "laneMegabytes": 1819,
+    "chargedMegabytes": 1228
+   },
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 5s for run: not enough free memory (need 6000 MB; 429 MB spare = 6752 MB available - 1819 MB kept free in the light lane for small requests - 1228 MB charged for compressed and swapped memory - 3276 MB floor - 0 MB reserved but not yet resident - 0 MB admitted ahead, short by 5571 MB; the request exceeds the 4000 MB this host can provide now (even after every run of ours ended): other programs hold the rest, close them or lower --memory to at most 4000 MB, smaller requests run meanwhile; load 2; 0 running, 0 ahead); behind the host itself (nothing of ours)"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 5 s auf run: nicht genug freier Speicher (benötigt 6000 MB; 429 MB frei = 6752 MB verfügbar - 1819 MB in der leichten Spur für kleine Anfragen freigehalten - 1228 MB für komprimierten und ausgelagerten Speicher angerechnet - 3276 MB Untergrenze - 0 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen, es fehlen 5571 MB; die Anfrage übersteigt die 4000 MB, die dieser Rechner jetzt liefern kann (selbst wenn jede unserer Ausführungen endete): andere Programme belegen den Rest, diese schließen oder --memory auf höchstens 4000 MB senken, kleinere Anfragen laufen derweil; Last 2; 0 laufen, 0 davor); hinter dem Rechner selbst (nichts von uns)"
+    }
+   }
+  },
+  {
+   "name": "lane-charge-budget",
+   "evaluation": {
+    "floorMegabytes": 3276,
+    "unrealizedMegabytes": 0,
+    "headroomMegabytes": 329,
+    "binding": "available",
+    "loadRoom": null,
+    "reachableMegabytes": 4000,
+    "decisions": [
+     {
+      "id": "dashaaaaaa000001",
+      "verdict": "wait",
+      "jobs": 0,
+      "reservedMegabytes": 0,
+      "reason": "memory"
+     }
+    ],
+    "laneMegabytes": 1819,
+    "chargedMegabytes": 1228
+   },
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 5s for run: not enough free memory (need 6000 MB; 329 MB spare = 6752 MB available - 1819 MB kept free in the light lane for small requests - 1228 MB charged for compressed and swapped memory - 3276 MB floor - 0 MB reserved but not yet resident - 0 MB admitted ahead - 100 MB unavailable under the managed budget, short by 5671 MB; the request exceeds the 4000 MB this host can provide now (even after every run of ours ended): other programs hold the rest, close them or lower --memory to at most 4000 MB, smaller requests run meanwhile; load 2; 0 running, 0 ahead); behind the host itself (nothing of ours)"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 5 s auf run: nicht genug freier Speicher (benötigt 6000 MB; 329 MB frei = 6752 MB verfügbar - 1819 MB in der leichten Spur für kleine Anfragen freigehalten - 1228 MB für komprimierten und ausgelagerten Speicher angerechnet - 3276 MB Untergrenze - 0 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen - 100 MB im verwalteten Budget nicht verfügbar, es fehlen 5671 MB; die Anfrage übersteigt die 4000 MB, die dieser Rechner jetzt liefern kann (selbst wenn jede unserer Ausführungen endete): andere Programme belegen den Rest, diese schließen oder --memory auf höchstens 4000 MB senken, kleinere Anfragen laufen derweil; Last 2; 0 laufen, 0 davor); hinter dem Rechner selbst (nichts von uns)"
+    }
+   }
+  },
+  {
+   "name": "lane-only",
+   "evaluation": {
+    "floorMegabytes": 3276,
+    "unrealizedMegabytes": 0,
+    "headroomMegabytes": 1000,
+    "binding": "available",
+    "loadRoom": null,
+    "reachableMegabytes": 4000,
+    "decisions": [
+     {
+      "id": "dashaaaaaa000001",
+      "verdict": "wait",
+      "jobs": 0,
+      "reservedMegabytes": 0,
+      "reason": "memory"
+     }
+    ],
+    "laneMegabytes": 1819
+   },
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 5s for run: not enough free memory (need 6000 MB; 1000 MB spare = 6752 MB available - 1819 MB kept free in the light lane for small requests - 3276 MB floor - 0 MB reserved but not yet resident - 0 MB admitted ahead - 657 MB unavailable under the managed budget, short by 5000 MB; the request exceeds the 4000 MB this host can provide now (even after every run of ours ended): other programs hold the rest, close them or lower --memory to at most 4000 MB, smaller requests run meanwhile; load 2; 0 running, 0 ahead); behind the host itself (nothing of ours)"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 5 s auf run: nicht genug freier Speicher (benötigt 6000 MB; 1000 MB frei = 6752 MB verfügbar - 1819 MB in der leichten Spur für kleine Anfragen freigehalten - 3276 MB Untergrenze - 0 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen - 657 MB im verwalteten Budget nicht verfügbar, es fehlen 5000 MB; die Anfrage übersteigt die 4000 MB, die dieser Rechner jetzt liefern kann (selbst wenn jede unserer Ausführungen endete): andere Programme belegen den Rest, diese schließen oder --memory auf höchstens 4000 MB senken, kleinere Anfragen laufen derweil; Last 2; 0 laufen, 0 davor); hinter dem Rechner selbst (nichts von uns)"
+    }
+   }
+  },
+  {
+   "name": "charge-only",
+   "evaluation": {
+    "floorMegabytes": 3276,
+    "unrealizedMegabytes": 0,
+    "headroomMegabytes": 1000,
+    "binding": "available",
+    "loadRoom": null,
+    "reachableMegabytes": 4000,
+    "decisions": [
+     {
+      "id": "dashaaaaaa000001",
+      "verdict": "wait",
+      "jobs": 0,
+      "reservedMegabytes": 0,
+      "reason": "memory"
+     }
+    ],
+    "chargedMegabytes": 1228
+   },
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 5s for run: not enough free memory (need 6000 MB; 1000 MB spare = 6752 MB available - 1228 MB charged for compressed and swapped memory - 3276 MB floor - 0 MB reserved but not yet resident - 0 MB admitted ahead - 1248 MB unavailable under the managed budget, short by 5000 MB; the request exceeds the 4000 MB this host can provide now (even after every run of ours ended): other programs hold the rest, close them or lower --memory to at most 4000 MB, smaller requests run meanwhile; load 2; 0 running, 0 ahead); behind the host itself (nothing of ours)"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 5 s auf run: nicht genug freier Speicher (benötigt 6000 MB; 1000 MB frei = 6752 MB verfügbar - 1228 MB für komprimierten und ausgelagerten Speicher angerechnet - 3276 MB Untergrenze - 0 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen - 1248 MB im verwalteten Budget nicht verfügbar, es fehlen 5000 MB; die Anfrage übersteigt die 4000 MB, die dieser Rechner jetzt liefern kann (selbst wenn jede unserer Ausführungen endete): andere Programme belegen den Rest, diese schließen oder --memory auf höchstens 4000 MB senken, kleinere Anfragen laufen derweil; Last 2; 0 laufen, 0 davor); hinter dem Rechner selbst (nichts von uns)"
+    }
+   }
+  },
+  {
+   "name": "neither",
+   "evaluation": {
+    "floorMegabytes": 3276,
+    "unrealizedMegabytes": 0,
+    "headroomMegabytes": 1000,
+    "binding": "available",
+    "loadRoom": null,
+    "reachableMegabytes": 4000,
+    "decisions": [
+     {
+      "id": "dashaaaaaa000001",
+      "verdict": "wait",
+      "jobs": 0,
+      "reservedMegabytes": 0,
+      "reason": "memory"
+     }
+    ]
+   },
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 5s for run: not enough free memory (need 6000 MB; 1000 MB spare = 6752 MB available - 3276 MB floor - 0 MB reserved but not yet resident - 0 MB admitted ahead - 2476 MB unavailable under the managed budget, short by 5000 MB; the request exceeds the 4000 MB this host can provide now (even after every run of ours ended): other programs hold the rest, close them or lower --memory to at most 4000 MB, smaller requests run meanwhile; load 2; 0 running, 0 ahead); behind the host itself (nothing of ours)"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 5 s auf run: nicht genug freier Speicher (benötigt 6000 MB; 1000 MB frei = 6752 MB verfügbar - 3276 MB Untergrenze - 0 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen - 2476 MB im verwalteten Budget nicht verfügbar, es fehlen 5000 MB; die Anfrage übersteigt die 4000 MB, die dieser Rechner jetzt liefern kann (selbst wenn jede unserer Ausführungen endete): andere Programme belegen den Rest, diese schließen oder --memory auf höchstens 4000 MB senken, kleinere Anfragen laufen derweil; Last 2; 0 laufen, 0 davor); hinter dem Rechner selbst (nichts von uns)"
+    }
+   }
+  }
+ ]
+}

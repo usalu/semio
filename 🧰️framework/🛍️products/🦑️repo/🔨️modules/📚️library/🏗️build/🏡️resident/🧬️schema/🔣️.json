@@ -1762,6 +1762,13 @@
     },
     "stopping": {
      "type": "boolean"
+    },
+    "clients": {
+     "description": "EN: The clients that hold a connection (idle or not) as `lane@pid`, sorted; `repo service host stop` refuses while any exists unless forced, and a younger generation never ends a service that has one. DE: Die Clients mit einer Verbindung (ruhend oder nicht) als `lane@pid`, sortiert; `repo service host stop` verweigert, solange einer besteht, außer mit --force, und eine jüngere Generation beendet nie einen Dienst mit Client.",
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
     }
    }
   },
@@ -1929,7 +1936,6 @@
     "idleShutdownMilliseconds": 1800000,
     "supersededGraceMilliseconds": 60000,
     "exitGraceMilliseconds": 60000,
-    "supersededIdleConnectionMilliseconds": 300000,
     "predecessorWaitMilliseconds": 7200000,
     "predecessorStaleMilliseconds": 60000,
     "launchdBootMilliseconds": 90000,
@@ -2233,7 +2239,7 @@
       "host-reload-blocked": "The repo graph service keeps running its code: the newer code ({next}) cannot be sealed ({reason}).",
       "host-reload-failed": "The repo graph service keeps running: its replacement ({next}) did not start ({reason}).",
       "host-stopped": "The repo graph service has stopped.",
-      "host-usage": "Usage: repo service host start|status [--json|--output=json]|stop|run",
+      "host-usage": "Usage: repo service host start|status [--json|--output=json]|stop [--force]|run",
       "queued": "Waiting for a free slot in the resident service ({position} ahead).",
       "fence": "Synchronising with the file watcher.",
       "plan": "Planning {tasks} tasks.",
@@ -2427,7 +2433,7 @@
       "host-reload-blocked": "Der Repo-Graphdienst führt seinen Code weiter aus: der neuere Code ({next}) lässt sich nicht versiegeln ({reason}).",
       "host-reload-failed": "Der Repo-Graphdienst läuft weiter: seine Ablösung ({next}) ist nicht gestartet ({reason}).",
       "host-stopped": "Der Repo-Graphdienst wurde beendet.",
-      "host-usage": "Verwendung: repo service host start|status [--json|--output=json]|stop|run",
+      "host-usage": "Verwendung: repo service host start|status [--json|--output=json]|stop [--force]|run",
       "queued": "Warte auf einen freien Platz im residenten Dienst ({position} davor).",
       "fence": "Synchronisiere mit dem Dateibeobachter.",
       "plan": "Plane {tasks} Tasks.",

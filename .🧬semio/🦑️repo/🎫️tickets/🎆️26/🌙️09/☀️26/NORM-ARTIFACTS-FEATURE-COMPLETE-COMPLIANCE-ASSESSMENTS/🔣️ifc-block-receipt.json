@@ -1,0 +1,1 @@
+{"cases":[{"dimensions":[2,3,4],"volume":24},{"dimensions":[1,1,1],"volume":1}],"invalid":[[0,1,1],[-1,1,1],[1,null,1]]}

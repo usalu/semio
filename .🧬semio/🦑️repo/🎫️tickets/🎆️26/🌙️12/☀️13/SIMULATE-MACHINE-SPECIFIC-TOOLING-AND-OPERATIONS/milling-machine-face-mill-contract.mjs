@@ -1,0 +1,7 @@
+const f=await Bun.file(new URL('./milling-machine-face-mill.json',import.meta.url)).json();
+export const tool=Object.keys(f.settings),arrays=Object.fromEntries(['datum','tableMin','tableMax','supportMin','supportMax','jawLowMin','jawLowMax','jawHighMin','jawHighMax','travelMin','travelMax'].map(k=>[k,3]));
+export const signed=new Set(Object.keys(arrays)),booleans=new Set(['jawsLocked','coolantFlow','chipGuard']),authored=[...signed,...booleans],fields=[...tool,...authored];
+export const snake=s=>s.replace(/[A-Z]/g,c=>'_'+c.toLowerCase()),paramUnit=k=>({feedSpeed:'Speed',retractSpeed:'Speed',spindleHz:'Frequency',inserts:'Count'})[k]??'Length';
+export const bounded={cutterDiameter:{minimum:.02,maximum:.2},cutDepth:{minimum:.0005,maximum:.01},maximumPassDepth:{minimum:.0005,maximum:.003},spindleHz:{minimum:5,maximum:120},inserts:{minimum:2,maximum:16,integer:true}};
+export const measure={measure:'millingMachineFaceMill',...f.settings,datum:f.datum,tableMin:f.setup.table[0],tableMax:f.setup.table[1],supportMin:f.setup.support[0],supportMax:f.setup.support[1],jawLowMin:f.setup.jaws[0][0],jawLowMax:f.setup.jaws[0][1],jawHighMin:f.setup.jaws[1][0],jawHighMax:f.setup.jaws[1][1],travelMin:f.setup.spindleTravel[0],travelMax:f.setup.spindleTravel[1],jawsLocked:true,coolantFlow:true,chipGuard:true};
+export const recipe={recipe:'millingMachineFaceMill',...Object.fromEntries(tool.map(k=>[k,k]))};

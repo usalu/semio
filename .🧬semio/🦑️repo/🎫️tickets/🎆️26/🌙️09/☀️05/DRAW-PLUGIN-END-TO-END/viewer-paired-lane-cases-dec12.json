@@ -1,0 +1,90 @@
+[
+  {
+    "name": "empty",
+    "layersReady": false,
+    "sourcesReady": false,
+    "generationDelta": 0,
+    "build": 41,
+    "alias": false,
+    "expected": false,
+    "sourcesGenerationDelta": 0,
+    "sourcesBuild": 41
+  },
+  {
+    "name": "partial",
+    "layersReady": true,
+    "sourcesReady": false,
+    "generationDelta": 0,
+    "build": 41,
+    "alias": false,
+    "expected": false,
+    "sourcesGenerationDelta": 0,
+    "sourcesBuild": 41
+  },
+  {
+    "name": "complete",
+    "layersReady": true,
+    "sourcesReady": true,
+    "generationDelta": 0,
+    "build": 41,
+    "alias": false,
+    "expected": true,
+    "sourcesGenerationDelta": 0,
+    "sourcesBuild": 41
+  },
+  {
+    "name": "stale-generation",
+    "layersReady": true,
+    "sourcesReady": true,
+    "generationDelta": 1,
+    "build": 41,
+    "alias": false,
+    "expected": false,
+    "sourcesGenerationDelta": 0,
+    "sourcesBuild": 41
+  },
+  {
+    "name": "stale-job",
+    "layersReady": true,
+    "sourcesReady": true,
+    "generationDelta": 0,
+    "build": 42,
+    "alias": false,
+    "expected": false,
+    "sourcesGenerationDelta": 0,
+    "sourcesBuild": 41
+  },
+  {
+    "name": "same-owner",
+    "layersReady": true,
+    "sourcesReady": true,
+    "generationDelta": 0,
+    "build": 41,
+    "alias": true,
+    "expected": false,
+    "sourcesGenerationDelta": 0,
+    "sourcesBuild": 41
+  },
+  {
+    "name": "mixed-generation",
+    "layersReady": true,
+    "sourcesReady": true,
+    "generationDelta": 0,
+    "build": 41,
+    "alias": false,
+    "expected": false,
+    "sourcesGenerationDelta": 1,
+    "sourcesBuild": 41
+  },
+  {
+    "name": "mixed-job",
+    "layersReady": true,
+    "sourcesReady": true,
+    "generationDelta": 0,
+    "build": 41,
+    "alias": false,
+    "expected": false,
+    "sourcesGenerationDelta": 0,
+    "sourcesBuild": 42
+  }
+]

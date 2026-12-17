@@ -1,0 +1,7 @@
+# Dashboard control cancellation before dispatch
+
+The headless control entrypoints now check cancellation before submitting a launch or opening a log or task subscription. A launch checks again after queuing its watch and before queuing the start. Stop, kill, and restart check again after the daemon reports the selected session. The launch still sends its group stop when cancelled after dispatch.
+
+The neutral five-operation fixture drove the real dashboard connection protocol over a private listener without launching the terminal dashboard or a task. On the old source, the socket received a watch, a group start and stop, and four subscriptions despite having been cancelled before all five calls. The new source returned the cancellation outcome for each operation and the peer received only connection hello and detach. The archive-backed tests used the same authenticated q7 wire dependencies and pinned Rust toolchain for both runs. Red `20261216T225526572Z-97414-5ckq83`. Green `20261216T225633562Z-98060-vkehrb`. The independent SQLite decision oracle passed all five cancellation cases and five live controls in `20261216T225559391Z-97734-suwlna`. Scoped diff check passed in `20261216T225721394Z-98927-doi6vs`.
+
+This exercises the actual control wire on native macOS. Installed frontend and Windows/Linux execution remain unverified. [Native harness details](dashboard-control-q7-evidence.md)

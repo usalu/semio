@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "cancelled saved event",
+      "event": "saved",
+      "cancelled": true,
+      "due": false,
+      "overdue": false,
+      "receives": false,
+      "pending": true,
+      "reader": false
+    },
+    {
+      "name": "cancelled complete event",
+      "event": "complete",
+      "cancelled": true,
+      "due": false,
+      "overdue": false,
+      "receives": false,
+      "pending": false,
+      "reader": false
+    },
+    {
+      "name": "cancelled completion starts a fresh read",
+      "event": "complete",
+      "cancelled": true,
+      "due": true,
+      "overdue": false,
+      "receives": false,
+      "pending": true,
+      "reader": false,
+      "fresh": true
+    },
+    {
+      "name": "replacement watch times out while the cancelled worker is blocked",
+      "event": "none",
+      "cancelled": true,
+      "due": true,
+      "overdue": true,
+      "receives": true,
+      "receivesUnavailableWhileDue": true,
+      "pending": true,
+      "reader": false
+    },
+    {
+      "name": "cancelled pending saved replay",
+      "event": "none",
+      "cancelled": true,
+      "due": true,
+      "overdue": false,
+      "saved": true,
+      "receives": false,
+      "pending": true,
+      "reader": false
+    },
+    {
+      "name": "cancelled preview event",
+      "event": "preview",
+      "cancelled": true,
+      "due": false,
+      "overdue": false,
+      "receives": false,
+      "pending": true,
+      "reader": false
+    },
+    {
+      "name": "live saved event",
+      "event": "saved",
+      "cancelled": false,
+      "due": false,
+      "overdue": false,
+      "receives": true,
+      "pending": true,
+      "reader": false
+    },
+    {
+      "name": "live complete event",
+      "event": "complete",
+      "cancelled": false,
+      "due": false,
+      "overdue": false,
+      "receives": true,
+      "pending": false,
+      "reader": true
+    },
+    {
+      "name": "live pending timeout",
+      "event": "none",
+      "cancelled": false,
+      "due": true,
+      "overdue": true,
+      "receives": true,
+      "pending": true,
+      "reader": false
+    }
+  ]
+}

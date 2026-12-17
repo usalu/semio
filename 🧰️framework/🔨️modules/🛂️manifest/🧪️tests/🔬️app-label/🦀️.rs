@@ -976,3 +976,24 @@ fn node_graph_fit_action_is_declared_as_the_shared_fixture_names_it() {
     }
 }
 //#endregion 🔲️NodeGraphFitAction
+
+#[test]
+fn history_actions_declare_their_runtime_argument_contract() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("📋️history-action-arguments.json")).unwrap();
+    let actions = history_action_definitions();
+    for row in rows.as_array().unwrap() {
+        let id = row["action"].as_str().unwrap();
+        let action = actions.iter().find(|action| action.id == id).expect("declared history action");
+        let expected = row["args"].as_array().unwrap();
+        assert_eq!(action.args.len(), expected.len(), "{id}");
+        for (arg, spec) in action.args.iter().zip(expected) {
+            assert_eq!(arg.id, spec["id"].as_str().unwrap(), "{id}");
+            assert_eq!(arg.required, spec["required"].as_bool().unwrap(), "{id}");
+            assert!(match spec["type"].as_str().unwrap() { "string" => matches!(&arg.schema, ArgSchema::String { .. }), "number" => matches!(&arg.schema, ArgSchema::Number { .. }), _ => false }, "{id}: {}", arg.id);
+            if arg.id != "entrySeq" {
+                let description = arg.description.as_ref().expect("localized argument description");
+                for locale in [Locale::En, Locale::De] { assert!(!description.resolve(Terminology::Native, locale).is_empty()); }
+            }
+        }
+    }
+}

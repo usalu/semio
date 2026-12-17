@@ -51,7 +51,8 @@ export type OwnedBuildPlugin = {
   configurePreviewServer?(server: OwnedBuildServer): OwnedBuildServerHookResult | Promise<OwnedBuildServerHookResult>;
   configResolved?(config: OwnedResolvedBuildConfig): void;
   closeBundle?(): void | Promise<void>;
-  generateBundle?: { readonly order?: "pre" | "post"; handler(options: unknown, bundle: Readonly<Record<string, { readonly type: string; code?: string }>>): void };
+  generateBundle?: { readonly order?: "pre" | "post"; handler(options: Readonly<{ dir?: string }>, bundle: Readonly<Record<string, OwnedBuildOutput & { code?: string }>>): void };
+  writeBundle?: { readonly order?: "pre" | "post"; handler(): void | Promise<void> };
   renderChunk?(code: string, chunk: Readonly<{ fileName: string; modules: Readonly<Record<string, unknown>> }>): Promise<{ code: string; map: null } | null>;
   readonly transformIndexHtml?: OwnedBuildHtmlHook | { readonly order?: "pre" | "post"; readonly handler: OwnedBuildHtmlHook };
 };

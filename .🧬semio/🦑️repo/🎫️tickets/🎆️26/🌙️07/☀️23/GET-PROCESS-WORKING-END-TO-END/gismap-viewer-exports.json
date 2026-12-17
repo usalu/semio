@@ -1,0 +1,1 @@
+{"exports":["txt","svg","png","dwg","dxf"],"txtDialect":{"artifact":"s.stdio.txt","standard":"utf-8","subset":"*"}}

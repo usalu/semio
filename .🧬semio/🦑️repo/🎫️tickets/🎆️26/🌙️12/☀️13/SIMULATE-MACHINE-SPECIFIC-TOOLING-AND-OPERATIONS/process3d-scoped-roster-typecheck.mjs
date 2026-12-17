@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";import ts from "typescript";import {resolve,dirname} from "node:path";import {plannedEdits} from "./compose-process3d-scoped-roster.mjs";
+const path=resolve("✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts"),source=plannedEdits.find(([p])=>resolve(p)===path)?.[2];assert(source);const stub=resolve(dirname(path),"__semio_slot_ieee_stub.d.ts"),test=resolve(dirname(path),"__semio_slot_type_law.ts"),texts=new Map([[path,source],[stub,'export type Binary64={bits:bigint};export function parseBinary64(v:unknown):Binary64;export function binary64Value(v:Binary64):number;'],[test,`import {parseProcessBrepChild,parseProcessFlowChild,type ArtifactChildHandle,type Process3dSnapshot} from "./snapshot";
+declare let value:Process3dSnapshot;
+const brep:"brep"=value.stockSolid.target.dialect.subset;
+const flow:"flow"=value.steps.target.dialect.subset;
+const tool:"brep"=value.toolSolids[0].target.dialect.subset;
+// @ts-expect-error stock may not become an image
+value.stockSolid.target.dialect.subset="image";
+// @ts-expect-error a flow child cannot be used as a tool
+value.toolSolids.push(value.steps);
+declare const raw:ArtifactChildHandle;
+const reconstructed:Pick<Process3dSnapshot,"stockSolid"|"steps"|"toolSolids">={stockSolid:parseProcessBrepChild(raw),steps:parseProcessFlowChild(raw),toolSolids:[parseProcessBrepChild(raw)]};
+void [brep,flow,tool,reconstructed];
+`]]);const options={noEmit:true,strict:true,skipLibCheck:true,target:ts.ScriptTarget.ESNext,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,allowImportingTsExtensions:true},host=ts.createCompilerHost(options),read=host.readFile.bind(host),exists=host.fileExists.bind(host);host.readFile=p=>texts.get(resolve(p))??read(p);host.fileExists=p=>texts.has(resolve(p))||exists(p);host.resolveModuleNames=(names,containing)=>names.map(name=>name==="./snapshot"?{resolvedFileName:path,extension:ts.Extension.Ts}:name==="@semio-tech/framework/value/ieee754"?{resolvedFileName:stub,extension:ts.Extension.Dts}:ts.resolveModuleName(name,containing,options,host).resolvedModule);const program=ts.createProgram([path,stub,test],options,host),errors=ts.getPreEmitDiagnostics(program),testErrors=errors.filter(d=>d.file&&resolve(d.file.fileName)===test);assert.equal(testErrors.length,0,"slot type law failed");texts.set(path,await Bun.file(path).text());const baseline=ts.getPreEmitDiagnostics(ts.createProgram([path,stub],options,host));const key=d=>d.code+":"+ts.flattenDiagnosticMessageText(d.messageText," ");assert.deepEqual(errors.map(key).sort(),baseline.map(key).sort(),"staged schema introduced new diagnostics");console.log("TypeScript compiler accepts B-Rep/Flow slots and rejects image/flow-to-tool assignments; existing baseline schema diagnostics: "+baseline.length);

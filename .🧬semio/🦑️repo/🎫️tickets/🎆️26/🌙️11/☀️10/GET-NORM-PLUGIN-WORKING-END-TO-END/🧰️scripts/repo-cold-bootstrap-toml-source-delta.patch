@@ -1,0 +1,107 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🟨️.mjs
+@@ -9,7 +9,7 @@
+ import {projectSourcePathV1, isBuildGraphOwnerRecordPathV1, repositoryBuildGraphWriterDirectoryV1, withBuildGraphOptionalPublicationV1, withBuildGraphOptionalPublicationsV1, noteBuildGraphStagedLeafV1} from "./💾️storage/🟨️.mjs";
+ export {relieveBuildGraphOptionalQuotaV1} from "./💾️storage/🟨️.mjs";
+ import { brotliDecompressSync } from "node:zlib";
+-import { createRequire } from "node:module";
++import { runtimeParseTomlV1 } from "../../../../../../🔨️modules/⚙️runtime/📄️parse/🟦️.ts";
+ import { createCargoResolutionContextV1, cargoResolutionPartsV1, flushCargoReceiptsV1, readCargoResolutionPolicyV1 } from "./🦀️resolution/🟦️.ts";
+ import { createCargoReceiptWriterV1 } from "./🦀️resolution/💾️receipt/🟨️.mjs";
+ import resolutionDocument from "./🦀️resolution/🔣️.json" with { type: "json" };
+@@ -161,7 +161,6 @@
+ }
+ 
+ const resolutionPolicy = readCargoResolutionPolicyV1(resolutionDocument), resolutionRuns = new WeakMap();
+-let tomlParser;
+ 
+ /** 🦀️ Refreshes the resolution receipts of one crate while the graph is built, under the graph writer's custody: every manifest of one graph construction is read and digested once through plain reads (the receipts are validated by digest when they are used, so these reads need no observation), a receipt whose digests still hold costs no derivation, and a failing crate simply has no receipt. */
+ async function warmCargoResolutionV1(workspaceRoot, scripts, manifest, context) {
+@@ -169,10 +168,9 @@
+     const key = typeof scripts === "object" && scripts !== null ? scripts : context;
+     let run = resolutionRuns.get(key);
+     if (!run) {
+-      tomlParser ??= createRequire(import.meta.url)("@iarna/toml").parse;
+       const bytes = (path) => { try { return readFileSync(join(workspaceRoot, path)); } catch (error) { if (error?.code === "ENOENT" || error?.code === "ENOTDIR") return null; throw error; } };
+       const digest = (buffer) => createHash("sha256").update(buffer).digest("hex");
+-      const host = { read: async (path) => { const buffer = bytes(path); return buffer === null ? null : { value: tomlParser(buffer.toString("utf8")), sha: digest(buffer) }; }, digest: async (path) => { const buffer = bytes(path); return buffer === null ? null : digest(buffer); } };
++      const host = { read: async (path) => { const buffer = bytes(path); return buffer === null ? null : { value: runtimeParseTomlV1(buffer.toString("utf8")), sha: digest(buffer) }; }, digest: async (path) => { const buffer = bytes(path); return buffer === null ? null : digest(buffer); } };
+       resolutionRuns.set(key, run = createCargoResolutionContextV1(host, resolutionPolicy, createCargoReceiptWriterV1(repositoryBuildGraphWriterDirectoryV1(workspaceRoot, "inference"), withBuildGraphOptionalPublicationV1, typeof scripts?.context?.cargoReceiptArchive === "string" ? scripts.context.cargoReceiptArchive : undefined), GRAPH_MEMORY_POLICY_V1.maximumParsedManifests));
+     }
+     await cargoResolutionPartsV1(run, manifest, { tolerant: true });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/📥️read/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/📥️read/🟨️.mjs
+@@ -8,7 +8,7 @@
+ import{lstat,open}from"node:fs/promises";
+ import{resolve,relative,sep,parse,join}from"node:path";
+ import{createHash}from"node:crypto";
+-import{createRequire}from"node:module";
++import { runtimeParseTomlV1 } from "../../../../../../../../🔨️modules/⚙️runtime/📄️parse/🟦️.ts";
+ import{requireIssuedResourceControlV1,withRequestedIssuedResourceControlV1,withIssuedResourceOperationV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import{checkResourceLeaseControl}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import{withArtifactDescriptorV1}from"../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts";
+@@ -33,7 +33,7 @@
+ async function recheckParents(scope,rows){for(const before of rows){const row=await step(scope,()=>lstat(before.path,{bigint:true}));if(!row.isDirectory()||row.isSymbolicLink()||row.dev!==before.dev||row.ino!==before.ino||row.mode!==before.mode)throw concurrentEditV1("ancestry",before.path,"Source ancestry changed");}}
+ async function absence(scope,path,parents){await yieldWork(scope);await recheckParents(scope,parents.rows);if(parents.blocked){const row=await step(scope,()=>lstat(parents.blocked.path,{bigint:true}));if(!row.isFile()||stamp(row)!==parents.blocked.stamp)throw concurrentEditV1("identity",parents.blocked.path,"Source absence blocker changed");scope.observed.set(path,null);return null;}try{await step(scope,()=>lstat(parents.absent??path,{bigint:true}));}catch(error){if(missing(error)){scope.observed.set(path,null);return null;}throw error;}throw concurrentEditV1("appeared",path,"Source absence changed");}
+ async function immutable(scope,value){let nodes=0;const pending=[{value,depth:0}];while(pending.length){if(nodes&&nodes%4096===0)await yieldWork(scope);const row=pending.pop();if(++nodes>policy.maximumMetadataNodes||row.depth>policy.maximumMetadataDepth)throw Error("Source metadata object capacity exceeded");const current=row.value;if(current===null||typeof current!=="object"){if(!["string","number","boolean"].includes(typeof current)&&current!==null)throw Error("Source metadata JSON value required");if(typeof current==="number"&&!Number.isFinite(current))throw Error("Finite Source metadata number required");continue;}if(Object.getPrototypeOf(current)!==Object.prototype&&Object.getPrototypeOf(current)!==null&&!Array.isArray(current))throw Error("Plain Source metadata required");for(const child of Object.values(current))pending.push({value:child,depth:row.depth+1});Object.freeze(current);}return value;}
+-async function parseMetadata(scope,bytes,kind){const text=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(bytes);if(kind==="json"){let depth=0,nodes=0,string=false,escaped=false,index=0;for(const char of text){if(++index%policy.maximumChunkBytes===0)await yieldWork(scope);if(string){if(escaped)escaped=false;else if(char==="\\")escaped=true;else if(char==='"')string=false;}else if(char==='"')string=true;else if(char==='{'||char==='['){if(++nodes>policy.maximumMetadataNodes)throw Error("Source metadata entries exceeded before parsing");if(++depth>policy.maximumMetadataDepth)throw Error("Source metadata depth exceeded before parsing");}else if(char==='}'||char===']')depth--;else if(char===':'||char===','){if(++nodes>policy.maximumMetadataNodes)throw Error("Source metadata entries exceeded before parsing");}}check(scope);const value=JSON.parse(text);check(scope);return immutable(scope,value);}let work=0,depth=0,opened=0,index=0;for(const char of text){if(++index%policy.maximumChunkBytes===0)await yieldWork(scope);if(char==='['||char==='{'){if(++opened>policy.maximumMetadataNodes)throw Error("Cargo metadata container capacity exceeded before parsing");if(++depth>policy.maximumMetadataDepth)throw Error("Cargo metadata nesting resource bound exceeded");}else if(char===']'||char==='}')depth=Math.max(0,depth-1);if(["\n",",","="].includes(char)&&++work>policy.maximumMetadataNodes)throw Error("Cargo metadata entries exceeded before parsing");}check(scope);const value=createRequire(import.meta.url)("@iarna/toml").parse(text);check(scope);return immutable(scope,value);}
++async function parseMetadata(scope,bytes,kind){const text=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(bytes);if(kind==="json"){let depth=0,nodes=0,string=false,escaped=false,index=0;for(const char of text){if(++index%policy.maximumChunkBytes===0)await yieldWork(scope);if(string){if(escaped)escaped=false;else if(char==="\\")escaped=true;else if(char==='"')string=false;}else if(char==='"')string=true;else if(char==='{'||char==='['){if(++nodes>policy.maximumMetadataNodes)throw Error("Source metadata entries exceeded before parsing");if(++depth>policy.maximumMetadataDepth)throw Error("Source metadata depth exceeded before parsing");}else if(char==='}'||char===']')depth--;else if(char===':'||char===','){if(++nodes>policy.maximumMetadataNodes)throw Error("Source metadata entries exceeded before parsing");}}check(scope);const value=JSON.parse(text);check(scope);return immutable(scope,value);}let work=0,depth=0,opened=0,index=0;for(const char of text){if(++index%policy.maximumChunkBytes===0)await yieldWork(scope);if(char==='['||char==='{'){if(++opened>policy.maximumMetadataNodes)throw Error("Cargo metadata container capacity exceeded before parsing");if(++depth>policy.maximumMetadataDepth)throw Error("Cargo metadata nesting resource bound exceeded");}else if(char===']'||char==='}')depth=Math.max(0,depth-1);if(["\n",",","="].includes(char)&&++work>policy.maximumMetadataNodes)throw Error("Cargo metadata entries exceeded before parsing");}check(scope);const value=runtimeParseTomlV1(text);check(scope);return immutable(scope,value);}
+ function observe(scope,path,kind,maximumBytes){const {sourceBytes,metadataBytes,inventories}=scope;return retryOnConcurrentEditV1("read",()=>{scope.sourceBytes=sourceBytes;scope.metadataBytes=metadataBytes;scope.inventories=inventories;return observeOnce(scope,path,kind,maximumBytes);},{signal:scope.control?.signal});}
+ async function observeOnce(scope,path,kind,maximumBytes){const parents=await ancestors(scope,path);if(parents.absent||parents.blocked)return absence(scope,path,parents);let before;try{before=await step(scope,()=>lstat(path,{bigint:true}));}catch(error){if(missing(error))return absence(scope,path,parents);throw error;}if(!before.isFile()||before.isSymbolicLink()||before.nlink!==1n||before.size<0n)throw filesystemShapeErrorV1(before,path,"Single-link regular no-follow Source input required");const size=Number(before.size);if(maximumBytes!==undefined&&size>maximumBytes)throw Error("Source reducing extent exceeded before read");const admitted=admitExactSourceExtentV1({role:kind==="interface"?"source":kind,bytes:size,sourceBytes:scope.sourceBytes,metadataBytes:scope.metadataBytes,inventories:scope.inventories});scope.sourceBytes=admitted.sourceBytes;scope.metadataBytes=admitted.metadataBytes;scope.inventories=admitted.inventories;
+  let retained,chunk;try{return await withArtifactDescriptorV1(()=>{charge(scope);return open(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0));},async file=>{check(scope);const exact=stamp(before),verifyDescriptor=async()=>{const opened=await step(scope,()=>file.stat({bigint:true}));if(!opened.isFile()||stamp(opened)!==exact)throw concurrentEditV1("descriptor",path,"Source descriptor or path changed");},verify=async()=>{await recheckParents(scope,parents.rows);const linked=await step(scope,()=>lstat(path,{bigint:true}));if(!linked.isFile()||linked.isSymbolicLink()||stamp(linked)!==exact)throw concurrentEditV1("descriptor",path,"Source descriptor or path changed");await verifyDescriptor();};await verify();retained=kind==="source"?undefined:Buffer.alloc(size);chunk=Buffer.alloc(Math.min(policy.maximumChunkBytes,Math.max(1,size)));const hash=createHash("sha256");let offset=0;while(offset<size){await verifyDescriptor();const length=Math.min(chunk.length,size-offset),result=await step(scope,()=>file.read(chunk,0,length,offset));if(result.bytesRead!==length)throw concurrentEditV1("length",path,"Source shortened during capture");hash.update(chunk.subarray(0,length));retained?.set(chunk.subarray(0,length),offset);offset+=length;scope.bytesRead+=length;await yieldWork(scope);}await verify();if((await step(scope,()=>file.read(chunk,0,1,offset))).bytesRead)throw concurrentEditV1("length",path,"Source grew beyond admitted EOF");await verify();const sha256=hash.digest("hex"),value=retained?kind==="interface"?interfaceFileFactsV1(retained):await parseMetadata(scope,retained,kind):undefined;if(retained)await verify();scope.observed.set(path,exact);return Object.freeze({sha256,byteLength:size,...(retained?{value}:{})});});}finally{retained?.fill(0);chunk?.fill(0);}}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🧭️package-inventory/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🧭️package-inventory/🟦️.ts
+@@ -1,6 +1,6 @@
+ import assert from "node:assert/strict";
+ import { existsSync, readFileSync, readdirSync } from "node:fs";
+-import { createRequire } from "node:module";
++import { runtimeParseTomlV1 } from "../../../../../../../🔨️modules/⚙️runtime/📄️parse/🟦️.ts";
+ import { join } from "node:path";
+ import { resolveBuildInputsV1 } from "../../../🏗️build/🕸️graph/🟦️.ts"; import type { BuildGraphV1 } from "../../../🏗️build/🕸️graph/📋️model/🟦️.ts";
+ import { storeReceiptOutputV1 } from "../../../🏗️build/🧾️store-receipt/🟨️.mjs";
+@@ -39,7 +39,7 @@
+       const rustRoot = `${owner}/📦️packages/🦀️rust`;
+       const rustManifest = `${rustRoot}/Cargo.toml`;
+       assert.ok(existsSync(join(root, rustManifest)), `Artifact source has no Rust package declaration: ${source}`);
+-      const cargo = createRequire(import.meta.url)("@iarna/toml").parse(readFileSync(join(root, rustManifest), "utf8"));
++      const cargo = runtimeParseTomlV1(readFileSync(join(root, rustManifest), "utf8"));
+       assert.equal(cargo.lib?.path, "../../🦀️.rs", `${rustManifest} must compile its taxonomy source directly`);
+       const rustProject = projects.get(rustRoot);
+       assert.ok(rustProject, `Build graph omitted ${rustRoot}`);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🕸️dependencies/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🕸️dependencies/🟨️.mjs
+@@ -1,13 +1,13 @@
+ import { observedFs } from "../../📚️library/📦️packages/🟦️typescript/🏗️build/🟨️.mjs";
+ import { join, resolve, relative, isAbsolute } from "node:path";
+-import { createRequire } from "node:module";
++import { runtimeParseTomlV1 } from "../../../../../🔨️modules/⚙️runtime/📄️parse/🟦️.ts";
+ 
+ const { existsSync, readFileSync } = observedFs;
+ 
+ /** 🦀️ Reads Cargo package identity through the tooling parser boundary. */
+ export function cargoPackage(workspaceRoot, path) {
+   const manifest = join(workspaceRoot, path, "Cargo.toml");
+-  return existsSync(manifest) ? createRequire(import.meta.url)("@iarna/toml").parse(readFileSync(manifest, "utf8")).package : undefined;
++  return existsSync(manifest) ? runtimeParseTomlV1(readFileSync(manifest, "utf8")).package : undefined;
+ }
+ 
+ /** 📍️ Resolves a repository-owned dependency without accepting traversal outside the workspace. */
+@@ -43,7 +43,7 @@
+ /** 🔗️ The library identifier a Cargo package is named by in Rust source: its `[lib] name`, else the package name with dashes as underscores. */
+ export function cargoLibraryIdentifier(workspaceRoot, path, packageName) {
+   const manifest = join(workspaceRoot, path, "Cargo.toml");
+-  const declared = existsSync(manifest) ? createRequire(import.meta.url)("@iarna/toml").parse(readFileSync(manifest, "utf8")).lib?.name : undefined;
++  const declared = existsSync(manifest) ? runtimeParseTomlV1(readFileSync(manifest, "utf8")).lib?.name : undefined;
+   return typeof declared === "string" && declared.length > 0 ? declared : packageName.replaceAll("-", "_");
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs
+@@ -1076,7 +1076,6 @@
+   return [
+     ...toolReferencesV1(scripts, "cargo-command"),
+     ...toolReferencesV1(scripts, "native-toolchain"),
+-    { externalDependencies: ["@iarna/toml"] },
+     ...cargo.environment.map((env) => ({ env })),
+     ...[...javascript.commands, ...cargo.commands].map((runtime) => ({ runtime })),
+     { runtime: 'node -p "process.platform.concat(process.arch)"' },

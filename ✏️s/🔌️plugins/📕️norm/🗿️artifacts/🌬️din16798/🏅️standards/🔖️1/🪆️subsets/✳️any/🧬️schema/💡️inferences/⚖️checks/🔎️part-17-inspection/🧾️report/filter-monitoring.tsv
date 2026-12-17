@@ -1,0 +1,6 @@
+id	gauge	gaugeFindings	warning	warningFindings	reference	expected
+present	present	readable	present	functional	survey	info
+absent	absent		absent		survey	info
+inaccessible	inaccessible		absent		survey	unverified
+missing-findings	present		absent		survey	unverified
+unknown	unknown		present	functional	survey	unverified

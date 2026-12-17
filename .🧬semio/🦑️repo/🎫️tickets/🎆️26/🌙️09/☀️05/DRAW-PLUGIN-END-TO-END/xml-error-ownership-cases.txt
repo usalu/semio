@@ -1,0 +1,2 @@
+mismatch|<svg><g>λ</svg>|closing tag mismatch
+boundary|x<svg/>|XML prolog may contain only comments and processing instructions

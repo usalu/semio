@@ -1,0 +1,30 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
+@@ -86,7 +86,8 @@
+           return;
+         }
+       }
+-      if (event.key === "Escape") {
++      const focusedCanvasEscape = event.key === "Escape" && mounted.some((instance) => instance.id === focusedWindowId && scopeKinds.some((kind) => kind.id === instance.windowKindId && kind.actionIds.includes("canvasEscape"))) && keyApp.keybindings.some((binding) => binding.action.action === "canvasEscape" && effectiveChordsV1(binding.keys, binding.action.action, uiKeybindingOverrides).some((chord) => !reservedChords.has(chord) && keyboardEventMatchesChord(event, chord)));
++      if (event.key === "Escape" && !focusedCanvasEscape) {
+         const windowId = activeWindowIdRef.current;
+         if (windowId && activeUtilityByWindowIdRef.current[windowId]) {
+           event.preventDefault();
+@@ -164,7 +165,16 @@
+             return;
+           }
+           const dispatchKey = () => runAfterGestureLanesV1(() => onAction({ ...binding.action, args: { ...(typeof binding.action.args === "object" && binding.action.args !== null ? (binding.action.args as Record<string, unknown>) : {}), windowId: targetWindowId } }));
+-          if (binding.action.action === "canvasEscape") void dispatchKey(); else chainKeyDispatch(dispatchKey);
++          if (binding.action.action === "canvasEscape") {
++            const windowId = activeWindowIdRef.current;
++            const fallback = windowId && activeUtilityByWindowIdRef.current[windowId]
++              ? { controllerId: keyApp.controllerId, action: SET_ACTIVE_UTILITY_ACTION_ID, args: { windowId, utilityId: "", expectedGeneration: utilityGenerationFor(windowId) } }
++              : activeToolIdRef.current
++                ? { controllerId: keyApp.controllerId, action: SET_ACTIVE_TOOL_ACTION_ID, args: { toolId: "", expectedGeneration: toolGeneration() } }
++                : null;
++            const cancellation = dispatchKey();
++            void chainKeyDispatch(async () => { await cancellation; if (fallback) await onAction(fallback); });
++          } else chainKeyDispatch(dispatchKey);
+           return;
+         }
+       }

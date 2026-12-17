@@ -62,6 +62,12 @@ const pack = (text: string): string => deflateSync(text, { level: 3 }).toString(
  * @see ../../../🔨️modules/🏷️revision/🟦️.ts — `revisionOfText` */
 export const staffageRevision = (text: string): string => `sha256:${createHash("sha256").update(text.replace(/\r\n/gu, "\n"), "utf8").digest("hex")}`;
 
+function readRevision(file: string, revision: string): string {
+  const text = readFileSync(file, "utf8");
+  if (staffageRevision(text) !== revision) throw new Error(`Catalog file changed during the build: ${file} / Katalogdatei während des Builds geändert: ${file}`);
+  return text;
+}
+
 function payloadOfText(text: string): StaffageAssetPayload {
   const revision = staffageRevision(text);
   const asset = (JSON.parse(text) as { asset: Asset }).asset;
@@ -83,7 +89,7 @@ function payloadOfText(text: string): StaffageAssetPayload {
 /** 🗜️ Reads one authored asset file: its revision, and the asset stripped of its indentation and envelope so the browser parses it without hashing anything.
  * @see ../🔨️modules/📚️catalog/🟦️.ts — the loader
  * @see {@link staffageRevision} */
-export const staffageAssetPayload = (file: string): StaffageAssetPayload => payloadOfText(readFileSync(file, "utf8"));
+export const staffageAssetPayload = (file: string): StaffageAssetPayload => payloadOfText(readRevision(file, revision));
 
 function servedModule(payload: StaffageAssetPayload, verdict: { readonly issues: readonly Issue[] } | { readonly findings: string }): string {
   const { json, ...metadata } = payload;
@@ -204,11 +210,12 @@ export function staffageAssetVitePlugin(release = false, options: StaffageAssetO
       if (id.startsWith(RENDITION_PREFIX)) {
         const rendition = `${id.slice(RENDITION_PREFIX.length, -SUFFIX.length)}.json`;
         this?.addWatchFile(rendition);
-        const document = (): string => `JSON.parse(${JSON.stringify(JSON.stringify(JSON.parse(readFileSync(rendition, "utf8"))))})`;
-        if (!options.deferred) return admitted(async () => `export default ${document()};`);
+        const document = (text: string): string => `JSON.parse(${JSON.stringify(JSON.stringify(JSON.parse(text)))})`;
+        if (!options.deferred) return admitted(async () => `export default ${document(readFileSync(rendition, "utf8"))};`);
         return admitted(async () => {
-          const marker = createHash("sha256").update(readFileSync(rendition)).digest("hex");
-          pending.set(marker, document);
+          const revision = staffageRevision(readFileSync(rendition, "utf8"));
+          const marker = revision.slice("sha256:".length);
+          pending.set(marker, () => document(readRevision(rendition, revision)));
           return `export default "STAFFAGE_DEFERRED:${marker}";`;
         });
       }
@@ -216,7 +223,7 @@ export function staffageAssetVitePlugin(release = false, options: StaffageAssetO
       const file = id.slice(PREFIX.length, -SUFFIX.length);
       this?.addWatchFile(file);
       if (route !== null) {
-        const payload = payloadOfText(readFileSync(file, "utf8"));
+        const payload = payloadOfText(readRevision(file, revision));
         const previous = revisions.get(file);
         if (previous !== undefined) files.delete(previous);
         revisions.set(file, payload.revision);
@@ -225,11 +232,12 @@ export function staffageAssetVitePlugin(release = false, options: StaffageAssetO
       }
       return admitted(async () => {
         const text = readFileSync(file, "utf8");
-        const issues = await findings().ask(staffageRevision(text), text).findings.catch((): readonly Issue[] => [CHECK_THREW]);
+        const revision = staffageRevision(text);
+        const issues = await findings().ask(revision, text).findings.catch((): readonly Issue[] => [CHECK_THREW]);
         if (release && issues.length) throw new Error([file, ...issues.map(({ code, path, message }) => `${path} [${code}] ${message.en} / ${message.de}`)].join("\n"));
-        const module = (): string => servedModule(payloadOfText(readFileSync(file, "utf8")), { issues });
+        const module = (): string => servedModule(payloadOfText(readRevision(file, revision)), { issues });
         if (!options.deferred) return `export default ${servedModule(payloadOfText(text), { issues })};`;
-        const marker = createHash("sha256").update(staffageRevision(text) + JSON.stringify(issues)).digest("hex");
+        const marker = createHash("sha256").update(revision + JSON.stringify(issues)).digest("hex");
         pending.set(marker, module);
         return `export default "STAFFAGE_DEFERRED:${marker}";`;
       });

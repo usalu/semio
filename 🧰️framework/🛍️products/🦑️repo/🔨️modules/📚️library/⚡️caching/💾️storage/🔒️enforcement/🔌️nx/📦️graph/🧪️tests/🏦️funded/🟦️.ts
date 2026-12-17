@@ -1,4 +1,3 @@
-import{detachTestMountV1}from"../../../../../../../../../../../🔨️modules/🏃️process/💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";
 import{test,expect}from"bun:test";
 import{execFileSync}from"node:child_process";
 import{existsSync,readdirSync,readFileSync,rmSync,writeFileSync}from"node:fs";
@@ -94,7 +93,6 @@ for(const[title,letter,removal,retiring]of[["with its namespace","c",(shard:stri
  if(retiring)writeFileSync(journal,readFileSync(journal,"utf8")+JSON.stringify({type:"retiring",id})+"\n");
  await owner.withNxGraphCacheStoreV1(root,original,control,async store=>{
   expect((await children(store))[0]!.phase).toBe(retiring?"retiring":"committed");
-  if(process.platform==="darwin")detachTestMountV1(join(shard(store.root),"m"));
   rmSync(removal(shard(store.root)),{recursive:true,force:true});
   expect(await children(store)).toHaveLength(1);
   if(retiring){expect(await owner.retireNxGraphNamespaceV1(store,value)).toBe(false);expect(await children(store)).toHaveLength(1);return;}
@@ -154,7 +152,7 @@ test("a failed funded child retirement releases its parent mapping for the next 
 /** 🔓️ Proves every success-tail mapping writer site of the mounted and fixed child backends also releases on failure: a leaked parent mapping EX wedges every later mapping read of the process. */
 test("every parent mapping writer site releases its mapping on failure too",()=>{
  const storage=join(import.meta.dir,"../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage");
- for(const file of["🧹️cleanup/🎛️command/🟦️.ts","🧱️fixed/🟦️.ts"]){
+ for(const file of["🧱️fixed/🟦️.ts"]){
   const source=readFileSync(join(storage,file),"utf8"),sites=source.split("await acquireNativeStorageMappingWriterV1(").length-1,guarded=source.split(/catch\(error\)\{(?:failed=true;failure=error;\}[^]{0,400}?|const held=)[^]{0,300}?releaseNativeStorageMappingWriterV1\(held\)/u).length-1;
   expect(sites).toBe(3);
   expect(guarded).toBeGreaterThanOrEqual(2);

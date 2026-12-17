@@ -1,0 +1,79 @@
+{
+  "schema": "semio.draw.retained-frame-fallback.v1",
+  "cases": [
+    {
+      "name": "accepted-leading-utility",
+      "base": [
+        {
+          "id": "old",
+          "role": "meta",
+          "utility": "selectDirect"
+        }
+      ],
+      "kind": "object",
+      "expected": "transformMove"
+    },
+    {
+      "name": "malformed-base-array-element",
+      "base": [
+        37
+      ],
+      "kind": "object",
+      "expected": null
+    },
+    {
+      "name": "unexpected-base-shape",
+      "base": {
+        "unexpected": true
+      },
+      "kind": "object",
+      "expected": null
+    },
+    {
+      "name": "snapshot-array-overlay",
+      "base": [],
+      "kind": "array",
+      "snapshot": true,
+      "expected": "transformMove"
+    },
+    {
+      "name": "snapshot-object-ignores-overlay",
+      "base": [
+        {
+          "id": "old",
+          "role": "meta",
+          "utility": "selectDirect"
+        }
+      ],
+      "kind": "object",
+      "snapshot": true,
+      "expected": "selectDirect"
+    },
+    {
+      "name": "wrong-lane-byte-count",
+      "base": [
+        {
+          "id": "old",
+          "role": "meta",
+          "utility": "selectDirect"
+        }
+      ],
+      "kind": "object",
+      "wrongBytes": true,
+      "expected": "selectDirect"
+    },
+    {
+      "name": "wrong-lane-digest",
+      "base": [
+        {
+          "id": "old",
+          "role": "meta",
+          "utility": "selectDirect"
+        }
+      ],
+      "kind": "object",
+      "wrongDigest": true,
+      "expected": "selectDirect"
+    }
+  ]
+}

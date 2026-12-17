@@ -30,7 +30,7 @@ pub struct MediaTransfers<A: ArtifactApp> {
     pub reserved_mounted_construction:semio_framework::action_bus::ResidentConstruction<Box<semio_plugin_retained_command_operation::typed_operation::MountedTypedCommandFullOperation<A>>>,
     pub reserved_receipt:Option<semio_plugin_job::original_emission::OriginalEmissionReceipt>,
     /// 🏁️ The terminal publication of the operation the reserved mount issued: registered with its operation id when the operation is mounted, filled by the first accepted acknowledgement of its terminal page whoever sends it, and taken exactly once by the custody that waits for it.
-    pub reserved_terminal:Option<(u64,Option<Result<(),semio_plugin_decl_app::tool_contract::ArtifactBoundedToolFault>>)>,
+    pub reserved_terminal:Option<(u64,Option<Result<(),semio_plugin_decl_tool_records::ArtifactBoundedToolFault>>)>,
     pub reserved_mount_construction:semio_framework_job::OriginalConstructionAdmission,
     pub media_exports: ArtifactFixedRegistry<ActiveMediaExport>,
     pub media_export_preparation:ManuallyDrop<Option<Box<MediaExportPreparation<A>>>>,
@@ -160,6 +160,17 @@ impl<A: ArtifactApp> MediaTransfers<A> {
         if !output.terminal_is_empty(){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"download EOF retains unread original chunks").into())}
         let grant=cx.retained_grant();let bytes=size_of::<semio_plugin_decl_media::ArtifactDownloadOutput>()+size_of::<semio_plugin_document_media::media_export::MediaDownloadRetirement>();if cx.should_yield()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Ok(false)}
         if !self.segmented_closures.can_insert(operation_id){return Ok(false)}let output=self.segmented_downloads.remove(operation_id).expect("checked exact original download");self.segmented_closures.insert_admitted(operation_id,semio_plugin_document_media::media_export::MediaDownloadRetirement::pending(output));cx.consume_retained(semio_framework_value::retained_clone::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)
+    }
+
+    /// 🛑️ Transfers one exact download to bounded incremental retirement.
+    pub fn retire_segmented_download(&mut self, operation_id: u64) -> Result<(), semio_framework::Fault> {
+        let fault = |code, message| semio_framework::Fault::new(semio_framework::FaultOrigin::Framework, semio_framework::FaultCode::new(code), message);
+        if self.segmented_closures.get(operation_id).is_some() { return Ok(()); }
+        if self.segmented_downloads.get(operation_id).is_none() { return Err(fault("interactive-job.unknown-segmented-download", "unknown segmented download operation")); }
+        if !self.segmented_closures.can_insert(operation_id) { return Err(fault("interactive-job.segmented-download-retirement-capacity", "segmented download retirement is full")); }
+        let output = self.segmented_downloads.remove(operation_id).expect("checked exact segmented download");
+        self.segmented_closures.insert_admitted(operation_id, semio_plugin_document_media::media_export::MediaDownloadRetirement::pending(output));
+        Ok(())
     }
 
     pub async fn take_segmented_download_chunk(&mut self, operation_id: u64) -> Result<Option<Vec<u8>>, semio_framework::Fault> {

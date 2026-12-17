@@ -1,0 +1,113 @@
+{
+  "steps": [
+    {
+      "sources": [
+        "old",
+        "old"
+      ],
+      "actions": [],
+      "started": [
+        "old"
+      ],
+      "cancelled": [],
+      "paintable": []
+    },
+    {
+      "sources": [
+        "old",
+        "next"
+      ],
+      "actions": [],
+      "started": [
+        "old",
+        "next"
+      ],
+      "cancelled": [],
+      "paintable": []
+    },
+    {
+      "sources": [
+        "next"
+      ],
+      "actions": [
+        {
+          "source": "old",
+          "outcome": "success"
+        },
+        {
+          "source": "next",
+          "outcome": "success"
+        }
+      ],
+      "started": [
+        "old",
+        "next"
+      ],
+      "cancelled": [
+        "old"
+      ],
+      "paintable": [
+        "next"
+      ]
+    },
+    {
+      "sources": [
+        "next",
+        "broken"
+      ],
+      "actions": [
+        {
+          "source": "broken",
+          "outcome": "failure"
+        }
+      ],
+      "started": [
+        "old",
+        "next",
+        "broken"
+      ],
+      "cancelled": [
+        "old"
+      ],
+      "paintable": [
+        "next"
+      ]
+    },
+    {
+      "sources": [],
+      "actions": [],
+      "started": [
+        "old",
+        "next",
+        "broken"
+      ],
+      "cancelled": [
+        "old"
+      ],
+      "paintable": []
+    },
+    {
+      "sources": [
+        "old"
+      ],
+      "actions": [
+        {
+          "source": "old",
+          "outcome": "success"
+        }
+      ],
+      "started": [
+        "old",
+        "next",
+        "broken",
+        "old"
+      ],
+      "cancelled": [
+        "old"
+      ],
+      "paintable": [
+        "old"
+      ]
+    }
+  ]
+}

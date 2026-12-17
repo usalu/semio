@@ -1,0 +1,19 @@
+{
+  "schema": "os.config.local-folders.autosave",
+  "reading": "A program document is persisted local-only without a gesture: with a data folder and a document identity the shell reattaches the program's remembered folder (adopting its identity) or attaches the program's own folder under os/autosave; nothing happens without a data folder, without a document, or once the program's document (its own or the remembered one) is attached.",
+  "program": { "pluginId": "layout", "appId": "s.layout.layout@1/*#editor" },
+  "bindings": [
+    { "documentId": "01-old", "pluginId": "layout", "appId": "s.layout.layout@1/*#editor", "folder": { "kind": "path", "path": "/data/os/autosave/layout-s.layout.layout_1_editor" } },
+    { "documentId": "02-other", "pluginId": "puzzle", "appId": "s.puzzle.2d@1/*#editor", "folder": { "kind": "path", "path": "/data/other" } }
+  ],
+  "rows": [
+    { "name": "a first boot attaches the program's own folder", "dataDir": "/data", "bindings": [], "identity": "09-fresh", "attached": [], "decision": { "kind": "attach", "path": "/data/os/autosave/layout-s.layout.layout_1_editor" } },
+    { "name": "a trailing slash of the data folder is dropped", "dataDir": "/data/", "bindings": [], "identity": "09-fresh", "attached": [], "decision": { "kind": "attach", "path": "/data/os/autosave/layout-s.layout.layout_1_editor" } },
+    { "name": "a reload reattaches the remembered folder and adopts its identity", "dataDir": "/data", "bindings": [0], "identity": "09-fresh", "attached": [], "decision": { "kind": "reconnect", "documentId": "01-old" } },
+    { "name": "another program's binding is never reattached", "dataDir": "/data", "bindings": [1], "identity": "09-fresh", "attached": [], "decision": { "kind": "attach", "path": "/data/os/autosave/layout-s.layout.layout_1_editor" } },
+    { "name": "without a data folder nothing is persisted", "dataDir": null, "bindings": [0], "identity": "09-fresh", "attached": [], "decision": null },
+    { "name": "without a document identity nothing is persisted", "dataDir": "/data", "bindings": [0], "identity": null, "attached": [], "decision": null },
+    { "name": "an attached document of its own is left alone", "dataDir": "/data", "bindings": [], "identity": "09-fresh", "attached": ["09-fresh"], "decision": null },
+    { "name": "an already reattached remembered document is left alone", "dataDir": "/data", "bindings": [0], "identity": "09-fresh", "attached": ["01-old"], "decision": null }
+  ]
+}

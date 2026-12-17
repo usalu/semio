@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Content Addressed Revision Bundle",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "source_manifest_sha256",
+    "entries",
+    "blobs"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "source_manifest_sha256": {
+      "$ref": "#/$defs/hash"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "origin",
+          "state",
+          "revisions"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "origin": {
+            "enum": [
+              "FE",
+              "JOM",
+              "JTL",
+              "JTM"
+            ]
+          },
+          "state": {
+            "enum": [
+              "file",
+              "observed_absent"
+            ]
+          },
+          "revisions": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/hash"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "blobs": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/hash"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "contentEncoding": "base64"
+      }
+    }
+  },
+  "$defs": {
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

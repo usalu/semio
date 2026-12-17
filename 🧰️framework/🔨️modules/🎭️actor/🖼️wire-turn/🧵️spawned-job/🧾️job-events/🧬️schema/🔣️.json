@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/schemas/actor/spawned-job-event/v1",
+  "title": "SpawnedJobEvent",
+  "description": "One fact of a spawned plugin job's life as its drive states it. The task list is the replay of these facts: started opens a row, stepped advances it, waiting and resumed flip its memory-renewal wait, finished closes it. `job` is a decimal string so no host loses a 64-bit id.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event", "key", "pluginId", "actorId", "instanceId", "job", "kind", "atMs"],
+      "properties": {
+        "event": { "const": "started" },
+        "key": { "type": "string", "minLength": 1 },
+        "pluginId": { "type": "string" },
+        "actorId": { "type": "string", "minLength": 1 },
+        "instanceId": { "type": "integer", "minimum": 0 },
+        "job": { "type": "string", "pattern": "^(0|[1-9][0-9]*)$" },
+        "kind": { "type": "string" },
+        "atMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event", "key", "steps", "progressed", "atMs"],
+      "properties": {
+        "event": { "const": "stepped" },
+        "key": { "type": "string", "minLength": 1 },
+        "steps": { "type": "integer", "minimum": 0 },
+        "progressed": { "type": "boolean" },
+        "atMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event", "key"],
+      "properties": { "event": { "enum": ["waiting", "resumed", "finished"] }, "key": { "type": "string", "minLength": 1 } }
+    }
+  ]
+}

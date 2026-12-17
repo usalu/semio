@@ -24,6 +24,8 @@ pub struct Pane {
     pub page: usize,
     pub follow_session_end: bool,
     fleet_projection: Option<super::fleet::FleetProjection>,
+    fleet_worker: Option<String>,
+    removed_task: bool,
     plane_projection: Option<super::plane::PlaneProjection>,
     tasks_projection: Option<TasksProjection>,
     session_search: Option<SessionSearch>,
@@ -66,6 +68,22 @@ impl Filter {
     }
 }
 
+enum TaskTerm<'a> {
+    Status(&'a str),
+    Worker(&'a str),
+    Text(&'a str),
+}
+
+impl<'a> TaskTerm<'a> {
+    fn parse(term: &'a str) -> Self {
+        match term.split_once('=') {
+            Some(("status", value)) => Self::Status(value),
+            Some(("worker", value)) => Self::Worker(value),
+            _ => Self::Text(term),
+        }
+    }
+}
+
 impl super::fleet::RowFilter for Filter {
     fn active(&self) -> bool { Filter::active(self) }
     fn matches(&self, fields: &[&str]) -> bool { Filter::matches(self, fields) }
@@ -78,19 +96,65 @@ impl Pane {
         if self.selected < self.offset { self.offset = self.selected; } else if self.selected >= self.offset + page { self.offset = self.selected + 1 - page; }
     }
 
-    pub fn select(&mut self, delta: isize) {
+    pub fn select_row(&mut self, mut position: usize) {
+        if self.removed_task {
+            if position == 0 { return; }
+            self.removed_task = false;
+            self.rows.remove(0);
+            self.tasks_projection = None;
+            position -= 1;
+        }
         self.follow_session_end = false;
-        self.selected = (self.selected as isize + delta).clamp(0, self.rows.len().saturating_sub(1) as isize) as usize;
+        self.fleet_worker = None;
+        self.selected = position.min(self.rows.len().saturating_sub(1));
         self.reveal();
+    }
+
+    pub fn select(&mut self, delta: isize) {
+        self.select_row(self.selected.saturating_add_signed(delta));
     }
 
     pub fn select_last(&mut self, follow_session_end: bool) {
-        self.selected = self.rows.len().saturating_sub(1);
+        self.select_row(self.rows.len().saturating_sub(1));
         self.follow_session_end = follow_session_end;
-        self.reveal();
+    }
+
+    fn set_filter(&mut self, query: String) {
+        if self.filter.query != query {
+            self.fleet_worker = None;
+            self.fleet_projection = None;
+            self.removed_task = false;
+            self.filter.set(query);
+        }
+    }
+
+    fn restore_fleet_worker(&mut self, origin: Option<String>) -> Option<usize> {
+        if let Some(origin) = origin { self.fleet_worker = Some(origin); }
+        let worker = self.fleet_worker.as_ref()?;
+        if let Some(position) = self.rows.iter().position(|(_, action)| matches!(action, RowAction::FleetOrigin(origin) if origin == worker)) {
+            self.fleet_worker = None;
+            return Some(position);
+        }
+        Some(self.first_result().unwrap_or(1).saturating_sub(1))
     }
 
     pub fn current(&self) -> Option<&RowAction> { self.rows.get(self.selected).map(|(_, action)| action) }
+
+    pub fn hold_removed_task(&mut self, session_id: &str) {
+        if matches!(self.current(), Some(RowAction::Session(id) | RowAction::OpenReady(id)) if id == session_id) {
+            self.removed_task = true;
+            self.follow_session_end = false;
+            self.tasks_projection = None;
+        }
+    }
+
+    fn restore_selection(&self, action: Option<&RowAction>) -> Option<usize> {
+        let action = action.filter(|candidate| **candidate != RowAction::None)?;
+        self.rows.iter().position(|(_, candidate)| candidate == action).or_else(|| {
+            let RowAction::OpenReady(id) = action else { return None };
+            self.rows.iter().position(|(_, candidate)| matches!(candidate, RowAction::Session(session) if session == id))
+        })
+    }
 
     fn first_result(&self) -> Option<usize> {
         self.rows.iter().position(|(_, action)| matches!(action, RowAction::Session(_) | RowAction::AgentJob(_) | RowAction::FleetOrigin(_) | RowAction::Ticket(_) | RowAction::Goal(_) | RowAction::Claim(..) | RowAction::AgentSession(_)))
@@ -163,10 +227,9 @@ impl Dashboard {
 
     pub fn close_filter(&mut self, tui: &mut Tui, index: usize, cancel: bool) -> bool {
         let window = &mut self.windows[index];
-        let filter = &mut window.pane.filter;
-        if let Some(original) = filter.original.take() {
-            if cancel { filter.set(original); }
-        } else if cancel && filter.active() { filter.set(String::new()); }
+        if let Some(original) = window.pane.filter.original.take() {
+            if cancel { window.pane.set_filter(original); }
+        } else if cancel && window.pane.filter.active() { window.pane.set_filter(String::new()); }
         else { return false; }
         window.pane.follow_session_end = false;
         tui.set_focus(Some(window.list));
@@ -178,7 +241,7 @@ impl Dashboard {
         const MAX_BYTES: usize = 256;
         if value.len() > MAX_BYTES { value.truncate(semio_ui_tui_core::text::boundary_at_or_before(&value, MAX_BYTES)); }
         self.windows[index].pane.follow_session_end = false;
-        self.windows[index].pane.filter.set(value);
+        self.windows[index].pane.set_filter(value);
         self.refresh_pane(tui, index);
     }
 
@@ -194,12 +257,11 @@ impl Dashboard {
                 if filter.active() { rows.clear(); }
                 let search = self.windows[index].pane.session_search.as_ref();
                 for (position, session) in self.sessions.values().enumerate() {
-                    let matches = filter.terms.iter().all(|term| {
-                        if let Some(wanted) = term.strip_prefix("worker=") {
-                            super::fleet::requested_test(session).is_some_and(|(worker, _)| worker.eq_ignore_ascii_case(wanted))
-                        } else {
-                            search.is_some_and(|index| index.fields[position].contains(term))
-                        }
+                    let matches = filter.terms.iter().all(|term| match TaskTerm::parse(term) {
+                        TaskTerm::Status(wanted) => self.session_status(session).0 == wanted,
+                        TaskTerm::Worker(wanted) => super::fleet::requested_test(session)
+                            .is_some_and(|(worker, _)| worker.eq_ignore_ascii_case(wanted)),
+                        TaskTerm::Text(term) => search.is_some_and(|index| index.fields[position].contains(term)),
                     });
                     if !matches { continue; }
                     rows.push((String::new(), RowAction::Session(session.session_id.clone())));
@@ -211,19 +273,26 @@ impl Dashboard {
                     use dashboard_wire::agent_jobs::{POLICY, Status};
                     let job = &observed.job;
                     let recent = self.agent_jobs_current && now.saturating_sub(observed.observed_ms) < POLICY.observation_stale_ms;
-                    let status = match job.status {
-                        Status::Running if recent => text.status_running.as_str().into(),
-                        Status::Running => text.agent_job_unseen.as_str().into(),
-                        Status::Finished => text.exit_code.fill(&[("code", &job.exit_code.unwrap_or_default().to_string())]).into_string(),
-                        Status::Cancelled => text.agent_job_cancelled.as_str().into(),
-                        Status::FailedToStart => text.agent_job_failed_start.as_str().into(),
-                        Status::OutcomeUnavailable => text.agent_job_unsettled.as_str().into(),
+                    let (key, status) = match job.status {
+                        Status::Running if recent => ("running", text.status_running.as_str().into()),
+                        Status::Running => ("unobserved", text.agent_job_unseen.as_str().into()),
+                        Status::Finished => ("finished", text.exit_code.fill(&[("code", &job.exit_code.unwrap_or_default().to_string())]).into_string()),
+                        Status::Cancelled => ("cancelled", text.agent_job_cancelled.as_str().into()),
+                        Status::FailedToStart => ("failed_to_start", text.agent_job_failed_start.as_str().into()),
+                        Status::OutcomeUnavailable => ("outcome_unavailable", text.agent_job_unsettled.as_str().into()),
                     };
                     let rendered = text.agent_job_line.fill(&[("tool", &job.tool), ("agent", &job.agent), ("status", &status), ("updates", &job.updates.to_string())]).into_string();
-                    if filter.matches(&[&rendered, &job.id]) { rows.push((rendered, RowAction::AgentJob(job.id.clone()))); }
+                    if filter.matches_with(&[&rendered, &job.id], |term| match TaskTerm::parse(term) {
+                        TaskTerm::Status(wanted) => Some(key == wanted),
+                        TaskTerm::Worker(_) => Some(false),
+                        TaskTerm::Text(_) => None,
+                    }) {
+                        rows.push((rendered, RowAction::AgentJob(job.id.clone())));
+                    }
                 }
                 if rows.len() > start { rows.insert(start, (text.agent_jobs_title.as_str().into(), RowAction::None)); }
                 if rows.is_empty() { rows.push((text.filter_no_matches.as_str().into(), RowAction::None)); }
+                if self.windows[index].pane.removed_task { rows.insert(0, (text.stop_expired.as_str().into(), RowAction::None)); }
                 rows
             }
             Body::Settings => {
@@ -275,18 +344,23 @@ impl Dashboard {
         })
     }
 
+    fn session_status(&self, session: &dashboard_wire::ipc::SessionInfo) -> (&'static str, ui_locale::LabelText) {
+        let text = self.text();
+        match session.status {
+            SessionStatus::Pending => ("pending", text.status_pending),
+            SessionStatus::Running if session.ready_url.is_some() => ("ready", text.status_ready),
+            SessionStatus::Running => ("running", text.status_running),
+            SessionStatus::Stopping => ("stopping", text.status_stopping),
+            SessionStatus::Exited => ("exited", text.status_exited),
+            SessionStatus::Failed => ("failed", text.status_failed),
+            SessionStatus::Interrupted => ("interrupted", text.status_interrupted),
+            SessionStatus::TimedOut => ("timed_out", text.status_timed_out),
+        }
+    }
+
     fn session_row(&self, session: &dashboard_wire::ipc::SessionInfo, requested_test: Option<(&str, &str)>, width: u16) -> String {
         let text = self.text();
-        let word = match session.status {
-            SessionStatus::Pending => text.status_pending,
-            SessionStatus::Running if session.ready_url.is_some() => text.status_ready,
-            SessionStatus::Running => text.status_running,
-            SessionStatus::Stopping => text.status_stopping,
-            SessionStatus::Exited => text.status_exited,
-            SessionStatus::Failed => text.status_failed,
-            SessionStatus::Interrupted => text.status_interrupted,
-            SessionStatus::TimedOut => text.status_timed_out,
-        };
+        let (_, word) = self.session_status(session);
         let code = session.code.map(|code| format!(" · {}", text.exit_code.fill(&[("code", &code.to_string())]).as_str())).unwrap_or_default();
         let elapsed = task_elapsed_seconds(session, dashboard_wire::ipc::now_ms()).map(|seconds| format!(" · {}", text.task_elapsed.fill(&[("seconds", &seconds.to_string())]).as_str())).unwrap_or_default();
         let label = &session.command.label;
@@ -317,6 +391,9 @@ impl Dashboard {
                 let keys = if scope == Scope::Prefix && action != SEND_PREFIX { keys.strip_prefix(&format!("{} ", self.keymap.prefix().label())).unwrap_or(&keys).to_string() } else { keys };
                 rows.push((format!("  {keys:<16} {}", text.action(&action)), RowAction::None));
             }
+        }
+        for hint in [text.help_task_filter, text.help_task_filter_status, text.help_agent_filter_status] {
+            rows.extend(hint.as_str().lines().map(|line| (line.into(), RowAction::None)));
         }
         rows.push((text.help_terminal.as_str().into(), RowAction::None));
         rows.push((text.help_customize.as_str().into(), RowAction::None));
@@ -365,7 +442,7 @@ impl Dashboard {
         };
         if let Some(projection) = &tasks_projection {
             let key = (projection.sessions, projection.locale, projection.width);
-            let needs_search = window.pane.filter.terms.iter().any(|term| !term.starts_with("worker="));
+            let needs_search = window.pane.filter.terms.iter().any(|term| matches!(TaskTerm::parse(term), TaskTerm::Text(_)));
             if needs_search && window.pane.session_search.as_ref().is_none_or(|search| search.key != key) {
                 let fields = self.sessions.values().map(|session| {
                     let requested = super::fleet::requested_test(session);
@@ -389,19 +466,30 @@ impl Dashboard {
         let window = &mut self.windows[index];
         if let Some(rows) = rows {
             let keep = window.pane.current().cloned();
+            let previous_fleet = window.pane.fleet_projection.is_some();
             window.pane.rows = rows;
             window.pane.fleet_projection = fleet_projection;
             window.pane.plane_projection = plane_projection;
             window.pane.tasks_projection = tasks_projection;
-            let restored = keep.filter(|action| *action != RowAction::None).and_then(|action| window.pane.rows.iter().position(|(_, candidate)| *candidate == action));
-            let origin = if let Body::Fleet(view) = &mut window.body {
-                view.back_to.as_ref().and_then(|origin| window.pane.rows.iter().position(|(_, candidate)| matches!(candidate, RowAction::FleetOrigin(id) if id == origin))).inspect(|_| { view.back_to = None; })
-            } else { None };
-            window.pane.selected = origin.or(restored).or_else(|| if window.pane.filter.active() { window.pane.first_result() } else { None }).unwrap_or_else(|| window.pane.selected.min(window.pane.rows.len().saturating_sub(1)));
+            let restored = window.pane.restore_selection(keep.as_ref());
+            let fleet = match &mut window.body {
+                Body::Fleet(view) if view.drill.is_none() && (restored.is_none() || view.back_to.is_some()) => {
+                    let origin = view.back_to.take().or(match keep {
+                        Some(RowAction::FleetOrigin(origin)) if previous_fleet => Some(origin),
+                        _ => None,
+                    });
+                    window.pane.restore_fleet_worker(origin)
+                }
+                _ => None,
+            };
+            window.pane.selected = if window.pane.removed_task { 0 } else {
+                fleet.or(restored).or_else(|| if window.pane.filter.active() { window.pane.first_result() } else { None }).unwrap_or_else(|| window.pane.selected.min(window.pane.rows.len().saturating_sub(1)))
+            };
         } else if let Some((position, age)) = age {
             if let Some((line, _)) = window.pane.rows.get_mut(position) { *line = age; }
         }
-        if window.pane.filter.active() && matches!(window.pane.current(), None | Some(RowAction::None)) {
+        if !window.pane.removed_task && window.pane.fleet_worker.is_none() && window.pane.filter.active()
+            && matches!(window.pane.current(), None | Some(RowAction::None)) {
             if let Some(first) = window.pane.first_result() { window.pane.selected = first; }
         }
         window.pane.page = page;

@@ -1,0 +1,55 @@
+use jpeg::{JpegByteSource,JpegDecodeInput,JpegDecodeJob};
+use semio_framework_value::{RetainedCloneGrant,retirement::{RetireOwned,controlled::ControlledRetirement},paged::PagedBytes};
+#[path="effect.rs"] mod effect;
+type Source=PagedBytes<8388608>;
+fn close<T:RetireOwned>(mut owner:ControlledRetirement<T>,limit:usize){
+ for _ in 0..200000 {
+  if owner.terminal_is_empty(){return}
+  let body=1<<20;
+  let d=owner.next_demand(body).unwrap();
+  assert!(d.release_bytes<=limit,"unbounded release {} for {}",d.release_bytes,std::any::type_name::<T>());
+  let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:body.max(d.copy_bytes),maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:limit,maximum_depth:d.depth};
+  effect::with_effect(grant,1<<20,&mut None,|e|{let _=owner.step(body,e);});
+ }
+ panic!("retirement did not finish")
+}
+fn paged(bytes:&[u8])->Source{
+ PagedBytes::try_from_slice(bytes).unwrap()
+}
+fn input<S>(data:S)->JpegDecodeInput<S>{JpegDecodeInput{data,max_pixels:16777216,max_bytes:8388608,max_segments:65536,max_working_bytes:536870912}}
+fn decode<S:jpeg::JpegByteSource>(data:S,cut:usize,limit:usize)->Option<Vec<u8>> {
+ let job=JpegDecodeJob::<S,PagedRaster>::new_with_output(input(data)).unwrap_or_else(|_|panic!("invalid source"));
+ let mut owner=ControlledRetirement::new(job).unwrap_or_else(|_|panic!("job owner refused"));
+ let mut result=None;
+ for n in 0..100000 {
+  let job=owner.original_mut().unwrap();
+  if n==cut{job.cancel();break}
+  if job.progress().done{result=Some(job.result().unwrap().samples.iter().flat_map(|p|p.iter().copied()).collect());break}
+  let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:job.next_copy_byte_demand(),maximum_capacity_bytes:job.next_capacity_byte_demand(),maximum_release_bytes:0,maximum_depth:job.next_depth_demand()};
+  let (p,r)=effect::with_effect(g,4096,&mut None,|e|job.advance(e)).unwrap();
+  assert!(r.fits(g));
+  assert!(p.work>0);
+ }
+ close(owner,limit);
+ result
+}
+fn main(){
+ let args:Vec<_>=std::env::args().collect();
+ let bytes=std::fs::read(&args[1]).unwrap();
+ let expected=std::fs::read(&args[2]).unwrap();
+ let source=paged(&bytes);
+ assert_eq!(source.byte_len(),bytes.len());
+ for (i,b) in bytes.iter().enumerate(){assert_eq!(source.byte_at(i),Some(*b))}
+ assert_eq!(source.byte_at(bytes.len()),None);
+ if bytes.len()<10000 {assert_eq!(source.retained_bytes().contiguous_at(4094).unwrap().len(),2);assert!(source.matches_at(4094,b"JFIF\0"));}
+ assert!(!source.matches_at(bytes.len()-2,b"JFIF\0"));
+ close(ControlledRetirement::new(source).unwrap_or_else(|_|panic!("page owner")),1<<20);
+ let contiguous=decode(bytes.clone(),usize::MAX,8<<20).expect("contiguous decode");
+ let pages=decode(paged(&bytes),usize::MAX,1<<20).expect("paged decode");
+ assert_eq!(contiguous,pages);
+ assert_eq!(pages.len(),expected.len());
+ let max=pages.iter().zip(&expected).map(|(a,b)|a.abs_diff(*b)).max().unwrap_or(0);
+ assert!(max<=3,"sharp difference {}",max);
+ for cut in [0,1,10,100]{assert!(decode(paged(&bytes),cut,1<<20).is_none());}
+ println!("paged source and cancellation passed; max Sharp difference {max}");
+}

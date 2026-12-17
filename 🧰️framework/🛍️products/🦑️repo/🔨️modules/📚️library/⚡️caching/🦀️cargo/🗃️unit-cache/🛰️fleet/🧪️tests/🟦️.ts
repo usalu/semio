@@ -165,7 +165,9 @@ test("a server that is down, denies the credential or only reads never fails the
  const plain=machine("p0","a");const base0=await build(plain,{},["-p","app"]);expect(base0.code,base0.output).toBe(0);
  const down=machine("p1","a"),stopped=await build(down,remote({url:closed}),["-p","app"]);expect(stopped.code,stopped.output).toBe(0);
  expect(workspaceCompiles(down).length).toBe(workspaceCompiles(plain).length);expect(statSync(join(down.cache,fleet.layout.state,fleet.layout.down)).isFile()).toBe(true);
- expect(stopped.milliseconds).toBeLessThan(base0.milliseconds+8000);
+ const asked=readFileSync(join(down.cache,fleet.layout.state,fleet.layout.down),"utf8").split("\n").filter(Boolean).length;
+ expect(asked,"the breaker opened after its declared faults").toBeGreaterThanOrEqual(fleet.breaker.downFaults);
+ expect(asked,"a dead server was asked fewer times than there are units: the breaker spared the rest, whatever the load").toBeLessThan(workspaceCompiles(down).length);
  const denied=machine("p2","a"),refused=await build(denied,remote(server,"wrong-token"),["-p","app"]);expect(refused.code,refused.output).toBe(0);
  expect(statSync(join(denied.cache,fleet.layout.state,fleet.layout.denied)).isFile()).toBe(true);expect(count(events(denied),"remote-publish")).toBe(0);
  const writer=machine("p3","a"),wrote=await build(writer,remote(server),["-p","app"]);expect(wrote.code,wrote.output).toBe(0);await waitForUploader(writer);

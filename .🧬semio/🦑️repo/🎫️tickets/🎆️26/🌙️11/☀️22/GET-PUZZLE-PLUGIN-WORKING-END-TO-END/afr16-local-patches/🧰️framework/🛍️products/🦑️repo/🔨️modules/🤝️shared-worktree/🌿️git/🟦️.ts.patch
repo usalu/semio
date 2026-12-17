@@ -1,0 +1,50 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🟦️.ts
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🟦️.ts
+@@ -7,7 +7,6 @@
+ import {type FleetManifestEntryV1} from "../📒️journal/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ import {absoluteUnitsV1,caseDependentIgnoresV1,foldNameV1,linkRefusalV1,pathBudgetV1,refusePathV1} from "../🚧️boundary/🟦️.ts";
+-import {ANCESTRY_POLICY_V1,type AncestryPolicyV1,type PathAncestryV1} from "../🎣️tiers/🟦️.ts";
+ 
+ /** 🌿 The git state of a worktree as the replica shares it: whether a root `.git` and a usable `git` exist, the symbolic ref of `HEAD` (`null` when detached), the commit `HEAD` names (`null` when unborn) and the tree of the current stage (`null` when it cannot be written, e.g. with unmerged entries). */
+ export type GitStateV1=Readonly<{present:boolean;head:string|null;commit:string|null;indexTree:string|null;observation?:GitStageObservationV1}>;
+@@ -1571,39 +1570,3 @@
+  stamps.delete(worktree);verdicts.delete(worktree);volumes.delete(worktree);versions=new Map();caseIgnored.delete(worktree);pinned.delete(worktree);trees.delete(worktree);signatures.delete(worktree);memory.delete(worktree);records.delete(worktree);retries.delete(worktree);for(const key of waits.keys())if(key.startsWith(`${worktree}\0`))waits.delete(key);
+ }
+ 
+-/** 🧬️ The committed ancestry of the paths of `worktree` read from git (`PathAncestryV1`): the line is the first of `policy.refs` that resolves to a commit, a path is read once with one `git log --raw` over its newest `policy.maxCommits` commits on that line (every blob the path held, mapped to the newest commit that held it; a blob a commit replaced is named by that commit's parent), the answers are cached for at most `policy.paths` paths and dropped as soon as the line resolves to another commit. Without git, a root `.git` or a resolvable ref every path has no history, and nothing is written to a worktree without `.git`.
+- * @see ../🎣️tiers/🧬️schema/🔣️.json `AncestryPolicy` */
+-export function gitPathAncestryV1(worktree:string,policy:AncestryPolicyV1=ANCESTRY_POLICY_V1):PathAncestryV1{
+- const known=new Map<string,ReadonlyMap<string,string>>(),none:ReadonlyMap<string,string>=new Map(),zero="0".repeat(40);
+- let line:string|null=null;
+- const tip=async(signal?:AbortSignal):Promise<string|null>=>{
+-  for(const ref of policy.refs){
+-   const commit=text(await git(worktree,["rev-parse","--verify","--quiet",`${ref}^{commit}`],{signal}));
+-   if(commit!==null&&oidPattern.test(commit))return commit;
+-  }
+-  return null;
+- };
+- return {async blobsOf(path,signal){
+-  if(!policy.enabled||await lstat(join(worktree,".git")).then(()=>false,()=>true))return none;
+-  const commit=await tip(signal);
+-  if(commit===null)return none;
+-  if(commit!==line){line=commit;known.clear();}
+-  const cached=known.get(path);
+-  if(cached!==undefined)return cached;
+-  const log=text(await git(worktree,["log","--format=%H","--raw","--no-abbrev","--no-renames","--no-color","-n",String(policy.maxCommits),commit,"--",`:(literal)${path}`],{signal}));
+-  if(log===null)return none;
+-  const blobs=new Map<string,string>(),replaced=new Map<string,string>();
+-  let at="";
+-  for(const row of log.split("\n")){
+-   if(oidPattern.test(row)){at=row;continue;}
+-   const raw=/^:\d+ \d+ ([0-9a-f]{40,64}) ([0-9a-f]{40,64}) /u.exec(row);
+-   if(raw===null||at==="")continue;
+-   if(raw[2]!==zero&&!blobs.has(raw[2]!))blobs.set(raw[2]!,at);
+-   if(raw[1]!==zero&&!replaced.has(raw[1]!))replaced.set(raw[1]!,`${at}^`);
+-  }
+-  for(const [blob,parent] of replaced)if(!blobs.has(blob))blobs.set(blob,parent);
+-  if(known.size>=policy.paths)known.delete(known.keys().next().value!);
+-  known.set(path,blobs);
+-  return blobs;
+- }};
+-}

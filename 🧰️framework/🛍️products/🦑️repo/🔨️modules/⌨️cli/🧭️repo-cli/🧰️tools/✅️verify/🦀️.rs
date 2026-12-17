@@ -174,7 +174,7 @@ impl Workspace<'_> {
     }
 }
 
-fn publish(mut record: Option<Run>, result: Result<Verification, i32>) -> i32 {
+pub(super) fn publish(mut record: Option<Run>, result: Result<Verification, i32>) -> i32 {
     let code = result.map_or_else(|code| code, |verification| {
         let output = format!("{}\n", verification.lines.join("\n"));
         let reported = match io::stdout().lock().write_all(output.as_bytes()) {

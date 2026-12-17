@@ -1,0 +1,254 @@
+{
+  "version": 1,
+  "units": "metres",
+  "contract": "zero-miter-pivot-disc-crosscut",
+  "stock": {
+    "shape": "certifiedAlignedBox",
+    "material": "mildSteel",
+    "min": [
+      0,
+      0,
+      0
+    ],
+    "max": [
+      0.08,
+      0.3,
+      0.08
+    ]
+  },
+  "machine": {
+    "bladeRadius": 0.1425,
+    "kerf": 0.0025,
+    "pivot": [
+      0.04,
+      0.38
+    ],
+    "armLength": 0.25,
+    "spindleRadius": 0.025,
+    "spindleWidth": 0.03,
+    "guardWidth": 0.03,
+    "guardHeight": 0.04,
+    "armWidth": 0.03,
+    "pivotSize": [
+      0.06,
+      0.06,
+      0.06
+    ],
+    "maxWidth": 0.095,
+    "maxHeight": 0.095,
+    "minClampLength": 0.04,
+    "minOffcutLength": 0.04,
+    "viseClearance": 0.01,
+    "jawThickness": 0.015,
+    "slotY": 0.15,
+    "slotWidth": 0.012,
+    "slotX": [
+      -0.35,
+      0.2
+    ],
+    "slotClearance": 0.001
+  },
+  "cut": {
+    "station": 0.15,
+    "clampTo": 0.12,
+    "startAngle": -1,
+    "endAngle": 0,
+    "miterAngle": 0
+  },
+  "expected": {
+    "pieces": [
+      [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.08,
+          0.14875,
+          0.08
+        ]
+      ],
+      [
+        [
+          0,
+          0.15125,
+          0
+        ],
+        [
+          0.08,
+          0.3,
+          0.08
+        ]
+      ]
+    ],
+    "volumes": [
+      0.000952,
+      0.000952
+    ],
+    "removed": 0.000016
+  },
+  "cases": [
+    {
+      "id": "reference",
+      "accept": true
+    },
+    {
+      "id": "wrong-material",
+      "stock": {
+        "material": "timber"
+      },
+      "accept": false
+    },
+    {
+      "id": "uncertified",
+      "stock": {
+        "shape": "mesh"
+      },
+      "accept": false
+    },
+    {
+      "id": "height-capacity",
+      "machine": {
+        "maxHeight": 0.07
+      },
+      "accept": false
+    },
+    {
+      "id": "width-capacity",
+      "machine": {
+        "maxWidth": 0.07
+      },
+      "accept": false
+    },
+    {
+      "id": "insufficient-vise",
+      "cut": {
+        "clampTo": 0.03
+      },
+      "accept": false
+    },
+    {
+      "id": "vise-near-blade",
+      "cut": {
+        "clampTo": 0.145
+      },
+      "accept": false
+    },
+    {
+      "id": "insufficient-offcut",
+      "cut": {
+        "station": 0.28
+      },
+      "accept": false
+    },
+    {
+      "id": "miter-not-zero",
+      "cut": {
+        "miterAngle": 0.1
+      },
+      "accept": false
+    },
+    {
+      "id": "bad-stroke-order",
+      "cut": {
+        "startAngle": 0,
+        "endAngle": -1
+      },
+      "accept": false
+    },
+    {
+      "id": "start-intersects-stock",
+      "cut": {
+        "startAngle": -0.2
+      },
+      "accept": false
+    },
+    {
+      "id": "incomplete-crosscut",
+      "cut": {
+        "endAngle": -0.6
+      },
+      "accept": false
+    },
+    {
+      "id": "oversize-spindle",
+      "machine": {
+        "spindleRadius": 0.055
+      },
+      "accept": false
+    },
+    {
+      "id": "blade-obstacle",
+      "obstacle": {
+        "min": [
+          -0.21,
+          0.149,
+          0.1
+        ],
+        "max": [
+          -0.2,
+          0.151,
+          0.11
+        ]
+      },
+      "accept": false
+    },
+    {
+      "id": "guard-obstacle",
+      "obstacle": {
+        "min": [
+          -0.21,
+          0.145,
+          0.42
+        ],
+        "max": [
+          -0.2,
+          0.155,
+          0.425
+        ]
+      },
+      "accept": false
+    },
+    {
+      "id": "pivot-obstacle",
+      "obstacle": {
+        "min": [
+          0.035,
+          0.17,
+          0.405
+        ],
+        "max": [
+          0.045,
+          0.175,
+          0.41
+        ]
+      },
+      "accept": false
+    },
+    {
+      "id": "slot-too-narrow",
+      "machine": {
+        "slotWidth": 0.003
+      },
+      "accept": false
+    },
+    {
+      "id": "slot-misaligned",
+      "machine": {
+        "slotY": 0.18
+      },
+      "accept": false
+    },
+    {
+      "id": "slot-too-short",
+      "machine": {
+        "slotX": [
+          -0.2,
+          0.2
+        ]
+      },
+      "accept": false
+    }
+  ]
+}

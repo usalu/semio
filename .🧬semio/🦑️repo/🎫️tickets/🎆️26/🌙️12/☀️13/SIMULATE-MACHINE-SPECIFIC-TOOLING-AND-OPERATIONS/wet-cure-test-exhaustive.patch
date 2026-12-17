@@ -1,0 +1,24 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs	
+@@ -65,7 +65,7 @@
+         let solid = match &step.measure {
+             ProcessMeasure::Cut { tool, .. } => tool,
+             ProcessMeasure::Attach { component, .. } => component,
+-            ProcessMeasure::Drill { .. } => return None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } => return None,
+         };
+         let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);
+         assert!(loaded.tool_solids.contains(&handle));
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
+@@ -259,7 +259,7 @@
+     let expected = ProcessWorkingScene::from_value(exact["scene"].clone()).expect("neutral typed working scene");
+     assert_eq!(scene, expected, "the complete authored demo retains every neutral stock, pose, origin and measure");
+     for row in fixture["poseScalarBits"].as_array().unwrap() {
+-        let position = match &scene.steps[row["step"].as_u64().unwrap() as usize].measure { ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } => &pose.position };
++        let position = match &scene.steps[row["step"].as_u64().unwrap() as usize].measure { ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => &pose.position };
+         assert_eq!(format!("{:016x}", position[row["coordinate"].as_u64().unwrap() as usize].to_bits()), row["bits"].as_str().unwrap());
+     }
+     assert_eq!(scene.steps.len(), 4, "timber fixture steps: {:?}", scene.steps.iter().map(|step| step.id.as_str()).collect::<Vec<_>>());

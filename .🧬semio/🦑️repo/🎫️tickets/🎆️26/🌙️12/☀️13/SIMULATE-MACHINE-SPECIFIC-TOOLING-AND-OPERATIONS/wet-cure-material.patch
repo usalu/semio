@@ -1,0 +1,57 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs	
+@@ -138,6 +138,24 @@
+     }
+ }
+ 
++/// 🧱️ The declared material of a workpiece; absence means it is unspecified.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, semio_framework_value::CanonicalJsonTree)]
++#[canonical_json(owner = semio_framework_pack_json)]
++pub enum StockMaterial { Concrete }
++
++impl semio_framework_value::ToValue for StockMaterial {
++    fn to_value(&self) -> semio_framework_value::DslValue { semio_framework_value::DslValue::String("concrete".into()) }
++}
++
++impl semio_framework_value::FromValue for StockMaterial {
++    fn from_value(value: semio_framework_value::DslValue) -> Result<Self, semio_framework_value::ValueError> {
++        match value {
++            semio_framework_value::DslValue::String(name) if name == "concrete" => Ok(Self::Concrete),
++            _ => Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "unknown stock material")),
++        }
++    }
++}
++
+ /// 🪵️ The raw workpiece the process starts from — ephemeral working-scene counterpart of the
+ /// persisted `stock_id`/`stock_label`/`stock_pose`/`stock_solid` fields on `Process3dSnapshot`.
+ #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, semio_framework_value::CanonicalJsonTree)]
+@@ -146,13 +164,15 @@
+ pub struct Stock {
+     pub id: String,
+     pub label: String,
+     pub solid: WorkingSolid,
+     pub pose: Pose,
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    pub material: Option<StockMaterial>,
+ }
+ 
+ impl Default for Stock {
+     fn default() -> Self {
+-        Self { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::default(), pose: Pose::default() }
++        Self { id: "stock".into(), label: "Stock".into(), material: None, solid: WorkingSolid::default(), pose: Pose::default() }
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs	
+@@ -73,7 +73,7 @@
+ 
+ #[path = "📐️document-records/🦀️.rs"]
+ mod document_records;
+-pub use document_records::{attachment_id, piece_id, piece_producer, Pose, ProcessMeasure, ProcessStep, ProcessStepPatch, ProcessWorkingScene, StepOrigin, Stock, WorkingSolid};
++pub use document_records::{attachment_id, piece_id, piece_producer, Pose, ProcessMeasure, ProcessStep, ProcessStepPatch, ProcessWorkingScene, StepOrigin, Stock, StockMaterial, WorkingSolid};
+ 
+ #[path = "🧱️brep-converters/🦀️.rs"]
+ mod brep_converters;

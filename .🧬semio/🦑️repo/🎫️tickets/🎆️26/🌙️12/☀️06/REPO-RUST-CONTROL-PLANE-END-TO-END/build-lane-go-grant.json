@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "exact",
+      "issued": true,
+      "retained": true
+    },
+    {
+      "name": "wrong-origin",
+      "wrongOrigin": true,
+      "issued": false
+    },
+    {
+      "name": "wrong-mode",
+      "wrongMode": true,
+      "issued": false
+    },
+    {
+      "name": "foreign-release",
+      "foreignRelease": true,
+      "issued": false
+    },
+    {
+      "name": "receipt-link",
+      "receiptLink": true,
+      "issued": false
+    },
+    {
+      "name": "changed-bytes",
+      "changedBytes": true,
+      "issued": false
+    },
+    {
+      "name": "released-owner",
+      "releaseFirst": true,
+      "issued": false
+    },
+    {
+      "name": "replaced-lock-directory",
+      "replaceLock": true,
+      "issued": false
+    }
+  ],
+  "routes": [
+    {
+      "name": "launcher",
+      "option": "--exclude-dependencies",
+      "issued": true
+    },
+    {
+      "name": "option-not-in-original",
+      "option": "--parallel",
+      "issued": false
+    },
+    {
+      "name": "missing-workspace",
+      "option": "--exclude-dependencies",
+      "omitWork": true,
+      "issued": false
+    }
+  ]
+}

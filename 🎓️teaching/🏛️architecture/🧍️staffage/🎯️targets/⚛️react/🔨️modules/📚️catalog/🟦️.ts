@@ -340,6 +340,23 @@ export class CatalogStore {
     this.#set({ renditions });
   }
 
+  readonly #previewQueue: (() => void)[] = [];
+  #previewSlots = 4;
+
+  /** 🚦️ Bound background preview work while leaving direct navigation independent of the queue. */
+  async loadPreview(entry: ManifestEntry, signal: AbortSignal): Promise<void> {
+    if (signal.aborted) return;
+    if (this.#previewSlots > 0) this.#previewSlots--;
+    else await new Promise<void>((resume) => this.#previewQueue.push(resume));
+    try {
+      if (!signal.aborted) await this.loadAsset(entry, signal);
+    } finally {
+      const next = this.#previewQueue.shift();
+      if (next) next();
+      else this.#previewSlots++;
+    }
+  }
+
   async loadAsset(entry: ManifestEntry, signal: AbortSignal): Promise<void> {
     await this.loadManifest(signal);
     if (signal.aborted || this.#snapshot.manifest === null) return;
@@ -516,6 +533,38 @@ export const categoryOf = (snapshot: CatalogSnapshot, id: CategoryId): CategoryE
 
 /** 📶️ How far the loading of the categories a view needs has come. */
 export type AssetLoading = { readonly busy: boolean; readonly cancelled: boolean; readonly done: number; readonly total: number; readonly cancel: () => void; readonly retry: () => void };
+
+/** 🧺 Load distinct members of the active view, sharing the bounded preview queue. */
+export function useSelectedAssets(store: CatalogStore, wanted: boolean, ids: readonly string[]): AssetLoading {
+  const { manifest, rows } = useCatalog(store);
+  const selected = new Set(ids);
+  const key = [...selected].join(",");
+  const [cancelled, setCancelled] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => setCancelled(false), [key]);
+  useEffect(() => {
+    if (!wanted || cancelled || !manifest || !key) return;
+    const run = new AbortController();
+    controller.current = run;
+    const entries = new Map(manifest.entries.map((entry) => [entry.id, entry]));
+    for (const id of key.split(",")) {
+      const entry = entries.get(id);
+      if (entry) void store.loadPreview(entry, run.signal);
+    }
+    return () => run.abort();
+  }, [store, wanted, manifest, key, cancelled, attempt]);
+  const members = rows.filter((row) => selected.has(row.entry.id));
+  const pending = members.filter((row) => row.status === "pending").length;
+  return {
+    busy: wanted && !cancelled && pending > 0,
+    cancelled: cancelled && pending > 0,
+    total: members.length,
+    done: members.length - pending,
+    cancel: () => { controller.current?.abort(); setCancelled(true); },
+    retry: () => { setCancelled(false); setAttempt((value) => value + 1); },
+  };
+}
 
 /** 📥️ Loads the categories in `scope` (all by default) while `wanted`, with progress; `cancel` stops it and stays stopped until `retry` or until `resetKey` changes. */
 export function useAssetLoading(store: CatalogStore, wanted: boolean, scope: readonly CategoryId[] | "all", resetKey = ""): AssetLoading {

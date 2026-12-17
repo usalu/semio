@@ -179,137 +179,6 @@ pub struct WfcCell2d {
 }
 //#endregion 🔖️Media
 
-//#region 🔖️Solver
-/// 🎯️ Which unresolved cell the solver collapses next — the wire twin of the engine's `ObserveHeuristic`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, ToValue, FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[value(rename_all = "kebab-case")]
-pub enum WfcHeuristic2d {
-    #[default]
-    WeightedEntropy,
-    Mrv,
-    Scanline,
-}
-
-impl WfcHeuristic2d {
-    pub const ALL: [Self; 3] = [Self::WeightedEntropy, Self::Mrv, Self::Scanline];
-
-    /// 🔤️ The wire token of this heuristic.
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::WeightedEntropy => "weighted-entropy",
-            Self::Mrv => "mrv",
-            Self::Scanline => "scanline",
-        }
-    }
-
-    /// 🔤️ The heuristic a wire token names.
-    pub fn parse(token: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|heuristic| heuristic.label() == token)
-    }
-}
-
-/// 🎰️ Which restart schedule the solver follows once an attempt spends its backtrack budget.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, ToValue, FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[value(rename_all = "kebab-case")]
-pub enum WfcRestartKind2d {
-    #[default]
-    Never,
-    Fixed,
-    Geometric,
-    Luby,
-}
-
-impl WfcRestartKind2d {
-    pub const ALL: [Self; 4] = [Self::Never, Self::Fixed, Self::Geometric, Self::Luby];
-
-    /// 🔤️ The wire token of this restart kind.
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Never => "never",
-            Self::Fixed => "fixed",
-            Self::Geometric => "geometric",
-            Self::Luby => "luby",
-        }
-    }
-
-    /// 🔤️ The restart kind a wire token names.
-    pub fn parse(token: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|kind| kind.label() == token)
-    }
-}
-
-/// 🎰️ The restart schedule: `never` carries neither `base` nor `factor`; `fixed` and `luby` carry a `base >= 1` and no `factor`; `geometric` carries a `base >= 1` and a finite `factor > 1`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[value(rename_all = "camelCase")]
-pub struct WfcRestart2d {
-    pub kind: WfcRestartKind2d,
-    #[value(default, skip_serializing_if = "Option::is_none")]
-    pub base: Option<u64>,
-    #[value(default, skip_serializing_if = "Option::is_none")]
-    pub factor: Option<f64>,
-}
-
-/// ⚙️ The persisted solver settings of this document — authored only via `change-solver`, never ambient, so the solve inference's `DepHash` caching stays sound. The default reproduces the engine's `WfcJobConfig::default()`: weighted entropy, unlimited backtracks, no restarts, one attempt.
-#[derive(Clone, Copy, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[value(rename_all = "camelCase")]
-pub struct WfcSolver2d {
-    pub heuristic: WfcHeuristic2d,
-    #[value(default, skip_serializing_if = "Option::is_none")]
-    pub max_backtracks: Option<u64>,
-    pub restart: WfcRestart2d,
-    pub max_attempts: u32,
-}
-
-impl Default for WfcSolver2d {
-    fn default() -> Self {
-        Self { heuristic: WfcHeuristic2d::WeightedEntropy, max_backtracks: None, restart: WfcRestart2d::default(), max_attempts: 1 }
-    }
-}
-
-impl WfcSolver2d {
-    /// 🛡️ Why these settings are refused, `None` when they are admissible.
-    pub fn refusal(&self) -> Option<&'static str> {
-        if self.max_attempts == 0 {
-            return Some("grid2d-solver-max-attempts-below-one");
-        }
-        let WfcRestart2d { kind, base, factor } = self.restart;
-        match kind {
-            WfcRestartKind2d::Never if base.is_some() || factor.is_some() => Some("grid2d-solver-restart-never-takes-no-parameters"),
-            WfcRestartKind2d::Fixed | WfcRestartKind2d::Luby if base.is_none_or(|base| base == 0) || factor.is_some() => Some("grid2d-solver-restart-needs-base-at-least-one-and-no-factor"),
-            WfcRestartKind2d::Geometric if base.is_none_or(|base| base == 0) || factor.is_none_or(|factor| !factor.is_finite() || factor <= 1.0) => Some("grid2d-solver-restart-geometric-needs-base-at-least-one-and-factor-above-one"),
-            _ => None,
-        }
-    }
-
-    /// 🔌️ The ONE mapping from these settings to the engine's job configuration — host inference and interactive fill both read it, so a cached solve equals the interactive preview. Out-of-range values are clamped like every reader of this document (`attempts >= 1`, `base >= 1`, `factor > 1`).
-    pub fn job_config(&self) -> semio_s_plugin_wfc_engine::job::WfcJobConfig {
-        use semio_s_plugin_wfc_engine::job::{ObserveHeuristic, RestartSchedule, WfcJobConfig};
-        let base = self.restart.base.unwrap_or(1).max(1);
-        let factor = self.restart.factor.filter(|factor| factor.is_finite() && *factor > 1.0).unwrap_or(2.0);
-        WfcJobConfig {
-            heuristic: match self.heuristic {
-                WfcHeuristic2d::WeightedEntropy => ObserveHeuristic::WeightedEntropy,
-                WfcHeuristic2d::Mrv => ObserveHeuristic::Mrv,
-                WfcHeuristic2d::Scanline => ObserveHeuristic::Scanline,
-            },
-            max_backtracks: self.max_backtracks,
-            restart: match self.restart.kind {
-                WfcRestartKind2d::Never => RestartSchedule::Never,
-                WfcRestartKind2d::Fixed => RestartSchedule::Fixed(base),
-                WfcRestartKind2d::Geometric => RestartSchedule::Geometric { base, factor },
-                WfcRestartKind2d::Luby => RestartSchedule::Luby(base),
-            },
-            max_attempts: self.max_attempts.max(1),
-            ..WfcJobConfig::default()
-        }
-    }
-}
-//#endregion 🔖️Solver
-
 //#region 🔖️Snapshot
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, ArtifactSchema, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[value(rename_all = "camelCase")]
@@ -321,9 +190,6 @@ pub struct Grid2dSnapshot {
     /// the solve inference's `DepHash` caching stays sound.
     #[state(artifact)]
     pub seed: u64,
-    /// ⚙️ Persisted solver settings — authored only via `change-solver`; the headless inference and the interactive fill both map them through [`WfcSolver2d::job_config`].
-    #[state(artifact)]
-    pub solver: WfcSolver2d,
     #[state(artifact)]
     pub width: u32,
     #[state(artifact)]
@@ -355,7 +221,6 @@ impl Default for Grid2dSnapshot {
         Self {
             schema: WFC_GRID2D_DOCUMENT_SCHEMA.into(),
             seed: 0,
-            solver: WfcSolver2d::default(),
             width: 1,
             height: 1,
             cell_width: 1.0,

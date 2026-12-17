@@ -1,0 +1,99 @@
+{
+  "machineId": "curingSystem",
+  "capabilityId": "wetCure",
+  "cases": [
+    {
+      "name": "three days",
+      "durationSeconds": 259200,
+      "enabled": true,
+      "stockVolume": 1.2,
+      "expectedVolume": 1.2,
+      "expectedMoistCuringSeconds": 259200,
+      "stockWidth": 1,
+      "stockDepth": 1.2,
+      "blanketWidth": 2,
+      "blanketDepth": 2,
+      "coverageAccepted": true
+    },
+    {
+      "name": "seven days",
+      "durationSeconds": 604800,
+      "enabled": true,
+      "stockVolume": 1.2,
+      "expectedVolume": 1.2,
+      "expectedMoistCuringSeconds": 604800,
+      "stockWidth": 1,
+      "stockDepth": 1.2,
+      "blanketWidth": 2,
+      "blanketDepth": 2,
+      "coverageAccepted": true
+    },
+    {
+      "name": "disabled step",
+      "durationSeconds": 604800,
+      "enabled": false,
+      "stockVolume": 1.2,
+      "expectedVolume": 1.2,
+      "expectedMoistCuringSeconds": 0,
+      "stockWidth": 1,
+      "stockDepth": 1.2,
+      "blanketWidth": 2,
+      "blanketDepth": 2,
+      "coverageAccepted": true
+    },
+    {
+      "name": "blanket too narrow",
+      "durationSeconds": 604800,
+      "enabled": true,
+      "stockVolume": 1.2,
+      "expectedVolume": 1.2,
+      "expectedMoistCuringSeconds": 0,
+      "stockWidth": 1,
+      "stockDepth": 1.2,
+      "blanketWidth": 0.9,
+      "blanketDepth": 2,
+      "coverageAccepted": false
+    }
+  ],
+  "timeline": {
+    "steps": [
+      {
+        "durationSeconds": 259200,
+        "enabled": true,
+        "index": 0
+      },
+      {
+        "durationSeconds": 345600,
+        "enabled": true,
+        "index": 2
+      },
+      {
+        "durationSeconds": 86400,
+        "enabled": false,
+        "index": 4
+      }
+    ],
+    "cursors": [
+      {
+        "index": 0,
+        "expectedMoistCuringSeconds": 0
+      },
+      {
+        "index": 1,
+        "expectedMoistCuringSeconds": 259200
+      },
+      {
+        "index": 2,
+        "expectedMoistCuringSeconds": 259200
+      },
+      {
+        "index": 3,
+        "expectedMoistCuringSeconds": 604800
+      },
+      {
+        "index": 5,
+        "expectedMoistCuringSeconds": 604800
+      }
+    ]
+  }
+}

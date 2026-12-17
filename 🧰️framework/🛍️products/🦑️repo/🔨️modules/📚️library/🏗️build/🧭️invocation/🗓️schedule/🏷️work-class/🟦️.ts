@@ -1,4 +1,3 @@
-import {basename} from "node:path";
 import {scheduledEstimateV1} from "../../../🗓️scheduler/📈️learn/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
@@ -28,7 +27,7 @@ export function workCommandsV1(execution:WorkExecutionV1):readonly string[]|unde
  * @see ../../../🏃️execution/🧬️schema/⚖️work.json */
 export function workCommandsStartNoCompilerV1(commands:readonly string[]):boolean{
  const compilers=WORK_CLASS_POLICY_V1.compilerPrograms;
- return commands.every(command=>command.split(SEGMENTS_V1).every(segment=>!wordsOfV1(segment).some(word=>compilers.includes(basename(word)))));
+ return commands.every(command=>command.split(SEGMENTS_V1).every(segment=>!wordsOfV1(segment).some(word=>compilers.includes(word.split(/[\\/]/u).at(-1)!.toLowerCase().replace(/\.exe$/u,"")))));
 }
 
 /** 🏷️ The kind of one planned target: a script when it runs nothing (a no-op) or declares `metadata.semio.work.class: "script"` (schema `⚖️work.json`) and none of its commands starts a compiler; a target that declares nothing, or one the graph does not describe, may compile. */

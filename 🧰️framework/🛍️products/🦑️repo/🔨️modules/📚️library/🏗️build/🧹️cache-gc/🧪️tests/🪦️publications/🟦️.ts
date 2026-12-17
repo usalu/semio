@@ -15,7 +15,7 @@ const ports=(free:number,log:string[]):GraphReclaimPortsV1=>({
  open:async()=>({close:async()=>{log.push("close");}}),
  free:async()=>free,
  selected:async()=>{log.push("selected");},
- optional:async()=>{log.push("optional");},
+ optional:async()=>{log.push("optional");return{consumed:true as const,acquired:false as const};},
  publications:async(_image,dryRun)=>{log.push("publications:"+dryRun);return graphProducerPublicationsV1(root,dryRun,new AbortController().signal);}
 });
 beforeAll(()=>{

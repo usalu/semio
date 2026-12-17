@@ -1,0 +1,179 @@
+{
+  "description": "SHA-256 of patches and live source anchors when inventoried; dependent patches target intermediate staged contents and require ordered application plus revalidation.",
+  "patches": [
+    {
+      "name": "wet-cure-types-flow.patch",
+      "sha256": "8d6b3a5d8ecc8b615f537b0907363d85a997a425a4a17f94af0214932c5253fc",
+      "liveAnchors": [
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs",
+          "sha256": "72fa0a9b2418cced19f378f6c0f7a930a1212444d89a1c3e5c8dd2fd074ef6dd"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs",
+          "sha256": "6fba61bf9e2cc0e6b84f7837a883088fdaabe0063b2eede63f3038d771e4ef88"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs",
+          "sha256": "cc2885351386d29cf2e10239eaa880becd9028438983cdcd1c0e964a24608b34"
+        }
+      ]
+    },
+    {
+      "name": "wet-cure-replay.patch",
+      "sha256": "6e604e04d887f7f7c7076b8f1a1084442f9f9cbddd3790adf0ae158c80111af5",
+      "liveAnchors": [
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs",
+          "sha256": "c3cfca3aebf3a2ce0102132b7def40931e3313e864e8a029dff7e9051771ac02"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🦀️.rs",
+          "sha256": "d95b7f162fde9d91a75f97b03ebeeeeddbfb16f32c8a664dc99f09a420aabbee"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs",
+          "sha256": "8dc320bd45843edba495b21e1b79759de7b7d2945efc83c6144aaa75c0ea1fb7"
+        }
+      ]
+    },
+    {
+      "name": "wet-cure-editor.patch",
+      "sha256": "b06406b0f29df5f330cbf6f242183e392de9300947fdfb46424e08d50e6b9fda",
+      "liveAnchors": [
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs",
+          "sha256": "fcc1c11402b5f8225bd3db9892eea37d4ecf0b28c46795ec04628e6da31d249e"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🦀️.rs",
+          "sha256": "3a0f216e04c62ca529d5d38e4ad5683589a5070f1f2b620eb35f9bfd9aa813b8"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs",
+          "sha256": "f1800f765e3a2af7daf5ceebf72ed08238d00f99206198366920b39b0a090b78"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🦀️.rs",
+          "sha256": "eb383161056358a3cb88ad156dbbe50df125cc979779e651ef1ffa5f36d3dbe5"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs",
+          "sha256": "ca891078cae9d9b01396e48cd4f0c5d045686eaeb4e6c6163ea822abe499fabc"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs",
+          "sha256": "f8272ce2b6d66ff86a85d4f0f04b80aed792083618b77f9eb2a8333bda619bad"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+          "sha256": "900d21ae4dc2afb3618fcd66578f36347fc5ad5d1b27d3ad3e7cfadf0ac97e36"
+        }
+      ]
+    },
+    {
+      "name": "wet-cure-material.patch",
+      "sha256": "db65adf6c69e4c74a2fe5263c3b32c4103e714437522f78ddb469431de14cf35",
+      "liveAnchors": [
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs",
+          "sha256": "72fa0a9b2418cced19f378f6c0f7a930a1212444d89a1c3e5c8dd2fd074ef6dd"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs",
+          "sha256": "19b1f288d2dabeca70bbdfb18623cd880b8c59aac0fe6577a91972aab1099aca"
+        }
+      ]
+    },
+    {
+      "name": "wet-cure-material-replay.patch",
+      "sha256": "51db7a96f24155a4d6481d07eef4dd1d6ec159573777bee2df89b1331a194a96",
+      "liveAnchors": [
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs",
+          "sha256": "8dc320bd45843edba495b21e1b79759de7b7d2945efc83c6144aaa75c0ea1fb7"
+        }
+      ]
+    },
+    {
+      "name": "wet-cure-material-admission.patch",
+      "sha256": "19b484e0d7410beb532d5cd51ac89e29b49c99fcf71c41401776d0e7e5e73283",
+      "liveAnchors": [
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs",
+          "sha256": "f1800f765e3a2af7daf5ceebf72ed08238d00f99206198366920b39b0a090b78"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs",
+          "sha256": "fcc1c11402b5f8225bd3db9892eea37d4ecf0b28c46795ec04628e6da31d249e"
+        }
+      ]
+    },
+    {
+      "name": "wet-cure-mutation-archive.patch",
+      "sha256": "464ca11f8357f26c194da3bae487011c259439a4ed2d1ce8d9e716ea136efef0",
+      "liveAnchors": [
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs",
+          "sha256": "8d68baf7209f5acd0c574ac138ec5347ea4da79259db0d39546fedb84ba18ce4"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+          "sha256": "f6d8ea9b9e06c25659261b5811cd849d8483ac8ffbc9947c32c1da669a2fa9a7"
+        }
+      ]
+    },
+    {
+      "name": "wet-cure-strict-flow.patch",
+      "sha256": "e6d6e738bb6ab0a03adc2baf5d3306a625348823221686fd474b70cdbfe5202a",
+      "liveAnchors": [
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs",
+          "sha256": "cc2885351386d29cf2e10239eaa880becd9028438983cdcd1c0e964a24608b34"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🧪️tests/🔬️unit/🦀️.rs",
+          "sha256": "7e101cd7d735faa7f4615ec966d4c0fb27544a23ed22e40d31570f82998e7f4a"
+        }
+      ]
+    },
+    {
+      "name": "wet-cure-flow-tests.patch",
+      "sha256": "9e283571ba5d11684a46d44fa2142b4ba7362fd60863fd7e7c604ef2e4426a12",
+      "liveAnchors": [
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🧪️tests/🔬️unit/🦀️.rs",
+          "sha256": "7e101cd7d735faa7f4615ec966d4c0fb27544a23ed22e40d31570f82998e7f4a"
+        }
+      ]
+    },
+    {
+      "name": "wet-cure-sqlite.patch",
+      "sha256": "65f0a36a537e734b913014754ea8b081057cb46578094242360b29d87ffed422",
+      "liveAnchors": [
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql",
+          "sha256": "e0a9d8a03b7186925d2b895e5193c02376d305c8e0f0a52e89ee4e451a88bdab"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+          "sha256": "2daccbc7dff0f99c6084b54c528dd1b993e26b5b60635f3621c2c49ddadf9c5e"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts",
+          "sha256": "aa9f0ac8a4e686d4eb87b1079f7475eb39e8acdc6e52a9fa7ee3ad6ec0a42383"
+        }
+      ]
+    },
+    {
+      "name": "wet-cure-sqlite-semantic.patch",
+      "sha256": "2e87ed08217396bdf090bfb56c673a1d247afa3bf06d9de94f72525ebb6244a1",
+      "liveAnchors": [
+        {
+          "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧮️semantic/🦀️.rs",
+          "sha256": "c675df536753ee573628af4bd3d6c1a306b474a45e83e1be8f1d00153473b95b"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "valid": [
+    {
+      "v": 1,
+      "op": "heartbeat"
+    }
+  ],
+  "invalid": [
+    {
+      "v": 2,
+      "op": "heartbeat"
+    },
+    {
+      "op": "heartbeat"
+    },
+    {
+      "v": 1,
+      "op": "heartbeat",
+      "bytes": 0
+    }
+  ]
+}

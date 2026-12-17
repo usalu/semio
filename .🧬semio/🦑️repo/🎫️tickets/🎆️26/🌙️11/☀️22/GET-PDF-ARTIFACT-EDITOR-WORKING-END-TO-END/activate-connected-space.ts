@@ -4,6 +4,9 @@ import { dirname, join } from "node:path";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { productFingerprint } from "./browser-fingerprint.ts";
+import { acceptanceProductsRootV1 } from "./acceptance-cut.ts";
+import { prepareConnectedPdfSelectionV1 } from "./activation-cut-selection.ts";
+import { assertConnectedVendorUnchangedV1, selectConnectedVendorV1, verifyConnectedVendorV1 } from "./activation-vendor.ts";
 import { validateReseedEvidence } from "./activation-reseed-check.mjs";
 
 /** 🧭️ Stages the real hosted Space and PDF dependency closure in a private prototype. */
@@ -58,8 +61,13 @@ if (custody) {
     if (!/^[a-f0-9]{64}$/u.test(custodyHashes.get(name) ?? "")) throw new Error("Missing connected component digest " + name);
   }
 }
-const shared = join(root, ".cache/b/p/m/browser/prototype/modules");
-const pdfSource = join(shared, pdfDirectory);
+const products = acceptanceProductsRootV1(root);
+const shared = join(products, "browser/prototype/modules");
+if (spaceOnly && (process.env.PDF_CONNECTED_COMPONENT_MODULE !== undefined || process.env.PDF_CONNECTED_SOURCE_ROOT !== undefined)) throw new Error("Space-only activation cannot select a PDF cut");
+const pdfSelection = spaceOnly ? undefined : await prepareConnectedPdfSelectionV1(products, process.env, pdfDirectory, root);
+const pdfSource = pdfSelection?.module ?? join(shared, pdfDirectory);
+const vendorSource = selectConnectedVendorV1(products, pdfSelection?.cut, PREVIEW2_VENDOR_RELATIVE);
+const vendorProof = pdfSelection?.cut ? await verifyConnectedVendorV1(products, vendorSource) : undefined;
 const proofPath = process.env.PDF_CONNECTED_COMPONENT_PROOF;
 if (!spaceOnly) {
   if (custody && !proofPath) throw new Error("Connected activation requires the verified PDF browser component receipt");
@@ -95,6 +103,8 @@ if (reusedActivation) {
   const proof = JSON.parse(await readFile(proofPath, "utf8"));
   if (!isDeepStrictEqual(proof.files, await productFingerprint(join(reusedActivation, "modules", pdfDirectory))))
     throw new Error("Reused activation PDF differs from the verified browser component receipt");
+  await pdfSelection?.recheck();
+  if (vendorProof) await assertConnectedVendorUnchangedV1(products, vendorSource, join(reusedActivation, "modules", PREVIEW2_VENDOR_RELATIVE), vendorProof);
   console.log("Verified reusable Space, Stdio and PDF activation in " + reusedActivation);
   process.exit(0);
 }
@@ -123,7 +133,7 @@ if (reseedActivation) {
   if (await readFile(priorWorker, "utf8") !== shardWorkerSource()) throw new Error("Reseed worker runtime differs");
   const vendor = join(reseedActivation, "modules", PREVIEW2_VENDOR_RELATIVE);
   const vendorDigest = await activationFilesDigest(artifactFiles(vendor));
-  if (vendorDigest !== await activationFilesDigest(artifactFiles(join(shared, PREVIEW2_VENDOR_RELATIVE)))) throw new Error("Reseed vendor runtime differs");
+  if (vendorDigest !== await activationFilesDigest(artifactFiles(vendorSource))) throw new Error("Reseed vendor runtime differs");
   for (const row of compiled) if (createHash("sha256").update(await readFile(join(modules.get(row.pluginId)!, "🛂️.descriptor.semio"))).digest("hex") !== row.descriptorSha256) throw new Error("Reseed descriptor differs for " + row.pluginId);
   reseed = { compiled, modules, vendor, vendorDigest, evidenceBytes };
 }
@@ -135,14 +145,17 @@ const vendor = join(modules, PREVIEW2_VENDOR_RELATIVE);
 await mkdir(modules, { recursive: true });
 await mkdir(join(candidate, "extensions"));
 await mkdir(dirname(vendor), { recursive: true });
-await cp(reseed?.vendor ?? join(shared, PREVIEW2_VENDOR_RELATIVE), vendor, { recursive: true });
-if (reseed && (await activationFilesDigest(artifactFiles(vendor)) !== reseed.vendorDigest || await activationFilesDigest(artifactFiles(reseed.vendor)) !== reseed.vendorDigest || await activationFilesDigest(artifactFiles(join(shared, PREVIEW2_VENDOR_RELATIVE))) !== reseed.vendorDigest)) throw new Error("Reseed vendor runtime changed during copy");
+await cp(reseed?.vendor ?? vendorSource, vendor, { recursive: true });
+if (vendorProof) await assertConnectedVendorUnchangedV1(products, vendorSource, vendor, vendorProof);
+if (reseed && (await activationFilesDigest(artifactFiles(vendor)) !== reseed.vendorDigest || await activationFilesDigest(artifactFiles(reseed.vendor)) !== reseed.vendorDigest || await activationFilesDigest(artifactFiles(vendorSource)) !== reseed.vendorDigest)) throw new Error("Reseed vendor runtime changed during copy");
 const installed = [];
 if (!spaceOnly) {
   const pdf = join(modules, pdfDirectory);
   const digest = await activationComponentDigestV1(pdfSource);
   await cp(pdfSource, pdf, { recursive: true });
   if (await activationComponentDigestV1(pdf) !== digest) throw new Error("The installed PDF module changed during the isolated copy");
+  await pdfSelection?.recheck();
+  if (proofPath && !isDeepStrictEqual(JSON.parse(await readFile(proofPath, "utf8")).files, await productFingerprint(pdf))) throw new Error("The installed PDF module differs from its proof");
   installed.push({ pluginId: "stdio-pdf", artifactSha256: digest });
 }
 await mkdir(join(modules, MODULE_SHARD_DIRECTORY), { recursive: true });
@@ -204,5 +217,8 @@ const session = playgroundSessionStagedOutputPath(join(candidate, "sessions"), "
 await mkdir(dirname(session), { recursive: true });
 await writeFile(session, renderPlaygroundSessionTypeScript("s", { ...catalog, entries }));
 await writeFile(join(candidate, "evidence.json"), JSON.stringify({ compiled: staged, activated: artifacts }, null, 2));
+await pdfSelection?.recheck();
+if (vendorProof) await assertConnectedVendorUnchangedV1(products, vendorSource, vendor, vendorProof);
+if (!spaceOnly && proofPath && !isDeepStrictEqual(JSON.parse(await readFile(proofPath, "utf8")).files, await productFingerprint(join(modules, pdfDirectory)))) throw new Error("The activated PDF module changed before publication");
 await writeFile(join(generated, spaceOnly ? "connected-space-only-activation-root" : "connected-activation-root"), candidate);
 console.log(`Activated s prototype with ${artifacts.map(row => row.pluginId).join(", ")} in ${candidate}`);

@@ -82,7 +82,7 @@ pub(super) fn recognized(unit:&Value)->bool{
     if unit["language"]!="dotnet"||unit["dependencies"].as_array().is_none_or(|rows|!rows.is_empty()){return false;}
     let Some(project)=project(unit)else{return false;};
     let mut argv=project.arguments("{out}");
-    argv.insert(0,rules()["command"].as_str().unwrap().into());
+    argv.insert(0,rules()["toolAlias"].as_str().unwrap().into());
     let face=if unit["kind"]=="library"{json!({"kind":rules()["interface"]})}else{Value::Null};
     unit["action"]["argv"]==json!(argv)&&unit["action"]["env"]==json!(project.environment())
         && unit["outputs"]==json!([format!("{}.dll",project.assembly)])&&unit["interface"]==face

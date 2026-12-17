@@ -1,6 +1,6 @@
 import{isOpaqueSourcePathV1}from"../📥️inputs/👻️opaque-source/🟨️.mjs";
-import {buildBooleanOptionV1,buildOptionV1,buildOptionsV1,buildSelectorPatternV1,literalBuildProjectSelectorsV1,selectBuildNamesV1,selectLiteralBuildProjectsV1} from "./📥️options/🟦️.ts";
-export {buildBooleanOptionV1,buildOptionV1,buildOptionsV1} from "./📥️options/🟦️.ts";
+import {buildBooleanOptionV1,planOnlyInvocationV1,buildOptionV1,buildOptionsV1,buildSelectorPatternV1,literalBuildProjectSelectorsV1,selectBuildNamesV1,selectLiteralBuildProjectsV1} from "./📥️options/🟦️.ts";
+export {buildBooleanOptionV1,planOnlyInvocationV1,buildOptionV1,buildOptionsV1} from "./📥️options/🟦️.ts";
 import {validatePortableTaskArgumentsV1} from "./📥️options/🛂️arguments/🟦️.ts";
 import type { BuildGraphV1 } from "../🕸️graph/📋️model/🟦️.ts";
 import { watchCallbackV1, watchUsageV1, type BuildWatchChildPortV1 } from "./👁️watch/🟦️.ts";
@@ -14,12 +14,6 @@ import ownership from "../../🗂️workspaces/🔣️policy.json" with { type: 
 import { openWatchSetV1, watchLayoutV1 } from "../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🌳️roots/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { GlobV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🌐️glob/🟦️.ts";
-
-/** 🔭️ A task request that only produces the plan and never executes task arguments. */
-export function planOnlyInvocationV1(args:readonly string[]):boolean {
-  const boundary=args.indexOf("--"),head=boundary<0?args:args.slice(0,boundary);
-  return buildBooleanOptionV1(head,"dry-run")===true||head.some(argument=>argument==="--graph"||argument.startsWith("--graph="));
-}
 
 /** 📋️ These commands plan from the admitted graph without installing task dependencies. */
 export function repositoryTaskPlanOnlyV1(tool:string,args:readonly string[]):boolean {

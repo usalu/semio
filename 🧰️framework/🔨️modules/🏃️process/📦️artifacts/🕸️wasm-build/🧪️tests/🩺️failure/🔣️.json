@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "name": "a compiler error in the JSON stream is kept with its rendered text",
+      "stdout": ["{\"reason\":\"compiler-artifact\",\"package_id\":\"a\"}", "{\"reason\":\"compiler-message\",\"message\":{\"level\":\"warning\",\"rendered\":\"warning: unused\"}}", "{\"reason\":\"compiler-message\",\"message\":{\"level\":\"error\",\"message\":\"cannot find value `x`\",\"rendered\":\"error[E0425]: cannot find value `x`\"}}"],
+      "stderr": ["   Compiling a v0.1.0", "error: could not compile `a` (lib) due to 1 previous error"],
+      "outcome": {"version": 1, "status": 101, "signal": null},
+      "errors": ["error[E0425]: cannot find value `x`"],
+      "stderrLines": ["Compiling a v0.1.0", "error: could not compile `a` (lib) due to 1 previous error"],
+      "firstLine": "[wasm] the compiler failed with exit status 101 / der Compiler schlug mit Exit-Status 101 fehl"
+    },
+    {
+      "name": "a killed compiler names the signal, its exit status and the sender, and has no compiler error",
+      "stdout": [],
+      "stderr": ["   Compiling semio-os-store-backbone v0.1.0"],
+      "outcome": {"version": 1, "status": null, "signal": "SIGKILL"},
+      "sender": "warden danger cancel of pid 7, 2192 MB / Wächter danger-Abbruch von pid 7, 2192 MB",
+      "errors": [],
+      "stderrLines": ["Compiling semio-os-store-backbone v0.1.0"],
+      "firstLine": "[wasm] the compiler was killed by SIGKILL, exit status 137 (warden danger cancel of pid 7, 2192 MB / Wächter danger-Abbruch von pid 7, 2192 MB) / der Compiler wurde durch SIGKILL beendet, Exit-Status 137 (warden danger cancel of pid 7, 2192 MB / Wächter danger-Abbruch von pid 7, 2192 MB)"
+    },
+    {
+      "name": "a failure that printed nothing says so",
+      "stdout": ["not json {"],
+      "stderr": [],
+      "outcome": {"version": 1, "status": 1, "signal": null},
+      "errors": [],
+      "stderrLines": [],
+      "firstLine": "[wasm] the compiler failed with exit status 1 / der Compiler schlug mit Exit-Status 1 fehl"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "instanceId": 17,
+  "operationId": "91",
+  "generation": "9",
+  "offset": "4",
+  "length": 0,
+  "action": "read",
+  "bytes": [5, 6],
+  "outputClosed": false,
+  "acknowledged": false,
+  "sourceClosed": false
+}

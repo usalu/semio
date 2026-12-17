@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "path": "..edition",
+      "inside": true
+    },
+    {
+      "path": "..edition/out.txt",
+      "inside": true
+    },
+    {
+      "path": ".../x",
+      "inside": true
+    },
+    {
+      "path": "../escape",
+      "inside": false
+    },
+    {
+      "path": "..",
+      "inside": false
+    },
+    {
+      "path": ".",
+      "inside": false
+    }
+  ]
+}

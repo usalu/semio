@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "name": "same operation and source", "source": 1, "operation": 2, "nextSource": 1, "nextOperation": 2, "expected": true },
+    { "name": "changed source", "source": 1, "operation": 2, "nextSource": 3, "nextOperation": 2, "expected": false },
+    { "name": "changed operation", "source": 1, "operation": 2, "nextSource": 1, "nextOperation": 4, "expected": false }
+  ]
+}

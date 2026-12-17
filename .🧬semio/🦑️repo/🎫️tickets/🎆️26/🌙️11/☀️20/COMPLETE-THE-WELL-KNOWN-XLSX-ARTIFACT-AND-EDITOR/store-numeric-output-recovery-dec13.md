@@ -1,0 +1,9 @@
+# Numeric XML handoff recovery
+
+The candidate in `🗑️generated/store-numeric-output-recovery` adds a paid recovery and retry cycle for a refused cancellation handback. It moves the same authored XML node between the protected writer slot and a private recovery slot, requiring a fresh construction and work action for each move. Receipt settlement checks the original action, binding, finished work and exact node allocation. Repeated refusal preserves custody and keeps writer release fenced.
+
+The direct Rust fixture passed 17 tests in run `20261213T102151559Z-46152-f62xog`. Its cancellation test covers refused start, accepted start before insertion, partial insertion, refused completed insertion, accepted insertion and repeated refused return/recovery actions. It checks recovery of the original node and restoration of the original row, and rejects reuse of a stale action. The fixture uses modeled framework effects and receipt witnesses; it does not demonstrate a registered Store driver or actual framework effect execution.
+
+The staged implementation only handles the existing one-cell replacement handoff. Joining a separately owned published row proof requires its exact source and receipt interface, and remains open.
+
+The requested publication seam was inspected at store-array-restore-publication/publication-diff.rs. PreparedSheetDataProof::confirm authenticates the whole final candidate. The existing SheetRowSeat::sheet lends the tree without tracking live nested row batches or dense slots. Even a completed sheet-level batch therefore cannot establish that all cell operations have finished or the whole dense rectangle has been visited. A parent assembly owner must register and settle each child, authenticate complete dense traversal, freeze further access and settle candidate transfer before issuing this proof. No whole-sheet proof was fabricated from the one-cell fixture.

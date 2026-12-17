@@ -9,6 +9,9 @@ pub(super) mod sealed;
 #[path="current.rs"]
 pub mod current;
 
+#[path = "task_overlay.rs"]
+pub mod task_overlay;
+
 use serde_json::{value::RawValue, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Write};

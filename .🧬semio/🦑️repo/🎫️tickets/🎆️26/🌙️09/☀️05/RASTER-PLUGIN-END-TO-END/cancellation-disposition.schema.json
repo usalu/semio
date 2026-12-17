@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Typed Operation Terminal Disposition Proposal",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["actor", "instance", "window", "operation", "generation", "disposition"],
+  "properties": {
+    "actor": {"type": "string", "minLength": 1, "maxLength": 256},
+    "instance": {"type": "integer", "minimum": 0, "maximum": 4294967295},
+    "window": {"type": "string", "minLength": 1, "maxLength": 256},
+    "operation": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+    "generation": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+    "disposition": {"enum": ["committed", "cancelled", "partial", "fault", "unknown"]}
+  }
+}

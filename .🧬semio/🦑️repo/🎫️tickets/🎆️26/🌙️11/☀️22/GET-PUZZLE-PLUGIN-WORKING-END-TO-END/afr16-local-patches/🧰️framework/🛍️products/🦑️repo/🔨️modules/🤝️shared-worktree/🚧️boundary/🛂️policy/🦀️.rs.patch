@@ -1,0 +1,30 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🛂️policy/🦀️.rs
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🛂️policy/🦀️.rs
+@@ -107,18 +107,6 @@
+     rooted.iter().any(|root| path == root || path.strip_prefix(root.as_str()).is_some_and(|rest| rest.starts_with('/'))) || path.split('/').any(|part| { let plain = plain_name(part); names.iter().any(|name| name.as_str() == plain) })
+ }
+ 
+-static LITTER: LazyLock<(Vec<String>, Vec<String>)> = LazyLock::new(|| {
+-    let policy = serde_json::from_str::<Value>(include_str!("../🧬️schema/🔣️.json")).expect("boundary schema")["definitions"]["LitterPolicy"]["const"].clone();
+-    let strings = |key: &str| policy[key].as_array().expect("litter list").iter().filter_map(|value| value.as_str()).map(str::to_owned).collect::<Vec<_>>();
+-    (strings("names"), strings("prefixes"))
+-});
+-
+-/// 🧹️ Tells whether a worktree-relative path is operating-system litter (schema `LitterPolicy`): a component equals a litter name or starts with a litter prefix; twin of `litterPathV1`.
+-pub fn litter_path(path: &str) -> bool {
+-    let (names, prefixes) = &*LITTER;
+-    path.split('/').any(|part| names.iter().any(|name| name == part) || prefixes.iter().any(|prefix| part.starts_with(prefix.as_str())))
+-}
+-
+ /// 🗣️ A language of the refusal line; no language is assumed.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum Language { En, De, Both }
+@@ -132,7 +120,7 @@
+ 
+ /// 🤝️ Tells whether a worktree-relative path is shared: the root `.git` only by its allow-list, a nested `.git`, an ignored path, a local-only path and a refused path stay local.
+ pub fn shared(path: &str, directory: bool, ignore: &dyn IgnoreRules) -> bool {
+-    if local_only_path(path) || litter_path(path) { return false; }
++    if local_only_path(path) { return false; }
+     if path == ".git" || path.starts_with(".git/") { return git_shared(path) && refuse_path(path).is_none() && !ignore.local(path); }
+     !path.split('/').any(|part| part == ".git") && !ignore.ignores(path, directory) && refuse_path(path).is_none()
+ }

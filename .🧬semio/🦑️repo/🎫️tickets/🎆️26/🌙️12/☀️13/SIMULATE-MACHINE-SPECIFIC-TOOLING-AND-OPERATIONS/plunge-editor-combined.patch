@@ -1,0 +1,453 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs	
+@@ -55,6 +55,7 @@
+             return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("process3d.spot-weld.contact-required"),
+                 ctx.labels().requires_weld_contact.as_str().to_owned()));
+         }
++        if matches!(&capability.recipe,semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::PlungeGroove { .. }) {return Err(Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new("process3d.plunge.required"),ctx.labels().plunge_invalid.as_str().to_owned()));}
+         if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::RoutedPass { .. } | semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::BandSawCurve { .. } | semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::ThroughProfile { .. }) {
+             return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("process3d.route.required"), ctx.labels().route_required.as_str().to_owned()));
+         }
+@@ -175,6 +176,33 @@
+     }
+ }
+ 
++/// 🪚️ An exact stopped circular-saw pass on the selected timber member.
++pub mod add_plunge_groove {
++    use super::*;
++    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
++    #[dsl(keyword = "add-plunge-groove")]
++    pub struct AddPlungeGroove { pub machine_id:String, pub capability_id:String, pub start:[f64;3], pub end:[f64;3] }
++
++    /// ➕️ Validates the selected replay prefix, tool and both world-space picks before one edit.
++    pub fn handle(payload:&AddPlungeGroove,doc:&ArtifactView<'_,Process3dSnapshot>,cfg:&ConfigView<'_,Process3dConfig>,ctx:&mut semio_s_artifact_process_process3d_kit::Process3dDispatchCtx)->Result<Emit<Process3dMutation,Process3dConfigMutation>,Fault> {
++        let snapshot=doc.snapshot;
++        let (machine,capability)=find_capability(&snapshot.workshop,&payload.machine_id,&payload.capability_id).ok_or_else(||Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new("process3d.plunge.invalid"),ctx.labels().plunge_invalid.as_str().to_owned()))?;
++        if !matches!(capability.recipe,semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::PlungeGroove { .. }) {return Err(Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new("process3d.plunge.invalid"),ctx.labels().plunge_invalid.as_str().to_owned()));}
++        let input=semio_s_artifact_process_process3d_kit::piece_actions::placement_input(snapshot,&ctx.interaction.ids);
++        let measure=measure_for_capability(capability,None);
++        let mut step=ProcessStep {id:next_step_id(snapshot),label:capability.label.resolve(ctx.locale()).to_owned(),input,enabled:true,origin:Some(StepOrigin {machine_id:machine.id.clone(),capability_id:capability.id.clone()}),measure};
++        let scene=semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(snapshot);
++        let cursor=insert_step_index(snapshot,&step,cfg.snapshot.resolved_up_to);
++        let (measure,_,plan)=semio_s_artifact_process_process3d_inferences::plunge_placement_at(&scene,cursor,&step.input,step.measure,[payload.start,payload.end])
++            .map_err(|error|Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new("process3d.plunge.invalid"),error.to_string()))?;
++        let mut outcomes=parameter_range_outcomes(capability);
++        outcomes.extend(evaluate_capability(capability,&semio_s_artifact_process_process3d_inferences::plunge_rule_context(&plan)));
++        if blocks(&outcomes) {outcomes.retain(|outcome|outcome.severity==RuleSeverity::Error);return Err(Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new("process3d.plunge.stock-limit"),outcome_reason(&outcomes,ctx.locale())));}
++        step.measure=measure;
++        insert_step_emit(snapshot,cfg.snapshot,step)
++    }
++}
++
+ /// 🏗️ Introduces a separate rectangular blank without fusing it to the active member.
+ pub mod place_member {
+     use super::*;
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/👆️placement/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/👆️placement/🦀️.rs	
+@@ -108,6 +108,10 @@
+                 let Some(point) = semio_s_artifact_process_process3d_inferences::snap_profile_edge_at(&scene, cursor, &selected, *process, payload.position) else { return Ok(ArtifactCommandWorkStep::Complete(emit)); };
+                 PlacementHover { anchor: Some(point), position: Some(point), ..previous.clone() }
+             }
++            Process3dCommand::WorldPointerDown(payload) if utility == chosen_utility && previous.anchor.is_none() && previous.capability().and_then(|(m,c)|semio_s_artifact_process_process3d_inferences::find_capability(&input.snapshot.workshop,m,c)).is_some_and(|(_,c)|matches!(c.recipe,semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::PlungeGroove { .. })) => {
++                if !payload.position.iter().all(|value|value.is_finite()) {return Ok(ArtifactCommandWorkStep::Complete(emit));}
++                PlacementHover {anchor:Some(payload.position),position:Some(payload.position),..previous.clone()}
++            }
+             Process3dCommand::WorldPointerDown(payload) if utility == chosen_utility && previous.anchor.is_none() && previous.capability().and_then(|(m, c)| semio_s_artifact_process_process3d_inferences::find_capability(&input.snapshot.workshop, m, c)).is_some_and(|(_, c)| matches!(c.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::RoutedPass { .. })) => {
+                 let semio_s_artifact_process_process3d_model::snapshot::WorkingSolid::Box { height, .. } = &input.snapshot.stock_payload.solid else { return Ok(ArtifactCommandWorkStep::Complete(emit)); };
+                 let top = input.snapshot.stock_pose.position[2] + height / 2.0;
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	
+@@ -21,6 +21,7 @@
+     "setActiveExample",
+     "addStep",
+     "addRoutedPass",
++    "addPlungeGroove",
+     "placeMember",
+     "moveMember",
+     "placeCapability",
+@@ -195,6 +196,13 @@
+                 emit.config_mutations.extend(workpiece::utility_request_mutation(ctx.view_state().ok(), config, "select"));
+                 return Ok(emit);
+             }
++            if semio_s_artifact_process_process3d_inferences::find_capability(&snapshot.workshop,machine,capability).is_some_and(|(_,c)|matches!(c.recipe,semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::PlungeGroove { .. })) {
++                let Some(start)=hover.anchor() else{return Ok(Emit::default());};
++                let command=step::add_plunge_groove::AddPlungeGroove {machine_id:machine.into(),capability_id:capability.into(),start,end:payload.position};
++                let Ok(mut emit)=step::add_plunge_groove::handle(&command,&doc,&cfg,&mut ctx) else{return Ok(Emit::default());};
++                emit.config_mutations.extend(workpiece::utility_request_mutation(ctx.view_state().ok(),config,"select"));
++                return Ok(emit);
++            }
+             if semio_s_artifact_process_process3d_inferences::find_capability(&snapshot.workshop, machine, capability).is_some_and(|(_, c)| matches!(c.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::RoutedPass { .. })) {
+                 let Some(anchor) = hover.anchor() else { return Ok(Emit::default()); };
+                 let Some(path) = semio_s_artifact_process_process3d_inferences::routed_segment_path(anchor, payload.position) else { return Ok(Emit::default()); };
+@@ -405,6 +413,7 @@
+         semio_plugin::ArtifactToolPublicationContract { tool_id: "placeCapability", lanes: &[semio_plugin::ArtifactToolPublicationLane::EphemeralWrite] },
+         semio_plugin::ArtifactToolPublicationContract { tool_id: "addStep", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config] },
+         semio_plugin::ArtifactToolPublicationContract { tool_id: "addRoutedPass", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config] },
++        semio_plugin::ArtifactToolPublicationContract { tool_id: "addPlungeGroove", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config] },
+         semio_plugin::ArtifactToolPublicationContract { tool_id: "placeMember", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config] },
+         semio_plugin::ArtifactToolPublicationContract { tool_id: "moveMember", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config] },
+         semio_plugin::ArtifactToolPublicationContract { tool_id: "addWorkshopMachine", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌍️world/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌍️world/🦀️.rs	
+@@ -171,6 +171,7 @@
+     pub fn handle_placement(payload: &WorldPointerDown, doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, ctx: &semio_s_artifact_process_process3d_kit::Process3dDispatchCtx, chosen: Option<(&str, &str)>) -> Result<Emit<Process3dMutation, Process3dConfigMutation>, Fault> {
+         validate_position("worldPointerDown", payload.position)?;
+         let fixture = doc.snapshot;
++        if chosen.and_then(|(m,c)|semio_s_artifact_process_process3d_inferences::find_capability(&fixture.workshop,m,c)).is_some_and(|(_,c)|matches!(c.recipe,semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::PlungeGroove { .. })) {return Ok(Emit::default());}
+         let utility = ctx.active_utility()?;
+         let is_countersink = chosen.and_then(|(machine, capability)| semio_s_artifact_process_process3d_inferences::find_capability(&fixture.workshop, machine, capability))
+             .is_some_and(|(_, capability)| matches!(capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::CountersinkCut { .. }));
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	
+@@ -118,7 +118,7 @@
+ use inspector::patch_inspector;
+ use media::{export_model, import_model_file, load_model_request};
+ use pieces::{delete_branch, isolate_piece, rename_step_label, select_piece, show_all_pieces, show_state_after_step};
+-use step::{add_routed_pass, add_step, drop_step, move_step, place_member, move_member, remove_selected_step, remove_step, set_step_enabled, update_step};
++use step::{add_plunge_groove, add_routed_pass, add_step, drop_step, move_step, place_member, move_member, remove_selected_step, remove_step, set_step_enabled, update_step};
+ use stock::set_stock;
+ use sun::{set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun};
+ use workshop::{add_workshop_machine, remove_workshop_machine, update_workshop_machine};
+@@ -180,6 +180,7 @@
+         "addRoutedPass" as "add-routed-pass" => add_routed_pass::AddRoutedPass,
+         "placeMember" as "place-member" => place_member::PlaceMember,
+         "moveMember" as "move-member" => move_member::MoveMember,
++        "addPlungeGroove" as "add-plunge-groove" => add_plunge_groove::AddPlungeGroove,
+     }
+ }
+ //#endregion 🔖️Commands
+@@ -214,7 +215,7 @@
+             "setSnapshot" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+             "setActiveExample" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+             "addStep" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+-            "addRoutedPass" | "placeMember" | "moveMember" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
++            "addPlungeGroove" | "addRoutedPass" | "placeMember" | "moveMember" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+             "addWorkshopMachine" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+             "removeWorkshopMachine" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+             "updateWorkshopMachine" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+@@ -325,6 +326,7 @@
+             .panel_tab_def(inspection::definition())
+             .command(internal_command("addStep", LocalizedLabel::native("Add Step", "Schritt hinzufügen"), "document", ActionKind::Mutation))
+             .command(internal_command("addRoutedPass", LocalizedLabel::native("Add Routed Pass", "Fräsbahn hinzufügen"), "document", ActionKind::Mutation))
++            .command(internal_command("addPlungeGroove", LocalizedLabel::native("Add Stopped Groove", "Tauch-Nut hinzufügen"), "document", ActionKind::Mutation))
+             .mutation_command("placeMember", LocalizedLabel::native("Place Member", "Bauteil platzieren"), "document")
+             .mutation_command("moveMember", LocalizedLabel::native("Move Member", "Bauteil verschieben"), "document")
+             .action_with(internal_action("placeCapability", LocalizedLabel::native("Place capability", "Fähigkeit platzieren"), ActionKind::View))
+@@ -394,6 +396,12 @@
+                     ActionArgOption::new("freshConcrete", LocalizedLabel::native("Fresh Concrete", "Frischbeton")),
+                 ]).required(),
+             ])
++            .command_args("addPlungeGroove", vec![
++                ActionArgDef::text("machineId", LocalizedLabel::native("Machine", "Maschine")).required(),
++                ActionArgDef::text("capabilityId", LocalizedLabel::native("Capability", "Fähigkeit")).required(),
++                ActionArgDef::vector("start", LocalizedLabel::native("Start", "Anfang"), 3).required(),
++                ActionArgDef::vector("end", LocalizedLabel::native("End", "Ende"), 3).required(),
++            ])
+             .command_args("addRoutedPass", vec![
+                 ActionArgDef::text("machineId", LocalizedLabel::native("Machine", "Maschine")).required(),
+                 ActionArgDef::text("capabilityId", LocalizedLabel::native("Capability", "Fähigkeit")).required(),
+@@ -469,6 +477,7 @@
+             .action_describe("addStep", LocalizedLabel::native("Adds a step using the selected capability of an installed machine. The position is optional.", "Fügt einen Schritt mit der gewählten Fähigkeit einer installierten Maschine hinzu. Die Position ist optional."))
+             .action_describe("moveMember", LocalizedLabel::native("Moves one selected live member by a world-axis offset in metres.", "Verschiebt ein ausgewähltes aktuelles Bauteil um einen Weltachsenversatz in Metern."))
+             .action_describe("placeMember", LocalizedLabel::native("Places a separate rectangular member using its lower corner and dimensions in metres.", "Platziert ein eigenständiges quaderförmiges Bauteil über seine untere Ecke und Abmessungen in Metern."))
++            .action_describe("addPlungeGroove", LocalizedLabel::native("Cuts a stopped groove between two points on a timber face.", "Schneidet eine Tauch-Nut zwischen zwei Punkten auf einer Holzoberfläche."))
+             .action_describe("addRoutedPass", LocalizedLabel::native("Adds a straight router pass with two planar offsets from a point on the top of the stock.", "Fügt eine gerade Fräsbahn mit zwei ebenen Versätzen von einem Punkt auf der Rohteiloberseite hinzu."))
+             .action_describe("setStock", LocalizedLabel::native("Swaps the stock (the raw part, such as a box or cylinder) for one of the given kind and resets the whole process: every step and the timeline cursor are cleared.", "Tauscht das Rohteil (etwa Quader oder Zylinder) gegen eines der angegebenen Art und setzt den gesamten Prozess zurück: alle Schritte und der Zeitleisten-Cursor werden gelöscht."))
+             .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole process document (stock, workshop and steps) with one of the plugin's bundled examples, by example id.", "Ersetzt das gesamte Prozessdokument (Rohteil, Werkstatt und Schritte) durch eines der mitgelieferten Beispiele, anhand der Beispiel-Id."))
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-impl/🦀️.rs	
+@@ -336,6 +336,15 @@
+                     .ok_or_else(|| process3d_action_fault(action, "requires a valid member material"))?;
+                 Ok(Process3dCommand::PlaceMember(place_member::PlaceMember { dimensions, position: position()?, material }))
+             }
++            "addPlungeGroove" => {
++                let point = |key| field(key).and_then(DslValue::as_array).and_then(|values| {
++                    let [x,y,z]=values else{return None;};
++                    Some([x.as_f64()?,y.as_f64()?,z.as_f64()?]).filter(|coords|coords.iter().all(|value|value.is_finite()))
++                }).ok_or_else(||process3d_action_fault(action,format!("requires three finite numbers in '{key}'")));
++                Ok(Process3dCommand::AddPlungeGroove(add_plunge_groove::AddPlungeGroove {
++                    machine_id:required_text(&["machineId"])?,capability_id:required_text(&["capabilityId"])?,start:point("start")?,end:point("end")?,
++                }))
++            }
+             "addRoutedPass" => {
+                 let offset = |key| {
+                     field(key).and_then(DslValue::as_array).and_then(|values| {
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	
+@@ -25,6 +25,10 @@
+         moist_curing_time: native_en "Moist curing time", native_de "Feuchtnachbehandlungszeit", reuse_en "Moist curing time", reuse_de "Feuchtnachbehandlungszeit";
+         countersink: native_en "Countersink", native_de "Senkung", reuse_en "Countersink", reuse_de "Senkung";
+         air_bend: native_en "Air Bend", native_de "Freibiegen", reuse_en "Air Bend", reuse_de "Freibiegen";
++        plunge_groove: native_en "Stopped Groove", native_de "Tauch-Nut", reuse_en "Stopped Groove", reuse_de "Tauch-Nut";
++        plunge_pick_start: native_en "Choose the groove start on the timber face", native_de "Nutanfang auf der Holzoberfläche wählen", reuse_en "Choose the groove start on the timber face", reuse_de "Nutanfang auf der Holzoberfläche wählen";
++        plunge_pick_end: native_en "Choose the groove end on the same face", native_de "Nutende auf derselben Oberfläche wählen", reuse_en "Choose the groove end on the same face", reuse_de "Nutende auf derselben Oberfläche wählen";
++        plunge_invalid: native_en "Choose two points within the saw's safe travel", native_de "Zwei Punkte innerhalb des sicheren Sägewegs wählen", reuse_en "Choose two points within the saw's safe travel", reuse_de "Zwei Punkte innerhalb des sicheren Sägewegs wählen";
+         dado_cut: native_en "Dado Groove", native_de "Nut", reuse_en "Dado Groove", reuse_de "Nut";
+         requires_dado_fence: native_en "Choose the groove line on the top face", native_de "Die Nutlinie auf der Oberseite wählen", reuse_en "Choose the groove line on the top face", reuse_de "Die Nutlinie auf der Oberseite wählen";
+         move_member: native_en "Move Member", native_de "Bauteil verschieben", reuse_en "Move Member", reuse_de "Bauteil verschieben";
+@@ -193,6 +197,7 @@
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::TwistDrill { .. } => "circle-dot",
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::MoveMember { .. } => "move",
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::DadoCut { .. } => "circle",
++        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::PlungeGroove { .. } => "circle",
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::RoutedPass { .. } => "cpu",
+     }
+ }
+@@ -218,6 +223,7 @@
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::TwistDrill { .. } => labels.twist_drill,
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::MoveMember { .. } => labels.move_member,
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::DadoCut { .. } => labels.dado_cut,
++        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::PlungeGroove { .. } => labels.plunge_groove,
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::RoutedPass { .. } => labels.routed_pass,
+     }
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🦀️.rs	
+@@ -87,12 +87,12 @@
+         let label = value.as_str()?;
+         return (step.label != label).then(|| Process3dMutation::RenameStep(RenameStep { id: step.id.clone(), new_label: label.into() }));
+     }
+-    if matches!(step.measure, ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. }) { return None; }
++    if matches!(step.measure, ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. }) { return None; }
+     if matches!(step.measure, ProcessMeasure::RoutedPass { .. } | ProcessMeasure::BandSawCurve { .. }) { return None; }
+     let number = inspector_number(value)?;
+     let mut measure = step.measure.clone();
+     let pose = match &mut measure {
+-        ProcessMeasure::RoutedPass { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } => return None,
++        ProcessMeasure::RoutedPass { .. } | ProcessMeasure::BandSawCurve { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } => return None,
+         ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } | ProcessMeasure::VibrateConcrete { pose, .. } | ProcessMeasure::ShearSheet { pose, .. } | ProcessMeasure::AirBend { pose, .. } => pose,
+     };
+     if !apply_pose_patch(pose, field, number) {
+@@ -105,7 +105,7 @@
+             ProcessMeasure::WetCure { duration_seconds, .. } if field == "durationSeconds" => Some(duration_seconds),
+             ProcessMeasure::WetCure { blanket_width, .. } if field == "blanketWidth" => Some(blanket_width),
+             ProcessMeasure::WetCure { blanket_depth, .. } if field == "blanketDepth" => Some(blanket_depth),
+-            ProcessMeasure::WetCure { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } => None,
++            ProcessMeasure::WetCure { .. } | ProcessMeasure::Countersink { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::ThroughProfile { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::MoveMember { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::PlungeGroove { .. } => None,
+             ProcessMeasure::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length, .. } => match field { "dieOpening" => Some(die_opening), "bendLength" => Some(bend_length), "maxStroke" => Some(max_stroke), "bendRadius" => Some(bend_radius), "bendAngle" => Some(bend_angle), "maxThickness" => Some(max_thickness), "tableLength" => Some(table_length), _ => None },
+             ProcessMeasure::ShearSheet { gap, length, max_thickness, rake, .. } => match field { "gap" => Some(gap), "length" => Some(length), "maxThickness" => Some(max_thickness), "rake" => Some(rake), _ => None },
+             ProcessMeasure::VibrateConcrete { needle_radius, needle_length, immersion_depth, action_radius, duration_seconds, .. } => match field { "needleRadius" => Some(needle_radius), "needleLength" => Some(needle_length), "immersionDepth" => Some(immersion_depth), "actionRadius" => Some(action_radius), "durationSeconds" => Some(duration_seconds), _ => None },
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️catalogue/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️catalogue/🦀️.rs	
+@@ -83,7 +83,8 @@
+     let blind_rivet = matches!(&capability.recipe, MeasureRecipe::BlindRivet { .. });
+     let twist_drill = matches!(&capability.recipe,MeasureRecipe::TwistDrill { .. });
+     let dado = matches!(&capability.recipe,MeasureRecipe::DadoCut { .. });
+-    let geometry_checked = spot_weld || blind_rivet || twist_drill || dado;
++    let plunge = matches!(&capability.recipe,MeasureRecipe::PlungeGroove { .. });
++    let geometry_checked = spot_weld || blind_rivet || twist_drill || dado || plunge;
+     let needs_position = needs_position || geometry_checked;
+     let countersink = matches!(&capability.recipe, MeasureRecipe::CountersinkCut { .. });
+     let unmet_stock = stock_requirement(&capability.recipe, snapshot, labels);
+@@ -95,6 +96,7 @@
+     let state = if (!geometry_checked && ctx.is_none()) || unmet_stock.is_some() { PreviewState::Blocked } else { preview.state };
+     let mut summary = description_text(capability, &preview, labels);
+     if dado { summary = format!("{} · {summary}", labels.requires_dado_fence.as_str()); }
++    if plunge { summary = format!("{} · {summary}", labels.requires_timber_stock.as_str()); }
+     if twist_drill { summary = format!("{} · {summary}", labels.requires_twist_entry.as_str()); }
+     if blind_rivet { summary = format!("{} · {summary}", labels.requires_rivet_bores.as_str()); }
+     if spot_weld { summary = format!("{} · {summary}", labels.requires_weld_contact.as_str()); }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs	
+@@ -83,6 +83,7 @@
+             ProcessMeasure::TwistDrill { .. } => TreeMeasureKind::TwistDrill,
+             ProcessMeasure::MoveMember { .. } => TreeMeasureKind::MoveMember,
+             ProcessMeasure::DadoCut { .. } => TreeMeasureKind::DadoCut,
++            ProcessMeasure::PlungeGroove { .. } => TreeMeasureKind::PlungeGroove,
+         };
+         let attachment = matches!(step.measure, ProcessMeasure::Attach { .. }).then(|| AttachmentNode { id: attachment_id(&step.id), step: step.id.clone(), volume: 0.0, bounds: BoundingBox::default() });
+         StepNode { id: step.id.clone(), label: step.label.clone(), kind, input: step.input.clone(), enabled: step.enabled, state, attachment, outputs: outputs.into_iter().map(|id| piece(snapshot, cursor, id)).collect() }
+@@ -149,6 +150,7 @@
+         TreeMeasureKind::TwistDrill => "circle-dot",
+         TreeMeasureKind::MoveMember => "move",
+         TreeMeasureKind::DadoCut => "circle" ,
++        TreeMeasureKind::PlungeGroove => "circle",
+     }
+ }
+ fn admission(scope: &'static str) -> PluginAssemblyError {
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🦀️.rs	
+@@ -193,6 +193,7 @@
+         ProcessMeasure::RoutedPass { diameter, depth, .. } => format!("Ø {} mm, {} {} mm", millimetres(*diameter), labels.field_depth.as_str(), millimetres(*depth)),
+         ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => format!("{} × {} mm, {} s", millimetres(*blanket_width), millimetres(*blanket_depth), duration_seconds),
+         ProcessMeasure::Countersink { bore_radius, top_radius, depth, .. } => format!("Ø {}–{} × {} mm", millimetres(2.0 * bore_radius), millimetres(2.0 * top_radius), millimetres(*depth)),
++        ProcessMeasure::PlungeGroove {radius,kerf,depth,start,end,..} => format!("Ø {} mm · {} × {} mm · {} mm",millimetres(2.0*radius),millimetres(*kerf),millimetres(*depth),millimetres((end[0]-start[0]).hypot(end[1]-start[1]))),
+         ProcessMeasure::DadoCut {radius,width,exposure,..} => format!("Ø {} mm · {} × {} mm",millimetres(2.0*radius),millimetres(*width),millimetres(*exposure)),
+         ProcessMeasure::MoveMember { offset: [x,y,z] } => format!("X {} · Y {} · Z {} mm",millimetres(*x),millimetres(*y),millimetres(*z)),
+         ProcessMeasure::TwistDrill { radius,point_angle,stroke,.. } =>
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	
+@@ -264,6 +264,14 @@
+             push_field(&mut fields,"process3d-play-inspector.step.member-material",labels.member_material.as_str(),name);
+             for (id,label,value) in [("x",labels.field_pos_x.as_str(),pose.position[0]),("y",labels.field_pos_y.as_str(),pose.position[1]),("z",labels.field_pos_z.as_str(),pose.position[2])] {push_field(&mut fields,format!("process3d-play-inspector.step.{id}"),label,value);}
+         }
++        ProcessMeasure::PlungeGroove {radius,kerf,depth,min_web,travel,start,end} => {
++            push_field(&mut fields,"process3d-play-inspector.step.groove-radius",labels.field_radius.as_str(),radius);
++            push_field(&mut fields,"process3d-play-inspector.step.groove-kerf",if labels.is_de() {"Schnittbreite"} else {"Kerf"},kerf);
++            push_field(&mut fields,"process3d-play-inspector.step.groove-depth",labels.field_depth.as_str(),depth);
++            push_field(&mut fields,"process3d-play-inspector.step.groove-web",if labels.is_de() {"Restwandstärke"} else {"Remaining web"},min_web);
++            push_field(&mut fields,"process3d-play-inspector.step.groove-travel",if labels.is_de() {"Fahrweg"} else {"Travel"},travel);
++            for (id,label,value) in [("start-x","Start X",start[0]),("start-y","Start Y",start[1]),("start-z","Start Z",start[2]),("end-x",if labels.is_de() {"Ende X"} else {"End X"},end[0]),("end-y",if labels.is_de() {"Ende Y"} else {"End Y"},end[1]),("end-z",if labels.is_de() {"Ende Z"} else {"End Z"},end[2])] {push_field(&mut fields,format!("process3d-play-inspector.step.groove-{id}"),label,value);}
++        }
+         ProcessMeasure::DadoCut {radius,width,exposure,remaining_web,..} => {
+             push_field(&mut fields,"process3d-play-inspector.step.dado-radius",labels.field_radius.as_str(),radius);
+             push_field(&mut fields,"process3d-play-inspector.step.dado-width",labels.field_width.as_str(),width);
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧵️command-surface/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧵️command-surface/🦀️.rs	
+@@ -84,6 +84,19 @@
+     }
+ }
+ 
++/// 🪚️ The stopped groove command accepts two complete neutral fixture points.
++#[test]
++fn plunge_action_requires_two_complete_finite_world_points() {
++    let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../🧬️schema/💡️inferences/🧪️tests/🧫️cases/plunge-groove.json")).unwrap();
++    let start:[f64;3]=serde_json::from_value(fixture["tests"][0]["start"].clone()).unwrap();
++    let end:[f64;3]=serde_json::from_value(fixture["tests"][0]["end"].clone()).unwrap();
++    let args=serde_json::json!({"machineId":"circularSaw","capabilityId":"plungeGroove","start":start,"end":end});
++    let command=Process3dPlayApp::command_from_action("addPlungeGroove",&mut Some(DslValue::from(&args)),&mut None).unwrap();
++    assert!(matches!(command,Process3dCommand::AddPlungeGroove(value) if value.start==start && value.end==end));
++    let incomplete=serde_json::json!({"machineId":"circularSaw","capabilityId":"plungeGroove","start":start,"end":[0.1,0.2]});
++    assert!(Process3dPlayApp::command_from_action("addPlungeGroove",&mut Some(DslValue::from(&incomplete)),&mut None).is_err());
++}
++
+ /// 🧱️ Stock creation accepts declared materials and refuses unknown names.
+ #[test]
+ fn stock_action_selects_declared_material() {
+@@ -104,8 +117,8 @@
+     let mut ids = PROCESS3D_BOUNDED_TOOL_IDS.iter().chain(PROCESS3D_MODEL_IMPORT_TOOL_IDS).chain(PROCESS3D_RESUMABLE_TOOL_IDS).copied().collect::<Vec<_>>();
+     ids.sort_unstable();
+     ids.dedup();
+-    assert_eq!(ids.len(), 40);
+-    assert_eq!(PROCESS3D_BOUNDED_TOOL_IDS.len(), 33);
++    assert_eq!(ids.len(), 41);
++    assert_eq!(PROCESS3D_BOUNDED_TOOL_IDS.len(), 34);
+     assert_eq!(PROCESS3D_MODEL_IMPORT_TOOL_IDS, &["importModelFile"]);
+     assert_eq!(process3d_retained_raw_bytes("moveStep"), 8_192);
+     assert_eq!(process3d_retained_raw_bytes("importModelFile"), 33_856);
+@@ -113,7 +126,7 @@
+     assert!(ids.iter().all(|tool_id| process3d_command_disposition(tool_id).is_some()));
+     assert_eq!(process3d_command_disposition("nonsense"), None);
+     let proofs = <Process3dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs();
+-    assert_eq!(proofs.len(), 40);
++    assert_eq!(proofs.len(), 41);
+     for proof in proofs {
+         assert_eq!(proof.factory_type_name.and_then(|name| name.rsplit("::").next()), Some(proof.factory), "{}", proof.tool_id);
+     }
+@@ -319,7 +332,7 @@
+     sorted.sort_unstable();
+     sorted.dedup();
+     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
+-    assert_eq!(ids.len(), 39, "every Process3dCommand row must be covered by every_command()");
++    assert_eq!(ids.len(), 40, "every Process3dCommand row must be covered by every_command()");
+ }
+ 
+ /// ⚖️ LAW: text and binary are two projections of the same command, for every single row.
+@@ -342,6 +355,7 @@
+             "setActiveExample" => "active-example",
+             "addStep" => "add-step",
+             "addRoutedPass" => "add-routed-pass",
++            "addPlungeGroove" => "add-plunge-groove",
+             "placeMember" => "place-member",
+             "addWorkshopMachine" => "add-workshop-machine",
+             "removeWorkshopMachine" => "remove-workshop-machine",
+@@ -435,6 +449,7 @@
+     ];
+     commands.extend(PIECE_IDS.iter().map(|id| Process3dPlayApp::command_from_action(id, &mut Some(DslValue::from(&serde_json::json!({ "id": "cut-1#0", "label": "Rip" }))), &mut None).expect(id)));
+     commands.push(Process3dCommand::AddRoutedPass(add_routed_pass::AddRoutedPass { machine_id: "cncRouter".into(), capability_id: "pocket".into(), position: [1.0, 2.0, 3.0], path: [[0.0, 0.0], [0.1, 0.0]] }));
++    commands.push(Process3dCommand::AddPlungeGroove(semio_s_artifact_process_process3d_commands::step::add_plunge_groove::AddPlungeGroove { machine_id:"circularSaw".into(),capability_id:"plungeGroove".into(),start:[0.08,0.07,0.03],end:[0.23,0.12,0.03] }));
+     commands
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛠️workshop/🧪️tests/🔬️unit/🧩️contributions/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛠️workshop/🧪️tests/🔬️unit/🧩️contributions/🦀️.rs	
+@@ -205,6 +205,8 @@
+     use semio_s_artifact_process_process3d_model::snapshot::{process_working_scene_from_snapshot, ProcessWorkingScene};
+     use semio_s_artifact_process_process3d_modes::windows::workpiece::placement::PLACE_CAPABILITY_UTILITY;
+ 
++    let plunge_fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../../🧬️schema/💡️inferences/🧪️tests/🧫️cases/plunge-groove.json")).unwrap();
++    let plunge_points:[[f64;3];2]=[serde_json::from_value(plunge_fixture["tests"][0]["start"].clone()).unwrap(),serde_json::from_value(plunge_fixture["tests"][0]["end"].clone()).unwrap()];
+     let band_fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧬️schema/💡️inferences/🧪️tests/🧫️cases/band-saw-curve.json")).unwrap();
+     let band_stock: [f64; 3] = serde_json::from_value(band_fixture["stock"]["max"].clone()).unwrap();
+     let band_points: [[f64; 2]; 3] = serde_json::from_value(band_fixture["points"].clone()).unwrap();
+@@ -239,10 +241,11 @@
+                 let fresh = matches!(capability.recipe, MeasureRecipe::VibrateConcrete { .. });
+                 let bend = matches!(capability.recipe, MeasureRecipe::AirBend { .. });
+                 let band = matches!(capability.recipe, MeasureRecipe::BandSawCurve { .. });
++                let plunge = matches!(capability.recipe, MeasureRecipe::PlungeGroove { .. });
+                 let shear = matches!(capability.recipe, MeasureRecipe::ShearSheet { .. }) || bend;
+                 let profile = matches!(&capability.recipe, MeasureRecipe::ThroughProfile { .. });
+                 let annular = matches!(&capability.recipe, MeasureRecipe::AnnularDrill { .. });
+-                let desired = if let MeasureRecipe::AnnularDrill { required_material, .. } = &capability.recipe { required_material.key() } else if band { "timber" } else if profile { "mildSteel" } else if shear { "mildSteel" } else if fresh { "freshConcrete" } else { "concrete" };
++                let desired = if let MeasureRecipe::AnnularDrill { required_material, .. } = &capability.recipe { required_material.key() } else if band || plunge { "timber" } else if profile { "mildSteel" } else if shear { "mildSteel" } else if fresh { "freshConcrete" } else { "concrete" };
+                 let material = app.snapshot().expect("stock").stock_payload.material.expect("stock material").key();
+                 if material != desired {
+                     let current = ::semio_framework_async::poll::resolve_ready(app.0.document_text()).expect("document text");
+@@ -251,7 +254,7 @@
+                     let text = semio_os_kernel::os_store::text_format::ArtifactTextFiles { dsl, ops: current.ops };
+                     ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::load_document_text(&mut app.0, &text, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())).expect("set stock material");
+                 }
+-                let stock = if profile { [0.4, 0.3, 0.01] } else if annular && desired == "mildSteel" { [0.4, 0.3, 0.02] } else if annular { [0.4, 0.35, 0.2] } else if band { band_stock } else if bend { [1.0, 0.6, 0.004] } else if shear { [1.0, 0.6, 0.005] } else { stock_satisfying_rules(capability) };
++                let stock = if plunge { [0.45,0.25,0.03] } else if profile { [0.4, 0.3, 0.01] } else if annular && desired == "mildSteel" { [0.4, 0.3, 0.02] } else if annular { [0.4, 0.35, 0.2] } else if band { band_stock } else if bend { [1.0, 0.6, 0.004] } else if shear { [1.0, 0.6, 0.005] } else { stock_satisfying_rules(capability) };
+                 let current = app.snapshot().expect("document").stock_payload;
+                 let WorkingSolid::Box { width, depth, height } = current.solid else { panic!("expected a box stock") };
+                 let wanted = [("width", stock[0], width), ("depth", stock[1], depth), ("height", stock[2], height), ("posX", 0.0, current.pose.position[0]), ("posY", 0.0, current.pose.position[1]), ("posZ", 0.0, current.pose.position[2])];
+@@ -280,7 +283,27 @@
+                 if machine.id == "toolChanger" || fresh || shear || annular || pilot.is_some() {
+                     args.push(("position".into(), DslValue::Array([0.0, 0.0, stock[2] / 2.0].into_iter().map(DslValue::float).collect())));
+                 }
+-                let added = if profile {
++                let added = if plunge {
++                    let arm=||Process3dCommand::PlaceCapability(place_capability::PlaceCapability {machine_id:machine.id.clone(),capability_id:capability.id.clone()});
++                    let points=plunge_points.map(|p|[p[0]-stock[0]/2.0,p[1]-stock[1]/2.0,p[2]-stock[2]/2.0]);
++                    let click=|app:&mut context::Process3dApp,position| {
++                        let command=Process3dCommand::WorldPointerDown(world_pointer_down::WorldPointerDown {position});
++                        published_a_document_mutation(&context::settled_dispatch_with_utility(app,command,PLACE_CAPABILITY_UTILITY).1)
++                    };
++                    assert!(!published_a_document_mutation(&context::settled_dispatch(&mut app,arm()).1));
++                    assert!(!click(&mut app,points[0]),"{name}: first pick must not publish");
++                    let abort=Process3dCommand::EngagementAbort(engagement_abort::EngagementAbort {});
++                    assert!(!published_a_document_mutation(&context::settled_dispatch_with_utility(&mut app,abort,PLACE_CAPABILITY_UTILITY).1));
++                    assert!(!click(&mut app,points[1]),"{name}: aborted pass cannot commit");
++                    assert!(!published_a_document_mutation(&context::settled_dispatch(&mut app,arm()).1));
++                    assert!(!click(&mut app,points[0]),"{name}: first pick");
++                    let invalid=[stock[0],stock[1],points[1][2]];
++                    assert!(!click(&mut app,invalid),"{name}: off-stock end cannot publish");
++                    assert!(click(&mut app,points[1]),"{name}: valid second pick");
++                    let after=app.snapshot().expect("groove document");
++                    assert!(matches!(&after.step_payloads.last().expect("groove").measure,ProcessMeasure::PlungeGroove {start,end,..} if *start==points[0] && *end==points[1]));
++                    true
++                } else if profile {
+                     let arm = Process3dCommand::PlaceCapability(place_capability::PlaceCapability { machine_id: machine.id.clone(), capability_id: capability.id.clone() });
+                     assert!(!published_a_document_mutation(&context::settled_dispatch(&mut app, arm).1));
+                     for (index, position) in [[-stock[0] * 0.5, 0.0, stock[2] * 0.5], [stock[0] * 0.5, 0.0, stock[2] * 0.5]].into_iter().enumerate() {
+@@ -320,13 +343,13 @@
+                     }
+                     continue;
+                 }
+-                if !routed && !band && !annular && !profile && pilot.is_none() {
++                if !routed && !band && !annular && !profile && !plunge && pilot.is_none() {
+                     patch(&mut app, &snapshot.step_payloads[before_steps].id, "posZ", stock[2] / 2.0);
+                 }
+                 let full = process_working_scene_from_snapshot(&app.snapshot().expect("positioned document"));
+                 let prefix = usize::from(pilot.is_some());
+                 let scene = ProcessWorkingScene { stock: full.stock.clone(), steps: full.steps[before_steps - prefix..=before_steps].to_vec() };
+-                if band {
++                if band || plunge {
+                     settled_action(&mut app, "undo", Some(&DslValue::object([])));
+                     assert_eq!(app.snapshot().expect("undone contour").step_payloads.len(), before_steps);
+                 } else {

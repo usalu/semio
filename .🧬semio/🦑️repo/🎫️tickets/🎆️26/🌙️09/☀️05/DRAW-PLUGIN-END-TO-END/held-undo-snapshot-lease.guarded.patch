@@ -1,0 +1,17 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/snapshot-blob-owner.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/snapshot-blob-owner.ts
+@@ -91,6 +91,14 @@
+   await actor.active.plan.accept(raw, signal);
+ }
+ 
++/** 🪪️ Captures the exact completed snapshot scope rather than whichever scope becomes active later. */
++export function captureSnapshotBlobScopeV1(actorId: string): Readonly<{ signal: AbortSignal; current: () => boolean }> | undefined {
++  const actor = actors.get(actorId);
++  const scope = actor?.active;
++  if (!scope?.current() || !scope.plan.complete()) return undefined;
++  return { signal: scope.abort.signal, current: scope.current };
++}
++
+ export function hasSnapshotBlobScope(actorId: string): boolean {
+   const actor = actors.get(actorId);
+   return actor?.active !== undefined && actor.current();

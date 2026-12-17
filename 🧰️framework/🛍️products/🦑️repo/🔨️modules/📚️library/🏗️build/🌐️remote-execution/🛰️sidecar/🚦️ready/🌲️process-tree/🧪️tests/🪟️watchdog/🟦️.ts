@@ -1,7 +1,7 @@
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {readyReadTableV1,readyWindowsTreeSampleV1,type ReadyWindowsWatchdogSampleV1} from "../../🟦️.ts";
+import {readyReadRowsV1,readyReadTableV1,readyWindowsTreeSampleV1,type ReadyWindowsWatchdogSampleV1} from "../../🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 
 test("the readiness CIM observation credits verified kernel and user CPU with exact birth, and retains bounded memory evidence",async()=>{
@@ -9,7 +9,7 @@ test("the readiness CIM observation credits verified kernel and user CPU with ex
  const results=[];
  for(const row of fixture.samples){
   const abort=new AbortController();
-  const table=await readyReadTableV1(1000,"win32",async (program,args)=>{
+  const read=await readyReadTableV1(1000,"win32",async (program,args)=>{
    calls++;
    expect(program).toBe("powershell.exe");
    expect(args.at(-1)?.match(/Get-CimInstance/g)).toHaveLength(1);
@@ -17,7 +17,7 @@ test("the readiness CIM observation credits verified kernel and user CPU with ex
    if(row.cancelled)abort.abort();
    if(row.rows===null)return null;
    return row.rows.map(process=>process.join("\t")).join("\r\n");
-  },abort.signal);
+  },abort.signal),table=read.state==="known"?read.table:[];
   const sample=readyWindowsTreeSampleV1({table,root:fixture.root,members:table.filter(process=>fixture.members.includes(process.pid)),previous,maximum:row.maximum??fixture.bound,minimumCpuMilliseconds:fixture.cpuMilliseconds});
   results.push(sample===undefined?null:{progress:sample.progress,megabytes:sample.megabytes,cpu:sample.checkpoint.cpu.length});
   if(sample!==undefined)previous=sample.checkpoint;
@@ -29,7 +29,7 @@ test("the readiness CIM observation credits verified kernel and user CPU with ex
 });
 
 test("non-Windows absolute process births add no Windows evidence",async()=>{
- const table=await readyReadTableV1(1000,"linux",async(program,args)=>{
+ const table=await readyReadRowsV1(1000,"linux",async(program,args)=>{
   expect(program).toBe("ps");expect(args).toEqual(["-A","-o","pid=,ppid=,lstart=,comm="]);return "100 5 Sat Nov  7 08:50:07 2026 /bin/repo\n";
  });
  expect(table).toEqual([{pid:100,ppid:5,startMs:Date.UTC(2026,10,7,8,50,7),name:"repo"}]);
@@ -37,11 +37,11 @@ test("non-Windows absolute process births add no Windows evidence",async()=>{
 });
 
 test.skipIf(process.platform!=="win32")("real Windows kernel and user counters advance for the running process",async()=>{
- const first=(await readyReadTableV1()).find(row=>row.pid===process.pid);
+ const first=(await readyReadRowsV1()).find(row=>row.pid===process.pid);
  expect(first?.windows?.workingSetBytes).toBeGreaterThan(0);
  const starting=process.cpuUsage();
  while(process.cpuUsage(starting).user+process.cpuUsage(starting).system<800000){Math.sqrt(performance.now());}
- const second=(await readyReadTableV1()).find(row=>row.pid===process.pid);
+ const second=(await readyReadRowsV1()).find(row=>row.pid===process.pid);
  expect(second?.windows?.birth).toBe(first?.windows?.birth);
  expect(second!.windows!.cpu!.kernel+second!.windows!.cpu!.user-first!.windows!.cpu!.kernel-first!.windows!.cpu!.user).toBeGreaterThan(5_000_000);
 },60000);

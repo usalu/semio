@@ -7,9 +7,9 @@ use std::sync::LazyLock;
 const DOOR: &str = include_str!("../../../📚️library/🏗️build/🚪️door/🔣️.json");
 const LAUNCHER: &str = include_str!("../../../🚀️launcher/🗂️registry/🔣️.json");
 
-#[path = "📊️table/🦀️.rs"]
-mod layout;
-use layout::*;
+#[path = "🧾️values/🦀️.rs"]
+mod values;
+use values::{rows, string};
 
 include!(concat!(env!("OUT_DIR"), "/build-help.rs"));
 static HELP_INDEX: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/build-help-index.json"))).expect("compiled help index"));
@@ -29,11 +29,11 @@ pub(super) fn workspace_help(root: &std::path::Path, args: &[String], launcher: 
     let page = if command == "repo" {
         let nested = &args[1..];
         let (operands, language, globals) = build_options(nested, &env)?;
-        if operands.is_empty() && globals { std::borrow::Cow::Owned(render_root(language)) }
-        else { std::borrow::Cow::Owned(render_requested_help(nested, &env)?) }
+        if operands.is_empty() && globals { render_root(language) }
+        else { render_requested_help(nested, &env)? }
     } else {
         let language = requested_language(args, env, super::version::system_languages)?;
-        std::borrow::Cow::Borrowed(super::entrypoint::workspace_help_page(command, language)?)
+        super::entrypoint::workspace_help_page(command, language)?
     };
     let root = root.to_owned();
     let matched = semio_framework_store_gate::read_bounded(move || {
@@ -42,58 +42,8 @@ pub(super) fn workspace_help(root: &std::path::Path, args: &[String], launcher: 
     });
     if matched != Some(true) { return None; }
     semio_framework_repo_profile::mark("cli.native.served", Some("workspace-help"));
-    Some(print_help(&page))
+    Some(print_help(page))
 }
-
-fn render_operation(operation: &Value, subcommand: Option<&Value>, language: &str) -> String {
-    let label = |key: &str| string(&HELP_INDEX["labels"][key][language]);
-    let row = subcommand.unwrap_or(operation);
-    let name = string(&operation["name"]);
-    let synopsis = string(&row["synopsis"]);
-    let command = subcommand.map_or_else(|| name.into(), |_| synopsis.split_whitespace().take(2).collect::<Vec<_>>().join(" "));
-    let flags = rows(row.get("flags").unwrap_or(&operation["flags"]));
-    let options = if flags.is_empty() { String::new() } else { format!(" [{}]", label("options").to_lowercase()) };
-    let mut lines = vec![
-        format!("repo {command} - {}", string(&row["summary"][language])),
-        String::new(),
-        format!("{}:", label("usage")),
-        format!("  repo [--tool={}] {synopsis}{options}", string(&HELP_INDEX["alternatives"])),
-    ];
-    if let Some(subcommands) = operation.get("subcommands").filter(|_| subcommand.is_none()) {
-        headings(&mut lines, label("subcommands"));
-        summary_table(&mut lines, rows(subcommands), language);
-    }
-    if !flags.is_empty() {
-        headings(&mut lines, label("options"));
-        table(&mut lines, flags.iter().map(|key| {
-            let candidates = rows(&HELP_INDEX["flags"]).iter().filter(|flag| &flag["name"] == key);
-            let flag = candidates.clone().find(|flag| rows(&flag["operations"]).iter().any(|entry| entry == name))
-                .or_else(|| candidates.into_iter().next()).expect("documented operation flag");
-            (flag_spelling(flag), string(&flag["description"][language]).into())
-        }).collect(), 46);
-    }
-    global_options(&mut lines, &HELP_INDEX, language);
-    headings(&mut lines, label("examples"));
-    let examples = rows(row.get("examples").unwrap_or(&operation["examples"]));
-    let prefix = synopsis.split_whitespace().take_while(|word| {
-        word.starts_with(|character: char| character.is_ascii_lowercase())
-            && word.bytes().all(|byte| byte.is_ascii_lowercase() || byte == b'-')
-    }).collect::<Vec<_>>().join(" ");
-    let prefix = format!("repo {prefix}");
-    let scoped = examples.iter().filter(|example| string(&example["command"]).starts_with(&prefix));
-    if subcommand.is_some_and(|row| row.get("examples").is_none()) && scoped.clone().next().is_some() {
-        example_lines(&mut lines, scoped, language);
-    } else {
-        example_lines(&mut lines, examples, language);
-    }
-    let notes = rows(&operation["notes"]);
-    if !notes.is_empty() {
-        headings(&mut lines, label("notes"));
-        lines.extend(notes.iter().map(|note| format!("  - {}", string(&note[language]))));
-    }
-    lines.join("\n")
-}
-
 
 static LANGUAGE_PROTOCOL: LazyLock<Value> = LazyLock::new(|| {
     serde_json::from_str(semio_framework_runtime_language::PROTOCOL).expect("language protocol")
@@ -165,7 +115,7 @@ fn build_syntax_refusal(args: &[String], registry: &Value, env: &dyn Fn(&str) ->
 
 /// 📋️ Lists public command names in the order used by the localized refusal.
 pub(super) fn known_command_words(language: &str) -> &'static str {
-    root_appendix(language).1
+    root_help(language).2
 }
 
 pub(super) fn unknown_domain_command(parsed: &semio_framework_repo_cli_command_framework::Parsed<'_>, word: &str, language: &str) -> String {
@@ -180,11 +130,13 @@ pub(super) fn unknown_domain_command(parsed: &semio_framework_repo_cli_command_f
     super::language::expand(string(&DOOR_POLICY["texts"]["unknownCommand"][language]), &[("command",word),("known",known)])
 }
 
-fn render_native_root(language: &str) -> String {
-    let mut page = render_root(language);
-    page.push_str("\n\n");
-    page.push_str(root_appendix(language).0);
-    page
+fn render_root(language: &str) -> &'static str {
+    let (page, base_length, _) = root_help(language);
+    &page[..base_length]
+}
+
+fn render_native_root(language: &str) -> &'static str {
+    root_help(language).0
 }
 
 fn build_options<'a>(args: &'a [String], env: &dyn Fn(&str) -> Option<String>) -> Option<(Vec<&'a str>, &'static str, bool)> {
@@ -217,7 +169,7 @@ fn build_options<'a>(args: &'a [String], env: &dyn Fn(&str) -> Option<String>) -
     Some((positional, language, root_options))
 }
 
-fn render_requested_help(args: &[String], env: impl Fn(&str) -> Option<String>) -> Option<String> {
+fn render_requested_help(args: &[String], env: impl Fn(&str) -> Option<String>) -> Option<&'static str> {
     let head = args.iter().map(String::as_str).take_while(|arg| *arg != "--");
     let implicit_root = match args {
         [] => true,
@@ -238,15 +190,13 @@ fn render_requested_help(args: &[String], env: impl Fn(&str) -> Option<String>) 
     }) {
         return None;
     }
-    let operation: Value = serde_json::from_str(operation_help(name)?).expect("compiled operation help");
-    let subcommand = positional.get(1).and_then(|name| rows(&operation["subcommands"]).iter().find(|row| row["name"] == *name));
-    Some(render_operation(&operation, subcommand, language))
+    operation_help(name, positional.get(1).copied(), language)
 }
 
 /// 🚪️ Prints catalogue help in process when the build request and its locale can be resolved locally.
 pub fn show_fast_help(args: &[String]) -> Option<i32> {
     let help = render_requested_help(args, |name| std::env::var(name).ok())?;
-    Some(print_help(&help))
+    Some(print_help(help))
 }
 
 fn print_help(help: &str) -> i32 {
@@ -299,7 +249,8 @@ mod tests {
         let commands = super::super::root_command().children.into_iter().map(|command| (command.use_line, command.short)).collect::<Vec<_>>();
         assert_eq!(super::super::command_tree::summaries("en"), commands);
         for language in ["en", "de"] {
-            let appendix = root_appendix(language).0;
+            let (page, base_length, _) = root_help(language);
+            let appendix = &page[base_length + 2..];
             for ((usage, summary), line) in super::super::command_tree::summaries(language).iter().zip(appendix.lines().skip(1)) {
                 assert_eq!(line.trim_start().strip_prefix(usage).unwrap().trim_start(), summary);
             }
@@ -344,8 +295,32 @@ mod tests {
                 } else {
                     let args = page.split_whitespace().map(str::to_owned)
                         .chain(["--help".into(), format!("--language={language}")]).collect::<Vec<_>>();
-                    assert_eq!(render_requested_help(&args, |_| None), Some(expected), "{language} {page}");
+                    assert_eq!(render_requested_help(&args, |_| None), Some(expected.as_str()), "{language} {page}");
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn native_help_reuses_compiled_pages() {
+        let cases: Value = serde_json::from_str(include_str!("../../../📚️library/🏗️build/⚙️operations/🧪️tests/🧫️fixtures/📖️help/🔣️.json")).unwrap();
+        let requests: Value = serde_json::from_str(include_str!("../../../📚️library/🏗️build/⚙️operations/🧪️tests/🧫️fixtures/📖️help/requests.json")).unwrap();
+        for language in ["en", "de"] {
+            let env = |name: &str| (name == "SEMIO_LANGUAGE").then(|| language.to_owned());
+            for page in cases["snapshots"][language].as_object().unwrap().keys() {
+                let mut args = vec!["--help".to_owned()];
+                if page != "root" {
+                    args.extend(page.split_whitespace().map(str::to_owned));
+                }
+                let first = render_requested_help(&args, env).unwrap();
+                let second = render_requested_help(&args, env).unwrap();
+                assert_eq!(first.as_ptr(), second.as_ptr(), "{language} {page}");
+            }
+            for request in rows(&requests) {
+                let page = string(&request["page"]);
+                let args = rows(&request["args"]).iter().map(|arg| string(arg).to_owned()).collect::<Vec<_>>();
+                let expected = rows(&cases["snapshots"][language][page]).iter().map(string).collect::<Vec<_>>().join("\n");
+                assert_eq!(render_requested_help(&args, env), Some(expected.as_str()), "{language} {args:?}");
             }
         }
     }

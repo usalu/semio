@@ -1,0 +1,7 @@
+# Installer Coherent Source Route
+
+The public `--source=snapshot` selection binds a target's project execution source; it does not compose the sealed build-tool implementation. The trampoline's current-only admission promotes the door and required kernels through the authorizer read session, checks partition coherence and obtains an authenticated pin. Inherited groups are accepted only with a valid pin, matching door and digest, and complete kernel coverage. An older pinned group cannot contain a later trampoline edit, and changing its stored bytes would invalidate its authority. No supported option was found to inject or compose a single changed implementation file into an existing retained group.
+
+The supported route established by the current policy is to keep the claimed live closure coherent long enough for normal current-only promotion. A project source snapshot or old retained group is not proof that the new trampoline was admitted. No build, state mutation or service action was taken in this audit.
+
+Independent Flow follow-up: the live replication crate root publicly reexports `OpBinary`; the owner Cargo manifest declares replication. The op-binary sibling imports resolve to public ownership traits, the media reader's `store` alias is supplied by its ownership root, and the projection root now imports `ArtifactReservedJob` from ownership. No additional obvious `crate::` or `super::` owner-path error was found; this is static inspection, not compilation.

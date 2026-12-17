@@ -127,6 +127,52 @@ mod fleet_window {
     }
 
     #[test]
+    fn fleet_updates_never_retarget_a_missing_worker() {
+        let data: serde_json::Value = serde_json::from_str(include_str!("worker-selection.json")).unwrap();
+        let initial = &data["initial"];
+        for language in data["languages"].as_array().unwrap().iter().map(|value| value.as_str().unwrap()) {
+            for case in data["cases"].as_array().unwrap() {
+                let (mut dashboard, mut tui, index) = open(language);
+                let update = |dashboard: &mut Dashboard, tui: &mut Tui, origins: &serde_json::Value| {
+                    let mut snapshot = golden("overview-5m.json");
+                    snapshot.rows.retain(|row| origins.as_array().unwrap().iter().any(|id| id.as_str() == Some(row.origin.as_str())));
+                    feed(dashboard, tui, snapshot);
+                };
+                update(&mut dashboard, &mut tui, &initial["origins"]);
+                let position = |dashboard: &Dashboard, worker: &str| dashboard.windows[index].pane.rows.iter()
+                    .position(|(_, action)| matches!(action, RowAction::FleetOrigin(origin) if origin == worker)).unwrap();
+                dashboard.windows[index].pane.selected = position(&dashboard, initial["selected"].as_str().unwrap());
+                dashboard.frame(&mut tui);
+                for step in case["steps"].as_array().unwrap() {
+                    if step["origins"].is_array() { update(&mut dashboard, &mut tui, &step["origins"]); }
+                    if step["sort"] == true { press(&mut dashboard, &mut tui, &[key('s')]); }
+                    if step["down"].is_string() { press(&mut dashboard, &mut tui, &[named(Key::Down)]); }
+                    if let Some(worker) = step["click"].as_str() {
+                        let rect = tui.scene.rect(dashboard.windows[index].list);
+                        let row = position(&dashboard, worker) - dashboard.windows[index].pane.offset;
+                        press(&mut dashboard, &mut tui, &[pointer(MouseKind::Down(MouseButton::Left), Pos { x: rect.x + 1, y: rect.y + row as u16 })]);
+                    }
+                    if let Some(query) = step["filter"].as_str() {
+                        press(&mut dashboard, &mut tui, &[ctrl('b'), key('i'), Event::Paste(query.into()), named(Key::Enter)]);
+                    }
+                    let actual = dashboard.selected_worker(index);
+                    assert_eq!(actual, step["expected"].as_str(), "{language} {} {step}", case["name"]);
+                    if actual.is_none() {
+                        let before = dashboard.windows.len();
+                        let outgoing = dashboard.link.outbox.len();
+                        dashboard.perform(&mut tui, Action::TestOnWorker);
+                        press(&mut dashboard, &mut tui, &[named(Key::Enter)]);
+                        assert_eq!(dashboard.windows.len(), before);
+                        assert_eq!(dashboard.link.outbox.len(), outgoing);
+                        assert!(dashboard.pending_worker_test.is_none());
+                        assert!(matches!(&dashboard.windows[index].body, Body::Fleet(view) if view.drill.is_none()));
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn every_state_has_a_symbol_and_a_word_and_stale_rows_are_dimmed() {
         let (mut dashboard, mut tui, index) = open("en");
         feed(&mut dashboard, &mut tui, golden("overview-5m.json"));

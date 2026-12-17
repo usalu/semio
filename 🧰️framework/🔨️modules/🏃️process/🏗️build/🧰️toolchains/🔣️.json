@@ -1,6 +1,7 @@
 {
   "$schema": "./🧬️schema/🔣️.json",
   "version": 1,
+  "receiptMaximumBytes": 65536,
   "hosts": [
     "darwin-arm64",
     "darwin-x64",
@@ -952,5 +953,46 @@
         }
       ]
     }
+  },
+  "openssh": {
+    "version": "10.4p1",
+    "release": "https://github.com/PowerShell/Win32-OpenSSH/releases/download/10.4.0.0p1-Preview",
+    "versionArguments": [
+      "-V"
+    ],
+    "distributions": [
+      {
+        "host": "win32-arm64",
+        "archive": "OpenSSH-ARM64.zip",
+        "format": "zip",
+        "bytes": 5330882,
+        "sha256": "d2b1928225479fec9e0c938f527fdb5ed676446cca1bbcc5af84aca1f272842e",
+        "prefix": "OpenSSH-ARM64",
+        "binaryDirectory": ".",
+        "binaries": [
+          "ssh.exe",
+          "sshd.exe",
+          "ssh-keygen.exe",
+          "sshd-session.exe",
+          "sshd-auth.exe"
+        ]
+      },
+      {
+        "host": "win32-x64",
+        "archive": "OpenSSH-Win64.zip",
+        "format": "zip",
+        "bytes": 6021393,
+        "sha256": "b67ff8becd203502190ec42ac7787c24c2cd3325ed7700485fe7a1c83d2a7957",
+        "prefix": "OpenSSH-Win64",
+        "binaryDirectory": ".",
+        "binaries": [
+          "ssh.exe",
+          "sshd.exe",
+          "ssh-keygen.exe",
+          "sshd-session.exe",
+          "sshd-auth.exe"
+        ]
+      }
+    ]
   }
 }

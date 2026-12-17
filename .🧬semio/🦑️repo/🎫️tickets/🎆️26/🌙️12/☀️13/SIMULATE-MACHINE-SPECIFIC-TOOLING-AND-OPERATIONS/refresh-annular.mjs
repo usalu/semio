@@ -1,0 +1,11 @@
+await import('./stage-annular-model.mjs');
+await import('./stage-annular-flow.mjs');
+await import('./stage-annular-sql-ts.mjs');
+await import('./stage-annular-sql-rust.mjs');
+await import('./stage-annular-semantic.mjs');
+await import('./stage-annular-tests.mjs');
+await import('./stage-annular-exhaustive.mjs');
+await import('./stage-annular-flow-test.mjs');
+await import('./stage-annular-editor.mjs');
+await import('./stage-annular-native-sql-test.mjs');
+await import('./stage-annular-law.mjs');

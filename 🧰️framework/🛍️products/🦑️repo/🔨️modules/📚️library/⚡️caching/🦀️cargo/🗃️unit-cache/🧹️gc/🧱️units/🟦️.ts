@@ -21,8 +21,6 @@ export type UnitProfileV1=Readonly<{buildDirectory:string;profileDirectory:strin
 /** 🔌️ Probes the exclusive build lease of a profile without waiting: `busy` while compilers hold it, else a lease this process holds until released. */
 export type ProfileLeasePortV1=(profile:UnitProfileV1)=>Promise<"busy"|Readonly<{release():void}>>;
 
-/** 🧩️ What a collection knows of the images the units live in when the partition is split (see `🧩️shard`): which image holds a unit path, the bytes each image must free to reach its free-space target (`0` below its high-water mark), the most its units may hold and whether it reached its target. Every image is kept below its own water marks, not only the sum of them. */
-export type UnitImagesV1=Readonly<{of:(path:string)=>string;needBytes:(id:string)=>number;budgetBytes?:(id:string)=>number|undefined;satisfied:(id:string)=>boolean}>;
 
 const directoriesOf=(path:string):string[]=>{try{return readdirSync(path,{withFileTypes:true}).filter(entry=>entry.isDirectory()).map(entry=>join(path,entry.name));}catch{return [];}};
 const isDirectory=(path:string):boolean=>{try{return lstatSync(path).isDirectory();}catch{return false;}};

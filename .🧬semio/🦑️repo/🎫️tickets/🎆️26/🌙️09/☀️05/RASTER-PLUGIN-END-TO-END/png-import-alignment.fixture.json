@@ -1,0 +1,82 @@
+[
+  {
+    "name": "candidate first progress",
+    "checkpoint": 16,
+    "progress": 16,
+    "kind": "progress",
+    "after": 1,
+    "due": false
+  },
+  {
+    "name": "candidate fifteenth",
+    "checkpoint": 16,
+    "progress": 16,
+    "kind": "progress",
+    "after": 15,
+    "due": false
+  },
+  {
+    "name": "candidate threshold",
+    "checkpoint": 16,
+    "progress": 16,
+    "kind": "progress",
+    "after": 16,
+    "due": true
+  },
+  {
+    "name": "candidate next progress",
+    "checkpoint": 16,
+    "progress": 16,
+    "kind": "progress",
+    "after": 17,
+    "due": false
+  },
+  {
+    "name": "candidate repeated threshold",
+    "checkpoint": 16,
+    "progress": 16,
+    "kind": "progress",
+    "after": 32,
+    "due": true
+  },
+  {
+    "name": "old unequal intervals",
+    "checkpoint": 64,
+    "progress": 16,
+    "kind": "progress",
+    "after": 1,
+    "due": true
+  },
+  {
+    "name": "equal one remains eager",
+    "checkpoint": 1,
+    "progress": 1,
+    "kind": "progress",
+    "after": 1,
+    "due": true
+  },
+  {
+    "name": "pending stays eager",
+    "checkpoint": 16,
+    "progress": 16,
+    "kind": "pending",
+    "after": 7,
+    "due": true
+  },
+  {
+    "name": "replay stays eager",
+    "checkpoint": 16,
+    "progress": 16,
+    "kind": "replay",
+    "after": 7,
+    "due": true
+  },
+  {
+    "name": "unrelated unequal contract",
+    "checkpoint": 4,
+    "progress": 8,
+    "kind": "progress",
+    "after": 1,
+    "due": true
+  }
+]

@@ -1,0 +1,5 @@
+# Mounted Chain Crosscut Audit
+
+The mounted `ChainBarCrosscut` planner is registered in the machine-planning module. Both installed family recipes use stock Height for their depth rule, which maps to Z in the shared validation context and matches the planner's `max[2]-min[2]`. Other retained min/max-dimension rules are axis invariant. No corresponding X/Y throat mismatch was found by source inspection.
+
+Four extension unit-test exhaustive `MeasureRecipe` matches lacked the new variant; the metal, robotic, concrete and wood unit test files now enumerate all 13 bound parameter identifiers, excluding the non-string family enum. The host retained recipe budget already folds all 13 fields separately instead of placing them in the seven-element array. Re-scanning the process and OS trees found only the metal catalogue source and a bandsaw-specific replay test that mention HorizontalBandCrosscut without ChainBarCrosscut; neither is an exhaustive variant consumer. This is a text-level audit, not a Rust typecheck or proof of all generic macro expansions. No expensive compiler was run.

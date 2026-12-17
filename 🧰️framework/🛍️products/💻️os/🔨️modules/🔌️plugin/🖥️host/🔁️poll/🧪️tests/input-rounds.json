@@ -1,0 +1,7 @@
+[
+  {"inputPending":false,"next":"Encode"},
+  {"inputPending":false,"next":"Encode"},
+  {"inputPending":true,"next":"Poll"},
+  {"inputPending":true,"next":"Poll"},
+  {"inputPending":false,"next":"Encode"}
+]

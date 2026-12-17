@@ -1,0 +1,23 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🧪️tests/🔬️unit/🦀️.rs
+@@ -178,11 +178,20 @@
+  let mut job=DocumentVectorJob::from_snapshot_read(read,limits(&row["limits"]),resolution_limits());
+  assert_eq!(testkit::vector_source_address(&job),Some(pointer),"the producer holds the genuine leased root without cloning it");
+  assert!(job.snapshot_authority_matches(generation,revision));assert!(!job.snapshot_authority_matches(generation.wrapping_add(1),revision));let mut other_revision=revision;other_revision[0]^=1;assert!(!job.snapshot_authority_matches(generation,other_revision));
++ let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:DocumentVectorJob::snapshot_hydration_take_bytes().max(DocumentVectorJob::snapshot_hydration_return_bytes()),maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:1};
++ let denied=RetainedCloneGrant{maximum_copy_bytes:0,..grant};
++ assert!(job.take_snapshot_for_hydration(denied).unwrap().is_none());assert_eq!(testkit::vector_source_address(&job),Some(pointer));
++ let(mut returned,paid)=job.take_snapshot_for_hydration(grant).unwrap().unwrap();assert!(paid.fits(grant));assert_eq!(returned.get() as *const DrawingSnapshot,pointer);assert!(job.snapshot_hydration_pending());
++ let mut foreign=Some(store.snapshot_read().unwrap());assert!(job.return_snapshot_from_hydration(&mut foreign,grant).is_err());assert!(foreign.is_some());
++ let foreign_return=foreign.take().unwrap().try_return_to_registry_witness().ok().expect("queue foreign read");
++ let mut exact=Some(returned);assert!(job.return_snapshot_from_hydration(&mut exact,denied).unwrap().is_none());assert!(exact.is_some());
++ assert!(job.return_snapshot_from_hydration(&mut exact,grant).unwrap().unwrap().fits(grant));assert!(exact.is_none());assert!(!job.snapshot_hydration_pending());assert_eq!(testkit::vector_source_address(&job),Some(pointer));
+  let mut turns_wallet=scene_test_work();
+  loop{let p=scene_turn!(job,1,turns_wallet).unwrap();if p.done{break;}assert!(matches!(job.result(),Err(DocumentSceneError::Incomplete)));}
+  let plan=job.result().unwrap();let node=plan.nodes.iter().find(|n|n.id=="result").unwrap();let DocumentSceneContent::Path{segments,..}=&node.content else{panic!("Unresolved owned vector result")};assert!((vector_area(&segments)-5.0).abs()<1e-8);
+  let(mut close,output)=job.into_retirement();assert!(output.is_none());assert!(close.take_snapshot_read().is_none());while !close.private_is_empty(){semio_s_artifact_draw_drawing_scene::draw_scene_physical_turn!(close,1);}assert!(close.snapshot_authority_matches(generation,revision));let returned=close.take_snapshot_read().unwrap().try_return_to_registry_witness().ok().expect("queue the exact original snapshot read for the Store");assert!(!returned.terminal_is_empty());assert!(!close.snapshot_authority_matches(generation,revision));assert!(close.terminal_is_empty());drop(close);close_plan(plan);
+  close_store(&mut store, returned);
++ assert!(foreign_return.terminal_is_empty());close_owned(foreign_return);
+  assert!(store::SpaceMember::close_owned_terminal_is_empty(&store));
+ }
+ 

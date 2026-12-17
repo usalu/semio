@@ -1,0 +1,18 @@
+{
+ "$schema":"http://json-schema.org/draft-07/schema#",
+ "definitions":{
+  "Protocol":{"const":{"version":1,"purpose":"darwin-rust-compiler-substrate","backend":"darwin-compiler-apfsx","caseMode":"sensitive","owner":"repository:darwin-rust-substrate","receipt":"substrate-birth.json","maximumReceiptBytes":4096}},
+  "Receipt":{
+   "type":"object","additionalProperties":false,"required":["selection","birth"],
+   "properties":{"selection":{"$ref":"#/definitions/Selection"},"birth":{"type":"object"}}
+  },
+  "Selection":{
+   "type":"object","additionalProperties":false,"required":["version","purpose","backend","caseMode","allocation","parentIdentity","policySha256","totalChargeBytes"],
+   "properties":{"version":{"const":1},"purpose":{"const":"darwin-rust-compiler-substrate"},"backend":{"const":"darwin-compiler-apfsx"},"caseMode":{"const":"sensitive"},"allocation":{"type":"string","pattern":"^[a-f0-9]{32}$"},"parentIdentity":{"type":"string","minLength":1,"maxLength":1024},"policySha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"totalChargeBytes":{"type":"integer","minimum":1,"maximum":9007199254740991}}
+  },
+  "Fixture":{
+   "type":"object","additionalProperties":false,"required":["id","fault","accepted"],
+   "properties":{"id":{"type":"string","minLength":1},"fault":{"enum":["none","owner","policy","foreign","proof","receipt","backing","unpublished","purpose","alternate","cap","cross-backend","parent","charge"]},"accepted":{"type":"boolean"}}
+  }
+ }
+}

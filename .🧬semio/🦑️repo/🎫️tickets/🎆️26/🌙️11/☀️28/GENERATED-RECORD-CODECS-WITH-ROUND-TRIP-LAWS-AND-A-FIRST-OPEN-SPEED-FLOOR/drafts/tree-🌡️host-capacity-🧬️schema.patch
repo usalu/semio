@@ -1,0 +1,1714 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+@@ -2,50 +2,6 @@
+   "$schema": "http://json-schema.org/draft-07/schema#",
+   "$id": "https://semio.tech/framework/process/host-capacity/v1",
+   "title": "Host capacity: machine-wide admission of expensive operations",
+-  "x-contract": [
+-    "/definitions/Observers",
+-    "/definitions/StatusReader",
+-    "/definitions/Protocol",
+-    "/definitions/Level",
+-    "/definitions/Resource",
+-    "/definitions/Operation",
+-    "/definitions/Policy",
+-    "/definitions/Host",
+-    "/definitions/Request",
+-    "/definitions/RebuildRequest",
+-    "/definitions/RebuildRefusal",
+-    "/definitions/Waiter",
+-    "/definitions/GrantOwner",
+-    "/definitions/LockOwner",
+-    "/definitions/Admission",
+-    "/definitions/Grant",
+-    "/definitions/GrantProcessAttachment",
+-    "/definitions/GrantFormat",
+-    "/definitions/ForeignGrant",
+-    "/definitions/ObservedTree",
+-    "/definitions/GrantStats",
+-    "/definitions/Reason",
+-    "/definitions/WaitProgress",
+-    "/definitions/Decision",
+-    "/definitions/Evaluation",
+-    "/definitions/Plan",
+-    "/definitions/GrantLiveness",
+-    "/definitions/Handover",
+-    "/definitions/HandoverFacts",
+-    "/definitions/Estimates",
+-    "/definitions/EstimateSample",
+-    "/definitions/EstimateClass",
+-    "/definitions/EstimateStore",
+-    "/definitions/Outcome",
+-    "/definitions/Estimate",
+-    "/definitions/Phase",
+-    "/definitions/Envelope",
+-    "/definitions/Ceiling",
+-    "/definitions/SamplingPolicy",
+-    "/definitions/Limits",
+-    "/definitions/Reservation",
+-    "/definitions/Unmanaged"
+-  ],
+   "definitions": {
+     "Observers": {
+       "description": "How each platform reads the memory a process tree holds. The measure is the footprint: what the processes hold privately plus what was swapped or compressed out of them (macOS phys_footprint, Linux proportional set size plus swapped proportional set size, Windows private commit of the process (K32GetProcessMemoryInfo PrivateUsage)). The resident set stays at the high-water mark of a process after it freed memory on macOS and does not count compressed pages at all, so it is the fallback of a platform whose footprint source cannot be read, never the first choice. The store of learned peaks is stamped with the measure, so peaks of another measure never mix with it.",
+@@ -99,22 +55,9 @@
+         }
+       }
+     },
+-    "StatusReader": {
+-      "description": "The private status reader used by the public reports. Bounds apply independently to the roster directories and the response. The Darwin classes identify active disk images registered in the I/O registry.",
+-      "const": {
+-        "argument": "--read-host-capacity-v1",
+-        "maximumRosterEntries": 16384,
+-        "maximumResponseBytes": 4194304,
+-        "darwinImageClasses": ["AppleDiskImageDevice", "IOHDIXHDDrive"]
+-      }
+-    },
+     "Protocol": {
+       "const": {
+         "resource": "semio.host.capacity/v1",
+-        "grantFormat": 8,
+-        "reexecEnvironment": "SEMIO_REPO_SELF_REINSTALL_ATTEMPTED",
+-        "maximumReexecs": 1,
+-        "formatSuffix": ".format",
+         "foreignGrantFallbackMegabytes": 2048,
+         "grantEnvironment": "SEMIO_HOST_CAPACITY_GRANT",
+         "planEnvironment": "SEMIO_HOST_CAPACITY_PLAN",
+@@ -122,8 +65,7 @@
+         "switchEnvironment": "SEMIO_HOST_CAPACITY",
+         "totalEnvironment": "SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES",
+         "priorityEnvironment": "SEMIO_HOST_CAPACITY_PRIORITY",
+-        "queuedSinceMaximumMilliseconds": 10800000,
+-        "priorityClasses": ["batch", "interactive"], "priorityOrder": {"top": 0, "interactive": 1, "agent": 2, "batch": 2, "background": 3, "lent": 5}, "topMarksFile": "top-marks.json", "topMarksLockFile": "priority.lock", "topMarksLockWaitMilliseconds": 30000, "inheritEnvironment": "SEMIO_SCHEDULED_JOB", "topMarkTtlMilliseconds": 21600000, "maximumTopMarks": 16, "waitNoticeMilliseconds": 60000,
++        "priorityClasses": ["batch", "interactive"],
+         "stageAncestorMarkers": ["🚦️ready/🏃️wrapper"],
+         "idleLendAfterMilliseconds": 600000,
+         "idleLendKeepMegabytes": 512,
+@@ -131,7 +73,6 @@
+         "maximumJobs": 1024,
+         "maximumFileBytes": 65536,
+         "bootToleranceMilliseconds": 120000,
+-        "footprintDeadlineMilliseconds": 600,
+         "bootFile": "boot.json",
+         "handoverEnvironment": "SEMIO_HOST_CAPACITY_HANDOVER",
+         "handoverMaximumAgeMilliseconds": 120000,
+@@ -148,7 +89,6 @@
+         "maximumPeakMarks": 512,
+         "peakNearBasisPoints": 9500,
+         "marksEnvironment": "SEMIO_HOST_CAPACITY_PHASE_MARKS",
+-        "requesterEnvironment": "SEMIO_HOST_CAPACITY_REQUESTER",
+         "phasesSuffix": ".phases",
+         "maximumPhaseTransitions": 64,
+         "maximumPhaseMarkBytes": 4096,
+@@ -168,15 +108,8 @@
+         "growSettleAttempts": 2,
+         "upgradeNarrowedMinimumJobs": 1,
+         "staleSampleMilliseconds": 30000,
+-        "graphPlanGrowingBasisPoints": 9000,
+-        "graphPlanRetainBoundMilliseconds": 600000,
+-        "graphPlanRetainUnrealizedBasisPoints": 1000,
+         "lendKeepBasisPoints": 4500,
+-        "outlierBasisPoints": 40000,
+-        "retryableExitCode": 75,
+-        "retryableRefusals": [
+-          "capacityDeadlock"
+-        ]
++        "outlierBasisPoints": 40000
+       }
+     },
+     "Level": {
+@@ -258,19 +191,12 @@
+         },
+         "prerequisite": {
+           "type": "boolean",
+-          "description": "The operation restores what every other lane needs to run (the locked dependencies) or frees what every other lane waits for (maintenance: cache, CAS and remote-cache collection, which must never queue behind the commands that need its space): its request carries `prerequisite`, so it is admitted with its minimum whatever the free memory, the queue order and the per-session share say, held only by a hard stop (critical pressure or active swap)."
++          "description": "The operation restores what every other lane needs to run (the locked dependencies): its request carries `prerequisite`, so it is admitted with its minimum whatever the free memory, the queue order and the per-session share say, held only by a hard stop (critical pressure or active swap)."
+         },
+         "minimumMegabytes": {
+           "type": "integer",
+           "minimum": 0,
+-          "maximum": 1048576,
+-          "description": "The least memory the operation starts with. A `fixed` operation books it when its block does not fit in full; a `tasks` operation sizes the request at its learned job memory but accepts a reduced start of this size (the least one compiler job needs, `estimates.rebuildMinimumMegabytes`), so a host whose free memory misses the full booking by a few hundred megabytes starts the run instead of waiting for the memory to appear; the request never carries more than its own one-job booking."
+-        },
+-        "slotMegabytes": {
+-          "type": "integer",
+-          "minimum": 1,
+-          "maximum": 1048576,
+-          "description": "The memory above the floor, within the budget, that one concurrent grant of this class stands for: a host admits at most `max(1, floor(memory above the floor within the budget / slotMegabytes))` grants of the operations that name it at once (16384 MB host: 2 of 6144 MB; the cap follows the host memory, never a host list), and no further grant while the footprints the held grants show (observed memory, never less than the reservation) plus one slot exceed that memory. A further request waits with the reason `run-slots` and never starves: a class holding no grant admits one."
++          "maximum": 1048576
+         }
+       }
+     },
+@@ -288,23 +214,12 @@
+         "attaches",
+         "wait",
+         "kinds",
+-        "gates",
+         "operations",
+         "estimates",
+         "envelopes",
+         "classCeilings"
+       ],
+       "properties": {
+-        "lightLane": {
+-          "type": "object",
+-          "additionalProperties": false,
+-          "required": ["megabytes", "maximumRequestMegabytes"],
+-          "description": "Optional. The light lane of admission: `megabytes` of memory kept for small requests that the heavy requests never consume (they see the host without the unused part of the lane), and `maximumRequestMegabytes`, the largest least need (measured or forecast) that makes a request small. A small request (no growth, upgrade, rebuild, elastic, quiet, prerequisite, lent or exclusive request) is admitted at once in arrival order against the lane, never queued behind the head of the line, a barrier or a heavy wait, unless the pressure is critical or the lane is full, in which case it takes the ordinary queue. Grants nested in an ancestor grant charge nothing and stay outside the lane.",
+-          "properties": {
+-            "megabytes": { "type": "integer", "minimum": 1 },
+-            "maximumRequestMegabytes": { "type": "integer", "minimum": 1 }
+-          }
+-        },
+         "version": {
+           "const": 1
+         },
+@@ -352,8 +267,7 @@
+             "maximumRamping": {
+               "type": "integer",
+               "minimum": 1,
+-              "maximum": 64,
+-              "description": "The least number of grants sized below the default (`rampSlot`) that may ramp at once. A host that carries more default cargo reservations (`gates.cargo.megabytes`) above its floor than this lets that many ramp at once (a 32 GB host with a 4096 MB default: 7), so the bound on what a wrong estimate may overshoot is the one the default reservation would have had, and ten agents on one machine do not queue behind two ramps."
++              "maximum": 64
+             },
+             "rampIdleAfterMilliseconds": {
+               "type": "integer",
+@@ -408,66 +322,15 @@
+             "elastic": {
+               "type": "object",
+               "additionalProperties": false,
+-              "required": [
+-                "warmupMilliseconds",
+-                "convergeMilliseconds",
+-                "minimumObservations",
+-                "marginMinimumMegabytes",
+-                "riseFactor",
+-                "riseWindowMilliseconds",
+-                "curveKeepBasisPoints",
+-                "regrowBasisPoints",
+-                "classKeepBasisPoints",
+-                "planPeakKeepBasisPoints"
+-              ],
+-              "description": "Elastic reservations: a grant that retains its reservation (an explicit `--memory`, a cargo orchestration, a graph plan; never a quiet grant or a holder of farm children) is charged its whole reservation for `warmupMilliseconds` and `minimumObservations` heartbeats (the initial ramp window), then its charge converges within `convergeMilliseconds` to what it holds now plus a growth margin read off the measured curve of its operation: the largest of `marginMinimumMegabytes`, `riseFactor` times the steepest rise between two heartbeats seen within `riseWindowMilliseconds` and `curveKeepBasisPoints` of what the measured peak of its class (`curveMegabytes`: the learned peaks, for a build the rustc units of its crates) still adds above what it holds. Its own past peak is not a floor: a grant that peaked and declined stops charging the peak. Never under what it holds, never over the reservation. A graph plan keeps its peak rule (`planPeakKeepBasisPoints`, `classKeepBasisPoints`). The freed headroom is admittable at once. When a heartbeat sees the resident set rise by `regrowBasisPoints` of its growth margin, the holder asks to be charged its reservation again as an in-place growth (an upgrade request of its own id, `hostRegrowMegabytesV1`), which waits behind the queue rules and may preempt a newer lower-priority grant through the hold-and-wait rules; the warden tolerates the same charged figure the gate books (`chargedHostMegabytesV1`).",
++              "required": ["warmupMilliseconds", "convergeMilliseconds", "minimumObservations", "marginMinimumMegabytes", "deviationFactor", "classKeepBasisPoints"],
++              "description": "Elastic reservations: a grant that retains its reservation (an explicit `--memory`, a cargo orchestration, a graph plan; never a quiet grant or a holder of farm children) is charged its whole reservation for `warmupMilliseconds` and `minimumObservations` heartbeats, then its charge converges within `convergeMilliseconds` to its observed peak plus a margin, the largest of `marginMinimumMegabytes`, `deviationFactor` standard deviations of its own measurements and `classKeepBasisPoints` of the slack its class estimate (the reservation) still holds above the peak; never under the peak or what it holds now, never over the reservation. The freed headroom is admittable at once; a grant that grows back is charged what it holds at its next heartbeat and the warden protects the host meanwhile.",
+               "properties": {
+-                "warmupMilliseconds": {
+-                  "type": "integer",
+-                  "minimum": 1000
+-                },
+-                "convergeMilliseconds": {
+-                  "type": "integer",
+-                  "minimum": 1
+-                },
+-                "minimumObservations": {
+-                  "type": "integer",
+-                  "minimum": 1
+-                },
+-                "marginMinimumMegabytes": {
+-                  "type": "integer",
+-                  "minimum": 0
+-                },
+-                "riseFactor": {
+-                  "type": "integer",
+-                  "minimum": 1,
+-                  "maximum": 16
+-                },
+-                "riseWindowMilliseconds": {
+-                  "type": "integer",
+-                  "minimum": 1000
+-                },
+-                "curveKeepBasisPoints": {
+-                  "type": "integer",
+-                  "minimum": 0,
+-                  "maximum": 10000
+-                },
+-                "regrowBasisPoints": {
+-                  "type": "integer",
+-                  "minimum": 1,
+-                  "maximum": 10000
+-                },
+-                "classKeepBasisPoints": {
+-                  "type": "integer",
+-                  "minimum": 0,
+-                  "maximum": 10000
+-                },
+-                "planPeakKeepBasisPoints": {
+-                  "type": "integer",
+-                  "minimum": 0,
+-                  "maximum": 10000,
+-                  "description": "A graph plan is charged what it holds now once it is past its peak, never under this share of the peak (its deviation is its ramp, not noise, so it adds no deviation margin): a plan that settled at 3.5 GB after a 4.9 GB peak stops booking the 7.5 GB it was admitted with."
+-                }
++                "warmupMilliseconds": {"type": "integer", "minimum": 1000},
++                "convergeMilliseconds": {"type": "integer", "minimum": 1},
++                "minimumObservations": {"type": "integer", "minimum": 1},
++                "marginMinimumMegabytes": {"type": "integer", "minimum": 0},
++                "deviationFactor": {"type": "integer", "minimum": 0, "maximum": 16},
++                "classKeepBasisPoints": {"type": "integer", "minimum": 0, "maximum": 10000}
+               }
+             },
+             "interactiveReserveBasisPoints": {
+@@ -476,82 +339,18 @@
+               "maximum": 10000,
+               "description": "With the minimum and maximum: the memory kept for the interactive apps of the host (editor, assistant and its helpers, terminal), a share of its memory between the bounds; admission treats at least this much as taken by what is not granted, however little those apps hold right now."
+             },
+-            "interactiveReserveMinimumMegabytes": {
+-              "type": "integer",
+-              "minimum": 0
+-            },
+-            "interactiveReserveMaximumMegabytes": {
+-              "type": "integer",
+-              "minimum": 0
+-            },
++            "interactiveReserveMinimumMegabytes": {"type": "integer", "minimum": 0},
++            "interactiveReserveMaximumMegabytes": {"type": "integer", "minimum": 0},
+             "sessionCapBasisPoints": {
+               "type": "integer",
+               "minimum": 1,
+               "maximum": 10000,
+               "description": "The most memory one agent session may hold charged at once (the reservation of a ramping grant, what a grown grant measurably holds), a share of the host memory: a further request of a session that already holds reservations waits (reason session-cap) while the reservations plus its least need would pass it and another agent session has a request waiting that could itself be served under the cap; work-conserving: sessions whose competitors only hold grants, or that are alone on the host, are judged by memory alone."
+             },
+-            "rampLookaheadMilliseconds": {
+-              "type": "integer",
+-              "minimum": 1,
+-              "description": "The measured ramp: a ramping grant is charged against the spare memory for what its class is expected to hold this far ahead (its reservation times the share of its ramp time `rampMilliseconds`, learned per class, that will have passed, less what it already holds), not for its whole reservation; the share grows with its age, so the charge reaches the full reservation at the end of its ramp. Without it the whole reservation stays charged until the ramp ends."
+-            },
+-            "compressedReclaimBasisPoints": {
+-              "type": "integer",
+-              "minimum": 0,
+-              "maximum": 10000,
+-              "description": "The share of the physical pages the memory compressor occupies (not the uncompressed size it stores, not the swap file, which is already out of memory) that the kernel can evict to swap and that therefore count as available beside the free, inactive, speculative and purgeable pages; counted only while the pressure of the host is normal, so a squeezed host never lends memory it is about to need."
+-            },
+-            "pressureCharge": {
+-              "type": "object",
+-              "additionalProperties": false,
+-              "required": ["compressedBasisPoints", "swapBasisPoints", "swapToleratedBasisPoints"],
+-              "description": "EN: What admission counts as occupied beyond the sampled available memory, so it is never more generous than the memory warden. `compressedBasisPoints`: the share of the memory compressor's pages that admission counts as occupied (10000 = fully): the sampler credits `compressedReclaimBasisPoints` of them as available while the pressure is normal, and admission takes back what that credit exceeds `10000 - compressedBasisPoints`. `swapBasisPoints`: the share of the swap in use above `swapToleratedBasisPoints` of the physical memory (cold pages a long-running host parks there) that counts as unmanaged memory, because those pages return to memory as soon as their owners run. The adjustment lowers the available memory and raises the unmanaged memory of the decision alike; the warden keeps judging the sampled available memory plus its swap room (its headroom), so admission refuses before the warden cancels. DE: Was die Zulassung ueber den gemessenen verfuegbaren Speicher hinaus als belegt zaehlt, damit sie nie grosszuegiger ist als der Speicherwaechter."
+-              ,"properties": {
+-                "compressedBasisPoints": {"type": "integer", "minimum": 0, "maximum": 10000},
+-                "swapBasisPoints": {"type": "integer", "minimum": 0, "maximum": 10000},
+-                "swapToleratedBasisPoints": {"type": "integer", "minimum": 0, "maximum": 10000},
+-                "maximumBasisPoints": {"type": "integer", "minimum": 0, "maximum": 10000, "description": "EN: The most the charge takes, as a share of the physical memory of the host; occupied swap and compressed pages beyond it are the business of the memory warden, so a 16 GB host that parked swap for days never reads as having no memory at all and every run, also a collection that frees disk, waits for ever. DE: Das Meiste, das die Belastung nimmt, als Anteil des physischen Speichers; belegter Swap und komprimierte Seiten darüber sind Sache des Speicherwächters, damit ein 16-GB-Host mit tagelang ausgelagertem Swap nie als völlig ohne Speicher gilt und jeder Lauf, auch eine Sammlung, die Platz schafft, ewig wartet."}
+-              }
+-            },
+-            "unitPeak": {
+-              "type": "object",
+-              "additionalProperties": false,
+-              "required": ["marginBasisPoints"],
+-              "description": "EN: The floor of the charge of a grant that carries a measured `unitPeakMegabytes`: its peak times (10000 + `marginBasisPoints`) / 10000, never more than it reserved. Every charge path (ramping, kept, settled, elastic, idle, and the resident-only charge after the ramp) takes the larger of its result and this floor, and the floor also counts as unrealized memory beyond what the grant holds, so one later rustc spike never meets a budget a shrink already gave away. DE: Die Untergrenze der Buchung einer Zusage mit gemessenem `unitPeakMegabytes`: Spitzenwert mal (10000 + Aufschlag) / 10000, nie mehr als reserviert.",
+-              "properties": {
+-                "marginBasisPoints": {"type": "integer", "minimum": 0, "maximum": 100000}
+-              }
+-            },
+             "childStartMegabytes": {
+               "type": "integer",
+               "minimum": 0,
+               "description": "What a farm child (a grant of a run's worker) is charged per job while it boots or idles, or what it measurably holds when that is more: its memory sits inside the tree of the run and is already out of the available memory."
+-            },
+-            "unobserved": {
+-              "type": "object",
+-              "additionalProperties": false,
+-              "required": ["afterMilliseconds", "keepMegabytes", "keepBasisPoints"],
+-              "description": "The bound of a reservation that counts as not yet resident. A grant whose tree was never measured (`observedMegabytes` null: its holder is attached to another process tree, or its sampler is blind) is charged its whole reservation while it is young; once it is `afterMilliseconds` old it is charged only the larger of `keepMegabytes` and `keepBasisPoints` of it, never more than it reserved, so a long-lived service parent (the graph server holds 10496 MB for hours while its execs hold their own grants) stops starving every other request. Measured, graph-plan, farm, quiet and fixed-scope grants are untouched; the warden protects the host while a grant grows into its reservation, and a grant that is measured later follows its own rules at once.",
+-              "properties": {
+-                "afterMilliseconds": {"type": "integer", "minimum": 1000},
+-                "keepMegabytes": {"type": "integer", "minimum": 0},
+-                "keepBasisPoints": {"type": "integer", "minimum": 0, "maximum": 10000}
+-              }
+-            },
+-            "idle": {
+-              "type": "object",
+-              "additionalProperties": false,
+-              "required": ["afterMilliseconds", "childlessAfterMilliseconds", "observedBasisPoints", "keepMegabytes", "keepBasisPoints"],
+-              "description": "The broker's safety net for a grant that outlives the work it funds. A grant whose tree holds less than `observedBasisPoints` of its reservation without interruption for `afterMilliseconds` (`childlessAfterMilliseconds` when its process also has no live child and nothing attached to it: no job, no compiler) is idle: the ledger charges it the larger of `keepMegabytes` and `keepBasisPoints` of what it holds, never more than it reserved, whatever its phase, settling or ramp window says, so the memory it does not use funds other requests. The holder measures the two clocks at every heartbeat (`GrantStats.lowSinceMs`, `GrantStats.childlessSinceMs`); a grant whose tree reaches `observedBasisPoints` again, or that never wrote them, is charged as before, so a grant that is only idle between phases is charged again at its next heartbeat. Graph plans, farm children, quiet, lent and rebuilding grants are never idle.",
+-              "properties": {
+-                "afterMilliseconds": {"type": "integer", "minimum": 1000},
+-                "childlessAfterMilliseconds": {"type": "integer", "minimum": 1000},
+-                "observedBasisPoints": {"type": "integer", "minimum": 1, "maximum": 10000},
+-                "releaseBasisPoints": {"type": "integer", "minimum": 1, "maximum": 10000, "description": "Hysteresis of the idle clock: once a grant started its clock below `observedBasisPoints`, it keeps it while its tree holds less than this share of the reservation. Absent: `observedBasisPoints`."},
+-                "keepMegabytes": {"type": "integer", "minimum": 0},
+-                "keepBasisPoints": {"type": "integer", "minimum": 10000, "maximum": 100000},
+-                "serviceKeepMegabytes": {"type": "integer", "minimum": 0, "description": "The `keepMegabytes` of a resident interactive service (a stdio server): it holds little while nobody talks to it, so an idle one is charged its observed resident set plus `keepBasisPoints` headroom, never under this floor, instead of the floor of a build parent. Absent: the service keeps the `keepMegabytes` of every grant."}
+-              }
+             }
+           }
+         },
+@@ -630,30 +429,6 @@
+               "type": "integer",
+               "minimum": 0,
+               "maximum": 10000
+-            },
+-            "swapWarnBasisPoints": {
+-              "type": "integer",
+-              "minimum": 0,
+-              "maximum": 10000,
+-              "description": "Warn when the swap in use reaches this share of the physical memory while the available memory is below availableWarnBasisPoints."
+-            },
+-            "swapCriticalBasisPoints": {
+-              "type": "integer",
+-              "minimum": 0,
+-              "maximum": 10000,
+-              "description": "Critical (every admission and growth refused) when the swap in use reaches this share of the physical memory while the available memory is below availableWarnBasisPoints."
+-            },
+-            "backingWarnBasisPoints": {
+-              "type": "integer",
+-              "minimum": 0,
+-              "maximum": 10000,
+-              "description": "Warn when the compressed plus swapped memory reaches this share of the physical memory while the available memory is below availableWarnBasisPoints."
+-            },
+-            "backingCriticalBasisPoints": {
+-              "type": "integer",
+-              "minimum": 0,
+-              "maximum": 10000,
+-              "description": "Critical when the compressed plus swapped memory reaches this share of the physical memory while the available memory is below availableWarnBasisPoints: managed work, compressed and swapped included, is consumed memory."
+             }
+           }
+         },
+@@ -712,11 +487,8 @@
+             "heartbeatMilliseconds",
+             "staleMilliseconds",
+             "lockStaleMilliseconds",
+-            "custodyLostMilliseconds",
+             "sampleMaximumAgeMilliseconds",
+             "maximumWaiters",
+-            "maximumWaitersPerSession",
+-            "maximumSpawnedWaiters",
+             "bypassMilliseconds",
+             "maximumBypasses",
+             "agingMilliseconds",
+@@ -744,11 +516,6 @@
+               "type": "integer",
+               "minimum": 100
+             },
+-            "custodyLostMilliseconds": {
+-              "description": "How long a running holder may fail to take the ledger lock for its periodic grant check before it counts its grant as lost and stops its child; at least lockStaleMilliseconds, at most staleMilliseconds. Longer than the stalls of a starved host (the lock holders are CPU-starved, not gone), shorter than unreachableMilliseconds.",
+-              "type": "integer",
+-              "minimum": 100
+-            },
+             "sampleMaximumAgeMilliseconds": {
+               "type": "integer",
+               "minimum": 0
+@@ -758,16 +525,6 @@
+               "minimum": 1,
+               "maximum": 4096
+             },
+-            "maximumWaitersPerSession": {
+-              "type": "integer",
+-              "minimum": 1,
+-              "maximum": 4096
+-            },
+-            "maximumSpawnedWaiters": {
+-              "type": "integer",
+-              "minimum": 1,
+-              "maximum": 4096
+-            },
+             "bypassMilliseconds": {
+               "type": "integer",
+               "minimum": 0,
+@@ -775,7 +532,7 @@
+             },
+             "interactiveAhead": {
+               "type": "boolean",
+-              "description": "Optional, default false. A request that asked as interactive (never a batch request that aged into the class) is not held behind the head of the line or the barrier of batch requests and is lent the idle part of the retained reservations of batch grants (`Protocol.idleLendAfterMilliseconds`), so the readiness stage commands of a worker that is also a dev workstation do not queue for hours behind agent jobs. It still needs the memory to fit beside what runs: nothing is overcommitted. The advantage ends with the aging bound: a head of the line that waited `agingMilliseconds` is no longer passed by interactive requests, which are then admitted ahead of it only when they fit beside what it needs, so a stream of interactive requests cannot starve a large batch request."
++              "description": "Optional, default false. A request that asked as interactive (never a batch request that aged into the class) is not held behind the head of the line or the barrier of batch requests and is lent the idle part of the retained reservations of batch grants (`Protocol.idleLendAfterMilliseconds`), so the readiness stage commands of a worker that is also a dev workstation do not queue for hours behind agent jobs. It still needs the memory to fit beside what runs: nothing is overcommitted."
+             },
+             "headOfLineMilliseconds": {
+               "type": "integer",
+@@ -813,87 +570,27 @@
+               "type": "integer",
+               "minimum": 1000,
+               "maximum": 86400000,
+-              "description": "The same deadline for a batch request, which may wait longer than an interactive one."
+-            },
++              "description": "The same deadline for a batch request, which may wait longer than an interactive one."            },
+             "deadlockMilliseconds": {
+               "type": "integer",
+               "minimum": 10,
+               "maximum": 86400000,
+               "description": "How long every running grant of this machine must have waited for the growth of its running work (requests labelled `unit-growth:<grant id>`) while the gate admits nothing before the hold-and-wait is resolved: the gate lets the work that fits a reduced floor run on, else preempts one grant (lowest priority first, then the youngest, as many as it takes for another waiting growth to fit); the preempted run releases its memory, its finished units stay cached and it is queued again. Absent: no resolution."
+             },
+-            "nestedLeaseBasisPoints": {
+-              "type": "integer",
+-              "minimum": 1,
+-              "maximum": 10000,
+-              "description": "Optional. The share of its own reservation (in basis points) that a live grant lends to the admissions of its descendants: a request asked by a process whose ancestor holds a grant that waits at the machine draws its memory from the free part of that grant (the reservation of the ancestor less the leases already drawn) instead of the shared budget, because the ancestor waits for it and can use that memory for nothing else. The lease is written as the grant row of the request with `nestedIn` set to the ancestor; the machine budget does not charge it. A request the free part cannot carry still waits at the machine, and `ancestorHolds` refuses it when no wait can serve it. Absent: no lease."
+-            },
+             "unreachableMilliseconds": {
+               "type": "integer",
+               "minimum": 10,
+               "maximum": 86400000,
+-              "description": "How long the least memory a request needs (its declared minimum, else its reservation at the fewest jobs) may exceed everything this host could give out even if every grant of ours ended (the memory above the floor within the budget that is not held by other applications) before the request is refused with an actionable bilingual message that names the ceiling instead of queued for ever; whatever the request waits for at that moment (memory, the queue, the host's pressure) does not matter, only that its least need exceeds the ceiling, and any moment it fits again restarts the count so a short dip of other applications never refuses it. A request that a reduced start can serve (a cargo build degrades to the fewest jobs that fit, at least one) is admitted by that rule first; a single request above the ceiling is never admitted, since it would push the host below its floor. Absent: no refusal."
++              "description": "How long the least memory a request needs (its declared minimum, else its reservation at the fewest jobs) may exceed everything this host could give out even if every grant of ours ended (the memory above the floor within the budget that is not held by other applications) before the request is refused with an actionable message instead of queued for ever. A request that a reduced start can serve is admitted by that rule first. Absent: no refusal."
+             },
+             "starvedMilliseconds": {
+               "type": "integer",
+               "minimum": 1000,
+               "maximum": 86400000,
+               "description": "How long a request that can never be served on this host (its least need exceeds the memory above the floor within the budget) waits through a hard stop or without a fitting reservation before it is refused as starved; a request that fits the host is never refused: it keeps waiting with progress reports and, once it has waited bypassMilliseconds, holds the memory freed by finishing grants against later requests."
+-            },
+-            "strayGrantMilliseconds": {
+-              "type": "integer",
+-              "minimum": 1000,
+-              "maximum": 2592000000,
+-              "description": "How old a file beside a grant (`<id>.upgrade`, `.phases`, `.rebuild.*`, `.need`, `.wait.*`, `.preempt`) must be, once its grant row `<id>.json` is gone, before the ledger removes it: the leftovers of a holder that died without its cleanup. Absent: never swept."
+-            },
+-            "farHeadBasisPoints": {
+-              "type": "integer",
+-              "minimum": 1,
+-              "maximum": 10000,
+-              "description": "A head of the line is far from starting when the room that is free for it right now (the lesser of the observed room above the floor and the room left in the budget) is below this share of the least memory it needs. A far head cannot start before running grants end, however strictly it reserves, so its strict reservation ends after farHeadMilliseconds. Absent: no head is far."
+-            },
+-            "backfillMarginBasisPoints": {
+-              "type": "integer",
+-              "minimum": 0,
+-              "maximum": 100000,
+-              "description": "Optional. Enables conservative (EASY) backfilling: while a head of the line (or a request that holds the barrier) waits for memory, a later request that fits the room now runs ahead of it when it cannot delay the head's earliest feasible start. That start (the shadow) is the first estimated end of running grants (`Grant.expectedMilliseconds`, stretched by this margin; grants without an estimate or past it never count as releasing) after which the head fits; the request runs ahead when it is expected to end before the shadow (its own `expectedMilliseconds` stretched by this margin; only while the head waited less than `agingMilliseconds`) or when it fits beside the head at the shadow (the room left at the shadow above the head's need). A head of priority `top` and a head without a shadow keep the strict reservation, so a head still starts no later than the end of the grants that ran when it arrived. Absent: no EASY backfilling."
+-            },
+-            "backfillAllowanceMilliseconds": {
+-              "type": "integer",
+-              "minimum": 1000,
+-              "maximum": 86400000,
+-              "description": "Optional, needs backfillMarginBasisPoints. The longest a request may be expected to run (stretched by the margin) and still run ahead of a head of the line that has no feasible shadow or that it would otherwise delay: a request that fits the room now and is expected to end within this allowance delays the head by at most the allowance, so a head that only long-running grants can free does not idle the host. / Optional, benötigt backfillMarginBasisPoints. Die längste erwartete Laufzeit (um den Rand gestreckt), mit der eine Anfrage vor einem Kopf der Warteschlange ohne zulässigen Schatten laufen darf: sie verzögert den Kopf höchstens um diese Frist."
+-            },
+-            "backfillAssumedMilliseconds": {
+-              "type": "integer",
+-              "minimum": 1000,
+-              "maximum": 86400000,
+-              "description": "Optional. The run time assumed for a request that carries no learned duration when the allowance is judged, so a class that has not learned one is neither always admitted nor never. / Optional. Die angenommene Laufzeit einer Anfrage ohne gelernte Dauer bei der Beurteilung der Frist."
+-            },
+-            "backfillFreezeMilliseconds": {
+-              "type": "integer",
+-              "minimum": 1000,
+-              "maximum": 86400000,
+-              "description": "Optional, default agingMilliseconds. How long a head of the line may have waited for the allowance to apply: from then on backfilling by allowance freezes and the memory drains toward the head, so a head is delayed by at most this freeze plus one allowance. / Optional, Standard agingMilliseconds. Wie lange ein Kopf höchstens gewartet haben darf, damit die Frist gilt: danach friert sie ein und der Speicher läuft zum Kopf hin leer."
+-            },
+-            "farHeadMilliseconds": {
+-              "type": "integer",
+-              "minimum": 1000,
+-              "maximum": 86400000,
+-              "description": "How long a far head holds the strict reservation (no later than starvedMilliseconds): from then on a request that fits the room now and beside the head's least need once every running grant has ended runs ahead of it, the grants admitted since the head arrived stay counted, so the head still starts no later than the end of the grants that ran when it arrived and the floor is never touched. Absent: starvedMilliseconds."
+             }
+           }
+         },
+-        "gates": {
+-          "description": "The cold reservation of each land gate before its class has learned a peak: the typecheck of the compiler, the test files of a landing and the cargo build; a learned class replaces it (see `sizeGateRequestV1`).",
+-          "type": "object",
+-          "additionalProperties": false,
+-          "required": ["typecheck", "tests", "cargo"],
+-          "properties": {
+-            "typecheck": {"$ref": "#/definitions/Resource"},
+-            "tests": {"$ref": "#/definitions/Resource"},
+-            "cargo": {"$ref": "#/definitions/Resource"}
+-          }
+-        },
+         "kinds": {
+           "type": "object",
+           "additionalProperties": false,
+@@ -1053,11 +750,6 @@
+         },
+         "counters": {
+           "const": "partial"
+-        },
+-        "wardenHeldSubjects": {
+-          "type": "integer",
+-          "minimum": 0,
+-          "description": "EN: The subjects the memory warden holds right now: suspended ones plus those it damps because they were suspended or resumed in the flap window (they can only be cancelled next). While it is above 0 no new admission or growth starts (reason `warden-held`): the host is shedding memory, and a grant admitted now is the next victim. Absent where no fresh warden state exists. DE: Die Subjekte, die der Speicherwaechter gerade haelt: angehaltene und solche, die er daempft, weil sie im Flatterfenster angehalten oder fortgesetzt wurden (sie koennen als naechstes nur abgebrochen werden). Solange der Wert ueber 0 liegt, beginnt keine neue Zulassung und kein Wachstum (Grund `warden-held`)."
+         },
+         "unmanagedMegabytes": {
+           "type": "integer",
+@@ -1130,33 +822,18 @@
+           "type": "integer",
+           "minimum": 0
+         },
+-        "curveMegabytes": {
+-          "type": "integer",
+-          "minimum": 1,
+-          "description": "The peak the measured curve of the operation's class expects at the granted size (the decayed quantile of the peaks its runs measured, for a build the rustc units of the crates it builds); absent for a class nobody measured. Elastic reservations keep a share of what it still adds above the resident set."
+-        },
+-        "unitPeakMegabytes": {
+-          "type": "integer",
+-          "minimum": 1,
+-          "description": "EN: The measured peak of the largest single unit the work runs (for a Cargo build the largest rustc unit: its subcommand unit, the peak hint of its package, the recorded peak of a known unit). With `memory.unitPeak` the ledger never charges the grant below this peak plus the margin, so the settled, elastic and idle shrinks cannot free the memory a later unit spike needs. Absent when nobody measured one. DE: Der gemessene Spitzenwert der groessten einzelnen Einheit der Arbeit (bei einem Cargo-Build die groesste rustc-Einheit). Mit `memory.unitPeak` bucht das Buch die Zusage nie unter diesen Spitzenwert plus Aufschlag."
+-        },
+         "rampSlot": {
+           "type": "boolean"
+         },
+         "quiet": {
+           "type": "boolean"
+         },
+-        "exclusiveKey": { "type": "string", "minLength": 1, "maxLength": 128 },
+         "retainReservation": {
+           "type": "boolean",
+           "description": "Keeps the grant's admitted memory through its full lifetime."
+         },
+         "elastic": {
+           "type": "boolean"
+-        },
+-        "light": {
+-          "type": "boolean",
+-          "description": "A command that never compiles (a light cargo subcommand): it is neither held behind the head of the line nor behind the barrier of compile requests, and only has to fit the free memory by its own small reservation."
+         },
+         "prerequisite": {
+           "type": "boolean",
+@@ -1166,19 +843,10 @@
+           "type": "boolean",
+           "description": "The first elastic worker may start despite a shortage of free memory or a soft stop. Hard stops for critical pressure or active swap hold all workers."
+         },
+-        "install": {
+-          "type": "boolean",
+-          "description": "The request of the single-flight rebuild of the repo binary (`repo run repo-mcp:install`, also the self-reinstall flight): its waiters get the priority `top` unless lent, and the decision counts the reserved-but-unobserved memory of the ledger as reclaimable for them."
+-        },
+         "label": {
+           "type": "string",
+-          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]{1,120}$"
++          "pattern": "^[^\\p{Cc}]{1,120}$"
+         },
+-        "inherit": {
+-          "type": "string",
+-          "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+-          "description": "The scheduled job whose process tree asked for this memory (the SEMIO_SCHEDULED_JOB token of the asking process): a live top mark naming the job makes the request top priority, so the children of a top job are top automatically."
+-        },
+         "minimumMegabytes": {
+           "type": "integer",
+           "minimum": 0,
+@@ -1193,7 +861,7 @@
+         "queuedSinceMs": {
+           "type": "integer",
+           "minimum": 0,
+-          "description": "Optional: when the operation first queued for memory. A later request of the same operation (a growth) keeps the head-of-line age of the first, and a new request that carries it queues at that time (never older than `queuedSinceMaximumMilliseconds` of the protocol), so a caller that needs several admissions in a row (the test files of one gate) keeps its place in the line instead of queueing behind every newer arrival again."
++          "description": "Optional: when the operation first queued for memory. A later request of the same operation (a growth) keeps the head-of-line age of the first."
+         },
+         "expectedMilliseconds": {
+           "type": "integer",
+@@ -1210,115 +878,43 @@
+     "RebuildRequest": {
+       "type": "object",
+       "additionalProperties": false,
+-      "required": [
+-        "id",
+-        "pid",
+-        "start",
+-        "askedAtMs",
+-        "scope",
+-        "holderPid",
+-        "holderStart",
+-        "holderBootAtMs",
+-        "holderAdmittedAtMs"
+-      ],
++      "required": ["id", "pid", "start", "askedAtMs", "scope", "holderPid", "holderStart", "holderBootAtMs", "holderAdmittedAtMs"],
+       "properties": {
+-        "id": {
+-          "type": "string",
+-          "pattern": "^[A-Za-z0-9_-]{8,32}$"
+-        },
+-        "pid": {
+-          "type": "integer",
+-          "minimum": 1
+-        },
+-        "start": {
+-          "type": "string",
+-          "minLength": 1,
+-          "maxLength": 128
+-        },
+-        "askedAtMs": {
+-          "type": "integer",
+-          "minimum": 0
+-        },
+-        "scope": {
+-          "type": "string",
+-          "pattern": "^[A-Za-z0-9_-]{8,32}$"
+-        },
+-        "holderPid": {
+-          "type": "integer",
+-          "minimum": 1
+-        },
+-        "holderStart": {
+-          "type": "string",
+-          "minLength": 1,
+-          "maxLength": 128
+-        },
+-        "holderBootAtMs": {
+-          "type": "integer",
+-          "minimum": 0
+-        },
+-        "holderAdmittedAtMs": {
+-          "type": "integer",
+-          "minimum": 0
+-        }
++        "id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{8,32}$"},
++        "pid": {"type": "integer", "minimum": 1},
++        "start": {"type": "string", "minLength": 1, "maxLength": 128},
++        "askedAtMs": {"type": "integer", "minimum": 0},
++        "scope": {"type": "string", "pattern": "^[A-Za-z0-9_-]{8,32}$"},
++        "holderPid": {"type": "integer", "minimum": 1},
++        "holderStart": {"type": "string", "minLength": 1, "maxLength": 128},
++        "holderBootAtMs": {"type": "integer", "minimum": 0},
++        "holderAdmittedAtMs": {"type": "integer", "minimum": 0}
+       }
+     },
+     "RebuildRefusal": {
+       "type": "object",
+       "additionalProperties": false,
+-      "required": [
+-        "request",
+-        "minimum",
+-        "total",
+-        "floor",
+-        "capacity"
+-      ],
++      "required": ["request", "minimum", "total", "floor", "capacity"],
+       "properties": {
+-        "request": {
+-          "$ref": "#/definitions/RebuildRequest"
+-        },
+-        "minimum": {
+-          "type": "integer",
+-          "minimum": 1
+-        },
+-        "total": {
+-          "type": "integer",
+-          "minimum": 1
+-        },
+-        "floor": {
+-          "type": "integer",
+-          "minimum": 0
+-        },
+-        "capacity": {
+-          "type": "integer",
+-          "minimum": 0
+-        }
++        "request": {"$ref": "#/definitions/RebuildRequest"},
++        "minimum": {"type": "integer", "minimum": 1},
++        "total": {"type": "integer", "minimum": 1},
++        "floor": {"type": "integer", "minimum": 0},
++        "capacity": {"type": "integer", "minimum": 0}
+       }
+     },
+-    "Requester": {
+-      "type": "object",
+-      "additionalProperties": false,
+-      "required": ["pid", "startMs"],
+-      "properties": {
+-        "pid": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+-        "startMs": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+-      }
+-    },
+     "Waiter": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+         "request",
+         "arrivedAtMs",
+-        "pid",
+-        "startMs"
++        "pid"
+       ],
+       "properties": {
+         "request": {
+           "$ref": "#/definitions/Request"
+         },
+-        "requester": {
+-          "$ref": "#/definitions/Requester"
+-        },
+         "arrivedAtMs": {
+           "type": "integer",
+           "minimum": 0
+@@ -1330,7 +926,7 @@
+         "startMs": {
+           "type": "integer",
+           "minimum": 1,
+-          "description": "Creation time of the process `pid` in ms since the epoch: the identity of the holder, required so a dead holder or a reused pid is always provable."
++          "description": "Creation time of the process `pid` in ms since the epoch (the identity of the holder); absent in records written before it was recorded, which are judged by pid alone."
+         },
+         "session": {
+           "type": "string",
+@@ -1356,43 +952,12 @@
+     "GrantOwner": {
+       "description": "Stable owner identity of a grant row. Other fields are opaque here and can never grant admission.",
+       "type": "object",
+-      "required": [
+-        "pid",
+-        "startMs",
+-        "admittedAtMs",
+-        "bootAtMs"
+-      ],
++      "required": ["pid", "admittedAtMs", "bootAtMs"],
+       "properties": {
+-        "pid": {
+-          "$ref": "#/definitions/Grant/properties/pid"
+-        },
+-        "startMs": {
+-          "$ref": "#/definitions/Grant/properties/startMs"
+-        },
+-        "admittedAtMs": {
+-          "$ref": "#/definitions/Grant/properties/admittedAtMs"
+-        },
+-        "bootAtMs": {
+-          "$ref": "#/definitions/Grant/properties/bootAtMs"
+-        }
+-      }
+-    },
+-    "LockOwner": {
+-      "description": "The owner file text of the machine-wide ledger lock: holder process id, take time in epoch milliseconds and a grant-shaped identifier, joined by colons.",
+-      "type": "string",
+-      "pattern": "^[1-9][0-9]*:[0-9]+:[A-Za-z0-9_-]{8,32}$"
+-    },
+-    "Admission": {
+-      "description": "The decision trace of a grant: why the gate admitted it, written once into the grant file so a later admission can be replayed from the sample it saw.",
+-      "type": "object",
+-      "additionalProperties": false,
+-      "required": ["reason", "rule", "availableMegabytes", "spareMegabytes", "ahead"],
+-      "properties": {
+-        "reason": {"type": "string", "description": "The verdict reason of the decision (fits, reduced, override, shrunk, lent)."},
+-        "rule": {"enum": ["room", "grow", "rebuild", "backfill", "lent", "lent-backfill", "essential"], "description": "The rule of the decision loop that admitted the request."},
+-        "availableMegabytes": {"type": "integer", "minimum": 0, "description": "The memory the host sample reported available at the decision."},
+-        "spareMegabytes": {"type": "integer", "description": "The room left below the floor and the budget after the admission, the smaller of the observed and the budgeted room."},
+-        "ahead": {"type": "integer", "minimum": 0, "description": "How many waiters were ordered before the request."}
++        "pid": {"$ref": "#/definitions/Grant/properties/pid"},
++        "startMs": {"$ref": "#/definitions/Grant/properties/startMs"},
++        "admittedAtMs": {"$ref": "#/definitions/Grant/properties/admittedAtMs"},
++        "bootAtMs": {"$ref": "#/definitions/Grant/properties/bootAtMs"}
+       }
+     },
+     "Grant": {
+@@ -1407,7 +972,6 @@
+         "admittedAtMs",
+         "observedMegabytes",
+         "pid",
+-        "startMs",
+         "bootAtMs"
+       ],
+       "properties": {
+@@ -1450,7 +1014,7 @@
+         "startMs": {
+           "type": "integer",
+           "minimum": 1,
+-          "description": "Creation time of the process `pid` in ms since the epoch: the identity of the holder, required so a dead holder or a reused pid is always provable."
++          "description": "Creation time of the process `pid` in ms since the epoch (the identity of the holder); absent in records written before it was recorded, which are judged by pid alone."
+         },
+         "bootAtMs": {
+           "type": "integer",
+@@ -1458,18 +1022,12 @@
+         },
+         "label": {
+           "type": "string",
+-          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]{1,120}$"
++          "pattern": "^[^\\p{Cc}]{1,120}$"
+         },
+         "session": {
+           "type": "string",
+           "pattern": "^[0-9a-f]{12}\\.[a-z][a-z0-9]{0,11}$"
+         },
+-        "checkout": {
+-          "type": "string",
+-          "minLength": 1,
+-          "maxLength": 4096,
+-          "description": "Absolute working directory of the process that holds the grant, so a per-checkout service counts only the runs of its own checkout as work in flight."
+-        },
+         "lentSinceMs": {
+           "type": "integer",
+           "minimum": 0
+@@ -1485,60 +1043,21 @@
+           "type": "integer",
+           "minimum": 0
+         },
+-        "curveMegabytes": {
+-          "type": "integer",
+-          "minimum": 1,
+-          "description": "The peak the measured curve of the operation's class expects at the granted size (the decayed quantile of the peaks its runs measured, for a build the rustc units of the crates it builds); absent for a class nobody measured. Elastic reservations keep a share of what it still adds above the resident set."
+-        },
+-        "unitPeakMegabytes": {
+-          "type": "integer",
+-          "minimum": 1,
+-          "description": "EN: The measured peak of the largest single unit the work runs (for a Cargo build the largest rustc unit: its subcommand unit, the peak hint of its package, the recorded peak of a known unit). With `memory.unitPeak` the ledger never charges the grant below this peak plus the margin, so the settled, elastic and idle shrinks cannot free the memory a later unit spike needs. Absent when nobody measured one. DE: Der gemessene Spitzenwert der groessten einzelnen Einheit der Arbeit (bei einem Cargo-Build die groesste rustc-Einheit). Mit `memory.unitPeak` bucht das Buch die Zusage nie unter diesen Spitzenwert plus Aufschlag."
+-        },
+         "rampSlot": {
+           "type": "boolean"
+         },
+-        "exclusiveKey": { "type": "string", "minLength": 1, "maxLength": 128 },
+         "retainReservation": {
+           "type": "boolean",
+-          "description": "The admitted reservation remains charged after the observed ramp; an interactive-service is charged its whole reservation until it is idle (`memory.idle`), then what it measurably holds plus the idle headroom."
++          "description": "The admitted reservation remains charged after the observed ramp."
+         },
+         "priority": {
+-          "enum": [
+-            "batch",
+-            "interactive"
+-          ],
++          "enum": ["batch", "interactive"],
+           "description": "The class the request was admitted in. A retained reservation of a `batch` grant that is idle (it held less than `memory.rampIdleObservedBasisPoints` of what it reserved for `Protocol.idleLendAfterMilliseconds`) is lent to the interactive requests of the queue for as long as they wait, down to the larger of `Protocol.idleLendKeepMegabytes` and `Protocol.idleLendKeepBasisPoints` of what the grant holds. A grant without the field counts as batch when its operation is `command`."
+         },
+         "rebuildScope": {
+           "type": "string",
+           "pattern": "^[A-Za-z0-9_-]{8,32}$"
+         },
+-        "rebuildScopeMode": {
+-          "const": "fixed-retained",
+-          "description": "Native witness of a fixed, non-lending scope: the physical writer issued this grant as the retained booking of exactly one rebuild scope (`rebuildScope` is the grant itself). Only the native scope owner writes it."
+-        },
+-        "revision": {
+-          "type": "integer",
+-          "minimum": 1,
+-          "maximum": 9007199254740991,
+-          "description": "Physical ledger only: the count of publications of this row, 1 at admission and raised by one with every revision (heartbeat, attachment roster change), so a conditional update names the exact row it replaces."
+-        },
+-        "plan": {
+-          "$ref": "#/definitions/Plan",
+-          "description": "Physical ledger only: the plan the admission issued, recognized again by the nested processes of the grant."
+-        },
+-        "processAttachmentMode": {
+-          "const": "tree-with-attachments",
+-          "description": "Physical ledger only: the grant carries a native meter and accepts a bounded roster of attached process roots in `attachments`."
+-        },
+-        "attachments": {
+-          "type": "array",
+-          "maxItems": 32,
+-          "uniqueItems": true,
+-          "items": {"$ref": "#/definitions/GrantProcessAttachment"},
+-          "description": "Physical ledger only: the independently sampled process trees attached to the grant, sorted by ascending `pid`; every root was born on the boot of the grant. The roster of one owner is read only under the physical writer lock."
+-        },
+         "rebuildBookedAtMs": {
+           "type": "integer",
+           "minimum": 0
+@@ -1565,42 +1084,17 @@
+           "type": "integer",
+           "minimum": 0
+         },
+-        "admission": {"$ref": "#/definitions/Admission"},
+-        "expectedMilliseconds": {
+-          "type": "integer",
+-          "minimum": 0,
+-          "maximum": 86400000,
+-          "description": "Optional: how long the operation was expected to run when it was admitted (its request's `expectedMilliseconds`). The grant is expected to release its memory at `resumedAtMs` (else `admittedAtMs`) plus this and `wait.backfillMarginBasisPoints`; a grant without it, or past that time, is counted as never releasing for the shadow of a head of the line."
+-        },
+         "holder": {
+           "type": "string",
+           "pattern": "^[A-Za-z0-9_-]{8,32}$"
+-        },
+-        "nestedIn": {
+-          "type": "string",
+-          "pattern": "^[A-Za-z0-9_-]{8,32}$",
+-          "description": "Optional: the id of the live grant of an ancestor process whose reservation funds this grant (`wait.nestedLeaseBasisPoints`). The reservation of this row is drawn from that grant and the machine budget does not charge it again; the memory it uses is part of the process tree of the ancestor."
+         }
+       }
+     },
+-    "GrantProcessAttachment": {
+-      "description": "One process root attached to a physical grant: its kernel identity, so a reused pid is always provable.",
+-      "type": "object",
+-      "additionalProperties": false,
+-      "required": ["pid", "startMs", "bootAtMs"],
+-      "properties": {
+-        "pid": {"type": "integer", "minimum": 1, "maximum": 4294967295},
+-        "startMs": {"type": "integer", "minimum": 1},
+-        "bootAtMs": {"type": "integer", "minimum": 1}
+-      }
+-    },
+     "GrantFormat": {
+       "type": "object",
+       "additionalProperties": false,
+-      "required": [
+-        "format"
+-      ],
+-      "description": "The format identity of a grant row, written beside it as `<id>.format` before the row (a sidecar like `GrantStats`, so that processes of an older version still read every grant row): `Protocol.grantFormat` of the code that wrote the row. Any change of the definitions `Grant`, `Handover` or `Phase` raises `Protocol.grantFormat`. A row without this file, with another format, or that does not validate as a `Grant` is isolated by the reader (see `ForeignGrant`), never refused as a whole.",
++      "required": ["format"],
++      "description": "The format identity of a grant row, written beside it as `<id>.format` before the row (a sidecar like `GrantStats`, so that processes of an older version still read every grant row): `format.version` of the declaration `GrantRecord` of the code that wrote the row. Any change of the definitions `Grant`, `Handover` or `Phase` raises that version (the round-trip law of the record pins their fingerprint). A row without this file, with another format, or that does not validate as a `Grant` is isolated by the reader (see `ForeignGrant`), never refused as a whole.",
+       "properties": {
+         "format": {
+           "type": "integer",
+@@ -1611,86 +1105,48 @@
+     "ForeignGrant": {
+       "type": "object",
+       "additionalProperties": false,
+-      "required": [
+-        "format",
+-        "relation",
+-        "declared"
+-      ],
++      "required": ["format", "relation", "declared"],
+       "description": "What the stand-in of a row the reader cannot read as a current grant says about it: the held reservation of its owner (pid and start time), counted at the megabytes the row declares or, when it declares none, at `Protocol.foreignGrantFallbackMegabytes`, until that process ends.",
+       "properties": {
+         "format": {
+-          "type": [
+-            "integer",
+-            "null"
+-          ],
++          "type": ["integer", "null"],
+           "minimum": 1
+         },
+         "relation": {
+-          "enum": [
+-            "older",
+-            "newer",
+-            "unversioned",
+-            "invalid"
+-          ]
++          "enum": ["older", "newer", "unversioned", "invalid"]
+         },
+         "declared": {
+           "type": "boolean"
+         }
+       }
+     },
+-    "ObservedTree": {
+-      "description": "A coherent default process-tree measurement. Scope identifies the exact exclusion set; observers with attached processes or a custom sampling port publish no proof.",
+-      "type": "object",
+-      "additionalProperties": false,
+-      "required": ["pid", "startMs", "bootAtMs", "megabytes", "scope"],
+-      "properties": {
+-        "pid": {"type": "integer", "minimum": 1},
+-        "startMs": {"type": "integer", "minimum": 1},
+-        "bootAtMs": {"type": "integer", "minimum": 1},
+-        "megabytes": {"type": "integer", "minimum": 0},
+-        "scope": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+-      }
+-    },
+     "GrantStats": {
+       "type": "object",
+       "additionalProperties": false,
+-      "required": [
+-        "peakMegabytes",
+-        "observations",
+-        "deviationMegabytes"
+-      ],
++      "required": ["peakMegabytes", "observations", "deviationMegabytes"],
+       "description": "What a grant measured about itself, written beside its row as `<id>.stats` (a sidecar, so that processes of an older version still read every grant row): the most its process tree held at any heartbeat, how many heartbeats measured it and the standard deviation (Welford, rounded up) of the measurements. An elastic reservation (`memory.elastic`) converges to the peak plus a margin that follows the deviation; a process that does not read the sidecar charges the whole reservation, which is safe.",
+       "properties": {
+-        "observedTree": {"$ref": "#/definitions/ObservedTree"},
+-        "peakMegabytes": {
+-          "type": "integer",
+-          "minimum": 0
+-        },
+-        "observations": {
+-          "type": "integer",
+-          "minimum": 0
+-        },
+-        "deviationMegabytes": {
+-          "type": "integer",
+-          "minimum": 0
+-        },
+-        "lowSinceMs": {
+-          "type": "integer",
+-          "minimum": 0,
+-          "description": "The time (ms since the epoch) since which every heartbeat saw the tree of the grant under `memory.idle.observedBasisPoints` of its reservation; absent while it is not low."
+-        },
+-        "childlessSinceMs": {
+-          "type": "integer",
+-          "minimum": 0,
+-          "description": "The time (ms since the epoch) since which every heartbeat found the holder process without a live child and without an attached process; absent while it has any. Measured only while the grant is low."
+-        },
+-        "riseMegabytes": {
+-          "type": "integer",
+-          "minimum": 0,
+-          "description": "The steepest rise of the resident set between two heartbeats within `memory.elastic.riseWindowMilliseconds`: the measured steepness of the curve, which the elastic growth margin keeps. Absent in the sidecar of a holder of an older version (which does not measure it): the margin is then its floor."
+-        }
++        "peakMegabytes": {"type": "integer", "minimum": 0},
++        "observations": {"type": "integer", "minimum": 0},
++        "deviationMegabytes": {"type": "integer", "minimum": 0}
+       }
+     },
++    "GrantRecord": {
++      "description": "The one declaration of a grant as it lives on disk (`PersistedRecord` of `🧰️framework/🔨️modules/🧬️schema/💾️persistence`): its writer and its reader (`💾️grant-record/🤖️generated/🟦️.ts`) are generated from it, so a save and a load can never disagree. The format identity is written first, the row then and its measurements last; removal runs in reverse. The other files of a grant (`.attached`, `.phases`, `.upgrade`, `.preempt`, `.need`, `.wait.<pid>`, `.rebuild.<scope>`) are separate signals of the gate, not parts of the record.",
++      "const": {
++        "id": "grant",
++        "title": {"en": "Capacity grant", "de": "Kapazitätszusage"},
++        "folder": "grants",
++        "key": "^[A-Za-z0-9_-]{8,32}$",
++        "index": "row",
++        "format": {"part": "format", "field": "format", "version": 2, "fingerprint": "b3e3f7ecbf6a69707a1b12ce8ca0f883588f85a3918baaa153353bcf5a08c0c5"},
++        "parts": [
++          {"name": "format", "suffix": ".format", "definition": "GrantFormat", "presence": "required", "versioned": true},
++          {"name": "row", "suffix": ".json", "definition": "Grant", "presence": "required", "versioned": true},
++          {"name": "stats", "suffix": ".stats", "definition": "GrantStats", "presence": "optional", "versioned": false}
++        ]
++      }
++    },
+     "Reason": {
+       "enum": [
+         "fits",
+@@ -1707,64 +1163,25 @@
+         "queue-order",
+         "ramp",
+         "quiet-limit",
+-        "occupied",
+         "shrunk",
+         "never",
+-        "growth-exceeds-host",
+         "starved",
+         "lent",
+-        "session-cap",
+-        "run-slots",
+-        "warden-held",
+-        "light-lane"
++        "session-cap"
+       ]
+     },
+     "WaitProgress": {
+       "type": "object",
+       "additionalProperties": false,
+-      "required": [
+-        "reason",
+-        "waitedSeconds",
+-        "active",
+-        "queued",
+-        "spareMegabytes",
+-        "floorMegabytes",
+-        "minimumMegabytes"
+-      ],
++      "required": ["reason", "waitedSeconds", "active", "queued", "spareMegabytes", "floorMegabytes", "minimumMegabytes"],
+       "properties": {
+-        "reason": {
+-          "$ref": "#/definitions/Reason"
+-        },
+-        "waitedSeconds": {
+-          "type": "integer",
+-          "minimum": 0,
+-          "maximum": 9007199254740991
+-        },
+-        "active": {
+-          "type": "integer",
+-          "minimum": 0,
+-          "maximum": 9007199254740991
+-        },
+-        "queued": {
+-          "type": "integer",
+-          "minimum": 0,
+-          "maximum": 9007199254740991
+-        },
+-        "spareMegabytes": {
+-          "type": "integer",
+-          "minimum": 0,
+-          "maximum": 9007199254740991
+-        },
+-        "floorMegabytes": {
+-          "type": "integer",
+-          "minimum": 0,
+-          "maximum": 9007199254740991
+-        },
+-        "minimumMegabytes": {
+-          "type": "integer",
+-          "minimum": 0,
+-          "maximum": 9007199254740991
+-        }
++        "reason": {"$ref": "#/definitions/Reason"},
++        "waitedSeconds": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
++        "active": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
++        "queued": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
++        "spareMegabytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
++        "floorMegabytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
++        "minimumMegabytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+       }
+     },
+     "Decision": {
+@@ -1797,17 +1214,6 @@
+         },
+         "reason": {
+           "$ref": "#/definitions/Reason"
+-        },
+-        "trace": {
+-          "type": "object",
+-          "additionalProperties": false,
+-          "description": "Present on an admitting decision: the rule of the decision loop that admitted the request, the room left below the floor and the budget after it (the smaller of the observed and the budgeted room) and the number of waiters ordered before it. The gate writes it with the sample into the grant's `admission`.",
+-          "required": ["rule", "spareMegabytes", "ahead"],
+-          "properties": {
+-            "rule": {"enum": ["room", "grow", "rebuild", "backfill", "lent", "lent-backfill", "essential"]},
+-            "spareMegabytes": {"type": "integer"},
+-            "ahead": {"type": "integer", "minimum": 0}
+-          }
+         }
+       }
+     },
+@@ -1855,20 +1261,6 @@
+         "unmanagedMegabytes": {
+           "type": "integer",
+           "minimum": 0
+-        },
+-        "chargedMegabytes": {
+-          "type": "integer",
+-          "minimum": 1,
+-          "description": "Optional, present only when positive: the memory the admission view takes back from the sampled available memory for compressed and swapped pages (`memory.pressureCharge`), so the wait line shows it between the available memory and the floor."
+-        },
+-        "laneMegabytes": {
+-          "type": "integer",
+-          "minimum": 1,
+-          "description": "Optional, present only when positive: the unused part of the light lane (`lightLane`) that the heavy requests never see, so the wait line shows it between the available memory and the floor."
+-        },
+-        "reachableMegabytes": {
+-          "type": "integer",
+-          "description": "The most the host could give to one request if every holder released its grant: the smaller of the memory above the floor with every observed grant returned and the budget share."
+         }
+       }
+     },
+@@ -1966,17 +1358,11 @@
+         "phased",
+         "quiet",
+         "upgrading",
+-        "rebooking",
+         "upgraded",
+-        "upgradedUnchanged",
+         "upgradedPartly",
+         "upgradedReduced",
+         "upgradeWithdrawn",
+         "grantQuiet",
+-        "grantIdle",
+-        "grantOrphaned",
+-        "grantReclaimable",
+-        "grantReleased",
+         "waiterUpgrade",
+         "quietFollowUp",
+         "reducedGrows",
+@@ -1984,29 +1370,18 @@
+         "blocker",
+         "blockerHost",
+         "blockerStates",
+-        "waitReport",
+-        "etaIn",
+-        "etaNow",
+-        "etaUnknown",
+-        "etaBases",
+         "shrunk",
+         "shrunkStopped",
+-        "waitingAgain",
+         "pastDeadline",
+         "blockerSelf",
+         "lent",
+         "waitingShort",
+-        "waitingUnreachable",
+-        "waitingBudget",
+-        "waitingCharge",
+-        "waitingLane",
+         "foreignGrant",
+         "grantForeign",
+         "foreignRelations",
+         "foreignBases",
+         "preempting",
+-        "preempted",
+-        "nestedLease"
++        "preempted"
+       ],
+       "properties": {
+         "waiting": {
+@@ -2018,23 +1393,6 @@
+         "blockerHost": {
+           "type": "string"
+         },
+-        "waitReport": {"type": "string"},
+-        "etaIn": {"type": "string"},
+-        "etaNow": {"type": "string"},
+-        "etaUnknown": {"type": "string"},
+-        "etaBases": {
+-          "type": "object",
+-          "additionalProperties": false,
+-          "required": ["fits", "grant-ends", "ramp-ends", "queue", "host", "unknown"],
+-          "properties": {
+-            "fits": {"type": "string"},
+-            "grant-ends": {"type": "string"},
+-            "ramp-ends": {"type": "string"},
+-            "queue": {"type": "string"},
+-            "host": {"type": "string"},
+-            "unknown": {"type": "string"}
+-          }
+-        },
+         "blockerStates": {
+           "type": "object",
+           "additionalProperties": false,
+@@ -2089,13 +1447,9 @@
+             "queue-order",
+             "ramp",
+             "quiet-limit",
+-            "occupied",
+             "never",
+-            "growth-exceeds-host",
+             "starved",
+-            "session-cap",
+-            "run-slots",
+-            "warden-held"
++            "session-cap"
+           ],
+           "properties": {
+             "memory": {
+@@ -2128,25 +1482,15 @@
+             "session-cap": {
+               "type": "string"
+             },
+-            "run-slots": {
+-              "type": "string"
+-            },
+-            "warden-held": {
+-              "type": "string"
+-            },
+             "ramp": {
+               "type": "string"
+             },
+-            "occupied": { "type": "string" },
+             "quiet-limit": {
+               "type": "string"
+             },
+             "never": {
+               "type": "string"
+             },
+-            "growth-exceeds-host": {
+-              "type": "string"
+-            },
+             "starved": {
+               "type": "string"
+             }
+@@ -2172,7 +1516,6 @@
+             "recordTooLarge",
+             "grantIdentifierRequired",
+             "queueFull",
+-            "notAdmittedAtOnce",
+             "definitionRequired",
+             "floorOrder",
+             "pressureOrder",
+@@ -2181,17 +1524,13 @@
+             "platformUnsupported",
+             "quietUpgradeRequired",
+             "exactGrantRequired",
+-            "cargoGrantBelowFloor",
+             "memoryNeverFits",
+-            "growthExceedsHost",
+             "memoryStarved",
+             "memoryWaitedOut",
+             "ancestorHolds",
+             "memoryUnreachable",
+-            "binaryOutdated",
+             "capacityPreempted",
+-            "nestedExceedsGrant",
+-            "capacityDeadlock"
++            "nestedExceedsGrant"
+           ],
+           "properties": {
+             "planRequired": {
+@@ -2206,9 +1545,6 @@
+             "queueFull": {
+               "type": "string"
+             },
+-            "notAdmittedAtOnce": {
+-              "type": "string"
+-            },
+             "definitionRequired": {
+               "type": "string"
+             },
+@@ -2233,15 +1569,9 @@
+             "exactGrantRequired": {
+               "type": "string"
+             },
+-            "cargoGrantBelowFloor": {
+-              "type": "string"
+-            },
+             "memoryNeverFits": {
+               "type": "string"
+             },
+-            "growthExceedsHost": {
+-              "type": "string"
+-            },
+             "memoryStarved": {
+               "type": "string"
+             },
+@@ -2252,9 +1582,6 @@
+               "type": "string"
+             },
+             "memoryUnreachable": {
+-              "type": "string"
+-            },
+-            "binaryOutdated": {
+               "type": "string"
+             },
+             "capacityPreempted": {
+@@ -2262,9 +1589,6 @@
+             },
+             "nestedExceedsGrant": {
+               "type": "string"
+-            },
+-            "capacityDeadlock": {
+-              "type": "string"
+             }
+           }
+         },
+@@ -2329,15 +1653,9 @@
+         "upgrading": {
+           "type": "string"
+         },
+-        "rebooking": {
+-          "type": "string"
+-        },
+         "upgraded": {
+           "type": "string"
+         },
+-        "upgradedUnchanged": {
+-          "type": "string"
+-        },
+         "upgradedPartly": {
+           "type": "string"
+         },
+@@ -2350,18 +1668,6 @@
+         "grantQuiet": {
+           "type": "string"
+         },
+-        "grantIdle": {
+-          "type": "string"
+-        },
+-        "grantOrphaned": {
+-          "type": "string"
+-        },
+-        "grantReclaimable": {
+-          "type": "string"
+-        },
+-        "grantReleased": {
+-          "type": "string"
+-        },
+         "waiterUpgrade": {
+           "type": "string"
+         },
+@@ -2380,9 +1686,6 @@
+         "shrunkStopped": {
+           "type": "string"
+         },
+-        "waitingAgain": {
+-          "type": "string"
+-        },
+         "pastDeadline": {
+           "type": "string"
+         },
+@@ -2395,18 +1698,6 @@
+         "waitingShort": {
+           "type": "string"
+         },
+-        "waitingUnreachable": {
+-          "type": "string"
+-        },
+-        "waitingBudget": {
+-          "type": "string"
+-        },
+-        "waitingCharge": {
+-          "type": "string"
+-        },
+-        "waitingLane": {
+-          "type": "string"
+-        },
+         "foreignGrant": {
+           "type": "string"
+         },
+@@ -2416,41 +1707,21 @@
+         "foreignRelations": {
+           "type": "object",
+           "additionalProperties": false,
+-          "required": [
+-            "older",
+-            "newer",
+-            "unversioned",
+-            "invalid"
+-          ],
++          "required": ["older", "newer", "unversioned", "invalid"],
+           "properties": {
+-            "older": {
+-              "type": "string"
+-            },
+-            "newer": {
+-              "type": "string"
+-            },
+-            "unversioned": {
+-              "type": "string"
+-            },
+-            "invalid": {
+-              "type": "string"
+-            }
++            "older": {"type": "string"},
++            "newer": {"type": "string"},
++            "unversioned": {"type": "string"},
++            "invalid": {"type": "string"}
+           }
+         },
+         "foreignBases": {
+           "type": "object",
+           "additionalProperties": false,
+-          "required": [
+-            "declared",
+-            "assumed"
+-          ],
++          "required": ["declared", "assumed"],
+           "properties": {
+-            "declared": {
+-              "type": "string"
+-            },
+-            "assumed": {
+-              "type": "string"
+-            }
++            "declared": {"type": "string"},
++            "assumed": {"type": "string"}
+           }
+         },
+         "preempting": {
+@@ -2458,23 +1729,15 @@
+         },
+         "preempted": {
+           "type": "string"
+-        },
+-        "nestedLease": {
+-          "type": "string"
+         }
+       }
+     },
+     "Messages": {
+       "const": {
+         "en": {
+-          "waiting": "[capacity] waiting {seconds}s for {operation}: {reason} (need {need} MB; {spare} MB spare = {available} MB available{lane}{charge} - {floor} MB floor - {held} MB reserved but not yet resident - {taken} MB admitted ahead{budget}{short}; load {load}; {running} running, {ahead} ahead); behind {behind}",
++          "waiting": "[capacity] waiting {seconds}s for {operation}: {reason} (need {need} MB; {spare} MB spare = {available} MB available - {floor} MB floor - {held} MB reserved but not yet resident - {taken} MB admitted ahead{short}; load {load}; {running} running, {ahead} ahead); behind {behind}",
+           "blocker": "{label} ({state}, {jobs} job(s), {megabytes} MB)",
+           "blockerHost": "the host itself (nothing of ours)",
+-          "waitReport": "[capacity]   {id} {operation}: {reason}; waited {seconds}s, needs {need} MB ({short} MB short), starts {eta}; held back by {behind}",
+-          "etaIn": "in about {seconds}s (after {label}, pid {pid})",
+-          "etaNow": "now",
+-          "etaUnknown": "at an unknown time ({basis})",
+-          "etaBases": {"fits": "it fits", "grant-ends": "no grant declares its end that frees enough", "ramp-ends": "no ramping grant ends", "queue": "the head of the line has no estimate", "host": "only the host itself can change this", "unknown": "no estimate"},
+           "blockerStates": {
+             "running": "running",
+             "growing": "waiting to grow",
+@@ -2498,17 +1761,12 @@
+             "pressure-warn": "memory pressure is raised",
+             "files": "the machine has too many open files",
+             "attaches": "too many disk images are attached",
+-            "load": "the cores are busy: the processes we observe use them, or our running grants book them",
+-            "queue-order": "an earlier request has priority for the next reservation",
++            "load": "the cores are fully booked by our own running jobs",
++            "queue-order": "an earlier request is still waiting and holds the next reservation; smaller requests that fit beside it run first",
+             "session-cap": "this agent session already holds its share of the memory reservations",
+-            "run-slots": "this host already runs as many runs at once as its memory carries",
+-            "warden-held": "the memory warden holds subjects suspended; nothing new starts until it lets them go",
+-            "light-lane": "the reserved memory for small requests is available",
+             "ramp": "too many learned reservations are still growing to their peak",
+-            "occupied": "another reservation holds this resource",
+             "quiet-limit": "enough quiet reservations are already held",
+             "never": "the request can never fit this machine",
+-            "growth-exceeds-host": "the growth of the plan is more than this machine can ever give tracked work",
+             "starved": "not even the least memory it needs is free and nothing of ours is running"
+           },
+           "errors": {
+@@ -2516,9 +1774,6 @@
+             "recordTooLarge": "Bounded host capacity record required",
+             "grantIdentifierRequired": "Closed inherited host capacity grant identifier required",
+             "queueFull": "Host capacity queue is full",
+-            "queueSessionFull": "This session already has {limit} requests in the host capacity queue",
+-            "abandoned": "The process that requested host capacity has exited",
+-            "notAdmittedAtOnce": "Host capacity for {operation} is not free at once ({reason}); it does not queue and tries again at a later idle moment",
+             "definitionRequired": "Closed host capacity {definition} required: {detail}",
+             "floorOrder": "Host capacity floor minimum exceeds its maximum",
+             "pressureOrder": "Host capacity pressure thresholds must rise from warn to critical",
+@@ -2527,18 +1782,14 @@
+             "platformUnsupported": "Host capacity does not support {platform}",
+             "inheritedIdentifier": "Closed inherited host capacity grant identifier required",
+             "quietUpgradeRequired": "a quiet request needs the full request it may grow into, under the same id",
+-            "cargoGrantBelowFloor": "`repo cargo` inside this grant needs at least {minimum} MB for its orchestration ({class}); {asked} MB were asked. Ask for {minimum} MB or more, or run `repo cargo` without an outer grant.",
+             "exactGrantRequired": "An explicit capacity command requires a live reservation of at least {minimum} MB and {cores} core(s) held for the full command. The current grant supplies {reserved} MB and {availablecores} core(s). Run it outside the enclosing grant or enable capacity admission.",
+-            "growthExceedsHost": "{operation} wants to grow to {wanted} MB, but at most {reach} MB can ever be given to tracked work on this machine ({total} MB minus {floor} MB kept free minus {unmanaged} MB held by other programs). The plan has to shrink: slice it or spill it, or free the memory of the other programs; waiting does not help.",
+             "memoryNeverFits": "{operation} needs at least {minimum} MB of memory, but this machine has {total} MB of which {floor} MB stay reserved, so at most {capacity} MB can ever be given out. It cannot run here: use a machine with more memory (at least {needed} MB), or take the result from the fleet cache instead of computing it here.",
+             "memoryStarved": "{operation} needs at least {minimum} MB of free memory, but after {seconds} s only {spare} MB are free above the {floor} MB floor of this machine ({total} MB) and nothing of ours is running, so waiting longer cannot help. Close other applications (or stop the resident graph service with `repo service host stop`, which can hold more than 1 GB) until {minimum} MB are free, then run the command again.",
+             "memoryWaitedOut": "{operation} needs at least {minimum} MB of free memory, but after {seconds} s only {spare} MB are free above the {floor} MB floor of this machine ({total} MB); it is held by {holders}. The wait ends here instead of going on for ever: run the command again once those finish, or stop them.",
+-            "binaryOutdated": "{operation} met a capacity ledger row of the newer format {format} (this repo executable reads {current}): it is outdated. Run the command again; it then starts under the installed generation ({command}).",
+             "memoryUnreachable": "{operation} needs at least {minimum} MB of free memory, but even if every run of ours ended this machine could give out only {possible} MB above its {floor} MB floor ({total} MB, {foreign} MB of it held by other applications), and that did not change for {seconds} s, so waiting longer cannot help. Close other applications until {needed} MB are free, or run it on a machine with more memory, then run the command again.",
+             "capacityPreempted": "{operation} was preempted to break a memory hold-and-wait between running grants: its memory is released and its finished units stay cached. Run the same command again to continue where it stopped.",
+             "ancestorHolds": "{operation} needs at least {minimum} MB, but the enclosing command {holders} holds {held} MB of this machine and itself waits for this command, so after {seconds} s no wait can ever give more than {possible} MB: it would wait for itself for ever. Start the outer command with at least {needed} MB (for example `repo capacity run --memory={needed}`) or without an enclosing capacity command.",
+-            "nestedExceedsGrant": "{operation} needs at least {minimum} MB, but the enclosing grant {holders} holds {granted} MB and only {free} MB are free inside it. A nested command is charged to the grant it runs in and never queues at the machine behind it. Start the outer command with at least {needed} MB (for example `repo capacity run --memory={needed}`).",
+-            "capacityDeadlock": "{operation} has waited {seconds} s (limit {limit} s) for memory that only grants hold which themselves wait for admission ({holders}), so it would wait for ever. This youngest waiter is refused (exit 75, retry later) so the others can proceed; run the same command again."
++            "nestedExceedsGrant": "{operation} needs at least {minimum} MB, but the enclosing grant {holders} holds {granted} MB and only {free} MB are free inside it. A nested command is charged to the grant it runs in and never queues at the machine behind it. Start the outer command with at least {needed} MB (for example `repo capacity run --memory={needed}`)."
+           },
+           "handover": "[capacity] keeping the {operation} grant ({jobs} job(s), {reserved} MB reserved) for the command that replaces this one: it does not queue again",
+           "adopted": "[capacity] took over the {operation} grant of the command this one replaces ({jobs} job(s), {reserved} MB reserved): no queue",
+@@ -2558,32 +1809,21 @@
+           "phased": "[capacity] {operation}: sized at {percent}% of the default from {samples} earlier run(s) of its class, at least {floor} MB because of its {phase} phase",
+           "quiet": "[capacity] {operation}: forecast quiet because the last run of its class executed nothing ({samples} quiet run(s) behind its size, {percent}% of the recent runs): {reserved} MB reserved now, the full {full} MB only if work has to run",
+           "upgrading": "[capacity] {operation}: work has to run, waiting {seconds}s to grow the reservation from {from} MB to {to} MB: {reason} ({spare} MB spare above the {floor} MB floor; {running} running, {ahead} ahead); behind {behind}",
+-          "rebooking": "[capacity] {operation}: work has to run, waiting {seconds}s to rebook the {from} MB reservation: {reason} ({spare} MB spare above the {floor} MB floor; {running} running, {ahead} ahead); behind {behind}",
+           "upgraded": "[capacity] {operation}: reservation grown from {from} MB to {to} MB after {seconds}s ({jobs} job(s), {available} MB available, {floor} MB floor)",
+-          "upgradedUnchanged": "[capacity] {operation}: reservation activated at {to} MB after {seconds}s ({jobs} job(s), {available} MB available, {floor} MB floor)",
+           "upgradedPartly": "[capacity] {operation}: reservation grown from {from} MB to {to} MB of the {wanted} MB it asked for, after {seconds}s: nothing else of ours is running (other runs of ours only wait to grow) and only that much memory is free ({available} MB available, {floor} MB floor); the run goes on with {jobs} of {preferred} job(s)",
+           "upgradedReduced": "[capacity] {operation}: reservation grown from {from} MB to {to} MB with {jobs} of {preferred} job(s) after {seconds}s: the host cannot carry more right now ({available} MB available, {floor} MB floor); the run grows to more jobs once memory and cores free up",
+           "upgradeWithdrawn": "[capacity] {operation}: the request to grow the reservation was withdrawn after {seconds}s; the run keeps its {reserved} MB",
+           "grantQuiet": "[capacity]   quiet {id} {operation}: forecast to execute nothing, {reserved} MB reserved instead of its full request, {observed} MB observed, pid {pid}, since {seconds}s",
+-          "grantIdle": "[capacity]   idle {id} {operation}: {reserved} MB reserved but only {observed} MB observed for {idle}s, so {charged} MB are charged, pid {pid}, since {seconds}s",
+-          "grantOrphaned": "[capacity]   orphaned {id} {operation}: {reserved} MB reserved but only {observed} MB observed and no job or compiler under it for {idle}s, so {charged} MB are charged, pid {pid}, since {seconds}s",
+-          "grantReclaimable": "[capacity]   reclaimable {id} {operation}: {reserved} MB reserved, {observed} MB observed and no job or compiler under it for {idle}s; its holder (pid {pid}) releases it at its next heartbeat",
+-          "grantReleased": "[capacity] released the {operation} grant {id}: {reserved} MB were reserved but only {observed} MB held and no job or compiler ran under it for {idle} s; the work that still runs here is no longer booked, so start it again to book capacity",
+           "waiterUpgrade": "[capacity]   growing {id} {operation}: wants {jobs} job(s), {need} MB, since {seconds}s, pid {pid}",
+           "quietFollowUp": "[capacity] {operation}: forecast quiet because the earlier run of its class finished {seconds}s ago and left its results cached: {reserved} MB reserved now, the full {full} MB only if work has to run",
+           "reducedGrows": "[capacity] admitted {operation} with {jobs} of {preferred} job(s): the host cannot carry more right now; the run grows to more jobs once memory frees up",
+           "grown": "[capacity] {operation}: grown from {from} to {jobs} of {preferred} job(s) after {seconds}s, reservation {before} MB -> {reserved} MB: memory freed up and nothing of ours waits ({available} MB available, {floor} MB floor); work that starts from now on uses the new jobs",
+           "shrunk": "[capacity] admitted {operation} with {reserved} of {wanted} MB: only {spare} MB are free above the {floor} MB floor right now, and {minimum} MB are enough to start",
+           "shrunkStopped": "[capacity] admitted {operation} with {reserved} of {wanted} MB after waiting {seconds}s (limit {limit}s): {reason}, but {spare} MB are free above the {floor} MB floor and {minimum} MB are enough to start",
+-          "waitingAgain": "[capacity] waiting {seconds}s for {operation}: {reason}, nothing changed since the last line",
+           "pastDeadline": "; past the wait limit of {limit}s: {holders}",
+           "blockerSelf": "this very run ({megabytes} MB, its own grant)",
+           "lent": "[capacity] admitted {operation} inside the reservation of {holder}: {jobs} job(s), {reserved} MB lent from its unused part, the parent keeps what it needs",
+           "waitingShort": ", short by {megabytes} MB",
+-          "waitingUnreachable": "; the request exceeds the {reachable} MB this host can provide now (even after every run of ours ended): other programs hold the rest, close them or lower --memory to at most {reachable} MB, smaller requests run meanwhile",
+-          "waitingBudget": " - {megabytes} MB unavailable under the managed budget",
+-          "waitingCharge": " - {megabytes} MB charged for compressed and swapped memory",
+-          "waitingLane": " - {megabytes} MB kept free in the light lane for small requests",
+           "foreignGrant": "[capacity] grant {id}: {relation}; held by pid {pid}, isolated instead of refused: counted as {reserved} MB ({basis}) until that process ends, every other admission goes on",
+           "grantForeign": "[capacity]   held {id}: {relation}; held by pid {pid}, {reserved} MB counted ({basis}), since {seconds}s",
+           "foreignRelations": {
+@@ -2597,18 +1837,12 @@
+             "assumed": "size not readable, assumed"
+           },
+           "preempting": "[capacity] {count} running grants all wait for their work to grow and nothing can be admitted for {seconds} s ({holders}): preempting {victim} (it releases {released} MB, its finished units stay cached and it is queued again)",
+-          "preempted": "[capacity] the {operation} grant was preempted after {seconds} s to break a memory hold-and-wait ({holders} waited for each other): this run releases its memory, the units it finished stay cached, so run the same command again and it continues where it stopped",
+-          "nestedLease": "[capacity] {operation} runs inside the grant of {holder}: {reserved} of its {granted} MB, {jobs} job(s); the machine budget is not charged again"
++          "preempted": "[capacity] the {operation} grant was preempted after {seconds} s to break a memory hold-and-wait ({holders} waited for each other): this run releases its memory, the units it finished stay cached, so run the same command again and it continues where it stopped"
+         },
+         "de": {
+-          "waiting": "[capacity] wartet seit {seconds} s auf {operation}: {reason} (benötigt {need} MB; {spare} MB frei = {available} MB verfügbar{lane}{charge} - {floor} MB Untergrenze - {held} MB reserviert, aber noch nicht belegt - {taken} MB davor zugelassen{budget}{short}; Last {load}; {running} laufen, {ahead} davor); hinter {behind}",
++          "waiting": "[capacity] wartet seit {seconds} s auf {operation}: {reason} (benötigt {need} MB; {spare} MB frei = {available} MB verfügbar - {floor} MB Untergrenze - {held} MB reserviert, aber noch nicht belegt - {taken} MB davor zugelassen{short}; Last {load}; {running} laufen, {ahead} davor); hinter {behind}",
+           "blocker": "{label} ({state}, {jobs} Job(s), {megabytes} MB)",
+           "blockerHost": "dem Rechner selbst (nichts von uns)",
+-          "waitReport": "[capacity]   {id} {operation}: {reason}; wartet seit {seconds} s, benötigt {need} MB ({short} MB fehlen), startet {eta}; gehalten von {behind}",
+-          "etaIn": "in etwa {seconds} s (nach {label}, pid {pid})",
+-          "etaNow": "jetzt",
+-          "etaUnknown": "zu einem unbekannten Zeitpunkt ({basis})",
+-          "etaBases": {"fits": "es passt", "grant-ends": "keine Zusage nennt ein Ende, das genug frei gibt", "ramp-ends": "keine anlaufende Zusage endet", "queue": "der Kopf der Schlange hat keine Schätzung", "host": "nur der Rechner selbst kann das ändern", "unknown": "keine Schätzung"},
+           "blockerStates": {
+             "running": "läuft",
+             "growing": "wartet aufs Wachsen",
+@@ -2632,17 +1866,12 @@
+             "pressure-warn": "der Speicherdruck ist erhöht",
+             "files": "der Rechner hat zu viele offene Dateien",
+             "attaches": "zu viele Disk-Images sind eingehängt",
+-            "load": "die Kerne sind ausgelastet: die beobachteten Prozesse nutzen sie, oder unsere laufenden Zusagen buchen sie",
+-            "queue-order": "eine frühere Anfrage hat Vorrang bei der nächsten Reservierung",
++            "load": "die Kerne sind von unseren laufenden Jobs voll belegt",
++            "queue-order": "eine frühere Anfrage wartet noch und hält die nächste Reservierung; kleinere Anfragen, die daneben passen, laufen zuerst",
+             "session-cap": "diese Agentensitzung hält schon ihren Anteil an Speicherreservierungen",
+-            "run-slots": "dieser Rechner führt schon so viele Läufe gleichzeitig aus, wie sein Speicher trägt",
+-            "warden-held": "der Speicherwächter hält Prozesse angehalten; bis er sie freigibt, startet nichts Neues",
+-            "light-lane": "der für kleine Anfragen reservierte Speicher ist verfügbar",
+             "ramp": "zu viele gelernte Reservierungen wachsen noch auf ihren Spitzenwert an",
+-            "occupied": "eine andere Reservierung hält diese Ressource",
+             "quiet-limit": "es werden schon genug ruhige Reservierungen gehalten",
+             "never": "die Anfrage passt nie auf diesen Rechner",
+-            "growth-exceeds-host": "das Wachstum des Plans ist mehr, als dieser Rechner verfolgter Arbeit je geben kann",
+             "starved": "nicht einmal der kleinste benötigte Speicher ist frei, und nichts von uns läuft"
+           },
+           "errors": {
+@@ -2650,9 +1879,6 @@
+             "recordTooLarge": "Begrenzter Kapazitätseintrag des Rechners erforderlich",
+             "grantIdentifierRequired": "Geschlossene Kennung der geerbten Kapazitätszusage des Rechners erforderlich",
+             "queueFull": "Die Warteschlange der Rechnerkapazität ist voll",
+-            "queueSessionFull": "Diese Sitzung hat bereits {limit} Anfragen in der Kapazitätswarteschlange",
+-            "abandoned": "Der Prozess, der Rechnerkapazität angefordert hat, wurde beendet",
+-            "notAdmittedAtOnce": "Die Rechnerkapazität für {operation} ist nicht sofort frei ({reason}); es stellt sich nicht an und versucht es in einem späteren Leerlauf erneut",
+             "definitionRequired": "Geschlossene Kapazitätsdefinition {definition} des Rechners erforderlich: {detail}",
+             "floorOrder": "Die Untergrenze der Rechnerkapazität überschreitet ihre Obergrenze",
+             "pressureOrder": "Die Schwellen des Speicherdrucks müssen von Warnung zu kritisch steigen",
+@@ -2661,18 +1887,14 @@
+             "platformUnsupported": "Die Rechnerkapazität unterstützt {platform} nicht",
+             "inheritedIdentifier": "Eine gültige Kennung der geerbten Rechner-Kapazitätszusage ist erforderlich",
+             "quietUpgradeRequired": "eine ruhige Anfrage braucht die volle Anfrage, in die sie wachsen darf, unter derselben Kennung",
+-            "cargoGrantBelowFloor": "`repo cargo` in dieser Zusage benötigt für seine Koordination mindestens {minimum} MB ({class}); angefragt wurden {asked} MB. {minimum} MB oder mehr anfragen oder `repo cargo` ohne äußere Zusage starten.",
+             "exactGrantRequired": "Ein Befehl mit expliziter Kapazitätsangabe benötigt für seine gesamte Ausführung eine aktive Reservierung von mindestens {minimum} MB und {cores} Kern(en). Die aktuelle Zusage stellt {reserved} MB und {availablecores} Kern(e) bereit. Den Befehl außerhalb der umgebenden Zusage ausführen oder die Kapazitätszulassung aktivieren.",
+-            "growthExceedsHost": "{operation} will auf {wanted} MB wachsen, aber diesem Rechner stehen verfolgter Arbeit höchstens {reach} MB je zur Verfügung ({total} MB minus {floor} MB frei gehaltener Speicher minus {unmanaged} MB anderer Programme). Der Plan muss schrumpfen: in Scheiben schneiden oder auslagern, oder den Speicher der anderen Programme freigeben; Warten hilft nicht.",
+             "memoryNeverFits": "{operation} braucht mindestens {minimum} MB Speicher, dieser Rechner hat aber {total} MB, von denen {floor} MB reserviert bleiben, also können höchstens {capacity} MB vergeben werden. Es kann hier nicht laufen: einen Rechner mit mehr Speicher verwenden (mindestens {needed} MB) oder das Ergebnis aus dem Flottencache holen, statt es hier zu berechnen.",
+             "memoryStarved": "{operation} braucht mindestens {minimum} MB freien Speicher, aber nach {seconds} s sind nur {spare} MB über der Untergrenze von {floor} MB dieses Rechners ({total} MB) frei, und nichts von uns läuft; längeres Warten hilft nicht. Andere Anwendungen schließen (oder den residenten Graphdienst mit `repo service host stop` beenden, er kann über 1 GB halten), bis {minimum} MB frei sind, und den Befehl dann erneut ausführen.",
+             "memoryWaitedOut": "{operation} braucht mindestens {minimum} MB freien Speicher, aber nach {seconds} s sind nur {spare} MB über der Untergrenze von {floor} MB dieses Rechners ({total} MB) frei; belegt von {holders}. Das Warten endet hier, statt ewig weiterzugehen: den Befehl erneut ausführen, sobald diese fertig sind, oder sie beenden.",
+-            "binaryOutdated": "{operation} traf eine Kapazitätszeile des neueren Formats {format} (dieses repo liest {current}): die ausführbare Datei ist veraltet. Den Befehl erneut ausführen; er startet dann unter der installierten Generation ({command}).",
+             "memoryUnreachable": "{operation} braucht mindestens {minimum} MB freien Speicher, aber selbst wenn jeder Lauf von uns endete, könnte dieser Rechner nur {possible} MB über seiner Untergrenze von {floor} MB vergeben ({total} MB, davon {foreign} MB von anderen Anwendungen belegt), und das änderte sich {seconds} s lang nicht; längeres Warten hilft nicht. Andere Anwendungen schließen, bis {needed} MB frei sind, oder auf einem Rechner mit mehr Speicher ausführen, und den Befehl dann erneut ausführen.",
+             "capacityPreempted": "{operation} wurde verdrängt, um ein Speicher-Warten-aufeinander zwischen laufenden Zusagen aufzulösen: sein Speicher ist freigegeben, seine fertigen Einheiten bleiben im Cache. Denselben Befehl erneut ausführen, dann geht es dort weiter, wo er stoppte.",
+             "ancestorHolds": "{operation} braucht mindestens {minimum} MB, aber der umgebende Befehl {holders} hält {held} MB dieses Rechners und wartet selbst auf diesen Befehl, sodass nach {seconds} s kein Warten je mehr als {possible} MB geben kann: er würde ewig auf sich selbst warten. Den äußeren Befehl mit mindestens {needed} MB starten (zum Beispiel `repo capacity run --memory={needed}`) oder ohne umgebenden Kapazitätsbefehl.",
+-            "nestedExceedsGrant": "{operation} braucht mindestens {minimum} MB, aber die umgebende Zusage {holders} hält {granted} MB und darin sind nur {free} MB frei. Ein verschachtelter Befehl wird der Zusage belastet, in der er läuft, und stellt sich nie am Rechner dahinter an. Den äußeren Befehl mit mindestens {needed} MB starten (zum Beispiel `repo capacity run --memory={needed}`).",
+-            "capacityDeadlock": "{operation} wartet seit {seconds} s (Grenze {limit} s) auf Speicher, den nur Zusagen halten, die selbst auf Zusagen warten ({holders}): so wartet es ewig. Dieser jüngste Wartende wird abgewiesen (Exit 75, später erneut versuchen), damit die anderen weiterkommen; denselben Befehl erneut ausführen."
++            "nestedExceedsGrant": "{operation} braucht mindestens {minimum} MB, aber die umgebende Zusage {holders} hält {granted} MB und darin sind nur {free} MB frei. Ein verschachtelter Befehl wird der Zusage belastet, in der er läuft, und stellt sich nie am Rechner dahinter an. Den äußeren Befehl mit mindestens {needed} MB starten (zum Beispiel `repo capacity run --memory={needed}`)."
+           },
+           "handover": "[capacity] die Zusage für {operation} ({jobs} Job(s), {reserved} MB reserviert) bleibt für den Befehl, der diesen ersetzt: er reiht sich nicht erneut ein",
+           "adopted": "[capacity] Zusage für {operation} des ersetzten Befehls übernommen ({jobs} Job(s), {reserved} MB reserviert): keine Warteschlange",
+@@ -2692,32 +1914,21 @@
+           "phased": "[capacity] {operation}: auf {percent} % des Standardwerts bemessen, aus {samples} früheren Läufen seiner Klasse, mindestens {floor} MB wegen der Phase {phase}",
+           "quiet": "[capacity] {operation}: ruhig prognostiziert, weil der letzte Lauf seiner Klasse nichts ausführte ({samples} ruhige Läufe hinter ihrer Größe, {percent} % der jüngsten Läufe): jetzt {reserved} MB reserviert, die vollen {full} MB nur, wenn Arbeit laufen muss",
+           "upgrading": "[capacity] {operation}: es muss Arbeit laufen, wartet seit {seconds} s darauf, die Reservierung von {from} MB auf {to} MB zu vergrößern: {reason} ({spare} MB frei oberhalb der Untergrenze von {floor} MB; {running} laufen, {ahead} davor); hinter {behind}",
+-          "rebooking": "[capacity] {operation}: es muss Arbeit laufen, wartet seit {seconds} s darauf, die Reservierung über {from} MB erneut zu buchen: {reason} ({spare} MB frei oberhalb der Untergrenze von {floor} MB; {running} laufen, {ahead} davor); hinter {behind}",
+           "upgraded": "[capacity] {operation}: Reservierung nach {seconds} s von {from} MB auf {to} MB vergrößert ({jobs} Job(s), {available} MB verfügbar, Untergrenze {floor} MB)",
+-          "upgradedUnchanged": "[capacity] {operation}: Reservierung nach {seconds} s mit unverändert {to} MB aktiviert ({jobs} Job(s), {available} MB verfügbar, Untergrenze {floor} MB)",
+           "upgradedPartly": "[capacity] {operation}: Reservierung nach {seconds} s von {from} MB auf {to} MB der angefragten {wanted} MB vergrößert: nichts anderes von uns läuft (andere Läufe von uns warten nur auf ihr Wachstum) und mehr Speicher ist nicht frei ({available} MB verfügbar, Untergrenze {floor} MB); der Lauf geht mit {jobs} von {preferred} Job(s) weiter",
+           "upgradedReduced": "[capacity] {operation}: Reservierung nach {seconds} s von {from} MB auf {to} MB mit {jobs} von {preferred} Job(s) vergrößert: der Rechner trägt gerade nicht mehr ({available} MB verfügbar, Untergrenze {floor} MB); der Lauf wächst auf mehr Jobs, sobald Speicher und Kerne frei werden",
+           "upgradeWithdrawn": "[capacity] {operation}: die Anfrage, die Reservierung zu vergrößern, wurde nach {seconds} s zurückgezogen; der Lauf behält seine {reserved} MB",
+           "grantQuiet": "[capacity]   ruhig {id} {operation}: soll nichts ausführen, {reserved} MB statt der vollen Anfrage reserviert, {observed} MB beobachtet, pid {pid}, seit {seconds} s",
+-          "grantIdle": "[capacity]   untätig {id} {operation}: {reserved} MB reserviert, aber seit {idle} s nur {observed} MB beobachtet, darum werden {charged} MB angerechnet, pid {pid}, seit {seconds} s",
+-          "grantOrphaned": "[capacity]   verwaist {id} {operation}: {reserved} MB reserviert, aber seit {idle} s nur {observed} MB beobachtet und kein Job und kein Compiler darunter, darum werden {charged} MB angerechnet, pid {pid}, seit {seconds} s",
+-          "grantReclaimable": "[capacity]   rückholbar {id} {operation}: {reserved} MB reserviert, {observed} MB beobachtet und seit {idle} s kein Job und kein Compiler darunter; der Halter (pid {pid}) gibt sie bei seinem nächsten Herzschlag frei",
+-          "grantReleased": "[capacity] die Zusage {operation} {id} wurde freigegeben: {reserved} MB waren reserviert, aber nur {observed} MB belegt und seit {idle} s lief kein Job und kein Compiler darunter; was hier noch läuft, ist nicht mehr eingeplant, daher die Arbeit erneut starten, um Kapazität zu buchen",
+           "waiterUpgrade": "[capacity]   wächst {id} {operation}: möchte {jobs} Job(s), {need} MB, seit {seconds} s, pid {pid}",
+           "quietFollowUp": "[capacity] {operation}: ruhig prognostiziert, weil der frühere Lauf seiner Klasse vor {seconds} s endete und seine Ergebnisse zwischengespeichert hinterließ: jetzt {reserved} MB reserviert, die vollen {full} MB nur, wenn Arbeit laufen muss",
+           "reducedGrows": "[capacity] {operation} mit {jobs} von {preferred} Job(s) zugelassen: der Rechner trägt gerade nicht mehr; der Lauf wächst auf mehr Jobs, sobald Speicher frei wird",
+           "grown": "[capacity] {operation}: nach {seconds} s von {from} auf {jobs} von {preferred} Job(s) gewachsen, Reservierung {before} MB -> {reserved} MB: Speicher ist frei geworden und nichts von uns wartet ({available} MB verfügbar, Untergrenze {floor} MB); Arbeit, die ab jetzt startet, nutzt die neuen Jobs",
+           "shrunk": "[capacity] {operation} mit {reserved} von {wanted} MB zugelassen: gerade sind nur {spare} MB über der Untergrenze von {floor} MB frei, und {minimum} MB genügen zum Start",
+           "shrunkStopped": "[capacity] {operation} mit {reserved} von {wanted} MB nach {seconds}s Wartezeit (Grenze {limit}s) zugelassen: {reason}, aber {spare} MB über der Untergrenze von {floor} MB sind frei und {minimum} MB genügen zum Start",
+-          "waitingAgain": "[capacity] wartet seit {seconds} s auf {operation}: {reason}, seit der letzten Zeile unverändert",
+           "pastDeadline": "; über der Wartegrenze von {limit}s: {holders}",
+           "blockerSelf": "dieser Lauf selbst ({megabytes} MB, seine eigene Zusage)",
+           "lent": "[capacity] {operation} innerhalb der Reservierung von {holder} zugelassen: {jobs} Job(s), {reserved} MB aus dem ungenutzten Teil geliehen, der Elternprozess behält, was er braucht",
+           "waitingShort": ", es fehlen {megabytes} MB",
+-          "waitingUnreachable": "; die Anfrage übersteigt die {reachable} MB, die dieser Rechner jetzt liefern kann (selbst wenn jede unserer Ausführungen endete): andere Programme belegen den Rest, diese schließen oder --memory auf höchstens {reachable} MB senken, kleinere Anfragen laufen derweil",
+-          "waitingBudget": " - {megabytes} MB im verwalteten Budget nicht verfügbar",
+-          "waitingCharge": " - {megabytes} MB für komprimierten und ausgelagerten Speicher angerechnet",
+-          "waitingLane": " - {megabytes} MB in der leichten Spur für kleine Anfragen freigehalten",
+           "foreignGrant": "[capacity] Zusage {id}: {relation}; gehalten von pid {pid}, isoliert statt abgelehnt: zählt mit {reserved} MB ({basis}), bis dieser Prozess endet, alle anderen Zulassungen laufen weiter",
+           "grantForeign": "[capacity]   gehalten {id}: {relation}; gehalten von pid {pid}, {reserved} MB gezählt ({basis}), seit {seconds} s",
+           "foreignRelations": {
+@@ -2731,8 +1942,7 @@
+             "assumed": "Größe nicht lesbar, angenommen"
+           },
+           "preempting": "[capacity] {count} laufende Zusagen warten alle auf das Wachstum ihrer Arbeit, und seit {seconds} s kann nichts zugelassen werden ({holders}): {victim} wird verdrängt (gibt {released} MB frei, seine fertigen Einheiten bleiben im Cache und es wird neu eingereiht)",
+-          "preempted": "[capacity] die Zusage {operation} wurde nach {seconds} s verdrängt, um ein Speicher-Warten-aufeinander aufzulösen ({holders} warteten gegenseitig): dieser Lauf gibt seinen Speicher frei, seine fertigen Einheiten bleiben im Cache; denselben Befehl erneut ausführen, dann geht es dort weiter, wo er stoppte",
+-          "nestedLease": "[capacity] {operation} läuft in der Zusage von {holder}: {reserved} MB von deren {granted} MB, {jobs} Job(s); der Speicher des Rechners wird nicht erneut belastet"
++          "preempted": "[capacity] die Zusage {operation} wurde nach {seconds} s verdrängt, um ein Speicher-Warten-aufeinander aufzulösen ({holders} warteten gegenseitig): dieser Lauf gibt seinen Speicher frei, seine fertigen Einheiten bleiben im Cache; denselben Befehl erneut ausführen, dann geht es dort weiter, wo er stoppte"
+         }
+       }
+     },
+@@ -3026,12 +2236,6 @@
+           "maximum": 1048576,
+           "description": "The least a graph rebuild runs with: its farm at width one. A rebuild booking is shrinkable down to this and never refused for memory above it."
+         },
+-        "nestedPlanFloorMegabytes": {
+-          "type": "integer",
+-          "minimum": 1,
+-          "maximum": 1048576,
+-          "description": "The least a task operation (run, run-many, affected) reserves however little earlier runs of its class measured: its graph plan runs nested inside this grant, is charged to it and never queues behind it, so a smaller grant could never carry the plan."
+-        },
+         "rebuildQuantileBasisPoints": {
+           "type": "integer",
+           "minimum": 1,
+@@ -3279,24 +2483,6 @@
+         }
+       },
+       "description": "The most a class of runs may ever ask for, whatever its learned ratio says: a declared bound on the class key (`operation:kind:project:target`) that holds until the class has measured enough runs to be capped by its own peaks."
+-    },
+-    "SamplingPolicy": {
+-      "description": "EN: The part of the policy that turns raw platform counters into one memory reading: the pressure thresholds and the share of the compressor's physical pages that counts as reclaimable. The sampler owns these defaults, so it needs no product; a product that tunes its own `Policy` keeps `pressure` and `memory.compressedReclaimBasisPoints` equal to them (checked by the shipped-policy test) or injects its policy. DE: Der Teil der Richtlinie, der rohe Plattformzaehler in eine Speichermessung uebersetzt: die Druckschwellen und der Anteil der physischen Kompressor-Seiten, der als rueckgewinnbar gilt. Der Sampler besitzt diese Vorgaben und braucht kein Produkt; ein Produkt mit eigener `Policy` haelt `pressure` und `memory.compressedReclaimBasisPoints` gleich (geprueft vom shipped-policy-Test) oder injiziert seine Richtlinie.",
+-      "const": {
+-        "memory": {"compressedReclaimBasisPoints": 5000},
+-        "pressure": {
+-          "psiWarnPercent": 10,
+-          "psiCriticalPercent": 30,
+-          "availableWarnBasisPoints": 1500,
+-          "availableCriticalBasisPoints": 600,
+-          "compressedWarnBasisPoints": 3500,
+-          "compressedCriticalBasisPoints": 5500,
+-          "swapWarnBasisPoints": 2500,
+-          "swapCriticalBasisPoints": 3500,
+-          "backingWarnBasisPoints": 6000,
+-          "backingCriticalBasisPoints": 8000
+-        }
+-      }
+     },
+     "Limits": {
+       "description": "EN: The probe, heartbeat and cache limits of the host capacity engine. DE: Die Probe-, Herzschlag- und Cache-Grenzen der Host-Kapazitaets-Engine.",
+@@ -3371,10 +2557,7 @@
+           "type": "integer",
+           "minimum": 0
+         },
+-        "exclusiveKey": { "type": "string", "minLength": 1, "maxLength": 128 },
+-        "retainReservation": {
+-          "type": "boolean"
+-        }
++        "retainReservation": {"type": "boolean"}
+       }
+     },
+     "Unmanaged": {

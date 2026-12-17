@@ -1,0 +1,15 @@
+{
+ "type":"object","additionalProperties":false,"required":["observers","outlets"],
+ "properties":{
+  "observers":{"type":"array","uniqueItems":true,"minItems":3,"maxItems":5,"items":{"type":"string","pattern":"^g[0-9]+-(server|m[0-9]+)$"}},
+  "outlets":{"type":"array","minItems":1,"maxItems":128,"items":{
+   "type":"object","additionalProperties":false,"required":["host","id","channel","name"],
+   "properties":{
+    "host":{"type":"string","pattern":"^[0-9.]{7,15}$"},
+    "id":{"type":"string","pattern":"^shelly[a-z0-9]+-[a-f0-9]{12}$"},
+    "channel":{"type":"integer","minimum":0,"maximum":3},
+    "name":{"type":["string","null"]}
+   }
+  }}
+ }
+}

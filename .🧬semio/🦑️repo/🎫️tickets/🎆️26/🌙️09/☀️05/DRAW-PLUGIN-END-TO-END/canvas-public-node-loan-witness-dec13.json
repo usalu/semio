@@ -1,0 +1,34 @@
+{
+  "parent_sha256": "32d377e74944b8c7753e8db0380dd8e4b0159f47907fd7ac32d0dc215938d717",
+  "base": {
+    "path": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🌿️ui-tree-core-and-layout/🦀️.rs",
+    "sha256": "13fce2d17c2b1e0b3f2966ab752e858caf04d6eaeb02e20b2a4a2947b9f590c7"
+  },
+  "status": "incomplete; not for activation",
+  "cases": [
+    {
+      "name": "equal-length whole-node replacement through public loan",
+      "expected": "serial changes before replacement"
+    },
+    {
+      "name": "panic after successful public loan",
+      "expected": "serial changes before loan"
+    },
+    {
+      "name": "invalid node id",
+      "expected": "no loan and unchanged serial"
+    },
+    {
+      "name": "serial exhaustion",
+      "expected": "no loan and unchanged serial"
+    },
+    {
+      "name": "direct arena mutation",
+      "expected": "not covered"
+    },
+    {
+      "name": "whole-tree replacement",
+      "expected": "not covered"
+    }
+  ]
+}

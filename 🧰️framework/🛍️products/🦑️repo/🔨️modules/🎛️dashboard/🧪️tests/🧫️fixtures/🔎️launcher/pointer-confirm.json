@@ -1,0 +1,32 @@
+{
+  "viewportCases": [
+    {
+      "locale": "en",
+      "page": 1,
+      "button": "[ Start ]",
+      "warning": "changes the repository"
+    },
+    {
+      "locale": "de",
+      "page": 1,
+      "button": "[ Starten ]",
+      "warning": "ändert das Repository"
+    },
+    {
+      "locale": "en",
+      "page": 5,
+      "button": "[ Start ]",
+      "warning": "changes the repository"
+    },
+    {
+      "locale": "de",
+      "page": 12,
+      "button": "[ Starten ]",
+      "warning": "ändert das Repository"
+    }
+  ],
+  "command": {
+    "query": "ticket.close",
+    "id": "repo:ticket.close:26/09/23/DEMO"
+  }
+}

@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import path from "node:path";
+const root="✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/";
+const base=root+"🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/";
+const owner=root+"🔨️modules/📐️slot-boundaries/", unit=owner+"🦀️.rs", manifest=owner+"📦️packages/🦀️rust/Cargo.toml", pkg="p3d-slot-boundaries", edits=[];
+const mods=[["dado","🪚️dado"],["plunge_groove","🪚️plunge-groove"],["cnc_router_boundary","🪵️cnc-slot"],["circular_boundary","🪚️circular/🧱️boundary"],["biscuit_joiner","🌙️biscuit-joiner"],["cut_shapes","🪚️cut-shapes"],["forstner_bore","🪚️forstner-bore"],["pillar_counterbore","🕳️pillar-counterbore"],["planer","🛢️planer"],["pocket_jig","🪛️pocket-jig"],["wall_saw","🧱️wall-saw"],["sliding_miter","🪚️sliding-miter"]];
+const read=async p=>globalThis.slotBoundariesPrefix?.get(p)??(await Bun.file(p).exists()?await Bun.file(p).text():null);
+const once=(s,a,b)=>{assert.equal(s.split(a).length,2,a);return s.replace(a,()=>b)};
+async function edit(p,fn){let before=await read(p);assert(before!==null,p);edits.push([p,before,fn(before)])}
+assert.equal(await read(unit),null);assert.equal(await read(manifest),null);
+let lib="//! 📐️ Certified cutter and slot geometry.\npub use process3d_cut_plans::{cnc_router_slot,wood_screw_gun};\n";
+for(const [name,part] of mods){let source=base+part+"/🦀️.rs";assert(await read(source),source);let rel=path.relative(path.dirname(unit),source).split(path.sep).join("/");lib+="#[path = \""+rel+"\"]\npub mod "+name+";\n"}
+edits.push([unit,null,lib]);
+let workspace=path.relative(path.dirname(manifest),root).split(path.sep).join("/");
+let cargo="[package]\nworkspace = \""+workspace+"\"\nname = \""+pkg+"\"\nversion.workspace = true\nedition.workspace = true\nrust-version.workspace = true\ndescription = \"Process3D certified cutting and slot geometry\"\n\n[package.metadata.semio]\nrole = \"library\"\n\n[lints]\nworkspace = true\n\n[lib]\nname = \"p3d_slot_boundaries\"\npath = \"../../🦀️.rs\"\n\n[dependencies]\nprocess3d-cut-plans = { workspace = true }\nsemio-framework-3d-brep-engine = { workspace = true }\nsemio-s-artifact-process-process3d-records = { workspace = true }\n";
+Bun.TOML.parse(cargo);edits.push([manifest,null,cargo]);
+await edit(base+"🦀️.rs",s=>{for(const[name,part]of mods){let old="#[path = \""+part+"/🦀️.rs\"]\n"+(name==="circular_boundary"?"mod ":"pub mod ")+name+";";let next=(name==="circular_boundary"?"use ":"pub use ")+"p3d_slot_boundaries::"+name+";";s=once(s,old,next)}return s});
+await edit(base+"📦️packages/🦀️rust/Cargo.toml",s=>{s=once(s,"[dependencies]\n","[dependencies]\np3d-slot-boundaries = { workspace = true }\n");Bun.TOML.parse(s);return s});
+await edit(root+"Cargo.toml",s=>{let member='    "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/📦️packages/🦀️rust",';s=once(s,member,member+'\n    "🔨️modules/📐️slot-boundaries/📦️packages/🦀️rust",');let anchor="[workspace.dependencies.semio-s-artifact-process-process3d-machine-planning]";s=once(s,anchor,'[workspace.dependencies.p3d-slot-boundaries]\npath = "🔨️modules/📐️slot-boundaries/📦️packages/🦀️rust"\n\n'+anchor);Bun.TOML.parse(s);return s});
+for(const p of [root+"Cargo.lock","🌎️hub/Cargo.lock"])await edit(p,s=>{assert(!s.includes('name = "'+pkg+'"'));let mark='[[package]]\nname = "semio-s-artifact-process-process3d-machine-planning"',i=s.indexOf(mark),end=s.indexOf("\n[[package]]",i+1);assert(i>=0&&end>i);let block=s.slice(i,end);block=once(block,"dependencies = [\n",'dependencies = [\n "'+pkg+'",\n');s=s.slice(0,i)+block+s.slice(end);let rows=[...s.matchAll(/\[\[package\]\]\nname = "([^"]+)"/g)],next=rows.find(x=>x[1]>pkg);assert(next);let entry='[[package]]\nname = "'+pkg+'"\nversion = "0.1.0"\ndependencies = [\n "semio-framework-3d-brep-engine",\n "semio-s-artifact-process-process3d-cut-planning",\n "semio-s-artifact-process-process3d-records",\n]\n\n';s=s.slice(0,next.index)+entry+s.slice(next.index);Bun.TOML.parse(s);return s});
+for(const[p,,a]of edits){assert(Buffer.byteLength(path.resolve(p))<=256,p);if(p.endsWith(".rs")){let r=Bun.spawnSync(["/Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustfmt","--edition","2024","--config","skip_children=true","--emit","stdout"],{stdin:Buffer.from(a),stdout:"ignore",stderr:"pipe"});assert.equal(r.exitCode,0,p+" "+r.stderr.toString())}}
+export const plannedEdits=edits;console.log("Slot boundary owner staged across "+mods.length+" existing modules.");

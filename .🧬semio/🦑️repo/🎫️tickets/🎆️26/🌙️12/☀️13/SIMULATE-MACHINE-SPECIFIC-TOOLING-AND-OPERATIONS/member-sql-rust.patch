@@ -1,0 +1,51 @@
+Index: /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+===================================================================
+--- /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
++++ /Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+@@ -75,8 +75,9 @@
+     ("process3_recipe_annular_drill", 6),
+     ("process3_measure_annular_drill", 12),
+     ("process3_recipe_through_profile", 10),
+     ("process3_measure_through_profile", 34),
++    ("process3_measure_place_member", 12),
+ ];
+ const ROUTED_RECIPE_TABLE: usize = 39;
+ const ROUTED_MEASURE_TABLE: usize = 40;
+ const ROUTED_POINT_TABLE: usize = 41;
+@@ -94,9 +95,9 @@
+ const RULE: [FloatColumn; 2] = [FloatColumn::Binary64(6), FloatColumn::Binary64(7)];
+ fn columns(table: usize) -> &'static [FloatColumn] {
+     match table {
+         1 | 3 | 28 | 52 => &POSE,
+-        5 | 37 | 42 | 46 | 56 => &THREE,
++        5 | 37 | 42 | 46 | 56 | 59 => &THREE,
+         6 | 26 | ROUTED_MEASURE_TABLE => &TWO,
+         ROUTED_POINT_TABLE => &ROUTE_POINT,
+         45 | 48 => &FIVE,
+         50 => &FOUR,
+@@ -418,8 +419,11 @@
+             }
+             ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => {
+                 put(&mut out, 37, &[Cell::Integer(measure), Cell::Real(*duration_seconds), Cell::Real(*blanket_width), Cell::Real(*blanket_depth)])?;
+             }
++            ProcessMeasure::PlaceMember {width,depth,height,material,..} => {
++                put(&mut out,59,&[Cell::Integer(measure),Cell::Real(*width),Cell::Real(*depth),Cell::Real(*height),Cell::Text(material.key())])?;
++            }
+             ProcessMeasure::ThroughProfile { process,edge_start,kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length,path,.. } => {
+                 put(&mut out,58,&[Cell::Integer(measure),Cell::Text(process.key()),Cell::Integer(i64::from(*edge_start)),Cell::Real(*kerf),Cell::Real(*nozzle_diameter),Cell::Real(*standoff),Cell::Real(*max_standoff),Cell::Real(*max_thickness),Cell::Real(*max_length),Cell::Real(path[0][0]),Cell::Real(path[0][1]),Cell::Real(path[1][0]),Cell::Real(path[1][1])])?;
+             }
+             ProcessMeasure::AnnularDrill { outer_radius, wall_thickness, stroke_depth, required_material, .. } => {
+@@ -749,8 +753,13 @@
+             "wetCure" => {
+                 let row = rows.one(37, measure.rowid, c)?;
+                 ProcessMeasure::WetCure { duration_seconds: scalar(row, 2, &THREE, c)?, blanket_width: scalar(row, 3, &THREE, c)?, blanket_depth: scalar(row, 4, &THREE, c)?, pose }
+             }
++            "placeMember" => {
++                let row=rows.one(59,measure.rowid,c)?;
++                let material=crate::snapshot::StockMaterial::from_key(row.text(5)?).ok_or_else(||ValueError::new(ValueRefusalKind::InvalidValue,"invalid member material"))?;
++                ProcessMeasure::PlaceMember {width:scalar(row,2,&THREE,c)?,depth:scalar(row,3,&THREE,c)?,height:scalar(row,4,&THREE,c)?,material,pose}
++            }
+             "throughProfile" => {
+                 let row=rows.one(58,measure.rowid,c)?;
+                 let process=crate::snapshot::ProfileProcess::from_key(row.text(2)?).ok_or_else(||ValueError::new(ValueRefusalKind::InvalidValue,"invalid profile process"))?;
+                 let edge_start=match row.integer(3)? {0=>false,1=>true,_=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid edgeStart"))};

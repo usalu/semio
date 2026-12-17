@@ -8,7 +8,7 @@ test("MCP inference exposes finite requested bounds and refuses private native t
  const component=await Bun.file(new URL("../../../🧬️schema/🔣️.json",import.meta.url)).json();
  const ajv=new Ajv({strict:false,allErrors:true});ajv.addSchema(component,"mcp-data");
  const validate=ajv.compile({$ref:"mcp-data#/$defs/InferenceRunInput"}),policy=ajv.compile({$ref:"mcp-data#/$defs/InferenceRetainedPolicy"});
- const request={...source,artifactKind:"test.neutral.document",inferenceSchema:"test.neutral.inference"};
+ const request={...source,artifactId:"test-neutral-document",inferenceSchema:"test.neutral.inference"};
  expect(validate(request)).toBe(true);expect(policy(source.retainedPolicy)).toBe(true);
  for(const key of ["documentGeneration","retainedPolicy","revision","cancellationId","workUnits","maximumElapsedMilliseconds"]){const missing={...request};delete missing[key];expect(validate(missing)).toBe(false);}
  expect(validate({...request,turn:{operation:71,generation:3,epoch:19}})).toBe(false);

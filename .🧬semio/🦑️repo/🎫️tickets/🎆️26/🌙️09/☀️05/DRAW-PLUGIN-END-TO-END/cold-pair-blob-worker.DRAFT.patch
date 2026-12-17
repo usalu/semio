@@ -1,0 +1,214 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🧊️cold-pair-transfer/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🧊️cold-pair-transfer/🟦️.ts
+@@ -1,4 +1,8 @@
+ import type { ReservationSession } from "../🗃️state/🟦️.ts";
++import { beginColdPairBlobCustody } from "../../🧊️cold-pair/🗺️blob-plan/🟦️.ts";
++import { collectColdPairBlobEffects } from "../../🧊️cold-pair/🗺️blob-plan/📬️effects.ts";
++import { browserBlobPageStore } from "../../../📦️blob/📄️pages/http.ts";
++import { actorInstanceLifetimeEquals } from "../../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/🚪️lifetime/🟦️.ts";
+ import type { ReservationHub } from "../🧩️hub/🟦️.ts";
+ import type { BrowserActorChildValue } from "@semio-tech/framework-plugin/browser-bundle/child";
+ import type { PersistenceBinding } from "../../../../../🟦️";
+@@ -52,6 +56,24 @@
+     this.session.lastActionSequence = 0;
+     this.session.documentBackboneReady = false;
+     this.session.coldTransfer = this.hub.lanes.enqueueTurn(async () => {
++      const custody = beginColdPairBlobCustody(owner, browserBlobPageStore(globalThis.location.origin), this.session.abort.signal, () => !this.session.closed && this.session.child === child && this.session.lifetime !== null && actorInstanceLifetimeEquals(this.session.lifetime, lifetime));
++      const completions: BrowserActorChildValue[] = [];
++      let usedBlobCustody = false;
++      const collect = async (value: BrowserActorChildValue) => {
++        assertCurrent();
++        const captured = await collectColdPairBlobEffects(value, custody, this.session.abort.signal);
++        try {
++          assertCurrent();
++          if (captured.unrelated.length !== 0) {
++            const original = browserActorRecord(value, "cold-pair.blob-effect.result");
++            const routed = await this.hub.effects.routeTurnEffects({ ...original, effects: captured.unrelated } as BrowserActorChildValue, "control");
++            if (routed.receipts.length || routed.controlOutbound.length || routed.acknowledgements.length || routed.jobs.length || routed.hostEffects.length || routed.historyPatches.length || routed.refusals.length || routed.mutations || routed.publications) throw new Error("cold-pair.blob-effect.unrelated");
++          }
++          usedBlobCustody ||= captured.events.length !== 0;
++          completions.push(...captured.events);
++        } catch (error) { for (const event of captured.events) wipeBrowserActorValue(event); throw error; }
++      };
++      try {
+       for (let pageIndex = 0; pageIndex < owner.pageCount; pageIndex += 1) {
+         const sendPage = async (): Promise<BrowserActorChildValue> => {
+           assertCurrent();
+@@ -84,10 +106,17 @@
+               if (answered.kind === "loading" && this.hub.patches.captureUiPatch(value, lifetime) !== null) throw new Error("document browser actor: patch before cold pair applied");
+               return answered;
+             };
+-            result = await settleColdPairLoading(result, loadingStatus, cursor, () => {
++            await collect(result);
++            result = await settleColdPairLoading(result, loadingStatus, cursor, async () => {
+               assertCurrent();
+-              return this.hub.lanes.invokePoll(child, [], null, assertCurrent);
++              const event = completions.shift();
++              try {
++                const next = await this.hub.lanes.invokePoll(child, event ? [event] : [], null, assertCurrent);
++                await collect(next);
++                return next;
++              } finally { if (event) wipeBrowserActorValue(event); }
+             }, wipeBrowserActorValue);
++            if (completions.length !== 0 || (usedBlobCustody && !custody.complete())) throw new Error("cold-pair.blob-effect.incomplete");
+             assertCurrent();
+             const status = browserActorColdStatus(result);
+             if (status.kind !== "applied") throw new Error(`document browser actor: cold pair not applied (${coldPairIngressStatusDiagnostic(status)})`);
+@@ -97,6 +126,8 @@
+             await this.hub.patches.reconcileUiPatches(result, child, assertCurrent);
+             await this.hub.surfaces.renderSurface(child, assertCurrent);
+           } else {
++            const resultRecord = browserActorRecord(result, "cold-pair.blob-effect.result");
++            if (Array.isArray(resultRecord.effects) && resultRecord.effects.length !== 0) throw new Error("cold-pair.blob-effect.before-final-page");
+             const status = browserActorColdStatus(result);
+             const expected = { lifetime, transferGeneration: owner.transferGeneration, pageIndex, pageCount: owner.pageCount };
+             if (status.kind !== "pageAccepted" || !coldDocumentPairCursorEquals(status.cursor, expected))
+@@ -111,6 +142,7 @@
+       this.session.coldApplied = owner;
+       this.hub.surfaces.bindApprovalUndoIfMounted();
+       if (!this.session.renderedUiPatch) emitExecutionTargetStatus(this.session.artifact, binding, "renderer-unavailable");
++      } finally { for (const event of completions) wipeBrowserActorValue(event); }
+     }).then(() => this.hub.backbone.flushPendingBackbone()).finally(() => {
+       if (this.session.coldOwner === owner) this.session.coldOwner = null;
+       this.session.coldTransfer = null;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/📦️portable/🗺️cold-pair-blob-plan/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/📦️portable/🗺️cold-pair-blob-plan/🧬️schema/🔣️.json
+@@ -0,0 +1,29 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "title": "ColdPairArchiveBlobPlan",
++  "oneOf": [
++    {
++      "type": "object",
++      "additionalProperties": false,
++      "properties": {
++        "kind": { "const": "root" },
++        "operation": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
++        "ordinal": { "type": "integer", "minimum": 0, "maximum": 1023 },
++        "root": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
++        "size": { "type": "integer", "minimum": 0, "maximum": 268435456 },
++        "pages": { "type": "integer", "minimum": 1, "maximum": 4100 }
++      },
++      "required": ["kind", "operation", "ordinal", "root", "size", "pages"]
++    },
++    {
++      "type": "object",
++      "additionalProperties": false,
++      "properties": {
++        "kind": { "const": "complete" },
++        "operation": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
++        "roots": { "type": "integer", "minimum": 0, "maximum": 1024 }
++      },
++      "required": ["kind", "operation", "roots"]
++    }
++  ]
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧊️cold-pair/🗺️blob-plan/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧊️cold-pair/🗺️blob-plan/🟦️.ts
+@@ -0,0 +1,58 @@
++/** 🧊️ Owns one signed cold-pair's ordered blob plan and bounded authenticated page reads. */
++import { beginBlobPageRead, validPagedBlobReference, type PagedBlobReference, type PagedBlobStore } from "../../../📦️blob/📄️pages/🟦️.ts";
++import type { VerifiedColdDocumentPair } from "../🟦️.ts";
++
++export const COLD_PAIR_BLOB_PLAN_EXTENSION = "semio.framework";
++export const COLD_PAIR_BLOB_PLAN_CAPABILITY = "document-archive.cold-pair-blob-plan";
++const MAX_ROOTS = 1024;
++const HIGH_BIT = 1n << 63n;
++const integer = (value: unknown, min: number, max: number): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= min && value <= max;
++
++/** 🪪️ Creates custody only for the already verified live pair and its captured worker lifetime. */
++export function beginColdPairBlobCustody(pair: VerifiedColdDocumentPair, store: PagedBlobStore, signal: AbortSignal, currentLifetime: () => boolean) {
++  pair.assertCurrent();
++  const generation = pair.transferGeneration;
++  if (generation <= 0n || generation >= HIGH_BIT) throw new Error("cold-pair.blob-plan.generation");
++  const operation = (HIGH_BIT | generation).toString(10);
++  const roots: PagedBlobReference[] = [];
++  const positions = new Map<string, number>();
++  let reader: ReturnType<typeof beginBlobPageRead> | undefined;
++  let complete = false;
++  const current = () => {
++    if (signal.aborted || !currentLifetime()) return false;
++    try { pair.assertCurrent(); return pair.transferGeneration === generation; } catch { return false; }
++  };
++  const requireCurrent = () => { signal.throwIfAborted(); if (!current()) throw new Error("cold-pair.blob-plan.retired"); };
++  return {
++    operation,
++    complete: () => complete && reader?.complete() === true && current(),
++    accept(raw: string): void {
++      requireCurrent();
++      if (typeof raw !== "string" || raw.length > 256) throw new Error("cold-pair.blob-plan.packet");
++      const parsed: unknown = JSON.parse(raw);
++      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("cold-pair.blob-plan.packet");
++      const value = parsed as Record<string, unknown>;
++      if (value.operation !== operation) throw new Error("cold-pair.blob-plan.operation");
++      if (value.kind === "root" && Object.keys(value).length === 6 && integer(value.ordinal, 0, MAX_ROOTS - 1) &&
++          typeof value.root === "string" && typeof value.size === "number" && typeof value.pages === "number") {
++        const reference = Object.freeze({ version: 1 as const, size: value.size, pages: value.pages, root: value.root });
++        if (!validPagedBlobReference(reference)) throw new Error("cold-pair.blob-plan.reference");
++        const previous = positions.get(reference.root);
++        if (previous !== undefined) {
++          const known = roots[previous];
++          if (previous === value.ordinal && known?.size === reference.size && known.pages === reference.pages) return;
++          throw new Error("cold-pair.blob-plan.duplicate");
++        }
++        if (complete || value.ordinal !== roots.length) throw new Error("cold-pair.blob-plan.order");
++        positions.set(reference.root, value.ordinal); roots.push(reference); return;
++      }
++      if (value.kind !== "complete" || Object.keys(value).length !== 3 || !integer(value.roots, 0, MAX_ROOTS) || value.roots !== roots.length) throw new Error("cold-pair.blob-plan.count");
++      if (!complete) { reader = beginBlobPageRead(roots, store, signal, current); complete = true; }
++    },
++    async read(hash: string, requestSignal: AbortSignal): Promise<Uint8Array> {
++      requireCurrent();
++      if (!complete || !reader) throw new Error("cold-pair.blob-plan.unsealed");
++      return reader.read(hash, requestSignal);
++    },
++  };
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧊️cold-pair/🗺️blob-plan/📬️effects.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧊️cold-pair/🗺️blob-plan/📬️effects.ts
+@@ -0,0 +1,45 @@
++/** 📬️ Correlates a signed cold-pair's bounded page effects without consuming unrelated effects. */
++import { encodePackValue } from "@semio-tech/framework/packs";
++import type { BrowserActorChildValue } from "@semio-tech/framework-plugin/browser-bundle/child";
++import { browserActorRecord, browserActorTurnResult, wipeBrowserActorValue } from "../../🧩️actor-wire-helpers/🟦️.ts";
++import { COLD_PAIR_BLOB_PLAN_CAPABILITY, COLD_PAIR_BLOB_PLAN_EXTENSION, type beginColdPairBlobCustody } from "./🟦️.ts";
++
++type Custody = ReturnType<typeof beginColdPairBlobCustody>;
++const decoder = new TextDecoder("utf-8", { fatal: true });
++function bytes(value: BrowserActorChildValue | undefined, maximum: number): Uint8Array {
++  if (value instanceof Uint8Array && value.length <= maximum) return value;
++  if (Array.isArray(value) && value.length <= maximum && value.every(byte => typeof byte === "number" && Number.isInteger(byte) && byte >= 0 && byte <= 255)) return Uint8Array.from(value as number[]);
++  throw new Error("cold-pair.blob-effect.extent");
++}
++
++/** 🧭️ Separates recognized effects; caller retains and routes every unrelated effect before releasing the turn. */
++export async function collectColdPairBlobEffects(value: BrowserActorChildValue, owner: Custody, signal: AbortSignal) {
++  const result = browserActorTurnResult(value), effects = result.effects;
++  if (effects !== undefined && !Array.isArray(effects)) throw new Error("cold-pair.blob-effect.shape");
++  const events: BrowserActorChildValue[] = [], unrelated: BrowserActorChildValue[] = [];
++  try { for (const raw of (effects ?? []) as BrowserActorChildValue[]) {
++    const effect = browserActorRecord(raw, "cold-pair.blob-effect.shape");
++    if (effect.tag !== "invoke-extension" && effect.tag !== "blob-load") { unrelated.push(raw); continue; }
++    const body = browserActorRecord(effect.val, "cold-pair.blob-effect.body");
++    const params = browserActorRecord(body.params, "cold-pair.blob-effect.params");
++    const plan = effect.tag === "invoke-extension" && params.extensionId === COLD_PAIR_BLOB_PLAN_EXTENSION && params.capability === COLD_PAIR_BLOB_PLAN_CAPABILITY;
++    if (!plan && effect.tag !== "blob-load") { unrelated.push(raw); continue; }
++    const req = body.req;
++    if (typeof req !== "bigint" || req <= 0n || req > 0xffffffffffffffffn) throw new Error("cold-pair.blob-effect.request");
++    signal.throwIfAborted();
++    let payload: Uint8Array | undefined;
++    try {
++      if (plan) { owner.accept(decoder.decode(bytes(params.payload, 256))); payload = new Uint8Array(); }
++      else { if (typeof params.hash !== "string") throw new Error("cold-pair.blob-effect.hash"); payload = await owner.read(params.hash, signal); }
++      signal.throwIfAborted();
++      events.push({ tag: "completed", val: { req, outcome: { tag: "ok", val: payload } } } as BrowserActorChildValue);
++    } catch (error) {
++      payload?.fill(0);
++      signal.throwIfAborted();
++      const message = (error instanceof Error ? error.message : String(error)).slice(0, 256);
++      const fault = encodePackValue({ origin: "os", severity: "error", code: plan ? "cold-pair.blob-plan" : "cold-pair.blob-read", message, retryable: false });
++      events.push({ tag: "completed", val: { req, outcome: { tag: "fault", val: fault } } } as BrowserActorChildValue);
++    }
++  } } catch (error) { for (const event of events) wipeBrowserActorValue(event); throw error; }
++  return { events, unrelated };
++}

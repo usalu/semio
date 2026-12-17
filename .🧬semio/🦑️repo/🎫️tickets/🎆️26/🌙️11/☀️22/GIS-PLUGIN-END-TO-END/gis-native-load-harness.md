@@ -25,3 +25,7 @@ Needs the retained `gis` component model (the launcher publication, as the `note
 - Written blind: first compile may need small fixes (import paths, `Debug` bounds).
 - Counters are thread-local; the test asserts they are nonzero, so a guest running off-thread fails loudly instead of passing.
 - Component-model compile of the 138 MB wasm dominates the first run; the load itself is capped at 80 (terrain) or 120 (map) turns, about 45 to 65 s at today's 0.55 s per poll.
+
+## Live owner preflight
+
+Restored the live workspace lib `gis_native_load` test module and interpreter dev dependencies; restored the measured channel owner, native drive-step counter, original execution receipt observation, and per-thread interpreter slice exit counters. The fuel report subtracts the instance total at the start of loading. Five changed Rust sources passed tree-sitter parsing; no Rust compiler or runtime verdict was obtained. The selectors and required prototype model environment are recorded in `gis-projection-real-guest-law.md`. A successful native load assertion without a `[gis-native-load]` measurement can be a model-discovery skip and is not load evidence.

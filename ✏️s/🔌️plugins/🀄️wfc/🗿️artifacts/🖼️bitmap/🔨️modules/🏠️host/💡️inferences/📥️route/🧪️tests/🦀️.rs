@@ -11,12 +11,22 @@ const STOCK:RetainedCloneGrant=RetainedCloneGrant{maximum_items:1_000_000,maximu
 const TURN:RetainedCloneGrant=RetainedCloneGrant{maximum_items:8192,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<24,maximum_release_bytes:1<<24,maximum_depth:64};
 const BUDGET:WireArtifactInferenceBudget=WireArtifactInferenceBudget{allocation_bytes:1<<24,work_units:10_000_000,recursion_depth:64};
 
-fn pinned_request()->(Vec<u8>,serde_json::Value){
+fn stamps()->Vec<serde_json::Value>{
+    serde_json::from_str(include_str!("stamps.json")).unwrap()
+}
+
+fn pinned_request(case:&serde_json::Value)->(Vec<u8>,serde_json::Value){
     let pin:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../../🧑‍💻dev/🤝️mcp-client-e2e/🧫️initial-artifact.json")).unwrap();
     let snapshot:BitmapSnapshot=bitmap_json_decode(&pin["solve"].to_string()).unwrap();
     let pack=<BitmapSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&snapshot);
-    let history=HistoryLog{doc_id:"pinned-bitmap".into(),schema:snapshot.schema.clone(),..Default::default()};
-    let spr=semio_framework_async::poll::resolve_ready(store::os_spr::encode_history(&history,&Default::default())).unwrap();
+    let history=HistoryLog{doc_id:"pinned-bitmap".into(),schema:snapshot.schema.clone(),
+        composition:case.get("composition").map(|stamp|store::os_spr::HistoryComposition{
+            owner:serde_json::from_value(stamp["owner"].clone()).unwrap(),
+            dialect:serde_json::from_value(stamp["dialect"].clone()).unwrap(),
+        }),
+        viewer_line:serde_json::from_value(case["viewerLine"].clone()).unwrap(),
+        ..Default::default()};
+    let spr=semio_framework_async::poll::resolve_ready(store::os_spr::encode_history(&history,&store::os_spr::EncodeOptions{write_backwards_section:true,..Default::default()})).unwrap();
     let document=ArtifactDocumentPayload::from_pair(&pack,&spr);
     let payload=semio_framework_pack_json::to_json_string(&BitmapInferenceRequest{snapshot:None,document:Some(document),checkpoint:None});
     (payload.into_bytes(),pin["result"].clone())
@@ -34,7 +44,11 @@ fn assert_pinned_result(bytes:&[u8],mut expected:serde_json::Value){
 
 #[test]
 fn paid_bitmap_route_solves_the_pinned_document_and_closes_its_sources() {
-    let (payload,expected)=pinned_request();
+    for case in stamps(){check_projection(&case);}
+}
+
+fn check_projection(case:&serde_json::Value){
+    let (payload,expected)=pinned_request(case);
     let request=ArtifactInferenceExecutionRequest{operation:87,generation:4,cancelled:false,policy:&[],budgets:&BUDGET,retained:TURN,cancellation_id:"pinned-bitmap",previous_state:None,requested_cache_mode:WireArtifactInferenceCacheMode::Cold,canonical_payload:&payload,dependencies:&[]};
     let mut caller=OriginalJobFixtureCaller::admit(OperationId(request.operation),Generation(request.generation),STOCK,||Some(0),1_000_000,BUDGET.work_units);
     let mut decoder=caller.admitted_decoder();
@@ -57,14 +71,15 @@ fn paid_bitmap_route_solves_the_pinned_document_and_closes_its_sources() {
     }
     assert!(decoder.terminal_is_empty());
     caller.retire(STOCK);
-    let bytes=result.expect("paid bitmap route reached a terminal turn").expect("paid bitmap route completed").canonical_payload.unwrap();
-    assert_pinned_result(&bytes,expected);
+    let outcome=result.expect("paid bitmap route reached a terminal turn");
+    assert_eq!(outcome.is_ok(),case["solve"].as_bool().unwrap(),"{case}");
+    if let Ok(execution)=outcome{assert_pinned_result(&execution.canonical_payload.unwrap(),expected);}
 }
 
 #[test]
 fn registered_original_bitmap_inference_publishes_the_pinned_cold_result(){
     semio_plugin::app::register_artifact_inference_service(bitmap_inference_service()).unwrap();
-    let (payload,expected)=pinned_request();
+    let (payload,expected)=pinned_request(&stamps()[0]);
     let metadata=bitmap_inference_metadata();
     let request=WireArtifactInferenceRequest{
         wire_version:ARTIFACT_INFERENCE_WIRE_VERSION,owner:metadata.owner.into(),artifact_kind:metadata.artifact_kind.into(),

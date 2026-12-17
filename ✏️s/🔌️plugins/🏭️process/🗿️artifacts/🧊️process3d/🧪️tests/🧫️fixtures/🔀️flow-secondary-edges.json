@@ -1,0 +1,6 @@
+[
+  ["e-a#0-weld", "a", "out#0", "weld", "in", "piece"],
+  ["e-b#0-weld-lower", "b", "out#0", "weld", "lower", "read"],
+  ["e-a#1-nail", "a", "out#1", "nail", "in", "piece"],
+  ["e-b#1-nail-backing", "b", "out#1", "nail", "backing", "piece"]
+]

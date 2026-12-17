@@ -1,0 +1,7 @@
+# Clipboard Array Coverage Candidate
+
+`clipboard-array-coverage-candidate.rs` is an isolated paid frontier for one existing array over the complete ordered, deduplicated paste coordinate stream. It counts every remaining coordinate, including retained/equal cells, and distinguishes untouched, complete and partial coverage without expanding the array rectangle. Singleton arrays are skipped as in the cold path. An incomplete scan has no verdict, denied grants do not advance it, and its fixed-size owner supports cancellation retirement. The neutral fixture covers ragged input, incoming-array removal, sparse maximum geometry and singleton behavior.
+
+The caller must bind the input identity and total to an immutable complete source, and derive each `remaining` flag from the actual earlier incoming-array and prior existing-group removals. A caller-provided boolean by itself is not a proof of consumption: integration must establish that provenance and preserve cold array-mutation ordering and faults. The separate selection-clearing path uses intersection and containment, not this coordinate proof. No integration into the live editor has been attempted.
+
+The Rust fixture law is authored but has not been compiled or run. The independent openpyxl reference is authored but the registered system Python has no openpyxl; the offline uv request was blocked by the machine capacity gate. No heavy builds were started. Therefore these files are a candidate, not a validated or landed implementation.

@@ -1,0 +1,186 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
+@@ -5,7 +5,7 @@
+ use semio_framework_replica_journal::{faults::{Fault, Faults}, lineage::Lineage};
+ use semio_framework_replica_apply::durable::{Durability, TornLedger};
+ use partial::ApplyState;
+-use semio_framework_replica_tiers::{base_guard_verdict, incoming_fate, lineage_relation, BaseGuard, EchoRecord, Relation};
++use semio_framework_replica_tiers::{older_copy_verdict, stale_base_floor_milliseconds, stale_base_slack_seconds, EchoRecord, OlderCopy};
+ use semio_framework_replica_boundary::{case::{case_rename_plan, fold_path, rename_case}, hash::hash_file, policy::local_only_path};
+ use semio_framework_replica_apply::merge::{merge_text, Outcome as Merged};
+ use semio_framework_replica_journal::{blob::{blob_path, copy_verified, CopyOptions, Sync}, event::{Entry, Operation}};
+@@ -16,12 +16,6 @@
+ 
+ use semio_framework_replica_apply::partial;
+ use partial::Staged;
+-
+-#[path = "🔒️holds/🦀️.rs"]
+-pub mod holds;
+-
+-#[path = "🧳️sets/🦀️.rs"]
+-pub mod sets;
+ 
+ /// 🧲️ What the apply of the manifest needs of a replica: its settings, what it knows of the worktree and the manifest, the bookkeeping of one apply turn, and the three steps only the engine can take (absorb a loose object, miss a blob, judge an edit after a rebaseline).
+ pub trait Follower {
+@@ -34,7 +28,6 @@
+     fn bases(&self) -> &HashMap<String, String>;
+     fn lineage(&self) -> &Lineage;
+     fn receive_only(&self) -> bool;
+-    fn event_knows(&self, sha256: &str) -> bool;
+     fn folded_events(&self) -> u64;
+     fn apply_state(&self) -> &ApplyState;
+     fn apply_state_mut(&mut self) -> &mut ApplyState;
+@@ -45,8 +38,6 @@
+     fn prestaged(&self) -> &HashMap<String, (String, PathBuf, u64)>;
+     fn prestaged_mut(&mut self) -> &mut HashMap<String, (String, PathBuf, u64)>;
+     fn echoes_mut(&mut self) -> &mut HashMap<String, EchoRecord>;
+-    fn sets(&self) -> &semio_framework_replica_engine_sets::Sets;
+-    fn sets_mut(&mut self) -> &mut semio_framework_replica_engine_sets::Sets;
+     fn echo_held_mut(&mut self) -> &mut HashMap<String, String>;
+     fn echo_restores(&self) -> &HashSet<String>;
+     fn echo_restores_mut(&mut self) -> &mut HashSet<String>;
+@@ -191,45 +182,6 @@
+ /// 🧬️ Whether a path is content-addressed by its own name (a loose object or a file of a pack): bytes that differ from the head are a damaged or partial copy, never a local edit, so nothing is merged or kept under `lost/`.
+ pub fn addressed(path: &str) -> bool { loose_object_id(path).is_some() || (path.starts_with(PACK_DIRECTORY) && pack_parts(path).is_some_and(|(stem, _)| stem.starts_with("pack-"))) }
+ 
+-/// ⚖️ Takes the queued resolution commands and resolves each conflict (event `conflict-resolved`), twin of `tendResolutionsV1`: on a converged record `keep-local` copies the bytes kept under `lost/` back over the file (it publishes as a new put on the head) and `take-theirs` closes the record; on a held record `keep-local` learns the head over the local file and `take-theirs` keeps the local bytes under `lost/` and installs the head; `merge` leaves a clashing conflict open. Returns how many were closed.
+-pub fn tend_resolutions(replica: &mut impl Follower) -> Result<usize, Error> {
+-    let worktree = replica.settings().worktree.clone();
+-    let mut closed = 0;
+-    for (path, choice) in holds::take_resolutions(&worktree) {
+-        let Some(open) = holds::open_conflicts(&worktree).get(&path).cloned() else { continue };
+-        let hlc = open["hlc"].as_str().unwrap_or_default().to_owned();
+-        let sha256 = open["sha256"].as_str().unwrap_or_default().to_owned();
+-        let held = open["held"] == json!(true);
+-        let target = absolute(&worktree, &path);
+-        let head = replica.manifest().get(&path).cloned();
+-        let copy = absolute(&worktree.join(".cache").join("f").join("lost").join(&hlc), &path);
+-        let done = if !held {
+-            match choice.as_str() {
+-                "keep-local" if copy.exists() => { if let Some(parent) = target.parent() { fs::create_dir_all(parent)?; } fs::copy(&copy, &target).is_ok() }
+-                "take-theirs" => true,
+-                _ => false,
+-            }
+-        } else if head.as_ref().is_some_and(|entry| entry.hlc == hlc && matches!(entry.operation, Operation::Put { .. })) {
+-            match choice.as_str() {
+-                "keep-local" => { keep_local(replica, &path)?; true }
+-                "take-theirs" => {
+-                    if fs::symlink_metadata(&target).is_ok_and(|meta| meta.is_file()) { keep_lost(replica, &path, &target, &hlc)?; }
+-                    if let Some(parent) = target.parent() { fs::create_dir_all(parent)?; }
+-                    let installed = fs::copy(blob_path(&replica.settings().store, &sha256)?, &target).is_ok();
+-                    if installed { let meta = fs::symlink_metadata(&target)?; let seen = Some(wall(replica.settings()) as f64); learn(replica, &path, mtime_of(&meta), seen); }
+-                    installed
+-                }
+-                _ => false,
+-            }
+-        } else { false };
+-        if done {
+-            holds::append_conflict_event(&worktree, "conflict-resolved", &path, &hlc, &sha256, open["base"].as_str(), open["local"].as_str(), open["reason"].as_str().unwrap_or("diverged"), held, None, Some(choice.as_str()), wall(replica.settings()))?;
+-            closed += 1;
+-        }
+-    }
+-    Ok(closed)
+-}
+-
+ /// 🧱️ Records the inbound content that cannot be merged with the local edit: its bytes under `lost/<hlc>/<path>` and a record with base, local and inbound hash in the local conflict ledger `conflicts.json`, which the script daemon publishes to the store.
+ fn hold_back(replica: &impl Follower, path: &str, target: &Path, hlc: &str, sha256: &str, bytes: u64, known: Option<&Known>) -> Result<(), Error> {
+     let copy = absolute(&replica.settings().worktree.join(".cache").join("f").join("lost").join(hlc), path);
+@@ -271,28 +223,16 @@
+     replica.faults_mut().note(Fault { kind, origin, path: Some(path.to_owned()), segment: None, byte: None, event: Some(hlc.to_owned()), reason: reason.to_owned(), since_ms: now, last_ms: now, count: 0 }, now);
+ }
+ 
+-/// 📚️ Whether the bytes of the regular file at `target` are a version of `path` the fleet published: the lineage of the path knows the hash, or a blob of that hash is in the store. Such bytes carry no unpublished work, whatever their modification time says (schema `BaseGuardCase` `published`).
+-pub fn holds_published_bytes(target: &Path, store: &Path, lineage: &Lineage, path: &str) -> bool {
+-    if !fs::symlink_metadata(target).is_ok_and(|meta| meta.is_file()) { return false; }
+-    hash_file(target).is_ok_and(|hashed| lineage.knows(path, &hashed.sha256) || blob_path(store, &hashed.sha256).is_ok_and(|blob| blob.exists()))
+-}
+-
+-/// 🛡️ Whether the inbound put of `incoming` may replace the local file at `target` that differs from the `applied` row (the base-content guard, schema `BaseGuardCase`, the TypeScript `replacesLocalV1`): its bytes are published ones, or `stale_tree` declares the file the stale tree of a receive-only restart. Any other content is a local edit and conflicts: age decides nothing.
+-pub fn replaces_local(replica: &impl Follower, path: &str, target: &Path, incoming: &str, applied: Option<&str>, stale_tree: bool) -> bool {
+-    let Some(local) = fs::symlink_metadata(target).ok().filter(|meta| meta.is_file()).and_then(|_| hash_file(target).ok()).map(|hashed| hashed.sha256) else { return false };
+-    let published = holds_published_bytes(target, &replica.settings().store, replica.lineage(), path) && (applied.is_some() || replica.event_knows(&local));
+-    matches!(base_guard_verdict(Some(&local), applied, None, Some(incoming), Relation::Behind, published, stale_tree), BaseGuard::Apply | BaseGuard::SetBack)
+-}
+-
+-/// 🕰️ Records an inbound put whose author never saw the version this replica applied (row 4 of `BaseGuardCase`, twin of `staleWriterV1`): the chain the lineage kept puts the applied version after the base of the put, so the unedited local bytes are kept under `lost/` and a `conflict-detected` event of reason `stale-base` names them; the head is applied after it, a resolve verb can republish the kept bytes.
+-fn stale_writer(replica: &mut impl Follower, path: &str, hlc: &str, sha256: &str, target: &Path, known: Option<&Known>) {
+-    let Some(Known { entry: Entry { operation: Operation::Put { sha256: applied, .. }, .. }, .. }) = known else { return };
+-    if applied == sha256 || !fs::symlink_metadata(target).is_ok_and(|meta| meta.is_file()) || differs(target, known) { return; }
+-    let Some(base) = replica.bases().get(path).cloned() else { return };
+-    if lineage_relation(&replica.lineage().chain(path), Some(applied), Some(&base)) != Relation::Ahead { return; }
+-    if keep_lost(replica, path, target, hlc).is_err() { return; }
+-    let now = wall(replica.settings());
+-    let _ = holds::append_conflict_event(&replica.settings().worktree, "conflict-detected", path, hlc, sha256, Some(&base), Some(applied), "stale-base", false, None, None, now);
++/// 🧓️ Whether the file at `target` is an older copy that the inbound entry (`hlc`) has moved past, not an edit on top of it (`older_copy_verdict`, the TypeScript `olderCopyV1`): its modification time lies more than the stale-base slack before the entry's HLC time, at or after the stale-base floor, and it was not written after the applied row of this replica (`applied_mtime_ms`: the hlc of an entry is the time it was published, so a peer that publishes late must not age the local work of the hours before). Where the age cannot tell (a synthetic stamp, or a file written after the applied row) it is an older copy only when its bytes are ones the fleet published before, a blob of that hash is in the store. Such a file is never kept as the local edit: the entry is applied and the old bytes go to `lost/`, so the record never claims content the disk does not hold.
++pub fn is_older_copy(target: &Path, store: &Path, hlc: &str, applied_mtime_ms: Option<u64>) -> bool {
++    let Ok(meta) = fs::symlink_metadata(target) else { return false };
++    let Some(base) = semio_framework_replica_journal::hlc::parse_hlc(hlc).ok().map(|parsed| parsed.ms) else { return false };
++    if !meta.is_file() { return false; }
++    match older_copy_verdict(base, mtime_of(&meta) as u64, applied_mtime_ms, stale_base_slack_seconds(), stale_base_floor_milliseconds()) {
++        OlderCopy::Edit => false,
++        OlderCopy::Older => true,
++        OlderCopy::Ask => hash_file(target).is_ok_and(|hashed| semio_framework_replica_journal::blob::blob_path(store, &hashed.sha256).is_ok_and(|blob| blob.exists())),
++    }
+ }
+ 
+ /// 🔠️ Makes the disk spell the directories and the file of a put the way the head does (twin of `alignSpellingV1`): a component held under another spelling of its fold is renamed, a directory in one step with its subtree, unless a live path of the store still has the old spelling.
+@@ -319,7 +259,6 @@
+         }
+     }
+     let restoring = replica.echo_restores().contains(path);
+-    if !restoring { stale_writer(replica, path, hlc, sha256, &target, known.as_ref()); }
+     let mut merged: Option<Vec<u8>> = None;
+     if !restoring && fs::symlink_metadata(&target).is_ok() && differs_within(&target, known.as_ref(), replica.apply_state().limits.chunk_bytes) {
+         let local = fs::symlink_metadata(&target).ok().filter(|meta| meta.is_file() && (meta.len() == bytes || (known.is_none() && replica.bases().contains_key(path)))).map(|meta| meta.len());
+@@ -332,26 +271,15 @@
+             return Ok(Step::Applied);
+         }
+         let object = addressed(path);
+-        let applied = known.as_ref().and_then(|held| match &held.entry.operation { Operation::Put { sha256: held_sha, .. } => Some(held_sha.clone()), _ => None });
+-        let older = !same && !is_base && !object && replaces_local(replica, path, &target, sha256, applied.as_deref(), replica.receive_only() && !replica.edited_after_rebaseline(path, &target));
+-        let fate = incoming_fate(true, same, is_base || object, older);
++        let older = !same && !is_base && !object && ((replica.receive_only() && !replica.edited_after_rebaseline(path, &target)) || is_older_copy(&target, &replica.settings().store, hlc, known.as_ref().filter(|held| matches!(held.entry.operation, Operation::Put { .. })).map(|held| held.mtime_ms as u64)));
+         let local_bytes = fs::symlink_metadata(&target).map_or(0, |meta| meta.len());
+         if (older || (!same && !is_base && !object)) && !(budget.room)(local_bytes.max(bytes)) { replica.stuck_mut().insert(path.to_owned(), (hlc.to_owned(), "no-room")); return Ok(Step::Skipped); }
+-        if fate == "lost-apply" || (fate == "apply" && !same && known.is_none() && is_base) { keep_lost(replica, path, &target, hlc)?; }
+-        if fate == "merge-or-hold" {
++        if older { keep_lost(replica, path, &target, hlc)?; }
++        if !same && !is_base && !older && !object {
+             let echo = known.as_ref().is_some_and(|held| matches!(&held.entry.operation, Operation::Put { sha256: held_sha, .. } if held_sha == sha256));
+             if echo { return keep_local(replica, path); }
+             merged = merge_local(replica, path, &target, known.as_ref(), sha256, bytes)?;
+-            if merged.is_none() {
+-                if holds::holds_conflicts(&replica.settings().worktree) {
+-                    let local = hash_file(&target).map(|hashed| hashed.sha256).ok();
+-                    let base = base_of(replica, path, known.as_ref());
+-                    holds::append_conflict_event(&replica.settings().worktree, "conflict-detected", path, hlc, sha256, base.as_deref(), local.as_deref(), "diverged", true, None, None, wall(replica.settings()))?;
+-                    return Ok(Step::Kept);
+-                }
+-                hold_back(replica, path, &target, hlc, sha256, bytes, known.as_ref())?;
+-                return keep_local(replica, path);
+-            }
++            if merged.is_none() { hold_back(replica, path, &target, hlc, sha256, bytes, known.as_ref())?; return keep_local(replica, path); }
+             keep_lost(replica, path, &target, hlc)?;
+         }
+     }
+@@ -495,7 +423,6 @@
+     { let _ = (&other, meta); Some(twin) }
+ }
+ 
+-/// 🪦️ Applies an inbound delete: a local edit stays and publishes on top (`keep_local`), except the stale tree a receive-only restart replaces, whose bytes are kept under `lost/<hlc>/<path>` before the delete applies, so the lift never republishes a file the fleet deleted.
+ pub fn remove(replica: &mut impl Follower, path: &str) -> Result<Step, Error> {
+     let target = absolute(&replica.settings().worktree, path);
+     let known = replica.files().get(path).cloned();
+@@ -503,11 +430,7 @@
+         if meta.is_dir() { return Ok(Step::Skipped); }
+         if let Some(twin) = live_twin(replica, path, &target, &meta) { let _ = twin; replica.files_mut().remove(path); return Ok(Step::Applied); }
+         let is_base = known.is_none() && replica.bases().get(path).is_some_and(|base| hash_file(&target).is_ok_and(|hashed| hashed.sha256 == *base || replica.lineage().knows(path, &hashed.sha256)));
+-        if !is_base && differs(&target, known.as_ref()) {
+-            if !replica.receive_only() || replica.edited_after_rebaseline(path, &target) { return keep_local(replica, path); }
+-            let hlc = replica.manifest().get(path).map(|entry| entry.hlc.clone()).unwrap_or_default();
+-            keep_lost(replica, path, &target, &hlc)?;
+-        }
++        if !is_base && differs(&target, known.as_ref()) { return keep_local(replica, path); }
+         replica.settings().mutate("remove", || Ok(fs::remove_file(&target)?))?;
+         if let Some(parent) = target.parent() { replica.durability_mut().note(parent); }
+         prune(&replica.settings().worktree, path);

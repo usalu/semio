@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"array","minItems":7,"items":{"type":"object","additionalProperties":false,"required":["id","intervening","expected"],"properties":{"id":{"type":"string"},"intervening":{"enum":["run","update","replace","source","cancel","owner-cancel","owner-pre-cancel"]},"expected":{"enum":["superseded","cancelled"]}}}}

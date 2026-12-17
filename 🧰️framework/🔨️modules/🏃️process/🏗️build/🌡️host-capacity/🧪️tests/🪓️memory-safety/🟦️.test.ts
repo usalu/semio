@@ -11,7 +11,7 @@ import fixture from "./🧫️fixtures/🔣️.json";
 
 const policy=readHostCapacityPolicyV1((buildPolicy as unknown as {hostCapacity:unknown}).hostCapacity);
 const oracle=(()=>{const done=Bun.spawnSync([testPythonV1()??Bun.which("python3")??"python3","-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))]);if(done.exitCode!==0)throw Error(done.stderr.toString());return JSON.parse(done.stdout.toString()) as {pressure:string[];ceiling:number[]};})();
-const sampled=(physical:number,counters:(typeof fixture.pressureCases)[number]["counters"],atMs=1000000)=>reduceHostSampleV1(policy as never,{platform:"darwin",cores:16,totalMegabytes:physical,atMs,load:0},{availableBytes:counters.availableBytes,compressedBytes:counters.compressedBytes,constrainedBytes:null,swapUsedBytes:counters.swapUsedBytes,swappedOutBytes:null,pressureLevel:null,stallPercent:null,openFiles:null,openFilesMaximum:null,attachedImages:null} as never);
+const sampled=(physical:number,counters:(typeof fixture.pressureCases)[number]["counters"],atMs=1000000)=>reduceHostSampleV1(policy as never,{platform:"darwin",cores:16,totalMegabytes:physical,atMs,load:0},{availableBytes:counters.availableBytes,compressedBytes:counters.compressedBytes,constrainedBytes:null,swapUsedBytes:counters.swapUsedBytes,swappedOutBytes:null,pressureLevel:null,stallPercent:null,openFiles:null,openFilesMaximum:null} as never);
 const request=(id:string,megabytes:number,extra:Record<string,unknown>={})=>({id,operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,...extra}) as never;
 const waiter=(id:string,megabytes:number,at:number,extra:Record<string,unknown>={},request_:Record<string,unknown>={}):HostWaiterV1=>({request:request(id,megabytes,request_),arrivedAtMs:1000000-1000+at,pid:1,session:`session${at%4}`,...extra}) as never;
 const grant=(id:string,megabytes:number):HostGrantV1=>({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:megabytes,admittedAtMs:0,observedMegabytes:megabytes,priority:"interactive",pid:1,bootAtMs:0,session:"earlier"}) as never;
@@ -32,7 +32,7 @@ test("a critical host admits nothing: a new request, an essential one, a quiet o
 
 test("the sum of all reservations never passes the machine ceiling, from an empty ledger or beside earlier grants of other sessions",()=>{
  fixture.totals.forEach((total,index)=>{
-  const host:HostSampleV1={version:1,atMs:1000000,platform:"darwin",cores:64,totalMegabytes:total,availableMegabytes:total,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0} as never;
+  const host:HostSampleV1={version:1,atMs:1000000,platform:"darwin",cores:64,totalMegabytes:total,availableMegabytes:total,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760} as never;
   const ceiling=oracle.ceiling[index]!;
   for(const earlier of[0,Math.floor(ceiling/4)]){
    const ledger=earlier>0?[grant("earlier0000",earlier)]:[],queue=Array.from({length:40},(_,at)=>waiter(`request${String(at).padStart(4,"0")}`,Math.max(64,Math.floor(ceiling/5)),at));

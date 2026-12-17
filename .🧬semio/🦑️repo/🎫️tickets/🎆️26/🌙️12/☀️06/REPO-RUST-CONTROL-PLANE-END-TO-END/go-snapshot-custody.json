@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "cases": [
+    {"name": "public-build-lane", "root": "lane", "marker": "public", "want": "declined"},
+    {"name": "build-lane-inherits-checkout-marker", "root": "lane", "marker": "correct", "want": "declined"},
+    {"name": "foreign-digest-named-root", "root": "foreign", "marker": "correct", "want": "declined"},
+    {"name": "owner-receipt-missing", "root": "corrupt", "marker": "correct", "want": "failed"},
+    {"name": "owner-digest-mismatch", "root": "owned", "marker": "wrong", "want": "failed"},
+    {"name": "owner-observation-cancelled", "root": "owned", "marker": "correct", "cancel": true, "want": "cancelled"},
+    {"name": "owner-valid", "root": "owned", "marker": "correct", "want": "held"}
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "mutation": "recordTankShellBasis",
+  "assessmentId": "assessment-1",
+  "tankId": "tk-1",
+  "scope": "bogus",
+  "heightM": 8.0
+}

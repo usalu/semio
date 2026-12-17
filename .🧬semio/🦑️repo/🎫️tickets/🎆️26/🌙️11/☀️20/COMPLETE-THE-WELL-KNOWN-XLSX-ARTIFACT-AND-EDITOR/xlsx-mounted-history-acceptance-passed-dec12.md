@@ -1,0 +1,7 @@
+# Mounted XLSX Mixed Paste and Archive History Passed
+
+Run `20261212T214059366Z-93489-rrk395` passed the actual `mounted_clipboard_history` integration target on macOS, one test in 1.66 seconds. The source cut was the isolated mounted editor overlay. The terminal run exited zero and tracked 837 compiler units. The capture digest is `3e27c4fff45a7eb5d944e9cdb51942e3238392aa3ed0d5e8603b3cc2b11af16d`; the verified compiler receipt digest is `6193dbbd0cd33365408b1fbe0fdddd05da3fdd51bcb366a7f21e3f2da042fe53`. Both test source hashes matched the exact inputs of the compiled test, and the target manifest hash matched the graph and overlay.
+
+The registered mixed clipboard paste settled its exact operation and artifact result. The Store captured one additional edit and one matching clipboard upsert. Independent Calamine reads verified cached numbers, blanks and formula text before and after the edit. The test undid and redid the exact snapshots, archived and closed the mounted instance, then reopened the archive in a fresh mounted editor. It re-saved and re-read the restored workbook and undid and redid the same edit again after reopen.
+
+This acceptance case uses the current registered mounted clipboard route and its existing synchronous paste plan. The isolated native ingress component has separate compiler and packet evidence. Wiring its reserved worker into the registered command, cancellation through that new route, and actual bilingual browser plus Linux and Windows acceptance remain open. No live product path was changed.

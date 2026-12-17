@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "id": "empty",
+      "json": "{}"
+    },
+    {
+      "id": "text",
+      "json": "{\"schema\":\"text/plain\",\"text\":\"hi\"}"
+    },
+    {
+      "id": "native",
+      "json": "{\"schema\":\"stdio.xlsx.clipboard.typed-range\",\"packBytes\":[123,125]}"
+    }
+  ],
+  "cuts": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ]
+}

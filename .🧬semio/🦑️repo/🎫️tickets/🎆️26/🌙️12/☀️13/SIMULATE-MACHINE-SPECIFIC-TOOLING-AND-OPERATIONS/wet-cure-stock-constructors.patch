@@ -1,0 +1,169 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🧪️tests/🔬️unit/🦀️.rs	
+@@ -145,7 +145,7 @@
+     let local = point_in_pose([1.0, 2.5, 0.3], &pose);
+     assert!((local[0] - 0.5).abs() < 1e-12 && local[1].abs() < 1e-12 && (local[2] - 0.3).abs() < 1e-12, "{local:?}");
+     assert_eq!(point_in_pose([1.5, 0.25, 0.1], &Pose { position: [1.0, 0.0, 0.0], ..Pose::default() }), [0.5, 0.25, 0.1]);
+-    let stock = Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 0.5, depth: 0.5, height: 0.2 }, pose: Pose::default() };
++    let stock = Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 0.5, depth: 0.5, height: 0.2 }, pose: Pose::default() };
+     let centre = stock_context(0.2).with_world_placement(&stock.pose, [0.0, 0.0, 0.1]);
+     let edge = stock_context(0.2).with_world_placement(&stock.pose, [0.24, 0.0, 0.1]);
+     assert!((centre.placement.unwrap().edge_distance - 0.25).abs() < 1e-12);
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🦀️.rs	
+@@ -150,7 +150,7 @@
+             stock_id: String::new(),
+             stock_label: String::new(),
+             stock_pose: Pose::default(),
+-            stock_payload: Stock { id: String::new(), label: String::new(), solid: WorkingSolid::Box { width: 0.0, depth: 0.0, height: 0.0 }, pose: Pose::default() },
++            stock_payload: Stock { material: None, id: String::new(), label: String::new(), solid: WorkingSolid::Box { width: 0.0, depth: 0.0, height: 0.0 }, pose: Pose::default() },
+             stock_solid: process3d_empty_child(),
+             steps: process3d_empty_child(),
+             step_payloads: Vec::new(),
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs	
+@@ -37,8 +37,8 @@
+     }
+ }
+ 
+-fn imported_mesh_stock() -> Stock {
+-    Stock { id: "stock".into(), label: "Imported GLB".into(), solid: WorkingSolid::ImportedMesh { mesh_url: "data:model/gltf-binary;base64,AAAA".into() }, pose: Pose::default() }
++fn imported_mesh_stock() -> Stock { material: None,
++    Stock { material: None, id: "stock".into(), label: "Imported GLB".into(), solid: WorkingSolid::ImportedMesh { mesh_url: "data:model/gltf-binary;base64,AAAA".into() }, pose: Pose::default() }
+ }
+ 
+ fn circular_saw_machine() -> WorkshopMachine {
+@@ -70,7 +70,7 @@
+ /// (`process_working_scene_to_snapshot`), never a bare/hand-built handle.
+ fn sample_document() -> Process3dSnapshot {
+     let scene = ProcessWorkingScene {
+-        stock: Stock { id: "beam".into(), label: "Timber Beam".into(), solid: WorkingSolid::Box { width: 2.4, depth: 0.12, height: 0.24 }, pose: Pose { position: [0.0, 0.0, 0.12], axis: [0.0, 0.0, 1.0], angle: 0.0 } },
++        stock: Stock { material: None, id: "beam".into(), label: "Timber Beam".into(), solid: WorkingSolid::Box { width: 2.4, depth: 0.12, height: 0.24 }, pose: Pose { position: [0.0, 0.0, 0.12], axis: [0.0, 0.0, 1.0], angle: 0.0 } },
+         steps: chained("beam", vec![cut_step("cut-1"), drill_step("drill-1"), attach_step("attach-1")]),
+     };
+     process_working_scene_to_snapshot(&scene, Workshop { machines: vec![circular_saw_machine()] })
+@@ -119,7 +119,7 @@
+ fn timber_beam_joinery_scene() -> ProcessWorkingScene {
+     let beam_top_z = 0.30;
+     ProcessWorkingScene {
+-        stock: Stock { id: "beam".into(), label: "Timber Beam".into(), solid: WorkingSolid::Box { width: 3.0, depth: 0.2, height: 0.3 }, pose: Pose { position: [0.0, 0.0, 0.15], ..Pose::default() } },
++        stock: Stock { material: None, id: "beam".into(), label: "Timber Beam".into(), solid: WorkingSolid::Box { width: 3.0, depth: 0.2, height: 0.3 }, pose: Pose { position: [0.0, 0.0, 0.15], ..Pose::default() } },
+         steps: chained("beam", vec![
+             ProcessStep {
+                 id: "crosscut".into(),
+@@ -168,7 +168,7 @@
+         measure: ProcessMeasure::Drill { radius: 0.008, depth: 0.06, pose: Pose { position: [x, y, z], ..Pose::default() } },
+     };
+     ProcessWorkingScene {
+-        stock: Stock { id: "plate".into(), label: "Plate".into(), solid: WorkingSolid::Box { width: 1.2, depth: 0.8, height: 0.02 }, pose: Pose { position: [0.0, 0.0, z], ..Pose::default() } },
++        stock: Stock { material: None, id: "plate".into(), label: "Plate".into(), solid: WorkingSolid::Box { width: 1.2, depth: 0.8, height: 0.02 }, pose: Pose { position: [0.0, 0.0, z], ..Pose::default() } },
+         steps: chained("plate", vec![hole("drill-1", "Drill Corner 1", -0.45, -0.28), hole("drill-2", "Drill Corner 2", 0.45, -0.28), hole("drill-3", "Drill Corner 3", -0.45, 0.28), hole("drill-4", "Drill Corner 4", 0.45, 0.28)]),
+     }
+ }
+@@ -192,7 +192,7 @@
+     let at = |x: f64, y: f64, z: f64| Pose { position: [x + offset[0], y + offset[1], z + offset[2]], ..Pose::default() };
+     let step = |id: &str, label: &str, machine_id: &str, capability_id: &str, measure: ProcessMeasure| ProcessStep { id: id.into(), label: label.into(), input: "stock".into(), enabled: true, origin: Some(StepOrigin { machine_id: machine_id.into(), capability_id: capability_id.into() }), measure };
+     ProcessWorkingScene {
+-        stock: Stock { id: semio_s_artifact_process_process3d_model::snapshot::REFERENCE_SOLID_CONCRETE_FOREST_LEFT.into(), label: "Hexagonal Cut Concrete Forest Left".into(), solid: WorkingSolid::Reference { reference_id: semio_s_artifact_process_process3d_model::snapshot::REFERENCE_SOLID_CONCRETE_FOREST_LEFT.into() }, pose: Pose { position: offset, ..Pose::default() } },
++        stock: Stock { material: Some(semio_s_artifact_process_process3d_model::snapshot::StockMaterial::Concrete), id: semio_s_artifact_process_process3d_model::snapshot::REFERENCE_SOLID_CONCRETE_FOREST_LEFT.into(), label: "Hexagonal Cut Concrete Forest Left".into(), solid: WorkingSolid::Reference { reference_id: semio_s_artifact_process_process3d_model::snapshot::REFERENCE_SOLID_CONCRETE_FOREST_LEFT.into() }, pose: Pose { position: offset, ..Pose::default() } },
+         steps: chained(semio_s_artifact_process_process3d_model::snapshot::REFERENCE_SOLID_CONCRETE_FOREST_LEFT, vec![
+             step("wall-saw-cut", "Wall Saw Slab Cut", "wallSaw", "wallCut", ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.0045, depth: 6.0, height: 0.32 }, pose: at(5.4, 2.3385, 2.84) }),
+             step("beam-relief-cut", "Diamond Saw Beam Relief", "diamondSaw", "crosscut", ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.004, depth: 0.5, height: 0.125 }, pose: at(5.4, 2.338, 2.3475) }),
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
+@@ -107,7 +107,7 @@
+         stock_id: l["rootStock"]["id"].as_str().unwrap().into(),
+         stock_label: l["rootStock"]["label"].as_str().unwrap().into(),
+         stock_pose: pose(f),
+-        stock_payload: Stock { id: l["payloadStock"]["id"].as_str().unwrap().into(), label: l["payloadStock"]["label"].as_str().unwrap().into(), solid: WorkingSolid::Box { width: f, depth: f, height: f }, pose: pose(f) },
++        stock_payload: Stock { material: None, id: l["payloadStock"]["id"].as_str().unwrap().into(), label: l["payloadStock"]["label"].as_str().unwrap().into(), solid: WorkingSolid::Box { width: f, depth: f, height: f }, pose: pose(f) },
+         stock_solid: child(0),
+         steps: child(1),
+         step_payloads: steps,
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/📦️prefix-memo/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/📦️prefix-memo/🦀️.rs	
+@@ -12,8 +12,8 @@
+     WorkingSolid::Box { width, depth, height }
+ }
+ 
+-fn stock(fixture: &serde_json::Value) -> Stock {
+-    Stock { id: "stock".into(), label: "Stock".into(), solid: solid(fixture, "stockSize"), pose: Pose::default() }
++fn stock(fixture: &serde_json::Value) -> Stock { material: None,
++    Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: solid(fixture, "stockSize"), pose: Pose::default() }
+ }
+ 
+ fn step(id: &str, input: &str, measure: ProcessMeasure) -> ProcessStep {
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
+@@ -63,7 +63,7 @@
+         };
+         let remaining = |at| {
+             let scene = ProcessWorkingScene {
+-                stock: Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: stock, depth: stock, height: stock }, pose: Pose::default() },
++                stock: Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: stock, depth: stock, height: stock }, pose: Pose::default() },
+                 steps: vec![ProcessStep { id: "saw".into(), label: machine.into(), input: "stock".into(), enabled: true, origin: None, measure: measure_for_capability(&capability, Some(at)) }],
+             };
+             processed_volume(&scene, None).unwrap()
+@@ -92,7 +92,7 @@
+     let stock = number("stockSize");
+     let measure = measure_for_capability(&capability, Some(serde_json::from_value(fixture["position"].clone()).unwrap()));
+     let scene = ProcessWorkingScene {
+-        stock: Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: stock, depth: stock, height: stock }, pose: Pose::default() },
++        stock: Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: stock, depth: stock, height: stock }, pose: Pose::default() },
+         steps: vec![ProcessStep { id: "pocket".into(), label: "Counterbore".into(), input: "stock".into(), enabled: true, origin: None, measure }],
+     };
+     let removed = stock.powi(3) - processed_volume(&scene, None).unwrap();
+@@ -144,7 +144,7 @@
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn drill_reduces_volume_below_stock() {
+-    let mut scene = ProcessWorkingScene { stock: Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
++    let mut scene = ProcessWorkingScene { stock: Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
+     let stock_volume = processed_volume(&scene, None).expect("stock volume");
+     scene.steps.push(ProcessStep {
+         id: "drill-1".into(),
+@@ -160,7 +160,7 @@
+ #[semio_framework_async_macros::async_test]
+ async fn attach_increases_volume_above_stock() {
+     for _ in 0..32 {
+-        let mut scene = ProcessWorkingScene { stock: Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
++        let mut scene = ProcessWorkingScene { stock: Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
+         let stock_volume = processed_volume(&scene, None).expect("stock volume");
+         scene.steps.push(ProcessStep {
+             id: "attach-1".into(),
+@@ -177,7 +177,7 @@
+ #[semio_framework_async_macros::async_test]
+ async fn disabled_step_is_skipped_on_replay() {
+     let mut session = ProcessKernelReplay::new();
+-    let mut scene = ProcessWorkingScene { stock: Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
++    let mut scene = ProcessWorkingScene { stock: Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
+     let stock_volume = session_volume(&mut session, &scene, None);
+     scene.steps.push(ProcessStep { id: "drill-1".into(), label: "Drill".into(), input: "stock".into(), enabled: false, origin: None, measure: ProcessMeasure::Drill { radius: 0.2, depth: 1.0, pose: Pose::default() } });
+     let volume_with_disabled_step = session_volume(&mut session, &scene, None);
+@@ -187,7 +187,7 @@
+ #[semio_framework_async_macros::async_test]
+ async fn cursor_zero_yields_stock_volume() {
+     let mut session = ProcessKernelReplay::new();
+-    let mut scene = ProcessWorkingScene { stock: Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
++    let mut scene = ProcessWorkingScene { stock: Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
+     let stock_volume = session_volume(&mut session, &scene, None);
+     scene.steps.push(drill_step("drill-1", 0.2, 1.0, Pose::default()));
+     let volume_at_cursor_zero = session_volume(&mut session, &scene, Some(0));
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/🦀️.rs	
+@@ -81,7 +81,7 @@
+ fn timeline_fixture() -> semio_s_artifact_process_process3d_model::snapshot::Process3dSnapshot {
+     use semio_s_artifact_process_process3d_model::{snapshot::Pose, snapshot::ProcessMeasure, snapshot::ProcessStep, snapshot::ProcessWorkingScene, snapshot::Stock, snapshot::WorkingSolid, snapshot::Workshop};
+     let step = |id: &str, input: &str| ProcessStep { id: id.into(), label: id.into(), input: input.into(), enabled: true, origin: None, measure: ProcessMeasure::Drill { radius: 0.01, depth: 0.05, pose: Pose::default() } };
+-    let scene = ProcessWorkingScene { stock: Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 0.5, height: 0.25 }, pose: Pose::default() }, steps: vec![step("a", "stock"), step("b", "a#0"), step("c", "b#0"), step("d", "c#0")] };
++    let scene = ProcessWorkingScene { stock: Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 0.5, height: 0.25 }, pose: Pose::default() }, steps: vec![step("a", "stock"), step("b", "a#0"), step("c", "b#0"), step("d", "c#0")] };
+     semio_s_artifact_process_process3d_model::snapshot::process_working_scene_to_snapshot(&scene, Workshop::default())
+ }
+ 

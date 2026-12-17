@@ -3,6 +3,7 @@
 pub use semio_framework_process_owned_child::tool_streams as tee;
 
 use semio_framework_agent_sessions::{atomic, now, number, rows, text, Environment};
+use semio_framework_runtime_language as language_text;
 use serde_json::{json, Value};
 use std::collections::hash_map::RandomState;
 use std::fs::{self, File, OpenOptions};
@@ -304,7 +305,11 @@ pub fn failure_text(failure: &Value) -> String {
     let kinds = &self::failure()["kinds"][text(&failure["kind"])];
     let key = if failure["task"].is_string() { "run.first-failure" } else { "run.first-failure-untasked" };
     let messages = &SCHEMA["definitions"]["Messages"]["const"]["messages"][key];
-    ["en","de"].map(|language| text(&messages[language]).replace("{kind}", kinds[language].as_str().unwrap_or(text(&failure["kind"]))).replace("{task}", text(&failure["task"])).replace("{line}", text(&failure["line"]))).join(" / ")
+    let kind_key = format!("run.failure-kind.{}", text(&failure["kind"]));
+    ["en","de"].map(|language| {
+        let kind = kinds[language].as_str().map_or_else(|| { language_text::report("unknown-key", &kind_key); language_text::fallback(&kind_key, &[]) }, str::to_owned);
+        language_text::render(messages[language].as_str(), key, &[("kind", kind.as_str()), ("task", text(&failure["task"])), ("line", text(&failure["line"]))])
+    }).join(" / ")
 }
 
 fn read_lines(file: &Path, tail: bool, bytes: u64) -> Vec<String> {
@@ -367,8 +372,12 @@ pub fn abandon_directory(directory: &Path, seen: &dyn Fn(u64) -> Seen, boot_at_m
     let messages = &SCHEMA["definitions"]["Messages"]["const"]["messages"];
     let seconds = (number(&record["durationMs"]) as f64 / 1000.0).round().to_string();
     let path = directory.to_string_lossy();
-    let line = ["en","de"].map(|language| text(&messages["run.abandoned"][language]).replace("{id}", text(&record["id"])).replace("{pid}", &number(&record["pid"]).to_string())
-        .replace("{reason}", text(&messages[format!("run.abandoned.{reason}")][language])).replace("{seconds}", &seconds).replace("{path}", &path)).join(" / ");
+    let reason_key = format!("run.abandoned.{reason}");
+    let pid = number(&record["pid"]).to_string();
+    let line = ["en","de"].map(|language| {
+        let reason_text = language_text::render(messages[reason_key.as_str()][language].as_str(), &reason_key, &[]);
+        language_text::render(messages["run.abandoned"][language].as_str(), "run.abandoned", &[("id", text(&record["id"])), ("pid", pid.as_str()), ("reason", reason_text.as_str()), ("seconds", seconds.as_str()), ("path", path.as_ref())])
+    }).join(" / ");
     if let Ok(mut file) = OpenOptions::new().append(true).create(true).open(&output) { let _ = writeln!(file, "\n{line}"); }
     Some(record)
 }

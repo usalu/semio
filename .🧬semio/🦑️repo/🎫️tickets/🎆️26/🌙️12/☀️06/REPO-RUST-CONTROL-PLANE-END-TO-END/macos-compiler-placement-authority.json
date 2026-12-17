@@ -1,0 +1,57 @@
+{
+  "overlay": [
+    {
+      "id": "ready with no demonstrated sensitive behavior",
+      "platform": "darwin",
+      "image": true,
+      "mounted": true,
+      "marked": true,
+      "caseProved": false,
+      "expected": "ready"
+    },
+    {
+      "id": "identical readiness if case is independently proved",
+      "platform": "darwin",
+      "image": true,
+      "mounted": true,
+      "marked": true,
+      "caseProved": true,
+      "expected": "ready"
+    },
+    {
+      "id": "unmounted image still requires attachment",
+      "platform": "darwin",
+      "image": true,
+      "mounted": false,
+      "marked": false,
+      "caseProved": false,
+      "expected": "attach"
+    },
+    {
+      "id": "ordinary Linux allocation has no overlay volume transition",
+      "platform": "linux",
+      "image": false,
+      "mounted": false,
+      "marked": false,
+      "caseProved": false,
+      "expected": "none"
+    }
+  ],
+  "placement": [
+    {
+      "id": "declared Rust placement",
+      "path": ".cache/b/r",
+      "expected": true
+    },
+    {
+      "id": "absolute overlay substitute",
+      "path": "/test-home/.lv/o/abcd/target",
+      "expected": false
+    },
+    {
+      "id": "overlay substitute escaping the workspace",
+      "path": "../.lv/o/abcd/target",
+      "expected": false
+    }
+  ]
+}

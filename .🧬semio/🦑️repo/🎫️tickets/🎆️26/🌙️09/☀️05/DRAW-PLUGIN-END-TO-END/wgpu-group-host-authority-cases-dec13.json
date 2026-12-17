@@ -1,0 +1,58 @@
+[
+  {
+    "width": 3840,
+    "height": 2160,
+    "depth": 7,
+    "sequences": 1,
+    "admittedBytes": 265420928
+  },
+  {
+    "width": 3840,
+    "height": 2160,
+    "depth": 8,
+    "sequences": 1,
+    "admittedBytes": null
+  },
+  {
+    "width": 3840,
+    "height": 2160,
+    "depth": 1,
+    "sequences": 16,
+    "admittedBytes": 66355232
+  },
+  {
+    "width": 3840,
+    "height": 2160,
+    "depth": 1,
+    "sequences": 17,
+    "admittedBytes": null
+  },
+  {
+    "width": 7680,
+    "height": 4320,
+    "depth": 1,
+    "sequences": 1,
+    "admittedBytes": 265420832
+  },
+  {
+    "width": 8192,
+    "height": 8192,
+    "depth": 1,
+    "sequences": 1,
+    "admittedBytes": null
+  },
+  {
+    "width": 256,
+    "height": 256,
+    "depth": 64,
+    "sequences": 1,
+    "admittedBytes": 17040400
+  },
+  {
+    "width": 256,
+    "height": 256,
+    "depth": 65,
+    "sequences": 1,
+    "admittedBytes": null
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "schema": "semio.xlsx.repeated-reference-cache/v1",
+  "sheet": "Sheet",
+  "input": {
+    "A2": 2
+  },
+  "destination": "B2:B4",
+  "formula": "=A2",
+  "expected": [
+    2,
+    2,
+    2
+  ]
+}

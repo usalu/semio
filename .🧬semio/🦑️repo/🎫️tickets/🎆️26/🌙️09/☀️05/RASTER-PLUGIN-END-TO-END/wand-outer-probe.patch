@@ -1,0 +1,82 @@
+===================================================================
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🔁️stall-witness-and-unit-advance/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🔁️stall-witness-and-unit-advance/🦀️.rs
+@@ -1,7 +1,27 @@
+ //! 🔁️ Stall witness and unit advance of the typed operation publication: the stall streak and the interaction write check, the advance of one publication unit and the window config refresh of a published receipt. See [`super`].
+ 
+ use super::*;
++mod wand_outer_probe {
++    use std::cell::Cell;
++    #[derive(Clone, Copy, Default)]
++    struct Totals { instance:u32, operation:u64, calls:[u64;4], micros:[u64;4], missing:u64, conflict:bool, reported:bool }
++    thread_local! { static STATE:Cell<Totals> = Cell::new(Totals { instance:0, operation:0, calls:[0;4], micros:[0;4], missing:0, conflict:false, reported:false }); }
++    pub fn tracked(instance:u32,operation:u64)->bool { operation!=0 && STATE.with(|slot|{let state=slot.get();state.instance==instance && state.operation==operation}) }
++    pub struct Scope { instance:u32, operation:u64, phase:usize, clock:fn()->Option<u64>, start:Option<u64>, active:bool }
++    impl Scope {
++        pub fn begin(instance:u32,operation:u64,phase:usize,clock:fn()->Option<u64>,enabled:bool)->Self {
++            let active=enabled && operation!=0 && STATE.with(|slot|{let mut state=slot.get();if state.operation==0{state.instance=instance;state.operation=operation;}if state.instance!=instance||state.operation!=operation{state.conflict=true;slot.set(state);return false;}slot.set(state);true});
++            Self{instance,operation,phase,clock,start:if active{clock()}else{None},active}
++        }
++    }
++    impl Drop for Scope {
++        fn drop(&mut self){if !self.active{return}let end=(self.clock)();STATE.with(|slot|{let mut state=slot.get();if state.instance!=self.instance||state.operation!=self.operation{return}state.calls[self.phase]=state.calls[self.phase].saturating_add(1);match(self.start,end){(Some(start),Some(end)) if end>=start=>state.micros[self.phase]=state.micros[self.phase].saturating_add(end-start),_=>state.missing=state.missing.saturating_add(1)}slot.set(state)});}
++    }
++    pub fn terminal_page(instance:u32,operation:u64){STATE.with(|slot|{let mut state=slot.get();if state.instance==instance&&state.operation==operation&&!state.reported{eprintln!("[TRACE] WAND_OUTER_V1 boundary=terminal-page instance={} operation={} calls={:?} micros={:?} missing_clock={} conflict={}",state.instance,state.operation,state.calls,state.micros,state.missing,state.conflict);state.reported=true;slot.set(state);}})}
++    pub fn finish(instance:u32,operation:u64){STATE.with(|slot|{let state=slot.get();if state.instance==instance&&state.operation==operation{eprintln!("[TRACE] WAND_OUTER_V1 boundary=retired instance={} operation={} calls={:?} micros={:?} missing_clock={} conflict={}",state.instance,state.operation,state.calls,state.micros,state.missing,state.conflict);slot.set(Totals::default());}})}
++}
++
+ use semio_plugin_retained_command_operation::typed_operation::note_publication_wait;
+ 
+ /// 🕹️ Whether this operation's next publication unit is its [`InteractionWrite`] lane: every
+ /// durable store lane of its emit is already drained (a selection may only name ids the
+@@ -98,16 +118,24 @@
+         let Some((index, operation_id)) = self.tools.next_advanceable_typed_operation() else {
+             record_typed_operation_unit(TypedOperationUnitKind::Idle);
+             return Ok(());
+         };
++        let outer_instance = self.tools.tool_operations.get(operation_id).map_or(0, |operation| operation.meta.instance_id);
++        let outer_enabled = semio_framework_job::runtime_diagnostics_enabled() && (wand_outer_probe::tracked(outer_instance, operation_id) || self.tools.tool_operations.get(operation_id).is_some_and(|operation| operation.verb == "selectPixels"));
++        let outer_clock = cx.clock_source();
+         self.tools.typed_publication_cursor = (index + 1) % ARTIFACT_LIVE_OUTPUT_SLOTS;
+         if self.tools.tool_operations.get(operation_id).is_some_and(|operation| operation.stage == MountedTypedCommandFullOperationStage::Worker) {
+             record_typed_operation_unit(TypedOperationUnitKind::Worker);
++            let _outer = wand_outer_probe::Scope::begin(outer_instance, operation_id, 0, outer_clock, outer_enabled);
+             return self.tools.drive_typed_operation_worker(&self.mounted_policy, operation_id, cx);
+         }
+         if self.tools.tool_operations.get(operation_id).is_some_and(|operation| operation.stage == MountedTypedCommandFullOperationStage::Retiring) {
+             record_typed_operation_unit(TypedOperationUnitKind::Retirement);
+-            return self.retire_typed_operation_run(operation_id,cx);
++            let outer = wand_outer_probe::Scope::begin(outer_instance, operation_id, 3, outer_clock, outer_enabled);
++            let result = self.retire_typed_operation_run(operation_id,cx);
++            drop(outer);
++            if outer_enabled && self.tools.tool_operations.get(operation_id).is_none() { wand_outer_probe::finish(outer_instance, operation_id); }
++            return result;
+         }
+         if !self.tools.tool_operations.get_mut(operation_id).is_some_and(|operation| operation.stage == MountedTypedCommandFullOperationStage::Publishing) {
+             record_typed_operation_unit(TypedOperationUnitKind::Idle);
+             return Ok(());
+@@ -115,9 +143,11 @@
+         let mut mounted =
+             self.tools.tool_operations.remove(operation_id).ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.publication-authority"), "typed-operation publication owner changed before one-unit transfer"))?;
+         let before = publication_witness(&mounted);
+         let settlement_before = self.settlement_witness();
++        let outer_publication = wand_outer_probe::Scope::begin(outer_instance, operation_id, 1, outer_clock, outer_enabled);
+         let outcome=if mounted.borrows_original_emission_authority(){self.publish_original_emission_run(&mut mounted,identity,cx,retained).await}else{self.publish_mounted_typed_operation_run(&mut mounted,cx,retained).await};
++        drop(outer_publication);
+         let attempted = match outcome {
+             Ok(attempted) => attempted,
+             Err(failure) => {
+                 self.tools.tool_operations.insert_admitted(operation_id, mounted);
+@@ -126,9 +156,12 @@
+                 drop(failure);
+                 return Ok(())
+             }
+         };
++        let outer_refresh = wand_outer_probe::Scope::begin(outer_instance, operation_id, 2, outer_clock, outer_enabled);
+         let driver_result=self.revalidate_mounted_publication(&mut mounted,identity,cx).await;
++        drop(outer_refresh);
++        if outer_enabled && mounted.terminal_seen && mounted.result_page.is_some() { wand_outer_probe::terminal_page(outer_instance, operation_id); }
+         let after = publication_witness(&mounted);
+         let genesis = matches!(mounted.publication, Some(ArtifactToolCompletionValue::Genesis(_, Some(_))));
+         let streak = observe_publication_stall(
+             &mut mounted.publication_stall_streak, attempted, before != after || settlement_before != self.settlement_witness(),

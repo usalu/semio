@@ -46,6 +46,11 @@ impl<J: InteractiveJob + 'static> MountedWorkerJobSession<J> {
     pub fn checked_out_continuation(&self)->Option<OriginalJobContinuationView<'_>>{self.checked_out.as_ref().and_then(WorkerJobOutcome::continuation)}
     pub fn checked_out_outcome(&self)->Result<Option<JobOutcomeView<'_>>,ValueError>{match self.checked_out.as_ref(){Some(original)=>original.outcome(),None=>Ok(None)}}
 
+    /// 📦️ Receives the checked-out completed payload without acknowledging its descriptor.
+    pub fn take_checked_out_completed_payload(&mut self, output: &mut Option<RetainedJobPayload>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        self.checked_out.as_mut().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "original completed worker is not checked out"))?.take_completed_payload(output, cx)
+    }
+
     /// 🎫️ Observes the same paid descriptor through its separate acknowledgement and removal phases.
     pub fn checked_out_outcome_descriptor(&self)->Option<&JobOutcomeDescriptor>{self.checked_out.as_ref().and_then(WorkerJobOutcome::outcome_descriptor)}
 

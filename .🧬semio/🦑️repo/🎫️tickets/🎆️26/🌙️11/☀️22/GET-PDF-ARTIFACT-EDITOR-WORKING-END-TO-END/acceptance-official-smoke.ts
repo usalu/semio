@@ -1,7 +1,16 @@
-import {readFile} from "node:fs/promises";
-import {isDeepStrictEqual} from "node:util";
-import {verifyManagedPdfProductV1} from "./acceptance-cut.ts";
-const cut="72450b1587ebd6b4fb2faedaede0025a206aab1460093566971ca4b26f7209ea",root=process.cwd(),module=root+"/.cache/b/p/m/c/"+cut+"/browser/prototype/modules/📘️stdio-pdf",source="/Users/ueli/.lv/o/3f08/c/72450b1587eb",proof=JSON.parse(await readFile(new URL("./🗑️generated/official-fresh-20261212T234741986Z-92411-ms3xnq-proof.json",import.meta.url),"utf8"));
-const product=await verifyManagedPdfProductV1(root+"/.cache/b/p/m",module,source,root);
-if(product.cut!==cut||!isDeepStrictEqual(product.fingerprint,proof.files)||!isDeepStrictEqual(product.group,proof.group)||!isDeepStrictEqual(product.component,proof.receipt))throw Error("Official PDF proof differs from verified product");
-console.log("Official grouped PDF product and proof verified");
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { acceptanceProductsRootV1, verifyManagedPdfProductV1 } from "./acceptance-cut.ts";
+
+/** 🧾 Emits browser acceptance evidence from a verified managed PDF source-cut product. */
+const [module, sourceRoot, ...extra] = process.argv.slice(2);
+if (!module || !sourceRoot || extra.length) throw new Error("Provide the absolute managed PDF cut module and the physical source root");
+const root = process.cwd();
+const product = await verifyManagedPdfProductV1(acceptanceProductsRootV1(root), module, sourceRoot, root);
+if (!product.group) throw new Error("Official PDF acceptance requires the grouped editor product");
+const generated = join(import.meta.dir, "🗑️generated");
+await mkdir(generated, { recursive: true });
+const directory = await mkdtemp(join(generated, "pdf-proof-"));
+const proof = join(directory, "product.json");
+await writeFile(proof, JSON.stringify({ cut: product.cut, files: product.fingerprint, group: product.group }));
+console.log(proof);

@@ -1,0 +1,10 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/🦀️.rs
+@@
+ //! 📨️ What an app emits: edits, tasks, child emissions, actions and the command macros.
++pub use semio_plugin_actor_host::{Host,requests::{RequestCancellationIdentity,OwnedRequestRefusal,SharedRequestReceiver}};
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🦀️.rs
+@@
+ use semio_plugin_decl_emission::Emit;
++pub use semio_plugin_decl_emission::{RequestCancellationIdentity,Host,OwnedRequestRefusal,SharedRequestReceiver};
+*** End Patch

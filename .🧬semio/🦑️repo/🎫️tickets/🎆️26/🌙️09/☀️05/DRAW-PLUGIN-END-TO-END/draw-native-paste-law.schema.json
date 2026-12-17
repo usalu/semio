@@ -1,0 +1,35 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "keypresses",
+    "appCallsPerKeypress",
+    "paletteMatches",
+    "trustedPasteEvents",
+    "commandAndUndoStepsPassed"
+  ],
+  "properties": {
+    "keypresses": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "paletteMatches": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "trustedPasteEvents": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "appCallsPerKeypress": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "commandAndUndoStepsPassed": {
+      "type": "boolean"
+    }
+  }
+}

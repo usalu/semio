@@ -1,0 +1,531 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "lower rebuild cost per byte goes first in one cohort",
+      "entries": [
+        {
+          "id": "high",
+          "holder": "u",
+          "access": 20,
+          "rebuildMs": 900,
+          "digests": [
+            "high"
+          ]
+        },
+        {
+          "id": "low",
+          "holder": "u",
+          "access": 21,
+          "rebuildMs": 20,
+          "digests": [
+            "low"
+          ]
+        }
+      ],
+      "blobs": {
+        "high": {
+          "size": 10,
+          "freeable": true
+        },
+        "low": {
+          "size": 10,
+          "freeable": true
+        }
+      },
+      "need": 10,
+      "floors": {},
+      "pinned": [],
+      "window": 180,
+      "expected": {
+        "entries": [
+          "low"
+        ],
+        "digests": [
+          "low"
+        ],
+        "freedBytes": 10,
+        "protectedEntries": 0
+      }
+    },
+    {
+      "name": "older cohort precedes younger work",
+      "entries": [
+        {
+          "id": "old",
+          "holder": "u",
+          "access": 179,
+          "rebuildMs": 900,
+          "digests": [
+            "old"
+          ]
+        },
+        {
+          "id": "new",
+          "holder": "u",
+          "access": 180,
+          "rebuildMs": 20,
+          "digests": [
+            "new"
+          ]
+        }
+      ],
+      "blobs": {
+        "old": {
+          "size": 10,
+          "freeable": true
+        },
+        "new": {
+          "size": 10,
+          "freeable": true
+        }
+      },
+      "need": 10,
+      "floors": {},
+      "pinned": [],
+      "window": 180,
+      "expected": {
+        "entries": [
+          "old"
+        ],
+        "digests": [
+          "old"
+        ],
+        "freedBytes": 10,
+        "protectedEntries": 0
+      }
+    },
+    {
+      "name": "unmeasured and other-holder positions are unchanged",
+      "entries": [
+        {
+          "id": "high",
+          "holder": "u",
+          "access": 10,
+          "rebuildMs": 900,
+          "digests": [
+            "high"
+          ]
+        },
+        {
+          "id": "unknown",
+          "holder": "u",
+          "access": 11,
+          "rebuildMs": -1,
+          "digests": [
+            "unknown"
+          ]
+        },
+        {
+          "id": "foreign",
+          "holder": "v",
+          "access": 12,
+          "rebuildMs": 1,
+          "digests": [
+            "foreign"
+          ]
+        },
+        {
+          "id": "low",
+          "holder": "u",
+          "access": 13,
+          "rebuildMs": 20,
+          "digests": [
+            "low"
+          ]
+        }
+      ],
+      "blobs": {
+        "high": {
+          "size": 10,
+          "freeable": true
+        },
+        "unknown": {
+          "size": 10,
+          "freeable": true
+        },
+        "foreign": {
+          "size": 10,
+          "freeable": true
+        },
+        "low": {
+          "size": 10,
+          "freeable": true
+        }
+      },
+      "need": 30,
+      "floors": {},
+      "pinned": [],
+      "window": 180,
+      "expected": {
+        "entries": [
+          "low",
+          "unknown",
+          "foreign"
+        ],
+        "digests": [
+          "foreign",
+          "low",
+          "unknown"
+        ],
+        "freedBytes": 30,
+        "protectedEntries": 0
+      }
+    },
+    {
+      "name": "the recency floor and active pins remain shielded",
+      "entries": [
+        {
+          "id": "high",
+          "holder": "u",
+          "access": 1,
+          "rebuildMs": 900,
+          "digests": [
+            "high"
+          ]
+        },
+        {
+          "id": "low",
+          "holder": "u",
+          "access": 2,
+          "rebuildMs": 20,
+          "digests": [
+            "low"
+          ]
+        },
+        {
+          "id": "pinned",
+          "holder": "u",
+          "access": 3,
+          "rebuildMs": 1,
+          "digests": [
+            "pinned"
+          ]
+        },
+        {
+          "id": "shield",
+          "holder": "u",
+          "access": 4,
+          "rebuildMs": 1,
+          "digests": [
+            "shield"
+          ]
+        }
+      ],
+      "blobs": {
+        "high": {
+          "size": 10,
+          "freeable": true
+        },
+        "low": {
+          "size": 10,
+          "freeable": true
+        },
+        "pinned": {
+          "size": 10,
+          "freeable": true
+        },
+        "shield": {
+          "size": 10,
+          "freeable": true
+        }
+      },
+      "need": 10,
+      "floors": {
+        "u": 10
+      },
+      "pinned": [
+        "pinned"
+      ],
+      "window": 180,
+      "expected": {
+        "entries": [
+          "low"
+        ],
+        "digests": [
+          "low"
+        ],
+        "freedBytes": 10,
+        "protectedEntries": 1
+      }
+    },
+    {
+      "name": "shared bytes free only behind the final reference",
+      "entries": [
+        {
+          "id": "high",
+          "holder": "u",
+          "access": 1,
+          "rebuildMs": 900,
+          "digests": [
+            "expensive",
+            "shared"
+          ]
+        },
+        {
+          "id": "low",
+          "holder": "u",
+          "access": 2,
+          "rebuildMs": 20,
+          "digests": [
+            "cheap",
+            "shared"
+          ]
+        }
+      ],
+      "blobs": {
+        "expensive": {
+          "size": 6,
+          "freeable": true
+        },
+        "shared": {
+          "size": 6,
+          "freeable": true
+        },
+        "cheap": {
+          "size": 6,
+          "freeable": true
+        }
+      },
+      "need": 15,
+      "floors": {},
+      "pinned": [],
+      "window": 180,
+      "expected": {
+        "entries": [
+          "low",
+          "high"
+        ],
+        "digests": [
+          "cheap",
+          "expensive",
+          "shared"
+        ],
+        "freedBytes": 18,
+        "protectedEntries": 0
+      }
+    },
+    {
+      "name": "canonical linked objects do not lower rebuild density",
+      "entries": [
+        {
+          "id": "high",
+          "holder": "u",
+          "access": 1,
+          "rebuildMs": 30,
+          "digests": [
+            "local",
+            "linked"
+          ]
+        },
+        {
+          "id": "low",
+          "holder": "u",
+          "access": 2,
+          "rebuildMs": 20,
+          "digests": [
+            "low"
+          ]
+        }
+      ],
+      "blobs": {
+        "local": {
+          "size": 5,
+          "freeable": true
+        },
+        "linked": {
+          "size": 1000,
+          "freeable": false
+        },
+        "low": {
+          "size": 10,
+          "freeable": true
+        }
+      },
+      "need": 10,
+      "floors": {},
+      "pinned": [],
+      "window": 180,
+      "expected": {
+        "entries": [
+          "low"
+        ],
+        "digests": [
+          "low"
+        ],
+        "freedBytes": 10,
+        "protectedEntries": 0
+      }
+    },
+    {
+      "name": "a plan that cannot meet the need keeps LRU behavior",
+      "entries": [
+        {
+          "id": "high",
+          "holder": "u",
+          "access": 1,
+          "rebuildMs": 900,
+          "digests": [
+            "high"
+          ]
+        },
+        {
+          "id": "low",
+          "holder": "u",
+          "access": 2,
+          "rebuildMs": 20,
+          "digests": [
+            "low"
+          ]
+        }
+      ],
+      "blobs": {
+        "high": {
+          "size": 10,
+          "freeable": true
+        },
+        "low": {
+          "size": 10,
+          "freeable": true
+        }
+      },
+      "need": 100,
+      "floors": {},
+      "pinned": [],
+      "window": 180,
+      "expected": {
+        "entries": [
+          "high",
+          "low"
+        ],
+        "digests": [
+          "high",
+          "low"
+        ],
+        "freedBytes": 20,
+        "protectedEntries": 0
+      }
+    },
+    {
+      "name": "second holder neither consumes nor promotes the first holder's inventory",
+      "entries": [
+        {
+          "id": "high",
+          "holder": "u",
+          "access": 1,
+          "rebuildMs": 900,
+          "digests": [
+            "high"
+          ]
+        },
+        {
+          "id": "other",
+          "holder": "v",
+          "access": 2,
+          "rebuildMs": 80,
+          "digests": [
+            "other"
+          ]
+        },
+        {
+          "id": "low",
+          "holder": "u",
+          "access": 3,
+          "rebuildMs": 20,
+          "digests": [
+            "low"
+          ]
+        }
+      ],
+      "blobs": {
+        "high": {
+          "size": 10,
+          "freeable": true
+        },
+        "other": {
+          "size": 10,
+          "freeable": true
+        },
+        "low": {
+          "size": 10,
+          "freeable": true
+        }
+      },
+      "need": 20,
+      "floors": {},
+      "pinned": [],
+      "window": 180,
+      "expected": {
+        "entries": [
+          "low",
+          "other"
+        ],
+        "digests": [
+          "low",
+          "other"
+        ],
+        "freedBytes": 20,
+        "protectedEntries": 0
+      }
+    },
+    {
+      "name": "a dead entry retains its candidate position",
+      "entries": [
+        {
+          "id": "high",
+          "holder": "u",
+          "access": 1,
+          "rebuildMs": 900,
+          "digests": [
+            "high"
+          ]
+        },
+        {
+          "id": "dead",
+          "holder": "u",
+          "access": 2,
+          "rebuildMs": 1,
+          "digests": [
+            "missing"
+          ]
+        },
+        {
+          "id": "low",
+          "holder": "u",
+          "access": 3,
+          "rebuildMs": 20,
+          "digests": [
+            "low"
+          ]
+        }
+      ],
+      "blobs": {
+        "high": {
+          "size": 10,
+          "freeable": true
+        },
+        "low": {
+          "size": 10,
+          "freeable": true
+        }
+      },
+      "need": 20,
+      "floors": {},
+      "pinned": [],
+      "window": 180,
+      "expected": {
+        "entries": [
+          "low",
+          "dead",
+          "high"
+        ],
+        "digests": [
+          "high",
+          "low"
+        ],
+        "freedBytes": 20,
+        "protectedEntries": 0
+      }
+    }
+  ]
+}

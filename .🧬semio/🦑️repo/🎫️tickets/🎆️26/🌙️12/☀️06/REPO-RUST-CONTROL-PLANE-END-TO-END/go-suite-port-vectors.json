@@ -1,0 +1,264 @@
+{
+  "version": 1,
+  "binding": {
+    "request": "0123456789abcdef0123456789abcdef",
+    "task": "@semio-tech/repo-launcher-go:test",
+    "module": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📦️packages/🐹️go",
+    "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "layoutDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "cases": [
+    [
+      "exact checked view",
+      {},
+      "native"
+    ],
+    [
+      "no original authority",
+      {
+        "original": false
+      },
+      "managed"
+    ],
+    [
+      "claim copied from another invocation",
+      {
+        "claim": false
+      },
+      "managed"
+    ],
+    [
+      "no held source view",
+      {
+        "hold": false
+      },
+      "managed"
+    ],
+    [
+      "live instead of held module",
+      {
+        "cwd": false
+      },
+      "managed"
+    ],
+    [
+      "foreign or linked source",
+      {
+        "physical": false
+      },
+      "managed"
+    ],
+    [
+      "enumerated files lack receipt backing",
+      {
+        "extent": false
+      },
+      "managed"
+    ],
+    [
+      "caller tool override",
+      {
+        "registered": false
+      },
+      "managed"
+    ],
+    [
+      "changed layout adapter",
+      {
+        "layout": false
+      },
+      "managed"
+    ],
+    [
+      "unsupported effective Go environment",
+      {
+        "scope": false
+      },
+      "managed"
+    ],
+    [
+      "finite clean unavailable",
+      {
+        "status": 75,
+        "stdout": false
+      },
+      "managed"
+    ],
+    [
+      "unavailable with partial stdout",
+      {
+        "status": 75
+      },
+      "error"
+    ],
+    [
+      "unavailable with stderr",
+      {
+        "status": 75,
+        "stdout": false,
+        "stderr": true
+      },
+      "error"
+    ],
+    [
+      "cancel before dispatch",
+      {
+        "startAbort": true
+      },
+      "cancelled"
+    ],
+    [
+      "native cancelled despite no parent pulse",
+      {
+        "status": 130,
+        "stdout": false
+      },
+      "cancelled"
+    ],
+    [
+      "cancel after valid reply before overlay",
+      {
+        "endAbort": true
+      },
+      "cancelled"
+    ],
+    [
+      "cancel while clean decline drains",
+      {
+        "status": 75,
+        "stdout": false,
+        "endAbort": true
+      },
+      "cancelled"
+    ],
+    [
+      "signal after caller cancellation",
+      {
+        "signal": "SIGTERM",
+        "endAbort": true
+      },
+      "cancelled"
+    ],
+    [
+      "unexpected asynchronous signal",
+      {
+        "signal": "SIGTERM"
+      },
+      "error"
+    ],
+    [
+      "native view disappeared after launch",
+      {
+        "current": false
+      },
+      "error"
+    ],
+    [
+      "native projected deadline exhausted",
+      {
+        "timeout": true
+      },
+      "error"
+    ],
+    [
+      "reply replay from previous request",
+      {
+        "reply": "oldNonce"
+      },
+      "error"
+    ],
+    [
+      "mismatched source digest",
+      {
+        "reply": "oldSource"
+      },
+      "error"
+    ],
+    [
+      "mismatched layout digest",
+      {
+        "reply": "oldLayout"
+      },
+      "error"
+    ],
+    [
+      "extraneous response member",
+      {
+        "reply": "extra"
+      },
+      "error"
+    ],
+    [
+      "root-relative escape",
+      {
+        "reply": "escape"
+      },
+      "error"
+    ],
+    [
+      "virtual targets duplicate across both maps",
+      {
+        "reply": "duplicate"
+      },
+      "error"
+    ],
+    [
+      "source map row labeled as test",
+      {
+        "reply": "wrongKind"
+      },
+      "error"
+    ],
+    [
+      "row outside authorized module",
+      {
+        "reply": "outside"
+      },
+      "error"
+    ],
+    [
+      "Windows case-only destination collision",
+      {
+        "reply": "caseAlias"
+      },
+      "error"
+    ],
+    [
+      "outside requested package",
+      {
+        "reply": "badPackage"
+      },
+      "error"
+    ],
+    [
+      "borrowed child still draining",
+      {
+        "settled": false
+      },
+      "error"
+    ]
+  ],
+  "malformed": [
+    [
+      "raw root at request level",
+      {
+        "root": "/tmp/forged"
+      }
+    ],
+    [
+      "caller streams",
+      {
+        "timeout": 30000,
+        "go": "third-party"
+      }
+    ],
+    [
+      "caller replacement flags",
+      {
+        "overlays": [
+          "/tmp/replacement"
+        ]
+      }
+    ]
+  ]
+}

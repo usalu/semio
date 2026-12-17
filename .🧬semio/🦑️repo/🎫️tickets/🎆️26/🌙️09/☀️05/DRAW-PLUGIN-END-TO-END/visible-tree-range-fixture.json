@@ -1,0 +1,190 @@
+{
+  "rows": [
+    {
+      "path": "a",
+      "parent": null,
+      "order": 0,
+      "target": "a"
+    },
+    {
+      "path": "g",
+      "parent": null,
+      "order": 1,
+      "target": "g",
+      "defaultOpen": true
+    },
+    {
+      "path": "g/x",
+      "parent": "g",
+      "order": 0,
+      "target": "x"
+    },
+    {
+      "path": "g/h",
+      "parent": "g",
+      "order": 1,
+      "target": "h",
+      "defaultOpen": false
+    },
+    {
+      "path": "g/h/u",
+      "parent": "g/h",
+      "order": 0,
+      "target": "u"
+    },
+    {
+      "path": "g/h/v",
+      "parent": "g/h",
+      "order": 1,
+      "target": "v"
+    },
+    {
+      "path": "g/y",
+      "parent": "g",
+      "order": 2,
+      "target": "y"
+    },
+    {
+      "path": "notice",
+      "parent": null,
+      "order": 2,
+      "target": null
+    },
+    {
+      "path": "z",
+      "parent": null,
+      "order": 3,
+      "target": "z"
+    }
+  ],
+  "cases": [
+    {
+      "name": "collapsed group excludes descendants and nonselectable rows",
+      "open": {
+        "g": false
+      },
+      "revision": "r1",
+      "initialSelected": [
+        "a"
+      ],
+      "anchor": "a",
+      "steps": [
+        {
+          "target": "z",
+          "revision": "r1",
+          "expectedSelected": [
+            "a",
+            "g",
+            "z"
+          ],
+          "expectedAnchor": "a"
+        }
+      ]
+    },
+    {
+      "name": "open group with nested closed group",
+      "open": {
+        "g": true,
+        "g/h": false
+      },
+      "revision": "r1",
+      "initialSelected": [
+        "a"
+      ],
+      "anchor": "a",
+      "steps": [
+        {
+          "target": "z",
+          "revision": "r1",
+          "expectedSelected": [
+            "a",
+            "g",
+            "x",
+            "h",
+            "y",
+            "z"
+          ],
+          "expectedAnchor": "a"
+        }
+      ]
+    },
+    {
+      "name": "nested open reverse with original anchor retained",
+      "open": {
+        "g": true,
+        "g/h": true
+      },
+      "revision": "r1",
+      "initialSelected": [
+        "z"
+      ],
+      "anchor": "z",
+      "steps": [
+        {
+          "target": "g/x",
+          "revision": "r1",
+          "expectedSelected": [
+            "x",
+            "h",
+            "u",
+            "v",
+            "y",
+            "z"
+          ],
+          "expectedAnchor": "z"
+        },
+        {
+          "target": "g/h/u",
+          "revision": "r1",
+          "expectedSelected": [
+            "u",
+            "v",
+            "y",
+            "z"
+          ],
+          "expectedAnchor": "z"
+        },
+        {
+          "target": "a",
+          "revision": "r1",
+          "expectedSelected": [
+            "a",
+            "g",
+            "x",
+            "h",
+            "u",
+            "v",
+            "y",
+            "z"
+          ],
+          "expectedAnchor": "z"
+        }
+      ]
+    },
+    {
+      "name": "stale revision refuses without mutation",
+      "open": {
+        "g": true,
+        "g/h": true
+      },
+      "revision": "r2",
+      "initialSelected": [
+        "g",
+        "z"
+      ],
+      "anchor": "g",
+      "steps": [
+        {
+          "target": "a",
+          "revision": "r1",
+          "expectedRefusal": "stale-revision",
+          "expectedSelected": [
+            "g",
+            "z"
+          ],
+          "expectedAnchor": "g"
+        }
+      ]
+    }
+  ]
+}

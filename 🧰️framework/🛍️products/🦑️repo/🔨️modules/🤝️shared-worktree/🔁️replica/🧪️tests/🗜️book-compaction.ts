@@ -169,10 +169,9 @@ test("a kill at any filesystem mutation of the compacting open leaves a state th
 test("a running daemon whose book reached the dead share restarts so that the next open compacts it, and a compacted book does not restart it again",async()=>{
  const {options}=await world(0),events:ReplicaEventV1[]=[];
  const run=async(junk:number):Promise<boolean>=>{
-  const controller=new AbortController(),timer=setTimeout(()=>{controller.abort();},20_000);
+  const controller=new AbortController(),before=events.length;
   await runV1({...options,attestMilliseconds:50,entryDirectory:temp("entry"),bookCompaction:rule,opened:replica=>{for(let index=0;index<junk;index++)replica.book.intern(`junk/${index}/late.txt`);}},controller.signal,event=>{events.push(event);});
-  clearTimeout(timer);
-  return !controller.signal.aborted;
+  return events.slice(before).some(event=>event.event==="restarting");
  };
  expect(await run(3000)).toBe(true);
  expect(events.filter(event=>event.event==="compacted"&&event.stage==="book").map(event=>[event.reason,event.count])).toEqual([["restart-due",3000]]);

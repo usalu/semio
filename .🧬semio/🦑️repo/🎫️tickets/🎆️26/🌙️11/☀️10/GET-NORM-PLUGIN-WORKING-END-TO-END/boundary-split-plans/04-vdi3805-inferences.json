@@ -1,0 +1,36 @@
+{
+ "original": "semio-s-artifact-norm-vdi3805-inferences",
+ "originalDir": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust",
+ "created": [
+  {
+   "name": "semio-s-artifact-norm-vdi3805-inferences-check-evidence",
+   "dir": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧰️check-evidence/📦️packages/🦀️rust"
+  },
+  {
+   "name": "semio-s-artifact-norm-vdi3805-inferences-sheet-checks",
+   "dir": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️sheet-checks/📦️packages/🦀️rust"
+  }
+ ],
+ "inserts": [
+  {
+   "file": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/Cargo.toml",
+   "anchor": "    \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust\",",
+   "lines": [
+    "    \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧰️check-evidence/📦️packages/🦀️rust\",",
+    "    \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️sheet-checks/📦️packages/🦀️rust\","
+   ]
+  },
+  {
+   "file": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/Cargo.toml",
+   "anchor": "path = \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust\"",
+   "lines": [
+    "",
+    "[workspace.dependencies.semio-s-artifact-norm-vdi3805-inferences-check-evidence]",
+    "path = \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧰️check-evidence/📦️packages/🦀️rust\"",
+    "",
+    "[workspace.dependencies.semio-s-artifact-norm-vdi3805-inferences-sheet-checks]",
+    "path = \"🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️sheet-checks/📦️packages/🦀️rust\""
+   ]
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+# Test-File Foreign Config Review
+
+Run 20261210T154127123Z-44033-btsqu6 failed during Vitest ownership discovery before executing the browser-keyboard-scope suite. The suite imports Vitest, so the discovery algorithm visits configured foreign projects in order. The first is CAD; its project declares the Vitest configuration as an executable string, so the loader evaluates it before reaching the React renderer project. The CAD config load failed, and the loader retained only the first nonempty stderr line, which was a Vite warning. The actual underlying exception is not present in the retained run output.
+
+The React renderer config `🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts` explicitly includes `engineSuite("⌨️browser-keyboard-scope")` at long/exhaustive level. The WGPU renderer config does not include that suite. A direct governed targeted run using the React config is therefore the appropriate immediate check; it still needs its own successful result.
+
+The fundamental routing problem is that an unrelated foreign config can abort selection before a later owner is evaluated. A durable repair needs to preserve cross-project include ownership and ambiguity/error reporting while avoiding unrelated executable config failures; sorting an owner or blindly skipping load errors is not a general proof. A useful separate improvement is retaining the actual loader error rather than only the first warning line. No source was modified and no build or test was started during this review.

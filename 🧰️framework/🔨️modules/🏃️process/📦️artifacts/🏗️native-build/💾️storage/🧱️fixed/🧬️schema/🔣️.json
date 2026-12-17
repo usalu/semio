@@ -484,6 +484,9 @@
         "entries": [
           "m"
         ],
+        "sidecars": [
+          "boot-recovery"
+        ],
         "backing": "absent",
         "receipt": "absent",
         "association": "inactive",
@@ -491,6 +494,73 @@
         "payload": "opaque-preserve",
         "effect": "atomic-same-parent-retention",
         "authorityFromData": false
+      }
+    },
+    "PartitionHealCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "anchor",
+        "receipt",
+        "root",
+        "rootDevice",
+        "holdsRuntime",
+        "entries",
+        "verdict"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "anchor": {
+          "enum": [
+            "absent",
+            "file",
+            "other"
+          ]
+        },
+        "receipt": {
+          "enum": [
+            "absent",
+            "file",
+            "other"
+          ]
+        },
+        "root": {
+          "enum": [
+            "absent",
+            "directory",
+            "other"
+          ]
+        },
+        "rootDevice": {
+          "enum": [
+            "none",
+            "same",
+            "other"
+          ]
+        },
+        "holdsRuntime": {
+          "type": "boolean"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "verdict": {
+          "enum": [
+            "open",
+            "rebirth",
+            "retain-mounted",
+            "refuse-mounted"
+          ]
+        }
       }
     }
   }

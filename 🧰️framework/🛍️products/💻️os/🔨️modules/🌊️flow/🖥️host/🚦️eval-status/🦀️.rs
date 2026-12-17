@@ -3,16 +3,7 @@
 use super::*;
 use neural_engine::ColdRetire;
 
-/// 🧬 Stable `nodeHash` for an extension tessellate request (mirrored through ShellHost).
-/// 📤️ The publication one surface owes, given the evaluation bytes it ALREADY retains.
-///
-/// Every caller that used to write `session.eval_json().to_string()` unconditionally goes through
-/// here. A `flowEvalTick` self-redispatches until the graph settles, and most of those ticks move no
-/// node at all — republishing identical bytes costs a fresh `String` now and a 4096-bytes-per-
-/// rotation retirement later, and since the retirement cursor is byte-proportional while the
-/// maintenance rotation revisits the transient store only once per 24 turns, an unconditional
-/// republication queues retirement faster than the rotation can drain it (the multi-millisecond
-/// stage-22 outliers in `📓️runtime-hotpath-audit-2026-09-10.md` §2).
+/// 📤️ Avoids republishing unchanged evaluation bytes and tracks publication counts.
 pub fn flow_eval_publication_for(session: &FlowEvalSession, retained: Option<&str>) -> FlowEvalPublication {
     let evaluated = (!session.painted_eval_json().is_empty()).then(|| session.painted_eval_json());
     let bytes = evaluated.map_or(0, str::len) as u64;
@@ -29,6 +20,7 @@ pub fn flow_eval_publication_for(session: &FlowEvalSession, retained: Option<&st
     FlowEvalPublication::Changed(evaluated.map(str::to_string))
 }
 
+/// 🧬️ Computes the extension tessellation node hash mirrored through ShellHost.
 pub fn preview_tessellate_node_hash(handle: &str, tolerance_bits: u64) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
@@ -59,23 +51,8 @@ fn install_session_baseline(mut host: FlowHost, session: &FlowEvalSession, grant
     }
 }
 
-/// 🚧️ The operator kinds `fixture` needs that the live flow extension registry cannot serve — the
-/// typed, up-front form of the evaluator's per-node `unknown kind: …`.
-///
-/// A miss here is NOT something an evaluation tick can work off: `Evaluator::dispatch` answers
-/// `EvalError::UnknownKind` for an unregistered kind, the node publishes an error dictionary, and
-/// the very next tick recomputes the same miss because an error is never cached. Only a REGISTRY
-/// change — a host `setContributions` push, which bumps
-/// [`flow_extension_registry_generation`] and re-arms every attached surface through
-/// [`FlowEvalSession::invalidate_for_flow_extension_registry`] — can move it. A surface that arms a
-/// chain anyway spins forever at its own refresh cadence, which is exactly what the served
-/// generation3d editor did for the whole 45 s of a live boot with no contributions installed
-/// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
-///
-/// Scope is deliberately the fixture's own `Widget::Neuron` kinds: those are the kinds a contributed
-/// extension pack registers and the ones a host push makes resolvable. A cluster's inner tree is not
-/// walked — its boundary kinds are structural (`core.input`/`core.output`), never contributed — so
-/// this answer never invents a block that a contribution could not lift.
+/// 🚧️ Lists unregistered fixture neuron kinds; a registry change can make them available.
+/// Cluster boundary kinds are structural and are not inspected.
 pub fn unserved_flow_operator_kinds(host_snapshot: &FlowHostSnapshot, registry: &neural::Registry) -> Vec<String> {
     let mut unserved = BTreeSet::new();
     for widget in &host_snapshot.widgets {

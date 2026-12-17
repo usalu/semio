@@ -243,7 +243,7 @@
     "🏗️build/🕸️graph/📥️inference/🧶️bun-lock/🟨️.mjs",
     "🗂️workspaces/🟦️bun"
   ],
-  "stagedConfiguration": "[install]\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\n",
+  "stagedConfiguration": "[install]\nauto = \"disable\"\nlinker = \"hoisted\"\nglobalStore = false\npublicHoistPattern = []\nhoistPattern = []\n",
   "generationDirectory": "j",
   "graphComponent": "bun-lock"
 }

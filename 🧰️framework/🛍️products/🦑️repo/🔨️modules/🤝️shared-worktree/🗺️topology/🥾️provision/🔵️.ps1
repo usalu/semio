@@ -3,6 +3,7 @@
 # Specs: Zero-touch Windows worker provisioning of the shared worktree fleet, from an empty disk. Idempotent: every step probes before it changes anything and prints what it does. Operators run it once per fleet machine from an elevated PowerShell; it changes machine settings (optional features, registry, machine environment, scheduled tasks), so the build never runs it.
 #
 # Summary: `powershell -NoProfile -ExecutionPolicy Bypass -File "<this file>" <GroupId> <OriginId> [-ArchivePath <directory>] [-FirstMachine | -Server] [-User <DOMAIN\account>] [-Plan] [-RelocateFrom <worktree>]`
+# `powershell -NoProfile -ExecutionPolicy Bypass -File "<this file>" -WatchdogOnly [<GroupId> <OriginId>] [-Plan]` installs or refreshes only the SYSTEM liveness watchdog (..\🐕️watchdog), nothing else: no store, no mount, no join. The group and the origin come from the identity of the machine (<worktree>\.cache\f\machine.json, else origin.json of the mesh directory; both given must equal it), the account is the one of the elevated shell, the sshd port of the probe is the Port of the mesh sshd_config. With -Plan it runs without elevation and prints every file and task it would install. The normal provisioning installs the same watchdog in step 8c.
 # The script needs the topology file next to it (..\🔣️.json): the early steps run before the repo launcher exists and read the worktree path and the NFS export from it; the topology command re-derives the same values later and the script refuses any difference. -User must be the account that runs this elevated shell, because the repository's native bootstrap installs the tools per account.
 # Steps: LongPathsEnabled, canonical worktree directory, the attribute and name cache of the store client (SMB: Set-SmbClientConfiguration, NFS: registry values of Client for NFS), Client for NFS and the store mount, the Windows Time service, kernel memory dumps (CrashDumpEnabled=7) and no sleep or hibernation on AC power, bootstrap archive (sha256 verified against manifest.json, extracted with the system tar.exe, which is bsdtar and reads the pax UTF-8 names), the standalone `repo` launcher (built from the checkout by the launcher installer, needs neither winget nor a compiler), the remount task, the cache environment (Machine scope), the replica and daily compact scheduled tasks, `bootstrap-settle`, `join`, task start, and only then, as the last step, the repository's native bootstrap (winget packages, the C++ Build Tools, Node.js, Rust, .NET, uv, `repo-mcp:install`, `workspace:setup`).
 # Fleet enrollment uses a small native seed. The machine is already syncing when full developer setup runs, so a fix for a broken build can arrive through the shared worktree. The native bootstrap runs last with its output in .cache\f\native-bootstrap.log (ignored local state); the completion marker .cache\f\native-bootstrap.done is written only after it succeeded. When it fails (or winget is missing), the script prints in English the failing command and the log, leaves the marker absent so that the next run retries it, and exits with code 3; the fleet setup stays as it is. `preflight` shows the same state as the warning `native-build`.
@@ -19,17 +20,18 @@
 
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true, Position = 0)]
+    [Parameter(Position = 0)]
     [ValidatePattern('^[a-z][a-z0-9]{0,15}$')]
-    [string]$GroupId,
-    [Parameter(Mandatory = $true, Position = 1)]
+    [string]$GroupId = '',
+    [Parameter(Position = 1)]
     [ValidatePattern('^[a-z0-9][a-z0-9-]{0,39}$')]
-    [string]$OriginId,
+    [string]$OriginId = '',
     [string]$ArchivePath = '',
     [switch]$FirstMachine,
     [switch]$Server,
     [string]$User = [Security.Principal.WindowsIdentity]::GetCurrent().Name,
     [switch]$Plan,
+    [switch]$WatchdogOnly,
     [string]$RelocateFrom = ''
 )
 
@@ -49,7 +51,7 @@ function Say([string]$Message) { Write-Host "[fleet-provision] $Message" }
 if (-not [Environment]::Is64BitProcess) { throw 'Run this script from a 64-bit PowerShell: the 32-bit one sees System32 as SysWOW64, which has no tar.exe.' }
 $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
 $CurrentUser = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Run this script from an elevated PowerShell.' }
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) -and -not ($WatchdogOnly -and $Plan)) { throw 'Run this script from an elevated PowerShell.' }
 if ($User -ine $CurrentUser) { throw "-User must be the account of this elevated shell ($CurrentUser): the repository bootstrap installs the tools for it." }
 
 $topologyFiles = @(Get-ChildItem -LiteralPath (Split-Path -Parent $PSScriptRoot) -Filter '*.json' -File)
@@ -57,6 +59,19 @@ if ($topologyFiles.Count -ne 1) { throw "The topology file was not found next to
 $topology = Get-Content -Raw -Encoding UTF8 -LiteralPath $topologyFiles[0].FullName | ConvertFrom-Json
 $Worktree = $topology.worktree.windows
 $Drive = $topology.storeMount.windows.Substring(0, 2)
+if ($WatchdogOnly) {
+    if ($ArchivePath -or $FirstMachine -or $Server -or $RelocateFrom) { throw '-WatchdogOnly takes only -Plan (and the group and origin ids): it installs the watchdog and nothing else.' }
+    $identityFile = Join-Path $Worktree '.cache\f\machine.json'
+    $identityName = 'machine.json'
+    if (-not (Test-Path -LiteralPath $identityFile)) { $identityFile = Join-Path $env:LOCALAPPDATA 'semio\fleet\mesh\origin.json'; $identityName = 'origin.json of the mesh' }
+    $known = if (Test-Path -LiteralPath $identityFile) { Get-Content -Raw -Encoding UTF8 -LiteralPath $identityFile | ConvertFrom-Json } else { $null }
+    if ($known -and $OriginId -and $known.originId -and $known.originId -ne $OriginId) { throw "$identityFile belongs to origin $($known.originId), not ${OriginId}: pass that origin, or none." }
+    if ($known -and $GroupId -and $known.groupId -and $known.groupId -ne $GroupId) { throw "$identityFile belongs to group $($known.groupId), not ${GroupId}: pass that group, or none." }
+    if ($known -and -not $OriginId) { $OriginId = [string]$known.originId }
+    if ($known -and -not $GroupId) { $GroupId = [string]$known.groupId }
+    if (-not $GroupId) { throw "No group found for this machine ($Worktree\.cache\f\machine.json and the mesh origin.json carry none): pass <GroupId> <OriginId>." }
+    if (-not $OriginId) { $OriginId = 'unknown' }
+} elseif (-not $GroupId -or -not $OriginId) { throw 'usage: <GroupId> <OriginId> [options], or -WatchdogOnly [<GroupId> <OriginId>] [-Plan]' }
 $group = @($topology.groups | Where-Object { $_.id -eq $GroupId })
 if ($group.Count -ne 1 -or -not $Worktree) { throw "The topology has no worktree for windows or no group ${GroupId}." }
 $StoreOrigin = $group[0].roles.store
@@ -79,8 +94,8 @@ function Find-StoreAddress([string]$Origin) {
     foreach ($line in ($answer -split "`n")) { $cells = @($line.Trim() -split '\s+'); if ($cells.Count -ge 6 -and $cells[1] -eq 'Add' -and $cells[5] -notlike '169.254.*') { return $cells[5] } }
     return $null
 }
-$NfsHost = if ($env:SEMIO_FLEET_GROUP -eq $GroupId -and $env:SEMIO_FLEET_STORE_ADDRESS) { $env:SEMIO_FLEET_STORE_ADDRESS } else { Find-StoreAddress $StoreOrigin }
-if (-not $NfsHost) { throw "The address of the store ($StoreOrigin) could not be found: no Bonjour answer. Run the script again with `$env:SEMIO_FLEET_GROUP='$GroupId'; `$env:SEMIO_FLEET_STORE_ADDRESS='<address of $StoreOrigin>' once (it is never stored) / Die Adresse des Speichers ($StoreOrigin) wurde nicht gefunden." }
+$NfsHost = if ($WatchdogOnly) { '' } elseif ($env:SEMIO_FLEET_GROUP -eq $GroupId -and $env:SEMIO_FLEET_STORE_ADDRESS) { $env:SEMIO_FLEET_STORE_ADDRESS } else { Find-StoreAddress $StoreOrigin }
+if (-not $NfsHost -and -not $WatchdogOnly) { throw "The address of the store ($StoreOrigin) could not be found: no Bonjour answer. Run the script again with `$env:SEMIO_FLEET_GROUP='$GroupId'; `$env:SEMIO_FLEET_STORE_ADDRESS='<address of $StoreOrigin>' once (it is never stored) / Die Adresse des Speichers ($StoreOrigin) wurde nicht gefunden." }
 $NfsSource = "\\$NfsHost$($group[0].nfs.export.Replace('/', '\'))"
 $ServerPlatform = $group[0].server.platform
 $ServerProtocol = $group[0].server.protocol
@@ -122,7 +137,7 @@ function Get-InstalledWorktree {
     if ($directory.EndsWith($suffix)) { return $directory.Substring(0, $directory.Length - $suffix.Length) }
     return ''
 }
-if (-not $RelocateFrom -and -not $joined) { $RelocateFrom = Get-InstalledWorktree }
+if (-not $RelocateFrom -and -not $joined -and -not $WatchdogOnly) { $RelocateFrom = Get-InstalledWorktree }
 if ($RelocateFrom -and $RelocateFrom -ine $Worktree -and -not $joined -and (Test-Path -LiteralPath (Join-Path $RelocateFrom '.cache\f\machine.json'))) {
     $oldMachine = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $RelocateFrom '.cache\f\machine.json') | ConvertFrom-Json
     if ($oldMachine.originId -ne $OriginId) { throw "$RelocateFrom belongs to origin $($oldMachine.originId), not ${OriginId}: origin ids never change and are never reused, pass that origin." }
@@ -183,7 +198,8 @@ function Invoke-Fleet([string[]]$Arguments) {
     $env:SEMIO_WORKSPACE_ROOT = $Worktree
     $script = Join-Path (Join-Path $Worktree $TopologyRelative) '📜️script.ts'
     Push-Location $Worktree
-    try { return Invoke-Guarded $script (@($Arguments[0], '--addresses', "$StoreOrigin=$NfsHost") + @($Arguments | Select-Object -Skip 1)) } finally { Pop-Location }
+    $leading = if ($NfsHost) { @($Arguments[0], '--addresses', "$StoreOrigin=$NfsHost") } else { @($Arguments[0]) }
+    try { return Invoke-Guarded $script ($leading + @($Arguments | Select-Object -Skip 1)) } finally { Pop-Location }
 }
 
 function Invoke-Replica([string[]]$Arguments) {
@@ -268,6 +284,52 @@ function Invoke-FleetCodeOverlay {
     }
     Say "fleet code ${digest}: replaced $replaced, added $added, identical $identical / Fleet-Code ${digest}: ersetzt $replaced, hinzugefügt $added, identisch $identical"
     if ($replaced -gt 0) { Say "the replaced files are kept in $keep / die ersetzten Dateien liegen in $keep" }
+}
+
+function Get-AccountHome {
+    $accountName = ($User -split '\\')[-1]
+    $found = (Get-CimInstance Win32_UserProfile -ErrorAction SilentlyContinue | Where-Object { $_.LocalPath -like "*\$accountName" } | Select-Object -First 1).LocalPath
+    if ($found) { return $found }
+    return $env:USERPROFILE
+}
+
+<# 🐕️ Installs or refreshes the SYSTEM liveness watchdog (see ..\🐕️watchdog): the program, its policy and its machine facts in a directory only administrators and SYSTEM can write, the state and evidence directories, and the scheduled task; with -Plan it only says what it would do. #>
+function Install-Watchdog {
+    $source = Join-Path (Join-Path $Worktree $TopologyRelative) '🐕️watchdog'
+    foreach ($name in '🔵️.ps1', '🔣️.json') { if (-not (Test-Path -LiteralPath (Join-Path $source $name))) { throw "The watchdog program is missing in ${source}: update the checkout (the fleet replica brings it) / das Wächter-Programm fehlt: den Checkout aktualisieren." } }
+    function Get-WatchdogPart([string]$Name) { return (Invoke-Fleet @('worker-service', '--group', $GroupId, '--platform', 'windows', '--part', $Name)) -join "`n" }
+    $program = (Get-WatchdogPart 'watchdog-program-directory').Trim()
+    $state = (Get-WatchdogPart 'watchdog-state-directory').Trim()
+    $evidence = (Get-WatchdogPart 'watchdog-evidence-directory').Trim()
+    $accountHome = Get-AccountHome
+    $sshdConfig = Join-Path $accountHome 'AppData\Local\semio\fleet\mesh\sshd_config'
+    $port = if (Test-Path -LiteralPath $sshdConfig) { (Select-String -LiteralPath $sshdConfig -Pattern '^Port\s+(\d+)' | Select-Object -First 1 | ForEach-Object { $_.Matches[0].Groups[1].Value }) } else { '' }
+    if ($Plan) {
+        Say "plan: the watchdog of $OriginId (group $GroupId) would be installed as the SYSTEM task semio-fleet-watchdog, nothing is written now / der Wächter würde als SYSTEM-Task installiert, jetzt wird nichts geschrieben"
+        Say "plan: program   $program\watchdog.ps1 (from $source\🔵️.ps1), $program\policy.json (from $source\🔣️.json), $program\watchdog.conf (home=$accountHome, sshPort=$(if ($port) { $port } else { 'none: the ssh probe stays off' }))"
+        Say "plan: state     $state, evidence $evidence (administrators and SYSTEM write, users read)"
+        Say 'plan: task      semio-fleet-watchdog (SYSTEM, starts after boot and every minute, loops every 30 s)'
+        return
+    }
+    foreach ($directory in $program, $state, $evidence) { New-Item -ItemType Directory -Force -Path $directory | Out-Null }
+    & icacls $program /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "icacls failed for $program" }
+    $configuration = (Get-WatchdogPart 'watchdog-config').Replace('__WORKER_HOME__', $accountHome).Replace('__SSH_PORT__', [string]$port)
+    Copy-Item -LiteralPath (Join-Path $source '🔵️.ps1') -Destination (Join-Path $program 'watchdog.ps1') -Force
+    Copy-Item -LiteralPath (Join-Path $source '🔣️.json') -Destination (Join-Path $program 'policy.json') -Force
+    [IO.File]::WriteAllText((Join-Path $program 'watchdog.conf'), $configuration, [Text.UTF8Encoding]::new($false))
+    Say "wrote the watchdog program, policy and facts in $program"
+    $watchdogName = (Get-WatchdogPart 'watchdog-target').Trim()
+    $watchdogDefinition = Get-WatchdogPart 'watchdog-definition'
+    Register-ScheduledTask -TaskName $watchdogName -Xml $watchdogDefinition -Force | Out-Null
+    Say "registered task $watchdogName (SYSTEM, its one-minute trigger starts the first tick)"
+    if (-not $port) { Say 'WARNING: no sshd_config in the mesh directory: the ssh probe stays off until the mesh runs and this script is run again / der ssh-Test bleibt aus, bis das Mesh läuft' }
+    Say "off switch: New-Item $state\disabled; evidence and decisions: $evidence"
+}
+if ($WatchdogOnly) {
+    Say "watchdog only: group $GroupId, origin $OriginId (identity from $identityName), account $User, platform windows"
+    Install-Watchdog
+    exit 0
 }
 
 Say "group $GroupId, origin $OriginId, account $User, platform windows"
@@ -448,9 +510,7 @@ if ($Server) { Say 'group server: no remount task' } else {
 }
 
 Say 'step 7b: the boot program outside the worktree (the service entry never depends on replicated code)'
-$accountName = ($User -split '\\')[-1]
-$accountHome = (Get-CimInstance Win32_UserProfile -ErrorAction SilentlyContinue | Where-Object { $_.LocalPath -like "*\$accountName" } | Select-Object -First 1).LocalPath
-if (-not $accountHome) { $accountHome = $env:USERPROFILE }
+$accountHome = Get-AccountHome
 $entryDirectory = Join-Path $accountHome 'AppData\Local\semio\fleet\entry'
 $entryProgram = (Get-ChildItem -LiteralPath (Join-Path $FLEET_REPLICA_DIRECTORY '🥾️entry') -Filter '*.mjs' -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
 if (-not $entryProgram) { Stop-FleetCodeOld }
@@ -490,6 +550,9 @@ if ($Server) {
     Register-ScheduledTask -TaskName $serverTask -Xml (Get-ServerPart 'relay-unit') -User $User -Force | Out-Null
     Say "registered task $serverTask"
 }
+
+Say 'step 8c: SYSTEM liveness watchdog (probes, evidence, reboot of a wedged machine; outside the worktree) / Lebendigkeitswächter als SYSTEM'
+Install-Watchdog
 
 Say 'step 9: settle the extracted tree and join'
 if ($joined) {
@@ -568,5 +631,11 @@ if (-not $nativeNeeded) { Say "native bootstrap complete ($BootstrapMarker)" } e
     Set-Content -LiteralPath $BootstrapMarker -Value (Get-Date).ToUniversalTime().ToString('s') -Encoding ascii
     Say "recorded the completed bootstrap in $BootstrapMarker"
 }
+Say 'step 12: the pinned user-level OpenSSH of the fleet mesh (no OpenSSH Server and no administrator needed; the mesh round starts the sshd once it exists)'
+Push-Location -LiteralPath $Worktree
+try {
+    & repo tools setup openssh 2>&1 | ForEach-Object { Say "  | $_" }
+    if ($LASTEXITCODE -ne 0) { Say "WARNING: repo tools setup openssh exited with code $LASTEXITCODE: the mesh round of this machine starts it again" }
+} finally { Pop-Location }
 Say "done: $OriginId is a member of group $GroupId and its native build is complete"
 exit 0

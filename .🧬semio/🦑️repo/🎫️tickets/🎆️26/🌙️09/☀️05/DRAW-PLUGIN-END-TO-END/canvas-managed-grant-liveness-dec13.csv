@@ -1,0 +1,8 @@
+case,items,copy,capacity,release,depth,quote_items,quote_copy,quote_capacity,quote_release,quote_depth,frame_priority,frame_items,frame_copy,frame_capacity,frame_release,frame_depth,producer_items,producer_copy,producer_capacity,producer_release,producer_depth
+producer_atomic,4,10,20,30,7,0,0,0,0,0,0,0,0,0,0,7,4,10,20,30,7
+frame_retry,4,10,20,30,7,0,0,0,0,0,1,4,10,20,30,7,0,0,0,0,7
+quoted_floor,4,10,20,30,7,1,2,7,9,3,0,1,2,7,9,7,3,8,13,21,7
+quoted_frame_retry,4,10,20,30,7,1,2,7,9,3,1,4,10,20,30,7,0,0,0,0,7
+close_full_copy,4,10,20,30,7,1,10,7,9,3,0,1,10,7,9,7,3,0,13,21,7
+denied_capacity,4,10,20,30,7,1,2,21,9,3,0,,,,,,,,,,
+denied_depth,4,10,20,30,7,1,2,7,9,8,1,,,,,,,,,,

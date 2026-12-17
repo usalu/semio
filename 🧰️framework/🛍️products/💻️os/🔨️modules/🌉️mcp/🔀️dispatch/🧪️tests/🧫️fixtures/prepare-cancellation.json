@@ -1,0 +1,5 @@
+[
+  { "stage": "before", "commands": 0 },
+  { "stage": "history", "commands": 1 },
+  { "stage": "preview", "commands": 2 }
+]

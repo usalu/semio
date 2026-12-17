@@ -1,0 +1,22 @@
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️canvas/📤️json/🦀️.rs
+@@
+- fn text_bytes(&self)->usize{self.uri.bytes(self.identity,self.index).map_or(0,<[u8]>::len)}
+- fn text_chunk_count(&self)->usize{self.text_bytes().div_ceil(256)}
+- fn text_chunk(&self,index:usize)->Option<&str>{
+-  let bytes=self.uri.bytes(self.identity,self.index)?;
+-  let start=index.checked_mul(256)?;
+-  let end=start.saturating_add(256).min(bytes.len());
+-  if start>=end{return None}
+-  std::str::from_utf8(&bytes[start..end]).ok()
+- }
++ fn text_bytes(&self)->usize{self.uri.bytes(self.identity,self.index).map_or(0,|bytes|bytes.len())}
++ fn text_chunk_count(&self)->usize{self.text_bytes().div_ceil(256)}
++ fn text_chunk(&self,index:usize)->Option<&str>{
++  let bytes=self.uri.bytes(self.identity,self.index)?;
++  let start=index.checked_mul(256)?;
++  let count=bytes.len().checked_sub(start)?.min(256);
++  if count==0{return None}
++  std::str::from_utf8(bytes.retained_bytes().contiguous_at(start)?.get(..count)?).ok()
++ }
+*** End Patch

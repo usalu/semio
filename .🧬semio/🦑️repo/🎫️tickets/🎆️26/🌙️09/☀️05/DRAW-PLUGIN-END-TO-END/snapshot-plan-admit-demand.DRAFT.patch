@@ -1,0 +1,22 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🦀️.rs
+@@ -280,6 +280,8 @@
+     pub fn request_retained_owned_funded<T>(&self, wake: Waker, input: T, build: impl FnOnce(RequestId, T) -> Effect, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(SharedRequestReceiver, semio_framework_value::RetainedCloneProgress), OwnedRequestRefusal<T>> { self.request_retained_owned_with_wake(wake, false, input, build, effect) }
+ 
+     /// 💤️ Admits a retained request with an actor-owned inert wake.
++    /// 📏️ Quotes the fixed retained extension request admission.
++    pub fn extension_admission_demand(&self)->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<(String,String,String)>()+std::mem::size_of::<SlotEntry>()+std::mem::size_of::<Effect>()+std::mem::size_of::<SharedRequestReceiver>(),capacity_bytes:retained::pair_allocation_bytes(),depth:1,..Default::default()}}
+     pub(crate) fn request_retained_owned_inert_funded<T>(&self, input: T, build: impl FnOnce(RequestId, T) -> Effect, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(SharedRequestReceiver, semio_framework_value::RetainedCloneProgress), OwnedRequestRefusal<T>> { self.request_retained_owned_with_wake(Waker::noop().clone(), true, input, build, effect) }
+ 
+     fn request_retained_owned_with_wake<T>(&self, wake: Waker, inert_wake: bool, input: T, build: impl FnOnce(RequestId, T) -> Effect, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(SharedRequestReceiver, semio_framework_value::RetainedCloneProgress), OwnedRequestRefusal<T>> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🦀️.rs
+@@ -140,6 +140,8 @@
+     }
+ 
+     /// 🔌️ Admits an extension request with an inert wake and exact original Source ownership.
++    /// 📏️ Quotes retained extension request admission on this host.
++    pub fn extension_admission_demand(&self)->semio_framework_value::RetirementDemand{match &self.backend{HostBackend::Poll(registry)=>registry.extension_admission_demand()}}
+     pub fn extension_retained_inert_funded(&self, input: (String, String, String), effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(requests::SharedRequestReceiver, semio_framework_value::RetainedCloneProgress), requests::OwnedRequestRefusal<(String, String, String)>> {
+         match &self.backend { HostBackend::Poll(registry) => registry.request_retained_owned_inert_funded(input, move |req, (extension, capability, json)| Effect::invoke_extension(req, extension, capability, json), effect) }
+     }

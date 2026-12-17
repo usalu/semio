@@ -4,6 +4,7 @@ import Ajv from "ajv";
 import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
 import schema from "../../🧬️schema/🔣️.json";
 import {readHostCapacityPolicyV1} from "../../🟦️.ts";
+import {formatHostCapacityV1} from "../../📏️decision/🟦️.ts";
 
 test("the shipped host capacity policy matches the closed Policy definition and names every required swap field",()=>{
  const ajv=new Ajv({strict:false,allErrors:true});ajv.addSchema({$id:"hc",definitions:schema.definitions});
@@ -19,4 +20,13 @@ test("the shipped host capacity policy keeps the sampling defaults the framework
  const sampling=schema.definitions.SamplingPolicy.const;
  expect(buildPolicy.hostCapacity.pressure).toEqual(sampling.pressure);
  expect(buildPolicy.hostCapacity.memory.compressedReclaimBasisPoints).toBe(sampling.memory.compressedReclaimBasisPoints);
+});
+
+test("the directory-only status uses sampled values in both languages and keeps the reason contract closed",()=>{
+ const values={available:8192,total:16384,floor:3276,spare:4916,pressure:"normal",swap:0,load:1,files:8000,grants:0,waiters:0};
+ expect(formatHostCapacityV1("en","status",values)).toContain("open files 8000; 0 running");
+ expect(formatHostCapacityV1("de","status",values)).toContain("offene Dateien 8000; 0 laufen");
+ const reason=new Ajv({strict:false}).compile({definitions:schema.definitions,$ref:"#/definitions/Reason"});
+ expect(reason("files")).toBe(true);
+ expect(reason("attaches")).toBe(false);
 });

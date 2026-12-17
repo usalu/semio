@@ -1,0 +1,23 @@
+# Managed Semio Action Receipt Reader
+
+The paired Semio task cache query reads one closed no-output action indexed by its validated lowercase SHA-256. It compares the explicitly requested task and key and requires the authored digest for an empty list. Malformed, unreadable, oversized, changed, nonregular, redirected or hardlinked entries return `missing`. The bound is 16,384 bytes. The exact decoder retains a leading UTF-8 BOM so the JSON parser refuses it. Reports use the common field order `version,tool,task,key,status`.
+
+The managed command selects this explicit request before entering the diagnostics and dependencies Stores. Those retained Store frames would block the existing Products observation. The backend retains the already mounted strict command lease, then uses the existing Products read owner with before-and-after custody rechecks. It neither opens a writable Products Store nor invokes the scheduler. The descriptor read validates the physical record before and after the read. The action reader requires a single link, checks nanosecond stamps, and skips the cache recency refresh. The existing scheduler lookup continues to check output blobs and touch entries through its existing path.
+
+The expected-red fixture first reached the absent action reader in `20261216T132538999Z-58931-t3pjz7`. The physical hardlink independently returned the wrong status before the single-link guard in `20261216T133003008Z-66954-n8hrfn`. All 13 language-neutral cases then passed against the managed store and Ajv, along with existing physical lookup and output capture/restore regressions. Three files and 67 assertions passed in `20261216T133306278Z-76867-cylqyw`. The direct receipt regression verified unchanged modification time and change time. Git’s whitespace check passed in `20261216T133318731Z-77409-cjbym3`.
+
+The [managed command probe](managed-action-receipt-probe.ts) used the original invocation environment, the command argument binder, the mounted lease and Products owners, and the actual Semio backend in `20261216T133152116Z-72018-sdm5eq`. Its first observed physical record qualified as an existing no-output action. The managed command returned `matched` for `@semio-tech/repo-launcher-go:test:prototype` and key `4db45b6bd796865042b04c91cefef21fc9dfa0dd80f8e6db2b31dceeac51040a`. It returned `missing` for `fixture:absent` and an all-zero key. Both reports matched the expected ordered JSON bytes. This probe exercised current managed source behind the Repo tool gate. The frozen q7 binary predates this command change.
+
+## Unavailable Products Authority
+
+The managed backend reports `unavailable` if the issued read scope cannot obtain an actual Products observation. A valid observation with no matching entry yields `missing`. Thrown lease and image custody errors still fail the command.
+
+The extended issued probe `20261216T133818119Z-85077-h8tnq9` repeated the real matched and missing cases. It then queried a private, empty fixture with authority issued for the original checkout and received the exact `unavailable` frame. When authority was issued for the fixture itself, the platform’s explicit absent-image refusal stayed a refusal. Both operations left the fixture empty. The probe removed its own empty directory.
+
+## Committed Products Charge
+
+The existing read-only transfer inspector observed the live Products receipt and journal in `20261216T135247852Z-3450-u9x3la`. The current Products receipt and policy each quote 4,293,918,720 bytes, and the Products journal contains no legacy State charge. The separately owned State image is outside that journal.
+
+The exact task receipt command now requires one committed Products artifact-publication allocation. The physical charge receipt must name that allocation and agree with its owner, bytes and the declared Products maximum artifact bytes. The shared read rechecks the journal proof and the charge bytes after the action observation. The generic mounted-image reader retains its existing scope. Transfer inspection shares the physical verification and still compares consistent below-policy and above-policy charges.
+
+The selected charge verifier was absent in the expected-red `20261216T135422769Z-5282-3n9c7s`. Its eleven neutral cases passed against independently checked Ajv schema and SQLite journal relations in `20261216T135535140Z-6809-ahkwo9`. The final issued managed run `20261216T135535139Z-6810-c5uy9b` observed the actual shared Products journal before and after each action read, reproduced the live matched and missing cases, returned unavailable for unheld authority, and preserved the platform’s explicit refusal for a missing image. Its private fixture remained empty.

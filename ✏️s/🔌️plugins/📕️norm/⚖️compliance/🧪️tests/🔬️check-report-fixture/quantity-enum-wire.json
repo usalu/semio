@@ -1,0 +1,46 @@
+{
+  "tags": {
+    "Dimensionless": 0,
+    "Length": 1,
+    "Area": 2,
+    "Volume": 3,
+    "Mass": 4,
+    "Time": 5,
+    "Temperature": 6,
+    "Force": 7,
+    "Pressure": 8,
+    "Stress": 9,
+    "Moment": 10,
+    "Energy": 11,
+    "Power": 12,
+    "ThermalConductivity": 13,
+    "ThermalResistance": 14,
+    "HeatTransferCoefficient": 15,
+    "AirPermeability": 16,
+    "VentilationRate": 17,
+    "Acceleration": 18,
+    "Velocity": 19,
+    "EnergyPerArea": 20,
+    "PowerPerPerson": 21,
+    "FanPower": 22,
+    "MassPerArea": 23
+  },
+  "examples": [
+    {
+      "kind": "EnergyPerArea",
+      "wireHex": "0814"
+    },
+    {
+      "kind": "PowerPerPerson",
+      "wireHex": "0815"
+    },
+    {
+      "kind": "FanPower",
+      "wireHex": "0816"
+    },
+    {
+      "kind": "MassPerArea",
+      "wireHex": "0817"
+    }
+  ]
+}

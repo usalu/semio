@@ -1,0 +1,47 @@
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts
+@@ -1003,6 +1003,36 @@
+   await updated.writeNumber("pipe_transverse_transfer_strain_limit", { "": language("0.02", "0,02") });
+   await inspectCaseResult(page, shell, locale, { ...result, check: "en1998.c98-63.outside-linear-range.case-c98-63" });
+   await status.filter({ hasText: language("Unverified basis", "Ungeprüfte Grundlage") }).waitFor({ timeout: policy.actionWaitMs });
++}
++
++async function exerciseCombinedHarmonicStrain(page: Page, shell: import("playwright").Locator, locale: Locale): Promise<void> {
++  const language = (en: string, de: string) => locale === "de" ? de : en;
++  const inputs = await caseControls(page, shell, "en1998", "case-c98-64");
++  await inputs.choose("pipe_harmonic_strain_basis", language("Compatible zero-mean strain model", "Kompatibles mittelwertfreies Dehnungsmodell"),
++    language("Common wavelength and single-plane bending documented", "Gemeinsame Wellenlänge und einachsige Biegung dokumentiert"));
++  await inputs.write("pipe_harmonic_strain_reference", language("Segment and compatible strain analysis reference", "Abschnitt und Quelle der kompatiblen Dehnungsanalyse"), "Segment S-12, wave report W-8");
++  await inputs.write("pipe_harmonic_strain_global_source", language("Global buckling analysis reference", "Quelle der Berechnung für globales Knicken"), "Segment S-12, stability check G-2");
++  await inputs.writeNumber("pipe_harmonic_strain_radius", { m: language("0.2", "0,2"), mm: "200" });
++  await inputs.writeNumber("pipe_harmonic_strain_thickness", { m: language("0.0011", "0,0011"), mm: language("1.1", "1,1") });
++  await inputs.writeNumber("pipe_harmonic_strain_axial", { "": language("0.0006", "0,0006") });
++  await inputs.writeNumber("pipe_harmonic_strain_bending", { "": language("0.0008", "0,0008") });
++  await inputs.writeNumber("pipe_harmonic_strain_phase", { "°": "90", rad: language("1.57079632679", "1,57079632679") });
++  await inputs.writeNumber("pipe_harmonic_strain_elastic_limit", { "": language("0.002", "0,002") });
++  await inputs.writeNumber("pipe_harmonic_strain_global", { "": language("0.8", "0,8") });
++  const result = {
++    artifact: "en1998", clause: "ST-43", check: "en1998.c98-64.local-buckling.case-c98-64",
++    label: language("Local buckling under compression", "Lokales Knicken bei Druck"),
++  };
++  const status = shell.locator(rowSelector("norm-inspection.check.status"));
++  const explanation = shell.locator(rowSelector("norm-inspection.check.explanation"));
++  await inspectCaseResult(page, shell, locale, result);
++  await status.getByText(language("Pass", "Bestanden"), { exact: true }).waitFor({ timeout: policy.actionWaitMs });
++  await explanation.getByText("1.00000000e-3", { exact: false }).waitFor({ timeout: policy.actionWaitMs });
++  const updated = await caseControls(page, shell, "en1998", "case-c98-64");
++  await updated.writeNumber("pipe_harmonic_strain_phase", { "°": "0", rad: "0" });
++  await inspectCaseResult(page, shell, locale, result);
++  await status.getByText(language("Fail", "Nicht bestanden"), { exact: true }).waitFor({ timeout: policy.actionWaitMs });
++  await explanation.getByText("1.40000000e-3", { exact: false }).waitFor({ timeout: policy.actionWaitMs });
+ }
+ 
+ async function inspectCaseResult(
+@@ -1358,6 +1388,7 @@
+             if (id === "en1998" && directCase.entry === "C98-61") await exercisePipelineUltimateActionRisk(page, shell, locale);
+             if (id === "en1998" && directCase.entry === "C98-62") await exerciseBuriedAxialWaveTransfer(page, shell, locale);
+             if (id === "en1998" && directCase.entry === "C98-63") await exerciseBuriedTransverseWaveTransfer(page, shell, locale);
++            if (id === "en1998" && directCase.entry === "C98-64") await exerciseCombinedHarmonicStrain(page, shell, locale);
+           }
+         } finally {
+           await page.close();

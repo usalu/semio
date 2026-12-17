@@ -1,0 +1,105 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛫️spawned-session/🟢️request-service-operation/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛫️spawned-session/🟢️request-service-operation/🟦️.ts
+@@ -15,9 +15,43 @@
+ import { InferencePortOpeningMailboxV1 } from "@semio-tech/framework/inference/opening";
+ import { browserActorProgramIsFocusedV1, browserActorProgramIsPublishedV1, browserActorSpawnedRowV1, browserDocumentActorIdentityV1, sameBrowserActorProgramV1 } from "./🪪️owner/🟦️.ts";
+ import { spawnedProgramViewStateV1 } from "../../🪟️spawned-program/🟦️.ts";
+-import type { BrowserActorActionResultV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
++import type { BrowserActorActionResultV1, TypedDownloadOriginWire, TypedDownloadReplyWire } from "@semio-tech/framework/browser-bundle/action-handoff";
++import type { TypedDownloadOrigin, TypedDownloadPort } from "../../../📤️SegmentedDownload/🟦️.ts";
++import { retireDroppedTypedDownloads } from "../../⚡️host-effects/📤️export-effects/🟦️.ts";
+ import type { ShellCoreAfterContributionsAndRefresh } from "../../🔁️contributions-refresh/🟦️.ts";
+ import type { useDocumentServicesState } from "../🔶️document-services/🟦️.ts";
++
++/** 🪪 Rebuilds the exact signed token and attaches its local captured action mailbox. */
++function attachSignedTypedDownloadPorts(
++  effects: ReturnType<typeof decodeBrowserActorHostEffectsV1>,
++  request: (action: "read" | "retire", origin: TypedDownloadOriginWire) => Promise<TypedDownloadReplyWire>,
++): readonly Effect[] {
++  return effects.map(effect => {
++    if (typeof effect !== "object" || !("downloadTypedOperation" in effect)) return effect;
++    const { origin: wire, ...metadata } = effect.downloadTypedOperation;
++    const origin = Object.freeze({ ...wire, operation: BigInt(wire.operation), generation: BigInt(wire.generation) });
++    const exact = (token: TypedDownloadOrigin) => {
++      if (token.receiver !== origin.receiver || token.operation !== origin.operation || token.generation !== origin.generation
++        || token.sequence !== origin.sequence || token.attempt !== origin.attempt) throw new Error("typed-download.foreign-signed-origin");
++      return wire;
++    };
++    const port: TypedDownloadPort = {
++      async read(token) {
++        const { result } = await request("read", exact(token));
++        if (result.tag === "chunk") return { tag: "chunk", val: Uint8Array.from(result.bytes) };
++        if (result.tag === "accepted") throw new Error("typed-download.signed-read-outcome");
++        return { tag: result.tag };
++      },
++      async retire(token) {
++        const { result } = await request("retire", exact(token));
++        if (result.tag === "chunk" || result.tag === "complete") throw new Error("typed-download.signed-retire-outcome");
++        return result.tag;
++      },
++      async drive() {},
++    };
++    return { downloadTypedOperation: { ...metadata, origin, port } };
++  });
++}
+ 
+ /** 🔵 Builds requestServiceOperation, directBrowserActorForSession, dispatchDirectBrowserActorCommand of useSpawnedSession. */
+ export function useRequestServiceOperationState({ documentServices, loadedPluginsRef, inferencePortOwnerRef, inferencePortOpeningRef, openDocumentSessionsRef, verifiedSessionAuthorityRef, identityRef, retiredSessionDocumentOwnersRef, inferencePortEpochRef, ensureBackboneWorker, inferencePortAuthorityRef, dispatch, browserActorUiByRuntimeKeyRef, shellStateRef, applyHistoryPatch, core }: Pick<ReturnType<typeof useDocumentServicesState>, "documentServices" | "loadedPluginsRef" | "inferencePortOwnerRef" | "inferencePortOpeningRef" | "openDocumentSessionsRef" | "verifiedSessionAuthorityRef" | "identityRef" | "retiredSessionDocumentOwnersRef" | "inferencePortEpochRef" | "ensureBackboneWorker" | "inferencePortAuthorityRef" | "dispatch" | "browserActorUiByRuntimeKeyRef" | "shellStateRef" | "applyHistoryPatch"> & { readonly core: ShellCoreAfterContributionsAndRefresh }) {
+@@ -121,22 +155,41 @@
+   }, [core.captureEffectOwner, core.captureDialogOrigin, core.postBrowserActorViewState, ensureBackboneWorker]);
+ 
+   const publishBrowserActorResult = useCallback(async (actor: Actor, result: BrowserActorActionResultV1, effectOwner: ReturnType<typeof captureBrowserActorEffectOwner>, actionId?: string) => {
+-    const { entry, current } = actor;
+-    if (!current() || !core.isCurrentEffectOwner(effectOwner)) throw new Error("action-owner-mismatch: signed document owner retired");
+-    const effects = decodeBrowserActorHostEffectsV1(result.hostEffects);
+-    for (const patch of result.historyPatches) {
+-      if (!core.isCurrentEffectOwner(effectOwner)) return;
+-      applyHistoryPatch(decodePackWire(Uint8Array.from(patch), "$.historyPatch") as HistoryPatch, false, { pluginId: entry.session.pluginId, instanceId: entry.session.instanceId });
+-    }
+-    const primary = shellStateRef.current.pluginRuntime.session;
+-    if (!primary || !current()) return;
+-    const source = entry.session;
+-    const binding = parsePanelState(primary.viewState)?.spawnedApps.find(candidate => candidate.pluginId === source.pluginId && candidate.appId === source.app.id && candidate.instanceId === source.instanceId);
+-    const workspace = binding ? core.spawnedWorkspacesRef.current.read(binding) : undefined;
+-    if (!sameBrowserActorProgramV1(primary, source) && !workspace) return;
+-    const live = sameBrowserActorProgramV1(primary, source) ? primary : { ...source, viewState: spawnedProgramViewStateV1(primary.viewState, source.app, workspace!.activeModeId) };
+-    const dirty = browserActorWindowConfigDispatchUiScopeV1(result, actionId);
+-    if (effects.length > 0 || dirty.kind !== "none") await core.applyHostEffectsRef.current(effects, live, dirty, effectOwner);
++    const { entry, current, retained, identity } = actor;
++    const store = retained.windows.get(identity.windowKindId);
++    const effects = attachSignedTypedDownloadPorts(decodeBrowserActorHostEffectsV1(result.hostEffects), (action, origin) => {
++      if (!store) return Promise.reject(new Error("typed-download.signed-surface-unavailable"));
++      return retained.actions.typedDownload({
++        scope: retained.scope,
++        verifiedSurfaceId: retained.verifiedSurfaceId,
++        activationGeneration: retained.activationGeneration,
++        appChannelVersion: BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION,
++        instanceId: identity.instanceId,
++        surfaceRevision: store.getRevisionSnapshot(),
++      }, action, origin);
++    });
++    let handedOff = false;
++    try {
++      if (!current() || !core.isCurrentEffectOwner(effectOwner)) throw new Error("action-owner-mismatch: signed document owner retired");
++      for (const patch of result.historyPatches) {
++        if (!core.isCurrentEffectOwner(effectOwner)) return;
++        applyHistoryPatch(decodePackWire(Uint8Array.from(patch), "$.historyPatch") as HistoryPatch, false, { pluginId: entry.session.pluginId, instanceId: entry.session.instanceId });
++      }
++      const primary = shellStateRef.current.pluginRuntime.session;
++      if (!primary || !current()) return;
++      const source = entry.session;
++      const binding = parsePanelState(primary.viewState)?.spawnedApps.find(candidate => candidate.pluginId === source.pluginId && candidate.appId === source.app.id && candidate.instanceId === source.instanceId);
++      const workspace = binding ? core.spawnedWorkspacesRef.current.read(binding) : undefined;
++      if (!sameBrowserActorProgramV1(primary, source) && !workspace) return;
++      const live = sameBrowserActorProgramV1(primary, source) ? primary : { ...source, viewState: spawnedProgramViewStateV1(primary.viewState, source.app, workspace!.activeModeId) };
++      const dirty = browserActorWindowConfigDispatchUiScopeV1(result, actionId);
++      if (effects.length > 0 || dirty.kind !== "none") {
++        handedOff = true;
++        await core.applyHostEffectsRef.current(effects, live, dirty, effectOwner);
++      }
++    } finally {
++      if (!handedOff) await retireDroppedTypedDownloads(effects);
++    }
+   }, [applyHistoryPatch, core.isCurrentEffectOwner]);
+ 
+   const dispatchDirectBrowserActorCommand = useCallback(async (

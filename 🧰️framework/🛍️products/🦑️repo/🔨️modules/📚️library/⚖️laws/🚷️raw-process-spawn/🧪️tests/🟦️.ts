@@ -132,7 +132,7 @@ describe("raw process spawn law", () => {
     const globs = processInterfaceGlobsV1(TOOL_REGISTRY_V1, PROCESS_ALLOWLIST_V1);
     for (const tool of TOOL_REGISTRY_V1.tools) { expect(globs).toContain(tool.adapter); for (const scope of tool.adapterScope) expect(globs).toContain(scope); }
     expect(processCommandNameV1("C:\\Windows\\System32\\tar.EXE")).toBe("tar");
-    expect(processCommandNameV1("/usr/bin/hdiutil")).toBe("hdiutil");
+    expect(processCommandNameV1("/usr/bin/tectonic")).toBe("tectonic");
     for (const command of ["tar", "ffmpeg", "wasm-bindgen"]) expect(TOOL_REGISTRY_V1.tools.some(tool => tool.commands.includes(command))).toBe(true);
   });
 });

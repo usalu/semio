@@ -1,0 +1,51 @@
+{
+  "slug": "diamondWireCrosscut",
+  "measureProtoTag": 24,
+  "recipeProtoTag": 27,
+  "measureSqliteTable": 75,
+  "recipeSqliteTable": 76,
+  "positiveLengthFields": [
+    "wireDiameter",
+    "wireSpan",
+    "maxSection",
+    "guideOffset",
+    "returnOffset",
+    "approachClearance",
+    "exitClearance",
+    "guidePitchRadius",
+    "drivePitchRadius",
+    "guideWidth",
+    "driveWidth",
+    "sideClearance",
+    "railHalfWidth"
+  ],
+  "housingFields": [
+    "driveHousingX",
+    "driveHousingY",
+    "driveHousingZ"
+  ],
+  "placementFields": [
+    "station"
+  ],
+  "example": {
+    "wireDiameter": 0.011,
+    "wireSpan": 1,
+    "maxSection": 1.2,
+    "guideOffset": 0.11,
+    "returnOffset": 0.2,
+    "approachClearance": 0.02,
+    "exitClearance": 0.02,
+    "guidePitchRadius": 0.05,
+    "drivePitchRadius": 0.08,
+    "guideWidth": 0.03,
+    "driveWidth": 0.05,
+    "sideClearance": 0.05,
+    "railHalfWidth": 0.02,
+    "driveHousing": [
+      0.16,
+      0.16,
+      0.12
+    ],
+    "station": 0.5
+  }
+}

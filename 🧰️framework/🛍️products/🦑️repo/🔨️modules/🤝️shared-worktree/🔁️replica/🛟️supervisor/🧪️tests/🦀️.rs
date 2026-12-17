@@ -170,4 +170,5 @@ fn the_code_source_the_upgrade_baseline_and_the_upgrade_timer_get_the_verdict_of
         assert_eq!(got.as_deref(), case["expected"].as_str(), "{}", case["name"]);
     }
     for case in fixture["upgradeTimer"].as_array().unwrap() { assert_eq!(upgrade_check_due(case["lastMs"].as_u64(), count(&case["nowMs"]), count(&case["intervalMs"])), case["expected"], "{case}"); }
+    for case in fixture["exhaustedEscalation"].as_array().unwrap() { assert_eq!(exhausted_escalation(case["state"].as_str().unwrap(), count(&case["atMs"]), case["escalatedMs"].as_u64(), count(&case["nowMs"]), count(&case["afterMs"]), count(&case["everyMs"])), case["expected"], "{case}"); }
 }

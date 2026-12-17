@@ -1,0 +1,84 @@
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+@@ -87,12 +87,15 @@
+     ("process3_measure_dado_cut", 26),
+     ("process3_recipe_dado_cut", 7),
+     ("process3_measure_plunge_groove", 35),
+     ("process3_recipe_plunge_groove", 7),
++    ("process3_measure_horizontal_band_crosscut", 26),
++    ("process3_recipe_horizontal_band_crosscut", 9),
+ ];
+ const ROUTED_RECIPE_TABLE: usize = 39;
+ const ROUTED_MEASURE_TABLE: usize = 40;
+ const ROUTED_POINT_TABLE: usize = 41;
++const HORIZONTAL_BAND: [FloatColumn; 8] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3), FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6), FloatColumn::Binary64(7), FloatColumn::Binary64(8), FloatColumn::Binary64(9)];
+ const GROOVE: [FloatColumn; 11] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3), FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6), FloatColumn::Binary64(7), FloatColumn::Binary64(8), FloatColumn::Binary64(9), FloatColumn::Binary64(10), FloatColumn::Binary64(11), FloatColumn::Binary64(12)];
+ const DADO: [FloatColumn; 8] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3), FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6), FloatColumn::Binary64(7), FloatColumn::Binary64(8), FloatColumn::Binary64(9)];
+ const TWIST: [FloatColumn; 7] = [FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6), FloatColumn::Binary64(7), FloatColumn::Binary64(8), FloatColumn::Binary64(9), FloatColumn::Binary64(10)];
+ const RIVET: [FloatColumn; 13] = [FloatColumn::Binary64(3), FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6), FloatColumn::Binary64(7), FloatColumn::Binary64(8), FloatColumn::Binary64(9), FloatColumn::Binary64(10), FloatColumn::Binary64(11), FloatColumn::Binary64(12), FloatColumn::Binary64(13), FloatColumn::Binary64(14), FloatColumn::Binary64(15)];
+@@ -124,8 +127,9 @@
+         64 => &TWIST,
+         66 => &THREE,
+         67 => &DADO,
+         69 => &GROOVE,
++        71 => &HORIZONTAL_BAND,
+         7 | 36 => &ONE,
+         13 => &CAPABILITY,
+         20 => &PARAMETER,
+         21 => &RULE,
+@@ -163,8 +167,9 @@
+         MeasureRecipe::BlindRivet { .. } => "blindRivet",
+         MeasureRecipe::TwistDrill { .. } => "twistDrill",
+         MeasureRecipe::DadoCut { .. } => "dadoCut",
+         MeasureRecipe::PlungeGroove { .. } => "plungeGroove",
++        MeasureRecipe::HorizontalBandCrosscut { .. } => "horizontalBandCrosscut",
+     }
+ }
+ fn operand_variant(value: &RuleOperand) -> &'static str {
+     match value {
+@@ -358,8 +363,9 @@
+         }
+         MeasureRecipe::BlindRivet {shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius} => { put(out,63,&[Cell::Integer(owner),Cell::Text(shank_radius),Cell::Text(body_length),Cell::Text(min_grip),Cell::Text(max_grip),Cell::Text(min_radial_clearance),Cell::Text(max_radial_clearance),Cell::Text(head_radius),Cell::Text(head_height),Cell::Text(upset_radius),Cell::Text(upset_height),Cell::Text(nose_radius),Cell::Text(nose_length),Cell::Text(mandrel_radius)])?; }
+         MeasureRecipe::TwistDrill {radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance,through,required_material} => { if !matches!(required_material, crate::snapshot::StockMaterial::MildSteel | crate::snapshot::StockMaterial::Timber) {return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid drill material"));} put(out,65,&[Cell::Integer(owner),Cell::Integer(i64::from(*through)),Cell::Text(required_material.key()),Cell::Text(radius),Cell::Text(point_angle),Cell::Text(fluted_depth),Cell::Text(stroke),Cell::Text(bore_depth),Cell::Text(remaining_web),Cell::Text(clearance)])?; }
+         MeasureRecipe::DadoCut {radius,width,exposure,remaining_web,travel} => {put(out,68,&[Cell::Integer(owner),Cell::Text(radius),Cell::Text(width),Cell::Text(exposure),Cell::Text(remaining_web),Cell::Text(travel)])?;}
++        MeasureRecipe::HorizontalBandCrosscut {kerf,blade_width,throat_depth,max_cut_height,minimum_clamp_length,minimum_offcut_length,approach_clearance} => {put(out,72,&[Cell::Integer(owner),Cell::Text(kerf),Cell::Text(blade_width),Cell::Text(throat_depth),Cell::Text(max_cut_height),Cell::Text(minimum_clamp_length),Cell::Text(minimum_offcut_length),Cell::Text(approach_clearance)])?;}
+         MeasureRecipe::PlungeGroove {radius,kerf,depth,min_web,travel} => {put(out,70,&[Cell::Integer(owner),Cell::Text(radius),Cell::Text(kerf),Cell::Text(depth),Cell::Text(min_web),Cell::Text(travel)])?;}
+         MeasureRecipe::ThroughProfile { process, edge_start, kerf, nozzle_diameter, standoff, max_standoff, max_thickness, max_length } => {
+             put(out,57,&[Cell::Integer(owner),Cell::Text(process.key()),Cell::Integer(i64::from(*edge_start)),Cell::Text(kerf),Cell::Text(nozzle_diameter),Cell::Text(standoff),Cell::Text(max_standoff),Cell::Text(max_thickness),Cell::Text(max_length)])?;
+         }
+@@ -459,8 +465,9 @@
+             }
+             ProcessMeasure::BlindRivet {lower_input,shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius,..} => { put(&mut out,62,&[Cell::Integer(measure),Cell::Text(lower_input),Cell::Real(*shank_radius),Cell::Real(*body_length),Cell::Real(*min_grip),Cell::Real(*max_grip),Cell::Real(*min_radial_clearance),Cell::Real(*max_radial_clearance),Cell::Real(*head_radius),Cell::Real(*head_height),Cell::Real(*upset_radius),Cell::Real(*upset_height),Cell::Real(*nose_radius),Cell::Real(*nose_length),Cell::Real(*mandrel_radius)])?; }
+             ProcessMeasure::TwistDrill {radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance,through,required_material,..} => { if !matches!(required_material, crate::snapshot::StockMaterial::MildSteel | crate::snapshot::StockMaterial::Timber) {return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid drill material"));} put(&mut out,64,&[Cell::Integer(measure),Cell::Integer(i64::from(*through)),Cell::Text(required_material.key()),Cell::Real(*radius),Cell::Real(*point_angle),Cell::Real(*fluted_depth),Cell::Real(*stroke),Cell::Real(*bore_depth),Cell::Real(*remaining_web),Cell::Real(*clearance)])?; }
+             ProcessMeasure::DadoCut {radius,width,exposure,remaining_web,travel,feed,fence} => {put(&mut out,67,&[Cell::Integer(measure),Cell::Real(*radius),Cell::Real(*width),Cell::Real(*exposure),Cell::Real(*remaining_web),Cell::Real(*travel),Cell::Real(feed[0]),Cell::Real(feed[1]),Cell::Real(*fence)])?;}
++            ProcessMeasure::HorizontalBandCrosscut {kerf,blade_width,throat_depth,max_cut_height,minimum_clamp_length,minimum_offcut_length,approach_clearance,station} => {put(&mut out,71,&[Cell::Integer(measure),Cell::Real(*kerf),Cell::Real(*blade_width),Cell::Real(*throat_depth),Cell::Real(*max_cut_height),Cell::Real(*minimum_clamp_length),Cell::Real(*minimum_offcut_length),Cell::Real(*approach_clearance),Cell::Real(*station)])?;}
+             ProcessMeasure::PlungeGroove {radius,kerf,depth,min_web,travel,start,end} => {put(&mut out,69,&[Cell::Integer(measure),Cell::Real(*radius),Cell::Real(*kerf),Cell::Real(*depth),Cell::Real(*min_web),Cell::Real(*travel),Cell::Real(start[0]),Cell::Real(start[1]),Cell::Real(start[2]),Cell::Real(end[0]),Cell::Real(end[1]),Cell::Real(end[2])])?;}
+             ProcessMeasure::MoveMember {offset} => {put(&mut out,66,&[Cell::Integer(measure),Cell::Real(offset[0]),Cell::Real(offset[1]),Cell::Real(offset[2])])?;}
+             ProcessMeasure::PlaceMember {width,depth,height,material,..} => {
+                 put(&mut out,59,&[Cell::Integer(measure),Cell::Real(*width),Cell::Real(*depth),Cell::Real(*height),Cell::Text(material.key())])?;
+@@ -600,8 +607,9 @@
+         }
+         "blindRivet" => { let row=rows.one(63,parent,c)?; MeasureRecipe::BlindRivet {shank_radius:text(row,2,c)?,body_length:text(row,3,c)?,min_grip:text(row,4,c)?,max_grip:text(row,5,c)?,min_radial_clearance:text(row,6,c)?,max_radial_clearance:text(row,7,c)?,head_radius:text(row,8,c)?,head_height:text(row,9,c)?,upset_radius:text(row,10,c)?,upset_height:text(row,11,c)?,nose_radius:text(row,12,c)?,nose_length:text(row,13,c)?,mandrel_radius:text(row,14,c)?} }
+         "twistDrill" => { let row=rows.one(65,parent,c)?; let through=match row.integer(2)? {0=>false,1=>true,_=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid drill mode"))};let required_material=match row.text(3)? {"mildSteel"=>crate::snapshot::StockMaterial::MildSteel,"timber"=>crate::snapshot::StockMaterial::Timber,_=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid drill material"))}; MeasureRecipe::TwistDrill {through,required_material,radius:text(row,4,c)?,point_angle:text(row,5,c)?,fluted_depth:text(row,6,c)?,stroke:text(row,7,c)?,bore_depth:text(row,8,c)?,remaining_web:text(row,9,c)?,clearance:text(row,10,c)?} }
+         "dadoCut" => {let row=rows.one(68,parent,c)?;MeasureRecipe::DadoCut {radius:text(row,2,c)?,width:text(row,3,c)?,exposure:text(row,4,c)?,remaining_web:text(row,5,c)?,travel:text(row,6,c)?}}
++        "horizontalBandCrosscut" => {let row=rows.one(72,parent,c)?;MeasureRecipe::HorizontalBandCrosscut {kerf:text(row,2,c)?,blade_width:text(row,3,c)?,throat_depth:text(row,4,c)?,max_cut_height:text(row,5,c)?,minimum_clamp_length:text(row,6,c)?,minimum_offcut_length:text(row,7,c)?,approach_clearance:text(row,8,c)?}}
+         "plungeGroove" => {let row=rows.one(70,parent,c)?;MeasureRecipe::PlungeGroove {radius:text(row,2,c)?,kerf:text(row,3,c)?,depth:text(row,4,c)?,min_web:text(row,5,c)?,travel:text(row,6,c)?}}
+         "throughProfile" => {
+             let row=rows.one(57,parent,c)?;
+             let process=crate::snapshot::ProfileProcess::from_key(row.text(2)?).ok_or_else(||ValueError::new(ValueRefusalKind::InvalidValue,"invalid profile process"))?;
+@@ -773,9 +781,12 @@
+         };
+         let origins = rows.children(23, step.rowid, false, c)?;
+         let origin = ownership::optional(origins.first().map(|row| Ok::<_, ValueError>(crate::snapshot::StepOrigin { machine_id: text(row, 2, c)?, capability_id: text(row, 3, c)? })).transpose()?);
+         let measure = rows.one(24, step.rowid, c)?;
+-        let measure = if measure.text(2)?=="plungeGroove" {
++        let measure = if measure.text(2)?=="horizontalBandCrosscut" {
++            if !rows.children(28,measure.rowid,false,c)?.is_empty() {return Err(ValueError::new(ValueRefusalKind::InvalidValue,"crosscut has no pose"));}
++            let row=rows.one(71,measure.rowid,c)?;ProcessMeasure::HorizontalBandCrosscut {kerf:scalar(row,2,&HORIZONTAL_BAND,c)?,blade_width:scalar(row,3,&HORIZONTAL_BAND,c)?,throat_depth:scalar(row,4,&HORIZONTAL_BAND,c)?,max_cut_height:scalar(row,5,&HORIZONTAL_BAND,c)?,minimum_clamp_length:scalar(row,6,&HORIZONTAL_BAND,c)?,minimum_offcut_length:scalar(row,7,&HORIZONTAL_BAND,c)?,approach_clearance:scalar(row,8,&HORIZONTAL_BAND,c)?,station:scalar(row,9,&HORIZONTAL_BAND,c)?}
++        } else if measure.text(2)?=="plungeGroove" {
+             if !rows.children(28,measure.rowid,false,c)?.is_empty() {return Err(ValueError::new(ValueRefusalKind::InvalidValue,"groove has no pose"));}
+             let row=rows.one(69,measure.rowid,c)?;ProcessMeasure::PlungeGroove {radius:scalar(row,2,&GROOVE,c)?,kerf:scalar(row,3,&GROOVE,c)?,depth:scalar(row,4,&GROOVE,c)?,min_web:scalar(row,5,&GROOVE,c)?,travel:scalar(row,6,&GROOVE,c)?,start:[scalar(row,7,&GROOVE,c)?,scalar(row,8,&GROOVE,c)?,scalar(row,9,&GROOVE,c)?],end:[scalar(row,10,&GROOVE,c)?,scalar(row,11,&GROOVE,c)?,scalar(row,12,&GROOVE,c)?]}
+         } else if measure.text(2)?=="dadoCut" {
+             if !rows.children(28,measure.rowid,false,c)?.is_empty() {return Err(ValueError::new(ValueRefusalKind::InvalidValue,"dado has no pose"));}

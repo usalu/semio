@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "mutation": "wrong-package",
+      "accepted": false
+    },
+    {
+      "mutation": "wrong-cut",
+      "accepted": false
+    },
+    {
+      "mutation": "wrong-app",
+      "accepted": false
+    },
+    {
+      "mutation": "wrong-descriptor",
+      "accepted": false
+    }
+  ]
+}

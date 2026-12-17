@@ -1,0 +1,38 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
+@@ -9,7 +9,7 @@
+ import { type PluginDispatchHintV1 } from "@semio-tech/framework";
+ import { createShardCommandIngressPages, type ShardEventEnvelope, type ShardJobStep } from "@semio-tech/framework/actor/shard-client/wire";
+ import { hostContinuations } from "@semio-tech/framework/async/continuation";
+-import { drainTypedOperationBatches, wireTurnStatusTag } from "@semio-tech/framework/actor/wire-turn";
++import { drainTypedOperationBatches, drainTypedOperationTurns, wireTurnStatusTag } from "@semio-tech/framework/actor/wire-turn";
+ import { type ActorDocumentMessagePortV1 } from "@semio-tech/framework/backbone/binding";
+ import { beginSpawnedJobV1 } from "../💼️job-ledger/🟦️.ts";
+ import {
+@@ -665,14 +665,15 @@
+   const rearmedDrains = new Set<number>();
+   const drainTypedOperations = async (instanceId: number): Promise<void> => {
+     const live = (): boolean => !state.disposing && !closingInstances.has(instanceId) && actorIdByInstance.has(instanceId);
+-    if (!live() || pendingSnapshotReads.has(requireActorId(instanceId))) return;
++    if (!live()) return;
+     if (drainingInstances.has(instanceId)) { rearmedDrains.add(instanceId); return; }
+     drainingInstances.add(instanceId);
+     let pollActivation: ReturnType<typeof shardClient.captureActorActivation> | undefined;
+     try {
+       do {
+         rearmedDrains.delete(instanceId);
+-        await drainTypedOperationBatches(PLUGIN_OPERATION_DRAIN_BUDGET, live, async () => {
++        const drain = pendingSnapshotReads.has(requireActorId(instanceId)) ? drainTypedOperationTurns : drainTypedOperationBatches;
++        await drain(PLUGIN_OPERATION_DRAIN_BUDGET, live, async () => {
+           const actorId = requireActorId(instanceId);
+           const activation = shardClient.captureActorActivation(actorId);
+           pollActivation = activation;
+@@ -688,7 +689,7 @@
+           publishDrainTurn(instanceId, settled, documentPort);
+           return { status: park.parked ? "idle" : settled.status, nextWake: settled.nextWake };
+         }, yieldPluginUiContinuation);
+-      } while (rearmedDrains.has(instanceId) && live() && !pendingSnapshotReads.has(requireActorId(instanceId)));
++      } while (rearmedDrains.has(instanceId) && live());
+     } catch (error) {
+       if (error instanceof SemioFaultError) publishOperationFault(instanceId, error);
+       else if (error instanceof Error && pollActivation && live() &&

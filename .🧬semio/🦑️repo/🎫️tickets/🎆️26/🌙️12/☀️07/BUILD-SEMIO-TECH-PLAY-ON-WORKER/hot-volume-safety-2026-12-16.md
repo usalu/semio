@@ -1,0 +1,13 @@
+# Hot Volume Safety
+
+The new checkout snapshot caller imports an absent `🤫️hot-volume/🟦️.ts` and requests optional marker creation on dedicated cache or overlay mounts. No implementation was present in the available captured lanes. Its API requires `ensureHotVolumeSilenceV1(base, {check}, {ports?})`.
+
+Node path-based writes cannot establish mount custody and exclude ancestor symlink replacement atomically. No existing directory-relative native marker operation with authoritative mount ownership was identified in the scoped platform search. Therefore a safe implementation must refuse ambiguous mounts and needs a custody-bound native operation before issuing filesystem writes; a no-op would not deliver quieting. The existing peer caller should be coordinated until that operation is available. No mount or operating system state was changed.
+
+The optional missing import, helper and pre-capture invocation were removed after confirming the module was still absent. The exact removed hunks are retained in `hot-volume-caller-restore.patch`. The light Bun scan run 20261216T103020563Z-93996-hiy5kg confirms that import is gone; it found a separate newly appeared `copy-cancellation.test.ts` import of the deleted checkout volume module. That test uses it only for an overlay spy and needs coordination with its author.
+
+The cancellation test no longer imports or spies on the deleted overlay volume; its cancellation and copy assertions remain. The hot-volume caller reappeared through replication and was removed again after rechecking module absence. The isolated test run 20261216T103136217Z-95674-e0u108 passed one test and four assertions using ticket-local scratch; its test-owned directory was cleaned. The prior run 20261216T103115757Z-95191-e5b1s5 did not execute a test because the caller had reappeared.
+
+The unavailable optional caller reappeared again and was removed from live after the module absence and exact hunks were rechecked. Directory cancellation test 20261216T141406967Z-45447-vlhqrj passed four assertions. Parallel static audits of live (20261216T141337743Z-45021-lsgu4j, read before removal) and bf8f4 (20261216T141337800Z-45022-d3mpyd) found the independently owned missing unit-cache lane-image import in both and the already reported retired cleanup test; no other production missing imports or parse errors. No sealed source was edited.
+
+During capture 20261216T141429415Z-45859-s7skxh the same absent optional hot-volume source edge reappeared. The exact import, helper and pre-capture invocation were removed again after rechecking module absence and the live file. The earlier isolated directory cancellation test remains the applicable behavioral evidence; no new compile was started.

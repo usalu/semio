@@ -102,3 +102,42 @@ Feature: Three playgrounds over one scene, each placed figure and the whole time
     Given a reader stopped the playground catalog load
     When they choose to try again
     Then the remaining ready assets can be placed
+
+  Scenario: Zoom the floor plan
+    Given the floor plan playground
+    When the reader scrolls up over the drawing
+    Then the drawing grows
+    When the reader selects zoom out
+    Then the drawing shrinks
+    And the point beneath the pointer remains fixed
+    When the reader drags empty space
+    Then the drawing pans
+    When the reader spreads two fingers over empty space
+    Then the drawing grows
+
+  Scenario: Load only the visible palette page
+    Given a catalog with more than one page of assets
+    When the playground opens
+    Then the palette lists the first page from the manifest
+    And only visible or placed assets are loaded
+    When the reader turns the page
+    Then its assets load without loading the whole catalog
+
+  Scenario Outline: Filter and place houses in every playground
+    Given a catalog with humans and houses
+    And the <playground> playground is open
+    When the reader filters the palette to houses
+    Then houses are offered and humans are hidden
+    When the reader places a house
+    Then the house is added to the shared scene
+
+    Examples:
+      | playground |
+      | section    |
+      | floor plan |
+      | 3D         |
+
+  Scenario: Fit an asymmetric building site
+    Given a house with a basement and sloping terrain
+    When I fit the section and floor plan
+    Then the drawing remains inside each stage including the terrain below ground

@@ -1,0 +1,14 @@
+[
+  {"id":"exact manifest under held cut","schema":true,"accepted":true},
+  {"id":"one manifest at cut root","manifest":"Cargo.toml","schema":true,"accepted":true},
+  {"id":"changed digest","heldDigest":"2","schema":true,"accepted":false},
+  {"id":"foreign holder","heldRoot":"other","schema":true,"accepted":false},
+  {"id":"manifest physical alias","physical":"other","schema":true,"accepted":false},
+  {"id":"parent traversal","manifest":"../Cargo.toml","schema":true,"accepted":false},
+  {"id":"dot path","manifest":"src/./Cargo.toml","schema":true,"accepted":false},
+  {"id":"non-Cargo manifest","manifest":"src/Package.toml","schema":false,"accepted":false},
+  {"id":"drive-qualified manifest","manifest":"X:/Cargo.toml","schema":false,"accepted":false},
+  {"id":"backslash manifest","manifest":"src\\Cargo.toml","schema":false,"accepted":false},
+  {"id":"relative source root","root":"relative","schema":true,"accepted":false},
+  {"id":"unknown bypass flag","extra":true,"schema":false,"accepted":false}
+]

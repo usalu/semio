@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.norm.din16798.hourly-source-destination.v1",
+  "title": "DIN EN 16798 Hourly Source Destination",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "path",
+    "baseRevision"
+  ],
+  "properties": {
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "x-maxUtf8Bytes": 1024
+    },
+    "baseRevision": {
+      "type": "array",
+      "minItems": 32,
+      "maxItems": 32,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    }
+  }
+}

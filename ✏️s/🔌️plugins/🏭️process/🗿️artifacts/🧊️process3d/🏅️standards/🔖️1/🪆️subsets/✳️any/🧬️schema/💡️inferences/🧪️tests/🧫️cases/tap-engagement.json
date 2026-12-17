@@ -1,0 +1,56 @@
+{
+  "stock": {
+    "origin": [
+      -0.05,
+      -0.05,
+      -0.01
+    ],
+    "dimensions": [
+      0.1,
+      0.1,
+      0.02
+    ],
+    "material": "mildSteel"
+  },
+  "pilot": {
+    "center": [
+      0,
+      0
+    ],
+    "radius": 0.0033,
+    "through": true
+  },
+  "tap": {
+    "minorRadius": 0.0033,
+    "majorRadius": 0.004,
+    "pitch": 0.00125,
+    "strokeDepth": 0.015,
+    "leadLength": 0.0025,
+    "entry": [
+      0,
+      0,
+      0.01
+    ]
+  },
+  "expected": {
+    "fullThreadDepth": 0.0125,
+    "fullTurns": 10,
+    "engagementTop": 0.0075,
+    "engagementBottom": -0.005
+  },
+  "invalid": [
+    "missingPilot",
+    "blindPilot",
+    "wrongMaterial",
+    "wrongMinorRadius",
+    "majorAtOrBelowMinor",
+    "nonPositivePitch",
+    "nonPositiveLead",
+    "insufficientFullTurn",
+    "strokeBeyondPilot",
+    "offAxis",
+    "tiltedAxis",
+    "entryOffTop",
+    "majorBreakout"
+  ]
+}

@@ -1,0 +1,88 @@
+--- 🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs
++++ 🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs
+@@ -2,7 +2,7 @@
+ use crate::{RasterImage,PagedRaster};
+ /// 🖼️ Selects the native output owner without changing JPEG reconstruction.
+ pub trait JpegRaster:Default+semio_framework_value::retirement::RetireOwned{
+- fn prepare(&mut self,width:usize,height:usize)->Result<(),JpegDecodeError>;
++ fn prepare(&mut self,width:usize,height:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<(),JpegDecodeError>;
+  fn allocation_demand(&self,width:usize,height:usize)->usize;
+  fn empty(&self)->bool;
+  fn needs_initialization(&self,width:usize,height:usize)->bool;
+@@ -11,7 +11,7 @@
+  fn write(&mut self,index:usize,pixel:[u8;4]);
+ }
+ impl JpegRaster for RasterImage{
+- fn prepare(&mut self,width:usize,height:usize)->Result<(),JpegDecodeError>{self.width=width as u32;self.height=height as u32;self.pixels.try_reserve_exact(width*height*4).map_err(|_|invalid("JPEG output allocation refused"))}
++ fn prepare(&mut self,width:usize,height:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<(),JpegDecodeError>{if width==0||height==0||self.pixels.capacity()!=0||effect.actual().is_some(){return Err(invalid("JPEG output allocation contract refused"))}let bytes=width.checked_mul(height).and_then(|n|n.checked_mul(4)).ok_or_else(||invalid("JPEG output size overflow"))?;let layout=std::alloc::Layout::array::<u8>(bytes).map_err(|_|invalid("JPEG output layout refused"))?;let grant=effect.grant();if grant.maximum_items==0||grant.maximum_copy_bytes<size_of::<Vec<u8>>()||grant.maximum_capacity_bytes<bytes||grant.maximum_depth==0{return Err(invalid("JPEG output grant refused"))}JpegDecodeJob::<Vec<u8>,RasterImage>::record(effect,1)?;*effect.actual()=Some(0);let raw=unsafe{std::alloc::alloc(layout)};if raw.is_null(){return Err(invalid("JPEG output allocation refused"))}*effect.actual()=Some(bytes);self.pixels=unsafe{Vec::from_raw_parts(raw,0,bytes)};self.width=width as u32;self.height=height as u32;Ok(())}
+  fn allocation_demand(&self,width:usize,height:usize)->usize{width*height*4}
+  fn empty(&self)->bool{self.pixels.is_empty()}
+  fn needs_initialization(&self,width:usize,height:usize)->bool{self.pixels.len()<width*height*4}
+@@ -20,7 +20,7 @@
+  fn write(&mut self,index:usize,pixel:[u8;4]){self.pixels[index*4..index*4+4].copy_from_slice(&pixel)}
+ }
+ impl JpegRaster for PagedRaster{
+- fn prepare(&mut self,width:usize,height:usize)->Result<(),JpegDecodeError>{self.width=width as u32;self.height=height as u32;Ok(())}
++ fn prepare(&mut self,width:usize,height:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<(),JpegDecodeError>{JpegDecodeJob::<Vec<u8>,RasterImage>::record(effect,1)?;self.width=width as u32;self.height=height as u32;Ok(())}
+  fn allocation_demand(&self,_:usize,_:usize)->usize{0}
+  fn empty(&self)->bool{self.samples.is_empty()}
+  fn needs_initialization(&self,width:usize,height:usize)->bool{self.samples.len()<width*height}
+@@ -53,6 +53,10 @@
+  fn byte_len(&self)->usize{self.len()}
+  fn byte_at(&self,index:usize)->Option<u8>{self.retained_bytes().contiguous_at(index)?.first().copied()}
+ }
++/// 🧾️ Reports the physical allocation attempt and retained progress even when allocation fails.
++#[derive(Debug)]
++pub struct JpegOutputAllocationTurn { pub result:Result<(),JpegDecodeError>, pub progress:RetainedCloneProgress, pub actual:Option<usize>, pub work:u128 }
++
+ #[derive(Debug,semio_framework_value::RetireOwned)]
+ pub struct JpegDecodeInput<S=Vec<u8>> {pub data:S,pub max_pixels:usize,pub max_bytes:usize,pub max_segments:usize,pub max_working_bytes:usize}
+ #[derive(Clone,Copy,Debug,PartialEq,Eq,semio_framework_value::RetireOwned)]
+@@ -89,7 +93,20 @@
+  pub fn next_release_byte_demand(&self)->usize{0}
+  pub fn next_depth_demand(&self)->usize{if self.phase=="initialize"&&self.initialize_at<self.component_count*2{let c=&self.components[self.initialize_at/2];if self.initialize_at%2==0&&c.coefficients.len()<c.cols*c.rows{return c.coefficients.next_demand().map_or(usize::MAX,|d|d.depth)}if self.initialize_at%2==1&&c.samples.len()<c.cols*c.rows*64{return c.samples.next_demand().map_or(usize::MAX,|d|d.depth)}}if self.phase=="initialize"&&self.initialize_at>=self.component_count*2&&self.image.needs_initialization(self.width,self.height){return self.image.initialization_demand(self.width,self.height).depth}usize::from(self.phase!="complete"&&self.phase!="transferred")}
+  fn check(&self)->Result<(),JpegDecodeError>{if self.cancelled{Err(JpegDecodeError::Cancelled)}else if let Some(error)=self.failure{Err(error)}else{Ok(())}}
+- /// ⛽️ Runs funded actions and records the actions' honest work (source bytes read, samples produced, pixels converted) once per turn on the caller's effect.
++  /// 🧺️ Reserves the exact output owner as one independently receipted original effect.
++  pub fn advance_output_allocation(&mut self,effect:&mut RetainedAllocationEffect<'_>)->JpegOutputAllocationTurn{
++   let empty=|result|JpegOutputAllocationTurn{result,progress:Default::default(),actual:None,work:0};
++   if let Err(error)=self.check(){return empty(Err(error))}
++   if self.phase!="allocate"||self.allocate_at<self.component_count*2{return empty(Err(invalid("JPEG output allocation is not next")))}
++   let grant=effect.grant();let capacity=self.image.allocation_demand(self.width,self.height);let copy=self.next_copy_byte_demand();
++   if grant.maximum_items==0||grant.maximum_copy_bytes<copy||grant.maximum_capacity_bytes<capacity||grant.maximum_depth<1||capacity>0&&effect.actual().is_some(){return empty(Ok(()))}
++   let remaining=match effect.remaining_work_units(){Ok(value)=>value,Err(_)=>return empty(Err(JpegDecodeError::WorkLimit))};if remaining<1{return empty(Ok(()))}
++   let before=effect.performed_work();
++   let result=self.image.prepare(self.width,self.height,effect);let work=effect.performed_work().saturating_sub(before);self.work=self.work.saturating_add(work as u64);
++   let actual=if capacity>0{*effect.actual()}else{None};
++   match result{Ok(())=>{self.phase="initialize";JpegOutputAllocationTurn{result:Ok(()),progress:RetainedCloneProgress{copied_items:1,copied_bytes:copy,retained_capacity_bytes:capacity,..Default::default()},actual,work}},Err(error)=>{self.failure=Some(error);JpegOutputAllocationTurn{result:Err(error),progress:Default::default(),actual,work}}}
++  }
++  /// ⛽️ Runs funded actions and records the actions' honest work (source bytes read, samples produced, pixels converted) once per turn on the caller's effect.
+  pub fn advance(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<(JpegDecodeProgress,RetainedCloneProgress),JpegDecodeError>{
+   self.check()?;
+   let grant=effect.grant();
+@@ -99,6 +116,7 @@
+    || grant.maximum_depth<self.next_depth_demand(){
+    return Ok((self.progress(),RetainedCloneProgress::default()));
+   }
++  if self.phase=="allocate"&&self.allocate_at>=self.component_count*2{let turn=self.advance_output_allocation(effect);turn.result?;return Ok((self.progress(),turn.progress))}
+   if self.phase=="initialize"&&self.initialize_at<self.component_count*2&&self.initialize_at%2==0{
+    let c=&mut self.components[self.initialize_at/2];
+    if c.coefficients.len()<c.cols*c.rows{
+@@ -124,7 +142,7 @@
+    return Ok((self.progress(),receipt));
+   }
+   let mut receipt=RetainedCloneProgress::default();let mut charged=0u64;let budget=effect.remaining_work_units().unwrap_or(0);
+-  for _ in 0..grant.maximum_items{if matches!(self.phase,"complete"|"transferred")||charged>=budget{break;}let copy=self.next_copy_byte_demand();let capacity=self.next_capacity_byte_demand();if grant.maximum_depth<1||copy>grant.maximum_copy_bytes.saturating_sub(receipt.copied_bytes)||capacity>grant.maximum_capacity_bytes.saturating_sub(receipt.retained_capacity_bytes){break;}let needed=match self.phase{"entropy"=>1024,"transform"=>64,"markers"=>32,"tables"=>2,_=>1};if budget-charged<needed{break}let work=match self.step(budget-charged){Ok(work)=>work,Err(error)=>{self.failure=Some(error);let _=effect.performed(charged+1);return Err(error);}};charged+=work;self.work+=work;receipt.copied_items+=1;receipt.copied_bytes+=copy;receipt.retained_capacity_bytes+=capacity;}
++  for _ in 0..grant.maximum_items{if matches!(self.phase,"complete"|"transferred")||charged>=budget{break;}let copy=self.next_copy_byte_demand();let capacity=self.next_capacity_byte_demand();if grant.maximum_depth<1||copy>grant.maximum_copy_bytes.saturating_sub(receipt.copied_bytes)||capacity>grant.maximum_capacity_bytes.saturating_sub(receipt.retained_capacity_bytes){break;}let needed=match self.phase{"entropy"=>1024,"transform"=>64,"markers"=>32,"tables"=>2,_=>1};if budget-charged<needed{break}let work=match self.step(budget-charged){Ok(work)=>work,Err(error)=>{self.failure=Some(error);let _=effect.performed(charged+1);return Err(error);}};charged+=work;self.work+=work;receipt.copied_items+=1;receipt.copied_bytes+=copy;receipt.retained_capacity_bytes+=capacity;if matches!(self.phase,"allocate"|"initialize"){break;}}
+   if charged>0{if let Err(error)=Self::record(effect,charged){self.failure=Some(error);return Err(error);}}
+   Ok((self.progress(),receipt))
+  }
+@@ -167,7 +185,7 @@
+  }
+  fn allocate_step(&mut self)->Result<(),JpegDecodeError>{
+   if self.allocate_at<self.component_count*2{let c=&mut self.components[self.allocate_at/2];self.allocate_at+=1;return Ok(());}
+-  self.image.prepare(self.width,self.height)?;self.phase="initialize";Ok(())
++  Err(invalid("JPEG output allocation requires its own turn"))
+  }
+  fn initialize_step(&mut self)->u64{
+   if self.initialize_at<self.component_count*2{let c=&mut self.components[self.initialize_at/2];if self.initialize_at%2==0{if c.coefficients.len()<c.cols*c.rows{return 0;}}else if c.samples.len()<c.cols*c.rows*64{return 0;}self.initialize_at+=1;return 1;}

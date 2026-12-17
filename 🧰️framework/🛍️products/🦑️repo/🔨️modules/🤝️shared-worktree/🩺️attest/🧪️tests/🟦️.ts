@@ -413,14 +413,6 @@ test("AppleDouble names next to origin directories are not origins",async()=>{
  expect(Object.keys(await readAttestationsV1(store))).toEqual(["a1"]);
 });
 
-test("an attestation carries the top faults of the daemon in both languages and the schema refuses more than five or a message without a language",async()=>{
- const store=temp("faults"),fault=(kind:string)=>({kind,count:3,sinceMs:1,lastMs:2,en:"a fault",de:"ein Fehler"}),base={version:1 as const,originId:"a1",groupId:"g1",platform:"linux",wallMs:1_700_000_000_000,hlc:"1700000000000-000000-a1",sync:true,code:"d".repeat(64),cursors:{},files:1,manifest:"1".repeat(64),head:null,indexTree:null,view:null,guards:null,latency:null,queue:{incoming:0}};
- await writeAttestationV1(store,{...base,faults:[fault("bad-line"),fault("torn")]} as never);
- expect((await readAttestationV1(store,"a1"))?.faults?.map(item=>item.kind)).toEqual(["bad-line","torn"]);
- expect(validator("Attestation")({...base,faults:Array.from({length:6},(_,index)=>fault(`k${index}`))})).toBe(false);
- expect(validator("Attestation")({...base,faults:[{kind:"x",count:1,sinceMs:1,lastMs:1,en:"a"}]})).toBe(false);
-});
-
 test("a replica that cannot read blobs is named by a blobs warning while the failure is recent, and the verdict stays ok",async()=>{
  const store=temp("store"),now=1_700_000_000_000,common={version:1 as const,groupId:"g1",platform:"linux",wallMs:now,hlc:"1700000000000-000000-a1",sync:true,code:"d".repeat(64),cursors:{},files:1,manifest:"1".repeat(64),head:null,indexTree:null,view:null,queue:{incoming:0},guards:null,latency:silent};
  await writeAttestationV1(store,{...common,originId:"a1",failures:[{kind:"blob-wanted",count:3,lastMs:now-5000}]});

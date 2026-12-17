@@ -27,7 +27,7 @@ test("the authored verdicts hold for every host of the matrix",()=>{for(const it
 test("the gate agrees with the independent oracle for every host of the matrix",()=>{expect<unknown>(fixture.cases.map(gate)).toEqual(oracle(fixture.cases));});
 test("the matrix covers every way a cargo run is held back and every width it is granted",()=>{
  const reasons=new Set(fixture.cases.map(item=>item.expected.reason)),widths=new Set(fixture.cases.filter(item=>item.expected.verdict==="admit").map(item=>item.expected.jobs));
- for(const reason of ["fits","reduced","memory","pressure-critical","pressure-warn","swap","swap-activity","files","attaches"])expect(reasons.has(reason),reason).toBe(true);
+ for(const reason of ["fits","reduced","memory","pressure-critical","pressure-warn","swap","swap-activity","files"])expect(reasons.has(reason),reason).toBe(true);
  expect(widths.size).toBeGreaterThanOrEqual(4);
 });
 
@@ -36,7 +36,7 @@ test("a cargo run on a host that cannot carry one job starts nothing, says that 
  const directory=mkdtempSync(join(tmpdir(),"nc-"));roots.push(directory);
  const waiting=fixture.waiting,abort=new AbortController(),lines:string[]=[],timer=setTimeout(()=>abort.abort(),waiting.cancelAfterMilliseconds);
  const waitPolicy=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0}});
- const host=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:waiting.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:1000000,attachedImages:null});
+ const host=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:waiting.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:1000000});
  let started=false;
  try{
   await expect(withBuildCapacityV1(["cargo","--store=shared","--configuration=prototype","--parallelism=8","--","check","-p","x"],{SEMIO_HOST_CAPACITY_DIRECTORY:directory,SEMIO_OFFLOAD:"never",LANG:"en_US.UTF-8"},async()=>{started=true;},{directory,policy:waitPolicy,strip:args=>args.filter(argument=>!argument.startsWith("--tool")),sample:async()=>({host:host(),swappedOutMegabytes:0}),observe:async()=>45,write:line=>{lines.push(line);},exitCode:()=>0,control:{signal:abort.signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined}})).rejects.toThrow();

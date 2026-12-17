@@ -1,0 +1,36 @@
+{
+  "base": {
+    "sampling": { "first": 600000, "last": 900000, "interval": 15000 },
+    "observation": { "watts": 6, "on": true, "safe": true, "offline": true, "idle": true, "maintenance": false, "quorum": true },
+    "now": 900000,
+    "maxWatts": 6,
+    "lastAttempt": null
+  },
+  "cases": [
+    { "name": "exact five minutes at the power ceiling", "expected": "cycle" },
+    { "name": "less than five observed minutes despite a fresh sample", "omit": [900000], "expected": "hold" },
+    { "name": "permitted gap at the limit", "omit": [720000, 735000], "expected": "cycle" },
+    { "name": "gap beyond the limit", "omit": [720000, 735000, 750000], "expected": "hold" },
+    { "name": "sample at freshness limit", "now": 945000, "expected": "cycle" },
+    { "name": "stale latest sample", "now": 945001, "expected": "hold" },
+    { "name": "future latest sample", "now": 899999, "expected": "hold" },
+    { "name": "previous attempt, including timestamp zero", "lastAttempt": 0, "expected": "hold" },
+    { "name": "malformed attempt timestamp", "lastAttempt": "unknown", "expected": "hold" },
+    { "name": "relay off", "replace": { "750000": { "on": false } }, "expected": "hold" },
+    { "name": "safety clearance withdrawn", "replace": { "750000": { "safe": false } }, "expected": "hold" },
+    { "name": "host seen online", "replace": { "750000": { "offline": false } }, "expected": "hold" },
+    { "name": "host not idle", "replace": { "750000": { "idle": false } }, "expected": "hold" },
+    { "name": "maintenance active", "replace": { "750000": { "maintenance": true } }, "expected": "hold" },
+    { "name": "quorum unavailable", "replace": { "750000": { "quorum": false } }, "expected": "hold" },
+    { "name": "above power ceiling", "replace": { "750000": { "watts": 6.01 } }, "expected": "hold" },
+    { "name": "negative power reading", "replace": { "750000": { "watts": -1 } }, "expected": "hold" },
+    { "name": "boolean-like input malformed", "replace": { "750000": { "quorum": 1 } }, "expected": "hold" },
+    { "name": "duplicate observation time", "replace": { "750000": { "at": 735000 } }, "expected": "hold" },
+    { "name": "observations out of order", "replace": { "750000": { "at": 730000 } }, "expected": "hold" },
+    { "name": "fractional timestamp", "replace": { "750000": { "at": 750000.5 } }, "expected": "hold" },
+    { "name": "invalid power ceiling", "maxWatts": -1, "expected": "hold" },
+    { "name": "no observations", "sampling": { "first": 915000 }, "expected": "hold" },
+    { "name": "complete new streak after healthy observation", "sampling": { "first": 585000 }, "replace": { "585000": { "offline": false } }, "expected": "cycle" },
+    { "name": "complete new streak after gap", "sampling": { "first": 540000 }, "omit": [555000, 570000, 585000], "expected": "cycle" }
+  ]
+}

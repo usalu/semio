@@ -1,0 +1,180 @@
+{
+  "schema": "semio.draw.editor-gesture-order.v1",
+  "size": [
+    40,
+    28
+  ],
+  "layers": [
+    {
+      "id": "red",
+      "group": [
+        "g",
+        "lower"
+      ],
+      "rect": [
+        4,
+        4,
+        16,
+        16
+      ],
+      "rgba": [
+        255,
+        0,
+        0,
+        255
+      ]
+    },
+    {
+      "id": "blue",
+      "group": [
+        "g",
+        "upper"
+      ],
+      "rect": [
+        16,
+        4,
+        8,
+        16
+      ],
+      "rgba": [
+        0,
+        0,
+        255,
+        255
+      ]
+    }
+  ],
+  "gesture": {
+    "target": "red",
+    "translate": [
+      8,
+      0
+    ]
+  },
+  "overlay": {
+    "id": "selection",
+    "group": [],
+    "rect": [
+      30,
+      4,
+      4,
+      4
+    ],
+    "rgba": [
+      0,
+      255,
+      0,
+      255
+    ]
+  },
+  "checks": {
+    "base": [
+      {
+        "point": [
+          6,
+          8
+        ],
+        "pixel": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "hit": "red"
+      },
+      {
+        "point": [
+          18,
+          8
+        ],
+        "pixel": [
+          0,
+          0,
+          255,
+          255
+        ],
+        "hit": "blue"
+      }
+    ],
+    "transformed": [
+      {
+        "point": [
+          6,
+          8
+        ],
+        "pixel": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "hit": null
+      },
+      {
+        "point": [
+          14,
+          8
+        ],
+        "pixel": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "hit": "red"
+      },
+      {
+        "point": [
+          18,
+          8
+        ],
+        "pixel": [
+          0,
+          0,
+          255,
+          255
+        ],
+        "hit": "blue"
+      },
+      {
+        "point": [
+          31,
+          5
+        ],
+        "pixel": [
+          0,
+          255,
+          0,
+          255
+        ],
+        "hit": null
+      }
+    ],
+    "appendOnly": [
+      {
+        "point": [
+          6,
+          8
+        ],
+        "pixel": [
+          255,
+          0,
+          0,
+          255
+        ]
+      },
+      {
+        "point": [
+          18,
+          8
+        ],
+        "pixel": [
+          255,
+          0,
+          0,
+          255
+        ]
+      }
+    ]
+  }
+}

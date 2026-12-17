@@ -80,7 +80,7 @@ test("the probe reads below the root like the build does: a nested place the sys
 
 test("the mount boundary: a cache image directory that answers EPERM even for the reset marker it does not contain makes the checkout denied and names the marker; ENOENT for it is fine",async()=>{
   const root=`${home}/Documents/semio`,info=(directory:boolean)=>({isDirectory:()=>directory});
-  const tree:Record<string,string[]>={[root]:["a",".cache"],[root+"/.cache"]:["b","f"],[root+"/.cache/b"]:["fixed.dmg","image.json","m"],[root+"/.cache/b/m"]:[],[root+"/.cache/f"]:[]};
+  const tree:Record<string,string[]>={[root]:["a",".cache"],[root+"/.cache"]:["b","f"],[root+"/.cache/b"]:["fixed.dir","image.json","m"],[root+"/.cache/b/m"]:[],[root+"/.cache/f"]:[]};
   const run=(code?:string,at=root+"/.cache/b/.reset.json")=>{
     const statted:string[]=[];
     return probeConsentV1(root,{...mac,list:async(path:string)=>{if(!tree[path])throw Object.assign(new Error("gone"),{code:"ENOENT"});return tree[path];},stat:async(path:string)=>{statted.push(path);if(path===at){throw Object.assign(new Error(code??"ENOENT"),{code:code??"ENOENT"});}if(path.endsWith("/.reset.json"))throw Object.assign(new Error("ENOENT"),{code:"ENOENT"});return info(Boolean(tree[path]));}}).then(value=>({value,statted}));
@@ -88,7 +88,7 @@ test("the mount boundary: a cache image directory that answers EPERM even for th
   const healthy=await run();
   expect(healthy.value).toEqual({state:"ok",folder:"Documents"});
   for(const directory of ["/.cache/b","/.cache/f","/.cache"])expect(healthy.statted,directory).toContain(root+directory+"/.reset.json");
-  expect(healthy.statted.indexOf(root+"/.cache/b/.reset.json"),"the marker is asked before the listing entries of its directory").toBeLessThan(healthy.statted.indexOf(root+"/.cache/b/fixed.dmg"));
+  expect(healthy.statted.indexOf(root+"/.cache/b/.reset.json"),"the marker is asked before the listing entries of its directory").toBeLessThan(healthy.statted.indexOf(root+"/.cache/b/fixed.dir"));
   expect((await run("EPERM")).value).toEqual({state:"denied",folder:"Documents",error:"EPERM",place:root+"/.cache/b/.reset.json"});
   expect((await run("EACCES")).value,"EACCES is no consent").toEqual({state:"ok",folder:"Documents"});
   expect((await run("EPERM",root+"/.cache/f/.reset.json")).value).toMatchObject({state:"denied",place:root+"/.cache/f/.reset.json"});

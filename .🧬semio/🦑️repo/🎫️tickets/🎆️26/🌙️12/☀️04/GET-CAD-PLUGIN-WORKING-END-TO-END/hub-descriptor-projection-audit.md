@@ -1,0 +1,7 @@
+# CAD trusted descriptor projection failure
+
+Run 20261213T150730917Z-79416-1fny7w reached the real Hub trusted-catalog open-targets command, which returned ArtifactAuthority(Catalog("package descriptor is not its exact canonical schema projection")). The retained source owner descriptor-validation/🦀️.rs:83–91 uses this same message for two distinct byte checks: decode/re-encode the input, then FromValue into PackageDescriptor followed by ToValue and wire encoding. The terminal message does not distinguish them.
+
+The snapshot committed CAD descriptor pack is 78165 bytes; staged TypeScript pack decoder followed by encoder reproduces it byte-for-byte. This is independent evidence that its TypeScript wire codec round trip succeeds, not proof of the Rust gate. The source-cut descriptor emitter explicitly wraps output in CanonicalDescriptorValue before encoding, unlike the Hub projection; however a deliberately reordered top-level TypeScript object still encodes to identical original bytes, so key ordering alone is not demonstrated as the failure. No schema or validation gate should be weakened based on that hypothesis.
+
+To isolate the actual mismatch, use a focused same-source Rust test with the real retained descriptor bytes and report the first differing field between decoded DslValue and the ToValue of the parsed PackageDescriptor, plus separately assert the Rust raw wire round trip. Preserve duplicate-field rejection and the exact schema projection. Until that is run, the dropped/defaulted member or alternate Rust wire behavior remains unproven.

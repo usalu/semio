@@ -1,0 +1,5 @@
+# Held Graph Retry Audit
+
+The held renderer builder is only called by the prepared playground and requires its live `PreparedComponentCutV1` plus original request. It visits surface, editor and graph in order. An exact retained digest retry checks each already-published Wasm package under retained cut custody, validates the expected package roster and rechecks the artifact before skipping it. Thus successful earlier renderer outputs can be reused; no supported independent graph-only command was found that carries this proof. The cut-qualified compiler lane explicitly uses `unitCache:false`, so an ordinary Graph build is not a guaranteed substitute.
+
+Native admission policy holds starts while the host warden reports guard or danger or swap-out is excessive, even when a unit has a grant. The 120-second temporary failure releases Cargo locks; policy retries while progress occurs and stops after three consecutive stalled runs. The supported response is to allow unrelated memory pressure to drain and retry the exact digest under capacity admission. A larger parent grant cannot bypass a warden guard. No compile or edit was initiated by this audit.

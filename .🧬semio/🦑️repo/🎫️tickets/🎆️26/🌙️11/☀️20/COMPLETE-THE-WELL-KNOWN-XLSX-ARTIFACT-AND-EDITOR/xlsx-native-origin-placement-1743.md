@@ -1,0 +1,13 @@
+# Native clipboard placement and origin
+
+12 December 2026, 17:43 UTC.
+
+The locked native macOS packet suite passed seven tests in run `20261212T174227351Z-29012-tk2pza`. It read the original JSON row and column from the authenticated action, exercised a nontrivial source coordinate, refused fractional, exponent, negative and out-of-u32 lexemes, and retired the original source after each refusal. Serde JSON independently checked the accepted or refused unsigned syntax in the fixture. The test also proved that dimensions remain unavailable before coordinator settlement and then report two rows, four maximum columns and six actual cells. The previous scalar, array, capacity and TSV cases still pass. [Official capture](🗑️generated/native-origin-runtime-02-capture.json) · [Verified 86-file source archive](🗑️generated/clipboard-origin-verified-inputs.json)
+
+The reader reuses the same paid unsigned span as array coordinates. The original verified packet issues each extent. The packet holds and incrementally reads the exact extent, then closes the receipt and reader before retiring the raw packet. A first compile exposed a missing result and receipt wrapper in the close callback. I corrected that wrapper and verified the retry with the full native packet suite.
+
+The worksheet helper now uses one grid placement calculation for the existing paste geometry and the measured dimensions of the native packet. Four focused extracted Rust tests passed for anchors, coordinate mapping, worksheet boundaries and a ragged range with relative formula translation. They use local placement types. The worksheet helper itself still needs validation in the full editor crate. [Geometry candidate and fixture](🗑️generated/clipboard-native-shape)
+
+The mixed-vacancy native acceptance fixture is staged against the actual editor dispatch and Calamine harness. The fixture checks one history item, undo and redo. It needs a route-specific witness and a mounted run to prove the new producer supplies the Store. Worksheet lease authority, the grouped Store update and the mounted save/reopen still need verification. [Mounted fixture evidence](mixed-vacancy-mounted-test.md) · [Store authority and batch order](mixed-paste-retained-batch-audit.md)
+
+A read-only comparison covered 19 published heads and 204 subsequent events. It found zero XLSX or exact staged-input changes, and a second read matched the captured heads. g1-m11 still attests sync false with the failed upgrade self-check. Current changes and test receipts are staged locally, and live product paths were untouched. [Peer receipt](🗑️generated/native-origin-peer-recheck.json)

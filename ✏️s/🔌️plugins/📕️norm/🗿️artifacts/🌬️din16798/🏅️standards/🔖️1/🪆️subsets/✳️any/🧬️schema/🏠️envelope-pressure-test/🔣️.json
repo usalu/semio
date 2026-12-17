@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/envelope-pressure-test/schema.json",
+  "title": "Documented envelope pressure test",
+  "description": "One coherent measurement basis for deriving the EN 16798-7 envelope leakage coefficient. Air permeability is per square metre of the recorded reference area.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "permeabilityM3HM2",
+    "referenceAreaM2",
+    "referencePressurePa",
+    "pressureExponent",
+    "testReference"
+  ],
+  "properties": {
+    "permeabilityM3HM2": {
+      "type": "number",
+      "minimum": 0
+    },
+    "referenceAreaM2": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "referencePressurePa": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "pressureExponent": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1
+    },
+    "testReference": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  }
+}

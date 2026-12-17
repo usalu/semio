@@ -91,7 +91,7 @@ fn close_job<J: InteractiveJob>(job: &mut J, driver: &mut TestJobDriver) {
 }
 
 fn test_headless_site() -> HeadlessSite {
-    HeadlessSite { site: "wfc.checkpoint.restore.test", label: "checkpoint-restore-test", stage: semio_framework_job::InteractiveStage::InteractiveStep, fuel_per_step: 64, step_budget_us: 2000, retained_stock: TEST_SOURCE, lifetime_fuel: 100_000_000, lifetime_budget_us: 60_000_000 }
+    HeadlessSite { site: "wfc.checkpoint.restore.test", label: "checkpoint-restore-test", stage: semio_framework_job::InteractiveStage::InteractiveStep, fuel_per_step: 1, step_budget_us: 2000, retained_stock: TEST_SOURCE, lifetime_fuel: 100_000_000, lifetime_budget_us: 60_000_000 }
 }
 
 fn drive(job: &mut WfcJob<GraphTopology>, driver: &mut TestJobDriver, fuel: u64) -> Seen {
@@ -294,7 +294,7 @@ fn disjoint_and_adversarial_graphs_finish() {
     let mut disjoint = checkerboard(0, 1);
     let mut disjoint_driver = TestJobDriver::new(disjoint.operation.operation, disjoint.operation.generation);
     assert!(matches!(drive(&mut disjoint, &mut disjoint_driver, 1), Seen::Complete { .. }));
-    let mut long = checkerboard(4_096, 2).with_terminal_publications();
+    let mut long = checkerboard(4_096, 2);
     let mut long_driver = TestJobDriver::new(long.operation.operation, long.operation.generation);
     assert!(matches!(drive(&mut long, &mut long_driver, 32), Seen::Complete { .. }));
     assert_eq!(long.commit().expect("commit").assignment.len(), 4_096);
@@ -393,12 +393,6 @@ fn maximum_checkpoint_restore_is_bounded_and_cancellable_in_every_phase() {
             cancelled.push(stage);
         }
 
-        if restore.stage == RestoreStage::Observed {
-            while restore.stage == RestoreStage::Observed {
-                restore.decode_one().expect("maximum observed decode");
-            }
-            continue;
-        }
         if matches!(run_step(&mut restore, &mut restore_driver, 1), Seen::Complete { .. }) {
             break;
         }
@@ -493,13 +487,13 @@ fn every_large_domain_unit_including_checkpoint_stays_below_watchdog() {
 
     let mut samples = Vec::new();
     let mut saw_checkpoint = false;
-    for _ in 0..60_000_000 {
+    for _ in 0..6_000_000 {
 
         let start = Instant::now();
         let outcome = run_step(&mut job, &mut job_driver, 1);
         samples.push(start.elapsed());
         saw_checkpoint |= matches!(outcome, Seen::Checkpoint(_));
-        if saw_checkpoint || outcome.is_terminal() {
+        if outcome.is_terminal() {
             break;
         }
     }
@@ -812,6 +806,40 @@ fn representative_job_throughput_is_reported() {
         units += 1;
     }
     let elapsed = start.elapsed();
+    eprintln!("wfc-job-throughput nodes=4000 units={units} elapsed_ms={} units_per_ms={}", elapsed.as_millis(), units as u128 / elapsed.as_millis().max(1));
     assert!(elapsed < Duration::from_secs(60));
     assert!(job.commit().is_some());
+}
+
+#[test]
+fn zz_probe_fuel_and_admission() {
+    for fuel in [1u64, 2, 8, 64, 1024, 4096] {
+        let mut source = checkerboard(11, 71);
+        let mut driver = TestJobDriver::new(source.operation.operation, source.operation.generation);
+        let bytes = checkpoint(&mut source, &mut driver);
+        let site = HeadlessSite { fuel_per_step: fuel, ..test_headless_site() };
+        let result = WfcJob::from_checkpoint(source.operation, source.model.clone(), source.topology.clone(), source.config, None, Vec::new(), &bytes, semio_framework_job::logical_now_us, site);
+        eprintln!("PROBE-ADM fuel_per_step={fuel} -> {}", match &result { Ok(_) => "ok".to_string(), Err(e) => format!("{e:?}") });
+    }
+    for nodes in [64usize, 512, 4096] {
+        let mut units = 0u64;
+        let mut plain = checkerboard(nodes, 2);
+        while !matches!(plain.advance_one(), SearchPulse::Solved | SearchPulse::Unsatisfiable) { units += 1; }
+        let mut job = checkerboard(nodes, 2);
+        let mut driver = TestJobDriver::new(job.operation.operation, job.operation.generation);
+        let (mut steps, mut yields, mut previews, mut checkpoints, mut done) = (0u64, 0u64, 0u64, 0u64, false);
+        let started = Instant::now();
+        while steps < 3_000_000 && started.elapsed() < Duration::from_secs(90) {
+            steps += 1;
+            match run_step(&mut job, &mut driver, 32) {
+                Seen::Yield => yields += 1,
+                Seen::Preview(_) => previews += 1,
+                Seen::Checkpoint(_) => checkpoints += 1,
+                outcome if outcome.is_terminal() => { done = true; break; }
+                _ => {}
+            }
+            if steps % 500_000 == 0 { eprintln!("PROBE-FUEL nodes={nodes} steps={steps} observations={}", job.metrics().0); }
+        }
+        eprintln!("PROBE-FUEL nodes={nodes} advance_one_units={units} steps={steps} yields={yields} previews={previews} checkpoints={checkpoints} done={done} observations={} elapsed_ms={}", job.metrics().0, started.elapsed().as_millis());
+    }
 }

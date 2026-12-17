@@ -3262,6 +3262,7 @@
     "✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.toml": "runtime",
     "✏️s/Cargo.toml": "runtime",
     "🌎️hub/🧩️compositions/🗄️stdio/🔮️oracles/📦️packages/🦀️rust/Cargo.toml": "isolated",
+    "🌎️hub/🧩️compositions/🪵️sourcing/Cargo.toml": "runtime",
     "🌎️hub/Cargo.toml": "runtime",
     "🎓️teaching/Cargo.toml": "runtime",
     "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.toml": "isolated",

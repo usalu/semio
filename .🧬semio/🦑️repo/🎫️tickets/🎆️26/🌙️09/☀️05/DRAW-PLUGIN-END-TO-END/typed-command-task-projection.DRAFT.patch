@@ -1,0 +1,230 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎨️theme-driver-settings/🛍️settings-and-marketplace-hosts/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎨️theme-driver-settings/🛍️settings-and-marketplace-hosts/🟦️.tsx
+@@ -12,10 +12,11 @@
+ import { type SettingsHostApi } from "../../../📌️ChromePanels/⚙️settings-general/🟦️.tsx";
+ import { createAppExtensionsPanelTab, type MarketplaceExtensionEntry } from "../../../📌️ChromePanels/🏪️marketplace-panel/🟦️.tsx";
+ import { AgentChatPanel } from "../../../💬️AgentChatPanel/🟦️.tsx";
+-import { TaskManagerWindow, installTasksV1, spawnedJobTasksV1, taskManagerToolRunIdV1, toolCallTasksV1, toolRunTasksV1, videoRenderExportTasksV1, iconRenderExportTasksV1, type TaskManagerDocumentTransferV1, type TaskManagerSourcesV1, type TaskManagerTaskV1 } from "../../../🧵️TaskManager/🟦️.tsx";
++import { TaskManagerWindow, commandTaskV1, installTasksV1, spawnedJobTasksV1, taskManagerToolRunIdV1, toolCallTasksV1, toolRunTasksV1, videoRenderExportTasksV1, iconRenderExportTasksV1, type TaskManagerDocumentTransferV1, type TaskManagerSourcesV1, type TaskManagerTaskV1 } from "../../../🧵️TaskManager/🟦️.tsx";
+ import { cancelIconExport, iconExportJobsSnapshot, subscribeIconExportJobs, type IconExportRow } from "../../../🖼️IconRenderHost/📤️export/🟦️.ts";
+ import { cancelVideoRenderExportV1, subscribeVideoRenderExportJobsV1, videoRenderExportJobsSnapshotV1 } from "../../../🎥️VideoRenderHost/🟦️.ts";
+ import { cancelSpawnedJobV1, pluginRuntimeActivationRegistryV1, spawnedJobsSnapshotV1, subscribeSpawnedJobsV1, type SpawnedJobRowV1 } from "../../../🔌️PluginRuntime/🟦️.tsx";
++import { createCommandTaskLedgerV1 } from "../../🏁️operation-settle/📋️command-tasks/🟦️.ts";
+ import type { useThemeAndDriverState, useThemeSaveAndSettingsHostRef } from "../🎨️theme-and-driver-state/🟦️.tsx";
+ 
+ /** ⚙ Builds the settings host and display tabs. */
+@@ -208,9 +209,10 @@
+    * (the plugin runtime's own ledger), every plugin installation and every agent tool call still running,
+    * each cancellable, above the actor table of the runtime this tab's plugins actually run on. The window
+    * reads through stable `sources`, so a job advancing re-renders the window, never the dock. */
++  const commandTasks = useMemo(createCommandTaskLedgerV1, []);
+   const taskManagerShellTasksRef = useRef<readonly TaskManagerTaskV1[]>([]);
+   const taskManagerListenersRef = useRef(new Set<() => void>());
+-  const taskManagerTasksCacheRef = useRef<{ readonly jobs: readonly SpawnedJobRowV1[]; readonly exports: readonly VideoRenderJobRow[]; readonly icons: readonly IconExportRow[]; readonly shell: readonly TaskManagerTaskV1[]; readonly transfers: readonly TaskManagerTaskV1[]; readonly tasks: readonly TaskManagerTaskV1[] } | null>(null);
++  const taskManagerTasksCacheRef = useRef<{ readonly jobs: readonly SpawnedJobRowV1[]; readonly exports: readonly VideoRenderJobRow[]; readonly icons: readonly IconExportRow[]; readonly shell: readonly TaskManagerTaskV1[]; readonly transfers: readonly TaskManagerTaskV1[]; readonly commands: ReturnType<typeof commandTasks.snapshot>; readonly tasks: readonly TaskManagerTaskV1[] } | null>(null);
+   const documentTransferFlightRef = useRef(false);
+   const documentTransfersRef = useRef(new Map<string, { readonly transfer: TaskManagerDocumentTransferV1; readonly abort: AbortController }>());
+   const documentTransferTasksRef = useRef<readonly TaskManagerTaskV1[]>([]);
+@@ -224,6 +226,7 @@
+   const taskManagerCancelRef = useRef<(task: TaskManagerTaskV1) => void>(() => undefined);
+   taskManagerCancelRef.current = (task) => {
+     if (task.lane === "job") cancelSpawnedJobV1(task.id.slice("job:".length));
++    else if (task.lane === "command") void commandTasks.cancel(task.id);
+     else if (task.lane === "activation") pluginInstallAbortsRef.current.get(task.id.slice("install:".length))?.abort();
+     else if (task.lane === "toolRun") fireToolRunControl(task, "abort");
+     else if (task.lane === "documentTransfer") documentTransfersRef.current.get(task.id.slice("documentTransfer:".length))?.abort.abort();
+@@ -242,10 +245,11 @@
+       const icons = iconExportJobsSnapshot();
+       const shell = taskManagerShellTasksRef.current;
+       const transfers = documentTransferTasksRef.current;
++      const commands = commandTasks.snapshot();
+       const cached = taskManagerTasksCacheRef.current;
+-      if (cached && cached.jobs === jobs && cached.exports === exports && cached.icons === icons && cached.shell === shell && cached.transfers === transfers) return cached.tasks;
+-      const tasks = [...spawnedJobTasksV1(jobs), ...videoRenderExportTasksV1(exports, uiLocaleRef.current), ...iconRenderExportTasksV1(icons, uiLocaleRef.current), ...shell, ...transfers];
+-      taskManagerTasksCacheRef.current = { jobs, exports, icons, shell, transfers, tasks };
++      if (cached && cached.jobs === jobs && cached.exports === exports && cached.icons === icons && cached.shell === shell && cached.transfers === transfers && cached.commands === commands) return cached.tasks;
++      const tasks = [...spawnedJobTasksV1(jobs), ...videoRenderExportTasksV1(exports, uiLocaleRef.current), ...iconRenderExportTasksV1(icons, uiLocaleRef.current), ...shell, ...transfers, ...commands.map(commandTaskV1)];
++      taskManagerTasksCacheRef.current = { jobs, exports, icons, shell, transfers, commands, tasks };
+       return tasks;
+     },
+     subscribe: (listener) => {
+@@ -253,17 +257,19 @@
+       const unsubscribeJobs = subscribeSpawnedJobsV1(listener);
+       const unsubscribeExports = subscribeVideoRenderExportJobsV1(listener);
+       const unsubscribeIcons = subscribeIconExportJobs(listener);
++      const unsubscribeCommands = commandTasks.subscribe(listener);
+       return () => {
+         taskManagerListenersRef.current.delete(listener);
+         unsubscribeJobs();
+         unsubscribeExports();
+         unsubscribeIcons();
++        unsubscribeCommands();
+       };
+     },
+     cancel: (task) => taskManagerCancelRef.current(task),
+     suspend: (task) => taskManagerSuspendRef.current(task, true),
+     resume: (task) => taskManagerSuspendRef.current(task, false),
+-  }), []);
++  }), [commandTasks]);
+   useEffect(() => {
+     const startedAt = installStartedAtRef.current;
+     for (const pluginId of [...startedAt.keys()]) if (!installingPluginIds.includes(pluginId)) startedAt.delete(pluginId);
+@@ -280,5 +286,5 @@
+     for (const listener of [...taskManagerListenersRef.current]) listener();
+   }, [agentBridge.conversation, installingPluginIds, toolRunPanelNode, focusedProgram?.pluginId, focusedProgram?.spawnedId]);
+   const frameworkTaskManagerTab = useMemo(() => createFrameworkTaskManagerPanelTab(() => <TaskManagerWindow sources={taskManagerSources} />), [taskManagerSources, uiLocale]);
+-  return { frameworkExtensionsTab, frameworkChatTab, taskManagerListenersRef, documentTransfersRef, documentTransferFlightRef, documentTransferTasksRef, frameworkTaskManagerTab };
++  return { frameworkExtensionsTab, frameworkChatTab, commandTasks, taskManagerListenersRef, documentTransfersRef, documentTransferFlightRef, documentTransferTasksRef, frameworkTaskManagerTab };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎨️theme-driver-settings/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎨️theme-driver-settings/🟦️.tsx
+@@ -7,10 +7,10 @@
+   const { operationRevealDelay, operationRevealDelayBounds, uiThemeBase, commitUiPreference, dispatch, uiThemeId, uiDriverDraft, uiDriver, noteOsCommand, uiDriverId, session, uiTerminology, uiDriverList, uiAppearance, uiLayout, mobile, dockLayoutStore, dockUiStateStore, uiLocale, uiThemeDirty, uiThemeList, setThemeId, setThemeColor, setThemeSpacing, setThemeFontStack, setThemeStroke, setThemeRadius, setThemeOpacity, setThemeMetric, setThemeAppearancePaint, resetTheme, controlKeybindings, controlKeybindingLabel, locks, mergePolicy, dispatchSetMergePolicy, displayHostRef, displayHost, defaultAppsHostRef, conflictsHostRef, defaultAppsHost, conflictsHost, loadedPlugins, pluginStatusById, catalog, extensionLedger, uninstallExtension, setExtensionEnabled, agentBridge, onActionStable, pluginInstallAbortsRef, uiLocaleRef, installingPluginIds, toolRunPanelNode, focusedProgram, keysByActionId, osCommands } = useThemeAndDriverState({ core });
+   const { uiDriverBase, uiDriverDirty, setDriverId, setDriverField, saveDriver, deleteDriver, driverSaveLabel, setDriverSaveLabel, saveTheme, deleteTheme, exportTheme, importTheme, themeSaveLabel, setThemeSaveLabel, keybindingCaptureControlId, setKeybindingCaptureControlId, setKeybindingOverride, resetKeybindingOverride, settingsHostRef } = useThemeSaveAndSettingsHostRef({ uiThemeBase, commitUiPreference, dispatch, uiThemeId, uiDriverDraft, uiDriver, noteOsCommand, uiDriverId });
+   const { frameworkDisplayTabs, frameworkSettingsTab } = useSettingsHost({ operationRevealDelay, operationRevealDelayBounds, session, uiTerminology, uiDriverId, uiDriverBase, uiDriverDirty, uiDriverList, setDriverId, setDriverField, saveDriver, deleteDriver, driverSaveLabel, setDriverSaveLabel, uiAppearance, commitUiPreference, noteOsCommand, uiLayout, mobile, dispatch, dockLayoutStore, dockUiStateStore, uiLocale, uiThemeBase, uiThemeId, uiThemeDirty, uiThemeList, setThemeId, setThemeColor, setThemeSpacing, setThemeFontStack, setThemeStroke, setThemeRadius, setThemeOpacity, setThemeMetric, setThemeAppearancePaint, saveTheme, deleteTheme, resetTheme, exportTheme, importTheme, themeSaveLabel, setThemeSaveLabel, controlKeybindings, controlKeybindingLabel, keybindingCaptureControlId, setKeybindingCaptureControlId, setKeybindingOverride, resetKeybindingOverride, locks, mergePolicy, dispatchSetMergePolicy, settingsHostRef, displayHostRef, displayHost, defaultAppsHostRef, conflictsHostRef, defaultAppsHost, conflictsHost });
+-  const { frameworkExtensionsTab, frameworkChatTab, taskManagerListenersRef, documentTransfersRef, documentTransferFlightRef, documentTransferTasksRef, frameworkTaskManagerTab } = useExtensionsAndTaskManager({ canManageExtensions: core.hostPorts?.pluginDistribution?.extensionRoute !== undefined, loadedPlugins, pluginStatusById, session, catalog, extensionLedger, uninstallExtension, setExtensionEnabled, uiLocale, uiTerminology, agentBridge, onActionStable, pluginInstallAbortsRef, uiLocaleRef, installingPluginIds, toolRunPanelNode, focusedProgram });
++  const { frameworkExtensionsTab, frameworkChatTab, commandTasks, taskManagerListenersRef, documentTransfersRef, documentTransferFlightRef, documentTransferTasksRef, frameworkTaskManagerTab } = useExtensionsAndTaskManager({ canManageExtensions: core.hostPorts?.pluginDistribution?.extensionRoute !== undefined, loadedPlugins, pluginStatusById, session, catalog, extensionLedger, uninstallExtension, setExtensionEnabled, uiLocale, uiTerminology, agentBridge, onActionStable, pluginInstallAbortsRef, uiLocaleRef, installingPluginIds, toolRunPanelNode, focusedProgram });
+   return {
+     keysByActionId, controlKeybindings, osCommands, commitUiPreference, frameworkDisplayTabs, frameworkSettingsTab,
+-    frameworkExtensionsTab, frameworkChatTab, taskManagerListenersRef, documentTransfersRef, documentTransferFlightRef, documentTransferTasksRef,
++    frameworkExtensionsTab, frameworkChatTab, commandTasks, taskManagerListenersRef, documentTransfersRef, documentTransferFlightRef, documentTransferTasksRef,
+     frameworkTaskManagerTab
+   };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧵️TaskManager/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧵️TaskManager/🟦️.tsx
+@@ -44,6 +44,7 @@
+ 
+ // #region 🔌️Adapters
+ import { useEffect, useState, useSyncExternalStore, type ReactElement } from "../⚛️react-port/🟦️.ts";
++import type { CommandTaskV1 } from "../🏛️ShellHost/🏁️operation-settle/📋️command-tasks/🟦️.ts";
+ import { Button, SharedBorderRow, Table, registerUiTranslationBundles, useLabel, type IconName, type TableColumn } from "@semio-tech/ui-react";
+ import type { DocumentArchiveLoadStatus } from "@semio-tech/framework/wire-contracts";
+ import { type ActionDescriptor } from "@semio-tech/framework";
+@@ -176,6 +177,7 @@
+               activation: { label: { normal: "Plugin installation", beginner: "Installing" } },
+               toolCall: { label: { normal: "Agent tool call", beginner: "Assistant action" } },
+               toolRun: { label: { normal: "Tool run", beginner: "Tool at work" } },
++              command: { label: { normal: "Program command", beginner: "Program at work" } },
+               documentTransfer: { label: { normal: "Document import", beginner: "Opening a file" } },
+               export: { label: { normal: "Media export", beginner: "Exporting" } },
+             },
+@@ -246,6 +248,7 @@
+               activation: { label: { normal: "Plugin-Installation", beginner: "Wird installiert" } },
+               toolCall: { label: { normal: "Werkzeugaufruf des Agenten", beginner: "Aktion des Assistenten" } },
+               toolRun: { label: { normal: "Werkzeuglauf", beginner: "Werkzeug arbeitet" } },
++              command: { label: { normal: "Programmbefehl", beginner: "Programm arbeitet" } },
+               documentTransfer: { label: { normal: "Dokumentimport", beginner: "Datei wird geöffnet" } },
+               export: { label: { normal: "Medienexport", beginner: "Wird exportiert" } },
+             },
+@@ -528,7 +531,7 @@
+ /** 🛣️ Where a running task comes from: a guest's spawned job, a plugin installation, a tool call the connected agent
+  * is executing, a program's tool run (Fill, Generate, Reconstruct…), a document archive the shell is importing, or a
+  * host media export (a rendered video). */
+-export type TaskManagerTaskLaneV1 = "job" | "activation" | "toolCall" | "toolRun" | "documentTransfer" | "export";
++export type TaskManagerTaskLaneV1 = "job" | "activation" | "toolCall" | "toolRun" | "documentTransfer" | "export" | "command";
+ 
+ /** 📈️ Progress a task states itself: `completed` of `total` (`null` = open-ended) in its own words. */
+ export interface TaskManagerTaskProgressV1 {
+@@ -621,6 +624,14 @@
+   readonly archiveLoad?: TaskManagerArchiveLoadV1;
+ }
+ 
++/** 🧵️ Projects a running command into the Tasks window's shared progress and cancellation controls. */
++export function commandTaskV1(task: CommandTaskV1): TaskManagerTaskV1 {
++  const { id, title, pluginId: owner, startedAtMs, state, progress } = task;
++  return { id, title, owner, startedAtMs, state, lane: "command", steps: progress?.total === null ? progress.completed : null,
++    progress: progress === null || progress.total === null ? null : { ...progress, text: String(progress.completed) + "/" + String(progress.total) },
++    suspendable: false };
++}
++
+ /** 📥️ Every document import in flight as a cancellable task. */
+ export function documentTransferTasksV1(transfers: readonly TaskManagerDocumentTransferV1[]): readonly TaskManagerTaskV1[] {
+   return transfers.map((transfer) => ({ id: `documentTransfer:${transfer.id}`, lane: "documentTransfer", title: transfer.file, owner: transfer.pluginId, startedAtMs: transfer.startedAtMs, steps: null, progress: transfer.progress, suspendable: false, state: transfer.cancelling ? "cancelling" : "running", ...(transfer.archiveLoad ? { archiveLoad: transfer.archiveLoad } : {}) }));
+@@ -668,6 +679,7 @@
+     activation: useLabel(taskManagerUiLabel("os.taskManager.tasks.lanes.activation")),
+     toolCall: useLabel(taskManagerUiLabel("os.taskManager.tasks.lanes.toolCall")),
+     toolRun: useLabel(taskManagerUiLabel("os.taskManager.tasks.lanes.toolRun")),
++    command: useLabel(taskManagerUiLabel("os.taskManager.tasks.lanes.command")),
+     documentTransfer: useLabel(taskManagerUiLabel("os.taskManager.tasks.lanes.documentTransfer")),
+     export: useLabel(taskManagerUiLabel("os.taskManager.tasks.lanes.export")),
+   };
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/📋️command-tasks/🟦️.ts
+@@ -0,0 +1,76 @@
++/** 🧵️ The task projection of one admitted program command. */
++export interface CommandTaskV1 {
++  readonly id: string;
++  readonly title: string;
++  readonly pluginId: string;
++  readonly startedAtMs: number;
++  readonly state: "running" | "cancelling";
++  readonly progress: Readonly<{ completed: number; total: number | null }> | null;
++}
++
++type CommandTaskInputV1 = Omit<CommandTaskV1, "state" | "progress"> & Readonly<{
++  current: () => boolean;
++  cancel: () => boolean | Promise<boolean>;
++}>;
++
++interface CommandTaskEntryV1 {
++  row: CommandTaskV1;
++  readonly current: CommandTaskInputV1["current"];
++  readonly cancel: CommandTaskInputV1["cancel"];
++}
++
++/** 📋️ Tracks command tasks for one shell using the admitted operation's owner and terminal callbacks. */
++export function createCommandTaskLedgerV1() {
++  const commands = new Map<string, CommandTaskEntryV1>();
++  const listeners = new Set<() => void>();
++  let snapshot: readonly CommandTaskV1[] = [];
++  const publish = () => {
++    snapshot = [...commands.values()].map(({ row }) => row);
++    for (const listener of listeners) listener();
++  };
++  const remove = (entry: CommandTaskEntryV1) => {
++    if (commands.get(entry.row.id) !== entry) return;
++    commands.delete(entry.row.id);
++    publish();
++  };
++  return {
++    snapshot: () => snapshot,
++    subscribe(listener: () => void) {
++      listeners.add(listener);
++      return () => { listeners.delete(listener); };
++    },
++    admit({ current, cancel, ...row }: CommandTaskInputV1) {
++      if (!current() || commands.has(row.id)) return;
++      const registered: CommandTaskEntryV1 = { row: { ...row, state: "running", progress: null }, current, cancel };
++      commands.set(row.id, registered);
++      publish();
++      return {
++        progress(completed: number, total: number | null) {
++          if (commands.get(row.id) !== registered) return;
++          if (!registered.current()) { remove(registered); return; }
++          const previous = registered.row.progress;
++          if (!Number.isSafeInteger(completed) || completed < 0 || (total !== null && (!Number.isSafeInteger(total) || total < completed))) return;
++          if (previous !== null && (completed < previous.completed || (completed === previous.completed && total === previous.total))) return;
++          registered.row = { ...registered.row, progress: { completed, total } };
++          publish();
++        },
++        finish: () => remove(registered),
++      };
++    },
++    async cancel(id: string) {
++      const entry = commands.get(id);
++      if (entry === undefined || entry.row.state === "cancelling") return;
++      if (!entry.current()) { remove(entry); return; }
++      entry.row = { ...entry.row, state: "cancelling" };
++      publish();
++      let accepted = false;
++      try { accepted = await entry.cancel(); } catch {}
++      if (commands.get(id) !== entry) return;
++      if (!entry.current()) { remove(entry); return; }
++      if (!accepted) {
++        entry.row = { ...entry.row, state: "running" };
++        publish();
++      }
++    },
++  };
++}

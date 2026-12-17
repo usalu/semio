@@ -1,0 +1,7 @@
+method	system	keeps_method_one	keeps_mechanical	keeps_central
+method1	central_mech	yes	yes	yes
+method2	central_mech	no	yes	no
+-	central_mech	yes	yes	yes
+method1	decentral_mech	yes	yes	no
+method2	decentral_mech	no	yes	no
+method1	natural	yes	no	no

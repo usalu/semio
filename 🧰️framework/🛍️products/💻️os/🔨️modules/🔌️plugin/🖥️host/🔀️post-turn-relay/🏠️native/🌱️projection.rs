@@ -38,7 +38,7 @@ impl CaptureStep {
  fn advance_funded<E>(self, mut advance: impl FnMut() -> Result<bool, E>) -> Result<(), E> {
   use CaptureStep::*;
   let maximum = match self {
-   ReceiptOrigin | ClaimOrigin | ClaimSlot | VerifyClaim | ClaimDelta | CommitClaim | Coverage | OriginDelta | Purpose | Scope => STAGE_ATTEMPTS,
+   ReceiptOrigin | ClaimOrigin | ClaimSlot | VerifyClaim | ClaimDelta | CommitClaim | Coverage | OriginDelta | Purpose | Scope | Journal => STAGE_ATTEMPTS,
    _ => 1,
   };
   for _ in 0..maximum {
@@ -175,7 +175,7 @@ mod capture_tests{
     "ClaimSlot"=>CaptureStep::ClaimSlot, "ClaimOrigin"=>CaptureStep::ClaimOrigin, "ReceiptOrigin"=>CaptureStep::ReceiptOrigin, "VerifyClaim"=>CaptureStep::VerifyClaim,
     "ClaimDelta"=>CaptureStep::ClaimDelta, "CommitClaim"=>CaptureStep::CommitClaim,
     "Coverage"=>CaptureStep::Coverage, "Header"=>CaptureStep::Header, "Ledger"=>CaptureStep::Ledger,
-    "StageClaim"=>CaptureStep::StageClaim, "Scope"=>CaptureStep::Scope, _=>unreachable!(),
+    "StageClaim"=>CaptureStep::StageClaim, "Scope"=>CaptureStep::Scope, "Journal"=>CaptureStep::Journal, _=>unreachable!(),
    };
    let mut count = 0;
    step.advance_funded::<()>(|| {

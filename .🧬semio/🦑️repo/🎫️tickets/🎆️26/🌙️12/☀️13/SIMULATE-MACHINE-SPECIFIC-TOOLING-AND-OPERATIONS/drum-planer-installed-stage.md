@@ -1,0 +1,7 @@
+# Installed Drum Planers
+
+`stage-drum-planer-catalog.mjs` replaces the thicknesser and jointer generic recipes with their respective typed installed cutter and support settings, consistently in the wood Rust source, JSON contribution/manifest and packed descriptor. It preserves the pre-existing advisory and blocking grain-angle rules and states the supported certified aligned timber, +Y feed, and authored grain assumption. Parameter bindings use magnitudes for the two thicknesser roller offsets; the planner applies their opposing signs. The original duration and remaining stock guidance remain.
+
+`stage-drum-planer-exhaustive.mjs` stages the two recipe arms in all four extension census tests, text measure kinds and pane smoke, over the actual staged miter prefix. `stage-drum-planer-mounted-test.mjs` stages both installed machine tests, including no-position and off-stock refusal, world pick and direct add-step, fitted feed and expected retained volume. All three scripts dry-run and pinned rustfmt parses their Rust output. Descriptor source and the two serialized mirrors are generated from the same contract object.
+
+The full native, browser and archive test suites were not run here. Compose these stages against the full miter output and coordinate concurrent wood catalogue changes before applying; integration remains contingent on the replay/editor/schema stages and native tests.

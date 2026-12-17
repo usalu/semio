@@ -1,0 +1,5 @@
+# Component Roster Verification
+
+Run `python3 component-roster.py` from the checkout to print all identities and build plans. Pass `--plugin note` to select one. The planner parses the generated Rust catalog and independent sources registry, compares every owner with its Cargo manifest and workspace, and checks each prepared model's identity and actor digest. It uses the existing `smol-toml` development package and Node.
+
+All 75 identities resolve. The planner found one digest-checked prepared model for Note. The managed plan uses `<package>:component:prototype`, the target form previously run for Note, GIS and stdio. The current graph query failed admission before it could verify all target names. The fallback separates the Cargo artifact directory from its inner build directory and emits the bounded size-optimized profile used for the successful Note build. An independent comparison with the generated plugin registry confirmed all 75 identities and checked both directory arguments for each planned invocation.

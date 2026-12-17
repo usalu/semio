@@ -1,0 +1,9 @@
+{
+  "initial": "first\r\n\nthird\r\n\n",
+  "tail": [{"count": 2, "output": "third\r\n\n"}, {"count": 0.1, "output": "first\r\n\nthird\r\n\n"}],
+  "follow": {
+    "initial": "first\n",
+    "chunks": [[99,97,102,195],[169,10,10,102,105,110,97,108]],
+    "output": "first\ncafé\nfinal\n"
+  }
+}

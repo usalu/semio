@@ -1,0 +1,30 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🫴️retained/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🫴️retained/🦀️.rs
+@@ -159,6 +159,14 @@
+         cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })?;
+         cx.consume_fuel(1);
+         Ok(output)
++    }
++
++    /// 📥️ Moves the original reply into the caller's empty owner in one paid action.
++    pub fn take_original_into(&mut self, output:&mut Option<Result<Vec<u8>,Fault>>, cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++        if output.is_some(){return Err(ValueError::invariant("retained reply destination is occupied").into())}
++        let grant=cx.retained_grant();let bytes=2*size_of::<Option<Result<Vec<u8>,Fault>>>();if cx.retirement_should_yield()||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0||cx.fuel_remaining()==0{return Ok(false)}
++        let Some(source)=self.source.as_ref()else{return Ok(false)};let mut reply=source.try_lock().ok_or_else(||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"retained host reply is currently borrowed"))?;if reply.result.is_none(){return Ok(false)}
++        *output=reply.result.take();cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)
+     }
+ 
+     pub fn is_disconnected(&self) -> bool { self.source.as_ref().is_none_or(|source| { let reply = source.lock(); reply.ended && reply.result.is_none() }) }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📮️archive-plan-request.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📮️archive-plan-request.rs
+@@ -17,7 +17,9 @@
+     }
+     /// 📥️ Captures only the registered original reply; empty success is the sole acknowledgement.
+     pub fn receive(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+-        self.validate(cx)?;if self.response.is_some()||self.response_close.is_some()||self.accepted.is_some(){return Ok(true)}let bytes=std::mem::size_of::<Option<Result<Vec<u8>,semio_framework::Fault>>>()+std::mem::size_of::<Option<bool>>();let grant=cx.retained_grant();if cx.retirement_should_yield()||grant.maximum_items<2||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes+std::mem::size_of::<Option<Result<Vec<u8>,semio_framework::Fault>>>()||cx.fuel_remaining()<2{return Ok(false)}let receiver=self.receiver.as_mut().ok_or_else(||ValueError::invariant("archive plan receiver is absent"))?;let Some(result)=receiver.take_original(cx)?else{return Ok(false)};self.accepted=Some(matches!(&result,Ok(bytes) if bytes.is_empty()));self.response=Some(result);cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)
++        self.validate(cx)?;if self.accepted.is_some(){return Ok(true)}
++        if let Some(response)=self.response.as_ref(){let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<Option<bool>>(),..Default::default()};if cx.retirement_should_yield()||!p.fits(cx.retained_grant())||cx.fuel_remaining()==0{return Ok(false)}self.accepted=Some(matches!(response,Ok(bytes) if bytes.is_empty()));cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(true)}
++        let receiver=self.receiver.as_mut().ok_or_else(||ValueError::invariant("archive plan receiver is absent"))?;receiver.take_original_into(&mut self.response,cx)?;Ok(false)
+     }
+     /// ♻️ Releases request, response and receiver through their exact original retirement owners.
+     pub fn close(&mut self,host:&Host,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{

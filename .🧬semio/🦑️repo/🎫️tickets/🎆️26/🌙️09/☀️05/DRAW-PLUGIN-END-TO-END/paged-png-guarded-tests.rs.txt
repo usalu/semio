@@ -1,0 +1,33 @@
+
+fn close_paged_uri(work:&mut semio_framework_pixels::png_encoding::PagedRasterUriWork,caller:&mut OriginalJobFixtureCaller){
+ work.cancel();for _ in 0..100_000{if work.terminal_is_empty(){return}
+  caller.turn(grant(),|cx|{let demand=work.close_demands(4096)?;assert!(demand.release_bytes<=grant().maximum_release_bytes);let Some((poll,performed))=effected(cx,|effect|work.close_step(4096,effect))?else{return Ok(())};semio_framework_job::receive_original_retained_work(cx,RetainedWorkOutcome{result:outcome(poll).result,work:performed})?;Ok(())}).unwrap();
+ }panic!("paged raster URI close did not finish")
+}
+#[test]
+fn paged_raster_uri_preserves_samples_and_original_funded_custody(){
+ use base64::Engine;use std::sync::Arc;use semio_framework_pixels::{png_encoding::PagedRasterUriWork,retirement::RasterLease};use semio_framework_value::retirement::controlled::ControlledRetirement;
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();
+ for case in fixture["cases"].as_array().unwrap(){
+  let original=Arc::new(image(case));let expected=original.pixels.clone();let pointer=original.pixels.as_ptr();let mut work=PagedRasterUriWork::new(RasterLease(original.clone()),67_108_864,100_000_000).unwrap();let mut caller=caller();
+  for _ in 0..100_000{if work.output_ready(){break}assert_eq!(work.source().pixels.as_ptr(),pointer);caller.turn(grant(),|cx|{let Some((result,performed))=effected(cx,|effect|work.advance(4096,effect))?else{return Ok(())};semio_framework_job::receive_original_retained_work(cx,RetainedWorkOutcome{result,work:performed})?;Ok(())}).unwrap();}
+  assert!(work.output_ready());let mut output=None;
+  caller.turn(grant(),|cx|{let turn=work.take_output(cx.retained_grant());let result=turn.result.map(|value|{let(uri,progress)=value.unwrap();output=Some(uri);RetainedCloneStep::Progress(progress)});semio_framework_job::receive_original_retained_work(cx,RetainedWorkOutcome{result,work:turn.work})?;Ok(())}).unwrap();
+  let output=output.unwrap();let uri:Vec<u8>=output.bytes().iter().collect();assert!(uri.starts_with(b"data:image/png;base64,"));
+  let bytes=base64::engine::general_purpose::STANDARD.decode(&uri[b"data:image/png;base64,".len()..]).unwrap();
+  let mut decoder=png::Decoder::new(std::io::Cursor::new(&bytes)).read_info().unwrap();let mut pixels=vec![0;decoder.output_buffer_size()];let info=decoder.next_frame(&mut pixels).unwrap();assert_eq!(&pixels[..info.buffer_size()],expected);drop(decoder);
+  close_paged_uri(&mut work,&mut caller);
+  let mut output=ControlledRetirement::new(output).unwrap_or_else(|_|panic!("paged URI owner refused"));
+  for _ in 0..100_000{if output.terminal_is_empty(){break}caller.turn(grant(),|cx|{let demand=output.next_demand(4096)?;assert!(demand.release_bytes<=grant().maximum_release_bytes);let Some((poll,performed))=effected(cx,|effect|output.step(4096,effect))?else{return Ok(())};semio_framework_job::receive_original_retained_work(cx,RetainedWorkOutcome{result:outcome(poll).result,work:performed})?;Ok(())}).unwrap();}
+  assert!(output.terminal_is_empty());caller.retire(grant());
+ }
+}
+#[test]
+fn paged_raster_uri_cancels_each_neutral_fixture_frontier(){
+ use std::sync::Arc;use semio_framework_pixels::{png_encoding::PagedRasterUriWork,retirement::RasterLease};
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let original=Arc::new(image(&fixture["cases"][1]));
+ for cut in fixture["cancelTurns"].as_array().unwrap(){let mut work=PagedRasterUriWork::new(RasterLease(original.clone()),67_108_864,100_000_000).unwrap();let mut caller=caller();
+  for _ in 0..cut.as_u64().unwrap(){if work.output_ready(){break}caller.turn(grant(),|cx|{let Some((result,performed))=effected(cx,|effect|work.advance(4096,effect))?else{return Ok(())};semio_framework_job::receive_original_retained_work(cx,RetainedWorkOutcome{result,work:performed})?;Ok(())}).unwrap();}
+  close_paged_uri(&mut work,&mut caller);caller.retire(grant());
+ }
+}

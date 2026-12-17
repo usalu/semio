@@ -8,7 +8,6 @@
     "hard": 500,
     "pending": 0,
     "inode": false,
-    "bound": false,
     "quiet": true,
     "until": 16000
   },
@@ -21,7 +20,6 @@
     "hard": 500,
     "pending": 0,
     "inode": false,
-    "bound": false,
     "quiet": true,
     "until": 61000
   },
@@ -34,7 +32,6 @@
     "hard": 500,
     "pending": 0,
     "inode": false,
-    "bound": false,
     "quiet": true,
     "until": 301000
   },
@@ -47,7 +44,6 @@
     "hard": 500,
     "pending": 0,
     "inode": false,
-    "bound": false,
     "quiet": false,
     "until": 16000
   },
@@ -60,7 +56,6 @@
     "hard": 500,
     "pending": 0,
     "inode": false,
-    "bound": false,
     "quiet": false,
     "until": 16000
   },
@@ -73,7 +68,6 @@
     "hard": 500,
     "pending": 0,
     "inode": false,
-    "bound": false,
     "quiet": true,
     "until": 16000
   },
@@ -86,7 +80,6 @@
     "hard": 500,
     "pending": 1,
     "inode": false,
-    "bound": false,
     "quiet": true,
     "until": 16000
   },
@@ -99,7 +92,6 @@
     "hard": 500,
     "pending": 0,
     "inode": true,
-    "bound": false,
     "quiet": true,
     "until": 16000
   },
@@ -112,20 +104,6 @@
     "hard": 500,
     "pending": 0,
     "inode": false,
-    "bound": false,
-    "quiet": false,
-    "until": 121000
-  },
-  {
-    "name": "host-bound below hard backs off without quiet",
-    "passes": 4,
-    "ended": 1000,
-    "free": 0,
-    "baseline": 0,
-    "hard": 500,
-    "pending": 0,
-    "inode": false,
-    "bound": true,
     "quiet": false,
     "until": 121000
   }

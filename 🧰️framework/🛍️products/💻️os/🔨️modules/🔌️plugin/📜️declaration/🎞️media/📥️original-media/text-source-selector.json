@@ -1,0 +1,52 @@
+{
+  "action": "semio:original-text-draft",
+  "tag": "DRFTSRC1",
+  "publicationRevision": "42",
+  "digestByte": 171,
+  "cases": [
+    {
+      "name": "draft",
+      "action": "semio:original-text-draft",
+      "tag": "DRFTSRC1",
+      "reserved": 0,
+      "result": "draft"
+    },
+    {
+      "name": "ordinary-media",
+      "action": "import-media",
+      "tag": "DRFTSRC1",
+      "reserved": 0,
+      "result": "file"
+    },
+    {
+      "name": "wrong-tag",
+      "action": "semio:original-text-draft",
+      "tag": "OTHER000",
+      "reserved": 0,
+      "result": "refused"
+    },
+    {
+      "name": "reserved-word",
+      "action": "semio:original-text-draft",
+      "tag": "DRFTSRC1",
+      "reserved": 1,
+      "result": "refused"
+    }
+  ],
+  "loans": [
+    {
+      "instance": 0,
+      "document": "signed-document",
+      "operation": "0000000000000001",
+      "generation": "0000000000000002",
+      "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "instance": 4,
+      "document": "local-document",
+      "operation": "0000000000000003",
+      "generation": "0000000000000004",
+      "revision": "89abcdef0123456789abcdef0123456789abcdef0123456789abcdef01234567"
+    }
+  ]
+}

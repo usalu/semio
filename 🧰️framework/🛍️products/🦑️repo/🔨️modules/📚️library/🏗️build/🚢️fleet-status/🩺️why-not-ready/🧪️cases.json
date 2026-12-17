@@ -1,0 +1,413 @@
+{
+ "cases": [
+  {
+   "name": "a retired worker is blocked by its retirement first",
+   "evidence": {
+    "origin": "g1-m12",
+    "nowMs": 1000000,
+    "retired": {
+     "retired": true,
+     "probationUntilMs": null
+    },
+    "ready": {
+     "ready": false,
+     "stage": "native",
+     "stageIndex": 0,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true
+   },
+   "kind": "retired",
+   "expected": {
+    "kind": "retired",
+    "en": "g1-m12: retired from the fleet; only the operator lifts that.",
+    "de": "g1-m12: aus der Flotte ausgemustert; nur der Betreiber hebt das auf."
+   }
+  },
+  {
+   "name": "probation counts the minutes left",
+   "evidence": {
+    "origin": "g1-m12",
+    "nowMs": 1000000,
+    "retired": {
+     "retired": false,
+     "probationUntilMs": 1600000
+    },
+    "ready": {
+     "ready": false,
+     "stage": "native",
+     "stageIndex": 0,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true
+   },
+   "kind": "probation",
+   "expected": {
+    "kind": "probation",
+    "en": "g1-m12: on probation for 10 more minutes after a retirement.",
+    "de": "g1-m12: noch 10 Minuten auf Bewährung nach einer Ausmusterung."
+   }
+  },
+  {
+   "name": "a missing credential outranks everything below it",
+   "evidence": {
+    "origin": "g1-m12",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "ready": false,
+     "stage": "tools",
+     "stageIndex": 0,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": false
+   },
+   "kind": "credential",
+   "expected": {
+    "kind": "credential",
+    "en": "g1-m12: no usable fleet credential (no fleet registration on this machine).",
+    "de": "g1-m12: keine nutzbaren Flotten-Zugangsdaten (keine Flottenregistrierung auf dieser Maschine)."
+   }
+  },
+  {
+   "name": "a consent that blocks the machine is a credential problem",
+   "evidence": {
+    "origin": "g1-m12",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "ready": false,
+     "stage": "native",
+     "stageIndex": 0,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": true
+    },
+    "memory": null,
+    "credential": true
+   },
+   "kind": "credential",
+   "expected": {
+    "kind": "credential",
+    "en": "g1-m12: no usable fleet credential (consent is blocked).",
+    "de": "g1-m12: keine nutzbaren Flotten-Zugangsdaten (Zustimmung blockiert)."
+   }
+  },
+  {
+   "name": "no readiness record at all",
+   "evidence": {
+    "origin": "g1-m12",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": null,
+    "memory": null,
+    "credential": true
+   },
+   "kind": "no-record",
+   "expected": {
+    "kind": "no-record",
+    "en": "g1-m12: has published no readiness record yet.",
+    "de": "g1-m12: hat noch keinen Bereitschaftseintrag veröffentlicht."
+   }
+  },
+  {
+   "name": "a launcher refusal",
+   "evidence": {
+    "origin": "g1-m12",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "ready": false,
+     "stage": "native",
+     "stageIndex": 0,
+     "stageCount": 5,
+     "refusal": "stale-launcher",
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true
+   },
+   "kind": "refusal",
+   "expected": {
+    "kind": "refusal",
+    "en": "g1-m12: refused by the launcher check (stale-launcher).",
+    "de": "g1-m12: vom Launcher-Check verweigert (stale-launcher)."
+   }
+  },
+  {
+   "name": "a disk fault in the last failure is a disk blocker",
+   "evidence": {
+    "origin": "g1-m12",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "ready": false,
+     "stage": "native",
+     "stageIndex": 0,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": "error: No space left on device (os error 28)",
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true
+   },
+   "kind": "disk",
+   "expected": {
+    "kind": "disk",
+    "en": "g1-m12: not enough disk (error: No space left on device (os error 28)).",
+    "de": "g1-m12: zu wenig Datenträger (error: No space left on device (os error 28))."
+   }
+  },
+  {
+   "name": "a memory hold is a memory blocker",
+   "evidence": {
+    "origin": "g1-m12",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "ready": false,
+     "stage": "native",
+     "stageIndex": 0,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": {
+     "hold": true,
+     "level": "guard",
+     "availableMegabytes": 3687
+    },
+    "credential": true
+   },
+   "kind": "memory",
+   "expected": {
+    "kind": "memory",
+    "en": "g1-m12: held by the memory guard (guard, 3687 MB free).",
+    "de": "g1-m12: vom Speicherwächter angehalten (guard, 3687 MB free)."
+   }
+  },
+  {
+   "name": "a memory-cancelled last failure is a memory blocker",
+   "evidence": {
+    "origin": "g1-m12",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "ready": false,
+     "stage": "native",
+     "stageIndex": 0,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": "exit 143",
+     "lastCode": "memory-cancelled",
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true
+   },
+   "kind": "memory",
+   "expected": {
+    "kind": "memory",
+    "en": "g1-m12: held by the memory guard (exit 143).",
+    "de": "g1-m12: vom Speicherwächter angehalten (exit 143)."
+   }
+  },
+  {
+   "name": "a working stage names stage, count and the fault",
+   "evidence": {
+    "origin": "g1-m12",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "ready": false,
+     "stage": "repo-mcp",
+     "stageIndex": 2,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": "boom",
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true
+   },
+   "kind": "stage",
+   "expected": {
+    "kind": "stage",
+    "en": "g1-m12: working in stage repo-mcp 2/5: boom",
+    "de": "g1-m12: arbeitet in Stufe repo-mcp 2/5: boom"
+   }
+  },
+  {
+   "name": "a working stage without a fault is said plainly",
+   "evidence": {
+    "origin": "g1-m12",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "ready": false,
+     "stage": "native",
+     "stageIndex": 1,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true
+   },
+   "kind": "stage",
+   "expected": {
+    "kind": "stage",
+    "en": "g1-m12: working in stage native 1/5.",
+    "de": "g1-m12: arbeitet in Stufe native 1/5."
+   }
+  },
+  {
+   "name": "a long fault is cut to the maximum",
+   "evidence": {
+    "origin": "g1-m12",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "ready": false,
+     "stage": "native",
+     "stageIndex": 1,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE",
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true
+   },
+   "kind": "stage",
+   "expected": {
+    "kind": "stage",
+    "en": "g1-m12: working in stage native 1/5: EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE",
+    "de": "g1-m12: arbeitet in Stufe native 1/5: EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+   }
+  },
+  {
+   "name": "a ready worker",
+   "evidence": {
+    "origin": "g1-m12",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "ready": true,
+     "stage": null,
+     "stageIndex": 5,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true
+   },
+   "kind": "ready",
+   "expected": {
+    "kind": "ready",
+    "en": "g1-m12: ready.",
+    "de": "g1-m12: bereit."
+   }
+  },
+  {
+   "name": "the last stage uses the sidecar's one-based ordinal",
+   "evidence": {
+    "origin": "g1-m12",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "ready": false,
+     "stage": "workspace",
+     "stageIndex": 5,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true
+   },
+   "kind": "stage",
+   "expected": {
+    "kind": "stage",
+    "en": "g1-m12: working in stage workspace 5/5.",
+    "de": "g1-m12: arbeitet in Stufe workspace 5/5."
+   }
+  }
+ ],
+ "reports": {
+  "blocked": {
+   "version": 1,
+   "workers": [
+    {
+     "origin": "g1-m03",
+     "kind": "no-record",
+     "en": "g1-m03: has published no readiness record yet.",
+     "de": "g1-m03: hat noch keinen Bereitschaftseintrag veröffentlicht."
+    }
+   ]
+  },
+  "unknown": {
+   "version": 1,
+   "workers": [],
+   "error": "unknown-worker"
+  }
+ }
+}

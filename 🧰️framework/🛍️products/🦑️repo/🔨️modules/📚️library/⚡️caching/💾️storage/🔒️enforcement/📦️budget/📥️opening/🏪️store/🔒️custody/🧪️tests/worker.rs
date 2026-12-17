@@ -25,9 +25,9 @@ fn main() -> Result<(), String> {
     let namespace = PathBuf::from(args.next().ok_or("missing namespace")?);
     let image = PathBuf::from(args.next().ok_or("missing image")?);
     let mode = args.next().and_then(|value| value.into_string().ok()).ok_or("missing verification mode")?;
-    if mode == "namespace-read" || mode == "namespace-mounted" {
+    if mode == "namespace-read" {
         use semio_framework_repo_cache_custody::{GraphStoreBackend, LeaseNamespaceRequest};
-        let backend = if mode == "namespace-mounted" { GraphStoreBackend::Mounted } else { GraphStoreBackend::Directory };
+        let backend = GraphStoreBackend::Directory;
         let mut number = || args.next().and_then(|v| v.into_string().ok()).and_then(|v| v.parse().ok()).ok_or("missing policy bytes");
         let request = LeaseNamespaceRequest { backend, image: &image, control_directory: &namespace,
             filesystem_bytes: number()?, capacity_bytes: number()? };
@@ -37,17 +37,6 @@ fn main() -> Result<(), String> {
             tell("held").and_then(|()| wait()).map_err(|_| GraphReservationError::Unavailable(semio_framework_repo_cache_store::UnavailableCheck::LeaseTransaction))
         }).map_err(|error| format!("{error:?}"))?;
         return tell("accepted");
-    }
-    if mode == "mounted-read" {
-        use semio_framework_repo_cache_custody::{GraphStoreRequest,GraphStoreBackend};
-        let mut number = || args.next().and_then(|next| next.into_string().ok()).and_then(|text| text.parse::<u64>().ok()).ok_or("missing policy bytes");
-        let request = GraphStoreRequest { backend: GraphStoreBackend::Mounted, image: &image, namespace: &namespace,
-            filesystem_bytes: number()?, capacity_bytes: number()?, artifact_bytes: number()? };
-        if args.next().is_some() { return Err("extra arguments".into()); }
-        let marker = request.read(Instant::now()+Duration::from_secs(8),&||false,&mut |_|(),|store|store.read_graph_marker(&||false))
-            .map_err(|error|format!("{error:?}"))?;
-        println!("{marker:?}");
-        return Ok(());
     }
     let three = matches!(mode.as_str(), "three" | "three-swapped" | "three-foreign" | "three-cancelled");
     let policy = if three {

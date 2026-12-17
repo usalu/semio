@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {Database} from "bun:sqlite";
 import {selectToolRowsV1} from "../../../🧰️tool-setup/⌨️command/🟦️.ts";
-import {cacheArgumentsV1,cacheSelectedImagesV1} from "../../⌨️command/🟦️.ts";
+import {cacheArgumentsV1} from "../../⌨️command/🟦️.ts";
 import {cacheLedgerV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {CACHE_GC_TOOL_PINS_V1,cacheGcPinsMissingV1,cacheGcToolSelectionV1,cacheGcVerifiesToolsV1,verifyToolsAfterGcV1,withSingleCacheGcV1} from "../../🛡️tool-pins/🟦️.ts";
 
@@ -123,7 +123,6 @@ test("the selected Rust and snapshot areas verify every Cargo-owned tool without
 
 test("graph-only collection verifies Cargo pins and selects only the graph image",()=>{
  const names=cacheGcToolSelectionV1(new Set(["graph-inference"]));
- expect(cacheSelectedImagesV1(cacheLedgerV1(),new Set(["graph-inference"]))).toEqual(["graph"]);
  expect(names).toEqual(CACHE_GC_TOOL_PINS_V1.rustScopedTools);
  expect(names).not.toContain("micromamba");expect(names).not.toContain("tectonic");expect(names).not.toContain("node-native-core");
  expect(cacheGcToolSelectionV1(new Set(["graph-inference","nx-tooling"]))).toEqual(CACHE_GC_TOOL_PINS_V1.setupSelection);
@@ -133,7 +132,6 @@ test("graph-only collection verifies Cargo pins and selects only the graph image
 test("the hard Graph bundle stays inside its graph-owned image and keeps Cargo checks",()=>{
  const ids=["graph-inference","graph-closures","graph-derived-nodes","graph-stat-index","graph-lock-closures","graph-generations"],ledger=cacheLedgerV1(),only=new Set(ids);
  for(const id of ids)expect(ledger.areas.find(area=>area.id===id)).toMatchObject({partition:"graph",managed:{owner:"graph"}});
- expect(cacheSelectedImagesV1(ledger,only)).toEqual(["graph"]);
  expect(cacheGcToolSelectionV1(only)).toEqual(CACHE_GC_TOOL_PINS_V1.rustScopedTools);
  expect(cacheGcToolSelectionV1(new Set([...ids,"nx-tooling"]))).toEqual(CACHE_GC_TOOL_PINS_V1.setupSelection);
  expect(cacheGcToolSelectionV1(new Set([...ids,"unknown"]))).toEqual(CACHE_GC_TOOL_PINS_V1.setupSelection);

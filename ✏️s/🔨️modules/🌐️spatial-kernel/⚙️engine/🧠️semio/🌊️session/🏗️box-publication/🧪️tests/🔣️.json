@@ -1,0 +1,23 @@
+{
+  "dimensions": [
+    2,
+    4,
+    3
+  ],
+  "cancelAt": [
+    "keys",
+    "key-allocated",
+    "staged",
+    "published",
+    "ready"
+  ],
+  "expected": "certified",
+  "handoffCancellation": "close-only",
+  "publishedHandoffCancellation": "close-only",
+  "writerCancelAfter": [
+    0,
+    1,
+    32,
+    100000
+  ]
+}

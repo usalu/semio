@@ -1,0 +1,7 @@
+[
+  {"argv":["repo","cache","gc","--idle"],"storedOnly":true},
+  {"argv":["cache","gc","--idle","--dry-run"],"storedOnly":true},
+  {"argv":["repo","cache","gc"],"storedOnly":false},
+  {"argv":["repo","cache","status","--idle"],"storedOnly":false},
+  {"argv":["repo","remote-cache","gc","--idle"],"storedOnly":false}
+]

@@ -2,7 +2,7 @@ import {captureBrowserReceiptV1,verifyInspectedBrowserReceiptV1} from "../🧾�
 import {assertComponentCheckoutProvenanceV1} from "../../../📦️model/📸️provenance/🟦️.ts";
 import {requireRetainedBrowserModelV1,type RetainedBrowserModelV1} from "../../../📦️model/👓️reading/🟦️.ts";
 import {requireRetainedBrowserAdmissionV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧩️demand/🏭️producer/💽️admission/🟦️.ts";
-import {requirePreparedComponentCutV1,requirePreparedComponentCutDeclarationV1,requirePreparedComponentFactoryRostersV1,type PreparedComponentCutV1} from "../../../🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
+import {requirePreparedComponentCutV1,requirePreparedComponentDependencyRootV1,requirePreparedComponentCutDeclarationV1,requirePreparedComponentFactoryRostersV1,type PreparedComponentCutV1} from "../../../🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
 import {requireRetainedBrowserSourceV1,requireRetainedBrowserSourcePlanV1,type RetainedBrowserSourceV1} from "../../../🏗️build/🧩️driver-stages/📸️plan/🔏️retained-browser/🟦️.ts";
 import { admitTranspileReceiptV1, verifyPublishedCoresV1, type TranspileObservationV1, type TranspileReceiptV1 } from "../🧾️transpile-receipt/🟦️.ts";
 import { stageKeyDigestV1, type StageFileV1, type StageKeyV1, type StageResultV1 } from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🗃️stage-cache/🟦️.ts";
@@ -35,7 +35,7 @@ import { CATALOG_DESCRIPTOR_MAX_BYTES } from "../../../📇️registry/✅️cat
 import { PLUGIN_DESCRIPTOR_PROBE_SOURCE, finalizePluginDescriptor } from "../../🛂️descriptor/🟦️.ts";
 import { artifactFiles, fileDigest,readArtifactBytesV1 } from "../../📦️distribution/📋️inventory/🟦️.ts";
 import { ensureGuestSlimTypstFontsAt } from "../🔤️guestslim-fonts/🟦️.ts";
-import { ensurePreview2ShimVendorAt } from "../🩹️preview2-shim-patches/🟦️.ts";
+import { ensurePreview2ShimVendorAt,requirePreview2DependencyIdentityV1 } from "../🩹️preview2-shim-patches/🟦️.ts";
 import { hostShimSource } from "../🪢️host-shim-source/🟦️.ts";
 import { optimizePluginCoreModuleAsync, pluginCoreModuleFilesV1, pluginCoreUsesOptimizerV1, pluginWasmOptToolV1 } from "../🪶️wasm-opt/🟦️.ts";
 import { PLUGIN_HOST_SHIM_FILE, SHARD_WORKER_FILE } from "../🧾️contract/🟦️.ts";
@@ -67,17 +67,18 @@ export class SupportScript extends BundleScript {
 
   async runWithPreparedComponentCutV1(args:string[],proof:PreparedComponentCutV1,control:CompilerAdmissionControl):Promise<void>{
     const held=requirePreparedComponentCutV1(proof,this.invocation,control);
-    return this.support(args,held,()=>{requirePreparedComponentCutV1(proof,this.invocation,control);},control);
+    const dependencyRoot=requirePreparedComponentDependencyRootV1(proof,this.invocation,control);
+    return this.support(args,held,()=>{requirePreparedComponentCutV1(proof,this.invocation,control);},control,dependencyRoot);
   }
 
-  private async support(args: string[], cut?: Readonly<{sourceRoot:string;sourceDigest:string}>, check:()=>void = ()=>{}, control?:CompilerAdmissionControl): Promise<void> {
+  private async support(args: string[], cut?: Readonly<{sourceRoot:string;sourceDigest:string}>, check:()=>void = ()=>{}, control?:CompilerAdmissionControl, dependencyRoot?:string): Promise<void> {
     if (args.length !== 0) throw new Error("Usage: support");
     check();
     const sourceCut=cut===undefined?undefined:{version:1 as const,sourceDigest:cut.sourceDigest},sourceRoot=cut?.sourceRoot??this.repoRoot;
     const mode=readNativeCallerAuthorityV1(this.invocation.capabilities).original.buildMode,phase=control??scriptCompilerAdmissionControlV1(this.invocation,"browser:support",0);
     await withRepositoryCacheStoreV1(this.repoRoot,"dependencies",this.invocation,phase,(_store,storePhase)=>withRepositoryCacheStoreV1(this.repoRoot,"products",this.invocation,storePhase,(store,storePhase)=>withArtifactScratchV1({workspace:this.repoRoot,invocation:this.invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request:{version:1,mode,owner:"browser/support"}},token=>withArtifactDestinationTaskV1(token,this.invocation,async sink=>{
       const vendor=join(sink.directory,"vendor"),shard=join(sink.directory,"shard"),root=builtPluginModulesRootIn(this.repoRoot,mode,sourceCut);
-      check();ensurePreview2ShimVendorAt(vendor,sourceRoot);mkdirSync(shard);writeFileSync(join(shard,SHARD_WORKER_FILE),shardWorkerSource());
+      check();if(dependencyRoot)requirePreview2DependencyIdentityV1(sourceRoot,dependencyRoot);ensurePreview2ShimVendorAt(vendor,dependencyRoot??sourceRoot);mkdirSync(shard);writeFileSync(join(shard,SHARD_WORKER_FILE),shardWorkerSource());
       for(const[directory,owner,source]of[[PREVIEW2_VENDOR_RELATIVE,"browser-support:preview2",vendor],[MODULE_SHARD_DIRECTORY,"browser-support:shard",shard]]as const){check();await withRepositoryArtifactDestinationV1({workspace:this.repoRoot,invocation:this.invocation,storage:store.storage,control:store.control,phaseControl:sink.control,directory:join(root,directory)},destination=>stageRepositoryArtifacts(destination,owner,artifactFiles(source)));}
       check();console.log("Browser support: canonical selected-mode vendor shims and shard worker published");
     }))));
@@ -156,7 +157,13 @@ function toolIdentityV1(key: string, compute: () => Promise<string>): Promise<st
 
 /** 🧬️ The identity of the sources the transpile stage runs: the transpile orchestration, the jco module rewrites and the contract they share. */
 async function materializationIdentityV1(): Promise<string> {
-  const digests = await Promise.all(["../🟦️.ts", "../🧬️jco-module-rewrites/🟦️.ts", "../🧾️contract/🟦️.ts", "../🦀️native-transpile/🟦️.ts"].map((source) => fileDigest(fileURLToPath(new URL(source, import.meta.url)))));
+  const sources = [
+    new URL("../🟦️.ts", import.meta.url),
+    new URL("../🧬️jco-module-rewrites/🟦️.ts", import.meta.url),
+    new URL("../🧾️contract/🟦️.ts", import.meta.url),
+    new URL("../🦀️native-transpile/🟦️.ts", import.meta.url),
+  ];
+  const digests = await Promise.all(sources.map((source) => fileDigest(fileURLToPath(source))));
   return createHash("sha256").update(digests.join("\n")).digest("hex");
 }
 

@@ -8,6 +8,17 @@
         "hostAdapterPackage": "adapter"
       }
     },
+    "ReplacementLiteral": {
+      "const": {
+        "simple": {"a": 7, "b": 8, "f": 12, "n": 10, "r": 13, "t": 9, "v": 11, "\\": 92, "\"": 34},
+        "prefixed": {
+          "x": {"width": 2, "radix": 16, "scalar": false},
+          "u": {"width": 4, "radix": 16, "scalar": true},
+          "U": {"width": 8, "radix": 16, "scalar": true}
+        },
+        "octal": {"width": 3, "radix": 8, "scalar": false}
+      }
+    },
     "NativeValidation": {"const": {"maximumNodes": 262144}},
     "Input": {
       "type": "object",

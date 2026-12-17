@@ -1,0 +1,9 @@
+{"cases":[
+{"name":"nothing spent","before":[0,0,100],"after":[0,0,100],"unmoved":true},
+{"name":"lifecycle minimum charge only","before":[0,0,100],"after":[0,0,99],"unmoved":true},
+{"name":"real fuel spend","before":[0,0,100],"after":[0,0,90],"unmoved":false},
+{"name":"two fuel spent","before":[0,0,100],"after":[0,0,98],"unmoved":false},
+{"name":"retained stock moved","before":[0,0,100],"after":[1,0,99],"unmoved":false},
+{"name":"reserved stock moved","before":[0,0,100],"after":[0,1,100],"unmoved":false},
+{"name":"fuel refilled","before":[0,0,100],"after":[0,0,200],"unmoved":false}
+]}

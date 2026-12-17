@@ -14,6 +14,11 @@ import{probeServeAddressV1,superviseServeV1,type ServeLaunchV1}from"../🥾️su
 import{createServer}from"node:net";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import fixture from"./🧫️fixtures/🔣️.json"with{type:"json"};
+import waits from"./🧫️fixtures/wait.json"with{type:"json"};
+import logs from"./🧫️fixtures/logs.json"with{type:"json"};
+import stop from"./🧫️fixtures/stop.json"with{type:"json"};
+import stopSchema from"../⌨️command/🛑️stop/🔣️.json"with{type:"json"};
+import{Database}from"bun:sqlite";
 
 const scratch=():string=>mkdtempSync(join(tmpdir(),"serve-"));
 const ajv=()=>new Ajv({strict:false,allowUnionTypes:true});
@@ -237,3 +242,89 @@ test("the detached supervisor entry runs under node as well as under bun",()=>{
   expect(record.url).toMatch(/^http:\/\/127\.0\.0\.1:[0-9]+\/$/u);expect(record.exitCode).toBe(0);
  }finally{rmSync(directory,{recursive:true,force:true});}
 },60000);
+
+test("the wait contract agrees with native cases and the Ajv record oracle",async()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_SERVE_TEST_DIRECTORY??tmpdir(),"serve-wait-"));
+ const check=ajv().compile({$schema:schema.$schema,definitions:schema.definitions,$ref:"#/definitions/Record"});
+ try{
+  for(const row of waits.cases){
+   const directory=serveDirectoryV1(root,row.name);
+   mkdirSync(directory,{recursive:true});
+   const output:string[]=[],progress:string[]=[],controller=new AbortController();
+   let now=1000;
+   const append=(kind:ServeEventV1["kind"])=>appendServeEventV1(directory,{
+    kind,atMs:now,...kind==="started"?{name:row.name,argv:[],supervisorPid:42,logFile:join(directory,"output.log")}:{},
+    ...kind==="failed"?{reason:"exited" as const}:{},...kind==="exited"?{code:0}:{},...kind==="ready"?{url:"http://localhost:19191"}:{},
+   });
+   if(!row.noJournal){append("started");for(const kind of row.journal??[])append(kind as ServeEventV1["kind"]);}
+   const exit=await runServeCommandV1(root,["wait",row.name,"--json","--timeout",String(row.timeout??3)],{
+    environment:{SEMIO_LANGUAGE:"en"},write:line=>output.push(line),progress:line=>progress.push(line),now:()=>now,alive:()=>true,signal:controller.signal,
+    sleep:async milliseconds=>{now+=milliseconds;if(row.interrupt)controller.abort();for(const kind of row.afterProgress??[])append(kind as ServeEventV1["kind"]);},
+   });
+   expect(exit,row.name).toBe(row.exit);
+   expect(progress,row.name).toEqual(row.progress.map(phase=>row.name+": "+phase));
+   if(row.interrupt){expect(output,row.name).toEqual([]);continue;}
+   const {timeout,...record}=JSON.parse(output[0]!);
+   expect(timeout,row.name).toBe(row.timeout===undefined?undefined:true);
+   if(row.phase){expect(record.phase,row.name).toBe(row.phase);expect(check(record),row.name).toBe(true);}
+   else expect(record,row.name).toEqual({});
+  }
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("serve logs tail matches the native cases and the streaming UTF-8 oracle",async()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_SERVE_TEST_DIRECTORY??tmpdir(),"serve-logs-"));
+ const directory=serveDirectoryV1(root,"fixture");
+ try{
+  mkdirSync(directory,{recursive:true});
+  const logFile=join(directory,"output.log");
+  writeFileSync(logFile,logs.initial);
+  appendServeEventV1(directory,{kind:"started",name:"fixture",atMs:1000,argv:["repo"],supervisorPid:42,logFile});
+  for(const row of logs.tail){
+   const lines:string[]=[];
+   expect(await runServeCommandV1(root,["logs","fixture","--tail",String(row.count)],{
+    environment:{SEMIO_LANGUAGE:"en"},write:line=>lines.push(line),now:()=>1000,alive:()=>true,
+   })).toBe(0);
+   expect(lines.map(line=>line+"\n").join("")).toBe(row.output);
+  }
+  const decoder=new TextDecoder();
+  const body=logs.follow.chunks.map(chunk=>decoder.decode(Uint8Array.from(chunk),{stream:true})).join("")+decoder.decode();
+  expect(logs.follow.initial+body.split("\n").filter(Boolean).map(line=>line+"\n").join("")).toBe(logs.follow.output);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("the private serve stop custody fixture agrees with the SQLite oracle",()=>{
+ const accepts=ajv().compile(stopSchema);
+ expect(accepts(stop.receipt)).toBe(true);
+ expect(accepts({...stop.receipt,child:null})).toBe(false);
+ expect(accepts({...stop.receipt,supervisor:{pid:0,startMs:300}})).toBe(false);
+ expect(accepts({...stop.receipt,supervisor:{pid:41,startMs:300,extra:true}})).toBe(false);
+ const db=new Database(":memory:");
+ try{
+  const decide=db.query(`WITH input AS (
+   SELECT json(?1) c, json(?2) r
+  ), decision AS (
+   SELECT CASE
+    WHEN c ->> '$.initial' = 'missing' THEN 'unproven'
+    WHEN c ->> '$.initial' = 'terminal' THEN 'terminal'
+    WHEN c ->> '$.cancelAt' = 1 THEN 'interrupted'
+    WHEN c ->> '$.receipt' != 1
+      OR c ->> '$.childPid' IS NOT r ->> '$.child.pid'
+      OR c ->> '$.supervisorLive.pid' IS NOT r ->> '$.supervisor.pid'
+      OR c ->> '$.supervisorLive.startMs' IS NOT r ->> '$.supervisor.startMs'
+      OR c ->> '$.supervisorLive.bootAtMs' IS NOT r ->> '$.bootAtMs'
+      OR c ->> '$.childLive.pid' IS NOT r ->> '$.child.pid'
+      OR c ->> '$.childLive.startMs' IS NOT r ->> '$.child.startMs'
+      OR c ->> '$.childLive.bootAtMs' IS NOT r ->> '$.bootAtMs'
+      OR c ->> '$.relation' IS NOT 'inside' THEN 'unproven'
+    WHEN c ->> '$.latest' = 'terminal' THEN 'terminal'
+    WHEN c ->> '$.cancelAt' = 2 THEN 'interrupted'
+    WHEN c ->> '$.latest' != 'same' THEN 'unproven'
+    ELSE 'terminated'
+   END outcome FROM input
+  ) SELECT outcome, (outcome='terminated') signals FROM decision`);
+  for(const row of stop.cases){
+   expect(decide.get(JSON.stringify(row),JSON.stringify(stop.receipt)),row.name).toEqual({outcome:row.outcome,signals:row.signals});
+  }
+ }finally{db.close();}
+});

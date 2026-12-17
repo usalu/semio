@@ -1,0 +1,223 @@
+{
+  "$schema": "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🧬️schema/🔣️.json",
+  "version": 1,
+  "app": "generation2d",
+  "mount": {
+    "phases": [
+      {
+        "id": "navigate",
+        "budgetMs": 10000
+      },
+      {
+        "id": "ready",
+        "budgetMs": 40000
+      },
+      {
+        "id": "settle",
+        "budgetMs": 1500
+      },
+      {
+        "id": "introduction",
+        "budgetMs": 5000
+      },
+      {
+        "id": "landmarks",
+        "budgetMs": 3000
+      }
+    ],
+    "landmarks": [
+      {
+        "role": "combobox",
+        "id": "playground.navbar.fixture"
+      }
+    ]
+  },
+  "rows": [
+    {
+      "id": "examples",
+      "description": {
+        "en": "The Generation 2D example picker clears and reopens the demo",
+        "de": "Die Beispielauswahl für Generierung 2D schließt und öffnet die Demo erneut"
+      },
+      "budgetMs": 8000,
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "ui:ui.common.noExample"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          },
+          "state": {
+            "text": "ui:ui.common.noExample"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "option",
+            "name": "g2d-examples:examples[demo].label"
+          },
+          "state": {
+            "visible": true
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "g2d-examples:examples[demo].label"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          },
+          "state": {
+            "text": "g2d-examples:examples[demo].label"
+          }
+        }
+      ]
+    },
+    {
+      "id": "edit",
+      "description": {
+        "en": "Editing the Demo width updates its value, Undo restores it, and Redo reapplies the edit",
+        "de": "Die Bearbeitung der Demo-Breite ändert ihren Wert, Rückgängig stellt ihn wieder her und Wiederholen übernimmt die Änderung erneut"
+      },
+      "budgetMs": 4500,
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "ui:ui.common.noExample"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "g2d-examples:examples[demo].label"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          },
+          "state": {
+            "text": "g2d-examples:examples[demo].label"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "slider",
+            "pattern": "^Width$"
+          },
+          "state": {
+            "value": "30"
+          }
+        },
+        {
+          "do": "press",
+          "target": {
+            "role": "slider",
+            "pattern": "^Width$"
+          },
+          "key": "ArrowRight"
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "slider",
+            "pattern": "^Width$"
+          },
+          "state": {
+            "value": "31"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "name": "ui:ui.panel.history",
+            "id": "framework.panel.history"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "name": "ui:ui.palette.undo.label.normal"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "slider",
+            "pattern": "^Width$"
+          },
+          "state": {
+            "value": "30"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "name": "ui:ui.palette.redo.label.normal"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "slider",
+            "pattern": "^Width$"
+          },
+          "state": {
+            "value": "31"
+          }
+        }
+      ]
+    }
+  ]
+}

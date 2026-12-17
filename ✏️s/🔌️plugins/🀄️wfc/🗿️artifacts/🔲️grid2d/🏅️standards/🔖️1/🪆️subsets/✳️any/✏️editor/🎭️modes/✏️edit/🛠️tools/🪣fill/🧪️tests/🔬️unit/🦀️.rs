@@ -289,151 +289,18 @@ fn fill_publishes_progress_after_trace_saturation() {
     let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
     let mut partial = false;
     let mut complete = false;
-    let mut fold = Grid2dFillFold::default();
     for _ in 0..10_000 {
         let Some(payload) = tick_payload(drive_once(&mut job, &mut driver, semio_framework_job::INTERACTIVE_LANE_FUEL)) else {
             continue;
         };
-        fold.apply(&payload);
         let decided = payload.decided_count();
         if payload.done {
             complete = !payload.contradiction && decided == 768;
             break;
         }
-        partial |= (513..768).contains(&decided) && fold.trace.len() == 512;
+        partial |= (513..768).contains(&decided) && payload.trace.len() == 512;
     }
     driver.close(&mut job);
     assert!(partial, "Fill must publish a live tick after the retained trace fills");
     assert!(complete, "the 768-cell model must finish without a contradiction");
-}
-
-static DELTA_VECTOR: std::sync::LazyLock<serde_json::Value> = std::sync::LazyLock::new(|| serde_json::from_str(include_str!("../../../../../../../../../../../../../🧪️tests/🧫️fill-delta/🔣️.json")).expect("the fill-delta fixture parses"));
-
-fn cell_order(cell: &serde_json::Value) -> (u64, u64) {
-    (cell["y"].as_u64().unwrap(), cell["x"].as_u64().unwrap())
-}
-
-fn folded_cells(fold: &Grid2dFillFold) -> Vec<serde_json::Value> {
-    let mut cells: Vec<_> = fold.cells.iter().map(|((x, y), tile)| serde_json::json!({"x": x, "y": y, "z": 0, "tile": tile})).collect();
-    cells.sort_by_key(cell_order);
-    cells
-}
-
-#[test]
-fn the_language_agnostic_delta_vector_drives_the_ledger_and_the_fold() {
-    let tiles: Vec<String> = DELTA_VECTOR["tiles"].as_array().unwrap().iter().map(|tile| tile.as_str().unwrap().to_string()).collect();
-    let index_of = |tile: &serde_json::Value| tiles.iter().position(|name| name == tile.as_str().unwrap()).unwrap() as u32;
-    let mut ran = 0;
-    for case in DELTA_VECTOR["cases"].as_array().unwrap().iter().filter(|case| case["dims"]["depth"] == 1) {
-        let width = case["dims"]["width"].as_u64().unwrap() as u32;
-        let node = |cell: &serde_json::Value| cell["x"].as_u64().unwrap() as u32 + cell["y"].as_u64().unwrap() as u32 * width;
-        let mut ledger = Grid2dFillLedger::new(width, tiles.clone(), 1, case["keyframeInterval"].as_u64().unwrap() as u32);
-        let mut fold = Grid2dFillFold::default();
-        for (index, tick) in case["ticks"].as_array().unwrap().iter().enumerate() {
-            let label = format!("{} tick {index}", case["id"]);
-            for flip in tick["flips"].as_array().unwrap() {
-                assert!(ledger.flip(node(flip), index_of(&flip["tile"]), flip["discarded"].as_bool().unwrap()), "{label}");
-            }
-            if let Some(scan) = tick.get("resync") {
-                ledger.resync(scan.as_array().unwrap().iter().map(|cell| (node(cell), index_of(&cell["tile"]))).collect());
-            }
-            let published = ledger.next_tick(false, tick.get("done").and_then(|done| done.as_bool()).unwrap_or(false));
-            let published = Grid2dFillPayload::decode(&published.encode()).expect("a tick round-trips");
-            let expect = &tick["expect"];
-            assert_eq!(published.delta, expect["kind"] == "delta", "{label}");
-            assert_eq!((published.revision, published.base, published.decided_count() as u64), (expect["revision"].as_u64().unwrap(), expect["base"].as_u64().unwrap(), expect["decided"].as_u64().unwrap()), "{label}");
-            assert_eq!(published.trace.len() as u64, expect["traceLen"].as_u64().unwrap(), "{label}");
-            let changed: Vec<_> = published.assignments.iter().map(|cell| serde_json::json!({"x": cell.x, "y": cell.y, "z": 0, "tile": cell.tile_id})).collect();
-            let removed: Vec<_> = published.removed.iter().map(|cell| serde_json::json!({"x": cell.x, "y": cell.y, "z": 0})).collect();
-            assert_eq!(serde_json::Value::Array(changed), expect["changed"], "{label}");
-            assert_eq!(serde_json::Value::Array(removed), expect["removed"], "{label}");
-            let admitted = !tick.get("drop").and_then(|drop| drop.as_bool()).unwrap_or(false) && fold.apply(&published);
-            assert_eq!(admitted, expect["admitted"].as_bool().unwrap(), "{label}");
-            assert_eq!(serde_json::Value::Array(folded_cells(&fold)), expect["folded"], "{label}");
-            ran += 1;
-        }
-    }
-    assert!(ran >= 14, "the vector must drive its two-dimensional cases, ran {ran}");
-}
-
-#[test]
-fn a_delta_run_publishes_a_fraction_of_the_dense_baseline() {
-    let (width, height) = (64u32, 64u32);
-    let tiles: Vec<String> = (0..4).map(|index| format!("tile-{index}")).collect();
-    let mut ledger = Grid2dFillLedger::new(width, tiles.clone(), 1, KEYFRAME_INTERVAL);
-    let (mut sent, mut dense, mut ticks) = (0usize, 0usize, 0u32);
-    let mut fold = Grid2dFillFold::default();
-    let mut decided = 0u32;
-    for node in 0..width * height {
-        assert!(ledger.flip(node, node % 4, false));
-        decided += 1;
-        if node % 48 == 47 || node == width * height - 1 {
-            let tick = ledger.next_tick(false, false);
-            sent += tick.encode().len();
-            assert!(fold.apply(&tick));
-            let baseline = Grid2dFillPayload { assignments: (0..width * height).map(|cell| Grid2dFillCell { x: cell % width, y: cell / width, tile_id: (cell < decided).then(|| tiles[(cell % 4) as usize].clone()) }).collect(), trace: tick.trace.clone(), ..Default::default() };
-            dense += baseline.encode().len();
-            ticks += 1;
-        }
-    }
-    assert!(ticks > 64, "the run must cross a keyframe, {ticks} ticks");
-    assert!(sent * 4 <= dense, "delta transport {sent} bytes must stay within a quarter of the dense baseline {dense}");
-    assert_eq!(fold.cells.len() as u32, decided);
-}
-
-#[test]
-fn the_incremental_ledger_equals_a_dense_scan_at_every_published_tick() {
-    let snapshot = Arc::new(pipes::document());
-    let own = ToolRunIdentity::new(ToolRunId { app_instance_id: 90003, run: 1 }, [7; 32]);
-    let mut job = Grid2dFillRunJob::new(own, "preview-1", snapshot, ToolRunJobPort::default());
-    let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
-    let mut fold = Grid2dFillFold::default();
-    let (mut ticks, mut deltas) = (0, 0);
-    for _ in 0..500_000 {
-        let outcome = drive_once(&mut job, &mut driver, 1);
-        if let Some(payload) = tick_payload(outcome) {
-            let (incremental, scan) = job.decided_for_laws();
-            if !payload.done {
-                assert_eq!(incremental, scan, "tick {}", payload.revision);
-            }
-            assert!(fold.apply(&payload), "every tick of one uninterrupted run chains, tick {}", payload.revision);
-            let live = Grid2dFillFolds::get(own.id).expect("the run's local fold lives while the job does");
-            assert_eq!(live.cells, fold.cells, "tick {}", payload.revision);
-            if !payload.done {
-                assert_eq!(fold.cells.len(), scan.len(), "tick {}", payload.revision);
-            }
-            ticks += 1;
-            deltas += usize::from(payload.delta);
-            if payload.done {
-                assert_eq!(fold.as_payload().as_commit().assignments, payload.as_commit().assignments);
-                close(&mut job, &mut driver);
-                assert!(Grid2dFillFolds::get(own.id).is_none(), "closing the job retires its fold");
-                assert!(ticks > 2 && deltas > 0, "the run must publish deltas, {ticks} ticks {deltas} deltas");
-                return;
-            }
-        }
-    }
-    close(&mut job, &mut driver);
-    panic!("fill never finished");
-}
-
-#[test]
-fn a_delta_resolves_through_the_local_fold_and_is_unpainted_without_one() {
-    let id = semio_framework_tool_run::ToolRunId { app_instance_id: 90_001, run: 1 };
-    let tile = |name: &str| Grid2dFillCell { x: 1, y: 1, tile_id: Some(name.into()) };
-    let mut ledger = Grid2dFillLedger::new(4, vec!["a".into(), "b".into()], 5, KEYFRAME_INTERVAL);
-    ledger.flip(0, 0, false);
-    let key = ledger.next_tick(false, false);
-    ledger.flip(5, 1, false);
-    let delta = ledger.next_tick(false, false);
-    assert!(delta.delta && delta.assignments == vec![tile("b")]);
-    assert!(Grid2dFillFolds::resolve(id, delta.clone()).is_none(), "no fold, no paint");
-    Grid2dFillFolds::publish(id, &key);
-    assert!(Grid2dFillFolds::resolve(id, delta.clone()).is_none(), "a fold behind the delta cannot paint it");
-    Grid2dFillFolds::publish(id, &delta);
-    let resolved = Grid2dFillFolds::resolve(id, delta).expect("the folded delta resolves");
-    assert!(!resolved.delta && resolved.decided_count() == 2);
-    assert_eq!(Grid2dFillFolds::resolve(id, key.clone()), Some(key));
-    Grid2dFillFolds::retire(id);
-    assert!(Grid2dFillFolds::get(id).is_none());
 }

@@ -1,7 +1,7 @@
 //! 🖊️ Flow draw module: 2D vector-graphics operators backed by [`flow_extension_sdk::DrawingStore`].
 
 use flow_extension_sdk::with_drawing_kernel as with_kernel;
-use flow_extension_sdk::{DrawingHandle, DrawingKernel, DrawingStore, FillStyle, GradientStop, LineCap, LineJoin, StrokeStyle};
+use flow_extension_sdk::{DrawingFontFamily, DrawingHandle, DrawingKernel, DrawingStore, FillStyle, GradientStop, LineCap, LineJoin, StrokeStyle};
 use neural_engine::{channel_output, Atom, ChannelSpec, Dictionary, EvalError, FieldSpec, Operator, OperatorImpl, OperatorInfo, Registry, Schema, Value};
 use semio_framework_value::ValueType;
 use semio_framework_2d::{DrawingError, Vec2};
@@ -27,17 +27,13 @@ fn kind_label(kind: flow_extension_sdk::DrawingKind) -> &'static str {
 
 fn drawing_dict(kernel: &DrawingStore, handle: &DrawingHandle) -> Result<Dictionary, EvalError> {
     let kind = kernel.kind(handle).map_err(|error| map_kernel_error(&error))?;
-    Ok(Dictionary::with_schema("draw.drawing").insert("handle", Value::Atom(Atom::String(handle.as_str().to_string()))).insert("kind", Value::Atom(Atom::String(kind_label(kind).into()))))
+    let projection = flow_extension_sdk::encode_rectangle_projection(kernel.rectangle_projection(handle));
+    Ok(Dictionary::with_schema("draw.drawing").insert("handle", Value::Atom(Atom::String(handle.as_str().to_string()))).insert("kind", Value::Atom(Atom::String(kind_label(kind).into()))).insert("projection", Value::Atom(Atom::String(projection))))
 }
 
 fn read_channel_number(input: &Dictionary, key: &str) -> Result<f64, EvalError> {
     let dict = input.get(key).and_then(|value| value.as_dictionary()).ok_or_else(|| EvalError::MissingInput(key.into()))?;
     dict.get("value").and_then(|value| value.as_atom()).and_then(|atom| atom.as_f64()).ok_or_else(|| EvalError::MissingInput(key.into()))
-}
-
-fn read_text(input: &Dictionary, key: &str) -> Result<String, EvalError> {
-    let dict = input.get(key).and_then(|value| value.as_dictionary()).ok_or_else(|| EvalError::MissingInput(key.into()))?;
-    dict.get("value").and_then(|value| value.as_atom()).and_then(|atom| atom.as_str()).map(str::to_string).ok_or_else(|| EvalError::MissingInput(key.into()))
 }
 
 fn read_drawing(input: &Dictionary, key: &str) -> Result<DrawingHandle, EvalError> {
@@ -114,7 +110,7 @@ fn drawing_schema() -> Schema {
         name: "Drawing".into(),
         icon: "emoji:🖊️".into(),
         summary: "Opaque 2D drawing handle".into(),
-        fields: vec![FieldSpec::new("handle", ValueType::Text), FieldSpec::new("kind", ValueType::Text)],
+        fields: vec![FieldSpec::new("handle", ValueType::Text), FieldSpec::new("kind", ValueType::Text), FieldSpec::new("projection", ValueType::Text)],
     }
 }
 
@@ -427,9 +423,10 @@ impl Operator for DrawText {
         with_kernel(|k| {
             let x = read_channel_number(input, "x")?;
             let y = read_channel_number(input, "y")?;
-            let content = read_text(input, "text")?;
+            let content = input.get("text").and_then(|value| value.as_dictionary()).and_then(|dict| dict.get("value")).and_then(|value| value.as_atom()).and_then(|atom| atom.as_str()).ok_or_else(|| EvalError::MissingInput("text".into()))?;
             let size = read_channel_number(input, "size").unwrap_or(16.0);
-            let handle = k.text(x, y, &content, size).map_err(|error| map_kernel_error(&error))?;
+            let family = input.get("family").and_then(|value| value.as_dictionary()).and_then(|dict| dict.get("value")).and_then(|value| value.as_atom()).and_then(|atom| atom.as_str()).and_then(DrawingFontFamily::parse).ok_or_else(|| EvalError::InvalidInput("Missing or unsupported authored font family".into()))?;
+            let handle = k.text(x, y, content, size, family).map_err(|error| map_kernel_error(&error))?;
             Ok(channel_output("draw.drawing", drawing_dict(k, &handle)?))
         })
     }
@@ -681,7 +678,7 @@ pub fn register(registry: &mut Registry) {
             "Txt",
             "emoji:🔤️",
             "Text label",
-            vec![number_channel("x", "draw.text", 0.0), number_channel("y", "draw.text", 0.0), text_channel("text", "draw.text"), number_channel("size", "draw.text", 16.0)],
+            vec![number_channel("x", "draw.text", 0.0), number_channel("y", "draw.text", 0.0), text_channel("text", "draw.text"), number_channel("size", "draw.text", 16.0), text_channel("family", "draw.text")],
             vec![out_drawing("TextDrawing")],
             text,
         ),
@@ -746,6 +743,9 @@ mod tests;
 // #endregion 🔖️Tests
 
 // #region 🔖️ExtensionGuest
+#[path = "📡️text/🦀️.rs"]
+mod text_scene_wire;
+
 pub mod extension_guest {
     use super::module_registry;
     use flow_extension_sdk::{build_manifest_json, flow_extension_topic_contribution};
@@ -770,7 +770,7 @@ pub mod extension_guest {
         let bundle = bundle.mode(ExecutionMode::Linked);
         let bundle = bundle.contributes_topic(flow_topic.topic, flow_topic.payload);
         let bundle = bundle.contributes_topic(procedural3d_topic.topic, procedural3d_topic.payload);
-        bundle.resource_owner(flow_extension_sdk::ExtensionEvaluationResources::new(module_registry())).owned_handler("evaluate")
+        bundle.resource_owner(super::text_scene_wire::TextExtensionResources::new(module_registry())).owned_handler("evaluate").owned_handler("evaluateCancel").owned_handler("readText").owned_handler("readTextCancel")
     }
 
     #[cfg(test)]

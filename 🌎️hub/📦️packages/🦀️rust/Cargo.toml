@@ -34,6 +34,7 @@ semio-hub-inference-ledger = { workspace = true }
 semio-hub-inference-runtime = { workspace = true }
 semio-hub-inference-runtime-contract = { workspace = true }
 semio-hub-lag-rebootstrap = { workspace = true }
+semio-plugin-guest-contract = { workspace = true }
 semio-hub-ledgers = { workspace = true }
 semio-hub-local-bootstrap = { workspace = true }
 semio-hub-native-openable = { workspace = true }

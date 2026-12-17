@@ -1,0 +1,14 @@
+# Forward XLSX Worksheet Startup — December 13, 2026
+
+The [staged worksheet startup](🗑️generated/store-array-worksheet-start/start.rs) opens one stable worksheet and scheduler after the original array group is accepted. It creates the private worksheet copy, continuity repair, sheet journal, placement and ordered lookup in dependency order. A copy awaiting an original reply keeps its existing callback state through recovery. No startup action requires a diff publication.
+
+Startup records the exact accepted draft, snapshot, group, root and sheetData. The shared paid source projection verifies the accepted group before lending its original root and sheetData to a child action. The routed reply carries both the paid original projection and the child receipt. Unfunded work leaves the next owner vacant. A failed initialization retains any resident owner for the enclosing cancellation path.
+
+The [staged group quote](🗑️generated/store-array-worksheet-start/group.rs) now reports an item limit along with work and byte demand. It adds the draft, original root, phase marker and scanner receipts and narrows the child grant. Previously the parent and child item counts were combined using the larger count. The exact accepted group and typed missing-group result stay available to the caller.
+
+- Run `20261213T185927963Z-45906-77wb78` passed eleven Rust tests. The joined startup law used the actual staged copy owner and modeled Store allocation, journal and placement owners. It verified underfunding, group substitution, pending original-reply recovery without duplicate work, and stable copy and batch identities.
+- Run `20261213T190036678Z-46584-zapqis` passed twenty-one Rust tests with the revised worksheet storage accessor mounted in the separate row and sheet fixtures. lxml and openpyxl independently confirmed all four workbook results.
+- Run `20261213T190153650Z-47394-gklud3` passed twelve Rust group-scan tests, including the denied item grant, exact selection, cancellation, and overlapping-group refusal. An undersized grant left the scanner unallocated.
+- The [paid cell selector](🗑️generated/store-array-cell-selection/README.md) independently passed seven tests. It routes all seven value variants without changing the scheduler. Formula and nonfinite values, and occupied shared-string, inline-text and error cases still need their complete forward writer routes.
+
+The next integration gate is the concrete forward preparation through cell authoring, row and sheet dispatch, comparison, and admitted history. The tests use modeled boundaries and do not compile that combined production crate. The latest g1-m11 read still showed a retired replica with about 857,000 incoming files waiting, 3.8 GiB available and a 4.3 GiB apply floor. This turn kept the changes staged in the ticket.

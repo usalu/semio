@@ -17,7 +17,7 @@ describe("tool registry document", () => {
     expect(TOOL_REGISTRY_V1.tools.length).toBe(registryDocument.tools.length);
   });
   test("registers every tool the repository leans on", () => {
-    for (const id of ["repo", "bun", "bazel", "nx", "cargo", "go", "uv", "python", "dotnet", "cmake", "ninja", "tsc", "vite", "vitest", "playwright", "tectonic", "wasm-opt", "jco", "hdiutil", "docker", "git", "gh"]) expect(findToolV1(id)).toBeDefined();
+    for (const id of ["repo", "bun", "bazel", "nx", "cargo", "go", "uv", "python", "dotnet", "cmake", "ninja", "tsc", "vite", "vitest", "playwright", "tectonic", "wasm-opt", "jco", "docker", "git", "gh"]) expect(findToolV1(id)).toBeDefined();
   });
   test("gives every command one owner and resolves aliases", () => {
     expect(toolForCommandV1("bunx")?.id).toBe("bun");
@@ -65,9 +65,9 @@ describe("tool registry document", () => {
     expect(toolGlobMatchesV1("a/**/c.ts", "a/b/d/c.ts")).toBe(true);
     expect(toolGlobMatchesV1("a/*/c.ts", "a/b/d/c.ts")).toBe(false);
     expect(toolGlobMatchesV1("**/🧪️tests/**", "x/🧪️tests/y.ts")).toBe(true);
-    const hdiutil = findToolV1("hdiutil")!, cargo = findToolV1("cargo")!;
-    expect(toolCallerAllowedV1(hdiutil, "✏️s/🔌️plugins/x/🏭️generator/🟦️.ts")).toBe(false);
-    expect(toolCallerAllowedV1(hdiutil, "✏️s/🔌️plugins/x/🧪️tests/🟦️.ts")).toBe(true);
+    const micromamba = findToolV1("micromamba")!, cargo = findToolV1("cargo")!;
+    expect(toolCallerAllowedV1(micromamba, "✏️s/🔌️plugins/x/🏭️generator/🟦️.ts")).toBe(false);
+    expect(toolCallerAllowedV1(micromamba, "✏️s/🔌️plugins/x/🧪️tests/🟦️.ts")).toBe(true);
     expect(toolCallerAllowedV1(cargo, "✏️s/🔌️plugins/x/🏭️generator/🟦️.ts")).toBe(true);
     expect(toolRawSpawnAllowedV1(cargo, cargo.adapter)).toBe(true);
     expect(toolRawSpawnAllowedV1(cargo, "✏️s/x/🟦️.ts")).toBe(false);

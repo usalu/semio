@@ -10,6 +10,7 @@ import buildPolicy from"../../../🔣️policy.json"with{type:"json"};
 import{runCapacityCommandV1}from"../../../🌡️host-capacity/⌨️command/🟦️.ts";
 import vector from"./🔣️.json";
 import schema from"../🧬️schema/🔣️.json";
+import{verifiedSealedBlockedLocationV1}from"../blocked.ts";
 
 /** 📊️ Contract: the promotion state of the sealed store is decided from fixed facts exactly as the independent Python model decides it, in both languages; the reader finds the sealed snapshot, the last typed attempt and the drifted files from a fixture store without walking a tree.
  * @see ../🟦️.ts */
@@ -72,7 +73,7 @@ test("`repo capacity status` prints the sealed snapshot, the last attempt and th
  writeFileSync(entry.receipt(digest),JSON.stringify({version:1,entry:entryName,digest,loader:"b".repeat(64),createdAtMs:1,changes:{previous:null,added:0,removed:0,changed:0,paths:[]},validation:{syntaxFiles:0,syntaxMilliseconds:0,loadMilliseconds:null},tree:{files:[["tool/edited.ts",sealedHashV1("original"),"0"]],directories:[],listings:[],absent:["bun.lock","bun.lockb"]}}));
  writeFileSync(join(entry.directory,schema.definitions.Policy.const.verificationFile),JSON.stringify({atMs:Date.now()-1000,digest:"c".repeat(64),verdict:"rollback",reason:"moved",tested:null,entries:[]})+"\n");
  const directory=mkdtempSync(join(tmpdir(),"sealed-status-cap-"));roots.push(directory);
- const host:HostSampleV1={version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:9000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:1000,attachedImages:0};
+ const host:HostSampleV1={version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:9000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:100,openFilesMaximum:1000};
  const run=async(args:string[],language:string,root:string|null)=>{const lines:string[]=[];expect(await runCapacityCommandV1(args,{environment:{LANG:language},write:line=>{lines.push(line);},workspace:root,directory,killJournalDirectory:join(directory,"kills"),policy,sample:async()=>({host:{...host,atMs:Date.now()},swappedOutMegabytes:0})})).toBe(0);return lines;};
  const english=await run(["status"],"en_US.UTF-8",workspace),german=await run(["status"],"de_DE.UTF-8",workspace);
  expect(english.some(line=>line.startsWith("Sealed snapshot aaaaaaaaaaaa (1 files)"))).toBe(true);
@@ -82,4 +83,33 @@ test("`repo capacity status` prints the sealed snapshot, the last attempt and th
  const json=JSON.parse((await run(["status","--json"],"en_US.UTF-8",workspace)).join("\n")) as {sealed:{drift:{count:number};attempt:{reason:string}}};
  expect(json.sealed.drift.count).toBe(1);expect(json.sealed.attempt.reason).toBe("moved");
  expect((await run(["status"],"en_US.UTF-8",null)).some(line=>line.includes("Sealed snapshot")||line.includes("sealed tree"))).toBe(false);
+});
+
+test("a verified blocked location survives a staged-door rollback and disappears when its retained kernel pointer advances",()=>{
+ const workspace=mkdtempSync(join(tmpdir(),"sealed-status-location-"));roots.push(workspace);
+ const fixture=vector.cases.find(item=>item.name==="blocked-location-staged-door")!;
+ for(const {entry:name,digest,files,promotedAtMs} of fixture.facts.pointers){
+  const entry=sealedEntryOfV1(workspace,name);
+  mkdirSync(entry.directory,{recursive:true});
+  writeFileSync(entry.pointer,JSON.stringify({version:1,entry:name,digest,loader:"d".repeat(64),bytes:10,files,promotedAtMs,previous:[]}));
+ }
+ const attempt=fixture.facts.attempt!,door=sealedEntryOfV1(workspace,"tool/door.ts"),kernel=sealedEntryOfV1(workspace,"tool/kernel.ts");
+ writeFileSync(join(door.directory,schema.definitions.Policy.const.verificationFile),JSON.stringify({...attempt,tested:{command:["credential-placeholder"]}})+"\n");
+ const current=readSealedStatusV1(workspace,sealedPolicyV1,{});
+ expect(current).toEqual(fixture.expect.view);
+ expect(JSON.stringify(current)).not.toContain("credential-placeholder");
+ writeFileSync(kernel.pointer,JSON.stringify({version:1,entry:kernel.entry,digest:"f".repeat(64),loader:"d".repeat(64),bytes:10,files:2,promotedAtMs:4000,previous:[]}));
+ expect(readSealedStatusV1(workspace,sealedPolicyV1,{}).attempt?.blockedLocation).toBeUndefined();
+});
+
+test("only a physical checkout location is projected from the selected diagnostic rows",()=>{
+ const workspace=mkdtempSync(join(tmpdir(),"sealed-verified-location-"));roots.push(workspace);
+ mkdirSync(join(workspace,"tool"));writeFileSync(join(workspace,"tool/diagnostic.ts"),"source");
+ const rows=[
+  {path:"tool/../secret.ts",line:1,column:10,message:"foreign diagnostic"},
+  {path:"tool/absent.ts",line:2,column:1,message:"unavailable source"},
+  {path:"tool/diagnostic.ts",line:5,column:9,message:"credential-placeholder",detail:"unpublished details"},
+ ];
+ expect(verifiedSealedBlockedLocationV1(workspace,rows)).toEqual({path:"tool/diagnostic.ts",line:5,column:9});
+ expect(verifiedSealedBlockedLocationV1(workspace,rows.slice(0,2))).toBeUndefined();
 });

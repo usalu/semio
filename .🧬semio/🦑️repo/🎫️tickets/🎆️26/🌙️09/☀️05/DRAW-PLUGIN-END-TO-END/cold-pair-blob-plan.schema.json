@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ColdPairArchiveBlobPlan",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "root" },
+        "operation": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+        "ordinal": { "type": "integer", "minimum": 0, "maximum": 1023 },
+        "root": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "size": { "type": "integer", "minimum": 0, "maximum": 268435456 },
+        "pages": { "type": "integer", "minimum": 1, "maximum": 4100 }
+      },
+      "required": ["kind", "operation", "ordinal", "root", "size", "pages"]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "complete" },
+        "operation": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+        "roots": { "type": "integer", "minimum": 0, "maximum": 1024 }
+      },
+      "required": ["kind", "operation", "roots"]
+    }
+  ]
+}

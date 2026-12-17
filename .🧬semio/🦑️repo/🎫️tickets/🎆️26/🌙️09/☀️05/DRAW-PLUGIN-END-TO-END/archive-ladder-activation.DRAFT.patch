@@ -1,0 +1,13 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs
+@@ -710,6 +710,10 @@
+                 released_bytes: demand.release_bytes,
+                 ..item()
+             }));
++        }
++        if !closing && active.blob_waiting.is_some() {
++            let activation = self.tools.mounted_activation_lease.as_ref().ok_or_else(|| document_load_fault(DOCUMENT_LOAD_FAILED_CODE, "blob load has no mounted activation"))?;
++            if !active.bind_blob_source(activation, cx)? { return Ok(PluginLifecycleStep::Progress(empty)); }
+         }
+         let step=self.ingest.advance_document_archive_load(&mut *self.stores, &mut *self.child_composition, &mut *active, grant, cx);
+         let step=match step{

@@ -76,6 +76,8 @@ export const PLAYGROUND_DE: Record<keyof typeof PLAYGROUND_EN, string> = {
   "playground.nextPage": "Nächste Seite",
   "playground.pageRange": "{start}–{end} von {total}",
   "playground.palette": "Assets",
+  "playground.paletteCategory": "Kategorie",
+  "playground.paletteAllCategories": "Alle Kategorien",
   "playground.paletteSearch": "Assets suchen",
   "playground.paletteEmpty": "Kein fertiges Asset passt",
   "playground.add": "{title} auf die Standlinie stellen",

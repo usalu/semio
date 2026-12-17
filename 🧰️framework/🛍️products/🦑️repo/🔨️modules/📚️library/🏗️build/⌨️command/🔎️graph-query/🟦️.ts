@@ -28,6 +28,12 @@ export async function writeCurrentWholeBuildGraphV1(root:string,args:readonly st
 /** 🔎️ Answers graph queries with the selected policy and projects the requested machine output. */
 export async function runBuildGraphQueryV1(root:string,args:readonly string[],invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,policy?:"fresh"|"current",sealedProject?:string):Promise<void>{
   const command=args[0];
+  const boundary=args.indexOf("--");
+  if(args.some((word,index)=>(boundary<0||index<boundary)&&(/^--?file(?:=|$)/u).test(word))){
+    const {buildOptionV1}=await import("../../🧭️selection/📥️options/🟦️.ts"),name=buildOptionV1(args,"file");
+    const {repositoryBuildReportNameV1}=await import("../../📊️reporting/🟦️.ts");
+    repositoryBuildReportNameV1(name??"");
+  }
   if(process.env.SEMIO_BUILD_REUSE_GRAPH==="true"){
     await runPinnedBuildGraphQueryV1(root,args,invocation,phaseControl);
     return;

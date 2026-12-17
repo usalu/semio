@@ -1,4 +1,3 @@
-import{detachTestMountV1}from"../../../../💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
@@ -31,12 +30,7 @@ test.skipIf(process.platform!=="darwin")("State settles the imported backing, op
  const options=(directory:string)=>({directory,leaseDirectory,filesystemBytes,maximumPhysicalBytes,control});
  const policy=(root:string)=>({version:1 as const,root,leaseDirectory,capacityBytes:maximumPhysicalBytes,maximumWorkspaceBytes:filesystemBytes,maximumArtifactBytes:root===destinationRoot?Math.floor(filesystemBytes*3/4):filesystemBytes});
  const sourceDirectory=join(scratch,"s"),destinationDirectory=join(scratch,"d"),root=join(sourceDirectory,"m"),destinationRoot=join(destinationDirectory,"m");
- const layout=persistentStateLayoutV1(root),destinationLayout=persistentStateLayoutV1(destinationRoot),backing=join(layout.directory,"fixed.dmg");
- const detach=(mount:string,file:string)=>{
-  if(!existsSync(mount)||!existsSync(file)||lstatSync(mount).dev===lstatSync(file).dev)return;
-  const result=detachTestMountV1(mount);
-  expect(result.status,result.stderr).toBe(0);
- };
+ const layout=persistentStateLayoutV1(root),destinationLayout=persistentStateLayoutV1(destinationRoot),backing=join(layout.directory,"fixed.dir");
  try{
   const owner=await openNativePlatformStorageV1(options(sourceDirectory));
   try{
@@ -44,7 +38,6 @@ test.skipIf(process.platform!=="darwin")("State settles the imported backing, op
     writeFileSync(join(data.directory,"proof"),"original private State");
    }));
   }finally{await owner.close();}
-  detach(layout.root,backing);
   const destination=await openNativePlatformStorageV1(options(destinationDirectory));
   try{
    await withNativePlatformExistingImageReadV1(options(sourceDirectory),async read=>{
@@ -119,10 +112,6 @@ test.skipIf(process.platform!=="darwin")("State settles the imported backing, op
    });
   }finally{await destination.close();}
  }finally{
-  detach(layout.root,backing);
-  detach(root,join(sourceDirectory,"fixed.dmg"));
-  detach(destinationLayout.root,join(destinationLayout.directory,"fixed.dmg"));
-  detach(destinationRoot,join(destinationDirectory,"fixed.dmg"));
   rmSync(scratch,{recursive:true,force:true});
  }
 }),330000);

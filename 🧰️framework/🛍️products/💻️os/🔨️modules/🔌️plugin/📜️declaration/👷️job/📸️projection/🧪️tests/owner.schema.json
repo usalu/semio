@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["trait","crate","module","manifest"],"properties":{"trait":{"type":"string","minLength":1},"crate":{"type":"string","minLength":1},"module":{"type":"string","minLength":1},"manifest":{"type":"string","minLength":1}}}

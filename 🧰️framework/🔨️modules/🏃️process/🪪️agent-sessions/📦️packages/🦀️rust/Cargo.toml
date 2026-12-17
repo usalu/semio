@@ -17,7 +17,6 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
-semio-framework-image-detach = { path = "../../../💿️image-detach/📦️packages/🦀️rust" }
 semio-framework-hash = { workspace = true }
 semio-framework-native-storage-contract = { path = "../../../📦️artifacts/🏗️native-build/💾️storage/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-process-identity = { path = "../../../🔖️identity/📦️packages/🦀️rust" }

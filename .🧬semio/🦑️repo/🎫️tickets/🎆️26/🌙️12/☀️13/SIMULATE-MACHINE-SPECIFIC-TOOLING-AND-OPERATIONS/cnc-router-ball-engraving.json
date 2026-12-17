@@ -1,0 +1,393 @@
+{
+  "units": "m",
+  "material": "Timber",
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0.6,
+      0.4,
+      0.08
+    ]
+  ],
+  "datum": [
+    0.3,
+    0.17,
+    0.08
+  ],
+  "machine": {
+    "bedWidth": 1.25,
+    "bedDepth": 2.5,
+    "stroke": 0.06,
+    "approach": 0.01,
+    "minimumWeb": 0.02,
+    "minimumEdge": 0.02,
+    "cupRadius": 0.025,
+    "colletRadius": 0.012,
+    "colletHeight": 0.025,
+    "colletBottomOffset": 0.045,
+    "spindleRadius": 0.018,
+    "spindleHeight": 0.08,
+    "spindleBottomOffset": 0.055,
+    "hoodSize": [
+      0.1,
+      0.1,
+      0.06
+    ],
+    "hoodOffset": [
+      0,
+      0,
+      0.09
+    ]
+  },
+  "support": {
+    "bed": [
+      [
+        0,
+        0,
+        -0.04
+      ],
+      [
+        1.25,
+        2.5,
+        0
+      ]
+    ],
+    "cups": [
+      [
+        0.08,
+        0.08
+      ],
+      [
+        0.5,
+        0.08
+      ],
+      [
+        0.3,
+        0.32
+      ]
+    ],
+    "vacuumConfirmed": true,
+    "extractionConfirmed": true
+  },
+  "ball": {
+    "radius": 0.003,
+    "depth": 0.0015,
+    "fluteLength": 0.012,
+    "shankRadius": 0.0025
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok",
+      "reference": {
+        "mouthRadius": 0.002598076211353316,
+        "capVolume": 1.767145867644259e-8
+      }
+    },
+    {
+      "id": "translated",
+      "shift": [
+        5.5,
+        -4.25,
+        1.3
+      ],
+      "expect": "Ok",
+      "reference": {
+        "mouthRadius": 0.002598076211353316,
+        "capVolume": 1.767145867644259e-8
+      }
+    },
+    {
+      "id": "hemisphere",
+      "ball": {
+        "depth": 0.003
+      },
+      "expect": "Ok",
+      "reference": {
+        "mouthRadius": 0.003,
+        "capVolume": 5.654866776461628e-8
+      }
+    },
+    {
+      "id": "wrong-stock",
+      "material": "Steel",
+      "expect": "Material"
+    },
+    {
+      "id": "bad-stock",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.6,
+          0.4,
+          0
+        ]
+      ],
+      "expect": "Invalid"
+    },
+    {
+      "id": "below-surface",
+      "datum": [
+        0.3,
+        0.17,
+        0.079
+      ],
+      "expect": "Datum"
+    },
+    {
+      "id": "zero-depth",
+      "ball": {
+        "depth": 0
+      },
+      "expect": "Invalid"
+    },
+    {
+      "id": "over-hemisphere",
+      "ball": {
+        "depth": 0.003000001
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "unfluted-ball",
+      "ball": {
+        "fluteLength": 0.004
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "shank-larger-than-ball",
+      "ball": {
+        "shankRadius": 0.004
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "collet-cannot-hold",
+      "machine": {
+        "colletRadius": 0.0024
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "inadequate-stroke",
+      "machine": {
+        "stroke": 0.009
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "colliding-hood",
+      "machine": {
+        "hoodOffset": [
+          0,
+          0,
+          0.001
+        ]
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "unconfirmed-vacuum",
+      "support": {
+        "vacuumConfirmed": false
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "unconfirmed-extraction",
+      "support": {
+        "extractionConfirmed": false
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "poor-pad-contact",
+      "support": {
+        "bed": [
+          [
+            0,
+            0,
+            -0.04
+          ],
+          [
+            1.25,
+            2.5,
+            -0.005
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "pads-outside-stock",
+      "support": {
+        "cups": [
+          [
+            0.005,
+            0.08
+          ],
+          [
+            0.5,
+            0.08
+          ],
+          [
+            0.3,
+            0.32
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "overlapping-pads",
+      "support": {
+        "cups": [
+          [
+            0.08,
+            0.08
+          ],
+          [
+            0.11,
+            0.08
+          ],
+          [
+            0.3,
+            0.32
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "point-outside-hold",
+      "datum": [
+        0.12,
+        0.31,
+        0.08
+      ],
+      "expect": "Support"
+    },
+    {
+      "id": "not-enough-web",
+      "machine": {
+        "minimumWeb": 0.08
+      },
+      "expect": "Footprint"
+    },
+    {
+      "id": "near-stock-edge",
+      "datum": [
+        0.0025,
+        0.17,
+        0.08
+      ],
+      "expect": "Footprint"
+    },
+    {
+      "id": "ball-obstructed",
+      "occupied": [
+        [
+          [
+            0.301,
+            0.168,
+            0.081
+          ],
+          [
+            0.302,
+            0.169,
+            0.083
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "hood-obstructed",
+      "occupied": [
+        [
+          [
+            0.344,
+            0.182,
+            0.17
+          ],
+          [
+            0.349,
+            0.186,
+            0.177
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "outside-hardware",
+      "occupied": [
+        [
+          [
+            0.37,
+            0.182,
+            0.17
+          ],
+          [
+            0.38,
+            0.186,
+            0.177
+          ]
+        ]
+      ],
+      "expect": "Ok",
+      "reference": {
+        "mouthRadius": 0.002598076211353316,
+        "capVolume": 1.767145867644259e-8
+      }
+    },
+    {
+      "id": "tilted-axis",
+      "axis": [
+        0.02,
+        0,
+        -0.999799979995999
+      ],
+      "expect": "Axis"
+    },
+    {
+      "id": "upward-axis",
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "expect": "Axis"
+    },
+    {
+      "id": "nonunit-axis",
+      "axis": [
+        0,
+        0,
+        -2
+      ],
+      "expect": "Axis"
+    },
+    {
+      "id": "no-shank",
+      "ball": {
+        "shankRadius": 0
+      },
+      "expect": "Invalid"
+    }
+  ],
+  "axis": [
+    0,
+    0,
+    -1
+  ]
+}

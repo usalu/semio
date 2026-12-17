@@ -64,7 +64,22 @@ fn matches_original_attachment_corpus() {
             "wrong-anchor-envelope" => { alter_anchor(&filesystem.to_string(),&(filesystem+1).to_string());ready() }
             "wrong-request-envelope" => proof(&directory,filesystem,physical+1).map(|_| ()),
             "noncanonical-anchor" => { alter_anchor("{\"version\"","{ \"version\"");ready() }
-            "case-fold-anchor" => { alter_anchor("}}\n","},\"caseFold\":\"insensitive\"}\n");ready() }
+            "case-fold-anchor" => {
+                alter_anchor("}}\n","},\"caseFold\":\"insensitive\"}\n");
+                proof(&directory,filesystem,physical).and_then(|current| current.recheck(&|| false))
+            }
+            "wrong-case-fold" => { alter_anchor("}}\n","},\"caseFold\":\"sensitive\"}\n");ready() }
+            "fold-anchor-wrong-device" => {
+                alter_anchor("}}\n","},\"caseFold\":\"insensitive\"}\n");
+                let mut receipt_data: serde_json::Value = serde_json::from_slice(&fs::read(&receipt).unwrap()).unwrap();
+                receipt_data["dev"] = (stat.dev()+1).into();
+                fs::write(&receipt,receipt_data.to_string()).unwrap();
+                ready()
+            }
+            "fold-anchor-replaced" => {
+                alter_anchor("}}\n","},\"caseFold\":\"insensitive\"}\n");
+                actual.recheck(&|| false)
+            }
             "symlink-anchor" => { fs::rename(&anchor,&alias).unwrap();symlink(&alias,&anchor).unwrap();ready() }
             "hardlink-anchor" => { fs::hard_link(&anchor,&alias).unwrap();ready() }
             "hardlink-receipt" => { fs::hard_link(&receipt,&alias).unwrap();ready() }

@@ -1,0 +1,22 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🦀️.rs
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🧪️ Runs the language-agnostic vectors `🧫️fixtures/🔣️.json` and `🧫️fixtures/normalize.json` (both also run against the TypeScript twin), the NFC tables against the reference ICU output, the checked hash under replacement, modification and cancellation, and the scanner on real trees.
+ 
+-use super::{fold::fold_name, hash::{hash_file, hash_file_checked, HashError, CHUNK_BYTES, IDENTITY_BYTES}, ignore::{case_dependent_ignores, Ignore, IgnoreRules}, normalize::{is_nfc, nfc}, policy::{absolute_units, git_private, git_shared, link_refusal, litter_path, local_only_path, local_only_refusal, path_budget, refuse_path, shared, Language, Refusal, PATH_LIMIT_UNITS}, scan::{scan_shared, Kind, ScanError, Walker}};
++use super::{fold::fold_name, hash::{hash_file, hash_file_checked, HashError, CHUNK_BYTES, IDENTITY_BYTES}, ignore::{case_dependent_ignores, Ignore, IgnoreRules}, normalize::{is_nfc, nfc}, policy::{absolute_units, git_private, git_shared, link_refusal, local_only_path, local_only_refusal, path_budget, refuse_path, shared, Language, Refusal, PATH_LIMIT_UNITS}, scan::{scan_shared, Kind, ScanError, Walker}};
+ use serde_json::Value;
+ use std::{cell::{Cell, RefCell}, fs, io::Write, path::{Path, PathBuf}};
+ 
+@@ -141,11 +141,6 @@
+         let path = row["path"].as_str().unwrap();
+         assert_eq!(local_only_path(path), row["localOnly"].as_bool().unwrap(), "{path}: {}", row["note"]);
+         if row["localOnly"].as_bool().unwrap() { assert!(!shared(path, false, &ignore), "{path}"); }
+-    }
+-    for row in fixture()["litter"].as_array().unwrap() {
+-        let path = row["path"].as_str().unwrap();
+-        assert_eq!(litter_path(path), row["litter"].as_bool().unwrap(), "{path}: {}", row["note"]);
+-        if row["litter"].as_bool().unwrap() { assert!(!shared(path, false, &ignore), "{path}"); }
+     }
+ }
+ 

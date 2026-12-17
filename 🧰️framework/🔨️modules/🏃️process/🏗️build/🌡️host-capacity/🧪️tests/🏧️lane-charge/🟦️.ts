@@ -14,7 +14,7 @@ import fixture from "./🧫️fixtures/🔣️.json";
 const python=requireTestToolV1("python"),oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url));
 const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle]);if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as readonly {charged:Record<string,number>;room:number;verdict:string;reason:string;grantMegabytes:number;declaredVerdict:string}[];})();
 const policy=readHostCapacityPolicyV1({...decisionFixture.policy,memory:{...decisionFixture.policy.memory,...fixture.memory,budgetBasisPoints:10000}});
-const host:HostSampleV1={version:1,atMs:fixture.nowMs,platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:9000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:100,openFilesMaximum:245760,attachedImages:1};
+const host:HostSampleV1={version:1,atMs:fixture.nowMs,platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:9000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:100,openFilesMaximum:245760};
 const ledgerOf=(grants:typeof fixture.cases[number]["grants"]):HostGrantV1[]=>grants.map(each=>({id:each.id+"xxxxxxxxxxxxxxxx",operation:"command",jobs:1,cpu:1,reservedMegabytes:each.reserved,admittedAtMs:fixture.nowMs-each.ageSeconds*1000,observedMegabytes:each.observed,pid:1,bootAtMs:0,priority:"batch",...each.retain?{retainReservation:true}:{}}) as HostGrantV1);
 
 fixture.cases.forEach((row,index)=>{
@@ -36,5 +36,5 @@ test("the gate charges the lane rows with the view the decision uses",()=>{
  const gate=readFileSync(fileURLToPath(new URL("../../🎫️gate/🟦️.ts",import.meta.url)),"utf8"),decision=readFileSync(fileURLToPath(new URL("../../📏️decision/🟦️.ts",import.meta.url)),"utf8");
  expect(gate).toContain("hostLaneRowV1(row,charges)");expect(gate).toContain("charges=hostChargeViewV1(policy,host,ledger,at)");
  expect(gate).toContain("laneDeferred=true");
- expect(decision).toContain("}=hostChargeViewV1(policy,host,ledger,nowMs)");
+ expect(decision).toContain("host=admissionHostV1(policy,sampled)");expect(decision).toContain("}=hostChargeViewV1(policy,host,ledger,nowMs)");
 });

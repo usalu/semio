@@ -19,7 +19,8 @@ const scratch=(body:(directory:string)=>Promise<void>)=>async()=>{const director
 test("the overlay name and path equal the python oracle and the third-party sha256 (fixture, language-agnostic)",()=>{
  const rows=python("paths",join(import.meta.dir,"🔣️overlay-paths.json"));
  expect(rows.length).toBe(fixture.cases.length);
- for(const row of rows){
+ for(const [index,row] of rows.entries()){
+  expect(row.name).toBe(fixture.cases[index]?.name);
   expect(stageOverlayNameV1(row.stage,row.lane)).toBe(row.name);
   expect(row.name).toBe("st-"+row.name.slice(3,-7)+"-"+createHash("sha256").update(row.stage).digest("hex").slice(0,6));
   expect(row.name).toMatch(/^st-[A-Za-z0-9._-]+-[0-9a-f]{6}$/u);

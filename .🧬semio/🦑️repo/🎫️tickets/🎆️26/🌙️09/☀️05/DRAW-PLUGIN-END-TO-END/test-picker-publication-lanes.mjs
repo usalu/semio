@@ -1,0 +1,24 @@
+import {strict as assert} from "node:assert";
+import {dirname,join} from "node:path";
+import {fileURLToPath} from "node:url";
+const ticket=dirname(fileURLToPath(import.meta.url));
+const root="🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/",file=root+"👷️job/🏛️reserved/🦀️.rs";
+const source=await Bun.file(file).text();
+const old='framework_reserved_job!(FrameworkImportMediaJob, FrameworkImportMediaJobFactory, "import-media", 10, 8_388_608, 8_192, 4_096, 8_388_608, lanes: [Artifact, Child]);';
+const next=old.replace("lanes: [Artifact, Child]","lanes: [Artifact, Child, Interaction]");
+assert.ok((source.split(old).length===2)!==(source.split(next).length===2),"factory source anchor changed");
+const producer=await Bun.file(root+"🧵️instance/📨️dispatch/📥️staging/🎟️producers/🦀️.rs").text();
+const ingress=await Bun.file(root+"🧵️instance/👷️jobs/📥️staging/🚪️ingress/🦀️.rs").text();
+const image=await Bun.file("✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🎟️reserved-image.rs").text();
+const picker=producer.slice(producer.indexOf("pub async fn advance_original_reserved_picker"),producer.indexOf("pub async fn advance_original_reserved_natural_source"));
+assert.match(picker,/advance_original_reserved_mount\("import-media"/);
+assert.match(producer,/qualified_tool_proof\(&\*self.stores,verb\)/);
+assert.match(ingress,/if let Some\(registration\) = self.app_registration\(verb\)[\s\S]*?if let Some\(registration\) = self.framework_registration\(verb\)/);
+assert.match(image,/artifact_mutation_pages/);assert.match(image,/emit\.interaction_writes=output\.selection/);
+const fixture=await Bun.file(join(ticket,"picker-publication-lanes.json")).json();
+function lanes(text){const match=text.match(/framework_reserved_job!\(FrameworkImportMediaJob,[^\n]*?lanes:\s*\[([^\]]+)\]/);assert.ok(match);return match[1].split(",").map(x=>x.trim());}
+const before=lanes(source.replace(next,old)),after=lanes(source.replace(old,next));
+assert.ok(fixture.required.some(x=>!before.includes(x)),"baseline must reproduce refusal");assert.deepEqual(after,fixture.expected);
+const patch="*** Begin Patch\n*** Update File: "+file+"\n@@\n-"+old+"\n+"+next+"\n*** End Patch\n";
+await Bun.write(join(ticket,"picker-publication-lanes.guarded.patch"),patch);
+console.log("source semantics: picker resolves import-media; image emits Interaction; staged factory covers required lanes");

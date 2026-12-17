@@ -1,0 +1,7 @@
+# Warm reservation handoff stage
+
+The isolated `🗑️generated/cargo-warm-reservation/session-handoff.patch` implements the ownership handoff against the adjacent `lanes.patch`. `session-handoff-preimages.sha256` pins both current source files. Collector changes remain separate.
+
+The shared compile path reserves only an existing warm lane after generated sources and before the unchanged host guard. Guard failure explicitly drops it. The retry closure takes the reservation exactly once; `place` consumes the same claim through `activate_reserved_warm`, without another lane claim. Later attempts use the original selection path. Cancellation before activation drops the reservation and reports 130; an activation failure reports 2 without invoking Cargo. No-reservation and non-compile paths retain their existing placement behavior.
+
+Four independent SQLite-backed ownership cases passed in `session-handoff-model.py`: warm success, guard refusal, cancellation, and cold selection. A static added-line ordering check passed. The first ordering check mistakenly included removed diff lines and failed; the corrected check uses added lines. These are models/static checks, not Rust compilation or live execution. Activation reporting parity and collector-wide lane-lock coverage are still prerequisites noted in `cargo-warm-reservation-stage.md`; this handoff must not be used alone as proof against concurrent collection. No live sources or builds were changed.

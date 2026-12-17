@@ -1,0 +1,9 @@
+{
+  "siblingCount": 2048,
+  "textPrefix": "catalogue-",
+  "numberWidth": 4,
+  "firstValue": "catalogue-0000",
+  "lastValue": "catalogue-2047",
+  "maximumReleaseBytes": 65536,
+  "maximumTurns": 200000
+}

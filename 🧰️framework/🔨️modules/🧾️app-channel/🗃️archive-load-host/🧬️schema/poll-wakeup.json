@@ -1,0 +1,1 @@
+{"type":"array","items":{"type":"object","required":["name","observed","abortAt","settledAt"],"properties":{"name":{"type":"string"},"observed":{"type":"boolean"},"abortAt":{"type":["integer","null"]},"settledAt":{"type":"integer"}}}}

@@ -9672,28 +9672,47 @@
     }
    },
    "500": {
-    "status": "unavailable",
-    "cause": "below-printable-feature",
-    "denominator": 500,
-    "reason": {
-     "en": "At 1:500 the scooter is 2.2 mm long: the 0.216 m wheels are 0.43 mm discs, the 0.04 m stem 0.08 mm and the 0.055 m deck 0.11 mm, all below the printable feature size, and a composed silhouette would be an unreadable blob.",
-     "de": "Bei 1:500 ist der Roller 2,2 mm lang: die 0,216 m großen Räder sind 0,43-mm-Scheiben, die 0,04 m dicke Lenkstange 0,08 mm und das 0,055 m dicke Trittbrett 0,11 mm, alles unter der druckbaren Einzelheitsgröße; eine zusammengesetzte Silhouette wäre ein unlesbarer Fleck."
-    },
-    "limitingFeature": {
-     "en": "Stem tube diameter and deck thickness",
-     "de": "Lenkerrohrdurchmesser und Trittbretthöhe"
-    },
-    "limitingSizeM": 0.038,
-    "alternatives": [
-     {
-      "kind": "scale",
-      "denominator": 200
+     "status": "authored",
+     "denominator": 500,
+     "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+     "pens": {"body": 0.15, "detail": null, "texture": null, "glazing": 0.13, "ground": 0.25},
+     "hatches": [],
+     "geometry": {
+       "elevation": [
+         {"id": "stem", "bone": "stem", "role": "body", "filled": true, "tone": 0.4, "region": "stem-bars", "material": "anodised", "kind": "poly", "closed": true, "points": [[0.0, 0.003], [0.737, -0.004], [0.737, -0.044], [0.0, -0.051]], "solid": {"kind": "extruded", "sweep": "w", "z0": -0.022, "z1": 0.022}, "z": 1},
+         {"id": "wheel-f", "bone": "wheel-f", "role": "body", "filled": true, "tone": 0.1, "regions": ["tyres", "hub-motor"], "material": "rubber", "kind": "ellipse", "cx": 0.0, "cy": 0.0, "rx": 0.108, "ry": 0.108, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.027, "z1": 0.027}, "z": 2},
+         {"id": "wheel-r", "bone": "wheel-r", "role": "body", "filled": true, "tone": 0.1, "regions": ["tyres", "rear-rim", "brake-disc"], "material": "rubber", "kind": "ellipse", "cx": 0.0, "cy": 0.0, "rx": 0.108, "ry": 0.108, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.03, "z1": 0.03}, "z": 3},
+         {"id": "fork", "bone": "fork", "role": "body", "filled": true, "tone": 0.4, "region": "stem-bars", "material": "anodised", "kind": "poly", "closed": true, "points": [[0.0, -0.027], [0.0, 0.027], [0.128, 0.027], [0.128, 0.047], [0.292, 0.047], [0.292, 0.03], [0.156, 0.03], [0.156, -0.03], [0.292, -0.03], [0.292, -0.047], [0.128, -0.047], [0.128, -0.027]], "solid": {"kind": "extruded", "sweep": "v", "z0": -0.016, "z1": 0.02}, "z": 4},
+         {"id": "chassis", "bone": "deck", "role": "body", "filled": true, "tone": 0.3, "regions": ["deck-battery", "deck-grip", "fenders"], "material": "anodised", "kind": "poly", "closed": true, "points": [[-0.452, 0.075], [0.266, 0.075], [0.266, 0.104], [0.33, 0.16], [0.428, 0.287], [0.368, 0.333], [0.27, 0.21], [0.217, 0.15], [-0.452, 0.15]], "z": 5},
+         {"id": "bars", "bone": "stem", "role": "body", "filled": true, "tone": 0.2, "region": "stem-bars", "material": "rubber", "penMm": 0.18, "kind": "ellipse", "cx": 0.719, "cy": -0.024, "rx": 0.017, "ry": 0.017, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.215, "z1": 0.215}, "z": 7}
+       ],
+       "front": [
+         {"id": "wheel-r", "bone": "wheel-r", "role": "body", "filled": true, "tone": 0.1, "regions": ["tyres", "rear-rim", "brake-disc"], "material": "rubber", "kind": "ellipse", "cx": 0.0, "cy": 0.0, "rx": 0.108, "ry": 0.108, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.03, "z1": 0.03}, "z": 1},
+         {"id": "chassis", "bone": "deck", "role": "body", "filled": true, "tone": 0.3, "regions": ["deck-battery", "deck-grip", "fenders"], "material": "anodised", "kind": "poly", "closed": true, "points": [[-0.075, 0.075], [0.075, 0.075], [0.075, 0.15], [0.0375, 0.155], [0.0375, 0.33], [-0.0375, 0.33], [-0.0375, 0.155], [-0.075, 0.15]], "z": 2},
+         {"id": "bars", "bone": "stem", "role": "body", "filled": true, "tone": 0.2, "region": "stem-bars", "material": "rubber", "penMm": 0.18, "kind": "ellipse", "cx": 0.719, "cy": -0.024, "rx": 0.017, "ry": 0.017, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.215, "z1": 0.215}, "z": 4},
+         {"id": "stem", "bone": "stem", "role": "body", "filled": true, "tone": 0.4, "region": "stem-bars", "material": "anodised", "kind": "poly", "closed": true, "points": [[0.0, 0.003], [0.737, -0.004], [0.737, -0.044], [0.0, -0.051]], "solid": {"kind": "extruded", "sweep": "w", "z0": -0.022, "z1": 0.022}, "z": 5},
+         {"id": "fork", "bone": "fork", "role": "body", "filled": true, "tone": 0.4, "region": "stem-bars", "material": "anodised", "kind": "poly", "closed": true, "points": [[0.0, -0.027], [0.0, 0.027], [0.128, 0.027], [0.128, 0.047], [0.292, 0.047], [0.292, 0.03], [0.156, 0.03], [0.156, -0.03], [0.292, -0.03], [0.292, -0.047], [0.128, -0.047], [0.128, -0.027]], "solid": {"kind": "extruded", "sweep": "v", "z0": -0.016, "z1": 0.02}, "z": 6},
+         {"id": "wheel-f", "bone": "wheel-f", "role": "body", "filled": true, "tone": 0.1, "regions": ["tyres", "hub-motor"], "material": "rubber", "kind": "ellipse", "cx": 0.0, "cy": 0.0, "rx": 0.108, "ry": 0.108, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.027, "z1": 0.027}, "z": 7}
+       ],
+       "plan": [
+         {"id": "chassis", "bone": "deck", "role": "body", "filled": true, "tone": 0.3, "regions": ["deck-battery", "deck-grip", "fenders"], "material": "anodised", "kind": "poly", "closed": true, "points": [[-0.452, -0.06], [-0.3, -0.075], [0.25, -0.075], [0.266, -0.055], [0.266, -0.047], [0.422, -0.027], [0.422, 0.027], [0.266, 0.047], [0.266, 0.055], [0.25, 0.075], [-0.3, 0.075], [-0.452, 0.06]], "z": 1},
+         {"id": "wheel-f", "bone": "wheel-f", "role": "body", "filled": true, "tone": 0.1, "regions": ["tyres", "hub-motor"], "material": "rubber", "kind": "ellipse", "cx": 0.0, "cy": 0.0, "rx": 0.108, "ry": 0.108, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.027, "z1": 0.027}, "z": 2},
+         {"id": "wheel-r", "bone": "wheel-r", "role": "body", "filled": true, "tone": 0.1, "regions": ["tyres", "rear-rim", "brake-disc"], "material": "rubber", "kind": "ellipse", "cx": 0.0, "cy": 0.0, "rx": 0.108, "ry": 0.108, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.03, "z1": 0.03}, "z": 3},
+         {"id": "fork", "bone": "fork", "role": "body", "filled": true, "tone": 0.4, "region": "stem-bars", "material": "anodised", "kind": "poly", "closed": true, "points": [[0.0, -0.027], [0.0, 0.027], [0.128, 0.027], [0.128, 0.047], [0.292, 0.047], [0.292, 0.03], [0.156, 0.03], [0.156, -0.03], [0.292, -0.03], [0.292, -0.047], [0.128, -0.047], [0.128, -0.027]], "solid": {"kind": "extruded", "sweep": "v", "z0": -0.016, "z1": 0.02}, "z": 5},
+         {"id": "bars", "bone": "stem", "role": "body", "filled": true, "tone": 0.2, "region": "stem-bars", "material": "rubber", "penMm": 0.18, "kind": "ellipse", "cx": 0.719, "cy": -0.024, "rx": 0.017, "ry": 0.017, "solid": {"kind": "extruded", "sweep": "w", "z0": -0.215, "z1": 0.215}, "z": 6},
+         {"id": "stem", "bone": "stem", "role": "body", "filled": true, "tone": 0.4, "region": "stem-bars", "material": "anodised", "kind": "poly", "closed": true, "points": [[0.0, 0.003], [0.737, -0.004], [0.737, -0.044], [0.0, -0.051]], "solid": {"kind": "extruded", "sweep": "w", "z0": -0.022, "z1": 0.022}, "z": 7}
+       ]
      },
-     {
-      "kind": "symbol",
-      "symbol": "kick-scooter-symbol"
+     "decisions": {
+       "silhouette": {"en": "A scooter 2.2 mm long and 2.2 mm tall: two solid wheel discs, the deck bar with the gooseneck rising from it in one outline, the fork yoke, the stem leaning back by 8 degrees as one tapered bar and the handlebar as a dot on its top. Front: the handlebar as a bar across the stem, the yoke around the front wheel and the deck behind. Plan: the deck with its neck, the two wheels, the stem seen along its length and the handlebar across it.", "de": "Ein Roller, 2,2 mm lang und 2,2 mm hoch: zwei volle Radscheiben, der Trittbrettbalken mit dem daraus ansteigenden Schwanenhals in einem Umriss, das Gabeljoch, die um 8 Grad zurückgeneigte Lenkstange als ein verjüngter Balken und der Lenker als Punkt auf ihrem Kopf. Vorderansicht: der Lenker als Balken quer über der Lenkstange, das Joch um das Vorderrad und dahinter das Trittbrett. Grundriss: das Trittbrett mit seinem Hals, die zwei Räder, die Lenkstange in ihrer Länge gesehen und quer darüber der Lenker."},
+       "retained": {"en": "Wheels, deck with neck, fork, stem and handlebar.", "de": "Räder, Trittbrett mit Hals, Gabel, Lenkstange und Lenker."},
+       "merged": {"en": "Deck, grip mat, battery enclosure, mudguards and gooseneck are one outline; tyre and hub motor, or tyre, rim and brake rotor, are one disc per wheel; head tube, steerer, crown and blades are one yoke.", "de": "Trittbrett, Griffmatte, Akkugehäuse, Schutzbleche und Schwanenhals sind ein Umriss; Reifen und Nabenmotor beziehungsweise Reifen, Felge und Bremsscheibe sind je Rad eine Scheibe; Steuerrohr, Gabelschaft, Krone und Scheiden sind ein Joch."},
+       "omitted": {"en": "The rear arms of the deck beside the wheel, the hinge base, the foot of the stem, levers, bell, lights and side stand.", "de": "Die Heckarme des Trittbretts neben dem Rad, der Gelenksockel, der Fuß der Lenkstange, Hebel, Klingel, Leuchten und Seitenständer."},
+       "thinElements": {"en": "The 40 to 54 mm stem is 0.1 mm and the 55 mm deck 0.11 mm on paper, drawn as filled shapes with the 0.15 mm outline; the 34 mm handlebar carries its own 0.18 mm pen so that its end prints as a dot.", "de": "Die 40 bis 54 mm dicke Lenkstange misst auf Papier 0,1 mm und das 55 mm dicke Trittbrett 0,11 mm, gezeichnet als gefüllte Flächen mit dem 0,15-mm-Umriss; der 34 mm dicke Lenker trägt einen eigenen 0,18-mm-Stift, damit sein Ende als Punkt druckt."},
+       "hatching": {"en": "None.", "de": "Keine."},
+       "styles": {"en": "Black wheels, a dark deck, the lighter stem and fork and the dark handlebar; body pen 0.15 mm, no detail pen, ground 0.25 mm.", "de": "Schwarze Räder, ein dunkles Trittbrett, hellere Lenkstange und Gabel und der dunkle Lenker; Körperstift 0,15 mm, kein Detailstift, Boden 0,25 mm."},
+       "overlays": {"en": "Deck battery, deck grip and fenders share the deck outline; tyres and hub motor the front disc; tyres, rear rim and brake disc the rear disc; stem and bars are fork, stem and handlebar.", "de": "Akku, Trittfläche und Schutzbleche teilen sich den Trittbrettumriss; Reifen und Nabenmotor die vordere Scheibe; Reifen, Hinterfelge und Bremsscheibe die hintere Scheibe; Lenkstange und Lenker sind Gabel, Stange und Lenker."}
      }
-    ]
    }
   },
   "symbols": [
@@ -17234,7 +17253,7 @@
        ]
       ],
       "plane": "zx",
-      "from": 0.095,
+      "from": 0.075,
       "to": 0.15
      },
      {
@@ -17252,7 +17271,7 @@
          0
         ],
         "rx": 0.05,
-        "ry": 0.027,
+        "ry": 0.0375,
         "exponent": 4,
         "rotation": [
          0.6574928,
@@ -17267,8 +17286,8 @@
          0.31,
          0
         ],
-        "rx": 0.027,
-        "ry": 0.03,
+        "rx": 0.0375,
+        "ry": 0.0375,
         "exponent": 4,
         "rotation": [
          0.635804,
@@ -17407,31 +17426,31 @@
       "tone": 0.07,
       "profile": [
        [
-        -0.025,
+        -0.03,
         0.07
        ],
        [
-        -0.025,
+        -0.03,
         0.095
        ],
        [
-        -0.012,
+        -0.0144,
         0.108
        ],
        [
-        0.012,
+        0.0144,
         0.108
        ],
        [
-        0.025,
+        0.03,
         0.095
        ],
        [
-        0.025,
+        0.03,
         0.07
        ],
        [
-        -0.025,
+        -0.03,
         0.07
        ]
       ],
@@ -17511,31 +17530,31 @@
       "tone": 0.07,
       "profile": [
        [
-        -0.025,
+        -0.027,
         0.07
        ],
        [
-        -0.025,
+        -0.027,
         0.095
        ],
        [
-        -0.012,
+        -0.01296,
         0.108
        ],
        [
-        0.012,
+        0.01296,
         0.108
        ],
        [
-        0.025,
+        0.027,
         0.095
        ],
        [
-        0.025,
+        0.027,
         0.07
        ],
        [
-        -0.025,
+        -0.027,
         0.07
        ]
       ],
@@ -17632,7 +17651,7 @@
       "tone": 0.2,
       "size": [
        0.09,
-       0.03,
+       0.075,
        0.1
       ],
       "transform": {
@@ -17726,8 +17745,8 @@
        ]
       ],
       "plane": "xy",
-      "from": -0.03,
-      "to": 0.03,
+      "from": -0.0375,
+      "to": 0.0375,
       "region": "fenders"
      },
      {
@@ -17900,7 +17919,7 @@
       "kind": "box",
       "size": [
        0.41,
-       0.032,
+       0.075,
        0.095
       ],
       "transform": {
@@ -17945,11 +17964,11 @@
       "profile": [
        [
         0,
-        0.015
+        0.018
        ],
        [
         0.054,
-        0.015
+        0.018
        ]
       ],
       "axis": [
@@ -17974,8 +17993,8 @@
       "tone": 0.2,
       "radii": [
        0.09,
-       0.016,
-       0.016
+       0.017,
+       0.017
       ],
       "transform": {
        "translation": [
@@ -18024,7 +18043,7 @@
         0.05
        ],
        [
-        0.04,
+        0.054,
         0.05
        ]
       ],

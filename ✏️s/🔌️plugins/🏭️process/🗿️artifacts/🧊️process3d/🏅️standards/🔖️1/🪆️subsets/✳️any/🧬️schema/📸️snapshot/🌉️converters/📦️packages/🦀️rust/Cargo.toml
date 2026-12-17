@@ -1,0 +1,32 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-process-process3d-snapshot-converters"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Pure Process3D B-Rep and Flow snapshot converters"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+base64_codec = { workspace = true }
+semio-framework-3d-brep-engine = { workspace = true }
+semio-framework-artifact-reference = { workspace = true }
+semio-framework-pack = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-s-artifact-process-process3d-records = { workspace = true }
+semio-s-artifact-process-process3d-reference-solids = { workspace = true }
+semio-s-artifact-stdio-semio-base = { workspace = true }
+semio-s-artifact-stdio-semio-brep = { workspace = true }
+semio-s-artifact-stdio-semio-flow = { workspace = true }
+semio-s-artifact-stdio-step = { workspace = true }
+serde_json = { workspace = true }

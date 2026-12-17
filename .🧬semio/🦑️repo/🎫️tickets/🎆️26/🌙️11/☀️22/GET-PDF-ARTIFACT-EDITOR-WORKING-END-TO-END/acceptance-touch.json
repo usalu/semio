@@ -1,0 +1,17 @@
+{
+  "id": "touch",
+  "source": "pdf-pane-journey.ts",
+  "device": "iPhone 13",
+  "steps": [
+    "touch-en",
+    "touch-de"
+  ],
+  "verdicts": [
+    "en: touch opens the two-page PDF",
+    "en: touch edit survives Save",
+    "en: reopened touch document retains edited text",
+    "de: touch opens the two-page PDF",
+    "de: touch edit survives Save",
+    "de: reopened touch document retains edited text"
+  ]
+}

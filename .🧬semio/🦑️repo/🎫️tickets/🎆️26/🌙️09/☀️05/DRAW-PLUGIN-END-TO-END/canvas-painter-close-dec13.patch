@@ -1,0 +1,960 @@
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs
+@@ -91,7 +91,10 @@
+ 
+ #[allow(clippy::too_many_arguments, reason = "one arg per resolved paint/geometry input; grouping into a struct is a T2 restructure, out of scope")]
+ pub fn render_canvas_shape_fill(draw: &mut semio_ui_draw_contract::DrawList, viewport: &Viewport, inner: Rect, shape_rect: Rect, layer: &CanvasLayer, opacity: f32, fallback_fill: Rgba, fallback_stroke: Rgba, backdrop: Rgba, is_circle: bool) {
+-    let blend = layer.blend_mode.as_deref();
++    render_canvas_shape_fill_with_blend(draw, viewport, inner, shape_rect, layer, opacity, fallback_fill, fallback_stroke, backdrop, is_circle, layer.blend_mode.as_deref());
++}
++
++fn render_canvas_shape_fill_with_blend(draw: &mut semio_ui_draw_contract::DrawList, viewport: &Viewport, inner: Rect, shape_rect: Rect, layer: &CanvasLayer, opacity: f32, fallback_fill: Rgba, fallback_stroke: Rgba, backdrop: Rgba, is_circle: bool, blend: Option<&str>) {
+     match &layer.fill {
+         Some(fill) if fill.kind.as_deref() == Some("linearGradient") && !fill.stops.is_empty() => {
+             push_linear_gradient_fill(draw, viewport, inner, shape_rect, layer.x, layer.y, fill, opacity, blend, backdrop);
+@@ -325,3 +328,314 @@
+     ctx.input.register_hit(HitTarget { rect: inner, event: None, control_id: Some(scene.host_id.clone()), kind: HitKind::Generic, drag_axis: Some(DragAxis::Both), drag_data: None });
+ }
+ //#endregion Canvas2d
++
++/// ❌ A private Canvas candidate could not be completed.
++pub enum CanvasCandidatePaintError {
++    InvalidPlan,
++    Allocation,
++    Group(semio_ui_draw_contract::GroupError),
++    Output(semio_ui_draw_contract::RetainedOutputError),
++    Raster(CanvasRasterRequestError),
++}
++
++fn canvas_group_blend(mode: &str) -> Option<semio_ui_draw_contract::GroupBlendMode> {
++    use semio_ui_draw_contract::GroupBlendMode as B;
++    Some(match mode {
++        "normal" => B::Normal, "multiply" => B::Multiply, "screen" => B::Screen,
++        "overlay" => B::Overlay, "darken" => B::Darken, "lighten" => B::Lighten,
++        "color-dodge" => B::ColorDodge, "color-burn" => B::ColorBurn,
++        "hard-light" => B::HardLight, "soft-light" => B::SoftLight,
++        "difference" => B::Difference, "exclusion" => B::Exclusion,
++        "hue" => B::Hue, "saturation" => B::Saturation, "color" => B::Color,
++        "luminosity" => B::Luminosity, _ => return None,
++    })
++}
++
++/// 🧭 Retains a private Canvas plan and advances one operation per call.
++pub struct CanvasGroupPainter {
++    layers: Vec<CanvasLayer>,
++    ops: Vec<semio_renderer_wgpu_scene_state::CanvasScopeOp>,
++    sources: Vec<(String, String)>,
++    requests: Option<CanvasRasterRequests>,
++    stack: Vec<(usize, semio_ui_draw_contract::GroupMark)>,
++    order: Option<CanvasPaintOrder>,
++    viewport: Viewport,
++    inner: Rect,
++    item_limit: usize,
++    byte_limit: usize,
++    index: usize,
++    serial: u64,
++    phase: u8,
++    overlay: bool,
++    checkerboard: bool,
++    empty: bool,
++}
++
++impl CanvasGroupPainter {
++    /// 📐 Checks the immutable geometry captured by the scene effect sink.
++    pub fn matches_frame(&self, inner: Rect, viewport: Viewport) -> bool {
++        [self.inner.x, self.inner.y, self.inner.w, self.inner.h, self.viewport.x, self.viewport.y, self.viewport.zoom].map(f32::to_bits)
++            == [inner.x, inner.y, inner.w, inner.h, viewport.x, viewport.y, viewport.zoom].map(f32::to_bits)
++    }
++
++    /// 📦 Takes prevalidated, privately owned inputs and an already computed viewport.
++    pub fn new(layers: Vec<CanvasLayer>, ops: Vec<semio_renderer_wgpu_scene_state::CanvasScopeOp>, sources: Vec<(String, String)>, requests: CanvasRasterRequests, viewport: Viewport, inner: Rect, item_limit: usize, byte_limit: usize, overlay: bool, checkerboard: bool, empty: bool) -> Result<Self, CanvasCandidatePaintError> {
++        let mut stack = Vec::new();
++        stack.try_reserve_exact(semio_ui_draw_contract::GROUP_ALPHA_DEPTH).map_err(|_| CanvasCandidatePaintError::Allocation)?;
++        Ok(Self { layers, ops, sources, requests: Some(requests), stack, order: None, viewport, inner, item_limit, byte_limit, index: 0, serial: 0, phase: 0, overlay, checkerboard, empty })
++    }
++
++    /// 🧩 Paints one plan operation into a caller-owned unpublished candidate.
++    pub fn step(&mut self, scene: &UiComponentSceneNode, ctx: &mut FrameworkWidgetContext<'_>) -> Result<bool, CanvasCandidatePaintError> {
++        use semio_renderer_wgpu_scene_state::{CanvasScopeIdentity, CanvasScopeOp};
++        let inner = self.inner;
++        let viewport = &self.viewport;
++        let theme = ctx.theme;
++        if self.phase == 0 {
++            ctx.draw.begin_retained_layered_output(self.item_limit, self.byte_limit).map_err(CanvasCandidatePaintError::Output)?;
++            if self.overlay { ctx.draw.begin_overlay_route(); }
++            let mut order = CanvasPaintOrder::open(ctx.draw, inner);
++            ctx.draw.push_solid([inner.x, inner.y, inner.w, inner.h], theme.canvas_clear);
++            if self.checkerboard { draw_checkerboard(ctx.draw, viewport, inner, theme, 1024.0); }
++            draw_canvas_infinite_grid(ctx.draw, viewport, inner, theme);
++            order.vector(); self.order = Some(order); self.phase = 1;
++            return Ok(false);
++        }
++        if self.phase == 2 { return Ok(true); }
++        if self.index == self.ops.len() {
++            if !self.stack.is_empty() { return Err(CanvasCandidatePaintError::InvalidPlan); }
++            let mut order = self.order.take().ok_or(CanvasCandidatePaintError::InvalidPlan)?;
++            if self.empty {
++                order.quad(ctx.draw);
++                draw_text(ctx, CANVAS_2D_EMPTY_LABEL, inner.x + inner.w * 0.5 - 36.0, inner.y + inner.h * 0.5, theme.font_size_small, theme.text_muted);
++            }
++            semio_renderer_wgpu_canvas2d_host::paint(scene, inner, (f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom)), ctx.theme, ctx.draw);
++            order.close(ctx.draw);
++            if self.overlay { ctx.draw.end_overlay_route(); }
++            ctx.draw.finish_retained_output().map_err(CanvasCandidatePaintError::Output)?;
++            self.phase = 2;
++            return Ok(true);
++        }
++        match &self.ops[self.index] {
++            CanvasScopeOp::Begin(scope) => {
++                if self.stack.len() == semio_ui_draw_contract::GROUP_ALPHA_DEPTH { return Err(CanvasCandidatePaintError::InvalidPlan); }
++                self.serial = self.serial.checked_add(1).ok_or(CanvasCandidatePaintError::InvalidPlan)?;
++                let blend = canvas_group_blend(&scope.blend_mode).ok_or(CanvasCandidatePaintError::InvalidPlan)?;
++                let mark = ctx.draw.begin_group(inner, scope.opacity, blend, true, self.serial).map_err(CanvasCandidatePaintError::Group)?;
++                self.stack.push((self.index, mark));
++            }
++            CanvasScopeOp::End(identity) => {
++                let (opened, mark) = self.stack.pop().ok_or(CanvasCandidatePaintError::InvalidPlan)?;
++                if !matches!(&self.ops[opened], CanvasScopeOp::Begin(scope) if &scope.identity == identity) { return Err(CanvasCandidatePaintError::InvalidPlan); }
++                ctx.draw.end_group(mark).map_err(CanvasCandidatePaintError::Group)?;
++            }
++            CanvasScopeOp::Paint(index) => {
++                let index = *index;
++                let isolated_node = matches!(self.stack.last().and_then(|(opened, _)| self.ops.get(*opened)), Some(CanvasScopeOp::Begin(scope)) if matches!(&scope.identity, CanvasScopeIdentity::Layer(open) if *open == index));
++                let layer = self.layers.get(index).ok_or(CanvasCandidatePaintError::InvalidPlan)?;
++                let sources = &self.sources;
++                let requests = self.requests.as_mut().ok_or(CanvasCandidatePaintError::InvalidPlan)?;
++                let mut order = self.order.take().ok_or(CanvasCandidatePaintError::InvalidPlan)?;
++                for _ in 0..1 {
++        if !canvas_layer_should_render(layer) {
++            continue;
++        }
++        if canvas_layer_is_scene_node(layer) {
++            let image_source = layer.image.as_ref().and_then(|image| match image.asset_id.as_deref() {
++                Some(asset) => sources.binary_search_by(|(key, _)| key.as_str().cmp(asset)).ok().map(|index| sources[index].1.as_str()),
++                None => image.src.as_deref(),
++            });
++            super::scene_nodes_and_image_upload::render_canvas_scene_node_staged(scene, layer, image_source, viewport, inner, &mut order, ctx, requests, isolated_node).map_err(CanvasCandidatePaintError::Raster)?;
++            continue;
++        }
++        let opacity = if isolated_node { 1.0 } else { layer.opacity.unwrap_or(1.0).clamp(0.0, 1.0) };
++        let blend = if isolated_node { None } else { layer.blend_mode.as_deref() };
++        if layer.kind == "image" && layer.data_url.is_some() {
++            if let Some(data_url) = layer.data_url.as_deref().filter(|src| src.starts_with("data:")) {
++                { let key = requests.collect(&scene.host_id, &layer.id, data_url).map_err(CanvasCandidatePaintError::Raster)?;
++                    let (sx, sy) = viewport.world_to_screen(layer.x as f32, layer.y as f32, inner);
++                    let w = layer.width as f32 * viewport.zoom;
++                    let h = layer.height as f32 * viewport.zoom;
++                    ctx.draw.push_raster_quad(&key, [sx, sy, w.max(1.0), h.max(1.0)], [0.0, 0.0, 1.0, 1.0], opacity);
++                }
++            }
++            continue;
++        }
++        if let Some(points) = layer.points.as_ref().filter(|points| layer.kind == "polyline" && !points.is_empty()) {
++            let stroke = theme.diagram_stroke.with_alpha(theme.diagram_stroke.a * opacity);
++            let seam_stroke = theme.diagram_seam.with_alpha(theme.diagram_seam.a * opacity);
++            let width = (1.5 * viewport.zoom).max(1.0);
++            for (edge_index, chunk) in points.chunks(2).enumerate() {
++                if chunk.len() < 2 {
++                    continue;
++                }
++                let (x0, y0) = viewport.world_to_screen(chunk[0][0] as f32, chunk[0][1] as f32, inner);
++                let (x1, y1) = viewport.world_to_screen(chunk[1][0] as f32, chunk[1][1] as f32, inner);
++                let is_seam = layer.seams.as_ref().and_then(|seams| seams.get(edge_index)).copied().unwrap_or(0) != 0;
++                if is_seam {
++                    draw_dashed_line(ctx.draw, x0, y0, x1, y1, seam_stroke, width);
++                } else {
++                    ctx.draw.push_line(x0, y0, x1, y1, stroke, width);
++                }
++            }
++            order.vector();
++            continue;
++        }
++        let hue = (index * 47 % 360) as f32;
++        if layer.kind == "line" || layer.x0.is_some() {
++            let x0 = layer.x0.unwrap_or(layer.x) as f32;
++            let y0 = layer.y0.unwrap_or(layer.y) as f32;
++            let x1 = layer.x1.unwrap_or(layer.x + layer.width) as f32;
++            let y1 = layer.y1.unwrap_or(layer.y + layer.height) as f32;
++            let (sx0, sy0) = viewport.world_to_screen(x0, y0, inner);
++            let (sx1, sy1) = viewport.world_to_screen(x1, y1, inner);
++            let base_stroke = layer
++                .stroke
++                .as_ref()
++                .and_then(|stroke| stroke.color.as_deref())
++                .map(|c| canvas_color_channels(c, opacity))
++                .unwrap_or_else(|| Rgba::new(theme.diagram_accent.r + hue / 720.0, theme.diagram_accent.g, theme.diagram_accent.b, theme.diagram_accent.a * opacity));
++            let stroke = canvas_apply_blend_mode(blend, theme.canvas_clear, base_stroke);
++            ctx.draw.push_line(sx0, sy0, sx1, sy1, stroke, (2.0 * viewport.zoom).max(1.0));
++            order.vector();
++            continue;
++        }
++        let (sx, sy) = viewport.world_to_screen(layer.x as f32, layer.y as f32, inner);
++        let w = (layer.width as f32 * viewport.zoom).max(8.0);
++        let h = (layer.height as f32 * viewport.zoom).max(8.0);
++        let shape_rect = Rect::new(sx, sy, w, h);
++        let is_circle = layer.kind == "circle";
++        let fallback_fill = Rgba::new(theme.diagram_accent_fill.r + hue / 720.0, theme.diagram_accent_fill.g, theme.diagram_accent_fill.b, theme.diagram_accent_fill.a * opacity);
++        order.quad(ctx.draw);
++        render_canvas_shape_fill_with_blend(ctx.draw, viewport, inner, shape_rect, layer, opacity, fallback_fill, theme.diagram_shape_outline, theme.canvas_clear, is_circle, blend);
++        if layer.selected.unwrap_or(false) {
++            if is_circle {
++                let cx = sx + w * 0.5;
++                let cy = sy + h * 0.5;
++                let r = w.min(h) * 0.5;
++                push_circle_outline(ctx.draw, cx, cy, r + 4.0, CANVAS2D_SELECTION_GLOW, 5.0);
++                push_circle_outline(ctx.draw, cx, cy, r, CANVAS2D_SELECTION_RING, 2.5);
++            } else {
++                draw_ink_rect_outline(ctx.draw, sx - 4.0, sy - 4.0, w + 8.0, h + 8.0, CANVAS2D_SELECTION_GLOW, 5.0);
++                draw_ink_rect_outline(ctx.draw, sx, sy, w, h, CANVAS2D_SELECTION_RING, 2.5);
++            }
++        }
++        order.vector();
++        let label = if layer.name.is_empty() { layer.id.as_str() } else { layer.name.as_str() };
++        if !label.is_empty() {
++            order.quad(ctx.draw);
++            draw_text(ctx, label, sx + 4.0, sy + 14.0, theme.font_size_small, theme.text);
++        }
++                }
++                self.order = Some(order);
++            }
++        }
++        self.index += 1;
++        Ok(false)
++    }
++
++    /// 📬 Returns the private raster requests only after painting has finished.
++    pub fn take_requests(&mut self) -> Option<CanvasRasterRequests> {
++        if self.phase == 2 { self.requests.take() } else { None }
++    }
++}
++
++
++/// ❌ A child close encountered ownership which cannot yet be quoted.
++pub enum CanvasPainterCloseError { Capacity, Layer(semio_renderer_wgpu_scene_state::CanvasLayerRetirementBlocker) }
++
++/// ⏳ One admitted Canvas painter close result.
++pub enum CanvasPainterCloseStep { Pending, Complete }
++
++/// 📦 Retains the original painter while its measured child slices retire.
++pub struct CanvasPainterClose {
++    painter: std::mem::ManuallyDrop<CanvasGroupPainter>,
++    parts: std::mem::ManuallyDrop<crate::parts_retirement::CanvasPainterRetirementParts>,
++    layer: Option<semio_renderer_wgpu_scene_state::CanvasLayerRetirement>,
++    terminal: bool,
++}
++
++impl CanvasGroupPainter {
++    /// 📏 Quotes the fixed ownership transfer needed to begin cancellation.
++    pub fn close_begin_demand() -> semio_framework_job::RetainedCloneGrant {
++        semio_framework_job::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: std::mem::size_of::<CanvasPainterClose>() + std::mem::size_of::<CanvasGroupPainter>(), maximum_depth: 1, ..Default::default() }
++    }
++
++    /// 📥 Transfers the painter and first layer slices without freeing their allocations.
++    pub fn begin_close(self, grant: semio_framework_job::RetainedCloneGrant) -> Result<(CanvasPainterClose, semio_framework_job::RetainedCloneProgress), Self> {
++        let demand = Self::close_begin_demand();
++        if grant.maximum_items < demand.maximum_items || grant.maximum_copy_bytes < demand.maximum_copy_bytes || grant.maximum_depth < demand.maximum_depth { return Err(self); }
++        let mut painter = std::mem::ManuallyDrop::new(self);
++        let plan = crate::scope_retirement::CanvasScopePlanRetirement::new(std::mem::take(&mut painter.ops));
++        let sources = crate::source_retirement::CanvasSourceListRetirement::new(std::mem::take(&mut painter.sources));
++        let raster = crate::raster_retirement::CanvasRasterRequestsRetirement::new(painter.requests.take().unwrap_or_default());
++        let (groups, path, text) = if let Some(layer) = painter.layers.last_mut() {
++            (std::mem::take(&mut layer.groups), layer.segments.take().unwrap_or_default(), layer.text.take())
++        } else { (Vec::new(), Vec::new(), None) };
++        let groups = crate::group_retirement::CanvasGroupListRetirement::new(groups);
++        let path = crate::field_retirement::CanvasVectorRetirement::new(path);
++        let text = crate::field_retirement::CanvasTextRetirement::new(text);
++        let parts = crate::parts_retirement::CanvasPainterRetirementParts::new(plan, groups, sources, raster, path, text);
++        Ok((CanvasPainterClose { painter, parts: std::mem::ManuallyDrop::new(parts), layer: None, terminal: false }, semio_framework_job::RetainedCloneProgress { copied_items: 1, copied_bytes: demand.maximum_copy_bytes, ..Default::default() }))
++    }
++}
++
++impl CanvasPainterClose {
++    /// 📏 Quotes the next close unit or describes the retained unsupported JSON.
++    pub fn next_demand(&self) -> Result<semio_framework_job::RetainedCloneGrant, CanvasPainterCloseError> {
++        use semio_framework_job::RetainedCloneGrant;
++        if self.terminal { return Ok(RetainedCloneGrant::default()); }
++        if !self.parts.is_empty() { return self.parts.next_demand().ok_or(CanvasPainterCloseError::Capacity); }
++        if let Some(layer) = self.layer.as_ref() { return layer.next_demand().map_err(CanvasPainterCloseError::Layer); }
++        if !self.painter.layers.is_empty() {
++            let bytes = std::mem::size_of::<semio_renderer_wgpu_scene_state::CanvasLayer>().checked_add(std::mem::size_of::<semio_renderer_wgpu_scene_state::CanvasLayerRetirement>()).ok_or(CanvasPainterCloseError::Capacity)?;
++            return Ok(RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: bytes, maximum_depth: 1, ..Default::default() });
++        }
++        if self.painter.layers.capacity() != 0 {
++            let bytes = self.painter.layers.capacity().checked_mul(std::mem::size_of::<semio_renderer_wgpu_scene_state::CanvasLayer>()).ok_or(CanvasPainterCloseError::Capacity)?;
++            return Ok(RetainedCloneGrant { maximum_items: 1, maximum_release_bytes: bytes, maximum_depth: 1, ..Default::default() });
++        }
++        if !self.painter.stack.is_empty() { return Ok(RetainedCloneGrant { maximum_items: 1, maximum_depth: 1, ..Default::default() }); }
++        if self.painter.stack.capacity() != 0 {
++            let bytes = self.painter.stack.capacity().checked_mul(std::mem::size_of::<(usize, semio_ui_draw_contract::GroupMark)>()).ok_or(CanvasPainterCloseError::Capacity)?;
++            return Ok(RetainedCloneGrant { maximum_items: 1, maximum_release_bytes: bytes, maximum_depth: 1, ..Default::default() });
++        }
++        Ok(RetainedCloneGrant { maximum_items: 1, maximum_depth: 1, ..Default::default() })
++    }
++
++    /// 🧩 Advances one admitted unit and keeps the remaining painter private.
++    pub fn close_step(&mut self, grant: semio_framework_job::RetainedCloneGrant) -> Result<(CanvasPainterCloseStep, semio_framework_job::RetainedCloneProgress), CanvasPainterCloseError> {
++        use semio_framework_job::RetainedCloneProgress;
++        let demand = self.next_demand()?;
++        if self.terminal { return Ok((CanvasPainterCloseStep::Complete, RetainedCloneProgress::default())); }
++        if grant.maximum_items < demand.maximum_items || grant.maximum_copy_bytes < demand.maximum_copy_bytes || grant.maximum_release_bytes < demand.maximum_release_bytes || grant.maximum_depth < demand.maximum_depth { return Ok((CanvasPainterCloseStep::Pending, RetainedCloneProgress::default())); }
++        if !self.parts.is_empty() { let (_, progress) = self.parts.close_step(grant).ok_or(CanvasPainterCloseError::Capacity)?; return Ok((CanvasPainterCloseStep::Pending, progress)); }
++        if let Some(layer) = self.layer.as_mut() {
++            let (done, progress) = layer.close_step(grant).map_err(CanvasPainterCloseError::Layer)?;
++            if done { self.layer = None; }
++            return Ok((CanvasPainterCloseStep::Pending, progress));
++        }
++        if let Some(layer) = self.painter.layers.pop() {
++            self.layer = Some(semio_renderer_wgpu_scene_state::CanvasLayerRetirement::new(layer));
++            return Ok((CanvasPainterCloseStep::Pending, RetainedCloneProgress { copied_items: 1, copied_bytes: demand.maximum_copy_bytes, ..Default::default() }));
++        }
++        if self.painter.layers.capacity() != 0 { drop(std::mem::take(&mut self.painter.layers)); }
++        else if self.painter.stack.pop().is_some() {}
++        else if self.painter.stack.capacity() != 0 { drop(std::mem::take(&mut self.painter.stack)); }
++        else {
++            unsafe { std::mem::ManuallyDrop::drop(&mut self.parts); std::mem::ManuallyDrop::drop(&mut self.painter); }
++            self.terminal = true;
++            return Ok((CanvasPainterCloseStep::Complete, RetainedCloneProgress { copied_items: 1, ..Default::default() }));
++        }
++        Ok((CanvasPainterCloseStep::Pending, RetainedCloneProgress { copied_items: 1, released_bytes: demand.maximum_release_bytes, ..Default::default() }))
++    }
++
++    /// 🔎 Reports how many original layers remain under this owner.
++    pub fn remaining_layers(&self) -> usize { if self.terminal { 0 } else { self.painter.layers.len() + usize::from(self.layer.is_some()) } }
++}
++
++impl Drop for CanvasPainterClose {
++    fn drop(&mut self) {
++        if !self.terminal && !std::thread::panicking() { panic!("Canvas painter close still owns its unretired remainder"); }
++    }
++}
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🦀️.rs
+@@ -34,6 +34,7 @@
+ pub use editor_ink_gumball_and_canvas_layer_wire::{
+     draw_ink_rect_outline, pivot_screen, request_cancel, text_editor_ui, total, CanvasClipPathJson, CanvasFillJson,
+     CanvasGradientStopJson, CanvasImageFieldJson, CanvasLayer, CanvasStrokeJson, CanvasTextFieldJson,
++    CanvasGroup, CanvasScope, CanvasScopeError, CanvasScopeIdentity, CanvasScopeOp, canvas_scope_plan, CanvasLayerRetirement, CanvasLayerRetirementBlocker,
+     GumballConfig, GumballGesture, GumballGestureActions, GumballHandle,
+     GumballMotion, GumballSlot, GumballView, InkBoundsF, ModelToLayer, TextEditorRenameDraft,
+     TextEditorUiState, VfsAccessibilityFocusTarget, GUMBALL, MOVE_EPSILON, TURN_EPSILON,
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🦀️.rs
+@@ -18,7 +18,7 @@
+ mod shape_fills_and_render;
+ pub use shape_fills_and_render::{
+     apply_canvas_framing, push_linear_gradient_fill, push_radial_gradient_fill, render_canvas_2d,
+-    render_canvas_shape_fill,
++    render_canvas_shape_fill, CanvasGroupPainter, CanvasCandidatePaintError, CanvasPainterClose, CanvasPainterCloseError, CanvasPainterCloseStep,
+ };
+ 
+ #[path = "🖼️scene-nodes-and-image-upload/🦀️.rs"]
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/✍️editor-ink-gumball-and-canvas-layer-wire/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/✍️editor-ink-gumball-and-canvas-layer-wire/🦀️.rs
+@@ -511,3 +511,162 @@
+     for group in open.into_iter().rev() { plan.push(CanvasScopeOp::End(CanvasScopeIdentity::Group(group.id))); }
+     Ok(plan)
+ }
++
++
++use semio_framework_job::{RetainedCloneGrant, RetainedCloneProgress};
++use std::mem::{ManuallyDrop, size_of};
++
++/// ❓ Describes JSON ownership which cannot yet be retired using public allocator information.
++#[derive(Debug, PartialEq, Eq)]
++pub enum CanvasLayerRetirementBlocker {
++    JsonArray { elements: usize, backing_bytes: usize },
++    JsonObject { entries: usize },
++    JsonNumber,
++    Capacity,
++}
++
++enum CanvasLayerWork<'a> {
++    String(&'a mut String), Numbers(&'a mut Vec<f64>), Points(&'a mut Vec<[f64; 2]>),
++    Bytes(&'a mut Vec<u8>), Polygons(&'a mut Vec<[[f64; 2]; 4]>),
++    Segments(&'a mut Vec<crate::canvas2d_paint::ScenePathSegment>),
++    Groups(&'a mut Vec<CanvasGroup>), Stops(&'a mut Vec<CanvasGradientStopJson>),
++    Clips(&'a mut Vec<CanvasClipPathJson>),
++}
++
++fn vec_release<T>(value: &Vec<T>) -> Option<usize> {
++    if value.is_empty() { value.capacity().checked_mul(size_of::<T>()) } else { Some(0) }
++}
++
++impl CanvasLayerWork<'_> {
++    fn release(&self) -> Option<usize> {
++        match self {
++            Self::String(value) => Some(value.capacity()), Self::Numbers(value) => vec_release(value),
++            Self::Points(value) => vec_release(value), Self::Bytes(value) => vec_release(value),
++            Self::Polygons(value) => vec_release(value), Self::Segments(value) => vec_release(value),
++            Self::Groups(value) => vec_release(value), Self::Stops(value) => vec_release(value), Self::Clips(value) => vec_release(value),
++        }
++    }
++    fn retire(self) {
++        macro_rules! vector { ($value:expr) => { if $value.is_empty() { drop(std::mem::take($value)); } else { $value.pop(); } }; }
++        match self {
++            Self::String(value) => drop(std::mem::take(value)), Self::Numbers(value) => vector!(value),
++            Self::Points(value) => vector!(value), Self::Bytes(value) => vector!(value), Self::Polygons(value) => vector!(value),
++            Self::Segments(value) => vector!(value), Self::Groups(value) => vector!(value), Self::Stops(value) => vector!(value), Self::Clips(value) => vector!(value),
++        }
++    }
++}
++
++fn canvas_layer_next_work(layer: &mut CanvasLayer) -> Option<CanvasLayerWork<'_>> {
++    macro_rules! string { ($value:expr) => { if $value.capacity() != 0 { return Some(CanvasLayerWork::String($value)); } }; }
++    macro_rules! optional_string { ($value:expr) => { if let Some(value) = $value.as_mut() { string!(value); } }; }
++    macro_rules! vector { ($value:expr, $kind:ident) => { if !$value.is_empty() || $value.capacity() != 0 { return Some(CanvasLayerWork::$kind($value)); } }; }
++    macro_rules! optional_vector { ($value:expr, $kind:ident) => { if let Some(value) = $value.as_mut() { vector!(value, $kind); } }; }
++    macro_rules! segments { ($value:expr) => {
++        if $value.last().is_some_and(|segment| segment.kind.capacity() != 0) { return Some(CanvasLayerWork::String(&mut $value.last_mut().expect("segment").kind)); }
++        vector!($value, Segments);
++    }; }
++    string!(&mut layer.kind); string!(&mut layer.id); string!(&mut layer.name);
++    optional_string!(layer.data_url); optional_string!(layer.role); optional_string!(layer.utility);
++    optional_string!(layer.blend_mode); optional_string!(layer.fill_rule);
++    optional_vector!(layer.points, Points); optional_vector!(layer.seams, Bytes); optional_vector!(layer.transform, Numbers); optional_vector!(layer.clip_polygons, Polygons);
++    if let Some(value) = layer.segments.as_mut() { segments!(value); }
++    if layer.groups.last().is_some_and(|group| group.id.capacity() != 0) { return Some(CanvasLayerWork::String(&mut layer.groups.last_mut().expect("group").id)); }
++    if layer.groups.last().is_some_and(|group| group.blend_mode.capacity() != 0) { return Some(CanvasLayerWork::String(&mut layer.groups.last_mut().expect("group").blend_mode)); }
++    vector!(&mut layer.groups, Groups);
++    if let Some(fill) = layer.fill.as_mut() {
++        optional_string!(fill.kind); optional_vector!(fill.color, Numbers);
++        if fill.stops.last().and_then(|stop| stop.color.as_ref()).is_some_and(|color| !color.is_empty() || color.capacity() != 0) {
++            return Some(CanvasLayerWork::Numbers(fill.stops.last_mut().expect("stop").color.as_mut().expect("color")));
++        }
++        vector!(&mut fill.stops, Stops);
++    }
++    if let Some(stroke) = layer.stroke.as_mut() {
++        optional_vector!(stroke.color, Numbers); optional_vector!(stroke.dash, Numbers); optional_string!(stroke.cap); optional_string!(stroke.join);
++    }
++    if let Some(image) = layer.image.as_mut() { optional_string!(image.asset_id); optional_string!(image.src); }
++    if let Some(text) = layer.text.as_mut() { optional_string!(text.content); }
++    if let Some(clips) = layer.clip_paths.as_mut() {
++        if clips.last().is_some_and(|clip| !clip.segments.is_empty() || clip.segments.capacity() != 0) { segments!(&mut clips.last_mut().expect("clip").segments); }
++        if clips.last().is_some_and(|clip| clip.fill_rule.as_ref().is_some_and(|rule| rule.capacity() != 0)) { return Some(CanvasLayerWork::String(clips.last_mut().expect("clip").fill_rule.as_mut().expect("rule"))); }
++        vector!(clips, Clips);
++    }
++    if let Some(serde_json::Value::String(value)) = layer.gumball.as_mut() { string!(value); }
++    None
++}
++
++fn canvas_layer_next_release(layer: &CanvasLayer) -> Result<Option<usize>, CanvasLayerRetirementBlocker> {
++    macro_rules! string { ($value:expr) => { if $value.capacity() != 0 { return Ok(Some($value.capacity())); } }; }
++    macro_rules! optional_string { ($value:expr) => { if let Some(value) = $value.as_ref() { string!(value); } }; }
++    macro_rules! vector { ($value:expr) => { if !$value.is_empty() || $value.capacity() != 0 { return vec_release($value).map(Some).ok_or(CanvasLayerRetirementBlocker::Capacity); } }; }
++    macro_rules! optional_vector { ($value:expr) => { if let Some(value) = $value.as_ref() { vector!(value); } }; }
++    macro_rules! segments { ($value:expr) => {
++        if let Some(segment) = $value.last() { string!(&segment.kind); }
++        vector!($value);
++    }; }
++    string!(&layer.kind); string!(&layer.id); string!(&layer.name);
++    optional_string!(layer.data_url); optional_string!(layer.role); optional_string!(layer.utility);
++    optional_string!(layer.blend_mode); optional_string!(layer.fill_rule);
++    optional_vector!(layer.points); optional_vector!(layer.seams); optional_vector!(layer.transform); optional_vector!(layer.clip_polygons);
++    if let Some(value) = layer.segments.as_ref() { segments!(value); }
++    if let Some(group) = layer.groups.last() { string!(&group.id); string!(&group.blend_mode); }
++    vector!(&layer.groups);
++    if let Some(fill) = layer.fill.as_ref() {
++        optional_string!(fill.kind); optional_vector!(fill.color);
++        if let Some(stop) = fill.stops.last() { optional_vector!(stop.color); }
++        vector!(&fill.stops);
++    }
++    if let Some(stroke) = layer.stroke.as_ref() {
++        optional_vector!(stroke.color); optional_vector!(stroke.dash); optional_string!(stroke.cap); optional_string!(stroke.join);
++    }
++    if let Some(image) = layer.image.as_ref() { optional_string!(image.asset_id); optional_string!(image.src); }
++    if let Some(text) = layer.text.as_ref() { optional_string!(text.content); }
++    if let Some(clips) = layer.clip_paths.as_ref() {
++        if let Some(clip) = clips.last() { segments!(&clip.segments); optional_string!(clip.fill_rule); }
++        vector!(clips);
++    }
++    if let Some(serde_json::Value::String(value)) = layer.gumball.as_ref() { string!(value); }
++    Ok(None)
++}
++
++/// 📦 Owns a layer until all typed fields and any separately handled JSON have retired.
++pub struct CanvasLayerRetirement { layer: ManuallyDrop<CanvasLayer>, terminal: bool }
++
++impl CanvasLayerRetirement {
++    /// 📥 Transfers the original layer without cloning it.
++    pub fn new(layer: CanvasLayer) -> Self { Self { layer: ManuallyDrop::new(layer), terminal: false } }
++    /// 🏁 Reports whether the original layer has been fully retired.
++    pub fn is_empty(&self) -> bool { self.terminal }
++    /// 📏 Quotes the next typed unit or reports an unsupported JSON owner without changing it.
++    pub fn next_demand(&self) -> Result<RetainedCloneGrant, CanvasLayerRetirementBlocker> {
++        if self.terminal { return Ok(RetainedCloneGrant::default()); }
++        if let Some(release) = canvas_layer_next_release(&self.layer)? {
++            return Ok(RetainedCloneGrant { maximum_items: 1, maximum_release_bytes: release, maximum_depth: 4, ..Default::default() });
++        }
++        match self.layer.gumball.as_ref() {
++            Some(serde_json::Value::Array(values)) => Err(CanvasLayerRetirementBlocker::JsonArray { elements: values.len(), backing_bytes: values.capacity().checked_mul(size_of::<serde_json::Value>()).ok_or(CanvasLayerRetirementBlocker::Capacity)? }),
++            Some(serde_json::Value::Object(values)) => Err(CanvasLayerRetirementBlocker::JsonObject { entries: values.len() }),
++            Some(serde_json::Value::Number(_)) => Err(CanvasLayerRetirementBlocker::JsonNumber),
++            _ => Ok(RetainedCloneGrant { maximum_items: 1, maximum_depth: 1, ..Default::default() }),
++        }
++    }
++    /// 🧩 Releases one quoted typed allocation or empty item, retaining unsupported JSON.
++    pub fn close_step(&mut self, grant: RetainedCloneGrant) -> Result<(bool, RetainedCloneProgress), CanvasLayerRetirementBlocker> {
++        let demand = self.next_demand()?;
++        if self.terminal { return Ok((true, RetainedCloneProgress::default())); }
++        if grant.maximum_items < demand.maximum_items || grant.maximum_release_bytes < demand.maximum_release_bytes || grant.maximum_depth < demand.maximum_depth { return Ok((false, RetainedCloneProgress::default())); }
++        if let Some(work) = canvas_layer_next_work(&mut self.layer) {
++            if demand.maximum_depth != 4 || work.release() != Some(demand.maximum_release_bytes) { return Err(CanvasLayerRetirementBlocker::Capacity); }
++            work.retire();
++        } else {
++            if demand.maximum_depth != 1 || demand.maximum_release_bytes != 0 { return Err(CanvasLayerRetirementBlocker::Capacity); }
++            unsafe { ManuallyDrop::drop(&mut self.layer) }; self.terminal = true;
++        }
++        Ok((self.terminal, RetainedCloneProgress { copied_items: 1, released_bytes: demand.maximum_release_bytes, ..Default::default() }))
++    }
++}
++
++impl Drop for CanvasLayerRetirement {
++    fn drop(&mut self) {
++        if !self.terminal && !std::thread::panicking() { panic!("Canvas layer abandoned before retirement"); }
++    }
++}
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎨️scene-canvas2d/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎨️scene-canvas2d/🦀️.rs
+@@ -44,3 +44,372 @@
+ #[cfg(test)]
+ #[path = "../../../🧱️elements/🗣️Interpreter/🧪️tests/🖼️wgpu-ui-image-loading/🦀️.rs"]
+ mod ui_image_loading_tests;
++
++mod scope_retirement {
++
++use semio_framework_job::{RetainedCloneGrant, RetainedCloneProgress};
++use semio_renderer_wgpu_scene_state::{CanvasScopeIdentity, CanvasScopeOp};
++use std::mem::{ManuallyDrop, size_of};
++
++/// 📦 Retains the exact plan until every nested allocation is retired.
++pub struct CanvasScopePlanRetirement {
++    ops: ManuallyDrop<Vec<CanvasScopeOp>>,
++}
++
++/// ❌ The next physical release could not be represented.
++#[derive(Debug, PartialEq, Eq)]
++pub enum CanvasScopeRetirementError { Capacity }
++
++fn scope_owned_string(op: &CanvasScopeOp) -> Option<&String> {
++    match op {
++        CanvasScopeOp::Begin(scope) => match &scope.identity {
++            CanvasScopeIdentity::Group(id) if id.capacity() != 0 => Some(id),
++            _ if scope.blend_mode.capacity() != 0 => Some(&scope.blend_mode),
++            _ => None,
++        },
++        CanvasScopeOp::End(CanvasScopeIdentity::Group(id)) if id.capacity() != 0 => Some(id),
++        _ => None,
++    }
++}
++
++fn take_scope_owned_string(op: &mut CanvasScopeOp) -> Option<String> {
++    match op {
++        CanvasScopeOp::Begin(scope) => match &mut scope.identity {
++            CanvasScopeIdentity::Group(id) if id.capacity() != 0 => Some(std::mem::take(id)),
++            _ if scope.blend_mode.capacity() != 0 => Some(std::mem::take(&mut scope.blend_mode)),
++            _ => None,
++        },
++        CanvasScopeOp::End(CanvasScopeIdentity::Group(id)) if id.capacity() != 0 => Some(std::mem::take(id)),
++        _ => None,
++    }
++}
++
++impl CanvasScopePlanRetirement {
++    /// 📥 Transfers the original plan without cloning or releasing it.
++    pub fn new(ops: Vec<CanvasScopeOp>) -> Self { Self { ops: ManuallyDrop::new(ops) } }
++
++    /// 🏁 Reports terminal ownership, including vector backing.
++    pub fn is_empty(&self) -> bool { self.ops.is_empty() && self.ops.capacity() == 0 }
++
++    /// 📏 Quotes the next single original allocation or item retirement.
++    pub fn next_demand(&self) -> Result<RetainedCloneGrant, CanvasScopeRetirementError> {
++        if self.is_empty() { return Ok(RetainedCloneGrant::default()); }
++        let release = if let Some(op) = self.ops.last() {
++            scope_owned_string(op).map_or(0, String::capacity)
++        } else {
++            self.ops.capacity().checked_mul(size_of::<CanvasScopeOp>()).ok_or(CanvasScopeRetirementError::Capacity)?
++        };
++        Ok(RetainedCloneGrant { maximum_items: 1, maximum_release_bytes: release, maximum_depth: 1, ..Default::default() })
++    }
++
++    /// 🧩 Advances one admitted unit, leaving the owner untouched on refusal.
++    pub fn close_step(&mut self, grant: RetainedCloneGrant) -> Result<(bool, RetainedCloneProgress), CanvasScopeRetirementError> {
++        let demand = self.next_demand()?;
++        if self.is_empty() { return Ok((true, RetainedCloneProgress::default())); }
++        if grant.maximum_items < demand.maximum_items || grant.maximum_release_bytes < demand.maximum_release_bytes || grant.maximum_depth < demand.maximum_depth {
++            return Ok((false, RetainedCloneProgress::default()));
++        }
++        if let Some(op) = self.ops.last_mut() {
++            if let Some(value) = take_scope_owned_string(op) { drop(value); } else { self.ops.pop(); }
++        } else {
++            drop(std::mem::take(&mut *self.ops));
++        }
++        Ok((self.is_empty(), RetainedCloneProgress { copied_items: 1, released_bytes: demand.maximum_release_bytes, ..Default::default() }))
++    }
++}
++
++impl Drop for CanvasScopePlanRetirement {
++    fn drop(&mut self) {
++        if self.is_empty() { unsafe { ManuallyDrop::drop(&mut self.ops) } }
++        else if !std::thread::panicking() { panic!("Canvas scope plan abandoned before retirement"); }
++    }
++}
++
++}
++
++mod group_retirement {
++
++use semio_framework_job::{RetainedCloneGrant, RetainedCloneProgress};
++use semio_renderer_wgpu_scene_state::CanvasGroup;
++use std::mem::{ManuallyDrop, size_of};
++
++/// 📦 Owns one layer's original ancestry until every allocation is retired.
++pub struct CanvasGroupListRetirement { groups: ManuallyDrop<Vec<CanvasGroup>> }
++
++impl CanvasGroupListRetirement {
++    /// 📥 Transfers the original ancestry without cloning.
++    pub fn new(groups: Vec<CanvasGroup>) -> Self { Self { groups: ManuallyDrop::new(groups) } }
++
++    /// 🏁 Includes vector backing in terminal ownership.
++    pub fn is_empty(&self) -> bool { self.groups.is_empty() && self.groups.capacity() == 0 }
++
++    /// 📏 Quotes the next single original allocation or empty group.
++    pub fn next_demand(&self) -> Option<RetainedCloneGrant> {
++        if self.is_empty() { return Some(RetainedCloneGrant::default()); }
++        let release = if let Some(group) = self.groups.last() {
++            if group.id.capacity() != 0 { group.id.capacity() } else { group.blend_mode.capacity() }
++        } else { self.groups.capacity().checked_mul(size_of::<CanvasGroup>())? };
++        Some(RetainedCloneGrant { maximum_items: 1, maximum_release_bytes: release, maximum_depth: 1, ..Default::default() })
++    }
++
++    /// 🧩 Releases one quoted allocation or one empty group after admission.
++    pub fn close_step(&mut self, grant: RetainedCloneGrant) -> Option<(bool, RetainedCloneProgress)> {
++        let demand = self.next_demand()?;
++        if self.is_empty() { return Some((true, RetainedCloneProgress::default())); }
++        if grant.maximum_items < demand.maximum_items || grant.maximum_release_bytes < demand.maximum_release_bytes || grant.maximum_depth < demand.maximum_depth { return Some((false, RetainedCloneProgress::default())); }
++        if let Some(group) = self.groups.last_mut() {
++            if group.id.capacity() != 0 { drop(std::mem::take(&mut group.id)); }
++            else if group.blend_mode.capacity() != 0 { drop(std::mem::take(&mut group.blend_mode)); }
++            else { self.groups.pop(); }
++        } else { drop(std::mem::take(&mut *self.groups)); }
++        Some((self.is_empty(), RetainedCloneProgress { copied_items: 1, released_bytes: demand.maximum_release_bytes, ..Default::default() }))
++    }
++}
++
++impl Drop for CanvasGroupListRetirement {
++    fn drop(&mut self) {
++        if self.is_empty() { unsafe { ManuallyDrop::drop(&mut self.groups) } }
++        else if !std::thread::panicking() { panic!("Canvas group ancestry abandoned before retirement"); }
++    }
++}
++
++}
++
++mod source_retirement {
++
++use semio_framework_job::{RetainedCloneGrant, RetainedCloneProgress};
++use std::mem::{ManuallyDrop, size_of};
++
++/// 📦 Owns a sorted source list until each string and the vector backing retire.
++pub struct CanvasSourceListRetirement { entries: ManuallyDrop<Vec<(String, String)>> }
++
++impl CanvasSourceListRetirement {
++    /// 📥 Transfers the original source list without copying it.
++    pub fn new(entries: Vec<(String, String)>) -> Self { Self { entries: ManuallyDrop::new(entries) } }
++
++    /// 🏁 Includes vector backing in terminal ownership.
++    pub fn is_empty(&self) -> bool { self.entries.is_empty() && self.entries.capacity() == 0 }
++
++    /// 📏 Quotes the next single original allocation or empty entry.
++    pub fn next_demand(&self) -> Option<RetainedCloneGrant> {
++        if self.is_empty() { return Some(RetainedCloneGrant::default()); }
++        let release = if let Some((key, value)) = self.entries.last() {
++            if key.capacity() != 0 { key.capacity() } else { value.capacity() }
++        } else { self.entries.capacity().checked_mul(size_of::<(String, String)>())? };
++        Some(RetainedCloneGrant { maximum_items: 1, maximum_release_bytes: release, maximum_depth: 1, ..Default::default() })
++    }
++
++    /// 🧩 Releases one quoted allocation or one empty entry after admission.
++    pub fn close_step(&mut self, grant: RetainedCloneGrant) -> Option<(bool, RetainedCloneProgress)> {
++        let demand = self.next_demand()?;
++        if self.is_empty() { return Some((true, RetainedCloneProgress::default())); }
++        if grant.maximum_items < demand.maximum_items || grant.maximum_release_bytes < demand.maximum_release_bytes || grant.maximum_depth < demand.maximum_depth { return Some((false, RetainedCloneProgress::default())); }
++        if let Some((key, value)) = self.entries.last_mut() {
++            if key.capacity() != 0 { drop(std::mem::take(key)); }
++            else if value.capacity() != 0 { drop(std::mem::take(value)); }
++            else { self.entries.pop(); }
++        } else { drop(std::mem::take(&mut *self.entries)); }
++        Some((self.is_empty(), RetainedCloneProgress { copied_items: 1, released_bytes: demand.maximum_release_bytes, ..Default::default() }))
++    }
++}
++
++impl Drop for CanvasSourceListRetirement {
++    fn drop(&mut self) {
++        if self.is_empty() { unsafe { ManuallyDrop::drop(&mut self.entries) } }
++        else if !std::thread::panicking() { panic!("Canvas source list abandoned before retirement"); }
++    }
++}
++
++}
++
++mod field_retirement {
++
++use semio_framework_job::{RetainedCloneGrant, RetainedCloneProgress};
++use std::mem::{ManuallyDrop, size_of};
++
++/// 🧩 An item whose owned children can retire independently.
++pub trait CanvasRetireItem {
++    fn terminal_is_empty(&self) -> bool;
++    fn next_item_demand(&self) -> RetainedCloneGrant;
++    fn retire_item_step(&mut self) -> RetainedCloneProgress;
++}
++
++fn one(release: usize, depth: usize) -> RetainedCloneGrant {
++    RetainedCloneGrant { maximum_items: 1, maximum_release_bytes: release, maximum_depth: depth, ..Default::default() }
++}
++fn fits(grant: RetainedCloneGrant, demand: RetainedCloneGrant) -> bool {
++    grant.maximum_items >= demand.maximum_items && grant.maximum_release_bytes >= demand.maximum_release_bytes && grant.maximum_depth >= demand.maximum_depth
++}
++
++macro_rules! scalar_item {
++    ($($t:ty),*) => { $(impl CanvasRetireItem for $t {
++        fn terminal_is_empty(&self) -> bool { true }
++        fn next_item_demand(&self) -> RetainedCloneGrant { RetainedCloneGrant::default() }
++        fn retire_item_step(&mut self) -> RetainedCloneProgress { RetainedCloneProgress::default() }
++    })* };
++}
++scalar_item!(u8, f64, [f64; 2], [[f64; 2]; 4]);
++
++impl CanvasRetireItem for semio_renderer_wgpu_scene_state::CanvasTextFieldJson {
++    fn terminal_is_empty(&self) -> bool { self.content.as_ref().is_none_or(|value| value.capacity() == 0) }
++    fn next_item_demand(&self) -> RetainedCloneGrant { one(self.content.as_ref().map_or(0, String::capacity), 1) }
++    fn retire_item_step(&mut self) -> RetainedCloneProgress {
++        let value = self.content.as_mut().expect("nonempty text owner");
++        let bytes = value.capacity(); drop(std::mem::take(value));
++        RetainedCloneProgress { copied_items: 1, released_bytes: bytes, ..Default::default() }
++    }
++}
++
++impl CanvasRetireItem for semio_renderer_wgpu_canvas2d_paint::ScenePathSegment {
++    fn terminal_is_empty(&self) -> bool { self.kind.capacity() == 0 }
++    fn next_item_demand(&self) -> RetainedCloneGrant { one(self.kind.capacity(), 1) }
++    fn retire_item_step(&mut self) -> RetainedCloneProgress {
++        let bytes = self.kind.capacity(); drop(std::mem::take(&mut self.kind));
++        RetainedCloneProgress { copied_items: 1, released_bytes: bytes, ..Default::default() }
++    }
++}
++
++/// 📦 Owns a vector and retires each child before its backing allocation.
++pub struct CanvasVectorRetirement<T: CanvasRetireItem> { items: ManuallyDrop<Vec<T>> }
++
++impl<T: CanvasRetireItem> CanvasVectorRetirement<T> {
++    /// 📥 Transfers the original vector without copying.
++    pub fn new(items: Vec<T>) -> Self { Self { items: ManuallyDrop::new(items) } }
++    /// 🏁 Includes vector capacity in terminal ownership.
++    pub fn is_empty(&self) -> bool { self.items.is_empty() && self.items.capacity() == 0 }
++    /// 📏 Quotes the next item or one backing allocation.
++    pub fn next_demand(&self) -> Option<RetainedCloneGrant> {
++        if self.is_empty() { return Some(RetainedCloneGrant::default()); }
++        if let Some(item) = self.items.last() {
++            if item.terminal_is_empty() { return Some(one(0, 1)); }
++            let mut demand = item.next_item_demand(); demand.maximum_depth = demand.maximum_depth.checked_add(1)?; return Some(demand);
++        }
++        Some(one(self.items.capacity().checked_mul(size_of::<T>())?, 1))
++    }
++    /// 🧩 Retires one admitted child, empty item or vector allocation.
++    pub fn close_step(&mut self, grant: RetainedCloneGrant) -> Option<(bool, RetainedCloneProgress)> {
++        let demand = self.next_demand()?;
++        if self.is_empty() { return Some((true, RetainedCloneProgress::default())); }
++        if !fits(grant, demand) { return Some((false, RetainedCloneProgress::default())); }
++        let progress = if let Some(item) = self.items.last_mut() {
++            if item.terminal_is_empty() { self.items.pop(); RetainedCloneProgress { copied_items: 1, ..Default::default() } }
++            else { item.retire_item_step() }
++        } else {
++            drop(std::mem::take(&mut *self.items));
++            RetainedCloneProgress { copied_items: 1, released_bytes: demand.maximum_release_bytes, ..Default::default() }
++        };
++        Some((self.is_empty(), progress))
++    }
++}
++
++impl<T: CanvasRetireItem> Drop for CanvasVectorRetirement<T> {
++    fn drop(&mut self) {
++        if self.is_empty() { unsafe { ManuallyDrop::drop(&mut self.items) } }
++        else if !std::thread::panicking() { panic!("Canvas vector abandoned before retirement"); }
++    }
++}
++
++/// 📦 Owns an optional text field until its string has retired.
++pub struct CanvasTextRetirement { text: ManuallyDrop<Option<semio_renderer_wgpu_scene_state::CanvasTextFieldJson>> }
++
++impl CanvasTextRetirement {
++    /// 📥 Transfers the text field without cloning.
++    pub fn new(text: Option<semio_renderer_wgpu_scene_state::CanvasTextFieldJson>) -> Self { Self { text: ManuallyDrop::new(text) } }
++    /// 🏁 Reports terminal ownership.
++    pub fn is_empty(&self) -> bool { self.text.is_none() }
++    /// 📏 Quotes one text string or an empty field.
++    pub fn next_demand(&self) -> RetainedCloneGrant {
++        match self.text.as_ref() {
++            None => RetainedCloneGrant::default(),
++            Some(text) if text.terminal_is_empty() => one(0, 1),
++            Some(text) => { let mut demand = text.next_item_demand(); demand.maximum_depth = 2; demand }
++        }
++    }
++    /// 🧩 Retires one admitted text allocation or the empty field.
++    pub fn close_step(&mut self, grant: RetainedCloneGrant) -> (bool, RetainedCloneProgress) {
++        let demand = self.next_demand();
++        if self.is_empty() { return (true, RetainedCloneProgress::default()); }
++        if !fits(grant, demand) { return (false, RetainedCloneProgress::default()); }
++        let text = self.text.as_mut().expect("owned text");
++        let progress = if text.terminal_is_empty() { self.text.take(); RetainedCloneProgress { copied_items: 1, ..Default::default() } } else { text.retire_item_step() };
++        (self.is_empty(), progress)
++    }
++}
++
++impl Drop for CanvasTextRetirement {
++    fn drop(&mut self) {
++        if self.is_empty() { unsafe { ManuallyDrop::drop(&mut self.text) } }
++        else if !std::thread::panicking() { panic!("Canvas text abandoned before retirement"); }
++    }
++}
++
++}
++
++mod parts_retirement {
++
++use semio_framework_job::{RetainedCloneGrant, RetainedCloneProgress};
++use std::mem::ManuallyDrop;
++use crate::scope_retirement::CanvasScopePlanRetirement;
++use crate::group_retirement::CanvasGroupListRetirement;
++use crate::source_retirement::CanvasSourceListRetirement;
++use crate::raster_retirement::CanvasRasterRequestsRetirement;
++use crate::field_retirement::{CanvasTextRetirement, CanvasVectorRetirement};
++
++/// 📦 Retains the transferred plan, ancestry, sources, requests, path and text until terminal.
++pub struct CanvasPainterRetirementParts {
++    plan: ManuallyDrop<CanvasScopePlanRetirement>,
++    groups: ManuallyDrop<CanvasGroupListRetirement>,
++    sources: ManuallyDrop<CanvasSourceListRetirement>,
++    raster: ManuallyDrop<CanvasRasterRequestsRetirement>,
++    path: ManuallyDrop<CanvasVectorRetirement<semio_renderer_wgpu_canvas2d_paint::ScenePathSegment>>,
++    text: ManuallyDrop<CanvasTextRetirement>,
++}
++
++impl CanvasPainterRetirementParts {
++    /// 📥 Transfers existing owners without cloning their allocations.
++    pub fn new(plan: CanvasScopePlanRetirement, groups: CanvasGroupListRetirement, sources: CanvasSourceListRetirement, raster: CanvasRasterRequestsRetirement, path: CanvasVectorRetirement<semio_renderer_wgpu_canvas2d_paint::ScenePathSegment>, text: CanvasTextRetirement) -> Self {
++        Self { plan: ManuallyDrop::new(plan), groups: ManuallyDrop::new(groups), sources: ManuallyDrop::new(sources), raster: ManuallyDrop::new(raster), path: ManuallyDrop::new(path), text: ManuallyDrop::new(text) }
++    }
++
++    /// 🏁 Completes only when every transferred child is terminal.
++    pub fn is_empty(&self) -> bool {
++        self.plan.is_empty() && self.groups.is_empty() && self.sources.is_empty() && self.raster.is_empty() && self.path.is_empty() && self.text.is_empty()
++    }
++
++    /// 📏 Quotes the next child unit without releasing anything.
++    pub fn next_demand(&self) -> Option<RetainedCloneGrant> {
++        if !self.plan.is_empty() { return self.plan.next_demand().ok(); }
++        if !self.groups.is_empty() { return self.groups.next_demand(); }
++        if !self.sources.is_empty() { return self.sources.next_demand(); }
++        if !self.raster.is_empty() { return self.raster.next_demand().ok(); }
++        if !self.path.is_empty() { return self.path.next_demand(); }
++        Some(self.text.next_demand())
++    }
++
++    /// 🧩 Advances one admitted unit while retaining all other children.
++    pub fn close_step(&mut self, grant: RetainedCloneGrant) -> Option<(bool, RetainedCloneProgress)> {
++        let progress = if !self.plan.is_empty() { self.plan.close_step(grant).ok()?.1 }
++            else if !self.groups.is_empty() { self.groups.close_step(grant)?.1 }
++            else if !self.sources.is_empty() { self.sources.close_step(grant)?.1 }
++            else if !self.raster.is_empty() { self.raster.close_step(grant).ok()?.1 }
++            else if !self.path.is_empty() { self.path.close_step(grant)?.1 }
++            else if !self.text.is_empty() { self.text.close_step(grant).1 }
++            else { return Some((true, RetainedCloneProgress::default())); };
++        Some((self.is_empty(), progress))
++    }
++}
++
++impl Drop for CanvasPainterRetirementParts {
++    fn drop(&mut self) {
++        if self.is_empty() { unsafe {
++            ManuallyDrop::drop(&mut self.plan); ManuallyDrop::drop(&mut self.groups);
++            ManuallyDrop::drop(&mut self.sources); ManuallyDrop::drop(&mut self.raster);
++            ManuallyDrop::drop(&mut self.path); ManuallyDrop::drop(&mut self.text);
++        } }
++        else if !std::thread::panicking() { panic!("Canvas painter parts abandoned before retirement"); }
++    }
++}
++
++}
++
++mod raster_retirement { pub use crate::canvas2d::raster_retirement::*; }
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🪣️packet-image-and-blend/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🪣️packet-image-and-blend/🦀️.rs
+@@ -398,3 +398,59 @@
+ 
+ pub const CANVAS2D_SELECTION_GLOW: Rgba = Rgba::new(0.984_314, 0.749_02, 0.141_176, 0.28);
+ //#endregion Canvas2d
++
++pub(crate) mod raster_retirement {
++use super::*;
++
++/// 📦 Owns a private collector until every request and its queue backing have retired.
++pub struct CanvasRasterRequestsRetirement {
++    owner: std::mem::ManuallyDrop<CanvasRasterRequests>,
++}
++
++impl CanvasRasterRequestsRetirement {
++    /// 📥 Transfers the original collector without copying or publishing.
++    pub fn new(owner: CanvasRasterRequests) -> Self { Self { owner: std::mem::ManuallyDrop::new(owner) } }
++
++    /// 🏁 Includes the queue allocation in terminal ownership.
++    pub fn is_empty(&self) -> bool { self.owner.requests.is_empty() && self.owner.requests.capacity() == 0 }
++
++    /// 📏 Quotes the next single original request allocation or queue backing.
++    pub fn next_demand(&self) -> Result<semio_framework_job::RetainedCloneGrant, CanvasRasterRequestError> {
++        if self.is_empty() { return Ok(Default::default()); }
++        let release = if let Some(request) = self.owner.requests.back() {
++            [&request.surface_id, &request.layer_id, &request.source, &request.key].into_iter().find(|value| value.capacity() != 0).map_or(0, String::capacity)
++        } else {
++            self.owner.requests.capacity().checked_mul(std::mem::size_of::<CanvasRasterRequest>()).ok_or(CanvasRasterRequestError::Capacity)?
++        };
++        Ok(semio_framework_job::RetainedCloneGrant { maximum_items: 1, maximum_release_bytes: release, maximum_depth: 1, ..Default::default() })
++    }
++
++    /// 🧩 Releases one quoted allocation or one empty request after admission.
++    pub fn close_step(&mut self, grant: semio_framework_job::RetainedCloneGrant) -> Result<(bool, semio_framework_job::RetainedCloneProgress), CanvasRasterRequestError> {
++        let demand = self.next_demand()?;
++        if self.is_empty() { return Ok((true, Default::default())); }
++        if grant.maximum_items < demand.maximum_items || grant.maximum_release_bytes < demand.maximum_release_bytes || grant.maximum_depth < demand.maximum_depth { return Ok((false, Default::default())); }
++        if let Some(request) = self.owner.requests.back_mut() {
++            let (field, counted) = if request.surface_id.capacity() != 0 { (&mut request.surface_id, true) }
++                else if request.layer_id.capacity() != 0 { (&mut request.layer_id, true) }
++                else if request.source.capacity() != 0 { (&mut request.source, true) }
++                else if request.key.capacity() != 0 { (&mut request.key, false) }
++                else { self.owner.requests.pop_back(); return Ok((false, semio_framework_job::RetainedCloneProgress { copied_items: 1, ..Default::default() })); };
++            let length = field.len();
++            drop(std::mem::take(field));
++            if counted { self.owner.source_bytes -= length; }
++        } else {
++            drop(std::mem::take(&mut self.owner.requests));
++        }
++        Ok((self.is_empty(), semio_framework_job::RetainedCloneProgress { copied_items: 1, released_bytes: demand.maximum_release_bytes, ..Default::default() }))
++    }
++}
++
++impl Drop for CanvasRasterRequestsRetirement {
++    fn drop(&mut self) {
++        if self.is_empty() { unsafe { std::mem::ManuallyDrop::drop(&mut self.owner) } }
++        else if !std::thread::panicking() { panic!("Canvas raster requests abandoned before retirement"); }
++    }
++}
++
++}
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🦀️.rs
+@@ -32,3 +32,5 @@
+     queue_canvas_image_upload_with, queue_decoded_raster_upload, queue_decoded_raster_upload_retaining_source, screen_points,
+     CANVAS_2D_EMPTY_LABEL,
+ };
++
++pub(crate) use packet_image_and_blend::raster_retirement;

@@ -1,0 +1,5 @@
+# ISO 16757 sheet sibling keys
+
+Held Base host diagnostic `20261212T133900128Z-77704-xkyqlp` reported the initial demo sheet refusal `DuplicateSiblingKey parent=#0 key=#0`. The ISO Type 5 evidence composition built guidance and attestation text separately; each received the same default `#0` reconciliation key before both were passed to the enclosing stack. Their content, localization and editing behavior were otherwise distinct.
+
+The ISO-owned composition assigns stable distinct `iso16757.type5.guidance` and `iso16757.type5.attestation` keys to those text nodes, retaining their order and content (`20261212T134448280Z-85668-sj30gi`). A neutral key fixture drives a maintained regression that parses the canonical demo DSL, renders the real property sheet and evidence composition in English and German, recursively checks sibling-key uniqueness, and retires the rendered tree. The independent SQLite comparison checked the old collision and distinct new keys (`20261212T134433773Z-85494-27s3x1`, `20261212T134454482Z-85739-6x5x3h`). The new native regression and a fresh component/hosted replay remain pending; these source-level checks are not a hosted pass.

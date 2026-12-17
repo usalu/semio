@@ -15,6 +15,7 @@ import {snapshotRefreshLaneV1} from "../../⏩️advance/🟦️.ts";
 import {snapshotAdoptOwnV1,snapshotFreezeOwnV1} from "../../🧊️frozen/🟦️.ts";
 import {snapshotCaptureV1} from "../../🟦️.ts";
 import {snapshotPruneV1,snapshotPruneBackingV1,snapshotPruneInodesV1,snapshotTakeLaneV1} from "../../🪨️lane-store/🟦️.ts";
+import {snapshotPruneBackingV1 as pruneLeafBacking} from "../../🧹️lanes/🟦️.ts";
 
 const here=dirname(fileURLToPath(import.meta.url)),main=join(here,"../../🟦️.ts");
 const scratch=(run:(directory:string)=>void|Promise<void>)=>async()=>{const directory=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"semio-lane-"));try{await run(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
@@ -23,7 +24,21 @@ const age=(path:string,hours:number)=>{const at=new Date(Date.now()-hours*3600_0
 const lane=(base:string,name:string,hours:number)=>{write(base,`${name}/marker`,name);write(base,`${name}.lane.json`,'{"generation":1}');age(join(base,`${name}.lane.json`),hours);};
 const live=(directory:string)=>{const root=join(directory,"live");write(root,"🧰️framework/a/x.ts","export const x=1;\n");write(root,"package.json","{}");return root;};
 
-test("pressure pruning retires only quiet unmounted lanes until measured space recovers",scratch(async directory=>{
+test("pressure keeps incremental coordination directories and retires ordinary lanes",scratch(async directory=>{
+ const {default:row}=await import("./coordination.vectors.json"),db=new Database(":memory:");
+ try{
+  const expected=(db.query("select value name from json_each(?) where value not in (?,?,?) order by value").all(JSON.stringify(row.directories),policy.incremental.lane,policy.incremental.lane+policy.incremental.queueSuffix,policy.incremental.lane+".readers") as {name:string}[]).map(item=>item.name);
+  expect(expected).toEqual(row.retired);
+  for(const [index,prune] of [snapshotPruneBackingV1,pruneLeafBacking].entries()){
+   const base=join(directory,String(index)),backing=join(directory,"backing");mkdirSync(backing,{recursive:true});
+   for(const name of row.directories)write(base,`${name}/marker`,name);
+   expect([...(await prune(base,backing,Date.now()+1000,{targetAvailableBytes:1,quietMs:0,availableBytes:()=>0}))].sort()).toEqual(expected);
+   for(const name of row.directories)expect(existsSync(join(base,name,"marker"))).toBe(!expected.includes(name));
+  }
+ }finally{db.close();}
+}));
+
+test("pressure pruning retires only quiet lanes until measured space recovers",scratch(async directory=>{
  const {default:row}=await import("./pressure.vectors.json"),base=join(directory,"base"),held=[];
  const db=new Database(":memory:");
  try{
@@ -32,10 +47,9 @@ test("pressure pruning retires only quiet unmounted lanes until measured space r
    if(entry.held)held.push(await snapshotTakeLaneV1(base,entry.name));
   }
   const availableBytes=()=>row.initialBytes+row.lanes.filter(entry=>!existsSync(join(base,entry.name))).reduce((sum,entry)=>sum+entry.bytes,0);
-  const expected=db.query("with eligible as (select json_extract(value,'$.name') name, json_extract(value,'$.bytes') bytes, json_extract(value,'$.hours') hours from json_each(?1) where json_extract(value,'$.name')<>'main' and not json_extract(value,'$.held') and not json_extract(value,'$.mounted') and json_extract(value,'$.hours')>=?2), ranked as (select name,hours,coalesce(sum(bytes) over(order by hours desc,name rows between unbounded preceding and 1 preceding),0) prior from eligible) select name from ranked where prior<?3 order by hours desc,name").all(JSON.stringify(row.lanes),row.quietHours,row.targetBytes-row.initialBytes) as {name:string}[];
+  const expected=db.query("with eligible as (select json_extract(value,'$.name') name, json_extract(value,'$.bytes') bytes, json_extract(value,'$.hours') hours from json_each(?1) where json_extract(value,'$.name')<>'main' and not json_extract(value,'$.held') and json_extract(value,'$.hours')>=?2), ranked as (select name,hours,coalesce(sum(bytes) over(order by hours desc,name rows between unbounded preceding and 1 preceding),0) prior from eligible) select name from ranked where prior<?3 order by hours desc,name").all(JSON.stringify(row.lanes),row.quietHours,row.targetBytes-row.initialBytes) as {name:string}[];
   expect(expected.map(e=>e.name)).toEqual(row.expected);
-  const mounts=row.lanes.filter(entry=>entry.mounted).map(entry=>entry.mountAtRoot?join(base,entry.name):join(base,entry.name,"nested-volume"));
-  const gone=await snapshotPruneV1(base,Date.now(),policy,{mountPoints:()=>mounts,pressure:{targetAvailableBytes:row.targetBytes,quietMs:row.quietHours*3600_000,availableBytes}});
+  const gone=await snapshotPruneV1(base,Date.now(),policy,{pressure:{targetAvailableBytes:row.targetBytes,quietMs:row.quietHours*3600_000,availableBytes}});
   expect(gone).toEqual(row.expected);
   expect(availableBytes()).toBeGreaterThanOrEqual(row.targetBytes);
   for(const entry of row.lanes)expect(existsSync(join(base,entry.name,"marker"))).toBe(!row.expected.includes(entry.name));
@@ -49,11 +63,11 @@ test("inode pressure retires idle lanes oldest first until the free inodes recov
   const freeInodes=()=>row.initialFreeInodes+row.lanes.filter(entry=>!existsSync(join(base,entry.name))).reduce((sum,entry)=>sum+entry.files,0);
   const expected=db.query("with eligible as (select json_extract(value,'$.name') name, json_extract(value,'$.files') files, json_extract(value,'$.hours') hours from json_each(?1) where json_extract(value,'$.name')<>'main' and not json_extract(value,'$.held') and json_extract(value,'$.hours')>=?2), ranked as (select name,coalesce(sum(files) over(order by hours desc,name rows between unbounded preceding and 1 preceding),0) before from eligible) select name from ranked where ?3+before<?4 order by before").all(JSON.stringify(row.lanes),row.quietHours,row.initialFreeInodes,row.targetFreeInodes) as {name:string}[];
   expect(expected.map(entry=>entry.name)).toEqual(row.expected);
-  const gone=await snapshotPruneInodesV1(base,Date.now(),{targetFreeInodes:row.targetFreeInodes,quietMs:row.quietHours*3600_000,freeInodes},{mountPoints:()=>[]});
+  const gone=await snapshotPruneInodesV1(base,Date.now(),{targetFreeInodes:row.targetFreeInodes,quietMs:row.quietHours*3600_000,freeInodes},{});
   expect(gone).toEqual(row.expected);
   expect(freeInodes()).toBeGreaterThanOrEqual(row.targetFreeInodes);
   for(const entry of row.lanes)expect(existsSync(join(base,entry.name,"marker"))).toBe(!row.expected.includes(entry.name));
-  expect(await snapshotPruneInodesV1(base,Date.now(),{targetFreeInodes:1,quietMs:0,freeInodes:()=>null},{mountPoints:()=>[]})).toEqual([]);
+  expect(await snapshotPruneInodesV1(base,Date.now(),{targetFreeInodes:1,quietMs:0,freeInodes:()=>null},{})).toEqual([]);
  }finally{db.close();for(const entry of held)entry.release();}
 }));
 
@@ -70,12 +84,11 @@ test("a missing backing volume cannot retire a lane, and a matching backing can"
  expect(existsSync(join(base,"eligible"))).toBe(false);
 }));
 
-test("a cancelled mount census leaves an acquired idle lane intact",scratch(async directory=>{
+test("a cancelled pressure census leaves an acquired idle lane intact",scratch(async directory=>{
  const base=join(directory,"base"),abort=new AbortController(),reason=Error("stop pressure pruning");
  lane(base,"eligible",7);
  await expect(snapshotPruneV1(base,Date.now(),policy,{
-  signal:abort.signal,pressure:{targetAvailableBytes:11,quietMs:10,availableBytes:()=>10},
-  mountPoints:()=>{abort.abort(reason);return [];},
+  signal:abort.signal,pressure:{targetAvailableBytes:11,quietMs:10,availableBytes:()=>{abort.abort(reason);return 10;}},
  })).rejects.toBe(reason);
  expect(readFileSync(join(base,"eligible","marker"),"utf8")).toBe("eligible");
  expect(existsSync(join(base,"eligible.lock"))).toBe(false);
@@ -86,7 +99,6 @@ test("pressure recovery progress can cancel before removing the next leased lane
  lane(base,"first",7);lane(base,"second",6);
  await expect(snapshotPruneV1(base,Date.now(),policy,{
   signal:abort.signal,pressure:{targetAvailableBytes:11,quietMs:10,availableBytes:()=>10},
-  mountPoints:()=>[],
   progress:async name=>{steps.push(name);await Promise.resolve();if(name==="second")abort.abort(reason);},
  })).rejects.toBe(reason);
  expect(steps).toEqual(["first","second"]);

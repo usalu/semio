@@ -1,0 +1,30 @@
+[
+  {
+    "id": "early stop uses one cleanup window",
+    "stopMs": 4,
+    "limitMs": 210,
+    "cleanupMs": 50,
+    "settleMs": 54
+  },
+  {
+    "id": "original activation limit truncates cleanup",
+    "stopMs": 190,
+    "limitMs": 210,
+    "cleanupMs": 50,
+    "settleMs": 210
+  },
+  {
+    "id": "expired activation has no more poll budget",
+    "stopMs": 225,
+    "limitMs": 210,
+    "cleanupMs": 50,
+    "settleMs": 210
+  },
+  {
+    "id": "document timeout leaves the planned cleanup window",
+    "stopMs": 150,
+    "limitMs": 210,
+    "cleanupMs": 50,
+    "settleMs": 200
+  }
+]

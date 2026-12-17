@@ -1,0 +1,21 @@
+{
+  "mutation": "documentTankShellSection",
+  "assessmentId": "assessment-1",
+  "index": 0,
+  "section": {
+    "id": "course-1",
+    "bottomM": 0.0,
+    "topM": 2.0,
+    "source": "mill certificate",
+    "radiusM": 6.0,
+    "thicknessM": 0.01,
+    "modulusPa": 210000000000.0,
+    "yieldPa": 235000000.0,
+    "minPressurePa": 0.0,
+    "maxPressurePa": 50000.0,
+    "quality": "normal",
+    "elasticDemandPa": 10000000.0,
+    "plasticDemandPa": 15000000.0,
+    "elasticCoverageSource": "hand calculation"
+  }
+}

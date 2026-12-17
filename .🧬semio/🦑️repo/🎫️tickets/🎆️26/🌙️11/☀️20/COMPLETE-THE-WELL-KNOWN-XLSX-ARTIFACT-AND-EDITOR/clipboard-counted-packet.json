@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "id": "text",
+      "schema": "text/plain",
+      "text": "A\tB"
+    },
+    {
+      "id": "native",
+      "schema": "stdio.xlsx.clipboard.typed-range",
+      "packBytes": [
+        123,
+        125
+      ]
+    }
+  ],
+  "cuts": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ]
+}

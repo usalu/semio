@@ -124,12 +124,11 @@
           "ids": [
             "host.disk.free",
             "host.disk.total",
-            "host.files.open",
-            "host.images.attached"
+            "host.files.open"
           ],
           "label": {
-            "en": "Free space of the volumes of the worktree and its cache images; open files and attached images from the gate sample",
-            "de": "Freier Platz der Datenträger des Arbeitsbaums und seiner Cache-Images; offene Dateien und angehängte Images aus der Gate-Probe"
+            "en": "Free space of the volumes of the worktree and its caches; open files from the gate sample",
+            "de": "Freier Platz der Datenträger des Arbeitsbaums und seiner Caches; offene Dateien aus der Gate-Probe"
           },
           "scope": "origin"
         },

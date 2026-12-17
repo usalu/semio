@@ -1,0 +1,9 @@
+# Graph admission and native image stall audit
+
+At 2026-12-12 around 09:21 UTC, `repo service host status` reported shared launchd-owned graph service PID 7076 with two active plans and zero completed. `repo capacity status` showed graph grants ZWA4vM_l82qO_4E7rfZ3JQ and P4F1PRn8v5YaqdVAS8V84w reserving 5,023 and 2,845 MiB; Cargo PID 23006 waited for memory, Cargo PID 45256 and native-exec PIDs 97270 and 61160 waited in queue order. Host disk hard-pressure GC was already running.
+
+Two warden samples 19 seconds apart show graph-service children PID 26293 increasing from 1,446.64 to 1,467.74 CPU seconds and PID 25859 from 798.14 to 821.42 CPU seconds. The warden reported no suspended processes at either sample. These workers are executing, not currently suspended; CPU time alone does not establish useful graph progress or eventual completion. The service still reported zero computed plans at the first sample.
+
+`repo leases status --all` lists the graph service and both worker children as shared holders of `native-fixed-image:/Users/ueli/Documents/semio/.cache/b/l`, as well as four MCP service PIDs 20452, 20466, 49731 and 87574. Neither queued Cargo PID appears among those image lease holders. Removing a queued Cargo request therefore does not release these held image leases. No active native compiler was inferred from the four capacity waiters.
+
+`repo capacity` exposes status and run; `repo scheduler cancel` accepts scheduler tickets, and scheduler status has no active or queued ticket for these grants. `repo service host stop` drains the shared service, not one identified plan. No supported narrow cancellation of a capacity ID was established, and the abandoned Materials run does not prove ZWA has no other client. No processes, leases or files were altered by this audit.

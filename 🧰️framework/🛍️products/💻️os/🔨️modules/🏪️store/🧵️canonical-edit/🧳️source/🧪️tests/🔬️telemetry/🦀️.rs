@@ -1,6 +1,20 @@
 use super::*;
 
 #[test]
+fn wide_quote_matches_shared_window_cases() {
+    let rows:serde_json::Value=serde_json::from_str(include_str!("📐️widening.json")).unwrap();
+    for row in rows.as_array().unwrap(){
+        let number=|key:&str|row[key].as_u64().unwrap() as usize;
+        let active=row["hash"].as_bool().unwrap()&&row["wide"].as_bool().unwrap();
+        let demand=RetirementDemand{copy_bytes:number("base"),capacity_bytes:2,release_bytes:3,depth:4,..Default::default()};
+        let grant=RetainedCloneGrant{maximum_copy_bytes:number("credit"),maximum_capacity_bytes:20,maximum_release_bytes:30,..Default::default()};
+        let quote=quote_window(demand,grant,number("window"),active);
+        assert_eq!(quote.copy_bytes,number("expected"));
+        assert_eq!((quote.capacity_bytes,quote.release_bytes,quote.depth),if active{(20,30,4)}else{(2,3,4)});
+    }
+}
+
+#[test]
 fn seal_telemetry_accumulates_and_drains() {
     take_seal_traversal_costs();
     take_seal_windows();

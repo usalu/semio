@@ -1,0 +1,12 @@
+{
+  "quantity": {
+    "kind": "FanPower",
+    "value": 1600
+  },
+  "unit": "W/(m³/s)",
+  "pressure": {
+    "kind": "Pressure",
+    "value": 1600
+  },
+  "pressureUnit": "Pa"
+}

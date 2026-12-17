@@ -1,0 +1,137 @@
+[
+  {
+    "label": "fresh",
+    "scope": "unconfirmed",
+    "reference": "",
+    "factor": "basis",
+    "finding": "unreviewed",
+    "reason": "",
+    "status": "unverified"
+  },
+  {
+    "label": "scope excluded",
+    "scope": "outside",
+    "reference": "",
+    "factor": "basis",
+    "finding": "unreviewed",
+    "reason": "",
+    "status": "not-applicable"
+  },
+  {
+    "label": "model reference missing",
+    "scope": "above-ground",
+    "reference": " ",
+    "factor": "basis",
+    "finding": "included",
+    "reason": "",
+    "status": "unverified"
+  },
+  {
+    "label": "stiffness represented",
+    "scope": "above-ground",
+    "reference": "P-1 M5",
+    "factor": "stiffness",
+    "finding": "included",
+    "reason": "",
+    "status": "pass"
+  },
+  {
+    "label": "damping omitted",
+    "scope": "above-ground",
+    "reference": "P-1 M5",
+    "factor": "damping",
+    "finding": "omitted",
+    "reason": "",
+    "status": "fail"
+  },
+  {
+    "label": "structural mass unreviewed",
+    "scope": "above-ground",
+    "reference": "P-1 M5",
+    "factor": "mass",
+    "finding": "unreviewed",
+    "reason": "",
+    "status": "unverified"
+  },
+  {
+    "label": "degrees of freedom cannot be excluded",
+    "scope": "above-ground",
+    "reference": "P-1 M5",
+    "factor": "degrees-of-freedom",
+    "finding": "not-needed",
+    "reason": "Rigid connection",
+    "status": "unverified"
+  },
+  {
+    "label": "foundation included",
+    "scope": "above-ground",
+    "reference": "P-1 M5",
+    "factor": "foundation",
+    "finding": "included",
+    "reason": "",
+    "status": "pass"
+  },
+  {
+    "label": "foundation omitted despite relevance",
+    "scope": "above-ground",
+    "reference": "P-1 M5",
+    "factor": "foundation",
+    "finding": "omitted",
+    "reason": "",
+    "status": "fail"
+  },
+  {
+    "label": "empty operating pipe with basis",
+    "scope": "above-ground",
+    "reference": "P-1 M5",
+    "factor": "fluid",
+    "finding": "not-needed",
+    "reason": "No retained fluid in this operating case",
+    "status": "not-applicable"
+  },
+  {
+    "label": "fluid omitted without applicability rationale",
+    "scope": "above-ground",
+    "reference": "P-1 M5",
+    "factor": "fluid",
+    "finding": "not-needed",
+    "reason": " ",
+    "status": "unverified"
+  },
+  {
+    "label": "support dynamics documented",
+    "scope": "above-ground",
+    "reference": "P-1 M5",
+    "factor": "supports",
+    "finding": "included",
+    "reason": "",
+    "status": "pass"
+  },
+  {
+    "label": "connection not yet reviewed",
+    "scope": "above-ground",
+    "reference": "P-1 M5",
+    "factor": "connections",
+    "finding": "unreviewed",
+    "reason": "",
+    "status": "unverified"
+  },
+  {
+    "label": "joint absence documented",
+    "scope": "above-ground",
+    "reference": "P-1 M5",
+    "factor": "joints",
+    "finding": "not-needed",
+    "reason": "Continuous run across assessed support span",
+    "status": "not-applicable"
+  },
+  {
+    "label": "joint omitted",
+    "scope": "above-ground",
+    "reference": "P-1 M5",
+    "factor": "joints",
+    "finding": "omitted",
+    "reason": "Joints are present",
+    "status": "fail"
+  }
+]

@@ -1,0 +1,6 @@
+case	panel	mu-inner	mu-outer	site	exposure	status	reserve-kg-m2	mu-middle
+wall-outer-first	wall	2	20	yes	standard	Pass	3.21490295944859	8
+wall-inner-first	wall	5	20	yes	standard	Pass	0.876927708298971	8
+dark-roof-outer-first	roof	2	20	yes	dark	Pass	5.71433153087716	8
+wall-scope-missing	wall	5	20	no	standard	UnverifiedBasis	unverified	8
+roof-exposure-missing	roof	2	20	yes	missing	UnverifiedBasis	unverified	8

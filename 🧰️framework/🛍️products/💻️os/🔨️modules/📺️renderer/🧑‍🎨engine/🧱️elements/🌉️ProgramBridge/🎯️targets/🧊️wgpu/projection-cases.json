@@ -1,0 +1,8 @@
+[
+ {"total":0,"pages":[{"offset":0,"length":0,"terminal":true}],"accepted":true},
+ {"total":5,"pages":[{"offset":0,"length":4,"terminal":false},{"offset":4,"length":1,"terminal":true}],"accepted":true},
+ {"total":5,"pages":[{"offset":0,"length":4,"terminal":true}],"accepted":false},
+ {"total":5,"pages":[{"offset":1,"length":4,"terminal":true}],"accepted":false},
+ {"total":5,"pages":[{"offset":0,"length":0,"terminal":false}],"accepted":false},
+ {"total":5,"pages":[{"offset":0,"length":5,"terminal":true}],"accepted":false}
+]

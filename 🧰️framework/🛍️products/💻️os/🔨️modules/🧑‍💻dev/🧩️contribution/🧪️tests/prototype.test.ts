@@ -1,0 +1,7 @@
+import {expect,test} from "bun:test";
+import Ajv from "ajv";
+import schema from "../🧬️schema/prototype-component.json" with {type:"json"};
+import fixture from "./prototype.json" with {type:"json"};
+import {parsePrototypeComponentV1,selectPrototypeComponentV1} from "../🧬️schema/🟦️.ts";
+test("prototype declaration and exact app selection",()=>{const {component,request,mismatches}=fixture;expect(new Ajv().validate(schema,component)).toBe(true);expect(parsePrototypeComponentV1(component)).toEqual(component);expect(selectPrototypeComponentV1(component,request)).toEqual(component);for(const [key,value] of Object.entries(mismatches))expect(selectPrototypeComponentV1(component,{...request,[key]:value})).toBeUndefined();expect(()=>parsePrototypeComponentV1({...component,alternatePackage:component.productionPackage})).toThrow();expect(()=>parsePrototypeComponentV1({...component,unexpected:true})).toThrow();});
+test("XLSX alternate uses its production component profile",async()=>{const {readFileSync}=await import("node:fs"),{usesLeanCargoComponentProfileV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🟦️.ts"),component=JSON.parse(readFileSync("✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🧬️schema/🔣️.json","utf8")).prototypeComponent;expect(usesLeanCargoComponentProfileV1("prototype",component.alternatePackage)).toBe(usesLeanCargoComponentProfileV1("prototype",component.productionPackage));});

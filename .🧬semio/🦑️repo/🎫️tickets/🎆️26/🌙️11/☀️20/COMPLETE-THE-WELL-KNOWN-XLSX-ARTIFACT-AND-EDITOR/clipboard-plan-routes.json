@@ -1,0 +1,103 @@
+{
+  "cases": [
+    {
+      "old": "vacant",
+      "next": "empty",
+      "same": null,
+      "array": false,
+      "lane": "skip"
+    },
+    {
+      "old": "vacant",
+      "next": "text",
+      "same": null,
+      "array": false,
+      "lane": "insert"
+    },
+    {
+      "old": "vacant",
+      "next": "shared",
+      "same": null,
+      "array": false,
+      "lane": "insert"
+    },
+    {
+      "old": "number",
+      "next": "number",
+      "same": true,
+      "array": false,
+      "lane": "skip"
+    },
+    {
+      "old": "number",
+      "next": "number",
+      "same": false,
+      "array": false,
+      "lane": "numeric"
+    },
+    {
+      "old": "text",
+      "next": "empty",
+      "same": false,
+      "array": false,
+      "lane": "clear"
+    },
+    {
+      "old": "shared",
+      "next": "text",
+      "same": true,
+      "array": false,
+      "lane": "skip"
+    },
+    {
+      "old": "formula",
+      "next": "formula",
+      "same": true,
+      "array": false,
+      "lane": "skip"
+    },
+    {
+      "old": "formula",
+      "next": "formula",
+      "same": false,
+      "array": false,
+      "lane": "replace"
+    },
+    {
+      "old": "empty",
+      "next": "text",
+      "same": false,
+      "array": false,
+      "lane": "replace"
+    },
+    {
+      "old": "number",
+      "next": "shared",
+      "same": false,
+      "array": false,
+      "lane": "individual"
+    },
+    {
+      "old": "text",
+      "next": "text",
+      "same": false,
+      "array": true,
+      "lane": "array"
+    },
+    {
+      "old": "empty",
+      "next": "empty",
+      "same": true,
+      "array": true,
+      "lane": "array"
+    }
+  ],
+  "batchMinimum": {
+    "clear": 2,
+    "numeric": 1,
+    "replace": 2,
+    "insert": 2,
+    "individual": null,
+    "array": null
+  }
+}

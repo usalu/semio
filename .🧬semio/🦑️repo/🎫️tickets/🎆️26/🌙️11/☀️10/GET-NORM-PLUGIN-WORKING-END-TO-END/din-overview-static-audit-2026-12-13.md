@@ -1,0 +1,5 @@
+# DIN overview static acceptance audit
+
+Run 20261213T032517339Z-23407-ixtqdl passed the three bounded static overview checks for DIN16798 VE-29 and VE-30 grouping and bilingual DIN4108 drying controls: 3 tests, 11 assertions. At the subsequent source read, the live DIN16798 Rust, TypeScript and JSON snapshot model owners each contained the distribution and ventilation effectiveness fields; the inspection report owner contained the distribution and inspected-SFP IDs. These checks do not prove a mounted browser session, a Rust build, or a release artifact.
+
+The observed host free space was 6073913344 bytes and the latest automatic hard reclaim failed with zero bytes recovered. Rust and Products image reclaimable reports were zero; graph and tools reported roughly 1.06 GB and 110 MB inside their images, without evidence that these bytes are unheld or physically return to the host. No safe reclaim sufficient for the 12 GiB startup floor was proven. No caches, images, workers, processes, or peer files were removed.

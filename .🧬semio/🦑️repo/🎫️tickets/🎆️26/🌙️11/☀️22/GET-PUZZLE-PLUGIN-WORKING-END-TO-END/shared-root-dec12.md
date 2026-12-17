@@ -1,0 +1,13 @@
+# Shared typed root: deep retained clone and snapshot projection (2026-12-12)
+
+## Files
+- `🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/🔗️shared-root/🦀️.rs` (new, mounted in `🧬️contract/🦀️.rs`): `SharedTypedRoot` trait and `SharedRootCursor<W>`.
+- `🧰️framework/🔨️modules/🌱️value/📽️projection/🦀️.rs`: macro `shared_typed_root_projection!` (re-exported from `📦️packages/🦀️rust/🦀️.rs` of `semio-framework-value` as `semio_framework_value::shared_typed_root_projection`).
+- Laws: `🌱️value/📽️projection/🧪️tests/shared-root-laws.rs` (generic harness, `RootLaw` trait), `shared-root.rs` (toy root over `Vec<String>`), `shared-root.json` (case data); test target `shared_root` in the projection crate manifest.
+- 2D: `Puzzle2dPlaySnapshot` implements `SharedTypedRoot` and calls the macro (`S2/✏️editor/📸️snapshot/🌱️play-snapshot-authority/🦀️.rs`); laws `🧪️shared-root.rs` + `shared-root.json` beside it, mounted as `shared_root_tests`; dev-dependencies `semio-framework-value-clone-source-testing` and `semio-framework-value-testing-allocator` added to crate `semio-s-artifact-puzzle-2d-mut-any-10` (the only crate mounting the play snapshot); `◻️2d/Cargo.lock` refreshed offline (diff: exactly those two dependency lines).
+
+## Design as built
+`SharedRootCursor<W>` mirrors `BoxCursor`: child `RetainedFieldCursor<W::Typed>` on `original.project(1, |w| w.typed())`, staged `Option<Typed>`, then `try_uninitialized_arc_into` (allocate), `publish_uninitialized_arc_from` plus the wrap into `W::from_shared_typed` (one publication turn, quote = `shared_arc_publication_demand` + the three resident handles, work = 3 + 1), resident `Option<W>`, take through `take_retained_clone_cursor_output!`. Close ladder: child close, `release_uninitialized_arc_from` for an empty backing, `RetainedCloneClose` for the staged record and the resident root, source binding. The typed-arc kit logic is generalized here; `S2/✏️editor/🧰️kit/🔗️typed-arc` is untouched (unmounted, to be deleted in the later step). `Puzzle2dPlaySnapshot::publish_typed_*` stay for the kit and the existing publication test.
+
+## Laws (every one asserted inside the harness loop)
+heap requested/released equals the receipt on every advance, take and close step; result typed equals the source; source Arc pointer unchanged and still held by a second owner; result Arc strong 1, weak 0, different pointer; result caches empty while the source caches are filled and stay filled; cancel at each cut closes cursor, producer and source to empty; a grant one short in each of copy/capacity/release/depth makes no progress (`Progress(default)`, no heap, no work) on every advance and take; zero grant at cut 1 makes no progress.

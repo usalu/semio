@@ -49,7 +49,7 @@ import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, r
 import {copyLinkedComponentV1} from "./📋️linked-copy/🟦️.ts";
 import {nativeImageBackingFilenameV1,nativeStatfsSyncV1} from "../💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {volumeMountOfV1} from "../../../🆓️free-space/💽️disk-full/🟦️.ts";
-import {nativeImageAvailabilityCorrectionMillisecondsV1, nativeImageContainerFreeBytesSyncV1, nativeImageRealAvailableBytesV1, nativeImageVolumeUsedBytesV1} from "../💾️storage/🍎️image/⚖️availability/🟦️.ts";
+import {nativeImageVolumeUsedBytesV1} from "../💾️storage/🍎️image/⚖️availability/📏️usage/🟦️.ts";
 import { availableParallelism, constants as osConstants, homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
@@ -183,15 +183,17 @@ type NativeBuildSchedulerSourceV1 = Readonly<{ cwd: string; originCwd?: string; 
 /** 🧭️ Selects the scheduler manifest and Cargo configuration from the same source generation. */
 export function nativeBuildSchedulerSelectionV1(selected: Readonly<{ manifest: string; args: readonly string[] }>, options: NativeBuildSchedulerSourceV1): Readonly<{ manifest: string; args: readonly string[]; cwd: string }> {
   const origin = options.originCwd ?? options.cwd;
-  if (!options.schedulerFromPreparedCut) return Object.freeze({ ...selected, cwd: origin });
-  const distance = relative(origin, selected.manifest);
-  if (!distance || isAbsolute(distance) || distance === ".." || distance.startsWith(".." + sep) || resolve(origin) === resolve(options.cwd)) throw Error("Prepared scheduler source must project from its own workspace");
-  const manifest = join(options.cwd, distance);
+  const source = fileURLToPath(new URL("../../../../../../", import.meta.url));
+  const target=options.schedulerFromPreparedCut?options.cwd:origin;
+  if (!options.schedulerFromPreparedCut && (resolve(source)===resolve(target)||resolve(selected.manifest)!==resolve(schedulerCargoSelectionV1().manifest))) return Object.freeze({ ...selected, cwd: origin });
+  const distance = relative(source, selected.manifest);
+  if (resolve(selected.manifest)!==resolve(schedulerCargoSelectionV1().manifest) || !distance || isAbsolute(distance) || distance === ".." || distance.startsWith(".." + sep) || resolve(source) === resolve(target)) throw Error("Prepared scheduler source must project from its own workspace");
+  const manifest = join(target, distance);
   const position = selected.args.indexOf("--manifest-path") + 1;
-  if (position === 0 || selected.args[position] !== selected.manifest) throw Error("Exact scheduler manifest argument required");
+  if (position === 0 || selected.args[position] !== selected.manifest || selected.args.indexOf("--manifest-path",position)!==-1) throw Error("Exact scheduler manifest argument required");
   const args = [...selected.args];
   args[position] = manifest;
-  return Object.freeze({ manifest, args: Object.freeze(args), cwd: options.cwd });
+  return Object.freeze({ manifest, args: Object.freeze(args), cwd: target });
 }
 
 /** 🛡️ Requires the running broker schema for the same selected scheduler used by the build. */
@@ -1006,7 +1008,6 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
   };
   const graphOf = (id: string): Promise<CargoUnitGraphV1> => unitGraphs.get(batches.find((row) => row.pass.id === id)?.parent ?? id)!;
   const remainingBytes = (): number => Math.max(0, ...batches.filter((row) => !finishedPasses.has(row.pass.id)).map((row) => row.bytes));
-  let correction = { bytes: 0, until: 0 };
   const availableOn = (path: string): number => { const facts = nativeStatfsSyncV1(path); return facts.bavail * facts.bsize; };
   const storageRoot = options.storage.backing.root;
   const statfsBytes = (): number => availableOn(storageRoot);
@@ -1033,19 +1034,13 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
     const facts: DiskAdmissionV1 = { ...floor, hostFreeBytes: mountHeadroom([generation.root],statfsBytes(),hostBytes()), plannedBytes: bytes, minimumBytes: bytes };
     if (diskAdmissionShortfallBytesV1(facts) > 0) throw refuseDiskAdmissionV1(facts);
   };
-  const headroomBytes = (): number => mountHeadroom(compilerMounts,statfsBytes() + (Date.now() < correction.until ? correction.bytes : 0),hostBytes());
-  const realBytes = (volume: number, host: number): number => nativeImageRealAvailableBytesV1(volume, nativeImageContainerFreeBytesSyncV1(storageRoot), host);
+  const headroomBytes = (): number => mountHeadroom(compilerMounts,statfsBytes(),hostBytes());
   let stageWriters = 0, stageStorageWatch: ReturnType<typeof setInterval> | undefined;
   enterStageStorage = () => {
     requireWriteHeadroom(0);
     stageWriters++;
-    if (!stageStorageWatch) stageStorageWatch = setInterval(() => { try { const host = hostBytes(), failure = nativeBuildStorageFloorV1(stageStorageBytes(),reserveBytes,()=>mountHeadroom(stageMounts,realBytes(statfsBytes(),host),host)); if (failure) stop(failure); } catch (error) { stop(error); } },Math.min(policy.watchdogMs,1000));
+    if (!stageStorageWatch) stageStorageWatch = setInterval(() => { try { const host = hostBytes(), failure = nativeBuildStorageFloorV1(stageStorageBytes(),reserveBytes,()=>mountHeadroom(stageMounts,statfsBytes(),host)); if (failure) stop(failure); } catch (error) { stop(error); } },Math.min(policy.watchdogMs,1000));
     return () => { if (--stageWriters === 0) { clearInterval(stageStorageWatch); stageStorageWatch = undefined; } };
-  };
-  const reconcileHeadroom = (): void => {
-    const volume = statfsBytes(), host = hostBytes(), effective = realBytes(volume, host);
-    correction = { bytes: effective - volume, until: Date.now() + nativeImageAvailabilityCorrectionMillisecondsV1 };
-    if (effective > volume) log(`[native-build] the volume reports ${(volume / 1024 ** 2).toFixed(0)} MiB available; the host-capped container estimate for planning is ${(effective / 1024 ** 2).toFixed(0)} MiB`);
   };
   const reclaimPass = (pass: NativeBuildPassV1, messages: readonly unknown[]): void => {
     const done = completion(`reclaim:${pass.id}`), settled = done.promise.catch(() => undefined);
@@ -1069,14 +1064,14 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
   let startedPasses = 0;
   const writeLimit = (): Readonly<{ mount: string; freeBytes: number }> | undefined => {
     try {
-      const rootDevice = String(statSync(storageRoot).dev), rootBytes = statfsBytes() + (Date.now() < correction.until ? correction.bytes : 0);
+      const rootDevice = String(statSync(storageRoot).dev), rootBytes = statfsBytes();
       const rows = [{ mount: storageRoot, freeBytes: rootBytes }, ...measureWriteMountsV1("", compilerMounts, path => { const info = statSync(path, { throwIfNoEntry: false }); return info === undefined ? undefined : { dev: String(info.dev) }; }, availableOn).filter(row => row.device !== rootDevice).map(row => ({ mount: row.path, freeBytes: row.available }))];
       return rows.reduce((least, row) => row.freeBytes < least.freeBytes ? row : least);
     } catch { return undefined; }
   };
   const laneShortfall = (neededBytes:number):string|undefined => {
     try {
-      const homeDevice=String(statSync(storageRoot).dev),laneDevice=String(statSync(options.shared.build).dev),rootBytes=statfsBytes()+(Date.now()<correction.until?correction.bytes:0);
+      const homeDevice=String(statSync(storageRoot).dev),laneDevice=String(statSync(options.shared.build).dev),rootBytes=statfsBytes();
       const mounts=measureWriteMountsV1("",compilerMounts,path=>{const info=statSync(path,{throwIfNoEntry:false});return info===undefined?undefined:{dev:String(info.dev)};},availableOn).map(row=>row.device===homeDevice?{...row,available:rootBytes}:row);
       return laneStorageShortfallDeviceV1({laneDevice,homeDevice,hostBytes:hostBytes(),neededBytes,started:startedPasses,serial:serialPasses||(componentJobsTotal===1&&new Set(batches.map(row=>row.pass.profile)).size===1),mounts});
     } catch { return undefined; }
@@ -1088,7 +1083,7 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
     const settled = new Promise<void>((accept) => { release = accept; });
     try {
       checkPassStart();
-      await admitPassStorageV1({ pass: pass.id, predictedBytes: predicted.bytes, measured: predicted.measured, reserveBytes, headroom: headroomBytes, running: () => runningRows(), settled: () => [...[...inflight.values()].map((row) => row.settled), ...pendingReclaims], laneShortfall, limit: writeLimit, hold: () => { inflight.set(pass.id, { bytes: predicted.bytes, settled }); }, reconcile: reconcileHeadroom, ...(options.reclaimStorage ? { reclaim: options.reclaimStorage } : {}), ...(options.growStorage ? { grow: options.growStorage } : {}), check: checkPassStart, log, now: Date.now, sleep: (milliseconds) => new Promise<void>((accept) => setTimeout(accept, milliseconds)) });
+      await admitPassStorageV1({ pass: pass.id, predictedBytes: predicted.bytes, measured: predicted.measured, reserveBytes, headroom: headroomBytes, running: () => runningRows(), settled: () => [...[...inflight.values()].map((row) => row.settled), ...pendingReclaims], laneShortfall, limit: writeLimit, hold: () => { inflight.set(pass.id, { bytes: predicted.bytes, settled }); }, ...(options.reclaimStorage ? { reclaim: options.reclaimStorage } : {}), ...(options.growStorage ? { grow: options.growStorage } : {}), check: checkPassStart, log, now: Date.now, sleep: (milliseconds) => new Promise<void>((accept) => setTimeout(accept, milliseconds)) });
       checkPassStart();
       startedPasses++;
       await runAdmittedPass(pass, held, releaseScope);
@@ -1162,10 +1157,10 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
         const storageCheck = setInterval(() => {
           if (stopped || child.exitCode !== null || child.signalCode !== null) return;
           try {
-            const failure = nativeBuildStorageFloorV1(observedStorageBytes(), reserveBytes, () => { const host = hostBytes(); return mountHeadroom(compilerMounts,realBytes(statfsBytes(), host),host); });
+            const failure = nativeBuildStorageFloorV1(observedStorageBytes(), reserveBytes, () => { const host = hostBytes(); return mountHeadroom(compilerMounts,statfsBytes(),host); });
             if (failure) {
               let laneDevice:string|undefined;
-              try { const homeDevice=String(statSync(storageRoot).dev),lane=String(statSync(options.shared.build).dev),host=hostBytes(),root=realBytes(statfsBytes(),host),mounts=measureWriteMountsV1("",compilerMounts,path=>{const info=statSync(path,{throwIfNoEntry:false});return info===undefined?undefined:{dev:String(info.dev)};},availableOn).map(row=>row.device===homeDevice?{...row,available:root}:row);laneDevice=runtimeLaneShortfallDeviceV1({laneDevice:lane,homeDevice,hostBytes:host,neededBytes:reserveBytes,stageActive:stageWriters>0,effectsStarted:replayEffectsStarted||generation.kind!=="warm",mounts}); } catch { void 0; }
+              try { const homeDevice=String(statSync(storageRoot).dev),lane=String(statSync(options.shared.build).dev),host=hostBytes(),root=statfsBytes(),mounts=measureWriteMountsV1("",compilerMounts,path=>{const info=statSync(path,{throwIfNoEntry:false});return info===undefined?undefined:{dev:String(info.dev)};},availableOn).map(row=>row.device===homeDevice?{...row,available:root}:row);laneDevice=runtimeLaneShortfallDeviceV1({laneDevice:lane,homeDevice,hostBytes:host,neededBytes:reserveBytes,stageActive:stageWriters>0,effectsStarted:replayEffectsStarted||generation.kind!=="warm",mounts}); } catch { void 0; }
               stop(new NativeBuildReserveShortfallV1(failure.availableBytes,failure.reserveBytes,laneDevice));
             }
           } catch (error) { stop(error); }
@@ -1195,7 +1190,7 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
           logs.push(diagnostics);
           const scan = new BoundedDiagnosticsV1(null, () => {}, 0, 0), note = (text: string): void => { diagnostics.write(text); for (const row of text.split("\n")) scan.line(row); };
           const perUnit = new Map<string, number>();
-          const reportFirstFatal = firstFatalCompilerDiagnosticV1(pass.id, log);
+          const reportFirstFatal = firstFatalCompilerDiagnosticV1(pass.id, log, join(generation.logs, `cargo-${pass.id}${suffix}.log`));
           const stderrTail: string[] = [],errors=createErrorCaptureV1({blockLines:policy.failureLinesPerUnit,totalLines:policy.failureLinesTotal,lineChars:policy.stderrLineChars});
           streams.push(
             (async () => {

@@ -1,0 +1,64 @@
+--- 🏢️semio-tech/🎡️play/🧪️tests/🧪️playrelease/🟦️.ts
++++ 🏢️semio-tech/🎡️play/🧪️tests/🧪️playrelease/🟦️.ts
+@@ -1,6 +1,9 @@
+ import { describe, expect, test } from "bun:test";
+ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import { dirname, join, resolve } from "node:path";
++import { createHash } from "node:crypto";
++import { assertPublishedComponentSourcesV1, readPublishedComponentSourceCutV1 } from "../../🔨️modules/🧪️e2e/📦️release/🌳️source/🟦️.ts";
++import { COMPONENT_SOURCES_FILE, componentSourcesV1, encodeComponentSourcesV1 } from "../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
+ import { request } from "@playwright/test";
+ import { releaseAssetPath, releaseRequestUrl, servePublishedPlay } from "../../🔨️modules/🧪️e2e/📦️release/🟦️.ts";
+ import { playPageHost } from "../../🔨️modules/📦️site/📄pages/🌐️host/🟦️.ts";
+@@ -55,3 +58,51 @@
+     } finally { await oracle.dispose(); await service.stop(); rmSync(root, { recursive: true, force: true }); }
+   });
+ });
++
++const sourceFixture = JSON.parse(readFileSync(join(import.meta.dir, "🌳️source.json"), "utf8")) as {
++  input: string;
++  cases: readonly { label: string; published: string | null; recorded: string | null; live: string | null; matches: boolean }[];
++  cohorts: readonly { label: string; first: string | null; second: string | null; live: string | null; expected: string | null }[];
++};
++
++for (const row of sourceFixture.cases) test(`checks the held component source list for ${row.label}`, async () => {
++  const generated = process.env.SEMIO_TICKET_DIR ? join(process.env.SEMIO_TICKET_DIR, "🗑️generated") : resolve(import.meta.dir, "../../dist/reports");
++  const work = resolve(generated, `play-source-${process.pid}-${row.label}`);
++  const root = join(work, "checkout"), module = join(work, "held-module");
++  const digest = (body: string) => createHash("sha256").update(body).digest("hex");
++  try {
++    mkdirSync(root, { recursive: true });
++    mkdirSync(module, { recursive: true });
++    if (row.live !== null) writeFileSync(join(root, sourceFixture.input), row.live);
++    const sources = componentSourcesV1([[sourceFixture.input, row.recorded === null ? null : digest(row.recorded)]]);
++    if (row.published !== null) writeFileSync(join(module, COMPONENT_SOURCES_FILE), encodeComponentSourcesV1(sources));
++    const binding = { id: row.label, directory: module, sourceTreeDigest: row.published === "other" ? digest("other") : sources.sourceTreeDigest };
++    const result = readPublishedComponentSourceCutV1([binding]).then(cut => assertPublishedComponentSourcesV1(cut, root));
++    if (row.matches) await result;
++    else await expect(result).rejects.toThrow();
++  } finally { rmSync(work, { recursive: true, force: true }); }
++});
++
++for (const row of sourceFixture.cohorts) test(`binds shared sources across published components for ${row.label}`, async () => {
++  const generated = process.env.SEMIO_TICKET_DIR ? join(process.env.SEMIO_TICKET_DIR, "🗑️generated") : resolve(import.meta.dir, "../../dist/reports");
++  const work = resolve(generated, `play-source-cohort-${process.pid}-${row.label}`);
++  const root = join(work, "checkout");
++  try {
++    mkdirSync(root, { recursive: true });
++    if (row.live !== null) writeFileSync(join(root, sourceFixture.input), row.live);
++    const modules = [["first", row.first], ["second", row.second]].map(([id, body]) => {
++      const directory = join(work, id!);
++      mkdirSync(directory);
++      const sources = componentSourcesV1([[sourceFixture.input, body === null ? null : createHash("sha256").update(body!).digest("hex")]]);
++      writeFileSync(join(directory, COMPONENT_SOURCES_FILE), encodeComponentSourcesV1(sources));
++      return { id: id!, directory, sourceTreeDigest: sources.sourceTreeDigest };
++    });
++    const read = readPublishedComponentSourceCutV1(modules);
++    if (row.expected !== null) await expect(read).rejects.toThrow(row.expected);
++    else {
++      const cut = await read;
++      expect(cut.sources).toHaveLength(1);
++      await assertPublishedComponentSourcesV1(cut, root);
++    }
++  } finally { rmSync(work, { recursive: true, force: true }); }
++});

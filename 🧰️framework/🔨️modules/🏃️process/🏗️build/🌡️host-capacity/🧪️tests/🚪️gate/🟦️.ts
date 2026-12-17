@@ -20,7 +20,7 @@ const entries=(directory:string,folder:string):number=>{try{return readdirSync(j
 const until=async(condition:()=>boolean,milliseconds=20000):Promise<void>=>{const limit=Date.now()+milliseconds;while(!condition()){if(Date.now()>limit)throw Error("condition not reached");await sleep(5);}};
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"hc-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
-const host=(over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10,...over});
+const host=(over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,...over});
 const sampler=(current:()=>Partial<HostSampleV1>)=>async()=>({host:host({...current()}),swappedOutMegabytes:0});
 const control=(signal=new AbortController().signal,remaining:()=>number|null=()=>null)=>{const published:unknown[]=[];return {published,value:{signal,remainingMilliseconds:remaining,publish:async(row:unknown)=>{published.push(row);},yieldContinuation:async()=>undefined}};};
 const request=(over:object={})=>({id:newHostCapacityIdV1(),operation:"run",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:8000,perJobMegabytes:0,cpuPerJob:1,...over});
@@ -251,12 +251,12 @@ test("Foreign load: memory pressure at the hard level blocks",async()=>{
  await expect(clock.drive(withHostCapacityV1(stepped({control:control(controller.signal).value,sample:sampler(()=>({pressure:"critical"}))}),async()=>"never"))).rejects.toThrow("gave up");
 });
 
-test("Leaked disk images and an exhausted file table hold a request back, say why, and are overridden only when nothing of ours runs",async()=>{
+test("An exhausted file table holds a request back, say why, and are overridden only when nothing of ours runs",async()=>{
  const directory=fresh(),lines:string[]=[];
- for(const [over,sentence] of [[{attachedImages:40},"too many disk images are attached"],[{openFiles:240000},"the machine has too many open files"]] as const){
+ for(const [over,sentence] of [[{openFiles:240000},"the machine has too many open files"]] as const){
   lines.length=0;
   const started=Date.now();
-  await withHostCapacityV1(options(directory,{sample:sampler(()=>over),sweepImages:async()=>({total:0,ours:0,leaked:0,foreign:0,detached:0}),write:line=>lines.push(line)}),async handle=>expect(handle.jobs).toBe(1));
+  await withHostCapacityV1(options(directory,{sample:sampler(()=>over),write:line=>lines.push(line)}),async handle=>expect(handle.jobs).toBe(1));
   expect(Date.now()-started).toBeGreaterThanOrEqual(140);
   expect(lines.some(line=>line.includes(`waiting`)&&line.includes(sentence)),sentence).toBe(true);
   expect(lines.at(-1),sentence).toContain(`although ${sentence}`);
@@ -264,8 +264,8 @@ test("Leaked disk images and an exhausted file table hold a request back, say wh
  let release!:()=>void;const hold=new Promise<void>(resolve=>{release=resolve;});
  const first=withHostCapacityV1(options(directory,{request:request({fixedMegabytes:100})}),async()=>hold);
  await until(()=>entries(directory,"grants")===1);
- const controller=new AbortController(),said:string[]=[],outcome=withHostCapacityV1(options(directory,{control:control(controller.signal).value,sample:sampler(()=>({attachedImages:40})),sweepImages:async()=>({total:0,ours:0,leaked:0,foreign:0,detached:0}),request:request({fixedMegabytes:100}),write:line=>said.push(line)}),async()=>"never").then(()=>undefined,error=>error as Error);
- await until(()=>said.some(line=>line.includes("waiting")&&line.includes("too many disk images are attached")));controller.abort(Error("gave up"));expect((await outcome)?.message).toBe("gave up");
+ const controller=new AbortController(),said:string[]=[],outcome=withHostCapacityV1(options(directory,{control:control(controller.signal).value,sample:sampler(()=>({openFiles:240000})),request:request({fixedMegabytes:100}),write:line=>said.push(line)}),async()=>"never").then(()=>undefined,error=>error as Error);
+ await until(()=>said.some(line=>line.includes("waiting")&&line.includes("the machine has too many open files")));controller.abort(Error("gave up"));expect((await outcome)?.message).toBe("gave up");
  release();await first;
 },30000);
 
@@ -411,7 +411,7 @@ test("A waiting process whose process table cannot be read is never lent",async(
 function lendingChild(directory:string,mode:"waiting"|"working",authored:object):string{
  const script=join(directory,`lending-${mode}.ts`),gate=JSON.stringify(join(import.meta.dir,"../../🟦️.ts")),watchdog=JSON.stringify(join(import.meta.dir,"../../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts"));
  writeFileSync(script,`import {withHostCapacityV1} from ${gate};import {waitingDelayV1} from ${watchdog};
-const host={version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10};
+const host={version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760};
 const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
 const request={id:"${mode}-aaaaaaaa",operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:1000,perJobMegabytes:0,cpuPerJob:1};
 await withHostCapacityV1({directory:${JSON.stringify(directory)},policy:${JSON.stringify(authored)},request,control,environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample:async()=>({host:{...host,atMs:Date.now()},swappedOutMegabytes:0}),observe:async()=>100},async()=>{const end=Date.now()+4000;while(Date.now()<end)${mode==="waiting"?"await waitingDelayV1(50);":"await new Promise(done=>setTimeout(done,50));"}});`);

@@ -1,0 +1,124 @@
+semio norm.iso16757.dsl v1
+exchange-process=determineProduct catalogue=id=cat.ifc-box metadata=edition-profile=fullPublished names=short-name=Demo preferred=locale=en text="IFC box catalogue"
+alternatives [locale:TEXT text:TEXT] {
+  de "IFC-Quaderkatalog"
+}
+lifecycle=revision="1" status=published manufacturer=id=mfg-box names=preferred=locale=en text="Box Manufacturer"
+alternatives [locale:TEXT text:TEXT] {
+  de "Quaderhersteller"
+}
+dictionary=id=box-dict version="2025-01" accessories={
+}
+compositions={
+}
+extensions=fields={
+}
+product-groups [id:TEXT names:REC dictionary-subject-id:TEXT] {
+  group-boxes {preferred=locale=en text=Boxes
+  alternatives [locale:TEXT text:TEXT] {
+    de Quader
+  }
+  } subject-box
+}
+product-classes [id:TEXT group-id:TEXT parent-id:TEXT names:REC required-property-ids:LIST optional-property-ids:LIST] {
+  class-box group-boxes _ {preferred=locale=en text="Static box"
+  alternatives [locale:TEXT text:TEXT] {
+    de "Statischer Quader"
+  }
+  } [ prop-dn ] [ ]
+}
+product-series [id:TEXT class-id:TEXT names:REC shared-property-values:MAP geometry-id:TEXT] {
+  series-box class-box {preferred=locale=en text="Box series"
+  alternatives [locale:TEXT text:TEXT] {
+    de Quaderserie
+  }
+  } {
+  }
+  geom-ifc-box
+}
+products [id:TEXT series-id:TEXT names:REC parameter-domains:LIST variants:LIST static-properties:LIST] {
+  product-box series-box {preferred=locale=en text=BOX-50
+  alternatives [locale:TEXT text:TEXT] {
+    de BOX-50
+  }
+  } [ { parameter-id=dn allowed-values=[ {
+    kind="decimal" value=50.0
+  }
+  ] default-value={
+    kind="decimal" value=50.0
+  }
+  } ] [ { id=variant-box article-number=BOX-50 geometry-id=geom-ifc-box parameter-values={
+    dn={
+      kind="decimal" value=50.0
+    }
+  }
+  property-values=[ { definition-id=prop-dn value={
+    kind="decimal" value=50.0
+  }
+  } ] } ] [ ]
+}
+product-indexes [id:TEXT product-id:TEXT variant-id:TEXT search-tags:LIST] {
+  index-box product-box variant-box [ BOX-50 product-box box50 ]
+}
+property-definitions [id:TEXT names:REC data-type:TEXT unit:REC cardinality:REC kind:ENUM dictionary-property-id:TEXT] {
+  prop-dn {preferred=locale=en text="Nominal diameter"
+  alternatives [locale:TEXT text:TEXT] {
+    de Nennweite
+  }
+  } decimal {symbol=mm si-factor=0.001 dimension=length=1 mass=0 time=0 temperature=0} {min=1 max=1} static prop-dn
+}
+descriptive-objects [id:TEXT media-type:TEXT uri:TEXT language:TEXT checksum:TEXT] {
+}
+dictionary=reference=id=box-dict version="2025-01"
+subjects [id:TEXT kind:ENUM names:REC definition:REC parent-id:TEXT] {
+  subject-box productClass {short-name=Valve preferred=locale=en text="Static box"
+  alternatives [locale:TEXT text:TEXT] {
+    de "Statischer Quader"
+    fr "Boîte statique"
+  }
+  } {locale=en text="Static geometry example"} _
+}
+relationships [id:TEXT kind:ENUM source-id:TEXT target-id:TEXT cardinality:REC] {
+}
+properties [id:TEXT names:REC kind:ENUM data-type:TEXT unit:REC applicable-subject-ids:LIST value-constraints:LIST] {
+  prop-dn {preferred=locale=en text="Nominal diameter"
+  alternatives [locale:TEXT text:TEXT] {
+    de Nennweite
+  }
+  } static decimal {symbol=mm si-factor=0.001 dimension=length=1 mass=0 time=0 temperature=0} [ subject-box ] [ { min=15 max=300 allowed-values=[ ] } ]
+}
+controlled-lists [id:TEXT values:LIST context-subject-ids:LIST] {
+  dn-list [ "50" "80" "100" ] [ subject-box ]
+}
+meta-subjects [id:TEXT kind:ENUM names:REC definition:REC parent-id:TEXT] {
+}
+geometry=objects={
+  geom-ifc-box={ id=geom-ifc-box
+    shape {
+      primitive kind=box parameters={
+        depth=0.1 height=0.2 width=0.15
+      }
+    }
+    symbolic {
+    }
+    spaces=[ { id=installation kind=installation bounds=min=-0.05,-0.05,-0.05 max=0.2,0.25,0.15 } ] surfaces=[ ] ports=[ ] parameter-bindings={
+    }
+  }
+}
+primitive-registry [id:TEXT parameters:LIST] {
+  box [ width height depth ]
+  cylinder [ radius height ]
+  sphere [ radius ]
+}
+selection=class-id=class-box series-id=series-box constraints=[ { id=constraint-dn property-id=prop-dn operator=equal value={
+  kind="decimal" value=50.0
+}
+} ] part-number-rule={
+  functionId="partno" kind="script" source="dn * 10 + 50"
+}
+part-number-inputs={
+  dn={
+    kind="decimal" value=50.0
+  }
+}
+script-limits=max-steps=10000 max-recursion=64 timeout-ms=50

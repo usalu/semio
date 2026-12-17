@@ -1,0 +1,3 @@
+/** 🧩️ Public `@semio-tech/process/artifacts/native-build/storage/directory/shared-read` entry: explicit re-exports of the source module that owns each member. */
+export { NATIVE_DIRECTORY_SHARED_READ_POLICY_V1, createNativeDirectorySharedReaderV1, createNativeDirectorySharedSampleV1, nativeDirectorySharedLeasePortV1, nativeDirectorySharedReadResourceV1, withNativeDirectorySharedReadV1 } from "../../../../../../../📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";
+export type { NativeDirectorySharedLeasePortV1, NativeDirectorySharedReaderInputV1, NativeDirectorySharedReaderV1, NativeDirectorySharedSampleV1 } from "../../../../../../../📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";

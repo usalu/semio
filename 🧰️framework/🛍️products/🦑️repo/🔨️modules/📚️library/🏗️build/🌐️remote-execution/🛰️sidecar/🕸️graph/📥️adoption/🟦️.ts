@@ -16,7 +16,8 @@ import {readRemoteExecutionHostViewV1} from "../../../🌡️load/🟦️.ts";
 import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../../../🌡️host-capacity/🎛️control/🟦️.ts";
 import {hostFloorMegabytesV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import {machinePathV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
-import {createNativeImageSharedReaderV1,NATIVE_IMAGE_SHARED_READ_POLICY_V1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
+import {createRepositoryGraphReaderV1} from "../../../../🕸️graph/🕰️generations/🤲️leased-files/📖️reader.ts";
+import {NATIVE_DIRECTORY_SHARED_READ_POLICY_V1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";
 import {graphRefreshDeferredV1} from "../🔬️stall/🟦️.ts";
 import {liveGraphReadV1} from "../🔭️read/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -220,8 +221,8 @@ export async function runHeadAdoptionLaneV1(context:RemoteExecutionSidecarContex
  if(!store||!BUILD_HOST_CAPACITY_POLICY_V1.enabled||environment.SEMIO_HOST_CAPACITY==="off"||environment.SEMIO_HOST_CAPACITY_GRANT!==undefined)return;
  const {repositoryCacheBudgetV1}=await import("../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),{nativeDirectoryHostAvailableBytesV1}=await import("../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts");
  const receiptLocation={root,store,origin,localDirectory:steerDirectory};
- const graph=repositoryCacheBudgetV1(root).partitions.graph,generationsRoot=join(graph.directory,"m","generations"),leaseDirectory=machinePathV1(root,".cache/b/l/m/data");
- const peek=createNativeImageSharedReaderV1({leaseDirectory,imageDirectory:graph.directory,signal,timeoutMs:NATIVE_IMAGE_SHARED_READ_POLICY_V1.sampleWaitMilliseconds});
+ const peek=createRepositoryGraphReaderV1(root,signal,NATIVE_DIRECTORY_SHARED_READ_POLICY_V1.sampleWaitMilliseconds),{leaseDirectory,imageDirectory}=peek;
+ const generationsRoot=join(imageDirectory,"m","generations");
  let heldMegabytes=0;
  const tick=createHeadAdoptionTurnV1({
   async eligible(turn,active){
@@ -232,7 +233,7 @@ export async function runHeadAdoptionLaneV1(context:RemoteExecutionSidecarContex
    if(liveGraphReadV1(steerDirectory)?.status===null||await graphRefreshDeferredV1(peek,{generationsRoot,leaseDirectory,environment,signal:turn}))return false;
    const copy=readLocalFleetCacheFactsV1(root),resolved=copy&&resolveRemoteCacheV1(environment,{root,copy});
    if(loadFleetSignerV1(root,"cache-read")?.originId!==origin||resolved?.tokenFrom!=="fleet-identity"||resolved.endpointFrom!=="fleet-facts"||!(copy?.facts.cache.transport==="sealed"||new URL(resolved.contract.endpoint).protocol==="https:"))return false;
-   return nativeDirectoryHostAvailableBytesV1(graph.directory)>=graph.filesystemBytes;
+   return peek.run(()=>nativeDirectoryHostAvailableBytesV1(imageDirectory)>=repositoryCacheBudgetV1(root).partitions.graph.filesystemBytes).catch(()=>false);
   },
   withScope:(turn,run)=>openAdoptionScope(root,origin,store,steerDirectory,environment,turn,megabytes=>{heldMegabytes=megabytes;},run),
   async result(outcome,candidate,turn){

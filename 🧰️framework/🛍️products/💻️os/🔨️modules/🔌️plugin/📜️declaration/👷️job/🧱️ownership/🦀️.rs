@@ -1,9 +1,13 @@
 //! 🧱️ Original job ownership is independent of application requests and their nineteen field retirement.
+extern crate semio_os_kernel as protocol;
 use semio_framework_job::{StepContext,JobOutcomeBorrow,JobOutcomeDescriptor,JobOutcomeKind,JobOutcomeView,InteractiveJobCloseStep};
 use semio_framework_value::{RetirementDemand,ValueError,retained_clone::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep},retirement::{RetireOwned,RetirementCursor,RetirementStep,arc_custody::ArcLeaseRetirement}};
 use std::{mem::{ManuallyDrop,size_of,size_of_val},sync::Arc};
 #[path="🎮️action/🦀️.rs"]
 pub mod original_action_command;
+use original_action_command::{ArtifactOriginalCommandProducer,ArtifactOriginalCommandProducerFactory};
+#[path="../🎮️command/🧬️op-binary/🦀️.rs"]
+pub mod original_op_binary_command;
 #[path="⌨️typing/🦀️.rs"]
 pub mod original_typing_fold;
 #[path="🔒️command/🦀️.rs"]
@@ -21,3 +25,6 @@ pub mod original_reserved_producer_laws{include!("../🎟️birth/🧪️tests/�
 #[cfg(test)]
 #[path="../🎟️request/♻️retirement/🧪️tests/🦀️.rs"]
 mod original_request_lease_laws;
+
+#[path="../📸️projection/🦀️.rs"]
+pub mod projection;

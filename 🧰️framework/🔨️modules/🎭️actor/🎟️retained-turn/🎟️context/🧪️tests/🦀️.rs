@@ -276,6 +276,9 @@ fn original_actor_context_preserves_input_and_paid_authorities_across_admission_
     assert_eq!(external, RetainedCloneProgress { copied_items: 1, copied_bytes: 41, ..Default::default() });
     assert_eq!(owner.remaining_grant().unwrap().maximum_copy_bytes,retained.grant.maximum_copy_bytes-41);
     assert_eq!(owner.remaining_work().unwrap().fuel,retained.work.fuel-1);
+    let mut renewed = next_input(&owner, 9);
+    renewed.work.fuel = retained.work.fuel;
+    assert!(owner.validate_currency(renewed).unwrap_err().message.contains("renewed work"));
     assert_eq!(retained.return_original(external, 1).unwrap().remaining, owner.remaining_grant().unwrap());
     let retained = next_input(&owner, 9);
     owner.begin_dispatch(retained).unwrap();

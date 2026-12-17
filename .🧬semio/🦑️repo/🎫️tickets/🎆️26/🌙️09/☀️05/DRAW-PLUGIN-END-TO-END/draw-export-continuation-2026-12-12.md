@@ -1,0 +1,19 @@
+## Export continuation after the Invocation reply
+
+The mounted actor API keeps one original source across guest polls. Each poll borrows from that source on the exclusive lane. Stock succession replaces available funding while preserving operation, generation, clock binding and absolute deadline. An Invocation reply after the native exchange's 16 inline pumps can leave a typed export in progress. The previous browser continuation driver could then stop at turn 256 even if the native result still reported more work.
+
+The staged export-specific continuation retains the same owner, patch receipt state and owed wake. Every 16 turns it yields to the worker queue and checks that the original owner is still current before resuming. It uses a 300-second deadline across calls on the same driver. Ordinary actions retain the previous 256-turn limit. The worker consumes cancellation controls before its next ordinary wake.
+
+Seven focused checks executed the exact staged TypeScript turn loop, export driver and identity control with a stand-in guest. An independent Python oracle matched each trace. The long export settled after 289 simulated polls. The original loop and an ordinary action stopped at 256. The other cases covered one cancellation on the original identity, retirement during a yield, expiry during a yield, and an immediate result. This checks the worker logic. Native source continuity through funding succession still needs a mounted staged run.
+
+Both virtual stage variants passed TypeScript across 3,491 sources, with zero diagnostics. The coordinator-based check adds back the exact paired archive/roster receipt and shares an ArrayBuffer-backed transfer as before while copying a SharedArrayBuffer-backed slice before transfer. The ordinary and shared buffer cases passed independently. The paired archive receipt integration test remains unverified.
+
+The new export layer and ABI capsule are durable in `🗑️generated/draw-export-continuation-dec12.zip`, SHA-256 `9d5cce6b982648353a356f69b9938a4fec94a889cf8a44d428275f9c2a08d6b9`. The coordinator reconciliation archive, initial mounted diagnostic and payload replay archive were copied from their verified session bytes into the generated directory. The 146-path local stage was materialized at `🗑️generated/st` without changing the source or signed component.
+
+To reopen tool ingress, 43 stale Go object archives were verified against their content-addressed names and backed up to RAM before cache eviction. The RAM backup then detached. This cache is rebuildable. I also cleared only compiled Chrome cache entries older than seven days, after verifying the cache file shape and checking that no process held them. Cookies, profiles and source files were outside these cache directories. Independent Chromium controls completed both a 17-byte HTTP download and a 41-byte Blob download after the WebAssembly cache cleanup. Managed lock run `20261212T152648962Z-45972-owcl4n` still failed during overlay mirroring with `SQLITE_IOERR_SHMOPEN`. Cargo did not start. The earlier mounted retry overlapped that lock run, and the host ran out of space again before Chromium saved the download or the harness wrote its report.
+
+## Signed browser downloads
+
+The unmodified English journey passed in 19.785 seconds on the signed b2f component. Chromium saved the 14,035-byte SVG and 13,054-byte PDF. The SVG carried three vector paths and the expected 48 by 48 raster with SVG 1.1 XLink. The PDF carried all 2,304 expected raster pixels. Editor and Viewer paint passed. The receipt is byte-identical before and after the test. The report and files are in `🗑️generated/g5/results`.
+
+Managed Cargo check `20261212T152818440Z-47040-vbiqiq` still failed before Cargo started during overlay mirroring with `SQLITE_IOERR_SHMOPEN`. The revised stage still needs a native build and mounted verification.

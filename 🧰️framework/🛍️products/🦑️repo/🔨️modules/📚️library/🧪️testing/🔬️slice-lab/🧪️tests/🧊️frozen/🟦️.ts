@@ -63,7 +63,7 @@ describe("frozen slice lab root",()=>{
   expect(readSliceLabOptionsV1({...plain,stages:"all"}).edit).toBe("a/b.ts");expect(()=>readSliceLabOptionsV1({...plain,stages:"all",skip:["dependencies"]})).toThrow();expect(()=>readSliceLabOptionsV1({...two,machines:1})).toThrow();expect(()=>readSliceLabOptionsV1({...two,stagger:0})).toThrow();
   expect(readSliceLabOptionsV1({...plain,frozenDirectory:"/tmp/x"}).frozenDirectory).toBe("/tmp/x");
   const sample:SliceLabSampleV1={atSeconds:2,machine:"m1",stage:"workspace",state:"running",phase:null,done:null,total:null,owners:{},processes:1,busy:0,footprintMegabytes:1,cpu:0,loopLagMs:null,activity:"-"};
-  const input={options,machines:["m1"],samples:[sample],results:{m1:{ready:true,failure:null,timings:[]}},duplicateOwners:0,leftoverProcesses:0,leftoverImages:0,elapsedSeconds:3,load:1,timedOut:false,frozen:{files:5,megabytes:1,seconds:1,drift:3}};
+  const input={options,machines:["m1"],samples:[sample],results:{m1:{ready:true,failure:null,timings:[]}},duplicateOwners:0,leftoverProcesses:0,elapsedSeconds:3,load:1,timedOut:false,frozen:{files:5,megabytes:1,seconds:1,drift:3}};
   expect(sliceLabVerdictV1({...input,churn:{count:0,sample:[]}}).pass).toBe(true);
   const moved=sliceLabVerdictV1({...input,churn:{count:2,sample:["x"]}});
   expect(moved.pass).toBe(false);

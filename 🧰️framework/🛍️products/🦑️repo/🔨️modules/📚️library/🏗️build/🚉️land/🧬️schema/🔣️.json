@@ -264,7 +264,7 @@
         "status": {"enum": ["landed", "checked", "failed", "refused", "queued"]},
         "results": {"type": "array", "items": {"$ref": "#/definitions/Result"}},
         "landed": {"type": "array", "items": {"type": "string"}},
-        "left": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "reason"], "properties": {"id": {"type": "string"}, "reason": {"enum": ["red", "bound-tests", "overlap", "limit", "stale", "invalid", "order", "dependency", "budget"]}, "detail": {"type": "string"}}}},
+        "left": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "reason"], "properties": {"id": {"type": "string"}, "reason": {"$comment": "unrendered: overlap, limit, stale, invalid (their detail is the refusal text of the member itself)", "enum": ["red", "bound-tests", "overlap", "limit", "stale", "invalid", "order", "dependency", "budget"]}, "detail": {"type": "string"}}}},
         "runs": {"description": "The gate runs of the judging in order: the stages each run held (the cumulative overlay of the stages in landing order) and whether it was green.", "type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["ids", "passed"], "properties": {"ids": {"type": "array", "items": {"type": "string"}}, "passed": {"type": "boolean"}}}},
         "admission": {"$ref": "#/definitions/Admission"},
         "reason": {"type": "string"}

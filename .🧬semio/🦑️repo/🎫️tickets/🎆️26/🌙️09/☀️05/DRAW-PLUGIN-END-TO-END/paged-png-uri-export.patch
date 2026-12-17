@@ -1,0 +1,12 @@
+--- a/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🦀️.rs
+@@ -9,6 +9,9 @@
+ #[path="🎟️uri/🦀️.rs"]
+ mod uri_work;
+ pub use uri_work::PngUriWork;
++#[path="🎟️uri/📄️paged.rs"]
++mod paged_uri_work;
++pub use paged_uri_work::{PagedPngDataUri,PagedPngUriWork};
+ #[path="🎟️bridge/🦀️.rs"]
+ mod uri_bridge;
+ pub use uri_bridge::{PngDataUri,RasterUriWork};

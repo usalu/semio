@@ -1,0 +1,14 @@
+import {readFile,writeFile,mkdir} from "node:fs/promises";
+import {dirname,join,resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+const ticket=dirname(fileURLToPath(import.meta.url)),out=join(ticket,"🗑️generated");await mkdir(out,{recursive:true});
+const live=resolve("✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-svg/🧵️admission/🦀️.rs"),original=await readFile(live,"utf8");let source=original;
+const once=(a,b)=>{if(source.split(a).length!==2)throw Error("changed editor close anchor: "+a);source=source.replace(a,b)};
+once("job:Option<SvgImportJob>,complete:bool}","job:Option<semio_framework_value::retirement::controlled::ControlledRetirement<SvgImportJob>>,complete:bool,closing:bool}");
+once("Self{extract,job:None,complete:false}","Self{extract,job:None,complete:false,closing:false}");
+once("if self.complete||cx.is_cancelled()","if self.complete||self.closing||cx.is_cancelled()");
+once("self.job=Some(SvgImportJob::new(&payload.payload,&input.snapshot.id.to_string_owner()).map_err(Fault::from)?)","self.job=Some(semio_framework_value::retirement::controlled::ControlledRetirement::retain(SvgImportJob::new(&payload.payload,&input.snapshot.id.to_string_owner()).map_err(Fault::from)?))");
+once('let job=self.job.as_mut().ok_or_else(||Fault::from("SVG import lost its working state"))?;', 'let job=self.job.as_mut().and_then(|owner|owner.original_mut()).ok_or_else(||Fault::from("SVG import lost its working state"))?;');
+once("     self.job=None;\n","");
+once(" fn begin_close(&mut self){self.job=None;}\n fn terminal_frame_release_bytes(&self)->Option<usize>{Some(size_of::<Self>())}",await readFile(join(ticket,"draw-svg-editor-close.rs"),"utf8"));
+if(await readFile(live,"utf8")!==original)throw Error("editor source changed during staging");await writeFile(join(out,"live-draw-svg-editor-close.rs"),source);console.log("Prepared retained Draw editor close overlay; source construction remains eager");

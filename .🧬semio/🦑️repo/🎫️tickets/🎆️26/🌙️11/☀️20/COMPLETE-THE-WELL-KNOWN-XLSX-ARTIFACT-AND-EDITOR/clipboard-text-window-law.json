@@ -1,0 +1,53 @@
+{
+  "contract": "clipboard-text-window/v1",
+  "window": 1024,
+  "workPerValidation": 1,
+  "cases": [
+    {
+      "prefix": "a",
+      "prefixCount": 1023,
+      "tail": "🙂漢é",
+      "widths": [
+        1,
+        3,
+        1024
+      ]
+    },
+    {
+      "prefix": "x",
+      "prefixCount": 1022,
+      "tail": "€🙂",
+      "widths": [
+        1,
+        2,
+        4096
+      ]
+    },
+    {
+      "prefix": "=",
+      "prefixCount": 1,
+      "tail": "漢🙂",
+      "repeat": 1300,
+      "widths": [
+        1,
+        7,
+        1024
+      ]
+    },
+    {
+      "prefix": "",
+      "prefixCount": 0,
+      "tail": "",
+      "widths": [
+        1
+      ]
+    }
+  ],
+  "invalidHex": [
+    "ff",
+    "e282",
+    "eda080",
+    "f4908080",
+    "f078"
+  ]
+}

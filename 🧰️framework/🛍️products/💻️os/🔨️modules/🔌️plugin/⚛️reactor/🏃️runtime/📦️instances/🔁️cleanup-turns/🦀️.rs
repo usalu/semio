@@ -381,7 +381,11 @@ pub fn runtime_close_cleanup_pump_one<PA: PluginApp + 'static>(state: &std::sync
     let (terminal, faulted) = match session.checked_out_outcome() {
         Ok(Some(view)) => {
             match &view {
-                semio_framework_job::JobOutcomeView::Fault { .. } => state.prior_outcome.store(RuntimeClosePriorOutcome::WorkerFault as u8, Ordering::SeqCst),
+                semio_framework_job::JobOutcomeView::Fault { detail, .. } => {
+                    let reason = detail.single_page().map_or(0, semio_plugin_reactor_lifecycle::life_cleanup_vocabulary::close_worker_reason);
+                    state.worker_reason.store(reason, Ordering::SeqCst);
+                    state.prior_outcome.store(RuntimeClosePriorOutcome::WorkerFault as u8, Ordering::SeqCst);
+                },
                 semio_framework_job::JobOutcomeView::Cancelled { .. } => state.prior_outcome.store(RuntimeClosePriorOutcome::Cancelled as u8, Ordering::SeqCst),
                 _ => {}
             }

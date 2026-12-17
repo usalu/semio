@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "source": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🤲️producer/🟦️.ts",
+      "package": "🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/package.json",
+      "export": "./leases"
+    },
+    {
+      "source": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/📸️replay/🟦️.ts",
+      "package": "🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/package.json",
+      "export": "./leases"
+    }
+  ]
+}

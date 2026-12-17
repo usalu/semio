@@ -1,0 +1,9 @@
+# EN 1998 Isolation Overview Result Ownership
+
+The building row SEI-53 and bridge row BR-10 previously selected the same `en1998.isolation.` substring. A building could display bridge isolation results, and a bridge could display building isolation results. The solver already knew the owning standard part when it selected the limits. The shared result key now uses that same ownership. The 2D and 3D projections use the same key builder and the neutral bridge results use the Part 2 IDs. The full showcase now carries a building isolation system and a bridge isolation system with distinct keys.
+
+The catalogue selector accepts a final wildcard anchored at the start of the identifier and requires a nonempty match. Trace JSON and Rust agree on that grammar. Pier-base rows are scoped to the Part 2 base owner and tower modal rows to the relevant Part 6 modal checks. These scopes preserve the existing check quantities and apply to the overview result links and runtime trace assertions.
+
+The isolated production matcher first reproduced the rejected trailing selector in `20261213T111205652Z-49495-gnmqet`, then passed all 40 shared selector cases in `20261213T111337348Z-51053-lnshtp`. Independent SQLite matched those 40 cases and both authored showcase links in `20261213T111401936Z-51694-6plg9w`. The two showcase owners also produced their expected keys through the isolated Rust key builder, and all nine edited Rust files parsed in `20261213T111611601Z-54043-j5g5x9`. All 15 stock trace families passed in `20261213T111611601Z-54044-u5tmka`.
+
+The authored native integration witness asserts all five results in each overview row belong to its own isolation system. The bilingual mounted witness opens both rows with the keyboard and checks the exact report IDs in Inspection. Integrated native and mounted execution remain pending.

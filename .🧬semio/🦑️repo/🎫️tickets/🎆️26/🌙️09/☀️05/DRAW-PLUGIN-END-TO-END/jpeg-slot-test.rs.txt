@@ -1,0 +1,24 @@
+use jpeg::{JpegDecodeInput,JpegDecodeJob};
+use semio_framework_value::{RetainedCloneGrant,retirement::controlled::ControlledRetirement,paged::PagedBytes};
+#[path="effect.rs"] mod effect;
+fn main(){
+ let p=PagedBytes::<8388608>::try_from_slice(&[0,1,2,3]).unwrap();
+ let mut owner=ControlledRetirement::new(p).unwrap_or_else(|_|panic!("owner unsupported"));
+ let before=owner.original().unwrap().retained_bytes().contiguous_at(0).unwrap().as_ptr();
+ let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1048576,maximum_capacity_bytes:16777216,maximum_release_bytes:1048576,maximum_depth:4096};
+ effect::with_effect(g,4096,&mut None,|e|{
+  assert!(e.performed(1).unwrap());
+  let slot=owner.original_slot_mut().unwrap();let source=slot.take().unwrap();
+  let input=JpegDecodeInput{data:source,max_pixels:16777216,max_bytes:8388608,max_segments:65536,max_working_bytes:536870912};
+  match JpegDecodeJob::<_,PagedRaster>::new_with_output(input){Ok(_)=>panic!("bad signature admitted"),Err((_,original))=>*slot=Some(original.data)}
+ });
+ assert_eq!(before,owner.original().unwrap().retained_bytes().contiguous_at(0).unwrap().as_ptr());
+ assert_eq!(owner.original().unwrap().iter().collect::<Vec<_>>(),[0,1,2,3]);
+ for _ in 0..10000{
+  if owner.terminal_is_empty(){break}
+  let d=owner.next_demand(1048576).unwrap();assert!(d.release_bytes<=1048576);
+  let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1048576,maximum_capacity_bytes:16777216,maximum_release_bytes:1048576,maximum_depth:4096};
+  effect::with_effect(grant,4096,&mut None,|e|{let _=owner.step(1048576,e);});
+ }
+ assert!(owner.terminal_is_empty());println!("invalid JPEG restored original page identity and retired");
+}

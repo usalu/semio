@@ -159,3 +159,20 @@ fn recorded_source_admits_a_known_span_inside_one_original_effect() {
  assert_eq!(spent,1);assert_eq!(output.as_deref(),Some(&[42][..]));assert!(!owner.has_retained_failure());
  close_original(&mut caller,output.take().unwrap(),grant);close_source_owner(&mut caller,&mut owner,grant);caller.retire(grant);
 }
+
+#[test]
+fn projection_loan_retains_paid_output_and_rejects_receipt_mismatch(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("projection-loan.json")).unwrap();let grant=stock();
+ for (index,row) in law["cases"].as_array().unwrap().iter().enumerate(){
+  let count=row["capacity"].as_u64().unwrap() as usize;let fail=row["failAfterAllocation"].as_bool().unwrap();
+  let mut caller=OriginalJobFixtureCaller::admit(OperationId(750+index as u64),Generation(1),grant,clock,100000,100000);let mut owner=source_owner(&mut caller,grant);let mut output=None;let mut physical=RetainedCloneProgress::default();
+  let result=caller.turn(grant,|cx|cx.with_native_projection(&mut owner,&mut physical,|control,physical|{control.charge(count)?;let mut bytes=Vec::<u8>::new();bytes.try_reserve_exact(count).unwrap();*output=Some(bytes);*physical=RetainedCloneProgress{copied_items:1,retained_capacity_bytes:count,..Default::default()};if fail{Err(ValueError::invariant("fixture refusal after allocation"))}else{Ok(())}}));
+  assert_eq!(result.is_err(),fail);assert_eq!(caller.receipt().retained_capacity_bytes,count);assert_eq!(output.as_ref().unwrap().capacity(),count);
+  caller.turn(grant,|cx|{cx.consume_retained(RetainedCloneProgress{copied_items:1,released_bytes:count,..Default::default()})?;cx.consume_fuel(1);drop(output.take());Ok(())}).unwrap();close_source_owner(&mut caller,&mut owner,grant);caller.retire(grant);
+ }
+ let mismatch=&law["mismatch"];let charged=mismatch["charged"].as_u64().unwrap() as usize;let reported=mismatch["reportedCapacity"].as_u64().unwrap() as usize;
+ let mut caller=OriginalJobFixtureCaller::admit(OperationId(759),Generation(1),grant,clock,100000,100000);let mut owner=source_owner(&mut caller,grant);let mut output=None;let mut physical=RetainedCloneProgress::default();
+ let result=caller.turn(grant,|cx|cx.with_native_projection(&mut owner,&mut physical,|control,physical|{control.charge(charged)?;let mut bytes=Vec::<u8>::new();bytes.try_reserve_exact(charged).unwrap();*output=Some(bytes);*physical=RetainedCloneProgress{copied_items:1,retained_capacity_bytes:reported,..Default::default()};Ok(())}));
+ assert!(result.is_err());assert_eq!(caller.receipt().retained_capacity_bytes,charged);
+ caller.turn(grant,|cx|{cx.consume_retained(RetainedCloneProgress{copied_items:1,released_bytes:charged,..Default::default()})?;cx.consume_fuel(1);drop(output.take());Ok(())}).unwrap();close_source_owner(&mut caller,&mut owner,grant);caller.retire(grant);
+}

@@ -1,0 +1,4 @@
+[
+  {"name": "retired identity (401)", "status": 401, "units": 3},
+  {"name": "forbidden credential (403)", "status": 403, "units": 3}
+]

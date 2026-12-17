@@ -1,0 +1,69 @@
+[
+  {
+    "id": "din4108-2.summer.none",
+    "part": "DIN 4108-2",
+    "clause": {
+      "family": "DIN 4108-2",
+      "part": "§8",
+      "section": "8.3"
+    },
+    "subject": {
+      "entityId": "",
+      "path": "",
+      "label": {
+        "en": "Building",
+        "de": "Gebäude"
+      }
+    },
+    "status": "Fail",
+    "title": {
+      "en": "Summer heat protection S_vorh",
+      "de": "Sommerlicher Wärmeschutz S_vorh"
+    },
+    "explanation": {
+      "en": "No thermal zones defined — summer heat protection cannot be demonstrated.",
+      "de": "Keine thermischen Zonen definiert — sommerlicher Wärmeschutz ist nicht nachweisbar."
+    },
+    "computed": {
+      "kind": "Dimensionless",
+      "value": 0.0
+    },
+    "limit": {
+      "kind": "Dimensionless",
+      "value": 0.0
+    },
+    "utilization": 1.0,
+    "annex": "De",
+    "remedies": [
+      {
+        "target": {
+          "entityId": "",
+          "path": "zones",
+          "label": {
+            "en": "Thermal zones",
+            "de": "Thermische Zonen"
+          }
+        },
+        "current": {
+          "kind": "Dimensionless",
+          "value": 0.0
+        },
+        "required": {
+          "kind": "Dimensionless",
+          "value": 1.0
+        },
+        "bound": "AtLeast",
+        "options": [],
+        "action": {
+          "en": "Insert at least one thermal zone (use insertItem on `zones`).",
+          "de": "Mindestens eine thermische Zone einfügen (insertItem auf `zones`)."
+        },
+        "applicable": false
+      }
+    ],
+    "ndps": [],
+    "stations": [],
+    "stationField": "",
+    "evidenceOnly": false
+  }
+]

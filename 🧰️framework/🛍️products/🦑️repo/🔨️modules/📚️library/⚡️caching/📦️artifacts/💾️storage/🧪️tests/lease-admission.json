@@ -1,0 +1,38 @@
+[
+  {
+    "route": "typescript-package",
+    "phase": "pending",
+    "verdict": "closed",
+    "compilerQueued": false
+  },
+  {
+    "route": "typescript-source",
+    "phase": "pending",
+    "verdict": "closed",
+    "compilerQueued": false
+  },
+  {
+    "route": "virtual-bun",
+    "phase": "pending",
+    "verdict": "closed",
+    "compilerQueued": false
+  },
+  {
+    "route": "typescript-source",
+    "phase": "open",
+    "verdict": "open",
+    "compilerQueued": true
+  },
+  {
+    "route": "typescript-package",
+    "phase": "open",
+    "verdict": "open",
+    "compilerQueued": true
+  },
+  {
+    "route": "virtual-bun",
+    "phase": "open",
+    "verdict": "open",
+    "compilerQueued": true
+  }
+]

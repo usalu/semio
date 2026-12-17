@@ -1,0 +1,532 @@
+{
+  "material": "MildSteel",
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0.92,
+      0.12,
+      0.06
+    ]
+  ],
+  "datum": [
+    0.48,
+    0.06,
+    0.06
+  ],
+  "axis": [
+    0,
+    0,
+    -1
+  ],
+  "blade": {
+    "kerf": 0.0013,
+    "bladeThickness": 0.0009,
+    "bladeWidth": 0.027,
+    "maxThroat": 0.35,
+    "maxHeight": 0.25,
+    "approach": 0.035,
+    "overtravel": 0.004,
+    "guideReach": 0.037,
+    "guideRadius": 0.009,
+    "bandSpeed": 0.7,
+    "feedSpeed": 0.003,
+    "retractSpeed": 0.03
+  },
+  "witness": {
+    "frame": [
+      [
+        -0.12,
+        -0.16,
+        -0.16
+      ],
+      [
+        1.08,
+        0.28,
+        0.3
+      ]
+    ],
+    "leftSupport": [
+      [
+        0.12,
+        -0.04,
+        -0.05
+      ],
+      [
+        0.38,
+        0.16,
+        0
+      ]
+    ],
+    "rightSupport": [
+      [
+        0.6,
+        -0.04,
+        -0.05
+      ],
+      [
+        0.91,
+        0.16,
+        0
+      ]
+    ],
+    "nearJaw": [
+      [
+        0.19,
+        -0.04,
+        0.008
+      ],
+      [
+        0.39,
+        0,
+        0.04
+      ]
+    ],
+    "farJaw": [
+      [
+        0.19,
+        0.12,
+        0.008
+      ],
+      [
+        0.39,
+        0.16,
+        0.04
+      ]
+    ],
+    "viseLocked": true,
+    "tensioned": true,
+    "guarded": true,
+    "cutoffStop": true
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok",
+      "reference": {
+        "removed": 0.00000936,
+        "leftEnd": 0.47935,
+        "rightStart": 0.48064999999999997,
+        "feedingSeconds": 33,
+        "halfDownRemoved": 0.00000468
+      }
+    },
+    {
+      "id": "translated",
+      "expect": "Ok",
+      "shift": [
+        7,
+        -11,
+        2
+      ],
+      "reference": {
+        "removed": 0.00000936,
+        "leftEnd": 0.47935,
+        "rightStart": 0.48064999999999997,
+        "feedingSeconds": 33,
+        "halfDownRemoved": 0.00000468
+      }
+    },
+    {
+      "id": "no-clamp",
+      "expect": "Setup",
+      "witness": {
+        "viseLocked": false
+      }
+    },
+    {
+      "id": "no-tension",
+      "expect": "Setup",
+      "witness": {
+        "tensioned": false
+      }
+    },
+    {
+      "id": "no-guard",
+      "expect": "Setup",
+      "witness": {
+        "guarded": false
+      }
+    },
+    {
+      "id": "no-catch-stop",
+      "expect": "Setup",
+      "witness": {
+        "cutoffStop": false
+      }
+    },
+    {
+      "id": "material",
+      "expect": "Material",
+      "material": "Timber"
+    },
+    {
+      "id": "wrong-face",
+      "expect": "Datum",
+      "datum": [
+        0.48,
+        0.06,
+        0.05
+      ]
+    },
+    {
+      "id": "skewed-down-feed",
+      "expect": "Axis",
+      "axis": [
+        0.01,
+        0,
+        -1
+      ]
+    },
+    {
+      "id": "cap-throat",
+      "expect": "Capacity",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.92,
+          0.351,
+          0.06
+        ]
+      ],
+      "datum": [
+        0.48,
+        0.06,
+        0.06
+      ]
+    },
+    {
+      "id": "cap-height",
+      "expect": "Capacity",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.92,
+          0.12,
+          0.251
+        ]
+      ],
+      "datum": [
+        0.48,
+        0.06,
+        0.251
+      ]
+    },
+    {
+      "id": "edge-clipped",
+      "expect": "Datum",
+      "datum": [
+        0.0005,
+        0.06,
+        0.06
+      ]
+    },
+    {
+      "id": "datum-outside-span",
+      "expect": "Datum",
+      "datum": [
+        0.48,
+        0.121,
+        0.06
+      ]
+    },
+    {
+      "id": "tooth-set-too-narrow",
+      "expect": "Blade",
+      "blade": {
+        "bladeThickness": 0.00135
+      }
+    },
+    {
+      "id": "band-width-zero",
+      "expect": "Blade",
+      "blade": {
+        "bladeWidth": 0
+      }
+    },
+    {
+      "id": "inadequate-lead",
+      "expect": "Blade",
+      "blade": {
+        "approach": 0.01
+      }
+    },
+    {
+      "id": "insufficient-bottom-overtravel",
+      "expect": "Blade",
+      "blade": {
+        "overtravel": 0.0003
+      }
+    },
+    {
+      "id": "band-not-moving",
+      "expect": "Feed",
+      "blade": {
+        "bandSpeed": 0
+      }
+    },
+    {
+      "id": "down-feed-exceeds-band",
+      "expect": "Feed",
+      "blade": {
+        "feedSpeed": 0.015,
+        "bandSpeed": 0.2
+      }
+    },
+    {
+      "id": "gap-in-support",
+      "expect": "Support",
+      "witness": {
+        "rightSupport": [
+          [
+            0.6,
+            -0.04,
+            -0.05
+          ],
+          [
+            0.91,
+            0.16,
+            -0.0002
+          ]
+        ]
+      }
+    },
+    {
+      "id": "blade-through-bed",
+      "expect": "Support",
+      "witness": {
+        "leftSupport": [
+          [
+            0.12,
+            -0.04,
+            -0.05
+          ],
+          [
+            0.481,
+            0.16,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "little-right-support",
+      "expect": "Support",
+      "witness": {
+        "rightSupport": [
+          [
+            0.865,
+            -0.04,
+            -0.05
+          ],
+          [
+            0.91,
+            0.16,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "front-jaw-gap",
+      "expect": "Vise",
+      "witness": {
+        "nearJaw": [
+          [
+            0.19,
+            -0.04,
+            0.008
+          ],
+          [
+            0.39,
+            -0.0001,
+            0.04
+          ]
+        ]
+      }
+    },
+    {
+      "id": "bad-jaw-overlap",
+      "expect": "Vise",
+      "witness": {
+        "farJaw": [
+          [
+            0.01,
+            0.12,
+            0.008
+          ],
+          [
+            0.1,
+            0.16,
+            0.04
+          ]
+        ]
+      }
+    },
+    {
+      "id": "vise-clash",
+      "expect": "Vise",
+      "witness": {
+        "nearJaw": [
+          [
+            0.19,
+            -0.04,
+            0.008
+          ],
+          [
+            0.49,
+            0,
+            0.04
+          ]
+        ]
+      }
+    },
+    {
+      "id": "guard-headroom",
+      "expect": "Travel",
+      "witness": {
+        "frame": [
+          [
+            -0.12,
+            -0.16,
+            -0.16
+          ],
+          [
+            1.08,
+            0.28,
+            0.09
+          ]
+        ]
+      }
+    },
+    {
+      "id": "active-blade-obstructed",
+      "expect": "Obstruction",
+      "occupied": [
+        [
+          [
+            0.479,
+            0.05,
+            0.077
+          ],
+          [
+            0.481,
+            0.07,
+            0.092
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "blade-guide-obstructed",
+      "expect": "Obstruction",
+      "occupied": [
+        [
+          [
+            0.479,
+            -0.036,
+            0.025
+          ],
+          [
+            0.481,
+            -0.025,
+            0.04
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "neighbor-clears-travel",
+      "expect": "Ok",
+      "occupied": [
+        [
+          [
+            0.7,
+            -0.05,
+            0.08
+          ],
+          [
+            0.76,
+            -0.029,
+            0.11
+          ]
+        ]
+      ],
+      "reference": {
+        "removed": 0.00000936,
+        "leftEnd": 0.47935,
+        "rightStart": 0.48064999999999997,
+        "feedingSeconds": 33,
+        "halfDownRemoved": 0.00000468
+      }
+    },
+    {
+      "id": "negative-or-reversed-witness",
+      "expect": "Invalid",
+      "witness": {
+        "leftSupport": [
+          [
+            0.12,
+            -0.04,
+            0
+          ],
+          [
+            0.38,
+            0.16,
+            -0.05
+          ]
+        ]
+      }
+    },
+    {
+      "id": "translated-other-selected-length",
+      "expect": "Ok",
+      "datum": [
+        0.52,
+        0.083,
+        0.06
+      ],
+      "shift": [
+        -3,
+        2,
+        1
+      ],
+      "reference": {
+        "removed": 0.00000936,
+        "leftEnd": 0.51935,
+        "rightStart": 0.5206500000000001,
+        "feedingSeconds": 33,
+        "halfDownRemoved": 0.00000468
+      }
+    },
+    {
+      "id": "stock-explodes-frame",
+      "expect": "Travel",
+      "witness": {
+        "frame": [
+          [
+            0.2,
+            -0.16,
+            -0.16
+          ],
+          [
+            1.08,
+            0.28,
+            0.3
+          ]
+        ]
+      }
+    }
+  ]
+}

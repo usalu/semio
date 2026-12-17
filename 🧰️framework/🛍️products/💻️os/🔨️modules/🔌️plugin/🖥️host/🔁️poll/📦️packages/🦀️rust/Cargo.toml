@@ -31,4 +31,5 @@ semio-plugin-host-post-turn-relay = { path = "../../../🔀️post-turn-relay/�
 semio-plugin-host-wake = { path = "../../../🔔️wake/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-job = { workspace = true, features = ["testkit"] }
 serde_json = { workspace = true }

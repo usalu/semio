@@ -1,0 +1,5 @@
+# Retained Guest Direct Authority
+
+The direct retained guest command reached its validated input but artifact reading refused the workspace-only fresh Original with `Original native caller capabilities required`. The package router now passes an exact-command fresh-capability factory to `runRepoScriptMain`; it delegates native fields to `createNativeBuildCallerCapabilitiesV1`. That entrypoint receives an existing issued invocation before consulting the fresh factory, preserving inherited authority. The factory refuses other arguments and noncanonical roots. Artifact receipts, native storage and guest validation remain unchanged.
+
+Regression fixture `👷️node/🧪️tests/caller.json` exercises exact and refused arguments and both build-tool values; the test uses AJV on the native caller schema and the production native authority reader. Initial test run `20261216T155303934Z-66615-yp0oup` failed on the missing factory. Final run `20261216T155407568Z-67914-ca8na1` passed 6 tests and 48 assertions. The real retained guest has not yet been rerun with the fix; coordinate that independently.

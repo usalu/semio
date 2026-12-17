@@ -1,7 +1,7 @@
 //! 👷️ The tool job contract an app declares: bounded proofs, factories and registrations, instance operation owners, owned and reserved job requests, completions and faults.
 pub use semio_plugin_original_job_ownership::original_action_command;
 pub use original_action_command::{ArtifactOriginalCommandProducer,ArtifactOriginalCommandProducerFactory};
-#[path="🎮️command/🧬️op-binary/🦀️.rs"]
+#[path="🎮️command/🧬️app-bridge/🦀️.rs"]
 pub mod original_op_binary_command;
 pub use original_op_binary_command::{admit_op_binary_producer,declared_action_command_bridge,OriginalActionCommandBridge,OriginalCommandBirth,RUNTIME_COMMAND_WIRE_MAXIMUM};
 pub use semio_plugin_original_job_ownership::original_typing_fold;
@@ -59,6 +59,9 @@ use semio_plugin_store_lifecycle::store_lifecycle::ArtifactDisposal;
 use semio_plugin_decl_emission::ArtifactMutationOutcome;
 use semio_plugin_operation::ToolCancellationLease;
 use semio_framework_job::InteractiveJobCloseStep;
+
+pub use semio_plugin_decl_tool_records::ToolOwnerWitness;
+pub use semio_plugin_decl_projection::{ProjectionPayloadTransfer, ProjectionCaptureProducer, ProjectionCaptureBirth, ProjectionCaptureReady, ProjectionCaptureMailbox, ProjectionMailboxPageStep, PROJECTION_CAPTURE_TOOL_ID, PROJECTION_CAPTURE_TOOL_SCHEMA, PROJECTION_CAPTURE_TOOL_CONTRACT};
 
 #[path = "🧾️bounded-proof-and-factory-registry/🦀️.rs"]
 mod bounded_proof_and_factory_registry;

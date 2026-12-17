@@ -1,0 +1,78 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/⌨️command-ingress-turn/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/⌨️command-ingress-turn/🦀️.rs
+@@ -12,6 +12,15 @@
+ 
+ thread_local!{
+     static COMMAND_PENDING_TURNS:std::cell::Cell<(u32,u64,u32)>=const{std::cell::Cell::new((0,0,0))};
++}
++
++thread_local!{
++    static COMMAND_BACKPRESSURE_TRACE:std::cell::Cell<(u32,u64,u64)>=const{std::cell::Cell::new((0,0,0))};
++}
++
++fn trace_command_backpressure(reason:&str,cursor:&CommandPageCursor,cx:&semio_framework_job::StepContext<'_>){
++    let count=COMMAND_BACKPRESSURE_TRACE.with(|slot|{let (instance,seq,n)=slot.get();let next=if (instance,seq)==(cursor.instance,cursor.seq){n.saturating_add(1)}else{1};slot.set((cursor.instance,cursor.seq,next));next});
++    if count<=4||count.is_power_of_two(){semio_plugin_reactor_app::debug_runtime_line(format_args!("[TRACE] ingress-backpressure reason={reason} instance={} seq={} page={}/{} count={} fuel={} grant={:?} progress={:?} work={} yield={}",cursor.instance,cursor.seq,cursor.page_index,cursor.page_count,count,cx.fuel_remaining(),cx.retained_grant(),cx.retained_progress(),cx.original_work_units_spent(),cx.should_yield()));}
+ }
+ 
+ /// 📏️ Counts one more turn of the retained generic command `seq` of `instance` that ends unapplied; another command restarts the count.
+@@ -74,7 +83,7 @@
+     close_instance_command_origin(runtime,cx)?;
+     let mut turn=CommandIngressTurn{status:CommandIngressStatus::Idle,state,loan:state.checkout(COMMAND_INGRESS_LIVE_SLOT)?,close_instances};
+     let resumed=turn.resume(runtime,command_page.is_some(),cx)?;
+-    if !resumed{let status=command_page.as_ref().map_or(CommandIngressStatus::Idle,|(cursor,_)|CommandIngressStatus::Backpressure(cursor.clone()));return Ok(command_ingress_while_owned(status,turn.loan.lane.slot.peek().and_then(|entry|entry.state.as_ref()).map(command_ingress_owner_cursor)))}
++    if !resumed{if let Some((cursor,_))=command_page.as_ref(){trace_command_backpressure("resume",cursor,cx);}let status=command_page.as_ref().map_or(CommandIngressStatus::Idle,|(cursor,_)|CommandIngressStatus::Backpressure(cursor.clone()));return Ok(command_ingress_while_owned(status,turn.loan.lane.slot.peek().and_then(|entry|entry.state.as_ref()).map(command_ingress_owner_cursor)))}
+     turn.cancel_for_close(cx)?;
+     turn.readmit_pending_presence(runtime);
+     turn.exchange_presence(runtime, effects, identity, cx).await?;
+@@ -87,7 +96,7 @@
+             let slot = lifetimes.get_mut(cursor.instance).ok_or_else(|| reactor_close_fault("command Source lifetime is missing"))?;
+             slot.admit_command_origin(key, cx)?
+         };
+-        if !admitted{turn.status=CommandIngressStatus::Backpressure(cursor.clone());return turn.finish(cx)}
++        if !admitted{trace_command_backpressure("command-origin",cursor,cx);turn.status=CommandIngressStatus::Backpressure(cursor.clone());return turn.finish(cx)}
+         turn.admit_page(runtime,command_page, effects, identity, cx).await?;
+     }
+     turn.finish(cx)
+@@ -218,13 +227,14 @@
+     /// 📄️ Admits one inbound command page against the retained owner: invalid, superseded, presence, first generic page or assembly continuation.
+     async fn admit_page<PA: PluginApp>(&mut self, runtime: &PluginRuntime<PA>, incoming: &mut Option<(CommandPageCursor, FixedCommandPage)>, effects: &mut Vec<Effect>, identity: &mut EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+         let Some((cursor,page))=incoming.as_ref()else{return Ok(())};let cursor=cursor.clone();
+-        if self.loan.state().is_none(){let key=native_close_key(runtime,cursor.instance)?;if !self.loan.admit_entry(key,cx)?{self.status=CommandIngressStatus::Backpressure(cursor);return Ok(())}}
++        if self.loan.state().is_none(){let key=native_close_key(runtime,cursor.instance)?;if !self.loan.admit_entry(key,cx)?{trace_command_backpressure("lane-entry",&cursor,cx);self.status=CommandIngressStatus::Backpressure(cursor);return Ok(())}}
+         if command_page_invalid(runtime, &cursor, &page, &self.close_instances) {
+             self.status = semio_framework::kernel::CommandIngressStatus::Fault { cursor, fault: b"plugin.command-page-invalid".to_vec() };
+         } else if self.loan.state().is_some_and(|owner| !same_command_cursor(&command_ingress_owner_cursor(owner), &cursor)) {
+             if self.loan.state().is_some_and(|owner| command_ingress_owner_cursor(owner).instance == cursor.instance) && retiring_command_ingress_is_free(self.state) {
+                 let key=self.loan.key().expect("a retained owner holds its exact lifetime");park_retiring_command_ingress(self.state,key,self.loan.state_slot().expect("the superseded owner retains its Source home"),cx)?;
+             }
++            trace_command_backpressure("different-owner",&cursor,cx);
+             self.status = semio_framework::kernel::CommandIngressStatus::Backpressure(cursor);
+         } else if matches!(self.loan.state(), Some(CommandIngressOwner::Presence { pending_page:Some(_), .. })) {
+             self.status = semio_framework::kernel::CommandIngressStatus::CommandPending(cursor);
+@@ -283,11 +293,11 @@
+     /// 🧱️ Admits the first page of a generic command and exchanges it when it is the only page.
+     async fn admit_first_generic_page<PA:PluginApp>(&mut self,runtime:&PluginRuntime<PA>,incoming:&mut Option<(CommandPageCursor,FixedCommandPage)>,effects:&mut Vec<Effect>,identity:&mut EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{
+         let Some((cursor,_))=incoming.as_ref()else{return Ok(())};let cursor=cursor.clone();
+-        if cx.should_yield()||cx.fuel_remaining()==0{self.status=CommandIngressStatus::Backpressure(cursor);return Ok(())}
++        if cx.should_yield()||cx.fuel_remaining()==0{trace_command_backpressure("page-budget",&cursor,cx);self.status=CommandIngressStatus::Backpressure(cursor);return Ok(())}
+         let mut pages=None;let turn=CommandPageSet::admit_source_step(&mut pages,cursor.page_count as usize,cx.retained_grant());
+         self.loan.put_state(pages.map(|pages|CommandIngressOwner::GenericAssembly{cursor:cursor.clone(),pages}));
+         let progress=match &turn.result{Ok(step)=>step.progress(),Err(error)=>error.retained_progress()};cx.consume_fuel(u64::try_from(turn.work).unwrap_or(u64::MAX));cx.consume_retained(progress)?;turn.result?;
+-        let Some(CommandIngressOwner::GenericAssembly{cursor:active,pages})=self.loan.take_state()else{self.status=CommandIngressStatus::Backpressure(cursor);return Ok(())};
++        let Some(CommandIngressOwner::GenericAssembly{cursor:active,pages})=self.loan.take_state()else{trace_command_backpressure("page-set",&cursor,cx);self.status=CommandIngressStatus::Backpressure(cursor);return Ok(())};
+         self.continue_generic_assembly(runtime,incoming,(active,pages),effects,identity,cx).await
+     }
+ 
+@@ -296,9 +306,9 @@
+         let Some((cursor,_))=incoming.as_ref()else{return Ok(())};let cursor=cursor.clone();
+         let Some(CommandIngressOwner::GenericAssembly{pages,..})=self.loan.state_mut()else{unreachable!()};
+         if cursor.page_index as usize!=pages.len(){self.status=CommandIngressStatus::Fault{cursor,fault:b"plugin.command-page-order".to_vec()};if let Some(slot)=self.loan.state_slot(){retire_command_ingress(slot,cx)?;}return Ok(())}
+-        if cx.should_yield()||cx.fuel_remaining()==0{self.status=CommandIngressStatus::Backpressure(cursor);return Ok(())}
++        if cx.should_yield()||cx.fuel_remaining()==0{trace_command_backpressure("page-budget",&cursor,cx);self.status=CommandIngressStatus::Backpressure(cursor);return Ok(())}
+         let turn=pages.capture_source_step(incoming,cx.retained_grant());let progress=match &turn.result{Ok(step)=>step.progress(),Err(error)=>error.retained_progress()};cx.consume_fuel(u64::try_from(turn.work).unwrap_or(u64::MAX));cx.consume_retained(progress)?;turn.result?;
+-        if incoming.is_some(){self.status=CommandIngressStatus::Backpressure(cursor);return Ok(())}
++        if incoming.is_some(){trace_command_backpressure("page-capture",&cursor,cx);self.status=CommandIngressStatus::Backpressure(cursor);return Ok(())}
+         if let Some(CommandIngressOwner::GenericAssembly{cursor:active,..})=self.loan.state_mut(){active.page_index=cursor.page_index;}
+         self.status=CommandIngressStatus::PageAccepted(cursor.clone());
+         if cursor.page_index.checked_add(1)!=Some(cursor.page_count){return Ok(())}

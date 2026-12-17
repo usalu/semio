@@ -1,0 +1,13 @@
+case	length	width	luminaire_height	workplane_height	index
+amev	3.6	4.8	2.75	0.8	1.054945054945055
+amev_swapped	4.8	3.6	2.75	0.8	1.054945054945055
+below_reference	2	2	2	0	0.5
+reference	2	3	2	0	0.6
+zero_width	3	0	2	0	invalid
+negative_length	-3	4	2	0	invalid
+negative_workplane	3	4	2	-1	invalid
+equal_height	3	4	1	1	invalid
+reversed_height	3	4	0.5	1	invalid
+nan	NaN	4	2	0	invalid
+infinity	inf	4	2	0	invalid
+overflow	1e308	1e308	2	0	invalid

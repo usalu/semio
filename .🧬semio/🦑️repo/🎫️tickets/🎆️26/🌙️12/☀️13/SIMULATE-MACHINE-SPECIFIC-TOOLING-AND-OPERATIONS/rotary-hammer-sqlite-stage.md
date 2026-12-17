@@ -1,0 +1,7 @@
+# Rotary Hammer SQLite Stage
+
+`stage-rotary-hammer-sqlite.mjs` stages the six physical SQLite paths through `rotaryHammerPrefix`. The provisional ordinals 121/122 follow Nail, with widths 105/21 and 34 binary64 fields. Datum, table, clamp and offsets retain exact signed words; extraction is a strictly decoded boolean, and the measure rejects a pose. The stage inserts and compares all 34 neutral values and words in an independent SQLite database. Rust outputs pass pinned rustfmt parsing.
+
+`compose-rotary-hammer-sqlite-preview.mjs` composes the full CNC, Nail wire/archive and Rotary wire/archive overlays, including native and public suite test stages. The actual independent public physical SQLite roundtrip passed 129 assertions, including both witness values, invalid witness refusal, signed words, table census, absence of pose and foreign keys: `repo tools exec --light bun -- test <ticket>/staged-rotary-hammer-sqlite.test.ts`. Native archive test compilation and execution remain unrun; the native fixture law is staged for both pack/text encodings. No production paths were written.
+
+The archive stage was rebased onto the shared float-column owner: its public `FloatColumn` declaration is staged in `🛠️projection/📐️columns/🦀️.rs`, while snapshot Rust keeps the table-ordinal mapping. The independent physical SQLite test passes when run in its own Bun process; running both staged tests together collides their global Bun loader overlays, so each must be run separately. No native compiler was run.

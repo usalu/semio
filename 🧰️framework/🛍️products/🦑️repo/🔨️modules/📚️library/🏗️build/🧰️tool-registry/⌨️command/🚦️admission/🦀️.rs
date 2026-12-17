@@ -158,7 +158,9 @@ pub fn cargo_operands<'a>(registry: &'a RegistryValue, entry: &'a RegistryValue,
 fn rule_of<'a>(capacity: &'a RegistryValue, command: &str, args: &[String]) -> Option<&'a RegistryValue> {
     array(&capacity["rules"]).iter().find(|rule| {
         rule["command"] == command && rule["argumentsPrefix"].as_array().is_some_and(|prefix| {
-            prefix.len() <= args.len() && prefix.iter().zip(args).all(|(expected, actual)| expected == actual.as_str())
+            (rule["exactArguments"] != true || prefix.len() == args.len())
+                && prefix.len() <= args.len()
+                && prefix.iter().zip(args).all(|(expected, actual)| expected == actual.as_str())
         })
     })
 }

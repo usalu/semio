@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "valued": [
+    "name",
+    "tool",
+    "timeout",
+    "first-log-timeout",
+    "ready-pattern",
+    "tail"
+  ],
+  "plain": [
+    "json",
+    "wait-ready",
+    "follow"
+  ],
+  "subcommands": [
+    "start",
+    "wait",
+    "status",
+    "list",
+    "logs",
+    "stop"
+  ],
+  "exit": {
+    "ready": 0,
+    "failed": 1,
+    "interrupted": 130,
+    "timeout": 3
+  },
+  "readySeconds": 120,
+  "firstLogSeconds": 60,
+  "stopSeconds": 10,
+  "pollMilliseconds": 250,
+  "heartbeatMilliseconds": 1000,
+  "heartbeatTimeoutMilliseconds": 10000,
+  "defaultTail": 80,
+  "terminalPhases": [
+    "failed",
+    "stopped"
+  ],
+  "logFile": "output.log",
+  "eventFile": "events.jsonl",
+  "heartbeatFile": "heartbeat",
+  "stopFile": "stop",
+  "maximumLineCharacters": 16384
+}

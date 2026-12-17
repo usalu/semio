@@ -1,0 +1,5 @@
+{"dataRoot":"/d","cases":[
+{"name":"caller-set directory is kept","environment":{"OS_HUB_ADMIN_DIR":"/own"},"defaultPresent":false,"expected":null},
+{"name":"present default dist is kept","environment":{},"defaultPresent":true,"expected":null},
+{"name":"missing dist gets an empty data-root directory","environment":{},"defaultPresent":false,"expected":"/d/admin-dist"}
+]}

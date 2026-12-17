@@ -655,6 +655,24 @@
         }
       }
     },
+    "DeadRecovery": {
+      "description": "EN: The dead recovery: an upgrade record `newer-code.json` that stays `recovering` after its daemon ended can never finish by itself (a native daemon never rewrites it and never reads `.cache/f/boot/sealed-run.json`, the request that only the script supervisor consumes), so the upgrade, and every check that waits for it, hung for ever. At the start of every boot cycle, when no daemon of this machine runs, the boot stage ends such a record as `exhausted` (its `deadlineMs` plus `graceMilliseconds` passed; `legacyDeadlineMilliseconds` after `atMs` for a record without a deadline) or at once when a native engine is about to start while a `sealed-run.json` waits, and removes that request; the next daemon of the script engine then starts a fresh bounded recovery (`exhausted` resets the attempts). DE: Die tote Wiederherstellung: ein Upgrade-Eintrag `newer-code.json`, der nach dem Ende seines Daemons `recovering` bleibt, endet nie von selbst (ein nativer Daemon schreibt ihn nie um und liest `.cache/f/boot/sealed-run.json` nie, die Anforderung, die nur der Skript-Supervisor verbraucht), das Upgrade und jede Prüfung, die darauf wartet, hing deshalb für immer. Zu Beginn jedes Boot-Zyklus, wenn kein Daemon der Maschine läuft, beendet die Boot-Stufe einen solchen Eintrag als `exhausted` (`deadlineMs` plus `graceMilliseconds` vergangen; `legacyDeadlineMilliseconds` nach `atMs` bei einem Eintrag ohne Frist) oder sofort, wenn eine native Engine startet, während eine `sealed-run.json` wartet, und entfernt diese Anforderung; der nächste Daemon der Skript-Engine startet dann eine frische begrenzte Wiederherstellung (`exhausted` setzt die Versuche zurück).",
+      "const": {"graceMilliseconds": 60000, "legacyDeadlineMilliseconds": 900000, "sealedRunFile": "sealed-run.json", "recordFile": "newer-code.json"}
+    },
+    "DeadRecoveryCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "state", "atMs", "deadlineMs", "nowMs", "nativeSealedRun", "expected"],
+      "properties": {
+        "name": {"type": "string"},
+        "state": {"enum": ["recovering", "recovered", "waiting", "exhausted", "cancelled"]},
+        "atMs": {"$ref": "#/definitions/Count"},
+        "deadlineMs": {"oneOf": [{"$ref": "#/definitions/Count"}, {"type": "null"}]},
+        "nowMs": {"$ref": "#/definitions/Count"},
+        "nativeSealedRun": {"type": "boolean"},
+        "expected": {"enum": ["keep", "abandon"]}
+      }
+    },
     "BootChannelBackoffCase": {
       "type": "object",
       "additionalProperties": false,
@@ -690,6 +708,7 @@
         "channel",
         "channelBackoff",
         "channelPick",
+        "deadRecovery",
         "decisions",
         "directories",
         "guards",
@@ -747,6 +766,12 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/BootChannelBackoffCase"
+          }
+        },
+        "deadRecovery": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DeadRecoveryCase"
           }
         },
         "watchdogVerdict": {

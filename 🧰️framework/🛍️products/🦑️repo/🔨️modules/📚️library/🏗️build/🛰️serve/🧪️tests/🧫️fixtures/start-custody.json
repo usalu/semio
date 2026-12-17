@@ -1,0 +1,195 @@
+{
+  "cases": [
+    {
+      "name": "owned",
+      "mode": "publish",
+      "outcome": "reaped",
+      "attempts": 1
+    },
+    {
+      "name": "cancelled",
+      "mode": "preempt",
+      "outcome": "before-start",
+      "attempts": 0
+    },
+    {
+      "name": "unpublished",
+      "mode": "reject",
+      "outcome": "rejected",
+      "attempts": 1
+    },
+    {
+      "name": "../arbitrary",
+      "mode": "invalid",
+      "outcome": "invalid",
+      "attempts": 0
+    }
+  ],
+  "journals": [
+    {
+      "name": "journal-owned",
+      "mode": "exit",
+      "events": [
+        "started",
+        "spawned",
+        "exited"
+      ],
+      "receipt": true,
+      "phase": "failed"
+    },
+    {
+      "name": "journal-spawn-error",
+      "mode": "missing",
+      "events": [
+        "started",
+        "failed"
+      ],
+      "receipt": false,
+      "phase": "failed"
+    },
+    {
+      "name": "journal-preempted",
+      "mode": "preempt",
+      "events": [
+        "started",
+        "stop-requested",
+        "exited"
+      ],
+      "receipt": false,
+      "phase": "stopped"
+    },
+    {
+      "name": "journal-cancelled",
+      "mode": "cancel",
+      "events": [
+        "started",
+        "spawned",
+        "stop-requested",
+        "exited"
+      ],
+      "receipt": true,
+      "phase": "stopped"
+    },
+    {
+      "name": "journal-attach-error",
+      "mode": "reject",
+      "events": [
+        "started",
+        "spawned",
+        "failed"
+      ],
+      "receipt": false,
+      "phase": "failed"
+    }
+  ],
+  "monitoring": [
+    {
+      "mode": "custom",
+      "pattern": "service is ready",
+      "stdout": "\u001b[32mservice is ready\u001b[0m\r\n",
+      "stderr": "error: fixture diagnostic\r\n",
+      "observedUrl": null,
+      "firstFailure": "error: fixture diagnostic",
+      "terminal": "stopped"
+    },
+    {
+      "mode": "socket",
+      "pattern": null,
+      "stdout": "Listening at http://0.0.0.0:{port}/api:probe\r\n",
+      "stderr": "",
+      "observedUrl": "http://0.0.0.0:{port}/api:probe",
+      "firstFailure": null,
+      "terminal": "stopped"
+    },
+    {
+      "mode": "unreachable",
+      "pattern": null,
+      "stdout": "Listening at http://127.0.0.1:{port}/\n",
+      "stderr": "final output",
+      "observedUrl": null,
+      "firstFailure": "Listening at http://127.0.0.1:{port}/",
+      "terminal": "failed"
+    }
+  ],
+  "directory": {
+    "privateAdmitted": true,
+    "foreignRefused": true,
+    "sharedRefused": true,
+    "reparseRefused": true,
+    "substitutedRefused": true,
+    "outsideUntouched": true
+  },
+  "ingress": [
+    {
+      "mode": "exact",
+      "outcome": "granted",
+      "serviceJournal": true
+    },
+    {
+      "mode": "foreign-name",
+      "outcome": "eof",
+      "serviceJournal": false
+    },
+    {
+      "mode": "foreign-command",
+      "outcome": "eof",
+      "serviceJournal": false
+    },
+    {
+      "mode": "forged-birth",
+      "outcome": "refused",
+      "serviceJournal": false
+    },
+    {
+      "mode": "oversized",
+      "outcome": "malformed",
+      "serviceJournal": false
+    },
+    {
+      "mode": "unresponsive",
+      "outcome": "timeout",
+      "serviceJournal": false
+    },
+    {
+      "mode": "preempt",
+      "outcome": "cancelled",
+      "serviceJournal": false
+    },
+    {
+      "mode": "cancel-before-grant",
+      "outcome": "cancelled",
+      "serviceJournal": false
+    }
+  ],
+  "worker": {
+    "argcRefusal": 2,
+    "ungrantedRefusal": 2,
+    "argv": [
+      "--fixture-service",
+      "quoted value"
+    ],
+    "output": "fixture-ready-quoted value\n",
+    "eventKinds": [
+      "started",
+      "spawned",
+      "output",
+      "ready",
+      "exited"
+    ],
+    "stopEventKinds": [
+      "started",
+      "spawned",
+      "output",
+      "ready",
+      "stop-requested",
+      "exited"
+    ],
+    "stopChecks": {
+      "birthMismatchRefused": true,
+      "cancelBeforePublication": true,
+      "concurrentRequestsAccepted": true,
+      "terminalRecordStable": true,
+      "aliasedJournalRefused": true
+    }
+  }
+}

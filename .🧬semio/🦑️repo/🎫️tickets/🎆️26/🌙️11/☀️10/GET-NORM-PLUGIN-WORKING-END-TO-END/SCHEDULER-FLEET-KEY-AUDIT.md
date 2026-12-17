@@ -1,0 +1,17 @@
+# Native scheduler fleet-key audit
+
+Read-only inspection of three published setup records and local scheduler receipts, 2026-12-13. No cache payload, runner, daemon or activation changed.
+
+| Fleet key prefix | Projection SHA prefix | Receipt identity prefix | Local partition | Executable SHA-256 |
+| --- | --- | --- | --- | --- |
+| 59ad8e2f6993 | d3b9be6a0e1f | ade8cf102733 | p453a09 | 9d7d50d94f7694c87a54d4e69737dc8f40491e74bd6af8d02eee3dc56312e227 |
+| f8872c7037df | 3f19f3d5dacb | f793e1e705a0 | p1dfeab | 9d7d50d94f7694c87a54d4e69737dc8f40491e74bd6af8d02eee3dc56312e227 |
+| 69373ee40a53 | f06a0f93dadd | b30afb0f59db | p347e4 | 694ebab3d35c48cb1ab775ed8b2777bb0abb7a9ae3ba8a6c2560c09977ddafbd |
+
+All three receipts have the same ten input paths and SHA-256s from the held `source-bf30dda1`: manifest, lockfile, standalone entry, admission source and six declared process-owner inputs. Their fleet runtime task, Darwin ARM64 class and recipe digest `14015db176e1b11087a0f108c78c7693216b68cbe2c47e3425f7e9eeac9dd07f` match; the executable paths use the `release` profile. The third binary differs in bytes despite those similarities. Receipts contain a compiler/environment identity digest, not its preimage; the toolchain digest, effective flags, complete environment, and causal reason for the third binary difference cannot be reconstructed from them alone.
+
+`shareSchedulerBuildV1` constructs inputs from `identity`, `profile`, `sourceProof`, and ordered `source0...source9` digests. `setupKeyPartsV1` hashes the task and sorted input map to `projectionSha256`, and hashes task, kind and sorted roots into `recipeSha256`; runtime adds OS, architecture and libc. `schedulerIdentityV1` hashes toolchain plus every defined environment key beginning `CARGO_`, `RUST`, or `SEMIO_CARGO_CONFIGURATION_`. Scheduler selection is locked release build with `--bins`; it passes no explicit feature selector, although effective Cargo configuration, environment and manifest remain relevant.
+
+Compiler-store construction derives `CARGO_HOME`, `CARGO_TARGET_DIR`, and `CARGO_BUILD_BUILD_DIR` from each opened partition; these names are included in identity. Distinct partition paths are a code-backed source of unnecessary identity variation, but the receipts lack the full original environments and cannot rule out other changes. Effective configuration capture additionally hashes `cwd`, the complete `cargo config get` result, effective compiler and rustdoc flags, native-compiler identity, profile and source inputs. Some captured data may itself contain path-dependent values. Cargo home is not proven semantically inert: it can carry Cargo configuration, credentials or other selection data, so removing its name or normalizing the full capture by assumption would weaken the key.
+
+The current distinct keys follow the current conservative contract. Before changing it, capture both live scoped identities and effective configuration under original authority, classify location-only fields against semantic Cargo settings and wrapper/compiler identities, independently check semantic differences continue to invalidate, and verify exact binary/proof reuse under controlled distinct-root scenarios. The third binary difference requires investigation before claiming byte parity. A partial omission of output paths alone would not demonstrate same-key reuse while home and configuration hashes still differ; no key fix was applied.

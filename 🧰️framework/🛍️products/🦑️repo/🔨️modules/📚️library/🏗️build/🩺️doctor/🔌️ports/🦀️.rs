@@ -1,9 +1,7 @@
-//! 🔌️ Everything a doctor probe may touch outside the files of the checkout, behind tool-independent interfaces: running programs, free space, the process listing and attachable disk images.
+//! 🔌️ Everything a doctor probe may touch outside the files of the checkout, behind tool-independent interfaces: running programs, free space and the process listing.
 //! @see ../🔌️ports/🟦️.ts
 
 use crate::repo_cli::owned_child;
-use semio_framework_image_detach as image_detach;
-use semio_framework_native_image_attach::{attach as attach_image, attempt_of, Attempt};
 use semio_framework_repo_doctor::{Json, Q};
 use std::{process::Command, time::Duration};
 
@@ -15,37 +13,35 @@ pub fn now() -> u64 { crate::repo_cli::session_store::now() }
 
 /// ▶️ Runs a program to completion and answers its standard output; the run ends at the timeout or when the cancellation answers true.
 pub fn run(program: &str, args: &[&str], timeout: Duration, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<String, String> {
+    match observe_command(program, args, timeout, cancelled) {
+        CommandObservation::Answered(stdout) => Ok(stdout),
+        CommandObservation::TimedOut => Err(format!("{program} did not finish")),
+        CommandObservation::Interrupted(reason) | CommandObservation::Failed(reason) => Err(reason),
+    }
+}
+
+/// 🧾️ Describes the outcome of an owned probe command without treating cancellation as a timeout.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum CommandObservation {
+    Answered(String),
+    TimedOut,
+    Interrupted(String),
+    Failed(String),
+}
+
+/// 🔍️ Captures a bounded probe command's stdout and distinguishes expiry, interruption and failure.
+pub fn observe_command(program: &str, args: &[&str], timeout: Duration, cancelled: &(dyn Fn() -> bool + Sync)) -> CommandObservation {
     let mut command = Command::new(program);
     command.args(args).env("LC_ALL", if cfg!(target_os = "macos") { "en_US.UTF-8" } else { "C.UTF-8" });
-    let result = owned_child::capture_output_scoped(command, timeout, 64 << 20, Some(cancelled), || {}).map_err(|error| error.to_string())?;
-    if result.interruption.is_some() || result.timed_out { return Err(format!("{program} did not finish")); }
-    if result.exit != Some(0) { return Err(format!("{program} exited with {}", result.exit.map_or_else(|| "a signal".to_owned(), |code| code.to_string()))); }
-    Ok(String::from_utf8_lossy(&result.stdout).into_owned())
-}
-
-/// 🏁️ How a bounded run of a program ended.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Ran { Done { exit: Option<i32>, stdout: String }, TimedOut, Unavailable }
-
-/// 🏃️ Runs a program under a deadline, kills it when the deadline passes and never leaves it behind.
-pub trait Runner: Send + Sync {
-    fn run(&self, program: &str, args: &[&str], timeout: Duration, cancelled: &(dyn Fn() -> bool + Sync)) -> Ran;
-}
-
-/// 🖥️ The programs of this machine.
-pub struct System;
-
-impl Runner for System {
-    fn run(&self, program: &str, args: &[&str], timeout: Duration, cancelled: &(dyn Fn() -> bool + Sync)) -> Ran {
-        let mut command = Command::new(program);
-        command.args(args).env("LC_ALL", "en_US.UTF-8");
-        match owned_child::capture_output_scoped(command, timeout, 16 << 20, Some(cancelled), || {}) {
-            Err(_) => Ran::Unavailable,
-            Ok(result) if result.timed_out => Ran::TimedOut,
-            Ok(result) if result.interruption.is_some() => Ran::Unavailable,
-            Ok(result) => Ran::Done { exit: result.exit, stdout: String::from_utf8_lossy(&result.stdout).into_owned() },
-        }
-    }
+    let result = match owned_child::capture_output_scoped(command, timeout, 64 << 20, Some(cancelled), || {}) {
+        Ok(result) => result,
+        Err(error) if error.kind() == std::io::ErrorKind::Interrupted => return CommandObservation::Interrupted(error.to_string()),
+        Err(error) => return CommandObservation::Failed(error.to_string()),
+    };
+    if result.interruption.is_some() { return CommandObservation::Interrupted(format!("{program} did not finish")); }
+    if result.timed_out { return CommandObservation::TimedOut; }
+    if result.exit != Some(0) { return CommandObservation::Failed(format!("{program} exited with {}", result.exit.map_or_else(|| "a signal".to_owned(), |code| code.to_string()))); }
+    CommandObservation::Answered(String::from_utf8_lossy(&result.stdout).into_owned())
 }
 
 /// 📏️ The total and available bytes of the volume that holds a path; `None` when the platform cannot say.
@@ -102,50 +98,6 @@ pub fn processes(cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Vec<Json>, Str
     } else {
         Ok(parse_posix_processes(&run("ps", &["-axo", "pid=,ppid=,etime=,rss=,pcpu=,command="], Duration::from_secs(15), cancelled)?))
     }
-}
-
-/// 💿️ What the doctor needs of attachable disk images; only some platforms have them.
-pub trait DiskImages: Send + Sync {
-    fn available(&self) -> bool;
-    fn inventory(&self, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Json, String>;
-    fn detach(&self, image: &str, device: &str, force: bool, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(), String>;
-    fn attach(&self, image: &str, mount: &str, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(), String>;
-}
-
-/// 🍎️ Disk images through `hdiutil`, `plutil` and `diskutil` with the attach arguments of the native storage schema.
-pub struct Hdiutil;
-
-const HDIUTIL: &str = "/usr/bin/hdiutil";
-
-impl DiskImages for Hdiutil {
-    fn available(&self) -> bool { cfg!(target_os = "macos") }
-    fn inventory(&self, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Json, String> {
-        let plist = run(HDIUTIL, &["info", "-plist"], Duration::from_secs(15), cancelled)?;
-        let path = std::env::temp_dir().join(format!("semio-doctor-{}.plist", std::process::id()));
-        std::fs::write(&path, plist).map_err(|error| error.to_string())?;
-        let converted = run("/usr/bin/plutil", &["-convert", "json", "-o", "-", &path.to_string_lossy()], Duration::from_secs(10), cancelled);
-        let _ = std::fs::remove_file(&path);
-        Json::parse(&converted?).ok_or_else(|| "The image inventory is not readable".to_owned())
-    }
-    fn detach(&self, image: &str, device: &str, force: bool, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(), String> {
-        let ports = image_detach::ThrowingPorts(|program: &str, args: &[String]| { let args: Vec<&str> = args.iter().map(String::as_str).collect(); run(program, &args, Duration::from_secs(60), cancelled) });
-        let request = image_detach::Request { image, mount: None, device: Some(device), device_attached_by_caller: true, root: None, force: if force { image_detach::Force::Always } else { image_detach::Force::Never } };
-        let outcome = image_detach::detach(&ports, &request, None, &image_detach::real_path, cancelled);
-        if outcome.detached { Ok(()) } else { Err(image_detach::failure_text(&outcome, &[("image", image), ("device", device)])) }
-    }
-    fn attach(&self, image: &str, mount: &str, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(), String> {
-        let bounded = |program: &str, args: &[String], timeout: Duration| { let args: Vec<&str> = args.iter().map(String::as_str).collect(); if cancelled() { return Attempt::Failed("cancelled".to_owned()); } attempt_of(run(program, &args, timeout, cancelled)) };
-        attach_image(&bounded, mount, image, Duration::from_secs(120))
-    }
-}
-
-/// 🔭️ The image whose path is `image`, with its mount points and device.
-pub fn attached(inventory: &Json, image: &str) -> Option<(Vec<String>, String)> {
-    let row = inventory.g("images").as_array().iter().find(|row| row.g("image-path").s() == image)?;
-    let entities = row.g("system-entities").as_array();
-    let mounts = entities.iter().filter_map(|entity| entity.g("mount-point").as_str()).map(str::to_owned).collect();
-    let device = entities.iter().find_map(|entity| entity.g("dev-entry").as_str()).map(|device| { let digits = device.trim_end_matches(|c: char| c.is_ascii_digit()); if digits.ends_with('s') && digits.len() < device.len() && digits.trim_end_matches('s').chars().last().is_some_and(|c| c.is_ascii_digit()) { digits[..digits.len() - 1].to_owned() } else { device.to_owned() } })?;
-    Some((mounts, device))
 }
 
 /// 💽️ The lower-case file system type of the volume that holds a path, read from the text of `mount` (darwin), `/proc/self/mountinfo` (linux) or the file system name PowerShell prints for the drive (win32): the longest mount point that contains the path wins; `None` when the text names none. Twin of `volumeOfMountsV1`.

@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/wind-production/schema.json",
+  "title": "DIN V 18599-9:2018-09 monthly production of a building-associated wind turbine",
+  "description": "Enter twelve January-to-December mean wind speeds at a 10 m reference height and documented contiguous net electrical power classes. Classes start at zero speed. An explicit final unbounded class closes the power curve.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "nearBuilding",
+    "hubHeightM",
+    "heightExponent",
+    "ratedPowerKw",
+    "windSpeedAt10mMps",
+    "windSource",
+    "powerSource",
+    "powerClasses"
+  ],
+  "properties": {
+    "nearBuilding": {
+      "type": "boolean"
+    },
+    "hubHeightM": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "heightExponent": {
+      "type": "number",
+      "minimum": 0
+    },
+    "ratedPowerKw": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 75
+    },
+    "windSpeedAt10mMps": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "windSource": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "powerSource": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "powerClasses": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "$ref": "#/definitions/windPowerClass"
+      }
+    }
+  },
+  "definitions": {
+    "windPowerClass": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "upperMps",
+        "netPowerKw"
+      ],
+      "properties": {
+        "upperMps": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "netPowerKw": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

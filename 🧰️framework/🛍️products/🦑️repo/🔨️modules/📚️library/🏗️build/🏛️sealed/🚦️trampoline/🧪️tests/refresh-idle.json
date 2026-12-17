@@ -1,0 +1,231 @@
+{
+  "activity": [
+    {
+      "name": "idle",
+      "warden": "clear",
+      "grants": [],
+      "waiters": 0,
+      "eligible": true
+    },
+    {
+      "name": "idle-residents",
+      "warden": "clear",
+      "grants": [
+        {
+          "operation": "interactive-service",
+          "reservedMegabytes": 320,
+          "observedMegabytes": 170
+        }
+      ],
+      "waiters": 0,
+      "eligible": true
+    },
+    {
+      "name": "unmeasured-resident",
+      "warden": "clear",
+      "grants": [
+        {
+          "operation": "interactive-service",
+          "reservedMegabytes": 320,
+          "observedMegabytes": null
+        }
+      ],
+      "waiters": 0,
+      "eligible": false
+    },
+    {
+      "name": "busy-resident",
+      "warden": "clear",
+      "grants": [
+        {
+          "operation": "interactive-service",
+          "reservedMegabytes": 320,
+          "observedMegabytes": 321
+        }
+      ],
+      "waiters": 0,
+      "eligible": false
+    },
+    {
+      "name": "large-resident",
+      "warden": "clear",
+      "grants": [
+        {
+          "operation": "interactive-service",
+          "reservedMegabytes": 321,
+          "observedMegabytes": 200
+        }
+      ],
+      "waiters": 0,
+      "eligible": false
+    },
+    {
+      "name": "managed-build",
+      "warden": "clear",
+      "grants": [
+        {
+          "operation": "command",
+          "reservedMegabytes": 2048,
+          "observedMegabytes": 1000
+        }
+      ],
+      "waiters": 0,
+      "eligible": false
+    },
+    {
+      "name": "queued-work",
+      "warden": "clear",
+      "grants": [],
+      "waiters": 1,
+      "eligible": false
+    },
+    {
+      "name": "warden-hold",
+      "warden": "hold",
+      "grants": [],
+      "waiters": 0,
+      "eligible": false
+    },
+    {
+      "name": "warden-unavailable",
+      "warden": "unknown",
+      "grants": [],
+      "waiters": 0,
+      "eligible": false
+    }
+  ],
+  "commands": [
+    {
+      "argv": [
+        "repo",
+        "capacity",
+        "status"
+      ],
+      "eligible": true
+    },
+    {
+      "argv": [
+        "repo",
+        "fleet",
+        "status",
+        "--json"
+      ],
+      "eligible": true
+    },
+    {
+      "argv": [
+        "repo",
+        "capacity",
+        "run",
+        "--memory=2048"
+      ],
+      "eligible": false
+    },
+    {
+      "argv": [
+        "repo",
+        "test-file",
+        "foo"
+      ],
+      "eligible": false
+    },
+    {
+      "argv": [
+        "repo",
+        "dev",
+        "playground"
+      ],
+      "eligible": false
+    },
+    {
+      "argv": [
+        "repo",
+        "service",
+        "host",
+        "start"
+      ],
+      "eligible": false
+    }
+  ],
+  "drift": [
+    {
+      "name": "capacity-run",
+      "argv": [
+        "repo",
+        "capacity",
+        "run",
+        "--memory=2048"
+      ],
+      "mode": "sealed",
+      "current": false,
+      "restarted": false,
+      "pointer": true,
+      "defer": true
+    },
+    {
+      "name": "explicit-promote",
+      "argv": [
+        "repo",
+        "capacity",
+        "run"
+      ],
+      "mode": "promote",
+      "current": false,
+      "restarted": false,
+      "pointer": true,
+      "defer": false
+    },
+    {
+      "name": "current-required",
+      "argv": [
+        "repo",
+        "capacity",
+        "run"
+      ],
+      "mode": "sealed",
+      "current": true,
+      "restarted": false,
+      "pointer": true,
+      "defer": false
+    },
+    {
+      "name": "restarted",
+      "argv": [
+        "repo",
+        "capacity",
+        "run"
+      ],
+      "mode": "sealed",
+      "current": false,
+      "restarted": true,
+      "pointer": true,
+      "defer": false
+    },
+    {
+      "name": "missing-snapshot",
+      "argv": [
+        "repo",
+        "capacity",
+        "run"
+      ],
+      "mode": "sealed",
+      "current": false,
+      "restarted": false,
+      "pointer": false,
+      "defer": false
+    },
+    {
+      "name": "status",
+      "argv": [
+        "repo",
+        "capacity",
+        "status"
+      ],
+      "mode": "sealed",
+      "current": false,
+      "restarted": false,
+      "pointer": true,
+      "defer": false
+    }
+  ]
+}

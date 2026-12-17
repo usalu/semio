@@ -403,7 +403,12 @@ fn an_exited_task_with_the_windows_pending_value_keeps_its_receipt_and_restarts(
     replay.send(&ClientMsg::Attach { client_id: "exit-replay".into(), resume: Some(vec![session_id.into()]) });
     assert!(replay.until(Duration::from_secs(5), |view| view.has_ended(session_id) && view.text(session_id).contains(receipt)));
     assert_eq!(replay.session(session_id).code, Some(expected));
-    replay.send(&ClientMsg::Restart { session_id: session_id.into() });
+    {
+            let target: String = session_id.into();
+            let session = control::tasks(&mut replay.connection, std::time::Duration::from_secs(5)).unwrap()
+                .into_iter().find(|row| row.session_id == target).unwrap();
+            replay.send(&session.task_action(dashboard_wire::ipc::TaskAction::Restart).unwrap());
+        }
     assert!(replay.until(Duration::from_secs(5), |view| {
         view.sessions.get(session_id).is_some_and(|session| session.status == SessionStatus::Running && session.started_ms > first.started_ms
             && session.pid.is_some_and(|pid| view.text(session_id).contains(&format!("{ready} {pid}"))))
@@ -444,9 +449,19 @@ fn process_deadline_stops_external_descendants_despite_output_readiness_and_reco
     let last = std::fs::read(&heartbeat).unwrap();
     std::thread::sleep(Duration::from_millis(350));
     assert_eq!(std::fs::read(&heartbeat).unwrap(), last, "the supervised descendant stopped with its parent");
-    second.send(&ClientMsg::Restart { session_id: "limited".into() });
+    {
+            let target: String = "limited".into();
+            let session = control::tasks(&mut second.connection, std::time::Duration::from_secs(5)).unwrap()
+                .into_iter().find(|row| row.session_id == target).unwrap();
+            second.send(&session.task_action(dashboard_wire::ipc::TaskAction::Restart).unwrap());
+        }
     assert!(second.until(Duration::from_secs(5), |view| view.sessions.get("limited").is_some_and(|session| session.started_ms > started && session.status == SessionStatus::Running && session.ready_url.is_some())));
-    second.send(&ClientMsg::Stop { session_id: "limited".into() });
+    {
+            let target: String = "limited".into();
+            let session = control::tasks(&mut second.connection, std::time::Duration::from_secs(5)).unwrap()
+                .into_iter().find(|row| row.session_id == target).unwrap();
+            second.send(&session.task_action(dashboard_wire::ipc::TaskAction::Stop).unwrap());
+        }
     assert!(second.until(Duration::from_secs(10), |view| view.has_ended("limited")));
     assert_eq!(second.session("limited").status, SessionStatus::Exited, "explicit restart received a fresh deadline");
 }
@@ -470,7 +485,12 @@ fn process_deadline_refuses_invalid_before_spawn_and_leaves_absent_or_zero_unbou
     }
     let observe = Instant::now();
     while observe.elapsed() < Duration::from_millis(350) { view.pump(Duration::from_millis(20)); }
-    for id in ["absent", "zero"] { assert_eq!(view.session(id).status, SessionStatus::Running); view.send(&ClientMsg::Kill { session_id: id.into() }); }
+    for id in ["absent", "zero"] { assert_eq!(view.session(id).status, SessionStatus::Running); {
+            let target: String = id.into();
+            let session = control::tasks(&mut view.connection, std::time::Duration::from_secs(5)).unwrap()
+                .into_iter().find(|row| row.session_id == target).unwrap();
+            view.send(&session.task_action(dashboard_wire::ipc::TaskAction::Kill).unwrap());
+        } }
     assert!(view.until(Duration::from_secs(10), |view| view.has_ended("absent") && view.has_ended("zero")));
 }
 
@@ -514,7 +534,12 @@ fn a_restart_runs_the_task_again_into_the_same_log() {
     spawn(&mut view, "r", "print:3", &daemon.root);
     assert!(view.until(Duration::from_secs(20), |view| view.has_ended("r")));
     let first = view.session("r");
-    view.send(&ClientMsg::Restart { session_id: "r".into() });
+    {
+            let target: String = "r".into();
+            let session = control::tasks(&mut view.connection, std::time::Duration::from_secs(5)).unwrap()
+                .into_iter().find(|row| row.session_id == target).unwrap();
+            view.send(&session.task_action(dashboard_wire::ipc::TaskAction::Restart).unwrap());
+        }
     assert!(view.until(Duration::from_secs(20), |view| view.sessions.get("r").is_some_and(|session| session.started_ms > first.started_ms && session.status == SessionStatus::Exited)), "{:?}", view.errors());
     assert_ne!(view.session("r").pid, first.pid);
     assert!(view.until(Duration::from_secs(5), |view| view.text("r").matches("child-output-line-2").count() == 2), "both runs in one log: {:?}", view.text("r"));
@@ -681,7 +706,12 @@ fn stopping_an_admitted_launch_requires_the_original_view_and_attempt() {
     reattached.send(&stop);
     assert!(reattached.until(Duration::from_secs(5), |view| view.has_ended(&session_id)));
     assert_eq!(reattached.session(&session_id).code, Some(130));
-    other.send(&ClientMsg::Restart { session_id: session_id.clone() });
+    {
+            let target: String = session_id.clone();
+            let session = control::tasks(&mut other.connection, std::time::Duration::from_secs(5)).unwrap()
+                .into_iter().find(|row| row.session_id == target).unwrap();
+            other.send(&session.task_action(dashboard_wire::ipc::TaskAction::Restart).unwrap());
+        }
     assert!(reattached.until(Duration::from_secs(5), |view| {
         let current = view.session(&session_id);
         current.status == SessionStatus::Running && current.pid != original_pid
@@ -740,11 +770,21 @@ fn stopping_escalates_and_killing_reports_the_signal_death() {
     assert!(view.until(Duration::from_secs(5), |view| view.errors().iter().any(|(code, _)| code == "stale_task")));
     assert_eq!(view.session("polite").status, SessionStatus::Running);
     view.send(&ClientMsg::StopRun { session_id: "polite".into(), pid, started_ms });
-    view.send(&ClientMsg::Kill { session_id: "victim".into() });
+    {
+            let target: String = "victim".into();
+            let session = control::tasks(&mut view.connection, std::time::Duration::from_secs(5)).unwrap()
+                .into_iter().find(|row| row.session_id == target).unwrap();
+            view.send(&session.task_action(dashboard_wire::ipc::TaskAction::Kill).unwrap());
+        }
     assert!(view.until(Duration::from_secs(10), |view| view.has_ended("polite") && view.has_ended("victim")), "{:?}", view.sessions.values().map(|session| (&session.session_id, session.status, session.code)).collect::<Vec<_>>());
     assert_eq!(view.session("polite").code, Some(130), "an interrupted task reports 128 + SIGINT");
     assert_eq!(view.session("victim").code, Some(137), "a killed task reports 128 + SIGKILL");
-    view.send(&ClientMsg::Stop { session_id: "stubborn".into() });
+    {
+            let target: String = "stubborn".into();
+            let session = control::tasks(&mut view.connection, std::time::Duration::from_secs(5)).unwrap()
+                .into_iter().find(|row| row.session_id == target).unwrap();
+            view.send(&session.task_action(dashboard_wire::ipc::TaskAction::Stop).unwrap());
+        }
     assert!(view.until(Duration::from_secs(12), |view| view.has_ended("stubborn")), "the task that ignores interrupts still ends");
     assert_eq!(view.session("stubborn").code, Some(9), "ended by the termination request it handles, after it ignored the interrupt, and not by the kill; output {:?}", view.text("stubborn"));
 }
@@ -831,7 +871,12 @@ fn sixteen_attached_views_neither_hide_a_running_task_nor_make_it_interrupted() 
     drop(views);
     drop(control);
     let mut stopper = daemon.view();
-    stopper.send(&ClientMsg::Kill { session_id: "alive".into() });
+    {
+            let target: String = "alive".into();
+            let session = control::tasks(&mut stopper.connection, std::time::Duration::from_secs(5)).unwrap()
+                .into_iter().find(|row| row.session_id == target).unwrap();
+            stopper.send(&session.task_action(dashboard_wire::ipc::TaskAction::Kill).unwrap());
+        }
     assert!(stopper.until(Duration::from_secs(10), |view| view.sessions.get("alive").is_some_and(|session| !session.status.live())) || stopper.sessions.is_empty());
 }
 // #endregion 🔖️Views
@@ -933,7 +978,12 @@ mod windows {
         command.args = vec![];
         view.send(&ClientMsg::Spawn { session_id: "batch".into(), command: Box::new(command) });
         assert!(view.until(Duration::from_secs(20), |view| view.text("batch").contains("sleeping")), "the program of the batch file runs: {:?} {:?}", view.text("batch"), view.errors());
-        view.send(&ClientMsg::Stop { session_id: "batch".into() });
+        {
+            let target: String = "batch".into();
+            let session = control::tasks(&mut view.connection, std::time::Duration::from_secs(5)).unwrap()
+                .into_iter().find(|row| row.session_id == target).unwrap();
+            view.send(&session.task_action(dashboard_wire::ipc::TaskAction::Stop).unwrap());
+        }
         assert!(view.until(Duration::from_secs(20), |view| view.has_ended("batch")), "a batch job leaves no prompt behind: it ends after the stop: {:?}", view.text("batch"));
     }
 }
@@ -953,12 +1003,18 @@ fn a_launch_starts_services_first_members_in_order_and_stops_together() {
     let ids: Vec<String> = group.members.iter().chain(&group.requires).map(|member| member.session_id.clone()).collect();
     let (server, client_id, service_id) = (ids[0].clone(), ids[1].clone(), ids[2].clone());
     let mut view = daemon.view();
-    let mut seen: Vec<(String, SessionStatus)> = Vec::new();
-    let started = control::run(&mut view.connection, group, control::Wait::Ready, Some(Duration::from_secs(40)), &AtomicBool::new(false), &mut |session| seen.push((session.session_id.clone(), session.status))).unwrap_or_else(|error| panic!("{error}; seen {seen:?}"));
+    let mut seen = Vec::new();
+    let started = control::run(&mut view.connection, group, control::Wait::Ready, Some(Duration::from_secs(40)), &AtomicBool::new(false), &mut |session| seen.push((session.session_id.clone(), session.status, session.incarnation.clone()))).unwrap_or_else(|error| panic!("{error}; seen {seen:?}"));
     assert_eq!(started.ready_url(), Some(format!("http://localhost:{server_port}/admin").as_str()));
-    let first_of = |id: &str, status: SessionStatus| seen.iter().position(|(seen_id, seen_status)| seen_id == id && *seen_status == status);
+    let first_of = |id: &str, status: SessionStatus| seen.iter().position(|(seen_id, seen_status, _)| seen_id == id && *seen_status == status);
     assert!(first_of(&server, SessionStatus::Pending).unwrap() < first_of(&server, SessionStatus::Running).unwrap(), "the server waited for the service: {seen:?}");
     assert!(first_of(&client_id, SessionStatus::Pending).is_some() && first_of(&client_id, SessionStatus::Pending) < first_of(&client_id, SessionStatus::Running), "the client waited for the server: {seen:?}");
+    for id in [&server, &client_id] {
+        let pending = &seen[first_of(id, SessionStatus::Pending).unwrap()].2;
+        let running = &seen[first_of(id, SessionStatus::Running).unwrap()].2;
+        assert!(!pending.is_empty());
+        assert_eq!(pending, running);
+    }
     let tasks = control::tasks(&mut view.connection, Duration::from_secs(5)).unwrap();
     let find = |id: &str| tasks.iter().find(|session| session.session_id == id).unwrap_or_else(|| panic!("{id} in {tasks:?}"));
     assert!(find(&service_id).started_ms <= find(&server).started_ms && find(&server).started_ms <= find(&client_id).started_ms, "services first, members in order");
@@ -974,7 +1030,8 @@ fn a_launch_starts_services_first_members_in_order_and_stops_together() {
     assert_eq!(tasks.iter().filter(|session| session.command.command_id == "svc:serve").count(), 1, "a running service is reused, not started twice");
     assert!(tasks.iter().any(|session| session.session_id == other && session.status == SessionStatus::Running));
 
-    control::act(&mut view.connection, &server, control::Action::Stop, Some(Duration::from_secs(15)), &AtomicBool::new(false)).unwrap();
+    let selected_server = tasks.iter().find(|session| session.session_id == server).unwrap();
+    control::act(&mut view.connection, selected_server, control::Action::Stop, Some(Duration::from_secs(15)), &AtomicBool::new(false)).unwrap();
     let mut watcher = daemon.view();
     watcher.send(&ClientMsg::Watch {});
     assert!(watcher.until(Duration::from_secs(15), |view| view.sessions.get(&client_id).is_some_and(|session| !session.status.live())), "the other member ends with the first: {:?}", watcher.sessions.get(&client_id));
@@ -1256,3 +1313,38 @@ fn fleet_replays_a_saved_observation_after_restart_until_the_source_returns() {
     remove_root(&store);
 }
 // #endregion 🔖️Fleet
+
+/// 🎯 A held selection cannot act on a restart that reused its session ID.
+#[test]
+fn guarded_task_action_refuses_replacement_and_correlates_admission() {
+    use ipc::{ErrorCode, TaskAction, TaskActionOutcome};
+
+    let daemon = Daemon::start("guarded-action");
+    let mut operator = daemon.view();
+    operator.send(&ClientMsg::Attach { client_id: "guarded-operator".into(), resume: Some(vec![]) });
+    spawn(&mut operator, "guarded", "sleep", &daemon.root);
+    assert!(operator.until(Duration::from_secs(5), |view| view.sessions.get("guarded")
+        .is_some_and(|session| session.status == SessionStatus::Running)));
+    let selected = operator.session("guarded");
+    let mut peer = daemon.view();
+    let restarted = control::act(&mut peer.connection, &selected, TaskAction::Restart,
+        Some(Duration::from_secs(5)), &AtomicBool::new(false)).unwrap();
+    assert_eq!(restarted.session_id, selected.session_id);
+    assert_ne!(restarted.incarnation, selected.incarnation);
+
+    let stale = selected.task_action(TaskAction::Kill).unwrap();
+    let ClientMsg::TaskAction { request_id, .. } = &stale else { unreachable!() };
+    operator.send(&stale);
+    assert!(operator.until(Duration::from_secs(5), |view| view.control.iter().any(|message| matches!(message,
+        ServerMsg::TaskActionResult { request_id: got, session_id, outcome: TaskActionOutcome::Refused { code: ErrorCode::StaleTask, .. } }
+        if got == request_id && session_id == "guarded"))));
+    assert_eq!(operator.session("guarded").incarnation, restarted.incarnation);
+    assert_eq!(operator.session("guarded").status, SessionStatus::Running);
+
+    let stale = control::act(&mut peer.connection, &selected, TaskAction::Stop,
+        Some(Duration::from_secs(5)), &AtomicBool::new(false));
+    assert!(matches!(stale, Err(control::RunError::Refused { code, .. }) if code == "stale_task"));
+    let ended = control::act(&mut peer.connection, &restarted, TaskAction::Kill,
+        Some(Duration::from_secs(5)), &AtomicBool::new(false)).unwrap();
+    assert_eq!((ended.status, ended.incarnation), (SessionStatus::Exited, restarted.incarnation));
+}

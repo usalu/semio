@@ -1,0 +1,14 @@
+[
+  {
+    "id": "drawing-composite",
+    "key": "drawing.play.composite",
+    "text": "primary",
+    "updatedKey": "drawing.play.updated"
+  },
+  {
+    "id": "drawing-copy",
+    "key": "drawing.copy.composite",
+    "text": "extra",
+    "updatedKey": "drawing.copy.updated"
+  }
+]

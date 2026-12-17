@@ -1,0 +1,3 @@
+# CLI Script Runtime Live Audit
+
+The installer diagnostic captured an older source snapshot. All seven script-runtime errors are already corrected in the live tree: the task usage translator receives its current single argument; the fleet archive runtime supplies archive name and size; archive acquisition, download lease and download installation receive the canonical `Installation` reference; task cache selection receives its registry; and the script branch calls `configure_script_planners`, the current unit-plan owner which configures both TypeScript and Go planners. The live signatures were inspected against their owner definitions. No source was changed and no Cargo build was started; compilation of the live generation remains to be verified by the installer.

@@ -22,7 +22,7 @@ fn queue_order_wait(id:&Value)->Value{json!({"id":id,"verdict":"wait","jobs":0,"
 /// 🛤️ Admits the small requests of the queue at once against the declared lane (`lightLane` of the policy) and answers their decisions, the host without the lane and the rest of the queue for the heavy decision. Small requests (see `is_small`) are admitted (reason `light-lane`) in arrival order while small grants, this round's admissions and its need stay within `megabytes` and the pressure is not critical. Heavy requests see the host without the unused lane. `None` only when the policy declares no lane. Mirrors `hostLightLaneV1`.
 pub(super) fn light_lane(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value])->Option<(Vec<Value>,Value,Vec<Value>)>{
     let lane=policy.get("lightLane")?;
-    let (megabytes,maximum)=(lane.optional("scaleBasisPoints").map_or(lane.number("megabytes"),|basis|lane.number("megabytes").min(fraction(host.number("totalMegabytes"),basis).floor())),lane.number("maximumRequestMegabytes"));
+    let (megabytes,maximum)=(lane.number("megabytes"),lane.number("maximumRequestMegabytes"));
     let small=|waiter:&Value|->bool{is_small(maximum,ledger,waiter)};
     let held:Number=ledger.iter().filter(|grant|!grant.has("lentSinceMs")&&!grant.yes("quiet")&&grant.number("reservedMegabytes")<=maximum).map(|grant|grant.number("reservedMegabytes")).sum();
     let memory=&policy["memory"];

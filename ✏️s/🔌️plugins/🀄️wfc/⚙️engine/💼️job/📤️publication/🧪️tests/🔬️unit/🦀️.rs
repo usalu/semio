@@ -57,6 +57,10 @@ fn publication(value: &serde_json::Value) -> PublicationFixture {
     PublicationFixture { publication: Some(Publication::new(kind, source(&value["primary"]), source(&value["secondary"]))) }
 }
 
+fn frontier(demand: RetirementDemand) -> RetainedCloneGrant {
+    RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) }
+}
+
 fn close(publication: &mut PublicationFixture, driver: &mut TestJobDriver) {
     driver.close(publication);
 }
@@ -135,9 +139,22 @@ fn retained_publication_cancellation_closes_finished_and_partial_streams_increme
     assert!(publication.publication.as_ref().unwrap().state_cursor > 0, "the original stream must start before cancellation");
     assert!(!publication.terminal_is_empty(), "a started publication retains owners");
     let zero = driver.turn(|cx| cx.with_retained_loan(RetainedCloneGrant::default(), |same| publication.close_step(same))).expect("a zero grant is a pending close");
+    let mut within_budget = true;
+    let inner = publication.publication.as_ref().unwrap();
+    let source_capacity = inner.primary.capacity().max(inner.secondary.capacity()).max(std::mem::size_of::<Publication>());
+    for _ in 0..POLL_BOUND {
+        if publication.terminal_is_empty() {
+            break;
+        }
+        let grant = frontier(crate::job::publication_retirement_demands(&publication.publication).expect("original publication quotes its next frontier"));
+        if let Ok(InteractiveJobCloseStep::Pending { progress }) = driver.turn(|cx| cx.with_retained_loan(grant, |same| publication.close_step(same))) {
+            within_budget &= progress.copied_items <= 1 && progress.released_bytes <= JOB_PAYLOAD_PAGE_BYTES.max(source_capacity);
+        }
+    }
+    assert!(publication.terminal_is_empty());
+    assert!(within_budget);
     assert_eq!(zero, InteractiveJobCloseStep::Pending { progress: RetainedCloneProgress::default() });
     close(&mut publication, &mut driver);
-    assert!(publication.terminal_is_empty());
 }
 
 #[test]
@@ -162,4 +179,24 @@ fn delivered_publication_keeps_its_retiring_phase_until_the_box_returns() {
     assert!(complete, "a retired publication cannot be polled as a fresh preview");
     assert_eq!(previews, 1);
     assert!(saw_empty_retiring_header, "inner retirement and box removal are separate admitted turns");
+}
+
+#[test]
+fn zz_probe_publication_close() {
+    let fixture = fixture();
+    let mut publication = publication(&fixture["vectors"][0]);
+    let mut driver = TestJobDriver::new(allocate_operation_id(), Generation(1));
+    for _ in 0..POLL_BOUND {
+        let _ = poll_once(&mut publication, 1, &mut driver);
+        if publication.publication.as_ref().unwrap().state_cursor > 0 { break; }
+    }
+    let mut log = Vec::new();
+    for i in 0..POLL_BOUND {
+        if publication.terminal_is_empty() { log.push(format!("empty at {i}")); break; }
+        let demand = crate::job::publication_retirement_demands(&publication.publication).unwrap();
+        let grant = frontier(demand);
+        let result = driver.turn(|cx| cx.with_retained_loan(grant, |same| publication.close_step(same)));
+        if i < 12 || i % 200 == 0 { log.push(format!("{i}: demand={demand:?} grant={grant:?} -> {:?}", result.as_ref().map(|s| format!("{s:?}")).map_err(|e| format!("{e:?}")))); }
+    }
+    eprintln!("PROBE-PUB POLL_BOUND={POLL_BOUND} inner_empty={}\n{}", publication.publication.as_ref().map(|p| p.terminal_is_empty()).unwrap_or(true), log.join("\n"));
 }

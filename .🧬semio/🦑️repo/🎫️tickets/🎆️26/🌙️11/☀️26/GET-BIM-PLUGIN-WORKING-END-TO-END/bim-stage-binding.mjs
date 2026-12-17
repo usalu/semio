@@ -4,6 +4,7 @@ import {createReadStream} from "node:fs";
 import {open} from "node:fs/promises";
 import {join,resolve} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
+import ordinaryInventorySchema from "./bim-ordinary-inventory.schema.json" with {type:"json"};
 import {provenanceInputsV1,verifyBimCompilerArtifactV1,withAcceptanceSourceCutV1} from "./bim-acceptance-runner.mjs";
 
 export const STAGED_CONTRACTS_V1 = {
@@ -217,6 +218,43 @@ export function validateStageDescriptorV1(descriptorBytes,patchBytes,contract) {
   for(const row of stage.inputs){assert.ok(safePath(row.path));assert.match(row.sha256,/^[a-f0-9]{64}$/u);assert.ok(!paths.includes(row.path));}
   const external=contract.externalInputs??[],seen=new Set([...paths,...inputPaths]);for(const row of external){assert.ok(safePath(row.path)&&!seen.has(row.path),"Invalid external input");seen.add(row.path);assert.match(row.sha256,/^[a-f0-9]{64}$/u);assert.ok(["runtime","test"].includes(row.kind));}
   return stage;
+}
+
+
+const ordinarySourceAuthorities = new WeakMap();
+const ordinaryClasses = new Set(ordinaryInventorySchema.definitions.class.enum);
+
+function ordinaryAuthority(contract) {
+  const {inventorySha256,classesSha256,count,classes}=contract;
+  assert.equal(digest(JSON.stringify(Object.entries(classes))),classesSha256,"Ordinary inventory classification differs from reviewed contract");
+  return {inventorySha256,classesSha256,count};
+}
+
+export function validateOrdinaryInventoryV1(bytes,contract) {
+  const authority=ordinaryAuthority(contract);
+  assert.equal(digest(bytes),authority.inventorySha256,"Ordinary inventory differs from reviewed contract");
+  const rows=JSON.parse(bytes);
+  assert.ok(Array.isArray(rows)&&rows.length>0&&rows.length===authority.count,"Ordinary inventory count differs from reviewed contract");
+  const seen=new Set(), files=rows.map(row=>{
+    assert.ok(Array.isArray(row)&&row.length===ordinaryInventorySchema.items.minItems,"Invalid ordinary inventory row");
+    const [path,pre,post,review]=row;
+    assert.ok(safePath(path)&&!seen.has(path),"Invalid or duplicate ordinary inventory path");
+    assert.match(pre,/^[a-f0-9]{64}$/u);
+    assert.match(post,/^[a-f0-9]{64}$/u);
+    assert.ok(typeof review==="string"&&review.length>0,"Invalid ordinary inventory review");
+    assert.ok(Object.hasOwn(contract.classes,path)&&ordinaryClasses.has(contract.classes[path]),"Unclassified ordinary inventory path");
+    seen.add(path);
+    return Object.freeze({path,pre,post,review});
+  });
+  assert.equal(seen.size,Object.keys(contract.classes).length,"Ordinary inventory path classification is incomplete");
+  const stage=Object.freeze({files:Object.freeze(files),inputs:Object.freeze([])});
+  ordinarySourceAuthorities.set(stage,authority);
+  return stage;
+}
+
+export function checkOrdinaryStageSourceOnlyV1(stage,contract,source) {
+  assert.deepEqual(ordinarySourceAuthorities.get(stage),ordinaryAuthority(contract),"Validated ordinary source inventory required");
+  for(const {path,post} of stage.files)assert.equal(source.get(path),post,"Staged source postimage differs: "+path);
 }
 
 export function checkStageSourceOnlyV1(stage,classes,source,external=[]) {

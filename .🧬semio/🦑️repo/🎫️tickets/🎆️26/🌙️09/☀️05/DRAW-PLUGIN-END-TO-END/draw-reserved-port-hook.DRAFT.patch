@@ -1,0 +1,11 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🎟️reserved-image.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🎟️reserved-image.rs
+@@ -28,2 +28,2 @@
+-pub struct DrawReservedImage{format:Option<PickerRasterFormat>,decoder:DrawOriginalPngWork,jpeg:DrawOriginalJpegWork,stage:Option<ControlledRetirement<Stage>>,emit:Option<Emission>,retirement:RetainedCloneClose,published:bool,closing:bool,prepared:bool}
+-impl Default for DrawReservedImage{fn default()->Self{Self{format:None,decoder:DrawOriginalPngWork::new(),jpeg:DrawOriginalJpegWork::new(),stage:None,emit:None,retirement:Default::default(),published:false,closing:false,prepared:false}}}
++pub struct DrawReservedImage{host_port:Option<std::sync::Arc<super::draw_blob_port::DrawPagePort>>,format:Option<PickerRasterFormat>,decoder:DrawOriginalPngWork,jpeg:DrawOriginalJpegWork,stage:Option<ControlledRetirement<Stage>>,emit:Option<Emission>,retirement:RetainedCloneClose,published:bool,closing:bool,prepared:bool}
++impl Default for DrawReservedImage{fn default()->Self{Self{host_port:None,format:None,decoder:DrawOriginalPngWork::new(),jpeg:DrawOriginalJpegWork::new(),stage:None,emit:None,retirement:Default::default(),published:false,closing:false,prepared:false}}}
+@@ -124,0 +124,3 @@
++ fn reserved_host_port_birth_bytes(_: &ArtifactReservedToolJobRequest<App>)->usize{super::draw_blob_port::birth_bytes()}
++ fn initialize_reserved_work(_: &ArtifactReservedToolJobRequest<App>,turn:Option<semio_plugin::__job::OriginalSourceTurnIdentity>)->Self{let mut work=Self::default();work.host_port=Some(super::draw_blob_port::initialize(turn.expect("reserved image source turn")));work}
++ fn share_reserved_host_port(&self)->Option<semio_plugin::ReservedHostPort>{self.host_port.as_ref().map(super::draw_blob_port::share)}

@@ -1,0 +1,7 @@
+# EN 1998 Shell Protobuf
+
+The artifact and snapshot protobuf twins now expose `En1998TankShellSection` and `En1998TankShellAssessment` from their existing canonical schema, with the assessment collection at tag 24. Existing root fields and tags 1–23 are unchanged; scope and quality use string wire fields, preserving the native shape. Their source property order already matches the established tags, so no field-number annotation was necessary.
+
+The actual twin planner produces byte-identical protobuf for both selected files. Before the change the focused test failed on the missing projection; afterward it passed 1 test / 62 assertions. Independent protobufjs checks all 24 root tags and round-trips the existing documented SQLite shell roster through isolated messages, including zero/default fields and empty sections. Empty and absent collections produce identical old bytes.
+
+A pre-existing wire blocker limits the witness: each complete EN 1998 proto references 18 enum types excluded from protobuf by the current JSON schema, including `DeGroundCombo` and `AnalysisDirection`, without declaring or importing them. protobufjs cannot resolve the full artifact. The test extracts the real generated shell messages into a minimal probe with the real annex and collection tags; it does not claim that a complete artifact currently compiles or round-trips. Resolving enum ownership and numeric assignments is outside this scoped change.

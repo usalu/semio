@@ -1,0 +1,7 @@
+# Overlapping Grant Admission Audit
+
+The ticket-local `overlapping-grant-audit.test.ts` uses the real capacity decision and existing neutral observed-tree host and policy fixture. It models independent run and service observations of 3722 and 3194 MB with reservations 2459 and 1536 MB. For a hypothetical shared 2400 MB worker, exclusive credit reduces the run observation to 1322 MB while leaving the service observation unchanged. This is a controlled model, not proof of the exact live overlap.
+
+Run `20261216T084930335Z-85662-4whv8v` passed. With overlapping observations the real decision returned unmanaged 0, immediate headroom 284, reachable 7200 and unrealized 0 MB; with exclusive observations it returned 1484, 359, 6012 and 1137 MB respectively. In this case overlap is 75 MB more conservative for immediate headroom but overstates drained reachable capacity by 1188 MB. It is not correct to call every effect optimistic. The exact booking, host sample, timing and attribution govern the result.
+
+The existing observation-key credit only merges equal root PID, birth, boot and scope; an attached worker under a separately granted service is not such a match. Correct attribution requires authenticated per-process identity and overlapping membership, crediting each physical resident process once while preserving independent commitments and the unrealized portions of reservations. Unknown or vanished identities must not receive unproved overlap credit. This audit changed no scheduler or running process.

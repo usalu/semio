@@ -1,0 +1,14 @@
+[
+  {
+    "owner": "publication",
+    "contender": "retirement",
+    "whileHeld": "retry",
+    "afterRelease": "admit"
+  },
+  {
+    "owner": "retirement",
+    "contender": "publication",
+    "whileHeld": "retry",
+    "afterRelease": "admit"
+  }
+]

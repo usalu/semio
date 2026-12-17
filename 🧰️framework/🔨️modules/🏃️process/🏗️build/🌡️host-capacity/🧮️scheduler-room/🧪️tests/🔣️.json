@@ -1,0 +1,10 @@
+{
+ "version": 1,
+ "lightLane": { "megabytes": 1536, "maximumRequestMegabytes": 1024 },
+ "cases": [
+  { "id": "evidence-5000-needs-502-more", "totalMegabytes": 15845, "availableMegabytes": 9203, "budgetMegabytes": 11140, "spareMegabytes": 4498 },
+  { "id": "spare-covers-5000", "totalMegabytes": 15845, "availableMegabytes": 10203, "budgetMegabytes": 11140, "spareMegabytes": 5498 },
+  { "id": "available-below-floor-and-lane", "totalMegabytes": 15845, "availableMegabytes": 4000, "budgetMegabytes": 11140, "spareMegabytes": 0 },
+  { "id": "small-host-lane-capped-by-the-decision", "totalMegabytes": 4096, "availableMegabytes": 3000, "budgetMegabytes": 1024, "spareMegabytes": 952 }
+ ]
+}

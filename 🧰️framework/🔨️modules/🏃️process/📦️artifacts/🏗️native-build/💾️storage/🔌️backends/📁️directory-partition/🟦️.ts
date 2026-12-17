@@ -1,12 +1,19 @@
-import {openNativeDirectoryImageStorageV1,retireNativeDirectoryImageStorageV1} from "../../📁️image/🟦️.ts";
-import {captureFixedNativeImageCleanupV1,captureFixedNativeProtectedMaintenanceV1,captureFixedNativeProtectedParentV1,requireFixedNativeImageCloseV1,retireFixedNativeFundedChildV1,retireNativeFixedPlatformWithWriterV1,withFixedNativeChildStorageV1,withFixedNativeDisposableChildStorageV1,withFixedNativeFundedChildStorageV1,withFixedNativeImageCleanupReadV1,withFixedNativeMaintenanceChildStorageV1} from "../../🧱️fixed/🟦️.ts";
+import {directoryPartitionPublicationOperationsV1} from "./📤️publication/🟦️.ts";
+import {openExistingNativeFixedPlatformV1,openNativeFixedPlatformV1,retireNativeFixedPlatformV1,captureFixedNativeImageCleanupV1,captureFixedNativeProtectedMaintenanceV1,captureFixedNativeProtectedParentV1,requireFixedNativeImageCloseV1,retireFixedNativeFundedChildV1,retireNativeFixedPlatformWithWriterV1,withFixedNativeChildStorageV1,withFixedNativeDisposableChildStorageV1,withFixedNativeFundedChildStorageV1,withFixedNativeImageCleanupReadV1,withFixedNativeMaintenanceChildStorageV1} from "../../🧱️fixed/🟦️.ts";
 import {withAcceptedPhysicalCleanupV1,beginAcceptedPhysicalCleanupV1} from "../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
-import type {ResourceLeaseControl} from "../../../../../🔒️leases/🟦️.ts";
+import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../🔒️leases/🟦️.ts";
+import type {NativeImageRetirementRequestV1} from "../../🌐️platform/📋️contract/🟦️.ts";
+import type {NativePlatformRecomputableRetirementV1} from "../../🧹️whole/🟦️.ts";
+import {directoryPartitionHostV1} from "./🏠️host/🟦️.ts";
 import type {NativeFixedPlatformOptionsV1} from "../../🔌️port/🟦️.ts";
 import type {NativeImageStorageV1} from "../../🌐️platform/📋️contract/🟦️.ts";
 import {bindNativeStorageOperationsV1,type NativeStorageOperationsV1} from "../📋️contract/🟦️.ts";
-import {directoryPartitionPublicationOperationsV1} from "./📤️publication/🟦️.ts";
 import "./📐️geometry/🟦️.ts";
+
+/** 📁️ Opens the first-party directory-partition backend without a caller-supplied platform capability. */
+function openDirectoryPartitionStorageV1(options:NativeFixedPlatformOptionsV1):Promise<NativeImageStorageV1>{checkResourceLeaseControl(options.control);if(!directoryPartitionHostV1())throw Error("Directory partition backend unavailable on this platform");return openNativeFixedPlatformV1(options);}
+/** ♻️ Retires only through the first-party directory-partition backend and exact retained writer protocol. */
+function retireDirectoryPartitionStorageV1(options:NativeFixedPlatformOptionsV1,request?:NativeImageRetirementRequestV1,recomputable?:NativePlatformRecomputableRetirementV1):Promise<boolean>{if(!directoryPartitionHostV1())throw Error("Directory partition backend unavailable on this platform");return retireNativeFixedPlatformV1(options,request,recomputable);}
 
 /** 🗜️ Runs one body inside the directory partition and its accepted physical cleanup: the body receives the cleanup's body control, so a failure inside it is contained by the cleanup and settles with the backing's close instead of failing the admission of the original that owns it. */
 function withDirectoryPartitionStorageV1<T>(options:NativeFixedPlatformOptionsV1,run:(image:NativeImageStorageV1,control:ResourceLeaseControl)=>Promise<T>,open:(options:NativeFixedPlatformOptionsV1)=>Promise<NativeImageStorageV1>):Promise<T>{
@@ -27,10 +34,11 @@ function withDirectoryPartitionStorageV1<T>(options:NativeFixedPlatformOptionsV1
 
 /** 📁️ Routes the storage operations to the portable directory partition that runs unprivileged on every desktop host. */
 export const directoryPartitionStorageOperationsV1:NativeStorageOperationsV1=Object.freeze({
- open:openNativeDirectoryImageStorageV1,
- openExisting:()=>Promise.reject(Error("Existing mounted-image recovery unavailable on this host")),
+ publication:directoryPartitionPublicationOperationsV1,
+ open:openDirectoryPartitionStorageV1,
+ openExisting:(options,mode)=>{if(mode!=="mounted"&&mode!=="maintenance")throw Error("Declared existing directory scope required");if(!directoryPartitionHostV1())throw Error("Directory partition backend unavailable on this platform");return openExistingNativeFixedPlatformV1(options);},
  withStorage:withDirectoryPartitionStorageV1,
- retire:retireNativeDirectoryImageStorageV1,
+ retire:retireDirectoryPartitionStorageV1,
  retireWithWriter:retireNativeFixedPlatformWithWriterV1,
  captureCleanup:captureFixedNativeImageCleanupV1,
  withCleanupRead:withFixedNativeImageCleanupReadV1,
@@ -41,7 +49,6 @@ export const directoryPartitionStorageOperationsV1:NativeStorageOperationsV1=Obj
  withFundedChild:withFixedNativeFundedChildStorageV1,
  retireFundedChild:retireFixedNativeFundedChildV1,
  captureProtectedParent:captureFixedNativeProtectedParentV1,
- captureProtectedMaintenance:captureFixedNativeProtectedMaintenanceV1,
- publication:directoryPartitionPublicationOperationsV1
+ captureProtectedMaintenance:captureFixedNativeProtectedMaintenanceV1
 });
 bindNativeStorageOperationsV1("directory-partition",directoryPartitionStorageOperationsV1);

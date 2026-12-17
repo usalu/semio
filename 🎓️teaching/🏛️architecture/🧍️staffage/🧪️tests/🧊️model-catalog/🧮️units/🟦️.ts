@@ -13,7 +13,7 @@ import { frameTimes } from "../../../🔨️modules/🧊️volume/🟦️.ts";
 import { type Unit } from "../../🧰️support/🧩️shards/🟦️.ts";
 
 /** 📋️ What drives the time of one asset: its rig size, presentation pose, poses (without key poses) and clips with their frame counts. */
-export type PlanAsset = { readonly bones: number; readonly defaultPose: string; readonly poses: readonly string[]; readonly clips: readonly (readonly [string, number])[] };
+export type PlanAsset = { readonly bones: number; readonly defaultPose: string; readonly poses: readonly string[]; readonly clips: readonly (readonly [string, number, number])[] };
 
 /** 🔢️ The coefficients of the estimate (seconds), the shard target, the long budget of a case and the assets whose shards run last. */
 export type Coefficients = { readonly budgetSeconds: number; readonly targetSeconds: number; readonly baseSeconds: number; readonly perClipSeconds: number; readonly perKiloBoneFrameSeconds: number; readonly perPoseSeconds: number; readonly zipShare: number; readonly megabytesPerKiloBoneFrame: number; readonly megabytesPerClip: number; readonly megabytesPerPose: number; readonly consumedShare: number; readonly reserveMegabytes: number; readonly unsettled: readonly string[] };
@@ -21,12 +21,22 @@ export type Coefficients = { readonly budgetSeconds: number; readonly targetSeco
 /** 🧩️ One unit of the sweep: an asset (`group` null) or one group of a split asset; `rest` marks the unit that runs the shared checks, `zip` the unit that makes the complete set of a split asset and checks its ZIP. */
 export type CaseUnit = Unit & { readonly asset: string; readonly group: null | { readonly clips: readonly string[]; readonly poses: readonly string[] }; readonly rest: boolean; readonly zip: boolean };
 
+/** 🪙️ The most samples the files of a clip hold per animated channel: the exports write the key times of a channel and, between two keys whose ease is not `step`, every frame of the way; a clip never holds more than its frame count. Every key series (the pose keys and each track) adds its own keys and moving frames, so the union of their times is bounded by the sum. */
+export const keyedFrames = (clip: Pick<Asset["clips"][number], "durationS" | "fps" | "keys" | "tracks">): number => {
+  const series: readonly { readonly ease: (index: number) => string; readonly times: readonly number[] }[] = [
+    { ease: (i) => clip.keys[i]!.ease, times: clip.keys.map((k) => k.t) },
+    ...clip.tracks.map((track) => ({ ease: () => track.ease as string, times: track.keys.map((k) => k.t) })),
+  ];
+  const held = series.reduce((sum, { ease, times }) => sum + times.reduce((inner, t, i) => inner + 1 + (i + 1 < times.length && ease(i) !== "step" ? Math.ceil((times[i + 1]! - t) * clip.fps) : 0), 0), 1);
+  return Math.min(frameTimes(clip as never).length, held);
+};
+
 /** 📋️ The plan entry of an asset. */
 export const planOf = (asset: Asset): PlanAsset => ({
   bones: asset.rig.bones.length,
   defaultPose: asset.presentation.defaultPose,
   poses: asset.poses.filter((p) => p.key !== true).map((p) => p.id),
-  clips: asset.clips.map((c) => [c.id, frameTimes(c).length] as const),
+  clips: asset.clips.map((c) => [c.id, frameTimes(c).length, keyedFrames(c)] as const),
 });
 
 const clipSeconds = (plan: PlanAsset, frames: number, c: Coefficients): number => c.perClipSeconds + (c.perKiloBoneFrameSeconds * plan.bones * frames) / 1000;
@@ -61,11 +71,11 @@ export function unitsOfAsset(id: string, plan: PlanAsset, c: Coefficients): Case
 }
 
 /** 🗜️ The unit that makes the complete file set of a split asset and checks its one ZIP. */
-/** 💾️ The most disk a unit keeps at once, in megabytes: every clip and pose it exports (files and the ZIP of the group, fitted to the measured exports of barista, used-washbasin-vanity and beach-volleyball-player and rounded up), and for the zip unit, which removes each file once it is in the ZIP, the `consumedShare` of that; plus the reserve. */
+/** 💾️ The most disk a unit keeps at once, in megabytes: every clip (by the frames its files hold, `keyedFrames`: keys and the frames between two eased keys, not the dense timeline of a sparsely keyed clip) and pose it exports (files and the ZIP of the group, fitted to the measured exports of barista, used-washbasin-vanity and beach-volleyball-player and rounded up), and for the zip unit, which removes each file once it is in the ZIP, the `consumedShare` of that; plus the reserve. */
 export function peakMegabytes(unit: CaseUnit, plan: PlanAsset, c: Coefficients): number {
   const clips = unit.group === null ? plan.clips : plan.clips.filter(([id]) => unit.group!.clips.includes(id));
   const poses = unit.group === null ? plan.poses.length : unit.group.poses.length;
-  const files = c.megabytesPerKiloBoneFrame * clips.reduce((sum, [, frames]) => sum + (plan.bones * frames) / 1000, 0) + c.megabytesPerClip * clips.length + c.megabytesPerPose * poses;
+  const files = c.megabytesPerKiloBoneFrame * clips.reduce((sum, [, , keyed]) => sum + (plan.bones * keyed) / 1000, 0) + c.megabytesPerClip * clips.length + c.megabytesPerPose * poses;
   return (unit.zip ? c.consumedShare : 1) * files + c.reserveMegabytes;
 }
 

@@ -1,0 +1,7 @@
+# Post-actor authenticated flow and focused evidence
+
+Read-only inspection of the physical stage found no additional definite post-actor blocker. The retained catalog must finish binding component/emitter packets, closed actor, module, codecs and exact open target before private Hub startup; then the shared CAD scenario enforces readiness, credential sign-in, private space, artifact creation, open-plan and grant authority, socket sessions and reconnect convergence. The detailed gates and failure locations are in hub-auth-runtime-diagnostics.md. None can be credited from descriptor acceptance alone.
+
+Focused Bun fixture run 20261213T222405953Z-47154-brvo7h passed 6/6 tests and 69 assertions on the physical stage. The tests use Ajv and SQLite independent oracles for the reconnect/session, creation replay, cross-principal refusal, convergence and operation fixture laws. They are fast local contract checks and do not start a Hub.
+
+The closest stronger existing runtime proof is 🌎️hub/🧪️tests/🔬️bin-unit/🧭️open-plan/🔬️unit/📐️cad-convergence-laws/🦀️.rs:117, two_authors_exchange_the_cad_fixture_envelopes_byte_exact_across_a_drop. It starts a real socket server and exchanges the same four operation envelopes with two token holders, but seeds catalog and genesis rather than proving the retained trusted publication. Its native build was not launched in parallel with the actual acceptance. The quickest noncompeting independent work is the already-run neutral fixture suite; only the real active scenario can prove the complete authority chain.

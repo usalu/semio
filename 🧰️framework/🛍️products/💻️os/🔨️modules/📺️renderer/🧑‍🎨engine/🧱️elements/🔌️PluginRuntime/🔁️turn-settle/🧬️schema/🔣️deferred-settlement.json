@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "stale",
+    "positive",
+    "requiredSurface",
+    "mandatoryCrossings"
+  ],
+  "properties": {
+    "stale": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "positive": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "requiredSurface": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mandatoryCrossings": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

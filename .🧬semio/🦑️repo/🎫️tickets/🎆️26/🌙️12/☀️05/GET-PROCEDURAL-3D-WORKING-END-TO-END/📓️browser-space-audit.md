@@ -1,0 +1,11 @@
+# Browser Space Audit
+
+Read-only inspection for the Generation2D browser build found no established safe immediate 11 GB reclaim while preserving active work and dependency rollback. No cache content was removed.
+
+`repo cache gc --dry-run --json`, run 20261216T172342793Z-14389-dygxmc, proposes retiring six dependency generations and rebirthing the entire oversized Dependencies image under the 32 GiB unmap limit, draining running commands first. Whole-image rebirth is disruptive to the active browser and would require dependency restoration. This is a plan, not a measure of immediately reclaimable physical bytes.
+
+The cache ledger observed Dependencies allocated 27,655,233,536 bytes and used 27,128,184,832 bytes, with only 527,048,704 bytes of image blocks currently marked reclaimable. Rust had 645,926,912 reclaimable image bytes, but the live installer held shared Rust image, registry, and compiler-writer leases; it must not be compacted or pruned underneath the active build. The Products image had only 18,546,688 reclaimable bytes. Ledger area sizes for the dependency generation trees were unknown, not zero.
+
+The six present retired generation directories are the immediate predecessor named by each current pointer: root `82816453106c24a5663a`, ✏️s `c8cc0b9d481af0259830`, 🌎️hub `11878fba840685f39ddb`, 🎓️teaching `f28892f6fc1a6a2174a6`, ♻️mit-bestand `8459e9b7eb52d89efd93`, and 🏢️semio-tech `6d70039c01a4c3871e1e`. The consumer receipt names all six newly current generations. Collecting these predecessors sacrifices rollback; their unique physical bytes are unknown and logical inventory sizes cannot be summed as physical savings when blocks can be shared. The six current pointer sizes total approximately 9.98 GB, which does not establish that the six old trees provide 11 GB of unique physical blocks.
+
+After the active work completes, an owner-controlled generation-specific collector or idle image compaction could be planned again with current leases and a physical block measurement. Preserving both current and rollback generations rules out the six observed predecessor trees for the present request. Recheck host headroom and the cache plan at execution time; both change as active jobs allocate or release space.

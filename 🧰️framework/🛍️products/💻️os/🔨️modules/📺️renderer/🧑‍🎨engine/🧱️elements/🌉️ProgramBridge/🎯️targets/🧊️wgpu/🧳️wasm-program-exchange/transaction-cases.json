@@ -1,0 +1,13 @@
+[
+  {"phase":"prepare","frames":[{"kind":"prepare","txn":"txn"}],"accepted":true},
+  {"phase":"commit","frames":[{"kind":"commit","txn":"txn"}],"accepted":true},
+  {"phase":"rollback","frames":[{"kind":"rollback","txn":"txn"}],"accepted":true},
+  {"phase":"commit","frames":[],"accepted":false},
+  {"phase":"commit","frames":[{"kind":"commit","txn":"other"}],"accepted":false},
+  {"phase":"commit","frames":[{"kind":"rollback","txn":"txn"}],"accepted":false},
+  {"phase":"commit","frames":[{"kind":"commit","txn":"txn"},{"kind":"commit","txn":"txn"}],"accepted":false},
+  {"phase":"commit","frames":[{"kind":"error","reply":1}],"accepted":true},
+  {"phase":"commit","frames":[{"kind":"error","reply":2}],"accepted":false},
+  {"phase":"commit","frames":[{"kind":"error"}],"accepted":false},
+  {"phase":"commit","frames":[{"kind":"error","reply":1},{"kind":"commit","txn":"txn"}],"accepted":false}
+]

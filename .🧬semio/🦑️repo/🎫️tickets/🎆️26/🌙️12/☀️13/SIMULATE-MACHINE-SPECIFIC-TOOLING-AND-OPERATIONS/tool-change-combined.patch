@@ -1,0 +1,1297 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json	
+@@ -443,6 +443,7 @@
+             }
+           }
+         },
++{"type":"object","additionalProperties":false,"required":["recipe","toolIndex","probeRadius","flangeOffset","changeTime","reach"],"properties":{"recipe":{"const":"toolChange"},"toolIndex":{"type":"string","minLength":1},"probeRadius":{"type":"string","minLength":1},"flangeOffset":{"type":"string","minLength":1},"changeTime":{"type":"string","minLength":1},"reach":{"type":"string","minLength":1}}},
+         {
+           "type": "object",
+           "additionalProperties": false,
+@@ -803,6 +804,7 @@
+             }
+           }
+         },
++{"type":"object","additionalProperties":false,"required":["measure","toolIndex","probeRadius","flangeOffset","changeSeconds","reach","pose"],"properties":{"measure":{"const":"toolChange"},"toolIndex":{"type":"number","minimum":0,"multipleOf":1},"probeRadius":{"type":"number","exclusiveMinimum":0},"flangeOffset":{"type":"number","exclusiveMinimum":0},"changeSeconds":{"type":"number","exclusiveMinimum":0},"reach":{"type":"number","exclusiveMinimum":0},"pose":{"$ref":"#/$defs/Process3dPose"}}},
+         {
+           "type": "object",
+           "additionalProperties": false,
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱create-step/🧬️schema/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱create-step/🧬️schema/🔣️.json	
+@@ -1384,6 +1384,7 @@
+                 }
+               }
+             },
++{"type":"object","additionalProperties":false,"required":["measure","toolIndex","probeRadius","flangeOffset","changeSeconds","reach","pose"],"properties":{"measure":{"const":"toolChange"},"toolIndex":{"type":"number","minimum":0,"multipleOf":1},"probeRadius":{"type":"number","exclusiveMinimum":0},"flangeOffset":{"type":"number","exclusiveMinimum":0},"changeSeconds":{"type":"number","exclusiveMinimum":0},"reach":{"type":"number","exclusiveMinimum":0},"pose":{"title":"Pose","type":"object","additionalProperties":false,"required":["position","axis","angle"],"properties":{"position":{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3,"x-semio-ui":{"widget":"vector","role":"value","label":{"en":"Position","de":"Position"},"description":{"en":"Origin of the tool in stock coordinates, in metres.","de":"Ursprung des Werkzeugs in Rohteilkoordinaten, in Metern."},"unit":"m","step":0.001}},"axis":{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3,"x-semio-ui":{"widget":"vector","role":"value","label":{"en":"Rotation Axis","de":"Drehachse"},"description":{"en":"Direction the tool rotates about.","de":"Richtung, um die sich das Werkzeug dreht."}}},"angle":{"type":"number","x-semio-ui":{"widget":"dial","role":"value","label":{"en":"Angle","de":"Winkel"},"description":{"en":"Counter-clockwise rotation about the axis.","de":"Drehung gegen den Uhrzeigersinn um die Achse."},"unit":"rad","displayUnit":"deg","displayFactor":57.29577951308232,"step":0.017453292519943295,"softMin":-3.141592653589793,"softMax":3.141592653589793,"snaps":[-3.141592653589793,-1.5707963267948966,0,1.5707963267948966,3.141592653589793]}}},"x-semio-ui":{"role":"value","label":{"en":"Pose","de":"Lage"},"description":{"en":"Position and axis-angle rotation of the tool.","de":"Position und Achse-Winkel-Drehung des Werkzeugs."}}}}},
+             {
+               "type": "object",
+               "additionalProperties": false,
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📐replace-step-measure/🧬️schema/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📐replace-step-measure/🧬️schema/🔣️.json	
+@@ -1306,6 +1306,7 @@
+             }
+           }
+         },
++{"type":"object","additionalProperties":false,"required":["measure","toolIndex","probeRadius","flangeOffset","changeSeconds","reach","pose"],"properties":{"measure":{"const":"toolChange"},"toolIndex":{"type":"number","minimum":0,"multipleOf":1},"probeRadius":{"type":"number","exclusiveMinimum":0},"flangeOffset":{"type":"number","exclusiveMinimum":0},"changeSeconds":{"type":"number","exclusiveMinimum":0},"reach":{"type":"number","exclusiveMinimum":0},"pose":{"title":"Pose","type":"object","additionalProperties":false,"required":["position","axis","angle"],"properties":{"position":{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3,"x-semio-ui":{"widget":"vector","role":"value","label":{"en":"Position","de":"Position"},"description":{"en":"Origin of the tool in stock coordinates, in metres.","de":"Ursprung des Werkzeugs in Rohteilkoordinaten, in Metern."},"unit":"m","step":0.001}},"axis":{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3,"x-semio-ui":{"widget":"vector","role":"value","label":{"en":"Rotation Axis","de":"Drehachse"},"description":{"en":"Direction the tool rotates about.","de":"Richtung, um die sich das Werkzeug dreht."}}},"angle":{"type":"number","x-semio-ui":{"widget":"dial","role":"value","label":{"en":"Angle","de":"Winkel"},"description":{"en":"Counter-clockwise rotation about the axis.","de":"Drehung gegen den Uhrzeigersinn um die Achse."},"unit":"rad","displayUnit":"deg","displayFactor":57.29577951308232,"step":0.017453292519943295,"softMin":-3.141592653589793,"softMax":3.141592653589793,"snaps":[-3.141592653589793,-1.5707963267948966,0,1.5707963267948966,3.141592653589793]}}},"x-semio-ui":{"role":"value","label":{"en":"Pose","de":"Lage"},"description":{"en":"Position and axis-angle rotation of the tool.","de":"Position und Achse-Winkel-Drehung des Werkzeugs."}}}}},
+         {
+           "type": "object",
+           "additionalProperties": false,
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql	
+@@ -52,7 +52,7 @@
+   message: Process3dCatalogText!
+ }
+ 
+-union Process3dMeasureRecipe = Process3dMeasureRecipeDiscCut | Process3dMeasureRecipeBladeCut | Process3dMeasureRecipePocketCut | Process3dMeasureRecipeCountersinkCut | Process3dMeasureRecipeSlotCut | Process3dMeasureRecipeSphereCut | Process3dMeasureRecipeBoreDrill | Process3dMeasureRecipeCylinderAttach | Process3dMeasureRecipeBoxAttach | Process3dMeasureRecipeSphereAttach | Process3dMeasureRecipeWetCure | Process3dMeasureRecipeRoutedPass
++union Process3dMeasureRecipe = Process3dMeasureRecipeDiscCut | Process3dMeasureRecipeBladeCut | Process3dMeasureRecipePocketCut | Process3dMeasureRecipeCountersinkCut | Process3dMeasureRecipeSlotCut | Process3dMeasureRecipeSphereCut | Process3dMeasureRecipeBoreDrill | Process3dMeasureRecipeCylinderAttach | Process3dMeasureRecipeBoxAttach | Process3dMeasureRecipeSphereAttach | Process3dMeasureRecipeWetCure | Process3dMeasureRecipeRoutedPass | Process3dMeasureRecipeToolChange
+ union Process3dDiscOrientation = Process3dDiscAxial | Process3dDiscEdgeOn | Process3dDiscBevel | Process3dDiscMiter
+ type Process3dDiscAxial { kind: String! }
+ type Process3dDiscEdgeOn { kind: String! }
+@@ -70,6 +70,7 @@
+ type Process3dMeasureRecipeSphereAttach { recipe: String! radius: String! }
+ type Process3dMeasureRecipeWetCure { recipe: String! duration: String! width: String! depth: String! }
+ type Process3dMeasureRecipeRoutedPass { recipe: String! diameter: String! depth: String! }
++type Process3dMeasureRecipeToolChange { recipe: String! toolIndex: String! probeRadius: String! flangeOffset: String! changeTime: String! reach: String! }
+ 
+ type Process3dCapabilityParameter {
+   id: String!
+@@ -134,13 +135,14 @@
+   capabilityId: String!
+ }
+ 
+-union Process3dMeasure = Process3dMeasureCut | Process3dMeasureDrill | Process3dMeasureAttach | Process3dMeasureWetCure | Process3dMeasureRoutedPass
++union Process3dMeasure = Process3dMeasureCut | Process3dMeasureDrill | Process3dMeasureAttach | Process3dMeasureWetCure | Process3dMeasureRoutedPass | Process3dMeasureToolChange
+ type Process3dMeasureCut { measure: String! tool: Process3dWorkingSolid! pose: Process3dPose! }
+ type Process3dMeasureDrill { measure: String! radius: Binary64Word! depth: Binary64Word! pose: Process3dPose! }
+ type Process3dMeasureAttach { measure: String! component: Process3dWorkingSolid! pose: Process3dPose! }
+ type Process3dMeasureWetCure { measure: String! durationSeconds: Binary64Word! blanketWidth: Binary64Word! blanketDepth: Binary64Word! pose: Process3dPose! }
+ type Process3dRoutePoint { x: Binary64Word! y: Binary64Word! }
+ type Process3dMeasureRoutedPass { measure: String! diameter: Binary64Word! depth: Binary64Word! path: [Process3dRoutePoint!]! pose: Process3dPose! }
++type Process3dMeasureToolChange { measure: String! toolIndex: Binary64Word! probeRadius: Binary64Word! flangeOffset: Binary64Word! changeSeconds: Binary64Word! reach: Binary64Word! pose: Process3dPose! }
+ 
+ type Process3dStep {
+   id: String!
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto	
+@@ -108,6 +108,7 @@
+     Process3dMeasureRecipeWetCure wet_cure = 10;
+     Process3dMeasureRecipeCountersinkCut countersink_cut = 12;
+     Process3dMeasureRecipeRoutedPass routed_pass = 11;
++    Process3dMeasureRecipeToolChange tool_change = 13;
+   }
+ }
+ message Process3dDiscOrientation { oneof kind { bool axial = 1; bool edge_on = 2; string bevel = 3; string miter = 4; } }
+@@ -123,6 +124,7 @@
+ message Process3dMeasureRecipeSphereAttach { string radius = 1; }
+ message Process3dMeasureRecipeWetCure { string duration = 1; string width = 2; string depth = 3; }
+ message Process3dMeasureRecipeRoutedPass { string diameter = 1; string depth = 2; }
++message Process3dMeasureRecipeToolChange { string tool_index = 1; string probe_radius = 2; string flange_offset = 3; string change_time = 4; string reach = 5; }
+ 
+ message Process3dCapabilityParameter {
+   string id = 1;
+@@ -207,6 +209,7 @@
+     Process3dMeasureAttach attach = 3;
+     Process3dMeasureWetCure wet_cure = 4;
+     Process3dMeasureRoutedPass routed_pass = 5;
++    Process3dMeasureToolChange tool_change = 7;
+   }
+ }
+ message Process3dMeasureCut { Process3dWorkingSolid tool = 1; Process3dPose pose = 2; }
+@@ -215,6 +218,7 @@
+ message Process3dMeasureWetCure { double duration_seconds = 1; double blanket_width = 2; double blanket_depth = 3; Process3dPose pose = 4; }
+ message Process3dRoutePoint { double x = 1; double y = 2; }
+ message Process3dMeasureRoutedPass { double diameter = 1; double depth = 2; repeated Process3dRoutePoint path = 3; Process3dPose pose = 4; }
++message Process3dMeasureToolChange { double tool_index = 1; double probe_radius = 2; double flange_offset = 3; double change_seconds = 4; double reach = 5; Process3dPose pose = 6; }
+ 
+ message Process3dStep {
+   string id = 1;
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql	
+@@ -52,7 +52,7 @@
+   message: Process3dCatalogText!
+ }
+ 
+-union Process3dMeasureRecipe = Process3dMeasureRecipeDiscCut | Process3dMeasureRecipeBladeCut | Process3dMeasureRecipePocketCut | Process3dMeasureRecipeCountersinkCut | Process3dMeasureRecipeSlotCut | Process3dMeasureRecipeSphereCut | Process3dMeasureRecipeBoreDrill | Process3dMeasureRecipeCylinderAttach | Process3dMeasureRecipeBoxAttach | Process3dMeasureRecipeSphereAttach | Process3dMeasureRecipeWetCure | Process3dMeasureRecipeRoutedPass
++union Process3dMeasureRecipe = Process3dMeasureRecipeDiscCut | Process3dMeasureRecipeBladeCut | Process3dMeasureRecipePocketCut | Process3dMeasureRecipeCountersinkCut | Process3dMeasureRecipeSlotCut | Process3dMeasureRecipeSphereCut | Process3dMeasureRecipeBoreDrill | Process3dMeasureRecipeCylinderAttach | Process3dMeasureRecipeBoxAttach | Process3dMeasureRecipeSphereAttach | Process3dMeasureRecipeWetCure | Process3dMeasureRecipeRoutedPass | Process3dMeasureRecipeToolChange
+ union Process3dDiscOrientation = Process3dDiscAxial | Process3dDiscEdgeOn | Process3dDiscBevel | Process3dDiscMiter
+ type Process3dDiscAxial { kind: String! }
+ type Process3dDiscEdgeOn { kind: String! }
+@@ -70,6 +70,7 @@
+ type Process3dMeasureRecipeSphereAttach { recipe: String! radius: String! }
+ type Process3dMeasureRecipeWetCure { recipe: String! duration: String! width: String! depth: String! }
+ type Process3dMeasureRecipeRoutedPass { recipe: String! diameter: String! depth: String! }
++type Process3dMeasureRecipeToolChange { recipe: String! toolIndex: String! probeRadius: String! flangeOffset: String! changeTime: String! reach: String! }
+ 
+ type Process3dCapabilityParameter {
+   id: String!
+@@ -134,13 +135,14 @@
+   capabilityId: String!
+ }
+ 
+-union Process3dMeasure = Process3dMeasureCut | Process3dMeasureDrill | Process3dMeasureAttach | Process3dMeasureWetCure | Process3dMeasureRoutedPass
++union Process3dMeasure = Process3dMeasureCut | Process3dMeasureDrill | Process3dMeasureAttach | Process3dMeasureWetCure | Process3dMeasureRoutedPass | Process3dMeasureToolChange
+ type Process3dMeasureCut { measure: String! tool: Process3dWorkingSolid! pose: Process3dPose! }
+ type Process3dMeasureDrill { measure: String! radius: Binary64Word! depth: Binary64Word! pose: Process3dPose! }
+ type Process3dMeasureAttach { measure: String! component: Process3dWorkingSolid! pose: Process3dPose! }
+ type Process3dMeasureWetCure { measure: String! durationSeconds: Binary64Word! blanketWidth: Binary64Word! blanketDepth: Binary64Word! pose: Process3dPose! }
+ type Process3dRoutePoint { x: Binary64Word! y: Binary64Word! }
+ type Process3dMeasureRoutedPass { measure: String! diameter: Binary64Word! depth: Binary64Word! path: [Process3dRoutePoint!]! pose: Process3dPose! }
++type Process3dMeasureToolChange { measure: String! toolIndex: Binary64Word! probeRadius: Binary64Word! flangeOffset: Binary64Word! changeSeconds: Binary64Word! reach: Binary64Word! pose: Process3dPose! }
+ 
+ type Process3dStep {
+   id: String!
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto	
+@@ -108,6 +108,7 @@
+     Process3dMeasureRecipeWetCure wet_cure = 10;
+     Process3dMeasureRecipeCountersinkCut countersink_cut = 12;
+     Process3dMeasureRecipeRoutedPass routed_pass = 11;
++    Process3dMeasureRecipeToolChange tool_change = 13;
+   }
+ }
+ message Process3dDiscOrientation { oneof kind { bool axial = 1; bool edge_on = 2; string bevel = 3; string miter = 4; } }
+@@ -123,6 +124,7 @@
+ message Process3dMeasureRecipeSphereAttach { string radius = 1; }
+ message Process3dMeasureRecipeWetCure { string duration = 1; string width = 2; string depth = 3; }
+ message Process3dMeasureRecipeRoutedPass { string diameter = 1; string depth = 2; }
++message Process3dMeasureRecipeToolChange { string tool_index = 1; string probe_radius = 2; string flange_offset = 3; string change_time = 4; string reach = 5; }
+ 
+ message Process3dCapabilityParameter {
+   string id = 1;
+@@ -207,6 +209,7 @@
+     Process3dMeasureAttach attach = 3;
+     Process3dMeasureWetCure wet_cure = 4;
+     Process3dMeasureRoutedPass routed_pass = 5;
++    Process3dMeasureToolChange tool_change = 7;
+   }
+ }
+ message Process3dMeasureCut { Process3dWorkingSolid tool = 1; Process3dPose pose = 2; }
+@@ -215,6 +218,7 @@
+ message Process3dMeasureWetCure { double duration_seconds = 1; double blanket_width = 2; double blanket_depth = 3; Process3dPose pose = 4; }
+ message Process3dRoutePoint { double x = 1; double y = 2; }
+ message Process3dMeasureRoutedPass { double diameter = 1; double depth = 2; repeated Process3dRoutePoint path = 3; Process3dPose pose = 4; }
++message Process3dMeasureToolChange { double tool_index = 1; double probe_radius = 2; double flange_offset = 3; double change_seconds = 4; double reach = 5; Process3dPose pose = 6; }
+ 
+ message Process3dStep {
+   string id = 1;
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs	
+@@ -206,6 +206,8 @@
+     Attach { component: WorkingSolid, pose: Pose },
+     /// 💧️ Keeps concrete moist without adding material.
+     WetCure { duration_seconds: f64, blanket_width: f64, blanket_depth: f64, pose: Pose },
++    /// 🔧️ Changes a rack tool and probes the current workpiece face.
++    ToolChange { tool_index: f64, probe_radius: f64, flange_offset: f64, change_seconds: f64, reach: f64, pose: Pose },
+     /// 🛤️ A vertical flat-end cutter following two authored planar endpoints on the stock top.
+     RoutedPass {
+         #[dsl(unit = "m")]
+@@ -225,12 +227,13 @@
+             ProcessMeasure::Drill { .. } => "drill",
+             ProcessMeasure::Attach { .. } => "attach",
+             ProcessMeasure::WetCure { .. } => "wetCure",
++            ProcessMeasure::ToolChange { .. } => "toolChange",
+         }
+     }
+ 
+     pub fn pose(&self) -> &Pose {
+         match self {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } => pose,
+         }
+     }
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs	
+@@ -60,6 +60,7 @@
+     Drill,
+     Attach,
+     WetCure,
++    ToolChange,
+ }
+ 
+ /// 🌐️ One catalog-sourced text in every supported language, with no default language: machine, capability and parameter labels, descriptions and rule messages.
+@@ -318,6 +319,8 @@
+     SphereAttach { radius: String },
+     /// 💧️ Wet-curing duration and blanket footprint parameter ids.
+     WetCure { duration: String, width: String, depth: String },
++    /// 🔧️ Rack selection and probe measurement parameter ids.
++    ToolChange { tool_index: String, probe_radius: String, flange_offset: String, change_time: String, reach: String },
+     /// 🛤️ A vertical end mill following an explicitly authored planar route.
+     RoutedPass { diameter: String, depth: String },
+ }
+@@ -340,6 +343,7 @@
+             Self::CylinderAttach { radius, length } => vec![(radius, Length), (length, Length)],
+             Self::BoxAttach { width, depth, height } => vec![(width, Length), (depth, Length), (height, Length)],
+             Self::WetCure { duration, width, depth } => vec![(duration, Duration), (width, Length), (depth, Length)],
++            Self::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![(tool_index, ParameterUnit::Count), (probe_radius, Length), (flange_offset, Length), (change_time, Duration), (reach, Length)],
+         }
+     }
+ 
+@@ -348,6 +352,7 @@
+             MeasureRecipe::DiscCut { .. } | MeasureRecipe::BladeCut { .. } | MeasureRecipe::PocketCut { .. } | MeasureRecipe::CountersinkCut { .. } | MeasureRecipe::RoutedPass { .. } | MeasureRecipe::SlotCut { .. } | MeasureRecipe::SphereCut { .. } => MeasureKind::Cut,
+             MeasureRecipe::BoreDrill { .. } => MeasureKind::Drill,
+             MeasureRecipe::WetCure { .. } => MeasureKind::WetCure,
++            MeasureRecipe::ToolChange { .. } => MeasureKind::ToolChange,
+             MeasureRecipe::CylinderAttach { .. } | MeasureRecipe::BoxAttach { .. } | MeasureRecipe::SphereAttach { .. } => MeasureKind::Attach,
+         }
+     }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts	
+@@ -14,7 +14,7 @@
+ export type Process3dRuleOperand={operand:"stock";quantity:StockQuantity}|{operand:"parameter";id:string}|{operand:"placement";quantity:Process3dPlacementQuantity}|{operand:"constant";value:Binary64};
+ export interface Process3dCapabilityRule{id:string;left:Process3dRuleOperand;comparison:Process3dComparison;right:Process3dRuleOperand;factor:Binary64;margin:Binary64;severity:Process3dRuleSeverity;message:Process3dCatalogText}
+ export type Process3dDiscOrientation={kind:"axial"}|{kind:"edgeOn"}|{kind:"bevel"|"miter";angle:string};
+-export type Process3dMeasureRecipe={recipe:"discCut";diameter:string;kerf:string;orientation:Process3dDiscOrientation}|{recipe:"bladeCut";kerf:string;length:string;depth:string}|{recipe:"pocketCut";diameter:string;depth:string}|{recipe:"countersinkCut";bore:string;cutter:string;depth:string;angle:string}|{recipe:"slotCut";width:string;length:string;depth:string}|{recipe:"sphereCut";radius:string}|{recipe:"boreDrill";radius:string;depth:string}|{recipe:"cylinderAttach";radius:string;length:string}|{recipe:"boxAttach";width:string;depth:string;height:string}|{recipe:"sphereAttach";radius:string}|{recipe:"wetCure";duration:string;width:string;depth:string}|{recipe:"routedPass";diameter:string;depth:string};
++export type Process3dMeasureRecipe={recipe:"discCut";diameter:string;kerf:string;orientation:Process3dDiscOrientation}|{recipe:"bladeCut";kerf:string;length:string;depth:string}|{recipe:"pocketCut";diameter:string;depth:string}|{recipe:"countersinkCut";bore:string;cutter:string;depth:string;angle:string}|{recipe:"slotCut";width:string;length:string;depth:string}|{recipe:"sphereCut";radius:string}|{recipe:"boreDrill";radius:string;depth:string}|{recipe:"cylinderAttach";radius:string;length:string}|{recipe:"boxAttach";width:string;depth:string;height:string}|{recipe:"sphereAttach";radius:string}|{recipe:"wetCure";duration:string;width:string;depth:string}|{recipe:"routedPass";diameter:string;depth:string}|{recipe:"toolChange";toolIndex:string;probeRadius:string;flangeOffset:string;changeTime:string;reach:string};
+ export interface Process3dCapabilityParameter{id:string;label:Process3dCatalogText;value:Binary64;unit:Process3dParameterUnit;min:Binary64;max:Binary64;step:Binary64}
+ export interface Process3dCapabilityDuration{setupSeconds:Binary64;secondsPerCubicMeter:Binary64}
+ export interface Process3dCapability{id:string;label:Process3dCatalogText;description:Process3dCatalogText;iconId:string;recipe:Process3dMeasureRecipe;parameters:Process3dCapabilityParameter[];rules:Process3dCapabilityRule[];duration:Process3dCapabilityDuration}
+@@ -24,7 +24,7 @@
+ export type Process3dStockMaterial="concrete";
+ export interface Process3dStock{id:string;label:string;solid:Process3dWorkingSolid;pose:Process3dPose;material?:Process3dStockMaterial}
+ export interface Process3dStepOrigin{machineId:string;capabilityId:string}
+-export type Process3dMeasure={measure:"cut";tool:Process3dWorkingSolid;pose:Process3dPose}|{measure:"drill";radius:Binary64;depth:Binary64;pose:Process3dPose}|{measure:"attach";component:Process3dWorkingSolid;pose:Process3dPose}|{measure:"wetCure";durationSeconds:Binary64;blanketWidth:Binary64;blanketDepth:Binary64;pose:Process3dPose}|{measure:"routedPass";diameter:Binary64;depth:Binary64;path:Process3dRoutePath;pose:Process3dPose};
++export type Process3dMeasure={measure:"cut";tool:Process3dWorkingSolid;pose:Process3dPose}|{measure:"drill";radius:Binary64;depth:Binary64;pose:Process3dPose}|{measure:"attach";component:Process3dWorkingSolid;pose:Process3dPose}|{measure:"wetCure";durationSeconds:Binary64;blanketWidth:Binary64;blanketDepth:Binary64;pose:Process3dPose}|{measure:"routedPass";diameter:Binary64;depth:Binary64;path:Process3dRoutePath;pose:Process3dPose}|{measure:"toolChange";toolIndex:Binary64;probeRadius:Binary64;flangeOffset:Binary64;changeSeconds:Binary64;reach:Binary64;pose:Process3dPose};
+ export type Process3dRoutePath=[[Binary64,Binary64],[Binary64,Binary64]];
+ export interface Process3dStep{id:string;label:string;input:string;enabled:boolean;origin?:Process3dStepOrigin;measure:Process3dMeasure}
+ export interface Process3dSnapshot{workshop:Process3dWorkshop;stockId:string;stockLabel:string;stockPose:Process3dPose;stockPayload:Process3dStock;stockSolid:ArtifactChildHandle;steps:ArtifactChildHandle;stepPayloads:Process3dStep[];toolSolids:ArtifactChildHandle[]}
+@@ -38,7 +38,7 @@
+ export function parseArtifactChildHandle(v:unknown):ArtifactChildHandle{const r=processRecord(v),t=processRecord(r.target),d=processRecord(t.dialect);return{childId:processText(r.childId),target:{artifactId:processText(t.artifactId),dialect:{artifactKind:processText(d.artifactKind),standard:processText(d.standard),subset:processText(d.subset)}}}}
+ export function parseProcess3dPose(v:unknown):Process3dPose{const r=processRecord(v);return{position:triple(r.position),axis:triple(r.axis),angle:parseBinary64(r.angle)}}
+ export function parseProcess3dWorkingSolid(v:unknown):Process3dWorkingSolid{const r=processRecord(v);switch(r.kind){case"box":return{kind:"box",width:parseBinary64(r.width),depth:parseBinary64(r.depth),height:parseBinary64(r.height)};case"cylinder":return{kind:"cylinder",radius:parseBinary64(r.radius),height:parseBinary64(r.height)};case"frustum":return{kind:"frustum",bottomRadius:parseBinary64(r.bottomRadius),topRadius:parseBinary64(r.topRadius),height:parseBinary64(r.height)};case"sphere":return{kind:"sphere",radius:parseBinary64(r.radius)};case"importedMesh":return{kind:"importedMesh",meshUrl:processText(r.meshUrl)};case"importedSolid":return{kind:"importedSolid",brepPack:processText(r.brepPack)};case"reference":return{kind:"reference",referenceId:processText(r.referenceId)};default:throw Error("Process3d unknown solid variant")}}
+-export function parseProcess3dMeasureRecipe(v:unknown):Process3dMeasureRecipe{const r=processRecord(v);switch(r.recipe){case"discCut":{const o=processRecord(r.orientation);switch(o.kind){case"axial":case"edgeOn":return{recipe:"discCut",diameter:processText(r.diameter),kerf:processText(r.kerf),orientation:{kind:o.kind}};case"bevel":case"miter":return{recipe:"discCut",diameter:processText(r.diameter),kerf:processText(r.kerf),orientation:{kind:o.kind,angle:processText(o.angle)}};default:throw new Error("Invalid disc orientation");}}case"bladeCut":return{recipe:"bladeCut",kerf:processText(r.kerf),length:processText(r.length),depth:processText(r.depth)};case"pocketCut":return{recipe:"pocketCut",diameter:processText(r.diameter),depth:processText(r.depth)};case"countersinkCut":return{recipe:"countersinkCut",bore:processText(r.bore),cutter:processText(r.cutter),depth:processText(r.depth),angle:processText(r.angle)};case"slotCut":return{recipe:"slotCut",width:processText(r.width),length:processText(r.length),depth:processText(r.depth)};case"sphereCut":return{recipe:"sphereCut",radius:processText(r.radius)};case"boreDrill":return{recipe:"boreDrill",radius:processText(r.radius),depth:processText(r.depth)};case"cylinderAttach":return{recipe:"cylinderAttach",radius:processText(r.radius),length:processText(r.length)};case"boxAttach":return{recipe:"boxAttach",width:processText(r.width),depth:processText(r.depth),height:processText(r.height)};case"sphereAttach":return{recipe:"sphereAttach",radius:processText(r.radius)};case"wetCure":return{recipe:"wetCure",duration:processText(r.duration),width:processText(r.width),depth:processText(r.depth)};case"routedPass":return{recipe:"routedPass",diameter:processText(r.diameter),depth:processText(r.depth)};default:throw Error("Process3d unknown recipe")}}
++export function parseProcess3dMeasureRecipe(v:unknown):Process3dMeasureRecipe{const r=processRecord(v);switch(r.recipe){case"discCut":{const o=processRecord(r.orientation);switch(o.kind){case"axial":case"edgeOn":return{recipe:"discCut",diameter:processText(r.diameter),kerf:processText(r.kerf),orientation:{kind:o.kind}};case"bevel":case"miter":return{recipe:"discCut",diameter:processText(r.diameter),kerf:processText(r.kerf),orientation:{kind:o.kind,angle:processText(o.angle)}};default:throw new Error("Invalid disc orientation");}}case"bladeCut":return{recipe:"bladeCut",kerf:processText(r.kerf),length:processText(r.length),depth:processText(r.depth)};case"pocketCut":return{recipe:"pocketCut",diameter:processText(r.diameter),depth:processText(r.depth)};case"countersinkCut":return{recipe:"countersinkCut",bore:processText(r.bore),cutter:processText(r.cutter),depth:processText(r.depth),angle:processText(r.angle)};case"slotCut":return{recipe:"slotCut",width:processText(r.width),length:processText(r.length),depth:processText(r.depth)};case"sphereCut":return{recipe:"sphereCut",radius:processText(r.radius)};case"boreDrill":return{recipe:"boreDrill",radius:processText(r.radius),depth:processText(r.depth)};case"cylinderAttach":return{recipe:"cylinderAttach",radius:processText(r.radius),length:processText(r.length)};case"boxAttach":return{recipe:"boxAttach",width:processText(r.width),depth:processText(r.depth),height:processText(r.height)};case"sphereAttach":return{recipe:"sphereAttach",radius:processText(r.radius)};case"wetCure":return{recipe:"wetCure",duration:processText(r.duration),width:processText(r.width),depth:processText(r.depth)};case"routedPass":return{recipe:"routedPass",diameter:processText(r.diameter),depth:processText(r.depth)};case"toolChange":return{recipe:"toolChange",toolIndex:processText(r.toolIndex),probeRadius:processText(r.probeRadius),flangeOffset:processText(r.flangeOffset),changeTime:processText(r.changeTime),reach:processText(r.reach)};default:throw Error("Process3d unknown recipe")}}
+ const STOCK_QUANTITIES:readonly string[]=["width","depth","height","maxDimension","minDimension"];
+ const UNITS:readonly string[]=["length","angle","count","ratio","duration"];
+ function oneOf<T extends string>(v:unknown,allowed:readonly string[],what:string):T{const t=processText(v);if(!allowed.includes(t))throw Error(`Process3d unknown ${what}`);return t as T}
+@@ -71,6 +71,6 @@
+       ![...pose.position,...pose.axis].every(word=>Number.isFinite(binary64Value(word))))throw Error("Process3d invalid routed pass");
+   return{measure:"routedPass",diameter,depth,path,pose};
+ }
+-export function parseProcess3dMeasure(v:unknown):Process3dMeasure{const r=processRecord(v),pose=parseProcess3dPose(r.pose);switch(r.measure){case"cut":return{measure:"cut",tool:parseProcess3dWorkingSolid(r.tool),pose};case"drill":return{measure:"drill",radius:parseBinary64(r.radius),depth:parseBinary64(r.depth),pose};case"attach":return{measure:"attach",component:parseProcess3dWorkingSolid(r.component),pose};case"wetCure":return{measure:"wetCure",durationSeconds:parseBinary64(r.durationSeconds),blanketWidth:parseBinary64(r.blanketWidth),blanketDepth:parseBinary64(r.blanketDepth),pose};case"routedPass":return parseRoutedPass(r,pose);default:throw Error("Process3d unknown measure")}}
++export function parseProcess3dMeasure(v:unknown):Process3dMeasure{const r=processRecord(v),pose=parseProcess3dPose(r.pose);switch(r.measure){case"cut":return{measure:"cut",tool:parseProcess3dWorkingSolid(r.tool),pose};case"drill":return{measure:"drill",radius:parseBinary64(r.radius),depth:parseBinary64(r.depth),pose};case"attach":return{measure:"attach",component:parseProcess3dWorkingSolid(r.component),pose};case"wetCure":return{measure:"wetCure",durationSeconds:parseBinary64(r.durationSeconds),blanketWidth:parseBinary64(r.blanketWidth),blanketDepth:parseBinary64(r.blanketDepth),pose};case"routedPass":return parseRoutedPass(r,pose);case"toolChange":return{measure:"toolChange",toolIndex:parseBinary64(r.toolIndex),probeRadius:parseBinary64(r.probeRadius),flangeOffset:parseBinary64(r.flangeOffset),changeSeconds:parseBinary64(r.changeSeconds),reach:parseBinary64(r.reach),pose};default:throw Error("Process3d unknown measure")}}
+ export function parseProcess3dStep(v:unknown):Process3dStep{const r=processRecord(v);return{id:processText(r.id),label:processText(r.label),input:processText(r.input),enabled:boolean(r.enabled),origin:r.origin===undefined?undefined:parseProcess3dStepOrigin(r.origin),measure:parseProcess3dMeasure(r.measure)}}
+ export function parseProcess3dSnapshot(v:unknown):Process3dSnapshot{const r=processRecord(v);return{workshop:parseProcess3dWorkshop(r.workshop),stockId:processText(r.stockId),stockLabel:processText(r.stockLabel),stockPose:parseProcess3dPose(r.stockPose),stockPayload:parseProcess3dStock(r.stockPayload),stockSolid:parseArtifactChildHandle(r.stockSolid),steps:parseArtifactChildHandle(r.steps),stepPayloads:processArray(r.stepPayloads).map(parseProcess3dStep),toolSolids:processArray(r.toolSolids).map(parseArtifactChildHandle)}}
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs	
+@@ -43,7 +43,7 @@
+     steps.iter().map(|step| match &step.measure {
+         ProcessMeasure::Cut { tool, .. } => Some(tool),
+         ProcessMeasure::Attach { component, .. } => Some(component),
+-        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } => None,
++        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } => None,
+     })
+ }
+ 
+@@ -97,6 +97,9 @@
+             params.push(FlowParam { key: "blanketWidth".into(), value: blanket_width.to_string() });
+             params.push(FlowParam { key: "blanketDepth".into(), value: blanket_depth.to_string() });
+         }
++        ProcessMeasure::ToolChange { tool_index, probe_radius, flange_offset, change_seconds, reach, .. } => {
++            for (key, value) in [("toolIndex", tool_index), ("probeRadius", probe_radius), ("flangeOffset", flange_offset), ("changeSeconds", change_seconds), ("reach", reach)] { params.push(FlowParam { key: key.into(), value: value.to_string() }); }
++        }
+         ProcessMeasure::Cut { .. } | ProcessMeasure::Attach { .. } => {
+             if let Some(child_id) = tool_child_id {
+                 params.push(FlowParam { key: "toolChildId".into(), value: child_id.to_string() });
+@@ -142,6 +145,10 @@
+             duration_seconds: required_positive("durationSeconds")?, blanket_width: required_positive("blanketWidth")?, blanket_depth: required_positive("blanketDepth")?,
+             pose: Pose { position: [required_finite("posePositionX")?, required_finite("posePositionY")?, required_finite("posePositionZ")?], axis: [required_finite("poseAxisX")?, required_finite("poseAxisY")?, required_finite("poseAxisZ")?], angle: required_finite("poseAngle")? },
+         },
++        "toolChange" => ProcessMeasure::ToolChange {
++            tool_index: required_finite("toolIndex")?, probe_radius: required_positive("probeRadius")?, flange_offset: required_positive("flangeOffset")?, change_seconds: required_positive("changeSeconds")?, reach: required_positive("reach")?,
++            pose: Pose { position: [required_finite("posePositionX")?, required_finite("posePositionY")?, required_finite("posePositionZ")?], axis: [required_finite("poseAxisX")?, required_finite("poseAxisY")?, required_finite("poseAxisZ")?], angle: required_finite("poseAngle")? },
++        },
+         "cut" => ProcessMeasure::Cut { tool: WorkingSolid::default(), pose },
+         other => return Err(format!("unknown process measure {other}")),
+     };
+@@ -210,7 +217,7 @@
+         let solid = match &step.measure {
+             ProcessMeasure::Cut { tool, .. } => Some(tool),
+             ProcessMeasure::Attach { component, .. } => Some(component),
+-            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } => None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } => None,
+         };
+         if let Some(solid) = solid {
+             let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
+@@ -38,7 +38,7 @@
+ }
+ #[path = "🌳tree/🧮️evaluation/🦀️.rs"]
+ mod evaluation;
+-pub use evaluation::{process_tree, processed_mesh, processed_pieces, processed_volume, replay_tree, ProcessKernelReplay, ProcessPreviewReplay, ProcessTreeReplay, ProcessedPiece, ReplayedPiece};
++pub use evaluation::{InstalledTool, validate_tool_change_at, process_tree, processed_mesh, processed_pieces, processed_volume, replay_tree, ProcessKernelReplay, ProcessPreviewReplay, ProcessTreeReplay, ProcessedPiece, ReplayedPiece};
+ #[path = "."]
+ pub mod standards {
+     #[path = "."]
+@@ -225,7 +225,7 @@
+         ProcessMeasure::Cut { tool, pose } => solid_for_spec(kernel, tool, pose),
+         ProcessMeasure::Drill { radius, depth, pose } => solid_for_spec(kernel, &WorkingSolid::Cylinder { radius: *radius, height: *depth }, pose),
+         ProcessMeasure::Attach { component, pose } => solid_for_spec(kernel, component, pose),
+-        ProcessMeasure::WetCure { .. } => Err(BrepError::Operation("wet cure has no material tool solid".into())),
++        ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } => Err(BrepError::Operation("operation has no material tool solid".into())),
+     }
+ }
+ 
+@@ -509,13 +509,13 @@
+         }
+         ProcessMeasure::Drill { radius, depth, .. } => std::f64::consts::PI * radius * radius * depth,
+         ProcessMeasure::Attach { component, .. } => solid_volume(component),
+-        ProcessMeasure::WetCure { .. } => 0.0,
++        ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } => 0.0,
+     }
+ }
+ 
+ /// ⏱️ The capability's step duration estimate: setup plus the per-cubic-meter rate times the tool volume.
+ pub fn estimate_duration_seconds(capability: &Capability, measure: &ProcessMeasure) -> f64 {
+-    capability.duration.setup_seconds + match measure { ProcessMeasure::WetCure { duration_seconds, .. } => *duration_seconds, _ => capability.duration.seconds_per_cubic_meter * tool_volume(measure) }
++    capability.duration.setup_seconds + match measure { ProcessMeasure::WetCure { duration_seconds, .. } => *duration_seconds, ProcessMeasure::ToolChange { change_seconds, .. } => *change_seconds, _ => capability.duration.seconds_per_cubic_meter * tool_volume(measure) }
+ }
+ 
+ /// 📐️ Conservatively requires the aligned blanket to cover the authored stock footprint.
+@@ -637,10 +637,11 @@
+         MeasureRecipe::BoxAttach { width, depth, height } => ProcessMeasure::Attach { component: WorkingSolid::Box { width: value(width), depth: value(depth), height: value(height) }, pose: Pose::default() },
+         MeasureRecipe::SphereAttach { radius } => ProcessMeasure::Attach { component: WorkingSolid::Sphere { radius: value(radius) }, pose: Pose::default() },
+         MeasureRecipe::WetCure { duration, width, depth } => ProcessMeasure::WetCure { duration_seconds: value(duration), blanket_width: value(width), blanket_depth: value(depth), pose: Pose::default() },
++        MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => ProcessMeasure::ToolChange { tool_index: value(tool_index), probe_radius: value(probe_radius), flange_offset: value(flange_offset), change_seconds: value(change_time), reach: value(reach), pose: Pose::default() },
+     };
+     if let Some(position) = position {
+         let pose = match &mut measure {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } => pose,
+         };
+         pose.position = position;
+     }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🦀️.rs	
+@@ -293,10 +293,10 @@
+         ]),
+         machine("toolChanger", ("Automatic Tool Changer", "Automatischer Werkzeugwechsler"), ("Quick-change flange and tool rack that swaps end effectors and re-measures the tool length.", "Schnellwechselflansch und Werkzeugablage, die Endeffektoren wechseln und die Werkzeuglänge neu vermessen."), "wrench", vec![capability(
+             "toolChange", ("Change Tool and Probe", "Werkzeug wechseln und antasten"), ("Docks the old tool, picks the next one and touches the stock to calibrate the tool length.", "Legt das alte Werkzeug ab, nimmt das nächste auf und tastet das Werkstück zur Kalibrierung der Werkzeuglänge an."),
+-            MeasureRecipe::SphereCut { radius: s("probeRadius") },
+-            vec![length("probeRadius", ("Probe Tip Radius", "Tastspitzenradius"), 0.002, 0.0005, 0.005, 0.0005), length("toolRadius", ("Tool Envelope Radius", "Werkzeug-Hüllradius"), 0.08, 0.02, 0.2, 0.01), parameter("changeTime", ("Change Time", "Wechselzeit"), 12.0, ParameterUnit::Duration, 3.0, 60.0, 1.0), reach_parameter(2.0)],
+-            [reach_rules(4.0), vec![error("probeThickness", stock(Height), AtLeast, param("probeRadius"), 2.0, WEB), error("toolEnvelope", param("toolRadius"), AtMost, constant(0.15), 1.0, ("The tool envelope exceeds the 150 mm radius of the changer interface; it would collide with the rack.", "Die Werkzeughülle überschreitet den Radius von 150 mm der Wechselschnittstelle; sie würde mit der Ablage kollidieren.")), warning("toolEnvelopeRecommended", param("toolRadius"), AtMost, constant(0.1), 1.0, ("The tool envelope exceeds 100 mm; rack spacing and docking clearance are tight.", "Die Werkzeughülle überschreitet 100 mm; Ablageabstand und Andockfreiraum sind knapp.")), error("changeTimeLimit", param("changeTime"), AtMost, constant(30.0), 1.0, ("The change takes longer than 30 seconds; the coupling is jammed or the lock sensor fails.", "Der Wechsel dauert länger als 30 Sekunden; die Kupplung klemmt oder der Verriegelungssensor versagt.")), warning("changeTimeRecommended", param("changeTime"), AtMost, constant(20.0), 1.0, ("The change takes longer than 20 seconds; check the rack alignment.", "Der Wechsel dauert länger als 20 Sekunden; die Ausrichtung der Ablage prüfen.")), warning("dockClearance", edge(), AtLeast, param("toolRadius"), 1.0, ("The probe point is closer to the edge than the tool radius; the fresh tool may hit the fixture.", "Der Antastpunkt liegt näher am Rand als der Werkzeugradius; das neue Werkzeug kann die Vorrichtung treffen."))]].concat(),
+-            (30.0, 1.0e8))]),
++            MeasureRecipe::ToolChange { tool_index: s("toolIndex"), probe_radius: s("probeRadius"), flange_offset: s("flangeOffset"), change_time: s("changeTime"), reach: s("reach") },
++            vec![parameter("toolIndex", ("Rack Tool", "Ablagewerkzeug"), 2.0, ParameterUnit::Count, 1.0, 3.0, 1.0), length("probeRadius", ("Probe Tip Radius", "Tastspitzenradius"), 0.002, 0.0005, 0.005, 0.0005), length("flangeOffset", ("Flange to Probe Center", "Flansch bis Tastkugelmitte"), 0.2, 0.01, 1.0, 0.01), parameter("changeTime", ("Change Time", "Wechselzeit"), 12.0, ParameterUnit::Duration, 3.0, 60.0, 1.0), reach_parameter(2.0)],
++            [reach_rules(4.0), vec![error("changeTimeLimit", param("changeTime"), AtMost, constant(30.0), 1.0, ("The coupling or lock sensor did not complete the change within 30 seconds.", "Die Kupplung oder der Verriegelungssensor hat den Wechsel nicht in 30 Sekunden abgeschlossen.")), warning("changeTimeRecommended", param("changeTime"), AtMost, constant(20.0), 1.0, ("Check rack alignment; the change is slow.", "Ausrichtung der Ablage prüfen; der Wechsel ist langsam.")), error("probeClearance", edge(), AtLeast, param("probeRadius"), 1.0, ("The probe ball overhangs the workpiece face.", "Die Tastkugel ragt über die Werkstückfläche hinaus."))]].concat(),
++            (0.0, 0.0))]),
+         machine("palletisingRobot", ("Palletizing Robot", "Palettierroboter"), ("Robot with a layer gripper that picks parts and stacks them on a pallet.", "Roboter mit Lagengreifer, der Teile aufnimmt und auf einer Palette stapelt."), "component", vec![capability(
+             "stackLayer", ("Stack Layer", "Lage stapeln"), ("Picks a layer and places it on the pallet; the stack must stay within the vertical reach and the gripper span.", "Nimmt eine Lage auf und setzt sie auf die Palette; der Stapel muss in der vertikalen Reichweite und der Greiferspannweite bleiben."),
+             MeasureRecipe::BoxAttach { width: s("layerWidth"), depth: s("layerDepth"), height: s("layerHeight") },
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🧮️evaluation/🦀️.rs	
+@@ -127,7 +127,51 @@
+     Ok(PieceRecord { handle, volume, bounds: BoundingBox { min: bounds.min, max: bounds.max }, curing: None })
+ }
+ 
+-fn run_step(kernel: &mut Brep, input: &PieceRecord, stock_pose: &Pose, measure: &ProcessMeasure) -> Result<StepResult, BrepError> {
++/// 🔧️ The tool installed in a changer after a verified probe contact.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct InstalledTool {
++    pub index: u32,
++    pub radius: f64,
++    pub calibrated_length: f64,
++}
++
++fn calibrated_tool(kernel: &mut Brep, input: &GeometryHandle, measure: &ProcessMeasure) -> Result<InstalledTool, BrepError> {
++    let ProcessMeasure::ToolChange { tool_index, probe_radius, flange_offset, change_seconds, reach, pose } = measure else { return Err(BrepError::Operation("expected a tool change".into())); };
++    let invalid = || BrepError::Operation("invalid tool-change measurement".into());
++    if ![*tool_index, *probe_radius, *flange_offset, *change_seconds, *reach, pose.angle].into_iter().chain(pose.position).all(f64::is_finite)
++        || *probe_radius <= 0.0 || *flange_offset <= 0.0 || *change_seconds <= 0.0 || *reach <= 0.0 || pose.angle != 0.0 || tool_index.fract() != 0.0 {
++        return Err(invalid());
++    }
++    let (index, radius) = [(1_u32, 0.04), (2, 0.08), (3, 0.12)].into_iter().find(|(index, _)| f64::from(*index) == *tool_index).ok_or_else(invalid)?;
++    if *change_seconds > 30.0 { return Err(BrepError::Operation("changer timed out".into())); }
++    let center = [pose.position[0], pose.position[1], pose.position[2] + probe_radius];
++    let flange = [center[0], center[1], center[2] + flange_offset];
++    if flange.into_iter().map(|value| value * value).sum::<f64>() > reach * reach { return Err(BrepError::Operation("changer contact is beyond reach".into())); }
++    let target = [center[0], center[1], center[2] - probe_radius];
++    let topology = kernel.deconstruct(input)?;
++    for face in topology.faces {
++        let rows = kernel.face_table_sync(&face, 1e-8)?;
++        let Some(row) = rows.first() else { continue };
++        if !matches!(row.surface_kind.to_value(), semio_framework_value::DslValue::String(ref name) if name == "plane") || !row.normal.is_some_and(|normal| normal[0].abs() < 1e-8 && normal[1].abs() < 1e-8 && (normal[2] - 1.0).abs() < 1e-8) { continue; }
++        let nearest = kernel.closest_point(&face, center)?;
++        if (nearest.distance - probe_radius).abs() > 1e-8 || nearest.point.into_iter().zip(target).any(|(a, b)| (a - b).abs() > 1e-8) { continue; }
++        let boundary = kernel.deconstruct(&face)?;
++        if boundary.edges.is_empty() { continue; }
++        let mut supported = true;
++        for edge in boundary.edges {
++            if kernel.closest_point(&edge, target)?.distance + 1e-8 < *probe_radius { supported = false; break; }
++        }
++        if supported { return Ok(InstalledTool { index, radius, calibrated_length: flange_offset + probe_radius }); }
++    }
++    Err(BrepError::Operation("probe does not contact a supported planar workpiece face".into()))
++}
++
++fn run_step(kernel: &mut Brep, input: &PieceRecord, stock_pose: &Pose, measure: &ProcessMeasure, origin: Option<&semio_s_artifact_process_process3d_model::snapshot::StepOrigin>) -> Result<StepResult, BrepError> {
++    if matches!(measure, ProcessMeasure::ToolChange { .. }) {
++        if !origin.is_some_and(|origin| origin.machine_id == "toolChanger" && origin.capability_id == "toolChange") { return Err(BrepError::Operation("tool change requires its changer origin".into())); }
++        calibrated_tool(kernel, &input.handle, measure)?;
++        return Ok(StepResult { outputs: vec![input.clone()], component: None, failure: None });
++    }
+     if matches!(measure, ProcessMeasure::Cut { tool: WorkingSolid::Frustum { .. }, .. }) {
+         return Err(BrepError::Operation("countersink requires a proven open bore".into()));
+     }
+@@ -182,6 +226,7 @@
+     pub tree: ProcessTree,
+     pub pieces: Vec<ReplayedPiece>,
+     pub failures: Vec<(String, BrepError)>,
++    pub machine_tools: HashMap<String, InstalledTool>,
+ }
+ 
+ impl ProcessTreeReplay {
+@@ -230,6 +275,7 @@
+         ProcessMeasure::Drill { .. } => TreeMeasureKind::Drill,
+         ProcessMeasure::Attach { .. } => TreeMeasureKind::Attach,
+         ProcessMeasure::WetCure { .. } => TreeMeasureKind::WetCure,
++        ProcessMeasure::ToolChange { .. } => TreeMeasureKind::ToolChange,
+     }
+ }
+ 
+@@ -297,6 +343,7 @@
+     let mut by_id = HashMap::from([(scene.stock.id.clone(), 0usize)]);
+     let mut detached = Vec::new();
+     let mut failures = Vec::new();
++    let mut machine_tools = HashMap::new();
+     let mut referenced: HashMap<&str, usize> = HashMap::new();
+     for step in &scene.steps {
+         if let Some((producer, output)) = piece_producer(&step.input) {
+@@ -325,7 +372,7 @@
+         }
+         let (input_signature, input_record) = (assembly.slots[input].signature, assembly.slots[input].record.clone());
+         let (state, signatures, results, attachment) = if step.enabled {
+-            let step_signature = combine(input_signature, hash_value(&step.measure));
++            let step_signature = combine(combine(input_signature, hash_value(&step.measure)), hash_value(&step.origin));
+             let validation = semio_s_artifact_process_process3d_model::snapshot::validate_routed_step(&scene.stock.id, &scene.stock.solid, &scene.stock.pose, &step.input, &step.measure);
+             let result = if let Err(reason) = validation {
+                 Arc::new(StepResult { outputs: Vec::new(), component: None, failure: Some(BrepError::InvalidInput(reason.into())) })
+@@ -333,7 +380,7 @@
+                 match session.tables.get(step_signature) {
+                     Some(result) => result,
+                     None => {
+-                        let result = Arc::new(run_step(session.kernel_mut(), &input_record, &scene.stock.pose, &step.measure).unwrap_or_else(|error| StepResult { outputs: Vec::new(), component: None, failure: Some(error) }));
++                        let result = Arc::new(run_step(session.kernel_mut(), &input_record, &scene.stock.pose, &step.measure, step.origin.as_ref()).unwrap_or_else(|error| StepResult { outputs: Vec::new(), component: None, failure: Some(error) }));
+                         session.tables.insert(step_signature, Arc::clone(&result));
+                         result
+                     }
+@@ -342,6 +389,11 @@
+             if let Some(error) = &result.failure {
+                 failures.push((step.id.clone(), error.clone()));
+             }
++            if result.failure.is_none() && matches!(step.measure, ProcessMeasure::ToolChange { .. }) {
++                let origin = step.origin.as_ref().expect("successful tool change has a changer origin");
++                let tool = calibrated_tool(session.kernel_mut(), &input_record.handle, &step.measure)?;
++                machine_tools.insert(origin.machine_id.clone(), tool);
++            }
+             let attachment = result.component.as_ref().map(|component| (AttachmentNode { id: attachment_id(&step.id), step: step.id.clone(), volume: component.volume, bounds: component.bounds }, component_signature(step_signature), component.handle.clone()));
+             let signatures = (0..result.outputs.len()).map(|output| output_signature(step_signature, output)).collect::<Vec<_>>();
+             (if result.failure.is_some() { StepState::Failed } else { StepState::Evaluated }, signatures, result.outputs.clone(), attachment)
+@@ -358,10 +410,19 @@
+     }
+     let root = assembly.piece_node(0);
+     let leaves = assembly.pieces.iter().filter(|piece| !piece.attachment).map(|piece| piece.id.clone()).collect();
+-    Ok(ProcessTreeReplay { tree: ProcessTree { root, leaves, detached }, pieces: assembly.pieces, failures })
++    Ok(ProcessTreeReplay { tree: ProcessTree { root, leaves, detached }, pieces: assembly.pieces, failures, machine_tools })
+ }
+ //#endregion 🔖️Replay
+ 
++/// 🔍️ Checks a tool change against its actual selected input at the replay cursor.
++pub fn validate_tool_change_at(scene: &ProcessWorkingScene, cursor: usize, input: &str, measure: &ProcessMeasure) -> Result<(), BrepError> {
++    let mut session = ProcessKernelReplay::new();
++    let replayed = replay_tree(&mut session, scene, Some(cursor))?;
++    replayed.require_no_failure()?;
++    let handle = replayed.leaves().find(|piece| piece.id == input).ok_or_else(|| BrepError::Operation("tool-change input is not a live piece".into()))?.handle.clone();
++    calibrated_tool(session.kernel_mut(), &handle, measure).map(|_| ())
++}
++
+ //#region 🔖️Preview
+ /// 🧊️ Number of tessellated pieces kept per replay, so editing one branch tessellates only that branch.
+ const PROCESS3D_MESH_MEMO_CAP: usize = 64;
+@@ -404,6 +465,13 @@
+         result
+     }
+ 
++    /// 🔧️ The changer tools installed by successful steps through the replay cursor.
++    pub fn machine_tools(&mut self, scene: &ProcessWorkingScene, resolved_up_to: Option<usize>) -> Result<HashMap<String, InstalledTool>, BrepError> {
++        let result = replay_tree(&mut self.replay, scene, resolved_up_to).and_then(|replayed| replayed.require_no_failure().map(|()| replayed.machine_tools));
++        self.replay.retire_unreferenced();
++        result
++    }
++
+     /// 📐️ The summed volume of every leaf piece at the cursor, without tessellating anything.
+     pub fn volume(&mut self, scene: &ProcessWorkingScene, resolved_up_to: Option<usize>) -> Result<f64, BrepError> {
+         let result = replay_tree(&mut self.replay, scene, resolved_up_to).and_then(|replayed| replayed.require_no_failure().map(|()| replayed.leaves().map(|piece| piece.volume).sum()));
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/👆️placement/🦀️.rs	
+@@ -62,6 +62,7 @@
+         ProcessMeasure::Drill { radius, depth, .. } => Some([*radius, *radius, *depth]),
+         ProcessMeasure::RoutedPass { diameter, depth, .. } => Some([*diameter, *diameter, *depth]),
+         ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => Some([*duration_seconds, *blanket_width, *blanket_depth]),
++        ProcessMeasure::ToolChange { tool_index, probe_radius, flange_offset, change_seconds, reach, .. } => if tool_index.fract() == 0.0 && *change_seconds > 0.0 && *reach > 0.0 { Some([*tool_index, *probe_radius, *flange_offset]) } else { None },
+     };
+     dimensions.is_some_and(|dimensions| dimensions.into_iter().all(|dimension| dimension.is_finite() && dimension > 0.0))
+ }
+@@ -179,6 +180,11 @@
+         ProcessMeasure::Attach { component, pose } => (ghost_segments(&component), pose),
+         ProcessMeasure::Drill { radius, depth, pose } => (ghost_segments(&WorkingSolid::Cylinder { radius, height: depth }), pose),
+         ProcessMeasure::RoutedPass { .. } => return None,
++        ProcessMeasure::ToolChange { probe_radius, flange_offset, pose, .. } => {
++            let mut segments: Vec<_> = ghost_segments(&WorkingSolid::Sphere { radius: probe_radius }).into_iter().map(|(mut a, mut b)| { a[2] += probe_radius; b[2] += probe_radius; (a, b) }).collect();
++            segments.push(([0.0, 0.0, probe_radius], [0.0, 0.0, probe_radius + flange_offset]));
++            (segments, pose)
++        }
+         ProcessMeasure::WetCure { blanket_width, blanket_depth, pose, .. } => {
+             let (x, y) = (blanket_width / 2.0, blanket_depth / 2.0);
+             let corners = [[-x, -y, 0.0], [x, -y, 0.0], [x, y, 0.0], [-x, y, 0.0]];
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/👁️preview/🦀️.rs	
+@@ -192,6 +192,7 @@
+         ProcessMeasure::Drill { radius, depth, .. } => format!("Ø {} mm, {} {} mm", millimetres(radius * 2.0), labels.field_depth.as_str(), millimetres(*depth)),
+         ProcessMeasure::RoutedPass { diameter, depth, .. } => format!("Ø {} mm, {} {} mm", millimetres(*diameter), labels.field_depth.as_str(), millimetres(*depth)),
+         ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => format!("{} × {} mm, {} s", millimetres(*blanket_width), millimetres(*blanket_depth), duration_seconds),
++        ProcessMeasure::ToolChange { tool_index, probe_radius, flange_offset, change_seconds, .. } => format!("#{} · Ø {} mm · {} mm · {} s", tool_index, millimetres(2.0 * probe_radius), millimetres(probe_radius + flange_offset), change_seconds),
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	
+@@ -23,6 +23,11 @@
+         source: native_en "Source", native_de "Quelle", reuse_en "Source", reuse_de "Quelle";
+         window_main: native_en "Workpiece", native_de "Werkstück", reuse_en "Workpiece", reuse_de "Werkstück";
+         moist_curing_time: native_en "Moist curing time", native_de "Feuchtnachbehandlungszeit", reuse_en "Moist curing time", reuse_de "Feuchtnachbehandlungszeit";
++        tool_change: native_en "Tool Change", native_de "Werkzeugwechsel", reuse_en "Tool Change", reuse_de "Werkzeugwechsel";
++        rack_tool: native_en "Rack Tool", native_de "Ablagewerkzeug", reuse_en "Rack Tool", reuse_de "Ablagewerkzeug";
++        probe_radius: native_en "Probe Radius", native_de "Tastradius", reuse_en "Probe Radius", reuse_de "Tastradius";
++        flange_offset: native_en "Flange Offset", native_de "Flanschabstand", reuse_en "Flange Offset", reuse_de "Flanschabstand";
++        reach: native_en "Reach", native_de "Reichweite", reuse_en "Reach", reuse_de "Reichweite";
+         wet_cure: native_en "Wet Curing", native_de "Feuchtnachbehandlung", reuse_en "Wet Curing", reuse_de "Feuchtnachbehandlung";
+         routed_pass: native_en "Routed Pass", native_de "Fräsbahn", reuse_en "Routed Pass", reuse_de "Fräsbahn";
+         route_start: native_en "Start", native_de "Start", reuse_en "Start", reuse_de "Start";
+@@ -116,6 +121,7 @@
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::Drill { .. } => "circle-dot",
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::Attach { .. } => "plus",
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::WetCure { .. } => "layers",
++        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ToolChange { .. } => "wrench",
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::RoutedPass { .. } => "cpu",
+     }
+ }
+@@ -127,6 +133,7 @@
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::Drill { .. } => labels.drill,
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::Attach { .. } => labels.attach,
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::WetCure { .. } => labels.wet_cure,
++        semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ToolChange { .. } => labels.tool_change,
+         semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::RoutedPass { .. } => labels.routed_pass,
+     }
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	
+@@ -248,6 +248,14 @@
+             push_working_solid_fields(&mut fields, "process3d-play-inspector.step.component", component, labels);
+             push_pose_fields(&mut fields, "process3d-play-inspector.step.pose", pose, labels);
+         }
++        ProcessMeasure::ToolChange { tool_index, probe_radius, flange_offset, change_seconds, reach, pose } => {
++            push_editable(&mut fields, "process3d-play-inspector.step.rack-tool", labels.rack_tool.as_str(), tool_index, "toolIndex", InputKind::Number);
++            push_editable(&mut fields, "process3d-play-inspector.step.probe-radius", labels.probe_radius.as_str(), probe_radius, "probeRadius", InputKind::Number);
++            push_editable(&mut fields, "process3d-play-inspector.step.flange-offset", labels.flange_offset.as_str(), flange_offset, "flangeOffset", InputKind::Number);
++            push_editable(&mut fields, "process3d-play-inspector.step.change-time", labels.duration_field.as_str(), change_seconds, "changeSeconds", InputKind::Number);
++            push_editable(&mut fields, "process3d-play-inspector.step.reach", labels.reach.as_str(), reach, "reach", InputKind::Number);
++            push_pose_fields(&mut fields, "process3d-play-inspector.step.pose", pose, labels);
++        }
+         ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, pose } => {
+             push_editable(&mut fields, "process3d-play-inspector.step.duration", labels.duration_field.as_str(), duration_seconds, "durationSeconds", InputKind::Number);
+             push_editable(&mut fields, "process3d-play-inspector.step.blanket-width", labels.field_width.as_str(), blanket_width, "blanketWidth", InputKind::Number);
+@@ -268,7 +276,7 @@
+ 
+ fn step_position(measure: &ProcessMeasure) -> [f64; 3] {
+     match measure {
+-        ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose.position,
++        ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } => pose.position,
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔎️inspector/🦀️.rs	
+@@ -92,7 +92,7 @@
+     let mut measure = step.measure.clone();
+     let pose = match &mut measure {
+         ProcessMeasure::RoutedPass { .. } => return None,
+-        ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
++        ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } => pose,
+     };
+     if !apply_pose_patch(pose, field, number) {
+         let dimension = match &mut measure {
+@@ -105,6 +105,7 @@
+             ProcessMeasure::WetCure { blanket_width, .. } if field == "blanketWidth" => Some(blanket_width),
+             ProcessMeasure::WetCure { blanket_depth, .. } if field == "blanketDepth" => Some(blanket_depth),
+             ProcessMeasure::WetCure { .. } => None,
++            ProcessMeasure::ToolChange { tool_index, probe_radius, flange_offset, change_seconds, reach, .. } => match field { "toolIndex" => Some(tool_index), "probeRadius" => Some(probe_radius), "flangeOffset" => Some(flange_offset), "changeSeconds" => Some(change_seconds), "reach" => Some(reach), _ => None },
+         }?;
+         if number <= 0.0 {
+             return None;
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs	
+@@ -72,6 +72,11 @@
+         }
+         let origin = StepOrigin { machine_id: machine.id, capability_id: capability.id.clone() };
+         let step = ProcessStep { id: next_step_id(fixture), label: capability.label.resolve(locale).to_owned(), input, enabled: true, origin: Some(origin), measure };
++        if matches!(step.measure, ProcessMeasure::ToolChange { .. }) {
++            let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(fixture);
++            let cursor = insert_step_index(fixture, &step, cfg.snapshot.resolved_up_to);
++            semio_s_artifact_process_process3d_inferences::validate_tool_change_at(&scene, cursor, &step.input, &step.measure).map_err(|error| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("process3d.tool-change.contact"), error.to_string()))?;
++        }
+         insert_step_emit(fixture, cfg.snapshot, step)
+     }
+ }
+@@ -297,13 +302,13 @@
+ 
+     fn pose_of(measure: &ProcessMeasure) -> &semio_s_artifact_process_process3d_model::snapshot::Pose {
+         match measure {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } => pose,
+         }
+     }
+ 
+     fn pose_of_mut(measure: &mut ProcessMeasure) -> &mut semio_s_artifact_process_process3d_model::snapshot::Pose {
+         match measure {
+-            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
++            ProcessMeasure::RoutedPass { pose, .. } | ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } | ProcessMeasure::ToolChange { pose, .. } => pose,
+         }
+     }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs	
+@@ -70,6 +70,7 @@
+             ProcessMeasure::Drill { .. } => TreeMeasureKind::Drill,
+             ProcessMeasure::Attach { .. } => TreeMeasureKind::Attach,
+             ProcessMeasure::WetCure { .. } => TreeMeasureKind::WetCure,
++            ProcessMeasure::ToolChange { .. } => TreeMeasureKind::ToolChange,
+         };
+         let attachment = matches!(step.measure, ProcessMeasure::Attach { .. }).then(|| AttachmentNode { id: attachment_id(&step.id), step: step.id.clone(), volume: 0.0, bounds: BoundingBox::default() });
+         StepNode { id: step.id.clone(), label: step.label.clone(), kind, input: step.input.clone(), enabled: step.enabled, state, attachment, outputs: outputs.into_iter().map(|id| piece(snapshot, cursor, id)).collect() }
+@@ -123,6 +124,7 @@
+         TreeMeasureKind::Drill => "circle-dot",
+         TreeMeasureKind::Attach => "plus",
+         TreeMeasureKind::WetCure => "layers",
++        TreeMeasureKind::ToolChange => "wrench",
+     }
+ }
+ fn admission(scope: &'static str) -> PluginAssemblyError {
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌳tree/🦀️.rs	
+@@ -42,6 +42,7 @@
+     Drill,
+     Attach,
+     WetCure,
++    ToolChange,
+ }
+ 
+ /// 🧱️ One piece: the stock or one output of a step, with the step that processes it further.
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🦀️.rs	
+@@ -255,7 +255,18 @@
+ 
+ /// 🛤️ Renders the live swept footprint of the captured routed-pass anchor and cursor.
+ pub fn render_with_route_placement(snapshot: &Process3dSnapshot, config: &Process3dConfig, active_utility: &str, selected_ids: &[String], hovered_ids: &[String], granularity: &str, position: Option<[f64; 3]>, chosen: Option<(&str, &str)>, anchor: Option<[f64; 3]>, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
+-    let assessment = position.and_then(|position| placement::assess_placement(snapshot, active_utility, chosen, position));
++    let mut assessment = position.and_then(|position| placement::assess_placement(snapshot, active_utility, chosen, position));
++    if let Some(assessment) = assessment.as_mut().filter(|assessment| matches!(assessment.measure, semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ToolChange { .. })) {
++        let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(snapshot);
++        let input = semio_s_artifact_process_process3d_kit::piece_actions::placement_input(snapshot, selected_ids);
++        let after_producer = semio_s_artifact_process_process3d_model::snapshot::piece_producer(&input).and_then(|(producer, _)| snapshot.step_payloads.iter().position(|step| step.id == producer)).map_or(0, |index| index + 1);
++        let cursor = config.resolved_up_to.unwrap_or(scene.steps.len()).min(scene.steps.len()).max(after_producer);
++        if semio_s_artifact_process_process3d_inferences::validate_tool_change_at(&scene, cursor, &input, &assessment.measure).is_err() {
++            use semio_s_artifact_process_process3d_model::snapshot::{CatalogText, Comparison, ParameterUnit, RuleSeverity};
++            assessment.preview.state = semio_s_artifact_process_process3d_panels::preview::PreviewState::Blocked;
++            assessment.preview.outcomes.push(semio_s_artifact_process_process3d_inferences::RuleOutcome { rule_id: "probe-contact".into(), severity: RuleSeverity::Error, passed: false, has_comparison: false, actual: 0.0, required: 0.0, comparison: Comparison::AtLeast, unit: ParameterUnit::Length, message: CatalogText::new("The probe cannot contact this face or the changer cannot reach it.", "Die Tastkugel kann diese Fläche nicht berühren oder der Wechsler erreicht sie nicht.") });
++        }
++    }
+     let labels = <semio_s_artifact_process_process3d_kit::editor::process3d::terminology::Process3dLabels as semio_ui_locale::AppLabels>::labels(locale, semio_ui_locale::Terminology::Native);
+     let mut notice = assessment.as_ref().and_then(|assessment| placement::notice_of(assessment, labels));
+     let active_tool = chosen.filter(|_| placement::is_placement_utility(active_utility))
+@@ -317,6 +328,10 @@
+         (None, false, reason) if labels.is_de() => reason.map_or_else(|| "Vorschau fehlgeschlagen".into(), |reason| format!("Vorschau fehlgeschlagen: {reason}")),
+         (None, false, reason) => reason.map_or_else(|| "Preview failed".into(), |reason| format!("Preview failed: {reason}")),
+     };
++    let machine_readout = if snapshot.step_payloads.iter().take(cursor).any(|step| matches!(step.measure, semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::ToolChange { .. })) {
++        let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(snapshot);
++        semio_s_artifact_process_process3d_inferences::ProcessPreviewReplay::shared(|replay| replay.machine_tools(&scene, Some(cursor))).ok().and_then(|tools| tools.get("toolChanger").copied()).map(|tool| format!(" · {} #{} · r {:.1} mm · L {:.1} mm", labels.tool_field.as_str(), tool.index, tool.radius * 1000.0, tool.calibrated_length * 1000.0)).unwrap_or_default()
++    } else { String::new() };
+     WindowEngagement {
+         session_active: Some(placement::is_placement_utility(active_utility)),
+         options: None,
+@@ -343,7 +358,7 @@
+             on_commit: None,
+         }),
+         controls: None,
+-        status: Some(vec![WindowEngagementStatus { id: "process3d-status".into(), text: format!("{cursor}/{len} {} · {outcome}", labels.steps.as_str()) }]),
++        status: Some(vec![WindowEngagementStatus { id: "process3d-status".into(), text: format!("{cursor}/{len} {} · {outcome}{machine_readout}", labels.steps.as_str()) }]),
+         possible_engagements: None,
+         requested_utility: None,
+     }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql	
+@@ -43,3 +43,6 @@
+ 
+ CREATE TABLE process3_solid_frustum (id INTEGER PRIMARY KEY, solid_id INTEGER NOT NULL REFERENCES process3_solid(id), bottom_radius REAL, top_radius REAL, height REAL, bottom_radius_ieee754_bits INTEGER NOT NULL, bottom_radius_numeric_class TEXT NOT NULL, top_radius_ieee754_bits INTEGER NOT NULL, top_radius_numeric_class TEXT NOT NULL, height_ieee754_bits INTEGER NOT NULL, height_numeric_class TEXT NOT NULL);
+ CREATE TABLE process3_recipe_countersink_cut (id INTEGER PRIMARY KEY, capability_id INTEGER NOT NULL REFERENCES process3_capability(id), bore_parameter TEXT NOT NULL, cutter_parameter TEXT NOT NULL, depth_parameter TEXT NOT NULL, angle_parameter TEXT NOT NULL);
++
++CREATE TABLE process3_recipe_tool_change (id INTEGER PRIMARY KEY, capability_id INTEGER NOT NULL REFERENCES process3_capability(id), tool_index TEXT NOT NULL, probe_radius TEXT NOT NULL, flange_offset TEXT NOT NULL, change_time TEXT NOT NULL, reach TEXT NOT NULL);
++CREATE TABLE process3_measure_tool_change (id INTEGER PRIMARY KEY, measure_id INTEGER NOT NULL REFERENCES process3_measure(id), tool_index REAL, probe_radius REAL, flange_offset REAL, change_seconds REAL, reach REAL, tool_index_ieee754_bits INTEGER NOT NULL, tool_index_numeric_class TEXT NOT NULL, probe_radius_ieee754_bits INTEGER NOT NULL, probe_radius_numeric_class TEXT NOT NULL, flange_offset_ieee754_bits INTEGER NOT NULL, flange_offset_numeric_class TEXT NOT NULL, change_seconds_ieee754_bits INTEGER NOT NULL, change_seconds_numeric_class TEXT NOT NULL, reach_ieee754_bits INTEGER NOT NULL, reach_numeric_class TEXT NOT NULL);
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs	
+@@ -16,7 +16,7 @@
+     SqliteDatabase, SqliteRow, SqliteSnapshotControl, SqliteSnapshotPhase,
+ };
+ const SQL: &str = include_str!("🗄️.sql");
+-const TABLES: [(&str, usize); 44] = [
++const TABLES: [(&str, usize); 46] = [
+     ("process3_document", 3),
+     ("process3_stock_pose", 23),
+     ("process3_stock_payload", 5),
+@@ -61,11 +61,14 @@
+     ("process3_routed_point", 9),
+     ("process3_solid_frustum", 11),
+     ("process3_recipe_countersink_cut", 6),
++    ("process3_recipe_tool_change", 7),
++    ("process3_measure_tool_change", 17),
+ ];
+ const ROUTED_RECIPE_TABLE: usize = 39;
+ const ROUTED_MEASURE_TABLE: usize = 40;
+ const ROUTED_POINT_TABLE: usize = 41;
+ const POSE: [FloatColumn; 7] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3), FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6), FloatColumn::Binary64(7), FloatColumn::Binary64(8)];
++const FIVE: [FloatColumn; 5] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3), FloatColumn::Binary64(4), FloatColumn::Binary64(5), FloatColumn::Binary64(6)];
+ const THREE: [FloatColumn; 3] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3), FloatColumn::Binary64(4)];
+ const TWO: [FloatColumn; 2] = [FloatColumn::Binary64(2), FloatColumn::Binary64(3)];
+ const ROUTE_POINT: [FloatColumn; 2] = [FloatColumn::Binary64(3), FloatColumn::Binary64(4)];
+@@ -79,6 +82,7 @@
+         5 | 37 | 42 => &THREE,
+         6 | 26 | ROUTED_MEASURE_TABLE => &TWO,
+         ROUTED_POINT_TABLE => &ROUTE_POINT,
++        45 => &FIVE,
+         7 | 36 => &ONE,
+         13 => &CAPABILITY,
+         20 => &PARAMETER,
+@@ -106,6 +110,7 @@
+         MeasureRecipe::BoxAttach { .. } => "boxAttach",
+         MeasureRecipe::SphereAttach { .. } => "sphereAttach",
+         MeasureRecipe::WetCure { .. } => "wetCure",
++        MeasureRecipe::ToolChange { .. } => "toolChange",
+     }
+ }
+ fn operand_variant(value: &RuleOperand) -> &'static str {
+@@ -294,6 +299,12 @@
+         MeasureRecipe::WetCure { duration, width, depth } => {
+             put(out, 38, &[Cell::Integer(owner), Cell::Text(duration), Cell::Text(width), Cell::Text(depth)])?;
+         }
++        MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => {
++            put(out, 44, &[Cell::Integer(owner), Cell::Text(tool_index), Cell::Text(probe_radius), Cell::Text(flange_offset), Cell::Text(change_time), Cell::Text(reach)])?;
++        }
++        MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => {
++            put(out, 44, &[Cell::Integer(owner), Cell::Text(tool_index), Cell::Text(probe_radius), Cell::Text(flange_offset), Cell::Text(change_time), Cell::Text(reach)])?;
++        }
+     }
+     Ok(())
+ }
+@@ -363,6 +374,12 @@
+             ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => {
+                 put(&mut out, 37, &[Cell::Integer(measure), Cell::Real(*duration_seconds), Cell::Real(*blanket_width), Cell::Real(*blanket_depth)])?;
+             }
++            ProcessMeasure::ToolChange { tool_index, probe_radius, flange_offset, change_seconds, reach, .. } => {
++                put(&mut out, 45, &[Cell::Integer(measure), Cell::Real(*tool_index), Cell::Real(*probe_radius), Cell::Real(*flange_offset), Cell::Real(*change_seconds), Cell::Real(*reach)])?;
++            }
++            ProcessMeasure::ToolChange { tool_index, probe_radius, flange_offset, change_seconds, reach, .. } => {
++                put(&mut out, 45, &[Cell::Integer(measure), Cell::Real(*tool_index), Cell::Real(*probe_radius), Cell::Real(*flange_offset), Cell::Real(*change_seconds), Cell::Real(*reach)])?;
++            }
+         }
+         out.checkpoint_total(total)?;
+     }
+@@ -470,6 +487,14 @@
+             let row = rows.one(38, parent, c)?;
+             MeasureRecipe::WetCure { duration: text(row, 2, c)?, width: text(row, 3, c)?, depth: text(row, 4, c)? }
+         }
++        "toolChange" => {
++            let row = rows.one(44, parent, c)?;
++            MeasureRecipe::ToolChange { tool_index: text(row, 2, c)?, probe_radius: text(row, 3, c)?, flange_offset: text(row, 4, c)?, change_time: text(row, 5, c)?, reach: text(row, 6, c)? }
++        }
++        "toolChange" => {
++            let row = rows.one(44, parent, c)?;
++            MeasureRecipe::ToolChange { tool_index: text(row, 2, c)?, probe_radius: text(row, 3, c)?, flange_offset: text(row, 4, c)?, change_time: text(row, 5, c)?, reach: text(row, 6, c)? }
++        }
+         _ => return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Process3d unknown recipe")),
+     })
+ }
+@@ -636,6 +661,14 @@
+                 let row = rows.one(37, measure.rowid, c)?;
+                 ProcessMeasure::WetCure { duration_seconds: scalar(row, 2, &THREE, c)?, blanket_width: scalar(row, 3, &THREE, c)?, blanket_depth: scalar(row, 4, &THREE, c)?, pose }
+             }
++            "toolChange" => {
++                let row = rows.one(45, measure.rowid, c)?;
++                ProcessMeasure::ToolChange { tool_index: scalar(row, 2, &FIVE, c)?, probe_radius: scalar(row, 3, &FIVE, c)?, flange_offset: scalar(row, 4, &FIVE, c)?, change_seconds: scalar(row, 5, &FIVE, c)?, reach: scalar(row, 6, &FIVE, c)?, pose }
++            }
++            "toolChange" => {
++                let row = rows.one(45, measure.rowid, c)?;
++                ProcessMeasure::ToolChange { tool_index: scalar(row, 2, &FIVE, c)?, probe_radius: scalar(row, 3, &FIVE, c)?, flange_offset: scalar(row, 4, &FIVE, c)?, change_seconds: scalar(row, 5, &FIVE, c)?, reach: scalar(row, 6, &FIVE, c)?, pose }
++            }
+             _ => return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Process3d unknown measure")),
+         };
+         step_payloads.as_mut().push(crate::snapshot::ProcessStep { id: id.take(), label: label.take(), input: input.take(), enabled, origin: origin.take(), measure });
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧮️semantic/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧮️semantic/🦀️.rs	
+@@ -28,11 +28,11 @@
+  s.add(8)?;s.texts([v.stock_id.as_str(),v.stock_label.as_str()])?;s.pose(&v.stock_pose)?;s.add(16)?;s.texts([v.stock_payload.id.as_str(),v.stock_payload.label.as_str()])?;s.pose(&v.stock_payload.pose)?;s.solid(&v.stock_payload.solid)?;if v.stock_payload.material.is_some(){s.text("concrete")?;}s.add(24)?;s.child(&v.stock_solid,false)?;s.child(&v.steps,false)?;
+  for m in &v.workshop.machines{s.add(24)?;s.texts([m.id.as_str(),m.label.en.as_str(),m.label.de.as_str(),m.description.en.as_str(),m.description.de.as_str(),m.icon_id.as_str()])?;if let Some(v)=&m.catalog_id{s.text(v)?;}for cap in &m.capabilities{
+   s.add(40)?;s.texts([cap.id.as_str(),cap.label.en.as_str(),cap.label.de.as_str(),cap.description.en.as_str(),cap.description.de.as_str(),cap.icon_id.as_str(),recipe_variant(&cap.recipe)])?;s.float(cap.duration.setup_seconds)?;s.float(cap.duration.seconds_per_cubic_meter)?;
+-  match &cap.recipe{MeasureRecipe::DiscCut{diameter,kerf,orientation}=>{s.texts([diameter.as_str(),kerf.as_str()])?;match orientation{crate::snapshot::DiscOrientation::Axial{}=>s.text("axial")?,crate::snapshot::DiscOrientation::EdgeOn{}=>s.text("edgeOn")?,crate::snapshot::DiscOrientation::Bevel{angle}=>s.texts(["bevel",angle])?,crate::snapshot::DiscOrientation::Miter{angle}=>s.texts(["miter",angle])?}},MeasureRecipe::BladeCut{kerf,length,depth}=>s.texts([kerf.as_str(),length.as_str(),depth.as_str()])?,MeasureRecipe::PocketCut{diameter,depth}|MeasureRecipe::RoutedPass{diameter,depth}=>s.texts([diameter.as_str(),depth.as_str()])?,MeasureRecipe::CountersinkCut{bore,cutter,depth,angle}=>s.texts([bore.as_str(),cutter.as_str(),depth.as_str(),angle.as_str()])?,MeasureRecipe::SlotCut{width,length,depth}=>s.texts([width.as_str(),length.as_str(),depth.as_str()])?,MeasureRecipe::SphereCut{radius}|MeasureRecipe::SphereAttach{radius}=>s.text(radius)?,MeasureRecipe::BoreDrill{radius,depth}=>s.texts([radius.as_str(),depth.as_str()])?,MeasureRecipe::CylinderAttach{radius,length}=>s.texts([radius.as_str(),length.as_str()])?,MeasureRecipe::BoxAttach{width,depth,height}=>s.texts([width.as_str(),depth.as_str(),height.as_str()])?,MeasureRecipe::WetCure{duration,width,depth}=>s.texts([duration.as_str(),width.as_str(),depth.as_str()])?}
++  match &cap.recipe{MeasureRecipe::DiscCut{diameter,kerf,orientation}=>{s.texts([diameter.as_str(),kerf.as_str()])?;match orientation{crate::snapshot::DiscOrientation::Axial{}=>s.text("axial")?,crate::snapshot::DiscOrientation::EdgeOn{}=>s.text("edgeOn")?,crate::snapshot::DiscOrientation::Bevel{angle}=>s.texts(["bevel",angle])?,crate::snapshot::DiscOrientation::Miter{angle}=>s.texts(["miter",angle])?}},MeasureRecipe::BladeCut{kerf,length,depth}=>s.texts([kerf.as_str(),length.as_str(),depth.as_str()])?,MeasureRecipe::PocketCut{diameter,depth}|MeasureRecipe::RoutedPass{diameter,depth}=>s.texts([diameter.as_str(),depth.as_str()])?,MeasureRecipe::CountersinkCut{bore,cutter,depth,angle}=>s.texts([bore.as_str(),cutter.as_str(),depth.as_str(),angle.as_str()])?,MeasureRecipe::SlotCut{width,length,depth}=>s.texts([width.as_str(),length.as_str(),depth.as_str()])?,MeasureRecipe::SphereCut{radius}|MeasureRecipe::SphereAttach{radius}=>s.text(radius)?,MeasureRecipe::BoreDrill{radius,depth}=>s.texts([radius.as_str(),depth.as_str()])?,MeasureRecipe::CylinderAttach{radius,length}=>s.texts([radius.as_str(),length.as_str()])?,MeasureRecipe::BoxAttach{width,depth,height}=>s.texts([width.as_str(),depth.as_str(),height.as_str()])?,MeasureRecipe::WetCure{duration,width,depth}=>s.texts([duration.as_str(),width.as_str(),depth.as_str()])?,MeasureRecipe::ToolChange{tool_index,probe_radius,flange_offset,change_time,reach}=>s.texts([tool_index.as_str(),probe_radius.as_str(),flange_offset.as_str(),change_time.as_str(),reach.as_str()])?}
+   for p in &cap.parameters{s.add(24)?;s.texts([p.id.as_str(),p.label.en.as_str(),p.label.de.as_str(),unit_name(p.unit)])?;for f in[p.value,p.min,p.max,p.step]{s.float(f)?;}}
+   for r in &cap.rules{s.add(24)?;s.texts([r.id.as_str(),comparison_name(r.comparison),severity_name(r.severity),r.message.en.as_str(),r.message.de.as_str()])?;s.float(r.factor)?;s.float(r.margin)?;for o in[&r.left,&r.right]{s.add(24)?;s.text(operand_variant(o))?;match o{RuleOperand::Stock{quantity:q}=>s.text(quantity(*q))?,RuleOperand::Parameter{id}=>s.text(id)?,RuleOperand::Placement{quantity:q}=>s.text(placement_quantity(*q))?,RuleOperand::Constant{value}=>{s.add(16)?;s.float(*value)?;}}}}
+  }}
+- for p in &v.step_payloads{s.add(32)?;s.texts([p.id.as_str(),p.label.as_str(),p.input.as_str()])?;if let Some(o)=&p.origin{s.add(16)?;s.texts([o.machine_id.as_str(),o.capability_id.as_str()])?;}s.add(16)?;s.text(p.measure.kind_slug())?;s.pose(p.measure.pose())?;match &p.measure{ProcessMeasure::Cut{tool,..}=>{s.add(24)?;s.solid(tool)?;},ProcessMeasure::Attach{component,..}=>{s.add(24)?;s.solid(component)?;},ProcessMeasure::Drill{radius,depth,..}=>{s.add(16)?;s.float(*radius)?;s.float(*depth)?;},ProcessMeasure::RoutedPass{diameter,depth,path,..}=>{s.add(16)?;s.float(*diameter)?;s.float(*depth)?;for point in path{s.add(24)?;s.float(point[0])?;s.float(point[1])?;}},ProcessMeasure::WetCure{duration_seconds,blanket_width,blanket_depth,..}=>{s.add(24)?;s.float(*duration_seconds)?;s.float(*blanket_width)?;s.float(*blanket_depth)?;}}}
++ for p in &v.step_payloads{s.add(32)?;s.texts([p.id.as_str(),p.label.as_str(),p.input.as_str()])?;if let Some(o)=&p.origin{s.add(16)?;s.texts([o.machine_id.as_str(),o.capability_id.as_str()])?;}s.add(16)?;s.text(p.measure.kind_slug())?;s.pose(p.measure.pose())?;match &p.measure{ProcessMeasure::Cut{tool,..}=>{s.add(24)?;s.solid(tool)?;},ProcessMeasure::Attach{component,..}=>{s.add(24)?;s.solid(component)?;},ProcessMeasure::Drill{radius,depth,..}=>{s.add(16)?;s.float(*radius)?;s.float(*depth)?;},ProcessMeasure::RoutedPass{diameter,depth,path,..}=>{s.add(16)?;s.float(*diameter)?;s.float(*depth)?;for point in path{s.add(24)?;s.float(point[0])?;s.float(point[1])?;}},ProcessMeasure::WetCure{duration_seconds,blanket_width,blanket_depth,..}=>{s.add(24)?;s.float(*duration_seconds)?;s.float(*blanket_width)?;s.float(*blanket_depth)?;},ProcessMeasure::ToolChange{tool_index,probe_radius,flange_offset,change_seconds,reach,..}=>{s.add(40)?;s.float(*tool_index)?;s.float(*probe_radius)?;s.float(*flange_offset)?;s.float(*change_seconds)?;s.float(*reach)?;}}}
+  for t in &v.tool_solids{s.child(t,true)?;}Ok(())
+ }
+ fn en<T:semio_framework_dsl_record::DslField>(v:&F)->Result<T,ValueError>{T::from_value(v).map_err(|_|invalid())}
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts	
+@@ -6,10 +6,10 @@
+ import type{Process3dSnapshot,Process3dPose,Process3dWorkingSolid,Process3dMeasureRecipe,Process3dMeasure,Process3dStep,Process3dCapability,Process3dCatalogText,Process3dRuleOperand,Process3dParameterUnit,Process3dComparison,Process3dRuleSeverity,Process3dPlacementQuantity,ArtifactChildHandle,StockQuantity}from"../../../🧬️schema/📸️snapshot/🟦️.ts";
+ import type { Process3dRoutePath, Process3dStockMaterial } from "../../../🧬️schema/📸️snapshot/🟦️.ts";
+ import sql from"./🗄️.sql"with{type:"text"};
+-const tables=["process3_document","process3_stock_pose","process3_stock_payload","process3_stock_payload_pose","process3_solid","process3_solid_box","process3_solid_cylinder","process3_solid_sphere","process3_solid_imported_mesh","process3_solid_imported_solid","process3_solid_reference","process3_stock_payload_solid","process3_machine","process3_capability","process3_recipe_disc_cut","process3_recipe_blade_cut","process3_recipe_pocket_cut","process3_recipe_bore_drill","process3_recipe_cylinder_attach","process3_recipe_box_attach","process3_parameter","process3_rule","process3_step","process3_step_origin","process3_measure","process3_measure_cut","process3_measure_drill","process3_measure_attach","process3_measure_pose","process3_stock_solid_child","process3_steps_child","process3_tool_solid_child","process3_recipe_slot_cut","process3_recipe_sphere_cut","process3_recipe_sphere_attach","process3_rule_operand","process3_rule_operand_constant","process3_measure_wet_cure","process3_recipe_wet_cure","process3_recipe_routed_pass","process3_measure_routed_pass","process3_routed_point","process3_solid_frustum","process3_recipe_countersink_cut"]as const;
+-const widths=[3,23,5,23,2,11,8,5,3,3,3,3,10,16,6,5,4,4,4,5,19,14,7,4,3,3,8,3,23,7,7,8,5,3,3,5,5,11,5,4,8,9,11,6];
++const tables=["process3_document","process3_stock_pose","process3_stock_payload","process3_stock_payload_pose","process3_solid","process3_solid_box","process3_solid_cylinder","process3_solid_sphere","process3_solid_imported_mesh","process3_solid_imported_solid","process3_solid_reference","process3_stock_payload_solid","process3_machine","process3_capability","process3_recipe_disc_cut","process3_recipe_blade_cut","process3_recipe_pocket_cut","process3_recipe_bore_drill","process3_recipe_cylinder_attach","process3_recipe_box_attach","process3_parameter","process3_rule","process3_step","process3_step_origin","process3_measure","process3_measure_cut","process3_measure_drill","process3_measure_attach","process3_measure_pose","process3_stock_solid_child","process3_steps_child","process3_tool_solid_child","process3_recipe_slot_cut","process3_recipe_sphere_cut","process3_recipe_sphere_attach","process3_rule_operand","process3_rule_operand_constant","process3_measure_wet_cure","process3_recipe_wet_cure","process3_recipe_routed_pass","process3_measure_routed_pass","process3_routed_point","process3_solid_frustum","process3_recipe_countersink_cut","process3_recipe_tool_change","process3_measure_tool_change"]as const;
++const widths=[3,23,5,23,2,11,8,5,3,3,3,3,10,16,6,5,4,4,4,5,19,14,7,4,3,3,8,3,23,7,7,8,5,3,3,5,5,11,5,4,8,9,11,6,7,17];
+ const poseColumns:readonly Ieee754Column[]=[{index:2,width:64},{index:3,width:64},{index:4,width:64},{index:5,width:64},{index:6,width:64},{index:7,width:64},{index:8,width:64}];
+-const columns:Readonly<Record<number,readonly Ieee754Column[]>>={1:poseColumns,3:poseColumns,28:poseColumns,5:[{index:2,width:64},{index:3,width:64},{index:4,width:64}],6:[{index:2,width:64},{index:3,width:64}],7:[{index:2,width:64}],36:[{index:2,width:64}],13:[{index:10,width:64},{index:11,width:64}],20:[{index:6,width:64},{index:8,width:64},{index:9,width:64},{index:10,width:64}],21:[{index:6,width:64},{index:7,width:64}],26:[{index:2,width:64},{index:3,width:64}],37:[{index:2,width:64},{index:3,width:64},{index:4,width:64}],40:[{index:2,width:64},{index:3,width:64}],41:[{index:3,width:64},{index:4,width:64}],42:[{index:2,width:64},{index:3,width:64},{index:4,width:64}]};
++const columns:Readonly<Record<number,readonly Ieee754Column[]>>={1:poseColumns,3:poseColumns,28:poseColumns,5:[{index:2,width:64},{index:3,width:64},{index:4,width:64}],6:[{index:2,width:64},{index:3,width:64}],7:[{index:2,width:64}],36:[{index:2,width:64}],13:[{index:10,width:64},{index:11,width:64}],20:[{index:6,width:64},{index:8,width:64},{index:9,width:64},{index:10,width:64}],21:[{index:6,width:64},{index:7,width:64}],26:[{index:2,width:64},{index:3,width:64}],37:[{index:2,width:64},{index:3,width:64},{index:4,width:64}],40:[{index:2,width:64},{index:3,width:64}],41:[{index:3,width:64},{index:4,width:64}],42:[{index:2,width:64},{index:3,width:64},{index:4,width:64}],45:[{index:2,width:64},{index:3,width:64},{index:4,width:64},{index:5,width:64},{index:6,width:64}]};
+ function bits(v:Binary64):Binary64{return parseBinary64(v)}
+ function f(row:SqliteRow,n:number,table:number):Binary64{return readBinary64(row,n,columns[table]!)}
+ function t(row:SqliteRow,n:number):string{const v=row.values[n];if(typeof v!=="string")throw Error("Process3d TEXT required");return v}
+@@ -28,11 +28,11 @@
+  const poseRow=(n:number,owner:bigint,p:Process3dPose)=>put(n,[owner,bits(p.position[0]),bits(p.position[1]),bits(p.position[2]),bits(p.axis[0]),bits(p.axis[1]),bits(p.axis[2]),bits(p.angle)]);
+  const childRow=(n:number,owner:bigint,c:ArtifactChildHandle,order?:number)=>put(n,[owner,...(order===undefined?[]:[BigInt(order)]),c.childId,c.target.artifactId,c.target.dialect.artifactKind,c.target.dialect.standard,c.target.dialect.subset]);
+  const solid=async(v:Process3dWorkingSolid)=>{const id=await put(4,[v.kind]);switch(v.kind){case"box":await put(5,[id,bits(v.width),bits(v.depth),bits(v.height)]);break;case"cylinder":await put(6,[id,bits(v.radius),bits(v.height)]);break;case"frustum":await put(42,[id,bits(v.bottomRadius),bits(v.topRadius),bits(v.height)]);break;case"sphere":await put(7,[id,bits(v.radius)]);break;case"importedMesh":await put(8,[id,v.meshUrl]);break;case"importedSolid":await put(9,[id,v.brepPack]);break;case"reference":await put(10,[id,v.referenceId]);break;default:throw Error("Process3d unknown solid")};return id};
+- const recipe=async(id:bigint,v:Process3dMeasureRecipe)=>{switch(v.recipe){case"discCut":await put(14,[id,v.diameter,v.kerf,v.orientation.kind,"angle" in v.orientation?v.orientation.angle:null]);break;case"bladeCut":await put(15,[id,v.kerf,v.length,v.depth]);break;case"pocketCut":await put(16,[id,v.diameter,v.depth]);break;case"countersinkCut":await put(43,[id,v.bore,v.cutter,v.depth,v.angle]);break;case"boreDrill":await put(17,[id,v.radius,v.depth]);break;case"cylinderAttach":await put(18,[id,v.radius,v.length]);break;case"boxAttach":await put(19,[id,v.width,v.depth,v.height]);break;case"slotCut":await put(32,[id,v.width,v.length,v.depth]);break;case"sphereCut":await put(33,[id,v.radius]);break;case"sphereAttach":await put(34,[id,v.radius]);break;case"wetCure":await put(38,[id,v.duration,v.width,v.depth]);break;case"routedPass":await put(39,[id,v.diameter,v.depth]);break;default:throw Error("Process3d unknown recipe")}};
++ const recipe=async(id:bigint,v:Process3dMeasureRecipe)=>{switch(v.recipe){case"discCut":await put(14,[id,v.diameter,v.kerf,v.orientation.kind,"angle" in v.orientation?v.orientation.angle:null]);break;case"bladeCut":await put(15,[id,v.kerf,v.length,v.depth]);break;case"pocketCut":await put(16,[id,v.diameter,v.depth]);break;case"countersinkCut":await put(43,[id,v.bore,v.cutter,v.depth,v.angle]);break;case"boreDrill":await put(17,[id,v.radius,v.depth]);break;case"cylinderAttach":await put(18,[id,v.radius,v.length]);break;case"boxAttach":await put(19,[id,v.width,v.depth,v.height]);break;case"slotCut":await put(32,[id,v.width,v.length,v.depth]);break;case"sphereCut":await put(33,[id,v.radius]);break;case"sphereAttach":await put(34,[id,v.radius]);break;case"wetCure":await put(38,[id,v.duration,v.width,v.depth]);break;case"routedPass":await put(39,[id,v.diameter,v.depth]);break;case"toolChange":await put(44,[id,v.toolIndex,v.probeRadius,v.flangeOffset,v.changeTime,v.reach]);break;default:throw Error("Process3d unknown recipe")}};
+  const operand=async(rule:bigint,n:number,v:Process3dRuleOperand)=>{const name=v.operand==="stock"||v.operand==="placement"?v.quantity:v.operand==="parameter"?v.id:"";const id=await put(35,[rule,BigInt(n),v.operand,name]);if(v.operand==="constant")await put(36,[id,bits(v.value)])};
+  const doc=await put(0,[s.stockId,s.stockLabel]);await poseRow(1,doc,s.stockPose);const stock=await put(2,[doc,s.stockPayload.id,s.stockPayload.label,s.stockPayload.material??null]);await poseRow(3,stock,s.stockPayload.pose);await put(11,[stock,await solid(s.stockPayload.solid)]);await childRow(29,doc,s.stockSolid);await childRow(30,doc,s.steps);
+  for(const[n,m]of s.workshop.machines.entries()){const id=await put(12,[doc,BigInt(n),m.id,m.label.en,m.label.de,m.description.en,m.description.de,m.iconId,m.catalogId??null]);for(const[n,c]of m.capabilities.entries()){const cap=await put(13,[id,BigInt(n),c.id,c.label.en,c.label.de,c.description.en,c.description.de,c.iconId,c.recipe.recipe,bits(c.duration.setupSeconds),bits(c.duration.secondsPerCubicMeter)]);await recipe(cap,c.recipe);for(const[n,p]of c.parameters.entries())await put(20,[cap,BigInt(n),p.id,p.label.en,p.label.de,bits(p.value),p.unit,bits(p.min),bits(p.max),bits(p.step)]);for(const[n,r]of c.rules.entries()){const rule=await put(21,[cap,BigInt(n),r.id,r.comparison,r.severity,bits(r.factor),bits(r.margin),r.message.en,r.message.de]);await operand(rule,0,r.left);await operand(rule,1,r.right)}}}
+- for(const[n,step]of s.stepPayloads.entries()){const id=await put(22,[doc,BigInt(n),step.id,step.label,step.input,step.enabled?1n:0n]);if(step.origin!==undefined)await put(23,[id,step.origin.machineId,step.origin.capabilityId]);const measure=await put(24,[id,step.measure.measure]);await poseRow(28,measure,step.measure.pose);switch(step.measure.measure){case"cut":await put(25,[measure,await solid(step.measure.tool)]);break;case"drill":await put(26,[measure,bits(step.measure.radius),bits(step.measure.depth)]);break;case"attach":await put(27,[measure,await solid(step.measure.component)]);break;case"wetCure":await put(37,[measure,bits(step.measure.durationSeconds),bits(step.measure.blanketWidth),bits(step.measure.blanketDepth)]);break;case"routedPass":{const route=await put(40,[measure,bits(step.measure.diameter),bits(step.measure.depth)]);for(const[n,[x,y]]of step.measure.path.entries())await put(41,[route,BigInt(n),bits(x),bits(y)]);break}default:throw Error("Process3d unknown measure")}}
++ for(const[n,step]of s.stepPayloads.entries()){const id=await put(22,[doc,BigInt(n),step.id,step.label,step.input,step.enabled?1n:0n]);if(step.origin!==undefined)await put(23,[id,step.origin.machineId,step.origin.capabilityId]);const measure=await put(24,[id,step.measure.measure]);await poseRow(28,measure,step.measure.pose);switch(step.measure.measure){case"cut":await put(25,[measure,await solid(step.measure.tool)]);break;case"drill":await put(26,[measure,bits(step.measure.radius),bits(step.measure.depth)]);break;case"attach":await put(27,[measure,await solid(step.measure.component)]);break;case"wetCure":await put(37,[measure,bits(step.measure.durationSeconds),bits(step.measure.blanketWidth),bits(step.measure.blanketDepth)]);break;case"toolChange":await put(45,[measure,bits(step.measure.toolIndex),bits(step.measure.probeRadius),bits(step.measure.flangeOffset),bits(step.measure.changeSeconds),bits(step.measure.reach)]);break;case"routedPass":{const route=await put(40,[measure,bits(step.measure.diameter),bits(step.measure.depth)]);for(const[n,[x,y]]of step.measure.path.entries())await put(41,[route,BigInt(n),bits(x),bits(y)]);break}default:throw Error("Process3d unknown measure")}}
+  for(const[n,c]of s.toolSolids.entries())await childRow(31,doc,c,n);await artifactSqliteCheckpoint(options,"projectSnapshot",total,total);return out.finish()
+ }
+ class Rows{
+@@ -43,7 +43,7 @@
+  one(n:number,parent:bigint,required=true):SqliteRow|undefined{const rows=this.groups[n]!.get(parent)??[];this.groups[n]!.delete(parent);if(rows.length>1||required&&rows.length!==1)throw Error("Process3d singleton cardinality differs");return rows.length?this.consume(n,rows[0]!):undefined}
+  async list(n:number,parent:bigint):Promise<SqliteRow[]>{const rows=this.groups[n]!.get(parent)??[];this.groups[n]!.delete(parent);const sorted=await artifactSqliteOrderedRowsControlled(rows,2,this.options);return sorted.map(row=>this.consume(n,row))}
+  solid(id:bigint):Process3dWorkingSolid{const row=this.ids[4]!.get(id);if(!row)throw Error("Process3d missing or repeated solid");this.consume(4,row);const kind=t(row,1);switch(kind){case"box":{const r=this.one(5,id)!;return{kind,width:f(r,2,5),depth:f(r,3,5),height:f(r,4,5)}}case"cylinder":{const r=this.one(6,id)!;return{kind,radius:f(r,2,6),height:f(r,3,6)}}case"frustum":{const r=this.one(42,id)!;return{kind,bottomRadius:f(r,2,42),topRadius:f(r,3,42),height:f(r,4,42)}}case"sphere":return{kind,radius:f(this.one(7,id)!,2,7)};case"importedMesh":return{kind,meshUrl:t(this.one(8,id)!,2)};case"importedSolid":return{kind,brepPack:t(this.one(9,id)!,2)};case"reference":return{kind,referenceId:t(this.one(10,id)!,2)};default:throw Error("Process3d solid variant differs")}}
+- recipe(id:bigint,recipe:string):Process3dMeasureRecipe{switch(recipe){case"discCut":{const r=this.one(14,id)!,kind=t(r,4),angle=optional(r,5);if((kind==="axial"||kind==="edgeOn")&&angle===undefined)return{recipe,diameter:t(r,2),kerf:t(r,3),orientation:{kind}};if((kind==="bevel"||kind==="miter")&&angle!==undefined)return{recipe,diameter:t(r,2),kerf:t(r,3),orientation:{kind,angle}};throw Error("Invalid disc orientation")}case"bladeCut":{const r=this.one(15,id)!;return{recipe,kerf:t(r,2),length:t(r,3),depth:t(r,4)}}case"pocketCut":{const r=this.one(16,id)!;return{recipe,diameter:t(r,2),depth:t(r,3)}}case"countersinkCut":{const r=this.one(43,id)!;return{recipe,bore:t(r,2),cutter:t(r,3),depth:t(r,4),angle:t(r,5)}}case"boreDrill":{const r=this.one(17,id)!;return{recipe,radius:t(r,2),depth:t(r,3)}}case"cylinderAttach":{const r=this.one(18,id)!;return{recipe,radius:t(r,2),length:t(r,3)}}case"boxAttach":{const r=this.one(19,id)!;return{recipe,width:t(r,2),depth:t(r,3),height:t(r,4)}}case"slotCut":{const r=this.one(32,id)!;return{recipe,width:t(r,2),length:t(r,3),depth:t(r,4)}}case"sphereCut":return{recipe,radius:t(this.one(33,id)!,2)};case"sphereAttach":return{recipe,radius:t(this.one(34,id)!,2)};case"wetCure":{const r=this.one(38,id)!;return{recipe,duration:t(r,2),width:t(r,3),depth:t(r,4)}}case"routedPass":{const r=this.one(39,id)!;return{recipe,diameter:t(r,2),depth:t(r,3)}}default:throw Error("Process3d recipe variant differs")}}
++ recipe(id:bigint,recipe:string):Process3dMeasureRecipe{switch(recipe){case"discCut":{const r=this.one(14,id)!,kind=t(r,4),angle=optional(r,5);if((kind==="axial"||kind==="edgeOn")&&angle===undefined)return{recipe,diameter:t(r,2),kerf:t(r,3),orientation:{kind}};if((kind==="bevel"||kind==="miter")&&angle!==undefined)return{recipe,diameter:t(r,2),kerf:t(r,3),orientation:{kind,angle}};throw Error("Invalid disc orientation")}case"bladeCut":{const r=this.one(15,id)!;return{recipe,kerf:t(r,2),length:t(r,3),depth:t(r,4)}}case"pocketCut":{const r=this.one(16,id)!;return{recipe,diameter:t(r,2),depth:t(r,3)}}case"countersinkCut":{const r=this.one(43,id)!;return{recipe,bore:t(r,2),cutter:t(r,3),depth:t(r,4),angle:t(r,5)}}case"boreDrill":{const r=this.one(17,id)!;return{recipe,radius:t(r,2),depth:t(r,3)}}case"cylinderAttach":{const r=this.one(18,id)!;return{recipe,radius:t(r,2),length:t(r,3)}}case"boxAttach":{const r=this.one(19,id)!;return{recipe,width:t(r,2),depth:t(r,3),height:t(r,4)}}case"slotCut":{const r=this.one(32,id)!;return{recipe,width:t(r,2),length:t(r,3),depth:t(r,4)}}case"sphereCut":return{recipe,radius:t(this.one(33,id)!,2)};case"sphereAttach":return{recipe,radius:t(this.one(34,id)!,2)};case"wetCure":{const r=this.one(38,id)!;return{recipe,duration:t(r,2),width:t(r,3),depth:t(r,4)}}case"routedPass":{const r=this.one(39,id)!;return{recipe,diameter:t(r,2),depth:t(r,3)}}case"toolChange":{const r=this.one(44,id)!;return{recipe,toolIndex:t(r,2),probeRadius:t(r,3),flangeOffset:t(r,4),changeTime:t(r,5),reach:t(r,6)}}default:throw Error("Process3d recipe variant differs")}}
+  async operand(rule:bigint):Promise<[Process3dRuleOperand,Process3dRuleOperand]>{const rows=await this.list(35,rule);if(rows.length!==2)throw Error("Process3d rule needs exactly two operands");const read=(r:SqliteRow):Process3dRuleOperand=>{const variant=t(r,3),name=t(r,4);switch(variant){case"stock":return{operand:"stock",quantity:oneOf<StockQuantity>(name,stockQuantities,"stock quantity")};case"parameter":return{operand:"parameter",id:name};case"placement":return{operand:"placement",quantity:oneOf<Process3dPlacementQuantity>(name,["edgeDistance"],"placement quantity")};case"constant":return{operand:"constant",value:f(this.one(36,r.rowid)!,2,36)};default:throw Error("Process3d operand variant differs")}};return[read(rows[0]!),read(rows[1]!)]}
+  finish():void{if(this.ids.some(rows=>rows.size))throw Error("Process3d unowned or alternate-variant row")}
+ }
+@@ -51,6 +51,6 @@
+ export async function process3dSnapshotFromSqliteDatabase(database:SqliteDatabase,options:ArtifactSqliteOptions={}):Promise<Process3dSnapshot>{
+  const rows=await Rows.create(database,options),doc=rows.one(0,0n)!,stock=rows.one(2,doc.rowid)!;const material=optional(stock,4);const stockPayload={id:t(stock,2),label:t(stock,3),...(material===undefined?{}:{material:oneOf<Process3dStockMaterial>(material,["concrete"],"stock material")}),pose:pose(rows.one(3,stock.rowid)!),solid:rows.solid(i(rows.one(11,stock.rowid)!,2))};
+  const machines=[];for(const m of await rows.list(12,doc.rowid)){const capabilities:Process3dCapability[]=[];for(const c of await rows.list(13,m.rowid)){const parameters=[];for(const p of await rows.list(20,c.rowid))parameters.push({id:t(p,3),label:text(p,4),value:f(p,6,20),unit:oneOf<Process3dParameterUnit>(t(p,7),["length","angle","count","ratio","duration"],"parameter unit"),min:f(p,8,20),max:f(p,9,20),step:f(p,10,20)});const rules=[];for(const r of await rows.list(21,c.rowid)){const[left,right]=await rows.operand(r.rowid);rules.push({id:t(r,3),left,comparison:oneOf<Process3dComparison>(t(r,4),["atLeast","atMost"],"comparison"),right,factor:f(r,6,21),margin:f(r,7,21),severity:oneOf<Process3dRuleSeverity>(t(r,5),["error","warning"],"rule severity"),message:text(r,8)})}capabilities.push({id:t(c,3),label:text(c,4),description:text(c,6),iconId:t(c,8),recipe:rows.recipe(c.rowid,t(c,9)),parameters,rules,duration:{setupSeconds:f(c,10,13),secondsPerCubicMeter:f(c,11,13)}})}machines.push({id:t(m,3),label:text(m,4),description:text(m,6),iconId:t(m,8),catalogId:optional(m,9),capabilities})}
+- const stepPayloads:Process3dStep[]=[];for(const step of await rows.list(22,doc.rowid)){const origin=rows.one(23,step.rowid,false),m=rows.one(24,step.rowid)!,p=pose(rows.one(28,m.rowid)!);let measure:Process3dMeasure;switch(t(m,2)){case"cut":measure={measure:"cut",tool:rows.solid(i(rows.one(25,m.rowid)!,2)),pose:p};break;case"drill":{const r=rows.one(26,m.rowid)!;measure={measure:"drill",radius:f(r,2,26),depth:f(r,3,26),pose:p};break}case"attach":measure={measure:"attach",component:rows.solid(i(rows.one(27,m.rowid)!,2)),pose:p};break;case"wetCure":{const r=rows.one(37,m.rowid)!;measure={measure:"wetCure",durationSeconds:f(r,2,37),blanketWidth:f(r,3,37),blanketDepth:f(r,4,37),pose:p};break}case"routedPass":{const r=rows.one(40,m.rowid)!,points=await rows.list(41,r.rowid);if(points.length!==2)throw Error("Process3d route requires two points");const point=(row:SqliteRow):Process3dRoutePath[number]=>[f(row,3,41),f(row,4,41)];measure={measure:"routedPass",diameter:f(r,2,40),depth:f(r,3,40),path:[point(points[0]!),point(points[1]!)],pose:p};break}default:throw Error("Process3d measure variant differs")}const enabled=i(step,6);if(enabled!==0n&&enabled!==1n)throw Error("Process3d boolean differs");stepPayloads.push({id:t(step,3),label:t(step,4),input:t(step,5),enabled:enabled===1n,origin:origin?{machineId:t(origin,2),capabilityId:t(origin,3)}:undefined,measure})}
++ const stepPayloads:Process3dStep[]=[];for(const step of await rows.list(22,doc.rowid)){const origin=rows.one(23,step.rowid,false),m=rows.one(24,step.rowid)!,p=pose(rows.one(28,m.rowid)!);let measure:Process3dMeasure;switch(t(m,2)){case"cut":measure={measure:"cut",tool:rows.solid(i(rows.one(25,m.rowid)!,2)),pose:p};break;case"drill":{const r=rows.one(26,m.rowid)!;measure={measure:"drill",radius:f(r,2,26),depth:f(r,3,26),pose:p};break}case"attach":measure={measure:"attach",component:rows.solid(i(rows.one(27,m.rowid)!,2)),pose:p};break;case"wetCure":{const r=rows.one(37,m.rowid)!;measure={measure:"wetCure",durationSeconds:f(r,2,37),blanketWidth:f(r,3,37),blanketDepth:f(r,4,37),pose:p};break}case"toolChange":{const r=rows.one(45,m.rowid)!,i=45;measure={measure:"toolChange",toolIndex:f(r,2,i),probeRadius:f(r,3,i),flangeOffset:f(r,4,i),changeSeconds:f(r,5,i),reach:f(r,6,i),pose:p};break}case"routedPass":{const r=rows.one(40,m.rowid)!,points=await rows.list(41,r.rowid);if(points.length!==2)throw Error("Process3d route requires two points");const point=(row:SqliteRow):Process3dRoutePath[number]=>[f(row,3,41),f(row,4,41)];measure={measure:"routedPass",diameter:f(r,2,40),depth:f(r,3,40),path:[point(points[0]!),point(points[1]!)],pose:p};break}default:throw Error("Process3d measure variant differs")}const enabled=i(step,6);if(enabled!==0n&&enabled!==1n)throw Error("Process3d boolean differs");stepPayloads.push({id:t(step,3),label:t(step,4),input:t(step,5),enabled:enabled===1n,origin:origin?{machineId:t(origin,2),capabilityId:t(origin,3)}:undefined,measure})}
+  const toolSolids=[];for(const row of await rows.list(31,doc.rowid))toolSolids.push(child(row,3));const result:Process3dSnapshot={workshop:{machines},stockId:t(doc,1),stockLabel:t(doc,2),stockPose:pose(rows.one(1,doc.rowid)!),stockPayload,stockSolid:child(rows.one(29,doc.rowid)!,2),steps:child(rows.one(30,doc.rowid)!,2),stepPayloads,toolSolids};rows.finish();await artifactSqliteCheckpoint(options,"reconstructSnapshot",1,1);return result
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs	
+@@ -351,3 +351,39 @@
+     }
+     assert_eq!(hashes.len(), independent_keys.len());
+ }
++
++/// 🔧️ A tool change calibrates against actual contact and preserves the workpiece through replay.
++#[test]
++fn tool_change_replays_verified_contact_without_cutting() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️cases/tool-change.json")).unwrap();
++    let mut replay = ProcessKernelReplay::new();
++    for case in fixture["cases"].as_array().unwrap() {
++        let values = |key| serde_json::from_value::<[f64; 3]>(case[key].clone()).unwrap();
++        let center = values("probeCenter");
++        let flange = values("flange");
++        let scalar = |key| case[key].as_f64().unwrap();
++        let mut scene = ProcessWorkingScene::default();
++        scene.stock.solid = WorkingSolid::Box { width: 1.0, depth: 1.0, height: 0.5 };
++        scene.stock.pose.position = [0.0, 0.0, 0.25];
++        scene.steps = vec![ProcessStep { id: "change".into(), label: "Change tool".into(), input: scene.stock.id.clone(), enabled: true, origin: Some(StepOrigin { machine_id: "toolChanger".into(), capability_id: "toolChange".into() }), measure: ProcessMeasure::ToolChange { tool_index: scalar("toolIndex"), probe_radius: scalar("probeRadius"), flange_offset: flange[2] - center[2], change_seconds: scalar("changeTime"), reach: scalar("reach"), pose: Pose { position: [center[0], center[1], center[2] - scalar("probeRadius")], ..Pose::default() } } }];
++        let before = replay_tree(&mut replay, &scene, Some(0)).unwrap();
++        let original_volume = before.leaves().next().unwrap().volume;
++        assert!(before.machine_tools.is_empty());
++        let after = replay_tree(&mut replay, &scene, None).unwrap();
++        if case["accepted"].as_bool().unwrap() {
++            after.require_no_failure().unwrap();
++            assert_eq!(after.leaves().next().unwrap().volume, original_volume);
++            let installed = after.machine_tools.get("toolChanger").unwrap();
++            assert_eq!(installed.index, 2);
++            assert_eq!(installed.radius, 0.08);
++            assert!((installed.calibrated_length - scalar("calibratedLength")).abs() < 1e-8);
++            scene.steps[0].enabled = false;
++            assert!(replay_tree(&mut replay, &scene, None).unwrap().machine_tools.is_empty());
++            scene.steps[0].enabled = true;
++            assert_eq!(replay_tree(&mut replay, &scene, None).unwrap().machine_tools.get("toolChanger"), Some(installed));
++        } else {
++            assert!(after.require_no_failure().is_err());
++            assert!(after.machine_tools.is_empty());
++        }
++    }
++}
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🧫️cases/tool-change.json	
+@@ -0,0 +1,137 @@
++{
++  "units": "m, s",
++  "stock": {
++    "min": [
++      -0.5,
++      -0.5,
++      0
++    ],
++    "max": [
++      0.5,
++      0.5,
++      0.5
++    ]
++  },
++  "initial": {
++    "toolIndex": 1,
++    "radius": 0.04,
++    "calibratedLength": 0.15
++  },
++  "cases": [
++    {
++      "id": "center",
++      "probeCenter": [
++        0,
++        0,
++        0.502
++      ],
++      "flange": [
++        0,
++        0,
++        0.702
++      ],
++      "probeRadius": 0.002,
++      "toolIndex": 2,
++      "toolRadius": 0.08,
++      "changeTime": 12,
++      "reach": 2,
++      "accepted": true,
++      "calibratedLength": 0.202
++    },
++    {
++      "id": "missing-contact",
++      "probeCenter": [
++        0,
++        0,
++        0.51
++      ],
++      "flange": [
++        0,
++        0,
++        0.71
++      ],
++      "probeRadius": 0.002,
++      "toolIndex": 2,
++      "toolRadius": 0.08,
++      "changeTime": 12,
++      "reach": 2,
++      "accepted": false
++    },
++    {
++      "id": "edge-overhang",
++      "probeCenter": [
++        0.499,
++        0,
++        0.502
++      ],
++      "flange": [
++        0.499,
++        0,
++        0.702
++      ],
++      "probeRadius": 0.002,
++      "toolIndex": 2,
++      "toolRadius": 0.08,
++      "changeTime": 12,
++      "reach": 2,
++      "accepted": false
++    },
++    {
++      "id": "unreachable",
++      "probeCenter": [
++        0,
++        0,
++        0.502
++      ],
++      "flange": [
++        0,
++        0,
++        0.702
++      ],
++      "probeRadius": 0.002,
++      "toolIndex": 2,
++      "toolRadius": 0.08,
++      "changeTime": 12,
++      "reach": 0.6,
++      "accepted": false
++    },
++    {
++      "id": "jammed",
++      "probeCenter": [
++        0,
++        0,
++        0.502
++      ],
++      "flange": [
++        0,
++        0,
++        0.702
++      ],
++      "probeRadius": 0.002,
++      "toolIndex": 2,
++      "toolRadius": 0.08,
++      "changeTime": 31,
++      "reach": 2,
++      "accepted": false
++    },
++    {
++      "id": "unknown-rack-tool",
++      "probeCenter": [
++        0,
++        0,
++        0.502
++      ],
++      "flange": [
++        0,
++        0,
++        0.702
++      ],
++      "probeRadius": 0.002,
++      "toolIndex": 4,
++      "toolRadius": 0.16,
++      "changeTime": 12,
++      "reach": 2,
++      "accepted": false
++    }
++  ]
++}
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	
+@@ -54,6 +54,7 @@
+         MeasureRecipe::BoxAttach { width: String::new(), depth: literal.into(), height: String::new() },
+         MeasureRecipe::SphereAttach { radius: String::new() },
+         MeasureRecipe::WetCure { duration: literal.into(), width: literal.into(), depth: literal.into() },
++        MeasureRecipe::ToolChange { tool_index: literal.into(), probe_radius: literal.into(), flange_offset: literal.into(), change_time: literal.into(), reach: literal.into() },
+         MeasureRecipe::RoutedPass { diameter: literal.into(), depth: literal.into() },
+     ];
+     let text = |en: &str, de: &str| CatalogText { en: en.into(), de: de.into() };
+@@ -95,6 +96,7 @@
+     }
+     steps.push(ProcessStep { id: literal.into(), label: String::new(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::Drill { radius: f, depth: f, pose: pose(f) } });
+     steps.push(ProcessStep { id: "wet-cure".into(), label: String::new(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::WetCure { duration_seconds: f, blanket_width: f, blanket_depth: f, pose: pose(f) } });
++    steps.push(ProcessStep { id: "tool-change".into(), label: String::new(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::ToolChange { tool_index: f, probe_radius: f, flange_offset: f, change_seconds: f, reach: f, pose: pose(f) } });
+     steps.push(ProcessStep { id: "routed-pass".into(), label: String::new(), input: String::new(), enabled: true, origin: None, measure: ProcessMeasure::RoutedPass { diameter: f, depth: f, path: [[f, f], [f, f]], pose: pose(f) } });
+     let mut input: String = l["rootStock"]["id"].as_str().unwrap().into();
+     for (index, step) in steps.iter_mut().enumerate() {
+@@ -191,6 +193,9 @@
+             ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => {
+                 for value in [duration_seconds, blanket_width, blanket_depth] { assert_eq!(value.to_bits(), w); }
+             }
++            ProcessMeasure::ToolChange { tool_index, probe_radius, flange_offset, change_seconds, reach, .. } => {
++                for value in [tool_index, probe_radius, flange_offset, change_seconds, reach] { assert_eq!(value.to_bits(), w); }
++            }
+         }
+     }
+ }
+@@ -249,7 +254,7 @@
+             let mut exported = None;
+             assert!(original_owners::with_decoding(|native_owner|(capability.export)(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA, &dialect, &input, &mut exported, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).result.is_ok(), "native export turn");
+             let database = exported.expect("export output").unwrap().value;
+-            assert_eq!(database.tables.len(), 42);
++            assert_eq!(database.tables.len(), 46);
+             assert_eq!(database.table("process3_document").unwrap().single_row().unwrap().text(1).unwrap(), expected.stock_id);
+             assert_eq!(database.table("process3_stock_payload").unwrap().single_row().unwrap().text(2).unwrap(), expected.stock_payload.id);
+             let mut imported = None;
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts	
+@@ -12,7 +12,7 @@
+ 
+ import{exportSqliteDatabase,importSqliteDatabase}from"@semio-tech/framework/io/sqlite-snapshot";
+ import{process3dSqliteFixture as full}from"./🧰️support/🟦️.ts";
+-for(const word of corpus.binary64Bits)test("Process3d complete native word "+word,async()=>{const expected=full(word),database=await snapshotSqlite0.process3dSnapshotToSqliteDatabase(expected);expect(database.tables.length).toBe(44);expect(database.tables.flatMap(t=>t.rows).length).toBe(368);expect(await snapshotSqlite0.process3dSnapshotFromSqliteDatabase(database)).toEqual(expected);const bytes=await exportSqliteDatabase(database),d=Database.deserialize(bytes,{safeIntegers:true});expect((d.query("SELECT stock_id FROM process3_document").get()as{stock_id:string}).stock_id).toBe(expected.stockId);expect((d.query("SELECT native_id FROM process3_stock_payload").get()as{native_id:string}).native_id).toBe(expected.stockPayload.id);expect((d.query("SELECT angle_ieee754_bits FROM process3_measure_pose LIMIT 1").get()as{angle_ieee754_bits:bigint}).angle_ieee754_bits).toBe(BigInt.asIntN(64,BigInt("0x"+word)));expect(d.query("PRAGMA foreign_key_check").all()).toEqual([]);d.run("UPDATE process3_stock_payload SET label='independent edited payload'");const actual=await snapshotSqlite0.process3dSnapshotFromSqliteDatabase(await importSqliteDatabase(d.serialize()));expect(actual.stockPayload.label).toBe("independent edited payload");expect(actual.stockLabel).toBe(expected.stockLabel);d.close()});
++for(const word of corpus.binary64Bits)test("Process3d complete native word "+word,async()=>{const expected=full(word),database=await snapshotSqlite0.process3dSnapshotToSqliteDatabase(expected);expect(database.tables.length).toBe(Object.keys(corpus.tableWidths).length);expect(database.tables.flatMap(t=>t.rows).length).toBe(368);expect(await snapshotSqlite0.process3dSnapshotFromSqliteDatabase(database)).toEqual(expected);const bytes=await exportSqliteDatabase(database),d=Database.deserialize(bytes,{safeIntegers:true});expect((d.query("SELECT stock_id FROM process3_document").get()as{stock_id:string}).stock_id).toBe(expected.stockId);expect((d.query("SELECT native_id FROM process3_stock_payload").get()as{native_id:string}).native_id).toBe(expected.stockPayload.id);expect((d.query("SELECT angle_ieee754_bits FROM process3_measure_pose LIMIT 1").get()as{angle_ieee754_bits:bigint}).angle_ieee754_bits).toBe(BigInt.asIntN(64,BigInt("0x"+word)));expect(d.query("PRAGMA foreign_key_check").all()).toEqual([]);d.run("UPDATE process3_stock_payload SET label='independent edited payload'");const actual=await snapshotSqlite0.process3dSnapshotFromSqliteDatabase(await importSqliteDatabase(d.serialize()));expect(actual.stockPayload.label).toBe("independent edited payload");expect(actual.stockLabel).toBe(expected.stockLabel);d.close()});
+ test("Process3d exact row ceilings and preallocation cancellation",async()=>{const value=full("0000000000000000");expect((await snapshotSqlite0.process3dSnapshotToSqliteDatabase(value,{maxRows:368})).tables.flatMap(t=>t.rows).length).toBe(368);await expect(snapshotSqlite0.process3dSnapshotToSqliteDatabase(value,{maxRows:367})).rejects.toThrow();await expect(snapshotSqlite0.process3dSnapshotToSqliteDatabase(value,{maxSchemaBytes:32})).rejects.toThrow();await expect(snapshotSqlite0.process3dSnapshotToSqliteDatabase(value,{maxValueBytes:32})).rejects.toThrow();await expect(snapshotSqlite0.process3dSnapshotToSqliteDatabase(value,{onProgress(){throw Error("cancelled")}})).rejects.toThrow("cancelled")});
+ test("Process3d malformed one-of/cardinality/ordinal/word rows refuse",async()=>{const value=full("0000000000000000");for(const edit of["UPDATE process3_measure SET variant='unknown'","UPDATE process3_rule_operand SET variant='unknown'","UPDATE process3_stock_pose SET position_x_ieee754_bits=1","UPDATE process3_stock_pose SET position_x_numeric_class='nan'","UPDATE process3_parameter SET ordinal=2","DELETE FROM process3_stock_payload_pose","INSERT INTO process3_solid_reference VALUES(99,1,'unowned alternate')","UPDATE process3_measure_cut SET solid_id=99999","UPDATE process3_step SET enabled=3"]){const bytes=await exportSqliteDatabase(await snapshotSqlite0.process3dSnapshotToSqliteDatabase(value)),d=Database.deserialize(bytes);d.run(edit);const database=await importSqliteDatabase(d.serialize());await expect(snapshotSqlite0.process3dSnapshotFromSqliteDatabase(database)).rejects.toThrow();d.close()}});
+ test("Process3d actual domain copy traversal reaches interior cancellation",async()=>{const value=full("0000000000000000");value.stockLabel="😀".repeat(32768);let saw=false;await expect(snapshotSqlite0.process3dSnapshotToSqliteDatabase(value,{onProgress(e){if(e.phase==="projectSnapshot"&&e.total>=65536&&e.completed>=16384&&e.completed<e.total){saw=true;throw Error("interior")}}})).rejects.toThrow("interior");expect(saw).toBe(true);const database=await snapshotSqlite0.process3dSnapshotToSqliteDatabase(value);saw=false;await expect(snapshotSqlite0.process3dSnapshotFromSqliteDatabase(database,{onProgress(e){if(e.phase==="reconstructSnapshot"&&e.total>=65536&&e.completed>=16384&&e.completed<e.total){saw=true;throw Error("interior")}}})).rejects.toThrow("interior");expect(saw).toBe(true)});
+@@ -79,3 +79,18 @@
+   }finally{independent.close();}
+  }
+ });
++
++// 🔧️ The changer retains its selected rack tool and each exact measurement word in SQLite.
++test("Process3d SQLite round-trips tool change and probe measurement", async () => {
++  const expected = full("0000000000000000");
++  const word = (value: number) => { const data = new DataView(new ArrayBuffer(8)); data.setFloat64(0, value); return { bits: data.getBigUint64(0) }; };
++  expected.workshop.machines[0]!.capabilities[0]!.recipe = { recipe: "toolChange", toolIndex: "toolIndex", probeRadius: "probeRadius", flangeOffset: "flangeOffset", changeTime: "changeTime", reach: "reach" };
++  expected.stepPayloads.push({ id: "change", input: expected.stockId, label: "Change tool", enabled: true, origin: { machineId: "toolChanger", capabilityId: "toolChange" }, measure: { measure: "toolChange", toolIndex: word(2), probeRadius: word(0.002), flangeOffset: word(0.2), changeSeconds: word(12), reach: word(2), pose: expected.stockPayload.pose } });
++  const database = await snapshotSqlite0.process3dSnapshotToSqliteDatabase(expected);
++  expect(await snapshotSqlite0.process3dSnapshotFromSqliteDatabase(database)).toEqual(expected);
++  const sqlite = Database.deserialize(await exportSqliteDatabase(database), { safeIntegers: true });
++  try {
++    expect(sqlite.query("SELECT tool_index_ieee754_bits, flange_offset_ieee754_bits FROM process3_measure_tool_change").get()).toEqual({ tool_index_ieee754_bits: word(2).bits, flange_offset_ieee754_bits: word(0.2).bits });
++    expect(sqlite.query("PRAGMA foreign_key_check").all()).toEqual([]);
++  } finally { sqlite.close(); }
++});
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json	
+@@ -124,7 +124,9 @@
+     "process3_measure_routed_pass": 8,
+     "process3_routed_point": 9,
+     "process3_solid_frustum": 11,
+-    "process3_recipe_countersink_cut": 6
++    "process3_recipe_countersink_cut": 6,
++    "process3_recipe_tool_change": 7,
++    "process3_measure_tool_change": 17
+   },
+   "operandVariants": [
+     "stock",
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧪️tests/🔬️unit/🦀️.rs	
+@@ -14,6 +14,7 @@
+         MeasureRecipe::CylinderAttach { radius, length } => vec![radius, length],
+         MeasureRecipe::BoxAttach { width, depth, height } => vec![width, depth, height],
+         MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
++        MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![tool_index, probe_radius, flange_offset, change_time, reach],
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧪️tests/🔬️unit/🦀️.rs	
+@@ -14,6 +14,7 @@
+         MeasureRecipe::CylinderAttach { radius, length } => vec![radius, length],
+         MeasureRecipe::BoxAttach { width, depth, height } => vec![width, depth, height],
+         MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
++        MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![tool_index, probe_radius, flange_offset, change_time, reach],
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧪️tests/🔬️unit/🦀️.rs	
+@@ -14,6 +14,7 @@
+         MeasureRecipe::CylinderAttach { radius, length } => vec![radius, length],
+         MeasureRecipe::BoxAttach { width, depth, height } => vec![width, depth, height],
+         MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
++        MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![tool_index, probe_radius, flange_offset, change_time, reach],
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧪️tests/🔬️unit/🦀️.rs	
+@@ -14,6 +14,7 @@
+         MeasureRecipe::CylinderAttach { radius, length } => vec![radius, length],
+         MeasureRecipe::BoxAttach { width, depth, height } => vec![width, depth, height],
+         MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
++        MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![tool_index, probe_radius, flange_offset, change_time, reach],
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔧️capability-recipes/🧩️law/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔧️capability-recipes/🧩️law/🦀️.rs	
+@@ -111,8 +111,8 @@
+                     measure_for_capability(capability, Some(position))
+                 };
+                 let additive = matches!(measure, ProcessMeasure::Attach { .. });
+-                let curing = matches!(measure, ProcessMeasure::WetCure { .. });
+-                let scene = ProcessWorkingScene { stock, steps: vec![ProcessStep { id: "step".into(), label: "Step".into(), input: "stock".into(), enabled: true, origin: None, measure }] };
++                let curing = matches!(measure, ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. });
++                let scene = ProcessWorkingScene { stock, steps: vec![ProcessStep { id: "step".into(), label: "Step".into(), input: "stock".into(), enabled: true, origin: Some(semio_s_artifact_process_process3d_model::snapshot::StepOrigin { machine_id: machine.id.clone(), capability_id: capability.id.clone() }), measure }] };
+                 let (before, after, mesh) = (processed_volume(&scene, Some(0)), processed_volume(&scene, Some(1)), processed_mesh(&scene, None));
+                 let (Ok(before), Ok(after), Ok(Some(_))) = (&before, &after, &mesh) else {
+                     failures.push(format!("{name}: preview failed: before {before:?}, after {after:?}, mesh {:?}", mesh.map(|mesh| mesh.is_some())));
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs	
+@@ -65,7 +65,7 @@
+         let solid = match &step.measure {
+             ProcessMeasure::Cut { tool, .. } => tool,
+             ProcessMeasure::Attach { component, .. } => component,
+-            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } => return None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } => return None,
+         };
+         let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);
+         assert!(loaded.tool_solids.contains(&handle));
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs	
+@@ -244,6 +244,7 @@
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::Drill => "drill",
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::Attach => "attach",
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::WetCure => "wetCure",
++            semio_s_artifact_process_process3d_model::snapshot::MeasureKind::ToolChange => "toolChange",
+         };
+         assert_eq!(step.measure.kind_slug(), expected, "step {} measure matches its capability's recipe kind", step.id);
+     }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛠️workshop/🧪️tests/🔬️unit/🧩️contributions/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛠️workshop/🧪️tests/🔬️unit/🧩️contributions/🦀️.rs	
+@@ -248,6 +248,7 @@
+                         ("end".into(), coordinates(&[stock[0] / 8.0, 0.0])),
+                     ]);
+                 }
++                if machine.id == "toolChanger" { args.push(("position".into(), DslValue::Array([0.0, 0.0, stock[2] / 2.0].into_iter().map(DslValue::float).collect()))); }
+                 let action = if routed { "addRoutedPass" } else { "addStep" };
+                 let added = published_a_document_mutation(&settled_action(&mut app, action, Some(&DslValue::object(args))).1);
+                 let snapshot = app.snapshot().expect("document after addStep");
+@@ -264,7 +265,7 @@
+                 let removal = DslValue::object([("id".into(), DslValue::String(full.steps[before_steps].id.clone()))]);
+                 settled_action(&mut app, "removeStep", Some(&removal));
+                 let (expected, before, after) = match (processed_volume(&scene, Some(0)), processed_volume(&scene, Some(1)), processed_mesh(&scene, None)) {
+-                    (Ok(before), Ok(after), Ok(Some(_))) => (if matches!(scene.steps[0].measure, ProcessMeasure::WetCure { .. }) { "unchanged" } else if matches!(scene.steps[0].measure, ProcessMeasure::Attach { .. }) { "increase" } else { "decrease" }, before, after),
++                    (Ok(before), Ok(after), Ok(Some(_))) => (if matches!(scene.steps[0].measure, ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. }) { "unchanged" } else if matches!(scene.steps[0].measure, ProcessMeasure::Attach { .. }) { "increase" } else { "decrease" }, before, after),
+                     (before, after, mesh) => {
+                         failures.push(format!("{name}: preview failed: before {before:?}, after {after:?}, mesh {:?}", mesh.map(|mesh| mesh.is_some())));
+                         table.push(format!("| {catalog_id} | {} | {} | preview | FAIL preview {before:?} {after:?} | |", machine.id, capability.id));

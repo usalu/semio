@@ -6,7 +6,7 @@ import {ToolErrorV1} from "../../../../../../../../🔨️modules/🏃️process
 import {semioActionKeyV1,semioCanonicalV1,semioHashV1,semioSelectFilesV1,type SemioEntryV1,type SemioEventV1,type SemioRecordTaskV1,type SemioRecordV1,type SemioStatusV1} from "../🟦️.ts";
 import {semioCacheInputDigestsV1,type SemioCacheInputPortV1} from "../📥️cache-inputs/🟦️.ts";
 import type {SemioCacheSelectionPortV1} from "../📥️cache-inputs/🔍️selection/🟦️.ts";
-import {SemioStoreV1} from "../🗄️store/🟦️.ts";
+import {SemioStoreV1,semioOutputAuthorityV1} from "../🗄️store/🟦️.ts";
 import {packSemioEntryV1,unpackSemioEntryV1,type SemioRemoteV1} from "../🌐️remote/🟦️.ts";
 import type {SemioActionKeyPortV1} from "../🔑️action-key/🟦️.ts";
 import type {SemioExecutorV1} from "../🚀️exec/🟦️.ts";
@@ -198,9 +198,10 @@ export async function runPlannedSemioTasksV1(graph:BuildGraphV1,request:BuildTas
      key=await (ports.actionKey??semioActionKeyV1)({task:task.id,execution:task.definition.execution,args:task.args,outputs:declared??[],files:rows,environment:[...inputs.flatMap(input=>input.kind==="environment"?[[input.name,ports.environment[input.name]??""] as const]:[]),...external,...runtime],dependencies:task.dependencies.map((dependency,index)=>[dependency,dependencies[index]!.digest] as const)},signal);
     }
    }
-   const restore=async(entry:SemioEntryV1,source:"local"|"remote")=>{await ports.store.restore(ports.workspace,entry,signal);return finish(task,started,"restored",entry.digest,{source,key:entry.key});};
-   const execute=async(owner:boolean,held:AbortSignal=signal):Promise<Outcome>=>{
-    if(!owner||key!==undefined){const hit=key===undefined?undefined:await ports.store.lookup(key);if(hit)return restore(hit,"local");}
+   const accepts=key===undefined?undefined:semioOutputAuthorityV1(ports.workspace,task.id,outputs,signal);
+   const restore=async(entry:SemioEntryV1,source:"local"|"remote",control=signal)=>{await ports.store.restore(ports.workspace,entry,control);return finish(task,started,"restored",entry.digest,{source,key:entry.key});};
+   const execute=async(_owner:boolean,held:AbortSignal=signal,entry?:SemioEntryV1):Promise<Outcome>=>{
+    if(entry)return restore(entry,"local",held);
     let result;
     try{result=task.definition.execution.kind==="noop"?{exitCode:0}:await ports.execute(task,held,ports.write);}
     catch(error){if(signal.aborted)return finish(task,started,"cancelled","none");return finish(task,started,"failed","none",{reason:String((error as Error).message??error)});}
@@ -210,18 +211,28 @@ export async function runPlannedSemioTasksV1(graph:BuildGraphV1,request:BuildTas
     if(captured.missing.length&&refuseMissing)return finish(task,started,"failed","none",{reason:`Declared output was not produced: ${captured.missing.join(", ")}`});
     if(key!==undefined){
      await ports.store.publish(captured.entry);
-     if(ports.remote&&request.skipRemoteCache!==true)await ports.remote.put(key,await packSemioEntryV1(captured.entry,sha=>ports.store.readBlob(sha)),signal).catch(error=>{if(signal.aborted)throw error;});
+     if(ports.remote&&request.skipRemoteCache!==true){
+      try{await ports.remote.put(key,await packSemioEntryV1(captured.entry,sha=>ports.store.readBlob(sha),held),held);}
+      catch{held.throwIfAborted();}
+      held.throwIfAborted();
+     }
     }
     return finish(task,started,"executed",captured.entry.digest,key?{key}:{});
    };
    if(decision.cache&&key!==undefined){
-    const local=await ports.store.lookup(key);
+    const local=await ports.store.lookup(key,accepts,signal);
     if(local)return await restore(local,"local");
     if(ports.remote&&request.skipRemoteCache!==true){
-     const bytes=await ports.remote.get(key,signal);
-     if(bytes){try{const entry=await unpackSemioEntryV1(bytes,key,(sha,body)=>ports.store.putBlob(sha,body));signal.throwIfAborted();await ports.store.publish(entry);return await restore(entry,"remote");}catch(error){if(signal.aborted)return finish(task,started,"cancelled","none");}}
+     try{
+      const bytes=await ports.remote.get(key,signal);
+      signal.throwIfAborted();
+      if(bytes){
+       const entry=await unpackSemioEntryV1(bytes,key,(sha,body)=>ports.store.putBlob(sha,body),accepts,signal);
+       signal.throwIfAborted();await ports.store.publish(entry);return await restore(entry,"remote");
+      }
+     }catch{signal.throwIfAborted();}
     }
-    return await ports.store.withFlight(key,signal,execute);
+    return await ports.store.withFlight(key,signal,execute,accepts);
    }
    return await execute(true);
   }catch(error){

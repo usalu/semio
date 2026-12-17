@@ -1,0 +1,18 @@
+{
+  "title": "Shelly Fleet Power Recovery",
+  "emoji": "🔌",
+  "status": "open",
+  "description": "Monitor Gen 3 and 4 Shelly plugs locally and safely coordinate worker recovery during outages and updates.",
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY/REPO-MECHANISMS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-16 20:15:58",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "53df9fd9c7c05b6679f11f6bc7221720c148dcc3",
+      "prompt": "Monitor Gen 3 and 4 Shelly plugs locally and safely coordinate worker recovery during outages and updates."
+    }
+  ]
+}

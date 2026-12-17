@@ -1,16 +1,11 @@
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import policy from "../../../🔣️policy.json";
 import schema from "../🧬️schema/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
-import {mkdirSync,mkdtempSync,rmSync,statSync,statfsSync,writeFileSync} from "node:fs";
-import {tmpdir} from "node:os";
-import {join} from "node:path";
-import {repositoryPartitionHeadroomPlanV1} from "../../../🟦️.ts";
 import {ElasticHeadroomRefusedErrorV1,ElasticHeadroomShortfallErrorV1,elasticHeadroomPlanV1,renderElasticHeadroomRefusalV1,type ElasticHeadroomReasonV1} from "../🟦️.ts";
 
-const oracle=fileURLToPath(new URL("./🐍️oracle/🐍️.py",import.meta.url)),rule=policy.elastic.graph,answer=(rows:unknown[])=>{const result=spawnSync("python3",["-I",oracle],{input:JSON.stringify(rows),encoding:"utf8",maxBuffer:1<<24});expect(result.status,result.stderr).toBe(0);return JSON.parse(result.stdout) as Record<string,unknown>[];};
+const oracle=fileURLToPath(new URL("./🐍️oracle/🐍️.py",import.meta.url)),rule=fixture.rule,answer=(rows:unknown[])=>{const result=spawnSync("python3",["-I",oracle],{input:JSON.stringify(rows),encoding:"utf8",maxBuffer:1<<24});expect(result.status,result.stderr).toBe(0);return JSON.parse(result.stdout) as Record<string,unknown>[];};
 const plain=(value:object)=>JSON.parse(JSON.stringify(value)) as Record<string,unknown>;
 
 test("every fixture case is decided as written and as the independent model decides",()=>{
@@ -63,17 +58,4 @@ test("every localized message matches the independent formatter for the shared i
 test("the shortfall signal carries what the gate saw",()=>{
  const error=new ElasticHeadroomShortfallErrorV1("graph",1073741824,1027203072);
  expect([error.code,error.partition,error.requiredBytes,error.availableBytes]).toEqual(["elastic-headroom-shortfall","graph",1073741824,1027203072]);
-});
-
-test("the partition wrapper plans from the receipt and the live host, and refuses an image without a receipt",()=>{
- const workspace=mkdtempSync(join(tmpdir(),"headroom-")),directory=join(workspace,".cache/b/g");
- try{
-  mkdirSync(directory,{recursive:true});
-  const missing=repositoryPartitionHeadroomPlanV1(workspace,"graph",1027203072,1073741824);
-  expect(missing.kind==="refuse"&&missing.reason).toBe("image-unknown");
-  writeFileSync(join(directory,"image.json"),JSON.stringify({maximumPhysicalBytes:3221225472,filesystemBytes:3220176896}));writeFileSync(join(directory,"fixed.dmg"),"");
-  const host=statfsSync(join(workspace,".cache/b")),plan=repositoryPartitionHeadroomPlanV1(workspace,"graph",1027203072,1073741824),expected=elasticHeadroomPlanV1(rule,{availableBytes:1027203072,requiredBytes:1073741824,imageBytes:3220176896,hostFreeBytes:host.bavail*host.bsize,allocatedBytes:statSync(join(directory,"fixed.dmg")).blocks*512});
-  expect(plan.kind).toBe(expected.kind);expect(plan.kind==="grow"?plan.targetBytes:0).toBe(expected.kind==="grow"?expected.targetBytes:0);
-  expect(repositoryPartitionHeadroomPlanV1(workspace,"graph",1073741824,1073741824).kind).toBe("admit");
- }finally{rmSync(workspace,{recursive:true,force:true});}
 });

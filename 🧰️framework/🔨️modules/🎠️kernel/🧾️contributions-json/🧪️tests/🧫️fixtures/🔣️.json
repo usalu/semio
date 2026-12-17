@@ -1,0 +1,182 @@
+{
+ "frameBytes": 63,
+ "entryShape": "compact JSON {\"pluginId\":P,\"topicContribution\":{\"topic\":T,\"payload\":{\"pad\":FILL*COUNT}}}; entries are [pluginId, topic, fill, count]; units list entry indices; refused list plugin ids",
+ "cases": [
+  {
+   "name": "empty pack yields no unit",
+   "cap": 1000,
+   "entries": [],
+   "units": [],
+   "refused": []
+  },
+  {
+   "name": "everything fits one unit",
+   "cap": 1000,
+   "entries": [
+    [
+     "a",
+     "process.machines",
+     "x",
+     40
+    ],
+    [
+     "b",
+     "process.machines",
+     "x",
+     40
+    ]
+   ],
+   "units": [
+    [
+     0,
+     1
+    ]
+   ],
+   "refused": []
+  },
+  {
+   "name": "greedy cut in host order",
+   "cap": 600,
+   "entries": [
+    [
+     "wood",
+     "process.machines",
+     "x",
+     120
+    ],
+    [
+     "concrete",
+     "process.machines",
+     "x",
+     120
+    ],
+    [
+     "metal",
+     "process.machines",
+     "x",
+     120
+    ],
+    [
+     "robotic",
+     "process.machines",
+     "x",
+     120
+    ]
+   ],
+   "units": [
+    [
+     0,
+     1
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   "refused": []
+  },
+  {
+   "name": "escapes count double",
+   "cap": 450,
+   "entries": [
+    [
+     "q1",
+     "process.machines",
+     "\"",
+     50
+    ],
+    [
+     "q2",
+     "process.machines",
+     "\"",
+     50
+    ]
+   ],
+   "units": [
+    [
+     0
+    ],
+    [
+     1
+    ]
+   ],
+   "refused": []
+  },
+  {
+   "name": "a single oversize entry is refused by name, the rest still install",
+   "cap": 450,
+   "entries": [
+    [
+     "wood",
+     "process.machines",
+     "x",
+     80
+    ],
+    [
+     "giant",
+     "process.machines",
+     "x",
+     900
+    ],
+    [
+     "metal",
+     "process.machines",
+     "x",
+     80
+    ]
+   ],
+   "units": [
+    [
+     0,
+     2
+    ]
+   ],
+   "refused": [
+    "giant"
+   ]
+  },
+  {
+   "name": "only oversize entries yield no unit",
+   "cap": 200,
+   "entries": [
+    [
+     "giant",
+     "process.machines",
+     "x",
+     500
+    ]
+   ],
+   "units": [],
+   "refused": [
+    "giant"
+   ]
+  },
+  {
+   "name": "multibyte text counts utf-8 bytes",
+   "cap": 450,
+   "entries": [
+    [
+     "u1",
+     "process.machines",
+     "ä",
+     60
+    ],
+    [
+     "u2",
+     "process.machines",
+     "ä",
+     60
+    ]
+   ],
+   "units": [
+    [
+     0
+    ],
+    [
+     1
+    ]
+   ],
+   "refused": []
+  }
+ ]
+}

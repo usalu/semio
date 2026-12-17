@@ -1,0 +1,5 @@
+# Orphan Envelope Import Repair
+
+Play run `20261216T020225963Z-70684-sjurcl` failed graph inference because the reset envelope module imported the removed `directory/📈️grow` and `image/🪫️relief` modules. The image-stack removal deliberately eliminated elastic directory resizing. The reset entry does not import this envelope; a read-only scan of framework TypeScript, JavaScript, Rust and JSON found the growth function and envelope path only in that module and its own test. The coordinator independently found those two imports as the only unresolved relative declarations across 4,175 production modules.
+
+Removed the obsolete `⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🌱️envelope/🟦️.ts` and `🌱️envelope/🧪️tests/🟦️.ts`. Both are absent after the change. The deleted tests exercised only the removed growth behavior. No replacement growth implementation was introduced and no build, test, graph mutation or cache operation was started for this repair. A fresh graph run is still needed to verify the release end to end.

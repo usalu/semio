@@ -1,0 +1,64 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs	
+@@ -106,9 +106,14 @@
+ /// (`working_solid_from_brep_snapshot`'s own doc comment — a `toolChildId` param names WHICH child
+ /// holds the resolved geometry, but resolving that handle to real content needs a `LinkResolver`
+ /// this ticket doesn't add).
+-pub fn process_step_from_flow_node(node: &FlowNode) -> ProcessStep {
++pub fn process_step_from_flow_node(node: &FlowNode) -> Result<ProcessStep, String> {
+     let param = |key: &str| node.params.iter().find(|p| p.key == key).map(|p| p.value.as_str());
+     let f = |key: &str| -> f64 { param(key).and_then(|v| v.parse().ok()).unwrap_or(0.0) };
++    let required_positive = |key: &str| -> Result<f64, String> {
++        let values = node.params.iter().filter(|parameter| parameter.key == key).collect::<Vec<_>>();
++        if values.len() != 1 { return Err(format!("expected one {key} parameter")); }
++        values[0].value.parse::<f64>().ok().filter(|value| value.is_finite() && *value > 0.0).ok_or_else(|| format!("invalid {key} parameter"))
++    };
+     let input = param("input").unwrap_or_default().to_string();
+     let enabled = param("enabled").is_none_or(|v| v == "true");
+     let origin = match (param("originMachineId"), param("originCapabilityId")) {
+@@ -119,10 +124,11 @@
+     let measure = match node.kind.as_str() {
+         "drill" => ProcessMeasure::Drill { radius: f("radius"), depth: f("depth"), pose },
+         "attach" => ProcessMeasure::Attach { component: WorkingSolid::default(), pose },
+-        "wetCure" => ProcessMeasure::WetCure { duration_seconds: f("durationSeconds"), blanket_width: f("blanketWidth"), blanket_depth: f("blanketDepth"), pose },
+-        _ => ProcessMeasure::Cut { tool: WorkingSolid::default(), pose },
++        "wetCure" => ProcessMeasure::WetCure { duration_seconds: required_positive("durationSeconds")?, blanket_width: required_positive("blanketWidth")?, blanket_depth: required_positive("blanketDepth")?, pose },
++        "cut" => ProcessMeasure::Cut { tool: WorkingSolid::default(), pose },
++        other => return Err(format!("unknown process measure {other}")),
+     };
+-    ProcessStep { id: node.id.clone(), label: node.label.clone(), input, enabled, origin, measure }
++    Ok(ProcessStep { id: node.id.clone(), label: node.label.clone(), input, enabled, origin, measure })
+ }
+ 
+ /// 🪪️ Mint a deterministic, content-addressed `s.stdio.semio.flow` CHILD HANDLE from `content`.
+@@ -151,7 +157,7 @@
+ /// 🌉️ READ direction: node order in `SemioFlowSnapshot.nodes` IS the step order (matches
+ /// `flow_snapshot_for_steps`'s construction — the `position.x` synthetic layout is display-only,
+ /// never re-derived from).
+-pub fn process_steps_from_flow_snapshot(flow: &SemioFlowSnapshot) -> Vec<ProcessStep> {
++pub fn process_steps_from_flow_snapshot(flow: &SemioFlowSnapshot) -> Result<Vec<ProcessStep>, String> {
+     flow.nodes.iter().map(process_step_from_flow_node).collect()
+ }
+ //#endregion 🔖️FlowConverters
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🧪️tests/🔬️unit/🦀️.rs	
+@@ -195,7 +195,7 @@
+ async fn process_step_flow_round_trips_scalar_fields() {
+     let step = sample_step("s1", ProcessMeasure::Drill { radius: 0.02, depth: 0.3, pose: Pose { position: [1.0, 2.0, 3.0], axis: [0.0, 1.0, 0.0], angle: 0.5 } });
+     let node = flow_node_from_process_step(&step, 0, None);
+-    let back = process_step_from_flow_node(&node);
++    let back = process_step_from_flow_node(&node).expect("valid flow node");
+     assert_eq!(back.id, step.id);
+     assert_eq!(back.label, step.label);
+     assert_eq!(back.input, step.input);
+@@ -212,7 +212,7 @@
+     assert_eq!(flow.edges.len(), 1);
+     assert_eq!(flow.edges[0].from.node, "a");
+     assert_eq!(flow.edges[0].to.node, "b");
+-    let recovered = process_steps_from_flow_snapshot(&flow);
++    let recovered = process_steps_from_flow_snapshot(&flow).expect("valid flow");
+     assert_eq!(recovered.iter().map(|s| s.id.clone()).collect::<Vec<_>>(), vec!["a".to_string(), "b".to_string()]);
+ }
+ 

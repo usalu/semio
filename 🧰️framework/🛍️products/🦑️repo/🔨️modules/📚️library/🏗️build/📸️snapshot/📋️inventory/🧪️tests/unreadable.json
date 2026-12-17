@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "platform": "posix",
+  "roots": ["src"],
+  "files": {"src/ok.rs": "ok", "src/locked/inner.rs": "inner"},
+  "unreadable": [
+    {"name": "directory without search permission", "path": "src/locked", "mode": "666", "reported": "src/locked/inner.rs"},
+    {"name": "directory without any permission", "path": "src/locked", "mode": "000", "reported": "src/locked"}
+  ],
+  "repair": {"path": "src/ok.rs", "before": "644", "after": "600", "modified": "2001-01-01T00:00:00Z"}
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "machineId": null,
+    "capabilityId": null
+  },
+  {
+    "machineId": "circularSaw",
+    "capabilityId": null
+  },
+  {
+    "machineId": null,
+    "capabilityId": "crosscut"
+  },
+  {
+    "machineId": "missing",
+    "capabilityId": "crosscut"
+  },
+  {
+    "machineId": "circularSaw",
+    "capabilityId": "missing"
+  }
+]

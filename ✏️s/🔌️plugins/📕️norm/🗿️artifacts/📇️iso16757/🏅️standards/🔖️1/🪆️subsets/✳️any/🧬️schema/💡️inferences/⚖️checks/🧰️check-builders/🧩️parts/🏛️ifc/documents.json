@@ -1,0 +1,42 @@
+[
+  {
+    "id": "manual-a",
+    "uri": "https://example.invalid/manual.ifc",
+    "mediaType": "application/pdf",
+    "language": null,
+    "checksum": null,
+    "outcome": "project"
+  },
+  {
+    "id": "zeichnung-β",
+    "uri": "https://example.invalid/zeichnen.svg",
+    "mediaType": "image/svg+xml",
+    "language": null,
+    "checksum": null,
+    "outcome": "project"
+  },
+  {
+    "id": "lang",
+    "uri": "https://example.invalid/a",
+    "mediaType": "text/plain",
+    "language": "de",
+    "checksum": null,
+    "outcome": "refuse"
+  },
+  {
+    "id": "digest",
+    "uri": "https://example.invalid/a",
+    "mediaType": "text/plain",
+    "language": null,
+    "checksum": "sha256:abc",
+    "outcome": "refuse"
+  },
+  {
+    "id": "blank",
+    "uri": "",
+    "mediaType": "text/plain",
+    "language": null,
+    "checksum": null,
+    "outcome": "refuse"
+  }
+]

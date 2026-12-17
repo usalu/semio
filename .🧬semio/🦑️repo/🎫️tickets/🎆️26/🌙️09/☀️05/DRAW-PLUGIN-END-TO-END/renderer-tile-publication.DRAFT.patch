@@ -1,0 +1,99 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🖌️renderer/🦀️.rs
+@@
++#[path = "🧩️raster-tiles/🦀️.rs"]
++mod raster_tiles;
++pub use raster_tiles::{RasterTile,RasterTileWork};
+ #[path = "🖊️stroke-style/🦀️.rs"]
+*** Add File: 🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🖌️renderer/🧩️raster-tiles/🦀️.rs
++//! 🧩️ Funded raster tile publication with a one-pixel interpolation halo.
++use super::paint_values::RasterPaintSource;
++use semio_framework_value::{RetainedAllocationEffect,RetirementDemand,ValueError,ValueRefusalKind,work::RetainedWorkLedger,PagedList};
++use std::mem::size_of;
++
++const EDGE:u32=64;
++
++/// 🖼️ One contiguous bounded tile and the core rectangle that its renderer clips.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct RasterTile {pub x:u32,pub y:u32,pub width:u32,pub height:u32,pub core_x:u32,pub core_y:u32,pub core_width:u32,pub core_height:u32,pub pixels:Vec<u8>}
++
++/// 🧵️ Retains source, partial tile and completed pages across original-effect turns.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct RasterTileWork {source:RasterPaintSource,width:u32,height:u32,x:u32,y:u32,current:Option<RasterTile>,tiles:Option<PagedList<RasterTile,{usize::MAX}>>,cancelled:bool,done:bool,pending:RetirementDemand}
++
++impl RasterTileWork {
++    pub fn new(source:RasterPaintSource,width:u32,height:u32)->Result<Self,ValueError>{
++        let pixels=(width as usize).checked_mul(height as usize).and_then(|n|n.checked_mul(4)).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"tile source extent overflow"))?;
++        if width==0||height==0||source.byte_len()!=pixels{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"tile source extent mismatch"))}
++        if let RasterPaintSource::Paged(image)=&source{if image.width!=width||image.height!=height{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"paged tile source shape mismatch"))}}
++        Ok(Self{source,width,height,x:0,y:0,current:None,tiles:Some(PagedList::default()),cancelled:false,done:false,pending:Default::default()})
++    }
++    pub fn cancel(&mut self){self.cancelled=true}
++    pub fn is_complete(&self)->bool{self.done&&!self.cancelled}
++    pub fn next_demand(&self)->RetirementDemand{self.pending}
++    pub fn tiles(&self)->Option<&PagedList<RasterTile,{usize::MAX}>>{self.is_complete().then_some(self.tiles.as_ref()).flatten()}
++    pub fn take_tiles(&mut self,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<PagedList<RasterTile,{usize::MAX}>>,ValueError>{
++        if !self.is_complete(){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"tile publication incomplete"))}
++        if self.tiles.is_none()||effect.remaining_work_units()?==0||!work.copy_bytes(size_of::<Option<PagedList<RasterTile,{usize::MAX}>>>()){return Ok(None)}
++        if !effect.performed(1)?{return Ok(None)}
++        Ok(self.tiles.take())
++    }
++    pub fn advance(&mut self,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<bool,ValueError>{
++        if self.cancelled{return Err(ValueError::literal(ValueRefusalKind::Canceled,"tile publication cancelled"))}
++        if self.done{return Ok(true)}
++        if !work.admits_absolute(self.pending){work.require_absolute(self.pending);return Ok(false)}
++        let Some(_root)=work.enter()else{self.pending=work.next_demand();return Ok(false)};
++        let result=self.advance_one(work,effect);
++        self.pending=work.next_demand();work.exit();result
++    }
++    fn advance_one(&mut self,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<bool,ValueError>{
++        if effect.remaining_work_units()?==0{return Ok(false)}
++        if self.current.is_none(){
++            if !work.copy_bytes(size_of::<RasterTile>()){return Ok(false)}
++            let core_width=(self.width-self.x).min(EDGE);let core_height=(self.height-self.y).min(EDGE);
++            let x=self.x.saturating_sub(1);let y=self.y.saturating_sub(1);
++            let right=self.x.saturating_add(core_width).saturating_add(1).min(self.width);
++            let bottom=self.y.saturating_add(core_height).saturating_add(1).min(self.height);
++            if !effect.performed(1)?{return Ok(false)}
++            self.current=Some(RasterTile{x,y,width:right-x,height:bottom-y,core_x:self.x,core_y:self.y,core_width,core_height,pixels:Vec::new()});
++            return Ok(false)
++        }
++        let tile=self.current.as_mut().expect("tile retained");
++        let length=tile.width as usize*tile.height as usize*4;
++        if tile.pixels.capacity()<length {
++            let before=work.actual_work();
++            let result=work.reserve_vec(&mut tile.pixels,length,effect.actual());
++            let spent=u64::try_from(work.actual_work()-before).unwrap_or(u64::MAX);
++            if spent!=0&&!effect.performed(spent)?{return Err(ValueError::invariant("tile allocation lacked work authority"))}
++            result.map_err(|error|ValueError::new(ValueRefusalKind::AllocationFailed,error))?;
++            return Ok(false)
++        }
++        if tile.pixels.len()<length {
++            let count=((length-tile.pixels.len())/4).min(64).min(usize::try_from(effect.remaining_work_units()?).unwrap_or(usize::MAX)).min(work.remaining().maximum_copy_bytes/4);
++            if count==0{work.copy_bytes(4);return Ok(false)}
++            if !work.copy_bytes(count*4){return Ok(false)}
++            if !effect.performed(count as u64)?{return Ok(false)}
++            for _ in 0..count{
++                let at=tile.pixels.len()/4;
++                let source=(tile.y as usize+at/tile.width as usize)*self.width as usize+tile.x as usize+at%tile.width as usize;
++                let pixel=self.source.rgba(source).ok_or_else(||ValueError::invariant("tile source lost a sample"))?;
++                tile.pixels.extend_from_slice(&pixel);
++            }
++            return Ok(false)
++        }
++        let pages=self.tiles.as_mut().ok_or_else(||ValueError::invariant("tile destination absent"))?;
++        if !work.slot(pages,effect)?{return Ok(false)}
++        if effect.actual().is_some(){return Ok(false)}
++        if !effect.performed(1)?{return Ok(false)}
++        let tile=self.current.take().expect("finished tile retained");
++        if let Err((error,tile))=work.push(pages,tile){self.current=Some(tile);return Err(ValueError::new(ValueRefusalKind::InvariantViolated,error))}
++        self.x=self.x.saturating_add(EDGE);
++        if self.x>=self.width{self.x=0;self.y=self.y.saturating_add(EDGE)}
++        if self.y>=self.height{self.done=true}
++        Ok(self.done)
++    }
++}
++
+*** Add File: 🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🖌️renderer/🧩️raster-tiles/🔣️.json
++{"edge":64,"halo":1,"dimensions":[[1,1],[63,65],[64,64],[65,65],[130,70]],"redMultiplier":31,"greenMultiplier":17,"blueMultiplier":13}
+*** End Patch

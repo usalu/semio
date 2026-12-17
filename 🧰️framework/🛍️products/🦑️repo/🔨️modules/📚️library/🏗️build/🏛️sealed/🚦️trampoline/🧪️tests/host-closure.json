@@ -1,0 +1,68 @@
+[
+  {
+    "name": "graph task pins host",
+    "argv": [
+      "repo",
+      "run",
+      "workspace:components"
+    ],
+    "want": [
+      "task",
+      "utility"
+    ],
+    "inherited": false
+  },
+  {
+    "name": "graph host exact",
+    "argv": [
+      "repo",
+      "service",
+      "host",
+      "run"
+    ],
+    "want": [
+      "utility"
+    ],
+    "inherited": true
+  },
+  {
+    "name": "unscoped host unchanged",
+    "argv": [
+      "repo",
+      "service",
+      "host",
+      "run"
+    ],
+    "inherited": false,
+    "want": [
+      "all"
+    ]
+  },
+  {
+    "name": "other service unchanged",
+    "argv": [
+      "repo",
+      "service",
+      "host",
+      "status"
+    ],
+    "want": [
+      "all"
+    ],
+    "inherited": false
+  },
+  {
+    "name": "explicit utility override unavailable",
+    "argv": [
+      "repo",
+      "service",
+      "host",
+      "run",
+      "--help"
+    ],
+    "want": [
+      "preflight"
+    ],
+    "inherited": false
+  }
+]

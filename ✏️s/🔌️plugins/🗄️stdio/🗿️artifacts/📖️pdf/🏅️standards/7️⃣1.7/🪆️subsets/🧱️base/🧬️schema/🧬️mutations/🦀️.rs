@@ -574,8 +574,31 @@ macro_rules! rename_in_place {
 /// 🧭️ The whole-value lanes [`special_edit`] edits through the lane's own `set-*` kind, listed beside its match: their optional fields have no pointer in a snapshot that does not hold them yet (an untitled document has no `/info/title`), so admission must not ask the snapshot for that address.
 pub const WHOLE_VALUE_LANES: [&str; 15] = ["info", "outlines", "pageLabels", "outputIntents", "acroForm", "optionalContent", "pageLayout", "pageMode", "viewerPreferences", "openAction", "language", "markInfo", "metadata", "documentId", "encryption"];
 
+/// 🔑️ Whether a rename addresses a member of the schema-keyed Info extras projection.
+pub fn addresses_info_extra_key(event: &SnapshotEditEvent) -> bool {
+    let SnapshotEditEvent::RenameKey { path, .. } = event else { return false };
+    semio_s_artifact_stdio_contract::editing::decode_pointer(path).is_ok_and(|segments| segments.len() == 3 && segments[0] == "info" && segments[1] == "extra")
+}
+
+fn rename_info_extra(path: &str, key: &str, snapshot: &PdfSnapshot) -> Result<Vec<PdfMutation>, Fault> {
+    let segments = semio_s_artifact_stdio_contract::editing::decode_pointer(path).map_err(semio_s_artifact_stdio_contract::editing::snapshot_edit_fault)?;
+    let old = &segments[2];
+    let mut matches = snapshot.info.extra.iter().enumerate().filter(|(_, entry)| &entry.key == old);
+    let Some((index, _)) = matches.next() else { return Err(refused("stdio.snapshot-edit.path-missing", "the dictionary entry is missing")) };
+    if matches.next().is_some() { return Err(refused("stdio.snapshot-edit.ambiguous-object", "the dictionary entry is ambiguous")); }
+    if key == old { return Ok(Vec::new()); }
+    if key.is_empty() { return Err(refused("stdio.snapshot-edit.empty-key", "a PDF dictionary key must not be empty")); }
+    if crate::standards::v1_7::subsets::base::schema::snapshot::PdfInfo::RESERVED_KEYS.contains(&key) || snapshot.info.extra.iter().any(|entry| entry.key == key) {
+        return Err(refused("stdio.snapshot-edit.key-exists", "a dictionary entry with that name already exists"));
+    }
+    let mut info = snapshot.info.clone();
+    info.extra[index].key = key.into();
+    Ok(vec![PdfMutation::SetInfo(SetInfo { info })])
+}
+
 /// 🧭️ Whether `event` sets, inserts or removes a value inside one of the [`WHOLE_VALUE_LANES`]; [`special_edit`] then answers it, with the lane's own kind or the localized `stdio.pdf.unknown-field` refusal.
 pub fn addresses_whole_value_lane(event: &SnapshotEditEvent) -> bool {
+    if addresses_info_extra_key(event) { return true; }
     let path = match event {
         SnapshotEditEvent::SetValue { path, .. } | SnapshotEditEvent::InsertValue { path, .. } | SnapshotEditEvent::RemoveValue { path } => path,
         _ => return false,
@@ -587,6 +610,9 @@ pub fn addresses_whole_value_lane(event: &SnapshotEditEvent) -> bool {
 /// pointer for the table to read), the retained COS lanes whose kinds take the row apart, and a page moved to another position.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn special_edit(event: &SnapshotEditEvent, snapshot: &PdfSnapshot) -> Result<Option<Vec<PdfMutation>>, Fault> {
+    if let SnapshotEditEvent::RenameKey { path, key } = event {
+        if addresses_info_extra_key(event) { return rename_info_extra(path, key, snapshot).map(Some); }
+    }
     let (path, edit) = match event {
         SnapshotEditEvent::SetValue { path, value } => (path, Edit::Set(value.clone())),
         SnapshotEditEvent::InsertValue { path, value } => (path, Edit::Insert(value.clone())),

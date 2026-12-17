@@ -1,0 +1,81 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/🧪️tests/🔬️unit/🦀️.rs	
+@@ -13,6 +13,7 @@
+         MeasureRecipe::CylinderAttach { radius, length } => vec![radius, length],
+         MeasureRecipe::BoxAttach { width, depth, height } => vec![width, depth, height],
+         MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
++        MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![tool_index, probe_radius, flange_offset, change_time, reach],
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧪️tests/🔬️unit/🦀️.rs	
+@@ -13,6 +13,7 @@
+         MeasureRecipe::CylinderAttach { radius, length } => vec![radius, length],
+         MeasureRecipe::BoxAttach { width, depth, height } => vec![width, depth, height],
+         MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
++        MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![tool_index, probe_radius, flange_offset, change_time, reach],
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/🧪️tests/🔬️unit/🦀️.rs	
+@@ -13,6 +13,7 @@
+         MeasureRecipe::CylinderAttach { radius, length } => vec![radius, length],
+         MeasureRecipe::BoxAttach { width, depth, height } => vec![width, depth, height],
+         MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
++        MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![tool_index, probe_radius, flange_offset, change_time, reach],
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/🧪️tests/🔬️unit/🦀️.rs	
+@@ -13,6 +13,7 @@
+         MeasureRecipe::CylinderAttach { radius, length } => vec![radius, length],
+         MeasureRecipe::BoxAttach { width, depth, height } => vec![width, depth, height],
+         MeasureRecipe::WetCure { duration, width, depth } => vec![duration, width, depth],
++        MeasureRecipe::ToolChange { tool_index, probe_radius, flange_offset, change_time, reach } => vec![tool_index, probe_radius, flange_offset, change_time, reach],
+     }
+ }
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔧️capability-recipes/🧩️law/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔧️capability-recipes/🧩️law/🦀️.rs	
+@@ -111,8 +111,8 @@
+                     measure_for_capability(capability, Some(position))
+                 };
+                 let additive = matches!(measure, ProcessMeasure::Attach { .. });
+-                let curing = matches!(measure, ProcessMeasure::WetCure { .. });
+-                let scene = ProcessWorkingScene { stock, steps: vec![ProcessStep { id: "step".into(), label: "Step".into(), input: "stock".into(), enabled: true, origin: None, measure }] };
++                let curing = matches!(measure, ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. });
++                let scene = ProcessWorkingScene { stock, steps: vec![ProcessStep { id: "step".into(), label: "Step".into(), input: "stock".into(), enabled: true, origin: Some(semio_s_artifact_process_process3d_model::snapshot::StepOrigin { machine_id: machine.id.clone(), capability_id: capability.id.clone() }), measure }] };
+                 let (before, after, mesh) = (processed_volume(&scene, Some(0)), processed_volume(&scene, Some(1)), processed_mesh(&scene, None));
+                 let (Ok(before), Ok(after), Ok(Some(_))) = (&before, &after, &mesh) else {
+                     failures.push(format!("{name}: preview failed: before {before:?}, after {after:?}, mesh {:?}", mesh.map(|mesh| mesh.is_some())));
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🪧️pane-smoke-target/🪜️composition/🦀️.rs	
+@@ -65,7 +65,7 @@
+         let solid = match &step.measure {
+             ProcessMeasure::Cut { tool, .. } => tool,
+             ProcessMeasure::Attach { component, .. } => component,
+-            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } => return None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::RoutedPass { .. } | ProcessMeasure::ToolChange { .. } => return None,
+         };
+         let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);
+         assert!(loaded.tool_solids.contains(&handle));
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs	
+@@ -244,6 +244,7 @@
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::Drill => "drill",
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::Attach => "attach",
+             semio_s_artifact_process_process3d_model::snapshot::MeasureKind::WetCure => "wetCure",
++            semio_s_artifact_process_process3d_model::snapshot::MeasureKind::ToolChange => "toolChange",
+         };
+         assert_eq!(step.measure.kind_slug(), expected, "step {} measure matches its capability's recipe kind", step.id);
+     }

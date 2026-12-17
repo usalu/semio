@@ -1,0 +1,5 @@
+# Norm Route Terminal Fault
+
+The hosted ISO 16757 route waited 240 seconds for a draw after the Norm actor had already reported that it stopped with the route's geometry surface missing. The route watcher now recognizes only the anchored Norm actor stopped-surface diagnostic whose parsed missing surface belongs to the active route. The route probe races its work against that signal, retains the bounded original diagnostic, closes the page in its existing cleanup, and does not swallow the terminal sentinel during a picker redraw. Other console errors, requests, nonmatching routes and ordinary timeouts keep their existing diagnostics.
+
+The independent neutral vectors cover matching actor stop, another route, recoverable refresh, unscoped stop and a different actor. SQLite evaluated all five expected classifications in `20261212T143809915Z-66466-d2qsuw`. The real TypeScript matcher and fake-page wait tests first failed on the missing export in `20261212T143624927Z-64379-udu94q`, then passed three tests in `20261212T143732239Z-65670-bp0srq`. No hosted browser or native build was launched; the fake-page test does not establish a hosted actor-stop receipt.

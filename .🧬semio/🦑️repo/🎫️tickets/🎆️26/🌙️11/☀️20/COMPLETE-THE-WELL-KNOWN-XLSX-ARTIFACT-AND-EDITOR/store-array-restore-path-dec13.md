@@ -1,0 +1,9 @@
+# Restore Part Path and Worksheet Custody
+
+The staged restore decision output now owns both native cursors. Its close path retires the original worksheet part-path cursor first, the cloned worksheet cursor next, and only then the private candidate or publication. Each cursor receives the original bound loan when needed. The owner rejects a substituted loan even if it carries equal content. Both unbound cursors also close successfully when cancellation happens before source admission.
+
+The mounted XML publication fixture passed all six checks in `20261213T113141493Z-33061-h2za1v`. It covers the original part-path loan, the original worksheet loan, rejection of substitutes, early cancellation, private candidate release, and cleanup of an untaken framed diff. It models the original-effect transport and cursor internals.
+
+The linked native test passed in `20261213T113405562Z-35693-2pm9fv`. It projects the String path and XML from one actual Framework Source, clones and takes the exact part path, and verifies that an underfunded take does no work. It retires the String with exact byte accounting under original Work, takes the XML through the staged private candidate and closes both cursor owners and the candidate. Publication and qualification remain modeled boundaries in this native test. The String is retired locally rather than moved into a native XLSX diff.
+
+The [publication audit](store-restore-clone-publication-audit-dec13.md) identifies the next handoff: connect the held path and private XML to the two-buffer worksheet diff frame and cover cancellation before and after transfer. The [forward close report](store-parent-return-recovery-dec13.md) records independent forward progress. Shared product source stayed untouched. Registration, native workbook publication and undo, and workbook/browser acceptance remain open.

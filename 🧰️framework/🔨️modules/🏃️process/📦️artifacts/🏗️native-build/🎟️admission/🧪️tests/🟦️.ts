@@ -177,6 +177,17 @@ test("a write killed at any byte of a record leaves every complete row readable 
   await expect(readUnitHistoryV1(path)).rejects.toThrow();
 }));
 
+test("history retires only complete old observations and refuses partial or unknown rows", async () => {
+  const path = join(mkdtempSync(join(artifacts, "retired-")), "units.jsonl"), current = fixture.journal.rows[0]!;
+  const { peakChargedBytes, pressured, ...old } = current;
+  writeFileSync(path, `${JSON.stringify(old)}\n${JSON.stringify(current)}\n`);
+  expect(await readUnitHistoryV1(path)).toEqual(compactUnitHistoryV1([current]));
+  for (const invalid of [{ ...old, peakChargedBytes }, { ...old, pressured }, { ...old, unknown: true }]) {
+    writeFileSync(path, `${JSON.stringify(invalid)}\n`);
+    await expect(readUnitHistoryV1(path)).rejects.toThrow();
+  }
+});
+
 test("real Cargo through the wrapper: a tight memory budget admits one unit at a time, a roomy one runs as many as the pool holds", async () => {
   const manifest = tinyCargoWorkspaceV1(mkdtempSync(join(artifacts, "w-")), fixture.cargo.crates);
   const tight = await buildThroughBrokerV1({ manifest, tokens: fixture.cargo.tokens, physicalBytes: Math.round(fixture.cargo.tightPhysicalGiB * 1024 ** 3) });

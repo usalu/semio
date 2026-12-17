@@ -1,0 +1,4 @@
+[
+  {"primary":{"name":"NativeBuildReserveShortfallV1","message":"reserve 2048 MiB"},"cleanup":{"name":"Error","message":"lease release failed"},"expected":"[native-build] primary NativeBuildReserveShortfallV1: reserve 2048 MiB; cleanup Error: lease release failed"},
+  {"primary":{"name":"HostWardenCancelledErrorV1","message":"warden cancelled"},"cleanup":{"name":"Error","message":"shutdown failed"},"expected":"[native-build] primary HostWardenCancelledErrorV1: warden cancelled; cleanup Error: shutdown failed"}
+]

@@ -1,0 +1,82 @@
+{
+  "contract": "semio.original-download-claim-join/v1",
+  "cases": [
+    {
+      "stage": "before",
+      "outside": 1,
+      "joined": 0,
+      "available": 0,
+      "sourceLive": 1
+    },
+    {
+      "stage": "denied",
+      "outside": 1,
+      "joined": 0,
+      "available": 0,
+      "sourceLive": 1
+    },
+    {
+      "stage": "source-closed",
+      "outside": 1,
+      "joined": 0,
+      "available": 0,
+      "sourceLive": 0
+    },
+    {
+      "stage": "attached",
+      "outside": 0,
+      "joined": 1,
+      "available": 0,
+      "sourceLive": 0
+    },
+    {
+      "stage": "transfer-denied",
+      "outside": 0,
+      "joined": 1,
+      "available": 0,
+      "sourceLive": 0
+    },
+    {
+      "stage": "transferred",
+      "outside": 0,
+      "joined": 1,
+      "available": 0,
+      "sourceLive": 0
+    },
+    {
+      "stage": "completion-denied",
+      "outside": 0,
+      "joined": 1,
+      "available": 0,
+      "sourceLive": 0
+    },
+    {
+      "stage": "completion-staged",
+      "outside": 0,
+      "joined": 1,
+      "available": 0,
+      "sourceLive": 0
+    },
+    {
+      "stage": "completion-taken",
+      "outside": 0,
+      "joined": 1,
+      "available": 0,
+      "sourceLive": 0
+    },
+    {
+      "stage": "detached",
+      "outside": 1,
+      "joined": 0,
+      "available": 0,
+      "sourceLive": 0
+    },
+    {
+      "stage": "settled",
+      "outside": 0,
+      "joined": 0,
+      "available": 1,
+      "sourceLive": 0
+    }
+  ]
+}

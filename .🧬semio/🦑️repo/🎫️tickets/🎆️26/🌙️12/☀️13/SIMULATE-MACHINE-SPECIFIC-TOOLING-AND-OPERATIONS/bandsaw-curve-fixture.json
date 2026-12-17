@@ -1,0 +1,43 @@
+{
+  "description": "Quarter-turn circular band-saw contour entering the right edge and exiting the top edge; meters and radians.",
+  "stock": {
+    "min": [
+      0,
+      0,
+      0
+    ],
+    "max": [
+      0.08,
+      0.08,
+      0.02
+    ]
+  },
+  "path": {
+    "center": [
+      0,
+      0
+    ],
+    "radius": 0.1,
+    "startAngle": 0.6435011087932845,
+    "sweepAngle": 0.2837941092083276
+  },
+  "tool": {
+    "kerf": 0.0015,
+    "bladeWidth": 0.01,
+    "minimumBendRadius": 0.04,
+    "throatDepth": 0.44,
+    "maxCutHeight": 0.3
+  },
+  "expected": {
+    "entry": [
+      0.08,
+      0.06
+    ],
+    "exit": [
+      0.06,
+      0.08
+    ],
+    "fullSweptVolume": 8.513823276249829e-7,
+    "removedVolume": 8.364478507419133e-7
+  }
+}

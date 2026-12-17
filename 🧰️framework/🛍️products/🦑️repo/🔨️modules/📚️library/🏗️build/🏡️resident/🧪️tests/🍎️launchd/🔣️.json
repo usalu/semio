@@ -1,0 +1,35 @@
+{
+  "minimum": "1.1.0",
+  "cases": [
+    {
+      "id": "older",
+      "version": "1.0.0",
+      "output": "repo launcher 1.0.0 (contract 1)",
+      "usesLaunchd": false
+    },
+    {
+      "id": "minimum",
+      "version": "1.1.0",
+      "output": "repo launcher 1.1.0 (contract 1)",
+      "usesLaunchd": true
+    },
+    {
+      "id": "newer",
+      "version": "1.2.0",
+      "output": "repo launcher 1.2.0 (contract 1)",
+      "usesLaunchd": true
+    },
+    {
+      "id": "unversioned",
+      "version": null,
+      "output": "graph binary",
+      "usesLaunchd": false
+    },
+    {
+      "id": "probe-failed",
+      "version": null,
+      "output": null,
+      "usesLaunchd": false
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+@@ -475,1 +475,30 @@
+-pub fn measure_for_capability(capability: &Capability, position: Option<[f64; 3]>) -> ProcessMeasure {
++/// 🛤️ Resolves and validates the same machine-owned route for preview and committed replay.
++pub fn routed_measure_for_capability(capability: &Capability, stock: &Stock, input: &str, position: [f64; 3], path: &[[f64; 2]]) -> Result<ProcessMeasure, &'static str> {
++    let MeasureRecipe::RoutedPass { diameter, depth } = &capability.recipe else { return Err("capability is not a routed pass"); };
++    let diameter = parameter_value(capability, diameter).ok_or("missing diameter")?;
++    let depth = parameter_value(capability, depth).ok_or("missing depth")?;
++    let bed_width = parameter_value(capability, "bedWidth").ok_or("missing bed width")?;
++    let bed_depth = parameter_value(capability, "bedDepth").ok_or("missing bed depth")?;
++    let WorkingSolid::Box { width, depth: stock_depth, height } = &stock.solid else { return Err("routed stock must be rectangular"); };
++    if stock.pose.angle != 0.0 { return Err("tilted stock is unsupported"); }
++    let center = stock.pose.position;
++    let stock_min = [center[0] - width / 2.0, center[1] - stock_depth / 2.0, center[2] - height / 2.0];
++    let stock_max = [center[0] + width / 2.0, center[1] + stock_depth / 2.0, center[2] + height / 2.0];
++    let bed_min = [-bed_width / 2.0, -bed_depth / 2.0, stock_min[2]];
++    let bed_max = [bed_width / 2.0, bed_depth / 2.0, stock_max[2]];
++    let pose = Pose { position, ..Pose::default() };
++    let path: [[f64; 2]; 2] = path.try_into().map_err(|_| "route requires two points")?;
++    let measure = ProcessMeasure::RoutedPass { diameter, depth, path, pose };
++    semio_s_artifact_process_process3d_model::snapshot::validate_routed_step(stock, input, &measure)?;
++    let pose = measure.pose();
++    validate_routed_pass(diameter, depth, &path, pose, stock_min, stock_max, bed_min, bed_max)?;
++    let context = validation_context_for_stock(stock).ok_or("invalid stock")?;
++    if blocks(&parameter_range_outcomes(capability)) { return Err("invalid capability parameters"); }
++    for point in path {
++        let vertex = [position[0] + point[0], position[1] + point[1], position[2]];
++        if blocks(&evaluate_capability(capability, &context.with_world_placement(&stock.pose, vertex))) { return Err("capability rule failed"); }
++    }
++    Ok(measure)
++}
++
++pub fn measure_for_capability(capability: &Capability, position: Option<[f64; 3]>) -> ProcessMeasure {

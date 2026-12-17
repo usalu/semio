@@ -1,0 +1,33 @@
+{
+  "original": {
+    "plugin": "office",
+    "app": "xlsx",
+    "instance": 7
+  },
+  "cases": [
+    {
+      "plugin": "office",
+      "app": "xlsx",
+      "instance": 7,
+      "accept": true
+    },
+    {
+      "plugin": "drawing",
+      "app": "xlsx",
+      "instance": 7,
+      "accept": false
+    },
+    {
+      "plugin": "office",
+      "app": "viewer",
+      "instance": 7,
+      "accept": false
+    },
+    {
+      "plugin": "office",
+      "app": "xlsx",
+      "instance": 8,
+      "accept": false
+    }
+  ]
+}

@@ -643,12 +643,12 @@ export function staleContentVerdictV1(earlier:readonly string[],predecessor:stri
  * @see ./🧬️schema/🔣️.json `RebaselinePolicy` */
 export const REBASELINE_POLICY_V1=tiersSchema.definitions.RebaselinePolicy.const;
 
-/** 🧭️ The verdict on one local file (or a local delete) while the rebaseline marker exists: `publish` without the marker, for a path the mesh never saw once the replica caught up, and for a file equal to its head; `hold` (publish nothing, retry) until the replica caught up with every origin; `restore` for a file that differs from a put or delete head (keep it under `lost/`, apply the head) and for a delete of a path whose head is a put. Pure; the Rust twin and the Python oracle read the same vectors.
+/** 🧭️ The verdict on one local file (or a local delete) while the rebaseline marker exists: `publish` without the marker and for a file equal to its head; `hold` (publish nothing, retry) until the replica caught up with every origin; `restore` for a file that differs from a put or delete head (keep it under `lost/`, apply the head) for a delete of a path whose head is a put and for a file of a path the mesh never saw (kept under `lost/`, removed). Pure; the Rust twin and the Python oracle read the same vectors.
  * @see ./🧬️schema/🔣️.json `RebaselineCase` */
 export function rebaselineVerdictV1(active:boolean,caughtUp:boolean,head:"none"|"put"|"delete",same:boolean):"publish"|"hold"|"restore"{
  if(!active)return "publish";
  if(!caughtUp)return "hold";
- return head==="none"||same?"publish":"restore";
+ return same?"publish":"restore";
 }
 
 /** ✏️ The verdict on one local file of a receive-only restart: `kept` for an edit made on top of what was applied (written at or after the marker `markerAtMs`, or more than a millisecond after the applied row was stamped while that row is still the fleet head `headHlc`: a fast-forward), else `set-back` (its bytes go under `lost/`, the head is applied).

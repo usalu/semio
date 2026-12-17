@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { Box3, CylinderGeometry, LatheGeometry, Vector2, Vector3 } from "three";
+const f = JSON.parse(await readFile("✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🧫️cases/blind-rivet.json", "utf8"));
+const readBox = sheet => {
+  const minimum = new Vector3(...sheet.origin);
+  return new Box3(minimum, minimum.clone().add(new Vector3(...sheet.dimensions)));
+};
+const lower = readBox(f.lower);
+const upper = readBox(f.upper);
+const overlap = lower.clone().intersect(upper);
+assert(!overlap.isEmpty());
+assert.equal(overlap.min.z, f.expected.contact);
+assert.equal(overlap.max.z, f.expected.contact);
+assert.equal(upper.max.z - lower.min.z, f.expected.grip);
+assert.equal(f.lower.center[0], f.upper.center[0]);
+assert.equal(f.lower.center[1], f.upper.center[1]);
+const { shankRadius: r, headRadius: head, upsetRadius: upset, noseRadius: nose } = f.tool;
+const sectionBox = ([start, end], [a, b]) => {
+  const geometry = new CylinderGeometry(b, a, end - start, 32);
+  geometry.rotateX(Math.PI / 2);
+  geometry.translate(0, 0, (start + end) / 2);
+  geometry.computeBoundingBox();
+  const result = geometry.boundingBox.clone();
+  geometry.dispose();
+  return result;
+};
+const sections = [[f.expected.factory, [head, head]], [f.expected.shank, [r, r]], [f.expected.blind, [r, upset]], [f.expected.nose, [nose, nose]]];
+const [factory, shank, blind, noseBox] = sections.map(([z, rad]) => sectionBox(z, rad));
+const near = (a, b) => assert(Math.abs(a - b) < 1e-8, a + " vs " + b);
+near(factory.min.z, upper.max.z);
+near(blind.max.z, lower.min.z);
+near(noseBox.min.z, factory.max.z);
+near(shank.min.z, lower.min.z);
+near(shank.max.z, upper.max.z);
+assert(shank.max.x < f.upper.radius && factory.max.x > f.upper.radius && blind.max.x > f.lower.radius);
+assert(factory.max.x < upper.max.x && blind.max.x < lower.max.x);
+assert(noseBox.max.z - upper.max.z < f.access.above);
+assert(f.tool.bodyLength - f.expected.grip < f.access.below);
+const obstacle = name => new Box3(...f.occupied[name].map(point => new Vector3(...point)));
+assert(noseBox.intersectsBox(obstacle("obstruction")));
+assert(shank.intersectsBox(obstacle("shaft")));
+assert(sections.map(([z, rad]) => sectionBox(z, rad)).every(bounds => !bounds.intersectsBox(obstacle("away"))));
+const inner = f.tool.mandrelRadius;
+const [tipZ, blindZ] = f.expected.blind;
+const [headZ, topZ] = f.expected.factory;
+const profile = [[inner, tipZ], [r, tipZ], [upset, blindZ], [r, blindZ], [r, headZ], [head, headZ], [head, topZ], [inner, topZ], [inner, tipZ]];
+const sleeve = new LatheGeometry(profile.map(point => new Vector2(...point)), 4096);
+const p = sleeve.attributes.position;
+const ix = sleeve.index;
+let volume = 0;
+for (let i=0;i<ix.count;i+=3) {
+  const [a,b,c] = [i,i+1,i+2].map(j=>new Vector3().fromBufferAttribute(p,ix.getX(j)));
+  volume += a.dot(b.cross(c))/6;
+}
+sleeve.dispose();
+assert(Math.abs(Math.abs(volume) - f.expected.sleeveVolume) < f.expected.sleeveVolume * 1e-5);
+console.log("Three.js confirms the two-sheet interface, shank fit, bearing heads and nose clearance");

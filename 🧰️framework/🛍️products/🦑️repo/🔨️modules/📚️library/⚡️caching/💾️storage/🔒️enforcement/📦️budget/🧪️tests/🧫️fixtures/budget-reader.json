@@ -62,29 +62,12 @@
   "cases": [
     {
       "id": "declared",
-      "existing": false,
       "set": [],
       "accepted": true,
       "expectedChanges": {}
     },
     {
-      "id": "oversize-new",
-      "existing": false,
-      "set": [
-        [
-          "partitions.graph.capacityBytes",
-          35433480192
-        ],
-        [
-          "maximumBytes",
-          274877906944
-        ]
-      ],
-      "accepted": false
-    },
-    {
-      "id": "oversize-existing",
-      "existing": true,
+      "id": "directory-capacity-above-retired-image-cap",
       "set": [
         [
           "partitions.graph.capacityBytes",
@@ -107,8 +90,7 @@
       }
     },
     {
-      "id": "oversize-shard-limit",
-      "existing": true,
+      "id": "partition-above-cap",
       "set": [
         [
           "partitions.rust.capacityBytes",
@@ -119,7 +101,6 @@
     },
     {
       "id": "duplicate-case",
-      "existing": false,
       "set": [
         [
           "partitions.graph.directory",
@@ -130,7 +111,6 @@
     },
     {
       "id": "overlap",
-      "existing": false,
       "set": [
         [
           "partitions.graph.directory",
@@ -141,7 +121,6 @@
     },
     {
       "id": "control-overlap",
-      "existing": false,
       "set": [
         [
           "partitions.graph.directory",
@@ -152,7 +131,6 @@
     },
     {
       "id": "unaligned",
-      "existing": false,
       "set": [
         [
           "partitions.graph.capacityBytes",
@@ -163,7 +141,6 @@
     },
     {
       "id": "negative-headroom",
-      "existing": false,
       "set": [
         [
           "maximumBytes",
@@ -174,7 +151,6 @@
     },
     {
       "id": "max-overflow",
-      "existing": false,
       "set": [
         [
           "maximumBytes",
@@ -185,7 +161,6 @@
     },
     {
       "id": "string-capacity",
-      "existing": false,
       "set": [
         [
           "partitions.graph.capacityBytes",
@@ -196,7 +171,6 @@
     },
     {
       "id": "fractional-capacity",
-      "existing": false,
       "set": [
         [
           "partitions.graph.capacityBytes",
@@ -206,8 +180,7 @@
       "accepted": false
     },
     {
-      "id": "boolean-share",
-      "existing": false,
+      "id": "obsolete-host-share",
       "set": [
         [
           "partitions.leases.hostSharePercent",
@@ -218,7 +191,6 @@
     },
     {
       "id": "artifact-too-large",
-      "existing": false,
       "set": [
         [
           "partitions.nx.maximumArtifactBytes",
@@ -229,7 +201,6 @@
     },
     {
       "id": "tiny-logical-too-large",
-      "existing": false,
       "set": [
         [
           "partitions.leases.maximumLogicalBytes",
@@ -240,7 +211,6 @@
     },
     {
       "id": "artifact-minimum",
-      "existing": false,
       "set": [
         [
           "partitions.nx.maximumArtifactBytes",
@@ -251,7 +221,6 @@
     },
     {
       "id": "unknown-field",
-      "existing": false,
       "set": [
         [
           "partitions.leases.claimType",
@@ -262,7 +231,6 @@
     },
     {
       "id": "zero-headroom",
-      "existing": false,
       "set": [
         [
           "maximumBytes",
@@ -277,7 +245,6 @@
     },
     {
       "id": "maximum-headroom",
-      "existing": false,
       "set": [
         [
           "maximumBytes",
@@ -292,7 +259,6 @@
     },
     {
       "id": "minimum-artifact",
-      "existing": false,
       "set": [
         [
           "partitions.nx.maximumArtifactBytes",
@@ -303,6 +269,36 @@
       "expectedChanges": {
         "nx.maximumArtifactBytes": 33554432
       }
+    },
+    {
+      "id": "invalid-host-floor-percent",
+      "set": [
+        [
+          "hostFloor.volumePercent",
+          51
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "invalid-budget-meter",
+      "set": [
+        [
+          "budget.meter",
+          "image"
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "id": "invalid-lane-count",
+      "set": [
+        [
+          "laneBudget.maximumLanes",
+          0
+        ]
+      ],
+      "accepted": false
     }
   ]
 }

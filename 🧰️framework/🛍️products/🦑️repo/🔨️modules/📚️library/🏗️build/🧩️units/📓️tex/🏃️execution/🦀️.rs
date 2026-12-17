@@ -49,7 +49,7 @@ pub(super) fn recognized(unit:&Value)->bool{
     let mut env=std::collections::BTreeMap::from(environment());
     env.insert("SEMIO_TEX_STEM",stem);
     let mut argv=words(document,"{out}");
-    argv.insert(0,rules()["command"].as_str().unwrap().into());
+    argv.insert(0,rules()["toolAlias"].as_str().unwrap().into());
     unit["kind"]=="document"&&unit["interface"]["kind"]==rules()["interface"]&&unit["outputs"]==serde_json::json!([format!("{stem}.pdf")])
         && unit["toolchain"]["parts"]==serde_json::json!([])&&COMPILER_VERSION.validate_json(&unit["toolchain"]["id"].to_string()).is_ok()
         && action["argv"]==serde_json::json!(argv)&&action["env"]==serde_json::json!(env)

@@ -1,0 +1,12 @@
+{
+  "schema": "semio.xlsx.singleton-reference-cache/v1",
+  "sheet": "Sheet",
+  "input": {
+    "A2": 2
+  },
+  "destination": "B2",
+  "formula": "=A2",
+  "expected": [
+    2
+  ]
+}

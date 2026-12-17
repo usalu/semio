@@ -1,0 +1,228 @@
+{
+  "cases": [
+    {
+      "id": "same",
+      "computed": {
+        "artifactId": "map-1",
+        "schema": "gis.map",
+        "applied": [
+          "a",
+          "b"
+        ],
+        "redo": [
+          "c",
+          "d"
+        ],
+        "checkpoint": "checkpoint-1",
+        "generation": 7
+      },
+      "current": {
+        "artifactId": "map-1",
+        "schema": "gis.map",
+        "applied": [
+          "a",
+          "b"
+        ],
+        "redo": [
+          "c",
+          "d"
+        ],
+        "checkpoint": "checkpoint-1",
+        "generation": 7
+      },
+      "accepted": true
+    },
+    {
+      "id": "artifactId",
+      "computed": {
+        "artifactId": "map-1",
+        "schema": "gis.map",
+        "applied": [
+          "a",
+          "b"
+        ],
+        "redo": [
+          "c",
+          "d"
+        ],
+        "checkpoint": "checkpoint-1",
+        "generation": 7
+      },
+      "current": {
+        "artifactId": "map-2",
+        "schema": "gis.map",
+        "applied": [
+          "a",
+          "b"
+        ],
+        "redo": [
+          "c",
+          "d"
+        ],
+        "checkpoint": "checkpoint-1",
+        "generation": 7
+      },
+      "accepted": false
+    },
+    {
+      "id": "schema",
+      "computed": {
+        "artifactId": "map-1",
+        "schema": "gis.map",
+        "applied": [
+          "a",
+          "b"
+        ],
+        "redo": [
+          "c",
+          "d"
+        ],
+        "checkpoint": "checkpoint-1",
+        "generation": 7
+      },
+      "current": {
+        "artifactId": "map-1",
+        "schema": "gis.terrain",
+        "applied": [
+          "a",
+          "b"
+        ],
+        "redo": [
+          "c",
+          "d"
+        ],
+        "checkpoint": "checkpoint-1",
+        "generation": 7
+      },
+      "accepted": false
+    },
+    {
+      "id": "applied",
+      "computed": {
+        "artifactId": "map-1",
+        "schema": "gis.map",
+        "applied": [
+          "a",
+          "b"
+        ],
+        "redo": [
+          "c",
+          "d"
+        ],
+        "checkpoint": "checkpoint-1",
+        "generation": 7
+      },
+      "current": {
+        "artifactId": "map-1",
+        "schema": "gis.map",
+        "applied": [
+          "b",
+          "a"
+        ],
+        "redo": [
+          "c",
+          "d"
+        ],
+        "checkpoint": "checkpoint-1",
+        "generation": 7
+      },
+      "accepted": false
+    },
+    {
+      "id": "redo",
+      "computed": {
+        "artifactId": "map-1",
+        "schema": "gis.map",
+        "applied": [
+          "a",
+          "b"
+        ],
+        "redo": [
+          "c",
+          "d"
+        ],
+        "checkpoint": "checkpoint-1",
+        "generation": 7
+      },
+      "current": {
+        "artifactId": "map-1",
+        "schema": "gis.map",
+        "applied": [
+          "a",
+          "b"
+        ],
+        "redo": [
+          "d",
+          "c"
+        ],
+        "checkpoint": "checkpoint-1",
+        "generation": 7
+      },
+      "accepted": false
+    },
+    {
+      "id": "checkpoint",
+      "computed": {
+        "artifactId": "map-1",
+        "schema": "gis.map",
+        "applied": [
+          "a",
+          "b"
+        ],
+        "redo": [
+          "c",
+          "d"
+        ],
+        "checkpoint": "checkpoint-1",
+        "generation": 7
+      },
+      "current": {
+        "artifactId": "map-1",
+        "schema": "gis.map",
+        "applied": [
+          "a",
+          "b"
+        ],
+        "redo": [
+          "c",
+          "d"
+        ],
+        "checkpoint": null,
+        "generation": 7
+      },
+      "accepted": false
+    },
+    {
+      "id": "generation",
+      "computed": {
+        "artifactId": "map-1",
+        "schema": "gis.map",
+        "applied": [
+          "a",
+          "b"
+        ],
+        "redo": [
+          "c",
+          "d"
+        ],
+        "checkpoint": "checkpoint-1",
+        "generation": 7
+      },
+      "current": {
+        "artifactId": "map-1",
+        "schema": "gis.map",
+        "applied": [
+          "a",
+          "b"
+        ],
+        "redo": [
+          "c",
+          "d"
+        ],
+        "checkpoint": "checkpoint-1",
+        "generation": 8
+      },
+      "accepted": false
+    }
+  ]
+}

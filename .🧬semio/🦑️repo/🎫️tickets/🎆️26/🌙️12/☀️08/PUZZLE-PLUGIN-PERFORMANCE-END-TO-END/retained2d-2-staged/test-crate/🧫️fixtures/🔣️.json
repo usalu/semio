@@ -1,0 +1,14 @@
+{
+  "control": { "maximumItems": 1, "maximumCopyBytes": 4096, "maximumCapacityBytes": 4096, "maximumReleaseBytes": 4096, "maximumDepth": 64, "maximumTurnBytes": 4096 },
+  "meta": [
+    { "id": "manifest-set", "base": { "manifestId": "old" }, "patch": { "manifestId": "new" }, "admitted": true, "expected": { "manifestId": "new" } },
+    { "id": "manifest-clear", "base": { "manifestId": "old" }, "patch": { "manifestId": null }, "admitted": true, "expected": {} },
+    { "id": "manifest-set-on-empty", "base": {}, "patch": { "manifestId": "first" }, "admitted": true, "expected": { "manifestId": "first" } },
+    { "id": "manifest-large", "base": { "manifestId": "old" }, "patch": { "manifestIdRepeat": ["ab", 5000] }, "admitted": true, "expected": { "manifestIdRepeat": ["ab", 5000] } },
+    { "id": "catalogs-replace", "base": {}, "patch": { "kindCatalogs": { "nodes": [ { "id": "n", "name": "N", "label": "N", "description": "", "icon": "", "image": "", "unit": "" } ] } }, "admitted": true, "expected": { "kindCatalogs": { "nodes": [ { "id": "n", "name": "N", "label": "N", "description": "", "icon": "", "image": "", "unit": "" } ] } } },
+    { "id": "catalogs-clear", "base": { "kindCatalogs": { "nodes": [ { "id": "n", "name": "N", "label": "N", "description": "", "icon": "", "image": "", "unit": "" } ] } }, "patch": { "kindCatalogs": null }, "admitted": true, "expected": {} },
+    { "id": "both-fields", "base": { "manifestId": "old" }, "patch": { "manifestId": "new", "kindCatalogs": { "nodes": [ { "id": "m", "name": "M", "label": "M", "description": "", "icon": "", "image": "", "unit": "" } ] } }, "admitted": true, "expected": { "manifestId": "new", "kindCatalogs": { "nodes": [ { "id": "m", "name": "M", "label": "M", "description": "", "icon": "", "image": "", "unit": "" } ] } } },
+    { "id": "empty-patch", "base": { "manifestId": "keep" }, "patch": {}, "admitted": true, "expected": { "manifestId": "keep" } },
+    { "id": "kind-compatibility-is-not-funded-yet", "base": { "manifestId": "keep" }, "patch": { "kindCompatibilityRemove": ["a", "b"] }, "admitted": false, "expected": { "manifestId": "keep" } }
+  ]
+}

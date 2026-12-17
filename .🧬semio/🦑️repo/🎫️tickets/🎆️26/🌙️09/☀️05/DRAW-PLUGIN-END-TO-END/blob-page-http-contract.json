@@ -1,0 +1,40 @@
+{
+  "mediaType": "application/vnd.semio.blob-page",
+  "blobWriteMediaTypePackHex": "0204646174610576616c756501011110020705636c61737306000704666f726d0601",
+  "pageHeaderBytes": 56,
+  "maximumPageBytes": 65536,
+  "cases": [
+    {
+      "name": "full-page",
+      "bytes": 65536,
+      "expectedStatus": 200
+    },
+    {
+      "name": "minimum-page",
+      "bytes": 56,
+      "expectedStatus": 200
+    },
+    {
+      "name": "oversized-page",
+      "bytes": 65537,
+      "expectedStatus": 413
+    },
+    {
+      "name": "wrong-digest",
+      "bytes": 64,
+      "expectedStatus": 422
+    },
+    {
+      "name": "short-page",
+      "bytes": 55,
+      "expectedStatus": 422
+    }
+  ],
+  "restore": {
+    "size": 131073,
+    "unauthorizedSize": 16,
+    "pages": 3
+  },
+  "portablePublication": [{"mode": "complete", "closed": 1, "aborted": 0}, {"mode": "missing-page", "closed": 0, "aborted": 1}, {"mode": "retired-during-write", "closed": 0, "aborted": 1}, {"mode": "cancelled-during-write", "closed": 0, "aborted": 1}],
+  "snapshotPlan": {"deniedOperation": 11, "currentOperation": 13, "samples": [9,27,45,255], "extent": 65560, "traversals": 2}
+}

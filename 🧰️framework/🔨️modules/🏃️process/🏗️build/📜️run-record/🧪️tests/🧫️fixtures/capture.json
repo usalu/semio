@@ -1,0 +1,297 @@
+{
+  "cases": [
+    {
+      "name": "mixed routes",
+      "stdout": {
+        "route": "inherited",
+        "end": null,
+        "loss": null
+      },
+      "stderr": {
+        "route": "supervisor-pipe",
+        "end": "eof",
+        "loss": null
+      },
+      "expected": {
+        "stdout": {
+          "route": "inherited",
+          "completeness": "partial",
+          "reason": "inherited"
+        },
+        "stderr": {
+          "route": "supervisor-pipe",
+          "completeness": "complete"
+        }
+      }
+    },
+    {
+      "name": "reverse mixed routes",
+      "stdout": {
+        "route": "supervisor-pipe",
+        "end": "eof",
+        "loss": null
+      },
+      "stderr": {
+        "route": "inherited",
+        "end": null,
+        "loss": null
+      },
+      "expected": {
+        "stdout": {
+          "route": "supervisor-pipe",
+          "completeness": "complete"
+        },
+        "stderr": {
+          "route": "inherited",
+          "completeness": "partial",
+          "reason": "inherited"
+        }
+      }
+    },
+    {
+      "name": "before relay settles",
+      "stdout": {
+        "route": "supervisor-pipe",
+        "end": null,
+        "loss": null
+      },
+      "stderr": {
+        "route": "supervisor-pipe",
+        "end": null,
+        "loss": null
+      },
+      "expected": {
+        "stdout": {
+          "route": "supervisor-pipe",
+          "completeness": "pending"
+        },
+        "stderr": {
+          "route": "supervisor-pipe",
+          "completeness": "pending"
+        }
+      }
+    },
+    {
+      "name": "relay exits at the unproven descriptor boundary",
+      "stdout": {
+        "route": "supervisor-pipe",
+        "end": "drain-boundary",
+        "loss": null
+      },
+      "stderr": {
+        "route": "supervisor-pipe",
+        "end": "eof",
+        "loss": null
+      },
+      "expected": {
+        "stdout": {
+          "route": "supervisor-pipe",
+          "completeness": "unknown",
+          "reason": "drain-boundary"
+        },
+        "stderr": {
+          "route": "supervisor-pipe",
+          "completeness": "complete"
+        }
+      }
+    },
+    {
+      "name": "one stream refused at shared limit",
+      "stdout": {
+        "route": "supervisor-pipe",
+        "end": "eof",
+        "loss": "limit"
+      },
+      "stderr": {
+        "route": "supervisor-pipe",
+        "end": "eof",
+        "loss": null
+      },
+      "expected": {
+        "stdout": {
+          "route": "supervisor-pipe",
+          "completeness": "partial",
+          "reason": "limit"
+        },
+        "stderr": {
+          "route": "supervisor-pipe",
+          "completeness": "complete"
+        }
+      }
+    },
+    {
+      "name": "both streams encounter the exhausted log",
+      "stdout": {
+        "route": "supervisor-pipe",
+        "end": "eof",
+        "loss": "limit"
+      },
+      "stderr": {
+        "route": "supervisor-pipe",
+        "end": "drain-boundary",
+        "loss": "limit"
+      },
+      "expected": {
+        "stdout": {
+          "route": "supervisor-pipe",
+          "completeness": "partial",
+          "reason": "limit"
+        },
+        "stderr": {
+          "route": "supervisor-pipe",
+          "completeness": "partial",
+          "reason": "limit"
+        }
+      }
+    },
+    {
+      "name": "log write and relay errors",
+      "stdout": {
+        "route": "supervisor-pipe",
+        "end": "eof",
+        "loss": "write-error"
+      },
+      "stderr": {
+        "route": "supervisor-pipe",
+        "end": "relay-error",
+        "loss": null
+      },
+      "expected": {
+        "stdout": {
+          "route": "supervisor-pipe",
+          "completeness": "partial",
+          "reason": "write-error"
+        },
+        "stderr": {
+          "route": "supervisor-pipe",
+          "completeness": "partial",
+          "reason": "relay-error"
+        }
+      }
+    },
+    {
+      "name": "failed wait and abandonment",
+      "stdout": {
+        "route": "supervisor-pipe",
+        "end": "wait-error",
+        "loss": null
+      },
+      "stderr": {
+        "route": "supervisor-pipe",
+        "end": "abandoned",
+        "loss": null
+      },
+      "expected": {
+        "stdout": {
+          "route": "supervisor-pipe",
+          "completeness": "unknown",
+          "reason": "wait-error"
+        },
+        "stderr": {
+          "route": "supervisor-pipe",
+          "completeness": "unknown",
+          "reason": "abandoned"
+        }
+      }
+    },
+    {
+      "name": "unsettled relay and unknown route",
+      "stdout": {
+        "route": "supervisor-pipe",
+        "end": "unsettled",
+        "loss": null
+      },
+      "stderr": {
+        "route": "unknown",
+        "end": null,
+        "loss": null
+      },
+      "expected": {
+        "stdout": {
+          "route": "supervisor-pipe",
+          "completeness": "unknown",
+          "reason": "unsettled"
+        },
+        "stderr": {
+          "route": "unknown",
+          "completeness": "unknown"
+        }
+      }
+    },
+    {
+      "name": "process writers have incomplete descendant coverage",
+      "stdout": {
+        "route": "process-writer",
+        "end": null,
+        "loss": null
+      },
+      "stderr": {
+        "route": "process-writer",
+        "end": null,
+        "loss": null
+      },
+      "expected": {
+        "stdout": {
+          "route": "process-writer",
+          "completeness": "partial",
+          "reason": "child-bypass"
+        },
+        "stderr": {
+          "route": "process-writer",
+          "completeness": "partial",
+          "reason": "child-bypass"
+        }
+      }
+    },
+    {
+      "name": "preinstalled pipes settled at the owner boundary",
+      "stdout": {
+        "route": "supervisor-pipe",
+        "end": "drain-boundary",
+        "loss": null
+      },
+      "stderr": {
+        "route": "supervisor-pipe",
+        "end": "drain-boundary",
+        "loss": null
+      },
+      "expected": {
+        "stdout": {
+          "route": "supervisor-pipe",
+          "completeness": "unknown",
+          "reason": "drain-boundary"
+        },
+        "stderr": {
+          "route": "supervisor-pipe",
+          "completeness": "unknown",
+          "reason": "drain-boundary"
+        }
+      }
+    },
+    {
+      "name": "preinstalled pipes with an unverified child wait",
+      "stdout": {
+        "route": "supervisor-pipe",
+        "end": "wait-error",
+        "loss": null
+      },
+      "stderr": {
+        "route": "supervisor-pipe",
+        "end": "wait-error",
+        "loss": null
+      },
+      "expected": {
+        "stdout": {
+          "route": "supervisor-pipe",
+          "completeness": "unknown",
+          "reason": "wait-error"
+        },
+        "stderr": {
+          "route": "supervisor-pipe",
+          "completeness": "unknown",
+          "reason": "wait-error"
+        }
+      }
+    }
+  ]
+}

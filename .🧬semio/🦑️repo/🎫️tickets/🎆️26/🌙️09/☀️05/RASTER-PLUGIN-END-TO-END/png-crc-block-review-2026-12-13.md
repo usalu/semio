@@ -1,0 +1,5 @@
+# PNG CRC Block Review
+
+No concrete correctness defect was found in the staged CRC patch. A block is bounded by the original effect’s remaining work, records its attempted work once, and commits only the successful immutable-source prefix after that receipt. The per-block checkpoint carries one item and the quoted 32 copy bytes. Short reads retain the successful prefix, charge the failed attempt, and preserve the failure receipt. Reaching the chunk boundary yields before checksum validation and IDAT range reservation; the existing occupied-allocation-marker deferral remains effective.
+
+The cancellation/deadline predicate is now sampled at most once per 64-byte CRC block. Add or run a direct original-source test that makes this predicate false after one block and checks resume and receipts, and measure the guest block and cancellation latency. Existing IDAT capacity/allocation-marker laws and third-party PNG oracle suites should also run. This was a read-only review; no build was started.

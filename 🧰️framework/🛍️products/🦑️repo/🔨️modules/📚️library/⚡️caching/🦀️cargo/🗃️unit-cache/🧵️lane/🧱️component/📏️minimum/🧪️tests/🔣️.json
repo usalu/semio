@@ -1,0 +1,7 @@
+[
+ {"name":"cold component forecast preserves driver floor","forecast":5905580032,"reserve":2147483648,"minimum":null,"expected":8053063680},
+ {"name":"warm retained forecast preserves driver floor","forecast":3221225472,"reserve":2147483648,"minimum":null,"expected":5368709120},
+ {"name":"explicit proven minimum is not weakened","forecast":1073741824,"reserve":2147483648,"minimum":5368709120,"expected":5368709120},
+ {"name":"unmeasured pool does not invent a forecast","forecast":0,"reserve":2147483648,"minimum":null,"expected":null},
+ {"name":"unmeasured pool retains caller minimum","forecast":0,"reserve":2147483648,"minimum":4294967296,"expected":4294967296}
+]

@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "name": "ready",
+      "ready": true,
+      "alive": true,
+      "same": true,
+      "reason": "code"
+    },
+    {
+      "name": "startup-failed",
+      "ready": false,
+      "alive": false,
+      "same": true,
+      "reason": "limit"
+    },
+    {
+      "name": "candidate-exited",
+      "ready": true,
+      "alive": false,
+      "same": true,
+      "reason": "limit"
+    },
+    {
+      "name": "source-moved",
+      "ready": true,
+      "alive": true,
+      "same": false,
+      "reason": "limit"
+    }
+  ]
+}

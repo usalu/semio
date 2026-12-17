@@ -1,0 +1,153 @@
+{
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0.4,
+      0.15,
+      0.046
+    ]
+  ],
+  "datum": [
+    0.16,
+    0,
+    0.023
+  ],
+  "settings": {
+    "radius": 0.036,
+    "thickness": 0.004,
+    "depth": 0.0135,
+    "travel": 0.024,
+    "approach": 0.004,
+    "edgeWeb": 0.009,
+    "bottomWeb": 0.006,
+    "guardWidth": 0.084,
+    "guardDepth": 0.057,
+    "guardHeight": 0.045,
+    "fenceWidth": 0.085,
+    "fenceDepth": 0.025,
+    "fenceHeight": 0.006
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok"
+    },
+    {
+      "id": "translated",
+      "shift": [
+        5.5,
+        -4.7,
+        2
+      ],
+      "expect": "Ok"
+    },
+    {
+      "id": "wrong-face",
+      "datum": [
+        0.16,
+        0.01,
+        0.023
+      ],
+      "expect": "Datum"
+    },
+    {
+      "id": "wrong-material",
+      "timber": false,
+      "expect": "TimberRequired"
+    },
+    {
+      "id": "end-web",
+      "datum": [
+        0.02,
+        0,
+        0.023
+      ],
+      "expect": "EdgeWeb"
+    },
+    {
+      "id": "through-web",
+      "datum": [
+        0.16,
+        0,
+        0.005
+      ],
+      "expect": "BodyWeb"
+    },
+    {
+      "id": "depth-travel",
+      "settings": {
+        "travel": 0.012
+      },
+      "expect": "Travel"
+    },
+    {
+      "id": "invalid-radius",
+      "settings": {
+        "radius": 0.012
+      },
+      "expect": "Invalid"
+    },
+    {
+      "id": "wheel-obstacle",
+      "obstacles": [
+        [
+          [
+            0.157,
+            -0.027,
+            0.023
+          ],
+          [
+            0.162,
+            -0.022,
+            0.025
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "fence-obstacle",
+      "obstacles": [
+        [
+          [
+            0.149,
+            0.003,
+            0.048
+          ],
+          [
+            0.162,
+            0.014,
+            0.052
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "clear",
+      "obstacles": [
+        [
+          [
+            0.249,
+            -0.023,
+            0.024
+          ],
+          [
+            0.27,
+            -0.015,
+            0.026
+          ]
+        ]
+      ],
+      "expect": "Ok"
+    }
+  ],
+  "nominal": {
+    "chord": 0.056204981985585586,
+    "volume": 0.0000021139021020078207
+  }
+}

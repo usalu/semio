@@ -38,7 +38,7 @@ test("original BRep solid dimensions agree with independent Three geometry", () 
    ? new BoxGeometry(width, depth, height).translate(width! / 2, depth! / 2, height! / 2)
    : new SphereGeometry(radius, 512, 256);
   geometry.computeBoundingBox();
-  expect([geometry.boundingBox!.min.toArray(), geometry.boundingBox!.max.toArray()]).toEqual(row.bounds);
+  expect([geometry.boundingBox!.min.toArray(), geometry.boundingBox!.max.toArray()] as unknown).toEqual(row.bounds);
   const index = geometry.index!;
   const position = geometry.attributes.position;
   const a = new Vector3(), b = new Vector3(), c = new Vector3();

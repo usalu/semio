@@ -1,0 +1,14 @@
+{
+  "cases": [
+    { "value": 45292.5, "formatCode": "yyyy-mm-dd", "en": "2024-01-01", "de": "2024-01-01" },
+    { "value": 45292.5, "formatCode": "yyyy-mm-dd h:mm:ss", "en": "2024-01-01 12:00:00", "de": "2024-01-01 12:00:00" },
+    { "value": 45293.04513888889, "formatCode": "yyyy-mm-dd\"T\"hh:mm:ss", "en": "2024-01-02T01:05:00", "de": "2024-01-02T01:05:00" },
+    { "value": 45352.5625, "formatCode": "dd.mm.yyyy hh:mm", "en": "01.03.2024 13:30", "de": "01.03.2024 13:30" },
+    { "value": 45352.5625, "formatCode": "d/m/yy h:mm", "en": "1/3/24 13:30", "de": "1.3.24 13:30" },
+    { "value": 45352.5625, "formatCode": "mm:ss", "en": "30:00", "de": "30:00" },
+    { "value": 45352.5625, "formatCode": "h:mm", "en": "13:30", "de": "13:30" },
+    { "value": 45352.5625, "formatCode": "m/d/yyyy", "en": "3/1/2024", "de": "3.1.2024" },
+    { "value": 45352.5625, "formatCode": "YYYY-MM-DD", "en": "2024-03-01", "de": "2024-03-01" },
+    { "value": 45352.5625, "formatCode": "yyyy\\-mm\\-dd", "en": "2024-03-01", "de": "2024-03-01" }
+  ]
+}

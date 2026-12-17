@@ -1,0 +1,7 @@
+{
+  "rows": 32,
+  "columns": 8,
+  "namespace": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+  "variants": ["", "s:"],
+  "window": [1, 0, 2, 0]
+}

@@ -1,0 +1,13 @@
+[
+  [0, "TypeError", "unreachable"],
+  [0, "TimeoutError", "timeout"],
+  [401, null, "unauthorized"],
+  [403, null, "forbidden"],
+  [429, null, "throttled"],
+  [502, null, "gateway"],
+  [503, null, "busy"],
+  [504, null, "gateway"],
+  [507, null, "full"],
+  [200, null, null],
+  [409, null, null]
+]

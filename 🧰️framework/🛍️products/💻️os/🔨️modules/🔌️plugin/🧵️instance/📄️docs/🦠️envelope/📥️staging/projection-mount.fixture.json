@@ -1,0 +1,6 @@
+[
+  {"present": false, "metadata": false, "funded": false, "finished": true, "released": false},
+  {"present": true, "metadata": true, "funded": true, "finished": false, "released": false},
+  {"present": true, "metadata": false, "funded": false, "finished": false, "released": false},
+  {"present": true, "metadata": false, "funded": true, "finished": true, "released": true}
+]

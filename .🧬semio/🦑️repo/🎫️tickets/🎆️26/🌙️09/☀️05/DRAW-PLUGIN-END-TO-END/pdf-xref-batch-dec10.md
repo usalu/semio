@@ -1,0 +1,7 @@
+# PDF Xref Batch Candidate — December 10
+
+The original writer opened one original scene effect per fixed xref row. The guarded ticket-only candidate batches only direct xref row copies when the destination is the existing nonfull output page. It re-quotes each row against the remaining retained ledger before execution, and leaves allocation, page creation, trailer and every other writer stage as one-unit effects. The scene helper still checks its original cancellation, deadline, fuel, allocation marker and batch limit on every iteration; the writer stops at page or xref phase boundaries and its own work ceiling.
+
+The exact extracted writer row kernel, exercised across 8454 xref entries at 768-node object scale, produced identical 169135 bytes in the original and candidate source. The 534-entry fixture also matched byte-for-byte, and SQLite validated its fixed-width entries. The actual staged callback compiled in a pinned-native simulated scheduler against a schema-backed, SQLite-checked corpus: 10 cases passed for rows, page split, item/copy/fuel/deadline limits and zero grants. The scheduler uses simulated storage, clock and work ledger; the exact writer-kernel byte check does not exercise the batch callback.
+
+An actual OriginalJobFixtureCaller test is staged in pdf-xref-batch-original-test.rs but has not compiled or run. The current component lane has not produced the PDF crate artifact yet. A full real-type build, physical receipt test and mounted performance run remain required before this candidate is applied. No live PDF source was edited.

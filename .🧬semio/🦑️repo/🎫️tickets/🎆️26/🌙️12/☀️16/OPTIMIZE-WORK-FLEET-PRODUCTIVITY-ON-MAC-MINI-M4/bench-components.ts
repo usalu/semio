@@ -1,0 +1,15 @@
+import{readFileSync}from"node:fs";
+import{optionalModuleSpecifiersV1}from"/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧮️task-model/🔎️module-references/🟦️.ts";
+import{affectedFilesOfSnapshotV1,missingExportRowsOfSnapshotV1,schemaRowsOfSnapshotV1,unresolvedImportRowsOfSnapshotV1}from"/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts";
+import{readSealedStatusFactsV1}from"/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📊️status/🟦️.ts";
+const snapshot=JSON.parse(readFileSync(process.argv[2]!,"utf8")),files=snapshot.files as{path:string;base64:string;imports:Record<string,string>}[];
+const time=<T>(label:string,run:()=>T):T=>{const t=performance.now(),value=run();console.log(JSON.stringify({label,ms:Math.round(performance.now()-t)}));return value;};
+const texts=files.filter(f=>/\.(?:ts|mts|js|mjs|tsx)$/u.test(f.path)).map(f=>Buffer.from(f.base64,"base64").toString("utf8"));
+time("optional-imports before (forced scan of every file with 'catch')",()=>texts.forEach(t=>optionalModuleSpecifiersV1(t.includes("catch")?t+"\n;import('x');":t)));
+time("optional-imports after (prefilter)",()=>texts.forEach(t=>optionalModuleSpecifiersV1(t)));
+const changed=new Set(files.slice(100,106).map(f=>f.path));
+time("unresolved-imports full",()=>unresolvedImportRowsOfSnapshotV1(process.cwd(),files));
+time("export+schema full",()=>[missingExportRowsOfSnapshotV1(files),schemaRowsOfSnapshotV1(files)]);
+const affected=time("affected set of 6 changed files",()=>affectedFilesOfSnapshotV1(files,changed));
+time("export+schema incremental ("+affected.length+" files)",()=>[missingExportRowsOfSnapshotV1(files,undefined,affected),schemaRowsOfSnapshotV1(files,undefined,affected)]);
+time("status facts (11 entries, with drift session)",()=>readSealedStatusFactsV1(process.cwd()));

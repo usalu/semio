@@ -9,8 +9,8 @@ const platformRoot=resolve(import.meta.dir,"../.."),storageRoot=resolve(platform
 const repositoryRoot=(()=>{let current=import.meta.dir;for(let depth=0;depth<24;depth++){if(existsSync(join(current,".devcontainer","devcontainer.json")))return current;const parent=dirname(current);if(parent===current)break;current=parent;}return undefined;})();
 const walk=(directory:string):string[]=>readdirSync(directory,{withFileTypes:true}).flatMap(entry=>{const path=join(directory,entry.name);return entry.isDirectory()?walk(path):/\.(ts|mjs|json|py|feature)$/u.test(entry.name)?[path]:[];});
 
-test("the declared selection policy chooses the mounted image on macOS and the directory partition on Linux and Windows",()=>{
- const check=new Ajv({strict:true}).compile({type:"object",additionalProperties:false,required:["platform","backend"],properties:{platform:{enum:["darwin","linux","win32"]},backend:{enum:["mounted-image","directory-partition"]}}});
+test("the declared selection policy chooses the directory partition on macOS, Linux and Windows",()=>{
+ const check=new Ajv({strict:true}).compile({type:"object",additionalProperties:false,required:["platform","backend"],properties:{platform:{enum:["darwin","linux","win32"]},backend:{enum:["directory-partition"]}}});
  for(const row of fixture.platforms){expect(check(row),JSON.stringify(check.errors)).toBe(true);expect(selectNativeStorageBackendV1({platform:row.platform}).id,row.platform).toBe(row.backend);}
  for(const platform of fixture.unsupported)expect(()=>selectNativeStorageBackendV1({platform}),platform).toThrow("Declared native storage platform required");
 });
@@ -24,11 +24,9 @@ test("the platform facade names no backend module and no platform: every operati
  expect(source).toContain('import "../🔌️backends/🧩️builtin/🟦️.ts";');
 });
 
-test("the backends refuse hosts they are not declared for, and the image module refuses every host but macOS",()=>{
- const directory=readFileSync(join(storageRoot,"📁️image","🟦️.ts"),"utf8"),image=readFileSync(join(storageRoot,"🍎️image","🟦️.ts"),"utf8");
- expect(directory).toContain("const directoryHost=()=>directoryPartitionHostV1();");
- expect(directory.match(/Directory partition backend unavailable on this platform/gu)?.length).toBe(2);
- expect(image.match(/process\.platform!=="darwin"\)throw Error\("macOS fixed image enforcement is unavailable on this platform"\)/gu)?.length).toBeGreaterThanOrEqual(3);
+test("the directory partition refuses hosts it is not declared for",()=>{
+ const text=readFileSync(join(storageRoot,"🔌️backends","📁️directory-partition","🟦️.ts"),"utf8");
+ expect(text.match(/Directory partition backend unavailable on this platform/gu)?.length).toBe(2);
 });
 
 test("no source below the storage module names a retired loop-device, image-file or privileged-mount identifier",()=>{

@@ -44,8 +44,6 @@ function step2(){
  expect(verdict("full request, raised pressure (the bench2-g log)").reason).toBe("memory");
  expect(verdict("quiet request, the soft stop holds it").reason).toBe("pressure-warn");
  expect(verdict("quiet request, the soft stop is ignored").verdict).toBe("admit");
- expect(verdict("quiet request, attached images at the maximum, the soft stop holds it").reason).toBe("attaches");
- expect(verdict("quiet request, attached images at the maximum, ignored").verdict).toBe("admit");
  expect(verdict("quiet request, critical pressure is a hard stop").reason).toBe("pressure-critical");
 }
 
@@ -112,7 +110,7 @@ function step7(){
 const roots:string[]=[];const sweep=()=>{for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true});};
 const shared=readHostCapacityPolicyV1({...plain(on),wait:{...on.wait,sampleMaximumAgeMilliseconds:600000}});
 const controls=()=>({signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined});
-const machine=(total:number,calls:string[],label:string)=>async()=>{calls.push(label);return{host:{version:1 as const,atMs:Date.now(),platform:"darwin" as const,cores:10,totalMegabytes:total,availableMegabytes:total-4000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10},swappedOutMegabytes:0};};
+const machine=(total:number,calls:string[],label:string)=>async()=>{calls.push(label);return{host:{version:1 as const,atMs:Date.now(),platform:"darwin" as const,cores:10,totalMegabytes:total,availableMegabytes:total-4000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760},swappedOutMegabytes:0};};
 
 /** The read-only status query never writes the shared sample (`readHostCapacityStatusV1` passes `persist=false`), so the sharing of the sample file is exercised through `currentSample`, the call that every gate request makes. */
 async function step8(){
@@ -144,7 +142,7 @@ function step9(){
 
 function step10(){
  const small=make(decisionFixture.policy,fixture.policy.on),limited=readHostCapacityPolicyV1({...plain(small),memory:{...small.memory,maximumQuiet:2,quietSoftStopGrants:1}});
- const at=1_800_000_000_000,host=(pressure:"normal"|"warn"):HostSampleV1=>({version:1,atMs:at,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:9000,pressure,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10});
+ const at=1_800_000_000_000,host=(pressure:"normal"|"warn"):HostSampleV1=>({version:1,atMs:at,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:9000,pressure,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760});
  const full=(id:string)=>({id,operation:"run",priority:"batch" as const,minimumJobs:1,preferredJobs:8,fixedMegabytes:3072,perJobMegabytes:512,cpuPerJob:1}),quiet=(id:string)=>quietHostRequestV1(full(id),{quiet:true,megabytes:2048,rampMilliseconds:60000,samples:3,shareBasisPoints:9000});
  const agents=(pressure:"normal"|"warn")=>evaluateHostCapacityV1(limited,host(pressure),[],["aaaaaaaa1","bbbbbbbb2","cccccccc3"].map((id,index)=>({request:quiet(id),arrivedAtMs:at+index,pid:100+index,startMs:1})),at+10).decisions.map(row=>`${row.id[0]}:${row.verdict}:${row.reason}`);
  expect(agents("normal"),"three quiet agents, cap two").toEqual(["a:admit:fits","b:admit:fits","c:wait:quiet-limit"]);

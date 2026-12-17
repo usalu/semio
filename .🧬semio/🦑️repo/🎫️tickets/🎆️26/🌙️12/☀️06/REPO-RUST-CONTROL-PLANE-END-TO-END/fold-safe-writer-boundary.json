@@ -1,0 +1,61 @@
+[
+  {
+    "id": "case-distinct compiler output names merge on a folding target",
+    "before": [],
+    "writes": [
+      {
+        "name": "Artifact.rmeta",
+        "content": "first"
+      },
+      {
+        "name": "artifact.rmeta",
+        "content": "second"
+      }
+    ],
+    "plannedGroups": [
+      [
+        "Artifact.rmeta",
+        "artifact.rmeta"
+      ]
+    ],
+    "visibleSensitive": 2,
+    "visibleFolded": 1
+  },
+  {
+    "id": "independent compiler output names stay distinct",
+    "before": [],
+    "writes": [
+      {
+        "name": "rustc.out",
+        "content": "first"
+      },
+      {
+        "name": "rustc.err",
+        "content": "second"
+      }
+    ],
+    "plannedGroups": [],
+    "visibleSensitive": 2,
+    "visibleFolded": 2
+  },
+  {
+    "id": "an existing singleton cannot protect a later alias",
+    "before": [
+      "Object.o"
+    ],
+    "writes": [
+      {
+        "name": "object.O",
+        "content": "second"
+      }
+    ],
+    "plannedGroups": [
+      [
+        "Object.o",
+        "object.O"
+      ]
+    ],
+    "visibleSensitive": 2,
+    "visibleFolded": 1
+  }
+]

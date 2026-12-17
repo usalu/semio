@@ -35,9 +35,9 @@ test("the tessellation invocation is compiled by its own library", () => {
   const source = new URL("../🦀️.rs", import.meta.url);
   const manifest = new URL("../📦️packages/🦀️rust/Cargo.toml", import.meta.url);
   const extensionManifest = new URL("../../📦️packages/🦀️rust/Cargo.toml", import.meta.url);
-  const library = Bun.TOML.parse(readFileSync(manifest, "utf8"));
-  const extension = Bun.TOML.parse(readFileSync(extensionManifest, "utf8"));
-  const workspace = Bun.TOML.parse(readFileSync(new URL("../../Cargo.toml", import.meta.url), "utf8"));
+  const library = Bun.TOML.parse(readFileSync(manifest, "utf8")) as Record<string, any>;
+  const extension = Bun.TOML.parse(readFileSync(extensionManifest, "utf8")) as Record<string, any>;
+  const workspace = Bun.TOML.parse(readFileSync(new URL("../../Cargo.toml", import.meta.url), "utf8")) as Record<string, any>;
   expect(library.package.metadata.semio.role).toBe("library");
   expect(workspace.workspace.members).toContain("📐️tessellate/📦️packages/🦀️rust");
   expect(new URL(library.lib.path, manifest).href).toBe(source.href);

@@ -1,0 +1,5 @@
+HER DRAFT item 3 (TRIAGE #8). Not in the live tree.
+Existing: rule storage.image-below-need (error, verdict blocked) in 🩺️doctor/📖️rules/🔣️.json and 🧮️analysis/🦀️.rs:215; fires only for state==mounted && image==ok && needBytes non-null.
+Gaps the worker hit (16 GiB rust image, 24 GiB minimum): (a) the data lacks the exact bytes to fix it, (b) a detached image is skipped, (c) a null needBytes silences it.
+Change: rule data += shortBytes, hostBytesNeeded, hostFreeBytes (and a text sentence en/de in vectors.json texts); analysis Rust fires for mounted AND detached (backing size); needBytes comes from the budget policy partition minimum (never null for a declared partition; null -> new finding storage.image-need-unknown). TS twin of the facts collector (🩺️doctor/🟦️.ts PartitionFactsV1) gains hostFreeBytes. Fixture cases: vectors.json -> 🧪️tests/🧫️fixtures/🔣️.json + 📄️oracle.json (the doctor's two-implementation fixtures); formula in a Python oracle line in the existing doctor test.
+Rust edit (analysis/🦀️.rs) and the schema/rules edit are one cut after FLIGHT 88 VIEW READY.

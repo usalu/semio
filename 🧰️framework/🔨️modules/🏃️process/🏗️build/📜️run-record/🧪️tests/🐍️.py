@@ -3,7 +3,7 @@
 
 usage: python3 -I 🐍️.py   check the fixture, exit 0 when every case agrees, 1 on any mismatch
 Python 3.9 compatible."""
-import datetime, json, os, re, sys
+import datetime, json, os, re, sqlite3, stat, sys, tempfile
 from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -101,8 +101,51 @@ def route(case, maximum):
     return default.as_posix()
 
 
+def private_storage():
+    expected = FIXTURE["privateStorage"]
+    modes = POLICY.get("privateStorage")
+    if {key: expected[key] for key in ("directoryMode", "fileMode")} != modes:
+        return False
+    if os.name != "posix":
+        return True
+    with tempfile.TemporaryDirectory(prefix="run-mode-", dir=os.environ.get("SEMIO_TEST_ARTIFACT_DIR")) as root:
+        for index, mask in enumerate(expected["creationUmasks"]):
+            directory = Path(root) / str(index)
+            before = os.umask(mask)
+            try:
+                directory.mkdir(mode=modes["directoryMode"])
+                for name in expected["files"]:
+                    descriptor = os.open(directory / name, os.O_CREAT | os.O_EXCL | os.O_WRONLY, modes["fileMode"])
+                    os.close(descriptor)
+                staged = directory / "next-record"
+                descriptor = os.open(staged, os.O_CREAT | os.O_EXCL | os.O_WRONLY, modes["fileMode"])
+                os.close(descriptor)
+                staged.replace(directory / POLICY["recordFile"])
+            finally:
+                os.umask(before)
+            if stat.S_IMODE(directory.stat().st_mode) != expected["directoryMode"]:
+                return False
+            if any(stat.S_IMODE((directory / name).stat().st_mode) != expected["fileMode"] for name in expected["files"]):
+                return False
+    return True
+
+
+def windows_private_storage():
+    cases = json.loads((Path(HERE) / "🧫️fixtures/windows-storage.json").read_text(encoding="utf-8"))
+    query = """
+        SELECT NOT :reparse AND :owner AND :count = 1 AND :kind = 0 AND
+               :mask = 2032127 AND :size >= 12 AND :trustee AND
+               CASE WHEN :directory THEN :protected AND :flags = 3
+                    ELSE :flags IN (0, 16) END
+    """
+    with sqlite3.connect(":memory:") as db:
+        return all(bool(db.execute(query, row["facts"]).fetchone()[0]) == row["admitted"] for row in cases)
+
+
 def main():
-    mismatches = 0
+    mismatches = int(not private_storage()) + int(not windows_private_storage())
+    if mismatches:
+        print("MISMATCH private storage")
     owner = Path(HERE).parents[1] / "📸️checkout-snapshot" / "🧬️schema" / "🔣️.json"
     protocol = json.loads(owner.read_text(encoding="utf8"))["definitions"]["Protocol"]["const"]
     if POLICY["sealedCheckout"] != {"directory": protocol["directory"], "idCharacters": protocol["idCharacters"], "markers": [protocol["receiptName"], protocol["rowsName"]]}:

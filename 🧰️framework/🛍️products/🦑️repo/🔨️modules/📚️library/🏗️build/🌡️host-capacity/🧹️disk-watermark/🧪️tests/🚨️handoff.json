@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "totalGiB": 100,
+  "initialFreeGiB": 10,
+  "image": {
+    "id": "rust",
+    "capacityGiB": 100,
+    "freeGiB": 60,
+    "allocatedGiB": 50
+  },
+  "stallMilliseconds": 120001,
+  "cases": [
+    {
+      "name": "still-hard",
+      "afterFreeGiB": 4,
+      "leaseBlocked": false,
+      "expected": "host"
+    },
+    {
+      "name": "lease-busy",
+      "afterFreeGiB": 4,
+      "leaseBlocked": true,
+      "expected": "host"
+    },
+    {
+      "name": "pressure-ended",
+      "afterFreeGiB": 50,
+      "leaseBlocked": false,
+      "expected": "none"
+    }
+  ]
+}

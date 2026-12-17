@@ -1,0 +1,17 @@
+{
+ "budgets":[
+  {"name":"a quarter of the tmpfs when it has room","input":{"totalBytes":1600000000,"availableBytes":1500000000,"cacheBytes":100000000,"maximumBasisPoints":2500,"reserveBytes":67108864},"budget":400000000},
+  {"name":"the free space limits it when other users filled the volume","input":{"totalBytes":1600000000,"availableBytes":50000000,"cacheBytes":100000000,"maximumBasisPoints":2500,"reserveBytes":67108864},"budget":82891136},
+  {"name":"a full volume leaves no budget, never a negative one","input":{"totalBytes":1600000000,"availableBytes":0,"cacheBytes":0,"maximumBasisPoints":2500,"reserveBytes":67108864},"budget":0},
+  {"name":"a large volume does not overflow","input":{"totalBytes":9007199254740991,"availableBytes":9007199254740991,"cacheBytes":0,"maximumBasisPoints":2500,"reserveBytes":0},"budget":2251799813685247}
+ ],
+ "cases":[
+  {"name":"within budget and count nothing goes","input":{"entries":[{"directory":"plans-a","name":"1.json","bytes":10,"mtimeMs":1,"inUse":false},{"directory":"plans-a","name":"2.json","bytes":10,"mtimeMs":2,"inUse":false}],"incomingBytes":10,"budgetBytes":100,"keepNewest":4},"evict":[]},
+  {"name":"entries beyond the newest N of a directory go, oldest first","input":{"entries":[{"directory":"plans-a","name":"1.json","bytes":1,"mtimeMs":1,"inUse":false},{"directory":"plans-a","name":"2.json","bytes":1,"mtimeMs":2,"inUse":false},{"directory":"plans-a","name":"3.json","bytes":1,"mtimeMs":3,"inUse":false},{"directory":"seals-b","name":"9.json","bytes":1,"mtimeMs":0,"inUse":false}],"incomingBytes":0,"budgetBytes":100,"keepNewest":2},"evict":["plans-a/1.json"]},
+  {"name":"over budget the oldest go across directories until the new entry fits","input":{"entries":[{"directory":"plans-a","name":"1.json","bytes":80,"mtimeMs":1,"inUse":false},{"directory":"seals-b","name":"2.json","bytes":80,"mtimeMs":2,"inUse":false},{"directory":"plans-a","name":"3.json","bytes":80,"mtimeMs":3,"inUse":false}],"incomingBytes":80,"budgetBytes":170,"keepNewest":8},"evict":["plans-a/1.json","seals-b/2.json"]},
+  {"name":"an entry in use is never evicted even when oldest and over budget","input":{"entries":[{"directory":"plans-a","name":"held.json","bytes":80,"mtimeMs":1,"inUse":true},{"directory":"plans-a","name":"2.json","bytes":80,"mtimeMs":2,"inUse":false}],"incomingBytes":80,"budgetBytes":100,"keepNewest":8},"evict":["plans-a/2.json"]},
+  {"name":"an entry in use beyond the newest N stays","input":{"entries":[{"directory":"plans-a","name":"held.json","bytes":1,"mtimeMs":1,"inUse":true},{"directory":"plans-a","name":"2.json","bytes":1,"mtimeMs":2,"inUse":false},{"directory":"plans-a","name":"3.json","bytes":1,"mtimeMs":3,"inUse":false}],"incomingBytes":0,"budgetBytes":100,"keepNewest":1},"evict":["plans-a/2.json"]},
+  {"name":"a zero budget evicts everything not in use","input":{"entries":[{"directory":"plans-a","name":"1.json","bytes":5,"mtimeMs":1,"inUse":false},{"directory":"plans-a","name":"2.json","bytes":5,"mtimeMs":2,"inUse":true}],"incomingBytes":5,"budgetBytes":0,"keepNewest":8},"evict":["plans-a/1.json"]},
+  {"name":"equal ages are ordered by directory then name","input":{"entries":[{"directory":"seals-b","name":"a.json","bytes":10,"mtimeMs":5,"inUse":false},{"directory":"plans-a","name":"b.json","bytes":10,"mtimeMs":5,"inUse":false},{"directory":"plans-a","name":"a.json","bytes":10,"mtimeMs":5,"inUse":false}],"incomingBytes":0,"budgetBytes":10,"keepNewest":8},"evict":["plans-a/a.json","plans-a/b.json"]}
+ ]
+}

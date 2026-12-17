@@ -1,0 +1,7 @@
+# Stopped Plunge Preview Dry Run
+
+`stage-plunge-groove-preview.mjs` stages only the workpiece placement and view source. It arms the tool without assuming the original stock is the selected member, resolves the two picks through `plunge_placement_at` at the selected replay prefix, and renders two circular blade stations, kerf-width connectors, swept tangents and the stopped surface footprint from the returned normalized plan. Localized status uses the terminology fields staged by the command owner. The existing scene segment interface carries the `plungeGroove` role and state. No production files were changed.
+
+The proposed files pass exact anchor and pinned Rust formatter parsing. `plunge-preview-three-oracle.mjs` passed an independent Three.js check of diagonal blade planes and radii, sweep rails and the fixture chord. This validates the geometric construction only; native editor compilation, render capacity, pointer normalization and interaction tests remain pending. The preview has no ghost until the first point and a valid second point exist; invalid pairs are announced and do not render a valid ghost.
+
+Before landing, coordinate overlap with the command owner and re-read both workpiece files. After landing, test a diagonal timber cut, accepted and rejected material and web, a nearby obstruction, first/second click and cancel, and actual rendered segments using the normalized exact top surface.

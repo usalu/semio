@@ -1,0 +1,36 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🎯️cancel-exact/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📮️requests/🎯️cancel-exact/🦀️.rs
+@@ -7,6 +7,22 @@
+ pub(super) fn request_id(effect:&Effect)->Option<u64>{match effect{Effect::BlobWrite{req,..}|Effect::BlobLoad{req,..}|Effect::InvokeExtension{req,..}=>Some(req.0),_=>None}}
+ 
+ impl RequestRegistry {
++    /// 📏️ Quotes the exact next marked request cancellation action.
++    pub fn cancel_retained_exact_demand(&self,identity:&RequestCancellationIdentity,drained:bool,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{
++        use semio_framework_value::RetirementDemand;
++        let fixed=|copy_bytes|RetirementDemand{copy_bytes,depth:1,..Default::default()};
++        if drained{return Ok(Default::default())}
++        let inner=self.inner.try_borrow().map_err(|_|ValueError::invariant("request cancellation authority is borrowed"))?;
++        let Some(entry)=inner.get(identity.id)else{return Ok(fixed(std::mem::size_of::<bool>()))};
++        if entry.instance!=self.instance{return Err(ValueError::invariant("request cancellation changed actor"))}
++        let Slot::Shared{sender,partial,cancel_partial,cancel_effect,..}=&entry.value else{return Err(ValueError::invariant("request cancellation lost its shared slot"))};
++        if !sender.matches_cancellation(*identity)||sender.cancellation_requested()!=Some(Some(identity.issuer)){return Err(ValueError::invariant("request cancellation changed reply identity"))}
++        if let Some(owner)=cancel_effect.as_ref(){if owner.terminal_is_empty(){return Ok(fixed(std::mem::size_of::<Option<ControlledRetirement<Effect>>>()))}return owner.selected_demand(body)}
++        if let Some(owner)=cancel_partial.as_ref(){if owner.terminal_is_empty(){return Ok(fixed(std::mem::size_of::<Option<ControlledRetirement<Vec<u8>>>>()))}return owner.selected_demand(body)}
++        if partial.capacity()!=0{return Ok(fixed(std::mem::size_of::<Option<ControlledRetirement<Vec<u8>>>>()+std::mem::size_of::<Vec<u8>>()))}
++        Ok(fixed(std::mem::size_of::<Option<(u32,Effect)>>()+std::mem::size_of::<Option<ControlledRetirement<Effect>>>()+2*std::mem::size_of::<usize>()))
++    }
++
+     /// ♻️ Advances exact queued-effect and in-slot response retirement under the marked Source.
+     pub fn cancel_retained_exact(&self,identity:&RequestCancellationIdentity,drained:&mut bool,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{
+         if *drained{return Ok(RetainedCloneStep::Complete(Default::default()))}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🦀️.rs
+@@ -111,6 +111,8 @@
+     }
+ 
+     /// 🎯️ Retires exactly one marked retained request.
++    /// 📏️ Quotes the next cancellation step for the exact retained request.
++    pub fn cancel_retained_demand(&self,identity:&requests::RequestCancellationIdentity,drained:bool,body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{match &self.backend{HostBackend::Poll(registry)=>registry.cancel_retained_exact_demand(identity,drained,body)}}
+     pub fn cancel_retained_step(&self, identity:&requests::RequestCancellationIdentity, drained:&mut bool, effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<semio_framework_value::RetainedCloneStep,semio_framework_value::ValueError>{match &self.backend{HostBackend::Poll(registry)=>registry.cancel_retained_exact(identity,drained,effect)}}
+ 
+     /// 🔥️ Fire-and-forget dispatch shared by every non-completable method below — queues `effect`

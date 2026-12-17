@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "commands": [
+    {
+      "id": "prepareLayersRange",
+      "kind": "view",
+      "lane": "QueryResult"
+    },
+    {
+      "id": "commitLayersRange",
+      "kind": "interaction",
+      "lane": "actor-control"
+    },
+    {
+      "id": "retireLayersRange",
+      "kind": "view",
+      "lane": "actor-control"
+    }
+  ],
+  "cases": [
+    {
+      "id": "matching",
+      "package": "semio:draw",
+      "app": "s.draw.drawing@1/*#editor",
+      "role": "editor",
+      "rows": 3,
+      "marked": 1,
+      "marker": "prepareLayersRange",
+      "result": "enabled"
+    },
+    {
+      "id": "old",
+      "package": "semio:draw",
+      "app": "s.draw.drawing@1/*#editor",
+      "role": "editor",
+      "rows": 3,
+      "marked": 0,
+      "marker": "",
+      "result": "disabled"
+    },
+    {
+      "id": "other-app",
+      "package": "semio:draw",
+      "app": "other",
+      "role": "editor",
+      "rows": 3,
+      "marked": 1,
+      "marker": "prepareLayersRange",
+      "result": "refused"
+    },
+    {
+      "id": "missing-control",
+      "package": "semio:draw",
+      "app": "s.draw.drawing@1/*#editor",
+      "role": "editor",
+      "rows": 2,
+      "marked": 1,
+      "marker": "prepareLayersRange",
+      "result": "refused"
+    },
+    {
+      "id": "foreign-marker",
+      "package": "semio:draw",
+      "app": "s.draw.drawing@1/*#editor",
+      "role": "editor",
+      "rows": 3,
+      "marked": 1,
+      "marker": "commitLayersRange",
+      "result": "refused"
+    },
+    {
+      "id": "two-markers",
+      "package": "semio:draw",
+      "app": "s.draw.drawing@1/*#editor",
+      "role": "editor",
+      "rows": 3,
+      "marked": 2,
+      "marker": "prepareLayersRange",
+      "result": "refused"
+    },
+    {
+      "id": "viewer",
+      "package": "semio:draw",
+      "app": "s.draw.drawing@1/*#editor",
+      "role": "viewer",
+      "rows": 3,
+      "marked": 1,
+      "marker": "prepareLayersRange",
+      "result": "refused"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/procedural/generation2d/mutation/disconnect-synapse/schema.json",
+  "title": "DisconnectSynapse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Synapse",
+          "de": "Synapse"
+        },
+        "description": {
+          "en": "The synapse this mutation addresses.",
+          "de": "Die Synapse, die diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "synapse",
+          "domain": "graph",
+          "granularity": "edge"
+        },
+        "group": "target",
+        "order": 10
+      }
+    }
+  }
+}

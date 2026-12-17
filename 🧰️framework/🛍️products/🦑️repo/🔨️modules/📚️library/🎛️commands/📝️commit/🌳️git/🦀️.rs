@@ -143,13 +143,6 @@ impl Git {
         if path.is_absolute() { path } else { self.root.join(path) }
     }
 
-    /// 📜️ Every tracked path.
-    pub fn tracked_paths(&self) -> Vec<String> {
-        let run = self.raw(&["ls-files", "-z"], None);
-        if run.status != 0 { return Vec::new(); }
-        String::from_utf8_lossy(&run.stdout).split('\0').filter(|path| !path.is_empty()).map(str::to_owned).collect()
-    }
-
     /// 🗂️ The names staged in the index.
     pub fn cached_names(&self, extra: &[&str]) -> Vec<String> {
         let mut args = vec!["diff", "--cached", "--name-only", "-z"];

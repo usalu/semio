@@ -1,0 +1,7 @@
+# Retained compilation post-index path
+
+Read-only source trace for run 20261213T082355421Z-87331-945znp. In native-build/🧾️receipt/📦️retention/📥️snapshot/🟦️.ts:44, index and receipt creation occurs before index and receipt byte verification and before awaiting the session recheck callback. That callback is recheckCompletedFiles in native-build/🟦️.ts:746–752: it verifies transferred output copies and remaining live claims and structures. This work can be large despite the index already existing.
+
+The completed view’s recheck invokes that callback again then verifies every retained file in batches of 32 using continued bounded physical observation. The actual catalog materialization derive at 🌎️hub/🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🧱️materialized-bundle/🟦️.ts:174–185 calls the view recheck before and after staging the compiler packet. Each pass retains the issued control and storage custody; actual completion cannot be inferred from files present on disk.
+
+Pool run serializes snapshot and finalize operations via a promise tail, but its finalization callback calls retention.verify directly, not another pool run; no recursive tail wait was established in this path. withNativeRecheckWindowV1 uses AsyncLocalStorage and does not acquire a mutex. The observed compilation-retention:copy progress label need not advance when the continuation changes from copy to verification; it alone cannot establish ongoing copying. No concrete non-reentrant deadlock or missing cancellation bound was established by this inspection.

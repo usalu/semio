@@ -1,0 +1,86 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🦀️.rs
+@@ -124,6 +124,7 @@
+ #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[value(tag = "op", rename_all = "camelCase")]
++#[retire_owned(always_ready)]
+ pub enum TransformOp {
+     Matrix {
+         a: f64,
+@@ -200,6 +201,7 @@
+ #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[value(tag = "cmd", rename_all = "camelCase", rename_all_fields = "camelCase")]
++#[retire_owned(always_ready)]
+ pub enum PathCommand {
+     MoveTo { x: f64, y: f64, relative: bool },
+     LineTo { x: f64, y: f64, relative: bool },
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🧩️document/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🧩️document/🦀️.rs
+@@ -5,6 +5,7 @@
+ #[derive(semio_framework_value::RetireOwned, Clone,Debug,PartialEq,value_derive::ToValue,value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[value(tag="kind",content="value",rename_all="camelCase")]
++#[retire_owned(always_ready)]
+ pub enum SvgAttributeValue {
+     Text(String),
+     LocalReference(String),
+@@ -22,10 +23,12 @@
+ #[derive(semio_framework_value::RetireOwned, Clone,Copy,Debug,PartialEq,value_derive::ToValue,value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[value(rename_all="camelCase")]
++#[retire_owned(always_ready)]
+ pub struct SvgPoint { pub x:f64,pub y:f64 }
+ #[derive(semio_framework_value::RetireOwned, Clone,Debug,PartialEq,value_derive::ToValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[value(rename_all="camelCase")]
++#[retire_owned(always_ready)]
+ pub struct SvgAttr {pub name:String,pub value:SvgAttributeValue}
+ #[derive(value_derive::FromValue)]
+ #[value(rename_all="camelCase")]
+@@ -41,6 +44,7 @@
+ #[derive(semio_framework_value::RetireOwned, Clone,Debug,PartialEq,value_derive::ToValue,value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[value(tag="kind",rename_all="camelCase")]
++#[retire_owned(recursive, always_ready, no_cold)]
+ pub enum SvgNode {
+     Element {name:String,#[value(default)] attrs:Vec<SvgAttr>,#[value(default)] children:Vec<SvgNode>},
+     Text {text:String},
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️xml-input/🧪️binding.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️xml-input/🧪️binding.rs
+@@ -50,3 +50,30 @@
+     assert!(input.advance_binding(1).is_err());
+     assert!(input.take_bound().is_err());
+ }
++
++#[test]
++fn bound_svg_root_retires_through_funded_original_owner() {
++    use semio_framework_value::retirement::{RetireOwned,controlled::ControlledRetirement};
++    use semio_framework_value::{AuthoringWallet,RetainedCloneGrant};
++    use crate::schema::snapshot::SvgNode;
++    let fixture:serde_json::Value=serde_json::from_str(include_str!("retirement.json")).unwrap();
++    let depth=fixture["depth"].as_u64().unwrap() as usize;
++    let siblings=fixture["siblings"].as_u64().unwrap() as usize;
++    let source=format!("<svg>{}{}{}</svg>","<g>".repeat(depth),"<rect/>".repeat(siblings),"</g>".repeat(depth));
++    let mut input=super::SvgXmlInput::new(source);
++    while !input.advance(64).unwrap().ready {} input.begin_binding().unwrap();
++    while !input.advance_binding(1).unwrap() {}
++    let mut document=input.take_bound().unwrap();let root=document.root.take().unwrap();
++    assert!(SvgNode::controlled_retirement_supported());assert!(root.retirement_ready());assert!(root.retirement_cold_bytes().is_none());
++    let stock=RetainedCloneGrant{maximum_items:1<<24,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:4096};
++    let mut wallet=AuthoringWallet::new(stock,1<<28);let mut close=ControlledRetirement::retain(root);
++    let mut turns=0;let body=fixture["bodyBytes"].as_u64().unwrap() as usize;
++    while !close.terminal_is_empty(){
++        let demand=close.next_demand(body).unwrap();
++        let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
++        let (turn,_)=wallet.run_settled(grant,1<<20,|effect|close.step(body,effect)).unwrap().unwrap();
++        let receipt=turn.result.unwrap().progress();assert!(receipt.fits(grant));wallet.post(receipt).unwrap();
++        turns+=1;assert!(turns<fixture["maximumTurns"].as_u64().unwrap() as usize);
++    }
++    assert!(turns>siblings);
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧵️xml-input/retirement.json
+@@ -0,0 +1 @@
++{"depth":64,"siblings":64,"bodyBytes":4096,"maximumTurns":1000000}

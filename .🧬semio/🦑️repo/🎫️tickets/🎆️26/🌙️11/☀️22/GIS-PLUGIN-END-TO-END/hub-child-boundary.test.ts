@@ -1,0 +1,10 @@
+import {test,expect} from "bun:test";
+import {join} from "node:path";
+import Ajv from "ajv";
+const base=join(process.cwd(),"🌎️hub/🚀️local-bootstrap/👷️dev-owner/📸️child");
+const {admitHubChildFrameV1}=await import(join(base,"🟦️.ts"));
+const schema=await Bun.file(join(base,"🧬️schema.json")).json();
+const ajv=new Ajv({strict:false});const valid=ajv.compile(schema);
+const workspace=join(process.cwd(),"workspace"),overlay=join(process.cwd(),"overlay"),digest="b".repeat(64),nonce="a".repeat(64);
+const frame={version:1,parent:42,nonce,workspace,overlay,digest,args:["http://127.0.0.1:8800","--packages","stdio,gis","--source-cut="+digest]};
+test("requires the exact issued parent and cut",()=>{expect(valid(frame)).toBe(true);expect(admitHubChildFrameV1({...frame,args:[frame.args[0],frame.args[3]]},{parent:42,nonce,workspace,overlay}).digest).toBe(digest);expect(admitHubChildFrameV1(frame,{parent:42,nonce,workspace,overlay})).toEqual(frame);for(const changed of [{...frame,parent:43},{...frame,nonce:"c".repeat(64)},{...frame,digest:"c".repeat(64)},{...frame,overlay:workspace},{...frame,extra:true}])expect(()=>admitHubChildFrameV1(changed,{parent:42,nonce,workspace,overlay})).toThrow();expect(valid({...frame,extra:true})).toBe(false);});

@@ -1,5 +1,5 @@
 /** ♻️ The declared policy of the slice worker recycling. */
-export interface SliceRecyclePolicyV1{readonly version:1;readonly heapMegabytes:number;readonly heapShareBasisPoints:number;readonly minimumHeapMegabytes:number;readonly maximumRecycles:number;readonly minimumEvictedBasisPoints:number;readonly ceilingBasisPoints:number;readonly futileBasisPoints:number;readonly needHeadroomBasisPoints:number;readonly grantHeapShareBasisPoints:number;readonly hostCeilingBasisPoints:number;readonly heapEnvironment:string;readonly stateEnvironment:string}
+export interface SliceRecyclePolicyV1{readonly version:1;readonly heapMegabytes:number;readonly heapShareBasisPoints:number;readonly minimumHeapMegabytes:number;readonly maximumRecycles:number;readonly minimumEvictedBasisPoints:number;readonly ceilingBasisPoints:number;readonly futileBasisPoints:number;readonly needHeadroomBasisPoints:number;readonly grantHeapShareBasisPoints:number;readonly hostCeilingBasisPoints:number;readonly footprintEveryOwners:number;readonly heapEnvironment:string;readonly stateEnvironment:string}
 export declare const SLICE_RECYCLE_POLICY_V1:SliceRecyclePolicyV1;
 /** 📦 The counters a recycled read carries. */
 export interface SliceRecycleStateV1{readonly recycles:number;readonly round:number;readonly passes:number;readonly owners:number;readonly heapMegabytes:number;readonly limitMegabytes?:number}
@@ -14,3 +14,5 @@ export function sliceRecycleErrorV1(input:{decision:SliceRecycleDecisionV1;round
 export function sliceRecycleOfV1(error:unknown):SliceRecycleStateV1|undefined;
 
 export function sliceRecycleReplacementV1(input:{carried?:SliceRecycleStateV1;booking:{warm:boolean;measuredMegabytes:number}},policy?:SliceRecyclePolicyV1):Readonly<{warm:boolean;measuredMegabytes:number;floorMegabytes:number}>;
+export function sliceFootprintRecycleDecisionV1(input:{environment?:Readonly<Record<string,string|undefined>>;footprintBytes:number;budgetBytes:number;remaining:number;carried?:SliceRecycleStateV1},policy?:SliceRecyclePolicyV1):SliceRecycleDecisionV1|undefined;
+export function sliceFootprintBytesV1(usage:{heapUsed:number;external:number}):number;

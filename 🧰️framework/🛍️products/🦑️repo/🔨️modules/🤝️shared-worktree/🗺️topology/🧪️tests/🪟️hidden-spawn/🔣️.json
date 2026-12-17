@@ -29,7 +29,6 @@
     "ps",
     "sysctl",
     "mkfifo",
-    "hdiutil",
     "plutil",
     "vm_stat",
     "xcrun",
@@ -49,7 +48,6 @@
     "sandbox-exec",
     "sudo",
     "getent",
-    "diskutil",
     "sw_vers",
     "uname",
     "chmod",
@@ -144,7 +142,7 @@
     },
     {
       "name": "a posix-only literal program is exempt",
-      "text": "import {spawnSync} from \"node:child_process\";\nspawnSync(\"ps\",[\"-A\"],{encoding:\"utf8\"});\nspawnSync(\"/usr/bin/hdiutil\",[\"info\"]);",
+      "text": "import {spawnSync} from \"node:child_process\";\nspawnSync(\"ps\",[\"-A\"],{encoding:\"utf8\"});\nspawnSync(\"/usr/bin/vm_stat\",[]);",
       "lines": []
     },
     {

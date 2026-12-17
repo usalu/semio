@@ -1,0 +1,34 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+@@ -1127,3 +1127,16 @@
+     }
+ }
+ 
++#[test]
++fn german_method2_level1_evidence_is_scoped() {
++    use semio_s_artifact_norm_din16798_model::VentilationInspectionEvidence;
++    for row in include_str!("../../💡️inferences/⚖️checks/🔎️part-17-inspection/🧾️report/method2-level1.tsv").lines().skip(1) {
++        let c: Vec<_> = row.split('\t').collect();
++        let mut document=Din16798Snapshot::default();
++        document.annex=AnnexChoice::De;
++        document.vent_systems[0].inspection_evidence=Some(VentilationInspectionEvidence { inspection_method:(!c[0].is_empty()).then(||c[0].into()), method2_level1_agreement:Some(c[1].into()), method2_on_site_visit:Some(c[2].into()), method2_system_parameters:Some(c[3].into()), method2_efficiency_values:Some(c[4].into()), method2_level1_reference:Some(c[5].into()), ..Default::default() });
++        let report=check_full_environment(&document);
++        let result=report.checks.iter().find(|row|row.id=="din16798-17.method2-level1.vent-central");
++        if c[0]=="method1" { assert!(result.is_none(), "{row}"); } else { let result=result.unwrap(); assert_eq!(result.status,if c[6]=="true" {CheckStatus::Info} else {CheckStatus::UnverifiedBasis},"{row}"); assert!(result.evidence_only,"{row}"); }
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
+@@ -234,3 +234,12 @@
+     assert!(<Din16798Mutation as protocol::ColdMutation<Din16798Snapshot>>::diff(&invalid, &base).worst_level().is_some());
+ }
+ 
++#[test]
++fn method2_level1_edits_are_typed_and_undoable() {
++    use semio_s_artifact_norm_din16798_model::VentilationInspectionEvidence;
++    let mut doc=Din16798Snapshot::default();doc.vent_systems[0].inspection_evidence=Some(VentilationInspectionEvidence::default());
++    for (field,value) in [("method2Level1Agreement","agreed"),("method2OnSiteVisit","completed"),("method2SystemParameters","airflow"),("method2EfficiencyValues","COP"),("method2Level1Reference","survey")] {
++        let path=format!("ventSystems[id={}].inspectionEvidence.{field}",doc.vent_systems[0].id);let edit=NormEdit::SetField{path,value:value.to_owned().to_value()};let mutation=resolve_edit(&doc,&edit).unwrap().remove(0);assert_mutates_and_restores(field,&doc,mutation);
++    }
++    for field in ["method2Level1Agreement","method2OnSiteVisit"] {let path=format!("ventSystems[id={}].inspectionEvidence.{field}",doc.vent_systems[0].id);assert!(resolve_edit(&doc,&NormEdit::SetField{path,value:"invalid".to_owned().to_value()}).is_err());}
++}

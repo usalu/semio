@@ -1,0 +1,7 @@
+# DIN 16798 Fixture and Mutation Drift
+
+Broad run 20261213T095140331Z-67241-t19tv9 failed 20 DIN16798 fixture/wire tests after the inspection fixture reverted to 20 members and the mutation aggregate lost seven existing branches. The live fixture members matched the corresponding values in the held `source-bf30dda1` fixture. Its 64 missing prior members were restored from that source and the five Method 2 Level 1 members were retained as null; SHA-256 82e4980061e82ff8c61d722a047adfb536b3650a1f22cc0c03e5f8e252eaa69a to 76c0a760bd8b1564ea53de5b39d50b2e187df033abbaa606474691bb8dcf8120. The mutation TypeScript differences from the held source were exclusively removed imports, branches and readers; restoration changed SHA-256 a5ae40bc6e2ddb4f349a9319ab7fdcd89e820c0a00bda2ada94d396f68d05306 to f379693c5f1a759a7307a30891e7d719e4e3b6189a3a98e5c6a9a47613103e67. The Method 2 report and edit dispatch remained present on readback.
+
+Managed focused run 20261213T095335494Z-69596-p2duk8 passed 54 tests and 335 assertions, including independent SQLite and Ajv wire checks. The immediately preceding directory filter run 20261213T095328615Z-69186-z3x7mz matched no test files; the successful run supplied the exact test path. No native build or mounted verification was run.
+
+The remaining broad-run fan-power/pressure neutral report failure was separate: the shared compliance QuantityKind TypeScript reader rejected a newer quantity kind, with its enum stopping at Velocity. This was reported to the shared owner.

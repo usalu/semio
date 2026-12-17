@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "name": "exact", "route": { "toolId": "projection-capture", "schemaId": "framework.reserved.projection-capture.v1", "rawBytes": 1, "decodedItems": 8192, "workPerStep": 4096, "outputBytes": 4194304, "lane": "HostOnly" }, "accepted": true },
+    { "name": "other-schema", "route": { "toolId": "projection-capture", "schemaId": "framework.reserved.projection-capture.v2", "rawBytes": 1, "decodedItems": 8192, "workPerStep": 4096, "outputBytes": 4194304, "lane": "HostOnly" }, "accepted": false },
+    { "name": "artifact-publication", "route": { "toolId": "projection-capture", "schemaId": "framework.reserved.projection-capture.v1", "rawBytes": 1, "decodedItems": 8192, "workPerStep": 4096, "outputBytes": 4194304, "lane": "Artifact" }, "accepted": false }
+  ]
+}

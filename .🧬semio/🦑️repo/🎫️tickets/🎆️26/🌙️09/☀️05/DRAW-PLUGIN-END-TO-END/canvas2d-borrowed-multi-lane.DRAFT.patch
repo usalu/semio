@@ -1,0 +1,78 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🦀️.rs
+@@
++/// 🧺️ One immutable Canvas2d lane and its original page segments.
++pub struct Canvas2dBorrowedLane<'a, S: ScenePageSegment> {
++    pub lane: &'a str,
++    pub body_key: &'a str,
++    pub payload: &'a dyn ScenePageSource,
++    pub digest: u64,
++    pub segments: &'a [S],
++}
++
++/// 🚚️ Publishes a bounded multi-lane Canvas2d tree without flattening any lane.
++pub fn canvas2d_surface_from_borrowed_lanes<S: ScenePageSegment>(
++    id:&str,mut spine:semio_ui_scene::Canvas2dScene,lanes:&[Canvas2dBorrowedLane<'_,S>],name:&str,description:Option<&str>,requests:&WindowResourceRequests<'_>,
++)->UiAssemblyResult<BuiltNode>{
++    if id.is_empty()||requests.window_id.is_empty()||id.len()>UI_TEXT_MAX_BYTES||requests.window_id.len()>UI_TEXT_MAX_BYTES
++        ||spine.tool_run_trace.is_some()||spine.raster_sources_json.is_some()||!spine.lanes.is_empty()||!(spine.layers_json.is_empty()||spine.layers_json=="[]")||lanes.is_empty(){
++        return Err(ui_assembly_error("scene-resource.borrowed-owner"));
++    }
++    let mut tile_ordinal=0usize;let mut has_sources=false;let mut nodes=1usize;
++    for (at,lane) in lanes.iter().enumerate(){
++        if lanes[..at].iter().any(|other|other.lane==lane.lane||other.body_key==lane.body_key)||lane.payload.byte_len()==0||lane.segments.is_empty(){
++            return Err(ui_assembly_error("scene-resource.lane"));
++        }
++        let fixed=semio_ui_scene::Canvas2dSceneLane::from_name(lane.lane);
++        if let Some(fixed)=fixed {if fixed.body_key()!=lane.body_key{return Err(ui_assembly_error("scene-resource.lane"))}if fixed==semio_ui_scene::Canvas2dSceneLane::RasterSources{has_sources=true}}
++        else {
++            if lane.lane!=format!("rasterTile.{tile_ordinal}")||lane.body_key!=format!("framework.scene.canvas2d.rasterTile.{tile_ordinal}"){return Err(ui_assembly_error("scene-resource.lane"))}
++            tile_ordinal+=1;
++        }
++        nodes=nodes.checked_add(1+lane.segments.len()).ok_or_else(||ui_assembly_error("scene-resource.metadata-capacity"))?;
++        let mut previous=0;
++        for segment in lane.segments{
++            let start=segment.start();let end=segment.end();
++            if start!=previous||end<=start||end>lane.payload.byte_len()||end-start>window_resource::WINDOW_RESOURCE_MAX_BYTES||!lane.payload.is_text_boundary(start)||!lane.payload.is_text_boundary(end){return Err(ui_assembly_error("scene-resource.segment"))}
++            previous=end;
++        }
++        if previous!=lane.payload.byte_len()||u32::try_from(previous).is_err(){return Err(ui_assembly_error("scene-resource.segment"))}
++    }
++    if tile_ordinal!=0&&!has_sources{return Err(ui_assembly_error("scene-resource.lane"))}
++    if nodes.saturating_add(WindowResourceRequests::image_page_nodes())>TREE_WINDOW_BODY_NODE_BUDGET||lanes.len()>UI_BUILT_CHILDREN_MAX||lanes.iter().any(|lane|lane.segments.len()>UI_BUILT_CHILDREN_MAX){
++        return Err(ui_assembly_error("scene-resource.metadata-capacity"));
++    }
++    for lane in lanes {
++        spine.lanes.push(semio_ui_scene::SceneLaneRef{lane:lane.lane.into(),bytes:lane.payload.byte_len() as u32,hash:format!("{:016x}",lane.digest)});
++    }
++    let props=semio_ui_scene::encode(SurfaceKind::Canvas2d,&spine).map_err(|error|ui_assembly_error_because("scene-surface.encode",error))?;
++    let resource=|lane:&Canvas2dBorrowedLane<'_,S>,index:usize,segment:&S|{
++        let owner=format!("{id}/{}/{index}",lane.body_key);
++        window_resource::WindowResource{owner:window_resource::WindowResource::owner_digest(requests.window_id,&owner),digest:segment.digest(),bytes:(segment.end()-segment.start()) as u32}
++    };
++    let active=requests.requests.iter().filter(|request|request.body_key==requests.body_key&&request.open.is_none()&&request.rows==1)
++        .find_map(|request|lanes.iter().enumerate().find_map(|(lane_index,lane)|lane.segments.iter().enumerate().find(|(index,segment)|resource(lane,*index,segment).request_key()==request.node_key).map(|(index,_)|(lane_index,index,request.offset))))
++        .unwrap_or((0,0,1));
++    let mut carriers=Vec::with_capacity(lanes.len());
++    for (lane_index,lane) in lanes.iter().enumerate(){
++        let mut children=Vec::with_capacity(lane.segments.len());
++        for (index,segment) in lane.segments.iter().enumerate(){
++            let resource=resource(lane,index,segment);
++            let page=window_resource::WindowResourcePage{resource,index:if active.0==lane_index&&active.1==index{active.2.clamp(1,resource.pages())}else{1}};
++            let child=if active.0==lane_index&&active.1==index{
++                let start=segment.start();
++                let range=page.text_range(segment.end()-start,|offset|lane.payload.is_text_boundary(start+offset)).ok_or_else(||ui_assembly_error("scene-resource.page"))?;
++                let text=lane.payload.page_text(start+range.start..start+range.end).ok_or_else(||ui_assembly_error("scene-resource.page"))?;
++                paged_text_carrier(&page.key(),&text)?
++            }else{column().try_id(page.key()).map_err(|_|ui_assembly_error("scene-resource.id"))?.try_build().map_err(|_|ui_assembly_error("scene-resource.build"))?};
++            children.push(child);
++        }
++        carriers.push(column().try_id(lane.body_key).map_err(|_|ui_assembly_error("scene-resource.lane"))?.try_children(children).map_err(|_|ui_assembly_error("scene-resource.segments"))?.try_build().map_err(|_|ui_assembly_error("scene-resource.build"))?);
++    }
++    let surface=surface(props).try_id(id).map_err(|_|ui_assembly_error("scene-surface.id"))?.try_label(name).map_err(|_|ui_assembly_error("scene-surface.label"))?;
++    let surface=match description{Some(description)=>surface.try_describe(description).map_err(|_|ui_assembly_error("scene-surface.description"))?,None=>surface};
++    surface.try_children(carriers).map_err(|_|ui_assembly_error("scene-surface.lanes"))?.try_build().map_err(|_|ui_assembly_error("scene-surface.build"))
++}
++
+ /// 🚚 Publishes one bounded page of an already authenticated, borrowed Canvas2d lane.
+*** End Patch

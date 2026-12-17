@@ -1,0 +1,3 @@
+# Retained projection static audit
+
+The read-only review used authenticated retained cut `42a63d97afcad3ce8561174701ed58ccec6a9cbcf2a4064e6678a12c17f3f681` under `/Users/ueli/.lv/o/3f08/c/42a63d97afca`. It compared the envelope owner and output implementation, application forwarding and exact mounted retirement with their directly referenced declarations, public fields, generic snapshot bounds and error conversions. No definite cross-crate visibility, type or borrow error was established by this inspection. This is not a Rust type check: generic inference, borrow checking and the complete dependency graph still require the pending native compilation. No source was changed and no build was started.

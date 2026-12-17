@@ -120,7 +120,7 @@ codegen-units = 64
 # 🚀️ Native guest turns are metered per scalar by the original Source job crates and executed by the in-repo interpreter. At
 # `opt-level = 0` a cold `Event::InstanceOpen` of a real plugin component advances ~4 M fuel units per second (profiled: `CoreInstanceOpening::advance_scalars`
 # plus the return-budget, step-context, clock and escrow accounting) and exhausts the 210 s open wall budget at 838 M units with zero completed turns.
-# Only the metering and executing crates are optimised; the surrounding host stays unoptimised.
+# The metering, execution and native response decoding crates are optimised; the surrounding host stays unoptimised.
 
 [profile.dev.package.semio-plugin-interpreter]
 opt-level = 3
@@ -158,10 +158,37 @@ opt-level = 3
 [profile.dev.package.semio-framework-value]
 opt-level = 3
 
+[profile.dev.package.semio-framework-value-native-decoding]
+opt-level = 3
+
+[profile.dev.package.semio-framework-value-native-receiving-original]
+opt-level = 3
+
+[profile.dev.package.semio-framework-value-native-record-machine]
+opt-level = 3
+
+[profile.dev.package.semio-framework-value-native-owned]
+opt-level = 3
+
+[profile.dev.package.semio-framework-value-native-receiving-frame]
+opt-level = 3
+
+[profile.dev.package.semio-framework-value-native-outcome]
+opt-level = 3
+
 [profile.dev.package.semio-framework-actor]
 opt-level = 3
 
 [profile.dev.package.semio-plugin-host-post-turn-relay]
+opt-level = 3
+
+[profile.dev.package.semio-plugin-host-routers]
+opt-level = 3
+
+[profile.dev.package.semio-plugin-host-wake-driver]
+opt-level = 3
+
+[profile.dev.package.semio-plugin-host-wake-root]
 opt-level = 3
 
 [profile.dev.package.semio-plugin-host-wake]
@@ -172,6 +199,12 @@ opt-level = 3
 
 [profile.dev.package.semio-plugin-host-poll]
 opt-level = 3
+
+# 🧩️ Native turn decoding specializes its generic record machines in the plugin runtime.
+[profile.dev.package.semio-os-mcp-plugin-runtime]
+opt-level = 1
+incremental = false
+debug = false
 
 # 🔐️ The digest of every observation (sealed drift, key samples) is a hot loop: keep it optimised in debug builds so `repo fleet status` stays interactive.
 [profile.dev.package.semio-framework-hash]

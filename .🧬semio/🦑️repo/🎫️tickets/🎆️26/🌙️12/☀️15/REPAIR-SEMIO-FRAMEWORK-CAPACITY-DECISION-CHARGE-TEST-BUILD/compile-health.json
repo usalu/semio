@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-capacity-decision-charge",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261215T1200",
+ "origin": "g1-server",
+ "atMs": 1797366036999,
+ "digest": "8801edcb206b911b",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:semio_framework_capacity_decision_charge",
+  "message": "too many leading `super` keywords within `crate`",
+  "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/💳️charge/🦀️.rs",
+  "line": 2
+ }
+}

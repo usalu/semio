@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Power recovery policy input",
+  "type": "object",
+  "required": ["samples", "now", "maxWatts", "lastAttempt"],
+  "properties": {
+    "samples": {
+      "description": "Power and fleet observations ordered by strictly increasing timestamp.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/sample" }
+    },
+    "now": { "$ref": "#/$defs/timestamp" },
+    "maxWatts": { "type": "number", "minimum": 0 },
+    "lastAttempt": {
+      "description": "Recorded attempt time for the unresolved incident.",
+      "anyOf": [{ "$ref": "#/$defs/timestamp" }, { "type": "null" }]
+    }
+  },
+  "$defs": {
+    "timestamp": {
+      "description": "Unix time in milliseconds.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "sample": {
+      "type": "object",
+      "required": ["at", "watts", "on", "safe", "offline", "idle", "maintenance", "quorum"],
+      "properties": {
+        "at": { "$ref": "#/$defs/timestamp" },
+        "watts": { "type": "number", "minimum": 0 },
+        "on": { "type": "boolean" },
+        "safe": { "type": "boolean" },
+        "offline": { "type": "boolean" },
+        "idle": { "type": "boolean" },
+        "maintenance": { "type": "boolean" },
+        "quorum": { "type": "boolean" }
+      }
+    }
+  }
+}

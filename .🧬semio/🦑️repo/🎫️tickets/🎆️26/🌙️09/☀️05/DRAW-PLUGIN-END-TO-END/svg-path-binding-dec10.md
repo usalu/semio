@@ -1,0 +1,7 @@
+# Resumable SVG Path Binding
+
+The synchronous `read_path_data` and staged SVG tree binder share `PathDataCursor`. Each staged turn parses at most one path command, preserving the existing implicit repetition, relative/absolute modes, arc flags and errors. The neutral fixture covers an implicit line and squeezed arc flags, incomplete input, and 4,097 commands. The SVG component test compares staged results with the synchronous parser at a one-operation grant and cancels during a long path.
+
+A pinned-rustc stand-in compiled the actual path cursor with the actual number scanner and the independent svgtypes 0.16.1 path parser. Both accepted the valid fixture with the same command count and squeezed-arc flags, rejected the incomplete path, and returned 4,097 commands for the long path; all 33 tests passed including svgtypes number tests. A second stand-in compiled the actual tree-binding module and cursor against simplified schema/retirement/other-attribute stubs and passed all three tests, including the 4,097-command path requiring at least that many one-operation turns. Neither stand-in runs the actual SVG crate, XML parser, or Draw ingress; the checked-in component tests remain unrun here.
+
+The bound is per path command, not per byte. A long numeric token, separator span, allocation or capacity growth may still consume unbounded work in one turn; other attribute parsers and synchronous cancellation/retirement retain their documented limits. Mounted Draw ingress therefore remains unchanged.

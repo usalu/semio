@@ -1,0 +1,11 @@
+{
+  "expected": {".repo-stage-native": "1\n", "Cargo.toml": "[workspace]\n", "lib.rs": "pub fn proof() {}\n"},
+  "cases": [
+    {"name": "exact", "changes": {}, "reuse": true},
+    {"name": "unowned", "changes": {".repo-stage-native": null}, "reuse": false},
+    {"name": "unrecognized", "changes": {".repo-stage-native": "2\n"}, "reuse": false},
+    {"name": "drift", "changes": {"lib.rs": "pub fn changed() {}\n"}, "reuse": false},
+    {"name": "extra", "changes": {"Cargo.lock": "version = 4\n"}, "reuse": false},
+    {"name": "extra-directory", "changes": {}, "directory": "empty", "reuse": false}
+  ]
+}

@@ -48,7 +48,7 @@ test("preparation mapping keeps cancellation and unrelated failures terminal",as
  stop.abort(cancelled);await expect(withPreparationCutRetryMappingV1("/root",stop.signal,async()=>{throw typed;})).rejects.toBe(cancelled);
 });
 
-test("post-capture manifest edit retries only after batch release with a fresh cut",async()=>{
+for(const changed of ["manifest","lock"] as const)test(`post-capture ${changed} edit retries only after batch release with a fresh cut`,async()=>{
  const base=tmpdir();mkdirSync(base,{recursive:true});
  const box=mkdtempSync(join(base,"replan-")),root=join(box,"w"),cache=join(box,"c"),leases=join(box,"l"),argv=["dev","playground","s","react","prototype","--source-cut"],manifest=join(root,"kernel/Cargo.toml");
  mkdirSync(join(root,"kernel"),{recursive:true});mkdirSync(cache);mkdirSync(leases);
@@ -56,15 +56,15 @@ test("post-capture manifest edit retries only after batch release with a fresh c
  const content='[package]\nname="held"\nversion="0.1.0"\n[lib]\npath="lib.rs"\n';writeFileSync(manifest,content+fixture.before);writeFileSync(join(root,"kernel/lib.rs"),"pub fn a() {}\n");
  const policy=join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🔣️policy.json");mkdirSync(join(policy,".."),{recursive:true});writeFileSync(policy,JSON.stringify({generatedDirectories:[]}));
  try{
-  using oracle=new Database(":memory:");expect((oracle.query("select ? != ? as changed").get(fixture.before,fixture.after) as {changed:number}).changed).toBe(1);
+  using oracle=new Database(":memory:");expect((oracle.query("select ? != ? as changed").get(changed==="lock"?fixture.lockBefore:fixture.before,changed==="lock"?fixture.lockAfter:fixture.after) as {changed:number}).changed).toBe(1);
   const caps=createNativeBuildCallerCapabilitiesV1(root,argv,"nx",{SEMIO_BUILD_MODE:"prototype"});let attempts=0,first:unknown,published=0;
   await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:batch-replan",maximumElapsedMilliseconds:20000},caps,Date.now()),original=>retryOnConcurrentEditV1("build",async()=>{
    attempts++;await withOwnedPlaygroundPreparedCutV1(root,original,argv,async(control,capture)=>{
     const phase=nativeCallerPhaseV1(original,root,control),storage={version:1 as const,directory:cache,leaseDirectory:leases,program:join(root,"program.ts")};
-    return withPreparationCutRetryMappingV1(root,control.signal,()=>withPreparedCargoDependencyBatchV1(storage,root,[{manifest:"Cargo.toml",packages:["held"]}],phase.leaseControl,async args=>{if(args[0]==="update")writeFileSync(join(root,"Cargo.lock"),"version = 4\n");},async()=>"cargo fixture",cargoPreparationControlV1(phase),async(held,batch)=>{
-     const cut=await capture(held,batch,phase.leaseControl);if(attempts===1){first=cut;expect(readFileSync(join(cut.sourceRoot,"kernel/Cargo.toml"),"utf8")).toBe(content+fixture.before);writeFileSync(manifest,content+fixture.after);}
+    return withPreparationCutRetryMappingV1(root,control.signal,()=>withPreparedCargoDependencyBatchV1(storage,root,[{manifest:"Cargo.toml",packages:["held"]}],phase.leaseControl,async args=>{if(args[0]==="update"&&attempts===1)writeFileSync(join(root,"Cargo.lock"),fixture.lockBefore);},async()=>"cargo fixture",cargoPreparationControlV1(phase),async(held,batch)=>{
+     const cut=await capture(held,batch,phase.leaseControl);if(attempts===1){first=cut;expect(readFileSync(join(cut.sourceRoot,"kernel/Cargo.toml"),"utf8")).toBe(content+fixture.before);if(changed==="manifest")writeFileSync(manifest,content+fixture.after);else writeFileSync(join(root,"Cargo.lock"),fixture.lockAfter);}
     }));
-   },async(cut,control)=>{published++;expect(readFileSync(join(cut.sourceRoot,"kernel/Cargo.toml"),"utf8")).toBe(content+fixture.after);const lease=await acquireResourceLease({directory:leases,resource:cargoPreparationResourceV1(root,"Cargo.toml","workspace"),mode:"shared",signal:control.signal,timeoutMs:1000});lease.release();});
+   },async(cut,control)=>{published++;expect(readFileSync(join(cut.sourceRoot,"kernel/Cargo.toml"),"utf8")).toBe(content+(changed==="manifest"?fixture.after:fixture.before));if(changed==="lock")expect(readFileSync(join(cut.sourceRoot,"Cargo.lock"),"utf8")).toBe(fixture.lockAfter);const lease=await acquireResourceLease({directory:leases,resource:cargoPreparationResourceV1(root,"Cargo.toml","workspace"),mode:"shared",signal:control.signal,timeoutMs:1000});lease.release();});
   },{onRetry:()=>undefined,sleep:async()=>undefined,modifiedAgeMs:()=>60000,converge:false}));
   expect(attempts).toBe(fixture.attempts);expect(published).toBe(1);expect(()=>requireOwnedPlaygroundSourceCutV1({} as never,first)).toThrow();
  }finally{rmSync(box,{recursive:true,force:true});}

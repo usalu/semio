@@ -16,7 +16,7 @@ for (const row of fixture.cases) {
     const offset = row.center.map((value, axis) => value + row.normal[axis] * row.distance) as [number, number, number];
     const solid = oriented.translate(offset);
     const bounds = solid.boundingBox();
-    expect(offset).toEqual(row.target);
+    expect(offset as unknown).toEqual(row.target);
     expect(Math.abs(profile.area() / row.area - 1)).toBeLessThan(0.00001);
     for (let axis = 0; axis < 3; axis++) {
       expect(bounds.min[axis]).toBeCloseTo(row.bounds[0][axis], 5);

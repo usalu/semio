@@ -98,6 +98,9 @@
                 },
                 "digest": {
                   "type": "string"
+                },
+                "blockedLocation": {
+                  "$ref": "#/definitions/BlockedLocation"
                 }
               }
             }
@@ -157,7 +160,9 @@
             "commit-failed": "the commit failed",
             "tests-failed": "the suites failed against the candidate",
             "tests-not-run": "the suites could not run against the candidate"
-          }
+          },
+          "blockedAt": "  Promotion blocked at {path}:{line}.",
+          "blockedAtColumn": "  Promotion blocked at {path}:{line}:{column}."
         },
         "de": {
           "sealed": "Versiegelter Schnappschuss {digest} ({files} Dateien), vor {age} versiegelt.",
@@ -188,7 +193,36 @@
             "commit-failed": "das Festschreiben ist fehlgeschlagen",
             "tests-failed": "die Suiten sind gegen den Kandidaten fehlgeschlagen",
             "tests-not-run": "die Suiten konnten nicht gegen den Kandidaten laufen"
-          }
+          },
+          "blockedAt": "  Beförderung blockiert bei {path}:{line}.",
+          "blockedAtColumn": "  Beförderung blockiert bei {path}:{line}:{column}."
+        }
+      }
+    },
+    "BlockedLocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "line",
+        "column"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^(?!.*[. ](?:/|$))[^/<>:\"\\\\|?*\\u0000-\\u001f\\u007f-\\u009f\\u061c\\u200e\\u200f\\u2028-\\u202e\\u2066-\\u2069\\ufeff]+(?:/[^/<>:\"\\\\|?*\\u0000-\\u001f\\u007f-\\u009f\\u061c\\u200e\\u200f\\u2028-\\u202e\\u2066-\\u2069\\ufeff]+)*(?![\\s\\S])"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
         }
       }
     }

@@ -9,7 +9,7 @@
         "valued": ["name", "timeout", "ready-pattern", "first-log-timeout", "tail", "tool"],
         "plain": ["json", "wait-ready", "follow"],
         "directory": [".cache", "f", "serve"],
-        "journalFile": "events.jsonl",
+        "journalFile": "events.jsonl", "maximumJournalBytes": 8388608,
         "heartbeatFile": "heartbeat",
         "stopFile": "stop",
         "logFile": "output.log",

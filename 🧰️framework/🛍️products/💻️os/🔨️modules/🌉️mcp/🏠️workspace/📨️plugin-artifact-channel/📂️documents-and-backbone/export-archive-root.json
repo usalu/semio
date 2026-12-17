@@ -1,0 +1,7 @@
+[
+  {"pack":[1,2],"spr":[3],"archivePack":[1,2],"archiveSpr":[3],"matches":true},
+  {"pack":[1,2],"spr":[3],"archivePack":[1,3],"archiveSpr":[3],"matches":false},
+  {"pack":[1,2],"spr":[3],"archivePack":[1,2],"archiveSpr":[4],"matches":false},
+  {"pack":[1,2],"spr":[3],"archivePack":[1,2,0],"archiveSpr":[3],"matches":false},
+  {"pack":[1,2],"spr":[3],"archivePack":[1,2],"archiveSpr":[3,0],"matches":false}
+]

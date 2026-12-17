@@ -19,8 +19,8 @@ test("the Bun package cache is registered as the last derivable writer, for byte
 test("an inode sweep frees the dependency generations first and the Bun package cache last",async()=>{
  const calls:string[]=[];
  await collectInOrderV1({facts:()=>facts,current:facts,targetFreeBytes:1e9,writers:stub(requireDiskWritersV1(DISK_WRITERS_V1),calls),language:"en",sweep:true,scarce:"inodes",steps:[]});
- const ranked=calls.filter(id=>["dependency-generations","cargo-incremental","tool-generations","nx-native-data","closure-layers","bun-cache"].includes(id));
- expect(ranked.slice(0,5)).toEqual(["dependency-generations","cargo-incremental","tool-generations","nx-native-data","closure-layers"]);
+ const ranked=calls.filter(id=>["dependency-generations","cargo-incremental","tool-generations","closure-layers","bun-cache"].includes(id));
+ expect(ranked.slice(0,4)).toEqual(["dependency-generations","cargo-incremental","tool-generations","closure-layers"]);
  expect(ranked[0]).toBe("dependency-generations");
  expect(ranked.at(-1)).toBe("bun-cache");
  expect(calls.at(-1)).toBe("bun-cache");

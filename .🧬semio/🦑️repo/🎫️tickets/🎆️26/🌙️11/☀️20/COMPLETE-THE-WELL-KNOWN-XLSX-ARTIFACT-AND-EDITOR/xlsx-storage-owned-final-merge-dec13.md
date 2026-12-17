@@ -1,0 +1,11 @@
+# XLSX worksheet storage and final merge
+
+December 13, 2026 at 18:47 Europe/Berlin.
+
+The staged worksheet storage now owns its final merge driver. The private copy and sparse scheduler stay at the same addresses through the final row scan, merge, freeze and receipt. After admitting the finisher, storage closes the authoring entry point. Its immutable preparation quote checks the exact source, schedule, and journal. Intermediate Store replies report progress. The final completion is emitted only after the scheduler and frozen receipt are both ready. Cancellation drains the resident finisher and its native close without reopening the authoring entry point. The same frozen tuple remains available to the bounded exterior comparison on the successful path.
+
+The exact-preimage patch and mounted fixture are in `🗑️generated/store-worksheet-storage-finish`. Run `20261213T174641975Z-71352-nkqmbo` passed 18 tests. The checks include insufficient work at birth, refusal of a foreign source, writer fencing, cancellation through every funded step before freeze, changed and unchanged sheets, and multiple prunes and insertions at one original gap. lxml and openpyxl independently verified the three resulting worksheet outputs, including preserved foreign XML, a styled empty row, and an implicit successor. The fixture creates the original private worksheet and some authored rows itself, so these checks cover the real staged final merge and ownership boundary. They do not prove registered clipboard-to-Store execution.
+
+The audited path into this owner is the selected ingress, the exact ordinal and cell site, the sparse author and backlog, then original-row completion. The outer production preparation still needs to drive those stages together before the storage-owned finish and bounded comparison. Cross-sheet dependent-formula updates after full array paste need a mounted save, reopen, undo, and replay case. [Workbook acceptance audit](xlsx-array-acceptance-gap-audit.md)
+
+Local sampling during this checkpoint showed about 237 MiB free against the 13.5 GiB hard build floor, and warning memory pressure. Verification ran through the lightweight repo path. The candidate remains staged outside live product files.

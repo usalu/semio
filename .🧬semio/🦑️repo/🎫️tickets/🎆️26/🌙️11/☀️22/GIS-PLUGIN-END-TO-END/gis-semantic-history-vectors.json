@@ -1,0 +1,257 @@
+{
+  "label": "GIS MCP Probe",
+  "vectors": [
+    {
+      "name": "before",
+      "positions": [
+        {
+          "id": "existing",
+          "label": "Existing"
+        }
+      ],
+      "count": 1,
+      "present": false,
+      "valid": true
+    },
+    {
+      "name": "after",
+      "positions": [
+        {
+          "id": "existing",
+          "label": "Existing"
+        },
+        {
+          "id": "new",
+          "label": "GIS MCP Probe",
+          "lon": 8.5417,
+          "lat": 47.3769
+        }
+      ],
+      "count": 2,
+      "present": true,
+      "valid": true
+    },
+    {
+      "name": "undo",
+      "positions": [
+        {
+          "id": "existing",
+          "label": "Existing"
+        }
+      ],
+      "count": 1,
+      "present": false,
+      "valid": true
+    },
+    {
+      "name": "redo",
+      "positions": [
+        {
+          "id": "existing",
+          "label": "Existing"
+        },
+        {
+          "id": "new",
+          "label": "GIS MCP Probe",
+          "lon": 8.5417,
+          "lat": 47.3769
+        }
+      ],
+      "count": 2,
+      "present": true,
+      "valid": true
+    },
+    {
+      "name": "missing",
+      "positions": [
+        {
+          "id": "existing",
+          "label": "Existing"
+        }
+      ],
+      "count": 2,
+      "present": true,
+      "valid": false
+    },
+    {
+      "name": "duplicate",
+      "positions": [
+        {
+          "id": "new",
+          "label": "GIS MCP Probe",
+          "lon": 8.5417,
+          "lat": 47.3769
+        },
+        {
+          "id": "new",
+          "label": "GIS MCP Probe",
+          "lon": 8.5417,
+          "lat": 47.3769
+        }
+      ],
+      "count": 2,
+      "present": true,
+      "valid": false
+    },
+    {
+      "name": "wrong-count",
+      "positions": [
+        {
+          "id": "existing",
+          "label": "Existing"
+        },
+        {
+          "id": "new",
+          "label": "GIS MCP Probe",
+          "lon": 8.5417,
+          "lat": 47.3769
+        }
+      ],
+      "count": 3,
+      "present": true,
+      "valid": false
+    },
+    {
+      "name": "changed-coordinates",
+      "positions": [
+        {
+          "id": "new",
+          "label": "GIS MCP Probe",
+          "lon": 11.0,
+          "lat": 47.3769
+        }
+      ],
+      "count": 1,
+      "present": true,
+      "valid": false
+    }
+  ],
+  "inferenceDiscovery": [
+    {
+      "name": "map service",
+      "kind": "s.gis.gismap",
+      "listing": {
+        "declared": [
+          {
+            "artifactKind": "s.gis.gismap",
+            "owner": "gis",
+            "inferenceSchema": "s.gis.gismap.inference"
+          }
+        ]
+      },
+      "expected": "s.gis.gismap.inference"
+    },
+    {
+      "name": "absent map service",
+      "kind": "s.gis.gismap",
+      "listing": {
+        "declared": []
+      },
+      "expected": "refused"
+    },
+    {
+      "name": "duplicate map service",
+      "kind": "s.gis.gismap",
+      "listing": {
+        "declared": [
+          {
+            "artifactKind": "s.gis.gismap",
+            "owner": "gis",
+            "inferenceSchema": "s.gis.gismap.inference"
+          },
+          {
+            "artifactKind": "s.gis.gismap",
+            "owner": "gis",
+            "inferenceSchema": "s.gis.gismap.inference"
+          }
+        ]
+      },
+      "expected": "refused"
+    },
+    {
+      "name": "incomplete listing",
+      "kind": "s.gis.gismap",
+      "listing": {
+        "declared": [
+          {
+            "artifactKind": "s.gis.gismap",
+            "owner": "gis",
+            "inferenceSchema": "s.gis.gismap.inference"
+          }
+        ],
+        "nextCursor": "another-page"
+      },
+      "expected": "refused"
+    },
+    {
+      "name": "incorrect map schema",
+      "kind": "s.gis.gismap",
+      "listing": {
+        "declared": [
+          {
+            "artifactKind": "s.gis.gismap",
+            "owner": "gis",
+            "inferenceSchema": "wrong"
+          }
+        ]
+      },
+      "expected": "refused"
+    },
+    {
+      "name": "unowned map service",
+      "kind": "s.gis.gismap",
+      "listing": {
+        "declared": [
+          {
+            "artifactKind": "s.gis.gismap",
+            "owner": "foreign",
+            "inferenceSchema": "s.gis.gismap.inference"
+          }
+        ]
+      },
+      "expected": "refused"
+    },
+    {
+      "name": "terrain without an advertised service",
+      "kind": "s.gis.gisterrain",
+      "listing": {
+        "declared": [
+          {
+            "artifactKind": "s.gis.gismap",
+            "owner": "gis",
+            "inferenceSchema": "s.gis.gismap.inference"
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "unexpected terrain service",
+      "kind": "s.gis.gisterrain",
+      "listing": {
+        "declared": [
+          {
+            "artifactKind": "s.gis.gisterrain",
+            "owner": "gis",
+            "inferenceSchema": "s.gis.gismap.inference"
+          }
+        ]
+      },
+      "expected": "refused"
+    },
+    {
+      "name": "malformed declarations",
+      "kind": "s.gis.gisterrain",
+      "listing": {
+        "declared": [
+          null
+        ]
+      },
+      "expected": "refused"
+    }
+  ],
+  "coordinates": [
+    8.5417,
+    47.3769
+  ]
+}

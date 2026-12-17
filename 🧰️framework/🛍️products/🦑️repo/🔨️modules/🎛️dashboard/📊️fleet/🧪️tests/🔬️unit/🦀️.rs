@@ -292,7 +292,7 @@ fn snapshots_round_trip_and_compare_by_content() {
 
 #[test]
 fn a_metric_a_platform_cannot_measure_is_not_supported_there() {
-    for id in ["host.cpu.load", "host.swap.used", "host.swap.rate", "host.files.open", "host.memory.compressed", "host.images.attached", "warden.headroom", "process.repo.cpu"] {
+    for id in ["host.cpu.load", "host.swap.used", "host.swap.rate", "host.files.open", "host.memory.compressed", "warden.headroom", "process.repo.cpu"] {
         assert!(!metric_supported(id, "win32") && !metric_supported(id, "windows"), "{id} is n/a on Windows");
     }
     assert!(metric_supported("host.cpu.load", "linux") && metric_supported("host.cpu.load", "macos"));

@@ -109,14 +109,14 @@ export async function runIncrementalCommandV1(live:string,args:readonly string[]
  if(issues.length)throw Error(`Closed incremental scenarios required: ${issues.join("; ")}`);
  const lang=languageOf(parsed,ports),root=parsed.root??incrementalDefaultRootV1(ports.platform,ports.tmpdir(),ports.home());
  if(parsed.operation==="list"){ports.write(renderIncrementalScenariosV1(set,lang,parsed.json?"json":"text"));return;}
- if(parsed.operation==="discard"){await ports.progress("discard");await incrementalDiscardV1(live,root,ports.signal);ports.write(`${text(set,"progress",lang)}: ${root}`);return;}
+ if(parsed.operation==="discard"){await ports.progress("discard");await incrementalDiscardV1(live,root);ports.write(`${text(set,"progress",lang)}: ${root}`);return;}
  const scratch=await ports.scratch(),exists=await ports.exists(join(root,script));
  const host=(files?:readonly string[]):IncrementalHostV1=>({live,root,...(ports.repoExecutable?{repoExecutable:ports.repoExecutable}:{}),scratch,signal:ports.signal,environment:ports.environment,run:ports.run,nxRecord:ports.nxRecord,adapter:ports.adapter,inventory:async()=>files??await ports.files(live,ports.signal),now:ports.now,check:ports.check,progress:ports.progress});
  try{
   if(parsed.operation==="prepare"){
    ports.check();
    ports.locks(live);
-   if(parsed.fresh)await incrementalDiscardV1(live,root,ports.signal);
+   if(parsed.fresh)await incrementalDiscardV1(live,root);
    const files=await ports.files(live,ports.signal);
    if(!exists||parsed.fresh)await incrementalCloneV1(live,root,files,{signal:ports.signal,progress:async(done,total)=>{await ports.progress(`clone:${done}/${total}`);}});
    else await incrementalRefreshV1(live,root,files,{signal:ports.signal,progress:async(done,total)=>{await ports.progress(`refresh:${done}/${total}`);}});

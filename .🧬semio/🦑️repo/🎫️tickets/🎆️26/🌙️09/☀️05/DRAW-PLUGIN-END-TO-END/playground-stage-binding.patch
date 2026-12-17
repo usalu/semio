@@ -1,0 +1,54 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts
+@@ -2,7 +2,7 @@
+ import {createHash,randomBytes} from "node:crypto";
+ import {createReadStream} from "node:fs";
+ import {lstat,readdir,realpath} from "node:fs/promises";
+-import {requireIssuedResourceControlDescendantV1,requireIssuedResourceControlRefinementV1,scriptInvocationEnvironment,withIssuedResourceControlV1,withRequestedIssuedResourceControlV1,type ScriptInvocation} from "@semio-tech/process/routing";
++import {requireIssuedResourceControlDescendantV1,requireIssuedResourceControlRefinementV1,requireIssuedResourceControlInvocationV1,withIssuedResourceOperationV1,scriptInvocationEnvironment,withIssuedResourceControlV1,withRequestedIssuedResourceControlV1,type ScriptInvocation} from "@semio-tech/process/routing";
+ import {withOwnedCommandChannelV1,withOwnedResidentCommandChannelV1,readOwnedCommandChannelLineV1,writeOwnedCommandChannelV1,streamOwnedCommandChannelV1,type OwnedCommandChannelSinksV1,type OwnedCommandChannelV1} from "@semio-tech/process/execution";
+ import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import {captureCheckoutSnapshotV1,checkoutSnapshotBaseOfV1,checkoutSnapshotIdV1,checkoutSnapshotProtocolV1,holdCheckoutSnapshotV1,requireCheckoutSnapshotRootV1,verifyCheckoutSnapshotV1,withExistingCheckoutSnapshotV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+@@ -83,6 +83,42 @@
+  if(!request?.sourceCut)throw refuseDevV1("invalid","cut.exact-react-playground-source-cut-request-required");
+  const original=readOwnedBuildInvocationV1(workspace,invocation,argv);
+  if(original.buildMode!==request.profile||!sameWorkspaceCheckoutV1(original,workspace))throw refuseDevV1("invalid","cut.original-playground-source-and-profile-required");
++}
++
++
++type GuardedStageTokenV1=Readonly<{version:1}>;
++type HeldStageBytesV1=Readonly<{path:string;base:string|null;after:string|null;bytes:Uint8Array|null}>;
++const heldStages=new WeakMap<object,Readonly<{workspace:string;invocation:ScriptInvocation;control:ResourceLeaseControl;argv:readonly string[];entries:readonly HeldStageBytesV1[]}>>();
++
++/** 🛂️ Requires stage bytes held by the exact issued playground request and control. */
++export function requireOwnedPlaygroundStageV1(workspace:string,invocation:ScriptInvocation,argv:readonly string[],control:ResourceLeaseControl,value:unknown):void{
++ requirePlaygroundCutRequestV1(workspace,invocation,argv);
++ requireIssuedResourceControlInvocationV1(control,invocation);
++ if(!value||typeof value!=="object")throw Error("Actual held stage required");
++ const owner=heldStages.get(value);
++ if(!owner||owner.invocation!==invocation||owner.workspace!==resolve(workspace)||JSON.stringify(owner.argv)!==JSON.stringify(argv))throw Error("Exact original playground stage required");
++ requireIssuedResourceControlRefinementV1(owner.control,control);
++ checkResourceLeaseControl(control);
++}
++
++/** 🧷️ Retains captured stage bytes while the overlay writer and original playground control remain held. */
++export async function withOwnedPlaygroundStageV1<T>(workspace:string,invocation:ScriptInvocation,argv:readonly string[],control:ResourceLeaseControl,stageRequest:import("../../../🏗️build/🚉️land/🎭️stage-run/🟦️.ts").StageRunRequestV1,ports:import("../../../🏗️build/🚉️land/🎭️stage-run/🟦️.ts").StageRunPortsV1,body:(stage:GuardedStageTokenV1)=>Promise<T>):Promise<T>{
++ requirePlaygroundCutRequestV1(workspace,invocation,argv);
++ requireIssuedResourceControlInvocationV1(control,invocation);
++ if(resolve(stageRequest.root)!==resolve(workspace))throw Error("Exact stage workspace required");
++ return withIssuedResourceOperationV1(control,async()=>{
++  const {withStageOverlayV1}=await import("../../../🏗️build/🚉️land/🎭️stage-run/🟦️.ts");
++  return withStageOverlayV1({...stageRequest,signal:control.signal},ports,async(_overlay,changeset)=>{
++   const entries=changeset.entries.map(entry=>{
++    const bytes=entry.op==="write"?changeset.bytes.get(entry.path):undefined;
++    if(entry.op==="write"&&(!bytes||createHash("sha256").update(bytes).digest("hex")!==entry.after))throw Error("Exact staged payload required");
++    return Object.freeze({path:entry.path,base:entry.base,after:entry.after,bytes:bytes?Uint8Array.from(bytes):null});
++   });
++   const token=Object.freeze({version:1 as const});heldStages.set(token,{workspace:resolve(workspace),invocation,control,argv:Object.freeze([...argv]),entries:Object.freeze(entries)});
++   try{requireOwnedPlaygroundStageV1(workspace,invocation,argv,control,token);return await body(token);}
++   finally{heldStages.delete(token);}
++  });
++ });
+ }
+ 
+ /** 📸️ Retains one observed checkout cut inside the exact issued React s request. */

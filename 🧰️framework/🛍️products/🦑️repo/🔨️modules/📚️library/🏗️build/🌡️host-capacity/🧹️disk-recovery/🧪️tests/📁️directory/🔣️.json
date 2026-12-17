@@ -1,0 +1,46 @@
+[
+  {
+    "id": "directory-ledger-reaches-reserve",
+    "imageBacked": false,
+    "dryRun": false,
+    "cancelled": false,
+    "freeBytes": 10,
+    "targetFreeBytes": 50,
+    "freedBytes": 40,
+    "area": "cargo-store",
+    "nextFreeBytes": 50
+  },
+  {
+    "id": "mounted-collection-does-not-count-as-host-space",
+    "imageBacked": true,
+    "dryRun": false,
+    "cancelled": false,
+    "freeBytes": 10,
+    "targetFreeBytes": 50,
+    "freedBytes": 40,
+    "area": null,
+    "nextFreeBytes": 50
+  },
+  {
+    "id": "dry-run-forwards-scoped-plan",
+    "imageBacked": false,
+    "dryRun": true,
+    "cancelled": false,
+    "freeBytes": 10,
+    "targetFreeBytes": 50,
+    "freedBytes": 0,
+    "area": "cargo-store",
+    "nextFreeBytes": 10
+  },
+  {
+    "id": "cancellation-reaches-the-first-collector",
+    "imageBacked": false,
+    "dryRun": false,
+    "cancelled": true,
+    "freeBytes": 10,
+    "targetFreeBytes": 50,
+    "freedBytes": 40,
+    "area": null,
+    "nextFreeBytes": 10
+  }
+]

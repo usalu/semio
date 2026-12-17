@@ -1,0 +1,20 @@
+--- fleet/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🦀️.rs
++++ local/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🦀️.rs
+@@ -182,17 +182,3 @@
+     assert_eq!((limited.events.len(), limited.cursor.bytes), (2, data.len() as u64));
+     assert_eq!(all.ends[0].bytes, start);
+ }
+-
+-#[test]
+-fn a_put_with_a_valid_change_set_mark_is_read_as_the_same_event_and_a_malformed_mark_is_refused() {
+-    let plain = serde_json::json!({"version": 1, "hlc": hlc::format_hlc(Clock { ms: 1_700_000_000_000, counter: 0 }, "a").unwrap(), "path": "src/a.ts", "operation": "put", "sha256": "a".repeat(64), "bytes": 3, "executable": false, "base": null});
+-    let id = plain["hlc"].clone();
+-    let mut marked = plain.clone();
+-    marked["set"] = serde_json::json!({"id": id, "size": 2});
+-    assert_eq!(Event::from_value(&marked).unwrap(), Event::from_value(&plain).unwrap());
+-    for bad in [serde_json::json!({"id": id, "size": 1}), serde_json::json!({"id": id, "size": 257}), serde_json::json!({"id": "x", "size": 2}), serde_json::json!({"id": id, "size": 2, "extra": 1}), serde_json::json!(7)] {
+-        let mut broken = plain.clone();
+-        broken["set"] = bad;
+-        assert!(Event::from_value(&broken).is_err());
+-    }
+-}

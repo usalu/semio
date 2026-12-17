@@ -8,7 +8,6 @@ import{join}from"node:path";
 import{READY_IMAGE_POLICY_V1 as P,readyImageFactsV1,readyImageFloorBytesV1,readyImageGuardV1,readyImageHostLimitedV1,readyImageNeedBytesV1,readyImagePartitionOfLinesV1,readyImagePurposeV1,readyImageRecheckDueV1,readyImageRetainBytesV1,readyImageShortV1,readyImageWritersV1}from"../🟦️.ts";
 
 import{readyImageGrowableBytesV1,readyImageReliefBytesV1,readyImageReliefV1,readyImageRowV1,readyImageStoreV1,readyImageVerdictV1,readyNoSpaceEvidenceV1}from"../🟦️.ts";
-import{appendNativeImageShardEventV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import{writeFileSync}from"node:fs";
 const MB=1048576,GB=1024*MB;
 const sizes=[62,512,1535,2047,8191,12287,30824,36863,40959,98304].map(megabytes=>megabytes*MB);
@@ -163,22 +162,7 @@ test("the no-space line of a failed stage is found however many progress lines f
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 
-test("the shard images of a partition are guarded like its home image and their collection runs on the home mount",()=>{
- const workspace=mkdtempSync(join(tmpdir(),"ready-shards-")),directory=join(workspace,".cache","b","r");
- try{
-  mkdirSync(join(directory,"m","u","l","q90be4b"),{recursive:true});
-  appendNativeImageShardEventV1(directory,{type:"born",id:"q90be4b",key:"q90be4b",root:0,path:"u/l/q90be4b",capacityBytes:24*GB,atMs:1});
-  const free=(path:string)=>({freeBytes:(path.endsWith("q90be4b")?500:9000)*MB,totalBytes:(path.endsWith("q90be4b")?24576:40959)*MB});
-  const rows=readyImageFactsV1(workspace,"workspace",free,P,()=>true);
-  expect(rows.map(row=>[row.partition,row.path.endsWith("q90be4b")])).toEqual([["r",false],["r",true]]);
-  const hit=readyImageGuardV1(rows)!;
-  expect(hit.partition).toBe("r");
-  expect(hit.path.endsWith("q90be4b")).toBe(true);
-  expect(readyImageStoreV1(join(directory,"m","u","l","q90be4b"))).toBe(join(directory,"m"));
-  expect(readyImageStoreV1(join(directory,"m"))).toBe(join(directory,"m"));
-  expect(readyImageStoreV1(join(workspace,"elsewhere"))).toBe(join(workspace,"elsewhere"));
- }finally{rmSync(workspace,{recursive:true,force:true});}
-});
+test("a directory collector keeps its exact directory",()=>{expect(readyImageStoreV1("/cache/r/m")).toBe("/cache/r/m");});
 
 const fact=(partition:string,freeMegabytes:number,totalMegabytes:number,hostFreeMegabytes:number|null=null)=>({partition,path:`/w/.cache/b/${partition}/m/u/sealed`,freeBytes:freeMegabytes*MB,totalBytes:totalMegabytes*MB,hostFreeBytes:hostFreeMegabytes===null?null:hostFreeMegabytes*MB});
 

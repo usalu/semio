@@ -4,7 +4,6 @@ pub use semio_framework_repo_cargo_unit_hashes::*;
 use semio_framework_repo_cargo_lanes as lanes;
 use semio_framework_repo_cargo_unit_hashes_policy::{area, number, policy, say, size, stage_name, word, words};
 use semio_framework_repo_cargo_unit_hashes_headroom as headroom;
-use semio_framework_repo_cargo_unit_hashes_kick as kick;
 use semio_framework_repo_cargo_unit_hashes_relief as relief;
 use serde::Deserialize;
 use serde_json::Value;

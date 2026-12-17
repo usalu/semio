@@ -70,6 +70,7 @@ import {inventoryDirectoriesV1} from "../🕊️release/🟦️.ts";
 import {discoverBuildGraphV1} from "../🧭️discovery/🟦️.ts";
 import {generationHostV1,requireEqualBuildGraphsV1} from "../🕰️host/🟦️.ts";
 import {buildGraphAuthorityRootV1,buildGraphGenerationReadV1} from "./🚏️route/🟦️.ts";
+import {withSelectedGraphAuthorityV1} from "./🔏️selected-receipt/🟦️.ts";
 import {boundGenerationPinV1} from "../📍️pin/🟦️.ts";
 import {readSealedSelectionV1} from "../🔭️sealed-selection/🟦️.ts";
 import {withBuildGraphStateV1,type BuildGraphCriticalV1} from "../🛑️custody/🟦️.ts";
@@ -423,7 +424,7 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
       if(invocation)checkScriptInvocation(invocation);let published:boolean|undefined;
       try{
         const store=sharedPackedRowStoreV1(),memo=packAdmissionMemoV1({format:loadedGraphAdmissionFormatV1,scope,admission:candidate as BuildOwnerAdmissionV1,observations:captured.observations,owners:selectedAdmissionFactsV1.entries(scope).filter(entry=>usedSuffixes.has(entry.suffix)),store}),storedAt=Date.now();
-        published=await writeAdmissionMemoV1(memoPath,memo,graphSnapshotPolicyV1.maximumSnapshotBytes);
+        published=await writeAdmissionMemoV1(memoPath,memo,graphSnapshotPolicyV1.maximumSnapshotBytes,invocation?.control.signal);
         if(published&&trust.cut&&!journal?.hasExactCursor){const observations=packRowListV1(store,memo.observations);if(observations!==undefined)trust.cut.value={admission:memo.admission,observations,storedAt};}
         if(published&&journal?.hasExactCursor)await journal.seal(admissionMemoObservationDigestV1(memo),memo.observations as JournalRowsV1);
       }catch(error){if(invocation)checkScriptInvocation(invocation);process.stderr.write("[graph-memo] "+JSON.stringify({version:1,published:false,reason:String((error as Error)?.message??error).slice(0,200)})+"\n");}
@@ -612,12 +613,15 @@ async function readVerifiedBuildGraphSelectionV1(root:string,invocation:ScriptIn
   })));
   if(statuses.some(status=>!status?.isFile()||status.isSymbolicLink())||statuses.reduce((bytes,status)=>bytes+(status?.size??0),0)>graphSnapshotPolicyV1.maximumSnapshotBytes)return contain(async()=>undefined);
   await store.recheck();checkResourceLeaseControl(control);
-  const producer=await import("../📥️inference/🟨️.mjs"),registry=readBuildOwnerRegistryV1(JSON.parse(producer.readBuildOwnerRegistrySourceV1(buildGraphAuthorityRootV1(root,sourceRoot))));
-  return contain(async()=>{
+  return contain(()=>withSelectedGraphAuthorityV1(base+".authority.json",{
+   maximumBytes:statuses[1]!.size,chunkBytes:GRAPH_LIMITS_V1.snapshotReadChunkBytes,
+   version:sourceAuthoritySchema.properties.version.const,module:loadedGraphModuleAuthorityV1,check:()=>checkResourceLeaseControl(control),
+  },async()=>{
+   const producer=await import("../📥️inference/🟨️.mjs"),registry=readBuildOwnerRegistryV1(JSON.parse(producer.readBuildOwnerRegistrySourceV1(buildGraphAuthorityRootV1(root,sourceRoot))));
    const graph=await loadBuildGraphAttemptV1(root,invocation,control,{selection,verifiedSelection:true,sourceRoot},registry,scope);
    await store.recheck();checkResourceLeaseControl(control);checkScriptInvocation(invocation);
    return graph!==undefined&&!isOwnerRegistryInvalidationV1(graph)?graph:undefined;
-  });
+  }));
  },{shared:true}));
 }
 
@@ -664,7 +668,7 @@ export async function loadBuildGraphV1(root:string,invocation:ScriptInvocation,p
   if(options.graph?.overlayOnly){
     requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);checkScriptInvocation(invocation);
     const selection=readBuildGraphSelectionV1(options.selection);
-    if(options.reuse||options.baseline||options.graph.policy!=="fresh"||options.graph.sealedOnly||options.graph.lean||options.graph.closure!==undefined||selection.kind!=="tasks")throw Error("Fresh selected overlay invocation required");
+    if(options.reuse||!buildGraphGenerationReadV1(options)||options.graph.policy!=="fresh"||options.graph.sealedOnly||options.graph.lean||options.graph.closure!==undefined||selection.kind!=="tasks")throw Error("Fresh selected overlay invocation required");
     return withImplementationPinV1(async()=>{const graph=await loadBuildGraphSliceV1(root,invocation,phaseControl,{...options,selection});checkResourceLeaseControl(phaseControl);checkScriptInvocation(invocation);return graph;});
   }
   const attempt=(carried?:RegistryCarryV1)=>loadBuildGraphOnceV1(root,invocation,phaseControl,carried===undefined?options:{...options,takenMemo:carried.takenMemo,roundBudget:carried.budget});

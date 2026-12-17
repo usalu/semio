@@ -1,7 +1,7 @@
 //! 📄️ WFC 2D grid artifact panel — the artifact tree: tiles, rules, pinned cells, masked cells.
 
 use crate::protocol::{DomainTopology, InteractionTopology};
-use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcCell2d, WfcHeuristic2d, WfcPinnedCell2d, WfcRestartKind2d, WfcSolver2d, WfcTile2d};
+use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcCell2d, WfcPinnedCell2d, WfcTile2d};
 use crate::Grid2dSnapshot;
 use semio_plugin::{Buildable, HasBase, HasChildren};
 use semio_plugin::GranularityDefinition;
@@ -41,7 +41,6 @@ pub const WFC_GRID2D_GRANULARITY_PIN: &str = "pin";
 pub const WFC_GRID2D_TREE_PINS: &str = "wfc-grid2d-artifact.pins";
 pub const WFC_GRID2D_GRANULARITY_MASK: &str = "mask";
 pub const WFC_GRID2D_TREE_MASKS: &str = "wfc-grid2d-artifact.masks";
-pub const WFC_GRID2D_TREE_SOLVER: &str = "wfc-grid2d-artifact.solver";
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
@@ -178,42 +177,6 @@ fn rule_actions(rule: &WfcAdjacencyRule2d, locale: Locale) -> UiAssemblyResult<V
     ])
 }
 
-/// 🎛️ The solver settings as the section's rows, each `(key, label, value)` in display order; a row activates `change-solver` pre-filled with every current setting, so the form edits one value and keeps the rest.
-fn solver_rows(solver: &WfcSolver2d, locale: Locale) -> Vec<(&'static str, &'static str, String)> {
-    let heuristic = match solver.heuristic {
-        WfcHeuristic2d::WeightedEntropy => text(locale, "Weighted entropy", "Gewichtete Entropie"),
-        WfcHeuristic2d::Mrv => text(locale, "Fewest options first", "Wenigste Optionen zuerst"),
-        WfcHeuristic2d::Scanline => text(locale, "Row by row", "Zeile für Zeile"),
-    };
-    let restart = match solver.restart.kind {
-        WfcRestartKind2d::Never => text(locale, "Never", "Nie").to_owned(),
-        WfcRestartKind2d::Fixed => format!("{} {}", text(locale, "Fixed every", "Fest alle"), solver.restart.base.unwrap_or(1)),
-        WfcRestartKind2d::Luby => format!("{} {}", text(locale, "Luby unit", "Luby-Einheit"), solver.restart.base.unwrap_or(1)),
-        WfcRestartKind2d::Geometric => format!("{} {} × {}", text(locale, "Geometric from", "Geometrisch ab"), solver.restart.base.unwrap_or(1), solver.restart.factor.unwrap_or(2.0)),
-    };
-    let budget = solver.max_backtracks.map_or_else(|| text(locale, "Unlimited", "Unbegrenzt").to_owned(), |budget| budget.to_string());
-    vec![
-        ("heuristic", text(locale, "Cell choice", "Zellwahl"), heuristic.to_owned()),
-        ("backtracks", text(locale, "Backtrack budget", "Rückschritt-Budget"), budget),
-        ("restart", text(locale, "Restart", "Neustart"), restart),
-        ("attempts", text(locale, "Attempts", "Versuche"), solver.max_attempts.to_string()),
-    ]
-}
-
-fn solver_values(solver: &WfcSolver2d) -> UiAssemblyResult<Vec<(&'static str, semio_plugin::UiValue)>> {
-    let mut values = vec![("heuristic", action_text(solver.heuristic.label())?), ("restart", action_text(solver.restart.kind.label())?), ("maxAttempts", semio_plugin::UiValue::Number(f64::from(solver.max_attempts)))];
-    if let Some(budget) = solver.max_backtracks {
-        values.push(("maxBacktracks", semio_plugin::UiValue::Number(budget as f64)));
-    }
-    if let Some(base) = solver.restart.base {
-        values.push(("restartBase", semio_plugin::UiValue::Number(base as f64)));
-    }
-    if let Some(factor) = solver.restart.factor {
-        values.push(("restartFactor", semio_plugin::UiValue::Number(factor)));
-    }
-    Ok(values)
-}
-
 /// 🪟️ Every section is windowed — each entity list is unbounded — and carries only entity rows; the tree root carries the single `interactionSelect`.
 pub fn render(snapshot: &Grid2dSnapshot, view: &ViewModel) -> UiAssemblyResult<semio_plugin::BuiltNode> {
     let locale = view.locale;
@@ -223,7 +186,6 @@ pub fn render(snapshot: &Grid2dSnapshot, view: &ViewModel) -> UiAssemblyResult<s
         .window_section(&windows, WFC_GRID2D_TREE_RULES, Some(ui_label(text(locale, "Rules", "Regeln"))?), true, &snapshot.rules, |e| pick_item(rule_target_id(e), format!("{} → {}", e.tile_a_id, e.tile_b_id), Some(format!("{:?} · {}", e.direction, if e.allowed { text(locale, "Allowed", "Erlaubt") } else { text(locale, "Forbidden", "Verboten") })), "link", WFC_GRID2D_GRANULARITY_RULE, rule_actions(e, locale)?))?
         .window_section(&windows, WFC_GRID2D_TREE_PINS, Some(ui_label(text(locale, "Pinned Cells", "Angeheftete Zellen"))?), true, &snapshot.pinned, |e| pick_item(pin_target_id(e), format!("({}, {})", e.x, e.y), Some(e.tile_id.clone()), "pin", WFC_GRID2D_GRANULARITY_PIN, Vec::new()))?
         .window_section(&windows, WFC_GRID2D_TREE_MASKS, Some(ui_label(text(locale, "Masked Cells", "Ausgeblendete Zellen"))?), true, &snapshot.masked, |e| pick_item(mask_target_id(e), format!("({}, {})", e.x, e.y), None, "eye-off", WFC_GRID2D_GRANULARITY_MASK, Vec::new()))?
-        .window_section(&windows, WFC_GRID2D_TREE_SOLVER, Some(ui_label(text(locale, "Solver", "Löser"))?), true, &solver_rows(&snapshot.solver, locale), |(key, label, value)| action_item(format!("solver:{key}"), &format!("{label}: {value}"), "change-solver", solver_values(&snapshot.solver)?))?
         .interaction_domain(WFC_GRID2D_CONTROLLER_ID, WFC_GRID2D_INTERACTION_ARTIFACT)?
         .build()
 }

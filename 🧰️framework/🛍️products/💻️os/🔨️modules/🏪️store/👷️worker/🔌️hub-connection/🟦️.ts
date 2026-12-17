@@ -1,3 +1,4 @@
+import { disconnectOriginalUpload, originalUploadText } from "../📤️original-upload/🟦️.ts";
 import { deliverAtomicHubPacket, retireAtomicHubSocket } from "../📦️atomic-hub-group/🟦️.ts";
 import type { PersistenceBinding } from "../../../../🟦️";
 import { closeHubSocketV1 } from "@semio-tech/framework/directory/client/socket-close";
@@ -82,6 +83,10 @@ export async function connectHubOnce(state: ArtifactState, binding: Extract<Pers
       state.hubFrameChain = state.hubFrameChain.then(async () => {
         if (state.socket !== socket) return;
         try {
+          if (typeof messageEvent.data === "string") {
+            originalUploadText(state, socket, messageEvent.data);
+            return;
+          }
           const bytes = new Uint8Array(messageEvent.data as ArrayBuffer);
           if (await deliverAtomicHubPacket(state, socket, bytes)) return;
           const commandBatch = extractServerCommandsDocumentBackboneBatchExact(bytes);
@@ -93,6 +98,7 @@ export async function connectHubOnce(state: ArtifactState, binding: Extract<Pers
       });
     };
     socket.onclose = () => {
+      disconnectOriginalUpload(state, socket);
       retireAtomicHubSocket(state, socket);
       state.docAbort.signal.removeEventListener("abort", onAbort);
       if (sustainedHealthTimer != null) clearTimeout(sustainedHealthTimer);

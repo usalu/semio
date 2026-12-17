@@ -1,5 +1,6 @@
 import {spawn} from "node:child_process";
 import {createHash,randomBytes} from "node:crypto";
+import {createFileEventBudgetV1,type FileEventPolicyV1} from "../🧮️event-budget/🟦️.ts";
 import {existsSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -28,7 +29,7 @@ const fleet=FLEET_POLICY_V1,limits=fleet.limits,sha=(bytes:Uint8Array)=>createHa
 type Environment=Readonly<Record<string,string|undefined>>;
 
 /** 🧾️ One unit waiting for upload (`SpoolJob` of the schema). */
-export type SpoolJobV1={version:1;key:string;localKey:string;slot:string;crate:string;cwd:string;workspace:string|null;laneRoot:string|null;owner:string;claimed:boolean;offer?:boolean;run?:boolean;tools?:ToolRootsV1;hint?:{neutralKey:string;kinds:string[]};keyComponents?:KeyComponentsV1;costMs:number;platform:PlatformV1;queuedMs:number;attempts?:number;notBeforeMs?:number;deferredBy?:string};
+export type SpoolJobV1={version:1;key:string;localKey:string;slot:string;crate:string;cwd:string;workspace:string|null;laneRoot:string|null;owner:string;claimed:boolean;offer?:boolean;run?:boolean;tools?:ToolRootsV1;hint?:{neutralKey:string;kinds:string[]};keyComponents?:KeyComponentsV1;costMs:number;platform:PlatformV1;queuedMs:number;attempts?:number;notBeforeMs?:number;fullSinceMs?:number;deferredBy?:string};
 
 const offeredPath=(root:string,key:string)=>join(root,fleet.layout.state,"offered",key.slice(0,2),key);
 
@@ -176,10 +177,12 @@ async function uploadRunV1(client:FleetClientV1,root:string,job:SpoolJobV1,roots
 }
 
 /** 🔁️ The job to queue again after an upload that can still succeed (the server was busy, down or full), `undefined` once it is older than `uploader.maximumJobAgeMilliseconds`: a settled offer (the next drain first asks the server whether another machine stored the unit meanwhile) due after an exponentially growing delay that stops growing at `uploader.maximumBackoffMilliseconds`, without the claim (a waiting machine takes the unit over). The number of tries is no bound: the age is. */
-export function retryJobV1(job:SpoolJobV1,now:number):SpoolJobV1|undefined{
+export function retryJobV1(job:SpoolJobV1,now:number,full=false):SpoolJobV1|undefined{
  const attempts=(job.attempts??0)+1,policy=fleet.uploader,{deferredBy:_,...rest}=job;
  if(now-job.queuedMs>policy.maximumJobAgeMilliseconds)return undefined;
- return{...rest,claimed:false,offer:true,attempts,notBeforeMs:now+Math.min(policy.maximumBackoffMilliseconds,policy.retryBackoffMilliseconds*2**Math.min(attempts-1,16))};
+ const fullSinceMs=full?job.fullSinceMs??now:job.fullSinceMs;
+ if(full&&fullSinceMs!==undefined&&now-fullSinceMs>policy.maximumCapacityAgeMilliseconds)return undefined;
+ return{...rest,...fullSinceMs===undefined?{}:{fullSinceMs},claimed:false,offer:true,attempts,notBeforeMs:now+Math.min(policy.maximumBackoffMilliseconds,policy.retryBackoffMilliseconds*2**Math.min(attempts-1,16))};
 }
 
 /** 📌️ The host-store objects of a waiting unit (its outputs and streams), which the drainer pins so that no collector, sweep or capacity eviction takes a unit before it reached the fleet; empty for a build script run and for a unit whose entry is gone. */
@@ -190,7 +193,7 @@ function jobDigestsV1(root:string,job:SpoolJobV1):string[]{
 }
 
 /** 🚰️ The summary of one drain. */
-export type DrainResultV1=Readonly<{uploaded:number;failed:number;dropped:number;retried?:number;deferred?:number}>;
+export type DrainResultV1=Readonly<{uploaded:number;failed:number;dropped:number;retried?:number;deferred?:number;backedOff?:number}>;
 
 /** 🫧️ Gives the heap of an idle uploader back: a drain that ran a busy period leaves the buffers of its uploads as garbage the allocator keeps (an uploader that waited 9 hours for work held 2.1 GB of footprint, nearly all of it dirty and compressed), so one full collection and a shrink run when work settles and the scanner waits, even when retries remain on disk. */
 const releaseHeapV1=():void=>{try{(globalThis as {Bun?:{gc(force:boolean):void;shrink?:()=>void}}).Bun?.gc(true);(globalThis as {Bun?:{shrink?:()=>void}}).Bun?.shrink?.();}catch{}};
@@ -200,7 +203,7 @@ export type DrainClockV1=Readonly<{now():number;sleep(milliseconds:number,signal
 /** 👪️ The process that started the worker: the worker ends when it is gone (`alive` answers for its pid). */
 export type DrainParentV1=Readonly<{pid:number;alive(pid:number):boolean}>;
 /** 🎛️ The options of {@link drainUploadsV1}. */
-export type DrainOptionsV1=Readonly<{idleMilliseconds?:number;signal?:AbortSignal;takeover?:boolean;clock?:DrainClockV1;parent?:DrainParentV1}>;
+export type DrainOptionsV1=Readonly<{fileEvents?:FileEventPolicyV1;idleMilliseconds?:number;signal?:AbortSignal;takeover?:boolean;clock?:DrainClockV1;parent?:DrainParentV1}>;
 /** 🔩️ The real clock. */
 export const realDrainClockV1:DrainClockV1=Object.freeze({now:()=>Date.now(),sleep:(milliseconds,signal)=>new Promise<void>(done=>{if(signal?.aborted)return done();const timer=setTimeout(finish,milliseconds);function finish(){clearTimeout(timer);signal?.removeEventListener("abort",finish);done();}signal?.addEventListener("abort",finish,{once:true});})});
 /** 🔩️ Whether a process lives (signal 0 probes without sending). */
@@ -220,7 +223,7 @@ export async function drainUploadsV1(root:string,environment:Environment,options
 }
 
 /** ➕️ The summary of several passes of one drain. */
-const sumDrainV1=(left:DrainResultV1,right:DrainResultV1):DrainResultV1=>({uploaded:left.uploaded+right.uploaded,failed:left.failed+right.failed,dropped:left.dropped+right.dropped,...left.retried===undefined&&right.retried===undefined?{}:{retried:(left.retried??0)+(right.retried??0)},...left.deferred===undefined&&right.deferred===undefined?{}:{deferred:(left.deferred??0)+(right.deferred??0)}});
+const sumDrainV1=(left:DrainResultV1,right:DrainResultV1):DrainResultV1=>({uploaded:left.uploaded+right.uploaded,failed:left.failed+right.failed,dropped:left.dropped+right.dropped,...left.retried===undefined&&right.retried===undefined?{}:{retried:(left.retried??0)+(right.retried??0)},...left.deferred===undefined&&right.deferred===undefined?{}:{deferred:(left.deferred??0)+(right.deferred??0)},...left.backedOff===undefined&&right.backedOff===undefined?{}:{backedOff:(left.backedOff??0)+(right.backedOff??0)}});
 
 /** 🔂️ One pass of {@link drainUploadsV1} under the lock; `idled` when it ended because the spool was empty, so the caller looks at the spool again after the lock is released (a job queued while this pass was ending found the lock still held and started no worker; the releaser is the one that must see it). */
 async function drainPassV1(root:string,environment:Environment,options:DrainOptionsV1):Promise<Readonly<{result:DrainResultV1;idled:boolean}>|"busy">{
@@ -230,7 +233,7 @@ async function drainPassV1(root:string,environment:Environment,options:DrainOpti
  let lock=tryClaimV1(directory,"uploader");
  if(!lock&&options.takeover===true){if(identity()!==settings.identity)try{writeFileSync(identityFile,settings.identity);}catch{}const until=Date.now()+fleet.uploader.takeoverMilliseconds;while(!lock&&Date.now()<until&&identity()===settings.identity){await new Promise(done=>setTimeout(done,500));lock=tryClaimV1(directory,"uploader");}}
  if(!lock)return "busy";
- const workspace=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT,client=createFleetClientV1(settings,{fetch:remoteCacheFetchV1(environment,{root:workspace||root})}),idle=options.idleMilliseconds??(Number(environment.SEMIO_UNIT_CACHE_UPLOADER_IDLE_MS)||fleet.uploader.idleMilliseconds),spool=spoolDirectoryV1(root),policy=fleet.uploader,result:{uploaded:number;failed:number;dropped:number;retried?:number;deferred?:number}={uploaded:0,failed:0,dropped:0};
+ const workspace=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT,client=createFleetClientV1(settings,{fetch:remoteCacheFetchV1(environment,{root:workspace||root})}),idle=options.idleMilliseconds??(Number(environment.SEMIO_UNIT_CACHE_UPLOADER_IDLE_MS)||fleet.uploader.idleMilliseconds),spool=spoolDirectoryV1(root),policy=fleet.uploader,result:{uploaded:number;failed:number;dropped:number;retried?:number;deferred?:number;backedOff?:number}={uploaded:0,failed:0,dropped:0};
  const cas=casRootV1(environment),pinHolder="unit-spool-"+sha(encoder.encode(root)).slice(0,16),pinned=new Map<string,string[]>();let pinnedAt=0,pinsChanged=false,pinning:Promise<void>=Promise.resolve();
  const pin=(now:number):void=>{
   if(!(pinsChanged&&now-pinnedAt>=policy.pinRefreshMilliseconds)&&now-pinnedAt<CAS_POLICY_V1.leaseMaxMs/3)return;
@@ -241,6 +244,7 @@ async function drainPassV1(root:string,environment:Environment,options:DrainOpti
  const clock=options.clock??realDrainClockV1;
  let quietSince=clock.now(),listedAt=0,idled=false,busyBefore=false;const dueAt=new Map<string,number>(),inFlight=new Set<string>(),queued=new Set<string>(),running=new Set<Promise<boolean>>(),queue:string[]=[];
  const pause=(milliseconds:number)=>clock.sleep(milliseconds,options.signal);let downSince:number|undefined;
+ const events=createFileEventBudgetV1(options.fileEvents??fleet.fileEvents,clock.now),costs=fleet.fileEvents.costs,rewrite=(path:string,job:SpoolJobV1):boolean=>{if(events.spend(costs.rewrite))return rewriteJobV1(path,job);result.backedOff=(result.backedOff??0)+1;return true;},settle=(key:string):void=>{if(events.spend(costs.marker))markOfferedV1(root,key);else result.backedOff=(result.backedOff??0)+1;};
  const releaseIdleHeap=():void=>{if(!busyBefore)return;busyBefore=false;releaseHeapV1();};
  const refill=():number=>{
   let names:string[]=[];try{names=readdirSync(spool).filter(name=>name.endsWith(".json")).sort();}catch{}
@@ -263,28 +267,28 @@ async function drainPassV1(root:string,environment:Environment,options:DrainOpti
    try{job=JSON.parse(readFileSync(path,"utf8")) as SpoolJobV1;}catch{rmSync(path,{force:true});result.dropped++;return false;}
    const started=Date.now(),event=(kind:"remote-publish"|"remote-skip",reason:string)=>emitUnitEventV1(root,{lane:"uploader",kind,crate:job.crate,key:job.key,milliseconds:Date.now()-started,waitedMs:Math.max(0,started-job.queuedMs),reason});
    const release=async()=>{if(job.claimed)await client.release(job.key,job.owner);};
-   const finish=()=>{rmSync(path,{force:true});dueAt.delete(name);const spilled=readSpilledEntryV1(root,job.localKey);if(spilled)dropSpillObjectsV1(root,spilled);};
+   const finish=()=>{events.force(costs.remove);rmSync(path,{force:true});dueAt.delete(name);const spilled=readSpilledEntryV1(root,job.localKey);if(spilled)dropSpillObjectsV1(root,spilled);};
    const wait=(at:number,reason:string,deferredBy?:string)=>{
     const {deferredBy:_,...rest}=job;
-    if(!rewriteJobV1(path,{...rest,claimed:false,notBeforeMs:at,...deferredBy===undefined?{}:{deferredBy}}))return;
+    if(!rewrite(path,{...rest,claimed:false,notBeforeMs:at,...deferredBy===undefined?{}:{deferredBy}}))return;
     dueAt.set(name,at);result.deferred=(result.deferred??0)+1;event("remote-skip",reason);
    };
-   if(started-job.queuedMs>policy.maximumJobAgeMilliseconds){finish();result.dropped++;markOfferedV1(root,job.key);countSkipV1(workspace,client.usable()?"upload-expired":"upload-expired-"+client.state());event("remote-skip","upload-expired");await release();return false;}
+   if(started-job.queuedMs>policy.maximumJobAgeMilliseconds){finish();result.dropped++;settle(job.key);countSkipV1(workspace,client.usable()?"upload-expired":"upload-expired-"+client.state());event("remote-skip","upload-expired");await release();return false;}
    if(!client.usable()){wait(started+Math.round(policy.retryBackoffMilliseconds*(0.5+Math.random())),"upload-deferred: "+client.state(),settings.identity);await release();return false;}
    if(job.hint!==undefined){
     const named=await publishRootHintByKeyV1(client,job.hint.neutralKey,job.hint.kinds);
     if(named===undefined){wait(started+policy.retryBackoffMilliseconds,"root-hint-deferred");return false;}
-    if(!job.hint.kinds.every(kind=>(named as readonly string[]).includes(kind))||named.length!==job.hint.kinds.length){finish();result.dropped++;markOfferedV1(root,job.key);countSkipV1(workspace,"root-key-conflict");event("remote-skip","root-key-conflict: the fleet names other directories for this unit");return false;}
+    if(!job.hint.kinds.every(kind=>(named as readonly string[]).includes(kind))||named.length!==job.hint.kinds.length){finish();result.dropped++;settle(job.key);countSkipV1(workspace,"root-key-conflict");event("remote-skip","root-key-conflict: the fleet names other directories for this unit");return false;}
    }
-   if(job.offer===true&&await client.hasResult(job.key)===true){markOfferedV1(root,job.key);finish();result.dropped++;event("remote-skip","already-stored");return true;}
+   if(job.offer===true&&await client.hasResult(job.key)===true){settle(job.key);finish();result.dropped++;event("remote-skip","already-stored");return true;}
    const outcome=await withDeadline(policy.jobMilliseconds,options.signal,signal=>uploadUnitV1(client,root,job,environment,signal));
-   if(outcome===true){markOfferedV1(root,job.key);finish();result.uploaded++;countUnitV1(workspace,"stored");event("remote-publish","uploaded");return true;}
+   if(outcome===true){settle(job.key);finish();result.uploaded++;countUnitV1(workspace,"stored");event("remote-publish","uploaded");return true;}
    if(outcome==="retry"||outcome==="capacity"){
-    const again=client.usable()||outcome==="capacity"?retryJobV1(job,Date.now()):{...job,claimed:false,notBeforeMs:Date.now()+policy.retryBackoffMilliseconds,deferredBy:settings.identity};
-    if(again!==undefined&&rewriteJobV1(path,again)){dueAt.set(name,again.notBeforeMs??0);result.retried=(result.retried??0)+1;event("remote-skip",(outcome==="capacity"?"upload-capacity: the fleet cache is full, ":"upload-retry: ")+"next try in "+Math.round(((again.notBeforeMs??0)-Date.now())/1000)+" s (try "+(again.attempts??0)+")");await release();return false;}
-    finish();result.dropped++;markOfferedV1(root,job.key);countSkipV1(workspace,"upload-expired");event("remote-skip","upload-expired");await release();return false;
+    const again=client.usable()||outcome==="capacity"?retryJobV1(job,Date.now(),outcome==="capacity"):{...job,claimed:false,notBeforeMs:Date.now()+policy.retryBackoffMilliseconds,deferredBy:settings.identity};
+    if(again!==undefined&&rewrite(path,again)){dueAt.set(name,again.notBeforeMs??0);result.retried=(result.retried??0)+1;event("remote-skip",(outcome==="capacity"?"upload-capacity: the fleet cache is full, ":"upload-retry: ")+"next try in "+Math.round(((again.notBeforeMs??0)-Date.now())/1000)+" s (try "+(again.attempts??0)+")");await release();return false;}
+    finish();result.dropped++;settle(job.key);countSkipV1(workspace,"upload-expired");event("remote-skip",outcome==="capacity"?"upload-expired: the fleet cache stayed full, the unit is reproducible and was given up":"upload-expired");await release();return false;
    }
-   finish();result.failed++;markOfferedV1(root,job.key);await release();
+   finish();result.failed++;settle(job.key);await release();
    if(outcome==="stale"){countSkipV1(workspace,"stale-on-arrival");event("remote-skip","stale-on-arrival: the fleet cache refused the unit, its sources differ from the synchronized tree");}
    else if(outcome==="diverged"){const adopted=await adoptFleetUnitV1(client,root,job);countSkipV1(workspace,"diverged");event("remote-skip",adopted?"diverged: the fleet holds other bytes for this key, its copy replaces the local entry":"diverged: the fleet holds other bytes for this key and its copy could not be fetched");}
    else if(outcome==="refused"){countSkipV1(workspace,"upload-refused");event("remote-skip","upload-refused: the fleet cache will never take these bytes");}
@@ -309,6 +313,7 @@ async function drainPassV1(root:string,environment:Environment,options:DrainOpti
     const files=refill();
     if(files>0||running.size>0)quietSince=clock.now();
     if(queue.length>0)continue;
+    if(running.size===0&&events.waitMilliseconds()>0&&files>0){releaseIdleHeap();await pause(Math.min(events.waitMilliseconds(),policy.waitingPollMilliseconds));continue;}
     if(running.size===0){
      if(files===0&&clock.now()-quietSince>=idle){idled=true;break;}
      if(idle===0)break;

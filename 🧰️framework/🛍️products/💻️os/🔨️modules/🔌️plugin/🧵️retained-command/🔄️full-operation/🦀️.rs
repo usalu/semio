@@ -138,12 +138,12 @@ use semio_plugin_composition_publication::original_fault_capture_demands;
 use semio_plugin_composition_publication::original_reserved_arc_frame_bytes;
 use semio_plugin_operation::ToolCancellationHandle;
 use semio_plugin_operation::ToolCancellationLease;
-use semio_plugin_decl_app::tool_contract::ArtifactBoundedToolFault;
+use semio_plugin_decl_tool_records::ArtifactBoundedToolFault;
 use semio_plugin_decl_app::tool_contract::ArtifactToolCompletion;
 use semio_plugin_decl_app::tool_contract::ArtifactToolCompletionValue;
 use semio_plugin_decl_app::tool_contract::ArtifactToolPublicationLane;
-use semio_plugin_decl_app::tool_contract::ArtifactToolRawInput;
-use semio_plugin_decl_app::tool_contract::TYPED_OPERATION_FAULT_PAGE_BYTES;
+use semio_plugin_decl_tool_records::ArtifactToolRawInput;
+use semio_plugin_decl_tool_records::TYPED_OPERATION_FAULT_PAGE_BYTES;
 use semio_plugin_decl_app::tool_contract::TypedOperationResultLane;
 #[path="📃️mounted/🖼️view-retirement/🦀️.rs"]
 mod view_retirement;
@@ -305,6 +305,8 @@ pub struct MountedTypedCommandFullOperation<A: ArtifactApp> {
     pub producer_source: Option<semio_framework::action_bus::OriginalToolSourceBinding>,
     pub producer_request: Option<semio_plugin_decl_app::tool_contract::ArtifactOwnedToolJobRequest<A>>,
     pub producer_request_retirement: Option<ControlledRetirement<semio_plugin_decl_app::tool_contract::ArtifactOwnedToolJobRequest<A>>>,
+    pub original_read_wake: Option<semio_plugin_decl_original_read::DocumentOriginalReadWake>,
+    pub original_read_wake_retirement: Option<ControlledRetirement<semio_plugin_decl_original_read::DocumentOriginalReadWake>>,
     pub reserved_producer: Option<ArtifactReservedToolJob>,
     pub reserved_construction: semio_framework::action_bus::ResidentConstruction<semio_framework::action_bus::ErasedToolJob>,
     pub completion: Option<ArtifactToolCompletion<A>>,
@@ -336,6 +338,7 @@ pub struct MountedTypedCommandFullOperation<A: ArtifactApp> {
     pub owned_child_group: Option<u64>,
     pub owned_child_committed: bool,
     pub owned_child_result_pending: bool,
+    pub retain_composed_result: bool,
     pub admission_generation: u64,
     pub committed_witness: Option<Box<semio_plugin_publication_mounted::provisional_witness::ProvisionalCommitWitness>>,
     pub captured_child_content: Option<semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<ChildContentView>>,
@@ -391,7 +394,7 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
  pub fn original_frame_release_demands(&self)->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Box<Self>>(),release_bytes:size_of::<Self>(),depth:1,..Default::default()}}
  /// 📐️ Fresh boxed placement writes the fixed header once and moves original field headers.
  pub fn original_emission_birth_demands()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Self>()+2*size_of::<semio_plugin_job::original_emission::OriginalEmissionInput<A>>()+size_of::<semio_framework_job::OriginalCallerSourceLoan>()+size_of::<semio_framework_job::OriginalSourceBinding>()+2*size_of::<Box<Self>>()+size_of::<ToolCancellationLease>(),capacity_bytes:size_of::<Self>(),depth:1,..Default::default()}}
- pub fn lease_retirement_ready(&self)->bool{self.stage==MountedTypedCommandFullOperationStage::Retiring&&self.session.is_none()&&self.producer_request.is_none()&&self.producer_request_retirement.is_none()&&self.session_rejected.is_none()&&!self.worker_semantic_pending&&!self.worker_outcome_pending&&self.worker_fault_capture.is_none()&&self.publication.is_none()&&self.publication_retirement.is_none()&&self.pending_artifact_publication.is_none()&&self.publication_failure.terminal_is_empty()&&self.pending_stream_abort.is_none()&&self.stream_abort_resident.terminal_is_empty()&&!self.pending_publication_outcome.pending()&&self.pending_child_publication.is_none()&&self.owned_child_group.is_none()&&self.captured_child_content.is_none()&&self.result_page.is_none()&&self.page_publication.terminal_is_empty()&&self.pending_window_config_receipt.is_none()&&self.raw_input.is_none()&&self.output_chunks.is_none()&&self.output_retirement.is_none()&&self.reserved_producer.is_none()&&self.completion.is_none()&&self.completion_retirement.is_none()&&self.meta.view_state.is_none()&&self.original_emission_caller.is_none()&&self.window_config_authority.is_none()&&self.window_transient_authority.is_none()&&self.actor_capture.is_none()&&self.actor_capture_pending.terminal_is_empty()&&self.verb.capacity()==0&&!self.meta.actor.has_owner()&&self.retained_close_fault.is_none()&&(self.cancellation_lease.is_some()||self.cancellation_retirement.is_some())}
+ pub fn lease_retirement_ready(&self)->bool{self.stage==MountedTypedCommandFullOperationStage::Retiring&&self.session.is_none()&&self.producer_request.is_none()&&self.producer_request_retirement.is_none()&&self.session_rejected.is_none()&&!self.worker_semantic_pending&&!self.worker_outcome_pending&&self.worker_fault_capture.is_none()&&self.publication.is_none()&&self.publication_retirement.is_none()&&self.pending_artifact_publication.is_none()&&self.original_read_wake.is_none()&&self.original_read_wake_retirement.is_none()&&self.publication_failure.terminal_is_empty()&&self.pending_stream_abort.is_none()&&self.stream_abort_resident.terminal_is_empty()&&!self.pending_publication_outcome.pending()&&self.pending_child_publication.is_none()&&self.owned_child_group.is_none()&&self.captured_child_content.is_none()&&self.result_page.is_none()&&self.page_publication.terminal_is_empty()&&self.pending_window_config_receipt.is_none()&&self.raw_input.is_none()&&self.output_chunks.is_none()&&self.output_retirement.is_none()&&self.reserved_producer.is_none()&&self.completion.is_none()&&self.completion_retirement.is_none()&&self.meta.view_state.is_none()&&self.original_emission_caller.is_none()&&self.window_config_authority.is_none()&&self.window_transient_authority.is_none()&&self.actor_capture.is_none()&&self.actor_capture_pending.terminal_is_empty()&&self.verb.capacity()==0&&!self.meta.actor.has_owner()&&self.retained_close_fault.is_none()&&(self.cancellation_lease.is_some()||self.cancellation_retirement.is_some())}
  pub fn lease_retirement_demands(&self,canonical:&ToolCancellationHandle,body:usize)->Result<RetirementDemand,ValueError>{if let Some(owner)=self.cancellation_retirement.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{release_bytes:size_of::<ToolCancellationLeaseRetirement>(),depth:1,..Default::default()})}else{owner.retirement_demands(canonical,body)};}Ok(RetirementDemand{copy_bytes:size_of::<ToolCancellationLease>(),capacity_bytes:size_of::<ToolCancellationLeaseRetirement>(),depth:1,..Default::default()})}
  pub fn lease_retirement_work_demand(&self,body:usize)->Result<u64,ValueError>{if let Some(owner)=self.cancellation_retirement.as_ref(){if !owner.terminal_is_empty(){return owner.retirement_work_demand(body)}}Ok(u64::from(self.cancellation_lease.is_some()||self.cancellation_retirement.is_some()))}
  /// 🧾️ Names the first owner of the granted publication retirement, in the order of [`Self::granted_retirement_step`], including the unreturned receipts that make it answer silent empty progress.
@@ -500,6 +503,25 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
         }
     }
 
+    /// 📬️ Reports the checked-out completed projection without acknowledging its descriptor.
+    pub fn projection_payload_ready(&self, cx: &semio_framework_job::StepContext<'_>) -> bool {
+        self.verb == semio_plugin_decl_app::tool_contract::PROJECTION_CAPTURE_TOOL_ID && self.source_identity.matches(cx) && !self.user_cancel_requested && !cx.is_cancelled() && self.worker_semantic_pending && !self.worker_outcome_pending && self.session.as_ref().is_some_and(|session| matches!(session.checked_out_outcome(), Ok(Some(semio_framework_job::JobOutcomeView::Complete { output: Some(_), .. }))))
+    }
+
+    /// 📦️ Receives the projection's original completed pages before its worker outcome is acknowledged.
+    pub fn take_projection_payload(&mut self, output: &mut Option<semio_framework_job::RetainedJobPayload>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        if self.verb != semio_plugin_decl_app::tool_contract::PROJECTION_CAPTURE_TOOL_ID || !self.source_identity.matches(cx) || self.user_cancel_requested || cx.is_cancelled() || !self.worker_semantic_pending || self.worker_outcome_pending || output.is_some() { return Err(ValueError::invariant("projection result recipient changed its original mounted operation").into()); }
+        let demand = RetirementDemand { copy_bytes: 3 * size_of::<bool>(), depth: 1, ..Default::default() };
+        let mut grant = cx.retained_grant();
+        if cx.should_yield() || cx.fuel_remaining() < 2 || grant.maximum_items < 2 || grant.maximum_copy_bytes < demand.copy_bytes || grant.maximum_depth == 0 { return Ok(false); }
+        grant.maximum_items -= 1; grant.maximum_copy_bytes -= demand.copy_bytes;
+        let session = self.session.as_mut().ok_or_else(|| ValueError::invariant("projection result lost its checked-out worker"))?;
+        if !cx.with_retained_loan(grant, |same| session.take_checked_out_completed_payload(output, same))? { return Ok(false); }
+        self.terminal_seen = true; self.worker_semantic_pending = false; self.worker_outcome_pending = true;
+        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?; cx.consume_fuel(1);
+        Ok(true)
+    }
+
     /// 🚫️ A rejected worker admission never ran the job, so no completion value will ever
     /// arrive: publication would spin on `completion.take() == None` for as long as the host
     /// keeps advancing it. The operation is terminal the moment its session is refused —
@@ -564,7 +586,7 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
         }
         if self.terminal_seen{
             if session.terminal_is_empty(){
-                drop(self.session.take());self.stage=MountedTypedCommandFullOperationStage::Publishing;
+                drop(self.session.take());self.stage=if self.verb==semio_plugin_decl_app::tool_contract::PROJECTION_CAPTURE_TOOL_ID && self.terminal_fault.is_none() { MountedTypedCommandFullOperationStage::Retiring } else { MountedTypedCommandFullOperationStage::Publishing };
                 return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}));
             }
             if self.terminal_fault.is_some(){
@@ -586,6 +608,13 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
             },false))}).map_err(semio_framework_job::OriginalTurnFailure::from);
         }
         if self.worker_semantic_pending{
+            if self.verb == semio_plugin_decl_app::tool_contract::PROJECTION_CAPTURE_TOOL_ID && (self.user_cancel_requested || cx.is_cancelled()) && session.checked_out_outcome_descriptor().is_some() {
+                let bytes = 3 * size_of::<bool>();
+                if grant.maximum_copy_bytes < bytes || cx.fuel_remaining() == 0 { return Ok(PluginLifecycleStep::Progress(Default::default())); }
+                self.terminal_seen = true; self.worker_semantic_pending = false; self.worker_outcome_pending = true;
+                if let Some(lease) = self.cancellation_lease.as_ref() { lease.cancel(); }
+                return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() }));
+            }
             let outcome=match session.checked_out_outcome(){
                 Ok(Some(original))=>original,
                 Ok(None)=>{
@@ -598,12 +627,16 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
                     }
                     self.worker_semantic_pending=false;self.worker_resume_pending=true;return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}));
                 },
+                Err(error) if self.verb == semio_plugin_decl_app::tool_contract::PROJECTION_CAPTURE_TOOL_ID => return Err(error.into()),
                 Err(_)=>return Ok(PluginLifecycleStep::Blocked{reason:"typed operation original checked-out descriptor cannot be borrowed"}),
             };
             if let semio_framework_job::JobOutcomeView::Fault{detail,..}=&outcome{
                 let step=advance_original_fault_capture(&mut self.worker_fault_capture,detail,&mut self.terminal_fault,grant);
                 if self.worker_fault_capture.is_none()&&self.terminal_fault.is_some(){self.finish_original_worker_fault_capture();}
                 return Ok(step);
+            }
+            if self.verb == semio_plugin_decl_app::tool_contract::PROJECTION_CAPTURE_TOOL_ID && !self.user_cancel_requested && !cx.is_cancelled() && matches!(&outcome, semio_framework_job::JobOutcomeView::Complete { output: Some(_), .. }) {
+                return Ok(PluginLifecycleStep::AwaitingInput { reason: "projection result awaits its exact mounted recipient" });
             }
             self.terminal_seen=outcome.is_terminal();
             match outcome{
@@ -722,8 +755,8 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
     }
 
     /// 🏁️ The terminal publication this operation currently presents to its owner: a captured fault, a fault page, a cancelled terminal page, or a successful terminal or download page; `None` while only progress pages are presented. See [`Self::acknowledge_result_page`].
-    pub fn terminal_publication(&self) -> Option<Result<(), semio_plugin_decl_app::tool_contract::ArtifactBoundedToolFault>> {
-        use semio_plugin_decl_app::tool_contract::{ArtifactBoundedToolFault, decode_typed_operation_fault_page};
+    pub fn terminal_publication(&self) -> Option<Result<(), ArtifactBoundedToolFault>> {
+        use semio_plugin_decl_tool_records::decode_typed_operation_fault_page;
         self.terminal_fault.map(Err).or_else(|| {
             let page = self.result_page.as_ref()?;
             match page.lane {
@@ -733,6 +766,17 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
                 _ => None,
             }
         })
+    }
+
+    fn original_read_should_park(worker: bool, waiting: bool, cancelled: bool, settled: bool) -> bool { worker && waiting && !cancelled && settled }
+    /// ⏸️ Parks only the settled worker of the operation whose Original reply is outstanding.
+    pub fn original_read_parked(&self) -> bool {
+        Self::original_read_should_park(
+            self.stage == MountedTypedCommandFullOperationStage::Worker,
+            self.original_read_wake.as_ref().is_some_and(|wake| wake.is_waiting()),
+            self.user_cancel_requested || self.terminal_seen || self.cancellation_lease.as_ref().is_some_and(|lease| lease.cancel_token().is_cancelled_now()),
+            !self.original_producer_pending() && self.session_rejected.is_none() && !self.worker_semantic_pending && !self.worker_outcome_pending && !self.worker_resume_pending && self.worker_fault_capture.is_none() && self.session.as_ref().is_some_and(|session| session.poll() == semio_framework_job_worker::WorkerJobPoll::Idle),
+        )
     }
 
     pub fn acknowledge_result_page(&mut self, token: TypedOperationResultToken) -> Result<bool, Fault> {
@@ -893,6 +937,7 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
         if let Some(owner)=self.committed_witness.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<Box<semio_plugin_publication_mounted::provisional_witness::ProvisionalCommitWitness>>>(),release_bytes:size_of::<semio_plugin_publication_mounted::provisional_witness::ProvisionalCommitWitness>(),..item})}else{owner.retirement_demands()}}
         if self.close_fault_pending() { return self.close_fault_demands(body); }
         if self.worker_retirement_pending() { return self.worker_retirement_demands(body); }
+        if self.original_read_wake.is_some() || self.original_read_wake_retirement.is_some() { return semio_plugin_ownership::bounded_ownership::plugin_typed_owner_demand(&self.original_read_wake,&self.original_read_wake_retirement,body); }
         if let Some(owner)=self.diagnostics.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<diagnostic_publication::OperationDiagnosticPublication>>(),..item})}else{owner.next_demand(body)}}
         if self.pending_window_config_receipt.is_some() { return Ok(RetirementDemand { copy_bytes: size_of::<store::os_store::presence::LaneItemReceipt>(), ..item }); }
         if self.granted_retirement_ready() && self.granted_retirement_pending() { return self.granted_retirement_demands(body); }
@@ -931,6 +976,7 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
         }
         if self.close_fault_pending(){return semio_plugin_ownership::bounded_ownership::original_lifecycle_effect_step(cx,grant,demand,|_,effect|Ok((PluginLifecycleStep::Progress(self.close_fault_step(effect)?.progress()),false))).map_err(semio_framework_job::OriginalTurnFailure::from);}
         if self.worker_retirement_pending() { return self.retire_worker_step(cx); }
+        if self.original_read_wake.is_some() || self.original_read_wake_retirement.is_some() { return semio_plugin_ownership::bounded_ownership::original_lifecycle_effect_step(cx,grant,demand,|_,effect|{let step=semio_plugin_ownership::bounded_ownership::plugin_settle_value(semio_plugin_ownership::bounded_ownership::plugin_typed_owner_original(&mut self.original_read_wake,&mut self.original_read_wake_retirement,effect))?;Ok((PluginLifecycleStep::Progress(step.progress()),false))}).map_err(semio_framework_job::OriginalTurnFailure::from); }
         if self.pending_window_config_receipt.take().is_some(){return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress{copied_bytes:size_of::<store::os_store::presence::LaneItemReceipt>(),..item}));}
         if self.granted_retirement_ready() && self.granted_retirement_pending() {
             let step = self.granted_retirement_step(cx,grant)?;

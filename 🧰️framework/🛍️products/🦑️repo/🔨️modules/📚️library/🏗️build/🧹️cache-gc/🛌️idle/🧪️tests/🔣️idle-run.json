@@ -2,16 +2,29 @@
   {
     "dryRun": true,
     "actions": [
-      "dependencies:plan",
-      "images:plan"
+      "dependencies:plan"
     ]
   },
   {
     "dryRun": false,
     "actions": [
       "dependencies:collect",
-      "retire",
-      "images:reclaim"
+      "retire"
     ]
+  },
+  {
+    "dryRun": true,
+    "selected": ["dependencies"],
+    "actions": ["dependencies:plan"]
+  },
+  {
+    "dryRun": false,
+    "selected": ["dependencies"],
+    "actions": ["dependencies:collect"]
+  },
+  {
+    "dryRun": false,
+    "selected": ["products"],
+    "actions": []
   }
 ]

@@ -9,7 +9,7 @@
       "café"
     ],
     "fingerprint": "unbounded:01234567-89ab-4cde-8012-000000000001",
-    "key": "capacity run#6b01ccdf7efb3c1c876eac8d3b5456902177fcf645dd185821afbf5961237219"
+    "key": "capacity run#eaee6bf25226f6e686c4040d16024e28d5fef779dda533da5f3fc54ee6421933"
   },
   {
     "args": [
@@ -21,7 +21,7 @@
       "café"
     ],
     "fingerprint": "unbounded:01234567-89ab-4cde-8012-000000000002",
-    "key": "capacity run#37b0781f485791a2cb58e550f47d34f102edc6e1e9a075d0c28ebb313fc8bf1e"
+    "key": "capacity run#4e52a97259515d3eda6426961b5e795c6d337dd07e6a1aa96bbf940a781d847d"
   },
   {
     "args": [
@@ -33,7 +33,7 @@
       "café"
     ],
     "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
-    "key": "capacity run#05307209564ee6722fd26703384a9937298dd4d97fe771ef4a19a30afc441e46"
+    "key": "capacity run#5adae6ff8d1b2e81c6be8779db76046c5bd6b6df62347338a4860f8e0a0e1cec"
   },
   {
     "args": [
@@ -45,6 +45,30 @@
       "café"
     ],
     "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2",
-    "key": "capacity run#d67eddcec475cf301d70dbb14789280e5a04b3bcca2aadd36b1c1ae16f556456"
+    "key": "capacity run#1f3f72bfdb0ff6692b3b4751c7106a3bb16a14735b3fa80de69e1150f1287a2b"
+  },
+  {
+    "args": [
+      "capacity",
+      "run",
+      "--language=en",
+      "--",
+      "command",
+      "--language=de",
+      "café"
+    ],
+    "fingerprint": "unbounded:01234567-89ab-4cde-8012-000000000001",
+    "key": "capacity run#eaee6bf25226f6e686c4040d16024e28d5fef779dda533da5f3fc54ee6421933"
+  },
+  {
+    "args": [
+      "capacity",
+      "run",
+      "--",
+      "command",
+      "café"
+    ],
+    "fingerprint": "unbounded:01234567-89ab-4cde-8012-000000000001",
+    "key": "capacity run#dd256f81f39a41856f1f278aff687a5a9d9adbffe21187dd4f18596c8fc4763e"
   }
 ]

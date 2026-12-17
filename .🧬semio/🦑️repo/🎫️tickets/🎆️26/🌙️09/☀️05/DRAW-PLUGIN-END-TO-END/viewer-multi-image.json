@@ -1,0 +1,1 @@
+{"version":1,"assets":[{"id":"shared","rgba":[255,0,0,255]},{"id":"shared","rgba":[0,255,0,255]},{"id":"blue","rgba":[0,0,255,255]}],"records":[{"assetId":"shared","uriIndex":0},{"assetId":"shared","uriIndex":0},{"assetId":"blue","uriIndex":2}],"wrongDuplicateIndex":1}

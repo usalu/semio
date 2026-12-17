@@ -3,13 +3,16 @@ import { setTimeout as sleep } from "node:timers/promises";
 /** 🧭️ Selects an explicitly verified, single-worker official host. */
 export function officialHost(env) {
   const url = env.PDF_OFFICIAL_URL;
-  if (!url) return undefined;
+  const module = env.PDF_OFFICIAL_CUT_MODULE;
+  const sourceRoot = env.PDF_OFFICIAL_SOURCE_ROOT;
+  if (!url && !module && !sourceRoot) return undefined;
+  if (!url || Boolean(module) !== Boolean(sourceRoot)) throw new Error("A PDF source cut requires the official origin, cut module, and source root");
   const parsed = new URL(url);
   if (parsed.protocol !== "http:" || parsed.hostname !== "127.0.0.1" || !parsed.port || parsed.pathname !== "/" || parsed.search || parsed.hash || parsed.username || parsed.password) throw new Error("Official PDF host must be an explicit loopback HTTP origin");
   const proof = env.PDF_ACCEPTANCE_STAGED_PROOF, instance = env.PDF_OFFICIAL_INSTANCE;
   if (!proof || !instance) throw new Error("Official PDF host requires a staged proof and official instance path");
   if (env.PDF_ACCEPTANCE_JOBS && env.PDF_ACCEPTANCE_JOBS !== "1") throw new Error("Official PDF host requires one worker");
-  return { url: parsed.href, proof, instance, jobs: 1 };
+  return { url: parsed.href, proof, instance, jobs: 1, ...(module && sourceRoot ? { cut: { module, sourceRoot } } : {}) };
 }
 
 /** 🩺 Waits for the official HTTP endpoint within a cancellable readiness window. */

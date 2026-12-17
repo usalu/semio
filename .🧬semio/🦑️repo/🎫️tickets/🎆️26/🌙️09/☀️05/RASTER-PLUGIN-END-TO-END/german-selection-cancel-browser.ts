@@ -1,0 +1,66 @@
+import { plugin } from "bun";
+import { readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import assert from "node:assert/strict";
+
+const target = join(import.meta.dir, "🔬️raster-browser-workflow.ts");
+let source = await readFile(target, "utf8");
+const anchor = '  await page.mouse.click(bucketPoint.x, bucketPoint.y);\n  const filled =';
+assert.equal(source.split(anchor).length, 2, "Workflow anchor changed");
+source = source.replace(anchor, `
+  assert.equal(source.info.width, source.info.height);
+  const firstPixel = Math.floor(source.info.width / 2);
+  await editor.focus(); await page.keyboard.press("m");
+  await surface.and(page.locator('[data-scene-utility="selectMarquee"]')).waitFor({timeout:15000});
+  for(let i=0;i<6;i++) await page.keyboard.press("Shift+ArrowRight");
+  for(let i=0;i<4;i++) await page.keyboard.press("Shift+ArrowDown");
+  await page.keyboard.press("Enter");
+  await surface.getByRole("status").filter({hasText:/^Edit applied$/}).waitFor({timeout:90000});
+  const overlay = surface.locator('canvas[aria-hidden="true"]');
+  await page.waitForFunction(selector=>{const c=document.querySelector(selector+' canvas[aria-hidden="true"]');if(!c)return false;const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;return d.some((v,i)=>i%4===3&&v!==0);},composite,{timeout:30000});
+  await seatLocale(page,"de");
+  const germanEditor=surface.getByRole("application").first();
+  await germanEditor.focus(); await page.keyboard.press("w");
+  await surface.and(page.locator('[data-scene-utility="selectWand"]')).waitFor({timeout:15000});
+  await page.getByRole("button",{name:"Aufgaben",exact:true}).click();
+  await germanEditor.focus();
+  await page.keyboard.press("Enter");
+  const pending=surface.getByRole("status").filter({hasText:/^Passende Pixel werden gesucht;/});
+  await pending.waitFor({timeout:15000});
+  const cancel=page.getByRole("button",{name:/ abbrechen$/i}).and(page.locator('[data-semio-task-manager-cancel^="operation:"]:visible'));
+  await cancel.waitFor({state:"visible",timeout:15000});
+  const taskIdentity=await cancel.getAttribute("data-semio-task-manager-cancel");
+  assert(taskIdentity?.startsWith("operation:"),"Expected a native operation task");
+  await cancel.click();
+  await cancel.waitFor({state:"hidden",timeout:90000});
+  await pending.waitFor({state:"hidden",timeout:90000});
+  await page.getByRole("button",{name:"Aufgaben",exact:true}).click();
+  await seatLocale(page,"en");
+  assert.deepEqual((await png(page)).data,before.data,"Cancelled selection must preserve every exported pixel");
+  await seatLocale(page,"de");
+  await germanEditor.focus(); await page.keyboard.press("g");
+  await surface.and(page.locator('[data-scene-utility="paintBucket"]')).waitFor({timeout:15000});
+  await page.keyboard.press("Enter");
+  const changed=await waitForImportedAsset(page,originalAsset,true);
+  await seatLocale(page,"en");
+  const expectedSelected=Buffer.from(before.data);
+  for(let y=top+firstPixel;y<top+firstPixel+5;y++) for(let x=left+firstPixel;x<left+firstPixel+7;x++) expectedSelected.set([40,120,220,255],(y*before.info.width+x)*4);
+  assert.deepEqual((await png(page)).data,expectedSelected,"The next Bucket must honor exactly the old 7×5 selection");
+  await action(page,"undo"); await waitForImportedAsset(page,originalAsset);
+  assert.deepEqual((await png(page)).data,before.data,"Undo must restore every source pixel");
+  await action(page,"redo"); await waitForImportedAsset(page,changed);
+  assert.deepEqual((await png(page)).data,expectedSelected,"Redo must restore the exact selected fill");
+  console.log("[GERMAN SELECTION CANCEL] native task, prior selection, exact pixels and undo/redo passed",taskIdentity);
+  await browser.close(); await rm(downloadsPath,{recursive:true,force:true}); process.exit(0);
+` + anchor);
+if(process.env.RASTER_TRACE_DEFERRED_CANCEL==="1"){
+  const setup="  const page = await (await browser.newContext(options)).newPage();";
+  assert.equal(source.split(setup).length,2,"Page setup anchor changed");
+  source=source.replace(setup,setup+"\n"+"  await page.route(url => decodeURIComponent(url.pathname).endsWith(\"/🔌️PluginRuntime/🔁️turn-settle/🟦️.ts\"), async route => {\n    const headers={...route.request().headers()}; delete headers[\"if-none-match\"]; delete headers[\"if-modified-since\"];\n    const response=await route.fetch({headers});\n    assert.equal(response.status(),200);\n    let source=await response.text();\n    const needle=\"    else if (zeroProgress >= PLUGIN_UI_ZERO_PROGRESS_CONTINUATION_LIMIT) {\";\n    assert.equal(source.split(needle).length,2,\"Served settle trace anchor must match once\");\n    const observed=needle+\"\\n      console.warn('[RASTER DEFERRED FAULT]', JSON.stringify({actorId,call:call?.label??null,deferredEvents,deferredBefore,reply:continued.deferredEvents??null,ingressOwed,needed:outstanding(),requested:owed(),acknowledgements:acknowledgements.length,status:wireTurnStatusTag(continued.status),prior:results.filter(x=>x.deferredEvents!==undefined).slice(-12).map(x=>x.deferredEvents)}));\";\n    source=source.replace(needle,observed);\n    await route.fulfill({response,body:source});\n  });\n  page.on(\"console\",message=>{if(message.text().startsWith(\"[RASTER DEFERRED FAULT]\"))console.log(message.text());});\n");
+}
+new Bun.Transpiler({loader:"tsx"}).transformSync(source);
+if(process.argv.includes("--check")){console.log("[GERMAN SELECTION CANCEL] workflow anchor and transformed syntax verified");process.exit(0);}
+assert(process.argv[2]&&!process.argv[2].startsWith("--"),"Pass the React server URL");
+process.env.RASTER_WORKFLOW_IMPORT_SIZE??="32";
+await plugin({name:"german-selection-cancel",setup(build){build.onLoad({filter:/raster-browser-workflow[.]ts$/},()=>({contents:source,loader:"ts",resolveDir:dirname(target)}));}});
+await import(target);

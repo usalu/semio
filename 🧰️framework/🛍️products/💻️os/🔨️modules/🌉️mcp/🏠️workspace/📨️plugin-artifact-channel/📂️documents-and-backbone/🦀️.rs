@@ -83,19 +83,28 @@ impl PluginArtifactChannel {
         let payload = command.encode().map_err(|error| Self::not_wired("document-backbone bind", error))?;
         let instance_name = instance.to_string();
         let event = semio_framework::kernel::Event::Message { source: semio_framework::kernel::MessageEndpoint::Shell { instance: semio_framework::kernel::PluginInstanceId(instance_name.clone()) }, payload };
-        self.with_native_turn(instance, &[event], |channel, turn| {
-            let mut receipts = turn.effects.iter().filter_map(|effect| match effect {
-                semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Shell { instance: target }, payload } if target.0 == instance_name => Some(payload),
-                _ => None,
-            });
-            let receipt = receipts.next().ok_or_else(|| Self::not_wired("document-backbone bind", "the guest returned no shell receipt"))?;
-            if receipts.next().is_some() { return Err(Self::not_wired("document-backbone bind", "the guest returned multiple shell receipts")); }
-            semio_plugin::document_backbone_binding::require_document_backbone_binding_receipt_v1(receipt, &command).map_err(|error| Self::not_wired("document-backbone bind", error))?;
-            for effect in &turn.effects {
-                if let Some(egress) = document_backbone_payload(&channel.actor_label, effect) { channel.backbone_egress.push(egress.to_vec()); }
+        let deadline = std::time::Instant::now() + COMMAND_RESUME_WALL_BUDGET;
+        let scope = ActivationScope::detached();
+        loop {
+            let (receipt, admitted) = self.with_native_turn_scoped_disposition(instance, std::slice::from_ref(&event), &scope, |channel, turn| {
+                let mut receipts = turn.effects.iter().filter_map(|effect| match effect {
+                    semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Shell { instance: target }, payload } if target.0 == instance_name => Some(payload),
+                    _ => None,
+                });
+                let receipt = receipts.next();
+                if receipts.next().is_some() { return Err(Self::not_wired("document-backbone bind", "the guest returned multiple shell receipts")); }
+                for effect in &turn.effects {
+                    if let Some(egress) = document_backbone_payload(&channel.actor_label, effect) { channel.backbone_egress.push(egress.to_vec()); }
+                }
+                Ok(receipt.cloned())
+            })?;
+            if admitted {
+                let receipt = receipt.ok_or_else(|| Self::not_wired("document-backbone bind", "the guest returned no shell receipt"))?;
+                semio_plugin::document_backbone_binding::require_document_backbone_binding_receipt_v1(&receipt, &command).map_err(|error| Self::not_wired("document-backbone bind", error))?;
+                break;
             }
-            Ok(())
-        })?;
+            if std::time::Instant::now() >= deadline { return Err(Self::budget_fault("document-backbone bind")); }
+        }
         self.backbone_bindings.insert(instance);
         Ok(())
     }
@@ -200,8 +209,7 @@ impl PluginArtifactChannel {
         let mut owed = vec![semio_framework::kernel::Event::Message { source: semio_framework::kernel::MessageEndpoint::Backbone { uri: self.actor_label.clone() }, payload: message }];
         let deadline = std::time::Instant::now() + COMMAND_RESUME_WALL_BUDGET;
         loop {
-            let events = std::mem::take(&mut owed);
-            let outcome = self.with_native_turn(instance, &events, |channel, turn| {
+            let outcome = self.with_native_turn_scoped_disposition(instance, &owed[..1], &ActivationScope::detached(), |channel, turn| {
                 for effect in &turn.effects {
                     if let Some(egress) = document_backbone_payload(&channel.actor_label, effect) { channel.backbone_egress.push(egress.to_vec()); }
                     if let Some(fault) = shell_lane_fault(instance, effect) { return Err(fault); }
@@ -209,7 +217,8 @@ impl PluginArtifactChannel {
                 Ok((turn.lifecycle_receipt, matches!(turn.status, semio_framework::kernel::TurnStatus::Idle)))
             });
             if outcome.is_err() { self.discard_instance(instance); }
-            let (receipt, idle) = outcome?;
+            let ((receipt, idle), admitted) = outcome?;
+            if admitted { owed.remove(0); }
             if let Some(receipt) = receipt {
                 owed.push(semio_framework::kernel::Event::InstanceLifecycleAck(semio_framework::kernel::ActorInstanceLifecycleAck { receipt }));
             }

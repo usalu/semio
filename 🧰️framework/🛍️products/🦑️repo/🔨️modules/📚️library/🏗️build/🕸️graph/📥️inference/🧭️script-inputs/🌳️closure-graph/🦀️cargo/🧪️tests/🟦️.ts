@@ -30,6 +30,42 @@ const digests=(root:string,graph:ReturnType<typeof createClosureGraphV1>)=>Objec
 const ask=(root:string,edits:string[])=>{const run=Bun.spawnSync([python,"-I",oracle],{stdin:Buffer.from(JSON.stringify({root,owners:OWNERS,edits:edits.map(path=>({path}))}))});expect(run.exitCode,run.stderr.toString()).toBe(0);return JSON.parse(run.stdout.toString()) as{reach:Record<string,string[]>;moved:string[][]};};
 const moved=(before:Record<string,string>,after:Record<string,string>)=>OWNERS.filter(owner=>before[owner]!==after[owner]).sort();
 
+test("a changed inherited workspace path replaces held crate edges before following them",async()=>{
+ const root=fixture();
+ try{
+  await Bun.sleep(2100);
+  const first=cargoCrateNodesV1(root,"a"),old=first.nodes.get(cargoOwnerRootV1(root,"a"))!;
+  expect(cargoNodeStampHoldsV1(root,old)).toBe(true);
+  const {workspaceEvidence:_,...prior}=old.extra;expect(cargoNodeStampHoldsV1(root,{...old,extra:prior})).toBe(false);
+  writeFileSync(join(root,"Cargo.toml"),TREE["Cargo.toml"]!.replace('b={path="b"}','b={path="c"}'));
+  rmSync(join(root,"b"),{recursive:true,force:true});
+  expect(cargoNodeStampHoldsV1(root,old)).toBe(false);
+  const held=(key:string)=>{const node=first.nodes.get(key);return node&&cargoNodeStampHoldsV1(root,node)?node:undefined;};
+  const reused=cargoCrateNodesV1(root,"a",{held}),fresh=cargoCrateNodesV1(root,"a"),reach=(nodes:Map<string,any>,rootKey:string)=>{const graph=createClosureGraphV1();graph.update(nodes.values());return graph.reach([rootKey]).keys.filter(key=>JSON.parse(key)[0]==="crate").map(key=>(JSON.parse(key)[1] as string).slice("{workspaceRoot}/".length)).sort();};
+  const run=Bun.spawnSync([python,"-I",oracle],{stdin:Buffer.from(JSON.stringify({root,owners:["a"],edits:[]}))});
+  expect(run.exitCode,run.stderr.toString()).toBe(0);
+  expect(reach(reused.nodes,reused.root)).toEqual((JSON.parse(run.stdout.toString()) as {reach:Record<string,string[]>}).reach.a!);
+  expect(reach(reused.nodes,reused.root)).toEqual(reach(fresh.nodes,fresh.root));
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a nearer workspace manifest invalidates a held crate selection",async()=>{
+ const root=fixture();
+ try{
+  const crate=join(root,"nested/pkg");mkdirSync(join(crate,"src"),{recursive:true});
+  writeFileSync(join(crate,"Cargo.toml"),'[package]\nname="nested"\nversion="0.1.0"\nedition="2021"\n[dependencies]\nb={workspace=true}\n');
+  writeFileSync(join(crate,"src/lib.rs"),"pub fn nested(){}\n");
+  await Bun.sleep(2100);
+  const first=cargoCrateNodesV1(root,"nested/pkg"),old=first.nodes.get(cargoOwnerRootV1(root,"nested/pkg"))!;
+  expect(cargoNodeStampHoldsV1(root,old)).toBe(true);
+  writeFileSync(join(root,"nested/Cargo.toml"),'[workspace]\n[workspace.dependencies]\nb={path="../c"}\n');
+  expect(cargoNodeStampHoldsV1(root,old)).toBe(false);
+  const held=(key:string)=>{const node=first.nodes.get(key);return node&&cargoNodeStampHoldsV1(root,node)?node:undefined;},reused=cargoCrateNodesV1(root,"nested/pkg",{held}),fresh=cargoCrateNodesV1(root,"nested/pkg"),edges=(rows:Map<string,any>,key:string)=>rows.get(key).edges;
+  expect(edges(reused.nodes,reused.root)).toEqual(edges(fresh.nodes,fresh.root));
+  expect(edges(reused.nodes,reused.root)).toContain(JSON.stringify(["crate","{workspaceRoot}/c",0]));
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
 test("an edit of one crate's sources moves exactly the owners whose dependency closure holds it, the lock moves its workspace, an unread file moves nothing",()=>{
  const root=fixture();
  try{

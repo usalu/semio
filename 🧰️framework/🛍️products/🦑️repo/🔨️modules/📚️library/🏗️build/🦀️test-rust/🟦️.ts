@@ -162,7 +162,7 @@ export function testRustQueryKindV1(query:string,packages:readonly TestRustPacka
 
 const directoryOf=(file:string,packages:readonly TestRustPackageV1[])=>{
  const path=file.replaceAll("\\","/");
- return packages.filter(row=>row.directory!==undefined&&path.startsWith(row.directory+"/")).sort((a,b)=>b.directory!.length-a.directory!.length)[0];
+ return packages.filter(row=>row.directory!==undefined&&(path===row.directory||path.startsWith(row.directory+"/"))).sort((a,b)=>b.directory!.length-a.directory!.length)[0];
 };
 
 /** 🧺️ The packages the listing run has to build: the owners of the given files when every query is a file, else the whole workspace (`workspace`). */
@@ -199,15 +199,24 @@ const qualified=(row:TestRustListedV1,packages:readonly TestRustPackageV1[])=>{
 export function testRustResolveV1(query:string,listed:readonly TestRustListedV1[],packages:readonly TestRustPackageV1[]):readonly string[]{
  const kind=testRustQueryKindV1(query,packages);
  if(kind==="qualified")return[query];
- const none=(scope:string)=>failure("noMatch",{query,scope});
+ const none=(scope:string)=>failure("noMatch",{query,scope}),everyTest=(name:string)=>[...new Set(listed.filter(row=>row.package===name).map(row=>qualified(row,packages)))].sort();
  if(kind==="name"){
   const found=listed.filter(row=>row.name===query||row.name.endsWith("::"+query)),paths=[...new Set(found.map(row=>qualified(row,packages)))].sort();
-  if(paths.length===0)throw none("name");
+  if(paths.length===0){
+   const crate=packages.find(row=>row.lib===crateName(query)||crateName(row.package)===crateName(query)),every=crate===undefined?[]:everyTest(crate.package);
+   if(every.length===0)throw none(crate===undefined?"name":"crate");
+   return every;
+  }
   if(paths.length>1)throw failure("ambiguous",{query,count:paths.length,candidates:paths.slice(0,8).join(", ")+(paths.length>8?", …":"")});
   return paths;
  }
  const owner=directoryOf(query,packages);
  if(owner===undefined)throw none("file");
+ if(query.replaceAll("\\","/").replace(/\/$/u,"")===owner.directory){
+  const every=everyTest(owner.package);
+  if(every.length===0)throw none("crate");
+  return every;
+ }
  const inside=query.replaceAll("\\","/").slice(owner.directory!.length+1).split("/"),stem=(name:string)=>name.replace(/\.rs$/u,"");
  let rows:readonly TestRustListedV1[]=[];
  if(inside[0]==="src"&&inside.length>1){

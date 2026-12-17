@@ -5,9 +5,9 @@ const done=(lines:readonly string[],reports:readonly string[]=[],code=0):NativeR
 
 test("the single-flight bridge asks the native area for the root with its capacity, the demand and the machine lines",async()=>{
  let asked:readonly string[]=[];
- const result=await collectNativeOnceV1("/cache/u",1000.9,{demandBytes:77.5,run:async request=>{asked=request.args;request.onOutput("bytes=4096",()=>{});request.onOutput('applied={"lanes":2,"incremental":1,"retired":3,"images":1,"spillBytes":9}',()=>{});return{code:0};}});
+ const result=await collectNativeOnceV1("/cache/u",1000.9,{demandBytes:77.5,run:async request=>{asked=request.args;request.onOutput("bytes=4096",()=>{});request.onOutput('applied={"lanes":2,"incremental":1,"retired":3,"spillBytes":9}',()=>{});return{code:0};}});
  expect(asked).toEqual(["cache","gc","--area=cargo-unit-hashes","--store=/cache/u","--capacity=1000","--bytes","--reclaim=77"]);
- expect(result).toEqual({running:false,applied:{lanes:2,incremental:1,sessions:0,nativeBytes:4096,retired:3,images:1}});
+ expect(result).toEqual({running:false,applied:{lanes:2,incremental:1,sessions:0,nativeBytes:4096,retired:3}});
 });
 
 test("a collector that is already at work answers running, and no demand leaves out the reclaim argument",async()=>{
@@ -30,4 +30,8 @@ test("a cancelled child rethrows as an abort, a failing child and an answer with
  const controller=new AbortController();controller.abort(new Error("stop"));let started=false;
  await expect(collectNativeOnceV1("/cache/u",5,{signal:controller.signal,run:async()=>{started=true;return{code:0};}})).rejects.toThrow("stop");
  expect(started).toBe(false);
+});
+
+test("a failing child names its last lines in the error, so the cause of a failed collection survives the caller that prints no progress",async()=>{
+ await expect(collectNativeOnceV1("/cache/u",5,{run:done([],["error: unknown option --capacity","usage: repo cache gc"],1)})).rejects.toThrow("exit code 1: error: unknown option --capacity | usage: repo cache gc");
 });

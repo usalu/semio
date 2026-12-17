@@ -1,6 +1,6 @@
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {homedir,tmpdir} from "node:os";
 import {detachDiskImageV1} from "../../../💿️image-detach/🟦️.ts";
 import {dirname,isAbsolute,join,relative,sep} from "node:path";
@@ -49,9 +49,12 @@ export const landOverlayVolumePathsV1=(home:string=homedir(),limits:LandOverlayV
 /** 🏷️ Whether every marker file of the policy exists below a volume root with its content. */
 export const landOverlayVolumeMarkedV1=(mount:string,limits:LandOverlayVolumePolicyV1=rules):boolean=>limits.markers.every(marker=>{try{return readFileSync(join(mount,marker.path),"utf8")===marker.text;}catch{return false;}});
 
-/** ✍️ Writes the marker files below a volume root: `.fseventsd/no_log` keeps the event daemon from journaling the volume, `.metadata_never_index` keeps Spotlight from indexing it, the identity file names it. */
-export function landOverlayVolumeMarkV1(mount:string,limits:LandOverlayVolumePolicyV1=rules):void{
- for(const marker of limits.markers){mkdirSync(dirname(join(mount,marker.path)),{recursive:true});writeFileSync(join(mount,marker.path),marker.text);}
+/** ✍️ Writes the marker files below a volume root: `.fseventsd/no_log` keeps the event daemon from journaling the volume, `.metadata_never_index` keeps Spotlight from indexing it, the identity file names it. Every marker is written on its own and a refusal (on a mounted volume macOS owns `.fseventsd` as root, so `EACCES`) never throws: it answers the markers it could not write, so a volume that only lacks the event-log marker stays usable.
+ * @see https://developer.apple.com/library/archive/documentation/Darwin/Conceptual/FSEvents_ProgGuide/FileSystemEventSecurity/FileSystemEventSecurity.html */
+export function landOverlayVolumeMarkV1(mount:string,limits:LandOverlayVolumePolicyV1=rules):readonly string[]{
+ const failed:string[]=[];
+ for(const marker of limits.markers){const path=join(mount,marker.path),parent=dirname(path);try{let valid=false;try{const file=lstatSync(path);valid=lstatSync(parent).isDirectory()&&file.isFile()&&file.nlink===1&&readFileSync(path,"utf8")===marker.text;}catch{}if(valid)continue;mkdirSync(parent,{recursive:true});writeFileSync(path,marker.text);}catch{failed.push(marker.path);}}
+ return Object.freeze(failed);
 }
 
 /** 🔭️ Observes the volume below a home folder; a mount is a folder on another device than the home folder. */
@@ -103,7 +106,7 @@ export function landEnsureOverlayVolumeV1(home:string=homedir(),ports:LandOverla
    if(next==="create"){const seed=mkdtempSync(join(tmpdir(),"semio-lv-seed-"));try{landOverlayVolumeMarkV1(seed,limits);result=run(limits.create.program,limits.create.arguments.map(argument=>fill(argument,{megabytes:String(limits.maximumBytes/1048576),volumeName:limits.volumeName,uid:String(process.getuid?.()??0),gid:String(process.getgid?.()??0),seed,image:paths.image})));}finally{rmSync(seed,{recursive:true,force:true});}}
    else if(next==="attach"){mkdirSync(paths.mount,{recursive:true});result=attach();}
    else if(next==="mark"){
-    landOverlayVolumeMarkV1(paths.mount,limits);
+    if(landOverlayVolumeMarkV1(paths.mount,limits).length)return done(existsSync(join(paths.mount,limits.identity))?paths.mount:undefined);
     const detached=detachDiskImageV1({image:paths.image,mount:paths.mount,force:"never"},{run:(program,args)=>{const ran=run(program,args);return{status:ran.status,stdout:ran.output,message:ran.output.trim().split("\n")[0]??""};}});
     result={status:detached.detached?0:detached.status??1,output:detached.message??""};
     if(result.status===0)result=attach();

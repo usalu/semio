@@ -1,0 +1,37 @@
+{
+  "catalogue": [
+    "ISO-01",
+    "ISO-02",
+    "ISO-03"
+  ],
+  "geometry": [
+    "ISO-04",
+    "ISO-05",
+    "ISO-11"
+  ],
+  "exchange-geometry": [
+    "ISO-13",
+    "ISO-14",
+    "ISO-15",
+    "ISO-16",
+    "ISO-18"
+  ],
+  "dictionary": [
+    "ISO-06",
+    "ISO-07",
+    "ISO-19",
+    "ISO-20",
+    "ISO-21",
+    "ISO-22",
+    "ISO-23",
+    "ISO-24"
+  ],
+  "exchange": [
+    "ISO-08",
+    "ISO-09",
+    "ISO-10",
+    "ISO-12",
+    "ISO-17",
+    "ISO-25"
+  ]
+}

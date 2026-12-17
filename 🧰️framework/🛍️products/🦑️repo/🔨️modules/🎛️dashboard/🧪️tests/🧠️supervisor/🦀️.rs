@@ -76,7 +76,12 @@ mod subject {
         view.spawn("r", child_command(ctx, "print", &["3"], &daemon.root));
         view.waited(30, "the first run to end", |view| done(view, "r"))?;
         let first = view.session("r")?;
-        view.send(&ClientMsg::Restart { session_id: "r".into() });
+        {
+            let target: String = "r".into();
+            let session = dashboard_daemon::control::tasks(&mut view.connection, std::time::Duration::from_secs(5)).unwrap()
+                .into_iter().find(|row| row.session_id == target).unwrap();
+            view.send(&session.task_action(dashboard_wire::ipc::TaskAction::Restart).unwrap());
+        }
         view.waited(30, "the second run to end", |view| view.sessions.get("r").is_some_and(|session| session.started_ms > first.started_ms && session.status == SessionStatus::Exited))?;
         view.waited(10, "both runs in one log", |view| view.text("r").matches("child-output-line-2").count() == 2)?;
         Ok(Outcome::projection(object(vec![("runs", number(2)), ("newProcess", flag(view.session("r")?.pid != first.pid)), ("bothRunsInOneLog", flag(view.text("r").matches("child-output-line-2").count() == 2))])))
@@ -138,9 +143,19 @@ mod subject {
         view.waited(10, "the stale stop to be refused", |view| view.failed("stale_task"))?;
         let still_running = view.session("polite")?.status == SessionStatus::Running;
         view.send(&ClientMsg::StopRun { session_id: "polite".into(), pid, started_ms });
-        view.send(&ClientMsg::Kill { session_id: "victim".into() });
+        {
+            let target: String = "victim".into();
+            let session = dashboard_daemon::control::tasks(&mut view.connection, std::time::Duration::from_secs(5)).unwrap()
+                .into_iter().find(|row| row.session_id == target).unwrap();
+            view.send(&session.task_action(dashboard_wire::ipc::TaskAction::Kill).unwrap());
+        }
         view.waited(20, "the first and the third to end", |view| done(view, "polite") && done(view, "victim"))?;
-        view.send(&ClientMsg::Stop { session_id: "stubborn".into() });
+        {
+            let target: String = "stubborn".into();
+            let session = dashboard_daemon::control::tasks(&mut view.connection, std::time::Duration::from_secs(5)).unwrap()
+                .into_iter().find(|row| row.session_id == target).unwrap();
+            view.send(&session.task_action(dashboard_wire::ipc::TaskAction::Stop).unwrap());
+        }
         view.waited(30, "the stubborn task to end", |view| done(view, "stubborn"))?;
         let code = |view: &super::harness::View, id: &str| -> Result<i64, String> { Ok(view.session(id)?.code.map_or(-1, i64::from)) };
         Ok(Outcome::projection(object(vec![
@@ -205,7 +220,12 @@ mod subject {
         again.attach("again");
         again.waited(20, "the replay of the second view", replayed_whole)?;
         let receipt = again.text(&id).contains(&fixture.str("receipt"));
-        view.send(&ClientMsg::Restart { session_id: id.clone() });
+        {
+            let target: String = id.clone();
+            let session = dashboard_daemon::control::tasks(&mut view.connection, std::time::Duration::from_secs(5)).unwrap()
+                .into_iter().find(|row| row.session_id == target).unwrap();
+            view.send(&session.task_action(dashboard_wire::ipc::TaskAction::Restart).unwrap());
+        }
         view.waited(30, "the new run to be ready", |view| view.sessions.get(&id).is_some_and(|session| session.status == SessionStatus::Running && session.started_ms > first.started_ms) && view.text(&id).matches(&ready).count() == 2)?;
         let current = view.session(&id)?;
         let (old_pid, old_started) = (first.pid.ok_or("an ended task keeps its process identity")?, first.started_ms);

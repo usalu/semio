@@ -1,0 +1,266 @@
+[
+  {
+    "name": "funded transfer",
+    "owner": {
+      "kind": "typed",
+      "token": {
+        "receiver": 7,
+        "operation": 42,
+        "generation": 3,
+        "sequence": 5,
+        "attempt": 1
+      }
+    },
+    "request": {
+      "receiver": 7,
+      "operation": 42,
+      "generation": 3,
+      "sequence": 5,
+      "attempt": 1
+    },
+    "funded": true,
+    "destination_available": true,
+    "expected": "accepted",
+    "action": "retire"
+  },
+  {
+    "name": "unfunded retry",
+    "owner": {
+      "kind": "typed",
+      "token": {
+        "receiver": 7,
+        "operation": 42,
+        "generation": 3,
+        "sequence": 5,
+        "attempt": 1
+      }
+    },
+    "request": {
+      "receiver": 7,
+      "operation": 42,
+      "generation": 3,
+      "sequence": 5,
+      "attempt": 1
+    },
+    "funded": false,
+    "destination_available": true,
+    "expected": "pending",
+    "action": "retire"
+  },
+  {
+    "name": "occupied receiving lane",
+    "owner": {
+      "kind": "typed",
+      "token": {
+        "receiver": 7,
+        "operation": 42,
+        "generation": 3,
+        "sequence": 5,
+        "attempt": 1
+      }
+    },
+    "request": {
+      "receiver": 7,
+      "operation": 42,
+      "generation": 3,
+      "sequence": 5,
+      "attempt": 1
+    },
+    "funded": true,
+    "destination_available": false,
+    "expected": "pending",
+    "action": "retire"
+  },
+  {
+    "name": "cross instance",
+    "owner": {
+      "kind": "typed",
+      "token": {
+        "receiver": 7,
+        "operation": 42,
+        "generation": 3,
+        "sequence": 5,
+        "attempt": 1
+      }
+    },
+    "request": {
+      "receiver": 8,
+      "operation": 42,
+      "generation": 3,
+      "sequence": 5,
+      "attempt": 1
+    },
+    "funded": true,
+    "destination_available": true,
+    "expected": "unknown",
+    "action": "retire"
+  },
+  {
+    "name": "stale generation",
+    "owner": {
+      "kind": "typed",
+      "token": {
+        "receiver": 7,
+        "operation": 42,
+        "generation": 3,
+        "sequence": 5,
+        "attempt": 1
+      }
+    },
+    "request": {
+      "receiver": 7,
+      "operation": 42,
+      "generation": 2,
+      "sequence": 5,
+      "attempt": 1
+    },
+    "funded": true,
+    "destination_available": true,
+    "expected": "unknown",
+    "action": "retire"
+  },
+  {
+    "name": "stale attempt",
+    "owner": {
+      "kind": "typed",
+      "token": {
+        "receiver": 7,
+        "operation": 42,
+        "generation": 3,
+        "sequence": 5,
+        "attempt": 1
+      }
+    },
+    "request": {
+      "receiver": 7,
+      "operation": 42,
+      "generation": 3,
+      "sequence": 5,
+      "attempt": 0
+    },
+    "funded": true,
+    "destination_available": true,
+    "expected": "unknown",
+    "action": "retire"
+  },
+  {
+    "name": "stale sequence",
+    "owner": {
+      "kind": "typed",
+      "token": {
+        "receiver": 7,
+        "operation": 42,
+        "generation": 3,
+        "sequence": 5,
+        "attempt": 1
+      }
+    },
+    "request": {
+      "receiver": 7,
+      "operation": 42,
+      "generation": 3,
+      "sequence": 4,
+      "attempt": 1
+    },
+    "funded": true,
+    "destination_available": true,
+    "expected": "unknown",
+    "action": "retire"
+  },
+  {
+    "name": "different operation",
+    "owner": {
+      "kind": "typed",
+      "token": {
+        "receiver": 7,
+        "operation": 42,
+        "generation": 3,
+        "sequence": 5,
+        "attempt": 1
+      }
+    },
+    "request": {
+      "receiver": 7,
+      "operation": 43,
+      "generation": 3,
+      "sequence": 5,
+      "attempt": 1
+    },
+    "funded": true,
+    "destination_available": true,
+    "expected": "unknown",
+    "action": "retire"
+  },
+  {
+    "name": "business handle",
+    "owner": {
+      "kind": "business",
+      "token": {
+        "receiver": 7,
+        "operation": 42,
+        "generation": 3,
+        "sequence": 5,
+        "attempt": 1
+      }
+    },
+    "request": {
+      "receiver": 7,
+      "operation": 42,
+      "generation": 3,
+      "sequence": 5,
+      "attempt": 1
+    },
+    "funded": true,
+    "destination_available": true,
+    "expected": "unknown",
+    "action": "retire"
+  },
+  {
+    "name": "read racing after retirement admission",
+    "owner": {
+      "kind": "retired",
+      "token": {
+        "receiver": 7,
+        "operation": 42,
+        "generation": 3,
+        "sequence": 5,
+        "attempt": 1
+      }
+    },
+    "request": {
+      "receiver": 7,
+      "operation": 42,
+      "generation": 3,
+      "sequence": 5,
+      "attempt": 1
+    },
+    "funded": true,
+    "destination_available": true,
+    "expected": "unknown",
+    "action": "read"
+  },
+  {
+    "name": "retry after accepted",
+    "owner": {
+      "kind": "retired",
+      "token": {
+        "receiver": 7,
+        "operation": 42,
+        "generation": 3,
+        "sequence": 5,
+        "attempt": 1
+      }
+    },
+    "request": {
+      "receiver": 7,
+      "operation": 42,
+      "generation": 3,
+      "sequence": 5,
+      "attempt": 1
+    },
+    "funded": true,
+    "destination_available": true,
+    "expected": "unknown",
+    "action": "retire"
+  }
+]

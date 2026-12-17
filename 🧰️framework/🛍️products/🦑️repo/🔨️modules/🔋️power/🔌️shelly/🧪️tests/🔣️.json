@@ -1,0 +1,92 @@
+{
+  "device": {
+    "host": "192.168.10.32",
+    "id": "shellyplugsg3-aabbccddeeff",
+    "password": "simulated-device-secret",
+    "channel": 0
+  },
+  "methods": {
+    "Shelly.GetDeviceInfo": {
+      "id": "shellyplugsg3-aabbccddeeff",
+      "gen": 3,
+      "auth_en": true,
+      "auth_domain": "shellyplugsg3-aabbccddeeff"
+    },
+    "Shelly.GetConfig": {"switch:0": {"id": 0, "name": "Computer", "initial_state": "on", "auto_on": true, "auto_on_delay": 15, "auto_off": false}, "switch:2": {"id": 2, "name": "Monitor", "initial_state": "on", "auto_on": true, "auto_on_delay": 15, "auto_off": false}},
+    "Shelly.GetStatus": {"switch:0": {"id": 0, "output": true, "apower": 7.5}, "switch:2": {"id": 2, "output": true, "apower": 22.25, "timer_duration": 10}},
+    "Switch.GetConfig": {"id": 0, "name": "Computer", "initial_state": "on", "auto_on": true, "auto_on_delay": 10, "auto_off": false},
+    "Switch.GetStatus": {"id": 0, "output": true, "apower": 7.5},
+    "Switch.Set": {"was_on": true},
+    "Switch.SetConfig": {"restart_required": false},
+    "Sys.GetConfig": {"device": {"name": "semio-simulated-strip"}},
+    "Cloud.GetConfig": {"enable": false},
+    "Cloud.GetStatus": {"connected": false},
+    "Cloud.SetConfig": {"restart_required": false}
+  },
+  "writeParams": {
+    "type": "object",
+    "required": ["id", "on", "toggle_after"],
+    "additionalProperties": false,
+    "properties": {
+      "id": {"type": "integer", "minimum": 0, "maximum": 3},
+      "on": {"const": false},
+      "toggle_after": {"const": 10}
+    }
+  },
+  "cases": [
+    {"name": "safe idle host", "mutations": 1},
+    {"name": "generation four", "generation": 4, "channel": 3, "switchName": "Computer", "mutations": 1},
+    {"name": "swapped outlet", "generation": 4, "channel": 1, "switchName": "Monitor", "mutations": 0},
+    {"name": "unsupported generation", "generation": 2, "mutations": 0},
+    {"name": "meter threshold exceeded", "watts": 10.1, "mutations": 0},
+    {"name": "meter missing", "watts": null, "mutations": 0},
+    {"name": "meter negative", "watts": -1, "mutations": 0},
+    {"name": "relay off", "on": false, "mutations": 0},
+    {"name": "restore defaults to off", "config": {"initial_state": "off"}, "mutations": 0},
+    {"name": "automatic restore disabled", "config": {"auto_on": false}, "mutations": 0},
+    {"name": "automatic restore too soon", "config": {"auto_on_delay": 1}, "mutations": 0},
+    {"name": "automatic restore too late", "config": {"auto_on_delay": 600}, "mutations": 0},
+    {"name": "automatic shutdown enabled", "config": {"auto_off": true}, "mutations": 0},
+    {"name": "wrong device id", "wrongId": true, "mutations": 0},
+    {"name": "wrong challenge realm", "wrongRealm": true, "mutations": 0},
+    {"name": "authentication disabled", "unauthenticated": true, "mutations": 0},
+    {"name": "redirect rejected", "redirect": true, "mutations": 0},
+    {"name": "faulted relay", "status": {"errors": ["overpower"]}, "mutations": 0},
+    {"name": "relay timer already active", "status": {"timer_duration": 5}, "mutations": 0},
+    {"name": "Shelly cloud enabled", "cloudEnabled": true, "mutations": 0},
+    {"name": "write response lost", "dropWrite": true, "mutations": 1}
+  ],
+  "cloudCases": [
+    {"name": "disable enabled cloud connection", "cloudEnabled": true, "writes": 1, "success": true},
+    {"name": "already disabled cloud connection", "writes": 0, "success": true},
+    {"name": "foreign device name", "deviceName": "personal-strip", "cloudEnabled": true, "writes": 0, "success": false},
+    {"name": "cloud remains connected", "cloudEnabled": true, "cloudConnected": true, "writes": 1, "success": false}
+  ],
+  "bootstrapCloudCases": [
+    {"name": "disable cloud on a pinned unprovisioned device", "unauthenticated": true, "cloudEnabled": true, "outletName": "Computer", "writes": 1, "success": true},
+    {"name": "unprovisioned cloud already disabled", "unauthenticated": true, "outletName": "Computer", "writes": 0, "success": true},
+    {"name": "unprovisioned device wrong outlet name", "unauthenticated": true, "cloudEnabled": true, "outletName": "Monitor", "writes": 0, "success": false},
+    {"name": "unprovisioned device missing outlet name", "unauthenticated": true, "cloudEnabled": true, "writes": 0, "success": false},
+    {"name": "unprovisioned device blank outlet name", "unauthenticated": true, "cloudEnabled": true, "outletName": " ", "writes": 0, "success": false},
+    {"name": "unprovisioned device wrong system name", "unauthenticated": true, "cloudEnabled": true, "outletName": "Computer", "deviceName": "personal-strip", "writes": 0, "success": false},
+    {"name": "unprovisioned device wrong id", "unauthenticated": true, "cloudEnabled": true, "outletName": "Computer", "wrongId": true, "writes": 0, "success": false},
+    {"name": "authenticated device rejects bootstrap", "cloudEnabled": true, "outletName": "Computer", "writes": 0, "success": false},
+    {"name": "unprovisioned cloud remains connected", "unauthenticated": true, "cloudEnabled": true, "cloudConnected": true, "outletName": "Computer", "writes": 1, "success": false},
+    {"name": "unprovisioned write response lost", "unauthenticated": true, "cloudEnabled": true, "outletName": "Computer", "dropWrite": true, "writes": 1, "success": false}
+  ],
+  "restoreConfig": {"initial_state": "on", "auto_on": true, "auto_on_delay": 15, "auto_off": false},
+  "restoreCases": [
+    {"name": "configure one Gen4 outlet", "generation": 4, "channel": 2, "outletName": "Computer", "writes": 1, "success": true},
+    {"name": "restore settings already match", "outletName": "Computer", "config": {"auto_on_delay": 15}, "writes": 0, "success": true},
+    {"name": "restore configuration requires a local password", "unauthenticated": true, "outletName": "Computer", "writes": 0, "success": false},
+    {"name": "restore configuration requires disabled cloud", "cloudEnabled": true, "outletName": "Computer", "writes": 0, "success": false},
+    {"name": "restore configuration requires disconnected cloud", "cloudConnected": true, "outletName": "Computer", "writes": 0, "success": false},
+    {"name": "restore configuration rejects unnamed outlet", "writes": 0, "success": false},
+    {"name": "restore configuration rejects unexpected outlet name", "outletName": "Wrong name", "writes": 0, "success": false},
+    {"name": "restore configuration rejects unexpected system name", "outletName": "Computer", "deviceName": "personal-strip", "writes": 0, "success": false},
+    {"name": "restore configuration rejects an off outlet", "outletName": "Computer", "on": false, "writes": 0, "success": false},
+    {"name": "restore configuration rejects outlet faults", "outletName": "Computer", "status": {"errors": ["overpower"]}, "writes": 0, "success": false},
+    {"name": "restore configuration rejects an active timer", "outletName": "Computer", "status": {"timer_duration": 5}, "writes": 0, "success": false},
+    {"name": "restore settings failed verification", "outletName": "Computer", "ignoreRestore": true, "writes": 1, "success": false}
+  ]
+}

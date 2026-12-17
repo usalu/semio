@@ -1,0 +1,14 @@
+await import('./stage-band-model.mjs');
+await import('./stage-band-catalog.mjs');
+await import('./stage-band-flow.mjs');
+await import('./stage-band-sql-ts.mjs');
+await import('./stage-band-sql-rust.mjs');
+await import('./stage-band-semantic.mjs');
+await import('./stage-band-gesture.mjs');
+await import('./stage-band-preview.mjs');
+await import('./stage-band-admission.mjs');
+await import('./stage-band-editor.mjs');
+await import('./stage-band-exhaustive.mjs');
+await import('./stage-band-tests.mjs');
+await import('./stage-band-focused.mjs');
+await import('./stage-band-law.mjs');

@@ -1,6 +1,7 @@
 import{createHash,randomUUID}from"node:crypto";
 import{mkdir,open,rename,rm,type FileHandle}from"node:fs/promises";
 import{dirname}from"node:path";
+import{setImmediate}from"node:timers/promises";
 import{readBuildOwnerAdmissionV1,type BuildOwnerAdmissionV1}from"../../🚪️admission/🟦️.ts";
 import{createPackedRowListBuilderV1,createPackedRowStoreV1,sharedPackedRowStoreV1,type PackedRowListV1,type PackedRowStoreV1}from"../../../🧠️memory/🗜️packed-rows/🟨️.mjs";
 import{streamJsonObjectV1}from"./🌊️json-stream/🟦️.ts";
@@ -99,33 +100,60 @@ export async function* ownersOfAdmissionMemoV1(memo:{observations:readonly unkno
 /** 📏️ The size of one write of a memo: the text of the rows is cut into chunks of about this many characters, so writing a memo of hundreds of megabytes never holds the text of the whole memo. */
 const MEMO_CHUNK_CHARACTERS_V1=1<<20;
 
-/** 💾️ Remembers an admission by writing a temporary file and renaming it, so a reader sees a whole memo or none; the file is written in chunks (the text of the memo exists one chunk at a time, never whole) and stops as soon as it would exceed `maximumBytes` (answers false and leaves nothing behind). The bytes are those of `JSON.stringify(value)`; an owner that can say the JSON text of its facts (`factsText`) has them copied as they are, never parsed and written again. */
-export async function writeAdmissionMemoV1(path:string,value:AdmissionMemoV1,maximumBytes:number):Promise<boolean>{
- const temporary=path+"."+randomUUID(),tooLarge=Symbol("memo too large");let file:FileHandle|undefined;
+/** 💾️ Writes a bounded admission memo in exclusive staging and publishes it after all bytes are written. A cancelled write preserves the previous memo. */
+export async function writeAdmissionMemoV1(path:string,value:AdmissionMemoV1,maximumBytes:number,signal?:AbortSignal):Promise<boolean>{
+ const temporary=path+"."+randomUUID(),tooLarge=Symbol("memo too large");let file:FileHandle|undefined,owned=false;
  try{
+  signal?.throwIfAborted();
   await mkdir(dirname(path),{recursive:true});
-  file=await open(temporary,"wx");
+  signal?.throwIfAborted();
+  file=await open(temporary,"wx");owned=true;
   let bytes=0,chunk:string[]=[],length=0;
-  const flush=async()=>{if(chunk.length===0)return;const buffer=Buffer.from(chunk.join(""));chunk=[];length=0;bytes+=buffer.length;if(bytes>maximumBytes)throw tooLarge;await file!.write(buffer);};
-  const put=async(text:string)=>{chunk.push(text);length+=text.length;if(length>=MEMO_CHUNK_CHARACTERS_V1)await flush();};
-  await put("{");
+  const flush=async()=>{
+   signal?.throwIfAborted();
+   if(length===0)return;
+   const buffer=Buffer.from(chunk.join(""));chunk=[];length=0;
+   if(bytes+buffer.length>maximumBytes)throw tooLarge;
+   for(let written=0;written<buffer.length;){
+    const {bytesWritten}=await file!.write(buffer,written,buffer.length-written,bytes+written);
+    signal?.throwIfAborted();
+    if(bytesWritten===0)throw Error("Admission memo short write");
+    written+=bytesWritten;
+   }
+   bytes+=buffer.length;
+  };
+  const put=(text:string)=>{chunk.push(text);length+=text.length;};
+  put("{");
   let first=true;
   for(const [key,field] of Object.entries(value)){
+   signal?.throwIfAborted();
    if(field===undefined)continue;
    let stored:readonly unknown[]=field as readonly unknown[];
-   if(key==="observations"&&Array.isArray(field)){const builder=createPathTableBuilderV1();stored=field.map(row=>builder.encode(row));await put((first?"":",")+'"inventory":'+JSON.stringify(builder.table()));first=false;}
-   await put((first?"":",")+JSON.stringify(key)+":");first=false;
-   if(Array.isArray(field)&&(key==="observations"||key==="owners")){
-    await put("[");
+   if(key==="observations"&&Array.isArray(field)){
+    const builder=createPathTableBuilderV1(),encoded:unknown[]=[];
     for(let at=0;at<field.length;at++){
-     const owner=field[at] as {suffix?:string;rows?:unknown;factsText?:()=>string|undefined},text=key==="owners"?owner?.factsText?.():undefined;
-     await put((at?",":"")+(text===undefined?JSON.stringify(key==="observations"?stored[at]:field[at])??"null":'{"suffix":'+JSON.stringify(owner.suffix)+',"facts":'+text+',"rows":'+JSON.stringify(owner.rows)+"}"));
+     if(signal&&at>0&&at%16384===0){await setImmediate();signal.throwIfAborted();}
+     encoded.push(builder.encode(field[at]));
     }
-    await put("]");
-   }else await put(JSON.stringify(field));
+    stored=encoded;put((first?"":",")+'"inventory":'+JSON.stringify(builder.table()));first=false;
+    if(length>=MEMO_CHUNK_CHARACTERS_V1)await flush();
+   }
+   put((first?"":",")+JSON.stringify(key)+":");first=false;
+   if(Array.isArray(field)&&(key==="observations"||key==="owners")){
+    put("[");
+    for(let at=0;at<field.length;at++){
+     signal?.throwIfAborted();
+     const owner=field[at] as {suffix?:string;rows?:unknown;factsText?:()=>string|undefined},text=key==="owners"?owner?.factsText?.():undefined;
+     put((at?",":"")+(text===undefined?JSON.stringify(key==="observations"?stored[at]:field[at])??"null":'{"suffix":'+JSON.stringify(owner.suffix)+',"facts":'+text+',"rows":'+JSON.stringify(owner.rows)+"}"));
+     if(length>=MEMO_CHUNK_CHARACTERS_V1)await flush();
+    }
+    put("]");
+   }else put(JSON.stringify(field));
+   if(length>=MEMO_CHUNK_CHARACTERS_V1)await flush();
   }
-  await put("}");await flush();await file.close();file=undefined;
-  await rename(temporary,path);return true;
+  put("}");await flush();await file.close();file=undefined;
+  signal?.throwIfAborted();
+  await rename(temporary,path);owned=false;return true;
  }catch(error){if(error===tooLarge)return false;throw error;}
- finally{await file?.close().catch(()=>undefined);await rm(temporary,{force:true});}
+ finally{await file?.close().catch(()=>undefined);if(owned)await rm(temporary,{force:true});}
 }

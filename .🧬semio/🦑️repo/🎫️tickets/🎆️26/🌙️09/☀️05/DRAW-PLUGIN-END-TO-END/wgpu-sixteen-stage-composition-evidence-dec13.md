@@ -1,0 +1,9 @@
+# Sixteen-Stage WGPU Candidate
+
+The [composed candidate](🗑️generated/wgpu-sixteen-stage-composed-dec13.zip) combines sixteen WGPU stages across 94 paths. It extends the [twelve-stage composition](wgpu-twelve-stage-composition-evidence-dec13.md) with funded payload installation, immutable strict record sequencing, parser reuse and retirement of the document producer across cursor resets. The [constructor](compose-wgpu-fifteen-dec13.py) verifies the archive hashes and exact prior outputs at all eleven overlapping paths. It checked ZIP integrity, every output byte and Rust syntax across 91 paths in `20261213T051839579Z-9571-3vqpic`. Candidate SHA-256 `8e2d9d6d9068b50b87dd7623f918588e4e16b8218031208173e6970cf17672f9`.
+
+The [coordinator comparison](🗑️generated/wgpu-sixteen-stage-composed-dec13-peer.zip) replayed 137,019 events. All 94 guards matched. Four local paths differed, and the staged composition preserves the coordinator's ancestors alongside the separate local checkout. Run `20261213T051926221Z-10424-a324n3`. No shared source or local checkout files were changed.
+
+Three focused native tests covered the [funded install](canvas-mounted-payload-install-dec13.md). The [parser reuse test](canvas-record-parser-reuse-dec13.md) cut measured sequence turns from 4,865 to 2,179 for 128 records and reduced booked allocation bytes from 1,238,912 to 602,024. The [document retirement tests](document-producer-retirement-evidence-dec13.md) ran the actual extracted ownership and reset code with a controlled job stub. These results cover the individual boundaries. The mounted typed producer, original-context preparation call, complete raster scheduling, and linked GPU presentation remain open.
+
+The [worker containment contract](worker-containment-supervision-evidence-dec13.md) adds a tested requirement for authoritative empty-tree confirmation and exclusive reservation custody. Actual process containment, crash recovery and production rollout remain open.

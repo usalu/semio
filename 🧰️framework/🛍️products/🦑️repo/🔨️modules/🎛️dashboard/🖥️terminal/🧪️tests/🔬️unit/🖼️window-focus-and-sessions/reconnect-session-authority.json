@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "languages": [
+    "en",
+    "de"
+  ],
+  "command": "quiz build",
+  "log": "retained local log",
+  "cases": [
+    {
+      "name": "confirmed task forgotten while disconnected",
+      "status": "running",
+      "delivery": "observed",
+      "pages": [
+        {
+          "more": false
+        }
+      ],
+      "expected": "interrupted",
+      "relaunch": true
+    },
+    {
+      "name": "daemon-observed pending task absent",
+      "status": "pending",
+      "delivery": "observed",
+      "pages": [
+        {
+          "more": false
+        }
+      ],
+      "expected": "interrupted"
+    },
+    {
+      "name": "stopping task absent",
+      "status": "stopping",
+      "delivery": "observed",
+      "pages": [
+        {
+          "more": false
+        }
+      ],
+      "expected": "interrupted"
+    },
+    {
+      "name": "present on an earlier page",
+      "status": "running",
+      "delivery": "observed",
+      "pages": [
+        {
+          "more": true,
+          "observed": "running"
+        },
+        {
+          "more": false
+        }
+      ],
+      "expected": "running"
+    },
+    {
+      "name": "present on the final page",
+      "status": "running",
+      "delivery": "observed",
+      "pages": [
+        {
+          "more": true
+        },
+        {
+          "more": false,
+          "observed": "exited"
+        }
+      ],
+      "expected": "exited"
+    },
+    {
+      "name": "partial snapshot",
+      "status": "running",
+      "delivery": "observed",
+      "pages": [
+        {
+          "more": true
+        }
+      ],
+      "expected": "running"
+    },
+    {
+      "name": "disconnect before final page",
+      "status": "running",
+      "delivery": "observed",
+      "pages": [
+        {
+          "more": true
+        }
+      ],
+      "expected": "running",
+      "interrupted": true
+    },
+    {
+      "name": "locally queued start",
+      "status": "pending",
+      "delivery": "queued",
+      "pages": [
+        {
+          "more": false
+        }
+      ],
+      "expected": "pending"
+    },
+    {
+      "name": "unconfirmed launch receipt",
+      "status": "pending",
+      "delivery": "unconfirmed",
+      "pages": [
+        {
+          "more": false
+        }
+      ],
+      "expected": "pending"
+    },
+    {
+      "name": "settled local log history",
+      "status": "exited",
+      "delivery": "observed",
+      "pages": [
+        {
+          "more": false
+        }
+      ],
+      "expected": "exited"
+    },
+    {
+      "name": "ordinary page outside attach",
+      "status": "running",
+      "delivery": "observed",
+      "pages": [
+        {
+          "more": false
+        }
+      ],
+      "expected": "running",
+      "authoritative": false
+    }
+  ]
+}

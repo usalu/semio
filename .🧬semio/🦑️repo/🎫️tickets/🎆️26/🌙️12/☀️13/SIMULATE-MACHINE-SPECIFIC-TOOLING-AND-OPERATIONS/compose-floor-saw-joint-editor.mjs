@@ -1,0 +1,2 @@
+import assert from 'node:assert/strict';
+const {previewEntries}=await import('./compose-floor-saw-joint-static.mjs');const files=new Map(previewEntries);globalThis.floorSawJointPrefix=files;for(const stage of ['./stage-floor-saw-joint-editor.mjs','./stage-floor-saw-joint-ghost.mjs','./stage-floor-saw-joint-editor-law.mjs']){const {plannedEdits}=await import(stage);for(const [p,b,a] of plannedEdits){assert.deepEqual(files.get(p)??b,b,p);files.set(p,a)}}export const entries=[...files];console.log('Floor joint editor preview composed.');

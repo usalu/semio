@@ -1,0 +1,66 @@
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs
+@@ -462,3 +462,6 @@
+ #[cfg(test)]
+ #[path="🧪️tests/🔬️unit/🦀️.rs"]
+ mod tests;
++
++#[path = "🖼️visible-raster-roots.rs"]
++mod visible_raster_roots;
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🖼️visible-raster-roots.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🖼️visible-raster-roots.rs
+@@ -0,0 +1,49 @@
++//! 🖼️ Bounded visible raster-root selection from the held drawing snapshot.
++use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,ValueError,PagedList,PagedListReservationFailure,PagedListReservationOutcome,paged::Utf8Text};
++use semio_framework_job::OriginalSourceBinding;
++use semio_s_artifact_draw_drawing_model::{DrawingLayerNode,layer_base,snapshot::DrawingSnapshot};
++use crate::store::os_store::snapshot_read::SnapshotRead;
++use semio_framework_value::retained_clone::OriginalSourceTurnIssuerIdentity;
++use semio_s_artifact_draw_drawing_scene::preparation::DrawingSceneSource;
++use semio_plugin_document_media::archive_root_index::{Root,RootIndex};
++
++const DEPTH:usize=128;
++/// 🧭️ Visits visible image and trace asset references without copying keys or pixels.
++pub struct VisibleRasterRoots { lease:(usize,u16,u64),generation:u64,canonical:[u8;32],source:OriginalSourceTurnIssuerIdentity,binding:OriginalSourceBinding,roots:Option<RootIndex>,selected:Option<PagedList<usize,{usize::MAX}>>,selected_pending:Option<usize>,asset:usize,depth:usize,next:[usize;DEPTH],parent:[usize;DEPTH],compare:bool,left_chunk:usize,left_byte:usize,right_chunk:usize,right_byte:usize,pending:Option<Root>,done:bool }
++impl VisibleRasterRoots {
++ /// 🌱️ A fresh cursor owns no retained child allocations.
++ pub fn new(read:&SnapshotRead<DrawingSnapshot>,generation:u64,canonical:[u8;32],binding:OriginalSourceBinding,effect:&RetainedAllocationEffect<'_>)->Result<Self,ValueError>{let lease=read.lease_identity().ok_or_else(||ValueError::invariant("snapshot plan lease missing"))?;if !read.commit_authority_matches(generation,canonical){return Err(ValueError::invariant("snapshot plan revision mismatch"))}let source=effect.work_source_turn().ok_or_else(||ValueError::invariant("snapshot plan Source missing"))?.issuer();Ok(Self{lease,generation,canonical,source,binding,roots:Some(RootIndex::default()),selected:Some(PagedList::new()),selected_pending:None,asset:0,depth:0,next:[0;DEPTH],parent:[0;DEPTH],compare:false,left_chunk:0,left_byte:0,right_chunk:0,right_byte:0,pending:None,done:false})}
++ /// 📋️ Borrows the sealed roots in first-use asset order.
++ pub fn roots(&self)->Option<&RootIndex>{self.done.then(||self.roots.as_ref()).flatten()}
++ /// 📋️ Borrows the selected snapshot asset indices in stable source order.
++ pub fn selected(&self)->Option<&PagedList<usize,{usize::MAX}>>{self.done.then(||self.selected.as_ref()).flatten()}
++ fn reset_tree(&mut self){self.depth=0;self.next[0]=0;self.compare=false;self.left_chunk=0;self.left_byte=0;self.right_chunk=0;self.right_byte=0}
++ fn source_node<'a>(doc:&'a impl DrawingSceneSource,parent:&[usize],depth:usize,index:usize)->Result<Option<&'a DrawingLayerNode>,ValueError>{if depth==0{return Ok(doc.root(index))}let mut node=doc.root(parent[1]).ok_or_else(||ValueError::invariant("snapshot plan root changed"))?;for &at in &parent[2..=depth]{let DrawingLayerNode::Group(group)=node else{return Err(ValueError::invariant("snapshot plan group changed"))};node=group.children.get(at).ok_or_else(||ValueError::invariant("snapshot plan child changed"))?}let DrawingLayerNode::Group(group)=node else{return Err(ValueError::invariant("snapshot plan parent changed"))};Ok(group.children.get(index))}
++ fn byte_at(text:&dyn Utf8Text,chunk:&mut usize,offset:&mut usize)->Result<Option<u8>,ValueError>{loop{if *chunk>=text.text_chunk_count(){return Ok(None)}let part=text.text_chunk(*chunk).ok_or_else(||ValueError::invariant("snapshot plan text changed"))?.as_bytes();if part.is_empty(){return Err(ValueError::invariant("snapshot plan empty text chunk"))}if *offset<part.len(){let byte=part[*offset];*offset+=1;return Ok(Some(byte))}*chunk+=1;*offset=0}}
++ /// ▶️ Steps a single tree edge, text byte, root-index comparison, or seal.
++ pub fn step(&mut self,read:&SnapshotRead<DrawingSnapshot>,binding:OriginalSourceBinding,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{
++  if binding!=self.binding||read.lease_identity()!=Some(self.lease)||!read.commit_authority_matches(self.generation,self.canonical)||effect.work_source_turn().is_none_or(|turn|turn.issuer()!=self.source){return Err(ValueError::invariant("snapshot plan lost its exact lease or Source"))}let doc=read.get();
++  if self.done{return Ok(Default::default())}let grant=effect.grant();let overhead=std::mem::size_of::<usize>()*8+std::mem::size_of::<Option<Root>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<overhead{return Ok(Default::default())}
++  if let Some(index)=self.selected_pending {let list=self.selected.as_mut().ok_or_else(||ValueError::invariant("snapshot asset selection moved"))?;if !list.has_reserved_slot(){return match list.reserve_capacity_one_funded(doc.asset_count(),effect).result{Ok(PagedListReservationOutcome::Ready(progress))=>Ok(progress),Ok(PagedListReservationOutcome::Denied)=>Ok(Default::default()),Err(PagedListReservationFailure::Work(error))=>Err(error),Err(PagedListReservationFailure::Allocation{error,..})=>Err(ValueError::from(error.refusal()).with_retained_progress(RetainedCloneProgress{copied_items:usize::from(error.allocated_bytes!=0),retained_capacity_bytes:error.allocated_bytes,..Default::default()}))}}let demand=list.push_reserved_source_demand().map_err(ValueError::from)?;let work=list.push_reserved_source_work_demand().map_err(ValueError::from)?+1;let bytes=demand.copy_bytes+std::mem::size_of::<Option<usize>>();if grant.maximum_items==0||grant.maximum_depth<demand.depth||grant.maximum_copy_bytes<bytes||!effect.performed(work)?{return Ok(Default::default())}list.push_reserved(index).map_err(|_|ValueError::invariant("snapshot asset slot disappeared"))?;self.selected_pending=None;return Ok(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})}
++  if self.roots.as_ref().ok_or_else(||ValueError::invariant("snapshot roots moved"))?.is_pending(){let child=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-overhead,..grant};let (mut p,_)=self.roots.as_mut().unwrap().step(&mut effect.nested(child))?;if p!=RetainedCloneProgress::default(){p.copied_bytes+=overhead}return Ok(p)}
++  if let Some(root)=self.pending{let child=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-overhead,..grant};let mut p=self.roots.as_mut().unwrap().begin(root,&mut effect.nested(child))?;if p!=RetainedCloneProgress::default(){self.pending=None;p.copied_bytes+=overhead}return Ok(p)}
++  if self.asset==doc.asset_count(){let child=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-overhead,..grant};let mut p=self.roots.as_mut().unwrap().seal(&mut effect.nested(child))?;if self.roots.as_ref().unwrap().is_sealed(){self.done=true;p.copied_bytes+=overhead}return Ok(p)}
++  let (key,asset)=doc.asset_at(self.asset).ok_or_else(||ValueError::invariant("snapshot asset changed"))?;
++  if !asset.valid_storage(){return Err(ValueError::invariant("snapshot raster storage invalid"))}
++  if asset.blob.is_none(){if !effect.performed(1)?{return Ok(Default::default())}self.asset+=1;self.reset_tree();return Ok(RetainedCloneProgress{copied_items:1,copied_bytes:overhead,..Default::default()})}
++  if effect.remaining_work_units()?<(self.depth+1) as u64{return Ok(Default::default())}if !effect.performed((self.depth+1) as u64)?{return Ok(Default::default())}
++  let index=self.next[self.depth];let node=Self::source_node(doc,&self.parent,self.depth,index)?;
++  let Some(node)=node else{if self.depth==0{self.asset+=1;self.reset_tree()}else{self.depth-=1}return Ok(RetainedCloneProgress{copied_items:1,copied_bytes:overhead,..Default::default()})};
++  if self.depth==0&&!doc.root_visible(index)||!layer_base(node).visible{self.next[self.depth]+=1;self.compare=false;return Ok(RetainedCloneProgress{copied_items:1,copied_bytes:overhead,..Default::default()})}
++  if let DrawingLayerNode::Group(_) = node {if self.depth+1>=DEPTH{return Err(ValueError::invariant("snapshot plan depth exceeded"))}self.next[self.depth]+=1;self.depth+=1;self.parent[self.depth]=index;self.next[self.depth]=0;return Ok(RetainedCloneProgress{copied_items:1,copied_bytes:overhead,..Default::default()})}
++  let source:&dyn Utf8Text=match node{DrawingLayerNode::Image(image)=>&image.image_key,DrawingLayerNode::Trace(trace)=>&trace.source_key,_=>{self.next[self.depth]+=1;return Ok(RetainedCloneProgress{copied_items:1,copied_bytes:overhead,..Default::default()})}};
++  if !self.compare {if source.text_bytes()!=key.text_bytes(){self.next[self.depth]+=1;return Ok(RetainedCloneProgress{copied_items:1,copied_bytes:overhead,..Default::default()})}self.compare=true;self.left_chunk=0;self.left_byte=0;self.right_chunk=0;self.right_byte=0}
++  let left=Self::byte_at(key,&mut self.left_chunk,&mut self.left_byte)?;let right=Self::byte_at(source,&mut self.right_chunk,&mut self.right_byte)?;
++  if left!=right{self.compare=false;self.next[self.depth]+=1}else if left.is_none(){let blob=asset.blob.as_ref().unwrap().checked().map_err(|_|ValueError::invariant("snapshot blob reference invalid"))?.blob;self.pending=Some(Root{digest:blob.root,size:blob.size,pages:blob.pages});self.selected_pending=Some(self.asset);self.asset+=1;self.reset_tree()}
++  Ok(RetainedCloneProgress{copied_items:1,copied_bytes:overhead,..Default::default()})
++ }
++ /// 🤝️ Returns the index to the caller for funded emission or cancellation.
++ pub fn take_roots(&mut self,binding:OriginalSourceBinding,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<((RootIndex,PagedList<usize,{usize::MAX}>),RetainedCloneProgress)>,ValueError>{if binding!=self.binding||effect.work_source_turn().is_none_or(|turn|turn.issuer()!=self.source){return Err(ValueError::invariant("snapshot plan retirement Source mismatch"))}let p=RetainedCloneProgress{copied_items:1,copied_bytes:2*(std::mem::size_of::<RootIndex>()+std::mem::size_of::<PagedList<usize,{usize::MAX}>>()),..Default::default()};if !p.fits(effect.grant())||effect.grant().maximum_depth==0||!effect.performed(1)?{return Ok(None)}match (self.roots.take(),self.selected.take()){(Some(roots),Some(selected))=>Ok(Some(((roots,selected),p))),(None,None)=>Ok(None),_=>Err(ValueError::invariant("snapshot selection custody mismatch"))}}
++}
++
++impl Drop for VisibleRasterRoots { fn drop(&mut self){assert!(std::thread::panicking()||self.roots.is_none()&&self.selected.is_none(),"snapshot raster roots require funded return") } }
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/📦️packages/🦀️rust/Cargo.toml
+@@ -1,1 +1,2 @@
+ [dependencies]
++semio-plugin-document-media = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📦️packages/🦀️rust" }

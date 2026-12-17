@@ -24,3 +24,23 @@ export function matchGeneratedTargetV1(owner, target) {
   }
   return undefined;
 }
+
+/** 🧩️ Cargo component target recognized by both snapshot selection and project inference.
+ * @see ./🔣️.json */
+export const generatedCargoComponentTargetV1=Object.freeze({
+ ...table.componentTarget,
+ kinds:Object.freeze([...table.componentTarget.kinds]),
+ output:storeReceiptOutputV1(table.componentTarget.name),
+});
+
+/** 🏷️ Whether Cargo declares its package as a plugin or extension component. */
+export function hasGeneratedCargoComponentV1(manifest){
+ const metadata=manifest?.package?.metadata;
+ return typeof metadata?.component?.package==="string"&&metadata.component.package.length>0&&generatedCargoComponentTargetV1.kinds.includes(metadata.semio?.["component-kind"]);
+}
+
+/** 📦️ Whether the component package declares the exact library form expected by the target. */
+export function hasGeneratedCargoComponentLibraryV1(manifest){
+ const types=manifest?.lib?.["crate-type"];
+ return Array.isArray(types)&&types.length===1&&types[0]===generatedCargoComponentTargetV1.crateType;
+}

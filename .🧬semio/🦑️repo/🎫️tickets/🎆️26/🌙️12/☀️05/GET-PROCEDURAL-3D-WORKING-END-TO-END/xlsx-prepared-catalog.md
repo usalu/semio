@@ -1,0 +1,5 @@
+# XLSX Prepared Browser Catalog
+
+The XLSX entry now has its missing `preparedXlsxBootCatalogV1` module. It projects only the concrete prepared session's selected registry members, checks the selected variant, app and host metadata, rejects duplicate or missing members and inconsistent dependencies, capabilities source, activation declarations and module routes, and resolves session module URLs against the supplied browser base. It uses type-only references to the deployed registry, playground and prepared session owners; the existing browser catalog admission remains responsible for bounded validation.
+
+The language-neutral fixture exercises selected plugin and extension rows, dependencies, activation, capabilities, URL resolution and refusal paths. The test validates its result with AJV against the framework catalog schema. It failed because the module was missing in run `20261216T064435337Z-13314-u9ptzj` and passed in `20261216T064642800Z-14636-t0t6wg`. A global graph or browser build was not started for this change.

@@ -1,0 +1,5 @@
+# Finite Large Integer Stage
+
+The isolated candidate `🗑️generated/finite-large-integer/decimal.rs` extends `finite-fast-composed/decimal.rs` (SHA-256 `42c3e7c6e4d18876d5bacac2ab74eaf0e20bcf5f1a60c64fae7a38f6a847389a`; candidate `fc58a1a8b0189cd8ef004ca04095101aaed96990afe8112ca9642245139b9c32`). It retains an overflow flag for the full decimal coefficient. Nonnegative powers allow checked u64 numerators; negative powers retain the exact binary64 operand limit. An overflow never accepts truncated later digits.
+
+`🗑️generated/finite-large-integer/law.py` compiles the actual staged Rust leaf and compares its result with CPython binary64 bits and the previous leaf. It passed 20,202 deterministic cases, of which 2,979 entered the fast path, covering both signs, 2^53 and u64 boundaries, positive and negative decimal powers, overflow and subsequent digits, and zero. The test does not establish full native driver integration or bounded fallback. The additional state changes struct size; integration must recheck the primitive per-byte Work quote and native cancellation.

@@ -1,0 +1,9 @@
+# Warm stage disk recovery audit
+
+Read-only observation 2026-12-12 08:56–08:57 UTC. No files or processes were retired. No isolated, proven safe candidate totalling 700 MiB was established.
+
+`repo cache gc --area=unit-cache --reclaim=700MiB --dry-run --json` completed exit 0 as run `.cache/f/runs/20261212T085646110Z-39568-4mi9on`; its actual `plans` array is empty. The accompanying machine allocation model estimates 6,861,561,379 Rust bytes of quota eviction, but that is not an eligible selected unit or an actual host free-space recovery. The scope is Cargo-owned and warm cache value matters; no broad collector or peer image is recommended. Filesystem allocated blocks and modelled eviction are not interchangeable, especially on the image-backed store.
+
+The 277 terminal log copies already preserved in `🗑️generated/xlsx-terminal-logs-through-dec11.tar.gz` were previously removed, as recorded in `xlsx-native-build-disk-recovery.md`. Of currently present root `.log` files, a conservative final 8 KiB scan for test result, cancellation, command exit, or replay exit markers found 16 totaling 6,856,704 allocated bytes, far below the target. Terminal markers alone are not proof of no open readers or preservation; no new archive or deletion was performed. Among immediate generated directories, `cargo` occupies 26,632,192 allocated bytes and `native-json` 21,512,192; neither approaches the target and neither was established disposable. Other larger root logs without such terminal evidence remain unclassified.
+
+The earlier exclusive retirement of the exact old `ew` overlay had no measurable positive host recovery, recorded in `xlsx-native-build-disk-recovery.md`; `pd` is the useful warm overlay. No conclusion that another overlay is abandoned or unheld follows from this scan. The requested 700 MiB remains unresolved; a fresh host capacity sample and separately owner-verified exact scope are needed before any action.

@@ -1,0 +1,7 @@
+[
+ {"path":".cache/f/machine.json","place":"checkout"},
+ {"path":".cache/f/identity/cache-write.key","place":"checkout"},
+ {"path":".cache/f/identity/registration.json","place":"checkout"},
+ {"path":".cache/f/identity-other/key","place":"state"},
+ {"path":".cache/f/ready/status.json","place":"state"}
+]

@@ -1,6 +1,6 @@
 //! 🎒️ Verifies, probes and publishes a pinned runtime archive.
 use super::{Staging, allowed_path, bounded_file, cancellation, hex, invalid, publish, verify_peer, write_receipt};
-use crate::repo_cli::version;
+use semio_framework_repo_cli_launcher_context as version;
 use semio_framework_deflate::zip_archive::ZipArchive;
 use semio_framework_hash::sha256_hex;
 use serde_json::{Value, json};
@@ -12,7 +12,16 @@ use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-pub(in super::super) fn store(root: &Path, env: version::Environment<'_>) -> Option<PathBuf> {
+/// 🎛 Carries the validated ZIP extraction and executable probe inputs.
+pub struct ArchiveRuntime<'a> {
+    pub member: &'a str,
+    pub maximum_bytes: u64,
+    pub version: &'a str,
+    pub probe: Vec<&'a str>,
+}
+
+/// 🏪 Resolves the local fleet archive store under the existing machine-state policy.
+pub fn store(root: &Path, env: version::Environment<'_>) -> Option<PathBuf> {
     if env("SEMIO_FLEET_FETCH").as_deref() == Some("off") { return None; }
     if let Some(path) = env("SEMIO_FLEET_STORE_ROOT").filter(|path| !path.is_empty()) {
         let path = PathBuf::from(path);
@@ -96,12 +105,12 @@ impl std::fmt::Display for ProbeFailure {
 
 impl std::error::Error for ProbeFailure {}
 
-pub(in super::super) fn failed_probe(error: &io::Error) -> Option<&str> {
+/// 🔍 Returns the version reported by a failing executable probe.
+pub fn failed_probe(error: &io::Error) -> Option<&str> {
     Some(&error.get_ref()?.downcast_ref::<ProbeFailure>()?.0)
 }
 
-fn probe(executable: &Path, version: &str, args: &[Value], cancelled: &mut impl FnMut() -> bool) -> io::Result<()> {
-    let args: Vec<_> = args.iter().map(Value::as_str).collect::<Option<_>>().ok_or_else(invalid)?;
+fn probe(executable: &Path, version: &str, args: &[&str], cancelled: &mut impl FnMut() -> bool) -> io::Result<()> {
     let capture = executable.with_file_name(".probe-output");
     if !allowed_path(&capture) { return Err(invalid()); }
     let file = OpenOptions::new().write(true).create_new(true).open(&capture)?;
@@ -109,7 +118,7 @@ fn probe(executable: &Path, version: &str, args: &[Value], cancelled: &mut impl 
     command.args(args).stdin(Stdio::null()).stdout(file).stderr(Stdio::null());
     #[cfg(windows)]
     let (mut child, _job) = {
-        use crate::repo_cli::script_runtime::windows_child::{ChildJob, configure_console};
+        use semio_framework_process_owned_child::windows_child::{ChildJob, configure_console};
         configure_console(&mut command);
         ChildJob::spawn(&mut command, false)?
     };
@@ -140,8 +149,9 @@ fn probe(executable: &Path, version: &str, args: &[Value], cancelled: &mut impl 
     }
 }
 
-pub(in super::super) fn acquire(
-    store: &Path, pin: &version::RuntimeStores<'_>, name: &str, runtime: &Value,
+/// 📥 Installs the pinned archive from the fleet store.
+pub fn acquire(
+    store: &Path, pin: &version::RuntimeStores<'_>, name: &str, runtime: &ArchiveRuntime<'_>,
     cancelled: impl FnMut() -> bool, progress: impl FnOnce(),
 ) -> io::Result<PathBuf> {
     if !store.is_absolute() || !hex(pin.archive, 64) { return Err(invalid()); }
@@ -151,7 +161,8 @@ pub(in super::super) fn acquire(
 }
 
 /// 📤️ Shares an already-verified download through the existing content-addressed fleet tier.
-pub(in super::super) fn seed(store: &Path, digest: &str, archive: Arc<Vec<u8>>,
+/// 🌱 Retains verified archive bytes in the fleet store.
+pub fn seed(store: &Path, digest: &str, archive: Arc<Vec<u8>>,
     cancelled: &mut impl FnMut() -> bool) {
     if !store.is_absolute() || !hex(digest, 64) { return; }
     let directory = store.join("v1/fleet/fetch").join(&digest[..2]);
@@ -178,30 +189,30 @@ pub(in super::super) fn seed(store: &Path, digest: &str, archive: Arc<Vec<u8>>,
     }
 }
 
-pub(in super::super) fn install_download(
-    archive: Arc<Vec<u8>>, pin: &version::RuntimeStores<'_>, name: &str, runtime: &Value,
+/// 💽 Installs already downloaded and verified archive bytes.
+pub fn install_download(
+    archive: Arc<Vec<u8>>, pin: &version::RuntimeStores<'_>, name: &str, runtime: &ArchiveRuntime<'_>,
     cancelled: impl FnMut() -> bool,
 ) -> io::Result<PathBuf> {
     install(ArchiveSource::Download(archive), pin, name, runtime, cancelled, || {})
 }
 
 fn install(
-    source: ArchiveSource, pin: &version::RuntimeStores<'_>, name: &str, runtime: &Value,
+    source: ArchiveSource, pin: &version::RuntimeStores<'_>, name: &str, runtime: &ArchiveRuntime<'_>,
     mut cancelled: impl FnMut() -> bool, progress: impl FnOnce(),
 ) -> io::Result<PathBuf> {
     let executable = pin.executable;
-    let download = &runtime["download"];
     let archive_name = pin.distribution["archive"].as_str().ok_or_else(invalid)?;
     let stem = archive_name.strip_suffix(".zip").ok_or_else(invalid)?;
-    let maximum = download["maximumExtractedBytes"].as_u64().ok_or_else(invalid)?;
-    let args = runtime["probe"]["arguments"].as_array().ok_or_else(invalid)?;
-    let runtime_version = runtime["version"].as_str().ok_or_else(invalid)?;
+    let maximum = runtime.maximum_bytes;
+    let args = &runtime.probe;
+    let runtime_version = runtime.version;
     let bytes = pin.distribution["bytes"].as_u64().ok_or_else(invalid)?;
-    if !hex(pin.archive, 64) || download["format"] != "zip" || !pin.user.is_absolute()
+    if !hex(pin.archive, 64) || !pin.user.is_absolute()
         || !(1..=1 << 30).contains(&maximum)
         || !(1..=1 << 30).contains(&bytes)
         || Path::new(executable).file_name().is_none_or(|name| name != executable) { return Err(invalid()); }
-    let member = download["member"].as_str().ok_or_else(invalid)?.replace("{stem}", stem).replace("{executable}", executable);
+    let member = runtime.member.replace("{stem}", stem).replace("{executable}", executable);
     let parent = pin.user.parent().ok_or_else(invalid)?;
     let output = pin.user.join(executable);
     let example_staging = parent.join(".prepare-0123456789abcdef");

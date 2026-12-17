@@ -116,3 +116,50 @@ fn malformed_original_extent_is_refused_before_platform_sized_multiplication(){
     let (admitted,_)=run_preflight(&mut owner,&diff,&original,&post,&base,None);
     assert_eq!(admitted,Some(false));close_owner(&mut owner);
 }
+
+#[test]
+fn solver_exchange_is_funded_and_cancellable() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let row = corpus["solverCases"].as_array().unwrap().iter().find(|row| row["id"] == "geometric").unwrap();
+    let solver = BitmapSolver {
+        heuristic: row["heuristic"].as_str().unwrap().into(),
+        max_backtracks: None,
+        restart: crate::schema::snapshot::BitmapRestart {
+            kind: row["kind"].as_str().unwrap().into(),
+            base: Some(row["base"].as_str().unwrap().parse().unwrap()),
+            factor: row["factor"].as_f64(),
+        },
+        max_attempts: row["maxAttempts"].as_u64().unwrap() as u32,
+    };
+    let base = two_by_one(Vec::new());
+    let original = source(base.clone());
+    let mut post = PostFixture::new(base.clone());
+    let baseline_diff = source(BitmapDiff::default());
+    let mut baseline_owner = new_owner();
+    let (unchanged, baseline) = run_preflight(&mut baseline_owner, &baseline_diff, &original, &post, &base, None);
+    assert_eq!(unchanged, Some(true));
+    close_owner(&mut baseline_owner);
+
+    let diff = source(BitmapDiff { solver: Some(solver.clone()), ..Default::default() });
+    let mut owner = new_owner();
+    let (admitted, capacity) = run_preflight(&mut owner, &diff, &original, &post, &base, None);
+    assert_eq!(admitted, Some(true));
+    assert!(capacity > baseline);
+    run_commit(&mut owner, &diff, &original, &mut post);
+    assert_eq!(post.solver, solver);
+    close_owner(&mut owner);
+
+    let mut finished = false;
+    for stop in 0..1000 {
+        let post = PostFixture::new(base.clone());
+        let mut owner = new_owner();
+        let (admitted, _) = run_preflight(&mut owner, &diff, &original, &post, &base, Some(stop));
+        assert_eq!(post.borrow().get(), &base);
+        close_owner(&mut owner);
+        if admitted == Some(true) {
+            finished = true;
+            break;
+        }
+    }
+    assert!(finished);
+}

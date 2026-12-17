@@ -1,0 +1,6 @@
+{
+  "ChangeZoneVentilationEffectiveness": {
+    "zoneId": "zone-office",
+    "newVentilationEffectiveness": 0.8
+  }
+}

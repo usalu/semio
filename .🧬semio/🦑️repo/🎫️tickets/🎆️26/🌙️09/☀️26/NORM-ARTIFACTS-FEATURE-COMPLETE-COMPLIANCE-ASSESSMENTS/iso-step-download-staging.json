@@ -1,0 +1,55 @@
+{
+  "chunkBytes": 4096,
+  "copyBytesPerTurn": 64,
+  "maxOutputBytes": 524288,
+  "cases": [
+    {
+      "name": "empty",
+      "size": 0,
+      "outcome": "refused"
+    },
+    {
+      "name": "one",
+      "size": 1,
+      "outcome": "published"
+    },
+    {
+      "name": "page-minus",
+      "size": 4095,
+      "outcome": "published"
+    },
+    {
+      "name": "page",
+      "size": 4096,
+      "outcome": "published"
+    },
+    {
+      "name": "page-plus",
+      "size": 4097,
+      "outcome": "published"
+    },
+    {
+      "name": "limit-exact",
+      "size": 524288,
+      "outcome": "published"
+    },
+    {
+      "name": "over-limit",
+      "size": 524289,
+      "outcome": "refused"
+    },
+    {
+      "name": "cancel-after-page",
+      "size": 4097,
+      "outcome": "cancelled",
+      "cancelAfterPages": 1
+    },
+    {
+      "name": "real-step",
+      "input": "iso-box-close.step",
+      "size": 9855,
+      "sha256": "4b321d5f8e4a181023637e6b08e8eb85dbfecba270c05bae09c8e624acf1e150",
+      "outcome": "published"
+    }
+  ]
+}

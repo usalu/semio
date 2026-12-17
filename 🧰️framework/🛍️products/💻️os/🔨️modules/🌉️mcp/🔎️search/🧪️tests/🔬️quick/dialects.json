@@ -1,0 +1,6 @@
+{
+  "query": "draw rectangle",
+  "capability": "draw.s.draw.drawing@1/*#editor.cmd.addLayer",
+  "app": "s.draw.drawing@1/*#editor",
+  "variants": ["s.draw.drawing@1/b#editor", "s.draw.drawing@1/c#editor"]
+}

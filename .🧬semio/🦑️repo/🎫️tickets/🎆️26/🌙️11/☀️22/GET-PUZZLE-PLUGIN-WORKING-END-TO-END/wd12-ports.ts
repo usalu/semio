@@ -1,0 +1,10 @@
+import buildPolicy from "/home/deck/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
+import {readHostCapacityPolicyV1} from "/home/deck/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
+import {defaultHostWardenPortsV1} from "/home/deck/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
+import {readHostTextV1} from "/home/deck/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
+let reads=0;const ports=defaultHostWardenPortsV1({hostPolicy:readHostCapacityPolicyV1((buildPolicy as any).hostCapacity),directory:"/tmp/claude-1000/s/801383378868/scratchpad/wd12-h",observe:true,read:async p=>{reads++;return readHostTextV1(p);}});
+const time=async(name:string,f:()=>Promise<unknown>,n=5)=>{reads=0;const c=process.cpuUsage(),t=performance.now();for(let i=0;i<n;i++)await f();const u=process.cpuUsage(c);console.log(name,"reads",reads/n,"wall ms",((performance.now()-t)/n).toFixed(1),"cpu ms",((u.user+u.system)/1000/n).toFixed(1));};
+await time("table",()=>ports.table());
+await time("sample",()=>ports.sample());
+const rows=await ports.table();const big=rows.filter(r=>r.memoryKilobytes>300000).slice(0,8);
+await time("footprint x8 (one table)",()=>Promise.all(big.map(r=>ports.footprint!(r.pid))));

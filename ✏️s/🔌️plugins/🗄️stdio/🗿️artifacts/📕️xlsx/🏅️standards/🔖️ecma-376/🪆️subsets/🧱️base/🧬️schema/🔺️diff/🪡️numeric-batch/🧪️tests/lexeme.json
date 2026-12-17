@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "mutation": "-4.25", "diff": "-4.25", "match": true },
+    { "mutation": "1.5e2", "diff": "150", "match": false },
+    { "mutation": "0", "diff": "0", "match": true },
+    { "mutation": "123456", "diff": "123457", "match": false }
+  ],
+  "cut": 2
+}

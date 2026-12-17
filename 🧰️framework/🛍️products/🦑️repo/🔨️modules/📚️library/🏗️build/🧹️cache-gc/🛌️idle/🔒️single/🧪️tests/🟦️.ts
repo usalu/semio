@@ -72,3 +72,15 @@ test("an idle collector declines capacity immediately while explicit collection 
  expect(mode).toEqual([true,false]);
  expect(messages).toEqual([refused.message]);
 });
+
+test("below the disk reserve the idle collector is queued with a priority class and a refusal is still told; above it it is immediate and a refusal is reported as skipped",async()=>{
+ const refused=Object.assign(new Error("no room"),{code:"not-admitted-at-once"}),seen:{immediate:boolean;priority:string|undefined}[]=[],variable="SEMIO_HOST_CAPACITY_PRIORITY",kept=process.env[variable];
+ delete process.env[variable];
+ const run=async(options:Readonly<{immediate?:true}>)=>{seen.push({immediate:options.immediate===true,priority:process.env[variable]});};
+ expect(await withIdleCollectorAdmissionV1(["cache","gc","--idle"],run,()=>undefined,()=>true)).toBe("ran");
+ expect(await withIdleCollectorAdmissionV1(["cache","gc","--idle"],run,()=>undefined,()=>false)).toBe("ran");
+ expect(seen).toEqual([{immediate:false,priority:"interactive"},{immediate:true,priority:undefined}]);
+ expect(process.env[variable]).toBeUndefined();
+ expect(await withIdleCollectorAdmissionV1(["cache","gc","--idle"],async()=>{throw refused;},()=>undefined)).toBe("skipped");
+ if(kept!==undefined)process.env[variable]=kept;
+});

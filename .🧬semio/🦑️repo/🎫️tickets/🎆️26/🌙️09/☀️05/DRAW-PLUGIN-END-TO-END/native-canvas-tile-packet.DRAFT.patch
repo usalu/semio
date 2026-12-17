@@ -1,0 +1,89 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/📥️raster-sources/🦀️.rs
+@@
+ use serde::Deserialize;
++#[path="📦️tile-packet.rs"]
++pub mod tile_packet;
+*** Add File: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/📥️raster-sources/📦️tile-packet.rs
++//! 📦️ Funded native decoding of one bounded Canvas2d raster tile packet.
++use semio_framework_value::{RetainedAllocationEffect,RetirementDemand,ValueError,ValueRefusalKind,work::RetainedWorkLedger};
++use std::mem::size_of;
++
++const MAX_PACKET:usize=24_000;
++const QUADS:usize=64;
++
++#[derive(serde::Deserialize)]
++#[serde(rename_all="camelCase",deny_unknown_fields)]
++struct Packet<'a>{index:usize,#[serde(borrow)] rgba_base64:&'a str}
++
++/// 🖼️ One original bounded native RGBA tile and its core rectangle.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct NativeRasterTile {pub x:u32,pub y:u32,pub width:u32,pub height:u32,pub core_x:u32,pub core_y:u32,pub core_width:u32,pub core_height:u32,pub pixels:Vec<u8>}
++
++/// 🧵️ Holds one verified encoded packet and its partial decoded tile until transfer or retirement.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct NativeRasterTilePacket {packet:String,start:usize,length:usize,at:usize,tile:Option<NativeRasterTile>,done:bool,cancelled:bool,pending:RetirementDemand}
++
++fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"invalid native raster tile packet")}
++impl NativeRasterTilePacket {
++    pub fn new(packet:String,width:u32,height:u32,index:usize)->Result<Self,(ValueError,String)>{
++        let checked=(||->Result<(usize,usize,NativeRasterTile),ValueError>{
++            if width==0||height==0||packet.len()>MAX_PACKET||packet.capacity()>1_048_576{return Err(invalid())}
++            let row:Packet<'_>=serde_json::from_str(&packet).map_err(|_|invalid())?;
++            if row.index!=index{return Err(invalid())}
++            let columns=(width as usize).div_ceil(64);let rows=(height as usize).div_ceil(64);
++            if index>=columns.checked_mul(rows).ok_or_else(invalid)?{return Err(invalid())}
++            let cx=((index%columns)*64) as u32;let cy=((index/columns)*64) as u32;
++            let cw=(width-cx).min(64);let ch=(height-cy).min(64);let x=cx.saturating_sub(1);let y=cy.saturating_sub(1);
++            let right=cx.saturating_add(cw).saturating_add(1).min(width);let bottom=cy.saturating_add(ch).saturating_add(1).min(height);
++            let bytes=(right-x)as usize*(bottom-y)as usize*4;
++            if row.rgba_base64.len()!=bytes.div_ceil(3)*4{return Err(invalid())}
++            let start=(row.rgba_base64.as_ptr()as usize).checked_sub(packet.as_ptr()as usize).ok_or_else(invalid)?;
++            if start.checked_add(row.rgba_base64.len()).filter(|end|*end<=packet.len()).is_none(){return Err(invalid())}
++            Ok((start,row.rgba_base64.len(),NativeRasterTile{x,y,width:right-x,height:bottom-y,core_x:cx,core_y:cy,core_width:cw,core_height:ch,pixels:Vec::new()}))
++        })();
++        match checked{Ok((start,length,tile))=>Ok(Self{packet,start,length,at:0,tile:Some(tile),done:false,cancelled:false,pending:Default::default()}),Err(error)=>Err((error,packet))}
++    }
++    pub fn cancel(&mut self){self.cancelled=true}
++    pub fn is_complete(&self)->bool{self.done&&!self.cancelled}
++    pub fn next_demand(&self)->RetirementDemand{self.pending}
++    pub fn tile(&self)->Option<&NativeRasterTile>{self.is_complete().then_some(self.tile.as_ref()).flatten()}
++    pub fn take_tile(&mut self,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<NativeRasterTile>,ValueError>{
++        if !self.is_complete(){return Err(invalid())}
++        if self.tile.is_none()||effect.remaining_work_units()?==0||!work.copy_bytes(size_of::<Option<NativeRasterTile>>()){return Ok(None)}
++        if !effect.performed(1)?{return Ok(None)}Ok(self.tile.take())
++    }
++    pub fn advance(&mut self,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<bool,ValueError>{
++        if self.cancelled{return Err(ValueError::literal(ValueRefusalKind::Canceled,"native raster tile packet cancelled"))}
++        if self.done{return Ok(true)}
++        if !work.admits_absolute(self.pending){work.require_absolute(self.pending);return Ok(false)}
++        let Some(_root)=work.enter()else{self.pending=work.next_demand();return Ok(false)};
++        let result=self.advance_one(work,effect);self.pending=work.next_demand();work.exit();result
++    }
++    fn advance_one(&mut self,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<bool,ValueError>{
++        if effect.remaining_work_units()?==0{return Ok(false)}
++        let tile=self.tile.as_mut().ok_or_else(invalid)?;
++        let bytes=tile.width as usize*tile.height as usize*4;
++        if tile.pixels.capacity()<bytes{
++            let before=work.actual_work();let result=work.reserve_vec(&mut tile.pixels,bytes,effect.actual());
++            let spent=u64::try_from(work.actual_work()-before).unwrap_or(u64::MAX);
++            if spent!=0&&!effect.performed(spent)?{return Err(ValueError::invariant("native tile allocation lacked work authority"))}
++            result.map_err(|error|ValueError::new(ValueRefusalKind::AllocationFailed,error))?;return Ok(false)
++        }
++        let groups=((self.length-self.at)/4).min(QUADS).min(usize::try_from(effect.remaining_work_units()?).unwrap_or(usize::MAX)).min(work.remaining().maximum_copy_bytes/3);
++        if groups==0{work.copy_bytes(3);return Ok(false)}
++        let input=self.packet.as_bytes();let mut decoded=[0u8;QUADS*3];let mut used=0usize;
++        for group in 0..groups{
++            let at=self.at+group*4;let quad:[u8;4]=input[self.start+at..self.start+at+4].try_into().map_err(|_|invalid())?;
++            let (word,count)=semio_framework_value::bytes::decode_standard_quad(quad,at,at+4==self.length).map_err(|_|invalid())?;
++            decoded[used..used+count].copy_from_slice(&word[..count]);used+=count;
++        }
++        if tile.pixels.len().checked_add(used).filter(|n|*n<=bytes).is_none(){return Err(invalid())}
++        if !work.copy_bytes(used){return Ok(false)}if !effect.performed(groups as u64)?{return Ok(false)}
++        tile.pixels.extend_from_slice(&decoded[..used]);self.at+=groups*4;
++        if self.at==self.length{if tile.pixels.len()!=bytes{return Err(invalid())}self.done=true}
++        Ok(self.done)
++    }
++}
++
+*** End Patch

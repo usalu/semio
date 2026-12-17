@@ -1,0 +1,9 @@
+# Host backing-pressure restoration
+
+The current Rust decision implementation at 🌡️host-capacity/📏️decision/🦀️.rs:101–104 explicitly names its TypeScript twin. It sums each separately rounded compressed and swap MB value, substituting zero for absent counters. The current TypeScript decision module was missing that exported twin while the warden imports it for ownershipHostWardenV1; restored the export with the same calculation. Input counters are nonnegative by schema, so JavaScript and Rust rounding agree on valid values.
+
+Existing language-agnostic 🛡️warden/🧪️tests/🧮️alarm-ownership/🔣️.json covers 6541 + 6895 = 13436 MB, 2087 owned, share 1553 basis points; its Bun test also verifies null counters produce zero and uses AJV for the alarm schema. Rust uses backing_pressure in admission_host and its independent pressure-charge Rust fixture tests exercise admission. The two cached decision implementation cuts under repo ⚡️cache/implementation had no symbol named hostBackingPressureMegabytesV1. The TypeScript warden pressure code independently sums the same unrounded counters for ownership decisions; its alarms use the restored rounded total.
+
+Separate observation: current Rust admission_host includes optional backingBasisPoints logic, while the current TS pressureCharge type omits it. This report does not establish whether deployed policy uses that optional branch; it is outside the export restoration and deserves a separate parity audit.
+
+The focused repo test-file request passed: 3 tests, 10 assertions, 0 failures, source snapshot eb4c960d405c; the 424 files it used were unchanged on the live tree. The live build tool could not load ./🛡️detach/🟨️.mjs from shared-worktree/🖼️fixed-images/🟨️.mjs, so repo automatically used stored generation a887f962164c. No bypass or direct runtime execution was used.

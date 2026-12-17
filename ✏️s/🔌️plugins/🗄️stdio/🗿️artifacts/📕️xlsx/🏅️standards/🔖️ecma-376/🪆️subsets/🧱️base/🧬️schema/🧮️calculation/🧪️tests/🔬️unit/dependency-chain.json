@@ -1,0 +1,19 @@
+{
+  "formulas": 8192,
+  "seed": 7,
+  "increment": 3,
+  "expectedFirst": 24583,
+  "expectedLast": 10,
+  "oraclePrefix": 512,
+  "branch": {
+    "factor": 2,
+    "count": 8192,
+    "expectedFirst": 49159,
+    "expectedLast": 13
+  },
+  "operandOrder": {
+    "first": "\"text\"+B1",
+    "dependent": "A1",
+    "expected": "#VALUE!"
+  }
+}

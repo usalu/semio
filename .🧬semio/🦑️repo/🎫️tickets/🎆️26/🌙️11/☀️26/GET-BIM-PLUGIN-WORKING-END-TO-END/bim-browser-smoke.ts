@@ -96,6 +96,25 @@ try {
       await route.fulfill({ response, body: imports + implementation + "\n" + body.slice(finish) });
     });
   }
+  if (process.env.BIM_SMOKE_SURFACE_PROBE === "1") {
+    assert.notEqual(refreshTrial, "carry", "Surface probe cannot share the refresh trial route");
+    const { instrumentSurfaceProbeV1, instrumentSurfaceContinuationV1 } = await import("./bim-surface-probe.mjs");
+    await page.addInitScript(() => {
+      const first: unknown[] = [];
+      (globalThis as any).__bimFirstInstalls = first;
+      new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) if (entry.name === "semio.hop.patch.install" && first.length < 20) first.push((entry as PerformanceMeasure).detail);
+      }).observe({ entryTypes: ["measure"] });
+    });
+    await page.route(url => decodeURIComponent(url.pathname).endsWith("/🔌️PluginRuntime/🖼️surface-refresh/🟦️.ts"), async route => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: instrumentSurfaceProbeV1(await response.text()) });
+    });
+    await page.route(url => decodeURIComponent(url.pathname).endsWith("/🔌️PluginRuntime/🧩️module-loader/🟦️.ts"), async route => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: instrumentSurfaceContinuationV1(await response.text()) });
+    });
+  }
   const guestDiagnostics = process.env.BIM_SMOKE_GUEST_DIAGNOSTICS;
   assert.ok(guestDiagnostics === undefined || guestDiagnostics === "0" || guestDiagnostics === "1", "Invalid BIM_SMOKE_GUEST_DIAGNOSTICS");
   if (guestDiagnostics !== undefined || trace) {
@@ -512,10 +531,13 @@ console.error = (...args) => {
   const surfaces = await page?.locator("[data-surface-id]").evaluateAll(nodes => nodes.map(node => ({ surface: node.getAttribute("data-surface-id"), window: node.closest('[data-slot="window"]')?.id }))).catch(() => undefined);
   const options = await page?.locator('button[id="framework.window.bimEditWorld.measures.unfold"]').evaluateAll(nodes => nodes.map(node => ({ html: node.outerHTML.slice(0, 1000), bounds: node.getBoundingClientRect().toJSON() }))).catch(() => undefined);
   const progress = await page?.evaluate(() => performance.getEntriesByType("mark").filter(mark => mark.name.startsWith("bim-scene-resource:")).map(mark => ({ key: mark.name, ...(mark as PerformanceMark).detail }))).catch(() => undefined);
+  const surfaceProbe = process.env.BIM_SMOKE_SURFACE_PROBE === "1" ? await page?.evaluate(() => (globalThis as any).__bimSurfaceProbe ?? []) : undefined;
+  const firstInstalls = process.env.BIM_SMOKE_SURFACE_PROBE === "1" ? await page?.evaluate(() => (globalThis as any).__bimFirstInstalls ?? []) : undefined;
+  const windowShells = process.env.BIM_SMOKE_SURFACE_PROBE === "1" ? await page?.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-ui-node-key]')].filter(node => /bim\.(edit|view)\.(world3d|plan|section|schedule)/u.test(node.dataset.uiNodeKey ?? "")).slice(0, 40).map(node => ({ key: node.dataset.uiNodeKey, html: (node.closest('[data-ui-surface-shell]') ?? node).outerHTML.slice(0, 3000) }))) : undefined;
   const recentTurns = trace ? await page?.evaluate(() => performance.getEntriesByType("measure").filter(entry => /semio\.hop\.(refresh\.turn|worker\.turn|patch\.install|invoke)$/.test(entry.name)).slice(-160).map(entry => ({
     name: entry.name, start: entry.startTime, duration: entry.duration, detail: (entry as PerformanceMeasure).detail,
   }))).catch(() => undefined) : undefined;
-  await writeFile(join(output, `bim-smoke-${viewerOnly ? `${example}-viewer-only` : archiveDemo ? "demo-archive" : editDemo ? "demo-edited" : example}${trace ? "-trace" : ""}${refreshTrial ? `-${refreshTrial}` : ""}${actorTrace ? "-actor" : ""}-failure.json`), JSON.stringify({ error: String(error), errors, body, surfaces, options, progress, traceLines, actorLines, recentTurns, responses: [...responses] }, null, 2));
+  await writeFile(join(output, `bim-smoke-${viewerOnly ? `${example}-viewer-only` : archiveDemo ? "demo-archive" : editDemo ? "demo-edited" : example}${trace ? "-trace" : ""}${refreshTrial ? `-${refreshTrial}` : ""}${actorTrace ? "-actor" : ""}-failure.json`), JSON.stringify({ error: String(error), errors, body, surfaces, options, progress, traceLines, actorLines, recentTurns, surfaceProbe, firstInstalls, windowShells, responses: [...responses] }, null, 2));
   console.error("Browser errors:", errors.join("\n") || "none");
   throw error;
 } finally {

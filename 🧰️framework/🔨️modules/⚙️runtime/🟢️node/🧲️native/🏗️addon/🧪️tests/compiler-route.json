@@ -1,0 +1,175 @@
+[
+  {
+    "id": "owning launcher wins over secondary and PATH",
+    "platform": "linux",
+    "env": {
+      "SEMIO_TOOL_REPO": "/chosen/repo",
+      "SEMIO_REPO_BINARY": "/other/repo",
+      "PATH": "/path"
+    },
+    "executables": [
+      "/path/repo"
+    ],
+    "bootstrap": "/explicit/rustc",
+    "expected": [
+      "/chosen/repo",
+      "tools",
+      "exec",
+      "rustc",
+      "--"
+    ]
+  },
+  {
+    "id": "designated launcher does not need ambient rustc",
+    "platform": "darwin",
+    "env": {
+      "SEMIO_TOOL_REPO": "",
+      "SEMIO_REPO_BINARY": "/second/repo"
+    },
+    "executables": [],
+    "bootstrap": null,
+    "expected": [
+      "/second/repo",
+      "tools",
+      "exec",
+      "rustc",
+      "--"
+    ]
+  },
+  {
+    "id": "first executable on Linux PATH",
+    "platform": "linux",
+    "env": {
+      "PATH": "/missing::/one:/two"
+    },
+    "executables": [
+      "/one/repo",
+      "/two/repo"
+    ],
+    "bootstrap": "/ambient/rustc",
+    "expected": [
+      "/one/repo",
+      "tools",
+      "exec",
+      "rustc",
+      "--"
+    ]
+  },
+  {
+    "id": "Windows case-insensitive environment and native launcher",
+    "platform": "win32",
+    "env": {
+      "pAtH": "C:\\Miss;C:\\Program Files\\Semio;D:\\Backup"
+    },
+    "executables": [
+      "C:\\Program Files\\Semio\\repo.exe",
+      "D:\\Backup\\repo.exe"
+    ],
+    "bootstrap": "C:\\Cargo\\rustc.exe",
+    "expected": [
+      "C:\\Program Files\\Semio\\repo.exe",
+      "tools",
+      "exec",
+      "rustc",
+      "--"
+    ]
+  },
+  {
+    "id": "Windows shell shim is not a native launcher",
+    "platform": "win32",
+    "env": {
+      "Path": "C:\\Semio;C:\\Rust"
+    },
+    "executables": [
+      "C:\\Semio\\repo.cmd"
+    ],
+    "bootstrap": "C:\\Rust\\rustc.exe",
+    "expected": [
+      "C:\\Rust\\rustc.exe"
+    ]
+  },
+  {
+    "id": "standalone bootstrap without a Repo launcher",
+    "platform": "darwin",
+    "env": {
+      "PATH": "/bin"
+    },
+    "executables": [],
+    "bootstrap": "/cargo/bin/rustc",
+    "expected": [
+      "/cargo/bin/rustc"
+    ]
+  },
+  {
+    "id": "standalone absent compiler refuses without spawning",
+    "platform": "linux",
+    "env": {
+      "SEMIO_REPO_BINARY": "",
+      "PATH": ""
+    },
+    "executables": [],
+    "bootstrap": null,
+    "expected": null
+  },
+  {
+    "id": "a designated missing launcher still owns the request",
+    "platform": "linux",
+    "env": {
+      "SEMIO_TOOL_REPO": "/missing/repo",
+      "PATH": "/valid"
+    },
+    "executables": [
+      "/valid/repo"
+    ],
+    "bootstrap": "/ambient/rustc",
+    "expected": [
+      "/missing/repo",
+      "tools",
+      "exec",
+      "rustc",
+      "--"
+    ],
+    "refuse": true
+  },
+  {
+    "id": "an unusable PATH entry keeps standalone closed",
+    "platform": "darwin",
+    "env": {
+      "PATH": "/invalid:/empty"
+    },
+    "executables": [],
+    "invalid": [
+      "/invalid/repo"
+    ],
+    "bootstrap": "/ambient/rustc",
+    "expected": [
+      "/invalid/repo",
+      "tools",
+      "exec",
+      "rustc",
+      "--"
+    ],
+    "refuse": true
+  },
+  {
+    "id": "later executable wins over unusable first PATH launcher",
+    "platform": "win32",
+    "env": {
+      "Path": "C:\\Bad;D:\\Semio"
+    },
+    "executables": [
+      "D:\\Semio\\repo.exe"
+    ],
+    "invalid": [
+      "C:\\Bad\\repo.exe"
+    ],
+    "bootstrap": "C:\\Cargo\\rustc.exe",
+    "expected": [
+      "D:\\Semio\\repo.exe",
+      "tools",
+      "exec",
+      "rustc",
+      "--"
+    ]
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "direct-and-qualified",
+    "path": "example/driver.ts",
+    "text": "import * as processPort from \"node:child_process\";\nspawn(\"cargo\", [\"check\"]);\nprocessPort.spawnSync(\"git\", []);\nprocessPort.execFile(\"C:\\\\tools\\\\node.EXE\", []);\nprocessPort.execFileSync(\"bun\", []);\n"
+  },
+  {
+    "id": "recognized-aliases",
+    "path": "example/commands.test.ts",
+    "text": "import {spawn as launch, execFile as launchFile} from \"node:child_process\";\nlaunch(\"cargo\", []);\nlaunchFile(\"git\", []);\nconst command: string = 'cargo';\nlet runner = process.execPath;\nspawnSync(command, []);\nexecFile(runner, [\"repo\"]);\nconst dynamic = resolve(\"git\");\nexecFile(dynamic, []);\n"
+  },
+  {
+    "id": "interface-calls",
+    "path": "example/registry.ts",
+    "text": "// runToolV1(\"cargo\", []);\nrunToolV1(\"git\", []);\nregistry.runToolSyncV1('unregistered', []);\nconst id = \"cargo\";\nrunToolV1(id, []);\nrunToolV1(`bun`, []);\nrunToolV1(\"gi\\\\u0074\", []);\n"
+  },
+  {
+    "id": "lexical-boundaries",
+    "path": "example/source.ts",
+    "text": "// spawn(\"cargo\", []);\nconst sample = 'execFile(\"git\", []);';\nconst template = `spawnSync(\"bun\", []) ${spawn(\"node\", [])}`;\nconst matcher = /execFile(\"git\")/;\nconst value = /* note */ \"cargo\";\nspawn(/* testing */ value, []);\nspawn?.(\"bun\", []);\nprocessPort?.execFileSync(\"git\", []);\n",
+    "legacyRegexLine": 4
+  },
+  {
+    "id": "shell-and-direct",
+    "path": "example/🧪️tests/shell.ts",
+    "text": "spawn(\"bash\", [\"-lc\", \"env A=1 cargo check && git status\"]);\nexecFile(\"node\", [\"repo\", \"verify\"]);\nspawn(\"git\", []);\nspawn(\"sh\", [flag, \"cargo check\"]);\n"
+  },
+  {
+    "id": "registry-order",
+    "path": "example/ordered.ts",
+    "text": "execFileSync(\"git\", []);\nspawnSync(\"node\", []);\nexecFile(\"bun\", []);\nspawn(\"cargo\", []);\n"
+  },
+  {
+    "id": "source-spans",
+    "path": "example/history.spec.mts",
+    "text": "// emoji 🔍\nexecFile(\"sounds/🔍/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/git\", []);\nrunToolV1(\"git\", []);\n"
+  }
+]

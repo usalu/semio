@@ -1,0 +1,7 @@
+# Biscuit Joiner Schema Stage
+
+The ticket-only `compose-biscuit-contract.mjs` combines the public wire and native record candidates across 12 paths. The selected measure is `BiscuitJoinerSlot` / `biscuitJoinerSlot`: its 13 finite positive machine values correspond to the neutral blade, depth stop, travel, guard and fence settings, and its three finite signed `datum` coordinates persist the picked near-edge point. It has no pose. The recipe binds each setting to an installed parameter ID.
+
+The public JSON and mutation variants were checked with Ajv; both GraphQL documents parse; both Proto documents round-trip the fixture; and the projected TypeScript parser executes positive, finite, tuple-length and no-pose refusals. Native records and bounded recipe binding projections parse with pinned rustfmt. Proto measure 38 and recipe 41 are free in the current files but provisional after the Grinder predecessor. Eventual SQLite ordinals 103/104 are reserved by coordination only and require a live prefix check.
+
+These schema checks do not certify the datum as a real stock edge or prove clamping, web, swept-body clearance, material or a cut solid. Parent-owned native placement/replay must resolve the selected certified timber at its live cursor and prove the neutral planner before subtraction. The existing independent Three.js fixture covers 11 cases; that prior result was not rerun here. No production files were changed and no heavy compiler ran.

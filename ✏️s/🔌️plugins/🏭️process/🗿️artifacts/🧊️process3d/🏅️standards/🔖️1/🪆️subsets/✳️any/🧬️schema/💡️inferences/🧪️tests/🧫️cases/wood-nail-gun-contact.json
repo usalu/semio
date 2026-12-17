@@ -1,0 +1,329 @@
+{
+  "units": "m",
+  "board": {
+    "id": "board",
+    "material": "Timber",
+    "bounds": [
+      [
+        0,
+        0,
+        0.02
+      ],
+      [
+        0.2,
+        0.15,
+        0.04
+      ]
+    ]
+  },
+  "backing": {
+    "id": "backing",
+    "material": "Timber",
+    "bounds": [
+      [
+        0,
+        0,
+        -0.04
+      ],
+      [
+        0.2,
+        0.15,
+        0.02
+      ]
+    ]
+  },
+  "datum": [
+    0.1,
+    0.075,
+    0.04
+  ],
+  "nail": {
+    "radius": 0.0014,
+    "length": 0.05,
+    "tipLength": 0.005,
+    "headRadius": 0.003,
+    "headHeight": 0.0012
+  },
+  "machine": {
+    "noseRadius": 0.008,
+    "noseOpeningRadius": 0.004,
+    "noseHeight": 0.035,
+    "contactTravel": 0.003,
+    "approach": 0.03,
+    "minimumEdge": 0.02,
+    "minimumBottomWeb": 0.01,
+    "bodySize": [
+      0.08,
+      0.06,
+      0.1
+    ],
+    "bodyOffset": [
+      0,
+      0,
+      0.085
+    ],
+    "handleSize": [
+      0.06,
+      0.04,
+      0.05
+    ],
+    "handleOffset": [
+      0.065,
+      0,
+      0.1
+    ],
+    "magazineSize": [
+      0.1,
+      0.035,
+      0.025
+    ],
+    "magazineOffset": [
+      0.08,
+      0,
+      0.035
+    ]
+  },
+  "fixture": {
+    "table": [
+      [
+        -0.02,
+        -0.02,
+        -0.06
+      ],
+      [
+        0.22,
+        0.17,
+        -0.04
+      ]
+    ],
+    "clamp": [
+      [
+        0.01,
+        0.04,
+        0.04
+      ],
+      [
+        0.04,
+        0.11,
+        0.05
+      ]
+    ],
+    "contactDepressed": true,
+    "triggerIntent": true
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok"
+    },
+    {
+      "id": "translated",
+      "shift": [
+        4.1,
+        -3.3,
+        1.3
+      ],
+      "expect": "Ok"
+    },
+    {
+      "id": "wrong-board",
+      "board": {
+        "material": "MildSteel"
+      },
+      "expect": "Material"
+    },
+    {
+      "id": "same-member",
+      "backing": {
+        "id": "board"
+      },
+      "expect": "Members"
+    },
+    {
+      "id": "gap",
+      "backing": {
+        "bounds": [
+          [
+            0,
+            0,
+            -0.041
+          ],
+          [
+            0.2,
+            0.15,
+            0.019
+          ]
+        ]
+      },
+      "expect": "Contact"
+    },
+    {
+      "id": "wrong-face",
+      "datum": [
+        0.1,
+        0.075,
+        0.039
+      ],
+      "expect": "Contact"
+    },
+    {
+      "id": "not-depressed",
+      "fixture": {
+        "contactDepressed": false
+      },
+      "expect": "Trigger"
+    },
+    {
+      "id": "trigger-not-requested",
+      "fixture": {
+        "triggerIntent": false
+      },
+      "expect": "Trigger"
+    },
+    {
+      "id": "nail-too-short",
+      "nail": {
+        "length": 0.02
+      },
+      "expect": "Penetration"
+    },
+    {
+      "id": "bottom-breakthrough",
+      "nail": {
+        "length": 0.075
+      },
+      "expect": "Penetration"
+    },
+    {
+      "id": "wrong-head-fit",
+      "machine": {
+        "noseOpeningRadius": 0.002
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "nail-near-edge",
+      "datum": [
+        0.015,
+        0.075,
+        0.04
+      ],
+      "expect": "Edge"
+    },
+    {
+      "id": "unsupported",
+      "fixture": {
+        "table": [
+          [
+            -0.02,
+            -0.02,
+            -0.06
+          ],
+          [
+            0.1,
+            0.17,
+            -0.04
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "clamp-in-nose",
+      "fixture": {
+        "clamp": [
+          [
+            0.095,
+            0.07,
+            0.04
+          ],
+          [
+            0.105,
+            0.08,
+            0.05
+          ]
+        ]
+      },
+      "expect": "Obstruction"
+    },
+    {
+      "id": "body-obstacle",
+      "occupied": [
+        [
+          [
+            0.07,
+            0.06,
+            0.15
+          ],
+          [
+            0.08,
+            0.09,
+            0.16
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "magazine-obstacle",
+      "occupied": [
+        [
+          [
+            0.19,
+            0.07,
+            0.07
+          ],
+          [
+            0.2,
+            0.08,
+            0.08
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "other-member-intersects-stock",
+      "occupied": [
+        [
+          [
+            0.18,
+            0.12,
+            0.01
+          ],
+          [
+            0.19,
+            0.13,
+            0.015
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "disconnected-handle",
+      "machine": {
+        "handleOffset": [
+          0.2,
+          0,
+          0.1
+        ]
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "safety-travel-exceeds-approach",
+      "machine": {
+        "contactTravel": 0.04
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "wrong-backing",
+      "backing": {
+        "material": "Concrete"
+      },
+      "expect": "Material"
+    }
+  ]
+}

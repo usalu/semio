@@ -61,7 +61,7 @@
         "secondImplementationLanguage": "python",
         "specificationSource": "../🧬️schema/📸️snapshot/🔣️.json; ../🧬️schema/🧬️mutations/🔣️.json; ../🧬️schema/🧫️fixtures/🧬️mutations",
         "fixtureCoverage": {
-          "vectors": 18,
+          "vectors": 17,
           "capabilitiesCovered": [
             "wfc-grid3d-1-mutate"
           ]
@@ -93,8 +93,7 @@
         "unmask-cell",
         "change-rule",
         "change-tile-label",
-        "rename-tile",
-        "change-solver"
+        "rename-tile"
       ],
       "vectors": [
         {
@@ -281,17 +280,6 @@
             {
               "id": "renames-the-floor-tile-and-cascades",
               "directoryName": "🏷️renames-and-cascades"
-            }
-          ]
-        },
-        {
-          "mutationId": "change-solver",
-          "sourceMutationDirectoryName": "🎛️change-solver",
-          "mutationDirectoryName": "🎛️change-solver",
-          "scenarios": [
-            {
-              "id": "retunes-the-solve",
-              "directoryName": "🎛️retunes-the-solve"
             }
           ]
         }
@@ -648,27 +636,6 @@
             "operation": "rename-tile",
             "bridgeVersion": 1,
             "variant": "RenameTile"
-          },
-          "oracleRequirements": [
-            {
-              "capability": "wfc-grid3d-1-mutate",
-              "qualifyingKind": "verified-native-second-implementation"
-            }
-          ]
-        },
-        {
-          "id": "change-solver",
-          "capability": "wfc-grid3d-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
-          "outcomes": [
-            "applied",
-            "no-op",
-            "rejected"
-          ],
-          "productionDispatch": {
-            "operation": "change-solver",
-            "bridgeVersion": 1,
-            "variant": "ChangeSolver"
           },
           "oracleRequirements": [
             {

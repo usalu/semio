@@ -162,8 +162,19 @@ async fn sqlite_snapshot_whole_hop_original_route_refusals_preserve_caller_and_z
  for(case,born,released,literal)in observations{assert_eq!(born,case["allocatedBytes"].as_u64().unwrap()as usize,"{}",case["id"]);assert_eq!(released,case["releasedBytes"].as_u64().unwrap()as usize,"{}",case["id"]);assert!(literal,"{}",case["id"]);}
 }
 
-/// 🛟️ The retirement ceiling margin the native controls need above the relational allowance, taken from the neutral transfer fixture.
-fn retirement_margin()->usize{usize::try_from(neutral()["retirementMarginBytes"].as_u64().unwrap()).unwrap()}
+/// 🛟️ The smallest retirement ceiling margin both transfer laws admit, found once by bisection so no fixture carries a hand-written number.
+fn measured_need()->usize{
+ static NEED:std::sync::OnceLock<usize>=std::sync::OnceLock::new();
+ *NEED.get_or_init(||{
+  let(mut refused,mut admitted)=(0usize,1usize<<26);
+  assert!(laws_hold_with_margin(admitted),"a generous margin must admit both transfer laws");
+  while admitted-refused>1{let middle=refused+(admitted-refused)/2;if laws_hold_with_margin(middle){admitted=middle}else{refused=middle}}
+  admitted
+ })
+}
+
+/// 🛟️ The retirement ceiling margin the native controls get above the relational allowance: the measured need plus the fixture's percentage.
+fn retirement_margin()->usize{let need=measured_need();need+need*usize::try_from(neutral()["retirementMarginPercent"].as_u64().unwrap()).unwrap()/100}
 
 /// 📏️ Whether both transfer laws hold when the native controls' ceiling exceeds the relational allowance by exactly `margin` bytes.
 fn laws_hold_with_margin(margin:usize)->bool{
@@ -175,9 +186,8 @@ fn laws_hold_with_margin(margin:usize)->bool{
 
 #[test]
 fn sqlite_snapshot_transfer_retirement_margin_covers_the_measured_need_with_the_documented_percent(){
- let fixture=neutral();let percent=usize::try_from(fixture["retirementMarginPercent"].as_u64().unwrap()).unwrap();
- let(mut refused,mut admitted)=(0usize,1usize<<26);
- assert!(laws_hold_with_margin(admitted),"a generous margin must admit both transfer laws");
- while admitted-refused>1{let middle=refused+(admitted-refused)/2;if laws_hold_with_margin(middle){admitted=middle}else{refused=middle}}
- assert_eq!(retirement_margin(),admitted+admitted*percent/100,"retirementMarginBytes must equal the measured need {admitted} plus {percent}%");
+ let need=measured_need();let margin=retirement_margin();
+ assert!(need>0&&!laws_hold_with_margin(need-1),"the measured need {need} must be the smallest admitted margin");
+ assert!(laws_hold_with_margin(need)&&laws_hold_with_margin(margin),"the need and the derived margin {margin} must admit both laws");
+ assert!(margin>need,"the derived margin must exceed the measured need");
 }

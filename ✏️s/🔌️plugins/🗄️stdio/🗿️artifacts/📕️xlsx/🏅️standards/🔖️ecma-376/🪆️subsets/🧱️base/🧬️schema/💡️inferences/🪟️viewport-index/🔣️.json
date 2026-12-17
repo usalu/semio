@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "XLSX Viewport Index Identity",
+  "description": "Logical identity of a prepared sheet index. The snapshot owner is an opaque host-issued identity, not a serializable authority; implementations must authenticate it against the retained original snapshot.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["snapshotOwner", "revision", "generation", "worksheetPart"],
+  "properties": {
+    "snapshotOwner": { "type": "string", "minLength": 1 },
+    "revision": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "generation": { "type": "integer", "minimum": 0 },
+    "worksheetPart": { "type": "integer", "minimum": 0 }
+  }
+}

@@ -1,0 +1,4 @@
+[
+  {"maximumBytes": 65536, "mountedOwners": 2, "capacityGrant": "none", "producerOwnsQueue": false},
+  {"maximumBytes": 65536, "mountedOwners": 2, "capacityGrant": "exact", "producerOwnsQueue": true}
+]

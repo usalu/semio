@@ -1,0 +1,9 @@
+{
+  "workspace": "/Users/ueli/Documents/semio",
+  "owner": "cad-path-test",
+  "variant": "cad",
+  "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "component": "🏟️cad-extension-aec-building-structure",
+  "file": "semio_s_plugin_cad_aec_structure_component.core3.wasm",
+  "maximum": 256
+}

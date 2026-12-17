@@ -1,0 +1,48 @@
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️step/🦀️.rs
+@@ -47,1 +47,4 @@
+-        if !matches!(&fixture.stock_payload.solid, semio_s_artifact_process_process3d_model::snapshot::WorkingSolid::ImportedMesh { .. }) {
++        if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::RoutedPass { .. }) {
++            return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("process3d.route.required"), ctx.labels().no_valid_stock.as_str().to_owned()));
++        }
++        if !matches!(&fixture.stock_payload.solid, semio_s_artifact_process_process3d_model::snapshot::WorkingSolid::ImportedMesh { .. }) {
+@@ -67,1 +70,23 @@
+-/// ➕️ The emit that inserts `step` at the viewer's replay cursor and moves that cursor past it on the config lane.
++/// 🛤️ An authored CNC route in world XY coordinates relative to the stock-top position.
++pub mod add_routed_pass {
++    use super::*;
++    use semio_s_artifact_process_process3d_inferences::routed_measure_for_capability;
++
++    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
++    #[dsl(keyword = "add-routed-pass")]
++    pub struct AddRoutedPass { pub machine_id: String, pub capability_id: String, pub position: [f64; 3], pub path: [[f64; 2]; 2] }
++
++    /// ➕️ Validates an authored route against the selected machine and rectangular stock before insertion.
++    pub fn handle(payload: &AddRoutedPass, doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, ctx: &mut semio_s_artifact_process_process3d_kit::Process3dDispatchCtx) -> Result<Emit<Process3dMutation, Process3dConfigMutation>, Fault> {
++        let invalid = || Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("process3d.capability.stock-limit"), ctx.labels().no_valid_stock.as_str().to_owned());
++        let snapshot = doc.snapshot;
++        let (machine, capability) = find_capability(&snapshot.workshop, &payload.machine_id, &payload.capability_id).ok_or_else(|| invalid())?;
++        let input = semio_s_artifact_process_process3d_kit::piece_actions::placement_input(snapshot, &ctx.interaction.ids);
++        let measure = routed_measure_for_capability(capability, &snapshot.stock_payload, &input, payload.position, &payload.path).map_err(|_| invalid())?;
++        let origin = StepOrigin { machine_id: machine.id.clone(), capability_id: capability.id.clone() };
++        let step = ProcessStep { id: next_step_id(snapshot), label: capability.label.resolve(ctx.locale()).to_owned(), input, enabled: true, origin: Some(origin), measure };
++        insert_step_emit(snapshot, cfg.snapshot, step)
++    }
++}
++
++/// ➕️ The emit that inserts `step` at the viewer's replay cursor and moves that cursor past it on the config lane.
+diff --git a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -121,1 +121,1 @@
+-use step::{add_step, drop_step, move_step, remove_selected_step, remove_step, set_step_enabled, update_step};
++use step::{add_routed_pass, add_step, drop_step, move_step, remove_selected_step, remove_step, set_step_enabled, update_step};
+@@ -179,1 +179,2 @@
+-        "deleteBranch" as "delete-branch" => delete_branch::DeleteBranch,
++        "deleteBranch" as "delete-branch" => delete_branch::DeleteBranch,
++        "addRoutedPass" as "add-routed-pass" => add_routed_pass::AddRoutedPass,
+@@ -213,1 +214,2 @@
+-            "addStep" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
++            "addStep" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
++            "addRoutedPass" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),

@@ -1,0 +1,91 @@
+Index: 🧪️tests/🧫️fixtures/🔣️.json
+===================================================================
+--- 🧪️tests/🧫️fixtures/🔣️.json
++++ 🧪️tests/🧫️fixtures/🔣️.json
+@@ -139,9 +139,11 @@
+     "process3_measure_band_saw_curve": 35,
+     "process3_recipe_annular_drill": 6,
+     "process3_measure_annular_drill": 12,
+     "process3_recipe_through_profile": 10,
+-    "process3_measure_through_profile": 34
++    "process3_measure_through_profile": 34,
++    "process3_recipe_thread_tap": 8,
++    "process3_measure_thread_tap": 18
+   },
+   "operandVariants": [
+     "stock",
+     "parameter",
+Index: 🧪️tests/🧫️fixtures/🚦️public/🔣️.json
+===================================================================
+--- 🧪️tests/🧫️fixtures/🚦️public/🔣️.json
++++ 🧪️tests/🧫️fixtures/🚦️public/🔣️.json
+@@ -9,9 +9,9 @@
+     "text"
+   ],
+   "applicationId": 1397576526,
+   "userVersion": 1,
+-  "domainTables": 59,
++  "domainTables": 61,
+   "domainRows": 368,
+   "metadataRows": 1,
+   "routeHops": 1,
+   "fidelity": "exact",
+Index: 🧪️tests/🚦️public/🟦️.ts
+===================================================================
+--- 🧪️tests/🚦️public/🟦️.ts
++++ 🧪️tests/🚦️public/🟦️.ts
+@@ -10,9 +10,9 @@
+ import { importSqliteDatabase } from "@semio-tech/framework/io/sqlite-snapshot";
+ 
+ test("Process3d declared public I/O has one closed 3d parent contract", () => {
+   
+-  expect(fixture).toEqual({"dialect":{"artifactKind":"s.process.process3d","standard":"1","subset":"*"},"encodings":["binary","text"],"applicationId":1397576526,"userVersion":1,"domainTables":59,"domainRows":368,"metadataRows":1,"routeHops":1,"fidelity":"exact","exportPhases":["DecodeNative","ProjectSnapshot","WritePages"],"importPhases":["ReadPages","ReconstructSnapshot","EncodeNative"],"independentEdit":{"table":"process3_stock_payload","column":"label","value":"independent public payload 文🌠"},"metadataColumns":["id","artifact_kind","standard","subset","schema_version","native_encoding"],"retirement":"explicit"});
++  expect(fixture).toEqual({"dialect":{"artifactKind":"s.process.process3d","standard":"1","subset":"*"},"encodings":["binary","text"],"applicationId":1397576526,"userVersion":1,"domainTables":61,"domainRows":368,"metadataRows":1,"routeHops":1,"fidelity":"exact","exportPhases":["DecodeNative","ProjectSnapshot","WritePages"],"importPhases":["ReadPages","ReconstructSnapshot","EncodeNative"],"independentEdit":{"table":"process3_stock_payload","column":"label","value":"independent public payload 文🌠"},"metadataColumns":["id","artifact_kind","standard","subset","schema_version","native_encoding"],"retirement":"explicit"});
+   
+   
+   expect(fixture.dialect).toEqual(corpus.dialect);
+   expect(fixture.metadataColumns).toEqual(["id", "artifact_kind", "standard", "subset", "schema_version", "native_encoding"]);
+Index: 🧪️tests/🦀️.rs
+===================================================================
+--- 🧪️tests/🦀️.rs
++++ 🧪️tests/🦀️.rs
+@@ -193,8 +193,9 @@
+             }
+             ProcessMeasure::Countersink { bore_radius, top_radius, depth, .. } => {
+                 for value in [bore_radius, top_radius, depth] { assert_eq!(value.to_bits(), w); }
+             }
++            ProcessMeasure::ThreadTap { minor_radius,major_radius,pitch,stroke_depth,lead_length,.. } => { for value in [minor_radius,major_radius,pitch,stroke_depth,lead_length] { assert_eq!(value.to_bits(),w); } }
+             ProcessMeasure::ThroughProfile { kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length,path,.. } => { for value in [kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length].into_iter().chain(path.iter().flatten()) { assert_eq!(value.to_bits(),w); } }
+             ProcessMeasure::AnnularDrill { outer_radius, wall_thickness, stroke_depth, .. } => { for value in [outer_radius,wall_thickness,stroke_depth] { assert_eq!(value.to_bits(),w); } }
+             ProcessMeasure::BandSawCurve { kerf, blade_width, minimum_radius, throat_depth, max_cut_height, path, .. } => { for value in [kerf,blade_width,minimum_radius,throat_depth,max_cut_height].into_iter().chain(path.iter().flatten()) { assert_eq!(value.to_bits(), w); } }
+             ProcessMeasure::AirBend { die_opening, bend_length, max_stroke, bend_radius, bend_angle, max_thickness, table_length, .. } => {
+@@ -354,9 +355,9 @@
+             };
+             let mut exported = None;
+             assert!(original_owners::with_decoding(|native_owner|(capability.export)(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA, &dialect, &input, &mut exported, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).result.is_ok(), "native export turn");
+             let database = exported.expect("export output").unwrap().value;
+-            assert_eq!(database.tables.len(), 59);
++            assert_eq!(database.tables.len(), 61);
+             assert_eq!(database.table("process3_document").unwrap().single_row().unwrap().text(1).unwrap(), expected.stock_id);
+             assert_eq!(database.table("process3_stock_payload").unwrap().single_row().unwrap().text(2).unwrap(), expected.stock_payload.id);
+             let mut imported = None;
+             assert!(original_owners::with_encoding(|native_owner|(capability.import)(semio_s_artifact_process_process3d_model::snapshot::PROCESS_3D_SCHEMA, &dialect, &mut Some(database), encoding, &mut imported, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).result.is_ok(), "native import turn");
+Index: 🧪️tests/🟦️.ts
+===================================================================
+--- 🧪️tests/🟦️.ts
++++ 🧪️tests/🟦️.ts
+@@ -190,4 +190,14 @@
+   const sqlite=Database.deserialize(await exportSqliteDatabase(database),{safeIntegers:true});expect(sqlite.query("SELECT process,edge_start,max_length_ieee754_bits FROM process3_measure_through_profile").get()).toEqual({process,edge_start:1n,max_length_ieee754_bits:BigInt.asIntN(64,word(op.maxLength).bits)});
+   sqlite.run("UPDATE process3_measure_through_profile SET edge_start=2");await expect(snapshotSqlite0.process3dSnapshotFromSqliteDatabase(await importSqliteDatabase(sqlite.serialize()))).rejects.toThrow();sqlite.query("UPDATE process3_measure_through_profile SET edge_start=1").run();sqlite.run("UPDATE process3_recipe_through_profile SET process='unknown'");await expect(snapshotSqlite0.process3dSnapshotFromSqliteDatabase(await importSqliteDatabase(sqlite.serialize()))).rejects.toThrow();sqlite.close();
+  }
+ });
++
++import tapFixture from "../../../../🧬️schema/💡️inferences/🧪️tests/🧫️cases/tap-engagement.json";
++test("Process3d SQLite preserves tap dimensions and declared steel",async()=>{
++ const word=(v:number)=>{const d=new DataView(new ArrayBuffer(8));d.setFloat64(0,v);return{bits:d.getBigUint64(0)}};const op=tapFixture.tap;const expected=full("0000000000000000");
++ expected.stockPayload.material="mildSteel";expected.workshop.machines[0]!.capabilities[0]!.recipe={recipe:"threadTap",minorRadius:"minor",majorRadius:"major",pitch:"pitch",strokeDepth:"stroke",leadLength:"lead",requiredMaterial:"mildSteel"};
++ expected.stepPayloads.push({id:"tap",input:expected.stockId,label:"Tap",enabled:true,origin:undefined,measure:{measure:"threadTap",minorRadius:word(op.minorRadius),majorRadius:word(op.majorRadius),pitch:word(op.pitch),strokeDepth:word(op.strokeDepth),leadLength:word(op.leadLength),requiredMaterial:"mildSteel",pose:{...expected.stockPose,position:[word(op.entry[0]!),word(op.entry[1]!),word(op.entry[2]!) ]}}});
++ const database=await snapshotSqlite0.process3dSnapshotToSqliteDatabase(expected);expect(await snapshotSqlite0.process3dSnapshotFromSqliteDatabase(database)).toEqual(expected);
++ const sqlite=Database.deserialize(await exportSqliteDatabase(database),{safeIntegers:true});expect(sqlite.query("SELECT required_material,pitch_ieee754_bits FROM process3_measure_thread_tap").get()).toEqual({required_material:"mildSteel",pitch_ieee754_bits:BigInt.asIntN(64,word(op.pitch).bits)});
++ sqlite.run("UPDATE process3_measure_thread_tap SET required_material='concrete'");await expect(snapshotSqlite0.process3dSnapshotFromSqliteDatabase(await importSqliteDatabase(sqlite.serialize()))).rejects.toThrow();sqlite.run("UPDATE process3_measure_thread_tap SET required_material='mildSteel'");sqlite.run("UPDATE process3_recipe_thread_tap SET required_material='timber'");await expect(snapshotSqlite0.process3dSnapshotFromSqliteDatabase(await importSqliteDatabase(sqlite.serialize()))).rejects.toThrow();sqlite.close();
++});

@@ -2,7 +2,7 @@ import { parseArtifactRef } from "@semio-tech/framework/schema/artifact-referenc
 /** 📇️ Explicit native metadata admission into canonical PDF ownership. */
 import type { PdfInfo, PdfEmbeddedFile, PdfOutputIntent, PdfEncryption, PdfViewerPreferences, PdfMarkInfo, PdfPageMode, PdfPageLayout } from "../../../../../🧬️schema/📸️snapshot/📇️metadata/🟦️.ts";
 import { pdfDictionaryFromNativeJson } from "../🟦️.ts";
-import { record, array, text, integer, integers, boolean } from "../🧰️scalars/🟦️.ts";
+import { record, array, text, integer, nativeBytes, boolean } from "../🧰️scalars/🟦️.ts";
 import { pdfDateFromNativeJson } from "../🗓️date/🟦️.ts";
 const optionalText=(value:unknown)=>value==null?null:text(value);
 const optionalInteger=(value:unknown)=>value==null?null:integer(value);
@@ -13,7 +13,7 @@ export function pdfPageLayoutFromNativeJson(value:unknown):PdfPageLayout{switch(
 /** 📇️ Admit all document info scalars, date references and COS extras. */
 export function pdfInfoFromNativeJson(input:unknown):PdfInfo{const row=record(input);return {title:optionalText(row.title),author:optionalText(row.author),subject:optionalText(row.subject),keywords:optionalText(row.keywords),creator:optionalText(row.creator),producer:optionalText(row.producer),creationDate:row.creationDate==null?null:pdfDateFromNativeJson(row.creationDate),modificationDate:row.modificationDate==null?null:pdfDateFromNativeJson(row.modificationDate),trapped:optionalText(row.trapped),extra:pdfDictionaryFromNativeJson(row.extra??[])};}
 /** 📎️ Admit complete attachment bytes and intrinsic dates. */
-export function pdfEmbeddedFromNativeJson(input:unknown):PdfEmbeddedFile{const row=record(input);return {id:text(row.id),fileName:text(row.fileName),description:optionalText(row.description),mimeType:optionalText(row.mimeType),data:integers(row.data),creationDate:row.creationDate==null?null:pdfDateFromNativeJson(row.creationDate),modificationDate:row.modificationDate==null?null:pdfDateFromNativeJson(row.modificationDate),relationship:optionalText(row.relationship),listed:boolean(row.listed??false)};}
+export function pdfEmbeddedFromNativeJson(input:unknown):PdfEmbeddedFile{const row=record(input);return {id:text(row.id),fileName:text(row.fileName),description:optionalText(row.description),mimeType:optionalText(row.mimeType),data:nativeBytes(row.data),creationDate:row.creationDate==null?null:pdfDateFromNativeJson(row.creationDate),modificationDate:row.modificationDate==null?null:pdfDateFromNativeJson(row.modificationDate),relationship:optionalText(row.relationship),listed:boolean(row.listed??false)};}
 /** 🎯️ Admit explicit output-intent profile ownership and absence. */
 export function pdfIntentFromNativeJson(input:unknown):PdfOutputIntent{const row=record(input);return {subtype:text(row.subtype),conditionIdentifier:text(row.conditionIdentifier),condition:optionalText(row.condition),registryName:optionalText(row.registryName),info:optionalText(row.info),profile:row.profile==null?null:parseArtifactRef(row.profile)};}
 /** 🔒️ Admit all four named encryption domains and authored defaults. */

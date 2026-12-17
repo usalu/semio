@@ -1,0 +1,106 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "assetId",
+    "width",
+    "height",
+    "before",
+    "after",
+    "frames",
+    "instance",
+    "base",
+    "revision",
+    "nextRevision",
+    "build",
+    "nextBuild"
+  ],
+  "properties": {
+    "assetId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "before": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    "after": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    "frames": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "display",
+          "expected"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "display": {
+            "enum": [
+              "before",
+              "after"
+            ]
+          },
+          "expected": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            }
+          }
+        }
+      }
+    },
+    "instance": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "base": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "nextRevision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "build": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "nextBuild": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

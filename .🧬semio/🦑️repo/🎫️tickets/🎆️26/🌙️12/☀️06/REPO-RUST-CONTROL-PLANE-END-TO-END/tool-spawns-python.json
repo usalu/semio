@@ -1,0 +1,22 @@
+[
+  {
+    "id": "literal-arrays-and-order",
+    "path": "example/🧪️tests/process.py",
+    "text": "import subprocess\nsubprocess.check_call([\"git\", \"status\"])\nsubprocess.run([\"cargo\", \"check\"])\nsubprocess.Popen([\"C:\\\\tools\\\\node.EXE\", \"-v\"])\nsubprocess.check_output([\"bun\", \"--version\"])\nsubprocess.call([\"git\", \"status\"])\n"
+  },
+  {
+    "id": "shell-options-and-runtime",
+    "path": "example/spawn.spec.py",
+    "text": "import subprocess\nsubprocess.run(\"env MODE=fast cargo check && git status\", shell=True)\nsubprocess.run([\"sh\", \"-c\", \"cargo check | git status\"])\nsubprocess.run([\"bun\", \"repo\", \"verify\"])\nsubprocess.run([ \"bun\", \"repo\", \"verify\"])\nsubprocess.run({cmd: [\"git\", \"status\"]})\nsubprocess.run({\"cmd\": [\"git\", \"status\"]})\n"
+  },
+  {
+    "id": "authored-hidden-forms",
+    "path": "example/observe.py",
+    "text": "\"\"\"subprocess.run([\"cargo\"])\"\"\"\n# subprocess.run([\"bun\"])\nimport subprocess as sp\nsp.run([\"git\"])\nsubprocess . run([\"cargo\"])\ncommand = \"cargo\"\nsubprocess.run([command])\nsubprocess.run(args=[\"git\"])\nsubprocess.run((\"node\", \"-v\"))\nsubprocess.run(r\"git status\")\nsubprocess.run(f\"git status\")\nsubprocess.run(\"\"\"git status\"\"\")\nsubprocess.run([ # cargo in the comment\n    \"git\", \"status\"\n])\n"
+  },
+  {
+    "id": "line-breaks-and-qualification",
+    "path": "example/runner.py",
+    "text": "# 🔍 process\r\nservice.subprocess.run(\r\n    [\"git\", \"status\"]\r\n)\nnot_subprocess.run([\"cargo\"])\nsubprocess.run([\"/usr/bin/git\", \"status\"])\n"
+  }
+]

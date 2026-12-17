@@ -1,0 +1,103 @@
+[
+  {
+    "name": "plain native text",
+    "args": [
+      "capacity",
+      "status"
+    ],
+    "json": false
+  },
+  {
+    "name": "plain native JSON",
+    "args": [
+      "capacity",
+      "status",
+      "--json"
+    ],
+    "json": true
+  },
+  {
+    "name": "explicit Semio with equals",
+    "args": [
+      "--tool=semio",
+      "capacity",
+      "status",
+      "--json",
+      "--language=de"
+    ],
+    "json": true
+  },
+  {
+    "name": "explicit Semio with split value",
+    "args": [
+      "--language",
+      "en",
+      "--tool",
+      "semio",
+      "capacity",
+      "status"
+    ],
+    "json": false
+  },
+  {
+    "name": "explicit alternate tool does not claim native status",
+    "args": [
+      "--tool=nx",
+      "capacity",
+      "status"
+    ],
+    "json": null
+  },
+  {
+    "name": "duplicate tools preserve regular option rejection",
+    "args": [
+      "--tool=semio",
+      "--tool",
+      "semio",
+      "capacity",
+      "status"
+    ],
+    "json": null
+  },
+  {
+    "name": "subcommand does not parse a tool prefix",
+    "args": [
+      "capacity",
+      "status",
+      "--tool=semio"
+    ],
+    "json": null
+  },
+  {
+    "name": "unknown argument remains outside the native command",
+    "args": [
+      "capacity",
+      "status",
+      "--json",
+      "extra"
+    ],
+    "json": null
+  },
+  {
+    "name": "language token is validated",
+    "args": [
+      "--tool=semio",
+      "capacity",
+      "status",
+      "--language",
+      "fr"
+    ],
+    "json": null
+  },
+  {
+    "name": "capacity run remains outside the read-only status route",
+    "args": [
+      "--tool=semio",
+      "capacity",
+      "run",
+      "--",
+      "node"
+    ],
+    "json": null
+  }
+]

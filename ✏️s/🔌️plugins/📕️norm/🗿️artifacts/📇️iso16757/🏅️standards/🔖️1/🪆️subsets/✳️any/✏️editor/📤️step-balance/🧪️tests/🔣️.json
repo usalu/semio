@@ -1,0 +1,32 @@
+{
+  "seed": {
+    "frame": 64,
+    "queue": 128,
+    "limit": 1024
+  },
+  "turns": [
+    {
+      "allocate": 200,
+      "release": 0,
+      "live": 392,
+      "remaining": 1024,
+      "headroom": 632
+    },
+    {
+      "allocate": 0,
+      "release": 50,
+      "live": 342,
+      "remaining": 974,
+      "headroom": 632
+    }
+  ],
+  "cases": [
+    "denied",
+    "failed-after-allocation",
+    "cancelled-work",
+    "cancelled-close",
+    "foreign-source",
+    "foreign-queue",
+    "foreign-frame"
+  ]
+}

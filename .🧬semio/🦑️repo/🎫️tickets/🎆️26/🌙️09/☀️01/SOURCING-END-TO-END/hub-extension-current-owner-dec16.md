@@ -1,0 +1,7 @@
+# Current Hub Extension Selection
+
+The established five requested roots require three separate extension packages: sourcing-module-beams, sourcing-module-slabs and sourcing-module-windows. Their committed claims extend sourcing and declare it as a package dependency. The ordinary local Hub owner currently selects explicit roots with trustedBootstrapSelectPackages and does not invoke the existing generated-registry extension expansion helper. Root-only selection therefore does not establish inclusion of these packages.
+
+The ticket acceptance verifier reports missing extensions but only enforces them under --strict-extensions; the active continuation invokes it without that flag and proceeds to fixture provisioning. It also hardcodes the root-only profile identity. A coherent repair must bind the expanded profile and exact package/owner claims before provisioning, with the intended real manifest verified. The active native owner has captured an earlier source cut; editing its owner or already-loaded observer does not alter that process. Preserve the running native compile, then coordinate a normal owner-preserving publication or cache-backed successor against the corrected source. No remote collaboration verdict is claimed.
+
+The current verifier requires extension claims unconditionally, with no command-line flag; its served manifests and files remain bound to the exact root-derived profile before fixture provisioning.

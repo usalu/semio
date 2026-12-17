@@ -1,9 +1,68 @@
-{"cases":[
- {"name":"stuck-plan-nobody-awaits-reload","reload":true,"nowMs":1000000,"beganMs":999000,"lastProgressMs":999500,"consumers":0,"stallMilliseconds":1800000,"cut":true},
- {"name":"stuck-plan-nobody-awaits-stop","reload":false,"nowMs":1000000,"beganMs":999990,"lastProgressMs":0,"consumers":0,"stallMilliseconds":1800000,"cut":true},
- {"name":"reload-with-consumer-progressing","reload":true,"nowMs":2000000,"beganMs":100000,"lastProgressMs":1999000,"consumers":1,"stallMilliseconds":1800000,"cut":false},
- {"name":"reload-with-consumer-stalled-for-the-bound","reload":true,"nowMs":3000000,"beganMs":100000,"lastProgressMs":1200000,"consumers":2,"stallMilliseconds":1800000,"cut":true},
- {"name":"reload-with-consumer-just-below-the-bound","reload":true,"nowMs":3000000,"beganMs":100000,"lastProgressMs":1200001,"consumers":1,"stallMilliseconds":1800000,"cut":false},
- {"name":"stop-with-consumer-within-grace","reload":false,"nowMs":10000,"beganMs":6000,"lastProgressMs":0,"consumers":1,"stallMilliseconds":1800000,"cut":false},
- {"name":"stop-with-consumer-after-grace","reload":false,"nowMs":11000,"beganMs":6000,"lastProgressMs":0,"consumers":1,"stallMilliseconds":1800000,"cut":true}
-]}
+{
+ "cases": [
+  {
+   "name": "nobody awaits a reload: cut at once",
+   "reason": "reload",
+   "nowMs": 1000000,
+   "beganMs": 999000,
+   "consumers": 0,
+   "cut": true
+  },
+  {
+   "name": "nobody awaits a superseded service: cut at once",
+   "reason": "superseded",
+   "nowMs": 1000000,
+   "beganMs": 999990,
+   "consumers": 0,
+   "cut": true
+  },
+  {
+   "name": "a consumer awaits a reload: never cut, however long",
+   "reason": "reload",
+   "nowMs": 90000000,
+   "beganMs": 100000,
+   "consumers": 1,
+   "cut": false
+  },
+  {
+   "name": "a consumer awaits a superseded service: never cut, however long",
+   "reason": "superseded",
+   "nowMs": 90000000,
+   "beganMs": 100000,
+   "consumers": 2,
+   "cut": false
+  },
+  {
+   "name": "an explicit stop with a consumer waits the grace",
+   "reason": "stop",
+   "nowMs": 1004999,
+   "beganMs": 1000000,
+   "consumers": 1,
+   "cut": false
+  },
+  {
+   "name": "an explicit stop with a consumer is cut after the grace",
+   "reason": "stop",
+   "nowMs": 1005000,
+   "beganMs": 1000000,
+   "consumers": 1,
+   "cut": true
+  },
+  {
+   "name": "memory pressure with a consumer is cut after the grace",
+   "reason": "memory",
+   "nowMs": 1005000,
+   "beganMs": 1000000,
+   "consumers": 1,
+   "cut": true
+  },
+  {
+   "name": "access denied with a consumer is cut after the grace",
+   "reason": "access-denied",
+   "nowMs": 1005000,
+   "beganMs": 1000000,
+   "consumers": 3,
+   "cut": true
+  }
+ ]
+}

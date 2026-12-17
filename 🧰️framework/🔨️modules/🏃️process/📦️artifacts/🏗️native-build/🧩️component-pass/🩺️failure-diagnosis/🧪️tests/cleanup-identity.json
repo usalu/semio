@@ -1,0 +1,7 @@
+[
+ {"name":"same primary rethrown","primaryFailed":true,"cleanup":["same"],"distinct":null},
+ {"name":"distinct cleanup after primary rethrow","primaryFailed":true,"cleanup":["same","distinct"],"distinct":1},
+ {"name":"equal message remains distinct","primaryFailed":true,"cleanup":["equal"],"distinct":0},
+ {"name":"successful primary preserves cleanup","primaryFailed":false,"cleanup":["same"],"distinct":0},
+ {"name":"no cleanup failure","primaryFailed":true,"cleanup":[],"distinct":null}
+]

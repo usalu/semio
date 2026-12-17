@@ -113,7 +113,7 @@ test("GLTFLoader matches a large transformed strip with sibling list and fan", a
   const reference = await project(bytes);
   expect(reference.parts).toEqual([recipe.stripTriangles, recipe.expectedLists, recipe.expectedFan]);
   expect(reference.triangles.length).toBe(recipe.expectedTriangles);
-  expect(reference.bounds).toEqual(recipe.expectedBounds);
+  expect(reference.bounds as unknown).toEqual(recipe.expectedBounds);
   expect(reference.authored.size).toBe(recipe.stripTriangles + 2);
   const output = process.env.SEMIO_TEST_GLB_SCENE_OUTPUT;
   if (output) {
@@ -208,7 +208,7 @@ test("GLTFLoader matches sparse replacement, base-less zeros and normalized corn
     }
   }
   const reference = await sparseSurface(bytes);
-  expect(reference.positions).toEqual(sparse.expectedPositions);
+  expect(reference.positions as unknown).toEqual(sparse.expectedPositions);
   expect(reference.indices).toEqual(sparse.expectedIndices);
   for (const [i, sample] of reference.uvs.entries()) {
     sample.forEach((value, axis) => expect(value).toBeCloseTo(sparse.expectedUvs[i]![axis]!, 7));

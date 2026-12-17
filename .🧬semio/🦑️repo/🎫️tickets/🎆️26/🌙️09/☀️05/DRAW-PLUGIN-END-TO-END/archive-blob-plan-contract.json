@@ -1,0 +1,129 @@
+{
+  "operation": 42,
+  "valid": [
+    {
+      "kind": "root",
+      "operation": 42,
+      "ordinal": 0,
+      "root": "dadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadada",
+      "size": 66000,
+      "pages": 2
+    },
+    {
+      "kind": "root",
+      "operation": 42,
+      "ordinal": 1,
+      "root": "fcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfc",
+      "size": 7,
+      "pages": 1
+    },
+    {
+      "kind": "complete",
+      "operation": 42,
+      "roots": 2
+    }
+  ],
+  "invalid": [
+    {
+      "kind": "root",
+      "operation": 0,
+      "ordinal": 0,
+      "root": "dadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadada",
+      "size": 66000,
+      "pages": 2
+    },
+    {
+      "kind": "root",
+      "operation": 42,
+      "ordinal": 1024,
+      "root": "dadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadada",
+      "size": 66000,
+      "pages": 2
+    },
+    {
+      "kind": "root",
+      "operation": 42,
+      "ordinal": 0,
+      "root": "DADADADADADADADADADADADADADADADADADADADADADADADADADADADADADADADA",
+      "size": 66000,
+      "pages": 2
+    },
+    {
+      "kind": "root",
+      "operation": 42,
+      "ordinal": 0,
+      "root": "dadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadada",
+      "size": 268435457,
+      "pages": 2
+    },
+    {
+      "kind": "root",
+      "operation": 42,
+      "ordinal": 0,
+      "root": "dadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadada",
+      "size": 66000,
+      "pages": 0
+    },
+    {
+      "kind": "root",
+      "operation": 42,
+      "ordinal": 0,
+      "root": "dadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadada",
+      "size": 66000,
+      "pages": 2,
+      "member": "untyped"
+    },
+    {
+      "kind": "complete",
+      "operation": 42,
+      "roots": 1025
+    }
+  ],
+  "semantic": [
+    {
+      "name": "foreign operation",
+      "request": {
+        "kind": "root",
+        "operation": 41,
+        "ordinal": 0,
+        "root": "dadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadada",
+        "size": 66000,
+        "pages": 2
+      },
+      "error": "archive.blob-plan.operation"
+    },
+    {
+      "name": "root skipped",
+      "request": {
+        "kind": "root",
+        "operation": 42,
+        "ordinal": 1,
+        "root": "fcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfc",
+        "size": 7,
+        "pages": 1
+      },
+      "error": "archive.blob-plan.order"
+    },
+    {
+      "name": "inconsistent page count",
+      "request": {
+        "kind": "root",
+        "operation": 42,
+        "ordinal": 0,
+        "root": "dadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadada",
+        "size": 66000,
+        "pages": 1
+      },
+      "error": "archive.blob-plan.reference"
+    },
+    {
+      "name": "premature complete",
+      "request": {
+        "kind": "complete",
+        "operation": 42,
+        "roots": 2
+      },
+      "error": "archive.blob-plan.count"
+    }
+  ]
+}

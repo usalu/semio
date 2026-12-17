@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, rmdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { detachDiskImagesUnderV1 } from "../🖼️images/🟦️.ts";
 import { readTestSandboxProtocolV1, testSandboxParentV1, type TestSandboxProtocolV1 } from "../📐️layout/🟦️.ts";
 import { releaseTestPortV1, reserveTestPortV1 } from "../🔌️ports/🟦️.ts";
 import { summarizeGuardReportV1 } from "../🛡️guard/🟦️.ts";
@@ -15,9 +14,9 @@ export type TestGuardModeV1 = "off" | "report" | "enforce";
 /** 🆕️ Describes how one sandbox is created. Owners that drain asynchronous work before removing the sandbox can disable test-end disposal and call `dispose` themselves. */
 export type TestSandboxOptionsV1 = Readonly<{ route: string; parent?: string; checkout?: string; guard?: TestGuardModeV1; heartbeat?: boolean; reclaim?: boolean; disposeAtTestEnd?:boolean; session?: Readonly<{ id: string; worktree: string; resources: Readonly<{ tests: Readonly<{ root: string }> }> }> }>;
 
-/** ▶️ One per-run test environment: a private temp root, artifact, image and cache directories, a port lease set and the environment children inherit. */
+/** ▶️ One per-run test environment: a private temp root, artifact and cache directories, a port lease set and the environment children inherit. */
 export type TestSandboxV1 = Readonly<{
-  id: string; root: string; artifacts: string; tmp: string; images: string; cache: string; shared: string;
+  id: string; root: string; artifacts: string; tmp: string; cache: string; shared: string;
   environment: Readonly<Record<string, string>>;
   reservePort(signal?: AbortSignal): Promise<number>;
   dispose(): void;
@@ -54,7 +53,7 @@ export function createTestSandboxV1(options: TestSandboxOptionsV1, declared: Tes
   mkdirSync(artifacts, { recursive: true, mode: 0o700 });
   writeFileSync(owner, JSON.stringify({ version: 1, pid: process.pid, route: options.route, startedAt: Date.now(), checkout: options.checkout ?? null, session: agentSessionAddressV1(session) }));
   const tmp = join(root, "tmp"), environment: Record<string, string> = {
-    [names.sandbox]: root, [names.artifacts]: artifacts, [names.images]: join(root, "images"), [names.cache]: join(root, "cache"),
+    [names.sandbox]: root, [names.artifacts]: artifacts, [names.cache]: join(root, "cache"),
     [names.guard]: guard, [names.report]: join(root, "guard.jsonl"), TMPDIR: tmp, TMP: tmp, TEMP: tmp,
   };
   if (options.checkout) environment[names.checkout] = resolve(options.checkout);
@@ -65,7 +64,7 @@ export function createTestSandboxV1(options: TestSandboxOptionsV1, declared: Tes
     timer.unref();
   }
   const sandbox: TestSandboxV1 = Object.freeze({
-    id, root, artifacts, tmp, images: join(root, "images"), cache: join(root, "cache"), shared: parent,
+    id, root, artifacts, tmp, cache: join(root, "cache"), shared: parent,
     environment: Object.freeze(environment),
     async reservePort(signal?: AbortSignal): Promise<number> {
       const port = await reserveTestPortV1(parent, id, signal, declared);
@@ -79,7 +78,7 @@ export function createTestSandboxV1(options: TestSandboxOptionsV1, declared: Tes
       live.delete(id);
       try { for (const line of summarizeGuardReportV1(readFileSync(join(root, "guard.jsonl"), "utf8"))) console.error(line); } catch {}
       try { for (const port of ports) releaseTestPortV1(parent, port, id, declared); } catch {}
-      try { detachDiskImagesUnderV1(root); rmSync(root, { recursive: true, force: true, maxRetries: 3 }); } catch (error) { console.error(`[leak] test sandbox ${root} not released: ${String(error)}`); }
+      try { rmSync(root, { recursive: true, force: true, maxRetries: 3 }); } catch (error) { console.error(`[leak] test sandbox ${root} not released: ${String(error)}`); }
       try { rmdirSync(home); } catch {}
     },
   });

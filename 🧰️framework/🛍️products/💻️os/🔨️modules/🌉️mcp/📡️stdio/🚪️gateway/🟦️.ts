@@ -70,8 +70,10 @@ const FORWARD_PREFIX = "semio-gateway-request-";
 /** 🧬️ Names a failure with its whole cause chain (bounded, the tail of each message without progress rows), so a generic outer message never hides the refusal that caused it. */
 export const describeMcpFailureV1 = (error: unknown, depth = 6): string => {
   const parts: string[] = [];
-  for (let current = error; current !== undefined && current !== null && parts.length < depth; current = (current as { cause?: unknown }).cause) {
-    const text = current instanceof Error ? current.message : String(current);
+  for (let current = error, visited = 0; current !== undefined && current !== null && visited < depth; current = (current as { cause?: unknown }).cause, visited++) {
+    const diagnostic = typeof current === "object" && !(current instanceof Error) ? current as Record<string, unknown> : undefined;
+    const cargo = diagnostic?.version === 1 && (typeof diagnostic.status === "number" || diagnostic.status === null) && (typeof diagnostic.signal === "string" || diagnostic.signal === null) && typeof diagnostic.stderr === "string" && typeof diagnostic.stdout === "string" && typeof diagnostic.truncated === "boolean";
+    const text = current instanceof Error ? current.message : cargo ? `status: ${diagnostic.status}, signal: ${diagnostic.signal}, truncated: ${diagnostic.truncated}\n${diagnostic.stderr}\n${diagnostic.stdout}` : typeof current === "object" ? "[object Object]" : String(current);
     const flat = text.split("\n").map((line) => line.trim()).filter((line) => line !== "" && !line.startsWith("[script] {")).join(" | ").slice(-1500);
     if (parts[parts.length - 1] !== flat) parts.push(flat);
   }
@@ -715,7 +717,7 @@ export function serveWarmMcpGateway(launch: WarmMcpLaunch): Promise<number> {
         return port;
       },
     });
-    const client = createInterface({ input: launch.input }).on("line", (line) => {
+    createInterface({ input: launch.input }).on("line", (line) => {
       const prepared = nativeReply;
       nativeReply = undefined;
       const frame = parseFrame(line);
@@ -723,17 +725,14 @@ export function serveWarmMcpGateway(launch: WarmMcpLaunch): Promise<number> {
     }).on("close", () => {
       stop(0);
     });
-    const waitsForAdmission = nativeReply !== undefined && launch.expected !== undefined;
-    if (waitsForAdmission) client.pause();
     void launch.expected?.then((expected) => {
       if (!expected) gateway.discoveryUnavailable();
-      else if (waitsForAdmission && !stopping) client.resume();
     });
     void launch.stage(log, staging.signal, () => gateway.markUsable()).then(
       (status) => { if (!finished) gateway.stagingFinished(status, status === 0 ? launch.changed?.() ?? true : true); },
       (error: unknown) => {
         if (!staging.signal.aborted) { log(`[semio-os-mcp] ${describeMcpFailureV1(error)}`); gateway.stagingFinished(1); }
       },
-    ).then(() => { if (waitsForAdmission && !stopping) client.resume(); });
+    );
   });
 }

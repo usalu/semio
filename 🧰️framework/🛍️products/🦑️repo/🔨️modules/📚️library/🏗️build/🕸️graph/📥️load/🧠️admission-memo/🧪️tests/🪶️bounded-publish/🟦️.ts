@@ -6,6 +6,8 @@ import{spawnSync}from"node:child_process";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{fileURLToPath}from"node:url";
+import{Database}from"bun:sqlite";
+import publicationSignalCases from"./🧫️publication.json";
 import{createOwnerFactsPagesV1,type PagedOwnerEntryV1}from"../../../📚️owner-facts-pages/🟦️.ts";
 import{createPackedRowStoreV1}from"../../../../../🧠️memory/🗜️packed-rows/🟨️.mjs";
 import{workspace,type Row}from"../../../../../🧠️memory/🗜️packed-rows/🧪️tests/🧰️synthetic/🟦️.ts";
@@ -78,4 +80,28 @@ test("a worker that restarts after a cut reads the persisted memo into a fresh p
   expect(reads).toBe(1);expect(readFileSync(path).equals(persisted)).toBe(true);expect(readdirSync(root).filter(name=>name.startsWith(scope+".admission.json."))).toEqual([]);
   pages.close();
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("publication observes cancellation before it replaces the previous memo",async()=>{
+ const root=directory(),database=new Database(":memory:");
+ try{
+  for(const vector of publicationSignalCases.vectors){
+   const path=join(root,"publication.json"),controller=new AbortController(),cause=Error("publication cancelled"),observations:unknown[]=[];
+   expect(await writeAdmissionMemoV1(path,{version:2,scope,format,admission,observations,owners:[{suffix:"committed",facts:{},rows:[]}]},1<<23)).toBe(true);
+   const original=readFileSync(path);
+   let visited=0;
+   const memo={version:2 as const,scope,format,admission,observations,owners:Array.from({length:3},(_,at)=>({
+    suffix:"new-"+at,rows:[],
+    get facts(){visited++;if(at===vector.cancelOwner)controller.abort(cause);return "ä".repeat(1<<20);},
+   }))};
+   const pending=writeAdmissionMemoV1(path,memo,1<<23,controller.signal);
+   if(vector.cancelOwner===null)expect(await pending).toBe(true);
+   else{await expect(pending).rejects.toBe(cause);expect(readFileSync(path).equals(original)).toBe(true);}
+   const persisted=readFileSync(path,"utf8");
+   const decoded=database.query("select json_extract(value,'$.suffix') as name from json_each(?,'$.owners') order by key").all(persisted) as {name:string}[];
+   expect(decoded.map(row=>row.name)).toEqual(vector.owners);
+   expect(visited).toBe(vector.visited);
+   expect(readdirSync(root)).toEqual(["publication.json"]);
+  }
+ }finally{database.close();rmSync(root,{recursive:true,force:true});}
 });

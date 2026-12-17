@@ -124,6 +124,8 @@ export { ownerBoundaryFailureV1 } from "./📦️project-nodes/🚧️source-fai
 
 /** 🚪️ Observes one canonical owner and only its selected executable source closures. */
 export const discoverBuildOwnerAdmissionFactsV1 = current.modules["owner-discovery"].discoverBuildOwnerAdmissionFactsV1;
+/** 🏷️ Names the targets one owner declares without discovering inputs, dependencies or any other owner. */
+export const ownerDeclaredTargetNamesV1 = current.modules["owner-discovery"].ownerDeclaredTargetNamesV1;
 
 /** 🧪️ Observes one owner in a single pass, the reference the split observation is proven equal to. */
 export const discoverBuildOwnerAdmissionFactsUnsplitV1 = current.modules["owner-discovery"].discoverBuildOwnerAdmissionFactsUnsplitV1;
@@ -201,7 +203,4 @@ export async function discoverBuildProjectsV1(files, options, context) {
 export async function discoverBuildDependenciesV1(options, context) {
   return invokeCurrentImplementation("dependencies",[options,context]);
 }
-export {adoptHalfV1,storeHalfV1} from "../💽️persist/🟨️.mjs";
-export {fetchFleetHalfV1,publishAfterReadV1} from "../💽️persist/📤️publish/🟦️.ts";
-export {fleetFetchContextV1} from "../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts";
 export {flushClosureGraphsV1} from "./🧭️script-inputs/🟨️.mjs";

@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "id": "default",
+      "external": false,
+      "retained": false
+    },
+    {
+      "id": "external",
+      "external": true,
+      "retained": false
+    },
+    {
+      "id": "retained",
+      "external": true,
+      "retained": true
+    }
+  ],
+  "late": [
+    {
+      "id": "fresh",
+      "retained": false
+    },
+    {
+      "id": "retained",
+      "retained": true
+    }
+  ]
+}

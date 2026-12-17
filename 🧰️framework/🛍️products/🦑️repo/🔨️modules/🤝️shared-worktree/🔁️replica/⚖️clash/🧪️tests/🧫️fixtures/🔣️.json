@@ -570,5 +570,1358 @@
     "winner": "bbbb2222"
    }
   }
+ ],
+ "admission": [
+  {
+   "name": "create on an absent path",
+   "events": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "operation": "put",
+     "sha256": "aaaa1111",
+     "base": null
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "verdict": "admitted"
+    }
+   ],
+   "head": "aaaa1111",
+   "chain": [
+    "aaaa1111"
+   ]
+  },
+  {
+   "name": "a straight line of edits is admitted",
+   "events": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "operation": "put",
+     "sha256": "aaaa1111",
+     "base": null
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "operation": "put",
+     "sha256": "bbbb2222",
+     "base": "aaaa1111"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "operation": "put",
+     "sha256": "cccc3333",
+     "base": "bbbb2222"
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "verdict": "admitted"
+    }
+   ],
+   "head": "cccc3333",
+   "chain": [
+    "cccc3333",
+    "bbbb2222",
+    "aaaa1111"
+   ]
+  },
+  {
+   "name": "two concurrent edits on one base: the later hlc is refused as stale",
+   "events": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "operation": "put",
+     "sha256": "aaaa1111",
+     "base": null
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "operation": "put",
+     "sha256": "bbbb2222",
+     "base": "aaaa1111"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "operation": "put",
+     "sha256": "cccc3333",
+     "base": "aaaa1111"
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "verdict": "stale-base"
+    }
+   ],
+   "head": "bbbb2222",
+   "chain": [
+    "bbbb2222",
+    "aaaa1111"
+   ]
+  },
+  {
+   "name": "old bytes re-put with a fresh hlc and an empty register",
+   "events": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "operation": "put",
+     "sha256": "aaaa1111",
+     "base": null
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "operation": "put",
+     "sha256": "bbbb2222",
+     "base": "aaaa1111"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "operation": "put",
+     "sha256": "aaaa1111",
+     "base": null
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "verdict": "no-base"
+    }
+   ],
+   "head": "bbbb2222",
+   "chain": [
+    "bbbb2222",
+    "aaaa1111"
+   ]
+  },
+  {
+   "name": "old bytes re-put on the base they were read from",
+   "events": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "operation": "put",
+     "sha256": "aaaa1111",
+     "base": null
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "operation": "put",
+     "sha256": "bbbb2222",
+     "base": "aaaa1111"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "operation": "put",
+     "sha256": "aaaa1111",
+     "base": "aaaa1111"
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "verdict": "stale-base"
+    }
+   ],
+   "head": "bbbb2222",
+   "chain": [
+    "bbbb2222",
+    "aaaa1111"
+   ]
+  },
+  {
+   "name": "the content of the head is a no-op whatever its base",
+   "events": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "operation": "put",
+     "sha256": "aaaa1111",
+     "base": null
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "operation": "put",
+     "sha256": "bbbb2222",
+     "base": "aaaa1111"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "operation": "put",
+     "sha256": "bbbb2222",
+     "base": "ffff9999"
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "verdict": "noop"
+    }
+   ],
+   "head": "bbbb2222",
+   "chain": [
+    "bbbb2222",
+    "aaaa1111"
+   ]
+  },
+  {
+   "name": "a delete on the head",
+   "events": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "operation": "put",
+     "sha256": "aaaa1111",
+     "base": null
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "operation": "delete",
+     "sha256": null,
+     "base": "aaaa1111"
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "verdict": "admitted"
+    }
+   ],
+   "head": null,
+   "chain": [
+    "aaaa1111"
+   ]
+  },
+  {
+   "name": "a create after a delete",
+   "events": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "operation": "put",
+     "sha256": "aaaa1111",
+     "base": null
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "operation": "delete",
+     "sha256": null,
+     "base": "aaaa1111"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "operation": "put",
+     "sha256": "bbbb2222",
+     "base": null
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "verdict": "admitted"
+    }
+   ],
+   "head": "bbbb2222",
+   "chain": [
+    "bbbb2222",
+    "aaaa1111"
+   ]
+  },
+  {
+   "name": "a put written on content that was deleted since is refused",
+   "events": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "operation": "put",
+     "sha256": "aaaa1111",
+     "base": null
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "operation": "delete",
+     "sha256": null,
+     "base": "aaaa1111"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "operation": "put",
+     "sha256": "bbbb2222",
+     "base": "aaaa1111"
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "verdict": "stale-base"
+    }
+   ],
+   "head": null,
+   "chain": [
+    "aaaa1111"
+   ]
+  },
+  {
+   "name": "a delete on a stale base",
+   "events": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "operation": "put",
+     "sha256": "aaaa1111",
+     "base": null
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "operation": "put",
+     "sha256": "bbbb2222",
+     "base": "aaaa1111"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "operation": "delete",
+     "sha256": null,
+     "base": "aaaa1111"
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "verdict": "stale-base"
+    }
+   ],
+   "head": "bbbb2222",
+   "chain": [
+    "bbbb2222",
+    "aaaa1111"
+   ]
+  },
+  {
+   "name": "a delete of an absent path",
+   "events": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "operation": "delete",
+     "sha256": null,
+     "base": null
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "verdict": "noop"
+    }
+   ],
+   "head": null,
+   "chain": []
+  },
+  {
+   "name": "a reassert without the head as base over live content",
+   "events": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "operation": "put",
+     "sha256": "aaaa1111",
+     "base": null
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "operation": "put",
+     "sha256": "bbbb2222",
+     "base": "aaaa1111"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "operation": "put",
+     "sha256": "aaaa1111",
+     "base": null,
+     "reassert": true
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "verdict": "echo"
+    }
+   ],
+   "head": "bbbb2222",
+   "chain": [
+    "bbbb2222",
+    "aaaa1111"
+   ]
+  },
+  {
+   "name": "a reassert on the head restores old bytes",
+   "events": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "operation": "put",
+     "sha256": "aaaa1111",
+     "base": null
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "operation": "put",
+     "sha256": "bbbb2222",
+     "base": "aaaa1111"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "operation": "put",
+     "sha256": "aaaa1111",
+     "base": "bbbb2222",
+     "reassert": true
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "verdict": "echo"
+    }
+   ],
+   "head": "bbbb2222",
+   "chain": [
+    "bbbb2222",
+    "aaaa1111"
+   ]
+  },
+  {
+   "name": "a base that was never in the chain",
+   "events": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "operation": "put",
+     "sha256": "aaaa1111",
+     "base": null
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "operation": "put",
+     "sha256": "bbbb2222",
+     "base": "aaaa1111"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "operation": "put",
+     "sha256": "cccc3333",
+     "base": "ffff9999"
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "verdict": "foreign-base"
+    }
+   ],
+   "head": "bbbb2222",
+   "chain": [
+    "bbbb2222",
+    "aaaa1111"
+   ]
+  },
+  {
+   "name": "the chain keeps the last 16 contents: an evicted base is foreign, a kept one stale",
+   "events": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "operation": "put",
+     "sha256": "00000001",
+     "base": null
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "operation": "put",
+     "sha256": "00000002",
+     "base": "00000001"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "operation": "put",
+     "sha256": "00000003",
+     "base": "00000002"
+    },
+    {
+     "hlc": "1700000000004-000000-a",
+     "operation": "put",
+     "sha256": "00000004",
+     "base": "00000003"
+    },
+    {
+     "hlc": "1700000000005-000000-a",
+     "operation": "put",
+     "sha256": "00000005",
+     "base": "00000004"
+    },
+    {
+     "hlc": "1700000000006-000000-a",
+     "operation": "put",
+     "sha256": "00000006",
+     "base": "00000005"
+    },
+    {
+     "hlc": "1700000000007-000000-a",
+     "operation": "put",
+     "sha256": "00000007",
+     "base": "00000006"
+    },
+    {
+     "hlc": "1700000000008-000000-a",
+     "operation": "put",
+     "sha256": "00000008",
+     "base": "00000007"
+    },
+    {
+     "hlc": "1700000000009-000000-a",
+     "operation": "put",
+     "sha256": "00000009",
+     "base": "00000008"
+    },
+    {
+     "hlc": "1700000000010-000000-a",
+     "operation": "put",
+     "sha256": "0000000a",
+     "base": "00000009"
+    },
+    {
+     "hlc": "1700000000011-000000-a",
+     "operation": "put",
+     "sha256": "0000000b",
+     "base": "0000000a"
+    },
+    {
+     "hlc": "1700000000012-000000-a",
+     "operation": "put",
+     "sha256": "0000000c",
+     "base": "0000000b"
+    },
+    {
+     "hlc": "1700000000013-000000-a",
+     "operation": "put",
+     "sha256": "0000000d",
+     "base": "0000000c"
+    },
+    {
+     "hlc": "1700000000014-000000-a",
+     "operation": "put",
+     "sha256": "0000000e",
+     "base": "0000000d"
+    },
+    {
+     "hlc": "1700000000015-000000-a",
+     "operation": "put",
+     "sha256": "0000000f",
+     "base": "0000000e"
+    },
+    {
+     "hlc": "1700000000016-000000-a",
+     "operation": "put",
+     "sha256": "00000010",
+     "base": "0000000f"
+    },
+    {
+     "hlc": "1700000000017-000000-a",
+     "operation": "put",
+     "sha256": "00000011",
+     "base": "00000010"
+    },
+    {
+     "hlc": "1700000000018-000000-a",
+     "operation": "put",
+     "sha256": "00000012",
+     "base": "00000011"
+    },
+    {
+     "hlc": "1700000000019-000000-a",
+     "operation": "put",
+     "sha256": "beef0001",
+     "base": "00000001"
+    },
+    {
+     "hlc": "1700000000020-000000-a",
+     "operation": "put",
+     "sha256": "beef0002",
+     "base": "00000003"
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000004-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000005-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000006-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000007-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000008-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000009-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000010-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000011-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000012-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000013-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000014-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000015-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000016-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000017-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000018-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000019-000000-a",
+     "verdict": "foreign-base"
+    },
+    {
+     "hlc": "1700000000020-000000-a",
+     "verdict": "stale-base"
+    }
+   ],
+   "head": "00000012",
+   "chain": [
+    "00000012",
+    "00000011",
+    "00000010",
+    "0000000f",
+    "0000000e",
+    "0000000d",
+    "0000000c",
+    "0000000b",
+    "0000000a",
+    "00000009",
+    "00000008",
+    "00000007",
+    "00000006",
+    "00000005",
+    "00000004",
+    "00000003"
+   ]
+  },
+  {
+   "name": "replay LIV 17:05 journal faults: three holders reassert the old bytes on the revert as base",
+   "events": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "operation": "put",
+     "sha256": "a9594600",
+     "base": null
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "operation": "put",
+     "sha256": "0ed59100",
+     "base": "a9594600"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "operation": "put",
+     "sha256": "a9594600",
+     "base": "0ed59100"
+    },
+    {
+     "hlc": "1700000000004-000000-a",
+     "operation": "put",
+     "sha256": "0ed59100",
+     "base": "a9594600",
+     "reassert": true
+    },
+    {
+     "hlc": "1700000000005-000000-a",
+     "operation": "put",
+     "sha256": "0ed59100",
+     "base": "a9594600",
+     "reassert": true
+    },
+    {
+     "hlc": "1700000000006-000000-a",
+     "operation": "put",
+     "sha256": "0ed59100",
+     "base": "a9594600",
+     "reassert": true
+    },
+    {
+     "hlc": "1700000000007-000000-a",
+     "operation": "put",
+     "sha256": "a9594600",
+     "base": "0ed59100"
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000004-000000-a",
+     "verdict": "echo"
+    },
+    {
+     "hlc": "1700000000005-000000-a",
+     "verdict": "echo"
+    },
+    {
+     "hlc": "1700000000006-000000-a",
+     "verdict": "echo"
+    },
+    {
+     "hlc": "1700000000007-000000-a",
+     "verdict": "noop"
+    }
+   ],
+   "head": "a9594600",
+   "chain": [
+    "a9594600",
+    "0ed59100"
+   ]
+  },
+  {
+   "name": "replay LIV 16:56 ping-pong: reasserts against the server never move the head",
+   "events": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "operation": "put",
+     "sha256": "a9594600",
+     "base": null
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "operation": "put",
+     "sha256": "0ed59100",
+     "base": "a9594600"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "operation": "put",
+     "sha256": "a9594600",
+     "base": "0ed59100",
+     "reassert": true
+    },
+    {
+     "hlc": "1700000000004-000000-a",
+     "operation": "put",
+     "sha256": "a9594600",
+     "base": "0ed59100",
+     "reassert": true
+    },
+    {
+     "hlc": "1700000000005-000000-a",
+     "operation": "put",
+     "sha256": "0ed59100",
+     "base": "a9594600"
+    },
+    {
+     "hlc": "1700000000006-000000-a",
+     "operation": "put",
+     "sha256": "a9594600",
+     "base": "0ed59100",
+     "reassert": true
+    },
+    {
+     "hlc": "1700000000007-000000-a",
+     "operation": "put",
+     "sha256": "0ed59100",
+     "base": "a9594600"
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "verdict": "echo"
+    },
+    {
+     "hlc": "1700000000004-000000-a",
+     "verdict": "echo"
+    },
+    {
+     "hlc": "1700000000005-000000-a",
+     "verdict": "noop"
+    },
+    {
+     "hlc": "1700000000006-000000-a",
+     "verdict": "echo"
+    },
+    {
+     "hlc": "1700000000007-000000-a",
+     "verdict": "noop"
+    }
+   ],
+   "head": "0ed59100",
+   "chain": [
+    "0ed59100",
+    "a9594600"
+   ]
+  },
+  {
+   "name": "replay SSH 17:37 fleet-status tests: three reasserts of the old bytes, then the next edit on the revert",
+   "events": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "operation": "put",
+     "sha256": "97ef1200",
+     "base": null
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "operation": "put",
+     "sha256": "321d8b00",
+     "base": "97ef1200"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "operation": "put",
+     "sha256": "97ef1200",
+     "base": "321d8b00",
+     "reassert": true
+    },
+    {
+     "hlc": "1700000000004-000000-a",
+     "operation": "put",
+     "sha256": "97ef1200",
+     "base": "321d8b00",
+     "reassert": true
+    },
+    {
+     "hlc": "1700000000005-000000-a",
+     "operation": "put",
+     "sha256": "97ef1200",
+     "base": "321d8b00",
+     "reassert": true
+    },
+    {
+     "hlc": "1700000000006-000000-a",
+     "operation": "put",
+     "sha256": "321d8b00",
+     "base": "97ef1200"
+    },
+    {
+     "hlc": "1700000000007-000000-a",
+     "operation": "put",
+     "sha256": "015e1700",
+     "base": "321d8b00"
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "verdict": "echo"
+    },
+    {
+     "hlc": "1700000000004-000000-a",
+     "verdict": "echo"
+    },
+    {
+     "hlc": "1700000000005-000000-a",
+     "verdict": "echo"
+    },
+    {
+     "hlc": "1700000000006-000000-a",
+     "verdict": "noop"
+    },
+    {
+     "hlc": "1700000000007-000000-a",
+     "verdict": "admitted"
+    }
+   ],
+   "head": "015e1700",
+   "chain": [
+    "015e1700",
+    "321d8b00",
+    "97ef1200"
+   ]
+  },
+  {
+   "name": "replay SSH 17:37 fleet-status source: the revert survives three reasserts",
+   "events": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "operation": "put",
+     "sha256": "b5863b00",
+     "base": null
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "operation": "put",
+     "sha256": "8d3c0600",
+     "base": "b5863b00"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "operation": "put",
+     "sha256": "b5863b00",
+     "base": "8d3c0600",
+     "reassert": true
+    },
+    {
+     "hlc": "1700000000004-000000-a",
+     "operation": "put",
+     "sha256": "b5863b00",
+     "base": "8d3c0600",
+     "reassert": true
+    },
+    {
+     "hlc": "1700000000005-000000-a",
+     "operation": "put",
+     "sha256": "b5863b00",
+     "base": "8d3c0600",
+     "reassert": true
+    },
+    {
+     "hlc": "1700000000006-000000-a",
+     "operation": "put",
+     "sha256": "8d3c0600",
+     "base": "b5863b00"
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "verdict": "echo"
+    },
+    {
+     "hlc": "1700000000004-000000-a",
+     "verdict": "echo"
+    },
+    {
+     "hlc": "1700000000005-000000-a",
+     "verdict": "echo"
+    },
+    {
+     "hlc": "1700000000006-000000-a",
+     "verdict": "noop"
+    }
+   ],
+   "head": "8d3c0600",
+   "chain": [
+    "8d3c0600",
+    "b5863b00"
+   ]
+  },
+  {
+   "name": "a restore marker over a deleted head is admitted: nothing live is replaced",
+   "events": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "operation": "put",
+     "sha256": "aaaa1111",
+     "base": null
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "operation": "delete",
+     "sha256": null,
+     "base": "aaaa1111"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "operation": "put",
+     "sha256": "aaaa1111",
+     "base": null,
+     "reassert": true
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1700000000001-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000002-000000-a",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1700000000003-000000-a",
+     "verdict": "admitted"
+    }
+   ],
+   "head": "aaaa1111",
+   "chain": [
+    "aaaa1111"
+   ]
+  },
+  {
+   "name": "replay MESH 2026-12-16 reassert war: two groups defend the old and the new bytes with reasserts, the newest genuine edit stays the head",
+   "events": [
+    {
+     "hlc": "1797373083346-000000-g1-server",
+     "operation": "put",
+     "sha256": "528b8151",
+     "base": null
+    },
+    {
+     "hlc": "1797373087058-000000-g1-m03",
+     "operation": "put",
+     "sha256": "b232e447",
+     "base": "528b8151",
+     "reassert": true
+    },
+    {
+     "hlc": "1797373115308-000000-g1-server",
+     "operation": "put",
+     "sha256": "528b8151",
+     "base": "b232e447",
+     "reassert": true
+    },
+    {
+     "hlc": "1797381280386-000000-g1-m12",
+     "operation": "put",
+     "sha256": "1dce04dd",
+     "base": "528b8151"
+    },
+    {
+     "hlc": "1797381336125-000000-g1-m12",
+     "operation": "put",
+     "sha256": "5856a891",
+     "base": "1dce04dd"
+    },
+    {
+     "hlc": "1797403637787-000000-g1-m07",
+     "operation": "put",
+     "sha256": "1dce04dd",
+     "base": "5856a891",
+     "reassert": true
+    },
+    {
+     "hlc": "1797440992779-000000-g1-server",
+     "operation": "put",
+     "sha256": "22f15e2d",
+     "base": "1dce04dd"
+    },
+    {
+     "hlc": "1797440995889-000000-g1-m14",
+     "operation": "put",
+     "sha256": "5856a891",
+     "base": "22f15e2d",
+     "reassert": true
+    },
+    {
+     "hlc": "1797440996573-000000-g1-m15",
+     "operation": "put",
+     "sha256": "5856a891",
+     "base": "22f15e2d",
+     "reassert": true
+    },
+    {
+     "hlc": "1797441001401-000000-g1-m20",
+     "operation": "put",
+     "sha256": "5856a891",
+     "base": "22f15e2d",
+     "reassert": true
+    },
+    {
+     "hlc": "1797441013530-000000-g1-server",
+     "operation": "put",
+     "sha256": "22f15e2d",
+     "base": "5856a891",
+     "reassert": true
+    },
+    {
+     "hlc": "1797441109780-000000-g1-m12",
+     "operation": "put",
+     "sha256": "29dced63",
+     "base": "22f15e2d",
+     "reassert": true
+    },
+    {
+     "hlc": "1797444499799-000000-g1-server",
+     "operation": "put",
+     "sha256": "53162bb7",
+     "base": "29dced63"
+    },
+    {
+     "hlc": "1797444504921-000000-g1-m15",
+     "operation": "put",
+     "sha256": "5856a891",
+     "base": "53162bb7",
+     "reassert": true
+    },
+    {
+     "hlc": "1797444505846-000000-g1-m14",
+     "operation": "put",
+     "sha256": "5856a891",
+     "base": "53162bb7",
+     "reassert": true
+    },
+    {
+     "hlc": "1797444545171-000000-g1-server",
+     "operation": "put",
+     "sha256": "53162bb7",
+     "base": "5856a891",
+     "reassert": true
+    },
+    {
+     "hlc": "1797444550256-000000-g1-m20",
+     "operation": "put",
+     "sha256": "5856a891",
+     "base": "53162bb7",
+     "reassert": true
+    },
+    {
+     "hlc": "1797444557851-000000-g1-m12",
+     "operation": "put",
+     "sha256": "53162bb7",
+     "base": "5856a891",
+     "reassert": true
+    },
+    {
+     "hlc": "1797444574034-000000-g1-server",
+     "operation": "put",
+     "sha256": "53162bb7",
+     "base": "5856a891",
+     "reassert": true
+    }
+   ],
+   "verdicts": [
+    {
+     "hlc": "1797373083346-000000-g1-server",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1797373087058-000000-g1-m03",
+     "verdict": "echo"
+    },
+    {
+     "hlc": "1797373115308-000000-g1-server",
+     "verdict": "noop"
+    },
+    {
+     "hlc": "1797381280386-000000-g1-m12",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1797381336125-000000-g1-m12",
+     "verdict": "admitted"
+    },
+    {
+     "hlc": "1797403637787-000000-g1-m07",
+     "verdict": "echo"
+    },
+    {
+     "hlc": "1797440992779-000000-g1-server",
+     "verdict": "stale-base"
+    },
+    {
+     "hlc": "1797440995889-000000-g1-m14",
+     "verdict": "noop"
+    },
+    {
+     "hlc": "1797440996573-000000-g1-m15",
+     "verdict": "noop"
+    },
+    {
+     "hlc": "1797441001401-000000-g1-m20",
+     "verdict": "noop"
+    },
+    {
+     "hlc": "1797441013530-000000-g1-server",
+     "verdict": "echo"
+    },
+    {
+     "hlc": "1797441109780-000000-g1-m12",
+     "verdict": "echo"
+    },
+    {
+     "hlc": "1797444499799-000000-g1-server",
+     "verdict": "foreign-base"
+    },
+    {
+     "hlc": "1797444504921-000000-g1-m15",
+     "verdict": "noop"
+    },
+    {
+     "hlc": "1797444505846-000000-g1-m14",
+     "verdict": "noop"
+    },
+    {
+     "hlc": "1797444545171-000000-g1-server",
+     "verdict": "echo"
+    },
+    {
+     "hlc": "1797444550256-000000-g1-m20",
+     "verdict": "noop"
+    },
+    {
+     "hlc": "1797444557851-000000-g1-m12",
+     "verdict": "echo"
+    },
+    {
+     "hlc": "1797444574034-000000-g1-server",
+     "verdict": "echo"
+    }
+   ],
+   "head": "5856a891",
+   "chain": [
+    "5856a891",
+    "1dce04dd",
+    "528b8151"
+   ]
+  }
  ]
 }

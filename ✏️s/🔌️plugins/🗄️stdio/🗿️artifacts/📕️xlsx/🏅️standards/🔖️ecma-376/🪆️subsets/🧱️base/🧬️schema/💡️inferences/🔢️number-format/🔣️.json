@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "XLSX Cell Number Format",
+  "description": "Number format projected from a worksheet cell style and workbook styles part.",
+  "type": "object",
+  "required": ["styleIndex", "formatId", "formatCode", "baseStyleIndex", "applyNumberFormat"],
+  "additionalProperties": false,
+  "properties": {
+    "styleIndex": { "type": "integer", "minimum": 0 },
+    "formatId": { "type": "integer", "minimum": 0 },
+    "formatCode": { "type": ["string", "null"] },
+    "baseStyleIndex": { "type": ["integer", "null"], "minimum": 0 },
+    "applyNumberFormat": { "type": ["boolean", "null"] }
+  }
+}

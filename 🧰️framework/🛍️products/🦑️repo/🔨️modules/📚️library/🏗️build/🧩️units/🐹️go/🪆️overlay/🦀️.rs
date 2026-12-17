@@ -4,7 +4,7 @@ use super::{source, unavailable, CANCELLED};
 use semio_framework_schema_validator::{OwnedJsonSchemaValidator,ValidationControl};
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fs::{self, File, Metadata};
 use std::io::{self, Read};
 use std::path::{Component, Path, PathBuf};
@@ -64,6 +64,31 @@ fn parse_layout(document:&Value)->Result<Layout,i32> {
     Ok(layout)
 }
 
+fn replacement_words(mut line: &str) -> Option<Vec<&str>> {
+    let mut words = Vec::new();
+    loop {
+        line = line.trim_start();
+        if line.is_empty() || line.starts_with("//") { return Some(words); }
+        let punctuation = ['(', ')', '[', ']', '{', '}', ','];
+        let end = if let Some(quoted) = line.strip_prefix('"') {
+            let mut escaped = false;
+            quoted.char_indices().find_map(|(index, character)| {
+                if std::mem::take(&mut escaped) { return None; }
+                escaped = character == '\\';
+                (character == '"').then_some(index + 2)
+            })?
+        } else if line.starts_with(punctuation) {
+            1
+        } else {
+            line.char_indices().find_map(|(index, character)|
+                (index > 0 && (character.is_whitespace() || punctuation.contains(&character) || character == '"' || line[index..].starts_with("//")))
+                    .then_some(index)).unwrap_or(line.len())
+        };
+        words.push(&line[..end]);
+        line = &line[end..];
+    }
+}
+
 struct Scan<'a> {
     root:&'a Path,
     layout:Layout,
@@ -72,6 +97,7 @@ struct Scan<'a> {
     header_bytes:usize,
     path_limit:usize,
     map:BTreeMap<String,String>,
+    packages:Option<BTreeSet<String>>,
     stopped:&'a dyn Fn()->bool,
 }
 
@@ -137,6 +163,15 @@ impl Scan<'_> {
             return Err(unavailable());
         }
         if self.map.insert(virtual_path,source.clone()).is_some_and(|prior|prior!=source) { return Err(unavailable()); }
+        self.add_package(module,owner)?;
+        Ok(())
+    }
+
+    fn add_package(&mut self,module:&Path,owner:&Path)->Result<(),i32> {
+        if let Some(packages)=&mut self.packages {
+            let relative=inside(owner,module).ok_or_else(unavailable)?;
+            packages.insert(if relative.is_empty() {".".to_owned()} else {format!("./{relative}")});
+        }
         Ok(())
     }
 
@@ -157,6 +192,15 @@ impl Scan<'_> {
     fn module(&mut self,module:&Path,tests:bool)->Result<(),i32> {
         let mut pending=vec![(module.to_path_buf(),module.to_path_buf())];
         while let Some((directory,owner))=pending.pop() {
+            if self.packages.is_some() {
+                for entry in fs::read_dir(&directory).map_err(|_|unavailable())? {
+                    self.step()?;
+                    let entry=entry.map_err(|_|unavailable())?;
+                    if entry.file_type().map_err(|_|unavailable())?.is_file() && entry.path().extension().is_some_and(|extension|extension=="go") {
+                        self.add_package(module,&owner)?;
+                    }
+                }
+            }
             for path in self.directories(&directory)? {
                 let name=path.file_name().and_then(|name|name.to_str()).ok_or_else(unavailable)?;
                 if matches!(name,".git"|"node_modules"|"target"|"vendor") || self.layout.opaque_directory_names.contains(name) { continue; }
@@ -192,13 +236,22 @@ impl Scan<'_> {
         if truncated { return Err(unavailable()); }
         let mut block=false;
         let mut roots=Vec::new();
-        for line in manifest.lines().map(|line|line.split("//").next().unwrap().trim()) {
-            if line.strip_prefix("replace").is_some_and(|rest|rest.trim()=="(") { block=true; continue; }
-            if block && line==")" { block=false; continue; }
-            let directive=if block {line} else if let Some(line)=line.strip_prefix("replace ") {line} else {continue;};
-            let mut fields=directive.split_whitespace();
-            if fields.find(|field|*field=="=>").is_none() { continue; }
-            let Some(replacement)=fields.next().filter(|item|Path::new(item).is_absolute() || item.starts_with('.')) else { continue; };
+        for line in manifest.lines().map(str::trim_start) {
+            if !block && !line.strip_prefix("replace").is_some_and(|tail| tail.starts_with([' ', '\t', '('])) { continue; }
+            let fields = replacement_words(line).ok_or_else(unavailable)?;
+            let directive = if block { fields.as_slice() } else { fields.get(1..).unwrap_or_default() };
+            let target = match directive {
+                ["("] if !block => { block = true; continue; }
+                [")"] if block => { block = false; continue; }
+                [_, "=>", target] | [_, _, "=>", target] => target,
+                _ => continue,
+            };
+            let replacement = if target.starts_with('"') {
+                serde_json::from_str::<String>(target).map_err(|_| unavailable())?
+            } else {
+                (*target).to_owned()
+            };
+            if !Path::new(&replacement).is_absolute() && !replacement.starts_with('.') { continue; }
             let mut resolved=PathBuf::new();
             for component in module.join(replacement).components() {
                 match component {
@@ -234,12 +287,38 @@ pub struct Limits {
     pub path_units:usize,
 }
 
+/// 🧩️ Captures the primary Go module's packages and virtual source and test inputs.
+pub struct Suite {
+    pub packages:Vec<String>,
+    pub source_replacements:Vec<(String,String)>,
+    pub test_replacements:Vec<(String,String)>,
+}
+
+/// 🐹️ Projects the bounded canonical Go module and its authored tests.
+pub fn suite(root:&Path,module:&Path,layout:&Value,limits:Limits,stopped:&dyn Fn()->bool)->Result<Suite,i32> {
+    if stopped() { return Err(CANCELLED); }
+    if limits.modules==0 || inside(module,root).is_none() { return Err(unavailable()); }
+    physical(root)?;
+    physical(module)?;
+    let layout=parse_layout(layout)?;
+    let mut scan=Scan{root,layout,entries:limits.entries,header_limit:limits.header,header_bytes:limits.headers,
+        path_limit:limits.path_units,map:BTreeMap::new(),packages:Some(BTreeSet::new()),stopped};
+    scan.module(module,true)?;
+    let mut sources=Vec::new();
+    let mut tests=Vec::new();
+    for (target,source) in scan.map {
+        if target.ends_with("_test.go") { tests.push((target,source)); }
+        else { sources.push((target,source)); }
+    }
+    Ok(Suite{packages:scan.packages.unwrap_or_default().into_iter().collect(),source_replacements:sources,test_replacements:tests})
+}
+
 /// 🗂️ Resolves canonical module overlays and removes physical paths superseded by their virtual input.
 pub fn inventory(root:&Path,paths:Vec<String>,layout:&Value,limits:Limits,stopped:&dyn Fn()->bool)->Result<(Vec<String>,Value),i32> {
     if stopped() { return Err(CANCELLED); }
     let layout=parse_layout(layout)?;
     let mut scan=Scan{root,layout,entries:limits.entries,header_limit:limits.header,header_bytes:limits.headers,
-        path_limit:limits.path_units,map:BTreeMap::new(),stopped};
+        path_limit:limits.path_units,map:BTreeMap::new(),packages:None,stopped};
     let mut primary=HashSet::new();
     for path in &paths {
         if (stopped)() { return Err(CANCELLED); }

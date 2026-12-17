@@ -1,0 +1,20 @@
+{
+  "schema": "semio.xlsx.original-cell-formula-presence/v1",
+  "sheet": "Sheet",
+  "input": {
+    "A2": 2,
+    "C1": "=A2"
+  },
+  "expected": [
+    {
+      "row": 1,
+      "column": 2,
+      "formula": true
+    },
+    {
+      "row": 2,
+      "column": 0,
+      "formula": false
+    }
+  ]
+}

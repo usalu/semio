@@ -1,0 +1,5 @@
+# Angle Grinder Blind Slot SQLite Stage
+
+The seven-path physical SQLite stage targets provisional 123/124 with 108/34 columns, preserves 35 binary64 values and strict clamp witness, and rejects a pose. Float descriptors are staged in the shared projection columns owner while snapshot owns table ordinal dispatch. The in-memory SQLite fixture checks all 35 values and exact binary words.
+
+`compose-angle-grinder-slot-sqlite-preview.mjs` composes over the Rotary static candidate (including records, replay, wire and archive) and then adds the grinder wire, records and SQLite test stages. Its inherited Nail prefix currently includes only Nail wire/SQLite, not its complete candidate. The actual independent TypeScript physical database roundtrip passed 131 assertions, including negative station/feed words, both witness states, invalid witness rejection, table census, no pose and foreign-key check. Run `repo tools exec --light bun -- test <ticket>/staged-angle-grinder-slot-sqlite.test.ts`. Native archive compilation was not run and no production file was edited.

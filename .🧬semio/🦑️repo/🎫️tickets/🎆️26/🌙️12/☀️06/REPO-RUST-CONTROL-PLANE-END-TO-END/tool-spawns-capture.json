@@ -1,0 +1,117 @@
+{
+  "sourceFiles": [
+    {
+      "path": "example/driver.ts",
+      "text": "import {spawnSync} from \"node:child_process\";\n// spawnSync(\"bun\", []);\nspawnSync(\"cargo\", [\"check\"]);\nrunToolV1(\"sample-unregistered\", []);\n"
+    },
+    {
+      "path": "example/driver.rs",
+      "text": "fn main() { std::process::Command::new(\"git\"); }\n#[cfg(test)]\nfn smoke() { std::process::Command::new(\"cargo\"); }\n"
+    },
+    {
+      "path": "example/driver.go",
+      "text": "package sample\nfunc call() { exec.CommandContext(ctx, \"git\", \"status\") }\n"
+    },
+    {
+      "path": "example/driver.py",
+      "text": "\"\"\"subprocess.run([\"bun\"])\"\"\"\nsubprocess.run([\"git\", \"status\"])\n"
+    },
+    {
+      "path": "example/driver.sh",
+      "text": "# cargo test\necho cargo check\ncargo check\n"
+    },
+    {
+      "path": "example/package.json",
+      "text": "{\"scripts\":{\"check\":\"cargo check\"},\"description\":\"bun -v\"}"
+    },
+    {
+      "path": "example/tests/driver.ts",
+      "text": "Bun.spawn([\"bun\", \"--version\"]);\n"
+    },
+    {
+      "path": "example/node_modules/driver.ts",
+      "text": "spawnSync(\"cargo\", []);\n"
+    }
+  ],
+  "testLedger": [
+    {
+      "path": "example/driver.rs",
+      "tool": "cargo",
+      "form": "spawn",
+      "count": 1
+    },
+    {
+      "path": "example/tests/driver.ts",
+      "tool": "bun",
+      "form": "spawn",
+      "count": 2
+    }
+  ],
+  "expect": {
+    "scanned": 7,
+    "entries": [
+      [
+        "example/driver.go",
+        "git",
+        "spawn",
+        "prod",
+        1
+      ],
+      [
+        "example/driver.py",
+        "git",
+        "spawn",
+        "prod",
+        1
+      ],
+      [
+        "example/driver.rs",
+        "cargo",
+        "spawn",
+        "test",
+        1
+      ],
+      [
+        "example/driver.rs",
+        "git",
+        "spawn",
+        "prod",
+        1
+      ],
+      [
+        "example/driver.sh",
+        "cargo",
+        "shell",
+        "prod",
+        1
+      ],
+      [
+        "example/driver.ts",
+        "cargo",
+        "spawn",
+        "prod",
+        1
+      ],
+      [
+        "example/tests/driver.ts",
+        "bun",
+        "spawn",
+        "test",
+        1
+      ]
+    ],
+    "declared": [
+      {
+        "tool": "cargo",
+        "scope": "prod",
+        "count": 1
+      }
+    ],
+    "stale": [
+      "example/tests/driver.ts bun spawn 1/2"
+    ],
+    "unknown": [
+      "example/driver.ts:sample-unregistered"
+    ]
+  }
+}

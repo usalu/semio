@@ -1,0 +1,11 @@
+[
+  {"id":"pinned-host","path":"toolchains/nightly-2026-07-20-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib","host":"aarch64-apple-darwin","version":"1.99.0-nightly","reported":"same","unit":"std-1f566e83c93908dd","accepted":true},
+  {"id":"wrong-layout","path":"toolchains/nightly-2026-07-20-aarch64-apple-darwin/lib/wrong/aarch64-apple-darwin/lib","host":"aarch64-apple-darwin","version":"1.99.0-nightly","reported":"same","unit":"std-1f566e83c93908dd","accepted":false},
+  {"id":"floating-toolchain","path":"toolchains/nightly-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib","host":"aarch64-apple-darwin","version":"1.99.0-nightly","reported":"same","unit":"std-1f566e83c93908dd","accepted":false},
+  {"id":"wrong-target","path":"toolchains/nightly-2026-07-20-aarch64-apple-darwin/lib/rustlib/x86_64-apple-darwin/lib","host":"aarch64-apple-darwin","version":"1.99.0-nightly","reported":"same","unit":"std-1f566e83c93908dd","accepted":false},
+  {"id":"wrong-reported-libdir","path":"toolchains/nightly-2026-07-20-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib","host":"aarch64-apple-darwin","version":"1.99.0-nightly","reported":"other","unit":"std-1f566e83c93908dd","accepted":false},
+  {"id":"wrong-reported-host","path":"toolchains/nightly-2026-07-20-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib","host":"x86_64-apple-darwin","version":"1.99.0-nightly","reported":"same","unit":"std-1f566e83c93908dd","accepted":false},
+  {"id":"wrong-channel","path":"toolchains/nightly-2026-07-20-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib","host":"aarch64-apple-darwin","version":"1.99.0","reported":"same","unit":"std-1f566e83c93908dd","accepted":false},
+  {"id":"unbound-unit","path":"toolchains/nightly-2026-07-20-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib","host":"aarch64-apple-darwin","version":"1.99.0-nightly","reported":"same","unit":"std","accepted":false},
+  {"id":"aliased-library","path":"toolchains/nightly-2026-07-20-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/lib","host":"aarch64-apple-darwin","version":"1.99.0-nightly","reported":"same","unit":"std-1f566e83c93908dd","alias":true,"accepted":false}
+]

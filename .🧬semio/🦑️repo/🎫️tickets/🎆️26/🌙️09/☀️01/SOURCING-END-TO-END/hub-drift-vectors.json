@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "name": "exact drift and retry",
+      "mismatch": true,
+      "retry": true,
+      "nativeStarted": false,
+      "nativeChild": false,
+      "listener": false,
+      "hold": true,
+      "expected": true
+    },
+    {
+      "name": "missing drift",
+      "mismatch": false,
+      "retry": true,
+      "nativeStarted": false,
+      "nativeChild": false,
+      "listener": false,
+      "hold": true,
+      "expected": false
+    },
+    {
+      "name": "new native start",
+      "mismatch": true,
+      "retry": true,
+      "nativeStarted": true,
+      "nativeChild": false,
+      "listener": false,
+      "hold": true,
+      "expected": false
+    },
+    {
+      "name": "cargo alive",
+      "mismatch": true,
+      "retry": true,
+      "nativeStarted": false,
+      "nativeChild": true,
+      "listener": false,
+      "hold": true,
+      "expected": false
+    },
+    {
+      "name": "listener raced",
+      "mismatch": true,
+      "retry": true,
+      "nativeStarted": false,
+      "nativeChild": false,
+      "listener": true,
+      "hold": true,
+      "expected": false
+    },
+    {
+      "name": "no hold",
+      "mismatch": true,
+      "retry": true,
+      "nativeStarted": false,
+      "nativeChild": false,
+      "listener": false,
+      "hold": false,
+      "expected": false
+    }
+  ]
+}

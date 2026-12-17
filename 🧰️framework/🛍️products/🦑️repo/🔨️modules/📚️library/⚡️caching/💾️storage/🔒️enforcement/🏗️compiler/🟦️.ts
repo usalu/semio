@@ -1,9 +1,10 @@
 import {repositoryCompilerDeadlinePolicyV1} from "./⏱️deadline/🟦️.ts";
+import {DARWIN_RUST_COMPILER_SUBSTRATE_V1,requireDarwinRustCompilerSubstrateV1} from "./🍎️substrate/🟦️.ts";
 import {profilePhaseV1} from "../../../../🏗️build/⏱️profile/🟨️.mjs";
 import {CARGO_TOOL_IDS_V1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
 import {progressDeadlinePolicyV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 import{readNativeArtifactCacheParentPolicyV1,readNativeArtifactCachePolicyV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/💾️cache/🟦️.ts";
-import{withRepositoryCachePartitionArtifactCacheV1,repositoryCachePartitionRootV1}from"../📦️budget/📥️opening/🟦️.ts";
+import{withRepositoryCachePartitionArtifactCacheV1,repositoryCachePartitionRootV1,withRepositoryPartitionOperationV1}from"../📦️budget/📥️opening/🟦️.ts";
 export {productLaneReporterV1} from "./🛤️lane/🟦️.ts";
 import {awaitProductLaneFreeV1} from "../../../🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🎯️product/🟦️.ts";
 import type {PoolReportV1} from "../../../🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🟦️.ts";
@@ -19,16 +20,17 @@ import { openRepositoryCachePartitionV1 } from "../📦️budget/📥️opening/
 import {randomBytes} from "node:crypto";
 import {AsyncLocalStorage} from "node:async_hooks";
 import {existsSync,lstatSync,mkdirSync,readFileSync,writeFileSync,openSync,fsyncSync,closeSync,renameSync,rmSync} from "node:fs";
-import {join,resolve} from "node:path";
+import {dirname,join,resolve} from "node:path";
 import {acquireQueuedResourceLease,checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import{acquireNativeStorageOwnerV1,requireNativeStorageReservationV1,type NativeStorageReservationV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
 import type{NativeStoragePolicyV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
 import {requireNativeStoragePathV1,type NativeImageStorageV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+import {nativePlatformImageBackendV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
+import {nativeDirectoryCaseModeV1,nativeDirectoryProtocolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {readBuildMode,type BuildMode} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import type {CargoSourceBoundaryPolicyV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🟦️.ts";
 import {repositoryStrictStorageV1,repositoryCargoArtifactSourceBoundaryV1} from "../🟦️.ts";
-import {repositoryPartitionNeedBytesV1,requireImageAtFloorV1} from "../📦️budget/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {repositoryCompilerLaunchEnvironmentV1} from "./🚪️ingress/🟦️.ts";
 import {withRepositoryNativeCompilerV1} from "./🛠️native-compiler/🟦️.ts";
@@ -41,7 +43,7 @@ import {compilerProductKeyV1,compilerProductToolchainDigestV1} from "./🎯️pr
 import {refuseCachingV1} from "../../../📖️texts/🟦️.ts";
 
 /** 🏪️ Retains one charged shared compiler working set rather than minting a new allocation per invocation. */
-export interface RepositoryCompilerStoreV1 {readonly control:ResourceLeaseControl;readonly root:string;readonly buildDirectory:string;readonly captureDirectory:string;readonly storage:NativeStorageReservationV1;readonly sourceBoundary:CargoSourceBoundaryPolicyV1;readonly environment:Readonly<Record<string,string|undefined>>;readonly toolchain:RepositoryRustToolchainV1}
+export interface RepositoryCompilerStoreV1 {readonly control:ResourceLeaseControl;readonly root:string;readonly buildDirectory:string;readonly captureDirectory:string;readonly storage:NativeStorageReservationV1;readonly sourceBoundary:CargoSourceBoundaryPolicyV1;readonly environment:Readonly<Record<string,string|undefined>>;readonly toolchain:RepositoryRustToolchainV1;readonly registerRecipeTarget?:(target:string)=>boolean}
 /** 🔄️ Recovers the exact still-charged store through the shared bounded serialized journal. */
 export async function repositoryCompilerReservationV1(image:NativeImageStorageV1,policy:NativeStoragePolicyV1,mode:BuildMode,control:ResourceLeaseControl):Promise<NativeStorageReservationV1>{
  checkResourceLeaseControl(control);mode=readBuildMode(mode);await image.recheck();const owner="repo:compiler:"+mode,receipt=requireNativeStoragePathV1(image.root,join(image.root,"compiler-"+mode+".json"));
@@ -56,12 +58,22 @@ export async function repositoryCompilerReservationV1(image:NativeImageStorageV1
 
 /** 🗜️ Holds the actual persistent backing and original store charge through every compiler output publication. */
 async function withRepositoryCompilerStoreOwnedV1<T>(host:string,workspace:string,mode:BuildMode,control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>,body:(store:Omit<RepositoryCompilerStoreV1,"toolchain">,control:ResourceLeaseControl)=>Promise<T>,original:ScriptInvocation,producer:boolean):Promise<T>{
- requireIssuedResourceControlInvocationV1(control,original);mode=readBuildMode(mode);const declaration=repositoryStrictStorageV1(host);requireImageAtFloorV1("rust",declaration.capacityBytes,repositoryPartitionNeedBytesV1("rust"));
+ requireIssuedResourceControlInvocationV1(control,original);mode=readBuildMode(mode);const declaration=repositoryStrictStorageV1(host);
  return withRequestedIssuedResourceControlV1(control,0,async imageControl=>{
  const withImage=async<R>(consume:(image:NativeImageStorageV1)=>Promise<R>):Promise<R>=>{
   const image=await profilePhaseV1("cargo.compiler.image-open",()=>openRepositoryCachePartitionV1(host,"rust",imageControl));
   let failed=false,failure:unknown;
-  try{return await consume(image);}
+  try{
+   await withRepositoryPartitionOperationV1(image,imageControl,async(canonical,phase)=>{
+    if(nativePlatformImageBackendV1(canonical)!==DARWIN_RUST_COMPILER_SUBSTRATE_V1.backend)throw Error(nativeDirectoryProtocolV1().refusals.caseInsensitive);
+    await canonical.recheck(phase);
+    const mode=nativeDirectoryCaseModeV1(dirname(canonical.image));
+    await canonical.recheck(phase);
+    if(mode!==DARWIN_RUST_COMPILER_SUBSTRATE_V1.caseMode)throw Error(nativeDirectoryProtocolV1().refusals.caseInsensitive);
+    if(process.platform===DARWIN_RUST_COMPILER_SUBSTRATE_V1.platform)requireDarwinRustCompilerSubstrateV1(host,canonical,phase,mode,declaration);
+   });
+   return await consume(image);
+  }
   catch(error){failed=true;failure=error;throw error;}
   finally{try{await image.close();}catch(error){if(failed&&!Object.is(failure,error))throw new AggregateError([failure,error],"Compiler body and image reader close failed");throw error;}}
  };
@@ -78,8 +90,6 @@ async function withRepositoryCompilerStoreOwnedV1<T>(host:string,workspace:strin
    if(Date.now()-relievedAt<60000)return;relievedAt=Date.now();
    const root=repositoryCachePartitionRootV1(host,"rust");
    await collectGarbageNativeV1(unitCacheRootV1(root),unitCacheCapacityBytesV1({capacityBytes:declaration.capacityBytes,maximumWorkspaceBytes:declaration.maximumWorkspaceBytes}),{demandBytes:missingBytes});
-   const {recoverRepositoryRustPassStorageV1}=await import("../📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts");
-   await recoverRepositoryRustPassStorageV1(original,control,declaration.maximumWorkspaceBytes);
   });
  });
 }

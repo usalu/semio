@@ -1,0 +1,176 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🦀️.rs
+@@ -1,24 +1,22 @@
+ //! 🗃️ Document ingress: envelope decode and ingress, store replacement, composition pins and document archive loads.
+ extern crate semio_os_kernel as store;
+-#[path = "📚️archive-root-index.rs"]
+-pub mod archive_root_index;
+-#[path = "🗺️archive-root-visit.rs"]
+-pub mod archive_root_visit;
+-#[path = "📤️archive-export-owner.rs"]
+-pub mod archive_export_owner;
+-#[path = "📤️archive-export-roster.rs"]
+-pub mod archive_export_roster;
+-#[path = "🗺️archive-plan-emitter.rs"]
+-pub mod archive_plan_emitter;
+-#[path = "📮️archive-plan-request.rs"]
+-pub mod archive_plan_request;
+-#[path = "🪙️archive-plan-preparation.rs"]
+-pub mod archive_plan_preparation;
+-#[path = "🗺️archive-plan.rs"]
+-pub mod archive_plan;
+ #[path = "🧹️candidate-retirement.rs"]
+ pub mod archive_candidate_retirement;
+ extern crate semio_os_kernel as protocol;
++pub use semio_plugin_decl_app::document_blob::{
++    archive_root_index,
++    archive_root_visit,
++    archive_export_owner,
++    archive_export_roster,
++    archive_plan_emitter,
++    archive_plan_request,
++    archive_plan_preparation,
++    archive_plan,
++    archive_blob_request,
++    archive_blob_response,
++    archive_blob_page_read,
++    archive_blob_root_read,
++};
+ extern crate semio_os_kernel as vcs;
+ extern crate semio_os_kernel as pack;
+ use protocol::{OpBinary, OpText};
+@@ -111,11 +109,3 @@
+ pub use lifted_app::*;
+ 
+ 
+-#[path = "📄️blob-request.rs"]
+-pub mod archive_blob_request;
+-#[path = "📄️blob-response.rs"]
+-pub mod archive_blob_response;
+-#[path = "📄️blob-page-read.rs"]
+-pub mod archive_blob_page_read;
+-#[path = "📄️blob-root-read.rs"]
+-pub mod archive_blob_root_read;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗺️archive-plan-emitter.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗺️archive-plan-emitter.rs
+@@ -1,7 +1,7 @@
+ //! 🗺️ Retained sequential emission of one typed document archive root plan.
+ use semio_framework_job::{OriginalSourceBinding,OriginalTurnFailure,StepContext};
+ use semio_framework_value::{RetainedCloneProgress,RetainedWorkPoll,ValueError,retirement::controlled::ControlledRetirement};
+-use semio_plugin_decl_app::Host;
++use crate::Host;
+ use super::{archive_plan::PlanBytes,archive_plan_preparation::ArchivePlanPreparation,archive_plan_request::ArchivePlanRequest,archive_root_index::{Root,RootIndex}};
+ 
+ #[derive(Clone,Copy,PartialEq,Eq)]enum Phase{Read,Build,Prepare,Take,Admit,Send,Receive,Close,Done}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📮️archive-plan-request.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📮️archive-plan-request.rs
+@@ -1,7 +1,7 @@
+ //! 📮️ Original-owned request and response for one archive plan packet.
+ use semio_framework_job::{OriginalSourceBinding,OriginalTurnFailure,StepContext};
+ use semio_framework_value::{RetainedCloneProgress,RetainedWorkPoll,ValueError,retirement::controlled::ControlledRetirement};
+-use semio_plugin_decl_app::{RequestCancellationIdentity,Host,OwnedRequestRefusal,SharedRequestReceiver};
++use crate::{Host,requests::{RequestCancellationIdentity,OwnedRequestRefusal,SharedRequestReceiver}};
+ 
+ /// 📬️ Holds the exact request, actor receiver and response until original retirement finishes.
+ pub struct ArchivePlanRequest{instance:u32,binding:OriginalSourceBinding,request:Option<(String,String,String)>,request_close:Option<ControlledRetirement<(String,String,String)>>,receiver:Option<SharedRequestReceiver>,cancel:Option<RequestCancellationIdentity>,cancel_marked:bool,cancel_drained:bool,response:Option<Result<Vec<u8>,semio_framework::Fault>>,response_close:Option<ControlledRetirement<Result<Vec<u8>,semio_framework::Fault>>>,accepted:Option<bool>}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📄️blob-request.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📄️blob-request.rs
+@@ -1,7 +1,7 @@
+ //! 📮️ Original-owned request and response for one archive blob packet.
+ use semio_framework_job::{OriginalSourceBinding,OriginalTurnFailure,StepContext};
+ use semio_framework_value::{RetainedCloneProgress,RetainedWorkPoll,ValueError,retirement::controlled::ControlledRetirement};
+-use semio_plugin_decl_app::{RequestCancellationIdentity,Host,OwnedRequestRefusal,SharedRequestReceiver};
++use crate::{Host,requests::{RequestCancellationIdentity,OwnedRequestRefusal,SharedRequestReceiver}};
+ 
+ /// 📬️ Holds the exact request, actor receiver and response until original retirement finishes.
+ pub struct ArchiveBlobRequest{instance:u32,binding:OriginalSourceBinding,request:Option<String>,request_close:Option<ControlledRetirement<String>>,receiver:Option<SharedRequestReceiver>,cancel:Option<RequestCancellationIdentity>,cancel_marked:bool,cancel_drained:bool,response:Option<Result<Vec<u8>,semio_framework::Fault>>,response_close:Option<ControlledRetirement<Result<Vec<u8>,semio_framework::Fault>>>}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📄️blob-response.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📄️blob-response.rs
+@@ -1,8 +1,8 @@
+ //! 🔐️ Original-owned bounded verification of one blob response.
+-use crate::protocol;
++use semio_os_kernel as protocol;
+ use semio_framework_job::{OriginalSourceBinding,OriginalTurnFailure,StepContext};
+ use semio_framework_value::{RetainedCloneProgress,ValueError,paged::PagedBytes};
+-use semio_plugin_decl_app::ActivationLease;
++use crate::requests::ActivationLease;
+ use protocol::channel::archive_ingress::blob_page::{BlobPageLoan,session::{BlobPageIngress,VerifiedOwnedBlobPage}};
+ 
+ /// 📄️ Verifies one host response under its exact mounted activation and original worker.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📄️blob-page-read.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📄️blob-page-read.rs
+@@ -1,8 +1,9 @@
+ //! 📨️ One source-bound BlobLoad, retained response, and authenticated page.
+-use crate::{archive_blob_request::ArchiveBlobRequest,archive_blob_response::ArchiveBlobResponse,protocol};
++use super::{archive_blob_request::ArchiveBlobRequest,archive_blob_response::ArchiveBlobResponse};
++use semio_os_kernel as protocol;
+ use semio_framework_job::{OriginalTurnFailure,StepContext};
+ use semio_framework_value::{RetainedCloneProgress,RetainedWorkPoll,ValueError,paged::PagedBytes,retirement::controlled::ControlledRetirement};
+-use semio_plugin_decl_app::{ActivationLease,Host};
++use crate::{Host,requests::ActivationLease};
+ use protocol::channel::archive_ingress::blob_page::{BlobPageLoan,session::VerifiedOwnedBlobPage};
+ 
+ /// 🔒️ Keeps the request and original response alive until verifier handoff and paid close.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📄️blob-root-read.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📄️blob-root-read.rs
+@@ -1,8 +1,9 @@
+ //! 🔗️ One bounded original worker walking one authenticated blob chain.
+-use crate::{archive_blob_page_read::ArchiveBlobPageRead,protocol};
++use super::{archive_blob_page_read::ArchiveBlobPageRead};
++use semio_os_kernel as protocol;
+ use semio_framework_job::{OriginalConstructionAdmission,OriginalConstructionDemand,OriginalSourceBinding,OriginalTurnFailure,StepContext,admit_original_construction_settled};
+ use semio_framework_value::{RetainedCloneProgress,RetainedWorkOutcome,RetainedWorkPoll,ValueError,retirement::controlled::ControlledRetirement};
+-use semio_plugin_decl_app::{ActivationLease,Host};
++use crate::{Host,requests::ActivationLease};
+ use protocol::channel::archive_ingress::blob_page::{BlobPageLoan,session::VerifiedOwnedBlobPage};
+ 
+ /// 🔗️ Retains one page, its request and original Source until the chain is authenticated.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📦️blob-owners.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📦️blob-owners.rs
+@@ -0,0 +1,25 @@
++//! 📦️ Original-effect owners for authenticated document blob pages and their receipts.
++#[path = "📚️archive-root-index.rs"]
++pub mod archive_root_index;
++#[path = "🗺️archive-root-visit.rs"]
++pub mod archive_root_visit;
++#[path = "📤️archive-export-owner.rs"]
++pub mod archive_export_owner;
++#[path = "📤️archive-export-roster.rs"]
++pub mod archive_export_roster;
++#[path = "🗺️archive-plan-emitter.rs"]
++pub mod archive_plan_emitter;
++#[path = "📮️archive-plan-request.rs"]
++pub mod archive_plan_request;
++#[path = "🪙️archive-plan-preparation.rs"]
++pub mod archive_plan_preparation;
++#[path = "🗺️archive-plan.rs"]
++pub mod archive_plan;
++#[path = "📄️blob-request.rs"]
++pub mod archive_blob_request;
++#[path = "📄️blob-response.rs"]
++pub mod archive_blob_response;
++#[path = "📄️blob-page-read.rs"]
++pub mod archive_blob_page_read;
++#[path = "📄️blob-root-read.rs"]
++pub mod archive_blob_root_read;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🦀️.rs
+@@ -22,6 +22,8 @@
+ pub mod body;
+ #[path = "📮️requests/🦀️.rs"]
+ pub mod requests;
++#[path = "../🗃️document/📦️blob-owners.rs"]
++pub mod document_blob;
+ pub use body::BodyReader;
+ #[path = "../⚛️reactor/🧵️executor/🦀️.rs"]
+ pub mod executor;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🦀️.rs
+@@ -4,6 +4,7 @@
+ extern crate semio_os_kernel as protocol;
+ extern crate semio_os_kernel as store;
+ pub use semio_plugin_actor_host::requests::{ActivationLease,ActivationOwner};
++pub use semio_plugin_actor_host::document_blob;
+ 
+ #[path="🌱️original/🦀️.rs"]
+ pub mod original_admission;

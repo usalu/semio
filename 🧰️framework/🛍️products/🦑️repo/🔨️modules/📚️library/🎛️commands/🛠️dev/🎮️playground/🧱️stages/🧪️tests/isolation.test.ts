@@ -76,3 +76,16 @@ test("every playground function the stage handlers call is exported by the playg
   expect(names.length).toBeGreaterThan(5);
   for (const name of names) expect(typeof playground[name], name).toBe("function");
 });
+
+ test("the stage renders source admission refusals in selected languages without losing values", async () => {
+  const { playgroundStageFailureV1 } = await import("../🟦️.ts");
+  const { refuseProcessV1 } = await import("../../../../../../../../../🔨️modules/🏃️process/📖️texts/🟦️.ts");
+  const error = refuseProcessV1("breach", "source.boundary-exceeded", { crate: "semio-plugin-decl-app", files: 30, maxFiles: 32, bytes: 313774, maxBytes: 262144 });
+  const en = playgroundStageFailureV1(error, { SEMIO_LANGUAGE: "en" }), de = playgroundStageFailureV1(error, { SEMIO_LANGUAGE: "de" }), both = playgroundStageFailureV1(error, {});
+  expect(en.code).toBe(1);
+  for (const text of [en.text, de.text, both.text]) for (const value of ["semio-plugin-decl-app", "313774", "262144"]) expect(text).toContain(value);
+  expect(en.text).not.toBe(de.text);
+  expect(both.text).toBe(en.text + "\n" + de.text);
+  const plain = new Error("plain");
+  expect(playgroundStageFailureV1(plain, {}).text).toBe(plain.stack);
+ });

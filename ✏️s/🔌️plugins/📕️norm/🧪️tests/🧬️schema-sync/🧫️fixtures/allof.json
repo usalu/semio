@@ -1,0 +1,16 @@
+{
+  "representation": "En1998TankShellAssessment",
+  "constraint": {
+    "type": "array",
+    "maxItems": 0
+  },
+  "enumOrder": [
+    "unconfirmed",
+    "cylindrical-steel"
+  ],
+  "wireOrder": [
+    "id",
+    "scope",
+    "sections"
+  ]
+}

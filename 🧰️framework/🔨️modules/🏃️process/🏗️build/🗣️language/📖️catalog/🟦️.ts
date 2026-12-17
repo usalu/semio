@@ -134,7 +134,61 @@ export function qualifiedKeyV1(qualified: string): Readonly<{ handle: CatalogHan
   return Object.freeze({ handle: catalogHandleV1(qualified.slice(0, dot)), key: qualified.slice(dot + 1) });
 }
 
-/** 🧮️ Renders a message addressed by its handle. */
+/** 🚩️ One text a service could not render as authored: the key or a placeholder value was not known, so a neutral line was rendered instead. */
+export type LanguageTextFindingV1 = Readonly<{ reason: "unknown-key" | "unknown-catalog" | "missing-placeholder" | "unknown-placeholder"; key: string; detail: string }>;
+
+const FINDINGS_LIMIT = 64;
+const findings: LanguageTextFindingV1[] = [];
+const listeners = new Set<(finding: LanguageTextFindingV1) => void>();
+
+/** 📣️ Subscribes to the findings of unrenderable texts; returns the way to unsubscribe. */
+export function onLanguageTextFindingV1(listener: (finding: LanguageTextFindingV1) => void): () => void {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+/** 📋️ The findings of this process so far, the oldest dropped after 64. */
+export function languageTextFindingsV1(): readonly LanguageTextFindingV1[] {
+  return Object.freeze([...findings]);
+}
+
+/** 🚩️ Reports one unrenderable text to the findings and to every listener; a listener that throws is ignored, so reporting never breaks a service. */
+export function reportLanguageTextFindingV1(finding: LanguageTextFindingV1): void {
+  findings.push(Object.freeze(finding));
+  if (findings.length > FINDINGS_LIMIT) findings.shift();
+  for (const listener of listeners) try { listener(finding); } catch { /* a faulty listener must not break rendering */ }
+}
+
+/** 🏳️ The neutral line of a text that cannot be rendered: its key and its sorted values, in no language, so nothing authored is guessed. */
+export function fallbackTextV1(key: string, values: TextValuesV1 = {}): string {
+  const names = Object.keys(values).sort();
+  return names.length === 0 ? key : `${key} {${names.map((name) => `${name}=${String(values[name]).slice(0, 120)}`).join(", ")}}`;
+}
+
+const RENDER_REASONS: ReadonlySet<LanguageTextReasonV1> = new Set(["unknown-key", "unknown-catalog", "missing-placeholder", "unknown-placeholder"]);
+
+/** 🧮️ Renders a message addressed by its handle. An unknown key or a value that does not fit renders the neutral line of {@link fallbackTextV1} and reports a finding; it never throws for them, so a new value of a closed set never takes a service down. A missing or unoffered language is still refused. */
 export function handleTextV1(handle: CatalogHandleV1, key: string, language: string, values: TextValuesV1 = {}): string {
-  return textV1(handle.catalog, key, language, values);
+  try {
+    return textV1(handle.catalog, key, language, values);
+  } catch (caught) {
+    if (!(caught instanceof LanguageTextErrorV1) || !RENDER_REASONS.has(caught.reason)) throw caught;
+    reportLanguageTextFindingV1({ reason: caught.reason as LanguageTextFindingV1["reason"], key: `${handle.id}.${key}`, detail: caught.detail });
+    return fallbackTextV1(`${handle.id}.${key}`, values);
+  }
+}
+
+/** 🧱️ Renders one leaf of a bespoke message table (`{name}` placeholders) the way {@link handleTextV1} does: an absent leaf, an unoffered language or a placeholder without a value renders the neutral line or keeps `{name}`, reports a finding and never throws. */
+export function renderMessageV1(messages: Readonly<Record<string, Readonly<Record<string, string>>>>, key: string, language: string, values: Readonly<Record<string, string | number | undefined>> = {}): string {
+  const leaf = Object.hasOwn(messages, key) ? messages[key] : undefined, template = leaf?.[language];
+  const known = Object.fromEntries(Object.entries(values).filter((row): row is [string, string | number] => row[1] !== undefined));
+  if (typeof template !== "string") {
+    reportLanguageTextFindingV1({ reason: "unknown-key", key, detail: language });
+    return fallbackTextV1(key, known);
+  }
+  return template.replace(/\{([A-Za-z0-9_]+)\}/gu, (whole, name: string) => {
+    const value = values[name];
+    if (value === undefined) { reportLanguageTextFindingV1({ reason: "missing-placeholder", key, detail: name }); return whole; }
+    return String(value);
+  });
 }

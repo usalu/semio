@@ -150,6 +150,9 @@ fn the_solver_validation_refuses_what_the_engine_could_not_run() {
 fn the_solver_canonical_text_round_trips_and_refuses_anything_else() {
     let solver = Wfc3dSolver { heuristic: Wfc3dHeuristic::Mrv, max_backtracks: Some(1000), restart: restart(Wfc3dRestartKind::Geometric, Some(8), Some(1.5)), max_attempts: 3 };
     assert_eq!(solver.to_canonical_text(), "mrv;1000;geometric;8;1.5;3");
+    assert_eq!(Wfc3dSolver::from_parts("mrv", Some(1000), "geometric", Some(8), Some(1.5), 3), Ok(solver));
+    assert!(Wfc3dSolver::from_parts("mrv", None, "never", Some(8), None, 1).is_err());
+    assert!(Wfc3dSolver::from_parts("mrv", None, "never", None, None, u64::from(u32::MAX) + 1).is_err());
     assert_eq!(Wfc3dSolver::from_canonical_text(&solver.to_canonical_text()), Ok(solver));
     assert_eq!(Wfc3dSolver::from_canonical_text(&Wfc3dSolver::default().to_canonical_text()), Ok(Wfc3dSolver::default()));
     for text in ["", "mrv;;never;;;0", "mrv;;never;;;01", "bogus;;never;;;1", "mrv;;fixed;;;1", "mrv;;never;;;1;", "mrv;+5;never;;;1"] {

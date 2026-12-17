@@ -1,0 +1,12 @@
+import Ajv2020 from "ajv/dist/2020.js";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+const base=resolve(process.env.SEMIO_PROJECTION_ROOT ?? ".","🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🔁️exchange-turns");
+const schema=JSON.parse(readFileSync(resolve(base,"projection-gis.schema.json"),"utf8"));
+const law=JSON.parse(readFileSync(resolve(base,"projection-gis.json"),"utf8"));
+const validate=new Ajv2020({allErrors:true}).compile(schema);
+if(!validate(law))throw new Error(JSON.stringify(validate.errors));
+if(!law.firstReceipt.slice(0,16).every((byte,index)=>byte===law.secondReceipt[index]))throw new Error("receipts must share a session");
+if(law.firstReceipt.every((byte,index)=>byte===law.secondReceipt[index]))throw new Error("receipts must differ");
+if(law.pageBytes>law.maximumBytes)throw new Error("page bound exceeds capture bound");
+console.log("Validated GIS projection lifecycle fixture");

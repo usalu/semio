@@ -1,0 +1,35 @@
+[
+  {
+    "name": "classic",
+    "change": "none",
+    "valid": true,
+    "sections": 1
+  },
+  {
+    "name": "whitespace",
+    "change": "whitespace",
+    "valid": true,
+    "sections": 1
+  },
+  {
+    "name": "bad-offset",
+    "change": "bad-offset",
+    "valid": false
+  },
+  {
+    "name": "unparsed-table",
+    "change": "unparsed-table",
+    "valid": false
+  },
+  {
+    "name": "invalid-entry",
+    "change": "invalid-entry",
+    "valid": false
+  },
+  {
+    "name": "stream",
+    "change": "stream",
+    "valid": true,
+    "sections": 0
+  }
+]

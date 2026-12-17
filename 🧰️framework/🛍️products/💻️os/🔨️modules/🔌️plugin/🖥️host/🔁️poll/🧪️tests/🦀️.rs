@@ -16,9 +16,6 @@ fn core_bytes(component: &[u8]) -> &[u8] { let mut at = 9; let mut len = 0; let 
 fn every_poll_crossing_requires_the_actual_enclosing_and_purpose_reserves(){let stock=grant();let mut caller=OriginalJobFixtureCaller::admit(OperationId(97),Generation(1),stock,clock,100_000_000,1_000_000);caller.turn(stock,|cx|{cx.bind_original_source_epoch(1)?;let input=RetainedTurnInput::borrow_original(cx)?;let budget=OriginalJobBudget::borrow_original(input,cx)?;for header in[144,152,184,200]{let(items,demand,work)=semio_plugin_guest_contract::original_actor_context::original_core_first_response_reserve(header)?;assert!(require_core_wire_reserve(budget,header).is_ok());let mut denied=budget;denied.input.grant.maximum_items=items-1;assert!(require_core_wire_reserve(denied,header).is_err());let mut denied=budget;denied.retained_policy.maximum_depth=0;assert!(require_core_wire_reserve(denied,header).is_err());let mut denied=budget;denied.input.grant.maximum_copy_bytes=demand.copy_bytes-1;assert!(require_core_wire_reserve(denied,header).is_err());let mut denied=budget;denied.retained_policy.maximum_copy_bytes=demand.copy_bytes-1;assert!(require_core_wire_reserve(denied,header).is_err());let mut denied=budget;denied.input.work.fuel=work-1;assert!(require_core_wire_reserve(denied,header).is_err());let mut denied=budget;denied.fuel=work-1;assert!(require_core_wire_reserve(denied,header).is_err());}Ok(())}).unwrap();caller.retire(stock);}
 
 #[test]
-fn a_guest_turn_that_fails_its_input_leaves_a_retirable_source() { exercise_poll_on_stack(PollExercise::FailInput); }
-
-#[test]
 fn actual_poll_source_captures_and_retires_the_wasmtime_result() { exercise_poll_on_stack(PollExercise::Deliver); }
 
 #[test]
@@ -133,8 +130,11 @@ fn actual_poll_refuses_an_unfundable_ordinary_acknowledgment() {
 #[test]
 fn actual_poll_refuses_and_retires_an_unfundable_returned_frame() { exercise_poll_on_stack(PollExercise::ExhaustReturnedFrame); }
 
+#[test]
+fn actual_poll_retires_interrupted_decode_receipt() { exercise_poll_on_stack(PollExercise::CloseDecode); }
+
 #[derive(Clone, Copy, Debug)]
-enum PollExercise { Deliver, FailInput, RefuseCallback, CloseInput(bool, bool), ExhaustAcknowledgment(AcknowledgmentFrontier), ExhaustReturnedFrame }
+enum PollExercise { Deliver, RefuseCallback, CloseInput(bool, bool), CloseDecode, ExhaustAcknowledgment(AcknowledgmentFrontier), ExhaustReturnedFrame }
 
 #[derive(Clone, Copy, Debug)]
 enum AcknowledgmentFrontier { BeforeInput, InputProgress, ScalarProgress }
@@ -151,12 +151,10 @@ fn exercise_poll(exercise: PollExercise) {
     let exhaust_acknowledgment = match exercise { PollExercise::ExhaustAcknowledgment(progress) => Some(progress), _ => None };
     let returned_frame: Option<serde_json::Value> = matches!(exercise, PollExercise::ExhaustReturnedFrame)
         .then(|| serde_json::from_str(include_str!("🧫️returned-frame-stock.json")).unwrap());
-    let fail_input = matches!(exercise, PollExercise::FailInput);
-    let bytes = if fail_input { channel_fixture::owned_input_failure_guest(semio_os_kernel::CHANNEL_VERSION) } else { match returned_frame.as_ref() {
+    let bytes = match returned_frame.as_ref() {
         Some(law) => channel_fixture::owned_poll_return_guest(semio_os_kernel::CHANNEL_VERSION, law["calleeLocals"].as_u64().unwrap() as u32),
         None => channel_fixture::owned_poll_guest(semio_os_kernel::CHANNEL_VERSION),
-    } };
-    if !fail_input {
+    };
     let engine = wasmtime::Engine::default();
     let module = wasmtime::Module::new(&engine, core_bytes(&bytes)).unwrap();
     let mut store = wasmtime::Store::new(&engine, ());
@@ -172,7 +170,6 @@ fn exercise_poll(exercise: PollExercise) {
     let OriginalActorFixedKind::TurnOutput{ready:true,captured:true,pointer,length,..}=header.kind else{panic!("Poll returns the actual ready capsule extent")};
     let oracle = serde_json::from_slice::<bool>(&memory[pointer as usize..pointer as usize+length as usize]).unwrap();
     assert_eq!(oracle, returned_frame.as_ref().map_or(true, |law| law["oracleOutput"].as_bool().unwrap()));
-    }
 
     use semio_plugin_host_post_turn_relay::origin_registry;
     let runtime = std::sync::Arc::new(GuestRuntimes::Owned(OwnedRuntime::new(clock)));
@@ -221,22 +218,26 @@ fn exercise_poll(exercise: PollExercise) {
     let mut before_input_execution = 0;
     let mut was_executing = false;
     let mut interrupted_input = false;
+    let mut interrupted_decode = false;
     let mut refused_acknowledgment = false;
     let mut refused_frame = false;
-    let mut failed_turn = false;
     for _ in 0..100_000 {
+        if matches!(exercise, PollExercise::CloseDecode) && session.fixture_decode_receipt() {
+            interrupted_decode = true;
+            break;
+        }
         if let Some(law) = returned_frame.as_ref() {
             if let Some((true, issued, request)) = session.fixture_guest_request().filter(|(_, _, request)| request.header_bytes == 152) {
                 let owner = session.fixture_guest_owner();
                 let maximum_steps = law["maximumPollStepsAfterLoan"].as_u64().unwrap();
-                let spent_at_entry = session.fixture_execution_spent() + law["calleeEntryInstructions"].as_u64().unwrap();
+                let spent_at_entry = session.execution_fuel_spent().unwrap() + law["calleeEntryInstructions"].as_u64().unwrap();
                 for _ in 0..maximum_steps {
                     let status = session.drive_step(input.as_ref(), &mut |_, _, _| panic!("callee entry cannot deliver Poll output"));
                     assert_eq!(status, GuestPollSessionStatus::Pending);
-                    if session.fixture_execution_spent() >= spent_at_entry { break; }
+                    if session.execution_fuel_spent().unwrap() >= spent_at_entry { break; }
                     std::thread::yield_now();
                 }
-                assert_eq!(session.fixture_execution_spent(), spent_at_entry);
+                assert_eq!(session.execution_fuel_spent().unwrap(), spent_at_entry);
                 let target = law["ordinaryCapacityBytes"].as_u64().unwrap() as usize;
                 let mut ballast = Vec::<Vec<u8>>::new();
                 for _ in 0..64 {
@@ -341,10 +342,10 @@ fn exercise_poll(exercise: PollExercise) {
                 let Some(executing) = executing else { continue };
                 if executing && !was_executing {
                     input_calls += 1;
-                    if input_calls == 2 { before_input_execution = session.fixture_execution_spent(); }
+                    if input_calls == 2 { before_input_execution = session.execution_fuel_spent().unwrap(); }
                 }
                 was_executing = executing;
-                if input_calls == 2 && executing != wait_for_result && session.fixture_execution_spent() > before_input_execution {
+                if input_calls == 2 && executing != wait_for_result && session.execution_fuel_spent().unwrap() > before_input_execution {
                     interrupted_input = true;
                     break;
                 }
@@ -380,17 +381,13 @@ fn exercise_poll(exercise: PollExercise) {
             failure_observed = true;
         }
         match status {
-            GuestPollSessionStatus::Complete | GuestPollSessionStatus::Refused if fail_input => { failed_turn = true; break; }
             GuestPollSessionStatus::Delivered => delivered = true,
             GuestPollSessionStatus::Complete => { complete = true; break; }
             GuestPollSessionStatus::Ready | GuestPollSessionStatus::Pending => {}
             status => panic!("actual Poll fixture {status:?}: {:?} {:?}", session.failure(), session.cleanup_failure()),
         }
     }
-    if fail_input {
-        assert!(failed_turn);
-        assert_eq!(callback_count, 0);
-    } else if returned_frame.is_some() {
+    if returned_frame.is_some() {
         assert!(refused_frame);
         assert_eq!(callback_count, 0);
     } else if exhaust_acknowledgment.is_some() {
@@ -398,6 +395,9 @@ fn exercise_poll(exercise: PollExercise) {
         assert_eq!(callback_count, 0);
     } else if close_input.is_some() {
         assert!(interrupted_input);
+        assert_eq!(callback_count, 0);
+    } else if matches!(exercise, PollExercise::CloseDecode) {
+        assert!(interrupted_decode);
         assert_eq!(callback_count, 0);
     } else {
         assert!(delivered && complete);
@@ -626,10 +626,13 @@ fn next_round_component_preserves_its_original_source_and_denied_frontiers(){
  }).unwrap();
  let mut captured=false;for _ in 0..128{if caller.turn(stock,|cx|{let address=(&mut poll.transport_failure as*mut Option<OriginalTurnFailure>)as usize;let bytes=std::mem::size_of_val(&poll.transport_failure);if !poll.return_place.admit_sized(cx,address,bytes)?{return Ok(false)}poll.transport_failure=None;poll.return_place.record_sized_return(address,bytes)?;assert!(!poll.begin_next_step(cx)?);Ok(true)}).unwrap(){captured=true;break}}assert!(captured);for _ in 0..128{if poll.return_place.terminal_is_empty(){break}caller.turn(stock,|cx|poll.return_place.settle_return(cx)).unwrap();}assert!(poll.return_place.terminal_is_empty());
  let address=poll.as_ref()as*const _;let mut work=0u64;let mut births=0usize;
- for _ in 0..law["rounds"].as_u64().unwrap(){caller.turn(stock,|cx|{
-  assert!(poll.origin_binding.unwrap().matches(cx));let before=cx.fuel_remaining();let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||poll.begin_next_step(cx));assert!(result?);work+=before-cx.fuel_remaining();births+=heap.requested_bytes;assert_eq!(heap.released_bytes,0);assert!(poll.phase==Phase::Encode);assert_eq!(poll.as_ref()as*const _,address);assert!(!poll.begin_next_step(cx)?);Ok(())
+ let rounds:Vec<serde_json::Value>=serde_json::from_str(include_str!("input-rounds.json")).unwrap();
+ for round in &rounds {
+  poll.input_pending=round["inputPending"].as_bool().unwrap();
+  caller.turn(stock,|cx|{
+  assert!(poll.origin_binding.unwrap().matches(cx));let before=cx.fuel_remaining();let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||poll.begin_next_step(cx));assert!(result?);work+=before-cx.fuel_remaining();births+=heap.requested_bytes;assert_eq!(heap.released_bytes,0);assert_eq!(format!("{:?}",poll.phase),round["next"]);assert_eq!(poll.as_ref()as*const _,address);assert!(!poll.begin_next_step(cx)?);Ok(())
  }).unwrap();finish_poll_payload(&mut poll,&mut caller);}
- assert_eq!(serde_json::json!({"births":births,"work":work}),serde_json::json!({"births":law["births"],"work":law["work"].as_u64().unwrap()*law["rounds"].as_u64().unwrap()}));caller.cancel().cancel_now();caller.turn(stock,|cx|{assert!(!poll.begin_next_step(cx)?);Ok(())}).unwrap();assert!(poll.terminal_is_empty());drop(poll);caller.retire(stock);
+ assert_eq!(serde_json::json!({"births":births,"work":work}),serde_json::json!({"births":law["births"],"work":law["work"].as_u64().unwrap()*rounds.len() as u64}));caller.cancel().cancel_now();caller.turn(stock,|cx|{assert!(!poll.begin_next_step(cx)?);Ok(())}).unwrap();assert!(poll.terminal_is_empty());drop(poll);caller.retire(stock);
 }
 
 #[test]

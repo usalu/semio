@@ -1,0 +1,5 @@
+--- a/📥️raster-session.rs
++++ b/📥️raster-session.rs
+@@
+- self.scope_closing=true;if !emitter.step(self.roots.as_ref().ok_or_else(||ValueError::invariant("snapshot roots missing"))?,host,cx)?{return Ok(false)}
++ self.scope_closing=true;if cx.fuel_remaining()<=256{return Ok(false)}if !emitter.step(self.roots.as_ref().ok_or_else(||ValueError::invariant("snapshot roots missing"))?,host,cx)?{return Ok(false)}

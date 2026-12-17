@@ -100,11 +100,7 @@
       },
       "body": {
         "kind": "samples",
-        "packed": [
-          0,
-          255,
-          42
-        ]
+        "packed": "AP8q"
       }
     }
   ],
@@ -293,13 +289,7 @@
     "userProperties": true
   },
   "metadata": "document metadata",
-  "documentId": [
-    [
-      0,
-      255
-    ],
-    []
-  ],
+  "documentId": ["AP8=", ""],
   "encryption": {
     "algorithm": "aes256",
     "permissions": -2147483648,

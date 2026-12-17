@@ -8,7 +8,7 @@ import fixture from "./🔣️.json" with {type:"json"};
 import codegen from "./🔣️codegen.json" with {type:"json"};
 
 const MiB=1<<20,base=requests.requests.valid[0]! as unknown as AdmitRequestV1;
-const row=(key:string,lines:number,peakMiB:number):UnitObservationV1=>({v:1,key,peakRssBytes:peakMiB*MiB,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines});
+const row=(key:string,lines:number,peakMiB:number):UnitObservationV1=>({v:1,key,peakRssBytes:peakMiB*MiB,peakChargedBytes:peakMiB*MiB,pressured:false,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines});
 const history=()=>{const map=new Map<string,UnitObservationV1[]>();for(const item of fixture.rows)map.set(item.key,[...map.get(item.key)??[],row(item.key,item.lines,item.peakMiB)]);return map;};
 
 test("siblings are the rows of the same owner, crate, target and crate types at a comparable size, as an independent pattern oracle sees them",()=>{

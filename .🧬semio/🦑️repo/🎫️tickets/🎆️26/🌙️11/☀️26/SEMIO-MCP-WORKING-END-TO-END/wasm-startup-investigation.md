@@ -1,0 +1,11 @@
+# WASM Component Startup Investigation
+
+The OS MCP stdio launcher returned a JSON-RPC initialization response from its warming gateway. The backend did not become ready in the observed window while publication checks and host capacity admission were active.
+
+The Note native component build uses `wasm-build.sh`, isolated generated build and target directories, no incremental compilation or debug information, a single-threaded linker, and retries on exit 143. The earlier four-component build exposed a WFC bitmap solver ownership error, fixed by cloning the borrowed value. The host-capacity warden repeatedly terminated unadmitted Cargo even with one job; a 1450 MB capacity request eventually admitted the unoptimized Note build. Component publication and the reported Note wire-loan failure have not been verified.
+
+The granted unoptimized Note build reached the linker but failed component validation because its core module exceeded the 1,000,000-function limit. A new Note build uses the repository's component-lean settings (size optimization, 16 codegen units, no LTO), two jobs and one linker thread. Changing optimization invalidates previous dependency fingerprints. The authored prototype component policy additionally enables thin LTO; the lean variant was chosen to reduce build cost.
+
+The optimized Note build succeeded and was staged with its authored descriptor. WFC later failed on bitmap consumers of changed solver types; the root agent is repairing those consumers. A stdio-text attempt subsequently failed in the shared NativeRecordMatcher with 16 compile errors; the root agent is repairing that shared dependency. Further stdio and GIS builds are held until the shared dependency is repaired. `stage-wasm.py` publishes models atomically and leaves existing staged model files unchanged when their digests match.
+
+For native testing the MCP component manifest is supplied in `SEMIO_MCP_COMPONENT_MODELS`. Each model row requires the exact registry `cratePath`, plugin ID and an absolute root ending in `browser/prototype/component-models/<first 24 hex digits of SHA256(cratePath)>/<24 lowercase hex digits>`. The component is named `📦️component.wasm`; an actor image is optional. This path is validated in `🏠️workspace/🧭️plugin-paths-and-descriptor/🦀️.rs`, and the cold-image test constructs an example manifest.

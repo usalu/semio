@@ -1,0 +1,19 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/blob-page-effect.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/blob-page-effect.ts
+@@ -1,6 +1,6 @@
+ /** 💾️ Binds retained blob page effects to the original browser actor operation. */
+ import { blake3Hex } from "@semio-tech/framework-hash";
+-import { encodePackValue } from "@semio-tech/framework/packs";
++import { encodeFaultPack } from "@semio-tech/framework/packs";
+ import { beginBlobPagePublication, beginBlobPageRead, isBlobPageExtent, PAGED_BLOB_BYTES, PAGED_BLOB_MAXIMUM, type PagedBlobReference, type PagedBlobStore } from "../../../../../🏪️store/📦️blob/📄️pages/🟦️.ts";
+ import { browserBlobPageStore } from "../../../../../🏪️store/📦️blob/📄️pages/http.ts";
+ import { ARCHIVE_BLOB_PLAN_CAPABILITY, ARCHIVE_BLOB_PLAN_EXTENSION, beginArchiveBlobPlan } from "../../../../../📡️spr/🧵️channel/📦️archive/📦️portable/🗺️blob-plan/🟦️.ts";
+@@ -167,7 +167,7 @@
+     const message = (error instanceof Error ? error.message : String(error)).slice(0, 256);
+     const code = plan ?? ( effect.tag === "blob-load" ? "raster.blob-page-read" : "raster.blob-page-write");
+     const fault = { origin: "os", severity: "error", code, message, retryable: false };
+-    return { kind: "completed" as const, payload: { req, outcome: { tag: "fault" as const, val: Array.from(encodePackValue(fault)) } } };
++    return { kind: "completed" as const, payload: { req, outcome: { tag: "fault" as const, val: Array.from(encodeFaultPack(fault)) } } };
+   }
+ }
+ 

@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "id": "empty",
+      "text": ""
+    },
+    {
+      "id": "crossing",
+      "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "id": "unicode",
+      "text": "雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞雪ä𝄞"
+    }
+  ],
+  "cuts": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ]
+}

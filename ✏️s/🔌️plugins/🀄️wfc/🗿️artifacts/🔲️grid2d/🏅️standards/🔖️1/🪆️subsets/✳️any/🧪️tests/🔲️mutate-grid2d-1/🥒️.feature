@@ -4,7 +4,7 @@
 @mutations-wfc-grid2d-1-any
 Feature: Apply every typed grid2d mutation twice — once in Rust, once in Python — and require the same answer
   This case is a CROSS-LANGUAGE DIFFERENTIAL. The reference is `🐍️.py` in this directory: a second
-  implementation of the `s.wfc.grid2d` document and all seventeen typed mutations' diff, apply and
+  implementation of the `s.wfc.grid2d` document and all sixteen typed mutations' diff, apply and
   inverse, written in Python from `../../🧬️schema/📸️snapshot/🔣️.json` and the per-kind payload schemas
   under `../../🧬️schema/🧬️mutations/<kind>/🧬️schema/🔣️.json`. It imports nothing from this repository
   and replays every committed quintet on its own (`python3 🐍️.py`).
@@ -52,7 +52,6 @@ Feature: Apply every typed grid2d mutation twice — once in Rust, once in Pytho
       | unmask-cell        | 🔳️unmask-cell/🔳️puts                     |
       | change-tile-label  | 📛️change-tile-label/📛️relabels |
       | change-rule        | 🔀️change-rule/🔀️forbids |
-      | change-solver      | 🎛️change-solver/🎛️retunes-the-solve |
 
   @id-inverse
   @level-exhaustive
@@ -90,4 +89,3 @@ Feature: Apply every typed grid2d mutation twice — once in Rust, once in Pytho
       | unmask-cell        | 🔳️unmask-cell/🔳️puts                     |
       | change-tile-label  | 📛️change-tile-label/📛️relabels |
       | change-rule        | 🔀️change-rule/🔀️forbids |
-      | change-solver      | 🎛️change-solver/🎛️retunes-the-solve |

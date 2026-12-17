@@ -76,16 +76,20 @@ test("the aggregation equals the golden corpus and the independent Python oracle
  expect(compared).toBe(450);
 },300000);
 
-test("a worker that the remote cache refuses is named with its count in both languages once the minimum is reached, and not before",()=>{
- const found=python(77,400).filter(row=>row.report.findings.some((finding:any)=>finding.id==="worker-cache-refused"));
+test("a worker that the remote cache refuses is named with its count and its cause in both languages once the minimum is reached, and not before: a retired origin says what lifts it, any other says the cause is unknown and names the blocker command",()=>{
+ const ids=["worker-cache-refused","worker-cache-refused-retired"],found=python(77,400).filter(row=>row.report.findings.some((finding:any)=>ids.includes(finding.id)));
  expect(found.length).toBeGreaterThan(0);
+ const seen=new Set<string>();
  for(const row of found){
-  const finding=row.report.findings.find((entry:any)=>entry.id==="worker-cache-refused")!,origin=finding.subject,rates=row.facts.rates!.origins[origin];
-  const count=(rates["cache.refused.unauthorized"]?.[0]??0)+(rates["cache.refused.forbidden"]?.[0]??0);
+  const finding=row.report.findings.find((entry:any)=>ids.includes(entry.id))!,origin=finding.subject,rates=row.facts.rates!.origins[origin],worker=row.facts.workers!.rows.find((entry:any)=>entry.origin===origin)!;
+  const count=(rates["cache.refused.unauthorized"]?.[0]??0)+(rates["cache.refused.forbidden"]?.[0]??0),retired=worker.tree?.verdict==="retired";
   expect(count).toBeGreaterThanOrEqual(2);expect(finding.values.refused).toBe(count);
-  expect(finding.text).toContain(row.language==="en"?"the remote cache refused its credential":"hat seine Zugangsdaten");
+  expect(finding.id).toBe(retired?"worker-cache-refused-retired":"worker-cache-refused");seen.add(finding.id);
+  if(retired){expect(finding.text).toContain(row.language==="en"?`because its origin is retired in the group store`:"weil sein Ursprung im Gruppenspeicher stillgelegt ist");expect(finding.text).toContain(`sw-retire undo ${origin}`);expect(finding.text).toContain(row.language==="en"?"publish level 2":"Veröffentlichungsstufe 2");}
+  else{expect(finding.text).toContain(row.language==="en"?"do not tell why":"sagen nicht warum");expect(finding.text).toContain(`repo fleet why-not-ready ${origin}`);}
  }
- for(const row of python(78,200))for(const entry of row.report.findings.filter((finding:any)=>finding.id==="worker-cache-refused"))expect(entry.values.refused).toBeGreaterThanOrEqual(2);
+ expect([...seen].sort()).toEqual(ids.sort());
+ for(const row of python(78,200))for(const entry of row.report.findings.filter((finding:any)=>ids.includes(finding.id)))expect(entry.values.refused).toBeGreaterThanOrEqual(2);
 });
 
 test("every finding text of the schema is produced by some seeded case, and every text exists in both languages with the same placeholders",()=>{
@@ -647,23 +651,29 @@ test("fleet status shows the host name state per origin: ok, duplicate (naming t
  }finally{rmSync(root,{recursive:true,force:true});}
 },300000);
 
-test("fleet status names a sidecar role that crashes again and again, with its last refusal and its wait, fresh publications only, in both languages, equal to the Python oracle",async()=>{
+test("fleet status groups sidecar crash loops by role and refusal into one alert naming every affected worker and the likely fix, a stale readiness beat of a crash-looping worker included, fresh publications only, in both languages, equal to the Python oracle",async()=>{
  const root=mkdtempSync(join(tmpdir(),"fleet-crashes-")),now=Date.now();
  const publish=(origin:string,body:unknown)=>{mkdirSync(join(root,"v1","origins",origin),{recursive:true});writeFileSync(join(root,"v1","origins",origin,"sidecar-crashes.json"),JSON.stringify(body));};
  try{
   const loop={role:"cache",crashes:4,code:1,seconds:300,refusal:"invalid native-build.storage.image-not-mounted-writer-refused"};
-  publish("g1-m01",{version:1,atMs:now-1000,loops:[loop]});publish("g1-m08",{version:1,atMs:now-3600000,loops:[loop]});publish("g1-m10",{version:1,atMs:now,loops:[]});publish("g1-m13",{version:1,atMs:now,loops:[{role:"Bad Role",crashes:3,code:1,seconds:15,refusal:""},{role:"spool",crashes:3,code:2,seconds:60,refusal:""}]});
-  const found=await readFleetSidecarCrashesV1(root,["g1-m01","g1-m08","g1-m10","g1-m13","g1-m15"],now);
-  expect(Object.fromEntries(found)).toEqual({"g1-m01":[loop],"g1-m13":[{role:"spool",crashes:3,code:2,seconds:60,refusal:""}]});
-  const base=plain(cases[0]!.facts) as unknown as FleetFactsV1,rows=["g1-m01","g1-m08","g1-m13"].map(origin=>({...workerRow(origin),...found.has(origin)?{crashLoops:found.get(origin)!}:{}}));
+  const policy={role:"agent",crashes:20,code:1,seconds:300,refusal:"Closed remote execution policy required: /server/refusalScopes/attaches is not allowed"};
+  publish("g1-m01",{version:1,atMs:now-1000,loops:[loop]});publish("g1-m02",{version:1,atMs:now,loops:[policy]});publish("g1-m03",{version:1,atMs:now,loops:[policy]});publish("g1-m08",{version:1,atMs:now-3600000,loops:[loop]});publish("g1-m10",{version:1,atMs:now,loops:[]});publish("g1-m13",{version:1,atMs:now,loops:[{role:"Bad Role",crashes:3,code:1,seconds:15,refusal:""},{role:"spool",crashes:3,code:2,seconds:60,refusal:""}]});
+  const found=await readFleetSidecarCrashesV1(root,["g1-m01","g1-m02","g1-m03","g1-m08","g1-m10","g1-m13","g1-m15"],now);
+  expect(Object.fromEntries(found)).toEqual({"g1-m01":[loop],"g1-m02":[policy],"g1-m03":[policy],"g1-m13":[{role:"spool",crashes:3,code:2,seconds:60,refusal:""}]});
+  const base=plain(cases[0]!.facts) as unknown as FleetFactsV1,rows=["g1-m01","g1-m02","g1-m03","g1-m08","g1-m13"].map(origin=>({...workerRow(origin),...origin==="g1-m03"?{liveness:"silent",recordAgeSeconds:4800}:{},...found.has(origin)?{crashLoops:found.get(origin)!}:{}}));
   const facts={...base,workers:{offlineSeconds:600,rows}} as unknown as FleetFactsV1;
   expect(validator("Facts")(facts),JSON.stringify(validator("Facts").errors?.[0])).toBe(true);
   const english=summarizeFleetV1(facts,"en"),german=summarizeFleetV1(facts,"de");
   expect(validator("Report")(english),JSON.stringify(validator("Report").errors?.[0])).toBe(true);
-  expect(english.findings.filter(row=>row.id==="worker-sidecar-crash-loop").map(row=>`${row.severity}:${row.subject}`)).toEqual(["warn:g1-m01","warn:g1-m13"]);
-  expect(english.findings.find(row=>row.subject==="g1-m01"&&row.id==="worker-sidecar-crash-loop")!.text).toContain("its sidecar cache crashed 4 times in a row (last status 1) and starts again after 5 min; last refusal: invalid native-build.storage.image-not-mounted-writer-refused");
-  expect(german.findings.find(row=>row.subject==="g1-m13"&&row.id==="worker-sidecar-crash-loop")!.text).toContain("sein Begleitdienst spool ist 3-mal hintereinander abgestürzt (letzter Status 2)");
-  expect(english.findings.find(row=>row.subject==="g1-m13"&&row.id==="worker-sidecar-crash-loop")!.text).toContain("last refusal: -");
+  const crash=(report:typeof english)=>report.findings.filter(row=>row.id==="worker-sidecar-crashloop").map(row=>`${row.severity}:${row.subject}`);
+  expect(crash(english)).toEqual(["alert:agent: Closed remote execution policy required: /server/refusalScopes/attaches is not allowed","alert:cache: invalid native-build.storage.image-not-mounted-writer-refused","alert:spool: -"]);
+  const grouped=english.findings.find(row=>row.id==="worker-sidecar-crashloop"&&row.subject.startsWith("agent"))!;
+  expect(grouped.text).toContain("2 workers crash-loop their sidecar agent");
+  expect(grouped.text).toContain("g1-m02, g1-m03");
+  expect(grouped.text).toContain("an authored policy file and the schema that closes it disagree");
+  expect(english.findings.find(row=>row.subject.startsWith("cache"))!.text).toContain("likely fix: the launcher refuses its own configuration");
+  expect(german.findings.find(row=>row.id==="worker-sidecar-crashloop"&&row.subject.startsWith("agent"))!.text).toContain("2 Worker lassen ihren Begleitdienst agent");
+  expect(english.findings.filter(row=>row.id==="worker-silent")).toEqual([]);
   const file=join(root,"facts.json");writeFileSync(file,JSON.stringify(facts));
   for(const language of ["en","de"] as const)expect(JSON.parse(runOracle(["summarize",file,language])).findings).toEqual(plain((language==="en"?english:german).findings));
  }finally{rmSync(root,{recursive:true,force:true});}

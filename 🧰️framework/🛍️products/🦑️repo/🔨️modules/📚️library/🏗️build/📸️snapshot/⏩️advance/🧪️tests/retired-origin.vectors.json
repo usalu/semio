@@ -1,0 +1,1 @@
+[{"id":"retired-local","origin":"g1-test","retired":true,"fresh":true},{"id":"readmitted-local","origin":"g1-test","retired":false,"fresh":false},{"id":"retired-peer","origin":"g1-peer","retired":true,"fresh":false}]

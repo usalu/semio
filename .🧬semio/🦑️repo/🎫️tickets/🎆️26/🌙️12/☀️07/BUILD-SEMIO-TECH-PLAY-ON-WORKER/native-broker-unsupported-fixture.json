@@ -1,0 +1,13 @@
+{
+  "request": {
+    "v": 1,
+    "op": "cached",
+    "pass": "p",
+    "pid": 1
+  },
+  "response": {
+    "v": 1,
+    "op": "unsupported",
+    "operation": "cached"
+  }
+}

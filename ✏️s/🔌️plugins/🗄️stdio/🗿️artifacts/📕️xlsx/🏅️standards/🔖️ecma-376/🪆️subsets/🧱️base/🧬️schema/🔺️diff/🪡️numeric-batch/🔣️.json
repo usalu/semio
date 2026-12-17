@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "XLSX Numeric Batch Text Location",
+  "description": "A physical text location under the authenticated worksheet part. The location is not an authority and must be checked against the original snapshot, mutation and private post.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["part", "path"],
+  "properties": {
+    "part": { "type": "integer", "minimum": 0 },
+    "path": { "type": "array", "minItems": 5, "maxItems": 5, "items": { "type": "integer", "minimum": 0 } }
+  }
+}

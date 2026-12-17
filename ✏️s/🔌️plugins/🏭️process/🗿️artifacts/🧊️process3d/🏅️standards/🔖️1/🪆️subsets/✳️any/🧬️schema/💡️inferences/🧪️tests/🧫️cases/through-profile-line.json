@@ -1,0 +1,309 @@
+{
+  "stock": {
+    "min": [
+      0,
+      0,
+      0
+    ],
+    "max": [
+      1,
+      0.5,
+      0.02
+    ],
+    "material": "steel"
+  },
+  "operation": {
+    "family": "plasma",
+    "kerf": 0.004,
+    "nozzleDiameter": 0.002,
+    "standoff": 0.003,
+    "maxStandoff": 0.01,
+    "maxThickness": 0.03,
+    "maxLength": 1.5,
+    "start": [
+      0,
+      0.25,
+      0.023
+    ],
+    "end": [
+      1,
+      0.25,
+      0.023
+    ]
+  },
+  "expected": {
+    "pieces": [
+      [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0.248,
+          0.02
+        ]
+      ],
+      [
+        [
+          0,
+          0.252,
+          0
+        ],
+        [
+          1,
+          0.5,
+          0.02
+        ]
+      ]
+    ],
+    "volumes": [
+      0.00496,
+      0.00496
+    ],
+    "removedVolume": 0.00008
+  },
+  "cases": [
+    {
+      "id": "plasma",
+      "travelLength": 1,
+      "valid": true
+    },
+    {
+      "id": "fiber-laser",
+      "family": "fiberLaser",
+      "valid": true
+    },
+    {
+      "id": "oxy-fuel",
+      "family": "oxyFuel",
+      "valid": true
+    },
+    {
+      "id": "abrasive-waterjet",
+      "family": "abrasiveWaterjet",
+      "valid": true
+    },
+    {
+      "id": "unsupported-material",
+      "materialSupported": false,
+      "valid": false
+    },
+    {
+      "id": "uncertified-stock",
+      "certified": false,
+      "valid": false
+    },
+    {
+      "id": "thickness-over-capacity",
+      "maxThickness": 0.019,
+      "valid": false
+    },
+    {
+      "id": "nozzle-zero",
+      "nozzleDiameter": 0,
+      "valid": false
+    },
+    {
+      "id": "negative-standoff",
+      "standoff": -0.001,
+      "valid": false
+    },
+    {
+      "id": "standoff-over-capacity",
+      "maxStandoff": 0.002,
+      "valid": false
+    },
+    {
+      "id": "wrong-height",
+      "start": [
+        0,
+        0.25,
+        0.02
+      ],
+      "end": [
+        1,
+        0.25,
+        0.02
+      ],
+      "valid": false
+    },
+    {
+      "id": "short-pass",
+      "end": [
+        0.9,
+        0.25,
+        0.023
+      ],
+      "valid": false
+    },
+    {
+      "id": "edge-cut",
+      "start": [
+        0,
+        0.001,
+        0.023
+      ],
+      "end": [
+        1,
+        0.001,
+        0.023
+      ],
+      "valid": false
+    },
+    {
+      "id": "zero-kerf",
+      "kerf": 0,
+      "valid": false
+    },
+    {
+      "id": "rotated-pose",
+      "angle": 0.1,
+      "valid": false
+    },
+    {
+      "id": "diagonal",
+      "start": [
+        0,
+        0.1,
+        0.023
+      ],
+      "end": [
+        1,
+        0.4,
+        0.023
+      ],
+      "volumes": [
+        0.004958238773964358,
+        0.004958238773964358
+      ],
+      "travelLength": 1.045230650891055,
+      "valid": true
+    },
+    {
+      "id": "diagonal-exceeds-travel-with-lead",
+      "start": [0, 0.1, 0.023],
+      "end": [1, 0.4, 0.023],
+      "maxLength": 1.0445,
+      "valid": false
+    },
+    {
+      "id": "negative-diagonal",
+      "start": [
+        0,
+        0.4,
+        0.023
+      ],
+      "end": [
+        1,
+        0.1,
+        0.023
+      ],
+      "volumes": [
+        0.004958238773964358,
+        0.004958238773964358
+      ],
+      "valid": true
+    },
+    {
+      "id": "reversed-diagonal",
+      "start": [
+        1,
+        0.4,
+        0.023
+      ],
+      "end": [
+        0,
+        0.1,
+        0.023
+      ],
+      "volumes": [
+        0.004958238773964358,
+        0.004958238773964358
+      ],
+      "valid": true
+    },
+    {
+      "id": "interior-pierce",
+      "start": [
+        0.1,
+        0.1,
+        0.023
+      ],
+      "end": [
+        1,
+        0.4,
+        0.023
+      ],
+      "valid": false
+    },
+    {
+      "id": "same-edge",
+      "start": [
+        0,
+        0.1,
+        0.023
+      ],
+      "end": [
+        0,
+        0.4,
+        0.023
+      ],
+      "valid": false
+    },
+    {
+      "id": "adjacent-edges",
+      "start": [
+        0,
+        0.25,
+        0.023
+      ],
+      "end": [
+        0.5,
+        0,
+        0.023
+      ],
+      "volumes": [
+        0.0012277393202250022,
+        0.008727539320225002
+      ],
+      "valid": true
+    },
+    {
+      "id": "signed-stock",
+      "stock": {
+        "min": [
+          -2,
+          -1,
+          -0.1
+        ],
+        "max": [
+          -1,
+          -0.5,
+          -0.08
+        ]
+      },
+      "start": [
+        -2,
+        -0.9,
+        -0.077
+      ],
+      "end": [
+        -1,
+        -0.6,
+        -0.077
+      ],
+      "volumes": [
+        0.004958238773964358,
+        0.004958238773964358
+      ],
+      "valid": true
+    },
+    {
+      "id": "edge-start-unsupported",
+      "edgeStart": false,
+      "valid": false
+    }
+  ]
+}

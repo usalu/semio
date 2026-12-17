@@ -1,0 +1,57 @@
+{
+  "sampleCases": [
+    {
+      "name": "valid",
+      "value": {
+        "outdoorMeanC": 4.5,
+        "operativeC": 21,
+        "occupiedFraction": 0.5
+      },
+      "valid": true
+    },
+    {
+      "name": "missing",
+      "value": {
+        "outdoorMeanC": 4.5,
+        "operativeC": 21
+      },
+      "valid": false
+    },
+    {
+      "name": "unknown",
+      "value": {
+        "outdoorMeanC": 4.5,
+        "operativeC": 21,
+        "occupiedFraction": 0.5,
+        "extra": 1
+      },
+      "valid": false
+    },
+    {
+      "name": "not-number",
+      "value": {
+        "outdoorMeanC": 4.5,
+        "operativeC": "warm",
+        "occupiedFraction": 0.5
+      },
+      "valid": false
+    },
+    {
+      "name": "outside-range",
+      "value": {
+        "outdoorMeanC": 4.5,
+        "operativeC": 21,
+        "occupiedFraction": 1.1
+      },
+      "valid": false
+    }
+  ],
+  "cancelAfter": [
+    1,
+    6,
+    12,
+    100
+  ],
+  "sampleBatchMax": 64,
+  "sampleWorkUnits": 3
+}

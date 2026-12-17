@@ -1,0 +1,21 @@
+{
+ "expected": {
+  "directory": "persistent/development",
+  "policy": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ },
+ "binding": {
+  "allocation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "directory": "persistent/development",
+  "policy": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ },
+ "intent": {
+  "allocation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "directory": "persistent/development",
+  "policy": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ },
+ "changed": [
+  "/Users/u/Library/Caches/semio/state/3f08bbea/b/p/m/persistent/development",
+  "C:\\work\\.cache\\b\\p\\m\\persistent\\development",
+  "persistent/other"
+ ]
+}

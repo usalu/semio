@@ -1,0 +1,3 @@
+# Commit Witness Ingress Research
+
+The missing fifth argument on both `PluginApp` invocation methods is named `commit_witness` in the trait. It is not an original-read permission. The browser action request carries an optional authenticated `commitWitness` marker; no Rust request field or propagation to runtime ingress was found. The native `PluginApp` implementation signatures also lack the parameter. `MountedPagePublication::with_commit_witness` accepts the flag but has no production call site. A correct fix requires carrying the authenticated request marker through ingress and native dispatch to that mounted owner; hardcoding either value would discard the requested behavior.

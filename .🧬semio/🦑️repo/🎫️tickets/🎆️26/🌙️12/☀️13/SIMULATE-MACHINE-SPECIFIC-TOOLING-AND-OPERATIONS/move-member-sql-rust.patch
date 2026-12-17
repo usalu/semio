@@ -1,0 +1,72 @@
+Index: ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+===================================================================
+--- ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
++++ ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+@@ -82,8 +82,9 @@
+     ("process3_measure_blind_rivet", 42),
+     ("process3_recipe_blind_rivet", 15),
+     ("process3_measure_twist_drill", 25),
+     ("process3_recipe_twist_drill", 11),
++    ("process3_measure_move_member", 11),
+ ];
+ const ROUTED_RECIPE_TABLE: usize = 39;
+ const ROUTED_MEASURE_TABLE: usize = 40;
+ const ROUTED_POINT_TABLE: usize = 41;
+@@ -114,8 +115,9 @@
+         58 => &PROFILE,
+         60 => &SPOT,
+         62 => &RIVET,
+         64 => &TWIST,
++        66 => &THREE,
+         7 | 36 => &ONE,
+         13 => &CAPABILITY,
+         20 => &PARAMETER,
+         21 => &RULE,
+@@ -416,9 +418,9 @@
+         if let Some(origin) = &step.origin {
+             put(&mut out, 23, &[Cell::Integer(id), Cell::Text(&origin.machine_id), Cell::Text(&origin.capability_id)])?;
+         }
+         let measure = put(&mut out, 24, &[Cell::Integer(id), Cell::Text(step.measure.kind_slug())])?;
+-        pose(&mut out, 28, measure, step.measure.pose())?;
++        if let Some(pose_value)=step.measure.pose() {pose(&mut out, 28, measure, pose_value)?;}
+         match &step.measure {
+             ProcessMeasure::Cut { tool, .. } => {
+                 let solid = solid(&mut out, tool)?;
+                 put(&mut out, 25, &[Cell::Integer(measure), Cell::Integer(solid)])?;
+@@ -444,8 +446,9 @@
+                 put(&mut out,60,&[Cell::Integer(measure),Cell::Text(lower_input),Cell::Real(*electrode_radius),Cell::Real(*nugget_radius),Cell::Real(*lower_penetration),Cell::Real(*upper_penetration),Cell::Real(*stroke),Cell::Real(*max_stack),Cell::Real(*throat_reach)])?;
+             }
+             ProcessMeasure::BlindRivet {lower_input,shank_radius,body_length,min_grip,max_grip,min_radial_clearance,max_radial_clearance,head_radius,head_height,upset_radius,upset_height,nose_radius,nose_length,mandrel_radius,..} => { put(&mut out,62,&[Cell::Integer(measure),Cell::Text(lower_input),Cell::Real(*shank_radius),Cell::Real(*body_length),Cell::Real(*min_grip),Cell::Real(*max_grip),Cell::Real(*min_radial_clearance),Cell::Real(*max_radial_clearance),Cell::Real(*head_radius),Cell::Real(*head_height),Cell::Real(*upset_radius),Cell::Real(*upset_height),Cell::Real(*nose_radius),Cell::Real(*nose_length),Cell::Real(*mandrel_radius)])?; }
+             ProcessMeasure::TwistDrill {radius,point_angle,fluted_depth,stroke,bore_depth,remaining_web,clearance,through,required_material,..} => { if !matches!(required_material, crate::snapshot::StockMaterial::MildSteel | crate::snapshot::StockMaterial::Timber) {return Err(ValueError::new(ValueRefusalKind::InvalidValue,"invalid drill material"));} put(&mut out,64,&[Cell::Integer(measure),Cell::Integer(i64::from(*through)),Cell::Text(required_material.key()),Cell::Real(*radius),Cell::Real(*point_angle),Cell::Real(*fluted_depth),Cell::Real(*stroke),Cell::Real(*bore_depth),Cell::Real(*remaining_web),Cell::Real(*clearance)])?; }
++            ProcessMeasure::MoveMember {offset} => {put(&mut out,66,&[Cell::Integer(measure),Cell::Real(offset[0]),Cell::Real(offset[1]),Cell::Real(offset[2])])?;}
+             ProcessMeasure::PlaceMember {width,depth,height,material,..} => {
+                 put(&mut out,59,&[Cell::Integer(measure),Cell::Real(*width),Cell::Real(*depth),Cell::Real(*height),Cell::Text(material.key())])?;
+             }
+             ProcessMeasure::ThroughProfile { process,edge_start,kerf,nozzle_diameter,standoff,max_standoff,max_thickness,max_length,path,.. } => {
+@@ -754,10 +757,13 @@
+         };
+         let origins = rows.children(23, step.rowid, false, c)?;
+         let origin = ownership::optional(origins.first().map(|row| Ok::<_, ValueError>(crate::snapshot::StepOrigin { machine_id: text(row, 2, c)?, capability_id: text(row, 3, c)? })).transpose()?);
+         let measure = rows.one(24, step.rowid, c)?;
+-        let pose = read_pose(rows.one(28, measure.rowid, c)?, c)?;
+-        let measure = match measure.text(2)? {
++        let measure = if measure.text(2)?=="moveMember" {
++            if !rows.children(28,measure.rowid,false,c)?.is_empty() {return Err(ValueError::new(ValueRefusalKind::InvalidValue,"move member has no pose"));}
++            let row=rows.one(66,measure.rowid,c)?;ProcessMeasure::MoveMember {offset:[scalar(row,2,&THREE,c)?,scalar(row,3,&THREE,c)?,scalar(row,4,&THREE,c)?]}
++        } else {let pose = read_pose(rows.one(28, measure.rowid, c)?, c)?;
++        match measure.text(2)? {
+             "cut" => {
+                 let id = rows.one(25, measure.rowid, c)?.integer(2)?;
+                 ProcessMeasure::Cut { tool: read_solid(id, &mut rows, c)?, pose }
+             }
+@@ -827,9 +833,9 @@
+                 let row = rows.one(45, measure.rowid, c)?;
+                 ProcessMeasure::ToolChange { tool_index: scalar(row, 2, &FIVE, c)?, probe_radius: scalar(row, 3, &FIVE, c)?, flange_offset: scalar(row, 4, &FIVE, c)?, change_seconds: scalar(row, 5, &FIVE, c)?, reach: scalar(row, 6, &FIVE, c)?, pose }
+             }
+             _ => return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Process3d unknown measure")),
+-        };
++        }};
+         step_payloads.as_mut().push(crate::snapshot::ProcessStep { id: id.take(), label: label.take(), input: input.take(), enabled, origin: origin.take(), measure });
+     }
+     let stock_solid = ownership::field(read_child(rows.one(29, document.rowid, c)?, false, "brep", c)?);
+     let steps = ownership::field(read_child(rows.one(30, document.rowid, c)?, false, "flow", c)?);

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Projection Publication Gate Cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cases"],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "operation", "session", "receipt", "frontier", "funded", "called", "inputRetained"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "operation": { "type": "integer", "minimum": 0 },
+          "session": { "enum": ["owner", "other"] },
+          "receipt": { "enum": ["owner", "other"] },
+          "frontier": { "enum": ["current", "edited", "undo-aba"] },
+          "funded": { "type": "boolean" },
+          "called": { "type": "boolean" },
+          "inputRetained": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

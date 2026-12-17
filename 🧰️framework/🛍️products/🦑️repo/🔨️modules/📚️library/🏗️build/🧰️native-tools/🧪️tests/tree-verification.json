@@ -1,0 +1,9 @@
+{
+  "files": [
+    "first",
+    "nested/second",
+    "nested/deeper/third"
+  ],
+  "expectedEntries": 5,
+  "cancel": true
+}

@@ -17,9 +17,13 @@ export const commands = [
   "create-tile",
   "delete-tile",
   "change-tile-weight",
+  "change-tile-label",
   "change-tile-media",
   "create-rule",
+  "change-rule",
+  "change-edge",
   "delete-rule",
   "change-camera",
+  "change-orbit",
   "change-active-tile",
 ] as const;

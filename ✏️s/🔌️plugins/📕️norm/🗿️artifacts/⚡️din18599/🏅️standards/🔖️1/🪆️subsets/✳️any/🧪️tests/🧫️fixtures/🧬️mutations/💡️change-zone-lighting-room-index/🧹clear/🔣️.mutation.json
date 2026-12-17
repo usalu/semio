@@ -1,0 +1,5 @@
+{
+  "mutation": "changeZoneLightingRoomIndex",
+  "zoneId": "zone-living",
+  "newLightingRoomIndex": null
+}

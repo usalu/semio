@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "offered": 0,
+      "addLayer": 0,
+      "importImage": 0,
+      "pickerAdmitted": false
+    },
+    {
+      "offered": 1,
+      "addLayer": 1,
+      "importImage": 1,
+      "pickerAdmitted": false
+    },
+    {
+      "offered": 64,
+      "addLayer": 1,
+      "importImage": 64,
+      "pickerAdmitted": false
+    },
+    {
+      "offered": 512,
+      "addLayer": 1,
+      "importImage": 64,
+      "pickerAdmitted": false
+    },
+    {
+      "offered": 1029,
+      "addLayer": 1,
+      "importImage": 64,
+      "pickerAdmitted": false
+    },
+    {
+      "offered": 1030,
+      "addLayer": 1,
+      "importImage": 64,
+      "pickerAdmitted": false
+    },
+    {
+      "offered": 100000,
+      "addLayer": 1,
+      "importImage": 64,
+      "pickerAdmitted": false
+    }
+  ]
+}

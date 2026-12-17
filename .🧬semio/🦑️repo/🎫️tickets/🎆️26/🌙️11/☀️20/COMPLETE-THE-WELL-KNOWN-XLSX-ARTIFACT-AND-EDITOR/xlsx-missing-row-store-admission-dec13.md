@@ -1,0 +1,11 @@
+# XLSX missing-row Store admission
+
+December 13, 2026 at 19:00 Europe/Berlin.
+
+The staged missing-row route now carries a source-bound plan from the accepted cell vacancy through native row authoring and the sheet journal. It validates the original draft, worksheet, sheetData, row, physical gap, and Store issuer. It counts only nonempty authored values in bounded paid turns before reserving child slots. The row author takes each actual cell slot through its source-bound witness and advances the same worksheet schedule. Once a later Store action moves the exact completed row into the sheet journal, the scheduler acknowledges the row. Page reservation, a short grant, a fresh-action refusal, and cancellation retain the original owners for retry or retirement.
+
+Run `20261213T180008272Z-86399-og7k01` passed the six focused tests. The joined fixture exercised a Boolean at B6 with empty positions on both sides, a foreign issuer, an insufficient grant, and refusal to append on the row's construction action. It mounts the staged vacancy scanner, scalar writer, row author, worksheet scheduler, and journal. Store budgeting and native retirement are modeled in the fixture. The independent Python XML reader and openpyxl read the exact journal output and verified B6, the two surrounding blanks, and the original A4 value. The product registry has not switched to this route.
+
+The guarded staged sources and reproducer are under `🗑️generated/store-array-missing-row-plan`. The next production join is the retained forward owner that drives these cell and row operations, the storage-owned worksheet finisher, comparison, and history in one Store preparation. The live cold route still enumerates worksheet cells once per authored array cell during preview. Measure actual worksheet visits and clone work on the joined path as the range and unrelated worksheet size grow.
+
+The parallel durable candidate gained a distinct all-unchanged success route that returns the original Stores and sink after diagnostics transfer and original publication retirement. Ten lightweight tests passed. Real recipients, downstream handling of the new variants, and a product build remain open. [Durable verification](🗑️generated/durable-all-unchanged/RESULT.md)

@@ -1,0 +1,9 @@
+# WFC held font scheduler audit
+
+The held playground driver publishes prepared fonts immediately before activation. Its artifact build always obtains a Cargo scheduler when producing without a command port. The prepared component proof yields the owned source cut; the font producer now forwards that capability and the generic artifact path verifies the exact cut and issued control before selecting the admitted workspace scheduler. The snapshot-only preparation and Cargo input law remains in force. The separate retained-font path does not receive this capability.
+
+Scheduler regression and descriptor regression: repo light run 20261216T214732306Z-34224-kp6a4n, 4 passed using a SQLite oracle. Font tests: run 20261216T214805115Z-36029-qv0j0y, 2 passed, 1 failed: the existing retained-font lineage test expects a store child phase but current unrelated retained path supplies the parent phase. No native build was run.
+
+The live activation prepared and identity FONT_ASSET imports resolve to their respective canvas modules. The retained products for cut 6ae1d6746f4b851b032860e8a883167a87f9ff472a86867ae5ce5b83d447c12b contain the preview2 shim manifest and the shard worker and manifest under browser/prototype/modules; existence alone is not receipt validation.
+
+The lineage failure exposed a real authority mismatch: artifact reader requires its phase to refine the store control, but both prepared and retained font readers passed their outer control instead of the store callback phase. Both now pass the actual phase, and the retained proof is checked with it. The fixture also incorrectly expected a second consumer callback argument; it now verifies the reader control at the proof check and checks the actual bytes-only callback. Repo light run 20261216T214923543Z-39045-l8gzhz passed all 3 focused tests, including the SQLite lineage oracle.

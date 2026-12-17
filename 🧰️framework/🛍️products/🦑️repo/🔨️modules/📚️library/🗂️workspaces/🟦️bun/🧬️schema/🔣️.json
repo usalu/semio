@@ -347,6 +347,8 @@
         "maximumPolicyBytes": 65536,
         "readChunkBytes": 65536,
         "directoryReadBatch": 256,
+        "statBatch": 512,
+        "statConcurrency": 32,
         "listingSettleMilliseconds": 2000,
         "maximumListingCacheDirectories": 1048576,
         "maximumScopes": 64

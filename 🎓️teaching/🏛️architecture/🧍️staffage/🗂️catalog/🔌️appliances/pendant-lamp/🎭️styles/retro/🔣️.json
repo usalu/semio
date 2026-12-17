@@ -161,6 +161,40 @@
           "simplified": {"en": "2 grooves on the collar.", "de": "2 Rillen am Kragen."},
           "omitted": {"en": "Textile fibres are omitted.", "de": "Einzelne Textilfasern entfallen."}
         }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "geometry": {
+          "elevation": [
+            {"id": "textile-cord", "bone": "cord", "role": "body", "z": 1.07, "filled": true, "tone": 0.1, "swatch": "brown-black", "penMm": 0.002, "kind": "poly", "points": [[0.004, 0.0], [0.004, 0.0033], [0.603, 0.0033], [0.603, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cord", "axis": "u", "axisX": 0, "mirror": true}},
+            {"id": "socket", "bone": "holder", "role": "body", "z": 1.09, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.002, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.011], [0.005, 0.017], [0.044, 0.0212], [0.087, 0.0212], [0.096, 0.018], [0.096, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "holder", "axis": "u", "axisX": 0, "mirror": true}},
+            {"id": "clear-bulb", "bone": "bulb", "role": "body", "z": 1.1, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.002, "kind": "poly", "points": [[0.0245, 0.0], [0.0245, 0.012], [0.047, 0.018], [0.071, 0.03], [0.092, 0.021], [0.105, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bulb", "axis": "u", "axisX": 0, "mirror": true}},
+            {"id": "enamel-bell", "bone": "shade", "role": "body", "z": 1.12, "filled": true, "tone": 0.4, "swatch": "teal-flat", "penMm": 0.002, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.017], [0.028, 0.057], [0.073, 0.103], [0.135, 0.133], [0.139, 0.133], [0.139, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "shade", "axis": "u", "axisX": 0, "mirror": true}},
+            {"id": "ceiling-rose", "bone": "rose", "role": "body", "z": 1.14, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.002, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.049], [0.004, 0.05], [0.014, 0.047], [0.024, 0.024], [0.03, 0.01], [0.03, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "rose", "axis": "u", "axisX": 0, "mirror": true}}
+          ],
+          "front": [
+            {"id": "textile-cord", "bone": "cord", "role": "body", "z": 1.07, "filled": true, "tone": 0.1, "swatch": "brown-black", "penMm": 0.002, "kind": "poly", "points": [[0.004, 0.0], [0.004, 0.0033], [0.603, 0.0033], [0.603, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cord", "axis": "u", "axisX": 0, "mirror": true}},
+            {"id": "socket", "bone": "holder", "role": "body", "z": 1.09, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.002, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.011], [0.005, 0.017], [0.044, 0.0212], [0.087, 0.0212], [0.096, 0.018], [0.096, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "holder", "axis": "u", "axisX": 0, "mirror": true}},
+            {"id": "clear-bulb", "bone": "bulb", "role": "body", "z": 1.1, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.002, "kind": "poly", "points": [[0.0245, 0.0], [0.0245, 0.012], [0.047, 0.018], [0.071, 0.03], [0.092, 0.021], [0.105, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bulb", "axis": "u", "axisX": 0, "mirror": true}},
+            {"id": "enamel-bell", "bone": "shade", "role": "body", "z": 1.12, "filled": true, "tone": 0.4, "swatch": "teal-flat", "penMm": 0.002, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.017], [0.028, 0.057], [0.073, 0.103], [0.135, 0.133], [0.139, 0.133], [0.139, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "shade", "axis": "u", "axisX": 0, "mirror": true}},
+            {"id": "ceiling-rose", "bone": "rose", "role": "body", "z": 1.14, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.002, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.049], [0.004, 0.05], [0.014, 0.047], [0.024, 0.024], [0.03, 0.01], [0.03, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "rose", "axis": "u", "axisX": 0, "mirror": true}}
+          ],
+          "plan": [
+            {"id": "textile-cord", "bone": "cord", "role": "body", "z": 1.07, "filled": true, "tone": 0.1, "swatch": "brown-black", "penMm": 0.002, "kind": "poly", "points": [[0.004, 0.0], [0.004, 0.0033], [0.603, 0.0033], [0.603, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "cord", "axis": "u", "axisX": 0, "mirror": true}},
+            {"id": "socket", "bone": "holder", "role": "body", "z": 1.09, "filled": true, "tone": 0.68, "swatch": "mustard-flat", "penMm": 0.002, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.011], [0.005, 0.017], [0.044, 0.0212], [0.087, 0.0212], [0.096, 0.018], [0.096, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "holder", "axis": "u", "axisX": 0, "mirror": true}},
+            {"id": "clear-bulb", "bone": "bulb", "role": "body", "z": 1.1, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.002, "kind": "poly", "points": [[0.0245, 0.0], [0.0245, 0.012], [0.047, 0.018], [0.071, 0.03], [0.092, 0.021], [0.105, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "bulb", "axis": "u", "axisX": 0, "mirror": true}},
+            {"id": "enamel-bell", "bone": "shade", "role": "body", "z": 1.24, "filled": true, "tone": 0.4, "swatch": "teal-flat", "penMm": 0.002, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.017], [0.028, 0.057], [0.073, 0.103], [0.135, 0.133], [0.139, 0.133], [0.139, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "shade", "axis": "u", "axisX": 0, "mirror": true}},
+            {"id": "ceiling-rose", "bone": "rose", "role": "body", "z": 1.26, "filled": true, "tone": 0.92, "swatch": "cream", "penMm": 0.002, "kind": "poly", "points": [[0.0, 0.0], [0.0, 0.049], [0.004, 0.05], [0.014, 0.047], [0.024, 0.024], [0.03, 0.01], [0.03, 0.0]], "closed": true, "solid": {"kind": "revolved", "axisBone": "rose", "axis": "u", "axisX": 0, "mirror": true}}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A cut-out: a teal bell on a dark thread under a cream button.", "de": "Ein Scherenschnitt: eine petrolfarbene Glocke an einem dunklen Faden unter einem cremefarbenen Knopf."},
+          "proportions": {"en": "The bell is cut solid to its axis in four straight cuts per side; the cream bulb tip shows below the rim.", "de": "Die Glocke ist in vier geraden Schnitten je Seite massiv bis zur Achse geschnitten; die cremefarbene Lampenspitze ist unter dem Rand sichtbar."},
+          "simplified": {"en": "Cord grip into the rose, brass collar into the socket, rolled edge into the bell: five shapes, three inks besides cream.", "de": "Zugentlastung in die Rosette, Messingkragen in die Fassung, Bördelrand in die Glocke: fünf Formen, drei Farben neben Creme."},
+          "omitted": {"en": "Collar grooves, the orange rolled edge and the wall thickness of the shade.", "de": "Kragenrillen, der orange Bördelrand und die Wandstärke des Schirms."}
+        }
       }
     },
     "volumes": {

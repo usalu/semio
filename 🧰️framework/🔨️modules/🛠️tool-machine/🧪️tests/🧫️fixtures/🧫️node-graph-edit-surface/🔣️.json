@@ -1,0 +1,110 @@
+{
+  "accepted": [
+    {
+      "id": "slider-offer",
+      "args": {
+        "surfaceId": "procedural-main",
+        "operations": [
+          {
+            "operation": "setSlider",
+            "widgetId": "amount",
+            "value": 0.11
+          }
+        ],
+        "gesture": "press:1",
+        "commit": false
+      }
+    },
+    {
+      "id": "slider-commit",
+      "args": {
+        "surfaceId": "procedural-main",
+        "operations": [
+          {
+            "operation": "setSlider",
+            "widgetId": "amount",
+            "value": 0.11
+          }
+        ],
+        "gesture": "press:1",
+        "commit": true
+      }
+    },
+    {
+      "id": "without-surface",
+      "args": {
+        "operations": []
+      }
+    },
+    {
+      "id": "addressed-slider-commit",
+      "args": {
+        "surfaceId": "generation2d-main",
+        "windowId": "generation2d-main",
+        "operations": [
+          {
+            "operation": "setSlider",
+            "widgetId": "width",
+            "value": 31
+          }
+        ],
+        "gesture": "generation2d-main:width:1:1",
+        "commit": true
+      }
+    }
+  ],
+  "refused": [
+    {
+      "id": "empty-surface",
+      "args": {
+        "surfaceId": "",
+        "operations": []
+      }
+    },
+    {
+      "id": "nonstring-surface",
+      "args": {
+        "surfaceId": 3,
+        "operations": []
+      }
+    },
+    {
+      "id": "unknown-root",
+      "args": {
+        "surfaceId": "procedural-main",
+        "operations": [],
+        "unknown": true
+      }
+    },
+    {
+      "id": "empty-window",
+      "args": {
+        "windowId": "",
+        "operations": []
+      }
+    },
+    {
+      "id": "nonstring-window",
+      "args": {
+        "windowId": 3,
+        "operations": []
+      }
+    }
+  ],
+  "diagnostic": {
+    "args": {
+      "operations": [],
+      "anotherUnexpectedFieldNameLongerThanThirtyTwoCharacters": true,
+      "windowKindId": "PRIVATE_VALUE"
+    },
+    "included": [
+      "operations count: 1",
+      "windowKindId",
+      "anotherUnexpectedFieldNameLonger"
+    ],
+    "excluded": [
+      "PRIVATE_VALUE",
+      "ThirtyTwoCharacters"
+    ]
+  }
+}

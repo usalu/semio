@@ -1,0 +1,27 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-process-process3d-workpiece-placement"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "process3d workpiece placement assessment and ghost previews"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-s-artifact-process-process3d-inferences = { workspace = true }
+semio-s-artifact-process-process3d-kit = { workspace = true }
+semio-s-artifact-process-process3d-model = { workspace = true }
+semio-s-artifact-process-process3d-panels = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

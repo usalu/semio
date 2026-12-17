@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "id": "a001",
+      "kind": "plain",
+      "holder": "self"
+    },
+    {
+      "id": "a002",
+      "kind": "scoped",
+      "holder": "self"
+    },
+    {
+      "id": "a003",
+      "kind": "startup",
+      "holder": null
+    }
+  ],
+  "marker": "source.rs",
+  "otherArea": "t1"
+}

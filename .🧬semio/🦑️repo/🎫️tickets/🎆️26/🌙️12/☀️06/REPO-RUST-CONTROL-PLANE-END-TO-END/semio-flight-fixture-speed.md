@@ -1,0 +1,7 @@
+# Semio Single-Flight Fixture Speed
+
+The Semio engine suite spent 30.50 seconds in one single-flight case before the change `20261216T133643359Z-82128-jcp9px`. The purported dead-owner record contained the child's PID but omitted its process birth. The lock owner correctly gave the incomplete observation the authored 30-second stale grace. A four-second bounded dead-owner assertion reproduced the gap and failed `20261216T135834178Z-10801-m2mj6o`.
+
+The fixture now obtains the real child process identity from the same registered implementation used by the writer, lets the child exit, and records this fresh owner with its birth and nonce. It still exercises the aged record, a live holder's cancellation, and concurrent waiters. The replacement focused case passed in 559 ms through current installed Repo `20261216T135913700Z-11574-4boo87` and 463 ms through the exact previously signed Repo frontend `20261216T140102013Z-13552-nxpihu`. The measured times are for the case itself. The installed command also waited for a repository implementation promotion, an independent startup cost under investigation.
+
+Production lock polling, stale grace, owner identity rules, and cancellation behavior are unchanged. The identical 72-test suite then passed with 632 assertions in 9.51 seconds of Bun test time under governed capacity `20261216T140134647Z-14047-mp0689`. The updated single-flight case took 495 ms in that run. Prior suite runtime was 41.07 seconds. Admission time differs between runs.

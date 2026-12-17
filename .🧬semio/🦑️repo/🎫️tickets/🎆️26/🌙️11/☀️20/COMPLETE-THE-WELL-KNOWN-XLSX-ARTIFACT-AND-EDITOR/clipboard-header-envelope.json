@@ -1,0 +1,34 @@
+[
+  {
+    "json": "{\"sheet\":\"S\",\"row\":1,\"column\":0,\"arrays\":[],\"cells\":[[1]]}",
+    "loan": true
+  },
+  {
+    "json": "{\"sheet\":\"S\",\"row\":1,\"row\":2,\"column\":0,\"arrays\":[],\"cells\":[]}",
+    "loan": true
+  },
+  {
+    "json": "{\"sheet\":\"S\",\"row\":1,\"column\":0,\"arrays\":[],\"cells\":[],\"extra\":0}",
+    "loan": false
+  },
+  {
+    "json": "{\"sheet\":\"S\",\"row\":1,\"column\":0,\"arrays\":[],\"cells\":null}",
+    "loan": false
+  },
+  {
+    "json": "{\"sheet\":\"S\",\"row\":1,\"column\":0,\"arrays\":[]}",
+    "loan": false
+  },
+  {
+    "json": "{\"sheet\":\"S\",\"row\":1.5,\"column\":0,\"arrays\":[],\"cells\":[]}",
+    "loan": true
+  },
+  {
+    "json": " {\"sheet\":\"S\",\"row\":1,\"column\":0,\"arrays\":[],\"cells\":[]} \n",
+    "loan": true
+  },
+  {
+    "json": "{\"sheet\":\"S\",\"row\":1,\"column\":0,\"arrays\":[],\"cells\":[}",
+    "loan": false
+  }
+]

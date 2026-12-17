@@ -9,6 +9,7 @@ import policy from "../🔣️.json" with {type:"json"};
 import {machineStateUnindexedV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {snapshotLeaseOwnerV1,snapshotLeaseSweepV1,snapshotLeaseTakeV1,withSnapshotLeaseMutationV1} from "../🔒️lease/🟦️.ts";
 import type {SnapshotPolicyV1} from "../🪨️lane-store/🟦️.ts";
+import {snapshotIncrementalDirectoryV1} from "./🗂️names.ts";
 
 const rules=policy as SnapshotPolicyV1;
 
@@ -57,7 +58,7 @@ export async function snapshotPruneV1(base:string,nowMs:number,limits:SnapshotPo
  snapshotLeaseSweepV1(base,nowMs);
  const physical=(name:string)=>lstatSync(join(base,name),{throwIfNoEntry:false});
  const touched=(name:string,modified:number)=>Math.max(0,...files.map(file=>lstatSync(join(base,name+"."+file),{throwIfNoEntry:false})?.mtimeMs??0))||modified;
- const lanes=names.filter(name=>name!==limits.incremental.lane&&!name.startsWith(".")&&!name.endsWith(suffix)&&!name.toLowerCase().endsWith(SNAPSHOT_OWN_BACKUP_SUFFIX_V1)&&!name.endsWith(".json")&&physical(name)?.isDirectory());
+ const lanes=names.filter(name=>!snapshotIncrementalDirectoryV1(name,limits.incremental)&&!name.startsWith(".")&&!name.endsWith(suffix)&&!name.toLowerCase().endsWith(SNAPSHOT_OWN_BACKUP_SUFFIX_V1)&&!name.endsWith(".json")&&physical(name)?.isDirectory());
  const rows=lanes.filter(name=>snapshotLeaseOwnerV1(base,name,suffix)===undefined)
   .map(name=>({name,at:touched(name,physical(name)?.mtimeMs??nowMs)})).sort((a,b)=>a.at-b.at);
  const surplus=Math.max(0,lanes.length-limits.storage.maximumLanes),{pressure}=options,mountPoints=options.mountPoints??snapshotMountsV1;

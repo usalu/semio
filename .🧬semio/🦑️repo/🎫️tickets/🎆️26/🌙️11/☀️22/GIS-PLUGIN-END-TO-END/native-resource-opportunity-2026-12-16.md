@@ -1,0 +1,5 @@
+# Native Resource Opportunity Audit
+
+A single read-only process snapshot found no proven obsolete task-owned process or stale cache whose removal is both authorized and useful. Installer PID 19689 and its door children remain alive. The machine warden owns active cache GC PID 22429 and descendants, targeting scratch, nx-tmp, rust-tmp and test-sandbox under the normal policy. A fleet replica and its sidecars remain active; a separate fleet health process owns a newly started Cargo check. A Codex host git status process had substantial RSS, but is host-owned and its obsolescence or cancellation authority was not established. Do not stop or interfere with these owners. The observed installed lane and active GC do not prove queue admission or install success.
+
+No cache was declared obsolete solely by age or size, and no separate manual reclamation is supported by this snapshot. Wait for the existing policy-owned collector and the capacity queue. No process was signalled, paused or terminated, and no GC, deletion, build, or extra status loop was started.

@@ -1,0 +1,10 @@
+import { basename, join } from "node:path";
+import { holdCheckoutSnapshotV1 } from "/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+const root = process.cwd();
+const snapshot = "/Users/ueli/.lv/o/3f08/c/aec34385cb47";
+await holdCheckoutSnapshotV1(root, basename(snapshot));
+console.log("HELD_BY_DIRECT_PROCESS", process.pid, snapshot);
+await new Promise(resolve => setTimeout(resolve, 15000));
+const script = join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🚀️release/📜️script.ts");
+const child = Bun.spawn(["repo", script, "components", "describe", "norm", "norm-energy", "--profile", "release", "--facet", "model", "--snapshot-root", snapshot], { env: { ...process.env, SEMIO_FLEET_FETCH: "off", SEMIO_FLEET_STORE_ROOT: "" }, stdin: "inherit", stdout: "inherit", stderr: "inherit" });
+process.exit(await child.exited);

@@ -8,6 +8,13 @@ use semio_ui_contract::PresenceUpdate;
 use semio_framework_actor::JobCheckpoint;
 use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,DslValue};
 use semio_framework_manifest_media::*;
+
+mod completion_request_id {
+    use super::*;
+    pub fn borrow_json<'a>(value: &'a HostRequestCompletionId, context: &'a dyn JsonBorrowContext) -> Result<JsonBorrowNode<'a>, JsonBorrowError> {
+        decimal_generation::borrow_json(&value.0, context)
+    }
+}
 semio_framework_value::native_json_codec!{
 #[borrowed_json(protocol="crate::projection::KernelJson")]
 #[value(rename_all = "camelCase")]
@@ -223,6 +230,20 @@ pub enum Effect {
         req: RequestId,
         link: String,
     },
+    HostRequestCompletionAck { #[value(with = "completion_request_id")] req: HostRequestCompletionId, accepted: bool },
+    DocumentOriginalOpen { req: RequestId, document_id: String, link: String, expected_hash: Vec<u8> },
+    DocumentOriginalPoll { req: RequestId, owner: u64 },
+    DocumentOriginalRead { req: RequestId, owner: u64, offset: u64, length: u32 },
+    DocumentOriginalClose { req: RequestId, owner: u64 },
+    DocumentOriginalAbandon {
+        #[value(with = "completion_request_id")] req: HostRequestCompletionId,
+        #[value(with = "completion_request_id")] open_req: HostRequestCompletionId,
+    },
+    DocumentOriginalUploadOpen { req: RequestId, document_id: String, length: u64, media_type: String },
+    DocumentOriginalUploadPoll { req: RequestId, owner: u64 },
+    DocumentOriginalUploadPage { req: RequestId, owner: u64, offset: u64, bytes: Vec<u8> },
+    DocumentOriginalUploadCommit { req: RequestId, owner: u64 },
+    DocumentOriginalUploadCancel { req: RequestId, owner: u64 },
     RegistryQuery {
         req: RequestId,
         kind: String,
@@ -331,6 +352,14 @@ pub enum OriginalMediaWireResult { Retry, Pending, Accepted, Stale, Refused }
 semio_framework_value::native_json_codec!{
 #[borrowed_json(protocol="crate::projection::KernelJson")]
 #[value(rename_all = "camelCase")]
+pub struct OriginalMediaWireCommit {
+    pub operation: u64,
+    pub revision: u64,
+}
+}
+semio_framework_value::native_json_codec!{
+#[borrowed_json(protocol="crate::projection::KernelJson")]
+#[value(rename_all = "camelCase")]
 pub struct OriginalMediaWireAck {
     pub loan: OriginalMediaWireLoan,
     pub owner: u64,
@@ -339,6 +368,7 @@ pub struct OriginalMediaWireAck {
     pub extent: u32,
     pub phase: OriginalMediaWirePhase,
     pub page_index: Option<u32>,
+    pub commit: Option<OriginalMediaWireCommit>,
     pub result: OriginalMediaWireResult,
 }
 }

@@ -1,0 +1,10 @@
+{
+  "accept": [
+    "release"
+  ],
+  "refuse": [
+    "prototype",
+    "",
+    "Release"
+  ]
+}

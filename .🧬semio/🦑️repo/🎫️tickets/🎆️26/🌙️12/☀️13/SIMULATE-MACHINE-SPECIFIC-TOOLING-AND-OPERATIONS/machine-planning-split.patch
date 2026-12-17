@@ -1,0 +1,280 @@
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/📦️packages/🦀️rust/Cargo.toml	
+@@ -0,0 +1,23 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-s-artifact-process-process3d-machine-planning"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "process3d physical machine planning"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-3d-brep-engine = { workspace = true }
++semio-s-artifact-process-process3d-records = { workspace = true }
++
++[dev-dependencies]
++serde_json = { workspace = true }
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/🦀️.rs	
+@@ -0,0 +1,24 @@
++//! 🛠️ Physical machine and member planning.
++
++#[path = "../🧱️curing/🦀️.rs"]
++pub mod curing;
++#[path = "../📳️vibration/🦀️.rs"]
++pub mod vibration;
++#[path = "../✂️sheet-shear/🦀️.rs"]
++pub mod shear;
++#[path = "../🗜️press-brake/🦀️.rs"]
++pub mod press_brake;
++#[path = "../🪚️band-saw/🦀️.rs"]
++pub mod band_saw;
++#[path = "../🕳️annular-drilling/🦀️.rs"]
++pub mod annular_drilling;
++#[path = "../🔥️through-profile/🦀️.rs"]
++pub mod through_profile;
++#[path = "../🏗️assembly-members/🦀️.rs"]
++pub mod assembly_members;
++#[path = "../⚡️spot-weld-planning/🦀️.rs"]
++pub mod spot_weld;
++#[path = "../🔩️blind-rivet-planning/🦀️.rs"]
++pub mod blind_rivet;
++#[path = "../🛷️move-member/🦀️.rs"]
++pub mod move_member;
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/Cargo.toml	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/Cargo.toml	
+@@ -16,6 +16,7 @@
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust",
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧱️records/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust",
+@@ -212,6 +213,9 @@
+ [workspace.dependencies.semio-s-artifact-process-process3d-mut-stock]
+ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪵️stock/📦️packages/🦀️rust"
+ 
++[workspace.dependencies.semio-s-artifact-process-process3d-machine-planning]
++path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🛠️machine-planning/📦️packages/🦀️rust"
++
+ [workspace.dependencies.semio-s-artifact-process-process3d-inferences]
+ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust"
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/Cargo.toml	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/Cargo.toml	
+@@ -28,6 +28,7 @@
+ path = "../../🌳tree/🧪️tests/🔬️cases/🦀️.rs"
+ 
+ [dependencies]
++semio-s-artifact-process-process3d-machine-planning = { workspace = true }
+ semio-framework-3d-brep-engine = { workspace = true }
+ semio-os-kernel = { workspace = true }
+ semio-plugin = { workspace = true }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	
+@@ -22,30 +22,19 @@
+ extern crate semio_framework_schema as framework_schema;
+ 
+ //#region 🧩️Modules
+-#[path = "🧱️curing/🦀️.rs"]
+-pub mod curing;
+-#[path = "📳️vibration/🦀️.rs"]
+-pub mod vibration;
+-#[path = "✂️sheet-shear/🦀️.rs"]
+-pub mod shear;
+-#[path = "🗜️press-brake/🦀️.rs"]
+-pub mod press_brake;
+-#[path = "🪚️band-saw/🦀️.rs"]
+-pub mod band_saw;
+-#[path = "🕳️annular-drilling/🦀️.rs"]
+-pub mod annular_drilling;
+-#[path = "🔥️through-profile/🦀️.rs"]
+-pub mod through_profile;
+-#[path = "🏗️assembly-members/🦀️.rs"]
+-pub mod assembly_members;
+-#[path = "⚡️spot-weld-planning/🦀️.rs"]
+-pub mod spot_weld;
+-#[path = "🔩️blind-rivet-planning/🦀️.rs"]
+-pub mod blind_rivet;
++pub use semio_s_artifact_process_process3d_machine_planning::curing;
++pub use semio_s_artifact_process_process3d_machine_planning::vibration;
++pub use semio_s_artifact_process_process3d_machine_planning::shear;
++pub use semio_s_artifact_process_process3d_machine_planning::press_brake;
++pub use semio_s_artifact_process_process3d_machine_planning::band_saw;
++pub use semio_s_artifact_process_process3d_machine_planning::annular_drilling;
++pub use semio_s_artifact_process_process3d_machine_planning::through_profile;
++pub use semio_s_artifact_process_process3d_machine_planning::assembly_members;
++pub use semio_s_artifact_process_process3d_machine_planning::spot_weld;
++pub use semio_s_artifact_process_process3d_machine_planning::blind_rivet;
+ #[path = "🌀️twist-drill-planning/🦀️.rs"]
+ pub mod twist_drill;
+-#[path = "🛷️move-member/🦀️.rs"]
+-pub mod move_member;
++pub use semio_s_artifact_process_process3d_machine_planning::move_member;
+ #[path = "."]
+ pub mod bounds {
+     #[path = "📦bounds/🦀️.rs"]
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📳️vibration/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📳️vibration/🦀️.rs	
+@@ -1,6 +1,6 @@
+ //! 📳️ Immersion of a vertical compaction needle and its affected region in fresh concrete.
+ 
+-use semio_s_artifact_process_process3d_model::snapshot::Pose;
++use semio_s_artifact_process_process3d_records::document_records::Pose;
+ 
+ /// 🪛️ Measured needle, insertion, and dwell used for one immersion.
+ #[derive(Clone, Copy, Debug, PartialEq)]
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/✂️sheet-shear/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/✂️sheet-shear/🦀️.rs	
+@@ -1,6 +1,6 @@
+ //! ✂️ Straight opposed-blade stroke through a certified aligned metal sheet.
+ 
+-use semio_s_artifact_process_process3d_model::snapshot::Pose;
++use semio_s_artifact_process_process3d_records::document_records::Pose;
+ 
+ /// 🗜️ Blade settings that govern the sheet and the stroke.
+ #[derive(Clone, Copy, Debug, PartialEq)]
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗜️press-brake/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗜️press-brake/🦀️.rs	
+@@ -1,6 +1,6 @@
+ //! 🗜️ An ideal symmetric air-bend stroke and the exact constant-thickness resulting section.
+ 
+-use semio_s_artifact_process_process3d_model::snapshot::Pose;
++use semio_s_artifact_process_process3d_records::document_records::Pose;
+ 
+ /// ⚙️ Installed punch, die, and sheet-capacity settings.
+ #[derive(Clone, Copy, Debug, PartialEq)]
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪚️band-saw/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪚️band-saw/🦀️.rs	
+@@ -1,6 +1,6 @@
+ //! 🪚️ Timber bandsaw contour and the two exact retained profiles beside its kerf.
+ 
+-use semio_s_artifact_process_process3d_model::snapshot::Pose;
++use semio_s_artifact_process_process3d_records::document_records::Pose;
+ use std::f64::consts::{FRAC_PI_2, TAU};
+ 
+ /// ⚙️ Installed band dimensions and frame capacity in metres.
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕳️annular-drilling/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕳️annular-drilling/🦀️.rs	
+@@ -1,7 +1,7 @@
+ //! 🕳️ Admits a vertical through-cut by a hollow annular cutter.
+ 
+ use semio_framework_3d_brep_engine::Brep;
+-use semio_s_artifact_process_process3d_model::snapshot::{Pose, StockMaterial};
++use semio_s_artifact_process_process3d_records::document_records::{Pose, StockMaterial};
+ 
+ /// 🪚️ Dimensions of the hollow cutting wall and available stroke.
+ #[derive(Clone, Copy, Debug, PartialEq)]
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔥️through-profile/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔥️through-profile/🦀️.rs	
+@@ -1,8 +1,8 @@
+ //! 🔥 A bounded straight through-profile pass across certified aligned plate.
+ 
+-use semio_s_artifact_process_process3d_model::snapshot::Pose;
++use semio_s_artifact_process_process3d_records::document_records::Pose;
+ 
+-pub use semio_s_artifact_process_process3d_model::snapshot::ProfileProcess;
++pub use semio_s_artifact_process_process3d_records::document_records::ProfileProcess;
+ 
+ /// ⚙️ Installed cutting parameters and certified process limits, in metres.
+ #[derive(Clone, Copy, Debug, PartialEq)]
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚡️spot-weld-planning/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚡️spot-weld-planning/🦀️.rs	
+@@ -1,7 +1,7 @@
+ //! ⚡️ Bounded resistance spot-weld admission over two certified contacting sheets.
+ 
+ use semio_framework_3d_brep_engine::Brep;
+-use semio_s_artifact_process_process3d_model::snapshot::{Pose, StockMaterial};
++use semio_s_artifact_process_process3d_records::document_records::{Pose, StockMaterial};
+ 
+ /// 🧱️ One selected live axis-aligned rectangular sheet with material evidence.
+ #[derive(Clone, Copy, Debug)]
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔩️blind-rivet-planning/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔩️blind-rivet-planning/🦀️.rs	
+@@ -1,7 +1,7 @@
+ //! 🔩️ Bounded installation envelope for a blind rivet in two contacting, through-bored sheets.
+ 
+ use semio_framework_3d_brep_engine::{Brep, BrepError, GeometryHandle, OpenBoreCertificate};
+-use semio_s_artifact_process_process3d_model::snapshot::{Pose, ProcessMeasure, StockMaterial};
++use semio_s_artifact_process_process3d_records::document_records::{Pose, ProcessMeasure, StockMaterial};
+ 
+ /// 📐️ A live sheet and its topologically certified cylindrical opening.
+ #[derive(Clone, Copy, Debug)]
+===================================================================
+--- a/🌎️hub/Cargo.lock	
++++ b/🌎️hub/Cargo.lock	
+@@ -66622,6 +66622,7 @@
+  "semio-framework-value-derive",
+  "semio-os-kernel",
+  "semio-plugin",
++ "semio-s-artifact-process-process3d-machine-planning",
+  "semio-s-artifact-process-process3d-model",
+  "semio-s-artifact-stdio-semio-brep",
+  "semio-ui-locale",
+@@ -66673,6 +66674,15 @@
+ ]
+ 
+ [[package]]
++name = "semio-s-artifact-process-process3d-machine-planning"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-3d-brep-engine",
++ "semio-s-artifact-process-process3d-records",
++ "serde_json",
++]
++
++[[package]]
+ name = "semio-s-artifact-process-process3d-model"
+ version = "0.1.0"
+ dependencies = [
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/Cargo.lock	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/Cargo.lock	
+@@ -9045,6 +9045,7 @@
+  "semio-framework-value-derive",
+  "semio-os-kernel",
+  "semio-plugin",
++ "semio-s-artifact-process-process3d-machine-planning",
+  "semio-s-artifact-process-process3d-model",
+  "semio-s-artifact-stdio-semio-brep",
+  "semio-ui-locale",
+@@ -9101,6 +9102,15 @@
+ ]
+ 
+ [[package]]
++name = "semio-s-artifact-process-process3d-machine-planning"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-3d-brep-engine",
++ "semio-s-artifact-process-process3d-records",
++ "serde_json",
++]
++
++[[package]]
+ name = "semio-s-artifact-process-process3d-model"
+ version = "0.1.0"
+ dependencies = [

@@ -1,0 +1,7 @@
+method	usage	expected_m3_h
+method_1_perceived_air_quality	residential_living	28.8
+method_1_perceived_air_quality	residential_bedroom	28.8
+method_1_perceived_air_quality	residential	unverified
+method_3_predefined_rates	residential_living	50.4
+method_3_predefined_rates	residential_bedroom	50.4
+method_3_predefined_rates	residential	unverified

@@ -1,0 +1,15 @@
+# Concrete Walk-Behind Floor Saw
+
+The live `floorSaw.floorCut` authored concrete catalogue uses generic `DiscCut` with an edge-on 0.700 m diameter wheel, 0.005 m kerf and 0.270 m maximum depth. It has no published wheelbase, rolling wheel, guard, chassis, axle, run-in, support or feed-travel ratings. The fixture retains those three catalogue defaults; every other dimension is an explicit illustrative virtual setting, not a manufacturer specification.
+
+This bounded top-face +X pass cuts a declared Concrete box fully through at an interior Y station. The 0.350 m wheel radius and 0.150 m exposure exceed the 0.120 m slab and 0.020 m exit clearance. Its center travels from one full radius before the near edge to one full radius beyond the far edge. At the slab underside the wheel radius still intersects it; the center traverses all slab X, so the entire kerf reaches through. Two exact, distinct rectangular pieces remain and the removed volume is length × thickness × kerf. This does not model a partial-depth joint, reinforcement, substrate, slurry, or load-bearing pavement supports.
+
+Four wheels are separate +X sweeps, with a full swept blade, guard, transverse spindle axle and motor. Two explicitly authored flat support strips cover all four wheel footprints for the whole run, including exterior run-in and run-out: these are geometric support witnesses at slab-top elevation, not assumed ground, proof of wheel loads or a fixture automatically invented at runtime. Both resulting sides meet an explicit minimum width. Other live members touching the panel or any conservative moving envelope are refused.
+
+`floor-saw-crosscut.json` and `floor-saw-crosscut-oracle.mjs` passed 15 Three.js independent box and volume cases: nominal/translated, FreshConcrete refusal, full-depth and feed limits, side margin, missing wheel support, guard fit, axle, blade, motor and wheel obstacles, and an occupied member intersecting the slab. The reported piece and kerf volumes use exact intersections of three-dimensional boxes; moving envelope AABBs are deliberately conservative. No live product change or full BRep proof is claimed.
+
+## Standalone native planner
+
+`floor-saw-crosscut-planner.rs` returns two retained boxes, the full blade, guard, axle, motor and four wheel swept bounds, actual feed and removed volume. It checks finite dimensions and declared support, whole-panel clearance, guard height above the blade, full-depth exit, travel and material, and refuses closed-boundary contact with occupied members. The support strips are explicit continuous coplanar contact witnesses; this model does not assert their structural adequacy.
+
+`repo tools exec --light bun -- <ticket>/floor-saw-crosscut-native-law.mjs <pinned-rustc>` compiled and ran the pure Rust law for all 15 fixture cases. Its two piece volumes and kerf removal were compared to independent Three.js box volumes; it checks the full upper blade radius and four wheel bounds. The BRep, schema, persisted supports and user interaction remain unstaged. Generated native outputs were removed.

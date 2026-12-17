@@ -30,7 +30,7 @@ for (const row of fixture.cases) {
       const origin = (inputs.origin ?? [0, 0, 0]) as Vec3;
       const previous = shape;
       if (operator.endsWith("translate")) {
-        shape = previous.translate(inputs.offset as Vec3);
+        shape = previous.translate((inputs as { offset: number[] }).offset as Vec3);
       } else {
         const local = previous.translate(origin.map(value => -value) as Vec3);
         const placed = operator.endsWith("mirror")

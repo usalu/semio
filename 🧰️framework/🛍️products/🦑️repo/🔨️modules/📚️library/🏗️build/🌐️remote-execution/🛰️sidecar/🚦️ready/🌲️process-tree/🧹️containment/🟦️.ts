@@ -3,7 +3,7 @@ import {spawn} from "node:child_process";
 import {appendFileSync,mkdirSync,readdirSync,readFileSync} from "node:fs";
 import {homedir,tmpdir,userInfo} from "node:os";
 import {dirname,isAbsolute,join} from "node:path";
-import {readyForgetTreeV1,readyIdentityV1,readyKillPlanV1,readyReadTableV1,readyReadTreeV1,readyTaskkillArgumentsV1,readyTreeMembersV1,readyWriteTreeV1,READY_TREE_POLICY_V1,type ReadyKnownV1,type ReadyProcessV1} from "../🟦️.ts";
+import {readyForgetTreeV1,readyIdentityV1,readyKillPlanV1,readyKnownRowsV1,readyReadTableV1,readyReadTreeV1,readyTableUnknownTextV1,readyTaskkillArgumentsV1,readyTreeMembersV1,readyWriteTreeV1,READY_TREE_POLICY_V1,type ReadyKnownV1,type ReadyProcessV1,type ReadyTableReadV1} from "../🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 /** 📐️ The numbers and texts of the containment rules.
@@ -140,7 +140,7 @@ export function readyRegistryEntriesV1(root:string,policy:typeof C=C):readonly R
 }
 
 /** 🔌️ What a stop touches outside its decisions: the process table, the end of one process (on Windows the `taskkill` command with its arguments), the wait. */
-export type ReadyStopPortsV1=Readonly<{platform?:NodeJS.Platform;table?:()=>Promise<readonly ReadyProcessV1[]>;kill?:(pid:number,signal:"SIGTERM"|"SIGKILL")=>Promise<void>|void;grace?:number;spare?:(table:readonly ReadyProcessV1[])=>ReadonlySet<number>;record?:(row:ReadyProcessV1,signal:"SIGTERM"|"SIGKILL")=>void;run?:(command:string,args:readonly string[])=>Promise<void>;sleep?:(milliseconds:number)=>Promise<void>;self?:number;policy?:typeof C}>;
+export type ReadyStopPortsV1=Readonly<{platform?:NodeJS.Platform;table?:()=>Promise<readonly ReadyProcessV1[]|ReadyTableReadV1>;kill?:(pid:number,signal:"SIGTERM"|"SIGKILL")=>Promise<void>|void;grace?:number;spare?:(table:readonly ReadyProcessV1[])=>ReadonlySet<number>;record?:(row:ReadyProcessV1,signal:"SIGTERM"|"SIGKILL")=>void;run?:(command:string,args:readonly string[])=>Promise<void>;sleep?:(milliseconds:number)=>Promise<void>;self?:number;policy?:typeof C}>;
 
 const runCommand=(command:string,args:readonly string[],timeoutMilliseconds:number):Promise<void>=>new Promise<void>(done=>{
  let child:ReturnType<typeof spawn>;
@@ -151,7 +151,7 @@ const runCommand=(command:string,args:readonly string[],timeoutMilliseconds:numb
 
 /** 🛑️ Stops a root and everything recorded with it and proves it: each pass reads the table, takes the plan (the root if it is still the same process, everything below, every `known` member and every member an earlier pass ended that is still there with its recorded start, so a child that outlived its killed parent is not forgotten; never this process or its ancestors, never `spare` and what is below it), ends every member (Windows `taskkill /PID <pid> /T /F`, POSIX `SIGKILL`, and the process group `group` when given), waits `settleMilliseconds` and looks again, at most `stopAttempts` passes; the members still alive at the end are the survivors, named by their program. With `grace` (POSIX) the first pass only asks with SIGTERM and polls the table for up to `grace` milliseconds for the members to end by themselves; SIGKILL follows only for those that stay. `record` hears about every signal before it is sent. An empty table (the command failed) leaves the answer unverified and no survivor is claimed. */
 export async function readyStopV1(input:ReadyStopPortsV1&Readonly<{root:ReadyKnownV1;known?:readonly ReadyKnownV1[];group?:number}>):Promise<Readonly<{stopped:readonly ReadyKnownV1[];survivors:readonly ReadyKnownV1[];verified:boolean;passes:number}>>{
- const policy=input.policy??C,platform=input.platform??process.platform,table=input.table??(()=>readyReadTableV1(20000,platform)),self=input.self??process.pid;
+ const policy=input.policy??C,platform=input.platform??process.platform,read=input.table??(()=>readyReadTableV1(20000,platform)),table=async()=>readyKnownRowsV1(await read()),self=input.self??process.pid;
  const run=input.run??((command:string,args:readonly string[])=>runCommand(command,args,policy.killTimeoutMilliseconds));
  const kill=input.kill??((pid:number,signal:"SIGTERM"|"SIGKILL")=>platform==="win32"?run("taskkill",readyTaskkillArgumentsV1(pid)):(()=>{try{process.kill(pid,signal);}catch{}})());
  const sleep=input.sleep??((milliseconds:number)=>new Promise<void>(done=>setTimeout(done,milliseconds)));
@@ -160,7 +160,7 @@ export async function readyStopV1(input:ReadyStopPortsV1&Readonly<{root:ReadyKno
  const plan=(rows:readonly ReadyProcessV1[])=>{const base={table:rows,root:input.root,known:[...input.known??[],...stopped.values()],self},spare=input.spare?.(rows),ids=readyKillPlanV1({...base,...spare===undefined?{}:{spare}});return{ids,members:rows.filter(row=>ids.includes(row.pid)),whole:spare===undefined||spare.size===0||readyKillPlanV1(base).length===ids.length};};
  for(let pass=0;pass<=policy.stopAttempts;pass++){
   const rows=await table();
-  if(rows.length===0)break;
+  if(rows===null||rows.length===0)break;
   const {ids,members:found,whole}=plan(rows),members=found.map((row):ReadyKnownV1=>row.name===undefined?{pid:row.pid,startMs:row.startMs}:{pid:row.pid,startMs:row.startMs,name:row.name});
   if(members.length===0){verified=true;survivors=[];break;}
   if(pass===policy.stopAttempts){verified=true;survivors=members;break;}
@@ -172,7 +172,7 @@ export async function readyStopV1(input:ReadyStopPortsV1&Readonly<{root:ReadyKno
   if(input.group!==undefined&&platform!=="win32"&&whole)try{process.kill(-input.group,signal);}catch{}
   if(asked){await sleep(policy.settleMilliseconds);continue;}
   asked=true;
-  for(let waited=0;waited<input.grace!;waited+=policy.terminatePollMilliseconds){await sleep(policy.terminatePollMilliseconds);const now=await table();if(now.length===0||plan(now).members.length===0)break;}
+  for(let waited=0;waited<input.grace!;waited+=policy.terminatePollMilliseconds){await sleep(policy.terminatePollMilliseconds);const now=await table();if(now===null||now.length===0||plan(now).members.length===0)break;}
  }
  return Object.freeze({stopped:[...stopped.values()],survivors,verified,passes});
 }
@@ -229,13 +229,14 @@ export async function readySweepRostersV1(input:ReadyStopPortsV1&Readonly<{direc
  return{reaped,survivors};
 }
 
-/** 🏚️ Reaps the orphans of the lease registry (`readyOrphanPlanV1`) one by one with a verified stop, saying each in both languages; `kind` is `registry` at the start of a stage and `holder` when a stage that waits on a named holder found it to be an orphan. A table that cannot be read reaps nothing. */
+/** 🏚️ Reaps the orphans of the lease registry (`readyOrphanPlanV1`) one by one with a verified stop, saying each in both languages; `kind` is `registry` at the start of a stage and `holder` when a stage that waits on a named holder found it to be an orphan. A table that cannot be read (unknown, its reason said in both languages) reaps nothing. */
 export async function readyReapOrphansV1(input:ReadyStopPortsV1&Readonly<{registryRoot:string;root:string;windows:readonly ReadyWindowV1[];human:ReadyPersonV1|null;stage:Readonly<{root:ReadyKnownV1;known:readonly ReadyKnownV1[]}>|null;stageName:string;kind:"registry"|"holder";directory?:string;say?:(line:string)=>void;explain?:(lines:readonly string[])=>void}>):Promise<ReadyContainmentResultV1>{
  const reaped:ReadyReapedV1[]=[],survivors:ReadyKnownV1[]=[],platform=input.platform??process.platform;
  if(input.windows.length===0)return{reaped,survivors};
  const entries=readyRegistryEntriesV1(input.registryRoot,input.policy??C);
  if(entries.length===0)return{reaped,survivors};
- const table=await(input.table??(()=>readyReadTableV1(20000,platform)))();
+ const found=await(input.table??(()=>readyReadTableV1(20000,platform)))(),table=readyKnownRowsV1(found);
+ if(table===null){const lost=found as Extract<ReadyTableReadV1,{state:"unknown"}>;input.say?.(readyTableUnknownTextV1(lost.reason,lost.seconds));return{reaped,survivors};}
  if(table.length===0)return{reaped,survivors};
  const judged={entries,table,windows:input.windows,root:input.root,human:input.human,self:input.self??process.pid,stage:input.stage,...input.policy===undefined?{}:{policy:input.policy}};
  const verdicts=readyOrphanVerdictsV1(judged),counts=new Map<string,number>();

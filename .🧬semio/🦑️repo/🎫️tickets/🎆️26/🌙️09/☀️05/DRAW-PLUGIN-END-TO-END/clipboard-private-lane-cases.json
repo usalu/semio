@@ -1,0 +1,9 @@
+{
+  "busy": false,
+  "before_issue": false,
+  "wrong_request": false,
+  "other_receiver": false,
+  "accepted": true,
+  "replay": false,
+  "cancelled_late": false
+}

@@ -1,0 +1,5 @@
+# Native Stage Ingress Audit
+
+`repo land checkout <dir> <path>...` copies existing live paths to `<dir>/tree/<path>` and records base hashes. New paths are created in the tree; `repo land delete <dir> <path>...` records removals. `repo stage cargo <dir> --store=shared|isolated --configuration=prototype|release -- <cargo args>` and `repo stage test <dir>` execute against a scratch overlay without applying it. `repo land check <dir>` checks without applying. The documented interface supplies the stage directory; no short-stage allocator or content-addressed unpack format was found in the CLI help. The later scratch clone does not shorten the input stage path.
+
+The 44-path native overlay is described in `native-snapshot-scope-dec11.md`; `native-snapshot-kernel.DRAFT.patch` contains only 14 unified-diff paths. No existing short stage has been identified. No stage or build was created by this audit. `repo show project` with current graph policy refused because this machine has no sealed workspace graph.

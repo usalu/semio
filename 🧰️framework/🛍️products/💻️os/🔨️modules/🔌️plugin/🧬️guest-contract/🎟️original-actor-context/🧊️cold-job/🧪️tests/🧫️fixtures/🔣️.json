@@ -31,10 +31,16 @@
           "event": "start-ready",
           "next": "step"
         },
-        {
-          "event": "running",
-          "next": "step"
-        },
+        {"event": "step-pending", "next": "step"},
+        {"event": "running", "length": 0, "next": "read"},
+        {"event": "output-closed", "next": "acknowledge-output"},
+        {"event": "output-acknowledged", "next": "step"},
+        {"event": "running", "length": 3, "next": "read"},
+        {"event": "chunk", "offset": 0, "length": 3, "next": "borrow-chunk"},
+        {"event": "copied", "next": "acknowledge-chunk"},
+        {"event": "chunk-acknowledged", "next": "read"},
+        {"event": "output-closed", "next": "acknowledge-output"},
+        {"event": "output-acknowledged", "next": "step"},
         {
           "event": "done",
           "length": 5,

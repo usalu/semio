@@ -33,10 +33,10 @@ export function cargoPhysicalStampV1(operation:CargoPhysicalOperationKindV1,valu
 export function cargoListedEntriesV1(entries:readonly Dirent[]):string[]{return entries.filter(entry=>entry.isDirectory()||entry.isFile()&&entry.name===protocol.listedFile).map(entry=>entry.name).sort();}
 const skippedV1=(name:string):boolean=>name.startsWith(".")||protocol.skippedNames.includes(name);
 /** 🕳️ Holds when no listing plan can find a manifest below a directory that appeared: every plan skips its name, or its plan-visible subtree holds no manifest within the protocol's entry bound. */
-function manifestFreeV1(path:string,name:string):boolean{
- if(name===protocol.listedFile)return false;if(skippedV1(name))return true;
+function manifestFreeV1(path:string,name:string,found?:(path:string)=>void):boolean{
+ if(name===protocol.listedFile){found?.(path);return false;}if(skippedV1(name))return true;
  let budget=protocol.maximumAppearedEntries;const stack=[path];
- while(stack.length){const directory=stack.pop()!;for(const entry of readdirSync(directory,{withFileTypes:true})){if(--budget<0)return false;if(skippedV1(entry.name))continue;if(entry.isFile()&&entry.name===protocol.listedFile)return false;if(entry.isDirectory())stack.push(join(directory,entry.name));}}
+ while(stack.length){const directory=stack.pop()!;for(const entry of readdirSync(directory,{withFileTypes:true})){if(--budget<0){found?.(directory);return false;}if(skippedV1(entry.name))continue;if(entry.isFile()&&entry.name===protocol.listedFile){found?.(join(directory,entry.name));return false;}if(entry.isDirectory())stack.push(join(directory,entry.name));}}
  return true;
 }
 /** 📼️ Answers one physical question through `answer` and records the answer's stamp; a listing or text answer also keeps the stat taken before it when that stat is older than the racy window, so a replay may trust an unchanged stat without reading again. A second, different answer to the same question poisons the set. */
@@ -48,25 +48,26 @@ export function observeCargoPhysicalV1<T>(observations:CargoPhysicalObservations
 }
 /** 🔁️ Asks every recorded physical question again under the plan's own directory and symlink guards and holds only when every answer is unchanged or cannot change what a plan derives: an unchanged settled stat answers a listing or text question without reading it; a listing may differ only by appeared directories no plan can find a manifest in and by vanished directories below which no manifest, file kind or present path was read (their recorded questions are then not asked).
  * @see ../../🟦️.ts — `operate`, the answers being replayed */
-export function cargoPhysicalObservationsHoldV1(root:string,observations:readonly CargoPhysicalObservationV1[]):boolean{
+export function cargoPhysicalObservationsHoldV1(root:string,observations:readonly CargoPhysicalObservationV1[],report?:(detail:Readonly<{operation:CargoPhysicalOperationKindV1;path:string;expected?:string;observed?:string}>)=>void):boolean{
  const stats=new Map<string,BigIntStats|null>(),stat=(path:string):BigIntStats|null=>{let value=stats.get(path);if(value===undefined){try{value=lstatSync(path,{bigint:true});}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;value=null;}stats.set(path,value);}return value;},state=(path:string):string=>{const info=stat(path);return info?kind(info):"absent";};
  const directory=(path:string):boolean=>{const local=relative(root,path);if(local===".."||local.startsWith(".."+sep)||isAbsolute(local)||state(root)!=="directory")return false;let current=root;for(const part of local.split(sep).filter(Boolean)){current=join(current,part);if(state(current)!=="directory")return false;}return true;};
  const settled=(row:CargoPhysicalObservationV1):boolean=>row.stat!==undefined&&row.stat===statText(stat(row.path)!);
+ let currentRow:CargoPhysicalObservationV1|undefined;const fail=(path=currentRow?.path??root,observed?:string):false=>{if(currentRow)report?.({operation:currentRow.operation,path,expected:currentRow.stamp,...observed===undefined?{}:{observed}});return false;};
  const vanished:string[]=[],within=(path:string):boolean=>vanished.some(prefix=>path===prefix||path.startsWith(prefix+sep));
  try{
   for(const row of observations){
-   if(!row.stamp)return false;let stamp:string;
-   if(within(row.path)){if(row.operation==="text"||row.operation==="presence"&&row.stamp==="true"||row.operation==="state"&&row.stamp==="file")return false;continue;}
+   currentRow=row;if(!row.stamp)return fail();let stamp:string;
+   if(within(row.path)){if(row.operation==="text"||row.operation==="presence"&&row.stamp==="true"||row.operation==="state"&&row.stamp==="file")return fail();continue;}
    if(row.operation==="list"){
-    if(!directory(row.path))return false;if(settled(row))continue;
+    if(!directory(row.path))return fail();if(settled(row))continue;
     const entries=cargoListedEntriesV1(readdirSync(row.path,{withFileTypes:true}));stamp=sha256(JSON.stringify(entries));
-    if(stamp!==row.stamp){if(!row.entries||sha256(JSON.stringify(row.entries))!==row.stamp)return false;const now=new Set(entries),then=new Set(row.entries);for(const name of row.entries)if(!now.has(name))vanished.push(join(row.path,name));if(entries.some(name=>!then.has(name)&&!manifestFreeV1(join(row.path,name),name)))return false;continue;}
+    if(stamp!==row.stamp){if(!row.entries||sha256(JSON.stringify(row.entries))!==row.stamp)return fail(row.path,stamp);const now=new Set(entries),then=new Set(row.entries);for(const name of row.entries)if(!now.has(name))vanished.push(join(row.path,name));let appeared:string|undefined;if(entries.some(name=>!then.has(name)&&!manifestFreeV1(join(row.path,name),name,path=>{appeared=path;})))return fail(appeared??row.path,stamp);continue;}
    }
-   else{if(!directory(row.path===root?root:dirname(row.path)))return false;const current=state(row.path);if(row.operation==="state"){if(current==="absent")return false;stamp=current;}else if(row.operation==="presence"){if(current==="symlink")return false;stamp=String(current!=="absent");}else{if(current!=="file")return false;stamp=settled(row)?row.stamp:cargoPhysicalStampV1("text",readFileSync(row.path,"utf8"));}}
-   if(stamp!==row.stamp)return false;
+   else{if(!directory(row.path===root?root:dirname(row.path)))return fail();const current=state(row.path);if(row.operation==="state"){if(current==="absent")return fail(row.path,current);stamp=current;}else if(row.operation==="presence"){if(current==="symlink")return fail(row.path,current);stamp=String(current!=="absent");}else{if(current!=="file")return fail(row.path,current);stamp=settled(row)?row.stamp:cargoPhysicalStampV1("text",readFileSync(row.path,"utf8"));}}
+   if(stamp!==row.stamp)return fail(row.path,stamp);
   }
   return true;
- }catch{return false;}
+ }catch{return fail();}
 }
 /** 🌍️ Selects the compiler environment a synchronization receipt binds, from the schema's declared names. */
 export function cargoPreparationCompilerEnvironmentV1(environment:Readonly<Record<string,string|undefined>>):Record<string,string|undefined>{

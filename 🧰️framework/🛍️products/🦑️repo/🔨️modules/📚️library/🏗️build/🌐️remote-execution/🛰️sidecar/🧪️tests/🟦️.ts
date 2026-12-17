@@ -1,4 +1,3 @@
-import{detachTestMountV1}from"../../../../../../../../🔨️modules/🏃️process/💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";
 import {afterEach,expect,test} from "bun:test";
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
@@ -25,9 +24,7 @@ process.env.SEMIO_FLEET_DISCOVERY="off";
 const seed=(root:string,service:"cache"|"execution",endpoint:string)=>{mkdirSync(join(root,".cache","f"),{recursive:true});const file=join(root,".cache","f","last-good.json");let known:Record<string,string>={};try{known=JSON.parse(readFileSync(file,"utf8"));}catch{}writeFileSync(file,JSON.stringify({...known,[`g1-server/${service}`]:endpoint}));};
 const bun=registeredToolExecutableV1("bun"),sidecar=join(import.meta.dir,"..","🟦️.ts"),scratch:string[]=[],children:ReturnType<typeof Bun.spawn>[]=[];
 let cache:RemoteCacheServerV1|undefined;
-const detachers:(()=>void)[]=[];
 const attachPartitions=(worktree:string,areas:readonly string[]):void=>{
- if(process.platform!=="darwin")return;
  const ledger=cacheLedgerV1(),mounts=new Set<string>();
  for(const id of areas){
   const area=ledger.areas.find(row=>row.id===id)!,found=cacheAreaDirectoryV1(worktree,ledger,area)!,depth=area.directory===undefined?0:area.directory.split("/").filter(Boolean).length;
@@ -36,13 +33,9 @@ const attachPartitions=(worktree:string,areas:readonly string[]):void=>{
  }
  for(const mount of mounts){
   mkdirSync(mount,{recursive:true});
-  const image=`${mount}.test-partition.sparseimage`;
-  expect(spawnSync("hdiutil",["create","-type","SPARSE","-size","24g","-fs","APFS","-volname","semio-test","-ov",image]).status,"hdiutil create").toBe(0);
-  expect(spawnSync("hdiutil",["attach",image,"-mountpoint",mount,"-nobrowse","-noverify"]).status,"hdiutil attach").toBe(0);
-  detachers.push(()=>{detachTestMountV1(mount);});
  }
 };
-afterEach(async()=>{for(const child of children.splice(0))child.kill("SIGKILL");await Bun.sleep(300);for(const detach of detachers.splice(0))detach();await cache?.stop().catch(()=>{});cache=undefined;for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
+afterEach(async()=>{for(const child of children.splice(0))child.kill("SIGKILL");await Bun.sleep(300);await cache?.stop().catch(()=>{});cache=undefined;for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
 const freePort=async():Promise<number>=>{
  for(;;){
   const port=21000+Math.floor(Math.random()*20000);

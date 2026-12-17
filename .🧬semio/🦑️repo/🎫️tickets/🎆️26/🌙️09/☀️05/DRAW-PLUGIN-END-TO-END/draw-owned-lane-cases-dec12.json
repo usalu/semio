@@ -1,0 +1,43 @@
+[
+  {
+    "prefixA": 0,
+    "suffix": "hello",
+    "digest": "a430d84680aabd0b",
+    "segments": [
+      {
+        "end": 5,
+        "digest": "a430d84680aabd0b"
+      }
+    ]
+  },
+  {
+    "prefixA": 4194303,
+    "suffix": "🙂é",
+    "digest": "ca675c9f977c4908",
+    "segments": [
+      {
+        "end": 4194301,
+        "digest": "2b3535a8dcde7f30"
+      },
+      {
+        "end": 4194309,
+        "digest": "6636e5cb6c7e5f31"
+      }
+    ]
+  },
+  {
+    "prefixA": 4194300,
+    "suffix": "🙂é",
+    "digest": "8f4491ee85c60a87",
+    "segments": [
+      {
+        "end": 4194304,
+        "digest": "cc2fc0623039167f"
+      },
+      {
+        "end": 4194306,
+        "digest": "0ac21707b7181e01"
+      }
+    ]
+  }
+]

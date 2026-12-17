@@ -1,0 +1,4 @@
+import {nativePartitionOfV1} from "/home/deck/semio/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+import {measureNativeDirectoryUsageAsyncV1,nativeDirectoryEntryBoundV1} from "/home/deck/semio/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/📏️usage/🟦️.ts";
+for(const k of ["r","d","g","p","t"]){const part=nativePartitionOfV1(`/home/deck/semio/.cache/b/${k}/m`);if(!part){console.log(k,"none");continue;}
+ const t=performance.now(),c=process.cpuUsage();const r=await measureNativeDirectoryUsageAsyncV1(part.root,{maximumEntries:nativeDirectoryEntryBoundV1(part.maximumPhysicalBytes)});console.log(k,part.root,"walk ms",(performance.now()-t).toFixed(0),"cpu ms",((process.cpuUsage(c).user+process.cpuUsage(c).system)/1000).toFixed(0),r);}

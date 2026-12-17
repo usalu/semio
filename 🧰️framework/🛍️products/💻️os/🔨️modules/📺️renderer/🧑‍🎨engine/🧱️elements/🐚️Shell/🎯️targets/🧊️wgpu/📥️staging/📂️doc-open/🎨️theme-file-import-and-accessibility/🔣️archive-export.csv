@@ -1,0 +1,8 @@
+before_instance,before_document,before_revision,after_instance,after_document,after_revision,expected
+1,raster,5,1,raster,5,publish
+1,raster,5,1,raster,6,retry
+1,raster,5,1,raster,13,retry
+1,raster,5,1,raster,4,retry
+1,raster,5,2,raster,6,refuse
+1,raster,5,1,another,6,refuse
+1,raster,5,1,,6,refuse

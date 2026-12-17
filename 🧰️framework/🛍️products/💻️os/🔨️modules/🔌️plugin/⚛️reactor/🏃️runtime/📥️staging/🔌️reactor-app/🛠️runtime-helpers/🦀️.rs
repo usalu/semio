@@ -71,9 +71,10 @@ pub fn debug_runtime_line(line: impl std::fmt::Display) {
 }
 #[doc(hidden)]
 pub fn addressed_action_view<'a>(view: &'a ViewModel, address: &semio_framework::manifest::ActionAddress) -> Result<&'a ViewModel, Fault> {
-    if view.window_id.as_deref()!=Some(address.window_instance_id.as_str())||!view.window_instances.iter().any(|window|window.id==address.window_instance_id&&window.window_kind_id==address.window_kind_id){return Err(plugin_internal_fault("addressed action requires its actual admitted window view"));}
-    if view.active_window_kind_id.as_deref() != Some(address.window_kind_id.as_str()) {
-        return Err(plugin_internal_fault(format!("action window instance {} has a different kind than {}", address.window_instance_id, address.window_kind_id)));
+    let kind = view.active_window_kind_id.as_deref().filter(|kind| !kind.is_empty() && *kind != "*")
+        .ok_or_else(|| plugin_internal_fault("addressed action requires an active window kind"))?;
+    if (address.window_kind_id != "*" && address.window_kind_id != kind) || !view.is_bound_to(&address.window_instance_id, kind) {
+        return Err(plugin_internal_fault("addressed action requires its actual admitted window view"));
     }
     Ok(view)
 }
@@ -129,3 +130,20 @@ pub fn remaining_plugin_turn_grant(turn:RetainedCloneGrant,spent:RetainedClonePr
 
 /// 🐞️ `[TRACE]` last maintenance stage entered — temporary, ticket 26/09/02/PUZZLE-3D-END-TO-END.
 pub static LAST_MAINTENANCE_STAGE: AtomicU64 = AtomicU64::new(0);
+
+#[cfg(test)]
+#[test]
+fn app_wide_actions_still_require_the_admitted_window() {
+    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("action-window.json")).unwrap();
+    for row in rows {
+        let view: ViewModel = serde_json::from_value(serde_json::json!({
+            "locale":"en", "terminology":"native", "activeModeId":"edit", "windowId":"a",
+            "activeWindowKindId":row["active"], "windowInstances":[{"id":"a","windowKindId":"editor"}]
+        })).unwrap();
+        let address = semio_framework::manifest::ActionAddress {
+            plugin_id:"test".into(), app_id:"app".into(), mode_id:"edit".into(), action_id:"edit".into(),
+            window_kind_id:row["owner"].as_str().unwrap().into(), window_instance_id:row["window"].as_str().unwrap().into(),
+        };
+        assert_eq!(addressed_action_view(&view,&address).is_ok(),row["ok"].as_bool().unwrap(),"{row}");
+    }
+}

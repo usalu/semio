@@ -7,6 +7,17 @@ import Ajv from "ajv";
 import { addSemioMutationLeafSchemasV1, compileSchemaScopeExport, semioSchemaAjvV1 } from "../🟦️.ts";
 import corpus from "./🧫️fixtures/🔣️.json";
 
+test("the keyed collection annotation is strict, typed and does not change validation", () => {
+  const schema = { type: "array", "x-semio-keyed-by": "key", items: { type: "object", required: ["key"], properties: { key: { type: "string" } } } };
+  const ordinary = { ...schema } as { "x-semio-keyed-by"?: string };
+  delete ordinary["x-semio-keyed-by"];
+  const actual = semioSchemaAjvV1().compile(schema);
+  const reference = new Ajv({ strict: true }).compile(ordinary);
+  for (const value of [[], [{ key: "a" }], [{ key: 1 }], [{}], "invalid"]) expect(actual(value)).toBe(reference(value));
+  expect(() => semioSchemaAjvV1().compile({ ...schema, "x-semio-keyed-by": "" })).toThrow();
+  expect(() => semioSchemaAjvV1().compile({ ...schema, "x-semio-keyed-by": 42 })).toThrow();
+});
+
 test("portable mutation leaf registration binds exact physical directory ownership", () => {
   expect(new Set(corpus.cases.map(row => row.id)).size).toBe(corpus.cases.length);
 });

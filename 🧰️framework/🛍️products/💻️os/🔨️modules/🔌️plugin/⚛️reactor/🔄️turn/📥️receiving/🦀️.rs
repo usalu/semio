@@ -7,7 +7,7 @@ use semio_framework::kernel::{Effect, Event};
 use semio_plugin_reactor_tasks::REGISTRY;
 #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
 use semio_framework::kernel::RequestOutcome;
-use semio_plugin_reactor_lifecycle::instance_lifetime;
+use semio_plugin_reactor_lifecycle::{REACTOR_CLOSES, instance_lifetime, life_reactor_close::ReactorCloseRegistry};
 use semio_plugin_actor_host::requests;
 use semio_ui_contract as ui_contract;
 use semio_framework_job::{OriginalCallerSourceLoan, OriginalConstructionAdmission, OriginalTurnFailure, StepContext};
@@ -26,6 +26,21 @@ fn release_page(cx:&mut StepContext<'_>,release:impl FnOnce(&mut semio_framework
   Err(semio_framework_value::PagedListReleaseFailure::Work(error))=>Err(error.into()),
  }
 }
+fn completion_key<PA: semio_plugin_reactor_app::PluginApp>(
+    runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>,
+    instance: u32,
+    original: bool,
+) -> Option<instance_lifetime::NativeCloseKey> {
+    native_close_key(runtime, instance).ok().or_else(|| {
+        if !original { return None; }
+        REACTOR_CLOSES.with(|closes| {
+            let closes = closes.try_borrow().ok()?;
+            closes.slots.get(ReactorCloseRegistry::index(instance))
+                .filter(|close| close.instance == instance && close.active && !close.complete).map(|close| close.key)
+        })
+    })
+}
+
 /// 🎟️ One resident birth frame for the Source owners an input constructs, retired with its admission.
 #[doc(hidden)]
 #[derive(Default)]
@@ -40,7 +55,7 @@ impl BirthFrame{
 use semio_plugin_reactor_receiving_completed::{self as completed, ResponseFields, metadata};
 pub use semio_plugin_reactor_staged_forms::staged;
 #[doc(hidden)]
-pub struct RetainedResponse{pub birth:BirthFrame,pub metadata:ManuallyDrop<Option<Box<semio_plugin_runtime_ops::ops_typed_operations::OriginalResponseActionSource>>>,pub instance:Option<u32>,pub key:Option<instance_lifetime::NativeCloseKey>,pub witness:ReceivingSource,pub request:Option<semio_framework::kernel::RequestId>,pub input:ManuallyDrop<Option<completed::CompletedInput>>,pub fields:ManuallyDrop<Option<ResponseFields>>,pub request_result:ManuallyDrop<Option<Result<Vec<u8>,semio_framework::Fault>>>,pub request_closing:ManuallyDrop<Option<ControlledRetirement<Result<Vec<u8>,semio_framework::Fault>>>>,pub closing:ManuallyDrop<Option<ControlledRetirement<ResponseFields>>>,pub output:ManuallyDrop<Option<semio_plugin_runtime_ops::ops_ingress::PluginExchangeOutput>>,pub failure:ManuallyDrop<Option<OriginalTurnFailure>>,pub finished:bool}
+pub struct RetainedResponse{pub birth:BirthFrame,pub metadata:ManuallyDrop<Option<Box<semio_plugin_runtime_ops::ops_typed_operations::OriginalResponseActionSource>>>,pub instance:Option<u32>,pub key:Option<instance_lifetime::NativeCloseKey>,pub witness:ReceivingSource,pub request:Option<semio_framework::kernel::RequestId>,pub original:bool,pub input:ManuallyDrop<Option<completed::CompletedInput>>,pub fields:ManuallyDrop<Option<ResponseFields>>,pub request_result:ManuallyDrop<Option<Result<Vec<u8>,semio_framework::Fault>>>,pub request_closing:ManuallyDrop<Option<ControlledRetirement<Result<Vec<u8>,semio_framework::Fault>>>>,pub closing:ManuallyDrop<Option<ControlledRetirement<ResponseFields>>>,pub output:ManuallyDrop<Option<semio_plugin_runtime_ops::ops_ingress::PluginExchangeOutput>>,pub failure:ManuallyDrop<Option<OriginalTurnFailure>>,pub finished:bool}
 impl RetainedResponse{
  pub async fn step<PA:semio_plugin_reactor_app::PluginApp>(&mut self,runtime:&semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut StepContext<'_>)->Result<Option<semio_plugin_runtime_ops::ops_ingress::PluginExchangeOutput>,OriginalTurnFailure>{
   if !self.witness.admit(cx)?||cx.should_yield(){return Ok(None)}
@@ -52,8 +67,8 @@ impl RetainedResponse{
    if self.fields.is_none()&&self.request_result.is_none(){match input.step(cx){Ok(Some(completed::CompletedResult::Response(fields)))=>{*self.fields=Some(fields);return Ok(None)},Ok(Some(completed::CompletedResult::Request(result)))=>{*self.request_result=Some(result);return Ok(None)},Ok(None)=>return Ok(None),Err(failure)=>{*self.failure=Some(failure);self.finished=true;return Ok(None)}}}
   }else if self.request.is_some()&&!self.finished{return Ok(None)}
   if !self.finished{
-   if self.instance.is_none_or(|instance|native_close_key(runtime,instance).ok()!=self.key)||cx.is_cancelled(){self.finished=true;return Ok(None)}
-   if self.request_result.is_some(){if !metadata(cx)?{return Ok(None)}REGISTRY.with(|registry|registry.resolve_original(self.request.unwrap(),&mut self.request_result));self.finished=true;return Ok(None)}
+   if self.instance.is_none_or(|instance|completion_key(runtime,instance,self.original)!=self.key)||cx.is_cancelled(){self.finished=true;return Ok(None)}
+   if self.request_result.is_some(){if !metadata(cx)?{return Ok(None)}REGISTRY.with(|registry|if self.original{registry.resolve_document_original(self.request.unwrap(),&mut self.request_result)}else{registry.resolve_original(self.request.unwrap(),&mut self.request_result)});self.finished=true;return Ok(None)}
    if self.metadata.is_none(){semio_plugin_runtime_ops::ops_typed_operations::OriginalResponseActionSource::admit(self.instance.unwrap(),cx,&mut self.birth.admission,&mut self.metadata)?;return Ok(None)}
    let(action,args,fault)=self.fields.as_mut().unwrap();
    match semio_plugin_runtime_ops::ops_typed_operations::plugin_dispatch_response_action(runtime,self.instance.unwrap(),action.as_deref().unwrap(),args,fault,self.metadata.as_mut().unwrap(),identity,cx).await{
@@ -66,7 +81,7 @@ impl RetainedResponse{
   if self.fields.is_some(){if !metadata(cx)?{return Ok(None)}let fields=self.fields.take().unwrap();match ControlledRetirement::new(fields){Ok(owner)=>*self.closing=Some(owner),Err((failure,fields))=>{*self.fields=Some(fields);return Err(failure.into())}}return Ok(None)}
   if !self.birth.terminal_is_empty(){self.birth.close_step(cx)?;return Ok(None)}
   if !self.witness.close(cx)?{return Ok(None)}
-  if !metadata(cx)?{return Ok(None)}if let Some(request)=self.request.take(){REGISTRY.with(|registry|registry.release_completed(request));}if let Some(failure)=self.failure.take(){return Err(failure)}Ok(self.output.take())
+  if !metadata(cx)?{return Ok(None)}if let Some(request)=self.request.take(){REGISTRY.with(|registry|if self.original{registry.release_document_original(request)}else{registry.release_completed(request)});}if let Some(failure)=self.failure.take(){return Err(failure)}Ok(self.output.take())
  }
  pub fn terminal(&self)->bool{self.finished&&self.birth.terminal_is_empty()&&self.metadata.is_none()&&self.request.is_none()&&self.input.is_none()&&self.fields.is_none()&&self.request_result.is_none()&&self.request_closing.is_none()&&self.closing.is_none()&&self.witness.source_is_returned()&&self.output.is_none()&&self.failure.is_none()}
 }
@@ -74,21 +89,21 @@ impl Drop for RetainedResponse{fn drop(&mut self){assert!(std::thread::panicking
 thread_local!{static RESPONSES:RefCell<semio_framework_async::LazySlots<RetainedResponse,{requests::REQUEST_SLOTS}>>=const{RefCell::new(semio_framework_async::LazySlots::new())};static RESPONSE_CURSOR:Cell<usize>=const{Cell::new(0)};}
 #[doc(hidden)]
 pub fn retain_completed<PA:semio_plugin_reactor_app::PluginApp>(runtime:&semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>,donor:&mut Option<Event>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
- let Some(Event::Completed{req,..})=donor.as_ref()else{return Ok(false)};let req=*req;
- let instance=REGISTRY.with(|registry|registry.continuation_instance(req).or_else(||registry.pending_instance(req)));
- let key=instance.and_then(|instance|native_close_key(runtime,instance).ok());
+ let (req,original)=match donor.as_ref(){Some(Event::Completed{req,..})=>(*req,false),Some(Event::DocumentOriginalCompleted{req,..})=>(*req,true),_=>return Ok(false)};
+ let instance=REGISTRY.with(|registry|if original{registry.original_pending_instance(req)}else{registry.continuation_instance(req).or_else(||registry.pending_instance(req))});
+ let key=instance.and_then(|instance|completion_key(runtime,instance,original));
  RESPONSES.with(|slots|{
   let mut slots=slots.borrow_mut();
-  let index=if let Some(index)=slots.iter().position(|slot|slot.as_ref().is_some_and(|owner|owner.request==Some(req)&&owner.witness.identity==(cx.operation(),cx.generation()))){index}else{
+  let index=if let Some(index)=slots.iter().position(|slot|slot.as_ref().is_some_and(|owner|owner.request==Some(req)&&owner.original==original&&owner.witness.identity==(cx.operation(),cx.generation()))){index}else{
    let Some(index)=slots.iter().position(Option::is_none)else{return Ok(false)};
    let witness=ReceivingSource::new(cx)?;if !metadata(cx)?{return Ok(false)}
-   slots[index]=Some(RetainedResponse{birth:Default::default(),metadata:ManuallyDrop::new(None),instance,key,witness,request:Some(req),input:ManuallyDrop::new(None),fields:ManuallyDrop::new(None),request_result:ManuallyDrop::new(None),request_closing:ManuallyDrop::new(None),closing:ManuallyDrop::new(None),output:ManuallyDrop::new(None),failure:ManuallyDrop::new(None),finished:false});return Ok(false)
+   slots[index]=Some(RetainedResponse{birth:Default::default(),metadata:ManuallyDrop::new(None),instance,key,witness,request:Some(req),original,input:ManuallyDrop::new(None),fields:ManuallyDrop::new(None),request_result:ManuallyDrop::new(None),request_closing:ManuallyDrop::new(None),closing:ManuallyDrop::new(None),output:ManuallyDrop::new(None),failure:ManuallyDrop::new(None),finished:false});return Ok(false)
   };
   let owner=slots[index].as_mut().unwrap();
   if owner.input.is_some(){return Ok(false)}
   if !owner.witness.admit(cx)?||!metadata(cx)?{return Ok(false)}
-  let continuation=REGISTRY.with(|registry|registry.take_continuation(req));
-  let partial=if continuation.is_none(){REGISTRY.with(|registry|registry.take_pending_partial(req))}else{None};
+  let continuation=if original{None}else{REGISTRY.with(|registry|registry.take_continuation(req))};
+  let partial=if original{REGISTRY.with(|registry|registry.take_original_pending_partial(req))}else if continuation.is_none(){REGISTRY.with(|registry|registry.take_pending_partial(req))}else{None};
   let event=donor.take().expect("borrowed Completed input remains resident through admission");
   *owner.input=Some(match continuation{Some(continuation)=>completed::CompletedInput::new(event,continuation),None=>completed::CompletedInput::new_request(event,partial.unwrap_or_default())});owner.finished=cx.is_cancelled()||key.is_none();Ok(true)
  })

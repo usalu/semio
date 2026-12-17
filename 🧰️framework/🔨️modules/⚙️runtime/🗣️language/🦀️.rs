@@ -22,6 +22,46 @@ pub fn expand(template: &str, values: &[(&str, &str)]) -> String {
     rendered
 }
 
+const FINDINGS_LIMIT: usize = 64;
+const SHOWN_VALUE_UNITS: usize = 120;
+
+static FINDINGS: std::sync::Mutex<std::collections::VecDeque<(&'static str, String)>> = std::sync::Mutex::new(std::collections::VecDeque::new());
+
+/// 🏳️ The neutral line of a text that cannot be rendered: the key, then the values sorted by name, in no language so that nothing authored is guessed. The twin of `fallbackTextV1`.
+/// @see 🧪️tests/🔣️.json `fallback`
+pub fn fallback(key: &str, values: &[(&str, &str)]) -> String {
+    let mut sorted: Vec<&(&str, &str)> = values.iter().collect();
+    sorted.sort_by(|left, right| left.0.cmp(right.0));
+    if sorted.is_empty() { return key.to_owned(); }
+    let shown: Vec<String> = sorted.iter().map(|(name, value)| format!("{name}={}", value.chars().take(SHOWN_VALUE_UNITS).collect::<String>())).collect();
+    format!("{key} {{{}}}", shown.join(", "))
+}
+
+/// 🚩️ Reports one text that could not be rendered as authored; the oldest of 64 findings is dropped and a service never fails from it.
+pub fn report(reason: &'static str, key: &str) {
+    let mut rows = FINDINGS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    rows.push_back((reason, key.to_owned()));
+    while rows.len() > FINDINGS_LIMIT { rows.pop_front(); }
+}
+
+/// 📋️ The findings of this process so far as `(reason, key)`, oldest first.
+pub fn findings() -> Vec<(&'static str, String)> {
+    FINDINGS.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).iter().cloned().collect()
+}
+
+/// 🧱️ Renders one leaf of a message table: the template expanded with the values, or, when the key has no template, the neutral line with a reported `unknown-key` finding; a placeholder without a value stays visible as `{name}` and reports `missing-placeholder`. It never fails, so a new value of a closed set never takes a service down. The twin of `renderMessageV1`.
+/// @see 🧪️tests/🔣️.json `render`
+pub fn render(template: Option<&str>, key: &str, values: &[(&str, &str)]) -> String {
+    match template {
+        Some(template) => {
+            let unfilled = template.split('{').skip(1).filter_map(|part| part.split_once('}')).any(|(name, _)| !name.is_empty() && name.chars().all(|letter| letter.is_ascii_alphanumeric() || letter == '_') && !values.iter().any(|(given, _)| *given == name));
+            if unfilled { report("missing-placeholder", key); }
+            expand(template, values)
+        }
+        None => { report("unknown-key", key); fallback(key, values) }
+    }
+}
+
 
 /// 🌐️ Selects an offered host language from locale variables and operating-system preferences.
 pub fn host_language<'a>(offered: &'a [&'a str], environment: &dyn Fn(&str) -> Option<String>, system: impl FnOnce() -> Vec<String>) -> Option<&'a str> {
@@ -101,6 +141,25 @@ mod tests {
             let os: Vec<String> = row["os"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_owned()).collect();
             let expected = row["expected"]["language"].as_str();
             assert_eq!(super::host_language(&["en", "de"], &env, || os), expected, "{}", row["name"]);
+        }
+    }
+
+    #[test]
+    fn fallback_and_render_follow_shared_vectors() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🔣️.json")).unwrap();
+        for row in fixture["fallback"].as_array().unwrap() {
+            let owned: Vec<(String, String)> = row["values"].as_object().unwrap().iter().map(|(name, value)| (name.clone(), value.as_str().unwrap().to_owned())).collect();
+            let values: Vec<(&str, &str)> = owned.iter().map(|(name, value)| (name.as_str(), value.as_str())).collect();
+            assert_eq!(super::fallback(row["key"].as_str().unwrap(), &values), row["expected"].as_str().unwrap(), "{}", row["name"]);
+        }
+        for row in fixture["render"].as_array().unwrap() {
+            let owned: Vec<(String, String)> = row["values"].as_object().unwrap().iter().map(|(name, value)| (name.clone(), value.as_str().unwrap().to_owned())).collect();
+            let values: Vec<(&str, &str)> = owned.iter().map(|(name, value)| (name.as_str(), value.as_str())).collect();
+            let key = row["key"].as_str().unwrap();
+            let count = || super::findings().iter().filter(|(_, found)| found == key).count();
+            let before = count();
+            assert_eq!(super::render(row["template"].as_str(), row["key"].as_str().unwrap(), &values), row["expected"].as_str().unwrap(), "{}", row["name"]);
+            assert_eq!(count() > before, row["finding"].as_bool().unwrap(), "{}", row["name"]);
         }
     }
 

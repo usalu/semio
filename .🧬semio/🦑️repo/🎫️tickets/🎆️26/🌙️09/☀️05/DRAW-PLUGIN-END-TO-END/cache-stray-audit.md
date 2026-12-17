@@ -1,0 +1,7 @@
+# Cache Stray Audit
+
+The dry-run label `stray:Users/ueli/Documents/semio/.cache/b` identifies the child `b` of a stray path relative to the workspace. Its full path is `/Users/ueli/Documents/semio/Users/ueli/Documents/semio/.cache/b`; it is a distinct real directory from the live checkout's `.cache/b`. It contains a single relink-dependencies directory with a real node_modules tree, and the checkout node_modules link points into the live dependency image instead. The live lease report did not name the stray, which does not establish that it has no readers.
+
+The collector plans individual children and recursively deletes selected child trees. It refuses a stray at planning if a mounted volume lies at or under its base, but does not repeat that mount guard during stray deletion. The inner node_modules directory is mode 0555 and the generic macOS remover does not change directory permissions, so an attempted collection may fail and its dry-run byte estimate is not a guaranteed return.
+
+The parser does not accept an exact stray-path selector. `--area=retired` covers all retired roots and eligible strays. `--within` is a time bound rather than a path selector and cannot be combined with an area. Image compaction via the idle cache collector obtains image custody and reports before/after host blocks; it can skip busy images and is not guaranteed to reclaim enough. No collection was run during this audit.

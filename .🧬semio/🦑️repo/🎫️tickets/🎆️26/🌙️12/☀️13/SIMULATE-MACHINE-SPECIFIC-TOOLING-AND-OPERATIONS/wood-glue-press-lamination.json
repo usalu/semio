@@ -1,0 +1,417 @@
+{
+  "units": {
+    "length": "m",
+    "time": "s",
+    "volume": "m3"
+  },
+  "panels": [
+    {
+      "id": "lower",
+      "material": "Timber",
+      "certified": true,
+      "aligned": true,
+      "bounds": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.1,
+          0.1,
+          0.02
+        ]
+      ]
+    },
+    {
+      "id": "upper",
+      "material": "Timber",
+      "certified": true,
+      "aligned": true,
+      "bounds": [
+        [
+          0,
+          0,
+          0.0201
+        ],
+        [
+          0.1,
+          0.1,
+          0.0401
+        ]
+      ]
+    }
+  ],
+  "machine": {
+    "glueWidth": 0.1,
+    "glueDepth": 0.1,
+    "glueLine": 0.0001,
+    "openTime": 300,
+    "clampTime": 3600,
+    "platenWidth": 1.3,
+    "platenDepth": 2.6,
+    "daylight": 0.12,
+    "maximumStroke": 0.1,
+    "platenThickness": 0.02,
+    "rodRadius": 0.005,
+    "glandInnerRadius": 0.006,
+    "glandOuterRadius": 0.015,
+    "glandBase": 0.16,
+    "glandHeight": 0.02
+  },
+  "lowerPlaten": [
+    [
+      -0.6,
+      -1.25,
+      -0.02
+    ],
+    [
+      0.7,
+      1.35,
+      0
+    ]
+  ],
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok",
+      "reference": {
+        "area": 0.01,
+        "adhesiveVolume": 0.000001,
+        "stroke": 0.0799
+      }
+    },
+    {
+      "id": "translated",
+      "shift": [
+        4,
+        -7,
+        3
+      ],
+      "expect": "Ok",
+      "reference": {
+        "area": 0.01,
+        "adhesiveVolume": 0.000001,
+        "stroke": 0.0799
+      }
+    },
+    {
+      "id": "same-member",
+      "panel1": {
+        "id": "lower"
+      },
+      "expect": "Identity"
+    },
+    {
+      "id": "unknown-stock",
+      "panel1": {
+        "certified": false
+      },
+      "expect": "Material"
+    },
+    {
+      "id": "wrong-material",
+      "panel1": {
+        "material": "MildSteel"
+      },
+      "expect": "Material"
+    },
+    {
+      "id": "rotated",
+      "panel1": {
+        "aligned": false
+      },
+      "expect": "Alignment"
+    },
+    {
+      "id": "misaligned",
+      "panel1": {
+        "bounds": [
+          [
+            0.001,
+            0,
+            0.0201
+          ],
+          [
+            0.101,
+            0.1,
+            0.0401
+          ]
+        ]
+      },
+      "expect": "Alignment"
+    },
+    {
+      "id": "gap-too-large",
+      "panel1": {
+        "bounds": [
+          [
+            0,
+            0,
+            0.0203
+          ],
+          [
+            0.1,
+            0.1,
+            0.0403
+          ]
+        ]
+      },
+      "expect": "GlueLine"
+    },
+    {
+      "id": "panel-intersection",
+      "panel1": {
+        "bounds": [
+          [
+            0,
+            0,
+            0.019
+          ],
+          [
+            0.1,
+            0.1,
+            0.039
+          ]
+        ]
+      },
+      "expect": "GlueLine"
+    },
+    {
+      "id": "platen-too-narrow",
+      "machine": {
+        "platenWidth": 0.08
+      },
+      "expect": "Platen"
+    },
+    {
+      "id": "support-gap",
+      "lowerPlaten": [
+        [
+          -0.6,
+          -1.25,
+          -0.02
+        ],
+        [
+          0.7,
+          1.35,
+          -0.001
+        ]
+      ],
+      "expect": "Platen"
+    },
+    {
+      "id": "missing-daylight",
+      "machine": {
+        "daylight": 0.04
+      },
+      "expect": "Stroke"
+    },
+    {
+      "id": "short-stroke",
+      "machine": {
+        "maximumStroke": 0.01
+      },
+      "expect": "Stroke"
+    },
+    {
+      "id": "gland-too-tight",
+      "machine": {
+        "glandInnerRadius": 0.004
+      },
+      "expect": "Gland"
+    },
+    {
+      "id": "gland-too-low",
+      "machine": {
+        "glandBase": 0.13
+      },
+      "expect": "Gland"
+    },
+    {
+      "id": "late-assembly",
+      "machine": {
+        "openTime": 901
+      },
+      "expect": "Timing"
+    },
+    {
+      "id": "under-clamped",
+      "machine": {
+        "clampTime": 899
+      },
+      "expect": "Timing"
+    },
+    {
+      "id": "malformed-line",
+      "machine": {
+        "glueLine": 0
+      },
+      "expect": "Invalid"
+    },
+    {
+      "id": "obstructed-panel",
+      "occupied": [
+        [
+          [
+            0.025,
+            0.025,
+            0.01
+          ],
+          [
+            0.03,
+            0.03,
+            0.02
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "obstructed-platen-sweep",
+      "occupied": [
+        [
+          [
+            0.3,
+            0.3,
+            0.08
+          ],
+          [
+            0.31,
+            0.31,
+            0.09
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "obstructed-rod",
+      "occupied": [
+        [
+          [
+            0.047,
+            0.047,
+            0.145
+          ],
+          [
+            0.053,
+            0.053,
+            0.15
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "obstructed-gland",
+      "occupied": [
+        [
+          [
+            0.04,
+            0.04,
+            0.17
+          ],
+          [
+            0.06,
+            0.06,
+            0.175
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "neighbor-clear",
+      "occupied": [
+        [
+          [
+            2,
+            2,
+            2
+          ],
+          [
+            2.1,
+            2.1,
+            2.1
+          ]
+        ]
+      ],
+      "expect": "Ok",
+      "reference": {
+        "area": 0.01,
+        "adhesiveVolume": 0.000001,
+        "stroke": 0.0799
+      }
+    },
+    {
+      "id": "wrong-adhesive",
+      "adhesive": {
+        "kind": "Unknown"
+      },
+      "expect": "Adhesive"
+    },
+    {
+      "id": "spread-unconfirmed",
+      "adhesive": {
+        "spreadConfirmed": false
+      },
+      "expect": "Adhesive"
+    },
+    {
+      "id": "invalid-platen-thickness",
+      "lowerPlaten": [
+        [
+          -0.6,
+          -1.25,
+          -0.01
+        ],
+        [
+          0.7,
+          1.35,
+          0
+        ]
+      ],
+      "expect": "Platen"
+    },
+    {
+      "id": "empty-member-id",
+      "panel0": {
+        "id": ""
+      },
+      "expect": "Identity"
+    },
+    {
+      "id": "touches-moving-platen",
+      "occupied": [
+        [
+          [
+            0.3,
+            0.3,
+            0.13999999999999999
+          ],
+          [
+            0.31,
+            0.31,
+            0.15
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "overflow-gland",
+      "machine": {
+        "daylight": 1e+308,
+        "maximumStroke": 1e+308,
+        "glandBase": 1.5e+308,
+        "glandHeight": 1e+308
+      },
+      "expect": "Invalid"
+    }
+  ],
+  "adhesive": {
+    "kind": "WoodGlue",
+    "spreadConfirmed": true
+  }
+}

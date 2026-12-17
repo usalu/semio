@@ -1,0 +1,41 @@
+{
+  "law": "source-bound physical session",
+  "cases": [
+    {
+      "event": "publish-incomplete",
+      "accepted": false
+    },
+    {
+      "event": "publish-complete",
+      "accepted": true
+    },
+    {
+      "event": "same-source-and-label",
+      "visible": true
+    },
+    {
+      "event": "different-source-same-label",
+      "visible": false
+    },
+    {
+      "event": "different-revision",
+      "visible": false
+    },
+    {
+      "event": "different-provisional-generation",
+      "visible": false
+    },
+    {
+      "event": "different-part",
+      "visible": false
+    },
+    {
+      "event": "cancel-unpublished",
+      "previousVisible": true
+    },
+    {
+      "event": "retire-stale",
+      "visible": false
+    }
+  ]
+}

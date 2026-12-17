@@ -142,6 +142,12 @@ pub mod latency;
 #[path = "../../📚️library/🏗️build/📏️incremental/🏎️bench/📊️compare/⌨️command/🦀️.rs"]
 mod bench_compare;
 
+/// 🛰️ The ensure step of the fleet mesh: starts the enrolment of this account from the newest verified store snapshot when it has no mesh.
+///
+/// @see ../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🦀️.rs
+#[path = "../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🦀️.rs"]
+pub mod mesh_ensure;
+
 pub use semio_framework_repo_cli_launcher_context as version;
 use version::store_gate;
 
@@ -207,6 +213,9 @@ use semio_framework_repo_scheduler_command as scheduler;
 
 #[path = "../../📚️library/🏗️build/🚢️fleet-status/⌨️command/🦀️.rs"]
 pub mod fleet;
+
+#[path = "../../📚️library/🏗️build/🛰️serve/⌨️command/🦀️.rs"]
+pub mod serve_status;
 
 pub use semio_framework_process_lease_status as lease_status;
 

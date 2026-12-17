@@ -1,0 +1,33 @@
+{
+  "title": "Investigate Local Replica Fleet Health",
+  "emoji": "🔧",
+  "status": "closed",
+  "description": "Identify this machine and resolve applicable fleet replica health issues.",
+  "summary": "Investigated g1-m15: replica and mesh running, memory pressure normal; recorded unresolved incoming queue, busy snapshot process and missing local prompt in health.md.",
+  "goal": "AI-OPTIMIZED-REPO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-16 16:38:50",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "prompt": "Identify this machine and resolve applicable fleet replica health issues."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-16 16:40:07",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "summary": "Investigated g1-m15: replica and mesh running, memory pressure normal; recorded unresolved incoming queue, busy snapshot process and missing local prompt in health.md.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/INVESTIGATE-LOCAL-REPLICA-FLEET-HEALTH/health.md"
+        }
+      ]
+    }
+  ]
+}

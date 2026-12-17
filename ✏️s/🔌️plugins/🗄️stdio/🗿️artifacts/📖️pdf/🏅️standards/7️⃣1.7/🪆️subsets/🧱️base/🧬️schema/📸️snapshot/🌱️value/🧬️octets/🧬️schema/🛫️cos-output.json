@@ -88,12 +88,7 @@
               "const": "str"
             },
             "value": {
-              "type": "array",
-              "items": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 255
-              }
+              "$ref": "#/$defs/Octets"
             }
           }
         },
@@ -195,12 +190,7 @@
               }
             },
             "data": {
-              "type": "array",
-              "items": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 255
-              }
+              "$ref": "#/$defs/Octets"
             },
             "filters": {
               "type": "array",
@@ -209,6 +199,10 @@
           }
         }
       ]
+    },
+    "Octets": {
+      "type": "string",
+      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)?$"
     },
     "Entry": {
       "type": "object",

@@ -52,3 +52,26 @@ SEMIO_OFFLOAD=pin:g1-server repo cargo --store=shared --configuration=prototype 
 ```
 
 Expect `[unit-cache] offload-decision` for `semio_os_mcp_plugin_runtime` (`pin`, then `attempt-done`, or `attempt-<reason>` naming why it stayed). To exercise the grant rule instead of the pin use `--offload=distribute` in place of the variable (expect `beyond-grant`). Before: `repo remote-execution status` should now report `reachable:true` with the token set.
+
+## Follow-up: native `repo cargo` had no offload layer
+
+Install 1 (generation `58b677a0…`) and install 2 (`1016e343…`) did not change `native-load6`/`native-load7`: no `offload-decision` lines, `gis_native_load` (est 5419 MiB vs grant 2310/2405) refused after 900 s. Root cause: the native `repo cargo` session (`🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs`) sets `RUSTC_WRAPPER=<repo>` and `repo` runs only the Rust scheduler (`semio_framework_repo_compiler_scheduler`). The TS unit-cache wrapper with its gate (`offloadGateV1`) and refused-unit engine only runs in the `repo run` driver chain, so every earlier fix was unreachable here.
+
+## Native offload hook (one engine)
+
+- Schema first: `Policy.offloadHook` in `🎟️admission/🧬️schema/🔣️.json` (setting `SEMIO_OFFLOAD`, `never` switch-off, entry `--semio-unit-cache-offload`, `localExit` 69, `probeMilliseconds` 5000, script path).
+- Rust scheduler (`🎟️admission/🦀️.rs`): before admission it sends a `probe` (no queueing); on `growthRequired:true` it runs `repo <script> --semio-unit-cache-offload <rustc> <args>`; on a `[parent-memory]`/final refusal it runs the same hook before reporting the refusal. Exit 69 keeps the unit local (normal admission); any other status is the remote status. `SEMIO_OFFLOAD=never` disables it.
+- TS entry `offloadNativeUnitV1` (`unit-cache/📜️script.ts`) calls `offloadRefusedUnitV1` (`🔁️refused-unit/🟦️.ts`), the same function the unit-cache wrapper's refused-unit retry now uses (queue + beyond-host wait, pin/distribute, outputs written to the unit's out dir, `offload-decision` logged). No second implementation.
+- Tests: `🧪️tests/🔁️refused-unit` (engine vectors `offload-hook.json` + SQLite oracle, 12 pass), `🎟️admission/🧪️tests/🪝️offload-hook` (Rust constants equal schema, probe and fallback present, 2 pass), `⌛️deadlines` 10 pass; headroom-first 7, failure-event 1, alone 1 pass.
+
+## Door: offloadable cargo runs take their reduced start at once
+
+Symptom: the verification cargo (generation `49c9924a…`) waited at the capacity door ("wants 1 job(s), 6404 MB", spare 2264 MB) because the run is priced at the learned test-binary peak (5419 MiB) and the reduced start (`floorMegabytes` 2112) only applied after the head-of-line wait, so the unit never reached the broker or the offload hook.
+
+Fix (schema first):
+- `host-capacity/🧬️schema/🔣️.json`: `Request.offloadable` (boolean, EN/DE description).
+- `host-capacity/🦀️cargo-grant/🧬️schema/🔣️.json`: `Policy.offload` (`SEMIO_OFFLOAD`, `never`); Rust `cargo::offload_allowed()` and TS `cargoOffloadAllowedV1()` read it (every mode but `never`).
+- Decision, both engines: a request with `floorMegabytes < minimumMegabytes` is relaxed to its floor at once when `offloadable` (`relaxedOf` in `📏️decision/🟦️.ts`, `relaxed` in `📏️decision/🎫️queue/🦀️.rs`).
+- Request builders: `Request::offloadable` (`📏️decision/🧭️run/policy.rs`, wire field `offloadable`), set in `🎫️gate/🚪️selection/learning.rs`; `boundCargoRequestV1(…, offloadable)` called with `cargoOffloadAllowedV1(environment)` from `🧰️tools/🏃️run/🟦️.ts` and the library `host-capacity/🟦️.ts`.
+- Tests: `host-capacity/🧪️tests/🚀️offloadable` (vectors + Python oracle, decision engine at the door; 2 pass); `🧪️tests/🦀️cargo-grant` (existing heavy-after-light test now runs under `SEMIO_OFFLOAD=never`, new counterpart under `distribute` admits the heavy crate without waiting; 26 pass); orchestration 4, frozen 1, graph-read-precedence 5, starved-minimum 3 pass. `host-capacity/🧪️tests/🟦️.ts` fails 6 on extra `chargedMegabytes`/`laneMegabytes` keys from another agent's in-flight gate edits (not touched by this change).
+- Rust edits are uncompiled until the next `repo run repo-mcp:install`.

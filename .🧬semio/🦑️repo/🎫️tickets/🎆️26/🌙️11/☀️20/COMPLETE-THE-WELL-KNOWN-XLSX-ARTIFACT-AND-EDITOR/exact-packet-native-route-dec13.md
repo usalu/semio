@@ -1,0 +1,26 @@
+# Exact candidate native compilation route
+
+Read-only survey at host sample 1797117989572. No queue, stage, overlay, build or grant was changed.
+
+The live queued PID 60856 is `repo cargo --store=shared --configuration=prototype --parallelism=1 --capture=<ticket>/🗑️generated/worksheet-read-credit-post/capture.json -- check --manifest-path /Users/ueli/.lv/o/3f08/st-agent-fe948b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/📖️worksheet-read/📦️packages/🦀️rust/Cargo.toml --locked --lib --message-format=json`. Its status request is 1,348 MB; it checks the worksheet-read crate, not the latest six-file Pack/packet candidate. Status forecasts it fits, but actual native priority can differ as documented in `worksheet-priority-lane-audit-dec13.md`.
+
+PID 24378 is already queued for `repo cargo --store=shared --configuration=prototype --parallelism=1 --capture=<ticket>/🗑️generated/native-rounding-and-settlement-cut/numeric.json -- test --locked --manifest-path /Users/ueli/.lv/o/3f08/st-agent-fe948b/🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust/Cargo.toml --test packet-original widened_exact_decimal_completes_under_eight_work`; it requests 3,005 MB and covers the older FE snapshot's numeric test, not the newest candidate. PID 25302 is an unrelated 3,005 MB mounted-store test using a different overlay. The newer `🗑️generated/worksheet-objects/inputs.json` lists six before/after bindings; at this observation all six existing before and all six after SHA-256 values match. The existing FE Pack driver, sequence, packet root and object-fields are the recorded **before** versions. The remaining two before files are other staged artifacts. Thus the queued jobs do not validate the current composed candidate; neither their success nor their reuse establishes it. Do not edit FE while the current jobs own it.
+
+FE's `.sync.json` is a warm stage journal and lists staged framework and XLSX paths including the new Pack receiving package, lockfiles, runtime and packet source. That list and the worksheet-objects map are not by themselves a complete immutable source closure. A new stage must explicitly bind the full FE composition, substitute all six authenticated after files, cover deletions/new files and exact workspace manifests/lockfiles, recheck every preimage and candidate hash, and retain the stage owner/overlay lock. A plain stage of only the six diffs would compose with the live tree, not the FE baseline. `repo stage cargo` creates/refreshes a short-path isolated overlay of live plus the supplied stage, maps a relative manifest into that overlay, and enters the normal Cargo gate. It cannot safely be assumed to inherit FE merely because FE is warm. Its documented shared store can reuse exact local or fleet unit-cache entries, but no cache-hit or complete closure is established without an admitted run; a source edit invalidates affected units.
+
+For a fully authenticated composed stage, the narrow first compilation that covers both the Pack library and the native packet library is:
+
+```text
+repo stage cargo <composed-stage> --store=shared --configuration=prototype -- check --manifest-path ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📋️packet/📦️packages/🦀️rust/Cargo.toml --locked --lib -j 1
+```
+
+The packet manifest directly depends on `semio-framework-pack-json`, so this checks both library dependency paths, but runs no tests. If successful, the targeted actual Pack test and native packet test require separate managed commands against the same immutable stage:
+
+```text
+repo stage cargo <composed-stage> --store=shared --configuration=prototype -- test --manifest-path 🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust/Cargo.toml --locked --test packet-original -j 1
+repo stage cargo <composed-stage> --store=shared --configuration=prototype -- test --manifest-path ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📋️packet/📦️packages/🦀️rust/Cargo.toml --locked --test native_packet_coverage -j 1
+```
+
+These commands are proposals only; the stage does not yet exist as a verified composition. Actual selected tests must be checked against the new behavior. `-j 1` is a concurrency limit, not a bypass of measured memory, unit admission, disk or host floor. All overlay paths and stage path lengths require the 256-character check.
+
+The sample recorded 4,384,350,208 host free bytes, below Cargo ingress's 8 GiB critical floor, and automatic disk GC was running. At the same sample 7,557 MB memory was available, the host floor was 3,276 MB, and other waiters included two 3,005 MB tests; allocations and timing change. Prior observed warm stage refresh was 89.9 seconds with nested relink 11.33 seconds, and a cold `pd` overlay took 265.8 seconds before disk refusal; neither predicts the next run. There is no evidence for a safe faster replacement or a lawful exact-closure hydration that skips the disk gate. Replacing a queued command discards its place, cannot make its old overlay contain newer files, and does not address the disk floor. Preserve all queued jobs and let the existing GC and gates resolve; remeasure and verify the full composition before any later authorized run.

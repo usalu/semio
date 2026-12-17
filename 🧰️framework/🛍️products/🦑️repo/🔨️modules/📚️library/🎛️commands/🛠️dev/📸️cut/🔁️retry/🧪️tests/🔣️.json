@@ -1,0 +1,1 @@
+{"cases":[{"code":"failed","key":"workspaces.cargo.prepared-lock-changed-during-held-callback","retry":true},{"code":"invalid","key":"workspaces.cargo.prepared-lock-changed-during-held-callback","retry":false},{"code":"failed","key":"workspaces.cargo.prepared-lock-required","retry":false}]}

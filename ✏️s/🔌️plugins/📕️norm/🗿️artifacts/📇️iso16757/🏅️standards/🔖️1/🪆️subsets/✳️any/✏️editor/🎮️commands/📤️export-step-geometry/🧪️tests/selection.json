@@ -1,0 +1,62 @@
+{
+  "contract": "semio.iso16757.step-box-selection/v1",
+  "target": "chosen",
+  "items": [
+    {
+      "id": "other",
+      "dimensions": [
+        8,
+        7,
+        6
+      ],
+      "result": "skip"
+    },
+    {
+      "id": "chosen",
+      "dimensions": [
+        2,
+        3,
+        4
+      ],
+      "result": "select",
+      "xyz": [
+        2,
+        4,
+        3
+      ]
+    },
+    {
+      "id": "chosen",
+      "dimensions": [
+        0.15,
+        0.1,
+        0.2
+      ],
+      "result": "select",
+      "xyz": [
+        0.15,
+        0.2,
+        0.1
+      ]
+    },
+    {
+      "id": "chosen",
+      "dimensions": [
+        0,
+        3,
+        4
+      ],
+      "result": "invalid"
+    }
+  ],
+  "topology": {
+    "xyz": [
+      2,
+      4,
+      3
+    ],
+    "volume": 24,
+    "denied": "preserve",
+    "cancel": "close"
+  }
+}

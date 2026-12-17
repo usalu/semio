@@ -1,0 +1,9 @@
+# Bounded Store Preflight for Paged Mutations
+
+The staged patch replaces mounted publication's synchronous declared-row and foreign-step scans for local paged emissions with a resumable cursor. Indexed page lookup avoids replaying any prefix. Each original effect visits at most 64 admitted mutations, records physical copy and Work, and reports progress without advancing the Store on the same turn. The cursor preserves flat-before-pages order in a mixed emission. It carries the unsplit row sum so `mutation.too-large` still reports the full declared count above 65,536. The mounted completion transfer resets the census when taking a new emission and includes the reset in the copy quote. There is also an invariant check for a shortened staged input.
+
+The factory census still runs independently because it checks the application's preparation footprint and byte bound. Input remains in the mounted emit until Store admission, so cancellation still retires the original owner. The existing foreign-step cold preparation fallback remains for inputs that advertise foreign output. The flat-only path uses its existing check. This cut addresses the paged path used by the staged XLSX paste publisher.
+
+`🗑️generated/store-census/candidate.patch` is checked against the live sources without applying it. The candidate archive includes exact source base digests, the neutral fixture and its SQLite oracle. The oracle checks seven census cases and four sequential replacement emissions, including equal-sized replacements with a changed foreign classification. Native compilation and actual paid publication testing are pending. The additional retained turns need a mounted maximum-size measurement.
+
+Additional source evidence is in [the Store publication audit](📋️store-publication-audit.md) and [the census review](📋️store-census-review.md).

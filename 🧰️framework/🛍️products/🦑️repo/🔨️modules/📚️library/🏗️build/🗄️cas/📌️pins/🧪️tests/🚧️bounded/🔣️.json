@@ -1,0 +1,8 @@
+[
+  {"name": "all fit", "sizes": [10, 20, 30], "limitBytes": 100, "kept": [0, 1, 2]},
+  {"name": "exact fit", "sizes": [40, 60], "limitBytes": 100, "kept": [0, 1]},
+  {"name": "newest shed first", "sizes": [40, 40, 40, 5], "limitBytes": 100, "kept": [0, 1]},
+  {"name": "first alone exceeds", "sizes": [200, 1], "limitBytes": 100, "kept": []},
+  {"name": "no limit keeps all", "sizes": [200, 300], "limitBytes": null, "kept": [0, 1]},
+  {"name": "missing objects cost nothing", "sizes": [0, 90, 0, 20], "limitBytes": 100, "kept": [0, 1, 2]}
+]

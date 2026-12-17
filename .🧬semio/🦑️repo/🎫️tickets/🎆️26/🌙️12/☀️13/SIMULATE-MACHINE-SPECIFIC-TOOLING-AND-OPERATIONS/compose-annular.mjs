@@ -1,0 +1,8 @@
+import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import {fileURLToPath} from 'node:url';import {applyPatch,createTwoFilesPatch,parsePatch} from 'diff';
+const root='/Users/ueli/Documents/semio',ticket=path.dirname(fileURLToPath(import.meta.url));
+const base=path.join(root,'✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any');
+const artifact=path.join(root,'✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d');const sql=path.join(base,'🚪️io/🪶️sqlite/📸️snapshot');
+const sections=['model','flow','sql-ts','sql-rust','semantic','tests','exhaustive','flow-test','editor','native-sql-test','law'];let files=new Map();
+for(const section of sections)for(const patch of parsePatch(fs.readFileSync(path.join(ticket,'annular-'+section+'.patch'),'utf8'))){let name=patch.oldFileName;let file=name.startsWith('/')?name:name.startsWith('✏️s/')?path.join(root,name):name.startsWith('🔨️modules/')?path.join(artifact,name):['sql-ts','sql-rust','tests'].includes(section)?path.join(sql,name):path.join(base,name);let before=files.get(file)??fs.readFileSync(file,'utf8');let after=applyPatch(before,patch);if(after===false)throw Error(section+': '+file);files.set(file,after);}
+let output='',anchors={};for(const [file,after] of files){let before=fs.readFileSync(file,'utf8'),name=path.relative(root,file);output+=createTwoFilesPatch('a/'+name,'b/'+name,before,after,'','',{context:3});anchors[name]=crypto.createHash('sha256').update(before).digest('hex');}
+fs.writeFileSync(path.join(ticket,'annular-combined.patch'),output);fs.writeFileSync(path.join(ticket,'annular-anchors.json'),JSON.stringify(anchors,null,2)+'\n');console.log('Composed '+files.size+' files');

@@ -423,6 +423,7 @@
                 "uv",
                 "cmake",
                 "ninja",
+                "openssh",
                 "cargo-nextest",
                 "cargo-llvm-cov"
               ]

@@ -1,0 +1,8 @@
+{
+  "name": "@semio-tech/repo-cache-gc-in-use-rs",
+  "tags": [
+    "lang:rust",
+    "role:library",
+    "family:repo-cache-gc-in-use"
+  ]
+}

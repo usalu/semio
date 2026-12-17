@@ -61,13 +61,13 @@ test("the retained workbench measures agree with independent polygon geometry", 
   const face = mesh.faces[inspection.face]!;
   const [a, b, c] = face.map(point);
   const center = face.reduce((sum, vertex) => sum.add(point(vertex)), new Vector3()).divideScalar(face.length);
-  expect(point(inspection.vertex).toArray()).toEqual(inspection.position);
-  expect(a!.toArray()).toEqual(inspection.start);
-  expect(b!.toArray()).toEqual(inspection.end);
+  expect(point(inspection.vertex).toArray() as unknown).toEqual(inspection.position);
+  expect(a!.toArray() as unknown).toEqual(inspection.start);
+  expect(b!.toArray() as unknown).toEqual(inspection.end);
   expect(a!.distanceTo(b!)).toBe(inspection.length);
   expect(face).toEqual(inspection.vertices);
   new Triangle(a!, b!, c!).getNormal(new Vector3()).toArray().forEach((axis, index) => expect(axis).toBeCloseTo(inspection.normal[index]!, 12));
-  expect(center.toArray()).toEqual(inspection.center);
+  expect(center.toArray() as unknown).toEqual(inspection.center);
 });
 
 test("the OBJ workbench specimen imports as a polygon with the independent OBJLoader surface", () => {

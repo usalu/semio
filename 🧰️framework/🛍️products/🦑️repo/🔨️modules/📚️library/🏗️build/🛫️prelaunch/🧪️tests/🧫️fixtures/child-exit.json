@@ -1,0 +1,112 @@
+[
+  {
+    "name": "clean",
+    "code": 0,
+    "finish": true,
+    "errors": 0,
+    "diagnostic": "",
+    "cancel": "none",
+    "outcome": "clean",
+    "expected": 0
+  },
+  {
+    "name": "silent-gate-refusal",
+    "code": 75,
+    "finish": null,
+    "errors": 0,
+    "diagnostic": "owned Cargo gate refused the checkout",
+    "cancel": "none",
+    "outcome": "unavailable",
+    "expected": 75
+  },
+  {
+    "name": "success-frame-nonzero",
+    "code": 101,
+    "finish": true,
+    "errors": 0,
+    "diagnostic": "Cargo failed after emitting its summary",
+    "cancel": "none",
+    "outcome": "unavailable",
+    "expected": 75
+  },
+  {
+    "name": "failed-finish-without-rustc-errors",
+    "code": 101,
+    "finish": false,
+    "errors": 0,
+    "diagnostic": "Cargo could not resolve the manifest",
+    "cancel": "none",
+    "outcome": "unavailable",
+    "expected": 75
+  },
+  {
+    "name": "rustc-error-before-finish",
+    "code": 101,
+    "finish": null,
+    "errors": 1,
+    "diagnostic": "",
+    "cancel": "none",
+    "outcome": "broken",
+    "expected": 1
+  },
+  {
+    "name": "rustc-error-finished",
+    "code": 101,
+    "finish": false,
+    "errors": 1,
+    "diagnostic": "",
+    "cancel": "none",
+    "outcome": "broken",
+    "expected": 1
+  },
+  {
+    "name": "truncated-success",
+    "code": 0,
+    "finish": null,
+    "errors": 0,
+    "diagnostic": "",
+    "cancel": "none",
+    "outcome": "unavailable",
+    "expected": 75
+  },
+  {
+    "name": "child-cancelled",
+    "code": 130,
+    "finish": true,
+    "errors": 0,
+    "diagnostic": "",
+    "cancel": "none",
+    "outcome": "cancelled",
+    "expected": 130
+  },
+  {
+    "name": "before-dispatch-cancelled",
+    "code": 0,
+    "finish": true,
+    "errors": 0,
+    "diagnostic": "",
+    "cancel": "before",
+    "outcome": "cancelled",
+    "expected": 130
+  },
+  {
+    "name": "silent-child-cancelled",
+    "code": 0,
+    "finish": null,
+    "errors": 0,
+    "diagnostic": "",
+    "cancel": "during",
+    "outcome": "cancelled",
+    "expected": 130
+  },
+  {
+    "name": "finished-child-still-running",
+    "code": 0,
+    "finish": true,
+    "errors": 0,
+    "diagnostic": "",
+    "cancel": "during",
+    "outcome": "cancelled",
+    "expected": 130
+  }
+]

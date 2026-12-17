@@ -1,0 +1,5767 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/build/fleet-status/v1",
+ "title": "Fleet status: one read-only picture of the shared workspace (runs, queues, memory, Bazel servers, storage, sealed implementation, graph generation)",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "version": 1,
+    "runs": {
+     "whoCharacters": 12,
+     "whatCharacters": 24,
+     "commandCharacters": 80,
+     "resourceCharacters": 60,
+     "exclusiveShown": 3,
+     "maximumRows": 200,
+     "parentWalk": 16
+    },
+    "queues": {
+     "maximumLeaseQueues": 12,
+     "maximumWaitersShown": 6
+    },
+    "readers": {
+     "timeoutMilliseconds": 5000,
+     "interactiveMilliseconds": 400,
+     "observeMilliseconds": 50,
+     "interactiveReaders": ["backlog", "broken", "cas", "fleet", "generation", "health", "memory", "rates", "sealed", "storage", "workers"],
+     "maximumBuildOwners": 64,
+     "maximumMemoryRecordBytes": 262144,
+     "mappingFreshSeconds": 600,
+     "crashLoopFreshSeconds": 1200
+    },
+    "graph": {
+     "builderResources": [
+      "build-graph-state:",
+      "repository-graph-facts:"
+     ],
+     "claimResources": [
+      "graph-claim:"
+     ],
+     "slotResources": [
+      "graph-claim-slot:"
+     ]
+    },
+    "findings": {
+     "maximum": 30,
+     "maximumKeyDiffsShown": 8,
+     "underReservedBasisPoints": 15000,
+     "capacityWaitSeconds": 600,
+     "sampleStaleSeconds": 30,
+     "leaseWaitSeconds": 900,
+     "imageFullBasisPoints": 9000,
+     "imageShownBasisPoints": 8000,
+     "workerMemoryStaleSeconds": 60,
+     "workerDiskLowBytes": 25769803776,
+     "workerDiskCriticalBytes": 8589934592,
+     "workerDiskStaleSeconds": 1800,
+     "workerOfflineAlertSeconds": 900,
+     "workerSwapWarnBasisPoints": 2500,
+     "workerCacheRefusedMinimum": 2,
+     "wardenOverheadBasisPoints": 500
+    },
+    "rates": {
+     "windowsSeconds": [300, 3600, 86400],
+     "metrics": [
+      "build.units.compiled",
+      "build.units.restored.local",
+      "build.units.restored.fleet",
+      "build.units.stored",
+      "build.units.skipped",
+      "cache.local.hit",
+      "cache.local.miss",
+      "exec.offload.out",
+      "exec.offload.fellback",
+      "exec.refused",
+      "warden.cancelled",
+      "cache.skip.spool-full",
+      "cache.skip.upload-expired",
+      "cache.skip.upload-expired-down",
+      "cache.skip.upload-expired-denied",
+      "cache.skip.upload-entry-gone",
+      "cache.skip.upload-failed",
+      "cache.skip.upload-dropped",
+      "cache.skip.key-incomplete",
+      "cache.skip.path-dependent",
+      "cache.skip.read-only",
+      "cache.skip.diverged",
+      "cache.skip.breaker-denied",
+      "cache.skip.other",
+      "exec.decline.local-slot",
+      "exec.decline.cheap",
+      "exec.decline.unmapped-path",
+      "exec.decline.infrastructure",
+      "exec.decline.unmeasured",
+      "exec.decline.pin-failed",
+      "exec.decline.not-portable",
+      "exec.decline.worker-policy",
+      "exec.decline.no-idle-machine",
+      "exec.decline.queue-timeout",
+      "exec.decline.incomplete-inputs",
+      "exec.decline.no-endpoint",
+      "exec.decline.no-credential",
+      "exec.decline.inputs-too-large",
+      "exec.decline.unreadable-input",
+      "exec.decline.no-compatible-worker",
+      "exec.decline.toolchain-missing",
+      "exec.decline.path-dependent-output",
+      "exec.decline.remote-failed-local-redo",
+      "exec.decline.crate-type",
+      "exec.decline.source-kind",
+      "exec.decline.final-wait",
+      "exec.decline.beyond-host-local",
+      "exec.decline.deadline",
+      "exec.decline.silent",
+      "exec.decline.requeue",
+      "exec.decline.operation-lost",
+      "exec.decline.breaker-open",
+      "exec.decline.unreadable-result",
+      "exec.decline.other",
+      "cache.remote.ac.hit",
+      "cache.remote.ac.miss",
+      "cache.remote.ac.put",
+      "cache.remote.ac.conflict",
+      "cache.remote.cas.hit",
+      "cache.remote.cas.miss",
+      "cache.remote.cas.put",
+      "cache.remote.nx.hit",
+      "cache.remote.nx.miss",
+      "cache.remote.nx.put",
+      "cache.remote.refused",
+      "cache.refused.unauthorized",
+      "cache.refused.forbidden",
+      "cache.refused.throttled",
+      "cache.refused.busy",
+      "cache.refused.full",
+      "cache.refused.gateway",
+      "cache.refused.timeout",
+      "cache.refused.unreachable",
+      "cache.refused.healing",
+      "cache.refused.other",
+      "cache.remote.ac.miss.new",
+      "cache.remote.ac.miss.evicted",
+      "cache.remote.ac.miss.stale",
+      "cache.remote.ac.miss.other"
+     ]
+    },
+    "digestCharacters": 12,
+    "summary": {
+     "maximumSubjects": 8,
+     "textCharacters": 200,
+     "maximumOriginMetrics": 4,
+     "maximumFleetMetrics": 16,
+     "maximumReasonsShown": 6,
+     "phaseCharacters": 40,
+     "anomalousMetrics": [
+      "cache.skip.spool-full",
+      "cache.skip.upload-expired",
+      "cache.skip.upload-expired-down",
+      "cache.skip.upload-expired-denied",
+      "cache.skip.upload-entry-gone",
+      "cache.skip.upload-failed",
+      "cache.skip.upload-dropped",
+      "cache.skip.key-incomplete",
+      "cache.skip.path-dependent",
+      "cache.skip.read-only",
+      "cache.skip.diverged",
+      "cache.skip.breaker-denied",
+      "cache.skip.other",
+      "exec.offload.fellback",
+      "exec.refused",
+      "warden.cancelled",
+      "cache.remote.refused",
+      "cache.refused.unauthorized",
+      "cache.refused.forbidden",
+      "cache.refused.throttled",
+      "cache.refused.busy",
+      "cache.refused.full",
+      "cache.refused.gateway",
+      "cache.refused.timeout",
+      "cache.refused.unreachable",
+      "cache.refused.healing",
+      "cache.refused.other",
+      "cache.remote.ac.miss.new",
+      "cache.remote.ac.miss.evicted",
+      "cache.remote.ac.miss.stale",
+      "cache.remote.ac.miss.other",
+      "exec.decline.infrastructure",
+      "exec.decline.pin-failed",
+      "exec.decline.not-portable",
+      "exec.decline.queue-timeout",
+      "exec.decline.incomplete-inputs",
+      "exec.decline.unmapped-path",
+      "exec.decline.other"
+     ],
+     "sections": [
+      "summary",
+      "memory",
+      "runs",
+      "queues",
+      "bazel",
+      "storage",
+      "sealed",
+      "generation",
+      "scheduler",
+      "fleet",
+      "workers",
+      "cas",
+      "retention",
+      "offload",
+      "rates",
+      "broken",
+      "health",
+      "findings",
+      "sources"
+     ],
+     "originReaders": ["fleet", "workers", "rates"],
+     "sectionReaders": {
+      "memory": ["memory"],
+      "bazel": ["bazel"],
+      "storage": ["storage"],
+      "sealed": ["sealed"],
+      "generation": ["generation"],
+      "scheduler": ["scheduler"],
+      "fleet": ["fleet"],
+      "workers": ["workers", "memory"],
+      "cas": ["cas"],
+      "offload": ["offload"],
+      "rates": ["rates"],
+      "broken": ["broken"],
+      "health": ["health"]
+     }
+    }
+   }
+  },
+  "PolicySchema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "digestCharacters",
+    "findings",
+    "graph",
+    "queues",
+    "rates",
+    "readers",
+    "runs",
+    "summary",
+    "version"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "runs": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "commandCharacters",
+      "exclusiveShown",
+      "maximumRows",
+      "parentWalk",
+      "resourceCharacters",
+      "whatCharacters",
+      "whoCharacters"
+     ],
+     "properties": {
+      "whoCharacters": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "whatCharacters": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "commandCharacters": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "resourceCharacters": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "exclusiveShown": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "maximumRows": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "parentWalk": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    "queues": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "maximumLeaseQueues",
+      "maximumWaitersShown"
+     ],
+     "properties": {
+      "maximumLeaseQueues": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "maximumWaitersShown": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    "readers": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "maximumBuildOwners",
+      "mappingFreshSeconds",
+      "crashLoopFreshSeconds",
+      "maximumMemoryRecordBytes",
+      "timeoutMilliseconds",
+      "interactiveMilliseconds",
+      "interactiveReaders",
+      "observeMilliseconds"
+     ],
+     "properties": {
+      "interactiveMilliseconds": {"type": "integer", "minimum": 1},
+      "observeMilliseconds": {"type": "integer", "minimum": 1},
+      "interactiveReaders": {"type": "array", "items": {"type": "string"}},
+      "mappingFreshSeconds": {"type": "integer", "minimum": 1},
+      "crashLoopFreshSeconds": {"type": "integer", "minimum": 1},
+      "maximumMemoryRecordBytes": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "timeoutMilliseconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "maximumBuildOwners": {
+       "type": "integer",
+       "minimum": 1
+      }
+     }
+    },
+    "graph": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "builderResources",
+      "claimResources",
+      "slotResources"
+     ],
+     "properties": {
+      "builderResources": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "claimResources": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "slotResources": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "findings": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "capacityWaitSeconds",
+      "imageFullBasisPoints",
+      "imageShownBasisPoints",
+      "leaseWaitSeconds",
+      "maximum",
+      "maximumKeyDiffsShown",
+      "sampleStaleSeconds",
+      "underReservedBasisPoints",
+      "wardenOverheadBasisPoints",
+      "workerDiskCriticalBytes",
+      "workerDiskLowBytes",
+      "workerDiskStaleSeconds",
+      "workerMemoryStaleSeconds",
+      "workerOfflineAlertSeconds",
+      "workerCacheRefusedMinimum",
+      "workerSwapWarnBasisPoints"
+     ],
+     "properties": {
+      "workerDiskCriticalBytes": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "workerDiskLowBytes": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "workerDiskStaleSeconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "workerMemoryStaleSeconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "workerOfflineAlertSeconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "workerCacheRefusedMinimum": {
+       "description": "How many requests of a worker the remote cache must have refused (401 or 403) inside the first rate window before the finding worker-cache-refused names it; a worker that is refused backs off, so the count stays small while it lasts.",
+       "type": "integer",
+       "minimum": 1
+      },
+      "workerSwapWarnBasisPoints": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "wardenOverheadBasisPoints": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "maximum": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "maximumKeyDiffsShown": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "underReservedBasisPoints": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "capacityWaitSeconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "sampleStaleSeconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "leaseWaitSeconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "imageFullBasisPoints": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "imageShownBasisPoints": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    "rates": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": ["windowsSeconds", "metrics"],
+     "properties": {
+      "windowsSeconds": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 1}},
+      "metrics": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+     }
+    },
+    "digestCharacters": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "summary": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "anomalousMetrics",
+      "maximumFleetMetrics",
+      "maximumOriginMetrics",
+      "maximumReasonsShown",
+      "maximumSubjects",
+      "phaseCharacters",
+      "originReaders",
+      "sectionReaders",
+      "sections",
+      "textCharacters"
+     ],
+     "properties": {
+      "maximumSubjects": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "textCharacters": {
+       "type": "integer",
+       "minimum": 2
+      },
+      "maximumOriginMetrics": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "maximumFleetMetrics": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "maximumReasonsShown": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "phaseCharacters": {
+       "type": "integer",
+       "minimum": 2
+      },
+      "anomalousMetrics": {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "type": "string"
+       }
+      },
+      "originReaders": {"type":"array","uniqueItems":true,"minItems":1,"items":{"type":"string","minLength":1}},
+      "sectionReaders": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+         "enum": ["backlog", "broken", "health", "leases", "capacity", "bazel", "storage", "sealed", "generation", "scheduler", "fleet", "workers", "memory", "cas", "offload", "rates"]
+        }
+       }
+      },
+      "sections": {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "enum": [
+         "summary",
+         "memory",
+         "runs",
+         "queues",
+         "bazel",
+         "storage",
+         "sealed",
+         "generation",
+         "scheduler",
+         "fleet",
+         "workers",
+         "cas",
+         "retention",
+         "offload",
+         "rates",
+         "broken",
+         "health",
+         "findings",
+         "sources"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "Messages": {
+   "const": {
+    "header": {
+     "en": "Fleet {time}: {running} running, {blocked} blocked, {waiting} waiting; {alerts} alert(s), {warnings} warning(s)",
+     "de": "Flotte {time}: {running} laufen, {blocked} blockiert, {waiting} warten; {alerts} Alarm(e), {warnings} Warnung(en)"
+    },
+    "memory": {
+     "en": "Memory: {admitted} MB admitted, {observed} MB real over {grants} run(s); host {available} of {total} MB free, {spare} MB above the {floor} MB floor; pressure {pressure}, swap {swap} MB, load {load}; sample {age} old",
+     "de": "Speicher: {admitted} MB zugesagt, {observed} MB real in {grants} Lauf/Läufen; Rechner {available} von {total} MB frei, {spare} MB über der Untergrenze von {floor} MB; Druck {pressure}, Auslagerung {swap} MB, Last {load}; Messung {age} alt"
+    },
+    "memoryNone": {
+     "en": "Memory: {admitted} MB admitted, {observed} MB real over {grants} run(s); no host sample available",
+     "de": "Speicher: {admitted} MB zugesagt, {observed} MB real in {grants} Lauf/Läufen; keine Messung des Rechners verfügbar"
+    },
+    "runsHeader": {
+     "en": "Runs ({count}, {shown} shown)",
+     "de": "Läufe ({count}, {shown} angezeigt)"
+    },
+    "runsNone": {
+     "en": "Runs: none registered",
+     "de": "Läufe: keine registriert"
+    },
+    "run": {
+     "en": "  {pid} {state} {who} {what}{progress}{eta} · {age} · {priority} · code {code} · memory {memory}{waiting}",
+     "de": "  {pid} {state} {who} {what}{progress}{eta} · {age} · {priority} · Code {code} · Speicher {memory}{waiting}"
+    },
+    "state.running": {
+     "en": "running",
+     "de": "läuft"
+    },
+    "state.blocked": {
+     "en": "blocked",
+     "de": "blockiert"
+    },
+    "state.waiting": {
+     "en": "waiting",
+     "de": "wartet"
+    },
+    "code.current": {
+     "en": "current",
+     "de": "aktuell"
+    },
+    "code.older": {
+     "en": "older",
+     "de": "älter"
+    },
+    "code.unknown": {
+     "en": "unknown",
+     "de": "unbekannt"
+    },
+    "priority.interactive": {
+     "en": "interactive",
+     "de": "interaktiv"
+    },
+    "priority.agent": {
+     "en": "agent",
+     "de": "Agent"
+    },
+    "priority.background": {
+     "en": "background",
+     "de": "Hintergrund"
+    },
+    "priority.unknown": {
+     "en": "-",
+     "de": "-"
+    },
+    "progress": {
+     "en": " {phase}{counter}",
+     "de": " {phase}{counter}"
+    },
+    "eta": {
+     "en": " · about {eta} left",
+     "de": " · noch ca. {eta}"
+    },
+    "etaOverdue": {
+     "en": " · longer than usual",
+     "de": " · länger als üblich"
+    },
+    "memoryPair": {
+     "en": "{admitted}/{observed} MB",
+     "de": "{admitted}/{observed} MB"
+    },
+    "memoryPairNone": {
+     "en": "-",
+     "de": "-"
+    },
+    "waiting.lease": {
+     "en": " · waits {waited} for {subject}{estimate}",
+     "de": " · wartet seit {waited} auf {subject}{estimate}"
+    },
+    "waiting.capacity": {
+     "en": " · waits {waited} for memory ({subject}){estimate}",
+     "de": " · wartet seit {waited} auf Speicher ({subject}){estimate}"
+    },
+    "estimate": {
+     "en": ", about {estimate} more",
+     "de": ", noch ca. {estimate}"
+    },
+    "queuesHeader": {
+     "en": "Queues",
+     "de": "Warteschlangen"
+    },
+    "queue.graph": {
+     "en": "  Graph: builder pid {pid} {phase}{counter}, held {held}{eta}; {computers} computer(s), {slots} slot(s), {waiting} waiting{longest}{estimate}",
+     "de": "  Graph: Builder pid {pid} {phase}{counter}, seit {held}{eta}; {computers} Rechner, {slots} Slot(s), {waiting} wartend{longest}{estimate}"
+    },
+    "queue.graphIdle": {
+     "en": "  Graph: no builder; {computers} computer(s), {waiting} waiting{longest}",
+     "de": "  Graph: kein Builder; {computers} Rechner, {waiting} wartend{longest}"
+    },
+    "queue.longest": {
+     "en": " (longest {waited})",
+     "de": " (längste {waited})"
+    },
+    "queue.capacity": {
+     "en": "  Capacity: {grants} granted, {waiters} waiting, {spare} MB spare above the {floor} MB floor",
+     "de": "  Kapazität: {grants} zugesagt, {waiters} wartend, {spare} MB frei über der Untergrenze von {floor} MB"
+    },
+    "queue.capacityWaiter": {
+     "en": "    #{position} pid {pid} {operation} needs {need} MB, waited {waited}, {reason}{estimate}",
+     "de": "    #{position} pid {pid} {operation} braucht {need} MB, wartet seit {waited}, {reason}{estimate}"
+    },
+    "queue.lease": {
+     "en": "  Lease {resource} [{class}]: {holders}",
+     "de": "  Lease {resource} [{class}]: {holders}"
+    },
+    "queue.leaseHolder": {
+     "en": "pid {pid} {mode} {held}{eta}",
+     "de": "pid {pid} {mode} seit {held}{eta}"
+    },
+    "queue.leaseNoHolder": {
+     "en": "no holder",
+     "de": "kein Halter"
+    },
+    "queue.leaseWaiter": {
+     "en": "    #{position} pid {pid} {mode} waited {waited}{estimate}",
+     "de": "    #{position} pid {pid} {mode} wartet seit {waited}{estimate}"
+    },
+    "queue.leasesOmitted": {
+     "en": "  … {count} more lease queue(s)",
+     "de": "  … {count} weitere Lease-Warteschlange(n)"
+    },
+    "queue.none": {
+     "en": "  nothing queued",
+     "de": "  nichts in Warteschlangen"
+    },
+    "bazel": {
+     "en": "Bazel: {live} server(s) live ({rss} MB), {held} of {slots} slot(s) held",
+     "de": "Bazel: {live} Server aktiv ({rss} MB), {held} von {slots} Slot(s) belegt"
+    },
+    "bazelServer": {
+     "en": "  {slot} pid {pid} {rss} MB {state}",
+     "de": "  {slot} pid {pid} {rss} MB {state}"
+    },
+    "bazel.held": {
+     "en": "held by pid {holder}",
+     "de": "belegt von pid {holder}"
+    },
+    "bazel.idle": {
+     "en": "idle",
+     "de": "untätig"
+    },
+    "storage": {
+     "en": "Storage: host free {free} GiB (floor {floor} GiB); machine budget {used} of {effective} GiB used, {over} GiB over, {evict} GiB to evict ({source})",
+     "de": "Speicher auf Datenträger: Rechner frei {free} GiB (Untergrenze {floor} GiB); Rechnerbudget {used} von {effective} GiB belegt, {over} GiB darüber, {evict} GiB zu räumen ({source})"
+    },
+    "storageImage": {
+     "en": "  {id} {used} of {capacity} GiB ({percent}%)",
+     "de": "  {id} {used} von {capacity} GiB ({percent} %)"
+    },
+    "sealed": {
+     "en": "Implementation ({mode}): {count} snapshot(s), {drifted} drifted, {blocked} blocked",
+     "de": "Implementierung ({mode}): {count} Image(s), {drifted} abgewichen, {blocked} blockiert"
+    },
+    "sealedEntry": {
+     "en": "  {entry} {digest} promoted {age} ago, {files} files, {freshness}",
+     "de": "  {entry} {digest} vor {age} übernommen, {files} Dateien, {freshness}"
+    },
+    "fresh.true": {
+     "en": "fresh",
+     "de": "frisch"
+    },
+    "fresh.false": {
+     "en": "live tree has moved on ({changed} change(s))",
+     "de": "Arbeitsbaum ist weitergezogen ({changed} Änderung(en))"
+    },
+    "fresh.null": {
+     "en": "freshness unknown",
+     "de": "Frische unbekannt"
+    },
+    "generation": {
+     "en": "Generation {number}: built {kind} {age} ago ({dirty} dirty owner(s)); verified {covered} of {count} owners ({percent}%) {verified} ago",
+     "de": "Generation {number}: {kind} gebaut vor {age} ({dirty} geänderte Eigentümer); geprüft {covered} von {count} Eigentümern ({percent} %) vor {verified}"
+    },
+    "generationNone": {
+     "en": "Generation: none published",
+     "de": "Generation: keine veröffentlicht"
+    },
+    "findingsHeader": {
+     "en": "Findings",
+     "de": "Befunde"
+    },
+    "finding": {
+     "en": "  [{severity}] {text}",
+     "de": "  [{severity}] {text}"
+    },
+    "severity.alert": {
+     "en": "alert",
+     "de": "Alarm"
+    },
+    "severity.warn": {
+     "en": "warning",
+     "de": "Warnung"
+    },
+    "severity.info": {
+     "en": "info",
+     "de": "Info"
+    },
+    "sources": {
+     "en": "Sources: {count} readers answered in {milliseconds} ms",
+     "de": "Quellen: {count} Leser antworteten in {milliseconds} ms"
+    },
+    "sourcesFailed": {
+     "en": "Sources: {failed} of {count} failed: {list}",
+     "de": "Quellen: {failed} von {count} fehlgeschlagen: {list}"
+    },
+    "unavailable": {
+     "en": "{section}: unavailable ({reason})",
+     "de": "{section}: nicht verfügbar ({reason})"
+    },
+    "unit.s": {
+     "en": "{n} s",
+     "de": "{n} s"
+    },
+    "unit.min": {
+     "en": "{n} min",
+     "de": "{n} min"
+    },
+    "unit.h": {
+     "en": "{n} h",
+     "de": "{n} h"
+    },
+    "finding.cycle": {
+     "en": "Deadlock cycle among leases: {subject}",
+     "de": "Verklemmungszyklus bei Leases: {subject}"
+    },
+    "finding.holder-stuck": {
+     "en": "pid {pid} holds {resource} without progress for {minutes} min",
+     "de": "pid {pid} hält {resource} seit {minutes} min ohne Fortschritt"
+    },
+    "finding.holder-stale": {
+     "en": "pid {pid} holds {resource} with older code than {ids}",
+     "de": "pid {pid} hält {resource} mit älterem Code ({ids})"
+    },
+    "finding.memory-pressure": {
+     "en": "Host memory pressure is {pressure}",
+     "de": "Der Speicherdruck des Rechners ist {pressure}"
+    },
+    "finding.sample-stale": {
+     "en": "The host sample is {age} old, so admission lets one run in at a time",
+     "de": "Die Messung des Rechners ist {age} alt, daher wird nur ein Lauf nach dem anderen zugelassen"
+    },
+    "finding.under-reserved": {
+     "en": "pid {pid} uses {observed} MB but only {reserved} MB are admitted",
+     "de": "pid {pid} nutzt {observed} MB, zugesagt sind aber nur {reserved} MB"
+    },
+    "finding.capacity-wait": {
+     "en": "pid {pid} waits {waited} for memory ({operation}, needs {need} MB)",
+     "de": "pid {pid} wartet seit {waited} auf Speicher ({operation}, braucht {need} MB)"
+    },
+    "finding.lease-wait": {
+     "en": "pid {pid} waits {waited} for {resource}",
+     "de": "pid {pid} wartet seit {waited} auf {resource}"
+    },
+    "finding.disk-low": {
+     "en": "Host disk space {free} GiB is below the {floor} GiB floor",
+     "de": "Freier Datenträgerplatz {free} GiB liegt unter der Untergrenze von {floor} GiB"
+    },
+    "finding.disk-over-budget": {
+     "en": "The caches exceed the machine budget by {over} GiB",
+     "de": "Die Caches überschreiten das Rechnerbudget um {over} GiB"
+    },
+    "finding.image-full": {
+     "en": "Image {id} is {percent}% full",
+     "de": "Image {id} ist zu {percent} % voll"
+    },
+    "finding.cas-near-cap": {
+     "en": "The host content store holds {used} GiB of its {cap} GiB cap in force, {free} GiB free against a {reserve} GiB reserve; largest holder {holder} with {holderSize} GiB",
+     "de": "Der Host-Inhaltsspeicher hält {used} GiB seiner wirksamen Grenze von {cap} GiB, {free} GiB frei bei {reserve} GiB Reserve; größter Halter {holder} mit {holderSize} GiB"
+    },
+    "finding.cas-over-cap": {
+     "en": "The host content store is at or over its limits: {used} GiB of its {cap} GiB cap in force, {free} GiB free against a {reserve} GiB reserve; largest holder {holder} with {holderSize} GiB",
+     "de": "Der Host-Inhaltsspeicher liegt an oder über seinen Grenzen: {used} GiB von {cap} GiB wirksamer Grenze, {free} GiB frei bei {reserve} GiB Reserve; größter Halter {holder} mit {holderSize} GiB"
+    },
+    "finding.sealed-blocked": {
+     "en": "The implementation snapshot {entry} is blocked: {first}",
+     "de": "Das Implementierungs-Image {entry} ist blockiert: {first}"
+    },
+    "finding.sealed-drifted": {
+     "en": "The live tree changed after snapshot {entry} ({changed} change(s))",
+     "de": "Der Arbeitsbaum änderte sich nach dem Image {entry} ({changed} Änderung(en))"
+    },
+    "finding.unit-cache-denied": {
+     "en": "{origin} is refused by the fleet cache ({count} unit(s) expired in the upload queue unshared in the last {window}): its signed request is refused (clock off, registration missing or stale, server restarting); the agent re-publishes the registration by itself, and nothing it builds seeds or uses the fleet until it is accepted",
+     "de": "{origin} wird vom Flotten-Cache abgewiesen ({count} Einheit(en) in den letzten {window} unverteilt in der Upload-Warteschlange verfallen): seine signierte Anfrage wird abgewiesen (Uhr falsch, Registrierung fehlt oder veraltet, Server startet neu); der Agent veröffentlicht die Registrierung selbst neu, und nichts, was es baut, speist oder nutzt die Flotte, bis sie angenommen wird"
+    },
+    "finding.unit-key-machine-dependent": {
+     "en": "{crate} has different unit keys on {origins} although the source is the same: differing key components {components}; the machines do not share this unit",
+     "de": "{crate} hat auf {origins} verschiedene Einheitenschlüssel bei gleichem Quelltext: abweichende Schlüsselbestandteile {components}; die Maschinen teilen diese Einheit nicht"
+    },
+    "fleet.keys": {
+     "en": "    unit keys of recent misses: {origins} origin(s) sampled, {units} unit(s) seen on several, {differing} with different keys ({dependent} with the same source); differing components: {components}",
+     "de": "    Einheitenschlüssel der letzten Fehlgriffe: {origins} Ursprung/Ursprünge, {units} Einheit(en) auf mehreren gesehen, {differing} mit verschiedenen Schlüsseln ({dependent} bei gleichem Quelltext); abweichende Bestandteile: {components}"
+    },
+    "fleet.keydiff": {
+     "en": "      {crate} on {origins}: {components} ({source})",
+     "de": "      {crate} auf {origins}: {components} ({source})"
+    },
+    "fleet.keyvalue": {
+     "en": "        {component}: {texts}",
+     "de": "        {component}: {texts}"
+    },
+    "fleet.keysame": {"en": "same source", "de": "gleicher Quelltext"},
+    "fleet.keyedit": {"en": "source differs", "de": "Quelltext verschieden"},
+    "finding.unit-cache-read-only": {
+     "en": "{origin} may only read the fleet cache ({count} unit(s) compiled without sharing in the last {window}): everything it compiles stays local and never seeds the other machines",
+     "de": "{origin} darf den Flotten-Cache nur lesen ({count} Einheit(en) in den letzten {window} ohne Teilen kompiliert): alles, was es kompiliert, bleibt lokal und speist die anderen Maschinen nie"
+    },
+    "finding.source-failed": {
+     "en": "The {section} reader failed: {reason}",
+     "de": "Der Leser {section} schlug fehl: {reason}"
+    },
+    "cas": {
+     "en": "Host store: {used} of {effective} GiB used ({percent} %), cap {cap} GiB, high water {high} GiB, low water {low} GiB",
+     "de": "Host-Speicher: {used} von {effective} GiB belegt ({percent} %), Obergrenze {cap} GiB, Hochwasser {high} GiB, Niedrigwasser {low} GiB"
+    },
+    "cas.reserve": {
+     "en": "  hard reserve: {reserve} GiB, {free} GiB free, {distance} GiB above it",
+     "de": "  harte Reserve: {reserve} GiB, {free} GiB frei, {distance} GiB darüber"
+    },
+    "cas.reserveBreached": {
+     "en": "  hard reserve: {reserve} GiB, only {free} GiB free, {distance} GiB BELOW it (the store frees expired inputs, then unreferenced data)",
+     "de": "  harte Reserve: {reserve} GiB, nur {free} GiB frei, {distance} GiB UNTER der Reserve (der Speicher gibt abgelaufene Eingaben frei, dann unreferenzierte Daten)"
+    },
+    "cas.leases": {
+     "en": "  input leases: {leased} live ({leasedGib} GiB), {expired} expired ({expiredGib} GiB); {collection}",
+     "de": "  Eingabe-Leases: {leased} aktiv ({leasedGib} GiB), {expired} abgelaufen ({expiredGib} GiB); {collection}"
+    },
+    "cas.collected": {
+     "en": "last collection {age} ago, {gib} GiB left",
+     "de": "letzte Sammlung vor {age}, {gib} GiB verblieben"
+    },
+    "cas.neverCollected": {
+     "en": "no collection recorded",
+     "de": "keine Sammlung verzeichnet"
+    },
+    "retention": {
+     "en": "Fleet cache retention {mode}: {swept}; {entries} entries, {judged} judged, {stale} stale, {unreached} unreachable, {undeclared} undeclared, {retired} retired",
+     "de": "Flottencache-Aufbewahrung {mode}: {swept}; {entries} Einträge, {judged} beurteilt, {stale} veraltet, {unreached} unerreichbar, {undeclared} ohne Deklaration, {retired} entfernt"
+    },
+    "retention.swept": {
+     "en": "swept {age} ago",
+     "de": "geprüft vor {age}"
+    },
+    "retention.neverSwept": {
+     "en": "never swept",
+     "de": "noch nie geprüft"
+    },
+    "retention.none": {
+     "en": "Fleet cache retention: no report from the cache host",
+     "de": "Flottencache-Aufbewahrung: keine Meldung des Cache-Hosts"
+    },
+    "retention.stale": {
+     "en": "  stale by: {reasons}",
+     "de": "  veraltet durch: {reasons}"
+    },
+    "retention.refused": {
+     "en": "  refused at publish: {reasons}",
+     "de": "  beim Veröffentlichen abgelehnt: {reasons}"
+    },
+    "offload": {
+     "en": "Offload: {local} running locally, {fleet} on the fleet; {out} offloaded, {refused} refused, {fellBack} fell back ({deadline} deadline, {lost} lost operation, {silent} silent)",
+     "de": "Auslagerung: {local} laufen lokal, {fleet} auf der Flotte; {out} ausgelagert, {refused} abgelehnt, {fellBack} lokal nachgeholt ({deadline} Frist, {lost} verlorene Operation, {silent} still)"
+    },
+    "rates": {
+     "en": "Counters in the last {windows}:",
+     "de": "Zähler in den letzten {windows}:"
+    },
+    "rates.row": {
+     "en": "  {label}: {values} ({origins} machines)",
+     "de": "  {label}: {values} ({origins} Maschinen)"
+    },
+    "offload.spool": {
+     "en": "  upload spool: {depth} units waiting for the fleet cache (a compile waits beyond {bound})",
+     "de": "  Upload-Spool: {depth} Einheiten warten auf den Flotten-Cache (ein Kompilieren wartet ab {bound})"
+    },
+    "offload.build": {
+     "en": "  build {pid}: {local} locally, {fleet} on the fleet",
+     "de": "  Build {pid}: {local} lokal, {fleet} auf der Flotte"
+    },
+    "workers": {
+     "en": "Workers: {ready} ready, {working} working, {idle} idle, {silent} silent, {offline} offline, {absent} without a record",
+     "de": "Worker: {ready} bereit, {working} arbeiten, {idle} untätig, {silent} still, {offline} offline, {absent} ohne Eintrag"
+    },
+    "workers.row": {
+     "en": "  {origin} {platform}: {state}, stage {stage} ({index}/{count}), attempt {attempts}, record {record}, machine {machine}; memory {memory}{tree}{mapping}{recent}{host}{disk}{collect}{refusal}{fault}",
+     "de": "  {origin} {platform}: {state}, Stufe {stage} ({index}/{count}), Versuch {attempts}, Eintrag {record}, Maschine {machine}; Speicher {memory}{tree}{mapping}{recent}{host}{disk}{collect}{refusal}{fault}"
+    },
+    "workers.recent": {
+     "en": ", last {hours} h in this stage: {parts} ({duration} run)",
+     "de": ", letzte {hours} h in dieser Stufe: {parts} ({duration} gelaufen)"
+    },
+    "workers.recent.ok": {"en": "{count} ok", "de": "{count} erfolgreich"},
+    "workers.recent.failed": {"en": "{count} failed", "de": "{count} fehlgeschlagen"},
+    "workers.recent.stalled": {"en": "{count} stopped as stalled", "de": "{count} als stillstehend beendet"},
+    "workers.recent.timedOut": {"en": "{count} timed out", "de": "{count} Zeitüberschreitung"},
+    "workers.tree.same": {
+     "en": ", tree same as {reference}",
+     "de": ", Baum gleich wie {reference}"
+    },
+    "workers.tree.differs": {
+     "en": ", tree differs from {reference} by {files} file(s) ({there} only here at the worker, {here} only at {reference}), replica says {verdict}{stale}",
+     "de": ", Baum weicht von {reference} um {files} Datei(en) ab ({there} nur hier beim Worker, {here} nur bei {reference}), Replika sagt {verdict}{stale}"
+    },
+    "workers.tree.verdict.ok": {"en": "in step", "de": "im Gleichschritt"},
+    "workers.tree.verdict.off": {"en": "sync off", "de": "Abgleich aus"},
+    "workers.tree.verdict.retired": {"en": "retired", "de": "ausgemustert"},
+    "workers.tree.verdict.missing": {"en": "no attestation", "de": "kein Nachweis"},
+    "workers.tree.verdict.stale": {"en": "attestation old", "de": "Nachweis alt"},
+    "workers.tree.verdict.lagging": {"en": "lagging, edits in flight", "de": "hinkt nach, Änderungen unterwegs"},
+    "workers.tree.verdict.diverged": {"en": "diverged", "de": "abgewichen"},
+    "workers.tree.stale": {
+     "en": ", its view is still being refreshed",
+     "de": ", seine Ansicht wird noch erneuert"
+    },
+    "workers.tree.old": {
+     "en": ", tree not compared: the replica's attestation is old, so its view ({files} differing line(s)) no longer describes the worker's tree",
+     "de": ", Baum nicht verglichen: der Nachweis der Replika ist alt, ihre Ansicht ({files} abweichende Zeile(n)) beschreibt den Baum des Workers nicht mehr"
+    },
+    "workers.tree.unknown": {
+     "en": ", tree not comparable (no readable view)",
+     "de": ", Baum nicht vergleichbar (keine lesbare Ansicht)"
+    },
+    "workers.mapping.waiting": {
+     "en": ", mapping grant: {waiting} waiting for the {step}, longest {longest}{holder} (finished: {granted} shared grants waited {waited}, exclusive holds {exclusive}; report {age} old)",
+     "de": ", Zuordnungs-Grant: {waiting} warten auf {step}, am längsten {longest}{holder} (beendet: {granted} geteilte Grants warteten {waited}, exklusive Haltezeit {exclusive}; Bericht {age} alt)"
+    },
+    "workers.mapping.calm": {
+     "en": ", mapping grant: nobody waiting ({granted} shared grants waited {waited} in all, longest {longest}; exclusive holds {exclusive}; report {age} old)",
+     "de": ", Zuordnungs-Grant: niemand wartet ({granted} geteilte Grants warteten insgesamt {waited}, am längsten {longest}; exklusive Haltezeit {exclusive}; Bericht {age} alt)"
+    },
+    "workers.mapping.holder": {
+     "en": ", head of the lease queue: {kind} holder, process {pid}{command} for {held}, {queued} queued",
+     "de": ", Kopf der Lease-Warteschlange: {kind} Halter, Prozess {pid}{command} seit {held}, {queued} in der Schlange"
+    },
+    "workers.mapping.kind.shared": {"en": "shared", "de": "geteilter"},
+    "workers.mapping.kind.exclusive": {"en": "exclusive", "de": "exklusiver"},
+    "workers.mapping.step.slot": {"en": "owner slot of the process", "de": "Eigentümerplatz des Prozesses"},
+    "workers.mapping.step.grant": {"en": "lease grant", "de": "Lease-Zuteilung"},
+    "workers.host.ok": {"en": ", host name ok ({label})", "de": ", Rechnername in Ordnung ({label})"},
+    "workers.host.duplicate": {"en": ", host name {label} is also on {others}: run `repo fleet hostname apply` on this machine", "de": ", Rechnername {label} liegt auch auf {others}: auf dieser Maschine `repo fleet hostname apply` ausführen"},
+    "workers.host.named-as": {"en": ", host name {label} belongs to {others}: run `repo fleet hostname apply` on this machine", "de": ", Rechnername {label} gehört zu {others}: auf dieser Maschine `repo fleet hostname apply` ausführen"},
+    "workers.host.unknown": {"en": ", host name unknown (nothing published yet)", "de": ", Rechnername unbekannt (noch nichts veröffentlicht)"},
+    "workers.refusal": {
+     "en": ", {reason}",
+     "de": ", {reason}"
+    },
+    "workers.fault": {
+     "en": ", first error: {fault}",
+     "de": ", erster Fehler: {fault}"
+    },
+    "workers.state.absent": {
+     "en": "no record",
+     "de": "ohne Eintrag"
+    },
+    "workers.state.offline": {
+     "en": "offline",
+     "de": "offline"
+    },
+    "workers.state.silent": {
+     "en": "stale readiness beat",
+     "de": "Bereitschaftsschlag veraltet"
+    },
+    "workers.state.working": {
+     "en": "working",
+     "de": "arbeitet"
+    },
+    "workers.state.ready": {
+     "en": "ready",
+     "de": "bereit"
+    },
+    "workers.state.readyRetired": {
+     "en": "ready (retired, runs offloaded jobs only)",
+     "de": "bereit (ausgemustert, führt nur ausgelagerte Aufträge aus)"
+    },
+    "workers.state.idle": {
+     "en": "idle",
+     "de": "untätig"
+    },
+    "finding.worker-offline-consent": {
+     "en": "worker {origin} showed no sign of life for {age} (last record: {recorded}, stage {stage}); its replica cannot read the worktree: the operating system consent is missing or was denied. Action: log in on the machine and click Allow for the Documents folder, then run `repo preflight` there",
+     "de": "Worker {origin} zeigte {age} lang kein Lebenszeichen (letzter Eintrag: {recorded}, Stufe {stage}); seine Replika kann den Arbeitsbaum nicht lesen: die Einwilligung des Betriebssystems fehlt oder wurde verweigert. Maßnahme: an der Maschine anmelden und für den Ordner Dokumente Erlauben klicken, dann dort `repo preflight` ausführen"
+    },
+    "finding.worker-offline-memory": {
+     "en": "worker {origin} showed no sign of life for {age} (last record: {recorded}, stage {stage}); its warden last reported memory level danger or a hold, so the machine was starved or restarted. Action: close other applications on the machine and log in again so that its services start",
+     "de": "Worker {origin} zeigte {age} lang kein Lebenszeichen (letzter Eintrag: {recorded}, Stufe {stage}); sein Wächter meldete zuletzt die Speicherstufe Gefahr oder einen Halt, die Maschine war also ausgehungert oder wurde neu gestartet. Maßnahme: andere Anwendungen auf der Maschine schließen und neu anmelden, damit ihre Dienste starten"
+    },
+    "finding.worker-offline-down": {
+     "en": "worker {origin} showed no sign of life for {age} (last record: {recorded}, stage {stage}); nothing it published explains it: the machine is off, asleep, logged out or restarted. Action: check power, network and the login session of the machine; its services start at login",
+     "de": "Worker {origin} zeigte {age} lang kein Lebenszeichen (letzter Eintrag: {recorded}, Stufe {stage}); nichts, was er veröffentlichte, erklärt es: die Maschine ist aus, schläft, ist abgemeldet oder wurde neu gestartet. Maßnahme: Strom, Netz und Anmeldesitzung der Maschine prüfen; ihre Dienste starten bei der Anmeldung"
+    },
+    "finding.workers-missing": {
+     "en": "the fleet expects {expected} workers but only {present} are present; missing: {missing}",
+     "de": "die Flotte erwartet {expected} Worker, aber nur {present} sind da; es fehlen: {missing}"
+    },
+    "finding.worker-silent": {
+     "en": "worker {origin} lives but its readiness beat is stale: no readiness record for {age} although it is {recorded} in stage {stage}",
+     "de": "Worker {origin} lebt, aber sein Bereitschaftsschlag ist veraltet: {age} lang kein Bereitschaftseintrag, obwohl er {recorded} in Stufe {stage} ist"
+    },
+    "finding.worker-sidecar-crash-loop": {
+     "en": "worker {origin}: its sidecar {role} crashed {crashes} times in a row (last status {code}) and starts again after {wait}; last refusal: {refusal}",
+     "de": "Worker {origin}: sein Begleitdienst {role} ist {crashes}-mal hintereinander abgestürzt (letzter Status {code}) und startet nach {wait} neu; letzte Ablehnung: {refusal}"
+    },
+    "finding.worker-host-name-duplicate": {
+     "en": "worker {origin}: its host name {label} is also carried by {others}; run `repo fleet hostname apply` on that machine",
+     "de": "Worker {origin}: sein Rechnername {label} trägt auch {others}; auf dieser Maschine `repo fleet hostname apply` ausführen"
+    },
+    "finding.worker-host-name-named-as": {
+     "en": "worker {origin}: its host name {label} is the name of {others}; run `repo fleet hostname apply` on that machine",
+     "de": "Worker {origin}: sein Rechnername {label} ist der Name von {others}; auf dieser Maschine `repo fleet hostname apply` ausführen"
+    },
+    "finding.worker-absent": {
+     "en": "worker {origin} is enrolled but showed no sign of life and never wrote a readiness record",
+     "de": "Worker {origin} ist eingetragen, zeigte aber kein Lebenszeichen und schrieb nie einen Bereitschaftseintrag"
+    },
+    "workers.memory": {
+     "en": "free {available} MB, swap {swap} MB, compressed {compressed} MB, {level} ({mode}), interventions s/r/c {suspended}/{resumed}/{cancelled}",
+     "de": "frei {available} MB, Swap {swap} MB, komprimiert {compressed} MB, {level} ({mode}), Eingriffe a/f/b {suspended}/{resumed}/{cancelled}"
+    },
+    "workers.memory.none": {
+     "en": "-",
+     "de": "-"
+    },
+    "workers.memory.nowarden": {
+     "en": "no warden record",
+     "de": "kein Wächter-Eintrag"
+    },
+    "workers.level.calm": {
+     "en": "calm",
+     "de": "ruhig"
+    },
+    "workers.level.guard": {
+     "en": "guard",
+     "de": "Wache"
+    },
+    "workers.level.danger": {
+     "en": "danger",
+     "de": "Gefahr"
+    },
+    "workers.mode.observe": {
+     "en": "observe",
+     "de": "beobachtend"
+    },
+    "workers.mode.enforce": {
+     "en": "enforce",
+     "de": "eingreifend"
+    },
+    "workers.warden.missing": {
+     "en": "no memory record",
+     "de": "kein Speichereintrag"
+    },
+    "workers.warden.absent": {
+     "en": "its warden writes no state",
+     "de": "sein Wächter schreibt keinen Zustand"
+    },
+    "workers.warden.stale": {
+     "en": "last record {age} old",
+     "de": "letzter Eintrag {age} alt"
+    },
+    "memory.warden": {
+     "en": "Warden {origin}: {level} ({mode}), free {available} MB, swap {swap} MB (out {swapOut} MB/s), compressed {compressed} MB, pressure {pressure}, interventions s/r/c {suspended}/{resumed}/{cancelled}",
+     "de": "Wächter {origin}: {level} ({mode}), frei {available} MB, Swap {swap} MB (aus {swapOut} MB/s), komprimiert {compressed} MB, Druck {pressure}, Eingriffe a/f/b {suspended}/{resumed}/{cancelled}"
+    },
+    "finding.worker-memory-tight": {
+     "en": "worker {origin} is at memory level {level}: {available} MB available (guard {guard} MB, danger {danger} MB), swap {swap} MB, pressure {pressure}",
+     "de": "Worker {origin} ist auf Speicherstufe {level}: {available} MB verfügbar (Wache {guard} MB, Gefahr {danger} MB), Swap {swap} MB, Druck {pressure}"
+    },
+    "finding.worker-warden-intervened": {
+     "en": "worker {origin}: its warden cancelled {recent} operations in the last {window} ({suspended} suspended, {resumed} resumed, {cancelled} cancelled since it started); last: {alarm}",
+     "de": "Worker {origin}: sein Wächter hat in den letzten {window} {recent} Vorgänge abgebrochen ({suspended} angehalten, {resumed} fortgesetzt, {cancelled} abgebrochen seit dem Start); zuletzt: {alarm}"
+    },
+    "finding.replica-backlog": {
+     "en": "replica {origin} is {events} events behind (bound {bound}); the busiest source of the events it still has to read is {source} with {share} percent",
+     "de": "Replikat {origin} liegt {events} Ereignisse zurück (Grenze {bound}); die aktivste Quelle der Ereignisse, die es noch lesen muss, ist {source} mit {share} Prozent"
+    },
+    "finding.ticket-tool-output": {
+     "en": "{path} looks like tool output ({megabytes} MB, rewritten {rewrites} times in {hours} h); move it to a folder named {folder}, which is never replicated",
+     "de": "{path} sieht nach Werkzeugausgabe aus ({megabytes} MB, {rewrites} Mal in {hours} h neu geschrieben); verschiebe es in einen Ordner namens {folder}, der nie repliziert wird"
+    },
+    "finding.worker-warden-absent": {
+     "en": "worker {origin} lives but its warden is not visible: {reason}",
+     "de": "Worker {origin} lebt, aber sein Wächter ist nicht sichtbar: {reason}"
+    },
+    "finding.worker-warden-observing": {
+     "en": "worker {origin}: its warden only observes (level {level}); it decides but does not act",
+     "de": "Worker {origin}: sein Wächter beobachtet nur (Stufe {level}); er entscheidet, handelt aber nicht"
+    },
+    "finding.worker-disk-low": {
+     "en": "worker {origin} has {free} of {total} free on its disk, below {threshold}; its cache images hold {images}, the local ticket output {tickets}, the largest consumer is {largest}",
+     "de": "Worker {origin} hat {free} von {total} auf seiner Platte frei, unter {threshold}; seine Cache-Images belegen {images}, die lokale Ticket-Ausgabe {tickets}, der größte Verbraucher ist {largest}"
+    },
+    "finding.worker-cache-refused": {
+     "en": "worker {origin}: the remote cache refused it {refused} times in the last {window} and the counters do not tell why (the origin is not retired, so a missing or invalid registration, a key rotation, a missing scope or a probation after a lift is likely); it holds its requests back with a growing pause (up to 10 min); `repo fleet why-not-ready {origin}` names the first blocker (retired, probation, credential)",
+     "de": "Worker {origin}: der Remote-Cache hat ihn in den letzten {window} {refused}-mal abgelehnt, und die Zähler sagen nicht warum (der Ursprung ist nicht stillgelegt, wahrscheinlich fehlt oder ist ungültig die Registrierung, ein Schlüsselwechsel, ein Geltungsbereich oder eine Bewährung nach der Aufhebung); er hält seine Anfragen mit wachsender Pause (bis 10 Min.) zurück; `repo fleet why-not-ready {origin}` nennt das erste Hindernis (stillgelegt, Bewährung, Zugangsdaten)"
+    },
+    "finding.worker-cache-refused-retired": {
+     "en": "worker {origin}: the remote cache refused it {refused} times in the last {window} because its origin is retired in the group store (a retired origin may only read the cache; every write and submit is refused); the retirement is lifted by `sw-retire undo {origin}` once the origin attests publish level 2 or higher and at most 200 inbound paths, which puts it on probation for one hour, a retirement for stale puts is lifted by a person or the coordinator, never by the fleet itself",
+     "de": "Worker {origin}: der Remote-Cache hat ihn in den letzten {window} {refused}-mal abgelehnt, weil sein Ursprung im Gruppenspeicher stillgelegt ist (ein stillgelegter Ursprung darf den Cache nur lesen; jedes Schreiben und Einreichen wird abgelehnt); die Stilllegung hebt `sw-retire undo {origin}` auf, sobald der Ursprung Veröffentlichungsstufe 2 oder höher und höchstens 200 eingehende Pfade meldet, danach folgt eine Stunde Bewährung; eine Stilllegung wegen veralteter Schreibzugriffe hebt ein Mensch oder die Koordination auf, nie die Flotte selbst"
+    },
+    "finding.worker-swap-high": {
+     "en": "worker {origin} uses {swap} MB of swap, {percent}% of its {total} MB memory",
+     "de": "Worker {origin} nutzt {swap} MB Swap, {percent} % seiner {total} MB Speicher"
+    },
+    "finding.worker-warden-overhead": {
+     "en": "worker {origin}: its warden takes {percent}% of one core (tick p95 {tick} ms, {resident} MB resident)",
+     "de": "Worker {origin}: sein Wächter braucht {percent} % eines Kerns (Takt p95 {tick} ms, {resident} MB resident)"
+    },
+    "error.syntax": {"en": "Usage: repo fleet status [--json] [--detail] [--origin=<id>] [--section=<name>] [--limit=<n>]", "de": "Verwendung: repo fleet status [--json] [--detail] [--origin=<id>] [--section=<name>] [--limit=<n>]"},
+    "error.originIncomplete": {"en": "Could not verify origin {origin} because these fleet readers did not finish successfully: {list}.", "de": "Origin {origin} konnte nicht geprüft werden, weil diese Flottenleser ihre Abfrage nicht erfolgreich abschlossen: {list}."},
+    "error.origin": {"en": "Unknown origin {origin}; known: {list}", "de": "Unbekannter Origin {origin}; bekannt: {list}"},
+    "error.originSection": {"en": "There is no origin-scoped observation of the section {section}; with --origin use one of: {list}", "de": "Es gibt keine origin-bezogene Beobachtung des Abschnitts {section}; mit --origin einen von diesen verwenden: {list}"},
+    "error.cache-unavailable": {"en": "The signed fleet cache could not be reached.", "de": "Der signierte Flotten-Cache war nicht erreichbar."},
+    "error.cache-http": {"en": "The signed fleet cache returned HTTP {status}.", "de": "Der signierte Flotten-Cache antwortete mit HTTP {status}."},
+    "error.cache-malformed": {"en": "The signed fleet cache returned an invalid status report.", "de": "Der signierte Flotten-Cache lieferte einen ungültigen Statusbericht."},
+    "error.absent": {"en": "Section {section} is not available: {reason}", "de": "Der Abschnitt {section} ist nicht verfügbar: {reason}"},
+    "error.partial": {"en": "Section {section} is incomplete: {reason}", "de": "Der Abschnitt {section} ist unvollständig: {reason}"},
+    "error.section": {"en": "Unknown section {section}; known: {list}", "de": "Unbekannter Abschnitt {section}; bekannt: {list}"},
+    "summary.run": {"en": "  {pid} {state} {who} {what}{progress} · {age}{waiting}", "de": "  {pid} {state} {who} {what}{progress} · {age}{waiting}"},
+    "summary.run.waiting": {"en": " · waits for {kind} {waited}", "de": " · wartet auf {kind} {waited}"},
+    "summary.queues": {"en": "Queues: graph {graph} waiting (longest {longest}), builder {builder}; capacity {capacity} waiting, {spare} MB spare; {leases} lease queue(s)", "de": "Warteschlangen: Graph {graph} wartend (längste {longest}), Builder {builder}; Kapazität {capacity} wartend, {spare} MB frei; {leases} Lease-Warteschlange(n)"},
+    "summary.lease": {"en": "  {resource}: {holders} holder(s), {waiters} waiting, longest {longest}", "de": "  {resource}: {holders} Halter, {waiters} wartend, längste {longest}"},
+    "summary.keys": {"en": "  unit keys: {differing} of {units} compared unit(s) differ between {origins} origins, {dependent} on identical source", "de": "  Einheitenschlüssel: {differing} von {units} verglichenen Einheiten weichen zwischen {origins} Origins ab, {dependent} bei gleicher Quelle"},
+    "summary.machine": {"en": "  {origin}: worker {worker}, pressure {pressure}{headroom}{why}{code}", "de": "  {origin}: Worker {worker}, Druck {pressure}{headroom}{why}{code}"},
+    "summary.fault": {"en": "first error: {fault}", "de": "erster Fehler: {fault}"},
+    "summary.worker": {"en": "  {origin}: {state}, stage {stage} ({index}/{count}), attempt {attempts}, record {record}{detail}", "de": "  {origin}: {state}, Stufe {stage} ({index}/{count}), Versuch {attempts}, Eintrag {record}{detail}"},
+    "summary.tree": {"en": "tree {verdict}", "de": "Baum {verdict}"},
+    "summary.collect": {"en": "last collection {age} ago freed {freed}", "de": "letzte Bereinigung vor {age} gab {freed} frei"},
+    "workers.collect.done": {"en": ", collected {age} ago: freed {freed}{dry}", "de": ", bereinigt vor {age}: {freed} freigegeben{dry}"},
+    "workers.collect.refused": {"en": ", collection {age} ago refused", "de": ", Bereinigung vor {age} abgelehnt"},
+    "workers.collect.cancelled": {"en": ", collection {age} ago cancelled, freed {freed}", "de": ", Bereinigung vor {age} abgebrochen, {freed} freigegeben"},
+    "workers.collect.running": {"en": ", collection started {age} ago, still running", "de": ", Bereinigung vor {age} gestartet, läuft noch"},
+    "workers.collect.picked-up": {"en": ", collection picked up {age} ago", "de": ", Bereinigung vor {age} übernommen"},
+    "workers.collect.dry": {"en": " (dry run: would free)", "de": " (Probelauf: würde freigeben)"},
+    "summary.disk": {"en": "disk {free} free", "de": "Platte {free} frei"},
+    "workers.disk": {"en": ", disk {free} of {total} free, images {images}, ticket output {tickets}", "de": ", Platte {free} von {total} frei, Images {images}, Ticket-Ausgabe {tickets}"},
+    "workers.disk.stale": {"en": ", disk reading {age} old, not judged", "de": ", Plattenmessung {age} alt, nicht beurteilt"},
+    "summary.level": {"en": "memory {level}, {available} MB free, swap {swap} MB", "de": "Speicher {level}, {available} MB frei, Auslagerung {swap} MB"},
+    "summary.failed": {"en": "{count} failed run(s) recently", "de": "{count} fehlgeschlagene Läufe zuletzt"},
+    "summary.healthy": {"en": "  healthy: {list}", "de": "  in Ordnung: {list}"},
+    "summary.reasons": {"en": "  declined: {list}", "de": "  abgelehnt: {list}"},
+    "summary.rate": {"en": "  {label}: {values}", "de": "  {label}: {values}"},
+    "summary.rate.origin": {"en": "  {origin}: {list}", "de": "  {origin}: {list}"},
+    "summary.rate.omitted": {"en": "  … {count} more counter row(s); see --detail", "de": "  … {count} weitere Zählerzeilen; siehe --detail"},
+    "summary.storage": {"en": "Storage: host free {free} GiB (floor {floor} GiB), {over} GiB over budget{images}", "de": "Speicher auf Datenträger: Rechner frei {free} GiB (Untergrenze {floor} GiB), {over} GiB über dem Budget{images}"},
+    "summary.generation": {"en": "Generation {number}: {age} old, {owners} owner(s), {dirty} dirty, {percent} % verified", "de": "Generation {number}: {age} alt, {owners} Eigentümer, {dirty} geändert, {percent} % geprüft"},
+    "summary.finding": {"en": "  [{severity}] ×{count} {text} ({subjects})", "de": "  [{severity}] ×{count} {text} ({subjects})"},
+    "summary.hint": {"en": "Details: repo fleet status --detail [--origin=<id>] [--section=<name>]", "de": "Einzelheiten: repo fleet status --detail [--origin=<id>] [--section=<name>]"},
+    "error.timeout": {
+     "en": "The reader did not answer within {seconds} s",
+     "de": "Der Leser antwortete nicht innerhalb von {seconds} s"
+    },
+    "error.budget": {
+     "en": "The reader did not answer within {seconds} s, so it was skipped instead of awaited (the summary reads for at most that long; --detail or --section waits longer)",
+     "de": "Der Leser antwortete nicht innerhalb von {seconds} s, daher wurde er übersprungen statt abgewartet (die Zusammenfassung liest höchstens so lange; --detail oder --section wartet länger)"
+    },
+    "error.limit": {
+     "en": "--limit requires an integer from 1 to {maximum}",
+     "de": "--limit verlangt eine ganze Zahl von 1 bis {maximum}"
+    },
+    "error.invalid": {
+     "en": "The fleet report broke its own schema: {details}",
+     "de": "Der Flottenbericht verletzt sein eigenes Schema: {details}"
+    },
+    "scheduler": {
+     "en": "Scheduler dispatch: {running} dispatched, {queued} in scheduler queue, {reserved} of {budget} MB dispatch budget reserved, {shared} shared request(s){longest}",
+     "de": "Planerzuweisung: {running} zugewiesen, {queued} in Planerwarteschlange, {reserved} von {budget} MB Planerbudget reserviert, {shared} geteilte Anfrage(n){longest}"
+    },
+    "scheduler.longest": {
+     "en": ", longest scheduler queue wait {waited}",
+     "de": ", längste Planerwartezeit {waited}"
+    },
+    "scheduler.run": {
+     "en": "  dispatched {key} [{agents}] {reserve} MB dispatch budget, {run} since dispatch{progress}{stopping}",
+     "de": "  zugewiesen {key} [{agents}] {reserve} MB Planerbudget, seit {run} zugewiesen{progress}{stopping}"
+    },
+    "scheduler.progress": {
+     "en": " ({phase} {done}/{total})",
+     "de": " ({phase} {done}/{total})"
+    },
+    "scheduler.stopping": {
+     "en": ", stopping",
+     "de": ", wird gestoppt"
+    },
+    "scheduler.queued": {
+     "en": "  scheduler queue #{position} {key} [{agents}] {reserve} MB dispatch budget, {priority}, depth {depth}, waiting {waited}",
+     "de": "  Planerwarteschlange #{position} {key} [{agents}] {reserve} MB Planerbudget, {priority}, Tiefe {depth}, wartet {waited}"
+    },
+    "fleet": {
+     "en": "Fleet of machines: {machines} reporting, {queued} queued and {executing} executing at the scheduler; {offloadedIn} units offloaded, {offloadedOut} requested, {refused} refused, {declined} declined, {retried} rescheduled",
+     "de": "Maschinenflotte: {machines} melden sich, {queued} warten und {executing} laufen beim Scheduler; {offloadedIn} Einheiten ausgelagert, {offloadedOut} angefragt, {refused} abgelehnt, {declined} verweigert, {retried} neu geplant"
+    },
+    "fleet.machine": {
+     "en": "  {origin} {platform}: pressure {pressure}, load {load}/{cores} cores, {running} running, {queued} queued, worker {worker}{headroom}, in {offloadedIn} out {offloadedOut} refused {refused}, units {cacheHit} hit {cacheMiss} miss {cacheSkipped} skipped, report {age}",
+     "de": "  {origin} {platform}: Druck {pressure}, Last {load}/{cores} Kerne, {running} laufen, {queued} warten, Worker {worker}{headroom}, ein {offloadedIn} aus {offloadedOut} abgelehnt {refused}, Einheiten {cacheHit} Treffer {cacheMiss} Fehlgriffe {cacheSkipped} übersprungen, Meldung {age}"
+    },
+    "fleet.why": {
+     "en": "    {origin} worker {worker}: {reason}",
+     "de": "    {origin} Worker {worker}: {reason}"
+    },
+    "fleet.width": {
+     "en": "    {origin} lends {count} test file(s) at once, limited by {limit}: memory {memory}, cpu {cpu}, slots {slots}, at {perFile} MB per file",
+     "de": "    {origin} verleiht {count} Testdatei(en) gleichzeitig, begrenzt durch {limit}: Speicher {memory}, CPU {cpu}, Plätze {slots}, bei {perFile} MB je Datei"
+    },
+    "fleet.refusals": {
+     "en": "  refusals by cause: {causes}",
+     "de": "  Ablehnungen nach Ursache: {causes}"
+    },
+    "fleet.code.same": {
+     "en": ", code {code} (the tree's)",
+     "de": ", Code {code} (der des Baums)"
+    },
+    "fleet.code.differs": {
+     "en": ", CODE {code} differs from the tree's {tree}",
+     "de": ", CODE {code} weicht vom Baum {tree} ab"
+    },
+    "fleet.code.runs": {
+     "en": ", code {code}",
+     "de": ", Code {code}"
+    },
+    "fleet.code.unknown": {
+     "en": ", code unknown (older agent)",
+     "de": ", Code unbekannt (älterer Agent)"
+    },
+    "fleet.noheadroom": {
+     "en": " (no headroom)",
+     "de": " (kein Spielraum)"
+    },
+    "fleet.apart": {
+     "en": "    {origin} shares its platform key with no other machine (other keys: {others}): its Rust units are neither taken from nor offloaded to the others",
+     "de": "    {origin} teilt seinen Plattformschlüssel mit keiner anderen Maschine (andere Schlüssel: {others}): seine Rust-Einheiten werden weder von den anderen übernommen noch an sie ausgelagert"
+    },
+    "fleet.norustc": {
+     "en": "    {origin} reports no Rust compiler ({platform}): it is no Rust worker and shares and offloads no Rust units",
+     "de": "    {origin} meldet keinen Rust-Compiler ({platform}): es ist kein Rust-Worker und teilt oder lagert keine Rust-Einheiten aus"
+    },
+    "fleet.cache": {
+     "en": "  cache server: {hits} hit, {misses} miss, {puts} stored",
+     "de": "  Cache-Server: {hits} Treffer, {misses} Fehlgriffe, {puts} gespeichert"
+    },
+    "fleet.claims": {
+     "en": "  claims: {active} active, {waiting} waiting, oldest {oldest}",
+     "de": "  Beanspruchungen: {active} aktiv, {waiting} wartend, älteste {oldest}"
+    },
+    "scheduler.agent": {
+     "en": "  agent {agent}: {running} dispatched, {queued} in scheduler queue, {served} served ({percent}%)",
+     "de": "  Agent {agent}: {running} zugewiesen, {queued} in Planerwarteschlange, {served} bedient ({percent}%)"
+    }
+   }
+  },
+  "StandingFact": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "state"
+   ],
+   "properties": {
+    "state": {
+     "enum": [
+      "unknown",
+      "progressing",
+      "silent",
+      "stuck",
+      "stale"
+     ]
+    },
+    "priority": {
+     "enum": [
+      "interactive",
+      "agent",
+      "background"
+     ]
+    },
+    "phase": {
+     "type": "string"
+    },
+    "done": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "total": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "etaMinutes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "etaOverdue": {
+     "type": "boolean"
+    },
+    "implementationDigest": {
+     "type": "string"
+    },
+    "implementationAgeSeconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "parentPid": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "chain": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 0
+     }
+    },
+    "silentSeconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "staleIds": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "HolderFact": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "class",
+    "heldSeconds",
+    "mode",
+    "pid",
+    "resource"
+   ],
+   "properties": {
+    "pid": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "resource": {
+     "type": "string"
+    },
+    "mode": {
+     "enum": [
+      "shared",
+      "exclusive"
+     ]
+    },
+    "class": {
+     "type": "string"
+    },
+    "heldSeconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "command": {
+     "type": "string"
+    },
+    "session": {
+     "type": "string"
+    },
+    "agent": {
+     "type": "string"
+    },
+    "standing": {
+     "$ref": "#/definitions/StandingFact"
+    }
+   }
+  },
+  "WaiterFact": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "blockers",
+    "class",
+    "mode",
+    "pid",
+    "resource",
+    "waitedSeconds"
+   ],
+   "properties": {
+    "pid": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "resource": {
+     "type": "string"
+    },
+    "mode": {
+     "enum": [
+      "shared",
+      "exclusive"
+     ]
+    },
+    "class": {
+     "type": "string"
+    },
+    "waitedSeconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "position": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "blockers": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "command": {
+     "type": "string"
+    },
+    "session": {
+     "type": "string"
+    },
+    "agent": {
+     "type": "string"
+    },
+    "priority": {
+     "enum": [
+      "interactive",
+      "agent",
+      "background"
+     ]
+    },
+    "historyKey": {
+     "type": "string"
+    }
+   }
+  },
+  "GrantFact": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "heldSeconds",
+    "id",
+    "jobs",
+    "observedMegabytes",
+    "operation",
+    "pid",
+    "reservedMegabytes"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "operation": {
+     "type": "string"
+    },
+    "pid": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "jobs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "reservedMegabytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "observedMegabytes": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 0
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "heldSeconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "phase": {
+     "type": "string"
+    },
+    "lent": {
+     "type": "boolean"
+    },
+    "session": {
+     "type": "string"
+    },
+    "agent": {
+     "type": "string"
+    }
+   }
+  },
+  "CapacityWaiterFact": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "needMegabytes",
+    "operation",
+    "pid",
+    "position",
+    "reason",
+    "reasonText",
+    "waitedSeconds"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "operation": {
+     "type": "string"
+    },
+    "pid": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "needMegabytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "waitedSeconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "reason": {
+     "type": "string"
+    },
+    "reasonText": {
+     "type": "string"
+    },
+    "position": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "session": {
+     "type": "string"
+    },
+    "agent": {
+     "type": "string"
+    }
+   }
+  },
+  "SourceFact": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "milliseconds",
+    "ok"
+   ],
+   "properties": {
+    "id": {
+     "enum": [
+      "leases",
+      "capacity",
+      "bazel",
+      "storage",
+      "sealed",
+      "generation",
+      "scheduler",
+      "fleet",
+      "workers",
+      "memory",
+      "cas",
+      "offload",
+      "rates",
+      "broken",
+      "health",
+      "backlog"
+     ]
+    },
+    "ok": {
+     "type": "boolean"
+    },
+    "milliseconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "error": {
+     "type": "string"
+    }
+   }
+  },
+  "Facts": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "atMs",
+    "sources",
+    "version",
+    "workspace"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "atMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "workspace": {
+     "type": "string"
+    },
+    "host": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "ageSeconds",
+      "availableMegabytes",
+      "cores",
+      "load",
+      "platform",
+      "pressure",
+      "swapUsedMegabytes",
+      "totalMegabytes"
+     ],
+     "properties": {
+      "ageSeconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "platform": {
+       "type": "string"
+      },
+      "cores": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "totalMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "availableMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "pressure": {
+       "enum": [
+        "normal",
+        "warn",
+        "critical"
+       ]
+      },
+      "swapUsedMegabytes": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "load": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     }
+    },
+    "leases": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "cycles",
+      "holders",
+      "waiters"
+     ],
+     "properties": {
+      "holders": {
+       "type": "array",
+       "items": {
+        "$ref": "#/definitions/HolderFact"
+       }
+      },
+      "waiters": {
+       "type": "array",
+       "items": {
+        "$ref": "#/definitions/WaiterFact"
+       }
+      },
+      "cycles": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "capacity": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "capacityMegabytes",
+      "floorMegabytes",
+      "grants",
+      "headroomMegabytes",
+      "waiters"
+     ],
+     "properties": {
+      "floorMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "headroomMegabytes": {
+       "type": "integer"
+      },
+      "capacityMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "grants": {
+       "type": "array",
+       "items": {
+        "$ref": "#/definitions/GrantFact"
+       }
+      },
+      "waiters": {
+       "type": "array",
+       "items": {
+        "$ref": "#/definitions/CapacityWaiterFact"
+       }
+      }
+     }
+    },
+    "activeMilliseconds": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "description": "per operation: durations of earlier runs in milliseconds, oldest first"
+    },
+    "history": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "description": "per lease history key: durations of earlier holds in milliseconds, oldest first"
+    },
+    "bazel": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "slotPrefix",
+      "slots"
+     ],
+     "properties": {
+      "slotPrefix": {
+       "type": "string"
+      },
+      "slots": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "pid",
+         "slot",
+         "treeMegabytes"
+        ],
+        "properties": {
+         "slot": {
+          "type": "string"
+         },
+         "pid": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "key": {
+          "type": "string"
+         },
+         "usedAt": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "session": {
+          "type": "string"
+         },
+         "agent": {
+          "type": "string"
+         },
+         "treeMegabytes": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    "storage": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "hostFreeBytes",
+      "hostFreeFloorBytes",
+      "images",
+      "machine",
+      "overAreas"
+     ],
+     "properties": {
+      "hostFreeBytes": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "hostFreeFloorBytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "images": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "budgetBytes",
+         "capacityBytes",
+         "id",
+         "kind",
+         "source",
+         "state",
+         "usedBytes"
+        ],
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "kind": {
+          "enum": [
+           "partition",
+           "control"
+          ]
+         },
+         "state": {
+          "enum": [
+           "mounted",
+           "detached",
+           "directory",
+           "absent"
+          ]
+         },
+         "usedBytes": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "capacityBytes": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "budgetBytes": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "source": {
+          "enum": [
+           "statfs",
+           "recorded",
+           "walked",
+           "unknown"
+          ]
+         }
+        }
+       }
+      },
+      "overAreas": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "machine": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "blockedBytes",
+        "effectiveTotalBytes",
+        "evictBytes",
+        "footprintBytes",
+        "overBytes",
+        "source",
+        "totalBytes",
+        "usedBytes"
+       ],
+       "properties": {
+        "totalBytes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "effectiveTotalBytes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "usedBytes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "footprintBytes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "overBytes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "evictBytes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "blockedBytes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "source": {
+         "enum": [
+          "argument",
+          "environment",
+          "file",
+          "default"
+         ]
+        }
+       }
+      }
+     }
+    },
+    "sealed": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "entries",
+      "mode"
+     ],
+     "properties": {
+      "mode": {
+       "enum": [
+        "sealed",
+        "live",
+        "promote"
+       ]
+      },
+      "entries": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "bytes",
+         "changed",
+         "digest",
+         "entry",
+         "files",
+         "fresh",
+         "promotedAtMs"
+        ],
+        "properties": {
+         "entry": {
+          "type": "string"
+         },
+         "digest": {
+          "type": "string"
+         },
+         "files": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "bytes": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "promotedAtMs": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "fresh": {
+          "anyOf": [
+           {
+            "type": "boolean"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "changed": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "blocked": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "atMs",
+           "rows"
+          ],
+          "properties": {
+           "atMs": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "rows": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "first": {
+            "type": "string"
+           }
+          }
+         },
+         "last": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "added",
+           "atMs",
+           "changed",
+           "removed"
+          ],
+          "properties": {
+           "atMs": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "added": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "removed": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "changed": {
+            "type": "integer",
+            "minimum": 0
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "generation": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "built",
+      "implementation",
+      "number",
+      "owners",
+      "publishedAtMs",
+      "verified"
+     ],
+     "properties": {
+      "number": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "built": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "dirty",
+        "kind"
+       ],
+       "properties": {
+        "kind": {
+         "enum": [
+          "cold",
+          "delta",
+          "refresh"
+         ]
+        },
+        "dirty": {
+         "type": "integer",
+         "minimum": 0
+        }
+       }
+      },
+      "owners": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "implementation": {
+       "type": "string"
+      },
+      "publishedAtMs": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "verified": {
+       "anyOf": [
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "atMs",
+          "count",
+          "covered"
+         ],
+         "properties": {
+          "atMs": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "covered": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "count": {
+           "type": "integer",
+           "minimum": 0
+          }
+         }
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     }
+    },
+    "sources": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/SourceFact"
+     }
+    },
+    "scheduler": {
+     "$ref": "#/definitions/SchedulerFact"
+    },
+    "fleet": {
+     "$ref": "#/definitions/FleetFact"
+    },
+    "workers": {
+     "$ref": "#/definitions/WorkersFact"
+    },
+    "memory": {
+     "$ref": "#/definitions/MemoryFact"
+    },
+    "cas": {
+     "$ref": "#/definitions/CasFact"
+    },
+    "broken": {
+     "$ref": "#/definitions/BrokenSection"
+    },
+   "health": {
+     "$ref": "#/definitions/HealthSection"
+   },
+    "backlog": {
+     "$ref": "#/definitions/BacklogFact"
+    },
+    "offload": {
+     "$ref": "#/definitions/OffloadFact"
+    },
+    "rates": {
+     "$ref": "#/definitions/RatesFact"
+    }
+   }
+  },
+  "BacklogFact": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["over", "toolOutput"],
+   "description": "Replicas behind the declared bound with the busiest source of the events they still have to read, and ticket files that look like tool output with size and rewrite count (from the replication journal).",
+   "properties": {
+    "over": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["origin", "events", "bound", "source", "share"], "properties": {"origin": {"type": "string"}, "events": {"type": "integer", "minimum": 0}, "bound": {"type": "integer", "minimum": 0}, "source": {"type": "string"}, "share": {"type": "integer", "minimum": 0, "maximum": 100}}}},
+    "toolOutput": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "bytes", "rewrites", "hours"], "properties": {"path": {"type": "string"}, "bytes": {"type": "integer", "minimum": 0}, "rewrites": {"type": "integer", "minimum": 0}, "hours": {"type": "integer", "minimum": 1}}}}
+   }
+  },
+  "RunImplementation": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "freshness",
+    "state"
+   ],
+   "properties": {
+    "state": {
+     "enum": [
+      "unknown",
+      "progressing",
+      "silent",
+      "stuck",
+      "stale"
+     ]
+    },
+    "digest": {
+     "type": "string"
+    },
+    "ageSeconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "freshness": {
+     "enum": [
+      "current",
+      "older",
+      "unknown"
+     ]
+    }
+   }
+  },
+  "RunMemory": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "admittedMegabytes",
+    "deltaMegabytes",
+    "jobs",
+    "observedMegabytes"
+   ],
+   "properties": {
+    "admittedMegabytes": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 0
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "observedMegabytes": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 0
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "deltaMegabytes": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "jobs": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "Run": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "ageSeconds",
+    "exclusive",
+    "memory",
+    "pid",
+    "pids",
+    "state"
+   ],
+   "properties": {
+    "pid": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "pids": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 0
+     }
+    },
+    "state": {
+     "enum": [
+      "running",
+      "blocked",
+      "waiting"
+     ]
+    },
+    "agent": {
+     "type": "string"
+    },
+    "session": {
+     "type": "string"
+    },
+    "command": {
+     "type": "string"
+    },
+    "operation": {
+     "type": "string"
+    },
+    "phase": {
+     "type": "string"
+    },
+    "done": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "total": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "etaSeconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "etaOverdue": {
+     "type": "boolean"
+    },
+    "ageSeconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "priority": {
+     "enum": [
+      "interactive",
+      "agent",
+      "background"
+     ]
+    },
+    "implementation": {
+     "$ref": "#/definitions/RunImplementation"
+    },
+    "memory": {
+     "$ref": "#/definitions/RunMemory"
+    },
+    "waitingFor": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "estimatedWaitSeconds",
+      "kind",
+      "subject",
+      "waitedSeconds"
+     ],
+     "properties": {
+      "kind": {
+       "enum": [
+        "lease",
+        "capacity"
+       ]
+      },
+      "subject": {
+       "type": "string"
+      },
+      "waitedSeconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "estimatedWaitSeconds": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     }
+    },
+    "exclusive": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "lent": {
+     "type": "boolean"
+    }
+   }
+  },
+  "LeaseQueue": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "class",
+    "holders",
+    "resource",
+    "waiters"
+   ],
+   "properties": {
+    "resource": {
+     "type": "string"
+    },
+    "class": {
+     "type": "string"
+    },
+    "holders": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "etaSeconds",
+       "heldSeconds",
+       "mode",
+       "pid"
+      ],
+      "properties": {
+       "pid": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "mode": {
+        "enum": [
+         "shared",
+         "exclusive"
+        ]
+       },
+       "heldSeconds": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "etaSeconds": {
+        "anyOf": [
+         {
+          "type": "integer",
+          "minimum": 0
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "state": {
+        "enum": [
+         "unknown",
+         "progressing",
+         "silent",
+         "stuck",
+         "stale"
+        ]
+       }
+      }
+     }
+    },
+    "waiters": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "estimatedWaitSeconds",
+       "mode",
+       "pid",
+       "position",
+       "waitedSeconds"
+      ],
+      "properties": {
+       "pid": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "mode": {
+        "enum": [
+         "shared",
+         "exclusive"
+        ]
+       },
+       "position": {
+        "anyOf": [
+         {
+          "type": "integer",
+          "minimum": 0
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "waitedSeconds": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "priority": {
+        "enum": [
+         "interactive",
+         "agent",
+         "background"
+        ]
+       },
+       "estimatedWaitSeconds": {
+        "anyOf": [
+         {
+          "type": "integer",
+          "minimum": 0
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "Finding": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "severity",
+    "subject",
+    "text",
+    "values"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "severity": {
+     "enum": [
+      "alert",
+      "warn",
+      "info"
+     ]
+    },
+    "subject": {
+     "type": "string"
+    },
+    "values": {
+     "type": "object",
+     "additionalProperties": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "number"
+       }
+      ]
+     }
+    },
+    "text": {
+     "type": "string"
+    }
+   }
+  },
+  "Report": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "atMs",
+    "bazel",
+    "findings",
+    "generation",
+    "memory",
+    "queues",
+    "runs",
+    "sealed",
+    "sources",
+    "storage",
+    "summary",
+    "version",
+    "workspace"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "atMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "workspace": {
+     "type": "string"
+    },
+    "summary": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "alerts",
+      "blocked",
+      "running",
+      "waiting",
+      "warnings"
+     ],
+     "properties": {
+      "running": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "blocked": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "waiting": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "alerts": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "warnings": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    "memory": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "admittedMegabytes",
+      "availableMegabytes",
+      "cores",
+      "floorMegabytes",
+      "grants",
+      "load",
+      "observedMegabytes",
+      "overReservedMegabytes",
+      "pressure",
+      "sampleAgeSeconds",
+      "spareMegabytes",
+      "swapUsedMegabytes",
+      "totalMegabytes",
+      "underReservedMegabytes",
+      "unobservedGrants",
+      "waiters"
+     ],
+     "properties": {
+      "totalMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "availableMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "sampleAgeSeconds": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "floorMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "spareMegabytes": {
+       "type": "integer"
+      },
+      "pressure": {
+       "enum": [
+        "normal",
+        "warn",
+        "critical"
+       ]
+      },
+      "swapUsedMegabytes": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "load": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "cores": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "admittedMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "observedMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "unobservedGrants": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "overReservedMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "underReservedMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "grants": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "waiters": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "warden": {
+       "anyOf": [
+        {"type": "null"},
+        {"$ref": "#/definitions/WorkerMemory"}
+       ]
+      }
+     }
+    },
+    "runs": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/Run"
+     }
+    },
+    "queues": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "capacity",
+      "graph",
+      "leases",
+      "leasesOmitted"
+     ],
+     "properties": {
+      "graph": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "builder",
+        "computers",
+        "estimatedWaitSeconds",
+        "longestWaitSeconds",
+        "slots",
+        "waiting"
+       ],
+       "properties": {
+        "builder": {
+         "anyOf": [
+          {
+           "type": "object",
+           "additionalProperties": false,
+           "required": [
+            "etaSeconds",
+            "heldSeconds",
+            "pid",
+            "state"
+           ],
+           "properties": {
+            "pid": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "phase": {
+             "type": "string"
+            },
+            "done": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "total": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "heldSeconds": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "state": {
+             "enum": [
+              "unknown",
+              "progressing",
+              "silent",
+              "stuck",
+              "stale"
+             ]
+            },
+            "etaSeconds": {
+             "anyOf": [
+              {
+               "type": "integer",
+               "minimum": 0
+              },
+              {
+               "type": "null"
+              }
+             ]
+            }
+           }
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "computers": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "slots": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "waiting": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "longestWaitSeconds": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "estimatedWaitSeconds": {
+         "anyOf": [
+          {
+           "type": "integer",
+           "minimum": 0
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       }
+      },
+      "capacity": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "floorMegabytes",
+        "grants",
+        "spareMegabytes",
+        "waiters"
+       ],
+       "properties": {
+        "floorMegabytes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "spareMegabytes": {
+         "type": "integer"
+        },
+        "grants": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "waiters": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "estimatedWaitSeconds",
+           "id",
+           "needMegabytes",
+           "operation",
+           "pid",
+           "position",
+           "reason",
+           "reasonText",
+           "waitedSeconds"
+          ],
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "pid": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "operation": {
+            "type": "string"
+           },
+           "needMegabytes": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "waitedSeconds": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "reason": {
+            "type": "string"
+           },
+           "reasonText": {
+            "type": "string"
+           },
+           "position": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "estimatedWaitSeconds": {
+            "anyOf": [
+             {
+              "type": "integer",
+              "minimum": 0
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          }
+         }
+        }
+       }
+      },
+      "leases": {
+       "type": "array",
+       "items": {
+        "$ref": "#/definitions/LeaseQueue"
+       }
+      },
+      "leasesOmitted": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    "bazel": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "held",
+      "live",
+      "rssMegabytes",
+      "servers",
+      "slots"
+     ],
+     "properties": {
+      "slots": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "live": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "held": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "rssMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "servers": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "held",
+         "holderPid",
+         "live",
+         "pid",
+         "slot",
+         "treeMegabytes"
+        ],
+        "properties": {
+         "slot": {
+          "type": "string"
+         },
+         "live": {
+          "type": "boolean"
+         },
+         "held": {
+          "type": "boolean"
+         },
+         "pid": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "holderPid": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "treeMegabytes": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "key": {
+          "type": "string"
+         },
+         "usedAt": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "agent": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "storage": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "hostFreeBytes",
+      "hostFreeFloorBytes",
+      "images",
+      "machine",
+      "overAreas"
+     ],
+     "properties": {
+      "hostFreeBytes": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "hostFreeFloorBytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "machine": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "blockedBytes",
+        "effectiveTotalBytes",
+        "evictBytes",
+        "footprintBytes",
+        "overBytes",
+        "source",
+        "totalBytes",
+        "usedBytes"
+       ],
+       "properties": {
+        "totalBytes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "effectiveTotalBytes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "usedBytes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "footprintBytes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "overBytes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "evictBytes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "blockedBytes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "source": {
+         "enum": [
+          "argument",
+          "environment",
+          "file",
+          "default"
+         ]
+        }
+       }
+      },
+      "overAreas": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "images": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "budgetBytes",
+         "capacityBytes",
+         "id",
+         "kind",
+         "source",
+         "state",
+         "usedBasisPoints",
+         "usedBytes"
+        ],
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "kind": {
+          "enum": [
+           "partition",
+           "control"
+          ]
+         },
+         "state": {
+          "enum": [
+           "mounted",
+           "detached",
+           "directory",
+           "absent"
+          ]
+         },
+         "usedBytes": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "capacityBytes": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "budgetBytes": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "usedBasisPoints": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "source": {
+          "enum": [
+           "statfs",
+           "recorded",
+           "walked",
+           "unknown"
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    "sealed": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "blocked",
+      "drifted",
+      "entries",
+      "mode"
+     ],
+     "properties": {
+      "mode": {
+       "enum": [
+        "sealed",
+        "live",
+        "promote"
+       ]
+      },
+      "drifted": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "blocked": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "entries": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "ageSeconds",
+         "bytes",
+         "changed",
+         "digest",
+         "entry",
+         "files",
+         "fresh",
+         "promotedAtMs"
+        ],
+        "properties": {
+         "entry": {
+          "type": "string"
+         },
+         "digest": {
+          "type": "string"
+         },
+         "files": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "bytes": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "promotedAtMs": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "ageSeconds": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "fresh": {
+          "anyOf": [
+           {
+            "type": "boolean"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "changed": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "blocked": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "atMs",
+           "rows"
+          ],
+          "properties": {
+           "atMs": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "rows": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "first": {
+            "type": "string"
+           }
+          }
+         },
+         "last": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "added",
+           "atMs",
+           "changed",
+           "removed"
+          ],
+          "properties": {
+           "atMs": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "added": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "removed": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "changed": {
+            "type": "integer",
+            "minimum": 0
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "generation": {
+     "anyOf": [
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "ageSeconds",
+        "built",
+        "implementation",
+        "number",
+        "owners",
+        "publishedAtMs",
+        "verified"
+       ],
+       "properties": {
+        "number": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "built": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "dirty",
+          "kind"
+         ],
+         "properties": {
+          "kind": {
+           "enum": [
+            "cold",
+            "delta",
+            "refresh"
+           ]
+          },
+          "dirty": {
+           "type": "integer",
+           "minimum": 0
+          }
+         }
+        },
+        "owners": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "implementation": {
+         "type": "string"
+        },
+        "publishedAtMs": {
+         "anyOf": [
+          {
+           "type": "integer",
+           "minimum": 0
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "ageSeconds": {
+         "anyOf": [
+          {
+           "type": "integer",
+           "minimum": 0
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "verified": {
+         "anyOf": [
+          {
+           "type": "object",
+           "additionalProperties": false,
+           "required": [
+            "ageSeconds",
+            "atMs",
+            "basisPoints",
+            "count",
+            "covered"
+           ],
+           "properties": {
+            "atMs": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "ageSeconds": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "covered": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "count": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "basisPoints": {
+             "type": "integer",
+             "minimum": 0
+            }
+           }
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "findings": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/Finding"
+     }
+    },
+    "sources": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/SourceFact"
+     }
+    },
+    "scheduler": {
+     "$ref": "#/definitions/SchedulerSection"
+    },
+    "fleet": {
+     "$ref": "#/definitions/FleetSection"
+    },
+    "workers": {
+     "$ref": "#/definitions/WorkersSection"
+    },
+    "cas": {
+     "$ref": "#/definitions/CasSection"
+    },
+    "broken": {
+     "$ref": "#/definitions/BrokenSection"
+    },
+   "health": {
+     "$ref": "#/definitions/HealthSection"
+   },
+    "retention": {
+     "anyOf": [
+      {"type": "null"},
+      {"$ref": "#/definitions/RetentionSection"}
+     ]
+    },
+    "offload": {
+     "$ref": "#/definitions/OffloadSection"
+    },
+    "rates": {
+     "$ref": "#/definitions/RatesSection"
+    }
+   }
+  },
+  "Summary": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "atMs",
+    "bazel",
+    "findings",
+    "generation",
+    "memory",
+    "queues",
+    "runs",
+    "sealed",
+    "sources",
+    "storage",
+    "summary",
+    "version",
+    "view",
+    "workspace"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "view": {
+     "const": "summary"
+    },
+    "atMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "workspace": {
+     "type": "string"
+    },
+    "summary": {
+     "$ref": "#/definitions/Report/properties/summary"
+    },
+    "memory": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "admittedMegabytes",
+      "availableMegabytes",
+      "cores",
+      "floorMegabytes",
+      "grants",
+      "load",
+      "observedMegabytes",
+      "overReservedMegabytes",
+      "pressure",
+      "sampleAgeSeconds",
+      "spareMegabytes",
+      "swapUsedMegabytes",
+      "totalMegabytes",
+      "underReservedMegabytes",
+      "unobservedGrants",
+      "waiters"
+     ],
+     "properties": {
+      "totalMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "availableMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "sampleAgeSeconds": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "floorMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "spareMegabytes": {
+       "type": "integer"
+      },
+      "pressure": {
+       "enum": [
+        "normal",
+        "warn",
+        "critical"
+       ]
+      },
+      "swapUsedMegabytes": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "load": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "cores": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "admittedMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "observedMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "unobservedGrants": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "overReservedMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "underReservedMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "grants": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "waiters": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    "runs": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "count",
+      "rows"
+     ],
+     "properties": {
+      "count": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "rows": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "ageSeconds",
+         "pid",
+         "state",
+         "what",
+         "who"
+        ],
+        "properties": {
+         "pid": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "state": {
+          "enum": [
+           "running",
+           "blocked",
+           "waiting"
+          ]
+         },
+         "who": {
+          "type": "string"
+         },
+         "what": {
+          "type": "string"
+         },
+         "phase": {
+          "type": "string"
+         },
+         "done": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "total": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "etaSeconds": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "ageSeconds": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "priority": {
+          "enum": [
+           "interactive",
+           "agent",
+           "background"
+          ]
+         },
+         "waiting": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "kind",
+           "waitedSeconds"
+          ],
+          "properties": {
+           "kind": {
+            "enum": [
+             "lease",
+             "capacity"
+            ]
+           },
+           "waitedSeconds": {
+            "type": "integer",
+            "minimum": 0
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "queues": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "capacity",
+      "graph",
+      "leases",
+      "leasesOmitted"
+     ],
+     "properties": {
+      "graph": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "builder",
+        "computers",
+        "longestWaitSeconds",
+        "slots",
+        "waiting"
+       ],
+       "properties": {
+        "builder": {
+         "anyOf": [
+          {
+           "type": "object",
+           "additionalProperties": false,
+           "required": [
+            "etaSeconds",
+            "heldSeconds",
+            "pid",
+            "state"
+           ],
+           "properties": {
+            "pid": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "phase": {
+             "type": "string"
+            },
+            "done": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "total": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "heldSeconds": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "state": {
+             "enum": [
+              "unknown",
+              "progressing",
+              "silent",
+              "stuck",
+              "stale"
+             ]
+            },
+            "etaSeconds": {
+             "anyOf": [
+              {
+               "type": "integer",
+               "minimum": 0
+              },
+              {
+               "type": "null"
+              }
+             ]
+            }
+           }
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "computers": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "slots": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "waiting": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "longestWaitSeconds": {
+         "type": "integer",
+         "minimum": 0
+        }
+       }
+      },
+      "capacity": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "floorMegabytes",
+        "grants",
+        "spareMegabytes",
+        "waiters"
+       ],
+       "properties": {
+        "grants": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "waiters": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "floorMegabytes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "spareMegabytes": {
+         "type": "integer"
+        }
+       }
+      },
+      "leases": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "class",
+         "holders",
+         "longestWaitSeconds",
+         "resource",
+         "waiters"
+        ],
+        "properties": {
+         "resource": {
+          "type": "string"
+         },
+         "class": {
+          "type": "string"
+         },
+         "holders": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "waiters": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "longestWaitSeconds": {
+          "type": "integer",
+          "minimum": 0
+         }
+        }
+       }
+      },
+      "leasesOmitted": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    "bazel": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "held",
+      "live",
+      "rssMegabytes",
+      "slots"
+     ],
+     "properties": {
+      "slots": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "live": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "held": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "rssMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    "storage": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "fullImages",
+      "hostFreeBytes",
+      "hostFreeFloorBytes",
+      "overBytes"
+     ],
+     "properties": {
+      "hostFreeBytes": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "hostFreeFloorBytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "overBytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "fullImages": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "id",
+         "usedBasisPoints"
+        ],
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "usedBasisPoints": {
+          "type": "integer",
+          "minimum": 0
+         }
+        }
+       }
+      }
+     }
+    },
+    "sealed": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "blocked",
+      "drifted",
+      "entries",
+      "mode"
+     ],
+     "properties": {
+      "mode": {
+       "enum": [
+        "sealed",
+        "live",
+        "promote"
+       ]
+      },
+      "entries": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "drifted": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "blocked": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    "generation": {
+     "anyOf": [
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "ageSeconds",
+        "dirty",
+        "number",
+        "owners",
+        "verifiedBasisPoints"
+       ],
+       "properties": {
+        "number": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "ageSeconds": {
+         "anyOf": [
+          {
+           "type": "integer",
+           "minimum": 0
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "owners": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "dirty": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "verifiedBasisPoints": {
+         "anyOf": [
+          {
+           "type": "integer",
+           "minimum": 0
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "scheduler": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "budgetMegabytes",
+      "longestWaitSeconds",
+      "queued",
+      "reservedMegabytes",
+      "running",
+      "sharedTickets"
+     ],
+     "properties": {
+      "running": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "queued": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "reservedMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "budgetMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "sharedTickets": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "longestWaitSeconds": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    "fleet": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "attention",
+      "cacheHit",
+      "cacheMiss",
+      "declined",
+      "executing",
+      "machines",
+      "offloadedIn",
+      "offloadedOut",
+      "queued",
+      "refused",
+      "retried"
+     ],
+     "properties": {
+      "machines": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "queued": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "executing": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "offloadedIn": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "offloadedOut": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "refused": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "declined": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "retried": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "cacheHit": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "cacheMiss": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "treeCode": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{16}$"
+      },
+      "cache": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "hits",
+        "misses",
+        "puts"
+       ],
+       "properties": {
+        "hits": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "misses": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "puts": {
+         "type": "integer",
+         "minimum": 0
+        }
+       }
+      },
+      "claims": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "active",
+        "waiting",
+        "oldestSeconds"
+       ],
+       "properties": {
+        "active": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "waiting": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "oldestSeconds": {
+         "type": "integer",
+         "minimum": 0
+        }
+       }
+      },
+      "keys": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "dependent",
+        "differing",
+        "origins",
+        "units"
+       ],
+       "properties": {
+        "origins": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "units": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "differing": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "dependent": {
+         "type": "integer",
+         "minimum": 0
+        }
+       }
+      },
+      "attention": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "headroom",
+         "origin",
+         "pressure",
+         "worker"
+        ],
+        "properties": {
+         "origin": {
+          "type": "string"
+         },
+         "worker": {
+          "enum": [
+           "absent",
+           "idle",
+           "busy",
+           "refusing"
+          ]
+         },
+         "pressure": {
+          "enum": [
+           "normal",
+           "warn",
+           "critical"
+          ]
+         },
+         "headroom": {
+          "type": "boolean"
+         },
+         "why": {
+          "type": "string"
+         },
+         "code": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+         }
+        }
+       }
+      }
+     }
+    },
+    "workers": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "counts",
+      "healthy",
+      "rows"
+     ],
+     "properties": {
+      "counts": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "ready",
+        "working",
+        "idle",
+        "silent",
+        "offline",
+        "absent"
+       ],
+       "properties": {
+        "ready": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "working": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "idle": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "silent": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "offline": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "absent": {
+         "type": "integer",
+         "minimum": 0
+        }
+       }
+      },
+      "rows": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "attempts",
+         "availableMegabytes",
+         "failed",
+         "level",
+         "liveness",
+         "origin",
+         "recordAgeSeconds",
+         "fault",
+         "refusal",
+         "stage",
+         "stageCount",
+         "stageIndex",
+         "swapUsedMegabytes",
+         "totalMegabytes",
+         "tree"
+        ],
+        "properties": {
+         "origin": {
+          "type": "string"
+         },
+         "liveness": {
+          "enum": [
+           "absent",
+           "offline",
+           "silent",
+           "working",
+           "ready",
+           "idle"
+          ]
+         },
+         "stage": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "stageIndex": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "stageCount": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "attempts": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "recordAgeSeconds": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "refusal": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "fault": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "tree": {
+          "enum": [
+           "ok",
+           "off",
+           "retired",
+           "missing",
+           "stale",
+           "lagging",
+           "diverged",
+           null
+          ]
+         },
+         "level": {
+          "enum": [
+           "calm",
+           "guard",
+           "danger",
+           null
+          ]
+         },
+         "diskFreeBytes": {"type": "integer", "minimum": 0},
+         "collectAgeSeconds": {"type": "integer", "minimum": 0},
+         "collectFreedBytes": {"type": "integer", "minimum": 0},
+         "availableMegabytes": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "totalMegabytes": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "swapUsedMegabytes": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "failed": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        }
+       }
+      },
+      "healthy": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "cas": {
+     "$ref": "#/definitions/Report/properties/cas"
+    },
+    "broken": {
+     "$ref": "#/definitions/Report/properties/broken"
+    },
+   "health": {
+     "$ref": "#/definitions/Report/properties/health"
+   },
+    "retention": {
+     "$ref": "#/definitions/Report/properties/retention"
+    },
+    "offload": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "deadline",
+      "fellBack",
+      "fleet",
+      "local",
+      "lost",
+      "out",
+      "reasons",
+      "refused",
+      "silent"
+     ],
+     "properties": {
+      "local": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "fleet": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "out": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "refused": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "fellBack": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "deadline": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "lost": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "silent": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "reasons": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+       }
+      },
+      "spool": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "depth",
+        "bound"
+       ],
+       "properties": {
+        "depth": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "bound": {
+         "type": "integer",
+         "minimum": 1
+        }
+       }
+      }
+     }
+    },
+    "rates": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "fleet",
+      "omitted",
+      "origins",
+      "windowsSeconds"
+     ],
+     "properties": {
+      "windowsSeconds": {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "type": "integer",
+        "minimum": 1
+       }
+      },
+      "fleet": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": 0
+        }
+       }
+      },
+      "origins": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "array",
+         "items": {
+          "type": "integer",
+          "minimum": 0
+         }
+        }
+       }
+      },
+      "omitted": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    "findings": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "count",
+       "id",
+       "more",
+       "severity",
+       "subjects",
+       "text"
+      ],
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "severity": {
+        "enum": [
+         "alert",
+         "warn",
+         "info"
+        ]
+       },
+       "count": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "subjects": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "more": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "text": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "sources": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "count",
+      "failed",
+      "milliseconds"
+     ],
+     "properties": {
+      "count": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "milliseconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "failed": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "id"
+        ],
+        "properties": {
+         "id": {
+          "enum": [
+           "leases",
+           "capacity",
+           "bazel",
+           "storage",
+           "sealed",
+           "generation",
+           "scheduler",
+           "fleet",
+           "workers",
+           "memory",
+           "cas",
+           "offload",
+           "rates",
+           "broken",
+           "health",
+           "backlog"
+          ]
+         },
+         "error": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "description": "The default view of `repo fleet status`, derived from the detail report alone: totals per window, per-origin counters only where anomalous, findings grouped by id with counts and subjects, workers that need a look as rows and the healthy ones as one list. Everything else is behind `--detail`, `--origin` and `--section`."
+  },
+  "Selection": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "atMs",
+    "sections",
+    "version",
+    "view",
+    "workspace"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "view": {
+     "const": "detail"
+    },
+    "atMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "workspace": {
+     "type": "string"
+    },
+    "origin": {
+     "type": "string"
+    },
+    "sections": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "summary": {
+       "$ref": "#/definitions/Report/properties/summary"
+      },
+      "memory": {
+       "$ref": "#/definitions/Report/properties/memory"
+      },
+      "runs": {
+       "$ref": "#/definitions/Report/properties/runs"
+      },
+      "queues": {
+       "$ref": "#/definitions/Report/properties/queues"
+      },
+      "bazel": {
+       "$ref": "#/definitions/Report/properties/bazel"
+      },
+      "storage": {
+       "$ref": "#/definitions/Report/properties/storage"
+      },
+      "sealed": {
+       "$ref": "#/definitions/Report/properties/sealed"
+      },
+      "generation": {
+       "$ref": "#/definitions/Report/properties/generation"
+      },
+      "scheduler": {
+       "$ref": "#/definitions/Report/properties/scheduler"
+      },
+      "fleet": {
+       "$ref": "#/definitions/Report/properties/fleet"
+      },
+      "workers": {
+       "$ref": "#/definitions/Report/properties/workers"
+      },
+      "cas": {
+       "$ref": "#/definitions/Report/properties/cas"
+      },
+      "broken": {
+       "$ref": "#/definitions/Report/properties/broken"
+      },
+     "health": {
+       "$ref": "#/definitions/Report/properties/health"
+     },
+      "retention": {
+       "$ref": "#/definitions/Report/properties/retention"
+      },
+      "offload": {
+       "$ref": "#/definitions/Report/properties/offload"
+      },
+      "rates": {
+       "$ref": "#/definitions/Report/properties/rates"
+      },
+      "findings": {
+       "$ref": "#/definitions/Report/properties/findings"
+      },
+      "sources": {
+       "$ref": "#/definitions/Report/properties/sources"
+      }
+     }
+    }
+   },
+   "description": "The sections of the detail report that `--section` and `--origin` selected, each exactly as in the full report; with `--origin` the workers, machines, counters and findings are those of that origin."
+  },
+  "Corpus": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "cases",
+    "version"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "cases": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "facts",
+       "id",
+       "language",
+       "report"
+      ],
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "language": {
+        "enum": [
+         "en",
+         "de"
+        ]
+       },
+       "facts": {
+        "$ref": "#/definitions/Facts"
+       },
+       "report": {
+        "$ref": "#/definitions/Report"
+       }
+      }
+     }
+    }
+   }
+  },
+  "SchedulerJobFact": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "key",
+    "class",
+    "priority",
+    "depth",
+    "agents",
+    "tickets",
+    "reserveMegabytes",
+    "waitedSeconds"
+   ],
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "class": {
+     "type": "string"
+    },
+    "priority": {
+     "type": "string"
+    },
+    "depth": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "agents": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "tickets": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "reserveMegabytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "waitedSeconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "position": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "runSeconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "progress": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "phase",
+      "done",
+      "total"
+     ],
+     "properties": {
+      "phase": {
+       "type": "string"
+      },
+      "done": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "total": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    "stopping": {
+     "type": "boolean"
+    }
+   }
+  },
+  "SchedulerAgentFact": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "agent",
+    "running",
+    "queued",
+    "served",
+    "percent"
+   ],
+   "properties": {
+    "agent": {
+     "type": "string"
+    },
+    "running": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "queued": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "served": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "percent": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 100
+    }
+   }
+  },
+  "SchedulerFact": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "budgetMegabytes",
+    "reservedMegabytes",
+    "running",
+    "queued",
+    "agents"
+   ],
+   "properties": {
+    "budgetMegabytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "reservedMegabytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "running": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/SchedulerJobFact"
+     }
+    },
+    "queued": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/SchedulerJobFact"
+     }
+    },
+    "agents": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/SchedulerAgentFact"
+     }
+    }
+   }
+  },
+  "SchedulerSection": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "budgetMegabytes",
+    "reservedMegabytes",
+    "running",
+    "queued",
+    "waiting",
+    "longestWaitSeconds",
+    "sharedTickets",
+    "jobs",
+    "agents"
+   ],
+   "properties": {
+    "budgetMegabytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "reservedMegabytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "running": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "queued": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "waiting": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "longestWaitSeconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "sharedTickets": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "jobs": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/SchedulerJobFact"
+     }
+    },
+    "agents": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/SchedulerAgentFact"
+     }
+    }
+   }
+  },
+  "FleetMachine": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["origin", "platform", "pressure", "load", "cores", "running", "queued", "headroom", "ageSeconds", "worker", "offloadedIn", "offloadedOut", "refused", "cacheHit", "cacheMiss"],
+   "properties": {
+    "origin": {"type": "string"},
+    "platform": {"type": "string"},
+    "pressure": {"enum": ["normal", "warn", "critical"]},
+    "load": {"anyOf": [{"type": "number", "minimum": 0}, {"type": "null"}]},
+    "cores": {"type": "integer", "minimum": 1},
+    "running": {"type": "integer", "minimum": 0},
+    "queued": {"type": "integer", "minimum": 0},
+    "headroom": {"type": "boolean"},
+    "ageSeconds": {"type": "integer", "minimum": 0},
+    "code": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+    "worker": {"enum": ["absent", "idle", "busy", "refusing"]},
+    "offloadedIn": {"type": "integer", "minimum": 0},
+    "offloadedOut": {"type": "integer", "minimum": 0},
+    "refused": {"type": "integer", "minimum": 0},
+    "cacheHit": {"type": "integer", "minimum": 0},
+    "cacheMiss": {"type": "integer", "minimum": 0},
+    "cacheSkipped": {"type": "integer", "minimum": 0},
+    "cacheSkipReasons": {"type": "object", "propertyNames": {"pattern": "^[a-z][a-z0-9-]{0,40}$"}, "additionalProperties": {"type": "integer", "minimum": 1}},
+    "why": {"type": "object", "additionalProperties": false, "required": ["code", "en", "de"], "properties": {"code": {"type": "string"}, "en": {"type": "string"}, "de": {"type": "string"}}},
+    "width": {"type": "object", "additionalProperties": false, "required": ["count", "limit", "perFileMegabytes", "memory", "cpu", "slots"], "properties": {"count": {"type": "integer", "minimum": 0}, "limit": {"enum": ["memory", "cpu", "slots"]}, "perFileMegabytes": {"type": "integer", "minimum": 1}, "memory": {"type": "integer", "minimum": 0}, "cpu": {"type": "integer", "minimum": 0}, "slots": {"type": "integer", "minimum": 0}}}
+   }
+  },
+  "FleetFact": {
+   "description": "The machines of the fleet as the scheduler of remote execution sees them, with the counters of the cache server.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["scheduler", "expireSeconds", "machines", "queued", "executing", "offloadRejected", "refused", "retried"],
+   "properties": {
+    "scheduler": {"type": "string"},
+    "treeCode": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+    "expireSeconds": {"type": "integer", "minimum": 0},
+    "machines": {"type": "array", "items": {"$ref": "#/definitions/FleetMachine"}},
+    "queued": {"type": "integer", "minimum": 0},
+    "executing": {"type": "integer", "minimum": 0},
+    "offloadRejected": {"type": "integer", "minimum": 0},
+    "refused": {"type": "integer", "minimum": 0},
+    "retried": {"type": "integer", "minimum": 0},
+    "refusals": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["cause", "count"], "properties": {"cause": {"type": "string"}, "count": {"type": "integer", "minimum": 1}}}},
+    "cache": {"type": "object", "additionalProperties": false, "required": ["hits", "misses", "puts"], "properties": {"hits": {"type": "integer", "minimum": 0}, "misses": {"type": "integer", "minimum": 0}, "puts": {"type": "integer", "minimum": 0}}},
+    "claims": {"type": "object", "additionalProperties": false, "required": ["active", "waiting", "oldestSeconds"], "properties": {"active": {"type": "integer", "minimum": 0}, "waiting": {"type": "integer", "minimum": 0}, "oldestSeconds": {"type": "integer", "minimum": 0}}},
+    "keys": {"$ref": "#/definitions/KeyComparison"},
+    "retention": {"$ref": "#/definitions/RetentionFact"}
+   }
+  },
+  "KeyComparison": {
+   "description": "The key inputs of recent unit misses compared across origins (digests only): how many origins published a sample, how many units at least two of them sampled, the units whose key components differ (crate, slot, origins, differing component names, whether the source was the same everywhere) and how many units each component differs in.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["origins", "units", "diffs", "byComponent"],
+   "properties": {
+    "origins": {"type": "integer", "minimum": 0},
+    "units": {"type": "integer", "minimum": 0},
+    "diffs": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["crate", "slot", "origins", "differs", "sameSource"], "properties": {"crate": {"type": "string"}, "slot": {"type": "string"}, "origins": {"type": "array", "items": {"type": "string"}}, "differs": {"type": "array", "items": {"type": "string"}}, "sameSource": {"type": "boolean"}, "values": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": {"type": "string"}}}}}},
+    "byComponent": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}}
+   }
+  },
+  "FleetSection": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["scheduler", "machines", "queued", "executing", "offloadedIn", "offloadedOut", "refused", "declined", "retried", "cacheHit", "cacheMiss"],
+   "properties": {
+    "scheduler": {"type": "string"},
+    "treeCode": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+    "machines": {"type": "array", "items": {"$ref": "#/definitions/FleetMachine"}},
+    "queued": {"type": "integer", "minimum": 0},
+    "executing": {"type": "integer", "minimum": 0},
+    "offloadedIn": {"type": "integer", "minimum": 0},
+    "offloadedOut": {"type": "integer", "minimum": 0},
+    "refused": {"type": "integer", "minimum": 0},
+    "declined": {"type": "integer", "minimum": 0},
+    "retried": {"type": "integer", "minimum": 0},
+    "cacheHit": {"type": "integer", "minimum": 0},
+    "cacheMiss": {"type": "integer", "minimum": 0},
+    "refusals": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["cause", "count"], "properties": {"cause": {"type": "string"}, "count": {"type": "integer", "minimum": 1}}}},
+    "cache": {"type": "object", "additionalProperties": false, "required": ["hits", "misses", "puts"], "properties": {"hits": {"type": "integer", "minimum": 0}, "misses": {"type": "integer", "minimum": 0}, "puts": {"type": "integer", "minimum": 0}}},
+    "claims": {"type": "object", "additionalProperties": false, "required": ["active", "waiting", "oldestSeconds"], "properties": {"active": {"type": "integer", "minimum": 0}, "waiting": {"type": "integer", "minimum": 0}, "oldestSeconds": {"type": "integer", "minimum": 0}}},
+    "keys": {"$ref": "#/definitions/KeyComparison"}
+   }
+  },
+  "WorkerReadMessage": {
+   "oneOf": [
+    {"type":"object","additionalProperties":false,"required":["type","row"],"properties":{"type":{"const":"row"},"row":{"$ref":"#/definitions/WorkerRow"}}},
+    {"type":"object","additionalProperties":false,"required":["type","origin","recent"],"properties":{"type":{"const":"recent"},"origin":{"type":"string"},"recent":{"$ref":"#/definitions/WorkerRow/properties/recent"}}},
+    {"type":"object","additionalProperties":false,"required":["type","origin","details"],"properties":{"type":{"const":"enrichment"},"origin":{"type":"string"},"details":{"$ref":"#/definitions/WorkerNativeEnrichment"}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"enum":["readiness","complete"]},"complete":{"type":"boolean"}}}
+   ]
+  },
+  "WorkerMemoryReadMessage": {
+   "oneOf":[
+    {"type":"object","additionalProperties":false,"required":["type","origins"],"properties":{"type":{"const":"origins"},"origins":{"type":"array","maxItems":512,"uniqueItems":true,"items":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"}}}},
+    {"type":"object","additionalProperties":false,"required":["type","origin","memory"],"properties":{"type":{"const":"memory"},"origin":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"},"memory":{"$ref":"#/definitions/WorkerMemory"}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"const":"complete"},"complete":{"type":"boolean"}}}
+   ]
+  },
+  "NativeWorkerReportPolicy": {
+   "const":{"maximumInputBytes":16777216,"maximumOutputBytes":16777216,"maximumRows":512}
+  },
+  "NativeKeySamplePolicy": {
+   "const":{"maximumBlobs":32,"maximumHeaderBytes":131072,"maximumOutputBytes":16777216,"validationParallelism":8,"minimumNativeBlobs":6,"minimumNativeBytes":6000000}
+  },
+  "NativeKeySampleRequest": {
+   "type":"object","additionalProperties":false,"required":["version","refs"],
+   "properties":{
+    "version":{"const":1},
+    "refs":{"type":"array","maxItems":512,"items":{"type":"object","additionalProperties":false,"required":["origin","blob"],"properties":{"origin":{"type":"string","minLength":1,"maxLength":256},"blob":{"type":"string","pattern":"^[0-9a-f]{64}$"}}}}
+   }
+  },
+  "NativeKeySampleFrame": {
+   "oneOf":[
+    {"type":"object","additionalProperties":false,"required":["type","comparison"],"properties":{"type":{"const":"keys"},"comparison":{"anyOf":[{"type":"null"},{"$ref":"#/definitions/KeyComparison"}]}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"const":"complete"},"complete":{"const":true}}}
+   ]
+  },
+  "NativeWorkerReportRequest": {
+   "type":"object","additionalProperties":false,
+   "required":["version","language","format","origin","workers","memory"],
+   "properties":{
+    "version":{"const":1},
+    "language":{"enum":["en","de"]},
+    "format":{"enum":["json","text"]},
+    "origin":{"type":["string","null"]},
+    "workers":{"anyOf":[{"type":"null"},{"$ref":"#/definitions/WorkersFact"}]},
+    "memory":{"type":"object","additionalProperties":{"anyOf":[{"type":"null"},{"$ref":"#/definitions/WorkerMemory"}]}}
+   }
+  },
+  "NativeWorkerReportFrame": {
+   "oneOf":[
+    {"type":"object","additionalProperties":false,"required":["type","line"],"properties":{"type":{"const":"line"},"line":{"type":"string"}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"const":"complete"},"complete":{"const":true}}}
+   ]
+  },
+  "WorkerNativeEnrichment": {
+   "type":"object","additionalProperties":false,
+   "properties":{
+    "hostName":{"$ref":"#/definitions/WorkerRow/properties/hostName"},
+    "disk":{"$ref":"#/definitions/WorkerRow/properties/disk"},
+    "access":{"$ref":"#/definitions/WorkerRow/properties/access"},
+    "collect":{"$ref":"#/definitions/WorkerRow/properties/collect"},
+    "mapping":{"$ref":"#/definitions/WorkerRow/properties/mapping"}
+   }
+  },
+  "WorkerRow": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["origin", "platform", "liveness", "recorded", "stage", "stageIndex", "stageCount", "attempts", "recordAgeSeconds", "heartbeatAgeSeconds", "refusal", "fault"],
+   "properties": {
+    "origin": {"type": "string"},
+    "platform": {"type": ["string", "null"]},
+    "liveness": {"enum": ["absent", "offline", "silent", "working", "ready", "idle"]},
+    "recorded": {"type": ["string", "null"]},
+    "stage": {"type": ["string", "null"]},
+    "stageIndex": {"type": "integer", "minimum": 0},
+    "stageCount": {"type": "integer", "minimum": 0},
+    "attempts": {"type": "integer", "minimum": 0},
+    "recordAgeSeconds": {"type": ["integer", "null"], "minimum": 0},
+    "heartbeatAgeSeconds": {"type": ["integer", "null"], "minimum": 0},
+    "refusal": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["code", "en", "de"], "properties": {"code": {"type": "string"}, "en": {"type": "string"}, "de": {"type": "string"}}}]},
+    "fault": {"description": "The first error line of the failed stage of this worker, whole, as its readiness record keeps it; null when the stage did not fail or its log named none.", "type": ["string", "null"]},
+    "lastFault": {"description": "The first error line of the last failed run of this worker, whole, as its readiness record keeps it as `lastFailure`; null when it kept none.", "type": ["string", "null"]},
+    "disk": {"description": "What the machine published as `partitions.json` about its volume: free and total bytes, the bytes its cache images hold, the bytes of local ticket output, the largest partition and the age of the reading; absent when nothing readable was published.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerDisk"}]},
+    "collect": {"description": "The last answer of the machine to `repo fleet collect` as its `collect-last.json` states it: the request id, the age of the answer, its state, the bytes it freed (or, in a dry run, would free); absent when the machine never answered a request.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerCollect"}]},
+    "access": {"description": "Why the replica of the machine cannot read its worktree, from the `access.json` record it publishes while it waits: `waiting-for-consent` (the operating system consent prompt has no answer) or `denied`; absent or null when it can read it.", "anyOf": [{"type": "null"}, {"enum": ["waiting-for-consent", "denied"]}]},
+    "hostName": {"description": "The state of the operating system host name of the machine as its published address set says: `ok`, `duplicate` (another origin carries the same label, named in `others`), `named-as` (the machine carries the semantic name of another origin, named in `others`) or `unknown` (no published set or no usable label). Never an identity; the way out is `repo fleet hostname apply` on that machine.", "anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["state", "label", "others"], "properties": {"state": {"enum": ["ok", "duplicate", "named-as", "unknown"]}, "label": {"type": ["string", "null"]}, "others": {"type": "array", "items": {"type": "string"}}}}]},
+    "crashLoops": {"description": "EN: The sidecar roles of the machine that crashed again and again, as its launcher published them in the fleet store (`sidecar-crashes.json`, fresh only): how many times in a row, the last status, the wait it is on in seconds and its last refusal. DE: Die Begleitdienste der Maschine, die immer wieder abgestürzt sind, wie ihr Starter sie im Flottenspeicher veröffentlicht hat (`sidecar-crashes.json`, nur frisch): wie oft hintereinander, der letzte Status, die aktuelle Wartezeit in Sekunden und die letzte Ablehnung.", "anyOf": [{"type": "null"}, {"type": "array", "maxItems": 16, "items": {"type": "object", "additionalProperties": false, "required": ["role", "crashes", "code", "seconds", "refusal"], "properties": {"role": {"type": "string"}, "crashes": {"type": "integer", "minimum": 1}, "code": {"type": "integer"}, "seconds": {"type": "integer", "minimum": 0}, "refusal": {"type": "string"}}}}]},
+    "tree": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["reference", "files", "onlyThere", "onlyHere", "stale", "verdict"], "properties": {"reference": {"type": "string"}, "files": {"type": "integer", "minimum": 0}, "onlyThere": {"type": "integer", "minimum": 0}, "onlyHere": {"type": "integer", "minimum": 0}, "stale": {"type": "boolean"}, "verdict": {"enum": ["ok", "off", "retired", "missing", "stale", "lagging", "diverged"]}}}]},
+    "recent": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["hours", "ok", "failed", "stalled", "timedOut", "seconds"], "properties": {"hours": {"type": "integer", "minimum": 1}, "ok": {"type": "integer", "minimum": 0}, "failed": {"type": "integer", "minimum": 0}, "stalled": {"type": "integer", "minimum": 0}, "timedOut": {"type": "integer", "minimum": 0}, "seconds": {"type": "integer", "minimum": 0}}}]},
+    "mapping": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["taken", "waiting", "step", "longestWaitedSeconds", "holderKind", "holderPid", "holderCommand", "holderSeconds", "queued", "sharedGrants", "sharedWaitedSeconds", "sharedLongestSeconds", "exclusiveHeldSeconds", "ageSeconds"], "properties": {"taken": {"type": ["integer", "null"], "minimum": 0}, "waiting": {"type": "integer", "minimum": 0}, "step": {"enum": ["slot", "grant", null]}, "longestWaitedSeconds": {"type": "integer", "minimum": 0}, "holderKind": {"enum": ["shared", "exclusive", null]}, "holderPid": {"type": ["integer", "null"]}, "holderCommand": {"type": ["string", "null"]}, "holderSeconds": {"type": ["integer", "null"], "minimum": 0}, "queued": {"type": ["integer", "null"], "minimum": 0}, "sharedGrants": {"type": "integer", "minimum": 0}, "sharedWaitedSeconds": {"type": "integer", "minimum": 0}, "sharedLongestSeconds": {"type": "integer", "minimum": 0}, "exclusiveHeldSeconds": {"type": "integer", "minimum": 0}, "ageSeconds": {"type": "integer", "minimum": 0}}}]}
+   }
+  },
+  "WorkerCollect": {
+   "description": "The last answer of one worker to `repo fleet collect`: the request id, its age in seconds, the final state, the bytes freed (or that a dry run would free) and whether it was a dry run.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["id", "ageSeconds", "state", "bytes", "dryRun"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9]{12}$"},
+    "ageSeconds": {"type": "integer", "minimum": 0},
+    "state": {"enum": ["picked-up", "running", "done", "refused", "cancelled"]},
+    "bytes": {"type": "integer", "minimum": 0},
+    "dryRun": {"type": "boolean"}
+   }
+  },
+  "WorkerDisk": {
+   "description": "The disk of one worker as its `partitions.json` states it: the volume of the checkout (free, total), what the fixed cache images of its partitions hold on that volume, what the local ticket output holds (the `🗑️generated` folders, never replicated) and the largest partition by allocated bytes.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["ageSeconds", "freeBytes", "totalBytes", "imagesBytes", "ticketOutputBytes", "largest"],
+   "properties": {
+    "ageSeconds": {"type": "integer", "minimum": 0},
+    "freeBytes": {"type": "integer", "minimum": 0},
+    "totalBytes": {"type": "integer", "minimum": 0},
+    "imagesBytes": {"type": "integer", "minimum": 0},
+    "ticketOutputBytes": {"type": "integer", "minimum": 0},
+    "largest": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["name", "bytes"], "properties": {"name": {"type": "string"}, "bytes": {"type": "integer", "minimum": 0}}}]}
+   }
+  },
+  "WorkerMemory": {
+   "description": "What one worker's host warden published to the group store as memory.json, read without the scheduler: the host numbers, the level and mode, the interventions so far and the last alarm with its own EN and DE text. An absent record (the warden writes no fresh state) has every number null.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["origin", "ageSeconds", "absent", "mode", "level", "hold", "guardMegabytes", "dangerMegabytes", "availableMegabytes", "totalMegabytes", "swapUsedMegabytes", "swapOutMegabytesPerSecond", "compressedMegabytes", "pressure", "subjects", "subjectMegabytes", "suspended", "counters", "lastAlarm", "overhead"],
+   "properties": {
+    "origin": {"type": "string"},
+    "ageSeconds": {"type": "integer", "minimum": 0},
+    "absent": {"type": "boolean"},
+    "mode": {"enum": ["observe", "enforce", null]},
+    "level": {"enum": ["calm", "guard", "danger", null]},
+    "hold": {"type": ["boolean", "null"]},
+    "guardMegabytes": {"type": ["integer", "null"], "minimum": 0},
+    "dangerMegabytes": {"type": ["integer", "null"], "minimum": 0},
+    "availableMegabytes": {"type": ["integer", "null"], "minimum": 0},
+    "totalMegabytes": {"type": ["integer", "null"], "minimum": 0},
+    "swapUsedMegabytes": {"type": ["integer", "null"], "minimum": 0},
+    "swapOutMegabytesPerSecond": {"type": ["number", "null"], "minimum": 0},
+    "compressedMegabytes": {"type": ["integer", "null"], "minimum": 0},
+    "pressure": {"enum": ["normal", "warn", "critical", null]},
+    "subjects": {"type": ["integer", "null"], "minimum": 0},
+    "subjectMegabytes": {"type": ["integer", "null"], "minimum": 0},
+    "suspended": {"type": ["integer", "null"], "minimum": 0},
+    "counters": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["suspended", "resumed", "cancelled"], "properties": {"suspended": {"type": "integer", "minimum": 0}, "resumed": {"type": "integer", "minimum": 0}, "cancelled": {"type": "integer", "minimum": 0}}}]},
+    "lastAlarm": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["atMs", "action", "kind", "pid", "owner", "megabytes", "text"], "properties": {"atMs": {"type": "integer", "minimum": 0}, "action": {"enum": ["suspend", "resume", "cancel", "report"]}, "kind": {"type": "string"}, "pid": {"type": "integer", "minimum": 1}, "owner": {"type": "string"}, "megabytes": {"type": "integer", "minimum": 0}, "text": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string"}, "de": {"type": "string"}}}}}]},
+    "overhead": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["tickMillisecondsP95", "cpuBasisPoints", "residentMegabytes"], "properties": {"tickMillisecondsP95": {"type": "number", "minimum": 0}, "cpuBasisPoints": {"type": "number", "minimum": 0}, "residentMegabytes": {"type": "number", "minimum": 0}}}]}
+   }
+  },
+  "MemoryFact": {
+   "description": "The memory records of the workers by origin (null: no readable record) and the one of the local warden, none of them read from the scheduler.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["local", "origins"],
+   "properties": {
+    "local": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerMemory"}]},
+    "origins": {"type": "object", "additionalProperties": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerMemory"}]}}
+   }
+  },
+  "WorkerReportRow": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["origin", "platform", "liveness", "recorded", "stage", "stageIndex", "stageCount", "attempts", "recordAgeSeconds", "heartbeatAgeSeconds", "refusal", "fault", "memory"],
+   "properties": {
+    "origin": {"type": "string"},
+    "platform": {"type": ["string", "null"]},
+    "liveness": {"enum": ["absent", "offline", "silent", "working", "ready", "idle"]},
+    "recorded": {"type": ["string", "null"]},
+    "stage": {"type": ["string", "null"]},
+    "stageIndex": {"type": "integer", "minimum": 0},
+    "stageCount": {"type": "integer", "minimum": 0},
+    "attempts": {"type": "integer", "minimum": 0},
+    "recordAgeSeconds": {"type": ["integer", "null"], "minimum": 0},
+    "heartbeatAgeSeconds": {"type": ["integer", "null"], "minimum": 0},
+    "refusal": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["code", "en", "de"], "properties": {"code": {"type": "string"}, "en": {"type": "string"}, "de": {"type": "string"}}}]},
+    "fault": {"description": "The first error line of the failed stage of this worker, whole, as its readiness record keeps it; null when the stage did not fail or its log named none.", "type": ["string", "null"]},
+    "lastFault": {"description": "The first error line of the last failed run of this worker, whole, as its readiness record keeps it as `lastFailure`; null when it kept none.", "type": ["string", "null"]},
+    "memory": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerMemory"}]},
+    "disk": {"description": "What the machine published as `partitions.json` about its volume: free and total bytes, the bytes its cache images hold, the bytes of local ticket output, the largest partition and the age of the reading; absent when nothing readable was published.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerDisk"}]},
+    "collect": {"description": "The last answer of the machine to `repo fleet collect` as its `collect-last.json` states it: the request id, the age of the answer, its state, the bytes it freed (or, in a dry run, would free); absent when the machine never answered a request.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerCollect"}]},
+    "access": {"description": "Why the replica of the machine cannot read its worktree, from the `access.json` record it publishes while it waits: `waiting-for-consent` (the operating system consent prompt has no answer) or `denied`; absent or null when it can read it.", "anyOf": [{"type": "null"}, {"enum": ["waiting-for-consent", "denied"]}]},
+    "hostName": {"description": "The state of the operating system host name of the machine as its published address set says: `ok`, `duplicate` (another origin carries the same label, named in `others`), `named-as` (the machine carries the semantic name of another origin, named in `others`) or `unknown` (no published set or no usable label). Never an identity; the way out is `repo fleet hostname apply` on that machine.", "anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["state", "label", "others"], "properties": {"state": {"enum": ["ok", "duplicate", "named-as", "unknown"]}, "label": {"type": ["string", "null"]}, "others": {"type": "array", "items": {"type": "string"}}}}]},
+    "crashLoops": {"description": "EN: The sidecar roles of the machine that crashed again and again, as its launcher published them in the fleet store (`sidecar-crashes.json`, fresh only): how many times in a row, the last status, the wait it is on in seconds and its last refusal. DE: Die Begleitdienste der Maschine, die immer wieder abgestürzt sind, wie ihr Starter sie im Flottenspeicher veröffentlicht hat (`sidecar-crashes.json`, nur frisch): wie oft hintereinander, der letzte Status, die aktuelle Wartezeit in Sekunden und die letzte Ablehnung.", "anyOf": [{"type": "null"}, {"type": "array", "maxItems": 16, "items": {"type": "object", "additionalProperties": false, "required": ["role", "crashes", "code", "seconds", "refusal"], "properties": {"role": {"type": "string"}, "crashes": {"type": "integer", "minimum": 1}, "code": {"type": "integer"}, "seconds": {"type": "integer", "minimum": 0}, "refusal": {"type": "string"}}}}]},
+    "tree": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["reference", "files", "onlyThere", "onlyHere", "stale", "verdict"], "properties": {"reference": {"type": "string"}, "files": {"type": "integer", "minimum": 0}, "onlyThere": {"type": "integer", "minimum": 0}, "onlyHere": {"type": "integer", "minimum": 0}, "stale": {"type": "boolean"}, "verdict": {"enum": ["ok", "off", "retired", "missing", "stale", "lagging", "diverged"]}}}]},
+    "recent": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["hours", "ok", "failed", "stalled", "timedOut", "seconds"], "properties": {"hours": {"type": "integer", "minimum": 1}, "ok": {"type": "integer", "minimum": 0}, "failed": {"type": "integer", "minimum": 0}, "stalled": {"type": "integer", "minimum": 0}, "timedOut": {"type": "integer", "minimum": 0}, "seconds": {"type": "integer", "minimum": 0}}}]},
+    "mapping": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["taken", "waiting", "step", "longestWaitedSeconds", "holderKind", "holderPid", "holderCommand", "holderSeconds", "queued", "sharedGrants", "sharedWaitedSeconds", "sharedLongestSeconds", "exclusiveHeldSeconds", "ageSeconds"], "properties": {"taken": {"type": ["integer", "null"], "minimum": 0}, "waiting": {"type": "integer", "minimum": 0}, "step": {"enum": ["slot", "grant", null]}, "longestWaitedSeconds": {"type": "integer", "minimum": 0}, "holderKind": {"enum": ["shared", "exclusive", null]}, "holderPid": {"type": ["integer", "null"]}, "holderCommand": {"type": ["string", "null"]}, "holderSeconds": {"type": ["integer", "null"], "minimum": 0}, "queued": {"type": ["integer", "null"], "minimum": 0}, "sharedGrants": {"type": "integer", "minimum": 0}, "sharedWaitedSeconds": {"type": "integer", "minimum": 0}, "sharedLongestSeconds": {"type": "integer", "minimum": 0}, "exclusiveHeldSeconds": {"type": "integer", "minimum": 0}, "ageSeconds": {"type": "integer", "minimum": 0}}}]}
+   }
+  },
+  "WorkersFact": {
+   "description": "The workers of the fleet as their readiness records and the heartbeats of their machines say, judged by the age rule of the readiness schema: a record alone never proves a worker lives.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["offlineSeconds", "rows"],
+   "properties": {
+    "offlineSeconds": {"type": "integer", "minimum": 0},
+    "rows": {"type": "array", "items": {"$ref": "#/definitions/WorkerRow"}}
+   }
+  },
+  "WorkersSection": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["offlineSeconds", "counts", "rows"],
+   "properties": {
+    "offlineSeconds": {"type": "integer", "minimum": 0},
+    "counts": {"type": "object", "additionalProperties": false, "required": ["ready", "working", "idle", "silent", "offline", "absent"], "properties": {"ready": {"type": "integer", "minimum": 0}, "working": {"type": "integer", "minimum": 0}, "idle": {"type": "integer", "minimum": 0}, "silent": {"type": "integer", "minimum": 0}, "offline": {"type": "integer", "minimum": 0}, "absent": {"type": "integer", "minimum": 0}}},
+    "rows": {"type": "array", "items": {"$ref": "#/definitions/WorkerReportRow"}}
+   }
+  },
+  "BrokenRow": {
+   "description": "One crate of the broken crates board: status, first error and last editor (see the broken crates module).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["crate", "status", "checkedAtMs"],
+   "properties": {
+    "crate": {"type": "string", "minLength": 1},
+    "dir": {"type": "string"},
+    "status": {"enum": ["ok", "broken", "blocked", "unchecked"]},
+    "firstError": {"type": "object", "additionalProperties": false, "required": ["message"], "properties": {"code": {"type": "string"}, "message": {"type": "string"}, "file": {"type": "string"}, "target": {"type": "string"}, "line": {"type": "integer", "minimum": 0}}},
+    "lastEditor": {"type": "object", "additionalProperties": false, "required": ["origin", "atMs", "path"], "properties": {"origin": {"type": "string", "minLength": 1}, "atMs": {"type": "integer", "minimum": 0}, "path": {"type": "string"}}},
+    "checkedAtMs": {"type": "integer", "minimum": 0},
+    "snapshotAtMs": {"type": "integer", "minimum": 0},
+    "brokenSinceMs": {"type": "integer", "minimum": 0},
+    "digest": {"type": "string"},
+    "origin": {"type": "string"},
+    "kind": {"enum": ["rust", "typescript"]}
+   }
+  },
+  "BrokenSection": {
+   "description": "The broken crates of the fleet: the freshest check of every crate over the boards of all machines, with the counts and the age of every board.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["atMs", "origins", "counts", "rows"],
+   "properties": {
+    "atMs": {"type": "integer", "minimum": 0},
+    "origins": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["origin", "ageSeconds"], "properties": {"origin": {"type": "string"}, "ageSeconds": {"type": "integer", "minimum": 0}, "crates": {"type": "integer", "minimum": 0}}}},
+    "counts": {"type": "object", "additionalProperties": false, "required": ["ok", "broken", "blocked", "unchecked"], "properties": {"ok": {"type": "integer", "minimum": 0}, "broken": {"type": "integer", "minimum": 0}, "blocked": {"type": "integer", "minimum": 0}, "unchecked": {"type": "integer", "minimum": 0}}},
+    "rows": {"type": "array", "items": {"$ref": "#/definitions/BrokenRow"}}
+   }
+  },
+  "HealthError": {"type": "object", "additionalProperties": false, "required": ["message"], "properties": {"code": {"type": "string"}, "message": {"type": "string"}, "file": {"type": "string"}, "line": {"type": "integer", "minimum": 0}, "target": {"type": "string"}}},
+  "HealthRevision": {"type": "object", "additionalProperties": false, "required": ["id", "atMs", "landings"], "properties": {"id": {"type": "string", "minLength": 1}, "atMs": {"type": "integer", "minimum": 0}, "landings": {"type": "integer", "minimum": 0}}},
+  "HealthCandidate": {"type": "object", "additionalProperties": false, "required": ["id", "lane", "title", "atMs", "exact"], "properties": {"id": {"type": "string", "minLength": 1}, "lane": {"type": "string"}, "title": {"type": "string"}, "atMs": {"type": "integer", "minimum": 0}, "exact": {"type": "boolean"}}},
+  "HealthBlame": {"type": "object", "additionalProperties": false, "required": ["fromMs", "toMs", "windowExact", "candidates"], "properties": {"fromMs": {"type": "integer", "minimum": 0}, "toMs": {"type": "integer", "minimum": 0}, "windowExact": {"type": "boolean"}, "candidates": {"type": "array", "maxItems": 8, "items": {"$ref": "#/definitions/HealthCandidate"}}}},
+  "HealthRow": {"type": "object", "additionalProperties": false, "required": ["crate", "family", "workspace", "status", "sinceMs", "sinceRevision"], "properties": {"crate": {"type": "string", "minLength": 1}, "family": {"type": "string", "minLength": 1}, "workspace": {"type": "string", "minLength": 1}, "status": {"enum": ["broken", "blocked"]}, "firstError": {"$ref": "#/definitions/HealthError"}, "sinceMs": {"type": "integer", "minimum": 0}, "sinceRevision": {"type": "string", "minLength": 1}, "blame": {"$ref": "#/definitions/HealthBlame"}}},
+  "HealthSection": {"description": "The compile health of the fleet: the newest revision any machine checked, the jobs of that round over all machines, the counts and the broken or blocked crate checks with their probable cause.", "type": "object", "additionalProperties": false, "required": ["atMs", "revision", "origins", "jobs", "counts", "complete", "rows"], "properties": {"atMs": {"type": "integer", "minimum": 0}, "revision": {"$ref": "#/definitions/HealthRevision"}, "origins": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["origin", "ageSeconds", "revision", "jobs"], "properties": {"origin": {"type": "string", "minLength": 1}, "ageSeconds": {"type": "integer", "minimum": 0}, "revision": {"type": "string", "minLength": 1}, "jobs": {"type": "integer", "minimum": 0}}}}, "jobs": {"type": "object", "additionalProperties": false, "required": ["planned", "done", "yielded", "failed"], "properties": {"planned": {"type": "integer", "minimum": 0}, "done": {"type": "integer", "minimum": 0}, "yielded": {"type": "integer", "minimum": 0}, "failed": {"type": "integer", "minimum": 0}}}, "counts": {"type": "object", "additionalProperties": false, "required": ["ok", "broken", "blocked"], "properties": {"ok": {"type": "integer", "minimum": 0}, "broken": {"type": "integer", "minimum": 0}, "blocked": {"type": "integer", "minimum": 0}}}, "complete": {"type": "boolean"}, "rows": {"type": "array", "items": {"$ref": "#/definitions/HealthRow"}}}},
+  "CasFact": {
+   "description": "The host content store as the cache server's collector sees it: the cap in force, its watermarks, the leases of transient offload inputs (count and bytes; bytes are null above the stat bound) and the last finished collection (its time and the bytes it left); nothing is walked.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["root", "capBytes", "effectiveCapBytes", "highWatermarkBytes", "lowWatermarkBytes", "incrementBytes", "leases", "lastCollection"],
+   "properties": {
+    "root": {"type": "string"},
+    "reserve": {"type": "object", "additionalProperties": false, "required": ["reserveBytes", "freeBytes"], "properties": {"reserveBytes": {"type": "integer", "minimum": 0}, "freeBytes": {"type": "integer", "minimum": 0}}},
+    "capBytes": {"type": "integer", "minimum": 0},
+    "effectiveCapBytes": {"type": "integer", "minimum": 0},
+    "highWatermarkBytes": {"type": "integer", "minimum": 0},
+    "lowWatermarkBytes": {"type": "integer", "minimum": 0},
+    "incrementBytes": {"type": "integer", "minimum": 0},
+    "leases": {"type": "object", "additionalProperties": false, "required": ["leased", "expired", "leasedBytes", "expiredBytes"], "properties": {"leased": {"type": "integer", "minimum": 0}, "expired": {"type": "integer", "minimum": 0}, "leasedBytes": {"type": ["integer", "null"], "minimum": 0}, "expiredBytes": {"type": ["integer", "null"], "minimum": 0}}},
+    "lastCollection": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["atMs", "bytes"], "properties": {"atMs": {"type": "integer", "minimum": 1}, "bytes": {"type": "integer", "minimum": 0}}}]},
+    "holder": {"type": "object", "additionalProperties": false, "required": ["kind", "label", "bytes"], "properties": {"kind": {"type": "string"}, "label": {"type": "string"}, "bytes": {"type": "integer", "minimum": 0}}}
+   }
+  },
+  "CasSection": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["root", "usedBytes", "usedBasisPoints", "capBytes", "effectiveCapBytes", "highWatermarkBytes", "lowWatermarkBytes", "incrementBytes", "leases", "lastCollection"],
+   "properties": {
+    "root": {"type": "string"},
+    "reserve": {"type": "object", "additionalProperties": false, "required": ["reserveBytes", "freeBytes", "distanceBytes"], "properties": {"reserveBytes": {"type": "integer", "minimum": 0}, "freeBytes": {"type": "integer", "minimum": 0}, "distanceBytes": {"type": "integer"}}},
+    "usedBytes": {"type": ["integer", "null"], "minimum": 0},
+    "usedBasisPoints": {"type": ["integer", "null"], "minimum": 0},
+    "capBytes": {"type": "integer", "minimum": 0},
+    "effectiveCapBytes": {"type": "integer", "minimum": 0},
+    "highWatermarkBytes": {"type": "integer", "minimum": 0},
+    "lowWatermarkBytes": {"type": "integer", "minimum": 0},
+    "incrementBytes": {"type": "integer", "minimum": 0},
+    "leases": {"type": "object", "additionalProperties": false, "required": ["leased", "expired", "leasedBytes", "expiredBytes"], "properties": {"leased": {"type": "integer", "minimum": 0}, "expired": {"type": "integer", "minimum": 0}, "leasedBytes": {"type": ["integer", "null"], "minimum": 0}, "expiredBytes": {"type": ["integer", "null"], "minimum": 0}}},
+    "lastCollection": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["atMs", "ageSeconds", "bytes"], "properties": {"atMs": {"type": "integer", "minimum": 1}, "ageSeconds": {"type": "integer", "minimum": 0}, "bytes": {"type": "integer", "minimum": 0}}}]},
+    "holder": {"type": "object", "additionalProperties": false, "required": ["kind", "label", "bytes"], "properties": {"kind": {"type": "string"}, "label": {"type": "string"}, "bytes": {"type": "integer", "minimum": 0}}}
+   }
+  },
+  "RetentionFact": {
+   "description": "What the last staleness sweep of the fleet cache found, as its status endpoint reports it (the StalenessReport of the slot schema).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "mode", "sweptAt", "entries", "declared", "live", "grace", "stale", "unreached", "retired", "refused", "examples"],
+   "properties": {
+    "version": {"const": 1},
+    "mode": {"enum": ["off", "dry-run", "enforce"]},
+    "sweptAt": {"type": "integer", "minimum": 0},
+    "entries": {"type": "integer", "minimum": 0},
+    "declared": {"type": "integer", "minimum": 0},
+    "live": {"type": "integer", "minimum": 0},
+    "grace": {"type": "integer", "minimum": 0},
+    "stale": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+    "unreached": {"type": "integer", "minimum": 0},
+    "retired": {"type": "integer", "minimum": 0},
+    "refused": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+    "examples": {"type": "array", "items": {"type": "string"}}
+   }
+  },
+  "RetentionSection": {
+   "description": "Retention of the fleet cache: its mode, the age of the last sweep (null when it never swept), entries judged (declared), stale (with the reasons), unreachable and undeclared, and what the publish gate refused.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["mode", "sweptAt", "ageSeconds", "entries", "judged", "live", "grace", "stale", "staleByReason", "unreached", "undeclared", "retired", "refused"],
+   "properties": {
+    "mode": {"enum": ["off", "dry-run", "enforce"]},
+    "sweptAt": {"type": "integer", "minimum": 0},
+    "ageSeconds": {"type": ["integer", "null"], "minimum": 0},
+    "entries": {"type": "integer", "minimum": 0},
+    "judged": {"type": "integer", "minimum": 0},
+    "live": {"type": "integer", "minimum": 0},
+    "grace": {"type": "integer", "minimum": 0},
+    "stale": {"type": "integer", "minimum": 0},
+    "staleByReason": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+    "unreached": {"type": "integer", "minimum": 0},
+    "undeclared": {"type": "integer", "minimum": 0},
+    "retired": {"type": "integer", "minimum": 0},
+    "refused": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}
+   }
+  },
+  "NativeBacklogReadPolicy": {"const":{"maximumEntries":2048,"maximumOrigins":512,"parallelism":16,"maximumSegmentsPerOrigin":16384,"maximumSegmentBytes":8388608,"segmentReadBlockBytes":131072,"maximumEventsPerOrigin":8192,"maximumEvents":65536,"maximumPathBytes":1024,"maximumCacheBytes":8388608,"maximumCachedSegments":512,"maximumModelBytes":67108864,"maximumStatusBytes":1048576,"statusFreshMilliseconds":60000}},
+  "ReplicaStatusRecord": {
+   "description": "The local status record of the replica backlog, `.cache/f/replica-status.json`: the facts of the last reading with the time it was made. `source` names the writer (the replica daemon, or the reader that walked the store because the record was missing or stale); `reason` is why the store was read to write it (`fresh` for a daemon record). The optional `dirModes` is the audit of the worktree directories that lack the owner read or search bit (count and a sample of paths); only the daemon writes it. A record older than `statusFreshMilliseconds` is stale.",
+   "type":"object","additionalProperties":false,"required":["version","source","origin","wallMs","reason","backlog"],
+   "properties":{
+    "version":{"const":1},
+    "source":{"enum":["daemon","reader"]},
+    "origin":{"type":"string","minLength":1,"maxLength":40},
+    "wallMs":{"type":"integer","minimum":0},
+    "reason":{"enum":["fresh","missing","stale","damaged"]},
+    "backlog":{"type":"object","additionalProperties":false,"required":["over","toolOutput"],"properties":{"over":{"type":"array","maxItems":512},"toolOutput":{"type":"array","maxItems":512}}},
+    "dirModes":{"type":"object","additionalProperties":false,"required":["count","sample"],"properties":{"count":{"type":"integer","minimum":0},"sample":{"type":"array","maxItems":5,"items":{"type":"string"}}}}
+   }
+  },
+  "NativeBacklogReading": {
+   "oneOf":[
+    {"type":"object","additionalProperties":false,"required":["type","origin","events"],"properties":{"type":{"const":"origin"},"origin":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"scannedSegments":{"type":"integer","minimum":0},"reusedSegments":{"type":"integer","minimum":0},"events":{"type":"array","maxItems":8192,"items":{"type":"object","additionalProperties":false,"required":["path","at"],"properties":{"path":{"type":"string"},"at":{"type":"integer","minimum":0},"bytes":{"type":"integer","minimum":0}}}}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"const":"complete"},"complete":{"type":"boolean"}}}
+   ]
+  },
+  "NativeReplicaViewPolicy": {"const":{"maximumInputBytes":131072,"maximumViewBytes":8388608,"maximumWitnessSlots":24,"parallelOrigins":4}},
+  "NativeReplicaViewIdentity": {"type":"object","additionalProperties":false,"required":["origin","digest"],"properties":{"origin":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"digest":{"type":"string","pattern":"^[0-9a-f]{64}$"}}},
+  "NativeReplicaViewRequest": {
+   "type":"object","additionalProperties":false,"required":["workspace","reference","targets"],
+   "properties":{"workspace":{"type":"string","maxLength":256},"reference":{"$ref":"#/definitions/NativeReplicaViewIdentity"},"targets":{"type":"array","maxItems":512,"items":{"$ref":"#/definitions/NativeReplicaViewIdentity"}}}
+  },
+  "NativeReplicaViewReading": {
+   "oneOf":[
+    {"type":"object","additionalProperties":false,"required":["type","found"],"properties":{"type":{"const":"reference"},"found":{"type":"boolean"}}},
+    {"type":"object","additionalProperties":false,"required":["type","origin","difference","reused"],"properties":{"type":{"const":"view"},"origin":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"reused":{"type":"boolean"},"difference":{"anyOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["files","onlyThere","onlyHere"],"properties":{"files":{"type":"integer","minimum":0},"onlyThere":{"type":"integer","minimum":0},"onlyHere":{"type":"integer","minimum":0}}}]}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"const":"complete"},"complete":{"type":"boolean"}}}
+   ]
+  },
+  "NativeReplicaHeadPolicy": {"const":{"maximumInputBytes":65536}},
+  "NativeReplicaHeadRequest": {"type":"array","maxItems":512,"uniqueItems":true,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"}},
+  "NativeReplicaHeadReading": {
+   "oneOf":[
+    {"type":"object","additionalProperties":false,"required":["type","heads"],"properties":{"type":{"const":"heads"},"heads":{"type":"object","maxProperties":512,"propertyNames":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"additionalProperties":{"$ref":"https://semio.tech/framework/repo/shared-worktree/journal/v1#/definitions/Head"}}}},
+    {"type":"object","additionalProperties":false,"required":["type"],"properties":{"type":{"const":"declined"}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"const":"complete"},"complete":{"type":"boolean"}}}
+   ]
+  },
+  "NativeReplicaLagPolicy": {"const":{"maximumAttestationBytes":1048576,"maximumSharedAttestationBytes":8388608}},
+  "NativeReplicaLagReading": {
+   "oneOf":[
+    {"type":"object","additionalProperties":false,"required":["type","origins"],"properties":{"type":{"const":"attestation-origins"},"origins":{"type":"array","maxItems":512,"uniqueItems":true,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"}}}},
+    {"type":"object","additionalProperties":false,"required":["type","origin","document","digest","older"],"properties":{"type":{"const":"attestation"},"origin":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"document":{"type":"string","maxLength":1048576},"digest":{"type":"string","pattern":"^[0-9a-f]{64}$"},"older":{"type":"boolean"}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"const":"attestations-complete"},"complete":{"type":"boolean"}}},
+    {"type":"object","additionalProperties":false,"required":["type","rows"],"properties":{"type":{"const":"behind"},"rows":{"type":"array","maxItems":512,"items":{"type":"object","additionalProperties":false,"required":["origin","events"],"properties":{"origin":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"events":{"type":"integer","minimum":0}}}}}},
+    {"$ref":"#/definitions/NativeReplicaTailReading"}
+   ]
+  },
+  "NativeReplicaTailPolicy": {"const":{"maximumInputBytes":131072,"batchPaths":128,"parallelOrigins":16,"maximumWitnessSlots":24,"maximumWitnessBytes":2097152,"maximumWitnessSegments":32}},
+  "NativeReplicaTailPosition": {"type":"object","additionalProperties":false,"required":["segment","bytes"],"properties":{"segment":{"type":"integer","minimum":0,"maximum":9007199254740991},"bytes":{"type":"integer","minimum":0,"maximum":9007199254740991}}},
+  "NativeReplicaGapRequest": {
+   "type":"object","additionalProperties":false,"required":["ranges"],
+   "properties":{"workspace":{"type":"string","maxLength":256},"ranges":{"type":"array","maxItems":512,"items":{"type":"object","additionalProperties":false,"required":["origin","start","to","head"],"properties":{"origin":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"start":{"$ref":"#/definitions/NativeReplicaTailPosition"},"to":{"$ref":"#/definitions/NativeReplicaTailPosition"},"head":{"$ref":"#/definitions/NativeReplicaTailPosition"}}}}}
+  },
+  "NativeReplicaGapReading": {
+   "oneOf":[
+    {"type":"object","additionalProperties":false,"required":["type","origin","events"],"properties":{"type":{"const":"events"},"origin":{"type":"string"},"events":{"type":"array","maxItems":128,"items":{"type":"object","additionalProperties":false,"required":["path","end","ms"],"properties":{"path":{"type":"string","maxLength":1024},"end":{"$ref":"#/definitions/NativeReplicaTailPosition"},"ms":{"type":"integer","minimum":0}}}}}},
+    {"type":"object","additionalProperties":false,"required":["type","origin","available"],"properties":{"type":{"const":"window"},"origin":{"type":"string"},"available":{"type":"boolean"}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"const":"complete"},"complete":{"type":"boolean"}}}
+   ]
+  },
+  "NativeReplicaTailRequest": {
+   "type":"object","additionalProperties":false,"required":["ranges"],
+   "properties":{"workspace":{"type":"string","maxLength":256},"ranges":{"type":"array","maxItems":512,"items":{"type":"object","additionalProperties":false,"required":["origin","start","head"],"properties":{"origin":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"start":{"$ref":"#/definitions/NativeReplicaTailPosition"},"head":{"$ref":"#/definitions/NativeReplicaTailPosition"}}}}}
+  },
+  "NativeReplicaTailReading": {
+   "oneOf":[
+    {"type":"object","additionalProperties":false,"required":["type","paths"],"properties":{"type":{"const":"paths"},"paths":{"type":"array","minItems":1,"maxItems":128,"items":{"type":"string","maxLength":1024}}}},
+    {"type":"object","additionalProperties":false,"required":["type","message"],"properties":{"type":{"const":"error"},"message":{"type":"string"}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"const":"complete"},"complete":{"type":"boolean"}}}
+   ]
+  },
+  "NativeRatesReadPolicy": {"const":{"maximumEntries":2048,"maximumOrigins":512,"parallelism":4,"maximumWitnessSlots":24,"maximumWitnessBytes":8388608,"witnessTier":2}},
+  "NativeRatesReadMessage": {
+   "oneOf": [
+    {"type":"object","additionalProperties":false,"required":["type","origin","totals"],"properties":{"type":{"const":"origin"},"origin":{"type":"string","pattern":"^[a-z][a-z0-9-]{0,63}$"},"reusedMinuteRing":{"type":"boolean"},"totals":{"anyOf":[{"type":"null"},{"$ref":"#/definitions/RatesFact/properties/origins/additionalProperties"}]}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"const":"complete"},"complete":{"type":"boolean"}}}
+   ]
+  },
+  "RatesFact": {
+   "description": "What the cumulative counters of every machine added up to inside each trailing window, read from the multi-resolution metric rings the machines publish (a machine without rings has no entry); a counter that only ever adds up shows history, a window shows what goes on.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["windowsSeconds", "origins"],
+   "properties": {
+    "windowsSeconds": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 1}},
+    "origins": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "integer", "minimum": 0}}}}
+   }
+  },
+  "RatesSection": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["windowsSeconds", "origins", "fleet"],
+   "properties": {
+    "windowsSeconds": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 1}},
+    "origins": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "integer", "minimum": 0}}}},
+    "fleet": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "integer", "minimum": 0}}}
+   }
+  },
+  "OffloadFact": {
+   "description": "Units of this machine's builds that run in compile slots (local) and in light slots (on the fleet), per build (the parent process of the slot holders), and the offload counters with the count of every decline or fall-back reason.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["local", "fleet", "builds", "out", "refused", "fellBack", "reasons"],
+   "properties": {
+    "local": {"type": "integer", "minimum": 0},
+    "fleet": {"type": "integer", "minimum": 0},
+    "builds": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["pid", "local", "fleet"], "properties": {"pid": {"type": "integer", "minimum": 1}, "local": {"type": "integer", "minimum": 0}, "fleet": {"type": "integer", "minimum": 0}}}},
+    "out": {"type": "integer", "minimum": 0},
+    "refused": {"type": "integer", "minimum": 0},
+    "fellBack": {"type": "integer", "minimum": 0},
+    "reasons": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+    "spool": {"description": "The jobs of the machine's unit cache root waiting in the upload spool for the fleet cache, and the bound beyond which a compile waits for room.", "type": "object", "additionalProperties": false, "required": ["depth", "bound"], "properties": {"depth": {"type": "integer", "minimum": 0}, "bound": {"type": "integer", "minimum": 1}}}
+   }
+  },
+  "OffloadSection": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["local", "fleet", "builds", "out", "refused", "fellBack", "deadline", "lost", "silent", "reasons"],
+   "properties": {
+    "local": {"type": "integer", "minimum": 0},
+    "fleet": {"type": "integer", "minimum": 0},
+    "builds": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["pid", "local", "fleet"], "properties": {"pid": {"type": "integer", "minimum": 1}, "local": {"type": "integer", "minimum": 0}, "fleet": {"type": "integer", "minimum": 0}}}},
+    "out": {"type": "integer", "minimum": 0},
+    "refused": {"type": "integer", "minimum": 0},
+    "fellBack": {"type": "integer", "minimum": 0},
+    "deadline": {"type": "integer", "minimum": 0},
+    "lost": {"type": "integer", "minimum": 0},
+    "silent": {"type": "integer", "minimum": 0},
+    "reasons": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+    "spool": {"type": "object", "additionalProperties": false, "required": ["depth", "bound"], "properties": {"depth": {"type": "integer", "minimum": 0}, "bound": {"type": "integer", "minimum": 1}}}
+   }
+  }
+ }
+}

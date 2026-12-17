@@ -95,6 +95,10 @@ impl semio_framework_job::InteractiveJob for ArtifactReservedToolJob {
         }
     }
 
+    fn take_completed_payload(&mut self, output: &mut Option<semio_framework_job::RetainedJobPayload>, cx: &mut StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        self.held.as_mut().ok_or_else(|| ValueError::invariant("reserved producer payload requires its stepped owner"))?.take_completed_payload(output, cx)
+    }
+
     fn begin_close(&mut self){ArtifactReservedToolJob::begin_close(self)}
 
     fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{

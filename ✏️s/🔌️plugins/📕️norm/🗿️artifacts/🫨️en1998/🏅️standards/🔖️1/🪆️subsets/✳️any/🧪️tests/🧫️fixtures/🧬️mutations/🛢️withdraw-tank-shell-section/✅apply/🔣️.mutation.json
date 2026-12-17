@@ -1,0 +1,5 @@
+{
+  "mutation": "withdrawTankShellSection",
+  "assessmentId": "assessment-1",
+  "sectionId": "course-1"
+}

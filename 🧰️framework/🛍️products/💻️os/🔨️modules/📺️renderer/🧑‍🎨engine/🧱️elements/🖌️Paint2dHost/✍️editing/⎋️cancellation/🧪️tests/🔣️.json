@@ -1,0 +1,59 @@
+{
+  "owner": {
+    "token": 1,
+    "operationId": "9007199254740993",
+    "generation": "7",
+    "instanceId": 4,
+    "windowId": "composite"
+  },
+  "witness": {
+    "actor": "user:a",
+    "appInstanceId": 4,
+    "windowId": "composite",
+    "operationId": "0020000000000001",
+    "generation": "0000000000000007",
+    "cancelling": false
+  },
+  "cases": [
+    {
+      "name": "matching",
+      "patch": {},
+      "accepted": true
+    },
+    {
+      "name": "wrong actor",
+      "patch": {
+        "actor": "user:b"
+      },
+      "accepted": false
+    },
+    {
+      "name": "wrong instance",
+      "patch": {
+        "appInstanceId": 5
+      },
+      "accepted": false
+    },
+    {
+      "name": "wrong window",
+      "patch": {
+        "windowId": "navigator"
+      },
+      "accepted": false
+    },
+    {
+      "name": "wrong generation",
+      "patch": {
+        "generation": "0000000000000008"
+      },
+      "accepted": false
+    },
+    {
+      "name": "wrong operation",
+      "patch": {
+        "operationId": "0020000000000002"
+      },
+      "accepted": false
+    }
+  ]
+}

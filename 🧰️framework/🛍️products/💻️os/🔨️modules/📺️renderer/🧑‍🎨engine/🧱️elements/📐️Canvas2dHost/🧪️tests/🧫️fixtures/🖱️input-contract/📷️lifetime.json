@@ -1,0 +1,59 @@
+[
+  {
+    "name": "predecessor sealed during successor creation",
+    "steps": [
+      "mount",
+      "seal",
+      "advance"
+    ],
+    "expected": []
+  },
+  {
+    "name": "failed switch does not replay the retired callback",
+    "steps": [
+      "mount",
+      "seal",
+      "unseal",
+      "advance",
+      "wheel",
+      "advance"
+    ],
+    "expected": [
+      "gesture"
+    ]
+  },
+  {
+    "name": "sealed window cannot queue new camera work",
+    "steps": [
+      "mount",
+      "advance",
+      "seal",
+      "wheel",
+      "advance"
+    ],
+    "expected": [
+      "tick"
+    ]
+  },
+  {
+    "name": "same numeric instance on another handle keeps its callback",
+    "steps": [
+      "mount",
+      "seal-other",
+      "advance"
+    ],
+    "expected": [
+      "tick"
+    ]
+  },
+  {
+    "name": "unloaded handle cancels its pending camera callback",
+    "steps": [
+      "mount",
+      "forget",
+      "wheel",
+      "advance"
+    ],
+    "expected": []
+  }
+]

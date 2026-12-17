@@ -1,0 +1,21 @@
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧪️tests/🦀️page-original-emission.rs
+@@
+     let emit=emission.0.as_ref().unwrap();let pages=emit.artifact_mutation_pages.as_ref().unwrap();let mut iter=pages.iter();assert!(matches!(iter.next(),Some(DrawingMutation::ImportImageAsset(_))));assert!(matches!(iter.next(),Some(DrawingMutation::CreateLayer(_))));assert!(iter.next().is_none());assert_eq!(emit.artifact_mutations.capacity(),0);
++    let expected:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
++    let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/📬️picker-publication.json")).unwrap();
++    let mut mutations=pages.iter();
++    let Some(DrawingMutation::ImportImageAsset(asset))=mutations.next() else{panic!("first image mutation")};
++    let Some(DrawingMutation::CreateLayer(layer))=mutations.next() else{panic!("second image mutation")};
++    assert_eq!(serde_json::to_value(&asset.asset).unwrap(),expected["cases"][0]["expected"]);
++    let semio_s_artifact_draw_drawing_model::DrawingLayerNode::Image(image)=layer.layer.as_ref() else{panic!("created image layer")};
++    assert_eq!(&image.image_key,&asset.asset_id);
++    let write=&emit.interaction_writes[0];
++    assert_eq!(write.domain,law["domain"].as_str().unwrap());
++    assert_eq!(write.targets.len(),1);
++    assert_eq!(write.targets[0].granularity,law["granularity"].as_str().unwrap());
++    assert_eq!(write.merge,protocol::MergeMode::Replace);
++    assert!(semio_s_artifact_draw_drawing_model::layer_id(&layer.layer).eq_str(&write.targets[0].id));
+*** Add File: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧪️tests/🧫️fixtures/📬️picker-publication.json
++{"domain":"strokes","granularity":"stroke"}
+*** End Patch

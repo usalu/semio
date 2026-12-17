@@ -67,7 +67,9 @@ mod subject {
         let tasks = control::tasks(&mut view.connection, Duration::from_secs(10)).map_err(|error| error.to_string())?;
         let service_runs = tasks.iter().filter(|session| session.command.command_id == "svc:serve").count();
         let other_runs = tasks.iter().any(|session| session.session_id == other && session.status == SessionStatus::Running);
-        control::act(&mut view.connection, &server, control::Action::Stop, Some(Duration::from_secs(30)), &AtomicBool::new(false)).map_err(|error| error.to_string())?;
+        let selected_server = control::tasks(&mut view.connection, std::time::Duration::from_secs(5)).unwrap()
+            .into_iter().find(|row| row.session_id == server).unwrap();
+        control::act(&mut view.connection, &selected_server, control::Action::Stop, Some(Duration::from_secs(30)), &AtomicBool::new(false)).map_err(|error| error.to_string())?;
         let mut watcher = daemon.view();
         watcher.send(&ClientMsg::Watch {});
         watcher.waited(30, "the other member to end with the first", |view| ended(view, &client))?;

@@ -1,0 +1,291 @@
+{
+ "_comment": "Cases of the stale and unowned swap rule of the memory safety law (2026-12-16, g1-m17 had its stage ended three times at swap-ceiling with 27.9 GB of stale swap, 3 to 8 percent of it ours, 0.5 MB/s swap-out). The oracle of 🪓️memory-safety/🐍️.py judges them; `terminates` states whether the hard swap line ends the script.",
+ "cases": [
+  {
+   "name": "g1-m17 2026-12-16: 27964 MB swap, 4729 MB compressed, 3 percent ours, 0.5 MB/s swap-out, warn pressure with 3368 MB available ends nothing",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 3368,
+    "swapUsedMegabytes": 27964,
+    "swapOutMegabytesPerSecond": 0.5,
+    "compressedMegabytes": 4729,
+    "pressure": "warn",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": 30000,
+    "swapGrowthMegabytesPerMinute": 0,
+    "compressedOwnedMegabytes": 1000
+   },
+   "subjects": [
+    {
+     "id": "s8949",
+     "pid": 8949,
+     "kind": "script",
+     "rank": 57,
+     "elapsedSeconds": 189,
+     "megabytes": 3371,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 512,
+     "unadmitted": "refused"
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "terminates": false
+  },
+  {
+   "name": "g1-m10 2026-12-16: 15564 MB swap (below the hard line), 26 percent ours and 54 MB/s swap-out end the refused script by the ordinary ceiling",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1232,
+    "swapUsedMegabytes": 15564,
+    "swapOutMegabytesPerSecond": 54.57,
+    "compressedMegabytes": 11024,
+    "pressure": "warn",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": 30000,
+    "swapGrowthMegabytesPerMinute": 0,
+    "compressedOwnedMegabytes": 7000
+   },
+   "subjects": [
+    {
+     "id": "s8949",
+     "pid": 8949,
+     "kind": "script",
+     "rank": 57,
+     "elapsedSeconds": 189,
+     "megabytes": 3371,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 512,
+     "unadmitted": "refused"
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "terminates": true
+  },
+  {
+   "name": "stale swap at exactly the owned share line (10 percent ours, 0.5 MB/s) keeps the hard line",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 3368,
+    "swapUsedMegabytes": 27964,
+    "swapOutMegabytesPerSecond": 0.5,
+    "compressedMegabytes": 4729,
+    "pressure": "warn",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": 30000,
+    "swapGrowthMegabytesPerMinute": 0,
+    "compressedOwnedMegabytes": 3269
+   },
+   "subjects": [
+    {
+     "id": "s8949",
+     "pid": 8949,
+     "kind": "script",
+     "rank": 57,
+     "elapsedSeconds": 189,
+     "megabytes": 3371,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 512,
+     "unadmitted": "refused"
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "terminates": true
+  },
+  {
+   "name": "stale swap one megabyte below the owned share line ends nothing",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 3368,
+    "swapUsedMegabytes": 27964,
+    "swapOutMegabytesPerSecond": 0.5,
+    "compressedMegabytes": 4729,
+    "pressure": "warn",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": 30000,
+    "swapGrowthMegabytesPerMinute": 0,
+    "compressedOwnedMegabytes": 3268
+   },
+   "subjects": [
+    {
+     "id": "s8949",
+     "pid": 8949,
+     "kind": "script",
+     "rank": 57,
+     "elapsedSeconds": 189,
+     "megabytes": 3371,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 512,
+     "unadmitted": "refused"
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "terminates": false
+  },
+  {
+   "name": "unowned swap that still grows by the growth line keeps the hard line",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 3368,
+    "swapUsedMegabytes": 27964,
+    "swapOutMegabytesPerSecond": 0.5,
+    "compressedMegabytes": 4729,
+    "pressure": "warn",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": 30000,
+    "swapGrowthMegabytesPerMinute": 1100,
+    "compressedOwnedMegabytes": 1000
+   },
+   "subjects": [
+    {
+     "id": "s8949",
+     "pid": 8949,
+     "kind": "script",
+     "rank": 57,
+     "elapsedSeconds": 189,
+     "megabytes": 3371,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 512,
+     "unadmitted": "refused"
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "terminates": true
+  },
+  {
+   "name": "unowned swap with a swap-out at the churn line keeps the hard line",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 3368,
+    "swapUsedMegabytes": 27964,
+    "swapOutMegabytesPerSecond": 32,
+    "compressedMegabytes": 4729,
+    "pressure": "warn",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": 30000,
+    "swapGrowthMegabytesPerMinute": 0,
+    "compressedOwnedMegabytes": 1000
+   },
+   "subjects": [
+    {
+     "id": "s8949",
+     "pid": 8949,
+     "kind": "script",
+     "rank": 57,
+     "elapsedSeconds": 189,
+     "megabytes": 3371,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 512,
+     "unadmitted": "refused"
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "terminates": true
+  },
+  {
+   "name": "unknown ownership keeps the hard line as before",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 3368,
+    "swapUsedMegabytes": 27964,
+    "swapOutMegabytesPerSecond": 0.5,
+    "compressedMegabytes": 4729,
+    "pressure": "warn",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": 30000,
+    "swapGrowthMegabytesPerMinute": 0
+   },
+   "subjects": [
+    {
+     "id": "s8949",
+     "pid": 8949,
+     "kind": "script",
+     "rank": 57,
+     "elapsedSeconds": 189,
+     "megabytes": 3371,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "admission": 512,
+     "unadmitted": "refused"
+    }
+   ],
+   "input": {
+    "swapSustained": false
+   },
+   "decision": {
+    "level": "guard",
+    "hold": true,
+    "trigger": "pressure",
+    "actions": []
+   },
+   "terminates": true
+  }
+ ]
+}

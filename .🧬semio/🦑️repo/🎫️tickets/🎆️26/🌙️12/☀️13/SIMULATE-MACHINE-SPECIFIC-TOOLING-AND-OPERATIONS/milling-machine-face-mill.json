@@ -1,0 +1,558 @@
+{
+  "material": "MildSteel",
+  "stock": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0.22,
+      0.12,
+      0.038
+    ]
+  ],
+  "datum": [
+    0.11,
+    0.06,
+    0.038
+  ],
+  "settings": {
+    "cutterDiameter": 0.08,
+    "cutDepth": 0.003,
+    "tableWidth": 0.7,
+    "tableDepth": 0.3,
+    "maximumPassDepth": 0.001,
+    "minimumOverlap": 0.018,
+    "cutterHeight": 0.024,
+    "arborRadius": 0.024,
+    "arborHeight": 0.08,
+    "entryClearance": 0.005,
+    "retractHeight": 0.012,
+    "feedSpeed": 0.012,
+    "retractSpeed": 0.045,
+    "spindleHz": 25,
+    "inserts": 6
+  },
+  "setup": {
+    "table": [
+      [
+        -0.08,
+        -0.09,
+        -0.12
+      ],
+      [
+        0.56,
+        0.2,
+        -0.03
+      ]
+    ],
+    "support": [
+      [
+        -0.01,
+        -0.015,
+        -0.03
+      ],
+      [
+        0.23,
+        0.135,
+        0
+      ]
+    ],
+    "jaws": [
+      [
+        [
+          0.015,
+          -0.025,
+          -0.03
+        ],
+        [
+          0.205,
+          0,
+          0.019
+        ]
+      ],
+      [
+        [
+          0.015,
+          0.12,
+          -0.03
+        ],
+        [
+          0.205,
+          0.145,
+          0.019
+        ]
+      ]
+    ],
+    "spindleTravel": [
+      [
+        -0.1,
+        -0.1,
+        -0.035
+      ],
+      [
+        0.36,
+        0.22,
+        0.25
+      ]
+    ],
+    "jawsLocked": true,
+    "coolantFlow": true,
+    "chipGuard": true
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "expect": "Ok",
+      "reference": {
+        "lanes": 3,
+        "levels": 3,
+        "volumeRemoved": 0.0000792,
+        "volumeRetained": 0.000924
+      }
+    },
+    {
+      "id": "translated",
+      "shift": [
+        14,
+        -8,
+        3
+      ],
+      "expect": "Ok",
+      "reference": {
+        "lanes": 3,
+        "levels": 3,
+        "volumeRemoved": 0.0000792,
+        "volumeRetained": 0.000924
+      }
+    },
+    {
+      "id": "aluminum",
+      "material": "Aluminum",
+      "expect": "Ok",
+      "reference": {
+        "lanes": 3,
+        "levels": 3,
+        "volumeRemoved": 0.0000792,
+        "volumeRetained": 0.000924
+      }
+    },
+    {
+      "id": "timber",
+      "material": "Timber",
+      "expect": "Material"
+    },
+    {
+      "id": "locked-vise",
+      "setup": {
+        "jawsLocked": false
+      },
+      "expect": "Setup"
+    },
+    {
+      "id": "coolant",
+      "setup": {
+        "coolantFlow": false
+      },
+      "expect": "Setup"
+    },
+    {
+      "id": "chips",
+      "setup": {
+        "chipGuard": false
+      },
+      "expect": "Setup"
+    },
+    {
+      "id": "datum-below",
+      "datum": [
+        0.11,
+        0.06,
+        0.035
+      ],
+      "expect": "Datum"
+    },
+    {
+      "id": "datum-off-stock",
+      "datum": [
+        0.11,
+        0.125,
+        0.038
+      ],
+      "expect": "Datum"
+    },
+    {
+      "id": "float-support",
+      "setup": {
+        "support": [
+          [
+            -0.01,
+            -0.015,
+            -0.03
+          ],
+          [
+            0.23,
+            0.135,
+            -0.001
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "short-support",
+      "setup": {
+        "support": [
+          [
+            -0.01,
+            -0.015,
+            -0.03
+          ],
+          [
+            0.19,
+            0.135,
+            0
+          ]
+        ]
+      },
+      "expect": "Support"
+    },
+    {
+      "id": "undersize-table",
+      "settings": {
+        "tableWidth": 0.6
+      },
+      "expect": "Table"
+    },
+    {
+      "id": "tight-table-depth",
+      "settings": {
+        "tableDepth": 0.25
+      },
+      "expect": "Table"
+    },
+    {
+      "id": "missing-jaw-contact",
+      "setup": {
+        "jaws": [
+          [
+            [
+              0.015,
+              -0.025,
+              -0.03
+            ],
+            [
+              0.205,
+              -0.002,
+              0.019
+            ]
+          ],
+          [
+            [
+              0.015,
+              0.12,
+              -0.03
+            ],
+            [
+              0.205,
+              0.145,
+              0.019
+            ]
+          ]
+        ]
+      },
+      "expect": "Jaw"
+    },
+    {
+      "id": "jaw-above-final-face",
+      "setup": {
+        "jaws": [
+          [
+            [
+              0.015,
+              -0.025,
+              -0.03
+            ],
+            [
+              0.205,
+              0,
+              0.035
+            ]
+          ],
+          [
+            [
+              0.015,
+              0.12,
+              -0.03
+            ],
+            [
+              0.205,
+              0.145,
+              0.019
+            ]
+          ]
+        ]
+      },
+      "expect": "Jaw"
+    },
+    {
+      "id": "one-narrow-jaw",
+      "setup": {
+        "jaws": [
+          [
+            [
+              0.02,
+              -0.025,
+              -0.03
+            ],
+            [
+              0.03,
+              0,
+              0.019
+            ]
+          ],
+          [
+            [
+              0.015,
+              0.12,
+              -0.03
+            ],
+            [
+              0.205,
+              0.145,
+              0.019
+            ]
+          ]
+        ]
+      },
+      "expect": "Jaw"
+    },
+    {
+      "id": "travel-clips-cutter",
+      "setup": {
+        "spindleTravel": [
+          [
+            -0.06,
+            -0.1,
+            -0.035
+          ],
+          [
+            0.36,
+            0.22,
+            0.25
+          ]
+        ]
+      },
+      "expect": "Travel"
+    },
+    {
+      "id": "travel-clips-retract",
+      "setup": {
+        "spindleTravel": [
+          [
+            -0.1,
+            -0.1,
+            -0.035
+          ],
+          [
+            0.36,
+            0.22,
+            0.151
+          ]
+        ]
+      },
+      "expect": "Travel"
+    },
+    {
+      "id": "occupied-arbor",
+      "occupied": [
+        [
+          [
+            0.149,
+            0.087,
+            0.07
+          ],
+          [
+            0.17,
+            0.102,
+            0.11
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "occupied-dry-entry",
+      "occupied": [
+        [
+          [
+            -0.07,
+            -0.018,
+            0.046
+          ],
+          [
+            -0.062,
+            -0.01,
+            0.058
+          ]
+        ]
+      ],
+      "expect": "Obstruction"
+    },
+    {
+      "id": "safe-outside-sweep",
+      "occupied": [
+        [
+          [
+            0.06,
+            0.165,
+            0.04
+          ],
+          [
+            0.08,
+            0.177,
+            0.09
+          ]
+        ]
+      ],
+      "expect": "Ok",
+      "reference": {
+        "lanes": 3,
+        "levels": 3,
+        "volumeRemoved": 0.0000792,
+        "volumeRetained": 0.000924
+      }
+    },
+    {
+      "id": "zero-chip-feed",
+      "settings": {
+        "feedSpeed": 0
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "tool-body-less-than-arbor",
+      "settings": {
+        "arborRadius": 0.05
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "feed-too-fast",
+      "settings": {
+        "feedSpeed": 0.08
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "slow-spindle",
+      "settings": {
+        "spindleHz": 4
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "invalid-insert-count",
+      "settings": {
+        "inserts": 2.5
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "walker-overlap",
+      "settings": {
+        "minimumOverlap": 0.08
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "pass-depth-too-heavy",
+      "settings": {
+        "maximumPassDepth": 0.004
+      },
+      "expect": "Tool"
+    },
+    {
+      "id": "whole-cut-out-of-range",
+      "settings": {
+        "cutDepth": 0.012
+      },
+      "expect": "Cut"
+    },
+    {
+      "id": "thin-stock",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.22,
+          0.12,
+          0.022
+        ]
+      ],
+      "datum": [
+        0.11,
+        0.06,
+        0.022
+      ],
+      "expect": "Cut"
+    },
+    {
+      "id": "a-single-depth-pass",
+      "settings": {
+        "cutDepth": 0.0005
+      },
+      "expect": "Ok",
+      "reference": {
+        "lanes": 3,
+        "levels": 1,
+        "volumeRemoved": 0.0000132,
+        "volumeRetained": 0.00099
+      }
+    },
+    {
+      "id": "different-tool-head",
+      "settings": {
+        "cutterDiameter": 0.065
+      },
+      "expect": "Ok",
+      "reference": {
+        "lanes": 4,
+        "levels": 3,
+        "volumeRemoved": 0.0000792,
+        "volumeRetained": 0.000924
+      }
+    },
+    {
+      "id": "minimum-retained",
+      "stock": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.22,
+          0.12,
+          0.023
+        ]
+      ],
+      "datum": [
+        0.11,
+        0.06,
+        0.023
+      ],
+      "expect": "Ok",
+      "reference": {
+        "lanes": 3,
+        "levels": 3,
+        "volumeRemoved": 0.0000792,
+        "volumeRetained": 0.000528
+      }
+    }
+  ]
+}

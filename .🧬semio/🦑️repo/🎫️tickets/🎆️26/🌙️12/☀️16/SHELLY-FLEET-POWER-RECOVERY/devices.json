@@ -1,0 +1,134 @@
+[
+  {
+    "host": "semio-01-p4-g4-01.local",
+    "id": "shellypstripg4-e8f60a6396c8",
+    "channel": 0,
+    "name": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-01"
+  },
+  {
+    "host": "semio-01-p4-g4-01.local",
+    "id": "shellypstripg4-e8f60a6396c8",
+    "channel": 1,
+    "name": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-02"
+  },
+  {
+    "host": "semio-01-p4-g4-01.local",
+    "id": "shellypstripg4-e8f60a6396c8",
+    "channel": 2,
+    "name": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-03"
+  },
+  {
+    "host": "semio-01-p4-g4-01.local",
+    "id": "shellypstripg4-e8f60a6396c8",
+    "channel": 3,
+    "name": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-04"
+  },
+  {
+    "host": "semio-01-p4-g4-02.local",
+    "id": "shellypstripg4-e8f60a63969c",
+    "channel": 0,
+    "name": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-05"
+  },
+  {
+    "host": "semio-01-p4-g4-02.local",
+    "id": "shellypstripg4-e8f60a63969c",
+    "channel": 1,
+    "name": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-06"
+  },
+  {
+    "host": "semio-01-p4-g4-02.local",
+    "id": "shellypstripg4-e8f60a63969c",
+    "channel": 2,
+    "name": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-07"
+  },
+  {
+    "host": "semio-01-p4-g4-02.local",
+    "id": "shellypstripg4-e8f60a63969c",
+    "channel": 3,
+    "name": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-08"
+  },
+  {
+    "host": "semio-01-p4-g4-03.local",
+    "id": "shellypstripg4-d885aced6718",
+    "channel": 0,
+    "name": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-09"
+  },
+  {
+    "host": "semio-01-p4-g4-03.local",
+    "id": "shellypstripg4-d885aced6718",
+    "channel": 1,
+    "name": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-10"
+  },
+  {
+    "host": "semio-01-p4-g4-03.local",
+    "id": "shellypstripg4-d885aced6718",
+    "channel": 2,
+    "name": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-11"
+  },
+  {
+    "host": "semio-01-p4-g4-03.local",
+    "id": "shellypstripg4-d885aced6718",
+    "channel": 3,
+    "name": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-12"
+  },
+  {
+    "host": "semio-01-p4-g4-04.local",
+    "id": "shellypstripg4-d885acec7c04",
+    "channel": 0,
+    "name": "ueli-workstation-mac-mini-m4-pro-32gb-256gb-13"
+  },
+  {
+    "host": "semio-01-p4-g4-04.local",
+    "id": "shellypstripg4-d885acec7c04",
+    "channel": 1,
+    "name": "ueli-workstation-mac-mini-m4-pro-32gb-256gb-14"
+  },
+  {
+    "host": "semio-01-p4-g4-04.local",
+    "id": "shellypstripg4-d885acec7c04",
+    "channel": 2,
+    "name": "ueli-workstation-mac-mini-m4-pro-32gb-256gb-15"
+  },
+  {
+    "host": "semio-01-p4-g4-04.local",
+    "id": "shellypstripg4-d885acec7c04",
+    "channel": 3,
+    "name": "ueli-workstation-mac-mini-m4-pro-32gb-256gb-16"
+  },
+  {
+    "host": "semio-01-p4-g4-05.local",
+    "id": "shellypstripg4-d885acf15258",
+    "channel": 0,
+    "name": "ueli-workstation-mac-mini-m6-pro-16gb-256gb-01"
+  },
+  {
+    "host": "semio-01-p4-g4-05.local",
+    "id": "shellypstripg4-d885acf15258",
+    "channel": 1,
+    "name": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-10"
+  },
+  {
+    "host": "semio-01-p4-g4-05.local",
+    "id": "shellypstripg4-d885acf15258",
+    "channel": 2,
+    "name": null
+  },
+  {
+    "host": "semio-01-p4-g4-05.local",
+    "id": "shellypstripg4-d885acf15258",
+    "channel": 3,
+    "name": null
+  },
+  {
+    "host": "semio-01-p1-g3-01.local",
+    "id": "shellyplugmg3-083af2d66674",
+    "channel": 0,
+    "name": "ueli-mac-studio-m1-max-32gb-512gb-01"
+  },
+  {
+    "host": "semio-01-p1-g3-02-ueli-windows-ryzen-7-5800x-64gb-1tb-01.local",
+    "id": "shellyplugmg3-083af2d66420",
+    "channel": 0,
+    "name": "ueli-windows-ryzen-7-5800x-64gb-1tb-01"
+  }
+]

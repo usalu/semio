@@ -11,7 +11,7 @@ import policy from "../🔣️.json" with { type: "json" };
 import fixture from "./🔣️.json" with { type: "json" };
 
 const python = requirePinnedTestToolV1("python");
-const ORACLE = "import json,re,sys,unicodedata\np=json.load(open(sys.argv[1],encoding='utf-8'));n=lambda s:unicodedata.normalize('NFC',s)\nok={n(x) for x in p['allowed']+p['machineState']};pats=[re.compile(x) for x in p['machineStatePatterns']]\nrows=json.load(sys.stdin)\nprint(json.dumps([sorted(e for e in r if n(e) not in ok and not any(q.fullmatch(n(e)) for q in pats)) for r in rows],ensure_ascii=False))";
+const ORACLE = "import json,re,sys,unicodedata\np=json.load(open(sys.argv[1],encoding='utf-8'));n=lambda s:unicodedata.normalize('NFC',s)\nok={n(x) for x in p['allowed']+p['machineState']};pats=[re.compile(x) for x in p['machineStatePatterns']]\nrows=json.load(sys.stdin)\nprint(json.dumps([sorted((e for e in r if n(e) not in ok and not any(q.fullmatch(n(e)) for q in pats)),key=lambda e:e.encode('utf-16-be')) for r in rows],ensure_ascii=False))";
 
 test("every vector of the root hygiene law is reported exactly", () => {
   for (const row of fixture.cases) expect(rootHygieneBreachesV1(row.entries), row.name).toEqual(row.breaches);

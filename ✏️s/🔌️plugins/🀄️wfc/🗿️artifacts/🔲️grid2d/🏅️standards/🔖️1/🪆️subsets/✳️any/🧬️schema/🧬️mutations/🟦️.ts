@@ -4,7 +4,7 @@ import type {Binary64} from "@semio-tech/framework/value/ieee754";
  * with no enum-level tag attribute, so it serializes EXTERNALLY TAGGED:
  * `{ "<PascalCaseVariantName>": { ...payload fields } }`. Every leaf struct declares
  * `#[value(rename_all = "camelCase")]`, so payload keys are camelCase. */
-import type { WfcAdjacencyRule2d, WfcDirection2d, WfcHeuristic2d, WfcRestart2d, WfcTile2d, WfcTileMedia2d } from "../📸️snapshot/🟦️.ts";
+import type { WfcAdjacencyRule2d, WfcDirection2d, WfcTile2d, WfcTileMedia2d } from "../📸️snapshot/🟦️.ts";
 
 export interface ChangeSeed {
   seed: bigint;
@@ -83,13 +83,6 @@ export interface ChangeRule {
   allowed: boolean;
 }
 
-export interface ChangeSolver {
-  heuristic: WfcHeuristic2d;
-  maxBacktracks?: bigint;
-  restart: WfcRestart2d;
-  maxAttempts: number;
-}
-
 export type Grid2dMutation =
   | { ChangeSeed: ChangeSeed }
   | { ResizeGrid: ResizeGrid }
@@ -106,8 +99,7 @@ export type Grid2dMutation =
   | { MaskCell: MaskCell }
   | { UnmaskCell: UnmaskCell }
   | { ChangeTileLabel: ChangeTileLabel }
-  | { ChangeRule: ChangeRule }
-  | { ChangeSolver: ChangeSolver };
+  | { ChangeRule: ChangeRule };
 
 /** 🏷️ The kebab-case spelling of every variant, in declaration order. */
 export const GRID2D_MUTATION_KINDS = [
@@ -127,5 +119,4 @@ export const GRID2D_MUTATION_KINDS = [
   "unmask-cell",
   "change-tile-label",
   "change-rule",
-  "change-solver",
 ] as const;

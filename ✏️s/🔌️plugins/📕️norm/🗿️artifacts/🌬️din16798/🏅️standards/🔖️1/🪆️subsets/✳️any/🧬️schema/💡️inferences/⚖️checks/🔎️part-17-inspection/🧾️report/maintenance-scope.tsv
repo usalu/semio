@@ -1,0 +1,7 @@
+case	method	state	scope	evidence	reference	expected
+reduced-1	method1	present	filter visual check	current service records	survey	info
+reduced-2	method2	present	coil check	maintenance log	survey	info
+missing-evidence	method1	present	filter check		survey	unverified
+none	method1	absent	plant room checks		survey	info
+unknown	method2	unknown				unverified
+no-reference	method2	present	coil check	log		unverified

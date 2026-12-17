@@ -11,7 +11,7 @@ import {recordKillV1} from "../../../../../../../../🔨️modules/🏃️proces
 /** 🪟️ Contract: `repo capacity status` says in the selected language when the host counters are partial (a Windows probe failed), and prints nothing extra for a complete sample (the memory guard and the disk watermarks follow the status line either way). */
 const roots:string[]=[];afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const policy=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,sampleMaximumAgeMilliseconds:0}});
-const host=(over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:Date.now(),platform:"win32",cores:8,totalMegabytes:16384,availableMegabytes:9000,pressure:"warn",swapUsedMegabytes:null,swapOutMegabytesPerSecond:null,load:null,openFiles:null,openFilesMaximum:null,attachedImages:null,...over});
+const host=(over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:Date.now(),platform:"win32",cores:8,totalMegabytes:16384,availableMegabytes:9000,pressure:"warn",swapUsedMegabytes:null,swapOutMegabytesPerSecond:null,load:null,openFiles:null,openFilesMaximum:null,...over});
 const status=async(sample:HostSampleV1,language:string,args:string[]=["status"])=>{
  const directory=mkdtempSync(join(tmpdir(),"hcp-"));roots.push(directory);const lines:string[]=[];
  expect(await runCapacityCommandV1(args,{environment:{LANG:language},write:line=>{lines.push(line);},workspace:null,directory,killJournalDirectory:join(directory,"kills"),policy,sample:async()=>({host:sample,swappedOutMegabytes:null})})).toBe(0);

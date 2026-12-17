@@ -1,0 +1,220 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🪣️packet-image-and-blend/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🪣️packet-image-and-blend/🦀️.rs
+@@ -91,6 +91,196 @@
+ 
+ pub fn queue_canvas_image_upload(surface_id: &str, layer_id: &str, data_url: &str) -> Option<String> {
+     queue_canvas_image_upload_sized(surface_id, layer_id, data_url).0.ok()
++}
++
++/// 🧺 Owns bounded raster requests until the containing frame is committed.
++#[derive(Default)]
++pub struct CanvasRasterRequests {
++    requests: std::collections::VecDeque<CanvasRasterRequest>,
++    source_bytes: usize,
++    max_requests: usize,
++    max_source_bytes: usize,
++}
++
++pub struct CanvasRasterRequest {
++    surface_id: String,
++    layer_id: String,
++    source: String,
++    key: String,
++}
++
++/// 🚫 Refuses collection without changing the existing private requests.
++#[derive(Debug, PartialEq, Eq)]
++pub enum CanvasRasterRequestError {
++    Capacity,
++    Invalid,
++    DuplicateKey,
++}
++
++impl CanvasRasterRequests {
++    pub fn new(max_requests: usize, max_source_bytes: usize) -> Self {
++        Self { requests: std::collections::VecDeque::new(), source_bytes: 0, max_requests, max_source_bytes }
++    }
++
++    pub fn collect(&mut self, surface_id: &str, layer_id: &str, source: &str) -> Result<String, CanvasRasterRequestError> {
++        if !source.starts_with("data:") || surface_id.len().saturating_add(layer_id.len()).saturating_add(32) > RASTER_UPLOAD_KEY_BYTE_CAPACITY || source.len() > RASTER_UPLOAD_BYTE_CAPACITY.saturating_mul(2) {
++            return Err(CanvasRasterRequestError::Invalid);
++        }
++        let bytes = surface_id.len().checked_add(layer_id.len()).and_then(|n| n.checked_add(source.len())).ok_or(CanvasRasterRequestError::Capacity)?;
++        let total = self.source_bytes.checked_add(bytes).ok_or(CanvasRasterRequestError::Capacity)?;
++        if self.requests.len() >= self.max_requests || total > self.max_source_bytes {
++            return Err(CanvasRasterRequestError::Capacity);
++        }
++        let mut key = String::new();
++        key.try_reserve("canvas-image:".len().saturating_add(surface_id.len()).saturating_add(1).saturating_add(layer_id.len())).map_err(|_| CanvasRasterRequestError::Capacity)?;
++        key.push_str("canvas-image:");
++        key.push_str(surface_id);
++        key.push(':');
++        key.push_str(layer_id);
++        if self.requests.iter().any(|request| request.key == key) {
++            return Err(CanvasRasterRequestError::DuplicateKey);
++        }
++        fn owned(value: &str) -> Result<String, CanvasRasterRequestError> {
++            let mut result = String::new();
++            result.try_reserve_exact(value.len()).map_err(|_| CanvasRasterRequestError::Capacity)?;
++            result.push_str(value);
++            Ok(result)
++        }
++        let request = CanvasRasterRequest { surface_id: owned(surface_id)?, layer_id: owned(layer_id)?, source: owned(source)?, key: owned(&key)? };
++        self.requests.try_reserve(1).map_err(|_| CanvasRasterRequestError::Capacity)?;
++        self.requests.push_back(request);
++        self.source_bytes = total;
++        Ok(key)
++    }
++
++    pub fn take_next_owned(&mut self) -> Option<CanvasRasterRequest> {
++        let request = self.requests.pop_front()?;
++        self.source_bytes -= request.surface_id.len() + request.layer_id.len() + request.source.len();
++        Some(request)
++    }
++
++    pub fn publish_next(&mut self) -> Result<bool, RasterUploadRefusal> {
++        let Some(request) = self.requests.front() else { return Ok(false) };
++        match queue_canvas_image_upload_sized(&request.surface_id, &request.layer_id, &request.source).0 {
++            Err(RasterUploadRefusal::Busy) => Err(RasterUploadRefusal::Busy),
++            result => {
++                let request = self.requests.pop_front().expect("front request remains owned");
++                self.source_bytes -= request.surface_id.len() + request.layer_id.len() + request.source.len();
++                match result {
++                    Ok(key) if key == request.key => Ok(true),
++                    Ok(_) => Err(RasterUploadRefusal::Invalid("raster upload returned a different key")),
++                    Err(error) => Err(error),
++                }
++            }
++        }
++    }
++}
++
++/// 🧩 Owns one stable Canvas request and its original stepped decoder.
++pub struct CanvasRasterDecodeTurn {
++    request: CanvasRasterRequest,
++    reservation: Option<semio_ui_prepared::PreparedRasterReservation>,
++    decoder: Option<semio_framework_pixels::image_decoding::ImageDecodeJob>,
++    image: Option<semio_framework_pixels::RasterImage>,
++    producer: Option<semio_ui_prepared::PreparedRasterProducer>,
++    returned_key: Option<String>,
++    finalizing: bool,
++    rejected: Option<semio_ui_prepared::PreparedRasterRejected>,
++    fault: Option<&'static str>,
++}
++
++/// 🚥 One bounded decode transition or a retained refusal.
++pub enum CanvasRasterDecodeStep {
++    Pending,
++    Ready,
++    NeedsFinalization,
++    Fault(&'static str),
++}
++
++impl CanvasRasterDecodeTurn {
++    pub fn new(request: CanvasRasterRequest) -> Self {
++        let mut owner = Self { request, reservation: None, decoder: None, image: None, producer: None, returned_key: None, finalizing: false, rejected: None, fault: None };
++        let key = std::mem::take(&mut owner.request.key);
++        let reservation = match semio_ui_prepared::PreparedRasterReservation::try_reserve_source(key, owner.request.source.len()) {
++            Ok(value) => value,
++            Err(value) => { owner.rejected = Some(value); owner.fault = Some("raster source credits refused"); return owner }
++        };
++        let reservation = match reservation.claim(512, 512) {
++            Ok(value) => value,
++            Err(value) => { owner.rejected = Some(value); owner.fault = Some("raster pixel credits refused"); return owner }
++        };
++        owner.reservation = Some(reservation);
++        let mime = if owner.request.source.starts_with("data:image/png;") { "image/png" } else if owner.request.source.starts_with("data:image/jpeg;") { "image/jpeg" } else { owner.fault = Some("unsupported raster data URL"); return owner };
++        let input = semio_framework_pixels::image_decoding::ImageDecodeInput { mime, data: &owner.request.source, max_source_bytes: RASTER_UPLOAD_BYTE_CAPACITY, max_bytes: RASTER_UPLOAD_BYTE_CAPACITY, max_pixels: RASTER_UPLOAD_BYTE_CAPACITY / 4, max_chunks: 4096 };
++        match semio_framework_pixels::image_decoding::ImageDecodeJob::new(input) {
++            Ok(decoder) => owner.decoder = Some(decoder),
++            Err(_) => owner.fault = Some("raster decoder admission refused"),
++        }
++        owner
++    }
++
++    pub fn step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> (CanvasRasterDecodeStep, semio_framework_value::RetainedCloneProgress) {
++        if let Some(fault) = self.fault { return (CanvasRasterDecodeStep::Fault(fault), Default::default()) }
++        if self.producer.is_some() { return (CanvasRasterDecodeStep::Ready, Default::default()) }
++        if let Some(decoder) = self.decoder.as_mut() {
++            if self.image.is_none() {
++                if !decoder.progress().done {
++                    return match decoder.advance(&self.request.source, effect) {
++                        Ok((_, progress)) => (CanvasRasterDecodeStep::Pending, progress),
++                        Err(_) => { self.fault = Some("raster decode failed"); (CanvasRasterDecodeStep::Fault("raster decode failed"), Default::default()) }
++                    };
++                }
++                return match decoder.take_result(effect.grant()) {
++                    Ok(Some((image, progress))) => { self.image = Some(image); (CanvasRasterDecodeStep::Pending, progress) },
++                    Ok(None) => (CanvasRasterDecodeStep::Pending, Default::default()),
++                    Err(_) => { self.fault = Some("raster result handoff failed"); (CanvasRasterDecodeStep::Fault("raster result handoff failed"), Default::default()) }
++                };
++            }
++        }
++        if self.finalizing { return (CanvasRasterDecodeStep::Pending, Default::default()) }
++        if self.image.is_some() && self.reservation.is_some() { return (CanvasRasterDecodeStep::NeedsFinalization, Default::default()) }
++        self.fault = Some("raster finalization owner missing");
++        (CanvasRasterDecodeStep::Fault("raster finalization owner missing"), Default::default())
++    }
++
++    pub fn take_finalization(&mut self, grant: semio_framework_value::RetainedCloneGrant) -> Option<CanvasRasterFinalization> {
++        let copy = std::mem::size_of::<semio_ui_prepared::PreparedRasterReservation>() + std::mem::size_of::<semio_framework_pixels::RasterImage>();
++        if self.fault.is_some() || self.finalizing || grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < copy || self.image.is_none() || self.reservation.is_none() { return None }
++        let image = self.image.take()?;
++        let reservation = self.reservation.take()?;
++        self.finalizing = true;
++        Some(CanvasRasterFinalization { reservation, image })
++    }
++
++    pub fn receive_finalization(&mut self, result: Result<(semio_ui_prepared::PreparedRasterProducer, String), semio_ui_prepared::PreparedRasterRejected>) -> Result<(), Result<(semio_ui_prepared::PreparedRasterProducer, String), semio_ui_prepared::PreparedRasterRejected>> {
++        if !self.finalizing || self.fault.is_some() { return Err(result) }
++        if let Ok((producer, key)) = &result {
++            let expected = key.strip_prefix("canvas-image:").and_then(|tail| tail.strip_prefix(self.request.surface_id.as_str())).and_then(|tail| tail.strip_prefix(':')) == Some(self.request.layer_id.as_str());
++            if !expected || producer.key() != key { return Err(result) }
++        }
++        self.finalizing = false;
++        match result {
++            Ok((producer, key)) => { self.producer = Some(producer); self.returned_key = Some(key); },
++            Err(value) => { self.rejected = Some(value); self.fault = Some("raster producer finalization refused"); },
++        }
++        Ok(())
++    }
++
++    pub fn take_producer(&mut self) -> Option<semio_ui_prepared::PreparedRasterProducer> { self.producer.take() }
++
++    pub fn cancel(&mut self) {
++        if let Some(decoder) = self.decoder.as_mut() { decoder.cancel(); }
++        if self.rejected.is_none() {
++            if let Some(reservation) = self.reservation.take() { self.rejected = Some(reservation.reject("private raster conversion cancelled", Vec::new())); }
++        }
++        self.fault = Some("private raster conversion cancelled");
++    }
++}
++
++/// 📦 Retains exact ownership until a funded finalization returns a producer or refusal.
++pub struct CanvasRasterFinalization {
++    pub reservation: semio_ui_prepared::PreparedRasterReservation,
++    pub image: semio_framework_pixels::RasterImage,
+ }
+ 
+ pub fn draw_checkerboard(draw: &mut semio_ui_draw_contract::DrawList, viewport: &Viewport, inner: Rect, theme: &Theme, extent: f32) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🦀️.rs
+@@ -11,7 +11,7 @@
+ pub use packet_image_and_blend::{
+     canvas_apply_blend_mode, canvas_gradient_color_at, canvas_layer_should_render,
+     draw_checkerboard, queue_canvas_image_upload, queue_canvas_image_upload_sized,
+-    CANVAS2D_SELECTION_GLOW, CANVAS2D_SELECTION_RING,
++    CanvasRasterRequests, CanvasRasterRequest, CanvasRasterRequestError, CanvasRasterDecodeTurn, CanvasRasterDecodeStep, CanvasRasterFinalization, CANVAS2D_SELECTION_GLOW, CANVAS2D_SELECTION_RING,
+ };
+ 
+ #[path = "🔷️shape-fills-and-render/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎨️scene-canvas2d/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎨️scene-canvas2d/📦️packages/🦀️rust/Cargo.toml
+@@ -34,6 +34,7 @@
+ semio-framework-pixels = { path = "../../../../../../../../../../🔨️modules/🔲️pixels/📦️packages/🦀️rust" }
+ resvg = "0.45.1"
+ semio-framework-2d = { workspace = true }
++semio-framework-value = { workspace = true }
+ serde_json = "1.0.140"
+ tiny-skia = "0.11.4"
+ semio-ui-declaration = { path = "../../../../../../../../../../🔨️modules/🖱️ui/📜️declaration/📦️packages/🦀️rust" }

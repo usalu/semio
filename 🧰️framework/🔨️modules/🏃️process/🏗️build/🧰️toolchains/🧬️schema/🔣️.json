@@ -6,6 +6,7 @@
   "additionalProperties": false,
   "required": [
     "version",
+    "receiptMaximumBytes",
     "hosts",
     "roots",
     "python",
@@ -14,7 +15,8 @@
     "go",
     "extract",
     "messages",
-    "cargo"
+    "cargo",
+    "openssh"
   ],
   "properties": {
     "$schema": {
@@ -22,6 +24,12 @@
     },
     "version": {
       "const": 1
+    },
+    "receiptMaximumBytes": {
+      "description": "Largest UTF-8 byte length of a retained native tool receipt.",
+      "type": "integer",
+      "minimum": 256,
+      "maximum": 1048576
     },
     "hosts": {
       "type": "array",
@@ -54,6 +62,9 @@
     },
     "cargo": {
       "$ref": "#/definitions/Cargo"
+    },
+    "openssh": {
+      "$ref": "#/definitions/Openssh"
     }
   },
   "definitions": {
@@ -766,6 +777,43 @@
         },
         "cargo-llvm-cov": {
           "$ref": "#/definitions/Tool"
+        }
+      }
+    },
+    "Openssh": {
+      "description": "The checksum-pinned user-level OpenSSH of Win32-OpenSSH: no archive exists for the other hosts, the system `sshd` is the only one there. Its executables sit in the archive prefix directly, and `ssh -V` prints the version.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "release",
+        "versionArguments",
+        "distributions"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+p[0-9]+$"
+        },
+        "release": {
+          "type": "string",
+          "pattern": "^https://github\\.com/PowerShell/Win32-OpenSSH/releases/download/[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+p[0-9]+(?:-[A-Za-z]+)?$"
+        },
+        "versionArguments": {
+          "description": "The arguments that make the executable print its version.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "distributions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Distribution"
+          }
         }
       }
     }

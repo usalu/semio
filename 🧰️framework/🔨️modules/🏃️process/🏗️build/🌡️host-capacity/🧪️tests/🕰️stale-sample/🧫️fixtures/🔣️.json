@@ -1,5 +1,5 @@
 {
- "host":{"version":1,"atMs":1000000,"platform":"linux","cores":10,"totalMegabytes":32768,"availableMegabytes":20000,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":2,"openFiles":8000,"openFilesMaximum":245760,"attachedImages":null},
+ "host":{"version":1,"atMs":1000000,"platform":"linux","cores":10,"totalMegabytes":32768,"availableMegabytes":20000,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":2,"openFiles":8000,"openFilesMaximum":245760},
  "ages":[
   {"name":"a fresh sample is trusted","ageMs":0,"pressure":"normal","partial":false},
   {"name":"a sample at the threshold is trusted","ageMs":30000,"pressure":"normal","partial":false},

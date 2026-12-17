@@ -1,6 +1,5 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { detachDiskImagesUnderV1, detachStrandedDiskImagesV1 } from "../🖼️images/🟦️.ts";
 import { readTestSandboxProtocolV1, testProcessAliveV1, testSandboxParentV1, type TestSandboxProtocolV1 } from "../📐️layout/🟦️.ts";
 
 /** ♻️ Names the host facts a reclaim decision depends on, so the decision stays a pure function. */
@@ -34,31 +33,30 @@ export function listSessionSandboxesV1(home: string, now: number = Date.now(), d
   });
 }
 
-/** 🤖️ Releases the sandboxes and the temp root of one agent session: abandoned sandboxes go (images detached first), a live one keeps the session root; when nothing is kept the whole root goes. */
-export function reclaimAgentSessionSandboxesV1(session: Readonly<{ resources: Readonly<{ tests: Readonly<{ root: string }> }> }>, options: Readonly<{ parent?: string; now?: number; alive?: (pid: number) => boolean; detach?: (root: string) => readonly string[] }> = {}, declared: TestSandboxProtocolV1 = readTestSandboxProtocolV1()): Readonly<{ released: number; kept: number }> {
-  const home = join(testSandboxParentV1(options.parent, declared), session.resources.tests.root), now = options.now ?? Date.now(), alive = options.alive ?? testProcessAliveV1, detach = options.detach ?? detachDiskImagesUnderV1;
+/** 🤖️ Releases the sandboxes and the temp root of one agent session: abandoned sandboxes go, a live one keeps the session root; when nothing is kept the whole root goes. */
+export function reclaimAgentSessionSandboxesV1(session: Readonly<{ resources: Readonly<{ tests: Readonly<{ root: string }> }> }>, options: Readonly<{ parent?: string; now?: number; alive?: (pid: number) => boolean }> = {}, declared: TestSandboxProtocolV1 = readTestSandboxProtocolV1()): Readonly<{ released: number; kept: number }> {
+  const home = join(testSandboxParentV1(options.parent, declared), session.resources.tests.root), now = options.now ?? Date.now(), alive = options.alive ?? testProcessAliveV1;
   if (!existsSync(home)) return { released: 0, kept: 0 };
   let released = 0, kept = 0;
   for (const { root, facts } of listSessionSandboxesV1(home, now, declared)) {
     if (!abandonedTestSandboxV1(facts, alive, declared)) { kept++; continue; }
-    try { detach(root); rmSync(root, { recursive: true, force: true }); released++; } catch { kept++; }
+    try { rmSync(root, { recursive: true, force: true }); released++; } catch { kept++; }
   }
-  if (kept === 0) { try { detach(home); rmSync(home, { recursive: true, force: true }); released++; } catch { kept++; } }
+  if (kept === 0) { try { rmSync(home, { recursive: true, force: true }); released++; } catch { kept++; } }
   return { released, kept };
 }
 
-/** 🧪️ Reclaims abandoned sandboxes and port leases: images under a dead sandbox are detached first, then the tree is removed; at most one sweep per declared interval unless forced. */
-export function reclaimAbandonedTestSandboxesV1(options: Readonly<{ parent?: string; force?: boolean; now?: number; alive?: (pid: number) => boolean; detach?: (root: string) => readonly string[] }> = {}, declared: TestSandboxProtocolV1 = readTestSandboxProtocolV1()): Readonly<{ reclaimed: readonly string[]; kept: readonly string[]; throttled: boolean }> {
+/** 🧪️ Reclaims abandoned sandboxes and port leases: the tree of a dead sandbox is removed; at most one sweep per declared interval unless forced. */
+export function reclaimAbandonedTestSandboxesV1(options: Readonly<{ parent?: string; force?: boolean; now?: number; alive?: (pid: number) => boolean }> = {}, declared: TestSandboxProtocolV1 = readTestSandboxProtocolV1()): Readonly<{ reclaimed: readonly string[]; kept: readonly string[]; throttled: boolean }> {
   const parent = testSandboxParentV1(options.parent, declared), now = options.now ?? Date.now(), stamp = join(parent, declared.layout.stamp);
   mkdirSync(parent, { recursive: true, mode: 0o700 });
   if (!options.force) { try { if (now - statSync(stamp).mtimeMs < declared.layout.reclaimIntervalMilliseconds) return { reclaimed: [], kept: [], throttled: true }; } catch {} }
   try { writeFileSync(stamp, String(now)); utimesSync(stamp, now / 1000, now / 1000); } catch {}
-  const reclaimed: string[] = [], kept: string[] = [], alive = options.alive ?? testProcessAliveV1, detach = options.detach ?? detachDiskImagesUnderV1;
+  const reclaimed: string[] = [], kept: string[] = [], alive = options.alive ?? testProcessAliveV1;
   for (const { root, facts } of listTestSandboxesV1(parent, now, declared)) {
     if (!abandonedTestSandboxV1(facts, alive, declared)) { kept.push(root); continue; }
-    try { detach(root); rmSync(root, { recursive: true, force: true }); reclaimed.push(root); } catch { kept.push(root); }
+    try { rmSync(root, { recursive: true, force: true }); reclaimed.push(root); } catch { kept.push(root); }
   }
-  try { detachStrandedDiskImagesV1(parent, { owner: declared.layout.owner, graceMilliseconds: declared.layout.graceMilliseconds, now, alive }); } catch {}
   const ports = join(parent, declared.ports.directory);
   if (existsSync(ports)) for (const name of readdirSync(ports)) {
     try {

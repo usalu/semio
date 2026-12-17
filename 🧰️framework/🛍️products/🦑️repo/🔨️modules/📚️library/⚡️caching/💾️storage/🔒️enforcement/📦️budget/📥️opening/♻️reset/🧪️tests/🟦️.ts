@@ -16,8 +16,6 @@ import budgetPolicy from "../../../🔣️policy.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {ownedWorkspaceOfV1} from "../../../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟦️.ts";
 import {planInactiveCacheResetV1,requireInactiveKernelAbsenceV1,planInactiveResetResumeV1} from "../🟦️.ts";
-import {planElasticRegrowV1} from "../🧰️maintenance/🟦️.ts";
-import {spawnSync} from "node:child_process";
 import {requireNativeStorageRootCapabilityV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🛂️root-capability/🟦️.ts";
 import {withBuildTestInvocationV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/📥️invocation/🟦️.ts";
 import {createIssuedResourceControlV1,requireIssuedResourceControlV1,readIssuedResourceControlCapabilitiesV1,requireIssuedResourceControlInvocationV1,withScriptInvocationSignalV1,acknowledgeScriptInvocationSignalStopV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -84,13 +82,6 @@ test("reset partitions equal the authored cache budget partitions and the obsole
 test("recovery reaches the Original repository root or a native cache root inside it and nothing else, per neutral Ajv and SQLite",async()=>{
  const source=await readFile(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("workspace.ts",source,ts.ScriptTarget.Latest,true),node=tree.statements.find((item):item is ts.FunctionDeclaration=>ts.isFunctionDeclaration(item)&&item.name?.text==="requireOwnedWorkspaceV1");expect(node).toBeDefined();
  const valid=new Ajv({strict:true}).compile({$defs:schema.$defs,$ref:"#/$defs/WorkspaceCase"}),db=new Database(":memory:");try{for(const row of fixture.workspaces){expect(valid(row),row.id).toBe(true);const ports={readNativeCallerAuthorityV1:()=>({repositoryRoot:row.root}),readIssuedResourceControlCapabilitiesV1:()=>({repositoryRoot:row.root}),requireNativeStorageRootCapabilityV1,callerRepositoryRootV1:(capabilities:unknown)=>(capabilities as {repositoryRoot:string}).repositoryRoot,callerOriginalRootV1:(capabilities:unknown)=>(capabilities as {repositoryRoot:string}).repositoryRoot,ownedWorkspaceOfV1},check=(await loadProductFunctionsV1(new URL("../🟦️.ts",import.meta.url),["requireOwnedWorkspaceV1"],ports)).requireOwnedWorkspaceV1,oracle=db.query("select ?2=?1 or substr(?2,1,length(?1)+1)=?1||'/' accepted").get(row.root,row.workspace)as{accepted:number};expect(Boolean(oracle.accepted),row.id).toBe(row.accepted);let accepted=true;try{check({},row.workspace);}catch(error){expect((error as Error).message).toBe("Exact Original workspace required");accepted=false;}expect(accepted,row.id).toBe(row.accepted);}}finally{db.close();}
-});
-
-test("elastic regrow resumes an interrupted retirement first and never resets a journal that refuses it, agreeing with an independent Python state machine",()=>{
- expect(new Ajv({strict:true}).validate({$defs:schema.$defs,$ref:"#/$defs/RegrowPlanCases"},fixture.regrowPlans)).toBe(true);
- for(const row of fixture.regrowPlans)expect(planElasticRegrowV1(row),row.name).toBe(row.plan as ReturnType<typeof planElasticRegrowV1>);
- const verdicts=["admitted","lane-charges","empty","persistent-state","foreign-charge","incomplete-charge","unreadable"],table=[false,true].flatMap(record=>[false,true].flatMap(due=>verdicts.map(verdict=>({record,due,verdict,plan:planElasticRegrowV1({record,due,verdict})})))),run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py")],{input:JSON.stringify(table),encoding:"utf8"});
- expect(run.status,run.stderr).toBe(0);const report=JSON.parse(run.stdout);expect(report.mismatches).toEqual([]);expect(report.violations).toEqual([]);expect(report.combinations).toBe(table.length);expect(report.states).toBe(16);
 });
 
 test("cold directory partitions never enter mounted-image recovery of their retained lease parent",async()=>{

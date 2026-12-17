@@ -1,0 +1,30 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🔨️modules/🖼️canvas/🎬️scene/📦️packages/🦀️rust/Cargo.toml
+@@
+ semio-framework-value = { workspace = true }
++semio-framework-pixels = { path = "../../../../🔲️pixels/📦️packages/🦀️rust" }
+*** Update File: 🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🖌️renderer/🎨️paint-values/🦀️.rs
+@@
++/// 🧩️ Retains either native contiguous pixels or the original independently retired raster pages.
++#[derive(Clone,Debug,semio_framework_value::RetireOwned)]
++pub enum RasterPaintSource {
++    Contiguous(RasterPaintBytes),
++    Paged(semio_framework_pixels::retirement::PagedRasterLease),
++}
++
++/// 🖼️ Retains one original contiguous source until its last funded lease retires.
++#[derive(Clone,Debug)]
++pub struct RasterPaintBytes(pub std::sync::Arc<Vec<u8>>);
++impl semio_framework_value::retirement::RetireOwned for RasterPaintBytes {
++    type RetirementCursor=semio_framework_value::retirement::arc_custody::ArcLeaseRetirement<Vec<u8>>;
++    fn retirement_seed(self)->Self::RetirementCursor{semio_framework_value::retirement::arc_custody::ArcLeaseRetirement::lease(self.0)}
++    fn controlled_retirement_supported()->bool{true}
++}
++impl RasterPaintSource {
++    pub fn byte_len(&self)->usize{match self{Self::Contiguous(bytes)=>bytes.0.len(),Self::Paged(image)=>image.samples.len().saturating_mul(4)}}
++    pub fn rgba(&self,index:usize)->Option<[u8;4]>{match self{Self::Contiguous(bytes)=>{let at=index.checked_mul(4)?;bytes.0.get(at..at.checked_add(4)?)?.try_into().ok()},Self::Paged(image)=>image.samples.get(index).copied()}}
++    pub fn same_owner(&self,other:&Self)->bool{match(self,other){(Self::Contiguous(a),Self::Contiguous(b))=>std::sync::Arc::ptr_eq(&a.0,&b.0),(Self::Paged(a),Self::Paged(b))=>std::sync::Arc::ptr_eq(&a.0,&b.0),_=>false}}
++}
++
+ /// 🖼️ First-party RGBA8 raster image — plain `width`/`height`/`data` fields, no
+*** End Patch

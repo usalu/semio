@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/insert-cells/schema.json",
+  "title": "InsertCells",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mutation", "worksheet", "cells"],
+  "properties": {
+    "mutation": { "const": "insertCells" },
+    "worksheet": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/cell-vacancy-address.json#/$defs/XlsxWorksheetAddress", "x-semio-ui": {"label": {"en": "Worksheet", "de": "Arbeitsblatt"}, "widget": "hidden"} },
+    "cells": {
+      "type": "array", "minItems": 1, "maxItems": 4096,
+      "description": "Nonempty cells at unique vacant coordinates in ascending row, column order.",
+      "x-semio-ui": {"label": {"en": "Inserted cells", "de": "Eingefügte Zellen"}},
+      "items": { "type": "object", "additionalProperties": false, "required": ["row", "col", "value"], "properties": {
+        "row": { "type": "integer", "minimum": 1, "maximum": 1048576, "x-semio-ui": {"label": {"en": "Row", "de": "Zeile"}} },
+        "col": { "type": "integer", "minimum": 0, "maximum": 16383, "x-semio-ui": {"label": {"en": "Column", "de": "Spalte"}} },
+        "value": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/set-cell/schema.json#/$defs/XlsxCellValue", "x-semio-ui": {"label": {"en": "Cell value", "de": "Zellwert"}} }
+      } }
+    },
+    "restore": {
+      "type": "object", "additionalProperties": false, "required": ["revision", "rows"],
+      "description": "Exact undo removes the inserted cells and only those rows created by their insertion.",
+      "x-semio-ui": {"label": {"en": "Undo restore", "de": "Wiederherstellung"}, "widget": "hidden"},
+      "properties": {
+        "revision": { "type": "string", "x-semio-ui": {"label": {"en": "Revision", "de": "Revision"}, "widget": "hidden"} },
+        "rows": { "type": "array", "uniqueItems": true, "maxItems": 4096, "items": { "type": "integer", "minimum": 1, "maximum": 1048576 }, "x-semio-ui": {"label": {"en": "Created rows", "de": "Erzeugte Zeilen"}, "widget": "hidden"} }
+      }
+    }
+  }
+}

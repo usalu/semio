@@ -1,0 +1,30 @@
+{
+  "vectors": [
+    {
+      "language": "en",
+      "cancel": false,
+      "phases": [
+        "scheduler.admission",
+        "scheduler.execution (done)"
+      ],
+      "queue": [
+        "scheduler.admission"
+      ],
+      "work": "scheduler.execution",
+      "exit": "ok"
+    },
+    {
+      "language": "de",
+      "cancel": true,
+      "phases": [
+        "scheduler.admission",
+        "scheduler.admission (done)"
+      ],
+      "queue": [
+        "scheduler.admission"
+      ],
+      "work": null,
+      "exit": "cancelled"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# Serve Log Journal Integration After q9
+
+The q9 producer `20261216T221909916Z-63413-4hgrlk` attempted to call `record.phase()` from the native log follower. The frozen `Record` did not have that method. The live journal owner exposes `phase` and `log_file` fields to its native readers. Live serve log already uses those fields, with no production source change needed for this repair. The frozen producer was left intact.
+
+The obsolete getter-name test failed on the live source in `20261216T233110105Z-98472-tdbd7o`. Its replacement drives the normal TypeScript `logs --follow` handler from shared neutral cases and compares the output to SQLite. Both failure and requested-stop cases must drain the non-default log named by the journal, including a final line without a newline, and terminate after one poll. The new Bun test passed in `20261216T233250166Z-99510-dlttma`.
+
+The exact native proof mounts the live Rust journal and log handler and uses q9 archived Serde libraries. It runs both vectors with injected deterministic clock observations and real journal and log files. The bounded macOS run `20261216T233352158Z-1885-8dquhg` passed both vectors. It linked archived `serde-9b63bc49d3a74688` and `serde_json-4996d5e773674368` with matching full metadata and used the pinned Rust compiler and macOS 26.5 SDK. This evidence covers the live Rust handler and journal. Installed-product linkage and native Windows and Linux execution remain unverified. [Reproduction driver](serve-log-journal-probe.py) · [Native fixture adapter](serve-log-journal-probe.rs).

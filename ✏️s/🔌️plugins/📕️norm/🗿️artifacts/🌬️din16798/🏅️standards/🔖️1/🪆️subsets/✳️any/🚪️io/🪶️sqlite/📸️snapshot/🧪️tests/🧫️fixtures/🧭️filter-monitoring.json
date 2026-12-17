@@ -1,0 +1,7 @@
+{
+  "filterGaugeStatus": "present",
+  "filterGaugeFindings": "gauge readable; tube loose",
+  "filterWarningStatus": "absent",
+  "filterWarningFindings": null,
+  "filterMonitoringReference": "plant survey"
+}

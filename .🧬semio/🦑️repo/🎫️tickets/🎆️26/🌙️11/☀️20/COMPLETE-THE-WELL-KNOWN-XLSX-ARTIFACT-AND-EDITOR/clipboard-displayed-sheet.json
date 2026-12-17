@@ -1,0 +1,56 @@
+[
+  {
+    "entries": [
+      "a",
+      "b",
+      "c"
+    ],
+    "pin": "b",
+    "nav": "c",
+    "want": 1
+  },
+  {
+    "entries": [
+      "a",
+      "b",
+      "c"
+    ],
+    "pin": "missing",
+    "nav": "c",
+    "want": 2
+  },
+  {
+    "entries": [
+      "a",
+      "b"
+    ],
+    "pin": null,
+    "nav": "missing",
+    "want": 0
+  },
+  {
+    "entries": [],
+    "pin": null,
+    "nav": null,
+    "want": null
+  },
+  {
+    "entries": [
+      "a",
+      "b",
+      "a"
+    ],
+    "pin": "a",
+    "nav": "b",
+    "want": 0
+  },
+  {
+    "entries": [
+      "a",
+      "b"
+    ],
+    "pin": "",
+    "nav": "b",
+    "want": 1
+  }
+]

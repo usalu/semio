@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "revisions",
+    "units",
+    "documentClones",
+    "overlapObserved",
+    "progress"
+  ],
+  "properties": {
+    "revisions": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "units": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "documentClones": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "overlapObserved": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 2
+    },
+    "progress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "supersededPermille",
+        "currentPermille"
+      ],
+      "properties": {
+        "supersededPermille": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "currentPermille": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        }
+      }
+    }
+  }
+}

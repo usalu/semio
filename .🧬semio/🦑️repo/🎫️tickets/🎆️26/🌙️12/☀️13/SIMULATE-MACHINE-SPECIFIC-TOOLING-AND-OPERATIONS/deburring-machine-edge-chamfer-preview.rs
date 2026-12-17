@@ -1,0 +1,12 @@
+//! 🔷️ Displays the guarded tilted abrasive wheel and selected edge.
+use semio_framework::DslValue;use semio_s_artifact_process_process3d_inferences::edge_chamfer::Plan;use semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure;
+type Point=[f64;3];type Segment=(&'static str,Point,Point);
+fn bounds(out:&mut Vec<Segment>,role:&'static str,[lo,hi]:[Point;2]){let p=|i:usize|std::array::from_fn(|j|if i&(1<<j)==0{lo[j]}else{hi[j]});for(a,b)in[(0,1),(0,2),(0,4),(1,3),(1,5),(2,3),(2,6),(3,7),(4,5),(4,6),(5,7),(6,7)]{out.push((role,p(a),p(b)))}}
+/// 🔷️ Draws the face-wheel orientation, full feed, fixture and removed edge profile.
+pub fn edge_chamfer_ghost_json(plan:&Plan,measure:&ProcessMeasure,state:&str)->Option<String>{
+ let ProcessMeasure::DeburringMachineEdgeChamfer{face_radius,face_thickness,support_min,support_max,travel_min,travel_max,..}=measure else{return None};if state=="blocked"{return None}
+ let mut segments:Vec<Segment>=Vec::new();bounds(&mut segments,"chamferStock",plan.stock);bounds(&mut segments,"chamferSupport",[*support_min,*support_max]);bounds(&mut segments,"chamferTravel",[*travel_min,*travel_max]);bounds(&mut segments,"chamferWheelSweep",plan.wheel);bounds(&mut segments,"chamferGuard",plan.guard);segments.push(("chamferFeed",plan.feed[0],plan.feed[1]));
+ for triangle in plan.sections{for i in 0..3{segments.push(("chamferSection",triangle[i],triangle[(i+1)%3]));}}for i in 0..3{segments.push(("chamferEdge",plan.sections[0][i],plan.sections[1][i]));}
+ let u=plan.extrusion_axis;let n=plan.wheel_axis;let v=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]];for center in plan.feed{let point=|angle:f64,offset:f64|std::array::from_fn(|i|center[i]+offset*n[i]+face_radius*(angle.cos()*u[i]+angle.sin()*v[i]));for k in 0..32{let a=2.0*std::f64::consts::PI*k as f64/32.0;let b=2.0*std::f64::consts::PI*(k+1) as f64/32.0;for offset in [0.0,*face_thickness]{segments.push(("chamferWheel",point(a,offset),point(b,offset)));}if k%8==0{segments.push(("chamferWheel",point(a,0.0),point(a,*face_thickness)));}}}
+ let point=|p:Point|DslValue::Array(p.into_iter().map(DslValue::float).collect());let objects=segments.into_iter().map(|(role,a,b)|DslValue::object([("kind".into(),DslValue::String("segment".into())),("role".into(),DslValue::String(role.into())),("state".into(),DslValue::String(state.into())),("from".into(),point(a)),("to".into(),point(b))])).collect();Some(semio_framework_pack_json::to_json_string(&DslValue::Array(objects)))
+}

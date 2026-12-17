@@ -96,9 +96,9 @@ test("the real closure of the cache server is mostly libraries: its own digest h
  expect(paths.filter(path=>/[\\/]🚦️ready[\\/]/u.test(path)).every(path=>!sidecarOwnPathV1(own,path)),"the readiness role is not part of the cache").toBe(true);
 });
 
-test("the agent restarts promptly for the code that frees the disk it is asked to collect: the collection, the cache gc, the image budget and the disk recovery are its own code, not a foreign library",()=>{
+test("the agent restarts promptly for the code that frees the disk it is asked to collect: the collection, the cache gc, the budget and the disk recovery are its own code, not a foreign library",()=>{
  const own=sidecarRestartScopeV1("agent").own;
- for(const path of ["/x/🏗️build/🧺️fleet-collect/🖼️cache-images/🟦️.ts","/x/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts","/x/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts","/x/🏗️build/🌡️host-capacity/🧹️disk-recovery/🟦️.ts","/x/🏗️build/🌐️remote-execution/🛰️sidecar/👷️agent/🟦️.ts"])expect(sidecarOwnPathV1(own,path),path).toBe(true);
+ for(const path of ["/x/🏗️build/🧺️fleet-collect/🔌️real/🟦️.ts","/x/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts","/x/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts","/x/🏗️build/🌡️host-capacity/🧹️disk-recovery/🟦️.ts","/x/🏗️build/🌐️remote-execution/🛰️sidecar/👷️agent/🟦️.ts"])expect(sidecarOwnPathV1(own,path),path).toBe(true);
  expect(sidecarOwnPathV1(own,"/x/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts")).toBe(false);
 });
 

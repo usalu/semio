@@ -1,0 +1,7 @@
+# Floor Saw Archive Stage
+
+`compose-floor-saw-archive.mjs` stages the wire/native record, semantic accounting, SQLite measure/recipe writers and readers, shared `tableWidths`, and a native both-encoding exact-word law against mounted Curing Compound. It asserts the 113-table predecessor and reserves 113/114. An optional `floorSawPredecessorPrefix` projected map is supported.
+
+Twenty-one flattened installed bindings, a 3D datum and four 2D wheel-support endpoints yield 32 binary64 words: measure table width 98, recipe width 23. The no-pose readers preserve signed motor offsets and authored support coordinates. During staging, all 32 words are independently written to and read from physical in-memory SQLite.
+
+The isolated `staged-floor-saw-archive.test.ts` passed 120 assertions on real SQLite including translated datum, all table widths against the shared fixture and foreign keys. `stage-floor-saw-sqlite-public-test.mjs` additionally stages a persistent law in the existing application SQLite suite; `staged-floor-saw-sqlite-public.test.ts` passed it with four assertions on exact signed support and motor words, no-pose and referential integrity. The law consumes the independently authored inference case `floor-saw-crosscut.json`, staged by the inference candidate. Composed Rust passed pinned rustfmt; the native both-encoding word law has not been compiled. No live sources or heavy builds were touched.

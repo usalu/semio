@@ -1,0 +1,14 @@
+{"steps":[
+{"name":"declared wait that spent only the minimum charge parks","fuelBefore":100,"fuelAfter":99,"awaiting":true,"ownerMoved":false,"moved":false},
+{"name":"declared wait that spent nothing parks","fuelBefore":100,"fuelAfter":100,"awaiting":true,"ownerMoved":false,"moved":false},
+{"name":"starved step (quantum clipped, lease held) is not a wait","fuelBefore":100,"fuelAfter":99,"awaiting":false,"ownerMoved":false,"moved":true},
+{"name":"declared wait that also spent real fuel moved","fuelBefore":100,"fuelAfter":90,"awaiting":true,"ownerMoved":false,"moved":true},
+{"name":"owner reported progress","fuelBefore":100,"fuelAfter":100,"awaiting":true,"ownerMoved":true,"moved":true},
+{"name":"fuel refund counts as movement","fuelBefore":100,"fuelAfter":101,"awaiting":true,"ownerMoved":false,"moved":true}],
+"laps":[
+{"name":"starved ring never parks","occupied":1,"verdicts":[true,true,true,true,true,true],"parkedAfter":false},
+{"name":"declared waits park after two per owner","occupied":1,"verdicts":[false,false],"parkedAfter":true},
+{"name":"one moved step restarts the lap","occupied":1,"verdicts":[false,true,false],"parkedAfter":false}],
+"lease":[
+{"name":"waiting steps are quiet, the holder's release is real work and wakes","spent":19,"quiet":4,"start":10,"stockMoved":false,"moved":true},
+{"name":"waiting steps alone do not wake","spent":14,"quiet":4,"start":10,"stockMoved":false,"moved":false}]}

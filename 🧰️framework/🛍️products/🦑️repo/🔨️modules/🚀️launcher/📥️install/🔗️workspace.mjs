@@ -34,6 +34,17 @@ function ownedDirectory(path, root) {
     return value;
 }
 
+function physicalDirectoryIfPresent(path) {
+    const ancestors=[];
+    for (let current=resolve(path);;current=dirname(current)) { ancestors.push(current); if (dirname(current)===current) break; }
+    for (const current of ancestors.reverse()) {
+        const facts=lstatSync(current,{throwIfNoEntry:false});
+        if (!facts) return false;
+        if (!facts.isDirectory() || facts.isSymbolicLink()) throw Error("Physical workspace namespace required: "+current);
+    }
+    return true;
+}
+
 function verifyExisting(destination,source) {
     const found=lstatSync(destination,{throwIfNoEntry:false});
     if (!found) return false;
@@ -45,17 +56,24 @@ function verifyExisting(destination,source) {
 export function prepareBootstrapWorkspaceV1(root, check) {
     root=realpathSync(root);
     const endpoint=join(root,policy.directory);
-    if (lstatSync(endpoint,{throwIfNoEntry:false})?.isSymbolicLink()) {
+    const endpointFacts=lstatSync(endpoint,{throwIfNoEntry:false});
+    if (endpointFacts?.isSymbolicLink()) {
         const metadata=document(join(root,policy.managed.budgetPolicy)), bun=document(join(root,policy.managed.managerDirectory,"🍞️bun/🔣️.json"));
         let directory=metadata.partitions.dependencies.directory;
         const state=process.env.SEMIO_MACHINE_STATE_DIRECTORY;
         directory=state?join(state,directory.replace(/^\.cache\//,"")):join(root,directory);
-        const store=join(directory,"m"), namespace=join(store,bun.generationDirectory), link=resolve(dirname(endpoint),readlinkSync(endpoint));
+        const store=join(directory,"m"), namespace=join(store,bun.generationDirectory), targetText=readlinkSync(endpoint), link=resolve(dirname(endpoint),targetText);
+        const requireEndpoint=()=>{const current=lstatSync(endpoint);if(!current.isSymbolicLink()||current.dev!==endpointFacts.dev||current.ino!==endpointFacts.ino||current.mtimeMs!==endpointFacts.mtimeMs||readlinkSync(endpoint)!==targetText)throw Error("Workspace namespace changed during bootstrap");};
         const inside=(base,path)=>{ const distance=relative(base,path); return distance!=="" && !distance.startsWith("..") && !isAbsolute(distance); };
-        if (inside(store,link) && (!lstatSync(link,{throwIfNoEntry:false}) || !inside(namespace,link))) unlinkSync(endpoint);
+        const linkPresent=inside(store,link)?physicalDirectoryIfPresent(link):undefined;
+        if (inside(store,link) && (!linkPresent || !inside(namespace,link))) { requireEndpoint(); unlinkSync(endpoint); }
         else {
-            const target=realpathSync(endpoint), generation=dirname(target), store=realpathSync(namespace);
-            if (!equal(dirname(generation),store) || basename(target)!==policy.directory || !/^[a-f0-9]{20}$/.test(basename(generation))) throw Error("Foreign managed workspace namespace");
+            const present=physicalDirectoryIfPresent(namespace), checkoutNamespace=join(root,metadata.partitions.dependencies.directory,"m",bun.generationDirectory);
+            const allowed=present?namespace:checkoutNamespace;
+            if (!physicalDirectoryIfPresent(allowed) || !physicalDirectoryIfPresent(link)) throw Error("Foreign managed workspace namespace");
+            const target=realpathSync(endpoint), generation=dirname(target), store=realpathSync(allowed);
+            if (!equal(target,link) || !equal(dirname(generation),store) || basename(target)!==policy.directory || !/^[a-f0-9]{20}$/.test(basename(generation))) throw Error("Foreign managed workspace namespace");
+            requireEndpoint();
             return;
         }
     }

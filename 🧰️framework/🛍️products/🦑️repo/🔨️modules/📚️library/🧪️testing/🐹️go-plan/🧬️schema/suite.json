@@ -1,0 +1,222 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Canonical Go suite projection",
+  "$ref": "#/definitions/Suite",
+  "definitions": {
+    "Suite": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "packages",
+        "sourceReplacements",
+        "testReplacements"
+      ],
+      "properties": {
+        "packages": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 256,
+            "pattern": "^(?:\\.|\\./[^\\\\:\\u0000]+)$"
+          }
+        },
+        "sourceReplacements": {
+          "$ref": "#/definitions/Replacements"
+        },
+        "testReplacements": {
+          "$ref": "#/definitions/Replacements"
+        }
+      }
+    },
+    "Replacements": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": [
+          {
+            "$ref": "#/definitions/RelativePath"
+          },
+          {
+            "$ref": "#/definitions/RelativePath"
+          }
+        ],
+        "additionalItems": false
+      }
+    },
+    "RelativePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(?:(?!\\.{1,2}(?:/|$))[^/\\\\:\\u0000]+)(?:/(?:(?!\\.{1,2}(?:/|$))[^/\\\\:\\u0000]+))*$"
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "module",
+        "layout",
+        "files",
+        "expected",
+        "checks"
+      ],
+      "properties": {
+        "module": {
+          "$ref": "#/definitions/RelativePath"
+        },
+        "layout": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "testsDirectory",
+            "implementationFilename",
+            "packagesDirectory",
+            "languageDirectory",
+            "opaqueDirectoryNames",
+            "sourceDirectoryNames"
+          ],
+          "properties": {
+            "testsDirectory": {
+              "type": "string",
+              "minLength": 1
+            },
+            "implementationFilename": {
+              "type": "string",
+              "minLength": 1
+            },
+            "packagesDirectory": {
+              "type": "string",
+              "minLength": 1
+            },
+            "languageDirectory": {
+              "type": "string",
+              "minLength": 1
+            },
+            "opaqueDirectoryNames": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "sourceDirectoryNames": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "files": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/definitions/RelativePath"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "expected": {
+          "$ref": "#/definitions/Suite"
+        },
+        "checks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fileOrders",
+            "cancel",
+            "limits",
+            "discardedDependencyTest"
+          ],
+          "properties": {
+            "fileOrders": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": [
+                {
+                  "const": "forward"
+                },
+                {
+                  "const": "reverse"
+                }
+              ],
+              "additionalItems": false
+            },
+            "cancel": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "afterPolls",
+                "result"
+              ],
+              "properties": {
+                "afterPolls": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "result": {
+                  "const": "cancelled"
+                }
+              }
+            },
+            "limits": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "pathUnits",
+                "entries",
+                "result"
+              ],
+              "properties": {
+                "pathUnits": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 256
+                },
+                "entries": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "result": {
+                  "const": "unavailable"
+                }
+              }
+            },
+            "discardedDependencyTest": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "module",
+                "source",
+                "target"
+              ],
+              "properties": {
+                "module": {
+                  "$ref": "#/definitions/RelativePath"
+                },
+                "source": {
+                  "$ref": "#/definitions/RelativePath"
+                },
+                "target": {
+                  "$ref": "#/definitions/RelativePath"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

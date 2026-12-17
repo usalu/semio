@@ -1,0 +1,22 @@
+[
+  {
+    "kind": "success",
+    "result": "reused"
+  },
+  {
+    "kind": "missing",
+    "result": "miss"
+  },
+  {
+    "kind": "mismatch",
+    "result": "miss"
+  },
+  {
+    "kind": "invalid",
+    "result": "error"
+  },
+  {
+    "kind": "callback-missing",
+    "result": "error"
+  }
+]

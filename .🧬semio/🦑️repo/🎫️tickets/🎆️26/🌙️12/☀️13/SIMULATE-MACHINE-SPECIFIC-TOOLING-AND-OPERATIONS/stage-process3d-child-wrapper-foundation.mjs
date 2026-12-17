@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+const base='✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/';
+const ticket='.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/SIMULATE-MACHINE-SPECIFIC-TOOLING-AND-OPERATIONS/';
+const snapshot=base+'🦀️.rs', module=base+'🪆️typed-child.rs';
+const before=await Bun.file(snapshot).text(), anchor='//#region 🔖️Snapshot';
+assert.equal(before.split(anchor).length,2,'snapshot anchor');
+assert.equal(await Bun.file(module).exists(),false,'module already exists');
+const source=await Bun.file(ticket+'process3d-child-wrapper-foundation.rs').text();
+assert(source.includes('impl ChildFieldRefs for $name'));
+assert(!source.includes('DerefMut'));
+const after=before.replace(anchor,'#[path = "🪆️typed-child.rs"]\nmod typed_child;\npub use typed_child::{ProcessBrepChild, ProcessFlowChild};\n\n'+anchor);
+export const plannedEdits=[[snapshot,before,after],[module,null,source]];
+if(import.meta.main) console.log('dry preflight: additive typed-child composition module; '+plannedEdits.length+' files, no writes');

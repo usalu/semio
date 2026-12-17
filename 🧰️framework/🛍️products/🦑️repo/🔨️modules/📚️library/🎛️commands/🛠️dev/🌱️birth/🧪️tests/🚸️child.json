@@ -21,9 +21,16 @@
     "allowed": true
   },
   {
-    "name": "PDF pin denied",
+    "name": "retained PDF pin",
     "variant": "stdio-pdf-1-7",
     "digest": true,
+    "emitter": true,
+    "allowed": true
+  },
+  {
+    "name": "fresh PDF pin denied",
+    "variant": "stdio-pdf-1-7",
+    "digest": false,
     "emitter": true,
     "allowed": false
   }

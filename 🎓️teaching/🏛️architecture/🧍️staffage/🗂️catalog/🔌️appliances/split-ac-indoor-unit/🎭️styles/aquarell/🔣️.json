@@ -208,6 +208,37 @@
           "simplified": {"en": "The curved front panel covers the fan and intake", "de": "Die gewölbte Front verdeckt Ventilator und Einlass"},
           "omitted": {"en": "Fine coil fins fade inside the shell", "de": "Feine Lamellen gehen im Gehäuse auf"}
         }
+      },
+      "500": {
+        "status": "authored",
+        "denominator": 500,
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "geometry": {
+          "elevation": [
+            {"id": "indoor-enclosure", "bone": "unit", "role": "body", "z": 4, "filled": true, "tone": 0.92, "swatch": "paper", "kind": "loft", "sections": [{"at": [0.086, 0.004, 0.0], "rx": 0.084, "ry": 0.398, "exponent": 11, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.099, 0.028, 0.0], "rx": 0.098, "ry": 0.417, "exponent": 12, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.107, 0.171, 0.0], "rx": 0.103, "ry": 0.425, "exponent": 12, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.103, 0.252, 0.0], "rx": 0.103, "ry": 0.422, "exponent": 12, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.093, 0.29, 0.0], "rx": 0.091, "ry": 0.403, "exponent": 10, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}]},
+            {"id": "intake", "bone": "unit", "role": "body", "z": 5, "filled": true, "tone": 0.77, "swatch": "shadow-blue", "kind": "loft", "sections": [{"at": [0.1065, 0.285, 0.0], "rx": 0.0465, "ry": 0.365, "exponent": 16, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.1065, 0.289, 0.0], "rx": 0.0465, "ry": 0.365, "exponent": 16, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}]},
+            {"id": "rotating-vane", "bone": "vane", "role": "body", "z": 6, "filled": true, "tone": 0.77, "swatch": "shadow-blue", "kind": "loft", "sections": [{"at": [0.0256, -0.0221, 0.0], "rx": 0.035, "ry": 0.387, "exponent": 13, "rotation": [-0.6814, 0.189, -0.189, 0.6814]}, {"at": [0.0461, -0.017, 0.0], "rx": 0.039, "ry": 0.391, "exponent": 13, "rotation": [-0.6814, 0.189, -0.189, 0.6814]}, {"at": [0.0724, -0.0083, 0.0], "rx": 0.021, "ry": 0.387, "exponent": 13, "rotation": [-0.6814, 0.189, -0.189, 0.6814]}]},
+            {"id": "ground-pool", "bone": "unit", "role": "ground", "z": 0, "filled": true, "tone": 0.8, "swatch": "shadow-blue", "groundProjection": true, "kind": "path", "d": "M0.008,0.0C0.07,0.0035 0.14,0.0028 0.202,0.0C0.15,-0.0048 0.07,-0.0055 0.008,0.0Z"}
+          ],
+          "front": [
+            {"id": "indoor-enclosure", "bone": "unit", "role": "body", "z": 4, "filled": true, "tone": 0.92, "swatch": "paper", "kind": "loft", "sections": [{"at": [0.086, 0.004, 0.0], "rx": 0.084, "ry": 0.398, "exponent": 11, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.099, 0.028, 0.0], "rx": 0.098, "ry": 0.417, "exponent": 12, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.107, 0.171, 0.0], "rx": 0.103, "ry": 0.425, "exponent": 12, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.103, 0.252, 0.0], "rx": 0.103, "ry": 0.422, "exponent": 12, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.093, 0.29, 0.0], "rx": 0.091, "ry": 0.403, "exponent": 10, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}]},
+            {"id": "intake", "bone": "unit", "role": "body", "z": 5, "filled": true, "tone": 0.77, "swatch": "shadow-blue", "kind": "loft", "sections": [{"at": [0.1065, 0.285, 0.0], "rx": 0.0465, "ry": 0.365, "exponent": 16, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.1065, 0.289, 0.0], "rx": 0.0465, "ry": 0.365, "exponent": 16, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}]},
+            {"id": "rotating-vane", "bone": "vane", "role": "body", "z": 6, "filled": true, "tone": 0.77, "swatch": "shadow-blue", "kind": "loft", "sections": [{"at": [0.0256, -0.0221, 0.0], "rx": 0.035, "ry": 0.387, "exponent": 13, "rotation": [-0.6814, 0.189, -0.189, 0.6814]}, {"at": [0.0461, -0.017, 0.0], "rx": 0.039, "ry": 0.391, "exponent": 13, "rotation": [-0.6814, 0.189, -0.189, 0.6814]}, {"at": [0.0724, -0.0083, 0.0], "rx": 0.021, "ry": 0.387, "exponent": 13, "rotation": [-0.6814, 0.189, -0.189, 0.6814]}]},
+            {"id": "ground-pool", "bone": "unit", "role": "ground", "z": 0, "filled": true, "tone": 0.8, "swatch": "shadow-blue", "groundProjection": true, "kind": "path", "d": "M-0.4,0.0C-0.15,0.0036 0.16,0.0028 0.4,0.0C0.17,-0.0048 -0.12,-0.0055 -0.4,0.0Z"}
+          ],
+          "plan": [
+            {"id": "indoor-enclosure", "bone": "unit", "role": "body", "z": 4, "filled": true, "tone": 0.92, "swatch": "paper", "kind": "loft", "sections": [{"at": [0.086, 0.004, 0.0], "rx": 0.084, "ry": 0.398, "exponent": 11, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.099, 0.028, 0.0], "rx": 0.098, "ry": 0.417, "exponent": 12, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.107, 0.171, 0.0], "rx": 0.103, "ry": 0.425, "exponent": 12, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.103, 0.252, 0.0], "rx": 0.103, "ry": 0.422, "exponent": 12, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.093, 0.29, 0.0], "rx": 0.091, "ry": 0.403, "exponent": 10, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}]},
+            {"id": "intake", "bone": "unit", "role": "body", "z": 5, "filled": true, "tone": 0.77, "swatch": "shadow-blue", "kind": "loft", "sections": [{"at": [0.1065, 0.285, 0.0], "rx": 0.0465, "ry": 0.365, "exponent": 16, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}, {"at": [0.1065, 0.289, 0.0], "rx": 0.0465, "ry": 0.365, "exponent": 16, "rotation": [-0.7071, 0.0, 0.0, 0.7071]}]},
+            {"id": "rotating-vane", "bone": "vane", "role": "body", "z": 6, "filled": true, "tone": 0.77, "swatch": "shadow-blue", "kind": "loft", "sections": [{"at": [0.0256, -0.0221, 0.0], "rx": 0.035, "ry": 0.387, "exponent": 13, "rotation": [-0.6814, 0.189, -0.189, 0.6814]}, {"at": [0.0461, -0.017, 0.0], "rx": 0.039, "ry": 0.391, "exponent": 13, "rotation": [-0.6814, 0.189, -0.189, 0.6814]}, {"at": [0.0724, -0.0083, 0.0], "rx": 0.021, "ry": 0.387, "exponent": 13, "rotation": [-0.6814, 0.189, -0.189, 0.6814]}]},
+            {"id": "ground-pool", "bone": "unit", "role": "ground", "z": 0, "filled": true, "tone": 0.8, "swatch": "shadow-blue", "groundProjection": true, "kind": "path", "d": "M0.008,-0.09C0.012,-0.26 0.03,-0.39 0.072,-0.4C0.15,-0.33 0.2,-0.1 0.202,0.05C0.2,0.24 0.18,0.39 0.134,0.4C0.05,0.33 0.004,0.1 0.008,-0.09Z"}
+          ]
+        },
+        "decisions": {
+          "essence": {"en": "A long white bar left as bare paper in its pencil line, with one blue touch along the top and one under the belly.", "de": "Ein langer weißer Balken, als blankes Papier in seiner Bleistiftlinie belassen, mit einem blauen Tupfer entlang der Oberseite und einem unter dem Bauch."},
+          "proportions": {"en": "The enclosure keeps its five sections with the bulge at 0.17 m; the vane is a blue stroke 78 mm deep and 0.78 m long.", "de": "Das Gehäuse behält seine fünf Schnitte mit dem Bauch bei 0,17 m; die Klappe ist ein blauer Strich von 78 mm Tiefe und 0,78 m Länge."},
+          "simplified": {"en": "The intake is one blue wash without its ribs; the ground stroke is a dash of three placed points.", "de": "Der Ansaug ist eine blaue Lasur ohne seine Rippen; der Bodenstrich ist ein Strich aus drei gesetzten Punkten."},
+          "omitted": {"en": "The four intake ribs, the status window and every graphite stroke.", "de": "Die vier Ansaugrippen, das Statusfenster und jeder Graphitstrich."}
+        }
       }
     },
     "volumes": {

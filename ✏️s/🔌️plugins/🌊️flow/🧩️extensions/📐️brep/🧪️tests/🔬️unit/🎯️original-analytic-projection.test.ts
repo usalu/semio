@@ -10,7 +10,7 @@ test("Three.js agrees with the original line parameter and projected point", () 
   const target = vector(row.target);
   expect(line.closestPointToPointParameter(target, false)).toBe(row.parameter);
   const projected = line.closestPointToPoint(target, false, new Vector3());
-  expect(projected.toArray()).toEqual(row.point);
+  expect(projected.toArray() as unknown).toEqual(row.point);
   expect(projected.distanceTo(target)).toBeCloseTo(row.distance, 12);
 });
 
@@ -33,7 +33,7 @@ test("Three.js agrees on plane projection and distance", () => {
   const row = fixture.plane;
   const plane = new Plane().setFromNormalAndCoplanarPoint(vector(row.normal),vector(row.origin));
   const target = vector(row.target);
-  expect(plane.projectPoint(target,new Vector3()).toArray()).toEqual(row.point);
+  expect(plane.projectPoint(target,new Vector3()).toArray() as unknown).toEqual(row.point);
   expect(plane.distanceToPoint(target)).toBe(row.distance);
 });
 
@@ -43,7 +43,7 @@ test("Three.js projects nonorthogonal plane coordinates through the true dual ba
   const target=vector(row.target);
   const projected=plane.projectPoint(target,new Vector3());
   const inverse=new Matrix4().makeBasis(vector(row.xAxis),vector(row.yAxis),vector(row.normal)).setPosition(vector(row.origin)).invert();
-  expect(projected.toArray()).toEqual(row.point);
+  expect(projected.toArray() as unknown).toEqual(row.point);
   expect(projected.applyMatrix4(inverse).toArray().slice(0,2)).toEqual(row.uv);
   expect(plane.distanceToPoint(target)).toBe(row.distance);
 });

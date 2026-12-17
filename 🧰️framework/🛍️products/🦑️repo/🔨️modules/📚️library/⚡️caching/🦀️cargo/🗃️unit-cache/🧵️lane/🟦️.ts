@@ -1,5 +1,5 @@
 import {createHash,randomBytes} from "node:crypto";
-import {closeSync,lstatSync,mkdirSync,mkdtempSync,openSync,readFileSync,readdirSync,renameSync,rmSync,statSync,utimesSync,writeFileSync,writeSync} from "node:fs";
+import {closeSync,lstatSync,mkdirSync,mkdtempSync,openSync,readFileSync,readdirSync,realpathSync,renameSync,rmSync,statSync,utimesSync,writeFileSync,writeSync} from "node:fs";
 import {basename,join,relative,resolve,sep} from "node:path";
 import {processAliveV1,tryClaimV1} from "../🔒️lock/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
@@ -206,6 +206,21 @@ export function holdLaneV1(root:string,id:string,nowMs:number):boolean{
    writeAtomicV1(paths.metadata,JSON.stringify({...before,holdUntilMs:Math.max(before.holdUntilMs??0,nowMs+policy.pool.restartHoldMilliseconds)}));interruptBuildV1(paths.builds,readBuildsRowV1(paths.builds).startedMs[0]);return true;
   }finally{claim?.release();}
  }catch{return false;}
+}
+
+/** 🔐️ Extends only an idle, still-held restart lane whose owner, affinity, source root and observed deadline match under its exclusive claim. */
+export function extendGuardedLaneRestartHoldV1(root:string,id:string,expected:Readonly<{workspace:string;crateKey:string;origin:string;session:string;agent:string;snapshotRoot:string;holdUntilMs:number}>,nowMs:number):number|undefined{
+ try{
+  if(!Number.isSafeInteger(nowMs)||!Number.isSafeInteger(expected.holdUntilMs)||expected.holdUntilMs<=nowMs||resolve(root)!==root||resolve(expected.snapshotRoot)!==expected.snapshotRoot||realpathSync(expected.snapshotRoot)!==expected.snapshotRoot)return undefined;
+  const paths=lanePathsV1(root,id),claim=tryClaimV1(join(root,layout.locks),"lane-"+id);if(!claim)return undefined;
+  try{
+   if(laneLiveV1(paths,nowMs))return undefined;
+   const before=readLaneV1(root,id),marker=join(paths.build,"semio-snapshot-root.json"),file=lstatSync(marker);
+   if(!before||before.id!==id||before.workspace!==expected.workspace||before.crateKey!==expected.crateKey||before.origin!==expected.origin||before.session!==expected.session||before.agent!==expected.agent||before.holdUntilMs!==expected.holdUntilMs||!file.isFile()||file.isSymbolicLink()||file.size>4096)return undefined;
+   const source=JSON.parse(readFileSync(marker,"utf8"));if(source.version!==1||source.root!==expected.snapshotRoot||createHash("sha256").update(expected.snapshotRoot).digest("hex")!==expected.origin)return undefined;
+   const until=Math.max(expected.holdUntilMs,nowMs+policy.pool.restartHoldMilliseconds);writeAtomicV1(paths.metadata,JSON.stringify({...before,holdUntilMs:until}));return until;
+  }finally{claim.release();}
+ }catch{return undefined;}
 }
 
 /** ⏳️ Holds the pooled lane whose build directory is `buildDirectory` under `cacheRoot` (see `holdLaneV1`); `false` for any other directory, such as the default lane's or a fresh generation's. */

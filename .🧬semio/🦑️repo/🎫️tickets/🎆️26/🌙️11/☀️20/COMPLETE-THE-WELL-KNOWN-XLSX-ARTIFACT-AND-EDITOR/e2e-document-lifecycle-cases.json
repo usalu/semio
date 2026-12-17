@@ -1,0 +1,503 @@
+{
+  "name": "Budget.xlsx",
+  "catalog": [
+    {
+      "before": [
+        {
+          "id": "old",
+          "name": "Budget.xlsx",
+          "persisted": true
+        }
+      ],
+      "after": [
+        {
+          "id": "old",
+          "name": "Budget.xlsx",
+          "persisted": true
+        }
+      ],
+      "expected": {
+        "kind": "waiting"
+      }
+    },
+    {
+      "before": [
+        {
+          "id": "old",
+          "name": "Budget.xlsx",
+          "persisted": true
+        }
+      ],
+      "after": [
+        {
+          "id": "old",
+          "name": "Budget.xlsx",
+          "persisted": true
+        },
+        {
+          "id": "new",
+          "name": "Budget.xlsx",
+          "persisted": false
+        }
+      ],
+      "expected": {
+        "kind": "waiting"
+      }
+    },
+    {
+      "before": [
+        {
+          "id": "old",
+          "name": "Budget.xlsx",
+          "persisted": true
+        }
+      ],
+      "after": [
+        {
+          "id": "old",
+          "name": "Budget.xlsx",
+          "persisted": true
+        },
+        {
+          "id": "new",
+          "name": "Budget.xlsx",
+          "persisted": true
+        }
+      ],
+      "expected": {
+        "kind": "kept",
+        "document": {
+          "id": "new",
+          "name": "Budget.xlsx",
+          "persisted": true
+        }
+      }
+    },
+    {
+      "before": [
+        {
+          "id": "old",
+          "name": "Budget.xlsx",
+          "persisted": true
+        }
+      ],
+      "after": [
+        {
+          "id": "old",
+          "name": "Budget.xlsx",
+          "persisted": true
+        },
+        {
+          "id": "new",
+          "name": "Budget.xlsx",
+          "persisted": true
+        },
+        {
+          "id": "duplicate",
+          "name": "Budget.xlsx",
+          "persisted": true
+        }
+      ],
+      "expected": {
+        "kind": "ambiguous",
+        "ids": [
+          "new",
+          "duplicate"
+        ]
+      }
+    },
+    {
+      "before": [
+        {
+          "id": "old",
+          "name": "Budget.xlsx",
+          "persisted": true
+        }
+      ],
+      "after": [
+        {
+          "id": "new",
+          "name": "Other.xlsx",
+          "persisted": true
+        }
+      ],
+      "expected": {
+        "kind": "waiting"
+      }
+    },
+    {
+      "before": [],
+      "after": [
+        {
+          "id": "new",
+          "name": "Budget.xlsx",
+          "persisted": true
+        },
+        {
+          "id": "new",
+          "name": "Budget.xlsx",
+          "persisted": true
+        }
+      ],
+      "expected": {
+        "kind": "ambiguous",
+        "ids": [
+          "new",
+          "new"
+        ]
+      }
+    }
+  ],
+  "retention": [
+    {
+      "rows": [
+        {
+          "id": "old",
+          "name": "Budget.xlsx",
+          "persisted": true
+        },
+        {
+          "id": "new",
+          "name": "Budget.xlsx",
+          "persisted": true
+        }
+      ],
+      "document": {
+        "id": "new",
+        "name": "Budget.xlsx",
+        "persisted": true
+      },
+      "expected": {
+        "id": "new",
+        "name": "Budget.xlsx",
+        "persisted": true
+      }
+    },
+    {
+      "rows": [
+        {
+          "id": "old",
+          "name": "Budget.xlsx",
+          "persisted": true
+        }
+      ],
+      "document": {
+        "id": "new",
+        "name": "Budget.xlsx",
+        "persisted": true
+      },
+      "expected": null
+    },
+    {
+      "rows": [
+        {
+          "id": "new",
+          "name": "Budget.xlsx",
+          "persisted": false
+        }
+      ],
+      "document": {
+        "id": "new",
+        "name": "Budget.xlsx",
+        "persisted": true
+      },
+      "expected": null
+    },
+    {
+      "rows": [
+        {
+          "id": "new",
+          "name": "Budget.xlsx",
+          "persisted": true
+        },
+        {
+          "id": "new",
+          "name": "Budget.xlsx",
+          "persisted": true
+        }
+      ],
+      "document": {
+        "id": "new",
+        "name": "Budget.xlsx",
+        "persisted": true
+      },
+      "expected": null
+    },
+    {
+      "rows": [
+        {
+          "id": "new",
+          "name": "Other.xlsx",
+          "persisted": true
+        }
+      ],
+      "document": {
+        "id": "new",
+        "name": "Budget.xlsx",
+        "persisted": true
+      },
+      "expected": null
+    }
+  ],
+  "transfer": [
+    {
+      "transfer": "save",
+      "events": [
+        "shell.documentTransfer.file-saved|Saved “Budget.xlsx”."
+      ],
+      "expected": "complete"
+    },
+    {
+      "transfer": "save",
+      "events": [
+        "shell.documentTransfer.file-saved|„Budget.xlsx“ gespeichert."
+      ],
+      "expected": "complete"
+    },
+    {
+      "transfer": "open",
+      "events": [
+        "shell.documentTransfer.file-opened|Opened “Budget.xlsx”."
+      ],
+      "expected": "complete"
+    },
+    {
+      "transfer": "open",
+      "events": [
+        "shell.documentTransfer.file-opened|„Budget.xlsx“ geöffnet."
+      ],
+      "expected": "complete"
+    },
+    {
+      "transfer": "save",
+      "events": [
+        "shell.documentTransfer.file-opened|Opened “Budget.xlsx”."
+      ],
+      "expected": "pending"
+    },
+    {
+      "transfer": "save",
+      "events": [
+        "shell.documentTransfer.file-save-failed|Saving “Budget.xlsx” failed.",
+        "shell.documentTransfer.file-saved|Saved “Budget.xlsx”."
+      ],
+      "expected": "failed"
+    },
+    {
+      "transfer": "save",
+      "events": [
+        "shell.documentTransfer.file-saved|Saved “Other.xlsx”."
+      ],
+      "expected": "pending"
+    },
+    {
+      "transfer": "save",
+      "events": [
+        "shell.documentTransfer.file-saved|Saved “Other Budget.xlsx”."
+      ],
+      "expected": "pending"
+    },
+    {
+      "transfer": "save",
+      "events": [
+        "shell.documentTransfer.file-saved|Saved Budget.xlsx."
+      ],
+      "expected": "pending"
+    },
+    {
+      "transfer": "open",
+      "events": [],
+      "expected": "pending"
+    },
+    {
+      "transfer": "save",
+      "events": [
+        "shell.documentTransfer.file-saved|Saved “Backup “Budget.xlsx””."
+      ],
+      "expected": "pending"
+    },
+    {
+      "transfer": "save",
+      "events": [
+        "shell.documentTransfer.file-saved|„Backup „Budget.xlsx““ gespeichert."
+      ],
+      "expected": "pending"
+    },
+    {
+      "transfer": "save",
+      "documentName": "Backup “Budget.xlsx”",
+      "events": [
+        "shell.documentTransfer.file-saved|Saved “Backup “Budget.xlsx””."
+      ],
+      "expected": "complete"
+    },
+    {
+      "transfer": "save",
+      "documentName": "Backup „Budget.xlsx“",
+      "events": [
+        "shell.documentTransfer.file-saved|„Backup „Budget.xlsx““ gespeichert."
+      ],
+      "expected": "complete"
+    }
+  ],
+  "reopen": [
+    {
+      "before": [
+        "old"
+      ],
+      "after": [
+        "old"
+      ],
+      "events": [
+        "shell.documentTransfer.file-opened|Opened “Budget.xlsx”."
+      ],
+      "expected": null
+    },
+    {
+      "before": [
+        "old"
+      ],
+      "after": [
+        "old",
+        "new",
+        "new",
+        "beside"
+      ],
+      "events": [
+        "shell.documentTransfer.file-opened|Opened “Budget.xlsx”."
+      ],
+      "expected": [
+        "new",
+        "beside"
+      ]
+    },
+    {
+      "before": [
+        "old"
+      ],
+      "after": [
+        "new"
+      ],
+      "events": [],
+      "expected": null
+    },
+    {
+      "before": [
+        "old"
+      ],
+      "after": [
+        "new"
+      ],
+      "events": [
+        "shell.documentTransfer.file-opened|Opened “Other.xlsx”."
+      ],
+      "expected": null
+    },
+    {
+      "before": [
+        "old"
+      ],
+      "after": [
+        "new"
+      ],
+      "events": [
+        "shell.documentTransfer.file-opened|„Budget.xlsx“ geöffnet."
+      ],
+      "expected": [
+        "new"
+      ]
+    },
+    {
+      "before": [
+        "old"
+      ],
+      "after": [
+        "new"
+      ],
+      "events": [
+        "shell.documentTransfer.file-opened|Opened “Backup “Budget.xlsx””."
+      ],
+      "expected": null
+    },
+    {
+      "before": [
+        "old"
+      ],
+      "after": [
+        "new"
+      ],
+      "documentName": "Backup “Budget.xlsx”",
+      "events": [
+        "shell.documentTransfer.file-opened|Opened “Backup “Budget.xlsx””."
+      ],
+      "expected": [
+        "new"
+      ]
+    }
+  ],
+  "closed": [
+    {
+      "rows": [
+        {
+          "id": "new",
+          "name": "Budget.xlsx",
+          "persisted": false
+        }
+      ],
+      "document": {
+        "id": "new",
+        "name": "Budget.xlsx",
+        "persisted": true
+      },
+      "expected": {
+        "id": "new",
+        "name": "Budget.xlsx",
+        "persisted": false
+      }
+    },
+    {
+      "rows": [],
+      "document": {
+        "id": "new",
+        "name": "Budget.xlsx",
+        "persisted": true
+      },
+      "expected": null
+    },
+    {
+      "rows": [
+        {
+          "id": "new",
+          "name": "Budget.xlsx",
+          "persisted": false
+        },
+        {
+          "id": "new",
+          "name": "Budget.xlsx",
+          "persisted": false
+        }
+      ],
+      "document": {
+        "id": "new",
+        "name": "Budget.xlsx",
+        "persisted": true
+      },
+      "expected": null
+    },
+    {
+      "rows": [
+        {
+          "id": "new",
+          "name": "Other.xlsx",
+          "persisted": false
+        }
+      ],
+      "document": {
+        "id": "new",
+        "name": "Budget.xlsx",
+        "persisted": true
+      },
+      "expected": null
+    }
+  ]
+}

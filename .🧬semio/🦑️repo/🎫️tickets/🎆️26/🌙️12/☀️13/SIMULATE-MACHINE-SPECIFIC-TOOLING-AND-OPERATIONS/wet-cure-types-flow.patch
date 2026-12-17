@@ -1,0 +1,110 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📐️document-records/🦀️.rs	
+@@ -176,6 +176,8 @@
+     },
+     /// 🔩️ Additive: fuses another component solid at `pose`.
+     Attach { component: WorkingSolid, pose: Pose },
++    /// 💧️ Keeps concrete moist without adding material.
++    WetCure { duration_seconds: f64, blanket_width: f64, blanket_depth: f64, pose: Pose },
+ }
+ 
+ impl ProcessMeasure {
+@@ -184,12 +186,13 @@
+             ProcessMeasure::Cut { .. } => "cut",
+             ProcessMeasure::Drill { .. } => "drill",
+             ProcessMeasure::Attach { .. } => "attach",
++            ProcessMeasure::WetCure { .. } => "wetCure",
+         }
+     }
+ 
+     pub fn pose(&self) -> &Pose {
+         match self {
+-            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } => pose,
++            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } | ProcessMeasure::WetCure { pose, .. } => pose,
+         }
+     }
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🪚️machines-and-catalogs/🦀️.rs	
+@@ -59,6 +59,7 @@
+     Cut,
+     Drill,
+     Attach,
++    WetCure,
+ }
+ 
+ /// 🌐️ One catalog-sourced text in every supported language, with no default language: machine, capability and parameter labels, descriptions and rule messages.
+@@ -313,11 +314,13 @@
+     BoxAttach { width: String, depth: String, height: String },
+     /// 🔩️ A spherical additive component sized from `radius`.
+     SphereAttach { radius: String },
++    /// 💧️ Wet-curing duration and blanket footprint parameter ids.
++    WetCure { duration: String, width: String, depth: String },
+ }
+ 
+ impl MeasureRecipe {
+     pub fn parameter_requirements(&self) -> Vec<(&str, ParameterUnit)> {
+-        use ParameterUnit::{Angle, Length};
++        use ParameterUnit::{Angle, Duration, Length};
+         match self {
+             Self::DiscCut { diameter, kerf, orientation } => {
+                 let mut values = vec![(diameter.as_str(), Length), (kerf.as_str(), Length)];
+@@ -331,6 +334,7 @@
+             Self::BoreDrill { radius, depth } => vec![(radius, Length), (depth, Length)],
+             Self::CylinderAttach { radius, length } => vec![(radius, Length), (length, Length)],
+             Self::BoxAttach { width, depth, height } => vec![(width, Length), (depth, Length), (height, Length)],
++            Self::WetCure { duration, width, depth } => vec![(duration, Duration), (width, Length), (depth, Length)],
+         }
+     }
+ 
+@@ -338,6 +342,7 @@
+         match self {
+             MeasureRecipe::DiscCut { .. } | MeasureRecipe::BladeCut { .. } | MeasureRecipe::PocketCut { .. } | MeasureRecipe::SlotCut { .. } | MeasureRecipe::SphereCut { .. } => MeasureKind::Cut,
+             MeasureRecipe::BoreDrill { .. } => MeasureKind::Drill,
++            MeasureRecipe::WetCure { .. } => MeasureKind::WetCure,
+             MeasureRecipe::CylinderAttach { .. } | MeasureRecipe::BoxAttach { .. } | MeasureRecipe::SphereAttach { .. } => MeasureKind::Attach,
+         }
+     }
+===================================================================
+--- a/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔀️flow-and-scene-converters/🦀️.rs	
+@@ -43,7 +43,7 @@
+     steps.iter().map(|step| match &step.measure {
+         ProcessMeasure::Cut { tool, .. } => Some(tool),
+         ProcessMeasure::Attach { component, .. } => Some(component),
+-        ProcessMeasure::Drill { .. } => None,
++        ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } => None,
+     })
+ }
+ 
+@@ -87,6 +87,11 @@
+             params.push(FlowParam { key: "radius".into(), value: radius.to_string() });
+             params.push(FlowParam { key: "depth".into(), value: depth.to_string() });
+         }
++        ProcessMeasure::WetCure { duration_seconds, blanket_width, blanket_depth, .. } => {
++            params.push(FlowParam { key: "durationSeconds".into(), value: duration_seconds.to_string() });
++            params.push(FlowParam { key: "blanketWidth".into(), value: blanket_width.to_string() });
++            params.push(FlowParam { key: "blanketDepth".into(), value: blanket_depth.to_string() });
++        }
+         ProcessMeasure::Cut { .. } | ProcessMeasure::Attach { .. } => {
+             if let Some(child_id) = tool_child_id {
+                 params.push(FlowParam { key: "toolChildId".into(), value: child_id.to_string() });
+@@ -114,6 +119,7 @@
+     let measure = match node.kind.as_str() {
+         "drill" => ProcessMeasure::Drill { radius: f("radius"), depth: f("depth"), pose },
+         "attach" => ProcessMeasure::Attach { component: WorkingSolid::default(), pose },
++        "wetCure" => ProcessMeasure::WetCure { duration_seconds: f("durationSeconds"), blanket_width: f("blanketWidth"), blanket_depth: f("blanketDepth"), pose },
+         _ => ProcessMeasure::Cut { tool: WorkingSolid::default(), pose },
+     };
+     ProcessStep { id: node.id.clone(), label: node.label.clone(), input, enabled, origin, measure }
+@@ -181,7 +187,7 @@
+         let solid = match &step.measure {
+             ProcessMeasure::Cut { tool, .. } => Some(tool),
+             ProcessMeasure::Attach { component, .. } => Some(component),
+-            ProcessMeasure::Drill { .. } => None,
++            ProcessMeasure::Drill { .. } | ProcessMeasure::WetCure { .. } => None,
+         };
+         if let Some(solid) = solid {
+             let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);

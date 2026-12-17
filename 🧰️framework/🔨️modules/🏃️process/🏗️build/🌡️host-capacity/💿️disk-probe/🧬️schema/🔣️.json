@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Disk probe policy: the host-wide guard of every disk image tool call",
+  "definitions": {
+    "Policy": {
+      "type": "object",
+      "const": {
+        "timeoutMilliseconds": 8000,
+        "graceMilliseconds": 500,
+        "pollMilliseconds": 50,
+        "backoffInitialMilliseconds": 5000,
+        "backoffMaximumMilliseconds": 120000,
+        "imagesFreshMilliseconds": 30000,
+        "imagesStaleMilliseconds": 600000,
+        "outputBytes": 4194304,
+        "imageClasses": [
+          "AppleDiskImageDevice",
+          "IOHDIXHDDrive"
+        ],
+        "imageProgram": "/usr/sbin/ioreg",
+        "guardedTimeoutMilliseconds": {
+          "info": 8000,
+          "imageinfo": 8000,
+          "list": 8000,
+          "detach": 30000,
+          "eject": 30000,
+          "unmount": 30000
+        },
+        "guardedPrograms": [
+          "hdiutil",
+          "diskutil"
+        ]
+      }
+    }
+  },
+  "$ref": "#/definitions/Policy"
+}

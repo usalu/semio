@@ -1,5 +1,6 @@
 import {linkSync,mkdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
+import {IDLE_ADMISSION_POLICY_V1,idleCollectorAdmissionPlanV1} from "../🟦️.ts";
 import {ownProcessIdentityV1,processHolderAliveV1,type ProcessIdentityV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
 /** 🔌️ What the lease of the idle collector needs from the world, replaceable by a test: who this process is and whether a recorded holder still lives (pid plus creation time, the liveness of the lane pool). */
@@ -44,13 +45,17 @@ export function tryAcquireIdleCollectorV1(directory:string,ports:IdleCollectorPo
 /** 🛌️ Whether a tool-stripped argument list is the background collector of idle moments (`cache gc --idle`): the only collection that runs alone per machine and never queues at the capacity gate; the explicit `cache gc` of a user or an agent is not. */
 export const idleCollectorInvocationV1=(args:readonly string[]):boolean=>args[0]==="cache"&&args[1]==="gc"&&args.includes("--idle");
 
-/** 🚦️ Leaves a busy host free for foreground work when either command entry invokes the idle collector.
- * @see ../🧪️tests/🟦️.ts */
-export async function withIdleCollectorAdmissionV1(args:readonly string[],run:(options:Readonly<{immediate?:true}>)=>Promise<void>,write:(line:string)=>void):Promise<void>{
- if(!idleCollectorInvocationV1(args))return run({});
- try{await run({immediate:true});}catch(error){
+/** 🚦️ Leaves a busy host free for foreground work when either command entry invokes the idle collector, as long as the disk is above its reserve; below the reserve (`belowReserve`) the collection is queued at the gate with a priority class instead, because a busy host must never starve the collection that frees the disk. Answers `skipped` when the host had no room and the collection did not start, so the caller can exit non-zero with the reason.
+ * @see ../🧪️tests/🟦️.ts
+ * @see ../🧬️schema/🔣️.json */
+export async function withIdleCollectorAdmissionV1(args:readonly string[],run:(options:Readonly<{immediate?:true}>)=>Promise<void>,write:(line:string)=>void,belowReserve:()=>boolean|Promise<boolean>=()=>false):Promise<"ran"|"skipped">{
+ if(!idleCollectorInvocationV1(args)){await run({});return "ran";}
+ const plan=idleCollectorAdmissionPlanV1(await belowReserve()),variable=IDLE_ADMISSION_POLICY_V1.admission.priorityEnvironment,before=process.env[variable];
+ if(plan.priority!==undefined)process.env[variable]=plan.priority;
+ try{await run(plan.immediate?{immediate:true}:{});return "ran";}catch(error){
   const{hostCapacityNotAdmittedV1}=await import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts");
   if(!hostCapacityNotAdmittedV1(error))throw error;
   write(String((error as Error).message));
- }
+  return "skipped";
+ }finally{if(plan.priority!==undefined){if(before===undefined)delete process.env[variable];else process.env[variable]=before;}}
 }

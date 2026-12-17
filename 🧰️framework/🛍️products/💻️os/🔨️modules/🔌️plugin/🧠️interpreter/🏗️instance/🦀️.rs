@@ -146,7 +146,7 @@ impl CoreInstanceOpening{
 }
 #[path="▶️invocation/🦀️.rs"]
 mod original_invocation;
-pub use original_invocation::{CoreOriginalInvocationCall,CoreOriginalInvocationStatus,CoreOriginalHostCall};
+pub use original_invocation::{CoreOriginalInvocationCall,CoreOriginalInvocationStatus,CoreOriginalHostCall,SliceExits,reset_slice_exits,slice_exits};
 
 impl Drop for CoreInstanceOpening{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original Core resources reached Drop before paid retirement or custody transfer")}}
 fn refused(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::UnsupportedOwner,message)}

@@ -1,0 +1,8 @@
+import { test, expect } from "bun:test";
+import { Database } from "bun:sqlite";
+import rows from "./hub-local-denial.json";
+import { denyLocalModuleV1 } from "./hub-local-denial.ts";
+const roots = ["/modules/sourcing", "/modules/sourcing-module-beams", "/modules/sourcing-module-slabs", "/modules/sourcing-module-windows"];
+test("local Sourcing module family must never be served", () => { const db = new Database(); const query = db.query("select exists(select 1 from json_each(?1) where ?2 = value or substr(?2,1,length(value)+1) = value || char(47)) as denied"); for (const row of rows) { const result = query.get(JSON.stringify(roots), row.path) as {denied:number}; expect(!!result.denied).toBe(row.denied); expect(denyLocalModuleV1(row.path, roots)).toBe(row.denied); } db.close(); });
+
+test("actual registry resolves distinct plugin and extension routes", async () => { const {specificOsDevBuildInventoryV1} = await import("../../../../../../../✏️s/🧑‍💻dev/🧩️catalog/📦️packages/🟦️typescript/🏗️builder/🟦️.ts"); const {MODULE_PLUGIN_ROUTE, MODULE_EXTENSION_ROUTE, moduleDirectoryName} = await import("../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🟦️.ts"); const inventory = specificOsDevBuildInventoryV1(); const actual = [`${MODULE_PLUGIN_ROUTE}/${moduleDirectoryName("sourcing", inventory.plugins)}`, ...["sourcing-module-beams","sourcing-module-slabs","sourcing-module-windows"].map(id => `${MODULE_EXTENSION_ROUTE}/${moduleDirectoryName(id, inventory.extensions)}`)]; expect(new Set(actual).size).toBe(4); for(const root of actual) expect(denyLocalModuleV1(root + "/bridge.js", actual)).toBe(true); });

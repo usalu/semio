@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "version",
+    "kind",
+    "capture"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "kind": {
+      "const": "localInteraction"
+    },
+    "capture": {
+      "type": "object",
+      "required": [
+        "identity",
+        "state"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "identity": {
+          "type": "object",
+          "required": [
+            "appInstanceId",
+            "generation",
+            "revision",
+            "documentRevision",
+            "topologyRevision"
+          ]
+        },
+        "state": {
+          "type": "object",
+          "required": [
+            "selection",
+            "activeMode",
+            "activeGranularity"
+          ]
+        }
+      }
+    }
+  }
+}
